@@ -2145,24 +2145,6 @@ void adjust_heap(PairIF_s0052_c230* first, int topPosition, int heapSize, int po
 }
 }  // namespace eastl
 
-// ---- items moved from slice s0052d460 begin (stand-in with a slice-address name)
-struct SVec3_s0052_dfe0 {
-    void* p0;
-    void* p1;
-    void* p2;
-    void RangeAssign(void* first, void* last);   // 0x0047d390
-    SVec3_s0052_dfe0(void** range);              // 0x0052dfe0
-};
-// @ 0x0052dfe0
-SVec3_s0052_dfe0::SVec3_s0052_dfe0(void** range)
-{
-    p0 = 0;
-    p1 = 0;
-    p2 = 0;
-    RangeAssign(range[0], range[1]);
-}
-// ---- items moved from slice s0052d460 end
-
 // ---- items moved from slice s0052e1f0 begin (stand-ins use slice-address names)
 template <int N> inline void ScratchSlots_s0052_e1f0() { uint32_t slots[N]; }
 template <> inline void ScratchSlots_s0052_e1f0<0>() {}

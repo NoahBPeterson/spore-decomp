@@ -499,53 +499,6 @@ const char* __cdecl NextToken(const char* s, int* len, const char* delims)
     return (start != end) ? s + start : 0;
 }
 
-extern void RW_0x83c750();   // 0x0083c750
-extern void RW_0x83c7c0();   // 0x0083c7c0
-
-// @ 0x00841470
-void FUN_00841470() { RW_0x83c750(); }
-
-// @ 0x00841480
-void FUN_00841480() { RW_0x83c7c0(); }
-
-struct cMacroDefinition {
-    int mRefs;
-    ~cMacroDefinition();     // 0x00841fd0
-};
-
-// @ 0x00844650
-void __fastcall FUN_00844650(cMacroDefinition** pp, int)
-{
-    cMacroDefinition* p = *pp;
-    if (p) {
-        if (p->mRefs == 1) {
-            p->~cMacroDefinition();
-            operator delete(p);
-        } else {
-            --p->mRefs;
-        }
-    }
-}
-
-struct Obj71a0 {
-    void* f0;
-    void* f4;
-    int f8;
-    int f12;
-    void FUN_0083dd00(int a, int b);         // 0x0083dd00
-    void __thiscall FUN_008471a0();          // @ 008471a0
-};
-
-// @ 0x008471a0
-void __thiscall Obj71a0::FUN_008471a0()
-{
-    Obj71a0* self = this;
-    self->FUN_0083dd00((int)self->f4, self->f8);
-    self->f12 = 0;
-    if ((unsigned)self->f8 > 1u)
-        EASTL_allocator_deallocate(self->f4);
-}
-
 struct IncludeStreamFile {
     virtual void v00(); virtual void v04();
     virtual int Release();                                              // +0x08
@@ -765,39 +718,6 @@ bool IMEServerWin32::SetConversion(bool b)
         return false;
     }
     return true;
-}
-
-inline wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination) {
-    DoInsertValue(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * 2);
-    return pDestination + (pSourceEnd - pSource);
-}
-
-inline void WString::RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
-    const unsigned n = (unsigned)(pEnd - pBegin);
-    AllocateSelf(n + 1);
-    mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
-    *mpEnd = 0;
-}
-
-// @ 0x0084a780
-WString::WString(unsigned n, wchar_t c, const void*) {
-    mpBegin = 0;
-    mpEnd = 0;
-    mpCapacity = 0;
-    AllocateSelf(n + 1);
-    wchar_t* d = mpBegin;
-    wchar_t* e = mpBegin + n;
-    if (d < e) {
-        for (; d < e; ++d)
-            *d = c;
-    }
-    mpEnd = e;
-    *e = 0;
-}
-
-// @ 0x0084a7e0
-WString::WString(const WString& o) : mpBegin(0), mpEnd(0), mpCapacity(0) {
-    RangeInitialize(o.mpBegin, o.mpEnd);
 }
 
 // @ 0x0084aa60

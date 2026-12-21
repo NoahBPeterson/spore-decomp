@@ -28,4 +28,3 @@
 ../src/game/SPGonzago/_at_00e40000.cpp  ?Init@BlkVec@@QAEXI@Z  00e49950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e470a0@Timeline@@QAE?AUVec2@@XZ  00e470a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?QueryInterface@QueryObject@@QAEPAXI@Z  00e45e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00e40000.cpp  ?ResetBounds@CellGrid@@QAEPAU1@XZ  00e4d760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

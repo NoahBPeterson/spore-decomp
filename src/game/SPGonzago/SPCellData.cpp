@@ -665,6 +665,49 @@ void FUN_00e4d6c0(void* a, void* b, int base)
     } while (i < 4);
 }
 
+extern "C" float g_148286c;                                 // 0x0148286c: FLT_MAX
+extern "C" float g_13f51ac;                                 // 0x013f51ac: -FLT_MAX
+
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+
+struct Bounds {
+    Vec3 mMin;
+    Vec3 mMax;
+};
+
+struct LayerBounds {
+    Bounds mBounds;
+    char pad[0x2c - sizeof(Bounds)];
+};
+
+struct CellGrid {
+    Bounds mBounds;
+    char pad[0x117c - sizeof(Bounds)];
+    LayerBounds mLayers[128];
+    CellGrid* ResetBounds();
+};
+
+// @ 0x00e4d760
+CellGrid* CellGrid::ResetBounds()
+{
+    float big = g_148286c;
+    float small = g_13f51ac;
+    mBounds.mMin = Vec3(big, big, big);
+    mBounds.mMax = Vec3(small, small, small);
+    int j = 0;
+    for (int i = 127; i >= 0; --i) {
+        Bounds& b = mLayers[j].mBounds;
+        b.mMin = Vec3(big, big, big);
+        b.mMax = Vec3(small, small, small);
+        ++j;
+    }
+    return this;
+}
+
 // ---- items of slice s00e4d920 begin
 extern "C" char g_13ebcdc[];
 extern "C" char g_13effa8[];

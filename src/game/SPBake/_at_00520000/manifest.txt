@@ -17,7 +17,6 @@
 ../src/game/SPBake/_at_00520000.cpp  ??0?$VectorBase_s0052_c230@U?$pair_s0052_c230@HM@eastl@@@eastl@@QAE@IABUsp_vector_allocator_s0052_c230@@@Z  0052ce90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?make_heap@eastl@@YAXPAU?$pair_s0052_c230@HM@1@0USecondGreater@1@@Z  0052cf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?adjust_heap@eastl@@YAXPAU?$pair_s0052_c230@HM@1@HHHU21@USecondGreater@1@@Z  0052cf80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00520000.cpp  ??0SVec3_s0052_dfe0@@QAE@PAPAX@Z  0052dfe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?OnRegister@?$cCommandStateT_s0052_e520@VcEffectsParser_s0052_e1f0@Swarm@EA@@VcCommandBase@ArgScript@3@@ArgScript@EA@@UAEXPAVcIParser@23@PAUcState@23@@Z  0052e520  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ??0cSPSkinPaintClearEffect_s0052_e1f0@@QAE@PAUcSPSkinPaintClearDescription_s0052_e1f0@@@Z  0052e5b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?SetParams@cSPSkinPaintClearEffect_s0052_e1f0@@UAEXPAX00@Z  0052e620  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

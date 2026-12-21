@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?Classify@cRelationshipManager@@QAEHM@Z  00d00780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d007f0@@YGMPAUcEmpire_s00d0_07f0@@0@Z  00d007f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d00b40@@YGMHPAUcEmpire_s00d0_07f0@@@Z  00d00b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?LoadProperties@cRelationshipManager_s00d0_0db0@@QAEXXZ  00d00db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

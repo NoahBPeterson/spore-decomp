@@ -172,42 +172,7 @@ extern Vector3        g_vZero;              // 0x0168df74, zero vector
 
 struct cIOStream;
 
-static __forceinline double _LenSqD(float x, float y, float z)
-{
-    double dz = z;
-    double dy = y;
-    double dx = x;
-    return dz * dz + dy * dy + dx * dx;
-}
-
 float __fastcall ScaleForPlanetDistance(const cMotionFrame* pFrame);
-
-// @ 0x00c37e60
-void cSPGameDataUFO::PopToDestination()
-{
-    int d0 = 0, d1 = 0;
-    mNextVelocity = g_vZero;
-    U32 dx = *(const U32*)&mDestination.x;
-    U32 dy = *(const U32*)&mDestination.y;
-    U32 dz = *(const volatile U32*)&mDestination.z;
-    *(volatile U32*)&mNextPosition.x = dx;
-    *(volatile U32*)&mNextPosition.y = dy;
-    *(volatile U32*)&mNextPosition.z = dz;
-    mf768 = (float)sqrt(_LenSqD(mNextPosition.x, mNextPosition.y, mNextPosition.z));
-
-    ((ILocomotive*)&mpVftbl34)->SetPosition(mNextPosition.Add_00c37e60(mOffsetFromPosition, this));
-    ((ILocomotive*)&mpVftbl34)->SetOrientation(mNextOrientation);
-
-    mbWarping = 1;
-    if (!((SP::cSPTimer*)&mMovementTimer)->IsRunning())
-        ((SP::cSPTimer*)&mMovementTimer)->Restart();
-}
-
-// @ 0x00c38260
-bool cSPGameDataUFO::HasPendingCollisions()
-{
-    return mCollisions.mpNext != &mCollisions;
-}
 
 struct cActivePlanet {
     U32 pad000[0x13c / 4];     // +0x000

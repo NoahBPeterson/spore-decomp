@@ -1744,6 +1744,680 @@ void cCivilization_s00bf_78d0::FUN_00bf8440()
     pTimer->Restart();
 }
 
+// helper types for the byte-exact function 0x00bf9790 (moved from _at_00bf0000.cpp)
+struct Tri_s00bf9300;
+struct ConstraintVector_s00bf9300;
+struct Bits3_s00bf9300 { uint32_t a, b, c; };
+struct CivHelper_s00bf9300 {
+    uint32_t m_pad00;                                   // +0x00
+    uint32_t m_sentinel[6];                             // +0x04
+    void Find(void** out, int* key);                    // 0x00e39fb0
+    void BuildConstraints(int key);                     // 0x00bf9300
+    Bits3_s00bf9300* FUN_00bf3cb0(int* key);            // 0x00bf3cb0
+    Bits3_s00bf9300* FUN_00bf9700(int v);               // 0x00bf9700 (ret 4)
+    void FUN_00bf30b0(int key, Tri_s00bf9300* out);     // 0x00bf30b0
+    void FUN_00bf8ff0(ConstraintVector_s00bf9300* vec, int key, Bits3_s00bf9300* out); // 0x00bf8ff0
+};
+struct Civ_s00bf9300 {
+    char pad0[0x6c];
+    CivHelper_s00bf9300 mHelper;                        // +0x6c
+    char pad6c[0x89 - 0x6c - sizeof(CivHelper_s00bf9300)];
+    bool mFlag89;                                       // +0x89
+    bool mFlag8a;                                       // +0x8a
+    char pad8b[0x93 - 0x8b];
+    bool mFlag93;                                       // +0x93
+    char pad94[0x98 - 0x94];
+    float mBudget;                                      // +0x98
+    void** mCitiesBegin;                                // +0x9c
+    void** mCitiesEnd;                                  // +0xa0
+    char pada4[0x1c8 - 0xa4];
+    unsigned long long mTimer;                          // +0x1c8
+    char pad1c9[0x298 - 0x1c8 - 8];
+    int mLevel;                                         // +0x298
+    char pad29c[0x468 - 0x29c];
+    void* mTargetUFO;                                   // +0x468
+    char pad46c[0x4ac - 0x46c];
+    float mBonusA;                                      // +0x4ac
+    float mBonusB;                                      // +0x4b0
+
+    void FUN_00bf9820();                                // 0x00bf9820
+    void FUN_00bf9790();                                // 0x00bf9790
+};
+
+// @ 0x00bf9790
+void Civ_s00bf9300::FUN_00bf9790()
+{
+    Bits3_s00bf9300* p = mHelper.FUN_00bf9700(0x4e3f7777);
+    if (p->a == 0 && p->b == 0 && p->c == 0)
+        mHelper.BuildConstraints(0x4e3f7777);
+
+    p = mHelper.FUN_00bf9700(0x47c10953);
+    if (p->a == 0 && p->b == 0 && p->c == 0)
+        mHelper.BuildConstraints(0x47c10953);
+
+    p = mHelper.FUN_00bf9700(0x72c49181);
+    if (p->a == 0 && p->b == 0 && p->c == 0)
+        mHelper.BuildConstraints(0x72c49181);
+}
+
+// stand-ins for 0x00bf9820 (slice s00bf9300: pick a UFO and target city)
+extern "C" void FUN_00cd7d10();  // 0x00cd7d10
+extern "C" void FUN_00d3d420();  // 0x00d3d420
+struct Vec3_s00bf9820 {
+    float x, y, z;
+    bool operator==(const Vec3_s00bf9820& o) const { return x == o.x && y == o.y && z == o.z; }
+};
+class cSpatial_s00bf9820 {
+public:
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s10();
+    virtual const Vec3_s00bf9820* GetPosition();          // +0x2c
+};
+class cUFO_s00bf9820 {
+public:
+    virtual void AddRef(); virtual void Release();
+    char pad4[0x34 - 4];
+    cSpatial_s00bf9820 mSpatial;                          // +0x34
+    int FUN_00bfdf80();                                   // 0x00bfdf80
+};
+class cPlanetModel_s00bf9820 {
+public:
+    int GetContinent(const Vec3_s00bf9820* pos);          // 0x00b88590
+    float DistanceBetweenPoints(const Vec3_s00bf9820* a, const Vec3_s00bf9820* b); // 0x00b81470
+    float FUN_00b7e4d0();                                 // 0x00b7e4d0
+};
+cPlanetModel_s00bf9820* PlanetModel_s00bf9820();         // 0x00b3d350
+class cCity_s00bf9820 {
+public:
+    char pad0[0x120];
+    cSpatial_s00bf9820 mSpatial;                          // +0x120
+    int GetVehicleSpecialty();                            // 0x00bd81d0
+    int FUN_00bd8210();                                   // 0x00bd8210
+    const Vec3_s00bf9820* FUN_00fa0e00();                 // 0x00fa0e00
+    char FUN_00bdb930(int spec, int flag);                // 0x00bdb930
+    void FUN_00bddda0(int spec, int flag, Bits3_s00bf9300 pos, int mode); // 0x00bddda0
+};
+class cSPTimer_s00bf9820 {
+public:
+    unsigned long long GetElapsedTime();                  // 0x00bc3190
+    void Restart();                                       // 0x00bc3130
+};
+struct GameDataVector_s00bf9820 { uint32_t pad0; void** mpBegin; void** mpEnd; void** mpCap; };
+struct PtrVector_s00bf9820 { void** mpBegin; void** mpEnd; };
+class cGameNounManager_s00bf9820 {
+public:
+    GameDataVector_s00bf9820* GetGameDataVector(void* a, void* b, void* c, void* d, uint32_t type); // 0x00b21340
+    class Civ_s00bf9820* GetPlayerCivilization();          // 0x00b25fb0
+    PtrVector_s00bf9820* FUN_00b25ca0();                  // 0x00b25ca0
+    void* GetCurrentTerrainSphere();                      // 0x00f67d90
+};
+cGameNounManager_s00bf9820* NounManager_s00bf9820();      // 0x00b3d300
+class cSPTerrainSphere_s00bf9820 {
+public:
+    int FUN_00c75420();                                   // 0x00c75420
+};
+extern "C" int FUN_00c9e6d0(int spec, int flag);
+extern Vec3_s00bf9820 g_invalidPos;                       // 0x0168c514
+extern float g_radiusScale;                               // 0x0156f89c
+class Civ_s00bf9820 {
+public:
+    char pad0[0x6c];
+    CivHelper_s00bf9300 mHelper;                          // +0x6c
+    char pad6c[0x89 - 0x6c - sizeof(CivHelper_s00bf9300)];
+    bool mFlag89;                                         // +0x89
+    bool mFlag8a;                                         // +0x8a
+    char pad8b[0x93 - 0x8b];
+    bool mFlag93;                                         // +0x93
+    char pad94[0x98 - 0x94];
+    float mBudget;                                        // +0x98
+    cCity_s00bf9820** mCitiesBegin;                       // +0x9c
+    cCity_s00bf9820** mCitiesEnd;                         // +0xa0
+    char pada4[0x1c8 - 0xa4];
+    cSPTimer_s00bf9820 mTimer;                            // +0x1c8
+    char pad1c9[0x298 - 0x1c8 - 1];
+    int mLevel;                                           // +0x298
+    char pad29c[0x468 - 0x29c];
+    cUFO_s00bf9820* mTargetUFO;                           // +0x468
+    char pad46c[0x4ac - 0x46c];
+    float mBonusA;                                        // +0x4ac
+    float mBonusB;                                        // +0x4b0
+
+    void FUN_00bf9820();                                  // 0x00bf9820
+    int FUN_00bf7150();                                   // 0x00bf7150
+    char FUN_00bf00a0(int continent, int flag);           // 0x00bf00a0
+    char FUN_00beff90(const Vec3_s00bf9820* pos, int flag); // 0x00beff90
+    int FUN_00bf0c60(int spec, int continent, int flag, int zero); // 0x00bf0c60
+    float FUN_00bf2170(int spec, int flag);               // 0x00bf2170
+    int SpaceTelemetry_Add(int spec);                     // 0x00bf2100
+    void SpendMoney(float amount);                        // 0x00bef710
+};
+
+// @ 0x00bf9820
+void Civ_s00bf9820::FUN_00bf9820()
+{
+    if (!(((char*)mCitiesEnd - (char*)mCitiesBegin) & 0xfffffffc))
+        return;
+    cCity_s00bf9820* capital = *mCitiesBegin;
+    if (!capital)
+        return;
+
+    Civ_s00bf9820* player = NounManager_s00bf9820()->GetPlayerCivilization();
+    if (player)
+    {
+        cSPTerrainSphere_s00bf9820* sphere = (cSPTerrainSphere_s00bf9820*)NounManager_s00bf9820()->GetCurrentTerrainSphere();
+        if (sphere->FUN_00c75420() <= 0)
+        {
+            int a = player->FUN_00bf7150();
+            if (a <= FUN_00bf7150())
+            {
+                if (mTargetUFO)
+                {
+                    cUFO_s00bf9820* old = mTargetUFO;
+                    mTargetUFO = 0;
+                    old->Release();
+                }
+                mTimer.Restart();
+                return;
+            }
+        }
+    }
+
+    if (!mTargetUFO || !mTargetUFO->FUN_00bfdf80())
+    {
+        if (!mFlag93)
+        {
+            if (mTimer.GetElapsedTime() <= 10000)
+                return;
+        }
+    }
+
+    mFlag93 = false;
+    cUFO_s00bf9820* best = 0;
+    float bestScore = 0.0f;
+    GameDataVector_s00bf9820* ufos = NounManager_s00bf9820()->GetGameDataVector(
+        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c);
+    void** it = ufos->mpBegin;
+    void** end = ufos->mpEnd;
+    for (; it != end; ++it)
+    {
+        cUFO_s00bf9820* u = (cUFO_s00bf9820*)*it;
+        if (u->FUN_00bfdf80())
+            continue;
+        bool candidate = false;
+        if (mLevel >= 1)
+        {
+            if (FUN_00bf00a0(PlanetModel_s00bf9820()->GetContinent(u->mSpatial.GetPosition()), -1))
+                candidate = true;
+        }
+        if (!candidate)
+        {
+            if (mLevel < 2)
+                continue;
+            if (!FUN_00beff90(u->mSpatial.GetPosition(), -1))
+                continue;
+        }
+        int count = 0;
+        PtrVector_s00bf9820* civs = NounManager_s00bf9820()->FUN_00b25ca0();
+        void** cit = civs->mpBegin;
+        void** cend = civs->mpEnd;
+        if (cit != cend)
+        {
+            for (; cit != cend; ++cit)
+            {
+                Civ_s00bf9820* other = (Civ_s00bf9820*)*cit;
+                if (other != this && other->mTargetUFO == u)
+                {
+                    if (other->mFlag8a)
+                        count += 1;
+                    else
+                        count += 2;
+                }
+            }
+            if (count >= 3)
+                continue;
+        }
+        float w = 100.0f;
+        if (u == mTargetUFO)
+            w = 200.0f;
+        const Vec3_s00bf9820* uPos = u->mSpatial.GetPosition();
+        const Vec3_s00bf9820* capPos = capital->mSpatial.GetPosition();
+        float dist = PlanetModel_s00bf9820()->DistanceBetweenPoints(capPos, uPos);
+        float radius = PlanetModel_s00bf9820()->FUN_00b7e4d0();
+        float score = (((2.0f - dist / (radius * g_radiusScale)) * w) * 8.0f) / (count + 1);
+        if (score > bestScore)
+        {
+            best = u;
+            bestScore = score;
+        }
+    }
+
+    if (best)
+    {
+        int nCities = (int)(mCitiesEnd - mCitiesBegin);
+        cCity_s00bf9820* bestCity = 0;
+        bestScore = 0.0f;
+        for (int i = 0; i < nCities; ++i)
+        {
+            cCity_s00bf9820* city = mCitiesBegin[i];
+            bool ok = false;
+            if (mLevel >= 1)
+            {
+                if (city->FUN_00bd8210() == PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition()))
+                    ok = true;
+            }
+            if (!ok)
+            {
+                if (mLevel < 2)
+                    continue;
+                const Vec3_s00bf9820* p = city->FUN_00fa0e00();
+                if (*p == g_invalidPos)
+                    continue;
+                int cu = PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition());
+                if (PlanetModel_s00bf9820()->GetContinent(city->FUN_00fa0e00()) != cu)
+                    continue;
+            }
+            const Vec3_s00bf9820* uPos = best->mSpatial.GetPosition();
+            const Vec3_s00bf9820* cPos = city->mSpatial.GetPosition();
+            float dist = PlanetModel_s00bf9820()->DistanceBetweenPoints(cPos, uPos);
+            float radius = PlanetModel_s00bf9820()->FUN_00b7e4d0();
+            float score = (2.0f - dist / (radius * g_radiusScale)) * 100.0f;
+            if (score > bestScore)
+            {
+                bestCity = city;
+                bestScore = score;
+            }
+        }
+
+        if (bestCity)
+        {
+            int flag;
+            bool go = false;
+            if (mLevel >= 2)
+            {
+                const Vec3_s00bf9820* p = bestCity->FUN_00fa0e00();
+                if (!(*p == g_invalidPos))
+                {
+                    int cu = PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition());
+                    if (PlanetModel_s00bf9820()->GetContinent(bestCity->FUN_00fa0e00()) == cu)
+                    {
+                        flag = 1;
+                        go = true;
+                    }
+                }
+            }
+            if (!go)
+            {
+                if (mLevel >= 1)
+                {
+                    int cu = PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition());
+                    if (bestCity->FUN_00bd8210() == cu)
+                    {
+                        flag = 0;
+                        go = true;
+                    }
+                }
+            }
+            if (go)
+            {
+                const Vec3_s00bf9820* pos = best->mSpatial.GetPosition();
+                int cont = PlanetModel_s00bf9820()->GetContinent(pos);
+                if (!FUN_00bf0c60(bestCity->GetVehicleSpecialty(), cont, flag, 0))
+                {
+                    if (bestCity->FUN_00bdb930(bestCity->GetVehicleSpecialty(), flag))
+                    {
+                        float price = FUN_00bf2170(bestCity->GetVehicleSpecialty(), flag);
+                        float budget = mBudget;
+                        if (!mFlag89)
+                            budget = (mBonusA + budget) + mBonusB;
+                        if (price <= budget)
+                        {
+                            if (SpaceTelemetry_Add(bestCity->GetVehicleSpecialty()) > 0)
+                            {
+                                Bits3_s00bf9300* bits = mHelper.FUN_00bf9700(FUN_00c9e6d0(bestCity->GetVehicleSpecialty(), flag));
+                                bool special = SP::GetCurrentGameMode() == 0x1654c05;
+                                bestCity->FUN_00bddda0(bestCity->GetVehicleSpecialty(), flag, *bits, special);
+                                SpendMoney(price);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    cUFO_s00bf9820* old = mTargetUFO;
+    if (best != old)
+    {
+        if (best)
+            best->AddRef();
+        mTargetUFO = best;
+        if (old)
+            old->Release();
+    }
+    mTimer.Restart();
+}
+
+// items of slice s00bfb020 needed by 0x00bfb020 (moved from _at_00bf0000.cpp)
+struct Vec3 { float x, y, z; };
+extern const float kRadiusScale;              // 0x156f89c
+struct Rand { unsigned RandomUint32Uniform(unsigned n); };  // 0xa68fb0
+struct Key_s00bf_b020 { uint32_t a, b, c; };
+struct Pos_s00bf_b020 {
+virtual void s0();
+virtual void s1();
+virtual void s2();
+virtual void s3();
+virtual void s4();
+virtual void s5();
+virtual void s6();
+virtual void s7();
+virtual void s8();
+virtual void s9();
+    virtual void s10();
+    virtual Vec3* GetPos();            // slot 11 (+0x2c)
+};
+struct Inter_s00bf_b020 {
+    struct Entity_s00bf_b020* target;             // +0x00
+    char pad[0xc];
+    int type;                          // +0x10
+};
+struct Entity_s00bf_b020 {
+    char pad00[0x34];
+    Pos_s00bf_b020 pos34;                         // +0x34
+    char pad38[0x120 - 0x38];
+    Pos_s00bf_b020 pos120;                        // +0x120
+    char pad124[0xb1c - 0x124];
+    unsigned mId;                      // +0xb1c
+    int mState;                        // +0xb20
+
+    Inter_s00bf_b020* GetInter();                         // 0x00ca71d0
+    bool CanTargetCity(Entity_s00bf_b020* c);             // 0x00c9fe40
+    void Order(Entity_s00bf_b020* target, int type, int z); // 0x00cac000
+    bool CanTarget(Entity_s00bf_b020* t);                 // 0x00ca8340
+    void MoveTo(Vec3 p, int z);                // 0x00cac0e0
+    float FUN_00bfdea0();                      // 0x00bfdea0 (ret 0)
+    int GetVehicleSpecialty();                 // 0x00bd81d0
+    bool FUN_00bd9260(Entity_s00bf_b020* other);          // 0x00bd9260 (ret 4)
+    int FUN_00bd8210();                        // 0x00bd8210 (ret 0)
+    Vec3* FUN_00fa0e00();                      // 0x00fa0e00 (ret 0; position)
+    bool FUN_00bdb930(int a, int b);           // 0x00bdb930 (ret 8)
+    void GetPoint(Vec3* out, unsigned id);     // 0x00bdca30 (ret 8)
+    Entity_s00bf_b020* FUN_00bddda0(int specialty, int index, Key_s00bf_b020 key, bool spaceStage); // 0x00bddda0 (ret 0x18)
+};
+struct Rel { float FUN_00ceee30(Entity_s00bf_b020* a, struct Game* g); };   // 0x00ceee30 (ret 8), object 0x169c254
+extern Rel g_Rel;                      // 0x0169c254
+struct Timer_s00bf_b020 {
+    uint32_t pad[8];
+    unsigned long long GetElapsedTime();   // 0x00bc3190
+    void Restart();                        // 0x00bc3130
+};
+struct Reg {
+    uint32_t pad[12];
+    Key_s00bf_b020* FUN_00bf9700(int type);           // 0x00bf9700 (ret 4)
+};
+struct PlanetMdl_s00bf_b020 {
+    float DistanceBetweenPoints(Vec3* a, Vec3* b);   // 0x00b81470 (ret 8)
+    float GetRadius();                               // 0x00b7e4d0
+    int GetContinent(Vec3* p);                       // 0x00b88590 (ret 4)
+};
+extern Rand sMathRandom_s00bf_b020;               // 0x01601760
+extern Vec3 g_ZeroVec;                 // 0x0168c514
+struct Game;
+struct PairVec_s00bf_b020 { Game** begin; Game** end; };
+struct NounMgr_s00bf_b020 { PairVec_s00bf_b020* GetEmpires(); };         // 0x00b25ca0
+NounMgr_s00bf_b020* NounManager_s00bf_b020();                            // 0x00b3d300
+PlanetMdl_s00bf_b020* PlanetModel_s00bf_b020();                          // 0x00b3d350
+uint32_t RadiusTableValue(int a, int b);  // 0x00c9e6d0: vehicle type of (specialty, index)
+struct Game {
+    char pad00[0x6c];
+    Reg mReg;                          // +0x6c
+    Entity_s00bf_b020** mCitiesBegin;             // +0x9c
+    Entity_s00bf_b020** mCitiesEnd;               // +0xa0
+    uint32_t pada4[3];
+    Entity_s00bf_b020** mUfoBegin;                // +0xb0
+    Entity_s00bf_b020** mUfoEnd;                  // +0xb4
+    uint32_t padb8[52];
+    Timer_s00bf_b020 mTimer;                      // +0x188
+    uint32_t pad1a8[175];
+    Entity_s00bf_b020* mpTargetCity;              // +0x464
+    uint32_t pad468[18];
+    float mBudget;                     // +0x4b0
+
+    void Tick();
+    float GetMoney();                  // 0x00bef6d0 (ret 0)
+    int SpaceTelemetry_Add(int flag);  // 0x00bf2100 (ret 4)
+    float FUN_00bf2170(int specialty, int index);   // 0x00bf2170 (ret 8): vehicle cost
+    __forceinline void Buy(Entity_s00bf_b020* city, int index, float cost);
+};
+__forceinline void Game::Buy(Entity_s00bf_b020* city, int index, float cost)
+{
+    int type = RadiusTableValue(2, index);
+    Key_s00bf_b020* pKey = mReg.FUN_00bf9700(type);
+    bool inSpace = SP::GetCurrentGameMode() == 0x1654c05;
+    city->FUN_00bddda0(2, index, *pKey, inSpace);
+    mBudget = mBudget - cost;
+}
+
+// @ 0x00bfb020
+void Game::Tick()
+{
+    Entity_s00bf_b020* u;
+    Entity_s00bf_b020** end = mUfoEnd;
+    Entity_s00bf_b020** it = mUfoBegin;
+    bool foundTarget = false;
+    if (mpTargetCity) {
+        for (; it != end; ++it) {
+            u = *it;
+            if (u && u->mState == 2 && u->GetInter()->type == 0xb) {
+                if (u->GetInter()->target == mpTargetCity) {
+                    foundTarget = true;
+                    break;
+                }
+            }
+        }
+        if (!foundTarget) {
+            for (it = mUfoBegin, end = mUfoEnd; it != end; ++it) {
+                u = *it;
+                if (u && u->mState == 2 && u->CanTargetCity(mpTargetCity) && u->GetInter()->type != 0xb) {
+                    int n = (int)(mCitiesEnd - mCitiesBegin) * 600 + 0x578;
+                    float nf = (float)n;
+                    if ((mpTargetCity->FUN_00bfdea0() + 1.0f) * 0.5f * nf <= GetMoney()) {
+                        u->Order(mpTargetCity, 0xb, 0);
+                        break;
+                    }
+                }
+            }
+        }
+    } else {
+        for (; it != end; ++it) {
+            u = *it;
+            if (u && u->mState == 2 && u->GetInter()->type == 0xb)
+                u->Order(0, 0, 0);
+        }
+    }
+
+    if (mTimer.GetElapsedTime() > 60000ull) {
+        if (SpaceTelemetry_Add(2) > 0) {
+            PlanetMdl_s00bf_b020* pm = PlanetModel_s00bf_b020();
+            Entity_s00bf_b020* best = 0;
+            int bestScore = 0;
+            Entity_s00bf_b020** cit = mCitiesBegin;
+            Entity_s00bf_b020** cend = mCitiesEnd;
+            for (; cit != cend; ++cit) {
+                Entity_s00bf_b020* city = *cit;
+                if (city->GetVehicleSpecialty() == 2) {
+                    int score = sMathRandom_s00bf_b020.RandomUint32Uniform(100);
+                    PairVec_s00bf_b020* emp = NounManager_s00bf_b020()->GetEmpires();
+                    Game** e = emp->begin;
+                    Game** eEnd = emp->end;
+                    for (; e != eEnd; ++e) {
+                        Game* g = *e;
+                        if (g != this) {
+                            Entity_s00bf_b020** c = g->mCitiesBegin;
+                            Entity_s00bf_b020** ce = g->mCitiesEnd;
+                            for (; c != ce; ++c) {
+                                if (*c != city && (*c)->FUN_00bd9260(city))
+                                    score += 10;
+                            }
+                        }
+                    }
+                    if (score > bestScore) {
+                        best = city;
+                        bestScore = score;
+                    }
+                }
+            }
+            if (best) {
+                int same = 0;
+                int contin = 0;
+                int total = 0;
+                PairVec_s00bf_b020* emp = NounManager_s00bf_b020()->GetEmpires();
+                Game** eit = emp->begin;
+                Game** eend = emp->end;
+                for (; eit != eend; ++eit) {
+                    Game* g = *eit;
+                    if (g == this)
+                        continue;
+                    Entity_s00bf_b020** c = g->mCitiesBegin;
+                    Entity_s00bf_b020** ce = g->mCitiesEnd;
+                    for (; c != ce; ++c) {
+                        Entity_s00bf_b020* c2 = *c;
+                        if (c2->FUN_00bd9260(best) || g_Rel.FUN_00ceee30(c2, this) == 1.0f) {
+                            if (c2->FUN_00bd8210() == best->FUN_00bd8210())
+                                ++same;
+                            Vec3* p1 = c2->FUN_00fa0e00();
+                            if (p1->x != g_ZeroVec.x || p1->y != g_ZeroVec.y || p1->z != g_ZeroVec.z) {
+                                Vec3* p2 = best->FUN_00fa0e00();
+                                if (p2->x != g_ZeroVec.x || p2->y != g_ZeroVec.y || p2->z != g_ZeroVec.z) {
+                                    int k1 = pm->GetContinent(c2->FUN_00fa0e00());
+                                    int k2 = pm->GetContinent(best->FUN_00fa0e00());
+                                    if (k1 == k2)
+                                        ++contin;
+                                }
+                            }
+                            ++total;
+                        }
+                    }
+                }
+                bool restart = false;
+                if (total > 0 && best->FUN_00bdb930(2, 2)) {
+                    float cost = FUN_00bf2170(2, 2);
+                    if (mBudget < cost)
+                        restart = true;
+                    else
+                        Buy(best, 2, cost);
+                }
+                if (!restart && contin > same && best->FUN_00bdb930(2, 1)) {
+                    float cost = FUN_00bf2170(2, 1);
+                    if (mBudget < cost)
+                        restart = true;
+                    else
+                        Buy(best, 1, cost);
+                }
+                if (!restart && same > 0 && best->FUN_00bdb930(2, 0)) {
+                    float cost = FUN_00bf2170(2, 0);
+                    if (mBudget < cost)
+                        restart = true;
+                    else
+                        Buy(best, 0, cost);
+                }
+            }
+        }
+        mTimer.Restart();
+    }
+
+    // Idle UFOs: pick a (own city, rival city) pair to attack.
+    {
+        Entity_s00bf_b020** ue = mUfoEnd;
+        for (Entity_s00bf_b020** ui = mUfoBegin; ui != ue; ++ui) {
+            u = *ui;
+            if (u && u->mState == 2 && u->GetInter()->type == 0) {
+                Entity_s00bf_b020* bestA = 0;
+                Entity_s00bf_b020* bestB = 0;
+                int bestScore = 0;
+                Entity_s00bf_b020** cit = mCitiesBegin;
+                Entity_s00bf_b020** cend = mCitiesEnd;
+                for (; cit != cend; ++cit) {
+                    Entity_s00bf_b020* city = *cit;
+                    if (u->CanTarget(city)) {
+                        PairVec_s00bf_b020* emp = NounManager_s00bf_b020()->GetEmpires();
+                        Game** eit = emp->begin;
+                        Game** eend = emp->end;
+                        for (; eit != eend; ++eit) {
+                            Game* g = *eit;
+                            if (g == this)
+                                continue;
+                            Entity_s00bf_b020** c = g->mCitiesBegin;
+                            Entity_s00bf_b020** ce = g->mCitiesEnd;
+                            for (; c != ce; ++c) {
+                                Entity_s00bf_b020* c2 = *c;
+                                if (u->CanTarget(c2)) {
+                                    if (c2->FUN_00bd9260(city) || g_Rel.FUN_00ceee30(c2, this) == 1.0f) {
+                                        int score = sMathRandom_s00bf_b020.RandomUint32Uniform(100);
+                                        if (c2->FUN_00bd9260(city))
+                                            score += 10;
+                                        if (score > bestScore) {
+                                            bestA = city;
+                                            bestB = c2;
+                                            bestScore = score;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (bestA && bestB) {
+                    if (bestB->FUN_00bd9260(bestA))
+                        u->Order(bestB, 5, 0);
+                    else
+                        u->Order(bestB, 9, 0);
+                }
+            }
+        }
+    }
+
+    // Still-idle UFOs: fly toward the nearest own city when it is far away.
+    {
+        Entity_s00bf_b020** ue = mUfoEnd;
+        for (Entity_s00bf_b020** ui = mUfoBegin; ui != ue; ++ui) {
+            u = *ui;
+            if (u && u->mState == 2 && u->GetInter()->type == 0) {
+                int n = (int)(mCitiesEnd - mCitiesBegin);
+                Entity_s00bf_b020* bestC = 0;
+                float bestScore = 0.0f;
+                for (int i = 0; i < n; ++i) {
+                    Entity_s00bf_b020* c = mCitiesBegin[i];
+                    if (u->CanTarget(c)) {
+                        Vec3* pu = u->pos34.GetPos();
+                        Vec3* pc = c->pos120.GetPos();
+                        float d = PlanetModel_s00bf_b020()->DistanceBetweenPoints(pc, pu);
+                        float score = (2.0f - d / (PlanetModel_s00bf_b020()->GetRadius() * kRadiusScale)) * 100.0f;
+                        if (score > bestScore) {
+                            bestC = c;
+                            bestScore = score;
+                        }
+                    }
+                }
+                if (bestC) {
+                    Vec3* pc = bestC->pos120.GetPos();
+                    Vec3* pu = u->pos34.GetPos();
+                    float dx = pu->x - pc->x;
+                    float dy = pu->y - pc->y;
+                    float dz = pu->z - pc->z;
+                    float dist = (float)sqrt((dz * dz + dy * dy) + dx * dx);
+                    if (120.0f < dist) {
+                        Vec3 pt;
+                        bestC->GetPoint(&pt, u->mId);
+                        u->MoveTo(pt, 0);
+                    }
+                }
+            }
+        }
+    }
+}
+
 // @ 0x00bfb8f0
 void FUN_00bfb8f0()
 {

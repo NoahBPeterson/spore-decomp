@@ -49,7 +49,6 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  _FUN_00bf8ff0@12  00bf8ff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?resize@ConstraintVector_s00bf8dd0@@QAEXI@Z  00bf9250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf9700@CivHelper_s00bf9300@@QAEPAUBits3_s00bf9300@@H@Z  00bf9700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf9790@Civ_s00bf9300@@QAEXXZ  00bf9790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  @FUN_00bfd800@8  00bfd800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?EnsureTimer@cCommunity_s00bf_d9f0@@QAEXPAX@Z  00bfddc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?ReadPhase@cCommunity_s00bf_d9f0@@QAEME@Z  00bfde50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

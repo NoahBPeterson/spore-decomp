@@ -227,49 +227,6 @@ struct CommMgr_s01077360 {
 CommMgr_s01077360* GetCommManager_s01077360();
 // ---- items of slice s01077360 end
 
-// @ 0x01075490
-void cTrading::F1075490()
-{
-    mFlag11C = 0;
-    mStrB4.Load(0x2db6dad3, 0x679ed24, 0);
-    mStrC8.Load(0x2db6dad3, 0x679eac6, 0);
-    mStrDC.Load(0x2db6dad3, 0x679eac5, 0);
-    mStrF0.Load(0xba5c1bf, 0xa0bb7099, 0);
-}
-
-// @ 0x01077360
-bool Trading_s01077360::Handle(unsigned int id, Event_s01077360* ev)
-{
-    switch (id) {
-    case 0xf46092c1:
-        if (ev && ev->mTarget == gTarget_s01077360) {
-            MessageServer_s01077360()->Send_18(0x6567e1d, 0, 0, 0);
-        }
-        break;
-    case 0x6567e1d: {
-        ((Trading_s01077360*)((char*)this - 0xc))->Deactivate();
-        GameTime_s01077360* gt = GameTimeManager_s01077360();
-        gt->DecPauseGate(0x4d02e35);
-        InputMgr_s01077360* input = GameInputManager_s01077360();
-        input->m110--;
-        void* star = GetActivePlanet_s01077360()->m13c;
-        void* mission = GetMissionManager_s01077360()->CreateMissionFromID(0x7bdbb97d, (unsigned int)star, (unsigned int)GetPlayerEmpire_s01077360(), 0);
-        star = GetActivePlanet_s01077360()->m13c;
-        GetCommManager_s01077360()->OpenDialog(GetPlayerEmpire_s01077360(), ((Star_s01077360*)star)->GetCommContext(), (void*)0xffb44c0a, (void*)0x8b756f4b, mission, 0);
-        break;
-    }
-    case 0x5e793ad:
-        if (!m111) {
-            Trading_s01077360* t = (Trading_s01077360*)((char*)this - 0xc);
-            t->RemoveExistingItem();
-            t->SetMidPanel();
-            t->Fn1076b00();
-        }
-        break;
-    }
-    return false;
-}
-
 // @ 0x0107bcc0
 cUniverseSimulatorTuning::cUniverseSimulatorTuning()
 {

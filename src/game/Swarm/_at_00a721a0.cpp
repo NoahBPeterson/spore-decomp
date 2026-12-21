@@ -118,13 +118,3 @@ struct IntVector {
 };
 
 void __stdcall DestroyIntRange(int* first, int* last);          // 0x00533500
-
-// @ 0x00a730c0
-void IntVector::resize(unsigned int n)
-{
-    if (n > size()) {
-        insert(mpEnd, n - size(), 0);
-    } else {
-        DestroyIntRange(mpBegin + n, mpEnd);
-    }
-}

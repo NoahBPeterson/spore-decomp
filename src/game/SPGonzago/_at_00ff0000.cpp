@@ -904,36 +904,5 @@ ImageModifier* __fastcall FUN_00ff3ab0(ImageModifier* ecx_this, void* edx, u8 fl
     return ecx_this;
 }
 
-// @ 0x00ff53f0
-int __cdecl FUN_00ff53f0(int param_1)
-{
-    param_1 = param_1 * 5;
-    if (param_1 > 100)
-        param_1 = 100;
-    return param_1;
-}
-
-// @ 0x00ff54e0
-cColonySimulator* __thiscall cColonySimulator::ctor()
-{
-    m04 = 0;
-    mpVtbl = &g_vtbl_cColonySimulator;
-    mTimer.ctor();
-    ((SP::cSPTimer*)&mTimer)->Start();
-    return this;
-}
-
-// @ 0x00ff5a10
-void __cdecl FUN_00ff5a10(void* param_1, void* param_2)
-{
-    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)param_1);
-    ((cPropertyList*)param_2)->EraseRule(((CToolNoun*)param_1)->mPlaceRef);
-    if (((CToolNoun*)param_1)->mPlaceRef == g_16db738) {
-        ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->RemoveEmbassyFromPlanet(param_2);
-    }
-    CGetter10666a0* g = (CGetter10666a0*)FUN_010666a0();
-    FUN_01041c30(param_1, ((int)((::MinimapHost_s0106_7e60*)g)->GetPanel()));
-}
-
 // globals this file uses, with the values the game starts with
 u32 g_16dad10 = 0;  // 0x016dad10

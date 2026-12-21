@@ -1004,6 +1004,77 @@ void __fastcall FUN_00678f70(char* p)
     FUN_008e2b20(p + 0x14);
 }
 
+// ===== moved from match/slices/s006783c0/s006783c0.cpp =====
+namespace mig_006783c0 {
+
+extern float g_13eb1bc;                 // 0x013eb1bc = -1.0f
+void DeleteObj(void* p);                // 0x00f47380
+void __fastcall FUN_00678f70(char* p);  // 0x00678f70 (defined in this file)
+struct VObj { void** vt; };
+typedef void (__thiscall *FnV1)(void*);
+struct Thunk4 { Thunk4* Init(int a, int b, int c, int d); };  // 0x00679080
+
+// @ 0x00679080
+Thunk4* Thunk4::Init(int a, int b, int c, int d) {
+    char* t = (char*)this;
+    *(int*)(t + 4) = a;
+    *(int*)(t + 8) = b;
+    float neg = g_13eb1bc;
+    *(int*)(t + 0xc) = c;
+    *(int*)(t + 0x10) = d;
+    char* base = t + 0x2c;
+    char* slots = base - -0x80;
+    unsigned short* inl;
+    inl = (unsigned short*)(t + 0xec);
+    *(char**)(t + 0x24) = base;
+    *(char**)(t + 0x18) = base;
+    *(char**)(t + 0x14) = base;
+    *(char**)(t + 0x1c) = slots;
+    *(int*)(t + 0xac) = 0;
+    *(int*)(t + 0xb0) = 0;
+    *(int*)(t + 0xb4) = 0;
+    *(int*)(t + 0xb8) = 0;
+    *(float*)(t + 0xbc) = neg;
+    *(float*)(t + 0xc0) = neg;
+    *(float*)(t + 0xc4) = 0.0f;
+    *(unsigned short**)(t + 0xe8) = inl;
+    *(unsigned short**)(t + 0xe0) = inl + 0x20;
+    *(unsigned short**)(t + 0xdc) = inl;
+    *(unsigned short**)(t + 0xd8) = inl;
+    *inl = 0;
+    return this;
+}
+
+// @ 0x00679120
+void __fastcall FUN_00679120(char* p) {
+    char* end = *(char**)(p + 0x10);
+    char* blockBase = *(char**)(p + 0x14);
+    char* i = *(char**)(p + 8);
+    if (i != *(char**)(p + 0x18)) {
+        do {
+            FUN_00678f70(i);
+            i += 0x134;
+            if (i == end) {
+                blockBase += 4;
+                char* nb = *(char**)(blockBase);
+                i = nb;
+                end = nb + 0x4d0;
+            }
+        } while (i != *(char**)(p + 0x18));
+    }
+    if (*(void**)p != 0) {
+        char* q = *(char**)(p + 0x24) + 4;
+        char* j = *(char**)(p + 0x14);
+        while (j < q) {
+            if (*(void**)j) DeleteObj(*(void**)j);
+            j += 4;
+        }
+        if (*(void**)p) DeleteObj(*(void**)p);
+    }
+}
+
+}  // namespace mig_006783c0
+
 // @ 0x006792f0
 void __fastcall FUN_006792f0(char* p)
 {
@@ -1023,6 +1094,154 @@ void __fastcall FUN_006792f0(char* p)
     *(int*)(p + 0x10) = v + 0x4d0;
     *(int*)(p + 8) = *(volatile int*)(p + 0xc);
 }
+
+// ===== continued migration from match/slices/s006783c0/s006783c0.cpp =====
+namespace mig_006783c0 {
+
+// ---- 0x00679340 : assign an intrusive refcount vector ---------------
+extern int* FUN_006782c0(int* first, int* last, int* dest);   // 0x006782c0 eastl::copy
+struct TrivialTag_679340 { TrivialTag_679340() {} };
+struct GenIt_679340 {
+    int* mIterator;
+    explicit GenIt_679340(int* p) : mIterator(p) {}
+};
+extern GenIt_679340 FUN_00829110(GenIt_679340 first, GenIt_679340 last, GenIt_679340 dest, TrivialTag_679340);   // 0x00829110 uninitialized_copy_impl
+struct RefVec {
+    int* mpBegin; int* mpEnd; int* mpCapacity; char pad[4]; int* mpInline;
+    void Assign(int* first, int* last, int* extra);  // 0x00679340
+    int* FUN_00679020(unsigned n, int* src, int* end);   // 0x00679020 (thiscall, three arguments)
+    void FUN_00b007f0(void* first, void* last);          // 0x00b007f0 (thiscall, two arguments)
+};
+// @ 0x00679340
+void RefVec::Assign(int* first, int* last, int* extra) {
+    const unsigned n = (unsigned)(last - first);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+        int* const pNewData = FUN_00679020(n, first, last);
+        FUN_00b007f0(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != mpInline) DeleteObj(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned)(mpEnd - mpBegin)) {
+        int* const pNewEnd = FUN_006782c0(first, last, mpBegin);
+        FUN_00b007f0(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
+    } else {
+        int* const position = first + (mpEnd - mpBegin);
+        FUN_006782c0(first, position, mpBegin);
+        const GenIt_679340 i(FUN_00829110(GenIt_679340(position), GenIt_679340(last), GenIt_679340(mpEnd), TrivialTag_679340()));
+        mpEnd = i.mIterator;
+    }
+}
+
+// ---- 0x00679400 : destructor ---------------------------------------
+extern "C" char g_14013f0[];
+extern "C" char g_14013d4[];
+extern "C" char g_14013c4[];
+extern "C" char g_13eb394[];
+extern "C" char g_13ec458[];
+void __fastcall FUN_00929d50(char* p);   // 0x00929d50
+// @ 0x00679400
+void __fastcall FUN_00679400(char* p) {
+    *(void**)p = (void*)g_14013f0;
+    *(void**)(p + 8) = (void*)g_14013d4;
+    *(void**)(p + 0xc) = (void*)g_14013c4;
+    FUN_00929d50(p + 0x1fc);
+    FUN_00929d50(p + 0x1d8);
+    FUN_00929d50(p + 0x1b4);
+    if (*(void**)(p + 0x1b0)) { void* x=*(void**)(p+0x1b0); ((FnV1)((VObj*)x)->vt[1])(x); }
+    if (*(void**)(p + 0x1ac)) { void* x=*(void**)(p+0x1ac); ((FnV1)((VObj*)x)->vt[1])(x); }
+    if (*(void**)(p + 0x1a8)) { void* x=*(void**)(p+0x1a8); ((FnV1)((VObj*)x)->vt[1])(x); }
+    if (*(void**)(p + 0x1a4)) { void* x=*(void**)(p+0x1a4); ((FnV1)((VObj*)x)->vt[1])(x); }
+    if (*(void**)(p + 0x194)) { void* x=*(void**)(p+0x194); ((FnV1)((VObj*)x)->vt[1])(x); }
+    FUN_00678f70(p + 0x3c);
+    FUN_00679120(p + 0x10);
+    *(void**)(p + 0xc) = (void*)g_13eb394;
+    *(void**)(p + 8) = (void*)g_13eb938;
+    *(void**)p = (void*)g_13ec458;
+}
+
+// ---- 0x00679520 : constructor ---------------------------------------
+struct Key12_679520 {
+    int a, b, c;
+    Key12_679520() : a(0), b(0), c(0) {}
+};
+struct Base0_679520 {
+    int mnRefCount;
+    Base0_679520() : mnRefCount(0) {}
+    virtual void V0() {}
+};
+struct Base1_679520 {
+    Base1_679520() {}
+    virtual void V1() {}
+};
+struct Base2_679520 {
+    Base2_679520() {}
+    virtual void V2() {}
+};
+struct DequeIter_679520 {
+    void* mpCurrent;
+    void* mpBegin;
+    void* mpEnd;
+    void** mpCurrentArrayPtr;
+    DequeIter_679520() : mpCurrent(0), mpBegin(0), mpEnd(0), mpCurrentArrayPtr(0) {}
+};
+struct Deque_679520 {
+    void** mpPtrArray;
+    unsigned mnPtrArraySize;
+    DequeIter_679520 mItBegin;
+    DequeIter_679520 mItEnd;
+    int mAllocator;
+    void DoInit(int n); // 0x006781d0
+    Deque_679520() : mpPtrArray(0), mnPtrArraySize(0), mItBegin(), mItEnd() {
+        DoInit(0);
+    }
+};
+struct Sub3c_679520 {
+    char pad[0x134];
+    Sub3c_679520(Key12_679520 k, int d); // 0x00679080
+};
+struct Sub170_679520 {
+    char pad[0x20];
+    Sub170_679520() {}
+    virtual void V170() {}
+};
+struct IntrusivePtr_679520 {
+    void* mpObject;
+    IntrusivePtr_679520() : mpObject(0) {}
+};
+struct Timer_679520 {
+    char pad[0x24];
+    Timer_679520(int a, int b, int c, int d, int e, int f, int g); // 0x00929e70
+};
+struct Obj_679520 : public Base0_679520, public Base1_679520, public Base2_679520 {
+    Deque_679520 m10;
+    Sub3c_679520 m3c;
+    Sub170_679520 m170;
+    IntrusivePtr_679520 m194;
+    char pad198[9];
+    bool m1a1;
+    char pad1a2[2];
+    IntrusivePtr_679520 m1a4;
+    IntrusivePtr_679520 m1a8;
+    IntrusivePtr_679520 m1ac;
+    IntrusivePtr_679520 m1b0;
+    Timer_679520 m1b4;
+    Timer_679520 m1d8;
+    Timer_679520 m1fc;
+    Obj_679520();
+};
+// @ 0x00679520
+Obj_679520::Obj_679520()
+    : m3c(Key12_679520(), 0)
+    , m1a1(false)
+    , m1b4(0, 0, 500, 0, 2, 0, 0)
+    , m1d8(0, 0, 0x19, 0, 2, 0, 0)
+    , m1fc(0, 0, 1, 0, 2, 1, 0)
+{
+}
+
+}  // namespace mig_006783c0
 
 // @ 0x00679630
 char Container::ModifyBool(Elem* elem)
@@ -1371,6 +1590,45 @@ char Container::Process(Elem* elem)
         elem->mFlag = 0;
     }
     return 1;}
+
+// ===== migrated from match/slices/s00679630/s00679630.cpp =====
+namespace mig_00679630 {
+
+struct VObj { void** vt; };
+typedef void (__thiscall *FnV1)(void*);
+void DeleteObj(void* p);                                                        // 0x00f47380
+void __fastcall FUN_00678f70(char* p);                                         // 0x00678f70
+void* __cdecl OperatorNew(unsigned n, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
+
+struct Elem_s679ff0 { void CopyFrom(Elem_s679ff0* other); };                   // 0x00679b40
+struct Grow { void GrowVec(int a, int b); };                                   // 0x006780a0
+struct Container_s679ff0 { void Push(Elem_s679ff0* other); };                  // 0x00679ff0
+
+// ---- 0x00679ff0 : container push (copies into a new block slot) ------
+// @ 0x00679ff0
+void Container_s679ff0::Push(Elem_s679ff0* other) {    struct S8 { int a, b; };
+    struct S32 { S8 a, b, c, d; };
+    struct S128 { S32 a, b, c, d; };
+    struct LocalElem { S128 a, b; S32 c; S8 d, e; int f; };
+    char* thisp = (char*)this;
+    LocalElem local;
+    ((Elem_s679ff0*)&local)->CopyFrom(other);
+    int n = (*(int*)(thisp + 0x24) - *(int*)thisp) >> 2;
+    if (n + 1 >= *(int*)(thisp + 4))
+        ((Grow*)thisp)->GrowVec(1, 1);
+    void* p = OperatorNew(0x4d0, "Editor", 0, 0, "allocator.h", 0xd1);
+    *(void**)(*(int*)(thisp + 0x24) + 4) = p;
+    if (*(int*)(thisp + 0x18) != 0)
+        (*(Elem_s679ff0**)(thisp + 0x18))->CopyFrom((Elem_s679ff0*)&local);
+    int q = *(int*)(thisp + 0x24);
+    *(int*)(thisp + 0x24) = q + 4;
+    int v = *(int*)(q + 4);
+    *(int*)(thisp + 0x1c) = v;
+    *(volatile int*)(thisp + 0x20) = v + 0x4d0;
+    *(int*)(thisp + 0x18) = *(volatile int*)(thisp + 0x1c);
+    FUN_00678f70((char*)&local);}
+
+}  // namespace mig_00679630
 
 // @ 0x0067a090
 void Container::Shutdown()

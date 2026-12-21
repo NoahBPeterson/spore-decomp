@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/fnt.cpp  _fnt_RoundToDoubleGrid  008abfb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_RoundDownToGrid@@YAIHHH@Z  008abfe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  _fnt_RoundUpToGrid  008ac010  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  _fnt_RoundToGrid  008ac040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

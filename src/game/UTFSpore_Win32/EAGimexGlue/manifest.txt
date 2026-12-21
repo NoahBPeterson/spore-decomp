@@ -1,6 +1,25 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?FUN_0087cd10@@YAPAXPBD@Z  0087cd10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?FUN_0087cd80@@YAPAXPBD@Z  0087cd80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  @Stream_CtorA@4  0087cde0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?AttachA@Stream@@QAEDPAX@Z  0087ce00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?OpenA@Stream@@QAEDPAH@Z  0087ce60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?CloseA@Stream@@QAE_NXZ  0087ce90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?CallA@Stream@@QAEHH@Z  0087ced0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?ReadA@Stream@@QAE_NHHH@Z  0087cf00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?Stream_CtorB@@YIPAUStream@@PAU1@@Z  0087cf40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?AttachB@Stream@@QAEDPAX@Z  0087cf60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?OpenB@Stream@@QAEDH@Z  0087cfc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?CloseB@Stream@@QAE_NXZ  0087cff0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?ReadB@Stream@@QAE_NHHH@Z  0087d030  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?DestroyA@Stream@@QAEXXZ  0087d070  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?OpenByIdA@Stream@@QAE_NHPAH@Z  0087d0b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?OpenByNameA@Stream@@QAEDPB_WPAH@Z  0087d1c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?DestroyB@Stream@@QAEXXZ  0087d260  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?OpenByIdB@Stream@@QAEDHH@Z  0087d2a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?OpenByNameB@Stream@@QAEDPB_WH@Z  0087d360  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?ScalarDeleteA@Stream@@QAEPAXI@Z  0087d400  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?ScalarDeleteB@Stream@@QAEPAXI@Z  0087d450  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?galloc@@YGPAXH@Z  0087d4a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?gfree@@YG_NPAX@Z  0087d4c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EAGimexGlue.cpp  ?gread@@YGHPAX0H@Z  0087d4e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

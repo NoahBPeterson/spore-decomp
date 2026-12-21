@@ -30,9 +30,6 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ?m1140@BlendShape_s006c0fc0@@QAEIXZ  006c1140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?m1160@BlendShape_s006c0fc0@@QAEIH@Z  006c1160  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?FUN_006c12c0@@YIXPAX@Z  006c12c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?CtorCopy@Vec38_s006c1320@@QAEII@Z  006c1320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?DtorRange2@Vec38_s006c1320@@QAEXII@Z  006c1350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ??1Vec38Fixed_s006c1380@@QAE@XZ  006c1380  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?StateFromGlobal@@YAHPAI@Z  006c1c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?UnpackColor@@YAXIPAM@Z  006c2690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ?Assign@KeyPack@@QAEXPBI000@Z  006c2740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -79,7 +76,6 @@
 ../src/game/SPEngine/_at_006c0000.cpp  ??$Project@U?$Cylinder@UAxisY@VertexProjection@@@VertexProjection@@U?$Bones4@E@2@U?$FloatWeights@$03@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z  006ca500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ??$Project@U?$Cylinder@UAxisY@VertexProjection@@@VertexProjection@@UShortBones2@2@U?$FloatWeights@$03@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z  006ca860  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ??$Project@U?$Cylinder@UAxisY@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$03@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisY@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z  006cab80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/_at_006c0000.cpp  ?FUN_006c13e0@@YIXPAXH@Z  006c13e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ??$Project@U?$Cylinder@UAxisZ@VertexProjection@@@VertexProjection@@U?$Bones4@E@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisZ@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z  006caee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ??$Project@U?$Cylinder@UAxisZ@VertexProjection@@@VertexProjection@@UShortBones2@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisZ@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z  006cb210  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006c0000.cpp  ??$Project@U?$Cylinder@UAxisZ@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@UNoWeights@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Cylinder@UAxisZ@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z  006cb500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

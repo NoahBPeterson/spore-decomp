@@ -1340,39 +1340,6 @@ extern void __stdcall Callee_11e0b22(void* a, int b, int c, void* d);   // 0x11e
 extern void Stub_00c2e4e0();                                            // 0xc2e4e0 (1-byte ret)
 void __fastcall FUN_006c12c0(void* a) { Callee_11e0b22((char*)a + 0x18, 8, 4, &Stub_00c2e4e0); }
 
-// @ 0x006c1320
-u32 Vec38_s006c1320::CtorCopy(u32 src)
-{
-    u32 dst = (u32)this;
-    sub_11e0b85_s((void*)dst, 8, 4, (void*)FUN_006c0fa0, (void*)FUN_00c2e4e0);
-    *(u32*)dst = *(u32*)src;
-    *(u32*)(dst + 4) = *(u32*)(src + 4);
-    return dst;
-}
-
-// @ 0x006c1350
-void Vec38_s006c1320::DtorRange2(u32 first, u32 last)
-{
-    while (first < last) {
-        sub_11e0b22_s((void*)(first + 0x18), 8, 4, (void*)FUN_00c2e4e0);
-        first += 0x38;
-    }
-}
-
-// @ 0x006c1380
-Vec38Fixed_s006c1380::~Vec38Fixed_s006c1380()
-{
-    ((Vec38_s006c1320*)this)->DtorRange2(mpBegin, mpEnd);
-}
-
-extern "C" void __fastcall FUN_006c1380(void* self, int); // 0x006c1380
-
-// @ 0x006c13e0
-void __fastcall FUN_006c13e0(void* self, int d)
-{
-    FUN_006c1380(self, d);
-}
-
 // @ 0x006c1c30
 int StateFromGlobal(u32* p)
 {

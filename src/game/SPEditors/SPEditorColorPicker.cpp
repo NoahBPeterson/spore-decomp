@@ -843,6 +843,52 @@ struct SwatchMsg5 {
 };
 // ---- items of slice s005a51c0 end
 
+// ---- moved from _at_005a33c0.cpp for 0x005a4200
+#define IVTOCAT2(a, b) a##b
+#define IVTOCAT(a, b) IVTOCAT2(a, b)
+#define IVTOPV virtual void IVTOCAT(pv_, __COUNTER__)();
+#define IVTOPV2 IVTOPV IVTOPV
+#define IVTOPV4 IVTOPV2 IVTOPV2
+#define IVTOPV8 IVTOPV4 IVTOPV4
+#define IVTOPV16 IVTOPV8 IVTOPV8
+#define IVTOPV32 IVTOPV16 IVTOPV16
+
+struct Wrapper;
+
+struct IVtObj {
+    IVTOPV4                              // 0x00..0x0c
+    virtual IVtObj* GetObj();            // 0x10
+    IVTOPV                               // 0x14
+    IVTOPV4                              // 0x18..0x24
+    virtual int Check();                 // 0x28
+    IVTOPV16                             // 0x2c..0x68
+    IVTOPV4                              // 0x6c..0x78
+    virtual void SetFlag(int a, bool b); // 0x7c
+    IVTOPV16                             // 0x80..0xbc
+    IVTOPV8                              // 0xc0..0xdc
+    IVTOPV2                              // 0xe0..0xe4
+    virtual void DoE8(IVtObj* w);        // 0xe8
+};
+
+struct Wrapper {
+    char    pad[0x10];
+    IVtObj* mpObject;   // +0x10
+    bool FUN_005a41e0();          // 0x005a41e0
+    void FUN_005a4200(bool flag); // 0x005a4200
+};
+
+// @ 0x005a4200
+void Wrapper::FUN_005a4200(bool flag)
+{
+    if (mpObject) {
+        mpObject->SetFlag(1, flag);
+        if (flag) {
+            if (mpObject->GetObj())
+                mpObject->GetObj()->DoE8(mpObject);
+        }
+    }
+}
+
 // @ 0x005a4250
 void cSPColorSwatch_s005a_4250::GetExpansionColor(float* out, float a, float b, float c, int d, int e)
 {

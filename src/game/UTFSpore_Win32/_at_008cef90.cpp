@@ -274,41 +274,7 @@ void  tsi_DeletePFRClass(void* p);                                              
 void  Delete_blocClass(void* p);                                                   // 0x008c4000
 }
 
-// @ 0x008cef90
-int32 GetNumGlyphs_sfntClass(sfntClass* t)
-{
-    int32 n;
-    if (t->T1 != NULL) return t->T1->NumCharStrings;
-    if (t->T2 != NULL) return t->T2->NumCharStrings;
-    if (t->PFR != NULL) return t->PFR->NumCharStrings;
-    n = t->maxp->numGlyphs;
-    if (t->loca != NULL && t->loca->n <= n) n = t->loca->n - 1;
-    return n;
-}
-
 GlyphClass* GetGlyphByIndex(sfntClass* t, int32 glyph, uint32 flag, uint16* outAW, uint16* outVAW);
-
-// @ 0x008cfac0
-extern "C" void FF_SortMapRecords(Rec* base, int32 n) throw(...)
-{
-    int32 gap;
-    for (gap = n / 2; gap > 0; gap /= 2) {
-        int32 i;
-        for (i = gap; i < n; i++) {
-            int32 j;
-            for (j = i - gap; j >= 0; j -= gap) {
-                uint32 a = base[j].key;
-                uint32 b = base[j + gap].key;
-                if (a <= b) break;
-                uint16 va = base[j].v;
-                base[j].key = b;
-                base[j].v = base[j + gap].v;
-                base[j + gap].v = va;
-                base[j + gap].key = a;
-            }
-        }
-    }
-}
 
 int32 __fastcall cmap2_char_index(uint32 unused, CMap2* cmap, uint32 code);
 

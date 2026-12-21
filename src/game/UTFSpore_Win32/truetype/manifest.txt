@@ -21,7 +21,10 @@
 ../src/game/UTFSpore_Win32/truetype.cpp  ?ff_LoadCMAP@s008cfd50@@YAXPAUsfntClass@1@@Z  008d0a80  /O2 /MD /Gy /EHsc /TP
 ../src/game/UTFSpore_Win32/truetype.cpp  ?GetSfntClassGlyphIndex@s008cfd50@@YAGPAUsfntClass@1@H@Z  008d0b00  /O2 /MD /Gy /EHsc /TP
 ../src/game/UTFSpore_Win32/truetype.cpp  ?IsFigure@s008cfd50@@YAHPAUsfntClass@1@G@Z  008d0b60  /O2 /MD /Gy /EHsc /TP
+../src/game/UTFSpore_Win32/truetype.cpp  ?GetNumGlyphs_sfntClass@s008cef90@@YAHPAUsfntClass@1@@Z  008cef90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/truetype.cpp  ?FF_SetStyleCallbacks@s008cef90@@YAXPAUsfntClass@1@PAI@Z  008cf330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 ../src/game/UTFSpore_Win32/truetype.cpp  ?Get_HMTX_AW@s008cef90@@YAGPAUhmtxClass@1@G@Z  008cf390  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 ../src/game/UTFSpore_Win32/truetype.cpp  ?Get_Cached_AW@s008cef90@@YAGPAUsfntClass@1@I@Z  008cf3b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 ../src/game/UTFSpore_Win32/truetype.cpp  ?FF_GetUPEM@s008cef90@@YAGPAUsfntClass@1@@Z  008cf450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?GetFontWideOutlineMetrics@s008cef90@@YAXPAUsfntClass@1@PAUMetrics@1@1@Z  008cf460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?FF_SortMapRecords@s008cef90@@YAXPAURec@1@H@Z  008cfac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

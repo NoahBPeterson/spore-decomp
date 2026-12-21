@@ -82,10 +82,4 @@ public:
     AutoRefCount<cILocomotion> mpLocomotion;                 // +0x4cc
 };
 
-// @ 0x00c432e0
-cLocomotiveObject::~cLocomotiveObject()
-{
-    mpLocomotion.Reset();
-}
-
 }  // namespace SP

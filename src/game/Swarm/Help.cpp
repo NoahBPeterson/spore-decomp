@@ -71,6 +71,7 @@ struct IntVector {                 // eastl::vector<int, sp_vector_allocator>, o
     int size() const { return (int)(mpEnd - mpBegin); }
     int* data() { return mpBegin; }
     int& operator[](int i) { return mpBegin[i]; }
+    int* insert(int* pos, unsigned int n, const int& value);   // 0x00a72db0
     void resize(unsigned int);  // 0x00a730c0
 };
 struct StringVector {
@@ -938,6 +939,18 @@ bool __cdecl OpenEffects(const char* pName)
     return OpenEffectsFile(fileName.mpBegin, effectName.mpBegin);
 }
 }  // namespace port_00a72f70
+
+extern void __stdcall DestroyIntRange(int* first, int* last);   // 0x00533500
+
+// @ 0x00a730c0
+void IntVector::resize(unsigned int n)
+{
+    if (n > size()) {
+        insert(mpEnd, n - size(), 0);
+    } else {
+        DestroyIntRange(mpBegin + n, mpEnd);
+    }
+}
 
 // @ 0x00a73110
 void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)

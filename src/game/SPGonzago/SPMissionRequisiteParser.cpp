@@ -130,6 +130,22 @@ cReqElem* cReqElem::FUN_00fef730(cReqElem* src)
     return this;
 }
 
+// @ 0x00fef810
+void* FUN_00fef810(cReqElem* a, cReqElem* b, cReqElem* d)
+{
+    while (b != a) {
+        b = (cReqElem*)((u8*)b - 0x38);
+        d = (cReqElem*)((u8*)d - 0x38);
+        d->mField_00 = b->mField_00;
+        d->mField_04 = b->mField_04;
+        d->mVec_08.FUN_0050d4e0(&b->mVec_08);
+        d->mVec_1c.FUN_0050d4e0(&b->mVec_1c);
+        d->mField_30 = b->mField_30;
+        d->mField_34 = b->mField_34;
+    }
+    return d;
+}
+
 // @ 0x00fef870
 void cReqVec::FUN_00fef870(cReqElem* pos, cReqElem* val)
 {

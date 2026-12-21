@@ -12,9 +12,13 @@
 ../src/game/SPEditors/SPAchievements.cpp  ?cb_67a850@@YAXPAX@Z  0067a850  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?Serialize@CVarList@@QAEXPAH@Z  00675260  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_006792f0@@YIXPAD@Z  006792f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?Assign@RefVec@mig_006783c0@@QAEXPAH00@Z  00679340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?FUN_00679400@mig_006783c0@@YIXPAD@Z  00679400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ??0Obj_679520@mig_006783c0@@QAE@XZ  00679520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  _GetController_00675250  00675250  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?CopyFrom@Elem@@QAEPAU1@PAU1@@Z  00679b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?AssignFrom@Elem@@QAEPAU1@PAU1@@Z  00679c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/SPAchievements.cpp  ?Push@Container_s679ff0@mig_00679630@@QAEXPAUElem_s679ff0@2@@Z  00679ff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_00676540@@YAXPAUIPropWriter@@PAUU32Vec@@@Z  00676540  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?FUN_00676660@cAchievementsController@SP@@QAEPAUcAchievementsRec_00676e90@2@I@Z  00676660  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAchievements.cpp  ?Shutdown@Container@@QAEXXZ  0067a090  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

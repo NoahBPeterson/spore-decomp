@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorColorPicker.cpp  ?FUN_005a4200@Wrapper@@QAEX_N@Z  005a4200  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?SetColor@cSPColorSwatch_s005a_4250@@QAEXABUcSPColorRGB_s005a_4250@SP@@@Z  005a45d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?CollapseExpansion@cSPColorSwatch_s005a_4250@@QAEXXZ  005a4630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorColorPicker.cpp  ?SetPaletteColor@cSPEditorColorPicker_s005a_4250@@QAEXABUcSPColorRGB_s005a_4250@SP@@@Z  005a4920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

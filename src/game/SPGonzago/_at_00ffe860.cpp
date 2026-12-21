@@ -60,16 +60,5 @@ struct cSPSimulatorSpaceGame {
     bool     PlayerHasStarOf(cEmpireRef* pEmpire);
 };
 
-// @ 0x00fff270
-bool cSPSimulatorSpaceGame::PlayerHasStarOf(cEmpireRef* pEmpire)
-{
-    void* rec = pEmpire->mpRecord;
-    for (StarNode* n = mStarList.mpNext; n != &mStarList; n = n->mpNext) {
-        if (n->mpRecord == rec)
-            return true;
-    }
-    return false;
-}
-
 void SortInsertion(AutoRef* first, AutoRef* last, Vector3 pos);
 

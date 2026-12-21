@@ -552,6 +552,88 @@ extern "C" void __fastcall FUN_00b0f950(char* self, int edx_unused, int a4)
     return;
 }
 
+// ---- declarations for the byte-exact FUN_00b0f9a0 (moved from _at_00b0f9a0.cpp) ----
+// Stand-in for the cGameInputManager vtable: s6(int) is at slot 6 and returns int.
+// Named with a _f9a0 suffix so it cannot collide with the il2c_vc0 of FUN_00b0f270.
+struct il2c_vc_f9a0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6(int);
+};
+
+// @ 0x00b0f9a0
+extern "C" bool __fastcall FUN_00b0f9a0(char* self, int edx_unused)
+{
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t1015;
+    int t1020;
+    int t1025;
+    int t1030;
+    int t1035;
+    int t1040;
+    int t1045;
+    int t1050;
+    int t1055;
+    bool t1061;
+    t1003 = (int)((int)(self));
+    t1006 = (int)SP::GameInputManager();
+    t1007 = (int)(t1006);
+    if ((unsigned char)*(unsigned char*)((char*)(t1003) + 17) == (unsigned char)0) {
+        if ((unsigned char)*(unsigned char*)((char*)(t1003) + 793) != (unsigned char)0) {
+            t1010 = (int)(t1007);
+            t1006 = (int)((il2c_vc_f9a0*)(t1010))->s6((int)((int)1));
+            if ((unsigned char)(t1006) == (unsigned char)0) {
+                t1015 = (int)(t1007);
+                t1006 = (int)((il2c_vc_f9a0*)(t1015))->s6((int)((int)2));
+                if ((unsigned char)(t1006) == (unsigned char)0) {
+                    t1020 = (int)(t1007);
+                    t1006 = (int)((il2c_vc_f9a0*)(t1020))->s6((int)((int)3));
+                    if ((unsigned char)(t1006) == (unsigned char)0) {
+                        t1025 = (int)(t1007);
+                        t1006 = (int)((il2c_vc_f9a0*)(t1025))->s6((int)((int)4));
+                        if ((unsigned char)(t1006) == (unsigned char)0) {
+                            t1030 = (int)(t1007);
+                            t1006 = (int)((il2c_vc_f9a0*)(t1030))->s6((int)((int)7));
+                            if ((unsigned char)(t1006) == (unsigned char)0) {
+                                t1035 = (int)(t1007);
+                                t1006 = (int)((il2c_vc_f9a0*)(t1035))->s6((int)((int)8));
+                                if ((unsigned char)(t1006) == (unsigned char)0) {
+                                    t1040 = (int)(t1007);
+                                    t1006 = (int)((il2c_vc_f9a0*)(t1040))->s6((int)((int)9));
+                                    if ((unsigned char)(t1006) == (unsigned char)0) {
+                                        t1045 = (int)(t1007);
+                                        t1006 = (int)((il2c_vc_f9a0*)(t1045))->s6((int)((int)16));
+                                        if ((unsigned char)(t1006) == (unsigned char)0) {
+                                            t1050 = (int)(t1007);
+                                            t1006 = (int)((il2c_vc_f9a0*)(t1050))->s6((int)((int)17));
+                                            if ((unsigned char)(t1006) == (unsigned char)0) {
+                                                t1055 = (int)(t1007);
+                                                t1006 = (int)((il2c_vc_f9a0*)(t1055))->s6((int)((int)18));
+                                                if ((unsigned char)(t1006) == (unsigned char)0) {
+                                                    return 0;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    t1061 = true;
+    return (bool)(t1061);
+}
+
 // 0x00b0f9a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b0f9a0/s00b0f9a0.cpp
 bool SP::cTerrainCameraController::KeysHeld()
 {

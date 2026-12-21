@@ -618,8 +618,21 @@ public:
 
     void* GetToolFromToolID(const ResourceKey* key);  // 0x00ff3d40
 };
+// types for 0x00fff270 (the circular star list walked to find a star owned by an empire)
+struct cEmpireRef {
+    char  pad00[0x84];
+    void* mpRecord;                     // +0x84
+};
+struct StarNode {
+    StarNode* mpNext;                   // +0x00
+    void*     mpPad04;                  // +0x04
+    void*     mpRecord;                 // +0x08
+};
 class cSPSimulatorSpaceGame {
 public:
+    char     pad00[0x70];
+    StarNode mStarList;                 // +0x70 (circular list head)
+    bool     PlayerHasStarOf(cEmpireRef* pEmpire);
     cSPGameDataUFO_s00ff_e130* GetPlayerInventory();  // 0x00a1ad60
 };
 struct cCivData_s00ff_e130 {
@@ -2935,6 +2948,17 @@ static inline bool LessAt_s00fff440(const Vector3_s00fff440& pos, RefObj_s00fff4
     return ((const PosLess_s00fff440*)&pos)->Less(a, b);
 }
 void PushHeap_s00fff440(AutoRef_s00fff440* base, int top, int hole, AutoRef_s00fff440 value, Vector3_s00fff440 pos); // 0x00ffd2e0
+
+// @ 0x00fff270
+bool cSPSimulatorSpaceGame::PlayerHasStarOf(cEmpireRef* pEmpire)
+{
+    void* rec = pEmpire->mpRecord;
+    for (StarNode* n = mStarList.mpNext; n != &mStarList; n = n->mpNext) {
+        if (n->mpRecord == rec)
+            return true;
+    }
+    return false;
+}
 
 // @ 0x00fff2a0
 void SortInsertion(AutoRef_s00fff440* first, AutoRef_s00fff440* last, Vector3_s00fff440 pos)

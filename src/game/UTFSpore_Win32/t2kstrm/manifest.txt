@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/t2kstrm.cpp  _New_T2KMemHeader  008cbf10  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2kstrm.cpp  ?Delete_T2KMemHeader@@YAXPAUT2KMemHeader@@@Z  008cc020  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2kstrm.cpp  _ReadInt16  008cc190  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2kstrm.cpp  _PeekInt16  008cc220  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2kstrm.cpp  _GetStreamLength  008cc2a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

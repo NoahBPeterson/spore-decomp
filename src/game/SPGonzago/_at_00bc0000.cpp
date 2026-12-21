@@ -2286,7 +2286,7 @@ struct cGonzagoTimer {
     char  mPad19[3]; // +0x19 (the real class is naturally aligned: 0x20 bytes)
     int   m1c;     // +0x1c
     void Init();    // @ 0x00b63890
-    void Destroy(); // @ 0x00b638b0
+    void Destroy();
 };
 // the teardown helper retail calls __thiscall on a Variant (payload in ecx, the flags pushed)
 struct OrderVariant {           // 0x14 bytes, in this file's pack(1) region

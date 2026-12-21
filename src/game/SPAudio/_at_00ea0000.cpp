@@ -245,29 +245,3 @@ void cMixModeManager_s00ea_8f90::UpdateSounds(float dt)
     }
 }
 }}  // namespace SP::Audio
-
-// @ 0x00ea9b00
-namespace SP { namespace Audio {
-void cMixModeManager_s00ea_8f90::RegisterSound(u32 id)
-{
-    SoundIterator it = mSounds.find(id);
-    if (it.mpNode != mSounds.end_node()) {
-        if (++it.mpNode->refCount == 1)
-            PauseSound(it.mpNode->instanceId, 0);
-        return;
-    }
-
-    void* sys = GetSystemAT();
-    u32 handle = 0;
-    if (sys != 0)
-        handle = ((Fnu0) VT(sys, 0x24))(sys);
-    RecordEvent2(id, handle);
-
-    SoundNode value;
-    value.key = id;
-    value.instanceId = handle;
-    value.refCount = 1;
-    SoundIterator out;
-    mSounds.insert(&out, &value, id & 0xffffff00u);
-}
-}}  // namespace SP::Audio

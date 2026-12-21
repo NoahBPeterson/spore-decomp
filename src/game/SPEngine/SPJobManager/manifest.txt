@@ -31,6 +31,7 @@
 ../src/game/SPEngine/SPJobManager.cpp  ?DoRehash@ProfHashTable@@QAEXI@Z  0068fad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ??0?$FixedHashMap@$0CA@$07$0CB@U?$HashTable@$0CA@$07$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z  00691400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?CancelJob@cJobManager@SP@@QAE_NAAVcJobData@2@_N@Z  00692330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?Cancel@cJob@SP@@QAE_N_N@Z  00692400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?QueueJobUnderLock@cJobManagerExt@@QAEXPAVcJobData@SP@@@Z  006907e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  @FUN_00690930@16  00690930  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  @FUN_00690b50@16  00690b50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

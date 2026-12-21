@@ -300,7 +300,7 @@ void stub_gfxstub(void* x);       // 0xa4c230 (installed as the gfxstub free met
 namespace EA {
 namespace Audio {
 namespace Eapd {
-extern "C" void FUN_00a4c1f0(void* x) throw(...);    // 0xa4c1f0
+extern "C" void FUN_00a4c1f0() throw(...);    // 0xa4c1f0
 }
 }
 }

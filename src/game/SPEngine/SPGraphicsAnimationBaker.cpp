@@ -53,6 +53,66 @@ u32 VecDtorRange(u32 first, u32 last, u32 out)
     return out;
 }
 
+// declarations moved from _at_006c0000.cpp for the vector helpers below
+extern void  __stdcall sub_11e0b22_s(void*, u32, u32, void*);        // 0x11e0b22
+extern void  __stdcall sub_11e0b85_s(void*, u32, u32, void*, void*); // 0x11e0b85
+extern "C" void FUN_006c0fa0();
+extern "C" void FUN_00c2e4e0();
+
+// vector iterator helpers
+struct Vec38_s006c1320 {
+    int m[5];
+    u32 CtorCopy(u32 src);
+    void DtorRange2(u32 first, u32 last);
+    void Clear();
+};
+
+extern "C" void __cdecl Vec38Free(void* p);   // 0x00f47380 (allocator deallocate; nothrow)
+struct Vec38Base_s006c1380 {
+    u32 mpBegin, mpEnd, mpCapacity, mAllocator, mpPoolBegin;
+    ~Vec38Base_s006c1380()
+    {
+        if (mpBegin != 0 && mpBegin != mpPoolBegin)
+            Vec38Free((void*)mpBegin);
+    }
+};
+struct Vec38Fixed_s006c1380 : Vec38Base_s006c1380 {
+    ~Vec38Fixed_s006c1380();
+};
+
+// @ 0x006c1320
+u32 Vec38_s006c1320::CtorCopy(u32 src)
+{
+    u32 dst = (u32)this;
+    sub_11e0b85_s((void*)dst, 8, 4, (void*)FUN_006c0fa0, (void*)FUN_00c2e4e0);
+    *(u32*)dst = *(u32*)src;
+    *(u32*)(dst + 4) = *(u32*)(src + 4);
+    return dst;
+}
+
+// @ 0x006c1350
+void Vec38_s006c1320::DtorRange2(u32 first, u32 last)
+{
+    while (first < last) {
+        sub_11e0b22_s((void*)(first + 0x18), 8, 4, (void*)FUN_00c2e4e0);
+        first += 0x38;
+    }
+}
+
+// @ 0x006c1380
+Vec38Fixed_s006c1380::~Vec38Fixed_s006c1380()
+{
+    ((Vec38_s006c1320*)this)->DtorRange2(mpBegin, mpEnd);
+}
+
+extern "C" void __fastcall FUN_006c1380(void* self, int); // 0x006c1380
+
+// @ 0x006c13e0
+void __fastcall FUN_006c13e0(void* self, int d)
+{
+    FUN_006c1380(self, d);
+}
+
 extern "C" char g_13eb8a4[] = "Graphics";   // 0x013eb8a4 "Graphics"
 extern "C" char kEastlAllocFile[];   // 0x013ebb38 EASTL allocator.h path
 

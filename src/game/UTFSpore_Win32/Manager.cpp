@@ -1070,6 +1070,59 @@ extern "C" void __fastcall Fn8e0250Raw(void* pOwner, int, void* pKey, void* pVec
 // @ 0x00889610  EA::Text::GlyphCache::TryAllocateTextureArea
 // @ 0x008897a0  fixed_hash_map<string,string,...>::fixed_hash_map
 // @ 0x00889880  basic_string<...>::RangeInitialize
+// @ 0x00889900
+namespace RT
+{
+    struct FontServer_s00889900
+    {
+        FontServer_s00889900();
+        void* mpAllocator;
+        int mnFaces;
+    };
+
+    FontServer_s00889900::FontServer_s00889900()
+    {
+        mpAllocator = 0;
+        mnFaces = 0;
+    }
+}
+
+// @ 0x008899b0
+namespace RT
+{
+    struct GlyphCacheTexture_s008899b0
+    {
+        bool TryAllocateTextureArea(unsigned size, unsigned& x, unsigned& y, unsigned& column);
+        unsigned mnColumnCount;
+        unsigned mnColumnWidths[64];
+        unsigned mnColumnHeights[64];
+        unsigned mnOpenAreaX;
+        unsigned mnOpenAreaY;
+        unsigned mnOpenAreaLineH;
+    };
+
+    bool GlyphCacheTexture_s008899b0::TryAllocateTextureArea(unsigned size, unsigned& x,
+                                                             unsigned& y, unsigned& column)
+    {
+        unsigned i;
+        for(i = 0; i < mnColumnCount; ++i)
+        {
+            if((mnColumnHeights[i] + size) <= 0x1000)
+            {
+                x = mnOpenAreaX;
+                y = mnColumnHeights[i];
+                column = i;
+                mnColumnHeights[i] += size;
+                mnOpenAreaX += mnColumnWidths[i];
+                mnOpenAreaY = y;
+                mnOpenAreaLineH = size;
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
 // @ 0x00889b40  EA::Text::FontServer::AddFace
 // @ 0x00889c10  list<FontServer::FaceSource>::erase
 // @ 0x00889c80  EA::Text::GlyphCache::SetOption

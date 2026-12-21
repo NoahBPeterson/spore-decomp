@@ -14,7 +14,6 @@ template<class T> inline const T& mx_4060(const T& a, const T& b) { return (a < 
 struct E14 { uint d[5]; };
 
 
-// @ 0x00d018d0 (defined in SPGonzago/SPLinkMissingB.cpp)
 extern "C" int* __fastcall Fd018d0(void* self, int, int* first, int* last) throw(...);
 struct CAStar {
     char pad_[0x70];
@@ -42,4 +41,4 @@ bool CAStar::release(void* handle)
     alloc[4] = node;
     return true;
 }
-
+ 

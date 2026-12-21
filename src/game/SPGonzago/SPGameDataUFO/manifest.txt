@@ -41,6 +41,8 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?Init@cUFOKinestheticsTuning_s00c3_ae70@@QAEXXZ  00c3b7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?IncrementEnergy@cSpaceshipUFO@SP@@QAEMM@Z  00c389f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  _GetUFOKinestheticsTuning  00c37360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?PopToDestination@cSPGameDataUFO@@QAEXXZ  00c37e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?HasPendingCollisions@cSPGameDataUFO@@QAE_NXZ  00c38260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c38270@8  00c38270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?ExitToSpace@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEXXZ  00c382e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?SetupAI@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEXXZ  00c385d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
