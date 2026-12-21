@@ -469,7 +469,7 @@ extern "C" f32* FUN_0059aed0_s00d2_2f30(void* out, void* basis, void* orient);  
 // ---- items of slice s00d22f30 end
 
 // ---- items of slice s00d247f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kDeg2Rad = 0.017453292f;   // 0x0147a304
+static const float kDeg2Rad = 0.017453292f;   // 0x0147a304 (a pooled literal in retail)
 extern const float kHalfDeg = 0.0034906585f;   // 0x0147a330
 bool g_158275c = true;
 bool g_158275e = true;
@@ -2287,6 +2287,13 @@ void SP::cCreatureCamera_s00d2_5ac0::OnMouseMove(float f1, float f2, int i3)
     }
 }
 
+// The camera's offset is an inlined vector subtraction whose result is assigned field by field, and the same statement
+// copies it on to mV13C.
+struct Vec_00d25ca0 : Vector3 {
+    Vec_00d25ca0(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static inline Vec_00d25ca0 Sub_00d25ca0(const Vector3& a, const Vector3& b) { return Vec_00d25ca0(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline Vector3& Assign_00d25ca0(Vector3& d, const Vector3& s) { d.x = s.x; d.y = s.y; d.z = s.z; return d; }
 // @ 0x00d25ca0
 void SP::cCreatureCamera_s00d2_5ac0::UpdateCamera(float dt)
 {
@@ -2298,11 +2305,7 @@ void SP::cCreatureCamera_s00d2_5ac0::UpdateCamera(float dt)
     mF174     = zero;
     mFieldEC  = zero;
 
-    mV48.x = mVa0.x - mVb8.x;
-    mV48.y = mVa0.y - mVb8.y;
-    mV48.z = mVa0.z - mVb8.z;
-
-    mV13C = mV48;
+    mV13C = Assign_00d25ca0(mV48, Sub_00d25ca0(mVa0, mVb8));
     mReferenceHeading = mVb8;
     mV60 = mV1D4;
     mV154 = mV1D4;
