@@ -1759,6 +1759,51 @@ extern "C" void __cdecl FUN_004797a0(...);  // 0x004797a0
 extern "C" int __cdecl FUN_004b66b0(...);   // 0x004b66b0
 extern "C" int __cdecl FUN_004b6bf0(...);   // 0x004b6bf0
 struct S3 { int m0; int m1; int m2; };
+
+// Declarations the functions below use (from _at_0050f8b0.cpp).
+struct Fr0_0050f8b0 {
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    char dead0;
+    char dead1;
+    char dead2;
+    unsigned char v_l25;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    char dead3;
+    char dead4;
+    char dead5;
+    unsigned char v_l9;
+    int v_l8;
+};
+
+// @ 0x0050f8b0
+extern "C" int __cdecl FUN_0050f8b0(int a4, int a8, int a12)
+{
+    Fr0_0050f8b0 fb;
+    fb.v_l9 = (unsigned char)0;
+    fb.v_l24 = a12;
+    fb.v_l20 = a4;
+    for (; fb.v_l20 != a8; fb.v_l20 = fb.v_l20 + 12, fb.v_l24 = fb.v_l24 + 12) {
+        fb.v_l16 = fb.v_l24;
+        if (fb.v_l16 != 0) {
+            *(S3*)fb.v_l16 = *(S3*)fb.v_l20;
+            fb.v_l40 = fb.v_l16;
+        } else {
+            fb.v_l40 = 0;
+        }
+    }
+    fb.v_l8 = fb.v_l24;
+    fb.v_l25 = (unsigned char)0;
+    fb.v_l36 = a12;
+    fb.v_l32 = a4;
+    for (; fb.v_l32 != a8; fb.v_l32 = fb.v_l32 + 12, fb.v_l36 = fb.v_l36 + 12) {
+    }
+    return fb.v_l8;
+}
+
 struct D_00510350 { void FUN_00510350(int a4, int a8, int a12, int a16); };
 // ---- items of slice s00510350 end
 
@@ -2644,6 +2689,58 @@ Wrapper_00513e20::Wrapper_00513e20(int b) { Init_00514640(0, b); }
 
 // @ 0x005140a0
 template void eastl::vector_s005140a0<eastl::Elem0C>::push_back();
+
+// Declarations the functions below use (from _at_00510000.cpp).
+// ---- s00514640 / s00514690: the separately lifted Deque48 ctor and Decrement iterator ctor
+struct Elem48_s514640;
+
+struct DequeIter48_s514640 {
+    Elem48_s514640* current;
+    Elem48_s514640* first;
+    Elem48_s514640* last;
+    Elem48_s514640** subarray;
+    DequeIter48_s514640* Initialize_00503630();
+};
+
+struct Deque48_s514640 {
+    Elem48_s514640** subarrays;
+    unsigned subarrayCount;
+    DequeIter48_s514640 begin;
+    DequeIter48_s514640 end;
+    Deque48_s514640(unsigned count, const int&);
+    void DoInit_00515000(unsigned count);
+};
+
+// @ 0x00514640
+Deque48_s514640::Deque48_s514640(unsigned count, const int&) : subarrays(0), subarrayCount(0)
+{
+    begin.Initialize_00503630();
+    end.Initialize_00503630();
+    DoInit_00515000(count);
+}
+
+// Declarations the functions below use (from _at_00510000.cpp).
+struct Elem48_s514690;
+
+struct DequeIter48_s514690 {
+    Elem48_s514690* current;
+    Elem48_s514690* first;
+    Elem48_s514690* last;
+    Elem48_s514690** subarray;
+    DequeIter48_s514690(const DequeIter48_s514690& other, int);
+    DequeIter48_s514690& Decrement_00515100();
+};
+
+// @ 0x00514690
+DequeIter48_s514690::DequeIter48_s514690(const DequeIter48_s514690& other, int)
+{
+    current = other.current;
+    first = other.first;
+    last = other.last;
+    subarray = other.subarray;
+    Decrement_00515100();
+}
+
 // @ 0x00514750
 template unsigned char* eastl::vector_s00513930<unsigned char>::erase(unsigned char*, unsigned char*);
 

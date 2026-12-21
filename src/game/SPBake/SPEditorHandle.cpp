@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include <stdarg.h>
+#include <math.h>
+#include <new>
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 #include "EA/COM/IUnknown32.h"
 #include "SP/Accessor.h"
@@ -327,6 +330,22 @@ void D_s0047d870::FUN_0047d870()
     *(int*)((char*)(int)this + 4) = (int)&g_vtblC;
     *(int*)(char*)(int)this = (int)&g_vtblA;
     return;
+}
+
+// Declarations the functions below use (from _at_00470000.cpp).
+// ---- 0x0047d910: handle interface cast ----
+struct cSPEditorHandle_s0047d910 { void* AsInterface(uint32_t id); };
+
+// @ 0x0047d910
+void* cSPEditorHandle_s0047d910::AsInterface(uint32_t id)
+{
+    switch ((int)id) {
+    case 0x050a1fe5:
+        return this;
+    case (int)0xee3f516e:
+        return this;
+    }
+    return 0;
 }
 
 // @ 0x0047d950

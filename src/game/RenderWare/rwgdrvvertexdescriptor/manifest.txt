@@ -10,3 +10,4 @@
 ../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?FUN_011f3130@@YIXPAX@Z                            011f3130  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?FUN_011f3160@VD@@QAEPAXPAX@Z  011f3160  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  ?FUN_011f34a0@@YAPAIPAIHH@Z  011f34a0  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvvertexdescriptor.cpp  _FUN_011f3450  011f3450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

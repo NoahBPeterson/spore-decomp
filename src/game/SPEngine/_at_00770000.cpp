@@ -1308,34 +1308,6 @@ inline bool operator!=(const Elem30Iter& a, const Elem30Iter& b) { return a.mIte
 struct Elem30NotTrivialTag {};
 inline void* operator new(unsigned int, Elem30C* p) { return p; }
 
-// @ 0x00770010
-Elem30Iter uninit_copy30(Elem30Iter first, Elem30Iter last, Elem30Iter dest, Elem30NotTrivialTag)
-{
-    Elem30Iter currentDest(dest);
-    for (; first != last; ++first, ++currentDest)
-        ::new (&*currentDest) Elem30C(*first);
-    return currentDest;
-}
-
-// @ 0x00770080
-void fill30(Big30* first, Big30* last, const Big30& value)
-{
-    if (first != last) {
-        unsigned int* p = first->b + 3;
-        do {
-            first->v = value.v;
-            p[-3] = value.b[0];
-            p[-2] = value.b[1];
-            p[-1] = value.b[2];
-            p[0] = value.b[3];
-            p[1] = value.b[4];
-            p[2] = value.b[5];
-            ++first;
-            p += 12;
-        } while (first != last);
-    }
-}
-
 // @ 0x007700e0
 void uninit_fill_n30(Elem30* dest, unsigned int n, const Elem30& value)
 {
@@ -1365,34 +1337,11 @@ JobRecordF::JobRecordF(const JobRecordF& o)
 // @ 0x00770140
 template eastl::generic_iterator<JobRecordF> eastl::uninitialized_copy<JobRecordF>(eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>);
 
-// @ 0x00770180
-__declspec(noinline) void pop_heap(SortElem* first, SortElem* last, SortCompare compare)
-{
-    const SortElem tempBottom(*(last - 1));
-    *(last - 1) = *first;
-    adjust_heap(first, 0, (int)(last - first) - 1, 0, tempBottom, compare);
-}
+__declspec(noinline) void pop_heap(SortElem* first, SortElem* last, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
-// @ 0x00770240
-__declspec(noinline) void make_heap(SortElem* first, SortElem* last, SortCompare compare)
-{
-    const int heapSize = (int)(last - first);
-    if (heapSize >= 2) {
-        int parentPosition = ((heapSize - 2) >> 1) + 1;
-        do {
-            --parentPosition;
-            adjust_heap(first, parentPosition, heapSize, parentPosition, first[parentPosition],
-                        compare);
-        } while (parentPosition != 0);
-    }
-}
+__declspec(noinline) void make_heap(SortElem* first, SortElem* last, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
-// @ 0x007702c0
-__declspec(noinline) void sort_heap(SortElem* first, SortElem* last, SortCompare compare)
-{
-    for (; (last - first) > 1; --last)
-        pop_heap(first, last, compare);
-}
+__declspec(noinline) void sort_heap(SortElem* first, SortElem* last, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
 // @ 0x00770320
 int Unk770320::Method(int unused, BakeJob* job)
@@ -1665,36 +1614,9 @@ int Unk770320::Method(int unused, BakeJob* job)
     return 1;
 }
 
-// @ 0x00773f60
-SortElem* get_partition(SortElem* first, SortElem* last, SortElem pivotValue, SortCompare compare)
-{
-    for (;; ++first) {
-        while (compare(*first, pivotValue))
-            ++first;
-        --last;
-        while (compare(pivotValue, *last))
-            --last;
-        if (first >= last)
-            return first;
-        const SortElem temp(*first);
-        *first = *last;
-        *last = temp;
-    }
-}
+SortElem* get_partition(SortElem* first, SortElem* last, SortElem pivotValue, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
-// @ 0x00774010
-void partial_sort(SortElem* first, SortElem* middle, SortElem* last, SortCompare compare)
-{
-    make_heap(first, middle, compare);
-    for (SortElem* i = middle; i < last; ++i) {
-        if (compare(*i, *first)) {
-            const SortElem temp(*i);
-            *i = *first;
-            adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
-        }
-    }
-    sort_heap(first, middle, compare);
-}
+void partial_sort(SortElem* first, SortElem* middle, SortElem* last, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
 // @ 0x007740f0
 extern "C" void FUN_007740f0(unsigned int param_1, int* param_2) throw(...)
@@ -1702,43 +1624,7 @@ extern "C" void FUN_007740f0(unsigned int param_1, int* param_2) throw(...)
     ((Unk770320*)&g_1630b68)->Method(param_1, (BakeJob*)param_2);
 }
 
-// @ 0x00774290
-void introsort_loop(SortElem* first, SortElem* last, int depthLimit, SortCompare compare)
-{
-    do {
-        if (((last - first) <= 0x1c) || (depthLimit <= 0)) {
-            if (depthLimit == 0)
-                partial_sort(first, last, last, compare);
-            return;
-        }
-        SortElem* middle = first + (last - first) / 2;
-        SortElem* pivot = first;
-        if (compare(*first, *middle)) {
-            if (compare(*middle, *(last - 1))) {
-                pivot = middle;
-            } else {
-                middle = last - 1;
-                if (compare(*first, *(last - 1)))
-                    pivot = last - 1;
-                else
-                    pivot = first;
-            }
-        } else {
-            if (compare(*first, *(last - 1))) {
-                pivot = first;
-            } else {
-                if (compare(*middle, *(last - 1)))
-                    pivot = last - 1;
-                else
-                    pivot = middle;
-            }
-        }
-        SortElem* cut = get_partition(first, last, *pivot, compare);
-        --depthLimit;
-        introsort_loop(cut, last, depthLimit, compare);
-        last = cut;
-    } while (true);
-}
+void introsort_loop(SortElem* first, SortElem* last, int depthLimit, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
 // @ 0x007743b0
 void Vec30::InsertN(Blob30* position, unsigned n, const Blob30& value)
@@ -1750,12 +1636,6 @@ void Vec30::InsertN(Blob30* position, unsigned n, const Blob30& value)
 void VecB0::InsertN(BlobB0* position, unsigned n, const BlobB0& value)
 {
     INSERT_N_BODY(BlobB0)
-}
-
-// @ 0x007747c0
-void VecM34::InsertN(Mat34* position, unsigned n, const Mat34& value)
-{
-    INSERT_N_BODY(Mat34)
 }
 
 // EASTL's depth helper keeps the iterator difference's signed type.
@@ -1848,83 +1728,6 @@ void VecB0::resize(unsigned n)
         MoveB0(last, last, position);
         mpEnd -= (last - position);
     }
-}
-
-// @ 0x00774cc0
-void VecM34::resize(unsigned n)
-{
-    if (n > (unsigned)(mpEnd - mpBegin)) {
-        Mat34 value;
-        InsertN(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
-    } else {
-        ((BoneVector*)this)->erase((Bone*)(mpBegin + n), (Bone*)mpEnd);
-    }
-}
-
-// @ 0x00774f10
-Vec14Fixed::Vec14Fixed(const Elt14* first, const Elt14* last)
-    : Vec14FixedBase(mBuffer)
-{
-    mpBegin = mpEnd = mBuffer;
-    mpCapacity = mpBegin + 16;
-    IterTag_774f10 tag;
-    DoAssignFromIterator(first, last, tag);
-}
-
-// @ 0x007760a0
-extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw(...)
-{
-    RefVec meshes;
-    void* out3 = 0;
-    void* out4 = 0;
-    if (key.inst == 0xffffffff) {
-        ArenaRes* arena = inst->sub_73d160();
-        if (arena) {
-            arena = inst->sub_73d160();
-            key.inst = arena->keyInst;
-            key.type = arena->keyType;
-            key.group = arena->keyGroup;
-            SetKeyKind(&key, 0x61, 0);
-        }
-    }
-    int res = FUN_00775760(inst, &meshes, &out3, &out4, key, arg8);
-    if (res == 0) {
-        MeshObj* obj = (MeshObj*)operator new[](0x140, "Graphics", 0, 0, 0, 0);
-        if (obj) obj = ((MeshObj*)((cCellList*)obj)->Construct());
-        if (obj) obj->AddRef();
-        obj->field134 = 0.0f;
-        BuildMeshListWithBounds(&meshes, obj, -1, 0);
-
-        TransformPose pose;
-        pose.flags = 0;
-        pose.id = 0;
-        pose.qx = g_poseQuatX;
-        pose.qy = g_poseQuatY;
-        pose.qz = g_poseQuatZ;
-        pose.qw = g_realOne;
-        pose.matrix.Assign(*(const Matrix3*)g_bindMatrix);
-
-        Elem7c elem;
-        Elem7c* built = ((Elem7c*)((Val7e20*)&elem)->Ctor((Val7e20*)&pose, (RCObj*)((IRefObj*)out3), (RCObj*)((BuilderOut*)out4)));
-        obj->elems.PushBack(built);
-        elem.Destroy();
-
-        obj->AddRef();
-        *out = obj;
-        obj->Release();
-    }
-    int result = res;
-    if (out4) {
-        BuilderOut* builder = (BuilderOut*)out4;
-        int refs = builder->refs - 1;
-        builder->refs = refs;
-        if (refs == 0) {
-            builder->refs = 1;
-            builder->Destroy(1);
-        }
-    }
-    if (out3) ((IRefObj*)out3)->Release();
-    return result;
 }
 
 // @ 0x007763f0

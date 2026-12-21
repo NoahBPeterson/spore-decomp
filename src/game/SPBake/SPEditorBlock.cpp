@@ -6496,6 +6496,48 @@ float cSPEditorBlock_s0043_f3a0::F4d0()
 }
 }  // namespace SP
 
+// Declarations the functions below use (from _at_0043f4d0.cpp).
+template<class T> __forceinline bool il2c_nz(T v) { return v != 0; }
+
+template<class T> __forceinline T il2c_k(T v) { return v; }
+
+namespace SP {
+struct cSPEditorBlock_s0057_44b0 { float GetPartScaleFactor(); };
+}
+
+// @ 0x0043f4d0
+float SP::cSPEditorBlock_s0057_44b0::GetPartScaleFactor()
+{
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l29;
+    int v_l36;
+    int v_l40;
+    v_l12_40 = 0;
+    v_l16_i = (int)this + 832;
+    v_l8 = (int)(int)((int)((int)*(int*)((char*)v_l16_i + 4) - (int)*(int*)(char*)v_l16_i) >> 2);
+    for (; v_l12_40 < v_l8; v_l12_40 = v_l12_40 + 1) {
+        v_l20_q = (int)(int)((int)*(int*)((char*)(int)this + 832) + (v_l12_40 << 2));
+        v_l24 = (int)(int)*(int*)(char*)v_l20_q;
+        if (il2c_k((unsigned int)31) < (unsigned int)60) {
+            v_l28_g = (int)(int)*(int*)((char*)v_l24 + (int)(il2c_k((unsigned int)31) >> 5) * 4 + 3528);
+            v_l29 = (unsigned char)(unsigned char)(unsigned char)il2c_nz((int)(int)((int)(1 << (int)(unsigned int)(il2c_k((unsigned int)31) % (unsigned int)32)) & v_l28_g));
+        } else {
+            v_l29 = (unsigned char)0;
+        }
+        if ((int)v_l29 != 0) {
+            v_l36 = (int)(int)((int)*(int*)((char*)(int)this + 832) + (v_l12_40 << 2));
+            v_l40 = (int)(int)*(int*)(char*)v_l36;
+            return (float)(float)((SP::cSPEditorBlock_s0043_e3f0*)v_l40)->F_43f250();
+        }
+    }
+    return (float)(float)1;
+}
+
 // @ 0x0043f5b0
 namespace SP {
 void cSPEditorBlock_s0043_f3a0::F5b0(Vec3* out, float a, float b, float c, int flag)
@@ -6792,6 +6834,31 @@ struct Fr0_00440090 {
 
 struct D_00440090 { void FUN_00440090(float a4, int a8); };
 
+// Declarations the functions below use (from _at_00440020.cpp).
+struct Fr0_00440020 {
+    int v_l12;
+    int v_l8;
+};
+
+struct D_00440020 { void FUN_00440020(float a4, int a8); };
+
+// @ 0x00440020
+void D_00440020::FUN_00440020(float a4, int a8)
+{
+    Fr0_00440020 fb;
+    ((SP::cSPEditorBlock_s0044_0110*)(int)this)->F40420((float)a4, (char)(unsigned char)a8);
+    if ((int)*(int*)((char*)(int)this + 40) != 0) {
+        if ((int)(unsigned char)(int)((C_004adc40*)(int)*(int*)((char*)(int)this + 40))->FUN_004adc40() != 0) {
+            fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 992);
+            if (fb.v_l8 != 0) {
+                fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 992);
+                ((SP::cSPEditorBlock_s0044_0110*)fb.v_l12)->F40420((float)a4, (char)(unsigned char)a8);
+            }
+        }
+    }
+    return;
+}
+
 // @ 0x00440090
 void D_00440090::FUN_00440090(float a4, int a8)
 {
@@ -6979,6 +7046,34 @@ int D_00440f60::FUN_00440f60()
     return (int)this;
 }
 }  // namespace mig_00440f60
+
+// Declarations the functions below use (from _at_00440ff0.cpp).
+struct Fr0_00440ff0 {
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+
+struct D_00440ff0 { int FUN_00440ff0(int a4); };
+
+// @ 0x00440ff0
+int D_00440ff0::FUN_00440ff0(int a4)
+{
+    Fr0_00440ff0 fb;
+    *(int*)(char*)(int)this = (int)(int)*(int*)(char*)a4;
+    fb.v_l12 = a4 + 4;
+    fb.v_l8 = (int)this + 4;
+    *(float*)(char*)fb.v_l8 = *(float*)(char*)fb.v_l12;
+    *(float*)((char*)fb.v_l8 + 4) = *(float*)((char*)fb.v_l12 + 4);
+    *(float*)((char*)fb.v_l8 + 8) = *(float*)((char*)fb.v_l12 + 8);
+    fb.v_l20 = a4 + 16;
+    fb.v_l16 = (int)this + 16;
+    *(float*)(char*)fb.v_l16 = *(float*)(char*)fb.v_l20;
+    *(float*)((char*)fb.v_l16 + 4) = *(float*)((char*)fb.v_l20 + 4);
+    *(float*)((char*)fb.v_l16 + 8) = *(float*)((char*)fb.v_l20 + 8);
+    return (int)this;
+}
 
 // @ 0x00441080
 namespace SP {
@@ -8228,6 +8323,27 @@ void cSPEditorBlock_s0044_8380::AddToEffectsMask(cSPVector3 pos, bool /*flag*/)
 }
 }  // namespace SP
 
+namespace SP {
+// @ 0x004488c0
+void cSPEditorBlock_s0044_8380::UpdateEffectsMask()
+{
+    if (mEffectsMaskObject) {
+        mEffectsMaskObject->mXformOps.Assign(&mModel->mXformOps);
+        mModelWorld->SetEffectsModel(mEffectsMaskObject);
+        InitDeformAnimationsB(1);
+        int i = 0;
+        int count = mItems.size();
+        for (; i < count; i++) {
+            float min = 0.0f;
+            float max = 0.0f;
+            mModelWorld->GetModelHandleRange(mEffectsMaskObject, mItems[i]->mHandleID, &min, &max, 0);
+            float value = (max - min) * mItems[i]->mDelta + min;
+            mModelWorld->SetModelHandleValue(mEffectsMaskObject, mItems[i]->mHandleID, value, 0);
+        }
+    }
+}
+}
+
 // @ 0x00448a80
 namespace SP {
 void cSPEditorBlock_s0044_8380::RemoveFromEffectsMask()
@@ -8242,6 +8358,18 @@ void cSPEditorBlock_s0044_8380::RemoveFromEffectsMask()
 }
 }  // namespace SP
 
+namespace SP {
+// @ 0x00448b10
+void cSPEditorBlock_s0044_8380::InitDeformAnimationsA()
+{
+    void* model = mModel;
+    Key3 key = { 0, 0, 0 };
+    key.a = (int)mInstance;
+    key.c = (int)mGroup;
+    InitNonDeformAnimations(model, mModelWorld, key, 1);
+}
+}
+
 // @ 0x00448b80
 namespace SP {
 void cSPEditorBlock_s0044_8380::InitDeformAnimationsB(bool flag)
@@ -8255,6 +8383,23 @@ void cSPEditorBlock_s0044_8380::InitDeformAnimationsB(bool flag)
     InitNonDeformAnimations(pTarget, mModelWorld, key, 0);
 }
 }  // namespace SP
+
+namespace SP {
+// @ 0x00448c10
+bool cSPEditorBlock_s0044_8380::HasChildWithFlag()
+{
+    if (((VectorU32*)&mChildBlockList)->empty() == false) {
+        int i = 0;
+        int count = mChildBlockList.size();
+        for (; i < count; i++) {
+            cSPEditorBlock_s0044_8380* child = mChildBlockList[i];
+            if (child->mFlags.test(0xc) && !mChildBlockList[i]->mFlags.test(0x14))
+                return true;
+        }
+    }
+    return false;
+}
+}
 
 // @ 0x00448e90
 namespace SP {

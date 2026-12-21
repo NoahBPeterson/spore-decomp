@@ -6185,6 +6185,17 @@ void FUN_00bd69d0(cCheatObject* obj)
   kCityInputStrategy->SelectNode(obj ? (char*)obj + 0x34 : 0, 0);
 }
 
+// Declarations the functions below use (from _at_00bd0000.cpp).
+typedef unsigned short ushort;
+
+// @ 0x00bd6a60
+void* __fastcall FUN_00bd6a60(char* self)
+{
+  if (*(uint*)(self + 0x10) & 0x30)
+    return *(void**)self;
+  return (*(ushort*)(self + 0x12) != 0) ? (void*)self : 0;
+}
+
 // @ 0x00bd6e00
 void FUN_00bd6e00(cCheatObject* obj)
 {
@@ -6317,6 +6328,80 @@ struct NounMgr_s00bd70b0 {
     int   GetPlayerEmpire();                     // 0x00b1f9d0, thiscall
 };
 extern "C" void __cdecl WriteUint32_s00bd70b0(void*, void*, int, int); // 0x0093aa70
+
+// Declarations the functions below use (from _at_00bd0000.cpp).
+void  __cdecl FUN_00f924e0_hack(float v);
+
+void  __cdecl FUN_00c0b9d0_hack(float v);
+
+// @ 0x00bd6eb0
+void __cdecl FUN_00bd6eb0(int* vec, int command, int amount)
+{
+  switch (amount) {
+    case 0x1f41: amount = 1;    break;
+    case 0x1f42: amount = 0x32; break;
+    case 0x1f43: amount = 100;  break;
+  }
+
+  uint i;
+  if (command == 0x1f4b) {
+    for (i = 0; i < (uint)((vec[1] - *vec) >> 2); i++) {
+      void* e = (void*)(*(int*)(*vec + i * 4));
+      FUN_00c0b9d0_hack((float)amount);
+      float cur = ((float(__thiscall*)(void*))VT((char*)e + 0x5a8, 0x58))((char*)e + 0x5a8);
+      FUN_00f924e0_hack(cur * ((float)amount * 0.01f));
+    }
+  } else {
+    for (i = 0; i < (uint)((vec[1] - *vec) >> 2); i++) {
+      void* e = (void*)(*(int*)(*vec + i * 4));
+      switch (command) {
+        case 0x1f48: {
+          float cur = ((float(__thiscall*)(void*))VT((char*)e + 0x5a8, 0x58))((char*)e + 0x5a8);
+          FUN_00f924e0_hack(cur * ((float)amount * 0.01f));
+          break;
+        }
+        default:
+          FUN_00c0b9d0_hack((float)amount);
+          break;
+      }
+    }
+  }
+}
+
+// Declarations the functions below use (from _at_00bd0000.cpp).
+// Object file: SPGonzago/_at_00bd0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
+// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char g_13eb384[];
+
+#define VT_GB1             ((void*)g_13eb384)
+
+namespace SP {
+class cGonzagoSubsystem_s00bd_5ea0 {
+ public:
+  void Construct();                                 // 0x00b5b960
+  char m00[0x1c];
+};
+}
+
+// @ 0x00bd7010
+void* __fastcall FUN_00bd7010(char* self)
+{
+  SP::cGonzagoSubsystem_s00bd_5ea0* base = (SP::cGonzagoSubsystem_s00bd_5ea0*)(self + 4);
+  *(void**)self = VT_GB1;
+  base->Construct();
+  *(char volatile*)(self + 0x20) = 0;
+  *(void* volatile*)self = (void*)g_14683d0;
+  *(void* volatile*)(self + 4) = (void*)g_1468380;
+  *(void* volatile*)(self + 8) = (void*)g_146837c;
+  *(uint volatile*)(self + 0x24) = 0;
+  *(uint volatile*)(self + 0x28) = 0;
+  *(uint volatile*)(self + 0x2c) = 0;
+  *(uint volatile*)(self + 0x30) = 0;
+  *(uint volatile*)(self + 0x34) = 0;
+  return self;
+}
 
 // @ 0x00bd70b0
 void __fastcall FUN_00bd70b0(int* this_)
@@ -7870,6 +7955,24 @@ bool cCity_s00bd_91e0::HasLayoutFlag(int32_t nOffset)
     return false;
 }
 
+// Declarations the functions below use (from _at_00bd0000.cpp).
+// ---- migrated from match/slices/s00bd91e0/s00bd91e0.cpp ----
+struct cCivilization_s00bda080 {
+    unsigned char CanUseSuperweapon(bool);                    // 0x00bf8a00
+};
+
+struct cCity_s00bda080 {
+    char mPad000[0x590];
+    cCivilization_s00bda080* mpCivilization;                  // +0x590
+    bool CanUseSuperweapon(bool);                             // 0x00bda080
+};
+
+// @ 0x00bda080
+bool cCity_s00bda080::CanUseSuperweapon(bool bValue)
+{
+    return mpCivilization->CanUseSuperweapon(bValue);
+}
+
 // @ 0x00bda0a0
 void cCity_s00bd_91e0::ClearCultureState()
 {
@@ -7882,6 +7985,253 @@ void cCity_s00bd_91e0::ClearCultureState()
             pReleased->Release();
     }
     mMessiahTimer.Stop();
+}
+
+// Declarations the functions below use (from _at_00bd0000.cpp).
+// ---- migrated from match/slices/s00bda190/s00bda190.cpp ----
+struct cGameData_s00bda190 {
+    virtual void AddRef();                                    // +0x00
+    virtual void Release();                                   // +0x04
+    virtual void v08();
+    virtual void* Cast(unsigned);
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual int GetDefinitionID();                            // +0x20
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual int GetPoliticalID();                             // +0x4c
+};
+
+struct cCombatant_s00bda190 {
+    virtual void v00();
+    int GetObjectCount();                                     // 0x008e7f80
+};
+
+struct cWorldObjectBase_s00bda190 : cGameData_s00bda190 {
+    char mPad004[0x11c];                                      // -> 0x120
+};
+
+struct cWorldObject_s00bda190 : cWorldObjectBase_s00bda190, cCombatant_s00bda190 {};
+
+struct cCity_s00bda190 {
+    char mPad000[0x340];
+    void* mBuildings[3];                                      // +0x340: begin/end/capacity
+    int CountBuildings(int, int);                             // 0x00bda190
+};
+
+// @ 0x00bda190
+int cCity_s00bda190::CountBuildings(int nDefinitionID, int nPoliticalID)
+{
+    cWorldObject_s00bda190** pEnd = (cWorldObject_s00bda190**)mBuildings[1];
+    cWorldObject_s00bda190** pIter = (cWorldObject_s00bda190**)mBuildings[0];
+    int nCount = 0;
+    for (; pIter != pEnd; ++pIter) {
+        if ((*pIter)->GetDefinitionID() == nDefinitionID) {
+            cWorldObject_s00bda190* p = *pIter;
+            __assume(p != 0);
+            if (static_cast<cCombatant_s00bda190*>(p)->GetObjectCount() == 0
+                && (nPoliticalID == -1 || (*pIter)->GetPoliticalID() == nPoliticalID))
+                ++nCount;
+        }
+    }
+    return nCount;
+}
+
+// Declarations the functions below use (from _at_00bd0000.cpp).
+// ---- migration support for 0x00bda200 / 0x00bda2f0 ----
+struct Vector3_s00bda200 { float x, y, z; };
+
+struct cTerrainSphere_s00bda200 { char mPad000[0x25c]; float mRadius; };
+
+struct cPlanetObjectVtbl_s00bda200 {
+    void* mpSlots00[0xb];
+    Vector3_s00bda200* (*pGetPosition)(void* pThis);          // +0x2c
+    void* mpSlots30[0xa];
+    bool  (*pIsOccupied)(void* pThis);                        // +0x58
+    void* mpSlots5C[4];
+    void* (*pGetTerrainSphere)(void* pThis);                  // +0x6c
+};
+
+struct cPlanetObject_s00bda200 { cPlanetObjectVtbl_s00bda200* mpVtbl; };
+
+struct cPlanetModel_s00bda200 {
+    cPlanetObject_s00bda200* FindObjectAt(const Vector3_s00bda200* pPosition);  // 0x00b894a0
+};
+
+cPlanetModel_s00bda200* __cdecl PlanetModel_s00bda200();
+
+// @ 0x00bda200
+Vector3_s00bda200* GetCulturalTargetPosition(Vector3_s00bda200* pOut, int nKind, const Vector3_s00bda200* pPosition)
+{
+    if (nKind == 7 || nKind == 4 || nKind == 11) {
+        cPlanetObject_s00bda200* pObject = PlanetModel_s00bda200()->FindObjectAt(pPosition);
+        if (pObject) {
+            Vector3_s00bda200* pObjectPosition = pObject->mpVtbl->pGetPosition(pObject);
+            float fDeltaX = pPosition->x - pObjectPosition->x;
+            float fDeltaY = pPosition->y - pObjectPosition->y;
+            float fDeltaZ = pPosition->z - pObjectPosition->z;
+            cTerrainSphere_s00bda200* pSphere = (cTerrainSphere_s00bda200*)pObject->mpVtbl->pGetTerrainSphere(pObject);
+            float fDistance = sqrtf((fDeltaY * fDeltaY + fDeltaZ * fDeltaZ) + fDeltaX * fDeltaX);
+            if (fDistance < pSphere->mRadius && !pObject->mpVtbl->pIsOccupied(pObject)) {
+                Vector3_s00bda200* pFinal = pObject->mpVtbl->pGetPosition(pObject);
+                pOut->x = pFinal->x;
+                pOut->y = pFinal->y;
+                pOut->z = pFinal->z;
+                return pOut;
+            }
+        }
+    }
+    pOut->x = pPosition->x;
+    pOut->y = pPosition->y;
+    pOut->z = pPosition->z;
+    return pOut;
+}
+
+// @ 0x00bda2f0
+bool IsOnCulturalTarget(int nKind, const Vector3_s00bda200* pPosition)
+{
+    if (nKind != 7 && nKind != 4 && nKind != 11)
+        return true;
+    cPlanetObject_s00bda200* pObject = PlanetModel_s00bda200()->FindObjectAt(pPosition);
+    if (pObject) {
+        Vector3_s00bda200* pObjectPosition = pObject->mpVtbl->pGetPosition(pObject);
+        float fDeltaX = pPosition->x - pObjectPosition->x;
+        float fDeltaY = pPosition->y - pObjectPosition->y;
+        float fDeltaZ = pPosition->z - pObjectPosition->z;
+        cTerrainSphere_s00bda200* pSphere = (cTerrainSphere_s00bda200*)pObject->mpVtbl->pGetTerrainSphere(pObject);
+        float fDistance = sqrtf((fDeltaY * fDeltaY + fDeltaZ * fDeltaZ) + fDeltaX * fDeltaX);
+        if (fDistance < pSphere->mRadius && !pObject->mpVtbl->pIsOccupied(pObject))
+            return true;
+    }
+    return false;
+}
+
+// Declarations the functions below use (from _at_00bd0000.cpp).
+// ---- migration support for 0x00bda3b0 ----
+struct Variant_s00bda3b0 {
+    unsigned mData[4]; unsigned short mFlags; unsigned short mType;
+    unsigned short m14; unsigned short m16;
+};
+
+struct cPropertyList_s00bda3b0 {
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool GetPropertyAsVariant(unsigned, Variant_s00bda3b0*);   // +0x24
+};
+
+struct cIPropertyManager_s00bda3b0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyListRaw(unsigned, unsigned, cPropertyList_s00bda3b0**);  // +0x2c
+};
+
+cIPropertyManager_s00bda3b0* __cdecl PropertyManager_s00bda3b0();
+
+extern unsigned g_kDefaultPropertyVariant_s00bda3b0;
+
+struct cPropertyListRef_s00bda3b0 {
+    cPropertyList_s00bda3b0* mp;
+    cPropertyListRef_s00bda3b0() : mp(0) {}
+    void Reset() {
+        cPropertyList_s00bda3b0* p = mp;
+        if (p) { mp = 0; p->Release(); }
+    }
+    ~cPropertyListRef_s00bda3b0() { Reset(); }
+};
+
+// @ 0x00bda3b0
+int GetPropertyInt(unsigned nInstanceID, unsigned nGroupID, unsigned nPropertyID, int nDefault)
+{
+    cPropertyListRef_s00bda3b0 list;
+    cIPropertyManager_s00bda3b0* pManager = PropertyManager_s00bda3b0();
+    list.Reset();
+    if (!pManager->GetPropertyListRaw(nInstanceID, nGroupID, &list.mp))
+        return nDefault;
+    Variant_s00bda3b0 value;
+    if (!list.mp->GetPropertyAsVariant(nPropertyID, &value))
+        return nDefault;
+    const unsigned* pResult;
+    unsigned short nType = value.mType;
+    if (nType == 9 || nType == 0x10) {
+        if (value.mFlags & 0x30)
+            pResult = *(const unsigned**)&value;
+        else if (nType != 0)
+            pResult = (const unsigned*)&value;
+        else
+            pResult = 0;
+    } else {
+        pResult = &g_kDefaultPropertyVariant_s00bda3b0;
+    }
+    return (int)*pResult;
+}
+
+// Declarations the functions below use (from _at_00bd0000.cpp).
+struct IOStream {
+virtual void s00();
+virtual void s01();
+virtual void s02();
+virtual void s03();
+virtual void s04();
+virtual void s05();
+virtual void s06();
+virtual void s07();
+virtual void s08();
+virtual void s09();
+virtual void s10();
+virtual void s11();
+virtual void s12();
+virtual void s13();
+virtual void s14();
+virtual void s15();
+virtual void s16();
+virtual void s17();
+virtual void s18();
+};
+
+bool __cdecl EA_IO_WriteUint32(IOStream* s, const void* p, int n, int z);
+
+struct cBinaryWriter_s00bda190 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual void* GetRaw();                                   // +0x18
+};
+
+struct cObjectStream_s00bda190 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void Close();                                     // +0x1c
+    virtual cBinaryWriter_s00bda190* GetWriter();             // +0x20
+    virtual void v24(); virtual void v28();
+    virtual void WriteInt(unsigned);                          // +0x2c
+    virtual void v30();
+    virtual void WriteBytes(const void*, unsigned);           // +0x34
+    void SerializeText(void*, unsigned, const wchar_t*);      // 0x00695b40
+};
+
+struct cPtrVec_s00bda190 { void* mpBegin; void* mpEnd; void* mpCapacity; };
+
+struct cAutoRef12_s00bda470 { void* mpFirst; void* mpSecond; unsigned mField08; };
+
+// @ 0x00bda470
+void SerializeTradePartners_s00bda470(cObjectStream_s00bda190* pStream, const cPtrVec_s00bda190* pPartners)
+{
+    struct Local {
+        static inline void WriteU32(void* pRaw, int v) {
+            EA_IO_WriteUint32((IOStream*)pRaw, &v, 1, 0);
+        }
+    };
+    int nCount = (int)(((char*)pPartners->mpEnd - (char*)pPartners->mpBegin) / 0xc);
+    Local::WriteU32(pStream->GetWriter()->GetRaw(), nCount);
+    cAutoRef12_s00bda470* pIter = (cAutoRef12_s00bda470*)pPartners->mpBegin;
+    cAutoRef12_s00bda470* pEnd = (cAutoRef12_s00bda470*)pPartners->mpEnd;
+    for (; pIter != pEnd; ++pIter) {
+        pStream->WriteInt((unsigned)pIter->mpSecond);
+        pStream->WriteInt((unsigned)pIter->mpFirst);
+        pStream->WriteBytes(&pIter->mField08, 4);
+    }
+    pStream->Close();
 }
 
 // @ 0x00bda6a0
@@ -8701,6 +9051,46 @@ void CStub::FUN_00bdbc20(int* flag)
     }
 }
 
+// Declarations the functions below use (from _at_00bd0000.cpp).
+// ---- migrated from match/slices/s00bdb3b0/s00bdb3b0.cpp ----
+extern int   g_168c3b4;
+
+extern float g_168c3b0;
+
+extern float g_168c3ac;
+
+struct TimerStub_s00bdbe50 {
+    unsigned long long FUN_00bc3190();                        // 0x00bc3190
+};
+
+struct CStub_s00bdbe50 {
+    char mPad000[0x764];
+    void* m764;                                               // +0x764
+    char mPad768[0x28];
+    TimerStub_s00bdbe50 m790;                                 // +0x790
+    void FUN_00bd9dd0();                                      // 0x00bd9dd0
+    void FUN_00bdbe50();                                      // 0x00bdbe50
+};
+
+// @ 0x00bdbe50
+void CStub_s00bdbe50::FUN_00bdbe50()
+{
+    if (m764 != 0) {
+        unsigned long long t = m790.FUN_00bc3190();
+        float f = (float)t * 0.001f;
+        if ((g_168c3b4 & 1) == 0) {
+            g_168c3b4 |= 1;
+            g_168c3b0 = 18.0f;
+        }
+        if ((g_168c3b4 & 2) == 0) {
+            g_168c3b4 |= 2;
+            g_168c3ac = g_168c3b0 - 4.0f;
+        }
+        if (f > g_168c3b0)
+            FUN_00bd9dd0();
+    }
+}
+
 // @ 0x00bdbf10
 void CStub::FUN_00bdbf10()
 {
@@ -8887,6 +9277,61 @@ ObjectOutputIterator __cdecl FUN_00bdc7b0(ObjectInputIterator first,
     return result;
 }
 
+// Declarations the functions below use (from _at_00bd0000.cpp).
+// ---- migrated from match/slices/s00bdc800/s00bdc800.cpp ----
+extern "C" char g_13ebc58[];
+
+extern "C" char g_13eb90c[];
+
+extern "C" char g_13eb844[];
+
+struct cMessageServer_s00bdc800 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void Post(unsigned, void*, int);                  // +0x14
+};
+
+extern "C" cMessageServer_s00bdc800* __cdecl MsgServer_s00bdc800();
+
+struct cMsg_s00bdc800 {
+    struct VT {
+        void* v0;
+        void(__thiscall* AddRef)(cMsg_s00bdc800*);
+        void(__thiscall* Release)(cMsg_s00bdc800*);
+    };
+    VT* vt;                                                   // +0x00
+    volatile long mRefs;                                      // +0x04
+    int mPayload;                                             // +0x08
+    char pad[0x30 - 0x0c];
+    unsigned mId;                                             // +0x30
+    char pad2[4];
+    int f38;                                                  // +0x38
+    char pad3[4];
+};
+
+// @ 0x00bdc800
+extern "C" void __stdcall FUN_00bdc800(int unused, int payload)
+{
+    cMsg_s00bdc800* raw = (cMsg_s00bdc800*)operator new[](0x40, g_13ebc58, 0, 0, 0, 0);
+    cMsg_s00bdc800* m;
+    if (raw) {
+        raw->mId = 0;
+        raw->vt = (cMsg_s00bdc800::VT*)g_13eb90c;
+        _InterlockedExchange(&raw->mRefs, 0);
+        raw->vt = (cMsg_s00bdc800::VT*)g_13eb844;
+        raw->f38 = 0;
+        m = raw;
+    } else {
+        m = 0;
+    }
+    if (m) {
+        m->vt->AddRef(m);
+    }
+    m->mId = 0x40fafdf;
+    m->mPayload = payload;
+    MsgServer_s00bdc800()->Post(m->mId, m, 0);
+    m->vt->Release(m);
+}
+
 // @ 0x00bdc8a0
 void __thiscall SelfB::FUN_00bdc8a0(u64 delta)
 {
@@ -8929,6 +9374,133 @@ void __thiscall SelfB::FUN_00bdc8a0(u64 delta)
         self->m220 -= (float)delta * 0.001f;
     if (self->m220 < 0.0f)
         self->m220 = 0.0f;
+}
+
+// Declarations the functions below use (from _at_00bd0000.cpp).
+extern float gRealOne;
+
+static const float gEffectSize = 6.0f;
+
+extern float gRealOne;
+
+// ---- migration support for 0x00bdd120 ----
+extern float g_13eeda0;
+
+extern "C" char g_1654c04[];
+
+extern "C" void* __cdecl GetCurrentGameMode_s00bdd120();
+
+extern "C" void* __cdecl MessageServer_s00bdd120();
+
+struct Vector4_s00bdd120 { float x, y, z, w; };
+
+struct MessageBasicRC5_s00bdd120 {
+    void* mpVtbl;                                             // +0x00
+    volatile int mRefCount;                                   // +0x04
+    void* mData0;                                             // +0x08
+    char pad0c[4];
+    unsigned mData1;                                          // +0x10
+    char pad14[0x30 - 0x14];
+    unsigned mId;                                             // +0x30
+    char pad34[4];
+    int mRCFlags;                                             // +0x38
+    char pad3c[4];
+    void Destruct();                                          // 0x00421cf0
+};
+
+struct NounObj_s00bdd120 { int FUN_00bf01e0(); };
+
+struct NounMgr_s00bdd120 {
+    void* FUN_00b25f40(int);                                  // 0x00b25f40
+    int GetPlayerEmpireOrMinus1();                            // 0x00b1f9d0
+};
+
+NounMgr_s00bdd120* __cdecl NounManager_s00bdd120();
+
+struct SelfB_s00bdd120;
+
+struct CivStrategy_s00bdd120 {
+    void PostFeedback(SelfB_s00bdd120*, unsigned, unsigned, void*, Vector4_s00bdd120*, int, int); // 0x00cf9040
+};
+
+CivStrategy_s00bdd120* __cdecl CivModeStrategyGet_s00bdd120();
+
+struct Civ590_s00bdd120 { Vector3_s00bda200 mC4; };
+
+struct SelfB_s00bdd120 {
+    char pad00[0x120];
+    void* m120Vtbl;                                           // +0x120
+    char pad124[0x220 - 0x124];
+    float m220;                                               // +0x220
+    char pad224[0x58c - 0x224];
+    unsigned char m58c;                                       // +0x58c
+    char pad58d[0x590 - 0x58d];
+    Civ590_s00bdd120* m590;                                   // +0x590
+    char pad594[0x758 - 0x594];
+    float m758;                                               // +0x758
+    int m75c;                                                 // +0x75c
+    char pad760[0x764 - 0x760];
+    void* m764;                                               // +0x764
+    void FUN_00bdd120(float, int);                            // 0x00bdd120
+};
+
+// @ 0x00bdd120
+void SelfB_s00bdd120::FUN_00bdd120(float amount, int key)
+{
+    SelfB_s00bdd120* self = this;
+    int empire = ((int (__thiscall*)(void*))(*(void***)self)[0x4c / 4])(self);
+    if (key == empire)
+        return;
+
+    if (self->m75c == -1)
+        self->m75c = key;
+
+    float f = g_13eeda0 * amount;
+    NounObj_s00bdd120* noun = (NounObj_s00bdd120*)NounManager_s00bdd120()->FUN_00b25f40(key);
+    int count = noun->FUN_00bf01e0();
+    f = f / ((float)count + gEffectSize);
+
+    if (self->m75c == key)
+        self->m758 += f;
+    else
+        self->m758 -= f;
+
+    if (self->m758 < 0.0f) {
+        self->m75c = key;
+        self->m758 = -self->m758;
+        return;
+    }
+
+    if (self->m758 > g_13ec4d0) {
+        self->m758 = g_13ec4d0;
+        if (self->m75c == NounManager_s00bdd120()->GetPlayerEmpireOrMinus1()) {
+            MessageBasicRC5_s00bdd120 msg;
+            msg.mId = 0;
+            msg.mpVtbl = (void*)g_13eb90c;
+            _InterlockedExchange((volatile long*)&msg.mRefCount, 0);
+            msg.mpVtbl = (void*)g_13eb844;
+            msg.mRCFlags = 0;
+            msg.mId = 0x53039b6;
+            msg.mData0 = self;
+            msg.mData1 = 0xffffff00;
+
+            void* server = MessageServer_s00bdd120();
+            ((void (__thiscall*)(void*, unsigned, MessageBasicRC5_s00bdd120*, int))
+             (*(void***)server)[0x14 / 4])(server, msg.mId, &msg, 0);
+
+            if (GetCurrentGameMode_s00bdd120() == (void*)g_1654c04 && self->m58c == 0) {
+                Vector3_s00bda200* p = &self->m590->mC4;
+                self->m58c = 1;
+                Vector4_s00bdd120 pos = { p->x, p->y, p->z, gRealOne };
+                CivModeStrategyGet_s00bdd120()->PostFeedback(
+                    self, 0x927dca97, 0xaa9a8ed7,
+                    ((void* (__thiscall*)(void*))
+                     (*(void***)&self->m120Vtbl)[0x2c / 4])(&self->m120Vtbl),
+                    &pos, 0, 0);
+            }
+            msg.Destruct();
+        }
+    }
 }
 
 // @ 0x00bdd2f0

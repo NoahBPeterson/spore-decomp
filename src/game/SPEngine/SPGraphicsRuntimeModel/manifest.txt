@@ -4,3 +4,13 @@
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  _PushElem20  007756b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  _BakeToArena  0076fb10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  _adjust_heap  0076fef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?uninit_copy30@@YA?AUElem30Iter@@U1@00UElem30NotTrivialTag@@@Z  00770010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?fill30@@YAXPAUBig30@@0ABU1@@Z  00770080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?pop_heap@@YAXPAUSortElem@@0P6A_NABU1@1@Z@Z  00770180  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?make_heap@@YAXPAUSortElem@@0P6A_NABU1@1@Z@Z  00770240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?sort_heap@@YAXPAUSortElem@@0P6A_NABU1@1@Z@Z  007702c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?get_partition@@YAPAUSortElem@@PAU1@0U1@P6A_NABU1@2@Z@Z  00773f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?partial_sort@@YAXPAUSortElem@@00P6A_NABU1@1@Z@Z  00774010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?introsort_loop@@YAXPAUSortElem@@0HP6A_NABU1@1@Z@Z  00774290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?resize@VecM34@@QAEXI@Z  00774cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ??0Vec14Fixed@@QAE@PBUElt14@@0@Z  00774f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

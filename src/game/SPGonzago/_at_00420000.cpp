@@ -4430,99 +4430,6 @@ void WideFixedBuf::ReleaseHeap()
     if ((mCap - mBegin) > 1) DoFree(mBegin, mCap - mBegin);
 }
 
-// @ 0x00429360
-ByteFixedBuf* ByteFixedBuf::Identity(int) { return this; }
-
-// @ 0x00429370
-Record_s0042_9370& Record_s0042_9370::Assign(const Record_s0042_9370& o)
-{
-    a.Assign(o.a);
-    b.Assign(o.b);
-    f70 = o.f70;
-    f74.Assign(o.f74);
-    Nop5_s0042_9370();
-    f78.Assign(o.f78);
-    return *this;
-}
-
-// @ 0x00429410
-ByteFixedBuf* ByteFixedBuf::DeletingDtor(uint32_t flags)
-{
-    if ((mCap - mBegin) > 1) DoFreeNoFixed(mBegin, mCap - mBegin);
-    if (flags & 1) FreeBlock(this);
-    return this;
-}
-
-// @ 0x00429480
-Holder_s0042_9480::~Holder_s0042_9480() { volatile int d0, d1, d2, d3, d4, d5, d6, d7, d8; }
-
-// @ 0x0042a220
-void RcVecImpl::VecRc::DoInsertValues(RcPtr* position, uint32_t n, const RcPtr& value)
-{
-    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
-        if (n > 0) {
-            const RcPtr temp = value;
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            RcPtr* const pEnd = mpEnd;
-            if (n < nExtra) {
-                rc_42a220::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
-                mpEnd += n;
-                rc_42a220::CopyBackward(position, pEnd - n, pEnd);
-                rc_42a220::ScratchSlots<2>();
-                rc_42a220::fill(position, position + n, temp);
-            } else {
-                rc_42a220::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
-                mpEnd += n - nExtra;
-                MovePtr(position, pEnd, mpEnd);
-                mpEnd += nExtra;
-                rc_42a220::ScratchSlots<14>();
-                rc_42a220::fill(position, pEnd, temp);
-            }
-        }
-    } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        RcPtr* const pNewData = nNewSize ? (RcPtr*)AllocAllocate(&alloc, nNewSize * sizeof(RcPtr), 4, 0) : 0;
-        rc_42a220::ScratchSlots<3>();
-        RcPtr* pNewEnd = rc_42a220::UninitCopyTrivial(mpBegin, position, pNewData);
-        rc_42a220::uninitialized_fill_n_ptr(pNewEnd, n, value);
-        pNewEnd = rc_42a220::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
-        rc_42a220::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
-    }
-}
-
-// @ 0x0042a680
-Elem7c_s0042_a220* UninitMove7c(Elem7c_s0042_a220* first, Elem7c_s0042_a220* last, Elem7c_s0042_a220* dest)
-{
-    struct Destroy {
-        static __forceinline void InitTag()
-        {
-            TagB_a220 tag;
-        }
-        static __forceinline void Elements(Elem7c_s0042_a220* first, Elem7c_s0042_a220* last, Elem7c_s0042_a220* dest)
-        {
-            PadNA220<5>();
-            for (; first != last; ++first, ++dest) first->~Elem7c_s0042_a220();
-        }
-    };
-    Elem7c_s0042_a220* ret = UninitCopy7c(first, last, dest, TagA_a220());
-    Destroy::InitTag();
-    Destroy::Elements(first, last, dest);
-    return ret;
-}
-
-// @ 0x0042a730
-Elem20_s0042_a220* UninitMove20(Elem20_s0042_a220* first, Elem20_s0042_a220* last, Elem20_s0042_a220* dest)
-{
-    Elem20_s0042_a220* ret = UninitCopy20(first, last, dest, TagA_a220());
-    DestroyRange20Tag(first, last, dest);
-    return ret;
-}
-
 // @ 0x0042a7b0
 void HashTable::ClearBuckets(HashNode_s0042_a7b0** buckets, unsigned count)
 {
@@ -4558,35 +4465,6 @@ struct DequeIter_s0042_a820 {
 void* Impl3_s0042_a8b0(void* out, DequeIter_s0042_a820 a, DequeIter_s0042_a820 b, DequeIter_s0042_a820 c);  // 0x0042D690
 void Impl2_s0042_a900(void* out, DequeIter_s0042_a820 a, DequeIter_s0042_a820 b, DequeIter_s0042_a820 c);  // 0x0042D6E0
 
-// @ 0x0042a820
-DequeIter_s0042_a820::DequeIter_s0042_a820(const DequeIter_s0042_a820& o, int)
-{
-    a = o.a; b = o.b; c = o.c; d = o.d;
-    ++*this;
-}
-
-// @ 0x0042a870
-DequeIter_s0042_a820 DequeIter_s0042_a820::operator+(int n) const
-{
-    return DequeIter_s0042_a820(DequeIter_s0042_a820(*this).Advance(n));
-}
-
-// @ 0x0042a8b0
-void* DequeIter_s0042_a820::Func3(DequeIter_s0042_a820* out, const DequeIter_s0042_a820& p1, const DequeIter_s0042_a820& p2, int)
-{
-    PadNA220<25>();
-    Impl3_s0042_a8b0(out, p1, p2, *this);
-    return out;
-}
-
-// @ 0x0042a900
-void DequeIter_s0042_a820::Func2(const DequeIter_s0042_a820& p1, const DequeIter_s0042_a820& p2, int)
-{
-    uint32_t out[7];
-    PadNA220<22>();
-    Impl2_s0042_a900(out, p1, p2, *this);
-}
-
 struct Iter30_s0042_a220 {
     Elem30_s0042_a220* cur;     // +0
     Elem30_s0042_a220* begin;   // +4
@@ -4610,53 +4488,6 @@ struct Deque30_s0042_a220 {
     void PushBack(const Elem30_s0042_a220& v);
 };
 
-// @ 0x0042a950
-void Deque30_s0042_a220::PopBack()
-{
-    if (mItEnd.cur != mItEnd.begin) {
-        --mItEnd.cur;
-        Elem30_s0042_a220* p = mItEnd.cur;
-        p->~Elem30_s0042_a220();
-    } else {
-        PopBackSub();
-    }
-}
-
-// @ 0x0042a9b0
-void Deque30_s0042_a220::PushFront(const Elem30_s0042_a220& v)
-{
-    Elem30_s0042_a220 tmp(v);
-    if (mItBegin.sub == mpPtrArray)
-        ReallocSubarray(1, 0);
-    mItBegin.sub[-1] = AllocateSubarray();
-    mItBegin.SetSubarray(mItBegin.sub - 1);
-    mItBegin.cur = mItBegin.end - 1;
-    ::new((void*)mItBegin.cur) Elem30_s0042_a220(tmp);
-    PadNA220<18>();
-}
-
-// @ 0x0042aa60
-void Deque30_s0042_a220::PushBack(const Elem30_s0042_a220& v)
-{
-    Elem30_s0042_a220 tmp(v);
-    if ((mItEnd.sub - mpPtrArray) + 1 >= mnPtrArraySize)
-        ReallocSubarray(1, 1);
-    mItEnd.sub[1] = AllocateSubarray();
-    ::new((void*)mItEnd.cur) Elem30_s0042_a220(tmp);
-    mItEnd.SetSubarray(mItEnd.sub + 1);
-    mItEnd.cur = mItEnd.begin;
-    PadNA220<18>();
-}
-
-// @ 0x0042ab10
-void Deque30_s0042_a220::PopFront()
-{
-    Elem30_s0042_a220* p = mItBegin.cur;
-    p->~Elem30_s0042_a220();
-    FreeSubarray(mItBegin.begin);
-    mItBegin.SetSubarray(mItBegin.sub + 1);
-    mItBegin.cur = mItBegin.begin;
-}
 }  // namespace mig_42a220
 
 // ---- migrated from slices/s0042ab80 ----
@@ -4683,27 +4514,6 @@ struct Deque_ab80 {
     void DoInit(uint32_t nElements);
 };
 
-// @ 0x0042ab80
-void Deque_ab80::DoInit(uint32_t nElements)
-{
-    const uint32_t nNewPtrArraySize = (nElements / 4) + 1;
-    const uint32_t kDequeInitialPtrArraySize = 8;
-    mnPtrArraySize = Max_ab80(kDequeInitialPtrArraySize, nNewPtrArraySize + 2);
-    mpPtrArray = DoAllocatePtrArray(mnPtrArraySize);
-    char** pPtrArrayBegin = mpPtrArray + ((mnPtrArraySize - nNewPtrArraySize) / 2);
-    char** pPtrArrayEnd = pPtrArrayBegin + nNewPtrArraySize;
-    char** pPtrArrayCurrent = pPtrArrayBegin;
-    while (pPtrArrayCurrent < pPtrArrayEnd)
-    {
-        *pPtrArrayCurrent = DoAllocateSubarray();
-        ++pPtrArrayCurrent;
-    }
-    mItBegin.SetSubarray(pPtrArrayBegin);
-    mItBegin.mpCurrent = mItBegin.mpBegin;
-    mItEnd.SetSubarray(pPtrArrayEnd - 1);
-    mItEnd.mpCurrent = mItEnd.mpBegin + (nElements % 4) * 0x30;
-}
-
 struct ThreadedObject_ab80 { void Release(); };   // 0x00404f90
 struct HashNode_ab80 { ThreadedObject_ab80* obj; uint32_t key; HashNode_ab80* next; };
 inline void DestroyNode_ab80(HashNode_ab80* n, int flags)
@@ -4714,23 +4524,6 @@ inline void DestroyNode_ab80(HashNode_ab80* n, int flags)
 }
 inline void FreeNode_ab80(void* p) { void* q = p; AllocatorDeallocate_ab80(q); }
 struct HashNodeOwner_ab80 { void ClearBuckets(HashNode_ab80** buckets, uint32_t count); };
-
-// @ 0x0042ac80
-void HashNodeOwner_ab80::ClearBuckets(HashNode_ab80** buckets, uint32_t count)
-{
-    for (uint32_t i = 0; i < count; ++i)
-    {
-        HashNode_ab80* node = buckets[i];
-        while (node)
-        {
-            HashNode_ab80* p = node;
-            node = node->next;
-            DestroyNode_ab80(p, 0);
-            FreeNode_ab80(p);
-        }
-        buckets[i] = 0;
-    }
-}
 
 struct Pair_ab80 { uint32_t a, b; };
 struct IdPtrVecBase_ab80
@@ -4782,16 +4575,6 @@ template<int N, int M> struct MoveHelpers_ab80
 inline void RelocateCommit_ab80(IdPtrVec_ab80* first, IdPtrVec_ab80* last, IdPtrVec_ab80* dest)
 {
     MoveHelpers_ab80<9, 9>::DestroyImpl(first, last, dest, TagB_ab80());
-}
-
-// @ 0x0042ad20
-IdPtrVecBase_ab80::IdPtrVecBase_ab80(const IdPtrVecBase_ab80& o)
-{
-    int n = o.mEnd - o.mBegin;
-    mBegin = n ? (Pair_ab80*)AllocatorAllocate_ab80(&mAllocator, n << 3, 4, 0) : 0;
-    mEnd = mBegin;
-    mCapacity = mBegin + n;
-    mEnd = UninitCopyW_ab80(o.mBegin, o.mEnd, mBegin).it;
 }
 
 struct RefObject_ab80 { virtual void AddRef(); virtual void Release(); };
@@ -4852,45 +4635,6 @@ inline void FreeBlock(void* p, uint32_t) { void* pBlock = p; AllocatorDeallocate
 inline void DoFree(RefPtr_ab80* p, uint32_t n)
 { if (p && ((uint32_t*)p)[-1]) FreeBlock(p, n * sizeof(RefPtr_ab80)); }
 }  // namespace rp_42aeb0
-
-// @ 0x0042aeb0
-void RefPtrVec_ab80::DoInsertValues(RefPtr_ab80* position, uint32_t n, const RefPtr_ab80& value)
-{
-    if (n <= (uint32_t)(mCapacity - mEnd)) {
-        if (n > 0) {
-            const RefPtr_ab80 temp = value;
-            const uint32_t nExtra = (uint32_t)(mEnd - position);
-            RefPtr_ab80* const pEnd = mEnd;
-            if (n < nExtra) {
-                rp_42aeb0::uninitialized_copy(mEnd - n, mEnd, mEnd);
-                mEnd += n;
-                rp_42aeb0::CopyBackward(position, pEnd - n, pEnd);
-                rp_42aeb0::ScratchSlots<2>();
-                FillRange_ab80(position, position + n, &temp);
-            } else {
-                rp_42aeb0::uninitialized_fill_n_ptr(mEnd, n - nExtra, temp);
-                mEnd += n - nExtra;
-                CopyBackwardPtrs_ab80(position, pEnd, mEnd);
-                mEnd += nExtra;
-                rp_42aeb0::ScratchSlots<11>();
-                FillRange_ab80(position, pEnd, &temp);
-            }
-        }
-    } else {
-        const uint32_t nPrevSize = (uint32_t)(mEnd - mBegin);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        RefPtr_ab80* const pNewData = nNewSize ? (RefPtr_ab80*)AllocatorAllocate_ab80(&mAllocator, nNewSize * sizeof(RefPtr_ab80), 4, 0) : 0;
-        rp_42aeb0::ScratchSlots<3>();
-        RefPtr_ab80* pNewEnd = rp_42aeb0::UninitCopyTrivial(mBegin, position, pNewData);
-        rp_42aeb0::uninitialized_fill_n_ptr(pNewEnd, n, value);
-        pNewEnd = rp_42aeb0::UninitCopyTrivial(position, mEnd, pNewEnd + n);
-        rp_42aeb0::DoFree(mBegin, (uint32_t)(mCapacity - mBegin));
-        mBegin = pNewData;
-        mEnd = pNewEnd;
-        mCapacity = pNewData + nNewSize;
-    }
-}
 
 struct Elem12_ab80 { uint32_t key, b, c; };
 struct Less_ab80 { char c; };
@@ -5004,36 +4748,7 @@ namespace mig_s0042b4e0 {
 struct Entry12_s0042b4e0 { uint32_t key, a, b; };
 inline bool Less12_s0042b4e0(const uint32_t& a, const uint32_t& b) { return a < b; }
 
-// @ 0x0042b4e0
-void __cdecl InsertionSort12(Entry12_s0042b4e0* first, Entry12_s0042b4e0* last)
-{
-    Entry12_s0042b4e0* pNext;
-    Entry12_s0042b4e0* prev;
-    if (first != last) {
-        Entry12_s0042b4e0* cur = first;
-        ++cur;
-        for (; cur != last; ++cur) {
-            Entry12_s0042b4e0 val = *cur;
-            prev = cur;
-            pNext = prev;
-            --prev;
-            for (; pNext != first && Less12_s0042b4e0(val.key, prev->key); --pNext, --prev)
-                *pNext = *prev;
-            *pNext = val;
-        }
-    }
-}
-
-// @ 0x0042b5b0
-float* __cdecl FillN(float* first, uint32_t n, const float* pValue)
-{
-    uint32_t n_ = n;
-    float* f = first;
-    float v = *pValue;
-    for (; n_-- > 0; ++f)
-        *f = v;
-    return f;
-}
+float* __cdecl FillN(float* first, uint32_t n, const float* pValue);  // moved to SPGraphicsModelUtilities.cpp
 }  // namespace mig_s0042b4e0
 
 // ---- migrated from slices/s0042b600: lifted byte-exact vector insert ----
@@ -5048,112 +4763,6 @@ extern "C" void __cdecl FUN_00f47380(...);
 struct S12 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; };
 
 struct D_0042b600 { void FUN_0042b600(int a4, int a8, int a12); };
-// @ 0x0042b600
-void D_0042b600::FUN_0042b600(int a4, int a8, int a12)
-{
-    int v_l80_c;
-    int v_l76_q;
-    int v_l72_k;
-    int v_l68_t;
-    int v_l64_r;
-    int v_l60_g;
-    int v_l56_j[12];
-    int v_l8;
-    char dead_0_a;
-    int v_l84;
-    int v_l96;
-    int v_l92_n;
-    unsigned char v_l86;
-    int v_l104_d;
-    int v_l100;
-    unsigned char v_l114_16;
-    unsigned char v_l113_14;
-    int v_l112_10;
-    int v_l108;
-    unsigned char v_l115;
-    int v_l128_14;
-    int v_l124_49;
-    int v_l120;
-    int dead_5_16[9];
-    int v_l236;
-    int v_l232_11;
-    unsigned char v_l226_19;
-    char dead_4_35;
-    int dead_3[8];
-    int v_l192_29;
-    int dead_2_17[12];
-    int v_l140_62;
-    int v_l136_61;
-    unsigned char v_l130_a;
-    char dead_1;
-    int v_l284_c;
-    int v_l280_19;
-    int v_l276;
-    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 48)) {
-        if ((unsigned int)a8 > (unsigned int)0) {
-            ((C_0042cbf0*)(int)&v_l56_j)->FUN_0042cbf0_s0042b600((unsigned int)a12);
-            v_l60_g = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 48);
-            v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
-            if ((unsigned int)a8 < (unsigned int)v_l60_g) {
-                v_l112_10 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l108 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l104_d = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a8 * 48));
-                v_l92_n = v_l112_10;
-                v_l96 = v_l108;
-                v_l100 = v_l104_d;
-                FUN_0042f020((unsigned int)(int)&v_l84, (unsigned int)v_l100, (unsigned int)v_l96, (unsigned int)v_l92_n, (unsigned int)(int)v_l86);
-                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 48 + (int)*(int*)((char*)(int)this + 4));
-                v_l114_16 = (unsigned char)0;
-                v_l113_14 = (unsigned char)0;
-                v_l115 = (unsigned char)0;
-                v_l124_49 = v_l8;
-                v_l120 = v_l8 - a8 * 48;
-                while (v_l120 != a4) {
-                    v_l120 = v_l120 - 48;
-                    v_l124_49 = v_l124_49 - 48;
-                    *(S12*)v_l124_49 = *(S12*)v_l120;
-                }
-                v_l128_14 = a4;
-                for (; v_l128_14 != a8 * 48 + a4; v_l128_14 = v_l128_14 + 48) {
-                    *(S12*)v_l128_14 = *(S12*)(int)&v_l56_j;
-                }
-            } else {
-                v_l140_62 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l136_61 = v_l140_62;
-                FUN_0042f0a0((unsigned int)v_l136_61, (unsigned int)(a8 - v_l60_g), (unsigned int)(int)&v_l56_j, (unsigned int)(int)v_l130_a);
-                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l60_g) * 48 + (int)*(int*)((char*)(int)this + 4));
-                FUN_0042df50((unsigned int)a4, (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
-                *(int*)((char*)(int)this + 4) = (int)(int)(v_l60_g * 48 + (int)*(int*)((char*)(int)this + 4));
-                v_l192_29 = a4;
-                for (; v_l192_29 != v_l8; v_l192_29 = v_l192_29 + 48) {
-                    *(S12*)v_l192_29 = *(S12*)(int)&v_l56_j;
-                }
-            }
-        }
-    } else {
-        v_l72_k = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 48);
-        v_l80_c = (int)(int)((unsigned int)v_l72_k > (unsigned int)0 ? v_l72_k << 1 : 1);
-        v_l64_r = (int)(int)((unsigned int)v_l80_c > (unsigned int)(v_l72_k + a8) ? v_l80_c : v_l72_k + a8);
-        v_l76_q = (int)(int)(v_l64_r != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l64_r * 48), (unsigned int)4, (unsigned int)0) : 0);
-        v_l68_t = (int)(int)FUN_0042dff0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l76_q);
-        v_l236 = v_l68_t;
-        v_l232_11 = v_l236;
-        FUN_0042f0a0((unsigned int)v_l232_11, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l226_19);
-        v_l68_t = (int)(int)FUN_0042dff0((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(a8 * 48 + v_l68_t));
-        v_l284_c = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 48);
-        v_l280_19 = (int)(int)*(int*)(char*)(int)this;
-        if (v_l280_19 != 0) {
-            if (v_l280_19 != (int)*(int*)((char*)(int)this + 16)) {
-                v_l276 = v_l280_19;
-                FUN_00f47380((unsigned int)v_l276);
-            }
-        }
-        *(int*)(char*)(int)this = v_l76_q;
-        *(int*)((char*)(int)this + 4) = v_l68_t;
-        *(int*)((char*)(int)this + 8) = v_l64_r * 48 + v_l76_q;
-    }
-    return;
-}
 }  // namespace mig_s0042b600
 
 // ---- migrated from slices/s0042b9e0 ----
@@ -5285,33 +4894,6 @@ Elem3_s0042b9e0* AllocElems_s0042b9e0(Alloc_s0042b9e0* a, uint32_t bytes, uint32
 void UninitFill_s0042b9e0(Elem3_s0042b9e0* f, Elem3_s0042b9e0* l, const Elem3_s0042b9e0& v, Empty_s0042b9e0 t); // 0x0042F100
 void MergeSortBuf_s0042b9e0(Elem3_s0042b9e0* f, Elem3_s0042b9e0* l, Elem3_s0042b9e0* buf, bool b);              // 0x0042E090
 
-// @ 0x0042bee0
-void MergeSortBuffered(Elem3_s0042b9e0* first, Elem3_s0042b9e0* last, Alloc_s0042b9e0* alloc, bool flag) {
-    int n = last - first;
-    Elem3_s0042b9e0* buf;
-    if (n > 1) {
-        buf = AllocElems_s0042b9e0(alloc, n * sizeof(Elem3_s0042b9e0), 4, 0);
-        Elem3_s0042b9e0 tmp = {};
-        {
-            Empty_s0042b9e0 e1;
-            Empty_s0042b9e0 tag;
-            Empty_s0042b9e0 e3;
-            Empty_s0042b9e0 e4;
-            UninitFill_s0042b9e0(buf, buf + n, tmp, tag);
-        }
-        MergeSortBuf_s0042b9e0(first, last, buf, flag);
-        {
-            Elem3_s0042b9e0* p;
-            for (p = buf; p != buf + n; p = p + 1) {
-            }
-        }
-        {
-            Elem3_s0042b9e0* q = buf;
-            FreeBlock(q);
-        }
-    }
-}
-
 struct Key_s0042b9e0 { uint32_t a, b, c; };
 struct TreeNode_s0042b9e0 { uint32_t links[4]; Key_s0042b9e0 key; };
 struct TreeIter_s0042b9e0 { void Set(TreeNode_s0042b9e0* n); };         // 0x00566C50
@@ -5337,23 +4919,6 @@ struct Tree_s0042b9e0 {
     TreeIter_s0042b9e0* InsertNode(TreeIter_s0042b9e0* out, TreeNode_s0042b9e0* pos, const Key_s0042b9e0* key, bool forceLeft);
 };
 
-// @ 0x0042c1c0
-TreeIter_s0042b9e0* Tree_s0042b9e0::InsertNode(TreeIter_s0042b9e0* out, TreeNode_s0042b9e0* pos, const Key_s0042b9e0* key, bool forceLeft) {
-    // The single-letter names are load-bearing: /Od hands out frame slots by name, and
-    // a = new node, c = insert-left flag, b = a dead slot in the original.
-    TreeNode_s0042b9e0* a;
-    uint32_t c;
-    uint32_t b;
-    if (forceLeft || pos == (TreeNode_s0042b9e0*)&anchor[0] || KeyLess_s0042b9e0(key, &pos->key))
-        c = 0;
-    else
-        c = 1;
-    a = AllocNode(key);
-    RbLink_s0042b9e0(a, pos, &anchor[0], c);
-    ++count;
-    out->Set(a);
-    return out;
-}
 }  // namespace mig_s0042b9e0
 
 // ---- migrated from slices/s0042bfa0: lifted byte-exact vector assign ----
@@ -5366,66 +4931,6 @@ struct C_004c0b80_s0042bfa0 { int FUN_004c0b80(); };
 struct C_004c2100_s0042bfa0 { void FUN_004c2100(unsigned int); };
 
 struct D_0042bfa0 { void FUN_0042bfa0(int a4, int a8); };
-// @ 0x0042bfa0
-void D_0042bfa0::FUN_0042bfa0(int a4, int a8)
-{
-    int v_l24;
-    int dead_0_15[4];
-    int v_l28;
-    int dead_4_35[3];
-    int v_l140_62;
-    int dead_3[6];
-    int dead_2_17[15];
-    int v_l52;
-    int v_l48_y;
-    int v_l44_e;
-    int v_l40;
-    int dead_1[2];
-    int dead_6_56[4];
-    int v_l192_14;
-    int v_l188_19;
-    int v_l184;
-    int v_l180_a;
-    int v_l176_26;
-    int dead_5_26;
-    int v_l168_20;
-    int v_l164_60;
-    int v_l160_c;
-    int v_l156;
-    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
-        ((C_0042f2e0_s0042bfa0*)(int)&v_l28)->FUN_0042f2e0((unsigned int)a4, (unsigned int)((int)this + 12));
-        v_l52 = v_l28;
-        v_l40 = v_l52;
-        v_l48_y = v_l40;
-        FUN_004ab450((unsigned int)(int)&v_l44_e, (unsigned int)v_l48_y, (unsigned int)a4, (unsigned int)a8);
-        v_l24 = v_l28 + (a4 << 2);
-        ((C_004c2100_s0042bfa0*)(int)this)->FUN_004c2100((unsigned int)(int)&v_l28);
-        v_l140_62 = v_l28;
-        for (; (unsigned int)v_l140_62 < (unsigned int)v_l24; v_l140_62 = v_l140_62 + 4) {
-        }
-        ((C_004c0b80_s0042bfa0*)(int)&v_l28)->FUN_004c0b80();
-    } else {
-        if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) {
-            v_l168_20 = (int)(int)*(int*)((char*)(int)this + 4);
-            v_l164_60 = (int)(int)*(int*)(char*)(int)this;
-            v_l160_c = v_l164_60;
-            v_l156 = (int)(int)*(int*)(char*)a8;
-            for (; v_l160_c != v_l168_20; v_l160_c = v_l160_c + 4) {
-                *(int*)(char*)v_l160_c = v_l156;
-            }
-            v_l192_14 = (int)(int)(a4 - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2));
-            v_l188_19 = (int)(int)*(int*)((char*)(int)this + 4);
-            v_l176_26 = v_l188_19;
-            v_l184 = v_l176_26;
-            FUN_004ab450((unsigned int)(int)&v_l180_a, (unsigned int)v_l184, (unsigned int)v_l192_14, (unsigned int)a8);
-            *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) + (int)((int)(a4 - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) << 2));
-        } else {
-            FUN_0042e240((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)a8);
-            ((C_004769b0_s0042bfa0*)(int)this)->FUN_004769b0((unsigned int)(int)((int)*(int*)(char*)(int)this + (a4 << 2)), (unsigned int)(int)*(int*)((char*)(int)this + 4));
-        }
-    }
-    return;
-}
 }  // namespace mig_s0042bfa0
 
 // ---- migrated from slices/s0042c2a0 ----
@@ -5538,30 +5043,6 @@ struct DwordVector {
     void assign(const uint32_t* first, const uint32_t* last, int);
 };
 
-// @ 0x0042c750
-void DwordVector::assign(const uint32_t* first, const uint32_t* last, int)
-{
-    const unsigned int n = (unsigned int)(last - first);
-    if (n > (unsigned int)(mpCapacity - mpBegin)) {
-        uint32_t* newBegin = DoAllocateAndCopy(n, first, last);
-        ScratchSlots<14>();
-        Destruct(mpBegin, mpEnd);
-        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
-        mpBegin = newBegin;
-        mpEnd = mpBegin + n;
-        mpCapacity = mpEnd;
-    } else if (n <= (unsigned int)(mpEnd - mpBegin)) {
-        uint32_t* newEnd = DoCopy(first, last, mpBegin);
-        Destruct(newEnd, mpEnd);
-        mpEnd = newEnd;
-    } else {
-        const uint32_t* mid = first + (mpEnd - mpBegin);
-        DoCopy(first, mid, mpBegin);
-        mpEnd = UninitializedCopy(mid, last, mpEnd);
-        ScratchSlots<17>();
-    }
-}
-
 typedef ThreadedObject_s0042c2a0* ObjPtr;
 
 struct ObjPtrVector {
@@ -5604,31 +5085,6 @@ struct ObjPtrVector {
     void assign(const ObjPtr* first, const ObjPtr* last, int);
 };
 
-// @ 0x0042c950
-void ObjPtrVector::assign(const ObjPtr* first, const ObjPtr* last, int)
-{
-    const unsigned int n = (unsigned int)(last - first);
-    if (n > (unsigned int)(mpCapacity - mpBegin)) {
-        ObjPtr* newBegin = DoAllocateAndCopy(n, first, last);
-        ScratchSlots<13>();
-        Destruct(mpBegin, mpEnd);
-        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
-        mpBegin = newBegin;
-        mpEnd = mpBegin + n;
-        mpCapacity = mpEnd;
-    } else if (n <= (unsigned int)(mpEnd - mpBegin)) {
-        ObjPtr* newEnd = DoCopy<4>(first, last, mpBegin);
-        ScratchSlots<3>();
-        Destruct(newEnd, mpEnd);
-        mpEnd = newEnd;
-    } else {
-        const ObjPtr* mid = first + (mpEnd - mpBegin);
-        DoCopy<7>(first, mid, mpBegin);
-        mpEnd = UninitializedCopy(mid, last, mpEnd);
-        ScratchSlots<13>();
-    }
-}
-
 struct PropertyRecord_s0042c2a0 {
     uint32_t mID;
     uint32_t mValue;
@@ -5657,12 +5113,6 @@ struct PropertyEntry_s0042c2a0 {
     PropertyEntry_s0042c2a0(const PropertyEntry_s0042c2a0& other);
 };
 
-// @ 0x0042cba0
-PropertyEntry_s0042c2a0::PropertyEntry_s0042c2a0(const PropertyEntry_s0042c2a0& other)
-    : mRecord(other.mRecord), mField10(other.mField10), mValuesA(other.mValuesA), mValuesB(other.mValuesB)
-{
-    uint32_t dead[13];
-}
 }  // namespace mig_s0042c2a0
 
 // ---- migrated from slices/s0042cbf0 ----
@@ -5707,14 +5157,6 @@ struct Matrix34 {
     Matrix34& operator=(const Matrix34& o);
 };
 
-// @ 0x0042cbf0
-Matrix34& Matrix34::operator=(const Matrix34& o) {
-    a.x = o.a.x; a.y = o.a.y; a.z = o.a.z; a.w = o.a.w;
-    b = o.b;
-    c = o.c;
-    return *this;
-}
-
 struct IdHandle { uint32_t v; };
 
 inline IdHandle* id_copy_impl(const IdHandle* first, const IdHandle* last, IdHandle* result) {
@@ -5744,33 +5186,6 @@ struct FixedIdVector6 : VectorBase<IdHandle> {
     inline void DestructRange(IdHandle* f, IdHandle* l) { for (; f < l; ++f) {} }
     void DoAssign(const IdHandle* first, const IdHandle* last, fwd_tag);
 };
-
-// @ 0x0042ccb0
-FixedIdVector6::FixedIdVector6(const IdRange& r) : VectorBase<IdHandle>(FixedAlloc(mBuffer)) {
-    mpEnd = mBuffer; mpBegin = mpEnd; mpCapacity = mpBegin + 6;
-    AssignRange(r);
-}
-
-// @ 0x0042cd50
-void FixedIdVector6::DoAssign(const IdHandle* first, const IdHandle* last, fwd_tag) {
-    const size_t n = (size_t)(last - first);
-    if (n > size_t(mpCapacity - mpBegin)) {
-        IdHandle* const pNew = DoAllocateAndCopy(n, first, last);
-        DestructRange(mpBegin, mpEnd);
-        DoFree(mpBegin, size_t(mpCapacity - mpBegin));
-        mpBegin = pNew; mpEnd = mpBegin + n; mpCapacity = mpEnd;
-    } else if (n <= size_t(mpEnd - mpBegin)) {
-        IdHandle* const pEnd = id_copy(first, last, mpBegin);
-        DestructRange(pEnd, mpEnd);
-        mpEnd = pEnd;
-    } else {
-        const IdHandle* const pMid = first + (mpEnd - mpBegin);
-        IdHandle gap[10];
-        id_copy(first, pMid, mpBegin);
-        mpEnd = id_uninitialized_copy(pMid, last, mpEnd);
-        padfn11();
-    }
-}
 
 struct IRefCounted {
     virtual void AddRef();
@@ -5820,33 +5235,6 @@ struct FixedEntryVector3 : VectorBase<HandleEntry> {
     void DoAssign(const HandleEntry* first, const HandleEntry* last, fwd_tag);
 };
 
-// @ 0x0042cf80
-FixedEntryVector3::FixedEntryVector3(const EntryRange& r) : VectorBase<HandleEntry>(FixedAlloc(mBuffer)) {
-    mpEnd = (HandleEntry*)mBuffer; mpBegin = mpEnd; mpCapacity = mpBegin + 3;
-    AssignRange(r);
-}
-
-// @ 0x0042d020
-void FixedEntryVector3::DoAssign(const HandleEntry* first, const HandleEntry* last, fwd_tag) {
-    const size_t n = (size_t)(last - first);
-    if (n > size_t(mpCapacity - mpBegin)) {
-        HandleEntry* const pNew = DoAllocateAndCopy(n, first, last);
-        DestructRange(mpBegin, mpEnd);
-        DoFree(mpBegin, size_t(mpCapacity - mpBegin));
-        mpBegin = pNew; mpEnd = mpBegin + n; mpCapacity = mpEnd;
-    } else if (n <= size_t(mpEnd - mpBegin)) {
-        HandleEntry* const pEnd = entry_copy(first, last, mpBegin);
-        DestructRange(pEnd, mpEnd);
-        mpEnd = pEnd;
-    } else {
-        const HandleEntry* const pMid = first + (mpEnd - mpBegin);
-        uint32_t gap[10];
-        entry_copy_mid(first, pMid, mpBegin);
-        mpEnd = entry_uninitialized_copy(pMid, last, mpEnd);
-        padfn13();
-    }
-}
-
 struct RefObj {
     int vtbl;
     int refCount;
@@ -5871,14 +5259,6 @@ struct PtrIter { const IntrusivePtr_s0042cbf0* p; inline PtrIter(const Intrusive
 struct IntrusivePtrCopyTrait : tagq {};
 extern IntrusivePtr_s0042cbf0** __cdecl UninitCopyIntrusivePtrs(IntrusivePtr_s0042cbf0** out, PtrIter f, PtrIter l, PtrIter d, tagq);  // 0x0042e860
 
-// @ 0x0042d520
-IntrusivePtr_s0042cbf0* UninitializedCopyIntrusivePtrs(const IntrusivePtr_s0042cbf0* f, const IntrusivePtr_s0042cbf0* l, IntrusivePtr_s0042cbf0* d) {
-    IntrusivePtr_s0042cbf0* r;
-    IntrusivePtrCopyTrait t;
-    padfn5();
-    UninitCopyIntrusivePtrs(&r, PtrIter(f), PtrIter(l), PtrIter(d), t);
-    return r;
-}
 }  // namespace mig_s0042cbf0
 
 // ---- migrated from slices/s0042d560 ----
@@ -5902,13 +5282,6 @@ struct NodeOwner_s0042d560 {
 };
 inline void DeallocNode(void* q) { void* p = q; EASTL_allocator_deallocate(p); }
 
-// @ 0x0042d560
-void NodeOwner_s0042d560::FreeNode(RcNode_s0042d560* n)
-{
-    n->~RcNode_s0042d560();
-    DeallocNode(n);
-}
-
 struct Item30_s0042d560 {
     uint32_t data[12];
     ~Item30_s0042d560();   // 0x00401F20
@@ -5923,26 +5296,6 @@ struct Tag_s0042d560 { char c; Tag_s0042d560() : c(0) {} };
 void* __cdecl DequeCopyImpl3(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, DequeIter_s0042d560 c);   // 0x0042EA00
 void  __cdecl DequeCopyImpl2(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, DequeIter_s0042d560 c);   // 0x0042EA50
 
-// @ 0x0042d690
-void* DequeCopyThunk3(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, DequeIter_s0042d560 c)
-{
-    Tag_s0042d560 t1;
-    Tag_s0042d560 t2;
-    PadN<21>();
-    DequeCopyImpl3(out, a, b, c);
-    return out;
-}
-
-// @ 0x0042d6e0
-void* DequeCopyThunk2(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, DequeIter_s0042d560 c)
-{
-    Tag_s0042d560 t1;
-    Tag_s0042d560 t2;
-    PadN<21>();
-    DequeCopyImpl2(out, a, b, c);
-    return out;
-}
-
 struct Iter30_s0042d560 {
     Item30_s0042d560*  cur;
     Item30_s0042d560*  begin;
@@ -5951,28 +5304,6 @@ struct Iter30_s0042d560 {
     void SetSubarray(Item30_s0042d560** p);
     Iter30_s0042d560& Advance(int n);
 };
-
-// @ 0x0042d5c0
-Iter30_s0042d560& Iter30_s0042d560::Advance(int n)
-{
-    unsigned offset = (cur - begin) + n;
-    if (offset < 4) {
-        cur += n;
-    } else {
-        int d = (int)(offset + 0x1000000) / 4 - 0x400000;
-        SetSubarray(sub + d);
-        cur = begin + (offset - d * 4);
-    }
-    return *this;
-}
-
-// @ 0x0042d650
-void Iter30_s0042d560::SetSubarray(Item30_s0042d560** p)
-{
-    sub = p;
-    begin = *p;
-    end = begin + 4;
-}
 
 void* __cdecl AllocateRaw(void* alloc, unsigned size, unsigned align, unsigned offset);   // 0x0042DEE0
 
@@ -5991,50 +5322,7 @@ struct Deque30_s0042d560 {
     void     DoReallocPtrArray(unsigned nAdditional, int side);
 };
 
-// @ 0x0042d730
-void Deque30_s0042d560::DoPopBack()
-{
-    FreeSubarray(itEnd.begin);
-    itEnd.SetSubarray(itEnd.sub - 1);
-    itEnd.cur = itEnd.end - 1;
-    Item30_s0042d560* p = itEnd.cur;
-    p->~Item30_s0042d560();
-}
-
-// @ 0x0042d7a0
-Item30_s0042d560* Deque30_s0042d560::AllocateSubarray()
-{
-    return (Item30_s0042d560*)AllocateRaw(&allocator, 0xc0, 4, 0);
-}
-
 inline const unsigned& MaxU(const unsigned& a, const unsigned& b) { return (a < b) ? b : a; }
-
-// @ 0x0042d7d0
-void Deque30_s0042d560::DoReallocPtrArray(unsigned nAdditionalCapacity, int allocationSide)
-{
-    int nSubarrays = (itEnd.sub - itBegin.sub) + 1;
-    unsigned nNeed = nSubarrays + nAdditionalCapacity;
-    Item30_s0042d560** pPtrArrayBegin;
-    if (ptrArraySize <= nNeed * 2) {
-        unsigned nNewPtrArraySize = ptrArraySize + 2 + MaxU(ptrArraySize, nAdditionalCapacity);
-        Item30_s0042d560** pNewPtrArray = AllocatePtrArray(nNewPtrArraySize);
-        pPtrArrayBegin = pNewPtrArray + (itBegin.sub - ptrArray) + (allocationSide == 0 ? nAdditionalCapacity : 0);
-        if (ptrArray)
-            memcpy(pPtrArrayBegin, itBegin.sub, (char*)(itEnd.sub + 1) - (char*)itBegin.sub);
-        FreePtrArray(ptrArray, ptrArraySize);
-        ptrArray = pNewPtrArray;
-        ptrArraySize = nNewPtrArraySize;
-    } else {
-        pPtrArrayBegin = ptrArray + ((ptrArraySize - nNeed) >> 1) + (allocationSide == 0 ? nAdditionalCapacity : 0);
-        if (pPtrArrayBegin < itBegin.sub)
-            memcpy(pPtrArrayBegin, itBegin.sub, (char*)(itEnd.sub + 1) - (char*)itBegin.sub);
-        else
-            memmove(pPtrArrayBegin + nSubarrays - ((itEnd.sub + 1) - itBegin.sub), itBegin.sub,
-                    (char*)(itEnd.sub + 1) - (char*)itBegin.sub);
-    }
-    itBegin.SetSubarray(pPtrArrayBegin);
-    itEnd.SetSubarray(pPtrArrayBegin + nSubarrays - 1);
-}
 
 // ---- more from slices/s0042d560: RcVector assign, uninit copy, partial sort ----
 struct ThreadedObject_s0042d990 { void Release(); };   // Resource::ThreadedObject::Release, 0x0040F360
@@ -6074,48 +5362,10 @@ inline void FreeEntries(RcEntry_s0042d990* p, unsigned n)
     if (p) { RcEntry_s0042d990* q = p; EASTL_allocator_deallocate(q); }
 }
 
-// @ 0x0042d990
-RcVector_s0042d990& RcVector_s0042d990::operator=(const RcVector_s0042d990& x)
-{
-    if (&x != this) {
-        unsigned n = x.end - x.begin;
-        if (n > (unsigned)(cap - begin)) {
-            RcEntry_s0042d990* newBuf = AllocateAndCopy(n, x.begin, x.end);
-            PadN<12>();
-            DestroyEntries(begin, end);
-            FreeEntries(begin, cap - begin);
-            begin = newBuf;
-            cap = begin + n;
-        } else if (n > (unsigned)(end - begin)) {
-            CopyEntries(x.begin, x.begin + (end - begin), begin);
-            UninitCopyEntries(x.begin + (end - begin), x.end, end);
-            PadN<12>();
-        } else {
-            RcEntry_s0042d990* mid = CopyEntries(x.begin, x.end, begin);
-            PadN<3>();
-            DestroyEntries(mid, end);
-        }
-        end = begin + n;
-    }
-    return *this;
-}
-
 struct UTag_s0042d990 {};
 RcEntry_s0042d990** __cdecl UninitCopyImpl(RcEntry_s0042d990** out, RcEntry_s0042d990* a, RcEntry_s0042d990* b, RcEntry_s0042d990* c, UTag_s0042d990 t);   // 0x0042EC30
 
-// @ 0x0042dcc0
-RcEntry_s0042d990* __cdecl UninitCopyEntries(RcEntry_s0042d990* first, RcEntry_s0042d990* last, RcEntry_s0042d990* dest)
-{
-    RcEntry_s0042d990* pRet;
-    UTag_s0042d990 copyTag;
-    UTag_s0042d990 u;
-    RcEntry_s0042d990* c2 = dest;
-    RcEntry_s0042d990* bb = last;
-    RcEntry_s0042d990* a2 = first;
-    UninitCopyImpl(&pRet, a2, bb, c2, copyTag);
-    PadN<6>();
-    return pRet;
-}
+RcEntry_s0042d990* __cdecl UninitCopyEntries(RcEntry_s0042d990* first, RcEntry_s0042d990* last, RcEntry_s0042d990* dest);  // moved to SPGraphicsModelUtilities.cpp
 
 struct Elem12_s0042dd80 { uint32_t key, b, c; };
 struct Compare_s0042dd80 { char c; };
@@ -6123,28 +5373,6 @@ void __cdecl MakeHeap(Elem12_s0042dd80* first, Elem12_s0042dd80* last, Compare_s
 void __cdecl AdjustHeap(Elem12_s0042dd80* first, int top, int size, int node, Elem12_s0042dd80 value, Compare_s0042dd80 c);   // 0x0042EE60
 inline bool Less12(const Elem12_s0042dd80& a, const Elem12_s0042dd80& b) { return a.key < b.key; }
 
-// @ 0x0042dd80
-void PartialSort(Elem12_s0042dd80* first, Elem12_s0042dd80* middle, Elem12_s0042dd80* last, Compare_s0042dd80 comp)
-{
-    MakeHeap(first, middle, comp);
-    for (Elem12_s0042dd80* i = middle; i < last; i += 1) {
-        if (Less12(*i, *first)) {
-            Elem12_s0042dd80 tmp = *i;
-            *i = *first;
-            AdjustHeap(first, 0, middle - first, 0, tmp, comp);
-        }
-    }
-    {
-        Elem12_s0042dd80 value;
-        Compare_s0042dd80 cmp = comp;
-        Elem12_s0042dd80* last2 = middle;
-        for (; (last2 - first) > 1; last2 -= 1) {
-            value = last2[-1];
-            last2[-1] = *first;
-            AdjustHeap(first, 0, (last2 - first) - 1, 0, value, cmp);
-        }
-    }
-}
 }  // namespace mig_s0042d560
 
 // ---- migrated from slices/s0042dee0: EASTL container helpers ----
@@ -6201,29 +5429,7 @@ template<class T, int N> __forceinline It_s0042dee0<T> uninitialized_copy_impl_s
     return cur;
 }
 
-// @ 0x0042df50
-Elem48_s0042dee0* UninitializedCopy48(Elem48_s0042dee0* first, Elem48_s0042dee0* last, Elem48_s0042dee0* dest)
-{
-    const It_s0042dee0<Elem48_s0042dee0> i(uninitialized_copy_impl_s0042dee0<Elem48_s0042dee0, 4>(It_s0042dee0<Elem48_s0042dee0>(first), It_s0042dee0<Elem48_s0042dee0>(last), It_s0042dee0<Elem48_s0042dee0>(dest)));
-    Elem48_s0042dee0* unused;
-    return i.p;
-}
-
-// @ 0x0042e410
-Elem16_s0042dee0* UninitializedCopy16(Elem16_s0042dee0* first, Elem16_s0042dee0* last, Elem16_s0042dee0* dest)
-{
-    const It_s0042dee0<Elem16_s0042dee0> i(uninitialized_copy_impl_s0042dee0<Elem16_s0042dee0, 1>(It_s0042dee0<Elem16_s0042dee0>(first), It_s0042dee0<Elem16_s0042dee0>(last), It_s0042dee0<Elem16_s0042dee0>(dest)));
-    Elem16_s0042dee0* unused;
-    return i.p;
-}
-
-// @ 0x0042e510
-Elem56_s0042dee0* UninitializedCopy56(Elem56_s0042dee0* first, Elem56_s0042dee0* last, Elem56_s0042dee0* dest)
-{
-    const It_s0042dee0<Elem56_s0042dee0> i(uninitialized_copy_impl_s0042dee0<Elem56_s0042dee0, 14>(It_s0042dee0<Elem56_s0042dee0>(first), It_s0042dee0<Elem56_s0042dee0>(last), It_s0042dee0<Elem56_s0042dee0>(dest)));
-    Elem56_s0042dee0* unused;
-    return i.p;
-}
+Elem56_s0042dee0* UninitializedCopy56(Elem56_s0042dee0* first, Elem56_s0042dee0* last, Elem56_s0042dee0* dest);  // moved to SPCinematicManager.cpp
 
 inline Elem48_s0042dee0* uninitialized_copy_pass_s0042dee0(Elem48_s0042dee0* first, Elem48_s0042dee0* last, Elem48_s0042dee0* dest)
 {
@@ -6242,46 +5448,7 @@ inline void destroy_pass_tagged_s0042dee0(Elem48_s0042dee0* first, Elem48_s0042d
     destroy_pass_s0042dee0(first, last, dest);
 }
 
-// @ 0x0042dff0
-Elem48_s0042dee0* UninitializedMove48(Elem48_s0042dee0* first, Elem48_s0042dee0* last, Elem48_s0042dee0* dest)
-{
-    Elem48_s0042dee0* dst;
-    const bool b = false;
-    dst = uninitialized_copy_pass_s0042dee0(first, last, dest);
-    destroy_pass_tagged_s0042dee0(first, last, dest);
-    return dst;
-}
-
 void MergeRuns(Elem12_s0042dee0* first1, Elem12_s0042dee0* last1, Elem12_s0042dee0* first2, Elem12_s0042dee0* last2, Elem12_s0042dee0* out, bool flag);   // 0x0042F160
-
-// @ 0x0042e090
-void MergeSortBuffer(Elem12_s0042dee0* first, Elem12_s0042dee0* last, Elem12_s0042dee0* buffer, bool flag)
-{
-    int count = (int)(last - first);
-    if (count > 1) {
-        int half = count / 2;
-        Elem12_s0042dee0* mid = first + half;
-        if (half > 1) {
-            int quarter = half / 2;
-            Elem12_s0042dee0* q = first + quarter;
-            MergeSortBuffer(first, q, buffer, flag);
-            MergeSortBuffer(q, mid, buffer + quarter, flag);
-            MergeRuns(first, q, q, mid, buffer, flag);
-        } else {
-            *buffer = *first;
-        }
-        if (count - half > 1) {
-            int threeq = (half + count) / 2;
-            Elem12_s0042dee0* q = first + threeq;
-            MergeSortBuffer(mid, q, buffer + half, flag);
-            MergeSortBuffer(q, last, buffer + threeq, flag);
-            MergeRuns(mid, q, q, last, buffer + half, flag);
-        } else {
-            buffer[half] = *mid;
-        }
-        MergeRuns(buffer, buffer + half, buffer + half, buffer + count, first, flag);
-    }
-}
 
 template<class T> inline T* fill_n_impl_s0042dee0(T* first, size_t n, const T& value)
 {
@@ -6289,12 +5456,6 @@ template<class T> inline T* fill_n_impl_s0042dee0(T* first, size_t n, const T& v
     for (; n-- > 0; ++first)
         *first = tmp;
     return first;
-}
-
-// @ 0x0042e240
-uint32_t* FillN32(uint32_t* first, size_t n, const uint32_t* value)
-{
-    return fill_n_impl_s0042dee0(first, n, *value);
 }
 
 uint32_t* CopyRange32(uint32_t* first, uint32_t* last, uint32_t* dest);   // 0x004D0B90
@@ -6307,51 +5468,6 @@ struct Vec4Base_s0042dee0 : VecBase_s0042dee0 {
     uint32_t* AllocCopyB(size_t n, uint32_t* first, uint32_t* last);
 };
 struct Vec2Base_s0042dee0 : VecBase_s0042dee0 { uint32_t* AllocCopy(size_t n, uint32_t* first, uint32_t* last); };
-
-// @ 0x0042e350
-uint32_t* Vec2Base_s0042dee0::AllocCopy(size_t n, uint32_t* first, uint32_t* last)
-{
-    uint32_t* p = n ? (uint32_t*)EASTL_Allocate(&allocator, n * 4, 2, 0) : 0;
-    padfn_s0042dee0<11>();
-    CopyRange32(first, last, p);
-    return p;
-}
-
-// @ 0x0042e3b0
-Elem16_s0042dee0* Vec16Base_s0042dee0::AllocCopy(size_t n, Elem16_s0042dee0* first, Elem16_s0042dee0* last)
-{
-    Elem16_s0042dee0* p = n ? (Elem16_s0042dee0*)EASTL_Allocate(&allocator, n * 16, 4, 0) : 0;
-    padfn_s0042dee0<13>();
-    UninitializedCopy16(first, last, p);
-    return p;
-}
-
-// @ 0x0042e4b0
-Elem56_s0042dee0* Vec56Base_s0042dee0::AllocCopy(size_t n, Elem56_s0042dee0* first, Elem56_s0042dee0* last)
-{
-    Elem56_s0042dee0* p = n ? (Elem56_s0042dee0*)EASTL_Allocate(&allocator, n * 56, 4, 0) : 0;
-    padfn_s0042dee0<25>();
-    UninitializedCopy56(first, last, p);
-    return p;
-}
-
-// @ 0x0042e5b0
-uint32_t* Vec4Base_s0042dee0::AllocCopyB(size_t n, uint32_t* first, uint32_t* last)
-{
-    uint32_t* p = n ? (uint32_t*)EASTL_Allocate(&allocator, n * 4, 4, 0) : 0;
-    padfn_s0042dee0<17>();
-    CopyRange32b(first, last, p);
-    return p;
-}
-
-// @ 0x0042e680
-void UninitializedFillN56(It_s0042dee0<Elem56_s0042dee0> first, size_t n, const Elem56_s0042dee0* value, Tag_s0042dee0)
-{
-    It_s0042dee0<Elem56_s0042dee0> cur(first);
-    for (; n > 0; --n, ++cur)
-        ::new((void*)&*cur) Elem56_s0042dee0(*value);
-    padfn_s0042dee0<14>();
-}
 
 struct CountedRef_s0042dee0 {
     Counted_s0042dee0* p;
@@ -6400,27 +5516,6 @@ template<class R> inline R* copy_backward_impl_s0042dee0(R* first, R* last, R* d
     return dest;
 }
 
-// @ 0x0042e6e0
-CountedRef_s0042dee0* CopyBackwardCounted(CountedRef_s0042dee0* first, CountedRef_s0042dee0* last, CountedRef_s0042dee0* dest)
-{
-    const bool tag = false;
-    return copy_backward_impl_s0042dee0(first, last, dest);
-}
-
-// @ 0x0042e760
-ThreadedRef_s0042dee0* CopyBackwardThreaded(ThreadedRef_s0042dee0* first, ThreadedRef_s0042dee0* last, ThreadedRef_s0042dee0* dest)
-{
-    const bool tag = false;
-    return copy_backward_impl_s0042dee0(first, last, dest);
-}
-
-// @ 0x0042e7e0
-void UninitializedFillNThreaded(It_s0042dee0<ThreadedRef_s0042dee0> first, size_t n, const ThreadedRef_s0042dee0* value, Tag_s0042dee0)
-{
-    It_s0042dee0<ThreadedRef_s0042dee0> cur(first);
-    for (; n > 0; --n, ++cur)
-        ::new((void*)&*cur) ThreadedRef_s0042dee0(*value);
-}
 }  // namespace mig_s0042dee0
 
 // Project placement new used by the s0042e860 slice (must be global for new-expression lookup).
@@ -6886,13 +5981,4 @@ struct WString_s0042f160 {
     void AllocateSelf(const uint16_t* b, const uint16_t* e);  // 0x00423820
 };
 
-// @ 0x0042f7e0
-WString_s0042f160::WString_s0042f160(const WString_s0042f160& x)
-{
-    mpBegin = 0;
-    mpEnd = 0;
-    mpCapacity = 0;
-    mAllocator = x.mAllocator;
-    AllocateSelf(x.mpBegin, x.mpEnd);
-}
 }  // namespace mig_s0042f160

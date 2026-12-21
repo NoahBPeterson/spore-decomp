@@ -2,3 +2,4 @@
 ../src/game/SPCreatureAnim/animation.cpp  _FUN_0099f900  0099f900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  _FUN_0099c310  0099c310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  _FUN_0099cc70  0099cc70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a1960@@YAPAUSlotObj@@PAU1@00@Z  009a1960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

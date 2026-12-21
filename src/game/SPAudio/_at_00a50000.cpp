@@ -59,28 +59,7 @@ void canvas_floatatom(void* a1, void* a2, void* a3, void* a4, void* a5)
     FUN_00a50600((int)a1, 1, a2, a3, (int)a4, a5);
 }
 
-// @ 0x00a52000
-bool audio_objects_init()
-{
-    bool ok = true;
-    ok &= a_play_setup();
-    ok &= a_group_setup();
-    ok &= a_control_setup();
-    return ok;
-}
-
-// @ 0x00a52020
-double mtof(float f)
-{
-    if (f <= -1500)
-        return 0;
-    else if (f > 1499) {
-        double r = mtof(1499);
-        return r;
-    }
-    else
-        return expf_(0.0577622650f * f) * 8.17579891564f;
-}
+double mtof(float f);  // moved to eapdacoustics.cpp
 }}}
 
 // outlet-list walk shared by the acoustics perform bodies (slice s00a52080).
@@ -2259,12 +2238,6 @@ __declspec(noinline) void FUN_00a58920(void* x)
 // ---- list/route/unpack/until/serial objects (slices s00a58af0, s00a5a690, s00a5aeb0, s00a5bea0, s00a5d230, s00a5d5f0, s00a5d700) ----
 extern "C" void __fastcall FUN_00a589e0(void* self);   // 0x00a589e0
 
-// @ 0x00a58af0
-extern "C" void __fastcall FUN_00a58af0(void* self, int)
-{
-    FUN_00a589e0(self);
-}
-
 // ---- pdint objects (slice s00a59690) ----
 extern "C" void* g_167562c;   // 0x167562c pdint class
 
@@ -2341,30 +2314,6 @@ struct t_object_s5a690 {
     t_outlet_s5a690* mpReject;     // +0x34
 };
 
-// @ 0x00a5a690
-extern "C" void __cdecl FUN_00a5a690(t_object_s5a690* x, t_symbol_s54f60 s, int argc, t_atom_s5a690* argv)
-{
-    if (x->mMode == 2) {
-        int n = x->mCount;
-        RouteEntry_s5a690* e = x->mpEntries;
-        if (n) {
-            do {
-                --n;
-                if (e->mKey == s.a) {
-                    if (argc > 0 && argv[0].a_type == 2) {
-                        FUN_00a49eb0(e->mpOutlet, argv[0].a_sym, argc - 1, argv + 1);
-                    } else {
-                        FUN_00a49e40(e->mpOutlet, g_16758ac, argc, argv);
-                    }
-                    return;
-                }
-                ++e;
-            } while (n);
-        }
-    }
-    FUN_00a49eb0(x->mpReject, s, argc, argv);
-}
-
 // ---- unpack (slice s00a5aeb0) ----
 struct t_symbol_s5aeb0 { int a; const char* b; };
 struct t_atom_s5aeb0 { int a_type; union { t_symbol_s5aeb0 a_sym; float a_float; }; };
@@ -2381,44 +2330,6 @@ extern "C" t_class_s54f60* g_167563c;      // 0x0167563c
 extern "C" t_symbol_s54f60 g_1675894;      // 0x01675894 gSymbolSymbol
 extern "C" void* __cdecl FUN_00a49610(int n, const char* name);            // 0x00a49610 getbytes
 
-// @ 0x00a5aeb0
-extern "C" t_object_s54f60* __cdecl FUN_00a5aeb0(t_symbol_s5aeb0 s, int argc, t_atom_s5aeb0* argv)
-{
-    t_object_s54f60* x = FUN_00a49390(g_167563c);
-    if (x) {
-        t_object_s5aeb0* u = (t_object_s5aeb0*)x;
-        t_atom_s5aeb0 defaults[2];
-        if (argc == 0) {
-            argv = defaults;
-            argc = 2;
-            defaults[0].a_type = 1;
-            defaults[0].a_float = 0.0f;
-            defaults[1].a_type = 1;
-            defaults[1].a_float = 0.0f;
-        }
-        u->mCount = argc;
-        UnpackOut_s5aeb0* out = u->mpOuts = (UnpackOut_s5aeb0*)FUN_00a49610(argc * 8, "EAPd/t_unpackout");
-        for (int i = 0; i < argc; ++i) {
-            if (argv->a_type == 2) {
-                char c = *argv->a_sym.b;
-                if (c == 's' || c == 'S') {
-                    out->mType = 2;
-                    out->mpOutlet = FUN_00a49d30(x, g_1675894);
-                } else {
-                    out->mType = 1;
-                    out->mpOutlet = FUN_00a49d30(x, g_16758c4);
-                }
-            } else {
-                out->mType = 1;
-                out->mpOutlet = FUN_00a49d30(x, g_16758c4);
-            }
-            ++out;
-            ++argv;
-        }
-    }
-    return x;
-}
-
 // ---- until (slice s00a5bea0) ----
 struct t_symbol_s5bea0 {
     int a;
@@ -2434,33 +2345,11 @@ extern "C" t_symbol_s54f60 g_16758b4;      // 0x016758b4
 extern "C" t_symbol_s5bea0 __cdecl FUN_00a675f0(const char* s);                                          // 0x00a675f0 gensym
 extern "C" void* __cdecl FUN_00a49740(t_object_s54f60* x, t_class_s54f60** target, t_symbol_s5bea0 s1, t_symbol_s5bea0 s2);  // 0x00a49740 inlet_new
 
-// @ 0x00a5bea0
-extern "C" t_object_s54f60* __cdecl FUN_00a5bea0()
-{
-    t_object_s54f60* x = FUN_00a49390(g_1675644);
-    if (x) {
-        FUN_00a49740(x, (t_class_s54f60**)x, FUN_00a675f0("bang"), FUN_00a675f0("bang2"));
-        FUN_00a49d30(x, g_16758b4);
-        ((t_object_s5bea0*)x)->mState = 0;
-    }
-    return x;
-}
-
 // ---- route/anything forwarders (slices s00a5d230, s00a5d5f0) ----
 struct t_object_s5d230 {
     char pad[0xc];
     t_outlet_s5a690* mpOutlet;        // +0x0c
 };
-
-// @ 0x00a5d230
-extern "C" void __cdecl FUN_00a5d230(t_object_s5d230* x, t_symbol_s54f60 s, int argc, t_atom_s5a690* argv)
-{
-    if (argc >= 1 && argv[0].a_type == 2) {
-        FUN_00a49eb0(x->mpOutlet, argv[0].a_sym, argc - 1, argv + 1);
-    } else {
-        FUN_00a49e40(x->mpOutlet, g_16758ac, argc, argv);
-    }
-}
 
 extern "C" t_class_s54f60* g_16756a8;      // 0x016756a8
 
@@ -2510,26 +2399,6 @@ void  clock_delay(void* clk, float del);                  // 0xa491e0
 void* clock_new(void* owner, void* fn);                   // 0xa49080
 void  alist_anything(t_alist* self, t_symbol sel, int argc, t_atom* argv);   // 0xa5c8e0
 }}}
-
-// @ 0x00a5c8e0
-void EA::Audio::Eapd::alist_anything(t_alist* self, t_symbol sel, int argc, t_atom* argv)
-{
-    if (self->atoms != 0)
-        freebytes(self->atoms, self->count * sizeof(t_atom));
-    self->atoms = (t_atom*)getbytes((argc + 1) * sizeof(t_atom), "EAPd/t_list_atoms");
-    if (self->atoms == 0) {
-        self->count = 0;
-        return;
-    }
-    self->count = argc + 1;
-    self->atoms[0].a_type = 2;
-    self->atoms[0].a_w.w_symbol = sel;
-    t_atom* dst = self->atoms + 1;
-    if (argc <= 0)
-        return;
-    for (int i = 0; i < argc; ++i)
-        dst[i] = argv[i];
-}
 
 // ---- makenote (slice s00a5d3c0) ----
 extern void* g_makenoteClass_16756b8;     // 0x016756b8

@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "rw/audio/core/Collection.h"
 #include "rw/audio/core/System.h"
+#include <xmmintrin.h>
+#include <math.h>
+#include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
@@ -80,6 +83,67 @@ bool rw::audio::core::Collection::AddCapacity(int count)
 		failed = false;
 	}
 	return failed;
+}
+
+// Declarations the functions below use (from _at_01130000.cpp).
+namespace rw {
+namespace audio {
+namespace core {
+class System_s0113_88f0;
+}}}
+
+namespace rw {
+namespace audio {
+namespace core {
+class TimerHandle_s0113_88f0 { public:
+    void* mItemHandle; void* mpCallback; void* mpContext; char* mpName;
+    unsigned int mCpuTicks; unsigned char mStage; unsigned char mTimerVisibility; unsigned char pad16[2];
+};
+}}}
+
+namespace rw {
+namespace audio {
+namespace core {
+class System_s0113_88f0 : public System { public:
+void RemoveTimer(TimerHandle_s0113_88f0* t);
+};
+}}}
+
+extern rw::audio::core::System_s0113_88f0* g_pSystem;
+
+// ---- items of slice s011388f0 end
+
+// unnamed retail callees and globals that name local stubs (address in the comment)
+extern rw::audio::core::System_s0113_88f0* g_pSystem;
+
+struct System_s01133a80 { void Free(void* p, int flags); };
+
+struct CollNode_s01133a80 { CollNode_s01133a80* pnext; CollNode_s01133a80* pprev; int data; };
+
+struct CollBlock_s01133a80 { CollBlock_s01133a80* pnext; int count; };
+
+struct Collection_s01133a80 {
+    CollBlock_s01133a80* mBlockHead; CollBlock_s01133a80* mBlockTail;
+    int mBlockCount; CollNode_s01133a80* mFreeHead; CollNode_s01133a80* mUsedHead;
+    int mSize; int mCapacity;
+    CollBlock_s01133a80* PopBlock() {
+        CollBlock_s01133a80* b = mBlockHead;
+        if (b != 0) { mBlockHead = b->pnext; if (mBlockHead == 0) mBlockTail = 0; --mBlockCount; }
+        return b;
+    }
+    void FreeBlocks();  // 0x01133b70
+};
+
+// @ 0x01133b70
+void Collection_s01133a80::FreeBlocks()
+{
+    CollBlock_s01133a80* b = PopBlock();
+    while (b != 0) {
+        ((System_s01133a80*)g_pSystem)->Free(b, 0);
+        b = PopBlock();
+    }
+    mFreeHead = 0; mUsedHead = 0; mBlockHead = 0; mBlockTail = 0;
+    mBlockCount = 0; mSize = 0; mCapacity = 0;
 }
 
 // @ 0x01133bd0

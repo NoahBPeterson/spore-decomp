@@ -5,11 +5,7 @@ struct Target755240 {
     int Do(int a); // 0x00755240
 };
 
-// @ 0x007553b0
-int __cdecl FUN_007553b0(int a, Target755240* t)
-{
-    return t->Do(a);
-}
+int __cdecl FUN_007553b0(int a, Target755240* t);  // moved to SPGraphicsModelUtilities.cpp
 
 // The caller declares this function with no parameters (a placeholder spelling);
 // define that exact symbol so its reference resolves. It is invoked through a

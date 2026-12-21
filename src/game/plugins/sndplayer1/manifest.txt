@@ -15,3 +15,4 @@
 ../src/game/plugins/sndplayer1.cpp  ?HandleLoopStart@SndPlayer1@core@audio@rw@@QAE_NH@Z  01138570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?StreamNextChunk@SndPlayer1@core@audio@rw@@QAE_NHHH@Z  011384b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?AcquireStream@StreamPool_s0112_dca0@core@audio@rw@@QAEPAUStreamDesc_s0112_dca0@234@MPAXH@Z  0112dfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?FUN_011376a0@@YGDE@Z  011376a0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

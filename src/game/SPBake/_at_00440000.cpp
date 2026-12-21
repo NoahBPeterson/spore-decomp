@@ -293,54 +293,13 @@ struct cSPEditorBlock_s0044_8380 {
 }
 // ---- items of slice s00448380 end
 
-// @ 0x004488c0
 namespace SP {
-void cSPEditorBlock_s0044_8380::UpdateEffectsMask()
-{
-    if (mEffectsMaskObject) {
-        mEffectsMaskObject->mXformOps.Assign(&mModel->mXformOps);
-        mModelWorld->SetEffectsModel(mEffectsMaskObject);
-        InitDeformAnimationsB(1);
-        int i = 0;
-        int count = mItems.size();
-        for (; i < count; i++) {
-            float min = 0.0f;
-            float max = 0.0f;
-            mModelWorld->GetModelHandleRange(mEffectsMaskObject, mItems[i]->mHandleID, &min, &max, 0);
-            float value = (max - min) * mItems[i]->mDelta + min;
-            mModelWorld->SetModelHandleValue(mEffectsMaskObject, mItems[i]->mHandleID, value, 0);
-        }
-    }
-}
 }  // namespace SP
 
-// @ 0x00448b10
 namespace SP {
-void cSPEditorBlock_s0044_8380::InitDeformAnimationsA()
-{
-    void* model = mModel;
-    Key3 key = { 0, 0, 0 };
-    key.a = (int)mInstance;
-    key.c = (int)mGroup;
-    InitNonDeformAnimations(model, mModelWorld, key, 1);
-}
 }  // namespace SP
 
-// @ 0x00448c10
 namespace SP {
-bool cSPEditorBlock_s0044_8380::HasChildWithFlag()
-{
-    if (((VectorU32*)&mChildBlockList)->empty() == false) {
-        int i = 0;
-        int count = mChildBlockList.size();
-        for (; i < count; i++) {
-            cSPEditorBlock_s0044_8380* child = mChildBlockList[i];
-            if (child->mFlags.test(0xc) && !mChildBlockList[i]->mFlags.test(0x14))
-                return true;
-        }
-    }
-    return false;
-}
 }  // namespace SP
 
 // @ 0x00448d60

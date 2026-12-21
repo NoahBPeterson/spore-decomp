@@ -4326,6 +4326,14 @@ cCountedSlot2* __thiscall cCountedSlot2::FUN_00d07420(cRefCounted* p)
 }
 }  // namespace SP
 
+namespace SP {
+// @ 0x00d07470
+void __fastcall FUN_00d07470(void* this_, int unused)
+{
+    (void)this_;
+}
+}
+
 // @ 0x00d07720
 namespace SP {
 cCountedSlot3* __thiscall cCountedSlot3::FUN_00d07720(cRefCounted* p)
@@ -4344,6 +4352,26 @@ cCountedSlot3* __thiscall cCountedSlot3::FUN_00d07720(cRefCounted* p)
     return this;
 }
 }  // namespace SP
+
+// Declarations the functions below use (from _at_00d00000.cpp).
+// ---- items of slice s00d06710 end
+
+// ---- items of slice s00d07770 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern void* g_vtbl_14790d0;
+
+// @ 0x00d07890
+void* C103::Destroy(u8 flags)
+{
+    int* p = (int*)this;
+    *(void**)p = &g_vtbl_14790d0;
+    _ReadWriteBarrier();
+    int* a = (int*)p[2];
+    if (a != 0) (*(void(__thiscall**)(int*))((char*)*(int**)a + 4))(a);
+    int* b = (int*)p[1];
+    if (b != 0) (*(void(__thiscall**)(int*))((char*)*(int**)b + 8))(b);
+    if (flags & 1) operator delete[](this);
+    return this;
+}
 
 // @ 0x00d07a40
 void* C103::Init(void* param)
@@ -4418,6 +4446,177 @@ u8 C103::PickEventId(int unused)
     }
     ((Ext*)FUN_0067cab0())->FindLocal(0x1002);
     return 0;
+}
+
+// @ 0x00d07ca0
+void C103::SetValue(int which, int amount)
+{
+    if (which == 0) {
+        if (amount > 0) {
+            ((Ext*)((Ext*)*(void**)((char*)this + 8))->Civ())->AddCivicRadius((float)amount, 0);
+            ((Ext*)this)->SendChanged();
+        } else {
+            ((Ext*)((Ext*)*(void**)((char*)this + 8))->Civ())->SpendMoney((float)-amount);
+            ((Ext*)this)->SendChanged();
+        }
+    }
+}
+
+// @ 0x00d07d00
+int C103::GetFlag(int which)
+{
+    char* p = (char*)this;
+    if (which == 0)
+        return ((Ext*)*(void**)(p + 8))->V_c8e6f0();
+    return 0;
+}
+
+// @ 0x00d07d20
+void C103::SetFlag(int which, int v)
+{
+    char* p = (char*)this;
+    if (which != 0) return;
+    ((Ext*)*(void**)(p + 8))->V_c8f660(v);
+    ((Ext*)this)->SendChanged();
+}
+
+// @ 0x00d07d50
+u8 C103::CanAffordScalar(int desc, int amount)
+{
+    int r = (*(int(__thiscall**)(void*, int))((char*)*(int**)this + 4))(this, desc);
+    return (r >= amount) ? 1 : 0;
+}
+
+// @ 0x00d07d70
+int C103::GetTribeValue(int which)
+{
+    char* p = (char*)this;
+    switch (which) {
+    case 0:
+        return ((Ext*)*(void**)(p + 8))->V_c30cb0();
+    case 7: {
+        int t = ((Ext*)*(void**)(p + 0xc))->V_bd9bb0();
+        t += ((Ext*)*(void**)(p + 0xc))->V_bd9b70();
+        return ((Ext*)*(void**)(p + 0xc))->V_bd8110() - t;
+    }
+    case 1: {
+        int a = ((Ext*)*(void**)(p + 0xc))->V_bd9bb0();
+        int b = ((Ext*)*(void**)(p + 0xc))->V_bd89c0();
+        return b - a;
+    }
+    case 2: {
+        int a = ((Ext*)*(void**)(p + 0xc))->V_bd9b70();
+        int b = ((Ext*)*(void**)(p + 0xc))->V_bd8aa0();
+        return b - a;
+    }
+    default:
+        return 0;
+    }
+}
+
+// @ 0x00d07e10
+void C103::SetTribeValue(int which, int v)
+{
+    char* p = (char*)this;
+    if (which != 0) return;
+    ((Ext*)*(void**)(p + 8))->V_c31a00(v);
+    ((Ext*)this)->SendChanged();
+}
+
+// Declarations the functions below use (from _at_00d00000.cpp).
+void* __cdecl FUN_0067de30();
+
+extern "C" void* __cdecl TribeModeStrategy(int) throw(...);
+
+// @ 0x00d081f0
+u8 C103::TribeHasTool(int* desc)
+{
+    int s = 0;
+    Ext* pm = (Ext*)FUN_0067de30();
+    if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
+    (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
+    if (s == 0) return 0;
+    {
+        int prop;
+        u8 has = (u8)(*(u8(__thiscall**)(int*, int, int*))((char*)*(int*)s + 0x24))((int*)s, 0x4294750, &prop);
+        if (has == 0) { (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); return 0; }
+        if (*(u16*)(prop + 0x12) != 0xa) { (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); return 0; }
+        u32* pv = ((Ext*)prop)->PropGetUInt();
+        int tid = *pv;
+        if (tid == 0) { (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); return 0; }
+        u8 r = ((Ext*)TribeModeStrategy(tid))->V_cd6e40(tid);
+        (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
+        return r;
+    }
+}
+
+// @ 0x00d082a0
+int C103::CanAffordTribe(int* desc)
+{
+    char* p = (char*)this;
+    int s = 0;
+    Ext* pm = (Ext*)FUN_0067de30();
+    if (s != 0) { s = 0; (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s); }
+    (*(void(__thiscall**)(void*, int, int, int*))((char*)*(void**)pm + 0x2c))(pm, desc[0], desc[2], &s);
+
+    int u = 0;
+    if (s != 0) {
+        int prop;
+        u8 has = (u8)(*(u8(__thiscall**)(int*, int, int*))((char*)*(int*)s + 0x24))((int*)s, 0x2166464, &prop);
+        if (has != 0 && *(u16*)(prop + 0x12) == 9) {
+            int* v = ((Ext*)prop)->PropGetInt();
+            u = *v;
+        }
+    }
+    if (s != 0) {
+        int prop;
+        u8 has = (u8)(*(u8(__thiscall**)(int*, int, int*))((char*)*(int*)s + 0x24))((int*)s, 0x4294750, &prop);
+        if (has != 0 && *(u16*)(prop + 0x12) == 0xa) {
+            u32* pv = ((Ext*)prop)->PropGetUInt();
+            int tid = *pv;
+            if (tid != 0) {
+                if (((Ext*)TribeModeStrategy(tid))->V_cd6ef0(tid) == 0) {
+                    if (desc != 0) {
+                        ((Ext*)desc)->StrLoad(0x496bfb26, 0x107, 0);
+                        ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x207, 0);
+                        *(int*)((char*)desc + 0x2c) = 0x5c5418f;
+                    }
+                    (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
+                    return 7;
+                }
+                void* tool = ((Ext*)*(void**)(p + 8))->ToolOfType(tid);
+                if (tool != 0) {
+                    tool = ((Ext*)*(void**)(p + 8))->ToolOfType(tid);
+                    if (tool != 0) {
+                        tool = ((Ext*)*(void**)(p + 8))->ToolOfType(tid);
+                        if (((Ext*)((char*)tool + 0x120))->GetFileCount() != 2) {
+                            if (desc != 0) {
+                                ((Ext*)desc)->StrLoad(0x496bfb26, 0x105, 0);
+                                ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x205, 0);
+                                *(int*)((char*)desc + 0x2c) = 0xb879e6e8;
+                                *(int*)((char*)desc + 0x28) = 0xff00ff00;
+                            }
+                            (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
+                            return 6;
+                        }
+                    }
+                }
+                u8 ok = (*(u8(__thiscall**)(void*, int, int))((char*)*(int**)this + 0xc))(this, 0, u);
+                if (ok == 0) {
+                    if (desc != 0) {
+                        ((Ext*)desc)->StrLoad(0x496bfb26, 0x101, 0);
+                        ((Ext*)((char*)desc + 0x14))->StrLoad(0x496bfb26, 0x201, 0);
+                        *(int*)((char*)desc + 0x2c) = 0;
+                        *(u8*)((char*)desc + 0x30) = 1;
+                    }
+                    (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
+                    return 2;
+                }
+            }
+        }
+    }
+    if (s != 0) (*(void(__thiscall**)(int*))((char*)*(int*)s + 4))((int*)s);
+    return 1;
 }
 
 // @ 0x00d08930

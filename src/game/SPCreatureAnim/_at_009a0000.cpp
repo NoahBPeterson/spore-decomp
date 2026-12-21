@@ -493,7 +493,6 @@ extern "C" int __cdecl FUN_00f47380(...);
 // functions in address order
 // ===========================================================================
 
-// @ 0x009a0df0  reset a bind slot (zero fields, clear its list)
 struct SlotReset {
   uint mState;         // +0x000
   char pad0[0x1bc];
@@ -501,30 +500,6 @@ struct SlotReset {
   IntVec mList;        // +0x1dc
   void Reset();
 };
-void SlotReset::Reset() {
-  mState = 0;
-  mV0 = 0.0f; mV1 = 0.0f; mV2 = 0.0f;
-  mV3 = 0.0f; mV4 = 0.0f; mV5 = 0.0f;
-  mV6 = g_one;
-  int* last = mList.mpEnd;
-  int* first = mList.mpBegin;
-  memcpy(first, last, (char*)mList.mpEnd - (char*)last);
-  mList.mpEnd = mList.mpEnd - (last - first);
-}
-
-// @ 0x009a0e70  push_back of an 8-byte record
-void Vec8::push_back(const U64Pair* v) {
-  U64Pair* p = mpEnd;
-  if (p < mpCap) {
-    mpEnd = p + 1;
-    if (p != 0) {
-      p->a = v->a;
-      p->b = v->b;
-    }
-  } else {
-    GrowAppend(p, v);
-  }
-}
 
 // @ 0x009a0eb0  append a bind record and bump counters
 static void AddRecordCountedS(BindObj* b, BindRec* r) {
@@ -756,47 +731,6 @@ void Gen::GenerateVariantsRecurse(uint index, void* p3) {
   } while (i < count);
 }
 
-// @ 0x009a15a0  scan a channel's sample table for the first sample after time f
-int FUN_009a15a0(float unused, float f, AnimRec2* rec, uint16_t tag, uint maxv,
-                  uint* arr, Vec8* out) {
-  int n = (int)rec->mCount;
-  int idx = -1;
-  if (0 < n) {
-    uint i = 0;
-    AnimEntry* e = rec->mpEntries;
-    uint ne = rec->mNumEntries;
-    if (ne > 0) {
-      bool found = false;
-      do {
-        if ((*(uint8_t*)e & 0xf) == 0 && e->mHash != 0) {
-          found = true;
-          break;
-        }
-        ++i;
-        ++e;
-      } while (i < ne);
-      if (!found) e = 0;
-    }
-    int* p = (int*)(e->mData8 + *(int*)((char*)rec + 0xd8));
-    idx = 0;
-    if (0 < n) {
-      do {
-        float fv = (float)*(uint*)p;
-        if (f < fv) return idx;
-        if (((uint8_t*)p)[10] != 0 && arr != 0 && arr[idx] < maxv && out != 0) {
-          TagIdx t;
-          t.tag = tag;
-          t.index = idx;
-          out->push_back((const U64Pair*)&t);
-        }
-        p = (int*)((char*)p + e->mData12);
-        ++idx;
-      } while (idx < n);
-    }
-  }
-  return idx;
-}
-
 // @ 0x009a1770  Vec8b::resize(n): pad with {0xffff, -1} or erase the tail
 #pragma inline_depth(8)
 void Vec8b_s009a1770::resize(uint n) {
@@ -826,35 +760,6 @@ SlotObj* SlotObj::CopyConstruct(const SlotObj* o) {
   return this;
 }
 
-// @ 0x009a18a0  slot copy-assign
-SlotObj* SlotObj::CopyAssign(const SlotObj* o) {
-  mState = o->mState;
-  mBlock = o->mBlock;
-  mCursor = o->mCursor;
-  mV0 = o->mV0; mV1 = o->mV1; mV2 = o->mV2; mV3 = o->mV3;
-  mV4 = o->mV4; mV5 = o->mV5; mV6 = o->mV6;
-  mList.Assign(&o->mList);
-  return this;
-}
-
-// @ 0x009a1960  destroy a slot range, returning dest advanced
-SlotObj* FUN_009a1960(SlotObj* first, SlotObj* last, SlotObj* dest) {
-  for (; first != last; ++first, ++dest) {
-    first->mState = 0;
-    SlotTail* t = (SlotTail*)&first->mV0;
-    t->mV0 = 0.0f; t->mV1 = 0.0f; t->mV2 = 0.0f;
-    t->mV3 = 0.0f; t->mV4 = 0.0f; t->mV5 = 0.0f;
-    t->mV6 = g_one;
-    int* lastp = t->mList.mpEnd;
-    int* firstp = t->mList.mpBegin;
-    memcpy(firstp, lastp, (char*)t->mList.mpEnd - (char*)lastp);
-    t->mList.mpEnd -= (lastp - firstp);
-    int* p = first->mList.mpBegin;
-    if (p != 0 && p[-1] != 0) operator_delete(p);
-  }
-  return dest;
-}
-
 // @ 0x009a1a60  GenerateVariants  (this in ESI originally)
 namespace {
 static int __stdcall GenerateVariantsS(Gen* g, void* p) {
@@ -879,32 +784,6 @@ static int __stdcall GenerateVariantsS(Gen* g, void* p) {
 }
 }  // namespace
 int GenerateVariantsEntry(Gen* g, void* p) { return GenerateVariantsS(g, p); }
-
-// @ 0x009a1ad0  clear active flag and the time list, then notify
-void FUN_009a1ad0(char* obj) {
-  obj[0xac] = 0;
-  ((Vec8b_s009a1770*)(obj + 0xc8))->resize(0);
-  FUN_009a80e0(obj);
-}
-
-// @ 0x009a1b00  destroy a slot range
-void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
-  if (first < last) {
-    do {
-      first->mState = 0;
-      first->mV0 = 0.0f; first->mV1 = 0.0f; first->mV2 = 0.0f;
-      first->mV3 = 0.0f; first->mV4 = 0.0f; first->mV5 = 0.0f;
-      first->mV6 = g_one;
-      int* lastp = first->mList.mpEnd;
-      int* firstp = first->mList.mpBegin;
-      memcpy(firstp, lastp, (char*)first->mList.mpEnd - (char*)lastp);
-      first->mList.mpEnd = first->mList.mpEnd - (lastp - firstp);
-      int* p = first->mList.mpBegin;
-      if (p != 0 && p[-1] != 0) operator_delete(p);
-      ++first;
-    } while (first < last);
-  }
-}
 
 // @ 0x009a1c60  build the per-key variant lists
 bool __stdcall FUN_009a1c60(Gen* g, void* p2) {
@@ -939,106 +818,6 @@ bool __stdcall FUN_009a1c60(Gen* g, void* p2) {
   return true;
 }
 
-// @ 0x009a2c90  add a double field and forward to FUN_009a1d90
-__declspec(noinline) float FUN_009a2c90(int a, float b, int c, int d) {
-  S9a2c90Obj* obj = (S9a2c90Obj*)a;
-  float s = (float)((double)b + obj->fieldB0);
-  return FUN_009a1d90(a, s, c, d);
-}
-
-// @ 0x009a2cc0
-__declspec(noinline) bool FUN_009a2cc0(void* self_, int p2) {
-  S9a2cc0Obj* self = (S9a2cc0Obj*)self_;
-  self->fieldAc = 0;
-  self->fieldC8.f(0);
-  FUN_009a80e0(self);
-  if (self->field00 != 0) {
-    self->field0c = p2;
-    self->field10 = g_15504e0;
-    g_15504e0 += 1;
-    *(int*)((char*)self->field00 + 0x12c) = g_166b260;
-    g_166b260 += 1;
-    self->fieldB0 = 0.0;
-    self->fieldC0 += 1;
-    self->fieldAc = 1;
-    self->fieldC4 = 0;
-    (void)FUN_009a1d90((int)(size_t)self, 0.0f, 1, 1);
-    return true;
-  }
-  return false;
-}
-
-// @ 0x009a2d50  vector insert(position, n, value)
-__declspec(noinline) void S9a2d50::f(int position, int n, int value)
-{
-    InsertAnims((InsertAnimVec*)this, (InsertAnim*)position, (unsigned)n, *(const InsertAnim*)value);
-}
-
-// @ 0x009a2f80
-__declspec(noinline) int S9a2f80::f(int p2, int p3) {
-  char* self = (char*)this;
-  int r = FUN_009a1c20(p3, *(int*)(self + 4), p2);
-  ((S9a1b00*)self)->f(r, *(int*)(self + 4));
-  int displacement = p3 - p2;
-  *(int*)(self + 4) += (displacement / -0x1f0) * 0x1f0;
-  return p2;
-}
-
-// @ 0x009a2fd0 S9a2fd0::f
-__declspec(noinline) void S9a2fd0::f(unsigned p2) {
-  char* self = (char*)this;
-  int count = (*(int*)(self + 4) - *(int*)self) / 0x1f0;
-  if (p2 > (unsigned)count) {
-    SAnimElem tmp;
-    SAnimElem* t = ((S9a1530*)&tmp)->f();
-    int c2 = (*(int*)(self + 4) - *(int*)self) / 0x1f0;
-    ((S9a2d50*)self)->f(*(int*)(self + 4), (int)(p2 - c2), (int)(size_t)t);
-    ((S9a0df0*)&tmp)->f();
-    if (tmp.mpBegin && *(int*)((char*)tmp.mpBegin - 4))
-      FUN_f47380(tmp.mpBegin);
-  } else {
-    ((S9a2f80*)self)->f((int)(p2 * 0x1f0 + *(int*)self), *(int*)(self + 4));
-  }
-}
-
-// @ 0x009a34a0  S9a34a0::f: animation-object init
-__declspec(noinline) S9a34a0* S9a34a0::f() {
-  char* self = (char*)this;
-  *(int*)(self + 0) = 0;
-  for (int off = 0x2c; off <= 0x70; off += 4) *(float*)(self + off) = 0.0f;
-  *(float*)(self + 0x7c) = 0.0f; *(float*)(self + 0x78) = 0.0f; *(float*)(self + 0x74) = 0.0f;
-  *(int*)(self + 4) = 0;
-  *(float*)(self + 0x88) = 0.0f; *(float*)(self + 0x84) = 0.0f; *(float*)(self + 0x80) = 0.0f;
-  *(float*)(self + 0x8c) = 1.0f;
-  *(int*)(self + 8) = 0;
-  *(float*)(self + 0x98) = 0.0f; *(float*)(self + 0x94) = 0.0f; *(float*)(self + 0x90) = 0.0f;
-  *(int*)(self + 0x18) = 0; *(int*)(self + 0x1c) = 0; *(int*)(self + 0x20) = 0;
-  *(float*)(self + 0xa4) = 0.0f; *(float*)(self + 0xa0) = 0.0f; *(float*)(self + 0x9c) = 0.0f;
-  *(float*)(self + 0xa8) = 1.0f;
-  *(int*)(self + 0xc8) = 0; *(int*)(self + 0xcc) = 0; *(int*)(self + 0xd0) = 0;
-  *(int*)(self + 0xdc) = 0;
-  ((S9a3080Call*)self)->f(1);
-  return this;
-}
-
-// @ 0x009a3630
-__declspec(noinline) int S9a3630::f() {
-  char* self = (char*)this;
-  int local[2];
-  local[0] = *(int*)(self + 0xdc) - 1;
-  local[1] = 0;
-  int* p = (local[1] < local[0]) ? &local[0] : &local[1];
-  int v = *p;
-  *(int*)(self + 0xdc) = v;
-  if (v <= 0) {
-    *(int*)(self + 0xdc) = 1;
-    ((S9a35b0*)self)->f();
-    FUN_f47380(self);
-    v = 0;
-  }
-  return v;
-}
-
 // @ 0x009a3680
 __declspec(noinline) bool FUN_009a3680(int a, int b) {
   (void)a;
@@ -1049,17 +828,7 @@ __declspec(noinline) bool FUN_009a3680(int a, int b) {
   return true;
 }
 
-// @ 0x009a36a0  binary-heap sift up
-__declspec(noinline) void FUN_009a36a0(int* arr, int start, int pos, int item, int extra) {
-  (void)extra;
-  for (int parent = (pos - 1) >> 1;
-       pos > start && *(unsigned*)(arr[parent] + 0x12c) > *(unsigned*)(item + 0x12c);
-       parent = (pos - 1) >> 1) {
-    arr[pos] = arr[parent];
-    pos = parent;
-  }
-  arr[pos] = item;
-}
+__declspec(noinline) void FUN_009a36a0(int* arr, int start, int pos, int item, int extra);  // moved to animation.cpp
 
 // @ 0x009a36f0  binary-heap sift down
 __declspec(noinline) void FUN_009a36f0(int* arr, int start, int end, int pos, int a5, int a6) {
@@ -1168,28 +937,6 @@ extern "C" __declspec(noinline) bool __cdecl FUN_009a38f0(int a, int b, int* out
   }
   if (out) *out = 0;
   return false;
-}
-
-// @ 0x009a3980
-__declspec(noinline) int* S9a3980::f(int* out, char* node, unsigned* key, char param5) {
-  int b;
-  if (param5 == 0 && node != (char*)this + 4 && *key >= *(unsigned*)(node + 0x10)) b = 1;
-  else b = 0;
-  char* n = (char*)operator_new(
-      0x18, "EASTL", 0, 0,
-      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-      0xd1);
-  unsigned* value = (unsigned*)(n + 0x10);
-  if (value) {
-    value[0] = *key;
-    unsigned v = key[1];
-    value[1] = v;
-    if (v) ((S99c660*)(size_t)v)->f();
-  }
-  FUN_9216a0(n, node, (char*)this + 4, b);
-  *(int*)((char*)this + 0x14) += 1;
-  *out = (int)(size_t)n;
-  return out;
 }
 
 // @ 0x009a3a10
@@ -1878,7 +1625,6 @@ void VecP::push_back(RefC* const* v)
         DoInsertValue(p, v);
     }
 }
-
 
 // @ 0x009AAA50
 struct QVal { RefB* k; RefE* v; };

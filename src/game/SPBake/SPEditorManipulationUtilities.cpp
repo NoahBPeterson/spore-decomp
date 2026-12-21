@@ -5725,6 +5725,589 @@ void RecordEvent4(uint32_t a, uint32_t b, float c, uint32_t d)
     }
 }
 
+// Declarations the functions below use (from _at_00430000.cpp).
+namespace m00430320 {
+struct Alloc { const char* name; uint32_t flags; };
+}
+
+namespace m00432f10 {
+struct AllocTag { AllocTag() {} };
+}
+
+namespace m00432f10 {
+struct Alloc { int x, y; Alloc* Init(const AllocTag& tag); };
+}
+
+namespace m00433800 {
+struct Vector3_s0043 { float x, y, z; Vector3_s0043() {} Vector3_s0043(const Vector3_s0043& o) : x(o.x), y(o.y), z(o.z) {} };
+}
+
+namespace m00433800 {
+struct Matrix3 { float m[9]; Matrix3() {} Matrix3(const Matrix3& o); };
+}
+
+namespace m00433800 {
+struct Property {
+    uint8_t  pad[0x12];
+    uint16_t type;
+    int*     GetInt();          // 0041E990
+};
+}
+
+namespace m00435d40 {
+#define VS1_s00435d40(p) virtual void p##_a();
+}
+
+namespace m00435d40 {
+#define VS2_s00435d40(p) VS1_s00435d40(p##0) VS1_s00435d40(p##1)
+}
+
+namespace m00435d40 {
+#define VS4_s00435d40(p) VS2_s00435d40(p##0) VS2_s00435d40(p##1)
+}
+
+namespace m00435d40 {
+#define VS8_s00435d40(p) VS4_s00435d40(p##0) VS4_s00435d40(p##1)
+}
+
+namespace m00435d40 {
+struct Vector3_s0043 { float x, y, z; };
+}
+
+namespace m00435d40 {
+struct Matrix3 {
+    Vector3_s0043 r0, r1, r2;
+    void Assign(const Matrix3* o);               // 0x0041CB40
+};
+}
+
+namespace m00435d40 {
+struct Transform_s0043 {
+    uint16_t mFlags, mVersion;
+    Vector3_s0043 mPos;
+    float mScale;
+    Matrix3 mRot;
+    Transform_s0043();                                  // 0x00409930
+    Transform_s0043(const Transform_s0043& o);                // 0x0040CE80
+    void Accumulate(const void* parent);          // 0x0040CCB0
+};
+}
+
+namespace m00435d40 {
+struct Property {
+    uint8_t pad[0x12];
+    uint16_t mType;
+    bool* GetBool();                              // 0x0041E920
+};
+}
+
+namespace m00435d40 {
+struct PropertyOwnerBase {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8();
+    virtual bool GetProperty(uint32_t hash, Property** out);   // slot 9 (+0x24)
+};
+}
+
+namespace m00435d40 {
+struct Transform_s0043Source {
+    uint32_t pad0[2];
+    Transform_s0043 mXform;                             // +8
+};
+}
+
+namespace m00435d40 {
+struct Counted {
+    virtual void s0();
+    virtual void AddRef();                        // +4
+    virtual void Release();                       // +8
+};
+}
+
+namespace m00435d40 {
+template <class T> struct Ref {
+    T* mp;
+    Ref& operator=(T* v) {
+        if (v != mp) {
+            T* old = mp;
+            if (v)
+                v->AddRef();
+            mp = v;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+}
+
+namespace m00435d40 {
+struct Transform_s0043Manager {
+    VS8_s00435d40(a) VS8_s00435d40(b) VS8_s00435d40(c) VS8_s00435d40(d) VS8_s00435d40(e) VS8_s00435d40(f) VS8_s00435d40(g) VS8_s00435d40(h) VS2_s00435d40(i)
+    virtual const void* GetWorldTransform_s0043(Transform_s0043Source* src);   // +0x108
+};
+}
+
+namespace m00435d40 {
+struct Bits60_s00435d40 {
+    uint32_t mWord[2];
+    bool Test(unsigned n) const {
+        if (n < 60) {
+            uint32_t w = mWord[n >> 5];
+            return (w & (1u << (n % 32))) != 0;
+        }
+        return false;
+    }
+};
+}
+
+namespace m00435d40 {
+struct Entity {
+    uint32_t pad0[3];
+    PropertyOwnerBase* mpProps;                   // +0x0C
+    Transform_s0043Source* mpSource;                    // +0x10
+    uint32_t pad14;
+    Transform_s0043Manager* mpManager;                  // +0x18
+    uint32_t pad1c[(0x48 - 0x1C) / 4];
+    Vector3_s0043 mPos;                                 // +0x48
+    uint32_t pad54[(0x60 - 0x54) / 4];
+    Matrix3 mRot;                                 // +0x60
+    uint32_t pad84[(0x33C - 0x84) / 4];
+    Ref<Counted> mRefLink;                        // +0x33C
+    uint32_t pad340[(0xDC8 - 0x340) / 4];
+    Bits60_s00435d40 mFlags;                      // +0xDC8
+
+    bool HasAnyBlockFlag();                       // 0x00435D40
+    void SetLink(Counted* link);                  // 0x00435FD0
+    void InitDefaultFlags();                      // 0x00436060
+    void SyncFlagsFromProps();                    // 0x004360F0
+    Matrix3* GetRotation(Matrix3* out);                      // 0x004361C0
+    Vector3_s0043* GetPosition(Vector3_s0043* out);                      // 0x00436210
+    Transform_s0043 GetWorldTransform_s0043();              // 0x004362A0
+    Transform_s0043 GetLocalTransform_s0043();              // 0x00436380
+    Transform_s0043 GetAccumulatedTransform_s0043();        // 0x004363D0
+    void SetFlag(int bit, bool value);            // 0x00435A10
+    Transform_s0043Source* GetSource() const { Transform_s0043Source* s = mpSource; return s; }
+    Counted* GetLink() const { Counted* l = mRefLink.mp; return l; }
+    PropertyOwnerBase* GetProps() const { PropertyOwnerBase* p = mpProps; return p; }
+};
+}
+
+namespace m00436d80 {
+struct Vector3_s0043 {
+    float x, y, z;
+    Vector3_s0043() {}
+    Vector3_s0043(const Vector3_s0043& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3_s0043& operator=(const Vector3_s0043& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    float& operator[](int i) { return ((float*)this)[i]; }
+};
+}
+
+namespace m00436d80 {
+struct Matrix3 { Vector3_s0043 row[3]; };
+}
+
+namespace m00436d80 {
+struct Transform_s0043 { Matrix3 rot; Vector3_s0043 pos; float extra[2]; };
+}
+
+namespace m00436d80 {
+template <class T> struct PtrVector {
+    T** begin_; T** end_; T** cap_;
+    int size() const { return (int)(end_ - begin_); }
+    T*& operator[](int i) { return *(begin_ + i); }
+};
+}
+
+namespace m00436d80 {
+struct Item {
+    uint32_t pad[0x2d];
+    int linked;                  // +0xb4
+    void Update();               // 0x482670
+};
+}
+
+namespace m00436d80 {
+struct ModelData {
+    uint32_t pad0[4];
+    int fieldA;                  // +0x10
+    uint32_t pad1;
+    int fieldB;                  // +0x18
+    int GetA() { return fieldA; }
+    int GetB() { return fieldB; }
+    Transform_s0043 GetTransform_s0043();    // 0x4363D0
+    int FindLinked();            // 0x43C3D0
+};
+}
+
+namespace m00436d80 {
+struct Anchor {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void GetBasis(Matrix3* out);   // +0xc
+    bool IsActive();                       // 0x4ADC40
+};
+}
+
+namespace m00436d80 {
+struct SceneObject;
+}
+
+namespace m00436d80 {
+struct Physics {
+    void Attach(ModelData* model, Anchor* anchor, Vector3_s0043 pos, void* a, void* b);   // 0x4E9050
+    bool Check(ModelData* model, int id, bool flag);                                 // 0x4E9500
+};
+}
+
+namespace m00436d80 {
+struct SceneObject {
+    uint32_t pad0[10];
+    Anchor* anchorPtr;                      // +0x28
+    uint32_t pad1[0x48 / 4 - 0x2c / 4];
+    char blockA[0xa8 - 0x48];               // +0x48
+    char blockB[0x33c - 0xa8];              // +0xa8
+    ModelData* model;                       // +0x33c
+    uint32_t pad2[(0x378 - 0x340) / 4];
+    Physics* physics;                       // +0x378
+    uint32_t pad3[(0x3e0 - 0x37c) / 4];
+    SceneObject* child;                     // +0x3e0
+    uint32_t pad4[(0x6cc - 0x3e4) / 4];
+    PtrVector<Item> items;                  // +0x6cc
+
+    ModelData* GetModel() { return model; }
+    SceneObject* GetChild() { return child; }
+    int GetB() { return GetModel()->GetB(); }
+    int GetA() { return GetModel()->GetA(); }
+    Item* ItemAt(int i) { Item** p = items.begin_ + i; return *p; }
+
+    void Fn4380a0(Vector3_s0043 v, int zero);     // 0x4380A0
+    void Fn437ff0(Vector3_s0043 v, int zero);     // 0x437FF0
+    void Fn438120(Vector3_s0043* v, int one);     // 0x438120
+    void Fn4381e0(Vector3_s0043* v, int one);     // 0x4381E0
+    void Fn437b00(Vector3_s0043 a, Vector3_s0043 b);    // 0x437B00
+    Anchor* Fn4511f0();                     // 0x4511F0
+    int Fn43c3d0(int x);                    // 0x43C3D0
+
+    void Snapshot(Anchor* anchor, Vector3_s0043 offset);                       // 0x436D80
+    void MoveTo(int id, Vector3_s0043 a, Vector3_s0043 b, bool flag);                    // 0x436FA0
+    void Reposition(Anchor* anchor, Vector3_s0043 a, Vector3_s0043 b, bool flag);        // 0x4370A0
+    void UpdateOthers(int skip, bool flag);                                  // 0x437310
+};
+}
+
+namespace m00437400 {
+template <unsigned N> struct Bitset {
+    uint32_t w[(N + 31) / 32];
+    inline bool test(unsigned i) const {
+        if (i < N) { uint32_t word = w[i >> 5]; return (word & (1u << (i % 32))) != 0; }
+        return false;
+    }
+    inline uint32_t& Word(unsigned i) { return w[0]; }
+    inline void set(unsigned i, bool v = true) {
+        if (i < 32) { if (v) Word(i) |= 1u << (i % 32); else Word(i) &= ~(1u << (i % 32)); }
+    }
+};
+}
+
+namespace m00437400 {
+struct Vector3_s0043 { float x, y, z; Vector3_s0043() {} Vector3_s0043(const Vector3_s0043& o) : x(o.x), y(o.y), z(o.z) {} };
+}
+
+namespace m00437400 {
+struct Matrix3 {
+    float f[3][3];
+    Vector3_s0043& Row(int i) { return *(Vector3_s0043*)f[i]; }
+    Matrix3() {}
+    void Assign(const Matrix3& o);  // @ 0x0041cb40
+    Matrix3(const Matrix3& o) { Assign(o); }
+};
+}
+
+namespace m00437400 {
+struct IOwner {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool Query(const void* id);  // slot 7
+};
+}
+
+namespace m00437400 {
+struct StateNode {
+    int pad0;
+    Bitset<32> flags;             // bit 8 = state valid
+    char pad[0x55];
+    uint8_t state;                // +0x5d
+};
+}
+
+namespace m00437400 {
+struct Anchor {
+    int pad;
+    int ref;
+    int Ref() { return ref; }
+    void Compute(Vector3_s0043* v, Matrix3* m);  // @ 0x004e95e0
+};
+}
+
+namespace m00437400 {
+extern const char g_QueryId[];
+}
+
+namespace m00437400 {
+struct SceneObject {
+    int pad0[3];
+    IOwner* owner;                // +0x0c
+    StateNode* node;              // +0x10
+    char pad1[0x33c - 0x14];
+    SceneObject* target;          // +0x33c
+    char pad2[0x378 - 0x340];
+    Anchor* anchor;               // +0x378
+    char pad3[0xdc8 - 0x37c];
+    Bitset<60> flags;             // +0xdc8
+
+    StateNode* Nd() { return node; }
+    Bitset<32>* NodeFlags() { return &Nd()->flags; }
+    SceneObject* Target() { return target; }
+    bool QueryOwner(IOwner* o) { o = owner; return o->Query(g_QueryId); }
+    int GetStateA();              // @ 0x0044aa60
+    int GetStateB();              // @ 0x0044aa80
+    int GetId();                  // @ 0x0044e7e0
+    void Apply1(Matrix3* m, int z);  // @ 0x00449420
+    void Apply2(Vector3_s0043* v, int z);  // @ 0x00448e90
+
+    void SyncTransform_s0043(bool p);          // @ 0x00437400
+    void ClearNodeState();               // @ 0x00437890
+    void SetNodeState(int s);            // @ 0x00437990
+    void SetNodeStateChecked(int s, bool b);  // @ 0x00437a60
+};
+}
+
+namespace m00437400 {
+extern bool Check(SceneObject* o, Vector3_s0043* v, Matrix3* m, Vector3_s0043 vv, int a, int b);
+}
+
+namespace m00437b00 {
+struct Vector3_s0043 {
+    float x, y, z;
+    Vector3_s0043() {}
+    Vector3_s0043(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    Vector3_s0043(const Vector3_s0043& o) : x(o.x), y(o.y), z(o.z) {}
+    void Assign(const Vector3_s0043& o) { x = o.x; y = o.y; z = o.z; }
+};
+}
+
+namespace m00437b00 {
+struct Matrix3 { float m[3][3]; };
+}
+
+namespace m00437b00 {
+struct V3 { float x, y, z; };
+}
+
+namespace m00437b00 {
+Vector3_s0043* __cdecl Transform_s0043(Vector3_s0043* out, const Vector3_s0043* v, const Matrix3* m);
+}
+
+namespace m00437b00 {
+struct Bits60_s00437b00 {
+    uint32_t w[2];
+    bool test(unsigned pos) const {
+        if (pos < 60) {
+            uint32_t word = w[pos >> 5];
+            return (word & (1u << (pos % 32))) != 0;
+        }
+        return false;
+    }
+};
+}
+
+namespace m00437b00 {
+struct Bits32 {
+    uint32_t v;
+    uint32_t& _Getword(unsigned pos) { return v; }
+    bool test(unsigned pos) const {
+        if (pos < 32) {
+            uint32_t word = v;
+            return (word & (1u << (pos % 32))) != 0;
+        }
+        return false;
+    }
+    void set(unsigned pos, bool val) {
+        if (pos < 32) {
+            if (val) _Getword(pos) |= (1u << (pos % 32));
+            else     _Getword(pos) &= ~(1u << (pos % 32));
+        }
+    }
+};
+}
+
+namespace m00437b00 {
+struct Model {
+    char pad0[4];
+    Bits32 flags;       // 4
+    char pad1[8];
+    void SetFlag(bool v);   // 0x00437f70
+    bool GetFlag() { return flags.test(0); }
+};
+}
+
+namespace m00437b00 {
+struct Entity {
+    char pad0[0x10];
+    Model* mModel;      // 0x10
+    char pad1[0xdc8 - 0x14];
+    Bits60_s00437b00 mFlags;      // 0xdc8
+    Matrix3* GetRotation(Matrix3* out);   // 0x004361c0
+    Model* GetModel() const { return mModel; }
+    void Attach(struct Tracker* t);       // 0x00438700
+};
+}
+
+namespace m00437b00 {
+struct Target;
+}
+
+namespace m00437b00 {
+struct Vec3List { V3* b; V3* e; V3* c; bool IsEmpty(); };
+}
+
+namespace m00437b00 {
+struct Alloc { Alloc() {} };
+}
+
+namespace m00437b00 {
+struct Cont { Cont(const Alloc& a); int x, y; };
+}
+
+namespace m00437b00 {
+struct QueryBase {
+    int a, b, c;
+    Cont cont;
+    QueryBase(const Alloc& al) : a(0), b(0), c(0), cont(al) {}
+};
+}
+
+namespace m00437b00 {
+struct Query : QueryBase {
+    Query(const Alloc& al = Alloc()) : QueryBase(al) {}
+    ~Query();                          // 0x00453eb0
+    void Add(Entity** e);              // 0x004541f0
+};
+}
+
+namespace m00437b00 {
+struct Target {
+    char pad0[4];
+    int mId;                            // 4
+    int GetId() const { return mId; }
+    bool Check(Entity* e, int part, bool flag);   // 0x004e9500
+};
+}
+
+namespace m00437b00 {
+struct Hull { int a, b, c; };
+}
+
+namespace m00437b00 {
+struct Ctx { void ComputeHull(Hull* out); };
+}
+
+namespace m00437b00 {
+struct Tracker {
+    char pad0[0x48];
+    Vector3_s0043 mOrigin;            // 0x48
+    char pad1[0x33c - 0x54];
+    Entity* mEntity;            // 0x33c
+    char pad2[0x378 - 0x340];
+    Target* mTarget;     // 0x378
+    char pad3[0x3a0 - 0x37c];
+    Vector3_s0043 mOffsetA;           // 0x3a0
+    Vector3_s0043 mOffsetB;           // 0x3ac
+    char pad4[0x3c0 - 0x3b8];
+    int mKind;                  // 0x3c0
+    char pad5[0x3cc - 0x3c4];
+    Vector3_s0043 mVecC;              // 0x3cc
+    char pad6[0xa44 - 0x3d8];
+    Vec3List mListA;            // 0xa44
+    char pad7[0xb34 - 0xa50];
+    Vec3List mListB;            // 0xb34
+
+    Entity* GetEntity() const { return mEntity; }
+
+    bool Place(Vector3_s0043 a, Vector3_s0043 b);            // 0x00437b00
+    void SetOffsetA(Vector3_s0043 v, bool abs);        // 0x00437ff0
+    void SetOffsetB(Vector3_s0043 v, bool abs);        // 0x004380a0
+    Vector3_s0043 GetOffsetA(bool abs); // 0x00438120
+    Vector3_s0043 GetOffsetB(bool abs); // 0x004381e0
+    void SetVecC(Vector3_s0043 v);                     // 0x00438270
+    bool HasRelevantPoints(Ctx* ctx);            // 0x004382a0
+    bool HasRelevantPoints2(Ctx* ctx);           // 0x00438420
+    void ApplyHit(int owner, Vector3_s0043 pos, Vector3_s0043 dir, bool f);  // 0x004370a0
+    int GetKind() const { return mKind; }
+};
+}
+
+namespace m00435d40 {
+// @ 0x00436060
+void Entity::InitDefaultFlags() {
+    if (!mFlags.Test(35) && GetLink() == 0) {
+        SetFlag(35, true);
+        SetFlag(51, false);
+    }
+}
+}
+
+// Declarations the functions below use (from _at_00430000.cpp).
+namespace m00435d40 {
+struct Transform_s0043SourceView {
+    uint32_t pad0[3];
+    Vector3_s0043 mPos;                                 // +0x0C
+    uint32_t pad18;
+    Matrix3 mRot;                                 // +0x1C
+};
+}
+
+namespace m00435d40 {
+// @ 0x00436210
+Vector3_s0043* Entity::GetPosition(Vector3_s0043* out) {
+    Transform_s0043Source* src = mpSource;
+    if (src) {
+        Transform_s0043SourceView* view = (Transform_s0043SourceView*)mpSource;
+        Vector3_s0043* pos = &view->mPos;
+        out->x = pos->x;
+        out->y = pos->y;
+        out->z = pos->z;
+        return out;
+    } else {
+        Vector3_s0043* v2 = &mPos;
+        out->x = v2->x;
+        out->y = v2->y;
+        out->z = v2->z;
+        return out;
+    }
+}
+}
+
+// Declarations the functions below use (from _at_00430000.cpp).
+namespace m00435d40 {
+template<int N> inline void Slots_s00435d40(){ uint32_t s[N]; }
+}
+
+namespace m00435d40 {
+// @ 0x00436380
+Transform_s0043 Entity::GetLocalTransform_s0043() {
+    Transform_s0043Source* src = mpSource;
+    if (src) {
+        Transform_s0043Source* s = mpSource;
+        Slots_s00435d40<27>();
+        return s->mXform;
+    } else {
+        return Transform_s0043();
+    }
+}
+}
+
 // @ 0x004364a0
 Vector3_s0043_64a0* DirectionController_s0043_64a0::ComputeDirection(Vector3_s0043_64a0* out)
 {
@@ -5824,6 +6407,45 @@ void SceneObject::MoveTo(int id, Vector3_s0043_6d80 a, Vector3_s0043_6d80 b, boo
     }
 }
 
+namespace m00436d80 {
+// @ 0x004370a0
+void SceneObject::Reposition(Anchor* anchor, Vector3_s0043 a, Vector3_s0043 b, bool flag)
+{
+    if (GetModel() && GetB() && GetA() && anchor) {
+        physics->Attach(GetModel(), anchor, a, blockA, blockB);
+        Fn4380a0(a, 0);
+        Fn437ff0(b, 0);
+        if (flag && anchorPtr && anchorPtr->IsActive() && GetChild() && GetChild()->GetModel()) {
+            Vector3_s0043 p, q;
+            Fn438120(&p, 1);
+            p[0] *= -1.0f;
+            Fn4381e0(&q, 1);
+            q[0] *= -1.0f;
+            GetChild()->Fn437b00(p, q);
+        }
+    }
+}
+}
+
+namespace m00436d80 {
+// @ 0x00437310
+void SceneObject::UpdateOthers(int skip, bool flag)
+{
+    int linked = -1;
+    if (flag && skip != -1) {
+        if (ItemAt(skip)->linked) {
+            linked = Fn43c3d0(ItemAt(skip)->linked);
+        }
+    }
+    for (int i = 0, n = items.size(); i < n; i++) {
+        if (skip != i && linked != i) {
+            Item* item = ItemAt(i);
+            item->Update();
+        }
+    }
+}
+}
+
 // @ 0x00437400
 void SceneObject_s0043_7400::SyncTransform(bool p)
 {
@@ -5862,6 +6484,18 @@ void SceneObject_s0043_7400::ClearNodeState()
         if (flags.test(46)) SetNodeState(GetStateA());
         else { NodeFlags()->set(8, false); }
     }
+}
+
+namespace m00437400 {
+// @ 0x00437990
+void SceneObject::SetNodeState(int s) {
+    IOwner* x;
+    if (s == 2) {
+        if (!QueryOwner(x)) s = 4;
+    }
+    NodeFlags()->set(8, true);
+    Nd()->state = (uint8_t)s;
+}
 }
 
 // @ 0x00437a60
@@ -6316,6 +6950,118 @@ bool cSPEditorLimbJoint_s0048_6910::IsValid()
 }
 }  // namespace SP
 
+namespace SP {
+// @ 0x00486e70
+bool cSPEditorLimbJoint_s0048_6910::Fix(cSPEditorLimbJoint_s0048_6910* invalid)
+{
+    bool changed = false;
+    if (invalid && mUpperJoint) {
+        if (!mJointBlock->IsLimbPart()) {
+            cSPVector3_s0048_6910 out;
+            mJointBlock->F_43f5b0(&out, mTargetPosition, invalid);
+            if (out != mTargetPosition) {
+                SetTargetPosition(out);
+                changed = true;
+            }
+        }
+    }
+    return changed;
+}
+}
+
+namespace SP {
+// @ 0x00486f50
+void cSPEditorLimbJoint_s0048_6910::F_486f50(cSPVector3_s0048_6910 pos)
+{
+    mTargetPosition = pos;
+    cSPVector3_s0048_6910 delta = mTargetPosition - mOriginalPosition;
+    for (int i = 0, n = mLowerJoints.size(); i < n; i++)
+        mLowerJoints[i]->Move(delta, false);
+}
+}
+
+namespace SP {
+// @ 0x00487040
+void cSPEditorLimbJoint_s0048_6910::AddLowerJoint(cSPEditorLimbJoint_s0048_6910* child)
+{
+    if (child->mUpperJoint) child->mUpperJoint->RemoveLowerJoint(child);
+    mLowerJoints.push_back(child);
+    mJointBlock->RefreshLinks(child->mJointBlock);
+    child->mUpperJoint = this;
+    ScratchSlots<2>();
+}
+}
+
+namespace SP {
+// @ 0x00487290
+void cSPEditorLimbJoint_s0048_6910::F_487290(cSPEditorLimbJoint_s0048_6910* child)
+{
+    AddLowerJoint(child);
+    cSPVector3_s0048_6910 t1 = mTargetPosition + child->mTargetOffset;
+    cSPVector3_s0048_6910 t2 = mOriginalPosition + child->mOriginalOffset;
+    child->Move(t1 - child->mTargetPosition, true);
+    child->Translate(t2 - child->mOriginalPosition);
+}
+}
+
+// Declarations the functions below use (from _at_00480000.cpp).
+inline float SignOf(float v)
+{
+    float s;
+    if (v < -0.001f) s = -1.0f;
+    else if (v > 0.001f) s = 1.0f;
+    else s = 0.0f;
+    return s;
+}
+
+namespace SP {
+// @ 0x004874c0
+int cSPEditorLimbJoint_s0048_6910::Sign(bool recurse)
+{
+    float v = mTargetPosition[0];
+    int sign = (int)SignOf(v);
+    if (recurse && sign == 0 && !mLowerJoints.empty()) {
+        cSPVector3_s0048_6910 d = mLowerJoints[0]->mTargetPosition - mTargetPosition;
+        sign = (int)SignOf(d[0]);
+        if (sign == 0) {
+            for (int i = 0, n = mLowerJoints.size(); i < n; i++) {
+                int r = mLowerJoints[i]->Sign(recurse);
+                if (r != 0) { sign = r; break; }
+            }
+        }
+    }
+    return sign;
+}
+}
+
+namespace SP {
+// @ 0x004876b0
+int cSPEditorLimbJoint_s0048_6910::SignFromBlock(bool recurse)
+{
+    float v = mJointBlock->mPosition[0];
+    int sign = (int)SignOf(v);
+    if (recurse && sign == 0 && !mLowerJoints.empty()) {
+        cSPVector3_s0048_6910 d = mLowerJoints[0]->mJointBlock->mPosition - mJointBlock->mPosition;
+        sign = (int)SignOf(d[0]);
+    }
+    return sign;
+}
+}
+
+namespace SP {
+// @ 0x00487850
+cSPEditorLimbJoint_s0048_7850* cSPEditorLimbJoint_s0048_7850::FindFirstLimbLowerJoint()
+{
+    if (!mLowerJoints.empty()) {
+        for (int i = 0, n = mLowerJoints.size(); i < n; i++) {
+            if (mLowerJoints[i]->mJointBlock->F_44c030())
+                return mLowerJoints[i];
+        }
+    }
+    return 0;
+}
+}
+
 // @ 0x00488100
 namespace SP {
 cSPVector3_s0048_7850 cSPEditorLimbJoint_s0048_7850::GetUpVector(bool b)
@@ -6428,6 +7174,120 @@ void cSPEditorLimbStructure_s0048_8600::Clear()
     mEndBlock = 0;
 }
 }  // namespace SP
+
+// Declarations the functions below use (from _at_00480000.cpp).
+namespace SP {
+void BuildPileList(cSPEditorBlock_s0048_9530* block, cSPEditorLimbStructure_s0048_9530* limb, bool includeLinked);
+}
+
+namespace SP {
+// @ 0x00488a50
+void cSPEditorLimbStructure_s0048_8600::UpdateSymmetry()
+{
+    BuildPileList(mBaseBlock, this, 0);
+    mBaseBlock->SetSymmetrySign(mBaseBlock->CalculateSymmetrySign());
+    for (int i = 0, n = mPileList.size(); i < n; i++)
+        mPileList[i]->SetSymmetrySign(mPileList[i]->CalculateSymmetrySign());
+    if (mEndBlock) mSymmetrySign = (float)mEndBlock->GetSymmetryCount();
+    else mSymmetrySign = (float)mBaseBlock->GetSymmetryCount();
+}
+}
+
+namespace SP {
+// @ 0x00488b30
+cSPEditorLimbJoint_s0048_8600* cSPEditorLimbStructure_s0048_8600::FindInvalidJoint()
+{
+    cSPEditorLimbJoint_s0048_8600* result = mBaseJoint->FindInvalidJoint(true);
+    if (!result) {
+        for (int i = 0, n = mFeet.size(); i < n; i++) {
+            cSPEditorLimbJoint_s0048_8600* j = mFeet[i]->FindInvalidJoint(true);
+            if (j) { result = j; break; }
+        }
+        if (!result) {
+            for (int i = 0, n = mHands.size(); i < n; i++) {
+                cSPEditorLimbJoint_s0048_8600* j = mHands[i]->FindInvalidJoint(true);
+                if (j) { result = j; break; }
+            }
+        }
+    }
+    return result;
+}
+}
+
+namespace SP {
+// @ 0x00488c30
+void cSPEditorLimbStructure_s0048_8600::DeleteJoint(cSPEditorLimbJoint_s0048_8600* joint)
+{
+    if (joint) {
+        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
+            DeleteJoint(joint->mLowerJoints.mpBegin[i]);
+        delete joint;
+    }
+}
+}
+
+namespace SP {
+// @ 0x00488d00
+void cSPEditorLimbStructure_s0048_8600::UpdateTargetPositions(bool relative)
+{
+    UpdateTargetPositions(mBaseJoint, relative);
+}
+}
+
+namespace SP {
+// @ 0x00488d30
+void cSPEditorLimbStructure_s0048_8600::UpdateTargetPositions(cSPEditorLimbJoint_s0048_8600* joint, bool relative)
+{
+    if (joint && joint->mJointBlock) {
+        if (joint != mBaseJoint && relative) {
+            cSPVector3_s0048_8600 d = joint->mOriginalPosition - mBaseJoint->mOriginalPosition;
+            joint->mTargetPosition = mBaseJoint->mJointBlock->GetPosition() + d;
+        } else {
+            joint->mTargetPosition = joint->mJointBlock->mPosition;
+        }
+        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
+            UpdateTargetPositions(joint->mLowerJoints.mpBegin[i], true);
+    }
+}
+}
+
+namespace SP {
+// @ 0x00488e80
+void cSPEditorLimbStructure_s0048_8600::MoveToBlock(cSPEditorBlock_s0048_8600* block)
+{
+    cSPEditorLimbJoint_s0048_8600* joint = FindJoint(block);
+    if (joint) {
+        cSPVector3_s0048_8600 d = block->mPosition - joint->mOriginalPosition;
+        Translate(joint, d);
+    }
+}
+}
+
+namespace SP {
+// @ 0x00488fe0
+void cSPEditorLimbStructure_s0048_8600::RelocateTargets(cSPEditorLimbJoint_s0048_8600* joint, cSPEditorLimbJoint_s0048_8600* anchor)
+{
+    if (joint) {
+        if (joint != anchor) {
+            cSPVector3_s0048_8600 d = joint->mOriginalPosition - anchor->mOriginalPosition;
+            joint->mTargetPosition = anchor->mTargetPosition + d;
+        }
+        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
+            RelocateTargets(joint->mLowerJoints.mpBegin[i], anchor);
+    }
+}
+}
+
+namespace SP {
+// @ 0x004890e0
+void cSPEditorLimbStructure_s0048_8600::Refresh(bool relative)
+{
+    UpdateTargetPositions(mBaseJoint, relative);
+    cSPVector3_s0048_8600 d = mBaseJoint->mJointBlock->GetPosition() - mBaseJoint->mOriginalPosition;
+    Translate(mBaseJoint, d);
+    UpdateSymmetry();
+}
+}
 
 // @ 0x004891a0
 namespace SP {
@@ -6603,6 +7463,20 @@ void cSPEditorLimbStructure_s0048_9530::RefreshBlockTargets(cSPEditorBlock_s0048
 }
 }  // namespace SP
 
+namespace SP {
+// @ 0x004898a0
+void cSPEditorLimbStructure_s0048_9530::Rebuild(cSPEditorBlock_s0048_9530* block)
+{
+    CollectBlocks(block);
+    UpdateLimbScale();
+    // Preserve the unread clear frame; load both range fields directly.
+    uint32_t clearFrame[7];
+    mPileList.erase(mPileList.mpBegin, mPileList.mpEnd);
+    BuildPileList(mBaseBlock, this, 0);
+    ((SP::cSPEditorLimbStructure_s0048_8600*)this)->Refresh(true);
+}
+}
+
 // @ 0x00489900
 namespace SP {
 inline bool HasEntries_489900(cSPEditorBlock_s0048_9530* block) { return !block->mVec0c0c.empty(); }
@@ -6685,6 +7559,19 @@ void cSPEditorLimbStructure_s0048_9530::FixAllJoints()
 }
 }  // namespace SP
 
+namespace SP {
+// @ 0x00489c60
+void cSPEditorLimbStructure_s0048_9530::FinalizeJoints(cSPEditorLimbJoint_s0048_9530* joint, bool b)
+{
+    if (joint == 0) joint = mBaseJoint;
+    if (b) FUN_0048bf70(joint, 0);
+    FUN_0048bae0(0);
+    RepinJoint(mBaseJoint);
+    SetUIStateBlock(joint->mJointBlock);
+    ((SP::cSPEditorLimbStructure_s0048_8600*)this)->UpdateSymmetry();
+}
+}
+
 // @ 0x00489cf0
 namespace SP {
 void cSPEditorLimbStructure_s0048_9530::RepinJoint(cSPEditorLimbJoint_s0048_9530* joint)
@@ -6747,6 +7634,31 @@ void cSPEditorLimbStructure_s0048_9530::RepinJoint(cSPEditorLimbJoint_s0048_9530
 }
 }  // namespace SP
 
+// Declarations the functions below use (from _at_00480000.cpp).
+struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
+    void FUN_00449ce0();  // 0x00449ce0
+};
+
+namespace SP {
+// @ 0x0048a4e0
+void cSPEditorLimbStructure_s0048_a4e0::UpdateLimbModels(cSPEditorLimbJoint_s0048_a4e0* joint)
+{
+    if (joint) {
+        if (joint->mJointBlock) ((cSPEditorBlock_s0044_8fa0*)joint->mJointBlock)->FUN_00449ce0();
+        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
+            UpdateLimbModels(joint->mLowerJoints.mpBegin[i]);
+    }
+}
+}
+
+namespace SP {
+// @ 0x0048a560
+void cSPEditorLimbStructure_s0048_a4e0::SetUIState(int state)
+{
+    SetUIState(mBaseJoint, state);
+}
+}
+
 // @ 0x0048a580
 namespace SP {
 void cSPEditorLimbStructure_s0048_a4e0::SetUIState(cSPEditorLimbJoint_s0048_a4e0* joint, int state)
@@ -6763,6 +7675,17 @@ void cSPEditorLimbStructure_s0048_a4e0::SetUIState(cSPEditorLimbJoint_s0048_a4e0
     }
 }
 }  // namespace SP
+
+namespace SP {
+// @ 0x0048a650
+void cSPEditorLimbStructure_s0048_a4e0::SetJointTarget(cSPEditorLimbJoint_s0048_a4e0* joint, cSPVector3_s0048_a4e0 pos)
+{
+    if (joint) {
+        joint->mTargetPosition = pos;
+        AdjustJoint(joint, joint, 0, true);
+    }
+}
+}
 
 // @ 0x0048a690
 namespace SP {
@@ -6903,6 +7826,186 @@ void BuildPileList(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPEditor
 struct C_004541f0_s0048c790 { void FUN_004541f0(unsigned int); };
 extern "C" void __cdecl FUN_004956b0(...);
 struct C_00526430_s0048c790 { int FUN_00526430(); };
+
+namespace SP {
+// @ 0x0048ad20
+void cSPEditorLimbStructure_s0048_a4e0::UpdateSymmetryModels(cSPEditorLimbJoint_s0048_a4e0* joint, bool a, bool b)
+{
+    cSPEditorLimbJoint_s0048_a4e0* invalid = joint->FindInvalidJoint(true);
+    if (!joint->mJointBlock->IsLimbPart()) {
+        vector_s0048_a4e0<AutoRefCount_s0048_a4e0<cSPEditorBlock_s0048_a4e0> >& syms = joint->mJointBlock->mSymmetricBlocks;
+        for (int i = 0, n = syms.size(); i < n; i++) {
+            int sign = syms[i]->CalculateSymmetrySign();
+            syms[i]->SetModelBasedOnSymmetrySign(sign, b, a, true, 0);
+        }
+    }
+    for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
+        UpdateSymmetryModels(joint->mLowerJoints.mpBegin[i], false, false);
+}
+}
+
+namespace SP {
+// @ 0x0048ae30
+void cSPEditorLimbStructure_s0048_a4e0::UpdateSymmetryModels(bool a, bool b)
+{
+    UpdateSymmetryModels(mBaseJoint, a, b);
+}
+}
+
+namespace SP {
+// @ 0x0048ae60
+bool cSPEditorLimbStructure_s0048_a4e0::AreJointsValid(vector_s0048_a4e0<cSPEditorLimbJoint_s0048_a4e0*>* joints)
+{
+    bool changed = false;
+    if (joints && !joints->empty()) {
+        for (int i = 0, n = joints->size(); i < n; i++) {
+            bool r = (*joints)[i]->IsValid();
+            changed = r || changed;
+        }
+    }
+    return changed;
+}
+}
+
+namespace SP {
+// @ 0x0048af00
+bool cSPEditorLimbStructure_s0048_a4e0::FixJoints(vector_s0048_a4e0<cSPEditorLimbJoint_s0048_a4e0*>* joints)
+{
+    bool changed = false;
+    if (joints && !joints->empty()) {
+        for (int i = 0, n = joints->size(); i < n; i++) {
+            bool r = ((SP::cSPEditorLimbJoint_s0048_6910*)(*joints)[i])->Fix((SP::cSPEditorLimbJoint_s0048_6910*)((*joints)[i]->FindInvalidJoint(false)));
+            changed = r || changed;
+        }
+    }
+    return changed;
+}
+}
+
+namespace SP {
+// @ 0x0048afc0
+bool cSPEditorLimbStructure_s0048_a4e0::FixJoint(cSPEditorLimbJoint_s0048_a4e0* joint)
+{
+    bool changed = false;
+    if (joint) {
+        changed = ((SP::cSPEditorLimbJoint_s0048_6910*)joint)->Fix((SP::cSPEditorLimbJoint_s0048_6910*)(joint->FindInvalidJoint(false)));
+        for (int y = 0, p11 = joint->mLowerJoints.size(); y < p11; y++) {
+            bool r = FixJoint(joint->mLowerJoints[y]);
+            changed = r || changed;
+        }
+    }
+    return changed;
+}
+}
+
+namespace SP {
+// @ 0x0048b080
+bool cSPEditorLimbStructure_s0048_a4e0::UpdateLengths(vector_s0048_a4e0<cSPEditorLimbJoint_s0048_a4e0*>* joints)
+{
+    bool changed = false;
+    if (joints && !joints->empty()) {
+        for (int i = 0, n = joints->size(); i < n; i++) {
+            bool r = (*joints)[i]->UpdateLength(false);
+            changed = r || changed;
+        }
+    }
+    return changed;
+}
+}
+
+namespace SP {
+// @ 0x0048b120
+void cSPEditorLimbStructure_s0048_a4e0::FixZeroLengthJoints(cSPEditorLimbJoint_s0048_a4e0* joint)
+{
+    float len = joint->GetLength();
+    if (len != 0.0f) {
+        bool valid = joint->IsValid();
+        if (!valid) ((SP::cSPEditorLimbJoint_s0048_6910*)joint)->Fix((SP::cSPEditorLimbJoint_s0048_6910*)(((SP::cSPEditorLimbStructure_s0048_8600*)this)->FindInvalidJoint()));
+    }
+    for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
+        FixZeroLengthJoints(joint->mLowerJoints.mpBegin[i]);
+}
+}
+
+namespace SP {
+// @ 0x0048b1e0
+void cSPEditorLimbStructure_s0048_a4e0::CollectLimbJoints(vector_s0048_a4e0<cSPEditorLimbJoint_s0048_a4e0*>* out)
+{
+    CollectLimbJoints(mBaseJoint, out);
+}
+}
+
+namespace SP {
+// @ 0x0048b200
+void cSPEditorLimbStructure_s0048_a4e0::CollectLimbJoints(cSPEditorLimbJoint_s0048_a4e0* joint, vector_s0048_a4e0<cSPEditorLimbJoint_s0048_a4e0*>* out)
+{
+    if (joint->mJointBlock->IsLimbPart()) {
+        out->push_back(joint);
+        ScratchSlots<2>();
+    } else {
+        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++) {
+            if (joint->mLowerJoints[i]->mJointBlock->IsLimbPart())
+                { out->push_back(joint->mLowerJoints.mpBegin[i]); ScratchSlots<2>(); }
+            else
+                CollectLimbJoints(joint->mLowerJoints.mpBegin[i], out);
+        }
+    }
+}
+}
+
+namespace SP {
+// @ 0x0048b2c0
+cSPEditorLimbJoint_s0048_a4e0* cSPEditorLimbStructure_s0048_a4e0::FindJoint(cSPEditorBlock_s0048_a4e0* block)
+{
+    return FindJoint(block, mBaseJoint);
+}
+}
+
+namespace SP {
+// @ 0x0048b2e0
+cSPEditorLimbJoint_s0048_a4e0* cSPEditorLimbStructure_s0048_a4e0::FindJoint(cSPEditorBlock_s0048_a4e0* block, cSPEditorLimbJoint_s0048_a4e0* joint)
+{
+    if (!joint || joint->mJointBlock == block) return joint;
+    else {
+        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++) {
+            cSPEditorLimbJoint_s0048_a4e0* found = FindJoint(block, joint->mLowerJoints[i]);
+            if (found) return found;
+        }
+        return 0;
+    }
+}
+}
+
+// Declarations the functions below use (from _at_00480000.cpp).
+extern "C" void __cdecl FUN_011e0744(...);
+
+struct Fr0_0048c720 {
+    int v_l16;
+    int v_l12;
+    char dead0;
+    unsigned char v_l7;
+    unsigned char v_l6;
+    unsigned char v_l5;
+};
+
+struct D_0048c720 { int FUN_0048c720(int a4); };
+
+// @ 0x0048c720
+int D_0048c720::FUN_0048c720(int a4)
+{
+    Fr0_0048c720 fb;
+    if ((unsigned int)(a4 + 4) < (unsigned int)*(int*)((char*)(int)this + 4)) {
+        fb.v_l16 = (int)(int)*(int*)((char*)(int)this + 4);
+        fb.v_l12 = a4 + 4;
+        fb.v_l6 = (unsigned char)0;
+        fb.v_l5 = (unsigned char)0;
+        fb.v_l7 = (unsigned char)1;
+        FUN_011e0744((unsigned int)a4, (unsigned int)fb.v_l12, (unsigned int)(fb.v_l16 - fb.v_l12));
+    }
+    *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - 4);
+    return a4;
+}
+
 // ---- items of slice s0048c790 end
 
 // @ 0x0048c790
@@ -7090,6 +8193,50 @@ struct C_004accb0_s0048cf00 { int FUN_004accb0(unsigned int); };
 struct C_004accf0_s0048cf00 { int FUN_004accf0(); };
 template<class T> __forceinline bool il2c_nz(T v) { return v != 0; }
 template<class T> __forceinline T il2c_k(T v) { return v; }
+
+// Declarations the functions below use (from _at_0048bca0_b.cpp).
+struct D_0048bca0 { float FUN_0048bca0(); };
+
+// @ 0x0048bca0
+float D_0048bca0::FUN_0048bca0()
+{
+    float v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    float v_l12_40;
+    float v_l8;
+    int v_l28;
+    float v_l36_i;
+    int v_l32;
+    int v_l52;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    v_l8 = *(float*)((char*)(int)*(int*)((char*)(int)this + 24) + (il2c_k(2) << 2) + 52);
+    v_l12_40 = (float)*(float*)g_01485378;
+    v_l20_q = 0;
+    v_l40 = (int)this + 64;
+    v_l16_i = (int)(int)((int)((int)*(int*)((char*)v_l40 + 4) - (int)*(int*)(char*)v_l40) >> 2);
+    for (; v_l20_q < v_l16_i; v_l20_q = v_l20_q + 1) {
+        v_l44_e = (int)(int)((int)*(int*)((char*)(int)this + 64) + (v_l20_q << 2));
+        v_l24 = (float)((float)v_l8 - (float)*(float*)((char*)(int)*(int*)(char*)v_l44_e + (il2c_k(2) << 2) + 52));
+        if ((float)v_l24 > v_l12_40) {
+            v_l12_40 = (float)v_l24;
+        }
+    }
+    v_l28 = 0;
+    v_l48_y = (int)this + 44;
+    v_l32 = (int)(int)((int)((int)*(int*)((char*)v_l48_y + 4) - (int)*(int*)(char*)v_l48_y) >> 2);
+    for (; v_l28 < v_l32; v_l28 = v_l28 + 1) {
+        v_l52 = (int)(int)((int)*(int*)((char*)(int)this + 44) + (v_l28 << 2));
+        v_l36_i = (float)((float)v_l8 - (float)*(float*)((char*)(int)*(int*)(char*)v_l52 + (il2c_k(2) << 2) + 52));
+        if ((float)v_l36_i > v_l12_40) {
+            v_l12_40 = (float)v_l36_i;
+        }
+    }
+    return (float)v_l12_40;
+}
+
 // ---- items of slice s0048cf00 end
 
 // @ 0x0048cf00
@@ -14219,6 +15366,68 @@ struct Fr0_004ab4d0 {
 };
 #pragma pack(pop)
 
+// @ 0x004ab320
+void* DequeBase::AllocNode()
+{
+    return EASTL_Allocate((char*)this + 0x28, 0x100, 4, 0);
+}
+
+// Declarations the functions below use (from _at_004a0000.cpp).
+static inline const unsigned int& max_alt(const unsigned int& a, const unsigned int& b)
+{
+    return a < b ? b : a;
+}
+
+// @ 0x004ab350
+void DequeBase::DequeAlloc(unsigned int n)
+{
+    const unsigned int nNewPtrArraySize = (n >> 6) + 1;
+    const unsigned int kMinPtrArraySize_ = 8;
+
+    mapSize = max_alt(kMinPtrArraySize_, (nNewPtrArraySize + 2));
+    map = DoAllocatePtrArray((int)mapSize);
+
+    uint32_t** const pPtrArrayBegin = (uint32_t**)((char*)map + ((mapSize - nNewPtrArraySize) >> 1) * 4);
+    uint32_t** const pPtrArrayEnd = pPtrArrayBegin + nNewPtrArraySize;
+    uint32_t** pPtrArrayCurrent = pPtrArrayBegin;
+
+    while (pPtrArrayCurrent < pPtrArrayEnd)
+        *pPtrArrayCurrent++ = (uint32_t*)AllocNode();
+
+    begin_.SetSubarray((void**)pPtrArrayBegin);
+    begin_.cur = begin_.first;
+    end_.SetSubarray((void**)(pPtrArrayEnd - 1));
+    end_.cur = end_.first + (n % 0x40) * 4;
+}
+
+// @ 0x004ab450
+extern "C" uint32_t** FillU32(uint32_t** out, uint32_t* param_dst, uint32_t param_count, uint32_t* param_src) throw(...)
+{
+    uint32_t z = param_count;
+    uint32_t* n = param_dst;
+    uint32_t v = *param_src;
+    for (; z-- > 0; ++n)
+        *n = v;
+    *out = n;
+    return out;
+}
+
+// Declarations the functions below use (from _at_004a0000.cpp).
+// ---- items of slice s004aa760 end
+
+// unnamed retail callees and globals that name local stubs (address in the comment)
+Item* CopyItems(Item* begin, Item* end, Item* out);
+
+Item* CopyItems(Item* begin, Item* end, Item* out);
+
+// @ 0x004ab4a0
+void CopyItemsWrapper(Item* a, Item* b, Item* c)
+{
+    bool local = false;
+    uint32_t unused[3];  // Reserve the original /Od frame slots.
+    CopyItems(a, b, c);
+}
+
 // @ 0x004ab4d0
 extern "C" int __cdecl FUN_004ab4d0(int a4, int a8, int a12)
 {
@@ -14237,6 +15446,110 @@ extern "C" int __cdecl FUN_004ab4d0(int a4, int a8, int a12)
     return fb.v_l72;
 }
 
+// Declarations the functions below use (from _at_004a0000.cpp).
+extern cSPColorRGB_s004a_b690 gDefaultSkinColor;
+
+namespace SP {
+class cSPEditorModel_s004a_b690;
+}
+
+namespace SP {
+// @ 0x004ab690
+cSPEditorModel_s004a_b690::cSPEditorModel_s004a_b690()
+: mbAllBlocksLoaded(false),
+      mUseDynamics(false),
+      mBounds(0.0f),
+      mFeetBounds(0.0f),
+      mMinHeight(-2.0f),
+      mMaxHeight(2.0f),
+      mMinimumLeglessCreatureHeight(0.0f),
+      mShowHiddenHandles(false),
+      mShowBoneLengthHandles(false),
+      mUseBoundsForDelete(true),
+      mUsingSymmetry(false),
+      mSkinNeedsUpdating(false),
+      mChanged(false),
+      mModelTranslationOptions(0),
+      mModelType(0)
+{
+    mName.clear();
+    mDescription.clear();
+    for (int i = 0; i < 3; ++i) {
+        mSkinColors[i] = gDefaultSkinColor;
+        mSkinEffects[i] = 0;
+        mSkinEffectSeeds[i] = 0x4d2;
+    }
+}
+}
+
+// Declarations the functions below use (from _at_004a0000.cpp).
+namespace SP {
+class cSPEditorModel_s004a_b690;
+}
+
+namespace SP {
+extern void* g_vtbl_model_a;
+}
+
+namespace SP {
+extern void* g_vtbl_model_b;
+}
+
+namespace SP {
+extern void* g_vtbl_ability;
+}
+
+namespace SP {
+extern void __fastcall FUN_004fd940(void* self);
+}
+
+namespace SP {
+extern void __fastcall WString_FreeBuffer(void* str);
+}
+
+namespace SP {
+extern void __fastcall FUN_004453eb0_vector_dtor(void* vec);
+}
+
+struct Fr0_s004aba00 {
+    int dead0[4];
+    int v_l76;
+    int dead1[12];
+    int v_l24;
+    int dead2[3];
+    int v_l8;
+};
+
+struct Fr1_s004aba00 {
+    int dead0[1];
+};
+
+namespace SP {
+// @ 0x004aba00
+void cSPEditorModel_s004a_b690::ModelTeardown()
+{
+    Fr0_s004aba00 fb;
+    Fr1_s004aba00 fa;
+    *(int*)(char*)(int)this = (int)&g_vtbl_model_a;
+    *(int*)((char*)(int)this + 4) = (int)&g_vtbl_model_b;
+    ((SP::cSPEditorModel*)this)->Clear();
+    fb.v_l24 = (int)this + 200;
+    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+    for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 24) {
+    }
+    FUN_004fd940((void*)fb.v_l24);
+    WString_FreeBuffer((char*)this + 124);
+    WString_FreeBuffer((char*)this + 108);
+    WString_FreeBuffer((char*)this + 92);
+    fb.v_l76 = (int)this + 48;
+    if ((int)*(int*)(char*)fb.v_l76 != 0) {
+        ((EA::RefCountTemplate<int>*)(int)*(int*)(char*)fb.v_l76)->Release();
+    }
+    FUN_004453eb0_vector_dtor((void*)((int)this + 24));
+    *(int*)((char*)(int)this + 4) = (int)&g_vtbl_ability;
+    return;
+}
+}
 
 // @ 0x004abaf0
 namespace SP {
@@ -14413,6 +15726,17 @@ int D_004ac480::FUN_004ac480(int a4, int a8, int a12)
     return v_l12_40;
 }
 
+namespace SP {
+// @ 0x004ac610
+cSPEditorBlock_s004a_c610* cSPEditorModel_s004a_c610::GetRootSpine()
+{
+    for (int tmp = 0, t14 = mBlockList.size(); tmp < t14; tmp++) {
+        if (mBlockList[tmp]->mFlags.test(7) && !mBlockList[tmp]->GetParent())
+            return mBlockList[tmp];
+    }
+    return 0;
+}
+}
 
 // @ 0x004accb0
 namespace SP {
@@ -14433,6 +15757,133 @@ struct il2c_pi_4_int_8919c3cc { char pad[4]; int x; __forceinline int f() { retu
 
 
 struct D_004ad370 { void FUN_004ad370(int a4); };
+
+namespace SP {
+// @ 0x004acd20
+void cSPEditorModel_s004a_c610::GetStats(int* cost, int* complexity, int* count, float* weight, int* parts)
+{
+    int len = 0;
+    int t24 = 0;
+    int offset = 0;
+    float where = 0.0f;
+    int p24 = 0;
+    for (int t14 = 0, tmp = mBlockList.size(); t14 < tmp; t14++) {
+        cSPEditorBlock_s004a_c610* item = mBlockList[t14];
+        int t26 = item->mCost;
+        int nCount = item->mComplexity;
+        int p15;
+        if (item->GetPartType() != 2) p15 = 1; else p15 = 0;
+        int hi = 1;
+        float t22 = item->mWeight;
+        if (CountsForStats() && !item->mFlags.test(7) && !item->mFlags.test(0x39) &&
+            item->mFlags.test(0xf) && item->GetUIState() == 0) {
+            t26 *= 2;
+            nCount *= 2;
+            p15 *= 2;
+            t22 *= 2.0f;
+            hi *= 2;
+        }
+        len += t26;
+        t24 += nCount;
+        offset += p15;
+        where += t22;
+        p24 += hi;
+    }
+    if (cost) *cost = len;
+    if (complexity) *complexity = t24;
+    if (count) *count = offset;
+    if (weight) *weight = where;
+    if (parts) *parts = p24;
+}
+}
+
+namespace SP {
+// @ 0x004acfd0
+bool cSPEditorModel_s004a_c610::IsAnyBlockAnimating()
+{
+    for (int i = 0, n = mBlockList.size(); i < n; i++) {
+        if (mBlockList[i]->HasAnimation() && mBlockList[i]->IsAnimating(true))
+            return true;
+    }
+    return false;
+}
+}
+
+namespace SP {
+// @ 0x004ad070
+bool cSPEditorModel_s004a_c610::IsAnyBlockPlaying()
+{
+    for (int i = 0, n = mBlockList.size(); i < n; i++) {
+        if (mBlockList[i]->HasAnimation() && mBlockList[i]->IsPlaying())
+            return true;
+    }
+    return false;
+}
+}
+
+namespace SP {
+// @ 0x004ad110
+void cSPEditorModel::StopAnimations()
+{
+    for (int i = 0, n = mBlockList.size(); i < n; i++) {
+        if (mBlockList[i]->IsPlaying())
+            mBlockList[i]->StopAnimation();
+    }
+}
+}
+
+namespace SP {
+// @ 0x004ad1a0
+void cSPEditorModel_s004a_c610::ResetAnimations()
+{
+    for (int i = 0, n = mBlockList.size(); i < n; i++)
+        mBlockList[i]->ResetAnimation(true);
+}
+}
+
+namespace SP {
+// @ 0x004ad210
+void cSPEditorModel_s004a_c610::SetModelFlags(int flags)
+{
+    for (int i = 0, n = mBlockList.size(); i < n; i++)
+        mBlockList[i]->SetModelFlags(flags);
+}
+}
+
+// Declarations the functions below use (from _at_004a0000.cpp).
+// eastl::vector::clear as retail inlines it (the real eastl::vector header declares no clear()).
+template<class T, class A> inline void ClearVector(eastl::vector<T, A>& v)
+{
+    v.erase(v.mpBegin, v.mpEnd);
+    ScratchSlots<4>();
+    ScratchSlots<3>();
+}
+
+namespace SP {
+extern const wchar_t kDefaultName[];
+}
+
+namespace SP {
+// @ 0x004ad280
+void cSPEditorModel::ClearBlocks()
+{
+    SetName(kDefaultName);
+    SetDescription(kDefaultName);
+    for (int i = 0, n = mBlockList.size(); i < n; i++)
+        mBlockList[i]->OnDeleted();
+    ClearVector(mBlockList);
+}
+}
+
+namespace SP {
+// @ 0x004ad330
+void cSPEditorModel::Clear()
+{
+    ClearBlocks();
+    if (mPhysicsWorld) mPhysicsWorld->RemoveModel(this);
+}
+}
+
 // @ 0x004ad370
 void D_004ad370::FUN_004ad370(int a4)
 {
@@ -14508,6 +15959,16 @@ bool GetCreatorType(const ResourceKey* key)
             return true;
     }
     return false;
+}
+
+// Declarations the functions below use (from _at_00640000.cpp).
+void FUN_005bf0e0(void* key, void* slot);
+
+// @ 0x00641e10
+void cTimelineSporepediaCardData::FUN_00641e10()
+{
+    mRes20 = 0;
+    FUN_005bf0e0(&mKey[0], &mRes20);
 }
 
 // @ 0x00641fa0

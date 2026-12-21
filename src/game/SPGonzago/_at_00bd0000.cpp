@@ -1385,14 +1385,6 @@ void FUN_00bd68a0()
   SP::NounManager()->RemoveAllClassNouns((EA::COM::ClassId)0x2a37e35);
 }
 
-// @ 0x00bd6a60
-void* __fastcall FUN_00bd6a60(char* self)
-{
-  if (*(uint*)(self + 0x10) & 0x30)
-    return *(void**)self;
-  return (*(ushort*)(self + 0x12) != 0) ? (void*)self : 0;
-}
-
 // @ 0x00bd6c10
 void __fastcall cCheatObject_Dtor(cCheatObject* self)
 {
@@ -1411,58 +1403,6 @@ void __fastcall cCheatObject_Dtor(cCheatObject* self)
   FUN_00b184c0(self);
 }
 
-// @ 0x00bd6eb0
-void __cdecl FUN_00bd6eb0(int* vec, int command, int amount)
-{
-  switch (amount) {
-    case 0x1f41: amount = 1;    break;
-    case 0x1f42: amount = 0x32; break;
-    case 0x1f43: amount = 100;  break;
-  }
-
-  uint i;
-  if (command == 0x1f4b) {
-    for (i = 0; i < (uint)((vec[1] - *vec) >> 2); i++) {
-      void* e = (void*)(*(int*)(*vec + i * 4));
-      FUN_00c0b9d0_hack((float)amount);
-      float cur = ((float(__thiscall*)(void*))VT((char*)e + 0x5a8, 0x58))((char*)e + 0x5a8);
-      FUN_00f924e0_hack(cur * ((float)amount * 0.01f));
-    }
-  } else {
-    for (i = 0; i < (uint)((vec[1] - *vec) >> 2); i++) {
-      void* e = (void*)(*(int*)(*vec + i * 4));
-      switch (command) {
-        case 0x1f48: {
-          float cur = ((float(__thiscall*)(void*))VT((char*)e + 0x5a8, 0x58))((char*)e + 0x5a8);
-          FUN_00f924e0_hack(cur * ((float)amount * 0.01f));
-          break;
-        }
-        default:
-          FUN_00c0b9d0_hack((float)amount);
-          break;
-      }
-    }
-  }
-}
-
-// @ 0x00bd7010
-void* __fastcall FUN_00bd7010(char* self)
-{
-  SP::cGonzagoSubsystem_s00bd_5ea0* base = (SP::cGonzagoSubsystem_s00bd_5ea0*)(self + 4);
-  *(void**)self = VT_GB1;
-  base->Construct();
-  *(char volatile*)(self + 0x20) = 0;
-  *(void* volatile*)self = (void*)g_14683d0;
-  *(void* volatile*)(self + 4) = (void*)g_1468380;
-  *(void* volatile*)(self + 8) = (void*)g_146837c;
-  *(uint volatile*)(self + 0x24) = 0;
-  *(uint volatile*)(self + 0x28) = 0;
-  *(uint volatile*)(self + 0x2c) = 0;
-  *(uint volatile*)(self + 0x30) = 0;
-  *(uint volatile*)(self + 0x34) = 0;
-  return self;
-}
-
 // ---- migrated from match/slices/s00bd91e0/s00bd91e0.cpp ----
 struct cCivilization_s00bda080 {
     unsigned char CanUseSuperweapon(bool);                    // 0x00bf8a00
@@ -1472,12 +1412,6 @@ struct cCity_s00bda080 {
     cCivilization_s00bda080* mpCivilization;                  // +0x590
     bool CanUseSuperweapon(bool);                             // 0x00bda080
 };
-
-// @ 0x00bda080
-bool cCity_s00bda080::CanUseSuperweapon(bool bValue)
-{
-    return mpCivilization->CanUseSuperweapon(bValue);
-}
 
 // ---- migrated from match/slices/s00bda190/s00bda190.cpp ----
 struct cGameData_s00bda190 {
@@ -1505,24 +1439,6 @@ struct cCity_s00bda190 {
     int CountBuildings(int, int);                             // 0x00bda190
 };
 
-// @ 0x00bda190
-int cCity_s00bda190::CountBuildings(int nDefinitionID, int nPoliticalID)
-{
-    cWorldObject_s00bda190** pEnd = (cWorldObject_s00bda190**)mBuildings[1];
-    cWorldObject_s00bda190** pIter = (cWorldObject_s00bda190**)mBuildings[0];
-    int nCount = 0;
-    for (; pIter != pEnd; ++pIter) {
-        if ((*pIter)->GetDefinitionID() == nDefinitionID) {
-            cWorldObject_s00bda190* p = *pIter;
-            __assume(p != 0);
-            if (static_cast<cCombatant_s00bda190*>(p)->GetObjectCount() == 0
-                && (nPoliticalID == -1 || (*pIter)->GetPoliticalID() == nPoliticalID))
-                ++nCount;
-        }
-    }
-    return nCount;
-}
-
 // ---- migration support for 0x00bda200 / 0x00bda2f0 ----
 struct Vector3_s00bda200 { float x, y, z; };
 struct cTerrainSphere_s00bda200 { char mPad000[0x25c]; float mRadius; };
@@ -1539,52 +1455,6 @@ struct cPlanetModel_s00bda200 {
     cPlanetObject_s00bda200* FindObjectAt(const Vector3_s00bda200* pPosition);  // 0x00b894a0
 };
 cPlanetModel_s00bda200* __cdecl PlanetModel_s00bda200();      // 0x00b3d350
-
-// @ 0x00bda200
-Vector3_s00bda200* GetCulturalTargetPosition(Vector3_s00bda200* pOut, int nKind, const Vector3_s00bda200* pPosition)
-{
-    if (nKind == 7 || nKind == 4 || nKind == 11) {
-        cPlanetObject_s00bda200* pObject = PlanetModel_s00bda200()->FindObjectAt(pPosition);
-        if (pObject) {
-            Vector3_s00bda200* pObjectPosition = pObject->mpVtbl->pGetPosition(pObject);
-            float fDeltaX = pPosition->x - pObjectPosition->x;
-            float fDeltaY = pPosition->y - pObjectPosition->y;
-            float fDeltaZ = pPosition->z - pObjectPosition->z;
-            cTerrainSphere_s00bda200* pSphere = (cTerrainSphere_s00bda200*)pObject->mpVtbl->pGetTerrainSphere(pObject);
-            float fDistance = sqrtf((fDeltaY * fDeltaY + fDeltaZ * fDeltaZ) + fDeltaX * fDeltaX);
-            if (fDistance < pSphere->mRadius && !pObject->mpVtbl->pIsOccupied(pObject)) {
-                Vector3_s00bda200* pFinal = pObject->mpVtbl->pGetPosition(pObject);
-                pOut->x = pFinal->x;
-                pOut->y = pFinal->y;
-                pOut->z = pFinal->z;
-                return pOut;
-            }
-        }
-    }
-    pOut->x = pPosition->x;
-    pOut->y = pPosition->y;
-    pOut->z = pPosition->z;
-    return pOut;
-}
-
-// @ 0x00bda2f0
-bool IsOnCulturalTarget(int nKind, const Vector3_s00bda200* pPosition)
-{
-    if (nKind != 7 && nKind != 4 && nKind != 11)
-        return true;
-    cPlanetObject_s00bda200* pObject = PlanetModel_s00bda200()->FindObjectAt(pPosition);
-    if (pObject) {
-        Vector3_s00bda200* pObjectPosition = pObject->mpVtbl->pGetPosition(pObject);
-        float fDeltaX = pPosition->x - pObjectPosition->x;
-        float fDeltaY = pPosition->y - pObjectPosition->y;
-        float fDeltaZ = pPosition->z - pObjectPosition->z;
-        cTerrainSphere_s00bda200* pSphere = (cTerrainSphere_s00bda200*)pObject->mpVtbl->pGetTerrainSphere(pObject);
-        float fDistance = sqrtf((fDeltaY * fDeltaY + fDeltaZ * fDeltaZ) + fDeltaX * fDeltaX);
-        if (fDistance < pSphere->mRadius && !pObject->mpVtbl->pIsOccupied(pObject))
-            return true;
-    }
-    return false;
-}
 
 // ---- migration support for 0x00bda3b0 ----
 struct Variant_s00bda3b0 {
@@ -1616,32 +1486,6 @@ struct cPropertyListRef_s00bda3b0 {
     ~cPropertyListRef_s00bda3b0() { Reset(); }
 };
 
-// @ 0x00bda3b0
-int GetPropertyInt(unsigned nInstanceID, unsigned nGroupID, unsigned nPropertyID, int nDefault)
-{
-    cPropertyListRef_s00bda3b0 list;
-    cIPropertyManager_s00bda3b0* pManager = PropertyManager_s00bda3b0();
-    list.Reset();
-    if (!pManager->GetPropertyListRaw(nInstanceID, nGroupID, &list.mp))
-        return nDefault;
-    Variant_s00bda3b0 value;
-    if (!list.mp->GetPropertyAsVariant(nPropertyID, &value))
-        return nDefault;
-    const unsigned* pResult;
-    unsigned short nType = value.mType;
-    if (nType == 9 || nType == 0x10) {
-        if (value.mFlags & 0x30)
-            pResult = *(const unsigned**)&value;
-        else if (nType != 0)
-            pResult = (const unsigned*)&value;
-        else
-            pResult = 0;
-    } else {
-        pResult = &g_kDefaultPropertyVariant_s00bda3b0;
-    }
-    return (int)*pResult;
-}
-
 extern "C" char g_156e448[];                                  // 0x0156e448
 struct cBinaryWriter_s00bda190 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -1661,26 +1505,6 @@ struct cObjectStream_s00bda190 {
 };
 struct cPtrVec_s00bda190 { void* mpBegin; void* mpEnd; void* mpCapacity; };
 struct cAutoRef12_s00bda470 { void* mpFirst; void* mpSecond; unsigned mField08; };
-
-// @ 0x00bda470
-void SerializeTradePartners_s00bda470(cObjectStream_s00bda190* pStream, const cPtrVec_s00bda190* pPartners)
-{
-    struct Local {
-        static inline void WriteU32(void* pRaw, int v) {
-            EA_IO_WriteUint32((IOStream*)pRaw, &v, 1, 0);
-        }
-    };
-    int nCount = (int)(((char*)pPartners->mpEnd - (char*)pPartners->mpBegin) / 0xc);
-    Local::WriteU32(pStream->GetWriter()->GetRaw(), nCount);
-    cAutoRef12_s00bda470* pIter = (cAutoRef12_s00bda470*)pPartners->mpBegin;
-    cAutoRef12_s00bda470* pEnd = (cAutoRef12_s00bda470*)pPartners->mpEnd;
-    for (; pIter != pEnd; ++pIter) {
-        pStream->WriteInt((unsigned)pIter->mpSecond);
-        pStream->WriteInt((unsigned)pIter->mpFirst);
-        pStream->WriteBytes(&pIter->mField08, 4);
-    }
-    pStream->Close();
-}
 
 // ---- migration support for 0x00bda500 ----
 struct tCultureTargetInfo_s00bda500 { char mData[0x80]; };
@@ -1738,25 +1562,6 @@ struct CStub_s00bdbe50 {
     void FUN_00bd9dd0();                                      // 0x00bd9dd0
     void FUN_00bdbe50();                                      // 0x00bdbe50
 };
-
-// @ 0x00bdbe50
-void CStub_s00bdbe50::FUN_00bdbe50()
-{
-    if (m764 != 0) {
-        unsigned long long t = m790.FUN_00bc3190();
-        float f = (float)t * 0.001f;
-        if ((g_168c3b4 & 1) == 0) {
-            g_168c3b4 |= 1;
-            g_168c3b0 = 18.0f;
-        }
-        if ((g_168c3b4 & 2) == 0) {
-            g_168c3b4 |= 2;
-            g_168c3ac = g_168c3b0 - 4.0f;
-        }
-        if (f > g_168c3b0)
-            FUN_00bd9dd0();
-    }
-}
 
 // ---- migrated from match/slices/s00bdc350/s00bdc350.cpp ----
 // ---- migration support for 0x00bdc4a0 ----
@@ -1902,30 +1707,6 @@ struct cMsg_s00bdc800 {
     char pad3[4];
 };
 
-// @ 0x00bdc800
-extern "C" void __stdcall FUN_00bdc800(int unused, int payload)
-{
-    cMsg_s00bdc800* raw = (cMsg_s00bdc800*)operator new[](0x40, g_13ebc58, 0, 0, 0, 0);
-    cMsg_s00bdc800* m;
-    if (raw) {
-        raw->mId = 0;
-        raw->vt = (cMsg_s00bdc800::VT*)g_13eb90c;
-        _InterlockedExchange(&raw->mRefs, 0);
-        raw->vt = (cMsg_s00bdc800::VT*)g_13eb844;
-        raw->f38 = 0;
-        m = raw;
-    } else {
-        m = 0;
-    }
-    if (m) {
-        m->vt->AddRef(m);
-    }
-    m->mId = 0x40fafdf;
-    m->mPayload = payload;
-    MsgServer_s00bdc800()->Post(m->mId, m, 0);
-    m->vt->Release(m);
-}
-
 // ---- migration support for 0x00bdd120 ----
 extern float g_13eeda0;                                       // 0x013eeda0 (8.0f)
 extern float g_13ec4d0;                                       // 0x013ec4d0
@@ -1974,65 +1755,6 @@ struct SelfB_s00bdd120 {
     void* m764;                                               // +0x764
     void FUN_00bdd120(float, int);                            // 0x00bdd120
 };
-
-// @ 0x00bdd120
-void SelfB_s00bdd120::FUN_00bdd120(float amount, int key)
-{
-    SelfB_s00bdd120* self = this;
-    int empire = ((int (__thiscall*)(void*))(*(void***)self)[0x4c / 4])(self);
-    if (key == empire)
-        return;
-
-    if (self->m75c == -1)
-        self->m75c = key;
-
-    float f = g_13eeda0 * amount;
-    NounObj_s00bdd120* noun = (NounObj_s00bdd120*)NounManager_s00bdd120()->FUN_00b25f40(key);
-    int count = noun->FUN_00bf01e0();
-    f = f / ((float)count + gEffectSize);
-
-    if (self->m75c == key)
-        self->m758 += f;
-    else
-        self->m758 -= f;
-
-    if (self->m758 < 0.0f) {
-        self->m75c = key;
-        self->m758 = -self->m758;
-        return;
-    }
-
-    if (self->m758 > g_13ec4d0) {
-        self->m758 = g_13ec4d0;
-        if (self->m75c == NounManager_s00bdd120()->GetPlayerEmpireOrMinus1()) {
-            MessageBasicRC5_s00bdd120 msg;
-            msg.mId = 0;
-            msg.mpVtbl = (void*)g_13eb90c;
-            _InterlockedExchange((volatile long*)&msg.mRefCount, 0);
-            msg.mpVtbl = (void*)g_13eb844;
-            msg.mRCFlags = 0;
-            msg.mId = 0x53039b6;
-            msg.mData0 = self;
-            msg.mData1 = 0xffffff00;
-
-            void* server = MessageServer_s00bdd120();
-            ((void (__thiscall*)(void*, unsigned, MessageBasicRC5_s00bdd120*, int))
-             (*(void***)server)[0x14 / 4])(server, msg.mId, &msg, 0);
-
-            if (GetCurrentGameMode_s00bdd120() == (void*)g_1654c04 && self->m58c == 0) {
-                Vector3_s00bda200* p = &self->m590->mC4;
-                self->m58c = 1;
-                Vector4_s00bdd120 pos = { p->x, p->y, p->z, gRealOne };
-                CivModeStrategyGet_s00bdd120()->PostFeedback(
-                    self, 0x927dca97, 0xaa9a8ed7,
-                    ((void* (__thiscall*)(void*))
-                     (*(void***)&self->m120Vtbl)[0x2c / 4])(&self->m120Vtbl),
-                    &pos, 0, 0);
-            }
-            msg.Destruct();
-        }
-    }
-}
 
 // globals this file uses, with the values the game starts with
 float gAimTurnStep = 0.7853982f;  // 0x0156d708

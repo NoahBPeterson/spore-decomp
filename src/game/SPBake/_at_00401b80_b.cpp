@@ -177,16 +177,6 @@ struct ResourceKeyAbility : AbilityBase {
     bool SetValue(const ResourceKeyValue& value);
 };
 
-// @ 0x00401ea0 is the compiler-generated scalar deleting destructor (??_G)
-
-// @ 0x00401ef0
-bool ResourceKeyAbility::SetValue(const ResourceKeyValue& value)
-{
-    mValue = value;
-    mbDirty = false;
-    return true;
-}
-
 struct ReferenceHolder {
     uint32_t mField0;
     uint32_t mField4;

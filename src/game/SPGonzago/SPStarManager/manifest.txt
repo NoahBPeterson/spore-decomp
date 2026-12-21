@@ -36,3 +36,6 @@
 ../src/game/SPGonzago/SPStarManager.cpp  ?erase@?$vector_s00513930@UElem18@@@eastl@@QAEPAUElem18@@PAU3@0@Z  00514210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?erase@?$vector_s00513930@E@eastl@@QAEPAEPAE0@Z  00514750  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ??0Wrapper_00513e20@@QAE@H@Z  00513e20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ??0Deque48_s514640@@QAE@IABH@Z  00514640  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ??0DequeIter48_s514690@@QAE@ABU0@H@Z  00514690  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  _FUN_0050f8b0  0050f8b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

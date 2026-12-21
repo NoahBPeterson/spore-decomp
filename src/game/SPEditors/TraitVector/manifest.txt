@@ -8,3 +8,12 @@
 ../src/game/SPEditors/TraitVector.cpp  ?Intersect@TraitData@@QAEMPAUFeatureVector@@0@Z  005704c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitVector.cpp  ?assign@cFeatureVector@@QAEXABU1@@Z  00571720  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/TraitVector.cpp  ?FUN_00571840@D_00571840_s00571840@@QAEHHH@Z  00571840  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ?Init@Big@@QAEPAU1@XZ  00570870  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ?Op1@cTraitQuery@@QAEMPAUcFeatureVector@@0@Z  00570c40  /Od /Ob1 /Oi /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ?Op3@cTraitQuery@@QAEMPAUcFeatureVector@@0@Z  00571100  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ?IntersectWeights@@YA_NPBUcFeatureVector_s0057_09b0__g7@@PBUWeightVector@@@Z  00571530  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ??MKey12@@QBE_NABU0@@Z  005715d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ??8Key12@@QBE_NABU0@@Z  00571610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ?clear@cFeatureVector@@QAEXXZ  00571680  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ?begin@cFeatureVector@@QAEPAUKey12@@XZ  005716c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/TraitVector.cpp  ?end@cFeatureVector@@QAEPAUKey12@@XZ  005716e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

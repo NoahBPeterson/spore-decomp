@@ -397,24 +397,6 @@ void CS755da0::dtor755da0()
   mpV0 = (void*)0x13eb938;
 }
 
-// @ 0x007564b0
-bool X_7565a0::FUN_007564b0(cJobRef* out)
-{
-  cJobRef job;
-  IJobManager* mgr = SP::GetJobManager();
-  if (!mgr->CreateJob((void**)job.Out())) {
-    return false;
-  }
-  cJob* j = job.p;
-  j->mpCallback = &FUN_00755d20;
-  j->mpCallbackData = this;
-  job.p->mThreadAffinity = 1;
-  ((Ext*)job.p)->FUN_0068f9b0(this);
-  out->p = job.p;
-  job.p = 0;
-  return true;
-}
-
 struct Job_00756650;
 typedef bool (*JobFunction_00756650)(cJob& job, void* data);
 struct JobManager_00756650 {
@@ -481,21 +463,6 @@ struct JobKey_00756650 {
     int mGroup;
     JobKey_00756650(void* instance, unsigned int type, int group) : mInstance(instance), mType(type), mGroup(group) {}
 };
-// @ 0x00756650
-bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
-{
-    (JobKey_00756650&)m0c = JobKey_00756650(b, 0xe6bce5, c);
-    m18 = d;
-    JobRef_00756650 job;
-    if (!((JobManager_00756650*)SP::GetJobManager())->CreateJob(job.AsPointer()))
-        return false;
-    job->SetCallback(&FUN_00755d30, this);
-    job->mThreadAffinity = 0x80000000u;
-    job->SetOwner(this);
-    job->Resume();
-    *(JobRef_00756650*)out = JobRef_00756650(job);
-    return true;
-}
 
 // @ 0x00756790
 extern "C" bool FUN_00756790(cJobRef* out, void* b, int c, void* d) throw(...)
@@ -545,27 +512,6 @@ extern "C" bool FUN_00756860(RefVector* map, IVtA8* pObj, int param_3, SP::cMesh
   }
   if (ref) ref->Release();
   return false;
-}
-
-// @ 0x00756a20
-bool CModelRegion::FUN_00756a20(cJob* job)
-{
-  SP::ResourceManager();
-  int iVar1 = *(int*)((char*)this + 0x44 + job->mSlot * 4);
-  if (iVar1 == 0) return false;
-  IJobManager* mgr = SP::GetJobManager();
-  mgr->Lock();
-  cJobRef newJob;
-  bool c = StartModelBakeTask(iVar1, *(int*)((char*)this + 0x108), (JobRef*)&newJob);
-  if (!c) {
-    mgr->Unlock();
-    return false;
-  }
-  newJob.p->Resume();
-  job->AddWeakDependency(newJob.p);
-  bool r = job->Continuation(&FUN_00753fb0, this);
-  mgr->Unlock();
-  return r;
 }
 
 extern "C" long __cdecl _InterlockedIncrement(long volatile* value);
@@ -629,23 +575,6 @@ struct Region_00756b50 {
     const PartHolder* GetSource() const { return *mpSource; }
 };
 void DecimateMesh_00756b50(Mesh_00756b50* mesh, float ratio, bool lockBorders, int* context);   // 0x00728020
-// @ 0x00756b50
-bool CModelRegion::FUN_00756b50(cJob* job)
-{
-    Region_00756b50& region = (Region_00756b50&)*this;
-    const int slot = job->mSlot;
-    region.mpMesh[slot] = new ("Graphics") Mesh_00756b50(region.GetSource());
-    const MeshOptions_00756b50 options = region.mOptions[slot];
-    Mesh_00756b50* const mesh = region.mpMesh[slot].mpObject;
-    if (options.mbFirst)
-        FUN_007387f0(mesh);
-    else if (options.mbSecond)
-        FUN_007389c0(mesh, 1);
-    if (options.mbThird)
-        FUN_00738900(mesh);
-    DecimateMesh_00756b50(region.mpMesh[slot].mpObject, region.mfRatio[slot], region.mOptions[slot].mbLockBorders != 0, region.mContext);
-    return true;
-}
 
 // @ 0x00756fc0
 void FUN_00756fc0(RefVector* a, RefVector* b) {
@@ -794,11 +723,6 @@ extern "C" void  __cdecl FUN_007361e0(void* p);                     // front hoo
 extern "C" void  __cdecl FUN_00734970(void* p);                     // front hook B
 extern "C" void* __fastcall FUN_0040d160(void* p);                  // 0x58 factory ctor
 extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int a, int b, int c, int d);  // operator new
-
-// @ 0x00757d10
-void __fastcall FUN_00757d10(int* self) {
-    self[1] = (int)g_vtbl_13ef094;
-}
 
 // @ 0x007581a0
 C0755::~C0755() {}

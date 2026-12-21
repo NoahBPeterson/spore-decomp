@@ -5579,6 +5579,48 @@ void* SpeciesProfile::GetVariantC(void* p)
     return result;
 }
 
+// Declarations the functions below use (from _at_004d9030.cpp).
+struct Ctx_004d9030;
+
+struct Tracker_004d9030 {
+    bool HasRelevantPoints(Ctx_004d9030* ctx);       // 0x004d8f10
+    bool HasRelevantPoints2(Ctx_004d9030* ctx);
+};
+
+// Declarations the functions below use (from _at_004d9010.cpp).
+struct Ctx_004d9010;
+
+struct Tracker_004d9010 {
+    bool HasRelevantPoints(Ctx_004d9010* ctx);       // 0x004d8ee0
+    bool HasRelevantPoints2(Ctx_004d9010* ctx);
+};
+
+// @ 0x004d9010
+bool Tracker_004d9010::HasRelevantPoints2(Ctx_004d9010* ctx)
+{
+    return HasRelevantPoints(ctx);
+}
+
+// @ 0x004d9030
+bool Tracker_004d9030::HasRelevantPoints2(Ctx_004d9030* ctx)
+{
+    return HasRelevantPoints(ctx);
+}
+
+// Declarations the functions below use (from _at_004d9050.cpp).
+struct Ctx_004d9050;
+
+struct Tracker_004d9050 {
+    bool HasRelevantPoints(Ctx_004d9050* ctx);       // 0x004d8f90
+    bool HasRelevantPoints2(Ctx_004d9050* ctx);
+};
+
+// @ 0x004d9050
+bool Tracker_004d9050::HasRelevantPoints2(Ctx_004d9050* ctx)
+{
+    return HasRelevantPoints(ctx);
+}
+
 // @ 0x004d90a0
 void cSpeciesProfile_FillInProfileValues(void* self)
 { (void)self; }

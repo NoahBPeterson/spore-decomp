@@ -1,35 +1,19 @@
 # source  symbol  va  flags
-../src/game/SPBake/_at_004c0000.cpp  ?GetModel@cSPEditorSkinManager@SP@@QAEPAUcMWModel@2@W4eSkinIdentifier@12@@Z  004c45d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?Update5200@Ed@@QAE_NPAUSkinDesc@@@Z  004c5200  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?Get5910@Ed@@QAEXPAPAUTex@@0@Z  004c5910  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?Diag5980@Ed@@QAEXPB_W0@Z  004c5980  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?PopBack6070@PairVec@@QAEXXZ  004c6070  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c69e0@@YAPAUElem@@PAU1@00@Z  004c69e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ??1SkinObj_s004c_6df0@@QAE@XZ  004c72f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ??0SkinBuildData@@QAE@XZ  004cbdf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ??0fixed_hash_map@eastl@@QAE@ABU?$hash_s004c_d1b0@I@1@ABU?$equal_to_s004c_d1b0@I@1@@Z  004cd1b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c69b0@@YAPAUElem@@PAU1@00@Z  004c69b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c6520@@YAPAUElem@@PAU1@00@Z  004c6520  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?GetSkinPart@cSPEditorSkinManager@SP@@QAEPAVcSPEditorSkinPart@2@W4eSkinIdentifier@12@@Z  004c49e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?SetDefaultMaterial@cSPEditorSkinManager_s004c_4650@SP@@QAEXI@Z  004c4f60  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c6a70@@YAPAUElem@@PAU1@00@Z  004c6a70  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c6b30@@YAPAHPAHPAX11@Z  004c6b30  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?Update@EditorObject@@QAEXM@Z  004ca430  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ??0SkinObjDefault_s004c_6ba0@@QAE@XZ  004c6ba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c6190@Vec8@@QAEXPAUElem@@0@Z  004c6190  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004cbf00@SkinPartBuilder@@QAEXPAX0PAUPartCtx@@@Z  004cbf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c6560@FixedVec1_6560@@QAEXPADI0@Z  004c6560  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FreeThroughThreadAllocator@@YAXPAX@Z  004c0100  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c0250@D_004c0250@@QAEXH@Z  004c0250  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c0350@D_004c0350@@QAEXH@Z  004c0350  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c0680@D_004c0680@@QAEHHH@Z  004c0680  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c0730@D_004c0730@@QAEHHH@Z  004c0730  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c07e0@@YAXPAUElem18@@0UCompare18@@@Z  004c07e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c0bd0@D_004c0bd0@@QAEXHHH@Z  004c0bd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?DoInsertValues@?$vector_s004c_10e0@_N@eastl@@QAEXPA_NIAB_N@Z  004c10e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c1520@D_004c1520@@QAEXHHH@Z  004c1520  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?partial_sort@eastl@@YAXPAUElem18@1@00UCompare18@1@@Z  004c1e20  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?make_heap@eastl@@YAXPAUElem18@1@0UCompare18@1@@Z  004c2460  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004c0000.cpp  ?adjust_heap@eastl@@YAXPAUElem18@1@HHHU21@UCompare18@1@@Z  004c2520  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c44c0@D_004c44c0@@QAEHHH@Z  004c44c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_004c0000.cpp  ?FUN_004c4eb0@D_004c4eb0@@QAEXXZ  004c4eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

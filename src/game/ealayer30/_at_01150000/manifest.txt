@@ -13,27 +13,12 @@
 ../src/game/ealayer30/_at_01150000.cpp  ?End@ProfilerLayout@@QAEXXZ  01154fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?Profiler_Init@@YAPAUProfilerLayout@@PAX@Z  01155090  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer30/_at_01150000.cpp  ?FUN_011557a0@@YAHPAXPAUMixer@@@Z  011557a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/ealayer30/_at_01150000.cpp  ?FUN_01156d70@Codec_s01156960@@QAEHHHH@Z  01156d70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/ealayer30/_at_01150000.cpp  ?AlignBits@Codec_s01156960@@QAEXXZ  01157370  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/ealayer30/_at_01150000.cpp  ?ReadBits@Codec_s01156960@@QAEIH@Z  011573b0  /O2 /MD /Gy /TP /arch:SSE
-../src/game/ealayer30/_at_01150000.cpp  ?FUN_01157430@Codec_s01156960@@QAEHXZ  01157430  /O2 /MD /Gy /TP /arch:SSE
 ../src/game/ealayer30/_at_01150000.cpp  ?ReadBlock@BitDecoder_s011577d0@@QAEXHH@Z  011577d0
-../src/game/ealayer30/_at_01150000.cpp  ?FUN_01158000@BitDecoder_s011577d0@@QAEXHH@Z  01158000  /O2 /MD /Gy /TP /GS-
-../src/game/ealayer30/_at_01150000.cpp  ?FUN_011585c0@BitDecoder_s011577d0@@QAEHI@Z  011585c0  /O2 /MD /Gy /TP /EHsc
-../src/game/ealayer30/_at_01150000.cpp  ?FUN_01158670@BitDecoder_s011577d0@@QAEHPBEH@Z  01158670  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS-
-../src/game/ealayer30/_at_01150000.cpp  ?FUN_011586f0@CSubbandDecoder_s011586f0@@QAEIH@Z  011586f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/ealayer30/_at_01150000.cpp  ?FUN_01158ad0@CSubbandDecoder_s011586f0@@QAEPAXE@Z  01158ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/ealayer30/_at_01150000.cpp  ?GrowScratch@@YAXPAPAXPAHHH@Z  01158b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/ealayer30/_at_01150000.cpp  ?FindStream@@YAHH@Z  01158b90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/ealayer30/_at_01150000.cpp  ?FUN_011594e0@@YAXPAVCSubbandDecoder_s011586f0@@H@Z  011594e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/ealayer30/_at_01150000.cpp  ?FUN_011595f0@@YAXPAVCSubbandDecoder_s011586f0@@@Z  011595f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/ealayer30/_at_01150000.cpp  ?MpegBase_Init@@YAPAXPAUMpegDecoderState_s01159630@@HH@Z  01159630  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/ealayer30/_at_01150000.cpp  ?MpegList_Unlink@@YAXPAPAXPAUMpegListNode_s01159630@@@Z  01159710  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/ealayer30/_at_01150000.cpp  ?ReaderTable_Init1@@YAXXZ  01159760  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/ealayer30/_at_01150000.cpp  ?ReaderTable_Init2@@YAXXZ  011597d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/ealayer30/_at_01150000.cpp  ?ReaderTable_Init3@@YAXXZ  01159810  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/ealayer30/_at_01150000.cpp  ?InstallDoInsertValue@@YAHPAX@Z  01159850  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-../src/game/ealayer30/_at_01150000.cpp  ?FUN_01158a80@CSubbandDecoder_s011586f0@@QAEXXZ  01158a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 ../src/game/ealayer30/_at_01150000.cpp  ?LoadBitRegisterB@HELPER_CMpegLayer3B_s0115b540@@QAEXXZ  0115b540  /O2 /MD /Gy /TP
 ../src/game/ealayer30/_at_01150000.cpp  ?GetScaleFactors@HELPER_CMpegLayer3B_s0115b540@@QAEXHH@Z  0115b910
 ../src/game/ealayer30/_at_01150000.cpp  ?GetScaleFactorsB@HELPER_CMpegLayer3B_s0115b540@@QAEXHH@Z  0115c200  /O2 /MD /Gy /EHsc /TP /GS-

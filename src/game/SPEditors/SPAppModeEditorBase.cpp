@@ -9779,6 +9779,54 @@ int cEditor::GetEditorConfig()
     return mEditorConfig;
 }
 
+// Declarations the functions below use (from _at_00570000.cpp).
+#define PVCAT2_s5700(a, b) a##b
+
+#define PVCAT_s5700(a, b) PVCAT2_s5700(a, b)
+
+#define PV_s5700 virtual void PVCAT_s5700(pv_, __COUNTER__)();
+
+#define PV2_s5700 PV_s5700 PV_s5700
+
+#define PV4_s5700 PV2_s5700 PV2_s5700
+
+#define PV8_s5700 PV4_s5700 PV4_s5700
+
+#define PV16_s5700 PV8_s5700 PV8_s5700
+
+namespace SP {
+struct IGameModes_s00572400 {
+    PV2_s5700 PV_s5700
+    virtual void Activate(uint32_t id);   // +0x0c
+};
+}
+
+namespace SP {
+struct IGameModeManager_s00572400 {
+    PV8_s5700 PV4_s5700 PV2_s5700
+    virtual IGameModes_s00572400* GetModes();   // +0x38
+};
+}
+
+namespace SP {
+struct IApp_s00572400 {
+    PV16_s5700 PV4_s5700
+    virtual IGameModeManager_s00572400* GetModeManager();   // +0x50
+};
+}
+
+namespace SP {
+IApp_s00572400* __cdecl App_s00572400();
+}
+
+namespace SP {
+// @ 0x00572400
+void __cdecl ActivateEditorMode()
+{
+    App_s00572400()->GetModeManager()->GetModes()->Activate(0x6771a60);
+}
+}
+
 // @ 0x00572430
 namespace SP {
 void cAppModeEditorBase_s0057_18f0::PostDone(void* data)
@@ -9786,6 +9834,28 @@ void cAppModeEditorBase_s0057_18f0::PostDone(void* data)
     MessageServer()->MessageSend(0x73e46f6, data, 0);
 }
 }  // namespace SP
+
+// Declarations the functions below use (from _at_00570000.cpp).
+namespace SP {
+struct cAppModeEditorBase_s00572450 {
+    char pad0[0x260];
+    uint64_t mRange1;            // +0x260
+    uint64_t mRange2;            // +0x268
+    uint64_t mRange0;            // +0x270
+
+    void SetRanges(const uint64_t& r0, const uint64_t& r1, const uint64_t& r2);
+};
+}
+
+namespace SP {
+// @ 0x00572450
+void cAppModeEditorBase_s00572450::SetRanges(const uint64_t& r0, const uint64_t& r1, const uint64_t& r2)
+{
+    mRange0 = r0;
+    mRange1 = r1;
+    mRange2 = r2;
+}
+}
 
 // @ 0x005724a0
 namespace SP {
@@ -13474,6 +13544,40 @@ template <> void sp_byte_vector<char>::reserve(size_t n)
     }
 }
 }  // namespace SP
+
+// Declarations the functions below use (from _at_00570000.cpp).
+// ---- moved from slice s0057bfb0 ----
+extern "C" char g_13eb938[];
+
+extern "C" char g_13ef094[];
+
+namespace SP {
+struct cEditorNamedResource_s0057ccf0 {
+    char pad0[0xc];
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void* ScalarDelete(unsigned int flags);
+};
+}
+
+namespace SP {
+// @ 0x0057ccf0
+void* cEditorNamedResource_s0057ccf0::ScalarDelete(unsigned int flags)
+{
+    *(void**)((char*)this + 4) = (void*)g_13ef094;
+    *(void**)this = (void*)g_13eb938;
+    _ReadWriteBarrier();
+    if ((mpCapacity - mpBegin) > 1) {
+        wchar_t* p = mpBegin;
+        if (p)
+            operator delete[](p);
+    }
+    if (flags & 1)
+        operator delete(this);
+    return this;
+}
+}
 
 // @ 0x0057cd40
 namespace SP {
@@ -21505,6 +21609,32 @@ public:
     ItemStatusMap_0059_42e0 mItemStatusInfos;     // +0x4d00
     void ClearNewFlags();
 };
+}
+
+namespace SP {
+// @ 0x00593840
+bool HashBytes(const void* data, uint32_t length)
+{
+    extern bool HashBytesImpl(const void* data, uint32_t length, int mode);   // 0x0093A6C0
+    return HashBytesImpl(data, length, 1);
+}
+}
+
+namespace SP {
+// @ 0x00593960
+void SplitItemId(uint64_t id, uint32_t* pHi, uint32_t* pLo)
+{
+    *pHi = (uint32_t)(id >> 32);
+    *pLo = (uint32_t)id;
+}
+}
+
+namespace SP {
+// @ 0x00593980
+uint64_t MakeItemId(uint32_t hi, uint32_t lo)
+{
+    return ((uint64_t)hi << 32) | (uint64_t)lo;
+}
 }
 
 // @ 0x005942e0

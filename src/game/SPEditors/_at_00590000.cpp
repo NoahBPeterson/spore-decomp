@@ -822,26 +822,6 @@ public:
     bool Serialize(ISerializer_s0059_3840* s);                              // 0x00692900
 };
 
-// @ 0x00593840
-bool HashBytes(const void* data, uint32_t length)
-{
-    extern bool HashBytesImpl(const void* data, uint32_t length, int mode);   // 0x0093A6C0
-    return HashBytesImpl(data, length, 1);
-}
-
-// @ 0x00593960
-void SplitItemId(uint64_t id, uint32_t* pHi, uint32_t* pLo)
-{
-    *pHi = (uint32_t)(id >> 32);
-    *pLo = (uint32_t)id;
-}
-
-// @ 0x00593980
-uint64_t MakeItemId(uint32_t hi, uint32_t lo)
-{
-    return ((uint64_t)hi << 32) | (uint64_t)lo;
-}
-
 struct cItemStatus {
     uint64_t first;
     bool mbUnlocked : 1;   // bit 0

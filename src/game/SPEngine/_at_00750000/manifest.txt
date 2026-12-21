@@ -1,14 +1,10 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/_at_00750000.cpp  ?FUN_00755d40@@YAXHHD@Z  00755d40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  _FUN_00756790  00756790  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00750000.cpp  ?FUN_007564b0@X_7565a0@@QAE_NPAUcJobRef@@@Z  007564b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?AnyAnimating@cMultiBlender@@QAE_NXZ  0075a6e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  @FUN_0075a690@12  0075a690  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?UpdateViaManager@@YA_NH@Z  0075d870  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?BuildSceneCache@@YA_NPBDPAUPngSprite@@_N@Z  0075d4b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00750000.cpp  ?FUN_00756650@CB24@@QAE_NPAUcJobRef@@PAXH1@Z  00756650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00750000.cpp  ?FUN_00756b50@CModelRegion@@QAE_NPAVcJob@SP@@@Z  00756b50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00750000.cpp  ?FUN_00757d10@@YIXPAH@Z  00757d10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ??1C0755@@QAE@XZ  007581a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?DoManagerUpdateImpl@@YA_NPBDPAUPngSprite@@HHPAE_N@Z  0075d6a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?CallFactory@@YAXPAX@Z  0075d920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

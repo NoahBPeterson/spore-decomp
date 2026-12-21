@@ -157,79 +157,6 @@ struct Fr0_00570400 {
 };
 #pragma pack(pop)
 
-// @ 0x00570870
-Big* Big::Init()
-{
-    a.Init();
-    b.Init();
-    float* pVec = &vx;
-    int tmp;
-    ((int*)pVec)[0] = 0;
-    ((int*)pVec)[1] = 0;
-    ((int*)pVec)[2] = 0;
-    flag = false;
-    value = 0;
-    return this;
-}
-
-// @ 0x00570c40
-float cTraitQuery::Op1(cFeatureVector* a, cFeatureVector* b)
-{
-    struct H {
-        static __forceinline Key12* End(cTraitSet& s) { return s.mpEnd; }
-        static __forceinline Key12* Find(cTraitSet& s, const Key12& k) {
-            Range r = s.FUN_00555980(k);
-            ScratchSlots<5>();
-            if (r.first != r.second)
-                return r.first;
-            return End(s);
-        }
-        static __forceinline float Abs(float x) { return fabsf(x); }
-    };
-    Key12* p = a->begin();
-    Key12* g = b->begin();
-    Key12* v = a->end();
-    Key12* u = b->end();
-    float f = 0.0f;
-    Key12* y = mFeatures.begin();
-    Key12* q = mFeatures.end();
-
-    for (; y != q; ++y)
-    {
-        Key12* w = y;
-        float weight = 0.0f;
-        float z = 0.0f;
-
-        if (p != v && *p < *w)
-            ++p;
-        if (g != u && *g < *w)
-            ++g;
-
-        if (H::Find(g_traitSet_15e4a1c, *w) == H::End(g_traitSet_15e4a1c))
-            continue;
-
-        if (p != v && *p == *w)
-        {
-            weight = p->mC;
-            if (g != u && *g == *w)
-            {
-                z = g->mC;
-                f = H::Abs(weight - z) * w->mC + f;
-            }
-            else
-            {
-                f = weight * w->mC + f;
-            }
-        }
-        else if (g != u && *g == *w)
-        {
-            z = g->mC;
-            f = z * w->mC + f;
-        }
-    }
-    return f;
-}
-
 // @ 0x00570e50
 float cTraitQuery::Op2(cFeatureVector* a, cFeatureVector* b)
 {
@@ -282,136 +209,10 @@ float cTraitQuery::Op2(cFeatureVector* a, cFeatureVector* b)
     return ((TraitData*)&TD())->Intersect(a, b) * (i + q) / (2.0f * n);
 }
 
-// @ 0x00571100
-float cTraitQuery::Op3(cFeatureVector* a, cFeatureVector* b)
-{
-    struct H {
-        static __forceinline Key12* End(cTraitSet& s) { return s.mpEnd; }
-        static __forceinline Key12* Find(cTraitSet& s, const Key12& k) {
-            Range r = s.FUN_00555980(k);
-            if (r.first != r.second)
-                return r.first;
-            return End(s);
-        }
-        static __forceinline Key12* Find3(cTraitSet& s, const Key12& k) {
-            Range r = s.FUN_00555980(k);
-            ScratchSlots<3>();
-            if (r.first != r.second)
-                return r.first;
-            return End(s);
-        }
-        static __forceinline float Finish(float fA, float fB, float fC) {
-            float nA = (float)(double)(float)sqrt((double)fB);
-            float nB = (float)(double)(float)sqrt((double)fC);
-            return (float)acos((double)(fA / (nA * nB)));
-        }
-    };
-    Key12* p = a->begin();
-    Key12* f = b->begin();
-    Key12* h = a->end();
-    Key12* fA = b->end();
-    float n = 0.0f;
-    float s = 0.0f;
-    float q = 0.0f;
-
-    while (p != h && f != fA) {
-        for (; p != h && f != fA && *p < *f; ++p) {
-            Key12* pA = p;
-            if (H::Find(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c))
-                s += pA->mC * pA->mC;
-        }
-        for (; p != h && f != fA && *f < *p; ++f) {
-            Key12* pB = f;
-            if (H::Find(g_traitSet_15e4a1c, *pB) != H::End(g_traitSet_15e4a1c))
-                q += pB->mC * pB->mC;
-        }
-        for (; *p == *f && p != h && f != fA; ++p, ++f) {
-            Key12* pA = p;
-            float mB = f->mC;
-            if (H::Find(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c)) {
-                n += pA->mC * mB;
-                s += pA->mC * pA->mC;
-                q += mB * mB;
-            }
-        }
-    }
-    for (; p != h && f == fA; ++p) {
-        Key12* pA = p;
-        if (H::Find3(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c))
-            s += pA->mC * pA->mC;
-    }
-    for (; p == h && f != fA; ++f) {
-        Key12* pB = f;
-        if (H::Find3(g_traitSet_15e4a1c, *pB) != H::End(g_traitSet_15e4a1c))
-            q += pB->mC * pB->mC;
-    }
-
-    return H::Finish(n, s, q);
-}
-
-// @ 0x00571530
-bool IntersectWeights(const cFeatureVector_s0057_09b0__g7* a, const WeightVector* b)
-{
-    WeightPair* wtIt = b->mpBegin;
-    WeightPair* wtEnd = b->mpEnd;
-    Key12_s0057_09b0__g7* fit = a->mpBegin;
-    Key12_s0057_09b0__g7* fitEnd = a->mpEnd;
-
-    for (; fit != fitEnd; ++fit)
-    {
-        for (; wtIt != wtEnd && wtIt->mKey < fit->mA; ++wtIt)
-            ;
-        if (wtIt == wtEnd || wtIt->mKey != fit->mA)
-            return false;
-        fit->mC *= wtIt->mVal;
-    }
-    return true;
-}
-
-// @ 0x005715d0
-bool Key12::operator<(const Key12& rhs) const
-{
-    if (mA < rhs.mA)
-        return true;
-    if (mA != rhs.mA)
-        return false;
-    return mB < rhs.mB;
-}
-
-// @ 0x00571610
-bool Key12::operator==(const Key12& rhs) const
-{
-    if (mA != rhs.mA)
-        return false;
-    return mB == rhs.mB;
-}
-
 // @ 0x00571640
 cFeatureVector::cFeatureVector()
 {
     mfLen = 0.0f;
-}
-
-// @ 0x00571680
-void cFeatureVector::clear()
-{
-    ScratchSlots<6>();
-    ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd);
-    mfLen = 0.0f;
-}
-
-// @ 0x005716c0
-Key12* cFeatureVector::begin()
-{
-    Key12* p = mpBegin;
-    return p;
-}
-
-// @ 0x005716e0
-Key12* cFeatureVector::end()
-{
-    Key12* p = mpEnd;
-    return p;
 }
 
 // @ 0x00571700
@@ -502,11 +303,6 @@ struct IApp_s00572400 {
 };
 IApp_s00572400* __cdecl App_s00572400();
 
-// @ 0x00572400
-void __cdecl ActivateEditorMode()
-{
-    App_s00572400()->GetModeManager()->GetModes()->Activate(0x6771a60);
-}
 }
 
 namespace SP {
@@ -519,13 +315,6 @@ struct cAppModeEditorBase_s00572450 {
     void SetRanges(const uint64_t& r0, const uint64_t& r1, const uint64_t& r2);
 };
 
-// @ 0x00572450
-void cAppModeEditorBase_s00572450::SetRanges(const uint64_t& r0, const uint64_t& r1, const uint64_t& r2)
-{
-    mRange0 = r0;
-    mRange1 = r1;
-    mRange2 = r2;
-}
 }
 
 struct cUIManager_s00572550 { void SetMode(int a, int b); };    // 0x67c420
@@ -762,19 +551,4 @@ struct cEditorNamedResource_s0057ccf0 {
     void* ScalarDelete(unsigned int flags);
 };
 
-// @ 0x0057ccf0
-void* cEditorNamedResource_s0057ccf0::ScalarDelete(unsigned int flags)
-{
-    *(void**)((char*)this + 4) = (void*)g_13ef094;
-    *(void**)this = (void*)g_13eb938;
-    _ReadWriteBarrier();
-    if ((mpCapacity - mpBegin) > 1) {
-        wchar_t* p = mpBegin;
-        if (p)
-            operator delete[](p);
-    }
-    if (flags & 1)
-        operator delete(this);
-    return this;
-}
 }

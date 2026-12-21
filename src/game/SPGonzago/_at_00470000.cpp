@@ -601,157 +601,6 @@ struct D_00474bd0 { int FUN_00474bd0(int a4); };
 struct D_00474f30 { void FUN_00474f30(); };
 struct D_00474fb0 { void FUN_00474fb0(); };
 
-// @ 0x00474bd0
-int D_00474bd0::FUN_00474bd0(int a4)
-{
-    int v_l80_c;
-    int v_l76_q;
-    int v_l72_k;
-    int v_l68_t;
-    int dead_0_15[12];
-    int v_l16_i;
-    int v_l12_40;
-    int v_l8;
-    unsigned char v_l85_c;
-    int v_l84;
-    int v_l112_d;
-    int v_l108_14;
-    int v_l104_a;
-    int v_l100_34;
-    int dead_2_16[2];
-    char dead_1_32;
-    unsigned char v_l87_d;
-    unsigned char v_l86;
-    unsigned char v_l122_20;
-    char dead_3_16;
-    int v_l120_21;
-    int v_l116;
-    int v_l164_19;
-    int v_l160_13;
-    int dead_4[5];
-    int v_l136_41;
-    int v_l132_11;
-    int v_l128;
-    unsigned char v_l169_45;
-    int v_l168;
-    unsigned char v_l171_17;
-    unsigned char v_l170;
-    int v_l204_36;
-    int v_l200_21;
-    int v_l196_22;
-    int dead_6_c[5];
-    char dead_5;
-    int v_l228_30;
-    int dead_7_26[3];
-    int v_l212;
-    int v_l208;
-    int v_l232;
-    if (a4 != (int)this) {
-        v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 2);
-        if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
-            v_l12_40 = (int)((C_00476dd0*)(int)this)->FUN_00476dd0((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
-            v_l72_k = (int)(int)*(int*)((char*)(int)this + 4);
-            v_l68_t = (int)(int)*(int*)(char*)(int)this;
-            for (; (unsigned int)v_l68_t < (unsigned int)v_l72_k; v_l68_t = v_l68_t + 4) {
-                if ((int)*(int*)(char*)v_l68_t != 0) {
-                    ((C_00453540*)(int)*(int*)(char*)v_l68_t)->FUN_00453540();
-                }
-                il2c_d_FUN_00f47380(v_l68_t, 0);
-            }
-            v_l84 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2);
-            v_l80_c = (int)(int)*(int*)(char*)(int)this;
-            if (v_l80_c != 0) {
-                if ((int)*(int*)((char*)v_l80_c - 4) != 0) {
-                    v_l76_q = v_l80_c;
-                    FUN_00f47380((unsigned int)v_l76_q);
-                }
-            }
-            *(int*)(char*)(int)this = v_l12_40;
-            *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + (v_l8 << 2));
-        } else {
-            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) {
-                v_l116 = (int)(int)*(int*)(char*)(int)this;
-                v_l112_d = (int)(int)((int)*(int*)(char*)a4 + (int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2) << 2));
-                v_l108_14 = (int)(int)*(int*)(char*)a4;
-                v_l86 = (unsigned char)0;
-                v_l85_c = (unsigned char)0;
-                v_l87_d = (unsigned char)0;
-                v_l104_a = v_l116;
-                v_l100_34 = v_l108_14;
-                for (; v_l100_34 != v_l112_d; v_l104_a = v_l104_a + 4, v_l100_34 = v_l100_34 + 4) {
-                    ((C_004e4350*)v_l104_a)->FUN_004e4350((unsigned int)v_l100_34);
-                }
-                v_l168 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l164_19 = (int)(int)*(int*)((char*)a4 + 4);
-                v_l160_13 = (int)(int)((int)*(int*)(char*)a4 + (int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2) << 2));
-                v_l128 = v_l168;
-                v_l132_11 = v_l164_19;
-                v_l136_41 = v_l160_13;
-                FUN_0042e860((unsigned int)(int)&v_l120_21, (unsigned int)v_l136_41, (unsigned int)v_l132_11, (unsigned int)v_l128, (unsigned int)(int)v_l122_20);
-            } else {
-                v_l212 = (int)(int)*(int*)(char*)(int)this;
-                v_l208 = (int)(int)*(int*)((char*)a4 + 4);
-                v_l204_36 = (int)(int)*(int*)(char*)a4;
-                v_l170 = (unsigned char)0;
-                v_l169_45 = (unsigned char)0;
-                v_l171_17 = (unsigned char)0;
-                v_l200_21 = v_l212;
-                v_l196_22 = v_l204_36;
-                for (; v_l196_22 != v_l208; v_l200_21 = v_l200_21 + 4, v_l196_22 = v_l196_22 + 4) {
-                    ((C_004e4350*)v_l200_21)->FUN_004e4350((unsigned int)v_l196_22);
-                }
-                v_l16_i = v_l200_21;
-                v_l232 = (int)(int)*(int*)((char*)(int)this + 4);
-                v_l228_30 = v_l16_i;
-                for (; (unsigned int)v_l228_30 < (unsigned int)v_l232; v_l228_30 = v_l228_30 + 4) {
-                    if ((int)*(int*)(char*)v_l228_30 != 0) {
-                        ((C_00453540*)(int)*(int*)(char*)v_l228_30)->FUN_00453540();
-                    }
-                    il2c_d_FUN_00f47380(v_l228_30, 0);
-                }
-            }
-        }
-        *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)(char*)(int)this + (v_l8 << 2));
-    }
-    return (int)this;
-}
-
-// @ 0x00474f30
-void D_00474f30::FUN_00474f30()
-{
-    Fr0_00474f30 fb;
-    fb.v_l32 = (int)(int)*(int*)((char*)(int)this + 4);
-    fb.v_l28 = (int)(int)*(int*)(char*)(int)this;
-    for (; (unsigned int)fb.v_l28 < (unsigned int)fb.v_l32; fb.v_l28 = fb.v_l28 + 72) {
-        fb.v_l24 = fb.v_l28 + 12;
-        fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
-        for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
-        }
-        ((C_004c0b80*)fb.v_l24)->FUN_004c0b80();
-        il2c_d_FUN_00f47380(fb.v_l28, 0);
-    }
-    ((C_00476e60*)(int)this)->FUN_00476e60();
-    return;
-}
-
-// @ 0x00474fb0
-void D_00474fb0::FUN_00474fb0()
-{
-    Fr0_00474fb0 fb;
-    fb.v_l32 = (int)(int)*(int*)((char*)(int)this + 4);
-    fb.v_l28 = (int)(int)*(int*)(char*)(int)this;
-    for (; (unsigned int)fb.v_l28 < (unsigned int)fb.v_l32; fb.v_l28 = fb.v_l28 + 216) {
-        fb.v_l24 = fb.v_l28 + 16;
-        fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
-        for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
-        }
-        ((C_004c0b80*)fb.v_l24)->FUN_004c0b80();
-        il2c_d_FUN_00f47380(fb.v_l28, 0);
-    }
-    ((C_00476f20*)(int)this)->FUN_00476f20();
-    return;
-}
-
 // ---- lifted byte-exact frame stand-ins for 0x00475040 / 0x00475320 ----
 extern "C" void __cdecl FUN_00477200(...);                                 // 0x00477200
 #pragma pack(push, 1)
@@ -779,29 +628,6 @@ struct Fr0_s00475320 {
 #pragma pack(pop)
 struct D_s00475320 { void FUN_00475320(int a4); };
 
-// @ 0x00475040
-void D_s00475040::FUN_00475040(int a4)
-{
-    Fr0_s00475040 fb;
-    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
-        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(a4 << 2), (unsigned int)2, (unsigned int)0) : 0);
-        FUN_00477200((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
-        fb.v_l56 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2);
-        fb.v_l52 = (int)(int)*(int*)(char*)(int)this;
-        if (fb.v_l52 != 0) {
-            if (fb.v_l52 != (int)*(int*)((char*)(int)this + 16)) {
-                fb.v_l48 = fb.v_l52;
-                FUN_00f47380((unsigned int)fb.v_l48);
-            }
-        }
-        fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2);
-        *(int*)(char*)(int)this = fb.v_l12;
-        *(int*)((char*)(int)this + 4) = fb.v_l12 + (fb.v_l8 << 2);
-        *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + (a4 << 2));
-    }
-    return;
-}
-
 // @ 0x00475130
 struct IntCopy { int x; };
 void FixedVecInt::push_back(const int& v)
@@ -822,29 +648,6 @@ void FixedVecInt::push_back(const int& v)
 // @ 0x00475240
 int Vec32::size() const
 { return (mpEnd - mpBegin) >> 5; }
-
-// @ 0x00475320
-void D_s00475320::FUN_00475320(int a4)
-{
-    Fr0_s00475320 fb;
-    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 5)) {
-        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(a4 << 5), (unsigned int)4, (unsigned int)0) : 0);
-        FUN_0042a730((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
-        fb.v_l52 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 5);
-        fb.v_l48 = (int)(int)*(int*)(char*)(int)this;
-        if (fb.v_l48 != 0) {
-            if ((int)*(int*)((char*)fb.v_l48 - 4) != 0) {
-                fb.v_l44 = fb.v_l48;
-                FUN_00f47380((unsigned int)fb.v_l44);
-            }
-        }
-        fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 5);
-        *(int*)(char*)(int)this = fb.v_l12;
-        *(int*)((char*)(int)this + 4) = (fb.v_l8 << 5) + fb.v_l12;
-        *(int*)((char*)(int)this + 8) = (int)(int)((a4 << 5) + (int)*(int*)(char*)(int)this);
-    }
-    return;
-}
 
 // @ 0x00475410
 int Vec8c::size()
@@ -877,27 +680,6 @@ void Vec8c::push_back(void* v)
     } else {
         DoInsert(mpEnd, v);
     }
-}
-
-// @ 0x00475550
-void* Wrap4(void* out, void* in, float* pv)
-{
-    Uninit4(out, in, *pv);
-    return out;
-}
-
-// @ 0x004755a0
-StreamDesc* StreamDesc::initFromVec(const IndexVec* v, IRefObj* owner, int)
-{
-    mCount = v->size();
-    StreamIndex* p = v->begin();
-    mpData = p;
-    mStride = 4;
-    mStride2 = 4;
-    IRefObj*& r = mpOwner;
-    r = owner;
-    if (r) r->AddRef();
-    return this;
 }
 
 // @ 0x00475670
@@ -972,11 +754,6 @@ void Vec8::push_backB(uint* v)
     } else {
         DoInsertB(mpEnd, v);
     }
-}
-
-// @ 0x00475880
-Struct29c::Struct29c()
-{
 }
 
 // ---- eastl::uninitialized_copy<char*> (0x00475bd0) ----
@@ -1084,34 +861,6 @@ void CallbackRegistry_00478260::RegisterX(unsigned int arg) { Register(FUN_00478
 struct C_0040f360 { void FUN_0040f360(); };                                  // 0x0040f360
 extern "C" int __cdecl FUN_0047c780(...);                                    // 0x0047c780
 struct D_00475d00 { int FUN_00475d00(int a4, int a8); };
-// @ 0x00475d00
-int D_00475d00::FUN_00475d00(int a4, int a8)
-{
-    unsigned char v_l10_r;
-    unsigned char v_l9_f;
-    int v_l8;
-    char dead_1_33;
-    char dead_0;
-    int dead_2[6];
-    int v_l56_b;
-    int v_l52;
-    int dead_3[2];
-    int v_l40;
-    v_l40 = (int)(int)*(int*)((char*)(int)this + 4);
-    v_l10_r = (unsigned char)0;
-    v_l9_f = (unsigned char)0;
-    v_l8 = (int)(int)FUN_0047c780((unsigned int)a8, (unsigned int)v_l40, (unsigned int)a4);
-    v_l56_b = (int)(int)*(int*)((char*)(int)this + 4);
-    v_l52 = v_l8;
-    for (; (unsigned int)v_l52 < (unsigned int)v_l56_b; v_l52 = v_l52 + 4) {
-        if ((int)*(int*)(char*)v_l52 != 0) {
-            ((C_0040f360*)(int)*(int*)(char*)v_l52)->FUN_0040f360();
-        }
-        il2c_d_FUN_00f47380(v_l52, 0);
-    }
-    *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4 >> 2 << 2));
-    return a4;
-}
 #pragma optimize("y", pop)
 
 // ---- 0x00475da0: 0x29c vector erase ----
@@ -1285,17 +1034,6 @@ int D_0047d6a0::FUN_0047d6a0()
 
 // ---- 0x0047d910: handle interface cast ----
 struct cSPEditorHandle_s0047d910 { void* AsInterface(uint32_t id); };
-// @ 0x0047d910
-void* cSPEditorHandle_s0047d910::AsInterface(uint32_t id)
-{
-    switch ((int)id) {
-    case 0x050a1fe5:
-        return this;
-    case (int)0xee3f516e:
-        return this;
-    }
-    return 0;
-}
 
 // ---- 0x00478300: EA::Variant ctor (nonmatching) ----
 struct Variant_s00478300 {
@@ -1711,54 +1449,10 @@ inline void sort_heap(FloatKeyPair* first, FloatKeyPair* last, FloatKeyLess comp
     for (; (last - first) > 1; --last)
         pop_heap(first, last, compare);
 }
-// @ 0x0047cd80
-void make_heap(FloatKeyPair* first, FloatKeyPair* last, FloatKeyLess compare)
-{
-    const int heapSize = (int)(last - first);
-    if (heapSize >= 2) {
-        int parentPosition = ((heapSize - 2) >> 1) + 1;
-        do {
-            --parentPosition;
-            adjust_heap(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
-        } while (parentPosition != 0);
-    }
-}
-// @ 0x0047ce00
-void adjust_heap(FloatKeyPair* first, int topPosition, int heapSize, int position, FloatKeyPair value, FloatKeyLess compare)
-{
-    int childPosition = (2 * position) + 2;
-    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
-        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
-            --childPosition;
-        *(first + position) = *(first + childPosition);
-        position = childPosition;
-    }
-    if (childPosition == heapSize) {
-        *(first + position) = *(first + (childPosition - 1));
-        position = childPosition - 1;
-    }
-    promote_heap(first, topPosition, position, value, compare);
-    ScratchSlots<1>();
-}
-// @ 0x0047d450
-void promote_heap(FloatKeyPair* first, int topPosition, int position, FloatKeyPair value, FloatKeyLess compare)
-{
-    for (int parentPosition = (position - 1) >> 1;
-         position > topPosition && compare(first[parentPosition], value);
-         parentPosition = (position - 1) >> 1)
-    {
-        first[position] = first[parentPosition];
-        position = parentPosition;
-    }
-    first[position] = value;
-}
-// @ 0x0047d4f0
-void pop_heap(FloatKeyPair* first, FloatKeyPair* last, FloatKeyLess compare)
-{
-    FloatKeyPair temp(*(last - 1));
-    *(last - 1) = *first;
-    adjust_heap(first, 0, (int)(last - first) - 1, 0, temp, compare);
-}
+void make_heap(FloatKeyPair* first, FloatKeyPair* last, FloatKeyLess compare);  // moved to InteractionAgent.cpp
+void adjust_heap(FloatKeyPair* first, int topPosition, int heapSize, int position, FloatKeyPair value, FloatKeyLess compare);  // moved to InteractionAgent.cpp
+void promote_heap(FloatKeyPair* first, int topPosition, int position, FloatKeyPair value, FloatKeyLess compare);  // moved to InteractionAgent.cpp
+void pop_heap(FloatKeyPair* first, FloatKeyPair* last, FloatKeyLess compare);  // moved to InteractionAgent.cpp
 
 struct Counted_s0047c400 { void Release(); };
 struct cMWModel_s0047c400 : Counted_s0047c400 {
@@ -1862,12 +1556,7 @@ inline ModelRef* copy_impl(ModelRef* first, ModelRef* last, ModelRef* result)
         *result = *first;
     return result;
 }
-// @ 0x0047c780
-ModelRef* copy(ModelRef* first, ModelRef* last, ModelRef* result)
-{
-    const bool bTrivial = false;
-    return copy_impl(first, last, result);
-}
+ModelRef* copy(ModelRef* first, ModelRef* last, ModelRef* result);  // moved to InteractionAgent.cpp
 
 struct Vec3Block { float x, y, z; };
 struct Vec4Block { float x, y, z, w; };
@@ -1899,53 +1588,11 @@ struct ModelRecord {
     ~ModelRecord() { ScratchSlots<2>(); }
     static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
 };
-// @ 0x0047cf00
-ModelRecord& ModelRecord::operator=(const ModelRecord& x)
-{
-    mId = x.mId;
-    for (unsigned i = 0; i < 0x50; ++i) mShorts[i] = x.mShorts[i];
-    for (unsigned j = 0; j < 0x28; ++j) mBytes[j] = x.mBytes[j];
-    mValues[0] = x.mValues[0];
-    mValues[1] = x.mValues[1];
-    mValues[2] = x.mValues[2];
-    mValues[3] = x.mValues[3];
-    mValues[4] = x.mValues[4];
-    mVec0 = x.mVec0;
-    mValue1 = x.mValue1;
-    mVec1 = x.mVec1;
-    mVec2 = x.mVec2;
-    mVec3 = x.mVec3;
-    mVec4 = x.mVec4;
-    mVec5 = x.mVec5;
-    mVec6 = x.mVec6;
-    mFloat0 = x.mFloat0;
-    mFloat1 = x.mFloat1;
-    mValue2 = x.mValue2;
-    mValue3 = x.mValue3;
-    mValue4 = x.mValue4;
-    mValue5 = x.mValue5;
-    mValue6 = x.mValue6;
-    for (unsigned k = 0; k < 0x20; ++k) mPairs0[k] = x.mPairs0[k];
-    for (unsigned m = 0; m < 8; ++m) mPairs1[m] = x.mPairs1[m];
-    mModel = x.mModel;
-    return *this;
-}
 inline ModelRecord* uninitialized_relocate_commit_impl(ModelRecord* first, ModelRecord* last, ModelRecord* dest)
 {
     for (; first != last; ++first, ++dest)
         first->~ModelRecord();
     return dest;
 }
-// @ 0x0047c980
-ModelRecord* uninitialized_relocate_commit(ModelRecord* first, ModelRecord* last, ModelRecord* dest)
-{
-    const bool bTrivial = false;
-    return uninitialized_relocate_commit_impl(first, last, dest);
-}
-// @ 0x0047d3f0
-cEltArrayRef_s0047c400* uninitialized_relocate_commit(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* dest)
-{
-    for (; first != last; ++first, ++dest)
-        first->~cEltArrayRef_s0047c400();
-    return dest;
-}
+ModelRecord* uninitialized_relocate_commit(ModelRecord* first, ModelRecord* last, ModelRecord* dest);  // moved to InteractionAgent.cpp
+cEltArrayRef_s0047c400* uninitialized_relocate_commit(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* dest);  // moved to InteractionAgent.cpp

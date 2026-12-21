@@ -649,54 +649,6 @@ M36* CopyM36Range(M36* first, M36* last, M36* dst)
     return result;
 }
 
-// @ 0x004ab320
-void* DequeBase::AllocNode()
-{
-    return EASTL_Allocate((char*)this + 0x28, 0x100, 4, 0);
-}
-
-// @ 0x004ab350
-void DequeBase::DequeAlloc(unsigned int n)
-{
-    const unsigned int nNewPtrArraySize = (n >> 6) + 1;
-    const unsigned int kMinPtrArraySize_ = 8;
-
-    mapSize = max_alt(kMinPtrArraySize_, (nNewPtrArraySize + 2));
-    map = DoAllocatePtrArray((int)mapSize);
-
-    uint32_t** const pPtrArrayBegin = (uint32_t**)((char*)map + ((mapSize - nNewPtrArraySize) >> 1) * 4);
-    uint32_t** const pPtrArrayEnd = pPtrArrayBegin + nNewPtrArraySize;
-    uint32_t** pPtrArrayCurrent = pPtrArrayBegin;
-
-    while (pPtrArrayCurrent < pPtrArrayEnd)
-        *pPtrArrayCurrent++ = (uint32_t*)AllocNode();
-
-    begin_.SetSubarray((void**)pPtrArrayBegin);
-    begin_.cur = begin_.first;
-    end_.SetSubarray((void**)(pPtrArrayEnd - 1));
-    end_.cur = end_.first + (n % 0x40) * 4;
-}
-
-// @ 0x004ab450
-extern "C" uint32_t** FillU32(uint32_t** out, uint32_t* param_dst, uint32_t param_count, uint32_t* param_src) throw(...)
-{
-    uint32_t z = param_count;
-    uint32_t* n = param_dst;
-    uint32_t v = *param_src;
-    for (; z-- > 0; ++n)
-        *n = v;
-    *out = n;
-    return out;
-}
-
-// @ 0x004ab4a0
-void CopyItemsWrapper(Item* a, Item* b, Item* c)
-{
-    bool local = false;
-    uint32_t unused[3];  // Reserve the original /Od frame slots.
-    CopyItems(a, b, c);
-}
-
 inline Big34* CopyBig34Impl(Big34* first, Big34* last, Big34* dest)
 {
     for (; first != last; ++first, ++dest)
@@ -719,33 +671,7 @@ Item* CopyItems(Item* begin, Item* end, Item* out)
     return out;
 }
 
-// @ 0x004ab690
 namespace SP {
-cSPEditorModel_s004a_b690::cSPEditorModel_s004a_b690()
-: mbAllBlocksLoaded(false),
-      mUseDynamics(false),
-      mBounds(0.0f),
-      mFeetBounds(0.0f),
-      mMinHeight(-2.0f),
-      mMaxHeight(2.0f),
-      mMinimumLeglessCreatureHeight(0.0f),
-      mShowHiddenHandles(false),
-      mShowBoneLengthHandles(false),
-      mUseBoundsForDelete(true),
-      mUsingSymmetry(false),
-      mSkinNeedsUpdating(false),
-      mChanged(false),
-      mModelTranslationOptions(0),
-      mModelType(0)
-{
-    mName.clear();
-    mDescription.clear();
-    for (int i = 0; i < 3; ++i) {
-        mSkinColors[i] = gDefaultSkinColor;
-        mSkinEffects[i] = 0;
-        mSkinEffectSeeds[i] = 0x4d2;
-    }
-}
 }  // namespace SP
 
 // ---- items of slice s004aba00 begin (frame shaping for the /Od lifted teardown)
@@ -764,43 +690,10 @@ struct Fr1_s004aba00 {
 #pragma pack(pop)
 // ---- items of slice s004aba00 end
 
-// @ 0x004aba00
 namespace SP {
-void cSPEditorModel_s004a_b690::ModelTeardown()
-{
-    Fr0_s004aba00 fb;
-    Fr1_s004aba00 fa;
-    *(int*)(char*)(int)this = (int)&g_vtbl_model_a;
-    *(int*)((char*)(int)this + 4) = (int)&g_vtbl_model_b;
-    ((SP::cSPEditorModel*)this)->Clear();
-    fb.v_l24 = (int)this + 200;
-    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
-    for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 24) {
-    }
-    FUN_004fd940((void*)fb.v_l24);
-    WString_FreeBuffer((char*)this + 124);
-    WString_FreeBuffer((char*)this + 108);
-    WString_FreeBuffer((char*)this + 92);
-    fb.v_l76 = (int)this + 48;
-    if ((int)*(int*)(char*)fb.v_l76 != 0) {
-        ((EA::RefCountTemplate<int>*)(int)*(int*)(char*)fb.v_l76)->Release();
-    }
-    FUN_004453eb0_vector_dtor((void*)((int)this + 24));
-    *(int*)((char*)(int)this + 4) = (int)&g_vtbl_ability;
-    return;
-}
 }  // namespace SP
 
-// @ 0x004ac610
 namespace SP {
-cSPEditorBlock_s004a_c610* cSPEditorModel_s004a_c610::GetRootSpine()
-{
-    for (int tmp = 0, t14 = mBlockList.size(); tmp < t14; tmp++) {
-        if (mBlockList[tmp]->mFlags.test(7) && !mBlockList[tmp]->GetParent())
-            return mBlockList[tmp];
-    }
-    return 0;
-}
 }  // namespace SP
 
 // @ 0x004ac710
@@ -864,117 +757,28 @@ bool cSPEditorModel_s004a_c610::DeleteBlock(cSPEditorBlock_s004a_c610* block, bo
 }
 }  // namespace SP
 
-// @ 0x004acd20
 namespace SP {
-void cSPEditorModel_s004a_c610::GetStats(int* cost, int* complexity, int* count, float* weight, int* parts)
-{
-    int len = 0;
-    int t24 = 0;
-    int offset = 0;
-    float where = 0.0f;
-    int p24 = 0;
-    for (int t14 = 0, tmp = mBlockList.size(); t14 < tmp; t14++) {
-        cSPEditorBlock_s004a_c610* item = mBlockList[t14];
-        int t26 = item->mCost;
-        int nCount = item->mComplexity;
-        int p15;
-        if (item->GetPartType() != 2) p15 = 1; else p15 = 0;
-        int hi = 1;
-        float t22 = item->mWeight;
-        if (CountsForStats() && !item->mFlags.test(7) && !item->mFlags.test(0x39) &&
-            item->mFlags.test(0xf) && item->GetUIState() == 0) {
-            t26 *= 2;
-            nCount *= 2;
-            p15 *= 2;
-            t22 *= 2.0f;
-            hi *= 2;
-        }
-        len += t26;
-        t24 += nCount;
-        offset += p15;
-        where += t22;
-        p24 += hi;
-    }
-    if (cost) *cost = len;
-    if (complexity) *complexity = t24;
-    if (count) *count = offset;
-    if (weight) *weight = where;
-    if (parts) *parts = p24;
-}
 }  // namespace SP
 
-// @ 0x004acfd0
 namespace SP {
-bool cSPEditorModel_s004a_c610::IsAnyBlockAnimating()
-{
-    for (int i = 0, n = mBlockList.size(); i < n; i++) {
-        if (mBlockList[i]->HasAnimation() && mBlockList[i]->IsAnimating(true))
-            return true;
-    }
-    return false;
-}
 }  // namespace SP
 
-// @ 0x004ad070
 namespace SP {
-bool cSPEditorModel_s004a_c610::IsAnyBlockPlaying()
-{
-    for (int i = 0, n = mBlockList.size(); i < n; i++) {
-        if (mBlockList[i]->HasAnimation() && mBlockList[i]->IsPlaying())
-            return true;
-    }
-    return false;
-}
 }  // namespace SP
 
-// @ 0x004ad110
 namespace SP {
-void cSPEditorModel::StopAnimations()
-{
-    for (int i = 0, n = mBlockList.size(); i < n; i++) {
-        if (mBlockList[i]->IsPlaying())
-            mBlockList[i]->StopAnimation();
-    }
-}
 }  // namespace SP
 
-// @ 0x004ad1a0
 namespace SP {
-void cSPEditorModel_s004a_c610::ResetAnimations()
-{
-    for (int i = 0, n = mBlockList.size(); i < n; i++)
-        mBlockList[i]->ResetAnimation(true);
-}
 }  // namespace SP
 
-// @ 0x004ad210
 namespace SP {
-void cSPEditorModel_s004a_c610::SetModelFlags(int flags)
-{
-    for (int i = 0, n = mBlockList.size(); i < n; i++)
-        mBlockList[i]->SetModelFlags(flags);
-}
 }  // namespace SP
 
-// @ 0x004ad280
 namespace SP {
-void cSPEditorModel::ClearBlocks()
-{
-    SetName(kDefaultName);
-    SetDescription(kDefaultName);
-    for (int i = 0, n = mBlockList.size(); i < n; i++)
-        mBlockList[i]->OnDeleted();
-    ClearVector(mBlockList);
-}
 }  // namespace SP
 
-// @ 0x004ad330
 namespace SP {
-void cSPEditorModel::Clear()
-{
-    ClearBlocks();
-    if (mPhysicsWorld) mPhysicsWorld->RemoveModel(this);
-}
 }  // namespace SP
 
 // @ 0x004ad550
