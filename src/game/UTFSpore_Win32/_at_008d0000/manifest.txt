@@ -40,3 +40,4 @@
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?deleting_dtor@EditorResource@@QAEPAXH@Z  008ddfb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?ctor@PropertyList@@QAEPAU1@XZ  008ddff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?Fn8de1b0@@YAHH@Z  008de1b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_008d0000.cpp  ?lookupFlags@SortedTable@@QAEHPAHPAI0@Z  008d47b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
