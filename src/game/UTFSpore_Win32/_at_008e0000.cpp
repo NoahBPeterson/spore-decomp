@@ -1853,23 +1853,6 @@ void* GuiThing2::Fn8e55d0(int a, int b, int c)
     return this;
 }
 
-// @ 0x008e5930
-extern "C" void __cdecl FUN_008e5930(int a4, int a8)
-{
-    int t1003;
-    int t1006;
-    int t1010;
-    int t1011;
-    t1003 = (int)(*(int*)((char*)((int)(a4)) + 4));
-    t1006 = (int)((int)(a8));
-    t1010 = (int)wcslen((const wchar_t*)(t1006));
-    t1011 = (int)((C_008e2770*)(t1003))->FUN_008e2770((unsigned int)((int)(a8)), (unsigned int)(t1010), (unsigned int)((int)1));
-    ((C_008e4350*)(((int)(*(int*)((char*)((int)(a4)) + 540)))))->FUN_008e4350((unsigned int)(t1011));
-    FUN_00904680((unsigned int)(((int)(*(int*)((char*)((int)(a4)) + 544)))));
-    _ReadWriteBarrier();
-    return;
-}
-
 // @ 0x008e6130
 void* GuiThing3::Fn8e6130(void* a)
 {
