@@ -45,6 +45,7 @@ using SP::cDirectPropertyList;
 #include "EA/Audio/Allocator.h"
 #include "eastl/memory.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "types.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -5186,6 +5187,13 @@ void __cdecl FUN_00f96df0(E16* first, E16* last)
             *end = *prev;
         *end = value;
     }
+}
+
+// @ 0x00f96e70
+extern "C" void __cdecl FUN_00f96e70(E20* dst, E20* end, const E20* src) throw(...)
+{
+    for (; dst != end; ++dst)
+        *dst = *src;
 }
 
 // @ 0x00f97130

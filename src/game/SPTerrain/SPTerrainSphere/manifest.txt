@@ -109,3 +109,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawAtmoQuads@cTerrainSphere_s00f9_77c0@@QAEXII@Z  00f98530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddEntry8b0@cTerrainSphere_s00fa_5610@@QAEXPAURefObj@@PAX@Z  00fa6320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddEntry8c4@cTerrainSphere_s00fa_5610@@QAEXPAURefObj@@PAX@Z  00fa63d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  _FUN_00f96e70  00f96e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

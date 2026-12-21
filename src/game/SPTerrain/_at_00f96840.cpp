@@ -93,13 +93,6 @@ typedef char TerrainModificationCounterOffsetCheck[(offsetof(cTerrainSphere, mMo
 
 struct E20 { int a, b, c, d, e; };
 
-// @ 0x00f96e70
-extern "C" void __cdecl FUN_00f96e70(E20* dst, E20* end, const E20* src) throw(...)
-{
-    for (; dst != end; ++dst)
-        *dst = *src;
-}
-
 void __cdecl FUN_00f96eb0(int* base, int top, int pos, int v0, int v1, unsigned key, int v3);
 
 Vector3* cTerrainSphere::m00f974d0(Vector3* out, Vector3* p1, Vector3* p2)
