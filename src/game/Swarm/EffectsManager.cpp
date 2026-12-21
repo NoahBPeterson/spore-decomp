@@ -9,6 +9,7 @@
 #include "eastl/string.h"
 #include <string.h>
 #include <intrin.h>
+#include "types.h"
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -518,6 +519,34 @@ void Ctx::ForEachRegB(uint32_t arg)
             int n = (int)(slot.mpEnd - slot.mpBegin);
             for (int i = 0; i < n; ++i)
                 ((void(__cdecl*)(RefObject*, uint32_t))g_RegA[t].pf4)(mSlots[t].mpBegin[i], arg);
+        }
+    }
+}
+
+// Declarations the functions below use (from _at_00a691c0.cpp).
+struct RefVec {
+    RefObject** mpBegin;
+    RefObject** mpEnd;
+    RefObject** mpCapacity;
+
+    void DestroyRange(RefObject** first, RefObject** last);            // 0x00a693f0
+    RefVec& assign(const RefVec& o);                                // 0x00a69e50
+    void insert(RefObject** position, RefObject** value);              // 0x00a69f90
+    void insert(RefObject** position, unsigned n, RefObject** value);  // 0x00a6a120
+};
+
+// @ 0x00a693f0
+void RefVec::DestroyRange(RefObject** first, RefObject** last)
+{
+    for (; first < last; ++first) {
+        RefObject* o = *first;
+        if (o) {
+            int rc = (*(volatile int*)&o->mnRefCount += -1);
+            if (rc == 0) {
+                o->mnRefCount = 1;
+                _ReadWriteBarrier();
+                o->Destroy(1);
+            }
         }
     }
 }
