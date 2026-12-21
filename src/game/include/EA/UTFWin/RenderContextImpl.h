@@ -30,7 +30,7 @@ class RenderContextImpl : public EA::UTFWin::RenderContext /* +0x0 */ {
   // UNDECLARABLE (names eastl::intrusive_list_iterator, which no header defines): eastl::intrusive_list_iterator<EA::UTFWin::DisplayListEntry, EA::UTFWin::DisplayListEntry const *, EA::UTFWin::DisplayListEntry const &> RenderCustom(eastl::intrusive_list_iterator<EA::UTFWin::DisplayListEntry, EA::UTFWin::DisplayListEntry const *, EA::UTFWin::DisplayListEntry const &>, bool); // dev only, protected
   void Render(EA::UTFWin::DisplayListEntry const *, bool);               // dev only
   void Render(eastl::intrusive_list<EA::UTFWin::DisplayListEntry> const &, EA::RectT<float> const &); // dev only
-  ~RenderContextImpl();                                                  // dev only
+  // retail: implicit destructor, none declared
 
  public:  // data (retail offsets)
   EA::UTFWin::IShader* mpShader;                               // 0x040 relaid

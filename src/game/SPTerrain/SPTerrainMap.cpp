@@ -1456,26 +1456,30 @@ float cTerrainEffectMapNormal::Test(const float* dir)
 {
     cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
     cTerrainMap<uint32_t>* normal = MapAsU32(mpMapSet, SP::kMapNormalizedNormal);
-    if (height == 0 || normal == 0)
+    if (height == NULL || normal == NULL)
         return 0.0f;
 
-    float k   = mpMapSet->mMaxHeight;
-    float mid = (mpMapSet->mBeachHeight + mpMapSet->mWaterHeight) * k;
-    float b   = mpMapSet->mMinCliffGradient;
+    cTerrainMapSet* set = mpMapSet;
+    float maxHeight = set->mMaxHeight;
+    _ReadWriteBarrier();
+    float lo = (set->mBeachHeight + set->mWaterHeight) * set->mMaxHeight;
+    float minCliff = set->mMinCliffGradient;
 
-    cCubeMapCoord r;
-    DirPtrToCube(dir, &r);
+    cCubeMapCoord uv;
+    DirPtrToCube(dir, &uv);
 
-    float v = normal->GetFloat(&r) * k;
-    if (b > v) {
-        float t = height->GetFloat(&r) * k;
-        if (mid < t)
-            return 1.0f;
-        return 0.0f;
+    float r1 = normal->GetFloat(&uv);
+    if (minCliff > r1 * maxHeight) {
+        float r2 = height->GetFloat(&uv);
+        float res;
+        if (lo < r2 * maxHeight)
+            res = 1.0f;
+        else
+            res = 0.0f;
+        return res;
     }
     return 0.0f;
 }
-
 // @ 0x00f6f7d0
 float cTerrainEffectMapNormal::GetRatio(const float* dir)
 {

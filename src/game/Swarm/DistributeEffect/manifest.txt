@@ -39,3 +39,4 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?Assign@SimVector58@@QAEPAU1@PAU1@@Z  00a87b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?Apply@SimOps@@QAEXPAX0@Z  00a870b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  _FUN_00a87fb0  00a87fb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?Resize@SimVector58@@QAEXI@Z  00a87e60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

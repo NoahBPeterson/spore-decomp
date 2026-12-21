@@ -1160,7 +1160,7 @@ struct Thread_s00922500 {
 unsigned GetThreadTime();                   // 0x0094d340
 void ThreadSleep(unsigned*);                 // 0x00921df0
 extern "C" __declspec(dllimport) int __stdcall ResumeThread(void*); // kernel32
-extern "C" unsigned long __cdecl _beginthreadex(void*, unsigned,
+extern "C" __declspec(dllimport) unsigned long __cdecl _beginthreadex(void*, unsigned,
     unsigned (__stdcall*)(void*), void*, unsigned, unsigned*);
 unsigned __stdcall EAThreadEntryPlain(void*);   // 0x00922e30
 unsigned __stdcall EAThreadEntryWrapped(void*); // 0x009230a0
@@ -1609,7 +1609,7 @@ unsigned __stdcall EAThreadEntryPlain(void* arg)
 // @ 0x00922f30
 void* Thread_s00922500::Start(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper)
 {
-    EAThreadDynamicData_s00922500* pOld = mpData;
+    EAThreadDynamicData_s00922500* const pOld = mpData;
     if (pOld != 0 && _InterlockedDecrement(&pOld->mnRefCount) == 0)
         FUN_00922da0(pOld);
     EAThreadDynamicData_s00922500* p = EAThreadDynamicData_s00922500::Alloc();
@@ -1621,49 +1621,50 @@ void* Thread_s00922500::Start(void* fn, void* arg, const ThreadParameters_s00922
         p->mpBeginThreadUserWrapper = 0;
         _InterlockedExchange(&p->mnRefCount, 0);
     }
+    else
+        p = 0;
     mpData = p;
-    _InterlockedExchangeAdd(&p->mnRefCount, 1);
-    _InterlockedExchangeAdd(&mpData->mnRefCount, 1);
-    p->mhThread = 0;
-    p->mpStartContext0 = fn;
-    p->mpStartContext1 = arg;
-    p->mpBeginThreadUserWrapper = wrapper;
-    unsigned stackSize = (params != 0) ? params->mnStackSize2 : 0;
-    mpData->mhThread = (void*)_beginthreadex(0, stackSize, EAThreadEntryPlain, mpData, 4,
+    _InterlockedIncrement(&mpData->mnRefCount);
+    _InterlockedIncrement(&mpData->mnRefCount);
+    mpData->mhThread = 0;
+    mpData->mpStartContext0 = fn;
+    mpData->mpStartContext1 = arg;
+    mpData->mpBeginThreadUserWrapper = wrapper;
+    mpData->mhThread = (void*)_beginthreadex(0, params != 0 ? params->mnStackSize2 : 0, EAThreadEntryPlain, mpData, 4,
                                              (unsigned*)&mpData->mnThreadId);
     if (mpData->mhThread != 0) {
         if (params != 0)
             SetName(params->mpName);
         mpData->mpStartContext2 = mpData->mhThread;
-        int proc = 0;
-        bool haveProcessor = false;
-        if (params != 0) {
-            if (params->mnPriority != 0)
-                SetPriority(params->mnPriority);
+        int proc;
+        if (params != 0 && params->mnPriority != 0)
+            SetPriority(params->mnPriority);
+        if (params != 0 && params->mnProcessor >= 0) {
             proc = params->mnProcessor;
-            if (proc >= 0) {
-                if (proc == _InterlockedExchangeAdd(&g_016688a0, 0))
-                    _InterlockedExchangeAdd(&g_016688a0, 1);
-                haveProcessor = true;
-            }
-        }
-        if (!haveProcessor) {
+            if (proc == _InterlockedExchangeAdd(&g_016688a0, 0))
+                _InterlockedIncrement(&g_016688a0);
+        } else {
             proc = (int)g_0154df60;
             if (proc < 0)
-                proc = _InterlockedExchangeAdd(&g_016688a0, 1) + 1;
+                proc = _InterlockedIncrement(&g_016688a0);
         }
         SetIdealProcessor(proc);
         ResumeThread(mpData->mhThread);
         return mpData->mhThread;
     }
-    if (_InterlockedDecrement(&mpData->mnRefCount) == 0)
-        FUN_00922da0(mpData);
-    if (_InterlockedDecrement(&mpData->mnRefCount) == 0)
-        FUN_00922da0(mpData);
+    {
+        EAThreadDynamicData_s00922500* const d = mpData;
+        if (_InterlockedDecrement(&d->mnRefCount) == 0)
+            FUN_00922da0(d);
+    }
+    {
+        EAThreadDynamicData_s00922500* const d = mpData;
+        if (_InterlockedDecrement(&d->mnRefCount) == 0)
+            FUN_00922da0(d);
+    }
     mpData = 0;
     return 0;
 }
-
 // @ 0x009230a0
 unsigned __stdcall EAThreadEntryWrapped(void* arg)
 {
@@ -2263,7 +2264,7 @@ int FUN_009267f0(uint32 v)
 }
 
 // interned-string pool
-extern "C" uint32 __fastcall FUN_00926190(void* self, int, const char* s);    // 0x00926190
+extern "C" uint32 __stdcall FUN_00926190(const char* s);    // 0x00926190
 extern "C" void   FUN_011e0744(void* dst, const char* s, uint32 count);       // 0x011e0744
 extern "C" char   DAT_013ec47c;                                                // 0x013ec47c
 extern "C" void*  FUN_006abeb0(uint32 size);                                  // 0x006abeb0
@@ -2297,7 +2298,7 @@ void* StringPool::Intern(const char* s)
         return 0;
     if (s[0] == '\0')
         return &DAT_013ec47c;
-    uint32 hash = FUN_00926190(this, 0, s);
+    uint32 hash = FUN_00926190(s);
     uint32 len = 0;
     do {
         ++len;
@@ -2311,7 +2312,7 @@ void* StringPool::Intern(const char* s)
     StrNode* node = *slot;
     StrNode* found = 0;
     while (node != 0) {
-        if (node->mHash == hash && Equals(s, (const char*)node->mpStr, len)) {
+        if (hash == node->mHash && Equals(s, (const char*)node->mpStr, len)) {
             found = node;
             break;
         }

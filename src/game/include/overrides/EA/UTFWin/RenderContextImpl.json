@@ -1,0 +1,12 @@
+{
+  "EA::UTFWin::RenderContextImpl": {
+    "decl_overrides": [
+      {
+        "decl": "~RenderContextImpl()",
+        "replace": "// retail: implicit destructor, none declared",
+        "evidence": "retail 0x009586f0 (WindowMgr::Plot, byte-exact) destroys its local RenderContextImpl inline, member by member (0x00952f80 on +0x7c, 0x00951ba0 on +0x58), with no ~RenderContextImpl call"
+      }
+    ],
+    "evidence": "declaration only: the implicit destructor; data layout unchanged"
+  }
+}

@@ -618,22 +618,30 @@ struct RBNode_s00a2_3360 {
     u32     key0;    // +0x10
     u32     key1;    // +0x14
 };
-struct Snd_s00a2_3360 {
-    u8    mPad00[0x10];   // +0x00 payload (not inspected by the sort)
-    SNode node;           // +0x10 { next, prev }
-    static Snd_s00a2_3360* FromNode(SNode* n) { return n ? (Snd_s00a2_3360*)((char*)n - 0x10) : 0; }
-    static SNode* ToNode(Snd_s00a2_3360* p) { return p ? (SNode*)((char*)p + 0x10) : 0; }
+struct SndHead_s00a2_3360 { u8 mPad00[0x10]; };   // payload (not inspected by the sort)
+struct Snd_s00a2_3360 : SndHead_s00a2_3360, SNode {   // the list links sit at +0x10
+    static Snd_s00a2_3360* FromNode(SNode* n) { return static_cast<Snd_s00a2_3360*>(n); }
+    static SNode* ToNode(Snd_s00a2_3360* p) { return p; }
 };
 typedef bool (__cdecl* CompareFn)(Snd_s00a2_3360*, Snd_s00a2_3360*);
+struct SndIter_s00a2_3360 {   // the list's iterator: passed by value as a class, not as a bare pointer
+    Snd_s00a2_3360* mpNode;
+    explicit SndIter_s00a2_3360(SNode* p) : mpNode(static_cast<Snd_s00a2_3360*>(p)) {}
+    SndIter_s00a2_3360(const SndIter_s00a2_3360& o) : mpNode(o.mpNode) {}
+    SndIter_s00a2_3360& operator++() { mpNode = static_cast<Snd_s00a2_3360*>(mpNode->next); return *this; }
+    SndIter_s00a2_3360& operator--() { mpNode = static_cast<Snd_s00a2_3360*>(mpNode->prev); return *this; }
+    bool operator!=(const SndIter_s00a2_3360& o) const { return mpNode != o.mpNode; }
+};
 struct ElemList {
     SNode anchor;                                               // +0x00 { next, prev }
     ElemList();                                                 // self-links the anchor
     ~ElemList();                                                // unlinks what is left
     void Assign(void* pCompare);                                // 0x00a24210 (merge sort)
-    Snd_s00a2_3360* begin() { return Snd_s00a2_3360::FromNode(anchor.next); }
+    SndIter_s00a2_3360 begin() { return SndIter_s00a2_3360(anchor.next); }
+    SndIter_s00a2_3360 end()   { return SndIter_s00a2_3360(&anchor); }
     // Out-of-slice intrusive-list helpers (the original passes the list in ecx).
-    void splice(Snd_s00a2_3360* pos, ElemList& x, Snd_s00a2_3360* first, Snd_s00a2_3360* last);  // 0x00a212b0
-    void spliceAll(Snd_s00a2_3360* pos, ElemList& x);                      // 0x00a21310
+    void splice(SndIter_s00a2_3360 position, ElemList& x, SndIter_s00a2_3360 first, SndIter_s00a2_3360 last);  // 0x00a212b0
+    void spliceAll(SndIter_s00a2_3360 position, ElemList& x);              // 0x00a21310
     void merge(ElemList& x, CompareFn pCompare);                // 0x00a22410
 };
 struct RBTree {
@@ -647,8 +655,7 @@ struct RBTree {
 };
 inline ElemList::ElemList()
 {
-    anchor.next = &anchor;
-    anchor.prev = &anchor;
+    anchor.next = anchor.prev = &anchor;
 }
 __forceinline ElemList::~ElemList()
 {
@@ -659,8 +666,8 @@ __forceinline ElemList::~ElemList()
         n->next = 0;
         n = next;
     }
-    anchor.next = 0;
     anchor.prev = 0;
+    anchor.next = 0;
 }
 struct Elem20 { u32 d0, d1, d2, d3; void* ref; };
 struct Mutex_s00a2_3360 {
@@ -5110,51 +5117,38 @@ void** __fastcall resetHead_00a21290(void** self)
 }
 
 // @ 0x00a212b0
-void __stdcall splice_00a212b0(void* dest, void* dummy, void* pos, void* last)
+void ElemList::splice(SndIter_s00a2_3360 position, ElemList& /*x*/, SndIter_s00a2_3360 first, SndIter_s00a2_3360 last)
 {
-    if (pos == last) return;
-    char* p1 = (char*)dest;
-    char* p3 = (char*)pos;
-    char* p4 = (char*)last;
-    unsigned lastLink = *(unsigned*)(p4 + 0x14);
-    char* q = (lastLink != 0) ? (char*)(lastLink - 0x10) : (char*)0;
-    char* piVar1 = q + 0x10;
-    unsigned esi = *(unsigned*)(p3 + 0x14);
-    char* ecx = p3 + 0x14;
-    *(unsigned*)(*(unsigned*)piVar1 + 4) = esi;
-    *(unsigned*)*(unsigned*)ecx = *(unsigned*)piVar1;
-    unsigned destHeadLink = *(unsigned*)(p1 + 0x14);
-    char* destHeadNode = (destHeadLink != 0) ? (char*)(destHeadLink - 0x10) : (char*)0;
-    *(unsigned*)(destHeadNode + 0x10) = (unsigned)(p3 + 0x10);
-    *(unsigned*)ecx = (unsigned)(destHeadNode + 0x10);
-    *(unsigned*)piVar1 = (unsigned)(p1 + 0x10);
-    *(unsigned*)(p1 + 0x14) = (unsigned)piVar1;
+    if (first != last) {
+        Snd_s00a2_3360& insertPrev = *first.mpNode;
+        Snd_s00a2_3360& insertNext = *static_cast<Snd_s00a2_3360*>(last.mpNode->prev);
+        // take [first, last) out of its list
+        insertNext.next->prev = insertPrev.prev;
+        insertPrev.prev->next = insertNext.next;
+        // and link it in front of position
+        Snd_s00a2_3360& next = *position.mpNode;
+        Snd_s00a2_3360& prev = *static_cast<Snd_s00a2_3360*>(next.prev);
+        prev.next       = &insertPrev;
+        insertPrev.prev = &prev;
+        insertNext.next = &next;
+        next.prev       = &insertNext;
+    }
 }
 
 // @ 0x00a21310
-void __stdcall erase_00a21310(void* dest, void* holder)
+void ElemList::spliceAll(SndIter_s00a2_3360 position, ElemList& x)
 {
-    char* eax_p = (char*)holder;
-    unsigned edx = *(unsigned*)eax_p;
-    if (edx == (unsigned)holder) return;
-    char* ecx_p = (char*)dest;
-    char* ebx_p = (char*)(ecx_p + 0x14);
-    unsigned c = *(unsigned*)ebx_p;
-    char* ebp_p = (c != 0) ? (char*)(c - 0x10) : (char*)0;
-    char* esi_0 = (edx != 0) ? (char*)(edx - 0x10) : (char*)0;
-    unsigned c2 = *(unsigned*)(eax_p + 4);
-    char* edi_p = (c2 != 0) ? (char*)(c2 - 0x10) : (char*)0;
-    char* edx2 = (esi_0 != 0) ? (char*)(esi_0 + 0x10) : (char*)0;
-    *(unsigned*)(ebp_p + 0x10) = (unsigned)edx2;
-    unsigned edx3 = (unsigned)dest;
-    char* ecx2 = (char*)(ebp_p + 0x10);
-    *(unsigned*)(esi_0 + 0x14) = (unsigned)ecx2;
-    char* ecx3 = (char*)(edi_p + 0x10);
-    edx3 += 0x10;
-    *(unsigned*)ecx3 = edx3;
-    *(unsigned*)ebx_p = (unsigned)ecx3;
-    *(unsigned*)eax_p = (unsigned)eax_p;
-    *(unsigned*)(eax_p + 4) = (unsigned)eax_p;
+    if (x.anchor.next != &x.anchor) {
+        Snd_s00a2_3360& next       = *position.mpNode;
+        Snd_s00a2_3360& prev       = *static_cast<Snd_s00a2_3360*>(next.prev);
+        Snd_s00a2_3360& insertPrev = *static_cast<Snd_s00a2_3360*>(x.anchor.next);
+        Snd_s00a2_3360& insertNext = *static_cast<Snd_s00a2_3360*>(x.anchor.prev);
+        prev.next       = &insertPrev;
+        insertPrev.prev = &prev;
+        insertNext.next = &next;
+        next.prev       = &insertNext;
+        x.anchor.prev = x.anchor.next = &x.anchor;
+    }
 }
 
 // @ 0x00a21390
@@ -6332,31 +6326,26 @@ PHIter_a23db0 PHTable::DoErase(PHIter_a23db0 i)
 // @ 0x00a24210
 void ElemList::Assign(void* pCompare)
 {
-    if (Snd_s00a2_3360::ToNode(Snd_s00a2_3360::FromNode(anchor.next)) == &anchor)
-        return;                                      // empty list
-    Snd_s00a2_3360* first = Snd_s00a2_3360::FromNode(anchor.next);
-    if (first == Snd_s00a2_3360::FromNode(anchor.prev))
-        return;                                      // single element
+    // two elements or more
+    if (static_cast<Snd_s00a2_3360*>(anchor.next) != &anchor
+        && static_cast<Snd_s00a2_3360*>(anchor.next) != static_cast<Snd_s00a2_3360*>(anchor.prev)) {
+        ElemList leftList;
+        ElemList rightList;
 
-    ElemList a, b;
+        // walk from both ends to find the middle
+        SndIter_s00a2_3360 mid(begin()), tail(end());
+        while (mid != tail && ++mid != tail)
+            --tail;
 
-    // Middle walk: `mid` advances from the front while `end` retreats from the
-    // anchor, so [first, mid) holds ceil(n/2) elements and [mid, end) the rest.
-    Snd_s00a2_3360* mid = first;
-    Snd_s00a2_3360* end = Snd_s00a2_3360::FromNode(&anchor);
-    while (mid != end) {
-        mid = Snd_s00a2_3360::FromNode(mid->node.next);
-        if (mid == end)
-            break;
-        end = Snd_s00a2_3360::FromNode(end->node.prev);
+        leftList.splice(leftList.begin(), *this, begin(), mid);
+        rightList.spliceAll(rightList.begin(), *this);
+
+        leftList.Assign(pCompare);
+        rightList.Assign(pCompare);
+
+        spliceAll(begin(), leftList);
+        merge(rightList, (CompareFn)pCompare);
     }
-
-    b.splice(b.begin(), *this, first, mid);          // b = first half
-    a.spliceAll(a.begin(), *this);                   // a = second half
-    b.Assign(pCompare);
-    a.Assign(pCompare);
-    this->spliceAll(this->begin(), b);               // this = sorted first half
-    this->merge(a, (CompareFn)pCompare);             // + the sorted second half
 }
 
 // @ 0x00a243e0

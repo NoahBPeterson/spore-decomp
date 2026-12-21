@@ -25,7 +25,7 @@ namespace UTFWin {
 class Draw2DInternal : public EA::UTFWin::Draw2D /* +0x0 */ {
  public:
   // vtable retail address unknown ((retail vtable not located)): 25 slots by layout override, inherited from EA::UTFWin::Draw2D; 23 dev slots
-  virtual ~Draw2DInternal();                                             // slot 0, (no retail slot), dtor body dev only
+  // virtual ~Draw2DInternal(); // inherited from EA::UTFWin::Draw2D (0x00951ba0)
   virtual void SetColor(unsigned int);                                   // slot 1, (no retail slot), inherited from EA::UTFWin::Draw2D
   virtual unsigned int GetColor();                                       // slot 2, (no retail slot), inherited from EA::UTFWin::Draw2D
   virtual bool GetClip(EA::RectT<float> &);                              // slot 3, (no retail slot), inherited from EA::UTFWin::Draw2D

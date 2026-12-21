@@ -3160,38 +3160,34 @@ void FUN_0079a9d0(VecIter_a9d0 first, unsigned n, const Vec_a9d0& value)
 }
 
 // @ 0x0079ab90
-void FUN_0079ab90(int param_1, int param_2, int param_3, int param_4)
+int FUN_0079ab90(int kind, int type, int source, int value)
 {
-    int iVar1;
-    iVar1 = 0;
-    switch (param_1 - iVar1) {
+    int node = 0;
+    switch (kind) {
     case 0:
-        iVar1 = FUN_0079a630(param_2, param_3);
+        node = FUN_0079a630(type, source);
         break;
     case 1:
-        iVar1 = FUN_0079a630(param_2, param_3);
-        switch (param_2) {
+        node = FUN_0079a630(type, source);
+        switch (type) {
         case 0:
-            *(int *)(iVar1 + 0x1c) = 0;
+            *(int *)(node + 0x1c) = 0;
             break;
         case 1:
-            *(int *)(iVar1 + 0x1c) = 0;
+            *(int *)(node + 0x1c) = 0;
             break;
         case 2:
-            *(int *)(iVar1 + 0x28) = 0;
+            *(int *)(node + 0x28) = 0;
             break;
         }
         break;
     case 2:
-        iVar1 = FUN_0079a5a0(param_2, param_3);
-        break;
-    default:
+        node = FUN_0079a5a0(type, source);
         break;
     }
-    if (iVar1 != 0) {
-        *(int *)(iVar1 + 8) = param_4;
-    }
-    return;
+    if (node != 0)
+        *(int *)(node + 8) = value;
+    return node;
 }
 
 // @ 0x0079ac70

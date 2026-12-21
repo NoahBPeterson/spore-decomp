@@ -870,7 +870,7 @@ class RandomLinearCongruential_s004b6870 { public:
     double RandomDoubleUniform();                                // 0x9360d0
 };
 extern RandomLinearCongruential_s004b6870 g_1601760;
-float __cdecl FUN_004b8900(RandomLinearCongruential_s004b6870&, double, double);
+double __cdecl FUN_004b8900(RandomLinearCongruential_s004b6870& rng, double lo, double hi);   // a number in [lo, hi]
 
 namespace eastl {
 class allocator_s004b6870 { public: allocator_s004b6870() {} };
@@ -1421,15 +1421,14 @@ SwatchMessage::SwatchMessage() : MessageHeader(0x213, sizeof(SwatchRows))
 }
 
 // @ 0x4b8900
-double FUN_004b8900_Rng(void* rng, double lo, double hi)
+double FUN_004b8900(RandomLinearCongruential_s004b6870& rng, double lo, double hi)
 {
-    double v = EA_RandomDoubleUniform(rng) * (hi - lo) + lo;
-    if (v < hi) {
-        if (v >= lo)
-            return v;
+    double v = (hi - lo) * rng.RandomDoubleUniform() + lo;
+    if (v >= hi)
+        return hi;
+    if (lo > v)
         return lo;
-    }
-    return hi;
+    return v;
 }
 
 struct ModelTypeObj {
