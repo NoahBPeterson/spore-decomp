@@ -726,38 +726,6 @@ bool __cdecl ForEachFlagEntry(void* stream, const cFlagGrid* grid)
     return true;
 }
 
-// @ 0x01044f80
-void __thiscall cBitVector::InsertAtFront(uint32_t count, uint32_t value)
-{
-    uint32_t used = (uint32_t)(mpEnd - mpBegin);
-    uint32_t newSize = used + 1 + count;
-    uint32_t* dst;
-    if (mCapacity > newSize * 2) {
-        dst = mpData + (mCapacity - newSize) / 2 + (value ? count : 0);
-        if (dst < mpBegin)
-            MemCopy(dst, mpBegin, (used + 1) * 4);
-        else
-            MemMove(dst + (newSize - (used + 1)), mpBegin, (used + 1) * 4);
-    } else {
-        uint32_t capacity = (mCapacity > count ? mCapacity : count) + mCapacity + 2;
-        uint32_t* data = (uint32_t*)MemAlloc(capacity * 4, &gAllocatorTag, 0, 0,
-                                             &gAllocatorFile, 0xd1);
-        dst = data + (mpBegin - mpData) + (value ? count : 0);
-        if (mpData)
-            MemCopy(dst, mpBegin, (used + 1) * 4);
-        if (mpData)
-            MemFreeArray(mpData);
-        mpData = data;
-        mCapacity = capacity;
-    }
-    mpBegin = dst;
-    mFirstValue = *dst;
-    mFirstCap = mFirstValue + 0x100;
-    mpEnd = dst + used;
-    mLastValue = *mpEnd;
-    mLastCap = mLastValue + 0x100;
-}
-
 // @ 0x010450b0
 SharedRefBlock* __stdcall AllocSharedRef(const SharedRefSrc* source)
 {
@@ -814,3 +782,152 @@ uint32_t cStarMap::FindEntryByLongId(uint32_t key, uint32_t lo, uint32_t hi)
 }
 
 } // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x01044f80: the same code as 0x0060d3c0, for the type used here.
+// ---------------------------------------------------------------------------
+void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+namespace port_01044f80 {
+namespace SP {
+namespace SP {
+namespace Pollen {
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // E8 call (0x011e0744)
+}
+}
+}
+namespace SP {
+namespace SP {
+namespace Pollen {
+namespace EA {
+namespace IO {
+class IStream_s0060_c780 {
+ public:
+  IStream_s0060_c780() {}
+  virtual ~IStream_s0060_c780() {}
+  virtual int AddRef();
+  virtual int Release();
+  virtual uint32_t GetType() const;
+  virtual int GetAccessFlags() const;
+  virtual int GetState() const;
+  virtual bool Close();
+  virtual uint32_t GetSize() const;       // +0x1c
+  virtual bool SetSize(uint32_t size);
+  virtual int GetPosition(int positionType) const;  // +0x24
+  virtual bool SetPosition(int position, int positionType);  // +0x28
+  virtual uint32_t GetAvailable() const;  // +0x2c
+  virtual uint32_t Read(void* pData, uint32_t nSize);
+  virtual bool Flush();
+  virtual bool Write(const void* pData, uint32_t nSize);  // +0x38
+};
+}
+}
+}
+}
+}
+namespace SP {
+namespace SP {
+namespace Pollen {
+namespace StreamDeque {
+using EA::IO::IStream_s0060_c780;
+struct StreamPtr {
+  IStream_s0060_c780* mpObject;
+  ~StreamPtr() {
+    if (mpObject) mpObject->Release();
+  }
+  StreamPtr& operator=(const StreamPtr& x) {
+    IStream_s0060_c780* const pObject = x.mpObject;
+    IStream_s0060_c780* const pTemp = mpObject;
+    if (pObject != pTemp) {
+      if (pObject) pObject->AddRef();
+      mpObject = pObject;
+      if (pTemp) pTemp->Release();
+    }
+    return *this;
+  }
+};
+struct Iterator {
+  StreamPtr* mpCurrent;
+  StreamPtr* mpBegin;
+  StreamPtr* mpEnd;
+  StreamPtr** mpCurrentArrayPtr;
+  enum { kSubarraySize = 64 };
+  Iterator& operator++() {
+    ++mpCurrent;
+    if (mpCurrent == mpEnd) {
+      ++mpCurrentArrayPtr;
+      mpBegin = *mpCurrentArrayPtr;
+      mpEnd = mpBegin + kSubarraySize;
+      mpCurrent = mpBegin;
+    }
+    return *this;
+  }
+  Iterator& operator--() {
+    if (mpCurrent == mpBegin) {
+      --mpCurrentArrayPtr;
+      mpBegin = *mpCurrentArrayPtr;
+      mpEnd = mpBegin + kSubarraySize;
+      mpCurrent = mpEnd;
+    }
+    --mpCurrent;
+    return *this;
+  }
+  void SetSubarray(StreamPtr** pArrayPtr) {
+    mpCurrentArrayPtr = pArrayPtr;
+    mpBegin = *pArrayPtr;
+    mpEnd = mpBegin + kSubarraySize;
+  }
+};
+enum Side { kSideFront, kSideBack };
+template <typename T>
+inline const T& max_alt(const T& a, const T& b) { return a < b ? b : a; }
+#define USED_PTR_SPACE ((unsigned int)((char*)mItEnd.mpCurrentArrayPtr - (char*)mItBegin.mpCurrentArrayPtr) + sizeof(void*))
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
+struct DequeBase {
+  StreamPtr** mpPtrArray;    // +0x0
+  unsigned int mnPtrArraySize;  // +0x4
+  Iterator mItBegin;         // +0x8
+  Iterator mItEnd;           // +0x18
+
+  void DoFreeSubarray(StreamPtr* p) {
+    if (p) operator delete[](p);
+  }
+  __forceinline void DoDestroyRange(StreamPtr* pBegin, StreamPtr* const& pEnd) {
+    for (; pBegin < pEnd; ++pBegin) pBegin->~StreamPtr();
+  }
+  void DoReallocPtrArray(unsigned int nAdditionalCapacity, Side allocationSide);
+};
+
+// @ 0x01044f80
+void DequeBase::DoReallocPtrArray(unsigned int nAdditionalCapacity, Side allocationSide)
+{
+  const unsigned int nUsedPtrCount = (unsigned int)(mItEnd.mpCurrentArrayPtr - mItBegin.mpCurrentArrayPtr) + 1;
+  const unsigned int nRequiredPtrSpace = nUsedPtrCount + nAdditionalCapacity;
+  StreamPtr** pPtrArrayBegin;
+  if (mnPtrArraySize <= nRequiredPtrSpace * 2) {
+    const unsigned int nNewPtrArraySize = mnPtrArraySize + max_alt(mnPtrArraySize, nAdditionalCapacity) + 2;
+    StreamPtr** const pNewPtrArray =
+        (StreamPtr**)operator new[](nNewPtrArraySize * sizeof(void*), "Editor", 0, 0, "EASTL/allocator.h", 0xd1);
+    StreamPtr** pBegin = mItBegin.mpCurrentArrayPtr;
+    StreamPtr** pOld = mpPtrArray;
+    int nFront = ((char*)pBegin - (char*)pOld) >> 2;
+    pPtrArrayBegin = pNewPtrArray + (nFront + ((allocationSide == kSideFront) ? nAdditionalCapacity : 0));
+    if (pOld) memcpy(pPtrArrayBegin, pBegin, USED_PTR_SPACE);
+    if (mpPtrArray) operator delete[](mpPtrArray);
+    mpPtrArray = pNewPtrArray;
+    mnPtrArraySize = nNewPtrArraySize;
+  } else {
+    pPtrArrayBegin = mpPtrArray + (((mnPtrArraySize - nRequiredPtrSpace) >> 1) +
+                                   ((allocationSide == kSideFront) ? nAdditionalCapacity : 0));
+    if (pPtrArrayBegin < mItBegin.mpCurrentArrayPtr)
+      memcpy(pPtrArrayBegin, mItBegin.mpCurrentArrayPtr, USED_PTR_SPACE);
+    else
+      memmove(pPtrArrayBegin + (nUsedPtrCount - ((int)USED_PTR_SPACE >> 2)), mItBegin.mpCurrentArrayPtr, USED_PTR_SPACE);
+  }
+  mItBegin.SetSubarray(pPtrArrayBegin);
+  mItEnd.SetSubarray((pPtrArrayBegin + nUsedPtrCount) - 1);
+}
+}
+}
+}
+}
+}  // namespace port_01044f80
