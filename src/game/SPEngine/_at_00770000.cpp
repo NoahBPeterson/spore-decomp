@@ -781,13 +781,8 @@ struct SlotVecC { SlotEntry** mpBegin; SlotEntry** mpEnd; SlotEntry** mpCap; Slo
 struct BKey { uint32_t key[2]; uint16_t mode; uint16_t pad; BKey() { key[0] = 0xffffffff; key[1] = 0xffffffff; mode = 0; } };
 struct BVec { float v[4]; BVec(float x, float y, float z, float w) { v[0] = x; v[1] = y; v[2] = z; v[3] = w; } explicit BVec(float f) { v[0] = f; v[1] = f; v[2] = f; v[3] = f; } float& operator[](int i) { return v[i]; } };
 struct BGapC {
-    struct BB : BKey { BVec vec; uint8_t flagA; uint8_t flagB; uint16_t pad2; BB() : vec(DAT_01485720) { flagA = 0; flagB = 0; } } b;
+    struct BB : BKey { BVec vec; uint8_t flagA; uint8_t flagB; uint16_t pad2; BB() : vec(1.0f) { flagA = 0; flagB = 0; } } b;
 };
-// cShaderPreviewB keeps the named globals until its last schedule difference is solved (a literal 1.0f/2.0f is
-// what cShaderPreviewA matched with; unmatched_check cannot pair a literal with retail's pooled address)
-struct TexHashD { uint32_t pad0; void* mpBuckets; uint32_t mnBuckets; uint32_t mnCount; float mfLoad; float mfGrow; uint32_t mnRehash; uint32_t pad1;
-    int* Find(const ResKey* key) { return ((TexHash*)this)->Find(key); }
-    TexHashD() { mfLoad = DAT_01485720; mfGrow = g_two; mnRehash = 0; mnBuckets = 1; mpBuckets = g_emptyBuckets; mnCount = 0; mnRehash = 0; } };
 struct RehashPolicyC { float mfMaxLoadFactor, mfGrowthFactor; uint32_t mnNextResize; RehashPolicyC(float f = 1.0f) : mfMaxLoadFactor(f), mfGrowthFactor(2.0f), mnNextResize(0) {} }; struct TexHashC { uint32_t pad0; void* mpBuckets; uint32_t mnBuckets; uint32_t mnCount; RehashPolicyC rp; uint32_t pad1; int* Find(const ResKey* key) { return ((TexHash*)this)->Find(key); }  TexHashC() : rp() { mnBuckets = 1; mpBuckets = g_emptyBuckets; mnCount = 0; rp.mnNextResize = 0; } };
 struct TexPtrVecC : TexPtrVec { TexPtrVecC() { mpBegin = 0; mpEnd = 0; mpCap = 0; } };
 struct AGapC {
@@ -842,7 +837,7 @@ struct cShaderPreviewB : cRefObjBase, cListenerBase {
     SlotVecC slots;                       // +0x10c
     uint32_t pad118[2];
     BGapC    g;                           // +0x120
-    TexHashD hash;                        // +0x140
+    TexHashC hash;                        // +0x140
     TexPtrVecC texVec;                    // +0x160
     cShaderBase* Base() { return (cShaderBase*)this; }
     void BaseInit() { Base()->BaseInit(); }
