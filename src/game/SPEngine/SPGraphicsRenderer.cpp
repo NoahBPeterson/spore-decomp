@@ -18,6 +18,11 @@
 #include "SP/cRenderStats.h"
 #include "SP/cRenderer.h"
 #include "EA/Variant.h"
+#include "rw/oldanimation/Controller.h"
+#include "rw/BaseResourceDescriptor.h"
+#include "rw/ResourceDescriptor.h"
+#include "SP/cJob.h"
+#include "SP/MeshDataFunctions.h"
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
@@ -1131,6 +1136,22 @@ RefElementIter_0075ef80<RefElement_0075ef80> __cdecl UninitCopyRefs_0075ef80(Ref
     return current;
 }
 
+// Declarations the functions below use (from _at_00750000.cpp).
+// ---- items of slice s0075f020 ----
+void FUN_0075eda0();
+
+// ---- items of slice s0075f7d0 ----
+struct RenderJobList {
+    void* erase(void* pos);          // 0x0075f3f0
+    void* erase_thunk(void* pos);    // 0x0075f7d0
+};
+
+// @ 0x0075f020
+void FUN_0075f020()
+{
+    FUN_0075eda0();
+}
+
 // @ 0x0075f030
 bool RegisterRenderProperties()
 {
@@ -1206,6 +1227,12 @@ void* __stdcall AllocElemArray(unsigned count, void* dst, void* src)
     _ReadWriteBarrier();
     ConstructElemArray(&count, dst, src, mem, count);
     return mem;
+}
+
+// @ 0x0075f7d0
+void* RenderJobList::erase_thunk(void* pos)
+{
+    return erase(pos);
 }
 
 // @ 0x0075f7e0
