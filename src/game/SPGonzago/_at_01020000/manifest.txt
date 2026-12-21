@@ -1,5 +1,4 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_01020000.cpp  ?FUN_01021140@@YA_NPAX0@Z  01021140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01020000.cpp  _f0102f820  0102f820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01020000.cpp  ?f0102f8c0@cSPSpaceEconomyTuning@@QAEMH@Z  0102f8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01020000.cpp  ?AdvanceBackgroundSim@@YAXH@Z  01022920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -23,3 +23,4 @@
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021bb0@@YAXPAUHeapRef@@HHHU1@P6AHHH@Z@Z  01021bb0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021ca0@@YAXPAUHeapRef@@0P6AHHH@Z@Z  01021ca0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021e00@@YAXPAUHeapRef@@0P6AHHH@Z@Z  01021e00  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021140@@YA_NPAX0@Z  01021140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

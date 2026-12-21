@@ -288,15 +288,6 @@ struct cSPSpaceEconomyTuning {
     float f0102f8c0(int index);                           // 0x0102f8c0
     int   f0102f8d0(cEmpire* e, float* out);              // 0x0102f8d0
 };
-// ---- items of slice s0102f0d0 end
-
-// @ 0x01021140
-bool __cdecl FUN_01021140(void* a, void* b)
-{
-    float va = FUN_00c70e20(a, 2);
-    float vb = FUN_00c70e20(b, 2);
-    return vb > va;
-}
 
 // @ 0x010225d0
 void SimulateBackground(void* pStar, int32_t nDelta)
