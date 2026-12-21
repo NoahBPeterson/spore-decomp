@@ -131,17 +131,6 @@ struct FadeController {
     void FinishFade();     // 004341C0
 };
 
-// @ 0x00434120
-void FadeController::Stop()
-{
-    time = kZero;
-    if (handle.get()) {
-        handle->Stop(0);
-        handle.reset(0);
-    }
-    fadingOut = 1;
-}
-
 struct Property {
     uint8_t  pad[0x12];
     uint16_t type;
