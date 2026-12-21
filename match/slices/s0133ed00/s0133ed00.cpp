@@ -72,29 +72,6 @@ void FUN_0133ed00()
          0x692ca0, 0xb04e00, 0xc761c0, 0xc2e4e0, 0x692fb0, 0xb1fbf0, 0xeafe40);
 }
 
-// @ 0x013413f0
-void FUN_013413f0()
-{
-    ATTR(s_exploreAttrs[0], "mExploreMissionState", 0x3852454, 0x1f0,
-         0x692ca0, 0x572810, 0x572840, 0x692ff0, 0x694ee0, 0xb1fbf0, 0x57cde0);
-    ATTR(s_exploreAttrs[1], "mVisitCities", 0x3852455, 0x1f4,
-         0x692ca0, 0xac8750, 0xac8780, 0x693090, 0x694fa0, 0xb1fbf0, 0x57ce00);
-    ATTR(s_exploreAttrs[2], "mVisitRadius", 0x3852456, 0x1f8,
-         0x692ca0, 0x572810, 0xac88f0, 0x6930b0, 0x694fc0, 0xb1fbf0, 0xacbb80);
-    ATTR(s_exploreAttrs[3], "mNumVisitedCities", 0x3852457, 0x208,
-         0x692ca0, 0x572810, 0x572840, 0x692ff0, 0x694ee0, 0xb1fbf0, 0x57cde0);
-    ATTR(s_exploreAttrs[4], "mCityVisitInfosInitialized", 0x3852459, 0x210,
-         0x692ca0, 0xac8750, 0xac8780, 0x693090, 0x694fa0, 0xb1fbf0, 0x57ce00);
-    ATTR(s_exploreAttrs[5], "mEffectHeight", 0x3852460, 0x1fc,
-         0x692ca0, 0x572810, 0xac88f0, 0x6930b0, 0x694fc0, 0xb1fbf0, 0xacbb80);
-    ATTR(s_exploreAttrs[6], "mNumCitiesToVisit", 0x3852461, 0x204,
-         0x692ca0, 0x572810, 0x572840, 0x692ff0, 0x694ee0, 0xb1fbf0, 0x57cde0);
-    ATTR(s_exploreAttrs[7], "mExploreType", 0x3852462, 0x20c,
-         0x692ca0, 0x572810, 0x572840, 0x693090, 0x694f00, 0xb1fbf0, 0x675ca0);
-    ATTR(s_exploreAttrs[8], "mCityVisitInfos", 0x3852463, 0x214,
-         0x692ca0, 0xc51630, 0xc50e00, 0xc2e4e0, 0x692fb0, 0xb1fbf0, 0xc51440);
-}
-
 // @ 0x01342770
 void FUN_01342770()
 {
@@ -260,3 +237,113 @@ void InitMissionEradicateAttributes()
 }
 }
 }  // namespace port_01340070
+
+// ---------------------------------------------------------------------------
+// 0x013413f0: dynamic initializer of a serializer attribute table (9 Simulator::Attribute records, 0x3c bytes each, at 0x01575978).
+// Each record is built in one reused stack temporary and copied into the table. Row data read off the retail initializer.
+// ---------------------------------------------------------------------------
+namespace attr_013413f0 {
+namespace eastl { struct string8; }
+typedef eastl::string8 string8;
+typedef unsigned int uint32_t;
+namespace Simulator {
+class ISerializerReadStream;
+class ISerializerWriteStream;
+struct Attribute;
+typedef bool  (*ReadFunction_t)(ISerializerReadStream*, void*);
+typedef bool  (*WriteFunction_t)(ISerializerWriteStream*, void*);
+typedef void  (*ReadTextFunction_t)(const string8&, void*);
+typedef void  (*WriteTextFunction_t)(char*, void*);
+typedef bool  (*ValidateFunction_t)();
+typedef bool  (*ToXmlFunction_t)(void*, const char*, int);
+typedef void* (*OffsetFunction_t)(Attribute*);
+typedef void  (*SetDefaultFunction_t)(Attribute*);
+void* DefaultOffset(Attribute* pAttr);   // 0x00692ca0: pAttr->pCurrentObject + pAttr->offset
+struct Attribute
+{
+    // Member attribute: offset is relative to the current object.
+    Attribute(const char* pName, uint32_t nID, uint32_t nOffset,
+              ReadFunction_t pRead, WriteFunction_t pWrite,
+              ReadTextFunction_t pReadText, WriteTextFunction_t pWriteText,
+              ValidateFunction_t pValidate, ToXmlFunction_t pToXml,
+              SetDefaultFunction_t pSetDefault = 0)
+    {
+        name = pName;
+        id = nID;
+        pCurrentObject = 0;
+        setDefaultFunction = pSetDefault;
+        offsetFunction = DefaultOffset;
+        readFunction = pRead;
+        writeFunction = pWrite;
+        readTextFunction = pReadText;
+        writeTextFunction = pWriteText;
+        validateFunction = pValidate;
+        toXmlFunction = pToXml;
+        offset = nOffset;
+    }
+
+    /* 00h */ const char* name;
+    /* 04h */ uint32_t id;
+    /* 08h */ uint32_t offset;
+    /* 0Ch */ int field_0C;   // not initialized
+    /* 10h */ int field_10;   // not initialized
+    /* 14h */ int field_14;   // not initialized
+    /* 18h */ void* pCurrentObject;
+    /* 1Ch */ SetDefaultFunction_t setDefaultFunction;
+    /* 20h */ OffsetFunction_t offsetFunction;
+    /* 24h */ ReadFunction_t readFunction;
+    /* 28h */ WriteFunction_t writeFunction;
+    /* 2Ch */ ReadTextFunction_t readTextFunction;
+    /* 30h */ WriteTextFunction_t writeTextFunction;
+    /* 34h */ ValidateFunction_t validateFunction;
+    /* 38h */ ToXmlFunction_t toXmlFunction;
+};
+// The callbacks are outside this slice and are declared by address. A template marks one address shared by the
+// instances of several attribute types (folded by the linker).
+template<int kType> bool Read_00572810(ISerializerReadStream* pStream, void* pData);   // 0x00572810 (3 instances folded by the linker)
+bool Read_00ac8750(ISerializerReadStream* pStream, void* pData);   // 0x00ac8750
+bool Read_00c51630(ISerializerReadStream* pStream, void* pData);   // 0x00c51630
+template<int kType> bool Write_00572840(ISerializerWriteStream* pStream, void* pData);   // 0x00572840 (2 instances folded by the linker)
+bool Write_00ac8780(ISerializerWriteStream* pStream, void* pData);   // 0x00ac8780
+bool Write_00ac88f0(ISerializerWriteStream* pStream, void* pData);   // 0x00ac88f0
+bool Write_00c50e00(ISerializerWriteStream* pStream, void* pData);   // 0x00c50e00
+void ReadText_00692ff0(const string8& text, void* pData);   // 0x00692ff0
+template<int kType> void ReadText_00693090(const string8& text, void* pData);   // 0x00693090 (2 instances folded by the linker)
+void ReadText_006930b0(const string8& text, void* pData);   // 0x006930b0
+void ReadText_00c2e4e0(const string8& text, void* pData);   // 0x00c2e4e0
+void WriteText_00692fb0(char* pBuffer, void* pData);   // 0x00692fb0
+void WriteText_00694ee0(char* pBuffer, void* pData);   // 0x00694ee0
+void WriteText_00694f00(char* pBuffer, void* pData);   // 0x00694f00
+void WriteText_00694fa0(char* pBuffer, void* pData);   // 0x00694fa0
+void WriteText_00694fc0(char* pBuffer, void* pData);   // 0x00694fc0
+template<int kType> bool Validate_00b1fbf0();   // 0x00b1fbf0 (5 instances folded by the linker)
+bool ToXml_0057cde0(void* pData, const char* pName, int depth);   // 0x0057cde0
+bool ToXml_0057ce00(void* pData, const char* pName, int depth);   // 0x0057ce00
+bool ToXml_00675ca0(void* pData, const char* pName, int depth);   // 0x00675ca0
+bool ToXml_00acbb80(void* pData, const char* pName, int depth);   // 0x00acbb80
+bool ToXml_00c51440(void* pData, const char* pName, int depth);   // 0x00c51440
+struct AttrSlot { uint32_t d[15]; };
+extern AttrSlot MissionExplore_sAttributes[9];   // 0x01575978
+// One macro per attribute type: its read, write, readText, writeText, validate and toXml callbacks.
+#define ATTR_TYPE_0 Read_00572810<0>, Write_00572840<0>, ReadText_00692ff0, WriteText_00694ee0, Validate_00b1fbf0<0>, ToXml_0057cde0
+#define ATTR_TYPE_1 Read_00ac8750, Write_00ac8780, ReadText_00693090<0>, WriteText_00694fa0, Validate_00b1fbf0<1>, ToXml_0057ce00
+#define ATTR_TYPE_2 Read_00572810<1>, Write_00ac88f0, ReadText_006930b0, WriteText_00694fc0, Validate_00b1fbf0<2>, ToXml_00acbb80
+#define ATTR_TYPE_3 Read_00572810<2>, Write_00572840<1>, ReadText_00693090<1>, WriteText_00694f00, Validate_00b1fbf0<3>, ToXml_00675ca0
+#define ATTR_TYPE_4 Read_00c51630, Write_00c50e00, ReadText_00c2e4e0, WriteText_00692fb0, Validate_00b1fbf0<4>, ToXml_00c51440
+#define ADD_TO(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&(TABLE)[IDX] = a; }
+
+// @ 0x013413f0
+void InitMissionExploreAttributes()
+{
+    ADD_TO(MissionExplore_sAttributes, 0, "mExploreMissionState", 0x03852454, 0x1f0, ATTR_TYPE_0)
+    ADD_TO(MissionExplore_sAttributes, 1, "mVisitCities", 0x03852455, 0x1f4, ATTR_TYPE_1)
+    ADD_TO(MissionExplore_sAttributes, 2, "mVisitRadius", 0x03852456, 0x1f8, ATTR_TYPE_2)
+    ADD_TO(MissionExplore_sAttributes, 3, "mNumVisitedCities", 0x03852457, 0x208, ATTR_TYPE_0)
+    ADD_TO(MissionExplore_sAttributes, 4, "mCityVisitInfosInitialized", 0x03852459, 0x210, ATTR_TYPE_1)
+    ADD_TO(MissionExplore_sAttributes, 5, "mEffectHeight", 0x03852460, 0x1fc, ATTR_TYPE_2)
+    ADD_TO(MissionExplore_sAttributes, 6, "mNumCitiesToVisit", 0x03852461, 0x204, ATTR_TYPE_0)
+    ADD_TO(MissionExplore_sAttributes, 7, "mExploreType", 0x03852462, 0x20c, ATTR_TYPE_3)
+    ADD_TO(MissionExplore_sAttributes, 8, "mCityVisitInfos", 0x03852463, 0x214, ATTR_TYPE_4)
+}
+}
+}  // namespace attr_013413f0
