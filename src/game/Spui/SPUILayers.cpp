@@ -991,42 +991,114 @@ void cSPUILayerManager::DrawLayerObjects(EA::UTFWin::WindowMgr* mgr, int layer, 
     FUN_0082e4b0(0);
 }
 
-// @ 0x0080e850
-LayeredObject* LayeredObject::ctor()
-{
-    mRefCount = 0;
-    mVtbl = sVtblLayeredObject;
-    mpViewer = 0;
-    mpWindow = 0;
-    mpWinProc = 0;
-    mModels.mpBegin = 0;
-    mModels.mpEnd = 0;
-    mModels.mpCap = 0;
-    mpExtra28 = 0;
-    mModelTransform.mModificationCount = 0;
-    mModelTransform.mFlags = 0;
-    mModelTransform.mTranslation.x = 0.0f;
-    mModelTransform.mTranslation.y = 0.0f;
-    mModelTransform.mTranslation.z = 0.0f;
-    mModelTransform.mScale = 1.0f;
-    mLastRect.mLeft = 0.0f;
-    mLastRect.mTop = 0.0f;
-    mLastRect.mRight = 0.0f;
-    mLastRect.mBottom = 0.0f;
-    mbAttached = 0;
-    mbAutoUpdate = 0;
-    mbOnlyUpdateViewport = 0;
-    mbRenderModel = 0;
-    mbApplyWindowColor = 1;
-    mpViewer = static_cast<cViewer*>(operator new[](sizeof(cViewer), "UI/cSPUILayeredObject/cViewer", 0, 0, 0, 0));
-    if (mpViewer) ViewerCtor(mpViewer);
-    ViewerInit(mpViewer, 0, 0);
-    ObjectWinProc* wp = static_cast<ObjectWinProc*>(operator new[](sizeof(ObjectWinProc), "UI/cObjectWindowWinProc", 0, 0, 0, 0));
-    if (wp) {
-        wp->mpOwner = this;
+// The layered object as a real class: a counted base, members that construct themselves (a vector, the model
+// transform, the last rectangle), a viewer made in the constructor and a counted pointer to its window procedure.
+struct LayerVec3Data_0080e850 { float x, y, z; };
+extern LayerVec3Data_0080e850 gLayerOrigin_0080e850;        // 0x0164cd08
+struct LayerMatrix_0080e850 {
+    float m[9];
+    LayerMatrix_0080e850(const LayerMatrix_0080e850& other);   // 0x0041cb40
+};
+extern LayerMatrix_0080e850 gLayerIdentity_0080e850;       // 0x0164ce30
+struct LayerVec3_0080e850 {
+    float x, y, z;
+    LayerVec3_0080e850(const LayerVec3Data_0080e850& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct LayerTransform_0080e850 {            // 0x38 bytes
+    uint16_t mFlags;
+    uint16_t mModCount;
+    LayerVec3_0080e850 mOffset;
+    float mScale;
+    LayerMatrix_0080e850 mRotation;
+    LayerTransform_0080e850() : mModCount(0), mFlags(0), mOffset(gLayerOrigin_0080e850), mScale(1.0f), mRotation(gLayerIdentity_0080e850) {}
+};
+struct LayerPoint_0080e850 {
+    float x, y;
+    LayerPoint_0080e850() : x(0.0f), y(0.0f) {}
+};
+struct LayerRect_0080e850 {
+    LayerPoint_0080e850 mTopLeft;
+    LayerPoint_0080e850 mBottomRight;
+};
+struct LayerModels_0080e850 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    uint32_t mAllocator[2];
+    LayerModels_0080e850() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct LayerViewer_0080e850 {
+    uint8_t mData[0x174];
+    LayerViewer_0080e850();                  // 0x007c3f70
+    void Init(int flags);              // 0x007c4dd0
+    void* operator new(size_t, void* p) { return p; }
+};
+struct LayeredObject_0080e850;
+struct LayerWinProcIface_0080e850 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct LayerWinProcRefCount_0080e850 {
+    virtual void c0();
+    int mnRefCount;                    // +0x08
+    LayerWinProcRefCount_0080e850() : mnRefCount(0) {}
+};
+struct LayerWinProc_0080e850 : LayerWinProcIface_0080e850, LayerWinProcRefCount_0080e850 {
+    LayeredObject_0080e850* mpOwner;         // +0x0c
+    LayerWinProc_0080e850(LayeredObject_0080e850* pOwner) : mpOwner(pOwner) {}
+    virtual void AddRef();
+    virtual void Release();
+    virtual void c0();
+    void* operator new(size_t, void* p) { return p; }
+};
+struct LayerWinProcPtr_0080e850 {
+    LayerWinProc_0080e850* mp;
+    LayerWinProcPtr_0080e850() : mp(0) {}
+    LayerWinProcPtr_0080e850& operator=(LayerWinProc_0080e850* p)
+    {
+        if (p != mp) {
+            LayerWinProc_0080e850* const pOld = mp;
+            if (p)
+                p->AddRef();
+            mp = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
     }
-    mpWinProc = wp;
-    return this;
+};
+struct LayerRefCount_0080e850 {
+    virtual void a0();
+    int mnRefCount;                    // +0x04
+    LayerRefCount_0080e850() : mnRefCount(0) {}
+};
+struct LayeredObject_0080e850 : LayerRefCount_0080e850 {
+    LayerViewer_0080e850* mpViewer;          // +0x08
+    void* mpWindow;                    // +0x0c
+    LayerWinProcPtr_0080e850 mpWinProc;      // +0x10
+    LayerModels_0080e850 mModels;            // +0x14
+    void* mpExtra28;                   // +0x28
+    LayerTransform_0080e850 mModelTransform; // +0x2c
+    LayerRect_0080e850 mLastRect;            // +0x64
+    bool mbAttached;                   // +0x74
+    bool mbAutoUpdate;
+    bool mbOnlyUpdateViewport;
+    bool mbRenderModel;
+    bool mbApplyWindowColor;           // +0x78
+    LayeredObject_0080e850();
+    virtual void a0();
+};
+
+// @ 0x0080e850
+LayeredObject_0080e850::LayeredObject_0080e850()
+    : mpViewer(0), mpWindow(0), mpExtra28(0),
+      mbAttached(false), mbAutoUpdate(false), mbOnlyUpdateViewport(false), mbRenderModel(false), mbApplyWindowColor(true)
+{
+    void* viewerMemory = operator new[](sizeof(LayerViewer_0080e850), "UI/cSPUILayeredObject/cViewer", 0, 0, 0, 0);
+    mpViewer = viewerMemory ? new (viewerMemory) LayerViewer_0080e850 : 0;
+    mpViewer->Init(0);
+    void* procMemory = operator new[](sizeof(LayerWinProc_0080e850), "UI/cObjectWindowWinProc", 0, 0, 0, 0);
+    mpWinProc = procMemory ? new (procMemory) LayerWinProc_0080e850(this) : 0;
 }
 
 // @ 0x0080e980
