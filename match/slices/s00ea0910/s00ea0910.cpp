@@ -326,62 +326,6 @@ PulseVec::~PulseVec()
         operator_delete_array(mpBegin);
 }
 
-// vector<cWindowPulse*>::insert(pos, n, value) - grow (or shift) then fill.
-// @ 0x00ea1220
-void PulseVec::insert(void* pos, u32 n, void* value)
-{
-    u32 spare = (u32)((char*)mpCap - (char*)mpEnd) >> 2;
-    if (spare < n) {
-        u32 len = (u32)((char*)mpEnd - (char*)mpBegin) >> 2;
-        u32 newCap = len * 2;
-        if (len == 0)
-            newCap = 1;
-        u32 want = len + n;
-        if (want > newCap)
-            newCap = want;
-        void* dst = newCap
-            ? operator_new(newCap * 4, "Simulator", 0, 0,
-                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                           0xd1)
-            : 0;
-        char* out = (char*)dst;
-        char* first = (char*)mpBegin;
-        char* at = (char*)pos;
-        u32 headBytes = (u32)(at - first);
-        memcpy(out, first, headBytes);
-        out += headBytes;
-        char* fillEnd = out + n * 4;
-        u32* q = (u32*)out;
-        while ((char*)q != fillEnd) {
-            *(u32*)q = *(u32*)value;
-            q += 1;
-        }
-        out = fillEnd;
-        u32 tailBytes = (u32)((char*)mpEnd - at);
-        memcpy(out, at, tailBytes);
-        out += tailBytes;
-        if (mpBegin)
-            operator_delete_array(mpBegin);
-        mpBegin = dst;
-        mpEnd = out;
-        mpCap = (char*)dst + newCap * 4;
-        return;
-    }
-    if (n == 0)
-        return;
-    char* at = (char*)pos;
-    char* oldEnd = (char*)mpEnd;
-    u32 tailBytes = (u32)(oldEnd - at);
-    memmove(oldEnd + n * 4, at, tailBytes);
-    u32* q = (u32*)at;
-    u32* fillEnd = q + n;
-    while (q != fillEnd) {
-        *(u32*)q = *(u32*)value;
-        q += 1;
-    }
-    mpEnd = oldEnd + n * 4;
-}
-
 // cCityMusicEditor constructor.
 // @ 0x00ea0ea0
 cCityMusicEditor* __fastcall FUN_00ea0ea0(cCityMusicEditor* self)
@@ -831,3 +775,100 @@ unsigned cCityMusicEditor::DoMessage(int unused, Message* msg)
     }
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ea1220: the same code as 0x00cbc200, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ea1220 {
+namespace port_00cbc200 {
+struct StarVec {
+    void** mpBegin;     // +0x00
+    void** mpEnd;       // +0x04
+    void** mpCapacity;  // +0x08
+    u32    mAlloc[2];   // +0x0c
+    void FUN_00ea1220(void* pPos, u32 n, const void* pValue);
+};
+struct IStarObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct StarRef {
+    IStarObject* mpObject;
+    StarRef(const StarRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~StarRef() { if (mpObject) mpObject->Release(); }
+};
+struct StarIter { StarRef* mpCurrent; StarIter() : mpCurrent(0) {} };
+struct StarTag {};
+StarIter __cdecl StarUninitCopy(const StarRef* first, const StarRef* last, StarRef* dest, StarTag);
+void __cdecl StarCopyBackward(StarRef* first, StarRef* last, StarRef* destEnd);
+void __cdecl StarFill(StarRef* first, StarRef* last, const StarRef* value);
+void __cdecl StarFillN(StarRef* dest, unsigned n, const StarRef* value, StarTag);
+void* __cdecl StarAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl StarDeallocate(void* p);
+static __forceinline StarRef* StarCopyTail(StarRef* first, StarRef* last, StarRef* dest)
+{
+    StarTag tag;
+    const StarIter i(StarUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void StarFillTail(StarRef* dest, unsigned n, const StarRef* value)
+{
+    StarTag tag;
+    StarFillN(dest, n, value, tag);
+}
+static __forceinline StarRef* StarRelocate(StarRef* first, StarRef* last, StarRef* dest)
+{
+    return (StarRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct StarVector {
+    StarRef *mpBegin, *mpEnd, *mpCapacity;
+    u32 mAllocator;
+    static StarRef* DoAllocate(unsigned n)
+    {
+        return n ? (StarRef*)StarAllocate(n * sizeof(StarRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    __forceinline void Insert(StarRef* position, unsigned n, const StarRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const StarRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                StarRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    StarCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    StarCopyBackward(position, pEnd - n, pEnd);
+                    StarFill(position, position + n, &temp);
+                } else {
+                    StarFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    StarCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    StarFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            StarRef* const pNewData = DoAllocate(nNewSize);
+            StarRef* pNewEnd = StarRelocate(mpBegin, position, pNewData);
+            StarFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = StarRelocate(position, mpEnd, pNewEnd);
+            if (mpBegin)
+                StarDeallocate(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+
+// @ 0x00ea1220
+void StarVec::FUN_00ea1220(void* pPos, u32 n, const void* pValue)
+{
+    ((StarVector*)this)->Insert((StarRef*)pPos, n, *(const StarRef*)pValue);
+}
+}
+}  // namespace port_00ea1220
