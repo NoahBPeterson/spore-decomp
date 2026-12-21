@@ -37,3 +37,4 @@
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetViewWindowY@cViewerOps@@QAEXMM@Z  007c5440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetTransform@cViewer@SP@@QBEXPAUcSPTransform@@@Z  007c40f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetWorldLineFromCursor@cViewer@SP@@QBE_NPAUcSPVector3@@0@Z  007c46f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetWorldRayFromCursor@cViewer@SP@@QBE_NPAUcSPVector3@@0@Z  007c4900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
