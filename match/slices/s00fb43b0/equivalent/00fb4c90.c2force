@@ -1,0 +1,3 @@
+# 0x00fb4c90: c2's choices that make cl 15.00 build retail's bytes from s00fb43b0.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?Construct@TerrainSphereQuad@@QAEPAU1@XZ 0 1 < 7
