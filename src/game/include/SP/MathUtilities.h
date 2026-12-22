@@ -42,11 +42,9 @@ float DistanceToLine(const rw::math::fpu::Vector3Template<float, 0>& point, cons
 // 0x00698ca0: as above, and which part of the segment is nearest in `outKind`.
 float DistanceToLine(const rw::math::fpu::Vector3Template<float, 0>& point, const rw::math::fpu::Vector3Template<float, 0>& lineStart,
                      const rw::math::fpu::Vector3Template<float, 0>& lineEnd, int& outKind);
-// 0x00698e00
-rw::math::fpu::Vector3Template<float, 0>* ClosestPointOnLine(rw::math::fpu::Vector3Template<float, 0>* out,
-                                                             const rw::math::fpu::Vector3Template<float, 0>& point,
-                                                             const rw::math::fpu::Vector3Template<float, 0>& lineStart,
-                                                             const rw::math::fpu::Vector3Template<float, 0>& lineEnd);
+// 0x00698e00: the point of the segment nearest to `point`; declared by value, as in the development build.
+cSPVector3 ClosestPointOnLine(const rw::math::fpu::Vector3Template<float, 0>& point, const rw::math::fpu::Vector3Template<float, 0>& lineStart,
+                              const rw::math::fpu::Vector3Template<float, 0>& lineEnd);
 // 0x00698fa0
 bool RayIntersectsCylinder(const rw::math::fpu::Vector3Template<float, 0>& origin, const rw::math::fpu::Vector3Template<float, 0>& dir,
                            const rw::math::fpu::Vector3Template<float, 0>& base, const rw::math::fpu::Vector3Template<float, 0>& axis,

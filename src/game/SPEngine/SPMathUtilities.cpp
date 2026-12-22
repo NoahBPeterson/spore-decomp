@@ -463,10 +463,19 @@ float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const R
 
 // @ 0x00698e00
 namespace SP {
-RwVector3* ClosestPointOnLine(RwVector3* out, const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd)
+cSPVector3 ClosestPointOnLine(const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd)
 {
-  (void)point; (void)lineStart; (void)lineEnd;
-  return out;
+  const cSPVector3 line = lineEnd - lineStart;
+  const float length = LengthZFirst(line);
+  if (length <= 1e-6f) return lineStart;
+  cSPVector3 v;
+  v = cSPVector3(cSPVector3(NormalizeZFirst(line)));
+  const float t = Dot(point - lineStart, v);
+  if (t < 0.0f) return lineStart;
+  if (t > length) return lineEnd;
+  v *= t;
+  v += lineStart;
+  return v;
 }
 }  // namespace SP
 

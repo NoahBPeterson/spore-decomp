@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00698180  540  skeleton only; SP::QuaternionFromDirections x87/SSE normalize+fallback not reconstructed
 00698ca0  339  skeleton only; segment/triangle intersection with 3-way point-on-segment kind codes not reconstructed; Earlier, fuller draft: match/slices/s00698ca0/s00698ca0.cpp (left behind by the migration); start from it.
-00698e00  408  skeleton only; point/segment distance (SSE) not reconstructed; Earlier, fuller draft: match/slices/s00698ca0/s00698ca0.cpp (left behind by the migration); start from it.
 00698fa0  1274  skeleton only; closest-points-between-segments (SSE) not reconstructed; Earlier, fuller draft: match/slices/s00698ca0/s00698ca0.cpp (left behind by the migration); start from it.
 006994a0  350  skeleton only; ray/sphere intersection (SSE) not reconstructed; Earlier, fuller draft: match/slices/s00698ca0/s00698ca0.cpp (left behind by the migration); start from it.
