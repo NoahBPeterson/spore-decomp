@@ -2605,13 +2605,64 @@ class cUserMatchTransaction_s0061_a650 : public cITransaction_s0061_a650 {
 }
 namespace SP {
 namespace Pollen {
+typedef eastl::VectorBase<SP::Feed::FeedDescription, eastl::sp_vector_allocator> FeedList;
+struct HandshakeDataRetail : public SP::Feed::HandshakeData {  // retail adds one field to the development build's record
+  int mnField20;  // +0x20
+};
+class HandshakeParserRetail : public EA::RefCountVTemplate<int>, public EA::IO::IStream {  // see SPBake/SPFeedXml.cpp
+ public:
+  HandshakeParserRetail();  // 0x005453c0
+  virtual ~HandshakeParserRetail();
+  virtual int AddRef();
+  virtual int Release();
+  virtual unsigned int GetType() const;
+  virtual int GetAccessFlags() const;
+  virtual int GetState() const;
+  virtual bool Close();
+  virtual size_type GetSize() const;
+  virtual bool SetSize(size_type size);
+  virtual long GetPosition(EA::IO::PositionType positionType) const;
+  virtual bool SetPosition(long position, EA::IO::PositionType positionType);
+  virtual size_type GetAvailable() const;
+  virtual size_type Read(void* pData, size_type nSize);
+  virtual bool Flush();
+  virtual bool Write(const void* pData, size_type nSize);
+  bool SetLists(FeedList* pMyFeeds, FeedList* pSubscriptions, FeedList* pList28, HandshakeDataRetail* pData);  // 0x00545620
+  bool Open();                                                                                               // 0x00545710
+  uint32_t mParserState[16];
+};
 class cHandshakeTransaction_s0061_a650 : public cITransaction_s0061_a650 {
  public:
-  uint32_t pad0[2];
-  uint32_t pad1[4];
-  uint8_t pad2[0x70 - 0x18];
-  bool ConstructRequest(void** ppRequest);
+  FeedList* mpMyFeeds;                 // +0x08
+  FeedList* mpSubscriptions;           // +0x0c
+  FeedList* mpThirdFeeds;              // +0x10
+  FeedList mLocalMyFeeds;              // +0x14
+  FeedList mLocalSubscriptions;        // +0x28
+  FeedList mLocalThirdFeeds;           // +0x3c
+  HandshakeDataRetail mHandshakeData;  // +0x50
+  string8_s0061_8150 mUser;            // +0x78
+  string8_s0061_8150 mPass;            // +0x88
+  string8_s0061_8150 mProductCode;     // +0x98
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061ad70
 };
+// the installed add-on packs: their ids and names
+template <typename T>
+struct AddOnVector {  // eastl::vector<T, sp_vector_allocator>; the element count sits in the word before the data
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  uint32_t mAllocator[2];
+  AddOnVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~AddOnVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+  bool empty() const { return mpBegin == mpEnd; }
+  T& operator[](uint32_t n) { return mpBegin[n]; }
+};
+typedef AddOnVector<uint32_t> AddOnIDs;
+struct AddOnNames : public AddOnVector<eastl::string16> {
+  ~AddOnNames() { DoDestroyValues(mpBegin, mpEnd); }
+  void DoDestroyValues(eastl::string16* first, eastl::string16* last);  // 0x0084aad0
+};
+void Iterate2(AddOnNames* names, AddOnIDs* ids);  // 0x00687a20
 }
 }
 // ---- items of slice s0061a650 end
@@ -5401,11 +5452,46 @@ bool cUserLookupTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPReque
 }
 }}  // namespace SP::Pollen
 
+extern "C" bool __cdecl URL_ConvertPathToEncodedForm(const char* path, void* out, int mode);  // 0x0094b610
+
 // @ 0x0061ad70
 namespace SP { namespace Pollen {
-bool cHandshakeTransaction_s0061_a650::ConstructRequest(void** ppRequest)
+bool cHandshakeTransaction_s0061_a650::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  (void)ppRequest;
+  if (mpMyFeeds && mpSubscriptions) {
+    EA::AutoRefCount<HandshakeParserRetail> parser(new ("Pollinator", 0, 0, 0, 0) HandshakeParserRetail());
+    mHandshakeData.mnField20 = 15;
+    parser->SetLists(&mLocalMyFeeds, &mLocalSubscriptions, &mLocalThirdFeeds, &mHandshakeData);
+    parser->Open();
+
+    string8_s0061_8150 url;
+    MapLookup(0x539f4e1, (String8*)&url);
+    HTTPRequestPtr request;
+    EA::IO::IStream* const responseStream = parser.mpObject;
+    if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
+      request->mpCallbacks = (const void*)kResponseCallbacks;
+      request->AddRef();
+      URL_ConvertPathToEncodedForm(mUser.c_str(), &mUser, 0);
+      request->mRequestHeaders.AddHeaderEntry("Spore-User", mUser);
+      URL_ConvertPathToEncodedForm(mPass.c_str(), &mPass, 0);
+      request->mRequestHeaders.AddHeaderEntry("Spore-Password", mPass);
+      if (mProductCode.size() != 0) request->mRequestHeaders.AddHeaderEntry("Spore-ProductCode", mProductCode);
+
+      AddOnIDs addOnIDs;
+      AddOnNames addOnNames;
+      Iterate2(&addOnNames, &addOnIDs);
+      if (!addOnNames.empty()) {
+        string8_s0061_8150 addOnKeys;
+        addOnKeys.append_sprintf("0x%08x=%ls", addOnIDs[0], addOnNames[0]);
+        const int count = addOnNames.mpEnd - addOnNames.mpBegin;
+        for (int i = 1; i < count; ++i)
+          addOnKeys.append_sprintf(",0x%08x=%ls", addOnIDs[i], addOnNames[i]);
+        request->SetField("AddOnKeys", addOnKeys.mpBegin);
+      }
+      *ppRequest = request;
+      return true;
+    }
+  }
   return false;
 }
 }}  // namespace SP::Pollen

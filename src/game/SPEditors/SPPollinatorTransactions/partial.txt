@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0061ad70  na  cHandshakeTransaction::ConstructRequest: skeleton; HandshakeParser + Spore-* headers omitted; Earlier, fuller draft: match/slices/s0061a650/s0061a650.cpp (left behind by the migration); start from it.
 0061b0e0  na  cTelemetryUploadTransaction::ConstructRequest: skeleton; HTTPRequest + 0xd98-byte request body omitted; Earlier, fuller draft: match/slices/s0061a650/s0061a650.cpp (left behind by the migration); start from it.
 0061b3b0  na  cYouTubeAuthenticationTransaction::HandleResult: skeleton (returns false); XML/response parsing omitted; Earlier, fuller draft: match/slices/s0061b3b0/s0061b3b0.cpp (left behind by the migration); start from it.
 0061b9a0  na  Pollen request helper (534 bytes): skeleton; not identified; Earlier, fuller draft: match/slices/s0061b3b0/s0061b3b0.cpp (left behind by the migration); start from it.
