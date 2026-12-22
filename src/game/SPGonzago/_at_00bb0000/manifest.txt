@@ -91,3 +91,4 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?GetMatchingItem@cStarManager@n00bb4f30@@QAEPAUcStarItem@2@PAU32@@Z  00bb5ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?UnlinkStar@StarManager@port_00bb5640@n00bb4f30@@QAEXPBUItem@23@@Z  00bb5640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?GetOrActivatePlanet@cStarManager@n00bb59b0@@QAEXPAUcPlanetRecord_s00bb59b0@2@PAPAUcPlanet@2@@Z  00bb59b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridInsertRow@@YAXPAHHPBM1@Z  00bbc0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

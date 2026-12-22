@@ -7382,32 +7382,42 @@ int StarGridAllocRecord(int* self, int key, const float* pa, const float* pb, in
     return idx;
 }
 
+struct Box_00bbc0f0 {                 // 20 bytes
+    int   mData;
+    int   mPairs;
+    short mMin[3];
+    short mMax[3];
+};
+struct Endpoint_00bbc0f0 { int mData; float mValue; };
+struct Grid_00bbc0f0 {
+    int          mUnused00[5];
+    Box_00bbc0f0*      mpBoxes;        // +0x14
+    int          mUnused18[3];
+    Endpoint_00bbc0f0* mpEndpoints[3]; // +0x24
+};
 // @ 0x00bbc0f0
 void StarGridInsertRow(int* self, int slot, const float* pa, const float* pb)
 {
-    int* s = self;
-    const short* pk = (const short*)(s[5] + slot * 0x14) + 7;
-    const int* const* listBase = (const int* const*)(s + 9);
-
-    for (int k = 0; k < 3; ++k, ++listBase, ++pk) {
-        const char* list = (const char*)*listBase;
-        float* e0 = (float*)(list + pk[-3] * 8);
-        float* e1 = (float*)(list + pk[0] * 8);
-
-        if (pa[k] < e0[1]) {
-            e0[1] = pa[k];
+    Grid_00bbc0f0* const grid = (Grid_00bbc0f0*)self;
+    Box_00bbc0f0* const box = &grid->mpBoxes[slot];
+    for (int k = 0; k < 3; ++k) {
+        Endpoint_00bbc0f0* const list = grid->mpEndpoints[k];
+        Endpoint_00bbc0f0* const e0 = &list[box->mMin[k]];
+        Endpoint_00bbc0f0* const e1 = &list[box->mMax[k]];
+        if (pa[k] < e0->mValue) {
+            e0->mValue = pa[k];
             StarGridSiftList(self, k, slot, 1);
         }
-        if (pb[k] > e1[1]) {
-            e1[1] = pb[k];
+        if (pb[k] > e1->mValue) {
+            e1->mValue = pb[k];
             StarGridSiftListUp(self, k, slot, 1);
         }
-        if (pa[k] > e0[1]) {
-            e0[1] = pa[k];
+        if (pa[k] > e0->mValue) {
+            e0->mValue = pa[k];
             StarGridFreePass(self, k, slot, 1);
         }
-        if (pb[k] < e1[1]) {
-            e1[1] = pb[k];
+        if (pb[k] < e1->mValue) {
+            e1->mValue = pb[k];
             StarGridCreatePass(self, k, slot, 1);
         }
     }
