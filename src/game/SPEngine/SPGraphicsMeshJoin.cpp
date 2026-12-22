@@ -6656,6 +6656,7 @@ KeyVector& KeyVector::operator=(const KeyVector& x)
 
 // The 0x24-byte element: four words and an eastl::vector<uint32_t> (begin/end/capacity + 8-byte allocator),
 // copy-constructed by eastl::uninitialized_fill_n_impl (generic_iterator taken by value).
+void FreeArray_737dc0(void* p) throw();   // 0x00f47380
 struct U32VecBase_735fa0 {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -6665,6 +6666,8 @@ struct U32VecBase_735fa0 {
     {
         return n ? (uint32_t*)SporeNew(n * 4, "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
     }
+    U32VecBase_735fa0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~U32VecBase_735fa0() { if (mpBegin && ((int*)mpBegin)[-1]) FreeArray_737dc0(mpBegin); }
     explicit U32VecBase_735fa0(int n)
     {
         mpBegin = DoAllocate(n);
@@ -6679,6 +6682,7 @@ struct U32Vec_735fa0 : U32VecBase_735fa0 {
         const unsigned n = (unsigned)((const char*)last - (const char*)first);
         return (uint32_t*)memcpy(dest, first, n) + (last - first);
     }
+    U32Vec_735fa0() {}
     U32Vec_735fa0(const U32Vec_735fa0& x) : U32VecBase_735fa0(x.size())
     {
         mpEnd = UninitCopy(x.mpBegin, x.mpEnd, mpBegin);
@@ -6687,6 +6691,8 @@ struct U32Vec_735fa0 : U32VecBase_735fa0 {
 struct Elem24_735fa0 {
     int a, b, c, d;
     U32Vec_735fa0 v;
+    Elem24_735fa0() {}
+    Elem24_735fa0(const Elem24_735fa0& x) : a(x.a), b(x.b), c(x.c), d(x.d), v(x.v) {}
 };
 inline void* operator new(unsigned, Elem24_735fa0* p) { return p; }
 inline void operator delete(void*, Elem24_735fa0*) {}
@@ -9088,35 +9094,39 @@ void GroupRemapA(ModelOuter* self)
     map.Destroy();
 }
 
-// ---------------------------------------------------------------------------
-// @ 0x00737DC0 — construct a pool of `count` 0x24-byte elements via the EA allocator.
-// ---------------------------------------------------------------------------
-struct ElemPool24 {
-    void* begin;                // +0x00
-    void* end;                  // +0x04
-    void* cap;                  // +0x08
-    void* ctor(unsigned count, void* tag);
+struct PoolAllocator_737dc0 {
+    int mName;
+    int mFlags;
+    void* allocate(unsigned n, int flags = 0) { return ::operator new[](n, "Graphics", flags, 0, EASTL_ALLOCATOR_FILE, 0xd1); }
+};
+struct ElemPoolBase_737dc0 {                            // eastl::VectorBase of the 0x24-byte element
+    Elem24_735fa0* mpBegin;                             // +0x00
+    Elem24_735fa0* mpEnd;                               // +0x04
+    Elem24_735fa0* mpCapacity;                          // +0x08
+    PoolAllocator_737dc0 mAllocator;                    // +0x0c
+    Elem24_735fa0* DoAllocate(unsigned n) { return n ? (Elem24_735fa0*)mAllocator.allocate(n * sizeof(Elem24_735fa0)) : 0; }
+    ElemPoolBase_737dc0(unsigned n, const PoolAllocator_737dc0&)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    ~ElemPoolBase_737dc0();                             // 0x007a41a0
+};
+void FUN_00735fa0(Elem24_735fa0* first, unsigned n, const Elem24_735fa0& value, Elem24False_735fa0);   // 0x00735fa0
+inline void UninitializedFill_737dc0(Elem24_735fa0* first, unsigned n, const Elem24_735fa0& value)
+{
+    FUN_00735fa0(first, n, value, Elem24False_735fa0());
+}
+struct ElemPool24 : ElemPoolBase_737dc0 {
+    ElemPool24(unsigned n, const PoolAllocator_737dc0& allocator);
 };
 
-void* ElemPool24::ctor(unsigned count, void* tag)
+// @ 0x00737dc0
+ElemPool24::ElemPool24(unsigned n, const PoolAllocator_737dc0& allocator) : ElemPoolBase_737dc0(n, allocator)
 {
-    void* mem;
-    if (count == 0)
-        mem = 0;
-    else
-        mem = EA_alloc(count * 0x24,
-                       "Graphics", 0, 0,
-                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                       0xd1);
-    this->begin = mem;
-    this->end = mem;
-    this->cap = (char*)mem + count * 0x24;
-    char local[16];
-    PartArrayInit(mem, count, local, count);
-    if (local && *(int*)(local - 4))
-        EA_dealloc(local);
-    this->end = (char*)this->begin + count * 0x24;
-    return this;
+    UninitializedFill_737dc0(mpBegin, n, Elem24_735fa0());
+    mpEnd = mpBegin + n;
 }
 
 // ---------------------------------------------------------------------------
