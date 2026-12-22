@@ -29,6 +29,7 @@
 #include "hkRigidBody.h"
 #include "hkRotation.h"
 #include "hkShape.h"
+#include "hkTransform.h"
 #include "hkVector4.h"
 #include "SP/cSPEditorBlockSpine.h"
 #include "sse_helpers.h"
@@ -530,8 +531,10 @@ struct cSPEditorBlock_s005d_12c0 {
   cSPEditorModel* mEditorModel;                 // +0x28
   char pad2c[0x48 - 0x2c];
   cSPVector3 mPosition;                         // +0x48
-  char pad54[0xa8 - 0x54];
-  cSPMatrix3 mOrientation;                      // +0xa8
+  char pad54[0x60 - 0x54];
+  cSPMatrix3 mOrientation;                      // +0x60
+  char pad84[0xa8 - 0x84];
+  cSPMatrix3 mBaseOrientation;                  // +0xa8
   char padcc[0x340 - 0xcc];
   ChildBlockVector_s005d_12c0 mChildBlockList;  // +0x340
   char pad354[0xdc0 - 0x354];
@@ -2431,10 +2434,6 @@ void SP::cSPEditorSpine::LoadStaticTuning()
   LoadDynamicTuning();
 }
 
-// @ 0x005cfde0
-void FUN_005cfde0(int, int, float*, int, float*, float*, int, char)
-{}
-
 // The operators of the RenderWare math library that this file inlines.
 namespace rw { namespace math { namespace fpu {
 struct Vector3Value : Vector3Template<float, 0> {
@@ -2447,6 +2446,15 @@ __forceinline Vector3Value operator-(const Vector3Template<float, 0>& a, const V
 struct Matrix33Value : Matrix33Template<float, 0> {
   Matrix33Value() {}
 };
+__forceinline Vector3Value operator+(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b)
+{
+  return Vector3Value(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+__forceinline Vector3Value Mult(const Vector3Template<float, 0>& v, const Matrix33Template<float, 0>& m)
+{
+  return Vector3Value(v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x, v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y,
+                      v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z);
+}
 __forceinline Matrix33Value Transpose(const Matrix33Template<float, 0>& m)
 {
   Matrix33Value result;
@@ -2477,12 +2485,24 @@ struct SpineMatrix3 : rw::math::fpu::Matrix33Value {
   __forceinline SpineMatrix3(const rw::math::fpu::Matrix33Value& m) : rw::math::fpu::Matrix33Value(m) {}
 };
 
-// The motion of a rigid body: its transform is at +0x10, of which the spine reads the translation and the rotation.
-struct hkMotion_s005d_02d0 : hkReferencedObject {
-  char pad08[0x40 - 0x08];
-  hkAlignedVector4 m_position;  // +0x40
+// @ 0x005cfde0
+void FUN_005cfde0(int, int, float*, int, float*, float*, int, char)
+{}
+
+// The members of a rigid body's motion that the spine uses.
+class hkMotion_s005d_02d0 {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17)
+  PV(18) PV(19) PV(20) PV(21)
+  virtual void setLinearVelocity(const hkVector4& velocity);   // vtable +0x58
+  virtual void setAngularVelocity(const hkVector4& velocity);  // vtable +0x5c
+  char pad04[0x40 - 0x04];
+  hkVector4 m_position;         // +0x40
   char pad50[0x80 - 0x50];
-  hkAlignedVector4 m_rotation;  // +0x80 (a quaternion)
+  hkVector4 m_rotation;         // +0x80 (a quaternion)
+  char pad90[0xd0 - 0x90];
+  hkVector4 m_linearVelocity;   // +0xd0
+  hkVector4 m_angularVelocity;  // +0xe0
 };
 namespace SP { namespace EditorUtils { void GetMatrixFromHavokQuaternion(const hkVector4& quaternion, RwMatrix33& matrix); } }  // 0x004a9610
 inline cSPVector3 GetBodyPosition(const hkRigidBody* body)
@@ -2513,11 +2533,11 @@ void cSPEditorSpine::UpdateSpineBlocksFromPhysics()
     SpineMatrix3 newVertebraRot;
     cSPVector3 oldVertebraPos(vertebraBlock->mPosition);
     rw::math::fpu::Matrix33Value oldVertebraRot;
-    cSPVector3 xAxis(vertebraBlock->mOrientation.xAxis);
+    cSPVector3 xAxis(vertebraBlock->mBaseOrientation.xAxis);
     oldVertebraRot.xAxis = xAxis;
-    cSPVector3 yAxis(vertebraBlock->mOrientation.yAxis);
+    cSPVector3 yAxis(vertebraBlock->mBaseOrientation.yAxis);
     oldVertebraRot.yAxis = yAxis;
-    cSPVector3 zAxis(vertebraBlock->mOrientation.zAxis);
+    cSPVector3 zAxis(vertebraBlock->mBaseOrientation.zAxis);
     oldVertebraRot.zAxis = zAxis;
 
     cSPVector3 newVertebraPos(GetBodyPosition(iter->mValue.second.mpRigidBody));
@@ -2544,9 +2564,127 @@ void cSPEditorSpine::UpdateSpineBlocksFromPhysics()
 }
 }  // namespace SP
 
+class hkRigidBody_s005d_07f0 : public hkRigidBody {
+ public:
+  void activate();                                                         // 0x01088ae0 (hkEntity)
+  void setMotionType(int motionType, int activation, int updateFilter);    // 0x01087520
+  void setTransform(const hkTransform& transform);                         // 0x01087890
+  hkMotion_s005d_02d0* GetMotion() const { return (hkMotion_s005d_02d0*)m_motion; }
+  void setLinearVelocity(const hkVector4& velocity)
+  {
+    activate();
+    GetMotion()->setLinearVelocity(velocity);
+  }
+  void setAngularVelocity(const hkVector4& velocity)
+  {
+    activate();
+    GetMotion()->setAngularVelocity(velocity);
+  }
+};
+class hkWorld_s005d_07f0 {
+ public:
+  void stepDeltaTime(float seconds);  // 0x01082a90
+};
+struct cSPEditorLimbStructure_s005d_07f0 {
+  void Refresh(bool);   // 0x004890e0
+  void FixAllJoints();  // 0x00489ae0
+};
+inline void SetIdentity(hkTransform& transform)
+{
+  SetIdentity(transform.m_rotation);
+  SetAllZero(transform.m_translation);
+}
+const float kSpineStepSeconds = 1.0f / 60.0f;
+const float kSpineMaxLapseSeconds = 1.0f / 30.0f;
+const float kSpineVelocityLimit = 1.5f;
+inline void AssignVector(hkVector4& to, const hkVector4& from)
+{
+  to.x = from.x;
+  to.y = from.y;
+  to.z = from.z;
+  to.w = from.w;
+}
+// Gives a unit vector the speed that velocityLen is cut down to: it approaches kSpineVelocityLimit but never passes it.
+inline void ApplyLimitedSpeed(hkVector4& direction, float velocityLen)
+{
+  direction.mul4((1.0f - expf(-velocityLen / kSpineVelocityLimit)) * kSpineVelocityLimit);
+}
+
+// Steps the spine's physics world. While the spine is simulated, the blocks and limbs follow the bodies; otherwise
+// the bodies are stopped and put back where the blocks are.
 // @ 0x005d07f0
-void FUN_005d07f0(int)
-{}
+namespace SP {
+void cSPEditorSpine::Update(unsigned int msecs, cSPEditorModel* model)
+{
+  typedef eastl::rbtree_node<eastl::pair<cSPEditorBlock* const, cSPEditorVertebraInfo> > Node;
+  LoadDynamicTuning();
+  mLapseTime += msecs * 0.001f;
+  if (mLapseTime > kSpineMaxLapseSeconds)
+    mLapseTime = kSpineMaxLapseSeconds;
+  while (mLapseTime >= kSpineStepSeconds) {
+    ((hkWorld_s005d_07f0*)mpHavokWorld)->stepDeltaTime(kSpineStepSeconds);
+    mLapseTime -= kSpineStepSeconds;
+  }
+
+  if (!mSimulatingSpine) {
+    Node* listEnd = (Node*)&mVertebrae.mAnchor;
+    for (Node* iter = (Node*)mVertebrae.mAnchor.mpNodeLeft; iter != listEnd; iter = (Node*)eastl::RBTreeIncrement(iter)) {
+      hkAlignedVector4 zero;
+      zero.setZero4();
+      ((hkRigidBody_s005d_07f0*)iter->mValue.second.mpRigidBody)->setLinearVelocity(zero);
+      ((hkRigidBody_s005d_07f0*)iter->mValue.second.mpRigidBody)->setAngularVelocity(zero);
+      ((hkRigidBody_s005d_07f0*)iter->mValue.second.mpRigidBody)->setMotionType(hkMotion::MOTION_KEYFRAMED, 1, 0);
+    }
+    for (Node* iter = (Node*)mVertebrae.mAnchor.mpNodeLeft; iter != listEnd; iter = (Node*)eastl::RBTreeIncrement(iter)) {
+      cSPEditorBlock_s005d_12c0* block = (cSPEditorBlock_s005d_12c0*)iter->mValue.first;
+      __declspec(align(16)) hkTransform havokTransform;
+      SetIdentity(havokTransform);
+      cSPVector3 position(block->mPosition);
+      havokTransform.m_translation.set(position.x, position.y, position.z, 0.0f);
+      HavokAlignedRoutine(&block->mOrientation, &havokTransform);
+      AlignRotationAlongAxis(havokTransform.m_rotation, 0);
+      ((hkRigidBody_s005d_07f0*)iter->mValue.second.mpRigidBody)->setTransform(havokTransform);
+    }
+    return;
+  }
+
+  for (Node* iter = (Node*)mVertebrae.mAnchor.mpNodeLeft; iter != (Node*)&mVertebrae.mAnchor; iter = (Node*)eastl::RBTreeIncrement(iter)) {
+    hkRigidBody_s005d_07f0* body = (hkRigidBody_s005d_07f0*)iter->mValue.second.mpRigidBody;
+    hkAlignedVector4 velocity;
+    AssignVector(velocity, body->GetMotion()->m_linearVelocity);
+    float velocitySqLen = velocity.lengthSquared3();
+    if (velocitySqLen > 0.0001f) {
+      float velocityLen = sqrtf(velocitySqLen);
+      float inverseLen = 1.0f / velocityLen;
+      velocity.mul4(inverseLen);
+      ApplyLimitedSpeed(velocity, velocityLen);
+      body->setLinearVelocity(velocity);
+    }
+    AssignVector(velocity, body->GetMotion()->m_angularVelocity);
+    velocitySqLen = velocity.lengthSquared3();
+    if (velocitySqLen > 0.0001f) {
+      float velocityLen = sqrtf(velocitySqLen);
+      velocity.mul4(1.0f / velocityLen);
+      ApplyLimitedSpeed(velocity, velocityLen);
+      body->setAngularVelocity(velocity);
+    }
+  }
+
+  UpdateSpineBlocksFromPhysics();
+  bool usingSymmetry = model->UsingSymmetry();
+  model->ToggleSymmetry(false);
+  int numLimbs = mLimbCache.size();
+  for (int i = 0; i < numLimbs; ++i) {
+    ((cSPEditorLimbStructure_s005d_07f0*)mLimbCache[i])->Refresh(true);
+    ((cSPEditorLimbStructure_s005d_07f0*)mLimbCache[i])->FixAllJoints();
+  }
+  model->ToggleSymmetry(usingSymmetry);
+  if (mFirstSpineHandle.mpObject && mLastSpineHandle.mpObject) {
+    mFirstSpineHandle.mpObject->PlaceHandle();
+    mLastSpineHandle.mpObject->PlaceHandle();
+  }
+}
+}  // namespace SP
 
 // @ 0x005d0ce0
 namespace SP {

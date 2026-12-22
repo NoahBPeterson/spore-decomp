@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 005cfde0  1254  spine segment/frame geometry builder not reconstructed (skeleton)
-005d07f0  1264  cSPEditorSpine::Update not reconstructed (skeleton)
