@@ -1016,47 +1016,61 @@ byte route_setup()
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// Pd's SETFLOAT / SETSYMBOL
+static __forceinline void SetFloat(Atom* pAtom, float f)
+{
+    pAtom->type = 1;
+    pAtom->f = f;
+}
+
+static __forceinline void SetSymbol(Atom* pAtom, const t_symbol& sym)
+{
+    pAtom->type = 2;
+    pAtom->sym = sym;
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a5aae0
 namespace EA { namespace Audio { namespace Eapd {
-void* pack_new(t_symbol* s, int argc, Atom* argv)
+void* pack_new(t_symbol, int argc, Atom* argv)
 {
-    (void)s;
     PackObj* obj = static_cast<PackObj*>(pd_new(gPackClass));
-    if (obj == 0)
-        return 0;
-    Atom def[2];
-    if (argc == 0) {
-        argc = 2;
-        argv = def;
-        def[0].type = 1;
-        def[0].f = 0.0f;
-        def[1].type = 1;
-        def[1].f = 0.0f;
-    }
-    obj->count = argc;
-    obj->atoms = static_cast<Atom*>(getbytes(argc * sizeof(Atom), "EAPd/t_pack_atoms"));
-    obj->atoms2 = static_cast<Atom*>(getbytes(argc * sizeof(Atom), "EAPd/t_pack_atoms"));
-    Atom* a = obj->atoms;
-    for (int i = 0; i < argc; i++) {
-        if (argv[i].type == 1) {
-            a[i] = argv[i];
-            if (i != 0)
-                EA::Audio::Eapd::floatinlet_new(obj, &a[i].f);
-        } else if (argv[i].type == 2) {
-            if (argv[i].sym.s_name0[0] == 's' || argv[i].sym.s_name0[0] == 'S') {
-                a[i].type = 2;
-                a[i].sym = gSymbolSymbol;
-                if (i != 0)
-                    symbolinlet_new(obj, &a[i].sym);
-            } else {
-                a[i].type = 1;
-                a[i].f = 0.0f;
-                if (i != 0)
-                    EA::Audio::Eapd::floatinlet_new(obj, &a[i].f);
+    if (obj) {
+        Atom def[2];
+        if (!argc) {
+            argv = def;
+            argc = 2;
+            SetFloat(&def[0], 0.0f);
+            SetFloat(&def[1], 0.0f);
+        }
+        obj->count = argc;
+        obj->atoms = static_cast<Atom*>(getbytes(argc * sizeof(Atom), "EAPd/t_pack_atoms"));
+        obj->atoms2 = static_cast<Atom*>(getbytes(argc * sizeof(Atom), "EAPd/t_pack_atoms"));
+
+        int i;
+        Atom* vp;
+        Atom* ap;
+        for (i = 0, vp = obj->atoms, ap = argv; i < argc; i++, ap++, vp++) {
+            if (ap->type == 1) {
+                *vp = *ap;
+                if (i)
+                    EA::Audio::Eapd::floatinlet_new(obj, &vp->f);
+            } else if (ap->type == 2) {
+                const char c = *ap->sym.mpName;
+                if (c == 's' || c == 'S') {
+                    SetSymbol(vp, gSymbolSymbol);
+                    if (i)
+                        symbolinlet_new(obj, &vp->sym);
+                } else {
+                    SetFloat(vp, 0.0f);
+                    if (i)
+                        EA::Audio::Eapd::floatinlet_new(obj, &vp->f);
+                }
             }
         }
+        outlet_new(obj, gListSymbol);
     }
-    obj->te_outlet = outlet_new(obj, gListSymbol);
     return obj;
 }
 }}}  // namespace EA::Audio::Eapd

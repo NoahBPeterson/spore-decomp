@@ -94,3 +94,4 @@
 ../src/game/SPAudio/eapdconnective.cpp  _FUN_00a5a690  00a5a690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  _FUN_00a5aeb0  00a5aeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  _FUN_00a5bea0  00a5bea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdconnective.cpp  ?pack_new@Eapd@Audio@EA@@YAPAXUt_symbol@123@HPAUAtom@123@@Z  00a5aae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
