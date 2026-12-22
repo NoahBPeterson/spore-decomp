@@ -335,7 +335,7 @@ struct cSPUIAssetView_s0065_a070 : EA::UTFWin::IWinProc, EA::RefCountVTemplate<i
     char  f17;                         // 0x17
     void* mAnimator;                   // 0x18
     bool  f1c;                         // 0x1c
-    cSPUILayout* mLayout;              // 0x20
+    EA::AutoRefCount<cSPUILayout> mLayout;  // 0x20
     void* mWinRoot;                    // 0x24
     void* mWinShine;                   // 0x28
     void* mWinSelection;               // 0x2c
@@ -374,7 +374,7 @@ struct cSPUIAssetView_s0065_a070 : EA::UTFWin::IWinProc, EA::RefCountVTemplate<i
     char  fF1;                         // 0xf1
     char  fF2;                         // 0xf2
     char  fF3;                         // 0xf3
-    char  fF4;                         // 0xf4
+    bool  fF4;                         // 0xf4
     char  fF5;                         // 0xf5
     char  fF6;                         // 0xf6
     char  fF7;                         // 0xf7
@@ -394,7 +394,7 @@ struct cSPUIAssetView_s0065_a070 : EA::UTFWin::IWinProc, EA::RefCountVTemplate<i
     virtual void Update(unsigned int dt, bool b);                 // 0x0065a990, slot +0x24
     virtual void SetFirstUpdate(bool firstUpdate);                // 0x00657930, slot +0x28
     virtual void FUN_00659a20();                                  // 0x00659a20, slot +0x2c
-    virtual void SetHighlight(bool active, int unused);           // 0x0065af90, slot +0x30
+    virtual void InitLayout(bool bRespondsToInput, bool bUseLayoutPool);  // 0x0065af90, slot +0x30
     virtual void OnDetach();                                      // 0x00657e00, slot +0x34
     virtual void SetEnabled(bool enabled);                        // 0x00657460, slot +0x38
     virtual EA::ResourceMan::Key GetResourceKey();                // 0x006573f0, slot +0x3c
@@ -417,57 +417,8 @@ extern SpVec g_sporeVec;  // 0x15fa018
 // ---- items of slice s0065a070 end
 
 // ---- items of slice s0065af90 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void** g_15fa018 = 0;
-void** g_15fa01c = 0;
-struct ResourceKey {
-  uint32_t a, b, c;
-};
 extern "C" EA::ResourceMan::Key g_key_1526560;  // 0x01526560
-struct ILayoutObj {
-  virtual void a0(); virtual void a1(); virtual void a2(); virtual void* a3();
-  virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7();
-  virtual void a8(); virtual void a9(); virtual void a10(); virtual void a11();
-  virtual void a12(); virtual void a13(); virtual void a14(); virtual void a15();
-  virtual void a16(); virtual void a17(); virtual void a18(); virtual void a19();
-  virtual void a20(); virtual void a21(); virtual void a22(); virtual void a23();
-  virtual void a24(); virtual void a25(); virtual void a26(); virtual void a27();
-  virtual void a28(); virtual void a29(); virtual void a30(); virtual void a31();
-  virtual void a32(); virtual void a33(); virtual void a34(); virtual void a35();
-  virtual void a36(); virtual void a37(); virtual void a38(); virtual void a39();
-  virtual void a40(); virtual void a41(); virtual void a42(); virtual int a43();  // 0xac?
-  virtual void a44(); virtual void a45(); virtual void a46(); virtual void a47();
-  virtual void a48(); virtual void a49(); virtual void a50(); virtual void a51();
-  virtual void a52(); virtual void a53(); virtual void a54(); virtual void a55();
-  virtual void a56();  // 0xe0
-  virtual void a57(); virtual void a58(); virtual void a59(); virtual void a60();
-  virtual void a61(); virtual void a62(); virtual void a63();
-  virtual void a64();  // 0x100
-  virtual void a65(void*);  // 0x104
-  virtual void a66(void*);  // 0x108
-};
 void SetEnabled(VObj* o, int, bool b);  // 0x00657420
-struct LayoutCtorStub {
-  void* Ctor();  // 0x00810000
-};
-struct SiblingWin {
-  void** vt;
-  char pad[0x13];
-  bool m17;
-  char pad18[4];
-  int m1c;             // +0x1c
-  ILayoutObj* mpLayout;  // +0x20
-  void* mpParent;      // +0x24
-  char pad28[0x2c];
-  void* m54;           // +0x54
-  char pad58[0x9c];
-  bool mf4;            // +0xf4
-  void v38(bool);
-  void v3c(ResourceKey*);
-  void v40();
-  // @ 0x0065af90
-  void FUN_0065af90(bool active, int unused);
-};
-extern uint32_t g_15f9f40_s0065_af90;
 void SporepediaVecSetSize(int n);  // 0x0065aed0
 // ---- items of slice s0065af90 end
 
@@ -1049,7 +1000,7 @@ void AssetView::UpdateVerbIcon()
 // @ 0x00657f70
 cSPUIAssetView_s0065_a070::cSPUIAssetView_s0065_a070()
     : EA::RefCountVTemplate<int>(0),
-      f14(0), mFirstUpdate(0), mResponds(1), f17(0), mAnimator(0), f1c(0), mLayout(0), mWinRoot(0), mWinShine(0),
+      f14(0), mFirstUpdate(0), mResponds(1), f17(0), mAnimator(0), f1c(0), mLayout(), mWinRoot(0), mWinShine(0),
       mWinSelection(0), mWinThumbnail(0), mWinThumbnailBackdrop(0), mWinName(0), mWinAuthor(0), mWinTimestamp(0),
       mWinLoading(0), mWinPublished(0), mWinLocked(0), mWinGameplayContainer(0), mWinGameplayName(0),
       mWinIdentityColor(0), mWinRelationship(0), mWinStatsContainer(0), mVerbCollection(0), mAssetData(0),
@@ -2286,53 +2237,33 @@ void SporepediaVecSetSize(int n)
 }
 
 // @ 0x0065af90
-void SiblingWin::FUN_0065af90(bool active, int)
+void cSPUIAssetView_s0065_a070::InitLayout(bool bRespondsToInput, bool bUseLayoutPool)
 {
-  m17 = active;
-  ResourceKey k;
-  v3c(&k);
-  if (k.a == g_key_1526560.mInstance && k.b == g_key_1526560.mType && k.c == g_key_1526560.mGroup && active) {
-    if ((int)(((int*)g_15fa01c - (int*)g_15fa018)) <= (int)g_15f9f40_s0065_af90)
-      SporepediaVecSetSize((int)g_15f9f40_s0065_af90 + 1);
-    ILayoutObj* pNew = (ILayoutObj*)g_15fa018[g_15f9f40_s0065_af90];
-    ILayoutObj* pOld = mpLayout;
-    g_15f9f40_s0065_af90 = g_15f9f40_s0065_af90 + 1;
-    if (pNew != pOld) {
-      if (pNew)
-        pNew->a1();
-      mpLayout = pNew;
-      if (pOld)
-        pOld->a2();
+    f17 = bRespondsToInput;
+    EA::ResourceMan::Key key = GetResourceKey();
+    if (key.mInstance == g_key_1526560.mInstance && key.mType == g_key_1526560.mType && key.mGroup == g_key_1526560.mGroup && bUseLayoutPool) {
+        if (g_sporeMax >= (void**)g_sporeVec.end - (void**)g_sporeVec.begin)
+            SporepediaVecSetSize(g_sporeMax + 1);
+        int index = g_sporeMax++;
+        cSPUILayout* layout = ((cSPUILayout**)g_sporeVec.begin)[index];
+        cSPUILayout* old = mLayout.mpObject;
+        if (layout != old) {
+            if (layout) layout->AddRef();
+            mLayout.mpObject = layout;
+            if (old) old->Release();
+        }
+        f1c = true;
+    } else {
+        mLayout = new ("Sporepedia", 0, 0, 0, 0) cSPUILayout;
+        mLayout->Init(key, true, 0x5b598fa);
+        f1c = false;
     }
-    m1c = 1;
-  } else {
-    void* obj = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
-    ILayoutObj* pNew = obj ? (ILayoutObj*)((LayoutCtorStub*)obj)->Ctor() : 0;
-    ILayoutObj* pOld = mpLayout;
-    if (pNew != pOld) {
-      if (pNew)
-        pNew->a1();
-      mpLayout = pNew;
-      if (pOld)
-        pOld->a2();
+    mLayout->SetParentWin(AsWindow(mWinRoot), true, 0x5b598fa);
+    mLayout->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))(void (__cdecl*)(VObj*, int, bool))&::SetEnabled, this);
+    LoadLayout();
+    if (mWinGameplayName && AsWindow(mWinGameplayName)->GetParent()) {
+        AsWindow(mWinGameplayName)->GetParent()->ChildDelete(AsWindow(mWinGameplayName));
+        ((EA::AutoRefCount<EA::UTFWin::IWindow>*)&mWinGameplayName)->Reset();
     }
-    mpLayout->a43();  // placeholder for Init
-    m1c = 0;
-  }
-  mpLayout->a65(mpParent);
-  mpLayout->a66((void*)&SetEnabled);
-  v40();
-  if (m54) {
-    ILayoutObj* p = (ILayoutObj*)m54;
-    int v = p->a43();  // 0x10 slot accessor stand-in
-    (void)v;
-    if (p->a43()) {
-      ILayoutObj* q = (ILayoutObj*)p->a43();
-      q->a56();
-      ILayoutObj* r = (ILayoutObj*)m54;
-      m54 = 0;
-      r->a1();
-    }
-  }
-  v38(mf4);
+    SetEnabled(fF4);
 }
