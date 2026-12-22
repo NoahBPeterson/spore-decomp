@@ -12647,39 +12647,78 @@ void MoveBlocks(cSPEditorBlock_s0049_efc0* root, Vector3T_s0049_efc0 oldPos, Vec
     ScratchSlots<12>();
 }
 
+// The types as RepinBlockToTorso uses them. Vectors and matrices passed by value go through a small inline copy
+// that calls the out-of-line base copy (0x004098a0, 0x0041cb40); the parent is a counted pointer, read through
+// its conversion and arrow operators; the list of touched blocks is a vector built in place.
+template <class T> struct Ptr_s0049_fbd0 {
+    T* mpObject;
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+struct VecArg_s0049_fbd0 : cSPVector3_s0049_fbd0 {
+    VecArg_s0049_fbd0(const Vector3T_s0049_fbd0& v) : cSPVector3_s0049_fbd0(v) {}
+    VecArg_s0049_fbd0(const VecArg_s0049_fbd0& v) : cSPVector3_s0049_fbd0(v) {}
+};
+struct MatArg_s0049_fbd0 : cSPMatrix3_s0049_fbd0 {
+    MatArg_s0049_fbd0(const Matrix33T_s0049_fbd0& m) : cSPMatrix3_s0049_fbd0(m) {}
+    MatArg_s0049_fbd0(const MatArg_s0049_fbd0& m) : cSPMatrix3_s0049_fbd0(m) {}
+};
+struct AllocTag_s0049_fbd0 { AllocTag_s0049_fbd0() {} };
+struct VecAlloc_s0049_fbd0 {
+    int mPair[2];
+    VecAlloc_s0049_fbd0(const AllocTag_s0049_fbd0& tag);                        // 0x00429360
+};
+struct TouchedVec_s0049_fbd0 {
+    cSPEditorBlock_s0049_fbd0** mpBegin;
+    cSPEditorBlock_s0049_fbd0** mpEnd;
+    cSPEditorBlock_s0049_fbd0** mpCapacity;
+    VecAlloc_s0049_fbd0 mAllocator;
+    TouchedVec_s0049_fbd0(const AllocTag_s0049_fbd0& tag = AllocTag_s0049_fbd0()) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(tag) {}
+    ~TouchedVec_s0049_fbd0();                                                   // 0x00453eb0
+};
+struct BlockView_s0049_fbd0 : cSPEditorBlock_s0049_fbd0 {
+    void SetUserOrientation(MatArg_s0049_fbd0 m);                               // 0x0043ffa0
+};
+void MoveChildren_s0049_fbd0(cSPEditorBlock_s0049_fbd0* block, VecArg_s0049_fbd0 oldPos, VecArg_s0049_fbd0 newPos, MatArg_s0049_fbd0 oldMat,
+                             MatArg_s0049_fbd0 newMat, void* list);                                      // 0x0049efc0
+void MoveChildren_s0049_fbd0(cSPEditorBlock_s0049_fbd0* block, Vector3T_s0049_fbd0 oldPos, Vector3T_s0049_fbd0 newPos, MatArg_s0049_fbd0 oldMat,
+                             MatArg_s0049_fbd0 newMat, void* list);                                      // 0x0049efc0
+bool CollectLimb_s0049_fbd0(cSPEditorBlock_s0049_fbd0* block, TouchedVec_s0049_fbd0* list, int a);         // 0x0049dd20
+#define PARENT(b) (*(Ptr_s0049_fbd0<cSPEditorBlock_s0049_fbd0>*)&(b)->mParent)
+
 // @ 0x0049fbd0
+// Moves a block to a new position and orientation and carries its children along; when the model uses symmetry
+// and the parent's limb can be collected, the parent's children are moved from the parent's old placement too.
 void RepinBlockToTorso(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 t, cSPMatrix3_s0049_fbd0 r, bool flag)
 {
     cSPVector3_s0049_fbd0 oldPos(block->mPosition);
     cSPMatrix3_s0049_fbd0 oldMat(block->mOrientation);
     Mat3Id parentMat;
     Vector3T_s0049_fbd0 parentPos;
-    if (block->mParent) {
-        cSPEditorBlock_s0049_fbd0* p = block->mParent;
-        parentPos = p->mPosition;
-        parentMat = *(Mat3Id*)&block->mParent->mOrientation;
+    if (PARENT(block)) {
+        parentPos = PARENT(block)->mPosition;
+        *(Matrix33T_s0049_fbd0*)&parentMat = PARENT(block)->mOrientation;
     }
     block->FUN_448e90(&t, 1);
     if (flag) {
-        block->SetUserOrientation(r);
+        ((BlockView_s0049_fbd0*)block)->SetUserOrientation(r);
         block->FUN_449420(&block->mTorsoMat, 1);
     } else {
         block->FUN_449420(&r, 1);
     }
-    FUN_49efc0(block, oldPos, block->mPosition, oldMat, block->mOrientation, &block->mChildren);
-    Vector3T_s0049_fbd0 zero;
-    zero.x = 0; zero.y = 0; zero.z = 0;
-    char alloc;
-    RefBlockVec touched(alloc);
-    if (block->mParent) {
-        if (block->mEditorModel->UsingSymmetry()) {
-            if (FUN_49dd20(block->mParent, (LimbVec<cSPEditorBlock_s0049_fbd0*>*)&touched, 0)) {
-                FUN_49efc0(block->mParent, parentPos, block->mParent->mPosition,
-                           parentMat, block->mParent->mOrientation, (LimbVec<cSPEditorBlock_s0049_fbd0*>*)&touched);
+    MoveChildren_s0049_fbd0(block, *(VecArg_s0049_fbd0*)&oldPos, *(VecArg_s0049_fbd0*)&block->mPosition, *(MatArg_s0049_fbd0*)&oldMat, *(MatArg_s0049_fbd0*)&block->mOrientation, &block->mChildren);
+    TouchedVec_s0049_fbd0 touched;
+    if (PARENT(block)) {
+        if (block->GetEditorModel()->UsingSymmetry()) {
+            if (CollectLimb_s0049_fbd0(PARENT(block), &touched, 0)) {
+                MoveChildren_s0049_fbd0(PARENT(block), parentPos, PARENT(block)->mPosition,
+                                        *(MatArg_s0049_fbd0*)&parentMat, *(MatArg_s0049_fbd0*)&PARENT(block)->mOrientation, &touched);
             }
         }
     }
+    ScratchSlots<5>();      // the vector destructor (0x00453eb0) is inline in retail but not expanded here: its locals stay reserved
 }
+#undef PARENT
 
 // ---- items of slice s0049fee0 (lifted byte-exact) begin
 struct C_00425990_s0049fee0 { int FUN_00425990(); };
