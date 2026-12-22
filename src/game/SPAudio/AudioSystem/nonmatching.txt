@@ -50,7 +50,6 @@
 00a2c590  0  other: restored from match/slices/s00a2bfa0/s00a2bfa0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a2c6c0 3526 complete; frame/spill layout differs (original reuses the cmd arg slot as an out-param local), switch tree and vcall arg ordering differ
 00a2d790 195 complete; virtual-call schedule + hashtable find not byte-identical
-00a2d880 96 complete; EH ctor of feedback-event node, register schedule differs
 00a2e0e0  0  other: restored from match/slices/s00a2d790/s00a2d790.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a2e650 1433 complete effect-creation routine; frame/register allocation and EH state layout differ (structure aligned)
 00a2ef60 388 complete stopwatch-timed table rebuild; locals/regs and EH layout differ; difftest WEAK (19% coverage: ObjectError() returns global 0x1667aa0, null in the image, so the body is unreachable)

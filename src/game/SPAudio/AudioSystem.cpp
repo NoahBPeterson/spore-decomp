@@ -10569,19 +10569,52 @@ bool EA::Audio::System::RegisterPrimitive(EA::Audio::IPrimitive * p)
     return true;
 }
 
+// The 0x1c-byte feedback event object: allocated and freed through the audio allocator pair, constructed
+// from the system; its first virtual is called once it exists.
+struct FeedbackEvent_00a2d880 {
+    virtual void Start();
+    char m04[0x18];
+    FeedbackEvent_00a2d880(AudioSystem* system);          // 0x00a17100
+    static void* operator new(size_t size);               // 0x00a17090
+    static void  operator delete(void* p, size_t size);   // 0x00a170d0
+};
+// The eastl hash map at +0x23e4 (key -> feedback event). find (0x00645ed0, matched from match/synth) has its
+// body here as well: with the body in view the compiler knows the iterator's address is not kept, and retail
+// reuses the iterator's slot for the allocation that follows.
+struct FeedbackMap_00a2d880 {
+    struct value_type { uint first; FeedbackEvent_00a2d880* second; };
+    struct node_type { value_type mValue; node_type* mpNext; };
+    struct iterator_base { node_type* mpNode; node_type** mpBucket;
+        iterator_base(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {} };
+    struct iterator : iterator_base {
+        iterator(node_type* p = 0, node_type** b = 0) : iterator_base(p, b) {}
+        explicit iterator(node_type** b) : iterator_base(*b, b) {}
+        iterator(const iterator& x) : iterator_base(x.mpNode, x.mpBucket) {} };
+    int mFunctors; node_type** mpBucketArray; unsigned mnBucketCount; unsigned mnElementCount;
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    node_type* DoFindNode(node_type* pNode, const unsigned& k) const {
+        for(; pNode; pNode = pNode->mpNext) if(k == pNode->mValue.first) return pNode;
+        return 0; }
+    __declspec(noinline) iterator find(const unsigned& k)            // 0x00645ed0
+    {
+        const unsigned c = mnBucketCount; node_type** const pb = mpBucketArray;
+        const unsigned n = k % c;
+        node_type* const pNode = DoFindNode(pb[n], k);
+        return pNode ? iterator(pNode, pb + n) : iterator(pb[c], pb + c);
+    }
+    FeedbackEvent_00a2d880*& operator[](const uint& key);            // 0x00a2a510
+};
+
 // @ 0x00a2d880
 bool AudioSystem::FUN_00a2d880(uint key, void* out)
 {
-    void* it[2];   // returned iterator (node + bucket count)
-    ((XF*)((uchar*)this + 0x23e4))->hashtable_find(it, &key);
-    if (it[0] != *(void**)(*(uint*)((uchar*)this + 0x23e8) +
-                           *(int*)((uchar*)this + 0x23ec) * 4))
+    FeedbackMap_00a2d880* map = (FeedbackMap_00a2d880*)((uchar*)this + 0x23e4);
+    const FeedbackMap_00a2d880::iterator it = map->find(key);
+    if (it.mpNode != map->end().mpNode)
         return false;
-    void* node = FUN_00a17090(0x1c);
-    if (node) node = ((void* (__thiscall*)(void*, void*))FUN_00a17100)(node, this);
-    ((void (__thiscall*)(void*))vc_s00a2_d790(node, 0))(node);
-    void* slot = ((XF*)((uchar*)this + 0x23e4))->FUN_00a2a510(&key);
-    *(void**)slot = node;
+    FeedbackEvent_00a2d880* event = new FeedbackEvent_00a2d880(this);
+    event->Start();
+    (*map)[key] = event;
     return true;
 }
 

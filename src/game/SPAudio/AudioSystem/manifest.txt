@@ -192,3 +192,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?PopIdA@Sys_s00a2_90b0@@QAEIXZ  00a292d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?PopIdB@Sys_s00a2_90b0@@QAEIXZ  00a293e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?CallAll@AudioSys@@QAEXHMH@Z  00a25aa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?FUN_00a2d880@AudioSystem@@QAE_NIPAX@Z  00a2d880  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
