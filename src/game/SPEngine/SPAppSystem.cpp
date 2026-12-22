@@ -32,6 +32,7 @@ using EA::Allocator::ZoneObject;
 using EA::Messaging::Server;
 
 #include "EA/LimitStopwatch.h"
+#include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cCommandStateT.h"
@@ -48,6 +49,7 @@ using EA::Messaging::Server;
 #include "EA/Thread/Mutex.h"
 #include "SP/cIRenderer.h"
 #include "SP/cScreenInfo.h"
+#include "SP/cString.h"
 #include "SP/cViewer.h"
 namespace EA {
 namespace IO {
@@ -2797,97 +2799,157 @@ void cAppSystem::Update(uint32_t elapsedMS)
         mGraphicsSystem->UpdateRendering(elapsedMS);
 }
 
-// the argument script command that dumps application state
-void __cdecl ArgOutput(void* out, const char* fmt, ...);                    // 0x00841000 EA::ArgScript::Output
+// the "app" cheat: application control
+void __cdecl ArgOutput(EA::ArgScript::cIParser* parser, const char* format, ...);   // 0x00841000 EA::ArgScript::Output
 char __cdecl IsWorldLayoutFlagSet(int index);                               // 0x00685520
 int  __cdecl GetWorldLayoutValue(int index);                                // 0x00685500
-void __cdecl GetAddOnNames(void* names, void* ids);                         // 0x00687a20
-void* __cdecl GetPropertyManagerGlobal();                                   // 0x0067de30
-void* __cdecl GetAppSystemGlobal();                                         // 0x0067dd00
-void* __cdecl GetMessageServerGlobal();                                     // 0x0067dcc0
-bool __cdecl GetPropertyAsKey(void* list, uint32_t id, void* out);          // 0x006a1250
-bool __cdecl GetPropertyAsText(void* list, uint32_t id, void* out);         // 0x006a1360
-WStr* __cdecl ConvertToString16(WStr* out, const void* src, int len);       // 0x0093c5a0
-extern char gDocSep[];                                                      // 0x01401b70 one-character record separator
+WStr ConvertToString16(const char* text, int length);                       // 0x0093c5a0
 
-struct DumpArgs {                       // EA::ArgScript::cArguments
-    char* mpBegin;
-    char* mpEnd;
-    char* mpCap;
-    int   NumArguments();               // 0x00837f30
-    char* operator[](int i);            // 0x00837f20
-};
-struct cArgumentSpec {                  // EA::ArgScript::cArgumentSpec
-    char pad[0x10];
-    const char* HelpString(const char* name, int style);   // 0x0083a2f0
-    void Parse(DumpArgs* args, void* output);              // 0x0083b9d0
-};
-struct DumpString {                     // SP::cString
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    void*    mpAllocator;
-    void ctor();                        // 0x006b5060
-    void dtor();                        // 0x006b5240
-    const wchar_t* GetText();           // 0x006b55c0
-};
-struct DumpKey { uint32_t instance, type, group; };
-// a property value: [+0x10] storage flags, [+0x12] type tag
-struct DumpProperty {
-    uint32_t* mpValue;                  // +0x0 (heap value when mFlags & 0x30)
-    char pad04[0xc];
-    uint8_t   mFlags;                   // +0x10
-    char      pad11;
-    uint16_t  mType;                    // +0x12
-    const void* Bytes() const { return (mFlags & 0x30) ? (const void*)mpValue : (const void*)this; }
-    bool Get(uint32_t id, DumpProperty** out) { return ((bool (__thiscall*)(DumpProperty*, uint32_t, DumpProperty**))(*(void***)this)[0x24 / 4])(this, id, out); }
-    bool IsSigned() { return ((bool (__thiscall*)(DumpProperty*, int))(*(void***)this)[0x1c / 4])(this, 0); }
-    void Release() { ((void (__thiscall*)(DumpProperty*))(*(void***)this)[4 / 4])(this); }
-};
-struct DumpStringVec {
+struct AddOnNameVec {                // vector<wstring, sp_vector_allocator>
     WStr* mpBegin;
     WStr* mpEnd;
     WStr* mpCapacity;
-    DumpStringVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~DumpStringVec() {
-        for (WStr* p = mpBegin; p != mpEnd; ++p)
-            p->DeallocateSelf();
+    uint32_t mAllocator[2];
+    AddOnNameVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~AddOnNameVec()
+    {
+        Destroy(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1])
             operator delete[](mpBegin);
     }
+    static void Destroy(WStr* first, WStr* last) { for (; first < last; ++first) first->~WStr(); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    WStr& operator[](int i) { return mpBegin[i]; }
 };
-struct DumpU32Vec {
+struct IDVec {                       // vector<uint32_t, sp_vector_allocator>
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
-    DumpU32Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~DumpU32Vec() {
+    uint32_t mAllocator[2];
+    IDVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~IDVec()
+    {
         if (mpBegin && ((int*)mpBegin)[-1])
             operator delete[](mpBegin);
     }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    uint32_t& operator[](int i) { return mpBegin[i]; }
 };
+void __cdecl GetAddOnNames(AddOnNameVec* names, IDVec* ids);                // 0x00687a20
 
-// the application dump command: vtable +0, output stream +4, argument spec +0x10, what to dump at +0x80
-struct cAppControlCheat {
-    void*     mpVtbl;                   // +0x0
-    void*     mpOutput;                 // +0x4
-    char      pad08[8];
-    cArgumentSpec mSpec;                // +0x10
-    char      pad20[0x80 - 0x20];
-    uint32_t  mFlags;                   // +0x80
-    char      pad84[0xd8 - 0x84];
-    float     mfD8;                     // +0xd8
-    int       mDC;                      // +0xdc
-    void*     mpE0;                     // +0xe0
-    int       mE4;                      // +0xe4
-    cAppControlCheat();                      // 0x007ea2f0
-    void Execute(void* args);           // 0x007ea440
+namespace SP {
+bool GetPropertyAsKey(const cPropertyList* list, uint32_t id, EA::ResourceMan::Key* key);   // 0x006a1250
+bool GetPropertyAsText(const cPropertyList* list, uint32_t id, cString* text);              // 0x006a1360
+cIPropertyManager* PropertyManager();                                       // 0x0067de30
+cIAppSystem* AppSystem();                                                   // 0x0067dd00
+}
+template <typename T> inline const T& VariantValue(const Variant* value)
+{
+    return (value->mFlags & 0x30) ? *(const T*)value->mPointer.mpData : *(const T*)value;
+}
+inline bool GetPropertyAsUint32(const cPropertyList* list, uint32_t id, uint32_t& out)
+{
+    const Variant* value;
+    if (list && list->GetProperty(id, &value) && value->mTypeId == Variant::kTypeUint32) {
+        out = VariantValue<uint32_t>(value);
+        return true;
+    }
+    return false;
+}
+inline bool IsPropertyTrue(const cPropertyList* list, uint32_t id)
+{
+    const Variant* value;
+    return list && list->GetProperty(id, &value) && value->mTypeId == Variant::kTypeBool && VariantValue<bool>(value);
+}
+
+inline bool EA::ArgScript::cArgumentSpec::Flag(unsigned int flag) const { return ((mFlags >> flag) & 1) != 0; }
+
+struct cAppControlCheat : EA::ArgScript::cCommandStateT<EA::ArgScript::cNullState, EA::ArgScript::cCommandBase> {
+    enum {
+        kListPacks, kListAddOns, kPause, kUnPause, kQuit, kSpeed, kStep, kLock, kUnlock, kMinimize, kURL, kServer, kAlloc
+    };
+    EA::ArgScript::cArgumentSpec mSpec;   // +0x10
+    float       mSpeed;                   // +0xd8
+    int         mStep;                    // +0xdc
+    const char* mURL;                     // +0xe0
+    int         mAllocSize;               // +0xe4, megabytes
+    cAppControlCheat();                   // 0x007ea2f0
+    virtual void Execute(cArguments* args);
+    virtual const char* Description(EA::ArgScript::tHelpType type) const;   // 0x007ea420
 };
 
 // @ 0x007ea440
-void cAppControlCheat::Execute(void* argsRaw)
+void cAppControlCheat::Execute(cArguments* args)
 {
-    (void)argsRaw;
+    if (args->NumArguments() == 1) {
+        ArgOutput(mParser, mSpec.HelpString((*args)[0], EA::ArgScript::kHelpFull));
+        return;
+    }
+    mSpec.Parse(args, mParser);
+
+    if (mSpec.Flag(kListAddOns)) {
+        for (int i = 0; i < 3; ++i) {
+            if (IsWorldLayoutFlagSet(i))
+                ArgOutput(mParser, "%02d = 0x%08x\n", i, GetWorldLayoutValue(i));
+        }
+        AddOnNameVec names;
+        IDVec ids;
+        GetAddOnNames(&names, &ids);
+        const int count = names.size();
+        for (int i = 0; i < count; ++i)
+            ArgOutput(mParser, "Add-on 0x%08x has key %ls\n", ids[i], names[i]);
+    }
+
+    if (mSpec.Flag(kListPacks)) {
+        SP::cIPropertyManager* manager = SP::PropertyManager();
+        IDVec ids;
+        manager->GetPropertyListIDs(0x40404000, (eastl::vector<unsigned int, eastl::sp_vector_allocator>*)&ids);
+        EA::AutoRefCount<cPropertyList> list;
+        const int count = ids.size();
+        for (int i = 0; i < count; ++i) {
+            if (ids[i] == 1)
+                continue;
+            if (manager->GetPropertyList(ids[i], 0x40404000, list.AsPPTypeParam())) {
+                uint32_t packID = 0;
+                EA::ResourceMan::Key key;
+                SP::cString name;
+                if (!GetPropertyAsUint32(list, 0x6ef59e7, packID) && SP::GetPropertyAsKey(list, 0x6ef59e7, &key))
+                    packID = key.mInstance;
+                SP::GetPropertyAsText(list, 0x6ef59e4, &name);
+                ArgOutput(mParser, "%3d. 0x%08x  %ls (0x%08x)", i, ids[i], name.c_str(), packID);
+                if (list->HasProperty(0))
+                    ArgOutput(mParser, "[signed]");
+                if (IsPropertyTrue(list, 0x6ef59e8))
+                    ArgOutput(mParser, "[bless]");
+                if (IsPropertyTrue(list, 0x6ef59eb))
+                    ArgOutput(mParser, "[entitle]");
+                ArgOutput(mParser, "\n");
+            }
+        }
+    }
+
+    if (mSpec.Flag(kPause))
+        SP::AppSystem()->Pause();
+    if (mSpec.Flag(kUnPause))
+        SP::AppSystem()->UnPause();
+    if (mSpec.Flag(kQuit))
+        SP_MessageServer()->SendMessage(0x153c326, 0, 0, 0);
+    if (mSpec.Flag(kSpeed))
+        SP::AppSystem()->SetTimeScale(mSpeed);
+    if (mSpec.Flag(kStep))
+        SP::AppSystem()->SetFixedStepping(mStep);
+    if (mSpec.Flag(kLock))
+        SP::AppSystem()->LockToDevice();
+    if (mSpec.Flag(kUnlock))
+        SP::AppSystem()->UnlockFromDevice();
+    if (mSpec.Flag(kMinimize))
+        SP::AppSystem()->DeactivateApp();
+    if (mSpec.Flag(kURL))
+        SP::AppSystem()->OpenURL(ConvertToString16(mURL, -1).c_str());
+    if (mSpec.Flag(kServer))
+        SP::AppSystem()->CreateHTTPServer();
+    if (mSpec.Flag(kAlloc))
+        ::operator new(mAllocSize << 20, "App", 0, 0, 0, 0);   // never freed
 }
 
 void SetDumpShadersToDisk(bool dump, bool forPIX);                 // 0x00c2e4e0 (empty in retail)
