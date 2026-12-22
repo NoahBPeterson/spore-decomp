@@ -263,9 +263,6 @@ struct CacheQueryIface {
     void* Query(int iid);
 };
 
-struct CacheRecordAdapterStub {
-    void* Create(void* a1, void* a2);
-};
 
 struct CacheDatabaseAdapter {
     void* m00;
@@ -273,7 +270,7 @@ struct CacheDatabaseAdapter {
     void* m08;
     void* m0c; // +0x0c
     void* m10; // +0x10
-    bool Open(int a, unsigned* p3, unsigned* p4, int p5, int p6, int p7);
+    bool Open(int key, struct RecordAdapter** record, int access, int disposition, int unused, int flags);
 };
 
 struct CacheKeyMap {
@@ -740,31 +737,65 @@ extern "C" void* FUN_006b00a0(int a1, int a2) throw(...)
     return new ("App/LRUCache", 0, 0, 0, 0) CacheRecordAdapter((void*)a1, (void*)a2);
 }
 
+// The cache in front of a database: the slots Open calls.
+struct IOpenRecord {
+    virtual void Slot00();
+    virtual int AddRef();
+    virtual int Release();
+};
+struct IRecordDatabase {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual bool OpenRecord(int key, IOpenRecord** record, int access, int disposition, int unused, int flags);   // +0x34
+};
+struct IRecordCache {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Remove(int key);   // +0x1c
+};
+struct OpenRecordRef {
+    IOpenRecord* mpObject;
+    OpenRecordRef() : mpObject(0) {}
+    ~OpenRecordRef() { if (mpObject) mpObject->Release(); }
+};
+// The record handed out for a cached one (0x14 bytes).
+struct RecordAdapter : EA::Allocator::ZoneObject {
+    int mData[4];
+    RecordAdapter(CacheDatabaseAdapter* owner, IOpenRecord* record);   // 0x006aff70
+    virtual int AddRef();
+    virtual int Release();
+};
+
 // @ 0x006b0130
-bool CacheDatabaseAdapter::Open(int a, unsigned* p3, unsigned* p4, int p5, int p6, int p7)
+bool CacheDatabaseAdapter::Open(int key, RecordAdapter** record, int access, int disposition, int unused, int flags)
 {
-    bool (__thiscall* f34)(void*, int, void*, unsigned*, int, int, int) =
-        (bool(__thiscall*)(void*, int, void*, unsigned*, int, int, int))(*(void***)m0c)[0x34 / 4];
-    if (p3 == 0)
-        return f34(m0c, a, 0, p4, p5, p6, p7);
-    ((void(__thiscall*)(void*, int))(*(void***)m10)[0x1c / 4])(m10, a);
-    if (((unsigned)p4 & 2) == 0)
-        return f34(m0c, a, p3, p4, p5, p6, p7);
-    unsigned tmp = 0;
-    if (f34(m0c, a, &tmp, p4, p5, p6, p7)) {
-        char* ad = (char*)EA::Allocator::ZoneObject::operator new(0x14, "App/LRUCache/RecordAdapter", 0, 0, 0, 0);
-        char* obj = 0;
-        if (ad)
-            obj = (char*)((CacheRecordAdapterStub*)ad)->Create(this, (void*)tmp);
-        *p3 = (unsigned)obj;
-        if (obj)
-            ((void(__thiscall*)(void*))(*(void***)obj)[1])(obj);
-        if (tmp)
-            ((void(__thiscall*)(void*))(*(void***)tmp)[2])((void*)tmp);
+    if (record == 0)
+        return ((IRecordDatabase*)m0c)->OpenRecord(key, 0, access, disposition, unused, flags);
+    ((IRecordCache*)m10)->Remove(key);
+    if ((access & 2) == 0)
+        return ((IRecordDatabase*)m0c)->OpenRecord(key, (IOpenRecord**)record, access, disposition, unused, flags);
+    OpenRecordRef opened;
+    if (((IRecordDatabase*)m0c)->OpenRecord(key, &opened.mpObject, access, disposition, unused, flags)) {
+        *record = new ("App/LRUCache/RecordAdapter", 0, 0, 0, 0) RecordAdapter(this, opened.mpObject);
+        (*record)->AddRef();
         return true;
     }
-    if (tmp)
-        ((void(__thiscall*)(void*))(*(void***)tmp)[2])((void*)tmp);
     return false;
 }
 
