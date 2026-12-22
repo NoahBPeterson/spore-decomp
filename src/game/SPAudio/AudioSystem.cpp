@@ -13240,44 +13240,94 @@ bool cSystem::ShutdownAT()
     return true;
 }
 
+// The reference counts kept for an event while it is in use: its type and a tree of counts (eastl's map).
+namespace EventCounts_00a31dc0 {
+struct TreeNode { TreeNode* mpNodeRight; TreeNode* mpNodeLeft; TreeNode* mpNodeParent; char mColor; };
+struct CountTree {
+    char mCompare; TreeNode mAnchor; unsigned mnSize; int mAllocator;
+    CountTree() : mAnchor(), mnSize(0) { reset(); }
+    CountTree(const CountTree& x);                                             // 0x00a26fa0
+    ~CountTree() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    void DoNukeSubtree(TreeNode* pNode);                                       // 0x009a9600
+};
+struct Counts {
+    unsigned mnType; CountTree mTree;
+    explicit Counts(unsigned type) : mnType(type) {}
+    bool AddRef(void* user);                                                   // 0x00a27e60
+};
+struct CountsMap {
+    struct value_type { unsigned first; Counts second; value_type(const unsigned& k, const Counts& v) : first(k), second(v) {} };
+    struct node_type { value_type mValue; node_type* mpNext; };
+    struct iterator { node_type* mpNode; node_type** mpBucket;
+        iterator(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
+        explicit iterator(node_type** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {} };
+    struct insert_return_type { iterator first; bool second; };
+    struct UniqueTag { bool value; UniqueTag() : value(false) {} };
+    int mFunctors; node_type** mpBucketArray; unsigned mnBucketCount;
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    __declspec(noinline) iterator find(const unsigned& k)                      // 0x00a23c10
+    {
+        const unsigned c = mnBucketCount;
+        node_type** const pb = mpBucketArray;
+        const unsigned n = k % c;
+        node_type* pNode = pb[n];
+        for (; pNode; pNode = pNode->mpNext)
+            if (k == pNode->mValue.first)
+                break;
+        return pNode ? iterator(pNode, pb + n) : iterator(pb[c], pb + c);
+    }
+    insert_return_type DoInsertValue(const value_type& value, UniqueTag);      // 0x00a2f510
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, UniqueTag()); }
+};
+struct TypeMap {
+    struct value_type { unsigned first; unsigned second; value_type(const unsigned& k, const unsigned& v) : first(k), second(v) {} };
+    struct node_type { value_type mValue; node_type* mpNext; };
+    struct iterator { node_type* mpNode; node_type** mpBucket;
+        iterator(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
+        explicit iterator(node_type** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {} };
+    int mFunctors; node_type** mpBucketArray; unsigned mnBucketCount;
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    __declspec(noinline) iterator find(const unsigned& k)                      // 0x00645ed0
+    {
+        const unsigned c = mnBucketCount;
+        node_type** const pb = mpBucketArray;
+        const unsigned n = k % c;
+        node_type* pNode = pb[n];
+        for (; pNode; pNode = pNode->mpNext)
+            if (k == pNode->mValue.first)
+                break;
+        return pNode ? iterator(pNode, pb + n) : iterator(pb[c], pb + c);
+    }
+};
+}
+
 // @ 0x00a31dc0
 bool cSystem::FUN_00a31dc0(uint32_t key, void* query)
 {
-    bool removed = false;
-    HashIter_s00a3_1170 it;
-
-    mMisc1277b4.FindMisc(&it, key);
-    if (it.mpNode != mMisc1277b4.Sentinel())
-        return ((MapNode_s00a3_1170*)it.mpNode)->mPair.Remove(query);
-
-    mHash404.FindInt(&it, key);
-    if (it.mpNode == mHash404.Sentinel())
-        return removed;
-
-    KeyValue* kv = &((MapNode_s00a3_1170*)it.mpNode)->mPair;
-    uint32_t value = kv->mValue;
-
-    EaTree temp;
-    temp.mAllocator = 0;
-    temp.mpHeaderNode = &temp;
-    temp.mpRoot = &temp;
-    temp.mpNodeChain = 0;
-    temp.mbFlag = 0;
-    temp.mCount = 0;
-
-    removed = kv->Remove(query);
-    if (removed) {
-        PolyPair pair;
-        HashIter_s00a3_1170 out;
-        uint8_t flag = 0;
-        pair.first = key;
-        pair.second = value;
-        out.Init(&flag);                        // 0x00a26fa0
-        InsertMapped(&out, &pair, flag);        // 0x00a2f510
-        temp.NukeSubtree(temp.mpNodeChain);
+    using namespace EventCounts_00a31dc0;
+    bool added = false;
+    const CountsMap::iterator known = ((CountsMap*)&mMisc1277b4)->find(key);
+    if (((CountsMap*)&mMisc1277b4)->end().mpNode != known.mpNode)
+        return known.mpNode->mValue.second.AddRef(query);
+    const TypeMap::iterator type = ((TypeMap*)&mHash404)->find(key);
+    if (type.mpNode != ((TypeMap*)&mHash404)->end().mpNode) {
+        Counts counts(type.mpNode->mValue.second);
+        if (counts.AddRef(query)) {
+            ((CountsMap*)&mMisc1277b4)->insert(CountsMap::value_type(key, counts));
+            added = true;
+        }
     }
-    temp.NukeSubtree(temp.mpNodeChain);
-    return removed;
+    return added;
 }
 
 // @ 0x00a31f20
