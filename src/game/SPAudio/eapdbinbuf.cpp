@@ -648,63 +648,49 @@ void binbuf_addsemi(t_binbuf* b)
 
 // @ 0x00a47570
 namespace EA { namespace Audio { namespace Eapd {
-void binbuf_addtext(t_binbuf* b, int argc, const t_atom* av)
+// Pure Data's binbuf_restore: symbols that spell ";", "," or "$n" become those atoms again
+void binbuf_addtext(t_binbuf* b, int argc, const t_atom* argv)
 {
-    int n = b->b_n + argc;
-    t_atom* vec = (t_atom*)resizebytes(b->b_vec, b->b_n * (int)sizeof(t_atom),
-                                       n * (int)sizeof(t_atom), "EAPd/t_binbuf_atoms");
-    if (vec) {
-        t_atom* ap = (t_atom*)((char*)vec + b->b_n * (int)sizeof(t_atom));
-        b->b_vec = vec;
-        while (argc != 0) {
-            argc--;
-            if (av->a_type == 2) {
-                const char* s = av->a_w.w_symbol.mpName;
-                if (!strcmp(s, ";")) {
-                    ap->a_type = 3;
-                    ap->a_w.w_index = 0;
+    int newsize = b->b_n + argc, i;
+    t_atom* ap;
+    if ((ap = (t_atom*)resizebytes(b->b_vec, b->b_n * sizeof(t_atom), newsize * sizeof(t_atom), "EAPd/t_binbuf_atoms")) != 0)
+        b->b_vec = ap;
+    else
+        return;
+
+    for (ap = b->b_vec + b->b_n, i = argc; i--; ap++) {
+        if (argv->a_type == 2) {
+            const char* str = argv->a_w.w_symbol.mpName;
+            const char* str2;
+            if (!strcmp(str, ";")) {
+                ap->a_type = 3;
+                ap->a_w.w_index = 0;
+            } else if (!strcmp(str, ",")) {
+                ap->a_type = 4;
+                ap->a_w.w_index = 0;
+            } else if (*str == '$' && str[1] >= '0' && str[1] <= '9') {
+                int dollsym = 0;
+                for (str2 = str + 2; *str2; str2++)
+                    if (*str2 < '0' || *str2 > '9')
+                        dollsym = 1;
+                if (dollsym) {
+                    ap->a_type = 8;
+                    ap->a_w.w_symbol = gensym(str + 1);
+                } else {
+                    int dollar = 0;
+                    sscanf(argv->a_w.w_symbol.mpName + 1, "%d", &dollar);
+                    ap->a_type = 7;
+                    ap->a_w.w_index = dollar;
                 }
-                else if (!strcmp(s, ",")) {
-                    ap->a_type = 4;
-                    ap->a_w.w_index = 0;
-                }
-                else if (s[0] == '$' && s[1] >= '0' && s[1] <= '9') {
-                    const char* p = s + 2;
-                    int nondigit = 0;
-                    char c = *p;
-                    if (c) {
-                        do {
-                            if (c < '0' || c > '9')
-                                nondigit = 1;
-                            c = p[1];
-                            p++;
-                        } while (c);
-                    }
-                    if (nondigit) {
-                        t_symbol tmp;
-                        t_symbol* sp;
-                        ap->a_type = 8;
-                        sp = gensym(&tmp, s + 1);
-                        ap->a_w.w_symbol.mHash = sp->mHash;
-                        ap->a_w.w_symbol.mpName = sp->mpName;
-                    }
-                    else {
-                        int idx = 0;
-                        sscanf(s + 1, "%d", &idx);
-                        ap->a_type = 7;
-                        ap->a_w.w_index = idx;
-                    }
-                }
-                else
-                    *ap = *av;
+            } else {
+                *ap = *argv;
             }
-            else
-                *ap = *av;
-            av++;
-            ap++;
+            argv++;
+        } else {
+            *ap = *(argv++);
         }
-        b->b_n = n;
     }
+    b->b_n = newsize;
 }
 }}}  // namespace EA::Audio::Eapd
 

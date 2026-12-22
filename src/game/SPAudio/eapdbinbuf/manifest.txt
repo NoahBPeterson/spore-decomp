@@ -10,3 +10,4 @@
 ../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_addv@Eapd@Audio@EA@@YAXPAUt_binbuf@123@PBDZZ  00a47220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_gettext@Eapd@Audio@EA@@YAXPAUt_binbuf@123@PAPADPAH@Z  00a47080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_addbinbuf@Eapd@Audio@EA@@YAXPAUt_binbuf@123@PBU4123@@Z  00a47350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdbinbuf.cpp  ?binbuf_addtext@Eapd@Audio@EA@@YAXPAUt_binbuf@123@HPBUt_atom@123@@Z  00a47570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

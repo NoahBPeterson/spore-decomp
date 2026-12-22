@@ -18,5 +18,4 @@
 
 
 
-00a47570 403 binbuf_addtext: complete; entry-guarded arg loop, `$` numeric scan with gensym fallback and sscanf("%d") index parse reproduce the original, but frame is 449 vs 513 B and the A_DOLLAR branch layout differs. difftest verdict WEAK (182/400 valid inputs, 22.4% coverage, no mismatch).
 
