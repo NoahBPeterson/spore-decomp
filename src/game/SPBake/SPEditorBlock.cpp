@@ -798,6 +798,9 @@ struct Transform {
     Matrix3 mRotation;      // +0x14
 
     Transform();                                   // 0x00409930
+    Transform(const Transform& other);             // 0x0040ce80
+    const Vector3P& GetOffset() const { return mOffset; }
+    float GetScale() const { return mScale; }
     Transform& operator=(const Transform& other);  // 0x00537dc0
     Transform* Assign(const Transform* src);       // 0x00537dc0 (the out-of-line copy)
     void Accumulate(const Transform& other);       // 0x0040CCB0
@@ -884,6 +887,20 @@ struct BoxBuf_s0043_cad0 {                   // 0x18-byte bounding box
     float v[6];
     Vec3* GetCenter(Vec3& out) const;       // 0x00409b90
 };
+// A position returned by value; its copy from a transform's offset assigns each component.
+struct Position_s0043_cad0 {
+    float x, y, z;
+    Position_s0043_cad0() {}
+    Position_s0043_cad0(const Vector3P& v) { x = v.x; y = v.y; z = v.z; }
+};
+Vector3P operator*(const Vector3P& v, const float& s);   // 0x0041dca0
+Vector3P operator+(const Vector3P& a, const Vector3P& b);   // 0x0041dc10
+struct Box_s0043_cad0 {                      // the same box, with the by-value forms of its methods
+    Vector3P mMin, mMax;
+    // 0x00409b90. Defined inline in retail's header but never expanded: each call site still reserves the
+    // 0x20 bytes of its locals in the caller's frame.
+    Position_s0043_cad0 GetCenter() const { return (mMin + mMax) * 0.5f; }
+};
 struct cSPEditorBlock_s0043_cad0 {
     BoxBuf_s0043_cad0* GetBBox(BoxBuf_s0043_cad0* out, int a, int b, int c);   // 0x0044ae00
     char        pad00[0x10];
@@ -901,7 +918,9 @@ struct cSPEditorBlock_s0043_cad0 {
     Transform   mCSnapBoneTransform1;   // +0x24c
     Transform   mCSnapBoneTransform2;   // +0x284
     int         f2bc;        // +0x2BC
-    char        pad2c0[0x3EC - 0x2C0];
+    char        pad2c0[0x2F8 - 0x2C0];
+    Transform   m2f8;        // +0x2F8
+    char        pad330[0x3EC - 0x330];
     void*       p3ec;        // +0x3EC
     char        pad3f0[0x6CC - 0x3F0];
     void**      vec6cc;      // +0x6CC
@@ -919,7 +938,9 @@ struct cSPEditorBlock_s0043_cad0 {
     void F3cad0();                       // 0043CAD0
     void F3ce40();                       // 0043CE40
     void F_0043cfc0(int p2, char p3);        // 0043CFC0
-    Vec3* F3d240(Vec3* out, char p3);    // 0043D240
+    Box_s0043_cad0 GetBox(int a, int b, int c);   // 0x0044ae00
+    Transform GetModelTransform();
+    Position_s0043_cad0 F3d240(bool p3);  // 0043D240
     void F3d420();                       // 0043D420
 };
 }
@@ -1005,6 +1026,15 @@ public:
     uint32_t mFlags;        // +0x04
     Transform mTransform;   // +0x08
 };
+// The model's transform with the block's own transform at +0x2f8 accumulated onto it. Forced inline: retail
+// expands it in 0x0043d240, and the compiler declines to on its own.
+__forceinline Transform cSPEditorBlock_s0043_cad0::GetModelTransform()
+{
+    cMWModel_s0043_d690* pModel = mModel;
+    Transform t(pModel->mTransform);
+    t.Accumulate(m2f8);
+    return t;
+}
 }
 namespace SP {
 class cSPEditorBlock_s0043_d690;
@@ -6471,28 +6501,22 @@ void cSPEditorBlock_s0043_cad0::F_0043cfc0(int p2, char p3)
 }  // namespace SP
 
 // @ 0x0043d240
+// A reference position for the block. With flag 0x36 set it comes from the model: the offset of the model's
+// transform with the block's transform at +0x2f8 accumulated (p3), or that transform's own offset scaled by the
+// model's scale. Otherwise it is the centre of the block's bounding box, of kind 0 (p3) or 1.
 namespace SP {
-Vec3* cSPEditorBlock_s0043_cad0::F3d240(Vec3* out, char p3)
+Position_s0043_cad0 cSPEditorBlock_s0043_cad0::F3d240(bool p3)
 {
-    void* mdl = mModel;
-    uint8_t large = ((uint32_t)mdl & 0x400000) != 0;
-    if (large) {
-        if (p3 == 0) {
-            float key = *(float*)((char*)mdl + 0x18);
-            Vec3* r = (Vec3*)0;
-            r = (Vec3*)Sub_41DCA0(out, (char*)this + 0x2FC, &key);
-            out->x = r->x; out->y = r->y; out->z = r->z;
-        } else {
-            out->x = out->y = out->z = 0.0f;
-        }
-    } else if (p3 == 0) {
-        BoxBuf_s0043_cad0 box;
-        GetBBox(&box, 1, 0, 0)->GetCenter(*out);
+    if (mBooleanAttributes.test(0x36)) {
+        if (p3)
+            return GetModelTransform().GetOffset();
+        else
+            return m2f8.GetOffset() * mModel->mTransform.GetScale();
+    } else if (p3) {
+        return GetBox(0, 0, 0).GetCenter();
     } else {
-        BoxBuf_s0043_cad0 box;
-        GetBBox(&box, 0, 0, 0)->GetCenter(*out);
+        return GetBox(1, 0, 0).GetCenter();
     }
-    return out;
 }
 }  // namespace SP
 
