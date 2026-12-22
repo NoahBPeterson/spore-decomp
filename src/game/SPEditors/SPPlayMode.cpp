@@ -1770,10 +1770,30 @@ struct EffectsManagerView {          // EA::Swarm::cIEffectsManager
 };
 
 // @ 0x0062a990
-void BabyStartSocialCallEffect(cSPPlayMode_s0062_9c50* m)
+void SP::cSPPlayMode::BabyStartSocialCallEffect(unsigned int babyIndex, unsigned int babyID)
 {
-  uint32_t idx = GetMouthPartIdx(m);
-  if (idx == 0xffffffffu) return;
+  const uint32_t kSocialCallEffect = 0xe1b24ddb;
+  BabyVec& babies = RetailEditor(mEditorBaseMode)->babies;
+  uint32_t mouthBidx = GetMouthPartIdx();
+  if (mouthBidx != 0xffffffff) {
+    SP::cSPEditorAnimatedCreatureManager* pAnimCreatureMgr =
+        (SP::cSPEditorAnimatedCreatureManager*)RetailEditor(mEditorBaseMode)->mgr;
+    SP::cAnimatingCreature* pBabyAnimCreature = pAnimCreatureMgr->GetCreature(babyID);
+    if (babies.mpBegin[babyIndex].mEffectHandle != -1) {
+      RemoveAnimEffect(pBabyAnimCreature, babies.mpBegin[babyIndex].mEffectHandle);
+      babies.mpBegin[babyIndex].mEffectHandle = -1;
+    }
+    ::EA::AutoRefCount< ::EA::Swarm::cIVisualEffect> pEffect;
+    if (((EffectsManagerView*)SP::EffectsManager())->CreateVisualEffect(kSocialCallEffect, pEffect.AsPPTypeParam())) {
+      pEffect->Start( ::EA::Swarm::cIVisualEffect::tTransitionType(0));
+      nSPCreatureAnim::CreatureEffect* effect =
+          ((nSPCreatureAnim::RetailCreatureInstanceData*)((Creature*)pBabyAnimCreature)->mpEffects)->AllocateEffect(kSocialCallEffect, false, 0);
+      if (effect) {
+        effect->Init(pEffect, mouthBidx, 0);
+        babies.mpBegin[babyIndex].mEffectHandle = kSocialCallEffect;
+      }
+    }
+  }
 }
 
 inline SP::cSPEditorAnimatedCreatureManager_s0059_c4c0* CreatureManagerOf_0062aa90(Editor* editor) { return (SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)editor->mgr; }
