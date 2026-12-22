@@ -39,6 +39,12 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cSPPlayModeAnimation.h"
 #include "SP/cSPPlayModeSubModeBase.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/COM/IUnknown32.h"
+#include "EA/COM/RefCountTemplate.h"
+#include "EA/Thread/AtomicInt.h"
+#include "SP/cIJobManager.h"
+#include "SP/cJob.h"
+#include "SP/cTextureInstance.h"
 namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
     void AutoTest(unsigned int, int);  // 0x00676e90
@@ -508,7 +514,7 @@ virtual void s9();
 virtual void s10();
 virtual void s11();
 virtual void s12();
-virtual void s13();
+    virtual bool StallUntilLoaded(cRefCountedAsset* a);   // +0x34
 virtual void s14();
 virtual void s15();
 virtual void s16();
@@ -589,7 +595,6 @@ struct cXX : cVBase {
     char FUN_00641470();
     char FUN_00641490();
     void FUN_00640ee0();
-    void FUN_00640fa0();
     void FUN_006411b0();
 };
 namespace SP {
@@ -1329,9 +1334,81 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
 void cXX::FUN_00640ee0()
 {}
 
+namespace rw { namespace graphics {
+class Raster {
+public:
+    int mFormat;               // +0x00
+    char mPad04[8];
+    unsigned short mWidth;     // +0x0c
+    unsigned short mHeight;    // +0x0e
+    unsigned char mDepth;      // +0x10
+    int Extract(void* pBuffer, unsigned int nSize, unsigned int nLevel);  // 0x011f0440
+};
+} }
+namespace SP {
+cIJobManager* GetJobManager();             // 0x0068f4d0
+bool WriteJobCallback(cJob&, void* pSubMode);  // 0x00640f90
+inline void cJob::SetCallback(bool (*pCallback)(cJob&, void*), void* pData)
+{
+    mpCallback = (void (*)())pCallback;
+    mpCallbackData = pData;
+}
+// what the job that writes a photo to disk needs, and the message it posts when done
+class cWriteJobInfo : public EA::COM::IUnknown32, public EA::COM::RefCountTemplate<EA::Thread::AtomicInt<int> > {
+public:
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~cWriteJobInfo();
+    virtual void* AsInterface(EA::COM::InterfaceId);
+    cWriteJobInfo() : mPhoto(0), mEndMsgID(0), mPixelBuf(0), mAlpha(true) {}
+    cPlayModePhoto* mPhoto;     // +0x0c
+    unsigned int mEndMsgID;     // +0x10
+    unsigned int mWidth;        // +0x14
+    unsigned int mHeight;       // +0x18
+    unsigned int mBPP;          // +0x1c
+    unsigned char* mPixelBuf;   // +0x20
+    bool mAlpha;                // +0x24
+};
+}
+
 // @ 0x00640fa0
-void cXX::FUN_00640fa0()
-{}
+void SP::cSPPlayModeSubModePhoto::WriteImageAsync()
+{
+    EA::AutoRefCount<cWriteJobInfo> pInfo(new ("Editor", 0, 0, 0, 0) cWriteJobInfo);
+    const int nPhotos = ((S_00cee370*)&mPhotoBrowser)->Count();
+    cPlayModePhoto* const photo = mPhotoBrowser.GetPhoto(nPhotos - 1, false);
+    cRefCountedAsset* const pAsset = ((cPhotoAssetManager*)GetPhotoAssets())->Lookup(
+        photo->fullScreenThumbnail.mRasterInstance, photo->fullScreenThumbnail.mRasterGroup, 0);
+    ((cPhotoAssetManager*)GetPhotoAssets())->Register(pAsset);
+    cTextureInstance* const pTexture = (cTextureInstance*)pAsset;
+    if (!(pTexture->mFlags & cTextureInstance::kFlagLoaded))
+        ((cPhotoAssetManager*)GetPhotoAssets())->StallUntilLoaded(pAsset);
+    rw::graphics::Raster* const pRaster = pTexture->mRaster;
+    const unsigned int imageWidth = pRaster->mWidth;
+    const unsigned int imageHeight = pRaster->mHeight;
+    const unsigned int bpp = pRaster->mDepth;
+    const unsigned int size = bpp * imageHeight * imageWidth >> 3;
+    const int format = pRaster->mFormat;
+    unsigned char* const pixelBuf = new ("Editor", 0, 0, 0, 0) unsigned char[size];
+    if (pRaster->Extract(pixelBuf, size, 0)) {
+        pInfo->mPhoto = photo;
+        pInfo->mEndMsgID = 0x41a218d;
+        pInfo->mWidth = imageWidth;
+        pInfo->mHeight = imageHeight;
+        pInfo->mBPP = bpp;
+        pInfo->mAlpha = format == 0x15;  // D3DFMT_A8R8G8B8
+        pInfo->mPixelBuf = pixelBuf;
+        cIJobManager* const pJobManager = GetJobManager();
+        EA::AutoRefCount<cJob> writeJob;
+        pJobManager->CreateJob(&writeJob.mpObject);
+        writeJob->SetCallback(WriteJobCallback, this);
+        writeJob->mThreadAffinity = 4;
+        writeJob->SetResult(pInfo);
+        writeJob->Resume();
+        pInfo->mPhoto->writeJob = writeJob;
+        if (++mWriteJobCount >= 1) mUI->SetEnabled(0x3a8ede4, false);
+    }
+}
 
 // @ 0x006411b0
 void SP::cSPPlayModeSubModePhoto::CaptureImageDone()
