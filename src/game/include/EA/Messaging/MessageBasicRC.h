@@ -13,7 +13,7 @@ namespace EA { namespace Messaging {
 // no retail address known): defined here because no module's closure generates it.
 class MessageRC : public IMessageRC {
  public:
-  MessageRC() {}
+  MessageRC();
   virtual ~MessageRC();
   virtual int AddRef();
   virtual int Release();

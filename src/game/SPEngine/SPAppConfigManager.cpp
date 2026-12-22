@@ -41,6 +41,13 @@
 #include "eastl/fixed_vector.h"
 #include "eastl/vector_map.h"
 #include "eastl/string.h"
+
+inline EA::Messaging::IMessageRC::IMessageRC() {}
+inline EA::Messaging::MessageRC::MessageRC() {}
+inline rw::Resource::Resource(void* const& p) {
+    for (int i = 0; i < 4; ++i) m_baseResources[i] = 0;
+    m_baseResources[0] = p;
+}
 struct UintArray {  // defined in SPEngine/SPGraphicsThumbnailManager.cpp
     UintArray* Self();  // 0x00572590
 };

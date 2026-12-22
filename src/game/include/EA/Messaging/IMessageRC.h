@@ -17,7 +17,7 @@ class IMessageRC {
   virtual int AddRef();                                                  // slot 1, (no retail slot), pure (name from EA::Messaging::MessageRC)
   virtual int Release();                                                 // slot 2, (no retail slot), pure (name from EA::Messaging::MessageRC)
 
-  IMessageRC() {}                                                       // dev only
+  IMessageRC();                                                          // dev only
 
  public:  // data (retail offsets)
 };

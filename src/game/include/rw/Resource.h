@@ -12,7 +12,7 @@ namespace rw {
 #pragma pack(push, 8)
 class Resource : public rw::BaseResources<4> /* +0x0 */ {
  public:
-  Resource(void *const & memory) { m_baseResources[1] = 0; m_baseResources[2] = 0; m_baseResources[3] = 0; m_baseResources[0] = memory; } // dev only
+  Resource(void *const &);                                               // dev only
   void * GetMemoryResource() const;                                      // dev only
   static bool IsBaseResourceTypeDisposable(unsigned int);                // dev only
   void *& GetMemoryResource();                                           // dev only
