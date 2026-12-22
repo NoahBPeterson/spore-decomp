@@ -6,3 +6,4 @@ slices/s00d61c20/s00d61c20.cpp  ?FUN_00d61d90@@YAMPAVcSPCreatureBase@@@Z  00d61d
 slices/s00d61c20/s00d61c20.cpp  ?FUN_00d61dc0@@YAMPAVcSPCreatureBase@@@Z  00d61dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00d61c20/s00d61c20.cpp  ?FUN_00d61e00@@YAMPAVcSPCreatureBase@@@Z  00d61e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00d61c20/s00d61c20.cpp  ?FUN_00d61e40@@YA_NPAVcSPCreatureBase@@HHHHPAH@Z  00d61e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00d61c20/s00d61c20.cpp  ?FUN_00d624f0@@YA_NPAVcSPCreatureBase@@HHHHPAH@Z  00d624f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

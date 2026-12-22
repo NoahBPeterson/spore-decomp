@@ -447,41 +447,115 @@ bool __cdecl FUN_00d62010(cSPCreatureBase* c, int, int, int, int, int* st)
     return true;
 }
 
+struct Vec3_s00d6_24f0 {
+    float x, y, z;
+    Vec3_s00d6_24f0() {}
+    Vec3_s00d6_24f0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00d6_24f0(const Vec3_s00d6_24f0& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00d6_24f0& operator+=(const Vec3_s00d6_24f0& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    Vec3_s00d6_24f0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00d6_24f0 operator*(float s) const { return Vec3_s00d6_24f0(*this) *= s; }
+};
+static inline Vec3_s00d6_24f0 operator*(float s, const Vec3_s00d6_24f0& v) { return Vec3_s00d6_24f0(s * v.x, s * v.y, s * v.z); }
+static inline Vec3_s00d6_24f0 Normalize_s00d6_24f0(const Vec3_s00d6_24f0& v)
+{
+    float square = v.y * v.y;
+    square += v.x * v.x;
+    square += v.z * v.z;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return inverse * v;
+}
+struct Locomotion_s00d6_24f0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00d6_24f0& GetPosition();                            // +0x2c
+};
+struct PlanetModel_s00d6_24f0 {
+    Vec3_s00d6_24f0 DirectionToSurfacePosition(const Vec3_s00d6_24f0& direction);         // 0x00b815a0
+    Vec3_s00d6_24f0 MakeRandomWorldPosition(const Vec3_s00d6_24f0& center, float minimum, float maximum);     // 0x00b81780
+};
+static inline Vec3_s00d6_24f0 Direction_s00d6_24f0(const Vec3_s00d6_24f0& a, const Vec3_s00d6_24f0& b)
+{
+    Vec3_s00d6_24f0 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+static inline Vec3_s00d6_24f0 Add_s00d6_24f0(const Vec3_s00d6_24f0& a, const Vec3_s00d6_24f0& b)
+{
+    return Vec3_s00d6_24f0(a) += b;
+}
+struct Handle_s00d6_24f0 {
+    int m00;
+};
+struct Base_s00d6_24f0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6c();
+    virtual void Slot70();
+    virtual void Slot74();
+    virtual void Slot78();
+    virtual void Slot7c();
+    virtual void Slot80();
+    virtual void LookAt(const Handle_s00d6_24f0* pHandle, bool isForced, bool isHeld);     // +0x84
+    char pad[0x5a4];
+};
+struct Creature_s00d6_24f0 : Base_s00d6_24f0, Handle_s00d6_24f0 {
+    Handle_s00d6_24f0 mHandle;
+};
+
 // @ 0x00d624f0
 bool __cdecl FUN_00d624f0(cSPCreatureBase* c, int, int, int, int, int* st)
 {
     *st = 0;
-
-    cSPCreatureBase* blk = 0;
-    AnimPlayRes* r = c->mpBTree->mStimuli.Play(0, 2);
-    if (r != 0)
-        blk = FUN_00d999d0(r);
+    cSPCreatureBase* pThreat = 0;
+    AnimPlayRes* pBlock = c->mpBTree->mStimuli.Play(0, 2);
+    if (pBlock)
+        pThreat = FUN_00d999d0(pBlock);
     c->mpBTree->mStimuli.ClearAll(0, 2);
-    if (blk == 0)
-        return false;
-
-    c->PlayAnimation(0x566b36b, 1, -1);
-    c->v84((void*)((char*)blk + 0x5a8), 0, 0);
-
-    Vec3* b = c->mLoco.GetPosition();
-    Vec3* a = blk->mLoco.GetPosition();
-    f32 dx = b->x - a->x;
-    f32 dy = b->y - a->y;
-    f32 dz = b->z - a->z;
-    f32 inv = 1.0f / sqrtf(dy * dy + dx * dx + dz * dz + g_f13ec4b8);
-
-    Vec3 want;
-    Vec3* p = c->mLoco.GetPosition();
-    want.x = p->x + dx * inv * g_f147bbdc;
-    want.y = p->y + dy * inv * g_f147bbdc;
-    want.z = p->z + dz * inv * g_f147bbdc;
-
-    Vec3 surf;
-    PlanetModel()->DirectionToSurfacePosition(&surf, &want);
-
-    Vec3 rnd;
-    PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, g_f1488874, g_f1486110);
-
-    c->MoveToPointAtSpeed(2, &rnd, 1.0f, g_f1470f1c);
-    return true;
+    if (pThreat) {
+        c->PlayAnimation(0x566b36b, 1, -1);
+        ((Creature_s00d6_24f0*)c)->LookAt(static_cast<Handle_s00d6_24f0*>((Creature_s00d6_24f0*)pThreat), 0, 0);
+        const Vec3_s00d6_24f0 offset = Normalize_s00d6_24f0(Direction_s00d6_24f0(((Locomotion_s00d6_24f0*)&c->mLoco)->GetPosition(), ((Locomotion_s00d6_24f0*)&pThreat->mLoco)->GetPosition())) * 15.0f;
+        const Vec3_s00d6_24f0 ground = ((PlanetModel_s00d6_24f0*)PlanetModel())->DirectionToSurfacePosition(Add_s00d6_24f0(((Locomotion_s00d6_24f0*)&c->mLoco)->GetPosition(), offset));
+        const Vec3_s00d6_24f0 position = ((PlanetModel_s00d6_24f0*)PlanetModel())->MakeRandomWorldPosition(ground, g_f1488874, g_f1486110);
+        c->MoveToPointAtSpeed(2, (Vec3*)&position, 1.0f, 2.0f);
+        return true;
+    }
+    return false;
 }
