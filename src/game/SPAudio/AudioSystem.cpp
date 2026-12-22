@@ -10393,46 +10393,49 @@ void System_s00a2_af30::InsertSound(void* item)
     list->mHead.mpPrev = node;
 }
 
+// The resource manager's request, and a counted texture that can receive its result.
+struct TextureManager_00a2bfa0 {
+    virtual void m00(); virtual void m04(); virtual void m08();
+    virtual bool GetResource(const Key_s00a2_bfa0* key, TexObj** pResult, int a, int b, int c, int d);   // +0x0c
+};
+TextureManager_00a2bfa0* GetTextureManager_00a2bfa0();                           // 0x008de1a0
+struct ReceivedTexture_00a2bfa0 : TextureRef_s00a2_90b0 {
+    TexObj** Receive()
+    {
+        if (mpObject) {
+            TexObj* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+};
+
 // @ 0x00a2bfa0
 bool Sys_s00a2_bfa0::GetTextureInstance(const Key_s00a2_bfa0* key, void** out)
 {
-    void* iter[2];
-    texTable.find(iter, key);
-    if (iter[0] != texTable.buckets[texTable.count]) {
-        void* val = *(void**)((char*)iter[0] + 0xc);
-        if (!val) return false;
+    const TextureMap_s00a2_90b0::iterator it = ((TextureMap_s00a2_90b0*)&texTable)->find(*(const Key12*)key);
+    if (it.mpNode != ((TextureMap_s00a2_90b0*)&texTable)->end().mpNode) {
+        TexObj* const known = it.mpNode->mValue.second.mpObject;
+        if (!known)
+            return false;
         if (out) {
-            ((Sys_s00a2_8120*)this)->AddTextureRef((Key4_s00a2_8120*)key);
-            ((void(__thiscall*)(void*))VFN(val, 0))(val);
-            *out = val;
+            NotifyTex(key);
+            known->AddRef();
+            *out = known;
         }
         return true;
     }
-
-    void* tmp = 0;
-    void* err = ObjectError();
-    if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 4))(tmp);
-    bool ok = ((bool(__thiscall*)(void*, const Key_s00a2_bfa0*, void**, int, int, int, int))VFN(err, 0xc))
-                  (err, key, &tmp, 0, 0, 0, 0);
-
-    struct Pair { Key_s00a2_bfa0 k; void* v; } pair;
-    pair.k = *key;
-    pair.v = tmp;
-    if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 0))(tmp);
-    u32 ins[2];
-    texTable.insert(ins, &pair, 0);
-    if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 4))(tmp);
-
-    if (!ok) {
-        if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 4))(tmp);
+    ReceivedTexture_00a2bfa0 texture;
+    const bool found = GetTextureManager_00a2bfa0()->GetResource(key, texture.Receive(), 0, 0, 0, 0);
+    ((TextureMap_s00a2_90b0*)&texTable)->insert(TextureMap_s00a2_90b0::value_type(*(const Key12*)key, texture));
+    if (!found)
         return false;
-    }
     if (out) {
-        ((Sys_s00a2_8120*)this)->AddTextureRef((Key4_s00a2_8120*)key);
-        ((void(__thiscall*)(void*))VFN(tmp, 0))(tmp);
-        *out = tmp;
+        NotifyTex(key);
+        texture.mpObject->AddRef();
+        *out = texture.mpObject;
     }
-    if (tmp) ((void(__thiscall*)(void*))VFN(tmp, 4))(tmp);
     return true;
 }
 
