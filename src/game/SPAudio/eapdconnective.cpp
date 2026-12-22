@@ -754,60 +754,66 @@ void sel2_symbol(t_sel2* o, t_symbol s)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// Pd's SETFLOAT / SETSYMBOL
+static __forceinline void SetFloat(Atom* pAtom, float f)
+{
+    pAtom->type = 1;
+    pAtom->f = f;
+}
+
+static __forceinline void SetSymbol(Atom* pAtom, const t_symbol& sym)
+{
+    pAtom->type = 2;
+    pAtom->sym = sym;
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a5a410
 namespace EA { namespace Audio { namespace Eapd {
-void* select_new(t_symbol s, int argc, Atom* atoms)
+void* select_new(t_symbol, int argc, Atom* argv)
 {
-    (void)s;
-    Atom local;
-    if (argc == 0)
-    {
-        local.type = 1;
-        local.sym.mHash = 0;
-        local.sym.mpName = 0;
-        atoms = &local;
+    Atom a;
+
+    if (argc == 0) {
+        argc = 1;
+        SetFloat(&a, 0.0f);
+        argv = &a;
     }
-    if (argc == 0 || argc == 1)
-    {
-        t_sel1* o = static_cast<t_sel1*>(pd_new(gSelectClass));
-        if (o != 0)
-        {
-            o->x_type = atoms[0].type;
-            o->x_sym = atoms[0].sym;
-            o->x_hit = outlet_new(o, gBangSymbol);
-            if (atoms[0].type == 1)
-                EA::Audio::Eapd::floatinlet_new(o, &o->x_float);
-            else
-                symbolinlet_new(o, &o->x_sym);
-            o->x_miss = atoms[0].type == 1
-                ? outlet_new(o, gFloatSymbol)
-                : outlet_new(o, gSymbolSymbol);
+    if (argc == 1) {
+        t_sel1* x = static_cast<t_sel1*>(pd_new(gSelectClass));
+        if (x) {
+            *reinterpret_cast<Atom*>(&x->x_type) = *argv;
+            x->x_hit = outlet_new(x, gBangSymbol);
+            if (argv->type == 1) {
+                EA::Audio::Eapd::floatinlet_new(x, &x->x_float);
+                x->x_miss = outlet_new(x, gFloatSymbol);
+            } else {
+                symbolinlet_new(x, &x->x_sym);
+                x->x_miss = outlet_new(x, gSymbolSymbol);
+            }
         }
-        return o;
+        return x;
     }
 
-    t_sel2* o = static_cast<t_sel2*>(pd_new(gSelect2Class));
-    if (o != 0)
-    {
-        t_symbol tmp;
-        o->x_nelement = argc;
-        SelectElement* e = static_cast<SelectElement*>(getbytes(argc * sizeof(SelectElement), "EAPd/t_selectelement"));
-        o->x_vec = e;
-        o->x_type = atoms[0].type;
-        for (int i = 0; i < argc; ++i)
-        {
-            e->mOutlet = outlet_new(o, gBangSymbol);
-            int t = atoms[0].type;
-            o->x_type = t;
-            if (t == 1)
-                e->fKey = atom_getfloat_at(i, argc, atoms);
+    int n;
+    SelectElement* e;
+    t_symbol tmp;
+    t_sel2* x = static_cast<t_sel2*>(pd_new(gSelect2Class));
+    if (x) {
+        x->x_nelement = argc;
+        x->x_vec = static_cast<SelectElement*>(getbytes(argc * sizeof(SelectElement), "EAPd/t_selectelement"));
+        x->x_type = argv[0].type;
+        for (n = 0, e = x->x_vec; n < argc; n++, e++) {
+            e->mOutlet = outlet_new(x, gBangSymbol);
+            if ((x->x_type = argv->type) == 1)
+                e->fKey = atom_getfloat_at(n, argc, argv);
             else
-                e->sym = *atom_getsymbol_at(&tmp, i, argc, atoms);
-            ++e;
+                e->sym = *atom_getsymbol_at(&tmp, n, argc, argv);
         }
-        o->x_rejectout = outlet_new(o, gFloatSymbol);
+        x->x_rejectout = outlet_new(x, gFloatSymbol);
     }
-    return o;
+    return x;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -1013,21 +1019,6 @@ byte route_setup()
     ok &= FUN_00a47f70(spRouteClass, (t_method)route_list);
     ok &= FUN_00a47f90(spRouteClass, (t_method)route_anything);
     return ok;
-}
-}}}  // namespace EA::Audio::Eapd
-
-namespace EA { namespace Audio { namespace Eapd {
-// Pd's SETFLOAT / SETSYMBOL
-static __forceinline void SetFloat(Atom* pAtom, float f)
-{
-    pAtom->type = 1;
-    pAtom->f = f;
-}
-
-static __forceinline void SetSymbol(Atom* pAtom, const t_symbol& sym)
-{
-    pAtom->type = 2;
-    pAtom->sym = sym;
 }
 }}}  // namespace EA::Audio::Eapd
 
