@@ -2380,6 +2380,7 @@ void* TextureManagerImpl::StallUntilLoadedUnderLock(TextureKey* key)
 }
 
 // @ 0x007aca00
+// Registers the texture a serialized resource describes, loading the resource first when that has not happened yet.
 void* TextureManagerImpl::CreateGameTextureFromSerializer(void* instanceID, void* groupID, void* source, uint32_t flags)
 {
     TextureSerializer* const serializer = (TextureSerializer*)source;
