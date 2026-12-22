@@ -5085,60 +5085,105 @@ void cAppModeSpace_s00fd_bd60::TransitionFromLoadToPlanet()
     ((SlotMessage*)&msg)->Destruct();
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00fdc800 {
+    unsigned int mData[12];
+    MessageData_00fdc800() { mData[10] = 0; }
+};
+struct AtomicInt_00fdc800 {
+    volatile long mnValue;
+    AtomicInt_00fdc800(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00fdc800 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00fdc800 mnRefCount;   // +0x04
+    MessageInterface_00fdc800() : mnRefCount(0) {}
+};
+struct SlotMessage_00fdc800 : MessageData_00fdc800, MessageInterface_00fdc800 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00fdc800() : mField38(0) {}
+    ~SlotMessage_00fdc800();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct MessageServer_00fdc800 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_00fdc800* message, int flags);   // +0x14
+};
+struct ResourceKey_00fdc800;
+struct Planet_00fdc800 {
+    const ResourceKey_00fdc800* GetPlanetKey();   // 0x00c713e0
+    void SetPlanetKey(const ResourceKey_00fdc800* key);     // 0x00c713c0
+};
+struct PlanetModel_00fdc800 {
+    uint32_t pad00[9];
+    void* mpSphere;                                   // +0x24
+    void Generate(const ResourceKey_00fdc800* key, int flags);   // 0x00b8d750
+    const ResourceKey_00fdc800* GetPlanetKey();             // 0x00b7e380
+    void Refresh();                                   // 0x00b88420
+};
+struct SpaceUI_00fdc800 {
+    void FUN_0106ab20(int state);                     // 0x0106ab20
+    void ToggleStarmapFilters(int show);              // 0x01066200
+};
+struct SpaceWorld_00fdc800 {
+    uint32_t pad00[0x204 / 4];
+    int mState;                                       // +0x204
+};
+struct SpaceGame_00fdc800 {                                // cSPSimulatorSpaceGame
+    uint32_t pad00[5];
+    SpaceUI_00fdc800* mpUI;                                 // +0x14
+    uint32_t pad18[2];
+    SpaceWorld_00fdc800* mpWorld;                           // +0x20
+    void FUN_010030c0();                              // 0x010030c0
+    void FUN_01003690();                              // 0x01003690
+    void FUN_01003a50();                              // 0x01003a50
+    void GalaxyContextActivate();                     // 0x01003490
+};
+struct Physics_00fdc800 { void Update(); };               // 0x00b515e0
+struct SimulatorSystem_00fdc800 { void PostEvent(uint32_t id); };   // 0x00b5cde0
+int GetUniverseContext_00fdc800();                          // 0x01021080
+Planet_00fdc800* GetActivePlanet_00fdc800();                      // 0x01021260
+uint32_t GetActiveStarID_00fdc800();                        // 0x01021230
+PlanetModel_00fdc800* PlanetModel__00fdc800();                    // 0x00b3d350
+Physics_00fdc800* GonzagoPhysics_00fdc800();                      // 0x00b3d310
+SimulatorSystem_00fdc800* GonzagoSystem_00fdc800();               // 0x00b3d230
+MessageServer_00fdc800* GetMessageServer_00fdc800();              // 0x0067dcc0
+
 // @ 0x00fdc800
 void cAppModeSpace_s00fd_bd60::TransitionFromEditorToPlanet()
 {
-    InitSelectionState();
-    void* pContext = GetActivePlanet();
-    if (pContext == nullptr) {
-        InitializePlanetContext();
-
-        cPlanetModel* pModel = (cPlanetModel*)PlanetModel();
-        if (pModel == nullptr) {
-            void* pView = CreatePlanetView(1, 1);
-            SetPlanetViewPlanet(pView, 1, 0);
-        } else {
-            uint32_t nKey = pModel->GetPlanetKey();
-            (void)nKey;
-            SetLoadedPlanet();
-        }
-
-        SetPlanetModelView(0);
-        RefreshPlanetUI();
-        InitPlanetView();
-
-        void* pMessage = CreateTransitionMessage();
-        PostMessage(pMessage);
-        RefreshModeUI();
-        ResetTransitionTuning();
-
-        ResetUIState();
-        ClearSelection(-1);
-        NounManager();
-        ApplyNounChanges();
-
-        uint32_t nSlot = gSpaceModeSlot;
-        void* pGameMode = mpGameMode->mpPlanetView;
-        if (*(int*)((uint8_t*)pGameMode + 0x204) == 1)
-            nSlot = 0xebb801;
+    ((SpaceGame_00fdc800*)mpGameMode)->FUN_010030c0();
+    const int context = GetUniverseContext_00fdc800();
+    if (context == 0) {
+        Planet_00fdc800* const planet = GetActivePlanet_00fdc800();
+        GetActiveStarID_00fdc800();
+        PlanetModel_00fdc800* const model = PlanetModel__00fdc800();
+        if (model->mpSphere == 0)
+            model->Generate(planet->GetPlanetKey(), 1);
         else
-            nSlot = 0x1103193;
-        (void)nSlot;
-        SetGameSpeed(0xebb801);
-        UnloadMissionTuning();
+            planet->SetPlanetKey(model->GetPlanetKey());
+        GonzagoPhysics_00fdc800()->Update();
+        model->Refresh();
+        GetMessageServer_00fdc800()->Post(0x279a5da, 0, 0);
+        ((SpaceGame_00fdc800*)mpGameMode)->FUN_01003690();
+        SlotMessage_00fdc800 message;
+        message.mData[2] = (unsigned int)GetActivePlanet_00fdc800();
+        GetMessageServer_00fdc800()->Post(0x248975f, &message, 0);
+        if (((SpaceGame_00fdc800*)mpGameMode)->mpWorld->mState == 1)
+            GonzagoSystem_00fdc800()->PostEvent(0xebb801);
+        else
+            GonzagoSystem_00fdc800()->PostEvent(0x1103193);
     } else {
-        SetPaused(false);
-        UnloadMissionTuning();
-        SetUniverseView(0);
-
-        if (mnPlanetContext == 1) {
-            ShowMissionLog();
-            return;
-        }
-        if (mnPlanetContext == 2) {
-            mpGameMode->mpUISpace->ToggleStarmapFilters(true);
-            StarMapManager();
-            return;
+        GonzagoSystem_00fdc800()->PostEvent(0x1103192);
+        ((SpaceGame_00fdc800*)mpGameMode)->mpUI->FUN_0106ab20(0);
+        if (context == 1) {
+            ((SpaceGame_00fdc800*)mpGameMode)->FUN_01003a50();
+        } else if (context == 2) {
+            ((SpaceGame_00fdc800*)mpGameMode)->mpUI->ToggleStarmapFilters(1);
+            ((SpaceGame_00fdc800*)mpGameMode)->GalaxyContextActivate();
         }
     }
 }
