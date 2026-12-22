@@ -18,7 +18,6 @@ extern char ca_a[], ca_b[], ca_c[];
 extern char cl_a[], cl_b[], cl_c[], cl_d[];
 struct cSPUIPropertyLayoutBase { void BaseDtor(); };
 struct C_8011f0 : cSPUIPropertyLayoutBase { void Dtor(); };
-struct C_801210 { void* Thunk(); };
 struct cSPUIPropertyLayoutCtor { void BaseCtor(); };
 struct C_801280 : cSPUIPropertyLayoutCtor { void* Ctor(); };
 // ---- items of slice s007ffc70 end
@@ -33,10 +32,11 @@ void C_8011f0::Dtor()
 }
 
 // @ 0x00801210
-void* C_801210::Thunk()
+EA::UTFWin::IWindow* __fastcall GetCursorAttachmentRootWindow(cISPUICursorAttachment* attachment)
 {
-  return ((cSPUILayout*)((char*)this - 0x6c))
-      ->FindWindowByID(*(uint32_t*)((char*)this - 0x30), true);
+  __assume(attachment != 0); // The vtable thunk receives a live attachment subobject.
+  cSPUICursorAttachmentLayout& layout = static_cast<cSPUICursorAttachmentLayout&>(*attachment);
+  return layout.mLayout.FindWindowByID(layout.mRootWinId, true);
 }
 
 // @ 0x00801280
