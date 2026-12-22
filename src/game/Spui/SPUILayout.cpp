@@ -1503,13 +1503,48 @@ struct LayoutMessage : LayoutMessageData, MessageInterface_00810d30 {
 extern const float kLayoutShutdownTime;                                // 0x014181a4
 
 // @ 0x008117f0
-__declspec(noinline) bool cSPUILayoutManager::CloseLayout(cSPUILayoutObjectCollection *coll, bool param)
+bool cSPUILayoutManager::CloseLayout(cSPUILayoutObjectCollection *pLayoutObjects, bool bDestroy)
 {
-    // 554-byte body not reconstructed
-    _ReadWriteBarrier();
-    (void)coll;
-    (void)param;
-    return false;
+    bool bResult = false;
+    const float now = SPUIHelpers::GetElapsedSeconds();
+    LayoutManagerStorage *manager = reinterpret_cast<LayoutManagerStorage *>(this);
+    cSPUILayoutObjectCollection *key = pLayoutObjects;
+    const CollMapStorage::iterator ocit = manager->mObjectCollections.find(key);
+    if (ocit != manager->mObjectCollections.end()) {
+        ocit->second.mbClosed = true;
+        ocit->second.mClosedTime = now;
+        if (bDestroy) {
+            ocit->second.mClosedTime = now - 6.0f;
+        } else {
+            EA::COM::IUnknown32 **object = pLayoutObjects->mObjects.mpBegin;
+            while (object != pLayoutObjects->mObjects.mpEnd) {
+                IWindow *window = static_cast<IWindow *>((*object++)->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
+                if (window)
+                    window->SetFlag(1, false);
+            }
+            SPUIHelpers_UpdateMouseFocus(1);
+        }
+        LayoutMessage message(kLayoutEventID_Activate);
+        message.mData[0] = 0;
+        message.mData[2] = reinterpret_cast<u32>(ocit->first.mpObject);
+        EA::Messaging::GetServer()->MessageSend(kLayoutEventID_Activate, &message, 0);
+        bResult = true;
+    }
+    CollectionRefVector tempRefs;
+    for (CollMapStorage::iterator it = manager->mObjectCollections.begin(); it != manager->mObjectCollections.end();) {
+        CollMapStorage::iterator current = it;
+        it = CollMapStorage::iterator(reinterpret_cast<eastl::rbtree_node_base *>(
+            RBTreeIncrement(reinterpret_cast<RBNode *>(it.mpNode))));
+        if (current->second.mbClosed && now - current->second.mClosedTime > kLayoutShutdownTime) {
+            tempRefs.push_back(current->first);
+            manager->mObjectCollections.erase(current);
+        }
+    }
+    while (!tempRefs.empty()) {
+        tempRefs.back()->Shutdown();
+        tempRefs.pop_back();
+    }
+    return bResult;
 }
 
 struct PtrVecCtor : PtrVec {
