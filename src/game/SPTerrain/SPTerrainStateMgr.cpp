@@ -2044,6 +2044,25 @@ void cTerrainStateMgr_00fbc130::UpdateLightColors(float t, bool flag)
     m4f8 = scale;
 }
 
+// The effect the factory hands back (slot +0x08 starts it), the two-word effect id and the factory call that
+// takes the id by value, as retail pushes it.
+struct IEffectRun_s00fb_cc20 {
+    virtual void v00();
+    virtual void Release();                 // +0x04
+    virtual void Start(int arg);            // +0x08
+    virtual void Stop(int arg);             // +0x0c
+};
+struct EffectId_s00fb_cc20 {
+    unsigned int instance;
+    int group;
+    EffectId_s00fb_cc20() {}
+    EffectId_s00fb_cc20(unsigned int i, int g) : instance(i), group(g) {}
+};
+struct IEffectFactory_s00fb_cc20 {
+    virtual void v00();
+    virtual void v04();
+    virtual bool Create(EffectId_s00fb_cc20 id, IEffect_00fbc130** out);   // +0x08
+};
 // @ 0x00fbcc20
 void cTerrainStateMgr_00fbc130::SetTemperature(float temp)
 {
@@ -2059,38 +2078,45 @@ void cTerrainStateMgr_00fbc130::SetTemperature(float temp)
     else
         *(float*)((char*)m348 + 0x1c) = *(float*)&m1ec;
 
-    int newType = GetTerraformPlanetType_00fbcc20(v);
+    int newType = GetTerraformPlanetType_00fbcc20(m030);
     if (newType != oldType) {
-        unsigned int key;
-        bool hasKey = false;
+        bool found = true;
+        EffectId_s00fb_cc20 id;
         if ((newType & 2) && (oldType & 2)) {
-            key = 0x9c1ed904u;
-            if (!(newType & 1))
-                key = 0xf3439d25u;
-            hasKey = true;
-        } else if ((newType & 4) && (oldType & 4)) {
-            key = 0xfaa5e99du;
-            if (!(newType & 1))
-                key = 0x71909b82u;
-            hasKey = true;
-        }
-        if (hasKey) {
-            if (m5fc) {
-                m5fc->SetActive(0);
-                if (m5fc) {
-                    IEffect_00fbc130* p = m5fc;
-                    m5fc = 0;
-                    p->Release();
-                }
+            if (newType & 1) {
+                id.instance = 0x9c1ed904u;
+                id.group = 0;
+            } else {
+                id.instance = 0xf3439d25u;
+                id.group = 0;
             }
+        } else if ((newType & 4) && (oldType & 4)) {
+            id.group = 0;
+            id.instance = 0xfaa5e99du;
+            if (!(newType & 1))
+                id.instance = 0x71909b82u;
+        } else {
+            found = false;
+        }
+        if (found) {
+        if (m5fc) {
+            m5fc->SetActive(0);
+            if (m5fc) {
+                IEffect_00fbc130* p = m5fc;
+                m5fc = 0;
+                p->Release();
+            }
+        }
+        {
             IEffect_00fbc130* e = SP::EffectsManager_00fbcc20()->GetEffect(0x3fbae24);
             if (m5fc) {
                 IEffect_00fbc130* p = m5fc;
                 m5fc = 0;
                 p->Release();
             }
-            if (e->Activate(key, 0, &m5fc))
-                ((void(__thiscall*)(IEffect_00fbc130*, int))((void**)*(void**)m5fc)[2])(m5fc, 0);
+            if (((IEffectFactory_s00fb_cc20*)e)->Create(id, &m5fc))
+                ((IEffectRun_s00fb_cc20*)m5fc)->Start(0);
+        }
         }
     }
     ((void(__thiscall*)(void*, int))(*(void***)mpTerrainSphere)[0x48 / 4])(mpTerrainSphere, 2);
