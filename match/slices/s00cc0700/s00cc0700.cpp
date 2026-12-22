@@ -404,13 +404,38 @@ int GetPlayerEmpireID();                            // 0x01021090
 
 // Gives every non-player sim that sits in front of (pos, dir) a two-minute lifetime
 // extension, so the peace bomb's wave front does not cull them mid-animation.
-// @ 0x00CC0700
-void FirePeaceBomb(cSPVector3 pos, cSPVector3 dir)
+struct Vec3_s00cc_0700 {
+    float x, y, z;
+    Vec3_s00cc_0700() {}
+    Vec3_s00cc_0700(const Vec3_s00cc_0700& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00cc_0700& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00cc_0700 operator*(float s) const { return Vec3_s00cc_0700(*this) *= s; }
+};
+static inline void SubTo_s00cc_0700(Vec3_s00cc_0700& out, const Vec3_s00cc_0700& a, const Vec3_s00cc_0700& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+}
+static inline Vec3_s00cc_0700 Normalize_s00cc_0700(Vec3_s00cc_0700 v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return v * inverse;
+}
+static inline float Dot_s00cc_0700(const Vec3_s00cc_0700& a, const Vec3_s00cc_0700& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+void FUN_00cd7d10();                                // 0x00cd7d10
+void FUN_00ae7230();                                // 0x00ae7230
+void FUN_00ae7250();                                // 0x00ae7250
+void FUN_00b1e520();                                // 0x00b1e520
+
+// @ 0x00cc0700
+void __stdcall FirePeaceBomb(Vec3_s00cc_0700 pos, Vec3_s00cc_0700 dir)
 {
     cGameNounManager* pMgr = NounManager();
     cGameDataList* pList = pMgr->GetGameDataVector(
-        (void*)0x00cd7d10, (void*)0x00ae7230, (void*)0x00ae7250, (void*)0x00b1e520,
-        (const void*)0x013f94d4);
+    (void*)FUN_00cd7d10, (void*)FUN_00ae7230, (void*)FUN_00ae7250, (void*)FUN_00b1e520,
+    (const void*)0x013f94d4);
     cSimPtrVector& vec = pList->mVec;
     int count = (int)(vec.mpEnd - vec.mpBegin);
     for (int i = 0; i < count; ++i) {
@@ -419,13 +444,10 @@ void FirePeaceBomb(cSPVector3 pos, cSPVector3 dir)
             continue;
         if (sim->TimedExpired())
             continue;
-        Vector3 delta = sim->GetSpatial()->GetPosition() - pos;
-        double sq = (double)delta.z * delta.z + (double)delta.y * delta.y
-                  + (double)delta.x * delta.x + K_DIST_EPS;
-        float inv = (float)(1.0 / sqrt(sq));
-        float dot = dir.z * (delta.z * inv) + dir.y * (delta.y * inv)
-                  + dir.x * (delta.x * inv);
-        if (dot > K_FLOAT_ZERO) {
+        Vec3_s00cc_0700 delta;
+        SubTo_s00cc_0700(delta, *(const Vec3_s00cc_0700*)&sim->GetSpatial()->GetPosition(), pos);
+        const Vec3_s00cc_0700 toSim = Normalize_s00cc_0700(delta);
+        if (Dot_s00cc_0700(toSim, dir) > 0.0f) {
             cSimGameData* pData = sim->GetGameData((const void*)0x00b033b403);
             if (pData == 0 || pData->mSpeciesKind != 3)
                 sim->TimedAdd(120000);
