@@ -217,12 +217,21 @@ struct AmbVec3 {
     float x, y, z;
 };
 
+__forceinline AmbVec3 Subtract(const AmbVec3& a, const AmbVec3& b)
+{
+    AmbVec3 vResult;
+    vResult.x = a.x - b.x;
+    vResult.y = a.y - b.y;
+    vResult.z = a.z - b.z;
+    return vResult;
+}
+
 struct LerpVector3 {
     AmbVec3 mTarget;                                       // +0x00
     AmbVec3 mCurrent;                                      // +0x0c
     float mSpeed;                                          // +0x18
 
-    void SetDesired(const float* pos, float dt);           // 0x00a350d0
+    void SetDesired(const AmbVec3& vPosition, float dt);   // 0x00a350d0
     void Update(float dt);                                 // 0x00a35420
 };
 
@@ -433,23 +442,15 @@ extern "C" AmbAutoRefPair* __cdecl CopyAmbRefPairs(AmbAutoRefPair* first, AmbAut
 }
 
 // @ 0x00a350d0
-void LerpVector3::SetDesired(const float* pos, float dt)
+void LerpVector3::SetDesired(const AmbVec3& vPosition, float dt)
 {
-    mTarget.x = pos[0];
-    mTarget.y = pos[1];
-    mTarget.z = pos[2];
-    float dy = mTarget.y - mCurrent.y;
-    float dz = mTarget.z - mCurrent.z;
-    float dx = mTarget.x - mCurrent.x;
-    float distSq = dy * dy + (dz * dz + dx * dx);
-    float dist = (float)sqrt((double)distSq);
-    if (dt != 0.0f && 1e-06f <= dist) {
-        mSpeed = dist / dt;
-        return;
-    }
-    mCurrent.x = pos[0];
-    mCurrent.y = pos[1];
-    mCurrent.z = pos[2];
+    mTarget = vPosition;
+    const AmbVec3 vOffset = Subtract(mTarget, mCurrent);
+    const float fDistance = (float)sqrt(vOffset.x * vOffset.x + vOffset.y * vOffset.y + vOffset.z * vOffset.z);
+    if (dt != 0.0f && !(fDistance < 1e-6))
+        mSpeed = fDistance / dt;
+    else
+        mCurrent = vPosition;
 }
 
 // @ 0x00a35150
@@ -540,7 +541,7 @@ void cAmbienceLayer::CalculateWeightedAveragePosition()
             avgPos[0] *= invCount;
             avgPos[1] *= invCount;
             avgPos[2] *= invCount;
-            mPositionLerp.SetDesired(avgPos, mLerpDuration);
+            mPositionLerp.SetDesired(reinterpret_cast<const AmbVec3&>(avgPos), mLerpDuration);
         }
     }
 }
