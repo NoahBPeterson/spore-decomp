@@ -389,23 +389,34 @@ class cGonzagoSubsystem_s00bd_5ea0 {
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern AttrSlot sCelestialBodyAttributes[6];
 
+extern EA::Random::RandomLinearCongruential g_mathRandom;     // 0x01601760
+struct OrbitVec {
+  float x, y, z;
+  OrbitVec() {}
+  OrbitVec(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+  OrbitVec(const OrbitVec& v) : x(v.x), y(v.y), z(v.z) {}
+};
+inline OrbitVec OrbitScale(const OrbitVec& v, float s) { return OrbitVec(v.x * s, v.y * s, v.z * s); }
+inline OrbitVec OrbitAdd(const OrbitVec& a, const OrbitVec& b) { return OrbitVec(a.x + b.x, a.y + b.y, a.z + b.z); }
 // @ 0x00bd6300
 void SP::cCelestialBody_s00bd_5ea0::UpdateOrbit()
 {
+  double nrange = -(double)gOrbitAngle_156def8;
   double range = gOrbitAngle_156def8;
-  double nrange = -range;
-  double angle = ((EA::Random::RandomLinearCongruential*)0x01601760)->RandomDoubleUniform() * (range - nrange) + nrange;
+  double angle = g_mathRandom.RandomDoubleUniform() * (range - nrange) + nrange;
   if (angle >= range)
     angle = range;
   else if (angle < nrange)
     angle = nrange;
-  float ca = (float)cos(angle);
-  float denom = (1.0f - mOrbit.e2) * mOrbit.a;
-  float r = denom / (mOrbit.mEccentricity * ca + 1.0f);
-  float rsa = (float)(r * sin(angle));
-  mPosition.x = mOrbit.planeRelativeXAxis.x * (r * ca) + mOrbit.planeRelativeYAxis.x * rsa;
-  mPosition.y = mOrbit.planeRelativeXAxis.y * (r * ca) + mOrbit.planeRelativeYAxis.y * rsa;
-  mPosition.z = mOrbit.planeRelativeXAxis.z * (r * ca) + mOrbit.planeRelativeYAxis.z * rsa;
+  const float& ecc = mOrbit.mEccentricity;
+  const float ca = (float)cos(angle);
+  const float r = mOrbit.a * (1.0f - mOrbit.e2) / (ecc * ca + 1.0f);
+  const float x = r * ca;
+  const float y = (float)(r * sin(angle));
+  const OrbitVec p = OrbitAdd(OrbitScale((const OrbitVec&)mOrbit.planeRelativeXAxis, x), OrbitScale((const OrbitVec&)mOrbit.planeRelativeYAxis, y));
+  mPosition.x = p.x;
+  mPosition.y = p.y;
+  mPosition.z = p.z;
 }
 
 // @ 0x00bd6410
