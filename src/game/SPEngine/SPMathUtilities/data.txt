@@ -1,3 +1,5 @@
 # va  name
 0140837c kPi
 0152de2c kTwoPi
+01601620 kSPZero3
+016017a8 kSPTwoPi

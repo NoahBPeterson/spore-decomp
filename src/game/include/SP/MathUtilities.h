@@ -14,6 +14,9 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPBoundingBox.h"
 
+struct cSPQuaternion;
+struct cSPVector3;
+
 namespace SP {
 
 // 0x00698180: rotation taking direction `from` onto direction `to`.

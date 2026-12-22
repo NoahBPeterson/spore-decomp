@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include <math.h>
 #include "SP/MathUtilities.h"
+#include "cSPQuaternion.h"
+#include "cSPVector3.h"
+#include "sse_helpers.h"
 #include <string.h>
 
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
@@ -120,14 +123,127 @@ static inline RwVector3 Normalized(const RwVector3& v)
   r.z = v.z * inv;
   return r;
 }
-static inline RwVector3 Cross(const RwVector3& a, const RwVector3& b)
+static __forceinline cSPVector3 Cross(const RwVector3& a, const RwVector3& b)
 {
-  RwVector3 r;
-  r.x = a.y * b.z - a.z * b.y;
-  r.y = a.z * b.x - a.x * b.z;
-  r.z = a.x * b.y - a.y * b.x;
+  return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+extern const float kPi;           // 0x0140837c
+extern const float kTwoPi;        // 0x0152de2c
+extern const float kSPTwoPi;      // 0x016017a8
+extern const cSPVector3 kSPZero3; // 0x01601620
+
+static __forceinline cSPVector3 operator-(const RwVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+static __forceinline cSPVector3 operator-(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 operator+(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline cSPVector3 operator*(const RwVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline void operator*=(RwVector3& v, float s)
+{
+  for (int i = 0; i < 3; ++i) v[i] *= s;
+}
+static __forceinline void operator+=(RwVector3& a, const RwVector3& b)
+{
+  a.x += b.x;
+  a.y += b.y;
+  a.z += b.z;
+}
+static __forceinline void operator-=(RwVector3& a, const RwVector3& b)
+{
+  a.x -= b.x;
+  a.y -= b.y;
+  a.z -= b.z;
+}
+static __forceinline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float LengthSquared(const RwVector3& v) { return Dot(v, v); }
+static __forceinline float Length(const RwVector3& v) { return (float)sqrt(LengthSquared(v)); }
+// The same value as LengthSquared. Passing a copy, or adding z first, changes the order cl emits the additions in:
+// 0x00698b30 compiles to the first, 0x00699800 to the second.
+static __forceinline float LengthSquaredByValue(const RwVector3 v) { return Dot(v, v); }
+static __forceinline float DotZFirst(const RwVector3& a, const RwVector3& b) { return a.z * b.z + (a.x * b.x + a.y * b.y); }
+static __forceinline float LengthSquaredZFirst(const RwVector3& v) { return DotZFirst(v, v); }
+static __forceinline float LengthZFirst(const cSPVector3 v) { return (float)sqrt(DotZFirst(v, v)); }
+static __forceinline cSPVector3 NormalizeZFirst(const RwVector3& v) { return v * (1.0f / LengthZFirst(v)); }
+// The same product again, summed one term at a time; the name gives the order of the terms.
+static __forceinline float DotYZX(const RwVector3& a, const RwVector3& b)
+{
+  float sum = a.y * b.y;
+  sum += a.z * b.z;
+  sum += a.x * b.x;
+  return sum;
+}
+static __forceinline float DotZXY(const RwVector3& a, const RwVector3& b)
+{
+  float sum = a.z * b.z;
+  sum += a.x * b.x;
+  sum += a.y * b.y;
+  return sum;
+}
+static __forceinline float DotXZY(const RwVector3& a, const RwVector3& b)
+{
+  float sum = a.x * b.x;
+  sum += a.z * b.z;
+  sum += a.y * b.y;
+  return sum;
+}
+static __forceinline float DotYZXByValue(const cSPVector3 a, const cSPVector3 b)
+{
+  float sum = a.y * b.y;
+  sum += a.z * b.z;
+  sum += a.x * b.x;
+  return sum;
+}
+static __forceinline float DotXZYByValue(const cSPVector3 a, const cSPVector3 b)
+{
+  float sum = a.x * b.x;
+  sum += a.z * b.z;
+  sum += a.y * b.y;
+  return sum;
+}
+static __forceinline float DotZYXByValue(const cSPVector3 a, const cSPVector3 b)
+{
+  float sum = a.z * b.z;
+  sum += a.y * b.y;
+  sum += a.x * b.x;
+  return sum;
+}
+static __forceinline float DotXFirst(const RwVector3& a, const RwVector3& b) { return a.x * b.x + (a.y * b.y + a.z * b.z); }
+static __forceinline float LengthXZY(const RwVector3& v) { return (float)sqrt(DotXZYByValue(v, v)); }
+static __forceinline float LengthZYX(const RwVector3& v) { return (float)sqrt(DotZYXByValue(v, v)); }
+template <class T> static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> static __forceinline const T& Max(const T& a, const T& b) { return a < b ? b : a; }
+static __forceinline cSPVector3 Normalize(const RwVector3& v)
+{
+  const float scale = 1.0f / Length(v);
+  cSPVector3 r;
+  r.x = v.x * scale;
+  r.y = v.y * scale;
+  r.z = v.z * scale;
   return r;
 }
+// v / |v|, safe for a zero vector: the epsilon goes under the square root here and after it in NormalizeInPlace.
+static __forceinline cSPVector3 NormalizeSafe(const RwVector3& v) { return v * (1.0f / (float)sqrt(LengthSquared(v) + 1e-8f)); }
+static __forceinline void NormalizeInPlace(RwVector3& v) { v *= 1.0f / (Length(v) + 1e-8f); }
+// The same product as Cross, written as a loop over the components; cl keeps a temporary for it in the frame.
+static __forceinline cSPVector3 CrossLoop(const RwVector3& a, const RwVector3& b)
+{
+  cSPVector3 r;
+  for (int i = 0; i < 3; ++i) {
+    const int j = (i + 1) % 3;
+    const int k = (i + 2) % 3;
+    r[i] = a[j] * b[k] - a[k] * b[j];
+  }
+  return r;
+}
+static __forceinline bool IsEqual(const RwVector3& a, const RwVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static __forceinline float AcosClamped(float x) { return acosf(SseClamp(x, -1.0f, 1.0f)); }
+// Writes a returned vector to the hidden return buffer.
+static __forceinline RwVector3* ReturnVector(RwVector3* out, const RwVector3& v)
+{
+  out->x = v.x;
+  out->y = v.y;
+  out->z = v.z;
+  return out;
+}
+
 struct Vec2f {
   float x, y;
   Vec2f() {}
@@ -387,10 +503,13 @@ bool LineIntersectsBox(const RwVector3& start, const RwVector3& end, const cSPBo
 namespace SP {
 float DistanceToLine(const RwVector3& point, const RwVector3& lineStart, const RwVector3& lineEnd)
 {
-  (void)point;
-  (void)lineStart;
-  (void)lineEnd;
-  return 0.0f;
+  const cSPVector3 line = lineEnd - lineStart;
+  const cSPVector3 offset = point - lineStart;
+  const float dot = Dot(offset, line);
+  if (dot <= 0.0f) return Length(offset);
+  const float lengthSquared = LengthSquaredByValue(line);
+  if (dot >= lengthSquared) return Length(point - lineEnd);
+  return Length(point - (lineStart + line * (dot / lengthSquared)));
 }
 }  // namespace SP
 
@@ -816,8 +935,6 @@ extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion* out, c
 // ---- items of slice s0069a9a0 (angle helpers) begin
 float SignedAngleBetween(const RwVector3* a, const RwVector3* b, const RwVector3* axis);  // 0x006994a0
 float AngleDistance(float a, float b);                                                   // 0x00699730
-extern const float kPi;                                                                 // 0x0140837c
-extern const float kTwoPi;                                                              // 0x0152de2c
 
 // Declarations the functions below use (from _at_00690000.cpp).
 // Stand-in for the 2D vector used by SegmentClosestPoint2D (nonmatching; see nonmatching.txt).
