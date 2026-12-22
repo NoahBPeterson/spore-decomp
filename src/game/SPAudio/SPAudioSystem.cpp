@@ -345,7 +345,7 @@ struct AudioHashTable {
     PrimeRehashPolicy mRehashPolicy;
     uint32_t mAllocator;
 
-    void hashFind(AudioHashIterator* out, const void* pKey);             // 0x00b41b30
+    __declspec(noalias) void hashFind(AudioHashIterator* out, const void* pKey);             // 0x00b41b30
     void find(AudioHashIterator* out, const void* pKey);                 // 0x00645ed0
     void insert(AudioHashIterator* out, const void* value, uint32_t extra); // 0x00a43bd0
     void insertSymbol(AudioHashIterator* out, const void* value, bool flag); // 0x00a26ce0
@@ -3173,47 +3173,51 @@ bool AudioEngineAT_00a45130::InitAT()
     return true;
 }
 
+// AutoRefCount::AsPPVoidParam: releases the object, then gives its address to be filled in
+static __forceinline void** AsParam(NodeObject*& p)
+{
+    if (p) {
+        NodeObject* const pOld = p;
+        p = 0;
+        pOld->Release();
+    }
+    return (void**)&p;
+}
+
+// Reads a property of the given type, leaving the value alone when it is missing
+static __forceinline void ReadUint(NodeObject* p, uint32_t id, uint32_t& value)
+{
+    PropertyValue* prop;
+    if (p && p->GetProperty(id, (void**)&prop) && prop->mType == 10)
+        value = *((EA::Variant*)prop)->GetUint32();
+}
+
+static __forceinline void ReadFloat(NodeObject* p, uint32_t id, float& value)
+{
+    PropertyValue* prop;
+    if (p && p->GetProperty(id, (void**)&prop) && prop->mType == 0xd)
+        value = *((EA::Variant*)prop)->GetFloat();
+}
+
 // @ 0x00a45610
 void cAudioSystem::UpdateCurve(int a, int b)
 {
     AudioHashTable& t = mSystem.mPlaying;
     AudioHashIterator it;
     t.hashFind(&it, &a);
-    SoundNode* node = (SoundNode*)it.mpNode;
+    SoundNode* const node = (SoundNode*)it.mpNode;
     if (node != (SoundNode*)t.mpBucketArray[t.mnBucketCount]) {
         node->mValue08 = b;
         node->mTimestamp10 = FUN_00a41fc0();
-        int keybuf[3];
-        keybuf[0] = node->mValue08;
-        keybuf[1] = 0xb1b104;
-        keybuf[2] = 0x61ad433;
-        DbgObject* dbg = Eapd_Debug_ObjectError();
-        NodeObject* old = node->mpObject;
-        if (old) {
-            node->mpObject = 0;
-            old->Release();
-        }
-        bool ok = dbg->CreateObject(keybuf, (void**)&node->mpObject, 0, 0, 0, 0);
-        if (!ok) {
-            UnregisterCurve(a);
-        } else {
+        const EA::ResourceMan::Key key(node->mValue08, 0xb1b104, 0x61ad433);
+        if (Eapd_Debug_ObjectError()->CreateObject((int*)&key, AsParam(node->mpObject), 0, 0, 0, 0)) {
             uint32_t n = 0x46;
-            PropertyValue* prop = 0;
-            if (node->mpObject &&
-                node->mpObject->GetProperty(0x332c289d, (void**)&prop) &&
-                prop->mType == 10)
-                n = *((EA::Variant*)prop)->GetUint32();
-            float f = (float)n;
-            node->mRate = 1.0f / (f * 0.001f);
-            if (node->mpObject &&
-                node->mpObject->GetProperty(0xf61ba344, (void**)&prop) &&
-                prop->mType == 0xd)
-                node->mPitch = *((EA::Variant*)prop)->GetFloat();
-            if (node->mpObject &&
-                node->mpObject->GetProperty(0xce5935c5, (void**)&prop) &&
-                prop->mType == 0xd)
-                node->mVolume = *((EA::Variant*)prop)->GetFloat();
-        }
+            ReadUint(node->mpObject, 0x332c289d, n);
+            node->mRate = 1.0f / (n * 0.001f);
+            ReadFloat(node->mpObject, 0xf61ba344, node->mPitch);
+            ReadFloat(node->mpObject, 0xce5935c5, node->mVolume);
+        } else
+            UnregisterCurve(a);
     }
 }
 
