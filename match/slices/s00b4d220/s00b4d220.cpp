@@ -603,31 +603,20 @@ void __cdecl FUN_00b4dfe0(SpatialObject_s00b4_dee0* object, Body_s00b4_dee0* bod
 // 0x00b4e0c0  same snap as 00b4dfe0 but keyed on tag 6 being present
 // ==================================================================================================
 // @ 0x00b4e0c0
-void __cdecl FUN_00b4e0c0(char* self, char* obj, float* out)
+// As 0x00b4dee0, with the choice made by the body's property 6.
+void __cdecl FUN_00b4e0c0(SpatialObject_s00b4_dee0* object, Body_s00b4_dee0* body, HkVec4_s00b4_dee0* out)
 {
-    i32 key;
-    float x, y, z;
-    if (((HkObj*)obj)->find961(&key, 6)[0] != 0) {
-        float* p = (((HkObj*)self)->*(PMemGetVec)slotGetVec(*(u32*)self + 0x2c))();
-        x = p[0]; y = p[1]; z = p[2];
+    Vec3_s00b4_dee0 v;
+    if (body->GetProperty(6).p != 0) {
+        v = object->GetPosition();
     } else {
-        float* b = (((HkObj*)self)->*(PMemGetVec)slotGetVec(*(u32*)self + 0x68))();
-        x = (b[0] + b[3]) * g_halfF;
-        y = (b[4] + b[1]) * g_halfF;
-        z = (b[5] + b[2]) * g_halfF;
-        char* m = (char*)(((HkObj*)self)->*(PMemGetMatrix)slotGetMatrix(*(u32*)self + 0x30))();
-        float tmp[3];
-        tmp[0] = x; tmp[1] = y; tmp[2] = z;
-        float dst[4];
-        Obj_59aed0(dst, tmp, m);
-        x = dst[0]; y = dst[1]; z = dst[2];
-        float* p = (((HkObj*)self)->*(PMemGetVec)slotGetVec(*(u32*)self + 0x2c))();
-        x += p[0]; y += p[1]; z += p[2];
+        __declspec(align(16)) Vec3_s00b4_dee0 r;
+        const Box_s00b4_dee0& bounds = object->GetLocalBounds();
+        r = (bounds.mMin + bounds.mMax) * 0.5f;
+        r = Rotate_s00b4_dee0(r, object->GetOrientation());
+        v = object->GetPosition() + r;
     }
-    out[0] = x;
-    out[3] = 0.0f;
-    out[2] = z;
-    out[1] = y;
+    *out = HkVec4_s00b4_dee0(v.x, v.y, v.z);
 }
 
 // ==================================================================================================
