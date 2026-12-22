@@ -853,7 +853,7 @@ struct SoundMap {
     uint8_t      mRehashPolicy[0x0c];
     uint8_t      mAllocator[0x08];
 
-    iterator find(const unsigned int* pName) const;                   // 0x00b41b30
+    __declspec(noalias) iterator find(const unsigned int* pName) const;                   // 0x00b41b30
     iterator erase(iterator position);                                // 0x00a443c0
     bool isEnd(const iterator& it) const {
         return mpBucketArray[mnBucketCount] == it.mpNode;
@@ -2552,37 +2552,38 @@ void EapdSystemData::SetListener(const EapdGroupParam* pGroup)
     }
 }
 
+// The value of a curve at x, linear between its points
+static __forceinline float Interpolate(float* const& pValues, const int& nValues, double x)
+{
+    double dIntPart;
+    const double dFraction = modf(x, &dIntPart);
+    const int nIndex = (int)dIntPart;
+    if (nIndex < nValues - 1)
+        return (float)(pValues[nIndex] + (pValues[nIndex + 1] - pValues[nIndex]) * dFraction);
+    return pValues[nValues - 1];
+}
+
 // @ 0x00a44290
 float EapdSystemData::GetCurveValue(unsigned int name)
 {
-    SoundMap::iterator it = mCurves.find(&name);
-    if (mCurves.isEnd(it))
-        return 0.0f;
-
-    SoundMap::Node* pNode = it.mpNode;
+    SoundMap& map = mCurves;
+    SoundMap::Node* pNode;
+    {
+        const SoundMap::iterator it = map.find(&name);
+        pNode = it.mpNode;
+    }
+    if (pNode == map.mpBucketArray[map.mnBucketCount])
+        return 0;
     if (!pNode->mpConfig)
-        return 0.0f;
-
+        return 0;
     float* pValues;
     int nValues;
     if (!SP::GetPropertyAsFloatArray(pNode->mpConfig, 0xe888e2af, &nValues, &pValues))
-        return 0.0f;
-
-    double dIntPart;
-    double dFraction = modf((EA::Audio::GetCurrentVolume() - pNode->mf10) * pNode->mf18,
-                            &dIntPart);
-    int nIndex = (int)dIntPart;
-
-    float fValue;
-    if (nIndex < nValues - 1)
-        fValue = (float)(pValues[nIndex] +
-                         (pValues[nIndex + 1] - pValues[nIndex]) * dFraction);
-    else
-        fValue = pValues[nValues - 1];
-
-    if (pNode->mf20 != 0.0f)
-        fValue = pNode->mf20 * fValue;
-    if (pNode->mf1c != 0.0f)
+        return 0;
+    float fValue = Interpolate(pValues, nValues, (EA::Audio::GetCurrentVolume() - pNode->mf10) * pNode->mf18);
+    if (pNode->mf20 != 0)
+        fValue *= pNode->mf20;
+    if (pNode->mf1c != 0)
         fValue = (float)pow(fValue, pNode->mf1c);
     return fValue;
 }
