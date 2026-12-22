@@ -19,7 +19,9 @@ struct cSPVector3;
 
 namespace SP {
 
-// 0x00698180: rotation taking direction `from` onto direction `to`.
+// 0x00698180: rotation taking direction `from` onto direction `to`. The by-value declaration is the definition; the second
+// one spells the hidden pointer out, for the callers that hold an rw quaternion.
+cSPQuaternion QuaternionFromDirections(const rw::math::fpu::Vector3Template<float, 0>& from, const rw::math::fpu::Vector3Template<float, 0>& to);
 rw::math::fpu::QuaternionTemplate<float, 0>* QuaternionFromDirections(rw::math::fpu::QuaternionTemplate<float, 0>* out,
                                                                       const rw::math::fpu::Vector3Template<float, 0>& from,
                                                                       const rw::math::fpu::Vector3Template<float, 0>& to);

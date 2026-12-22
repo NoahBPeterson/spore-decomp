@@ -257,50 +257,28 @@ static __forceinline Vec2f operator*(const Vec2f& a, float k) { return Vec2f(a.x
 // rw::math::fpu::QuaternionFromMatrix33<float, 0> (SPGonzago/SPCastingManager.cpp)
 RwQuaternion* QuaternionFromMatrix33(RwQuaternion* out, const RwMatrix33* m, float epsilon);  // 0x00472b80
 
+// Defined here, not in the class: a body in the shared header moves the symbol numbers c2force rows name.
+inline cSPQuaternion::cSPQuaternion(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+
 // @ 0x00698180
 namespace SP {
-RwQuaternion* QuaternionFromDirections(RwQuaternion* out, const RwVector3& from, const RwVector3& to)
+cSPQuaternion QuaternionFromDirections(const RwVector3& from, const RwVector3& to)
 {
-  float a0 = from.x;
-  float a1 = from.y;
-  float a2 = from.z;
-  double inv = 1.0 / sqrt(((double)a0 * a0 + (double)a1 * a1) + (double)a2 * a2);
-  float invf = (float)inv;
-  float p = a0 * invf;
-  double lx = (double)a1 * inv;
-  double nx = (double)a2 * inv;
-  float l = (float)lx;
-  float n = (float)nx;
-  float binv = (float)(1.0 / sqrt(((double)to.x * to.x + (double)to.y * to.y) + (double)to.z * to.z));
-  float q = to.x * binv + p;
-  float m = to.y * binv + l;
-  float o = to.z * binv + n;
-  float dot = (q * q + o * o) + m * m;
-  if (dot > 1e-4f) {
-    float s = (float)(1.0 / sqrt((double)dot));
-    float ms = m * s;
-    float os = o * s;
-    float qs = q * s;
-    out->x = os * l - ms * n;
-    out->y = n * qs - os * p;
-    out->z = ms * p - l * qs;
-    out->w = (ms * l + os * n) + qs * p;
-    return out;
+  const cSPVector3 fromNormalized = cSPVector3(Normalize(from));
+  cSPVector3 halfway = fromNormalized + Normalize(to);
+  const float halfwayLen2 = DotXZY(halfway, halfway);
+  if (halfwayLen2 > 1e-4f) {
+    halfway *= 1.0f / (float)sqrt(halfwayLen2);
+    const cSPVector3 axis(CrossLoop(fromNormalized, halfway));
+    return cSPQuaternion(axis.x, axis.y, axis.z, DotYZX(fromNormalized, halfway));
   }
-  if (fabs((double)p) > fabs(lx)) {
-    float s = (float)(1.0 / sqrt((double)p * (double)p + nx * nx));
-    out->y = 0.0f;
-    out->x = -(n * s);
-    out->z = p * s;
-    out->w = 0.0f;
-    return out;
+  // Opposite directions: half a turn around any axis orthogonal to `from`.
+  if (fabsf(fromNormalized.x) > fabsf(fromNormalized.y)) {
+    const cSPVector3 v = Normalize(cSPVector3(fromNormalized.x, 0.0f, fromNormalized.z));
+    return cSPQuaternion(-v.z, 0.0f, v.x, 0.0f);
   }
-  float s = (float)(1.0 / sqrt(lx * lx + nx * nx));
-  out->x = 0.0f;
-  out->y = -(n * s);
-  out->z = l * s;
-  out->w = 0.0f;
-  return out;
+  const cSPVector3 v = NormalizeZFirst(cSPVector3(0.0f, fromNormalized.y, fromNormalized.z));
+  return cSPQuaternion(0.0f, -v.z, v.y, 0.0f);
 }
 }  // namespace SP
 
