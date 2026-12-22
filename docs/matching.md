@@ -141,6 +141,10 @@ Tools (from repo root):
   dev-build PDB as a C++ declaration with byte offsets (real member names!). Retail may differ in a few
   fields, so confirm offsets against the disassembly. Many retail functions now carry real names from that
   PDB (see docs/xmatch.md); the card shows them. Use these real names for classes, methods and members.
+- `.venv/bin/python tools/pdb_func.py 0x<va>`: the 2008 dev build's version of a retail function: its signature,
+  parameter and local names with types, and its code with calls, globals and strings named (`--no-asm` for the names
+  only, `--name <text>` to search). It is a VC7.1 build and older than retail, so confirm offsets, constants and logic
+  against the retail bytes. Needs the dev build in `work/devbuild/`; its output stays out of the repository.
 - Spore ModAPI headers (community reverse engineering of the 2017 Steam build, much closer to retail than the
   2008 PDB, and covering Galactic Adventures): `rg --no-ignore -n "<Class or method>" "work/ext/Spore-ModAPI/Spore ModAPI/Spore"` (use rg, not grep, for all searches).
   Class names differ from the PDB's (ModAPI `Simulator::cCreatureBase` = PDB `SP::cSPCreatureBase`), but
