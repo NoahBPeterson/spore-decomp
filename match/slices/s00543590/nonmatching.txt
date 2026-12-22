@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-005439d0  242   SP::Feed::AtomParser::StartCategory - complete; term/scheme attribute walk, FNV1_String16(scheme) switched on 0x326cb657 -> mTags.push_back(String16(pTerm)) and 0x9a5acf10 -> wcstoul(pTerm,0,0x10) -> mUintList.push_back; identical 134-instruction stream (436 vs 433 bytes) but retail's /Od frame is 0x7c vs our 0x58, shifting slot operands; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (399 valid, 57.5% coverage)
