@@ -1359,6 +1359,18 @@ struct BitSet60_s0043_f3a0 {
         }
         return false;
     }
+    // The same test with the result in a local, declared after the word: retail's stack order in 0x0043fc20.
+    bool test(uint32_t n) const {
+        uint32_t w;
+        bool r;
+        if (n < 60u) {
+            w = data[n / 32];
+            r = (w & (1u << (n % 32))) != 0;
+        } else {
+            r = false;
+        }
+        return r;
+    }
 };
 }
 namespace SP {
@@ -1404,7 +1416,9 @@ namespace SP {
 struct cSPEditorBlock_s0043_f3a0 {
     char             pad00[0x28];
     Node*            node;        // +0x28
-    char             pad2c[0x60 - 0x2C];
+    char             pad2c[0x48 - 0x2C];
+    cSPVector3_s0043_e3f0 mV48;   // +0x48
+    char             pad54[0x60 - 0x54];
     Matrix3_s0043_f3a0 mMatrix;   // +0x60
     char             pad84[0x144 - 0x84];
     cSPVector3_s0043_e3f0 mV144;  // +0x144
@@ -1435,7 +1449,7 @@ struct cSPEditorBlock_s0043_f3a0 {
     void  SetBooleanAttribute(int index, bool value);           // 0x00435a10
     bool  Paint();                                              // 0x0044c030
     cSPBoundingBox_s0043_e3f0 GetBBox(int mode, bool a, bool b);   // 0x0044ae00
-    bool  F3fc20(void* pos);                   // 0043FC20
+    bool  F3fc20(const cSPVector3_s0043_e3f0* pPos);   // 0043FC20
 
     float F3a0();                              // 0043F3A0
     float F3f0();                              // 0043F3F0
@@ -7246,34 +7260,86 @@ void cSPEditorBlock_s0043_f3a0::SetValid(bool valid, SkinMgr_s0043_f3a0* skin)
 }
 }  // namespace SP
 
-// @ 0x0043fc20
 namespace SP {
-bool cSPEditorBlock_s0043_f3a0::F3fc20(void* pos)
-{
-    int n = (int)node;
-    if (n != 0) *(int*)(n + 8) = *(int*)(n + 8) + 1;
-    uint8_t saved = node ? (uint8_t)(node->Check() ? 1 : 0) : 0;
-    Sub_4ADC20(0);
-    bool flag = (bits.data[1] & 0x80000u) != 0;
-    uint8_t result = 0;
-    if ((bits.data[0] & 0x80u) == 0) {
-        Vec3* src = pos ? (Vec3*)pos : (Vec3*)((char*)this + 0x48);
-        Vec3 local = *src;
-        float f = F3eed0();
-        (void)f;
-        int r = Sub_493640(&local, f);
-        uint8_t notThree = (uint8_t)(r != 3);
-        if (notThree && !flag) result = 1;
-        if (link33c == 0 && !F49b340()) result = 1;
-        if ((bits.data[0] & 0x100000u) != 0) result = 0;
-        if ((bits.data[1] & 0x400u) != 0) result = 1;
-        if (link33c != 0 && (link33c->bits.data[0] & 2u) != 0) result = 1;
+// The editor model as 0x0043fc20 uses it: a reference-counted object (EA::RefCountTemplate at +4).
+struct ModelBase_s0043_fc20 {
+    virtual ~ModelBase_s0043_fc20();
+};
+struct RefCount_s0043_fc20 {
+    virtual ~RefCount_s0043_fc20();
+    int mRefCount;
+    int AddRef() { return mRefCount++ + 1; }
+    // 0x00453540. Inline in retail's header but never expanded: the caller's frame still holds its locals.
+    int Release()
+    {
+        int rc = mRefCount - 1;
+        mRefCount = mRefCount - 1;
+        if (rc != 0) return rc;
+        mRefCount = 1;
+        delete this;
+        return 0;
     }
-    Sub_4ADC20((int)saved);
-    bool b = result == 0;
-    if (n != 0) ((DefaultRefCounted*)(n + 4))->Release();
-    return b;
+};
+struct Model_s0043_fc20 : ModelBase_s0043_fc20, RefCount_s0043_fc20 {
+    float F_004adaa0();                 // 0x004adaa0
+    float F_004adb00();                 // 0x004adb00
+    float F_004adb40();                 // 0x004adb40
+    void SetUsingSymmetry(bool b);      // 0x004adc20
+    bool UsingSymmetry();               // 0x004adc40
+};
+template <class T> struct AutoRefCount_s0043_fc20 {
+    T* mpObject;
+    AutoRefCount_s0043_fc20(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s0043_fc20() { if (mpObject) mpObject->Release(); }
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+template <class T> struct Ref_s0043_fc20 {
+    T* mpObject;
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+inline Model_s0043_fc20* GetEditorModel_s0043_fc20(const cSPEditorBlock_s0043_f3a0* block) { return (Model_s0043_fc20*)block->node; }
+int FUN_00493640(cSPVector3_s0043_e3f0* pos, float a, float b, float c, Matrix3_s0043_f3a0* out);   // 0x00493640
+bool FUN_0049b340(cSPEditorBlock_s0043_f3a0* block);                                                   // 0x0049b340
+#define Link33c (*(Ref_s0043_fc20<cSPEditorBlock_s0043_f3a0>*)&link33c)
+}  // namespace SP
+
+// @ 0x0043fc20
+// Whether the block may stay at pPos (its own position at +0x48 when null). Symmetry is switched off on the editor
+// model while 0x00493640 probes the position, and restored afterwards. Unless flag 7 is set, the position is
+// blocked when the probe returns something other than 3 and flag 0x33 is clear, when the block has no +0x33c
+// block and 0x0049b340 rejects it, when flag 0x2a is set, or when the +0x33c block has flag 1; flag 0x14 clears
+// the first two reasons.
+// The local names give retail's stack slots (the unoptimized build orders locals by a hash of their names).
+namespace SP {
+bool cSPEditorBlock_s0043_f3a0::F3fc20(const cSPVector3_s0043_e3f0* pPos)
+{
+    AutoRefCount_s0043_fc20<Model_s0043_fc20> editorModel(GetEditorModel_s0043_fc20(this));
+    bool blocked = false;
+    bool usingSymmetry = editorModel->UsingSymmetry();
+    editorModel.mpObject->SetUsingSymmetry(false);
+    bool flag33 = bits.test(0x33);
+    if (!bits.test(7)) {
+        cSPVector3_s0043_e3f0 local(pPos == 0 ? mV48 : *pPos);
+        Matrix3_s0043_f3a0 out;
+        int r = FUN_00493640(&local, editorModel->F_004adaa0(), editorModel->F_004adb00(), editorModel->F_004adb40(), &out);
+        bool hit = r != 3;
+        if (hit && !flag33)
+            blocked = true;
+        if (!Link33c && !FUN_0049b340(this))
+            blocked = true;
+        if (bits.test(0x14))
+            blocked = false;
+        if (bits.test(0x2a))
+            blocked = true;
+        if (Link33c && Link33c->bits.test(1))
+            blocked = true;
+    }
+    editorModel.mpObject->SetUsingSymmetry(usingSymmetry);
+    return !blocked;
 }
+#undef Link33c
 }  // namespace SP
 
 // @ 0x0043ffa0
