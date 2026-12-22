@@ -51,3 +51,4 @@
 ../src/game/UTFSpore_Win32/Window.cpp  ?f@S9628f0@@QAEXPAX@Z  009628f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  _FUN_00960840  00960840  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?UpdateChildClipFlags@WindowLayout@@QAEXXZ  00960b40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?BeginFading@WindowLayout@@UAEXXZ  00961860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

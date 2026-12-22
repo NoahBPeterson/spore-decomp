@@ -1687,11 +1687,12 @@ void WindowLayout::BeginFading()
   mStateBits0 |= 1;
   UpdateChildClipFlags();
   InvalidateRecursive();
-  if (mpWinMgr != 0) {
+  if (EA::UTFWin::WindowMgr* mgr = mpWinMgr) {
     EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeAreaChanged);
-    msg.mArgs[0] = mStateBits0 & 1;
-    EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
-    mpWinMgr->SendMsg(self, self, msg, false);
+    unsigned int val = mStateBits0 & 1;
+    memcpy(msg.mArgs, &val, sizeof(val));
+    mgr->SendMsg(static_cast<IRetailWindow*>(this),
+                 static_cast<IRetailWindow*>(this), msg, false);
   }
 }
 
