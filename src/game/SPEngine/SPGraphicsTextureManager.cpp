@@ -626,6 +626,7 @@ struct TextureSerializer {
     uint8_t mState;       // +0x04
     uint8_t mReserved05[0x17];
     void* mpRaster;       // +0x1c
+    void* GetRaster() const { return mpRaster; }
 };
 
 
@@ -2390,7 +2391,7 @@ void* TextureManagerImpl::CreateGameTextureFromSerializer(void* instanceID, void
     key.mInstance = (int)instanceID;
     key.mGroup = (int)groupID;
     key.mType = 0x2f4e681c;
-    TiCountedPtr<GameTexture> texture(new ("Graphics", 0, 0, 0, 0) GameTexture(serializer->mpRaster));
+    TiCountedPtr<GameTexture> texture(new ("Graphics", 0, 0, 0, 0) GameTexture(serializer->GetRaster()));
     texture->mFlags = serializer->mFlags;
     texture->mKey = key;
     return RegisterBuiltInGameTexture(texture.mpPtr, flags);

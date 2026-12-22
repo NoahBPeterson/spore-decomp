@@ -46,3 +46,4 @@
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ReloadTextureResource@TextureManagerImpl@@QAE_NPAVcTextureInstance@SP@@@Z  007aa200  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetTextureSync@TextureManagerImpl@@QAEPAXUTextureKey@@H@Z  007ac750  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?CreateGameTextureRaw@TextureManagerImpl@@QAEPAXPAX0II@Z  007acae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?CreateGameTextureFromSerializer@TextureManagerImpl@@QAEPAXPAX00I@Z  007aca00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
