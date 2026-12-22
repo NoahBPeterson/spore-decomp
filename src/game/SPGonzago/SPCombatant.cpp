@@ -512,64 +512,56 @@ void VtObj::GameDataCenter(Vector3* out)
     out->z = z;
 }
 
+// The creature record reached through the cast: two state bits at +0xb58.
+struct Creature_00bfc900 {
+    char pad_000[0xb4c];
+    void* p_b4c;                                       // +0xb4c
+    char pad_b50[0x0b58 - 0x0b50];
+    unsigned int mFlags;                               // +0xb58
+    bool Bit8() const { return ((mFlags >> 8) & 1) != 0; }
+    bool Bit9() const { return ((mFlags >> 9) & 1) != 0; }
+};
+
 // @ 0x00bfc900
 static bool TrikeCheck(VtObj* self, int arg)
 {
     switch (SP::GetCurrentGameMode()) {
-    case 0x1654c01:
+    case SP::kCreatureMode:
     case 0x1654c10: {
         if (self == 0)
-            return false;
-        AnimObj* o = (AnimObj*)((void* (__thiscall*)(void*, int))self->vt[3])(self, 0xce9f6639);
+            break;
+        Creature_00bfc900* o = (Creature_00bfc900*)((void* (__thiscall*)(void*, int))self->vt[3])(self, 0xce9f6639);
         if (o == 0)
-            return false;
-        if (o->flags & 0x200)
-            return true;
-        if (o->flags & 0x100)
-            return true;
-        void* anim = ((Stimuli*)((char*)o->p_b4c + 8))->Find(0x400, 0);
-        if (anim == 0)
-            return false;
-        AnimObj* w = (AnimObj*)WatchMemoryBlock((cStimulusContext*)anim);
-        if (w == 0)
-            return false;
-        if (w->flags & 0x100)
-            return true;
-        if (w->flags & 0x200)
-            return true;
-        return false;
-    }
-    case 0x1654c02:
-        if (FUN_00b18850(self))
-            return true;
-        if (FUN_00b187b0((VObjQ*)self))
-            return true;
-        return false;
-    case 0x1654c04:
-        if (FUN_00b18810(self))
-            return true;
-        if (FUN_00b187d0(self))
-            return true;
-        if (FUN_00b18830(self))
-            return true;
-        if (FUN_00b18760(self))
-            return true;
-        return false;
-    case 0x1654c05: {
-        if (self == 0)
-            return false;
-        AnimObj* o = (AnimObj*)((void* (__thiscall*)(void*, void*))self->vt[3])(self, (void*)0x013f94d4);
-        if (o == 0)
-            return false;
-        if (!FUN_00b187d0(self) && !FUN_00b18870(self) && !FUN_00b18760(self))
-            return false;
-        int empire = SP::GetPlayerEmpireID();
-        if (arg != empire) {
-            if (o != ((Opaque_s00bd_dd10*)(AnimObj*)((Opaque*)GetUFOSimulator()))->F_bddd10())
-                return false;
+            break;
+        if (!o->Bit9() && !o->Bit8()) {
+            void* anim = ((Stimuli*)((char*)o->p_b4c + 8))->Find(0x400, 0);
+            if (anim == 0)
+                break;
+            Creature_00bfc900* w = (Creature_00bfc900*)WatchMemoryBlock((cStimulusContext*)anim);
+            if (w == 0)
+                break;
+            return w->Bit8() || w->Bit9();
         }
         return true;
     }
+    case SP::kTribeMode:
+        if (FUN_00b18850(self) || FUN_00b187b0((VObjQ*)self))
+            return true;
+        return false;
+    case SP::kCivMode:
+        if (FUN_00b18810(self) || FUN_00b187d0(self) || FUN_00b18830(self) || FUN_00b18760(self))
+            return true;
+        return false;
+    case SP::kSpaceMode:
+        if (self != 0) {
+            AnimObj* o = (AnimObj*)((void* (__thiscall*)(void*, void*))self->vt[3])(self, (void*)0x013f94d4);
+            if (o != 0 && (FUN_00b187d0(self) || FUN_00b18870(self) || FUN_00b18760(self))) {
+                if (arg == SP::GetPlayerEmpireID()
+                    || o == ((Opaque_s00bd_dd10*)(AnimObj*)((Opaque*)GetUFOSimulator()))->F_bddd10())
+                    return true;
+            }
+        }
+        return false;
     }
     return false;
 }
