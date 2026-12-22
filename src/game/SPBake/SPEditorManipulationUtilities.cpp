@@ -15619,31 +15619,56 @@ void cSPEditorModel_s004a_b690::ModelTeardown()
 }
 }
 
-// @ 0x004abaf0
 namespace SP {
+// The model's block list as AddBlock sees it: counted block pointers in a vector. Local to this function; the
+// vector's push_back is out of line in retail (0x004541f0) although its body is inline in the class, and its
+// two temporaries are still reserved in every caller's frame.
+struct BlockPtr_s004a_baf0 {
+    cSPEditorBlock_s004a_b690* mpObject;
+    BlockPtr_s004a_baf0(cSPEditorBlock_s004a_b690* p) : mpObject(p) { if (mpObject) ((cSPEditorBlockVtbl*)mpObject)->vfn1(); }
+    BlockPtr_s004a_baf0(const BlockPtr_s004a_baf0& o) : mpObject(o.mpObject) { if (mpObject) ((cSPEditorBlockVtbl*)mpObject)->vfn1(); }
+    ~BlockPtr_s004a_baf0() { if (mpObject) ((cSPEditorBlockVtbl*)mpObject)->vfn2(); }
+    operator cSPEditorBlock_s004a_b690*() const { return mpObject; }
+};
+struct BlockVec_s004a_baf0 {
+    typedef BlockPtr_s004a_baf0* iterator;
+    BlockPtr_s004a_baf0* mpBegin;
+    BlockPtr_s004a_baf0* mpEnd;
+    BlockPtr_s004a_baf0* mpCapacity;
+    iterator begin() { return mpBegin; }
+    iterator end() { return mpEnd; }
+    void DoInsertValue(BlockPtr_s004a_baf0* position, const BlockPtr_s004a_baf0& value);
+    void push_back(const BlockPtr_s004a_baf0& value)                 // 0x004541f0
+    {
+        if (mpEnd < mpCapacity) ::new(mpEnd++) BlockPtr_s004a_baf0(value);
+        else DoInsertValue(mpEnd, value);
+    }
+};
+inline BlockVec_s004a_baf0::iterator Find_s004a_baf0(BlockVec_s004a_baf0::iterator first, BlockVec_s004a_baf0::iterator last, cSPEditorBlock_s004a_b690* const& value)
+{
+    while (first != last && *first != value)
+        ++first;
+    return first;
+}
+}
+
+// @ 0x004abaf0
+// Adds a block to the model unless it is already in the block list.
+namespace SP {
+#define blocks (*(BlockVec_s004a_baf0*)((char*)this + 0x18))
 void cSPEditorModel_s004a_b690::AddBlock(cSPEditorBlock_s004a_b690* block, bool flag)
 {
     (void)flag;
     if (block == 0)
         return;
-    BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>* last = *(BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>**)((char*)this + 0x1c);
-    BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>* first = *(BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>**)((char*)this + 0x18);
-    BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>* it = first;
-    while (it != last && *it != block)
-        ++it;
-    if (it != *(BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>**)((char*)this + 0x1c))
+    if (Find_s004a_baf0(blocks.begin(), blocks.end(), block) != blocks.end())
         return;
     block->sub_435be0(this);
     block->sub_449ed0();
-    cSPEditorBlock_s004a_b690* raw = block;
-    BlockRef_s004a_b690<cSPEditorBlock_s004a_b690> local = raw;
-    if (local.mpObject != 0)
-        ((cSPEditorBlockVtbl*)local.mpObject)->vfn1();
-    ((EditorBlockList*)((char*)this + 0x18))->sub_4541f0(&local);
-    if (local.mpObject != 0)
-        ((cSPEditorBlockVtbl*)local.mpObject)->vfn2();
+    blocks.push_back(block);
     this->sub_4adfc0(1);
 }
+#undef blocks
 }  // namespace SP
 
 // @ 0x004abbc0

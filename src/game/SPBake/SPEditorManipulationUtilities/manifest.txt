@@ -245,3 +245,4 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0string32@@QAE@XZ  00453630  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Pow_int@@YAMMH@Z  004537f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?IsValid@cSPEditorLimbJoint_s0048_6910@SP@@QAE_NXZ  00486d40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?AddBlock@cSPEditorModel_s004a_b690@SP@@QAEXPAVcSPEditorBlock_s004a_b690@2@_N@Z  004abaf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
