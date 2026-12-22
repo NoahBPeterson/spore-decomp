@@ -938,6 +938,11 @@ struct cCoordVec {
     u32* mpCap;          // +0x08
     void DestroyRange(u32* pFirst, u32* pLast);   // 0x00bd17e0 (thiscall)
 };
+// POD timer storage: the slice's cGonzagoTimer is a plain 0x20-byte object with no
+// constructor, so the cBuilding constructor builds each timer by an explicit call.
+// Using the header's class (which has a default ctor) would construct all four timers,
+// including mTimerHit, which retail never touches here.
+struct Timer_s00bd_1820 { u32 mData[8]; };
 struct cSpatialObjectABI {
     void* mpVtbl;                                             // +0x00
     void SetLocalExtents(const AABB& bounds, float fScale);   // 0x00c89160
@@ -977,8 +982,8 @@ struct cBuilding_s00bd_1820 {
     u32   mF22c;             // +0x22c
     u8    mF230;             // +0x230
     char  mF231[0x238 - 0x231];      // +0x231 .. +0x237
-    cGonzagoTimer mTimer1;   // +0x238
-    cGonzagoTimer mTimer2;   // +0x258
+    Timer_s00bd_1820 mTimer1;   // +0x238
+    Timer_s00bd_1820 mTimer2;   // +0x258
     cWString mName;          // +0x278
     u8    mF288;             // +0x288
     u8    mF289;             // +0x289
@@ -1014,13 +1019,13 @@ struct cBuilding_s00bd_1820 {
     u32   mF30c;             // +0x30c
     u32   mF310;             // +0x310
     char  mF314[0x320 - 0x314];      // +0x314 .. +0x31f
-    cGonzagoTimer mTimer3;   // +0x320
+    Timer_s00bd_1820 mTimer3;   // +0x320
     u8    mF340;             // +0x340 (CityHall: mbMoneyAddedThisTick)
     u8    mF341;             // +0x341 (CityHall: field_341)
     char  mF342[2];          // +0x342 .. +0x343
     cCoordVec mTailVec;      // +0x344 (Scenario coord vector / CityHall hit-sphere ptr)
     char  mF350[0x358 - 0x350];      // +0x350 .. +0x357
-    cGonzagoTimer mTimerHit; // +0x358 (CityHall)
+    Timer_s00bd_1820 mTimerHit; // +0x358 (CityHall)
     char  mF378[0x388 - 0x378];      // +0x378 .. +0x387
     u16   mF388;             // +0x388 (Scenario: mnFlags)
     u16   mF38a;             // +0x38a (Scenario: mnTransformCount)
@@ -1393,6 +1398,7 @@ virtual void v47();
 #define VT(p, off)     (*(void**)((char*)(*(void**)(p)) + (off)))
 void* __cdecl SP_ObjectTemplateDB();                         // 0x0067cb40
 void* __cdecl SP_NounManager(int id);                        // 0x00b3d300
+void* __cdecl FUN_00b25f40(void* mgr, uint id);              // 0x00b25f40
 void* __cdecl SP_ResourceMan_GetManager();                   // 0x0067dcd0
 void  __cdecl FUN_00ba5df0(void* a, void* b);                // 0x00ba5df0
 bool  __cdecl FUN_00bf2c80(void* a, void* b);                // 0x00bf2c80
@@ -3709,7 +3715,9 @@ struct ToolObj_s00bd0140 {
     bool  FUN_0104bd50();                        // 0x0104bd50
     float FUN_0104be20();                        // 0x0104be20
 };
-struct ToolMgr_s00bd0140 { void UseToolStop(ToolObj_s00bd0140* tool); };  // 0x0104fa90
+struct ToolMgr_s00bd0140 {
+    void UseToolStop(ToolObj_s00bd0140* tool);   // 0x0104fa90
+};
 ToolMgr_s00bd0140* FUN_00b3d390();                                       // 0x00b3d390
 struct ModelObj_s00bd0140 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -3762,49 +3770,49 @@ void cGameData_s00bd0140::FireAtTarget(IGameDataView_s00bd0140* view)
         FUN_00b3d390()->UseToolStop(mTool104);
 
     ToolObj_s00bd0140* sel;
-    if (FUN_00b5b800() == 0x1654c05 && FUN_01021260()->FUN_00c70e00() == 5) {
-        if (view == 0 || view->Cast(0xb033b403) == 0) {
-            sel = mTool10c;
+    do {
+        if (FUN_00b5b800() == 0x1654c05 && FUN_01021260()->FUN_00c70e00() == 5) {
+            if (view == 0 || view->Cast(0xb033b403) == 0) {
+                sel = mTool10c;
+            } else {
+                UFOBase_s00bd0140* base = (UFOBase_s00bd0140*)((char*)this - 0x554);
+                float range = base->GetScale() * g_targetRangeScale_s00bd0140;
+                const Vec3_s00bd0140& p = base->GetPosition();
+                float invLen = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z);
+                Vec3_s00bd0140 off;
+                off.x = p.x * invLen * range;
+                off.y = p.y * invLen * range;
+                off.z = p.z * invLen * range;
+                const Vec3_s00bd0140& origin = base->GetPosition();
+                Vec3_s00bd0140 target;
+                target.x = origin.x + off.x;
+                target.y = origin.y + off.y;
+                target.z = origin.z + off.z;
+                const Vec3_s00bd0140& modelPos = view->GetModel()->GetPosition();
+                Vec3_s00bd0140 delta;
+                delta.x = modelPos.x - target.x;
+                delta.y = modelPos.y - target.y;
+                delta.z = modelPos.z - target.z;
+                float dist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+                sel = (dist <= mTool110->FUN_0104be20()) ? mTool10c : mTool110;
+                if (mTool104 != 0 && mTool104->FUN_0104bd50() && mTool104 != sel)
+                    FUN_00b3d390()->UseToolStop(mTool104);
+            }
         } else {
-            UFOBase_s00bd0140* base = (UFOBase_s00bd0140*)((char*)this - 0x554);
-            float range = base->GetScale() * g_targetRangeScale_s00bd0140;
-            const Vec3_s00bd0140& p = base->GetPosition();
-            float invLen = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z);
-            Vec3_s00bd0140 off;
-            off.x = p.x * invLen * range;
-            off.y = p.y * invLen * range;
-            off.z = p.z * invLen * range;
-            const Vec3_s00bd0140& origin = base->GetPosition();
-            Vec3_s00bd0140 target;
-            target.x = origin.x + off.x;
-            target.y = origin.y + off.y;
-            target.z = origin.z + off.z;
-            const Vec3_s00bd0140& modelPos = view->GetModel()->GetPosition();
-            Vec3_s00bd0140 delta;
-            delta.x = modelPos.x - target.x;
-            delta.y = modelPos.y - target.y;
-            delta.z = modelPos.z - target.z;
-            float dist = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
-            sel = (dist <= mTool110->FUN_0104be20()) ? mTool10c : mTool110;
-            if (mTool104 != 0 && mTool104->FUN_0104bd50() && mTool104 != sel)
-                FUN_00b3d390()->UseToolStop(mTool104);
+            if (view == 0)
+                break;
+            sel = mTool108;
         }
-    } else {
-        if (view == 0) {
-            WriteAsText(view);
-            return;
-        }
-        sel = mTool108;
-    }
 
-    ToolObj_s00bd0140* old = mTool104;
-    if (sel != old) {
-        if (sel != 0)
-            sel->AddRef();
-        mTool104 = sel;
-        if (old != 0)
-            old->Release();
-    }
+        ToolObj_s00bd0140* old = mTool104;
+        if (sel != old) {
+            if (sel != 0)
+                sel->AddRef();
+            mTool104 = sel;
+            if (old != 0)
+                old->Release();
+        }
+    } while (0);
     WriteAsText(view);
 }
 }  // namespace port_00bd0140
@@ -5300,7 +5308,7 @@ bool __fastcall FUN_00bd5ea0(cCheatObject* self)
 
   uint nounId = self->GetNounKey();
   SP_NounManager(nounId);
-  FUN_00b3d300()->GetCivilizationById(nounId);
+  FUN_00b25f40(SP_NounManager(nounId), nounId);
 
   ConstraintVector constraints;
   uint prop = 0x4e3f7777;
@@ -5324,18 +5332,18 @@ bool __fastcall FUN_00bd5ea0(cCheatObject* self)
     uint local2[3];
     FUN_00ba5df0(&local2[0], key);
     for (char* slot = gTemplateSlotTable; slot < gTemplateSlotEnd; slot += 0x1c) {
-      if (((bool(__thiscall*)(void*, void*))FUN_00bf2c80)(slot, (void*)prop)) {
-        uint* p = (uint*)((void*(__thiscall*)(void*, void*))FUN_00bf9700)(slot, (void*)prop);
+      if (FUN_00bf2c80(slot, (void*)prop)) {
+        uint* p = (uint*)FUN_00bf9700(slot, (void*)prop);
         if (p[0] == kInstance && p[1] == kType && p[2] == kGroup)
-          ((void(__thiscall*)(void*, void*, void*))FUN_00bf4a60)(slot, (void*)prop, (void*)found);
+          FUN_00bf4a60(slot, (void*)prop, (void*)found);
       }
     }
     GameDataVec* v = NounManager_s00bd_5ea0()->GetGameDataVector(
         (void*)0x00b21080, (void*)0x00d3d420, (void*)0x00b236c0, (void*)0x00b1e500, 0x18c816a);
     for (void** it = (void**)v->mpBegin; it != (void**)v->mpEnd; ++it) {
-      uint* mk = (uint*)((void*(__thiscall*)(void*, void*))FUN_00bf9770)(*it, (void*)prop);
+      uint* mk = (uint*)FUN_00bf9770(*it, (void*)prop);
       if (mk[0] == kInstance && mk[1] == kType && mk[2] == kGroup)
-        ((void(__thiscall*)(void*, void*, void*))FUN_00bf4b10)(*it, (void*)prop, (void*)found);
+        FUN_00bf4b10(*it, (void*)prop, (void*)found);
     }
   }
   return result;

@@ -104,6 +104,7 @@ using SP::Spring1f;
 struct Spring3f {
   u8  mb0, mb1;
   char pad2[2];
+  float m4, m8;
   float m0c, m10, m14;
   float m18, m1c, m20;
   float m24, m28, m2c;
@@ -676,21 +677,25 @@ void SP::Spring1f::Set(const float& v, bool force)
 // @ 0x00b0fae0
 void Spring3f::Set(float* v, bool force)
 {
+  unsigned int* s = (unsigned int*)v;
   if (force) {
-    m30 = v[0]; m34 = v[1]; m38 = v[2];
-    m24 = v[0]; m28 = v[1]; m2c = v[2];
-    m18 = v[0]; m1c = v[1]; m20 = v[2];
-    m0c = v[0]; m10 = v[1]; m14 = v[2];
-    m3c = v[0] * 0.0f;
-    m40 = v[1] * 0.0f;
-    m44 = v[2] * 0.0f;
-    m48 = m3c; m4c = m40; m50 = m44;
+    const float zero = 0.0f;
+    *(unsigned int*)&m30 = s[0]; *(unsigned int*)&m34 = s[1]; *(unsigned int*)&m38 = s[2];
+    *(unsigned int*)&m24 = s[0]; *(unsigned int*)&m28 = s[1]; *(unsigned int*)&m2c = s[2];
+    *(unsigned int*)&m18 = s[0]; *(unsigned int*)&m1c = s[1]; *(unsigned int*)&m20 = s[2];
+    *(unsigned int*)&m0c = s[0]; *(unsigned int*)&m10 = s[1]; *(unsigned int*)&m14 = s[2];
+    m3c = v[0] * zero;
+    m40 = v[1] * zero;
+    m44 = v[2] * zero;
+    *(unsigned int*)&m48 = *(unsigned int*)&m3c;
+    *(unsigned int*)&m4c = *(unsigned int*)&m40;
+    *(unsigned int*)&m50 = *(unsigned int*)&m44;
     mb0 = 0; mb1 = 0;
     return;
   }
   if (v[0] != m30 || v[1] != m34 || v[2] != m38) {
-    m0c = m18; m10 = m1c; m14 = m20;
-    m30 = v[0]; m34 = v[1]; m38 = v[2];
+    *(unsigned int*)&m0c = *(unsigned int*)&m18; *(unsigned int*)&m10 = *(unsigned int*)&m1c; *(unsigned int*)&m14 = *(unsigned int*)&m20;
+    *(unsigned int*)&m30 = s[0]; *(unsigned int*)&m34 = s[1]; *(unsigned int*)&m38 = s[2];
     mb0 = 1;
   }
 }

@@ -146,7 +146,7 @@ struct PropVector {
   fixed_vector_allocator mAllocator;
 
   void reserve(size_t n);                                                     // 0x00613020
-  PropPair* DoRealloc(size_t n, const PropPair* first, int tag);              // 0x00612ea0
+  PropPair* DoRealloc(unsigned int n, const PropPair* first, const PropPair* last); // 0x00612ea0
   void DestructRangeV(PropPair* first, PropPair* last);                       // 0x00685a30
   void assign(const PropPair* first, const PropPair* last, int tag);          // 0x00613140
   PropPair* erase(PropPair* first, PropPair* last);
@@ -254,6 +254,7 @@ struct CGenIter {
 __declspec(noinline) PropPair* DestructRange(PropPair* first, PropPair* last, PropPair* dest); // 0x00612a90
 PropPair* __cdecl CopyPairs(const PropPair* first, const PropPair* last, PropPair* dest);       // 0x00612b20
 PropPair* __cdecl UninitializedCopy(const PropPair* first, const PropPair* last, PropPair* dest); // 0x00612d50
+PropPair* __cdecl CopyBackward(PropPair* first, PropPair* last, PropPair* destEnd);             // 0x00612b60
 GenIter UninitializedCopyIter(CGenIter first, CGenIter last, GenIter dest);                    // 0x00612e00
 const PropPair* __cdecl LowerBound(const PropPair* first, const PropPair* last,
                                    const uint32_t& key, eastl::MapCompare comp);              // 0x00612db0
@@ -273,6 +274,7 @@ struct PropPairIt {
 };
 PropPairIt PairsUninitMoveStart(PropPairIt first, PropPairIt last, PropPairIt dest);
 void PairsFillN(PropPairIt first, unsigned int n, const PropPair& value);
+PropPair* PairsFillN(PropPair* dest, unsigned int n, const PropPair& value);              // 0x006a1b00
 
 static PropPair* PairsAllocate(unsigned int n) {
   if (n == 0) return 0;
@@ -1258,12 +1260,9 @@ void cAssetCache::AddAsset(u64 id, const void* data)
     if (!asset) return;
     asset->AddRef();
   } else {
-    AssetDirectoryHandle dir;
-    dir.mDev = Pollinator_0067cb30()->mpAsssetDirectory;
     EA::ResourceMan::Key localKey;
-    if (!dir.mRetail->GetLocalKey(id, &localKey)) return;
-    dir.mDev = Pollinator_0067cb30()->mpAsssetDirectory;
-    if (!dir.mRetail->IsPending(id)) {
+    if (!((SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpAsssetDirectory)->GetLocalKey(id, &localKey)) return;
+    if (!((SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpAsssetDirectory)->IsPending(id)) {
       if (!AsDevManager(SP::ResourceManager())->GetResource(&localKey, 0, 0, 0, 0, 0)) return;
     }
     EA::ResourceMan::Key key;
@@ -1472,25 +1471,44 @@ Elem16* Elem16Vector::erase(Elem16* first, Elem16* last) {
 }
 }  // namespace mig_00612270
 
+// Helper shape used by eastl::uninitialized_copy_impl at 0x00612e00: the empty
+// tag travels by value in a hidden stack slot, so mirror the slice's wrapper.
+struct UninitCopyTag {};
+// The retail iterator is a trivially copyable one-pointer struct, so cl passes
+// these by value in registers; a user-defined copy ctor would put them on the
+// stack and change every call site.
+template <typename It> struct PropGenIter {
+  It mIterator;
+  PropGenIter() : mIterator(It()) {}
+  explicit PropGenIter(const It& x) : mIterator(x) {}
+  It base() const { return mIterator; }
+};
+PropGenIter<PropPair*> __cdecl UninitializedCopyIterTagged(PropGenIter<const PropPair*> first, PropGenIter<const PropPair*> last, PropGenIter<PropPair*> dest, UninitCopyTag tag); // 0x00612e00
+static __forceinline PropPair* UninitializedCopyNoTag(const PropPair* first, const PropPair* last, PropPair* dest) {
+  UninitCopyTag tag;
+  const PropGenIter<PropPair*> i(UninitializedCopyIterTagged(PropGenIter<const PropPair*>(first), PropGenIter<const PropPair*>(last),
+                                                          PropGenIter<PropPair*>(dest), tag));
+  return i.base();
+}
+
 // @ 0x00613140
-void eastl::PropVector::assign(const PropPair* first, const PropPair* last, int tag)
+void eastl::PropVector::assign(const PropPair* first, const PropPair* last, int /*tag*/)
 {
   const size_t n = (size_t)(last - first);
-  PropPair* const pBegin = mpBegin;
-  if (n > (size_t)(mpCapacity - pBegin)) {
-    PropPair* const pNewData = DoRealloc(n, first, tag);
+  if (n > (size_t)(mpCapacity - mpBegin)) {
+    PropPair* const pNewData = DoRealloc((unsigned int)n, first, last);
     DestructRangeV(mpBegin, mpEnd);
-    if (mpBegin) mAllocator.deallocate(mpBegin);
+    if (mpBegin && mpBegin != mAllocator.mpPoolBegin) operator delete[](mpBegin);
     mpBegin = pNewData;
-    mpEnd = mpCapacity = pNewData + n;
-  } else if (n <= (size_t)(mpEnd - pBegin)) {
-    PropPair* const pNewEnd = CopyPairs(first, last, pBegin);
+    mpCapacity = mpEnd = mpBegin + n;
+  } else if (n <= (size_t)(mpEnd - mpBegin)) {
+    PropPair* const pNewEnd = CopyPairs(first, last, mpBegin);
     DestructRangeV(pNewEnd, mpEnd);
     mpEnd = pNewEnd;
   } else {
-    const PropPair* pMid = first + (mpEnd - pBegin);
-    CopyPairs(first, pMid, pBegin);
-    mpEnd = UninitializedCopyIter(pMid, last, mpEnd).mIterator;
+    const PropPair* const position = first + (mpEnd - mpBegin);
+    CopyPairs(first, position, mpBegin);
+    mpEnd = UninitializedCopyNoTag(position, last, mpEnd);
   }
 }
 
@@ -2340,24 +2358,70 @@ eastl::pvector& eastl::pvector::operator=(const eastl::pvector& x)
   return *this;
 }
 
+// eastl's uninitialized algorithms as the retail compiler emits them here:
+// an empty tag by value in a hidden slot, a result iterator returned by value,
+// and move-as-start+commit.  Keeping these shapes is what makes the body match.
+struct PropNotTrivial {};
+struct PropIterResult { PropPair* mpCurrent; PropIterResult() : mpCurrent(0) {} };
+__declspec(noinline) PropIterResult PropUninitCopyImpl(const PropPair* first, const PropPair* last, PropPair* dest, PropNotTrivial);
+static __forceinline PropPair* PropUninitCopy(const PropPair* first, const PropPair* last, PropPair* dest) {
+  PropNotTrivial tag;
+  const PropIterResult it(PropUninitCopyImpl(first, last, dest, tag));
+  return it.mpCurrent;
+}
+void PropUninitFillNImpl(PropPair* dest, unsigned int n, const PropPair* value, PropNotTrivial);
+static __forceinline void PropUninitFillN(PropPair* dest, unsigned int n, const PropPair* value) {
+  PropNotTrivial tag;
+  PropUninitFillNImpl(dest, n, value, tag);
+}
+static __forceinline void PropFill(PropPair* first, PropPair* last, const PropPair* value) {
+  for (; first != last; ++first) *first = *value;
+}
+PropPair* PropMoveStart(PropPair* first, PropPair* last, PropPair* dest);
+void PropMoveCommit(PropPair* first, PropPair* last, PropPair* dest);
+static __forceinline PropPair* PropMove(PropPair* first, PropPair* last, PropPair* dest) {
+  PropPair* const pResult = PropMoveStart(first, last, dest);
+  PropMoveCommit(first, last, dest);
+  return pResult;
+}
+
 // @ 0x006a2010
 void eastl::pvector::DoInsertValues(PropPair* position, unsigned int n, const PropPair& value)
 {
-  if (n == 0) return;
-
-  const unsigned int idx = (unsigned int)(position - mpBegin);
-  const unsigned int cur = size();
-
-  const unsigned int newCap = cur + n;
-  PropPair* p = PairsRealloc(this, 0, newCap, mpBegin, mpEnd);
-  PairsUninitMoveStart(mpBegin, mpBegin + idx, p);
-  PairsFillN(p + idx, n, value);
-  PairsUninitMoveStart(mpBegin + idx, mpEnd, p + idx + n);
-  PairsDestroy(this, 0, mpBegin, mpEnd);
-  if (mpBegin) EA::Allocator::ZoneObject::operator delete(mpBegin);
-  mpBegin = p;
-  mpEnd = p + cur + n;
-  mpCapacity = p + newCap;
+  if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+    if (n > 0) {
+      const PropPair temp = value;
+      const unsigned int nExtra = (unsigned int)(mpEnd - position);
+      PropPair* const pEnd = mpEnd;
+      if (n < nExtra) {
+        PropUninitCopy(pEnd - n, pEnd, pEnd);
+        mpEnd += n;
+        CopyBackward(position, pEnd - n, pEnd);
+        PropFill(position, position + n, &temp);
+      } else {
+        PropUninitFillN(pEnd, n - nExtra, &temp);
+        mpEnd += n - nExtra;
+        PropUninitCopy(position, pEnd, mpEnd);
+        mpEnd += nExtra;
+        PropFill(position, pEnd, &temp);
+      }
+    }
+  } else {
+    const unsigned int nPreviousSize = (unsigned int)(mpEnd - mpBegin);
+    const unsigned int nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+    const unsigned int nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+    PropPair* const pNewData = nNewSize
+        ? (PropPair*)operator new[](nNewSize * sizeof(PropPair), "App/cDirectPropertyList", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1)
+        : 0;
+    PropPair* pNewEnd = PropMove(mpBegin, position, pNewData);
+    PropUninitFillN(pNewEnd, n, &value);
+    pNewEnd += n;
+    pNewEnd = PropMove(position, mpEnd, pNewEnd);
+    if (mpBegin) operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
 }
 
 // @ 0x006a22a0
@@ -2613,19 +2677,12 @@ bool SP::cDirectPropertyList::GetProperty(unsigned int key, EA::Variant const** 
 // @ 0x006a2940
 PropPair* eastl::pvector::insert(PropPair* position, const PropPair& value)
 {
-  PropPair* beg = mpBegin;
-  unsigned int idx = (unsigned int)(position - beg);
-  if (position == mpEnd && mpEnd != mpCapacity) {
-    PropPair* e = mpEnd;
-    mpEnd = e + 1;
-    if (e) {
-      e->first = value.first;
-      e->second = value.second;
-    }
-  } else {
+  const int n = (int)(position - mpBegin);
+  if (position == mpEnd && mpEnd != mpCapacity)
+    ::new (mpEnd++) PropPair(value);
+  else
     DoInsertValue(position, value);
-  }
-  return mpBegin + idx;
+  return mpBegin + n;
 }
 
 struct ValueCompare_s006a2a40 {

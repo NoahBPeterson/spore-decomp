@@ -2603,7 +2603,65 @@ void SP::cConfigScriptState::GatherInformation()
 template PropMap* MapFixVec::base_type::erase(PropMap*, PropMap*);
 
 // @ 0x007cbdc0 ?insert@?$EastlVector@U?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@V?$EastlFixedVectorAllocator@$0BI@$03$03$0A@$00@@@@QAEXPAU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@IABU2@@Z
-template void MapFixVec::base_type::insert(PropMap*, MapFixVec::size_type, const PropMap&);
+// Retail's DoInsertValues for PropMap builds/fills/moves the elements through out-of-line
+// eastl helpers; define them here (with the same bodies as eastl) so the compiled call trace
+// matches the original after identical-code folding.
+extern "C" const char n_vec16[];   // 0x013ebc58 "App"
+extern "C" const char s_vec16[];   // 0x013ebb38 EASTL allocator.h site string
+// The retail eastl::fixed_vector_allocator keeps an 8-byte overflow allocator before its pool pointer,
+// so the pool pointer sits at +0x14 of the vector (the local stand-in has it at +0x10).
+struct MapFixAllocView { char mOverflowAllocator[8]; void* mpPoolBegin; };
+struct PropMapFillTag { PropMapFillTag() {} };
+
+extern "C" PropMap __cdecl PropMapCopyOf(const PropMap& value);
+extern "C" PropMap* __cdecl PropMapUninitMoveStart(PropMap* first, PropMap* last, PropMap* dest);
+extern "C" void __cdecl PropMapUninitMoveCommit(PropMap* first, PropMap* last, PropMap* dest);
+extern "C" void __cdecl PropMapUninitFillN(PropMap* dest, unsigned int n, const PropMap* value, PropMapFillTag tag);
+static __forceinline PropMap* PropMapUninitMove(PropMap* first, PropMap* last, PropMap* dest)
+{
+    PropMap* const result = PropMapUninitMoveStart(first, last, dest);
+    PropMapUninitMoveCommit(first, last, dest);
+    return result;
+}
+
+template <>
+void EastlVector<PropMap, EastlFixedVectorAllocator<sizeof(PropMap), 4, 4, 0, true> >::insert(
+    PropMap* position, size_type n, const PropMap& value)
+{
+    if (n <= (size_type)(this->mpCapacity - this->mpEnd)) {
+        if (n > 0) {
+            const PropMap temp = PropMapCopyOf(value);
+            const size_type nExtra = (size_type)(this->mpEnd - position);
+            PropMap* const pEnd = this->mpEnd;
+            if (n < nExtra) {
+                EastlUninitCopyPtr(pEnd - n, pEnd, pEnd);
+                this->mpEnd += n;
+                EastlCopyBackwardImpl<0, std::random_access_iterator_tag>::do_copy(position, pEnd - n, pEnd);
+                EastlFill(position, position + n, temp);
+            } else {
+                PropMapUninitFillN(pEnd, n - nExtra, &temp, PropMapFillTag());
+                this->mpEnd += n - nExtra;
+                EastlUninitCopyPtr(position, pEnd, this->mpEnd);
+                this->mpEnd += nExtra;
+                EastlFill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const size_type nPrevSize = (size_type)(this->mpEnd - this->mpBegin);
+        const size_type nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        const size_type nNewSize = (nGrowSize > nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        PropMap* const pNewData = nNewSize ? (PropMap*)EASTL_allocator_allocate(nNewSize * sizeof(PropMap), n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+        PropMap* pNewEnd = PropMapUninitMove(this->mpBegin, position, pNewData);
+        PropMapUninitFillN(pNewEnd, n, &value, PropMapFillTag());
+        pNewEnd = PropMapUninitMove(position, this->mpEnd, pNewEnd + n);
+        if (this->mpBegin && this->mpBegin != this->mAllocator.mpPoolBegin
+            && this->mpBegin != ((MapFixAllocView*)&this->mAllocator)->mpPoolBegin)
+            EASTL_allocator_deallocate(this->mpBegin);
+        this->mpBegin = pNewData;
+        this->mpEnd = pNewEnd;
+        this->mpCapacity = pNewData + nNewSize;
+    }
+}
 
 // @ 0x007cc000 ??$DoAssignFromIterator@PBU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@@?$EastlVector@U?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@V?$EastlFixedVectorAllocator@$0BI@$03$03$0A@$00@@@@QAEXPBU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@0Urandom_access_iterator_tag@std@@@Z
 template void MapFixVec::base_type::DoAssignFromIterator<const PropMap*>(const PropMap*, const PropMap*, std::random_access_iterator_tag);
@@ -2801,6 +2859,17 @@ struct cOptionMoveImpl {
 struct cOptionCopyBackwardImpl {
     static cOptionRetail* do_copy(cOptionRetail* first, cOptionRetail* last, cOptionRetail* result);  // 0x007cc6b0
 };
+static __forceinline cOptionRetail* DoUninitMove(cOptionRetail* first, cOptionRetail* last, cOptionRetail* dest)
+{
+    cOptionRetail* const result = cOptionMoveImpl::do_move_start(first, last, dest);
+    cOptionMoveImpl::do_move_commit(first, last, dest);
+    return result;
+}
+
+// Allocation site strings used by the out-of-line allocators (retail 0x00f473a0).
+extern "C" void* __cdecl EAlloc(unsigned int size, const char* name, int flags, int debugFlags, const char* file, int line);   // 0x00f473a0
+extern "C" const char n_vec16[];   // 0x013ebc58 "App"
+extern "C" const char s_vec16[];   // 0x013ebb38 EASTL allocator.h site string
 
 // @ 0x007cc7f0 ?DoInsertValue@?$EastlVector@UcOptionRetail@@UEastlAllocator@@@@QAEXPAUcOptionRetail@@ABU2@@Z
 template <>
@@ -2810,23 +2879,21 @@ void cOptionVec::DoInsertValue(cOptionRetail* position, const cOptionRetail& val
         const cOptionRetail* pValue = &value;
         if (pValue >= position && pValue < this->mpEnd)
             ++pValue;
-        ::new (this->mpEnd) cOptionRetail(*(this->mpEnd - 1));
+        ::new ((void*)this->mpEnd) SP::cOption(*(const SP::cOption*)(this->mpEnd - 1));
         cOptionCopyBackwardImpl::do_copy(position, this->mpEnd - 1, this->mpEnd);
-        *position = *pValue;
+        *((SP::cOption*)position) = *(const SP::cOption*)pValue;
         ++this->mpEnd;
     } else {
-        const size_type nPrevSize = size();
-        const size_type nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        cOptionRetail* const pNewData = DoAllocate(nNewSize);
-        cOptionRetail* pNewEnd = cOptionMoveImpl::do_move_start(this->mpBegin, position, pNewData);
-        cOptionMoveImpl::do_move_commit(this->mpBegin, position, pNewData);
-        ::new (pNewEnd) cOptionRetail(value);
-        ++pNewEnd;
-        cOptionRetail* const pNewEnd2 = cOptionMoveImpl::do_move_start(position, this->mpEnd, pNewEnd);
-        cOptionMoveImpl::do_move_commit(position, this->mpEnd, pNewEnd);
-        DoFree(this->mpBegin, capacity());
+        const unsigned int nPrevSize = (unsigned int)(this->mpEnd - this->mpBegin);
+        const unsigned int nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        cOptionRetail* const pNewData = nNewSize ? (cOptionRetail*)EAlloc(nNewSize * sizeof(cOptionRetail), n_vec16, 0, 0, s_vec16, 0xd1) : 0;
+        cOptionRetail* pNewEnd = DoUninitMove(this->mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) SP::cOption(*(const SP::cOption*)&value);
+        pNewEnd = DoUninitMove(position, this->mpEnd, pNewEnd + 1);
+        if (this->mpBegin && ((int*)this->mpBegin)[-1])
+            EASTL_allocator_deallocate(this->mpBegin);
         this->mpBegin = pNewData;
-        this->mpEnd = pNewEnd2;
+        this->mpEnd = pNewEnd;
         this->mpCapacity = pNewData + nNewSize;
     }
 }

@@ -2800,16 +2800,17 @@ void cOwner::RemoveFeedback(IStream* pStream)
     if (pKey)
         ((IStream*)pKey)->AddRefSlot();        // 0xbc/4 = 47
 
-    FeedbackIterator it;
-    ((RBTreeFind*)&mFeedback)->find((void**)&it, (void**)&pKey);
+    uint32_t key = (uint32_t)pKey;
+    FeedbackNode* it;
+    TreeFind(&it, &mFeedback, &key);
 
     if (pKey)
         ((IStream*)pKey)->ReleaseSlot();       // 0xc0/4 = 48
 
-    if (it.mpNode != (eastl::rbtree_node_base*)&mFeedback.mAnchor) {
-        void* pNoun = ((FeedbackNode*)it.mpNode)->mpEvent;
+    if (it != (FeedbackNode*)&mFeedback.mAnchor) {
+        void* pNoun = it->mpEvent;
         SP_NounManager()->RemoveNoun((SP::cGameData*)pNoun);
-        ((MotiveMap*)&mFeedback)->erase(it);
+        TreeErase(&it, it);
     }
 }
 
@@ -2883,31 +2884,45 @@ cOwner::cOwner()
     mFeedback.mnSize      = 0;
 }
 
+// eastl::map<ObjectPtr, int> pair and hinted insert at 0x00b71900.
+struct FeedbackPair {
+    void* first;
+    int   second;
+    FeedbackPair(void* p) : first(p)
+    {
+        if (first)
+            ((IStream*)first)->AddRefSlot();
+        second = 0;
+    }
+    ~FeedbackPair()
+    {
+        if (first)
+            ((IStream*)first)->ReleaseSlot();
+    }
+};
+struct FeedbackInsertIt { FeedbackNode* mpNode; };
+struct FeedbackMapOps {
+    FeedbackNode* __thiscall DoInsertValue(FeedbackInsertIt position, const FeedbackPair& value, bool unique);  // 0x00b71900
+};
+
 // @ 0x00b71e40
 FeedbackNode* __cdecl Fn_00b71e40(FeedbackTree* pTree, uint32_t* pKey)
 {
-    eastl::nb* pAnchor = &pTree->mAnchor;
-    eastl::nb* pLower = pAnchor;
-    eastl::nb* pCurrent = pTree->mAnchor.mpNodeParent;
+    FeedbackNode* pCurrent = (FeedbackNode*)pTree->mAnchor.mpNodeParent;
+    FeedbackNode* pRangeEnd = (FeedbackNode*)&pTree->mAnchor;
     while (pCurrent) {
-        if (((FeedbackNode*)pCurrent)->mKey < *pKey)
-            pCurrent = pCurrent->mpNodeRight;
-        else {
-            pLower = pCurrent;
-            pCurrent = pCurrent->mpNodeLeft;
+        if (!(pCurrent->mKey < *(uint32_t*)pKey)) {
+            pRangeEnd = pCurrent;
+            pCurrent = (FeedbackNode*)pCurrent->mBase.mpNodeLeft;
+        } else {
+            pCurrent = (FeedbackNode*)pCurrent->mBase.mpNodeRight;
         }
     }
-    if (pLower == pAnchor || *pKey < ((FeedbackNode*)pLower)->mKey) {
-        void** ppValue = (void**)pKey;
-        if (*ppValue)
-            ((IStream*)*ppValue)->AddRefSlot();      // 0xbc
-        void* pResult[3];
-        TreeInsertUnique(pResult, (FeedbackNode*)pLower, (const void**)ppValue, 0);
-        if (*ppValue)
-            ((IStream*)*ppValue)->ReleaseSlot();     // 0xc0
-        pLower = *(eastl::nb**)pResult;
-    }
-    return (FeedbackNode*)((char*)pLower + 0x14);
+    FeedbackInsertIt it;
+    it.mpNode = pRangeEnd;
+    if (it.mpNode == (FeedbackNode*)&pTree->mAnchor || *(uint32_t*)pKey < it.mpNode->mKey)
+        it.mpNode = ((FeedbackMapOps*)pTree)->DoInsertValue(it, FeedbackPair(*(void**)pKey), false);
+    return (FeedbackNode*)&it.mpNode->mpEvent;
 }
 
 // @ 0x00b71ee0
@@ -4033,35 +4048,36 @@ void __stdcall FUN_00b74590(int self)
 // @ 0x00b746a0
 HtResult* HashTable::Find(HtResult* out, const u32* pKey)
 {
-    const u32 key0 = pKey[0];
-    const u32 key1 = pKey[1];
-    HtNode** const bucket = mpBucketArray + (key0 % mBucketCount);
+    int* const pOut = (int*)out;
+    HtNode** const bucket = mpBucketArray + (pKey[0] % mBucketCount);
     HtNode* node = *bucket;
-    if (node == 0) {
-        out->it.bucket = bucket;
-        out->it.node = node;
-        return out;
+    if (node != 0) {
+        do {
+            if (pKey[0] == node->lo && pKey[1] == node->hi) {
+                HtNode* nx = node->next;
+                while (nx != 0 && pKey[0] == nx->lo && pKey[1] == nx->hi)
+                    nx = nx->next;
+                HtNode** slot = bucket;
+                if (nx == 0) {
+                    slot = bucket + 1;
+                    while (*slot == 0) ++slot;
+                    nx = *slot;
+                }
+                pOut[1] = (int)bucket;
+                pOut[0] = (int)node;
+                pOut[2] = (int)nx;
+                pOut[3] = (int)slot;
+                return out;
+            }
+            node = node->next;
+        } while (node != 0);
     }
-    for (;;) {
-        if (key0 == node->lo && key1 == node->hi)
-            break;
-        if (node->next == 0)
-            break;
-        node = node->next;
-    }
-    if (key0 == node->lo && key1 == node->hi) {
-        HtNode* next = node->next;
-        while (next != 0 && key0 == next->lo && key1 == next->hi)
-            next = next->next;
-        if (next == 0) {
-            HtNode** slot = bucket + 1;
-            while (*slot == 0) ++slot;
-            next = *slot;
-        }
-        node = next;
-    }
-    out->it.bucket = bucket;
-    out->it.node = node;
+    HtNode** const endb = mpBucketArray + mBucketCount;
+    const int v = (int)*endb;
+    pOut[0] = v;
+    pOut[1] = (int)endb;
+    pOut[2] = v;
+    pOut[3] = (int)endb;
     return out;
 }
 
@@ -4536,82 +4552,67 @@ void f_00b754d0(ObstaclePoint* last, ObstaclePoint* end, ObstaclePoint* begin, C
     FUN_00b74cc0(begin, last, cmp);
 }
 
-// @ 0x00b75570
-void f_00b75570(ObstaclePoint* p1, ObstaclePoint* first, ObstaclePoint* p2, ObstaclePoint* last, ObstaclePoint* dst, CmpV3 cmp)
+static inline ObstaclePoint* Copy00b75570(ObstaclePoint* first, ObstaclePoint* last, ObstaclePoint* result)
 {
-    while (p1 != first && p2 != last) {
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+
+// @ 0x00b75570
+ObstaclePoint* f_00b75570(ObstaclePoint* p1, ObstaclePoint* first, ObstaclePoint* p2, ObstaclePoint* last, ObstaclePoint* dst, CmpV3 cmp)
+{
+    while ((p1 != first) && (p2 != last)) {
         if (cmp(p2, p1)) {
             *dst = *p2;
             ++p2;
-        } else {
+        }
+        else {
             *dst = *p1;
             ++p1;
         }
         ++dst;
     }
-    while (p1 != first) {
-        *dst = *p1;
-        ++p1;
-        ++dst;
-    }
-    while (p2 != last) {
-        *dst = *p2;
-        ++p2;
-        ++dst;
-    }
+    return Copy00b75570(p2, last, Copy00b75570(p1, first, dst));
 }
 
-// @ 0x00b75620
 struct ObstaclePos {                      // the position of an obstacle
     char  mPad00[0x38];
     float x, y, z;                        // +0x38
 };
+// Order nodes by distance from a reference point, nearest first.
+struct SortPointRef {
+    float x, y, z;
+    SortPointRef(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    SortPointRef(const SortPointRef& other) : x(other.x), y(other.y), z(other.z) {}
+    SortPointRef& operator-=(const SortPointRef& other) { x -= other.x; y -= other.y; z -= other.z; return *this; }
+    SortPointRef operator-(const SortPointRef& other) const { return SortPointRef(x - other.x, y - other.y, z - other.z); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+struct NearestFirstCmp {
+    SortPointRef mReference;
+    NearestFirstCmp(float ax, float ay, float az) : mReference(ax, ay, az) {}
+    bool operator()(const ObstaclePos* pFirst, const ObstaclePos* pSecond) const
+    {
+        return (mReference - *(const SortPointRef*)&pFirst->x).LengthSquared()
+             < (mReference - *(const SortPointRef*)&pSecond->x).LengthSquared();
+    }
+};
+// @ 0x00b75620
 void f_00b75620(ObstaclePos** first, ObstaclePos** last, ObstaclePos* pivot, float x, float y, float z)
 {
-    for (;;) {
-        ObstaclePos* v;
-        for (;;) {
-            v = *first;
-            float dv = (y - v->y)
-                     * (y - v->y)
-                     + (z - v->z)
-                     * (z - v->z)
-                     + (x - v->x)
-                     * (x - v->x);
-            float dp = (y - pivot->y)
-                     * (y - pivot->y)
-                     + (z - pivot->z)
-                     * (z - pivot->z)
-                     + (x - pivot->x)
-                     * (x - pivot->x);
-            if (dp <= dv)
-                break;
+    NearestFirstCmp compare(x, y, z);
+    for (;; ++first) {
+        while (compare(*first, pivot))
             ++first;
-        }
-
-        float dp = (y - pivot->y)
-                 * (y - pivot->y)
-                 + (z - pivot->z)
-                 * (z - pivot->z)
-                 + (x - pivot->x)
-                 * (x - pivot->x);
-        ObstaclePos* w;
-        float dw;
-        do {
-            w = *--last;
-            dw = (y - w->y)
-               * (y - w->y)
-               + (z - w->z)
-               * (z - w->z)
-               + (x - w->x)
-               * (x - w->x);
-        } while (dw > dp);
-
+        --last;
+        while (compare(pivot, *last))
+            --last;
         if (first >= last)
-            break;
+            return;
+        ObstaclePos* temp = *first;
         *first = *last;
-        *last = v;
-        ++first;
+        *last = temp;
     }
 }
 
@@ -4677,33 +4678,31 @@ int* PooledHashTable::Unlink(int* out, int* node_, int* bucket_)
         out[0] = *(int*)out[1];
     }
 
-    PooledHashNode* cur = *bucket;
-    if (cur == node) {
-        *bucket = cur->mpNext;
+    PooledHashNode* pNode = node;
+    PooledHashNode* pNodeCurrent = *bucket;
+    if (pNodeCurrent == pNode) {
+        *bucket = pNodeCurrent->mpNext;
     } else {
-        PooledHashNode* a = cur->mpNext;
-        while (a != node) {
-            cur = a;
-            a = a->mpNext;
+        PooledHashNode* pNodeNext = pNodeCurrent->mpNext;
+        while (pNodeNext != pNode) {
+            pNodeCurrent = pNodeNext;
+            pNodeNext = pNodeCurrent->mpNext;
         }
-        cur->mpNext = a->mpNext;
+        pNodeCurrent->mpNext = pNodeNext->mpNext;
     }
 
-    if (node->mpValue != 0) {
-        void** vt = node->mpValue->vptr;
-        ((FnSub4)vt[1])(node->mpValue);
+    if (PooledValue* const pValue = node->mpValue) {
+        void** vt = pValue->vptr;
+        ((FnSub4)vt[1])(pValue);
     }
 
     if (node != mpSentinel) {
-        PooledHashNode* lo = mpPoolBegin;
-        PooledHashNode* hi = mpPoolEnd;
-        if (node >= lo && node < hi) {
+        if ((char*)node >= (char*)mpPoolBegin && (char*)node < (char*)mpPoolEnd) {
             node->mpFreeLink = mpFreeList;
             mpFreeList = node;
-            --mElementCount;
-            return out;
+        } else {
+            operator delete[](node);
         }
-        operator delete(node);
     }
     --mElementCount;
     return out;

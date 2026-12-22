@@ -298,38 +298,38 @@ void cLightFilter::F1F0(float param_1, float param_2, float param_3, float param
 	int i2 = 4;
 	unsigned int u3 = 3;
 	float ang = -2.3561945f - a;
-	if (-2.3561945f < a)
+	do
 	{
-		if (a <= -0.7853982f)
+		if (-2.3561945f < a)
 		{
-			ang = -0.7853982f - a;
-			b1 = 4;
-			i2 = 1;
+			if (a <= -0.7853982f)
+			{
+				ang = -0.7853982f - a;
+				b1 = 4;
+				i2 = 1;
+			}
+			else if (a <= 0.7853982f)
+			{
+				ang = 0.7853982f - a;
+				b1 = 1;
+				i2 = 0;
+			}
+			else if (a <= 2.3561945f)
+			{
+				ang = 2.3561945f - a;
+				b1 = 2;
+				i2 = 3;
+				u3 = 0;
+				break;
+			}
+			else
+			{
+				b1 = 3;
+				i2 = 4;
+			}
 		}
-		else if (a <= 0.7853982f)
-		{
-			ang = 0.7853982f - a;
-			b1 = 1;
-			i2 = 0;
-		}
-		else if (a <= 2.3561945f)
-		{
-			ang = 2.3561945f - a;
-			b1 = 2;
-			i2 = 3;
-			u3 = 0;
-		}
-		else
-		{
-			b1 = 3;
-			i2 = 4;
-			u3 = b1;
-		}
-	}
-	else
-	{
 		u3 = b1;
-	}
+	} while (0);
 	float f7;
 	float f8;
 	if (param_1 <= 1.0f)
@@ -651,6 +651,7 @@ void Smoother::UpdateArcs()
 }
 
 // @ 0x01150fb0
+#pragma intrinsic(fabs)
 void Smoother::BlendIk(int index)
 {
 	Arc4* arc = &mArcs[index];
@@ -695,6 +696,7 @@ void Smoother::BlendIk(int index)
 	row->mW2 = (float)(((double)w2 * (double)s) * (double)rr);
 	row->mW3 = (float)(((double)s * (double)w3) * (double)rr);
 }
+#pragma function(fabs)
 
 #pragma function(sin, cos, sqrt)
 
@@ -1901,6 +1903,7 @@ void FUN_01155330(float* dst, SampleBuffer* src, signed int format, signed int c
 }
 
 // @ 0x01155670
+NOINLINE ProfilerLayout* Profiler_Init(void* timeSource);   // 0x01155090
 void* System_s011549c0::GetProfiler()
 {
     if (mpProfiler == 0)
@@ -1980,6 +1983,7 @@ int FUN_011557a0(void* self_, Mixer* mixer)
 }
 
 // @ 0x011558f0
+#pragma intrinsic(sin, cos)
 void ResonanceCore::SetCoefficients(float freq, float bandwidth)
 {
     u8* self = (u8*)this;
@@ -1998,6 +2002,7 @@ void ResonanceCore::SetCoefficients(float freq, float bandwidth)
     *(float*)(self + 0x98) = c * kNeg2 * w;
     *(float*)(self + 0xA8) = -(w * v);
 }
+#pragma function(sin, cos, sqrt)
 
 extern "C" int FUN_01156bb0(int* s);  // moved to smixfilt.cpp
 

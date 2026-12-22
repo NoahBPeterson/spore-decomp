@@ -32,8 +32,6 @@
 0050bd10  0  migrate: byte-exact in match/slices/s0050bd10/s0050bd10.cpp, not yet in src/game: stand-in SpanTracker
 0050bd90  421  complete; mesh triangle-query wrapper (hidden `this` in ecx); /Od frame and hidden-this ABI differ
 0050bff0  520  complete; same host, bbox variant; equivalence UNSUPPORTED: the original itself cannot run under generated inputs
-0050c230  330  bbox/weights + barycentric interp; difftest PASS (229 valid, 100% cov)
-0050c490  0  other: moved from match/slices/s0050bc80/s0050bc80.cpp
 0050c5a0  0  other: moved from match/slices/s0050bc80/s0050bc80.cpp
 0050e850  262  HashTable::FindSlot: complete open-addressing probe; frame slots/order differ
 00508400  371  frame: rewritten from retail (13 list clears with their own erase callees, element delete loop, u10c/u1cc stores, p164 delete, four trailing clears: the same 23 calls in order); /Od helper-result and param temp slots differ (frame 0x60 vs 0x70); flags: /Od /Ob1 /MD /Gy /TP /arch:SSE
@@ -43,3 +41,5 @@
 00509c80  257  slot-table insert: complete behaviour; equivalence WEAK (259 valid, 51.1% cov -- the emulator's generated inputs only reach part of the original body, below the 60% bar; every reached input agrees). Body: MakePair(509ec0) then thiscall Func73f30(self+0x30, pair) and Func5402c0(self+0x124, &key) on the slot==-1 path, else store {key,idx} into the +0x124 pair list; tail writes {key[0], slot} into the +0x1b8 base pair and widens the key range via Range::Expand on &(+0x30 list)[slot]; byte diff (257) is /Od schedule/frame; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
 00509da0  273  range expand: complete behaviour; /Od pointer-local min/max flavour differs; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
 0050c3b0  0  other: restored from match/slices/s0050bc80/s0050bc80.cpp; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE
+0050c230  330  bbox/weights + barycentric interp (table f0c, base f8): f44=FLT_MAX, BuildSomethingC(self, f0, tri), optional f44 / count=f48/3 / f4c,f50 outs, then 3x TriInterp3 (f50,f4c,w0) + nested 3-arg VecAdd chain into out; difftest PASS (229 valid, 100% cov); flags: /Od /Ob1 /MD /Gy /TP /arch:SSE
+0050c490  0  other: restored from match/slices/s0050bc80/s0050bc80.cpp; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE

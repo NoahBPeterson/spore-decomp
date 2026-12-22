@@ -2554,7 +2554,7 @@ bool CSSParser::Parse(Stylesheet* pSheet)
 // Replica of the s008f55f0 slice's local types, so its functions compile with the same
 // type shapes (the game's main tree uses richer stand-ins).
 struct StackAllocator5 {
-    bool AllocateNewBlock(unsigned int nSize);
+    bool AllocateNewBlock(unsigned int nSize);  // 0x00928ba0
     unsigned int mnDefaultBlockSize;
     void* mpCurrentBlock;
     char* mpCurrentBlockEnd;
@@ -2577,17 +2577,18 @@ namespace s008f55f0 {
 
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t*, wchar_t**, int);
 
-extern const char gPseudoClassTable[];
+extern const char gPseudoClassTable[];  // 0x0154d328
 extern const char gFontWeightTable[];
 extern const char gFontSizeTable[];
-extern const float kPercentScale;
+extern const float kf255;               // 0x013f2100
+extern const float kPercentScale;       // 0x0142ef14
 
 struct String5 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     void* mpAllocName;
-    void push_back(wchar_t c);
+    void push_back(wchar_t c);  // 0x004f6510
     void Empty() {
         if (mpBegin != mpEnd) {
             *mpBegin = 0;
@@ -2659,8 +2660,16 @@ Property5* CreatePropertyFunc_f5(StackAllocator5*, Setter5, float);
 Property5* CreatePropertyFunc_u5(StackAllocator5*, Setter5, unsigned);
 Property5* CreatePropertyFunc_L5(StackAllocator5*, Setter5, Length5);
 Property5* CreatePropertyFunc_v5(StackAllocator5*, Setter5);
-uint32_t MakeColor5(uint32_t a, uint32_t r, uint32_t g, uint32_t b);
-inline int ClampChannel5(float v) { return (int)v; }
+uint32_t MakeColor5(uint32_t a, uint32_t r, uint32_t g, uint32_t b);  // 0x008f2ce0
+
+// Clamp one rgb() channel into 0..255 before the byte conversion.
+static __forceinline float ClampChannel5(float v) {
+    if (v < 0.0f)
+        return 0.0f;
+    if (v > kf255)
+        return kf255;
+    return v;
+}
 
 class Parser55 {
 public:
@@ -2670,15 +2679,15 @@ public:
     bool ParseFontWeight(PropertyList5* pList);
     bool ParseFontSize(PropertyList5* pList);
 
-    void Advance();
-    wchar_t* TokenValue();
-    bool SkipSpace();
-    bool MatchToken(int token);
-    bool MatchKeyword(const wchar_t* pKeyword);
-    void Error(unsigned int code);
-    void SkipRestOfRule();
-    bool MatchSymbol(const void* pTable, int* pValue);
-    bool MatchSymbolPseudo(const void* pTable, unsigned* pValue);
+    void Advance();                                 // 0x008f3d90
+    wchar_t* TokenValue();                          // 0x008f2f80
+    bool SkipSpace();                               // 0x008f4290
+    bool MatchToken(int token);                     // 0x008f4360
+    bool MatchKeyword(const wchar_t* pKeyword);     // 0x008f43a0
+    void Error(unsigned int code);                  // 0x008f2f10
+    void SkipRestOfRule();                          // 0x008f4320
+    bool MatchSymbol(const void* pTable, int* pValue);           // 0x008f5200
+    bool MatchSymbolPseudo(const void* pTable, unsigned* pValue); // 0x008f51a0
     bool MatchSymbolWeight(const void* pTable, unsigned* pValue);
     bool MatchSymbolFontSize(const void* pTable, float* pValue);
     bool MatchLength(Length5* pLength);
@@ -2696,10 +2705,21 @@ public:
     StackAllocator5* mAllocator;
 };
 
+// Two function-local statics held by the inlined hex scanner of MatchColor: retail tests and sets
+// guard bits 0 and 1 of one dword before scanning.
+struct Once5 {
+    Once5() {}
+};
+static __forceinline void ColorStatics5() {
+    static Once5 s1;
+    static Once5 s2;
+}
+
 // @ 0x008f55f0
 bool Parser55::MatchColor(unsigned* pColor)
 {
     if (mToken == 6) {
+        ColorStatics5();
         mReader.mMatchText.Empty();
         int nDigits = 0;
         do {
@@ -4136,7 +4156,25 @@ struct Property3 {
 };
 
 struct Alloc3 {
-    void* Allocate(unsigned int size);  // inlined pool bump
+    bool AllocateNewBlock(unsigned int size);  // 0x00928ba0
+
+    void* Allocate(unsigned int size)
+    {
+        if ((int)(mEnd - mCur) - (int)size < 0) {
+            if (!AllocateNewBlock(size))
+                return 0;
+        }
+        void* p = (void*)mCur;
+        mCur = (uint32_t)p + size;
+        mPos = (uint32_t)p + size;
+        return p;
+    }
+
+    uint32_t pad0;    // +0
+    uint32_t pad4;    // +4
+    uint32_t mEnd;    // +8
+    uint32_t mCur;    // +0xc
+    uint32_t mPos;    // +0x10
 };
 
 Property3* CreatePropertyFunc_uint3(Alloc3* a, PropCtx3 ctx, unsigned int value);  // 0x008f33a0
@@ -4177,9 +4215,9 @@ struct Reader3 {
 
 class Parser3 {
 public:
-    char SkipSpace();
-    void Advance();
-    char MatchIdent(const wchar_t* p);
+    char SkipSpace();                          // 0x008f4290
+    void Advance();                            // 0x008f3d90
+    char MatchIdent(const wchar_t* p);         // 0x008f43a0
     bool MatchURL();
     wchar_t* TokenValue();
     bool ParseFontVariant(Property3** pList);

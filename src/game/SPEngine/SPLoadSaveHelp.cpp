@@ -65,8 +65,11 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 extern "C" bool WriteBool8(void* io, unsigned char v);                        // 0x00571f10
 extern "C" bool WriteUint8(void* io, unsigned char v);                        // 0x00692780
 extern "C" bool WriteUint16(void* io, unsigned short v, int p);               // 0x006927a0
+extern "C" bool WriteUint16_7(void* io, unsigned short v, int p);             // 0x006927a0
+extern "C" bool WriteUint16_8(void* io, unsigned short v, int p);             // 0x006927a0
 namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream*, unsigned int const*, unsigned int, int); } }  // 0x0093aa70
 extern "C" bool WriteFloat32(void* io, float v, int p);                       // 0x006927c0
+extern "C" bool WriteUint32Value(void* io, unsigned int v, int p);            // 0x006927c0
 extern "C" bool WriteUint64Parts(void* io, unsigned int a, unsigned int b, int p); // 0x006927e0
 extern "C" bool WriteFloat64(void* io, double v, int p);                      // 0x006927e0
 bool WriteBlob32(EA::IO::IStream* pStream, const eastl::string8& value);       // 0x00692e00
@@ -813,10 +816,10 @@ bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
     case 2: case 6: if (ok && WriteUint8(io, *p)) return true; break;
     case 3: if (ok && WriteUint16(io, *(unsigned short*)p, param)) return true; break;
     case 5: if (ok && WriteUint8(io, *p)) return true; break;
-    case 7: if (ok && WriteUint16(io, *(unsigned short*)p, param)) return true; break;
-    case 8: if (ok && WriteUint16(io, *(unsigned short*)p, param)) return true; break;
-    case 9: if (ok && EA::IO::WriteUint32((EA::IO::IStream*)io, (const unsigned int*)p, 1, param)) return true; break;
-    case 10: if (ok && EA::IO::WriteUint32((EA::IO::IStream*)io, (const unsigned int*)p, 1, param)) return true; break;
+    case 7: if (ok && WriteUint16_7(io, *(unsigned short*)p, param)) return true; break;
+    case 8: if (ok && WriteUint16_8(io, *(unsigned short*)p, param)) return true; break;
+    case 9: if (ok && WriteUint32Value(io, *(unsigned int*)p, param)) return true; break;
+    case 10: if (ok && WriteUint32Value(io, *(unsigned int*)p, param)) return true; break;
     case 11: if (ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param)) return true; break;
     case 12: if (ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param)) return true; break;
     case 13: if (ok && WriteFloat32(io, *(float*)p, param)) return true; break;
@@ -842,10 +845,10 @@ bool WriteVariant(EA::IO::IStream* io, EA::Variant* info, int param)
     case 2: case 6: ok = ok && WriteUint8(io, *p); break;
     case 3: ok = ok && WriteUint16(io, *(unsigned short*)p, param); break;
     case 5: ok = ok && WriteUint8(io, *p); break;
-    case 7: ok = ok && WriteUint16(io, *(unsigned short*)p, param); break;
-    case 8: ok = ok && WriteUint16(io, *(unsigned short*)p, param); break;
-    case 9: ok = ok && EA::IO::WriteUint32((EA::IO::IStream*)io, (const unsigned int*)p, 1, param); break;
-    case 10: ok = ok && EA::IO::WriteUint32((EA::IO::IStream*)io, (const unsigned int*)p, 1, param); break;
+    case 7: ok = ok && WriteUint16_7(io, *(unsigned short*)p, param); break;
+    case 8: ok = ok && WriteUint16_8(io, *(unsigned short*)p, param); break;
+    case 9: ok = ok && WriteUint32Value(io, *(unsigned int*)p, param); break;
+    case 10: ok = ok && WriteUint32Value(io, *(unsigned int*)p, param); break;
     case 11: ok = ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param); break;
     case 12: ok = ok && WriteUint64Parts(io, *(unsigned int*)p, *(unsigned int*)(p + 4), param); break;
     case 13: ok = ok && WriteFloat32(io, *(float*)p, param); break;
@@ -1515,30 +1518,44 @@ void Vec60::reserve(unsigned int n)
   }
 }
 
+static __forceinline SerializerFieldRecord* UninitializedMove60(
+    SerializerFieldRecord* first, SerializerFieldRecord* last, SerializerFieldRecord* dest)
+{
+  SerializerFieldRecord* const result = UninitCopy60(first, last, dest);
+  DestroyObj60Range((char*)first, (char*)last, (char*)dest);
+  return result;
+}
+
 // @ 0x00695550
 void Vec60b::DoInsertValue(SerializerFieldRecord* position, const SerializerFieldRecord& value)
 {
   if (mpEnd != mpCapacity) {
     const SerializerFieldRecord* pValue = &value;
-    if ((&value >= position) && (&value < mpEnd))
+    if (pValue >= position && pValue < mpEnd)
       ++pValue;
-    ::new (mpEnd) SerializerFieldRecord(*(mpEnd - 1));
+    ::new ((void*)mpEnd) SerializerFieldRecord(*(mpEnd - 1));
     CopyBackwardObj60((Obj60*)position, (Obj60*)(mpEnd - 1), (Obj60*)mpEnd);
     *position = *pValue;
     ++mpEnd;
   } else {
-    unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-    unsigned nNewSize = nPrevSize ? 2 * nPrevSize : 1;
-    SerializerFieldRecord* const pNewData = DoAllocate(nNewSize);
-    SerializerFieldRecord* pNewPosition = UninitCopy60(mpBegin, position, pNewData);
-    DestroyObj60Range((char*)mpBegin, (char*)position, (char*)pNewData);
-    ::new (pNewPosition) SerializerFieldRecord(value);
-    SerializerFieldRecord* pNewEnd = UninitCopy60(position, mpEnd, pNewPosition + 1);
-    DestroyObj60Range((char*)position, (char*)mpEnd, (char*)pNewPosition + 1);
+    const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+    const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+    SerializerFieldRecord* pNewData;
+    if (nNewSize) {
+      const unsigned nBytes = nNewSize * sizeof(SerializerFieldRecord);
+      pNewData = (SerializerFieldRecord*)operator new[](
+          nBytes, "App", 0, 0,
+          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    } else {
+      pNewData = 0;
+    }
+    SerializerFieldRecord* pNewEnd = UninitializedMove60(mpBegin, position, pNewData);
+    ::new ((void*)pNewEnd) SerializerFieldRecord(value);
+    pNewEnd = UninitializedMove60(position, mpEnd, pNewEnd + 1);
     if (mpBegin && ((int*)mpBegin)[-1])
       operator delete[](mpBegin);
-    mpEnd = pNewEnd;
     mpBegin = pNewData;
+    mpEnd = pNewEnd;
     mpCapacity = pNewData + nNewSize;
   }
 }

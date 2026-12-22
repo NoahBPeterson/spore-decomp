@@ -657,47 +657,68 @@ Holder841* __cdecl CreateMorphDynamicDraw(int* src)
   return (Holder841*)new (g_GraphicsTag, 0, 0, 0, 0) Holder841New(src);
 }
 
+// EASTL int-vector insert helpers (0x00758680)
+static __forceinline int* CopyWords_00758680(const int* first, const int* last, int* dest)
+{
+  return (int*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline int* UninitCopyWords_00758680(const int* first, const int* last, int* dest)
+{
+  int* const result = CopyWords_00758680(first, last, dest);
+  return result;
+}
+static __forceinline void CopyWordsBackward_00758680(const int* first, const int* last, int* destEnd)
+{
+  memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords_00758680(int* first, int* last, const int& value)
+{
+  for (; first != last; ++first)
+    *first = value;
+}
+static __forceinline void FillWordsN_00758680(int* first, unsigned n, const int& value)
+{
+  const int temp = value;
+  for (; n > 0; --n, ++first)
+    *first = temp;
+}
+
 // @ 0x00758680
 void IntVec::Insert(int* pos, unsigned n, int* val)
 {
-  unsigned free = (unsigned)(mCap - mEnd);
-  if (n <= free) {
-    if (n != 0) {
-      int v = *val;
-      int* const end = mEnd;
-      unsigned tail = (unsigned)(end - pos);
-      if (n < tail) {
-        int* src = end - n;
-        memcpy(end, src, n * 4);
+  const int& value = *val;
+  if (n <= (unsigned)(mCap - mEnd)) {
+    if (n > 0) {
+      const int temp = value;
+      const unsigned nExtra = (unsigned)(mEnd - pos);
+      int* const pEnd = mEnd;
+      if (n < nExtra) {
+        CopyWords_00758680(pEnd - n, pEnd, pEnd);
         mEnd += n;
-        memmove(end - (src - pos), pos, (unsigned)(src - pos) * 4);
-        for (int* q = pos; q != pos + n; ++q)
-          *q = v;
+        CopyWordsBackward_00758680(pos, pEnd - n, pEnd);
+        FillWords_00758680(pos, pos + n, temp);
       } else {
-        unsigned extra = n - tail;
-        for (unsigned i = 0; i < extra; ++i)
-          end[i] = v;
-        mEnd += extra;
-        mEnd = (int*)memcpy(mEnd, pos, (unsigned)(end - pos) * 4) + tail;
-        for (int* r = pos; r != end; ++r)
-          *r = v;
+        FillWordsN_00758680(pEnd, n - nExtra, temp);
+        mEnd += n - nExtra;
+        CopyWords_00758680(pos, pEnd, mEnd);
+        mEnd += nExtra;
+        FillWords_00758680(pos, pEnd, temp);
       }
     }
   } else {
-    unsigned old = (unsigned)(mEnd - mBegin);
-    unsigned newcap = old ? (old * 2) : 1;
-    if (newcap <= old + n)
-      newcap = old + n;
-    int* nb = newcap ? (int*)operator new[](newcap * 4, "Graphics", 0, 0, g_EASTLAllocFile, 0xd1) : 0;
-    int* pe = (int*)memcpy(nb, mBegin, (unsigned)(pos - mBegin) * 4) + (pos - mBegin);
-    for (unsigned i = 0; i < n; ++i)
-      pe[i] = *val;
-    int* ne = (int*)memcpy(pe + n, pos, (unsigned)(mEnd - pos) * 4) + (mEnd - pos);
-    if (mBegin && ((int*)mBegin)[-1] != 0)
+    const unsigned nPrevSize = (unsigned)(mEnd - mBegin);
+    const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+    const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+    int* const pNewData = nNewSize ? (int*)operator new[](nNewSize * 4, "Graphics", 0, 0, g_EASTLAllocFile, 0xd1) : 0;
+    int* pNewEnd = UninitCopyWords_00758680(mBegin, pos, pNewData);
+    FillWordsN_00758680(pNewEnd, n, value);
+    pNewEnd += n;
+    pNewEnd = UninitCopyWords_00758680(pos, mEnd, pNewEnd);
+    if (mBegin && ((const int*)mBegin)[-1] != 0)
       operator delete[](mBegin);
-    mBegin = nb;
-    mEnd = ne;
-    mCap = nb + newcap;
+    mBegin = pNewData;
+    mEnd = pNewEnd;
+    mCap = pNewData + nNewSize;
   }
 }
 
@@ -1288,6 +1309,8 @@ struct C59e80_s00759c80 {
 extern char g_vtbl_s00759c80_0140dab0[];  // 0x0140dab0
 extern char g_vtbl_s00759c80_0140daac[];  // 0x0140daac
 extern char g_vtbl_s00759c80_013eb8d0[];  // 0x013eb8d0
+extern "C" void __fastcall FUN_0041ee90(void* self, int, int n);  // 0x0041ee90
+extern "C" void __fastcall FUN_004cd3c0(void* self, int, int n);  // 0x004cd3c0
 
 // @ 0x00759c80
 MorphObj70::MorphObj70(void* srcArg)
@@ -1307,21 +1330,20 @@ MorphObj70::MorphObj70(void* srcArg)
   p->v34.mBegin = 0; p->v34.mEnd = 0; p->v34.mCap = 0;
   p->v48.mBegin = 0; p->v48.mEnd = 0; p->v48.mCap = 0;
   p->v5c.mBegin = 0; p->v5c.mEnd = 0; p->v5c.mCap = 0;
-  p->m20.resize(n);
+  FUN_0041ee90(&p->m20.mBegin, 0, n);
   p->v34.ResizeN(n);
-  p->v48.ResizeN(n);
-  ((IntVec*)&p->v5c)->clear(n);
+  ((Elem50Vec_s00759540*)&p->v48)->ResizeN(n);
+  FUN_004cd3c0(&p->v5c.mBegin, 0, n);
   for (int i = 0; i < n; ++i) {
-    Node58_s00759c80* node = (Node58_s00759c80*)operator new(0x58, g_GraphicsTag, 0, 0, 0, 0);
+    Node58_s00759c80* node = (Node58_s00759c80*)FUN_00f473a0(0x58, g_GraphicsTag, 0, 0, 0, 0);
     if (node) {
       node->vt = g_vtbl_cCreatureAbility;
       node->refcount = 0;
       node->vt = g_vtbl_s00759c80_013eb8d0;
-      for (int k = 0; k < 4; ++k) {
-        node->s[k].begin = 0;
-        node->s[k].end = 0;
-        node->s[k].cap = 0;
-      }
+      node->s[0].begin = 0; node->s[0].end = 0; node->s[0].cap = 0;
+      node->s[1].begin = 0; node->s[1].end = 0; node->s[1].cap = 0;
+      node->s[2].begin = 0; node->s[2].end = 0; node->s[2].cap = 0;
+      node->s[3].begin = 0; node->s[3].end = 0; node->s[3].cap = 0;
     }
     Node58_s00759c80* old = (Node58_s00759c80*)p->v0c.mBegin[i];
     if (node != old) {

@@ -119,7 +119,11 @@ extern const char CB24Base_vtbl;    // 0x013f1ab0
 extern const char CB24Base_vtbl2;   // 0x013ef094
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedExchange)
-void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+// 6-arg EA operator new/delete. Declaring the matching placement operator delete is what makes
+// cl emit the EH state stores around a 6-arg placement new (codegen.md, 0x697c40 / 0x00f47410).
+void* operator new(unsigned int, const char*, int, unsigned int, unsigned int, int);   // 0x00f473a0
+void operator delete(void*);
+void operator delete(void*, const char*, int, unsigned int, unsigned int, int);   // 0x00f47410
 void  FUN_007387f0(void* p);
 void  FUN_007389c0(void* p, int a);
 void  FUN_00738900(void* p);

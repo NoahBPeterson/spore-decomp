@@ -455,13 +455,13 @@ struct Services {
 #define g_Svc (*(Services**)0x016c7aa4)    // 0x016c7aa4
 #define g_Flag (*(char*)0x015acb40)        // 0x015acb40
 #define g_Zero (*(Vector3*)0x016c7b98)          // 0x016c7b98
+extern "C" Quaternion* __cdecl QuatMul_015b0(Quaternion* out, const Quaternion* a, const Quaternion* b); // 0x007dcb00
 static __forceinline void Reorient(Ent* e, const Vector3* oldPos, const Vector3* newPos) {
   Quaternion q1;
   q1.x = e->qx; q1.y = e->qy; q1.z = e->qz; q1.w = e->qw;
   Quaternion dq, prod;
   QuaternionFromDirections(&dq, oldPos, newPos);
-  FUN_007dcb00(&prod, &dq, &q1);
-  Quaternion r = prod;
+  Quaternion r = *QuatMul_015b0(&prod, &dq, &q1);
   float inv = 1.0f / (float)sqrt((double)(r.w * r.w + r.z * r.z + r.y * r.y + r.x * r.x));
   e->qx = r.x * inv;
   e->qy = r.y * inv;
@@ -1088,7 +1088,7 @@ uint32_t* __cdecl FUN_00f002d0(uint32_t* p)
     return p;
 }
 
-// @ 0x00f00380  surface query (s00eff790): reselect and aim the tutorial target.
+// Surface query (s00eff790): helpers for 0x00f00380.
 inline void* VSlot_f380(void* p, int byteOffset) { return ((void**)*(void***)p)[byteOffset / 4]; }
 struct cArrowMorphHandle_f380;
 void* GetHandleProps_f380(cArrowMorphHandle_f380* handle);   // 0x00b18e00
@@ -1109,25 +1109,36 @@ uint32_t* __cdecl SelectSurfaceNode_f380(int key, float* pos);          // 0x00f
 uint32_t* __cdecl NextSurfaceNode_f380(uint32_t* node);                 // 0x00f002d0
 void*  __cdecl   cArrowHandle_f380(void* node);                         // 0x00eec0d0
 float  __cdecl   SurfaceAimDistance_f380(void* node);                   // 0x00efcb40 (arg in esi, float result)
+float* __fastcall FUN_00b10200(void* self, int dummy);                  // 0x00b10200
+void   __fastcall FUN_00b0f210(void* self, int dummy, float* a, float* b, float* c);  // 0x00b0f210
+void   __fastcall FUN_00b10340(void* self, int dummy, float a, float b, float c);     // 0x00b10340
+void   __fastcall FUN_00b16270(void* self, int dummy);                  // 0x00b16270
+void   __fastcall FUN_00efe930(void* self, int dummy, void* p);         // 0x00efe930
+extern uint8_t g_016065f8;                                 // 0x016065f8
+extern void*   g_015ad298;                                 // 0x015ad298
+extern uint8_t g_015ad35c;                                 // 0x015ad35c
+extern char    g_015ad328;                                 // 0x015ad328 (tutorial window set, passed in ecx)
+void*  __cdecl FUN_0067dd10();                             // 0x0067dd10
+void*  __cdecl FUN_00eec0d0(void* node);                   // 0x00eec0d0
+void*  __cdecl GetHandleProps(void* handle);               // 0x00b18e00
+// @ 0x00f00380  surface query (s00eff790): reselect and aim the tutorial target.
 void __stdcall FUN_00f00380(int key)
 {
-    if (g_16065f8 == 0)
+    if (g_016065f8 == 0)
         return;
-    void* p = g_pActiveTutorial;
+    void* p = g_015ad298;
     if (((bool (__thiscall*)(void*))VSlot_f380(p, 0x38))(p))
         return;
-    void* app = AppGet();
-    cTutorialHost* host = ((AppObj*)app)->GetTutorialHost();
-    if (host == 0)
+    void* app = FUN_0067dd10();
+    void* a = ((void* (__thiscall*)(void*))VSlot_f380(app, 0x50))(app);
+    void* b = ((void* (__thiscall*)(void*))VSlot_f380(a, 0x38))(a);
+    if (b == 0)
         return;
-    cTutorialEntry* entry = host->GetEntry();
-    if (entry == 0)
-        return;
-    cTutorialQuery* cam = entry->Query(0x11966ed);
+    void* cam = ((void* (__thiscall*)(void*, int))VSlot_f380(b, 0xc))(b, 0x11966ed);
     if (cam == 0)
         return;
-    float* pos = GetSurfacePos_f380(cam, 0);
-    uint32_t* node = SelectSurfaceNode_f380(key, pos);
+    float* pos = FUN_00b10200(cam, 0);
+    uint32_t* node = (uint32_t*)FUN_00f001b0(key, pos);
     if (node == 0)
         return;
     float dx = *(float*)((char*)node + 4) - pos[0];
@@ -1135,18 +1146,18 @@ void __stdcall FUN_00f00380(int key)
     float dz = *(float*)((char*)node + 0xc) - pos[2];
     float d = (dz * dz + dy * dy) + dx * dx;
     if (d < g_01485720)
-        node = NextSurfaceNode_f380(node);
-    void* sel = cArrowHandle_f380(node);
-    SetSelectedWindow_f380(&g_015ad328_s00ef_f380, 0, sel);
-    void* props = GetHandleProps_f380((cArrowMorphHandle_f380*)sel);
+        node = FUN_00f002d0(node);
+    void* sel = FUN_00eec0d0(node);
+    FUN_00efe930(&g_015ad328, 0, sel);
+    void* props = GetHandleProps(sel);
     SetPlacement(props);
     float pitch, yaw, roll;
-    GetOrientation_f380(cam, 0, &pitch, &yaw, &roll);
-    if (g_015ad35c_s00ef_f380 != 0)
+    FUN_00b0f210(cam, 0, &pitch, &yaw, &roll);
+    if (g_015ad35c != 0)
         yaw = g_015ad2ac * g_01471064;
     float f = SurfaceAimDistance_f380(node);
-    LookAt_f380(cam, 0, pitch, yaw, f);
-    CommitCamera_f380(cam, 0);
+    FUN_00b10340(cam, 0, pitch, yaw, f);
+    FUN_00b16270(cam, 0);
 }
 
 // @ 0x00f00610
@@ -5710,26 +5721,34 @@ extern int  FUN_00f084b0_s00f09d70(int, int);      // 0x00f084b0
 extern void FUN_00f08630_s00f09d70(int, void*);    // 0x00f08630
 extern char FUN_00f0a640_s00f09d70(int);           // 0x00f0a640
 extern HashTbl_s00f09d70* g_pHashTbl_s00f09d70;    // 0x015ad538
+extern void FUN_00f08680(int, void*);              // 0x00f08680
+extern void FUN_00f086d0(int, void*);              // 0x00f086d0
+extern int  FUN_00f084b0(int, int);                // 0x00f084b0
+extern void FUN_00f08630(int, void*);              // 0x00f08630
+extern char* g_pMagic;                             // 0x016c7aa4
+struct CGameDataFns { int __thiscall GetRec(); };  // 0x00b18530
+struct GameData78_f0a5a0 { char pad[0xb8]; int mFieldB8; };
+inline GameData78_f0a5a0* GD78_f0a5a0() { return (GameData78_f0a5a0*)*(char**)(g_pMagic + 0x78); }
 
 // @ 0x00f0a5a0
 int FUN_00f0a5a0_s00f09d70(int param_1)
 {
-    int gd = ((CGameDataFns_s00f09d70*)param_1)->GetRec();
-    int* slot = g_pHashTbl_s00f09d70->TaskGroupLookup((int*)(param_1 + 0x1c));
+    int gd = ((CGameDataFns*)param_1)->GetRec();
+    int* slot = ((HashTbl_s00f09d70*)0x015ad558)->TaskGroupLookup((int*)(param_1 + 0x1c));
     int* p = slot + 1;
     if (*p == -1)
         return -1;
     if (*p != 0) {
-        if (*p / 1000 - 1 < GD78_s00f09d70()->mFieldB8)
-            FUN_00f08680_s00f09d70(gd, p);
+        if (*p / 1000 - 1 < GD78_f0a5a0()->mFieldB8)
+            FUN_00f08680(gd, p);
         int v = *p;
-        while (v != -1 && !FUN_00f084b0_s00f09d70(gd, v)) {
-            FUN_00f08630_s00f09d70(gd, p);
+        while (v != -1 && !FUN_00f084b0(gd, v)) {
+            FUN_00f08630(gd, p);
             v = *p;
         }
         return *p;
     }
-    FUN_00f086d0_s00f09d70(gd, p);
+    FUN_00f086d0(gd, p);
     return *p;
 }
 

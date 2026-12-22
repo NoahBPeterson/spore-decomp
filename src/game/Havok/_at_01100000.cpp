@@ -287,6 +287,7 @@ virtual void v3();
     virtual void* allocateChunk(int nbytes, int memClass);                   // slot 4
     virtual void  deallocateChunk(void* p, int nbytes, int memClass);        // slot 5
     virtual void* allocateChunkFromSizeClass(int sizeIndex, int memClass);   // slot 6
+    virtual void  deallocateChunkToSizeClass(void* p, int sizeIndex, int memClass);  // slot 7 (+0x1c)
     static hkMemory* s_instance;                                             // 0x016e4178
 };
 class hkCdBody_s0110_2fc0 { public:
@@ -1759,7 +1760,7 @@ inline void deallocateSector01104760(hkAgent1nSector* sector)
         *(void***)sector = mem->m_freeListHead;
         mem->m_freeListHead = (void**)sector;
     } else {
-        mem->deallocateChunkToSizeClass(sector, 0xc, 0x1c);
+        hkMemory::s_instance->deallocateChunkToSizeClass(sector, 0xc, 0x1c);
     }
 }
 // 0x30-byte value-type copy (0x01103af0).
@@ -3713,8 +3714,10 @@ int BoxBoxDetector::findClosestPoint(FeaturePairList* list, unsigned char* out, 
         return 2;
     } else if (id <= 2) {
       *out = (unsigned char)id;
-      ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->faceAVertexBValidationDataFromFeatureIndex(
-          *(hkFeaturePointCache_s0110_a0d0*)d, (float)id);
+      typedef void (hkBoxBoxCollisionDetection_s0110_a0d0::*ValidationFn)(hkFeaturePointCache_s0110_a0d0&, int) const;
+      ValidationFn fn = (ValidationFn)&hkBoxBoxCollisionDetection_s0110_a0d0::faceAVertexBValidationDataFromFeatureIndex;
+      (((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->*fn)(
+          *(hkFeaturePointCache_s0110_a0d0*)d, id);
       unsigned char signs = PackSigns1(d->mFeatures + 4, d->mScale);
       out[1] = signs;
       for (int i = list->mCount - 1; i >= 0; --i) {

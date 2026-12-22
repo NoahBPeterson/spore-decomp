@@ -652,12 +652,19 @@ void cSpatialObject::SetLocalExtentsAndUpdateModel(int a, float b)
 
 // @ 0x00c7d070
 struct H_00c7d070 {
+    char  mPad00[0x68];       // +0x00..+0x67
+    void* mBegin;             // +0x68  vector begin/end pair (returned by Beg)
     void* __thiscall Beg();
 };
+void* H_00c7d070::Beg() { return &mBegin; }
+
 // @ 0x00c7d080
 struct H_00c7d080 {
+    char  mPad00[0x280];      // +0x00..+0x27f
+    void* mBegin;             // +0x280  vector begin/end pair (returned by Beg)
     void* __thiscall Beg();
 };
+void* H_00c7d080::Beg() { return &mBegin; }
 
 // @ 0x00c7d090
 bool __cdecl FUN_00c7d090(void* p1, int32_t* p2)

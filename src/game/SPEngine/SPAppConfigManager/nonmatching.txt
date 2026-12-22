@@ -13,5 +13,5 @@
 007cfbb0  0  other: moved from slices/s007cf310/s007cf310.cpp
 007cfcd0  943   PMOwner::compile: complete property-model compile (element walk, kind dispatch, property writes), the retail loop bodies and _SP_GetPropertyAsKey call schedule differ; equiv: UNSUPPORTED (1 unresolved reference: _SP_GetPropertyAsKey)
 007d00e0  239   PMOwner::allegianceUpdate: complete update body; retail's two-pass element update differs in register allocation; equiv: FAIL 5/6 valid inputs
-007cc7f0 244 eastl::vector<SP::cOption,eastl::sp_vector_allocator>::DoInsertValue: complete. 2026-12-03 repair: the wave left an empty free function at this marker; the body is back as an explicit specialization of the local EastlVector (decorated marker), with retail's out-of-line helpers do_move_start 0x007cc760, do_move_commit 0x007cb480 and copy_backward 0x007cc6b0 and the cOption copy constructor 0x007cc6f0. Remaining: the shared DoAllocate passes no file name and DoFree omits retail's [p-4] check, cOptionRetail::operator= (retail 0x007cc5f0) is an unbound operator name, and the frame and registers differ.
 00541680  496  complete; /Od wide-string date/time parse schedule differs; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
+007cc7f0  0  other: restored from match/slices/s007cc5f0/s007cc5f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

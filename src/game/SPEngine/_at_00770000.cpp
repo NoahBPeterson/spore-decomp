@@ -1202,9 +1202,20 @@ extern const char kAllocName[] = "Graphics"; // 0x013eb8a4  "Graphics"
 extern const char kAllocFile[]; // 0x013ebb38  ".../EASTL/allocator.h"
 __m128* __cdecl UninitCopyVec4(__m128* first, __m128* last, __m128* dst);      // 0x00706ab0
 extern "C" void* __cdecl FUN_0047c1c0(const void* first, const void* last, void* dest);     // 0x0047c1c0
-extern "C" void  __cdecl FUN_0047cae0(void* dst, unsigned n, const void* value, void* pos);  // 0x0047cae0
-extern "C" void  __cdecl FUN_0047a500(void** out, const void* first, const void* last,
-                                      void* dest, const void* pos);                          // 0x0047a500
+struct RIIt_77d510 { Vector4* mpCurrent; RIIt_77d510() : mpCurrent(0) {} };
+struct RINotTrivial_77d510 {};
+extern "C" void  __cdecl FUN_0047cae0(Vector4* dest, unsigned n, const Vector4* value, RINotTrivial_77d510);  // 0x0047cae0
+extern "C" RIIt_77d510 __cdecl FUN_0047a500(const Vector4* first, const Vector4* last,
+                                      Vector4* dest, RINotTrivial_77d510);                      // 0x0047a500
+static __forceinline Vector4* RIUninitCopy_77d510(Vector4* first, Vector4* last, Vector4* dest) {
+    RINotTrivial_77d510 tag;
+    const RIIt_77d510 i(FUN_0047a500(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void RIUninitFillN_77d510(Vector4* dest, unsigned n, const Vector4* value) {
+    RINotTrivial_77d510 tag;
+    FUN_0047cae0(dest, n, value, tag);
+}
 extern "C" void  __cdecl FUN_00898580(void* dst, const void* last, const void* value);       // 0x00898580
 extern "C" void  __cdecl FUN_0045eac0(void* out, const void* in, void* parent);             // 0x0045eac0
 extern "C" void  __fastcall FUN_007779e0(void* self, void* unused, void* dst);               // 0x007779e0
@@ -2113,22 +2124,36 @@ bool cShaderBase_s0077_76f0::Read(EAIOStream* io, void* key, unsigned int reserv
     }
     int savedRefCount = m_refCount;
     bool ok = ShaderConstruct(this, key, flags, geom, elem, vs, vs, ps, ps) != 0;
-    if (savedRefCount > 0)
-        m_refCount += savedRefCount;
+    for (int i = 0; i < savedRefCount; ++i)
+        ++m_refCount;
     if ((m_nameFlags & 0x10) != 0) {
-        int len;
-        EA::IO::ReadInt32(io, &len, 1, 0);
-        unsigned int cap = (unsigned int)len + 1;
-        char* buf;
-        if (cap <= 1)
-            buf = g_emptyString16;
-        else
-            buf = (char*)operator new[](cap, "Graphics", 0, 0, (char const*)kEastlAllocFile, 0xd1);
-        memset(buf, 0x20, (unsigned int)len);
-        buf[len] = 0;
-        EA::IO::ReadBytes(io, buf, len);
-        if (cap > 1 && buf)
-            operator delete[](buf);
+        int nRead;
+        EA::IO::ReadInt32(io, &nRead, 1, 0);
+        const unsigned int nLength = (unsigned int)nRead;
+        struct NameStr {
+            char* mpBegin;
+            char* mpEnd;
+            char* mpCapacity;
+            int   mAllocator;
+            __forceinline NameStr(unsigned n, char c) : mpBegin(0), mpEnd(0), mpCapacity(0) {
+                const unsigned cap = n + 1;
+                if (cap > 1) {
+                    mpBegin = (char*)operator new[](cap, "Graphics", 0, 0, (const char*)kEastlAllocFile, 0xd1);
+                    mpCapacity = mpBegin + cap;
+                } else {
+                    mpBegin = g_emptyString16;
+                    mpCapacity = mpBegin + 1;
+                }
+                memset(mpBegin, c, n);
+                mpEnd = mpBegin + n;
+                *mpEnd = 0;
+            }
+            __forceinline ~NameStr() {
+                if (mpCapacity - mpBegin > 1 && mpBegin)
+                    operator delete[](mpBegin);
+            }
+        } name(nLength, ' ');
+        EA::IO::ReadBytes(io, name.mpBegin, (unsigned int)(name.mpEnd - name.mpBegin));
     }
     return ok;
 }
@@ -3353,47 +3378,41 @@ WireObj* WireObj::CopyWire(const WireObj* src)
 // @ 0x0077d510
 void Vec4Vector::DoInsertValues(Vector4* pos, unsigned n, const Vector4* value)
 {
-    Vector4* end = this->end;
-    unsigned freeSlots = (unsigned)((char*)this->cap - (char*)end) >> 4;
-    if (n > freeSlots) {
-        Vector4* begin = this->begin;
-        unsigned oldCount = (unsigned)((char*)end - (char*)begin) >> 4;
-        unsigned newCap = oldCount * 2;
-        if (oldCount == 0)
-            newCap = 1;
-        if (newCap <= oldCount + n)
-            newCap = oldCount + n;
-        Vector4* buf = newCap ? (Vector4*)operator new[](newCap * 16, kAllocName, 0, 0, kAllocFile, 0xd1) : 0;
-        Vector4* mid = (Vector4*)FUN_0047c1c0(begin, pos, buf);
-        FUN_0047cae0(mid, n, value, pos);
-        Vector4* newEnd = (Vector4*)FUN_0047c1c0(pos, end, mid + n);
-        if (begin && begin != this->fixedBuf)
-            operator delete[](begin);
-        this->begin = buf;
-        this->end = newEnd;
-        this->cap = buf + newCap;
-        return;
-    }
-    if (n == 0)
-        return;
-    Vector4 tmp = *value;
-    unsigned after = (unsigned)((char*)end - (char*)pos) >> 4;
-    if (n >= after) {
-        unsigned extra = n - after;
-        FUN_0047cae0(end, extra, &tmp, pos);
-        Vector4* oldEnd = end;
-        this->end = end + extra;
-        void* scratch;
-        FUN_0047a500(&scratch, pos, oldEnd, this->end, pos);
-        this->end += after;
-        FUN_00898580(pos, oldEnd, &tmp);
+    if (n <= (unsigned)(this->cap - this->end)) {
+        if (n > 0) {
+            Vector4 temp;
+            temp.x = value->x;
+            temp.y = value->y;
+            temp.z = value->z;
+            temp.w = value->w;
+            const unsigned nExtra = (unsigned)(this->end - pos);
+            Vector4* const pEnd = this->end;
+            if (n < nExtra) {
+                RIUninitCopy_77d510(pEnd - n, pEnd, pEnd);
+                this->end += n;
+                do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(pEnd - n), (EA::Text::Typesetter::RunInfo*)pEnd);
+                FUN_00898580(pos, pos + n, &temp);
+            } else {
+                RIUninitFillN_77d510(pEnd, n - nExtra, &temp);
+                this->end += n - nExtra;
+                RIUninitCopy_77d510(pos, pEnd, this->end);
+                this->end += nExtra;
+                FUN_00898580(pos, pEnd, &temp);
+            }
+        }
     } else {
-        Vector4* split = end - n;
-        void* scratch;
-        FUN_0047a500(&scratch, split, end, end, pos);
-        this->end = end + n;
-        do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)split, (EA::Text::Typesetter::RunInfo*)end);
-        FUN_00898580(pos, pos + n, &tmp);
+        const unsigned nPrevSize = (unsigned)(this->end - this->begin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        Vector4* const pNewData = nNewSize ? (Vector4*)operator new[](nNewSize * 16, kAllocName, 0, 0, kAllocFile, 0xd1) : 0;
+        Vector4* pNewEnd = (Vector4*)FUN_0047c1c0(this->begin, pos, pNewData);
+        RIUninitFillN_77d510(pNewEnd, n, value);
+        pNewEnd = (Vector4*)FUN_0047c1c0(pos, this->end, pNewEnd + n);
+        if (this->begin && this->begin != this->fixedBuf)
+            operator delete[](this->begin);
+        this->begin = pNewData;
+        this->end = pNewEnd;
+        this->cap = pNewData + nNewSize;
     }
 }
 
@@ -3484,13 +3503,24 @@ struct CamThing {
 };
 
 // A 16-byte-stride EASTL vector with inline storage.
+struct Inline40_InputIterTag {};
+struct Inline40_ForwardIterTag : Inline40_InputIterTag {};
+struct Inline40_BidiIterTag : Inline40_ForwardIterTag {};
+struct Inline40_RandomIterTag : Inline40_BidiIterTag {};
+struct Vec4Assign_77e2c0 {
+  char*  begin;
+  char*  end;
+  char*  cap;
+  char   pad0c[4];
+  char*  inlineCap;
+  void FUN_0077d800(char* first, char* last, Inline40_RandomIterTag tag);  // 0x0077d800
+};
 struct Vec4_77d800 {
   char*  begin;    // +0x00
   char*  end;      // +0x04
   char*  cap;      // +0x08
   char   pad0c[4]; // +0x0c
   char*  inlineCap;// +0x10  == this+0x20
-  void Assign(char* first, char* last, void* unused);
 };
 extern "C" char* __stdcall FUN_0077d6c0_va(unsigned count, char* first, char* last);   // 0x0077d6c0
 extern "C" char* UninitCopy_va(char* first, char* last, char* dst);                    // 0x00706ab0
@@ -3565,25 +3595,32 @@ Inline100_77e260::Inline100_77e260(unsigned count, void* value)
   ((Vec8Thing*)this)->FUN_0077d9c0(count, value);
 }
 
-// @ 0x0077e2c0  (471 bytes) EH ctor: vector with a 0x40-byte inline buffer at +0x20, assign range.
-struct Inline40_77e2c0 {
+struct InlineVectorStorage40 {
   char* begin;    // +0x00
   char* end;      // +0x04
   char* cap;      // +0x08
-  char  pad0c[4]; // +0x0c
+  unsigned mAllocator; // +0x0c
   char* inlineCap;// +0x10  == this+0x20
+  InlineVectorStorage40(char* storage) { inlineCap = storage; }
+  ~InlineVectorStorage40() {
+    if (begin && begin != inlineCap)
+      operator_delete__(begin);
+  }
+};
+
+// @ 0x0077e2c0  (471 bytes) EH ctor: vector with a 0x40-byte inline buffer at +0x20, assign range.
+struct Inline40_77e2c0 : InlineVectorStorage40 {
   char  pad14[0xc]; // +0x14
   char  buf[0x40];  // +0x20
-  void* Ctor(void* a, char* b);
+  Inline40_77e2c0(char* first, char* last);
 };
-void* Inline40_77e2c0::Ctor(void* a, char* b) {
-  char* inl = (char*)this + 0x20;
-  this->inlineCap = inl;
-  this->end = inl;
-  this->begin = inl;
-  this->cap = inl + 0x40;
-  ((Vec4_77d800*)this)->Assign((char*)a, b, b);
-  return this;
+Inline40_77e2c0::Inline40_77e2c0(char* first, char* last)
+    : InlineVectorStorage40(buf) {
+  char* storage = inlineCap;
+  end = storage;
+  begin = storage;
+  cap = storage + sizeof(buf);
+  ((Vec4Assign_77e2c0*)this)->FUN_0077d800(first, last, Inline40_RandomIterTag());
 }
 
 // ---- items of slice s0077e320 ----
@@ -3682,8 +3719,7 @@ void FUN_0077e4a0(unsigned reg, unsigned p2, int isVS) {
   ++rows.b;
   rows.w = 1.0f;
 
-  Inline40_77e2c0 vec;
-  vec.Ctor((void*)(state + 0x30), (char*)(state + 0x70));
+  Inline40_77e2c0 vec((char*)(state + 0x30), (char*)(state + 0x70));
 
   RemoveNormConsts_cn(2, vec.begin);
   Matrix33_cn basis;

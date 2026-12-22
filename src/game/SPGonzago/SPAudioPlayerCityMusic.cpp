@@ -67,6 +67,11 @@ struct SoundVector {
 }}
 namespace eastl { template<typename T> T* uninitialized_copy_ptr(T*, T*, T*); }
 
+// The slice calls these helpers through out-of-line declarations; keep the calls out of line here too.
+extern "C" void  FUN_00eae010(void* first, void* last, void* dst); // 0x00eae010
+extern "C" void  FUN_00eae040(void* first, void* last, void* dst); // 0x00eae040
+extern "C" void *FUN_00eadb10(void* pOut, unsigned int n);       // 0x00eadb10
+
 // ---- items of slice s00eac530 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void v##n();
 struct SysAT {
@@ -619,7 +624,7 @@ public:
     cPlayerCityMusic_s00eb_0ea0();
     virtual void v00();
 
-    void SaveData(cResourceCityMusic* pState);                  // 0x00eb0390
+    u8 SaveData(cResourceCityMusic* pState);                    // 0x00eb0390
     void ResetUndoBuffer();                                     // 0x00eb10d0
     void AddUndoState();                                        // 0x00eb1170
     bool HandleMessage(int32_t nType, cEapdMessage* pMessage);  // 0x00eb12a0
@@ -2350,22 +2355,22 @@ void VecP::InsertRange(void *pos, ListNode *first, ListNode *last)
         if (n < elemsBefore) {
             // shift the tail right by n and splice the source in
             void *pTail = (char *)mpEnd - n * 4;
-            FUN_00eae010(mpEnd, pTail, (int *)mpEnd);
+            FUN_00eae010(mpEnd, pTail, mpEnd);
             mpEnd = (char *)mpEnd + n * 4;
             memmove((char *)mpEnd - (elemsBefore * 4), pos, elemsBefore * 4);
-            FUN_00eae010(first, last, (int *)pos);
+            FUN_00eae010(first, last, pos);
             return;
         }
 
         // append then move the tail
         void *pInsert = pos;
         ListNode *mid = first;
-        FUN_00eadb10(&pInsert, elemsBefore);
-        FUN_00eae010(mid, last, (int *)mpEnd);
+        FUN_00eadb10((void*)&pInsert, elemsBefore);
+        FUN_00eae010(mid, last, mpEnd);
         mpEnd = (char *)mpEnd + (n - elemsBefore) * 4;
-        FUN_00eae040(mpEnd, pos, (int *)((char *)mpEnd + elemsBefore * 4));
+        FUN_00eae040(mpEnd, pos, (char *)mpEnd + elemsBefore * 4);
         mpEnd = (char *)mpEnd + elemsBefore * 4;
-        FUN_00eae040(first, mid, (int *)((char *)pos + elemsBefore * 4));
+        FUN_00eae040(first, mid, (char *)pos + elemsBefore * 4);
         return;
     }
 
@@ -2795,49 +2800,47 @@ void __fastcall FUN_00eb0290(void* self_, int, u32 n, u32* value)
 {
     u32** self = (u32**)self_;
     u32*  begin = self[0];
-    u32   cap = ((char*)self[2] - (char*)begin) >> 2;
-    if (n > cap)
+    if ((u32)(self[2] - begin) >> 2 < n)
     {
         u32 tmp[3];
-        ((V_00b93c60*)tmp)->init(n, (int)((char*)self_ + 0xc));
+        FUN_00b93c60(tmp, 0, n, (char*)self_ + 0xc);
         u32 fill = *value;
-        u32* l   = (u32*)tmp[0];
-        for (u32 k = 0; k < n; ++k)
-            l[k] = fill;
+        u32* nb  = (u32*)tmp[0];
+        for (u32 k = n; k != 0; --k)
+            *nb++ = fill;
         u32* old = self[0];
-        self[0] = l;
-        self[1] = l + n;
+        self[0] = (u32*)tmp[0];
+        self[1] = (u32*)tmp[0] + n;
         self[2] = (u32*)tmp[2];
         if (old)
             operator delete[](old);
         return;
     }
     u32* end = self[1];
-    u32  len = ((char*)end - (char*)begin) >> 2;
-    if (n > len)
+    if ((u32)((char*)end - (char*)begin) >> 2 < n)
     {
         u32 fill = *value;
         for (u32* p = begin; p != end; ++p)
             *p = fill;
-        u32 extra = n - len;
+        u32 extra = n - (u32)(self[1] - self[0]);
         u32* e = self[1];
-        for (u32 k = 0; k < extra; ++k)
-            e[k] = fill;
-        self[1] = self[1] + extra;
+        for (u32 k = extra; k != 0; --k)
+            *e++ = fill;
+        self[1] = self[1] + (n - (u32)(self[1] - self[0]));
         return;
     }
     u32 fill = *value;
-    for (u32 k = 0; k < n; ++k)
-        begin[k] = fill;
+    for (u32 k = n; k != 0; --k)
+        *begin++ = fill;
     u32* _Src = self[1];
-    u32* _Dst = begin + n;
+    u32* _Dst = self[0] + n;
     memcpy_(_Dst, _Src, 0);
     s32 delta = -((s32)((char*)_Src - (char*)_Dst) >> 2) * 4;
     self[1] = (u32*)((char*)self[1] + delta);
 }
 
 // @ 0x00eb0390
-void cPlayerCityMusic_s00eb_0ea0::SaveData(cResourceCityMusic* out_)
+u8 cPlayerCityMusic_s00eb_0ea0::SaveData(cResourceCityMusic* out_)
 {
     CityMusic* self = (CityMusic*)this;
     char*      out  = (char*)out_;
@@ -2848,8 +2851,9 @@ void cPlayerCityMusic_s00eb_0ea0::SaveData(cResourceCityMusic* out_)
     ClearBoolVec((void**)(out + 0x44), (void**)(out + 0x48));
     char* head  = (char*)self + 0x1b8;
     void* head0 = *(void**)head;
-    ((VecP*)(out + 0x44))->InsertRange(out + 0x44, (ListNode*)head0, (ListNode*)head);
+    FUN_00eaefa0(out + 0x44, 0, out + 0x44, head0, head, out);
     FUN_00eaeef0(out + 0x58, 0, self->mVecCBegin, self->mVecCEnd, out);
+    return 1;
 }
 
 // @ 0x00eb0460

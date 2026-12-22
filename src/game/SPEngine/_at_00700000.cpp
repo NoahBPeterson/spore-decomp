@@ -665,7 +665,6 @@ bool __stdcall FUN_00704950(int param_1, Factory4950* param_2, int param_3, int 
     }
 }
 
-// @ 0x00704dc0
 struct Base0 {
     virtual void b0();
     virtual void b1();
@@ -770,6 +769,8 @@ struct W4f60 {
     bool CreateAsset(void** out, int type, int param_3);                    // 0x00704dc0
     bool F(IVt* param_2, void** param_3, int param_4, int param_5);
 };
+
+// @ 0x00704dc0
 bool W4f60::CreateAsset(void** out, int type, int param_3)
 {
     (void)param_3;

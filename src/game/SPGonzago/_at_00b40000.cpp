@@ -670,7 +670,7 @@ extern "C" float FUN_00b3dfa0(void*, void*, void*, void*, void*, void*); // 0x00
 extern "C" void  FUN_00b3f420(void*);                              // 0x00b3f420
 extern "C" int   FUN_00b3f6c0(void*);                              // 0x00b3f6c0
 extern "C" int   FUN_00b3fe40(void*, float, void*, void*, int, void*); // 0x00b3fe40 SphereVsBoxContact
-struct Iter { void* node; void* bucket; };
+struct Iter { void* node; void* bucket; Iter() {} Iter(void** pBucket) : node(*pBucket), bucket(pBucket) {} };
 extern "C" void  FUN_00bbc330(int, int);                           // 0x00bbc330
 extern "C" void  FUN_00b72260(int);                                // 0x00b72260
 typedef unsigned int  u32;
@@ -2773,10 +2773,11 @@ extern void  __fastcall FUN_00b515e0(void* self);
 inline int   __cdecl FUN_00c0c2f0(void* t) { return As<SP::cSPCreatureBase*>(t)->GetSimulationLOD(); }
 extern void  __cdecl FUN_00b48f20(void* a, float f);
 extern void  __fastcall FUN_004535d0(void* self);
-extern void  __cdecl FUN_00b4d8c0();
+extern __declspec(noinline) void  __cdecl FUN_00b4d8c0();
 inline void __fastcall FUN_00b720e0(void* self) { As<cObjectPool*>(self)->Destroy(); }
-void  __cdecl FUN_00bbb100();
+void  __cdecl FUN_00bbb100(void* p);
 struct cObj45170; void  __cdecl FUN_00b45170(void* p);
+extern void  __cdecl FUN_00f47380(void* p);     // operator delete[]
 extern void  __fastcall FUN_00b5b9a0(void* self);
 extern void  __fastcall FUN_00ad92d0(void* self);
 extern void  __cdecl FUN_00b41b30(void* out, const void* key);
@@ -2790,6 +2791,8 @@ struct HT_s00b4_c270 {                     // eastl hashtable header
     void* f0c;                  // +0x0c
 
     Iter* find(Iter* out, const void* key);              // 0x00645ed0
+    Iter  find(const uint& key);                         // 0x00645ed0  (returns iterator by value)
+    Iter  end() { return Iter(arr + count); }
     void  freePairs(void* arr, uint n);                  // 0x00961d60
 };
 struct Recv {
@@ -6098,7 +6101,7 @@ bool B4B060::run(void* a1, void* a2, float* a3, float* a4, float f5, float f6, v
     z = z * inv;
     plane[2] = z;
 
-    return ((cObj45540*)a1)->Build(a2, a3, a4, a4, (cFOut*)out);
+    return F_b45540(a1, a2, a3, a4, out) != 0;
 }
 
 struct RehashPolicy_00b4b1d0 {      // eastl::prime_rehash_policy
@@ -6748,22 +6751,24 @@ void Sim_s00b4_c270::fwd(int /*unused*/, uint n)
 // @ 0x00b4c600
 void SP::cGonzagoPhysics::IgnoreCollisions(SP::cSpatialObject* pA, SP::cSpatialObject* pB, float time)
 {
-    if (mPhysicsMode == 0) {
+    switch (mPhysicsMode) {
+    case 0:
         FUN_00b57bf0(pA, pB, time);
-        return;
+        break;
+    case 1: {
+        World70_s00b4_c270* const w = g_167eb70_s00b4_c270;
+        const uint nA = (uint)pA;
+        const uint nB = (uint)pB;
+        const Iter itA = w->ht58.find(nA);
+        const Iter itB = w->ht58.find(nB);
+        if (itA.node != w->ht58.end().node && itB.node != w->ht58.end().node) {
+            const uint pairKey = FUN_00b3d700(*(uint*)(*(uint*)((char*)itA.node + 4)),
+                                              *(uint*)(*(uint*)((char*)itB.node + 4)));
+            *(float*)((Recv*)&w->ht78)->FUN_00b4b880(&pairKey) = time;
+        }
+        break;
     }
-    if (mPhysicsMode != 1) return;
-
-    World70_s00b4_c270* w = g_167eb70_s00b4_c270;
-    Iter i1, i2;
-    w->ht58.find(&i1, &pA);
-    w->ht58.find(&i2, &pB);
-    if (i1.node == w->ht58.arr[w->ht58.count]) return;
-    if (i2.node == w->ht58.arr[w->ht58.count]) return;
-
-    uint pairKey = FUN_00b3d700(*(uint*)(*(uint*)((char*)i1.node + 4)),
-                                *(uint*)(*(uint*)((char*)i2.node + 4)));
-    *(float*)((Recv*)&w->ht78)->FUN_00b4b880(&pairKey) = *(float*)&pairKey;
+    }
 }
 
 // @ 0x00b4c6d0
@@ -7056,11 +7061,11 @@ void __fastcall FUN_00b4ccc0(void* self)
         World70_s00b4_c270* w = g_167eb70_s00b4_c270;
         FUN_00b720e0(w->iter3c);
         FUN_00b720e0(w->mRecords);
-        FUN_00bbb100();
+        FUN_00bbb100(*(void**)((char*)g_167eb70_s00b4_c270 + 4));
         w = g_167eb70_s00b4_c270;
         if (w != 0) {
-            ((cObj45170*)w)->Destroy();
-            operator delete[](w);
+            FUN_00b45170(w);
+            FUN_00f47380(w);
         }
         g_167eb70_s00b4_c270 = 0;
     }
@@ -7070,7 +7075,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         HT_s00b4_c270* ht = (HT_s00b4_c270*)(s + 0x14c8);
         FUN_00b4ca60(ht, 0, ht->arr, ht->count);
         ht->f0c = 0;
-        if (ht->count > 1) operator delete[](ht->arr);
+        if (ht->count > 1) FUN_00f47380(ht->arr);
     }
 
     // hashtable at +0x47c
@@ -7081,7 +7086,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         *(uint*)(h + 0xc) = 0;
         if (*(uint*)(h + 8) > 1 && p != *(void**)(h + 0x30)) {
             if (p < *(void**)(h + 0x24) || p >= *(void**)(h + 0x28)) {
-                operator delete[](p);
+                FUN_00f47380(p);
             } else {
                 *(void**)p = *(void**)(h + 0x1c);
                 *(void**)(h + 0x1c) = p;
@@ -7096,7 +7101,7 @@ void __fastcall FUN_00b4ccc0(void* self)
         char* h = s + 0x40;
         ((Recv*)h)->FUN_007611f0(*(void**)(h + 4), *(uint*)(h + 8));
         *(uint*)(h + 0xc) = 0;
-        if (*(uint*)(h + 8) > 1) operator delete[](*(void**)(h + 4));
+        if (*(uint*)(h + 8) > 1) FUN_00f47380(*(void**)(h + 4));
     }
 
     FUN_00b5b9a0(s + 4);                // ~SP::cGonzagoSubsystem
@@ -8033,9 +8038,9 @@ bool __cdecl FUN_00b4ed50(float dt, Loco_s00b4_ed50* obj, GoalHolder* goal, hkEn
     bool result = false;
     Owner* owner = (Owner*)ent->getProperty(4).p;
     if (ent->isActive() && (GetSim_s00b4_ed50()->b26 || obj->FUN_00c887c0() < kRestThreshold)) {
-        hkVector4 a;            // property-3 value, correction vector, then the radial/tangent split
-        hkVector4 b;            // box centre scratch, then the impulse
-        hkVector4 c;            // radial direction, then the tangential part / torque
+        __declspec(align(16)) hkVector4 a;            // property-3 value, correction vector, then the radial/tangent split
+        __declspec(align(16)) hkVector4 b;            // box centre scratch, then the impulse
+        __declspec(align(16)) hkVector4 c;            // radial direction, then the tangential part / torque
         *(int*)&a.x = ent->getProperty(3).i;
         const hkVector4* pos = ent->m_motion->position();
         Bounds* bounds = obj->GetBounds();
@@ -8123,7 +8128,7 @@ bool __cdecl FUN_00b4ed50(float dt, Loco_s00b4_ed50* obj, GoalHolder* goal, hkEn
 
         // no owner proxy: push the rigid motion directly
         float mass = ent->m_motion->getMass();
-        hkVector4 tmp;
+        __declspec(align(16)) hkVector4 tmp;
         const hkVector4* r = FUN_00b658c0(&tmp, ent);
         float s = -((mass * kForceScaleA) * dt);
         b.x = r->x * s + b.x;
@@ -8253,12 +8258,11 @@ int __cdecl FUN_00b4f660(void* obj, float value, int index, int kind)
 // @ 0x00b4f6d0
 void __cdecl PairCleanup(void* key, void* value)
 {
-    hkRefObject* ent = (hkRefObject*)value;
-    if (!ent)
+    if (!value)
         return;
     if (key) {
         Aabb box;
-        hkVector4 lo, hi;
+        __declspec(align(16)) hkVector4 lo, hi;
         ((Loco_s00b4_ed50*)key)->GetAabb(&box);
         const float margin = kAabbMargin;
         box.v[0] = box.v[0] - margin;
@@ -8267,12 +8271,12 @@ void __cdecl PairCleanup(void* key, void* value)
         box.v[3] = box.v[3] + margin;
         box.v[4] = box.v[4] + margin;
         box.v[5] = box.v[5] + margin;
-        lo = hkVector4(box.v[0], box.v[1], box.v[2], 0.0f);
-        hi = hkVector4(box.v[3], box.v[4], box.v[5], 0.0f);
-        ent->mWorld->addAabb(&lo);
+        lo.x = box.v[0]; lo.y = box.v[1]; lo.z = box.v[2]; lo.w = 0.0f;
+        hi.x = box.v[3]; hi.y = box.v[4]; hi.z = box.v[5]; hi.w = 0.0f;
+        ((hkRefObject*)value)->mWorld->addAabb(&lo);
     }
     char flag;
-    ent->mWorld->removeEntity(&flag, ent);
+    ((hkRefObject*)value)->mWorld->removeEntity(&flag, value);
 }
 
 // @ 0x00b4f7c0

@@ -32,7 +32,8 @@ __declspec(dllimport) void* __cdecl fopen(const char* path, const char* mode);
 __declspec(dllimport) int   __cdecl feof(void* f);
 __declspec(dllimport) char* __cdecl fgets(char* buf, int n, void* f);
 __declspec(dllimport) int   __cdecl fclose(void* f);
-__declspec(dllimport) int   __cdecl _stat64i32(const char*, void*);
+struct FileStatus { int mData[12]; };
+__declspec(dllimport) int   __cdecl _stat64i32(const char*, FileStatus*);
 void*    __cdecl memcpy(void*, const void*, unsigned);
 unsigned __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
@@ -50,9 +51,13 @@ extern char gFalseLiteral[];                                                    
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                      // 0x00f473a0
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                                    // 0x00f473a0
 void operator delete(void* p) throw();                                               // 0x00f47380
+void operator delete[](void* p) throw();                                             // 0x00f47380
 inline void operator delete(void*, const char*, int, unsigned, const char*, int) {}
 inline void* operator new(unsigned int, void* p) { return p; }
 inline void operator delete(void*, void*) throw() {}
+
+extern "C" char g_141b18c[];              // 0x0141b18c ("ArgScript")
+extern const char kEastlAllocatorFile[];  // 0x013ebb38 (kEastlAllocatorFile)
 
 extern char gEmptyStr[2];           // 0x01667bac: eastl::gEmptyString16 / shared empty string
 extern char gEmptyStrAlt[1];        // 0x01667bad
@@ -269,8 +274,18 @@ struct cString8 : public basic_string<char, allocator> {
 
     void RangeInitialize(unsigned n);                                // 0x00475ab0
     cString8& append(const char* first, const char* last);           // 0x00455d60
+    __forceinline cString8& append(const char* p) { return append(p, p + strlen(p)); }
     cString8& assign(const char* first, const char* last);           // 0x00454cb0
     void push_back(char c);                                          // 0x005306c0
+    static int CompareRange(const char* pBegin1, const char* pEnd1,
+                            const char* pBegin2, const char* pEnd2)
+    {
+        const int n1 = static_cast<int>(pEnd1 - pBegin1);
+        const int n2 = static_cast<int>(pEnd2 - pBegin2);
+        const int nMin = eastl_min(n1, n2);
+        const int nResult = CompareBytes(pBegin1, pBegin2, static_cast<unsigned>(nMin));
+        return nResult ? nResult : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
+    }
     int  compare(unsigned pos, unsigned n, const char* s) const;     // 0x008417c0
     int  compare(const char* s) const;                               // 0x005f79e0
     int  find(const char* p, unsigned pos) const;                    // 0x00841d00
@@ -1499,11 +1514,9 @@ float* cParser::ParseRGB(float* pOut, const char* pText)
 namespace eastl {
 int cString8::compare(unsigned pos, unsigned n, const char* p) const
 {
-    const int n1 = static_cast<int>(mpEnd - mpBegin) - static_cast<int>(pos);
-    const int n2 = static_cast<int>(CharStrlenBase(p));
-    const int nMin = static_cast<int>(min_alt(static_cast<unsigned>(n1), n));
-    const int r = CompareBytes(mpBegin + pos, p, static_cast<unsigned>(min_alt(n2, nMin)));
-    return (r != 0) ? r : (nMin < n2 ? -1 : (nMin > n2 ? 1 : 0));
+    return CompareRange(mpBegin + pos,
+                        mpBegin + pos + eastl_min(n, static_cast<unsigned>(mpEnd - mpBegin) - pos),
+                        p, p + static_cast<unsigned>(strlen(p)));
 }
 }  // namespace eastl
 
@@ -2332,41 +2345,41 @@ void eastl::cFixedBoolVector::DoInsertValue(bool* pPosition, const bool* pValue)
 // @ 0x00843cc0
 void EA::ArgScript::cIncludeCommand::ExecuteBody(cArguments* pArgs)
 {
-    const char* const* pName = pArgs->MainArguments(1);
-    cString8 fileName(*pName);
-
+    const char* const* const pName = pArgs->MainArguments(1);
+    cString8 path;
     bool bRelative;
-    if (fileName.size() >= 2 && fileName.mpBegin[1] == ':' && isalpha(fileName.mpBegin[0]))
-        bRelative = false;
-    else
-        bRelative = fileName.find("\\", 0) != 0;
-
+    {
+        cString8 test(*pName, 0);
+        if (test.size() >= 2 && test.mpBegin[1] == ':' && isalpha(static_cast<unsigned char>(test.mpBegin[0])))
+            bRelative = false;
+        else
+            bRelative = test.find("\\/", 0) != 0;
+    }
     if (bRelative)
-        fileName.assign(mState->mIncludeBaseDir.mpBegin, mState->mIncludeBaseDir.mpEnd);
-
-    fileName.append(*pName, *pName + CharStrlenBase(*pName));
-    mParser->ParseFile(fileName.mpBegin);
+        path = mState->mIncludeBaseDir;
+    path.append(*pName);
+    mParser->ParseFile(path.mpBegin);
 }
 
 // @ 0x00843e50
 void EA::ArgScript::cIncludeIfExistsCommand::ExecuteBody(cArguments* pArgs)
 {
-    const char* const* pName = pArgs->MainArguments(1);
-    cString8 fileName(*pName);
-
+    const char* const* const pName = pArgs->MainArguments(1);
+    cString8 path;
     bool bRelative;
-    if (fileName.size() >= 2 && fileName.mpBegin[1] == ':' && isalpha(fileName.mpBegin[0]))
-        bRelative = false;
-    else
-        bRelative = fileName.find("\\", 0) != 0;
-
+    {
+        cString8 test(*pName, 0);
+        if (test.size() >= 2 && test.mpBegin[1] == ':' && isalpha(static_cast<unsigned char>(test.mpBegin[0])))
+            bRelative = false;
+        else
+            bRelative = test.find("\\/", 0) != 0;
+    }
     if (bRelative)
-        fileName.assign(mState->mIncludeBaseDir.mpBegin, mState->mIncludeBaseDir.mpEnd);
-
-    fileName.append(*pName, *pName + CharStrlenBase(*pName));
-    char statBuf[0x30];
-    if (_stat64i32(fileName.mpBegin, statBuf) == 0)
-        mParser->ParseFile(fileName.mpBegin);
+        path = mState->mIncludeBaseDir;
+    path.append(*pName);
+    FileStatus status;
+    if (_stat64i32(path.mpBegin, &status) == 0)
+        mParser->ParseFile(path.mpBegin);
 }
 
 // @ 0x00843ff0
@@ -2618,43 +2631,37 @@ struct string_insert {
 void string_insert::insert(char* p, const char* first, const char* last, const false_type_&)
 {
     if (first == last) return;
-    unsigned n = static_cast<unsigned>(last - first);
+    const unsigned n = static_cast<unsigned>(last - first);
     if (n <= static_cast<unsigned>(mpCapacity - mpEnd)) {
-        unsigned nElementsAfter = static_cast<unsigned>(mpEnd - p);
-        char* pOldEnd = mpEnd;
-        if (nElementsAfter > n) {
-            char* pMoveSrc = pOldEnd - n;
-            memcpy(pOldEnd, pMoveSrc, n);
+        const unsigned nExtra = static_cast<unsigned>(mpEnd - p);
+        char* const pEnd = mpEnd;
+        if (nExtra > n) {
+            memcpy(pEnd, pEnd - n, n);
             mpEnd += n;
-            memmove(p + n, p, static_cast<unsigned>(pMoveSrc - p));
-            memmove(p, first, n);
+            memmove(p + n, p, static_cast<unsigned>((pEnd - n) - p));
+            memcpy(p, first, n);
         } else {
-            const char* pMid = first + nElementsAfter;
-            memcpy(pOldEnd, pMid, static_cast<unsigned>(last - pMid));
-            mpEnd += n - nElementsAfter;
-            memcpy(mpEnd, p, nElementsAfter);
-            mpEnd += nElementsAfter;
-            memmove(p, first, static_cast<unsigned>(pMid - first));
+            const char* middle = first;
+            middle += nExtra;
+            memcpy(pEnd, middle, static_cast<unsigned>(last - middle));
+            mpEnd += n - nExtra;
+            memcpy(mpEnd, p, nExtra);
+            mpEnd += nExtra;
+            memmove(p, first, static_cast<unsigned>(middle - first));
         }
     } else {
-        unsigned nPrevSize = static_cast<unsigned>(mpEnd - mpBegin);
-        unsigned nNewCap = nPrevSize ? nPrevSize * 2 : 1;
-        if (nNewCap < nPrevSize + n) nNewCap = nPrevSize + n;
-        char* pNew = nNewCap ? static_cast<char*>(operator new(nNewCap, "ArgScript", 0, 0, kAllocFile, 0xd1)) : 0;
-        unsigned nBefore = static_cast<unsigned>(p - mpBegin);
-        char* q = pNew;
-        memcpy(q, mpBegin, nBefore);
-        q += nBefore;
-        memcpy(q, first, n);
-        q += n;
-        unsigned nAfter = static_cast<unsigned>(mpEnd - p);
-        memcpy(q, p, nAfter);
-        q += nAfter;
+        const unsigned nOldSize = static_cast<unsigned>(mpEnd - mpBegin);
+        unsigned nNewSize = nOldSize ? 2 * nOldSize : 1;
+        if (nNewSize < nOldSize + n) nNewSize = nOldSize + n;
+        char* const pNewData = nNewSize ? static_cast<char*>(operator new[](nNewSize, g_141b18c, 0, 0, kEastlAllocatorFile, 0xd1)) : 0;
+        char* pNewEnd = static_cast<char*>(memcpy(pNewData, mpBegin, static_cast<unsigned>(p - mpBegin))) + (p - mpBegin);
+        pNewEnd = static_cast<char*>(memcpy(pNewEnd, first, n)) + n;
+        pNewEnd = static_cast<char*>(memcpy(pNewEnd, p, static_cast<unsigned>(mpEnd - p))) + (mpEnd - p);
         int* pHeader = static_cast<int*>(static_cast<void*>(mpBegin));
-        if (pHeader && pHeader[-1]) operator delete(mpBegin);
-        mpBegin = pNew;
-        mpEnd = q;
-        mpCapacity = pNew + nNewCap;
+        if (pHeader && pHeader[-1]) operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 }  // namespace eastl
@@ -3147,14 +3154,10 @@ void cParser::SetVariableNoSubstitution(const char* name, const char* value)
 // @ 0x00846280
 void cParser::DefineMacro(const char* pName, const char* pBody)
 {
-    if (pBody == 0) {
-        (void)&mGlobalVariables;
-        return;
-    }
-    cString8 key(pName);
-    cString8 val(pBody);
-    (void)key;
-    (void)val;
+    if (pBody)
+        mGlobalVariables[cString8(pName, 0)].assign(pBody, pBody + strlen(pBody));
+    else
+        mGlobalVariables.erase(reinterpret_cast<const string8_s0084_5370&>(cString8(pName, 0)));
 }
 
 // @ 0x00846420

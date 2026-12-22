@@ -979,7 +979,7 @@ DWARF2File::DWARF2File()
 {
 }
 
-// @ 0x009195c0
+// @ 0x009195c0 ??_GDWARF2File@@UAEPAXI@Z
 DWARF2File::~DWARF2File()
 {
     if (mbInit)

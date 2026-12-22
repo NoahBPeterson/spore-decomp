@@ -295,32 +295,29 @@ void ResetGlobalState()
 }
 }  // namespace SP
 
+extern "C" const char g_013eb8a4[];  // 0x013eb8a4 "Graphics"
+
 // @ 0x00761b40
 void* __cdecl FUN_00761b40()
 {
-    void* r = SP_CreateRaster(0x100, 0x100, 1, 8, 0x15);
-    if (!r)
+    void* const pTexture = SP_CreateRaster(256, 256, 1, 8, 21);
+    if (!pTexture)
         return 0;
-    unsigned int* buf = (unsigned int*)::operator new[](0x40000, "Graphics", 0, 0, 0, 0);
-    unsigned int* row = buf;
-    int y = 0;
-    do {
-        int x = 0;
-        int d = -y;
-        do {
-            if (abs(d) < 8 || abs(x + y - 0x100) < 8)
-                row[x] = 0xffff0000;
-            else
-                row[x] = 0xffffffff;
-            x++;
-            d++;
-        } while (x < 0x100);
-        y++;
-        row += 0x100;
-    } while (y < 0x100);
-    ((Raster*)r)->D3D9GetStreamedMipLevelSize(buf, 0);
-    operator delete[](buf);
-    return r;
+    {
+        unsigned int* const pData = (unsigned int*)::operator new[](256 * 256 * 4, g_013eb8a4, 0, 0, 0, 0);
+        unsigned int* pRow = pData;
+        for (int y = 0; y < 256; pRow += 256, ++y) {
+            for (int x = 0; x < 256; ++x) {
+                if (abs(x - y) < 8 || abs(x + y - 256) < 8)
+                    pRow[x] = 0xffff0000;
+                else
+                    pRow[x] = 0xffffffff;
+            }
+        }
+        ((Raster*)pTexture)->D3D9GetStreamedMipLevelSize(pData, 0);
+        operator delete[](pData);
+    }
+    return pTexture;
 }
 
 // @ 0x00761c00

@@ -15,6 +15,7 @@ extern "C" char g_13ef094[];
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
+#include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -1286,8 +1287,6 @@ extern "C"
 extern void (__cdecl* g_alignedFree_15b9a38)(void*);
 // ---- items of slice s0107f4a0 end
 
-extern "C" unsigned __int64 __rdtsc(void);
-#pragma intrinsic(__rdtsc)
 extern hkUint64_s0107 hkGetCurrentThreadId_s0107();   // 0x01080cc0
 
 // @ 0x0107f4a0

@@ -6804,24 +6804,24 @@ void S::FUN_00d9d890(int* first, int* last)
   }
 }
 
+struct XVec_d9d8d0 { float x, y, z; XVec_d9d8d0(const XVec_d9d8d0& o) : x(o.x), y(o.y), z(o.z) {} };
+struct XQuat_d9d8d0 { float x, y, z, w; XQuat_d9d8d0(const XQuat_d9d8d0& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} };
+struct Xform_d9d8d0 { int mFlags; XVec_d9d8d0 mPosition; XQuat_d9d8d0 mRotation; };
+struct FalseType_d9d8d0 { FalseType_d9d8d0() {} };
+template <typename T> struct It_d9d8d0 {
+  T mIterator;
+  It_d9d8d0() {}
+  It_d9d8d0(const It_d9d8d0& x) : mIterator(x.mIterator) {}
+  It_d9d8d0& operator++() { ++mIterator; return *this; }
+  bool operator!=(const It_d9d8d0& x) const { return mIterator != x.mIterator; }
+};
 // @ 0x00d9d8d0
-void __cdecl FUN_00d9d8d0(int* out, int* src, int* end, int* dst)
+It_d9d8d0<Xform_d9d8d0*> __cdecl FUN_00d9d8d0(It_d9d8d0<const Xform_d9d8d0*> first, It_d9d8d0<const Xform_d9d8d0*> last, It_d9d8d0<Xform_d9d8d0*> dest, FalseType_d9d8d0)
 {
-  Elem20* s = (Elem20*)src;
-  Elem20* e = (Elem20*)end;
-  Elem20* d = (Elem20*)dst;
-  *out = (int)d;
-  if (s != e) {
-    do {
-      if (d != 0) {
-        d->a = s->a;
-        for (int k = 0; k < 7; ++k) d->f[k] = s->f[k];
-      }
-      ++s;
-      ++d;
-    } while (s != e);
-    *out = (int)d;
-  }
+  It_d9d8d0<Xform_d9d8d0*> current = dest;
+  for (; first != last; ++first, ++current)
+    ::new ((void*)current.mIterator) Xform_d9d8d0(*first.mIterator);
+  return current;
 }
 
 // @ 0x00d9d940
@@ -9034,29 +9034,24 @@ float __cdecl FUN_00daa530(Creature_s00da_a530* c, uint32_t, uint32_t, uint32_t,
 {
     if (stim != 0) ((behavior_stimuli*)stim)->GetAny();
     *out = 1;
-    void* pEntry = FUN_00d99420(&c->mpB4C->mOwner1d0, in20->m2d);
+    void* pEntry = FUN_00d99420(&c->mpB4C->mOwner1d0, *(uint32_t*)((char*)in20 + 0x2d));
     FUN_00d996e0(pEntry, stim);
-    float fRange = (float)stim->mF18;
-
-    Has34* pObj;
+    float fRadius = (float)stim->mF18;
     Has5C* pTargetObj = (Has5C*)stim->mTarget;
-    if (pTargetObj == 0) {
-        pObj = 0;
-    } else {
-        pObj = (Has34*)pTargetObj->v5c(0xb033b403);
-    }
+    Has34* pObj = pTargetObj ? (Has34*)pTargetObj->v5c(0xb033b403) : 0;
 
-    Vec3* pt = pObj->m34.v2c();
-    float tx = pt->x;
-    float ty = pt->y;
-    float tz = pt->z;
+    Vec3* pT = pObj->m34.v2c();
+    Vec3 t;
+    t.x = pT->x;
+    t.y = pT->y;
+    t.z = pT->z;
 
-    Vec3* pm = c->mC0.v2c();
-    float dx = pm->x - tx;
-    float dy = pm->y - ty;
-    float dz = pm->z - tz;
+    Vec3* pPos = c->mC0.v2c();
+    float dx = pPos->x - t.x;
+    float dy = pPos->y - t.y;
+    float dz = pPos->z - t.z;
 
-    if (dz * dz + dy * dy + dx * dx < fRange * fRange) return 1.0f;
+    if (dz * dz + dy * dy + dx * dx < fRadius * fRadius) return 1.0f;
     return 0.0f;
 }
 
@@ -16241,30 +16236,31 @@ void SlotVector::PushDefault()
 // @ 0x00dbe3e0
 uint32_t SlotVector::CreateSlot(const GmObj* src)
 {
-    uint32_t idx = mNextFree;
-    if (idx == 0x3fffffff) {
-        GmObj tmp;
-        tmp.CopyFrom(src);
-        int const count = (int)((char*)mpEnd - (char*)mpBegin) / 0x250;
-        PushDefault();
-        idx = count;
-        if (count != 0) {
-            SlotEntry* const prev = (SlotEntry*)((uint32_t)mpBegin + count * 0x250 - 0x250);
-            prev->mId &= 0xbfffffff;
-        }
-        SlotEntry* const slot = (SlotEntry*)((uint32_t)mpBegin + count * 0x250);
-        slot->mId |= 0x40000000;
-        slot->mId &= 0x7fffffff;
-        slot->mObj.CopyFrom(&tmp);
-        tmp.Destroy();
+    uint32_t n = mNextFree;
+    if (n != 0x3fffffff) {
+        mNextFree = mpBegin[n].mId & 0x3fffffff;
+        mpBegin[n].mId &= 0x7fffffff;
+        mpBegin[n].mObj.CopyFrom(src);
     } else {
-        SlotEntry* const e = (SlotEntry*)((uint32_t)mpBegin + idx * 0x250);
-        mNextFree = e->mId & 0x3fffffff;
-        e->mId &= 0x7fffffff;
-        e->mObj.CopyFrom(src);
+        GmObj temp;
+        temp.CopyFrom(src);
+        n = (uint32_t)(mpEnd - mpBegin);
+        PushDefault();
+        if (n)
+            mpBegin[n - 1].mId &= 0xbfffffff;
+        {
+            SlotEntry& slot = mpBegin[n];
+            slot.mId |= 0x40000000;
+        }
+        {
+            SlotEntry& slot = mpBegin[n];
+            slot.mId &= 0x7fffffff;
+        }
+        mpBegin[n].mObj.CopyFrom(&temp);
+        temp.Destroy();
     }
-    if (mLowestFree > idx) mLowestFree = idx;
-    return idx;
+    if (mLowestFree > n) mLowestFree = n;
+    return n;
 }
 
 // @ 0x00dbe4e0
@@ -16449,6 +16445,10 @@ bool __cdecl FUN_00dbe520(Creature_s00db_e140* a1, int a2, int a3, int a4, unsig
 bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
 {
     MinimapMsg* msg = (MinimapMsg*)pMessage;
+    IWindow* attackWin = 0;
+    IconMapIterator attackIt;
+    uint32 attackID = 0;
+    uint32 attackColor = 0;
 
     switch (messageID) {
     case 0x19d6324:
@@ -16497,8 +16497,8 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         if (!(it->mFlags & 1)) {
             BringToFront(pWin);
         }
-        ShowAttackIcon(pWin, it, key + 1, color, 0x5e51b8c, 10.0f, 2.0f);
-        return false;
+        attackWin = pWin; attackIt = it; attackID = key + 1; attackColor = color;
+        break;
     }
 
     case 0x30aa01b: {
@@ -16522,8 +16522,7 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
             if (!(it->mFlags & 1)) {
                 BringToFront(pWin);
             }
-            ShowAttackIcon(pWin, it, key + 1, color, 0x5e51b8c, 10.0f, 2.0f);
-            return false;
+            attackWin = pWin; attackIt = it; attackID = key + 1; attackColor = color;
         } else {
             IconMapIterator it = mIconInfos.find(key);
             if (it == mIconInfos.end()) break;
@@ -16532,8 +16531,7 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
             if (!(it->mFlags & 1)) {
                 BringToFront(pWin);
             }
-            ShowAttackIcon(pWin, it, key + 1, color, 0x5e51b8c, 10.0f, 2.0f);
-            return false;
+            attackWin = pWin; attackIt = it; attackID = key + 1; attackColor = color;
         }
         break;
     }
@@ -16638,8 +16636,8 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         if (!(it->mFlags & 1)) {
             BringToFront(pWin);
         }
-        ShowAttackIcon(pWin, it, key + 1, color, 0x5e51b8c, 10.0f, 2.0f);
-        return false;
+        attackWin = pWin; attackIt = it; attackID = key + 1; attackColor = color;
+        break;
     }
 
     case 0x58b817b: {
@@ -16704,13 +16702,16 @@ bool cSPUIMinimapWin::HandleMessage(uint32 messageID, void* pMessage)
         if (!(it->mFlags & 1)) {
             BringToFront(pWin);
         }
-        ShowAttackIcon(pWin, it, key + 1, color, 0x5e51b8c, 10.0f, 2.0f);
-        return false;
+        attackWin = pWin; attackIt = it; attackID = key + 1; attackColor = color;
+        break;
     }
 
     case 0x66603cd:
         gMinimapFeedbackFlags[msg->mKey].mbSeen = true;
         break;
+    }
+    if (attackWin) {
+        ShowAttackIcon(attackWin, attackIt, attackID, attackColor, 0x5e51b8c, 10.0f, 2.0f);
     }
     return false;
 }

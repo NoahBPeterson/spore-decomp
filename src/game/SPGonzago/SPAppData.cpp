@@ -575,6 +575,7 @@ struct CtxVec {
     void** mpBegin_00;
     void** mpEnd_04;
     void** mpCap_08;
+    void   DoInsertValue(void** pEnd, void* const& v);   // 0x00a80dd0  SimpleVector::DoInsertValue
 };
 struct cResourceWriteLock_s00e4_ba40 {
     void* mpHandle_00;                  // +0x00
@@ -1467,7 +1468,7 @@ cMyMagicCommand_s00e4_ba40* cMyMagicCommand_s00e4_ba40::Command(void* field)
         v->mpEnd_04 = e + 1;
         if (e) *e = found;
     } else {
-        ((::DecalCellVector*)v)->DoInsertValue((DecalCell**)v->mpEnd_04, (DecalCell**)found);
+        v->DoInsertValue(v->mpEnd_04, found);
     }
     return this;
 }
@@ -1606,6 +1607,8 @@ int* MapStrInt::at(const EaString* key)
     if (pos == head || k < *(int*)((char*)pos + 0x10)) {
         EaString tmp;
         tmp.SetEmpty();
+        void* v = ::FUN_00b1c220();
+        (void)v;
         u8* n = (u8*)NewMapNode(this, pos, k);
         pos = (void**)n;
     }

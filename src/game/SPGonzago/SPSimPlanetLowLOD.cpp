@@ -1888,12 +1888,13 @@ struct HNode_s00c80ce0 {
 };
 struct HIter_s00c80ce0 { HNode_s00c80ce0* node; HNode_s00c80ce0** bucket; };
 struct HPair_s00c80ce0 { Key_s00c80ce0 key; int val; };
+struct RehashCe0 { float maxLoad; float growth; uint32_t nextResize; };
 struct HashMap_s00c80ce0 {
     char pad0[4];
     HNode_s00c80ce0** mpBuckets;      // +4
     uint32_t mnBuckets, mnElements;   // +8, +0xc
-    float mMaxLoad, mGrowth;          // +0x10, +0x14
-    uint32_t mNextResize, mAllocator; // +0x18, +0x1c
+    RehashCe0 mRehash;                // +0x10
+    uint32_t mAllocator;              // +0x1c
 
     HIter_s00c80ce0* find(HIter_s00c80ce0* out, const Key_s00c80ce0* k);   // 0x00833840
     HIter_s00c80ce0* insert(HIter_s00c80ce0* out, const HPair_s00c80ce0* p, void* tag); // 0x00a26e10
@@ -1915,12 +1916,12 @@ struct HashMap_s00c80ce0 {
     }
     __forceinline void swap(HashMap_s00c80ce0& o)
     {
-        float t = mMaxLoad; mMaxLoad = o.mMaxLoad; o.mMaxLoad = t;
-        t = mGrowth; mGrowth = o.mGrowth; o.mGrowth = t;
-        uint32_t u = mNextResize; mNextResize = o.mNextResize; o.mNextResize = u;
+        RehashCe0 t = mRehash;
+        mRehash = o.mRehash;
+        o.mRehash = t;
         HNode_s00c80ce0** b = mpBuckets; mpBuckets = o.mpBuckets; o.mpBuckets = b;
-        u = mnBuckets; mnBuckets = o.mnBuckets; o.mnBuckets = u;
-        u = mnElements; mnElements = o.mnElements; o.mnElements = u;
+        uint32_t c = mnBuckets; mnBuckets = o.mnBuckets; o.mnBuckets = c;
+        uint32_t e = mnElements; mnElements = o.mnElements; o.mnElements = e;
     }
 };
 
@@ -2007,8 +2008,8 @@ EditorSpeciesMgr_s00c80ce0* EditorSpeciesCe0();                                 
 
 struct SpaceTokenTranslatorCe0 { char pad[0x34]; int mToken; };
 extern SpaceTokenTranslatorCe0* gpSpaceTokenTranslatorCe0;                        // 0x016e0d08
-struct EventLogCe0 { void PostFeedbackEvent(uint32_t, uint32_t, int, int, int, int); }; // 0x00dd8640
-EventLogCe0* EventLogCe0Get();                                                    // 0x00b3d3e0
+struct cSPUIEventLog { void PostFeedbackEvent(uint32_t, uint32_t, int, int, int, int); }; // 0x00dd8640
+cSPUIEventLog* EventLogCe0Get();                                                    // 0x00b3d3e0
 struct UISpaceCe0 {
     void UpdateCargoSlots(const Key_s00c80ce0*, cPlanet_s00c80ce0*);              // 0x00bbc540
     void UpdateCargoSlots2(const Key_s00c80ce0*, cPlanet_s00c80ce0*);             // 0x00bbcb10
@@ -2376,17 +2377,13 @@ void cSimPlanetLowLOD_s00c80ce0::SetPlantDensity(SpeciesTable_s00c80ce0* t,
                     if (et->mCount < 2)
                         continue;
                     SpeciesSlot_s00c80ce0* o = &et->slots[kind];
-                    if (o->count == 0) {
-                        o->count = density;
-                        o->key = s->key;
-                        ++*mFlora.Index(&s->key);
-                        return;
+                    if (o->count != 0) {
+                        int* v2 = mFlora.Index(&o->key);
+                        if (*v2 <= 1)
+                            continue;
+                        if (o->count > 0 && KeyNeCe0(&o->key, &EMPTY_KEY_CE0))
+                            --*mFlora.Index(&o->key);
                     }
-                    int* v2 = mFlora.Index(&o->key);
-                    if (*v2 <= 1)
-                        continue;
-                    if (o->count > 0 && KeyNeCe0(&o->key, &EMPTY_KEY_CE0))
-                        --*mFlora.Index(&o->key);
                     o->count = density;
                     o->key = s->key;
                     ++*mFlora.Index(&s->key);

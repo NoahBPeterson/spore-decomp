@@ -87,6 +87,7 @@ extern void* gDefaultWStr[3];
 void* RBTreeDecrement(void* node);
 void* RBTreeIncrement(void* node);
 namespace eastl { void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
+namespace eastl { rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode); }  // 0x009215c0
 void* operator new(size_t sz, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(unsigned int, void*);
 
@@ -1590,9 +1591,10 @@ void CommandParamSet::AdjustParameterCount(u32 n)
         ((void(__thiscall*)(CommandParamSet*, VariantView*))VFN(this, 0x24))(this, &v);
     }
     while (mParameterMap.size() > n) {
-        VMapNode* node = (VMapNode*)RBTreeDecrement((char*)this + 0x10);
+        VMapNode* node = (VMapNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base*)((char*)this + 0x10));
         mParameterMap.mnSize -= 1;
-        RBTreeIncrement(node);
+        VMapNode* volatile next = (VMapNode*)RBTreeIncrement(node);
+        (void)next;
         eastl::RBTreeErase((eastl::rbtree_node_base*)node, (eastl::rbtree_node_base*)&mParameterMap.aRight);
         VariantView* pv = &node->mValue;
         if (pv->mFlags & 4)

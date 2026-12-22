@@ -24,6 +24,14 @@ inline void* operator new(unsigned int, void* p) { return p; }
 void operator delete(void*);
 void operator delete[](void*);
 
+// The dev build's vector<uint32_t> (symbol ?DoInsertValueI@?$SPVector@I@@QAEXPAIABI@Z).
+template <class T> struct SPVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    void DoInsertValueI(T* position, const T& value);   // 0x004558a0
+};
+
 // ---- items of slice s00b10200 begin ----
 struct HermiteFloatScratch
 {
@@ -116,9 +124,9 @@ template<class T> struct Interp_b12890
     T     target;
     T     velocity;
     T     targetVelocity;
-    void  __thiscall Set3(F3_b12890 v);
-    void  __thiscall Set4(F4_b12890 q);
-    void  Reset2(int, bool);
+    void  __thiscall Set3(F3_b12890 v);   // 0x00f4f5a0
+    void  __thiscall Set4(F4_b12890 q);   // 0x00f4fe50
+    void  Reset2(int, bool);              // 0x00f4ff00
 };
 template<class T> struct SpVector_b12890 { T* begin; T* end; T* cap; uint32_t extra[2]; };
 template<class T> struct Spline_b12890
@@ -130,8 +138,8 @@ template<class T> struct Spline_b12890
 struct cSPMatrix3_b12890
 {
     float m[9];
-    void Assign(const void* src);
-    void CopyFrom(const cSPMatrix3_b12890* src);
+    void Assign(const void* src);                       // 0x41cb40
+    void CopyFrom(const cSPMatrix3_b12890* src);        // 0x41cb40
 };
 struct cSPTransform_b12890
 {
@@ -140,12 +148,12 @@ struct cSPTransform_b12890
     Vector3_b12890  mTranslation;
     float    mScale;
     cSPMatrix3_b12890 mRotation;
-    void PreRotateXAngle(float a);
-    void PreRotateYAngle(float a);
-    void ComposeWith(const cSPTransform_b12890* o);
-    void AssignFrom(const cSPTransform_b12890* src);
-    void PreRotateX(float a);
-    void RotateY(float a);
+    void PreRotateXAngle(float a);                       // 0x006ba940
+    void PreRotateYAngle(float a);                       // 0x006baa70
+    void ComposeWith(const cSPTransform_b12890* o);      // 0x0040ccb0
+    void AssignFrom(const cSPTransform_b12890* src);     // 0x00537dc0
+    void PreRotateX(float a);                            // 0x005a2d90
+    void RotateY(float a);                               // 0x004099b0
 };
 struct cLocalInputState_b12890
 {
@@ -153,7 +161,7 @@ struct cLocalInputState_b12890
     bool    flag364;
     bool    flag365;
     uint8_t pad[2];
-    void    Init();
+    void    Init();     // 0x00697960
 };
 struct Basis3_b12890 { void* Build(void* out); };
 struct cTerrainCameraController_b12890
@@ -216,7 +224,9 @@ struct Vec3_b137d0 {
 struct Quat_b137d0 { float x, y, z; };
 struct SlerpQuat_b137d0 { float x, y, z, w; };
 void SlerpOrientation(SlerpQuat_b137d0* out, const Vec3_b137d0* a, const Quat_b137d0* b,
-                      const Vec3_b137d0* c, const Quat_b137d0* d);
+                      const Vec3_b137d0* c, const Quat_b137d0* d);   // 0x00b12f90
+extern Vec3_b137d0   gScaledForward;      // 0x0167bd60
+extern unsigned int  gScaledForwardInit;  // 0x0167bd6c
 
 struct CameraObj {
     void GetFov(float* tanX, float* tanY);
@@ -311,12 +321,18 @@ struct cTerrainCameraController_b137d0 {
     bool  keyboardEnabled;
 
     void FUN_00b134a0();
+    void FUN_00b10a90(float dt);             // 0x00b10a90
+    void ClampSpread();                      // 0x00b0f770
+    void UpdateInterpolation(float dt);      // 0x00b119f0
+    void UpdateCurrentHeight();              // 0x00b102c0
+    float InterpByAngle();                   // 0x00b0f880
     Quat_b137d0 GetTargetOrientation();
+    void GetTargetOrientation(Quat_b137d0* out);   // 0x00b137d0
     Quat_b137d0 GetOrientationDirA();
     Quat_b137d0 GetOrientationDirC();
     void PushToCamera();
     void FUN_00b13bb0(Quat_b137d0* out, int blend);
-    void BlendOrientation(Quat_b137d0* out, const SlerpQuat_b137d0* slerped, int w);
+    void BlendOrientation(Quat_b137d0* out, const SlerpQuat_b137d0* slerped, int w);  // 0x00b12dd0
     void FUN_00b14520(const Vec3_b137d0* dir, const Vec3_b137d0* delta);
     void Update(uint32_t ms, CameraObj* cam);
 
@@ -480,12 +496,17 @@ struct IRootB {
 IRootB* __cdecl GetRoot();            // 0x00b3d240
 IServer_s00b181d0* __cdecl MessageServer();     // 0x0067dcc0
 
+struct Vec3;  // forward declaration for the Vec3-taking overloads below
 struct cPlanetModel {
     float GetRadiusAt(const Vec3_b181d0* p);
     float GetWaterHeight();
     void FindClosestWater(const Vec3_b181d0* p, float r, Vec3_b181d0* out);
     Vec3_b181d0* MakeRandomWorldPosition(Vec3_b181d0* out, const Vec3_b181d0* p, float a, float b);
     bool Check(const Vec3_b181d0* p);
+    // Vec3-taking overloads (same retail functions, Vec3 is layout-identical to Vec3_b181d0)
+    void FindClosestWater(const Vec3* p, float r, Vec3* out);  // 0x00b8bb70 (ret 0xc)
+    Vec3* MakeRandomWorldPosition(Vec3* out, const Vec3* p, float a, float b);  // 0x00b81780 (ret 0x10)
+    bool Check(const Vec3* p);  // 0x00b7e3e0 (ret 4)
 };
 cPlanetModel* __cdecl PlanetModel();  // 0x00b3d350
 
@@ -664,6 +685,72 @@ struct RBNodeBase_s00b1c8d0 {
   char mColor;
 };
 
+// One "AddTransition" script record; the value type of the per-state vector.
+struct Transition {
+  eastl::string_s00b1c8d0 mComment;    // +0x00
+  int mToState;              // +0x10
+  int mObjectFlags;          // +0x14
+  int mMessageParam;         // +0x18
+  int mEventValue;           // +0x1c
+  int mObject;               // +0x20
+  char mStackOp;             // +0x24
+  char mPad25[3];            // +0x25
+  int mEventType;            // +0x28
+  int mKeyMod;               // +0x2c
+  int mObjectFlagsCopy;      // +0x30 (the original stores the object flags twice)
+  int mLongMouseMove;        // +0x34
+
+  Transition() {}
+  Transition(const Transition& x);   // 0x00b1a0f0
+};
+
+struct TransitionVector {  // eastl::vector<Transition> (12 bytes)
+  Transition* mpBegin;     // +0x00
+  Transition* mpEnd;       // +0x04
+  Transition* mpCapacity;  // +0x08
+
+  void push_back(const Transition& v) {
+    if (mpEnd < mpCapacity) {
+      Transition* p = mpEnd;
+      mpEnd = p + 1;
+      if (p) new (p) Transition(v);
+    } else
+      Insert(mpEnd, &v);   // 0x00b1a900
+  }
+  TransitionVector& operator=(const TransitionVector& x);   // 0x00b1a7b0
+  void Insert(Transition* pPos, const Transition* pValue);   // 0x00b1a900
+};
+
+struct TransitionMapNode : RBNodeBase_s00b1c8d0 {
+  int mKey;                          // +0x10
+  TransitionVector mTransitions;     // +0x14
+};
+
+// eastl::map<int, eastl::vector<Transition> > (dummy +0, anchor +4, size +0x14).
+struct TransitionMap {
+  int mDummy;            // +0x00
+  RBNodeBase_s00b1c8d0 mAnchor;    // +0x04
+  unsigned int mnSize;   // +0x14
+  int mPad18;            // +0x18
+
+  TransitionMapNode* Begin() { return (TransitionMapNode*)mAnchor.mpNodeRight; }
+  TransitionMapNode* End() { return (TransitionMapNode*)&mAnchor; }
+
+  void Find(void** pOut, const int* pKey);                  // 0x00e5c780
+  TransitionMapNode* FindNode(const int& key) {
+    void* pNode;
+    Find(&pNode, &key);
+    return (TransitionMapNode*)pNode;
+  }
+  TransitionVector& operator[](const int& key);             // 0x00b1c150
+};
+extern RBNodeBase_s00b1c8d0* RBTreeIncrement(RBNodeBase_s00b1c8d0* p);   // 0x00921580
+
+struct cStateMachineInfo {
+  TransitionMap mTransitions;  // +0x00
+  uint32_t mPad18;             // +0x18
+};
+
 // Two state tables held by a cStateMachineHost (each an eastl::map copy, 0x1c bytes).
 struct StateMapA_s00b1c8d0 {
   int mDummy;
@@ -728,11 +815,15 @@ public:
 class cStateMachineHost_s00b1c8d0 {
 public:
   void LoadStateMachine(const char* name);  // 0x00b1b410
+  void DeclareState(int index, const char* name);    // 0x00b1c080
+  void AddTransition(int fromState, int eventType, int keyMod, int eventValue, int object, int objectFlags,
+                     int messageId, int messageParam, int toState, int longMouseMove,
+                     const eastl::string_s00b1c8d0& comment, int stackOp);  // 0x00b1c8d0
   void ResetAndLoad(const char* name);  // 0x00b1caa0
   void SetTransitions(const Transitions_s00b1c8d0* pTransitions, int a, int b);  // 0x00b1cc00
 
   uint32_t pad[4];
-  void* mpInfo;
+  cStateMachineInfo* mpInfo;
   uint32_t pad14[5];
   Transitions_s00b1c8d0 mTransitions;
   int m60;
@@ -813,7 +904,28 @@ void FUN_00b10e50(float* out, float* p2, float* p3, float* p4, float* p5, float 
 }
 
 // @ 0x00b11160
-void FUN_00b11160_s00b11160() {}
+Quat_b12890 FUN_00b11160_s00b11160(const Quat_b12890* a, const Quat_b12890* b,
+                                    const Quat_b12890* c, const Quat_b12890* d,
+                                    float t, float s)
+{
+    float t2 = t * t;
+    float inv = DAT_01485720 / (t2 * t);
+    float half = DAT_01485720 / (t * 2.0f);
+
+    float e0 = ((a->x * 2.0f - c->x * 2.0f) + (d->x + b->x) * t) * inv;
+    float e1 = ((a->y * 2.0f - c->y * 2.0f) + (d->y + b->y) * t) * inv;
+    float e2 = ((a->z * 2.0f - c->z * 2.0f) + (d->z + b->z) * t) * inv;
+    float e3 = ((a->w * 2.0f - c->w * 2.0f) + (d->w + b->w) * t) * inv;
+
+    Quat_b12890 r;
+    float fz = b->z, fw = b->w;
+
+    r.x = a->x + (b->x + (e0 * s + (d->x + (-b->x - (e0 * 3.0f) * t2) * half) * s) * s) * s;
+    r.y = a->y + (b->y + (e1 * s + (d->y + (-b->y - (e1 * 3.0f) * t2) * half) * s) * s) * s;
+    r.z = a->z + ((e2 * s + (d->z + (-b->z - (e2 * 3.0f) * t2) * half) * s) * s + fz) * s;
+    r.w = a->w + ((e3 * s + (d->w + (-b->w - (e3 * 3.0f) * t2) * half) * s) * s + fw) * s;
+    return r;
+}
 
 // @ 0x00b11530
 Iter_00b11530 FUN_00b11530(Iter_00b11530 from, Iter_00b11530 to, Iter_00b11530 dest)
@@ -912,18 +1024,403 @@ void cTerrainCameraController_b11160::ResetState()
     angles[2].Reset(angles[2].mTarget);
 }
 
+// ---- external symbols used by the s00b12890 camera-controller helpers ----
+extern "C" {
+    int  VT_13eb384[], VT_13ef094[], VT_145cf88[], VT_145cf78[], VT_14667ec[];
+    extern const int G_167bd14[9];
+    float G_167bbf8, G_167bbfc, G_167bc00;
+    float G_167bd44, G_167bd48, G_167bd4c;
+    float G_167bd60, G_167bd64, G_167bd68;
+    int   G_167bd6c;
+    float G_1567de4, G_1567de8, G_1567dec;
+    float G_1567df0, G_1567df4, G_1567df8, G_1567dfc;
+    char  G_1567da4;
+}
+struct cTerrainMapSet_b12890 {
+    float GetHeightAt(const float* pos);  // 0x00f927c0
+};
+struct cTerrainSphere_b12890 {
+    float GetRadius();                                      // 0x00f987f0
+    virtual void vfn00(); virtual void vfn01(); virtual void vfn02();
+    virtual cTerrainMapSet_b12890* GetTerrainMap();         // vtbl+0xc
+    virtual void vfn10(); virtual void vfn14(); virtual void vfn18();
+    virtual void vfn1c(); virtual void vfn20(); virtual void vfn24();
+    virtual void vfn28(); virtual void vfn2c(); virtual void vfn30();
+    virtual void vfn34(); virtual void vfn38(); virtual void vfn3c();
+    virtual void vfn40(); virtual void vfn44(); virtual void vfn48();
+    virtual void vfn4c(); virtual void vfn50(); virtual void vfn54();
+    virtual void vfn58(); virtual void vfn5c(); virtual void vfn60();
+    virtual void vfn64(); virtual void vfn68(); virtual void vfn6c();
+    virtual void vfn70(); virtual void vfn74(); virtual void vfn78();
+    virtual void vfn7c(); virtual void vfn80(); virtual void vfn84();
+    virtual void vfn88(); virtual void vfn8c(); virtual void vfn90();
+    virtual void vfn94(); virtual void vfn98(); virtual void vfn9c();
+    virtual void vfna0(); virtual void vfna4(); virtual void vfna8();
+    virtual void vfnaC(); virtual void vfnb0(); virtual void vfnb4();
+    virtual void vfnb8(); virtual void vfnbC(); virtual void vfnc0();
+    virtual void vfnc4(); virtual void vfnc8(); virtual void vfncC();
+    virtual void vfnd0(); virtual void vfnd4(); virtual void vfnd8();
+    virtual void vfndC(); virtual void vfne0(); virtual void vfne4();
+    virtual void vfne8(); virtual void vfneC(); virtual void vfnf0();
+    virtual void vfnf4(); virtual void vfnf8(); virtual void vfnfC();
+    virtual void vfn100(); virtual void vfn104(); virtual void vfn108();
+    virtual Quat_b12890* GetSurfaceOrientation(Quat_b12890* out, const Vector3_b12890* dir); // vtbl+0x10c
+    Quat_b12890* BuildSurfaceOrientation(Quat_b12890* out, const Vector3_b12890* dir, Quat_b12890* q); // 0x00f9c960
+};
+cTerrainSphere_b12890* GetActiveTerrainSphere();            // 0x00f48aa0
+struct cSpring3f_b12890 {
+    void Set(const Vector3_b12890* v, bool b);               // 0x00b0fae0
+};
+void FUN_00b118a0(cTerrainCameraController_b12890* self);    // 0x00b118a0
+void Matrix3FromQuaternion(cSPMatrix3_b12890* out, const float* q); // 0x0059c190
+Quat_b12890* FUN_007dcb00(Quat_b12890* out, const Quat_b12890* in, const Quat_b12890* rot); // 0x007dcb00
+
 // @ 0x00b12890
-cTerrainCameraController_b12890* cTerrainCameraController_b12890::Construct(void* p) { return 0; }
+cTerrainCameraController_b12890* cTerrainCameraController_b12890::Construct(void* p)
+{
+    vptr1 = (void*)VT_13eb384;
+    vptr2 = (void*)VT_13ef094;
+    m0c = 0;
+    vptr0 = (void*)VT_145cf88;
+    vptr1 = (void*)VT_145cf78;
+    vptr2 = (void*)VT_14667ec;
+    m10 = true;
+    m11 = m12 = m13 = m14 = m15 = m16 = m17 = false;
+    mBallisticMotion = false;
+    mAltZoomMode = false;
+
+    mDistanceSpline.times.begin = 0; mDistanceSpline.times.end = 0; mDistanceSpline.times.cap = 0;
+    mDistanceSpline.points.begin = 0; mDistanceSpline.points.end = 0; mDistanceSpline.points.cap = 0;
+    mDistanceSpline.slopes.begin = 0; mDistanceSpline.slopes.end = 0; mDistanceSpline.slopes.cap = 0;
+    mPitchSpline.times.begin = 0; mPitchSpline.times.end = 0; mPitchSpline.times.cap = 0;
+    mPitchSpline.points.begin = 0; mPitchSpline.points.end = 0; mPitchSpline.points.cap = 0;
+    mPitchSpline.slopes.begin = 0; mPitchSpline.slopes.end = 0; mPitchSpline.slopes.cap = 0;
+    mDirectionSpline.times.begin = 0; mDirectionSpline.times.end = 0; mDirectionSpline.times.cap = 0;
+    mDirectionSpline.points.begin = 0; mDirectionSpline.points.end = 0; mDirectionSpline.points.cap = 0;
+    mDirectionSpline.slopes.begin = 0; mDirectionSpline.slopes.end = 0; mDirectionSpline.slopes.cap = 0;
+    mOrientationSpline.times.begin = 0; mOrientationSpline.times.end = 0; mOrientationSpline.times.cap = 0;
+    mOrientationSpline.points.begin = 0; mOrientationSpline.points.end = 0; mOrientationSpline.points.cap = 0;
+    mOrientationSpline.slopes.begin = 0; mOrientationSpline.slopes.end = 0; mOrientationSpline.slopes.cap = 0;
+
+    f260 = -1.0f;
+    f278 = 0.1f; f27c = 0.1f; f280 = 0.1f; f284 = 0.1f; f288 = 0.1f;
+    f290 = 0.52359879f;
+    f294 = 10.0f;
+    f298 = 0.034906585f;
+    f25c = 0.0f;
+    f264 = 0.0f; f268 = 0.0f; f26c = 0.0f; f270 = 0.0f;
+    f274 = 5.0f;
+    f28c = 0.0f;
+    f29c = 0.0087266462f;
+    f2a0 = 0.0082999999f;
+    f2ac = 0.0f;
+    f2a4 = 100.0f;
+    f2b0 = 1.5707964f;
+    f2a8 = 1500.0f;
+    f2b4 = 5.0f;
+
+    mCameraToWorld.mModificationCount = 0;
+    mCameraToWorld.mFlags = 0;
+    mCameraToWorld.mTranslation.x = G_167bbf8;
+    mCameraToWorld.mTranslation.y = G_167bbfc;
+    mCameraToWorld.mTranslation.z = G_167bc00;
+    mCameraToWorld.mScale = 1.0f;
+    mCameraToWorld.mRotation.Assign(G_167bd14);
+
+    mTransformNeedsUpdating = true;
+    mCameraZoomProgramID = 0;
+    mConfig = p;
+    if (p)
+        (**(void(__thiscall***)(void*))p)(p);   // AddRef (vfn0)
+    mNearClip = 1.0f;
+    mFarClip = 10000.0f;
+    mMouseMovedThisFrame = false;
+    mIgnoreMouseMiddleButton = true;
+    mForceUpdate = false;
+
+    mLocalInputState.Init();
+
+    f368 = 0.3f;
+    f36c = 15.0f;
+    f370 = 1.0f;
+    f374 = 0.7f;
+    f378 = 6.0f;
+    f37c = 700.0f;
+    f380 = 100.0f;
+    mLocalInputState.flag364 = true;
+    mLocalInputState.flag365 = true;
+    m384 = 0x3e9;
+    f388 = 0.0f;
+    f38c = 0.0f;
+    m390 = false;
+
+    mCameraAnchorRadius.targetChanged = false;
+    mCameraAnchorRadius.targetMoving = false;
+    mCameraAnchorRadius.currentTime = 0.0f;
+    mCameraAnchorRadius.targetTime = 0.0f;
+    mCameraAnchorRadius.start = 0.0f;
+    mCameraAnchorRadius.current = 0.0f;
+    mCameraAnchorRadius.end = 0.0f;
+    mCameraAnchorRadius.target = 0.0f;
+    mCameraAnchorRadius.velocity = 0.0f;
+    mCameraAnchorRadius.targetVelocity = 0.0f;
+
+    mCameraAnchorDirection.Set3(F3_b12890(G_1567de4, G_1567de8, G_1567dec));
+    mCameraAnchorOrientation.Set4(F4_b12890(G_1567df0, G_1567df4, G_1567df8, G_1567dfc));
+
+    mCameraDistance.targetChanged = false;
+    mCameraDistance.targetMoving = false;
+    mCameraDistance.targetTime = 0.0f;
+    mCameraDistance.currentTime = 0.0f;
+    mCameraDistance.start = 1.0f;
+    mCameraDistance.current = 1.0f;
+    mCameraDistance.end = 1.0f;
+    mCameraDistance.target = 1.0f;
+    mCameraDistance.velocity = 0.0f;
+    mCameraDistance.targetVelocity = 0.0f;
+
+    mCameraPitch.targetChanged = false;
+    mCameraPitch.targetMoving = false;
+    mCameraPitch.targetTime = 0.0f;
+    mCameraPitch.currentTime = 0.0f;
+    mCameraPitch.start = 0.26179939f;
+    mCameraPitch.current = 0.26179939f;
+    mCameraPitch.end = 0.26179939f;
+    mCameraPitch.target = 0.26179939f;
+    mCameraPitch.velocity = 0.0f;
+    mCameraPitch.targetVelocity = 0.0f;
+
+    mCameraYaw.targetChanged = false;
+    mCameraYaw.targetMoving = false;
+    mCameraYaw.targetTime = 0.0f;
+    mCameraYaw.currentTime = 0.0f;
+    mCameraYaw.start = 0.0f;
+    mCameraYaw.current = 0.0f;
+    mCameraYaw.end = 0.0f;
+    mCameraYaw.target = 0.0f;
+    mCameraYaw.velocity = 0.0f;
+    mCameraYaw.targetVelocity = 0.0f;
+    return this;
+}
 
 // @ 0x00b12dd0
-void cTerrainCameraController_b12890::FUN_00b12dd0(float*, int, bool) {}
+void cTerrainCameraController_b12890::FUN_00b12dd0(float* pos, int p3, bool b4)
+{
+    cTerrainSphere_b12890* sph = GetActiveTerrainSphere();
+    if (!sph)
+        return;
+
+    float radius = sph->GetRadius();
+    cTerrainMapSet_b12890* map = sph->GetTerrainMap();
+    float height = map->GetHeightAt(pos);
+
+    float* chosen = (radius > height) ? &radius : &height;
+    float dist = f2b4 + *chosen;
+
+    Vector3_b12890 dir = { pos[0], pos[1], pos[2] };
+    float len = sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+    float* pickedPtr = (len > dist) ? &len : &dist;
+    float picked = *pickedPtr;
+
+    Vector3_b12890 n;
+    if (picked > 1.52587890625e-05f)
+    {
+        float inv = 1.0f / picked;
+        n.x = dir.x * inv;
+        n.y = dir.y * inv;
+        n.z = dir.z * inv;
+    }
+    else
+    {
+        n.x = G_167bbf8;
+        n.y = G_167bbfc;
+        n.z = G_167bc00;
+    }
+
+    if (b4)
+    {
+        mCameraAnchorRadius.current = picked;
+        mCameraAnchorRadius.end = picked;
+        mCameraAnchorRadius.target = picked;
+        mCameraAnchorRadius.start = picked;
+        mCameraAnchorRadius.velocity = picked * 0.0f;
+        mCameraAnchorRadius.targetVelocity = picked * 0.0f;
+        mCameraAnchorRadius.targetChanged = false;
+        mCameraAnchorRadius.targetMoving = false;
+    }
+    else if (picked != mCameraAnchorRadius.target)
+    {
+        mCameraAnchorRadius.target = picked;
+        mCameraAnchorRadius.end = mCameraAnchorRadius.start;
+        mCameraAnchorRadius.targetChanged = true;
+    }
+
+    ((cSpring3f_b12890*)&mCameraAnchorDirection)->Set(&n, b4);
+    mCameraAnchorOrientation.Reset2(p3, b4);
+    if (b4)
+    {
+        FUN_00b118a0(this);
+        mTransformNeedsUpdating = true;
+    }
+}
 
 // @ 0x00b12f90
-void SlerpOrientation_s00b12890() {}
+void SlerpOrientation_s00b12890(Quat_b12890* out, const Vector3_b12890* a, const Vector3_b12890* b,
+                                 const Quat_b12890* q, const Vector3_b12890* c)
+{
+    float ax = a->x;
+    if (ax == G_167bbf8 && a->y == G_167bbfc && a->z == G_167bc00)
+    {
+        cTerrainSphere_b12890* sph = GetActiveTerrainSphere();
+        if (!sph)
+        {
+            out->x = G_1567df0; out->y = G_1567df4; out->z = G_1567df8; out->w = G_1567dfc;
+            return;
+        }
+        Quat_b12890 tmp;
+        Quat_b12890* r = sph->GetSurfaceOrientation(&tmp, b);
+        *out = *r;
+        return;
+    }
 
-void FUN_00b134a0_s00b12890_ext();
+    float ifa = 1.0f / sqrtf(ax * ax + (a->y * a->y + a->z * a->z));
+    float ux = ax * ifa;
+    float uy = a->y * ifa;
+    float uz = a->z * ifa;
+
+    float bx = b->x, by = b->y, bz = b->z;
+    float ib = 1.0f / sqrtf((bx * bx + by * by) + bz * bz);
+    float sx = bx * ib + ux;
+    float sz = bz * ib + uz;
+    float sy = by * ib + uy;
+
+    float l = sqrtf(sy * sy + (sz * sz + sx * sx));
+    if (1.52587890625e-05f <= l)
+    {
+        float inv = 1.0f / l;
+        sy *= inv;
+        sz *= inv;
+        sx *= inv;
+
+        Quat_b12890 qq, qin;
+        qq.x = sz * uy - sy * uz;
+        qq.y = uz * sx - sz * ux;
+        qq.z = sy * ux - sx * uy;
+        qq.w = (sy * uy + sz * uz) + sx * ux;
+        qin = qq;
+        Quat_b12890* r = FUN_007dcb00(&qin, &qq, q);
+        *out = *r;
+        if (G_1567da4 != 0)
+        {
+            cTerrainSphere_b12890* sphere = GetActiveTerrainSphere();
+            if (sphere != 0)
+            {
+                Quat_b12890* r2 = sphere->BuildSurfaceOrientation(&qq, b, out);
+                *out = *r2;
+            }
+        }
+        return;
+    }
+
+    float dx = ax - c->x;
+    float dz = a->z - c->z;
+    float dy = a->y - c->y;
+    float id = 1.0f / sqrtf(dy * dy + (dz * dz + dx * dx));
+    float cx = (dy * id) * uz - (dz * id) * uy;
+    float cy = (dz * id) * ux - uz * (id * dx);
+    float cz = uy * (id * dx) - (dy * id) * ux;
+
+    float xx = cz * uy - cy * uz;
+    float yy = uz * cx - cz * ux;
+    float zz = cy * ux - uy * cx;
+
+    if (sqrtf(yy * yy + (zz * zz + xx * xx)) < 1.52587890625e-05f)
+    {
+        float t0 = uz * 0.0f;
+        xx = uy * 0.0f - t0;
+        float t1 = ux * 0.0f;
+        yy = uz - t1;
+        zz = t1 - uy;
+        if (sqrtf(yy * yy + (zz * zz + xx * xx)) < 1.52587890625e-05f)
+        {
+            xx = uy - t0;
+            yy = t0 - ux;
+            zz = t1 - uy * 0.0f;
+        }
+    }
+    float inl = 1.0f / sqrtf(zz * zz + (yy * yy + xx * xx));
+    Quat_b12890 qv, qv2;
+    qv.x = inl * xx; qv.y = yy * inl; qv.z = zz * inl;
+    qv2 = qv;
+    Quat_b12890* r = FUN_007dcb00(&qv, &qv2, q);
+    *out = *r;
+}
+
 // @ 0x00b134a0
-__declspec(noinline) void cTerrainCameraController_b12890::FUN_00b134a0() { FUN_00b134a0_s00b12890_ext(); }
+__declspec(noinline) void cTerrainCameraController_b12890::FUN_00b134a0()
+{
+    cSPTransform_b12890 t;
+    t.mTranslation.x = G_167bbf8;
+    t.mTranslation.y = G_167bbfc;
+    t.mModificationCount = 0;
+    t.mTranslation.z = G_167bc00;
+    t.mFlags = 0;
+    t.mScale = 1.0f;
+    t.mRotation.Assign(G_167bd14);
+    t.mFlags |= 4;
+    t.mModificationCount = (uint16_t)(t.mModificationCount + 1);
+
+    float dt = -mCameraDistance.current;
+    t.mTranslation.x += G_167bd44 * dt;
+    t.mTranslation.y += G_167bd48 * dt;
+    t.mTranslation.z += G_167bd4c * dt;
+
+    t.PreRotateXAngle(-mCameraPitch.current);
+    t.PreRotateYAngle(mCameraYaw.current);
+
+    if (mCameraAnchorOrientation.current.w < 1.0f)
+    {
+        cSPTransform_b12890 q;
+        q.mFlags = 0;
+        q.mModificationCount = 0;
+        q.mTranslation.x = G_167bbf8;
+        q.mTranslation.y = G_167bbfc;
+        q.mTranslation.z = G_167bc00;
+        q.mScale = 1.0f;
+        q.mRotation.Assign(G_167bd14);
+
+        cSPMatrix3_b12890 m;
+        Matrix3FromQuaternion(&m, &mCameraAnchorOrientation.current.x);
+        q.mRotation = m;
+        q.mFlags |= 2;
+        q.mModificationCount = (uint16_t)(q.mModificationCount + 1);
+
+        cSPTransform_b12890 composed;
+        composed.mTranslation = q.mTranslation;
+        composed.mScale = q.mScale;
+        composed.mRotation.CopyFrom(&q.mRotation);
+        composed.mFlags = q.mFlags;
+        composed.mModificationCount = q.mModificationCount;
+        composed.ComposeWith(&t);
+        t.AssignFrom(&composed);
+    }
+
+    if ((G_167bd6c & 1) == 0)
+        G_167bd6c |= 1;
+    G_167bd60 = mCameraAnchorRadius.current;
+    t.mFlags |= 4;
+    t.mModificationCount = (uint16_t)(t.mModificationCount + 1);
+    G_167bd64 = mCameraAnchorDirection.current.y * G_167bd60;
+    G_167bd68 = mCameraAnchorDirection.current.z * G_167bd60;
+    G_167bd60 = G_167bd60 * mCameraAnchorDirection.current.x;
+    t.mTranslation.x += G_167bd60;
+    t.mTranslation.y += G_167bd64;
+    t.mTranslation.z += G_167bd68;
+    t.PreRotateX(f26c);
+    t.RotateY(f270);
+    mCameraToWorld.AssignFrom(&t);
+    mTransformNeedsUpdating = false;
+}
 
 // @ 0x00b13790
 void cTerrainCameraController_b12890::FUN_00b13790(void* out)
@@ -1009,10 +1506,177 @@ void cTerrainCameraController_b137d0::PushToCamera()
 }
 
 // @ 0x00b13bb0
-void cTerrainCameraController_b137d0::FUN_00b13bb0(Quat_b137d0*, int) {}
+void cTerrainCameraController_b137d0::FUN_00b13bb0(Quat_b137d0* out, int blend)
+{
+    if (!(gScaledForwardInit & 1))
+        gScaledForwardInit |= 1;
+
+    float s = current;
+    float sx = forwardDir.x * s;
+    float sy = forwardDir.y * s;
+    float sz = forwardDir.z * s;
+    gScaledForward.x = sx;
+    gScaledForward.y = sy;
+    gScaledForward.z = sz;
+
+    Quat_b137d0 target;
+    GetTargetOrientation(&target);
+
+    SlerpQuat_b137d0 slerped;
+    SlerpOrientation(&slerped, &gScaledForward, out, &cameraDir, &target);
+    BlendOrientation(out, &slerped, blend);
+}
+
+// ---- declarations used by cTerrainCameraController_b137d0::Update ----
+bool __cdecl FUN_00809970();                       // 0x00809970
+void __cdecl ApplyStateFromProperty(void* prop, float v); // 0x006f32e0
+uint32_t __cdecl GetCurrentGameMode();             // 0x00b5b800
+extern Quat_b137d0 kDirA;                          // 0x0167bd44
+extern Quat_b137d0 kDirB;                          // 0x0167bd50
+extern const float kOnePointFive;                  // 0x013fec70 (1500.0f)
+
+struct SlotMessage_b13c50 {
+    virtual void vf0();
+    volatile long mRef;
+    float mSlot[10];
+    uint32_t m30;
+    uint32_t m34;
+    uint32_t mMask;
+    SlotMessage_b13c50() : mRef(0) {}
+    ~SlotMessage_b13c50();                         // 0x00421cf0 (Destruct)
+};
+struct SlotMessageBasic_b13c50 : public SlotMessage_b13c50 {
+    virtual void vf0();
+    SlotMessageBasic_b13c50(float a, float b) : SlotMessage_b13c50() {
+        m30 = 0;
+        mMask = 0;
+        mSlot[0] = a;
+        mSlot[2] = b;
+    }
+};
 
 // @ 0x00b13c50
-void cTerrainCameraController_b137d0::Update(uint32_t, CameraObj*) {}
+void cTerrainCameraController_b137d0::Update(uint32_t ms, CameraObj* cam)
+{
+    if (FUN_00809970())
+        return;
+
+    float dtRaw = (float)ms * 0.001f;
+    float dtMax = 0.1f;
+    float dt = dtRaw < dtMax ? dtRaw : dtMax;
+
+    float tx, ty;
+    cam->GetFov(&tx, &ty);
+    float tanA = tanf(atan2f(tx, 1.0f) * 2.0f);
+    float tanB = tanf(atan2f(ty, 1.0f) * 2.0f);
+
+    FUN_00b10a90(dt);
+    ClampSpread();
+    if (dt > 0.0f)
+        UpdateInterpolation(dt);
+
+    cTerrainSphere_b12890* sphere = GetActiveTerrainSphere();
+    if (sphere) {
+        float len = (float)sqrt((double)pos.x * pos.x + (double)pos.y * pos.y + (double)pos.z * pos.z);
+        float h = len - sphere->GetRadius();
+        heightAboveWater = h;
+        ApplyStateFromProperty(config, h);
+    }
+
+    FUN_00b134a0();
+    if (keyboardEnabled)
+        OnUpdate(dt);
+    if (dirty) {
+        dirty = false;
+        UpdateCurrentHeight();
+    }
+
+    if (sphere) {
+        Vec3_b137d0 p(pos.x, pos.y, pos.z);
+        float groundP = sphere->GetTerrainMap()->GetHeightAt((const float*)&p);
+        float radius = sphere->GetRadius();
+
+        float ax = kDirA.x, ay = kDirA.y, az = kDirA.z;
+        if (xflagsLo & 2) {
+            ax = (basis[6] * kDirA.z + basis[3] * kDirA.y) + basis[0] * kDirA.x;
+            ay = (basis[7] * kDirA.z + basis[4] * kDirA.y) + basis[1] * kDirA.x;
+            az = (basis[8] * kDirA.z + basis[5] * kDirA.y) + basis[2] * kDirA.x;
+        }
+        float s = scale;
+        float bx = kDirB.x, by = kDirB.y, bz = kDirB.z;
+        if (xflagsLo & 2) {
+            bx = (basis[6] * kDirB.z + basis[3] * kDirB.y) + basis[0] * kDirB.x;
+            by = (basis[7] * kDirB.z + basis[4] * kDirB.y) + basis[1] * kDirB.x;
+            bz = (basis[8] * kDirB.z + basis[5] * kDirB.y) + basis[2] * kDirB.x;
+        }
+
+        float nc = nearClip;
+        Vec3_b137d0 c(nc * (s * ax) + p.x, (ay * s) * nc + p.y, (az * s) * nc + p.z);
+        float w = nearClip * tanA;
+        float dx = (s * bx) * w;
+        float dy = (by * s) * w;
+        float dz = (bz * s) * w;
+        Vec3_b137d0 q1(dx + c.x, dy + c.y, dz + c.z);
+        Vec3_b137d0 q2(c.x - dx, c.y - dy, c.z - dz);
+
+        float hC = sphere->GetTerrainMap()->GetHeightAt((const float*)&c);
+        if (hC < radius) hC = radius;
+        float h1 = sphere->GetTerrainMap()->GetHeightAt((const float*)&q1);
+        if (h1 < radius) h1 = radius;
+        float h2 = sphere->GetTerrainMap()->GetHeightAt((const float*)&q2);
+        if (h2 < radius) h2 = radius;
+
+        const float& hQ = MaxRef(h1, h2);
+        const float& hB = MaxRef(groundP, hC);
+        float target = (nearClip * tanB + minHeight) + MaxRef(hB, hQ);
+
+        float lenP = (float)sqrt((double)p.x * p.x + ((double)p.y * p.y + (double)p.z * p.z));
+        if (lenP < target) {
+            xflags |= 4;
+            xcount++;
+            float inv = 1.0f / lenP;
+            float nx = (inv * p.x) * target;
+            float ny = (p.y * inv) * target;
+            float nz = (p.z * inv) * target;
+            pos.x = nx;
+            pos.y = ny;
+            pos.z = nz;
+            if (GetCurrentGameMode() == 0x1654c06) {
+                float delta = target - lenP;
+                if (targetTime > currentTime) {
+                    int n = (int)(keysEnd - keysBegin);
+                    for (int i = 0; i < n; i++)
+                        keysBegin[i] += delta;
+                    current += delta;
+                    end += delta;
+                    this->target += delta;
+                    float zero = 0.0f;
+                    velocity = MaxRef(zero, velocity);
+                } else {
+                    float t = this->target + delta;
+                    this->target = t;
+                    end = t;
+                    current = t;
+                    start = t;
+                    velocity = t * 0.0f;
+                    targetVelocity = t * 0.0f;
+                    targetChanged = false;
+                    targetMoving = false;
+                }
+            }
+        }
+    }
+
+    cam->SetTransform(&xflags);
+    cam->SetNearClip(nearClip);
+    cam->SetFarClip(farClip);
+
+    IServer_s00b181d0* ms2 = MessageServer();
+    if (ms2) {
+        SlotMessageBasic_b13c50 msg(distCurrent, kOnePointFive);
+        ms2->Post5(0x60e4e46e, (int)&msg, 0);
+    }
+}
 
 // @ 0x00b14370
 void RunInfoVector::Insert(RunInfo* pos, uint32_t n, const RunInfo& value)
@@ -1020,14 +1684,645 @@ void RunInfoVector::Insert(RunInfo* pos, uint32_t n, const RunInfo& value)
     RIDoInsertValues(this, pos, n, value);
 }
 
+extern const float kMinDirLengthSq;   // 0x0145cd14 (1.5258789e-05)
+extern const float kAngleScale;       // 0x01567da8
+extern const float kForwardStep;      // 0x01567dac
+
 // @ 0x00b14520
-void cTerrainCameraController_b137d0::FUN_00b14520(const Vec3_b137d0* dir, const Vec3_b137d0* delta) {}
+void cTerrainCameraController_b137d0::FUN_00b14520(const Vec3_b137d0* dir, const Vec3_b137d0* delta)
+{
+    if (dir->x * dir->x + dir->y * dir->y + dir->z * dir->z > kMinDirLengthSq &&
+        !noOrientUpdate) {
+        float lx = dir->x + delta->x * kForwardStep;
+        float ly = delta->y * kForwardStep + dir->y;
+        float lz = delta->z * kForwardStep + dir->z;
+        Quat_b137d0 local = { lx, ly, lz };
+        FUN_00b13bb0(&local, 0);
+
+        float angle = InterpByAngle();
+        float scaled = angle * kAngleScale;
+        float prev = angleTarget - angleStart;
+        if (clampAngle)
+            angle = MaxRef(prev, scaled);
+        float inv = DAT_01485720 / dt;
+        angleTarget = angle;
+        centerVelocity.y = (currCenter.y - prevCenter.y) * inv;
+        centerVelocity.x = inv * (currCenter.x - prevCenter.x);
+        centerVelocity.z = (currCenter.z - prevCenter.z) * inv;
+        prevCenter = currCenter;
+        angleStart = 0.0f;
+        angleInitialized = false;
+        clampAngle = true;
+        targetMoving = true;
+        flag91 = true;
+    }
+}
+
+// ---- helpers for 0x00b146a0 ----
+struct SubRecv_b146a0 {
+    void b13bb0(void* a, int b);                     // 0x00b13bb0
+    void b0fa70(void* vec, int c);                   // 0x00b0fa70
+    float f987f0();                                  // 0x00f987f0
+    float f927c0(const float* pos);                  // 0x00f927c0
+    void b0fae0(void* vec, int c);                   // 0x00b0fae0
+    float* f9c660(float* outQuat, const float* a, const float* b);  // 0x00f9c660
+    void f4ff00(void* vec, int c);                   // 0x00f4ff00
+    void b118a0();                                   // 0x00b118a0
+};
+void* __cdecl sub_f48aa0(void);                      // 0x00f48aa0
+struct IObject_b146a0 {
+    virtual void m0(); virtual void m1(); virtual void m2(); virtual void* m3();
+};
+static inline void safeNormalise3_b146a0(const float* v, float* out)
+{
+    float inv = 1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-8f);
+    out[0] = v[0] * inv;
+    out[1] = v[1] * inv;
+    out[2] = v[2] * inv;
+}
+struct SubObject_b146a0 {
+    void FUN_00b146a0_s00b146a0(float* arg1, bool arg2, int arg3);  // 0x00b146a0
+};
 
 // @ 0x00b146a0
-void FUN_00b146a0_s00b146a0() {}
+void SubObject_b146a0::FUN_00b146a0_s00b146a0(float* arg1, bool arg2, int arg3)
+{
+    u8* self = (u8*)this;
+    SubRecv_b146a0* r = (SubRecv_b146a0*)self;
+
+    if (self[0x390])
+        return;
+
+    if (!self[0x12] && (arg3 & 0xff) == 0) {
+        r->b13bb0(arg1, 0);
+        return;
+    }
+
+    if (arg2) {
+        float t = 0.0f;
+        ((SubRecv_b146a0*)(self + 0x144))->b0fa70(&t, arg3);
+    }
+
+    IObject_b146a0* obj = (IObject_b146a0*)sub_f48aa0();
+    if (obj) {
+        float a = ((SubRecv_b146a0*)obj)->f987f0();
+        float b = ((SubRecv_b146a0*)obj->m3())->f927c0(arg1);
+        float s = *(float*)(self + 0x2b4) + (a > b ? a : b);
+
+        float dir[3];
+        safeNormalise3_b146a0(arg1, dir);
+
+        ((SubRecv_b146a0*)(self + 0x18))->b0fa70(dir, arg3);
+        ((SubRecv_b146a0*)(self + 0x3c))->b0fae0(dir, arg3);
+
+        float scaled[3];
+        scaled[0] = dir[0] * s;
+        scaled[1] = dir[1] * s;
+        scaled[2] = dir[2] * s;
+
+        float v[3];
+        safeNormalise3_b146a0(scaled, v);
+        v[2] = v[2] + 1.0f;
+
+        float q[4];
+        ((SubRecv_b146a0*)obj)->f9c660(q, scaled, v);
+        ((SubRecv_b146a0*)(self + 0x90))->f4ff00(q, arg3);
+    }
+
+    if (arg3 & 0xff) {
+        r->b118a0();
+        self[0x304] = 1;
+    }
+}
+
+// ---- helpers for 0x00b148c0 (MoveCamera) ----
+struct Vec3_b148c0 { float x, y, z; };
+struct Quat_b148c0 { float x, y, z, w; };
+struct FloatBlock_b148c0 {
+    bool  targetChanged, targetMoving;
+    float currentTime, targetTime, start, current, end, target, velocity, targetVelocity;
+};
+struct DirBlock_b148c0 {
+    bool  targetChanged, targetMoving;
+    float currentTime, targetTime;
+    Vec3_b148c0  start, current, end, target, velocity, targetVelocity;
+    void Reset(float t);                         // 0x00b0fbe0
+    void Set(const Vec3_b148c0* v, int force);   // 0x00b0fae0
+};
+struct OrientBlock_b148c0 {
+    bool  targetChanged, targetMoving;
+    float currentTime, targetTime;
+    Quat_b148c0  start, current, end, target, velocity, targetVelocity;
+    void Reset(float t);                         // 0x00b10de0
+    void Set(const Quat_b148c0* q, int force);   // 0x00f4ff00
+};
+struct IInput_b148c0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+                       virtual void v4(); virtual void v5(); virtual bool IsDown(int key); };
+struct IViewer_b148c0 { void GetViewport(int* rect); };   // cViewer::GetViewport 0x007c4010
+struct IWindow_b148c0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+                        virtual void v4(); virtual void v5(); virtual void v6(); virtual IViewer_b148c0* GetRectOwner(); };
+struct IApp_b148c0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+                     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+                     virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+                     virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+                     virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+                     virtual IWindow_b148c0* GetWindow(); };
+struct IConfig_b148c0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+                        virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+                        virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+                        virtual int Lookup(unsigned id); };
+struct IInputDevice_b148c0 { char pad[0x10]; u8 mb10; };
+struct IWindowMgr_b148c0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+                           virtual void v4(); virtual void v5(); virtual void v6(); virtual IInputDevice_b148c0* GetDevice(); };
+struct IMapSet_b148c0 { float GetHeightAt(const Vec3_b148c0* pos); };  // 0x00f927c0
+struct IDistGrid_b148c0 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual IMapSet_b148c0* GetMapSet();                          // vtable +0xc
+    float GetBaseHeight();                                        // 0x00f987f0
+    void  BuildSurfaceOrientation(Quat_b148c0* out, const Vec3_b148c0* pos, const Quat_b148c0* ref);  // 0x00f9c660
+    void  BuildSurfaceOrientationDir(Quat_b148c0* out, const Vec3_b148c0* pos, const Vec3_b148c0* dir);  // 0x00f9c960
+};
+struct VarMap_b148c0 { float GetVar(const char* name); };   // 0x007f2590
+struct SlotMessage_b148c0 {
+    u32 d[4];
+    SlotMessage_b148c0(int);     // 0x00421c80
+    ~SlotMessage_b148c0();       // 0x00421cf0
+};
+
+extern VarMap_b148c0 g_varMap;         // 0x0167bc78
+extern float  g_ballistA;              // 0x0167bda8
+extern float  g_ballistB;              // 0x0167bda4
+extern float  g_ballistC;              // 0x0167bda0
+extern float  g_ballistD;              // 0x0167bd9c
+extern float  g_rotL;                  // 0x0167bd98
+extern float  g_rotR;                  // 0x0167bd94
+extern u8     g_edgeFlag;              // 0x0167bd91
+extern u8     g_wasMoving;             // 0x0167bd90
+extern float  g_lastDeltaX;            // 0x0167bd84
+extern float  g_lastDeltaY;            // 0x0167bd80
+extern u32    g_bbf0;                  // 0x0167bbf0
+extern u32    g_bbf4;                  // 0x0167bbf4
+extern Vec3_b148c0 g_axisZ;            // 0x0167bd38
+extern const float kDegToRad;          // 0x0145ccfc = 0.017453292
+extern const float kDegToRad10;        // 0x01412cb0 = 0.17453292
+
+IInput_b148c0*     __cdecl GameInputManager();   // 0x00b3d250
+IApp_b148c0*       __cdecl SP_App();             // 0x0067dd10
+IWindowMgr_b148c0* __cdecl FUN_0067dd50();       // 0x0067dd50
+IConfig_b148c0*    __cdecl ConfigManager();      // 0x0067dd30
+IDistGrid_b148c0*  __cdecl DebugDrawGrid();      // 0x00f48aa0
+float __cdecl FUN_00b0f060(float lo, float hi, float x);
+float __cdecl VectorLength(const Vec3_b148c0* v);           // 0x0040ae50
+float* __cdecl FUN_005ce2a0(float* out, const float* in);   // 0x005ce2a0
+Quat_b148c0* __cdecl FUN_0059b060(Quat_b148c0* out, const Vec3_b148c0* axis, float angle);
+Quat_b148c0* __cdecl QuatMul(Quat_b148c0* out, const Quat_b148c0* a, const Quat_b148c0* b);     // 0x007dcb00
+Vec3_b148c0* __cdecl QuatRotate(Vec3_b148c0* out, const Vec3_b148c0* v, const Quat_b148c0* q); // 0x0059aed0
+void __cdecl normalized_safe(Vec3_b148c0* out, const Vec3_b148c0* in);  // 0x00449c20
+extern "C" double acos(double);
+
+static __forceinline float ClampF_b148c0(float v, float lo, float hi)
+{
+    __m128 r = _mm_min_ss(_mm_max_ss(_mm_set_ss(v), _mm_set_ss(lo)), _mm_set_ss(hi));
+    return _mm_cvtss_f32(r);
+}
+
+struct cTerrainCameraController_b148c0 {
+    char  pad00[0x10];
+    bool  mDoEdgeScroll;            // +0x10
+    bool  mMouseScrollIsActive;     // +0x11
+    bool  mStopCameraTarget;        // +0x12
+    bool  mUIZoomIn;                // +0x13
+    bool  mUIZoomOut;               // +0x14
+    bool  mUIRotateR;               // +0x15
+    bool  mUIRotateL;               // +0x16
+    bool  mb17;                     // +0x17
+    FloatBlock_b148c0 radius;       // +0x18
+    DirBlock_b148c0   dir;          // +0x3c
+    OrientBlock_b148c0 orient;      // +0x90
+    FloatBlock_b148c0 mDistance;    // +0xfc
+    FloatBlock_b148c0 pitch;        // +0x120
+    FloatBlock_b148c0 yaw;          // +0x144
+    bool  mBallisticMotion;         // +0x168
+    bool  mAltZoomMode;             // +0x169
+    char  pad16a[0x260 - 0x16a];
+    float mPlayerPreferredPhi;      // +0x260
+    char  pad264[0x298 - 0x264];
+    float mRotateSensX;             // +0x298
+    float mRotateSensY;             // +0x29c
+    float mZoomStep;                // +0x2a0
+    float mScrollSens;              // +0x2a4
+    float mEdgeScrollSens;          // +0x2a8
+    float mMinPitch;                // +0x2ac
+    float mMaxPitch;                // +0x2b0
+    float mMinHeight;               // +0x2b4
+    char  pad2b8[0x308 - 0x2b8];
+    u32   mKey5;                    // +0x308
+    char  pad30c[0x31c - 0x30c];
+    u32   mButtons;                 // +0x31c
+    char  pad320[0x33c - 0x320];
+    u32   mKeyboardFlags;           // +0x33c
+    char  pad340[0x348 - 0x340];
+    float mMouseX;                  // +0x348
+    float mMouseY;                  // +0x34c
+    char  pad350[0x364 - 0x350];
+    bool  mbKeyboard;               // +0x364
+    char  pad365[3];
+    float mKeyRampTime;             // +0x368
+    float mKeyMoveScale;            // +0x36c
+    float mKeyRotScale;             // +0x370
+    float mDecelSpeed;              // +0x374
+    char  pad378[0x388 - 0x378];
+    float mWinOffsetX;              // +0x388
+    float mWinOffsetY;              // +0x38c
+    bool  mb390;                    // +0x390
+
+    float* GetAnchorDirection0();                                   // 0x00b10200
+    void   RunCameraScript(float, float, float, float, float);      // 0x00b0f270
+    void   FUN_00b13bb0(Vec3_b148c0* v, int force);                 // 0x00b13bb0
+    void   FUN_00b148c0_s00b148c0(float yawDelta, float pitchDelta, float zoom, float dt); // 0x00b148c0
+};
+
+static inline void SetYawTarget_b148c0(FloatBlock_b148c0& b, float t)
+{
+    if (t != b.target) {
+        b.target = t;
+        b.start = b.current;
+        b.targetChanged = true;
+    }
+}
 
 // @ 0x00b148c0
-void FUN_00b148c0_s00b148c0() {}
+void cTerrainCameraController_b148c0::FUN_00b148c0_s00b148c0(float yawDelta, float pitchDelta, float zoom, float dt)
+{
+    if (FUN_00809970())
+        return;
+    if (mb390)
+        return;
+
+    float stepX = 0.0f;
+    float stepY = 0.0f;
+
+    if (0.0f < fabsf(yawDelta)) {
+        float t = yaw.target + yawDelta;
+        if (t != yaw.target) {
+            yaw.target = t;
+            yaw.start = yaw.current;
+            yaw.targetChanged = true;
+        }
+    }
+    if (0.0f < fabsf(pitchDelta)) {
+        float t = pitch.target + pitchDelta;
+        t = ClampF_b148c0(t, mMinPitch, mMaxPitch);
+        if (t != pitch.target) {
+            pitch.target = t;
+            pitch.start = pitch.current;
+            pitch.targetChanged = true;
+        }
+    }
+
+    if ((mButtons >> 0x11) & 1)
+        return;
+
+    if (mKey5 == 0 || mBallisticMotion) {
+        g_bbf0 = 0;
+        g_bbf4 = 0;
+        return;
+    }
+
+    float rot = 0.0f;
+    IInput_b148c0* in = GameInputManager();
+    bool movedFlag = false;
+    bool zoomFlag = false;
+    bool rotFlag = false;
+
+    if (mKeyboardFlags == 0) {
+        if (mbKeyboard && in->IsDown(1)) {
+            g_ballistA = g_ballistA + dt;
+            float e = FUN_00b0f060(0.0f, mKeyRampTime, g_ballistA);
+            movedFlag = true;
+            stepY = -(e * mKeyMoveScale);
+        } else {
+            g_ballistA = 0.0f;
+        }
+        if (mbKeyboard && in->IsDown(2)) {
+            g_ballistB = g_ballistB + dt;
+            float e = FUN_00b0f060(0.0f, mKeyRampTime, g_ballistB);
+            movedFlag = true;
+            stepY = e * mKeyMoveScale + stepY;
+        } else {
+            g_ballistB = 0.0f;
+        }
+        if (mbKeyboard && in->IsDown(4)) {
+            g_ballistC = g_ballistC + dt;
+            float e = FUN_00b0f060(0.0f, mKeyRampTime, g_ballistC);
+            movedFlag = true;
+            stepX = -(e * mKeyMoveScale);
+        } else {
+            g_ballistC = 0.0f;
+        }
+        if (mbKeyboard && in->IsDown(3)) {
+            g_ballistD = g_ballistD + dt;
+            float e = FUN_00b0f060(0.0f, mKeyRampTime, g_ballistD);
+            movedFlag = true;
+            stepX = e * mKeyMoveScale + stepX;
+        } else {
+            g_ballistD = 0.0f;
+        }
+        if (mUIZoomOut || (mbKeyboard && in->IsDown(9))) {
+            zoom = mZoomStep;
+            mUIZoomIn = true;
+            zoomFlag = true;
+        }
+        if (mUIRotateR || (mbKeyboard && in->IsDown(0x10))) {
+            zoom = -mZoomStep;
+            mUIZoomIn = true;
+            zoomFlag = true;
+        }
+    }
+
+    if (mUIRotateL || (mbKeyboard && in->IsDown(0x12))) {
+        g_rotL = g_rotL + dt;
+        float e = FUN_00b0f060(0.0f, mKeyRampTime, g_rotL);
+        rotFlag = true;
+        rot = e * mKeyRotScale;
+    } else {
+        g_rotL = 0.0f;
+    }
+    if (mb17 || (mbKeyboard && in->IsDown(0x11))) {
+        g_rotR = g_rotR + dt;
+        float e = FUN_00b0f060(0.0f, mKeyRampTime, g_rotR);
+        rotFlag = true;
+        rot = rot - e * mKeyRotScale;
+    } else {
+        g_rotR = 0.0f;
+    }
+
+    float altThreshold = g_varMap.GetVar("alt_zoom_threshold");
+
+    if (mPlayerPreferredPhi > 0.0f) {
+        float t = mPlayerPreferredPhi - dt;
+        float z = 0.0f;
+        mPlayerPreferredPhi = MaxRef(t, z);
+    }
+    if (zoom > 0.0f && !mAltZoomMode && altThreshold >= mDistance.current) {
+        if (mPlayerPreferredPhi == 0.0f) {
+            mAltZoomMode = true;
+            mPlayerPreferredPhi = -1.0f;
+        } else if (0.0f > mPlayerPreferredPhi) {
+            mPlayerPreferredPhi = g_varMap.GetVar("alt_zoom_timer");
+        }
+    }
+    if (0.0f > zoom && mAltZoomMode && mDistance.current >= altThreshold)
+        mAltZoomMode = false;
+
+    RunCameraScript(stepX, stepY, zoom, rot, dt);
+
+    stepX = g_varMap.GetVar("keyboard_scroll_x");
+    stepY = g_varMap.GetVar("keyboard_scroll_y");
+    mRotateSensX = g_varMap.GetVar("mouse_rotate_sensitivity_x") * kDegToRad;
+    mRotateSensY = g_varMap.GetVar("mouse_rotate_sensitivity_y") * kDegToRad10;
+    mScrollSens = g_varMap.GetVar("mouse_scroll_sensitivity");
+
+    {
+        float d = g_varMap.GetVar("distance");
+        float lo = 0.1f;
+        float t = MaxRef(d, lo);
+        if (fabsf(mDistance.target - t) > 1.5258789e-05f && t != mDistance.target) {
+            mDistance.start = mDistance.current;
+            mDistance.target = t;
+            mDistance.targetChanged = true;
+        }
+    }
+    {
+        float h = g_varMap.GetVar("min_height");
+        float lo = 0.1f;
+        mMinHeight = MaxRef(h, lo);
+    }
+    mMaxPitch = g_varMap.GetVar("max_pitch") * kDegToRad;
+    mMinPitch = g_varMap.GetVar("min_pitch") * kDegToRad;
+    {
+        float p = g_varMap.GetVar("pitch") * kDegToRad;
+        p = ClampF_b148c0(p, mMinPitch, mMaxPitch);
+        if (fabsf(pitch.target - p) > 1.5258789e-05f && p != pitch.target) {
+            pitch.start = pitch.current;
+            pitch.target = p;
+            pitch.targetChanged = true;
+        }
+    }
+
+    if (mMouseScrollIsActive) {
+        IWindow_b148c0* w = SP_App()->GetWindow();
+        IViewer_b148c0* w2 = w->GetRectOwner();
+        int rect[4];
+        w2->GetViewport(rect);
+        int cy2 = (rect[3] + rect[1]) / 2;
+        int cx2 = (rect[2] + rect[0]) / 2;
+        float nx = ClampF_b148c0((mMouseX - mWinOffsetX) / (float)cx2, -1.0f, 1.0f);
+        float ny = ClampF_b148c0((mMouseY - mWinOffsetY) / (float)cy2, -1.0f, 1.0f);
+        stepX = fabsf(nx) * nx * mScrollSens + stepX;
+        stepY = stepY - fabsf(ny) * ny * mScrollSens;
+    } else {
+        IInputDevice_b148c0* dev = FUN_0067dd50()->GetDevice();
+        bool edgeOk;
+        if (g_edgeFlag == 0 && dev->mb10 == 0)
+            edgeOk = false;
+        else
+            edgeOk = true;
+        int cfg = ConfigManager()->Lookup(0x636ec26);
+        if (cfg != 0 && mDoEdgeScroll && edgeOk) {
+            float ty = g_varMap.GetVar("yaw") * kDegToRad;
+            if (fabsf(yaw.target - ty) > 0.0f && ty != yaw.target) {
+                yaw.target = ty;
+                yaw.start = yaw.current;
+                yaw.targetChanged = true;
+            }
+            float ax = -g_varMap.GetVar("anchor_delta_x");
+            float ay = -g_varMap.GetVar("anchor_delta_y");
+            if (ax != 0.0f || ay != 0.0f) {
+                float s = mEdgeScrollSens;
+                stepX = ax * s * dt + stepX;
+                stepY = stepY - ay * s * dt;
+                if (GetCurrentGameMode() == 0x1654c02 || GetCurrentGameMode() == 0x1654c04) {
+                    IServer_s00b181d0* ms = MessageServer();
+                    if (ms) {
+                        SlotMessage_b148c0 msg(0);
+                        ms->Post5(0x6677221, (int)&msg, 0);
+                    }
+                }
+            }
+        }
+    }
+
+    {
+        float kr = g_varMap.GetVar("keyboard_rotate") * kDegToRad;
+        if (0.0f < fabsf(kr)) {
+            float t = yaw.target + kr;
+            if (t != yaw.target) {
+                yaw.target = t;
+                yaw.start = yaw.current;
+                yaw.targetChanged = true;
+            }
+        }
+    }
+
+    bool moving = (stepX != 0.0f || stepY != 0.0f);
+    bool decel = !moving && g_wasMoving != 0;
+    static float s_speed = mDecelSpeed;
+    g_wasMoving = moving;
+
+    if (decel) {
+        float len = VectorLength(&dir.velocity) * s_speed * 250.0f;
+        float in2[2];
+        in2[0] = g_lastDeltaX;
+        in2[1] = g_lastDeltaY;
+        float out[2];
+        float* r = FUN_005ce2a0(out, in2);
+        stepX = r[0] * len;
+        stepY = r[1] * len;
+    }
+
+    if (moving || decel) {
+        g_lastDeltaX = stepX;
+        g_lastDeltaY = stepY;
+        if (!mStopCameraTarget) {
+            Vec3_b148c0 v;
+            v.x = -stepX;
+            v.y = -stepY;
+            v.z = 0.0f;
+            Quat_b148c0 qt;
+            Quat_b148c0 q0 = *FUN_0059b060(&qt, &g_axisZ, yaw.current);
+            Quat_b148c0 qm;
+            Quat_b148c0* qp = QuatMul(&qm, &orient.current, &q0);
+            Vec3_b148c0 rv;
+            Vec3_b148c0* rp = QuatRotate(&rv, &v, qp);
+            float rx = rp->x, ry = rp->y, rz = rp->z;
+            float* p = GetAnchorDirection0();
+            Vec3_b148c0 d;
+            d.x = p[0] - rx;
+            d.y = p[1] - ry;
+            d.z = p[2] - rz;
+            Vec3_b148c0 n;
+            normalized_safe(&n, &d);
+            dir.Set(&n, 0);
+            IDistGrid_b148c0* dg = DebugDrawGrid();
+            if (dg) {
+                float h = dg->GetMapSet()->GetHeightAt(&n);
+                float h0 = dg->GetBaseHeight();
+                const float* pm = (h0 > h) ? &h0 : &h;
+                float rr = mMinHeight + *pm;
+                if (rr != radius.target) {
+                    radius.start = radius.current;
+                    radius.target = rr;
+                    radius.targetChanged = true;
+                }
+                Quat_b148c0 q;
+                dg->BuildSurfaceOrientation(&q, &n, &orient.current);
+                orient.Set(&q, 0);
+            }
+        } else {
+            float* p = GetAnchorDirection0();
+            float x = p[0];
+            float y = p[1];
+            float r = radius.current;
+            float hyp = sqrtf(y * y + x * x);
+            float ang = (float)acos((double)(x / hyp));
+            float* p2 = GetAnchorDirection0();
+            float az = fabsf(p2[2]);
+            float t3 = az * 3.0f;
+            float k = (t3 + r) / (r * 6.0f);
+            float f2 = (r * 2.0f + t3) / r;
+            if (0.0f > p[1])
+                ang = -ang;
+            Vec3_b148c0 pos;
+            pos.x = x;
+            pos.y = y;
+            pos.z = 0.0f;
+            if (stepX != 0.0f) {
+                float a = k / stepX + ang;
+                pos.x = cosf(a) * hyp;
+                pos.y = sinf(a) * hyp;
+            }
+            pos.z = p[2];
+            if (stepY != 0.0f) {
+                float z = f2 * stepY + p[2];
+                pos.z = z;
+                if (z > r)
+                    pos.z = r;
+                else if (-r > z)
+                    pos.z = -r;
+            }
+            if (!mb390) {
+                if (!mStopCameraTarget) {
+                    FUN_00b13bb0(&pos, 0);
+                } else {
+                    if (yaw.target != 0.0f) {
+                        yaw.start = yaw.current;
+                        yaw.target = 0.0f;
+                        yaw.targetChanged = true;
+                    }
+                    IDistGrid_b148c0* dg = DebugDrawGrid();
+                    if (dg) {
+                        float h0 = dg->GetBaseHeight();
+                        float h = dg->GetMapSet()->GetHeightAt(&pos);
+                        const float* pm = (h0 > h) ? &h0 : &h;
+                        float rr = mMinHeight + *pm;
+                        float inv = 1.0f / sqrtf((pos.z * pos.z + (pos.y * pos.y + pos.x * pos.x)) + 1e-08f);
+                        Vec3_b148c0 dn;
+                        dn.x = inv * pos.x;
+                        dn.y = inv * pos.y;
+                        dn.z = inv * pos.z;
+                        if (rr != radius.target) {
+                            radius.start = radius.current;
+                            radius.target = rr;
+                            radius.targetChanged = true;
+                        }
+                        if (dn.x != dir.target.x || dn.y != dir.target.y || dn.z != dir.target.z) {
+                            dir.start = dir.current;
+                            dir.target = dn;
+                            dir.targetChanged = true;
+                        }
+                        Vec3_b148c0 sp;
+                        sp.z = dn.z * rr;
+                        sp.y = dn.y * rr;
+                        sp.x = dn.x * rr;
+                        float inv2 = 1.0f / sqrtf(sp.z * sp.z + sp.y * sp.y + sp.x * sp.x);
+                        Vec3_b148c0 dd;
+                        dd.x = inv2 * sp.x;
+                        dd.y = sp.y * inv2;
+                        dd.z = sp.z * inv2 - -1.0f;
+                        Quat_b148c0 q;
+                        dg->BuildSurfaceOrientationDir(&q, &sp, &dd);
+                        if (q.x != orient.target.x || q.y != orient.target.y ||
+                            q.z != orient.target.z || q.w != orient.target.w) {
+                            orient.start = orient.current;
+                            orient.target = q;
+                            orient.targetChanged = true;
+                        }
+                    }
+                }
+            }
+        }
+        if (decel) {
+            dir.Reset(s_speed);
+            radius.end = radius.target;
+            radius.targetTime = s_speed;
+            radius.targetVelocity = radius.targetVelocity * 0.0f;
+            radius.currentTime = 0.0f;
+            radius.targetChanged = false;
+            orient.Reset(s_speed);
+        }
+    }
+
+    if (movedFlag)
+        MessageServer()->Post5(0x7bb7345, 0, 0);
+    if (zoomFlag)
+        MessageServer()->Post5(0x7bb7346, 0, 0);
+    if (rotFlag)
+        MessageServer()->Post5(0x7bb7347, 0, 0);
+
+    g_bbf0 = 0;
+    g_bbf4 = 0;
+}
 
 // @ 0x00b16620
 void FUN_00b16620_s00b16620() {}
@@ -1041,10 +2336,86 @@ void FUN_00b16e50_s00b16620() {}
 void FUN_00b172b0_s00b172b0_ext();
 void FUN_00b175e0_s00b172b0_ext();
 // @ 0x00b172b0
-__declspec(noinline) void ToolShape::FUN_00b172b0() { FUN_00b172b0_s00b172b0_ext(); }
+__declspec(noinline) void ToolShape::FUN_00b172b0() {
+  vec.resize(9);
+
+  float A = f[12];
+  float B = f[13];
+  float t0 = B * A;
+  float s9  = f[9]  * t0;
+  float s10 = f[10] * t0;
+  float s11 = f[11] * t0;
+  float u   = f[14] * A;
+  float P = A * f[3] + f[0];
+  float Q = f[1] + f[4] * A;
+  float R = f[2] + f[5] * A;
+  float c6 = P - f[6] * u, c7 = Q - f[7] * u, c8 = R - f[8] * u;
+  float d6 = P + f[6] * u, d7 = Q + f[7] * u, d8 = R + f[8] * u;
+
+  Vec3_b172b0* e = vec.begin;
+  e[6].x = c6 - s9;  e[6].y = c7 - s10;  e[6].z = c8 - s11;
+  e[8].x = c6 + s9;  e[8].y = c7 + s10;  e[8].z = c8 + s11;
+  e[0].x = d6 - s9;  e[0].y = d7 - s10;  e[0].z = d8 - s11;
+  e[2].x = d6 + s9;  e[2].y = d7 + s10;  e[2].z = d8 + s11;
+  e[4].x = P;        e[4].y = Q;         e[4].z = R;
+  e[7].x = c6;       e[7].y = c7;        e[7].z = c8;
+  e[1].x = d6;       e[1].y = d7;        e[1].z = d8;
+  e[3].x = P - s9;   e[3].y = Q - s10;   e[3].z = R - s11;
+  e[5].x = P + s9;   e[5].y = Q + s10;   e[5].z = R + s11;
+}
+
+extern float g_145d044;   // 0x145d044 FLT_MAX
+void* __cdecl SP_NounManager();   // 0x00b3d300
+struct NounRange_b175e0 { int pad; void** begin; void** end; };
+struct cGameNounManager_b175e0 {
+  char raw[8];
+  NounRange_b175e0* GetGameDataVector(void* a, void* b, void* c, void* d, void* e); // 0x00b21340
+};
+typedef void* (__thiscall *FnPtr_b175e0)(void*);
+static inline FnPtr_b175e0 VtP_b175e0(void* o, int off) { return *(FnPtr_b175e0*)(*(char**)o + off); }
 
 // @ 0x00b175e0
-__declspec(noinline) void FUN_00b175e0(ToolShape*, Vec3_b172b0*) { FUN_00b175e0_s00b172b0_ext(); }
+__declspec(noinline) void FUN_00b175e0(ToolShape* t, Vec3_b172b0* p)
+{
+  float best1 = g_145d044;
+  int res1 = 0;
+  cGameNounManager_b175e0* nm = (cGameNounManager_b175e0*)SP_NounManager();
+  NounRange_b175e0* r1 = nm->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
+                                         (void*)0xaccbb0, (void*)0xb1e500,
+                                         (void*)0x18c6d19);
+  for (void** it = r1->begin; it != r1->end; ++it) {
+    int obj = (int)*it;
+    Vec3_b172b0* o = (Vec3_b172b0*)VtP_b175e0((char*)obj + 0x120, 0x2c)((char*)obj + 0x120);
+    float dx = o->x - p->x;
+    float dz = o->z - p->z;
+    float dy = o->y - p->y;
+    float d = dx * dx + dz * dz + dy * dy;
+    if (best1 > d) { best1 = d; res1 = obj; }
+  }
+
+  float best2 = g_145d044;
+  int res2 = 0;
+  cGameNounManager_b175e0* nm2 = (cGameNounManager_b175e0*)SP_NounManager();
+  NounRange_b175e0* r2 = nm2->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
+                                          (void*)0xacdff0, (void*)0xb1e500,
+                                          (void*)0x18c43e8);
+  if (r2->begin != r2->end) {
+    for (void** it = r2->begin; it != r2->end; ++it) {
+      int obj = (int)*it;
+      Vec3_b172b0* o = (Vec3_b172b0*)VtP_b175e0((char*)obj + 0x120, 0x2c)((char*)obj + 0x120);
+      float dx = o->x - p->x;
+      float dy = o->y - p->y;
+      float dz = o->z - p->z;
+      float d = dx * dx + dy * dy + dz * dz;
+      if (best2 > d) { best2 = d; res2 = obj; }
+    }
+    t->obj1 = res2;
+    t->obj0 = res1;
+  } else {
+    t->obj1 = 0;
+    t->obj0 = res1;
+  }
+}
 
 // @ 0x00b17790
 void ToolShape::FUN_00b17790(char flag)
@@ -1067,11 +2438,235 @@ void ToolShape::FUN_00b17790(char flag)
     FUN_00b175e0(this, (Vec3_b172b0*)this);
 }
 
+// ---- shared types/callees for the tool-shape contact helpers ----
+extern void* __cdecl FUN_00bcebc0();                                               // 0x00bcebc0
+extern char __cdecl FUN_00b16520(void* a, void* b, void* c, void* d, float* out); // 0x00b16520
+extern char __cdecl FUN_00b16620(void* shape, void* obj, float* out);       // 0x00b16620
+extern void* g_1567e1c;                                                            // 0x01567e1c
+extern float g_13ef54c;                                                            // 0x013ef54c  1.1f
+extern float g_167bdb4, g_167bdb8, g_167bdbc;                                     // 0x0167bdb4
+typedef void (__thiscall *FnVoid_b172b0)(void*);
+static inline FnVoid_b172b0 VtV_b172b0(void* o, int off) { return *(FnVoid_b172b0*)(*(char**)o + off); }
+struct ShapeSubObj_b172b0 { char pad0[0x84]; unsigned flags; char pad1[0x258 - 0x88]; float f258, f25c; };
+struct HitResult_b172b0 { Vec3_b172b0 p; int type; };
+struct MemberRange_b172b0 { int** begin; int** end; };
+struct cTribeLike_b172b0 {
+  char raw[0x340];
+  MemberRange_b172b0* GetMembers();   // 0x00c8e810
+  MemberRange_b172b0* GetSubList();   // 0x00bd8130
+};
+struct HitReport_b172b0 {
+  void** begin; void** end; void** cap;
+  char pad0c[0x38 - 0x0c];
+  float acc[3];
+  void PushSlot(void** slot, void** val);   // 0x00bab900
+};
+static inline void PushHit_b172b0(HitReport_b172b0* o, void* ref, const float* loc) {
+  if (ref) VtV_b172b0(ref, 0xbc)(ref);
+  if (o->end < o->cap) {
+    void** slot = o->end;
+    o->end = slot + 1;
+    if (slot) { *slot = ref; if (ref) VtV_b172b0(ref, 0xbc)(ref); }
+  } else {
+    o->PushSlot(o->end, &ref);
+  }
+  if (ref) VtV_b172b0(ref, 0xc0)(ref);
+  o->acc[0] += loc[0];
+  o->acc[1] += loc[1];
+  o->acc[2] += loc[2];
+}
+
 // @ 0x00b17810
-void FUN_00b17810_s00b172b0() {}
+char __cdecl FUN_00b17810_s00b172b0(ToolShape* t, HitResult_b172b0* out)
+{
+  float cfg = *(float*)((char*)FUN_00bcebc0() + 8);
+  cPlanetModel* pm = PlanetModel();
+  float bound = pm->GetRadiusAt((const Vec3_b181d0*)t) + cfg;
+
+  double dx = (double)t->f[0];
+  double dy = (double)t->f[1];
+  double dz = (double)t->f[2];
+  if (sqrt(dx * dx + dy * dy + dz * dz) >= (double)bound)
+    return 0;
+
+  if (t->vec.begin == t->vec.end)
+    t->FUN_00b172b0();
+
+  Vec3_b172b0* v = t->vec.begin;
+  double ax = (double)v[0].x - (double)v[8].x;
+  double az = (double)v[0].z - (double)v[8].z;
+  double ay = (double)v[0].y - (double)v[8].y;
+  t->radius = (float)(sqrt(ax * ax + az * az + ay * ay) * 0.5f);
+
+  if (t->obj1 == 0 && t->obj0 == 0)
+    FUN_00b175e0(t, (Vec3_b172b0*)t);
+
+  if (t->obj1 == 0)
+    return 0;
+
+  int obj = t->obj1;
+  Vec3_b172b0* o = (Vec3_b172b0*)VtP_b175e0((char*)obj + 0x120, 0x2c)((char*)obj + 0x120);
+  ShapeSubObj_b172b0* sub = (ShapeSubObj_b172b0*)VtP_b175e0((void*)obj, 0x6c)((void*)obj);
+
+  unsigned fl = sub->flags;
+  if ((fl & 0x10) != 0 && (fl & 0x20) == 0)
+    return 0;
+
+  float f3 = sub->f258;
+  float f2 = sub->f25c;
+  void* edi = (char*)sub + 0x34;
+  VtV_b172b0(edi, 0x68)(edi);
+
+  Vec3_b172b0* e = t->vec.begin;
+  float lax = e[6].x - o->x, lay = e[6].y - o->y, laz = e[6].z - o->z;
+  float lbx = e[8].x - o->x, lby = e[8].y - o->y, lbz = e[8].z - o->z;
+  double len1 = sqrt((double)lay * lay + ((double)laz * laz + (double)lax * lax));
+  double len2 = sqrt((double)lbx * lbx + ((double)lby * lby + (double)lbz * lbz));
+
+  bool hitA = ((double)f2 > len1) && ((float)len1 > f3);
+  bool hitB = ((double)f2 > len2) && ((float)len2 > f3);
+
+  if (hitA || hitB) {
+    float contact[3];
+    if (FUN_00b16520(edi, &e[6], &e[8], g_1567e1c, contact)) {
+      if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 1; }
+      return 1;
+    }
+    if (FUN_00b16520(edi, &e[8], &e[6], g_1567e1c, contact)) {
+      if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 2; }
+      return 1;
+    }
+    if (FUN_00b16520(edi, t, &e[7], g_1567e1c, contact)) {
+      if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 4; }
+      return 1;
+    }
+
+    float ox = o->x - t->f[0], oy = o->y - t->f[1], oz = o->z - t->f[2];
+    double dist = sqrt((double)ox * ox + ((double)oy * oy + (double)oz * oz));
+    if (dist < (double)f2 && (double)f3 < dist) {
+      float scaled[3];
+      scaled[0] = t->f[0] * g_13ef54c;
+      scaled[1] = t->f[1] * g_13ef54c;
+      scaled[2] = t->f[2] * g_13ef54c;
+      if (FUN_00b16520(edi, scaled, t, g_1567e1c, contact)) {
+        if (FUN_00b16520(edi, o, t, g_1567e1c, contact)) {
+          if (out) { out->p = *(Vec3_b172b0*)contact; out->type = 3; }
+          return 1;
+        }
+      }
+    }
+  }
+
+  return 0;
+}
 
 // @ 0x00b17c10
-void FUN_00b17c10_s00b172b0() {}
+char __cdecl FUN_00b17c10_s00b172b0(ToolShape* t, HitReport_b172b0* out)
+{
+  float cfg = *(float*)((char*)FUN_00bcebc0() + 8);
+  cPlanetModel* pm = PlanetModel();
+  float bound = pm->GetRadiusAt((const Vec3_b181d0*)t) + cfg;
+
+  double dx = (double)t->f[0];
+  double dy = (double)t->f[1];
+  double dz = (double)t->f[2];
+  do {
+    if (sqrt(dx * dx + dy * dy + dz * dz) >= (double)bound)
+      break;
+
+    if (t->vec.begin == t->vec.end)
+      t->FUN_00b172b0();
+
+    Vec3_b172b0* v = t->vec.begin;
+    double ax = (double)v[0].x - (double)v[8].x;
+    double az = (double)v[0].z - (double)v[8].z;
+    double ay = (double)v[0].y - (double)v[8].y;
+    t->radius = (float)(sqrt(ax * ax + az * az + ay * ay) * 0.5f);
+
+    if (t->obj1 == 0 && t->obj0 == 0)
+      FUN_00b175e0(t, (Vec3_b172b0*)t);
+
+    if (out) {
+      out->acc[0] = g_167bdb4;
+      out->acc[1] = g_167bdb8;
+      out->acc[2] = g_167bdbc;
+    }
+
+    if (t->obj1 != 0) {
+      cTribeLike_b172b0* obj = (cTribeLike_b172b0*)t->obj1;
+
+      MemberRange_b172b0* mem = obj->GetMembers();
+      for (int** it = mem->begin; it != mem->end; ++it) {
+        int m = (int)*it;
+        void* shape = m ? (void*)((char*)m + 0x34) : 0;
+        float local[3];
+        if (FUN_00b16620(t, shape, local)) {
+          if (!out) return 1;
+          PushHit_b172b0(out, shape, local);
+        }
+      }
+
+      MemberRange_b172b0* sub = obj->GetSubList();
+      for (int** it = sub->begin; it != sub->end; ++it) {
+        int e = (int)*it;
+        unsigned fl = *(unsigned*)((char*)e + 0xc0);
+        if ((fl & 0x10) != 0 && (fl & 0x20) == 0)
+          continue;
+        void* shape = (void*)((char*)e + 0x70);
+        float local[3];
+        if (FUN_00b16620(t, shape, local)) {
+          if (!out) return 1;
+          PushHit_b172b0(out, shape, local);
+        }
+      }
+    }
+
+    if (t->obj0 != 0) {
+      void* o0 = (void*)t->obj0;
+
+      void* x = VtP_b175e0(o0, 0xac)(o0);
+      void* shape = x ? (void*)((char*)x + 0x34) : 0;
+      {
+        float local[3];
+        if (FUN_00b16620(t, shape, local)) {
+          if (!out) return 1;
+          PushHit_b172b0(out, shape, local);
+        }
+      }
+
+      MemberRange_b172b0* list = (MemberRange_b172b0*)VtP_b175e0(o0, 0xbc)(o0);
+      for (int** it = list->begin; it != list->end; ++it) {
+        int m = (int)*it;
+        void* sh = m ? (void*)((char*)m + 0x34) : 0;
+        float local[3];
+        if (FUN_00b16620(t, sh, local)) {
+          if (!out) return 1;
+          PushHit_b172b0(out, sh, local);
+        }
+      }
+    }
+
+    {
+      cGameNounManager_b175e0* nm = (cGameNounManager_b175e0*)SP_NounManager();
+      NounRange_b175e0* r = nm->GetGameDataVector((void*)0xcd7d10, (void*)0xd3d420,
+                                           (void*)0xae72d0, (void*)0xb1e500,
+                                           (void*)0x18c6de8);
+      for (void** it = r->begin; it != r->end; ++it) {
+        int e = (int)*it;
+        void* shape = e ? (void*)((char*)e + 0x34) : 0;
+        float local[3];
+        if (FUN_00b16620(t, shape, local)) {
+          if (!out) return 1;
+          PushHit_b172b0(out, shape, local);
+        }
+      }
+    }
+  } while (0);
+
+  if (out != 0 && out->begin != out->end)
+    return 1;
+  return 0;
+}
 
 // @ 0x00b181d0
 bool WaterClearance(cBounds* o, float* out) {
@@ -1273,8 +2868,56 @@ bool __fastcall CheckPawnFlags(IObj* o, int edx, u8 flags) {
   return true;
 }
 
+// ---- items for PickPosition (0x00b19000) ----
+extern float gDefaultPos[3];  // 0x0167bea4
+struct cViewer_b19000 {
+    void GetCameraLocationInfo(Vec3* pos, int a, int b, int c);  // 0x007c3d30 (ret 0x10)
+};
+struct IViewerHolder_b19000 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void* GetViewer();
+};
+struct IAppB_b19000 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual IViewerHolder_b19000* Get50();
+};
+IAppB_b19000* __cdecl SPApp();  // 0x0067dd10
+
 // @ 0x00b19000
-Vec3* PickPosition(unsigned flags, Vec3* out) { return out; }
+Vec3* PickPosition(unsigned flags, Vec3* out) {
+  Vec3 pos;
+  pos.x = gDefaultPos[0];
+  pos.y = gDefaultPos[1];
+  pos.z = gDefaultPos[2];
+  cViewer_b19000* v = (cViewer_b19000*)SPApp()->Get50()->GetViewer();
+  if (v)
+    v->GetCameraLocationInfo(&pos, 0, 0, 0);
+  if (flags & 0x100) {
+    Vec3 res;
+    PlanetModel()->FindClosestWater(&pos, 100.0f, &res);
+    *out = res;
+    return out;
+  }
+  if (flags & 0x200) {
+    Vec3 res;
+    Vec3 buf;
+    int i = 0;
+    do {
+      res = *PlanetModel()->MakeRandomWorldPosition(&buf, &pos, 10.0f, 100.0f);
+      if (i++ >= 500)
+        break;
+    } while (PlanetModel()->Check(&res));
+    *out = res;
+    return out;
+  }
+  PlanetModel()->MakeRandomWorldPosition(out, &pos, 10.0f, 100.0f);
+  return out;
+}
 
 // @ 0x00b19180
 void __fastcall RegisterInputHandler(char* self) {
@@ -1297,8 +2940,90 @@ void __fastcall RegisterInputHandler(char* self) {
   }
 }
 
+// ---- supporting declarations for cInputHandler::OnKey (0x00b19290) ----
+struct cGameTimeManager {
+    void IncPauseGate(int gate);   // 0x00b32220
+    void DecPauseGate(int gate);   // 0x00b32250
+    int GetPauseGateCount(unsigned id);   // 0x00b320d0 (ret 4)
+    void TogglePauseGate(unsigned id);   // 0x00b32280 (ret 4)
+    char pad[0x48];
+    u8 mPaused;
+};
+cGameTimeManager* GameTimeManager();   // 0x00b3d380
+void __cdecl FUN_00b3d280();  // 0x00b3d280
+struct cAvatar { bool F(); void G(); };  // F 0x00ff6360, G 0x00ff62d0
+struct cNounManager { cAvatar* GetAvatar(); };  // 0x00b1fdb0
+cNounManager* __cdecl SpaceGameGet();  // 0x01002bd0
+struct IMovie {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void Fn9();
+};
+IMovie* __cdecl MovieSystem();  // 0x0067cb10
+extern signed char gNibbleTable[];  // 0x0145d1c4
+struct cNibbleHolder { char pad[0x50]; unsigned mBits; bool HasBits(); };
+struct cB3d410 { bool F(); bool G(); };  // F 0x00e36fa0, G 0x00e393b0
+cB3d410* __cdecl GetB3d410();  // 0x00b3d410
+struct cB3d4d0 {
+    bool F();  // 0x00ac80f0
+    void H();  // 0x00ad8f90
+    char pad[0x2b];
+    u8 mFlag2b;
+    int m2c;
+};
+cB3d4d0* __cdecl GetB3d4d0();  // 0x00b3d4d0
+struct cInputHandler_b19290 : IActor { char pad[0x110 - 4]; int m110; };
+
 // @ 0x00b19290
-bool OnKey_s00b19290(int key, int mod) { return false; }
+bool __fastcall OnKey_s00b19290(void* self, int key, int mod) {
+  FUN_00b3d280();
+  InputEvent ev;
+  Vec3 tmp;
+  GetRoot()->Get3c(&tmp, 0);
+  switch (key) {
+    case 0x50:
+    case 0xc0:
+      if (mod == 0 && ((cInputHandler_b19290*)self)->m110 <= 0) {
+        cGameTimeManager* gtm = GameTimeManager();
+        int n = gtm->GetPauseGateCount(0x4bf38a4);
+        if (n <= 0) {
+          u8 v = ~GameTimeManager()->mPaused & 1;
+          gAppProperties->SetBoolProperty(0x387d0a8, v);
+          cGameTimeManager* gtm2 = GameTimeManager();
+          gtm2->TogglePauseGate(0x4bf38a8);
+          return true;
+        }
+      }
+      break;
+    case 0x1b:
+      if (GetCurrentGameMode() == 0x1654c05) {
+        cAvatar* av = SpaceGameGet()->GetAvatar();
+        if (av && av->F())
+          av->G();
+        if (((cNibbleHolder*)SpaceGameGet())->HasBits())
+          return true;
+      }
+      if (GetB3d4d0()->m2c == 1)
+        return true;
+      if (GetB3d4d0()->m2c == 2) {
+        if (!GetB3d410()->G() && !GetB3d4d0()->mFlag2b)
+          GetB3d4d0()->H();
+        return true;
+      }
+      MovieSystem()->Fn9();
+      break;
+  }
+  IObj* e = GetRoot()->Get34();
+  ((IActor*)self)->Fn12(4, key, e, &tmp, PawnFlags(e), mod);
+  ev.key = key;
+  ev.e1 = 0;
+  ev.e0 = 0;
+  ev.a = 0;
+  ev.b = 0;
+  ev.mods = (u16)mod;
+  gMsgQueue.Post(&ev, 1);
+  return false;
+}
 
 // ---- functions migrated from s00b19440 ----
 // 0x00b19440: ported from slice s00b19440
@@ -1927,8 +3652,47 @@ bool __cdecl FUN_00b198f0(const char* lit, const string8_s00b19440* s) {
   return (n == (unsigned)(s->mpEnd - s->mpBegin)) && (memcmp(lit, s->mpBegin, n) == 0);
 }
 
+// ---- supporting types for StrTree::LowerBound (0x00b19cb0) ----
+struct RBNodeBase_s00b19cb0 {
+  RBNodeBase_s00b19cb0* mpNodeRight;   // +0
+  RBNodeBase_s00b19cb0* mpNodeLeft;    // +4
+  RBNodeBase_s00b19cb0* mpNodeParent;  // +8
+  char mColor;                         // +0xc
+};
+int __cdecl FUN_005f7870(const char* a, const char* b, unsigned n);  // 0x005f7870 (eastl::Compare)
+struct StrTree_s00b19cb0 { int mDummy; RBNodeBase_s00b19cb0 mAnchor; };
+
 // @ 0x00b19cb0
-bool LowerBound_s00b19cb0(void* out, const void* key) { return false; }
+RBNodeBase_s00b19cb0** __fastcall LowerBound_s00b19cb0(
+    void* self, RBNodeBase_s00b19cb0** out, const string8_s00b19440* key) {
+  StrTree_s00b19cb0* pSelf = (StrTree_s00b19cb0*)self;
+  RBNodeBase_s00b19cb0* anchor = &pSelf->mAnchor;
+  RBNodeBase_s00b19cb0* x = pSelf->mAnchor.mpNodeParent;
+  if (x == 0) {
+    *out = anchor;
+    return out;
+  }
+  const char* kBegin = key->mpBegin;
+  int kLen = (int)(key->mpEnd - kBegin);
+  RBNodeBase_s00b19cb0* y = anchor;
+  do {
+    const char* nBegin = *(const char**)((char*)x + 0x10);
+    int nLen = (int)(*(char**)((char*)x + 0x14) - nBegin);
+    int minLen = nLen < kLen ? nLen : kLen;
+    int r = FUN_005f7870(nBegin, kBegin, (unsigned)minLen);
+    if (r == 0) {
+      if (nLen < kLen) x = x->mpNodeRight;
+      else { y = x; x = x->mpNodeLeft; }
+    } else if (r < 0) {
+      x = x->mpNodeRight;
+    } else {
+      y = x;
+      x = x->mpNodeLeft;
+    }
+  } while (x != 0);
+  *out = y;
+  return out;
+}
 
 // 0x00b1a290: ported from slice s00b19440
 // ---------------------------------------------------------------------------
@@ -2268,6 +4032,7 @@ struct IntVecMap {
   int mDummy;
   IntVecNode* __thiscall DoCreateNodeCopy(const IntVecNode* src, IntVecNode* parent);  // 0x00b1aca0
   IntVecNode* DoCopySubtree(const IntVecNode* src, IntVecNode* dest);                   // 0x00b1b6c0
+  IntVecNode* IntVecDoCopySubtree_s00b1b6c0(const IntVecNode* src, IntVecNode* dest);
   void DoNuke(IntVecNode* pNode);                                                       // 0x00b1b830
 };
 
@@ -2284,20 +4049,356 @@ IntVecNode* IntVecMap::DoCreateNodeCopy(const IntVecNode* src, IntVecNode* paren
 }
 // ---- items of slice s00b1a7b0 end ----
 
+// ---- supporting types for IntStringMap::DoCopySubtree (0x00b1aa50) ----
+struct RBNodeBase {
+  RBNodeBase* mpNodeRight;   // +0
+  RBNodeBase* mpNodeLeft;    // +4
+  RBNodeBase* mpNodeParent;  // +8
+  char mColor;               // +0xc
+};
+struct IntStringNode : RBNodeBase {  // map<int, string8>, node size 0x24
+  int first;                         // +0x10
+  string8_s00b1a7b0 second;           // +0x14
+  char pad[4];
+};
+struct IntStringMap {
+  int mDummy;
+  IntStringNode* __thiscall DoCreateNodeCopy(const IntStringNode* src, IntStringNode* parent);  // 0x00b1a5a0
+  IntStringNode* DoCopySubtree(const IntStringNode* src, IntStringNode* dest);  // 0x00b1aa50
+};
+
 // @ 0x00b1aa50
-void DoCopySubtree_s00b1aa50(void* self, const void* src, void* parent) {}
+IntStringNode* IntStringMap::DoCopySubtree(const IntStringNode* pNodeSource, IntStringNode* pNodeDest) {
+  IntStringNode* pNewNodeRoot = DoCreateNodeCopy(pNodeSource, pNodeDest);
+  if (pNodeSource->mpNodeRight)
+    pNewNodeRoot->mpNodeRight = DoCopySubtree((const IntStringNode*)pNodeSource->mpNodeRight, pNewNodeRoot);
+  pNodeDest = pNewNodeRoot;
+  pNodeSource = (const IntStringNode*)pNodeSource->mpNodeLeft;
+  while (pNodeSource) {
+    IntStringNode* pNewNode = (IntStringNode*)SPORE_ALLOC(0x24);
+    if (&pNewNode->first) {
+      pNewNode->first = pNodeSource->first;
+      new (&pNewNode->second) string8_s00b1a7b0(pNodeSource->second.mpBegin, pNodeSource->second.mpEnd);
+    }
+    pNewNode->mpNodeRight = 0;
+    pNewNode->mpNodeLeft = 0;
+    pNewNode->mpNodeParent = pNodeDest;
+    pNewNode->mColor = pNodeSource->mColor;
+    pNodeDest->mpNodeLeft = pNewNode;
+    if (pNodeSource->mpNodeRight)
+      pNewNode->mpNodeRight = DoCopySubtree((const IntStringNode*)pNodeSource->mpNodeRight, pNewNode);
+    pNodeDest = pNewNode;
+    pNodeSource = (const IntStringNode*)pNodeSource->mpNodeLeft;
+  }
+  return pNewNodeRoot;
+}
+
+// supporting types for StrMap::insert (0x00b1aba0)
+struct string8 { char* mpBegin; char* mpEnd; char* mpCapacity; };
+struct StrKeyedValue { string8 first; };
+struct StrNode : RBNodeBase { string8 key; };
+struct Iter { RBNodeBase* mpNode; };
+struct InsertResult { RBNodeBase* first; bool second; };
+extern RBNodeBase* __cdecl RBTreeDecrement(RBNodeBase* p);          // 0x009215c0
+extern bool __cdecl StringLess(const string8* a, const string8* b);  // 0x00812210
+template <typename T> inline const T& MinRef(const T& a, const T& b) { return a < b ? a : b; }
+struct StrMap {
+  int mDummy;
+  RBNodeBase mAnchor;
+  unsigned mnSize;
+  Iter __thiscall DoInsertValueImpl(RBNodeBase* pParent, const StrKeyedValue& value, bool bForceToLeft);  // 0x00b1a600
+  InsertResult StrMapInsert_s00b1aba0(const StrKeyedValue& value, int hint);
+};
 
 // @ 0x00b1aba0
-void StrMapInsert_s00b1aba0(void* self, const void* v, int hint) {}
+InsertResult StrMap::StrMapInsert_s00b1aba0(const StrKeyedValue& value, int hint) {
+  InsertResult result;
+  StrNode* pCurrent = (StrNode*)mAnchor.mpNodeParent;
+  RBNodeBase* pLowerBound = &mAnchor;
+  bool bValueLessThanNode = true;
+  if (pCurrent) {
+    const char* kb = value.first.mpBegin;
+    int kLen = (int)(value.first.mpEnd - value.first.mpBegin);
+    do {
+      int nLen = (int)(pCurrent->key.mpEnd - pCurrent->key.mpBegin);
+      int minLen = MinRef(nLen, kLen);
+      int n = FUN_005f7870(kb, pCurrent->key.mpBegin, minLen);
+      if (!n) {
+        if (kLen < nLen) n = -1;
+        else n = kLen > nLen ? 1 : 0;
+      }
+      bValueLessThanNode = n < 0;
+      pLowerBound = pCurrent;
+      if (bValueLessThanNode) pCurrent = (StrNode*)pCurrent->mpNodeLeft;
+      else pCurrent = (StrNode*)pCurrent->mpNodeRight;
+    } while (pCurrent);
+  }
+  RBNodeBase* pParent = pLowerBound;
+  if (bValueLessThanNode) {
+    if (pLowerBound != mAnchor.mpNodeLeft) {
+      pLowerBound = RBTreeDecrement(pLowerBound);
+    } else {
+      Iter i = DoInsertValueImpl(pParent, value, false);
+      result.first = i.mpNode;
+      result.second = true;
+      return result;
+    }
+  }
+  if (StringLess(&((StrNode*)pLowerBound)->key, &value.first)) {
+    Iter i = DoInsertValueImpl(pParent, value, false);
+    result.first = i.mpNode;
+    result.second = true;
+    return result;
+  }
+  result.first = pLowerBound;
+  result.second = false;
+  return result;
+}
+
+// supporting types for FindClosestGameData (0x00b1add0)
+struct IPositionComponent {
+  virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4(); virtual void p5();
+  virtual void p6(); virtual void p7(); virtual void p8(); virtual void p9(); virtual void p10();
+  virtual const float* GetPosition();  // +0x2c
+};
+struct IGameData {
+  virtual void p0(); virtual void p1(); virtual void p2();
+  virtual IPositionComponent* QueryInterface(unsigned id);  // +0xc
+};
+struct GameDataPtrVec { IGameData** mpBegin; IGameData** mpEnd; IGameData** mpCapacity; };
+struct GameDataVector { int pad; GameDataPtrVec vec; };
+struct cTerrainCameraController { const float* __thiscall GetAnchorDirection1();  // 0x00b10260
+};
+struct cGameNounManager_s00b1add0 {
+  GameDataVector* __thiscall FUN_00b21340(void (*fa)(), void (*fb)(), void (*fc)(), void (*fd)(), int kind);  // 0x00b21340
+};
+cTerrainCameraController* GetTerrainCameraController();  // 0x00b3d280
+cGameNounManager_s00b1add0* NounManager();                         // 0x00b3d300
+bool __cdecl GameDataMatches(IGameData* obj, int flags);  // 0x00b18f90 (ecx = obj)
+void FUN_00cd7d10(); void FUN_00d3d420(); void FUN_00b1a4c0(); void FUN_00b1e520();
 
 // @ 0x00b1add0
-void* FindClosestGameData_s00b1add0(unsigned key, int flags) { return 0; }
+void* FindClosestGameData_s00b1add0(unsigned key, int flags) {
+  const float* a = GetTerrainCameraController()->GetAnchorDirection1();
+  float ax = a[0], ay = a[1], az = a[2];
+  IGameData* best = 0;
+  float bestD = 0.0f;
+  GameDataPtrVec* v = &NounManager()->FUN_00b21340(
+      FUN_00cd7d10, FUN_00d3d420, FUN_00b1a4c0, FUN_00b1e520, (int)key)->vec;
+  unsigned n = (unsigned)(v->mpEnd - v->mpBegin);
+  for (unsigned i = 0; i < n; i++) {
+    if (GameDataMatches(v->mpBegin[i], flags)) {
+      IGameData* obj = v->mpBegin[i];
+      IPositionComponent* comp = obj ? obj->QueryInterface(0x1186577) : 0;
+      float d = 3.4028234663852886e+38f;
+      if (comp) {
+        const float* p = comp->GetPosition();
+        float dy = p[1] - ay;
+        float dx = p[0] - ax;
+        float dz = p[2] - az;
+        d = dz * dz + dy * dy + dx * dx;
+      }
+      if (!best || bestD > d) {
+        best = v->mpBegin[i];
+        bestD = d;
+      }
+    }
+  }
+  return best;
+}
+
+// ---- supporting types for OnInputMessage (0x00b1af20) ----
+#define PVMF(n) virtual void pvm_##n();
+struct Variant_s00b1af20 {
+  char data[16];     // +0
+  uint16_t flags;    // +0x10
+  uint16_t typeId;   // +0x12
+  Variant_s00b1af20& __thiscall operator=(const Variant_s00b1af20& rhs);  // 0x00542b80
+  void __thiscall Destruct(bool b);                   // 0x0093db80
+};
+struct IMsgArgs_s00b1af20 {
+  PVMF(0) PVMF(1) PVMF(2) PVMF(3)
+  virtual unsigned Count();                      // +0x10
+  PVMF(5) PVMF(6)
+  virtual const Variant_s00b1af20& Get(unsigned i);    // +0x1c
+};
+struct IMsgTarget_s00b1af20 {
+  PVMF(0) PVMF(1) PVMF(2) PVMF(3) PVMF(4) PVMF(5) PVMF(6) PVMF(7) PVMF(8) PVMF(9) PVMF(10)
+  virtual void Reset(int a);                     // +0x2c
+};
+struct IMessage_s00b1af20 {
+  PVMF(0) PVMF(1) PVMF(2) PVMF(3)
+  virtual IMsgArgs_s00b1af20* GetArgs();         // +0x10
+  virtual IMsgTarget_s00b1af20* GetTarget();     // +0x14
+};
+struct ITerrainSource_s00b1af20 {
+  PVMF(0) PVMF(1) PVMF(2) PVMF(3) PVMF(4) PVMF(5) PVMF(6) PVMF(7) PVMF(8) PVMF(9)
+  PVMF(10) PVMF(11) PVMF(12) PVMF(13) PVMF(14)
+  virtual void GetPosition(Vec3* out, int a);    // +0x3c
+};
+struct ITerrainCursor_s00b1af20 {
+  PVMF(0) PVMF(1) PVMF(2) PVMF(3) PVMF(4) PVMF(5) PVMF(6) PVMF(7)
+  PVMF(8) PVMF(9) PVMF(10) PVMF(11) PVMF(12) PVMF(13)
+  virtual void WorldToTerrain(Vec3* p);          // +0x38
+};
+struct cTerrainCursor_s00b1af20 { char pad[0x34]; ITerrainCursor_s00b1af20 mCursor; };
+struct cTribeInputStrategy_s00b1af20 { void FUN_00cd0aa0(); };  // 0x00cd0aa0
+struct cTribeModeStrategy_s00b1af20 {
+  PVMF(0) PVMF(1) PVMF(2) PVMF(3) PVMF(4) PVMF(5) PVMF(6) PVMF(7)
+  PVMF(8) PVMF(9) PVMF(10) PVMF(11) PVMF(12) PVMF(13) PVMF(14) PVMF(15)
+  PVMF(16) PVMF(17) PVMF(18) PVMF(19) PVMF(20) PVMF(21) PVMF(22) PVMF(23)
+  PVMF(24) PVMF(25) PVMF(26) PVMF(27)
+  virtual cTribeInputStrategy_s00b1af20* GetInputStrategy(IGameData* obj);  // +0x70
+};
+struct cCameraCtl_s00b1af20 { void __thiscall FUN_00b13bb0(Vec3* p, int a); };  // 0x00b13bb0
+struct cInputOwner_s00b1af20 {
+  PVMF(0) PVMF(1) PVMF(2) PVMF(3) PVMF(4) PVMF(5) PVMF(6) PVMF(7) PVMF(8) PVMF(9) PVMF(10) PVMF(11)
+  virtual void OnInput(unsigned ev, int v, IGameData* obj, const Vec3* pos, unsigned objFlags, unsigned keyMod);  // +0x30
+};
+struct cInputHandler_s00b1af20 {  // lives at cInputOwner + 8
+  virtual void h0();
+  bool OnInputMessage_s00b1af20(unsigned msgID, IMessage_s00b1af20* msg);  // 0x00b1af20
+};
+ITerrainSource_s00b1af20* GetTerrainSource();          // 0x00b3d240
+void* __cdecl GetUniverseContext();                    // 0x01021080
+const Vec3* __cdecl FUN_00b19000();                    // 0x00b19000
+int __cdecl FUN_00b19a90(const string8_s00b19440* s);  // 0x00b19a90
+unsigned __cdecl FUN_00b19a50(const string8_s00b19440* s);  // 0x00b19a50
+int __cdecl FUN_00b1a250(const string8_s00b19440* s);  // 0x00b1a250
+int __cdecl FUN_00b19ef0(const string8_s00b19440* s);  // 0x00b19ef0
+int __cdecl FUN_00b1a290(const string8_s00b19440* s);  // 0x00b1a290
+unsigned __cdecl FUN_00b19ad0(const string8_s00b19440* s);  // 0x00b19ad0
+cTribeModeStrategy_s00b1af20* __cdecl FUN_00cd40b0();  // 0x00cd40b0
+extern "C" int __cdecl sscanf(const char*, const char*, ...);
 
 // @ 0x00b1af20
-void OnInputMessage_s00b1af20(int id, void* value) {}
+bool cInputHandler_s00b1af20::OnInputMessage_s00b1af20(unsigned msgID, IMessage_s00b1af20* msg) {
+  if (msgID != 0x2168a93) return true;
+  IMsgTarget_s00b1af20* target = msg->GetTarget();
+  IMsgArgs_s00b1af20* args = msg->GetArgs();
+  target->Reset(0);
+  unsigned n = args->Count();
+  unsigned eventId = 0xc;
+  unsigned objFlags = 0, keyMod = 0;
+  int nValue = 0;
+  int objectKey = 0;
+  IGameData* obj = 0;
+  Vec3 pos;
+  GetTerrainSource()->GetPosition(&pos, 0);
+  bool havePos = false;
+  if (n != 0) {
+    for (unsigned i = 0; i < n; i++) {
+      Variant_s00b1af20 v;
+      v.typeId = 0x12;
+      v.flags = 0xb;
+      v = args->Get(i);
+      const string8_s00b1a7b0* s;
+      if (v.typeId == 0x12 || v.typeId == 0x10) {
+        if (v.flags & 0x30) s = *(string8_s00b1a7b0**)v.data;
+        else s = (const string8_s00b1a7b0*)((-(unsigned)(v.typeId != 0)) & (unsigned)&v);
+      } else {
+        static string8_s00b1a7b0 sEmpty;
+        s = &sEmpty;
+      }
+      string8_s00b1a7b0 text(s->mpBegin, s->mpEnd);
+      if (v.flags & 4) v.Destruct(false);
+      const char* p = text.mpBegin;
+      bool foundColon = false;
+      for (; p != text.mpEnd; ++p) {
+        const char* q = ":";
+        do {
+          if (*p == *q) { foundColon = true; break; }
+          ++q;
+        } while (q != ":" + 1);
+        if (foundColon) break;
+      }
+      if (foundColon) {
+        int idx = (int)(p - text.mpBegin);
+        if (idx != -1) {
+          string8_s00b1a7b0 key = text.substr(0, idx);
+          string8_s00b1a7b0 val = text.substr(idx + 1, (unsigned)(text.mpEnd - text.mpBegin));
+          if (FUN_00b198f0("TerrainPos", (const string8_s00b19440*)&key)) {
+            float x, y, z;
+            sscanf(val.mpBegin, "%f,%f,%f", &x, &y, &z);
+            pos.x = x; pos.y = y; pos.z = z;
+          } else if (FUN_00b198f0("Event", (const string8_s00b19440*)&key)) {
+            eventId = FUN_00b19a90((const string8_s00b19440*)&val);
+          } else if (FUN_00b198f0("KeyMod", (const string8_s00b19440*)&key)) {
+            keyMod |= FUN_00b19a50((const string8_s00b19440*)&val);
+          } else if (FUN_00b198f0("Value", (const string8_s00b19440*)&key)) {
+            if (eventId == 9) nValue = FUN_00b1a250((const string8_s00b19440*)&val);
+            else nValue = FUN_00b19ef0((const string8_s00b19440*)&val);
+          } else if (FUN_00b198f0("Object", (const string8_s00b19440*)&key)) {
+            objectKey = FUN_00b1a290((const string8_s00b19440*)&val);
+          } else if (FUN_00b198f0("ObjectFlag", (const string8_s00b19440*)&key)) {
+            objFlags |= FUN_00b19ad0((const string8_s00b19440*)&val);
+          }
+        }
+      }
+    }
+    if (objectKey != 0) {
+      obj = (IGameData*)FindClosestGameData_s00b1add0(objectKey, objFlags);
+      if (!obj) return true;
+      IPositionComponent* comp = obj->QueryInterface(0x1186577);
+      const float* pp = comp->GetPosition();
+      Vec3 world;
+      world.x = pp[0]; world.y = pp[1]; world.z = pp[2];
+      ((cTerrainCursor_s00b1af20*)GetGameTerrainCursor())->mCursor.WorldToTerrain(&world);
+      if (GetTerrainCameraController() != 0) {
+        ((cCameraCtl_s00b1af20*)GetTerrainCameraController())->FUN_00b13bb0(&world, 0);
+      }
+      havePos = true;
+    }
+  }
+  if (!havePos) {
+    if (!GetUniverseContext()) {
+      const Vec3* d = FUN_00b19000();
+      pos.x = d->x; pos.y = d->y; pos.z = d->z;
+    }
+  }
+  if (eventId != 0xc) {
+    cInputOwner_s00b1af20* owner = (cInputOwner_s00b1af20*)((char*)this - 8);
+    owner->OnInput(eventId, nValue, obj, &pos, objFlags, keyMod);
+    if (GetCurrentGameMode() == 0x1654c02) {
+      FUN_00cd40b0()->GetInputStrategy(obj)->FUN_00cd0aa0();
+    }
+  }
+  return true;
+}
 
 // @ 0x00b1b6c0
-void IntVecDoCopySubtree_s00b1b6c0(void* self, const void* src, void* parent) {}
+IntVecNode* IntVecMap::IntVecDoCopySubtree_s00b1b6c0(const IntVecNode* pNodeSource, IntVecNode* pNodeDest) {
+  IntVecNode* pNewNodeRoot = DoCreateNodeCopy(pNodeSource, pNodeDest);
+  if (pNodeSource->mpNodeRight)
+    pNewNodeRoot->mpNodeRight = IntVecDoCopySubtree_s00b1b6c0((const IntVecNode*)pNodeSource->mpNodeRight, pNewNodeRoot);
+  pNodeDest = pNewNodeRoot;
+  pNodeSource = (const IntVecNode*)pNodeSource->mpNodeLeft;
+  while (pNodeSource) {
+    IntVecNode* pNewNode = (IntVecNode*)SPORE_ALLOC(0x28);
+    if (&pNewNode->first) {
+      pNewNode->first = pNodeSource->first;
+      unsigned n = (unsigned)(pNodeSource->second.mpEnd - pNodeSource->second.mpBegin);
+      Elem38* data = n ? (Elem38*)SPORE_ALLOC(n * sizeof(Elem38)) : 0;
+      pNewNode->second.mpBegin = data;
+      pNewNode->second.mpEnd = data;
+      pNewNode->second.mpCapacity = data + n;
+      Elem38* dst = data;
+      for (Elem38* p = pNodeSource->second.mpBegin; p != pNodeSource->second.mpEnd; ++p, ++dst)
+        if (dst) new (dst) Elem38(*p);
+      pNewNode->second.mpEnd = dst;
+    }
+    pNewNode->mpNodeRight = 0;
+    pNewNode->mpNodeLeft = 0;
+    pNewNode->mpNodeParent = pNodeDest;
+    pNewNode->mColor = pNodeSource->mColor;
+    pNodeDest->mpNodeLeft = pNewNode;
+    if (pNodeSource->mpNodeRight)
+      pNewNode->mpNodeRight = IntVecDoCopySubtree_s00b1b6c0((const IntVecNode*)pNodeSource->mpNodeRight, pNewNode);
+    pNodeDest = pNewNode;
+    pNodeSource = (const IntVecNode*)pNodeSource->mpNodeLeft;
+  }
+  return pNewNodeRoot;
+}
 
 // @ 0x00b1b830
 void IntVecMap::DoNuke(IntVecNode* pNode) {
@@ -2314,14 +4415,10 @@ void IntVecMap::DoNuke(IntVecNode* pNode) {
 }
 
 // ---- functions migrated from s00b1b980 ----
-// @ 0x00b1b980
-void* DoInsertValueHint_s00b1b980(void* self, void* pos, const void* value) { return 0; }
+// (DoInsertValueHint_s00b1b980 and BeforeLeafInsert_s00b1ba90 are defined below, after the
+//  slice s00b1b980 support types they use.)
 
-// @ 0x00b1ba90
-void BeforeLeafInsert_s00b1ba90(void* self, void* node) {}
-
-// @ 0x00b1bb40
-void UpdateEditedScript_s00b1bb40(void* self) {}
+// UpdateEditedScript (0x00b1bb40) is defined below, after cStateMachineHost is complete.
 
 // ---- items of slice s00b1b980 begin ----
 // ------------------------------------------------------------------ basic_string<char>
@@ -2372,7 +4469,7 @@ struct Elem38_s00b1b980 {
   int value28;               // +0x28  6 / 8 / 10 / 11
   int field2c;               // +0x2c
   int field30;               // +0x30
-  int field34;               // +0x34
+  uint32_t field34;          // +0x34 (unsigned: the updater converts it to float with the 2^32 trick)
   Elem38_s00b1b980() {}
   Elem38_s00b1b980(const Elem38_s00b1b980& o);                 // 0x00b1a0f0
   Elem38_s00b1b980& operator=(const Elem38_s00b1b980& o);      // 0x00b19d40
@@ -2435,13 +4532,14 @@ extern RBNodeBase_s00b1b980* RBTreeIncrement(RBNodeBase_s00b1b980* p);          
 // ---- map<int,string>
 struct IntStrPair_s00b1b980 { int first; string8_s00b1b980 second; };
 // pair<int,string> constructor: copies the default string into the pair's second member
-struct String4_s00b1b980 { __declspec(noinline) void* ctor(void* key, void* def); };  // 0x00b209f0
+struct String4 { __declspec(noinline) void* ctor(void* key, void* def); };  // 0x00b209f0
 struct IntStrMap_s00b1b980 {
   char pad[4];
   RBNodeBase_s00b1b980 mAnchor;  // +4
   unsigned mnSize;     // +0x14
   char mAllocator[4];  // +0x18  stateless eastl::allocator (never written)
   __declspec(noinline) string8_s00b1b980* Index(const int& key);                    // 0x00b1ba90
+  string8_s00b1b980* BeforeLeafInsert_s00b1ba90(const int& key);
   string8_s00b1b980* operator[](const int& key) { return Index(key); }
   // 0x00b1ad00; the trailing slot is an unused flag argument that the original fills with the
   // caller's (dead) key-pointer stack slot, so callers pass that value through
@@ -2496,6 +4594,7 @@ struct StrIntMap {
   __declspec(noinline) int* Index(const string8_s00b1b980& key);                                // 0x00b1c220
   int* operator[](const string8_s00b1b980& key) { return Index(key); }
   StrIntIter_s00b1b980 DoInsertValueHint(StrIntIter_s00b1b980 position, const StrIntPair_s00b1b980& value, StrIntTrueType_s00b1b980);   // 0x00b1b980 (DoInsertValue)
+  StrIntIter_s00b1b980 DoInsertValueHint_s00b1b980(StrIntIter_s00b1b980 position, const StrIntPair_s00b1b980& value, StrIntTrueType_s00b1b980);
   StrIntIter_s00b1b980 DoInsertNode(RBNodeBase_s00b1b980* pParent, const StrIntPair_s00b1b980& value, bool bForceToLeft);   // 0x00b1a600 (DoInsertValueImpl)
   StrIntResult_s00b1b980 DoInsertUnique(const StrIntPair_s00b1b980& value, StrIntTrueType_s00b1b980);                     // 0x00b1aba0 (DoInsertValue)
 };
@@ -2592,11 +4691,7 @@ struct TransitionConfigList_s00b1b980 {
 };
 
 // A refcount-header vector with trivial elements (only its allocation is released on teardown).
-struct PodVector_s00b1b980 {
-  void* mpBegin;
-  void* mpEnd;
-  void* mpCapacity;
-};
+typedef SPVector<unsigned int> PodVector_s00b1b980;
 
 struct Stopwatch_s00b1b980 {
   unsigned __int64 mnStartTime;        // +0x00
@@ -2618,6 +4713,71 @@ struct Stopwatch_s00b1b980 {
   }
 };
 extern Stopwatch_s00b1b980 gBrushStopwatch;  // 0x0167c280
+
+// ---- the edited-script updater's collaborators (0x00b1bb40) ----
+extern unsigned char g_0167be90;   // 0x0167be90: nonzero while the updater runs
+extern int g_0167be8c;             // 0x0167be8c: the record that was applied
+extern float g_013f5c8c;           // 0x013f5c8c: seconds per tick (1/120)
+extern int g_015d1160;             // 0x015d1160: fallback for a non-integer property value
+extern void* FUN_006895b0();       // 0x006895b0: script property services singleton
+
+namespace EA {
+struct Variant_s00b1bb40 {          // 16-byte inline payload followed by the flag/type words
+  unsigned int value0;              // +0x00 inline int, or a pointer when mFlags & 0x30
+  unsigned int value1;              // +0x04
+  unsigned int value2;              // +0x08
+  unsigned int value3;              // +0x0c
+  unsigned short mFlags;            // +0x10
+  unsigned short mTypeId;           // +0x12
+  bool Construct(unsigned short type, unsigned short flags, const void* src, unsigned int width,
+                 unsigned int isAtomic);           // 0x0093dd80
+  void Destruct(char bFree);                       // 0x0093db80
+};
+}
+
+struct IPropertyTarget {            // what a record's object id is resolved against
+  virtual void v0();
+  virtual void v4();
+  virtual void v8();
+  virtual int v0c(int objectId);    // +0x0c nonzero when the object exists
+};
+
+struct PropBag {                    // a property bag handed out by the services
+  virtual void v0();
+  virtual void v4();                                        // +0x04 release
+  virtual void v8();
+  virtual void vc();
+  virtual void v10();
+  virtual void v14(int keep);                               // +0x14 commit
+  virtual void v18(int id);
+  virtual const EA::Variant_s00b1bb40* GetProp(int id);               // +0x1c
+  virtual void SetProp(int id, const EA::Variant_s00b1bb40* value);   // +0x20
+};
+
+struct ScriptServices {             // the services singleton (0x006895b0)
+  virtual void v0();
+  virtual void v4();
+  virtual void v8();
+  virtual void vc();
+  virtual void v10();
+  virtual void v14();
+  virtual void v18(PropBag** out);                          // +0x18 hand out a bag
+  virtual void v1c();
+  virtual void v20();
+  virtual void v24();
+  virtual void v28();
+  virtual void v2c();
+  virtual void v30();
+  virtual void v34();
+  virtual void v38();
+  virtual void v3c();
+  virtual void v40();
+  virtual void v44();
+  virtual void v48();
+  virtual void v4c();
+  virtual void v50();
+  virtual void v54(int a, PropBag* b, PropBag* c);          // +0x54 apply the edit
+};
 
 struct cStateMachineHost {
   void** mpVftable;                    // +0x00
@@ -2647,11 +4807,212 @@ struct cStateMachineHost {
   void DeclareState(int index, const char* name);          // 0x00b1c080
   void virtual6(int a, int b, int c, int d, int e, int f); // 0x00b1c540
   void SetupTransitions(int a);                            // 0x00b1c630
+  bool UpdateEditedScript(Elem38Vector_s00b1b980* recs, int type, int val, IPropertyTarget* obj,
+                          const int* vec3, unsigned mask, unsigned flags);  // 0x00b1bb40
 };
 
 typedef char cStateMachineHost_size_check[sizeof(cStateMachineHost) == 0x190 ? 1 : -1];
 
+// @ 0x00b1bb40
+bool cStateMachineHost::UpdateEditedScript(Elem38Vector_s00b1b980* recs, int type, int val, IPropertyTarget* obj,
+                                           const int* vec3, unsigned mask, unsigned flags) {
+  g_0167be90 = 1;
+  int count = (int)((char*)recs->mpEnd - (char*)recs->mpBegin) / 0x38;
+  if (count == 0) {
+    g_0167be90 = 0;
+    return false;
+  }
+  Elem38_s00b1b980* rec;
+  unsigned int i = 0;
+  for (;;) {
+    rec = recs->mpBegin + i;
+    bool match = type == rec->value28 &&
+                 (((flags | 0x40) & rec->field2c) == rec->field2c || rec->field2c == 0x3ff) &&
+                 (rec->field30 & mask) == rec->field30 &&
+                 !((rec->field2c & 0x40) && (flags & 0x40));
+    if (rec->value20 != -1) {
+      // the object lookup runs whether or not the rest of the record matched
+      bool found = obj ? obj->v0c(rec->value20) != 0 : rec->value20 == 0;
+      match = match && found;
+    }
+    if (match && (rec->value1c == -1 || val == rec->value1c)) break;
+    ++i;
+    if (i >= (unsigned int)count) {   // the original scans with an unsigned index
+      g_0167be90 = 0;
+      return false;
+    }
+  }
+
+  if (rec->field34) mFloat70 = (float)rec->field34;
+  int value18 = rec->value18;
+  if (rec->value28 == 9 && value18 == -1) value18 = val;
+  int pending = 0;
+  if (rec->value28 == 10 || rec->value28 == 11) pending = rec->value28;
+  float fvec[3] = {0.0f, 0.0f, 0.0f};
+  if (rec->value28 == 8) {
+    float ticks = (float)val;                 // seconds: the value in ticks scaled to the frame time
+    fvec[2] = ticks * g_013f5c8c;
+  }
+
+  ScriptServices* services = (ScriptServices*)FUN_006895b0();
+  PropBag* primary;
+  services->v18(&primary);
+  EA::Variant_s00b1bb40 v;
+  v.mFlags = 0;
+  v.mTypeId = 0;
+  v.Construct(0x11, 0x29, obj, 4, 1);      // the edited object itself
+  primary->SetProp(0, &v);
+  if (v.mFlags & 4) v.Destruct(false);
+
+  v.value0 = (unsigned)value18;            // the record's value
+  v.mFlags = 0;
+  v.mTypeId = 0xa;
+  primary->SetProp(1, &v);
+  if (v.mFlags & 4) v.Destruct(false);
+
+  v.value0 = (unsigned)pending;            // the pending state / event
+  v.mFlags = 0;
+  v.mTypeId = 0xa;
+  primary->SetProp(2, &v);
+  if (v.mFlags & 4) v.Destruct(false);
+
+  v.value0 = (unsigned)vec3[0];            // the target position
+  v.value1 = (unsigned)vec3[1];
+  v.value2 = (unsigned)vec3[2];
+  v.mFlags = 0;
+  v.mTypeId = 0x31;
+  primary->SetProp(3, &v);
+  if (v.mFlags & 4) v.Destruct(false);
+
+  memcpy(&v.value0, fvec, sizeof(fvec));   // the extra vector
+  v.mFlags = 0;
+  v.mTypeId = 0x31;
+  primary->SetProp(4, &v);
+  if (v.mFlags & 4) v.Destruct(false);
+
+  PropBag* secondary;
+  services->v18(&secondary);
+  v.value0 = 0;
+  v.mFlags = 0;
+  v.mTypeId = 9;
+  secondary->SetProp(0, &v);
+  if (v.mFlags & 4) v.Destruct(false);
+
+  services->v54(rec->state, primary, secondary);
+
+  // the applied edit reports the state id to switch to
+  const EA::Variant_s00b1bb40* r = secondary->GetProp(0);
+  int mode;
+  if (!r) {
+    mode = 0;
+  } else {
+    const int* pMode;
+    if (r->mTypeId == 9 || r->mTypeId == 0x10)
+      pMode = (r->mFlags & 0x30) ? (const int*)r->value0 : (const int*)&r->value0;
+    else
+      pMode = &g_015d1160;
+    mode = *pMode;
+  }
+
+  primary->v14(0);
+  secondary->v14(0);
+  primary->v4();
+  secondary->v4();
+
+  int value = mStateId;
+  if (mode == 1) {
+    // drop the whole id stack (the original clears it through a zero-length copy)
+    volatile unsigned nothing = 0;
+    memcpy(mPodVector.mpBegin, mPodVector.mpEnd, nothing);
+    mPodVector.mpEnd = mPodVector.mpBegin;
+    value = mField64;
+  } else if (mode == 0) {
+    if (rec->field10 == -3) {
+      value = (int)*--mPodVector.mpEnd;
+    } else if (rec->field10 != -2) {
+      value = rec->field10;
+    }
+  }
+
+  if (mStateId != value) {
+    if (rec->flag24) {
+      if (mPodVector.mpEnd >= mPodVector.mpCapacity) {
+        mPodVector.DoInsertValueI(mPodVector.mpEnd, (const unsigned int&)mStateId);
+      } else {
+        unsigned int* slot = mPodVector.mpEnd++;
+        if (slot) *slot = (unsigned int)mStateId;
+      }
+    }
+    // name of the state being left: copied once, then released (nothing reads the copy)
+    string8_s00b1b980* s = mMaps.str.Index(mStateId);
+    unsigned int n = (unsigned int)(s->mpEnd - s->mpBegin);
+    char* buf;
+    char* cap;
+    if (n + 1 > 1) {
+      buf = (char*)SPORE_ALLOC(n + 1);
+      cap = buf + n + 1;
+    } else {
+      buf = gEmptyString;
+      cap = gEmptyString + 1;
+    }
+    memcpy(buf, s->mpBegin, n);
+    buf[n] = 0;
+    mStateId = value;
+    if (cap - buf > 1 && buf) delete[] buf;
+  }
+  g_0167be8c = (int)rec;
+  g_0167be90 = 0;
+  return true;
+}
+
 // ---- items of slice s00b1b980 end ----
+
+// @ 0x00b1ba90
+string8_s00b1b980* IntStrMap_s00b1b980::BeforeLeafInsert_s00b1ba90(const int& key) {
+  IntStrNode_s00b1b980* pCurrent = (IntStrNode_s00b1b980*)mAnchor.mpNodeParent;
+  RBNodeBase_s00b1b980* pLowerBound = &mAnchor;
+  if (pCurrent) {
+    do {
+      if ((unsigned)pCurrent->first < (unsigned)key) pCurrent = (IntStrNode_s00b1b980*)pCurrent->mpNodeRight;
+      else { pLowerBound = pCurrent; pCurrent = (IntStrNode_s00b1b980*)pCurrent->mpNodeLeft; }
+    } while (pCurrent);
+  }
+  if (pLowerBound == &mAnchor || (unsigned)key < (unsigned)((IntStrNode_s00b1b980*)pLowerBound)->first) {
+    string8_s00b1b980 empty;
+    IntStrPair_s00b1b980 pair;
+    ((String4*)&pair)->ctor((void*)&key, &empty);
+    Iter_s00b1b980 it;
+    DoInsert(&it, (IntStrNode_s00b1b980*)pLowerBound, &pair, (unsigned int)&key & ~0xFFu);
+    return &((IntStrNode_s00b1b980*)it.mpNode)->second;
+  }
+  return &((IntStrNode_s00b1b980*)pLowerBound)->second;
+}
+
+// @ 0x00b1b980
+StrIntIter_s00b1b980 StrIntMap::DoInsertValueHint_s00b1b980(StrIntIter_s00b1b980 position, const StrIntPair_s00b1b980& value, StrIntTrueType_s00b1b980) {
+  RBNodeBase_s00b1b980* const pAnchorRight = mAnchor.mpNodeRight;
+  if (position.mpNode != pAnchorRight && position.mpNode != &mAnchor) {
+    StrIntIter_s00b1b980 itNext(position);
+    ++itNext;
+    RBNodeBase_s00b1b980* const pPos = position.mpNode;
+    const bool bPositionLessThanValue = StringLess(&((StrIntNode_s00b1b980*)pPos)->first, &value.first);
+    if (bPositionLessThanValue) {
+      const bool bValueLessThanNext = StringLess(&value.first, &((StrIntNode_s00b1b980*)itNext.mpNode)->first);
+      if (bValueLessThanNext) {
+        if (pPos->mpNodeRight)
+          return DoInsertNode(itNext.mpNode, value, true);
+        return DoInsertNode(pPos, value, false);
+      }
+    }
+    const StrIntResult_s00b1b980 itResult(DoInsertUnique(value, StrIntTrueType_s00b1b980()));
+    return itResult.first;
+  } else {
+    if (mnSize && StringLess(&((StrIntNode_s00b1b980*)pAnchorRight)->first, &value.first))
+      return DoInsertNode(pAnchorRight, value, false);
+    const StrIntResult_s00b1b980 itResult(DoInsertUnique(value, StrIntTrueType_s00b1b980()));
+    return itResult.first;
+  }
+}
 
 // @ 0x00b1c080
 void cStateMachineHost::DeclareState(int index, const char* name) {
@@ -2662,7 +5023,32 @@ void cStateMachineHost::DeclareState(int index, const char* name) {
 }
 
 // @ 0x00b1c150
-int* IntVecMapIndex_s00b1c150(void* self, const int* key) { return 0; }
+Elem38Vector_s00b1b980* IntVecMap_s00b1b980::Index(const int& key) {
+  IntVecNode_s00b1b980* pCurrent = (IntVecNode_s00b1b980*)mAnchor.mpNodeParent;
+  RBNodeBase_s00b1b980* pLowerBound = &mAnchor;
+  if (pCurrent) {
+    do {
+      // the original orders the keys as unsigned (`jb`/`jae`)
+      if ((unsigned)pCurrent->first < (unsigned)key) pCurrent = (IntVecNode_s00b1b980*)pCurrent->mpNodeRight;
+      else { pLowerBound = pCurrent; pCurrent = (IntVecNode_s00b1b980*)pCurrent->mpNodeLeft; }
+    } while (pCurrent);
+  }
+  if (pLowerBound != &mAnchor && (unsigned)((IntVecNode_s00b1b980*)pLowerBound)->first <= (unsigned)key) {
+    return &((IntVecNode_s00b1b980*)pLowerBound)->second;
+  }
+  // value_type(key, mapped_type()): the zeroed mapped_type() is copy-constructed into the pair
+  Elem38Vector_s00b1b980 empty;
+  IntVecPair_s00b1b980 value;
+  value.first = key;
+  new (&value.second) Elem38Vector_s00b1b980(empty);   // 0x00b1a350
+  Iter_s00b1b980 it;
+  DoInsert(&it, pLowerBound, &value, (unsigned int)&key & ~0xFFu);
+  Elem38_s00b1b980* pb = value.second.mpBegin;
+  value.second.Destruct(value.second.mpBegin, value.second.mpEnd);
+  if (pb && ((int*)pb)[-1]) delete[] (char*)pb;
+  empty.Destruct(empty.mpBegin, empty.mpEnd);
+  return &((IntVecNode_s00b1b980*)it.mpNode)->second;
+}
 
 // @ 0x00b1c220
 int* StrIntMap::Index(const string8_s00b1b980& key) {
@@ -2675,7 +5061,40 @@ int* StrIntMap::Index(const string8_s00b1b980& key) {
 }
 
 // @ 0x00b1c2c0
-void* StateMachineHostCtor_s00b1c2c0(void* self) { return 0; }
+cStateMachineHost* cStateMachineHost::ctor() {
+  mpVftable = &g_vtbl_13ec458;
+  mpField04 = 0;
+  mpVftable08 = &g_vtbl_13eb394;
+  cGonzagoSubsystem_ctor(&mGonzago);
+  mpVftable = &g_vtbl_145d318;
+  mpVftable08 = &g_vtbl_145d310;
+  mGonzago.mpVftable = &g_vtbl_145d2c0;
+  mpSharedState = &g_vtbl_145d2bc;
+  mMaps.vec.Construct();
+  mMaps.str.Construct();
+  mStateId = 0;
+  mField64 = 0;
+  mFloat68 = 0.0f;
+  mFloat6c = 0.0f;
+  mFloat70 = 0.0f;
+  mObject74.ctor();
+  mConfigs.ctor(EA_Allocator_GetDefaultAllocator());
+  mObjectC0.ctor();
+  mStringDC.mpBegin = gEmptyString;
+  mStringDC.mpEnd = gEmptyString;
+  mStringDC.mpCapacity = gEmptyString + 1;
+  mStringEC.mpCapacity = gEmptyString + 1;
+  mStringEC.mpBegin = gEmptyString;
+  mStringEC.mpEnd = gEmptyString;
+  mPodVector.mpBegin = 0;
+  mPodVector.mpEnd = 0;
+  mPodVector.mpCapacity = 0;
+  mField110 = 0;
+  gBrushStopwatch.SetUnits(5);
+  gBrushStopwatch.SetElapsedCycles(0);
+  gBrushStopwatch.Start();
+  return this;
+}
 
 // @ 0x00b1c480
 void cStateMachineHost::dtor() {
@@ -2832,11 +5251,85 @@ void __stdcall SetValue(int value, const char* pName)
 }  // namespace port_00b1c580
 
 // @ 0x00b1c630
-void SetupTransitions_s00b1c630(void* self) {}
+void cStateMachineHost::SetupTransitions(int a) {
+  Elem38_s00b1b980 t;
+  t.name.assign("transition", "");
+  t.state = a;
+  t.field10 = 0;
+  t.value20 = -1;
+  t.flag24 = 0;
+  t.field2c = 0;
+  t.field30 = 0;
+  t.field34 = 0;
+  t.value1c = 0;
+
+  Elem38Vector_s00b1b980 v;
+  t.value18 = 6;
+  t.value28 = 6;
+  v.push_back(t);
+  t.value18 = 8;
+  t.value28 = 8;
+  t.value1c = 1;
+  v.push_back(t);
+  t.value1c = -1;
+  v.push_back(t);
+
+  int count = mConfigs.GetCount();
+  for (int i = 0; i < count; ++i) {
+    int value = mConfigs.GetItem(i)->value;
+    t.value18 = value;
+    t.value1c = value;
+    t.value28 = 10;
+    v.push_back(t);
+    t.value28 = 11;
+    v.push_back(t);
+  }
+
+  mMaps.str.clear();
+  mMaps.vec.clear();
+  mMaps.str.operator[](0)->assign("TriggerNeutral", "");
+  *(Elem38Vector*)mMaps.vec.operator[](0) = *(Elem38Vector*)&v;
+
+  // ~vector<Elem38>: destroy each record's name buffer, then release the array block
+  for (Elem38_s00b1b980* p = v.mpBegin; p != v.mpEnd; ++p) {
+    if ((p->name.mpCapacity - p->name.mpBegin) > 1 && p->name.mpBegin)
+      delete[] p->name.mpBegin;
+  }
+  if (v.mpBegin && ((int*)v.mpBegin)[-1]) delete[] (char*)v.mpBegin;
+}
 
 // ---- functions migrated from s00b1c8d0 ----
 // @ 0x00b1c8d0
-void AddTransition_s00b1c8d0(void* self, int state, const char* name) {}
+void cStateMachineHost_s00b1c8d0::AddTransition(int fromState, int eventType, int keyMod, int eventValue, int object,
+                                       int objectFlags, int messageId, int messageParam, int toState,
+                                       int longMouseMove, const eastl::string_s00b1c8d0& comment, int stackOp) {
+  Transition t;
+  t.mComment = comment;
+  t.mObjectFlags = objectFlags;
+  t.mMessageParam = messageParam;
+  t.mEventType = eventType;
+  t.mKeyMod = keyMod;
+  t.mEventValue = eventValue;
+  t.mObject = object;
+  t.mToState = toState;
+  t.mObjectFlagsCopy = objectFlags;
+  t.mLongMouseMove = longMouseMove;
+  t.mStackOp = (char)stackOp;
+
+  if (fromState == -1) {
+    for (TransitionMapNode* pNode = mpInfo->mTransitions.Begin(); pNode != mpInfo->mTransitions.End();
+         pNode = (TransitionMapNode*)RBTreeIncrement(pNode))
+      pNode->mTransitions.push_back(t);
+  } else {
+    TransitionMapNode* pNode = mpInfo->mTransitions.FindNode(fromState);
+    if (pNode == mpInfo->mTransitions.End() || pNode->mTransitions.mpBegin == pNode->mTransitions.mpEnd) {
+      TransitionMapNode* pAny = mpInfo->mTransitions.FindNode(-1);
+      if (pAny != mpInfo->mTransitions.End() && pAny->mTransitions.mpBegin != pAny->mTransitions.mpEnd)
+        mpInfo->mTransitions[fromState] = pAny->mTransitions;
+    }
+  }
+  mpInfo->mTransitions[fromState].push_back(t);
+}
 
 // @ 0x00b1caa0
 void cStateMachineHost_s00b1c8d0::ResetAndLoad(const char* name) {  mTransitions = Transitions_s00b1c8d0();
@@ -3037,11 +5530,7 @@ struct ISimTicker {
 };
 ISimTicker* SimTicker();       // 0x00b3d330
 
-struct cGameTimeManager {
-    void IncPauseGate(int gate);   // 0x00b32220
-    void DecPauseGate(int gate);   // 0x00b32250
-};
-cGameTimeManager* GameTimeManager();   // 0x00b3d380
+
 
 #define MSERVER ((IFat*)MessageServer())
 

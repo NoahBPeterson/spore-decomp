@@ -1920,7 +1920,11 @@ template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(c
 }
 
 // ---- items of slice s00599040 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct Rect_s00599040 { float left, top, right, bottom; };
+struct Rect_s00599040 {
+    float left, top, right, bottom;
+    Rect_s00599040() {}
+    Rect_s00599040(const Rect_s00599040& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
+};
 struct ResourceKey_s00599040 { unsigned instanceID, typeID, groupID; };
 struct cSPUILayout_s00599040 { void* FindWindowByID(int id, int b); };   // 0x008105b0
 struct cSpaceInventory_s00599040 {
@@ -3336,8 +3340,11 @@ struct cPropertyList_s00599040 {
     virtual bool GetProperty(unsigned id, Property_s00599040** out);
 };
 struct cPropertyManager_s00599040 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool GetPropertyList(unsigned instanceID, unsigned groupID,
-                                 EA::AutoRefCount_s00599c40<cPropertyList_s00599040>& out);
+                                 EA::AutoRefCount_s00599c40<cPropertyList_s00599040>& out);   // +0x2c
 };
 cPropertyManager_s00599040* PropertyManager_s00599040();                     // 0x0067de30
 bool GetPropertyAsText_s00599040(cPropertyList_s00599040* list, unsigned id, cString_s00599040& out);          // 0x006a1360
@@ -3443,15 +3450,28 @@ cEditorBudgetPanel_s00599c40::~cEditorBudgetPanel_s00599c40()
 {
 }
 
+void operator delete(void* p);                                                                                    // 0x00f47380
 namespace eastl {
+struct allocator_s00599c40 {};
 struct wstring_s00599c40 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
-    wstring_s00599c40(const wchar_t* p);
-    ~wstring_s00599c40();
-    wstring_s00599c40& append(const wchar_t* first, const wchar_t* last);
-    wstring_s00599c40& operator+=(const wchar_t* p) { return append(p, p + wcslen(p)); }
+    allocator_s00599c40 mAllocator;
+    void RangeInitialize(const wchar_t* p);                                                                       // 0x00579a90
+    wstring_s00599c40& append(const wchar_t* first, const wchar_t* last);                                          // 0x00429580
+    wstring_s00599c40(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    ~wstring_s00599c40()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete(mpBegin);
+    }
+    wstring_s00599c40& operator+=(const wchar_t* p)
+    {
+        const wchar_t* q = p;
+        while (*q) ++q;
+        return append(p, p + (q - p));
+    }
     const wchar_t* c_str() const { return mpBegin; }
 };
 }
@@ -3470,10 +3490,22 @@ struct IWindowComponent_s00599c40 {
     virtual void GetTextBounds(Rect_s00599040* bounds, int line, int flags);
 };
 struct IWindow_s00599c40 {
-    virtual void* GetComponent(unsigned id);
-    virtual void SetArea(const Rect_s00599040* area);
-    virtual void SetFlag(int flag, bool value);
-    virtual void SetCaption(const wchar_t* text);
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* GetComponent(unsigned id);                                 // +0x0c
+    virtual IWindow_s00599c40* GetParent();                                  // +0x10
+    virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual const Rect_s00599040* GetArea();                                 // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68();
+    virtual void SetArea(const Rect_s00599040* area);                        // +0x6c
+    virtual void v70();
+    virtual void SetSize(float width, float height);                         // +0x74
+    virtual void v78();
+    virtual void SetFlag(int flag, bool value);                              // +0x7c
+    virtual void SetCaption(const wchar_t* text);                            // +0x80
 };
 struct cSPUILayout_s00599c40b {
     IWindow_s00599c40* FindWindowByID(uint32_t id, bool recursive);   // 0x008105b0
@@ -3489,7 +3521,11 @@ struct cSPEditorVerbIcon_s00599c40 {
     void SetupTooltip(int verbID, uint32_t propertyID);   // 0x00599c40
 };
 extern const wchar_t kVerbTitleSeparator[];                          // 0x013f639c
-bool GetPropertyAsKeyInstance_s00599c40(cPropertyList_s00599040* list, unsigned id, unsigned* out);   // 0x006a12a0
+namespace SP {
+bool GetPropertyAsText(cPropertyList_s00599040* list, uint32_t id, SP::cString& out);                  // 0x006a1360
+bool GetPropertyAsKey(cPropertyList_s00599040* list, uint32_t id, ResourceKey_s00599040* out);          // 0x006a1250
+bool GetPropertyAsKeyInstance(cPropertyList_s00599040* list, uint32_t id, unsigned* out);               // 0x006a12a0
+}
 
 // @ 0x00599c40
 void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
@@ -3497,7 +3533,7 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
     cSPUILayout_s00599c40b* layout = &mLayout;
     IWindow_s00599c40* rootWindow = layout->FindWindowByID(0, true);
     EA::AutoRefCount_s00599c40<cPropertyList_s00599040> verbProps;
-    cString_s00599c40 name;
+    SP::cString name;
     Rect_s00599040 area = mArea;
     if (rootWindow)
         rootWindow->SetArea(&mArea);
@@ -3506,26 +3542,26 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
     if (descWindow)
         descWindow->SetArea(&mDescriptionArea);
 
-    if (PropertyManager_s00599040()->GetPropertyList(verbID, 0xf865c777, verbProps = 0))
-        GetPropertyAsText_s00599040(verbProps, 0x54d95160, name);
+    if (((cPropertyManager_s00599040*)SP::PropertyManager())->GetPropertyList(verbID, 0xf865c777, verbProps = 0))
+        SP::GetPropertyAsText(verbProps, 0x54d95160, name);
 
     EA::AutoRefCount_s00599c40<cPropertyList_s00599040> props;
-    if (PropertyManager_s00599040()->GetPropertyList(propertyID, 0x449505af, props = 0)) {
+    if (((cPropertyManager_s00599040*)SP::PropertyManager())->GetPropertyList(propertyID, 0x449505af, props = 0)) {
         IWindow_s00599c40* iconWindow = layout->FindWindowByID(0x677f65f, true);
         if (iconWindow) {
             ResourceKey_s00599040 key;
             key.instanceID = 0;
             key.typeID = 0;
             key.groupID = 0;
-            GetPropertyAsKey_s00599040(props, 0xd4d959e2, &key);
+            SP::GetPropertyAsKey(props, 0xd4d959e2, &key);
             if (key.instanceID)
                 SetIcon(iconWindow, key);
         }
 
         IWindow_s00599c40* titleWindow = layout->FindWindowByID(0x331cc0e, true);
         if (titleWindow) {
-            cString_s00599c40 title;
-            GetPropertyAsText_s00599040(props, 0xd4d959e0, title);
+            SP::cString title;
+            SP::GetPropertyAsText(props, 0xd4d959e0, title);
             eastl::wstring_s00599c40 text(name.c_str());
             text += kVerbTitleSeparator;
             text += title.c_str();
@@ -3540,45 +3576,47 @@ void cSPEditorVerbIcon_s00599c40::SetupTooltip(int verbID, uint32_t propertyID)
         if (rootWindow)
             rootWindow->SetArea(&area);
 
-        GetPropertyAsKeyInstance_s00599c40(props, 0xd4d959e3, (unsigned*)&verbID);
+        SP::GetPropertyAsKeyInstance(props, 0xd4d959e3, (unsigned*)&verbID);
         IWindow_s00599c40* w;
         if ((w = layout->FindWindowByID(0x6133600, true)) != 0) w->SetFlag(1, false);
         if ((w = layout->FindWindowByID(0x6133601, true)) != 0) w->SetFlag(1, false);
         if ((w = layout->FindWindowByID(0x6133602, true)) != 0) w->SetFlag(1, false);
         if ((w = layout->FindWindowByID(0x6133603, true)) != 0) w->SetFlag(1, false);
 
-        uint32_t categoryWindow = 0;
-        switch (verbID) {
-        case 0xad56080c: categoryWindow = 0x6133600; break;
-        case 0xf71fa311: categoryWindow = 0x6133601; break;
-        case 0xbeb528cb: categoryWindow = 0x6133602; break;
-        case 0x2db6dad3: categoryWindow = 0x6133603; break;
-        default: break;
-        }
-        if (categoryWindow && (w = layout->FindWindowByID(categoryWindow, true)) != 0)
-            w->SetFlag(1, true);
+        uint32_t categoryWindow;
+        do {
+            switch (verbID) {
+            case 0xad56080c: categoryWindow = 0x6133600; break;
+            case 0xf71fa311: categoryWindow = 0x6133601; break;
+            case 0xbeb528cb: categoryWindow = 0x6133602; break;
+            case 0x2db6dad3: categoryWindow = 0x6133603; break;
+            default: continue;
+            }
+            if ((w = layout->FindWindowByID(categoryWindow, true)) != 0)
+                w->SetFlag(1, true);
+        } while (0);
 
         IWindow_s00599c40* typeWindow = layout->FindWindowByID(0x4d97710, true);
         if (typeWindow) {
             typeWindow->SetFlag(1, true);
-            uint32_t textID = 0;
-            switch (verbID) {
-            case 0xbeb528cb: textID = 0x67775e7; break;
-            case 0xad56080c: textID = 0x67775b1; break;
-            case 0xf71fa311: textID = 0x67775d9; break;
-            case 0x2db6dad3: textID = 0x67775fa; break;
-            default: break;
-            }
-            if (textID) {
-                cString_s00599c40 typeName;
+            SP::cString typeName;
+            uint32_t textID;
+            do {
+                switch (verbID) {
+                case 0xbeb528cb: textID = 0x67775e7; break;
+                case 0xad56080c: textID = 0x67775b1; break;
+                case 0xf71fa311: textID = 0x67775d9; break;
+                case 0x2db6dad3: textID = 0x67775fa; break;
+                default: continue;
+                }
                 typeName.Load(0x9a5acf10, textID, 0);
                 typeWindow->SetCaption(typeName.c_str());
-            }
+            } while (0);
         }
 
         if (descWindow) {
-            cString_s00599c40 description;
-            GetPropertyAsText_s00599040(props, 0xd4d959e1, description);
+            SP::cString description;
+            SP::GetPropertyAsText(props, 0xd4d959e1, description);
             descWindow->SetCaption(description.c_str());
             Rect_s00599040 bounds;
             ((IWindowComponent_s00599c40*)descWindow->GetComponent(0xf15f4bd))->GetTextBounds(&bounds, 1, 0);

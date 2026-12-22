@@ -3276,20 +3276,64 @@ void __stdcall FUN_00ba3860(void* self)
     }
 }
 
+namespace port_00ba39f0 {
+struct RelationKey {
+    unsigned mnFirst;
+    unsigned mnSecond;
+    unsigned mnKind;
+};
+struct Relation {
+    int mnA;
+    int mnB;
+    int mnC;
+    int mnD;
+    int mnLast;
+    Relation() : mnA(0), mnB(0), mnC(0), mnD(0), mnLast(-1) {}
+};
+struct Pair {
+    RelationKey first;
+    Relation    second;
+    Pair(const RelationKey& a, const Relation& b) : first(a), second(b) {}
+};
+struct HashNode { Pair mValue; HashNode* mpNext; };
+struct Iterator {
+    HashNode*  mpNode;
+    HashNode** mpBucket;
+    Iterator(HashNode* pNode, HashNode** ppBucket) : mpNode(pNode), mpBucket(ppBucket) {}
+    Pair* operator->() const { return &mpNode->mValue; }
+};
+struct InsertTag {};
+struct InsertResult { Iterator first; bool second; };
+struct RelationMap {
+    int        mnHash;
+    HashNode** mpBucketArray;       // +0x04
+    unsigned   mnBucketCount;       // +0x08
+    unsigned   mnElementCount;
+    Iterator find(const RelationKey& key);                          // 0x00ba3040
+    InsertResult insert(const Pair& value, InsertTag tag);          // 0x00ba30c0
+    inline HashNode* FindNode(const RelationKey& key)
+    {
+        const Iterator it(find(key));
+        return it.mpNode;
+    }
+    inline HashNode* Insert(const Pair& value)
+    {
+        const InsertResult result(insert(value, InsertTag()));
+        return result.first.mpNode;
+    }
+    Relation& operator[](const RelationKey& key);
+};
+}
+
 // @ 0x00ba39f0
 void* Ht::GetOrAdd1(const void* key)
 {
-    HIter it;
-    Find(&it, key);
-    if (it.node == this->bucket[this->bucketCount]) {
-        const uint* k = (const uint*)key;
-        uint e[8];
-        e[0] = k[0]; e[1] = k[1]; e[2] = k[2];
-        e[3] = 0; e[4] = 0; e[5] = 0; e[6] = 0; e[7] = 0xffffffff;
-        uint tag = (uint)(size_t)key;
-        Insert(&it, e, tag);
-    }
-    return (char*)it.node + 0xc;
+    port_00ba39f0::RelationMap* const self = (port_00ba39f0::RelationMap*)this;
+    const port_00ba39f0::RelationKey& rkey = *(const port_00ba39f0::RelationKey*)key;
+    port_00ba39f0::HashNode* const pNode = self->FindNode(rkey);
+    if (pNode != self->mpBucketArray[self->mnBucketCount])
+        return (char*)&pNode->mValue.second;
+    return (char*)&self->Insert(port_00ba39f0::Pair(rkey, port_00ba39f0::Relation()))->mValue.second;
 }
 
 // @ 0x00ba3a80
@@ -3935,26 +3979,72 @@ int* GoalVec::Emplace(char* pos, char* src)
     return (int*)(self->begin + idx * 0xb0);
 }
 
+namespace port_00ba4e60 {
+struct Goal {
+    __int64 mnData00[21];
+    Goal();                                                         // 0x00ba2f90
+    Goal(const Goal& x);                                            // 0x00ba3ca0
+    ~Goal();                                                        // 0x00ba2f20
+};
+struct Value {
+    unsigned first;
+    Goal     second;                // +0x08
+    Value(const unsigned& k, const Goal& v) : first(k), second(v) {}
+};
+struct Compare {
+    bool operator()(unsigned a, unsigned b) const { return a < b; }
+};
+// The body is here, as in the original template: cl then knows that the search changes nothing.
+__declspec(noinline) Value* __cdecl lower_bound(Value* first, Value* last, const unsigned& key, Compare compare) // 0x00c72540
+{
+    int d = (int)(last - first);
+    while (d > 0) {
+        Value* i = first;
+        const int d2 = d >> 1;
+        i += d2;
+        if (compare(i->first, key)) {
+            first = ++i;
+            d -= d2 + 1;
+        }
+        else
+            d = d2;
+    }
+    return first;
+}
+struct GoalMap {
+    Value*  mpBegin;
+    Value*  mpEnd;
+    Value*  mpCapacity;
+    int     mnAllocator[2];
+    Compare mCompare;               // +0x14
+    Value* begin() { return mpBegin; }
+    Value* end() { return mpEnd; }
+    Value* lower_bound(const unsigned& key) { return port_00ba4e60::lower_bound(begin(), end(), key, mCompare); }
+    Value* DoInsert(Value* position, const Value& value);           // 0x00ba4de0
+    Value* insert(Value* position, const Value& value)
+    {
+        Value* it;
+        if (position != end() && value.first < position->first)
+            it = port_00ba4e60::lower_bound(begin(), position, value.first, mCompare);
+        else
+            it = port_00ba4e60::lower_bound(position, end(), value.first, mCompare);
+        if (it == end() || value.first < it->first)
+            it = DoInsert(it, value);
+        return it;
+    }
+    Goal& operator[](const unsigned& key);
+};
+}
+
 // @ 0x00ba4e60
 char* GoalVec::FindOrAdd(uint* key)
 {
-    GoalVec* self = this;
-    MapNode* end = (MapNode*)self->end;
-    MapNode* found = (MapNode*)FUN_00c72540(self->begin, end, key, self->flags14);
-    if (found == end || *key < *(uint*)found) {
-        char* tmp = (char*)FUN_00ba2f90();
-        uint k = *key;
-        FUN_00ba3ca0(tmp);
-        end = (MapNode*)self->end;
-        MapNode* lo = (found == end || *(uint*)found <= k) ? found : (MapNode*)self->begin;
-        MapNode* hi = (found == end || *(uint*)found <= k) ? end : found;
-        found = (MapNode*)FUN_00c72540(lo, hi, &k, self->flags14);
-        if (found == end || k < *(uint*)found)
-            found = (MapNode*)self->Emplace((char*)found, (char*)&k);
-        FUN_00ba2f20(tmp);
-        FUN_00ba2f20(tmp + 0xc0);
-    }
-    return (char*)found + 8;
+    port_00ba4e60::GoalMap* const self = (port_00ba4e60::GoalMap*)this;
+    const unsigned& k = *(const unsigned*)key;
+    port_00ba4e60::Value* it = self->lower_bound(k);
+    if (it == self->end() || k < it->first)
+        it = self->insert(it, port_00ba4e60::Value(k, port_00ba4e60::Goal()));
+    return (char*)&it->second;
 }
 
 // @ 0x00ba4f30
@@ -6524,31 +6614,48 @@ cIntVectorElement** CopyIntVectorRange(cIntVectorElement** ppIter, const cIntVec
     return ppIter;
 }
 
+namespace port_00ba9960 {
+struct Item;
+typedef Item* ItemPtr;
+template <typename T>
+struct GenericIterator {
+    T mIterator;
+    explicit GenericIterator(T p) : mIterator(p) {}
+};
+struct Tag { Tag() {} };
+GenericIterator<ItemPtr*> __cdecl uninitialized_copy_impl(GenericIterator<const ItemPtr*> first, GenericIterator<const ItemPtr*> last, GenericIterator<ItemPtr*> result, Tag); // 0x00829110
+static inline ItemPtr* uninitialized_copy(ItemPtr* first, ItemPtr* last, ItemPtr* result)
+{
+    const GenericIterator<ItemPtr*> i(uninitialized_copy_impl(GenericIterator<const ItemPtr*>(first), GenericIterator<const ItemPtr*>(last), GenericIterator<ItemPtr*>(result), Tag()));
+    return i.mIterator;
+}
+struct ItemVectorBase {
+    ItemPtr* mpBegin;
+    ItemPtr* mpEnd;
+    ItemPtr* mpCapacity;
+    int      mnAllocator[2];
+    ItemVectorBase(unsigned n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    static ItemPtr* DoAllocate(unsigned n) { return n ? (ItemPtr*)operator new(n * sizeof(ItemPtr), gSimulatorName, 0, 0, gAllocatorFile, 0xd1) : 0; }
+};
+struct ItemVector : ItemVectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemVector(const ItemVector& x) : ItemVectorBase(x.size()) { mpEnd = uninitialized_copy(x.mpBegin, x.mpEnd, mpBegin); }
+};
+}
+
 // @ 0x00ba9960
 void ConstructIntVectorRange(cIntVectorElement* pDest, uint32_t nCount, const cIntVectorElement* pSource)
 {
-    if (nCount <= 0) return;
-    do {
-        if (pDest) {
-            int nCount2 = (int)((char*)pSource->mVector.mpEnd - (char*)pSource->mVector.mpBegin) >> 2;
-            int* pData;
-            if (nCount2 != 0) {
-                pData = (int*)operator_new((uint32_t)(nCount2 * 4), gSimulatorName, 0, 0,
-                                           gAllocatorFile, 0xd1);
-            } else {
-                pData = 0;
-            }
-            int* pNewEnd;
-            pDest->mVector.mpBegin = pData;
-            pDest->mVector.mpEnd = pData;
-            pDest->mVector.mpCapacityEnd = pData + nCount2;
-            FUN_00829110(&pNewEnd, pSource->mVector.mpBegin, pSource->mVector.mpEnd, pData,
-                         pSource);
-            pDest->mVector.mpEnd = pNewEnd;
-        }
-        --nCount;
-        pDest = (cIntVectorElement*)((char*)pDest + 0x14);
-    } while (nCount > 0);
+    port_00ba9960::ItemVector* const first = (port_00ba9960::ItemVector*)pDest;
+    const port_00ba9960::ItemVector& value = *(const port_00ba9960::ItemVector*)pSource;
+    port_00ba9960::ItemVector* current = first;
+    for (; nCount > 0; --nCount, ++current)
+        new ((void*)current) port_00ba9960::ItemVector(value);
 }
 
 // @ 0x00ba99f0 ??$WriteTypedValue@U?$ValueType@UString8@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUString8@0@PB_W@Z
@@ -7020,23 +7127,110 @@ struct cStarManager_s00bae490 {
     void ctor();
 };
 extern wchar_t gEmptyString16[];   // 0x01667bac
+
+namespace port_00bae490 {
+class IRefCounted { public: virtual void* Slot00(); virtual void Release(); virtual void Release2(); };
+class cGonzagoSubsystem {
+public:
+    cGonzagoSubsystem();                            // 0x00b5b960
+    virtual void Slot00();
+    virtual void Slot04();
+    uint8_t mPad00[0x18];       // +0x004
+};
+struct Vector3 { float x; float y; float z; };
+class WString {
+public:
+    wchar_t* mpBegin;       // +0x00
+    wchar_t* mpEnd;         // +0x04
+    wchar_t* mpCapacity;    // +0x08
+    uint32_t mAllocator;    // +0x0c
+};
+class FeedbackNode {
+public:
+    FeedbackNode* mpLeft;       // +0x00
+    FeedbackNode* mpRight;      // +0x04
+    FeedbackNode* mpParent;     // +0x08
+    bool mbRed;                 // +0x0c
+    uint8_t mPad0d[0x03];       // +0x0d
+    uint32_t mnKey;             // +0x10
+    IRefCounted* mpValue;       // +0x14
+};
+class RbTree {
+public:
+    uint8_t mPad00[0x04];       // +0x00
+    FeedbackNode* mpAnchor;     // +0x04
+    uint8_t mPad08[0x04];       // +0x08
+    FeedbackNode* mpRoot;       // +0x0c
+    uint32_t mnSize;            // +0x10
+};
+class FeedbackMap { public: RbTree mTree; };
+class cBanner;
+class cStarAgentRecord;
+class cStarManager {
+public:
+    cStarManager();                                         // 0x00bae490
+    uint8_t mPad00[0x1c];           // +0x000 (the two base-class words)
+    uint8_t mPad1c[0x08];           // +0x01c
+    cStarManager* mpListSelf;       // +0x024
+    int32_t mnState;                // +0x028
+    uint32_t mnFlags;               // +0x02c
+    bool mbLoaded;                  // +0x030
+    uint8_t mPad31[0x03];           // +0x031
+    IRefCounted* mpPending;         // +0x034
+    uint8_t mPad38[0x04];           // +0x038
+    cBanner** mppBanners;           // +0x03c
+    cBanner** mppBannersEnd;        // +0x040
+    Vector3 mOffset;                // +0x044
+    cStarAgentRecord** mppAgents;   // +0x050
+    cStarAgentRecord** mppAgentsEnd;// +0x054
+    uint8_t mPad58[0x0c];           // +0x058
+    bool mbVisible;                 // +0x064
+    uint8_t mPad65[0x07];           // +0x065
+    WString mWorldName;             // +0x06c
+    uint8_t mPad7c[0x60];           // +0x07c
+    IRefCounted** mppThreats;       // +0x0dc
+    IRefCounted** mppThreatsEnd;    // +0x0e0
+    uint8_t mPadE4[0x68];           // +0x0e4
+    uint8_t* mpHandleTable;         // +0x14c
+    FeedbackMap mFeedback;          // +0x150
+    uint8_t mPad168[0x74];          // +0x168
+    IRefCounted* mpCurrentItem;     // +0x1dc
+    uint8_t mPad1e0[0x08];          // +0x1e0
+    int32_t mnItemCount;            // +0x1e8
+    uint8_t mPad1ec[0x30];          // +0x1ec
+};
+}
+
 // @ 0x00bae490
 void cStarManager_s00bae490::ctor()
 {
-    mpListSelf = this + 1;
-    mnState = 0; mnFlags = 0; mbLoaded = 0; mpPending = 0;
-    mppBanners = 0; mppBannersEnd = 0;
-    mOffset.x = 0.0f; mOffset.y = 0.0f; mOffset.z = 0.0f;
-    mppAgents = 0; mppAgentsEnd = 0; mbVisible = 0;
-    mWorldName.mpBegin = gEmptyString16;
-    mWorldName.mpEnd = gEmptyString16;
-    mWorldName.mpCapacity = gEmptyString16 + 1;
-    mppThreats = 0; mppThreatsEnd = 0; mpHandleTable = 0;
-    mFeedback.mTree.mPad00[0] = 0;
-    mFeedback.mTree.mpAnchor = (FeedbackNode_s00bad7a0*)&mFeedback.mTree.mpAnchor;
-    mFeedback.mTree.mpRoot = 0;
-    mFeedback.mTree.mnSize = 0;
-    mpCurrentItem = 0; mnItemCount = 0;
+    port_00bae490::cStarManager* const self = (port_00bae490::cStarManager*)this;
+    new ((void*)self) port_00bae490::cGonzagoSubsystem;
+    self->mpListSelf = self + 1;
+    self->mnState = 0;
+    self->mnFlags = 0;
+    self->mbLoaded = 0;
+    self->mpPending = 0;
+    self->mppBanners = 0;
+    self->mppBannersEnd = 0;
+    self->mOffset.x = 0.0f;
+    self->mOffset.y = 0.0f;
+    self->mOffset.z = 0.0f;
+    self->mppAgents = 0;
+    self->mppAgentsEnd = 0;
+    self->mbVisible = 0;
+    self->mWorldName.mpBegin = gEmptyString16;
+    self->mWorldName.mpEnd = gEmptyString16;
+    self->mWorldName.mpCapacity = gEmptyString16 + 1;
+    self->mppThreats = 0;
+    self->mppThreatsEnd = 0;
+    self->mpHandleTable = 0;
+    self->mFeedback.mTree.mPad00[0] = 0;
+    self->mFeedback.mTree.mpAnchor = (port_00bae490::FeedbackNode*)&self->mFeedback.mTree.mpAnchor;
+    self->mFeedback.mTree.mpRoot = 0;
+    self->mFeedback.mTree.mnSize = 0;
+    self->mpCurrentItem = 0;
+    self->mnItemCount = 0;
 }
 } // namespace migrated_bad7a0
 

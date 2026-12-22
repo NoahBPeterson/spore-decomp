@@ -1922,7 +1922,11 @@ struct CtorAgentString {
     char* mpEnd;
     char* mpCapacity;
     int mAlloc;
-    void RangeInitialize(unsigned n) { ::eastl::String8* s = reinterpret_cast< ::eastl::String8*>(this); s->RangeInitialize(n); }
+    void RangeInitialize(unsigned n);   // 0x00475ab0
+};
+
+struct MutexCtor_s00943f60 {
+    void Init(const void* params, bool lock);   // 0x009222a0
 };
 
 class HTTPClientCtor_s00943f60 {
@@ -1962,12 +1966,12 @@ HTTPClientCtor_s00943f60* HTTPClientCtor_s00943f60::ctor()
     *reinterpret_cast<unsigned int*>(self + 0x4c) = reinterpret_cast<unsigned int>(gEmptyString16 + 2);
     *reinterpret_cast<unsigned int*>(self + 0x54) = 0;
     *reinterpret_cast<unsigned int*>(self + 0x58) = 0;
-    Mutex_ctor(reinterpret_cast<EA::Thread::Mutex*>(self + 0x60), 0, true);
+    reinterpret_cast<MutexCtor_s00943f60*>(self + 0x60)->Init(0, true);
     *reinterpret_cast<unsigned int*>(self + 0x90) = 0;
     unsigned int* pCookieSentinel = reinterpret_cast<unsigned int*>(self + 0x94);
     pCookieSentinel[0] = reinterpret_cast<unsigned int>(pCookieSentinel);
     pCookieSentinel[1] = reinterpret_cast<unsigned int>(pCookieSentinel);
-    FUN_0094d230(self + 0xa0);
+    reinterpret_cast<void(__thiscall*)(void*)>(FUN_0094d230)(self + 0xa0);
     *reinterpret_cast<unsigned int*>(self + 0xfc) = 0;
     *reinterpret_cast<unsigned short*>(self + 0xfa) = 0;
     *reinterpret_cast<unsigned short*>(self + 0xf8) = 2;
@@ -2039,6 +2043,7 @@ struct HeapString_s00944570 {
     char* mpEnd;
     char* mpCapacity;
     int mAllocator;
+    void Erase(unsigned int pos, unsigned int n);   // 0x0061e200
     void Destroy() {
         if (static_cast<int>(mpCapacity - mpBegin) > 1 && mpBegin != 0)
             operator delete[](mpBegin);
@@ -2126,6 +2131,10 @@ struct CookieJob_s00944e10 {
     char mPad24[0x28 - 0x24];
     char b28;
     void* mp2c;
+};
+
+struct MutexLock_s00944e10 {
+    void Lock(const void* timeout);   // 0x009221b0
 };
 
 struct CookieWorker_s00944e10 {
@@ -2409,16 +2418,12 @@ bool HTTPClientEx::AddCookie(CookieJob_s00944e10* pJob, char bKeep)
     void* resp = reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->mp24;
     if (resp != 0)
         reinterpret_cast<RetailHTTPResponse*>(resp)->Clear();
-    extern void __cdecl Mutex_LockPtr(void*, const void*);   // 0x009221b0
-    Mutex_LockPtr(&mMutex, &kTimeoutForever);
-    mCookieList.insertAtNext(*reinterpret_cast<Cookie40*>(reinterpret_cast<CookieWorker_s00944e10*>(pJob->mp2c)->mp1c));
+    reinterpret_cast<MutexLock_s00944e10*>(&mMutex)->Lock(&kTimeoutForever);
+    mCookieList.insertAtNext(*reinterpret_cast<Cookie40*>(pJob->mp2c));
     mMutex.Unlock();
 
     if (bKeep) {
-        if (pJob->mStr0c.mpBegin != pJob->mStr0c.mpEnd) {
-            *pJob->mStr0c.mpBegin = 0;
-            pJob->mStr0c.mpEnd = pJob->mStr0c.mpBegin;
-        }
+        pJob->mStr0c.Erase(0, 0xffffffff);
         pJob->m1c = 0;
         reinterpret_cast<HTTPClientImpl*>(this)->Pump(reinterpret_cast<StreamSocketProxy*>(pJob->m20));
     }

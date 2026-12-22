@@ -5615,23 +5615,24 @@ extern "C" char g_148b194[];                                 // 0x0148b194
 extern "C" char g_148b208[];                                 // 0x0148b208
 
 // callees of the IMsgHandler dispatch at 0x00ef3370
+struct Tri3_s3370;
 extern int  __fastcall FUN_00985e40(void*);                  // 0x00985e40
 extern unsigned __fastcall FUN_00ebbf60(unsigned);           // 0x00ebbf60
 extern void* __cdecl FUN_00401030(void);                     // 0x00401030
-extern char __fastcall FUN_00ed8130(void*, void*);           // 0x00ed8130
+extern char __fastcall FUN_00ed8130(void*, Tri3_s3370);       // 0x00ed8130
 extern char __cdecl FUN_004bbe20(int, int);                  // 0x004bbe20
 extern unsigned __fastcall FUN_00a16f40(void**);             // 0x00a16f40
 extern char __cdecl FUN_00552450(int*, unsigned);            // 0x00552450
 extern char __fastcall FUN_00550970(void*);                  // 0x00550970
 extern int  __fastcall FUN_00ed4e30(void*);                  // 0x00ed4e30
-extern void* __cdecl FUN_00b1fdb0(void*);                    // 0x00b1fdb0
+extern unsigned __fastcall FUN_00b1fdb0(void*);             // 0x00b1fdb0
 extern void* __cdecl FUN_0067cb40(void);                     // 0x0067cb40
 extern void  __cdecl FUN_00571db0_3370(void*, int, int, int, int); // 0x00571db0
 extern char  __fastcall FUN_00f2b270(void*, void*, int);      // 0x00f2b270
 extern void  __fastcall FUN_00ed6b00(void*);                 // 0x00ed6b00
 extern void  __fastcall FUN_00ed6a10(void*);                 // 0x00ed6a10
-extern void  __fastcall FUN_00f039a0_3370(int);              // 0x00f039a0
-extern void  __fastcall FUN_00eff790_3370(int);              // 0x00eff790
+extern void  __cdecl FUN_00f039a0_3370(int);                 // 0x00f039a0
+extern void  __cdecl FUN_00eff790_3370(int);                 // 0x00eff790
 extern unsigned __fastcall FUN_00ef1ca0_3370(void*);         // 0x00ef1ca0
 extern void  __fastcall FUN_00f31c20(void*, void*, int);      // 0x00f31c20
 extern unsigned __fastcall FUN_00f37b20(void*);              // 0x00f37b20
@@ -5649,7 +5650,10 @@ struct Tri3_s3370 { int a, b, c; };                          // 12-byte record
 struct RefPtr_s3370 {
     void* mpObj;
     void Release() {
-        if (mpObj) ((void (__thiscall*)(void*))(*(void***)mpObj)[1])(mpObj);
+        void* o = mpObj;
+        if (o != 0) {
+            ((void (__thiscall*)(void*))(*(void***)o)[1])(o);
+        }
     }
     void* Query(unsigned id) {
         return ((void* (__thiscall*)(void*, unsigned))(*(void***)mpObj)[3])(mpObj, id);
@@ -5682,14 +5686,13 @@ char __fastcall FUN_00ef3370(void* self, void* dummy, unsigned msg, int* param_3
         break;
     case 0x05132389:
         if (*(int*)(s + 0xc8) == 1) {
-            void* ab = FUN_00401030();
-            if (ab == 0 || *(char*)((char*)ab + 0x1c) == 0) {
+            if ((FUN_00401030() == 0) || (*(char*)((char*)FUN_00401030() + 0x1c) == 0)) {
                 vec = (int*)*param_3;
                 it = (int*)*vec;
                 end = (int*)vec[1];
                 while (it != end) {
-                    void* data = *(void**)(s + 0x10);
-                    if (data != 0 && FUN_00ed8130(data, (void*)it) != 0)
+                    if ((*(void**)(s + 0x10) != 0) &&
+                        (FUN_00ed8130(*(void**)(s + 0x10), *(Tri3_s3370*)it) != 0))
                         break;
                     it += 3;
                 }
@@ -10178,51 +10181,65 @@ static void __cdecl F5ce30(ObjQ2* self, void* a, void* b, float c)
 }
 
 // helpers moved from match/slices/s00efc270 (0x00efcec0)
-extern "C" void* __cdecl FUN_0067dd30_s00efc270();
-extern void __cdecl FUN_0067c8c0_s00efc270(void*, void*, int);
-extern void __cdecl FUN_0067c830_s00efc270(void*, int);
-extern int* g_16c7d1c_s00efc270;
+extern void* __cdecl FUN_0067dd30();                      // 0x0067dd30  SP::ConfigManager
+extern void  __cdecl FUN_0067c8c0();                      // 0x0067c8c0
+extern void  __cdecl FUN_0067c830();                      // 0x0067c830
+extern int* g_16c7d1c;                                    // 0x016c7d1c
+extern bool __fastcall call_FUN_00ef72a0(void*);           // 0x00ef72a0 (extern: the local FUN_00ef72a0 inlines)
 
 // @ 0x00efcec0
 bool __cdecl FUN_00efcec0_s00efc270(void* a, void* b)
 {
     char* p = (char*)b;
-    void* cm = FUN_0067dd30_s00efc270();
-    if (((int (__thiscall*)(void*, int))(*(void***)cm)[0xc])(cm, 0x5b5bb5e) == 0)
-        return false;
-    if (p == 0 || p[0x6e] == 0)
-        return false;
-    if (FUN_00ef72a0((char*)*(void**)((char*)g_16c7aa4 + 0xd4)))
-        return false;
+    int matched = 0;
+    do {
+        void* cm = FUN_0067dd30();
+        int ok = ((int (__thiscall*)(void*, int))(*(void***)cm)[0xc])(cm, 0x5b5bb5e);
+        if (ok == 0)
+            break;
+        if (p == 0)
+            break;
+        if (p[0x6e] == 0)
+            break;
+        if (call_FUN_00ef72a0(*(void**)((char*)g_16c7aa4 + 0xd4)))
+            break;
 
-    void* o = FUN_00eebf80(a);
-    unsigned flags = *(unsigned*)((char*)o + 0x224);
-    int ival;
-    if ((flags >> 4) & 1) {
-        ival = (int)0x9f52a10f;
-    } else if ((flags >> 1) & 1) {
-        int k = *(int*)((char*)o + 0x22c);
-        if (k < 0 || k >= 3)
-            return false;
-        ival = *(int*)(0x0148b650 + k * 4);
-        if (ival == 0)
-            return false;
-    } else if ((flags >> 2) & 1) {
-        int k = *(int*)((char*)o + 0x230);
-        if (k < 0 || k >= 0x20)
-            return false;
-        ival = *(int*)(0x0148b660 + k * 4);
-        if (ival == 0)
-            return false;
-    } else {
-        return false;
-    }
+        int* o = (int*)FUN_00eebf80(a);
+        unsigned flags = *(unsigned*)((char*)o + 0x224);
+        int ival;
+        if ((flags >> 4) & 1) {
+            matched = 1;
+            ival = (int)0x9f52a10f;
+        } else if ((flags >> 1) & 1) {
+            int k = *(int*)((char*)o + 0x22c);
+            if (k < 0 || k >= 3)
+                break;
+            ival = *(int*)(0x0148b650 + k * 4);
+            matched = 1;
+            if (ival == 0)
+                break;
+        } else if ((flags >> 2) & 1) {
+            int k = *(int*)((char*)o + 0x230);
+            if (k < 0 || k >= 0x20)
+                break;
+            ival = *(int*)(0x0148b660 + k * 4);
+            matched = 1;
+            if (ival == 0)
+                break;
+        } else {
+            break;
+        }
 
-    if (g_16c7d1c_s00efc270 != 0)
-        FUN_0067c8c0_s00efc270(FUN_0067cac0(), g_16c7d1c_s00efc270, 0);
-    FUN_0067c830_s00efc270(FUN_0067cac0(), ival);
-    g_16c7d1c_s00efc270 = (int*)ival;
-    return true;
+        if (g_16c7d1c != 0) {
+            ((void (__thiscall*)(void*, void*, int))FUN_0067c8c0)
+                ((void*)FUN_0067cac0(), (void*)g_16c7d1c, 0);
+        }
+        ((void (__thiscall*)(void*, int))FUN_0067c830)
+            ((void*)FUN_0067cac0(), ival);
+        g_16c7d1c = (int*)ival;
+        matched = 1;
+    } while (0);
+    return matched != 0;
 }
 
 // @ 0x00efcfb0

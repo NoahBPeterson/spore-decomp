@@ -448,6 +448,7 @@ struct CQState {
 
 class cLoadQueue {
 public:
+    __declspec(noinline) cLoadQueue();  // 0x007ac0f0
     void ClearEntries();               // 0x007ab090
     void Update();                     // 0x007aba40
     __declspec(noinline) void Schedule(void* pEntry);       // 0x007abae0
@@ -779,29 +780,26 @@ TextureManagerJobs::~TextureManagerJobs()
 }
 
 // @ 0x007a9680
-void DequeCopyForward(int** out, int* begin, int* end, int** map, int** mapFirst, int** mapLast)
+DequeIterator DequeCopyForward(DequeIterator first, DequeIterator last, DequeIterator result)
 {
-    (void)map;
-    int* cur = begin;
-    int** m = mapFirst;
-    while (cur != (int*)mapLast) {
-        **out = *cur;
-        ++cur;
-        (*out)++;
-        if (*out == *m) {
-            ++m;
-            *out = *m;
+    while (first.mpCurrent != last.mpCurrent) {
+        *result.mpCurrent = *first.mpCurrent;
+        result.mpCurrent += 1;
+        if (result.mpCurrent == result.mpEnd) {
+            result.mpCurrentArrayPtr += 1;
+            result.mpBegin = *result.mpCurrentArrayPtr;
+            result.mpEnd = result.mpBegin + 0x40;
+            result.mpCurrent = result.mpBegin;
         }
-        if (cur == end) {
-            ++m;
-            end = *m;
-            cur = end;
+        first.mpCurrent += 1;
+        if (first.mpCurrent == first.mpEnd) {
+            first.mpCurrentArrayPtr += 1;
+            first.mpBegin = *first.mpCurrentArrayPtr;
+            first.mpEnd = first.mpBegin + 0x40;
+            first.mpCurrent = first.mpBegin;
         }
     }
-    out[0] = cur;
-    out[1] = *m;
-    out[2] = end;
-    out[3] = (int*)m;
+    return result;
 }
 
 // @ 0x007a9730

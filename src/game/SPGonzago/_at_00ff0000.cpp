@@ -381,7 +381,6 @@ struct ImageModifier
     float       mThreshold;          // +0x34
 };
 struct StarMgr { };  // 0xba6630 (ret 4)
-__declspec(noinline)
 // ---------------------------------------------------------------------------
 // 0x00ff3220 -- cCitySummary(cCity*, const Vec&, const Vec&)
 // ---------------------------------------------------------------------------

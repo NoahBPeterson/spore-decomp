@@ -899,31 +899,37 @@ void __thiscall MissionMgr::Shutdown()
     ((cGameNounManager*)SP::NounManager())->RemoveNounsWithInterface(0x14066ce5);
 }
 
+// eastl::remove for the tracked-object vector: find the first match, then compact the rest.
+static inline IRefLite** RemoveMissionObject(IRefLite** first, IRefLite** last, IRefLite*& value)
+{
+    while (first != last && *first != value) ++first;
+    if (first != last) {
+        IRefLite** const i = first;
+        return (IRefLite**)FUN_00b6f4f0((ARCObj*)++first, (ARCObj*)last, (ARCObj*)i, &value);
+    }
+    return first;
+}
+
 // @ 0x00b700f0
 void __thiscall MissionMgr::OnStrategyGone(unsigned id)
 {
     HashUIntARC* map = &mStrategyMap;
     HashIt it;
     HashIt* r = ((HashFind*)map)->find(&it, &id);
-    if (r->node == map->mpBucket[map->mnBucketCount]) return;
-    IRefLite* obj = *(IRefLite**)((char*)r->node + 4);
-    if (!obj) return;
-    IRefLite* nounObj = (IRefLite*)((MissionStrategy*)obj)->Cast(0xd4066db3);
-    if (!nounObj) return;
-
-    IRefLite** end = mObjectsEnd;
-    IRefLite** p = mObjectsBegin;
-    while (p != end && *p != nounObj) ++p;
-    if (p != end) {
-        IRefLite* skip = 0;
-        FUN_00b6f4f0((ARCObj*)p + 1, (ARCObj*)end, (ARCObj*)p, &skip);
+    if (r->node != map->mpBucket[map->mnBucketCount]) {
+        IRefLite* const pItem = *(IRefLite**)((char*)r->node + 4);
+        IRefLite* pObject = pItem ? (IRefLite*)pItem->Cast(0xd4066db3) : 0;
+        if (pObject) {
+            IRefLite** begin = mObjectsBegin;
+            IRefLite** end = mObjectsEnd;
+            ((VecOps2*)&mObjectsBegin)->EraseRange(
+                RemoveMissionObject(begin, end, pObject), end);
+            unsigned key = *(unsigned*)((char*)pObject + 0x78);
+            ((StratMapErase*)&mStrategyMap)->Erase(&key);
+            ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pObject);
+            this->g28(0);
+        }
     }
-    ((VecOps2*)&mObjectsBegin)->EraseRange(p, end);
-    unsigned key = (unsigned)((char*)nounObj + 0x78);
-    ((StratMapErase*)&mStrategyMap)->Erase(&key);
-    SP::cGameNounManager* nm = (SP::cGameNounManager*)SP::NounManager();
-    nm->RemoveNoun((SP::cGameData*)nounObj);
-    this->g28(0);
 }
 
 // @ 0x00b70290

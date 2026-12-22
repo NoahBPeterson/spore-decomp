@@ -191,7 +191,11 @@ void* FUN_01021370();  // 0x01021370
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace Simulator_s0105_54c0 { void RegisterStaticRegistrations(); }  // 0x01055890
-using rw::math::vpu::Quaternion;
+struct Quaternion_s01051850 {
+    float x, y, z, w;
+    Quaternion_s01051850() {}
+    Quaternion_s01051850(const Quaternion_s01051850& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
 extern "C" void _ReadWriteBarrier(void);
 extern float     DAT_014853bc;               // 0x014853bc
 extern float     _HK_REAL_ONE;               // 0x01485720
@@ -1181,8 +1185,8 @@ struct Vector3 {
     bool operator!=(const Vector3& b) const { return x != b.x || y != b.y || z != b.z; }
 };
 struct Matrix3 { float m[9]; };
-Quaternion QuaternionFromMatrix33(const Matrix3& m, float tolerance);   // 0x00472b80
-Matrix3 Matrix3FromQuaternion(const Quaternion& q);   // 0x0059c190 (cdecl, result by value)
+Quaternion_s01051850 QuaternionFromMatrix33(const Matrix3& m, float tolerance);   // 0x00472b80
+Matrix3 Matrix3FromQuaternion(const Quaternion_s01051850& q);   // 0x0059c190 (cdecl, result by value)
 Vector3 kInvalidPosition;   // 0x016e12cc (runtime-initialized copy)
 struct ResourceKey {
     uint32_t instanceID, typeID, groupID;
@@ -1215,6 +1219,7 @@ struct EffectTransform {
     Matrix3 mRotation;
 
     EffectTransform();                                      // 0x00434040
+    void SetOffset(const Vector3& v);                       // 0x00571d40
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mnRevision++; }
 };
 template <typename T>
@@ -1265,6 +1270,7 @@ struct IVisualEffectPtr {
     ~IVisualEffectPtr() { if (mpObject) mpObject->Release(); }
     IVisualEffect* get() const { return mpObject; }
     IVisualEffect* operator->() const { return mpObject; }
+    IVisualEffect** AsPPTypeParam();                        // 0x00a16f40
 };
 struct IEffectsManager {
 virtual void v00();
@@ -1303,16 +1309,17 @@ virtual void v20();
 virtual void v24();
 virtual void v28();
     virtual const Vector3& GetPosition();                   // +0x2c
-    virtual const Quaternion& GetOrientation();             // +0x30
+    virtual const Quaternion_s01051850& GetOrientation();   // +0x30
     virtual void v34();
     virtual void SetPosition(const Vector3& v);             // +0x38
-    virtual void SetOrientation(const Quaternion& q);       // +0x3c
+    virtual void SetOrientation(const Quaternion_s01051850& q);   // +0x3c
 };
 struct cToolEffectHolder {
     uint32_t pad[0x38 / 4];
     int mEffectHandle;                                      // +0x38
 };
 struct cToolEffectHost {
+    cToolEffectHolder* Add(const Vector3& pos, float radius);   // 0x00ae41b0
 };
 cToolEffectHost* ToolEffectHost();          // 0x00b26930
 struct IPlanetEffects {
@@ -1346,18 +1353,19 @@ virtual void v60();
 struct cPlanetModel {
     uint32_t pad[0x24 / 4];
     IPlanetEffects* mpEffects;                              // +0x24
-    Quaternion BuildSurfaceOrientation(const Vector3& pos); // 0x00b7f190
+    Quaternion_s01051850 BuildSurfaceOrientation(const Vector3& pos); // 0x00b7f190
 };
 cPlanetModel* PlanetModel_s0105_1850();                // 0x00b3d350
 struct cSimulationEvent {   // 0x30 bytes; ctor 0x00ad79d0, dtor 0x00ad7ad0
     uint32_t pad[0x30 / 4];
-    cSimulationEvent(const Vector3& pos, const Quaternion& orientation);   // 0x00ad79d0
+    cSimulationEvent(const Vector3& pos, const Quaternion_s01051850& orientation);   // 0x00ad79d0
     ~cSimulationEvent();                                    // 0x00ad7ad0
 };
 struct cGameModeState {
     uint32_t GetModeID(const char* name);                   // 0x00ad7db0
     bool IsInEditor();                                      // 0x00ac80f0
     void Trigger(uint32_t id, cSimulationEvent* evt, int flags);   // 0x00ae09b0
+    void Announce(const char* name, int a, int b, int c, int d, int e);  // 0x00ae0930
 };
 cGameModeState* GameModeState();            // 0x00b3d4d0
 void TriggerAdventureEvent(const char* name, uint32_t id, int flag);   // 0x01041c50 (cdecl)
@@ -1389,6 +1397,7 @@ struct cPlantProfile {
 };
 struct cPlanetRecord;
 struct cStarRecordView {
+    void SetSpeciesKey(const ResourceKey& key);              // 0x00bb9b90
 };
 struct cPlanetRecord {
     uint32_t pad[0xbc / 4];
@@ -1396,6 +1405,7 @@ struct cPlanetRecord {
     sp_vector<ResourceKey> mAnimalSpecies;                  // +0xd0
     uint32_t pad2[(0x134 - 0xe4) / 4];
     PlanetObjectVector mPlanetObjects;                      // +0x134
+    uint32_t GetID();                                       // 0x00ce6950
     cStarRecordView* GetStarView();                         // 0x00b8de30
 };
 struct PlantSwapData {   // 0x50 bytes; ctor 0x0104ef00, dtor 0x0104e6f0
@@ -1414,11 +1424,14 @@ struct cPlanet {
     cPlanetRecord* mpPlanetRecord;                          // +0x13c
     void ReplaceSpecies(const ResourceKey& key, int a, int b);   // 0x00c74690
     cPlanetSim* GetPlanetSim();                             // 0x008414c0
+    int GetTechLevel();                                     // 0x00c70e00
 };
 cPlanet* GetActivePlanet();                 // 0x01021260
 cPlanetRecord* GetActivePlanetRecord();     // 0x010212a0
 struct cSpeciesManager {
     void GetMatchingPlantProfiles(PlantProfileArray& dst, int count, uint32_t type);  // 0x004dfd50
+    cPlantProfile* GetPlantProfile(const ResourceKey& key);   // 0x004df440
+    cPlantProfile* GetProfile(const ResourceKey& key);        // 0x004df550
 };
 cSpeciesManager* SpeciesManager();          // 0x00401090
 struct cSpeciesPool {
@@ -1431,6 +1444,7 @@ struct cTerraformingManager {
     ResourceKey GetCreatureKey(int level, cPlanetRecord* rec);                  // 0x00bbca30
 };
 struct cTerrainObjectList {
+    void Clear();                                           // 0x00c53a90
 };
 struct cTerrainObjectEntry {
     uint32_t pad[2];
@@ -1451,6 +1465,7 @@ struct cCreatureAnimal {
     bool mbAlive;                                           // +0x135
     uint8_t pad4[0xb5e - 0x136];
     bool mbIsPlayer;                                        // +0xb5e
+    bool IsInTribe();                                       // 0x00c0c0e0
     const ResourceKey& GetSpeciesKey();                     // 0x00c0bc00
 };
 struct CreatureVector {
@@ -1458,6 +1473,7 @@ struct CreatureVector {
     cCreatureAnimal** mpEnd;
 };
 struct cOrnament {
+    void SetModelKey(uint32_t instance, int type, uint32_t group);  // 0x00c6f770
     uint32_t pad[0x70 / 4];
     cSpatialObjectI mSpatial;                               // +0x70
 };
@@ -1467,10 +1483,12 @@ struct cGameNounManager {
     cTerrainSphere* GetCurrentTerrainSphere();              // 0x00f67d90
 };
 struct cPositionTracker {
+    void Update(const ResourceKey& key, const Vector3& pos);    // 0x00acf3e0
 };
 cPositionTracker* PositionTracker();        // 0x00b3d480
 struct cUFO {
     void SetToolActive(bool b);                             // 0x00c37130
+    void PopToDestination();                                // 0x00c37e60
     void SetDestination(const Vector3& pos);                // 0x00c3bfe0
     void SetDestinationStar(uint32_t star);                 // 0x00c3c190
     uint32_t pad[0x34 / 4];
@@ -1479,6 +1497,8 @@ struct cUFO {
     uint32_t mDestinationStar;                              // +0x75c
 };
 struct cUFOSimulator {
+    cUFO* GetPlayerUFO();                                   // 0x00a1ad60
+    void PopState();                                        // 0x00ffc0b0
     void ClearPending();                                    // 0x00ffc0d0
     uint32_t pad[0x18 / 4];
     bool mb18;                                              // +0x18
@@ -1529,20 +1549,40 @@ void AddPlantItem(cSpaceInventory* inv, const ResourceKeyZ& key, int& capacity, 
 void AddAnimalItem(cSpaceInventory* inv, const ResourceKeyZ& key, int& capacity, int count);  // 0x0104e570
 struct cAvatar {
     void Abduct();                                          // 0x00ffb030
+    void Release();                                         // 0x00ffb180
 };
 struct cSpaceGame_s0105_1850 {
+    cSpaceInventory* GetPlayerInventory();                  // 0x00a1ad60
+    cAvatar* GetAvatar();                                   // 0x00b1fdb0
+    void OnPlanetUplifted(cPlanet* planet);                 // 0x0100aec0
 };
 cSpaceGame_s0105_1850* SpaceGame();                    // 0x01002bd0
 struct cAppModeSpace {
+    void SetMode(int mode);                                 // 0x00fde3e0
+    void TransitionFromPlanetToSolar(cStarRecordView* star, int flag);   // 0x00fdd390
 };
 extern "C" cAppModeSpace* AppModeSpace() throw(...);              // 0x00fd9c60
 struct cMission {
+    cPlanet* GetTargetPlanet();                             // 0x00970b30
 };
 struct cMissionManager {
+    cMission* GetMissionByID(uint32_t id);                  // 0x00fee480
 };
+cMissionManager* MissionManager();          // 0x00feb9f0
 struct cAchievements {
+    void AutoTest(uint32_t id, int flag);                   // 0x00676e90
 };
-extern "C" cAchievements* GetController_00675250() throw(...);    // 0x00675250
+cAchievements* AchievementsController();    // 0x00675250
+
+IEffectsManager* EffectsManager();          // 0x0067ddd0
+IEffectsManager* EffectsManager2();         // 0x0067de30
+cPlanetModel* PlanetModel();                // 0x00b3d350
+cGameNounManager* NounManager();            // 0x00b3d300
+cSpeciesPool* SpeciesPool();                // 0x00b3d450
+cTerraformingManager* TerraformingManager();    // 0x00b3d430
+cPlanetRecord* GetPlayerHomePlanet();       // 0x01021370
+uint32_t GetReplacementSpecies(cPlantProfile* profile);     // 0x01041d30 (cdecl)
+
 struct ToolMessage {
     uint32_t mID;                                           // +0x00
     uint32_t mField4;
@@ -4139,14 +4179,14 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         Transform* xf = msg->mpTransform;
         uint32_t effectID = msg->mID;
         Vector3 position = xf->GetOffset();
-        cToolEffectHolder* holder = ((cToolEffectHolder*)((SP::cGameplayMarkerView*)ToolEffectHost())->FindMarkerNear((float*)&(position), 5.0f));
+        cToolEffectHolder* holder = ToolEffectHost()->Add(position, 5.0f);
         Transform transform;
         transform.SetOffset(xf->GetOffset());
         transform.SetRotation(xf->mRotation);
         transform.SetScale(xf->mfScale);
         IVisualEffectPtr effect;
-        if (((IEffectsManager*)SP::PropertyManager())->CreateVisualEffect(effectID, 0x40828100, ((IVisualEffect**)((AutoRefCount*)&effect)->AsPPTypeParam()))) {
-            int handle = PlanetModel_s0105_1850()->mpEffects->AttachEffect(transform, effect.get());
+        if (EffectsManager2()->CreateVisualEffect(effectID, 0x40828100, effect.AsPPTypeParam())) {
+            int handle = PlanetModel()->mpEffects->AttachEffect(transform, effect.get());
             if (holder)
                 holder->mEffectHandle = handle;
         }
@@ -4154,10 +4194,10 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     }
 
     case 0x04a32d09:
-        if (PlanetModel_s0105_1850() && PlanetModel_s0105_1850()->mpEffects) {
+        if (PlanetModel() && PlanetModel()->mpEffects) {
             uint32_t id = msg->mID;
             Transform* xf = msg->mpTransform;
-            PlanetModel_s0105_1850()->mpEffects->PlaceAt(*xf, id, 0);
+            PlanetModel()->mpEffects->PlaceAt(*xf, id, 0);
             return true;
         }
         return true;
@@ -4166,11 +4206,11 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     {
         uint32_t value = msg->mValue;
         if (value == GameModeState()->GetModeID("SPG_CreatureTribeUplift")) {
-            cOrnament* ornament = ((cGameNounManager*)SP::NounManager())->CreateNoun(0x018c88e4);
+            cOrnament* ornament = NounManager()->CreateNoun(0x018c88e4);
             if (ornament) {
-                ((::SimOrnament*)ornament)->SetStyleModel(0x0345bd5d, (void*)(-1), 0x1a4f418e);
+                ornament->SetModelKey(0x0345bd5d, -1, 0x1a4f418e);
                 ornament->mSpatial.SetPosition(field_290);
-                ornament->mSpatial.SetOrientation(PlanetModel_s0105_1850()->BuildSurfaceOrientation(field_290));
+                ornament->mSpatial.SetOrientation(PlanetModel()->BuildSurfaceOrientation(field_290));
                 cToolObjectData_s0104_e290 data((SP::cToolObjectData::eToolObjectFlags)7, field_290);
                 GetActivePlanet()->mpPlanetRecord->mPlanetObjects.push_back_planetobj(data);
             }
@@ -4181,14 +4221,14 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     }
 
     case 0x0611691f:
-        ((cUFO*)((SP::cSPSimulatorSpaceGame*)UFOSimulator())->GetPlayerInventory())->SetToolActive(false);
+        UFOSimulator()->GetPlayerUFO()->SetToolActive(false);
         return true;
 
     case 0x06116922:
     {
         cPlanetRecord* record = GetActivePlanetRecord();
         cPlanet* planet = GetActivePlanet();
-        int level = ((cTerraformingManager*)SP::TerraformingManager())->GetTerraformLevel(record);
+        int level = TerraformingManager()->GetTerraformLevel(record);
         PlantProfileArray smallPlants(level, 0);
         PlantProfileArray mediumPlants(level, 0);
         PlantProfileArray largePlants(level, 0);
@@ -4198,13 +4238,13 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         species->GetMatchingPlantProfiles(largePlants, level, 0xbcd73e89);
 
         PlantSwapData swap;
-        ((cFetchSampleVector*)&((cGameNounManager*)SP::NounManager())->GetCurrentTerrainSphere()->mObjects[((uint32_t)((::cStarRecordRef_s00ce_6950*)record)->GetCommContext())].mList)->clear();
+        NounManager()->GetCurrentTerrainSphere()->mObjects[record->GetID()].mList.Clear();
 
         int numPlants = (int)(record->mPlantSpecies.mpEnd - record->mPlantSpecies.mpBegin);
         int iSmall = 0, iMedium = 0, iLarge = 0;
         {
             for (int i = 0; i < numPlants; i++) {
-                cPlantProfile* profile = ((cPlantProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)species)->GetPlantProfile((*(EA::ResourceMan::Key const*)&(record->mPlantSpecies.mpBegin[i]))));
+                cPlantProfile* profile = species->GetPlantProfile(record->mPlantSpecies.mpBegin[i]);
                 swap.mOldPlants.push_back(profile->mKey);
                 switch (profile->mPlantType) {
                 case 0xb8669ec9:
@@ -4225,9 +4265,9 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
         int numAnimals = (int)(record->mAnimalSpecies.mpEnd - record->mAnimalSpecies.mpBegin);
         {
             for (int i = 0; i < numAnimals; i++) {
-                cPlantProfile* profile = ((cPlantProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)species)->GetProfile((*(EA::ResourceMan::Key const*)&(record->mAnimalSpecies.mpBegin[i]))));
+                cPlantProfile* profile = species->GetProfile(record->mAnimalSpecies.mpBegin[i]);
                 swap.mOldAnimals.push_back(profile->mKey);
-                cPlantProfile* replacement = ((cSpeciesPool*)SP::AnimalSpeciesManager())->Pick(FUN_01041d30((MinimapSource*)profile));
+                cPlantProfile* replacement = SpeciesPool()->Pick(GetReplacementSpecies(profile));
                 swap.mNewAnimals.push_back(replacement->mKey);
                 record->mAnimalSpecies.mpBegin[i] = swap.mNewAnimals.back();
                 planet->ReplaceSpecies(swap.mNewAnimals.back(), 1, 0);
@@ -4244,14 +4284,14 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
             MessageManager()->PostMSG(0x06117665, 0, 0, 0);
             return true;
         }
-        ((cAppModeSpace_s00fd_dba0*)AppModeSpace())->TransitionFromPlanetToSolar(0);
-        ((SP::cAppModeSpace_s00fd_cd40*)AppModeSpace())->TransitionFromPlanetToSolar(((cPlanetRecord*)FUN_01021370())->GetStarView(), 1);
+        AppModeSpace()->SetMode(0);
+        AppModeSpace()->TransitionFromPlanetToSolar(GetPlayerHomePlanet()->GetStarView(), 1);
         IVisualEffectPtr effect;
-        if (((IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(0x719a262a, 0, ((IVisualEffect**)((AutoRefCount*)&effect)->AsPPTypeParam()))) {
-            cUFO* ufo = ((cUFO*)((SP::cSPSimulatorSpaceGame*)UFOSimulator())->GetPlayerInventory());
-            ((::cSPGameDataUFO*)ufo)->PopToDestination();
+        if (EffectsManager()->CreateVisualEffect(0x719a262a, 0, effect.AsPPTypeParam())) {
+            cUFO* ufo = UFOSimulator()->GetPlayerUFO();
+            ufo->PopToDestination();
             EffectTransform transform;
-            ((::DirtyState*)&transform)->SetKey((*(DirtyStateKey const*)&(ufo->mSpatial.GetPosition())));
+            transform.SetOffset(ufo->mSpatial.GetPosition());
             transform.SetRotation(Matrix3FromQuaternion(ufo->mSpatial.GetOrientation()));
             effect->SetTransform(transform);
             effect->Start(0);
@@ -4262,9 +4302,9 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x0612d770:
     {
         cPlanetRecord* record = GetActivePlanetRecord();
-        cSpaceInventory* inventory = ((cSpaceInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGame())->GetPlayerInventory());
+        cSpaceInventory* inventory = SpaceGame()->GetPlayerInventory();
         int capacity = inventory->GetCapacity();
-        cTerraformingManager* terraform = (cTerraformingManager*)SP::TerraformingManager();
+        cTerraformingManager* terraform = TerraformingManager();
         int level = terraform->GetTerraformLevel(record);
         for (int i = 1; i <= level; i++) {
             ResourceKeyZ key;
@@ -4287,15 +4327,15 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     case 0x06255124:
     {
         Transform* xf = msg->mpTransform;
-        cUFO* ufo = ((cUFO*)((SP::cSPSimulatorSpaceGame*)UFOSimulator())->GetPlayerInventory());
+        cUFO* ufo = UFOSimulator()->GetPlayerUFO();
         uint32_t star = ufo->mDestinationStar;
         Vector3 destination = xf->GetOffset();
         ufo->SetDestination(destination);
-        ((::cSPGameDataUFO*)ufo)->PopToDestination();
+        ufo->PopToDestination();
         ufo->SetDestinationStar(star);
         ufo->SetToolActive(true);
         UFOSimulator()->mb18 = false;
-        ((cUFOSimulator_s00ff_c0b0*)UFOSimulator())->PopState();
+        UFOSimulator()->PopState();
         UFOSimulator()->mb20 = false;
         return true;
     }
@@ -4304,7 +4344,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     {
         Transform* xf = msg->mpTransform;
         Vector3 position = xf->GetOffset();
-        Quaternion orientation = Quaternion(QuaternionFromMatrix33(xf->mRotation, 0.0f));
+        Quaternion_s01051850 orientation = Quaternion_s01051850(QuaternionFromMatrix33(xf->mRotation, 0.0f));
         cSimulationEvent evt(position, orientation);
         GameModeState()->Trigger(0x5dce504a, &evt, 0);
         TriggerAdventureEvent("SPG_ZooCreated", 0x05482570, 0);
@@ -4315,23 +4355,23 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
     {
         Transform* xf = msg->mpTransform;
         Vector3 position = xf->GetOffset();
-        Quaternion orientation = Quaternion(QuaternionFromMatrix33(xf->mRotation, 0.0f));
+        Quaternion_s01051850 orientation = Quaternion_s01051850(QuaternionFromMatrix33(xf->mRotation, 0.0f));
         cSimulationEvent evt(position, orientation);
         GameModeState()->Trigger(0x14a7d231, &evt, 0);
         field_290 = position;
-        ((::cTriggerMgr*)GameModeState())->PostTrigger((int)("SPG_CreatureTribeUplift"), 1, 0, 0, 0, 0);
+        GameModeState()->Announce("SPG_CreatureTribeUplift", 1, 0, 0, 0, 0);
         cPlanet* planet = GetActivePlanet();
         cPlanetRecord* record = planet->mpPlanetRecord;
-        ((CSporeSim*)SpaceGame())->SyncEmbassy(planet);
-        if (((::VPlanet*)planet)->FUN_00c70e00() == 2)
-            ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0x313be103, 1);
-        if (((::VPlanet*)planet)->FUN_00c70e00() == 1) {
+        SpaceGame()->OnPlanetUplifted(planet);
+        if (planet->GetTechLevel() == 2)
+            AchievementsController()->AutoTest(0x313be103, 1);
+        if (planet->GetTechLevel() == 1) {
             cCreatureAnimal* closest = 0;
             float closestDist = 3.402823466e+38F;
-            const CreatureVector& creatures = ((cGameNounManager*)SP::NounManager())->GetCreatures();
+            const CreatureVector& creatures = NounManager()->GetCreatures();
             for (cCreatureAnimal** it = creatures.mpBegin; it != creatures.mpEnd; ++it) {
                 cCreatureAnimal* creature = *it;
-                if (creature && creature->mbAlive && !creature->mbIsPlayer && !((C_s00c0_bd70*)creature)->Flag388()) {
+                if (creature && creature->mbAlive && !creature->mbIsPlayer && !creature->IsInTribe()) {
                     const Vector3& pos = creature->mSpatial.GetPosition();
                     float dy = field_290.y - pos.y;
                     float dx = field_290.x - pos.x;
@@ -4343,22 +4383,22 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
                     }
                 }
             }
-            ((::MC_s00bb_9b90*)record->GetStarView())->f_00bb9b90(
-                (*(V3_ const*)&(closest ? closest->GetSpeciesKey() : record->mAnimalSpecies.mpBegin[0])));
+            record->GetStarView()->SetSpeciesKey(
+                closest ? closest->GetSpeciesKey() : record->mAnimalSpecies.mpBegin[0]);
         }
         return true;
     }
 
     case 0x0653a95b:
     {
-        cMission* mission = ((cMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x398aca5e));
+        cMission* mission = MissionManager()->GetMissionByID(0x398aca5e);
         if (!mission)
             return true;
-        if (((cPlanet*)((SP::cSPMission*)mission)->GetTargetPlanet()) != GetActivePlanet())
+        if (mission->GetTargetPlanet() != GetActivePlanet())
             return true;
         Transform* xf = msg->mpTransform;
         Vector3 position = xf->GetOffset();
-        Quaternion orientation = Quaternion(QuaternionFromMatrix33(xf->mRotation, 0.0f));
+        Quaternion_s01051850 orientation = Quaternion_s01051850(QuaternionFromMatrix33(xf->mRotation, 0.0f));
         cSimulationEvent evt(position, orientation);
         GameModeState()->Trigger(0x5dce504a, &evt, 0);
         TriggerAdventureEvent("SPG_ColonizeMissionComplete", 0x09f3a466, 1);
@@ -4367,18 +4407,18 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x06565534:
         if (field_2C != kInvalidPosition) {
-            ((::cCastingManager*)PositionTracker())->SpawnHerdFromProfile((Vec3*)&(field_20), (void*)&(field_2C));
+            PositionTracker()->Update(field_20, field_2C);
             field_2C = kInvalidPosition;
         }
         return true;
 
     case 0x066605a6:
     {
-        cAvatar* avatar = ((cAvatar*)((SP::cGameNounManager*)SpaceGame())->GetAvatar());
+        cAvatar* avatar = SpaceGame()->GetAvatar();
         if (avatar) {
-            ((cSPSimPlanetHighLOD_s00ff_b180*)avatar)->FUN_00ffb180();
+            avatar->Release();
             UFOSimulator()->mb18 = false;
-            ((cUFOSimulator_s00ff_c0b0*)UFOSimulator())->PopState();
+            UFOSimulator()->PopState();
             UFOSimulator()->ClearPending();
         }
         return true;
@@ -4386,7 +4426,7 @@ bool cToolManager::HandleMessage(uint32_t messageID, void* pMessage)
 
     case 0x0668af00:
     {
-        cAvatar* avatar = ((cAvatar*)((SP::cGameNounManager*)SpaceGame())->GetAvatar());
+        cAvatar* avatar = SpaceGame()->GetAvatar();
         if (avatar)
             avatar->Abduct();
         return true;

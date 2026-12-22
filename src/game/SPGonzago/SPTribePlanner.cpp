@@ -1071,7 +1071,7 @@ public:
 class cTribe;
 class cTribePlanner_s00ce_4e10 : public cGonzagoSimulator_s00ce_4e10, public ITracerBase {
 public:
-    cTribePlanner_s00ce_4e10();                                // 0x00ce55a0
+    cTribePlanner_s00ce_4e10() throw();                        // 0x00ce55a0
     ~cTribePlanner_s00ce_4e10();                               // 0x00ce4ed0
 
     cBehaviorTreeData_s00ce_4e10*  mpBehaviorTreeData;         // +0x10
@@ -1358,7 +1358,7 @@ void Shutdown(cTribePlanner* pThis)
 }
 
 // @ 0x00ce0b20
-WorkerIter& WorkerIter::Init(WorkerList_s00ce_1390* workers, const WorkerFilter* filter)
+__declspec(noinline) WorkerIter& WorkerIter::Init(WorkerList_s00ce_1390* workers, const WorkerFilter* filter)
 {
     mCur = workers->mpBegin;
     mEnd = workers->mpEnd;
@@ -3620,35 +3620,68 @@ extern "C" void FillPlannerGroups(PlannerGroup_s00ce_3eb0* pDest, int nCount, Pl
     }
 }
 
-// @ 0x00ce4e10
-void* FUN_00ce4e10(void* pFirst, void* pLast, void* pDest)
+// The element's copy constructor (eastl vector of 0x58-byte steps) as the slice builds it.
+inline void* operator new(unsigned nSize, void* p) { return p; }
+namespace port_00ce4e10_fix {
+inline void* operator new(unsigned, void* p) { return p; }
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];                                  // 0x013ebb38
+void* __cdecl Allocate(unsigned nSize, const char* pName, int nFlags, unsigned nDebugFlags,
+                       const char* pFile, int nLine);                 // 0x00f473a0
+struct Item { int mnData[22]; };
+template <typename T>
+struct GenericIterator {
+    T mIterator;
+    explicit GenericIterator(T p) : mIterator(p) {}
+};
+struct Tag { Tag() {} };
+GenericIterator<Item*> __cdecl uninitialized_copy_impl(GenericIterator<const Item*> first,
+                                                       GenericIterator<const Item*> last,
+                                                       GenericIterator<Item*> result, Tag);  // 0x00ce29c0
+static inline Item* copy_items(const Item* first, const Item* last, Item* result)
 {
-    PlannerGroup_s00ce_4e10* pSrc = (PlannerGroup_s00ce_4e10*)pFirst;
-    PlannerGroup_s00ce_4e10* pOut = (PlannerGroup_s00ce_4e10*)pDest;
+    const GenericIterator<Item*> i(uninitialized_copy_impl(GenericIterator<const Item*>(first),
+                                                          GenericIterator<const Item*>(last),
+                                                          GenericIterator<Item*>(result), Tag()));
+    return i.mIterator;
+}
+struct ItemVectorBase {
+    Item* mpBegin;
+    Item* mpEnd;
+    Item* mpCapacity;
+    int   mnAllocator[2];
+    static Item* DoAllocate(unsigned n)
+    {
+        return n ? (Item*)Allocate(n * sizeof(Item), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+    }
+    ItemVectorBase(unsigned n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+struct ItemVector : ItemVectorBase {
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    ItemVector(const ItemVector& x) : ItemVectorBase(x.size())
+    {
+        Item* const pEnd = copy_items(x.mpBegin, x.mpEnd, mpBegin);
+        mpEnd = pEnd;
+    }
+};
+struct Entry {
+    int        first;
+    ItemVector second;              // +0x04
+};
+}  // namespace port_00ce4e10_fix
 
-    if (pSrc == (PlannerGroup_s00ce_4e10*)pLast)
-        return pDest;
-
-    do {
-        if (pOut) {
-            void* pResult;
-            pOut->mPlanType = pSrc->mPlanType;
-            int32_t nCount = (int32_t)((char*)pSrc->mpStepsEnd - (char*)pSrc->mpStepsBegin) / 0x58;
-            PlannerStepData* pNew = nullptr;
-            if (nCount != 0)
-                pNew = (PlannerStepData*)operator new[](nCount * 0x58, "Simulator", 0, 0,
-                                                      kEastlAllocatorFile, 0xd1);
-            pOut->mpStepsCapacity = (PlannerStepData*)((char*)pNew + nCount * 0x58);
-            pOut->mpStepsBegin = pNew;
-            pOut->mpStepsEnd = pNew;
-            FUN_00ce29c0(&pResult, pSrc->mpStepsBegin, pSrc->mpStepsEnd, pNew, pLast);
-            pOut->mpStepsEnd = (PlannerStepData*)pResult;
-        }
-        ++pSrc;
-        ++pOut;
-    } while (pSrc != (PlannerGroup_s00ce_4e10*)pLast);
-
-    return pOut;
+// @ 0x00ce4e10
+typedef port_00ce4e10_fix::Entry FixEntry;
+FixEntry* __cdecl FUN_00ce4e10(const FixEntry* first, const FixEntry* last, FixEntry* result)
+{
+    for (; first != last; ++first, ++result)
+        new ((void*)result) FixEntry(*first);
+    return result;
 }
 
 // @ 0x00ce4ed0
@@ -3827,8 +3860,9 @@ int32_t PLANNER_RAIDING_Tick(PlannerGroupVector* pPlans, uint32_t uUnused, float
 
 // @ 0x00ce55a0 (moved from match/slices/s00ce4e10/s00ce4e10.cpp)
 cBehaviorTreeData_s00ce_4e10* __fastcall FUN_00bcb2a0(cBehaviorTreeData_s00ce_4e10* pThis); // 0x00bcb2a0
+void* operator_new(size_t nSize, const char* pName, int a, int b, const void* pFile, int nLine); // 0x00f473a0
 
-cTribePlanner_s00ce_4e10::cTribePlanner_s00ce_4e10()
+cTribePlanner_s00ce_4e10::cTribePlanner_s00ce_4e10() throw()
 {
     mpPlansBegin = 0;
     mpPlansEnd = 0;
@@ -3843,7 +3877,7 @@ cTribePlanner_s00ce_4e10::cTribePlanner_s00ce_4e10()
     mpTribe = 0;
     mAccumulatedDeltaTime = 0.0f;
 
-    cBehaviorTreeData_s00ce_4e10* pData = (cBehaviorTreeData_s00ce_4e10*)operator new[](
+    cBehaviorTreeData_s00ce_4e10* pData = (cBehaviorTreeData_s00ce_4e10*)operator_new(
         0x670, "Simulator/cBehaviorTreeData", 0, 0, 0, 0);
     if (pData != 0) {
         mpBehaviorTreeData = FUN_00bcb2a0(pData);

@@ -120,6 +120,7 @@ using SP::cSpatialObject;
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/MathHelpers.h"
+#include "sse_helpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef cSPVector3 Vector3;
 struct Elem44;
@@ -168,11 +169,27 @@ struct cSpatialVector {
     void* mpCapacity;                                        // +0x08
 };
 }
+inline void* operator new(unsigned int, void* p);
 namespace SP {
+static inline uint32_t* findUInt(uint32_t* first, uint32_t* last, const uint32_t& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
 struct cUIntVector {
     uint32_t* mpBegin;                                       // +0x00
     uint32_t* mpEnd;                                         // +0x04
     uint32_t* mpCapacity;                                    // +0x08
+    uint32_t* begin() { return mpBegin; }
+    uint32_t* end() { return mpEnd; }
+    bool contains(const uint32_t& value) { return findUInt(begin(), end(), value) != end(); }
+    void push_back(const uint32_t& value) {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) uint32_t(value);
+        else
+            ((S96600*)this)->fn(mpEnd, (unsigned int*)&value);
+    }
 };
 }
 namespace SP {
@@ -881,8 +898,7 @@ struct OutVec : Vec3 {      // cSPVector3: user copy semantics (movss copies)
 
 inline float Clamp(float value, float minValue, float maxValue)
 {
-    float t = value < minValue ? minValue : value;
-    return t > maxValue ? maxValue : t;
+    return SseClamp(value, minValue, maxValue);
 }
 
 struct ForceData {          // SP::tForceData, 0x2c bytes
@@ -2050,19 +2066,9 @@ void cLocomotiveObject_s00c4_32e0::Shutdown()
 namespace SP {
 void cLocomotiveObject_s00c4_32e0::InsertUnique(uint32_t value)
 {
-    uint32_t* it = mVectors.mpBegin;
-    uint32_t* last = mVectors.mpEnd;
-    while (it != last && *it != value)
-        ++it;
-    if (it == last) {
-        if (last != mVectors.mpCapacity) {
-            mVectors.mpEnd = last + 1;
-            if (last)
-                *last = value;
-        } else {
-            ((S96600*)&mVectors)->fn(last, &value);
-        }
-    }
+    if (mVectors.contains(value))
+        return;
+    mVectors.push_back(value);
 }
 }  // namespace SP
 

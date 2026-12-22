@@ -990,13 +990,23 @@ static const u16 kPreviewName[] = { 'P','r','e','v','i','e','w','M','o','d','e',
 
 // ---- items of slice s00d0b090 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(_InterlockedExchange)
-struct Matrix33 { float m[9]; void Assign(const Matrix33* src); };
+struct Matrix33 {
+    float m[9];
+    Matrix33() {}
+    Matrix33(const Matrix33& src);                  // 0x0041cb40
+    void Assign(const Matrix33* src);
+};
+extern const Vector3 gvZero;                        // 0x0169d614
+extern const Matrix33 gIdentity;                    // 0x0169d5f0
 struct EffectTransform {
     uint16_t flags;      // +0x00
     uint16_t counter;    // +0x02
-    float    x, y, z;    // +0x04
+    Vector3  offset;     // +0x04
     float    w;          // +0x10
     Matrix33 m;          // +0x14
+    EffectTransform() : flags(0), counter(0), offset(gvZero), w(1.0f), m(gIdentity) {}
+    void SetRotation(const Matrix33& mat) { m = mat; flags |= 2; ++counter; }
+    void SetOffset(const Vector3& v) { offset = v; flags |= 4; ++counter; }
 };
 static inline uint32_t id(const char* s) { return EA::Hash::FNV1_String8(s, 0x811c9dc5, 1); }
 uint32_t __cdecl SPIDFromName(const char* name);                        // 0x00571cf0
@@ -1021,13 +1031,14 @@ virtual void v6();
 virtual void v7();
 virtual void v8();
 virtual void v9();
+virtual void v10();
     virtual bool GetEffect(uint32_t id, int group, void** out);          // +0x2c
 };
 cEffectsManager_s00d0_b090* EffectsManager_s00d0_b090();                                       // 0x0067ddd0
 class cEffect { public:
-    virtual void v00();
-    virtual void v01();
-    virtual int  Release();                              // +0x08
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual void Start(int n);                              // +0x08
 virtual void v03();
 virtual void v04();
 virtual void v05();
@@ -1055,6 +1066,14 @@ public:
     AutoRefCount() : mpObject(0) {}
     AutoRefCount(T* p) : mpObject(p) { if (p) p->AddRef(); }
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    T** AsParameter() {
+        if (mpObject) {
+            T* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
 };
 class cSpatialObject_s00d0_b090 { public:
 virtual void v00();
@@ -1157,10 +1176,10 @@ cCameraCtl* GetCameraCtl_s00d0_b090();                        // 0x00b3d280
 class cPlanetModel_s00d0_b090 {
 public:
     float DistanceBetweenPoints(const Vector3* a, const Vector3* b);   // 0x00b81470
-    const Matrix33* BuildSurfaceOrientation(const Vector3* pos, const Vector3* dir); // 0x00b7f190
+    Quaternion BuildSurfaceOrientation(const Vector3& pos);    // 0x00b7f190
 };
 cPlanetModel_s00d0_b090* PlanetModel();                        // 0x00b3d350
-const Matrix33* Matrix3FromQuaternion(Matrix33* out, const Quaternion* q);       // 0x0059c190
+Matrix33 __cdecl Matrix3FromQuaternion(const Quaternion& q);  // 0x0059c190
 class cGameNounManager_s00d0_b090 { public: void RemoveNoun(void* noun); };           // 0x00b225d0
 cGameNounManager_s00d0_b090* NounManager_s00d0_b090();                                           // 0x00b3d300
 void* FUN_00fcc210(void* elem);            // 0x00fcc210
@@ -1206,6 +1225,7 @@ class cEditorBehaviorMessage3 : public cMessageHeader, public cBehaviorMessage_s
 extern const char kEastlAllocatorHeader[];
 #pragma warning(disable : 4100)
 inline void* operator new(size_t, void* pWhere) { return pWhere; }
+inline void* operator new(size_t, void* pWhere, int) { return pWhere; }
 namespace SP {
 class IRefCounted_s00d0_c010 {
 public:
@@ -1219,6 +1239,9 @@ struct tMapValue {
     float    mVal0;                                     // +0x04
     float    mVal1;                                     // +0x08
     float    mVal2;                                     // +0x0c
+    tMapValue() {}
+    tMapValue(const tMapValue& o)
+        : mId(o.mId), mVal0(o.mVal0), mVal1(o.mVal1), mVal2(o.mVal2) {}
 };
 }
 namespace SP {
@@ -1267,7 +1290,7 @@ namespace SP {
 const char kEastlAllocatorHeader[] = "EASTL/allocator.h";
 }
 namespace SP {
-void __cdecl eastl_RBTreeInsert(tTreeNode* pNode, tTreeNode* pParent, tTreeNode* pHeader, int side);
+void __cdecl eastl_RBTreeInsert(tTreeNode* pNode, tTreeNode* pParent, tTreeNode* pHeader, int side); // 0x009216a0
 }
 namespace SP {
 struct tVec3 {
@@ -5841,19 +5864,16 @@ int cCommunityEditor_s00d0_b090::GetIndexOfClosestSnapPoint(void* a, void* snapP
 // @ 0x00d0ba80
 void* cCommunityEditor_s00d0_b090::CreateOneShotEffect(int id, float x, float y, float z)
 {
-    cEffect* effect = 0;
-    EffectsManager_s00d0_b090()->GetEffect(0, id, (void**)&effect);
-    if (effect) {
-        Vector3 pos;
-        pos.x = x; pos.y = y; pos.z = z;
+    AutoRefCount<cEffect> effect;
+    EffectsManager_s00d0_b090()->GetEffect(id, 0, (void**)effect.AsParameter());
+    if (effect.mpObject) {
         EffectTransform t;
-        t.m.Assign((const Matrix33*)0x0169d5f0);
-        const Matrix33* orient = PlanetModel()->BuildSurfaceOrientation(&pos, &pos);
-        Matrix3FromQuaternion(&t.m, (const Quaternion*)orient);
-        effect->ApplyOrientation(&t);
-        effect->Release();
+        t.SetRotation(Matrix3FromQuaternion(PlanetModel()->BuildSurfaceOrientation(*(const Vector3*)&x)));
+        t.SetOffset(*(const Vector3*)&x);
+        effect.mpObject->ApplyOrientation(&t);
+        effect.mpObject->Start(0);
     }
-    return effect;
+    return effect.mpObject;
 }
 
 // @ 0x00d0bbd0
@@ -5861,14 +5881,11 @@ void cCommunityEditor_s00d0_b090::FUN_00d0bbd0(void** effectOut, float x, float 
 {
     EffectsManager_s00d0_b090()->GetEffect(mEffectID, 0, effectOut);
     if (*effectOut) {
-        Vector3 pos;
-        pos.x = x; pos.y = y; pos.z = z;
         EffectTransform t;
-        t.m.Assign((const Matrix33*)0x0169d5f0);
-        const Matrix33* orient = PlanetModel()->BuildSurfaceOrientation(&pos, &pos);
-        Matrix3FromQuaternion(&t.m, (const Quaternion*)orient);
+        t.SetRotation(Matrix3FromQuaternion(PlanetModel()->BuildSurfaceOrientation(*(const Vector3*)&x)));
+        t.SetOffset(*(const Vector3*)&x);
         ((cEffect*)*effectOut)->ApplyOrientation(&t);
-        ((cEffect*)*effectOut)->Release();
+        ((cEffect*)*effectOut)->Start(0);
     }
 }
 
@@ -6050,19 +6067,20 @@ namespace SP {
 void __fastcall FUN_00d0c970(cMapInsert* this_, int unused, tTreeNode** ppResult, tMapValue* pKey, tTreeNode* pParentNode, bool sideKnown)
 {
     (void)unused;
-    int right;
-    if (!sideKnown && pParentNode != (tTreeNode*)&this_->mHeader
-        && pKey->mId >= pParentNode->mValue.mId)
-        right = 1;
+    int side;
+    if (sideKnown || pParentNode == (tTreeNode*)&this_->mHeader
+        || pKey->mId < pParentNode->mValue.mId)
+        side = 0;
     else
-        right = 0;
+        side = 1;
 
-    tTreeNode* pNode = (tTreeNode*)operator new[](
-        0x20, "Simulator", 0, 0, kEastlAllocatorHeader, 0xd1);
-    new (&pNode->mValue) tMapValue(*pKey);
+    tTreeNode* pNode = (tTreeNode*)operator new(
+        0x20, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    new (&pNode->mValue, 0) tMapValue(*pKey);
 
-    eastl_RBTreeInsert(pNode, pParentNode, (tTreeNode*)&this_->mHeader, right);
-    ++this_->mCount;
+    eastl_RBTreeInsert(pNode, pParentNode, (tTreeNode*)&this_->mHeader, side);
+    this_->mCount++;
     *ppResult = pNode;
 }
 }  // namespace SP

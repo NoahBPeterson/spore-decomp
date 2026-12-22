@@ -1176,6 +1176,8 @@ struct WString {
     const wchar_t* mEnd;     // +0x04
     const wchar_t* mCap;     // +0x08
 
+    void assign(const wchar_t* b, const wchar_t* e);   // 0x00423650
+
     ~WString() {
         if ((((u32)((const char*)mCap - (const char*)mBegin)) & 0xfffffffeu) > 2 && mBegin != 0)
             delete[] (wchar_t*)mBegin;
@@ -1203,6 +1205,7 @@ struct EStr {
     wchar_t* m10;       // +0x10
                         // +0x14: 0x40-byte inline buffer
 
+    EStr* Construct(const wchar_t* text);               // 0x006743f0
     EStr* Construct(unsigned short const*);              // 0x006743f0
     EStr* Init(const wchar_t* a, const wchar_t* b);    // 0x00672750
 };
@@ -2328,7 +2331,7 @@ extern "C" void*    FUN_0067ddb0();   // 0x0067ddb0
 extern "C" void*    FUN_0067caa0();   // 0x0067caa0 SP::WindowManager
 extern "C" void*    FUN_0067dd10();   // 0x0067dd10 SP::App
 extern "C" void*    FUN_0067ddd0();   // 0x0067ddd0 EffectsManagerPtr
-extern "C" void*    FUN_0067de40();   // 0x0067de40
+extern "C" cTextRoot* FUN_0067de40();   // 0x0067de40
 extern "C" void*    FUN_00b3d300();   // 0x00b3d300 SP::NounManager
 extern "C" void*    FUN_01021260();   // 0x01021260 GetActivePlanet
 extern "C" void*    FUN_01021300();   // 0x01021300 GetPlayerEmpire
@@ -7067,41 +7070,44 @@ extern "C" EStr* FUN_00b6b810(EStr* result, void* obj) throw(...)
 
     u32 key = 0xcb37547d;
     if (&creature->mName != &name)
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&name)->assign(creature->mName.mBegin, creature->mName.mEnd);
+        name.assign(creature->mName.mBegin, creature->mName.mEnd);
 
-    if (creature->IsLeader()) {
-        cString_s00b6_b1a0 s(0xf71fa311, 0x4bd540b, name.mBegin);
-        cTextObj* t = StatusDisplay()->r20();
-        t->v30(&s, &key, 1);
-        result->Construct((unsigned short const*)(s.GetText()));
-    } else if (creature->FUN_00c0b770() == 0) {
-        key = 0xcaa303ac;
-        cString_s00b6_b1a0 s(0xad56080c, 0xb32fe522, L"~Baby");
-        cTextObj* t = StatusDisplay()->r20();
-        t->v30(&s, &key, 1);
-        result->Construct((unsigned short const*)(s.GetText()));
-    } else {
-        u32 sub = 0;
-        switch (creature->FUN_00c22dc0()) {
-        case 1: sub = 0x567d1d3; break;
-        case 2: sub = 0x567d1d2; break;
-        case 3: sub = 0x567d1d1; break;
-        case 4: sub = 0x567d1d6; break;
-        case 5: sub = 0x567d1d7; break;
-        case 6: sub = 0x567d1d8; break;
-        case 7: sub = 0x567d1d5; break;
-        case 8: sub = 0x567d1d4; break;
-        case 9: sub = 0x567d1d0; break;
-        }
-        if (sub == 0) {
-            result->Construct((unsigned short const*)name.mBegin);
-        } else {
-            cString_s00b6_b1a0 s(0xf71fa311, sub, name.mBegin);
+    do {
+        if (creature->IsLeader()) {
+            cString_s00b6_b1a0 s(0xf71fa311, 0x4bd540b, name.mBegin);
             cTextObj* t = StatusDisplay()->r20();
             t->v30(&s, &key, 1);
-            result->Construct((unsigned short const*)(s.GetText()));
+            result->Construct(s.GetText());
+        } else if (creature->FUN_00c0b770() == 0) {
+            key = 0xcaa303ac;
+            cString_s00b6_b1a0 s(0xad56080c, 0xb32fe522, L"~Baby");
+            cTextObj* t = StatusDisplay()->r20();
+            t->v30(&s, &key, 1);
+            result->Construct(s.GetText());
+        } else {
+            u32 sub;
+            switch (creature->FUN_00c22dc0()) {
+            case 1: sub = 0x567d1d3; break;
+            case 2: sub = 0x567d1d2; break;
+            case 3: sub = 0x567d1d1; break;
+            case 4: sub = 0x567d1d6; break;
+            case 5: sub = 0x567d1d7; break;
+            case 6: sub = 0x567d1d8; break;
+            case 7: sub = 0x567d1d5; break;
+            case 8: sub = 0x567d1d4; break;
+            case 9: sub = 0x567d1d0; break;
+            default:
+                result->Construct(name.mBegin);
+                continue;
+            }
+            {
+                cString_s00b6_b1a0 s(0xf71fa311, sub, name.mBegin);
+                cTextObj* t = StatusDisplay()->r20();
+                t->v30(&s, &key, 1);
+                result->Construct(s.GetText());
+            }
         }
-    }
+    } while (0);
 
     return result;
 }

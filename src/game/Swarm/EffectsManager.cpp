@@ -1774,9 +1774,14 @@ bool cEffectsManager::AddCollection(ICollection* coll)
     bool inserted = false;
     for (int i = 0; i < count; ++i) {
         if (mCollectionsBegin[i] == 0) {
-            if (coll != 0)
-                coll->AddRef();
-            mCollectionsBegin[i] = coll;
+            ICollection* old = mCollectionsBegin[i];
+            if (coll != old) {
+                if (coll != 0)
+                    coll->AddRef();
+                mCollectionsBegin[i] = coll;
+                if (old != 0)
+                    old->Release();
+            }
             inserted = true;
             break;
         }
@@ -1785,14 +1790,20 @@ bool cEffectsManager::AddCollection(ICollection* coll)
     if (!inserted) {
         if (coll != 0)
             coll->AddRef();
-        if (mCollectionsEnd < mCollectionsCapacity) {
-            ICollection** slot = mCollectionsEnd;
+        ICollection** slot = mCollectionsEnd;
+        if (slot < mCollectionsCapacity) {
             mCollectionsEnd = slot + 1;
-            *slot = coll;
+            if (slot != 0) {
+                *slot = coll;
+                if (coll != 0)
+                    coll->AddRef();
+            }
         }
         else {
-            ((SL71*)&mCollectionsBegin)->v0a360(mCollectionsEnd, &coll);
+            ((SL71*)&mCollectionsBegin)->v0a360(slot, &coll);
         }
+        if (coll != 0)
+            coll->Release();
     }
 
     ((Ctx*)this)->ForEachRegA((uint32_t)this);

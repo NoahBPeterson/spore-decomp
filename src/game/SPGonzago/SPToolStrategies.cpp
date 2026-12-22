@@ -6635,6 +6635,7 @@ extern int g_keyZoo_s0105b350[3];                                     // 0x016e1
 extern int g_keyEradicate_s0105b350[3];                               // 0x016e1e14
 extern int g_keyEpicize_s0105b350[3];                                 // 0x016e1e20
 extern int g_keyCreatureEdit_s0105b350[3];                            // 0x016e1d9c
+Empire* GetPlayerEmpire_s0105b350();                                  // 0x01021300
 void CreatePanicBubbleForTool_s0105b350(void* self, Vector3 pos);     // 0x01059170
 
 // @ 0x0105b350
@@ -6660,13 +6661,12 @@ bool __stdcall DefaultProjectileWeaponDoToolAction_s0105b350(Strategy* self, Vec
             if (cr) {
                 void* prof = &cr->GetSpeciesProfile()->f504;
                 GetPollinator_s0105b350()->Update((const void*)0xbe96cd0, prof);
-                TF_s0105b350* tf = TerraformingMgr_s0105b350();
-                tf->F00bbcb10(cr->GetVec3(), 0);
+                TerraformingMgr_s0105b350()->F00bbcb10(cr->GetVec3(), 0);
                 float f = cr->f5e0;
                 Vector3 dir;
                 cr->sub.Slot18(f, -1, 0, RandomDirection3_s0105b350(&dir), 0);
-                Empire* e = PlanetModel_s0105_aa50()->F00c71e30();
-                if (e && e != (Empire*)GetPlayerEmpire_s0105_93e0()) {
+                Empire* e = ((Planet*)GetActivePlanet())->F00c71e30();
+                if (e && e != GetPlayerEmpire_s0105b350()) {
                     ((RelationshipMgr_s0105b350*)SP::RelationshipManager())->RecordEvent(e->f84, (int)SP::GetPlayerEmpireID(),
                                                        0x526e531, g_relEventAmount_s0105b350);
                 }
@@ -6679,9 +6679,8 @@ bool __stdcall DefaultProjectileWeaponDoToolAction_s0105b350(Strategy* self, Vec
         Creature_s0105b350* cr = (Creature_s0105b350*)a4->SlotC(0xd0036e08);
         if (cr) {
             Vector3 p = *cr->GetVec3();
-            TF_s0105b350* tf = TerraformingMgr_s0105b350();
-            tf->f20 = p;
-            tf->f2c = *pos;
+            TerraformingMgr_s0105b350()->f20 = p;
+            TerraformingMgr_s0105b350()->f2c = *pos;
         }
     }
     int* k4 = (int*)self->GetKey();

@@ -2535,12 +2535,24 @@ struct V4e10 {
 };
 struct GVec { GlyphInfo_s4060* b; GlyphInfo_s4060* e; GlyphInfo_s4060* c; void erase(GlyphInfo_s4060* first, GlyphInfo_s4060* last); // 0x00d018d0
 };
+struct QueueEntry_s5c00 { float cost; unsigned int key; };
+struct AStarOpenList_s5c00 {
+    QueueEntry_s5c00* begin;            // +0x00
+    QueueEntry_s5c00* end;              // +0x04
+    QueueEntry_s5c00* cap;              // +0x08
+    void reserve(unsigned int n);                                  // 0xac4280
+    void swap(AStarOpenList_s5c00* other);                         // 0xac4d50
+    QueueEntry_s5c00* erase(QueueEntry_s5c00* f, QueueEntry_s5c00* l); // 0xd018d0 (ret 8)
+    void resize(unsigned int n);                                   // 0xac52d0 (ret 4)
+    int size() const { return (int)(end - begin); }
+    QueueEntry_s5c00& operator[](int i) { return begin[i]; }
+};
 struct CAStar {
     char pad_[0x1c];
     void* field1c;                  // +0x1c
     unsigned int* mpNodes;          // +0x20
     unsigned int* mpCostBits;       // +0x24
-    struct { unsigned int* b; unsigned int* e; unsigned int* c; } pathVec; // +0x28
+    AStarOpenList_s5c00 pathVec;    // +0x28
     char pad2[0x3c - 0x34];
     struct FixedAllocatorBase_s5c00* alloc; // +0x3c
     struct { void* next; void* prev; } sentinel; // +0x40
@@ -2557,14 +2569,20 @@ struct CAStar {
 };
 struct Request7;
 struct Obj_s5c00 { void* vt; };
-struct FixedAllocatorBase_s5c00 { void* freeList; bool AddCore(void*, unsigned int); };
+struct FixedAllocatorBase_s5c00 {
+    char  pad[0x10];
+    void* freeList;                 // +0x10
+    bool AddCore(void* block, unsigned int size); // 0x926650
+};
 struct LargeInteger_s5c00 { int low; int high; };
 struct LimitStopwatch_s5c00 {
     char pad[0x18]; int endLow; int endHigh;
     void ctor(int type, int start);
     void SetTimeLimit(unsigned int limit, int start);
 };
-struct PlanetModelOps_s5c00 { int update(); };
+struct PlanetModelOps_s5c00 {
+    int update();   // 0xb88420
+};
 extern "C" void* __cdecl PlanetModel_0b3d350();
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LargeInteger_s5c00*);
 extern char VT_1459ed0[];
@@ -3449,18 +3467,6 @@ struct Request7 {
     char pad[4];
     Chunk_s5c00* chunk;                 // +0x04
 };
-struct QueueEntry_s5c00 { float cost; unsigned int key; };
-struct AStarOpenList_s5c00 {
-    QueueEntry_s5c00* begin;            // +0x00
-    QueueEntry_s5c00* end;              // +0x04
-    QueueEntry_s5c00* cap;              // +0x08
-    void reserve(unsigned int n);                                  // 0xac4280
-    void swap(AStarOpenList_s5c00* other);                         // 0xac4d50
-    QueueEntry_s5c00* erase(QueueEntry_s5c00* f, QueueEntry_s5c00* l); // 0xd018d0 (ret 8)
-    void resize(unsigned int n);                                   // 0xac52d0 (ret 4)
-    int size() const { return (int)(end - begin); }
-    QueueEntry_s5c00& operator[](int i) { return begin[i]; }
-};
 struct PenaltyCounter_s5c00 {
     void* mp00;                         // +0x00
     void* mpNodes;                      // +0x04
@@ -3781,7 +3787,6 @@ int CAStar::step()
 void CAStar::addRequest(void* a1, void* a2, void* a3, float f1, float f2,
                         void* a6, void* a7, int flag, void* a9)
 {
-    AStarOpenList_s5c00& pathVec = *(AStarOpenList_s5c00*)((char*)this + 0x28);
     Request7* req = (Request7*)a7;
     if (req->chunk != 0)
         this->release(req);
@@ -3835,8 +3840,8 @@ void CAStar::addRequest(void* a1, void* a2, void* a3, float f1, float f2,
         oldPath.begin = 0;
         oldPath.end = 0;
         oldPath.cap = 0;
-        oldPath.swap(&pathVec);
-        pathVec.reserve((unsigned int)(((char*)oldPath.end - (char*)oldPath.begin) >> 3));
+        oldPath.swap(&this->pathVec);
+        this->pathVec.reserve((unsigned int)(((char*)oldPath.end - (char*)oldPath.begin) >> 3));
         g0 = g_167a220;
         g1 = g_167a224;
         g2 = g_167a228;
@@ -3855,7 +3860,7 @@ void CAStar::addRequest(void* a1, void* a2, void* a3, float f1, float f2,
         g_mempool_s5c00_16c8b44->releaseLight(this->mpCostBits);
         this->mpNodes = (unsigned int*)old1;
         this->mpCostBits = (unsigned int*)old2;
-        pathVec.swap(&oldPath);
+        this->pathVec.swap(&oldPath);
         g_167a220 = g0;
         g_167a224 = g1;
         g_167a228 = g2;
@@ -5385,36 +5390,49 @@ void GameCreature::FUN_00aca360(void* other)
         FUN_00d5f780(mgr, 0, other);
 }
 
+// helpers for 0x00aca620: the slice's shapes at namespace scope (a local class cannot declare a member function)
+namespace fix_aca620 {
+struct Stream {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual bool v1c(); virtual void* v20();
+};
+struct Provider {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void* v18();
+};
+static inline void* GetIO(Stream* pStream) { return ((Provider*)pStream->v20())->v18(); }
+struct TrueTag {};
+struct Pair { uint32_t first, second; Pair(uint32_t a, uint32_t b) : first(a), second(b) {} };
+struct InsertResult { void* mpNode; void** mpBucket; uint8_t mbInserted; };
+struct MapView {
+    InsertResult DoInsertValue(const Pair& value, TrueTag);   // 0x007c3990
+};
+static inline void ReadU32(Stream* pStream, uint32_t* dst) {
+    EA_IO_ReadInt32(GetIO(pStream), (u32*)dst, 1, 0);
+}
+}
 // @ 0x00aca620
-extern "C" void __cdecl FUN_00aca620(void* obj, HashTable* ht) throw(...)
+extern "C" bool __cdecl FUN_00aca620(void* obj, HashTable* ht) throw(...)
 {
+    fix_aca620::Stream* pStream = (fix_aca620::Stream*)obj;
     ht->FUN_00693230(ht->mpBuckets, ht->mBucketCount);
     ht->mCount = 0;
-    void* sub = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
-    EA::IO::IStream* rdr = ((EA::IO::IStream* (__thiscall*)(void*))vc(sub, 0x18))(sub);
-    int32_t count = 0;
-    EA::IO::ReadInt32(rdr, &count, 1, 0);
-    for (int32_t i = 0; i < count; ++i) {
-        int key = 0;
-        void* ks = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
-        EA::IO::IStream* kr = ((EA::IO::IStream* (__thiscall*)(void*))vc(ks, 0x18))(ks);
-        EA::IO::ReadInt32(kr, &key, 1, 0);
-        ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
-
-        int value = 0;
-        void* vs = ((void* (__thiscall*)(void*))vc(obj, 0x20))(obj);
-        EA::IO::IStream* vr = ((EA::IO::IStream* (__thiscall*)(void*))vc(vs, 0x18))(vs);
-        EA::IO::ReadInt32(vr, &value, 1, 0);
-        ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
-
-        HTPair pair;
-        pair.mKey = key;
-        pair.mValue = value;
-        HTIter out;
-        ht->FUN_007c3990(&out, &pair, 0);
-        if (!out.mbInserted) out.mpNode->mValue = value;
+    uint32_t nCount = 0;
+    fix_aca620::ReadU32(pStream, &nCount);
+    for (uint32_t i = 0; i < nCount; ++i) {
+        uint32_t nKey;
+        fix_aca620::ReadU32(pStream, &nKey);
+        pStream->v1c();
+        uint32_t nValue;
+        fix_aca620::ReadU32(pStream, &nValue);
+        pStream->v1c();
+        const fix_aca620::Pair kv(nKey, nValue);
+        const fix_aca620::InsertResult res = ((fix_aca620::MapView*)ht)->DoInsertValue(kv, fix_aca620::TrueTag());
+        if (!res.mbInserted) *(uint32_t*)((uint8_t*)res.mpNode + 4) = nValue;
     }
-    ((void (__thiscall*)(void*))vc(obj, 0x1c))(obj);
+    return pStream->v1c();
 }
 
 // @ 0x00aca730
@@ -5736,58 +5754,91 @@ void VO::FUN_00acb810(uchar* pos, uchar* val)
     v[1] = (int)p2;
     v[2] = (int)(mem + cap * 0x2c);
 }
+// helpers for 0x00acb930: the slice's shapes, at namespace scope
+namespace fix_acb930 {
+struct IAgentObject {
+    void AddRef();   // 0x00a02c30
+    void Release();  // 0x00a05270
+};
+struct AgentRef {
+    IAgentObject* mpObject;
+    AgentRef(const AgentRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AgentRef() { if (mpObject) mpObject->Release(); }
+};
+struct AgentIter { AgentRef* mpCurrent; AgentIter() : mpCurrent(0) {} };
+struct AgentTag {};
+AgentIter __cdecl AgentUninitCopy(const AgentRef* first, const AgentRef* last, AgentRef* dest, AgentTag);   // 0x00ac95f0
+void __cdecl AgentCopyBackward(AgentRef* first, AgentRef* last, AgentRef* destEnd);   // 0x00ac8a30
+void __cdecl AgentFill(AgentRef* first, AgentRef* last, const AgentRef* value);   // 0x00ac9630
+void __cdecl AgentFillN(AgentRef* dest, unsigned n, const AgentRef* value, AgentTag);   // 0x00ac9680
+void* __cdecl AgentAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void __cdecl AgentDeallocate(void* p);   // 0x00f47380
+static __forceinline AgentRef* AgentCopyTail(AgentRef* first, AgentRef* last, AgentRef* dest)
+{
+    AgentTag tag;
+    const AgentIter i(AgentUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void AgentFillTail(AgentRef* dest, unsigned n, const AgentRef* value)
+{
+    AgentTag tag;
+    AgentFillN(dest, n, value, tag);
+}
+static __forceinline AgentRef* AgentRelocate(AgentRef* first, AgentRef* last, AgentRef* dest)
+{
+    return (AgentRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct AgentVector {
+    AgentRef *mpBegin, *mpEnd, *mpCapacity;
+    static AgentRef* DoAllocate(unsigned n)
+    {
+        return n ? (AgentRef*)AgentAllocate(n * sizeof(AgentRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(AgentRef* p) { if (p && ((int*)p)[-1] != 0) AgentDeallocate(p); }
+    __forceinline void Insert(AgentRef* position, unsigned n, const AgentRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const AgentRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                AgentRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    AgentCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    AgentCopyBackward(position, pEnd - n, pEnd);
+                    AgentFill(position, position + n, &temp);
+                } else {
+                    AgentFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    AgentCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    AgentFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            AgentRef* const pNewData = DoAllocate(nNewSize);
+            AgentRef* pNewEnd = AgentRelocate(mpBegin, position, pNewData);
+            AgentFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = AgentRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct AgentPointerVector : AgentVector {};
+}
 // @ 0x00acb930
 void VO::FUN_00acb930(int a2, int a3, int a4)
 {
-    int* v = (int*)this;
-    RefPtr_s00ac_b1b0* pos = (RefPtr_s00ac_b1b0*)a2;
-    int     n   = a3;
-    RefPtr_s00ac_b1b0* val = (RefPtr_s00ac_b1b0*)a4;
-    int spare = (v[2] - v[1]) >> 2;
-    if ((uint)n > (uint)spare) {
-        int size = (v[1] - v[0]) >> 2;
-        int cap  = size ? size * 2 : 1;
-        int want = size + n;
-        int newcap = cap > want ? cap : want;
-        RefPtr_s00ac_b1b0* mem = newcap ? (RefPtr_s00ac_b1b0*)operator new[](newcap * 4, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        memcpy(mem, (void*)v[0], (char*)pos - (char*)v[0]);
-        RefPtr_s00ac_b1b0* it = (RefPtr_s00ac_b1b0*)((char*)mem + ((char*)pos - (char*)v[0]));
-        FUN_00ac9680(it, n, val);
-        it += n;
-        memcpy(it, pos, (char*)v[1] - (char*)pos);
-        it = (RefPtr_s00ac_b1b0*)((char*)it + ((char*)v[1] - (char*)pos));
-        if (v[0] && *(int*)(v[0] - 4) != 0) operator delete[]((void*)v[0]);
-        v[0] = (int)mem;
-        v[1] = (int)it;
-        v[2] = (int)(mem + newcap);
-        return;
-    }
-    if (n <= 0) return;
-
-    RefPtr_s00ac_b1b0 tmp;
-    tmp.mpObject = val->mpObject;
-    if (tmp.mpObject) ((XC*)tmp.mpObject)->FUN_00a02c30();
-
-    int     after = (v[1] - a2) >> 2;
-    RefPtr_s00ac_b1b0* end   = (RefPtr_s00ac_b1b0*)v[1];
-    if (n < after) {
-        RefPtr_s00ac_b1b0* src = end - n;
-        RefPtr_s00ac_b1b0* it  = end;
-        FUN_00ac95f0(&it, src, end, end);
-        v[1] += n * 4;
-        FUN_00ac8a30(it, src, end);
-        FUN_00ac9630(it, it + n, &tmp);
-    } else {
-        int m = n - after;
-        FUN_00ac9680(end, m, &tmp);
-        v[1] += m * 4;
-        RefPtr_s00ac_b1b0* it = (RefPtr_s00ac_b1b0*)v[1];
-        FUN_00ac95f0(&it, end - after, end, (RefPtr_s00ac_b1b0*)v[1]);
-        v[1] += after * 4;
-        FUN_00ac9630(it, end, &tmp);
-    }
-    if (tmp.mpObject) ((XC*)tmp.mpObject)->FUN_00a05270();
+    fix_acb930::AgentRef* position = (fix_acb930::AgentRef*)a2;
+    fix_acb930::AgentRef* value = (fix_acb930::AgentRef*)a4;
+    ((fix_acb930::AgentPointerVector*)this)->Insert(position, (unsigned)a3, *value);
 }
 
 // @ 0x00acbaf0

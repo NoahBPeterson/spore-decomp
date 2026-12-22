@@ -10,8 +10,8 @@
 #include "sse_helpers.h"
 
 // EA allocator entry points (0x00F473A0 / 0x00F47380)
-void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);
-void  operator delete[](void* p);
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line);   // 0x00F473A0
+void  operator delete[](void* p);                                                                                  // 0x00F47380
 
 #define EASTL_ALLOCATOR_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
@@ -1035,6 +1035,18 @@ bool cCollectableItems::IsKnownItem(uint64_t id)
     return it != mStaticItemInfos.end();
 }
 
+// @ 0x00595110
+bool cCollectableItems::IsItemUnlocked(uint64_t id)
+{
+    ItemStatusMap::iterator it = mItemStatusInfos.find(id);
+    if (it != mItemStatusInfos.end())
+        return it->mbUnlocked != 0;
+    StaticInfoMap::iterator itStatic = mStaticItemInfos.find(id);
+    if (itStatic != mStaticItemInfos.end())
+        return false;
+    return mbUnknownItemsAreUnlocked;
+}
+
 // @ 0x00595230
 bool cCollectableItems::FindBestItem(uint64_t* out)
 {
@@ -1124,6 +1136,7 @@ public:
     AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount() { if (mpObject) mpObject->Release(); }
     T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
 };
 }
 
@@ -1276,10 +1289,33 @@ namespace mig59e360 {
 
 struct ResourceKey59e360 { uint32_t instanceID, typeID, groupID; };
 
+struct sp_vector_allocator59e360 {
+    uint32_t mData[2];
+    sp_vector_allocator59e360() {}
+    void deallocate(void* p, size_t)
+    {
+        if (((uint32_t*)p)[-1])
+            operator delete[](p);
+    }
+};
+
 template <typename T>
 class vector59e360 {
 public:
-    T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    sp_vector_allocator59e360 mAllocator;
+    vector59e360() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~vector59e360()
+    {
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin)
+            mAllocator.deallocate(mpBegin, (char*)mpCapacity - (char*)mpBegin);
+    }
+    void DoDestroyValues(T* first, T* last)
+    {
+        for (; first < last; ++first)
+            first->~T();
+    }
     T& operator[](size_t n) { return mpBegin[n]; }
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
     void resize(size_t n, const T& value);              // 0x004746C0 (int instance)
@@ -1334,7 +1370,10 @@ inline int CeilToInt(float f) { return SseCeilToInt(f); }
 // development build's spelling is not available here.
 int  GetBlockPileValue(cSPEditorBlock59e360* block, int mode);                   // 0x00491350
 void GetBlockPile(cSPEditorBlock59e360* block, vector59e360<SP::EA::AutoRefCount<cSPEditorBlock59e360> >* blocks, int flags);  // 0x0048C790
-class cDirectPropertyList_s0059_e360 { public: bool GetBool(uint32_t propID); };        // 0x006A25A0
+class cDirectPropertyList_s0059_e360 {
+public:
+    bool GetBool(uint32_t propID);   // 0x006A25A0
+};
 extern "C" char g_015fd918[];   // SP::sAppProperties
 
 // @ 0x0059e360
@@ -1458,7 +1497,7 @@ void cSPEditorAppEconomy59e360::DeductBlockPileValue(cSPEditorBlock59e360* block
         GetBlockPile(block, &blocks, 0);
         blocks.push_back(block);
         for (size_t i = 0; i < blocks.size(); i++) {
-            cSPEditorBlock59e360* b = blocks[i].mpObject;
+            cSPEditorBlock59e360* b = blocks[i];
             DeductBlockValue(b);
         }
     }
@@ -1577,7 +1616,16 @@ namespace mig599040 {
 
 struct Rect599040 { float left, top, right, bottom; };
 
-class cSPUILayout599040 { public: void* FindWindowByID(int id, int b); };  // 0x008105b0
+class cSPUILayout599040 {
+public:
+    void* FindWindowByID(int id, int b);   // 0x008105b0
+};
+
+class cSPUILayoutManager599040 {
+public:
+    void* GetWorldMainWindow(unsigned id);   // 0x00810620
+};
+cSPUILayoutManager599040* GetLayoutManager();   // 0x00805070
 
 class cSpaceInventory599040 {
 public:
@@ -1591,6 +1639,7 @@ public:
     char padAc[0x6d5c - 0xac];
     void FUN_00599460();         // 0x00599460
     bool FUN_005995d0();         // 0x005995d0
+    bool FUN_00828250();         // 0x00828250
     void FUN_00828be0();         // 0x00828be0
     void FUN_00828020(int);      // 0x00828020
 };
@@ -1612,7 +1661,42 @@ void cSpaceInventory599040::FUN_00599460()
 // @ 0x005995d0
 bool cSpaceInventory599040::FUN_005995d0()
 {
-    return false;   // migrated from match/slices/s00599040/s00599040.cpp
+    bool ok = FUN_00828250();
+    if (!ok)
+        return false;
+
+    void* root = mLayout.FindWindowByID(0, 1);
+    if (root) {
+        FUN_00828020(0);
+        if (mpA8) {
+            void** vt = *(void***)mpA8;
+            ((void(__thiscall*)(void*, int, int))vt[0x7c / 4])(mpA8, 1, 0);
+        }
+        cSPUILayoutManager599040* manager = GetLayoutManager();
+        void* world = manager->GetWorldMainWindow(0x5b598f6);
+        ((void(__thiscall*)(void*, void*))(*(void***)world)[0xd8 / 4])(world, root);
+
+        mArea = *((const Rect599040*)((void*(__thiscall*)(void*))(*(void***)root)[0x38 / 4])(root));
+
+        void* titleWindow = mLayout.FindWindowByID(0x331cc0e, 1);
+        if (titleWindow)
+            mTitleArea = *((const Rect599040*)((void*(__thiscall*)(void*))(*(void***)titleWindow)[0x38 / 4])(titleWindow));
+
+        void* descWindow = mLayout.FindWindowByID(0x331cc0f, 1);
+        if (descWindow)
+            mDescriptionArea = *((const Rect599040*)((void*(__thiscall*)(void*))(*(void***)descWindow)[0x38 / 4])(descWindow));
+    }
+
+    void* window = mLayout.FindWindowByID(0x680d540, 1);
+    void* old = mpA8;
+    if (window != old) {
+        if (window)
+            ((void(__thiscall*)(void*))(*(void***)window)[0])(window);
+        mpA8 = window;
+        if (old)
+            ((void(__thiscall*)(void*))(*(void***)old)[1])(old);
+    }
+    return ok;
 }
 
 class IWindow599040 { public: void* unused; };

@@ -2363,39 +2363,73 @@ extern "C" void FindSHCoeffsFromHDRCubeMap(const cImageDataRaw* image, int bands
 // @ 0x007961d0
 extern "C" void AddSphereLighting(float px, float py, float pz, float intensity, int count, const SphereLight* lights, float* shOut) throw(...)
 {
-    if (count > 0) {
-        float c0 = kSphereBand0 * kPi;
-        float c2 = kSphereBand2 * kPi;
-        float c1 = kSphereBand1 * kPi;
-        float c3 = kSphereBand3 * kPi;
-        for (int i = 0; i < count; ++i) {
-            const SphereLight& light = lights[i];
-            float dx = light.pos[0] - px;
-            float dy = light.pos[1] - py;
-            float dz = light.pos[2] - pz;
-            float dist2 = (dz * dz + dy * dy) + dx * dx;
-            float lightIntensity = light.color[3] * intensity;
-            float r = light.radius;
-            float sin2 = dist2 / (r * r + dist2);
-            float invDist = 1.0f / (sqrtf(dist2) + 1e-06f);
-            float dir[3] = { dx * invDist, dy * invDist, dz * invDist };
+    float* lightData;
+    float distSq, sinSq, band0, band2, band3, dx, band1;
+    float dirX, dirY, dirZ, lit0, lit1, lit2, lit3;
+    float inten0, inten1, inten2, inten3;
+    float posX, posY, posZ, radius;
+    float zh00, zh01, zh02, zh03;
+    float zh10, zh11, zh12, zh13;
+    float zh20, zh21, zh22, zh23;
+    float zh30, zh31, zh32, zh33;
 
-            float zh[4];
-            zh[0] = ((1.0f - sqrtf(sin2)) * (c0 * 2.0f)) * lightIntensity;
-            zh[1] = (((1.0f - sin2) * (c1 * 2.0f)) * lightIntensity) * 0.5f;
-            zh[2] = (((c2 * 2.0f) * (1.0f - sin2)) * lightIntensity) * sqrtf(sin2);
-            zh[3] = ((((6.0f - sin2 * 5.0f) * sin2 - 1.0f) * (c3 * 2.0f)) * lightIntensity) * 0.25f;
-
-            float color[4] = { light.color[0], light.color[1], light.color[2], light.color[3] };
-            float zhBands[16];
-            for (int b = 0; b < 4; ++b) {
-                zhBands[b * 4 + 0] = zh[b] * color[0];
-                zhBands[b * 4 + 1] = zh[b] * color[1];
-                zhBands[b * 4 + 2] = zh[b] * color[2];
-                zhBands[b * 4 + 3] = zh[b] * color[3];
-            }
-            SP_RotateZHToSHAdd(dir, 4, zhBands, shOut);
-        }
+    if (0 < count) {
+        band0 = kSphereBand0 * kPi;
+        band2 = kSphereBand2 * kPi;
+        band1 = kSphereBand1 * kPi;
+        band3 = kSphereBand3 * kPi;
+        inten0 = intensity;
+        inten1 = intensity;
+        inten2 = intensity;
+        inten3 = intensity;
+        lightData = (float*)((int)lights + 0x18);
+        do {
+            dirY = lightData[-1] - py;
+            dirZ = *lightData - pz;
+            dx = lightData[-2] - px;
+            distSq = (dirZ * dirZ + dirY * dirY) + dx * dx;
+            lit3 = lightData[-3];
+            lit0 = lit3 * inten0;
+            lit1 = lit3 * inten1;
+            lit2 = lit3 * inten2;
+            lit3 = lit3 * inten3;
+            posX = lightData[-2];
+            posY = lightData[-1];
+            posZ = *lightData;
+            radius = lightData[1];
+            sinSq = distSq / (radius * radius + distSq);
+            dirX = 1.0f / (sqrtf(distSq) + 1e-06f);
+            dirZ = dirZ * dirX;
+            dirY = dirY * dirX;
+            dirX = dirX * dx;
+            zh03 = ((1.0f - sqrtf(sinSq)) * (band0 * 2.0f)) * lit0;
+            zh30 = lightData[-6];
+            zh31 = lightData[-5];
+            zh32 = lightData[-4];
+            distSq = lightData[-3];
+            zh00 = zh03 * zh30;
+            zh01 = zh03 * zh31;
+            zh02 = zh03 * zh32;
+            zh03 = zh03 * distSq;
+            zh13 = (((1.0f - sinSq) * (band1 * 2.0f)) * lit0) * 0.5f;
+            zh10 = zh13 * zh30;
+            zh11 = zh13 * zh31;
+            zh12 = zh13 * zh32;
+            zh13 = zh13 * distSq;
+            zh23 = (((band2 * 2.0f) * (1.0f - sinSq)) * lit0) * sqrtf(sinSq);
+            zh20 = zh23 * zh30;
+            zh21 = zh23 * zh31;
+            zh22 = zh23 * zh32;
+            zh23 = zh23 * distSq;
+            zh33 = ((((6.0f - sinSq * 5.0f) * sinSq - 1.0f) * (band3 * 2.0f)) * lit0) * 0.25f;
+            zh30 = zh33 * zh30;
+            zh31 = zh33 * zh31;
+            zh32 = zh33 * zh32;
+            zh33 = zh33 * distSq;
+            SP_RotateZHToSHAdd(&dirX, 4, &zh00, shOut);
+            lightData = lightData + 8;
+            count = count - 1;
+        } while (count != 0);
     }
 }
 

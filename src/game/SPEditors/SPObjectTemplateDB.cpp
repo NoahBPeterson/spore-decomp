@@ -6893,8 +6893,8 @@ struct KeySet {
     void DoNuke(node_type* pNode);                                 // 0x004e8a30
     void reset();                                                  // 0x004b5a20
     void clear() { DoNuke((node_type*)mAnchor.mpNodeParent); reset(); }
-    void DoInsertValue(PairIB* out, const ResourceKey& value, true_type); // 0x004290c0
-    void insert(PairIB* out, const ResourceKey& value) { DoInsertValue(out, value, true_type()); }
+    PairIB DoInsertValue(const ResourceKey& value, true_type); // 0x004290c0
+    PairIB insert(const ResourceKey& value) { return DoInsertValue(value, true_type()); }
     uint32_t erase(const ResourceKey& key);                        // 0x005648c0
     iterator erase(iterator position);                             // 0x00566510
 };
@@ -6911,8 +6911,12 @@ struct IDMap {
     key_iterator key_begin() { return key_iterator(mAnchor.mpNodeLeft); }
     key_iterator key_end() { return key_iterator(&mAnchor); }
 };
-struct GroupIDList { uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; uint32_t mAllocator; uint32_t mCompare; ~GroupIDList(); };
-struct IResourceFilter_s55ec70 { virtual void v0(); virtual bool IsValid(const ResourceKey& key); };
+struct GroupIDList {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
+    uint32_t mAllocator; uint32_t mCompare;
+    ~GroupIDList();            // 0x004e1bf0
+};
+struct IResourceFilter_s55ec70 { IResourceFilter_s55ec70() {} virtual ~IResourceFilter_s55ec70() {} virtual bool IsValid(const ResourceKey& key); };
 struct GroupFilter : public IResourceFilter_s55ec70 {
     GroupIDList mGroupIDs;
     GroupFilter(const uint32_t* pGroupIDs, uint32_t count);          // 0x0055eae0
@@ -6921,7 +6925,7 @@ struct GroupFilter : public IResourceFilter_s55ec70 {
 struct TypeFilter : public IResourceFilter_s55ec70 { uint32_t mTypeID; TypeFilter(uint32_t t) : mTypeID(t) {} virtual bool IsValid(const ResourceKey& key); };
 struct KeyList : public eastl::KeyVectorBase<ResourceKey> {
     KeyList(const eastl::allocator_s0055_ce80& a = eastl::allocator_s0055_ce80()); // 0x00540470
-    ~KeyList();
+    ~KeyList() { eastl::destruct(this->mpBegin, this->mpEnd); }
     ResourceKey* begin() { return this->mpBegin; }
     ResourceKey* end() { return this->mpEnd; }
 };
@@ -6933,14 +6937,28 @@ struct IKeyLister {
     virtual int GetResourceKeyList(eastl::KeyVectorBase<ResourceKey>& keys, IResourceFilter_s55ec70* pFilter, void* pDBs);
 };
 extern IKeyLister* gSaveDatabase;                                  // 0x015e3f00
-struct cJob_s55ec70 { uint32_t pad00[0x18/4]; int mnState; void Release(); void SetOwner(void* o); void Start(); };
-struct cJobManager_s55ec70 { virtual void v00(); virtual bool CreateJob(cJob_s55ec70** ppJob); };
+struct cJob_s55ec70 {
+    uint32_t pad00[0x18/4];
+    int mnState;
+    void Release();             // 0x00690120
+    void SetOwner(void* o);     // 0x00564f70
+    void Start();               // 0x006909b0
+};
+struct cJobManager_s55ec70 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual bool CreateJob(cJob_s55ec70** ppJob);                    // +0x10
+};
 cJobManager_s55ec70* JobManager();                                 // 0x0068f4d0
 struct LimitStopwatch_s55ec70 {
     EA::Stopwatch mBase; uint64_t mnEndTime;
     LimitStopwatch_s55ec70(int units, bool start);                 // 0x0093a560
     void SetTimeLimit(uint32_t limit, bool start);                 // 0x0093a480
-    bool IsTimeUp();
+    static uint64_t GetStopwatchCycle() {
+        LargeInteger_s55ec70 li;
+        QueryPerformanceCounter_s55ec70(&li);
+        return (uint64_t)li.QuadPart;
+    }
+    bool IsTimeUp() const { return (int64_t)(mnEndTime - GetStopwatchCycle()) < 0; }
 };
 }
 namespace eastl { void sort_55ec70(ResourceKey* first, ResourceKey* last); } // 0x004f6b70
@@ -6956,7 +6974,7 @@ struct cSPObjectTemplateDBIndex_s55ec70 {
     virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
     virtual bool IndexAsset(const ResourceKey& key);
     uint32_t pad04[(0x14-0x04)/4];
-    struct AssetList_s55ec70 { void clear(); void reserve(uint32_t); } mAssetList;
+    eastl::vector_s0055_ce80<ResourceKey, eastl::sp_vector_allocator_s0055_ce80> mAssetList;   // +0x14
     uint32_t pad28[(0x40-0x28)/4];
     bool mbIndexComplete;
     IntrusivePtr<idx_55ec70::cJob_s55ec70> mpIndexJob;
@@ -7007,8 +7025,7 @@ bool SP::cSPObjectTemplateDBIndex_s55ec70::RebuildIndex(bool bForce, bool bAddMi
                 continue;
             lastKey = *it;
             lastKey.mTypeID = SP::EditorEntityToResourceType_s55ec70(ModelTypeFromGroupID_s55ec70(it->mGroupID), 1);
-            idx_55ec70::PairIB pair;
-            mPendingKeys.insert(&pair, lastKey);
+            mPendingKeys.insert(lastKey);
         }
     }
 
@@ -7037,8 +7054,7 @@ bool SP::cSPObjectTemplateDBIndex_s55ec70::RebuildIndex(bool bForce, bool bAddMi
                 mPendingKeys.erase(key);
                 bIncluded = IsKeyIncluded(savedKey);
             } else if (bAddMissing) {
-                idx_55ec70::PairIB pair2;
-                mPendingKeys.insert(&pair2, key);
+                mPendingKeys.insert(key);
             }
             result = result && bIncluded;
         }

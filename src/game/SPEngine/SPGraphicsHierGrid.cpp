@@ -8,6 +8,7 @@
 #include "SP/cGrid.h"
 #include "SP/cFrustumCull.h"
 #include "SP/HierGridHelpers.h"
+#include "sse_helpers.h"
 
 namespace {
 
@@ -329,6 +330,7 @@ inline SP::cCellInfo::cCellInfo(const SP::cCellInfo& other)
 
 void __stdcall GridDestroyCount(SP::cGrid* first, SP::cGrid* last);                         // 0x007035a0
 SP::cGrid* __cdecl GridCopyForward(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dst);    // 0x00703620
+void __cdecl SlotVectorDestroy(void* self, unsigned index);                                 // 0x00700ff0
 SP::cGrid* __cdecl GridAssignBackward(SP::cGrid* first, SP::cGrid* last, SP::cGrid* dstEnd); // 0x00703690
 void __cdecl GridAssignFill(SP::cGrid* first, SP::cGrid* last, const SP::cGrid* src);     // 0x00703c80
 SP::cGrid* __cdecl GridUninitCopy(SP::cGrid** out, SP::cGrid* first, SP::cGrid* last, const SP::cGrid* dst); // 0x007030a0
@@ -398,15 +400,18 @@ unsigned int SP::cHierGrid::PointToCellID(cSPVector3 pos, int level)
     float dx = (pos.x - mOrigin.x) * mInvSize;
     float dy = (pos.y - mOrigin.y) * mInvSize;
     float dz = (pos.z - mOrigin.z) * mInvSize;
-    int n = 1 << (level & 0xff);
+    int n = 1 << level;
     float fn = static_cast<float>(n);
-    int ix = FloorToInt(dx * fn);
+    float vx = dx * fn;
+    int ix = SseFloorToInt(vx);
     if (ix < 0 || ix >= n)
         return 0xffffffff;
-    int iy = FloorToInt(dy * fn);
+    float vy = dy * fn;
+    int iy = SseFloorToInt(vy);
     if (iy < 0 || iy >= n)
         return 0xffffffff;
-    int iz = FloorToInt(dz * fn);
+    float vz = dz * fn;
+    int iz = SseFloorToInt(vz);
     if (iz < 0 || iz >= n)
         return 0xffffffff;
     return ((iz & 0x3ff) << 10 | (iy & 0x3ff)) << 10 | (ix & 0x3ff);
@@ -619,9 +624,12 @@ void SP::cHierGrid::SphereRangeQueryFlat(float radius, const cSPVector3& pos)
     int level = mTopLevel;
     if (level > mLeafLevel)
         return;
+    float cx = pos.x, cy = pos.y, cz = pos.z;
+    int maxz = 0;
     for (;;) {
         SP::cGrid* grid = mGrids.mpBegin + level;
-        if (grid->mCells.mnElementCount == 0 || grid->mMask == 0) {
+        CellHashMap* cells = &grid->mCells;
+        if (cells->mnElementCount == 0 || grid->mMask == 0) {
             level++;
             if (level > mLeafLevel)
                 return;
@@ -630,15 +638,15 @@ void SP::cHierGrid::SphereRangeQueryFlat(float radius, const cSPVector3& pos)
         float inv = grid->mInvCellSize;
         unsigned n = 1u << level;
         float r2 = (grid->mCellRadius + radius) * inv;
-        float dx = (pos.x - mOrigin.x) * inv;
-        float dy = (pos.y - mOrigin.y) * inv;
-        float dz = (pos.z - mOrigin.z) * inv;
-        int minx = FloorToInt(dx - r2);
-        int maxx = CeilToInt(dx + r2);
-        int miny = FloorToInt(dy - r2);
-        int maxy = CeilToInt(dy + r2);
-        int minz = FloorToInt(dz - r2);
-        int maxz = CeilToInt(dz + r2);
+        float dx = (cx - mOrigin.x) * inv;
+        float dy = (cy - mOrigin.y) * inv;
+        float dz = (cz - mOrigin.z) * inv;
+        int minx = SseFloorToInt(dx - r2);
+        int maxx = SseCeilToInt(dx + r2);
+        int miny = SseFloorToInt(dy - r2);
+        int maxy = SseCeilToInt(dy + r2);
+        int minz = SseFloorToInt(dz - r2);
+        maxz = SseCeilToInt(dz + r2);
         unsigned umask = ~(n - 1);
         if ((umask & (static_cast<unsigned>(maxz) | static_cast<unsigned>(minz) |
                       static_cast<unsigned>(maxy) | static_cast<unsigned>(miny) |
@@ -652,7 +660,10 @@ void SP::cHierGrid::SphereRangeQueryFlat(float radius, const cSPVector3& pos)
         }
 
         unsigned any = 0;
-        for (int z = minz; z < maxz; z++) {
+        int z = minz;
+        if (z >= maxz)
+            return;
+        for (; z < maxz; z++) {
             for (int y = miny; y < maxy; y++) {
                 for (int x = minx; x < maxx; x++) {
                     unsigned cellID = BuildCellID(static_cast<unsigned>(x), static_cast<unsigned>(y), static_cast<unsigned>(z));
@@ -661,13 +672,13 @@ void SP::cHierGrid::SphereRangeQueryFlat(float radius, const cSPVector3& pos)
                     unsigned char* cm = grid->mChildMask;
                     if ((grid->mMask[h] & bit) != 0) {
                         unsigned key = ((static_cast<unsigned>(z) << 10 | static_cast<unsigned>(y)) << 10) | static_cast<unsigned>(x);
-                        CellNode* node = FindCellNode(grid->mCells, key);
+                        CellNode* node = FindCellNode(*cells, key);
                         if (node != 0) {
                             float cs = grid->mCellSize;
                             float sx = static_cast<float>(key & 0x3ff) * cs + grid->mCentreOrigin.x;
                             float sy = static_cast<float>((key >> 10) & 0x3ff) * cs + grid->mCentreOrigin.y;
                             float sz = static_cast<float>((key >> 20) & 0x3ff) * cs + grid->mCentreOrigin.z;
-                            float ddx = pos.x - sx, ddy = pos.y - sy, ddz = pos.z - sz;
+                            float ddx = cx - sx, ddy = cy - sy, ddz = cz - sz;
                             float rr = grid->mCellRadius + radius;
                             if (rr * rr > ddz * ddz + ddy * ddy + ddx * ddx) {
                                 eastl::ListNodeBase* anchor = &node->mValue.second.mObjects.mNode;
@@ -1389,10 +1400,9 @@ SP::cCellInfo* __thiscall CellMap::Index(unsigned* key)
     if (it.mpNode != mpBucketArray[mnBucketCount])
         return &it.mpNode->mValue.second;
 
-    SP::cCellInfo info;
-    value_type value = { *key, info };
-    Insert(&it, value, UniqueKeys());
-    return &it.mpNode->mValue.second;
+    // eastl's operator[] inserts Pair(key, Value()) and answers from the iterator insert returns.
+    value_type value = { *key, SP::cCellInfo() };
+    return &Insert(&it, value, UniqueKeys())->mValue.second;
 }
 
 // @ 0x00703470
@@ -1400,31 +1410,33 @@ unsigned __thiscall SlotDeque::CreateSlot(const void* value)
 {
     const unsigned* vals = static_cast<const unsigned*>(value);
     unsigned index = mSlotNext;
-    if (index == 0x3fffffff) {
-        unsigned v2 = vals[2];
-        unsigned v0 = vals[0];
-        unsigned v1 = vals[1];
-        index = static_cast<unsigned>((mBlocksEnd - mBlocks) * 0x80 - 0x7f + mTailIndex);
-        Grow();
-        SlotRecord* tailRec = &mBlocksEnd[-1][mTailIndex];
-        if (tailRec)
-            tailRec->mHeader = 0x80000000;
-        if (index != 0)
-            mBlocks[(index - 1) >> 7][(index - 1) & 0x7f].mHeader &= 0xbfffffff;
-        SlotRecord* rec = &mBlocks[index >> 7][index & 0x7f];
-        rec->mHeader = (rec->mHeader | 0x40000000) & 0x7fffffff;
-        rec->mGridLevel = static_cast<int>(v0);
-        rec->mKey = v1;
-        rec->mPtr = reinterpret_cast<void*>(v2);
-    } else {
+    if (index != 0x3fffffff) {
+        // Reuse a slot from the free list: unlink it, clear its empty bit and overwrite the payload.
         SlotRecord* rec = &mBlocks[index >> 7][index & 0x7f];
         mSlotNext = rec->mHeader & 0x3fffffff;
         rec->mHeader &= 0x7fffffff;
         rec->mGridLevel = static_cast<int>(vals[0]);
         rec->mKey = vals[1];
         rec->mPtr = reinterpret_cast<void*>(vals[2]);
+    } else {
+        // No free slot: copy the payload out of the caller before the vector grows, append a fresh
+        // slot, terminate the previous one and initialise this one's header bit by bit.
+        const unsigned v0 = vals[0];
+        const unsigned v1 = vals[1];
+        const unsigned v2 = vals[2];
+        index = static_cast<unsigned>(mBlocksEnd - mBlocks) * 0x80 + mTailIndex - 0x7f;
+        Grow();
+        mBlocksEnd[-1][mTailIndex].mHeader = 0x80000000;
+        if (index != 0)
+            mBlocks[(index - 1) >> 7][(index - 1) & 0x7f].mHeader &= 0xbfffffff;
+        SlotRecord* rec = &mBlocks[index >> 7][index & 0x7f];
+        rec->mHeader |= 0x40000000;
+        rec->mHeader &= 0x7fffffff;
+        rec->mGridLevel = static_cast<int>(v0);
+        rec->mKey = v1;
+        rec->mPtr = reinterpret_cast<void*>(v2);
     }
-    if (index < mSlotFree)
+    if (mSlotFree > index)
         mSlotFree = index;
     return index;
 }
@@ -1588,11 +1600,32 @@ SP::cGrid* __thiscall GridVector::Erase(SP::cGrid* first, SP::cGrid* last)
 // @ 0x00703df0
 void __thiscall GridVector::Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* value)
 {
-    if (n > static_cast<unsigned>(mpCapacity - mpEnd)) {
+    if (n <= static_cast<unsigned>(mpCapacity - mpEnd)) {
+        if (n != 0) {
+            // The value may live inside this vector, so work from a copy of it.
+            __declspec(align(4)) char tmpStorage[sizeof(SP::cGrid)];
+            SP::cGrid* tmp = reinterpret_cast<SP::cGrid*>(tmpStorage);
+            AsGridAccess(tmp)->CopyConstruct(*value);
+            unsigned tail = static_cast<unsigned>(mpEnd - pos);
+            SP::cGrid* oldEnd = mpEnd;
+            SP::cGrid* scratch;
+            if (n < tail) {
+                GridUninitCopy(&scratch, oldEnd - n, oldEnd, oldEnd);
+                mpEnd += n;
+                GridAssignBackward(pos, oldEnd - n, oldEnd);
+                GridAssignFill(pos, pos + n, tmp);
+            } else {
+                GridFillN(oldEnd, n - tail, tmp);
+                mpEnd += n - tail;
+                GridUninitCopy(&scratch, pos, oldEnd, mpEnd);
+                mpEnd += tail;
+                GridAssignFill(pos, oldEnd, tmp);
+            }
+            AsGridAccess(tmp)->Destroy();
+        }
+    } else {
         unsigned have = static_cast<unsigned>(mpEnd - mpBegin);
-        unsigned doubled = have * 2;
-        if (have == 0)
-            doubled = 1;
+        unsigned doubled = have > 0 ? have * 2 : 1;
         unsigned newCap = have + n;
         if (doubled > newCap)
             newCap = doubled;
@@ -1609,27 +1642,6 @@ void __thiscall GridVector::Insert(SP::cGrid* pos, unsigned n, const SP::cGrid* 
         mpBegin = newBegin;
         mpEnd = q;
         mpCapacity = newBegin + newCap;
-    } else if (n != 0) {
-        // The value may live inside this vector, so work from a copy of it.
-        __declspec(align(4)) char tmpStorage[sizeof(SP::cGrid)];
-        SP::cGrid* tmp = reinterpret_cast<SP::cGrid*>(tmpStorage);
-        AsGridAccess(tmp)->CopyConstruct(*value);
-        SP::cGrid* oldEnd = mpEnd;
-        unsigned tail = static_cast<unsigned>(oldEnd - pos);
-        SP::cGrid* scratch;
-        if (n < tail) {
-            GridUninitCopy(&scratch, oldEnd - n, oldEnd, oldEnd);
-            mpEnd += n;
-            GridAssignBackward(pos, oldEnd - n, oldEnd);
-            GridAssignFill(pos, pos + n, tmp);
-        } else {
-            GridFillN(oldEnd, n - tail, tmp);
-            mpEnd += n - tail;
-            GridUninitCopy(&scratch, pos, oldEnd, mpEnd);
-            mpEnd += tail;
-            GridAssignFill(pos, oldEnd, tmp);
-        }
-        AsGridAccess(tmp)->Destroy();
     }
 }
 
@@ -1655,8 +1667,8 @@ bool SP::cHierGrid::Shutdown()
     }
     mOutOfGridObjects.mNode.mpNext = &mOutOfGridObjects.mNode;
     mOutOfGridObjects.mNode.mpPrev = &mOutOfGridObjects.mNode;
+    SlotVectorDestroy(static_cast<void*>(mObjInfoSlots), 0);
     SlotDeque* slots = AsSlotDeque(mObjInfoSlots);
-    slots->DestroySlot(0);
     slots->mSlotFree = 0x3fffffff;
     slots->mSlotNext = 0x3fffffff;
     mNumObjects = 0;

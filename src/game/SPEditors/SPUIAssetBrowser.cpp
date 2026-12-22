@@ -4380,8 +4380,6 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
     cell.p = 0;
     LaunchData* esi = 0;
     bool b17 = false;
-    bool launchBuilt = false;
-    bool casualLaunch = false;
     uint32_t ebx;
     if (b235) {
         ebx = ((ABSingleton*)SP::AssetBrowser())->FUN_00645cc0();
@@ -4392,7 +4390,6 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
         }
         b235 = 0;
         k.a = 0; k.b = 0; k.c = 0;
-        launchBuilt = (esi != 0);
     } else if (b23c) {
         ebx = f238;
         b23c = 0;
@@ -4403,43 +4400,42 @@ void cSPUIAssetBrowser_s0064_acd0::LaunchEditorEnd()
             if (ebx == 0)
                 ebx = (uint32_t)-1;
         }
-        casualLaunch = (g15fd918->sub->f118 != 0 && f1b8 == 0x51b22b0);
-    }
-    if (casualLaunch) {
-        // "Casual" editor launch
-        uint32_t c0 = g15da784, c1 = g15da788, c2 = g15da78c, c3 = g15da790;
-        LaunchData* p = new("Casual", 0, 0, 0, 0) LaunchData();
-        cell.Assign(p);
-        LaunchData* e = cell.p;
-        e->f1c = 0x418a508;
-        e->k10 = k;
-        e->f0c = 0x5bf8f774;
-        e->f90 = 0x517560a;
-        if (e->f94.p) {
-            IRef_s0064_acd0* t = e->f94.p;
-            e->f94.p = 0;
-            t->Release();
+        if (g15fd918->sub->f118 != 0 && f1b8 == 0x51b22b0) {
+            // "Casual" editor launch
+            uint32_t c0 = g15da784, c1 = g15da788, c2 = g15da78c, c3 = g15da790;
+            LaunchData* p = new("Casual", 0, 0, 0, 0) LaunchData();
+            cell.Assign(p);
+            LaunchData* e = cell.p;
+            e->f1c = 0x418a508;
+            e->k10 = k;
+            e->f0c = 0x5bf8f774;
+            e->f90 = 0x517560a;
+            if (e->f94.p) {
+                IRef_s0064_acd0* t = e->f94.p;
+                e->f94.p = 0;
+                t->Release();
+            }
+            e->k24.a = c0; e->k24.b = c1; e->k24.c = c2; e->k24.d = c3;
+            e->b34 = t18; e->b36 = t10; e->b37 = t11; e->b38 = t12; e->b3d = t13;
+            e->b3c = 0;
+            e->b64 = 1;
+            e->b6d = 0;
+            e->b6e = 0;
+            Key4 kv;
+            kv.a = c0; kv.b = c1; kv.c = c2; kv.d = c3;
+            EditorLaunchEx(0x5bf8f774, &k, 0x517560a, f1bc, kv, t18 != 0);
+            GetMessageServer_s0064_acd0()->Post4(0xb03bc30c, e, 0, 0);
+            if (((IApp*)SP::App())->GetMode() == 0xdbdba1)
+                GetMessageServer_s0064_acd0()->Post4(0x51cc0b8, 0, 0, 0);
+            ((cSPUIAssetBrowser_s0064_9f60*)this)->SetVisibility(0, 0, 0);
+            b234 = 0;
+            ((SP::cSPUIAssetBrowser*)this)->Fn_e20(0);
+            e->Release();
+            tmpStr.DeallocateSelf();
+            return;
         }
-        e->k24.a = c0; e->k24.b = c1; e->k24.c = c2; e->k24.d = c3;
-        e->b34 = t18; e->b36 = t10; e->b37 = t11; e->b38 = t12; e->b3d = t13;
-        e->b3c = 0;
-        e->b64 = 1;
-        e->b6d = 0;
-        e->b6e = 0;
-        Key4 kv;
-        kv.a = c0; kv.b = c1; kv.c = c2; kv.d = c3;
-        EditorLaunchEx(0x5bf8f774, &k, 0x517560a, f1bc, kv, t18 != 0);
-        GetMessageServer_s0064_acd0()->Post4(0xb03bc30c, e, 0, 0);
-        if (((IApp*)SP::App())->GetMode() == 0xdbdba1)
-            GetMessageServer_s0064_acd0()->Post4(0x51cc0b8, 0, 0, 0);
-        ((cSPUIAssetBrowser_s0064_9f60*)this)->SetVisibility(0, 0, 0);
-        b234 = 0;
-        ((SP::cSPUIAssetBrowser*)this)->Fn_e20(0);
-        e->Release();
-        tmpStr.DeallocateSelf();
-        return;
     }
-    if (!launchBuilt) {
+    if (!esi) {
         LaunchData* p = new("Editor", 0, 0, 0, 0) LaunchData();
         if (p) {
             p->AddRef();

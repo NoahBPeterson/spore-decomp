@@ -960,10 +960,10 @@ extern "C" __declspec(noinline) void QuickSortKeyGT(void* first, void* last, Key
         SortKeyGreater compare;
         QuickSortImplKeyGT(pfirst, plast, k * 2 - 2, compare);
         if (n > 28) {
-            InsertionSortKeyGT((int*)pfirst, (int*)(pfirst + 28));
-            InsertionSortSimpleKeyGT((int*)(pfirst + 28), (int*)plast);
+            ((void(*)(int*, int*, const SortKeyGreater*))InsertionSortKeyGT)((int*)pfirst, (int*)(pfirst + 28), &compare);
+            ((void(*)(int*, int*, const SortKeyGreater*))InsertionSortSimpleKeyGT)((int*)(pfirst + 28), (int*)plast, &compare);
         } else {
-            InsertionSortKeyGT((int*)pfirst, (int*)plast);
+            ((void(*)(int*, int*, const SortKeyGreater*))InsertionSortKeyGT)((int*)pfirst, (int*)plast, &compare);
         }
     }
 }
@@ -979,12 +979,12 @@ extern "C" __declspec(noinline) void QuickSortKeyLT(void* first, void* last, Key
         for (int i = n; i != 0; i >>= 1)
             ++k;
         SortKeyLess compare;
-        QuickSortImplKeyLT(pfirst, plast, k * 2 - 2, compare);
+        ((void(*)(SortKeyObj**, SortKeyObj**, int, SortKeyLess))QuickSortImplKeyLT)(pfirst, plast, k * 2 - 2, compare);
         if (n > 28) {
-            InsertionSortKeyLT((int*)pfirst, (int*)(pfirst + 28));
-            InsertionSortSimpleKeyLT((int*)(pfirst + 28), (int*)plast);
+            ((void(*)(int*, int*, const SortKeyLess*))InsertionSortKeyLT)((int*)pfirst, (int*)(pfirst + 28), &compare);
+            ((void(*)(int*, int*, const SortKeyLess*))InsertionSortSimpleKeyLT)((int*)(pfirst + 28), (int*)plast, &compare);
         } else {
-            InsertionSortKeyLT((int*)pfirst, (int*)plast);
+            ((void(*)(int*, int*, const SortKeyLess*))InsertionSortKeyLT)((int*)pfirst, (int*)plast, &compare);
         }
     }
 }
@@ -1587,87 +1587,164 @@ bool ChartSet::RectPackCharts(int flag)
 }
 #pragma warning(pop)
 
+// 0x7b00d0 is the constructor and 0x7b0fa0 (C20::AddNode) / 0x7b1e70 are methods of the C20 node pool the original
+// keeps on the stack; the pool is the cRectAllocator at the same frame slot (its two vectors at +0 and +0x14).
+struct C20Pool_006e09d0 {
+    void* mBegin;                    // +0x00
+    void* mEnd;                      // +0x04
+    void* mCapacity;                 // +0x08
+    int   mPad0c;
+    int   mPad10;
+    void* mBegin2;                   // +0x14
+    void* mEnd2;                     // +0x18
+    void* mCapacity2;                // +0x1c
+    void FUN_007b00d0();             // 0x007b00d0 (ctor)
+    void FUN_007b0fa0(int a, int b); // 0x007b0fa0 (C20::AddNode)
+    int  FUN_007b1e70(int a, int b); // 0x007b1e70
+};
+
 // @ 0x006e09d0
 void SP_RectPackCharts(int* meshes, SP::cClusterRect_s006d_eee0** rectRange, float totalArea, int texSize)
 {
-    SP::cRectAllocator allocator;
-    float fTexSize = (float)texSize;
-    allocator.Clear(texSize, texSize);
+    int* param_1 = meshes;
+    int* param_2 = (int*)rectRange;
+    float param_3 = totalArea;
+    int param_4 = texSize;
+    uint local_74 = 0;
+    C20Pool_006e09d0 pool;
+    pool.FUN_007b00d0();
+    float fVar17 = (float)param_4;
+    pool.FUN_007b0fa0(param_4, param_4);
 
-    SP::cClusterRect_s006d_eee0* rects = rectRange[0];
-    int rectCount = (int)(rectRange[1] - rects);
-    float invArea = 1.0f / totalArea;
-
-    float weightedSum = 0.0f;
-    for (int i = 0; i < rectCount; ++i)
-    {
-        SP::cClusterRect_s006d_eee0& r = rects[i];
-        weightedSum += (r.mArea * invArea) * r.mTexBound.y * r.mTexBound.x;
-        r.mAreaWeight = r.mArea * invArea;
+    int first = *param_2;
+    param_3 = 1.0f / param_3;
+    float fVar18 = 0.0f, fVar20 = 0.0f, fVar19 = 0.0f;
+    uint local_70 = (param_2[1] - first) / 0x34;
+    uint uVar13 = 0;
+    int local_7c = 0;
+    bool bVar6 = false;
+    if (1 < (int)local_70) {
+        int m = ((int)(local_70 - 2) >> 1) + 1;
+        char* p = (char*)(first + 0x58);
+        uVar13 = m * 2;
+        do {
+            fVar19 = ((*(float*)(p - 0x50) * param_3) * *(float*)(p - 0x38)) * *(float*)(p - 0x34) + fVar19;
+            float* pf1 = (float*)(p - 0x1c);
+            float* pf2 = (float*)(p - 4);
+            float f16 = *(float*)p;
+            p += 0x68;
+            m = m - 1;
+            fVar20 = ((*pf1 * param_3) * *pf2) * f16 + fVar20;
+        } while (m != 0);
+    }
+    if (uVar13 < local_70) {
+        int o = (int)(uVar13 * 0x34) + first;
+        fVar18 = ((*(float*)((int)(uVar13 * 0x34) + 8 + first) * param_3) *
+                  *(float*)(o + 0x24)) * *(float*)(o + 0x20);
+    }
+    if (3 < (int)local_70) {
+        int off = 0;
+        uint m = (((int)local_70 - 4) >> 2) + 1;
+        local_74 = m * 4;
+        do {
+            *(float*)(*param_2 + off + 0x28) = *(float*)(*param_2 + 8 + off) * param_3;
+            *(float*)(*param_2 + off + 0x5c) = *(float*)(*param_2 + 0x3c + off) * param_3;
+            int o = off + 0x9c;
+            *(float*)(off + *param_2 + 0x90) = *(float*)(off + 0x70 + *param_2) * param_3;
+            off = off + 0xd0;
+            m = m - 1;
+            *(float*)(*param_2 + o + 0x28) = *(float*)(*param_2 + 8 + o) * param_3;
+        } while (m != 0);
+    }
+    if (local_74 < local_70) {
+        uint off = local_74 * 0x34;
+        uint m = local_70 - local_74;
+        do {
+            int o = *param_2 + off;
+            off = off + 0x34;
+            m = m - 1;
+            *(float*)(o + 0x28) = *(float*)(o + 8) * param_3;
+        } while (m != 0);
     }
 
-    cRectAreaSort cmp;
-    QuickSortCR(rects, rectRange[1], cmp);
+    local_74 &= 0xffffff00;
+    ((void(*)(void*, void*, int))QuickSortCR)((void*)*param_2, (void*)param_2[1], (int)local_74);
 
-    bool packed = false;
     bool exhausted = false;
-    for (int step = 0; !packed; ++step)
-    {
-        float margin = (float)step * 0.01f;
-        if (0.9f <= margin)
-        {
+    float f16 = (float)local_7c;
+    for (;;) {
+        if (0.9f <= f16 * 0.01f) {
             exhausted = true;
             break;
         }
-
-        bool stepOk = true;
-        for (int i = 0; i < rectCount; ++i)
-        {
-            SP::cClusterRect_s006d_eee0& r = rects[i];
-            float sc = r.mAreaWeight * ((0.9f - margin) / weightedSum);
-            r.mLinearScale = sc;
-            int w = (int)((r.mTexBound.x - r.mMinUV.x) * sc * fTexSize + 0.5f);
-            int h = (int)((r.mTexBound.y - r.mMinUV.y) * fTexSize * sc + 0.5f);
-            int id = allocator.AddRect(w, h);
-            r.mRectID = id;
-            if (id < 0)
-            {
-                stepOk = false;
-                break;
-            }
+        local_7c = local_7c + 1;
+        local_74 = 0;
+        bool retry = false;
+        if (local_70 != 0) {
+            uint off = 0;
+            do {
+                int o = *param_2 + off;
+                float sc = *(float*)(o + 0x28) *
+                           ((0.9f - f16 * 0.01f) / ((fVar19 + fVar20) + fVar18));
+                *(float*)(o + 0x30) = sc;
+                int r = pool.FUN_007b1e70(
+                    (int)(((*(float*)(o + 0x18) - *(float*)(o + 0x10)) * sc) * fVar17 + 0.5f),
+                    (int)(((*(float*)(o + 0x1c) - *(float*)(o + 0x14)) * fVar17) * sc + 0.5f));
+                *(int*)(o + 0x2c) = r;
+                if (r < 0) {
+                    bVar6 = false;
+                    retry = true;
+                    break;
+                }
+                if (local_74 == local_70 - 1)
+                    bVar6 = true;
+                off = off + 0x34;
+                local_74 = local_74 + 1;
+            } while (local_74 < local_70);
         }
-        if (stepOk)
-            packed = true;
+        if (retry)
+            continue;
+        if (bVar6)
+            break;
+        f16 = (float)local_7c;
     }
 
-    if (!exhausted)
-    {
-        float invTexSize = 1.0f / fTexSize;
-        for (int i = 0; i < rectCount; ++i)
-        {
-            SP::cClusterRect_s006d_eee0& r = rects[i];
-            const SP::cRectAllocator::cNode& node = allocator.mNodes[r.mRectID];
-            int nodeX = node.mRect.mLeft;
-            int nodeY = node.mRect.mTop;
-            int meshPtr = *(int*)(*meshes + r.mMeshIndex * 4);
-            int elemIdx = FindVertexElement(meshPtr, 8, 1, 2, 0xe);
-            int meshData = *(int*)(meshPtr + 8);
-            int elemOff = elemIdx * 0x20;
-            IRefObj* lockObj = *(IRefObj**)(meshData + 0x1c + elemOff);
-            char* vertBase = *(char**)(meshData + 0x14 + elemOff);
-            ushort stride = *(ushort*)(meshData + elemOff + 0x1a);
-            if (lockObj)
-                lockObj->AddRef();
-            for (uint v = r.mStartIndices; v < r.mEndIndices; ++v)
-            {
-                float* uv = (float*)(vertBase + stride * v);
-                uv[0] = 1.0f - (r.mLinearScale * uv[0] + (float)nodeX * invTexSize);
-                uv[1] = -(r.mLinearScale * uv[1] + (float)nodeY * invTexSize);
+    if (!exhausted) {
+        uint n = local_70;
+        for (uint off = 0; n != 0; off = off + 0x34, n = n - 1) {
+            uint* pu = (uint*)(*param_2 + off);
+            int* pi = (int*)(pu[0xb] * 0x20 + (int)pool.mBegin);
+            int i12 = *pi;
+            int i11 = pi[1];
+            int i9 = FindVertexElement(*(int*)(*param_1 + pu[3] * 4), 8, 1, 2, 0xe);
+            int i7 = *(int*)(*(int*)(*param_1 + pu[3] * 4) + 8);
+            i9 = i9 * 0x20;
+            int* pi8 = *(int**)(i7 + 0x1c + i9);
+            int i4 = *(int*)(i7 + 0x14 + i9);
+            ushort u3 = *(ushort*)(i7 + i9 + 0x1a);
+            if (pi8 != 0)
+                (**(void(***)())pi8)();
+            uint u13 = *pu;
+            if (u13 < pu[1]) {
+                uint u14 = u3;
+                float* pf = (float*)(u14 * u13 + i4);
+                do {
+                    float w = (float)pu[0xc];
+                    *pf = 1.0f - (w * *pf + (float)i12 * (1.0f / fVar17));
+                    pf[1] = -(w * pf[1] + (float)i11 * (1.0f / fVar17));
+                    u13 = u13 + 1;
+                    pf = (float*)((int)pf + u14);
+                } while (u13 < pu[1]);
             }
-            if (lockObj)
-                lockObj->Release();
+            if (pi8 != 0)
+                (*(void(**)(int))((int*)pi8)[1])(0);
         }
     }
+
+    if (pool.mBegin2 != 0 && *(int*)((char*)pool.mBegin2 - 4) != 0)
+        operator delete[](pool.mBegin2);
+    if (pool.mBegin != 0 && *(int*)((char*)pool.mBegin - 4) != 0)
+        operator delete[](pool.mBegin);
 }
 
 struct IntrusiveRef_006e0e00 {

@@ -60,8 +60,8 @@ extern int (*DAT_01634378_s0079_7a20)(...);
 extern int DAT_01634370;
 extern int DAT_01634374;
 extern int __cdecl FUN_00796910(int *, int *, int, int *, float *, float *);
-extern int __cdecl FUN_00796ed0(int *, int *, int, int *, float *, float *);
-extern int __cdecl FUN_00797a20(int *, int *, int, int *, float *, float *, int);
+extern void __cdecl FUN_00796ed0();
+extern int __cdecl FUN_00797a20(int *, int *, int, int *, float *, float *, int, int);
 extern int V_13ebc60;
 extern int V_140f558;
 extern int V_140f560;
@@ -2595,15 +2595,14 @@ void FUN_00798d30(int pPoseOverride, int *pJob)
     pSkeleton = *pJob;
     if (DAT_01634370 == 0) {
         if (*(int *)(pSkeleton + 0x10) == 0x30) {
-            FUN_00796ed0((int *)pJob[4], (int *)pJob[3], pSkeleton, (int *)pPoseOverride,
-                         gPoseTransform, (float *)pExtraMatrix);
+            FUN_00796ed0();
         } else {
             FUN_00796910((int *)pJob[4], (int *)pJob[3], pSkeleton, (int *)pPoseOverride,
                          gPoseTransform, (float *)pExtraMatrix);
         }
     } else {
         FUN_00797a20((int *)pJob[4], (int *)pJob[3], pSkeleton, (int *)pPoseOverride,
-                     gPoseTransform, (float *)pExtraMatrix, DAT_01634370);
+                     gPoseTransform, (float *)pExtraMatrix, DAT_01634370, DAT_01634374);
     }
     gHasExtraPoseTransform = 0;
     DAT_01634370 = 0;
@@ -2626,7 +2625,7 @@ void FUN_00798d30(int pPoseOverride, int *pJob)
     gPoseTransform[13] = 0.0f;
     gPoseTransform[14] = 0.0f;
     gPoseTransform[15] = 0.0f;
-    DAT_01634378_s0079_8d30 = (int (*)(...)) & NoOp;
+    DAT_01634378 = (int)&NoOp;
     return;
 }
 

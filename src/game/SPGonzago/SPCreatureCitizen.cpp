@@ -4133,7 +4133,12 @@ void* cCreatureCitizen::GiveOrder(void* pOrderInfo, void* pTarget, void* pParams
 // @ 0x00c276d0
 int32_t cCreatureCitizen::SelectSpeciesProfile(void* pSpeciesKey)
 {
-    void* pProfile = ((cSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(*(ResourceKey*)&mSpeciesKey);
+    void* pKey = mSpeciesKey;
+    int32_t nManager = GetSettingId(pKey);
+    if (nManager < 0)
+        return 0;
+
+    void* pProfile = ((cSpeciesManager*)nManager)->GetProfile(*(ResourceKey*)pKey);
     if (OnProfileSelected(pSpeciesKey) == 0)
         return 0;
 

@@ -5081,14 +5081,18 @@ void RegisterGameModelWithBox(void* src, uint32_t id, uint32_t instance)
 // @ 0x007545b0
 bool ModelPreloadState::OnKDTreeReady(cJob* job)
 {
-    if (job->mSlot == 0 && mKDTree != 0) {
-        FUN_006acfe0((const Key*)((char*)this + 0xf4), mKDTree);
-        IRefCount* next = mKDTree;
-        IRefCount* prev = (IRefCount*)mModelResource->mKDTreeSource.mpObject;
-        if (next != prev) {
-            if (next != 0) next->AddRef();
-            *(IRefCount**)&mModelResource->mKDTreeSource = next;
-            if (prev != 0) prev->Release();
+    int jobSlot = job->mSlot;
+    if (jobSlot == 0) {
+        if (mKDTree != 0) {
+            FUN_006acfe0((const Key*)((char*)this + 0xf4), mKDTree);
+            IRefCount** slot = (IRefCount**)&mModelResource->mKDTreeSource;
+            IRefCount* next = mKDTree;
+            IRefCount* prev = *slot;
+            if (next != prev) {
+                if (next != 0) next->AddRef();
+                *slot = next;
+                if (prev != 0) prev->Release();
+            }
         }
     }
     return true;

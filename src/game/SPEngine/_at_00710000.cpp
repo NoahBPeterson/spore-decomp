@@ -250,8 +250,9 @@ void  __cdecl helper73fe50(void* a, void* b, void* c);
 void  __cdecl helperac4440(void* a, void* b, void* c);
 void  __cdecl helper714bc0(void* a, const void* b, const void* c, void* d, const void* e);
 void* __cdecl helper4763a0(void* a, const void* b, void* c);
+struct Elem8_s15630 { int mFirst, mSecond; };
 struct Vec8 {
-    char* mpBegin; char* mpEnd; char* mpCapacity;
+    Elem8_s15630* mpBegin; Elem8_s15630* mpEnd; Elem8_s15630* mpCapacity;
     void insert_range(char* position, char* first, char* last, int unused);
 };
 // ---- items of slice s00714f20 end
@@ -755,6 +756,7 @@ struct ElemD0
     void* mpAux;         // +0x0c  auxiliary pointer forwarded to the range helpers
     u8    pad10[0xd0 - 0x10];
     ElemD0(const ElemD0& other);   // 0x00716110
+    ~ElemD0();
 };
 // ---- items of slice s00718640 end
 
@@ -766,7 +768,6 @@ struct spv {
     T* mpCapacity;
     uint32_t mAlloc[1];
     spv() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~spv() throw();
 };
 struct T28 {
     spv<int> m0;      // +0x00
@@ -774,7 +775,7 @@ struct T28 {
     spv<int> m2;      // +0x14
     uint32_t m3;      // +0x24
     T28() {}
-    ~T28() throw();
+    ~T28() throw() { ea_del(m2.mpBegin); ea_del(m0.mpBegin); }
     T28(const T28&);
     T28& operator=(const T28&);
 };
@@ -1584,34 +1585,28 @@ Vec20& Vec20::assign(const Vec20& x)
     return VectorCopy::assign(*this, x, &Vec20::AllocateAndCopy, copy_Rec20, uninit20, operator delete[]);
 }
 
+// eastl::vector<int>::operator= helpers (addresses are retail relocations)
+int* __cdecl FUN_00bc4030(const int* first, const int* last, int* dst);   // 0x00bc4030
+int* __cdecl FUN_007eb060(int first, int last, int* dst);                 // 0x007eb060
+
 // @ 0x00715250
 Vec4_s0071_4f20& Vec4_s0071_4f20::assign(const Vec4_s0071_4f20& x)
 {
-    if (&x == this)
-        return *this;
-
-    int* src = x.mpBegin;
-    int count = (int)(x.mpEnd - x.mpBegin) / 4;
-    int have = (int)(mpCapacity - mpBegin) / 4;
-    if (have < count) {
-        int* buf = (int*)alloc4(count, x.mpBegin, x.mpEnd);
-        ea_del(mpBegin);
-        mpBegin = buf;
-        mpCapacity = buf + count;
-        mpEnd = buf + count;
-        return *this;
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            int* const pNewData = (int*)FUN_00714ec0((int)n, (int)x.mpBegin, (int)x.mpEnd);
+            ea_del(mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            FUN_00bc4030(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            FUN_007eb060((int)(x.mpBegin + (mpEnd - mpBegin)), (int)x.mpEnd, mpEnd);
+        } else {
+            FUN_00bc4030(x.mpBegin, x.mpEnd, mpBegin);
+        }
+        mpEnd = mpBegin + n;
     }
-
-    int cur = (int)(mpEnd - mpBegin) / 4;
-    if (cur < count) {
-        copy4(x.mpBegin, x.mpBegin + cur, mpBegin);
-        uninit4(mpEnd, x.mpBegin + cur, x.mpEnd);
-        mpEnd = mpBegin + count;
-        return *this;
-    }
-
-    copy4(src, x.mpEnd, mpBegin);
-    mpEnd = mpBegin + count;
     return *this;
 }
 
@@ -1659,98 +1654,127 @@ void Vec4_s0071_4f20::insert(int* position, const int* value)
     mpCapacity = buf + need;
 }
 
+// slice-exact helper spellings for the 0x30-byte element vector (0x00715470)
+struct Elem48_s15470 { int mData0[12]; Elem48_s15470(const Elem48_s15470& x); };
+struct Elem48Iter_s15470 { Elem48_s15470* mpCurrent; Elem48Iter_s15470() : mpCurrent(0) {} };
+struct NotTrivial48_s15470 {};
+Elem48Iter_s15470 __cdecl UninitializedCopyImpl48(const Elem48_s15470* first, const Elem48_s15470* last, Elem48_s15470* dest, NotTrivial48_s15470);
+Elem48_s15470* __cdecl UninitializedCopyPtrImpl48(Elem48_s15470* first, Elem48_s15470* last, Elem48_s15470* dest);
+void __cdecl UninitializedFillNImpl48(Elem48_s15470* dest, unsigned n, const Elem48_s15470* value, NotTrivial48_s15470);
+Elem48_s15470* __cdecl CopyBackward48(Elem48_s15470* first, Elem48_s15470* last, Elem48_s15470* destEnd);
+void __cdecl Fill48(Elem48_s15470* first, Elem48_s15470* last, const Elem48_s15470* value);
+static __forceinline Elem48_s15470* UninitializedCopy48(Elem48_s15470* first, Elem48_s15470* last, Elem48_s15470* dest)
+{
+    NotTrivial48_s15470 tag;
+    const Elem48Iter_s15470 it(UninitializedCopyImpl48(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN48(Elem48_s15470* dest, unsigned n, const Elem48_s15470* value)
+{
+    NotTrivial48_s15470 tag;
+    UninitializedFillNImpl48(dest, n, value, tag);
+}
+static __forceinline Elem48_s15470* UninitializedCopyPtr48(Elem48_s15470* first, Elem48_s15470* last, Elem48_s15470* dest)
+{
+    return UninitializedCopyPtrImpl48(first, last, dest);
+}
+struct Elem48Vec_s15470 { Elem48_s15470* mpBegin; Elem48_s15470* mpEnd; Elem48_s15470* mpCapacity; };
+
 // @ 0x00715470
 void Vec48::insert(char* position, unsigned n, const void* value)
 {
-    if ((unsigned)((mpCapacity - mpEnd) / 0x30) < n) {
-        // Grow to max(2 * count, count + n) elements and rebuild the array.
-        int old = (int)(mpEnd - mpBegin) / 0x30;
-        unsigned cap = old ? (unsigned)old * 2 : 1;
-        unsigned need = (unsigned)old + n;
-        if (need < cap)
-            need = cap;
-        char* buf = need ? (char*)ea_new(need * 0x30) : 0;
-        char* p = (char*)uninit_copy48(mpBegin, position, buf);
-        fill48(p, n, value, position);
-        char* q = (char*)uninit_copy48(position, mpEnd, p + n * 0x30);
-        ea_del(mpBegin);
-        mpBegin = buf;
-        mpEnd = q;
-        mpCapacity = buf + need * 0x30;
-        return;
+    typedef Elem48_s15470 T;
+    Elem48Vec_s15470* const self = (Elem48Vec_s15470*)this;
+    T* const pos = (T*)position;
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = *(const T*)value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - pos);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy48(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward48(pos, pEnd - n, pEnd);
+                Fill48(pos, pos + n, &temp);
+            } else {
+                UninitializedFillN48(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy48(pos, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill48(pos, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+        T* pNewEnd = UninitializedCopyPtr48(self->mpBegin, pos, pNewData);
+        UninitializedFillN48(pNewEnd, n, (const T*)value);
+        pNewEnd = UninitializedCopyPtr48(pos, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            ea_del(self->mpBegin);
+        mpBegin = (char*)pNewData;
+        mpEnd = (char*)pNewEnd;
+        mpCapacity = (char*)(pNewData + nNewSize);
     }
-
-    if (n == 0)
-        return;
-
-    // Materialise `value` into a local Matrix34 first (retail copies it up front).
-    char local[0x30];
-    copy48_assign(local, value);
-
-    int tail = (int)(mpEnd - position) / 0x30;
-    if ((int)n < tail) {
-        // Shift the last n elements out of the way, rotate, then stamp value in.
-        char* moved = mpEnd - n * 0x30;
-        shift48(moved, mpEnd, mpEnd, position);
-        mpEnd += n * 0x30;
-        move48(position, moved, mpEnd - n * 0x30);
-        copy48_range(position, position + n * 0x30, local);
-        return;
-    }
-
-    // Tail shorter than n: fill the new slots beyond mpEnd, then fill the rest.
-    unsigned grow = n - (unsigned)tail;
-    fill48b(mpEnd, grow, local, position);
-    mpEnd += grow * 0x30;
-    shift48(position, mpEnd, mpEnd, position);
-    mpEnd += (unsigned)tail * 0x30;
-    copy48_range(position, position + (unsigned)tail * 0x30, local);
 }
+
+// slice-exact helper spellings for the 8-byte element vector (0x00715630)
+struct Elem8Iter_s15630 { Elem8_s15630* mIterator; Elem8Iter_s15630() : mIterator(0) {} };
+struct FalseType8_s15630 {};
+Elem8Iter_s15630 __cdecl UninitializedCopyImpl8(const Elem8_s15630* first, const Elem8_s15630* last, Elem8_s15630* dest, FalseType8_s15630);
+Elem8_s15630* __cdecl UninitializedCopyPtr8(Elem8_s15630* first, Elem8_s15630* last, Elem8_s15630* dest);
+Elem8_s15630* __cdecl CopyBackward8(const Elem8_s15630* first, const Elem8_s15630* last, Elem8_s15630* resultEnd);
+Elem8_s15630* __cdecl Copy8(const Elem8_s15630* first, const Elem8_s15630* last, Elem8_s15630* dest);
+static __forceinline Elem8_s15630* UninitializedCopy8(const Elem8_s15630* first, const Elem8_s15630* last, Elem8_s15630* dest)
+{
+    FalseType8_s15630 tag;
+    const Elem8Iter_s15630 i(UninitializedCopyImpl8(first, last, dest, tag));
+    return i.mIterator;
+}
+struct Elem8Vec_s15630 { Elem8_s15630* mpBegin; Elem8_s15630* mpEnd; Elem8_s15630* mpCapacity; };
 
 // @ 0x00715630
 void Vec8::insert_range(char* position, char* first, char* last, int)
 {
-    if (first == last)
-        return;
-
-    unsigned count = (unsigned)(last - first) / 8;
-    unsigned spare = (unsigned)(mpCapacity - mpEnd) / 8;
-    if (count <= spare) {
-        unsigned tail = (unsigned)(mpEnd - position) / 8;
-        if (count < tail) {
-            // Room in the tail: relocate the last `count` elements to the very
-            // end, slide the remaining tail right, then drop the range in.
-            char* moved = mpEnd - count * 8;
-            helper73fe50(mpEnd, moved, (void*)(count * 8));
-            mpEnd += count * 8;
-            helper73fe50(moved, position, (void*)(moved - position));
-            helperac4440(first, last, position);
-            return;
+    typedef Elem8_s15630 T;
+    T* const pos = (T*)position;
+    T* const pFirst = (T*)first;
+    T* const pLast = (T*)last;
+    if (pFirst != pLast) {
+        const unsigned n = (unsigned)(pLast - pFirst);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - pos);
+            T* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy8(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackward8(pos, pEnd - n, pEnd);
+                Copy8(pFirst, pLast, pos);
+            } else {
+                const T* const iTemp = pFirst + nExtra;
+                UninitializedCopy8(iTemp, pLast, pEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy8(pos, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward8(pFirst, iTemp, pos + nExtra);
+            }
+        } else {
+            const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+            const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+            T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+            T* pNewEnd = UninitializedCopyPtr8(mpBegin, pos, pNewData);
+            pNewEnd = UninitializedCopy8(pFirst, pLast, pNewEnd);
+            pNewEnd = UninitializedCopyPtr8(pos, mpEnd, pNewEnd);
+            if (mpBegin && ((int*)mpBegin)[-1])
+                ea_del(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
         }
-        // Tail shorter than the range: copy the tail beyond mpEnd, copy the new
-        // elements in, then shift the original tail into place.
-        char* dst = position + count * 8;
-        helper73fe50(mpEnd, position, (void*)(mpEnd - position));
-        mpEnd += count * 8;
-        helper73fe50(dst, first, (void*)(tail * 8));
-        helperac4440(first, last, dst);
-        return;
     }
-
-    // Grow: allocate a new buffer and copy the three segments across.
-    int old = (int)(mpEnd - mpBegin) / 8;
-    unsigned cap = old ? (unsigned)old * 2 : 1;
-    unsigned need = (unsigned)old + count;
-    if (need < cap)
-        need = cap;
-    char* buf = need ? (char*)ea_new(need * 8) : 0;
-    char* mid = (char*)helper4763a0(buf, mpBegin, position);
-    helper714bc0(mid, first, last, mid, first);
-    char* tailEnd = (char*)helper4763a0(mid + count * 8, position, mpEnd);
-    ea_del(mpBegin);
-    mpBegin = buf;
-    mpEnd = tailEnd;
-    mpCapacity = buf + need * 8;
 }
 
 // @ 0x00715900
@@ -1767,52 +1791,59 @@ void __cdecl f715900(int* first, int* middle, int* last, Cmp4 cmp)
     f7150d0(first, middle, cmp);
 }
 
+// slice-exact helpers for the pointer-element vector (0x00715ec0)
+extern "C" void* __cdecl memcpy(void* pDest, const void* pSource, unsigned n);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+static inline int* UninitializedCopy15(const int* pFirst, const int* pLast, int* pDest)
+{
+    return (int*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+static inline int* CopyBackward15(const int* pFirst, const int* pLast, int* pDestEnd)
+{
+    return (int*)memmove(pDestEnd - (pLast - pFirst), pFirst, (unsigned)((const char*)pLast - (const char*)pFirst));
+}
+static inline int* Copy15(const int* pFirst, const int* pLast, int* pDest)
+{
+    return (int*)memcpy(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+static unsigned GetNewCapacity15(unsigned n) { return n > 0 ? 2 * n : 1; }
+
 // @ 0x00715ec0
 void Vec4_s0071_4f20::insert_range(int* position, const int* first, const int* last, int)
 {
-    if (first == last)
-        return;
-
-    int count = (int)(last - first);
-    int spare = (int)(mpCapacity - mpEnd);
-    if (count <= spare) {
-        int tail = (int)(mpEnd - position);
-        if (count < tail) {
-            // Move the last `count` elements to the very end, then slide the
-            // remaining tail right and drop [first,last) into the hole.
-            int* moved = mpEnd - count;
-            mem_copy(mpEnd, moved, (unsigned)(count * 4));
-            mpEnd += count;
-            int* dst = mpEnd - count - (int)((char*)moved - (char*)position);
-            mem_move(dst, position, (unsigned)((char*)moved - (char*)position));
-            mem_copy(position, first, (unsigned)((char*)last - (char*)first));
-            return;
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            int* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy15(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                CopyBackward15(position, pEnd - n, pEnd);
+                Copy15(first, last, position);
+            } else {
+                const int* middle = first;
+                middle += nExtra;
+                UninitializedCopy15(middle, last, mpEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy15(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward15(first, middle, position + nExtra);
+            }
+        } else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = GetNewCapacity15(nOldSize);
+            const unsigned nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
+            int* const pNewData = nNewSize ? (int*)operator new[](nNewSize * 4, (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+            int* pNewEnd = UninitializedCopy15(mpBegin, position, pNewData);
+            pNewEnd = UninitializedCopy15(first, last, pNewEnd);
+            pNewEnd = UninitializedCopy15(position, mpEnd, pNewEnd);
+            ea_del(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
         }
-        // Tail is shorter than the inserted range: duplicate the tail, copy the
-        // new elements in, then memmove the original tail into place.
-        int* out = mpEnd + count;
-        int* dst = out - count;
-        mem_copy(dst, position, (unsigned)((char*)mpEnd - (char*)position));
-        mpEnd += count;
-        mem_copy(dst + count, first, (unsigned)((char*)last - (char*)first));
-        mem_move(mpEnd - count - count, first + count, (unsigned)(count * 4));
-        return;
     }
-
-    // Grow: allocate a buffer large enough and copy the three segments.
-    int old = (int)(mpEnd - mpBegin);
-    unsigned cap = old ? (unsigned)old * 2 : 1;
-    unsigned need = (unsigned)old + (unsigned)count;
-    if (need < cap)
-        need = cap;
-    int* buf = need ? (int*)ea_new(need * 4) : 0;
-    int* p = (int*)mem_copy(buf, mpBegin, (unsigned)((char*)position - (char*)mpBegin));
-    int* q = (int*)mem_copy(p, first, (unsigned)((char*)last - (char*)first));
-    q = (int*)mem_copy(q, position, (unsigned)((char*)mpEnd - (char*)position));
-    ea_del(mpBegin);
-    mpEnd = q;
-    mpBegin = buf;
-    mpCapacity = buf + need;
 }
 
 // the comparison object is one word, handed on by value
@@ -1868,14 +1899,19 @@ template<class T> struct spVecExt {
     ~spVecExt();
 };
 
+// array of vector elements: its implicit copy ctor is the __eh_vector_copy_constructor_iterator_ run
+template<class T, int N> struct spVecExtArray {
+    spVecExt<T> mV[N];
+};
+
 // element of SP::cMeshBuilder::mSections
 struct cBuilderSection_s716110 {
     u32                  mVertexFormat;
     int                  mNumVertices;
     spVecInl<int>        mPositionIndices;
     spVecInl<int>        mNormalIndices;
-    spVecExt<cSPVector2_s00716110> mTexCoordIndices[4];
-    spVecExt<tMDUByte4_s00716110>  mColorIndices[2];
+    spVecExtArray<cSPVector2_s00716110, 4> mTexCoordIndices;
+    spVecExtArray<tMDUByte4_s00716110, 2>  mColorIndices;
     spVecInl<int>        mAttribIndices;
     spVecInl<int>        mVertIndices;
     cBuilderSection_s716110* CopyConstruct(const cBuilderSection_s716110& x);   // 0x00716110
@@ -1910,7 +1946,46 @@ struct cMorphTarget_s7162b0 {
 };
 
 // @ 0x00716110
-cBuilderSection_s716110* cBuilderSection_s716110::CopyConstruct(const cBuilderSection_s716110& x) { return new (this) cBuilderSection_s716110(x); }
+cBuilderSection_s716110* cBuilderSection_s716110::CopyConstruct(const cBuilderSection_s716110& x)
+{
+    mVertexFormat = x.mVertexFormat;
+    mNumVertices = x.mNumVertices;
+
+    {
+        const int n = (int)(x.mPositionIndices.mpEnd - x.mPositionIndices.mpBegin);
+        mPositionIndices.DoAlloc(n, x.mPositionIndices.mAlloc);
+        const int bytes = (int)((char*)x.mPositionIndices.mpEnd - (char*)x.mPositionIndices.mpBegin);
+        int* const d = mPositionIndices.mpBegin;
+        mPositionIndices.mpEnd = (int*)memcpy(d, x.mPositionIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
+    }
+    {
+        const int n = (int)(x.mNormalIndices.mpEnd - x.mNormalIndices.mpBegin);
+        mNormalIndices.DoAlloc(n, x.mNormalIndices.mAlloc);
+        const int bytes = (int)((char*)x.mNormalIndices.mpEnd - (char*)x.mNormalIndices.mpBegin);
+        int* const d = mNormalIndices.mpBegin;
+        mNormalIndices.mpEnd = (int*)memcpy(d, x.mNormalIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
+    }
+
+    new ((void*)&mTexCoordIndices) spVecExtArray<cSPVector2_s00716110, 4>(x.mTexCoordIndices);
+    new ((void*)&mColorIndices) spVecExtArray<tMDUByte4_s00716110, 2>(x.mColorIndices);
+
+    {
+        const int n = (int)(x.mAttribIndices.mpEnd - x.mAttribIndices.mpBegin);
+        mAttribIndices.DoAlloc(n, x.mAttribIndices.mAlloc);
+        const int bytes = (int)((char*)x.mAttribIndices.mpEnd - (char*)x.mAttribIndices.mpBegin);
+        int* const d = mAttribIndices.mpBegin;
+        mAttribIndices.mpEnd = (int*)memcpy(d, x.mAttribIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
+    }
+    {
+        const int n = (int)(x.mVertIndices.mpEnd - x.mVertIndices.mpBegin);
+        mVertIndices.DoAlloc(n, x.mVertIndices.mAlloc);
+        const int bytes = (int)((char*)x.mVertIndices.mpEnd - (char*)x.mVertIndices.mpBegin);
+        int* const d = mVertIndices.mpBegin;
+        mVertIndices.mpEnd = (int*)memcpy(d, x.mVertIndices.mpBegin, (size_t)bytes) + (bytes >> 2);
+    }
+
+    return this;
+}
 // @ 0x007162b0
 cMorphTarget_s7162b0* cMorphTarget_s7162b0::CopyConstruct(const cMorphTarget_s7162b0& x) { return new (this) cMorphTarget_s7162b0(x); }
 // ---- end copy constructors moved from slice s00716110 ----
@@ -2742,74 +2817,114 @@ u8* MeshVec50::copyEraseRange(u8* first, u8* last)
     return first;
 }
 
+// slice-exact helper spellings for the 0xd0-byte element vector (0x007193e0)
+struct ElemD0Iter_s193e0 { ElemD0* mpCurrent; ElemD0Iter_s193e0() : mpCurrent(0) {} };
+struct NotTrivialD0_s193e0 {};
+__declspec(noinline) ElemD0Iter_s193e0 UninitializedCopyImplD0(const ElemD0* first, const ElemD0* last, ElemD0* dest, NotTrivialD0_s193e0);
+ElemD0* UninitializedMovePtrStartD0(ElemD0* first, ElemD0* last, ElemD0* dest);
+void UninitializedMovePtrCommitD0(ElemD0* first, ElemD0* last, ElemD0* dest);
+void UninitializedFillNImplD0(ElemD0* dest, unsigned n, const ElemD0* value, NotTrivialD0_s193e0);
+ElemD0* CopyBackwardD0(ElemD0* first, ElemD0* last, ElemD0* destEnd);
+void FillD0(ElemD0* first, ElemD0* last, const ElemD0* value);
+static __forceinline ElemD0* UninitializedCopyD0(ElemD0* first, ElemD0* last, ElemD0* dest)
+{
+    NotTrivialD0_s193e0 tag;
+    const ElemD0Iter_s193e0 it(UninitializedCopyImplD0(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillND0(ElemD0* dest, unsigned n, const ElemD0* value)
+{
+    NotTrivialD0_s193e0 tag;
+    UninitializedFillNImplD0(dest, n, value, tag);
+}
+static __forceinline ElemD0* UninitializedMovePtrD0(ElemD0* first, ElemD0* last, ElemD0* dest)
+{
+    ElemD0* const pResult = UninitializedMovePtrStartD0(first, last, dest);
+    UninitializedMovePtrCommitD0(first, last, dest);
+    return pResult;
+}
+struct MeshVecD0Typed_s193e0 { ElemD0* mpBegin; ElemD0* mpEnd; ElemD0* mpCapacity; };
+
 // @ 0x007193e0
 void MeshVecD0::insert(u8* position, u32 n, const void* value)
 {
-    if ((u32)((ptrdiff_t)(mpCapacity - mpEnd) / ELEM_D0) < n) {
-        // not enough spare capacity: reallocate, copy the head, fill, move the tail
-        u32 size = (u32)((ptrdiff_t)(mpEnd - mpBegin) / ELEM_D0);
-        u32 grown = size * 2;
-        if (size == 0) grown = 1;
-        u32 cap = size + n;
-        if (cap < grown) cap = grown;
-        u8* buf = cap ? (u8*)operator new[](cap * ELEM_D0, "Graphics", 0, 0, ALLOC_H, 0xd1) : 0;
-        u8* oldBegin = mpBegin;
-        u8* mid = (u8*)FUN_007165c0(oldBegin, position, buf);
-        FUN_00714960(oldBegin, position, buf);
-        FUN_00716440(mid, n, (void*)value, oldBegin);
-        u8* tailDst = mid + n * ELEM_D0;
-        u8* oldEnd  = mpEnd;
-        u8* newEnd  = (u8*)FUN_007165c0(position, oldEnd, tailDst);
-        FUN_00714960(position, oldEnd, tailDst);
-        if (mpBegin && ((u32*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-        mpEnd      = newEnd;
-        mpBegin    = buf;
-        mpCapacity = buf + cap * ELEM_D0;
-    }
-    else if (n != 0) {
-        ElemD0 temp(*(const ElemD0*)value);
-        u32 tail = (u32)((ptrdiff_t)(mpEnd - position) / ELEM_D0);
-        if (n < tail) {
-            // the tail is longer than n: shift the last n elements on by n, then fill
-            u8* split = mpEnd - n * ELEM_D0;
-            FUN_007163c0(&temp.mpAux, split, mpEnd, mpEnd, temp.mpAux);
-            mpEnd = mpEnd + n * ELEM_D0;
-            eastl::copy_backward((AppEditor*)position, (AppEditor*)split, (AppEditor*)mpEnd);
-            FUN_007191d0(position, position + n * ELEM_D0, &temp);
+    typedef ElemD0 T;
+    MeshVecD0Typed_s193e0* const self = (MeshVecD0Typed_s193e0*)this;
+    T* const pos = (T*)position;
+    const T& val = *(const T*)value;
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = val;
+            const unsigned nExtra = (unsigned)(self->mpEnd - pos);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopyD0(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackwardD0(pos, pEnd - n, pEnd);
+                FillD0(pos, pos + n, &temp);
+            } else {
+                UninitializedFillND0(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopyD0(pos, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillD0(pos, pEnd, &temp);
+            }
         }
-        else {
-            // construct the overflow past the end, then shift the whole tail
-            FUN_00716440(mpEnd, n - tail, &temp, temp.mpAux);
-            u8* oldEnd = mpEnd;
-            mpEnd = mpEnd + (n - tail) * ELEM_D0;
-            FUN_007163c0(&temp.mpAux, position, oldEnd, mpEnd, temp.mpAux);
-            mpEnd = mpEnd + tail * ELEM_D0;
-            FUN_007191d0(position, oldEnd, &temp);
-        }
-        ((AdapterTeardown*)&temp)->~AdapterTeardown();
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtrD0(self->mpBegin, pos, pNewData);
+        UninitializedFillND0(pNewEnd, n, &val);
+        pNewEnd = UninitializedMovePtrD0(pos, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            ea_del(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
+}
+
+// slice-exact helper spellings for the 0x50-byte element vector (0x00719620)
+struct Elem50Iter_s19620 { T50* mpCurrent; Elem50Iter_s19620() : mpCurrent(0) {} };
+struct NotTrivial50_s19620 {};
+__declspec(noinline) Elem50Iter_s19620 UninitializedCopyImpl50(const T50* first, const T50* last, T50* dest, NotTrivial50_s19620);
+static __forceinline T50* UninitializedCopy50(T50* first, T50* last, T50* dest)
+{
+    NotTrivial50_s19620 tag;
+    const Elem50Iter_s19620 it(UninitializedCopyImpl50(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN50(T50* dest, unsigned n, const T50* value)
+{
+    NotTrivial50_s19620 tag;
+    FillN50(dest, n, value, (T50*)&tag);
+}
+static __forceinline T50* UninitializedMovePtr50(T50* first, T50* last, T50* dest)
+{
+    T50* const pResult = UninitMove50(first, last, dest);
+    DestroyRes50(first, last, (char*)dest);
+    return pResult;
 }
 
 // @ 0x00719620
 void Vec50::insert(T50* position, uint32_t n, const T50& value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
-        if (n != 0) {
+        if (n > 0) {
             const T50 temp = value;
             T50* const oldEnd = mpEnd;
             const uint32_t nExtra = (uint32_t)(oldEnd - position);
             if (n < nExtra) {
-                T50* r;
-                MoveUninit50(r, oldEnd - n, oldEnd, oldEnd);
+                UninitializedCopy50(oldEnd - n, oldEnd, oldEnd);
                 mpEnd += n;
                 copyBack50((Elem50*)position, (Elem50*)(oldEnd - n), (Elem50*)oldEnd);
                 assignFwd50((Elem50*)position, (Elem50*)(position + n), (Elem50*)&temp);
             } else {
-                FillN50(oldEnd, n - nExtra, &temp, position);
+                UninitializedFillN50(oldEnd, n - nExtra, &temp);
                 mpEnd += n - nExtra;
-                T50* r;
-                MoveUninit50(r, position, oldEnd, mpEnd);
+                UninitializedCopy50(position, oldEnd, mpEnd);
                 mpEnd += nExtra;
                 assignFwd50((Elem50*)position, (Elem50*)oldEnd, (Elem50*)&temp);
             }
@@ -2818,14 +2933,10 @@ void Vec50::insert(T50* position, uint32_t n, const T50& value)
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
         const uint32_t nGrowSize = (nPrevSize > 0) ? (nPrevSize * 2) : 1;
         const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        T50* const pNewData = nNewSize ? (T50*)operator new[](nNewSize * sizeof(T50),
-            "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        T50* pNewEnd = UninitMove50(mpBegin, position, pNewData);
-        DestroyRes50(mpBegin, position, (char*)pNewData);
-        FillN50(pNewEnd, n, &value, pNewEnd);
-        pNewEnd += n;
-        pNewEnd = UninitMove50(position, mpEnd, pNewEnd);
-        DestroyRes50(position, mpEnd, (char*)pNewEnd);
+        T50* const pNewData = nNewSize ? (T50*)operator new[](nNewSize * sizeof(T50), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+        T50* pNewEnd = UninitializedMovePtr50(mpBegin, position, pNewData);
+        UninitializedFillN50(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr50(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((uint32_t*)mpBegin)[-1])
             operator delete[](mpBegin);
         mpBegin = pNewData;
@@ -2842,48 +2953,73 @@ Obj8C* CopyBackward8C(Obj8C* first, Obj8C* last, Obj8C* dest)
     return dest;
 }
 
-// @ 0x00719a00
-void Vec28::insert(T28* position, uint32_t n, const T28& value)
+// slice-exact helper spellings for the 0x28-byte element vector (0x00719a00)
+struct Elem28Iter_s19a00 { T28* mpCurrent; Elem28Iter_s19a00() : mpCurrent(0) {} };
+struct NotTrivial28_s19a00 {};
+__declspec(noinline) Elem28Iter_s19a00 UninitializedCopyImpl28(const T28* first, const T28* last, T28* dest, NotTrivial28_s19a00);
+static __forceinline T28* UninitializedCopy28(T28* first, T28* last, T28* dest)
 {
-    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
-        if (n != 0) {
-            const T28 temp = value;
-            T28* const oldEnd = mpEnd;
-            const uint32_t nExtra = (uint32_t)(oldEnd - position);
+    NotTrivial28_s19a00 tag;
+    const Elem28Iter_s19a00 it(UninitializedCopyImpl28(first, last, dest, tag));
+    return it.mpCurrent;
+}
+T28* UninitializedMovePtrStart28(T28* first, T28* last, T28* dest);
+void UninitializedMovePtrCommit28(T28* first, T28* last, T28* dest);
+T28* CopyBackward28(T28* first, T28* last, T28* destEnd);
+void Fill28(T28* first, T28* last, const T28* value);
+static __forceinline void UninitializedFillN28(T28* dest, unsigned n, const T28* value)
+{
+    NotTrivial28_s19a00 tag;
+    FillN28(dest, n, value, (T28*)&tag);
+}
+static __forceinline T28* UninitializedMovePtr28(T28* first, T28* last, T28* dest)
+{
+    T28* const pResult = UninitializedMovePtrStart28(first, last, dest);
+    UninitializedMovePtrCommit28(first, last, dest);
+    return pResult;
+}
+
+template <class V, class T>
+static __forceinline void DoInsertValues28(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
             if (n < nExtra) {
-                T28* r;
-                MoveUninit28(r, oldEnd - n, oldEnd, oldEnd);
-                mpEnd += n;
-                copyBack28((Elem28_s0071_8640*)position, (Elem28_s0071_8640*)(oldEnd - n), (Elem28_s0071_8640*)oldEnd);
-                fill28((Elem28_s0071_8640*)position, (Elem28_s0071_8640*)(position + n), (const Elem28_s0071_8640*)&temp);
+                UninitializedCopy28(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward28(position, pEnd - n, pEnd);
+                Fill28(position, position + n, &temp);
             } else {
-                FillN28(oldEnd, n - nExtra, &temp, position);
-                mpEnd += n - nExtra;
-                T28* r;
-                MoveUninit28(r, position, oldEnd, mpEnd);
-                mpEnd += nExtra;
-                fill28((Elem28_s0071_8640*)position, (Elem28_s0071_8640*)oldEnd, (const Elem28_s0071_8640*)&temp);
+                UninitializedFillN28(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy28(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill28(position, pEnd, &temp);
             }
         }
     } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (nPrevSize * 2) : 1;
-        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
-        T28* const pNewData = nNewSize ? (T28*)operator new[](nNewSize * sizeof(T28),
-            "Graphics", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        T28* pNewEnd = UninitMove28(mpBegin, position, pNewData);
-        DestroyRes28(mpBegin, position, (char*)pNewData);
-        FillN28(pNewEnd, n, &value, pNewEnd);
-        T28* const pInsertEnd = pNewEnd + n;
-        T28* const oldEnd = mpEnd;
-        T28* pNewEnd2 = UninitMove28(position, oldEnd, pInsertEnd);
-        DestroyRes28(position, oldEnd, (char*)pInsertEnd);
-        if (mpBegin && ((uint32_t*)mpBegin)[-1])
-            operator delete[](mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd2;
-        mpCapacity = pNewData + nNewSize;
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), (const char*)g_013eb8a4, 0, 0, (const char*)g_013ebb38, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr28(self->mpBegin, position, pNewData);
+        UninitializedFillN28(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr28(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((uint32_t*)self->mpBegin)[-1] != 0)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
+}
+
+// @ 0x00719a00
+void Vec28::insert(T28* position, uint32_t n, const T28& value)
+{
+    DoInsertValues28(this, position, n, value);
 }
 
 // @ 0x00719c60

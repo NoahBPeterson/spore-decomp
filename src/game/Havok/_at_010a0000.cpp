@@ -618,7 +618,7 @@ public:
 class hkAsynchronousSimulation : public hkSimulation_s010a_32c0    // 0x10
 {
 public:
-    hkAsynchronousSimulation() { m_synchronizeFrameAndPhysicsTime.m_bool = 1; }
+    hkAsynchronousSimulation() : m_synchronizeFrameAndPhysicsTime(true) {}
     hkBool_s010a_32c0 m_synchronizeFrameAndPhysicsTime;    // +0x0c
 };
 enum hkStepResult { HK_STEP_RESULT_SUCCESS = 0, HK_STEP_RESULT_MEMORY_FAILURE = 1, HK_STEP_RESULT_BUSY = 2 };
@@ -3519,7 +3519,10 @@ hkStepResult hkHalfstepSimulation::recoverFromStepFailure(hkWorld_s010a_32c0* wo
 // @ 0x010a32a0
 hkHalfstepSimulation::hkHalfstepSimulation()
 {
-    m_simulationStep = 0;
+    // The half-step counter shares the +0x10 slot with the frame delta (which the
+    // retail hkAsynchronousSimulation holds at +0x8); this file's stand-in layout
+    // puts m_simulationStep at +0x14, so reach the shared slot through m_frameDeltaTime.
+    m_frameDeltaTime = 0;
 }
 
 // @ 0x010a32c0
@@ -3625,6 +3628,9 @@ struct hkDispatcherTables_010a3780
 // @ 0x010a3760
 hkEntityEntityBroadPhaseListener::hkEntityEntityBroadPhaseListener(hkWorld_s010a_32c0* world)
 {
+    // hkBroadPhaseListener derives from hkReferencedObject, whose inline constructor
+    // sets the reference count to 1 at +6 before the body stores the world pointer.
+    m_objectQualityType = 1;
     m_world = world;
 }
 

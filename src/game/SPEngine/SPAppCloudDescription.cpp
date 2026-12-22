@@ -1029,7 +1029,7 @@ namespace eastl { int Compare(char const*, char const*, unsigned int); }  // 0x0
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct StringSlice;
-extern "C" bool CompareStringSlices(StringSlice const*, StringSlice const*) throw(...);  // 0x00812210
+extern "C" bool CompareStringSlices(StringSlice const*, StringSlice const*);  // 0x00812210
 struct Float3;
 extern "C" void FillFloat3N(Float3*, unsigned int, Float3 const*) throw(...);  // 0x006e5760
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
@@ -1078,51 +1078,52 @@ struct StringMapTree {
 
 namespace EA {
 namespace Swarm {
+// eastl::Compare for char strings, 0x005f7870
+static __declspec(noinline) int __cdecl CompareChars(const char* p1, const char* p2, unsigned n)
+{
+    return memcmp(p1, p2, n);
+}
+template <typename T> static inline const T& MinAlt(const T& a, const T& b) { return (b < a) ? b : a; }
+static inline int CompareStrings(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+{
+    const int n1 = (int)(pEnd1 - pBegin1);
+    const int n2 = (int)(pEnd2 - pBegin2);
+    const int nMin = MinAlt(n1, n2);
+    const int cmp = CompareChars(pBegin1, pBegin2, (unsigned)nMin);
+    return (cmp != 0 ? cmp : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0)));
+}
+
 // @ 0x00a6e6e0
 void __thiscall StringMapTree::FUN_00a6e6e0(void* out, int* key, int unused)
 {
-    char* ebx = (char*)this;
-    char* pParent = ebx + 4;
-    char goLeft = 1;
-    if (*(void**)(ebx + 0xc) != 0) {
-        int keyBegin = *key;
-        int keyLen = key[1] - keyBegin;
-        int keyLenSlot = keyLen;
-        char* pNode = *(char**)(ebx + 0xc);
-        for (;;) {
-            pParent = pNode;
-            int nodeLen = *(int*)(pParent + 0x14) - *(int*)(pParent + 0x10);
-            int nodeLenSlot = nodeLen;
-            int* pMinLen = &nodeLenSlot;
-            if (keyLen <= nodeLen)
-                pMinLen = &keyLenSlot;
-            int order = eastl::Compare((char const*)keyBegin, (char const*)(*(void**)(pParent + 0x10)), *pMinLen);
-            if (order == 0) {
-                if (keyLen < nodeLen)
-                    order = -1;
-                else
-                    order = (nodeLen < keyLen);
-            }
-            goLeft = order < 0;
-            pNode = goLeft ? *(char**)(pParent + 4) : *(char**)pParent;
-            if (pNode == 0)
-                break;
+    char* pLowerBound = (char*)this + 4;
+    bool bValueLessThanNode = true;
+    char* pCurrent = *(char**)((char*)this + 0xc);
+    while (pCurrent) {
+        bValueLessThanNode = CompareStrings(*(const char**)key, *((const char**)key + 1), *(const char**)(pCurrent + 0x10), *(const char**)(pCurrent + 0x14)) < 0;
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? *(char**)(pCurrent + 4) : *(char**)pCurrent;
+    }
+    char* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound != *(char**)((char*)this + 8))
+            pLowerBound = (char*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pLowerBound);
+        else {
+            void* insertedNode;
+            InsertNode(&insertedNode, pLowerBound, key, 0);
+            *(int*)out = (int)insertedNode;
+            *((char*)out + 4) = 1;
+            return;
         }
     }
-    char* pNode = pParent;
-    bool doInsert = goLeft && pParent == *(char**)(ebx + 8);
-    if (!doInsert) {
-        if (goLeft)
-            pNode = (char*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pParent);
-        doInsert = CompareStringSlices((StringSlice const*)(pNode + 0x10), (StringSlice const*)key);
-    }
-    if (doInsert) {
-        InsertNode(&key, pParent, key, 0);
-        *(int*)out = (int)key;
+    if (CompareStringSlices((StringSlice const*)(pLowerBound + 0x10), (StringSlice const*)key)) {
+        void* insertedNode;
+        InsertNode(&insertedNode, pParent, key, 0);
+        *(int*)out = (int)insertedNode;
         *((char*)out + 4) = 1;
         return;
     }
-    *(int*)out = (int)pNode;
+    *(int*)out = (int)pLowerBound;
     *((char*)out + 4) = 0;
 }
 }}

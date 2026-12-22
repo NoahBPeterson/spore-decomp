@@ -1772,8 +1772,9 @@ struct LightMemPool {
     static LightMemPool* Create(int, int, int, int, int, int);
 };
 // cuts `n` bytes off the front of `chunk` (`size` bytes) and gives the rest back: as the new top, or to the unsorted bin
-static inline void* PoolFinishChunk(LightMemPool* self, uint32_t* chunk, unsigned size, unsigned n, bool isTop)
+static __forceinline void* PoolFinishChunk(LightMemPool* self, uint32_t* chunk, unsigned n, bool isTop)
 {
+    uint32_t size = chunk[1] & 0x7ffffff8;
     if (n < size) {
         chunk[1] = n | 1;
         uint32_t* rem = reinterpret_cast<uint32_t*>(reinterpret_cast<char*>(chunk) + n);
@@ -2630,43 +2631,37 @@ LightCfg::LightCfg()
 // @ 0x007070d0
 void SP::cLightingWorld::UpdateLightPosition(unsigned int id, cSPVector3 const & pos)
 {
-    struct LocalLightSlot {
-        uint32_t mHeader;
-        SP::cLocalLightInfo mInfo;
-    };
-    struct GlobalLightList {
-        cSPVector3 mDummy0;
-        float mDummy1;
-        cSPVector3 mPosition;
-        float mDummy2;
-    };
-    LocalLightSlot** blocks = *reinterpret_cast<LocalLightSlot***>(reinterpret_cast<char*>(this) + 0x428);
-    SP::cLocalLightInfo* info = &blocks[id >> 7][id & 0x7f].mInfo;
-    if (info->mGlobal) {
-        int index = info->mCells.mpBegin[0].mIndex;
-        GlobalLightList* globalLights = *reinterpret_cast<GlobalLightList**>(reinterpret_cast<char*>(this) + 0x5d4);
-        globalLights[index].mPosition = pos;
+    int iVar7 = (id & 0x7f) * 0xc4;
+    int iVar5 = (id >> 7) * 4;
+    int iVar6 = *reinterpret_cast<int*>(*reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x428) + iVar5);
+    char* entry = (char*)iVar6 + 4 + iVar7;
+    if (entry[0x24] != 0) {
+        int cell = *reinterpret_cast<int*>(*reinterpret_cast<int*>(entry + 0x28) + 4) * 0x20;
+        float* p = (float*)(*reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5d4) + cell + 0x10);
+        p[0] = pos.x;
+        p[1] = pos.y;
+        p[2] = pos.z;
         ++*reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5fc);
-        *reinterpret_cast<bool*>(reinterpret_cast<char*>(this) + 0x660) = true;
+        *reinterpret_cast<char*>(reinterpret_cast<char*>(this) + 0x660) = 1;
     }
-    if (info->mDecal) {
-        EA::Swarm::cIDecalManager* decalMgr = *reinterpret_cast<EA::Swarm::cIDecalManager**>(reinterpret_cast<char*>(this) + 0x448);
-        if (!decalMgr) {
-            info->mDecal = 0;
+    int* p20 = *reinterpret_cast<int**>(entry + 0x20);
+    if (p20) {
+        if (*reinterpret_cast<void**>(reinterpret_cast<char*>(this) + 0x448) == 0) {
+            *reinterpret_cast<int*>(entry + 0x20) = 0;
         } else {
-            struct DecalData {
-                uint16_t mFlags;
-                uint16_t mVersion;
-                cSPVector3 mPos;
-            };
-            DecalData* decal = reinterpret_cast<DecalData*>(info->mDecal);
-            decal->mPos = pos;
-            decal->mFlags |= 4;
-            ++decal->mVersion;
-            reinterpret_cast<void(__thiscall*)(void*, void*)>((*reinterpret_cast<void***>(decalMgr))[5])(decalMgr, decal);
+            p20[1] = *reinterpret_cast<const int*>(&pos.x);
+            p20[2] = *reinterpret_cast<const int*>(&pos.y);
+            *reinterpret_cast<uint16_t*>(p20) |= 4;
+            ++*reinterpret_cast<uint16_t*>(reinterpret_cast<char*>(p20) + 2);
+            p20[3] = *reinterpret_cast<const int*>(&pos.z);
+            void* mgr = *reinterpret_cast<void**>(reinterpret_cast<char*>(this) + 0x448);
+            (reinterpret_cast<void(__thiscall*)(void*, int*)>((*reinterpret_cast<void***>(mgr))[5]))(mgr, p20);
         }
     }
-    info->mPosition = pos;
+    float* out = (float*)(*reinterpret_cast<int*>(*reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x428) + iVar5) + 0x14 + iVar7);
+    out[0] = pos.x;
+    out[1] = pos.y;
+    out[2] = pos.z;
 }
 
 // @ 0x00707270
@@ -2908,36 +2903,68 @@ Vector4* Vec4::DoInsertValues(Vector4* position, Vector4* source)
     return position;
 }
 
+void* operator new[](size_t size, size_t alignment, size_t alignmentOffset, const char* pName, int flags,
+                     unsigned debugFlags, const char* pFile, int line);  // 0x00f473d0
+
 // @ 0x00707a50
 void Vec32::DoInsertValue(V32_s0070_70d0* position, const V32_s0070_70d0* value)
 {
-    V32_s0070_70d0* pEnd = mpEnd;
-    if (pEnd != mpCapacity) {
-        const V32_s0070_70d0* v = value;
-        if (v >= position && v < pEnd)
-            v = (const V32_s0070_70d0*)((const char*)v + 0x20);
-        if (pEnd)
-            *pEnd = pEnd[-1];
-        CopyBack32(position, pEnd - 1, pEnd);
-        *position = *v;
-        ++mpEnd;
+    struct Item {
+        __m128 mvFirst;
+        __m128 mvSecond;
+        Item(const Item& x) : mvFirst(x.mvFirst), mvSecond(x.mvSecond) {}
+        Item& operator=(const Item& x)
+        {
+            mvFirst = x.mvFirst;
+            mvSecond = x.mvSecond;
+            return *this;
+        }
+        static void* operator new(unsigned, void* p) { return p; }
+    };
+    struct ItemVector {
+        Item* mpBegin;
+        Item* mpEnd;
+        Item* mpCapacity;
+    };
+    ItemVector* const self = reinterpret_cast<ItemVector*>(this);
+    Item* positionItem = reinterpret_cast<Item*>(position);
+    if (self->mpEnd != self->mpCapacity) {
+        const Item* pValue = reinterpret_cast<const Item*>(value);
+        if (pValue >= positionItem && pValue < self->mpEnd)
+            ++pValue;
+        new ((void*)self->mpEnd) Item(*(self->mpEnd - 1));
+        CopyBack32(reinterpret_cast<V32_s0070_70d0*>(positionItem),
+                   reinterpret_cast<V32_s0070_70d0*>(self->mpEnd - 1),
+                   reinterpret_cast<V32_s0070_70d0*>(self->mpEnd));
+        *positionItem = *pValue;
+        ++self->mpEnd;
     } else {
-        uint32_t n = (uint32_t)(pEnd - mpBegin);
-        if (n == 0) n = 1;
-        else n *= 2;
-        V32_s0070_70d0* pNewData = n ? (V32_s0070_70d0*)EastlAlloc8(n * 0x20, 0x10, 0, "Graphics", 0, 0,
-                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5)
-                          : 0;
-        V32_s0070_70d0* q = UninitCopy32(mpBegin, position, pNewData);
-        if (q)
-            *q = *value;
-        V32_s0070_70d0* q2 = UninitCopy32(position, mpEnd, q + 1);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            EastlFree(mpBegin);
-        mpCapacity = pNewData + n;
-        mpBegin = pNewData;
-        mpEnd = q2;
+        const unsigned nOldSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nNewSize = nOldSize > 0 ? 2 * nOldSize : 1;
+        Item* const pNewData = nNewSize
+            ? (Item*)new (0x10, 0, s_013eb8a4, 0, 0, s_013ebb38, 0xe5) char[nNewSize * sizeof(Item)]
+            : 0;
+        Item* pNewEnd = reinterpret_cast<Item*>(UninitCopy32(reinterpret_cast<V32_s0070_70d0*>(self->mpBegin),
+                                                             reinterpret_cast<V32_s0070_70d0*>(positionItem),
+                                                             reinterpret_cast<V32_s0070_70d0*>(pNewData)));
+        new ((void*)pNewEnd) Item(*reinterpret_cast<const Item*>(value));
+        pNewEnd = reinterpret_cast<Item*>(UninitCopy32(reinterpret_cast<V32_s0070_70d0*>(positionItem),
+                                                       reinterpret_cast<V32_s0070_70d0*>(self->mpEnd),
+                                                       reinterpret_cast<V32_s0070_70d0*>(++pNewEnd)));
+        if (self->mpBegin && ((int*)self->mpBegin)[-1])
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
+}
+
+Vector4* UninitCopyVec4(Vector4* first, Vector4* last, Vector4* result)
+{
+    Vector4* p = result;
+    for (; first != last; ++first, ++p)
+        *(__m128*)p = *(const __m128*)first;
+    return p;
 }
 
 // @ 0x00707b70
@@ -4410,25 +4437,44 @@ FixVecCopy_70c3a0::FixVecCopy_70c3a0(const FixVecCopy_70c3a0& x) : FixVecCopy_70
     DoAssign(x.mpBegin, x.mpEnd, tag);
 }
 
+struct LocalLightCell_s0070_c410 {
+    uint8_t mField00;
+    uint8_t mField01;
+    short mField02;
+    float mField04;
+    float mField08;
+    float mField0c;
+    float mField10;
+    uint8_t mField14[0x0c];
+    uint32_t mField20[4];
+    uint8_t mField30[0x190];
+    void* mInfo;
+    uint32_t mPad1c4[3];
+    LocalLightCell_s0070_c410() {}
+    LocalLightCell_s0070_c410(const LocalLightCell_s0070_c410& x);
+};
+
 // @ 0x0070c410
 void cLightingWorld_s0070_c040::CreateLocalLightSample(int info)
 {
-    cLocalLightCellInit init;
-    init.mGlobal = false;
-    init.mInUse = false;
-    init.mType = 0;
-    init.mColour.x = 0.0f;
-    init.mColour.y = 0.0f;
-    init.mColour.z = 0.0f;
-    init.mSize = 0.0f;
-    init.mExtra[0] = 0;
-    init.mExtra[1] = 0;
-    init.mExtra[2] = 0;
-    init.mExtra[3] = 0;
-    uint32_t id = ((SlotVecCell*)((char*)this + 0x608))->create(&init);
-    *(uint32_t*)((char*)info + 0x24) = id;
-    int base = *(int*)(*(int*)((char*)this + 0x608) + ((uint32_t)id >> 7) * 4);
-    *(int*)(base + 0x1d0 + (id & 0x7f) * 0x1e0) = info;
+    typedef LocalLightCell_s0070_c410 LocalLightCell;
+    LocalLightCell init;
+    init.mField00 = 0;
+    init.mField01 = 0;
+    init.mField02 = 0;
+    init.mField04 = 0.0f;
+    init.mField08 = 0.0f;
+    init.mField0c = 0.0f;
+    init.mField10 = 0.0f;
+    init.mField20[0] = 0;
+    init.mField20[1] = 0;
+    init.mField20[2] = 0;
+    init.mField20[3] = 0;
+    SlotVecCell* const slots = (SlotVecCell*)((char*)this + 0x608);
+    uint32_t id = slots->create(&init);
+    *(int*)((char*)info + 0x24) = (int)id;
+    LocalLightCell* cell = (LocalLightCell*)((char*)slots->mpBegin[id >> 7] + (id & 0x7f) * 0x1e0 + 0x10);
+    cell->mInfo = (void*)info;
     ((cLightingWorld*)this)->UpdateLocalLightSample((int*)info);
 }
 
@@ -4479,83 +4525,85 @@ void ConfigVec::DoInsertValue(cLightingConfig* position, const cLightingConfig& 
     {
         const cLightingConfig* pValue = &value;
         if ((pValue >= position) && (pValue < mpEnd))
-            ++pValue;
-        new ((void*)mpEnd) cLightingConfig(*(mpEnd - 1));
-        ConfigCopyBackward(position, mpEnd - 1, mpEnd);
+            pValue = (const cLightingConfig*)((const char*)pValue + 0x144);
+        new ((void*)mpEnd) cLightingConfig(*(cLightingConfig*)((char*)mpEnd - 0x144));
+        ConfigCopyBackward(position, (cLightingConfig*)((char*)mpEnd - 0x144), mpEnd);
         *position = *pValue;
-        ++mpEnd;
+        mpEnd = (cLightingConfig*)((char*)mpEnd + 0x144);
     }
     else // size == capacity
     {
-        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-        unsigned nNewSize = nPrevSize ? nPrevSize * 2 : 1;
-        cLightingConfig* pNewData;
-        if (nNewSize == 0)
-            pNewData = 0;
-        else
-            pNewData = (cLightingConfig*)operator new[](nNewSize * sizeof(cLightingConfig), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+        const unsigned nPrevSize = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x144);
+        const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        cLightingConfig* const pNewData = nNewSize
+            ? (cLightingConfig*)operator new[](nNewSize * 0x144, s_013eb8a4, 0, 0, s_013ebb38, 0xd1)
+            : 0;
 
         cLightingConfig* pNewEnd = ConfigUninitCopy(mpBegin, position, pNewData);
         ConfigDestruct(mpBegin, position, pNewData);
         new ((void*)pNewEnd) cLightingConfig(value);
-        cLightingConfig* pEnd = ConfigUninitCopy(position, mpEnd, pNewEnd + 1);
-        ConfigDestruct(position, mpEnd, pNewEnd + 1);
+        cLightingConfig* const pInsertAt = pNewEnd;
+        pNewEnd = ConfigUninitCopy(position, mpEnd, (cLightingConfig*)((char*)pInsertAt + 0x144));
+        ConfigDestruct(position, mpEnd, (cLightingConfig*)((char*)pInsertAt + 0x144));
 
-        cLightingConfig* pOld = mpBegin;
-        if ((pOld != 0) && (*(int*)((char*)pOld - 4) != 0))
-            operator delete[](pOld);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
 
         mpBegin = pNewData;
-        mpEnd = pEnd;
-        mpCapacity = pNewData + nNewSize;
+        mpEnd = pNewEnd;
+        mpCapacity = (cLightingConfig*)((char*)pNewData + nNewSize * 0x144);
     }
 }
 
 // @ 0x0070d080
 void ConfigVec::DoInsertValues(cLightingConfig* position, unsigned n, const cLightingConfig& value)
 {
-    if (n > (unsigned)(mpCapacity - mpEnd))
+    if (n <= (unsigned)(((char*)mpCapacity - (char*)mpEnd) / 0x144))
     {
-        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-        unsigned nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
-        unsigned nNewSize = nPrevSize + n;
-        if (nNewSize < nGrowSize)
-            nNewSize = nGrowSize;
-        cLightingConfig* pNewData = (nNewSize == 0)
-            ? 0 : (cLightingConfig*)operator new[](nNewSize * sizeof(cLightingConfig), "Graphics", 0, 0, ALLOC_FILE, 0xd1);
+        if (n != 0)
+        {
+            const cLightingConfig temp(value);
+            const unsigned nExtra = (unsigned)(((char*)mpEnd - (char*)position) / 0x144);
+            cLightingConfig* const pEnd = mpEnd;
+            if (n < nExtra)
+            {
+                ConfigUninitMoveN(0, (cLightingConfig*)((char*)pEnd - n * 0x144), pEnd, &temp);
+                mpEnd = (cLightingConfig*)((char*)mpEnd + n * 0x144);
+                ConfigCopyBackward(position, (cLightingConfig*)((char*)pEnd - n * 0x144), pEnd);
+                ConfigFill(position, (cLightingConfig*)((char*)position + n * 0x144), &temp);
+            }
+            else
+            {
+                ConfigUninitFillN(pEnd, n - nExtra, &temp, pEnd);
+                mpEnd = (cLightingConfig*)((char*)mpEnd + (n - nExtra) * 0x144);
+                ConfigUninitMoveN(0, position, pEnd, mpEnd);
+                mpEnd = (cLightingConfig*)((char*)mpEnd + nExtra * 0x144);
+                ConfigFill(position, pEnd, &temp);
+            }
+        }
+    }
+    else
+    {
+        const unsigned nPrevSize = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x144);
+        const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        cLightingConfig* const pNewData = nNewSize
+            ? (cLightingConfig*)operator new[](nNewSize * 0x144, s_013eb8a4, 0, 0, s_013ebb38, 0xd1)
+            : 0;
 
         cLightingConfig* pNewEnd = ConfigUninitCopy(mpBegin, position, pNewData);
         ConfigDestruct(mpBegin, position, pNewData);
-        ConfigUninitFillN(pNewEnd, n, &value, mpBegin);
-        cLightingConfig* pEnd = ConfigUninitCopy(position, mpEnd, pNewEnd + n);
-        ConfigDestruct(position, mpEnd, pNewEnd + n);
+        ConfigUninitFillN(pNewEnd, n, &value, pNewData);
+        cLightingConfig* const pInsertAt = pNewEnd;
+        pNewEnd = ConfigUninitCopy(position, mpEnd, (cLightingConfig*)((char*)pInsertAt + n * 0x144));
+        ConfigDestruct(position, mpEnd, (cLightingConfig*)((char*)pInsertAt + n * 0x144));
 
-        cLightingConfig* pOld = mpBegin;
-        if ((pOld != 0) && (*(int*)((char*)pOld - 4) != 0))
-            operator delete[](pOld);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
 
         mpBegin = pNewData;
-        mpEnd = pEnd;
-        mpCapacity = pNewData + nNewSize;
-    }
-    else if (n != 0)
-    {
-        cLightingConfig temp(value);
-        const unsigned nExtra = (unsigned)(mpEnd - position);
-        if (n < nExtra)
-        {
-            ConfigUninitMoveN(0, mpEnd - n, mpEnd, &temp);
-            ConfigCopyBackward(position, mpEnd - n, mpEnd);
-            ConfigFill(position, position + n, &temp);
-        }
-        else
-        {
-            ConfigUninitFillN(mpEnd, n - nExtra, &temp, mpEnd);
-            ConfigUninitMoveN(0, position, mpEnd, &temp);
-            ConfigFill(position, mpEnd, &temp);
-        }
-        mpEnd += n;
-        temp.~cLightingConfig();
+        mpEnd = pNewEnd;
+        mpCapacity = (cLightingConfig*)((char*)pNewData + nNewSize * 0x144);
     }
 }
 
@@ -5513,13 +5561,7 @@ int LightMemPool::Trim(uint32_t pad)
                                 *(uint32_t*)(c[3] + 8) = c[2];
                             }
                             c[1] = ((csize - dwSize) + 0x10) | (c[1] & 0x80000007u);
-                            uint32_t h = c[1] & 0x7ffffff8u;
-                            uint32_t n = (h - 9) & 0xfffffff8u;
-                            c[1] = (c[1] & 0x80000007u) | n;
-                            *(uint32_t*)((char*)c + n) = n;
-                            *(uint32_t*)((char*)c + n + 4) = 8;
-                            *(uint32_t*)((char*)c + n + 8) = 8;
-                            *(uint32_t*)((char*)c + n + 0xc) = 9;
+                            EA::Allocator::FUN_009268f0(reinterpret_cast<int>(c), 0);
                             if (c != mTopChunk) {
                                 uint32_t* bk = *(uint32_t**)((char*)this + 0x3c);
                                 c[2] = (uint32_t)((char*)this + 0x30);
@@ -5736,7 +5778,6 @@ void* LightMemPool::Alloc(unsigned n)
     uint32_t got = 0;
     bool fresh = false;
     uint32_t* chunk = 0;
-    uint32_t size = 0;
 
     if (seg != sentinel) {
         do {
@@ -5745,7 +5786,7 @@ void* LightMemPool::Alloc(unsigned n)
                 if (n < mMinAlloc)
                     got = mMinAlloc;
                 uint32_t avail = seg[2] - seg[1];
-                if (got > avail)
+                if (avail < got)
                     got = avail;
                 if (VirtualAlloc(reinterpret_cast<void*>(seg[1] + reinterpret_cast<uint32_t>(seg)), got, 0x1000, 4) == 0)
                     seg[2] = seg[1];
@@ -5756,7 +5797,7 @@ void* LightMemPool::Alloc(unsigned n)
 
         if (seg != sentinel) {
             uint32_t used = seg[1];
-            size = got;
+            uint32_t size = got;
             if (used != 0) {
                 uint32_t* prev = reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0x10);
                 if ((*reinterpret_cast<uint32_t*>(reinterpret_cast<uint32_t>(seg) + used - 0xc) & 1) == 0) {
@@ -5790,7 +5831,7 @@ void* LightMemPool::Alloc(unsigned n)
                 SetTopAndLink(chunk, 1);
                 fresh = true;
             }
-            seg[1] += got;
+            seg[1] = seg[1] + got;
         }
     }
 
@@ -5799,10 +5840,9 @@ void* LightMemPool::Alloc(unsigned n)
         if (chunk == 0)
             return 0;
         SetTopAndLink(chunk, 1);
-        size = chunk[1] & 0x7ffffff8;
         fresh = true;
     }
-    return PoolFinishChunk(this, chunk, size, n, fresh);
+    return PoolFinishChunk(this, chunk, n, fresh);
 }
 
 // @ 0x009274d0

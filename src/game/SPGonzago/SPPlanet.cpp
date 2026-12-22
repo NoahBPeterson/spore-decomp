@@ -4725,23 +4725,19 @@ void FUN_00b015c0(Op** first, int top, int pos, Op* value, float x, float y, flo
 // @ 0x00b01690
 void FUN_00b01690(void** arr, int root, int hole, const f32* key, f32 kx, f32 ky, f32 kz)
 {
-    if (hole <= root) {
-        arr[hole] = (void*)key;
-        return;
+    int parent = (hole - 1) >> 1;
+    if (hole > root) {
+        f32 dx = kx - key[0], dy = ky - key[1], dz = kz - key[2];
+        f32 distance = (dz * dz + dy * dy) + dx * dx;
+        for (; hole > root; parent = (hole - 1) >> 1) {
+            const f32* object = (const f32*)arr[parent];
+            f32 ex = kx - object[0], ey = ky - object[1], ez = kz - object[2];
+            if (!(distance > ((ex * ex) + ez * ez) + ey * ey))
+                break;
+            arr[hole] = (void*)object;
+            hole = parent;
+        }
     }
-    f32 x0 = key[0], y0 = key[1], z0 = key[2];
-    int parent;
-    do {
-        parent = (hole - 1) >> 1;
-        const f32* p = (const f32*)arr[parent];
-        f32 dx0 = kx - x0, dy0 = ky - y0, dz0 = kz - z0;
-        f32 d0 = dz0 * dz0 + dy0 * dy0 + dx0 * dx0;
-        f32 dx1 = kx - p[0], dy1 = ky - p[1], dz1 = kz - p[2];
-        f32 d1 = dx1 * dx1 + dz1 * dz1 + dy1 * dy1;
-        if (d0 <= d1) break;
-        arr[hole] = (void*)p;
-        hole = parent;
-    } while (parent > root);
     arr[hole] = (void*)key;
 }
 
@@ -6423,21 +6419,18 @@ void* PoolOwner::rbcontainer_copy(void* src)
 void __cdecl sort_by_distance(void** first, void** last, const float* pos)
 {
     FUN_00b03ce0(first, last, pos);
-    float px = pos[0];
-    float py = pos[1];
-    float pz = pos[2];
-    for (void** it = last; it < first; ++it) {
-        void*  n = *it;
-        void*  m = *first;
-        float az = pz - *(float*)((char*)n + 0x64);
-        float bz = pz - *(float*)((char*)m + 0x64);
-        float ax = px - *(float*)((char*)n + 0x5c);
-        float bx = px - *(float*)((char*)m + 0x5c);
-        float ay = py - *(float*)((char*)n + 0x60);
-        float by = py - *(float*)((char*)m + 0x60);
-        if (az * az + ax * ax + ay * ay < bz * bz + by * by + bx * bx) {
-            *it = m;
-            FUN_00b02830(first, 0, (int)((char*)last - (char*)first) >> 2, 0, n, pos);
+    for (void** it = first; it < last; ++it) {
+        void* const pa = *it;
+        void* const pb = *first;
+        float ax = pos[0] - *(float*)((char*)pa + 0x5c);
+        float ay = pos[1] - *(float*)((char*)pa + 0x60);
+        float az = pos[2] - *(float*)((char*)pa + 0x64);
+        float bx = pos[0] - *(float*)((char*)pb + 0x5c);
+        float by = pos[1] - *(float*)((char*)pb + 0x60);
+        float bz = pos[2] - *(float*)((char*)pb + 0x64);
+        if (ax * ax + ay * ay + az * az < bx * bx + by * by + bz * bz) {
+            *it = pb;
+            FUN_00b02830(first, 0, (int)(last - first), 0, pa, pos);
         }
     }
     FUN_00b03d20(first, last, pos);
@@ -6575,19 +6568,27 @@ void SimObj::fillSlot(SimEnt* ent)
 void* SimObj::findSlot(uint id, int species)
 {
     uint8_t flag = this->mbFlag_1b8e08;
-    void*   root = this->mpTreeRoot_1e5f0;
-    void*   head = this->mpTreeHead_1e5f4;
-    uint* n = (uint*)rbtree_find(root, head, &id, flag);
-    if (n == (uint*)head || id < *n || n == n + 0x66a)
-        n = (uint*)head;
-    if (n == (uint*)head)
-        return 0;
-    if (species == 0x29c388a)
-        return n + 0x29;
-    if (species == 0x3a8be428)
-        return n + 0x13;
-    if (species == 0x6d60a1cc)
-        return n + 0x3f;
+    // The entry table lives at +0x1e5f0; its begin/end pointers are the search bounds.
+    void*   root = *(void**)((char*)this + 0x1e5f0);
+    void*   head = *(void**)((char*)this + 0x1e5f4);
+    uint* lower = (uint*)rbtree_find(root, head, &id, flag);
+    uint* rfirst;
+    uint* rsecond;
+    if (lower == (uint*)head || id < *lower) {
+        rfirst = lower;
+        rsecond = lower;
+    } else {
+        rfirst = lower;
+        rsecond = lower + 0x66a;
+    }
+    uint* n = rfirst != rsecond ? rfirst : (uint*)head;
+    if (n != (uint*)head) {
+        switch ((uint)species) {
+        case 0x029c388a: return (char*)n + 0xa4;
+        case 0x3a8be428: return (char*)n + 0x4c;
+        case 0x6d60a1cc: return (char*)n + 0xfc;
+        }
+    }
     return 0;
 }
 
@@ -6660,19 +6661,10 @@ void __stdcall FUN_00b04e00(void* unused, int* vec, SP::cIObjectDatabaseIStream*
 void RBTree::eraseRange(int* pOut, void* pFirst, void* pLast)
 {
     PoolElem* head = (PoolElem*)&this->mAnchor_04;
-    if ((void*)pFirst == *(void**)&this->mAnchor_04.mpRight_04 && pLast == head) {
-        release_node_chain(this->mAnchor_04.mpParent_08);
-        this->mAnchor_04.mpParent_08 = 0;
-        this->mAnchor_04.mColor_0c = 0;
-        this->mnSize_14 = 0;
-        this->mAnchor_04.mpRight_04 = (NodeBase*)head;
-        this->mAnchor_04.mpLeft_00 = (NodeBase*)head;
-        *pOut = (int)head;
-        return;
-    }
-    PoolElem* cur = (PoolElem*)pFirst;
-    if (cur != (PoolElem*)pLast) {
-        do {
+    if ((PoolElem*)pFirst != (PoolElem*)this->mAnchor_04.mpLeft_00 || pLast != head) {
+        PoolElem* cur = (PoolElem*)pFirst;
+        PoolElem* last = (PoolElem*)pLast;
+        while (cur != last) {
             --this->mnSize_14;
             PoolElem* next = (PoolElem*)RBTreeIncrement(cur);
             RBTreeErase(cur, head);
@@ -6680,16 +6672,24 @@ void RBTree::eraseRange(int* pOut, void* pFirst, void* pLast)
             if (target) {
                 (*(void(__thiscall**)(void*))(*(int*)target + 4))(target);
             }
-            if (cur < (PoolElem*)this->mpPoolBegin_20 || (PoolElem*)this->mpPoolEnd_24 <= cur) {
-                operator delete[](cur);
-            } else {
+            if (cur >= (PoolElem*)this->mpPoolBegin_20 && cur < (PoolElem*)this->mpPoolEnd_24) {
                 cur->mpLink0_00 = (PoolElem*)this->mpFree_18;
                 this->mpFree_18 = (int*)cur;
+            } else {
+                operator delete[](cur);
             }
             cur = next;
-        } while (cur != (PoolElem*)pLast);
+        }
+        *pOut = (int)cur;
+        return;
     }
-    *pOut = (int)cur;
+    release_node_chain(this->mAnchor_04.mpParent_08);
+    this->mAnchor_04.mpRight_04 = (NodeBase*)head;
+    this->mAnchor_04.mpLeft_00 = (NodeBase*)head;
+    this->mAnchor_04.mpParent_08 = 0;
+    this->mAnchor_04.mColor_0c = 0;
+    this->mnSize_14 = 0;
+    *pOut = (int)head;
 }
 
 // @ 0x00b04f70
@@ -7631,65 +7631,61 @@ extern "C" const float g_1485548;                       // 0x01485548 (kAvoidRad
 // @ 0x00b07310
 void __fastcall cFruitGroup_Reset(cFruitGroup* self)
 {
+    float one = g_1485720;
     self->m4c = -1;
     self->m54 = 0;
-    memcpy(self->mRot, g_matrixIdentity, 0x24);
-    self->f68 = g_HK_REAL_ONE;
-    self->f5c = g_zero3a[0];
-    self->f60 = g_zero3a[1];
-    self->f64 = g_zero3a[2];
+    *(Simulator::Matrix3*)self->mRot = Simulator::kDefaultRotation;
+    self->f68 = one;
+    *(Vector3*)&self->f5c = g_167af5c;
     self->m58 = 0;
+    *(uint16*)((char*)self + 0x5a) = 0;
     self->m90 = 0;
     self->m50 = 0x3a8be428;
     if (self->m1cc != 0) {
         self->m1cc = 0;
-        void* p = self->m1d0;
-        if (p != 0) {
-            ((void(__thiscall*)(void*, int))*(void**)(*(int*)p + 0xc))(p, 1);
-            p = self->m1d0;
-            if (p != 0) {
-                self->m1d0 = 0;
-                ((void(__thiscall*)(void*))*(void**)(*(int*)p + 4))(p);
-            }
+        void* eff = self->m1d0;
+        if (eff != 0)
+            ((void(__thiscall*)(void*, int))*(void**)(*(int*)eff + 0xc))(eff, 1);
+        void* old = self->m1d0;
+        if (old != 0) {
+            self->m1d0 = 0;
+            ((void(__thiscall*)(void*))*(void**)(*(int*)old + 4))(old);
         }
-        int mode = self->m1cc;
-        if (mode == 1) {
+        switch (self->m1cc) {
+        case 1: {
             void* em = SP_EffectsManager();
-            void* q = self->m1d0;
-            if (q != 0) {
+            old = self->m1d0;
+            if (old != 0) {
                 self->m1d0 = 0;
-                ((void(__thiscall*)(void*))*(void**)(*(int*)q + 4))(q);
+                ((void(__thiscall*)(void*))*(void**)(*(int*)old + 4))(old);
             }
             ((void(__thiscall*)(void*, u32, u32, void*))*(void**)(*(int*)em + 0x2c))
                 (em, gPlanetEffectKeys[0].instanceId, gPlanetEffectKeys[0].groupId, &self->m1d0);
-        } else if (mode == 2) {
+            break;
+        }
+        case 2: {
             void* em = SP_EffectsManager();
-            void* q = self->m1d0;
-            if (q != 0) {
+            old = self->m1d0;
+            if (old != 0) {
                 self->m1d0 = 0;
-                ((void(__thiscall*)(void*))*(void**)(*(int*)q + 4))(q);
+                ((void(__thiscall*)(void*))*(void**)(*(int*)old + 4))(old);
             }
             ((void(__thiscall*)(void*, u32, u32, void*))*(void**)(*(int*)em + 0x2c))
                 (em, gPlanetEffectKeys[1].instanceId, gPlanetEffectKeys[1].groupId, &self->m1d0);
+            break;
+        }
         }
         if (self->m1d0 != 0) {
             u8 msg[0x38];
             ((Op_s00b0_2830*)msg)->M44040();
-            *(u32*)(msg + 4) = *(u32*)((char*)self + 0x5c);
-            *(u32*)(msg + 8) = *(u32*)((char*)self + 0x60);
-            *(u32*)(msg + 0xc) = *(u32*)((char*)self + 0x64);
-            *(u16*)(msg + 2) = *(u16*)(msg + 2) + 1;
+            *(Vector3*)(msg + 4) = *(const Vector3*)((char*)self + 0x5c);
             *(u16*)(msg + 0) |= 4;
-            f32 scale = *(f32*)((char*)self + 0x68) * g_1485548;
-            for (int i = 0; i < 9; i++) {
-                *(u32*)(msg + 0x14 + i * 4) = *(u32*)((char*)self + 0x6c + i * 4);
-            }
-            u16 w = *(u16*)(msg + 2);
+            *(u16*)(msg + 2) = *(u16*)(msg + 2) + 1;
+            *(Simulator::Matrix3*)(msg + 0x14) = *(const Simulator::Matrix3*)((char*)self + 0x6c);
             *(u16*)(msg + 0) |= 2;
-            w = (u16)(w + 1);
-            w = (u16)(w + 1);
-            *(u16*)(msg + 2) = w;
-            *(f32*)(msg + 0x10) = scale;
+            *(u16*)(msg + 2) = *(u16*)(msg + 2) + 1;
+            *(f32*)(msg + 0x10) = *(f32*)((char*)self + 0x68) * g_1485548;
+            *(u16*)(msg + 2) = *(u16*)(msg + 2) + 1;
             void* target = (void*)self->m1d0;
             (*(void(__thiscall**)(void*, u8*))((char*)vtbl(target) + 0x18))(target, msg);
             void* t2 = (void*)self->m1d0;
@@ -11151,19 +11147,16 @@ int* PlanetCls::FUN_00c735e0(int* key)
     char* s = (char*)this;
     int* beg = *(int**)s;
     int* end = *(int**)(s + 4);
-    struct Key8 { int k; char c; };
     int* r = (int*)FUN_00d01260(beg, end, key, *(unsigned char*)(s + 0x14));
-    if (r == end || (unsigned)*key < (unsigned)*r) {
-        Key8 k;
-        k.k = *key;
-        k.c = 0;
-        if (r == end || (unsigned)*r <= (unsigned)k.k) {
+    if (r == end || *key < *r) {
+        int k = *key;
+        if (r == end || *r <= k) {
             r = (int*)FUN_00d01260(r, end, &k, *(unsigned char*)(s + 0x14));
         } else {
             r = (int*)FUN_00d01260(beg, r, &k, *(unsigned char*)(s + 0x14));
         }
-        if (r == end || (unsigned)k.k < (unsigned)*r)
-            FUN_00c72d00(r, &k);
+        if (r == end || k < *r)
+            ::FUN_00c72d00(r, &k);
     }
     return r + 1;
 }
@@ -11711,10 +11704,9 @@ struct SimCivObject_c7 {
 extern float  DAT_013f4fd0_c7;                            // 4294967296.0f (uint->float bias)
 extern void*  DAT_0167a60c_c7;                            // SimSingleton singleton
 void* __cdecl FUN_0067dcc0_c7();                         // 0x67dcc0  MessageServer
-struct SimSingletonOps {
-    void* Construct();                                       // 0x00ae5c30  SimSingleton::SimSingleton
-    bool  Head();                                            // 0x00ae3740
-};
+void* __cdecl FUN_00ae5c30_c7(void* a);                     // 0xae5c30  SimSingleton::SimSingleton
+void* __cdecl FUN_00ae3740_c7(void* a);                     // 0xae3740
+void* __cdecl FUN_00f473a0_c7(int a, const char* tag, int b, int c, int d, int e); // 0xf473a0 operator new
 void* __cdecl FUN_00aea720_c7(void* a, void* b, void* c); // 0xaea720 SpaceTool::RemoveMatching
 void* __cdecl FUN_00aeab40_c7(void* a, void* b);         // 0xaeab40  SpaceTool::RemoveByKey
 void* __cdecl FUN_00b1fdb0_c7(void* a);                  // 0xb1fdb0  cGameNounManager::GetAvatar
@@ -11732,6 +11724,10 @@ void* __cdecl FUN_01021080_c7();                         // 0x1021080  cSPLiving
 void* __cdecl FUN_01021090_c7();                         // 0x1021090  GetPlayerEmpireID
 void* __cdecl FUN_01021260_c7();                         // 0x1021260  cSPLivingUniverse::GetActivePlanet
 void* __cdecl FUN_01021300_c7();                         // 0x1021300  cSPLivingUniverse (ptr)
+extern void*  DAT_0167a60c;                              // SimSingleton singleton
+void* __cdecl FUN_00f473a0(int a, const char* tag, int b, int c, int d, int e); // 0xf473a0 operator new
+void* __cdecl FUN_00ae5c30(void* a);                     // 0xae5c30  SimSingleton::SimSingleton
+void* __cdecl FUN_00ae3740(void* a);                     // 0xae3740
 
 // @ 0x00c70150
 bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pObj, char flag) {
@@ -11750,14 +11746,14 @@ bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pO
         }
     }
     if (FUN_01021080_c7() != 0) return false;
-    void* pSingleton = DAT_0167a60c_c7;
+    void* pSingleton = DAT_0167a60c;
     if (pSingleton == 0) {
-        pSingleton = operator new[](0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
+        pSingleton = FUN_00f473a0(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
         if (pSingleton != 0)
-            pSingleton = ((SimSingletonOps*)pSingleton)->Construct();
-        DAT_0167a60c_c7 = pSingleton;
+            pSingleton = ((void* (__thiscall*)(void*))FUN_00ae5c30)(pSingleton);
+        DAT_0167a60c = pSingleton;
     }
-    return ((SimSingletonOps*)pSingleton)->Head();
+    return ((bool (__thiscall*)(void*))FUN_00ae3740)(pSingleton) != 0;
 }
 
 // @ 0x00c70260
@@ -11791,15 +11787,20 @@ int SimCivObject_CountBuildings(SimCivObject_c7* self) {
 
 // @ 0x00c70380
 void GetTurretAndBuildingCounts(SimCivObject_c7* self, int* pBuildings, int* pTurrets) {
-    int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-    for (int i = 0; i < n; ++i) {
-        void** pVec = (void**)(void*)self->mpCivBegin_15c[i]->GetCities();
-        void** pBegin = (void**)pVec[0];
-        int m = (int)((char*)pVec[1] - (char*)pBegin) >> 2;
-        for (int j = 0; j < m; ++j) {
-            CityData_c7* pCity = (CityData_c7*)pBegin[j];
-            *pBuildings += pCity->GetNumBuildings();
-            *pTurrets   += pCity->GetNumTurrets();
+    struct PartVec {
+        CityData_c7** mpBegin;
+        CityData_c7** mpEnd;
+        CityData_c7** mpCapacity;
+        int size() const { return (int)(mpEnd - mpBegin); }
+        CityData_c7*& operator[](int n) { return mpBegin[n]; }
+    };
+    for (int i = 0, nDesigns = (int)(self->mpCivEnd_160 - self->mpCivBegin_15c); i < nDesigns; ++i) {
+        CivData_c7* const pCiv = self->mpCivBegin_15c[i];
+        PartVec& parts = *(PartVec*)pCiv->GetCities();
+        const int nParts = parts.size();
+        for (int j = 0; j < nParts; ++j) {
+            *pBuildings = *pBuildings + parts[j]->GetNumBuildings();
+            *pTurrets = *pTurrets + parts[j]->GetNumTurrets();
         }
     }
 }

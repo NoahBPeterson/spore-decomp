@@ -3218,7 +3218,10 @@ void EA::UTFWinControls::WinTextEdit::OnRebuild(EA::UTFWin::IRenderMode* mode)
 // @ 0x0098dff0
 void EA::UTFWinControls::WinTextEdit::UpdateScrollbars()
 {
-    EA::RectT<float> oldRect = mVisibleArea;
+    float oldX0 = mVisibleArea.mLeft;
+    float oldY0 = mVisibleArea.mTop;
+    float oldX1 = mVisibleArea.mRight;
+    float oldY1 = mVisibleArea.mBottom;
 
     bool vVisible;
     if (mScroll.mScrollbars[1].enabled == 2) {
@@ -3230,13 +3233,16 @@ void EA::UTFWinControls::WinTextEdit::UpdateScrollbars()
         vVisible = false;
     }
 
-    if (mScroll.mScrollbars[1].scrollbar != 0)
-        ToWindowIface(mScroll.mScrollbars[1].scrollbar->AsIWindow())->SetFlag(1, vVisible);
+    if (mScroll.mScrollbars[1].scrollbar != 0) {
+        WindowIface* bar = static_cast<WindowIface*>(static_cast<void*>(mScroll.mScrollbars[1].scrollbar));
+        WindowMgrIface* sink = bar->GetManager();
+        static_cast<WindowIface*>(static_cast<void*>(sink))->SetFlag(1, vVisible);
+    }
 
     CalculateVisibleArea();
 
-    if (mVisibleArea.mLeft != oldRect.mLeft || mVisibleArea.mTop != oldRect.mTop ||
-        mVisibleArea.mRight != oldRect.mRight || mVisibleArea.mBottom != oldRect.mBottom) {
+    if (mVisibleArea.mLeft != oldX0 || mVisibleArea.mTop != oldY0 ||
+        mVisibleArea.mRight != oldX1 || mVisibleArea.mBottom != oldY1) {
         RecalculateLineBreaks();
     }
 
@@ -3250,8 +3256,11 @@ void EA::UTFWinControls::WinTextEdit::UpdateScrollbars()
         hVisible = false;
     }
 
-    if (mScroll.mScrollbars[0].scrollbar != 0)
-        ToWindowIface(mScroll.mScrollbars[0].scrollbar->AsIWindow())->SetFlag(1, hVisible);
+    if (mScroll.mScrollbars[0].scrollbar != 0) {
+        WindowIface* bar = static_cast<WindowIface*>(static_cast<void*>(mScroll.mScrollbars[0].scrollbar));
+        WindowMgrIface* sink = bar->GetManager();
+        static_cast<WindowIface*>(static_cast<void*>(sink))->SetFlag(1, hVisible);
+    }
 }
 
 // @ 0x0098e3a0

@@ -169,19 +169,25 @@ public:
     bool Init(s32 channels, s32 maxDelaySamples, s32 readLength); // 0x0114d7b0
     bool Resize(s32 maxDelaySamples);                       // 0x0114d840
     void Reset(s32 readPosition);                           // 0x0114d9d0
-    void CalcChannelPointers(ChannelPointers* pOut, s32 channel, s32 offset) const; // 0x0114d9f0
+    void CalcChannelPointers(ChannelPointers* pOut, s32 channel, s32 offset) const { // 0x0114d9f0
+        f32* const pStart = mpBuffer + (u32)channel * (u32)miCapacity;
+        pOut->mpStart = pStart;
+        pOut->mpEnd = pStart + miCapacity;
+        pOut->mpLoopEnd = pOut->mpEnd - miGuardSamples;
+        pOut->mpCursor = pStart + ((miWritePhase + offset) % miCapacity + miGuardSamples);
+    }
     f32* WrapCursor(const ChannelPointers* pPtrs, s32 backOffset) const; // 0x0114da40
 
     // helpers used by ReverbModel1::Process (reference DelayLine.cpp)
-    void SetFilter(void* pFilter) { mpFilter = pFilter; }
-    void SetLocalBuffer(f32* p, s32 n) { mpLocalBuffer = p; miLocalBufferSamples = n; }
+    __declspec(noinline) void SetFilter(void* pFilter) { mpFilter = pFilter; }
+    __declspec(noinline) void SetLocalBuffer(f32* p, s32 n) { mpLocalBuffer = p; miLocalBufferSamples = n; }
     s32  ReadData(const ChannelPointers* p, f32* dst, s32 backOffset, s32 count) const;
     void WriteData(const ChannelPointers* p, const f32* src, s32 backOffset, s32 count) const;
     f32* LoadTaps(const ChannelPointers* p, TapRecord* taps, s32 tapCount) const;
     void IncrementalClean(s32 count, s32 offset, TapContext* c) const;
     s32  MarshalDelayData(s32 channel, s32 count, s32 offset, TapContext* c);
     void UnmarshalDelayData(s32 channel, s32 count, TapContext* c);
-    void ApplyFilter(s32 count, const AudioChannelBuffer* in, const AudioChannelBuffer* out, s32 src);
+    __declspec(noinline) void ApplyFilter(s32 count, const AudioChannelBuffer* in, const AudioChannelBuffer* out, s32 src);
 };
 }
 }
@@ -1619,8 +1625,9 @@ struct HELPER_CEALayer3DecF_s01148050 {
     float** mppResidueArrays; int mResidueArrayInstances;
     EaLayer3DecoderInstance_s01148050* pDecoderInstanceArray; int decoderInstanceCount;
     void ResetDecoders();
+    HELPER_CEALayer3DecF_s01148050();
 };
-extern "C" void HELPER_CEALayer3DecF_s01148050::ResetDecoders()
+void HELPER_CEALayer3DecF_s01148050::ResetDecoders()
 {
     for (int i = 0; i < decoderInstanceCount; ++i) {
         EaLayer3DecoderInstance_s01148050* p = (EaLayer3DecoderInstance_s01148050*)((char*)pDecoderInstanceArray + i * 500);
@@ -1632,13 +1639,13 @@ extern "C" void HELPER_CEALayer3DecF_s01148050::ResetDecoders()
 }
 
 // @ 0x01148e80
-extern "C" void FUN_01148e80_s01148050(HELPER_CEALayer3DecF_s01148050* self)
+HELPER_CEALayer3DecF_s01148050::HELPER_CEALayer3DecF_s01148050()
 {
-    self->mInputData = 0; self->mMaxSamples = 0; self->mNumChannels = 0;
-    self->mppResidueArrays = 0; self->mResidueArrayInstances = 0;
-    self->pDecoderInstanceArray = 0; self->decoderInstanceCount = 0;
-    self->ResetDecoders();
-    self->mppResidueArrays = 0;
+    mInputData = 0; mMaxSamples = 0; mNumChannels = 0;
+    mppResidueArrays = 0; mResidueArrayInstances = 0;
+    pDecoderInstanceArray = 0; decoderInstanceCount = 0;
+    ResetDecoders();
+    mppResidueArrays = 0;
 }
 // ---- items of slice s01148050 end
 
@@ -2459,25 +2466,25 @@ struct Layer3Decoder_s011443b0 {
     GrInfo_s011443b0 grInfo[9]; char pad22c[0x230 - 0x22c];
     ScaleFac_s011443b0 scalefac; char pad2ac[0x2c8 - 0x2ac];
     int* is_pos; float* is_ratio; float* k;
-    void KValues(unsigned int p, unsigned int io, int i) {
+    __forceinline void KValues(unsigned int p, unsigned int io, int i) {
         float* kk = k;
         if (p == 0) { kk[i] = 1.0f; kk[576 + i] = 1.0f; }
         else if (p & 1) { kk[i] = g_lsfIsTable_s011443b0[io][(p + 1) >> 1]; kk[576 + i] = 1.0f; }
         else { kk[i] = 1.0f; kk[576 + i] = g_lsfIsTable_s011443b0[io][p >> 1]; }
     }
-    void SetIsPos(int i, int pos, unsigned int io) {
+    __forceinline void SetIsPos(int i, int pos, unsigned int io) {
         is_pos[i] = pos;
         if (is_pos[i] != 7) {
             if (lsf) KValues((unsigned int)is_pos[i], io, i);
             else is_ratio[i] = g_isRatio_s011443b0[is_pos[i]];
         }
     }
-    void CopyIsPos(int dst, int src) {
+    __forceinline void CopyIsPos(int dst, int src) {
         is_pos[dst] = is_pos[src];
         if (!lsf) is_ratio[dst] = is_ratio[src];
         else { k[dst] = k[src]; k[576 + dst] = k[576 + src]; }
     }
-    void ShortWindow(int j, int sfb, unsigned int io) {
+    __forceinline void ShortWindow(int j, int sfb, unsigned int io) {
         for (; sfb < 12; ++sfb) {
             const SfBandIndex_s011443b0& u = g_sfBandIndex_s011443b0[sfreq];
             int sb = u.s[sfb + 1] - u.s[sfb];
@@ -2490,7 +2497,7 @@ struct Layer3Decoder_s011443b0 {
         int i = 3 * v.s[11] + j * sb;
         for (; sb > 0; --sb) { CopyIsPos(i, src); ++i; }
     }
-    int LastNonZeroShortBand(float (*xr)[SBLIMIT_s011443b0][SSLIMIT_s011443b0], int j, int lowest, int sfbcnt) {
+    __forceinline int LastNonZeroShortBand(float (*xr)[SBLIMIT_s011443b0][SSLIMIT_s011443b0], int j, int lowest, int sfbcnt) {
         for (int sfb = 12; sfb >= lowest; --sfb) {
             const SfBandIndex_s011443b0& u = g_sfBandIndex_s011443b0[sfreq];
             int lines = u.s[sfb + 1] - u.s[sfb];
