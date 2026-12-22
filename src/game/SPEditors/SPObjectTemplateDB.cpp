@@ -8630,14 +8630,14 @@ bool FUN_00562d50(void* this_, void* a)
 }  // namespace SP
 
 // @ 0x00562de0
+// Clears the index list, fills it from the one constraint, runs the reassignment pass over it, and returns the
+// asset keys.
 namespace SP {
 bool FUN_00562de0(void* this_, void* out, ConstraintArg_s0056_2c00 constraint)
 {
-    ConstraintCursor_s0056_2c00 cur(&constraint);
-    {
-        U32Vec* list = &((LookupDB_s0056_2c00*)this_)->mIndices;
-        list->erase(list->mpBegin, list->mpEnd);
-    }
+    const ConstraintArg_s0056_2c00* pc = &constraint;
+    ConstraintCursor_s0056_2c00 cur(pc);
+    INDICES(this_).clear();
     ((LookupDB_s0056_2c00*)this_)->SetCursor(&((LookupDB_s0056_2c00*)this_)->mIndices, cur, 0x14);
     ((LookupDB_s0056_2c00*)this_)->FUN_005628d0(&((LookupDB_s0056_2c00*)this_)->mIndices);
     return ((LookupDB_s0056_2c00*)this_)->GetAssetKeys(&((LookupDB_s0056_2c00*)this_)->mIndices, out);
