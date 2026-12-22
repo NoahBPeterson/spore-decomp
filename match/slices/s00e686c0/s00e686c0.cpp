@@ -136,7 +136,9 @@ struct cCellGame {
     ObjectPool mCells;             // +0x001c
     char pad20[0x411c - 0x20];
     int midPlayerCell;             // +0x411c
-    char pad4120[0x5190 - 0x4120];
+    char pad4120[0x514c - 0x4120];
+    float mF514c;                  // +0x514c
+    char pad5150[0x5190 - 0x5150];
     LevelInfo* mpLevelInfo;        // +0x5190
 };
 
@@ -493,23 +495,28 @@ int FUN_00e693f0(int unused0, int* start, float unused2, float radius, int* out)
     return i;
 }
 
+// Same-TU body of 0xe52910 for 0xe69480: retail keeps gspCellGame in edi across these calls (it is reloaded only
+// after the call to 0xe679e0), so the callee has to be visible and stay out of line.
+__declspec(noinline) cCell* FUN_00e52910(cCell* c) { return (cCell*)GetLevelHandle(c); }
+
+// 0xe69480 is /fp:fast like the TU's flag; the `precise, on` that closes 0xe68d20's block above must not reach it
+// (its tail is fld size; fmul 60; fdivr [kLevelSize], with no rounded store).
+#pragma float_control(precise, off)
 // @ 0x00e69480
 float FUN_00e69480(cCell* cell, cCell* other, char flag)
 {
-    static const float kSixty = 60.0f;
     float result;
     if (*(int*)GetLevelHandle(other) == 0x1001 || gspCellGame->midPlayerCell == cell->mHandle) {
         CellInfo* info = FUN_00e679e0(*(CellKey*)&cell->mKeyA);
         result = info->mF1268;
-    } else if (flag && (result = *((float*)FUN_00e52910(other) + 0x16)) != 0.0f) {
-        /* use result */
-    } else {
+    } else if (!flag || (result = *((float*)FUN_00e52910(other) + 0x16)) == 0.0f) {
         result = *((float*)FUN_00e52910(other) + 0x15);
     }
-    if (cell->mLevel != -1)
-        return (kLevelSize[cell->mLevel] / (*(float*)((char*)gspCellGame + 0x514c) * kSixty)) * result;
-    return result;
+    if (cell->mLevel == -1)
+        return result;
+    return (kLevelSize[cell->mLevel] / (gspCellGame->mF514c * 60.0f)) * result;
 }
+#pragma float_control(precise, on)
 
 // @ 0x00e69580
 int FUN_00e69580(cCell* c)
