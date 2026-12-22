@@ -289,26 +289,36 @@ bool FUN_00d92660(Creature* c, int, int, int, int, int* ctx)
 
 // --------------------------------------------------------------------------- 0x00d92880
 // MassReaction_Activate: clear the animation stimuli, walk towards the owner's second anchor.
+struct Vec3_s00d9_2880 {
+    float x, y, z;
+    Vec3_s00d9_2880() {}
+    Vec3_s00d9_2880(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline Vec3_s00d9_2880 Normalize_s00d9_2880(const Vec3_s00d9_2880& v)
+{
+    float square = v.x * v.x;
+    square += v.y * v.y;
+    square += v.z * v.z;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return Vec3_s00d9_2880(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+
 // @ 0x00d92880
 bool FUN_00d92880(Creature* c, int, int, int, int, int* ctx)
 {
     c->mAnim->mPlayer.ClearAll(1, 0);
     *ctx = 0;
 
-    const Vec3* pos = c->mLoco.GetPosition();
-    float dx = c->mpOwner->mV1B0.x - pos->x;
-    float dy = c->mpOwner->mV1B0.y - pos->y;
-    float dz = c->mpOwner->mV1B0.z - pos->z;
-    float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + 1e-8f);
-
-    Vec3 dir;
-    dir.x = inv * dx;
-    dir.y = inv * dy;
-    dir.z = inv * dz;
-
+    const Vec3_s00d9_2880& position = *(const Vec3_s00d9_2880*)c->mLoco.GetPosition();
+    const Vec3_s00d9_2880& anchor = *(const Vec3_s00d9_2880*)&c->mpOwner->mV1B0;
+    Vec3_s00d9_2880 delta;
+    delta.x = anchor.x - position.x;
+    delta.y = anchor.y - position.y;
+    delta.z = anchor.z - position.z;
+    const Vec3_s00d9_2880 facing = Normalize_s00d9_2880(delta);
     c->InterruptAnimation(0x2481db0, -1, 0);
-    c->MoveToPointAndFacingAtSpeed(2, c->mLoco.GetPosition(), &dir, 1.0f, 2.0f);
-    return 1;
+    c->MoveToPointAndFacingAtSpeed(2, c->mLoco.GetPosition(), (const Vec3*)&facing, 1.0f, 2.0f);
+    return true;
 }
 
 // --------------------------------------------------------------------------- 0x00d92990
