@@ -1,0 +1,5 @@
+# 0x00c14ef0: c2's choices that make cl 15.00 build retail's bytes from SPCreatureBase.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?WaitForAnimEventOrEnd@CreatureBase_s00c1_4350@@QAEDHPAIHHH@Z t229 ecx
+scratch ?WaitForAnimEventOrEnd@CreatureBase_s00c1_4350@@QAEDHPAIHHH@Z t219 edx
+order ?WaitForAnimEventOrEnd@CreatureBase_s00c1_4350@@QAEDHPAIHHH@Z 7 5 < 4 < 3 < 6

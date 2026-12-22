@@ -5485,7 +5485,7 @@ struct CreatureBase_s00c1_4350 {
     void DoHitGround();
     void OnStartSwimming();
     void NotifySummarizer();
-    int  WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot);
+    char WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot, int);
     void* CreateBodyEffectByIndex(int partIdx, uint32_t visualEffectId, uint32_t id);
     bool DetachBodyEffectById(void* handle, void* slotArg2);
     void DetachAllBodyEffects();
@@ -11835,30 +11835,26 @@ void* __fastcall LookupTextStyle(void* self, void* /*edx*/, uint32_t key)
 }
 
 // @ 0x00c14ef0
-int CreatureBase_s00c1_4350::WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot)
+char CreatureBase_s00c1_4350::WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot, int)
 {
     *out = 0xffffffff;
-    int ret;
+    char ret;
     if (otherSlot != 0) {
         ret = FUN_00c0e2c0(otherSlot);
     } else {
-        int a = (stopSlot == -1) ? 0 : stopSlot;
-        ret = FUN_00c0e170(a);
+        if (stopSlot == -1) ret = FUN_00c0e170(0);
+        else ret = FUN_00c0e170(stopSlot);
     }
     cAnimatedCreature_s00c1_4350* anim = mpAnimatedCreature;
     uint32_t count = *(uint32_t*)((char*)anim + 0x14c);
     uint32_t i = 0;
-    if (count != 0) {
-        uint8_t* p = (uint8_t*)anim + 0x8c;
-        while (*(int*)p != event) {
-            i++;
-            p += 0xc;
-            if (i >= count)
-                return ret;
+    if (i >= count) return ret;
+    do {
+        if (*(int*)((char*)anim + 0x8c + i * 12) == event) {
+            *out = *(uint32_t*)((char*)anim + (i * 3 + 0x24) * 4);
+            return 1;
         }
-        *out = *(uint32_t*)((char*)anim + (i * 3 + 0x24) * 4);
-        return 1;
-    }
+    } while (++i < count);
     return ret;
 }
 
