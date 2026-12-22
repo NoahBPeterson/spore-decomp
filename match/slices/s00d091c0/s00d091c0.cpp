@@ -65,8 +65,6 @@ cSPSimulatorSpaceGame* GetUFOSimulator_00ffbe50();        // 0x00ffbe50
 void*               NounHost_00b3d240();                  // 0x00b3d240
 void*               CameraCtl_00b3d280();                 // 0x00b3d280
 void                CameraCtl_SetDir_00b13bb0(void*, const Vector3*, int);   // 0x00b13bb0
-bool                RayHitsObject_00b35bf0(void*, const Vector3*, class cSpatialObject*); // 0x00b35bf0
-void                FUN_007c4900(Vector3*, Vector3*);     // 0x007c4900
 class cPlanetModel { public:
     void DirectionToSurface(Vector3* out, const Vector3* dir);        // 0x00b815a0
 };
@@ -670,43 +668,57 @@ void cCommunityEditor::SetManipulatedObject(cSpatialObject* obj)
 // ==========================================================================
 // @ 0x00d0a040  ComputeMouseOffset
 // ==========================================================================
-class cDisplay {
+struct Vec3_s00d0_a040 {
+    float x, y, z;
+    Vec3_s00d0_a040() {}
+    Vec3_s00d0_a040(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00d0_a040(const Vec3_s00d0_a040& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_s00d0_a040& operator=(const Vec3_s00d0_a040& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vec3_s00d0_a040& operator+=(const Vec3_s00d0_a040& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vec3_s00d0_a040& operator-=(const Vec3_s00d0_a040& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+    Vec3_s00d0_a040& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00d0_a040 operator+(const Vec3_s00d0_a040& v) const { return Vec3_s00d0_a040(*this) += v; }
+    Vec3_s00d0_a040 operator-(const Vec3_s00d0_a040& v) const { return Vec3_s00d0_a040(*this) -= v; }
+    Vec3_s00d0_a040 operator*(float s) const { return Vec3_s00d0_a040(*this) *= s; }
+};
+class cViewer_s00d0_a040 {
+public:
+    void GetPickRay(Vec3_s00d0_a040* origin, Vec3_s00d0_a040* direction);        // 0x007c4900
+};
+class cDisplay_s00d0_a040 {
 public:
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06();
-    virtual void GetMousePos(Vector3* a, Vector3* b);     // 0x1c
+    virtual cViewer_s00d0_a040* GetViewer();                                     // +0x1c
 };
-struct cApp {
+class cApp_s00d0_a040 {
+public:
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void* GetDisplay();                           // 0x50
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual cDisplay_s00d0_a040* GetDisplay();                                   // +0x50
+};
+class cNounHost_s00d0_a040 {
+public:
+    bool HitsObject(cSpatialObject* object, const Vec3_s00d0_a040& from, const Vec3_s00d0_a040& to,
+                    Vec3_s00d0_a040& hit);                                       // 0x00b35bf0
 };
 
-void cCommunityEditor::ComputeMouseOffset(cSpatialObject* obj)
+// The offset from the point where the mouse ray hits an object to the object's position.
+void cCommunityEditor::ComputeMouseOffset(cSpatialObject* object)
 {
-    if (!obj) return;
-    mSnapPoint.x = g_Vector3Zero.x;
-    mSnapPoint.y = g_Vector3Zero.y;
-    mSnapPoint.z = g_Vector3Zero.z;
+    if (object)
+    {
+        mSnapPoint = g_Vector3Zero;
 
-    cApp* app = (cApp*)App_0067dd10();
-    cDisplay* display = (cDisplay*)app->GetDisplay();
-    Vector3 a = { 0, 0, 0 };
-    Vector3 b = { 0, 0, 0 };
-    display->GetMousePos(&a, &b);
-    FUN_007c4900(&a, &b);
-    float scale = *(float*)0x13ec5b4;
-    Vector3 target;
-    target.x = a.x + b.x * scale;
-    target.y = a.y + b.y * scale;
-    target.z = a.z + b.z * scale;
-    if (RayHitsObject_00b35bf0(NounHost_00b3d240(), &target, obj)) {
-        const Vector3* p = obj->GetPosition();
-        mSnapPoint.x = p->x - target.x;
-        mSnapPoint.y = p->y - target.y;
-        mSnapPoint.z = p->z - target.z;
+        Vec3_s00d0_a040 origin, direction;
+        ((cApp_s00d0_a040*)App_0067dd10())->GetDisplay()->GetViewer()->GetPickRay(&origin, &direction);
+
+        const Vec3_s00d0_a040 end = origin + direction * 1000.0f;
+        Vec3_s00d0_a040 hit;
+        if (((cNounHost_s00d0_a040*)NounHost_00b3d240())->HitsObject(object, origin, end, hit))
+            *(Vec3_s00d0_a040*)&mSnapPoint = *(const Vec3_s00d0_a040*)object->GetPosition() - hit;
     }
 }
