@@ -13,8 +13,15 @@
 #include <xmmintrin.h>
 
 #include "EA/Allocator/FixedAllocatorBase.h"
+#include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/IAsyncRequest.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
 #include "EA/Thread/Mutex.h"
+#include "SP/cArenaResource.h"
+#include "SP/cAsyncResourceRequest.h"
+#include "SP/cIJobManager.h"
 #include "SP/cJob.h"
 #include "EA/Variant.h"
 #include "SP/cDirectPropertyList.h"
@@ -271,8 +278,11 @@ struct IntHashTable;
 struct RehashPolicyObj {
     void Needed(struct RehashResult* out, unsigned buckets, unsigned count, unsigned add); // 0x00921440
 };
+struct IntHashInsertResult;
 struct IntHashTable {
+    struct true_type {};
     void Rehash(unsigned n); // 0x007a99d0
+    IntHashInsertResult* DoInsertValue(IntHashInsertResult* out, int* key, true_type); // 0x007aa710
     int      mField00;      // +0x00
     void**   mTable;        // +0x04
     unsigned mBucketCount;  // +0x08
@@ -1389,17 +1399,18 @@ struct JobSlotGroupObj { AtomMember m0; JobRefMember m1; VtMember m2; VtMember m
 // @ 0x007aa660 ??1JobSlotGroupObj@@QAE@XZ
 JobSlotGroupObj::~JobSlotGroupObj() {}
 
+static const unsigned int kRasterTypeId = 0x20003;
+
 struct IntHashIter { void* node; void** bucket;
     IntHashIter(void* n, void** b) : node(n), bucket(b) {} };
-struct IntHashInsertResult { IntHashIter first; unsigned char second; };
+struct IntHashInsertResult { IntHashIter first; unsigned char second; IntHashInsertResult() : first(0, 0) {} };
 
 // @ 0x007aa710
-extern "C" IntHashInsertResult* __fastcall IntHashTableInsert(IntHashTable* self, int dummy, IntHashInsertResult* out, int* key, int unused)
+IntHashInsertResult* IntHashTable::DoInsertValue(IntHashInsertResult* out, int* key, true_type)
 {
-    (void)dummy; (void)unused;
     unsigned k = (unsigned)*key;
-    unsigned idx = k % self->mBucketCount;
-    void** bucket = &self->mTable[idx];
+    unsigned idx = k % mBucketCount;
+    void** bucket = &mTable[idx];
     void* node = *bucket;
     while (node) {
         if (k == *(unsigned*)node) {
@@ -1410,18 +1421,18 @@ extern "C" IntHashInsertResult* __fastcall IntHashTableInsert(IntHashTable* self
         node = *(void**)((char*)node + 4);
     }
     RehashResult rr;
-    self->mPolicy.Needed(&rr, self->mBucketCount, self->mCount, 1);
+    mPolicy.Needed(&rr, mBucketCount, mCount, 1);
     void* n = operator new[](8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
     if (n) *(unsigned*)n = *key;
     *(void**)((char*)n + 4) = 0;
     if (rr.doRehash) {
         idx = k % rr.newBucketCount;
-        self->Rehash(rr.newBucketCount);
+        Rehash(rr.newBucketCount);
     }
-    *(void**)((char*)n + 4) = self->mTable[idx];
-    self->mTable[idx] = n;
-    self->mCount++;
-    out->first = IntHashIter(n, &self->mTable[idx]);
+    *(void**)((char*)n + 4) = mTable[idx];
+    mTable[idx] = n;
+    mCount++;
+    out->first = IntHashIter(n, &mTable[idx]);
     out->second = 1;
     return out;
 }
@@ -1876,8 +1887,22 @@ bool TextureManagerImpl::ReloadTexture(TextureKey key)
 // @ 0x007ab730
 void SP::cTextureManager::RegisterArenaContents(SP::cArenaResource* pArena)
 {
-    (void)pArena;
-    // PARTIAL: arena export iteration.
+    TextureManagerImpl* const self = (TextureManagerImpl*)this;
+    ScopedMutexInline lock(self->mArenaMutex);
+    bool hasRaster = false;
+    const int numObjects = pArena->mData->GetNumExportedObjects();
+    for (int i = 0; i < numObjects; ++i) {
+        rw::core::arena::ArenaExportedObject object;
+        pArena->mData->GetExportedObjectByIndex(i, &object);
+        if (object.typeId == kRasterTypeId) {
+            hasRaster = true;
+            break;
+        }
+    }
+    if (hasRaster) {
+        IntHashInsertResult result;
+        reinterpret_cast<IntHashTable&>(self->mTextureArenas).DoInsertValue(&result, reinterpret_cast<int*>(&pArena), IntHashTable::true_type());
+    }
 }
 
 // @ 0x007ab860
