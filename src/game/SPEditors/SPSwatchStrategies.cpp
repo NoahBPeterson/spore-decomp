@@ -31,6 +31,7 @@ inline void* operator new(size_t, void* p) { return p; }
 #include "EA/Messaging/AutoHandler.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/UTFWin/IWinProc.h"
+#include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWin/Message.h"
@@ -427,6 +428,7 @@ class cSPPaletteSwatch {  // 0x1c8 bytes, ctor 0x005f7380
   void Init(const Key* key, IWindow* w, int a, uint32_t id, cSwatchItemInfo* info, cSPPaletteInfo* pi, bool flag);  // 0x005f4310
   void SetShowCost(bool b);  // 0x005f49a0
   void FUN_005f2290(int a);  // 0x005f2290
+  void SetShowName(bool show);  // 0x005f2260
   char padE[0x100 - 4];
   uint32_t m100;
 };
@@ -7639,22 +7641,125 @@ int* __fastcall FUN_00ece990(int* param_1)
     return param_1;
 }
 
-// @ 0x00eceab0
-// Member of an unnamed owner class (ecx = this, four stack arguments, ret 16); modelled as __fastcall with a dummy edx.
-void __fastcall FUN_00eceab0(char* self, int edxDummy, int pNewItem, int a2, int a3, int a4)
+// The palette item a scenario item UI shows.
+class ScenarioPaletteItem : public SP::cSPPaletteItem {
+public:
+    void SetWinProc(EA::UTFWin::IWinProc* winProc);       // 0x005c6780
+};
+// A property value whose type is fixed at construction.
+struct FixedTypeVariant : EA::Variant {
+    FixedTypeVariant(const bool& value) { mTypeId = kTypeBool; mFlags = kfInvariant; *(EA::Variant*)this = value; }
+    FixedTypeVariant(const unsigned int& value) { mTypeId = kTypeUint32; mFlags = kfInvariant; *(EA::Variant*)this = value; }
+};
+static inline bool GetUintProperty(const cPropertyList* list, unsigned int id, unsigned int& result)
 {
-    // reference-counted palette-item assignment (this+0x24) + property push; partial: the rest of the 1293-byte body is not reconstructed.
-    (void)edxDummy; (void)a2; (void)a3; (void)a4;
-    int* cur = *(int**)(self + 0x24);
-    if ((int*)pNewItem != cur) {
-        if (pNewItem)
-            ((void(__thiscall*)(void*))(((void**)(*(void***)pNewItem))[1]))((void*)pNewItem);
-        *(int*)(self + 0x24) = pNewItem;
-        if (cur)
-            ((void(__thiscall*)(void*))(((void**)(*(void***)cur))[2]))(cur);
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeUint32) {
+        result = *value->GetUint32();
+        return true;
     }
-    int* pm = (int*)SP_PropertyManager();
-    C1(pm, 0x2c, 0);
+    return false;
+}
+// The part of the scenario item UI before its palette item UI base.
+class ScenarioItemModel : public EA::RefCountVTemplate<int>, public EA::COM::IUnknown32 {
+public:
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual int GetKind();                                // +0x28
+    virtual void v2c();
+    virtual void SetItemKey(const EA::ResourceMan::Key& key);                  // +0x30
+    virtual SW::cSPPaletteSwatch* CreateSwatch();                              // +0x34
+    virtual void SetItemImage(const EA::ResourceMan::Key& key, bool clear);    // +0x38
+    virtual void SetThumbnail(const EA::ResourceMan::Key& key, bool clear);    // +0x3c
+    virtual void SetItemText(const wchar_t* text);                             // +0x40
+    int m0c;
+    int m10;
+    unsigned int mIconType;                               // +0x14
+    int m18[3];
+};
+class ScenarioItemUI : public ScenarioItemModel, public SP::cSPPaletteItemUI, public EA::Messaging::IHandler {
+public:
+    virtual void Init(SP::cSPPaletteItem* item, EA::UTFWin::IWindow* parent, EA::UTFWin::IWindow* dragWindow, SP::cSPPaletteInfo* info);
+    virtual bool DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message);  // 0x00ece200
+    void UpdateZoom();                                    // 0x00ecdfc0
+    void SetMode(int mode);                               // 0x00ece140
+    EA::AutoRefCount<ScenarioPaletteItem> mItem;          // +0x48
+    EA::AutoRefCount<SW::cSPPaletteSwatch> mSwatch;       // +0x4c
+    EA::AutoRefCount<cSPUILayout> mpLayout;               // +0x50
+    EA::AutoRefCount<EA::UTFWin::Image> mImage;           // +0x54
+    EA::AutoRefCount<EA::UTFWin::IWindow> mButton;        // +0x58
+    EA::AutoRefCount<EA::UTFWin::IWindow> mPreview;       // +0x5c
+    EA::AutoRefCount<EA::UTFWin::IWindow> mCostWindow;    // +0x60
+    float mZoom;                                          // +0x64
+    bool mInitialized;                                    // +0x68
+};
+static inline EA::UTFWin::IWinProc* GetWinProc(ScenarioItemUI* item)  // 0x00ecdc40, inlined here
+{
+    return item ? (EA::UTFWin::IWinProc*)static_cast<EA::COM::IUnknown32*>(static_cast<ScenarioItemModel*>(item))->AsInterface((EA::COM::InterfaceId)0xee3f516e) : 0;
+}
+namespace SPUIHelpers {
+EA::UTFWin::Image* GetWindowImage(EA::UTFWin::IWindow* window, int index);  // 0x008067f0
+void SetWindowAreaToParent(EA::UTFWin::IWindow* window);  // 0x00806bf0
+}
+unsigned int ResourceKeyToIcon(const EA::ResourceMan::Key& key);              // 0x00eece20
+EA::ResourceMan::Key ResourceTypeToKey(const EA::ResourceMan::Key& key);      // 0x00eeca60
+namespace EA { namespace Messaging { Server* GetServer(); } }  // 0x00883860
+
+// @ 0x00eceab0
+void ScenarioItemUI::Init(SP::cSPPaletteItem* item, EA::UTFWin::IWindow* parent, EA::UTFWin::IWindow* dragWindow, SP::cSPPaletteInfo* info)
+{
+    mItem = (ScenarioPaletteItem*)item;
+
+    EA::AutoRefCount<cPropertyList> itemProperties;
+    SP::PropertyManager()->GetPropertyList(item->mItemKey.mInstance, item->mItemKey.mGroup, itemProperties.AsPPTypeParam());
+    if (!itemProperties)
+        return;
+    itemProperties->SetProperty(0x4adb304, FixedTypeVariant(true));
+    itemProperties->SetProperty(0x57fb25a, FixedTypeVariant(0x71fa7d3fu));
+    if (itemProperties->HasProperty(0xce1bb926))
+        GetUintProperty(itemProperties, 0xce1bb926, mIconType);
+
+    mpLayout = new ("UI/scenario/ui_item_layout", 0, 0, 0, 0) cSPUILayout();
+    unsigned int layoutID = 0;
+    GetUintProperty(itemProperties, 0x2329edbb, layoutID);
+    bool loaded = mpLayout->Init(EA::ResourceMan::Key(layoutID, 0x510a95b, 0x40464100), false, 0x5b598fa);
+    if (!loaded)
+        loaded = mpLayout->Init(EA::ResourceMan::Key(0x69f5c2b5, 0x510a95b, 0x40464100), false, 0x5b598fa);
+    if (!loaded)
+        return;
+
+    mItem->SetWinProc(GetWinProc(this));
+    EA::UTFWin::IWindow* const area = mpLayout->FindWindowByID(0x4a1cb70, true);
+    mButton = mpLayout->FindWindowByID(0x4a1cb6e, true);
+    mButton->AddProc(this);
+    mPreview = mpLayout->FindWindowByID(0x7ad1500, true);
+    mCostWindow = mpLayout->FindWindowByID(0x7ac18b8, true);
+    mImage = SPUIHelpers::GetWindowImage(mButton, 0);
+    mpLayout->SetParentWin(parent, true, 0x5b598fa);
+    SP::cSPPaletteItemUI::Init(item, parent, dragWindow, info);
+    SPUIHelpers::SetWindowAreaToParent(area);
+
+    SW::cSPPaletteSwatch* const swatch = CreateSwatch();
+    mSwatch = swatch;
+    swatch->Init((const SW::Key*)&mItem->mItemKey, (SW::IWindow*)mButton.mpObject, (int)dragWindow, 0x72abb02,
+                 (SW::cSwatchItemInfo*)mItem.mpObject, (SW::cSPPaletteInfo*)info, true);
+    swatch->m100 = 0x71fa7d3f;
+    swatch->SetShowName(false);
+    FUN_00ece920();
+    UpdateZoom();
+
+    const unsigned int icon = ResourceKeyToIcon(mItem->mItemKey);
+    if ((icon == 0xc7fdcb1e || icon == 0x6031c03a || icon == 0xe137ff08 || icon == 0x7998ce71 || icon == 0xcf56099a) &&
+        ResourceTypeToKey(mItem->mItemKey).mInstance != 0) {
+        SetMode(1);
+        SetItemKey(mItem->mItemKey);
+        SetItemImage(mItem->mItemKey, false);
+        SetThumbnail(mItem->mThumbnailKey, false);
+    } else {
+        SetMode(0);
+    }
+    SetItemText(L"");
+    ((PaletteStore*)SP::SwatchManager())->Set((int)(SW::cSPPaletteSwatch*)mSwatch, 5.0f);
+    EA::Messaging::GetServer()->AddHandler(this, 0x72304d0);
 }
 
 // @ 0x00ecefc0
@@ -7982,27 +8087,12 @@ struct ScenarioDragMessage {
     char pad0c[0xc];
     ScenarioDragInfo* mpDragInfo;                         // +0x18
 };
-class ScenarioItemUI {                                    // the item UI object at its primary base
+struct ScenarioTextWinProc { bool DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message); };  // 0x00950ef0
+class ScenarioDropItemUI : public ScenarioItemUI {
 public:
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
-    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v44();
     virtual const wchar_t* GetDropMaterial(bool canDrop);  // +0x48
-    char pad04[0x2c];
-};
-class ScenarioWinProc {
-public:
-    virtual bool DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMessage* message);  // 0x00ece200
-};
-struct ScenarioTextWinProc { bool DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMessage* message); };  // 0x00950ef0
-struct ScenarioSwatch { int AddRef(); int Release(); };
-class ScenarioDropItemUI : public ScenarioItemUI, public ScenarioWinProc {
-public:
-    virtual bool DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMessage* message);
-    char pad34[0x18];
-    EA::AutoRefCount<ScenarioSwatch> mSwatch;             // +0x4c
-    cSPUILayout* mpLayout;                                // +0x50
-    char pad54[0x18];
+    virtual bool DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message);
     ScenarioTextWinProc mTextWinProc;                     // +0x6c
 };
 struct ScenarioGame { void FUN_00ef0b30(); };             // 0x00ef0b30
@@ -8010,14 +8100,14 @@ EA::UTFWin::IWinProc* GetScenarioWinProc(ScenarioDropItemUI* item);  // 0x00ecdc
 namespace SPUIHelpers { void SetWindowSPMaterial(EA::UTFWin::IWindow* window, const wchar_t* material, bool enable); }  // 0x00808ad0
 
 // @ 0x00ecf400
-bool ScenarioDropItemUI::DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMessage* message)
+bool ScenarioDropItemUI::DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message)
 {
-    ScenarioDragInfo* const dragInfo = message->mpDragInfo;
-    switch (message->mType) {
+    ScenarioDragInfo* const dragInfo = ((const ScenarioDragMessage&)message).mpDragInfo;
+    switch (((const ScenarioDragMessage&)message).mType) {
     case 0x7be2444: {
         ScenarioDropItemUI* const dragged = (ScenarioDropItemUI*)FUN_00ece3b0(dragInfo->mpSource);
         if (dragged)
-            ((PaletteStore*)SP::SwatchManager())->Set((int)(ScenarioSwatch*)dragged->mSwatch, 120.0f);
+            ((PaletteStore*)SP::SwatchManager())->Set((int)(SW::cSPPaletteSwatch*)dragged->mSwatch, 120.0f);
         ((ScenarioGame*)g_pGameMgr_16c7aa4)->FUN_00ef0b30();
         if (dragged && dragged == this)
             break;
@@ -8031,7 +8121,7 @@ bool ScenarioDropItemUI::DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMess
     case 0x7be2446: {
         ScenarioDropItemUI* const dragged = (ScenarioDropItemUI*)FUN_00ece3b0(dragInfo->mpSource);
         if (dragged) {
-            ((PaletteStore*)SP::SwatchManager())->Set((int)(ScenarioSwatch*)dragged->mSwatch, 120.0f);
+            ((PaletteStore*)SP::SwatchManager())->Set((int)(SW::cSPPaletteSwatch*)dragged->mSwatch, 120.0f);
             if (dragged == this)
                 break;
         }
@@ -8042,7 +8132,7 @@ bool ScenarioDropItemUI::DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMess
     case 0x7be2447: {
         ScenarioDropItemUI* const dragged = (ScenarioDropItemUI*)FUN_00ece3b0(dragInfo->mpSource);
         if (dragged) {
-            ((PaletteStore*)SP::SwatchManager())->Set((int)(ScenarioSwatch*)dragged->mSwatch, 5.0f);
+            ((PaletteStore*)SP::SwatchManager())->Set((int)(SW::cSPPaletteSwatch*)dragged->mSwatch, 5.0f);
             if (dragged == this)
                 break;
         }
@@ -8059,7 +8149,7 @@ bool ScenarioDropItemUI::DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMess
     case 0x7be2442: {
         ScenarioDropItemUI* const dragged = (ScenarioDropItemUI*)FUN_00ece3b0(dragInfo->mpSource);
         if (dragged) {
-            ((PaletteStore*)SP::SwatchManager())->Set((int)(ScenarioSwatch*)dragged->mSwatch, 120.0f);
+            ((PaletteStore*)SP::SwatchManager())->Set((int)(SW::cSPPaletteSwatch*)dragged->mSwatch, 120.0f);
             if (dragged != this && FUN_00ece410((CompareRecord*)this, (CompareRecord*)dragged)) {
                 dragInfo->mpDragWindow->mDropWindow = mpLayout->FindWindowByID(0x4a1cb70, true);
                 dragInfo->mpDragWindow->mShowDragWindow = false;
@@ -8071,7 +8161,7 @@ bool ScenarioDropItemUI::DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMess
     }
     if (mTextWinProc.DoMessage(window, message))
         return true;
-    return ScenarioWinProc::DoMessage(window, message);
+    return ScenarioItemUI::DoMessage(window, message);
 }
 
 // @ 0x00ecf6d0

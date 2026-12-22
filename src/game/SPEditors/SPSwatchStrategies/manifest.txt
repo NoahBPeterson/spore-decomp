@@ -98,4 +98,5 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?LoadModel@cSPSwatch_s005f_5080@SP@@QAEXAAVKey@ResourceMan@EA@@@Z  005f5b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?RotateModel@cSPSwatch_s005f_5080@SP@@QAEXXZ  005f55e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?SetDefaultDeforms@cSPSwatch_s005f_5080@SP@@QAEXXZ  005f5080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPSwatchStrategies.cpp  ?DoMessage@ScenarioDropItemUI@@UAE_NPAVIWindow@UTFWin@EA@@PAUScenarioDragMessage@@@Z  00ecf400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?DoMessage@ScenarioDropItemUI@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00ecf400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?Init@ScenarioItemUI@@UAEXPAVcSPPaletteItem@SP@@PAVIWindow@UTFWin@EA@@1PAUcSPPaletteInfo@3@@Z  00eceab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
