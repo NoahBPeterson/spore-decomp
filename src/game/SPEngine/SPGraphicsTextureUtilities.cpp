@@ -2270,23 +2270,45 @@ int C20::Alloc()
     return n;
 }
 
+struct RangeTag_007b10d0 { RangeTag_007b10d0() {} };      // an empty tag passed by value
+struct ImageRefs_007b10d0 {
+    void AssignRange(void** first, void** last, RangeTag_007b10d0 tag);   // 0x007b0da0
+    void Assign(void** first, void** last) { AssignRange(first, last, RangeTag_007b10d0()); }
+};
+struct TextureView_007b10d0 {
+    char mReserved[0x0c];
+    ImageRefs_007b10d0 mImages;        // +0x0c
+};
+inline ImageRefs_007b10d0& TextureImages_007b10d0(TexData* data) { return *(ImageRefs_007b10d0*)((char*)data + 0x0c); }
+inline void SetCallback_007b10d0(CJob* job, void* callback, void* data) { job->mpCallback = callback; job->mpCallbackData = data; }
+struct ImageRef_007b10d0 {
+    Img* mpObject;
+    Img* operator->() const { return mpObject; }
+    operator Img*() const { return mpObject; }
+    Img* get() const { return mpObject; }
+};
+struct ImageVector_007b10d0 {
+    ImageRef_007b10d0* mpBegin;
+    ImageRef_007b10d0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ImageRef_007b10d0& operator[](int i) { return mpBegin[i]; }
+    ImageRef_007b10d0& front() { return *mpBegin; }
+};
 // @ 0x007b10d0
 extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* owner, bool async) throw(...)
 {
-    Img** it = images->b;
-    int n = (int)(images->e - it);
-    Img* first = *it;
-    unsigned w = first->mWidth;
-    if (w != (unsigned)first->mHeight || (w & (w - 1)) != 0)
+    ImageVector_007b10d0& levels = *(ImageVector_007b10d0*)images;
+    const int n = levels.size();
+    Img* const first = levels[0].get();
+    if (first->mWidth != first->mHeight || (first->mWidth & (first->mWidth - 1)) != 0)
         return false;
-    Img** p = it + 1;
-    for (int i = 1; i < n; ++i, ++p) {
-        Img* cur = p[0];
-        Img* prev = p[-1];
+    for (int i = 1; i < n; ++i) {
+        Img* cur = levels[i];
+        Img* prev = levels[i - 1];
         if (cur->mFormat != prev->mFormat || cur->mWidth != prev->mWidth / 2 || cur->mHeight != prev->mHeight / 2)
             return false;
     }
-    int fmt = 0, blockBytes = 0, bpp = 0;
+    int bpp = 0, blockBytes = 0, fmt = 0;
     switch (first->mFormat) {
     case 1: fmt = 0x1c; bpp = 1; break;
     case 2: fmt = 0x15; bpp = 4; break;
@@ -2295,41 +2317,43 @@ extern "C" bool SP_RegisterImagesAsTexture(ImgVec* images, int* size, Owner* own
     case 6: fmt = 0x35545844; blockBytes = 16; break;
     default: return false;
     }
-    TexData* o = new ("Graphics", 0, 0, 0, 0) TexData;
-    AutoRC<TexData> h(o);
-    o->assign((void**)images->b, (void**)images->e, images);
+    AutoRC<TexData> h(new ("Graphics", 0, 0, 0, 0) TexData);
+    ((TextureView_007b10d0*)h.p)->mImages.Assign((void**)images->b, (void**)images->e);
     {
-        Owner* old = o->mOwner;
+        Owner* old = h.p->mOwner;
         if (owner != old) {
             if (owner) owner->sub.AddRef();
-            o->mOwner = owner;
+            h.p->mOwner = owner;
             if (old) old->sub.Release();
         }
     }
-    o->mSize[0] = size[0];
-    o->mSize[1] = size[1];
-    o->mSize[2] = size[2];
-    o->mFmt = fmt;
-    o->mBlockBytes = blockBytes;
-    o->mBytesPerPixel = bpp;
-    bool ok = false;
+    h.p->mSize[0] = size[0];
+    h.p->mSize[1] = size[1];
+    h.p->mSize[2] = size[2];
+    h.p->mFmt = fmt;
+    h.p->mBlockBytes = blockBytes;
+    h.p->mBytesPerPixel = bpp;
+    bool result = false;
     if (async) {
         AutoJob job;
         Sched* s = GetSched();
-        job.Reset();
+        if (job.p) {
+            CJob* old = job.p;
+            job.p = 0;
+            ((SP::cJob*)old)->Release();
+        }
         if (s->Acquire(&job)) {
-            job.p->Attach(o);
-            job.p->mpCallback = (void*)&UploadTextureCallback;
-            job.p->mpCallbackData = o;
+            job.p->Attach(h.p);
+            SetCallback_007b10d0(job.p, (void*)&UploadTextureCallback, h.p);
             job.p->mThreadAffinity = 4;
             FUN_006b47a0((cJob*)job.p);
             ((SP::cJob*)job.p)->Resume();
-            ok = true;
+            result = true;
         }
     } else {
-        ok = ((DxtImage*)o)->WriteStream(0);
+        result = ((DxtImage*)h.p)->WriteStream(0);
     }
-    return ok;
+    return result;
 }
 
 // @ 0x007b13b0
