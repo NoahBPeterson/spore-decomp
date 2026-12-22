@@ -2277,30 +2277,33 @@ void* TextureManagerImpl::RegisterBuiltInGameTexture(void* p1, uint32_t flags)
     return CreateInstance(&key, obj, (void*)obj[6], flags, (char)9);
 }
 
+struct TexturePropertyValues {
+    char mReserved[0x94];
+    int mbShowInvalidTextures;   // +0x94
+};
+struct TextureProperties {
+    char mReserved[0x3c];
+    TexturePropertyValues* mpValues;   // +0x3c
+};
+
 // @ 0x007ac750
 void* TextureManagerImpl::GetTextureSync(TextureKey key, int flags)
 {
-    void* inst = 0;
-    ResourceManagerInterface* mgr = (ResourceManagerInterface*)SP::ResourceManager();
+    ResourceManagerInterface* const manager = (ResourceManagerInterface*)SP::ResourceManager();
+    TextureResourceRef resource;
     key.mType = 0x2f4e681c;
-
-    void* pRaster = 0;
-    if (mgr->GetResource(&key, (int)&inst, 0, 0, 0, 0)) {
-        pRaster = *(void**)((char*)inst + 0x18);
-        if ((flags & 8) == 0)
-            SetCachingType(5, inst);
-    } else {
-        int* pProps = (int*)g_AppProperties;
-        if (pProps != 0 && *(int*)(*(int*)((char*)pProps + 0x3c) + 0x94) != 0)
-            pRaster = mInvalidRaster;
-    }
-
-    void* res = 0;
-    if (pRaster != 0)
-        res = CreateInstance(&key, inst, pRaster, (uint32_t)flags, (char)1);
-
-    Release(inst);
-    return res;
+    Raster* raster;
+    if (manager->GetResource(&key, (int)resource.AsPointerArgument(), 0, 0, 0, 0)) {
+        raster = resource->mpRaster;
+        if (!(flags & 8))
+            SetCachingType(5, resource.mpObject);
+    } else if (((TextureProperties*)g_AppProperties)->mpValues->mbShowInvalidTextures)
+        raster = (Raster*)mInvalidRaster;
+    else
+        return 0;
+    if (raster)
+        return CreateInstance(&key, resource.mpObject, raster, (uint32_t)flags, 1);
+    return 0;
 }
 
 // @ 0x007ac850
