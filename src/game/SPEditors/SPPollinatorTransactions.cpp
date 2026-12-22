@@ -1529,7 +1529,8 @@ namespace Pollen {
 struct AtomDocument {
   virtual ~AtomDocument();
   int mRefCount;  // +4
-  uint32_t pad[(0x60 - 8) / 4];
+  string8_s0061_8150 mID;  // +0x8
+  uint32_t pad[(0x60 - 0x18) / 4];
   AtomEntry* mpEntriesBegin;  // +0x60
   AtomEntry* mpEntriesEnd;    // +0x64
   uint32_t pad2[(0xb8 - 0x68) / 4];
@@ -1796,37 +1797,6 @@ class cEditFeedTransaction_s0061_8150 : public cITransaction_s0061_8150 {
 }
 namespace SP {
 namespace Pollen {
-struct DownloadSession {  // 0x42d0 bytes, ctor 0x005cbec0
-  uint32_t pad[0x42d0 / 4];
-  DownloadSession();
-};
-}
-}
-namespace SP {
-namespace Pollen {
-struct DownloadTarget {  // 0xac bytes, ctor 0x004b9c70
-  uint32_t pad[0xac / 4];
-  DownloadTarget();
-};
-}
-}
-namespace SP {
-namespace Pollen {
-struct TargetRef {  // EA::AutoRefCount<DownloadTarget>
-  DownloadTarget* mp;
-  void Set(DownloadTarget* p);  // 0x00b5f950
-};
-}
-}
-namespace SP {
-namespace Pollen {
-struct SessionRef {  // EA::AutoRefCount<DownloadSession>
-  DownloadSession* mp;
-};
-}
-}
-namespace SP {
-namespace Pollen {
 }
 }
 namespace SP {
@@ -1838,19 +1808,6 @@ namespace SP {
 namespace Pollen {
 struct HTTPRequestEx : HTTPRequest_s0061_8150 {
   void SetProperty(string8_s0061_8150* name, void* value);  // 0x00944a10
-};
-}
-}
-namespace SP {
-namespace Pollen {
-class cFeedEntryAssetTransaction : public cITransaction_s0061_8150 {
- public:
-  AtomDocument* mpFeed;  // +0x8
-  uint32_t mIndex;       // +0xc
-  uint32_t mKey[3];      // +0x10
-  SessionRef mSession;   // +0x1c
-  TargetRef mTarget;     // +0x20
-  bool ConstructRequest(void** ppRequest);
 };
 }
 }
@@ -5050,41 +5007,6 @@ struct ContextString_00618f60 : string8_s0061_8150 {
 };
 }}  // namespace SP::Pollen
 
-// @ 0x00618f60
-namespace SP { namespace Pollen {
-bool cFeedEntryAssetTransaction::ConstructRequest(void** ppRequest)
-{
-  AtomDocument* doc = mpFeed;
-  if (doc) {
-    if (mIndex <= Entries_00618f60(doc).size()) {
-      AtomEntry& entry = Entries_00618f60(doc)[mIndex];
-      if (SP_GetSaveArea(0x11ac19d)) {
-        mTarget.Set(new ("Pollinator", 0, 0, 0, 0) DownloadTarget());
-        ((P_00572620*)&mSession)->assign((O_00572620*)(new ("Pollinator", 0, 0, 0, 0) DownloadSession()));
-        ((::cBufferedStream*)mSession.mp)->Open((EA::COM::IUnknown32_s005c_b060*)mTarget.mp);
-        uint32_t* dst = (uint32_t*)((char*)mTarget.mp + 8);
-        dst[0] = mKey[0];
-        dst[1] = mKey[1];
-        dst[2] = mKey[2];
-        ReqPtrEx req;
-        void* const stream = mSession.mp ? (char*)mSession.mp + 8 : 0;
-        const char* const url = entry.mURL;
-        if (CreateHTTPGetRequest(url, stream, (HTTPRequest_s0061_8150**)&req)) {
-          _InterlockedIncrement(&req.mpObject->mRefCount);
-          {
-            ContextString_00618f60 ctx("context");
-            req.mpObject->SetProperty(&ctx, (char*)mpFeed + 8);
-          }
-          req.mpObject->mCallbackVtbl = (uint32_t)kVtbl15206f0;
-          *ppRequest = req.mpObject;
-        }
-        return true;
-      }
-    }
-  }
-  return false;
-}
-}}  // namespace SP::Pollen
 
 // @ 0x00619150
 namespace SP { namespace Pollen {
@@ -5914,6 +5836,69 @@ bool SP::Pollen::cGetFeedEntryThumbnailTransactionRetail::ConstructRequest(EA::I
         }
         return true;
       }
+    }
+  }
+  return false;
+}
+
+namespace SP { namespace Pollen {
+struct EditorResource {  // SP::cEditorResource, 0xac bytes
+  uint32_t mReserved0[2];
+  ResourceKey_s0061_6360 mKey;  // +0x8
+  uint32_t mReserved1[(0xac - 0x14) / 4];
+  EditorResource();  // 0x004b9c70
+};
+struct EditorResourceStreamBase {
+  virtual int AddRef();
+  uint32_t mReserved;
+};
+struct EditorResourceStream : EditorResourceStreamBase, IStreamLite {  // SP::cSPEditorResourceStream, 0x42d0 bytes
+  uint32_t mData[(0x42d0 - 0xc) / 4];
+  EditorResourceStream();              // 0x005cbec0
+  bool Open(EditorResource* pModel);   // 0x005cbd30
+};
+struct EditorResourcePtr {  // EA::AutoRefCount<SP::cEditorResource>
+  EditorResource* mpObject;
+  EditorResourcePtr& operator=(EditorResource* pModel);  // 0x00b5f950
+};
+struct EditorResourceStreamPtr {  // EA::AutoRefCount<SP::cSPEditorResourceStream>
+  EditorResourceStream* mpObject;
+  EditorResourceStreamPtr& operator=(EditorResourceStream* pStream);  // 0x00572620
+};
+// Downloads the creation of a feed entry into an editor model.
+class cGetFeedEntryAssetTransactionRetail : public cITransaction_s0061_96c0 {
+ public:
+  AtomDocument* mpFeed;                   // +0x8
+  uint32_t mnEntryIndex;                  // +0xc
+  ResourceKey_s0061_6360 mAssetKey;       // +0x10
+  EditorResourceStreamPtr mpModelStream;  // +0x1c
+  EditorResourcePtr mpModel;              // +0x20
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x00618f60
+};
+}}  // namespace SP::Pollen
+
+// @ 0x00618f60
+bool SP::Pollen::cGetFeedEntryAssetTransactionRetail::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+{
+  AtomDocument* const feed = mpFeed;
+  if (feed && mnEntryIndex <= Entries_00618f60(feed).size()) {
+    AtomEntry& feedEntry = Entries_00618f60(feed)[mnEntryIndex];
+    if (SP_GetSaveArea(0x11ac19d)) {
+      mpModel = new ("Pollinator", 0, 0, 0, 0) EditorResource();
+      mpModelStream = new ("Pollinator", 0, 0, 0, 0) EditorResourceStream();
+      mpModelStream.mpObject->Open(mpModel.mpObject);
+      mpModel.mpObject->mKey = mAssetKey;
+      HTTPRequestHolder pHTTPRequest;
+      void* stream = mpModelStream.mpObject;
+      stream = static_cast<IStreamLite*>(static_cast<EditorResourceStream*>(stream));
+      const char* const url = feedEntry.mURL;
+      if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url, stream, pHTTPRequest.AsPPTypeParam())) {
+        pHTTPRequest.mpObject->AddRef();
+        pHTTPRequest->SetFieldStr((const string8_s0061_96c0&)ContextString_00618f60("context"), (const string8_s0061_96c0&)mpFeed->mID);
+        pHTTPRequest.mpObject->mpCallbacks = (const void*)kResponseCallbacks;
+        *ppRequest = pHTTPRequest.mpObject;
+      }
+      return true;
     }
   }
   return false;
