@@ -324,158 +324,118 @@ void binbuf_clear(t_binbuf* b)
 
 // @ 0x00a46cb0
 namespace EA { namespace Audio { namespace Eapd {
-void binbuf_text(t_binbuf* b, const char* text, int sz)
+// "$3" becomes a dollar atom, "$3-name" a dollar symbol
+static __forceinline void SetDollar(t_atom* ap, char* buf)
 {
-    const char* textp = text;
-    const char* textend = text + sz;
-    t_atom* ap;
-    int nalloc = 16;
-    int natom = 0;
-    char buf[1000];
-    char* bufp;
-    int quoted;
-    int slash;
-
-    EA::Audio::Eapd::freebytes(b->b_vec, b->b_n * (int)sizeof(t_atom));
-    ap = b->b_vec = (t_atom*)getbytes(nalloc * (int)sizeof(t_atom), "EAPd/t_binbuf_atoms");
-    b->b_n = 0;
-    for (;;) {
-        while (textp != textend) {
-            char c = *textp;
-            if (c != ' ' && c != '\n' && c != '\r' && c != '\t')
-                break;
-            textp++;
+    for (char* bufp = buf + 2; *bufp; bufp++) {
+        if (*bufp < '0' || *bufp > '9') {
+            ap->a_type = 8;
+            ap->a_w.w_symbol = gensym(buf + 1);
+            return;
         }
-        if (textp == textend)
+    }
+    ap->a_type = 7;
+    ap->a_w.w_index = atoi(buf + 1);
+}
+
+void binbuf_text(t_binbuf* b, const char* text, int size)
+{
+    char buf[1000 + 1], *bufp, *ebuf = buf + 1000;
+    const char* textp = text;
+    const char* etext = text + size;
+    t_atom* ap;
+    int nalloc = 16, natom = 0;
+
+    EA::Audio::Eapd::freebytes(b->b_vec, b->b_n * sizeof(t_atom));
+    b->b_vec = (t_atom*)getbytes(nalloc * sizeof(t_atom), "EAPd/t_binbuf_atoms");
+    ap = b->b_vec;
+    b->b_n = 0;
+    while (1) {
+        while (textp != etext && (*textp == ' ' || *textp == '\n' || *textp == '\r' || *textp == '\t'))
+            textp++;
+        if (textp == etext)
             break;
         if (*textp == ';') {
             ap->a_type = 3;
             ap->a_w.w_index = 0;
             textp++;
-        }
-        else if (*textp == ',') {
+        } else if (*textp == ',') {
             ap->a_type = 4;
             ap->a_w.w_index = 0;
             textp++;
-        }
-        else {
-            int type = 0;
+        } else {
+            // an atom other than a comma or semicolon; floatstate tells whether it can still be a number
             char c;
-
+            int floatstate = 0, slash, firstslash = (*textp == '\\');
             bufp = buf;
-            quoted = (*textp == '\\');
             do {
-                c = *textp++;
-                *bufp = c;
+                c = *bufp = *textp++;
                 slash = (c == '\\');
-                if (type >= 0) {
-                    int digit = (c >= '0' && c <= '9');
-                    int dot = (c == '.');
-                    int sign = (c == '-' || c == '+');
-                    int expo = (c == 'e' || c == 'E');
-
-                    if (type == 0) {
-                        if (c == '-')
-                            type = 1;
-                        else if (digit)
-                            type = 2;
-                        else
-                            type = dot ? 3 : -1;
-                    }
-                    else if (type == 1) {
-                        if (digit)
-                            type = 2;
-                        else
-                            type = dot ? 3 : -1;
-                    }
-                    else if (type == 2) {
-                        if (dot)
-                            type = 4;
-                        else if (expo)
-                            type = 6;
-                        else if (!digit)
-                            type = -1;
-                    }
-                    else if (type == 3) {
-                        type = digit ? 5 : -1;
-                    }
-                    else if (type == 4) {
-                        if (digit)
-                            type = 5;
-                        else
-                            type = expo ? 6 : -1;
-                    }
-                    else if (type == 5) {
-                        if (expo)
-                            type = 6;
-                        else if (!digit)
-                            type = -1;
-                    }
-                    else if (type == 6) {
-                        if (sign)
-                            type = 7;
-                        else
-                            type = digit ? 8 : -1;
-                    }
-                    else if (type == 7) {
-                        type = digit ? 8 : -1;
-                    }
-                    else if (type == 8) {
-                        if (!digit)
-                            type = -1;
+                if (floatstate >= 0) {
+                    int digit = (c >= '0' && c <= '9'), dot = (c == '.'), minus = (c == '-'),
+                        plusminus = (minus || (c == '+')), expon = (c == 'e' || c == 'E');
+                    if (floatstate == 0) {                 // beginning
+                        if (minus) floatstate = 1;
+                        else if (digit) floatstate = 2;
+                        else if (dot) floatstate = 3;
+                        else floatstate = -1;
+                    } else if (floatstate == 1) {                 // got minus
+                        if (digit) floatstate = 2;
+                        else if (dot) floatstate = 3;
+                        else floatstate = -1;
+                    } else if (floatstate == 2) {                 // got digits
+                        if (dot) floatstate = 4;
+                        else if (expon) floatstate = 6;
+                        else if (!digit) floatstate = -1;
+                    } else if (floatstate == 3) {                 // got '.' without digits
+                        if (digit) floatstate = 5;
+                        else floatstate = -1;
+                    } else if (floatstate == 4) {                 // got '.' after digits
+                        if (digit) floatstate = 5;
+                        else if (expon) floatstate = 6;
+                        else floatstate = -1;
+                    } else if (floatstate == 5) {                 // got digits after '.'
+                        if (expon) floatstate = 6;
+                        else if (!digit) floatstate = -1;
+                    } else if (floatstate == 6) {                 // got 'e'
+                        if (plusminus) floatstate = 7;
+                        else if (digit) floatstate = 8;
+                        else floatstate = -1;
+                    } else if (floatstate == 7) {                 // got plus or minus
+                        if (digit) floatstate = 8;
+                        else floatstate = -1;
+                    } else if (floatstate == 8) {                 // got digits
+                        if (!digit) floatstate = -1;
                     }
                 }
                 if (!slash)
                     bufp++;
-            } while (textp != textend && bufp != buf + 1000 &&
-                     (slash || ((c = *textp) != ' ' && c != '\n' && c != '\r' &&
-                                c != '\t' && c != ',' && c != ';')));
+            } while (textp != etext && bufp != ebuf &&
+                     (slash || (*textp != ' ' && *textp != '\n' && *textp != '\r' && *textp != '\t' &&
+                                *textp != ',' && *textp != ';')));
             *bufp = 0;
-            if (buf[0] == '$' && buf[1] >= '0' && buf[1] <= '9' && !quoted) {
-                const char* p = buf + 2;
-                while (*p && *p >= '0' && *p <= '9')
-                    p++;
-                if (*p) {
-                    t_symbol tmp;
-                    t_symbol* sp;
-                    ap->a_type = 8;
-                    sp = gensym(&tmp, buf + 1);
-                    ap->a_w.w_symbol.mHash = sp->mHash;
-                    ap->a_w.w_symbol.mpName = sp->mpName;
-                }
-                else {
-                    ap->a_type = 7;
-                    ap->a_w.w_index = atoi(buf + 1);
-                }
-            }
-            else if (type == 2 || type == 4 || type == 5 || type == 8) {
+            if (*buf == '$' && buf[1] >= '0' && buf[1] <= '9' && !firstslash) {
+                SetDollar(ap, buf);
+            } else if (floatstate == 2 || floatstate == 4 || floatstate == 5 || floatstate == 8) {
                 ap->a_type = 1;
-                ap->a_w.w_float = (float)atof(buf);
-            }
-            else {
-                t_symbol tmp;
-                t_symbol* sp;
+                ap->a_w.w_float = atof(buf);
+            } else {
                 ap->a_type = 2;
-                sp = gensym(&tmp, buf);
-                ap->a_w.w_symbol.mHash = sp->mHash;
-                ap->a_w.w_symbol.mpName = sp->mpName;
+                ap->a_w.w_symbol = gensym(buf);
             }
         }
         ap++;
         natom++;
         if (natom == nalloc) {
-            t_atom* newvec = (t_atom*)resizebytes(b->b_vec, nalloc * (int)sizeof(t_atom),
-                                                  nalloc * 2 * (int)sizeof(t_atom),
-                                                  "EAPd/t_binbuf_atoms");
-            b->b_vec = newvec;
-            nalloc *= 2;
-            ap = (t_atom*)((char*)newvec + natom * (int)sizeof(t_atom));
+            b->b_vec = (t_atom*)resizebytes(b->b_vec, nalloc * sizeof(t_atom), nalloc * (2 * sizeof(t_atom)), "EAPd/t_binbuf_atoms");
+            nalloc = nalloc * 2;
+            ap = b->b_vec + natom;
         }
-        if (textp == textend)
+        if (textp == etext)
             break;
     }
-    b->b_vec = (t_atom*)resizebytes(b->b_vec, nalloc * (int)sizeof(t_atom),
-                                    natom * (int)sizeof(t_atom), "EAPd/t_binbuf_atoms");
+    // give back what the atoms don't need
+    b->b_vec = (t_atom*)resizebytes(b->b_vec, nalloc * sizeof(t_atom), natom * sizeof(t_atom), "EAPd/t_binbuf_atoms");
     b->b_n = natom;
 }
 }}}  // namespace EA::Audio::Eapd
