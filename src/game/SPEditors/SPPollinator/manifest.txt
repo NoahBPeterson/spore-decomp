@@ -44,3 +44,4 @@
 ../src/game/SPEditors/SPPollinator.cpp  ?HandleTransactionResult@cPollinator_s0061_1860@SP@@QAEXPAUcTransactionResultMessage@2@@Z  006111c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?ProcessTransactionQueue@cPollinator@SP@@QAEXXZ  00610140  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?erase@?$deque@UTransactionPtr@@$0EA@@@QAE?AU?$DequeIterator_s0060_ea40@UTransactionPtr@@$0EA@@@U2@0@Z  0060f4a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?DownloadAsset@cPollinator@SP@@QAEX_K@Z  006108a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

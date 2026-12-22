@@ -846,7 +846,6 @@ struct cPollinator_s0061_08a0 {
     void CancelTransactions(int id);                  // 0x00611170
     void PostGetAssetFeedEx(void* a, void* b);        // 0x00610c20
     void PostTxn0x18(void* a, void* b, void* c);      // 0x00610cb0
-    void DownloadAsset(unsigned __int64 serverId);    // 0x006108a0
     void PostTxn0xa8(void* a, void* b, void* c);      // 0x00611480
     void ProcessTransactionQueue();                   // 0x00610140 (decl here for reuse)
 };
@@ -2608,20 +2607,23 @@ struct TransactionDeque_006105d0 {
     Transaction_006105d0** mpCurrent;   // +0x08
     Transaction_006105d0** mpBegin;     // +0x0c
     void PushFrontSlow(Transaction_006105d0* const& transaction);   // 0x0060db40
+    // push_front of a temporary smart pointer on transaction
+    __forceinline void PushFront(Transaction_006105d0* transaction)
+    {
+        Transaction_006105d0* const reference = transaction;
+        if (transaction) transaction->AddRef();
+        if (mpCurrent != mpBegin) {
+            if (--mpCurrent) {
+                *mpCurrent = transaction;
+                if (transaction) transaction->AddRef();
+            }
+        } else
+            PushFrontSlow(reference);
+        if (transaction) transaction->Release();
+    }
     __forceinline void Post(Transaction_006105d0* transaction)
     {
-        if (transaction) {
-            Transaction_006105d0* const reference = transaction;
-            transaction->AddRef();
-            if (mpCurrent != mpBegin) {
-                if (--mpCurrent) {
-                    *mpCurrent = transaction;
-                    transaction->AddRef();
-                }
-            } else
-                PushFrontSlow(reference);
-            transaction->Release();
-        }
+        if (transaction) PushFront(transaction);
     }
 };
 
@@ -3061,23 +3063,61 @@ void cPollinator_s0060_f910::UnsubscribeToFeed(void* a)
 
 // the transactions DownloadAsset looks for: their asset key follows the transaction header
 struct DownloadStatusTransaction : cITransaction {  // type 0x030d7c0b
+    enum { TYPE = 0x030d7c0b };
     char mPad08;
     bool mbFlag;  // +0x9
     char mPad0a[0x14 - 0xa];
     EA::ResourceMan::Key mKey;  // +0x14
 };
+struct AssetDirectoryPending {  // SP::Pollen::cAssetDirectory
+    bool IsPending(unsigned __int64 nAssetID) const;  // 0x0054e740
+};
 struct DownloadFeedTransaction : cITransaction {  // type 0x030d6f6b
+    enum { TYPE = 0x030d6f6b };
     char mPad08[0x10 - 0x8];
     EA::ResourceMan::Key mKey;  // +0x10
 };
+inline deque<TransactionPtr>& Queue(SP::cPollinator* p) { return (deque<TransactionPtr>&)p->mTransactionQueue; }
+// the queue slot of the last waiting transaction of type T for the asset, or end()
+template <class T>
+__forceinline deque<TransactionPtr>::iterator FindTransaction(SP::cPollinator* pPollinator, const EA::ResourceMan::Key& key)
+{
+    deque<TransactionPtr>::iterator itFound(Queue(pPollinator).mItEnd);
+    for (deque<TransactionPtr>::iterator it(Queue(pPollinator).mItBegin); it != Queue(pPollinator).mItEnd; ++it) {
+        cITransaction* const pTransaction = it.mpCurrent->mpObject;
+        if (pTransaction->TypeID() == T::TYPE) {
+            const EA::ResourceMan::Key& k = static_cast<T*>(pTransaction)->mKey;
+            if (k.mInstance == key.mInstance && k.mType == key.mType && k.mGroup == key.mGroup) itFound = it;
+        }
+    }
+    return itFound;
+}
 
 // @ 0x006108a0
-namespace SP {
-void cPollinator_s0061_08a0::DownloadAsset(unsigned __int64 serverId)
+void SP::cPollinator::DownloadAsset(unsigned __int64 nAssetID)
 {
-    (void)serverId;   // origin/main's placeholder: the full body moved the call set away from retail (calls 0x57ed80)
+    if (!mbPollinationEnabled) return;
+    eastl::string assetIdStr(eastl::string::CtorSprintf(), "%I64u", nAssetID);
+    EA::ResourceMan::Key key;
+    if (mpAsssetDirectory->GetLocalKey(nAssetID, &key) && ((AssetDirectoryPending*)mpAsssetDirectory)->IsPending(nAssetID)) {
+        // the asset is already on its way: move its transactions to the front of the queue
+        deque<TransactionPtr>::iterator itStatus = FindTransaction<DownloadStatusTransaction>(this, key);
+        if (itStatus != Queue(this).mItEnd) {
+            AutoRefCount<DownloadStatusTransaction> pStatus(static_cast<DownloadStatusTransaction*>(itStatus.mpCurrent->mpObject));
+            pStatus->mbFlag = false;
+            Queue(this).erase(itStatus);
+            ((TransactionDeque_006105d0&)mTransactionQueue).PushFront((Transaction_006105d0*)(DownloadStatusTransaction*)pStatus);
+        }
+        deque<TransactionPtr>::iterator itFeed = FindTransaction<DownloadFeedTransaction>(this, key);
+        if (itFeed != Queue(this).mItEnd) {
+            AutoRefCount<DownloadFeedTransaction> pFeed(static_cast<DownloadFeedTransaction*>(itFeed.mpCurrent->mpObject));
+            Queue(this).erase(itFeed);
+            ((TransactionDeque_006105d0&)mTransactionQueue).PushFront((Transaction_006105d0*)(DownloadFeedTransaction*)pFeed);
+        }
+    }
+    ((TransactionDeque_006105d0&)mTransactionQueue).Post((Transaction_006105d0*)new Pollen::cAssetStatusTransaction(3, assetIdStr.c_str(), 0));
+    ProcessTransactionQueue();
 }
-}  // namespace SP
 
 // @ 0x00610c20
 namespace SP {
