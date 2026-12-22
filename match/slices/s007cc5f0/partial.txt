@@ -1,2 +1,1 @@
-007cce50  1261  SP::cConfigManager resolution option loader: stub body (GetIntProperty 0x46c0c15/0x46c0c16, clamps to 800x600, creates/clears cOption id 0x46170a1, fills from the display mode list); not reconstructed.
 007cd340  906  SP::cConfigManager::LoadOptionSetup: stub body (dev-PDB name; builds the option setup table); not reconstructed.

@@ -26,12 +26,15 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Messaging/MessageBasicRC.h"
 #include "EA/Messaging/Server.h"
+#include "EA/ResourceMan/Database.h"
+#include "EA/ResourceMan/Manager.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cOption.h"
 #include "SP/cConfigScriptState.h"
 #include "SP/cConfigManager.h"
+#include "rw/graphics/D3D9AdapterInfo.h"
 #include "rw/graphics/Device.h"
 #include "eastl/allocator.h"
 #include "eastl/vector.h"
@@ -355,6 +358,21 @@ struct IPrefs {
 };
 extern IPrefs* g_sAppPrefs;                                     // @ 0x015fd91c
 
+namespace EA { namespace Allocator {
+class GeneralAllocator {
+public:
+    void* MallocAlignedDebug(unsigned int size, unsigned int alignment, unsigned int alignmentOffset, int flags,
+                             unsigned int debugFlags, const char* name, const char* file, int line);  // 0x00928a30
+    void Free(void* p);                                         // 0x009276c0
+};
+extern GeneralAllocator* gpEAGeneralAllocator;                  // 0x016c8b44
+} }
+
+namespace SP {
+bool GetPropertyAsUint32Array(const cPropertyList* propList, unsigned int id, int* count, unsigned int** values);  // 0x006a0840
+bool GetPropertyAsKey(const cPropertyList* propList, unsigned int id, Key* key);                                // 0x006a1250
+}
+
 // Retail cPropertyList view (SP/cPropertyList.h has 19 virtuals vs retail SetProperty at +0x14 / +0x30)
 struct PropList : RC {
     virtual void v2();
@@ -408,15 +426,7 @@ struct RefPtr {
     RefPtr(T* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     RefPtr(const RefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~RefPtr() { if (mpObject) mpObject->Release(); }
-    RefPtr& operator=(const RefPtr& x) {
-        if (x.mpObject != mpObject) {
-            T* pOld = mpObject;
-            if (x.mpObject) x.mpObject->AddRef();
-            mpObject = x.mpObject;
-            if (pOld) pOld->Release();
-        }
-        return *this;
-    }
+    RefPtr& operator=(const RefPtr& x) { return operator=(x.mpObject); }
     RefPtr& operator=(T* p) {
         if (p != mpObject) {
             T* pOld = mpObject;
@@ -813,7 +823,7 @@ struct cConfigManager {
     int mShaderPathLimit;                                       // +0xa8
     bool mSafeMode;                                             // +0xac
     bool mShowConfigAlerts;                                     // +0xad
-    PropList* mAppProperties;                                   // +0xb0
+    SP::cDirectPropertyList* mAppProperties;                    // +0xb0
 
     int GetOption(uint32_t id);                                 // @ 0x007c7c40
     int GetOptionDefault(uint32_t id);                          // @ 0x007c7c70
@@ -1671,7 +1681,7 @@ void cConfigManager::ApplyOption(const cOptionRetail& option)
     if (option.mCurrentSetting < option.mPropertySettings.size()) {
         PropList* const settings = option.mPropertySettings.mpBegin[option.mCurrentSetting].mpObject;
         if (settings)
-            mAppProperties->SetParent(settings);
+            mAppProperties->Add(reinterpret_cast<cPropertyList*>(settings));
         const PropMap& extProps = option.mExternalSettings.mpBegin[option.mCurrentSetting];
         const int n = (int)extProps.size();
         for (int i = 0; i < n; i++) {
@@ -3038,7 +3048,67 @@ void cConfigManager::PopulateFullScreenOptions()
 
 // @ 0x007cce50
 void cConfigManager::PopulateScreenResolutionOptions()
-{}
+{
+    using rw::graphics::D3D9AdapterInfo;
+
+    int minScreenWidth = mAppProperties->GetIntProperty(0x46c0c15);
+    int minScreenHeight = mAppProperties->GetIntProperty(0x46c0c16);
+    if (minScreenWidth == 0 || minScreenHeight == 0) {
+        minScreenWidth = 800;
+        minScreenHeight = 600;
+    }
+
+    cOptionRetail* option = FindOption(mState.Options(), 0x46170a1);
+    if (!option) {
+        mState.Options().push_back();
+        option = &mState.Options().back();
+        option->mID = 0x46170a1;
+        option->mCurrentSetting = 0;
+        option->mDefaultSetting = 0;
+    }
+    PropFixVec& propertySettings = option->mPropertySettings;
+    propertySettings.erase(propertySettings.mpBegin, propertySettings.mpEnd);
+    MapFixVec& externalSettings = option->mExternalSettings;
+    externalSettings.erase(externalSettings.mpBegin, externalSettings.mpEnd);
+
+    const unsigned int numAdapters = D3D9AdapterInfo::GetNumAdapters();
+    rw::ResourceDescriptor descriptor = D3D9AdapterInfo::GetResourceDescriptor(numAdapters);
+    rw::Resource resource(EA::Allocator::gpEAGeneralAllocator->MallocAlignedDebug(
+        descriptor.m_baseResourceDescriptors[0].m_size, descriptor.m_baseResourceDescriptors[0].m_alignment, 0, 0, 0, 0, 0, 0));
+    D3D9AdapterInfo* const adapters = D3D9AdapterInfo::Initialize(resource, numAdapters);
+    unsigned int adapterIndex = mAppProperties->GetIntProperty(0x38d0a08);
+    if (adapterIndex > numAdapters)
+        adapterIndex = 0;
+    const D3D9AdapterInfo& adapter = adapters[adapterIndex];
+    const DispMode desktopMode = D3D9GetDesktopDisplayMode();
+
+    for (unsigned int iFormat = 0; iFormat < adapter.numDisplayFormats; iFormat++) {
+        const D3D9AdapterInfo::D3D9DisplayFormat& displayFormat = adapter.displayFormat[iFormat];
+        if (displayFormat.format == D3DFMT_A8R8G8B8 || displayFormat.format == D3DFMT_X8R8G8B8 || displayFormat.format == D3DFMT_X8B8G8R8) {
+            for (unsigned int iMode = 0; iMode < displayFormat.numModes; iMode++) {
+                const int width = displayFormat.modes[iMode].Width;
+                const int height = displayFormat.modes[iMode].Height;
+                const int refresh = displayFormat.modes[iMode].RefreshRate;
+                if (width >= minScreenWidth && height >= minScreenHeight && width <= (int)desktopMode.width && height <= (int)desktopMode.height) {
+                    RefPtr<PropList> props(new ("App/ConfigManager/ResolutionInfo", 0, 0, 0, 0) PropList());
+                    props.mpObject->SetProperty(0x38d0a06, &CfgVariant(9, width));
+                    props.mpObject->SetProperty(0x38d0a07, &CfgVariant(9, height));
+                    props.mpObject->SetProperty(0xd77e98, &CfgVariant(9, refresh));
+                    propertySettings.push_back(props);
+                }
+            }
+        }
+    }
+    EA::Allocator::gpEAGeneralAllocator->Free(resource.m_baseResources[0]);
+
+    if (propertySettings.mpBegin == propertySettings.mpEnd) {
+        RefPtr<PropList> props(new ("App/ConfigManager/ResolutionInfo", 0, 0, 0, 0) PropList());
+        props.mpObject->SetProperty(0x38d0a06, &CfgVariant(9, minScreenWidth));
+        props.mpObject->SetProperty(0x38d0a07, &CfgVariant(9, minScreenHeight));
+        propertySettings.push_back(props);
+    }
+    externalSettings.resize(propertySettings.size());
+}
 
 // @ 0x007cd340
 void cConfigManager::LoadOptionSetup()

@@ -1,0 +1,12 @@
+{
+  "rw::Resource": {
+    "decl_overrides": [
+      {
+        "decl": "Resource(void *const &)",
+        "replace": "Resource(void *const & memory) { m_baseResources[1] = 0; m_baseResources[2] = 0; m_baseResources[3] = 0; m_baseResources[0] = memory; }",
+        "evidence": "retail 0x007cce50 (SP::cConfigManager::PopulateScreenResolutionOptions) inlines it: the allocated block at +0, the three other base resources zeroed"
+      }
+    ],
+    "evidence": "declaration override only"
+  }
+}
