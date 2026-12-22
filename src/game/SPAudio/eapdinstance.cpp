@@ -386,7 +386,7 @@ struct InputHashTableBase {
     InputHashIter* EraseNode(InputHashIter* out, InputHashNode* node, InputHashNode** bucket);         // 0x00a64cf0
     InputIter_a64cf0 DoErase(InputIter_a64cf0 i);   // 0x00a64cf0 (eastl erase(iterator))
     InputInsertResult* Insert(InputInsertResult* out, const InputHashNode* pair, const uint32_t* pKey); // 0x00a64d70
-    __declspec(noalias) InputInsertResult Insert(const InputChannelPair& v, FalseTag force);           // 0x00a64d70
+    InputInsertResult Insert(const InputChannelPair& v, FalseTag force);           // 0x00a64d70
     InputInsertResult InsertDefault(const InputChannelPair& v) { return Insert(v, FalseTag()); }
     __declspec(noalias) void FindNode(InputHashIter* out, const uint32_t* key);                       // 0x00685f30
     InputHashIter  Find(const uint32_t& key);                                                          // 0x00685f30
@@ -2619,19 +2619,21 @@ InputHashTable::~InputHashTable()
 
 // @ 0x00a65070
 namespace EA { namespace Audio { namespace Eapd {
-bool InputGroupAdder::AddGroup(InputObject* group)
+bool InputGroupAdder::AddGroup(InputObject* input)
 {
-    uint32_t key = group->mKey;
-    InputHashTableBase* map = mpTable;
-    InputHashIter it;
-    uint32_t k = key;
-    map->FindNode(&it, &k);
-    if (map->End() != it)
-        return it.mpNode->mChannel.Push(group);
-    mpTable->InsertDefault(InputChannelPair(key, InputChannel(group)));
-    if (mpListener)
-        mpListener->OnAdd(group->mType, key, group->mNameArg);
-    return true;
+    bool added;
+    const uint32_t key = input->mKey;
+    InputMap* const inputs = (InputMap*)mpTable;
+    const InputMapIterator it = inputs->find(key);
+    if (inputs->end() != it) {
+        added = it->mChannel.Push(input);
+    } else {
+        mpTable->InsertDefault(InputChannelPair(key, InputChannel(input)));
+        added = true;
+        if (mpListener)
+            mpListener->OnAdd(input->mType, key, input->mNameArg);
+    }
+    return added;
 }
 }}}  // namespace EA::Audio::Eapd
 
