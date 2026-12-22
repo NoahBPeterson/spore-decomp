@@ -12,6 +12,13 @@
 #include <ctype.h>
 #include <wchar.h>
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cCommandStateT.h"
+#include "EA/ArgScript/cError.h"
+#include "EA/ArgScript/cIParser.h"
+#include "EA/ArgScript/cNullState.h"
+#include "SP/cIPropertyManager.h"
+#include "cSPColorRGBA.h"
 #include <string.h>
 #include "SP/EditorBaseHelpers.h"
 struct cSPColorRGBA;
@@ -24,7 +31,7 @@ struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetRenderType(int, int);  // 0x007c3ce0
     void SetClearColor(cSPColorRGBA const&);  // 0x007c3c20
 }; }
-void operator delete[](void*);  // 0x00f47380
+void operator delete[](void*) throw();  // 0x00f47380
 struct cSPVector4;
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsVector4(SP::cPropertyList const*, unsigned int, cSPVector4*); }  // 0x006a1160
@@ -498,139 +505,139 @@ void* cCameraManager::Controller(int id)
     return 0;
 }
 
-// `anonymous namespace'::cCameraCheat::Execute: the console command "camera".
-struct CheatWString {                       // eastl::basic_string<wchar_t>, built in place by EA::ConvertToString16
-    wchar_t* mpBegin;                       // +0x00
-    wchar_t* mpEnd;                         // +0x04
-    wchar_t* mpCapacity;                    // +0x08
-    int      mAlloc;                        // +0x0c
-    ~CheatWString()
+// Console output of the argument script parser: printf style.
+extern "C" void __cdecl Output_00841000(EA::ArgScript::cIParser* parser, const char* format, ...) throw(...);   // 0x00841000
+
+// eastl::string16 with the constructor and destructor the library inlines here.
+struct cControllerName : public eastl::string16 {
+    cControllerName(const wchar_t* text)
     {
-        if ((int)((char*)mpCapacity - (char*)mpBegin) > 2 && mpBegin != 0)
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(text);
+    }
+    ~cControllerName()
+    {
+        if ((int)(((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
             operator delete[](mpBegin);
     }
+    __declspec(noalias) void RangeInitialize(const wchar_t* text);          // 0x00579a90
+    cControllerName& operator=(const wchar_t* text);    // 0x005c3d90
 };
 namespace EA {
-CheatWString* __cdecl ConvertToString16(CheatWString* out, const char* in, int len);   // 0x0093c5a0
+__declspec(noalias) cControllerName ConvertToString16(const char* text, int length) throw();   // 0x0093c5a0
 }
-extern "C" __declspec(noreturn) void __stdcall CxxThrowException_011e0912(void* obj, const void* throwInfo);   // 0x011e0912
-extern "C" char g_TI_cError[];                    // 0x014f9174 throw info of SP::cError
-struct CameraCheatError {                   // SP::cError, built by its printf-style constructor
-    unsigned m0, m1, m2;
-    CameraCheatError(const char* fmt, ...);                 // 0x0052df30
-    CameraCheatError(const CameraCheatError&);
-};
-extern "C" void __cdecl Output_00841000(void* host, const char* fmt, ...) throw(...);   // 0x00841000 (host output: printf style)
-typedef unsigned (__thiscall* HostParseFn)(void*, const char*);
-typedef const float* (__thiscall* HostColorFn)(void*, float* out, const char* text);
-typedef void* (__thiscall* PropListGetFn)(void*);
-typedef bool (__thiscall* PropHasFn)(void*, unsigned);
-typedef void* (__thiscall* PropGetFn)(void*, unsigned);
 
-struct cCameraCheat {
-    void* mpVtbl;                           // +0x00
-    void* mpHost;                           // +0x04 (the console that prints and parses names)
-    char  mPad08[8];
-    SP::cCameraManager* mpManager;          // +0x10
-    void Execute(EA::ArgScript::cArguments* args);   // 0x007c6750 (thiscall, ret 4)
-};
-
-// the i-th camera's display name (null for an unnamed or missing one)
-static const wchar_t* CameraNameAt(SP::cCameraManager* mgr, int i)
+// The value of a variant when it holds (or points at) a T, else the default T.
+extern const unsigned int g_defaultUInt;                // 0x015d1164
+static inline const unsigned int* VariantUint32(const EA::Variant& v)
 {
-    const char* begin = (const char*)mgr->mControllerNames.mpBegin;
-    const char* end = (const char*)mgr->mControllerNames.mpEnd;
-    if (i < 0 || i >= (int)((end - begin) >> 4))
-        return 0;
-    const wchar_t* const* elem = (const wchar_t* const*)(begin + (i << 4));
-    if (elem[0] == elem[1] || elem[0] == 0)
-        return 0;
-    return elem[0];
+    const unsigned short type = v.mTypeId;
+    if (type == EA::Variant::kTypeUint32 || type == EA::Variant::kTypeVoid) {
+        const void* value;
+        if (v.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+            value = v.mPointer.mpData;
+        else
+            value = type ? (const void*)&v : 0;
+        return (const unsigned int*)value;
+    }
+    return &g_defaultUInt;
 }
+static inline const eastl::string16* VariantString16(const EA::Variant& v)
+{
+    const unsigned short type = v.mTypeId;
+    if (type == EA::Variant::kTypeString16 || type == EA::Variant::kTypeVoid) {
+        const void* value;
+        if (v.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+            value = v.mPointer.mpData;
+        else
+            value = type ? (const void*)&v : 0;
+        return (const eastl::string16*)value;
+    }
+    return (const eastl::string16*)VariantGetTPTR();
+}
+
+inline const wchar_t* SP::cCameraManager::ControllerName(int index)
+{
+    if (index >= 0 && index < (int)mControllerNames.size() && !mControllerNames[index].empty())
+        return mControllerNames[index].c_str();
+    return 0;
+}
+
+// The console command "camera".
+class cCameraCheat : public EA::ArgScript::cCommandStateT<EA::ArgScript::cNullState, EA::ArgScript::cCommandBase> {
+public:
+    cCameraCheat(SP::cCameraManager* manager) : mManager(manager) {}
+    virtual void Execute(EA::ArgScript::cArguments* args);
+
+    SP::cCameraManager* mManager;                       // +0x10
+};
+
+// The main viewer getter is one slot later in retail than in the cIApp header, at +0x58.
+struct cAppWithViewer : public SP::cIApp {
+    virtual SP::cViewer* GetViewer();
+};
+// cSPColorRGBA with the converting constructor that is inlined here (the header declares it out of line).
+struct cColorRGBA : public cSPColorRGBA {
+    cColorRGBA(const rw::math::fpu::Vector4Template<float, 0>& v)
+    {
+        x = v.x;
+        y = v.y;
+        z = v.z;
+        w = v.w;
+    }
+};
 
 // @ 0x007c6750
 void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
 {
-    SP::cCameraManager* mgr = mpManager;
     if (args->NumArguments() == 1) {
-        Output_00841000(mpHost, "Current controller: %ls\n", CameraNameAt(mgr, mgr->ActiveControllerIndex()));
+        Output_00841000(mParser, "Current controller: %ls\n", mManager->ControllerName(mManager->ActiveControllerIndex()));
         return;
     }
 
-    int numMain;
-    const char* const* sel = args->MainArguments(&numMain, 0, 1);
-    if (numMain != 1)
-        sel = args->OptionArguments("set", 1);
-    if (sel != 0) {
-        if (isdigit((unsigned char)**sel) != 0) {
-            // a number: the console turns it into a camera id
-            void** setSlot = *(void***)mgr + 0x34 / 4;   // SetActiveController(unsigned), slot 13
-            unsigned id = ((HostParseFn)(*(void***)mpHost)[0xa0 / 4])(mpHost, *sel);
-            ((bool(__thiscall*)(void*, unsigned))*setSlot)(mgr, id);
-        } else {
-            CheatWString name;
-            EA::ConvertToString16(&name, *sel, -1);
-            int count = mgr->NumControllers();
-            int i;
-            for (i = 0; i < count; ++i) {
-                const wchar_t* nm = CameraNameAt(mgr, i);
-                if (nm != 0 && _wcsicmp(name.mpBegin, nm) == 0)
-                    break;
+    int numMainArguments;
+    const char* const* va = args->MainArguments(&numMainArguments, 0, 1);
+    if (numMainArguments == 1 || (va = args->OptionArguments("set", 1)) != 0) {
+        if (!isdigit((unsigned char)**va)) {
+            cControllerName name16 = EA::ConvertToString16(*va, -1);
+            int n = mManager->NumControllers();
+            for (int i = 0; i < n; ++i) {
+                if (mManager->ControllerName(i) && _wcsicmp(name16.c_str(), mManager->ControllerName(i)) == 0) {
+                    mManager->SetActiveControllerByIndex(i);
+                    return;
+                }
             }
-            if (i == count)
-            {
-                CameraCheatError err("No such camera: '%s'", *sel);
-                CxxThrowException_011e0912(&err, g_TI_cError);
-            }
-            mgr->SetActiveControllerByIndex(i);
-            return;
+            throw EA::ArgScript::cError("No such camera: '%s'", *va);
         }
+        mManager->SetActiveController(mParser->ParseUint(*va));
     }
 
     if (args->HasFlag("list")) {
-        int count = mgr->NumControllers();
-        for (int i = 0; i < count; ++i) {
-            const wchar_t* nm = CameraNameAt(mgr, i);
-            const char* marker = (i == mgr->ActiveControllerIndex()) ? "*" : " ";
-            const wchar_t* desc = L"";
-            SP::cICameraController* ctrl = mgr->ControllerByIndex(i);
-            void* props = ((PropListGetFn)(*(void***)ctrl)[0x4c / 4])(ctrl);
-            if (props != 0 && ((PropHasFn)(*(void***)props)[0x1c / 4])(props, 0xb2ccca)) {
-                const unsigned char* var = (const unsigned char*)((PropGetFn)(*(void***)props)[0x28 / 4])(props, 0xb2ccca);
-                unsigned short type = *(const unsigned short*)(var + 0x12);
-                const void* decoded;
-                if (type == 0x13 || type == 0x10) {
-                    if ((var[0x10] & 0x30) != 0)
-                        decoded = *(const void* const*)var;
-                    else
-                        decoded = (type != 0) ? var : 0;
-                } else {
-                    decoded = VariantGetTPTR();
-                }
-                desc = *(const wchar_t* const*)decoded;
-            }
-            if (nm != 0)
-                Output_00841000(mpHost, " %s  %-40.40ls    '%ls'\n", marker, nm, desc);
+        for (int i = 0; i < mManager->NumControllers(); ++i) {
+            const wchar_t* name = mManager->ControllerName(i);
+            const wchar_t* description = L"";
+            const char* current_icon = (i == mManager->ActiveControllerIndex()) ? "*" : " ";
+            SP::cPropertyList* config = mManager->ControllerByIndex(i)->GetConfig();
+            if (config && config->HasProperty(0xb2ccca))
+                description = VariantString16(config->GetProperty(0xb2ccca))->c_str();
+            if (name)
+                Output_00841000(mParser, " %s  %-40.40ls    '%ls'\n", current_icon, name, description);
             else
-                Output_00841000(mpHost, " %s  0x%08x%-30.30s    '%ls'\n", marker, mgr->ControllerIDByIndex(i), "", desc);
+                Output_00841000(mParser, " %s  0x%08x%-30.30s    '%ls'\n", current_icon, mManager->ControllerIDByIndex(i), "", description);
         }
     }
 
-    const char* const* bg = args->OptionArguments("bg", 1);
-    if (bg != 0) {
-        float tmp[4];
-        const float* src = ((HostColorFn)(*(void***)mpHost)[0xb4 / 4])(mpHost, tmp, *bg);
-        float color[4];
-        color[0] = src[0];
-        color[1] = src[1];
-        color[2] = src[2];
-        color[3] = src[3];
-        ((SP::cViewer*)SP::App()->MainViewer())->SetClearColor((*(cSPColorRGBA const*)(color)));
+    va = args->OptionArguments("bg", 1);
+    if (va) {
+        cSPColorRGBA color(cColorRGBA(mParser->ParseRGBA(*va)));
+        ((cAppWithViewer*)SP::App())->GetViewer()->SetClearColor(color);
     }
-    const char* const* renderType = args->OptionArguments("renderType", 1);
-    if (renderType != 0) {
-        int type = ((int (__thiscall*)(void*, const char*))(*(void***)mpHost)[0x9c / 4])(mpHost, *renderType);
-        ((SP::cViewer*)SP::App()->MainViewer())->SetRenderType(type, 0);
+    va = args->OptionArguments("renderType", 1);
+    if (va) {
+        int renderType = mParser->ParseInt(*va);
+        ((cAppWithViewer*)SP::App())->GetViewer()->SetRenderType(renderType, 0);
     }
 }
 
