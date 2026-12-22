@@ -86,6 +86,7 @@ extern char g_mutexParams;                              // 0x0140c860
 extern const char gMutexParams[];                       // 0x0140c860
 extern "C" uint32_t g_1535f60 = 0x40212000;                          // 0x01535f60
 extern "C" uint32_t g_1535f6c = 0x40212004;                          // 0x01535f6c
+uint32_t gGroupShaders = 0x40212002;                          // 0x01535f68
 uint32_t gGroupMaterialsA = 0x40212001;                       // 0x01535f64
 uint32_t gGroupMaterialsB = 0x40212000;                       // 0x01535f60
 extern void* gEmptyBucketArray[2];                      // 0x0154df28
@@ -2049,27 +2050,70 @@ char cMaterialManager_Init(void* self)
     return 1;
 }
 
+struct CachedShader {
+    char mReserved[0x38];
+    uint32_t mID;   // +0x38
+};
+struct ShaderPointers {
+    CachedShader** mpBegin;
+    CachedShader** mpEnd;
+    CachedShader** mpCapacity;
+    int mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    CachedShader*& operator[](int i) { return mpBegin[i]; }
+};
+// A record of the shader cache package, and a counted reference to it.
+struct IShaderRecord {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();              // +0x08
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual EA::IO::IStream* GetStream();  // +0x18
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual void Close();                // +0x24
+};
+struct ShaderRecordRef {
+    IShaderRecord* mpObject;
+    ShaderRecordRef() : mpObject(0) {}
+    ~ShaderRecordRef() { if (mpObject) mpObject->Release(); }
+    IShaderRecord* operator->() const { return mpObject; }
+};
+struct IShaderDatabase {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3(); virtual void Slot4();
+    virtual void Slot5(); virtual void Slot6(); virtual void Slot7(); virtual void Slot8(); virtual void Slot9();
+    virtual void Slot10(); virtual void Slot11(); virtual void Slot12();
+    virtual bool OpenRecord(const EA::ResourceMan::Key& key, IShaderRecord** record, int access, int creation, int sharing, int flags);  // +0x34
+};
+struct ShaderManagerView {
+    char mReserved000[0x98];
+    ShaderPointers mDirectShaders;      // +0x098
+    char mReserved0ac[0x40];
+    ShaderPointers mFragmentShaders;    // +0x0ec
+    char mReserved100[0x20];
+    char* mpDataBegin;                  // +0x120
+    char* mpDataEnd;                    // +0x124
+    char mReserved128[0xd8];
+    int mCurrentShaderPath;             // +0x200
+};
+
 // @ 0x0070eea0
-bool SP::cMaterialManager::WriteShaders(EA::ResourceMan::Database * stream)
+bool SP::cMaterialManager::WriteShaders(EA::ResourceMan::Database* database)
 {
-    int self = (int)this;
-    int local[3];
-    local[0] = *(int*)(self + 0x200);
-    local[1] = 0x469a3f7;
-    local[2] = *(int*)0x01535f68;
-    int saved = 0;
-    void** vt = *(void***)stream;
-    char ok = ((char(__thiscall*)(void*, int*, int*, int, int, int, int))vt[0x34 / 4])
-              (stream, local, &saved, 2, 6, 1, 0);
-    if (ok == 0)
-        return 0;
-    int s = ((int(__thiscall*)(void*))vt[0x18 / 4])(stream);
-    int one = 1;
-    WriteUint32Stub((void*)s, &one, 1, 0);
-    FreeStreamStub((void*)s);
-    FragDeclStub((void*)s);
-    ((void(__thiscall*)(void*))vt[0x24 / 4])(stream);
-    return 1;
+    ShaderManagerView& self = *(ShaderManagerView*)this;
+    ShaderRecordRef record;
+    const EA::ResourceMan::Key key(self.mCurrentShaderPath, 0x469a3f7, gGroupShaders);
+    if (!((IShaderDatabase*)database)->OpenRecord(key, &record.mpObject, 2, 6, 1, 0))
+        return false;
+    EA::IO::IStream* const stream = record->GetStream();
+    const uint32_t version = 1;
+    EA::IO::WriteUint32(stream, &version, 1, 0);
+    FreeStreamStub(stream);
+    FragDeclStub(stream);
+    record->Close();
+    return true;
 }
 
 // @ 0x0070efa0
