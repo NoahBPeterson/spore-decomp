@@ -2552,7 +2552,34 @@ extern void* gEmptyBucketArray;  // 0x0154df28
 }
 namespace SP {
 namespace Pollen {
+struct AssetIDNode {
+  uint64_t mValue;
+  AssetIDNode* mpNext;
+};
+struct AssetIDIterator {
+  AssetIDNode* mpNode;
+  AssetIDNode** mpBucket;
+  AssetIDIterator() {}
+  explicit AssetIDIterator(AssetIDNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+  void increment_bucket() {
+    ++mpBucket;
+    while (*mpBucket == 0) ++mpBucket;
+    mpNode = *mpBucket;
+  }
+  void increment() {
+    mpNode = mpNode->mpNext;
+    while (mpNode == 0) mpNode = *++mpBucket;
+  }
+  uint64_t operator*() const { return mpNode->mValue; }
+  AssetIDIterator& operator++() { increment(); return *this; }
+};
 struct hash_set_u64_s0061_a650 {  // eastl::hash_set<uint64_t>, 0x20 bytes
+  AssetIDIterator begin() const {  // 0x00594410 where it is not inlined
+    AssetIDIterator i((AssetIDNode**)mpBucketArray);
+    if (!i.mpNode) i.increment_bucket();
+    return i;
+  }
+  AssetIDNode* end_node() const { return (AssetIDNode*)mpBucketArray[mnBucketCount]; }
   uint32_t mfRehash;
   void** mpBucketArray;
   uint32_t mnBucketCount;
@@ -2578,15 +2605,17 @@ struct OpType_0061a970 {
   int v;
   OpType_0061a970(int x) : v(x) {}
 };
+class cFeedStateTransaction;
 class cEditFeedTransaction_s0061_a650 : public cITransaction_s0061_a650 {
  public:
-  uint32_t mpFeed;         // +0x8
+  cFeedStateTransaction* mpFeed;  // +0x8
   OpType_0061a970 mOpType; // +0xc
   string8_s0061_a650 mFeedURI;        // +0x10
   string8_s0061_a650 mFeedDescription;  // +0x20
   hash_set_u64_s0061_a650 mAssetsToAdd;     // +0x30
   hash_set_u64_s0061_a650 mAssetsToRemove;  // +0x50
   cEditFeedTransaction_s0061_a650(int opType);
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061d960
 };
 }
 }
@@ -3606,6 +3635,13 @@ struct FixedText {  // eastl::fixed_string<char, kCapacity>
 };
 typedef FixedText<20> NumberText;
 typedef FixedText<24> TimeText;
+typedef FixedText<60> FeedText;
+template <>
+inline void FixedText<60>::DeallocateSelf() {
+  if ((mpCapacity - mpBegin) > 1) {
+    if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
+  }
+}
 }
 }
 // ---- items of slice s0061d240 end
@@ -6324,10 +6360,60 @@ bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::HTTPReq
 
 // @ 0x0061d960
 namespace SP { namespace Pollen {
-bool EditFeedConstructRequest(void* self, void* ppRequest)
+bool cEditFeedTransaction_s0061_a650::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  (void)self;
-  (void)ppRequest;
+  SetFeed(mpFeed, new ("Pollinator", 0, 0, 0, 0) cFeedStateTransaction());
+  EA::AutoRefCount<AtomParserStream> parser(new ("Pollinator", 0, 0, 0, 0) AtomParserStream());
+  parser->SetDocument(mpFeed);
+  parser->Open();
+
+  string8_s0061_c350 url;
+  switch (mOpType.v) {
+    case 0: MapLookup(0x539e13b, (String8*)&url); break;
+    case 1: MapLookup(0x539e141, (String8*)&url); break;
+    default: return false;
+  }
+
+  HTTPRequestPtr request;
+  EA::IO::IStream* const responseStream = parser.mpObject;
+  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
+    request->mpCallbacks = (const void*)kResponseCallbacks;
+    request->SetField("scDesc", mFeedDescription.mpBegin);
+    bool added;
+    switch (mOpType.v) {
+      case 0: {
+        FeedText text;
+        added = request->SetField("scName", mFeedURI.c_str());
+        AssetIDIterator it = mAssetsToAdd.begin();
+        for (AssetIDNode* const pEnd = mAssetsToAdd.end_node(); it.mpNode != pEnd; ++it) {
+          text.sprintf("%lld", *it);
+          added = request->SetField("asset", text.mpBegin);
+        }
+        break;
+      }
+      case 1: {
+        FeedText text;
+        added = request->SetField("scId", mFeedURI.c_str());
+        AssetIDIterator it = mAssetsToAdd.begin();
+        for (AssetIDNode* const pEnd = mAssetsToAdd.end_node(); it.mpNode != pEnd; ++it) {
+          text.sprintf("%lld", *it);
+          added = request->SetField("scAdd", text.mpBegin);
+        }
+        AssetIDIterator itRemove = mAssetsToRemove.begin();
+        for (AssetIDNode* const pEnd = mAssetsToRemove.end_node(); itRemove.mpNode != pEnd; ++itRemove) {
+          text.sprintf("%lld", *itRemove);
+          added = request->SetField("scRemove", text.mpBegin);
+        }
+        break;
+      }
+      default: return false;
+    }
+    if (added) {
+      request->AddRef();
+      *ppRequest = request;
+      return true;
+    }
+  }
   return false;
 }
 }}  // namespace SP::Pollen
