@@ -42,6 +42,7 @@ inline void* operator new(size_t, void* p) { return p; }
 #include "SP/cSPEditorAppEconomy.h"
 #include "SP/cSPPaletteItemRollover.h"
 #include "SP/cSPSwatch.h"
+#include <float.h>
 #include <math.h>
 #include "SP/cISPCreatureAnimWorld.h"
 #include "SP/cPropertyManager.h"
@@ -62,6 +63,7 @@ namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
 namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 #include "SP/cSPEditorEconomy.h"
+#include "SP/cIThumbnailManager.h"
 #include "SP/cSPEditorModel.h"
 #include "SPGonzago/VectorOperators.h"
 #include "EA/Stopwatch.h"
@@ -70,6 +72,9 @@ namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpecie
 #include "nSPSkinner/cPaintVarEvalList.h"
 #include "Spui/cSPUILayerManager.h"
 using SP::cPropertyList;
+struct BoundingBoxVariant {  // EA::Variant::operator<cSPBoundingBox const>, defined in SPEditors/SmallFunctions3.cpp
+    cSPBoundingBox* GetValueBBox();  // 0x005f2320
+};
 struct RefObj;
 struct S_005c6710 {  // defined in SPEditors/SmallFunctions.cpp
     void f();  // 0x005c6710
@@ -1248,6 +1253,8 @@ struct RectT_s005f_36d0 {
   RectT_s005f_36d0() {}
   float left, top, right, bottom;
   RectT_s005f_36d0(const RectT_s005f_36d0& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
+  float GetWidth() const { return right - left; }
+  float GetHeight() const { return bottom - top; }
   bool Contains(const Point2D_s005f_36d0& p) const {
     return p.x >= left && p.y >= top && p.x < right && p.y < bottom;
   }
@@ -1405,8 +1412,9 @@ namespace SP {
 class cModelWorld_s005f_36d0 {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
-  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24)
-  virtual int GetEffectCount(class cMWModel_s005f_36d0* model);  // +0x64
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23)
+  virtual const ::cSPBoundingBox& GetBoundingBox(class cMWModel_s005f_36d0* model);  // +0x60
+  virtual int GetEffectCount(cMWModel_s005f_36d0* model);  // +0x64
   PV(26) PV(27)
   virtual void StartEffect(cMWModel_s005f_36d0* model, uint32_t effectID, int a, float b, int index);  // +0x70
   PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42)
@@ -1757,6 +1765,7 @@ inline void SetTransformTranslation(cSPTransform& transform, const cSPVector3& t
 namespace SP {
 bool LoadEditorModel(const Key_s005f_36d0& key, cSPEditorModel** ppModel, int flags);  // 0x004badd0
 ::cSPUILayerManager* LayerManager();                 // 0x0067cad0
+cIThumbnailManager* ThumbnailManager();              // 0x0067ddb0
 }
 namespace SP {
 }
@@ -4874,27 +4883,46 @@ void cSPSwatch_s005f_36d0::FrameModel()
     mHasBeenFramed = true;
     return;
   }
-  void* frame;
-  if (m3DView.mLayeredObject)
-    frame = ((cUILayeredObject_s0093_b6c0*)m3DView.mLayeredObject)->GetBuffer();
-  else if (m3DView.mTexture)
-    frame = m3DView.mTexture->FUN_0080d5f0();
-  else
+  if (!m3DView.GetViewer())
     return;
-  if (!frame)
-    return;
-  (void)frame;
-  cMWModel_s005f_36d0* model = mModel;
-  if (!model)
-    return;
-  bool hasTransforms = (*(void**)((char*)this + 0xf0) != 0);
-  if (!hasTransforms) {
-    ::cSPTransform t;
-    // box extents
-    cMWModel_s005f_36d0* extra = *(cMWModel_s005f_36d0**)((char*)this + 0x110);
-    (void)extra;
+
+  cModelWorld_s005f_36d0* const modelWorld = mModel->mpWorld;
+  ::cSPBoundingBox bbox;
+  bbox.mMin = cSPVector3(FLT_MAX, FLT_MAX, FLT_MAX);
+  bbox.mMax = cSPVector3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+  if (((cMWModel*)mModel.mpObject)->mPropertyList && ((cMWModel*)mModel.mpObject)->mPropertyList->HasProperty(0x1cbb2f62)) {
+    bbox = ::cSPBoundingBox(*((BoundingBoxVariant&)((cMWModel*)mModel.mpObject)->mPropertyList->GetProperty(0x1cbb2f62)).GetValueBBox());
+  } else {
+    const ::cSPBoundingBox& modelBBox = modelWorld->GetBoundingBox(mModel);
+    bbox.mMax = modelBBox.mMax;
+    bbox.mMin = modelBBox.mMin;
   }
-  (void)model;
+
+  const bool hasCreature = mpImageLayers != 0;
+  cSPVector3 boxOffset = kSPZero3;
+  if (!hasCreature) {
+    cSPTransform transformForBounds;
+    cSPVector3 newPosition = Negate(cSPVector3((bbox.mMin.x + bbox.mMax.x) * 0.5f, (bbox.mMin.y + bbox.mMax.y) * 0.5f,
+                                               (bbox.mMin.z + bbox.mMax.z) * 0.5f));
+    SetTransformTranslation(transformForBounds, newPosition);
+    bbox.Transform(transformForBounds);
+    boxOffset = newPosition;
+  }
+
+  EA::AutoRefCount<cPropertyList> props;
+  float zoomValue = 1.2f;
+  if (PropertyManager()->GetPropertyList(mModelKey.mInstance, mModelKey.mGroup, props.AsPPTypeParam())
+      && props->HasProperty(0x5cd5de9))
+    SP::GetFloatProperty(props, 0x5cd5de9, zoomValue);
+  else if (mpImageLayers)
+    zoomValue = 1.0f;
+
+  const int flags = hasCreature ? 0 : 6;
+  const float aspectRatio = mBaseWindow->GetRealArea().GetWidth() / mBaseWindow->GetRealArea().GetHeight();
+  ThumbnailManager()->FrameBoundingBoxPalette(bbox, m3DView.GetViewer(), mCamera, zoomValue, flags, aspectRatio);
+  if (!hasCreature)
+    SetTransformTranslation(((cMWModel*)mModel.mpObject)->mTransform, boxOffset);
+  mHasBeenFramed = true;
 }
 }  // namespace SP
 

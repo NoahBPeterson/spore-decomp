@@ -94,3 +94,4 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?SetImage@cSPSwatch_s005f_2780@SP@@QAEII_N@Z  005f2d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?RenderFrame@cSwatch3DView_s005f_36d0@SP@@QAEXI@Z  005f3810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?UpdateBakingTransform@cSPSwatch_s005f_36d0@SP@@QAEXXZ  005f40b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?FrameModel@cSPSwatch_s005f_36d0@SP@@QAEXXZ  005f3cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
