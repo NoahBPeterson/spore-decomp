@@ -79,7 +79,6 @@
 00bda200  199  GetCulturalTargetPosition; complete, but the region kind test, planet lookup and the two GetPosition calls are scheduled differently (frame/SSE-vs-x87 and branch layout)
 00bda2f0  0  other: moved from match/slices/s00bda190/s00bda190.cpp
 00bda3b0  0  other: moved from match/slices/s00bda190/s00bda190.cpp
-00bdd120 39 schedule: W4 12-16: two spots left after naming the seven address literals as extern globals (needed anyway: check.py rejects raw addresses here). Best is 10 diff lines, in W4p3/bdd120_best.cpp.
 00bd9a00  0  other: restored from match/slices/s00bd91e0/s00bd91e0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00bd9ed0  0  other: restored from match/slices/s00bd91e0/s00bd91e0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00bdefa0  0  other: restored from match/slices/s00bdee20/s00bdee20.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
