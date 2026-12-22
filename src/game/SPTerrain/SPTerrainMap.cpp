@@ -1487,10 +1487,13 @@ float cTerrainEffectMapNormal::GetRatio(const float* dir)
     if (height == 0 || normal == 0)
         return 0.0f;
 
-    float k  = mpMapSet->mMaxHeight;
-    float hi = (mpMapSet->mBeachHeight + mpMapSet->mWaterHeight) * k;
-    float lo = mpMapSet->mWaterHeight * k;
-    float b  = mpMapSet->mMinCliffGradient;
+    cTerrainMapSet* set = mpMapSet;
+    float k  = set->mMaxHeight;
+    _ReadWriteBarrier();
+    float hi = (set->mBeachHeight + set->mWaterHeight) * set->mMaxHeight;
+    _ReadWriteBarrier();
+    float lo = set->mWaterHeight * set->mMaxHeight;
+    float b  = set->mMinCliffGradient;
 
     cCubeMapCoord r;
     DirPtrToCube(dir, &r);
