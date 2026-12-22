@@ -1384,71 +1384,166 @@ bool RetailAudioSound::Start(double time)
     return true;
 }
 
+// The system calls Stop makes, and the sound that takes over when a looping playlist goes on (declared to the slots used).
+namespace Stop_00a1bba0 {
+struct NextSound {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void n08(); virtual void n0c(); virtual void n10();
+    virtual bool Start(double time);                                           // +0x14
+};
+struct NextSoundRef {
+    NextSound* mpObject;
+    NextSoundRef() : mpObject(0) {}
+    ~NextSoundRef() { if (mpObject) mpObject->Release(); }
+    NextSound* operator->() const { return mpObject; }
+};
+struct System {
+    virtual void s000();
+    virtual void s004();
+    virtual void s008();
+    virtual void s00c();
+    virtual void s010();
+    virtual void s014();
+    virtual void s018();
+    virtual void s01c();
+    virtual void s020();
+    virtual void s024();
+    virtual void s028();
+    virtual void s02c();
+    virtual void s030();
+    virtual void s034();
+    virtual void s038();
+    virtual void s03c();
+    virtual void s040();
+    virtual void s044();
+    virtual void s048();
+    virtual void s04c();
+    virtual void s050();
+    virtual void s054();
+    virtual void s058();
+    virtual void s05c();
+    virtual void s060();
+    virtual void s064();
+    virtual void s068();
+    virtual void s06c();
+    virtual void s070();
+    virtual void s074();
+    virtual void s078();
+    virtual void s07c();
+    virtual void s080();
+    virtual void s084();
+    virtual void s088();
+    virtual void s08c();
+    virtual void s090();
+    virtual bool StartSound(uint32_t sound, uint32_t instance, void* configuration, const SoundVec3& position,
+                            NextSoundRef* pSound);                             // +0x94
+    virtual void s098();
+    virtual void s09c();
+    virtual void s0a0();
+    virtual void s0a4();
+    virtual void s0a8();
+    virtual void s0ac();
+    virtual void s0b0();
+    virtual void s0b4();
+    virtual void s0b8();
+    virtual void s0bc();
+    virtual void s0c0();
+    virtual void s0c4();
+    virtual void s0c8();
+    virtual void s0cc();
+    virtual void s0d0();
+    virtual void s0d4();
+    virtual void s0d8();
+    virtual void s0dc();
+    virtual void s0e0();
+    virtual void s0e4();
+    virtual void s0e8();
+    virtual void s0ec();
+    virtual void s0f0();
+    virtual void s0f4();
+    virtual void s0f8();
+    virtual void s0fc();
+    virtual void s100();
+    virtual void s104();
+    virtual void s108();
+    virtual void s10c();
+    virtual void s110();
+    virtual void s114();
+    virtual void s118();
+    virtual void s11c();
+    virtual void s120();
+    virtual void s124();
+    virtual void PostEvent(uint32_t event, uint32_t instance, uint32_t a, uint32_t b, uint32_t c);   // +0x128
+    virtual void s12c();
+    virtual void s130();
+    virtual void s134();
+    virtual void s138();
+    virtual void s13c();
+    virtual void s140();
+    virtual void s144();
+    virtual void s148();
+    virtual void s14c();
+    virtual void s150();
+    virtual void s154();
+    virtual void s158();
+    virtual void s15c();
+    virtual void s160();
+    virtual void s164();
+    virtual void RemoveSound(RetailAudioSound* sound);                         // +0x168
+    virtual void s16c();
+    virtual void RemoveMixable(IRetailAudioMixable* mixable);                  // +0x170
+};
+// the configuration a sound was started with
+inline void* GetConfiguration(const RetailAudioSound* sound) { return *(void* const*)&sound->mConfiguration.mpPrimaryConfig; }
+// starts one phase of a sound's envelope
+inline void StartPhase(EA::Audio::Envelope& envelope, int phase, float time)
+{
+    envelope.mEnvelope[phase] = time;
+    envelope.mbStarted = 1;
+    envelope.mElapsedTime = 0.0f;
+    envelope.mPhase = phase;
+}
+}
+
 // @ 0x00a1bba0
 bool RetailAudioSound::Stop(int reason, bool force)
 {
-    if (mFlags & 0x200) {
+    if ((mFlags & 0x200) != 0) {
         if (!force)
             return true;
-        return FinalStop();
-    }
-
-    bool hard = (mbHardStop != 0) || force;
+    } else {
     mStopReason = reason;
-    mbHardStop = hard;
-    if (!hard && reason == 2 && (mFlags & 0x10)) {
-        bool b = false;
-        if (AudioSoundVCall<bool(__thiscall*)(void*, uint32_t, bool*)>(&mConfiguration, 0x24)(
-                &mConfiguration, 0xaeb34f7, &b)) {
-            if (b && mbPauseOnLowGain == 0)
-                return true;
-        }
+    mbHardStop = (mbHardStop || force) ? 1 : 0;
+    if (!mbHardStop && reason == 2 && (mFlags & 0x10)) {
+        bool keepPlaying = false;
+        if ((&mConfiguration)->GetPropertyAsBool(0xaeb34f7, &keepPlaying) && keepPlaying && !mbPauseOnLowGain)
+            return true;
     }
-
     mFlags |= 0x280;
-
-    IRetailAudioSystem* sys = GetSystemAT();
-    if (sys != 0) {
-        bool skipEvent = false;
-        if (mStopReason == 0) {
-            if (mbLoopPlaylist != 0) {
-                AudioSoundVCall<void(__thiscall*)(void*, void*)>(sys, 0x168)(sys, this);
-                AudioSoundVCall<void(__thiscall*)(void*, void*)>(sys, 0x170)(sys, (void*)static_cast<IRetailAudioMixable*>(this));
-                mFlags &= ~0x2000u;
-                void* arc = 0;
-                if (AudioSoundVCall<bool(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, void*, void*)>(sys, 0x94)(
-                        sys, mSoundId, mInstanceId, *(uint32_t*)&mConfiguration.mpPrimaryConfig, &mPosition, &arc)) {
-                    AudioSoundVCall<void(__thiscall*)(void*, double)>(arc, 0x14)(arc, 0.0);
-                }
-                if (arc)
-                    ((IRetailAudioEmitter*)arc)->Release();
-                skipEvent = true;
-            }
+    Stop_00a1bba0::System* const system = (Stop_00a1bba0::System*)GetSystemAT();
+    if (system) {
+        if (mStopReason == 0 && mbLoopPlaylist) {
+            system->RemoveSound(this);
+            system->RemoveMixable(this);
+            mFlags &= ~0x2000u;
+            Stop_00a1bba0::NextSoundRef next;
+            if (system->StartSound(mSoundId, mInstanceId, Stop_00a1bba0::GetConfiguration(this), mPosition, &next))
+                next->Start(0.0);
         }
-        if (!skipEvent) {
-            AudioSoundVCall<void(__thiscall*)(void*, uint32_t, uint32_t, int, int, int)>(sys, 0x128)(
-                sys, 0x3a129e8, mInstanceId, 0, 0, 0);
+        if (mStopReason != 0 || !mbLoopPlaylist)
+            system->PostEvent(0x3a129e8, mInstanceId, 0, 0, 0);
+    }
+    if ((mFlags & 0x10) && !Paused(0xffffffffu, 1)) {
+        float fade;
+        if (GetPropertyInternal(0xe8ab99b9, &fade) && !mbHardStop
+            && ((mbDirect && mpParentSound && (mpParentSound->mFlags & 0x20)) || (mFlags & 0x20))) {
+            Stop_00a1bba0::StartPhase(*(EA::Audio::Envelope*)&mEnvelope, 5, fade);
+            mFlags |= 0x40;
+            return true;
         }
     }
-
-    if (mFlags & 0x10) {
-        if (!AudioSoundVCall<bool(__thiscall*)(void*, int, int)>(this, 0x20)(this, -1, 1)) {
-            float v;
-            if (GetPropertyInternal(0xe8ab99b9, &v)
-                && mbHardStop == 0
-                && ((mbDirect != 0 && mpParentSound != 0
-                     && ((mpParentSound->mFlags & 0x20) != 0))
-                    || (mFlags & 0x20))) {
-                mEnvelope.mEnvelope[5] = v;
-                mEnvelope.mbStarted = 1;
-                mEnvelope.mElapsedTime = 0.0f;
-                mEnvelope.mPhase = 5;
-                mFlags |= 0x40;
-                return true;
-            }
-        }
     }
-
     return FinalStop();
 }
 
