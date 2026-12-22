@@ -7503,7 +7503,7 @@ class cSPUIMainWinBase { public: virtual void v00(); };
 namespace SP {
 class cSPUIMainWin_s0059_1fa0 : public cSPUIMainWinBase, public IWindow_s0059_1fa0 {
 public:
-    uint64_t GetMouseRefs();                                // 0x008130a0
+    uint64_t NonIdleSeconds();                                // 0x008130a0
 };
 }
 namespace SP {
@@ -8174,28 +8174,44 @@ void cAppModeEditorBase_s0057_5270::UpdateSpineVertebra(float) {}
 
 // ---- items of slice s0058cee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace n58cee0 {
-struct Rect16 { uint32_t d[4]; };
+struct ValidityBits { uint32_t d[4]; };           // eastl::bitset<128> as passed by value
 struct Bits128 { uint32_t w[4]; };
 struct Key16 { uint32_t instanceID, typeID, groupID, pad; };
+struct ModelValidity : ValidityBits {             // eastl::bitset<128>; retail clears it with memset
+    ModelValidity() { memset(d, 0, sizeof(d)); }
+    ModelValidity& set(uint32_t i)
+    {
+        if (i < 128)
+            d[i >> 5] |= 1u << (i & 31);
+        return *this;
+    }
+};
 struct Vec3 { float x, y, z; };
-bool __cdecl GetLoadRect(const Key16* key, int* handle, Rect16* rect);   // 0x004badd0
-bool __cdecl IntersectsRects(Rect16 loaded, Rect16 requested);           // 0x004f3d60
-int __cdecl GetModelCreatorKind(const Key16* key);                       // 0x00552300
 void __cdecl RecordEvent4(uint32_t a, uint32_t b, float c, uint32_t d);  // 0x00435f40
 float __cdecl CalculateModelSize(void* model);                           // 0x0048ca10
 int __cdecl CountModelParts(void* model);                                // 0x0048cc20
 void __cdecl ApplySkinPaintThemeToModel(void* model, void* palette);     // 0x004b76c0
 
-struct cRefCounted { void** mpVtbl; int mnCount; };
-struct cLoadRef { uint32_t mUnk0; cRefCounted mValue; };
-inline void ReleaseLoad(int* handle)
-{
-    cLoadRef* ref = (cLoadRef*)*handle;
-    if (ref != 0 && --ref->mValue.mnCount == 0) {
-        ref->mValue.mnCount = 1;
-        ((void (__thiscall*)(cRefCounted*, int))ref->mValue.mpVtbl[0])(&ref->mValue, 1);
+struct cModelBase { virtual void v00(); };
+struct cModelRefCount {                           // EA::RefCountTemplate<int>
+    virtual ~cModelRefCount();
+    int mRefCount;
+    int AddRef() { return ++mRefCount; }
+    int Release()
+    {
+        int n = mRefCount - 1;
+        mRefCount = mRefCount - 1;
+        if (n != 0)
+            return n;
+        mRefCount = 1;
+        delete this;
+        return 0;
     }
-}
+};
+struct cLoadedModel : cModelBase, cModelRefCount { };   // SP::cSPEditorModel
+bool __cdecl LoadEditorModel(const EA::ResourceMan::Key& key, EA::AutoRefCount<cLoadedModel>* ppModel, ValidityBits* pValidity);   // 0x004badd0
+bool __cdecl IsValid(ValidityBits validity, ValidityBits validationLevel);   // 0x004f3d60 (SP::cSPEditorModelValidity::IsValid)
+int __cdecl GetCreatorType(const EA::ResourceMan::Key& key);                 // 0x00552300 (SP::EditorUtils::GetCreatorType)
 
 #define VSLOT(n) virtual void n();
 class cCameraList;
@@ -8241,7 +8257,7 @@ class cWindowOther { public: VSLOT(o0) };
 class cWindowBase { public: VSLOT(b0) virtual cWindowBase* GetSelf(); };   // +0x04
 class cSPUIMainWin : public cWindowOther, public cWindowBase {
 public:
-    uint64_t GetMouseRefs();                                 // 0x008130a0
+    uint64_t NonIdleSeconds();                                 // 0x008130a0
 };
 class cWindowManager { public: VSLOT(v00) virtual cWindowBase* GetMainWindow(); };   // +0x04
 cWindowManager* WindowManager();                             // 0x0067caa0
@@ -8265,7 +8281,7 @@ public:
     void** mField178;                                        // +0x178
     char pad17c[0x1cc - 0x17c];
     int mLaunchKeyType;                                      // +0x1cc
-    n58cee0::Vec3 mParentModelKey;                           // +0x1d0
+    EA::ResourceMan::Key mParentModelKey;                    // +0x1d0
     char pad1dc[0x20e - 0x1dc];
     uint8_t mbReportStats;                                   // +0x20e
     char pad20f[0x29c - 0x20f];
@@ -8292,10 +8308,10 @@ public:
         return 0;
     }
 
-    int LoadModel(const n58cee0::Key16* key, n58cee0::Rect16 rect, bool asTemplate);   // 0x0058cee0
+    bool LoadModel(const EA::ResourceMan::Key& key, n58cee0::ValidityBits validationLevel, bool bRecordAsParent);   // 0x0058cee0
     void NewModel(bool randomBackground);                                              // 0x0058d1c0
-    void HandleRects(n58cee0::Rect16 a, n58cee0::Rect16 b);                            // 0x005721b0
-    void LoadModelInternal(int handle);                                                // 0x0058a1e0
+    void ExplainBadLoad(n58cee0::ValidityBits validity, n58cee0::ValidityBits validationLevel);   // 0x005721b0
+    void LoadModelInternal(n58cee0::cLoadedModel* pModel);                             // 0x0058a1e0
     void RefreshEditor();                                                              // 0x00584070
     void RefreshAfterLoad();                                                           // 0x00582d00
     void ResetEconomy();                                                               // 0x005754c0
@@ -18983,18 +18999,46 @@ void cAppModeEditorBase_s0058_be50::HandleSimulationUpdate(float delta1, float d
 }  // namespace SP
 
 // @ 0x0058cee0
-int SP::cAppModeEditorBase_s0058_cee0::LoadModel(const n58cee0::Key16* key, n58cee0::Rect16 rect, bool asTemplate)
+bool SP::cAppModeEditorBase_s0058_cee0::LoadModel(const EA::ResourceMan::Key& key, n58cee0::ValidityBits validationLevel,
+                                                  bool bRecordAsParent)
 {
-    (void)key;
-    (void)rect;
-    (void)asTemplate;
-    return 0;
+    EA::AutoRefCount<n58cee0::cLoadedModel> pModel;
+    n58cee0::ModelValidity modelValidity;
+    if (n58cee0::LoadEditorModel(key, &pModel, &modelValidity)) {
+        if (n58cee0::IsValid(modelValidity, validationLevel)) {
+            mbLoadFlagB1 = false;
+            mbLoadFlagB2 = true;
+            mbLoaded = n58cee0::GetCreatorType(key) == 1;
+            LoadModelInternal(pModel);
+            if (bRecordAsParent) {
+                if (mbKeepModelKey)
+                    mParentModelKey = key;
+                else
+                    mParentModelKey = EA::ResourceMan::Key(0, 0, 0);
+                mModelStartTime = ((n58cee0::cSPUIMainWin*)n58cee0::WindowManager()->GetMainWindow())->NonIdleSeconds();
+            }
+            GetCameraContext()->RefreshTerrainBinding();
+            ((Cam*)GetCameraContext())->UpdatePitch();
+            RefreshEditor();
+            return true;
+        } else {
+            modelValidity = n58cee0::ModelValidity();
+            modelValidity.set(26);
+            ExplainBadLoad(modelValidity, n58cee0::ModelValidity().set(26));
+            return false;
+        }
+    } else {
+        modelValidity = n58cee0::ModelValidity();
+        modelValidity.set(26);
+        ExplainBadLoad(modelValidity, n58cee0::ModelValidity().set(26));
+    }
+    return false;
 }
 
 // @ 0x0058d1c0
 void SP::cAppModeEditorBase_s0058_cee0::NewModel(bool randomBackground)
 {
-    struct R4 : n58cee0::Rect16 { R4(unsigned a, unsigned b, unsigned c, unsigned e) { d[0] = a; d[1] = b; d[2] = c; d[3] = e; } };
+    struct R4 : n58cee0::ValidityBits { R4(unsigned a, unsigned b, unsigned c, unsigned e) { d[0] = a; d[1] = b; d[2] = c; d[3] = e; } };
     struct K3 { unsigned a, b, c; K3(unsigned x, unsigned y, unsigned z) : a(x), b(y), c(z) {} };
     GetCameraContext()->RefreshTerrainBinding();
     ((Cam*)GetCameraContext())->UpdatePitch();
@@ -19002,12 +19046,12 @@ void SP::cAppModeEditorBase_s0058_cee0::NewModel(bool randomBackground)
 
     if (mpPropList != 0 && mpPropList->HasProperty(0x503d2f60)) {
         union { n58cee0::Key16 key; n58cee0::Bits128 mask; } tmp;
-        typedef int (SP::cAppModeEditorBase_s0058_cee0::*LM)(const n58cee0::Key16*, n58cee0::Rect16, bool);
+        typedef bool (SP::cAppModeEditorBase_s0058_cee0::*LM)(const EA::ResourceMan::Key&, n58cee0::ValidityBits, bool);
         const LM lm = &SP::cAppModeEditorBase_s0058_cee0::LoadModel;
         if (randomBackground == 0)
-            (this->*lm)(GetNextBackground(&tmp.key), R4(0, 0, 0, 0), false);
+            (this->*lm)(*(const EA::ResourceMan::Key*)GetNextBackground(&tmp.key), R4(0, 0, 0, 0), false);
         else
-            (this->*lm)(GetRandomBackground(&tmp.key), R4(0, 0, 0, 0), false);
+            (this->*lm)(*(const EA::ResourceMan::Key*)GetRandomBackground(&tmp.key), R4(0, 0, 0, 0), false);
         mbLoadFlagB1 = 1;
         void* skin = mSkinManager != 0 ? mSkinManager->FUN_004c49e0(1) : 0;
         if (skin != 0 &&
@@ -19038,7 +19082,7 @@ void SP::cAppModeEditorBase_s0058_cee0::NewModel(bool randomBackground)
     mbLoadFlagB4 = 0;
     ((SP::cSPEditorUI_s005d_cd80*)mpEditorUI)->UpdateUIBasedOnModelSaveability();
     *(K3*)&mParentModelKey = K3(0, 0, 0);
-    mModelStartTime = ((n58cee0::cSPUIMainWin*)n58cee0::WindowManager()->GetMainWindow())->GetMouseRefs();
+    mModelStartTime = ((n58cee0::cSPUIMainWin*)n58cee0::WindowManager()->GetMainWindow())->NonIdleSeconds();
 
     if (mbReportStats) {
         float size = n58cee0::CalculateModelSize(Field<void>(this, 0x98));
@@ -22024,7 +22068,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
             mParentModelKey.groupID = 0;
         }
         IWindow_s0059_1fa0* mainWin = WindowManager_s0059_1fa0()->GetMainWindow();
-        mnModelStartTime = static_cast<cSPUIMainWin_s0059_1fa0*>(mainWin)->GetMouseRefs();
+        mnModelStartTime = static_cast<cSPUIMainWin_s0059_1fa0*>(mainWin)->NonIdleSeconds();
         return false;
     }
 
