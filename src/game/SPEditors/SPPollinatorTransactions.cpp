@@ -2139,6 +2139,14 @@ class HTTPRequest_s0061_96c0 {
  public:
   virtual ~HTTPRequest_s0061_96c0();
   int mRefCount;      // +4
+  void AddRef() { _InterlockedIncrement((volatile long*)&mRefCount); }
+  void Release() {
+    const long nRefCount = _InterlockedDecrement((volatile long*)&mRefCount);
+    if (nRefCount == 0) {
+      _InterlockedExchange((volatile long*)&mRefCount, 1);
+      delete this;
+    }
+  }
   uint32_t pad[0x362];
   RefPtr_s0061_96c0<SP::Pollen::IResponseHandler> mpHandler;  // +0xd90
   const void* mpCallbacks;                          // +0xd94
@@ -2146,7 +2154,7 @@ class HTTPRequest_s0061_96c0 {
   void SetFieldStr(const string8_s0061_96c0& name, const string8_s0061_96c0& value);  // 0x00944a10
   static bool CreateHTTPPostRequest(const char* url, HTTPMultipartFormDataPostBodyStream_s0061_96c0* body, int flags,
                                     struct HTTPRequestRef* out);  // 0x00945b20 (cdecl)
-  static bool CreateHTTPGetRequest(const char* url, void* pResponseStream, struct HTTPRequestRef* out);  // 0x00944450 (cdecl)
+  static bool CreateHTTPGetRequest(const char* url, void* pResponseStream, HTTPRequest_s0061_96c0** ppRequest);  // 0x00944450 (cdecl)
 };
 }
 }
@@ -5222,10 +5230,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPRequ
 namespace eastl { template <typename T> class basic_string_s005f_8fe0 { public: basic_string_s005f_8fe0<T>* append_sprintf(const char* fmt, ...); }; }  // 0x005f9450
 #define FUN_005f9450(q, ...) ((eastl::basic_string_s005f_8fe0<char>*)(q))->append_sprintf(__VA_ARGS__)
 namespace SP { namespace Pollen {
-// the in-memory stream a GET request writes its response body into
-struct MemoryStream_s0061_a650 {
-  MemoryStream_s0061_a650* Construct();  // 0x0093c430
-};
+typedef EA::AutoRefCount<EA::Internet::HTTPRequest_s0061_96c0> HTTPRequestPtr;
 // asks the server for the feed of one asset: the asset id goes into the request URL
 class cAssetFeedGetTransaction_s0061_96c0 : public cITransaction_s0061_96c0 {
  public:
@@ -5238,17 +5243,17 @@ bool cAssetFeedGetTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPReq
   string8_s0061_96c0 url;
   MapLookup(0x68cb17d, (String8*)&url);
   FUN_005f9450(&url, "%lld", *((const uint64_t*)((S_005507a0*)mpAssetMetadata)->f()));
-  EA::Internet::HTTPRequestRef request;
-  if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, 0, request.Reset())) return false;
-  void* const pResponseMem = operator new[](0x60, "Pollinator", 0, 0, 0, 0);
-  cServerResponse_s0061_96c0* const pResponse = pResponseMem ? ::new (pResponseMem) cServerResponse_s0061_96c0 : 0;
-  EA::RefPtr_s0061_96c0<cServerResponse_s0061_96c0> responsePtr(pResponse);
-  ((SP::Pollen::cServerResponse_s0061_4f20*)pResponse)->Open();
-  request.p->mpHandler.Set(pResponse ? &pResponse->mHandler : 0);
-  request.p->mpCallbacks = (const void*)kResponseCallbacks;
-  request.AddRef();
-  *ppRequest = request.p;
-  return true;
+  HTTPRequestPtr request;
+  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, 0, &request.mpObject)) {
+    EA::AutoRefCount<cServerResponse_s0061_96c0> response(new ("Pollinator", 0, 0, 0, 0) cServerResponse_s0061_96c0);
+    ((SP::Pollen::cServerResponse_s0061_4f20*)response.mpObject)->Open();
+    request->mpHandler.Set(response ? &response->mHandler : 0);
+    request->mpCallbacks = (const void*)kResponseCallbacks;
+    request->AddRef();
+    *ppRequest = request;
+    return true;
+  }
+  return false;
 }
 }}  // namespace SP::Pollen
 
@@ -5323,14 +5328,15 @@ bool cUserLookupTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPReque
   string8_s0061_96c0 url;
   MapLookup(0x5efa12b, (String8*)&url);
   FUN_005f9450(&url, "%llu", mUserID);
-  void* const pMemory = operator new[](8, "Pollinator", 0, 0, 0, 0);
-  MemoryStream_s0061_a650* const pStream = pMemory ? ((MemoryStream_s0061_a650*)pMemory)->Construct() : 0;
-  EA::Internet::HTTPRequestRef request;
-  if (!EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, pStream, request.Reset())) return false;
-  request.p->mpCallbacks = (const void*)kResponseCallbacks;
-  request.AddRef();
-  *ppRequest = request.p;
-  return true;
+  HTTPRequestPtr request;
+  Obj8* const pStream = new ("Pollinator", 0, 0, 0, 0) Obj8();
+  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, pStream, request.AsPPTypeParam())) {
+    request->mpCallbacks = (const void*)kResponseCallbacks;
+    request->AddRef();
+    *ppRequest = request;
+    return true;
+  }
+  return false;
 }
 }}  // namespace SP::Pollen
 
