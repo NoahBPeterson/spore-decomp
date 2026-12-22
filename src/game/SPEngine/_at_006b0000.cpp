@@ -1035,6 +1035,16 @@ void MatOwner::SetB(int a, int b)
     ((::cTransform*)this)->PreRotate((*(Matrix3_s005b_5110 const*)((Matrix3*)r)));
 }
 
+struct Vec3_006ba870 {
+    float x, y, z;
+    Vec3_006ba870() {}
+    Vec3_006ba870(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_006ba870& operator=(const Vec3_006ba870& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+inline Vec3_006ba870 Rotate_006ba870(const float* m, const Vec3_006ba870& v)
+{
+    return Vec3_006ba870(m[0] * v.x + m[3] * v.y + m[6] * v.z, m[1] * v.x + m[4] * v.y + m[7] * v.z, m[2] * v.x + m[5] * v.y + m[8] * v.z);
+}
 // @ 0x006ba870
 void XForm2::Apply(const float* other)
 {
@@ -1045,10 +1055,8 @@ void XForm2::Apply(const float* other)
         rot = *(const Matrix3*)other;
         flags = (uint16_t)(f | 2);
     }
-    float a = m4, b = m8, c = mc;
-    m4 = ((other[3] * b + other[6] * c) + other[0] * a);
-    m8 = ((other[1] * a + other[4] * b) + other[7] * c);
-    mc = ((other[2] * a + other[5] * b) + other[8] * c);
+    Vec3_006ba870& position = *(Vec3_006ba870*)&m4;
+    position = Rotate_006ba870(other, position);
     count = (uint16_t)(count + 1);
 }
 
