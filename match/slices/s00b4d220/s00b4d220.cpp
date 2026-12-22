@@ -584,26 +584,18 @@ void __cdecl FUN_00b4dee0(SpatialObject_s00b4_dee0* object, bool usePosition, Hk
 // 0x00b4dfe0  snap a position to the object's centre (when no match found for tag 6)
 // ==================================================================================================
 // @ 0x00b4dfe0
-void __cdecl FUN_00b4dfe0(char* self, char* obj, float* pos)
+// The body's translation, moved back by the rotated centre of the object's local bounds unless the body has property 6.
+void __cdecl FUN_00b4dfe0(SpatialObject_s00b4_dee0* object, Body_s00b4_dee0* body, Vec3_s00b4_dee0* out)
 {
-    char* src = (char*)ld32(obj, 0x58);
-    pos[0] = ldf(src, 0x40);
-    pos[1] = ldf(src, 0x44);
-    pos[2] = ldf(src, 0x48);
-
-    i32 key;
-    if (((HkObj*)obj)->find961(&key, 6)[0] == 0) {
-        float* b = (((HkObj*)self)->*(PMemGetVec)slotGetVec(*(u32*)self + 0x68))();
-        float c[3];
-        c[0] = (b[3] + b[0]) * g_halfF;
-        c[1] = (b[4] + b[1]) * g_halfF;
-        c[2] = (b[5] + b[2]) * g_halfF;
-        char* m = (char*)(((HkObj*)self)->*(PMemGetMatrix)slotGetMatrix(*(u32*)self + 0x30))();
-        float dst[4];
-        Obj_59aed0(dst, c, m);
-        pos[0] -= dst[0];
-        pos[1] -= dst[1];
-        pos[2] -= dst[2];
+    const Motion_s00b4_dee0* motion = body->mMotion;
+    *(int*)&out->x = *(const int*)&motion->mTranslation.x;      // copied as words
+    *(int*)&out->y = *(const int*)&motion->mTranslation.y;
+    *(int*)&out->z = *(const int*)&motion->mTranslation.z;
+    if (body->GetProperty(6).p == 0) {
+        const Vec3_s00b4_dee0 center = object->GetLocalBounds().GetCenter();
+        Vec3_s00b4_dee0 offset;
+        offset = Rotate_s00b4_dee0(center, object->GetOrientation());
+        *out -= offset;
     }
 }
 
