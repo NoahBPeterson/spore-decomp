@@ -8026,12 +8026,11 @@ int __cdecl EraseRefValue(RefPtrVector* vec, const RefPtr* pValue)
 {
     RefPtr* first = vec->mpBegin;
     RefPtr* last = vec->mpEnd;
-    RefCounted* target = pValue->mpObject;
     if (first != last)
     {
         do
         {
-            if (first->mpObject == target)
+            if (first->mpObject == pValue->mpObject)
                 break;
             ++first;
         } while (first != last);
@@ -8042,18 +8041,25 @@ int __cdecl EraseRefValue(RefPtrVector* vec, const RefPtr* pValue)
     {
         do
         {
-            if (first->mpObject != pValue->mpObject)
-                *newEnd++ = *first;
+            RefCounted* next = first->mpObject;
+            if (next != pValue->mpObject) {
+                RefPtr* dest = newEnd++;
+                RefCounted* old = dest->mpObject;
+                if (next != old) {
+                    if (next)
+                        next->AddRef();
+                    dest->mpObject = next;
+                    if (old)
+                        old->Release();
+                }
+            }
             ++first;
         } while (first != last);
-
-        if (newEnd != last)
-        {
-            vec->erase(newEnd, last);
-            return (int)(last - newEnd);
-        }
     }
-    return 0;
+    if (newEnd == last)
+        return 0;
+    vec->erase(newEnd, last);
+    return (int)(last - newEnd);
 }
 
   // holds a Vector3 (memberwise copy)
