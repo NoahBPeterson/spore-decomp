@@ -160,3 +160,4 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?ClearQueued@QueuedBlender_s00a0_0980@@QAEXXZ  00a00980  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a009e0@@YAIPAUQueuedBlender_s00a0_0980@@@Z  00a009e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a01050@QueuedBlender_s00a0_0980@@QAEXI@Z  00a01050  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a04590@@YAXPAUcAnimatingCreature_s00a0_3da0@@PAUBlendVector_s00a0_4590@@@Z  00a04590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
