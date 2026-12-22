@@ -3596,45 +3596,74 @@ uint8_t* MaterialManagerLookup::GetMaterialInstance(uint32_t key, void* param3)
     return 0;
 }
 
+// The compiled-state map, as the function below uses it.
+struct StateIDPair {
+    const uint32_t first;
+    uint32_t second;
+    StateIDPair(const uint32_t& key, const uint32_t& value) : first(key), second(value) {}
+};
+struct StateIDTable {
+    struct Node {
+        StateIDPair mValue;
+        Node* mpNext;
+    };
+    typedef TableIterator<Node> iterator;
+    uint32_t mHash;
+    Node** mpBucketArray;
+    uint32_t mnBucketCount;
+    struct insert_return_type {
+        iterator first;
+        bool second;
+        insert_return_type();
+    };
+    Node* DoFindNode(Node* node, const uint32_t& key) const
+    {
+        for (; node; node = node->mpNext) {
+            if (key == node->mValue.first)
+                return node;
+        }
+        return 0;
+    }
+    __declspec(noinline) iterator find(const uint32_t& key)                    // 0x00645ed0
+    {
+        const uint32_t n = key % mnBucketCount;
+        Node* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? iterator(node, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    __declspec(noinline) uint32_t& operator[](const uint32_t& key)             // 0x0070f9d0
+    {
+        const iterator it = find(key);
+        if (it != end())
+            return it.mpNode->mValue.second;
+        return insert(StateIDPair(key, 0)).first.mpNode->mValue.second;
+    }
+    insert_return_type insert(const StateIDPair& value) { return DoInsertValue(value, UniqueKeysTag()); }
+    insert_return_type DoInsertValue(const StateIDPair& value, UniqueKeysTag);   // 0x0070f850
+};
+
 // @ 0x00712e10
 uint32_t MaterialManagerImpl::GetIDFromCompiledState(uint32_t state, uint32_t id)
 {
-    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(gMutexParams)));
-    HashIter it;
-    mCompiledStateToIDMap.find(&it, &state);
-    uint32_t* found = it.mpNode;
-    uint32_t result;
-    if (found == (uint32_t*)mCompiledStateToIDMap.mpBuckets[mCompiledStateToIDMap.mnBuckets]) {
-        // not found: pick the next unused material id
-        MaterialEntry* e;
-        uint32_t n;
-        for (;;) {
-            n = mnNextMaterialId++;
-            uint32_t* node = (uint32_t*)mMaterialsMap.mpBuckets[n % mMaterialsMap.mnBuckets];
-            while (node) {
-                if (n == node[0])
-                    break;
-                node = (uint32_t*)node[0x4c / 4];
-            }
-            // iterator: the node, or end() (the bucket-array sentinel) when the chain ran out
-            uint32_t* endNode = (uint32_t*)mMaterialsMap.mpBuckets[mMaterialsMap.mnBuckets];
-            if (node == 0)
-                node = endNode;
-            if (node == endNode)
-                break;           // id not used yet (iterator == end)
-        }
-        e = mMaterialsMap.operator_index(&n);
-        e->mnExternalId = id;
-        *(uint8_t*)e = 1;
-        ((uint32_t*)e)[1] = state;
-        e->mnId = n;
-        *mCompiledStateToIDMap.operator_index(&state) = n;
-        result = n;
-    } else {
-        result = found[1];
+    MutexLock lock(mMutex, &gMutexParams);
+    {
+        const StateIDTable::iterator it = ((StateIDTable&)mCompiledStateToIDMap).find(state);
+        if (it != ((StateIDTable&)mCompiledStateToIDMap).end())
+            return it.mpNode->mValue.second;
     }
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
-    return result;
+    for (;;) {
+        const uint32_t newID = mnNextMaterialId++;
+        const MaterialTable::iterator found = ((MaterialTable&)mMaterialsMap).find(newID);
+        if (found == ((MaterialTable&)mMaterialsMap).end()) {
+            MaterialRecord& material = ((MaterialTable&)mMaterialsMap)[newID];
+            material.mnExternalID = id;
+            material.mnFlags = 1;
+            material.mFlags[0] = state;
+            material.mnID = newID;
+            ((StateIDTable&)mCompiledStateToIDMap)[state] = newID;
+            return newID;
+        }
+    }
 }
 
 // @ 0x00712f50
