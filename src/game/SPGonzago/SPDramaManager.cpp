@@ -79,7 +79,6 @@ namespace SP { bool GetPropertyAsInt32Array(SP::cPropertyList const*, unsigned i
 namespace SP { bool GetPropertyAsFloatArray(SP::cPropertyList const*, unsigned int, int*, float**); }  // 0x006a08b0
 struct ObstaclePoint;
 bool FUN_00d9a360(ObstaclePoint*, ObstaclePoint*);  // 0x00d9a360
-void allocator_template_helper();  // 0x00d4ebe0
 namespace SP { class cIObjectDatabaseIStream; }
 extern "C" void FUN_00cdb4c0(SP::cIObjectDatabaseIStream*, void*) throw(...);  // 0x00cdb4c0
 class cSerializer;
@@ -638,7 +637,7 @@ virtual void v14();
     virtual void  v1c();                   // +0x1c
     virtual ISerializer* v20();            // +0x20
 virtual void v24();
-virtual void v28();
+    virtual bool v28(u32 typeId, void** ppObject, int flags);  // +0x28
     virtual void v2c(void* v);             // +0x2c
 };
 struct VecMapGD { PairUR* mpBegin; PairUR* mpEnd; PairUR* mpCap; };
@@ -3514,9 +3513,72 @@ __declspec(noinline) SP::cDramaRefObj** __thiscall SP::cDramaSlotHolder::FUN_00d
     return (SP::cDramaRefObj**)ppOutSlot;
 }
 
+// eastl::vector_map<unsigned int, EA::AutoRefCount<cGameData> >: the game data of an event, by key.
+typedef EA::AutoRefCount<SP::cDramaRefObj> GameDataRef;
+struct GameDataEntry {
+    u32         first;
+    GameDataRef second;
+    GameDataEntry(const u32& key, const GameDataRef& value) : first(key), second(value) {}
+    GameDataEntry(const GameDataEntry& x) : first(x.first), second(x.second) {}
+};
+struct GameDataKeyLess {
+    bool operator()(const GameDataEntry& a, const GameDataEntry& b) const { return a.first < b.first; }
+};
+struct GameDataInsertResult {
+    GameDataEntry* first;
+    bool           second;
+    GameDataInsertResult(GameDataEntry* const& f, const bool& s) : first(f), second(s) {}
+};
+struct GameDataMap {
+    typedef GameDataEntry* iterator;
+    GameDataEntry* mpBegin;
+    GameDataEntry* mpEnd;
+    GameDataEntry* mpCapacity;
+
+    iterator begin() { return mpBegin; }
+    iterator end() { return mpEnd; }
+    iterator erase(iterator first, iterator last)
+    {
+        return (iterator)((eastl::vector_s0062_1830*)this)->erase((ControlDrawable*)first, (ControlDrawable*)last);
+    }
+    iterator insert(iterator position, const GameDataEntry& value)
+    {
+        const int n = (int)(position - mpBegin);
+        if (position != mpEnd || mpEnd == mpCapacity)
+            ((DElemVec*)this)->insert((DElem*)position, (const DElem*)&value);
+        else
+            ::new (mpEnd++) GameDataEntry(value);
+        return mpBegin + n;
+    }
+    GameDataInsertResult insert(const GameDataEntry& value)
+    {
+        const iterator itLower(eastl::lower_bound(begin(), end(), value, GameDataKeyLess()));
+        if (itLower != end() && !(value.first < itLower->first))
+            return GameDataInsertResult(itLower, false);
+        return GameDataInsertResult(insert(itLower, value), true);
+    }
+};
 // @ 0x00d4ebe0
-void __cdecl allocator_template_helper()
+void ReadSTLMapT(ISerializer* pIO, GameDataMap* pMap)
 {
+    pMap->erase(pMap->begin(), pMap->end());
+
+    int count = 0;
+    EA::IO::IStream* pStream = (EA::IO::IStream*)pIO->v20()->v18();
+    EA::IO::ReadInt32(pStream, &count, 1, 0);
+    for (u32 i = 0; i < (u32)count; ++i) {
+        GameDataRef value;
+        u32 key;
+        pStream = (EA::IO::IStream*)pIO->v20()->v18();
+        EA::IO::ReadInt32(pStream, (int*)&key, 1, 0);
+        pIO->v1c();
+        pIO->v28(0x17f243b, (void**)value.AsPPTypeParam(), 0);
+        pIO->v1c();
+        GameDataInsertResult result(pMap->insert(GameDataEntry(key, value)));
+        if (!result.second)
+            result.first->second = value;
+    }
+    pIO->v1c();
 }
 
 // @ 0x00d4edd0
