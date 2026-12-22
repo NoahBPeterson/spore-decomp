@@ -249,8 +249,6 @@ extern "C" void  FUN_006664f0(void* p);
 extern "C" void  FUN_006657f0(void* a, void* b, void* c);
 extern "C" void __fastcall FUN_00669410(void* item);   // 0x00669410 (thiscall, no stack args)
 extern int gVtA, gVtB, gVtC, gVtD, gVtE, gVtF, gVtG, gVtH;
-extern "C" void  FUN_00665000(void*, void*, void*);
-extern "C" void  FUN_00665050(void*, void*, void*);
 extern "C" char  GetPropertyAsText(void* obj, int k, void* out) throw(...);
 extern "C" char  FUN_006a0ae0(void* obj, int k, void** ptr, int* count);
 typedef void(__thiscall* FnP)(void*);
@@ -921,6 +919,19 @@ void cSPUIFeedListCategory_s0066_4c90::Dtor()
 
 
 struct AlphabeticalFeedSort {
+    static bool Less(const FeedItem* a, const FeedItem* b) {
+        if (a && b) {
+            if (a->mGroup == b->mGroup) {
+                if (a->mName && b->mName) {
+                    if (_wcsicmp(a->mName, b->mName) < 0)
+                        return true;
+                }
+                return false;
+            }
+            return a->mGroup < b->mGroup;
+        }
+        return false;
+    }
     bool operator()(const AutoRefCountT& a, const AutoRefCountT& b) const {
         FeedItem* x = a.mpObject;
         FeedItem* y = b.mpObject;
@@ -944,6 +955,8 @@ struct AlphabeticalFeedSort {
         return false;
     }
 };
+extern "C" void FUN_00665000(AutoRefCountT* first, AutoRefCountT* last, AlphabeticalFeedSort compare);  // 0x00665000 make_heap
+extern "C" void FUN_00665050(AutoRefCountT* first, AutoRefCountT* last, AlphabeticalFeedSort compare);  // 0x00665050 sort_heap
 __declspec(noinline) void swapT(AutoRefCountT& a, AutoRefCountT& b) {
     AutoRefCountT t(a);
     a = b;
@@ -954,24 +967,9 @@ __declspec(noinline) void swapT(AutoRefCountT& a, AutoRefCountT& b) {
 void adjust_heap(AutoRefCountT* first, int topPosition, int heapSize, int position,
                  AutoRefCountT value, AlphabeticalFeedSort compare)
 {
-    struct LocalCmp {
-        static bool Less(const FeedItem* a, const FeedItem* b) {
-            if (a && b) {
-                if (a->mGroup == b->mGroup) {
-                    if (a->mName && b->mName) {
-                        if (_wcsicmp(a->mName, b->mName) < 0)
-                            return true;
-                    }
-                    return false;
-                }
-                return a->mGroup < b->mGroup;
-            }
-            return false;
-        }
-    };
     int childPosition = (2 * position) + 2;
     for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
-        if (LocalCmp::Less(first[childPosition].mpObject, first[childPosition - 1].mpObject))
+        if (AlphabeticalFeedSort::Less(first[childPosition].mpObject, first[childPosition - 1].mpObject))
             --childPosition;
         {
             FeedItem* const next = first[childPosition].mpObject;
@@ -1056,28 +1054,23 @@ void VecAutoRef4::FUN_006650c0(void* pos, void* value)
 
 
 // @ 0x00665210
-void FUN_00665210(AutoRefCountT* first, AutoRefCountT* mid, AutoRefCountT* last, void* cmp)
+void partial_sort(AutoRefCountT* first, AutoRefCountT* middle, AutoRefCountT* last, AlphabeticalFeedSort compare)
 {
-    FUN_00665000(first, mid, cmp);
-    while (mid < last) {
-        void* v = *(void**)mid;
-        void* f = *(void**)first;
-        bool less = false;
-        if (v && f) {
-            int a = *(int*)((char*)v + 0xc4), b = *(int*)((char*)f + 0xc4);
-            if (a != b) less = a < b;
-            else {
-                const wchar_t* sa = *(const wchar_t**)((char*)v + 0x18);
-                const wchar_t* sb = *(const wchar_t**)((char*)f + 0x18);
-                if (sa && sb && _wcsicmp(sa, sb) < 0) less = true;
+    FUN_00665000(first, middle, compare);
+    for (AutoRefCountT* i = middle; i < last; ++i) {
+        if (AlphabeticalFeedSort::Less(i->mpObject, first->mpObject)) {
+            AutoRefCountT temp(*i);
+            FeedItem* const pNew = first->mpObject;
+            FeedItem* const pOld = i->mpObject;
+            if (pNew != pOld) {
+                if (pNew) pNew->AddRef();
+                i->mpObject = pNew;
+                if (pOld) pOld->Release();
             }
+            adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
         }
-        if (less) {
-            adjust_heap(first, 0, ((char*)mid - (char*)first) >> 2, 0, *mid, AlphabeticalFeedSort());
-        }
-        ++mid;
     }
-    FUN_00665050(first, mid, cmp);
+    FUN_00665050(first, middle, compare);
 }
 
 
