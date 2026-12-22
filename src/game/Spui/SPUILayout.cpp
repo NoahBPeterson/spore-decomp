@@ -1701,7 +1701,57 @@ static inline unsigned int ReadLayout(SerializationService *service, EA::IO::ISt
 // @ 0x00811c20
 bool cSPUILayoutObjectCollection::Reload()
 {
-    return false;   // 768-byte body not reconstructed
+    if (mService) {
+        ObjectVector savedObjects;
+        PtrVec &objects = reinterpret_cast<PtrVec &>(mObjects);
+        objects.swap(savedObjects);
+        EA::ResourceMan::Manager *manager = EA::ResourceMan::GetManager();
+        if (!manager)
+            mService->ReportError(kErrorNoResourceManager);
+        Key layout_res_key = mKey;
+        layout_res_key.mType = cSPUILayoutResource::kResourceType;
+        EA::AutoRefCount<Resource> layout_res;
+        if (manager->GetResource(layout_res_key, &layout_res.mpObject, 0, 0, 0, 0)) {
+            SP::SetCachingType(6, layout_res.mpObject);
+            cSPUILayoutResource *spui_layout_res = static_cast<cSPUILayoutResource *>(layout_res.mpObject);
+            if (spui_layout_res) {
+                if (spui_layout_res->mpTokenList) {
+                    char stream_buffer[64];
+                    LayoutMemoryStream memory_stream(stream_buffer, sizeof(stream_buffer), true, false, 0, "UTF/MemoryStream");
+                    memory_stream.SetOption(MemoryStream::kOptionResizeEnabled, 1.0f);
+                    memory_stream.AddRef();
+                    EA::XML::WriteTokenList(&memory_stream, reinterpret_cast<EA::XML::TokenNode *>(spui_layout_res->mpTokenList),
+                        2, spui_layout_res->mpTokenIOContext);
+                    memory_stream.SetPosition(0, EA::IO::kPositionTypeBegin);
+                    LayoutName res_name;
+                    reinterpret_cast<ResourceManagerNames *>(manager)->GetNameFromKey(mKey, res_name);
+                    if (!res_name.empty())
+                        mName.assign(res_name);
+                    if (ReadLayout(mService, &memory_stream, mName.c_str(), this, mSerFlags) == kSuccess) {
+                        objects.swap(savedObjects);
+                        Unload();
+                        objects.swap(savedObjects);
+                        OnLoad();
+                        return true;
+                    }
+                } else if (spui_layout_res->mpBinaryStream.mpObject) {
+                    LayoutName res_name;
+                    reinterpret_cast<ResourceManagerNames *>(manager)->GetNameFromKey(mKey, res_name);
+                    if (!res_name.empty())
+                        mName.assign(res_name);
+                    spui_layout_res->mpBinaryStream->SetPosition(0, EA::IO::kPositionTypeBegin);
+                    if (ReadLayout(mService, spui_layout_res->mpBinaryStream.get(), mName.c_str(), this, mSerFlags) == kSuccess) {
+                        objects.swap(savedObjects);
+                        Unload();
+                        objects.swap(savedObjects);
+                        OnLoad();
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x00811f20

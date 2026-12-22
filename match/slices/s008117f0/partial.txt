@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (incomplete / approximated source)
-00811c20  -  stub: placeholder body (ours 3 bytes, retail 768 bytes); needs real source; match/slices/s008117f0/s008117f0.cpp mentions this address and may hold an earlier draft. Was noted as complete: complete cSPUILayoutObjectCollection::Reload (iface +4 null guard; PtrVec +0x5c swapped with a zeroed temp; layout-root service 0x8de1a0 ([0x1667aa0]) then Report 0x999480(0x4fbd0001) on null; stack key {+0xc, 0x510a95b, +0x14} through svc vtbl[3] into out; SetCachingType 0x6ac040(6,out); if child->
