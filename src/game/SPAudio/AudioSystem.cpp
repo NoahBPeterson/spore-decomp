@@ -8911,65 +8911,39 @@ bool Sys_s00a2_8120::TryStartSound(SoundStartRecord* out, unsigned id, IConfig* 
     return true;
 }
 
+// A sound that may still be waiting for its texture: MaintainLRU asks for it once it is loaded.
+struct WaitingSound_00a28810 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void w08(); virtual void w0c();
+    virtual bool IsLoaded();                                   // +0x10
+    virtual bool GetTexture(TextureRef_s00a2_90b0* pTexture);  // +0x14
+};
+
 // @ 0x00a28810
 void Sys_s00a2_8120::MaintainLRU()
 {
-    HIter_s00a2_8120 res;
-    void** bucket = mLRUTable.mpBuckets;
-    void* node = *bucket;
-    if (!node) {
-        ++bucket;
-        while (!*bucket)
-            ++bucket;
-        node = *bucket;
-    }
-    void* last = mLRUTable.mpBuckets[mLRUTable.mnBuckets];
-    while (node != last) {
-        Snd_s00a2_8120* snd = (Snd_s00a2_8120*)((ENode_s00a2_8120*)node)->owner;
-        bool linked = false;
-        if (snd->IsPlaying()) {
-            void* layers = 0;
-            if (snd->GetLayers(&layers)) {
+    for (TextureMap_s00a2_90b0::iterator it = ((TextureMap_s00a2_90b0*)&mLRUTable)->begin(), itEnd = ((TextureMap_s00a2_90b0*)&mLRUTable)->end(); it != itEnd;) {
+        WaitingSound_00a28810* const sound = (WaitingSound_00a28810*)it.mpNode->mValue.second.mpObject;
+        bool done = false;
+        if (sound->IsLoaded()) {
+            TextureRef_s00a2_90b0 tex;
+            if (sound->GetTexture(&tex)) {
                 if (mTexEnabled) {
-                    void** act = mActiveTable.mpBuckets;
-                    HIter_s00a2_8120 it;
-                    T4Find(&mActiveTable, &it, (char*)layers + 8);
-                    void* expected = act[mActiveTable.mnBuckets];
-                    if (*(void**)it.node == expected) {
-                        mLRUBytes += *(int*)((char*)layers + 0x18);
-                        Key4_s00a2_8120 pair;
-                        pair.a = *(unsigned*)((char*)layers + 8);
-                        pair.b = *(unsigned*)((char*)layers + 0xc);
-                        pair.c = *(unsigned*)((char*)layers + 0x10);
-                        pair.d = (unsigned)layers;
-                        ((SndA*)layers)->AddRef();
-                        HIter_s00a2_8120 it2;
-                        mActiveTable.T4Insert2(&it2, &pair, 0);
-                        if (layers)
-                            ((SndA*)layers)->Release();
-                        mLRUIterNode = mActiveTable.mpBuckets[mActiveTable.mnBuckets];
-                        mLRUIterBucket = &mActiveTable.mpBuckets[mActiveTable.mnBuckets];
+                    if (((TextureMap_s00a2_90b0*)&mActiveTable)->find(tex.mpObject->key) == ((TextureMap_s00a2_90b0*)&mActiveTable)->end()) {
+                        const int size = tex.mpObject->size;
+                        mLRUBytes += size;
+                        ((TextureMap_s00a2_90b0*)&mActiveTable)->insert(TextureMap_s00a2_90b0::value_type(tex.mpObject->key, tex));
+                        *(TextureMap_s00a2_90b0::iterator*)&mLRUIterNode = ((TextureMap_s00a2_90b0*)&mActiveTable)->end();
                     }
                 }
-                linked = true;
+                done = true;
             }
         }
-        if (linked) {
-            HIter_s00a2_8120 erased;
-            mLRUTable.PairErase(&erased, node, bucket);
-            res.node = erased.node;
-            res.bucket = erased.bucket;
-            node = res.node;
-            bucket = res.bucket;
-        } else {
-            node = ((ENode_s00a2_8120*)node)->next;
-            if (!node) {
-                ++bucket;
-                while (!*bucket)
-                    ++bucket;
-                node = *bucket;
-            }
-        }
+        if (done)
+            it = ((TextureMap_s00a2_90b0*)&mLRUTable)->erase(it);
+        else
+            it.increment();
     }
 }
 
