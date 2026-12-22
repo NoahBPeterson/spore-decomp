@@ -1379,8 +1379,13 @@ struct MoppCell
     int           field38;     // +0x38
     int           field3c;     // +0x3c
     int           field40;     // +0x40
-    int           lo[3];       // +0x44
-    int           out[3];      // +0x50
+    union {
+        struct {
+            int lo[3];       // +0x44 lower quantized bounds
+            int out[3];      // +0x50 upper quantized bounds
+        };
+        int bounds[6];       // contiguous lower and upper bounds
+    };
 
     void FUN_0111cdb0(MoppNode* child);                     // 0x0111cdb0
     void FUN_0111d2b0(MoppNode* child, float* origin);      // 0x0111d2b0
@@ -6682,20 +6687,18 @@ int MoppCompiler::FUN_0111d560(MoppNode* node, MoppCell* build, MoppCell* in)
 // @ 0x0111d7f0
 void MoppCompiler::FUN_0111d7f0(MoppCell* src, MoppCell* above)
 {
-    for (int axis = 0; axis < 3; ++axis) {
-        float width = src->span[axis].floatHi - src->span[axis].floatLo;
-        float minimum = minCell;
-        float limit = (float)(1 << above->cellShift) / sat;
-        if (!(limit > minimum))
-            limit = minimum;
-
-        float value = scan[axis];
-        if (width < value && !(limit < value))
-            limit = value;
-
-        int amount = FUN_0120ad30(sat * limit);
-        src->out[axis] = above->span[axis].hi + amount + 1;
-        src->lo[axis] = above->span[axis].lo - amount;
+    float* scan = this->scan;
+    int* out = src->bounds + 3;
+    for (int i = 0; i < 3; ++i) {
+        float width = src->span[i].floatHi - src->span[i].floatLo;
+        float minimum = this->minCell;
+        float limit = (float)(1 << above->cellShift) / this->sat;
+        if (!(limit > minimum)) limit = minimum;
+        float value = scan[i];
+        if (width < value && !(limit < value)) limit = value;
+        int amount = FUN_0120ad30(this->sat * limit);
+        out[i] = above->span[i].hi + amount + 1;
+        out[i - 3] = above->span[i].lo - amount;
     }
 }
 
