@@ -66,3 +66,4 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@GrobWarAttackEvent@@QAEHAAUUniverseAction@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01014220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@PirateRaidPlunder@@UAEHPAVcPlanetRecord@SP@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01014540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@GrobTeaseRaidEvent@@QAEHAAUUniverseAction@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  010143d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@GenericDisaster@@QAEHAAUUniverseAction@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01010650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
