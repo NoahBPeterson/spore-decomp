@@ -8098,39 +8098,79 @@ void cTS142::FUN_00f9c0d0(int face, void* renderStats)
     }
 }
 
+// The transform handed to the viewer (size 0x38): flags, change count, offset, scale and rotation.
+struct Vec3_00f9c470 {
+    float x, y, z;
+    Vec3_00f9c470() {}
+    Vec3_00f9c470(const Vec3_00f9c470& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Matrix3_00f9c470 {
+    Vec3_00f9c470 mRow[3];
+    Matrix3_00f9c470() {}
+};
+extern const Matrix3_00f9c470 gIdentity_00f9c470;   // 0x016c9f24
+inline Matrix3_00f9c470 GetIdentity_00f9c470() { return gIdentity_00f9c470; }
+struct Transform_00f9c470 {
+    int16_t mnFlags;            // +0x00
+    int16_t mnTransformCount;   // +0x02
+    Vec3_00f9c470 mOffset;            // +0x04
+    float mfScale;              // +0x10
+    Matrix3_00f9c470 mRotation;       // +0x14
+    __forceinline Transform_00f9c470() : mnFlags(0), mnTransformCount(0), mOffset((const Vec3_00f9c470&)gTerrainZeroVec), mfScale(1.0f)
+    {
+        Vec3_00f9c470 a(gIdentity_00f9c470.mRow[0]);
+        mRotation.mRow[0] = a;
+        Vec3_00f9c470 b(gIdentity_00f9c470.mRow[1]);
+        mRotation.mRow[1] = b;
+        Vec3_00f9c470 c(gIdentity_00f9c470.mRow[2]);
+        mRotation.mRow[2] = c;
+    }
+    void SetFromMatrix(const void* matrix);   // 0x006b92d0
+};
+struct ViewArgs_00f9c470 {
+    cViewerS* mpViewer;
+    int mField04;
+    int mField08;
+    int mField0c;
+};
+struct Target_00f9c470 {
+    char pad00[0x12];
+    uint8_t mFace;   // +0x12
+};
+struct Renderer_00f9c470 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void Render(int target, int first, int last, ViewArgs_00f9c470* args, int a, int b);   // +0x40
+};
+struct Scene_00f9c470 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18();
+    virtual void Update();   // +0x1c
+};
+struct App_00f9c470 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual Scene_00f9c470* GetScene();   // +0x50
+};
+extern cViewerS gFaceViewer_00f9c470;   // 0x016ca260
+
 // @ 0x00f9c470
 void __stdcall FUN_00f9c470(int param_1, int param_2)
 {
-    void* appProps = g_sAppProperties;
-    int i = 0;
-    if (param_1 == 0) {
-        void* app = SP::App();
-        void* v = ((FnV)(*(void***)app)[0x50 / 4])(app);
-        ((FnVoid)(*(void***)v)[0x1c / 4])(v);
+    void* const appProps = g_sAppProperties;
+    if (param_1 == 0)
+        ((App_00f9c470*)SP::App())->GetScene()->Update();
+    Target_00f9c470* const target = *(Target_00f9c470**)g_p16c9f5c;
+    const bool has = ((cPropList*)appProps)->GetDescription(0x8a3a24da);
+    for (int i = 0; i < 6; i++) {
+        target->mFace = (uint8_t)i;
+        gFaceViewer_00f9c470.Clear(7);
+        Transform_00f9c470 transform;
+        transform.SetFromMatrix(&g_faceRecs[i * 0x40]);
+        gFaceViewer_00f9c470.SetBasis(&transform);
+        ViewArgs_00f9c470 args = { &gFaceViewer_00f9c470, 0, 0, 0 };
+        if (has)
+            ((Renderer_00f9c470*)SP::Renderer())->Render(param_2, 0x12, 0x12, &args, 0, 0);
+        else
+            ((Renderer_00f9c470*)SP::Renderer())->Render(param_2, 5, 5, &args, 0, 0);
     }
-    int target = *g_p16c9f5c;
-    bool has = ((cPropList*)appProps)->GetDescription(0x8a3a24da);
-    int p2 = param_2;
-    const uint8_t* rec = g_faceRecs;
-    do {
-        *(uint8_t*)(target + 0x12) = (uint8_t)i;
-        ((cViewerS*)0x16ca260)->Clear(7);
-        float mm[9] = { g_f24, g_f28, g_f2c, g_f30, g_f34, g_f38, g_f3c, g_f40, g_f44 };
-        Basis3 s;
-        s.flags = 0;
-        s.vec.x = gTerrainZeroVec[0]; s.vec.y = gTerrainZeroVec[1]; s.vec.z = gTerrainZeroVec[2]; s.vec.w = 1.0f;
-        memcpy(&s.mat, mm, sizeof(mm));
-        s.Normalize(rec);
-        ((cViewerS*)0x16ca260)->SetBasis(&s);
-        AppArg a;
-        a.p0 = (void*)0x16ca260; a.p1 = 0; a.p2 = 0; a.p3 = 0;
-        void* o = SP::Renderer();
-        int v7, v8;
-        if (has) { v7 = 0x12; v8 = 0x12; } else { v7 = 5; v8 = 5; }
-        ((FnCall)(*(void***)o)[0x40 / 4])(o, p2, v7, v8, &a, 0, 0);
-        rec += 0x40;
-        ++i;
-    } while ((int)rec < 0x15b14c0);
 }
 
 // @ 0x00f9c660
