@@ -237,20 +237,18 @@ void Mat4::RotateY(float a)
 // @ 0x0095ed60
 void Mat4::RotateZ(float a)
 {
-    volatile float pad[8];
-    pad[0] = a;
     if (flags < 2) flags = 2;
-    float f4 = m[4];
-    float sn = (float)sin((double)a);
-    float f1 = m[1];
-    float f9 = m[9];
-    float cs = (float)cos((double)a);
-    m[1] = f1 * cs + m[0] * sn;
-    m[0] = m[0] * cs - f1 * sn;
-    m[9] = f9 * cs + m[8] * sn;
-    m[8] = m[8] * cs - f9 * sn;
-    m[4] = f4 * cs - m[5] * sn;
-    m[5] = m[5] * cs + f4 * sn;
+    const float sn = (float)sin((double)a);
+    const float cs = (float)cos((double)a);
+    const MatrixRow r0 = ((const MatrixRow*)m)[0];
+    const MatrixRow r1 = ((const MatrixRow*)m)[1];
+    const MatrixRow r2 = ((const MatrixRow*)m)[2];
+    m[0] = r0.x * cs - r0.y * sn;
+    m[1] = r0.y * cs + r0.x * sn;
+    m[8] = r2.x * cs - r2.y * sn;
+    m[9] = r2.y * cs + r2.x * sn;
+    m[4] = r1.x * cs - r1.y * sn;
+    m[5] = r1.y * cs + r1.x * sn;
 }
 
 // @ 0x0095eeb0
