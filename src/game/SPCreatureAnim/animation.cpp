@@ -985,29 +985,30 @@ void FUN_0099cae0(float* out, const float* src, float* lenOut)
   out[0] = v[0]; out[1] = v[1]; out[2] = v[2]; out[3] = v[3];
 }
 
-// @ 0x0099cba0
-extern "C" void FUN_0099cba0(float* out, float* a, float* b) throw(...)
-{
-  float a0 = *a;
-  float b0 = *b;
-  float a1 = a[1];
-  float b1 = b[1];
-  float a2 = a[2];
-  float b2 = b[2];
-  float a3 = a[3];
-  float b3 = b[3];
-  if (((b0 * a0 + b1 * a1) + b2 * a2) + b3 * a3 < 0.0f) {
-    out[1] = a1 - b1;
-    out[2] = a2 - b2;
-    out[3] = a3 - b3;
-    *out = a0 - b0;
-    return;
-  }
-  out[1] = b1 + a1;
-  out[2] = b2 + a2;
-  out[3] = b3 + a3;
-  *out = b0 + a0;
+// Adds two rotations the short way round: subtracts the second when the two quaternions point apart.
+namespace port_0099cba0 {
+struct Quaternion {
+  float x, y, z, w;
+  __forceinline Quaternion(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+};
+__forceinline Quaternion operator-(const Quaternion& a, const Quaternion& b) {
+  return Quaternion(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
 }
+__forceinline Quaternion operator+(const Quaternion& a, const Quaternion& b) {
+  return Quaternion(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w);
+}
+__forceinline float Dot(const Quaternion& a, const Quaternion& b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+}
+
+// @ 0x0099cba0
+Quaternion __cdecl QuatAccumulate(const Quaternion& a, const Quaternion& b)
+{
+  if (Dot(a, b) < 0.0f)
+    return a - b;
+  return a + b;
+}
+}  // namespace port_0099cba0
 
 // @ 0x0099cc70
 extern "C" void FUN_0099cc70(float* out, float* a, float* b, float t) throw(...)
