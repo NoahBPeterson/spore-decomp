@@ -12896,35 +12896,50 @@ Vector3T_s0049_fbd0* FUN_4a06c0(Vector3T_s0049_fbd0* ret, cSPEditorBlock_s0049_f
     return ret;
 }
 
+// The types as SnapConnectors uses them: vectors are passed by value through the inline base copy, a vector
+// copies and assigns from the base type through its own constructor and operator=, and the socket connector is
+// read through an accessor.
+struct Vec3_s004a_0900 : Vector3T_s0049_fbd0 {
+    Vec3_s004a_0900() {}
+    Vec3_s004a_0900(const Vector3T_s0049_fbd0& v) { x = v.x; y = v.y; z = v.z; }
+    Vec3_s004a_0900& operator=(const Vector3T_s0049_fbd0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+struct SocketRef_s004a_0900 {
+    void* mpObject;
+    operator void*() const { return mpObject; }
+};
+struct BlockView_s004a_0900 : cSPEditorBlock_s0049_fbd0 {
+    void* GetSocketConnector() { return *(SocketRef_s004a_0900*)&mSocketConnector; }
+};
+void* FindConnector_s004a_0900(cSPEditorBlock_s0049_fbd0* block, void* p2, Vector3T_s0049_fbd0 a, Vector3T_s0049_fbd0 b, Vector3T_s0049_fbd0* out);   // 0x004a3dc0
+Vector3T_s0049_fbd0 Sub_s004a_0900(const Vector3T_s0049_fbd0& a, const Vector3T_s0049_fbd0& b); // 0x0041db10
+
 // @ 0x004a0900
+// Looks for a connector to snap the block to. When one is found (and it is not the socket the block already
+// uses) the block is attached and *out gets the block's position less the snap offset; with the same socket
+// *out gets the default vector. Without a connector a block with flag 12 is detached. Returns whether one
+// was found. The local names give retail's stack slots: the unoptimized build orders locals by a hash of
+// their names.
 namespace SP { namespace EditorUtils {
 bool SnapConnectors(cSPEditorBlock_s0049_fbd0* block, void* p2, cSPVector3_s0049_fbd0 a, cSPVector3_s0049_fbd0 b, Vector3T_s0049_fbd0* out)
 {
-    cSPEditorModel_s0049_fbd0* model = block->mEditorModel;
-    bool result = false;
-    Vector3T_s0049_fbd0 pos;
-    pos.x = block->mPosition.x; pos.y = block->mPosition.y; pos.z = block->mPosition.z;
-    Vector3T_s0049_fbd0 off;
-    void* hit = FUN_4a3dc0(block, p2, a, b, &off);
-    if (hit == 0) {
-        if (block->mFlags.test(0xc)) {
-            FUN_4a1070(block);
-            return result;
-        }
-    }
-    if (hit != 0) {
-        result = true;
-        void* sock = block->mSocketConnector;
-        if (hit != sock) {
-            FUN_4a29a0(block, p2, hit);
-            Vector3T_s0049_fbd0 tmp;
-            Vector3T_s0049_fbd0* r = FUN_41db10(&tmp, &block->mPosition, &off);
-            *out = *r;
+    cSPEditorModel_s0049_fbd0* pModel = block->mEditorModel;
+    bool snapped = false;
+    Vec3_s004a_0900 oldPos(block->mPosition);
+    Vector3T_s0049_fbd0 delta;
+    void* connector = FindConnector_s004a_0900(block, p2, a, b, &delta);
+    if (connector == 0 && block->mFlags.test(0xc)) {
+        FUN_4a1070(block);
+    } else if (connector != 0) {
+        snapped = true;
+        if (connector != ((BlockView_s004a_0900*)block)->GetSocketConnector()) {
+            FUN_4a29a0(block, p2, connector);
+            *(Vec3_s004a_0900*)out = Sub_s004a_0900(block->mPosition, delta);
         } else {
             *(PodVec*)out = g_vec015d64d8;
         }
     }
-    return result;
+    return snapped;
 }
 }}  // namespace SP::EditorUtils
 

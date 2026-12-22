@@ -252,3 +252,4 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetPickData@cSPEditorHandleDeform_s0048_0320@SP@@QAEXXZ  00480cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?RepinBlocks@EditorUtils@SP@@YAXPAU?$vector@UTrackerRecord@@@@@Z  0049ce40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49cb90@EditorUtils@SP@@YAXPAU?$vector@UTrackerRecord@@@@@Z  0049cb90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SnapConnectors@EditorUtils@SP@@YA_NPAUcSPEditorBlock_s0049_fbd0@@PAXUcSPVector3_s0049_fbd0@@2PAUVector3T_s0049_fbd0@@@Z  004a0900  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
