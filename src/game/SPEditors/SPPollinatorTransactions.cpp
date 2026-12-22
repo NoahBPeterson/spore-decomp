@@ -4500,19 +4500,22 @@ bool cYouTubeAuthenticationTransaction_s0061_8150::ConstructRequest(void** ppReq
   if (body) {
     AsyncRequest* async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
     ((EA::IO::GraphicsFactoryAsyncRequest*)async)->SetProperty(1, 1.0f);
-    if (body->AddField("Email", mUsername.mpBegin) &&
-        body->AddField("Passwd", mPassword.mpBegin) &&
-        body->AddField("service", "youtube") &&
-        body->AddField("source", mSource.mpBegin)) {
-      string8_s0061_8150 url;
-      MapLookup((unsigned)&gYouTubeAuthURL, (String8*)&url);
-      ReqPtr req;
-      if (CreateHTTPPostRequest(url.mpBegin, body.mpObject, async, &req)) {
-        _InterlockedExchangeAdd(&req.mpObject->mRefCount, 1);
-        req.mpObject->mCallbackVtbl = 0x015206f0;
-        *ppRequest = req.mpObject;
-        return true;
-      }
+    const char* const s0 = mUsername.mpBegin;
+    if (!body->AddField("Email", s0)) return false;
+    const char* const s1 = mPassword.mpBegin;
+    if (!body->AddField("Passwd", s1)) return false;
+    if (!body->AddField("service", "youtube")) return false;
+    const char* const s3 = mSource.mpBegin;
+    if (!body->AddField("source", s3)) return false;
+    string8_s0061_8150 url;
+    MapLookup(0x55bd0c8, (String8*)&url);
+    const char* const urlStr = url.mpBegin;
+    ReqPtr req;
+    if (CreateHTTPPostRequest(urlStr, body.mpObject, async, &req)) {
+      _InterlockedIncrement(&req.mpObject->mRefCount);
+      req.mpObject->mCallbackVtbl = (uint32_t)kVtbl15206f0;
+      *ppRequest = req.mpObject;
+      return true;
     }
   }
   return false;
