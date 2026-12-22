@@ -731,8 +731,6 @@ extern "C" void FUN_00725130(void* p);
 extern "C" void FUN_00735a90(void* p);
 extern "C" void FUN_00737ef0(void* p);
 extern "C" void FUN_00733070(int n, void* alloc);
-extern "C" void FUN_0047c800(void** srcPtr, void* begin, void* end, void* dst, void* src);
-extern "C" void FUN_00723af0(void* dst, void* end, void* src);
 extern "C" void FUN_0041eb80();
 extern "C" void FUN_007269b0(void* end, unsigned count, void* temp);
 extern "C" void FUN_00726960(void* begin, void* end);
@@ -783,14 +781,6 @@ struct ClusterVec {
     void Erase(SP::cClusterInfo* first, SP::cClusterInfo* last);  // 0x00726960
 };
 
-struct UVGenJobInfo {
-    void* mVtbl0; void* mVtbl1; int mRefCount;
-    void* mField0C; void* mField10; void* mField14; void* mField18; void* mField1C;
-    int mField20; eastl::vector_s004c_f770<eastl::Word32> mWords; void* mField34;  // +0x24 (the stand-in has a 4-byte allocator; retail's is 8)
-    void* mField38; void* mField3C; void* mField40;
-    UVGenJobInfo* Init(void* src, int mode, const eastl::Word32* p4, void* p5);
-    void Destroy();
-};
 struct UVGenJobBase0 { virtual void Slot0(); ~UVGenJobBase0() {} };
 struct UVGenJobBase1 { virtual void Slot0(); int mRefCount; ~UVGenJobBase1() {} };
 struct UVGenRefVec { void* mBegin; void* mEnd; void* mCap; int pad[3]; ~UVGenRefVec(); };
@@ -3266,29 +3256,84 @@ void FUN_00728020(SP::cMeshData* ctx, float f, int mode, void* p4)
     }
 }
 
-// @ 0x007280b0
-UVGenJobInfo* UVGenJobInfo::Init(void* src, int mode, const eastl::Word32* p4, void* p5)
+// The UV generation job's description: the triangle indices, a scale, and optional weights and transforms.
+struct UVJobCount {
+    volatile long mnValue;
+    UVJobCount(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct UVJobInterface {
+    virtual void Slot0();
+    ~UVJobInterface() {}
+};
+struct UVJobRefCounted {
+    virtual void Slot0();
+    UVJobCount mRefCount;   // +0x08
+    UVJobRefCounted() : mRefCount(0) {}
+    ~UVJobRefCounted() {}
+};
+struct IndexIter_7280b0 {
+    unsigned* mpNode;
+    IndexIter_7280b0() : mpNode(0) {}
+    IndexIter_7280b0(const IndexIter_7280b0& x) : mpNode(x.mpNode) {}
+};
+struct IndexTag_7280b0 {};
+IndexIter_7280b0 CopyIndices(const unsigned* first, const unsigned* last, unsigned* dest, IndexTag_7280b0);   // 0x0047c800
+static __forceinline unsigned* CopyIndexRange(const unsigned* first, const unsigned* last, unsigned* dest)
 {
-    int* s = (int*)src;
-    mVtbl0 = 0;
-    mVtbl1 = 0;
-    mRefCount = 0;
-    FUN_00733070((s[1] - s[0]) >> 2, (char*)src + 0xc);
-    FUN_0047c800((void**)&src, *(void**)src, ((void**)src)[1], mField0C, src);
-    mField10 = src;
-    mField20 = mode;
-    mWords.mpBegin = 0;
-    mWords.mpEnd = 0;
-    mWords.mpCapacity = 0;
-    mField38 = 0;
-    mField3C = 0;
-    mField40 = 0;
-    int count = (int)((char*)mField10 - (char*)mField0C) >> 2;
-    if (p4)
-        mWords.DoAssignFromIterator(p4, p4 + count, eastl::random_access_iterator_tag());
-    if (p5)
-        FUN_00723af0(p5, (char*)p5 + count * 0x38, src);
-    return this;
+    IndexTag_7280b0 tag;
+    const IndexIter_7280b0 i(CopyIndices(first, last, dest, tag));
+    return i.mpNode;
+}
+struct UVIndexListBase {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    int mAllocator[2];
+    UVIndexListBase(unsigned count, const int* allocator);   // 0x00733070
+};
+struct UVIndexList : UVIndexListBase {
+    UVIndexList(const UVIndexList& other) : UVIndexListBase((unsigned)(other.mpEnd - other.mpBegin), other.mAllocator)
+    {
+        mpEnd = CopyIndexRange(other.mpBegin, other.mpEnd, mpBegin);
+    }
+    ~UVIndexList();   // 0x0041eb80
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+template <typename T> struct UVJobList {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    UVJobList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~UVJobList()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    void assign(const T* first, const T* last) {
+        IndexTag_7280b0 tag;
+        DoAssign(first, last, tag);
+    }
+    void DoAssign(const T* first, const T* last, IndexTag_7280b0);   // 0x004d04f0, 0x00723af0
+};
+struct cUVJobInfo : UVJobInterface, UVJobRefCounted {
+    UVIndexList mIndices;             // +0x0c
+    float mScale;                     // +0x20
+    UVJobList<unsigned> mWeights;     // +0x24
+    UVJobList<Xform56> mTransforms;   // +0x38
+    virtual void Slot0();
+    cUVJobInfo(const UVIndexList& indices, float scale, const unsigned* weights, const Xform56* transforms, int unused);
+};
+
+// @ 0x007280b0
+cUVJobInfo::cUVJobInfo(const UVIndexList& indices, float scale, const unsigned* weights, const Xform56* transforms, int)
+    : mIndices(indices), mScale(scale)
+{
+    const int count = mIndices.size();
+    if (weights)
+        mWeights.assign(weights, weights + count);
+    if (transforms)
+        mTransforms.assign(transforms, transforms + count);
 }
 
 // @ 0x007281d0
