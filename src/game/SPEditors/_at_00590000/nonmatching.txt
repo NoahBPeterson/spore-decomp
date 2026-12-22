@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0059e490 regalloc: 208  CanAffordBlock: flag test shape (orig shr 7/test al,1), register allocation, and the ceil-to-int float idiom (orig: movss spill/reload + cvtss2si + ucomiss/cmovb) not reproduced
 00595870  0  other: moved from match/slices/s00595320/s00595320.cpp
 00595a90  378  register allocation and AutoRefCount temporaries differ
 005962e0  0  migrate: byte-exact in match/slices/s005962e0/s005962e0.cpp, not yet in src/game: ContainerWriter::WriteContents template needs the slice's ContainerWriter/HashTable stand-ins
