@@ -60,6 +60,8 @@ struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
 }; }
 struct cPackManager {  // defined in SPEngine/SPAppPackManager.cpp
     bool Init();  // 0x007db650
+    bool Shutdown();  // 0x007db8b0
+    ~cPackManager();  // 0x007a41a0
 };
 namespace SP { void SporeAlert(char const*, int, int); }  // 0x006baff0
 void NoOp();  // 0x00c2e4e0
@@ -346,26 +348,34 @@ struct cIEffectsParser {
     virtual bool Shutdown();                                       // +0x0c
     virtual void SetOption(int option, bool enable);               // +0x10
     virtual bool Option(int option);                               // +0x14
-    P4(a)
+    P1(v18) P1(v1c) P1(v20)
     virtual void ReloadEffects();                                  // +0x24
+    P4(b)
+    virtual IEffectCollection* GetDefaultCollection();             // +0x38
 };
 
 namespace AppInit {
 struct cLocaleManager {
     virtual void v00(); virtual void AddRef(); virtual void Release();
     char pad4[0x6c];
+    void ReleaseResources();                                       // 0x00695f00
+    void Shutdown();                                               // 0x00695c30
     cLocaleManager();                                              // 0x00696420
     void Init(CommandLine* cmd, const wchar_t* dir);               // 0x006964c0
 };
-struct NameMap {
-    char pad[0x40];
+struct NameMap {                    // SP::cIDGenerator
+    virtual ~NameMap();
+    char pad[0x40 - 4];
     NameMap();                                                     // 0x0068db70
 };
 struct cCommandServer {
-    P4(v) virtual void Start();                                    // +0x10
+    P1(v0) P1(v1) virtual ~cCommandServer(); P1(v3)
+    virtual void Start();                                          // +0x10
+    virtual void Shutdown();                                       // +0x14
 };
 struct cTelemetry {
     virtual void v00(); virtual void Method1();                    // +4
+    virtual void Shutdown();                                       // +8
     uint32_t pad4;
     struct RefSub { virtual void AddRef(); virtual void Release(); } mRef; // +8
     char padc[0x40 - 0xc];
@@ -378,7 +388,8 @@ struct cPropertyManager {
     virtual void AddRef(); virtual void Release();
     virtual void SetFlag(bool b);                                  // +8
     virtual void Start();                                          // +0xc
-    P4(a) virtual void v20(); virtual void v24(); virtual void v28();
+    P1(a0) virtual void Shutdown();                                // +0x14
+    P1(a2) P1(a3) virtual void v20(); virtual void v24(); virtual void v28();
     virtual bool GetPropertyList(uint32_t id, uint32_t group, void* out); // +0x2c
 };
 struct PrefsList {
@@ -412,12 +423,13 @@ struct cSaveArea {
     P4(a) P4(b) P4(c) virtual void v30();
     virtual bool Open(const Key* key, ResHolderRef* out, int a, int b, int c, int d); // +0x34
 };
-struct cPackManager {
+struct cPackManager : ::cPackManager {
     char pad[0x14];
     cPackManager();                                                // 0x00b7d170
 };
 struct InputMan {
-    virtual void v00(); virtual void AddRef();
+    virtual ~InputMan(); virtual void AddRef();
+    virtual bool Shutdown();                                       // +8
     char pad[0x37c - 4];
     InputMan();                                                    // 0x008d32f0
 };
@@ -437,6 +449,11 @@ struct AppCanvas {
 struct cGraphicsSystem {
     virtual void AddRef(); virtual void Release();
     virtual bool Start();                                          // +8
+    virtual bool Configure();                                      // +0x0c
+    P1(v10)
+    virtual bool Shutdown();                                       // +0x14
+    virtual bool UpdateManagers(uint32_t elapsedMS);               // +0x18
+    virtual bool UpdateRendering();                                // +0x1c
 };
 struct cAppStateManager {
     virtual void AddRef(); virtual void Release();
@@ -447,15 +464,22 @@ struct cConfigManager {
     virtual void AddRef(); virtual void Release();
     virtual void v08();
     virtual void Setup(CommandLine* cmd, bool needDefaults);       // +0xc
-    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool Shutdown();                                       // +0x10
+    virtual void Update(uint32_t elapsedMS);                       // +0x14
+    virtual void v18();
     virtual void SetCurrent(uint32_t id, int a);                   // +0x1c
     virtual void v20(); virtual void v24();
     virtual bool ConfigureStep();                                  // +0x28
 };
 struct SocketsManager { char pad[0x1cc]; SocketsManager(); };      // 0x0094c260
-struct SocketsGlobal { virtual void v00(); virtual void Start(); }; // +4
+struct cGarbageMan {
+    void Shutdown();                                               // 0x0068c4d0
+    ~cGarbageMan();                                                // 0x0068c4e0
+};
+struct SocketsGlobal { virtual ~SocketsGlobal(); virtual void Start(); virtual void Shutdown(); };
 struct SSLManager {
-    char pad[0x190];
+    virtual ~SSLManager();
+    char pad[0x190 - 4];
     SSLManager(void* allocator);                                   // 0x0094fc40
 };
 struct SSLFileSystemGlobal { const wchar_t* GetCAFileName(); };    // 0x007c78a0
@@ -463,13 +487,13 @@ struct SSLFileSystemGlobal { const wchar_t* GetCAFileName(); };    // 0x007c78a0
 
 void __cdecl RegisterIDGen(void*);
 void __cdecl RegisterLocaleManager(void*);
-void* __cdecl CreateCommandServer();
+AppInit::cCommandServer* __cdecl CreateCommandServer();
 void __cdecl RegisterCommandServer(void*);
 void __cdecl RegisterTelemetry(void*);
 extern "C" void __cdecl FUN_006bae50() throw(...);
 void* __cdecl CreatePropertyManager();
 void __cdecl RegisterPropertyManager(void*);
-void __cdecl SetSocketsManager(void*);
+AppInit::SocketsGlobal* __cdecl SetSocketsManager(void*);         // 0x0094cd50, returns the old manager
 AppInit::SocketsGlobal* __cdecl GetSocketsManager();
 AppInit::SSLManager* __cdecl GetSSLManager();                      // 0x0094f0d0
 extern "C" void __cdecl SetSaveAreaFlag(bool) throw(...);
@@ -624,23 +648,26 @@ struct IRefObj {
     P1(v8) P1(vc)
 };
 struct IJobMgr {
-    P1(v0)
+    virtual ~IJobMgr();
     virtual bool Start(uint32_t threadMask, void (*callback)()); // +4
-    P1(v8) P1(vc) P1(v10)
+    P1(v8) virtual void Shutdown(); P1(v10)
     virtual void* CreateThread(int flags, int a, int b);         // +0x14
 };
 struct IServer {
-    P1(v0)
+    virtual ~IServer();
     virtual void AddRef();                                       // +4
-    P1(v8) P1(vc)
+    virtual bool Shutdown(); P1(vc)
     virtual void Configure(int a, int b);                        // +0x10
 };
 struct IResMgr {
-    P1(v0)
+    virtual ~IResMgr();
     virtual void AddRef();                                       // +4
-    P4(a) P4(b) P4(c) P1(d0) P1(d1) P1(d2)
+    virtual bool Shutdown();                                     // +8
+    P1(a1) P1(a2) P1(a3) P4(b) P4(c) P1(d0) P1(d1) P1(d2)
     virtual void RegisterFactory(int a, void* factory, int b);   // +0x44
-    P4(e) P4(f) P4(g) P4(h) P1(i0) P1(i1)
+    P4(e) P4(f) P1(g0) P1(g1)
+    virtual bool FlushCache(void* database, uint32_t type);      // +0x70
+    P1(g3) P4(h) P1(i0) P1(i1)
     virtual void RegisterExtension(uint32_t typeId, const wchar_t* ext); // +0x90
 };
 struct IAsyncResMgr { virtual void AddRef(); };
@@ -816,6 +843,16 @@ struct EffectCollectionVec {         // vector<AutoRefCount<EA::Swarm::cICollect
     void push_back(const value_type& value);                       // 0x007e9350
     value_type* erase(value_type* first, value_type* last);        // 0x00e25bd0
     void clear() { erase(mpBegin, mpEnd); }
+    static value_type* copy(const value_type* first, const value_type* last, value_type* dest);   // 0x006782c0
+    static void destroy(value_type* first, value_type* last) { for (; first < last; ++first) first->~value_type(); }
+    void EraseAll()                                                // clear(), with erase() expanded
+    {
+        value_type* const first = mpBegin;
+        value_type* const last = mpEnd;
+        value_type* const newEnd = copy(last, mpEnd, first);
+        destroy(newEnd, mpEnd);
+        mpEnd -= (last - first);
+    }
 };
 struct cHTTPServer { virtual int AddRef(); virtual int Release(); };
 struct Str8 {                        // eastl::string, starting out as the shared empty string
@@ -840,23 +877,23 @@ extern uint32_t kDefaultEffectCollectionGroups[1];  // 0x0141391c
 struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate<int> {
     Canvas*  mCanvas;            // +0x10
     IServer* mMessageServer;     // +0x14
-    void*    mInputManager;      // +0x18
+    AppInit::InputMan* mInputManager;      // +0x18
     IResMgr* mResourceManager;   // +0x1c
     IAsyncResMgr* mAsyncResourceManager; // +0x20
     EA::AutoRefCount<AppInit::cLocaleManager> mLocaleManager;     // +0x24
-    void*    mIDGen;             // +0x28
+    AppInit::NameMap* mIDGen;             // +0x28
     EA::AutoRefCount<AppInit::cPropertyManager> mPropertyManager;   // +0x2c
     EA::AutoRefCount<ICheatManager> mCheatManager;      // +0x30
     EA::AutoRefCount<AppInit::cAppStateManager> mAppStateManager;   // +0x34
-    void*    mCommandServer;     // +0x38
+    AppInit::cCommandServer* mCommandServer;     // +0x38
     EA::AutoRefCount<AppInit::cConfigManager> mConfigManager;     // +0x3c
     IJobMgr* mJobManager;        // +0x40
     void*    mBaseThread;        // +0x44
     EA::AutoRefCount<AppInit::cTelemetry> mTelemetry;         // +0x48
-    void*    mPackManager;       // +0x4c
-    void*    mGarbageMan;        // +0x50
+    AppInit::cPackManager* mPackManager;       // +0x4c
+    AppInit::cGarbageMan* mGarbageMan;        // +0x50
     void*    mpDropTarget;       // +0x54
-    void*    mMainViewer;        // +0x58
+    SP::cViewer* mMainViewer;        // +0x58
     EA::AutoRefCount<AppInit::cGraphicsSystem> mGraphicsSystem;    // +0x5c
     EA::AutoRefCount<cIEffectsManager> mEffectsManager;  // +0x60
     EA::AutoRefCount<cIEffectsParser>  mEffectsParser;   // +0x64
@@ -924,6 +961,7 @@ struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate
     bool HandleMessage(uint32_t msg, void* data);           // 0x007e70b0
     bool Configure(CommandLine* cmd);                       // 0x007e7380
     bool InitGraphics(CommandLine* cmd, const char* name);  // 0x007eaa10
+    bool Shutdown();                                        // 0x007e9450
     void LoadEffectCollections();                           // 0x007e9a00
 };
 
@@ -1549,7 +1587,7 @@ bool cAppSystem::Init(CommandLine* cmd)
 
     mCommandServer = CreateCommandServer();
     RegisterCommandServer(mCommandServer);
-    ((AppInit::cCommandServer*)mCommandServer)->Start();
+    mCommandServer->Start();
 
     bool dumpTelemetry = cmd->FindSwitch(L"dumptelemetry", 0, 0, 0) != -1;
     AppInit::cTelemetry* tele = new("App", 0, 0, 0, 0) AppInit::cTelemetry();
@@ -2153,7 +2191,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
         LockToSingleCore();
     FUN_0068da90();
     NoOp();
-    void* garbageMan = FreeQueueCreate();
+    AppInit::cGarbageMan* garbageMan = (AppInit::cGarbageMan*)FreeQueueCreate();
     mGarbageMan = garbageMan;
     RegisterGarbageMan(garbageMan);
     SetFlag1630180(1);
@@ -2317,11 +2355,171 @@ void cAppSystem::SetUserDirNames(wchar_t* publicDir, wchar_t* privateDir)
     ((wstring*)&mPrivateDirName)->push_back(L'\\');
 }
 
+void SetEffectsManager(cIEffectsManager* manager);                 // 0x0067dff0
+void SetEffectsParser(cIEffectsParser* parser);                    // 0x0067e000
+namespace SP {
+void ShutdownCacheSystem(IResMgr* manager);                        // 0x006ad850
+void ShutdownAsyncStreams();                                       // 0x006b4780
+void UnregisterSaveAreas();                                        // 0x006b3610
+bool UnregisterDropTarget(void* window, void* target);             // 0x006bbb10
+void ShutdownAppEffects();                                         // 0x007cdd80
+bool RunProcess(const wchar_t* path, const wchar_t* args, int);    // 0x006bb4b0
+}
+namespace EA { namespace CallbackSystem { bool Shutdown(); } }     // 0x00929ca0
+
 // @ 0x007e9450
-void cAppSystemShutdown(void* self)
+bool cAppSystem::Shutdown()
 {
-    // 1453-byte shutdown sequence not reconstructed; see partial.txt.
-    (void)self;
+    RegisterAppSystemGlobal(0);
+
+    if (mResourceManager) {
+        for (int i = 0; i < 3; ++i)
+            mResourceManager->FlushCache(0, 0);
+        SP::ShutdownCacheSystem(mResourceManager);
+    }
+    SP::ShutdownAsyncStreams();
+
+    if (mEffectsManager) {
+        SetEffectsManager(0);
+        if (mEffectsParser)
+            mEffectsManager->RemoveCollection(mEffectsParser->GetDefaultCollection());
+        const int count = mLoadedCollections.size();
+        for (int i = 0; i < count; ++i)
+            mEffectsManager->RemoveCollection(mLoadedCollections[i]);
+        mLoadedCollections.EraseAll();
+        mEffectsManager->Shutdown();
+        mEffectsManager = 0;
+    }
+    if (mEffectsParser) {
+        SetEffectsParser(0);
+        mEffectsParser->Shutdown();
+        mEffectsParser = 0;
+    }
+    if (mGraphicsSystem) {
+        mGraphicsSystem->Shutdown();
+        mGraphicsSystem = 0;
+    }
+    if (mMainViewer) {
+        mMainViewer->Shutdown();
+        delete mMainViewer;
+        mMainViewer = 0;
+    }
+    if (mCanvas) {
+        SP::UnregisterDropTarget(((AppInit::AppCanvas*)mCanvas)->GetDropTarget(), mpDropTarget);
+        while (mLockToDeviceCount)
+            ((cIAppSystem*)this)->UnlockFromDevice();
+        RegisterCanvas(0);
+        mCanvas->Shutdown();
+        delete mCanvas;
+        mCanvas = 0;
+    }
+    if (mInputManager) {
+        SetInputManagerGlobal(0);
+        RegisterInputManager(0);
+        mInputManager->Shutdown();
+        delete mInputManager;
+        mInputManager = 0;
+    }
+    if (mPackManager) {
+        mPackManager->Shutdown();
+        RegisterPackManager(0);
+        delete mPackManager;
+        mPackManager = 0;
+    }
+    if (mConfigManager) {
+        RegisterConfigManager(0);
+        mConfigManager->Shutdown();
+        mConfigManager = 0;
+    }
+    SP::UnregisterSaveAreas();
+    if (mLocaleManager)
+        mLocaleManager->ReleaseResources();
+    if (mResourceManager) {
+        SetResourceManagerGlobal(0);
+        RegisterResourceManager(0);
+        mResourceManager->Shutdown();
+        delete mResourceManager;
+        mResourceManager = 0;
+    }
+    RegisterPreferences(0);
+    mPreferences = 0;
+    if (mPropertyManager) {
+        RegisterPropertyManager(0);
+        mPropertyManager->Shutdown();
+        mPropertyManager = 0;
+    }
+    if (mTelemetry) {
+        RegisterTelemetry(0);
+        mTelemetry->Shutdown();
+        mTelemetry = 0;
+    }
+    if (mCommandServer) {
+        RegisterCommandServer(0);
+        mCommandServer->Shutdown();
+        delete mCommandServer;
+        mCommandServer = 0;
+    }
+    if (mLocaleManager) {
+        RegisterLocaleManager(0);
+        mLocaleManager->Shutdown();
+        mLocaleManager = 0;
+    }
+    if (mCheatManager) {
+        RegisterCheatManager(0);
+        mCheatManager->Shutdown();
+        mCheatManager = 0;
+    }
+    if (mMessageServer) {
+        SetMessageServerGlobal(0);
+        RegisterMessageServer(0);
+        mMessageServer->Shutdown();
+        delete mMessageServer;
+        mMessageServer = 0;
+    }
+    if (mJobManager) {
+        mJobManager->Shutdown();
+        delete mJobManager;
+        mJobManager = 0;
+        RegisterJobManager(0);
+    }
+    if (mGarbageMan) {
+        mGarbageMan->Shutdown();
+        RegisterGarbageMan(0);
+        delete mGarbageMan;
+        mGarbageMan = 0;
+    }
+    EA::CallbackSystem::Shutdown();
+    if (mIDGen) {
+        RegisterIDGen(0);
+        delete mIDGen;
+        mIDGen = 0;
+    }
+    NoOp();
+    SP::ShutdownAppEffects();
+    InitPluginLibraries(0);
+    EA::SharedLibraryRegistry* plugins = &mPluginLibraries;
+    plugins->RemoveAllLibraries(true);
+    plugins->Shutdown();
+
+    if (AppInit::SocketsGlobal* sockets = SetSocketsManager(0)) {
+        sockets->Shutdown();
+        delete sockets;
+    }
+    if (AppInit::SSLManager* ssl = GetSSLManager()) {
+        ((EA::SSL::SSLManager*)ssl)->Shutdown();
+        SetSSLManagerGlobal(0);
+        delete ssl;
+    }
+
+    if (mRunMediaCenter) {
+        WStr path;
+        wchar_t windowsDir[256];
+        GetSystemPath(2, windowsDir, 0);
+        path.assignC(windowsDir);
+        path.appendRaw(L"\\ehome\\ehshell.exe");
+        SP::RunProcess(path.c_str(), L"", 0);
+    }
+    return true;
 }
 
 // a loaded effect collection: the resource object holds the collection interface at +0x14
