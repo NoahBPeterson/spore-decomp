@@ -521,11 +521,12 @@ static void canvas_objtext(t_glist* gl, int xpix, int ypix, int selected, t_binb
 // @ 0x00a4f4b0
 void canvas_obj(t_glist* gl, t_symbol, int argc, t_atom* argv)
 {
-    t_binbuf* b = binbuf_new();
     if (argc >= 2) {
+        t_binbuf* b = binbuf_new();
         EA::Audio::Eapd::binbuf_addtext(b, argc - 2, argv + 2);
         canvas_objtext(gl, atom_getint_at(0, argc, argv), atom_getint_at(1, argc, argv), 0, b);
     } else {
+        t_binbuf* b = binbuf_new();
         int xpix, ypix;
         if (argc == 1 && argv->a_type == A_SYMBOL)
             EA::Audio::Eapd::binbuf_addtext(b, 1, argv);
