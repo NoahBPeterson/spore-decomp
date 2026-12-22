@@ -6749,16 +6749,15 @@ void** __fastcall FUN_00d58510(void* self, void* /*edx*/, void* out, void* obj, 
   float dot = pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2];
   if (dot > 0.0f) {
     float* o = (float*)(*(float*(__thiscall**)(void*))(*(void***)obj + 0x2c / 4))(obj);
-    float dz = pos[2] - o[2];
     float dx = pos[0] - o[0];
     float dy = pos[1] - o[1];
-    float d2 = dz * dz + dy * dy + dx * dx;
+    float dz = pos[2] - o[2];
+    float dir[3];
+    dir[0] = dx; dir[1] = dy; dir[2] = dz;
+    float d2 = dx * dx + dy * dy + dz * dz;
     if (d2 > 0.0f) {
-      float dir[3];
-      dir[0] = dx; dir[1] = dy; dir[2] = dz;
-      float* o2 = (float*)(*(float*(__thiscall**)(void*, float*))(*(void***)obj + 0x2c / 4))(obj, dir);
-      void* pm = FUN_00b3d350();
-      ((ThisCall*)pm)->FUN_00b7f250(out, o2, dir);
+      ((ThisCall*)FUN_00b3d350())->FUN_00b7f250(out,
+          (*(float*(__thiscall**)(void*))(*(void***)obj + 0x2c / 4))(obj), dir);
       return (void**)out;
     }
   }
