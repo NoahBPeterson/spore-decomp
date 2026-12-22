@@ -5388,7 +5388,19 @@ void UpdateStream(CitizenStream_s00d98140* s, float dt)
 // ---- items of slice s00d98140 end
 
 // ---- items of slice s00d990a0 (extinguish-building tick) begin
-struct Vector3_s00d990a0 { float x, y, z; };
+struct Vector3Base_s00d990a0 {
+    float x, y, z;
+    Vector3Base_s00d990a0() {}
+    Vector3Base_s00d990a0(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+};
+struct Vector3_s00d990a0 : public Vector3Base_s00d990a0 {
+    Vector3_s00d990a0() {}
+    Vector3_s00d990a0(const Vector3_s00d990a0& v) { x = v.x; y = v.y; z = v.z; }
+    Vector3_s00d990a0(const Vector3Base_s00d990a0& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline Vector3Base_s00d990a0 operator+(const Vector3Base_s00d990a0& a, const Vector3Base_s00d990a0& b) { return Vector3Base_s00d990a0(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3Base_s00d990a0 operator*(const Vector3Base_s00d990a0& a, float b) { return Vector3Base_s00d990a0(a.x * b, a.y * b, a.z * b); }
+inline Vector3Base_s00d990a0 operator-(const Vector3Base_s00d990a0& a, const Vector3Base_s00d990a0& b) { return Vector3Base_s00d990a0(a.x - b.x, a.y - b.y, a.z - b.z); }
 struct Matrix3_s00d990a0 { float m[3][3]; };
 struct XformMsg_s00d990a0 {
     uint16_t mnFlags;       // +0x00
@@ -5397,9 +5409,11 @@ struct XformMsg_s00d990a0 {
     uint32_t mnPad10;       // +0x10
     Matrix3_s00d990a0 mMatrix;  // +0x14
     XformMsg_s00d990a0();   // 0x00434040
+    void SetTranslation(const Vector3_s00d990a0& v) { mPos = v; mnFlags |= 4; ++mnVersion; }
+    void SetRotation(const Matrix3_s00d990a0& m) { mMatrix = m; mnFlags |= 2; ++mnVersion; }
 };
-void normalized_safe_s00d990a0(Vector3_s00d990a0* pOut, const Vector3_s00d990a0* pIn);  // 0x00449c20
-void Matrix3FromQuaternion_s00d990a0(Matrix3_s00d990a0* pOut, const void* pQuat);        // 0x0059c190
+Vector3_s00d990a0 normalized_safe_s00d990a0(const Vector3_s00d990a0& v);   // 0x00449c20
+void Matrix3FromQuaternion_s00d990a0(Matrix3_s00d990a0* pOut, const cVector4& q);  // 0x0059c190
 struct IVisualEffect_s00d990a0 {
     virtual void v00(); virtual void v01();
     virtual bool Start(int32_t nFlags);                               // +0x08
@@ -5421,7 +5435,7 @@ cIEffectsManager_s00d990a0* EffectsManagerPtr_s00d990a0();            // 0x0067d
 class cPlanetModel_s00d990a0 {
   public:
     float GetWaterHeight();                                           // 0x00b7e390
-    Vector3_s00d990a0* BuildSurfaceOrientation2(Vector3_s00d990a0* pOut, const Vector3_s00d990a0* pDir, Vector3_s00d990a0* pUp);  // 0x00b7f250
+    cVector4 BuildSurfaceOrientation(const Vector3_s00d990a0& pos, const Vector3_s00d990a0& dir);  // 0x00b7f250
     Vector3_s00d990a0 DirectionToSurfacePosition(const Vector3_s00d990a0& pos);  // 0x00b815a0
     Vector3_s00d990a0 SnapToSurface(const Vector3_s00d990a0& pos);    // 0x00b81630
 };
@@ -5456,6 +5470,7 @@ class cAnimation_s00d990a0 {
 };
 class cActionSlot_s00d990a0 {
   public:
+    uint32_t GetOwnerID();                                            // 0x00fcc210 (reads +0x04)
     uint32_t mField00;                                                // +0x00
     void* mpField04;                                                  // +0x04
     uint8_t mPad08[4];
@@ -5507,68 +5522,65 @@ class cSPCreatureBase_s00d990a0 {
     cCreatureTree_s00d990a0* mFB8;                                    // +0xfb8
 };
 cSPCreatureBase_s00d990a0* AsCreature_s00d990a0(void* pObject);        // 0x00c0c380
-uint32_t SlotOwnerID_s00d990a0(cActionSlot_s00d990a0* pSlot);          // 0x00fcc210 (reads +0x04)
 void UpdateStream_s00d990a0(void* pStream, float fDelta);               // 0x00d98140
-bool HasDamage_s00d990a0(void* pCombatant);                            // 0x00d91360
+bool HasDamage_s00d990a0(cCombatant_s00d990a0* pCombatant);                            // 0x00d91360
+class cBuildingBase_s00d990a0 {
+  public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual bool IsUnavailable();                                     // +0x2c
+    uint8_t mPad04[0x11c];                                            // +0x04 .. +0x11f
+};
+class cBuilding_s00d990a0 : public cBuildingBase_s00d990a0, public cCombatant_s00d990a0 {
+};
 struct sExtinguishStep_s00d990a0 {
     uint32_t mnState;                                                 // +0x00
     uint32_t mnSlotIndex;                                             // +0x04
     uint32_t mnAnimIndex;                                             // +0x08
-    cSPCreatureBase_s00d990a0* mpCreature;                            // +0x0c
+    cBuilding_s00d990a0* mpBuilding;                                  // +0x0c
     AutoRefCount_s00d990a0<IVisualEffect_s00d990a0> mEffect;          // +0x10
 };
 
+static inline int32_t DamageState(cBuilding_s00d990a0* pBuilding) { return pBuilding->GetDamageState(); }
 // @ 0x00d990a0
-bool ExtinguishBuilding_Tick(cSPCreatureBase_s00d990a0* pCreature, void* p2, void* p3, void* p4, void* p5,
-                             sExtinguishStep_s00d990a0* pStep, void* p7, float fDelta)
+bool ExtinguishBuilding_Tick(void* pAgent, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, void* pBlock, void* pDBlock, float dt)
 {
-    if (pStep->mpCreature->IsUnavailable())
-        return false;
-    if (pStep->mpCreature->mCombatant.GetDamageState() == 2)
+    cSPCreatureBase_s00d990a0* pCreature = (cSPCreatureBase_s00d990a0*)pAgent;
+    sExtinguishStep_s00d990a0* pStep = (sExtinguishStep_s00d990a0*)pBlock;
+    int32_t nAnimIndex = pStep->mnAnimIndex;
+    if (pStep->mpBuilding->IsUnavailable() || DamageState(pStep->mpBuilding) == 2)
         return false;
 
     switch (pStep->mnState) {
     case 0:
         if (pCreature->mLocomotive.IsNearGoal()) {
             pStep->mnState = 1;
-            return true;
         }
         break;
 
     case 1: {
-        cActionCircle_s00d990a0* pCircle = &pCreature->mFB8->mpCircles[pStep->mnSlotIndex];
-        cActionSlot_s00d990a0* pSlot = pCircle->SlotAt(pStep->mnAnimIndex == 0);
-        cSPCreatureBase_s00d990a0* pTarget = AsCreature_s00d990a0((void*)SlotOwnerID_s00d990a0(pSlot));
+        cCreatureTree_s00d990a0* pTree = pCreature->mFB8;
+        uint32_t nOther = pStep->mnAnimIndex == 0;
+        cActionCircle_s00d990a0* pCircle = &pTree->mpCircles[pStep->mnSlotIndex];
+        cActionSlot_s00d990a0* pSlot = pCircle->SlotAt(nOther);
+        cSPCreatureBase_s00d990a0* pTarget = AsCreature_s00d990a0((void*)pSlot->GetOwnerID());
         if (pTarget != 0 && pTarget->mLocomotive.IsNearGoal()) {
             pStep->mnState = 2;
-            pCreature->PlayAnimation(pStep->mnAnimIndex * 3 + 0x5305141, 1, -1);
+            pCreature->PlayAnimation(nAnimIndex * 3 + 0x5305141, 1, -1);
             if (pStep->mnAnimIndex == 0) {
                 if (EffectsManagerPtr_s00d990a0()->CreateVisualEffect(0x3b2cc158, 0,
                                                                      pStep->mEffect.AsPPTypeParam())) {
                     cActionCircle_s00d990a0* pSource = &pCreature->mFB8->mpCircles[pStep->mnSlotIndex];
                     cActionSlot_s00d990a0* pOne = pSource->SlotAt(1);
                     cActionSlot_s00d990a0* pZero = pSource->SlotAt(0);
-                    Vector3_s00d990a0 mid;
-                    mid.x = (pZero->mPos.x + pOne->mPos.x) * 0.5f;
-                    mid.y = (pZero->mPos.y + pOne->mPos.y) * 0.5f;
-                    mid.z = (pZero->mPos.z + pOne->mPos.z) * 0.5f;
-                    Vector3_s00d990a0 delta;
-                    delta.x = pSource->mPos.x - mid.x;
-                    delta.y = pSource->mPos.y - mid.y;
-                    delta.z = pSource->mPos.z - mid.z;
-                    Vector3_s00d990a0 dir;
-                    normalized_safe_s00d990a0(&dir, &delta);
+                    Vector3_s00d990a0 vPumpPosition = (pZero->mPos + pOne->mPos) * 0.5f;
+                    Vector3_s00d990a0 vToCenter = normalized_safe_s00d990a0(pSource->mPos - vPumpPosition);
                     XformMsg_s00d990a0 xf;
-                    xf.mnFlags |= 4;
-                    xf.mnVersion += 1;
-                    xf.mPos = mid;
-                    Vector3_s00d990a0 up;
-                    Vector3_s00d990a0* pQuat = PlanetModel_s00d990a0()->BuildSurfaceOrientation2(&dir, &mid, &up);
-                    Matrix3_s00d990a0 mtx;
-                    Matrix3FromQuaternion_s00d990a0(&mtx, pQuat);
-                    xf.mMatrix = mtx;
-                    xf.mnFlags |= 2;
-                    xf.mnVersion += 1;
+                    xf.SetTranslation(vPumpPosition);
+                    Matrix3_s00d990a0 m;
+                    Matrix3FromQuaternion_s00d990a0(&m, PlanetModel_s00d990a0()->BuildSurfaceOrientation(vPumpPosition, vToCenter));
+                    xf.SetRotation(m);
                     pStep->mEffect.mpObject->SetTransform(&xf);
                     pStep->mEffect.mpObject->Start(0);
                 }
@@ -5580,24 +5592,20 @@ bool ExtinguishBuilding_Tick(cSPCreatureBase_s00d990a0* pCreature, void* p2, voi
     case 2:
         if (pCreature->AnimationFinished(0)) {
             pStep->mnState = 3;
-            pCreature->PlayAnimation(pStep->mnAnimIndex * 3 + 0x5305142, 1, -1);
-            return true;
+            pCreature->PlayAnimation(nAnimIndex * 3 + 0x5305142, 1, -1);
         }
         break;
 
     case 3:
         if (pStep->mnAnimIndex == 0)
-            UpdateStream_s00d990a0(pStep, fDelta);
+            UpdateStream_s00d990a0(pStep, dt);
         if (pCreature->AnimationFinished(0)) {
-            cCombatant_s00d990a0* pCombatant =
-                pStep->mpCreature ? &pStep->mpCreature->mCombatant : (cCombatant_s00d990a0*)0;
-            if (HasDamage_s00d990a0(pCombatant)) {
-                pCreature->PlayAnimation(pStep->mnAnimIndex * 3 + 0x5305142, 1, -1);
+            if (HasDamage_s00d990a0(pStep->mpBuilding)) {
+                pCreature->PlayAnimation(nAnimIndex * 3 + 0x5305142, 1, -1);
             } else {
                 pStep->mnState = 4;
-                pCreature->PlayAnimation(pStep->mnAnimIndex * 3 + 0x5305143, 1, -1);
+                pCreature->PlayAnimation(nAnimIndex * 3 + 0x5305143, 1, -1);
             }
-            return true;
         }
         break;
 
