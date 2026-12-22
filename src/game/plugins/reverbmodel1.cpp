@@ -238,6 +238,36 @@ struct Reverb_01139f20 {
     char mPad434[5];
     unsigned char mnCombs;           // +0x439
 };
+
+// Declarations the functions below use (from _at_01130000.cpp).
+void NoOp();
+
+namespace rw {
+namespace audio {
+namespace core {
+class DelayLine_s0113_99e0 { public:
+    int  Init(int a, int b, int size);   // 0x0114d7b0  thiscall, ret 0xc
+    void FUN_0114d730();                 // 0x0114d730  ctor
+    void FUN_0114d770();                 // 0x0114d770  Release
+    void FUN_0114d9d0(int);              // 0x0114d9d0  Reset, ret 4
+    int  FUN_0114d840(int);              // 0x0114d840  Resize, ret 4
+};
+}}}
+
+namespace rw {
+namespace audio {
+namespace core {
+// @ 0x01139eb0
+void RevObj::F_eb0()
+{
+    void* p = this;
+    for (int i = 5; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x2b4 + i * 0x3c))->FUN_0114d770();
+    NoOp();
+    for (int i = 2; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x88 + i * 0x3c))->FUN_0114d770();
+    *(void**)p = (void*)0x14bc0fc;
+}
+}}}
+
 // @ 0x01139f20
 namespace rw { namespace audio { namespace core {
 static inline float GetDecay_01139f20(float delay, float gain)
@@ -320,6 +350,7 @@ struct ReverbModel_01139fe0 {
     void SetLatency();                                      // 0x01139f20
 };
 }}}
+#include <string.h>
 #include "sse_helpers.h"
 // @ 0x01139fe0
 namespace rw { namespace audio { namespace core {

@@ -11,3 +11,4 @@
 00756280 397 SP::Map/vector element append (FUN_0071ddc0/FUN_0071dd80 region slot); complete, not byte-exact (EH frame + register allocation)  [equiv: WEAK 183 valid, 51.7% cov, 0 mismatches] flags: /O2 /MD /Gy /EHsc /TP
 007559a0  668  FUN_007559a0: complete; texture gather + vtable dispatch (slot 0x44 / 0x20) + FUN_006b4b60; equiv: FAIL (fault: invalid read at eip 00755d49)
 00756030  548  FUN_00756030: complete; property-key scan (0xf9efbb+i) + secondary dispatch; equiv: FAIL (fault: invalid read at eip 00755d49)
+00756a20 174 regalloc: CModelRegion::FUN_00756a20; with the slot in its own local and real smart pointers the size is exact; eax/ecx are swapped at the StartModelBakeTask call (6 lines left); swap and reg directives did not close it. Earlier note: CModelRegion::FUN_00756a20 lock/job-step; complete, not byte-exact (EH frame + mSlot in ebp vs local)  [equiv: PASS 269 valid, 67.0% cov] flags: /O2 /MD /Gy /EHsc /TP /GS-

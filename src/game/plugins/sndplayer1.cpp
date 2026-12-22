@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "rw/audio/core/PlugIn.h"
 #include "rw/audio/core/PlugInDescRunTime.h"
+#include <math.h>
 #include <string.h>
 #include "rw/audio/core/DecoderRegistry.h"
 #include "rw/audio/core/StreamPool.h"
@@ -1499,6 +1500,17 @@ void __stdcall StreamPool_ReleaseStream(StreamDesc_s0112_dca0* desc)
     }
 }
 }}}  // namespace rw::audio::core
+
+// ---- items of slice s0113a8b0 end
+
+// @ 0x011376a0
+char __stdcall FUN_011376a0(uint8_t param_1)
+{
+    int v = param_1;
+    if (v != 4 && v != 0)
+        return 1;
+    return 0;
+}
 
 // @ 0x01137aa0
 namespace rw { namespace audio { namespace core {

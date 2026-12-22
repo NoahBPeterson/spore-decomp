@@ -10,16 +10,5 @@
 ../src/game/UTFSpore_Win32/_at_00990000.cpp  ?f@ListHead@@QAEXPAURefNode@@@Z  0099bf80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00990000.cpp  ?FUN_0099bfe0@@YANM@Z  0099bfe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00990000.cpp  ?Normalize@Vec4@@QAEPAU1@PAM@Z  0099c020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00990000.cpp  ?Find@S99c470@@QAEII@Z  0099c470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00990000.cpp  ?FUN_0099c600@@YAH_K@Z  0099c600  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00990000.cpp  ?FUN_0099c670@@YAIHHI@Z  0099c670  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00990000.cpp  ?FUN_0099c710@@YA_NHII@Z  0099c710  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00990000.cpp  ?InitChannel99@@YGXPAUS99c7b0@@HPAX@Z  0099c7b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00990000.cpp  ?FUN_0099c910@@YGXPAUS99c910Ctx@@PAEE@Z  0099c910  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00990000.cpp  ?FUN_0099c990@@YAHPADIIH@Z  0099c990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00990000.cpp  ?assign@IntrusivePtr_s0099cab0@@QAEPAU1@PAX@Z  0099cab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00990000.cpp  ?Seek@FileStream_s0099cf50@@QAEXJH@Z  0099cf70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00990000.cpp  ?Tell@FileStream_s0099cf50@@QAEJXZ  0099cf90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00990000.cpp  ?Read@FileStream_s0099cf50@@QAEIPAXI@Z  0099cfb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00990000.cpp  ?Write@FileStream_s0099cf50@@QAEIPBXI@Z  0099cfe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00990000.cpp  ?Size@FileStream_s0099cf50@@QAEJXZ  0099d010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

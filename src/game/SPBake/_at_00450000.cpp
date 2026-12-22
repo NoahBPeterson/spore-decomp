@@ -102,7 +102,6 @@ struct Fr0_00453e20 {
 };
 #pragma pack(pop)
 
-
 struct D_00453e20 { void FUN_00453e20(int a4); };
 // @ 0x00453e20
 void D_00453e20::FUN_00453e20(int a4)
@@ -171,7 +170,6 @@ struct Fr0_00454330 {
 };
 #pragma pack(pop)
 
-
 struct D_00454330 { int FUN_00454330(int a4); };
 // @ 0x00454330
 int D_00454330::FUN_00454330(int a4)
@@ -215,7 +213,6 @@ struct Fr0_00454640 {
     int v_l8;
 };
 #pragma pack(pop)
-
 
 struct D_00454640 { void FUN_00454640(int a4); };
 // @ 0x00454640
@@ -286,7 +283,6 @@ struct il2c_vc1_s004549b0 {
     virtual void s1();
     virtual void s2();
 };
-
 
 // @ 0x004549b0
 extern "C" int __cdecl FUN_004549b0(int a4, int a8, int a12)
@@ -378,7 +374,6 @@ struct Fr0_00454dc0 {
 };
 #pragma pack(pop)
 
-
 struct D_00454dc0 { int FUN_00454dc0(int a4, int a8); };
 // @ 0x00454dc0
 int D_00454dc0::FUN_00454dc0(int a4, int a8)
@@ -409,8 +404,6 @@ struct il2c_vc0_s00454e90 {
     virtual void s1();
     virtual void s2();
 };
-
-
 
 struct D_00454e90 { void FUN_00454e90(int a4, int a8); };
 // @ 0x00454e90
@@ -525,7 +518,6 @@ struct C_00456360 { int FUN_00456360(unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_00456410(...);
 __forceinline bool il2c_cc_l(int a, int b) { return a < b; }
 
-
 struct D_004552e0 { int FUN_004552e0(int a4, int a8); };
 // @ 0x004552e0
 int D_004552e0::FUN_004552e0(int a4, int a8)
@@ -590,7 +582,6 @@ Iter_s004553b0* HT::Find(Iter_s004553b0* out, int* key) {
 
 struct C_004554a0 { void FUN_004554a0(unsigned int); };
 struct C_00456bb0 { void FUN_00456bb0(unsigned int); };
-
 
 struct D_004554a0 { void FUN_004554a0(int a4); };
 // @ 0x004554a0
@@ -672,7 +663,6 @@ extern "C" void __cdecl FUN_00456c10(...);
 extern "C" int __cdecl FUN_00456cb0(...);
 extern "C" void __cdecl FUN_004570f0(...);
 extern "C" void __cdecl FUN_00457170(...);
-
 
 struct D_00455fa0 { void FUN_00455fa0(int a4, int a8, int a12); };
 // @ 0x00455fa0
@@ -2025,19 +2015,6 @@ ColladaExport::ColladaExport()
 
 // ---- s0045bc20 free-list unlink -------------------------------------------
 struct FreeList { char pad[0xec]; int* next; void Unlink(int index); };
-// @ 0x0045bc20
-void FreeList::Unlink(int index)
-{
-    int prev = -1;
-    int cur = index;
-    while (cur != -1) {
-        int nxt = next[cur];
-        next[cur] = prev;
-        prev = cur;
-        cur = nxt;
-    }
-    return;
-}
 
 // ---- s0045c0f0 lifted finalize --------------------------------------------
 struct C_0045d790 { void FUN_0045d790(unsigned int); };
@@ -2053,41 +2030,6 @@ struct Fr1_0045c0f0 { int v_l264; };
 #pragma pack(pop)
 struct S16 { int m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15; };
 struct D_0045c0f0 { void FUN_0045c0f0(); };
-// @ 0x0045c0f0
-void D_0045c0f0::FUN_0045c0f0()
-{
-    Fr0_0045c0f0 fb;
-    Fr1_0045c0f0 fa;
-    ((C_0045d790*)((int)this + 276))->FUN_0045d790((unsigned int)((int)this + 256));
-    ((C_0045d790*)((int)this + 316))->FUN_0045d790((unsigned int)((int)this + 296));
-    fb.v_l12 = 0;
-    fb.v_l216 = (int)this + 276;
-    fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)fb.v_l216 + 4) - (int)*(int*)(char*)fb.v_l216) >> 6);
-    for (; (unsigned int)fb.v_l12 < (unsigned int)fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
-        fb.v_l220 = (int)(int)((fb.v_l12 << 6) + (int)*(int*)((char*)(int)this + 276));
-        fb.v_l224 = (int)(int)((fb.v_l12 << 6) + (int)*(int*)((char*)(int)this + 276));
-        fb.v_l228 = (int)(int)FUN_0045da80((unsigned int)(int)&fb.v_l84, (unsigned int)fb.v_l220);
-        *(S16*)fb.v_l224 = *(S16*)fb.v_l228;
-        fb.v_l232 = (int)(int)((fb.v_l12 << 6) + (int)*(int*)((char*)(int)this + 316));
-        fb.v_l236 = (int)(int)((fb.v_l12 << 6) + (int)*(int*)((char*)(int)this + 316));
-        fb.v_l240 = (int)(int)FUN_0045da80((unsigned int)(int)&fb.v_l148, (unsigned int)fb.v_l232);
-        *(S16*)fb.v_l236 = *(S16*)fb.v_l240;
-    }
-    fb.v_l20 = 0;
-    fb.v_l244 = (int)this + 296;
-    fb.v_l16 = (int)(int)((int)((int)*(int*)((char*)fb.v_l244 + 4) - (int)*(int*)(char*)fb.v_l244) >> 6);
-    for (; (unsigned int)fb.v_l20 < (unsigned int)fb.v_l16; fb.v_l20 = fb.v_l20 + 1) {
-        if ((int)*(int*)((char*)(int)*(int*)((char*)(int)this + 236) + fb.v_l20 * 4) >= 0) {
-            fb.v_l248 = (int)(int)((int)*(int*)((char*)(int)this + 236) + (fb.v_l20 << 2));
-            fb.v_l252 = (int)(int)((int)((int)*(int*)((char*)fb.v_l248) << 6) + (int)*(int*)((char*)(int)this + 316));
-            fb.v_l256 = (int)(int)((fb.v_l20 << 6) + (int)*(int*)((char*)(int)this + 296));
-            fb.v_l260 = (int)(int)((fb.v_l20 << 6) + (int)*(int*)((char*)(int)this + 296));
-            fa.v_l264 = (int)(int)FUN_0045daa0((unsigned int)(int)&fb.v_l212, (unsigned int)fb.v_l256, (unsigned int)fb.v_l252);
-            *(S16*)fb.v_l260 = *(S16*)fa.v_l264;
-        }
-    }
-    return;
-}
 
 // ---- s0045c350 writers ----------------------------------------------------
 #include <string.h>
@@ -2116,42 +2058,10 @@ struct DateTime_s0045c350 {
     DateTime_s0045c350(int timeFrame);
     int GetParameter(int which);
 };
-// @ 0x0045ce20
-void FormatDate(char* out, DateTime_s0045c350* t)
-{
-    Sprintf8(out, "%04d-%02d-%02dT%02d:%02d:%02dZ",
-             t->GetParameter(1), t->GetParameter(2), t->GetParameter(6),
-             t->GetParameter(8), t->GetParameter(9), t->GetParameter(10));
-    return;
-}
 struct Vec3Elem { float v[3]; inline const float& operator[](int i) const { return v[i]; } };
-// @ 0x0045ce80
-void WriteVec3Array(int out, const char* name, const float* data, unsigned int count)
-{
-    WriterFmt(out, "      <source id=\"%s\">\n        <float_array id=\"%s-array\" count=\"%d\">\n          ",
-              name, name, count * 3);
-    for (unsigned int i = 0; i < count; i = i + 1) {
-        WriterFmt(out, "%f %f %f ", ((const Vec3Elem*)data)[i][0], ((const Vec3Elem*)data)[i][1], ((const Vec3Elem*)data)[i][2]);
-    }
-    WriterFmt(out,
-        "\n        </float_array>\n        <technique_common>\n          <accessor source=\"#%s-array\" count=\"%d\" stride=\"3\">\n            <param name=\"X\" type=\"float\"/>\n            <param name=\"Y\" type=\"float\"/>\n            <param name=\"Z\" type=\"float\"/>\n          </accessor>\n        </technique_common>\n      </source>\n",
-        name, count);
-    return;
-}
+void WriteVec3Array(int out, const char* name, const float* data, unsigned int count);  // moved to SPCinematicManager.cpp
 struct Vec2Elem { float v[2]; inline const float& operator[](int i) const { return v[i]; } };
-// @ 0x0045cf40
-void WriteVec2Array(int out, const char* name, const float* data, unsigned int count)
-{
-    WriterFmt(out, "      <source id=\"%s\">\n        <float_array id=\"%s-array\" count=\"%d\">\n          ",
-              name, name, count << 1);
-    for (unsigned int i = 0; i < count; i = i + 1) {
-        WriterFmt(out, "%f %f ", ((const Vec2Elem*)data)[i][0], ((const Vec2Elem*)data)[i][1]);
-    }
-    WriterFmt(out,
-        "\n        </float_array>\n        <technique_common>\n          <accessor source=\"#%s-array\" count=\"%d\" stride=\"2\">\n            <param name=\"S\" type=\"float\"/>\n            <param name=\"T\" type=\"float\"/>\n          </accessor>\n        </technique_common>\n      </source>\n",
-        name, count);
-    return;
-}
+void WriteVec2Array(int out, const char* name, const float* data, unsigned int count);  // moved to SPCinematicManager.cpp
 // @ 0x0045cfe0
 void WriteNameArray(int out, const char* name, const int* data, unsigned int count)
 {
@@ -2176,31 +2086,6 @@ struct il2c_vc0 {
 struct C_00429300 { int FUN_00429300(); };
 struct C_0045d6f0 { void FUN_0045d6f0(); };
 struct C_0045da50 { void FUN_0045da50(unsigned int, unsigned int); };
-// @ 0x0045cd90
-extern "C" bool __cdecl FUN_0045cd90(int a4, int a8, int a12)
-{
-    int v_l8;
-    int dead_5_b[15]; int dead_4[15]; int dead_3_46[15]; int dead_2_10[15];
-    int dead_1_33[15]; int dead_0[15]; int dead_6[15]; int dead_8_39[15];
-    int dead_7[15]; int dead_10_j[15]; int dead_9[15];
-    int v_l800_18;
-    int dead_13_b[2]; int dead_12_h[15]; int dead_11[15];
-    int v_l804;
-    int dead_18_i[3];
-    int v_l828_c; int v_l824_11;
-    int dead_17[3];
-    char dead_16_d; char dead_15_i; char dead_14;
-    unsigned char v_l805;
-    ((C_0045d6f0*)(int)&v_l804)->FUN_0045d6f0();
-    v_l8 = (int)&a12;
-    ((C_0045da50*)(int)&v_l804)->FUN_0045da50((unsigned int)a8, (unsigned int)v_l8);
-    v_l8 = 0;
-    v_l824_11 = v_l800_18 - v_l804;
-    v_l828_c = v_l804;
-    v_l805 = (unsigned char)(unsigned char)((il2c_vc0*)a4)->s14(v_l828_c, v_l824_11);
-    ((C_00429300*)(int)&v_l804)->FUN_00429300();
-    return *(bool*)&v_l805;
-}
 
 // ---- s0045d2c0 writers ----------------------------------------------------
 extern "C" void* RecallocCore(void* m, unsigned int count, unsigned int size, unsigned int align, unsigned int offset, unsigned int a6, unsigned int a7);
@@ -2392,172 +2277,10 @@ struct cColladaExporter {
     bool Write(int out);
 };
 
-// @ 0x0045c350
-bool cColladaExporter::Write(int out)
-{
-    DateTime_s0045c350 v_n25(1);
-    char v_other[64];
-    unsigned int v_p36;
-    unsigned int v_n3;
-    unsigned int v_k;
-    FormatDate(v_other, &v_n25);
-    WriterFmt(out, "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<COLLADA xmlns=\"http://www.collada.org/2005/11/COLLADASchema\" version=\"1.4.1\">\n\n<asset>\n  <created>%s</created>\n  <modified>%s</modified>\n  <up_axis>Z_UP</up_axis>\n</asset>\n\n",
-              v_other, v_other);
-    WriterFmt(out, "<library_images>\n  <image id=\"diffuse-image\" name=\"diffuse\">\n    <init_from>./%ls__diffuse.tga</init_from>\n  </image>\n  <image id=\"normal-image\" name=\"normal\">\n    <init_from>./%ls__normal.tga</init_from>\n  </image>\n  <image id=\"specular-image\" name=\"specular\">\n    <init_from>./%ls__specular.tga</init_from>\n  </image>\n</library_images>\n\n",
-              mName.c_str(), mName.c_str(), mName.c_str());
-    WriterFmt(out, "<library_materials>\n  <material id=\"Asset_Material\">\n    <instance_effect url=\"#Asset-fx\"/>\n  </material>\n</library_materials>\n\n");
-    WriterFmt(out,
-        "<library_effects>\n  <effect id=\"Asset-fx\">\n    <profile_COMMON>\n"
-        "      <newparam sid=\"diffuse-surface\">\n        <surface type=\"2D\">\n          <init_from>diffuse-image</init_from>\n          <format>A8R8G8B8</format>\n        </surface>\n      </newparam>\n"
-        "      <newparam sid=\"diffuse-sampler\">\n        <sampler2D>\n          <source>diffuse-surface</source>\n          <minfilter>LINEAR_MIPMAP_LINEAR</minfilter>\n          <magfilter>LINEAR</magfilter>\n        </sampler2D>\n      </newparam>\n"
-        "      <newparam sid=\"normal-surface\">\n        <surface type=\"2D\">\n          <init_from>normal-image</init_from>\n          <format>A8R8G8B8</format>\n        </surface>\n      </newparam>\n"
-        "      <newparam sid=\"normal-sampler\">\n        <sampler2D>\n          <source>normal-surface</source>\n          <minfilter>LINEAR_MIPMAP_LINEAR</minfilter>\n          <magfilter>LINEAR</magfilter>\n        </sampler2D>\n      </newparam>\n"
-        "      <newparam sid=\"specular-surface\">\n        <surface type=\"2D\">\n          <init_from>specular-image</init_from>\n          <format>A8</format>\n        </surface>\n      </newparam>\n"
-        "      <newparam sid=\"specular-sampler\">\n        <sampler2D>\n          <source>specular-surface</source>\n          <minfilter>LINEAR_MIPMAP_LINEAR</minfilter>\n          <magfilter>LINEAR</magfilter>\n        </sampler2D>\n      </newparam>\n"
-        "      <technique sid=\"common\">\n        <phong>\n"
-        "          <emission><color>0 0 0 1</color></emission>\n"
-        "          <ambient><color>0 0 0 1</color></ambient>\n"
-        "          <diffuse><texture texture=\"diffuse-sampler\" texcoord=\"TEX0\"/></diffuse>\n"
-        "          <specular><texture texture=\"specular-sampler\" texcoord=\"TEX0\"/></specular>\n"
-        "          <shininess><float>80</float></shininess>\n"
-        "          <reflective><color>0 0 0 1</color></reflective>\n"
-        "          <reflectivity><float>0</float></reflectivity>\n"
-        "          <transparent><color>0 0 0 1</color></transparent>\n"
-        "          <transparency><float>1</float></transparency>\n"
-        "          <index_of_refraction><float>0</float></index_of_refraction>\n"
-        "        </phong>\n        <extra>\n          <technique profile=\"FCOLLADA\">\n            <bump>\n"
-        "              <texture texture=\"normal-sampler\" texcoord=\"TEX0\">\n                <extra>\n                  <technique profile=\"MAYA\">\n"
-        "                    <wrapU>1</wrapU>\n                    <wrapV>1</wrapV>\n"
-        "                    <mirrorU>0</mirrorU>\n                    <mirrorV>0</mirrorV>\n"
-        "                    <coverageU>1</coverageU>\n                    <coverageV>1</coverageV>\n"
-        "                    <translateFrameU>0</translateFrameU>\n                    <translateFrameV>0</translateFrameV>\n"
-        "                    <rotateFrame>0</rotateFrame>\n                    <stagger>0</stagger>\n                    <fast>0</fast>\n"
-        "                    <repeatU>1</repeatU>\n                    <repeatV>1</repeatV>\n"
-        "                    <offsetU>0</offsetU>\n                    <offsetV>0</offsetV>\n"
-        "                    <rotateUV>0</rotateUV>\n                    <noiseU>0</noiseU>\n                    <noiseV>0</noiseV>\n"
-        "                    <blend_mode>NONE</blend_mode>\n                  </technique>\n"
-        "                  <technique profile=\"MAX3D\">\n                    <amount>0.1</amount>\n                    <bumpInterp>1</bumpInterp>\n                  </technique>\n"
-        "                </extra>\n              </texture>\n            </bump>\n          </technique>\n        </extra>\n      </technique>\n"
-        "    </profile_COMMON>\n  </effect>\n</library_effects>\n\n");
-    WriterFmt(out, "<library_geometries>\n  <geometry id=\"mesh\" name=\"mesh\">\n    <mesh>\n", v_other, v_other);
-    WriteVec3Array(out, "position", (const float*)mPositions.data(), mPositions.size());
-    WriteVec3Array(out, "normal", (const float*)mNormals.data(), mNormals.size());
-    WriteVec2Array(out, "texcoord", (const float*)mTexCoords.data(), mTexCoords.size());
-    WriteVec3Array(out, "tangent", (const float*)mTangents.data(), mTangents.size());
-    WriteVec3Array(out, "bitangent", (const float*)mBitangents.data(), mBitangents.size());
-    WriterFmt(out, "      <vertices id=\"verts\">\n        <input semantic=\"POSITION\" source=\"#position\"/>\n      </vertices>\n      <triangles material=\"Asset_Body\" count=\"%d\">\n",
-              mPosIndices.size() / 3);
-    WriterStr(out,
-        "        <input semantic=\"VERTEX\" source=\"#verts\" offset=\"0\"/>\n"
-        "        <input semantic=\"NORMAL\" source=\"#normal\" offset=\"1\"/>\n"
-        "        <input semantic=\"TEXCOORD\" source=\"#texcoord\" offset=\"2\"/>\n"
-        "        <input semantic=\"TEXTANGENT\" source=\"#tangent\" offset=\"2\"/>\n"
-        "        <input semantic=\"TEXBINORMAL\" source=\"#bitangent\" offset=\"2\"/>\n");
-    WriterFmt(out, "        <p>\n          ");
-    for (v_p36 = 0; v_p36 + 2 < mPosIndices.size(); v_p36 += 3) {
-        WriterFmt(out, "%d %d %d %d %d %d %d %d %d ",
-                  mPosIndices[v_p36], mNormalIndices[v_p36], mTexIndices[v_p36],
-                  mPosIndices[v_p36 + 1], mNormalIndices[v_p36 + 1], mTexIndices[v_p36 + 1],
-                  mPosIndices[v_p36 + 2], mNormalIndices[v_p36 + 2], mTexIndices[v_p36 + 2]);
-    }
-    WriterStr(out, "\n        </p>\n      </triangles>\n    </mesh>\n  </geometry>\n</library_geometries>\n\n<library_controllers>\n  <controller id=\"skin\" name=\"skin\">\n    <skin source=\"#mesh\">\n");
-    WriteNameArray(out, "jointnames", (const int*)mJointNames.data(), mInvBindPoses.size());
-    WriteInvBindPose(out, "invbindpose", mInvBindPoses.data(), mInvBindPoses.size());
-    WriteWeightArray(out, "weights", mBoneWeights.data(), mBoneWeights.size() * 4);
-    WriterStr(out, "      <joints>\n        <input semantic=\"JOINT\" source=\"#jointnames\"/>\n        <input semantic=\"INV_BIND_MATRIX\" source=\"#invbindpose\"/>\n      </joints>\n");
-    WriterFmt(out, "      <vertex_weights count=\"%d\">\n", mPositions.size());
-    WriterStr(out, "        <input semantic=\"JOINT\" source=\"#jointnames\" offset=\"0\"/>\n        <input semantic=\"WEIGHT\" source=\"#weights\" offset=\"1\"/>\n        <vcount>\n          ");
-    for (v_n3 = 0; v_n3 < mBoneIndices.size(); v_n3++) {
-        if (mBoneIndices[v_n3].j[0] == -1)
-            WriterStr(out, "0 ");
-        else if (mBoneIndices[v_n3].j[1] == -1)
-            WriterStr(out, "1 ");
-        else if (mBoneIndices[v_n3].j[2] == -1)
-            WriterStr(out, "2 ");
-        else if (mBoneIndices[v_n3].j[3] == -1)
-            WriterStr(out, "3 ");
-        else
-            WriterStr(out, "4 ");
-    }
-    WriterStr(out, "\n        </vcount>\n        <v>\n          ");
-    for (v_k = 0; v_k < mBoneIndices.size(); v_k++) {
-        if (mBoneIndices[v_k].j[0] == -1)
-            WriterStr(out, " ");
-        else if (mBoneIndices[v_k].j[1] == -1)
-            WriterFmt(out, "%d %d ", mBoneIndices[v_k].j[0], v_k * 4);
-        else if (mBoneIndices[v_k].j[2] == -1)
-            WriterFmt(out, "%d %d %d %d ", mBoneIndices[v_k].j[0], v_k * 4, mBoneIndices[v_k].j[1], v_k * 4 + 1);
-        else if (mBoneIndices[v_k].j[3] == -1)
-            WriterFmt(out, "%d %d %d %d %d %d ", mBoneIndices[v_k].j[0], v_k * 4, mBoneIndices[v_k].j[1], v_k * 4 + 1,
-                      mBoneIndices[v_k].j[2], v_k * 4 + 2);
-        else
-            WriterFmt(out, "%d %d %d %d %d %d %d %d ", mBoneIndices[v_k].j[0], v_k * 4, mBoneIndices[v_k].j[1], v_k * 4 + 1,
-                      mBoneIndices[v_k].j[2], v_k * 4 + 2, mBoneIndices[v_k].j[3], v_k * 4 + 3);
-    }
-    WriterStr(out, "\n        </v>\n      </vertex_weights>\n    </skin>\n  </controller>\n</library_controllers>\n\n<library_visual_scenes>\n  <visual_scene id=\"scene\">\n    <node id=\"sroot\" type=\"JOINT\">\n");
-    WriteJointNodes(out, mJointNames.data(), mJointParents.data(), mJointXforms.data(), mJointParents.size());
-    WriterStr(out,
-        "    </node>\n    <node>\n      <instance_controller url=\"#skin\">\n        <skeleton>#sroot</skeleton>\n"
-        "        <bind_material>\n          <technique_common>\n"
-        "            <instance_material symbol=\"Asset_Body\" target=\"#Asset_Material\">\n"
-        "              <bind_vertex_input semantic=\"TEX0\" input_semantic=\"TEXCOORD\" input_set=\"0\"/>\n"
-        "            </instance_material>\n          </technique_common>\n        </bind_material>\n"
-        "      </instance_controller>\n    </node>\n  </visual_scene>\n</library_visual_scenes>\n\n"
-        "<scene>\n  <instance_visual_scene url=\"#scene\"/>\n</scene>\n\n</COLLADA>\n");
-    return true;
-}
-
-// @ 0x0045d060 (nonmatching: inverse-bind-pose array writer)
-void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int count)
-{
-    struct Mat4 { float m[4][4]; };
-    Mat4 mat;
-    float (*mp)[4] = mat.m;
-    WriterFmt(out,
-        "    <source id=\"%s\">\n      <float_array id=\"%s-array\" count=\"%d\">\n        ",
-        name, name, count * 16);
-    for (unsigned int i = 0; i < count; i = i + 1) {
-        *(Mat4*)mp = *(const Mat4*)((const char*)mats + (i << 6));
-        WriterFmt(out, "%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f ",
-                  mp[0][0], mp[1][0], mp[2][0], mp[3][0],
-                  mp[0][1], mp[1][1], mp[2][1], mp[3][1],
-                  mp[0][2], mp[1][2], mp[2][2], mp[3][2],
-                  mp[0][3], mp[1][3], mp[2][3], mp[3][3]);
-    }
-    WriterFmt(out,
-        "\n      </float_array>\n      <technique_common>\n        <accessor source=\"#%s-array\" count=\"%d\" stride=\"16\">\n          <param name=\"TRANSFORM\" type=\"float4x4\"/>\n        </accessor>\n      </technique_common>\n    </source>\n",
-        name, count);
-    return;
-}
+void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int count);  // moved to SPCinematicManager.cpp
 
 // ---- s0045d2c0 recursive node writer (nonmatching) ------------------------
 struct Matrix44_s0045d2c0 { float m[16]; Matrix44_s0045d2c0() {} };
-// @ 0x0045d3e0
-void WriteNode(int out, char** names, int* parents, Matrix44_s0045d2c0* mats,
-               unsigned int count, int parentIdx, int depth)
-{
-    Matrix44_s0045d2c0 tmp;
-    unsigned int i;
-    for (i = 0; i < count; i = i + 1) {
-        if (parents[i] != parentIdx) {
-            continue;
-        }
-        tmp = mats[i];
-        VecWriterLines(out, depth);
-        WriterFmt(out, "<node name=\"%s%d\" sid=\"%s%d\" id=\"%s%d\" type=\"JOINT\">\n",
-                  names[i], i, names[i], i, names[i], i);
-        VecWriterLines(out, depth);
-        WriterFmt(out, "  <matrix>%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f</matrix>\n",
-                  tmp.m[0], tmp.m[4], tmp.m[8], tmp.m[12],
-                  tmp.m[1], tmp.m[5], tmp.m[9], tmp.m[13],
-                  tmp.m[2], tmp.m[6], tmp.m[10], tmp.m[14],
-                  tmp.m[3], tmp.m[7], tmp.m[11], tmp.m[15]);
-        WriteNode(out, names, parents, mats, count, (int)i, depth + 1);
-        VecWriterLines(out, depth);
-        WriterStr(out, "</node>\n");
-    }
-    return;
-}
 
 // ---- s0045bc20 influence compaction (nonmatching) -------------------------
 struct Infl { int16_t j0, j1, j2, j3; };
@@ -2569,53 +2292,6 @@ struct Skel {
     Weights* weights;
     void Compact();
 };
-// @ 0x0045bc80
-void Skel::Compact()
-{
-    Infl* in = infl[0];
-    Weights* wt = weights;
-    Infl** inflp = &infl[0];
-    for (unsigned int i = 0; i < (unsigned int)(inflp[1] - inflp[0]); i = i + 1) {
-        Infl* r = &in[i];
-        Weights* w = &wt[i];
-        if (r->j3 == r->j0) {
-            w->w0 = w->w0 + w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        } else if (r->j3 == r->j1) {
-            w->w1 = w->w1 + w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        } else if (r->j3 == r->j2) {
-            w->w2 = w->w2 + w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        }
-        if (r->j2 == r->j0) {
-            w->w0 = w->w0 + w->w2;
-            r->j2 = r->j3;
-            w->w2 = w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        } else if (r->j2 == r->j1) {
-            w->w1 = w->w1 + w->w2;
-            r->j2 = r->j3;
-            w->w2 = w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        }
-        if (r->j1 == r->j0) {
-            w->w0 = w->w0 + w->w1;
-            r->j1 = r->j2;
-            w->w1 = w->w2;
-            r->j2 = r->j3;
-            w->w2 = w->w3;
-            r->j3 = (int16_t)-1;
-            w->w3 = 0;
-        }
-    }
-    return;
-}
 
 // ---- s0045d2c0 vector helpers ----------------------------------------------
 extern char g_table;                                 // first dword == 0x01667bac

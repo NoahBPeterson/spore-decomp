@@ -1443,31 +1443,9 @@ void V1240::set(Arg1240* p)
     v2(&l);
 }
 
-// @ 0x00761300
-D3 __cdecl FUN_00761300()
-{
-    D3 d;
-    *(E8_s0076*)&d.v[0] = E8_s0076(0x40, 0x10);
-    return d;
-}
+D3 __cdecl FUN_00761300();  // moved to SPGraphicsRenderWareUtils.cpp
 
-// @ 0x00761340
-D4_s0076 __cdecl FUN_00761340()
-{
-    D4_s0076 d;
-    d.v[0] = E8_s0076(0xa0, 0x10);
-    return d;
-}
-
-// @ 0x00761380
-unsigned int __cdecl FUN_00761380()
-{
-    D4_s0076 d = FUN_00761340();
-    int local[4];
-    local[0] = (int)g_alloc_s0076_1dc0->allocate(d.v[0].a, d.v[0].b, 0, 0, 0, 0, 0, 0);
-    local[1] = 0; local[2] = 0; local[3] = 0;
-    return (unsigned int)FUN_011f3c40(local);
-}
+D4_s0076 __cdecl FUN_00761340();  // moved to SPGraphicsRenderWareUtils.cpp
 
 // @ 0x00761c50
 unsigned int* __stdcall FUN_00761c50(unsigned int* out, Pair2* arr, int unused)
@@ -1483,18 +1461,6 @@ unsigned int* __stdcall FUN_00761c50(unsigned int* out, Pair2* arr, int unused)
         p++;
     } while (i < 4);
     return out;
-}
-
-// @ 0x00761cc0
-void __stdcall FUN_00761cc0(void** arr)
-{
-    unsigned int i = 0;
-    do {
-        void* p = arr[i];
-        if (p)
-            ((::MemPool*)g_alloc)->Release((int)(p));
-        i++;
-    } while (i < 4);
 }
 
 // @ 0x00761cf0
@@ -1537,128 +1503,8 @@ void __cdecl BeginThumbRenderPass()
     }
 }
 
-// @ 0x00761f90
-void __cdecl FUN_00761f90(int a, unsigned int color, int chunk)
-{
-    unsigned int saved = g_16f9200;
-    g_16fa38c |= 2;
-    g_16f9200 = 3;
-    int i1 = (int)FUN_011f1120();
-    unsigned short w = *(unsigned short*)(*(int*)(i1 + 0x40) + 0xc);
-    int i2 = (int)FUN_011f1120();
-    unsigned short h = *(unsigned short*)(*(int*)(i2 + 0x40) + 0xe);
-    unsigned int rgba = SP_ColorRGBAToU32(color);
-    (void)a;
-    float* out = 0;
-    char b[4];
-    if (FUN_006ddcc0(2, 4, (int)&out, (int)b)) {
-        float fw = (float)w;
-        float fh = (float)h;
-        float fc;
-        *(unsigned int*)&fc = rgba;
-        float dx = (g_16077c4 * g_two) / fw;
-        float dy = (g_16077c8 * g_two) / fh;
-        out[0]  = g_neg1 - dx;   out[1]  = 0.0f;      out[2]  = g_neg1 - dy;
-        out[4]  = 0.0f;          out[5]  = g_one;      out[6]  = g_one - dx;
-        out[7]  = 0.0f;          out[8]  = g_neg1 - dy;
-        out[0xc] = g_one - dx;   out[0xd] = 0.0f;      out[0xe] = g_one - dy;
-        out[0x12] = g_neg1 - dx; out[0x13] = 0.0f;     out[0x14] = g_one - dy;
-        out[0x10] = g_one;       out[0x11] = 0.0f;     out[0x16] = 0.0f;
-        out[0x17] = 0.0f;        out[10]  = g_one;     out[0xb]  = g_one;
-        out[3]  = fc;            out[9]   = fc;
-        out[0xf] = fc;           out[0x15] = fc;
-        FUN_006ddd10(3, (void*)chunk);
-    }
-    g_16fa38c |= 2;
-    g_16f9200 = saved;
-}
-
-// @ 0x00762250
-Obj62250::Obj62250(const int* src, SP::RefCountedAt8* r)
-: d(*(const O62Desc*)src), ref(r), state(-1)
-{
-}
-
-// @ 0x007622e0
-Obj62250::~Obj62250()
-{
-    SP::RefCountedAt8* held = ref.p;
-    if (held == 0) {
-        void* p = (void*)d.a[1];
-        FUN_011fb220(p);
-        ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(p));
-    }
-}
-
-// @ 0x00762380
-int Map2380::find()
-{
-    if (cached < 0) {
-        void* b = base;
-        int n = *(int*)(*(int*)((char*)b + 0x3c) + 8);
-        unsigned int* a = *(unsigned int**)((char*)b + 0x34);
-        unsigned int local = 0;
-        unsigned int* pl = &local;
-        if (n > 0) {
-            int remaining = n;
-            do {
-                unsigned int* p;
-                if (*pl < a[0]) p = &a[0]; else p = pl;
-                *pl = *p;
-                if (*pl < a[1]) p = &a[1]; else p = pl;
-                *pl = *p;
-                if (*pl < a[2]) p = &a[2]; else p = pl;
-                *pl = *p;
-                a += 4;
-            } while (--remaining != 0);
-        }
-        cached = (int)(*pl + 1);
-    }
-    return cached;
-}
-
 // By-value float triple: retail copies it with plain dword moves, one load/store pair at a time.
 struct LightVec3_7623 { float x, y, z; };
-
-// @ 0x007623f0
-extern "C" int __cdecl FUN_007623f0(LightVec3_7623 pos, LightVec3_7623 dir) throw(...)
-{
-    D3 d3 = FUN_00761300(0);
-    int local[4];
-    local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
-    local[1] = 0; local[2] = 0; local[3] = 0;
-    int o = (int)FUN_011fa2d0(local, 0);
-    // {x, y, z, x} packed as one 16-byte store at +0x20.
-    __m128 packed;
-    packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);
-    _mm_store_ps((float*)(o + 0x20), packed);
-    *(LightVec3_7623*)(o + 0x10) = dir;
-    return o;
-}
-
-// @ 0x007624c0
-extern "C" int __cdecl FUN_007624c0(LightVec3_7623 pos, LightVec3_7623 dir, float p7) throw(...)
-{
-    D3 d3 = FUN_00761300(1);
-    int local[4];
-    local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
-    local[1] = 0; local[2] = 0; local[3] = 0;
-    int o = (int)FUN_011fa2d0(local, 1);
-    // {x, y, z, x} packed as one 16-byte store at +0x30.
-    __m128 packed;
-    packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);
-    _mm_store_ps((float*)(o + 0x30), packed);
-    LightVec3_7623* __restrict direction = (LightVec3_7623*)(o + 0x10);
-    *direction = dir;
-    if (p7 > g_1538fe8b) {
-        *(float*)(o + 4) = p7;
-        *(float*)(o + 8) = 1.0f / p7;
-    } else {
-        *(float*)(o + 4) = 0.0f;
-        *(float*)(o + 8) = g_140de58b;
-    }
-    return o;
-}
 
 // @ 0x00762900
 void Map262900::insert(void* outIter, const unsigned int* payload, TrueType)

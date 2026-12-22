@@ -555,6 +555,192 @@ void ByteFixedBuf::ReleaseHeap()
     if ((mCap - mBegin) > 1) DoFree(mBegin, mCap - mBegin);
 }
 
+// @ 0x00429360
+ByteFixedBuf* ByteFixedBuf::Identity(int) { return this; }
+
+// Declarations the functions below use (from _at_00420000.cpp).
+struct RefCounted_s0042_9370 { virtual void AddRef(); virtual void Release(); };
+
+struct Block38_s0042_9370 { char d[0x38]; Block38_s0042_9370& Assign(const Block38_s0042_9370& o); };
+
+struct SmartPtr_s0042_9370 {
+    RefCounted_s0042_9370* p;
+    SmartPtr_s0042_9370& Assign(const SmartPtr_s0042_9370& o);
+};
+
+struct RcPtr_s0042_9370 {
+    RefCounted_s0042_9370* p;
+    void Assign(const RcPtr_s0042_9370& o)
+    {
+        RefCounted_s0042_9370* old; RefCounted_s0042_9370* np = o.p;
+        if (np != p) { old = p; if (np) np->AddRef(); p = np; if (old) old->Release(); }
+    }
+};
+
+struct Record_s0042_9370 {
+    Block38_s0042_9370 a; Block38_s0042_9370 b; int f70;
+    RcPtr_s0042_9370 f74; SmartPtr_s0042_9370 f78;
+    Record_s0042_9370& Assign(const Record_s0042_9370& o);
+};
+
+static inline void Nop5_s0042_9370() { volatile int d0, d1, d2, d3, d4; }
+
+// @ 0x00429370
+Record_s0042_9370& Record_s0042_9370::Assign(const Record_s0042_9370& o)
+{
+    a.Assign(o.a);
+    b.Assign(o.b);
+    f70 = o.f70;
+    f74.Assign(o.f74);
+    Nop5_s0042_9370();
+    f78.Assign(o.f78);
+    return *this;
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+inline void FreeBlock(void* p) { operator delete[](p); }
+
+void __cdecl FreeBlock(void* p);
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+inline void FreeBlock(void* p, uint32_t) { void* pBlock = p; ::FreeBlock(pBlock); }
+}}
+
+namespace mig_s00424010 {
+void __cdecl EASTL_allocator_deallocate(void* p);
+}
+
+namespace mig_s00424010 {
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+}
+
+namespace mig_s00425240 {
+extern void EASTL_allocator_deallocate(void* p);
+}
+
+namespace mig_42ab80 {
+void __cdecl AllocatorDeallocate_ab80(void* block);
+}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+inline void FreeBlock(void* p, uint32_t) { void* pBlock = p; AllocatorDeallocate_ab80(pBlock); }
+}}
+
+namespace mig_s0042cbf0 {
+extern void __cdecl EASTL_allocator_deallocate(void* p);
+}
+
+namespace mig_s0042d560 {
+void __cdecl EASTL_allocator_deallocate(void* p);
+}
+
+// @ 0x00429410
+ByteFixedBuf* ByteFixedBuf::DeletingDtor(uint32_t flags)
+{
+    if ((mCap - mBegin) > 1) DoFreeNoFixed(mBegin, mCap - mBegin);
+    if (flags & 1) FreeBlock(this);
+    return this;
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+void __cdecl EASTL_allocator_deallocate_s0042_9480(void* p) throw();
+
+struct ByteVec_s0042_9480 {
+    char* mBegin; char* mEnd; char* mCap; int pad;
+    void DoFree(char* p, int n) { if (p) { char* q = p; EASTL_allocator_deallocate_s0042_9480(q); } }
+    ~ByteVec_s0042_9480() { if ((mCap - mBegin) > 1) DoFree(mBegin, mCap - mBegin); }
+};
+
+struct Elem32Vec_s0042_9480 { uint32_t a[4]; ~Elem32Vec_s0042_9480() throw(); };
+
+struct Holder_s0042_9480 {
+    ByteVec_s0042_9480 a; ByteVec_s0042_9480 b; Elem32Vec_s0042_9480 c;
+    ~Holder_s0042_9480();
+};
+
+namespace RcVecImpl {
+struct RcObj {
+    int pad; int mnRefCount;
+    int AddRef() { return mnRefCount++ + 1; }
+    void Release();   // 0x00453540
+};
+}
+
+namespace RcVecImpl {
+struct RcPtr {
+    RcObj* p;
+    RcPtr(const RcPtr& o) : p(o.p) { if (p) p->AddRef(); }
+    ~RcPtr() { if (p) p->Release(); }
+    void Reset(RcObj* v);          // 0x0041CC60
+    RcPtr& operator=(const RcPtr& o);  // 0x004E4350
+};
+}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+inline void DoFree(RcPtr* p, uint32_t n)
+{ if (p && ((uint32_t*)p)[-1]) FreeBlock(p, n * sizeof(RcPtr)); }
+}}
+
+namespace mig_s00424010 {
+// ============================================================================= ref-counted pointers
+struct DefaultRefCounted { void Release(); };
+}
+
+namespace mig_s00424010 {
+struct RcPtr {
+    DefaultRefCounted* p;
+    RcPtr& operator=(const RcPtr& o);                                              // 0x004e4350
+};
+}
+
+namespace mig_42ab80 {
+struct RefObject_ab80 { virtual void AddRef(); virtual void Release(); };
+}
+
+namespace mig_42ab80 {
+struct RefPtr_ab80
+{
+    RefObject_ab80* mp;
+    RefPtr_ab80(const RefPtr_ab80& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    RefPtr_ab80(RefObject_ab80* p);   // 0x004535d0
+    ~RefPtr_ab80() { if (mp) mp->Release(); }
+};
+}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+inline void DoFree(RefPtr_ab80* p, uint32_t n)
+{ if (p && ((uint32_t*)p)[-1]) FreeBlock(p, n * sizeof(RefPtr_ab80)); }
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+inline void FreeBlockN(void* p, uint32_t)
+{
+    void* pBlock = p;
+    FreeBlock(pBlock);
+}
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+inline void DoFree(uint32_t* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlockN(p, n * sizeof(uint32_t));
+}
+}}
+
+// @ 0x00429480
+Holder_s0042_9480::~Holder_s0042_9480() { volatile int d0, d1, d2, d3, d4, d5, d6, d7, d8; }
+
 // @ 0x00429520
 template <> void eastl::basic_string<wchar_t>::resize(uint32_t n)
 {
@@ -638,6 +824,180 @@ wchar_t* WString_s0042_dee0::erase(wchar_t* first, wchar_t* last)
     return first;
 }
 
+// Declarations the functions below use (from _at_00420000.cpp).
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);
+
+namespace mig_s0042cbf0 {
+typedef unsigned int size_t;
+}
+
+namespace mig_s0042dee0 {
+template<int N> inline void padfn_s0042dee0() { uint32_t pad[N]; }
+}
+
+namespace mig_s0042dee0 {
+void* EASTL_Allocate(void*, size_t n, size_t align, size_t offset);
+}
+
+namespace mig_s0042dee0 {
+uint32_t* CopyRange32(uint32_t* first, uint32_t* last, uint32_t* dest);
+}
+
+namespace mig_s0042dee0 {
+struct VecBase_s0042dee0 { uint32_t pad[3]; uint32_t allocator; };
+}
+
+namespace mig_s0042dee0 {
+struct Vec2Base_s0042dee0 : VecBase_s0042dee0 { uint32_t* AllocCopy(size_t n, uint32_t* first, uint32_t* last); };
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e350
+uint32_t* Vec2Base_s0042dee0::AllocCopy(size_t n, uint32_t* first, uint32_t* last)
+{
+    uint32_t* p = n ? (uint32_t*)EASTL_Allocate(&allocator, n * 4, 2, 0) : 0;
+    padfn_s0042dee0<11>();
+    CopyRange32(first, last, p);
+    return p;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042dee0 {
+struct Elem16_s0042dee0 {
+    void Copy(const Elem16_s0042dee0& o);
+    Elem16_s0042dee0(const Elem16_s0042dee0& o) { Copy(o); }
+    uint32_t d[4];
+};
+}
+
+namespace mig_s0042dee0 {
+Elem16_s0042dee0* UninitializedCopy16(Elem16_s0042dee0* first, Elem16_s0042dee0* last, Elem16_s0042dee0* dest);
+}
+
+namespace mig_s0042dee0 {
+struct Vec16Base_s0042dee0 : VecBase_s0042dee0 { Elem16_s0042dee0* AllocCopy(size_t n, Elem16_s0042dee0* first, Elem16_s0042dee0* last); };
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e3b0
+Elem16_s0042dee0* Vec16Base_s0042dee0::AllocCopy(size_t n, Elem16_s0042dee0* first, Elem16_s0042dee0* last)
+{
+    Elem16_s0042dee0* p = n ? (Elem16_s0042dee0*)EASTL_Allocate(&allocator, n * 16, 4, 0) : 0;
+    padfn_s0042dee0<13>();
+    UninitializedCopy16(first, last, p);
+    return p;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042dee0 {
+template<class T> struct It_s0042dee0 {
+    T* p;
+    It_s0042dee0(T* q) : p(q) {}
+    T& operator*() const { return *p; }
+    It_s0042dee0& operator++() { ++p; return *this; }
+};
+}
+
+namespace mig_s0042dee0 {
+template<class T> inline bool operator!=(It_s0042dee0<T> a, It_s0042dee0<T> b) { return a.p != b.p; }
+}
+
+namespace mig_s0042dee0 {
+template<class T, int N> __forceinline It_s0042dee0<T> uninitialized_copy_impl_s0042dee0(It_s0042dee0<T> first, It_s0042dee0<T> last, It_s0042dee0<T> dest)
+{
+    It_s0042dee0<T> cur(dest);
+    for (; first != last; ++first, ++cur)
+        ::new((void*)&*cur) T(*first);
+    padfn_s0042dee0<N>();
+    return cur;
+}
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e410
+Elem16_s0042dee0* UninitializedCopy16(Elem16_s0042dee0* first, Elem16_s0042dee0* last, Elem16_s0042dee0* dest)
+{
+    const It_s0042dee0<Elem16_s0042dee0> i(uninitialized_copy_impl_s0042dee0<Elem16_s0042dee0, 1>(It_s0042dee0<Elem16_s0042dee0>(first), It_s0042dee0<Elem16_s0042dee0>(last), It_s0042dee0<Elem16_s0042dee0>(dest)));
+    Elem16_s0042dee0* unused;
+    return i.p;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s00425a80 {
+// ---------------------------------------------------------------------------
+// Vec56
+// ---------------------------------------------------------------------------
+struct Rec56 {
+    uint32_t data[14];
+    Rec56() {}
+    Rec56(const Rec56& src) throw();                      // 0x0040ce80
+    Rec56& operator=(const Rec56& src) throw();           // 0x00537dc0
+};
+}
+
+namespace mig_s00425a80 {
+Rec56* __cdecl UninitializedCopy56(Rec56* first, Rec56* last, Rec56* dest);
+}
+
+namespace mig_s0042dee0 {
+struct Elem56_s0042dee0 { Elem56_s0042dee0(const Elem56_s0042dee0& o); uint32_t d[14]; };
+}
+
+namespace mig_s0042dee0 {
+Elem56_s0042dee0* UninitializedCopy56(Elem56_s0042dee0* first, Elem56_s0042dee0* last, Elem56_s0042dee0* dest);
+}
+
+namespace mig_s0042dee0 {
+struct Vec56Base_s0042dee0 : VecBase_s0042dee0 { Elem56_s0042dee0* AllocCopy(size_t n, Elem56_s0042dee0* first, Elem56_s0042dee0* last); };
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e4b0
+Elem56_s0042dee0* Vec56Base_s0042dee0::AllocCopy(size_t n, Elem56_s0042dee0* first, Elem56_s0042dee0* last)
+{
+    Elem56_s0042dee0* p = n ? (Elem56_s0042dee0*)EASTL_Allocate(&allocator, n * 56, 4, 0) : 0;
+    padfn_s0042dee0<25>();
+    UninitializedCopy56(first, last, p);
+    return p;
+}
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e510
+Elem56_s0042dee0* UninitializedCopy56(Elem56_s0042dee0* first, Elem56_s0042dee0* last, Elem56_s0042dee0* dest)
+{
+    const It_s0042dee0<Elem56_s0042dee0> i(uninitialized_copy_impl_s0042dee0<Elem56_s0042dee0, 14>(It_s0042dee0<Elem56_s0042dee0>(first), It_s0042dee0<Elem56_s0042dee0>(last), It_s0042dee0<Elem56_s0042dee0>(dest)));
+    Elem56_s0042dee0* unused;
+    return i.p;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042dee0 {
+uint32_t* CopyRange32b(uint32_t* first, uint32_t* last, uint32_t* dest);
+}
+
+namespace mig_s0042dee0 {
+struct Vec4Base_s0042dee0 : VecBase_s0042dee0 {
+    uint32_t* AllocCopyA(size_t n, uint32_t* first, uint32_t* last);
+    uint32_t* AllocCopyB(size_t n, uint32_t* first, uint32_t* last);
+};
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e5b0
+uint32_t* Vec4Base_s0042dee0::AllocCopyB(size_t n, uint32_t* first, uint32_t* last)
+{
+    uint32_t* p = n ? (uint32_t*)EASTL_Allocate(&allocator, n * 4, 4, 0) : 0;
+    padfn_s0042dee0<17>();
+    CopyRange32b(first, last, p);
+    return p;
+}
+}
+
 // @ 0x0042e610
 void WString_s0042_dee0::reserve(size_t n)
 {
@@ -645,6 +1005,120 @@ void WString_s0042_dee0::reserve(size_t n)
     n = eastl_max(n, size) + 1;
     if (n > (size_t)(mCapEnd - mBegin))
         ((WString_s0042_f160*)this)->SetCapacity(n);
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042dee0 {
+struct Tag_s0042dee0 {};
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e680
+void UninitializedFillN56(It_s0042dee0<Elem56_s0042dee0> first, size_t n, const Elem56_s0042dee0* value, Tag_s0042dee0)
+{
+    It_s0042dee0<Elem56_s0042dee0> cur(first);
+    for (; n > 0; --n, ++cur)
+        ::new((void*)&*cur) Elem56_s0042dee0(*value);
+    padfn_s0042dee0<14>();
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042dee0 {
+struct Counted_s0042dee0 { uint32_t pad[16]; int refCount; void Release(); };
+}
+
+namespace mig_s0042dee0 {
+struct CountedRef_s0042dee0 {
+    Counted_s0042dee0* p;
+    CountedRef_s0042dee0& operator=(Counted_s0042dee0* x)
+    {
+        if (x != p) {
+            Counted_s0042dee0* old = p;
+            if (x)
+                x->refCount = x->refCount + 1;
+            p = x;
+            if (old)
+                old->Release();
+        }
+        padfn_s0042dee0<2>();
+        return *this;
+    }
+};
+}
+
+namespace mig_s0042dee0 {
+template<class R> inline R* copy_backward_impl_s0042dee0(R* first, R* last, R* dest)
+{
+    while (last != first) {
+        --last;
+        --dest;
+        *dest = (*last).p;
+    }
+    return dest;
+}
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e6e0
+CountedRef_s0042dee0* CopyBackwardCounted(CountedRef_s0042dee0* first, CountedRef_s0042dee0* last, CountedRef_s0042dee0* dest)
+{
+    const bool tag = false;
+    return copy_backward_impl_s0042dee0(first, last, dest);
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042dee0 {
+struct ThreadedObject_s0042dee0 {
+    uint32_t pad;
+    volatile long refCount;
+    void AddRef() { _InterlockedIncrement(&refCount); }
+    void Release();
+};
+}
+
+namespace mig_s0042dee0 {
+struct ThreadedRef_s0042dee0 {
+    ThreadedObject_s0042dee0* p;
+    ThreadedRef_s0042dee0(const ThreadedRef_s0042dee0& o) : p(o.p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ThreadedRef_s0042dee0& operator=(ThreadedObject_s0042dee0* x)
+    {
+        if (x != p) {
+            ThreadedObject_s0042dee0* old = p;
+            if (x)
+                _InterlockedIncrement(&x->refCount);
+            p = x;
+            if (old)
+                old->Release();
+        }
+        padfn_s0042dee0<3>();
+        return *this;
+    }
+};
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e760
+ThreadedRef_s0042dee0* CopyBackwardThreaded(ThreadedRef_s0042dee0* first, ThreadedRef_s0042dee0* last, ThreadedRef_s0042dee0* dest)
+{
+    const bool tag = false;
+    return copy_backward_impl_s0042dee0(first, last, dest);
+}
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e7e0
+void UninitializedFillNThreaded(It_s0042dee0<ThreadedRef_s0042dee0> first, size_t n, const ThreadedRef_s0042dee0* value, Tag_s0042dee0)
+{
+    It_s0042dee0<ThreadedRef_s0042dee0> cur(first);
+    for (; n > 0; --n, ++cur)
+        ::new((void*)&*cur) ThreadedRef_s0042dee0(*value);
+}
 }
 
 // @ 0x0042f360
@@ -2181,6 +2655,479 @@ void D_0045b9a0::FUN_0045b9a0()
     ((C_005156b0*)fb.v_l108)->FUN_005156b0();
     ((C_00540520_s0045b9a0*)((int)this + 16))->FUN_00540520();
     ((C_004237d0*)(int)this)->FUN_004237d0();
+    return;
+}
+
+// Declarations the functions below use (from _at_00450000.cpp).
+// ---- s0045bc20 free-list unlink -------------------------------------------
+struct FreeList { char pad[0xec]; int* next; void Unlink(int index); };
+
+// @ 0x0045bc20
+void FreeList::Unlink(int index)
+{
+    int prev = -1;
+    int cur = index;
+    while (cur != -1) {
+        int nxt = next[cur];
+        next[cur] = prev;
+        prev = cur;
+        cur = nxt;
+    }
+    return;
+}
+
+// Declarations the functions below use (from _at_00450000.cpp).
+// ---- s0045bc20 influence compaction (nonmatching) -------------------------
+struct Infl { int16_t j0, j1, j2, j3; };
+
+struct Weights { float w0, w1, w2, w3; };
+
+struct Skel {
+    char pad0[0x74];
+    Infl* infl[2];
+    char pad1[0x0c];
+    Weights* weights;
+    void Compact();
+};
+
+// @ 0x0045bc80
+void Skel::Compact()
+{
+    Infl* in = infl[0];
+    Weights* wt = weights;
+    Infl** inflp = &infl[0];
+    for (unsigned int i = 0; i < (unsigned int)(inflp[1] - inflp[0]); i = i + 1) {
+        Infl* r = &in[i];
+        Weights* w = &wt[i];
+        if (r->j3 == r->j0) {
+            w->w0 = w->w0 + w->w3;
+            r->j3 = (int16_t)-1;
+            w->w3 = 0;
+        } else if (r->j3 == r->j1) {
+            w->w1 = w->w1 + w->w3;
+            r->j3 = (int16_t)-1;
+            w->w3 = 0;
+        } else if (r->j3 == r->j2) {
+            w->w2 = w->w2 + w->w3;
+            r->j3 = (int16_t)-1;
+            w->w3 = 0;
+        }
+        if (r->j2 == r->j0) {
+            w->w0 = w->w0 + w->w2;
+            r->j2 = r->j3;
+            w->w2 = w->w3;
+            r->j3 = (int16_t)-1;
+            w->w3 = 0;
+        } else if (r->j2 == r->j1) {
+            w->w1 = w->w1 + w->w2;
+            r->j2 = r->j3;
+            w->w2 = w->w3;
+            r->j3 = (int16_t)-1;
+            w->w3 = 0;
+        }
+        if (r->j1 == r->j0) {
+            w->w0 = w->w0 + w->w1;
+            r->j1 = r->j2;
+            w->w1 = w->w2;
+            r->j2 = r->j3;
+            w->w2 = w->w3;
+            r->j3 = (int16_t)-1;
+            w->w3 = 0;
+        }
+    }
+    return;
+}
+
+// Declarations the functions below use (from _at_00450000.cpp).
+// ---- s0045c0f0 lifted finalize --------------------------------------------
+struct C_0045d790 { void FUN_0045d790(unsigned int); };
+
+extern "C" int __cdecl FUN_0045da80(...);
+
+extern "C" int __cdecl FUN_0045daa0(...);
+
+struct Fr0_0045c0f0 {
+    int v_l260, v_l256, v_l252, v_l248, v_l244, v_l240, v_l236, v_l232, v_l228, v_l224, v_l220, v_l216;
+    int v_l212[16]; int v_l148[16]; int v_l84[16];
+    int v_l20, v_l16, v_l12, v_l8;
+};
+
+struct Fr1_0045c0f0 { int v_l264; };
+
+struct S16 { int m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15; };
+
+struct D_0045c0f0 { void FUN_0045c0f0(); };
+
+int FUN_0045da80(int a, int b);
+
+// @ 0x0045c0f0
+void D_0045c0f0::FUN_0045c0f0()
+{
+    Fr0_0045c0f0 fb;
+    Fr1_0045c0f0 fa;
+    ((C_0045d790*)((int)this + 276))->FUN_0045d790((unsigned int)((int)this + 256));
+    ((C_0045d790*)((int)this + 316))->FUN_0045d790((unsigned int)((int)this + 296));
+    fb.v_l12 = 0;
+    fb.v_l216 = (int)this + 276;
+    fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)fb.v_l216 + 4) - (int)*(int*)(char*)fb.v_l216) >> 6);
+    for (; (unsigned int)fb.v_l12 < (unsigned int)fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
+        fb.v_l220 = (int)(int)((fb.v_l12 << 6) + (int)*(int*)((char*)(int)this + 276));
+        fb.v_l224 = (int)(int)((fb.v_l12 << 6) + (int)*(int*)((char*)(int)this + 276));
+        fb.v_l228 = (int)(int)FUN_0045da80((unsigned int)(int)&fb.v_l84, (unsigned int)fb.v_l220);
+        *(S16*)fb.v_l224 = *(S16*)fb.v_l228;
+        fb.v_l232 = (int)(int)((fb.v_l12 << 6) + (int)*(int*)((char*)(int)this + 316));
+        fb.v_l236 = (int)(int)((fb.v_l12 << 6) + (int)*(int*)((char*)(int)this + 316));
+        fb.v_l240 = (int)(int)FUN_0045da80((unsigned int)(int)&fb.v_l148, (unsigned int)fb.v_l232);
+        *(S16*)fb.v_l236 = *(S16*)fb.v_l240;
+    }
+    fb.v_l20 = 0;
+    fb.v_l244 = (int)this + 296;
+    fb.v_l16 = (int)(int)((int)((int)*(int*)((char*)fb.v_l244 + 4) - (int)*(int*)(char*)fb.v_l244) >> 6);
+    for (; (unsigned int)fb.v_l20 < (unsigned int)fb.v_l16; fb.v_l20 = fb.v_l20 + 1) {
+        if ((int)*(int*)((char*)(int)*(int*)((char*)(int)this + 236) + fb.v_l20 * 4) >= 0) {
+            fb.v_l248 = (int)(int)((int)*(int*)((char*)(int)this + 236) + (fb.v_l20 << 2));
+            fb.v_l252 = (int)(int)((int)((int)*(int*)((char*)fb.v_l248) << 6) + (int)*(int*)((char*)(int)this + 316));
+            fb.v_l256 = (int)(int)((fb.v_l20 << 6) + (int)*(int*)((char*)(int)this + 296));
+            fb.v_l260 = (int)(int)((fb.v_l20 << 6) + (int)*(int*)((char*)(int)this + 296));
+            fa.v_l264 = (int)(int)FUN_0045daa0((unsigned int)(int)&fb.v_l212, (unsigned int)fb.v_l256, (unsigned int)fb.v_l252);
+            *(S16*)fb.v_l260 = *(S16*)fa.v_l264;
+        }
+    }
+    return;
+}
+
+// Declarations the functions below use (from _at_00450000.cpp).
+extern "C" void WriterFmt(int out, const char* fmt, ...);
+
+void WriterStr(int out, const char* s);
+
+void WriteVec3Array(int out, const char* name, const float* data, unsigned int count);
+
+void WriteVec2Array(int out, const char* name, const float* data, unsigned int count);
+
+void WriteNameArray(int out, const char* name, const int* data, unsigned int count);
+
+void WriterStr(int out, const char* s);
+
+struct DateTime_s0045c350 {
+    uint32_t mData[3];
+    DateTime_s0045c350(int timeFrame);
+    int GetParameter(int which);
+};
+
+void FormatDate(char* out, DateTime_s0045c350* t);
+
+void WriteVec3Array(int out, const char* name, const float* data, unsigned int count);
+
+void WriteVec2Array(int out, const char* name, const float* data, unsigned int count);
+
+void WriteNameArray(int out, const char* name, const int* data, unsigned int count);
+
+// ---- s0045c350 top-level writer -------------------------------------------
+void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int count);
+
+void WriteWeightArray(int out, const char* name, const void* data, unsigned int count);
+
+void WriteJointNodes(int out, const void* names, const void* parents, const void* xforms, unsigned int count);
+
+template <typename T>
+struct ExportVector {
+    T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator[2];
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    T* data() { return mpBegin; }
+    T& operator[](unsigned int i) { return mpBegin[i]; }
+};
+
+struct ExportString16 {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
+    const wchar_t* c_str() const { return mpBegin; }
+};
+
+struct ExportVec2 { float x, y; };
+
+struct ExportVec3 { float x, y, z; };
+
+struct ExportVec4 { float x, y, z, w; };
+
+struct ExportMatrix4 { float m[16]; };
+
+struct ExportBoneIndices { int16_t j[4]; };
+
+struct cColladaExporter {
+    ExportString16 mName;
+    ExportVector<ExportVec3> mPositions;
+    ExportVector<ExportVec3> mNormals;
+    ExportVector<ExportVec2> mTexCoords;
+    ExportVector<ExportVec3> mTangents;
+    ExportVector<ExportVec3> mBitangents;
+    ExportVector<ExportBoneIndices> mBoneIndices;
+    ExportVector<ExportVec4> mBoneWeights;
+    ExportVector<int> mPosIndices;
+    ExportVector<int> mNormalIndices;
+    ExportVector<int> mTexIndices;
+    ExportVector<const char*> mJointNames;
+    ExportVector<int> mJointParents;
+    ExportVector<int> mUnused100;
+    ExportVector<ExportMatrix4> mInvBindPoses;
+    ExportVector<ExportMatrix4> mJointXforms;
+    bool Write(int out);
+};
+
+void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int count);
+
+// @ 0x0045c350
+bool cColladaExporter::Write(int out)
+{
+    DateTime_s0045c350 v_n25(1);
+    char v_other[64];
+    unsigned int v_p36;
+    unsigned int v_n3;
+    unsigned int v_k;
+    FormatDate(v_other, &v_n25);
+    WriterFmt(out, "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<COLLADA xmlns=\"http://www.collada.org/2005/11/COLLADASchema\" version=\"1.4.1\">\n\n<asset>\n  <created>%s</created>\n  <modified>%s</modified>\n  <up_axis>Z_UP</up_axis>\n</asset>\n\n",
+              v_other, v_other);
+    WriterFmt(out, "<library_images>\n  <image id=\"diffuse-image\" name=\"diffuse\">\n    <init_from>./%ls__diffuse.tga</init_from>\n  </image>\n  <image id=\"normal-image\" name=\"normal\">\n    <init_from>./%ls__normal.tga</init_from>\n  </image>\n  <image id=\"specular-image\" name=\"specular\">\n    <init_from>./%ls__specular.tga</init_from>\n  </image>\n</library_images>\n\n",
+              mName.c_str(), mName.c_str(), mName.c_str());
+    WriterFmt(out, "<library_materials>\n  <material id=\"Asset_Material\">\n    <instance_effect url=\"#Asset-fx\"/>\n  </material>\n</library_materials>\n\n");
+    WriterFmt(out,
+        "<library_effects>\n  <effect id=\"Asset-fx\">\n    <profile_COMMON>\n"
+        "      <newparam sid=\"diffuse-surface\">\n        <surface type=\"2D\">\n          <init_from>diffuse-image</init_from>\n          <format>A8R8G8B8</format>\n        </surface>\n      </newparam>\n"
+        "      <newparam sid=\"diffuse-sampler\">\n        <sampler2D>\n          <source>diffuse-surface</source>\n          <minfilter>LINEAR_MIPMAP_LINEAR</minfilter>\n          <magfilter>LINEAR</magfilter>\n        </sampler2D>\n      </newparam>\n"
+        "      <newparam sid=\"normal-surface\">\n        <surface type=\"2D\">\n          <init_from>normal-image</init_from>\n          <format>A8R8G8B8</format>\n        </surface>\n      </newparam>\n"
+        "      <newparam sid=\"normal-sampler\">\n        <sampler2D>\n          <source>normal-surface</source>\n          <minfilter>LINEAR_MIPMAP_LINEAR</minfilter>\n          <magfilter>LINEAR</magfilter>\n        </sampler2D>\n      </newparam>\n"
+        "      <newparam sid=\"specular-surface\">\n        <surface type=\"2D\">\n          <init_from>specular-image</init_from>\n          <format>A8</format>\n        </surface>\n      </newparam>\n"
+        "      <newparam sid=\"specular-sampler\">\n        <sampler2D>\n          <source>specular-surface</source>\n          <minfilter>LINEAR_MIPMAP_LINEAR</minfilter>\n          <magfilter>LINEAR</magfilter>\n        </sampler2D>\n      </newparam>\n"
+        "      <technique sid=\"common\">\n        <phong>\n"
+        "          <emission><color>0 0 0 1</color></emission>\n"
+        "          <ambient><color>0 0 0 1</color></ambient>\n"
+        "          <diffuse><texture texture=\"diffuse-sampler\" texcoord=\"TEX0\"/></diffuse>\n"
+        "          <specular><texture texture=\"specular-sampler\" texcoord=\"TEX0\"/></specular>\n"
+        "          <shininess><float>80</float></shininess>\n"
+        "          <reflective><color>0 0 0 1</color></reflective>\n"
+        "          <reflectivity><float>0</float></reflectivity>\n"
+        "          <transparent><color>0 0 0 1</color></transparent>\n"
+        "          <transparency><float>1</float></transparency>\n"
+        "          <index_of_refraction><float>0</float></index_of_refraction>\n"
+        "        </phong>\n        <extra>\n          <technique profile=\"FCOLLADA\">\n            <bump>\n"
+        "              <texture texture=\"normal-sampler\" texcoord=\"TEX0\">\n                <extra>\n                  <technique profile=\"MAYA\">\n"
+        "                    <wrapU>1</wrapU>\n                    <wrapV>1</wrapV>\n"
+        "                    <mirrorU>0</mirrorU>\n                    <mirrorV>0</mirrorV>\n"
+        "                    <coverageU>1</coverageU>\n                    <coverageV>1</coverageV>\n"
+        "                    <translateFrameU>0</translateFrameU>\n                    <translateFrameV>0</translateFrameV>\n"
+        "                    <rotateFrame>0</rotateFrame>\n                    <stagger>0</stagger>\n                    <fast>0</fast>\n"
+        "                    <repeatU>1</repeatU>\n                    <repeatV>1</repeatV>\n"
+        "                    <offsetU>0</offsetU>\n                    <offsetV>0</offsetV>\n"
+        "                    <rotateUV>0</rotateUV>\n                    <noiseU>0</noiseU>\n                    <noiseV>0</noiseV>\n"
+        "                    <blend_mode>NONE</blend_mode>\n                  </technique>\n"
+        "                  <technique profile=\"MAX3D\">\n                    <amount>0.1</amount>\n                    <bumpInterp>1</bumpInterp>\n                  </technique>\n"
+        "                </extra>\n              </texture>\n            </bump>\n          </technique>\n        </extra>\n      </technique>\n"
+        "    </profile_COMMON>\n  </effect>\n</library_effects>\n\n");
+    WriterFmt(out, "<library_geometries>\n  <geometry id=\"mesh\" name=\"mesh\">\n    <mesh>\n", v_other, v_other);
+    WriteVec3Array(out, "position", (const float*)mPositions.data(), mPositions.size());
+    WriteVec3Array(out, "normal", (const float*)mNormals.data(), mNormals.size());
+    WriteVec2Array(out, "texcoord", (const float*)mTexCoords.data(), mTexCoords.size());
+    WriteVec3Array(out, "tangent", (const float*)mTangents.data(), mTangents.size());
+    WriteVec3Array(out, "bitangent", (const float*)mBitangents.data(), mBitangents.size());
+    WriterFmt(out, "      <vertices id=\"verts\">\n        <input semantic=\"POSITION\" source=\"#position\"/>\n      </vertices>\n      <triangles material=\"Asset_Body\" count=\"%d\">\n",
+              mPosIndices.size() / 3);
+    WriterStr(out,
+        "        <input semantic=\"VERTEX\" source=\"#verts\" offset=\"0\"/>\n"
+        "        <input semantic=\"NORMAL\" source=\"#normal\" offset=\"1\"/>\n"
+        "        <input semantic=\"TEXCOORD\" source=\"#texcoord\" offset=\"2\"/>\n"
+        "        <input semantic=\"TEXTANGENT\" source=\"#tangent\" offset=\"2\"/>\n"
+        "        <input semantic=\"TEXBINORMAL\" source=\"#bitangent\" offset=\"2\"/>\n");
+    WriterFmt(out, "        <p>\n          ");
+    for (v_p36 = 0; v_p36 + 2 < mPosIndices.size(); v_p36 += 3) {
+        WriterFmt(out, "%d %d %d %d %d %d %d %d %d ",
+                  mPosIndices[v_p36], mNormalIndices[v_p36], mTexIndices[v_p36],
+                  mPosIndices[v_p36 + 1], mNormalIndices[v_p36 + 1], mTexIndices[v_p36 + 1],
+                  mPosIndices[v_p36 + 2], mNormalIndices[v_p36 + 2], mTexIndices[v_p36 + 2]);
+    }
+    WriterStr(out, "\n        </p>\n      </triangles>\n    </mesh>\n  </geometry>\n</library_geometries>\n\n<library_controllers>\n  <controller id=\"skin\" name=\"skin\">\n    <skin source=\"#mesh\">\n");
+    WriteNameArray(out, "jointnames", (const int*)mJointNames.data(), mInvBindPoses.size());
+    WriteInvBindPose(out, "invbindpose", mInvBindPoses.data(), mInvBindPoses.size());
+    WriteWeightArray(out, "weights", mBoneWeights.data(), mBoneWeights.size() * 4);
+    WriterStr(out, "      <joints>\n        <input semantic=\"JOINT\" source=\"#jointnames\"/>\n        <input semantic=\"INV_BIND_MATRIX\" source=\"#invbindpose\"/>\n      </joints>\n");
+    WriterFmt(out, "      <vertex_weights count=\"%d\">\n", mPositions.size());
+    WriterStr(out, "        <input semantic=\"JOINT\" source=\"#jointnames\" offset=\"0\"/>\n        <input semantic=\"WEIGHT\" source=\"#weights\" offset=\"1\"/>\n        <vcount>\n          ");
+    for (v_n3 = 0; v_n3 < mBoneIndices.size(); v_n3++) {
+        if (mBoneIndices[v_n3].j[0] == -1)
+            WriterStr(out, "0 ");
+        else if (mBoneIndices[v_n3].j[1] == -1)
+            WriterStr(out, "1 ");
+        else if (mBoneIndices[v_n3].j[2] == -1)
+            WriterStr(out, "2 ");
+        else if (mBoneIndices[v_n3].j[3] == -1)
+            WriterStr(out, "3 ");
+        else
+            WriterStr(out, "4 ");
+    }
+    WriterStr(out, "\n        </vcount>\n        <v>\n          ");
+    for (v_k = 0; v_k < mBoneIndices.size(); v_k++) {
+        if (mBoneIndices[v_k].j[0] == -1)
+            WriterStr(out, " ");
+        else if (mBoneIndices[v_k].j[1] == -1)
+            WriterFmt(out, "%d %d ", mBoneIndices[v_k].j[0], v_k * 4);
+        else if (mBoneIndices[v_k].j[2] == -1)
+            WriterFmt(out, "%d %d %d %d ", mBoneIndices[v_k].j[0], v_k * 4, mBoneIndices[v_k].j[1], v_k * 4 + 1);
+        else if (mBoneIndices[v_k].j[3] == -1)
+            WriterFmt(out, "%d %d %d %d %d %d ", mBoneIndices[v_k].j[0], v_k * 4, mBoneIndices[v_k].j[1], v_k * 4 + 1,
+                      mBoneIndices[v_k].j[2], v_k * 4 + 2);
+        else
+            WriterFmt(out, "%d %d %d %d %d %d %d %d ", mBoneIndices[v_k].j[0], v_k * 4, mBoneIndices[v_k].j[1], v_k * 4 + 1,
+                      mBoneIndices[v_k].j[2], v_k * 4 + 2, mBoneIndices[v_k].j[3], v_k * 4 + 3);
+    }
+    WriterStr(out, "\n        </v>\n      </vertex_weights>\n    </skin>\n  </controller>\n</library_controllers>\n\n<library_visual_scenes>\n  <visual_scene id=\"scene\">\n    <node id=\"sroot\" type=\"JOINT\">\n");
+    WriteJointNodes(out, mJointNames.data(), mJointParents.data(), mJointXforms.data(), mJointParents.size());
+    WriterStr(out,
+        "    </node>\n    <node>\n      <instance_controller url=\"#skin\">\n        <skeleton>#sroot</skeleton>\n"
+        "        <bind_material>\n          <technique_common>\n"
+        "            <instance_material symbol=\"Asset_Body\" target=\"#Asset_Material\">\n"
+        "              <bind_vertex_input semantic=\"TEX0\" input_semantic=\"TEXCOORD\" input_set=\"0\"/>\n"
+        "            </instance_material>\n          </technique_common>\n        </bind_material>\n"
+        "      </instance_controller>\n    </node>\n  </visual_scene>\n</library_visual_scenes>\n\n"
+        "<scene>\n  <instance_visual_scene url=\"#scene\"/>\n</scene>\n\n</COLLADA>\n");
+    return true;
+}
+
+// Declarations the functions below use (from _at_00450000.cpp).
+// ---- s0045cd90 lifted formatted writer -----------------------------------
+struct il2c_vc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual int s14(int, int);
+};
+
+struct C_0045d6f0 { void FUN_0045d6f0(); };
+
+struct C_0045da50 { void FUN_0045da50(unsigned int, unsigned int); };
+
+// @ 0x0045cd90
+extern "C" bool __cdecl FUN_0045cd90(int a4, int a8, int a12)
+{
+    int v_l8;
+    int dead_5_b[15]; int dead_4[15]; int dead_3_46[15]; int dead_2_10[15];
+    int dead_1_33[15]; int dead_0[15]; int dead_6[15]; int dead_8_39[15];
+    int dead_7[15]; int dead_10_j[15]; int dead_9[15];
+    int v_l800_18;
+    int dead_13_b[2]; int dead_12_h[15]; int dead_11[15];
+    int v_l804;
+    int dead_18_i[3];
+    int v_l828_c; int v_l824_11;
+    int dead_17[3];
+    char dead_16_d; char dead_15_i; char dead_14;
+    unsigned char v_l805;
+    ((C_0045d6f0*)(int)&v_l804)->FUN_0045d6f0();
+    v_l8 = (int)&a12;
+    ((C_0045da50*)(int)&v_l804)->FUN_0045da50((unsigned int)a8, (unsigned int)v_l8);
+    v_l8 = 0;
+    v_l824_11 = v_l800_18 - v_l804;
+    v_l828_c = v_l804;
+    v_l805 = (unsigned char)(unsigned char)((il2c_vc0*)a4)->s14(v_l828_c, v_l824_11);
+    ((C_00429300*)(int)&v_l804)->FUN_00429300();
+    return *(bool*)&v_l805;
+}
+
+// Declarations the functions below use (from _at_00450000.cpp).
+extern "C" int Sprintf8(char* buf, const char* fmt, ...);
+
+// @ 0x0045ce20
+void FormatDate(char* out, DateTime_s0045c350* t)
+{
+    Sprintf8(out, "%04d-%02d-%02dT%02d:%02d:%02dZ",
+             t->GetParameter(1), t->GetParameter(2), t->GetParameter(6),
+             t->GetParameter(8), t->GetParameter(9), t->GetParameter(10));
+    return;
+}
+
+// Declarations the functions below use (from _at_00450000.cpp).
+struct Vec3Elem { float v[3]; inline const float& operator[](int i) const { return v[i]; } };
+
+// @ 0x0045ce80
+void WriteVec3Array(int out, const char* name, const float* data, unsigned int count)
+{
+    WriterFmt(out, "      <source id=\"%s\">\n        <float_array id=\"%s-array\" count=\"%d\">\n          ",
+              name, name, count * 3);
+    for (unsigned int i = 0; i < count; i = i + 1) {
+        WriterFmt(out, "%f %f %f ", ((const Vec3Elem*)data)[i][0], ((const Vec3Elem*)data)[i][1], ((const Vec3Elem*)data)[i][2]);
+    }
+    WriterFmt(out,
+        "\n        </float_array>\n        <technique_common>\n          <accessor source=\"#%s-array\" count=\"%d\" stride=\"3\">\n            <param name=\"X\" type=\"float\"/>\n            <param name=\"Y\" type=\"float\"/>\n            <param name=\"Z\" type=\"float\"/>\n          </accessor>\n        </technique_common>\n      </source>\n",
+        name, count);
+    return;
+}
+
+// Declarations the functions below use (from _at_00450000.cpp).
+struct Vec2Elem { float v[2]; inline const float& operator[](int i) const { return v[i]; } };
+
+// @ 0x0045cf40
+void WriteVec2Array(int out, const char* name, const float* data, unsigned int count)
+{
+    WriterFmt(out, "      <source id=\"%s\">\n        <float_array id=\"%s-array\" count=\"%d\">\n          ",
+              name, name, count << 1);
+    for (unsigned int i = 0; i < count; i = i + 1) {
+        WriterFmt(out, "%f %f ", ((const Vec2Elem*)data)[i][0], ((const Vec2Elem*)data)[i][1]);
+    }
+    WriterFmt(out,
+        "\n        </float_array>\n        <technique_common>\n          <accessor source=\"#%s-array\" count=\"%d\" stride=\"2\">\n            <param name=\"S\" type=\"float\"/>\n            <param name=\"T\" type=\"float\"/>\n          </accessor>\n        </technique_common>\n      </source>\n",
+        name, count);
+    return;
+}
+
+// @ 0x0045d060 (nonmatching: inverse-bind-pose array writer)
+void WriteInvBindPose(int out, const char* name, const void* mats, unsigned int count)
+{
+    struct Mat4 { float m[4][4]; };
+    Mat4 mat;
+    float (*mp)[4] = mat.m;
+    WriterFmt(out,
+        "    <source id=\"%s\">\n      <float_array id=\"%s-array\" count=\"%d\">\n        ",
+        name, name, count * 16);
+    for (unsigned int i = 0; i < count; i = i + 1) {
+        *(Mat4*)mp = *(const Mat4*)((const char*)mats + (i << 6));
+        WriterFmt(out, "%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f ",
+                  mp[0][0], mp[1][0], mp[2][0], mp[3][0],
+                  mp[0][1], mp[1][1], mp[2][1], mp[3][1],
+                  mp[0][2], mp[1][2], mp[2][2], mp[3][2],
+                  mp[0][3], mp[1][3], mp[2][3], mp[3][3]);
+    }
+    WriterFmt(out,
+        "\n      </float_array>\n      <technique_common>\n        <accessor source=\"#%s-array\" count=\"%d\" stride=\"16\">\n          <param name=\"TRANSFORM\" type=\"float4x4\"/>\n        </accessor>\n      </technique_common>\n    </source>\n",
+        name, count);
+    return;
+}
+
+// Declarations the functions below use (from _at_00450000.cpp).
+void VecWriterLines(int out, int n);
+
+// ---- s0045d2c0 recursive node writer (nonmatching) ------------------------
+struct Matrix44_s0045d2c0 { float m[16]; Matrix44_s0045d2c0() {} };
+
+// @ 0x0045d3e0
+void WriteNode(int out, char** names, int* parents, Matrix44_s0045d2c0* mats,
+               unsigned int count, int parentIdx, int depth)
+{
+    Matrix44_s0045d2c0 tmp;
+    unsigned int i;
+    for (i = 0; i < count; i = i + 1) {
+        if (parents[i] != parentIdx) {
+            continue;
+        }
+        tmp = mats[i];
+        VecWriterLines(out, depth);
+        WriterFmt(out, "<node name=\"%s%d\" sid=\"%s%d\" id=\"%s%d\" type=\"JOINT\">\n",
+                  names[i], i, names[i], i, names[i], i);
+        VecWriterLines(out, depth);
+        WriterFmt(out, "  <matrix>%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f</matrix>\n",
+                  tmp.m[0], tmp.m[4], tmp.m[8], tmp.m[12],
+                  tmp.m[1], tmp.m[5], tmp.m[9], tmp.m[13],
+                  tmp.m[2], tmp.m[6], tmp.m[10], tmp.m[14],
+                  tmp.m[3], tmp.m[7], tmp.m[11], tmp.m[15]);
+        WriteNode(out, names, parents, mats, count, (int)i, depth + 1);
+        VecWriterLines(out, depth);
+        WriterStr(out, "</node>\n");
+    }
     return;
 }
 

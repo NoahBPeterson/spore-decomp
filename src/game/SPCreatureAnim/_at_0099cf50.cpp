@@ -52,12 +52,6 @@ FileStream* __thiscall FileStream::Ctor()
 
 extern "C" int __fastcall FUN_0099d060(uint32_t* self);
 
-// @ 0x0099d2b0
-extern "C" void __cdecl FUN_0099d2b0(uint32_t self, uint32_t a, uint32_t b)
-{
-    FUN_0099c990(*(void**)(uintptr_t)(self + 0xe0), *(void**)(uintptr_t)(self + 0xdc), (void*)a, (void*)b);
-}
-
 struct DeformEntry {
     uint32_t flags;    // +0   low nibble = index, bits 6/7 set from the type byte
     uint32_t unk4;     // +4

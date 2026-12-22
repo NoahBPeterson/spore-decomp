@@ -1060,8 +1060,156 @@ struct Rec84 {                                                                  
 
 #include "eastl/memory.h"
 
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace eastl {
+struct rbtree_node_base;
+}
+
+struct StringSlice;
+
+namespace EA {
+namespace Swarm {
+// An eastl::map<string, T> tree: the anchor node starts at +0x04, the node count follows it.
+struct StringMapTree {
+    void __thiscall FUN_00a6e6e0(void* out, int* key, int unused);                        // 0x00a6e6e0
+    void __thiscall InsertNode(void* out, void* node, void* key, int side);                // 0x00a6e570
+};
+}}
+
+namespace EA {
+namespace Swarm {
+// @ 0x00a6e6e0
+void __thiscall StringMapTree::FUN_00a6e6e0(void* out, int* key, int unused)
+{
+    char* ebx = (char*)this;
+    char* pParent = ebx + 4;
+    char goLeft = 1;
+    if (*(void**)(ebx + 0xc) != 0) {
+        int keyBegin = *key;
+        int keyLen = key[1] - keyBegin;
+        int keyLenSlot = keyLen;
+        char* pNode = *(char**)(ebx + 0xc);
+        for (;;) {
+            pParent = pNode;
+            int nodeLen = *(int*)(pParent + 0x14) - *(int*)(pParent + 0x10);
+            int nodeLenSlot = nodeLen;
+            int* pMinLen = &nodeLenSlot;
+            if (keyLen <= nodeLen)
+                pMinLen = &keyLenSlot;
+            int order = eastl::Compare((char const*)keyBegin, (char const*)(*(void**)(pParent + 0x10)), *pMinLen);
+            if (order == 0) {
+                if (keyLen < nodeLen)
+                    order = -1;
+                else
+                    order = (nodeLen < keyLen);
+            }
+            goLeft = order < 0;
+            pNode = goLeft ? *(char**)(pParent + 4) : *(char**)pParent;
+            if (pNode == 0)
+                break;
+        }
+    }
+    char* pNode = pParent;
+    bool doInsert = goLeft && pParent == *(char**)(ebx + 8);
+    if (!doInsert) {
+        if (goLeft)
+            pNode = (char*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)pParent);
+        doInsert = CompareStringSlices((StringSlice const*)(pNode + 0x10), (StringSlice const*)key);
+    }
+    if (doInsert) {
+        InsertNode(&key, pParent, key, 0);
+        *(int*)out = (int)key;
+        *((char*)out + 4) = 1;
+        return;
+    }
+    *(int*)out = (int)pNode;
+    *((char*)out + 4) = 0;
+}
+}}
+
 // @ 0x00a6e9a0
 template Rec84* eastl::uninitialized_copy_ptr<Rec84>(Rec84*, Rec84*, Rec84*);
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace eastl {
+struct string8_s0084_0250;
+}
+
+// eastl::hash_map<string, int> of effect names (node value at +0x10)
+struct EffectNameNode {
+    uint8_t mKey[0x10];
+    int     mValue;     // +0x10
+};
+
+struct EffectNameMap {
+    uint32_t         mHash;              // +0x00
+    EffectNameNode** mpBucketArray;      // +0x04
+    uint32_t         mnBucketCount;      // +0x08
+    struct iterator {
+        EffectNameNode*  mpNode;
+        EffectNameNode** mpBucket;
+        iterator() {}
+    };
+    iterator find(const EA::Swarm::EString& key);   // 0x007e2ea0
+};
+
+namespace EA {
+namespace Swarm {
+// @ 0x00a6eaf0
+int cEffectsParser::MapFindA(const char* s)
+{
+    const char* end = s + strlen(s);
+    EString& name = *(EString*)((char*)this + 0x3c4);
+    ((BasicString*)&name)->assign(s, end);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
+    EffectNameMap& map = *(EffectNameMap*)((char*)this + 0x24);
+    EffectNameMap::iterator it = map.find(name);
+    if (it.mpNode != map.mpBucketArray[map.mnBucketCount])
+        return it.mpNode->mValue;
+    return -1;
+}
+}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace eastl {
+struct string8_s0084_0250;
+}
+
+struct EffectNameNode_00a6eb60 {
+    uint8_t mKey[0x10];
+    int     mValue;     // +0x10
+};
+
+struct EffectNameMap_00a6eb60 {
+    uint32_t                  mHash;             // +0x00
+    EffectNameNode_00a6eb60** mpBucketArray;     // +0x04
+    uint32_t                  mnBucketCount;     // +0x08
+    uint32_t                  mPad0c[5];         // +0x0c .. +0x1f
+    struct iterator {
+        EffectNameNode_00a6eb60*  mpNode;
+        EffectNameNode_00a6eb60** mpBucket;
+        iterator() {}
+    };
+    iterator find(const EA::Swarm::EString& key); // 0x007e2ea0
+};
+
+namespace EA {
+namespace Swarm {
+// @ 0x00a6eb60
+int cEffectsParser::MapFindB(const char* s, int idx)
+{
+    const char* end = s + strlen(s);
+    EString& name = *(EString*)((char*)this + 0x3c4);
+    ((BasicString*)&name)->assign(s, end);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
+    int off = idx << 5;
+    char* arr = (char*)m44;
+    EffectNameMap_00a6eb60::iterator it = ((EffectNameMap_00a6eb60*)(arr + off))->find(name);
+    if (it.mpNode != ((EffectNameMap_00a6eb60*)(arr + off))->mpBucketArray[((EffectNameMap_00a6eb60*)(arr + off))->mnBucketCount])
+        return it.mpNode->mValue;
+    return -1;
+}
+}}
 
 namespace EA { namespace Swarm {
 

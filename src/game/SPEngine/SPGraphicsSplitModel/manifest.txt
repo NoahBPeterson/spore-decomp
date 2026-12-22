@@ -40,3 +40,17 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  F1d00@Builder  007a1d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  F1f40@Builder  007a1f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  F2180@Builder  007a2180  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?alloc@AllocThing@@QAEPAU1@IH@Z  00799840  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_0079a5a0@@YAHHH@Z  0079a5a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_0079a630@@YAHHH@Z  0079a630  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_0079a9d0@@YAXUVecIter_a9d0@@IABUVec_a9d0@@@Z  0079a9d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_0079ab90@@YAHHHHH@Z  0079ab90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?reserve@SplitElem8Vector@@QAEPAXI@Z  0079af80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ??0RecVec_79b020@@QAE@ABU0@@Z  0079b020  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?DestroyRecs@@YGXPAUUShortVecRec@@0@Z  0079b0d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Assign@UShortVecDst@@QAEPAU1@ABUUShortVecSrc@@@Z  0079b150  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?UninitFillRecs@@YAXUUShortVecRecIter@@IABUUShortVecRec@@@Z  0079b2a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?AddIndex@SplitCtx@@QAEXG@Z  0079b590  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FinishGroup@SplitCtx@@QAEXXZ  0079b5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Flush@SplitOuter@@QAEXHHHHH@Z  0079b630  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?ReleaseAndClear@@YAXPAURefVec@@@Z  0079f7b0  /O2 /MD /Gy /EHsc /TP /EHsc /GS- /Isrc/game/include

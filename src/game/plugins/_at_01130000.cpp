@@ -299,16 +299,6 @@ static inline float NegF(float x)
     return v.f;
 }
 #define XNEG(v) _mm_xor_ps(_mm_set_ss(v), _mm_set_ss(g_negmask))
-// ---- items of slice s0113a8b0 end
-
-// @ 0x011376a0
-char __stdcall FUN_011376a0(uint8_t param_1)
-{
-    int v = param_1;
-    if (v != 4 && v != 0)
-        return 1;
-    return 0;
-}
 
 // @ 0x01138d00
 namespace rw { namespace audio { namespace core {
@@ -662,16 +652,7 @@ void AudioObj::F_8b0()
 }
 }}}  // namespace rw::audio::core
 
-// @ 0x01139eb0
 namespace rw { namespace audio { namespace core {
-void RevObj::F_eb0()
-{
-    void* p = this;
-    for (int i = 5; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x2b4 + i * 0x3c))->FUN_0114d770();
-    NoOp();
-    for (int i = 2; i >= 0; i--) ((DelayLine_s0113_99e0*)((char*)p + 0x88 + i * 0x3c))->FUN_0114d770();
-    *(void**)p = (void*)0x14bc0fc;
-}
 }}}  // namespace rw::audio::core
 
 // @ 0x0113a770
@@ -931,29 +912,6 @@ struct SndPlayerSystem_0113aeb0 {
     Ctx     mTimerManager;                          // +0x60
 };
 
-// @ 0x0113aeb0
-bool FUN_0113aeb0(uint8_t* p)
-{
-    if (p != 0) {
-        P(p, 0) = g_vtbl_014b7ee0;
-        ((rw::audio::core::PlugIn_s0112_ce20*)(p + 0x34))->Initialize_SndPlayer1();
-    }
-    F(p, 0x28) = 0.0f;
-    W(p, 0xc) = (uint32_t)(p + 0x28);
-    F(p, 0x30) = 1.0f;
-    B(p, 0x57) = 2;
-    B(p, 0x58) = 0;
-    B(p, 0x59) = 0;
-    W(p, 0x4c) = 0;
-    W(p, 0x50) = 0;
-    SndPlayerSystem_0113aeb0* sys = (SndPlayerSystem_0113aeb0*)P(p, 4);
-    bool r = sys->mTimerManager.AddTimer((char*)p + 0x34, (void*)&FUN_0113ae50, p, "SndPlayer", 1, 1);
-    if (r)
-        return false;
-    B(p, 0x59) = 1;
-    return true;
-}
-
 // @ 0x0113af70
 uint32_t FUN_0113af70(uint8_t* rec)
 {
@@ -977,15 +935,6 @@ extern "C" void __fastcall FUN_0113af90(char* self, int edx_unused)
         *(int*)((char*)(t1002) + 144) = (int)((int)0);
     }
     return;
-}
-
-// @ 0x0113afc0
-uint32_t FUN_0113afc0(uint32_t* p)
-{
-    uint32_t v = 0;
-    if (*p != 0)
-        v = (uint32_t)F((uint8_t*)*p, 4);
-    return v * 0x50 + 0x138;
 }
 
 struct Rec_s0113_b000 { uint32_t pad0; struct Sys_s0113_b000* self; void* src; };
@@ -1868,18 +1817,6 @@ struct Collection_s01133a80 {
     }
     void FreeBlocks();  // 0x01133b70
 };
-
-// @ 0x01133b70
-void Collection_s01133a80::FreeBlocks()
-{
-    CollBlock_s01133a80* b = PopBlock();
-    while (b != 0) {
-        ((System_s01133a80*)g_pSystem)->Free(b, 0);
-        b = PopBlock();
-    }
-    mFreeHead = 0; mUsedHead = 0; mBlockHead = 0; mBlockTail = 0;
-    mBlockCount = 0; mSize = 0; mCapacity = 0;
-}
 
 // @ 0x01133ea0
 void __fastcall FUN_01133ea0(int p)
@@ -2776,18 +2713,6 @@ uint8_t* Ctx::FUN_0113cbb0(uint8_t param_2)
     return (uint8_t*)this;
 }
 
-// @ 0x0113cdd0
-uint8_t* Ctx::FUN_0113cdd0(uint8_t param_2)
-{
-    Ctx* c = (Ctx*)W(this, 0x40);
-    P(this, 0) = g_vtbl_014c2fa8;
-    c->Ctor11547b0();
-    P(this, 0) = g_vtbl_014bc0fc;
-    if (param_2 & 1)
-        op_delete(this);
-    return (uint8_t*)this;
-}
-
 // @ 0x0113ce00
 void Ctx::FUN_0113ce00()
 {
@@ -2805,7 +2730,6 @@ void Ctx::FUN_0113ce00()
     g_16e7ba8 = 1;
 }
 
-// @ 0x0113cea0
 // byte-exact source from slices/s0113cea0/s0113cea0_lift.cpp
 struct C_0112c560 { void FUN_0112c560(); };        // 0x0112c560
 struct C_0112c570 { void FUN_0112c570(); };        // 0x0112c570
@@ -2813,44 +2737,6 @@ struct C_0112c6e0 { void FUN_0112c6e0(); };        // 0x0112c6e0
 struct C_0113ce00 { void FUN_0113ce00(); };        // 0x0113ce00
 struct C_01154fa0 { void FUN_01154fa0(); };        // 0x01154fa0
 struct C_01154fb0 { void FUN_01154fb0(); };        // 0x01154fb0
-extern "C" void __fastcall FUN_0113cea0(char* self, int edx_unused)
-{
-    int t1003;
-    int t1004;
-    int t1005;
-    int t1009;
-    int t1013;
-    int t1017;
-    int t1021;
-    int t1022;
-    int t1023;
-    int t1028;
-    t1003 = (int)((int)(self));
-    t1004 = (int)(*(int*)((char*)(t1003) + 4));
-    t1005 = (int)(t1004);
-    ((C_0112c560*)(t1005))->FUN_0112c560();
-    if ((unsigned char)(*(unsigned char*)g_016e6307) != (unsigned char)0) {
-        t1009 = (int)((int)(*(int*)g_016e6300));
-        ((C_01154fa0*)(t1009))->FUN_01154fa0();
-        t1013 = (int)(t1004);
-        *(int*)g_016e7ba8 = (int)((int)1);
-        ((C_0112c6e0*)(t1013))->FUN_0112c6e0();
-        if ((unsigned char)(*(unsigned char*)g_016e6307) != (unsigned char)0) {
-            if ((int)(*(int*)g_016e7b9c) != (int)0) {
-                t1017 = (int)(t1003);
-                ((C_0113ce00*)(t1017))->FUN_0113ce00();
-                t1021 = (int)((int)1);
-                t1022 = (int)(t1021 - (int)(*(int*)g_016e7ba8));
-                *(int*)g_016e7ba4 = (int)((int)(*(int*)g_016e7ba4) + t1022);
-            }
-            t1023 = (int)((int)(*(int*)g_016e6300));
-            ((C_01154fb0*)(t1023))->FUN_01154fb0();
-        }
-    }
-    t1028 = (int)(t1004);
-    ((C_0112c570*)(t1028))->FUN_0112c570();
-    return;
-}
 
 // @ 0x0113cf20
 void Ctx::FUN_0113cf20()

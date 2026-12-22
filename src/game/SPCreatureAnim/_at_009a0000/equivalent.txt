@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009a1960@@YAPAUSlotObj@@PAU1@00@Z  009a1960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

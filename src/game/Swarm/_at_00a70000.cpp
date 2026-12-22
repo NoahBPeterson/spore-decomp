@@ -771,57 +771,17 @@ void cMapInfo::NormalizeRound()
 }
 }}  // namespace EA::Swarm
 
-// @ 0x00a75390
 namespace EA { namespace Swarm {
-extern "C" void __cdecl cMapInfo_ResetGrid(void* a, uint32_t* b) throw(...)
-{
-    void* p = *(void**)((char*)a + 8);
-    int n = *(int*)((char*)a + 0xc);
-    ((void (__thiscall*)(uint32_t*, void*, int, int))(*(void***)b)[0x88 / 4])(b, p, n, 0);
-}
+extern "C" void __cdecl cMapInfo_ResetGrid(void* a, uint32_t* b) throw(...);  // moved to Maps.cpp
 }}  // namespace EA::Swarm
 
-// @ 0x00a753b0
 namespace EA { namespace Swarm {
-void EA::Swarm::cMapInfo_SortRect2(float* out, const float* b, const float* a)
-{
-    const float* p2 = (a[2] < b[2]) ? a + 2 : b + 2;
-    const float* p1 = (a[1] < b[1]) ? a + 1 : b + 1;
-    const float* p0 = (a[0] < b[0]) ? a : b;
-    out[0] = *p0;
-    out[1] = *p1;
-    out[2] = *p2;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a75410
 namespace EA { namespace Swarm {
-void EA::Swarm::cMapInfo_SortRect3(float* out, const float* b, const float* a)
-{
-    const float* p3 = (a[3] < b[3]) ? a + 3 : b + 3;
-    const float* p2 = (a[2] < b[2]) ? a + 2 : b + 2;
-    const float* p1 = (a[1] < b[1]) ? a + 1 : b + 1;
-    const float* __restrict p0 = (a[0] < b[0]) ? a : b;
-    *out = p0[0];
-    out[1] = p1[0];
-    out[2] = p2[0];
-    out[3] = p3[0];
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a75480
 namespace EA { namespace Swarm {
-void EA::Swarm::cMapInfo_SortRect3R(float* out, const float* b, const float* a)
-{
-    const float* p3 = (a[3] > b[3]) ? a + 3 : b + 3;
-    const float* p2 = (a[2] > b[2]) ? a + 2 : b + 2;
-    const float* p1 = (a[1] > b[1]) ? a + 1 : b + 1;
-    const float* __restrict p0 = (a[0] > b[0]) ? a : b;
-    out[0] = *p0;
-    out[1] = *p1;
-    out[2] = *p2;
-    out[3] = *p3;
-}
 }}  // namespace EA::Swarm
 
 // @ 0x00a754f0
@@ -842,379 +802,61 @@ extern const float DAT_01471064;   // 0.5f
 extern const float DAT_01485378;   // 0.0f
 extern const float DAT_01485720;   // 1.0f
 
-// @ 0x00a75560
 namespace EA { namespace Swarm {
-int __cdecl ClassifyOrientation(const float* n, int* out, float* pu, float* pv)
-{
-    float ax = n[0], ay = n[1], az = n[2];
-    float aax = ax < 0 ? -ax : ax;
-    float aay = ay < 0 ? -ay : ay;
-    float aaz = az < 0 ? -az : az;
-    float u, v;
-    int cls;
-    if (aaz >= aax && aaz >= aay) {
-        u = -(ax / az);
-        v = ay / aaz;
-        cls = (az < DAT_01485378) ? 2 : 0;
-        *out = cls;
-    } else if (aay >= aax) {
-        u = ax / aay;
-        v = az / ay;
-        cls = (ay < DAT_01485378) ? 1 : 3;
-        *out = cls;
-    } else {
-        u = az / aax;
-        v = ay / ax;
-        cls = (ax < DAT_01485378) ? 5 : 4;
-        *out = cls;
-        if (cls == 4) {
-            u = -u;
-            v = -v;
-        }
-    }
-    *pu = (u + DAT_01485720) * DAT_01471064;
-    *pv = (v + DAT_01485720) * DAT_01471064;
-    return cls;
-}
+int __cdecl ClassifyOrientation(const float* n, int* out, float* pu, float* pv);  // moved to Maps.cpp
 }}  // namespace EA::Swarm
 
-// @ 0x00a756a0
 namespace EA { namespace Swarm {
-void cMapInfo::SetVec3(float* out, uint32_t a)
-{
-    out[0] = 3.402823466e38f;
-    out[1] = 3.402823466e38f;
-    out[2] = 3.402823466e38f;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a756d0
 namespace EA { namespace Swarm {
-float* cMapInfo::MulScale(float* out, float* s)
-{
-    float f = (float)((double (__thiscall*)(cMapInfo*, float*))(*(void***)this)[0x20 / 4])(this, s);
-    float v[3];
-    float* r = ((float* (__thiscall*)(cMapInfo*, float*, float*))(*(void***)this)[0x24 / 4])(this, v, s);
-    out[0] = f * r[0];
-    out[1] = f * r[1];
-    out[2] = f * r[2];
-    return out;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a75720
 namespace EA { namespace Swarm {
-void cMapInfo::Fill(float* out, uint32_t a)
-{
-    double w = ((double (__thiscall*)(cMapInfo*, uint32_t))(*(void***)this)[0x20 / 4])(this, a);
-    out[0] = 1.0f;
-    out[1] = 1.0f;
-    out[2] = 1.0f;
-    out[3] = w;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a75750
 namespace EA { namespace Swarm {
 struct BoundsHalf_00a75750 { float a, b, c; };
 struct Bounds_00a75750 { BoundsHalf_00a75750 lo, hi; };
-void cMapInfo::GetBounds(float* out)
-{
-    Bounds_00a75750 t;
-    t.lo.a = mMinX;
-    t.lo.b = mMaxX;
-    t.lo.c = mMinY;
-    t.hi.a = mMaxY;
-    t.hi.b = 0.0f;
-    t.hi.c = 0.0f;
-    Bounds_00a75750* dst = (Bounds_00a75750*)out;
-    dst->hi = t.hi;
-    dst->lo = t.lo;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a757c0
 namespace EA { namespace Swarm {
-bool cMapInfo::Contains(const float* p)
-{
-    if (mbWrap3c)
-        return true;
-    return p[0] >= mMinX && mMaxX > p[0] && p[1] >= mMinY && mMaxY > p[1];
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a75960
 namespace EA { namespace Swarm {
-float cMapInfo::SampleBilinear(const float* p)
-{
-    int cx, cy;
-    float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
-
-    int stride = m44;
-    int sh = m48;
-    uint8_t* px = (uint8_t*)mpPixels40;
-
-    float v00 = (float)px[stride * cy + (cx << sh)];
-    float v10 = (float)px[stride * (cy + 1) + (cx << sh)];
-    float top = v00 + (v10 - v00) * fx;
-    int c1 = cx + 1;
-    float v01 = (float)px[stride * cy + (c1 << sh)];
-    float v11 = (float)px[stride * (cy + 1) + (c1 << sh)];
-    float bot = v01 + (v11 - v01) * fx;
-    return (top + (bot - top) * fy) * (1.0f / 255.0f);
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a75a30
 namespace EA { namespace Swarm {
-void cMapInfo::SampleBicubic(float* out, const float* p)
-{
-    int cx, cy;
-    float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
-
-    int stride = m44;
-    uint8_t* px = (uint8_t*)mpPixels40;
-    int sh = m48;
-
-    int c0 = cx - 1; if (c0 <= 0) c0 = 0;
-    int c1 = cx + 1; if (c1 >= (int)m20 - 1) c1 = (int)m20 - 1;
-    int c2 = cx + 2; if (c2 >= (int)m20 - 1) c2 = (int)m20 - 1;
-    int r0 = cy - 1; if (r0 <= 0) r0 = 0;
-    int r1 = cy + 1; if (r1 >= (int)m24 - 1) r1 = (int)m24 - 1;
-    int r2 = cy + 2; if (r2 >= (int)m24 - 1) r2 = (int)m24 - 1;
-
-    // 4x4 neighbourhood (row-major, rows r0..r2 and cy, cols c0..c2 and cx).
-    float s[4][4];
-    int rows[4] = { r0, cy, r1, r2 };
-    int cols[4] = { c0, cx, c1, c2 };
-    for (int r = 0; r < 4; ++r)
-        for (int c = 0; c < 4; ++c)
-            s[r][c] = (float)px[(uint32_t)rows[r] * stride + ((uint32_t)cols[c] << sh)];
-    (void)fy; (void)fx;
-    out[0] = 0.0f;
-    out[1] = 0.0f;
-    out[2] = 0.0f;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a75d00
 namespace EA { namespace Swarm {
-void cMapInfo::NormalizeVec(float* out, uint32_t a)
-{
-    float v[4];
-    ((void (__thiscall*)(cMapInfo*, float*, uint32_t))(*(void***)this)[0x2c / 4])(this, v, a);
-    float x = v[0] * 2.0f - 1.0f;
-    float y = v[1] * 2.0f - 1.0f;
-    float z = v[2] * 2.0f - 1.0f;
-    float len = 1.0f / sqrtf(x * x + y * y + z * z + 1e-9f);
-    out[0] = v[3] * x * len;
-    out[1] = v[3] * y * len;
-    out[2] = v[3] * z * len;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a75dd0
 namespace EA { namespace Swarm {
-void cMapInfo_s00a7_5dd0::SampleColorClamp(float* out, const float* p)
-{
-    int cx, cy;
-    float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
-
-    float a[4], b[4], c[4], d[4];
-    UnpackColor(a, cx, cy);
-    UnpackColor(b, cx, cy + 1);
-    for (int i = 0; i < 4; ++i)
-        b[i] = (b[i] - a[i]) * fx + a[i];
-
-    UnpackColor(c, cx + 1, cy);
-    UnpackColor(d, cx + 1, cy + 1);
-    for (int i = 0; i < 4; ++i)
-        out[i] = ((((d[i] - c[i]) * fx + c[i]) - b[i]) * fy + b[i]) * (1.0f / 254.0f);
-
-    for (int i = 0; i < 3; ++i)
-        out[i] = Clamp01(out[i]);
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a76110
 namespace EA { namespace Swarm {
-float cMapInfo_s00a7_5dd0::SampleAlpha(const float* p)
-{
-    int cx, cy;
-    float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
-
-    int stride = (int)m20;
-    const uint8_t* q = (const uint8_t*)mpPixels40;
-    int i0 = stride * cx + cy;
-    int i1 = stride * (cx + 1) + cy;
-
-    float A = (float)q[i0 * 4 + 3];
-    float B = (float)q[i1 * 4 + 3];
-    float C = (float)q[i0 * 4 + 7];
-    float D = (float)q[i1 * 4 + 7];
-
-    float R = (B - A) * fx + A;
-    float S = (D - C) * fx + C;
-    return ((R - S) * fy + R) * (1.0f / 255.0f);
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a761d0
 namespace EA { namespace Swarm {
-void cMapInfo_s00a7_5dd0::SampleDir(float* out, uint32_t a)
-{
-    float v[4];
-    ((void (__thiscall*)(cMapInfo_s00a7_5dd0*, float*, uint32_t))(*(void***)this)[0x2c / 4])(this, v, a);
-    out[0] = v[0] * 2.0f - 1.0f;
-    out[1] = v[1] * 2.0f - 1.0f;
-    out[2] = v[2] * 2.0f - 1.0f;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a76240
 namespace EA { namespace Swarm {
-void cMapInfo_s00a7_5dd0::SampleColor(float* out, const float* p)
-{
-    int cx, cy;
-    float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
-
-    float a[4], b[4], c[4], d[4];
-    UnpackColor(a, cx, cy);
-    UnpackColor(b, cx, cy + 1);
-    for (int i = 0; i < 4; ++i)
-        b[i] = (b[i] - a[i]) * fx + a[i];
-
-    UnpackColor(c, cx + 1, cy);
-    UnpackColor(d, cx + 1, cy + 1);
-    for (int i = 0; i < 4; ++i)
-        out[i] = ((((d[i] - c[i]) * fx + c[i]) - b[i]) * fy + b[i]) * (1.0f / 255.0f);
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a764c0
 namespace EA { namespace Swarm {
-float cMapInfo_s00a7_5dd0::SampleBit(const float* p)
-{
-    int cx, cy;
-    float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
-
-    const uint8_t* q = (const uint8_t*)mpPixels40;
-    int stride = m44;
-    int row0 = stride * cy;
-    int row1 = stride * (cy + 1);
-
-    float A = (float)((q[row0 + (cx >> 3)] >> (cx & 7)) & 1);
-    float B = (float)((q[row1 + (cx >> 3)] >> (cx & 7)) & 1);
-    int c1 = cx + 1;
-    float C = (float)((q[row0 + (c1 >> 3)] >> (c1 & 7)) & 1);
-    float D = (float)((q[row1 + (c1 >> 3)] >> (c1 & 7)) & 1);
-
-    float R = (B - A) * fx + A;
-    float S = (D - C) * fx + C;
-    return ((S - R) * fy + R) > 0.5f ? 1.0f : 0.0f;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a765f0
 namespace EA { namespace Swarm {
-void cMapInfo_s00a7_5dd0::SampleNormal(float* out, const float* p)
-{
-    int cx, cy;
-    float fx, fy;
-    MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
-
-    const uint8_t* q = (const uint8_t*)mpPixels40;
-    int stride = m44;
-
-    int cols = (int)m20;
-    int rows = (int)m24;
-    int c0 = cx - 1; if (c0 < 0) c0 = 0;
-    int c1 = cx + 1; if (c1 >= cols - 1) c1 = cols - 1;
-    int c2 = cx + 2; if (c2 >= cols - 1) c2 = cols - 1;
-    int r0 = cy - 1; if (r0 < 0) r0 = 0;
-    int r1 = cy + 1; if (r1 >= rows - 1) r1 = rows - 1;
-    int r2 = cy + 2; if (r2 >= rows - 1) r2 = rows - 1;
-
-#define BIT(col, row) ((float)((q[(row) * stride + ((col) >> 3)] >> ((col) & 7)) & 1))
-
-    float A  = BIT(cx, cy);
-    float B  = BIT(cx, r1);
-    float C  = BIT(cx, r0);
-    float L  = BIT(cx, r2);
-    float D  = BIT(c1, cy);
-    float E  = BIT(c1, r1);
-    float F  = BIT(c1, r0);
-    float J2 = BIT(c1, r2);
-    float G  = BIT(c0, cy);
-    float H  = BIT(c0, r1);
-    float I  = BIT(c2, cy);
-    float P  = BIT(c2, r1);
-
-    float t1 = B - C;
-    float t2 = ((L - A) - t1) * fy + t1;
-    float t3 = E - F;
-    float t4 = ((I - A) - (D - G)) * fx + (D - G);
-    float t5 = E - H;
-
-    float nx = (((((P - B) - t5) * fx + t5) - t4) * fy + t4) * mScaleX * -0.5f;
-    float ny = (((((J2 - D) - t3) * fy + t3) - t2) * fx + t2) * mScaleY * -0.5f;
-
-    out[0] = nx;
-    out[1] = ny;
-    out[2] = 1.0f;
-
-    float len = 1.0f / sqrtf(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
-    out[2] = len;
-    out[0] = nx * len;
-    out[1] = ny * len;
-#undef BIT
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a76970
 namespace EA { namespace Swarm {
-float* cMapInfo_s00a7_5dd0::SampleTangent(float* out, uint32_t a)
-{
-    ((void (__thiscall*)(cMapInfo_s00a7_5dd0*, float*, uint32_t))(*(void***)this)[0x24 / 4])(this, out, a);
-    out[2] = 0.0f;
-    return out;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a76990
 namespace EA { namespace Swarm {
-void cMapInfo_s00a7_5dd0::SampleScalar4(float* out, uint32_t a)
-{
-    float v = ((float (__thiscall*)(cMapInfo_s00a7_5dd0*, uint32_t))(*(void***)this)[0x20 / 4])(this, a);
-    out[0] = v;
-    out[1] = v;
-    out[2] = v;
-    out[3] = v;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a76a50
 namespace EA { namespace Swarm {
-float cMapInfo_s00a7_5dd0::SampleBitOriented(const float* p)
-{
-    int cls;
-    float u, v;
-    ClassifyOrientation(p, &cls, &u, &v);
-
-    const int ix = SseFloorToInt((float)(int)m20 * u);
-    const int iy = SseFloorToInt((float)(int)m20 * v);
-    const int stride = (int)m20;
-
-    const uint8_t* q = (const uint8_t*)mpPixels40;
-    int idx = (stride * cls + iy) * m44 + (ix >> 3);
-    return ((q[idx] >> (ix & 7)) & 1) > 0.5f ? 1.0f : 0.0f;
-}
 }}  // namespace EA::Swarm
 
 // @ 0x00a76b30
@@ -1229,49 +871,14 @@ float* cMapInfo_s00a7_5dd0::NormalizeVec3(float* out, const float* v)
 }
 }}  // namespace EA::Swarm
 
-// @ 0x00a76c20
 namespace EA { namespace Swarm {
-float cMapInfo_s00a7_5dd0::SampleByteOriented(const float* p)
-{
-    int cls;
-    float u, v;
-    ClassifyOrientation(p, &cls, &u, &v);
-
-    const int ix = SseFloorToInt((float)(int)m20 * u);
-    const int iy = SseFloorToInt((float)(int)m20 * v);
-    const int stride = (int)m20;
-
-    const uint8_t* q = (const uint8_t*)mpPixels40;
-    int idx = (stride * cls + iy) * stride + ix;
-    return (float)q[idx] * (1.0f / 255.0f);
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a76cd0
 namespace EA { namespace Swarm {
-float* cMapInfo_s00a7_5dd0::SampleVec3(float* out, uint32_t a)
-{
-    ((void (__thiscall*)(cMapInfo_s00a7_5dd0*, float*, uint32_t))(*(void***)this)[0x24 / 4])(this, out, a);
-    return out;
-}
 }}  // namespace EA::Swarm
 
-// @ 0x00a76fb0
 struct RectHalf_00a76fb0 { float a, b, c; };
 struct Rect_00a76fb0 { RectHalf_00a76fb0 lo, hi; };
-void MapInfo::GetRect(float* out)
-{
-    Rect_00a76fb0 t;
-    t.lo.a = m18;
-    t.lo.b = m20;
-    t.lo.c = m1c;
-    t.hi.a = m24;
-    t.hi.b = 0.0f;
-    t.hi.c = 0.0f;
-    Rect_00a76fb0* dst = (Rect_00a76fb0*)out;
-    dst->hi = t.hi;
-    dst->lo = t.lo;
-}
 
 struct Vec3_a77bd0 { float x, y, z; };
 struct Box_a77bd0 { Vec3_a77bd0 a, b; };

@@ -1,4 +1,7 @@
 // addresses retail relocates here, named so the build relocates them too
+#include <xmmintrin.h>
+#include <math.h>
+#include <string.h>
 extern "C" char g_15c0100[];
 extern "C" char g_15c0300[];
 extern "C" char g_15c0500[];
@@ -269,6 +272,132 @@ void* CMpegLayer3Base_s0114_6ca0::ScalarDeletingDtor(unsigned int flags)
     return this;
 }
 }}}  // namespace rw::audio::core
+
+// Declarations the functions below use (from _at_01140000.cpp).
+extern const short g_bitRateTable_s01148050[];
+
+extern const unsigned short g_sampFreqTable_s01148050[];
+
+struct CMpegBase_s01148050 {
+    void** mpVtbl;              // +0x00
+    int Real_mSampFreq;         // +0x04
+    int mSampFreq;              // +0x08
+    int mBitRate;               // +0x0c
+    int cFrameSize;             // +0x10
+    unsigned short mFrameSamples; // +0x14
+    unsigned char mLayer;       // +0x16
+    unsigned char mOpened;      // +0x17
+    unsigned char mChannels;    // +0x18
+    char pad19[3];
+    unsigned int mHeader;       // +0x1c
+    unsigned char* mBufPtr;     // +0x20
+    unsigned char* mBufPtrBase; // +0x24
+    unsigned char* mBufPtrNext; // +0x28
+    unsigned int mShiftReg;     // +0x2c
+    int mShiftRegBits;          // +0x30
+    int mResetSynthRequired;    // +0x34
+    unsigned char mBandOffset[2];// +0x38
+    unsigned char mMPEG25;      // +0x3a
+    unsigned char mLSF;         // +0x3b
+    unsigned char sfreq;        // +0x3c
+    unsigned char max_gr;       // +0x3d
+    unsigned char mVersion;     // +0x3e
+    unsigned char mErrorProt;   // +0x3f
+    unsigned char mBitRateIdx;  // +0x40
+    unsigned char mSampFreqIdx; // +0x41
+    unsigned char mPadding;     // +0x42
+    unsigned char mMode;        // +0x43
+    unsigned char mModeExt;     // +0x44
+    unsigned char mCopyright;   // +0x45
+    unsigned char mOriginal;    // +0x46
+    char pad47;
+    void* mpPolySynthHistory;   // +0x48
+    void* mpLoadedPolySynthHistory; // +0x4c
+    void SetBuffer(unsigned char* p);
+    void ResetLoadedHistory();
+    int ParseHeaderImpl(unsigned int header);
+    int ParseHeader(unsigned int header);
+    int ReadHeader();
+    int PeekHeader();
+    void ResetBits();
+    int Close();
+    int AllocateSynth(int numChannels);
+    void PolySynth(int iChannel, float* pOutSamples, float* pInSamples);
+    void PolySynth2(int iChannel, float* pOutSamples, float* pInSamples);
+};
+
+// @ 0x01148a40
+int CMpegBase_s01148050::ParseHeaderImpl(unsigned int header)
+{
+    if ((header & 0xffe00000) != 0xffe00000) return -1;
+    unsigned char layer = (unsigned char)(4 - ((header >> 17) & 3));
+    unsigned char unk09 = (unsigned char)((header >> 9) & 1);
+    unsigned char mode6 = (unsigned char)((header >> 6) & 3);
+    mMode = (unsigned char)((header >> 6) & 3);
+    mModeExt = (unsigned char)((header >> 4) & 3);
+    mLayer = layer;
+    mCopyright = (unsigned char)((header >> 3) & 1);
+    mErrorProt = (unsigned char)((header >> 16) & 1);
+    mOriginal = (unsigned char)((header >> 2) & 1);
+    mVersion = (unsigned char)((header >> 19) & 1);
+    unsigned char bandIdx = (unsigned char)((header >> 12) & 0xf);
+    mPadding = unk09; mBitRateIdx = bandIdx;
+    if (layer == 4 || bandIdx == 0xf) return -1;
+    if ((header & 0x100000) == 0) { mLSF = 1; mMPEG25 = 1; }
+    else { mLSF = (unsigned char)(((header >> 19) & 1) == 0); mMPEG25 = 0; }
+    unsigned char bVar2 = (unsigned char)((header >> 10) & 3);
+    if (mMPEG25 == 0) {
+        mSampFreqIdx = (unsigned char)(mLSF * 3 + bVar2);
+        sfreq = (unsigned char)((((mLSF != 0) ? 0 : 3) & 3) + bVar2);
+    } else {
+        mSampFreqIdx = (unsigned char)((bVar2 & 3) + 6);
+    }
+    mChannels = (unsigned char)(((header >> 6) & 3) != 3) + 1;
+    unsigned short uVar1 = g_sampFreqTable_s01148050[mSampFreqIdx];
+    mSampFreq = uVar1; Real_mSampFreq = uVar1;
+    if (((header >> 12) & 0xf) == 0) return -1;
+    int bitrate = g_bitRateTable_s01148050[((int)mLSF * 3 + layer) * 0x10 + bandIdx];
+    mBitRate = bitrate;
+    if (layer == 1) {
+        cFrameSize = (bitrate * 12000 / Real_mSampFreq + unk09) * 4;
+        cFrameSize += -4;
+        return 0x180;
+    }
+    int r = bitrate * 0x23280 / Real_mSampFreq;
+    int ret = 0x480;
+    cFrameSize = r;
+    (void)mode6;
+    if (layer == 3 && mLSF != 0) { cFrameSize = r >> 1; ret = 0x240; }
+    if (unk09 != 0) cFrameSize += 1;
+    cFrameSize += -4;
+    return ret;
+}
+
+// @ 0x01148c00
+int CMpegBase_s01148050::ReadHeader()
+{
+    mBufPtr = mBufPtrNext; mShiftReg = 0; mShiftRegBits = 0;
+    unsigned int header;
+    if (mBufPtrNext == 0) header = mHeader;
+    else {
+        unsigned char* p = mBufPtrNext;
+        header = p[0]; header = (header << 8) | p[1]; header = (header << 8) | p[2]; header = (header << 8) | p[3];
+    }
+    if (ParseHeader(header) == -1) return -1;
+    mBufPtr += 4; mBufPtrNext = (unsigned char*)(mBufPtr + cFrameSize);
+    return 0;
+}
+
+// @ 0x01148c60
+int CMpegBase_s01148050::PeekHeader()
+{
+    unsigned int header;
+    if (mBufPtr == 0) header = mHeader;
+    else {
+        header = mBufPtr[0]; header = (header << 8) | mBufPtr[1]; header = (header << 8) | mBufPtr[2]; header = (header << 8) | mBufPtr[3];
+    }
+    return ParseHeader(header) == -1 ? -1 : 0;
+}
 
 // @ 0x01148cd0
 namespace rw { namespace audio { namespace core {

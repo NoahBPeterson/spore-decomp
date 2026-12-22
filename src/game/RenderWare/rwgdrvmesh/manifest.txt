@@ -1,2 +1,5 @@
 # source  symbol  va  flags
 ../src/game/RenderWare/rwgdrvmesh.cpp  ?f011f9920@@YAHPAXIII@Z  011f9920  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvmesh.cpp  _FUN_011f9560  011f9560  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvmesh.cpp  ?PrimCount@Mesh@graphics@rw@@QAEHH@Z  011f95c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvmesh.cpp  ?SetNumIndices@Mesh@graphics@rw@@QAEXI@Z  011f96b0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

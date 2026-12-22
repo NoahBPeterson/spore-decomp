@@ -1124,6 +1124,138 @@ char** __cdecl FillCharRange(char** out, char* first, unsigned count, char* valu
     return out;
 }
 
+// Declarations the functions below use (from _at_004c0000.cpp).
+extern "C" void H_11e0744();
+
+// @ 0x004c6b30
+int* __cdecl FUN_004c6b30(int* out, void* first, void* last, void* dst)
+{    struct LocalHelper {
+        static __forceinline void* Copy(void* first, void* last, void* dst) {
+            char flag;
+            {
+                void* c = dst;
+                void* b = last;
+                void* a = first;
+                flag = 1;
+                (void)flag;
+                return ((char*)b - (char*)a)
+                       + (char*)((void*(__cdecl*)(void*, void*, int))H_11e0744)(
+                           c, a, (char*)b - (char*)a);
+            }
+        }
+    };
+    void* r = LocalHelper::Copy(first, last, dst);
+    *out = (int)r;
+    return out;}
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+// ---- items of slice s004c5200 end
+
+// ---- items of slice s004c6190 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void H_429360();
+
+typedef void (__thiscall *TC1)(void*, void*);
+
+struct AllocTag { AllocTag() {} };
+
+extern float g_01485378;
+
+struct Cnt_6ba0 {
+    volatile long n;
+    __forceinline Cnt_6ba0() { _InterlockedExchange(&n, 0); }
+};
+
+struct Scalar0_6ba0 {
+    int v;
+    __forceinline Scalar0_6ba0() : v(0) {}
+};
+
+struct FixedVec14_6ba0 {
+    int a, b, c;
+    char buf[8];
+    __forceinline FixedVec14_6ba0(const AllocTag& tag = AllocTag()) : a(0), b(0), c(0) {
+        ((TC1)H_429360)(buf, (void*)&tag);
+    }
+};
+
+struct VecC_6ba0 {
+    int a, b, c;
+    char buf[8];
+    __forceinline VecC_6ba0() : a(0), b(0), c(0) {}
+};
+
+struct RefBase_6ba0 {
+    Cnt_6ba0 cnt;
+    virtual int AddRef();
+    __forceinline RefBase_6ba0() {}
+};
+
+struct SkinObjDefault_s004c_6ba0 : RefBase_6ba0 {
+    Scalar0_6ba0 m08;
+    FixedVec14_6ba0 m0c;
+    FixedVec14_6ba0 m20;
+    Scalar0_6ba0 m34;
+    Scalar0_6ba0 m38;
+    float m3c;
+    FixedVec14_6ba0 m40;
+    FixedVec14_6ba0 m54;
+    FixedVec14_6ba0 m68;
+    FixedVec14_6ba0 m7c;
+    VecC_6ba0 m90;
+    VecC_6ba0 ma4;
+    Scalar0_6ba0 mb8;
+    virtual int AddRef();
+    SkinObjDefault_s004c_6ba0();
+};
+
+extern float g_01485378;
+
+// @ 0x004c6ba0
+SkinObjDefault_s004c_6ba0::SkinObjDefault_s004c_6ba0() : m3c(g_01485378)
+{
+}
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+template <int N> inline void ScratchSlots_s004c_b340() { uint32_t s[N]; }
+
+struct NodeWeightAllocator {
+    NodeWeightAllocator(const AllocTag& tag);        // 0x00429360
+    uint32_t pad[2];
+};
+
+struct NodeWeightVector {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    NodeWeightAllocator mAllocator;
+    NodeWeightVector() : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(AllocTag()) { ScratchSlots_s004c_b340<1>(); }
+};
+
+struct PlainVector {
+    void* mpBegin; void* mpEnd; void* mpCapacity;
+    uint32_t mAlloc[2];
+    PlainVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+
+struct SkinBuildData {
+    uint32_t mIndex;          // +0x00 (mesh-element index)
+    uint32_t mf04;            // +0x04
+    NodeWeightVector v1;      // +8
+    PlainVector v2;           // +0x1c
+    PlainVector v3;           // +0x30
+    PlainVector v4;           // +0x44
+    float    mf58;            // +0x58
+    float    mf5c;            // +0x5c
+    float    mf60;            // +0x60
+    float    mf64;            // +0x64
+    uint32_t mf68;            // +0x68
+    PlainVector v5;           // +0x6c
+    PlainVector v6;           // +0x80
+    SkinBuildData();
+};
+
+// @ 0x004cbdf0
+SkinBuildData::SkinBuildData()
+{}
+
 // @ 0x005151b0
 void ByteVec::Insert(uint8_t* position, uint32_t n, const uint8_t& value)
 {
@@ -1227,6 +1359,17 @@ void ByteVec::Insert(uint8_t* position, uint32_t n, const uint8_t& value)
         mpEnd = pNewEnd;
         mpCap = pNewData + nNewSize;
     }
+}
+
+// @ 0x00515650
+void** RangeInsertOut(void** out, void* first, int last, void* dst)
+{
+    void* d = dst;
+    int l = last;
+    void* f = first;
+    bool b = true;
+    *out = (char*)memcpy(d, f, (uint32_t)(l - (int)f)) + ((l - (int)f) / 0x1c) * 0x1c;
+    return out;
 }
 
 // @ 0x00516ac0
@@ -2743,6 +2886,241 @@ struct MipsRef_s0051d010 {
     virtual void Release();
 };
 struct D_0051d010_s0051d010 { void FUN_0051d010(); };
+
+// Declarations the functions below use (from _at_00510000.cpp).
+// cSkinpaintTextureExtractor::HandleMessage (0x0051c6a0): local stand-in types, named with the address suffix
+struct IRefObj_s51c6a0 {                       // vtable slot 0 = AddRef, slot 1 = Release
+    virtual void AddRef();
+    virtual void Release();
+};
+
+struct AutoRefVector_s51c6a0 {
+    void** mpBegin;                                   // +0x00
+    void** mpEnd;                                     // +0x04
+    void* erase(void* pos);                           // 0x0051d270
+    void resize(int n);                               // 0x00421bf0
+};
+
+struct BakeSprites_s51c6a0 : IRefObj_s51c6a0 {
+    uint32_t pad04, pad08;
+    AutoRefVector_s51c6a0 mImages;             // +0x0c
+    char pad18[8];
+    BakeSprites_s51c6a0* Construct();          // 0x007b00f0 (thiscall ctor)
+};
+
+// AutoRefCount<T> with the inline assign the /Od original expands.
+template<class T> struct ARC_s51c6a0 {
+    T* p;
+    ARC_s51c6a0() : p(0) {}
+    ARC_s51c6a0(T* x) : p(x) { if (p) p->AddRef(); }
+    ~ARC_s51c6a0() { if (p) p->Release(); }
+    ARC_s51c6a0& operator=(T* x) {
+        if (x != p) {
+            T* old = p;
+            if (x) x->AddRef();
+            p = x;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+
+// atomic refcounted texture handle (RefCount at +8, lock xadd on AddRef)
+struct TexRef_s51c6a0 {
+    uint32_t vt; uint32_t pad04;
+    volatile long mnRefCount;          // +0x08
+    int Release();                     // 0x00402420
+};
+
+struct TexSlot_s51c6a0 {
+    TexRef_s51c6a0* p;
+    TexSlot_s51c6a0& operator=(TexRef_s51c6a0* x) {
+        if (x != p) {
+            TexRef_s51c6a0* old = p;
+            if (x) _InterlockedExchangeAdd(&x->mnRefCount, 1);
+            p = x;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+    void** AsPPVoidParam();            // 0x0041d870
+};
+
+struct SkinPaintSys_s51c6a0 { char pad[0x1c]; void* mpOwnerData; };
+
+struct InfoBlock_s51c6a0 { char pad[0x7c]; TexSlot_s51c6a0 mSlotA; TexSlot_s51c6a0 mSlotB; };
+
+struct MsgParam_s51c6a0 { void* v; int pad; };
+
+struct Msg_s51c6a0 {
+    int pad0, pad1; MsgParam_s51c6a0 mp[4];                    // mp[i] at 8 + 8*i
+    void* Get(int i) { return mp[i].v; }
+};
+
+struct ServiceObj_s51c6a0 {                    // FUN_0067dd60 result
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20();
+    virtual void SetTexture(void* tex, int a);                       // +0x54
+    virtual void SetInstance(int inst, int a, int b, int c);         // +0x58
+};
+
+struct BatchSvc_s51c6a0 {                      // FUN_0068f4d0 result
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void Begin();              // +0x20
+    virtual void End();                // +0x24
+};
+
+struct DescSrc_s51c6a0 { bool GetDescription(unsigned id); };
+
+struct ResKey_s51c6a0 { uint32_t a, b, c; };
+
+ServiceObj_s51c6a0* FUN_0067dd60();
+
+BatchSvc_s51c6a0*   FUN_0068f4d0();
+
+SkinPaintSys_s51c6a0* FUN_00401080();
+
+void FUN_007b1830(void* img, void* vec, unsigned id, void* listener);
+
+void FUN_007b1710(void* img, void* vec, unsigned id, void* listener);
+
+void FUN_007b06c0(void* src, void** dst, int idx, int stage, unsigned id, void* listener);
+
+bool FUN_007aff00(void* vec, int w, int h, void** out);
+
+void FUN_007b10d0(void* vec, ResKey_s51c6a0* key, void* saveArea, int one);
+
+void* FUN_006b1f90(unsigned id);
+
+extern "C" DescSrc_s51c6a0* g_15fd918;
+
+extern "C" IRefObj_s51c6a0* g_15de138;
+
+// cSkinpaintTextureExtractor::HandleMessage (0x0051c6a0)
+struct cSkinpaintTextureExtractor_s51c6a0 {
+    uint32_t vp0, vp1, pad08, pad0c, pad10;
+    bool mDone;                        // +0x14
+    char pad15[3];
+    int  mW;                           // +0x18
+    int  mH;                           // +0x1c
+    int  mInstance;                    // +0x20
+    int  mParam24;                     // +0x24
+    bool mF28, mF29, mF2a; char pad2b;
+    int  mCounter;                     // +0x2c
+    BakeSprites_s51c6a0* mpBake;               // +0x30
+    bool HandleMessage(unsigned msgId, void* data);
+};
+
+// @ 0x0051c6a0 cSkinpaintTextureExtractor::HandleMessage
+bool cSkinpaintTextureExtractor_s51c6a0::HandleMessage(unsigned msgId, void* data)
+{
+    if (mDone != 0)
+        return false;
+    void* listener = this ? (void*)((char*)this + 4) : 0;
+    bool unused = false;
+    bool run = false;
+    (void)unused;
+    if (msgId == 0x522264d) {
+        Msg_s51c6a0* m = (Msg_s51c6a0*)data;
+        if ((int)m->Get(3) == mInstance) {
+            ARC_s51c6a0<IRefObj_s51c6a0> img((IRefObj_s51c6a0*)m->Get(0));
+            if (img.p == 0)
+                img = g_15de138;
+            if (mF29 != 0) {
+                BakeSprites_s51c6a0* bs = mpBake;
+                FUN_007b1830(img.p, bs ? (void*)&bs->mImages : 0, 0x52cf019, listener);
+            } else {
+                BakeSprites_s51c6a0* bs = mpBake;
+                FUN_007b1710(img.p, bs ? (void*)&bs->mImages : 0, 0x52cf019, listener);
+            }
+        }
+    } else if (msgId == 0x52cf019 && data == listener) {
+        if (mF28 != 0) {
+            AutoRefVector_s51c6a0* v = &mpBake->mImages;
+            if ((unsigned)(v->mpEnd - v->mpBegin) > 1)
+                mpBake->mImages.erase(mpBake->mImages.mpBegin);
+        }
+        int stage = -1;
+        int idx = -1;
+        if (mParam24 >= 0x1f4) { stage = 6; idx = mParam24 - 0x1f4; }
+        else if (mParam24 >= 0x12c) { stage = 5; idx = mParam24 - 0x12c; }
+        else if (mParam24 >= 0x64) { stage = 4; idx = mParam24 - 0x64; }
+        if (idx < 0 || idx >= 100) {
+            run = true;
+        } else {
+            ARC_s51c6a0<BakeSprites_s51c6a0> src(mpBake);
+            void* mem = operator new[](0x20u, "Skinner", 0, 0, 0, 0);
+            BakeSprites_s51c6a0* nb = 0;
+            if (mem != 0)
+                nb = ((BakeSprites_s51c6a0*)mem)->Construct();
+            ARC_s51c6a0<BakeSprites_s51c6a0>* slot = (ARC_s51c6a0<BakeSprites_s51c6a0>*)&mpBake;
+            *slot = nb;
+            int n = (int)(src.p->mImages.mpEnd - src.p->mImages.mpBegin);
+            mpBake->mImages.resize(n);
+            BatchSvc_s51c6a0* bsvc = FUN_0068f4d0();
+            bsvc->Begin();
+            int count = (int)(mpBake->mImages.mpEnd - mpBake->mImages.mpBegin);
+            for (int i = 0; i < count; i++) {
+                void** dstSlot = (void**)(mpBake->mImages.mpBegin + i);
+                void** dstPP = ((TexSlot_s51c6a0*)dstSlot)->AsPPVoidParam();
+                void* srcImg = *(src.p->mImages.mpBegin + i);
+                FUN_007b06c0(srcImg, dstPP, idx, stage, 0x52cf020, listener);
+            }
+            bsvc->End();
+        }
+    } else if (msgId == 0x52cf020 && data == listener) {
+        mCounter = mCounter + 1;
+        if (mCounter == (int)(mpBake->mImages.mpEnd - mpBake->mImages.mpBegin))
+            run = true;
+    }
+
+    if (!run)
+        return false;
+
+    TexSlot_s51c6a0 tex;
+    tex.p = 0;
+    BakeSprites_s51c6a0* bs = mpBake;
+    void* vec = bs ? (void*)&bs->mImages : 0;
+    if (tex.p != 0) {
+        TexRef_s51c6a0* t = tex.p;
+        tex.p = 0;
+        t->Release();
+    }
+    FUN_007aff00(vec, mW, mH, (void**)&tex.p);
+    if (mF2a != 0 && tex.p != 0) {
+        if (g_15fd918->GetDescription(0x26cd3c9)) {
+            ResKey_s51c6a0 key;
+            key.a = (uint32_t)mW;
+            key.b = 0x2f4e681c;
+            key.c = (uint32_t)mH;
+            BakeSprites_s51c6a0* b2 = mpBake;
+            FUN_007b10d0(b2 ? (void*)&b2->mImages : 0, &key, FUN_006b1f90(0x11ac1ac), 1);
+            ServiceObj_s51c6a0* svc = FUN_0067dd60();
+            svc->SetTexture(tex.p, 0);
+        }
+    }
+    SkinPaintSys_s51c6a0* ps = FUN_00401080();
+    if (ps != 0 && ps->mpOwnerData != 0) {
+        InfoBlock_s51c6a0* info = (InfoBlock_s51c6a0*)ps->mpOwnerData;
+        unsigned sel = (unsigned)mH;
+        if ((sel & 0xff) == 0) {
+            info->mSlotA = tex.p;
+        } else if ((sel & 0xff) == 1) {
+            info->mSlotB = tex.p;
+        }
+    }
+    ARC_s51c6a0<BakeSprites_s51c6a0>* bslot = (ARC_s51c6a0<BakeSprites_s51c6a0>*)&mpBake;
+    if (bslot->p != 0)
+        *bslot = 0;
+    mDone = 1;
+    if (tex.p != 0)
+        tex.p->Release();
+    return false;
+}
 
 // @ 0x0051d010
 void D_0051d010_s0051d010::FUN_0051d010()

@@ -13,13 +13,8 @@
 ../src/game/SPBake/_at_00430000.cpp  ??0FadeController@m00433800@@QAE@XZ  004339f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?HasAnyBlockFlag@Entity@m00435d40@@QAE_NXZ  00435d40  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?SetLink@Entity@m00435d40@@QAEXPAUCounted@2@@Z  00435fd0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/_at_00430000.cpp  ?InitDefaultFlags@Entity@m00435d40@@QAEXXZ  00436060  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?SyncFlagsFromProps@Entity@m00435d40@@QAEXXZ  004360f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?GetRotation@Entity@m00435d40@@QAEPAUMatrix3@2@PAU32@@Z  004361c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/_at_00430000.cpp  ?GetPosition@Entity@m00435d40@@QAEPAUVector3_s0043@2@PAU32@@Z  00436210  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/_at_00430000.cpp  ?GetLocalTransform_s0043@Entity@m00435d40@@QAE?AUTransform_s0043@2@XZ  00436380  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/_at_00430000.cpp  ?Reposition@SceneObject@m00436d80@@QAEXPAUAnchor@2@UVector3_s0043@2@1_N@Z  004370a0  /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPBake/_at_00430000.cpp  ?UpdateOthers@SceneObject@m00436d80@@QAEXH_N@Z  00437310  /Od /Ob1 /Oi /fp:fast /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?SetOffsetA@Tracker@m00437b00@@QAEXUVector3_s0043@2@_N@Z  00437ff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?SetVecC@Tracker@m00437b00@@QAEXUVector3_s0043@2@@Z  00438270  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?HasRelevantPoints2@Tracker@m00437b00@@QAE_NPAUCtx@2@@Z  00438420  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

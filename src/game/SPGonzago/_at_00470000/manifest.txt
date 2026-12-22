@@ -12,33 +12,23 @@
 ../src/game/SPGonzago/_at_00470000.cpp  ?push_back@?$vector_s0047_3e40@UMatrix44@@$03@@QAEXABUMatrix44@@@Z  004747c0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?resize@?$vector_s0047_3e40@UAutoRefCount_s0047_3e40@@$03@@QAEXIABUAutoRefCount_s0047_3e40@@@Z  00474840  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??4?$vector_s0047_3e40@UAutoRefCount_s0047_3e40@@$03@@QAEAAU0@ABU0@@Z  00474900  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?FUN_00474bd0@D_00474bd0@@QAEHH@Z  00474bd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?FUN_00474f30@D_00474f30@@QAEXXZ  00474f30  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?FUN_00474fb0@D_00474fb0@@QAEXXZ  00474fb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?push_back@FixedVecInt@@QAEXABH@Z  00475130  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?size@Vec32@@QBEHXZ  00475240  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?size@Vec8c@@QAEHXZ  00475410  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?Wrap4@@YAPAXPAX0PAM@Z  00475550  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?initFromVec@StreamDesc@@QAEPAU1@PBUIndexVec@@PAUIRefObj@@H@Z  004755a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?push_backA@Vec8@@QAEXPAI@Z  00475670  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?push_backB@Vec8@@QAEXPAI@Z  00475800  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?push_back@Vec8c@@QAEXPAX@Z  004754e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??4?$vector@UPair8@@$03@@QAEAAU0@ABU0@@Z  00473b00  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?reserve@VecBits@@QAEXI@Z  004756f0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ??0Struct29c@@QAE@XZ  00475880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?FUN_00475040@D_s00475040@@QAEXH@Z  00475040  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?FUN_00475320@D_s00475320@@QAEXH@Z  00475320  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?push_back@D_s004b5690@@QAEXABUVec3f_s004b5690@@@Z  004739d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??1IntVecObj@@QAE@XZ  00472aa0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?UninitCopyChar@@YAPADPAD00@Z  00475bd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  _FUN_00476950  00476950  /Od /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?DestroyRange7c@Range7c_s004777e0@@QAEXPAD0@Z  004777e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?RegisterX@CallbackRegistry_00478260@@QAEXI@Z  00478260  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?FUN_00475d00@D_00475d00@@QAEHHH@Z  00475d00  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?erase@Vec4@@QAEPAIPAI0@Z  004769b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?ExtractMatrix33@@YA?AURowMat33@@ABU1@M@Z  00477820  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?FUN_0047d6a0@D_0047d6a0@@QAEHXZ  0047d6a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?AsInterface@cSPEditorHandle_s0047d910@@QAEPAXI@Z  0047d910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?FUN_00476dd0@D_00476dd0@@QAEHHHH@Z  00476dd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?DoInsertValue@VecIntBuf_s00476dd0@@QAEXPAHABH@Z  00476fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ?CopyDestruct4@@YAPAIPAI00@Z  00477200  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -46,9 +36,7 @@
 ../src/game/SPGonzago/_at_00470000.cpp  ?DoInsertValue@VecP8Fixed@@QAEXPAUP8@@ABU2@@Z  004786e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_copy_impl@UModelRef@@@@YA?AU?$generic_iterator_s0047c400@UModelRef@@@@U0@00Ufalse_type@@@Z  0047c660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_fill_n_impl@UModelRef@@@@YAXU?$generic_iterator_s0047c400@UModelRef@@@@IABUModelRef@@Ufalse_type@@@Z  0047c700  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?copy@@YAPAUModelRef@@PAU1@00@Z  0047c780  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_copy_impl@UAtomicRef@@@@YA?AU?$generic_iterator_s0047c400@UAtomicRef@@@@U0@00Ufalse_type@@@Z  0047c800  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?uninitialized_relocate_commit@@YAPAUModelRecord@@PAU1@00@Z  0047c980  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_fill_n_impl@UVector3_s0047c400@@@@YAXU?$generic_iterator_s0047c400@UVector3_s0047c400@@@@IABUVector3_s0047c400@@Ufalse_type@@@Z  0047ca00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_fill_n_impl@UVector2_s0047c400@@@@YAXU?$generic_iterator_s0047c400@UVector2_s0047c400@@@@IABUVector2_s0047c400@@Ufalse_type@@@Z  0047ca70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_fill_n_impl@UVector4@@@@YAXU?$generic_iterator_s0047c400@UVector4@@@@IABUVector4@@Ufalse_type@@@Z  0047cae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -56,9 +44,3 @@
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_fill_n_impl@UMatrix44@@@@YAXU?$generic_iterator_s0047c400@UMatrix44@@@@IABUMatrix44@@Ufalse_type@@@Z  0047cbe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_copy_impl@UcEltArrayRef_s0047c400@@@@YA?AU?$generic_iterator_s0047c400@UcEltArrayRef_s0047c400@@@@U0@00Ufalse_type@@@Z  0047cc40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00470000.cpp  ??$uninitialized_fill_n_impl@UcEltArrayRef_s0047c400@@@@YAXU?$generic_iterator_s0047c400@UcEltArrayRef_s0047c400@@@@IABUcEltArrayRef_s0047c400@@Ufalse_type@@@Z  0047ccc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?make_heap@@YAXPAUFloatKeyPair@@0UFloatKeyLess@@@Z  0047cd80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?adjust_heap@@YAXPAUFloatKeyPair@@HHHU1@UFloatKeyLess@@@Z  0047ce00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ??4ModelRecord@@QAEAAU0@ABU0@@Z  0047cf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?uninitialized_relocate_commit@@YAPAUcEltArrayRef_s0047c400@@PAU1@00@Z  0047d3f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?promote_heap@@YAXPAUFloatKeyPair@@HHU1@UFloatKeyLess@@@Z  0047d450  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00470000.cpp  ?pop_heap@@YAXPAUFloatKeyPair@@0UFloatKeyLess@@@Z  0047d4f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,3 +1,1 @@
 # <va>  <diff-bytes>  <reason>
-00515650  0  other: moved from match/slices/s00514910/s00514910.cpp, no byte-exact row in slice
-0051c6a0  1686  cSkinpaintTextureExtractor::HandleMessage (ret 8 body of the 0x51c640 extent): complete, all message paths; /Od frame layout (0x150 vs 0xd0) and inlined smart-pointer/size() temps differ [equiv: WEAK 400 valid, 15.8% coverage]

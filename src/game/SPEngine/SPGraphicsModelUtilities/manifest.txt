@@ -38,3 +38,56 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?Assign@GlyphVec@@QAEAAU1@ABU1@@Z  007552e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoInsertN@RefVector@@QAEXPAURefPtrEntry@@I0@Z  00429e00  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?HasAnimatedMeshExport@@YA_NPAVcArenaResource@SP@@@Z  00757d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoInsertValues@VecRc@RcVecImpl@@QAEXPAURcPtr@2@IABU32@@Z  0042a220  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UninitMove7c@@YAPAUElem7c_s0042_a220@@PAU1@00@Z  0042a680  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UninitMove20@@YAPAUElem20_s0042_a220@@PAU1@00@Z  0042a730  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0DequeIter_s0042_a820@mig_42a220@@QAE@ABU01@H@Z  0042a820  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??HDequeIter_s0042_a820@mig_42a220@@QBE?AU01@H@Z  0042a870  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?Func3@DequeIter_s0042_a820@mig_42a220@@QAEPAXPAU12@ABU12@1H@Z  0042a8b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?Func2@DequeIter_s0042_a820@mig_42a220@@QAEXABU12@0H@Z  0042a900  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?PopBack@Deque30_s0042_a220@mig_42a220@@QAEXXZ  0042a950  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?PushFront@Deque30_s0042_a220@mig_42a220@@QAEXABUElem30_s0042_a220@2@@Z  0042a9b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?PushBack@Deque30_s0042_a220@mig_42a220@@QAEXABUElem30_s0042_a220@2@@Z  0042aa60  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?PopFront@Deque30_s0042_a220@mig_42a220@@QAEXXZ  0042ab10  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoInit@Deque_ab80@mig_42ab80@@QAEXI@Z  0042ab80  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?ClearBuckets@HashNodeOwner_ab80@mig_42ab80@@QAEXPAPAUHashNode_ab80@2@I@Z  0042ac80  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0IdPtrVecBase_ab80@mig_42ab80@@QAE@ABU01@@Z  0042ad20  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoInsertValues@RefPtrVec_ab80@mig_42ab80@@QAEXPAURefPtr_ab80@2@IABU32@@Z  0042aeb0  /Od /Ob1 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?InsertionSort12@mig_s0042b4e0@@YAXPAUEntry12_s0042b4e0@1@0@Z  0042b4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FillN@mig_s0042b4e0@@YAPAMPAMIPBM@Z  0042b5b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_0042b600@D_0042b600@mig_s0042b600@@QAEXHHH@Z  0042b600  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?MergeSortBuffered@mig_s0042b9e0@@YAXPAUElem3_s0042b9e0@1@0PAUAlloc_s0042b9e0@1@_N@Z  0042bee0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_0042bfa0@D_0042bfa0@mig_s0042bfa0@@QAEXHH@Z  0042bfa0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?InsertNode@Tree_s0042b9e0@mig_s0042b9e0@@QAEPAUTreeIter_s0042b9e0@2@PAU32@PAUTreeNode_s0042b9e0@2@PBUKey_s0042b9e0@2@_N@Z  0042c1c0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?assign@DwordVector@mig_s0042c2a0@@QAEXPBI0H@Z  0042c750  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?assign@ObjPtrVector@mig_s0042c2a0@@QAEXPBQAUThreadedObject_s0042c2a0@2@0H@Z  0042c950  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0PropertyEntry_s0042c2a0@mig_s0042c2a0@@QAE@ABU01@@Z  0042cba0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??4Matrix34@mig_s0042cbf0@@QAEAAU01@ABU01@@Z  0042cbf0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0FixedIdVector6@mig_s0042cbf0@@QAE@ABUIdRange@1@@Z  0042ccb0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoAssign@FixedIdVector6@mig_s0042cbf0@@QAEXPBUIdHandle@2@0Ufwd_tag@2@@Z  0042cd50  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0FixedEntryVector3@mig_s0042cbf0@@QAE@ABUEntryRange@1@@Z  0042cf80  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoAssign@FixedEntryVector3@mig_s0042cbf0@@QAEXPBUHandleEntry@2@0Ufwd_tag@2@@Z  0042d020  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UninitializedCopyIntrusivePtrs@mig_s0042cbf0@@YAPAUIntrusivePtr_s0042cbf0@1@PBU21@0PAU21@@Z  0042d520  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FreeNode@NodeOwner_s0042d560@mig_s0042d560@@QAEXPAURcNode_s0042d560@2@@Z  0042d560  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?Advance@Iter30_s0042d560@mig_s0042d560@@QAEAAU12@H@Z  0042d5c0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?SetSubarray@Iter30_s0042d560@mig_s0042d560@@QAEXPAPAUItem30_s0042d560@2@@Z  0042d650  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DequeCopyThunk3@mig_s0042d560@@YAPAXPAXUDequeIter_s0042d560@1@11@Z  0042d690  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DequeCopyThunk2@mig_s0042d560@@YAPAXPAXUDequeIter_s0042d560@1@11@Z  0042d6e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoPopBack@Deque30_s0042d560@mig_s0042d560@@QAEXXZ  0042d730  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?AllocateSubarray@Deque30_s0042d560@mig_s0042d560@@QAEPAUItem30_s0042d560@2@XZ  0042d7a0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoReallocPtrArray@Deque30_s0042d560@mig_s0042d560@@QAEXIH@Z  0042d7d0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??4RcVector_s0042d990@mig_s0042d560@@QAEAAU01@ABU01@@Z  0042d990  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UninitCopyEntries@mig_s0042d560@@YAPAURcEntry_s0042d990@1@PAU21@00@Z  0042dcc0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?PartialSort@mig_s0042d560@@YAXPAUElem12_s0042dd80@1@00UCompare_s0042dd80@1@@Z  0042dd80  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UninitializedCopy48@mig_s0042dee0@@YAPAUElem48_s0042dee0@1@PAU21@00@Z  0042df50  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UninitializedMove48@mig_s0042dee0@@YAPAUElem48_s0042dee0@1@PAU21@00@Z  0042dff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?MergeSortBuffer@mig_s0042dee0@@YAXPAUElem12_s0042dee0@1@00_N@Z  0042e090  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FillN32@mig_s0042dee0@@YAPAIPAIIPBI@Z  0042e240  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_007564b0@X_7565a0@@QAE_NPAUcJobRef@@@Z  007564b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_00756650@CB24@@QAE_NPAUcJobRef@@PAXH1@Z  00756650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_00756b50@CModelRegion@@QAE_NPAVcJob@SP@@@Z  00756b50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_00757d10@@YIXPAH@Z  00757d10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UninitCopy56@@YAPAURec56@@PAU1@00@Z  00429ce0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UninitCopyIt56@@YA?AUGIt@@U1@00Utag@@@Z  00429d80  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?append@WString@@QAEAAU1@IG@Z  0042d2e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_007553b0@@YAHHPAUTarget755240@@@Z  007553b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

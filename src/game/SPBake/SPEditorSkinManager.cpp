@@ -828,6 +828,22 @@ void cSPEditorSkinManager::UpdatePaintedSkin()
 }
 }  // namespace SP
 
+namespace SP {
+// @ 0x004c45d0
+cMWModel* cSPEditorSkinManager::GetModel(cSPEditorSkinManager::eSkinIdentifier which)
+{
+    switch (which) {
+    case kSPSkinTorso:
+        return mTorsoSkin->mModel;
+        break;
+    case kSPSkinTorsoAndLimbs:
+        return mCompleteSkin->mModel;
+        break;
+    }
+    return 0;
+}
+}
+
 // @ 0x004c4650
 namespace SP {
 void cSPEditorSkinManager::SetPaintingEnabled(bool enable)
@@ -880,6 +896,188 @@ bool cSPEditorSkinManager::IsSkinPaintRunning()
            !AsRetailPaintRequest(mPaintRequest)->mComplete;
 }
 }  // namespace SP
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+
+struct TexData { int format; int pad4; int pad8; uint16_t w; uint16_t h; };
+
+struct Tex {
+    TexData* mpData; uint8_t mFlags; uint8_t mPad[3]; long mnRefCount;
+    void Release();                             // AtomicRefCounted::Release @ 0x402420
+};
+
+inline void AddRefA(Tex* p) { _InterlockedIncrement(&p->mnRefCount); }
+
+struct ThrObj {                                 // Resource::ThreadedObject: atomic count at +4
+    void* vt; long mnRefCount;
+    void Release();                             // @ 0x404f90
+};
+
+struct ThrRef {
+    ThrObj* mp;
+    ThrRef& operator=(ThrObj* p) {
+        if (p != mp) { ThrObj* old = mp; if (p) _InterlockedIncrement(&p->mnRefCount); mp = p; if (old) old->Release(); }
+        return *this;
+    }
+};
+
+struct SkinKey { uint32_t a, b, c; };
+
+struct SkinObj;
+
+struct SkinRef {
+    SkinObj* mp;
+    SkinRef& operator=(SkinObj* p);
+    SkinRef& AssignA(SkinObj* p);               // operator= with the extra frame hole of the failure-path expansion
+};
+
+struct SkinObj {
+    void* vt; int mnRefCount; ThrRef mpThr; SkinKey mKey;
+    uint32_t mAbil[3]; uint32_t m24; uint32_t m28[3]; uint32_t pad34; cSPColorRGB mPos[3];
+    int m5c; int m60; uint8_t pad64; bool f65, f66, f67, f68, f69, f6a, f6b, f6c; uint8_t pad6d[3]; uint32_t pad70[5];
+    SkinObj();                                  // @ 0x51df40
+    int AddRef() { return mnRefCount++ + 1; }
+    void Release();                             // EA::RefCountTemplate<int>::Release @ 0x453540
+};
+
+inline SkinRef& SkinRef::operator=(SkinObj* p) {
+    if (p != mp) { SkinObj* old = mp; if (p) p->AddRef(); mp = p; if (old) ((EA::RefCountTemplate<int>*)old)->Release(); }
+    return *this;
+}
+
+inline SkinRef& SkinRef::AssignA(SkinObj* p) {
+    if (p != mp) { SkinObj* old = mp; ScratchSlots<3>(); if (p) p->AddRef(); mp = p; if (old) ((EA::RefCountTemplate<int>*)old)->Release(); }
+    return *this;
+}
+
+struct SkinDesc : public SP::cSPEditorModel {   // the descriptor passed to the update (a cSPEditorModel in retail)
+    uint32_t ModelType() { return mModelType; }
+};
+
+struct Ed {
+    char pad[0x1c]; ThrObj* m1c; char pad1c[0x3c]; SkinRef mpSkin; char pad60[4]; SkinKey mKey; Tex* m70; Tex* m74; char pad3[0x0c]; uint8_t mActive;
+    SkinObj* Skin() { return mpSkin.mp; }
+    ThrObj* Thr() { return m1c; }
+    Tex* Diffuse() { return m70; }
+    Tex* Normal() { return m74; }
+    bool Check58b0();
+    bool Update5200(SkinDesc* desc);
+    void Get5910(Tex** a, Tex** b);
+    void Diag5980(const wchar_t* dir, const wchar_t* name);
+};
+
+// @ 0x004c5910
+void Ed::Get5910(Tex** a, Tex** b)
+{
+    if (a) { *a = Diffuse(); AddRefA(*a); }
+    if (b) { *b = Normal(); AddRefA(*b); }
+}
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+struct AtomicRefCounted {  // defined in SPBake/SPEditorBaker.cpp
+    int Release();  // 0x00402420
+};
+
+struct RasterFace;
+
+bool FUN_007b2380(void*, RasterFace*);
+
+struct ARef {
+    Tex* mp;
+    ARef() : mp(0) {}
+    ~ARef() { if (mp) ((AtomicRefCounted*)mp)->Release(); }
+    ARef& operator=(Tex* p) {
+        if (p != mp) { Tex* old = mp; if (p) AddRefA(p); mp = p; if (old) ((AtomicRefCounted*)old)->Release(); }
+        return *this;
+    }
+    void Reset(Tex* np) { Tex* old = mp; if (np) AddRefA(np); mp = np; if (old) ((AtomicRefCounted*)old)->Release(); }
+    Tex** Addr();                               // @ 0x472b00
+    Tex** AddrI() { return Addr(); }
+};
+
+struct ARefArg { Tex* mp; ARefArg(const ARef& o) : mp(o.mp) { if (mp) AddRefA(mp); } };
+
+struct TexFlagsB;
+
+struct TexMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+virtual void v6();
+virtual void v7();
+virtual void v8();
+virtual void v9();
+virtual void v10();
+virtual void v11();
+virtual void v12();
+    virtual void Load(Tex* t);
+    virtual void v14();
+    virtual Tex* CreateTexture(uint32_t hash, uint32_t flags, uint32_t w, uint32_t h, int a, int b, int c, int d); };
+
+TexMgr* __cdecl GetTexMgr();
+
+struct Str {
+    char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAlloc;
+    Str() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; Init(); }
+    ~Str();                                     // @ 0x530670
+    void Init();                                // @ 0x4b5540
+    void __cdecl sprintf(const char* fmt, ...); // @ 0x472fe0
+};
+
+extern "C" bool __cdecl CopyAlphaChannelToGrayscale(ARefArg a, ARefArg b) throw(...);
+
+inline TexData* DataOf(Tex* t) {
+    if (!(t->mFlags & 1)) GetTexMgr()->Load(t);
+    return t->mpData;
+}
+
+inline uint16_t WidthOf(TexData* d) { return d->w; }
+
+inline uint16_t HeightOf(TexData* d) { return d->h; }
+
+struct TexFlagsB {
+    uint32_t fa : 8;
+    uint32_t fb : 8;
+    uint32_t fc : 8;
+    uint32_t fd : 6;
+    uint32_t fe : 2;
+    TexFlagsB() { *(uint32_t*)this = 0; }
+    void SetB(uint32_t v) { fb = v; }
+    void SetC(uint32_t v) { fc = v; }
+};
+
+__forceinline uint32_t MakeKey() {
+    TexFlagsB f;
+    f.fe = 1;
+    f.SetC(0x62);
+    f.SetB(0x21);
+    return *(uint32_t*)&f;
+}
+
+extern float g_013f05ac;
+
+extern float g_01485378;
+
+// @ 0x004c5980
+void Ed::Diag5980(const wchar_t* dir, const wchar_t* name)
+{
+    ARef base;
+    ARef num;
+    ARef item;
+    uint32_t node;
+    Get5910(base.Addr(), num.AddrI());
+    Str fl;
+    fl.sprintf("%ls/%ls__diffuse.tga", dir, name);
+    FUN_007b2380(fl.mpBegin, (RasterFace*)(DataOf(base.mp)));
+    fl.sprintf("%ls/%ls__normal.tga", dir, name);
+    FUN_007b2380(fl.mpBegin, (RasterFace*)(DataOf(num.mp)));
+    uint32_t y = MakeKey();
+    item = GetTexMgr()->CreateTexture(0x5e097c66, y, WidthOf(DataOf(num.mp)), HeightOf(DataOf(num.mp)), 1, 8, 0x1c, 0);
+    if (CopyAlphaChannelToGrayscale(num, item)) {
+        fl.sprintf("%ls/%ls__specular.tga", dir, name);
+        FUN_007b2380(fl.mpBegin, (RasterFace*)(DataOf(item.mp)));
+    }
+    if (item.mp) item.Reset(0);
+    ScratchSlots<3>();
+}
 
 // @ 0x004c5d50
 namespace SP {
@@ -942,6 +1140,73 @@ void LimbSkinVector::PushBack5fc0(const LimbSkinEntry& entry)
 // Declarations the functions below use (from _at_004c5100.cpp).
 struct C_004cd060 { void FUN_004cd060(float, float); };
 
+// Declarations the functions below use (from _at_004c0000.cpp).
+namespace SP {
+void FUN_00425990();
+}
+
+extern "C" int __cdecl FUN_00f473a0(...);
+
+extern "C" unsigned char g_013eb430[];
+
+extern "C" void __cdecl FUN_0048ccf0(...);
+
+struct C_00425990 { void FUN_00425990(); };
+
+struct C_00454860 { void FUN_00454860(unsigned int); };
+
+struct C_004cc190 { int FUN_004cc190(); };
+
+struct C_004cc470 { void FUN_004cc470(unsigned int, unsigned int, unsigned int); };
+
+struct C_004cc540 { void FUN_004cc540(unsigned int, unsigned int); };
+
+struct C_004cc7d0 { void FUN_004cc7d0(unsigned int); };
+
+struct C_004cd020 { void FUN_004cd020(unsigned int); };
+
+struct Fr0_004c44c0 {
+    int dead0[3];
+    int v_l56;
+    int v_l52;
+    int dead1[2];
+    int v_l40;
+    int dead2[1];
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int dead3[2];
+    int v_l8;
+};
+
+struct D_004c44c0 { int FUN_004c44c0(int a4, int a8); };
+
+// @ 0x004c44c0
+int D_004c44c0::FUN_004c44c0(int a4, int a8)
+{
+    Fr0_004c44c0 fb;
+    fb.v_l32 = (int)(int)FUN_00f473a0((unsigned int)304, (unsigned int)(int)g_013eb430, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    fb.v_l8 = fb.v_l32 != 0 ? ((C_004cc190*)fb.v_l32)->FUN_004cc190() : 0;
+    ((C_004cd020*)fb.v_l8)->FUN_004cd020((unsigned int)-895765649);
+    ((C_004cc470*)fb.v_l8)->FUN_004cc470((unsigned int)a8, (unsigned int)-269778708, (unsigned int)0);
+    ((C_004cd060*)fb.v_l8)->FUN_004cd060(*(float*)((char*)(int)this + 124), *(float*)((char*)(int)this + 128));
+    fb.v_l28 = 0;
+    fb.v_l24 = 0;
+    fb.v_l20 = 0;
+    ((C_00454860*)(int)&fb.v_l28)->FUN_00454860((unsigned int)(int)&a4);
+    FUN_0048ccf0((unsigned int)a4, (unsigned int)(int)&fb.v_l28);
+    ((C_004cc540*)fb.v_l8)->FUN_004cc540((unsigned int)(int)&fb.v_l28, (unsigned int)0);
+    fb.v_l52 = (int)(int)*(int*)((char*)a4 + 24);
+    ((C_004cc7d0*)fb.v_l8)->FUN_004cc7d0((unsigned int)fb.v_l52);
+    fb.v_l40 = fb.v_l8;
+    fb.v_l56 = fb.v_l28;
+    for (; (unsigned int)fb.v_l56 < (unsigned int)fb.v_l24; fb.v_l56 = fb.v_l56 + 4) {
+    }
+    ((C_00425990*)(int)&fb.v_l28)->FUN_00425990();
+    return fb.v_l40;
+}
+
 struct Fr0_004c5100 {
     int v_l40;
     int v_l36;
@@ -955,6 +1220,72 @@ struct Fr0_004c5100 {
 };
 
 class cEditorPainter { public: void SetRange(float a4, float a8); };
+
+namespace SP {
+// @ 0x004c49e0
+cSPEditorSkinPart* cSPEditorSkinManager::GetSkinPart(cSPEditorSkinManager::eSkinIdentifier which)
+{
+    switch (which) {
+    case kSPSkinTorso: {
+        cSPEditorSkinPart* p = mTorsoSkin;
+        return p;
+        break;
+    }
+    case kSPSkinTorsoAndLimbs: {
+        cSPEditorSkinPart* p = mCompleteSkin;
+        return p;
+    }
+    }
+    return 0;
+}
+}
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+struct C_004c4650 { void FUN_004c4650(unsigned int); };
+
+struct C_004c6070 { void FUN_004c6070(); };
+
+struct C_004cced0 { void FUN_004cced0(); };
+
+struct C_00526430 { int FUN_00526430(); };
+
+struct Fr0_004c4eb0 {
+    int dead0[2];
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+
+struct D_004c4eb0 { void FUN_004c4eb0(); };
+
+// @ 0x004c4eb0
+void D_004c4eb0::FUN_004c4eb0()
+{
+    Fr0_004c4eb0 fb;
+    ((C_004c4650*)(int)this)->FUN_004c4650((unsigned int)0);
+    *(int*)((char*)(int)this + 16) = 0;
+    *(int*)((char*)(int)this + 20) = 0;
+    fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 24);
+    if (fb.v_l8 != 0) {
+        fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 24);
+        ((C_004cced0*)fb.v_l12)->FUN_004cced0();
+    }
+    fb.v_l16 = (int)(int)*(int*)((char*)(int)this + 28);
+    if (fb.v_l16 != 0) {
+        fb.v_l20 = (int)(int)*(int*)((char*)(int)this + 28);
+        ((C_004cced0*)fb.v_l20)->FUN_004cced0();
+    }
+    while ((int)(unsigned char)((C_00526430*)((int)this + 72))->FUN_00526430() == 0) {
+        fb.v_l24 = (int)(int)((int)*(int*)((char*)(int)this + 76) - 8);
+        fb.v_l28 = (int)(int)*(int*)((char*)fb.v_l24 + 4);
+        ((C_004cced0*)fb.v_l28)->FUN_004cced0();
+        ((C_004c6070*)((int)this + 72))->FUN_004c6070();
+    }
+    return;
+}
 
 // @ 0x004c5100
 void cEditorPainter::SetRange(float a4, float a8)
@@ -983,6 +1314,39 @@ void cEditorPainter::SetRange(float a4, float a8)
     }
     return;
 }
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+struct IRef { virtual void AddRef(); virtual void Release(); };
+
+struct EObj { char pad[0xbc]; IRef ref; };
+
+struct EPtr {
+    EObj* p;
+    EPtr() {}
+    EPtr(const EPtr& o) : p(o.p) { if (p) p->ref.AddRef(); }
+    EPtr& operator=(EObj* np) {
+        if (np != p) { EObj* old = p; if (np) np->ref.AddRef(); p = np; if (old) old->ref.Release(); }
+        return *this;
+    }
+    ~EPtr() { if (p) p->ref.Release(); }
+    void Dtor5d50();
+    EPtr* Copy6150(EPtr* o);
+};
+
+struct Pair { int key; EPtr ptr; };
+
+struct PairVec {
+    Pair* mpBegin; Pair* mpEnd; Pair* mpCapacity;
+    void Dtor5f40();
+    void PushBack5fc0(const Pair& v);
+    void PopBack6070();
+    void DoInsertValue(Pair* pos, const Pair& v);
+    void Base45daf0();
+};
+
+// @ 0x004c6070
+void PairVec::PopBack6070()
+{ --mpEnd; mpEnd->~Pair(); }
 
 // @ 0x004c60e0
 void SP::FixedVec16::Init(int count, uint8_t* value)

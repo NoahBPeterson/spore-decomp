@@ -225,24 +225,9 @@ void FUN_011f12e0(u32 stage, const rw::graphics::Raster* raster) {
   g_16f5c58[stage] = raster;
 }
 
-
 // ---- 0x011f3450: VertexDescriptor release ----------------------------------------------------
 extern "C" unsigned char g_016f65a0[];
 extern "C" void __cdecl FUN_011f2d20(...);
-
-// @ 0x011f3450
-extern "C" void __cdecl FUN_011f3450(int a4)
-{
-    if ((int)(*(int*)g_016f65a0) == (int)(a4)) {
-        *(int*)g_016f65a0 = (int)((int)0);
-    }
-    if ((int)*(volatile int*)((char*)((int)(a4)) + 8) != (int)0) {
-        FUN_011f2d20((unsigned int)((int)(a4)));
-        return;
-    }
-    return;
-}
-
 
 // ---- 0x011f38e0 .. 0x011f39b0: render-target state ---------------------------------------------
 extern u32 DAT_016fa5b8;                // 0x016fa5b8
@@ -252,7 +237,6 @@ struct RenderTargetShadow { u32 flags; void* raster; };
 extern "C" RenderTargetShadow g_16f9174[4];   // 0x016f9174 ActiveState::m_renderTarget
 extern "C" void* g_16f9194;                   // 0x016f9194 ActiveState::m_zBufferShadow
 struct VBi { u32 FUN_011f3620(u32, u32, u32); void FUN_011f38f0(int, u32); };
-
 
 // ===================================================================================
 //  FUN_011f38e0 @ 0x011f38e0
@@ -264,7 +248,6 @@ u32 FUN_011f38e0(void)
   return 1;
 }
 
-
 // ===================================================================================
 //  FUN_011f38f0 @ 0x011f38f0 -- store a render-target pointer (ECX = this)
 // @ 0x011f38f0
@@ -273,7 +256,6 @@ void VBi::FUN_011f38f0(int index, u32 value)
 {
   *(u32*)((char*)this + 0x40 + index * 4) = value;
 }
-
 
 // ===================================================================================
 //  FUN_011f3900 @ 0x011f3900 -- release all render targets + depth-stencil
@@ -303,7 +285,6 @@ void FUN_011f3900(void)
   }
 }
 
-
 // ===================================================================================
 //  FUN_011f3990 @ 0x011f3990 -- reset the render-target shadows to the device defaults
 // @ 0x011f3990
@@ -315,7 +296,6 @@ void FUN_011f3990(void)
   g_16f9194 =
       *(void**)((char*)g_15d083c + 8);
 }
-
 
 // The D3D surfaces and textures a render target is made of.
 struct DeviceResource
@@ -406,7 +386,6 @@ void __fastcall FUN_011f39b0(int par)
   }
 }
 
-
 // ---- 0x011f3ab0 .. 0x011f3d40: camera / viewport helpers -------------------------------------------
 extern const float f13f2100;            // 0x013f2100   (255.0f colour scale)
 extern u8   DAT_016f8bc4;               // 0x016f8bc4
@@ -433,7 +412,6 @@ void FUN_011f3ab0(float* dst, float* src)
   dst[0xd] = 0.0f - (src[0xc] * src[4] + (src[0xd] * src[5] + src[0xe] * src[6]));
   dst[0xe] = 0.0f - (src[0xc] * src[8] + (src[0xd] * src[9] + src[0xe] * src[10]));
 }
-
 
 // ===================================================================================
 //  FUN_011f3c40 @ 0x011f3c40 -- build a default 3D immediate-mode matrix block
@@ -487,7 +465,6 @@ void FUN_011f3c40(u32* param_1)
   p[0x24] = 0;
   p[0x25] = 0;
 }
-
 
 // ===================================================================================
 //  FUN_011f3d40 @ 0x011f3d40 -- push viewport + clear (ECX = device wrapper)
@@ -547,7 +524,6 @@ bool VPi::FUN_011f3d40(u32 colorPtr, u32 param_3)
                (dev, 0, 0, flags, packed, 0x3f800000, *(void**)(p + 0x94));
   return hr > -1;
 }
-
 
 // ---- 0x011f3f20: Camera::Check -------------------------------------------------------------------
 struct D3DVIEWPORT9 { u32 X, Y, Width, Height; float MinZ, MaxZ; };
@@ -790,7 +766,6 @@ void __cdecl InitShaderTable()
 
 // ===========================================================================
 
-
 // ---- 0x011f4e90 .. 0x011f5b10: vertex / index buffer pools --------------------------------------
 // small custom pool allocator (thiscall members; ECX = pool)
 struct Allocator {
@@ -888,61 +863,6 @@ u32 IBufA::FUN_011f4f20(u32 flags, void* param_3)
   const int hr = (*(int(__stdcall**)(void*, u32, u32, void*, u32))(*(u32*)buffer + 0x2c))(buffer, p->mBase * indexSize, p->mCount * indexSize, lock, deviceFlags);
   return hr < 0 ? 0 : (u32)p;
 }
-// ===================================================================================
-//  FUN_011f5220 @ 0x011f5220 -- create the vertex-buffer pool
-// @ 0x011f5220
-// ===================================================================================
-u32 FUN_011f5220(void)
-{
-  if (g_vtxInited != 0)
-    return 0;
-  g_pool_6e4.FUN_011fd530(0x10, 0x10);
-  g_vtxPoolHead = 0;
-  g_pool_6bc.FUN_011fd530(0x14, 100);
-  g_pool_6d0.FUN_011fd530(8, 100);
-  return 1;
-}
-// ===================================================================================
-//  FUN_011f5270 @ 0x011f5270 -- destroy the vertex-buffer pool
-// @ 0x011f5270
-// ===================================================================================
-void FUN_011f5270(void)
-{
-  struct Chunk {
-    u32 pad00[3];
-    Chunk* next;      // +0xc
-  };
-  struct Item {
-    void* object;     // +0x0 (released through its vtable slot 2)
-    Item* next;       // +0x4
-  };
-  struct Pool {
-    u32 pad00;
-    Chunk* chunks;    // +0x4
-    Item* items;      // +0x8
-    Pool* next;       // +0xc
-  };
-  while (g_vtxPoolHead != 0) {
-    while (((Pool*)g_vtxPoolHead)->chunks != 0) {
-      Chunk* next = ((Pool*)g_vtxPoolHead)->chunks->next;
-      g_pool_6bc.FUN_011fd6b0(((Pool*)g_vtxPoolHead)->chunks);
-      ((Pool*)g_vtxPoolHead)->chunks = next;
-    }
-    while (((Pool*)g_vtxPoolHead)->items != 0) {
-      Item* next = ((Pool*)g_vtxPoolHead)->items->next;
-      if (((Pool*)g_vtxPoolHead)->items->object != 0)
-        (*(int(__stdcall**)(void*))(*(u32*)((Pool*)g_vtxPoolHead)->items->object + 8))(((Pool*)g_vtxPoolHead)->items->object);
-      g_pool_6d0.FUN_011fd6b0(((Pool*)g_vtxPoolHead)->items);
-      ((Pool*)g_vtxPoolHead)->items = next;
-    }
-    Pool* next = ((Pool*)g_vtxPoolHead)->next;
-    g_pool_6e4.FUN_011fd6b0((void*)g_vtxPoolHead);
-    g_vtxPoolHead = (u32)next;
-  }
-  g_pool_6d0.FUN_011fd5d0();
-  g_pool_6bc.FUN_011fd5d0();
-  g_pool_6e4.FUN_011fd5d0();
-}
 
 // Vertex buffers of one stride and usage, shared out in ranges.
 struct VertexRange_s011f4e90
@@ -967,141 +887,6 @@ struct VertexBufferPool
   VertexBufferPool* mNext;      // +0x0c
 };
 
-// ===================================================================================
-//  FUN_011f5330 @ 0x011f5330 -- allocate a range from the vertex-buffer pool
-// @ 0x011f5330
-// ===================================================================================
-int FUN_011f5330(u32 stride, u32 usage, u32 size, int shared, u32* out, u32* base)
-{
-  VertexBufferPool* pool;
-  for (pool = (VertexBufferPool*)g_vtxPoolHead; pool != 0; pool = pool->mNext) {
-    if (stride == pool->mStride && usage == pool->mUsage)
-      break;
-  }
-  if (pool == 0) {
-    pool = (VertexBufferPool*)g_pool_6e4.FUN_011fd610();
-    if (pool == 0)
-      return 0x8007000e;
-    pool->mStride = (u16)stride;
-    pool->mUsage = (u16)usage;
-    pool->mRanges = 0;
-    pool->mBuffers = 0;
-    pool->mNext = (VertexBufferPool*)g_vtxPoolHead;
-    g_vtxPoolHead = (u32)pool;
-  }
-
-  VertexRange_s011f4e90* range;
-  if (shared != 0 && g_vtxGrowSize > 0) {
-    for (range = pool->mRanges; range != 0; range = range->mNext) {
-      if (range->mSize >= size)
-        break;
-    }
-  } else
-    range = 0;
-  int hr = 0;
-  if (range == 0) {
-    range = (VertexRange_s011f4e90*)g_pool_6bc.FUN_011fd610();
-    if (range == 0)
-      return 0x8007000e;
-    range->mOffset = 0;
-    if (shared != 0 && g_vtxGrowSize > 0) {
-      range->mSize = (g_vtxGrowSize + stride - 1) / stride * stride;
-      if (size > range->mSize)
-        range->mSize = size;
-    } else
-      range->mSize = (size + stride - 1) / stride * stride;
-    hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)g_d3d9Device + 0x68))
-           (g_d3d9Device, range->mSize, usage, 0, 1, &range->mBuffer, 0);
-    if (hr < 0) {
-      g_pool_6bc.FUN_011fd6b0(range);
-      return hr;
-    }
-    range->mPrev = 0;
-    range->mNext = pool->mRanges;
-    if (pool->mRanges != 0)
-      pool->mRanges->mPrev = range;
-    pool->mRanges = range;
-    VertexBufferRef* const ref = (VertexBufferRef*)g_pool_6d0.FUN_011fd610();
-    if (ref == 0)
-      return 0x8007000e;
-    ref->mBuffer = range->mBuffer;
-    ref->mNext = pool->mBuffers;
-    pool->mBuffers = ref;
-  }
-
-  *out = range->mBuffer;
-  *base = range->mOffset / stride;
-  range->mSize -= size;
-  range->mOffset += size;
-  if (range->mSize <= 0) {
-    if (range->mPrev != 0)
-      range->mPrev->mNext = range->mNext;
-    if (range->mNext != 0)
-      range->mNext->mPrev = range->mPrev;
-    if (range == pool->mRanges)
-      pool->mRanges = range->mNext;
-    g_pool_6bc.FUN_011fd6b0(range);
-  }
-  return hr;
-}
-// ===================================================================================
-//  FUN_011f5500 @ 0x011f5500 -- return a range to the vertex-buffer pool (coalesce)
-// @ 0x011f5500
-// ===================================================================================
-void FUN_011f5500(u32 stride, u32 usage, u32 length, u32 buffer, u32 offset)
-{
-    VertexBufferPool* pool;
-    for (pool = (VertexBufferPool*)g_vtxPoolHead; pool != 0; pool = pool->mNext) {
-        if (stride == pool->mStride && usage == pool->mUsage)
-            break;
-    }
-    if (pool == 0)
-        return;
-    VertexRange_s011f4e90* item;
-    for (item = pool->mRanges; item != 0; item = item->mNext) {
-        if (buffer == item->mBuffer && (item->mOffset + item->mSize == offset || offset + length == item->mOffset))
-            break;
-    }
-    if (item == 0) {
-        item = (VertexRange_s011f4e90*)g_pool_6bc.FUN_011fd610();
-        item->mBuffer = buffer;
-        item->mOffset = offset;
-        item->mSize = length;
-        item->mPrev = 0;
-        item->mNext = pool->mRanges;
-        if (pool->mRanges != 0)
-            pool->mRanges->mPrev = item;
-        pool->mRanges = item;
-        return;
-    }
-    u32 start = offset;
-    u32 size = length;
-    for (;;) {
-        if (item->mOffset + item->mSize == offset)
-            item->mSize += size;
-        else if (start + size == item->mOffset) {
-            item->mOffset = start;
-            item->mSize += size;
-        }
-        start = item->mOffset;
-        size = item->mSize;
-        VertexRange_s011f4e90* const merged = item;
-        for (item = pool->mRanges; item != 0; item = item->mNext) {
-            if (buffer == item->mBuffer && (item->mOffset + item->mSize == start || start + size == item->mOffset))
-                break;
-        }
-        if (item == 0)
-            return;
-        if (merged->mPrev != 0)
-            merged->mPrev->mNext = merged->mNext;
-        if (merged->mNext != 0)
-            merged->mNext->mPrev = merged->mPrev;
-        if (merged == pool->mRanges)
-            pool->mRanges = merged->mNext;
-        g_pool_6bc.FUN_011fd6b0(merged);
-    }
-}
-
 // ---- 0x011f5630 ----------------------------------------------------------------------------------
 extern "C" unsigned char g_0170a720[];
 extern "C" unsigned char g_0170a724[];
@@ -1119,47 +904,6 @@ extern "C" unsigned char g_0170a754[];
 extern "C" unsigned char g_0170a75c[];
 struct C_011fd5d0 { void FUN_011fd5d0(); };
 
-// @ 0x011f5630
-extern "C" void __cdecl FUN_011f5630(void)
-{
-    int t1001;
-    int t1003;
-    int t1004;
-    int t1005;
-    int t1010;
-    t1001 = (int)((int)(*(int*)g_0170a754));
-    t1003 = (int)((int)0);
-    *(int*)g_0170a720 = (int)(t1003);
-    *(int*)g_0170a724 = (int)(t1003);
-    *(int*)g_0170a728 = (int)(t1003);
-    *(int*)g_0170a72c = (int)(t1003);
-    *(int*)g_0170a730 = (int)(t1003);
-    *(int*)g_0170a734 = (int)(t1003);
-    *(int*)g_0170a738 = (int)(t1003);
-    *(int*)g_0170a73c = (int)(t1003);
-    *(int*)g_0170a740 = (int)(t1003);
-    *(int*)g_0170a744 = (int)(t1003);
-    *(int*)g_0170a748 = (int)(t1003);
-    *(int*)g_0170a74c = (int)(t1003);
-    if (t1001 != t1003) {
-        do {
-            t1004 = (int)(*(int*)((char*)(t1001)));
-            if (t1004 != t1003) {
-                t1005 = (int)(*(int*)((char*)(t1004)));
-                ((void (__stdcall*)(unsigned int))(*(int*)((char*)(t1005) + 8)))((unsigned int)(t1004));
-                *(int*)((char*)(t1001)) = (int)(t1003);
-            }
-            *(int*)((char*)(t1001) + 8) = (int)(t1003);
-            *(int*)((char*)(t1001) + 12) = (int)(t1003);
-            t1001 = (int)(*(int*)((char*)(t1001) + 16));
-        } while (t1001 != t1003);
-    }
-    t1010 = (int)((int)g_0170a75c);
-    ((C_011fd5d0*)(t1010))->FUN_011fd5d0();
-    return;
-}
-
-
 // A pooled dynamic vertex buffer.
 struct PooledVertexBuffer
 {
@@ -1171,64 +915,7 @@ struct PooledVertexBuffer
   PooledVertexBuffer* mNext;
 };
 
-// ===================================================================================
-//  FUN_011f56b0 @ 0x011f56b0 -- get/create a vertex buffer of a given size
-// @ 0x011f56b0
-// ===================================================================================
-int FUN_011f56b0(u32 size, void** out, u32 owner)
-{
-  PooledVertexBuffer* best = 0;
-  PooledVertexBuffer* entry;
-  for (entry = (PooledVertexBuffer*)g_vtxFreeHead; entry != 0; entry = entry->mNext) {
-    if (entry->mInUse == 0) {
-      if (entry->mSize == size)
-        break;
-      if (best == 0 || best->mSize < size)
-        best = entry;
-    }
-  }
-  int hr = 0;
-  if (entry != 0) {
-    entry->mOwner = owner;
-    entry->mInUse = 1;
-    *out = entry->mBuffer;
-  } else {
-    if (best != 0) {
-      best->mBuffer->Release();
-    } else {
-      best = (PooledVertexBuffer*)g_pool_75c.FUN_011fd610();
-      if (best == 0)
-        return 0x8007000e;
-      best->mNext = (PooledVertexBuffer*)g_vtxFreeHead;
-      g_vtxFreeHead = (u32)best;
-    }
-    hr = (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)g_d3d9Device + 0x68))
-           (g_d3d9Device, size, 0x208, 0, 0, best, 0);
-    if (hr >= 0) {
-      best->mOwner = owner;
-      best->mInUse = 1;
-      best->mSize = size;
-      *out = best->mBuffer;
-    }
-  }
-  return hr;
-}
-// ===================================================================================
-//  FUN_011f5770 @ 0x011f5770 -- mark a vertex buffer as free
-// @ 0x011f5770
-// ===================================================================================
-void FUN_011f5770(int param_1)
-{
-  int* p = (int*)g_vtxFreeHead;
-  while (p != 0) {
-    if (p[0] == param_1) {
-      p[2] = 0;
-      p[3] = 0;
-      return;
-    }
-    p = (int*)p[4];
-  }
-}
+int FUN_011f56b0(u32 size, void** out, u32 owner);  // moved to rwgdrvindexbuffer.cpp
 
 // One of the four dynamic vertex buffers filled in turn.
 struct DynamicVertexBuffer
@@ -1256,198 +943,15 @@ __forceinline void ReleasePooledBuffer(u32 buffer)
   }
 }
 
-// ===================================================================================
-//  FUN_011f57a0 @ 0x011f57a0 -- allocate within the current vertex-buffer slot
-// @ 0x011f57a0
-// ===================================================================================
-int FUN_011f57a0(u32 stride, int count, void** out, void** data, u32* base)
-{
-  if (g_dynamicBuffers[g_vtxCurSlot].mBuffer == 0)
-    return 0x8007000e;
-  u32 start = AlignToStride(g_dynamicBuffers[g_vtxCurSlot].mUsed, stride);
-  const u32 size = stride * count;
-  u32 end = size + start;
-  if (end > g_dynamicBuffers[g_vtxCurSlot].mSize) {
-    u32 i;
-    for (i = 0; i < 4; ++i) {
-      if (g_vtxCurSlot != i) {
-        start = AlignToStride(g_dynamicBuffers[i].mUsed, stride);
-        end = size + start;
-        if (end <= g_dynamicBuffers[i].mSize) {
-          g_vtxCurSlot = i;
-          break;
-        }
-      }
-    }
-    if (i >= 4) {
-      if (++g_vtxCurSlot >= 4)
-        g_vtxCurSlot = 0;
-      start = 0;
-      end = size;
-    }
-  }
-  if (size > g_dynamicBuffers[g_vtxCurSlot].mSize) {
-    ReleasePooledBuffer(g_dynamicBuffers[g_vtxCurSlot].mBuffer);
-    g_dynamicBuffers[g_vtxCurSlot].mSize = size;
-    const int hr = FUN_011f56b0(size, (void**)&g_dynamicBuffers[g_vtxCurSlot].mBuffer, 0);
-    if (hr < 0)
-      return hr;
-    g_dynamicBuffers[g_vtxCurSlot].mUsed = 0;
-  }
-  void* const buffer = (void*)g_dynamicBuffers[g_vtxCurSlot].mBuffer;
-  *out = buffer;
-  int hr;
-  if (start == 0) {
-    hr = (*(int(__stdcall**)(void*, u32, u32, void**, u32))(*(u32*)buffer + 0x2c))(buffer, 0, size, data, 0x2000);
-    *base = 0;
-  } else {
-    hr = (*(int(__stdcall**)(void*, u32, u32, void**, u32))(*(u32*)buffer + 0x2c))(buffer, start, size, data, 0x1000);
-    *base = start / stride;
-  }
-  g_dynamicBuffers[g_vtxCurSlot].mUsed = end;
-  return hr;
-}
-// ===================================================================================
-//  FUN_011f5940 @ 0x011f5940 -- release a D3D buffer
-// @ 0x011f5940
-// ===================================================================================
-void FUN_011f5940(void* param_1)
-{
-  (*(int(__stdcall**)(void*))(*(u32*)param_1 + 0x30))(param_1);
-}
+int FUN_011f57a0(u32 stride, int count, void** out, void** data, u32* base);  // moved to rwgdrvindexbuffer.cpp
+void FUN_011f5940(void* param_1);  // moved to rwgdrvindexbuffer.cpp
 
-
-// ===================================================================================
-//  FUN_011f5950 @ 0x011f5950 -- advance the current vertex-buffer slot
-// @ 0x011f5950
-// ===================================================================================
-void FUN_011f5950(void)
-{
-  // empty every slot (its "used" count, the third word of {vb, cap, used}), then move to the next slot
-  for (int i = 0; i < 4; ++i)
-    g_vtxSlots[i * 3 + 2] = 0;
-  if (++g_vtxCurSlot >= 4)
-    g_vtxCurSlot = 0;
-}
-
-
-// ===================================================================================
-//  FUN_011f5980 @ 0x011f5980 -- release all vertex buffers
-// @ 0x011f5980
-// ===================================================================================
-void FUN_011f5980(void)
-{
-  for (u32* p = (u32*)g_vtxFreeHead; p != 0; p = (u32*)p[4]) {
-    u32 obj = p[0];
-    if (obj != 0) {
-      (*(int(__stdcall**)(void*))(*(u32*)obj + 8))((void*)obj);
-      p[0] = 0;
-    }
-    u32 next = p[3];
-    if (next != 0)
-      *(u32*)(next + 4) = 0;
-    else
-      p[2] = 0;
-  }
-}
-
-
-// ===================================================================================
-//  FUN_011f59c0 @ 0x011f59c0 -- restore the vertex-buffer pool buffers
-// @ 0x011f59c0
-// ===================================================================================
-void FUN_011f59c0(void)
-{
-  for (u32* p = (u32*)g_vtxFreeHead; p != 0; p = (u32*)p[4]) {
-    (*(int(__stdcall**)(void*, u32, u32, u32, u32, void*, u32))(*(u32*)g_d3d9Device + 0x68))
-      (g_d3d9Device, p[1], 0x208, 0, 0, p, 0);
-    if (p[3] != 0)
-      *(u32*)(p[3] + 4) = p[0];
-  }
-  g_vtxCurSlot = 0;
-  u32 off = 0;
-  do {
-    if (FUN_011f56b0(*(u32*)((u8*)g_vtxSlots + off + 4),
-                     (void**)((u8*)g_vtxSlots + off), 0) < 0)
-      return;
-    *(u32*)((u8*)g_vtxSlots + off + 8) = 0;
-    off += 0xc;
-  } while (off < 0x30);
-}
-
-
-// ===================================================================================
-//  FUN_011f5a40 @ 0x011f5a40 -- create the vertex-slot pool
-// @ 0x011f5a40
-// ===================================================================================
-u32 FUN_011f5a40(void)
-{
-  if (g_vtxInited2 != 0)
-    return 0;
-  g_pool_75c.FUN_011fd530(0x14, 4);
-  g_vtxFreeHead = 0;
-  if (g_vtxPoolSize == 0)
-    return 1;
-  u32 ok = 1;
-  g_vtxCurSlot = 0;
-  for (u32 off = 0; off < 0x30; off += 0xc) {
-    if (FUN_011f56b0(g_vtxPoolSize, (void**)((u8*)g_vtxSlots + off), 0) < 0)
-    {
-      ok = 0;
-      break;
-    }
-    *(u32*)((u8*)g_vtxSlots + off + 4) = g_vtxPoolSize;
-    *(u32*)((u8*)g_vtxSlots + off + 8) = 0;
-  }
-  return ok;
-}
-
-
-// ===================================================================================
-//  FUN_011f5ac0 @ 0x011f5ac0 -- create the index-buffer pool
-// @ 0x011f5ac0
-// ===================================================================================
-u32 FUN_011f5ac0(void)
-{
-  if (g_idxInited != 0)
-    return 0;
-  g_pool_7b4.FUN_011fd530(0x10, 0x10);
-  g_idxFreeHead = 0;
-  g_pool_7a0.FUN_011fd530(0x14, 100);
-  g_pool_7c8.FUN_011fd530(8, 100);
-  return 1;
-}
 // ===================================================================================
 //  FUN_011f5b10 @ 0x011f5b10 -- destroy the index-buffer pool
 struct IdxBuffer { u32 a, b, c; IdxBuffer* next; };
 struct IdxLock { struct IUnknownView { virtual long __stdcall QueryInterface(); virtual u32 __stdcall AddRef(); virtual u32 __stdcall Release(); }* obj; IdxLock* next; };
 struct IdxFormat { u32 key; IdxBuffer* buffers; IdxLock* locks; IdxFormat* next; };
 #define g_idxFormats (*(IdxFormat**)&g_idxFreeHead)
-// @ 0x011f5b10
-// ===================================================================================
-void FUN_011f5b10(void)
-{
-  while (g_idxFormats != 0) {
-    while (g_idxFormats->buffers != 0) {
-      IdxBuffer* next = g_idxFormats->buffers->next;
-      g_pool_7a0.FUN_011fd6b0(g_idxFormats->buffers);
-      g_idxFormats->buffers = next;
-    }
-    while (g_idxFormats->locks != 0) {
-      IdxLock* next = g_idxFormats->locks->next;
-      if (g_idxFormats->locks->obj != 0)
-        g_idxFormats->locks->obj->Release();
-      g_pool_7c8.FUN_011fd6b0(g_idxFormats->locks);
-      g_idxFormats->locks = next;
-    }
-    IdxFormat* next = g_idxFormats->next;
-    g_pool_7b4.FUN_011fd6b0(g_idxFormats);
-    g_idxFormats = next;
-  }
-  g_pool_7c8.FUN_011fd5d0();
-  g_pool_7a0.FUN_011fd5d0();
-  g_pool_7b4.FUN_011fd5d0();
-}
 
 // ---- 0x011f5db0 .. 0x011f6270: dynamic index buffers ---------------------------------------------
 static inline void* VSlot(void* obj, int byteOff) {
@@ -1509,93 +1013,7 @@ extern unsigned  g_cur66;         // 0x170a840
 extern int       g_015d07cc;      // 0x015d07cc
 int   __cdecl FUN_011f5fa0(unsigned length, int format, void** ppResource, unsigned f4); // 0x011f5fa0
 
-// ===========================================================================
-// @ 0x011f5db0
-// ===========================================================================
-void FUN_011f5db0(int key0, int key1, int length, int itemKey, int offset)
-{
-    TreeNode* node;
-    for (node = g_treeRoot; node != 0; node = node->next) {
-        if (key0 == node->k0 && key1 == node->k1)
-            break;
-    }
-    if (node == 0)
-        return;
-    RangeItem* item;
-    for (item = (RangeItem*)node->list; item != 0; item = item->next) {
-        if (itemKey == item->key && (item->start + item->len == offset || offset + length == item->start))
-            break;
-    }
-    if (item == 0) {
-        item = (RangeItem*)g_poolTree.Alloc();
-        item->key = itemKey;
-        item->start = offset;
-        item->len = length;
-        item->prev = 0;
-        item->next = (RangeItem*)node->list;
-        if (node->list != 0)
-            ((RangeItem*)node->list)->prev = item;
-        node->list = item;
-        return;
-    }
-    int start = offset;
-    int size = length;
-    for (;;) {
-        if (item->start + item->len == offset)
-            item->len += size;
-        else if (start + size == item->start) {
-            item->start = start;
-            item->len += size;
-        }
-        start = item->start;
-        size = item->len;
-        RangeItem* const merged = item;
-        for (item = (RangeItem*)node->list; item != 0; item = item->next) {
-            if (itemKey == item->key && (item->start + item->len == start || start + size == item->start))
-                break;
-        }
-        if (item == 0)
-            return;
-        if (merged->prev != 0)
-            merged->prev->next = merged->next;
-        if (merged->next != 0)
-            merged->next->prev = merged->prev;
-        if (merged == node->list)
-            node->list = merged->next;
-        g_poolTree.Free(merged);
-    }
-}
-
-// ===========================================================================
-// @ 0x011f5ee0
-// ===========================================================================
-void FUN_011f5ee0(void)
-{
-    IBNode* n;
-    for (int i = 0; i < 4; ++i) {
-        g_rec[i].pResource = 0;
-        g_rec[i].mSize     = 0;
-        g_rec[i].mValid    = 0;
-    }
-    for (n = g_head[1]; n; n = n->pNext) {
-        if (n->pResource) {
-            (*(PFN_Release)VSlot(n->pResource, 8))(n->pResource);
-            n->pResource = 0;
-        }
-        n->mValid  = 0;
-        n->mFieldC = 0;
-    }
-    for (n = g_head[0]; n; n = n->pNext) {
-        if (n->pResource) {
-            (*(PFN_Release)VSlot(n->pResource, 8))(n->pResource);
-            n->pResource = 0;
-        }
-        n->mValid  = 0;
-        n->mFieldC = 0;
-    }
-    g_pool[1].Shutdown();
-    g_pool[0].Shutdown();
-}
+void FUN_011f5db0(int key0, int key1, int length, int itemKey, int offset);  // moved to rwgdrvindexbuffer.cpp
 
 // ===========================================================================
 // @ 0x011f6080
@@ -1715,7 +1133,6 @@ void FUN_011f6270(void)
         ++rec;
     }
 }
-
 
 // ---- 0x011f8a40: resource descriptor of the device-format table -----------------------------------
 extern void* g_d3d9;            // 0x016f89c8 IDirect3D9*
@@ -1861,36 +1278,7 @@ extern "C" unsigned char g_016f89d0[];
 extern "C" unsigned char g_016f8afc[];
 extern "C" unsigned char g_016f9138[];
 
-// @ 0x011f9560
-extern "C" void __cdecl FUN_011f9560(void)
-{
-    int t1000;
-    int t1004;
-    int t1005;
-    int t1009;
-    int t1010;
-    int t1011;
-    int t1012;
-    t1000 = (int)((int)(*(int*)g_016f89d0));
-    t1004 = (int)((int)0);
-    *(int*)g_016f8afc = (int)(t1004);
-    t1005 = (int)(*(int*)((char*)(t1000)));
-    ((void (__stdcall*)(unsigned int, unsigned int))(*(int*)((char*)(t1005) + 416)))((unsigned int)(t1000), (unsigned int)(t1004));
-    t1009 = (int)((int)0);
-    t1010 = (int)((int)0);
-    do {
-        t1011 = (int)((int)(*(int*)g_016f89d0));
-        *(int*)((char*)(t1010) + (int)g_016f9138) = (int)(t1004);
-        *(int*)((char*)(t1010) + (int)g_016f9138 + 4) = (int)(t1004);
-        *(int*)((char*)(t1010) + (int)g_016f9138 + 8) = (int)(t1004);
-        t1012 = (int)(*(int*)((char*)(t1011)));
-        ((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)((char*)(t1012) + 400)))((unsigned int)(t1011), (unsigned int)(t1009), (unsigned int)(t1004), (unsigned int)(t1004), (unsigned int)(t1004));
-        t1010 = (int)(t1010 + (int)12);
-        t1009 = (int)(t1009 + (int)1);
-    } while ((unsigned int)(t1010) < (unsigned int)48);
-    return;
-}
-
+extern "C" void __cdecl FUN_011f9560(void);  // moved to rwgdrvmesh.cpp
 
 namespace rw { namespace graphics {
 // Layouts of the development build (rw/graphics/VertexBuffer.h and IndexBuffer.h), kept local so the 2003 compiler does not parse
@@ -1938,45 +1326,6 @@ struct SASDesc {
     void f9ae0(int* out, int a);
 };
 
-// Primitives drawn by the current index buffer, or by the first vertex buffer without one.
-// @ 0x011f95c0
-int rw::graphics::Mesh::PrimCount(int primType)
-{
-    uint32_t n;
-    uint32_t count;
-    if (m_indexBuffer != 0) {
-        if (primType == -1) {
-            primType = m_indexBuffer->m_primType;
-            if (primType == -1)
-                return 0;
-        }
-        n = m_numIndices == 0 ? m_indexBuffer->m_numIndices : m_numIndices;
-        switch (primType) {
-        case 1:
-        case 2: count = n / 2; break;
-        case 3: count = n - 1; break;
-        case 4: count = n / 3; break;
-        case 5:
-        case 6: count = n - 2; break;
-        default: count = 0; break;
-        }
-    } else {
-        if (primType == -1)
-            return 0;
-        n = m_vertexBuffer[0]->m_numVertices;
-        switch (primType) {
-        case 1: count = n; break;
-        case 2: count = n / 2; break;
-        case 3: count = n - 1; break;
-        case 4: count = n / 3; break;
-        case 5:
-        case 6: count = n - 2; break;
-        default: count = 0; break;
-        }
-    }
-    return count;
-}
-
 // @ 0x011f9670
 uint32_t rw::graphics::Mesh::SetVertexBuffer(uint32_t index, Mesh_VertexBuffer* vb)
 {
@@ -1987,16 +1336,6 @@ uint32_t rw::graphics::Mesh::SetVertexBuffer(uint32_t index, Mesh_VertexBuffer* 
     if (range == 0 || range > numVertices)
         m_vertexRange = numVertices;
     return 1;
-}
-
-// ---------------------------------------------------------------- 0x011f96b0
-// @ 0x011f96b0
-void rw::graphics::Mesh::SetNumIndices(uint32_t n)
-{
-    m_numIndices = n;
-    if (m_indexBuffer != 0)
-        m_primTypeCache = m_indexBuffer->m_primType;
-    m_primCount = PrimCount(m_primTypeCache);
 }
 
 // ---------------------------------------------------------------- 0x011f96e0
@@ -3108,7 +2447,6 @@ struct Light_s011f9b10 { u32 type; float range; u32 pad[2]; Vec4 dir; Vec4 color
 extern Mat4* g_worldMat; // 0x16fa5b8
 extern Light_s011f9b10* g_activeLights[8]; // 0x16f656c
 
-
 // ---- globals ----
 extern Matrix44_s011f9b10 g_projMatrix;          // 0x16f90d0
 extern u32 g_softState;                // 0x16f9110
@@ -3151,7 +2489,6 @@ static const Light_s011f9b10* FirstLight(u32 &i0)
     }
     return g_activeLights[i];
 }
-
 
 // @ 0x011faae0
 void __cdecl SetWorldViewProjFromGlobal(u32 a, u32 b, int c)
@@ -3424,7 +2761,6 @@ Mat4* __cdecl Matrix44InvertRigid(Mat4* out, const Mat4* in)
     return out;
 }
 
-
 // ---- 0x011fb950 .. 0x011fc470: point / normal transform helpers and light-constant binders ----------
 extern Mat4* g_cachedInverse;  // 0x16f9120
 extern Mat4  g_invStorage;     // 0x1718a60
@@ -3481,7 +2817,6 @@ static __forceinline float RwScaleByRsqrt(const __m128& n2, float s)
     _mm_store_ss(&r, y);
     return r * s;
 }
-
 
 // 0x011fb310 (Matrix44Invert) as the 0x011fba40 helper sees it: declared only, no body in view.
 void* __cdecl FUN_011fb310(void* out, const void* in);
@@ -4031,7 +3366,6 @@ void __cdecl FUN_011fcee0(u8* param_1, u32 param_2) {
     } while (b != 0);
 }
 
-
 // ===================== D3D9 soft-state cache: bitmap-gated flush walks =====================
 // These three are the sibling of s011fd3a0's StateCacheApplyPixel (0x011fd3a0): they walk the
 // same record lists of the soft-state cache, but each record is gated by a bitmap of live
@@ -4561,7 +3895,6 @@ extern "C" void __cdecl FUN_011fd500(void)
     return;
 }
 
-
 // ---- memory block over VirtualAlloc ----
 extern "C" {
 __declspec(dllimport) void* __stdcall VirtualAlloc(void*, unsigned, unsigned, unsigned);
@@ -4722,7 +4055,6 @@ extern "C" int __fastcall FUN_011fd610(char* self, int edx_unused)
     }
     return (int)(t1004);
 }
-
 
 // 011fd6b0 -- MemBlock::Free
 // @ 0x011fd6b0

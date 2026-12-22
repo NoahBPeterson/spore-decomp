@@ -7,3 +7,5 @@
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ?operator_idx@MapUU@@QAEPAIPBI@Z  00643a40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ?DecPauseGate@cGameTimeManager@SP@@QAEHI@Z  00b32250  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameTimeManager.cpp  ?GetTimeAtStartOfFrame@cGameTimeManager@SP@@QAE_KXZ  00b316c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPGonzago/SPGameTimeManager.cpp  ?DoInsertValue@KVHintMap@@QAE?AUKVHintIter@@U2@ABUKV@@UTag@@@Z  006433a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameTimeManager.cpp  ?Clear@Hub@port_00643940@@QAEXXZ  00643940  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

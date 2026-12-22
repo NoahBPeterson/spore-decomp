@@ -169,6 +169,74 @@ void FUN_0113ad10(uint8_t* p, int param_2)
         W(p, 0xc) = (uint32_t)(p + param_2);
 }
 
+// Declarations the functions below use (from _at_01130000.cpp).
+// unnamed retail callees and globals (address in the comment)
+static const float g_one = 1.0f;
+
+namespace rw {
+namespace audio {
+namespace core {
+class PlugIn_s0112_ce20 { public:
+    PlugIn_s0112_ce20* Initialize_SndPlayer1();   // 0x0112dbb0
+};
+}}}
+
+extern float g_015bc9e4;
+
+extern float g_negmask;
+
+extern float g_015bc9e8;
+
+extern float g_015bc9ec;
+
+extern float g_015bcd9c;
+
+extern float g_015bcda0;
+
+extern uint8_t g_vtbl_014b7ee0[];
+
+void     FUN_0113ae50(uint8_t* p);
+
+void FUN_0113ae50(uint8_t* p);
+
+// The audio system as this plug-in sees it: its timer manager is the sub-object at +0x60.
+struct SndPlayerSystem_0113aeb0 {
+    uint8_t pad0[0x60];
+    Ctx     mTimerManager;                          // +0x60
+};
+
+// @ 0x0113aeb0
+bool FUN_0113aeb0(uint8_t* p)
+{
+    if (p != 0) {
+        P(p, 0) = g_vtbl_014b7ee0;
+        ((rw::audio::core::PlugIn_s0112_ce20*)(p + 0x34))->Initialize_SndPlayer1();
+    }
+    F(p, 0x28) = 0.0f;
+    W(p, 0xc) = (uint32_t)(p + 0x28);
+    F(p, 0x30) = 1.0f;
+    B(p, 0x57) = 2;
+    B(p, 0x58) = 0;
+    B(p, 0x59) = 0;
+    W(p, 0x4c) = 0;
+    W(p, 0x50) = 0;
+    SndPlayerSystem_0113aeb0* sys = (SndPlayerSystem_0113aeb0*)P(p, 4);
+    bool r = sys->mTimerManager.AddTimer((char*)p + 0x34, (void*)&FUN_0113ae50, p, "SndPlayer", 1, 1);
+    if (r)
+        return false;
+    B(p, 0x59) = 1;
+    return true;
+}
+
+// @ 0x0113afc0
+uint32_t FUN_0113afc0(uint32_t* p)
+{
+    uint32_t v = 0;
+    if (*p != 0)
+        v = (uint32_t)F((uint8_t*)*p, 4);
+    return v * 0x50 + 0x138;
+}
+
 // @ 0x0113b060
 bool FUN_0113b060(uint8_t* p, uint8_t* params)
 {

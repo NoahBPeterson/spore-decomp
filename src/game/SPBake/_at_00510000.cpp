@@ -785,24 +785,6 @@ void eastl::deque_s513930<T>::DoPushBack(const T& value)
     this->mItEnd.mpCurrent = this->mItEnd.mpBegin;
 }
 
-// @ 0x00514640
-Deque48_s514640::Deque48_s514640(unsigned count, const int&) : subarrays(0), subarrayCount(0)
-{
-    begin.Initialize_00503630();
-    end.Initialize_00503630();
-    DoInit_00515000(count);
-}
-
-// @ 0x00514690
-DequeIter48_s514690::DequeIter48_s514690(const DequeIter48_s514690& other, int)
-{
-    current = other.current;
-    first = other.first;
-    last = other.last;
-    subarray = other.subarray;
-    Decrement_00515100();
-}
-
 // @ 0x005146E0  eastl::DequeIterator<Elem48>::operator++
 template <typename T>
 eastl::DequeIterator_s513930<T>& eastl::DequeIterator_s513930<T>::operator++()
@@ -965,17 +947,6 @@ Elem28_s514910** Fill7_s514910(Elem28_s514910** out, Elem28_s514910* dst, unsign
 }
 #pragma function(memcpy)
 
-// @ 0x00515650
-void** RangeInsertOut(void** out, void* first, int last, void* dst)
-{
-    void* d = dst;
-    int l = last;
-    void* f = first;
-    bool b = true;
-    *out = (char*)memcpy(d, f, (uint32_t)(l - (int)f)) + ((l - (int)f) / 0x1c) * 0x1c;
-    return out;
-}
-
 // @ 0x005169D0  linear congruential generator, returns [0.5, 1.5)
 float RandomOwner::RandomFloat()
 {
@@ -1106,113 +1077,6 @@ struct cSkinpaintTextureExtractor_s51c6a0 {
     BakeSprites_s51c6a0* mpBake;               // +0x30
     bool HandleMessage(unsigned msgId, void* data);
 };
-
-// @ 0x0051c6a0 cSkinpaintTextureExtractor::HandleMessage
-bool cSkinpaintTextureExtractor_s51c6a0::HandleMessage(unsigned msgId, void* data)
-{
-    if (mDone != 0)
-        return false;
-    void* listener = this ? (void*)((char*)this + 4) : 0;
-    bool unused = false;
-    bool run = false;
-    (void)unused;
-    if (msgId == 0x522264d) {
-        Msg_s51c6a0* m = (Msg_s51c6a0*)data;
-        if ((int)m->Get(3) == mInstance) {
-            ARC_s51c6a0<IRefObj_s51c6a0> img((IRefObj_s51c6a0*)m->Get(0));
-            if (img.p == 0)
-                img = g_15de138;
-            if (mF29 != 0) {
-                BakeSprites_s51c6a0* bs = mpBake;
-                FUN_007b1830(img.p, bs ? (void*)&bs->mImages : 0, 0x52cf019, listener);
-            } else {
-                BakeSprites_s51c6a0* bs = mpBake;
-                FUN_007b1710(img.p, bs ? (void*)&bs->mImages : 0, 0x52cf019, listener);
-            }
-        }
-    } else if (msgId == 0x52cf019 && data == listener) {
-        if (mF28 != 0) {
-            AutoRefVector_s51c6a0* v = &mpBake->mImages;
-            if ((unsigned)(v->mpEnd - v->mpBegin) > 1)
-                mpBake->mImages.erase(mpBake->mImages.mpBegin);
-        }
-        int stage = -1;
-        int idx = -1;
-        if (mParam24 >= 0x1f4) { stage = 6; idx = mParam24 - 0x1f4; }
-        else if (mParam24 >= 0x12c) { stage = 5; idx = mParam24 - 0x12c; }
-        else if (mParam24 >= 0x64) { stage = 4; idx = mParam24 - 0x64; }
-        if (idx < 0 || idx >= 100) {
-            run = true;
-        } else {
-            ARC_s51c6a0<BakeSprites_s51c6a0> src(mpBake);
-            void* mem = operator new[](0x20u, "Skinner", 0, 0, 0, 0);
-            BakeSprites_s51c6a0* nb = 0;
-            if (mem != 0)
-                nb = ((BakeSprites_s51c6a0*)mem)->Construct();
-            ARC_s51c6a0<BakeSprites_s51c6a0>* slot = (ARC_s51c6a0<BakeSprites_s51c6a0>*)&mpBake;
-            *slot = nb;
-            int n = (int)(src.p->mImages.mpEnd - src.p->mImages.mpBegin);
-            mpBake->mImages.resize(n);
-            BatchSvc_s51c6a0* bsvc = FUN_0068f4d0();
-            bsvc->Begin();
-            int count = (int)(mpBake->mImages.mpEnd - mpBake->mImages.mpBegin);
-            for (int i = 0; i < count; i++) {
-                void** dstSlot = (void**)(mpBake->mImages.mpBegin + i);
-                void** dstPP = ((TexSlot_s51c6a0*)dstSlot)->AsPPVoidParam();
-                void* srcImg = *(src.p->mImages.mpBegin + i);
-                FUN_007b06c0(srcImg, dstPP, idx, stage, 0x52cf020, listener);
-            }
-            bsvc->End();
-        }
-    } else if (msgId == 0x52cf020 && data == listener) {
-        mCounter = mCounter + 1;
-        if (mCounter == (int)(mpBake->mImages.mpEnd - mpBake->mImages.mpBegin))
-            run = true;
-    }
-
-    if (!run)
-        return false;
-
-    TexSlot_s51c6a0 tex;
-    tex.p = 0;
-    BakeSprites_s51c6a0* bs = mpBake;
-    void* vec = bs ? (void*)&bs->mImages : 0;
-    if (tex.p != 0) {
-        TexRef_s51c6a0* t = tex.p;
-        tex.p = 0;
-        t->Release();
-    }
-    FUN_007aff00(vec, mW, mH, (void**)&tex.p);
-    if (mF2a != 0 && tex.p != 0) {
-        if (g_15fd918->GetDescription(0x26cd3c9)) {
-            ResKey_s51c6a0 key;
-            key.a = (uint32_t)mW;
-            key.b = 0x2f4e681c;
-            key.c = (uint32_t)mH;
-            BakeSprites_s51c6a0* b2 = mpBake;
-            FUN_007b10d0(b2 ? (void*)&b2->mImages : 0, &key, FUN_006b1f90(0x11ac1ac), 1);
-            ServiceObj_s51c6a0* svc = FUN_0067dd60();
-            svc->SetTexture(tex.p, 0);
-        }
-    }
-    SkinPaintSys_s51c6a0* ps = FUN_00401080();
-    if (ps != 0 && ps->mpOwnerData != 0) {
-        InfoBlock_s51c6a0* info = (InfoBlock_s51c6a0*)ps->mpOwnerData;
-        unsigned sel = (unsigned)mH;
-        if ((sel & 0xff) == 0) {
-            info->mSlotA = tex.p;
-        } else if ((sel & 0xff) == 1) {
-            info->mSlotB = tex.p;
-        }
-    }
-    ARC_s51c6a0<BakeSprites_s51c6a0>* bslot = (ARC_s51c6a0<BakeSprites_s51c6a0>*)&mpBake;
-    if (bslot->p != 0)
-        *bslot = 0;
-    mDone = 1;
-    if (tex.p != 0)
-        tex.p->Release();
-    return false;
-}
 
 // @ 0x0051d690
 Bitmap::Bitmap(int w, int h, int fill)

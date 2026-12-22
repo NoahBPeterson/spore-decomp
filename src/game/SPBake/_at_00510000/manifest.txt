@@ -12,8 +12,6 @@
 ../src/game/SPBake/_at_00510000.cpp  ?resize@?$vector_s513930@E@eastl@@QAEXIABE@Z  00514030  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?DoInsertValue@?$vector_s513930@UElem18_s513930@eastl@@@eastl@@QAEXPAUElem18_s513930@2@ABU32@@Z  005142b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?DoPushBack@?$deque_s513930@UElem48_s513930@eastl@@@eastl@@QAEXABUElem48_s513930@2@@Z  00514570  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00510000.cpp  ??0Deque48_s514640@@QAE@IABH@Z  00514640  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPBake/_at_00510000.cpp  ??0DequeIter48_s514690@@QAE@ABU0@H@Z  00514690  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ??E?$DequeIterator_s513930@UElem48_s513930@eastl@@@eastl@@QAEAAU01@XZ  005146e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ??0Elem48_s513930@eastl@@QAE@ABU01@@Z  005147d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00510000.cpp  ?DoInsertValues@Vec28_s514910@@QAEXPAUElem28_s514910@@IABU2@@Z  00514910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

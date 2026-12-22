@@ -30,8 +30,6 @@
 ../src/game/cmn/_at_01140000.cpp  _FUN_01141a90  01141a90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?SetBuffer@CMpegBase_s01148050@@QAEXPAE@Z  01148a00  /vc71 /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?ResetLoadedHistory@CMpegBase_s01148050@@QAEXXZ  01148a20  /vc71 /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/cmn/_at_01140000.cpp  ?ReadHeader@CMpegBase_s01148050@@QAEHXZ  01148c00  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
-../src/game/cmn/_at_01140000.cpp  ?PeekHeader@CMpegBase_s01148050@@QAEHXZ  01148c60  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?ResetBits@CMpegBase_s01148050@@QAEXXZ  01148cb0  /vc71 /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?Close@CMpegBase_s01148050@@QAEHXZ  01148cc0  /vc71 /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?AllocateSynth@CMpegBase_s01148050@@QAEHH@Z  01148cf0  /vc71 /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include

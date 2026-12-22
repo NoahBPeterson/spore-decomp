@@ -7,6 +7,10 @@
 #include <windows.h>
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
+#include <math.h>
+#include <string.h>
+#include <stdio.h>
+#include <intrin.h>
 namespace EA { namespace Audio { namespace Eapd { struct t_atom; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_outlet; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -319,6 +323,26 @@ void alist_list(t_alist* self, t_symbol sel, int argc, t_atom* argv)
 }
 }}}  // namespace EA::Audio::Eapd
 
+// @ 0x00a5c8e0
+void EA::Audio::Eapd::alist_anything(t_alist* self, t_symbol sel, int argc, t_atom* argv)
+{
+    if (self->atoms != 0)
+        freebytes(self->atoms, self->count * sizeof(t_atom));
+    self->atoms = (t_atom*)getbytes((argc + 1) * sizeof(t_atom), "EAPd/t_list_atoms");
+    if (self->atoms == 0) {
+        self->count = 0;
+        return;
+    }
+    self->count = argc + 1;
+    self->atoms[0].a_type = 2;
+    self->atoms[0].a_w.w_symbol = sel;
+    t_atom* dst = self->atoms + 1;
+    if (argc <= 0)
+        return;
+    for (int i = 0; i < argc; ++i)
+        dst[i] = argv[i];
+}
+
 // @ 0x00a5c980
 namespace EA { namespace Audio { namespace Eapd {
 byte alist_setup()
@@ -578,6 +602,36 @@ t_list_trim* list_trim_new()
     return x;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// Declarations the functions below use (from _at_00a50000.cpp).
+struct t_symbol_s54f60 { int a; int b; };
+
+// ---- shared Pd list helpers (slices s00a5a690, s00a5d230) ----
+struct t_atom_s5a690 { int a_type; t_symbol_s54f60 a_sym; };
+
+struct t_outlet_s5a690;
+
+extern "C" t_symbol_s54f60 g_16758ac;
+
+extern "C" void __cdecl FUN_00a49eb0(t_outlet_s5a690* o, t_symbol_s54f60 s, int argc, t_atom_s5a690* argv);
+
+extern "C" void __cdecl FUN_00a49e40(t_outlet_s5a690* o, t_symbol_s54f60 s, int argc, t_atom_s5a690* argv);
+
+// ---- route/anything forwarders (slices s00a5d230, s00a5d5f0) ----
+struct t_object_s5d230 {
+    char pad[0xc];
+    t_outlet_s5a690* mpOutlet;        // +0x0c
+};
+
+// @ 0x00a5d230
+extern "C" void __cdecl FUN_00a5d230(t_object_s5d230* x, t_symbol_s54f60 s, int argc, t_atom_s5a690* argv)
+{
+    if (argc >= 1 && argv[0].a_type == 2) {
+        FUN_00a49eb0(x->mpOutlet, argv[0].a_sym, argc - 1, argv + 1);
+    } else {
+        FUN_00a49e40(x->mpOutlet, g_16758ac, argc, argv);
+    }
+}
 
 // @ 0x00a5d290
 namespace EA { namespace Audio { namespace Eapd {

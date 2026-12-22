@@ -6,6 +6,9 @@
 // rwg_D3D9FindBestDeclType its retail calling convention.
 
 #include <string.h>
+#include <malloc.h>
+#include <xmmintrin.h>
+#include <intrin.h>
 
 typedef unsigned char      u8;
 typedef unsigned short     u16;
@@ -625,6 +628,25 @@ struct VertexDescriptorData
   u32 mField14;                   // +0x14
   PackedVertexElement mElements[1];   // +0x18
 };
+
+// Declarations the functions below use (from _at_011f0000.cpp).
+// ---- 0x011f3450: VertexDescriptor release ----------------------------------------------------
+extern "C" unsigned char g_016f65a0[];
+
+extern "C" void __cdecl FUN_011f2d20(...);
+
+// @ 0x011f3450
+extern "C" void __cdecl FUN_011f3450(int a4)
+{
+    if ((int)(*(int*)g_016f65a0) == (int)(a4)) {
+        *(int*)g_016f65a0 = (int)((int)0);
+    }
+    if ((int)*(volatile int*)((char*)((int)(a4)) + 8) != (int)0) {
+        FUN_011f2d20((unsigned int)((int)(a4)));
+        return;
+    }
+    return;
+}
 
 // ===================================================================================
 //  FUN_011f34a0 @ 0x011f34a0 -- build a VertexDescriptor; 0=default array, else from src

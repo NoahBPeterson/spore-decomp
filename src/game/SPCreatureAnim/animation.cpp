@@ -9,6 +9,8 @@
 #include "nSPCreatureAnim/animation_helpers.h"
 #include <string.h>
 #include <intrin.h>
+#include <math.h>
+#include <new>
 void operator delete[](void*);  // 0x00f47380
 int BehaviorLookup(unsigned int*);  // 0x009fc310
 void FUN_009cd930(char*, float*);  // 0x009cd930
@@ -741,6 +743,26 @@ extern "C" float* FUN_0099c310(float* out, const float* q, const float* v) throw
   return out;
 }
 
+// Declarations the functions below use (from _at_00990000.cpp).
+struct S99c470 {
+  uint mCount;   // +0x00
+  uint Find(uint key);
+};
+
+// @ 0x0099c470
+uint S99c470::Find(uint key) {
+  uint i = 0;
+  if (mCount > 0) {
+    char* p = (char*)this + 4;
+    do {
+      if (*(uint*)p == key) return i;
+      ++i;
+      p += 0x14;
+    } while (i < mCount);
+  }
+  return 0xffffffff;
+}
+
 // @ 0x0099c4a0
 bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float value, float weight)
 {
@@ -807,6 +829,78 @@ bool nSPCreatureAnim::ChannelAccum::Add(uint32_t key, uint32_t flags, float valu
   return false;
 }
 
+// @ 0x0099c600
+int FUN_0099c600(unsigned __int64 x) {
+  int r = 0;
+  if (x & 0xffffffff00000000ui64) { r = 0x20; x >>= 32; }
+  uint lo = (uint)x;
+  int c = 0;
+  if (lo & 0xffff0000) { c = 0x10; lo >>= 0x10; }
+  if (lo & 0xff00) { c += 8; lo >>= 8; }
+  if (lo & 0xf0) { c += 4; lo >>= 4; }
+  if (lo & 0xc) { c += 2; lo >>= 2; }
+  return ((lo & 2) ? c + 1 : c) + r;
+}
+
+// @ 0x0099c670
+uint FUN_0099c670(int a, int b, uint c) {
+  switch (*(unsigned short*)(a + 0xac) & 0x32) {
+    case 2:
+      if (g_zero < *(float*)(b + 0x10c)) return 1;
+      return 0;
+    case 0x10:
+      if (*(float*)(b + 0x10c) <= 0.0f) return 1;
+      break;
+    case 0x12:
+      return (c == 0);
+    case 0x20:
+      break;
+    case 0x21:
+      return 1;
+    default:
+      return c;
+  }
+  return 0;
+}
+
+// Declarations the functions below use (from _at_00990000.cpp).
+extern bool (*g_chanTable[])(int);
+
+// @ 0x0099c710
+bool FUN_0099c710(int self, uint mask, uint want) {
+  uint bits = ~*(uint*)(self + 0x354) & mask;
+  *(uint*)(self + 0x354) |= bits;
+  while (bits != 0) {
+    uint low = (uint)(-(int)bits) & bits;
+    int idx = 0;
+    uint v = low;
+    if (low & 0xffff0000) { idx = 0x10; v >>= 0x10; }
+    if (v & 0xff00) { idx += 8; v >>= 8; }
+    if (v & 0xf0) { idx += 4; v >>= 4; }
+    if (v & 0xc) { idx += 2; v >>= 2; }
+    if (v & 2) ++idx;
+    if (g_chanTable[idx](self))
+      *(uint*)(self + 0x350) |= low;
+    bits ^= low;
+  }
+  return (*(uint*)(self + 0x350) & mask) == want;
+}
+
+// @ 0x0099c990
+int FUN_0099c990(char* arr, uint count, uint type, int key) {
+  uint i = 0;
+  if (count > 0) {
+    int* p = (int*)(arr + 4);
+    do {
+      if (((p[-1] & 0xf) == (int)type) && (*p != 0) && (*p == key || key == -1))
+        return (int)(arr + i * 0x20);
+      ++i;
+      p += 8;
+    } while (i < count);
+  }
+  return 0;
+}
+
 // @ 0x0099c9f0
 extern "C" void FUN_0099c9f0(int self, int* cur, int* outPrev, int* outNext, int* outOther) throw(...)
 {
@@ -850,6 +944,24 @@ extern "C" void FUN_0099c9f0(int self, int* cur, int* outPrev, int* outNext, int
   } else {
     *outOther = c;
   }
+}
+
+// Declarations the functions below use (from _at_00990000.cpp).
+struct AddRefHelper { void addref(); };
+
+struct ReleaseHelper { void release(); };
+
+struct IntrusivePtr_s0099cab0 { void* mpPtr; IntrusivePtr_s0099cab0* assign(void* p); };
+
+// @ 0x0099cab0
+IntrusivePtr_s0099cab0* IntrusivePtr_s0099cab0::assign(void* p) {
+  void* old = mpPtr;
+  if (p != old) {
+    if (p != 0) ((AddRefHelper*)p)->addref();
+    mpPtr = p;
+    if (old != 0) ((ReleaseHelper*)old)->release();
+  }
+  return this;
 }
 
 // @ 0x0099cae0
@@ -968,6 +1080,81 @@ void __fastcall nSPCreatureAnim::Unitize(goal_pos_rot* goal)
   goal->rot.w = 1.0f;
 }
 
+// Declarations the functions below use (from _at_00990000.cpp).
+struct FILE_;
+
+struct FileStream_s0099cf50 {
+    unsigned int unk0;                 // +0
+    FILE_*   fp;                       // +4
+    uint8_t  unk8;                     // +8
+
+    void  __thiscall Seek(long offset, int origin);
+    long  __thiscall Tell();
+    unsigned int  __thiscall Read(void* dst, unsigned int count);
+    unsigned int  __thiscall Write(const void* src, unsigned int count);
+    long  __thiscall Size();
+};
+
+extern "C" __declspec(dllimport) int __cdecl fseek(FILE_*, long, int);
+
+// @ 0x0099cf70
+void __thiscall FileStream_s0099cf50::Seek(long offset, int origin) {
+  if (fp != 0) {
+    fseek(fp, offset, origin);
+  }
+}
+
+// Declarations the functions below use (from _at_00990000.cpp).
+struct FILE_;
+
+extern "C" __declspec(dllimport) long __cdecl ftell(FILE_*);
+
+// @ 0x0099cf90
+long __thiscall FileStream_s0099cf50::Tell() {
+  if (fp != 0) {
+    return ftell(fp);
+  }
+  return -1;
+}
+
+// Declarations the functions below use (from _at_00990000.cpp).
+struct FILE_;
+
+extern "C" __declspec(dllimport) unsigned int __cdecl fread(void*, unsigned int, unsigned int, FILE_*);
+
+// @ 0x0099cfb0
+unsigned int __thiscall FileStream_s0099cf50::Read(void* dst, unsigned int count) {
+  if (fp != 0) {
+    return fread(dst, 1, count, fp);
+  }
+  return (unsigned int)-1;
+}
+
+// Declarations the functions below use (from _at_00990000.cpp).
+struct FILE_;
+
+extern "C" __declspec(dllimport) unsigned int __cdecl fwrite(const void*, unsigned int, unsigned int, FILE_*);
+
+// @ 0x0099cfe0
+unsigned int __thiscall FileStream_s0099cf50::Write(const void* src, unsigned int count) {
+  if (fp != 0) {
+    return fwrite(src, 1, count, fp);
+  }
+  return (unsigned int)-1;
+}
+
+// @ 0x0099d010
+long __thiscall FileStream_s0099cf50::Size() {
+  if (fp != 0) {
+    long saved = ftell(fp);
+    fseek(fp, 0, 2);
+    long end = ftell(fp);
+    fseek(fp, saved, 0);
+    return end;
+  }
+  return -1;
+}
+
 // @ 0x0099d060
 extern "C" int __fastcall FUN_0099d060(uint32_t* self)
 {
@@ -984,6 +1171,143 @@ extern "C" int __fastcall FUN_0099d060(uint32_t* self)
         r = 0;
     }
     return r;
+}
+
+// Declarations the functions below use (from _at_00990000.cpp).
+extern "C" int __cdecl FUN_0099c600(unsigned int, unsigned int);
+
+#define F9(o, off)  (*(unsigned int*)((uint8_t*)(o) + (off)))
+
+#define B9(o, off)  (*(uint8_t*)((uint8_t*)(o) + (off)))
+
+// @ 0x0099d0b0
+extern "C" int __cdecl FUN_0099d0b0(unsigned int* owner, unsigned int* keys, unsigned int count, unsigned int* out)
+{
+  if (owner == 0 || keys == 0 || count == 0)
+    return -1;
+
+  unsigned int accLo = 0xffffffff;
+  unsigned int accHi = 0xffffffff;
+  unsigned int anyFlag = 0;
+  unsigned int i = 0;
+
+  while (i < count) {
+    unsigned int keyLo = keys[i * 2];
+    unsigned int keyHi = keys[i * 2 + 1];
+    unsigned int orLo = 0;
+    unsigned int orHi = 0;
+
+    unsigned int n = (F9(owner, 0x20) - F9(owner, 0x1c)) >> 4;
+    if (n != 0) {
+      uint8_t* p = *(uint8_t**)((uint8_t*)owner + 0x1c);
+      do {
+        if (B9(p, 0xb) != 0)
+          anyFlag = 1;
+        if ((unsigned int)B9(p, 0xc) == keyLo && (unsigned int)B9(p, 0xb) == keyHi) {
+          orLo |= F9(p, 0);
+          orHi |= F9(p, 4);
+        }
+        p += 0x10;
+      } while (--n != 0);
+    }
+
+    accLo &= orLo;
+    accHi &= orHi;
+
+    if (accLo == 0 && accHi == 0) {
+      if (out != 0) {
+        out[0] = 0;
+        out[1] = 0;
+      }
+      return (int)anyFlag - 3;
+    }
+    i++;
+  }
+
+  if (out != 0) {
+    out[0] = accLo;
+    out[1] = accHi;
+  }
+  return FUN_0099c600(-accLo & accLo, -(accHi + (accLo != 0)) & accHi);
+}
+
+// Declarations the functions below use (from _at_00990000.cpp).
+struct DeformSlot_s0099d1f0 {
+    unsigned int id;          // +0x00
+    unsigned int pad04;       // +0x04
+    unsigned int counter;     // +0x08
+    unsigned int pad0c;       // +0x0c
+    unsigned int begin;       // +0x10
+    unsigned int end;         // +0x14
+    unsigned int pad18;       // +0x18
+    unsigned int pad1c;       // +0x1c
+    unsigned int pad20;       // +0x20
+    unsigned int pad24;       // +0x24
+};
+
+struct DeformWalk_s0099d1f0 {
+    void __thiscall Walk(unsigned int index);
+};
+
+// @ 0x0099d1f0
+void __thiscall DeformWalk_s0099d1f0::Walk(unsigned int index)
+{
+    uint8_t* self = (uint8_t*)this;
+    DeformSlot_s0099d1f0* slots = (DeformSlot_s0099d1f0*)(self + 0x21c);
+    DeformSlot_s0099d1f0* cur = slots + index;
+
+    int count = (int)((int)cur->end - (int)cur->begin) >> 2;
+    unsigned int i = 0;
+    do {
+        int id;
+        if (count == 0) {
+            id = -1;
+        } else {
+            id = *(int*)(cur->begin + i * 4);
+        }
+
+        int s = (int)index - 1;
+        if (s >= 0) {
+            DeformSlot_s0099d1f0* q = slots + s;
+            do {
+                if ((int)q->id == id) {
+                    id = -1;
+                    break;
+                }
+                --s;
+                --q;
+            } while (s >= 0);
+        }
+        cur->id = (unsigned int)id;
+
+        if (index == F9(self, 0xc18) - 1) {
+            if (F9(self, 0xc18) != 0) {
+                unsigned int c = 0;
+                DeformSlot_s0099d1f0* p = slots;
+                do {
+                    if ((int)p->id == -1) {
+                        /* skip */
+                    } else {
+                        p->counter = p->counter + 1;
+                    }
+                    ++c;
+                    ++p;
+                } while (c < F9(self, 0xc18));
+            }
+        } else {
+            Walk(index + 1);
+        }
+        ++i;
+    } while (i < (unsigned int)count);
+}
+
+// Declarations the functions below use (from _at_0099cf50.cpp).
+extern "C" void   __cdecl FUN_0099c990(void*, void*, void*, void*);
+
+// @ 0x0099d2b0
+extern "C" void __cdecl FUN_0099d2b0(uint32_t self, uint32_t a, uint32_t b)
+{
+    FUN_0099c990(*(void**)(uintptr_t)(self + 0xe0), *(void**)(uintptr_t)(self + 0xdc), (void*)a, (void*)b);
 }
 
 // @ 0x0099d2e0
@@ -2341,6 +2665,75 @@ struct SlotObj_s009a1530 {
   SlotObj_s009a1530* Construct();            // 0x009a1530
   void Reset();                             // 0x009a0df0
 };
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+extern const float g_one;
+
+struct IntVec {                                      // eastl::vector<int>-like (begin,end,cap)
+  int* mpBegin;
+  int* mpEnd;
+  int* mpCap;
+  void clear() {
+    int* last = mpEnd;
+    int* first = mpBegin;
+    memcpy(first, last, (char*)mpEnd - (char*)last);
+    mpEnd = mpEnd - (last - first);
+  }
+};
+
+// ===========================================================================
+// functions in address order
+// ===========================================================================
+
+
+struct SlotReset {
+  uint mState;         // +0x000
+  char pad0[0x1bc];
+  float mV0, mV1, mV2, mV3, mV4, mV5, mV6;   // +0x1c0..+0x1d8
+  IntVec mList;        // +0x1dc
+  void Reset();
+};
+
+// @ 0x009a0df0
+void SlotReset::Reset() {
+  mState = 0;
+  mV0 = 0.0f; mV1 = 0.0f; mV2 = 0.0f;
+  mV3 = 0.0f; mV4 = 0.0f; mV5 = 0.0f;
+  mV6 = g_one;
+  int* last = mList.mpEnd;
+  int* first = mList.mpBegin;
+  memcpy(first, last, (char*)mList.mpEnd - (char*)last);
+  mList.mpEnd = mList.mpEnd - (last - first);
+}
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+// ---------------------------------------------------------------------------
+// shared small types (s009a0d60)
+// ---------------------------------------------------------------------------
+struct U64Pair { uint a; uint b; };
+
+struct Vec8 {
+  U64Pair* mpBegin;    // +0
+  U64Pair* mpEnd;      // +4
+  U64Pair* mpCap;      // +8
+  void push_back(const U64Pair* v);
+  void GrowAppend(U64Pair* pos, const U64Pair* v);   // 0x009a0c50
+};
+
+// @ 0x009a0e70  push_back of an 8-byte record
+void Vec8::push_back(const U64Pair* v) {
+  U64Pair* p = mpEnd;
+  if (p < mpCap) {
+    mpEnd = p + 1;
+    if (p != 0) {
+      p->a = v->a;
+      p->b = v->b;
+    }
+  } else {
+    GrowAppend(p, v);
+  }
+}
+
 // @ 0x009a1530
 SlotObj_s009a1530* SlotObj_s009a1530::Construct() {
   ((SlotBase_s009a1530*)((char*)this + 4))->Init();
@@ -2381,6 +2774,75 @@ struct AnimRec2_s009a1670 {
 int FUN_009a15a0(float unused, float f, AnimRec2_s009a1670* rec, uint16_t tag, uint maxv,
                  uint* arr, Vec8_s009a1670* out);             // 0x009a15a0
 extern "C" void FUN_0099f970(float f, int idx, void* rec, void* p, int zero);  // 0x0099f970
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+struct AnimEntry {                                   // 0x20 bytes
+  uint mTypeFlags;       // +0x00  (& 0xf = kind, byte &0x10 = flag)
+  uint mHash;            // +0x04
+  uint mData8;           // +0x08
+  uint mData12;          // +0x0c
+  uint mSlot;            // +0x10  slot index (< 9)
+  uint pad[3];
+};
+
+struct AnimRec2 {
+  char    pad0[0x8c];
+  uint    mCtx;          // +0x8c
+  char    pad1[0x1c];
+  uint8_t mFlagsAC;      // +0xac
+  uint8_t pad2;
+  uint8_t mIdAE;         // +0xae
+  uint8_t mTypeAF;       // +0xaf
+  char    pad3[0x24];
+  uint    mCount;        // +0xd4
+  char    pad4[4];
+  uint    mNumEntries;   // +0xdc
+  AnimEntry* mpEntries;  // +0xe0
+};
+
+struct TagIdx { uint16_t tag; uint16_t pad; int index; };
+
+// @ 0x009a15a0  scan a channel's sample table for the first sample after time f
+int FUN_009a15a0(float unused, float f, AnimRec2* rec, uint16_t tag, uint maxv,
+                  uint* arr, Vec8* out) {
+  int n = (int)rec->mCount;
+  int idx = -1;
+  if (0 < n) {
+    uint i = 0;
+    AnimEntry* e = rec->mpEntries;
+    uint ne = rec->mNumEntries;
+    if (ne > 0) {
+      bool found = false;
+      do {
+        if ((*(uint8_t*)e & 0xf) == 0 && e->mHash != 0) {
+          found = true;
+          break;
+        }
+        ++i;
+        ++e;
+      } while (i < ne);
+      if (!found) e = 0;
+    }
+    int* p = (int*)(e->mData8 + *(int*)((char*)rec + 0xd8));
+    idx = 0;
+    if (0 < n) {
+      do {
+        float fv = (float)*(uint*)p;
+        if (f < fv) return idx;
+        if (((uint8_t*)p)[10] != 0 && arr != 0 && arr[idx] < maxv && out != 0) {
+          TagIdx t;
+          t.tag = tag;
+          t.index = idx;
+          out->push_back((const U64Pair*)&t);
+        }
+        p = (int*)((char*)p + e->mData12);
+        ++idx;
+      } while (idx < n);
+    }
+  }
+  return idx;
+}
+
 // @ 0x009a1670
 void FUN_009a1670(int* obj, float f, char p3, char p4, uint p5, uint p6, uint p7, uint p8) {
   uint n = *(uint*)(*obj + 0x144);
@@ -2408,6 +2870,107 @@ void FUN_009a1670(int* obj, float f, char p3, char p4, uint p5, uint p6, uint p7
     } while (idx < n);
   }
 }
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+struct SlotBlock { uint w[0x6e]; };
+
+struct ListAlloc { uint a; uint b; };
+
+struct FVec {                                        // eastl vector with fixed allocator
+  int*      mpBegin;
+  int*      mpEnd;
+  int*      mpCap;
+  ListAlloc mAlloc;
+  void Allocate(uint n, const ListAlloc* src);       // 0x00a69430
+  void Assign(const FVec* o);                        // 0x0050d4e0
+};
+
+struct SlotObj {
+  uint      mState;      // +0x000
+  SlotBlock mBlock;      // +0x004
+  int       mCursor;     // +0x1bc
+  float     mV0, mV1, mV2, mV3, mV4, mV5, mV6;   // +0x1c0..+0x1d8
+  FVec      mList;       // +0x1dc
+  SlotObj* Construct();                              // 0x009a1530
+  void Reset();                                      // 0x009a0df0
+  SlotObj* CopyConstruct(const SlotObj* o);          // 0x009a17d0
+  SlotObj* CopyAssign(const SlotObj* o);             // 0x009a18a0
+};
+
+// @ 0x009a18a0  slot copy-assign
+SlotObj* SlotObj::CopyAssign(const SlotObj* o) {
+  mState = o->mState;
+  mBlock = o->mBlock;
+  mCursor = o->mCursor;
+  mV0 = o->mV0; mV1 = o->mV1; mV2 = o->mV2; mV3 = o->mV3;
+  mV4 = o->mV4; mV5 = o->mV5; mV6 = o->mV6;
+  mList.Assign(&o->mList);
+  return this;
+}
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+struct SlotTail {
+  float mV0, mV1, mV2, mV3, mV4, mV5, mV6;
+  FVec  mList;
+};
+
+// @ 0x009a1960  destroy a slot range, returning dest advanced
+SlotObj* FUN_009a1960(SlotObj* first, SlotObj* last, SlotObj* dest) {
+  for (; first != last; ++first, ++dest) {
+    first->mState = 0;
+    SlotTail* t = (SlotTail*)&first->mV0;
+    t->mV0 = 0.0f; t->mV1 = 0.0f; t->mV2 = 0.0f;
+    t->mV3 = 0.0f; t->mV4 = 0.0f; t->mV5 = 0.0f;
+    t->mV6 = g_one;
+    int* lastp = t->mList.mpEnd;
+    int* firstp = t->mList.mpBegin;
+    memcpy(firstp, lastp, (char*)t->mList.mpEnd - (char*)lastp);
+    t->mList.mpEnd -= (lastp - firstp);
+    int* p = first->mList.mpBegin;
+    if (p != 0 && p[-1] != 0) operator_delete(p);
+  }
+  return dest;
+}
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+void FUN_009a80e0(void*);
+
+struct Vec8b_s009a1770 {                 // renamed from Vec8b: SPGraphicsLightingManager defines that one
+  U64Pair* mpBegin;    // +0
+  U64Pair* mpEnd;      // +4
+  U64Pair* mpCap;      // +8
+  uint size() const { return (uint)(mpEnd - mpBegin); }
+  void resize(uint n);
+  void insert(U64Pair* pos, uint count, const void* val);   // 0x00abb660
+  void erase(U64Pair* first, U64Pair* last);                // 0x00d018d0
+};
+
+// @ 0x009a1ad0  clear active flag and the time list, then notify
+void FUN_009a1ad0(char* obj) {
+  obj[0xac] = 0;
+  ((Vec8b_s009a1770*)(obj + 0xc8))->resize(0);
+  FUN_009a80e0(obj);
+}
+
+// @ 0x009a1b00  destroy a slot range
+void __stdcall FUN_009a1b00(SlotObj* first, SlotObj* last) {
+  if (first < last) {
+    do {
+      first->mState = 0;
+      first->mV0 = 0.0f; first->mV1 = 0.0f; first->mV2 = 0.0f;
+      first->mV3 = 0.0f; first->mV4 = 0.0f; first->mV5 = 0.0f;
+      first->mV6 = g_one;
+      int* lastp = first->mList.mpEnd;
+      int* firstp = first->mList.mpBegin;
+      memcpy(firstp, lastp, (char*)first->mList.mpEnd - (char*)lastp);
+      first->mList.mpEnd = first->mList.mpEnd - (lastp - firstp);
+      int* p = first->mList.mpBegin;
+      if (p != 0 && p[-1] != 0) operator_delete(p);
+      ++first;
+    } while (first < last);
+  }
+}
+
 // ---- items of slice s009a0d60 end
 
 // @ 0x009a1ee0
@@ -2832,6 +3395,210 @@ done:
 }
 }  // namespace nSPCreatureAnim
 
+// Declarations the functions below use (from _at_009a0000.cpp).
+float FUN_009a1d90(int, float, int, int);
+
+struct S9a2c90Obj {
+  unsigned char unknown[0xb0];
+  double        fieldB0;  // +0xb0
+};
+
+// @ 0x009a2c90  add a double field and forward to FUN_009a1d90
+__declspec(noinline) float FUN_009a2c90(int a, float b, int c, int d) {
+  S9a2c90Obj* obj = (S9a2c90Obj*)a;
+  float s = (float)((double)b + obj->fieldB0);
+  return FUN_009a1d90(a, s, c, d);
+}
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+extern int  g_166b260;
+
+struct S9a2cc0Obj {
+  void*    field00;      // +0x00  (pointer checked for null)
+  int      pad04[2];     // +0x04
+  int      field0c;      // +0x0c
+  int      field10;      // +0x10
+  int      field14;      // +0x14
+  int      pad18[0x25];  // +0x18
+  unsigned char fieldAc; // +0xac
+  unsigned char fieldAd; // +0xad
+  unsigned char padAe[2];// +0xae
+  double   fieldB0;      // +0xb0
+  double   fieldB8;      // +0xb8
+  int      fieldC0;      // +0xc0
+  int      fieldC4;      // +0xc4
+  S9a1770  fieldC8;      // +0xc8
+};
+
+// @ 0x009a2cc0
+__declspec(noinline) bool FUN_009a2cc0(void* self_, int p2) {
+  S9a2cc0Obj* self = (S9a2cc0Obj*)self_;
+  self->fieldAc = 0;
+  self->fieldC8.f(0);
+  FUN_009a80e0(self);
+  if (self->field00 != 0) {
+    self->field0c = p2;
+    self->field10 = g_15504e0;
+    g_15504e0 += 1;
+    *(int*)((char*)self->field00 + 0x12c) = g_166b260;
+    g_166b260 += 1;
+    self->fieldB0 = 0.0;
+    self->fieldC0 += 1;
+    self->fieldAc = 1;
+    self->fieldC4 = 0;
+    (void)FUN_009a1d90((int)(size_t)self, 0.0f, 1, 1);
+    return true;
+  }
+  return false;
+}
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+void FUN_f47380(void*);
+
+void* __cdecl operator_new(int, const char*, int, int, const char*, int);
+
+struct S9a2d50 { void f(int, int, int); };
+
+struct InsertBuffer {                        // the element's last member: an eastl vector of trivial elements
+    int *mpBegin, *mpEnd, *mpCapacity;
+    int m0c, m10;
+    __forceinline ~InsertBuffer() { if (mpBegin && mpBegin[-1] != 0) FUN_f47380(mpBegin); }
+};
+
+struct InsertAnim {
+    char m[0x1dc];
+    InsertBuffer m1dc;
+    InsertAnim(const InsertAnim& o);         // 0x009a17d0
+    void Clear();                            // 0x009a0df0
+    __forceinline ~InsertAnim() { Clear(); }
+};
+
+struct InsertAnimVec { InsertAnim *mpBegin, *mpEnd, *mpCapacity; };
+
+struct InsertIterAnim { InsertAnim* mpCurrent; InsertIterAnim() : mpCurrent(0) {} };
+
+struct InsertTagAnim {};
+
+InsertIterAnim InsertUninitCopy(const InsertAnim* first, const InsertAnim* last, InsertAnim* dest, InsertTagAnim);
+
+void InsertUninitFillN(InsertAnim* dest, unsigned n, const InsertAnim* value);
+
+void InsertCopyBackward(InsertAnim* first, InsertAnim* last, InsertAnim* destEnd);
+
+void InsertFill(InsertAnim* first, InsertAnim* last, const InsertAnim* value);
+
+InsertAnim* InsertUninitMove(InsertAnim* first, InsertAnim* last, InsertAnim* dest);
+
+void InsertDestroyMoved(InsertAnim* first, InsertAnim* last, InsertAnim* dest);
+
+static __forceinline InsertAnim* UninitCopyTail(InsertAnim* first, InsertAnim* last, InsertAnim* dest)
+{
+    InsertTagAnim tag;
+    const InsertIterAnim i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+
+static __forceinline void UninitFillTail(InsertAnim* dest, unsigned n, const InsertAnim* value)
+{
+    InsertUninitFillN(dest, n, value);
+}
+
+static __forceinline InsertAnim* UninitMoveTail(InsertAnim* first, InsertAnim* last, InsertAnim* dest)
+{
+    InsertAnim* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+
+static __forceinline void InsertAnims(InsertAnimVec* v, InsertAnim* position, unsigned n, const InsertAnim& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertAnim temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertAnim* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertAnim* const pNewData = nNewSize ? (InsertAnim*)operator_new((int)(nNewSize * sizeof(InsertAnim)), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertAnim* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x009a2d50  vector insert(position, n, value)
+__declspec(noinline) void S9a2d50::f(int position, int n, int value)
+{
+    InsertAnims((InsertAnimVec*)this, (InsertAnim*)position, (unsigned)n, *(const InsertAnim*)value);
+}
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+struct S9a2f80 { int f(int, int); };
+
+// @ 0x009a2f80
+__declspec(noinline) int S9a2f80::f(int p2, int p3) {
+  char* self = (char*)this;
+  int r = FUN_009a1c20(p3, *(int*)(self + 4), p2);
+  ((S9a1b00*)self)->f(r, *(int*)(self + 4));
+  int displacement = p3 - p2;
+  *(int*)(self + 4) += (displacement / -0x1f0) * 0x1f0;
+  return p2;
+}
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+struct S9a0df0 { void f(); };
+
+struct SAnimElem;
+
+struct S9a1530 { SAnimElem* f(); };
+
+struct S9a2fd0 { void f(unsigned); };
+
+struct SAnimElem {
+  unsigned char pad00[0x1dc];
+  int*          mpBegin;   // +0x1dc
+  int*          mpEnd;     // +0x1e0
+  int*          mpCap;     // +0x1e4
+  unsigned char pad1[8];
+};
+
+// @ 0x009a2fd0 S9a2fd0::f
+__declspec(noinline) void S9a2fd0::f(unsigned p2) {
+  char* self = (char*)this;
+  int count = (*(int*)(self + 4) - *(int*)self) / 0x1f0;
+  if (p2 > (unsigned)count) {
+    SAnimElem tmp;
+    SAnimElem* t = ((S9a1530*)&tmp)->f();
+    int c2 = (*(int*)(self + 4) - *(int*)self) / 0x1f0;
+    ((S9a2d50*)self)->f(*(int*)(self + 4), (int)(p2 - c2), (int)(size_t)t);
+    ((S9a0df0*)&tmp)->f();
+    if (tmp.mpBegin && *(int*)((char*)tmp.mpBegin - 4))
+      FUN_f47380(tmp.mpBegin);
+  } else {
+    ((S9a2f80*)self)->f((int)(p2 * 0x1f0 + *(int*)self), *(int*)(self + 4));
+  }
+}
+
 // @ 0x009a3080
 __declspec(noinline) void nSPCreatureAnim::SAnim::Reset(char clearInstances)
 {
@@ -3032,6 +3799,32 @@ __declspec(noinline) bool S9a3220::f(void* p1, void* p2, int p3) {
   }
   return true;
 }
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+struct S9a3080Call { void f(int); };
+
+struct S9a34a0 { S9a34a0* f(); };
+
+// @ 0x009a34a0  S9a34a0::f: animation-object init
+__declspec(noinline) S9a34a0* S9a34a0::f() {
+  char* self = (char*)this;
+  *(int*)(self + 0) = 0;
+  for (int off = 0x2c; off <= 0x70; off += 4) *(float*)(self + off) = 0.0f;
+  *(float*)(self + 0x7c) = 0.0f; *(float*)(self + 0x78) = 0.0f; *(float*)(self + 0x74) = 0.0f;
+  *(int*)(self + 4) = 0;
+  *(float*)(self + 0x88) = 0.0f; *(float*)(self + 0x84) = 0.0f; *(float*)(self + 0x80) = 0.0f;
+  *(float*)(self + 0x8c) = 1.0f;
+  *(int*)(self + 8) = 0;
+  *(float*)(self + 0x98) = 0.0f; *(float*)(self + 0x94) = 0.0f; *(float*)(self + 0x90) = 0.0f;
+  *(int*)(self + 0x18) = 0; *(int*)(self + 0x1c) = 0; *(int*)(self + 0x20) = 0;
+  *(float*)(self + 0xa4) = 0.0f; *(float*)(self + 0xa0) = 0.0f; *(float*)(self + 0x9c) = 0.0f;
+  *(float*)(self + 0xa8) = 1.0f;
+  *(int*)(self + 0xc8) = 0; *(int*)(self + 0xcc) = 0; *(int*)(self + 0xd0) = 0;
+  *(int*)(self + 0xdc) = 0;
+  ((S9a3080Call*)self)->f(1);
+  return this;
+}
+
 // ---- items of slice s009a2c90 (009a3220) end
 
 // @ 0x009a35b0
@@ -3048,6 +3841,68 @@ __declspec(noinline) void S9a35b0::f()
   if (*(int*)(self + 8)) ((S99f0b0*)*(int*)(self + 8))->f();
   if (*(int*)(self + 4)) ((S9c4cc0*)*(int*)(self + 4))->f();
   if (*(int*)self) ((S99d060*)*(int*)self)->f();
+}
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+struct S9a3630 { int f(); };
+
+// @ 0x009a3630
+__declspec(noinline) int S9a3630::f() {
+  char* self = (char*)this;
+  int local[2];
+  local[0] = *(int*)(self + 0xdc) - 1;
+  local[1] = 0;
+  int* p = (local[1] < local[0]) ? &local[0] : &local[1];
+  int v = *p;
+  *(int*)(self + 0xdc) = v;
+  if (v <= 0) {
+    *(int*)(self + 0xdc) = 1;
+    ((S9a35b0*)self)->f();
+    FUN_f47380(self);
+    v = 0;
+  }
+  return v;
+}
+
+// @ 0x009a36a0  binary-heap sift up
+__declspec(noinline) void FUN_009a36a0(int* arr, int start, int pos, int item, int extra) {
+  (void)extra;
+  for (int parent = (pos - 1) >> 1;
+       pos > start && *(unsigned*)(arr[parent] + 0x12c) > *(unsigned*)(item + 0x12c);
+       parent = (pos - 1) >> 1) {
+    arr[pos] = arr[parent];
+    pos = parent;
+  }
+  arr[pos] = item;
+}
+
+// Declarations the functions below use (from _at_009a0000.cpp).
+void __cdecl FUN_9216a0(void*, void*, void*, int);
+
+struct S99c660 { void f(); };
+
+struct S9a3980 { int* f(int*, char*, unsigned*, char); };
+
+// @ 0x009a3980
+__declspec(noinline) int* S9a3980::f(int* out, char* node, unsigned* key, char param5) {
+  int b;
+  if (param5 == 0 && node != (char*)this + 4 && *key >= *(unsigned*)(node + 0x10)) b = 1;
+  else b = 0;
+  char* n = (char*)operator_new(
+      0x18, "EASTL", 0, 0,
+      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+      0xd1);
+  unsigned* value = (unsigned*)(n + 0x10);
+  if (value) {
+    value[0] = *key;
+    unsigned v = key[1];
+    value[1] = v;
+    if (v) ((S99c660*)(size_t)v)->f();
+  }
+  FUN_9216a0(n, node, (char*)this + 4, b);
+  *(int*)((char*)this + 0x14) += 1;
+  *out = (int)(size_t)n;
+  return out;
 }
 
 // @ 0x009a3c40

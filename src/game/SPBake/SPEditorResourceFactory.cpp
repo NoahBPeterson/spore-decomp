@@ -12,6 +12,7 @@
 #include "SP/cEditorModelParser.h"
 #include "SP/StrWriter.h"
 #include <stddef.h>
+#include <intrin.h>
 #include <math.h>
 #include "nSPSkinner/cExportHelper.h"
 typedef nSPSkinner::cExportHelper::node node;
@@ -24,6 +25,7 @@ typedef nSPSkinner::cExportHelper::export_joint export_joint;
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/RefCountTemplate.h"
+#include <string.h>
 #include <new>
 #include "EA/ResourceMan/Key.h"
 #include "SP/cISPEditorNameProvider.h"
@@ -1097,6 +1099,285 @@ Block194* VecBase::Erase194(Block194* dst, Block194* end)
     return dst;
 }
 
+// Declarations the functions below use (from _at_004b0000.cpp).
+// ---- items of slice s004b0490 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct B24 { Vector3 a; Vector3 b; };
+
+struct Vec24 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+
+    void Wrapper(void* a, void* b);       // 0x4b0560
+    B24* Erase24(B24* dst, B24* end);     // 0x4b0490
+    void Other(void* a, void** b);        // 0x4b2030
+};
+
+namespace eastl {
+struct Vector3 {
+    uint32_t x, y, z;                          // copied as integers
+    Vector3(const Vector3& v);                 // 0x004098A0 (out of line)
+};
+}
+
+// @ 0x004b0560
+void Vec24::Wrapper(void* a, void* b)
+{
+    void* local[2];
+    local[0] = b;
+    Other(a, local);
+}
+
+// Declarations the functions below use (from _at_004b0000.cpp).
+using eastl::sp_vector_allocator;
+
+void UninitializedFillFloat(float** result, float* dst, unsigned n, const float* value);
+
+void UninitializedCopyFloat(float** result, const float* first, const float* last, float* dst);
+
+struct FloatVector {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    sp_vector_allocator mAllocator;
+
+    void DoInsertValues(float* position, unsigned n, const float* value);             // 0x4b0a10
+};
+
+#define sp_vector_allocator sp_vector_allocator_s5690
+
+namespace s004b5690 {
+void EASTL_allocator_deallocate(void* p);
+}
+
+namespace s004b5690 {
+namespace eastl {
+struct sp_vector_allocator_s5690 {
+    uint32_t mFlags;
+    void deallocate(void* p, uint32_t n)
+    {
+        if (((uint32_t*)p)[-1]) {
+            void* pBlock = p;
+            EASTL_allocator_deallocate(pBlock);
+        }
+    }
+};
+}}
+
+namespace s004b6870e {
+void __cdecl EASTL_allocator_deallocate(void* p);
+}
+
+// @ 0x004b0a10
+void FloatVector::DoInsertValues(float* position, unsigned n, const float* value)
+{
+    struct TrueType {
+        __forceinline TrueType() {}
+    };
+    struct GenIter {
+        float* mIterator;
+        __forceinline GenIter() {}
+        __forceinline explicit GenIter(float* const& x) : mIterator(x) {}
+        __forceinline float* base() const { return mIterator; }
+    };
+    struct H {
+        static __forceinline unsigned int GetNewCapacity(unsigned int currentCapacity) {
+            return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
+        }
+        static __forceinline float* DoAllocate(FloatVector* self, unsigned int n) {
+            return n ? (float*)EASTL_Allocate(&self->mAllocator, n * sizeof(float), 4, 0) : 0;
+        }
+        static __forceinline void FreeBlock(void* p) {
+            void* pBlock = p;
+            operator delete[](pBlock);
+        }
+        static __forceinline void deallocate(void* p, unsigned int) {
+            if (*((unsigned int*)p - 1))
+                FreeBlock(p);
+        }
+        static __forceinline void DoFree(float* p, unsigned int n) {
+            if (p)
+                deallocate(p, n * sizeof(float));
+        }
+        static __forceinline float* CopyMemcpy(float* first, float* last, float* result) {
+            return (last - first) + (float*)memcpy(result, first, (unsigned)((char*)last - (char*)first));
+        }
+        static __forceinline float* UninitMove(float* first, float* last, float* result) {
+            const bool bHasTrivialRelocate = true;
+            float* p = CopyMemcpy(first, last, result);
+            const bool bHasTrivialCopy = true;
+            return p;
+        }
+        static __forceinline void CopyOol(GenIter* out, GenIter first, GenIter last, GenIter result) {
+            const bool bHasTrivialCopy = true;
+            const bool bHasTrivialRelocate = true;
+            ((GenIter*(__cdecl*)(GenIter*, GenIter, GenIter, GenIter))(void*)UninitializedCopyFloat)(
+                out, first, last, result);
+        }
+        static __forceinline void UninitCopyImpl(GenIter* out, GenIter first, GenIter last, GenIter result, const TrueType&) {
+            CopyOol(out, first, last, result);
+        }
+        static __forceinline void UninitCopyPtr(float* first, float* last, float* result) {
+            GenIter i;
+            UninitCopyImpl(&i, GenIter(first), GenIter(last), GenIter(result), TrueType());
+        }
+        static __forceinline void FillNOol(GenIter first, unsigned int n, const float& value) {
+            GenIter i;
+            ((GenIter*(__cdecl*)(GenIter*, GenIter, unsigned int, const float*))(void*)UninitializedFillFloat)(
+                &i, first, n, &value);
+        }
+        static __forceinline void UninitFillNImpl(GenIter first, unsigned int n, const float& value, const TrueType&) {
+            FillNOol(first, n, value);
+        }
+        static __forceinline void UninitFillNPtr(float* first, unsigned int n, const float& value) {
+            UninitFillNImpl(GenIter(first), n, value, TrueType());
+        }
+        static __forceinline float* CopyBackwardImpl(float* first, float* last, float* resultEnd) {
+            return (float*)memmove(resultEnd - (last - first), first, (unsigned)((char*)last - (char*)first));
+        }
+        static __forceinline float* CopyBackwardLoop(float* first, float* last, float* resultEnd) {
+            const bool bIsMove = false;
+            const bool bCanMemmove = false;
+            const bool bIsPod = true;
+            return CopyBackwardImpl(first, last, resultEnd);
+        }
+        static __forceinline void Fill(float* first, float* last, const float& value) {
+            const float val = value;
+            for (; first != last; ++first)
+                *first = val;
+        }
+    };
+
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const float temp = *value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            float* const pEnd = mpEnd;
+            if (n < nExtra) {
+                H::UninitCopyPtr(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                H::CopyBackwardLoop(position, pEnd - n, pEnd);
+                H::Fill(position, position + n, temp);
+            } else {
+                H::UninitFillNPtr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                H::UninitCopyPtr(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                H::Fill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = H::GetNewCapacity(nPrevSize);
+        const unsigned nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        float* const pNewData = H::DoAllocate(this, nNewSize);
+        float* pNewEnd = H::UninitMove(mpBegin, position, pNewData);
+        H::UninitFillNPtr(pNewEnd, n, *value);
+        pNewEnd = H::UninitMove(position, mpEnd, pNewEnd + n);
+        H::DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// Declarations the functions below use (from _at_004b0000.cpp).
+struct Elem1d8 { unsigned int mData[0x76]; };
+
+void UninitializedCopy24(const Elem1d8* first, const Elem1d8* last, Elem1d8* dst);
+
+struct Record1d8Vector {
+    Elem1d8* mpBegin;
+    Elem1d8* mpEnd;
+    Elem1d8* mpCapacity;
+
+    Elem1d8* DoAllocateAndCopy(int n, const Elem1d8* first, const Elem1d8* last);        // 0x4b1f50
+    Record1d8Vector& Assign(const Record1d8Vector& other);                               // 0x4b0ef0
+};
+
+// @ 0x004b0ef0
+Record1d8Vector& Record1d8Vector::Assign(const Record1d8Vector& other)
+{
+    int v_l64_r;
+    int v_l60_g;
+    int v_l56_j;
+    int dead_0_15[9];
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l70_i;
+    unsigned char v_l69_k;
+    int v_l68;
+    int v_l76_r;
+    unsigned char v_l71;
+    int v_l84_m;
+    int v_l80;
+    int v_l92_c;
+    int v_l88;
+    int v_l152_13;
+    int v_l148_20;
+    unsigned char v_l143_10;
+    unsigned char v_l142;
+    unsigned char v_l141_33;
+    int dead_1[12];
+    int v_l168_20;
+    int v_l164_60;
+    int v_l160_c;
+    int v_l156;
+    if ((int)&other != (int)this) {
+        v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)&other + 4) - (int)*(int*)(char*)(int)&other) / 472);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472)) {
+            v_l12_40 = (int)((Record1d8Vector*)(int)this)->DoAllocateAndCopy((int)v_l8, (const Elem1d8*)(int)*(int*)(char*)(int)&other, (const Elem1d8*)(int)*(int*)((char*)(int)&other + 4));
+            v_l56_j = (int)(int)*(int*)(char*)(int)this;
+            for (; (unsigned int)v_l56_j < (unsigned int)*(int*)((char*)(int)this + 4); v_l56_j = v_l56_j + 472) {
+            }
+            v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 472);
+            v_l64_r = (int)(int)*(int*)(char*)(int)this;
+            if (v_l64_r != 0) {
+                if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
+                    v_l60_g = v_l64_r;
+                    operator delete[]((void*)v_l60_g);
+                }
+            }
+            *(int*)(char*)(int)this = v_l12_40;
+            *(int*)((char*)(int)this + 8) = (int)(int)(v_l8 * 472 + (int)*(int*)(char*)(int)this);
+        } else {
+            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472)) {
+                v_l92_c = (int)(int)*(int*)(char*)(int)this;
+                v_l88 = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472) * 472) + (int)*(int*)(char*)(int)&other);
+                v_l84_m = (int)(int)*(int*)(char*)(int)&other;
+                v_l70_i = (unsigned char)0;
+                v_l69_k = (unsigned char)0;
+                v_l71 = (unsigned char)0;
+                v_l80 = v_l92_c;
+                v_l76_r = v_l84_m;
+                for (; v_l76_r != v_l88; v_l80 = v_l80 + 472, v_l76_r = v_l76_r + 472) {
+                    *(Elem1d8*)v_l80 = *(Elem1d8*)v_l76_r;
+                }
+                UninitializedCopy24((const Elem1d8*)(int)((int)((int)((int)(int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 472) * 472) + (int)*(int*)(char*)(int)&other), (const Elem1d8*)(int)*(int*)((char*)(int)&other + 4), (Elem1d8*)(int)*(int*)((char*)(int)this + 4));
+            } else {
+                v_l164_60 = (int)(int)*(int*)(char*)(int)this;
+                v_l160_c = (int)(int)*(int*)((char*)(int)&other + 4);
+                v_l156 = (int)(int)*(int*)(char*)(int)&other;
+                v_l142 = (unsigned char)0;
+                v_l141_33 = (unsigned char)0;
+                v_l143_10 = (unsigned char)0;
+                v_l152_13 = v_l164_60;
+                v_l148_20 = v_l156;
+                for (; v_l148_20 != v_l160_c; v_l152_13 = v_l152_13 + 472, v_l148_20 = v_l148_20 + 472) {
+                    *(Elem1d8*)v_l152_13 = *(Elem1d8*)v_l148_20;
+                }
+                v_l16_i = v_l152_13;
+                v_l168_20 = v_l16_i;
+                for (; (unsigned int)v_l168_20 < (unsigned int)*(int*)((char*)(int)this + 4); v_l168_20 = v_l168_20 + 472) {
+                }
+            }
+        }
+        *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 472 + (int)*(int*)(char*)(int)this);
+    }
+    return *this;
+}
+
 // @ 0x004b11f0
 namespace eastl {
 template <> void vector_s004b_11f0<Big>::DoInsertValues(Big* position, uint32_t n, const Big& value)
@@ -1154,6 +1435,191 @@ struct Fr0_004b2220 {
 
 __forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
 
+// Declarations the functions below use (from _at_004b0000.cpp).
+namespace eastl {
+struct S24 {                                   // two Vector3, assigned second-half first
+    Vector3 a;
+    Vector3 b;
+    S24& operator=(const S24& o) { b = o.b; a = o.a; return *this; }
+};
+}
+
+namespace eastl {
+template <class T> T* uninitialized_copy_ool(T* first, T* last, T* dest);
+}
+
+namespace eastl {
+template <class T> T* uninitialized_move_start(T* first, T* last, T* dest);
+}
+
+namespace eastl {
+template <class T>
+inline void destruct(T* first, T* last)
+{
+    for (; first < last; ++first)
+        ;
+}
+}
+
+namespace s004b7b80 {
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+}
+
+namespace s004b8af0 {
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
+}
+
+namespace s004b8af0 {
+namespace eastl {
+template <class T> __forceinline void destruct(T* first, T* last)
+{
+    for (; first < last; ++first)
+        first->~T();
+}
+}}
+
+namespace s004b5690 {
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+}
+
+namespace s004b5690 {
+namespace eastl {
+template <typename First, typename Last, typename Result>
+Result uninitialized_copy_ptr(First first, Last last, Result result);
+}}
+
+namespace s004b6870e {
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+}
+
+namespace s004b6870e {
+namespace eastl {
+template <typename First, typename Last, typename Result>
+Result uninitialized_copy_ptr(First first, Last last, Result result);
+}}
+
+namespace s004b9960 {
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+}
+
+namespace s004ba150_cell {
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
+}
+
+namespace eastl {
+// @ 0x004b1800
+template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position, uint32_t n, const S24& value)
+{
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const S24 temp(value);
+            ScratchSlots<1>();
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            S24* const pEnd = mpEnd;
+            if (n < nExtra) {
+                uninitialized_copy_ptr(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                copy_backward_loop(position, pEnd - n, pEnd);
+                fill(position, position + n, temp);
+            } else {
+                uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                uninitialized_copy_ool(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                fill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = GetNewCapacity(nPrevSize);
+        const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        S24* const pNewData = DoAllocate(nNewSize);
+        S24* pNewEnd = uninitialized_move(mpBegin, position, pNewData);
+        uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = uninitialized_move_start(position, mpEnd, pNewEnd + n);
+        destruct(position, mpEnd);
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}
+
+// Declarations the functions below use (from _at_004b0000.cpp).
+// Byte-exact body lifted from the retail machine code; see match/slices/s004b2030/s004b2030.cpp.
+// The scratch vector object lives at a raw stack slot, so the lifecycle helpers are called through
+// address-named stand-ins instead of the canonical vector methods (which cannot be invoked on a cast).
+struct C_004aa350_s004b2030 { void FUN_004aa350(unsigned int, unsigned int); };
+
+struct C_004e1bf0_s004b2030 { void FUN_004e1bf0(); };
+
+struct C_0052c730_s004b2030 { void FUN_0052c730(unsigned int); };
+
+struct C_004769b0_s004b2030 { void FUN_004769b0(unsigned int, unsigned int); };
+
+extern "C" void __cdecl FUN_0042e240(...);
+
+extern "C" void __cdecl FUN_004ab450(...);
+
+namespace eastl {
+// @ 0x004b2030
+template <> void vector_s004b_11f0<uint32_t>::DoAssignValues(uint32_t n, const uint32_t& value)
+{
+    int v_l32_p;
+    int dead_1_a;
+    int v_l24;
+    int v_l20_q;
+    int dead_0_15[3];
+    int v_l44;
+    int v_l40_w;
+    int v_l36;
+    int v_l136_22;
+    int v_l132_19;
+    int dead_3_35[6];
+    int dead_2[15];
+    int v_l152_23;
+    int dead_4_11;
+    int v_l144_12;
+    int v_l140;
+    int dead_5_26[4];
+    int v_l168_20;
+    int v_l164_60;
+    int v_l160_c;
+    int v_l156;
+    if ((unsigned int)n > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
+        ((C_004aa350_s004b2030*)(int)&v_l24)->FUN_004aa350((unsigned int)n, (unsigned int)((int)this + 12));
+        v_l44 = v_l24;
+        v_l32_p = v_l44;
+        v_l40_w = v_l32_p;
+        FUN_004ab450((unsigned int)(int)&v_l36, (unsigned int)v_l40_w, (unsigned int)n, (unsigned int)(int)&value);
+        v_l20_q = v_l24 + ((int)n << 2);
+        ((C_0052c730_s004b2030*)(int)this)->FUN_0052c730((unsigned int)(int)&v_l24);
+        ((C_004e1bf0_s004b2030*)(int)&v_l24)->FUN_004e1bf0();
+    } else {
+        if ((unsigned int)n > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) {
+            v_l144_12 = (int)(int)*(int*)((char*)(int)this + 4);
+            v_l140 = (int)(int)*(int*)(char*)(int)this;
+            v_l136_22 = v_l140;
+            v_l132_19 = (int)(int)*(int*)(char*)(int)(int)&value;
+            for (; v_l136_22 != v_l144_12; v_l136_22 = v_l136_22 + 4) {
+                *(int*)(char*)v_l136_22 = v_l132_19;
+            }
+            v_l168_20 = (int)(int)(n - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2));
+            v_l164_60 = (int)(int)*(int*)((char*)(int)this + 4);
+            v_l152_23 = v_l164_60;
+            v_l160_c = v_l152_23;
+            FUN_004ab450((unsigned int)(int)&v_l156, (unsigned int)v_l160_c, (unsigned int)v_l168_20, (unsigned int)(int)&value);
+            *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) + (int)((int)(n - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) << 2));
+        } else {
+            FUN_0042e240((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)n, (unsigned int)(int)&value);
+            ((C_004769b0_s004b2030*)(int)this)->FUN_004769b0((unsigned int)(int)((int)*(int*)(char*)(int)this + ((int)n << 2)), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        }
+    }
+    return;
+}
+}
+
 // @ 0x004b2220
 extern "C" int __cdecl FUN_004b2220(int a4, int a8, int a12, int a16)
 {
@@ -1175,6 +1641,31 @@ extern "C" int __cdecl FUN_004b2220(int a4, int a8, int a12, int a16)
     }
     *(int*)(char*)a4 = fb.v_l8;
     return a4;
+}
+
+// Declarations the functions below use (from _at_004b0000.cpp).
+struct AutoRef_s004b_11f0 {
+    void* mpObject;   // +0x0
+    AutoRef_s004b_11f0* Set(void* v);  // 0x004b09b0 (AutoRef::Set)
+};
+
+// @ 0x004b22b0
+void FillAutoRef(AutoRef_s004b_11f0* first, AutoRef_s004b_11f0* last, void** value)
+{
+    void* old;
+    for (; first != last; ++first) {
+        void* v = *value;
+        if (v != first->mpObject) {
+            old = first->mpObject;
+            if (v != 0) {
+                (*(void(__thiscall*)(void*))(*(void**)((char*)*(void**)v + 4)))(v);
+            }
+            first->mpObject = v;
+            if (old != 0) {
+                (*(void(__thiscall*)(void*))(*(void**)((char*)*(void**)old + 8)))(old);
+            }
+        }
+    }
 }
 
 // @ 0x004bc030

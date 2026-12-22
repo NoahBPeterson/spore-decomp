@@ -7,8 +7,11 @@
 #include "cSPUILayeredObject.h"
 #include <intrin.h>
 #include "EA/ArgScript/cArguments.h"
+#include <math.h>
+#include <new.h>
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cGonzagoSubsystem.h"
+#include <float.h>
 #include "SP/cVarListSerializer.h"
 #include <xmmintrin.h>
 #include <new>
@@ -422,6 +425,7 @@ void* SP::OnlineSystem()
 // ---- support for 0x00b322c0 (slice s00b318d0) ----
 // The slice's structs use MSVC's default 8-byte packing; this file is under pack(4).
 #pragma pack(push, 8)
+#include "assign_vector_range.h"
 #include "sse_helpers.h"
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64*);
 void  __cdecl operator_delete__(void* p);                    // 00f47380
@@ -581,6 +585,239 @@ struct cGameTimeManager_s00b318d0 : cGonzagoSubsystem_s00b318d0 {
 
 // cGameTimeManager::TogglePauseGate (defined here so it can inline into SetTimeFlowRate)
 bool cGameTimeManager_s00b318d0::TogglePauseGate(unsigned id)
+{
+    tPauseGate_s00b318d0* g = &mPauseGates[mPauseGateIndexMap[id]];
+    if (g->count == 0 || g->count == 1) {
+        g->count = (g->count == 0);
+        UpdatePauseState();
+    }
+    return g->count != 0;
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b318d0 {
+void  __cdecl operator_delete__(void* p);
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b318d0 {
+struct IRef_s00b318d0 { virtual void r0(); virtual void Release(); };
+}
+
+namespace ns00b318d0 {
+struct cTranslatorBase_s00b318d0 {
+    int mBase4;
+    cTranslatorBase_s00b318d0();
+    ~cTranslatorBase_s00b318d0() throw();                 // 005725a0
+    virtual void t0();
+};
+}
+
+namespace ns00b318d0 {
+struct WStr_s00b318d0 {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap;
+    WStr_s00b318d0(const wchar_t* s) : mpBegin(0), mpEnd(0), mpCap(0) { RangeInit(s); }
+    ~WStr_s00b318d0() { if (((unsigned)((char*)mpCap - (char*)mpBegin) & ~1u) > 2 && mpBegin) operator_delete__(mpBegin); }
+    void RangeInit(const wchar_t* s);                     // 00579a90
+    void append(const wchar_t* s);                        // 005c3d90
+    void assign(const wchar_t* b, const wchar_t* e);      // 00423650
+    unsigned size() const { return mpEnd - mpBegin; }
+};
+}
+
+namespace ns00b318d0 {
+struct cTokenTranslator_s00b318d0 : cTranslatorBase_s00b318d0 {
+    IRef_s00b318d0* mpPropList;
+    virtual ~cTokenTranslator_s00b318d0();
+    virtual bool Lookup(const wchar_t* tok, void* outStr);
+    bool Translate(const wchar_t* tok, WStr_s00b318d0* out);
+    void* FUN_00b324b0(unsigned int flags);
+};
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b318d0 {
+extern void* vtbl_01460460;
+}
+
+// @ 0x00b324b0
+void* ns00b318d0::cTokenTranslator_s00b318d0::FUN_00b324b0(unsigned int flags)
+{
+    *(void**)this = &vtbl_01460460;
+    _ReadWriteBarrier();
+    if (mpPropList)
+        mpPropList->Release();
+    cTranslatorBase_s00b318d0::~cTranslatorBase_s00b318d0();
+    if (flags & 1)
+        operator_delete__(this);
+    return this;
+}
+
+// @ 0x00b32490
+ns00b318d0::cTokenTranslator_s00b318d0::~cTokenTranslator_s00b318d0()
+{
+    _ReadWriteBarrier();
+    if (mpPropList)
+        mpPropList->Release();
+}
+
+namespace ns00b318d0 {
+struct cGonzagoSubsystemBase_s00b318d0 {
+    virtual int  AddRef();                  // 0x00c6a960
+    virtual int  Release();                 // 0x007b86e0
+    virtual void s02();                     // 0x00b31bc0
+    virtual void s03();                     // 0x00c2e4e0
+    virtual void s04();                     // 0x00b31f30
+    virtual void s05();                     // 0x00b5b930
+    virtual void s06();                     // 0x00b5b900
+    virtual void s07();                     // 0x00fc7e50
+    virtual void s08();                     // 0x007f54d0
+    virtual void s09();                     // 0x00b5b840
+    virtual void s10();                     // 0x00b31ae0
+    virtual void s11();                     // 0x00b31740
+    virtual void s12();                     // 0x010829f0
+    virtual void s13();                     // 0x00b31f40
+    virtual void s14();                     // 0x00b267f0
+    virtual void s15();                     // 0x00b267f0
+    virtual void s16();                     // 0x00b5b880
+    virtual void s17();                     // 0x00b5b8a0
+    virtual void s18();                     // 0x00b5b8c0
+    virtual void s19();                     // 0x00b5b8e0
+};
+}
+
+namespace ns00b318d0 {
+struct cRefCountBase_s00b318d0 { virtual ~cRefCountBase_s00b318d0(); int mnRefCount; };
+}
+
+namespace ns00b318d0 {
+struct cGonzagoSubsystem_s00b318d0 : cGonzagoSubsystemBase_s00b318d0, cRefCountBase_s00b318d0 {
+    int mPre, mPost, mCurTrans, mPhase;
+    cGonzagoSubsystem_s00b318d0();           // 00b5b960
+    ~cGonzagoSubsystem_s00b318d0();          // 00b5b9a0
+};
+}
+
+namespace ns00b318d0 {
+struct MapNode_s00b318d0 { MapNode_s00b318d0* right; MapNode_s00b318d0* left; MapNode_s00b318d0* parent; char color; unsigned key; unsigned val; };
+}
+
+namespace ns00b318d0 {
+struct MapIter_s00b318d0 { MapNode_s00b318d0* mpNode; MapIter_s00b318d0(const MapIter_s00b318d0& o) : mpNode(o.mpNode) {} };
+}
+
+namespace ns00b318d0 {
+struct PauseMap_s00b318d0 {
+    int       mpad4c;
+    MapNode_s00b318d0*  mRight;
+    MapNode_s00b318d0*  mLeft;
+    MapNode_s00b318d0*  mParent;
+    union { char mColor; int mColorDw; };
+    int       mnSize;
+    int       mpad64;
+    PauseMap_s00b318d0() : mLeft(0), mParent(0), mColorDw(0) { mRight = (MapNode_s00b318d0*)&mRight; mLeft = (MapNode_s00b318d0*)&mRight; mParent = 0; mColor = 0; mnSize = 0; }
+    ~PauseMap_s00b318d0() { DoNuke(mParent); }
+    MapIter_s00b318d0   find(const unsigned& key);        // 00e5c780
+    unsigned& operator[](const unsigned& key);            // 00643a40
+    void      DoNuke(MapNode_s00b318d0* n);               // 009a9600
+    MapNode_s00b318d0*  anchor() { return (MapNode_s00b318d0*)&mRight; }
+};
+}
+
+namespace ns00b318d0 {
+struct tPauseGate_s00b318d0 { int count; unsigned bits; };
+}
+
+namespace ns00b318d0 {
+struct PauseGateVec_s00b318d0 {
+    tPauseGate_s00b318d0* mpBegin; tPauseGate_s00b318d0* mpEnd; tPauseGate_s00b318d0* mpCap;
+    PauseGateVec_s00b318d0() : mpBegin(0), mpEnd(0), mpCap(0) {}
+    ~PauseGateVec_s00b318d0() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete__(mpBegin); }
+    unsigned size() const { return mpEnd - mpBegin; }
+    tPauseGate_s00b318d0& operator[](unsigned n) { return mpBegin[n]; }
+    void Realloc(tPauseGate_s00b318d0* at, const unsigned* v);  // 00b534c0
+    void push_back_zero()
+    {
+        if (mpEnd < mpCap) {
+            tPauseGate_s00b318d0* p = mpEnd++;
+            if (p) p->bits = 0;
+        } else {
+            unsigned z = 0;
+            Realloc(mpEnd, &z);
+        }
+    }
+};
+}
+
+namespace ns00b318d0 {
+struct tPauseBits { unsigned v; };
+}
+
+namespace ns00b318d0 {
+struct cGameTimeManager_s00b318d0 : cGonzagoSubsystem_s00b318d0 {
+    float             mTimeFlowRates[4];
+    unsigned __int64  mBaseTimeElapsed;
+    unsigned __int64  mTimeAtStartOfFrame;
+    float             mTimeFlowRate;
+    int               mTimeFlowSetting;
+    unsigned          mCachedPauseState;
+    PauseMap_s00b318d0 mPauseGateIndexMap;
+    PauseGateVec_s00b318d0 mPauseGates;
+    cGameTimeManager_s00b318d0();
+    virtual ~cGameTimeManager_s00b318d0() {}
+    void   UpdateTimeAtStartOfFrame();
+    void   Serialize(void* stream);
+    unsigned CeilScaledTime(unsigned v);
+    void   UpdatePauseState();
+    int    GetPauseGateCount(unsigned id);
+    void   ClearPauseGates();
+    void   RegisterPauseGate(unsigned id, tPauseBits bits, const char* name);
+    int    IncPauseGate(unsigned id);
+    int    DecPauseGate(unsigned id);
+    bool   TogglePauseGate(unsigned id);
+    void   SetTimeFlowRate(float rate);
+    void   RegisterDefaultPauseGates();
+    void   SetTimeFlowSetting(int idx);
+};
+}
+
+// @ 0x00b32450
+void ns00b318d0::cGameTimeManager_s00b318d0::SetTimeFlowSetting(int idx)
+{
+    mTimeFlowSetting = idx;
+    SetTimeFlowRate(mTimeFlowRates[idx]);
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b318d0 {
+extern "C" char g_146042c[];
+}
+
+namespace ns00b318d0 {
+extern "C" char g_1460420[];
+}
+
+namespace ns00b318d0 {
+extern "C" char g_1460414[];
+}
+
+namespace ns00b318d0 {
+extern "C" char g_1460404[];
+}
+
+// @ 0x00b323f0
+void ns00b318d0::cGameTimeManager_s00b318d0::RegisterDefaultPauseGates()
+{
+    tPauseBits all = { 7 };
+    RegisterPauseGate(0x04bf38a8, all, g_146042c);
+    tPauseBits some = { 3 };
+    RegisterPauseGate(0x04bf38a7, some, g_1460420);
+    RegisterPauseGate(0x04bf38a4, some, g_1460414);
+    RegisterPauseGate(0x04bf38a9, some, g_1460404);
+}
+
+// @ 0x00b32280
+bool ns00b318d0::cGameTimeManager_s00b318d0::TogglePauseGate(unsigned id)
 {
     tPauseGate_s00b318d0* g = &mPauseGates[mPauseGateIndexMap[id]];
     if (g->count == 0 || g->count == 1) {
@@ -774,6 +1011,131 @@ enum {
     kNoMode_s00b328e0 = 0xdbdba1
 };
 
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b328e0 {
+typedef unsigned int u32_s00b328e0;
+}
+
+namespace ns00b328e0 {
+struct Obj_s00b328e0 {
+    void  FUN_00b7dec0();                 // 0x00b7dec0
+    void  FUN_00ac7080();                 // 0x00ac7080
+    void  FUN_00ac4f50();                 // 0x00ac4f50
+    void  FUN_00ac1500();                 // 0x00ac1500
+    void  FUN_00acd210();                 // 0x00acd210
+    void  FUN_00ad0bd0();                 // 0x00ad0bd0
+    void  FUN_00ad2560(u32_s00b328e0);    // 0x00ad2560
+    void  FUN_00ae7de0();                 // 0x00ae7de0
+    void  FUN_00af0f30();                 // 0x00af0f30
+    void  FUN_00af1020();                 // 0x00af1020
+    void  FUN_00ae7df0(u32_s00b328e0);    // 0x00ae7df0
+    void  FUN_00aeb680(u32_s00b328e0);    // 0x00aeb680
+    void  FUN_00aeb700();                 // 0x00aeb700
+    void  FUN_00b0c190(u32_s00b328e0);    // 0x00b0c190
+    void  FUN_00b0c520(u32_s00b328e0);    // 0x00b0c520
+    void  FUN_00b26320();                 // 0x00b26320
+    void  FUN_00b26600();                 // 0x00b26600
+    void  FUN_00b267c0(u32_s00b328e0);    // 0x00b267c0
+    void  FUN_00b2f680(u32_s00b328e0);    // 0x00b2f680
+    void  FUN_00b2f710();                 // 0x00b2f710
+    void  FUN_00b33d00();                 // 0x00b33d00
+    void  FUN_00b33d40(u32_s00b328e0);    // 0x00b33d40
+    void  FUN_00b33dd0();                 // 0x00b33dd0
+    void  FUN_00b4b7b0();                 // 0x00b4b7b0
+    void  FUN_00b3d7a0();                 // 0x00b3d7a0
+    void  FUN_00b79a50();                 // 0x00b79a50
+    void  FUN_00b79aa0();                 // 0x00b79aa0
+    void  FUN_00b7f390(u32_s00b328e0);    // 0x00b7f390
+    void  FUN_00b8d2f0();                 // 0x00b8d2f0
+    void  FUN_00b8ff60();                 // 0x00b8ff60
+    void  FUN_00b90480();                 // 0x00b90480
+    void  FUN_00ba3310();                 // 0x00ba3310
+    void  FUN_00ba70b0();                 // 0x00ba70b0
+    void  FUN_00ba8160(u32_s00b328e0);    // 0x00ba8160
+    void  FUN_00bad810();                 // 0x00bad810
+    void  FUN_00bb7620();                 // 0x00bb7620
+    void  FUN_00bb8b20();                 // 0x00bb8b20
+    void  FUN_00bbfe80();                 // 0x00bbfe80
+    void  FUN_00bc20e0(u32_s00b328e0);    // 0x00bc20e0
+    void  FUN_00bc8040();                 // 0x00bc8040
+    void  FUN_00bc8200();                 // 0x00bc8200
+    void  FUN_00bc83f0();                 // 0x00bc83f0
+    void  FUN_00c2e4e0();                 // 0x00c2e4e0
+    void  FUN_00cd56e0();                 // 0x00cd56e0
+    void  FUN_00cf8fd0();                 // 0x00cf8fd0
+    void  FUN_00d392f0();                 // 0x00d392f0
+    void  FUN_00dd6d70();                 // 0x00dd6d70
+    void  FUN_00dd8da0(u32_s00b328e0);    // 0x00dd8da0
+    void  FUN_00e15a10(u32_s00b328e0);    // 0x00e15a10
+    void  FUN_00e180d0();                 // 0x00e180d0
+    void  FUN_00e18340();                 // 0x00e18340
+    void  FUN_00fdbee0();                 // 0x00fdbee0
+    void  FUN_00fdc710();                 // 0x00fdc710
+    void  FUN_00fe0160();                 // 0x00fe0160
+    void  FUN_00fe0570();                 // 0x00fe0570
+    void  FUN_00fe19a0();                 // 0x00fe19a0
+    Obj_s00b328e0* FUN_00ac79d0();        // 0x00ac79d0
+    void  FUN_00ac7a40(u32_s00b328e0);    // 0x00ac7a40
+};
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d3e0();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d490();
+}
+
+namespace ns00b328e0 {
+struct PropList_s00b328e0 {
+    bool GetDescription(u32_s00b328e0 id);               // 0x006a25a0
+    void SetBoolProperty(u32_s00b328e0 id, bool value);   // 0x006a17e0
+};
+}
+
+namespace ns00b328e0 {
+extern PropList_s00b328e0* gAppPropertyList_s00b328e0;
+}
+
+namespace ns00b328e0 {
+enum {
+    kMode00 = 0x1654c00, kMode01 = 0x1654c01, kMode02 = 0x1654c02,
+    kMode03 = 0x1654c03, kMode04 = 0x1654c04, kMode05 = 0x1654c05,
+    kMode10 = 0x1654c10, kNoMode = 0xdbdba1
+};
+}
+
+namespace ns00b328e0 {
+void FUN_00b328e0(int mode);
+}
+
+// @ 0x00b328e0
+void ns00b328e0::FUN_00b328e0(int mode)
+{
+    if (gAppPropertyList_s00b328e0->GetDescription(0x66439bf9)) {
+        bool active;
+        switch ((u32_s00b328e0)mode - kMode00) {
+        case 0:
+        case 1:
+        case 2:
+            active = true;
+            break;
+        case 3:
+        case 4:
+        case 5:
+            active = false;
+            break;
+        default:
+            active = false;
+            break;
+        }
+        gAppPropertyList_s00b328e0->SetBoolProperty(0xc3f9e250, active);
+    }
+    FUN_00b3d490()->FUN_00ae7df0((u32_s00b328e0)mode);
+    FUN_00b3d3e0()->FUN_00dd8da0(0);
+}
+
 // @ 0x00b32970
 void FUN_00b32970(u32_s00b328e0 fromMode, int mode)
 {
@@ -796,6 +1158,122 @@ void FUN_00b32970(u32_s00b328e0 fromMode, int mode)
     }
 
     vcall3_s00b328e0(FUN_0067dcc0(), 0x14, 0x6579712, event, 0);
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d360();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d370();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d4a0();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00bc8000();
+}
+
+namespace ns00b328e0 {
+void FUN_00b32a10(u32_s00b328e0 prevMode, u32_s00b328e0 nextMode);
+}
+
+// @ 0x00b32a10
+void ns00b328e0::FUN_00b32a10(u32_s00b328e0 prevMode, u32_s00b328e0 nextMode)
+{
+    if (gAppPropertyList_s00b328e0->GetDescription(0x66439bf9))
+        gAppPropertyList_s00b328e0->SetBoolProperty(0xc3f9e250, false);
+    FUN_00b3d360()->FUN_00b7dec0();
+    FUN_00b3d370()->FUN_00ac7080();
+    FUN_00bc8000()->FUN_00bc83f0();
+    FUN_00b3d490()->FUN_00ae7de0();
+    if (prevMode != kNoMode && nextMode != kNoMode && prevMode != kMode10 && nextMode != kMode10)
+        FUN_00b3d4a0()->FUN_00aeb700();
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+extern float g_15695fc;
+
+extern float DAT_0167ec30;
+
+extern float DAT_0167ec34;
+
+extern float DAT_0167ec38;
+
+extern float DAT_0167ec3c;
+
+extern float DAT_0167ec40;
+
+extern float DAT_0167ec44;
+
+extern float DAT_0167ec48;
+
+extern float DAT_0167ec4c;
+
+extern float DAT_0167eb90;
+
+extern float DAT_0167eb94;
+
+extern float kEmptyBoundsMin;
+
+extern float DAT_01461154;
+
+extern float DAT_013f51ac;
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d260();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d290();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d3b0();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d3c0();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d400();
+}
+
+namespace ns00b328e0 {
+struct VObj_s00b328e0 { };
+}
+
+namespace ns00b328e0 {
+static inline void* vcall0_s328(void* p, int slot)
+{
+    typedef void* (VObj_s00b328e0::*PMF)();
+    PMF f; *(void**)&f = ((void**)*(void***)p)[slot / 4];
+    return (((VObj_s00b328e0*)p)->*f)();
+}
+}
+
+namespace ns00b328e0 {
+void FUN_00b32aa0();
+}
+
+extern float DAT_0167eb8c;
+
+// @ 0x00b32aa0
+void ns00b328e0::FUN_00b32aa0()
+{
+    FUN_00b3d360()->FUN_00b7dec0();
+    FUN_00b3d290()->FUN_00ac4f50();
+    FUN_00b3d290()->FUN_00ac1500();
+    vcall0_s328(FUN_00b3d260(), 0x30);
+    FUN_00b3d4a0()->FUN_00aeb700();
+    FUN_00b3d3b0()->FUN_00b2f710();
+    FUN_00b3d3c0()->FUN_00b79a50();
+    FUN_00b3d400()->FUN_00e18340();
+    if (FUN_00b3d3e0() != 0) FUN_00b3d3e0()->FUN_00dd6d70();
 }
 
 // @ 0x00b32b20
@@ -908,6 +1386,494 @@ static bool IsFrontState_s00b335d0(int v)
 }
 static volatile int g_stateArg_s00b335d0;
 static volatile int g_stateNext_s00b335d0;
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b328e0 {
+void FUN_00e4bc70();
+}
+
+namespace ns00b328e0 {
+void FUN_00b32c60(int mode);
+}
+
+// @ 0x00b32c60
+void ns00b328e0::FUN_00b32c60(int mode)
+{
+    if (mode == kMode10) FUN_00e4bc70();
+    FUN_00b3d360()->FUN_00b7dec0();
+    FUN_00b3d290()->FUN_00ac4f50();
+    FUN_00b3d290()->FUN_00ac1500();
+    vcall0_s328(FUN_00b3d260(), 0x30);
+    FUN_00b3d4a0()->FUN_00aeb700();
+    FUN_00b3d3b0()->FUN_00b2f710();
+    FUN_00b3d3c0()->FUN_00b79a50();
+    FUN_00b3d400()->FUN_00e18340();
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+void* __stdcall FUN_00b3d300(void*);
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d240();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d2a0();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d2b0();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d300();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d310();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d350();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d420();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d430();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d440();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d480();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d4c0();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00af13b0();
+}
+
+namespace ns00b328e0 {
+void FUN_00ba51f0();
+}
+
+namespace ns00b328e0 {
+void FUN_00e3c760();
+}
+
+namespace ns00b328e0 {
+void FUN_00bcb700();
+}
+
+namespace ns00b328e0 {
+void FUN_01022460();
+}
+
+namespace ns00b328e0 {
+void FUN_01021960(int mode);
+}
+
+namespace ns00b328e0 {
+void FUN_010219b0(int a, int b);
+}
+
+namespace ns00b328e0 {
+void FUN_00b32ce0();
+}
+
+// @ 0x00b32ce0
+void ns00b328e0::FUN_00b32ce0()
+{
+    FUN_00ba51f0();
+    FUN_00e3c760();
+    FUN_00b3d430()->FUN_00bbfe80();
+    FUN_00b3d480()->FUN_00acd210();
+    FUN_00b3d480()->FUN_00ad0bd0();
+    vcall0_s328(FUN_00b3d2b0(), 0x64);
+    FUN_00b3d420()->FUN_00b8ff60();
+    FUN_00b3d240()->FUN_00b33dd0();
+    FUN_00b3d3e0()->FUN_00dd6d70();
+    FUN_00b3d300()->FUN_00b26600();
+    vcall0_s328(FUN_00b3d310(), 0x10);
+    FUN_00b3d4c0()->FUN_00ba3310();
+    FUN_00b3d440()->FUN_00b0c190(1);
+    FUN_00b3d350()->FUN_00b8d2f0();
+    FUN_01022460();
+    FUN_01021960(-1);
+    FUN_010219b0(0, 0);
+    FUN_00b3d2a0()->FUN_00ba70b0();
+    FUN_00bc8000()->FUN_00bc8040();
+    FUN_00af13b0()->FUN_00af0f30();
+    FUN_00bcb700();
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+extern float g_15695fc;
+
+extern float DAT_0167ec30;
+
+extern float DAT_0167ec34;
+
+extern float DAT_0167ec38;
+
+extern float DAT_0167ec3c;
+
+extern float DAT_0167ec40;
+
+extern float DAT_0167ec44;
+
+extern float DAT_0167ec48;
+
+extern float DAT_0167ec4c;
+
+extern float DAT_0167eb90;
+
+extern float DAT_0167eb94;
+
+extern float kEmptyBoundsMin;
+
+extern float DAT_01461154;
+
+extern float DAT_013f51ac;
+
+namespace ns00b328e0 {
+void FUN_00bcb6c0();
+}
+
+namespace ns00b328e0 {
+void FUN_01022580();
+}
+
+namespace ns00b328e0 {
+extern Obj_s00b328e0* gLayoutMgr_s00b328e0;
+}
+
+namespace ns00b328e0 {
+static inline void vcall1_s328(void* p, int slot, u32_s00b328e0 a)
+{
+    typedef void (VObj_s00b328e0::*PMF)(u32_s00b328e0);
+    PMF f; *(void**)&f = ((void**)*(void***)p)[slot / 4];
+    (((VObj_s00b328e0*)p)->*f)(a);
+}
+}
+
+namespace ns00b328e0 {
+void FUN_00b32dd0(u32_s00b328e0 mode);
+}
+
+extern float DAT_0167eb8c;
+
+// @ 0x00b32dd0
+void ns00b328e0::FUN_00b32dd0(u32_s00b328e0 mode)
+{
+    FUN_00bcb6c0();
+    FUN_00b3d2a0()->FUN_00ba8160(mode);
+    FUN_01022580();
+    FUN_00b3d4a0()->FUN_00aeb680(mode);
+    if (mode != kMode10) FUN_00b3d480()->FUN_00ad2560(mode);
+    FUN_00b3d400()->FUN_00e15a10(mode);
+    if (mode != kMode00) FUN_00b3d240()->FUN_00b33d40(mode);
+    vcall1_s328(FUN_00b3d310(), 0x14, mode);
+    FUN_00b3d420()->FUN_00b90480();
+    vcall0_s328(gLayoutMgr_s00b328e0, 0x50);
+    FUN_00bc8000()->FUN_00bc8200();
+    FUN_00af13b0()->FUN_00af1020();
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b328e0 {
+typedef unsigned char u8_s00b328e0;
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d340();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00fd9c60();
+}
+
+namespace ns00b328e0 {
+struct AppMode_s00b328e0 { u8_s00b328e0 pad00[0x88]; u8_s00b328e0 mSpacePending; };
+}
+
+namespace ns00b328e0 {
+void FUN_00b32e80(int mode);
+}
+
+// @ 0x00b32e80
+void ns00b328e0::FUN_00b32e80(int mode)
+{
+    FUN_00b3d360()->FUN_00b7dec0();
+    vcall0_s328(FUN_00b3d2b0(), 0x60);
+    FUN_00b3d290()->FUN_00ac1500();
+    if (mode != kMode00) FUN_00b3d240()->FUN_00b33d40((u32_s00b328e0)mode);
+    FUN_00b3d350()->FUN_00b7f390((u32_s00b328e0)mode);
+    FUN_00b3d430()->FUN_00bc20e0((u32_s00b328e0)mode);
+    FUN_00b3d3b0()->FUN_00b2f680((u32_s00b328e0)mode);
+    FUN_00b3d440()->FUN_00b0c520((u32_s00b328e0)mode);
+    FUN_00b3d340()->FUN_00b267c0(0);
+    switch ((u32_s00b328e0)mode - kMode00) {
+    case 0x1654c01 - kMode00: case 0x1654c02 - kMode00: case 0x1654c04 - kMode00:
+        FUN_00b3d3c0()->FUN_00b79aa0(); break;
+    case 0x1654c05 - kMode00:
+        ((AppMode_s00b328e0*)FUN_00fd9c60())->mSpacePending = 0;
+        FUN_00fd9c60()->FUN_00fe0570();
+        FUN_00b3d3c0()->FUN_00b79aa0(); break;
+    case 0x1654c03 - kMode00: case 0: return;
+    }
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b328e0 {
+void FUN_00b32f60(int mode);
+}
+
+// @ 0x00b32f60
+void ns00b328e0::FUN_00b32f60(int mode)
+{
+    FUN_01022580();
+    u32_s00b328e0 mapped;
+    switch (mode) {
+    case kMode00: mapped = kMode01; break;
+    case kMode01: mapped = kMode02; break;
+    case kMode02: mapped = kMode04; break;
+    case kMode04: mapped = kMode05; break;
+    default: mapped = 0xffffffff; break;
+    }
+    FUN_00b3d4a0()->FUN_00aeb680(mapped);
+    FUN_00b3d480()->FUN_00ad2560(mapped);
+    FUN_00b3d240()->FUN_00b33d40(mapped);
+    FUN_00b3d420()->FUN_00b90480();
+    vcall1_s328(FUN_00b3d310(), 0x14, mapped);
+    FUN_00b3d2a0()->FUN_00ba8160(mapped);
+    FUN_00b3d400()->FUN_00e180d0();
+    Obj_s00b328e0* editor = FUN_00b3d2b0();
+    u32_s00b328e0 nouns = (u32_s00b328e0)editor->FUN_00ac79d0();
+    FUN_00b3d2b0()->FUN_00ac7a40(nouns);
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b328e0 {
+void FUN_00b33030(int mode);
+}
+
+// @ 0x00b33030
+void ns00b328e0::FUN_00b33030(int mode)
+{
+    FUN_00b3d350()->FUN_00b7f390((u32_s00b328e0)mode);
+    FUN_00b3d430()->FUN_00bc20e0((u32_s00b328e0)mode);
+    FUN_00b3d3b0()->FUN_00b2f680((u32_s00b328e0)mode);
+    FUN_00b3d440()->FUN_00b0c520((u32_s00b328e0)mode);
+    if (mode > kMode01) vcall0_s328(FUN_00b3d2b0(), 0x60);
+    switch (mode) {
+    case kMode01: case kMode02: case kMode04:
+        FUN_00b3d3c0()->FUN_00b79aa0(); break;
+    case kMode05:
+        FUN_00b3d3c0()->FUN_00b79aa0();
+        ((AppMode_s00b328e0*)FUN_00fd9c60())->mSpacePending = 1;
+        FUN_00fd9c60()->FUN_00fe0160(); break;
+    }
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b328e0 {
+void FUN_00b330e0(u32_s00b328e0 mode);
+}
+
+// @ 0x00b330e0
+void ns00b328e0::FUN_00b330e0(u32_s00b328e0 mode)
+{
+    FUN_00bcb6c0();
+    FUN_00b3d4a0()->FUN_00aeb680(mode);
+    FUN_00b3d240()->FUN_00b33d40(mode);
+    FUN_00b3d420()->FUN_00b90480();
+    vcall1_s328(FUN_00b3d310(), 0x14, mode);
+    FUN_00b3d400()->FUN_00e15a10(mode);
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00d37cb0();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00d38840();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00cd3440();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00cd40b0();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00d004b0();
+}
+
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00cf74c0();
+}
+
+namespace ns00b328e0 {
+int  FUN_01021080();
+}
+
+namespace ns00b328e0 {
+void FUN_00b33130(int mode);
+}
+
+// @ 0x00b33130
+void ns00b328e0::FUN_00b33130(int mode)
+{
+    FUN_00b3d3e0()->FUN_00dd6d70();
+    if (mode != kMode05) FUN_01022580();
+    FUN_00b3d290()->FUN_00ac1500();
+    FUN_00b3d440()->FUN_00b0c520((u32_s00b328e0)mode);
+    FUN_00b3d430()->FUN_00bc20e0((u32_s00b328e0)mode);
+    FUN_00b3d3b0()->FUN_00b2f680((u32_s00b328e0)mode);
+    FUN_00b3d350()->FUN_00b7f390((u32_s00b328e0)mode);
+    switch (mode) {
+    case kMode01: {
+        FUN_00b3d480()->FUN_00ad2560((u32_s00b328e0)mode);
+        FUN_00b3d310()->FUN_00b3d7a0();
+        FUN_00b3d3c0()->FUN_00b79aa0();
+        Obj_s00b328e0* owner = FUN_00d37cb0();
+        Obj_s00b328e0* strategy = FUN_00d38840();
+        if (owner == 0 && strategy != 0) strategy->FUN_00d392f0();
+        break;
+    }
+    case kMode02: {
+        FUN_00b3d480()->FUN_00ad2560((u32_s00b328e0)mode);
+        FUN_00b3d310()->FUN_00b3d7a0();
+        FUN_00b3d3c0()->FUN_00b79aa0();
+        Obj_s00b328e0* owner = FUN_00cd3440();
+        Obj_s00b328e0* strategy = FUN_00cd40b0();
+        if (owner == 0 && strategy != 0) strategy->FUN_00cd56e0();
+        break;
+    }
+    case kMode04: {
+        FUN_00b3d480()->FUN_00acd210();
+        FUN_00b3d480()->FUN_00ad2560((u32_s00b328e0)mode);
+        FUN_00b3d310()->FUN_00b3d7a0();
+        FUN_00b3d3c0()->FUN_00b79aa0();
+        Obj_s00b328e0* owner = FUN_00d004b0();
+        Obj_s00b328e0* strategy = FUN_00cf74c0();
+        if (owner == 0 && strategy != 0) strategy->FUN_00cf8fd0();
+        break;
+    }
+    case kMode05: {
+        FUN_00b3d480()->FUN_00acd210();
+        FUN_00b3d480()->FUN_00ad2560((u32_s00b328e0)mode);
+        int ctx = FUN_01021080();
+        switch (ctx) {
+        case 0: FUN_00fd9c60()->FUN_00fdc710(); break;
+        case 1: FUN_00fd9c60()->FUN_00fe19a0(); break;
+        case 2: FUN_00fd9c60()->FUN_00fdbee0(); break;
+        }
+        break;
+    }
+    case kMode10:
+        FUN_00b3d310()->FUN_00b3d7a0();
+        FUN_00b3d3c0()->FUN_00b79aa0();
+        break;
+    }
+    vcall0_s328(FUN_00b3d2b0(), 0x60);
+    FUN_00b3d340()->FUN_00b267c0(0);
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b328e0 {
+Obj_s00b328e0* FUN_00b3d410();
+}
+
+namespace ns00b328e0 {
+void FUN_00b33350(int mode);
+}
+
+// @ 0x00b33350
+void ns00b328e0::FUN_00b33350(int mode)
+{
+    FUN_00ba51f0();
+    FUN_00e3c760();
+    FUN_00b3d290()->FUN_00ac4f50();
+    vcall0_s328(FUN_00b3d2b0(), 0x5c);
+    FUN_00b3d4a0()->FUN_00aeb700();
+    FUN_00b3d240()->FUN_00b33d00();
+    FUN_00b3d3e0()->FUN_00dd6d70();
+    FUN_00b3d310()->FUN_00b4b7b0();
+    FUN_00b3d410()->FUN_00c2e4e0();
+    FUN_00b3d400()->FUN_00e18340();
+    switch ((u32_s00b328e0)mode - kMode00) {
+    case 0: case 1: case 2: case 4: case 5: case 16:
+        FUN_00b3d420()->FUN_00b8ff60();
+        FUN_00b3d3b0()->FUN_00b2f710();
+        FUN_00b3d3c0()->FUN_00b79a50();
+        FUN_00b3d430()->FUN_00bbfe80();
+        FUN_00b3d350()->FUN_00b8d2f0(); break;
+    case 3: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15: break;
+    }
+    FUN_00b3d300()->FUN_00b26320();
+    switch ((u32_s00b328e0)mode - kMode00) {
+    case 0: case 1: case 2: case 4: case 5: case 16:
+        FUN_00b3d440()->FUN_00b0c190(1); break;
+    case 3: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15: break;
+    }
+    FUN_01022460();
+    switch (mode) {
+    case kMode01: case kMode02: case kMode04:
+        FUN_01021960(-1); FUN_010219b0(0, 0); break;
+    }
+    vcall0_s328(FUN_00b3d2a0(), 0x50);
+    FUN_00bc8000()->FUN_00bc8200();
+    FUN_00af13b0()->FUN_00af1020();
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b328e0 {
+void FUN_00b334e0();
+}
+
+// @ 0x00b334e0
+void ns00b328e0::FUN_00b334e0()
+{
+    FUN_00bcb6c0();
+    FUN_00b3d240()->FUN_00b33d40(kMode10);
+    vcall1_s328(FUN_00b3d310(), 0x14, kMode10);
+    FUN_00b3d420()->FUN_00b90480();
+    vcall0_s328(gLayoutMgr_s00b328e0, 0x50);
+    FUN_00bc8000()->FUN_00bc8200();
+    FUN_00af13b0()->FUN_00af1020();
+}
+
+// Declarations the functions below use (from _at_00b30000.cpp).
+namespace ns00b328e0 {
+void FUN_00b33540();
+}
+
+// @ 0x00b33540
+void ns00b328e0::FUN_00b33540()
+{
+    FUN_00b3d360()->FUN_00b7dec0();
+    vcall0_s328(FUN_00b3d2b0(), 0x60);
+    FUN_00b3d290()->FUN_00ac1500();
+    FUN_00b3d240()->FUN_00b33d40(kMode10);
+    FUN_00b3d350()->FUN_00b7f390(kMode10);
+    FUN_00b3d430()->FUN_00bc20e0(kMode10);
+    FUN_00b3d3b0()->FUN_00b2f680(kMode10);
+    FUN_00b3d440()->FUN_00b0c520(kMode10);
+    FUN_00b3d340()->FUN_00b267c0(0);
+}
 
 // @ 0x00b338f0
 void __cdecl FUN_00b338f0()

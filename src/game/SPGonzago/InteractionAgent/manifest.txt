@@ -44,3 +44,23 @@
 ../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_0047d570@D_0047d570@@QAEXH@Z  0047d570  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?assign@BoneVec@cBonePaletteObj@@QAEXPAI0@Z  00475620  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  _FUN_0047b3d0  0047b3d0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_00474bd0@D_00474bd0@@QAEHH@Z  00474bd0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_00474f30@D_00474f30@@QAEXXZ  00474f30  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_00474fb0@D_00474fb0@@QAEXXZ  00474fb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_00475040@D_s00475040@@QAEXH@Z  00475040  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_00475320@D_s00475320@@QAEXH@Z  00475320  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?Wrap4@@YAPAXPAX0PAM@Z  00475550  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?initFromVec@StreamDesc@@QAEPAU1@PBUIndexVec@@PAUIRefObj@@H@Z  004755a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ??0Struct29c@@QAE@XZ  00475880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_00475d00@D_00475d00@@QAEHHH@Z  00475d00  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?copy@@YAPAUModelRef@@PAU1@00@Z  0047c780  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?uninitialized_relocate_commit@@YAPAUModelRecord@@PAU1@00@Z  0047c980  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?make_heap@@YAXPAUFloatKeyPair@@0UFloatKeyLess@@@Z  0047cd80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?adjust_heap@@YAXPAUFloatKeyPair@@HHHU1@UFloatKeyLess@@@Z  0047ce00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ??4ModelRecord@@QAEAAU0@ABU0@@Z  0047cf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?uninitialized_relocate_commit@@YAPAUcEltArrayRef_s0047c400@@PAU1@00@Z  0047d3f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?promote_heap@@YAXPAUFloatKeyPair@@HHU1@UFloatKeyLess@@@Z  0047d450  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?pop_heap@@YAXPAUFloatKeyPair@@0UFloatKeyLess@@@Z  0047d4f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?Init@HandlerFunctor_00475650@@QAEXH@Z  00475650  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  _F4797a0  004797a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?RegisterX@CallbackRegistry_00475580@@QAEXI@Z  00475580  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

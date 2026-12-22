@@ -165,3 +165,5 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ??0PropertyRecord_s00401b80@@QAE@ABU0@@Z  00401b80  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0ResourceKeyAbility_s00401e40@@QAE@XZ  00401e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??1ResourceKeyAbility_s00401e40@@UAE@XZ  00401ed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ??0WString_s0042f160@mig_s0042f160@@QAE@ABU01@@Z  0042f7e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?SetValue@ResourceKeyAbility@@QAE_NABUResourceKeyValue@@@Z  00401ef0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

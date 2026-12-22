@@ -218,6 +218,415 @@ MessageServer* __cdecl GetMessageServer();                    // 00883860
 struct AppSystemObj;
 AppSystemObj* __cdecl SP_AppSystem();                         // 0067dd00
 #include "SP/cGameTimeManager.h"
+
+// Declarations the functions below use (from _at_00640000.cpp).
+// ---- support for the asset-data / timeline-card helpers (slice s006414e0) ---
+typedef unsigned int size_t;
+
+// ---- support for the editor resource hub (slice s00642530) -----------------
+void* EASTL_allocator_allocate(size_t, const char*, int, int, const char*, int);
+
+void EASTL_allocator_deallocate(void*);
+
+#define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+
+static inline void* NodeAlloc(size_t n) { return EASTL_allocator_allocate(n, "Editor", 0, 0, EASTL_ALLOC_FILE, 0xd1); }
+
+struct IRC { virtual void AddRef(); virtual void Release(); };
+
+struct Key3;
+
+struct RCObj {
+    virtual void v0(); virtual void v1(const void*); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual uint32_t v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual Key3* v16(); virtual void v17(const void*); virtual bool v18(); virtual void v19(); virtual void v20();
+    uint32_t pad[3];
+    void AddRef() { ((IRC*)((char*)this + 0x10))->AddRef(); }
+    void Release() { ((IRC*)((char*)this + 0x10))->Release(); }
+};
+
+struct RCRef {
+    RCObj* mp;
+    RCRef& Assign(RCObj* p);
+    RCRef& Assign2(const RCRef& o);
+};
+
+struct Key3 {
+    uint32_t a, b, c;
+    bool operator<(const Key3& o) const {
+        if (a != o.a) return a < o.a;
+        if (c != o.c) return c < o.c;
+        return b < o.b;
+    }
+};
+
+struct Entry { uint32_t a, b, c, d; };
+
+namespace eastl {
+RBNode* RBTreeIncrement(RBNode*);
+}
+
+namespace eastl {
+void RBTreeInsert(RBNode*, RBNode*, RBNode*, int);
+}
+
+struct KNode : RBNode { Key3 key; RCRef val; };
+
+template <class T> struct VecT {
+    T* mpBegin; T* mpEnd; T* mpCap;
+    void DoInsertValue(T* pos, const T& v);
+    void DoInsertValues(T* pos, uint32_t n, const T& v);
+    void push_back(const T& v) {
+        if (mpEnd < mpCap) ::new((void*)mpEnd++) T(v);
+        else DoInsertValue(mpEnd, v);
+    }
+    void resize(uint32_t n);
+    void Reserve(uint32_t n);
+    void set_capacity_impl(uint32_t n);
+    void Init(uint32_t n, void* alloc);
+    void swap(VecT& o);
+};
+
+// @ 0x6429d0
+struct KV {
+    Key3 key; RCRef val;
+    KV(const KV& o) : key(o.key), val(o.val) { if (val.mp) val.mp->AddRef(); }
+    KV(const Key3& k) : key(k) { val.mp = 0; }
+};
+
+Entry* CopyBackward(Entry* first, Entry* last, Entry* destEnd);
+
+void FillRange(Entry* first, Entry* last, const Entry* v);
+
+Entry* UCopy(Entry* first, Entry* last, Entry* dest);
+
+struct InsertIter16 { Entry* mpCurrent; InsertIter16() : mpCurrent(0) {} };
+
+struct InsertTag16 {};
+
+InsertIter16 InsertUninitCopy(const Entry* first, const Entry* last, Entry* dest, InsertTag16);
+
+void InsertUninitFillN(Entry* dest, unsigned n, const Entry* value, InsertTag16);
+
+static __forceinline Entry* UninitCopyTail(Entry* first, Entry* last, Entry* dest)
+{
+    InsertTag16 tag;
+    const InsertIter16 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+
+static __forceinline Entry* CopyTail(Entry* first, Entry* last, Entry* dest) { return (Entry*)UCopy(first, last, dest); }
+
+static __forceinline void UninitFillTail(Entry* dest, unsigned n, const Entry* value)
+{
+    InsertTag16 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+
+template <> void VecT<Entry>::DoInsertValues(Entry* position, uint32_t n, const Entry& value);  // 0x00642ec0, in SPEditors/_at_00640000.cpp
+
+// ---- hinted map insert (slice s00642530) -----------------------------------
+struct KVHintIter {
+    RBNode* mpNode;
+    explicit KVHintIter(RBNode* p) : mpNode(p) {}
+    KVHintIter(const KVHintIter& x) : mpNode(x.mpNode) {}
+    KVHintIter& operator++() { mpNode = eastl::RBTreeIncrement(mpNode); return *this; }
+};
+
+struct KVHintResult { KVHintIter first; bool second; };
+
+struct KVHintMap {
+    uint32_t mCompare; RBNode mAnchor; uint32_t mnSize; uint32_t mAllocator;
+    RBNode* DoCreateNode(const KV& value);                                          // 0x006429d0
+    KVHintIter DoInsertNode(RBNode* pParent, const KV& value, bool bForceToLeft);   // 0x00642a30
+    KVHintResult DoInsertUnique(const KV& value, Tag);                              // 0x00642b00
+    KVHintIter DoInsertValue(KVHintIter position, const KV& value, Tag);            // 0x006433a0
+    __forceinline KVHintIter InsertToLeft(RBNode* pParent, const KV& value)
+    {
+        RBNode* const pNodeNew = DoCreateNode(value);
+        eastl::RBTreeInsert(pNodeNew, pParent, &mAnchor, 0);
+        ++mnSize;
+        return KVHintIter(pNodeNew);
+    }
+};
+
+namespace port_00643940 {
+struct NodeBase;
+}
+
+namespace port_00643940 {
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);
+}
+
+template <> void VecT<Entry>::Reserve(uint32_t n);
+
+template <> void VecT<Entry>::DoInsertValue(Entry* pos, const Entry& v);
+
+// @ 0x006433a0
+KVHintIter KVHintMap::DoInsertValue(KVHintIter position, const KV& value, Tag)
+{
+    if (position.mpNode != mAnchor.right && position.mpNode != &mAnchor) {
+        KVHintIter itNext(position);
+        ++itNext;
+        const bool bPositionLessThanValue = ((KNode*)position.mpNode)->key < value.key;
+        if (bPositionLessThanValue) {
+            const bool bValueLessThanNext = value.key < ((KNode*)itNext.mpNode)->key;
+            if (bValueLessThanNext) {
+                if (position.mpNode->right)
+                    return InsertToLeft(itNext.mpNode, value);
+                return DoInsertNode(position.mpNode, value, false);
+            }
+        }
+        const KVHintResult itResult(DoInsertUnique(value, Tag()));
+        return itResult.first;
+    } else {
+        if (mnSize) {
+            const bool bLastLessThanValue = ((KNode*)mAnchor.right)->key < value.key;
+            if (bLastLessThanValue)
+                return DoInsertNode(mAnchor.right, value, false);
+        }
+        const KVHintResult itResult(DoInsertUnique(value, Tag()));
+        return itResult.first;
+    }
+}
+
+// Declarations the functions below use (from _at_00640000.cpp).
+typedef VecT<uint32_t> VecU;
+
+struct Hub {
+    char pad[0x10];
+    bool GetEventIDs(VecU* v);
+    void Init();
+    RCObj* FindA(uint32_t k);
+    RCObj* FindB(uint32_t k);
+    bool OnMessage(uint32_t id, const uint32_t* m);
+    void Remove(const Key3* k);
+    void Clear();
+    int IsEmpty();
+    int PendingCount();
+};
+
+namespace port_00643940 {
+struct NodeBase;
+}
+
+namespace port_00643940 {
+struct Object {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+}
+
+namespace port_00643940 {
+struct Base {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Remove() = 0;                                      // +0x08
+    virtual void Slot03() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot05() = 0;
+    virtual void Slot06() = 0;
+    virtual void Slot07() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot09() = 0;
+    virtual void Slot0a() = 0;
+    virtual void Slot0b() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot0d() = 0;
+    virtual void Slot0e() = 0;
+    virtual void Slot0f() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot11() = 0;
+    virtual void Slot12() = 0;
+    virtual void Shutdown() = 0;                                    // +0x4c
+    int mnData04[3];
+};
+}
+
+namespace port_00643940 {
+struct Channel_s00643940 : Base, Object {};
+}
+
+namespace port_00643940 {
+struct TreeNode {
+    TreeNode* mpNodeRight;
+    TreeNode* mpNodeLeft;
+    TreeNode* mpNodeParent;
+    char      mnColor;
+    int       mnKey[3];
+    Base*     second;               // +0x1c
+};
+}
+
+namespace port_00643940 {
+struct Iterator {
+    TreeNode* mpNode;
+    explicit Iterator(TreeNode* p) : mpNode(p) {}
+    TreeNode* operator->() const { return mpNode; }
+    Iterator& operator++()
+    {
+        mpNode = (TreeNode*)RBTreeIncrement((const NodeBase*)mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+}
+
+namespace port_00643940 {
+// eastl::map
+struct ObjectMap {
+    int       mnCompare;
+    TreeNode* mpRight;              // +0x04
+    TreeNode* mpLeft;
+    TreeNode* mpParent;
+    char      mnColor;
+    int       mnSize;               // +0x14
+    Iterator begin() { return Iterator(mpLeft); }
+    Iterator end() { return Iterator((TreeNode*)&mpRight); }
+    void DoNukeSubtree(TreeNode* pNode);                            // 0x00642d00
+    void clear()
+    {
+        DoNukeSubtree(mpParent);
+        reset();
+    }
+    void reset()
+    {
+        mpRight = (TreeNode*)&mpRight;
+        mpLeft = (TreeNode*)&mpRight;
+        mpParent = 0;
+        mnColor = 0;
+        mnSize = 0;
+    }
+};
+}
+
+namespace port_00643940 {
+struct ChannelRef {
+    Channel_s00643940* mpObject;
+    static __forceinline void Free(Channel_s00643940* p)
+    {
+        if (p) {
+            Object* pObject = p;
+            pObject->Release();
+        }
+    }
+    ~ChannelRef() { Free(mpObject); }
+};
+}
+
+namespace port_00643940 {
+struct ListNode {
+    ListNode*  mpNext;
+    ListNode*  mpPrev;
+    int        mnData08[3];
+    ChannelRef mValue;              // +0x14
+};
+}
+
+namespace port_00643940 {
+// eastl::fixed_list
+struct ChannelList {
+    ListNode* mpNext;
+    ListNode* mpPrev;
+    ListNode* mpFree;               // +0x08
+    void FreeNode(ListNode* pNode)
+    {
+        pNode->mpNext = mpFree;
+        mpFree = pNode;
+    }
+    void clear()
+    {
+        ListNode* p = mpNext;
+        while (p != (ListNode*)this) {
+            ListNode* const pTemp = p;
+            p = p->mpNext;
+            pTemp->mValue.~ChannelRef();
+            FreeNode(pTemp);
+        }
+        mpNext = (ListNode*)this;
+        mpPrev = (ListNode*)this;
+    }
+};
+}
+
+namespace port_00643940 {
+struct Item {
+    int a;
+    int b;
+    int c;
+    int d;
+    ~Item() {}
+};
+}
+
+namespace port_00643940 {
+static inline Item* CopyItems(Item* pFirst, Item* pLast, Item* pDest)
+{
+    for (; pFirst != pLast; ++pDest, ++pFirst)
+        *pDest = *pFirst;
+    return pDest;
+}
+}
+
+namespace port_00643940 {
+static inline Item* Copy(Item* pFirst, Item* pLast, Item* pDest)
+{
+    return CopyItems(pFirst, pLast, pDest);
+}
+}
+
+namespace port_00643940 {
+// eastl::vector
+struct ItemList {
+    Item* mpBegin;
+    Item* mpEnd;
+    static void Destroy(Item* p, Item* pLast)
+    {
+        for (; p < pLast; ++p)
+            p->~Item();
+    }
+    void erase(Item* first, Item* last)
+    {
+        Item* const position = Copy(last, mpEnd, first);
+        Destroy(position, mpEnd);
+        mpEnd -= (last - first);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+}
+
+namespace port_00643940 {
+struct Hub {
+    int         mnData00[18];
+    ObjectMap   mObjects;           // +0x48
+    int         mnData60[6];
+    ItemList    mItems;             // +0x78
+    int         mnData80[3];
+    ChannelList mChannels;          // +0x8c
+    void Clear();
+};
+}
+
+namespace port_00643940 {
+// @ 0x00643940
+void Hub::Clear()
+{
+    for (Iterator it = mObjects.begin(); it != mObjects.end(); ++it)
+        it->second->Remove();
+    mObjects.clear();
+    for (ListNode* p = mChannels.mpNext; p != (ListNode*)&mChannels; p = p->mpNext) {
+        Channel_s00643940* const pChannel = p->mValue.mpObject;
+        if (pChannel) {
+            pChannel->Shutdown();
+            pChannel->Remove();
+        }
+    }
+    mChannels.clear();
+    mItems.clear();
+}
+}
+
 // ---- items of slice s00b318d0 end
 
 // @ 0x00643a40

@@ -1351,46 +1351,13 @@ void cSPEditorLimbJoint_s0048_4e40::Translate(cSPVector3_s0048_4e40 delta)
 }
 }  // namespace SP
 
-// @ 0x00486e70
 namespace SP {
-bool cSPEditorLimbJoint_s0048_6910::Fix(cSPEditorLimbJoint_s0048_6910* invalid)
-{
-    bool changed = false;
-    if (invalid && mUpperJoint) {
-        if (!mJointBlock->IsLimbPart()) {
-            cSPVector3_s0048_6910 out;
-            mJointBlock->F_43f5b0(&out, mTargetPosition, invalid);
-            if (out != mTargetPosition) {
-                SetTargetPosition(out);
-                changed = true;
-            }
-        }
-    }
-    return changed;
-}
 }  // namespace SP
 
-// @ 0x00486f50
 namespace SP {
-void cSPEditorLimbJoint_s0048_6910::F_486f50(cSPVector3_s0048_6910 pos)
-{
-    mTargetPosition = pos;
-    cSPVector3_s0048_6910 delta = mTargetPosition - mOriginalPosition;
-    for (int i = 0, n = mLowerJoints.size(); i < n; i++)
-        mLowerJoints[i]->Move(delta, false);
-}
 }  // namespace SP
 
-// @ 0x00487040
 namespace SP {
-void cSPEditorLimbJoint_s0048_6910::AddLowerJoint(cSPEditorLimbJoint_s0048_6910* child)
-{
-    if (child->mUpperJoint) child->mUpperJoint->RemoveLowerJoint(child);
-    mLowerJoints.push_back(child);
-    mJointBlock->RefreshLinks(child->mJointBlock);
-    child->mUpperJoint = this;
-    ScratchSlots<2>();
-}
 }  // namespace SP
 
 inline void LowerJointEraseFrame()
@@ -1486,16 +1453,7 @@ void D_00487140::FUN_00487140(int a4)
     return;
 }
 
-// @ 0x00487290
 namespace SP {
-void cSPEditorLimbJoint_s0048_6910::F_487290(cSPEditorLimbJoint_s0048_6910* child)
-{
-    AddLowerJoint(child);
-    cSPVector3_s0048_6910 t1 = mTargetPosition + child->mTargetOffset;
-    cSPVector3_s0048_6910 t2 = mOriginalPosition + child->mOriginalOffset;
-    child->Move(t1 - child->mTargetPosition, true);
-    child->Translate(t2 - child->mOriginalPosition);
-}
 }  // namespace SP
 
 // @ 0x004873d0
@@ -1513,52 +1471,13 @@ float cSPEditorLimbJoint_s0048_6910::GetLength()
 }
 }  // namespace SP
 
-// @ 0x004874c0
 namespace SP {
-int cSPEditorLimbJoint_s0048_6910::Sign(bool recurse)
-{
-    float v = mTargetPosition[0];
-    int sign = (int)SignOf(v);
-    if (recurse && sign == 0 && !mLowerJoints.empty()) {
-        cSPVector3_s0048_6910 d = mLowerJoints[0]->mTargetPosition - mTargetPosition;
-        sign = (int)SignOf(d[0]);
-        if (sign == 0) {
-            for (int i = 0, n = mLowerJoints.size(); i < n; i++) {
-                int r = mLowerJoints[i]->Sign(recurse);
-                if (r != 0) { sign = r; break; }
-            }
-        }
-    }
-    return sign;
-}
 }  // namespace SP
 
-// @ 0x004876b0
 namespace SP {
-int cSPEditorLimbJoint_s0048_6910::SignFromBlock(bool recurse)
-{
-    float v = mJointBlock->mPosition[0];
-    int sign = (int)SignOf(v);
-    if (recurse && sign == 0 && !mLowerJoints.empty()) {
-        cSPVector3_s0048_6910 d = mLowerJoints[0]->mJointBlock->mPosition - mJointBlock->mPosition;
-        sign = (int)SignOf(d[0]);
-    }
-    return sign;
-}
 }  // namespace SP
 
-// @ 0x00487850
 namespace SP {
-cSPEditorLimbJoint_s0048_7850* cSPEditorLimbJoint_s0048_7850::FindFirstLimbLowerJoint()
-{
-    if (!mLowerJoints.empty()) {
-        for (int i = 0, n = mLowerJoints.size(); i < n; i++) {
-            if (mLowerJoints[i]->mJointBlock->F_44c030())
-                return mLowerJoints[i];
-        }
-    }
-    return 0;
-}
 }  // namespace SP
 
 // 0x004878e0 (byte-exact lifted version: match/slices/s004878e0/s004878e0.cpp)
@@ -1744,87 +1663,22 @@ cSPVector3 cSPEditorLimbJoint_s0048_7850::GetUpperDirection(int mode)
 }
 }  // namespace SP
 
-// @ 0x00488a50
 namespace SP {
-void cSPEditorLimbStructure_s0048_8600::UpdateSymmetry()
-{
-    BuildPileList(mBaseBlock, this, 0);
-    mBaseBlock->SetSymmetrySign(mBaseBlock->CalculateSymmetrySign());
-    for (int i = 0, n = mPileList.size(); i < n; i++)
-        mPileList[i]->SetSymmetrySign(mPileList[i]->CalculateSymmetrySign());
-    if (mEndBlock) mSymmetrySign = (float)mEndBlock->GetSymmetryCount();
-    else mSymmetrySign = (float)mBaseBlock->GetSymmetryCount();
-}
 }  // namespace SP
 
-// @ 0x00488b30
 namespace SP {
-cSPEditorLimbJoint_s0048_8600* cSPEditorLimbStructure_s0048_8600::FindInvalidJoint()
-{
-    cSPEditorLimbJoint_s0048_8600* result = mBaseJoint->FindInvalidJoint(true);
-    if (!result) {
-        for (int i = 0, n = mFeet.size(); i < n; i++) {
-            cSPEditorLimbJoint_s0048_8600* j = mFeet[i]->FindInvalidJoint(true);
-            if (j) { result = j; break; }
-        }
-        if (!result) {
-            for (int i = 0, n = mHands.size(); i < n; i++) {
-                cSPEditorLimbJoint_s0048_8600* j = mHands[i]->FindInvalidJoint(true);
-                if (j) { result = j; break; }
-            }
-        }
-    }
-    return result;
-}
 }  // namespace SP
 
-// @ 0x00488c30
 namespace SP {
-void cSPEditorLimbStructure_s0048_8600::DeleteJoint(cSPEditorLimbJoint_s0048_8600* joint)
-{
-    if (joint) {
-        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
-            DeleteJoint(joint->mLowerJoints.mpBegin[i]);
-        delete joint;
-    }
-}
 }  // namespace SP
 
-// @ 0x00488d00
 namespace SP {
-void cSPEditorLimbStructure_s0048_8600::UpdateTargetPositions(bool relative)
-{
-    UpdateTargetPositions(mBaseJoint, relative);
-}
 }  // namespace SP
 
-// @ 0x00488d30
 namespace SP {
-void cSPEditorLimbStructure_s0048_8600::UpdateTargetPositions(cSPEditorLimbJoint_s0048_8600* joint, bool relative)
-{
-    if (joint && joint->mJointBlock) {
-        if (joint != mBaseJoint && relative) {
-            cSPVector3_s0048_8600 d = joint->mOriginalPosition - mBaseJoint->mOriginalPosition;
-            joint->mTargetPosition = mBaseJoint->mJointBlock->GetPosition() + d;
-        } else {
-            joint->mTargetPosition = joint->mJointBlock->mPosition;
-        }
-        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
-            UpdateTargetPositions(joint->mLowerJoints.mpBegin[i], true);
-    }
-}
 }  // namespace SP
 
-// @ 0x00488e80
 namespace SP {
-void cSPEditorLimbStructure_s0048_8600::MoveToBlock(cSPEditorBlock_s0048_8600* block)
-{
-    cSPEditorLimbJoint_s0048_8600* joint = FindJoint(block);
-    if (joint) {
-        cSPVector3_s0048_8600 d = block->mPosition - joint->mOriginalPosition;
-        Translate(joint, d);
-    }
-}
 }  // namespace SP
 
 // @ 0x00488f20
@@ -1839,44 +1693,13 @@ void cSPEditorLimbStructure_s0048_8600::Translate(cSPEditorLimbJoint_s0048_8600*
 }
 }  // namespace SP
 
-// @ 0x00488fe0
 namespace SP {
-void cSPEditorLimbStructure_s0048_8600::RelocateTargets(cSPEditorLimbJoint_s0048_8600* joint, cSPEditorLimbJoint_s0048_8600* anchor)
-{
-    if (joint) {
-        if (joint != anchor) {
-            cSPVector3_s0048_8600 d = joint->mOriginalPosition - anchor->mOriginalPosition;
-            joint->mTargetPosition = anchor->mTargetPosition + d;
-        }
-        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
-            RelocateTargets(joint->mLowerJoints.mpBegin[i], anchor);
-    }
-}
 }  // namespace SP
 
-// @ 0x004890e0
 namespace SP {
-void cSPEditorLimbStructure_s0048_8600::Refresh(bool relative)
-{
-    UpdateTargetPositions(mBaseJoint, relative);
-    cSPVector3_s0048_8600 d = mBaseJoint->mJointBlock->GetPosition() - mBaseJoint->mOriginalPosition;
-    Translate(mBaseJoint, d);
-    UpdateSymmetry();
-}
 }  // namespace SP
 
-// @ 0x004898a0
 namespace SP {
-void cSPEditorLimbStructure_s0048_9530::Rebuild(cSPEditorBlock_s0048_9530* block)
-{
-    CollectBlocks(block);
-    UpdateLimbScale();
-    // Preserve the unread clear frame; load both range fields directly.
-    uint32_t clearFrame[7];
-    mPileList.erase(mPileList.mpBegin, mPileList.mpEnd);
-    BuildPileList(mBaseBlock, this, 0);
-    ((SP::cSPEditorLimbStructure_s0048_8600*)this)->Refresh(true);
-}
 }  // namespace SP
 
 // 0x00489bc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00489bc0/s00489bc0.cpp
@@ -1911,197 +1734,49 @@ void D_00489bc0::FUN_00489bc0()
     return;
 }
 
-// @ 0x00489c60
 namespace SP {
-void cSPEditorLimbStructure_s0048_9530::FinalizeJoints(cSPEditorLimbJoint_s0048_9530* joint, bool b)
-{
-    if (joint == 0) joint = mBaseJoint;
-    if (b) FUN_0048bf70(joint, 0);
-    FUN_0048bae0(0);
-    RepinJoint(mBaseJoint);
-    SetUIStateBlock(joint->mJointBlock);
-    ((SP::cSPEditorLimbStructure_s0048_8600*)this)->UpdateSymmetry();
-}
 }  // namespace SP
 
-// @ 0x0048a4e0
 namespace SP {
-void cSPEditorLimbStructure_s0048_a4e0::UpdateLimbModels(cSPEditorLimbJoint_s0048_a4e0* joint)
-{
-    if (joint) {
-        if (joint->mJointBlock) ((cSPEditorBlock_s0044_8fa0*)joint->mJointBlock)->FUN_00449ce0();
-        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
-            UpdateLimbModels(joint->mLowerJoints.mpBegin[i]);
-    }
-}
 }  // namespace SP
 
-// @ 0x0048a560
 namespace SP {
-void cSPEditorLimbStructure_s0048_a4e0::SetUIState(int state)
-{
-    SetUIState(mBaseJoint, state);
-}
 }  // namespace SP
 
-// @ 0x0048a650
 namespace SP {
-void cSPEditorLimbStructure_s0048_a4e0::SetJointTarget(cSPEditorLimbJoint_s0048_a4e0* joint, cSPVector3_s0048_a4e0 pos)
-{
-    if (joint) {
-        joint->mTargetPosition = pos;
-        AdjustJoint(joint, joint, 0, true);
-    }
-}
 }  // namespace SP
 
-// @ 0x0048ad20
 namespace SP {
-void cSPEditorLimbStructure_s0048_a4e0::UpdateSymmetryModels(cSPEditorLimbJoint_s0048_a4e0* joint, bool a, bool b)
-{
-    cSPEditorLimbJoint_s0048_a4e0* invalid = joint->FindInvalidJoint(true);
-    if (!joint->mJointBlock->IsLimbPart()) {
-        vector_s0048_a4e0<AutoRefCount_s0048_a4e0<cSPEditorBlock_s0048_a4e0> >& syms = joint->mJointBlock->mSymmetricBlocks;
-        for (int i = 0, n = syms.size(); i < n; i++) {
-            int sign = syms[i]->CalculateSymmetrySign();
-            syms[i]->SetModelBasedOnSymmetrySign(sign, b, a, true, 0);
-        }
-    }
-    for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
-        UpdateSymmetryModels(joint->mLowerJoints.mpBegin[i], false, false);
-}
 }  // namespace SP
 
-// @ 0x0048ae30
 namespace SP {
-void cSPEditorLimbStructure_s0048_a4e0::UpdateSymmetryModels(bool a, bool b)
-{
-    UpdateSymmetryModels(mBaseJoint, a, b);
-}
 }  // namespace SP
 
-// @ 0x0048ae60
 namespace SP {
-bool cSPEditorLimbStructure_s0048_a4e0::AreJointsValid(vector_s0048_a4e0<cSPEditorLimbJoint_s0048_a4e0*>* joints)
-{
-    bool changed = false;
-    if (joints && !joints->empty()) {
-        for (int i = 0, n = joints->size(); i < n; i++) {
-            bool r = (*joints)[i]->IsValid();
-            changed = r || changed;
-        }
-    }
-    return changed;
-}
 }  // namespace SP
 
-// @ 0x0048af00
 namespace SP {
-bool cSPEditorLimbStructure_s0048_a4e0::FixJoints(vector_s0048_a4e0<cSPEditorLimbJoint_s0048_a4e0*>* joints)
-{
-    bool changed = false;
-    if (joints && !joints->empty()) {
-        for (int i = 0, n = joints->size(); i < n; i++) {
-            bool r = ((SP::cSPEditorLimbJoint_s0048_6910*)(*joints)[i])->Fix((SP::cSPEditorLimbJoint_s0048_6910*)((*joints)[i]->FindInvalidJoint(false)));
-            changed = r || changed;
-        }
-    }
-    return changed;
-}
 }  // namespace SP
 
-// @ 0x0048afc0
 namespace SP {
-bool cSPEditorLimbStructure_s0048_a4e0::FixJoint(cSPEditorLimbJoint_s0048_a4e0* joint)
-{
-    bool changed = false;
-    if (joint) {
-        changed = ((SP::cSPEditorLimbJoint_s0048_6910*)joint)->Fix((SP::cSPEditorLimbJoint_s0048_6910*)(joint->FindInvalidJoint(false)));
-        for (int y = 0, p11 = joint->mLowerJoints.size(); y < p11; y++) {
-            bool r = FixJoint(joint->mLowerJoints[y]);
-            changed = r || changed;
-        }
-    }
-    return changed;
-}
 }  // namespace SP
 
-// @ 0x0048b080
 namespace SP {
-bool cSPEditorLimbStructure_s0048_a4e0::UpdateLengths(vector_s0048_a4e0<cSPEditorLimbJoint_s0048_a4e0*>* joints)
-{
-    bool changed = false;
-    if (joints && !joints->empty()) {
-        for (int i = 0, n = joints->size(); i < n; i++) {
-            bool r = (*joints)[i]->UpdateLength(false);
-            changed = r || changed;
-        }
-    }
-    return changed;
-}
 }  // namespace SP
 
-// @ 0x0048b120
 namespace SP {
-void cSPEditorLimbStructure_s0048_a4e0::FixZeroLengthJoints(cSPEditorLimbJoint_s0048_a4e0* joint)
-{
-    float len = joint->GetLength();
-    if (len != 0.0f) {
-        bool valid = joint->IsValid();
-        if (!valid) ((SP::cSPEditorLimbJoint_s0048_6910*)joint)->Fix((SP::cSPEditorLimbJoint_s0048_6910*)(((SP::cSPEditorLimbStructure_s0048_8600*)this)->FindInvalidJoint()));
-    }
-    for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
-        FixZeroLengthJoints(joint->mLowerJoints.mpBegin[i]);
-}
 }  // namespace SP
 
-// @ 0x0048b1e0
 namespace SP {
-void cSPEditorLimbStructure_s0048_a4e0::CollectLimbJoints(vector_s0048_a4e0<cSPEditorLimbJoint_s0048_a4e0*>* out)
-{
-    CollectLimbJoints(mBaseJoint, out);
-}
 }  // namespace SP
 
-// @ 0x0048b200
 namespace SP {
-void cSPEditorLimbStructure_s0048_a4e0::CollectLimbJoints(cSPEditorLimbJoint_s0048_a4e0* joint, vector_s0048_a4e0<cSPEditorLimbJoint_s0048_a4e0*>* out)
-{
-    if (joint->mJointBlock->IsLimbPart()) {
-        out->push_back(joint);
-        ScratchSlots<2>();
-    } else {
-        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++) {
-            if (joint->mLowerJoints[i]->mJointBlock->IsLimbPart())
-                { out->push_back(joint->mLowerJoints.mpBegin[i]); ScratchSlots<2>(); }
-            else
-                CollectLimbJoints(joint->mLowerJoints.mpBegin[i], out);
-        }
-    }
-}
 }  // namespace SP
 
-// @ 0x0048b2c0
 namespace SP {
-cSPEditorLimbJoint_s0048_a4e0* cSPEditorLimbStructure_s0048_a4e0::FindJoint(cSPEditorBlock_s0048_a4e0* block)
-{
-    return FindJoint(block, mBaseJoint);
-}
 }  // namespace SP
 
-// @ 0x0048b2e0
 namespace SP {
-cSPEditorLimbJoint_s0048_a4e0* cSPEditorLimbStructure_s0048_a4e0::FindJoint(cSPEditorBlock_s0048_a4e0* block, cSPEditorLimbJoint_s0048_a4e0* joint)
-{
-    if (!joint || joint->mJointBlock == block) return joint;
-    else {
-        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++) {
-            cSPEditorLimbJoint_s0048_a4e0* found = FindJoint(block, joint->mLowerJoints[i]);
-            if (found) return found;
-        }
-        return 0;
-    }
-}
 }  // namespace SP
 
 // 0x0048c610 (byte-exact lifted version: match/slices/s0048c610/s0048c610.cpp)
@@ -2157,21 +1832,6 @@ template<class T> void vector_s0048_c0f0<T>::eraseOne(T* it)
 }
 
 struct D_0048c720 { int FUN_0048c720(int a4); };
-// @ 0x0048c720
-int D_0048c720::FUN_0048c720(int a4)
-{
-    Fr0_0048c720 fb;
-    if ((unsigned int)(a4 + 4) < (unsigned int)*(int*)((char*)(int)this + 4)) {
-        fb.v_l16 = (int)(int)*(int*)((char*)(int)this + 4);
-        fb.v_l12 = a4 + 4;
-        fb.v_l6 = (unsigned char)0;
-        fb.v_l5 = (unsigned char)0;
-        fb.v_l7 = (unsigned char)1;
-        FUN_011e0744((unsigned int)a4, (unsigned int)fb.v_l12, (unsigned int)(fb.v_l16 - fb.v_l12));
-    }
-    *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - 4);
-    return a4;
-}
 
 // @ 0x0048c8d0
 namespace SP {

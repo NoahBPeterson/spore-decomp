@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/plugins/reverbmodel1.cpp  ?F_eb0@RevObj@core@audio@rw@@QAEXXZ  01139eb0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

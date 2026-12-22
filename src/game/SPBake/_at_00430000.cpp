@@ -1029,14 +1029,6 @@ void Entity::SetLink(Counted* link) {
         SyncFlagsFromProps();
 }
 
-// @ 0x00436060
-void Entity::InitDefaultFlags() {
-    if (!mFlags.Test(35) && GetLink() == 0) {
-        SetFlag(35, true);
-        SetFlag(51, false);
-    }
-}
-
 // @ 0x004360F0
 void Entity::SyncFlagsFromProps() {
     bool a;
@@ -1084,25 +1076,6 @@ Matrix3* Entity::GetRotation(Matrix3* out) {
     }
 }
 
-// @ 0x00436210
-Vector3_s0043* Entity::GetPosition(Vector3_s0043* out) {
-    Transform_s0043Source* src = mpSource;
-    if (src) {
-        Transform_s0043SourceView* view = (Transform_s0043SourceView*)mpSource;
-        Vector3_s0043* pos = &view->mPos;
-        out->x = pos->x;
-        out->y = pos->y;
-        out->z = pos->z;
-        return out;
-    } else {
-        Vector3_s0043* v2 = &mPos;
-        out->x = v2->x;
-        out->y = v2->y;
-        out->z = v2->z;
-        return out;
-    }
-}
-
 // @ 0x004362A0
 Transform_s0043 Entity::GetWorldTransform_s0043() {
     Transform_s0043Source* src = mpSource;
@@ -1117,18 +1090,6 @@ Transform_s0043 Entity::GetWorldTransform_s0043() {
         t.mFlags = 0;
         t.mVersion = 0;
         return t;
-    }
-}
-
-// @ 0x00436380
-Transform_s0043 Entity::GetLocalTransform_s0043() {
-    Transform_s0043Source* src = mpSource;
-    if (src) {
-        Transform_s0043Source* s = mpSource;
-        Slots_s00435d40<27>();
-        return s->mXform;
-    } else {
-        return Transform_s0043();
     }
 }
 
@@ -1231,40 +1192,6 @@ struct SceneObject {
     void UpdateOthers(int skip, bool flag);                                  // 0x437310
 };
 
-// @ 0x004370a0
-void SceneObject::Reposition(Anchor* anchor, Vector3_s0043 a, Vector3_s0043 b, bool flag)
-{
-    if (GetModel() && GetB() && GetA() && anchor) {
-        physics->Attach(GetModel(), anchor, a, blockA, blockB);
-        Fn4380a0(a, 0);
-        Fn437ff0(b, 0);
-        if (flag && anchorPtr && anchorPtr->IsActive() && GetChild() && GetChild()->GetModel()) {
-            Vector3_s0043 p, q;
-            Fn438120(&p, 1);
-            p[0] *= -1.0f;
-            Fn4381e0(&q, 1);
-            q[0] *= -1.0f;
-            GetChild()->Fn437b00(p, q);
-        }
-    }
-}
-
-// @ 0x00437310
-void SceneObject::UpdateOthers(int skip, bool flag)
-{
-    int linked = -1;
-    if (flag && skip != -1) {
-        if (ItemAt(skip)->linked) {
-            linked = Fn43c3d0(ItemAt(skip)->linked);
-        }
-    }
-    for (int i = 0, n = items.size(); i < n; i++) {
-        if (skip != i && linked != i) {
-            Item* item = ItemAt(i);
-            item->Update();
-        }
-    }
-}
 }  // namespace m00436d80
 
 // ===========================================================================
@@ -1340,15 +1267,6 @@ extern void ApplyTarget(SceneObject* target, Vector3_s0043 v, Matrix3 m, Vector3
 extern bool Check(SceneObject* o, Vector3_s0043* v, Matrix3* m, Vector3_s0043 vv, int a, int b);  // @ 0x004942b0
 extern void Finish(SceneObject* o, Vector3_s0043 v, Matrix3 m, int z);               // @ 0x0049fbd0
 
-// @ 0x00437990
-void SceneObject::SetNodeState(int s) {
-    IOwner* x;
-    if (s == 2) {
-        if (!QueryOwner(x)) s = 4;
-    }
-    NodeFlags()->set(8, true);
-    Nd()->state = (uint8_t)s;
-}
 }  // namespace m00437400
 
 // ===========================================================================

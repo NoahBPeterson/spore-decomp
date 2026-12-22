@@ -11,3 +11,10 @@
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?AsInterface@cSPEditorSkinManager@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  004c3030  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?FreeFixedVectorOverflow@SP@@YIXPAUFixedVec8@1@@Z  004c64d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?SetRange@cEditorPainter@@QAEXMM@Z  004c5100  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?FUN_004c44c0@D_004c44c0@@QAEHHH@Z  004c44c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?GetModel@cSPEditorSkinManager@SP@@QAEPAUcMWModel@2@W4eSkinIdentifier@12@@Z  004c45d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?GetSkinPart@cSPEditorSkinManager@SP@@QAEPAVcSPEditorSkinPart@2@W4eSkinIdentifier@12@@Z  004c49e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?FUN_004c4eb0@D_004c4eb0@@QAEXXZ  004c4eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?Get5910@Ed@@QAEXPAPAUTex@@0@Z  004c5910  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?Diag5980@Ed@@QAEXPB_W0@Z  004c5980  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?PopBack6070@PairVec@@QAEXXZ  004c6070  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

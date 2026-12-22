@@ -7,11 +7,13 @@
 #include "game/types.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "SP/MeshDataFunctions.h"
+#include <string.h>
 #include <intrin.h>
 #include <math.h>
 #include <new>
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "_at_00790000/refvec_fwd.h"
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 typedef SP::Audio::cCityMusicNoteEditor::Vec2 Vec2;
 struct FixedIdVector6 {  // defined in SPEngine/_at_00710000.cpp
@@ -1094,6 +1096,27 @@ VCtor *VCtor::c0(const float *src)
     return this;
 }
 
+// @ 0x00799840
+AllocThing* AllocThing::alloc(size_t count, int)
+{
+    mpBegin = count ? static_cast<uint16_t*>(operator new[](
+        count * sizeof(*mpBegin), g_013eb8a4, 0, 0, kEastlAllocFile, 0xd1)) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + count;
+    return this;
+}
+
+// @ 0x007998a0
+long double PlaneQ::IntersectRay(float *pStart, float *pEnd)
+{
+    return ((long double)d -
+            ((long double)x * (long double)*pStart +
+            ((long double)y * (long double)pStart[1] + (long double)z * (long double)pStart[2]))) /
+            ((long double)z * (long double)(pEnd[2] - pStart[2]) +
+            ((long double)y * (long double)(pEnd[1] - pStart[1]) +
+            (long double)x * (long double)(*pEnd - *pStart)));
+}
+
 // @ 0x00799940
 VCtor *VCtor::c1(const float *src)
 {
@@ -1114,6 +1137,30 @@ VCtor *VCtor::c1(const float *src)
     return this;
 }
 
+// @ 0x007999a0
+long double CylinderQ::Intersect(float *pStart, float *pEnd)
+{
+    float dx0 = *pStart - ox;
+    float dy0 = pStart[1] - oy;
+    float dz0 = pStart[2] - oz;
+    float dx1 = *pEnd - ox;
+    float dy1 = pEnd[1] - oy;
+    float dz1 = pEnd[2] - oz;
+    float along0 = (dz * dz0 + dy * dy0) + dx * dx0;
+    float along1 = (dz * dz1 + dy * dy1) + dx * dx1;
+    float perpZ0 = (dz0 - dz * along0);
+    float perpY0 = (dy0 - dy * along0);
+    float perpX0 = (dx0 - dx * along0);
+    double dist0 = ABS(sqrt((double)perpX0 * perpX0 + (double)perpY0 * perpY0 + (double)perpZ0 * perpZ0) -
+                       sqrt((double)radiusSq));
+    float perpZ1 = (dz1 - dz * along1);
+    float perpY1 = (dy1 - dy * along1);
+    float perpX1 = (dx1 - along1 * dx);
+    return (long double)dist0 /
+           (ABS(sqrt((double)perpZ1 * perpZ1 + (double)perpY1 * perpY1 + (double)perpX1 * perpX1) -
+                sqrt((double)radiusSq)) + (double)dist0);
+}
+
 // @ 0x00799b00
 VCtor *VCtor::c2(const float *src)
 {
@@ -1129,6 +1176,23 @@ VCtor *VCtor::c2(const float *src)
     p[0] = (int)&V_140f568;
     p[7] = 1;
     return this;
+}
+
+// @ 0x00799b50
+long double RayQ::IntersectRay(float *pStart, float *pEnd)
+{
+    float dirZ = pEnd[2] - pStart[2];
+    float dirX = *pEnd - *pStart;
+    float dirY = pEnd[1] - pStart[1];
+    float relZ = pStart[2] - oz;
+    float relX = *pStart - ox;
+    float relY = pStart[1] - oy;
+    long double invLen = (long double)1 / sqrt((long double)((long double)dirY * dirY +
+                          ((long double)dirX * dirX + (long double)dirZ * dirZ)));
+    long double proj = (long double)(((relZ * dirZ + relX * dirX) + relY * dirY) * (float)invLen);
+    return (-proj - sqrt(proj * proj -
+                         (((long double)relX * relX + ((long double)relY * relY +
+                         (long double)relZ * relZ)) - (long double)radiusSq))) * invLen;
 }
 
 // @ 0x00799c30
@@ -1269,6 +1333,20 @@ struct SplitInstance_s007993a0 {
     float    mX40, mX44, mX48, mX4c;  // +0x40 .. +0x4c
     char     mMat50[0x24];  // +0x50
 };
+
+// @ 0x00799320
+Vec4f *QuatNormalize(Vec4f *pDst, Vec4f *pSrc)
+{
+    float *dst = (float *)pDst;
+    float *src = (float *)pSrc;
+    float invLength = (float)(1.0 / sqrt(((double)src[0] * src[0] + (double)src[1] * src[1]) +
+                                     ((double)src[2] * src[2] + (double)src[3] * src[3])));
+    *dst = src[0] * invLength;
+    dst[1] = src[1] * invLength;
+    dst[2] = invLength * src[2];
+    dst[3] = invLength * src[3];
+    return pDst;
+}
 
 // @ 0x007993a0
 int* __fastcall SP_cSplitInstance_ctor(int* this_)
@@ -1520,6 +1598,14 @@ struct Elem_0079aaa0 {
     Inner_0079aaa0 mInner;
 };
 
+// @ 0x0079a9d0
+void FUN_0079a9d0(VecIter_a9d0 first, unsigned n, const Vec_a9d0& value)
+{
+    VecIter_a9d0 currentDest(first);
+    for (; n > 0; --n, ++currentDest)
+        ::new((void*)&*currentDest) Vec_a9d0(value);
+}
+
 // @ 0x0079aaa0
 extern "C" Elem_0079aaa0 *FUN_0079aaa0(Elem_0079aaa0 *first, Elem_0079aaa0 *last, Elem_0079aaa0 *dest) throw(...)
 {
@@ -1599,6 +1685,18 @@ static __forceinline void FreeDebugBlock(void *block)
         FUN_00f47380(block);
     }
 }
+
+// @ 0x0079ac70
+void SplitInner::destroy()
+{
+    SplitInner *const self = this;
+    FUN_01023030(mBufferBegin, mBufferEnd);
+    FreeDebugBlock(mBufferBegin);
+    FreeDebugBlock(mList);
+    ReleaseShared(mOwner);
+    (void)self;
+}
+
 struct SplitElem8Vector {
     void *mBegin;
     void *mEnd;
@@ -1867,6 +1965,64 @@ struct SplitPlane {
 static inline uint16_t FetchIndex16(const IndexBuf* ib, int i)
 {
     return *(uint16_t*)(ib->mStride * i + ib->mpData) & (uint16_t)g_sizeMask[ib->mFormat];
+}
+
+// @ 0x0079b4b0  record "vertex i of sub-mesh sub is copied unchanged"
+void SplitCtx::AddVertex(int sub, int i)
+{
+    mVerts.push_back(Rec16(sub, i, 0, 0.0f));
+}
+
+// @ 0x0079b590  append an index to the current index set
+void SplitCtx::AddIndex(uint16_t v)
+{
+    mpIndexSets[mCur.mIdx].push_back(v);
+}
+
+// @ 0x0079b5d0  close the current group: if its set grew past the limit, record it in the parent
+void SplitCtx::FinishGroup()
+{
+    UShortVec& set = mpIndexSets[mCur.mIdx];
+    mCur.mSize = (int)(set.mpEnd - set.mpBegin);
+    if (mCur.mLimit < mCur.mSize)
+        mpParent->mGroups.push_back(mCur);
+}
+
+// @ 0x0079b630
+void SplitOuter::Flush(int a, int idx, int unused0, int unused1, int extra)
+{
+    mCtx.FinishGroup();
+    UShortVec& set = mpSets[idx];
+    mCur.mSize = (int)(set.mpEnd - set.mpBegin);
+    if (mCur.mLimit < mCur.mSize) {
+        mCur.mA = a;
+        mCur.mIdx = idx;
+        mCur.mExtra = extra;
+        mpParent->mGroups.push_back(mCur);
+    }
+}
+
+// @ 0x0079b6b0  SP::anonymous_namespace::CompileSplitModelElement
+void __cdecl CompileSplitModelElement(PairVec* out, SubmeshRef* ref)
+{
+    PtrVec meshes;
+    meshes.mpBegin = 0;
+    meshes.mpEnd = 0;
+    meshes.mpCapacity = 0;
+    meshes.reserve(((ModelHdr*)ref->mpModel)->mRecords.size());
+    BuildMeshRenderware(ref->mpModel, 0, &meshes, 0, 0, 0, 0, 0, -1);
+    int count = (int)(meshes.mpEnd - meshes.mpBegin);
+    for (int i = 0; i < count; ++i) {
+        PairRec r;
+        r.mA = meshes.mpBegin[i];
+        r.mB = ref->mVal;
+        if (out->mpEnd < out->mpCapacity) {
+            PairRec* p = out->mpEnd;
+            out->mpEnd = p + 1;
+            if (p) *p = r;
+        } else
+            out->DoInsertValue(out->mpEnd, r);
+    }
 }
 
 // @ 0x0079b7b0
@@ -2387,6 +2543,110 @@ void CylinderClipper::Run(Mesh* mesh, Job* job, UShortVec_s0079_bfa0* out, Out* 
     }
 }
 
+// Declarations the functions below use (from _at_00790000.cpp).
+// ---- items of slice s0079bfa0 end
+
+// ---- items of slice s0079c960 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern const uint32_t g_bitMask[];
+
+// @ 0x0079c960
+void __thiscall Clipper::Run(Mesh_s0079_c960* mesh, TriRange* range, UShortVec_s0079_c960* out, ClipOut* co) {
+  int e = FindElement(mesh, 1, 0, 3, 14);
+  Packed* pos = &mesh->elemBegin[e].packed;
+  Stream_s0079_c960* s = &mesh->streams[range->stream];
+  for (int i = range->start; i < range->end; i += 3) {
+    uint32_t i0, i1, i2;
+    if (s->remapBegin == s->remapEnd) {
+      uint32_t m = g_bitMask[s->bits];
+      i0 = *(uint32_t*)(s->data + s->stride * i) & m;
+      i1 = *(uint32_t*)(s->data + s->stride * (i + 1)) & m;
+      i2 = *(uint32_t*)(s->data + s->stride * (i + 2)) & m;
+    } else {
+      uint32_t m = g_bitMask[s->bits];
+      const Packed* r = &s->remapBegin[s->remapTab[e].packedIndex];
+      i0 = Fetch(r, *(uint32_t*)(s->data + s->stride * i) & m);
+      i1 = Fetch(r, *(uint32_t*)(s->data + s->stride * (i + 1)) & m);
+      i2 = Fetch(r, *(uint32_t*)(s->data + s->stride * (i + 2)) & m);
+    }
+    const float* p0 = (const float*)(pos->data + pos->stride * i0);
+    const float* p1 = (const float*)(pos->data + pos->stride * i1);
+    const float* p2 = (const float*)(pos->data + pos->stride * i2);
+    int n0 = Far(sphere, p0) == keepOutside;
+    int n1 = Far(sphere, p1) == keepOutside;
+    int n2 = Far(sphere, p2) == keepOutside;
+    int sum = n1 + n2 + n0;
+    bool emit;
+    if (sum == (sum / 3) * 3) {
+      if (n0 == sum % 3) continue;
+      emit = true;
+    } else if (mode == 0) {
+      emit = true;
+    } else if (mode == 2) {
+      if (!(sum > 1)) continue;
+      emit = true;
+    } else if (mode == 3) {
+      int count = co->vEnd - co->vBegin;
+      uint16_t base = count;
+      int st = range->stream;
+      if (n0 == 0) {
+        if (n1 == 0) {
+          ((SplitCtx*)co)->AddEdge(st, i + 2, i, sphere.RayHit(p2, p0));
+          ((SplitCtx*)co)->AddEdge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
+          ((SplitCtx*)co)->AddVertex(st, i + 2);
+        } else {
+          ((SplitCtx*)co)->AddEdge(st, i + 1, i, sphere.RayHit(p1, p0));
+          ((SplitCtx*)co)->AddVertex(st, i + 1);
+          if (n2 == 0) {
+            ((SplitCtx*)co)->AddEdge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
+          } else {
+            ((SplitCtx*)co)->AddVertex(st, i + 2);
+            ((SplitCtx*)co)->AddEdge(st, i + 2, i, sphere.RayHit(p2, p0));
+          }
+        }
+      } else {
+        ((SplitCtx*)co)->AddVertex(st, i);
+        if (n1 == 0) {
+          ((SplitCtx*)co)->AddEdge(st, i, i + 1, sphere.RayHit(p0, p1));
+          if (n2 != 0) {
+            ((SplitCtx*)co)->AddEdge(st, i + 2, i + 1, sphere.RayHit(p2, p1));
+            ((SplitCtx*)co)->AddVertex(st, i + 2);
+          } else {
+            ((SplitCtx*)co)->AddEdge(st, i, i + 2, sphere.RayHit(p0, p2));
+          }
+        } else {
+          ((SplitCtx*)co)->AddVertex(st, i + 1);
+          ((SplitCtx*)co)->AddEdge(st, i + 1, i + 2, sphere.RayHit(p1, p2));
+          ((SplitCtx*)co)->AddEdge(st, i, i + 2, sphere.RayHit(p0, p2));
+        }
+      }
+      UShortVec_s0079_c960* v = &co->indexSets[co->curSet];
+      uint16_t a = base;
+      v->push_back(a);
+      uint16_t b = count + 1;
+      co->indexSets[co->curSet].push_back(b);
+      uint16_t c = count + 2;
+      co->indexSets[co->curSet].push_back(c);
+      if (sum > 1) {
+        co->indexSets[co->curSet].push_back(a);
+        co->indexSets[co->curSet].push_back(c);
+        uint16_t d = count + 3;
+        co->indexSets[co->curSet].push_back(d);
+      }
+      continue;
+    } else {
+      continue;
+    }
+    if (emit) {
+      uint16_t v0 = Fetch16(s, i);
+      out->push_back(v0);
+      uint16_t v1 = Fetch16(s, i + 1);
+      out->push_back(v1);
+      uint16_t v2 = Fetch16(s, i + 2);
+      out->push_back(v2);
+    }
+  }
+}
+
 // @ 0x0079d190
 void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, UShortVec_s0079_d190* above, UShortVec_s0079_d190* below, SplitCtx_s0079_d190* ctxAbove, SplitCtx_s0079_d190* ctxBelow)
 {
@@ -2878,6 +3138,135 @@ void Slicer::Run(Mesh* mesh, Job_s0079_e950* job, UShortVec_s0079_e950* vecAllOu
     }
 }
 
+// Declarations the functions below use (from _at_00790000.cpp).
+// ---- items of slice s00799cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+const char *const ALLOC_PATH =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+
+extern int FUN_011e0744(...);
+
+// @ 0x0079a4f0
+void *SplitElem20Vector::reserve(unsigned int count)
+{
+    unsigned int capacity = (unsigned int)(((char *)mCapacityEnd - (char *)mBegin) / 20);
+    if (capacity >= count) {
+        return (void *)capacity;
+    }
+    char *fresh = 0;
+    if (count != 0) {
+        fresh = (char *)FUN_00f473a0(count * 20, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
+    }
+    FUN_011e0744(fresh, mBegin, (int)((char *)mEnd - (char *)mBegin));
+    FreeDebugBlock(mBegin);
+    unsigned int used = (unsigned int)(((char *)mEnd - (char *)mBegin) / 20);
+    mBegin = fresh;
+    mEnd = fresh + used * 20;
+    mCapacityEnd = fresh + count * 20;
+    return mCapacityEnd;
+}
+
+// Declarations the functions below use (from _at_00790000.cpp).
+struct VCtor_79a5a0 { VCtor_79a5a0 *c0(int *); VCtor_79a5a0 *c1(int *); VCtor_79a5a0 *c2(int *); VCtor_79a5a0 *c3(int *); VCtor_79a5a0 *c4(int *); };
+
+struct VCtor16_79a5a0 { VCtor16_79a5a0 *c0(int *); };
+
+// @ 0x0079a5a0
+int FUN_0079a5a0(int param_1, int param_2)
+{
+    int iVar1;
+    switch (param_1) {
+    case 0:
+        iVar1 = FUN_00f473a0(0x1c, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor_79a5a0 *)iVar1)->c3((int *)param_2);
+        break;
+    case 1:
+        iVar1 = FUN_00f473a0(0x1c, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor16_79a5a0 *)iVar1)->c0((int *)param_2);
+        break;
+    case 2:
+        iVar1 = FUN_00f473a0(0x28, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor_79a5a0 *)iVar1)->c4((int *)param_2);
+        break;
+    }
+    return 0;
+}
+
+// @ 0x0079a630
+int FUN_0079a630(int param_1, int param_2)
+{
+    int iVar1;
+    switch (param_1) {
+    case 0:
+        iVar1 = FUN_00f473a0(0x20, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor_79a5a0 *)iVar1)->c0((int *)param_2);
+        break;
+    case 1:
+        iVar1 = FUN_00f473a0(0x20, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor_79a5a0 *)iVar1)->c2((int *)param_2);
+        break;
+    case 2:
+        iVar1 = FUN_00f473a0(0x2c, "Graphics", 0, 0, 0, 0);
+        if (iVar1 != 0) return (int)((VCtor_79a5a0 *)iVar1)->c1((int *)param_2);
+        break;
+    }
+    return 0;
+}
+
+// @ 0x0079ab90
+int FUN_0079ab90(int kind, int type, int source, int value)
+{
+    int node = 0;
+    switch (kind) {
+    case 0:
+        node = FUN_0079a630(type, source);
+        break;
+    case 1:
+        node = FUN_0079a630(type, source);
+        switch (type) {
+        case 0:
+            *(int *)(node + 0x1c) = 0;
+            break;
+        case 1:
+            *(int *)(node + 0x1c) = 0;
+            break;
+        case 2:
+            *(int *)(node + 0x28) = 0;
+            break;
+        }
+        break;
+    case 2:
+        node = FUN_0079a5a0(type, source);
+        break;
+    }
+    if (node != 0)
+        *(int *)(node + 8) = value;
+    return node;
+}
+
+// @ 0x0079a710
+int *FUN_0079a710(int *param_1, int *param_2, int *param_3, int param_4)
+{
+    int *piVar1;
+    *param_1 = param_4;
+    for (; param_2 != param_3; param_2 = param_2 + 5) {
+        piVar1 = (int *)*param_1;
+        if (piVar1 != 0) {
+            int iVar3 = (param_2[1] - *param_2) >> 3;
+            int iVar2;
+            if (iVar3 == 0) iVar2 = 0;
+            else iVar2 = FUN_00f473a0(iVar3 * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
+            *piVar1 = iVar2;
+            piVar1[1] = iVar2;
+            piVar1[2] = iVar2 + iVar3 * 8;
+            int local_18 = 0;
+            FUN_00799290((int **)&local_18, (int *)*param_2, (int *)param_2[1], (int *)iVar2);
+            piVar1[1] = local_18;
+        }
+        *param_1 = *param_1 + 0x14;
+    }
+    return param_1;
+}
+
 // @ 0x0079a800  (eastl::vector<Pair8> copy-assign of each inner vector, inline element copy)
 void FUN_0079a800(int a, int b, int c, int d, int e)
 {
@@ -2971,6 +3360,95 @@ void FUN_0079a8f0(VecIter_a8f0 first, unsigned n, const Vec_a8f0& value)
     VecIter_a8f0 currentDest(first);
     for (; n > 0; --n, ++currentDest)
         ::new((void*)&*currentDest) Vec_a8f0(value);
+}
+
+// Declarations the functions below use (from _at_00790000.cpp).
+extern int FUN_008def80(...);
+
+// @ 0x0079af80
+void *SplitElem8Vector::reserve(unsigned int count)
+{
+    unsigned int capacity = (unsigned int)((int)((char *)mCapacityEnd - (char *)mBegin) >> 3);
+    if (count <= capacity) {
+        return (void *)count;
+    }
+    char *fresh = count != 0 ? (char *)FUN_00f473a0(count * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1) : 0;
+    char *end = (char *)mEnd;
+    char *begin = (char *)mBegin;
+    FUN_007992e0((int *)begin, (int *)end, (int *)fresh);
+    FUN_008def80(begin, end, fresh);
+    FreeDebugBlock(mBegin);
+    unsigned int used = (unsigned int)((int)((char *)mEnd - (char *)mBegin) >> 3);
+    mBegin = fresh;
+    mEnd = fresh + used * 8;
+    mCapacityEnd = fresh + count * 8;
+    return mEnd;
+}
+
+// @ 0x0079b020
+// eastl::vector<UShortVecRec>'s copy constructor.
+RecVec_79b020::RecVec_79b020(const RecVec_79b020& x)
+    : RecVecBase_79b020((unsigned)(x.mpEnd - x.mpBegin))
+{
+    mpEnd = RecUninitCopyNoTag_79b020(x.mpBegin, x.mpEnd, mpBegin);
+}
+
+// @ 0x0079b0d0  destroy a range of records
+void __stdcall DestroyRecs(UShortVecRec* first, UShortVecRec* last)
+{
+    for (; first < last; ++first)
+        first->~UShortVecRec();
+}
+
+// Declarations the functions below use (from _at_00790000.cpp).
+namespace port_0079b150_local {
+template <typename T> struct GenericIterator_79b150 {
+    T mIterator;
+    explicit GenericIterator_79b150(T p) : mIterator(p) {}
+    GenericIterator_79b150(const GenericIterator_79b150& x) : mIterator(x.mIterator) {}
+    T base() const { return mIterator; }
+};
+}
+
+namespace port_0079b150_local {
+static inline GenericIterator_79b150<unsigned short*> CopyItems_79b150(GenericIterator_79b150<const unsigned short*> first, GenericIterator_79b150<const unsigned short*> last, GenericIterator_79b150<unsigned short*> result)
+{
+    return GenericIterator_79b150<unsigned short*>((unsigned short*)memcpy(result.mIterator, first.mIterator, (size_t)((uintptr_t)last.mIterator - (uintptr_t)first.mIterator)) + (last.mIterator - first.mIterator));
+}
+}
+
+namespace port_0079b150_local {
+static inline unsigned short* uninitialized_copy_79b150(const unsigned short* first, const unsigned short* last, unsigned short* result)
+{
+    return CopyItems_79b150(GenericIterator_79b150<const unsigned short*>(first), GenericIterator_79b150<const unsigned short*>(last), GenericIterator_79b150<unsigned short*>(result)).mIterator;
+}
+}
+
+// @ 0x0079b150
+UShortVecDst* UShortVecDst::Assign(const UShortVecSrc& x)
+{
+    DoCreate(x.mpEnd - x.mpBegin, (void*)&x.mAllocState);
+    mpEnd = port_0079b150_local::uninitialized_copy_79b150(x.mpBegin, x.mpEnd, mpBegin);
+    return this;
+}
+
+// @ 0x0079b1c0  uninitialized_copy of records, destination iterator kept in *out
+UShortVecRecIter __cdecl UninitCopyRecs2(UShortVecRecIter first, UShortVecRecIter last, UShortVecRecIter dest)
+{
+    UShortVecRecIter cur(dest);
+    for (; first != last; ++first, ++cur) {
+        new ((void*)&*cur) UShortVecRecView(*first);
+    }
+    return cur;
+}
+
+// @ 0x0079b2a0  uninitialized_fill_n of records
+void __cdecl UninitFillRecs(UShortVecRecIter dest, unsigned n, const UShortVecRec& x)
+{
+    UShortVecRecIter cur(dest);
+    for (; n > 0; --n, ++cur) {
+        new ((void*)&*cur) UShortVecRecView(*(const UShortVecRecView*)&x);
+    }
 }
 
 // @ 0x0079b360
@@ -3132,6 +3610,23 @@ struct EntryVector_0079f7b0 {
     }
     void clear() { erase(mpBegin, mpEnd); }
 };
+
+// @ 0x0079f7b0
+void ReleaseAndClear(RefVec* v)
+{
+    EntryVector_0079f7b0& entries = *(EntryVector_0079f7b0*)v;
+    ResourceArray_0079f7b0<64> resources;
+    const int count = entries.size();
+    for (int i = 0; i < count; ++i) {
+        if (entries[i].mpResource) {
+            resources.push_back(entries[i].mpResource);
+            entries[i].mpResource = 0;
+        }
+    }
+    TeardownLightArrays(resources.size(), (void**)resources.mpBegin);
+    entries.clear();
+}
+
 // @ 0x0079f8d0
 void Tc::m_0079f8d0(int firstArg, int lastArg)
 {

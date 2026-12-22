@@ -1590,76 +1590,6 @@ void CMpegBase_s01148050::ResetLoadedHistory()
 {
     if (mpLoadedPolySynthHistory) memset(mpLoadedPolySynthHistory, 0, (unsigned int)mChannels * 0x900);
 }
-// @ 0x01148a40
-int CMpegBase_s01148050::ParseHeaderImpl(unsigned int header)
-{
-    if ((header & 0xffe00000) != 0xffe00000) return -1;
-    unsigned char layer = (unsigned char)(4 - ((header >> 17) & 3));
-    unsigned char unk09 = (unsigned char)((header >> 9) & 1);
-    unsigned char mode6 = (unsigned char)((header >> 6) & 3);
-    mMode = (unsigned char)((header >> 6) & 3);
-    mModeExt = (unsigned char)((header >> 4) & 3);
-    mLayer = layer;
-    mCopyright = (unsigned char)((header >> 3) & 1);
-    mErrorProt = (unsigned char)((header >> 16) & 1);
-    mOriginal = (unsigned char)((header >> 2) & 1);
-    mVersion = (unsigned char)((header >> 19) & 1);
-    unsigned char bandIdx = (unsigned char)((header >> 12) & 0xf);
-    mPadding = unk09; mBitRateIdx = bandIdx;
-    if (layer == 4 || bandIdx == 0xf) return -1;
-    if ((header & 0x100000) == 0) { mLSF = 1; mMPEG25 = 1; }
-    else { mLSF = (unsigned char)(((header >> 19) & 1) == 0); mMPEG25 = 0; }
-    unsigned char bVar2 = (unsigned char)((header >> 10) & 3);
-    if (mMPEG25 == 0) {
-        mSampFreqIdx = (unsigned char)(mLSF * 3 + bVar2);
-        sfreq = (unsigned char)((((mLSF != 0) ? 0 : 3) & 3) + bVar2);
-    } else {
-        mSampFreqIdx = (unsigned char)((bVar2 & 3) + 6);
-    }
-    mChannels = (unsigned char)(((header >> 6) & 3) != 3) + 1;
-    unsigned short uVar1 = g_sampFreqTable_s01148050[mSampFreqIdx];
-    mSampFreq = uVar1; Real_mSampFreq = uVar1;
-    if (((header >> 12) & 0xf) == 0) return -1;
-    int bitrate = g_bitRateTable_s01148050[((int)mLSF * 3 + layer) * 0x10 + bandIdx];
-    mBitRate = bitrate;
-    if (layer == 1) {
-        cFrameSize = (bitrate * 12000 / Real_mSampFreq + unk09) * 4;
-        cFrameSize += -4;
-        return 0x180;
-    }
-    int r = bitrate * 0x23280 / Real_mSampFreq;
-    int ret = 0x480;
-    cFrameSize = r;
-    (void)mode6;
-    if (layer == 3 && mLSF != 0) { cFrameSize = r >> 1; ret = 0x240; }
-    if (unk09 != 0) cFrameSize += 1;
-    cFrameSize += -4;
-    return ret;
-}
-// @ 0x01148c00
-int CMpegBase_s01148050::ReadHeader()
-{
-    mBufPtr = mBufPtrNext; mShiftReg = 0; mShiftRegBits = 0;
-    unsigned int header;
-    if (mBufPtrNext == 0) header = mHeader;
-    else {
-        unsigned char* p = mBufPtrNext;
-        header = p[0]; header = (header << 8) | p[1]; header = (header << 8) | p[2]; header = (header << 8) | p[3];
-    }
-    if (ParseHeader(header) == -1) return -1;
-    mBufPtr += 4; mBufPtrNext = (unsigned char*)(mBufPtr + cFrameSize);
-    return 0;
-}
-// @ 0x01148c60
-int CMpegBase_s01148050::PeekHeader()
-{
-    unsigned int header;
-    if (mBufPtr == 0) header = mHeader;
-    else {
-        header = mBufPtr[0]; header = (header << 8) | mBufPtr[1]; header = (header << 8) | mBufPtr[2]; header = (header << 8) | mBufPtr[3];
-    }
-    return ParseHeader(header) == -1 ? -1 : 0;
-}
 // @ 0x01148cb0
 void CMpegBase_s01148050::ResetBits() { mBufPtrNext = mBufPtr; mShiftReg = 0; mShiftRegBits = 0; }
 // @ 0x01148cc0
@@ -3461,7 +3391,6 @@ struct RawPuller2_s0114e990 {
     u8                mbRestart;        // +0x34
     u8                mbNumChannels;    // +0x35
 };
-
 
 // @ 0x0114ed70
 int __cdecl RawPuller2Process_s0114e990(RawPuller2_s0114e990* self, AudioProcessContext_s0114e990* ctx)

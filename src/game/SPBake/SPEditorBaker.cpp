@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include <stdarg.h>
 #include "SP/SlotMessage.h"
 #include "EA/RefCountTemplate.h"
 #include "SP/cJob.h"
@@ -7372,6 +7373,37 @@ ResourceKeyAbility_s00401e40::ResourceKeyAbility_s00401e40() : mbDirty(false) {}
 // @ 0x00401ed0
 ResourceKeyAbility_s00401e40::~ResourceKeyAbility_s00401e40() {}
 
+// Declarations the functions below use (from _at_00401b80_b.cpp).
+struct ResourceKeyValue : ResourceKey {
+    ResourceKeyValue() { instanceID = 0; typeID = 0; groupID = 0; }
+};
+
+struct AbilityBase {
+    int mnRefCount;
+
+    AbilityBase() : mnRefCount(0) {}
+    virtual ~AbilityBase() {}
+};
+
+struct ResourceKeyAbility : AbilityBase {
+    ResourceKeyValue mValue;
+    bool mbDirty;
+
+    ResourceKeyAbility();
+    virtual ~ResourceKeyAbility();
+    bool SetValue(const ResourceKeyValue& value);
+};
+
+// @ 0x00401ea0 is the compiler-generated scalar deleting destructor (??_G)
+
+// @ 0x00401ef0
+bool ResourceKeyAbility::SetValue(const ResourceKeyValue& value)
+{
+    mValue = value;
+    mbDirty = false;
+    return true;
+}
+
 // @ 0x00401f20
 ReferenceHolder::~ReferenceHolder()
 {}
@@ -12944,6 +12976,42 @@ DequeIter DequeCopyBackwardImpl(DequeIter first, DequeIter last, DequeIter resul
     while (last != first)
         *--result = *--last;
     return result;
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042f160 {
+struct Alloc_s0042f160 {
+    uint32_t pad;
+    const char* mpName;
+    Alloc_s0042f160& operator=(const Alloc_s0042f160& x)
+    {
+        mpName = x.mpName;
+        return *this;
+    }
+};
+}
+
+namespace mig_s0042f160 {
+struct WString_s0042f160 {
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCapacity;
+    Alloc_s0042f160 mAllocator;
+    WString_s0042f160(const WString_s0042f160& x);
+    void AllocateSelf(const uint16_t* b, const uint16_t* e);  // 0x00423820
+};
+}
+
+namespace mig_s0042f160 {
+// @ 0x0042f7e0
+WString_s0042f160::WString_s0042f160(const WString_s0042f160& x)
+{
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    mAllocator = x.mAllocator;
+    AllocateSelf(x.mpBegin, x.mpEnd);
+}
 }
 
 // @ 0x0042f840
