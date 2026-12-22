@@ -1,13 +1,7 @@
 # va  diff-bytes  reason
-00919110  0  other: moved from match/slices/s009186e0/s009186e0.cpp
-00919270  0  other: moved from match/slices/s009186e0/s009186e0.cpp
 009195c0  0  other: moved from match/slices/s009186e0/s009186e0.cpp
 0091a010 154 frame: original allocates 0x30c (ebx cleared to 0 first and kept as the zero constant; the Info block is 13 inline `mov [esp+X],ebx` stores, frame slots [esp+0x14]..[esp+0x4c]), ours 0x30
 00918350  456 complete: record-table scan + holder-stream parse reconstructed. Outer loop reads size(4), magic(2)==2, version(4), fmt(1), sub(1); stride = fmt*2 - 12%(fmt*2); record offset starts stride+0xc and advances by stride while < size+4. Each record is fmt==4 ? two 32-bit values : fmt==8 ? two 64-bit values; found when lo <= holder < lo+hi. Then seek size+4-offset, and on found parse holder stream at mpHolder+4: seek base28c+version, read out[0..3], magic at out[4..5]==2, out[6], then out[8]=base28c+version and out[c]=base290+x. Remaining diff: frame 0x2c vs 0x28, ebp/ebx register assignment, fmt==4/8 branch order, 662 vs 705 bytes. [equiv: UNSUPPORTED fake-arity 397/400, 0 valid]
-00918990  0  other: moved from match/slices/s009186e0/s009186e0.cpp
-00918c50  0  other: moved from match/slices/s009186e0/s009186e0.cpp
-00918c70  0  other: moved from match/slices/s009186e0/s009186e0.cpp
-00919510  0  other: moved from match/slices/s009186e0/s009186e0.cpp
 009186e0 212 complete; 64-bit switch dispatch matches (ja + dead jb); MSVC tail-duplicates the per-case "store + return true" tails where the original cross-jumps them (the case 7/15 u64 store tail merges the other way and the hi/lo dwords are stored in the opposite order); difftest WEAK (198/200 valid, 40.0% coverage, no mismatch) flags: /O2 /MD /Gy /TP /GS-
 00918830 305 complete; same tail-merge/tail-duplication divergence on the per-case SetPosition(2,1) returns (ours duplicates the shared exit, original merges it); size 328 vs 352; difftest WEAK (198/200 valid, 44.8% coverage, no mismatch) flags: /O2 /MD /Gy /TP /GS-
 00918a40 530 complete; MSVC tail-duplicates every "return SetPosition(...)" epilogue in ours while the original cross-jumps them into one shared "test al,al / jne true" block and one shared fail block (probe-verified: no cl 15.00.30729.01 source shape reproduces the merge); the extra "if (ok) return true; return false;" exit is what normalizes the result the way the original does; size 652 vs 524; difftest WEAK (193/200 valid, 56.9% coverage, no mismatch) flags: /O2 /MD /Gy /TP /GS-

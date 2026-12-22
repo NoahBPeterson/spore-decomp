@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00ecf0f0  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
 00ecf150  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
-00ecf6d0  0  migrate: byte-exact in match/slices/s00eceab0/s00eceab0.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
 00ecf800  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
 00ecf940  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
 00ecfb40  0  migrate: byte-exact in match/slices/s00ecfb40/s00ecfb40.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes

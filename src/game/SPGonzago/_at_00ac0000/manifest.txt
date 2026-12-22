@@ -101,3 +101,15 @@
 ../src/game/SPGonzago/_at_00ac0000.cpp  _FUN_00acc800@4  00acc800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?Describe@InteractionHistory@@QBEXPAUHistoryText@@@Z  00ac0270  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?Push@cInteractionStack@@QAE_NPAVcInteraction@@H@Z  00ac0180  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ??0cSPTransform_s6b90@@QAE@ABU0@@Z  00ac6c40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?do_copy_6c90_s6b90@@YAPAUcSPTransform_s6b90@@PBU1@0PAU1@@Z  00ac6c90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?do_assign_6da0_s6b90@@YAPAUcSPTransform_s6b90@@PBU1@0PAU1@@Z  00ac6da0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?do_copyBack_6de0_s6b90@@YAPAUcSPTransform_s6b90@@PBU1@0PAU1@@Z  00ac6de0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?sdtor@cGroundLayer_s6b90@@QAEPAXI@Z  00ac6e20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?push_back@VecT_s6b90@@QAEXXZ  00ac6fa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?cGroundEditorRes_ctor_s6b90@@YIPAUcGroundEditorRes_s6b90@@PAU1@@Z  00ac78a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?ensureContainer@cGroundEditorRes_s6b90@@QAEXXZ  00ac7910  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?destroyContainer@cGroundEditorRes_s6b90@@QAEXXZ  00ac7980  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?removeNoun@cGroundEditorRes_s6b90@@QAEXXZ  00ac79a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?cleanup_79e0_s6b90@@YGXPAXI@Z  00ac79e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?drainNouns_7a40_s6b90@@YGXPAX@Z  00ac7a40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

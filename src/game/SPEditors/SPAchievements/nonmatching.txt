@@ -1,7 +1,4 @@
 # va  diff-bytes  reason
-006766e0 0 other: moved from match/slices/s00676660/s00676660.cpp
 00676710 186 Controller::AwardAchievement: complete; register allocation (id kept in ebx, return value spilled) and extra it==it+1 check differ
-00676ed0 0 other: moved from match/slices/s00676660/s00676660.cpp
-00676f20 0 other: moved from match/slices/s00676660/s00676660.cpp
 00679080  0  other: moved from match/slices/s006783c0/s006783c0.cpp
 00679120  0  migrate: equivalent (not byte-exact) in match/slices/s006783c0/s006783c0.cpp; moved here verbatim

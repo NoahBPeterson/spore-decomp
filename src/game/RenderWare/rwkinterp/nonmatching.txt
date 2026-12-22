@@ -11,5 +11,4 @@
 011fe050  0  other: proven equivalent in its slice, but the proof did not re-check after the move (prove.py --recheck: no layer proved it); bytes unchanged from the slice build; diff-bytes not measured.
 01200010 1500 complete (flags /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast): key-pair track sampler (raw and quantised, slerp/nlerp/lerp); 10 calls in original order, 1626 vs 2027 B; register allocation and duplicated spills differ
 01200890    5  regalloc: Unbase3 (Rel3 unbase against the +0x20 base): complete; retail keeps the base in esi (26 bytes) and cl 13.10 gives 31; not byte-exact in the slice either
-012008d0    0  other: Rebase3FromBase: complete, not yet compared; no byte-exact source existed in the slice either
 01200960    0  other: FixupToIds: complete, not yet compared; no byte-exact source existed in the slice either

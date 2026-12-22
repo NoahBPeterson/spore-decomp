@@ -151,3 +151,13 @@
 ../src/game/SPEditors/_at_00ec0000.cpp  _FUN_00ecda80  00ecda80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec7770@@YAXPAXPAUMenuUI_00ec7770@@0HPB_W@Z  00ec7770  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?Destroy@cEditorResource2_s00ecfb40@@QAEPAXI@Z  00ecfd50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?RefreshAndFlush@cVerbTrayPage_s00ecfb40@@QAEXH@Z  00ecfd90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?SetPageId@cPageControls_s00ecfb40@@QAEXH@Z  00ecfdb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?OnChanged@cPageControls_s00ecfb40@@QAEXXZ  00ecfdf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?GetValue@cEconomyValues_s00ecfb40@@QAEHH@Z  00ecfe30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?AddValue@cEconomyValues_s00ecfb40@@QAEXHH@Z  00ecfe70  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?SetValue@cEconomyValues_s00ecfb40@@QAEXHH@Z  00ecfec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ecff30_s00ecfb40@@YGIHPAUcSettingsBlock_s00ecfb40@@@Z  00ecff30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ??0cSmallRef_s00ecfb40@@QAE@PAUcSelectionServer_s00ecfb40@@@Z  00ecff90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?Load@cSmallRef_s00ecfb40@@QAEIHPAUcSettingsBlock_s00ecfb40@@@Z  00ecffd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

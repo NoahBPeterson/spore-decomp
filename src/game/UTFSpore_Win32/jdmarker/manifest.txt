@@ -30,3 +30,9 @@
 ../src/game/UTFSpore_Win32/jdmarker.cpp  ?first_marker@@YAHPAUjpeg_decompress_struct@@@Z  0085c500  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jdmarker.cpp  ?read_markers@@YAHPAUjpeg_decompress_struct@@@Z  0085c5b0  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jdmarker.cpp  ?jpeg_resync_to_restart@@YAHPAUjpeg_decompress_struct@@H@Z  0085c9f0  /O2 /arch:SSE /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?jpeg_set_defaults_s00855a30@@YAXPAUjpeg_compress_struct@@@Z  00855a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?emit_buffered_bits_phuff_s00855490@@YAXPAUphuff_entropy_encoder_s00855490@@PADI@Z  00855cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?emit_eobrun_phuff_s00855490@@YAXPAUphuff_entropy_encoder_s00855490@@@Z  00855cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?encode_mcu_DC_first_s00855e00@@YAHPAUjpeg_compress_struct@@PAPAY0EA@F@Z  00855e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?encode_mcu_AC_first_s00855f50@@YAHPAUjpeg_compress_struct@@PAPAY0EA@F@Z  00855f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jdmarker.cpp  ?encode_mcu_AC_refine_s008561e0@@YAHPAUjpeg_compress_struct@@PAPAY0EA@F@Z  008561e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

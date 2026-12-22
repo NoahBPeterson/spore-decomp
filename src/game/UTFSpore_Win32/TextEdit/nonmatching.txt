@@ -16,11 +16,5 @@
 0098e930 32 other: GetParagraphAtPosition complete; retail folds the -1 paragraph offset into the begin side (`mov edx,-0x18; sub edx,[esi+0x70]; add ecx,edx`) while cl folds it into the call result (`sub eax,[esi+0x70]; sub eax,0x18`). Same value but 94 bytes vs retail 98, so c2force cannot bridge it (not a register/slot/issue-order choice). The sibling 0x0098e8d0 has the identical residual and is recorded as proven equivalent by angr; angr is not installed here (prove.py reports UNKNOWN). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0098e9d0  374  RecalculateCursorPosition: complete; float temp/slot layout, x87 vs SSE for caret x, line-break index ordering flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0098f120  316  ScrollToCursor: complete; difftest FAIL register-only: ours writes xmm5 (chosen pt.x kept in xmm5) where the original keeps it in xmm3; the visible-width subexpression is CSE'd here but rematerialized by the original. Values, stores and the SetScrollPosition call match. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00989a20   0  other: moved from match/slices/s00989870/s00989870.cpp
-00989b70   0  other: moved from match/slices/s00989870/s00989870.cpp
-00989d10   0  other: moved from match/slices/s00989870/s00989870.cpp
-00989d30   0  other: moved from match/slices/s00989870/s00989870.cpp
 00989e60   0  other: moved from match/slices/s00989870/s00989870.cpp
-0098a2f0   0  other: moved from match/slices/s00989870/s00989870.cpp
-0098a320   0  other: moved from match/slices/s00989870/s00989870.cpp
 0098ec70  876  MoveCursor: complete (all 10 kinds); frame/register allocation differs, owner pointer hoisted; difftest WEAK after fixing CharBreakIterator size (was 0x18, the real EAText iterator is 0x20: SetTextRunArray overwrote the return address) and the explicit zeroing of its +0x1c field before SetPosition

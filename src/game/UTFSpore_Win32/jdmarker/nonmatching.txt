@@ -13,9 +13,3 @@
 0085aaa0 0 migrate: byte-exact in s00859e20/jdmainct.cpp, not yet in src/game: /TC-to-/TP codegen differs in make_funny_pointers (full source present).
 0085abe0 0 migrate: byte-exact in s00859e20/jdmainct.cpp, not yet in src/game: /TC-to-/TP codegen differs in set_wraparound_pointers (full source present).
 0085b760 0 migrate: byte-exact in s0085bb90/s0085bb90.cpp, not yet in src/game: /TC-to-/TP codegen differs in get_app0 (full source present).
-00855a30 0 migrate: byte-exact in s00855490/s00855490.cpp, not yet in src/game: jpeg_set_defaults compiles to 258 bytes vs retail 260 under /TP (full source present).
-00855cc0 0 migrate: byte-exact in s00855490/s00855490.cpp, not yet in src/game: emit_buffered_bits compiles to 45 bytes vs retail 43 under /TP (full source present).
-00855cf0 0 migrate: byte-exact in s00855490/s00855490.cpp, not yet in src/game: emit_eobrun compiles to 125 bytes vs retail 120 under /TP (full source present).
-00855e00 0 migrate: byte-exact in s00855490/s00855490.cpp, not yet in src/game: encode_mcu_DC_first compiles to 334 bytes vs retail 333 under /TP (full source present).
-00855f50 0 migrate: byte-exact in s00855490/s00855490.cpp, not yet in src/game: encode_mcu_AC_first compiles to 455 bytes vs retail 454 under /TP (full source present).
-008561e0 0 migrate: byte-exact in s008561e0/s008561e0.cpp, not yet in src/game: encode_mcu_AC_refine has relocations at +0x19c,+0x1aa,+0x1bf where retail has fixed bytes under /TP (full source present).

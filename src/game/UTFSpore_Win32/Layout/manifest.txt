@@ -2,3 +2,9 @@
 ../src/game/UTFSpore_Win32/Layout.cpp  ?FUN_0097e7c0@@YGPBDH@Z  0097e7c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Layout.cpp  ?FUN_0097e890@@YGPBDH@Z  0097e890  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Layout.cpp  ?FUN_0097e8a0@@YIXPAUAreaHolder@@HPAUINode@@PAM@Z  0097e8a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Layout.cpp  ?Layout_Grow@@YIXPAULayoutFlags_s0097e920@@HPAM1@Z  0097e920  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Layout.cpp  ?Layout_Shrink@@YI_NPAULayoutFlags_s0097e920@@HPAM1@Z  0097e990  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Layout.cpp  ?Layout_ScaleUp@@YIXPAULayoutFlags_s0097e920@@HPAM1@Z  0097ea70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Layout.cpp  ?Layout_ScaleDown@@YI_NPAULayoutFlags_s0097e920@@HPAM1@Z  0097eae0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Layout.cpp  ?CreateInstance@BasicFactory_Prop_s0097eb90@@QAEPAXHH@Z  0097eb90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Layout.cpp  ?CreateInstance@BasicFactory_Simple_s0097ec00@@QAEPAXHH@Z  0097ec00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
