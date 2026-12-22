@@ -634,7 +634,8 @@ struct IRetailSoundTickable {
     virtual bool PausedIgnoring(unsigned int idx);                                   // +0x24
     virtual void Slot0A(); virtual void Slot0B(); virtual void Slot0C(); virtual void Slot0D();
     virtual void Slot0E(); virtual void Slot0F(); virtual void Slot10(); virtual void Slot11();
-    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15();
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14();
+    virtual uint32_t GetEmitterInstance();                                           // +0x54
     virtual void Slot16();
     virtual void UpdateGainAndDistance(float param);                                 // +0x5c
     virtual double AttenuatedGain();                                                 // +0x60
@@ -1614,40 +1615,148 @@ bool RetailAudioSound::AttachToParent()
     return true;
 }
 
+// What CreateEmitter asks the system for and does with the new emitter (declared to the slots it uses).
+namespace CreateEmitter_00a1c2f0 {
+struct ResourceKey { uint32_t mInstance; uint32_t mType; uint32_t mGroup;
+    ResourceKey(uint32_t instance, uint32_t type, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {} };
+struct Emitter {
+    virtual void AddRef();
+    virtual void Release();
+    virtual bool Init();                                                       // +0x08
+    virtual void e0c(); virtual void e10(); virtual void e14(); virtual void e18(); virtual void e1c(); virtual void e20();
+    virtual void SetInstance(uint32_t id);                                     // +0x24
+    virtual void SetSource(const ResourceKey& key);                            // +0x28
+    virtual void e2c(); virtual void e30(); virtual void e34();
+    virtual void SetConfiguration(RetailConfigAggregate* configuration);        // +0x38
+};
+struct System {
+    virtual void s000();
+    virtual void s004();
+    virtual void s008();
+    virtual void s00c();
+    virtual void s010();
+    virtual void s014();
+    virtual void s018();
+    virtual void s01c();
+    virtual void s020();
+    virtual void s024();
+    virtual void s028();
+    virtual void s02c();
+    virtual void s030();
+    virtual void s034();
+    virtual void s038();
+    virtual void s03c();
+    virtual void s040();
+    virtual void s044();
+    virtual void s048();
+    virtual void s04c();
+    virtual void s050();
+    virtual void s054();
+    virtual void s058();
+    virtual void s05c();
+    virtual void s060();
+    virtual void s064();
+    virtual void s068();
+    virtual void s06c();
+    virtual void s070();
+    virtual void s074();
+    virtual void s078();
+    virtual void s07c();
+    virtual void s080();
+    virtual void s084();
+    virtual void s088();
+    virtual void s08c();
+    virtual void s090();
+    virtual void s094();
+    virtual void s098();
+    virtual void s09c();
+    virtual void s0a0();
+    virtual void s0a4();
+    virtual void s0a8();
+    virtual void s0ac();
+    virtual void s0b0();
+    virtual void s0b4();
+    virtual void s0b8();
+    virtual void s0bc();
+    virtual void s0c0();
+    virtual void s0c4();
+    virtual void s0c8();
+    virtual void s0cc();
+    virtual void s0d0();
+    virtual void s0d4();
+    virtual void s0d8();
+    virtual void s0dc();
+    virtual void s0e0();
+    virtual void s0e4();
+    virtual void s0e8();
+    virtual void s0ec();
+    virtual void s0f0();
+    virtual void s0f4();
+    virtual void s0f8();
+    virtual void s0fc();
+    virtual void s100();
+    virtual void s104();
+    virtual void s108();
+    virtual void s10c();
+    virtual void s110();
+    virtual void s114();
+    virtual void s118();
+    virtual void s11c();
+    virtual void s120();
+    virtual void s124();
+    virtual void s128();
+    virtual void s12c();
+    virtual void s130();
+    virtual void s134();
+    virtual void s138();
+    virtual void s13c();
+    virtual void s140();
+    virtual void s144();
+    virtual void s148();
+    virtual void s14c();
+    virtual void s150();
+    virtual void s154();
+    virtual void s158();
+    virtual void s15c();
+    virtual void s160();
+    virtual void s164();
+    virtual void s168();
+    virtual void s16c();
+    virtual void s170();
+    virtual void s174();
+    virtual bool GetEmitterType(uint32_t sample, uint32_t* pType);             // +0x178
+    virtual void s17c();
+    virtual bool CreateEmitter(uint32_t type, Emitter** pEmitter);             // +0x180
+};
+struct EmitterRef {
+    Emitter* mpObject;
+    EmitterRef() : mpObject(0) {}
+    ~EmitterRef() { if (mpObject) mpObject->Release(); }
+    Emitter* operator->() const { return mpObject; }
+    EmitterRef& operator=(const EmitterRef& x);                                // 0x00ac9480
+};
+}
+
 // @ 0x00a1c2f0
 bool RetailAudioSound::CreateEmitter()
 {
-    IRetailAudioSystem* sys = GetSystemAT();
-    if (sys == 0)
+    using namespace CreateEmitter_00a1c2f0;
+    CreateEmitter_00a1c2f0::System* const system = (CreateEmitter_00a1c2f0::System*)GetSystemAT();
+    if (!system)
         return false;
-    uint32_t id = mSampleId;
-    if (id == 0)
-        id = mSoundId;
-
-    bool have = mConfiguration.GetPropertyAsUint32(0x6610c2bd, &mEmitterType);
-    if (!have)
-        have = AudioSoundVCall<bool(__thiscall*)(void*, uint32_t, uint32_t*)>(sys, 0x178)(sys, id, &mEmitterType);
-    if (have) {
-        IRetailAudioEmitter* arc = 0;
-        if (AudioSoundVCall<bool(__thiscall*)(void*, void*, void**)>(sys, 0x180)(
-                sys, (void*)mEmitterType, (void**)&arc)) {
-            struct { uint32_t id; uint32_t type; uint32_t tag; } loc;
-            loc.id = id;
-            loc.type = mEmitterType;
-            loc.tag = 0x21407ee;
-            AudioSoundVCall<void(__thiscall*)(void*, void*)>(arc, 0x28)(arc, &loc);
-            ((IRetailAudioEmitter*)arc)->SetConfiguration(&mConfiguration);
-            uint32_t rt = AudioSoundVCall<uint32_t(__thiscall*)(void*)>(this, 0x54)(this);
-            AudioSoundVCall<void(__thiscall*)(void*, uint32_t)>(arc, 0x24)(arc, rt);
-            if (AudioSoundVCall<bool(__thiscall*)(void*)>(arc, 8)(arc)) {
-                ((EmitterRefAssign_s00ac9480*)&mpEmitter)->Assign((void**)&arc);
-                return true;
-            }
-            if (arc)
-                ((IRetailAudioEmitter*)arc)->Release();
-        }
-    }
-    return false;
+    const uint32_t sample = mSampleId != 0 ? mSampleId : mSoundId;
+    if (!(&mConfiguration)->GetPropertyAsUint32(0x6610c2bd, &mEmitterType) && !system->GetEmitterType(sample, &mEmitterType))
+        return false;
+    EmitterRef emitter;
+    if (!system->CreateEmitter(mEmitterType, &emitter.mpObject))
+        return false;
+    emitter->SetSource(ResourceKey(sample, mEmitterType, 0x21407ee));
+    emitter->SetConfiguration((&mConfiguration));
+    emitter->SetInstance(GetEmitterInstance());
+    if (!emitter->Init())
+        return false;
+    *(EmitterRef*)&mpEmitter = emitter;
+    return true;
 }
 
 // @ 0x00a1c460
