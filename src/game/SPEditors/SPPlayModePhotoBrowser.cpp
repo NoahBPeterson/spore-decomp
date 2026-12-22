@@ -287,6 +287,7 @@ struct wstring16_s0063_2780 {
     wstring16_s0063_2780(const wstring16_s0063_2780& o);              // 0x0056e2d0
     struct NoInit {};
     wstring16_s0063_2780(NoInit) {}
+    void append(const wchar_t* first, const wchar_t* last);            // 0x00429580
     ~wstring16_s0063_2780() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
             operator delete[](mpBegin);
@@ -318,7 +319,7 @@ struct cPlayModePhoto_s0063_2780 : RefCountVBase {
     AutoRef_s0063_2780<cJob> writeJob;   // +0x30
     AutoRef_s0063_2780<cJob> loadJob;    // +0x34
     uint8_t bIsSelected;      // +0x38
-    uint8_t bIsLoaded;        // +0x39
+    bool bIsLoaded;           // +0x39
     cPlayModePhoto_s0063_2780() : raster10(0), raster14(0), raster18(0) {}
 };
 uint32_t kCSAPhotoGroup = 0x41602b00;   // 0x01523310 photo resource group id
@@ -523,12 +524,13 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {
     void SetSelectedPhoto(unsigned idx);                       // 0x00634380
 
     // external members
-    bool FUN_00631810(HeaderInfo* hdr, uint32_t u, int kind, wstring16_s0063_2780 s);   // 0x00631810
-    bool FUN_00631a10(cPlayModePhoto_s0063_2780* p);                                    // 0x00631a10
+    bool CompareGuidAndTypeWithHeader(HeaderInfo* hdr, uint32_t u, int kind, wstring16_s0063_2780 s);   // 0x00631810
+    bool ClearPhotoRef(cPlayModePhoto_s0063_2780* p);                                    // 0x00631a10
     bool FUN_00633560(struct PhotoSavedArg* arg);                                       // 0x00633560
     void FUN_00631df0(cPlayModePhoto_s0063_2780* p);
-    bool GetPhotoDir(uint32_t guid, wstring16_s0063_2780* out);                 // 0x00631e50
+    bool GetCreatureNameFromPhotoGUID(uint32_t guid, wstring16_s0063_2780* out);                 // 0x00631e50
     bool FUN_006312f0(void* a, void* b, void* c, wstring16_s0063_2780 s);
+    bool CheckFilenameFormat(struct WStrByValue name, uint32_t* guid, int* kind, wstring16_s0063_2780* creatureName);  // 0x006312f0
     uint32_t PhotoCountChanged();                                    // 0x00631b30
     uint32_t FindValidPhotos();                                      // 0x00633760
     void ResetPhotoCounts();                                         // 0x006338a0
@@ -1379,19 +1381,26 @@ extern void* vtbl_013ef094;                // 0x013ef094
 extern void* vtbl_014906ec;                // 0x014906ec
 extern void* vtbl_014188c0;                // 0x014188c0
 extern void* vtbl_013fe4c4;                // 0x013fe4c4
-struct DescBuf { char c[64]; };                                                              // passed by value (rep movsd)
-extern "C" int __cdecl FUN_00472fe0(void* dst, const char* fmt, ...);                      // 0x00472fe0 string sprintf
+struct DescBuf { char c[64]; };
 struct CStr8 {                              // eastl::string (char), retail layout
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     uint32_t mAlloc;
-    void init() { mpBegin = (char*)sEmptyWStr; mpEnd = (char*)sEmptyWStr; mpCapacity = (char*)sEmptyWStr + 1; }
-    void destroy() { if (mpCapacity - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
+    CStr8() : mpBegin((char*)sEmptyWStr), mpEnd((char*)sEmptyWStr), mpCapacity((char*)sEmptyWStr + 1) {}
+    CStr8(const CStr8& x);
+    ~CStr8() { if (mpCapacity - mpBegin > 1 && mpBegin) EA_Free(mpBegin); }
+    CStr8& operator=(const CStr8& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    CStr8& __cdecl sprintf(const char* format, ...);                  // 0x00472fe0
+    __declspec(noalias) void assign(const char* first, const char* last);   // 0x00454cb0
+    CStr8 substr(unsigned position, unsigned n) const;                // 0x006082a0
+    unsigned find_last_of(const char* set, unsigned position) const;  // 0x0091bec0
 };
-unsigned __fastcall FUN_0091bec0(CStr8* self, int, const char* set, unsigned pos);              // 0x0091bec0 find_last_of
-void __fastcall FUN_006082a0(CStr8* self, int, CStr8* out, unsigned pos, unsigned n);           // 0x006082a0 substr
-void __fastcall FUN_00454cb0(CStr8* self, int, const char* first, const char* last);            // 0x00454cb0 assign
 void __fastcall FUN_00429580(wstring16_s0063_2780* self, int, const wchar_t* first, const wchar_t* last);   // 0x00429580 append
 void __fastcall FUN_00423650(wstring16_s0063_2780* self, int, const wchar_t* first, const wchar_t* last);   // 0x00423650 assign
 extern "C" void __cdecl FUN_00932960(const wchar_t* path);                                     // 0x00932960 Directory::CreatePath
@@ -1456,45 +1465,32 @@ void* __fastcall FUN_00835e30(void* self, int, const wchar_t* group, unsigned id
 void __fastcall FUN_006338a0(void* self);
 
 // @ 0x00631810
-bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00631810(HeaderInfo* hdr, uint32_t u, int kind, wstring16_s0063_2780 s)
+bool cSPPlayModePhotoBrowser_s0063_2780::CompareGuidAndTypeWithHeader(HeaderInfo* pGinfo, uint32_t photo_guid, int photoType, wstring16_s0063_2780 photo_creaturename)
 {
-    CStr8 name, keep, tmp;
-    name.init();
-    keep.init();
-    tmp.init();
-    int parsedKey = 0;
-    int parsedKind = 0;
-    sscanf(hdr->mDescription, g_013fe61c, &parsedKey, &parsedKind);
-    bool sameName = true;
-    if (parsedKind == 0x417b3bc) {
-        FUN_00472fe0(&name, g_013f5b98, *(DescBuf*)hdr->mDescription);
-        unsigned pos = FUN_0091bec0(&name, 0, g_013fe618, 0xffffffffu);
-        unsigned slen = 0;
-        while (name.mpBegin[slen] != 0)
-            ++slen;
-        FUN_006082a0(&name, 0, &tmp, pos + 1, slen - pos);
-        FUN_00454cb0(&keep, 0, tmp.mpBegin, tmp.mpEnd);
-        tmp.destroy();
-        char text[260];
-        Sprintf8(text, g_013f5b98, keep.mpBegin);
-        unsigned short utf16[260];
-        EA::Text::GetCharacterAsUTF16((wchar_t*)utf16, 0x208, (char const*)text, -1);
-        const wchar_t* a = (const wchar_t*)utf16;
-        const wchar_t* b = s.mpBegin;
-        while (*a == *b && *a != 0) {
-            ++a;
-            ++b;
-        }
-        sameName = (*a == *b);
+    CStr8 header_creaturename;
+    CStr8 commentStr;
+    uint32_t header_photo_guid;
+    int header_photoType;
+    sscanf(pGinfo->mDescription, g_013fe61c, &header_photo_guid, &header_photoType);
+    bool sameName;
+    if (header_photoType == 0x417b3bc) {
+        DescBuf commentBuf = *(DescBuf*)pGinfo->mDescription;
+        commentStr.sprintf(g_013f5b98, commentBuf.c);
+        const unsigned separator = commentStr.find_last_of(g_013fe618, 0xffffffffu);
+        header_creaturename = commentStr.substr(separator + 1, strlen(commentStr.mpBegin) - separator);
+        char buf8[260];
+        Sprintf8(buf8, g_013f5b98, header_creaturename.mpBegin);
+        wchar_t buf16[260];
+        EA::Text::GetCharacterAsUTF16(buf16, sizeof(buf16), buf8, -1);
+        sameName = wcscmp(buf16, photo_creaturename.mpBegin) == 0;
+    } else {
+        sameName = true;
     }
-    bool result = (parsedKey == (int)u) && (parsedKind == kind) && sameName;
-    name.destroy();
-    keep.destroy();
-    return result;
+    return header_photo_guid == photo_guid && header_photoType == photoType && sameName;
 }
 
 // @ 0x00631a10
-bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00631a10(cPlayModePhoto_s0063_2780* photo)
+bool cSPPlayModePhotoBrowser_s0063_2780::ClearPhotoRef(cPlayModePhoto_s0063_2780* photo)
 {
     bool found = false;
     if (mLoaded.mpBegin != mLoaded.mpEnd) {
@@ -1673,7 +1669,7 @@ struct WStrByValue {                       // the by-value eastl wstring argumen
 };
 char __stdcall FUN_006312f0_ByValue(WStrByValue name, unsigned* outHex, int* outCode, WStrI* outPath);   // 0x006312f0
 // @ 0x00631e50
-bool cSPPlayModePhotoBrowser_s0063_2780::GetPhotoDir(uint32_t guid, wstring16_s0063_2780* out)
+bool cSPPlayModePhotoBrowser_s0063_2780::GetCreatureNameFromPhotoGUID(uint32_t guid, wstring16_s0063_2780* out)
 {
     SaveArea* area = GetSaveArea(0x11ac196);
     PhotoQueryFilter filter(0x11ac196, (void*)area->GetFilterId(g_013f8f14));
@@ -1728,7 +1724,7 @@ void SP::cSPPlayModePhotoBrowser::RemovePhoto(unsigned int index, bool deleteFil
         wstring16_s0063_2780 path;
         SaveArea* area = GetSaveArea(0x11ac196);
         wstring16_s0063_2780 dir;
-        if (self->GetPhotoDir(photo->photo_guid, &dir)) {
+        if (self->GetCreatureNameFromPhotoGUID(photo->photo_guid, &dir)) {
             WStr_Format(&path, area->GetPath());
             WStr_Format(&name, L"CRE_%s-%08x_ful.png", dir.mpBegin, photo->photo_guid);
             FUN_00429580(&path, 0, name.mpBegin, name.mpEnd);
@@ -1739,7 +1735,7 @@ void SP::cSPPlayModePhotoBrowser::RemovePhoto(unsigned int index, bool deleteFil
             EA::IO::File::Remove(path.mpBegin);
         }
     }
-    self->FUN_00631a10(slot->mpObject);
+    self->ClearPhotoRef(slot->mpObject);
     cPlayModePhoto_s0063_2780* old = slot->mpObject;
     if (old) {
         slot->mpObject = 0;
@@ -1779,7 +1775,7 @@ void SP::cSPPlayModePhotoBrowser::MovePhoto(unsigned int index)
     WStr_Format(&backup, area->GetPath());
     FUN_00429580(&backup, 0, g_013fe62c, g_013fe62c + CharStrlen(g_013fe62c));
     FUN_00932960(backup.mpBegin);
-    if (self->GetPhotoDir(photo->photo_guid, &dir)) {
+    if (self->GetCreatureNameFromPhotoGUID(photo->photo_guid, &dir)) {
         WStr_Format(&dst, area->GetPath());
         WStr_Format(&name, L"CRE_%s-%08x_ful.png", dir.mpBegin, photo->photo_guid);
         FUN_00429580(&dst, 0, name.mpBegin, name.mpEnd);
@@ -1793,7 +1789,7 @@ void SP::cSPPlayModePhotoBrowser::MovePhoto(unsigned int index)
         FUN_00429580(&cur, 0, name.mpBegin, name.mpEnd);
         EA::IO::File::Move(dst.mpBegin, cur.mpBegin, true);
     }
-    self->FUN_00631a10(slot->mpObject);
+    self->ClearPhotoRef(slot->mpObject);
     cPlayModePhoto_s0063_2780* old = slot->mpObject;
     if (old) {
         slot->mpObject = 0;
@@ -1857,7 +1853,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::CheckGuidAndType(wstring16_s0063_2780 a
             fs->SetPath(path.mpBegin);
             bool opened = fs->Open(1, 6, 1, 0);
             HeaderInfo* hdr = (HeaderInfo*)GetHeaderInfo(fs, kind);
-            ok = (opened && hdr && FUN_00631810(hdr, u, kind, b));
+            ok = (opened && hdr && CompareGuidAndTypeWithHeader(hdr, u, kind, b));
             if (hdr) {
                 HeaderReader_s0063_2780 r;
                 r.Open(fs);
@@ -2026,7 +2022,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::SaveThumbnail(void* data)
     if (!p)
         return false;
     wstring16_s0063_2780 dirName;
-    GetPhotoDir(p->photo_guid, &dirName);
+    GetCreatureNameFromPhotoGUID(p->photo_guid, &dirName);
     WStr_Format(&fileName, L"CRE_%s-%08x_sml.jpg", dirName.mpBegin, p->photo_guid);
     GetSaveArea(0x11ac196)->WriteFile(fileName.mpBegin, data);
     return true;
@@ -2146,7 +2142,7 @@ bool cSPPlayModePhotoBrowser_s0063_2780::LoadPhotoThumb(uint32_t idx)
         cPlayModePhoto_s0063_2780* ph = mPhotos.mpBegin[idx].mpObject;
         if (ph) {
             wstring16_s0063_2780 dirName;
-            GetPhotoDir(ph->photo_guid, &dirName);
+            GetCreatureNameFromPhotoGUID(ph->photo_guid, &dirName);
             wstring16_s0063_2780 fileName;
             WStr_Format(&fileName, L"CRE_%s-%08x_sml.jpg", dirName.mpBegin, ph->photo_guid);
             uint32_t outA;
@@ -2554,7 +2550,7 @@ void SP::cSPPlayModePhotoBrowser::ShowThumbnailAsync(EA::ResourceMan::Key& key, 
     PhotoKey_00633ac0& photoKey = (PhotoKey_00633ac0&)key;
     wstring16_s0063_2780 directory;
     if (photoKey.mnInstance == 0 && photoKey.mnGroup == 0 && photoKey.mnType == 0) {
-        self->GetPhotoDir(guid, &directory);
+        self->GetCreatureNameFromPhotoGUID(guid, &directory);
         wstring16_s0063_2780 file;
         WStr_Format(&file, L"CRE_%s-%08x_sml.jpg", directory.mpBegin, guid);
         GetSaveArea(0x11ac196)->WriteFile(file.mpBegin, &photoKey);
