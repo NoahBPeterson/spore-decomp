@@ -523,43 +523,44 @@ void __fastcall VectorOwnerDestroy(InfoE* self)
         self->mpMode->Release();
 }
 
+inline ModeVector_007d8470<SP::cAppModeInfo>& Modes_007d85b0(SP::cApp* app) { return (ModeVector_007d8470<SP::cAppModeInfo>&)app->mAppModesBegin; }
+
+// The mode change notification: the slot message of SwitchMode, held here so that its destructor calls the real SlotMessage::Destruct (the
+// destructor of Message_007d8470 in this file only forwards to it).
+struct ModeMessageBase_007d85b0 : BasicMessage_007d8470, CountedMessage_007d8470 {
+    unsigned int mnFlags;   // +0x38
+    virtual void Slot0();
+    ModeMessageBase_007d85b0() : mnFlags(0) {}
+};
+struct ModeMessage_007d85b0 {
+    ModeMessageBase_007d85b0 mMessage;
+    ~ModeMessage_007d85b0() { ((SlotMessage*)&mMessage)->Destruct(); }   // 0x00421cf0
+};
+
 // @ 0x007d85b0
 void SP::cApp::ApplyAppMode(int index)
 {
-    int old = mModeIndex;
-    if (index == old)
-        return;
-    unsigned prevID = 0;
-    if (old >= 0 && old < AppModeCount()) {
-        mAppModesBegin[old].mpMode->OnExit();
-        prevID = mAppModesBegin[old].mID;
-    }
-    mModeIndex = index;
-    IMessageServer* server = GetModeMessageServer();
-    if (server != 0) {
-        ModeChangeMsg msg;
-        msg.mField30 = 0;
-        msg.mVtbl = g_13eb90c;
-        msg.mRefCount = 0;
-        msg.mVtbl = vtbl_SlotMessage;
-        msg.mField38 = 0;
-        msg.mField08 = mAppModesBegin[mModeIndex].mID;
-        msg.mField1c = prevID;
-        server->PostMessage(0x212d3e7, &msg, 0);
-        ((SlotMessage*)&msg)->Destruct();
-    }
-    mAppModesBegin[mModeIndex].mpMode->OnEnter();
-    if (server != 0) {
-        ModeChangeMsg msg;
-        msg.mField30 = 0;
-        msg.mVtbl = g_13eb90c;
-        msg.mRefCount = 0;
-        msg.mVtbl = vtbl_SlotMessage;
-        msg.mField38 = 0;
-        msg.mField08 = mAppModesBegin[mModeIndex].mID;
-        msg.mField1c = prevID;
-        server->PostMessage(0x22d1adc, &msg, 0);
-        ((SlotMessage*)&msg)->Destruct();
+    if (index != mModeIndex) {
+        unsigned int previous = 0;
+        if (mModeIndex >= 0 && mModeIndex < Modes_007d85b0(this).count()) {
+            Modes_007d85b0(this)[mModeIndex].mpMode->OnExit();
+            previous = Modes_007d85b0(this)[mModeIndex].mID;
+        }
+        mModeIndex = index;
+        IMessageServer* const server = GetModeMessageServer();
+        if (server) {
+            ModeMessage_007d85b0 message;
+            message.mMessage.mData[0].mUint32 = Modes_007d85b0(this)[mModeIndex].mID;
+            message.mMessage.mData[1].mUint32 = previous;
+            server->PostMessage(0x212d3e7, &message.mMessage, 0);
+        }
+        Modes_007d85b0(this)[mModeIndex].mpMode->OnEnter();
+        if (server) {
+            ModeMessage_007d85b0 message;
+            message.mMessage.mData[0].mUint32 = Modes_007d85b0(this)[mModeIndex].mID;
+            message.mMessage.mData[1].mUint32 = previous;
+            server->PostMessage(0x22d1adc, &message.mMessage, 0);
+        }
     }
 }
 
