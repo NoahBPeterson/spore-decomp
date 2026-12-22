@@ -884,11 +884,21 @@ struct TailVecBase {                       // eastl::VectorBase with the fixed_v
     uint8_t mAlloc[4];
     void* mpPoolBegin;
     TailVecBase(void* pool) { mpPoolBegin = pool; }
-    ~TailVecBase();
+    ~TailVecBase()
+    {
+        ((VecBase*)this)->DestroyRange((void**)mpBegin, (void**)mpEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
 };
 struct TailVec : TailVecBase {
     uint8_t mAlign[4];
     char mBuffer[16];
+    TailVec() : TailVecBase(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = (char*)mpBegin + 16;
+    }
     __declspec(noinline) TailVec(const TailVec& src);
     struct FalseType {};
     void DoAssign(void* first, void* last, FalseType);   // 0x007106d0
@@ -896,10 +906,6 @@ struct TailVec : TailVecBase {
 struct State27D0 {
     uint32_t m0[9]; TailVec mVec;
     State27D0* CopyFrom(const State27D0& src);
-};
-struct State2850 {
-    uint32_t m0[9]; TailVec mVec;
-    State2850* CopyFrom2(const State2850& a, const State2850& b);
 };
 static inline long AtomicAdd(volatile long* p, long v) { return _InterlockedExchangeAdd(p, v); }
 struct IFileParserW {
@@ -1259,17 +1265,6 @@ struct MaterialManagerImpl {
     uint32_t GetIDFromCompiledState(uint32_t state, uint32_t id);
     void RegisterMaterial(uint32_t key, int nFlags, const uint32_t* flags, uint32_t nTex, void** texRes);
     bool ReadExternalReferences(ResourceDatabaseStub* db);
-};
-struct MaterialInternal {
-    uint8_t mPresent;
-    uint8_t mAlign[3];
-    void* mpState;
-    uint8_t mReserved8[0x18 - 0x08];
-    uint32_t mKey;
-};
-struct MatMap2 {
-    uint8_t mData[0x40];
-    MaterialInternal& operator[](const uint32_t& key);
 };
 
 // @ 0x006e54d0
@@ -3449,41 +3444,85 @@ State27D0* State27D0::CopyFrom(const State27D0& src)
     return this;
 }
 
+// A material (SP::cMaterialInternal) and eastl's hash_map from a material ID to it.
+struct MaterialState {
+    uint8_t mnFlags;
+    uint32_t mFlags[4];
+    int mnRefCount;
+};
+struct MaterialRecord : MaterialState {
+    uint32_t mnID;
+    uint32_t mnExternalID;
+    TailVec mTextures;
+    MaterialRecord() : mnID(0xffffffffu), mnExternalID(0) { mnFlags = 0; mnRefCount = 1; }
+};
+struct MaterialPair {
+    const uint32_t first;
+    MaterialRecord second;
+    __declspec(noinline) MaterialPair(const uint32_t& key, const MaterialRecord& value);
+};
+struct UniqueKeysTag {};
+template <class Node> struct TableIteratorBase {
+    Node* mpNode;
+    Node** mpBucket;
+    TableIteratorBase(Node* node, Node** bucket) : mpNode(node), mpBucket(bucket) {}
+};
+template <class Node> inline bool operator!=(const TableIteratorBase<Node>& a, const TableIteratorBase<Node>& b) { return a.mpNode != b.mpNode; }
+template <class Node> inline bool operator==(const TableIteratorBase<Node>& a, const TableIteratorBase<Node>& b) { return a.mpNode == b.mpNode; }
+template <class Node> struct TableIterator : TableIteratorBase<Node> {
+    TableIterator(Node* node = 0, Node** bucket = 0) : TableIteratorBase<Node>(node, bucket) {}
+    TableIterator(Node** bucket) : TableIteratorBase<Node>(*bucket, bucket) {}
+    TableIterator(const TableIterator& other) : TableIteratorBase<Node>(other.mpNode, other.mpBucket) {}
+};
+struct MaterialTable {
+    struct Node {
+        MaterialPair mValue;
+        Node* mpNext;   // +0x4c
+    };
+    typedef MaterialPair value_type;
+    typedef TableIterator<Node> iterator;
+    struct insert_return_type {
+        iterator first;
+        bool second;
+        insert_return_type();
+    };
+    uint32_t mHash;
+    Node** mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    Node* DoFindNode(Node* node, const uint32_t& key) const
+    {
+        for (; node; node = node->mpNext) {
+            if (key == node->mValue.first)
+                return node;
+        }
+        return 0;
+    }
+    iterator find(const uint32_t& key)
+    {
+        const uint32_t n = key % mnBucketCount;
+        Node* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? iterator(node, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    MaterialRecord& operator[](const uint32_t& key);
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, UniqueKeysTag()); }
+    insert_return_type DoInsertValue(const value_type& value, UniqueKeysTag);   // 0x00712920
+    Node* InsertNode(const value_type& value) { return insert(value).first.mpNode; }
+};
+
 // @ 0x00712850
-State2850* State2850::CopyFrom2(const State2850& a, const State2850& b)
+MaterialPair::MaterialPair(const uint32_t& key, const MaterialRecord& value) : first(key), second(value)
 {
-    int self = (int)this;
-    int s1 = (int)&a;
-    int s2 = (int)&b;
-    int v;
-    v = *(int*)s1;          *(int*)self = v;
-    v = *(int*)s2;          *(int*)(self + 4) = v;
-    v = *(int*)(s2 + 4);    *(int*)(self + 8) = v;
-    v = *(int*)(s2 + 8);    *(int*)(self + 12) = v;
-    v = *(int*)(s2 + 12);   *(int*)(self + 16) = v;
-    v = *(int*)(s2 + 16);   *(int*)(self + 20) = v;
-    v = *(int*)(s2 + 20);   *(int*)(self + 24) = v;
-    v = *(int*)(s2 + 24);   *(int*)(self + 28) = v;
-    v = *(int*)(s2 + 28);   *(int*)(self + 32) = v;
-    // the constructor receives the address of b.m0[8], one word before b.mVec
-    int srcVec = s2 + 32;
-    int dstVec = self + 36;
-    ((TailVecCtor_s007127d0*)dstVec)->FUN_00712760((unsigned int)srcVec);
-    return this;
 }
 
-// @ 0x007129e0
-MaterialInternal& MatMap2::operator[](const uint32_t& key)
+// @ 0x007129e0 ??AMaterialTable@@QAEAAUMaterialRecord@@ABI@Z
+MaterialRecord& MaterialTable::operator[](const uint32_t& key)
 {
-    void* it[2];
-    ((HtFind70f690*)this)->find(it, &key);
-    if (it[0] != 0)
-        return *(MaterialInternal*)it[0];
-    struct Pair { const uint32_t first; MaterialInternal second; };
-    Pair value = { key, MaterialInternal() };
-    uint8_t out[12];
-    HashtableInsert(this, out, &value, 0);
-    return *(MaterialInternal*)*(uint32_t*)out;
+    const iterator it = find(key);
+    if (it != end())
+        return it.mpNode->mValue.second;
+    return InsertNode(value_type(key, MaterialRecord()))->mValue.second;
 }
 
 // @ 0x00712b20
