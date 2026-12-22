@@ -120,17 +120,39 @@ Vector3 TurnTowards(const Vector3& from, const Vector3& to, float turnRate, floa
     return result;
 }
 
-// @ 0x00CAE0E0
-Vector3 ProjectToFlightSurface(const Vector3& pos, cCreatureFlyer* pFlyer)
+struct Vec3_s00ca_e0e0 {
+    float x, y, z;
+    Vec3_s00ca_e0e0() {}
+    Vec3_s00ca_e0e0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00ca_e0e0(const Vec3_s00ca_e0e0& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00ca_e0e0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00ca_e0e0 operator*(float s) const { return Vec3_s00ca_e0e0(*this) *= s; }
+};
+static inline Vec3_s00ca_e0e0 Normalize_s00ca_e0e0(const Vec3_s00ca_e0e0& v)
 {
-    float radius = pFlyer->GetGroundRadius(pos);
-    Vector3 dir = pos.Normalized();
-    Vector3 from = dir * (radius + 128.0f);
-    Vector3 to = dir * radius;
-    Vector3 hit;
-    if (SweepTest(pFlyer ? &pFlyer->mLocomotion : 0, from, to, &hit, 1)) {
-        float dist = hit.Length() + 5.0f;
-        return dir * dist;
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00ca_e0e0(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct Flyer_s00ca_e0e0 {
+    uint32_t pad00[0x34 / 4];
+    cLocomotiveObject mLocomotion;                         // +0x34
+    float GetGroundRadius(const Vec3_s00ca_e0e0& position);             // 0x00c9ffd0
+};
+bool SweepTest_s00ca_e0e0(cLocomotiveObject* pObject, const Vec3_s00ca_e0e0& from, const Vec3_s00ca_e0e0& to, Vec3_s00ca_e0e0* pHit, int flags);   // 0x00b53bc0
+static inline float Length_s00ca_e0e0(const Vec3_s00ca_e0e0& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+// @ 0x00cae0e0
+Vec3_s00ca_e0e0 ProjectToFlightSurface(const Vec3_s00ca_e0e0& position, Flyer_s00ca_e0e0* pFlyer)
+{
+    const float radius = pFlyer->GetGroundRadius(position);
+    const Vec3_s00ca_e0e0 up = Normalize_s00ca_e0e0(position);
+    const float height = radius + 128.0f;
+    const Vec3_s00ca_e0e0 from = up * height;
+    const Vec3_s00ca_e0e0 to = up * radius;
+    Vec3_s00ca_e0e0 hit;
+    if (SweepTest_s00ca_e0e0(pFlyer ? &pFlyer->mLocomotion : 0, from, to, &hit, 1)) {
+        const float distance = Length_s00ca_e0e0(hit) + 5.0f;
+        return up * distance;
     }
-    return to;
+    return up * radius;
 }
