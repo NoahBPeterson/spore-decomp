@@ -37,9 +37,8 @@ namespace Eapd {
 struct XInput {
     uint32_t    mGobj[10];     // +0x00  t_gobj/t_text header
     void*       mpOutlet;      // +0x28  outlet_new result
-    void*       mpP1;          // +0x2c
-    void*       mpP2;          // +0x30
-    void*       mpP3;          // +0x34
+    PgSymbol    mName;         // +0x2c  name of the parameter
+    int         mKind;         // +0x34  0 float, 1 symbol, 2 bang
     uint8_t     mbPaused;      // +0x38
     void*       mpIface;       // +0x3c  instance interface (vtbl +0x1c = Notify)
 };
@@ -169,7 +168,7 @@ void*     InstanceCreate(void* inst, PgSymbol sym, PgSymbol sym2, int kind,
 namespace EA {
 namespace Audio {
 namespace Eapd {
-static void* x_input_new_reg(void* iface, int kind, PgSymbol sym, void* a, void* b);      // 0x00a62ec0
+static void* x_input_new_reg(void* iface, int kind, PgSymbol sym, PgSymbol name);      // 0x00a62ec0
 }
 }
 }
@@ -183,42 +182,42 @@ void  input_bang(XInput* x);                                         // 0x00a62f
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* input_new_float_local(void* a, void* b);                       // 0x00a62f40
+void* input_new_float_local(PgSymbol name);                       // 0x00a62f40
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* input_new_symbol(void* a, void* b);                            // 0x00a62f80
+void* input_new_symbol(PgSymbol name);                            // 0x00a62f80
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* input_new_bang_local(void* a, void* b);                        // 0x00a62fc0
+void* input_new_bang_local(PgSymbol name);                        // 0x00a62fc0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* input_new_globalfloat(void* a, void* b);                       // 0x00a63000
+void* input_new_globalfloat(PgSymbol name);                       // 0x00a63000
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* input_new_globalsymbol(void* a, void* b);                      // 0x00a63030
+void* input_new_globalsymbol(PgSymbol name);                      // 0x00a63030
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void* input_new_globalevent(void* a, void* b);                       // 0x00a63060
+void* input_new_globalevent(PgSymbol name);                       // 0x00a63060
 }
 }
 }
@@ -282,20 +281,19 @@ PgSymbol  gSymbolSym2;          // 0x01675898
 
 // @ 0x00a62ec0
 namespace EA { namespace Audio { namespace Eapd {
-static void* x_input_new_reg(void* iface, int kind, PgSymbol sym, void* a, void* b)
+static void* x_input_new_reg(void* iface, int kind, PgSymbol sym, PgSymbol name)
 {
     XInput* x = (XInput*)pd_new(gpInputClass);
 
     if (x) {
         x->mpOutlet = outlet_new(x, sym);
-        x->mpP1 = a;
-        x->mpP2 = b;
-        x->mpP3 = (void*)kind;
+        x->mName = name;
+        x->mKind = kind;
         x->mbPaused = 0;
         x->mpIface = iface;
         if (!((XInputIface*)iface)->attach(x)) {
             EA::Audio::Eapd::pd_free((EA::Audio::Eapd::t_gobj*)x);
-            return 0;
+            x = 0;
         }
     }
     return x;
@@ -312,52 +310,52 @@ void input_bang(XInput* x)
 
 // @ 0x00a62f40
 namespace EA { namespace Audio { namespace Eapd {
-void* input_new_float_local(void* a, void* b)
+void* input_new_float_local(PgSymbol name)
 {
     EapdInstance* inst = (EapdInstance*)EA::Audio::Eapd::canvas_getcurrentinstance();
-    return x_input_new_reg(((EapdInstance_s00ff_5b80*)inst)->GetInputIface(), 0, gFloatSymbol, a, b);
+    return x_input_new_reg(((EapdInstance_s00ff_5b80*)inst)->GetInputIface(), 0, gFloatSymbol, name);
 }
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a62f80
 namespace EA { namespace Audio { namespace Eapd {
-void* input_new_symbol(void* a, void* b)
+void* input_new_symbol(PgSymbol name)
 {
     EapdInstance* inst = (EapdInstance*)EA::Audio::Eapd::canvas_getcurrentinstance();
-    return x_input_new_reg(((EapdInstance_s00ff_5b80*)inst)->GetInputIface(), 1, gSymbolSymbol, a, b);
+    return x_input_new_reg(((EapdInstance_s00ff_5b80*)inst)->GetInputIface(), 1, gSymbolSymbol, name);
 }
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a62fc0
 namespace EA { namespace Audio { namespace Eapd {
-void* input_new_bang_local(void* a, void* b)
+void* input_new_bang_local(PgSymbol name)
 {
     EapdInstance* inst = (EapdInstance*)EA::Audio::Eapd::canvas_getcurrentinstance();
-    return x_input_new_reg(((EapdInstance_s00ff_5b80*)inst)->GetInputIface(), 2, gBangSymbol, a, b);
+    return x_input_new_reg(((EapdInstance_s00ff_5b80*)inst)->GetInputIface(), 2, gBangSymbol, name);
 }
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a63000
 namespace EA { namespace Audio { namespace Eapd {
-void* input_new_globalfloat(void* a, void* b)
+void* input_new_globalfloat(PgSymbol name)
 {
-    return x_input_new_reg(FUN_00a67cf0(), 0, gFloatSymbol, a, b);
+    return x_input_new_reg(FUN_00a67cf0(), 0, gFloatSymbol, name);
 }
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a63030
 namespace EA { namespace Audio { namespace Eapd {
-void* input_new_globalsymbol(void* a, void* b)
+void* input_new_globalsymbol(PgSymbol name)
 {
-    return x_input_new_reg(FUN_00a67cf0(), 1, gSymbolSymbol, a, b);
+    return x_input_new_reg(FUN_00a67cf0(), 1, gSymbolSymbol, name);
 }
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a63060
 namespace EA { namespace Audio { namespace Eapd {
-void* input_new_globalevent(void* a, void* b)
+void* input_new_globalevent(PgSymbol name)
 {
-    return x_input_new_reg(FUN_00a67cf0(), 2, gBangSymbol, a, b);
+    return x_input_new_reg(FUN_00a67cf0(), 2, gBangSymbol, name);
 }
 }}}  // namespace EA::Audio::Eapd
 

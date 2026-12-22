@@ -1975,6 +1975,7 @@ struct creature_body_static_data_s009b_3e40 {
     float    f448[7];                  // +0x448
     uint8_t  b464;                     // +0x464
     uint8_t  pad465[3];
+    creature_body_static_data_s009b_3e40();                                                          // 0x009b3cd0
     creature_body_static_data_s009b_3e40& operator=(const creature_body_static_data_s009b_3e40& o);   // 0x009b3e40
 };
 }
@@ -3621,9 +3622,28 @@ Transform30& Transform30::operator=(const Transform30& src)
 }
 }  // namespace nSPCreatureAnim
 
+static __forceinline void Zero3(float* p) { p[0] = p[1] = p[2] = 0.0f; }
+static __forceinline void Identity(float* p) { p[0] = p[1] = p[2] = 0.0f; p[3] = 1.0f; }
+
+// creature_body_static_data's constructor: every vector starts at zero, both rotations at identity.
 // @ 0x009b3cd0
-void __fastcall FUN_009b3cd0(void* self)
-{ (void)self; }
+nSPCreatureAnim::creature_body_static_data_s009b_3e40::creature_body_static_data_s009b_3e40()
+{
+    Zero3(&f10c[0]);                       // rest_center
+    Identity(&f10c[3]);                    // rest_orientation_q
+    Identity(&f10c[7]);                    // rest_parent_rel_orientation_q
+    Zero3(&f10c[11]);                      // local_half_extents
+    Zero3(&f10c[14]);                      // local_original_r
+    memset(w150, 0, sizeof(w150));         // caps
+    Zero3(&f324[0]);
+    Zero3(&f324[3]);
+    Zero3(&f344[0]);
+    Zero3(&f344[3]);
+    Zero3(&f344[6]);
+    w380[0] = 0;
+    Zero3(&f448[0]);
+    Zero3(&f448[4]);
+}
 
 // @ 0x009b3e40
 nSPCreatureAnim::creature_body_static_data_s009b_3e40& nSPCreatureAnim::creature_body_static_data_s009b_3e40::operator=(const nSPCreatureAnim::creature_body_static_data_s009b_3e40& o)

@@ -113,23 +113,24 @@ void hkPulleyConstraintData::buildJacobian(const hkConstraintQueryIn &in, hkCons
     hkBeginConstraints(in, out, *(const int *)((const char *)&in + 0x44), 8);
 
     const float *mA = *(const float **)((const char *)&in + 0x30);
-    const float *mB = *(const float **)((const char *)&in + 0x34);
     float x, y, z;
 
     PulleyJacobianData d;
     x = *(const float *)(c + 0x20);
     y = *(const float *)(c + 0x24);
     z = *(const float *)(c + 0x28);
-    d.posA[0] = x * mA[0] + (y * mA[4] + z * mA[8]) + mA[0xc];
-    d.posA[1] = x * mA[1] + (y * mA[5] + z * mA[9]) + mA[0xd];
-    d.posA[2] = x * mA[2] + (y * mA[6] + z * mA[10]) + mA[0xe];
+    d.posA[0] = x * mA[0] + y * mA[4] + z * mA[8] + mA[0xc];
+    d.posA[1] = x * mA[1] + y * mA[5] + z * mA[9] + mA[0xd];
+    d.posA[2] = x * mA[2] + y * mA[6] + z * mA[10] + mA[0xe];
     d.posA[3] = 0.0f;
+
+    const float *mB = *(const float **)((const char *)&in + 0x34);
     x = *(const float *)(c + 0x30);
     y = *(const float *)(c + 0x34);
     z = *(const float *)(c + 0x38);
-    d.posB[0] = x * mB[0] + (y * mB[4] + z * mB[8]) + mB[0xc];
-    d.posB[1] = x * mB[1] + (y * mB[5] + z * mB[9]) + mB[0xd];
-    d.posB[2] = x * mB[2] + (y * mB[6] + z * mB[10]) + mB[0xe];
+    d.posB[0] = x * mB[0] + y * mB[4] + z * mB[8] + mB[0xc];
+    d.posB[1] = x * mB[1] + y * mB[5] + z * mB[9] + mB[0xd];
+    d.posB[2] = x * mB[2] + y * mB[6] + z * mB[10] + mB[0xe];
     d.posB[3] = 0.0f;
     d.p[0] = *(const int *)(c + 0x40);
     d.p[1] = *(const int *)(c + 0x44);

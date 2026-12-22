@@ -82,34 +82,17 @@ void __cdecl UnpackColor(uint32_t packed, float* out) {  float* __restrict p = o
   p[1] = ((float)((packed >> 0xa) & 0x7ff) * 0.00048875855f - 0.5f) * g_colorScale;
   p[2] = ((float)(packed & 0x3ff) * 0.0009784736f - 0.5f) * g_colorScale;}
 
+__forceinline float Clamp(float v, float lo, float hi) {
+  if (!(v > lo)) return lo;
+  if (v > hi) return hi;
+  return v;
+}
+
 // @ 0x009AC390  (pack 3 floats to a 10:11:11 value)
 void __cdecl PackColor(const float* in, uint32_t* out) {
-  float t = in[0] / g_colorScale + 0.5f;
-  if (t > 0.0f) {
-    if (t > 1.0f)
-      t = 1.0f;
-  } else {
-    t = 0.0f;
-  }
-  *out = (uint32_t)(int)(t * 2046.0f) << 0x15;
-
-  t = in[1] / g_colorScale + 0.5f;
-  if (t > 0.0f) {
-    if (t > 1.0f)
-      t = 1.0f;
-  } else {
-    t = 0.0f;
-  }
-  *out |= (uint32_t)(int)(t * 2046.0f) << 0xa;
-
-  t = in[2] / g_colorScale + 0.5f;
-  if (t > 0.0f) {
-    if (t > 1.0f)
-      t = 1.0f;
-  } else {
-    t = 0.0f;
-  }
-  *out |= (uint32_t)(int)(t * 1022.0f);
+  *out = SseTruncToInt(Clamp(in[0] / g_colorScale + 0.5f, 0.0f, 1.0f) * 2046.0f) << 21;
+  *out |= SseTruncToInt(Clamp(in[1] / g_colorScale + 0.5f, 0.0f, 1.0f) * 2046.0f) << 10;
+  *out |= SseTruncToInt(Clamp(in[2] / g_colorScale + 0.5f, 0.0f, 1.0f) * 1022.0f);
 }
 
 // @ 0x009AC460  (unpack 3 bytes to floats, then derive the 4th component)

@@ -21,6 +21,7 @@
 #include "SP/cModelManager.h"
 #include "SP/cViewer.h"
 #include "cSPBoundingBox.h"
+#include "sse_helpers.h"
 #include "cSPTransform.h"
 #include "cSPUILayeredObject.h"
 #include "cSPUILayout.h"
@@ -536,44 +537,102 @@ int __cdecl PointsDiffer(float* a, float* b)
     return 1;
 }
 
+// The viewport slot takes the bounding box of the window's four corners in screen coordinates.
+namespace port_0080d810 {
+struct Point {
+    float x, y;
+    Point() {}
+    Point(float fX, float fY) : x(fX), y(fY) {}
+    Point(const Point& other) : x(other.x), y(other.y) {}
+};
+struct Rect {
+    float mLeft, mTop, mRight, mBottom;
+    Rect(const Rect& other) : mLeft(other.mLeft), mTop(other.mTop), mRight(other.mRight), mBottom(other.mBottom) {}
+    float Width() const { return mRight - mLeft; }
+    float Height() const { return mBottom - mTop; }
+};
+struct IntRect {
+    int mLeft, mTop, mRight, mBottom;
+    void Set(int nLeft, int nTop, int nRight, int nBottom) { mLeft = nLeft; mTop = nTop; mRight = nRight; mBottom = nBottom; }
+};
+struct cSlotWindow {   // the two IWindow virtuals used here, with the point passed and returned by value
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual const Rect& GetPhysicalArea();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void vac();
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual Point WindowToScreen(Point point);
+};
+template <typename T> inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+template <typename T> inline const T& Max(const T& a, const T& b) { return a < b ? b : a; }
+}  // namespace port_0080d810
+
 // @ 0x0080d810
 int* CustomRenderer::AllocViewportSlot(ILayerWindow* win)
 {
-    uint32_t i = 0;
-    for (; i < 6; ++i)
-        if (mViewports[i].mInUse == 0) break;
-    if (i == 6) return 0;
-    mViewports[i].mInUse = 1;
-
-    const RectT<float>* r = win->GetPhysicalArea();
-    float w = SseSub(r->mRight, r->mLeft);
-    float h = SseSub(r->mBottom, r->mTop);
-
-    Vec2f p0, p1, p2, p3;
-    win->WindowToScreen(&p0, Vec2f(0.0f, 0.0f));
-    win->WindowToScreen(&p1, Vec2f(w, h));
-    win->WindowToScreen(&p2, Vec2f(w, 0.0f));
-    win->WindowToScreen(&p3, Vec2f(0.0f, h));
-
-    const float& maxY1 = p3.y > p2.y ? p3.y : p2.y;
-    const float& maxY2 = maxY1 > p1.y ? maxY1 : p1.y;
-    const float& maxY = maxY2 > p0.y ? maxY2 : p0.y;
-    const float& maxX1 = p3.x > p2.x ? p3.x : p2.x;
-    const float& maxX2 = maxX1 > p1.x ? maxX1 : p1.x;
-    const float& maxX = maxX2 > p0.x ? maxX2 : p0.x;
-    const float& minY1 = p2.y > p3.y ? p3.y : p2.y;
-    const float& minY2 = p1.y > minY1 ? minY1 : p1.y;
-    const float& minY = p0.y > minY2 ? minY2 : p0.y;
-    const float& minX1 = p2.x > p3.x ? p3.x : p2.x;
-    const float& minX2 = p1.x > minX1 ? minX1 : p1.x;
-    const float& minX = p0.x > minX2 ? minX2 : p0.x;
-
-    int* rect = mViewports[i].mRect;
-    rect[0] = minX;
-    rect[1] = minY;
-    rect[2] = maxX;
-    rect[3] = maxY;
-    return rect;
+    using namespace port_0080d810;
+    cSlotWindow* const pWindow = (cSlotWindow*)win;
+    for (uint32_t i = 0; i < 6; ++i) {
+        if (!mViewports[i].mInUse) {
+            mViewports[i].mInUse = 1;
+            const Rect area(pWindow->GetPhysicalArea());
+            const float fWidth = area.Width();
+            const float fHeight = area.Height();
+            const Point p0 = pWindow->WindowToScreen(Point(0.0f, 0.0f));
+            const Point p1 = pWindow->WindowToScreen(Point(fWidth, fHeight));
+            const Point p2 = pWindow->WindowToScreen(Point(fWidth, 0.0f));
+            const Point p3 = pWindow->WindowToScreen(Point(0.0f, fHeight));
+            ((IntRect*)mViewports[i].mRect)->Set(SseTruncToInt(Min(p0.x, Min(p1.x, Min(p2.x, p3.x)))),
+                                                 SseTruncToInt(Min(p0.y, Min(p1.y, Min(p2.y, p3.y)))),
+                                                 SseTruncToInt(Max(p0.x, Max(p1.x, Max(p2.x, p3.x)))),
+                                                 SseTruncToInt(Max(p0.y, Max(p1.y, Max(p2.y, p3.y)))));
+            return mViewports[i].mRect;
+        }
+    }
+    return 0;
 }
 
 // @ 0x0080da50

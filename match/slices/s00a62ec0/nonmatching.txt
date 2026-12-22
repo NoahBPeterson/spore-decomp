@@ -1,5 +1,4 @@
 # va  diff  reason
-00a62ec0   53  custom-register ABI: `iface` arrives in edi, sym/sym2/p4/p5 on the stack; cannot be expressed in plain C++ without naked asm [equiv UNSUPPORTED 0/400 valid, fault(read)] [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#1 esp]
 00a634a0  245  InputParseSymbols: large multi-branch parser; register allocation + local buffer scheduling differ [equiv UNSUPPORTED 2 unresolved references: _memcpy_f, _strchr_f]
 00a635d0   18  GetGroupSymbol: only the three global-symbol load ordering (eax/edx/ecx) differs [equiv UNSUPPORTED 0/400 valid, fault(read)] [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 memory]
 00a63c30   42  EapdMapBase::Init (map ctor): only the a3/a4/a5 argument load ordering differs [equiv PASS 400 valid, 100.0% cov]

@@ -1,0 +1,1 @@
+../src/game/Havok/hkBallAndSocketConstraintData.cpp  ?buildJacobian@hkBallAndSocketConstraintData@@UAEXABVhkConstraintQueryIn_s0109_8e50@@PAX@Z  01099330  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

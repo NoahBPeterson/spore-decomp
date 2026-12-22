@@ -684,38 +684,38 @@ void pipe_list(t_pipe* x, t_symbol s, int argc, t_atom* argv)
     x->x_lasttime = clock_getlogicaltime();
 }
 
+// Pd's outlet_float: sends f to every connected inlet (retail has it inlined here)
+static __forceinline void SendFloat(t_outlet* const o, const float f)
+{
+    if (++gOutletCount < 1000) {
+        for (t_outconnect* oc = o->o_connections; oc; oc = oc->oc_next)
+            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, f);
+    }
+    gOutletCount--;
+}
+
 // @ 0x00a5ff10
 void pipe_tick(t_pipe* x)
 {
-    t_hang* q = x->x_hang;
-    x->x_hang = q->h_next;
-    q->h_next = x->x_freehang;
-    int n = x->x_n - 1;
-    x->x_freehang = q;
-    for (; n >= 0; n--) {
-        t_atom* atom = &q->h_atoms[n];
-        int kind = atom->a_type;
-        if (kind == 1) {
-            float v = atom->a_w.w_float;
-            gOutletCount++;
-            if (gOutletCount < 1000) {
-                t_outlet* o = x->x_vec[n].p_outlet;
-                t_outconnect* oc = o->o_connections;
-                while (oc) {
-                    EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)oc->oc_to, v);
-                    oc = oc->oc_next;
-                }
-            }
-            gOutletCount--;
-            continue;
-        }
-        if (kind == 2) {
-            outlet_symbol(x->x_vec[n].p_outlet, atom->a_w.w_symbol);
+    t_hang* h = x->x_hang;
+    int i;
+    x->x_hang = h->h_next;
+    h->h_next = x->x_freehang;
+    x->x_freehang = h;
+    for (i = x->x_n - 1; i >= 0; i--) {
+        t_atom* ap = &h->h_atoms[i];
+        switch (ap->a_type) {
+        case 1:
+            SendFloat(x->x_vec[i].p_outlet, ap->a_w.w_float);
+            break;
+        case 2:
+            outlet_symbol(x->x_vec[i].p_outlet, ap->a_w.w_symbol);
+            break;
         }
     }
-    t_hang* head = x->x_hang;
-    if (head != 0)
-        clock_delay(x->x_clock, head->h_delay);
+    h = x->x_hang;
+    if (h)
+        clock_delay(x->x_clock, h->h_delay);
 }
 
 // @ 0x00a5fff0

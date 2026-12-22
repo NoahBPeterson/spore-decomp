@@ -1,0 +1,7 @@
+# 0x00ce3780: c2's choices that make cl 15.00 build retail's bytes from s00ce33b0.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?PLANNER_BABY_Tick@port_00ce3780@@YA_NPAUcTribePlannerContext@1@HHIHPAUcPlanKey@1@HM@Z t156 ecx
+scratch ?PLANNER_BABY_Tick@port_00ce3780@@YA_NPAUcTribePlannerContext@1@HHIHPAUcPlanKey@1@HM@Z t390 eax
+scratch ?PLANNER_BABY_Tick@port_00ce3780@@YA_NPAUcTribePlannerContext@1@HHIHPAUcPlanKey@1@HM@Z t391 eax
+order ?PLANNER_BABY_Tick@port_00ce3780@@YA_NPAUcTribePlannerContext@1@HHIHPAUcPlanKey@1@HM@Z 7 4 < 3
+order ?PLANNER_BABY_Tick@port_00ce3780@@YA_NPAUcTribePlannerContext@1@HHIHPAUcPlanKey@1@HM@Z 12 2 < 1

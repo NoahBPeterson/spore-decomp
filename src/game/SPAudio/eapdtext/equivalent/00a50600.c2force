@@ -1,0 +1,3 @@
+# 0x00a50600: c2's choices that make cl 15.00 build retail's bytes from eapdtext.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+order ?canvas_atom@Eapd@Audio@EA@@YAXPAUt_glist@123@HUt_symbol@123@HPAUt_atom@123@@Z 3 5 < 4

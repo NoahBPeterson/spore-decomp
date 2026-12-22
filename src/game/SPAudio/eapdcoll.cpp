@@ -286,7 +286,7 @@ t_class* gCollReadClass = 0;     // 0x1675610
 uint32_t gFloatSymbol = 0;       // 0x1675614
 t_class* gCollWriteClass = 0;    // 0x167561c
 extern uint32_t    gListSymbol2;       // 0x16758a0
-extern const char* gVguiA;             // 0x15543b0
+static const char* gAllocatorName = "EAPd";     // 0x015543b0
 
 static const char kAtomPoolName[] = "EAPd/CollectionAtomPool";
 static const char kMapName[] = "EAPd/CollectionMap";
@@ -634,7 +634,7 @@ NOINLINE bool CollRecv::Init(unsigned a, unsigned b, void* alloc)
 {
     mMaxA = a;
     mMaxB = b;
-    AllocVtableArg v(gVguiA);
+    AllocVtableArg v(gAllocatorName);
     bool ok = true;
     ok &= mPool.Init(b * 12, a, alloc, &v);
     ok &= mTable.Init(a, alloc, &v);

@@ -621,41 +621,59 @@ extern "C" void class_addfloat(void* x, float f) throw(...)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+static __forceinline bool SetBangMethod(t_class* c, void* fn)
+{
+    bool bOk = false;
+    if (fn) {
+        c->c_bangmethod = (void (*)(t_pd*))fn;
+        bOk = true;
+    }
+    return bOk;
+}
+
+static __forceinline bool SetFloatMethod(t_class* c, void* fn)
+{
+    bool bOk = false;
+    if (fn) {
+        c->c_floatmethod = (void (*)(t_pd*, float))fn;
+        bOk = true;
+    }
+    return bOk;
+}
+
+static __forceinline bool SetSymbolMethod(t_class* c, void* fn)
+{
+    bool bOk = false;
+    if (fn) {
+        c->c_symbolmethod = (void (*)(t_pd*, t_symbol))fn;
+        bOk = true;
+    }
+    return bOk;
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a48980 ?class_addcreator@Eapd@Audio@EA@@YA_NPAXUt_symbol@123@PBH@Z
 namespace EA { namespace Audio { namespace Eapd {
 bool class_addcreator(void* fn, t_symbol sel, const int* types)
 {
     t_class* c = pd_objectmaker;
-    char ok = 0;
+    bool bOk = false;
     if (c) {
-        if (sel.mHash == s_bang.mHash) {
-            ok = 0;
-            if (!fn)
-                return ok;
-            c->c_bangmethod = (void (*)(t_pd*))fn;
-            return 1;
-        }
-        if (sel.mHash == s_float.mHash) {
-            ok = 0;
-            if (!fn)
-                return ok;
-            c->c_floatmethod = (void (*)(t_pd*, float))fn;
-            return 1;
-        }
-        if (sel.mHash == s_symbol.mHash) {
-            ok = 0;
-            if (!fn)
-                return ok;
-            c->c_symbolmethod = (void (*)(t_pd*, t_symbol))fn;
-            return 1;
-        }
-        if (sel.mHash == s_list.mHash)
-            return class_addlist(c, fn);
-        if (sel.mHash == s_anything.mHash)
-            return class_addanything(c, fn);
-        return class_addmethod(c, fn, sel, types);
+        if (sel == s_bang)
+            bOk = SetBangMethod(c, fn);
+        else if (sel == s_float)
+            bOk = SetFloatMethod(c, fn);
+        else if (sel == s_symbol)
+            bOk = SetSymbolMethod(c, fn);
+        else if (sel == s_list)
+            bOk = class_addlist(c, fn);
+        else if (sel == s_anything)
+            bOk = class_addanything(c, fn);
+        else
+            bOk = class_addmethod(c, fn, sel, types);
     }
-    return ok != 0;
+    return bOk;
 }
 }}}  // namespace EA::Audio::Eapd
 

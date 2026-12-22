@@ -574,179 +574,207 @@ extern "C" void  __cdecl outlet_list(void* o, int a, int b, int n, void* list); 
 extern "C" void  __cdecl outlet_bang(void* o);                                       // 0x00a49da0
 } } }
 
-// ---- items of slice s00a3dbd0 begin (stand-ins for pixie_read) ----------------
-extern int DAT_0166eedc;          // 0x0166eedc "list" selector symbol
-extern int DAT_0166eee0;          // 0x0166eee0 "list" selector symbol
-extern float _DAT_01485378;       // 0x01485378  0.0f
-extern float _DAT_01485720;       // 0x01485720  1.0f
+// ---- types of pixie_read ------------------------------------------------------
+namespace port_00a3dbd0 {
 
-// eastl::basic_string<char,eastl::allocator> -> 0x10 bytes
-struct TeString_s00a3dbd0 {
-    char* mpBegin;      // +0x00
-    char* mpEnd;        // +0x04
-    char* mpCapacity;   // +0x08
-    int   mAlloc;       // +0x0c
-    void Assign(char* first, char* last);    // 0x00454cb0
-    void RangeInit(int n);                   // 0x00475ab0
-    TeString_s00a3dbd0() {}
-    TeString_s00a3dbd0(const TeString_s00a3dbd0& s) {
-        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
-        int n = (int)(s.mpEnd - s.mpBegin);
-        RangeInit(n + 1);
-        MemCopyRange(mpBegin, s.mpBegin, n);
-        mpEnd = mpBegin + n;
-        *mpEnd = 0;
-    }
-    ~TeString_s00a3dbd0() throw() {
-        char* p = mpBegin;
-        if (1 < (int)(mpCapacity - p) && p != 0) operator delete(p);
-    }
-};
+using EA::Audio::Eapd::t_symbol;
+using EA::Audio::Eapd::t_atom;
+using EA::Audio::Eapd::A_FLOAT;
+using EA::Audio::Eapd::A_SYMBOL;
 
-union tAtomValue_s00a3dbd0 { int i; float f; void* p; };
-struct Atom_s00a3dbd0 {           // 0xc
-    int a_type;
-    tAtomValue_s00a3dbd0 w0;
-    tAtomValue_s00a3dbd0 w1;
-};
+void __cdecl Deallocate(void* p) throw();                  // 0x00f47380  operator delete[]
 
-struct VecAtom_s00a3dbd0 {
-    Atom_s00a3dbd0* mpBegin;
-    Atom_s00a3dbd0* mpEnd;
-    Atom_s00a3dbd0* mpCapacity;
-    int   mA1;
-    int   mA2;
-    void  DoInsertValue(Atom_s00a3dbd0* pos, const Atom_s00a3dbd0* value);   // 0x00a3d6e0
-    Atom_s00a3dbd0* erase(Atom_s00a3dbd0* first, Atom_s00a3dbd0* last);      // 0x009e0480
-    void  resize(int n);                                                    // 0x00a6f010
-    ~VecAtom_s00a3dbd0() throw();                                           // 0x007a41a0
-    void push_back(const Atom_s00a3dbd0& value) {
-        Atom_s00a3dbd0* e = mpEnd;
-        if (e < mpCapacity) {
-            mpEnd = e + 1;
-            *e = value;
-            return;
-        }
-        Atom_s00a3dbd0 tmp = value;
-        DoInsertValue(e, &tmp);
+template <typename T> inline const T& Max(const T& a, const T& b) { return a < b ? b : a; }
+
+struct AtomVector {               // eastl::vector<t_atom>
+    t_atom* mpBegin;              // +0x00
+    t_atom* mpEnd;                // +0x04
+    t_atom* mpCapacity;           // +0x08
+    int     mAllocator[2];        // +0x0c
+
+    AtomVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~AtomVector() { DoFree(mpBegin); }
+    t_atom* begin() const { return mpBegin; }
+    t_atom* end() const { return mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void clear() { erase(mpBegin, mpEnd); }
+    t_atom* erase(t_atom* pFirst, t_atom* pLast);          // 0x009e0480
+    void resize(unsigned nCount);                          // 0x00a6f010
+    static void DoFree(void* p)
+    {
+        if (p && ((int*)p)[-1])
+            Deallocate(p);
     }
 };
 
-struct tItem_s00a3dbd0 {          // 0x20
-    uint32_t a, b, c;
-    VecAtom_s00a3dbd0 v;          // +0x0c
+struct Item {                     // 0x20
+    int        mKey[3];           // +0x00
+    AtomVector mAtoms;            // +0x0c
 };
 
-struct VecTItem_s00a3dbd0 {
-    tItem_s00a3dbd0* mpBegin;
-    tItem_s00a3dbd0* mpEnd;
-    tItem_s00a3dbd0* mpCapacity;
-    int mA1;
-    int mA2;
+struct ItemVector {               // eastl::vector<Item>
+    Item* mpBegin;                // +0x00
+    Item* mpEnd;                  // +0x04
+    Item* mpCapacity;             // +0x08
+    int   mAllocator[2];          // +0x0c
+
+    Item* begin() { return mpBegin; }
+    Item* end() { return mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
 };
 
-struct PixieSlot_s00a3dbd0 {      // 0x28
-    VecTItem_s00a3dbd0 mItems;    // +0x00
-    int      mNumber;             // +0x14
-    TeString_s00a3dbd0 mName;     // +0x18
+struct Slot {                     // 0x28
+    ItemVector mItems;            // +0x00
+    int        mNumber;           // +0x14
+    char       mName[16];         // +0x18  eastl::string
 };
 
-struct Pixie_s00a3dbd0 {          // 0x34
-    int mKey0, mKey1, mKey2;
-    void* mpObject;
-    TeString_s00a3dbd0 mResourceName;
-    VecTItem_s00a3dbd0 mSlots;
-    PixieSlot_s00a3dbd0* FindByIndex(int key);   // 0x00a3d430
-    PixieSlot_s00a3dbd0* FindByName(int key);    // 0x00a3d480
-};
-// ---- items of slice s00a3dbd0 end
+bool __cdecl StringEquals(const void* pString, const char* pText);   // 0x00555020
 
+struct Pixie {
+    char  mPad00[0x20];
+    Slot* mpSlotsBegin;           // +0x20
+    Slot* mpSlotsEnd;             // +0x24
+
+    __declspec(noinline) Slot* FindByIndex(int nIndex);                // 0x00a3d430
+    __declspec(noinline) Slot* FindByName(const char* pName);          // 0x00a3d480
+};
+
+// Both bodies are visible here (their matched copies are in _at_00a30000.cpp): the caller keeps the rounded
+// index in xmm1 across the lookup, which is only possible when the compiler sees that the callee leaves it alone.
+Slot* Pixie::FindByIndex(int nIndex)
+{
+    for (Slot *it = mpSlotsBegin, *itEnd = mpSlotsEnd; it != itEnd; ++it)
+        if (it->mNumber == nIndex)
+            return it;
+    return 0;
+}
+
+Slot* Pixie::FindByName(const char* pName)
+{
+    for (Slot *it = mpSlotsBegin, *itEnd = mpSlotsEnd; it != itEnd; ++it)
+        if (StringEquals(it->mName, pName))
+            return it;
+    return 0;
+}
+
+struct PixieObject {
+    char   mPad00[0x28];          // +0x00  t_object
+    Pixie* mpPixie;               // +0x28
+    void*  mpListOutlet;          // +0x2c
+    void*  mpBangOutlet;          // +0x30
+};
+
+extern t_symbol gListSymbol;                               // 0x0166eedc  "list"
+void __cdecl outlet_list(void* pOutlet, t_symbol selector, int nCount, t_atom* pAtoms);   // 0x00a49e40
+void __cdecl outlet_bang(void* pOutlet);                   // 0x00a49da0
+
+}  // namespace port_00a3dbd0
+
+// "read" message: one or two slots (by index or by name) and a blend factor. Sends every item of the slot as a
+// list, blended with the second slot's items when there is one, then a bang.
 // @ 0x00a3dbd0
-void pixie_read(int self, int sym, int b, int argc, int* argv) {
-    (void)sym; (void)b;
-    if (argc < 1 || argc == 2) return;
-    if (argv[0] != 1 && argv[0] != 2) return;
-    if (argc > 1) {
-        if ((argv[3] != 1 && argv[3] != 2) || argv[6] != 1) return;
-    }
-    Pixie_s00a3dbd0* px = *(Pixie_s00a3dbd0**)(self + 0x28);
-    PixieSlot_s00a3dbd0* slotA = 0;
-    PixieSlot_s00a3dbd0* slotB = 0;
-    float frac = 0.0f;
-    if (argv[0] == 1) {
-        float a = *(float*)&argv[1];
-        float fl = (float)floor((double)a);
-        slotA = px->FindByIndex((int)fl);
-        if (fl != a) {
-            frac = a - fl;
-            slotB = px->FindByIndex((int)fl + 1);
-        }
-    } else {
-        slotA = px->FindByName(argv[2]);
-    }
-    if (argc > 1 && slotB == 0 && frac == _DAT_01485378) {
-        if (argv[3] == 1) {
-            slotB = px->FindByIndex((int)(float)floor((double)*(float*)&argv[4]));
-        } else {
-            slotB = px->FindByName(argv[5]);
-        }
-        frac = *(float*)&argv[7];
-    }
-    if (slotA == 0 && slotB == 0) return;
-    if (slotA != 0 && slotB != 0) {
-        if (frac == _DAT_01485378) {
-            slotB = 0;
-        } else if (frac == _DAT_01485720) {
-            slotA = slotB;
-            slotB = 0;
-        }
-    }
-    if (slotA == 0) {
-        EA::Audio::Eapd::outlet_bang(*(void**)(self + 0x30));
+void __cdecl pixie_read(port_00a3dbd0::PixieObject* pSelf, EA::Audio::Eapd::t_symbol, int argc,
+                        EA::Audio::Eapd::t_atom* argv)
+{
+    using namespace port_00a3dbd0;
+
+    if (argc < 1 || argc == 2)
         return;
+    if (argv[0].a_type != A_SYMBOL && argv[0].a_type != A_FLOAT)
+        return;
+    if (argc > 1) {
+        if (argv[1].a_type != A_SYMBOL && argv[1].a_type != A_FLOAT)
+            return;
+        if (argv[2].a_type != A_FLOAT)
+            return;
     }
-    if (slotB == 0) {
-        for (tItem_s00a3dbd0* it = slotA->mItems.mpBegin; it != slotA->mItems.mpEnd; ++it) {
-            EA::Audio::Eapd::outlet_list(*(void**)(self + 0x2c), DAT_0166eedc, DAT_0166eee0,
-                                         (int)(it->v.mpEnd - it->v.mpBegin), it->v.mpBegin);
+
+    Slot* pSlotA = 0;
+    Slot* pSlotB = 0;
+    float fBlend = 0.0f;
+    switch (argv[0].a_type) {
+    case A_FLOAT: {
+        // a fractional index blends the two neighbouring slots
+        const float fFloor = floorf(argv[0].a_w.w_float);
+        pSlotA = pSelf->mpPixie->FindByIndex((int)fFloor);
+        if (fFloor != argv[0].a_w.w_float) {
+            fBlend = argv[0].a_w.w_float - fFloor;
+            pSlotB = pSelf->mpPixie->FindByIndex((int)fFloor + 1);
         }
-    } else {
-        int nA = (int)(slotA->mItems.mpEnd - slotA->mItems.mpBegin);
-        int nB = (int)(slotB->mItems.mpEnd - slotB->mItems.mpBegin);
-        if (nA != nB) return;
-        VecAtom_s00a3dbd0 out;
-        out.mpBegin = 0; out.mpEnd = 0; out.mpCapacity = 0;
-        tItem_s00a3dbd0* bIt = slotB->mItems.mpBegin;
-        for (tItem_s00a3dbd0* aIt = slotA->mItems.mpBegin; aIt != slotA->mItems.mpEnd; ++aIt, ++bIt) {
-            int nAtomsA = (int)(aIt->v.mpEnd - aIt->v.mpBegin);
-            int nAtomsB = (int)(bIt->v.mpEnd - bIt->v.mpBegin);
-            if (nAtomsA != nAtomsB) {
-                out.~VecAtom_s00a3dbd0();
+        break;
+    }
+    case A_SYMBOL: {
+        const char* pName = argv[0].a_w.w_symbol.mpName;
+        pSlotA = pSelf->mpPixie->FindByName(pName);
+        break;
+    }
+    }
+
+    if (argc > 1 && !pSlotB && fBlend == 0.0f) {
+        switch (argv[1].a_type) {
+        case A_FLOAT:
+            pSlotB = pSelf->mpPixie->FindByIndex((int)floorf(argv[1].a_w.w_float));
+            break;
+        case A_SYMBOL: {
+            const char* pName = argv[1].a_w.w_symbol.mpName;
+            pSlotB = pSelf->mpPixie->FindByName(pName);
+            break;
+        }
+        }
+        fBlend = argv[2].a_w.w_float;
+    }
+
+    if (!pSlotA && !pSlotB)
+        return;
+    if (pSlotA && pSlotB) {
+        if (fBlend == 0.0f)
+            pSlotB = 0;
+        else if (fBlend == 1.0f) {
+            pSlotA = pSlotB;
+            pSlotB = 0;
+        }
+    }
+
+    if (pSlotA) {
+        if (!pSlotB) {
+            for (Item *it = pSlotA->mItems.begin(), *itEnd = pSlotA->mItems.end(); it != itEnd; ++it)
+                outlet_list(pSelf->mpListOutlet, gListSymbol, it->mAtoms.size(), it->mAtoms.begin());
+        } else {
+            const int nItemsA = pSlotA->mItems.size();
+            const int nItemsB = pSlotB->mItems.size();
+            if (nItemsA != nItemsB)
                 return;
-            }
-            out.erase(out.mpBegin, out.mpEnd);
-            int cnt = nAtomsA > 2 ? nAtomsA : 2;
-            out.resize(cnt);
-            Atom_s00a3dbd0* o = out.mpBegin;
-            Atom_s00a3dbd0* pa = aIt->v.mpBegin;
-            Atom_s00a3dbd0* pb = bIt->v.mpBegin;
-            for (; pa != aIt->v.mpEnd; ++pa, ++pb, ++o) {
-                if (pa->a_type != pb->a_type) {
-                    out.~VecAtom_s00a3dbd0();
+
+            AtomVector atoms;
+            Item* itB = pSlotB->mItems.begin();
+            for (Item *itA = pSlotA->mItems.begin(), *itAEnd = pSlotA->mItems.end(); itA != itAEnd; ++itA, ++itB) {
+                int nCount = itA->mAtoms.size();
+                const int nCountB = itB->mAtoms.size();
+                if (nCount != nCountB)
                     return;
+                atoms.clear();
+                nCount = Max(2, nCount);
+                atoms.resize(nCount);
+
+                const t_atom* pAtomB = itB->mAtoms.begin();
+                t_atom* pOut = atoms.begin();
+                for (t_atom *pAtomA = itA->mAtoms.begin(), *pEnd = itA->mAtoms.end(); pAtomA != pEnd;
+                     ++pAtomA, ++pAtomB, ++pOut) {
+                    if (pAtomA->a_type != pAtomB->a_type)
+                        return;
+                    *pOut = *pAtomA;
+                    if (pAtomA->a_type == A_FLOAT) {
+                        const float fA = pAtomA->a_w.w_float;
+                        const float fB = pAtomB->a_w.w_float;
+                        pOut->a_w.w_float = fA + (fB - fA) * fBlend;
+                    }
                 }
-                o->a_type = pa->a_type;
-                o->w0 = pa->w0;
-                o->w1 = pa->w1;
-                if (pa->a_type == 1)
-                    o->w0.f = pa->w0.f + (pb->w0.f - pa->w0.f) * frac;
+                outlet_list(pSelf->mpListOutlet, gListSymbol, nCount, atoms.begin());
             }
-            EA::Audio::Eapd::outlet_list(*(void**)(self + 0x2c), DAT_0166eedc, DAT_0166eee0,
-                                         cnt, out.mpBegin);
         }
-        out.~VecAtom_s00a3dbd0();
     }
-    EA::Audio::Eapd::outlet_bang(*(void**)(self + 0x30));
+    outlet_bang(pSelf->mpBangOutlet);
 }
 
 // @ 0x00a3dfa0

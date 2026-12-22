@@ -1,1 +1,0 @@
-00a51510  243  register assignment (b/vec) and canvas_objtext is a register-convention static (edi=b)
