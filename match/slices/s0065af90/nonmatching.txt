@@ -1,2 +1,1 @@
 0065b530  101  CharTypeStringRSearch: complete; cdecl param register assignment differs
-0065af90  293  complete SiblingWin::FUN_0065af90 (set m17; v3c key compare vs g_key_1526560; when active+match grow the layer vector via FUN_0065aed0 and build a new layout object, else tear down mpLayout — both halves present); equiv UNSUPPORTED (3 unresolved local refs v3c/v40/v38); not byte-exact (reg-alloc jl/jg + store scheduling only; 408 vs 407)

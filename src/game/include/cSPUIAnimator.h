@@ -53,7 +53,7 @@ class cSPUIAnimator {
    public:  // data (retail offsets)
     ActionFunc mActionFunc;                                      // 0x004 relaid
     cSPUIAnimator::cAnimationTimer mTimer;                       // 0x008 relaid
-    char mData[112];                                             // 0x010 relaid
+    unsigned int mData[28];                                      // 0x010 relaid
   };
   // sizeof(cAnimation) expected 0x80 (unverified)
 

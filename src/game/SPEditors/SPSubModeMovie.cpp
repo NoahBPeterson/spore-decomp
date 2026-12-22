@@ -271,7 +271,12 @@ public:
     T* mpEnd;
     T* mpCapacity;
     Allocator mAllocator;
-    basic_string_s0063_ba50() : mpBegin(EmptyStr<T>::Get()), mpEnd(EmptyStr<T>::Get()), mpCapacity(EmptyStr<T>::Get() + 1) {}
+    __forceinline basic_string_s0063_ba50()   // reads mpBegin back, as EASTL does: cl unrolls the array constructor only for a loop that loads
+    {
+        mpBegin = EmptyStr<T>::Get();
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
     ~basic_string_s0063_ba50() { DeallocateSelf(); }
     const T* c_str() const { return mpBegin; }
     void DeallocateSelf()
