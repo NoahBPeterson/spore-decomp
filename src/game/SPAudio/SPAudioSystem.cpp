@@ -1596,21 +1596,27 @@ struct SymData {
     uint16_t  mLength;     // +0x12
 };
 
-struct AudioListNode {
+struct AudioListLink {
+    AudioListLink* mpNext;
+    AudioListLink* mpPrev;
+};
+
+struct AudioListBase {
     virtual void vs0(); virtual void vs1(); virtual void vs2(); virtual void vs3();
     virtual void vs4(); virtual void vs5(); virtual void vs6(); virtual void vs7();
     virtual bool Vfn8(uint32_t a, uint32_t b);             // vtable +0x20
     virtual void vs9(); virtual void vs10(); virtual void vs11(); virtual void vs12();
     virtual void vs13(); virtual void vs14(); virtual void vs15(); virtual void vs16();
     virtual uint32_t Vfn17();                              // vtable +0x44
+    char            pad04[0x10 - 4];                       // +0x4..+0xf
+};
+
+struct AudioListNode : AudioListBase, AudioListLink {      // link at +0x10
     bool     Predicate();                                  // 0x00ef6410, thiscall
     float    ReadValueA();                                 // 0x00a1af70
     uint32_t ReadValueB();                                 // 0x00a1ad80
     uint32_t ReadValueC();                                 // 0x00a1ad90
     float    ReadValueD();                                 // 0x00a1adb0
-    char            pad04[0x10 - 4];                       // +0x4..+0xf
-    AudioListNode*  mpListEnd;                             // +0x10
-    AudioListNode*  mpNext;                                // +0x14
 };
 
 struct AudioPrimitive {
@@ -1749,8 +1755,8 @@ struct cSystemTuning {                          // SP::Audio::cSystem
     uint32_t mTableIdx23ec;                     // +0x23ec
     char   pad23f0[0x119bb8 - 0x23f0];
     PrimHashTable mGlyphHash119bb8;             // +0x119bb8
-    char   pad119bc4[0x157428 - 0x119bc4];
-    AudioListNode mList157428;                  // +0x157428
+    char   pad119bc4[0x157438 - 0x119bc4];
+    AudioListLink mSounds;                      // +0x157438
     char   pad157440[0x157c60 - 0x157440];
     AudioListNode mObj157c60;                   // +0x157c60
     char   pad157c78[0x158f48 - 0x157c78];
@@ -1902,43 +1908,47 @@ void SP::cSystemTuning::NotifyTimeChange(float a, float b) {
     FUN_00a32f20(a, b);
 }
 
+namespace SP {
+// The object that holds a list link, or null for a null link
+static __forceinline AudioListNode* ToNode(AudioListLink* p) { return static_cast<AudioListNode*>(p); }
+}
+
 // @ 0x00a43190
 bool SP::cSystemTuning::SelectAudioObject(SelectParams* sel, void** out) {
-    if (out == 0) return false;
-    float best = 0.0f;
+    if (!out)
+        return false;
+    float best = 0;
     float cur = sel->m10;
     AudioListNode* found = 0;
-    AudioListNode* node = &mList157428;
-    AudioListNode* end = mList157428.mpListEnd;
-    if (node != end) {
-        do {
-            node = node->mpNext;
-            if (node->Predicate()) continue;
-            if (node->Vfn8(0xffffffff, 0)) continue;
-            if (node->ReadValueA() > sel->m10) continue;
-            if (sel->m24 == 0xee8347b0 && node->Vfn17() == sel->m14) continue;
-            if (!(sel->m28 < sel->m2c) && node->Vfn17() != sel->m14) continue;
-            if (!(sel->m34 < sel->m38) && node->ReadValueB() != sel->m30) continue;
-            if (!(sel->m40 < sel->m44) && node->ReadValueC() != sel->m3c) continue;
-            float f = node->ReadValueD();
-            if (f < best) {
-                if (cur <= node->ReadValueA()) continue;
-            } else {
-                if (cur < node->ReadValueA()) {
-                    if (cur <= node->ReadValueA()) continue;
-                }
-            }
+    AudioListNode* node = ToNode(&mSounds);
+    AudioListNode* const first = ToNode(mSounds.mpNext);
+    while (node != first) {
+        node = ToNode(node->mpPrev);
+        if (node->Predicate())
+            continue;
+        if (node->Vfn8(0xffffffff, 0))
+            continue;
+        if (node->ReadValueA() > sel->m10)
+            continue;
+        if (sel->m24 == 0xee8347b0 && node->Vfn17() == sel->m14)
+            continue;
+        if (sel->m28 >= sel->m2c && node->Vfn17() != sel->m14)
+            continue;
+        if (sel->m34 >= sel->m38 && node->ReadValueB() != sel->m30)
+            continue;
+        if (sel->m40 >= sel->m44 && node->ReadValueC() != sel->m3c)
+            continue;
+        if ((node->ReadValueD() >= best && node->ReadValueA() <= cur) || node->ReadValueA() < cur) {
             best = node->ReadValueD();
             cur = node->ReadValueA();
             found = node;
-        } while (node != end);
+        }
     }
-    if (found != 0) {
-        *out = found;
-        found->vs0();
-        return true;
-    }
-    return false;
+    if (!found)
+        return false;
+    *out = found;
+    found->vs0();
+    return true;
 }
 
 // @ 0x00a43300
