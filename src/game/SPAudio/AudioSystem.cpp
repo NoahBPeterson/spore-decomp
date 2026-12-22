@@ -4638,7 +4638,7 @@ struct IMixable
 };
 struct SecondaryBase
 {
-	virtual void Secondary0();
+	virtual void Tick(u32, u32);                      // overridden by Submix
 };
 struct ConstructorParams
 {
@@ -12462,45 +12462,48 @@ Submix_s00a2_f660::Submix_s00a2_f660()
 {
 }
 
+// The primitives of a submix (eastl's fixed hash map: id to counted primitive), as Tick walks them.
+struct TickPrimitive_00a2fac0 {
+	virtual void AddRef();
+	virtual void Release();
+	virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+	virtual float GetValue();                          // +0x1c
+	virtual bool HasChanged(int channel);              // +0x20
+};
+struct TickPrimitiveRef_00a2fac0 {
+	TickPrimitive_00a2fac0* mpObject;
+	TickPrimitiveRef_00a2fac0(const TickPrimitiveRef_00a2fac0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+	~TickPrimitiveRef_00a2fac0() { if (mpObject) mpObject->Release(); }
+};
+struct TickPrimitives_00a2fac0 {
+	struct value_type { u32 first; TickPrimitiveRef_00a2fac0 second;
+		value_type(const value_type& x) : first(x.first), second(x.second) {} };
+	struct node_type { value_type mValue; node_type* mpNext; };
+	struct iterator_base { node_type* mpNode; node_type** mpBucket;
+		iterator_base(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
+		void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+		void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; } };
+	struct iterator : iterator_base {
+		explicit iterator(node_type** b) : iterator_base(*b, b) {}
+		iterator(const iterator& x) : iterator_base(x.mpNode, x.mpBucket) {} };
+	int mFunctors; node_type** mpBucketArray; u32 mnBucketCount;
+	iterator begin() { iterator i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+	iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+};
+struct TickVoices_00a2fac0 { bool SetProperty(u32 id, float value); };   // 0x00a33ee0
+
 // @ 0x00a2fac0
 void Submix_s00a2_f660::Tick(u32, u32)
 {
-	if (mParams.mStampByte != 0 && gAudioSystem->SomeCheck(mParams.mFlag2) != 0) {
-		mParams.mFlag2 = 0;
-		mParams.mStampByte = 0;
+	if (mParams.mFlag4 && gAudioSystem->SomeCheck(mParams.mStamp)) {
+		mParams.mStamp = 0;
+		mParams.mFlag4 = 0;
 		mVoiceContainer.Destroy();
 	}
-
-	IPrimitiveNode** pBucket = (IPrimitiveNode**)mPrimitives.mpBucketArray;
-	IPrimitiveNode* pNode = *pBucket;
-	if (pNode == 0) {
-		do {
-			++pBucket;
-			pNode = *pBucket;
-		} while (pNode == 0);
-	}
-
-	IPrimitiveNode* const pEnd =
-		*(IPrimitiveNode**)((char*)mPrimitives.mpBucketArray + mPrimitives.mnBucketCount * 4);
-
-	while (pNode != pEnd) {
-		IPrimitive* const pPrim = pNode->mpValue;
-		const u32 nId = pNode->mKey;
-		if (pPrim != 0)
-			(*(void(__thiscall**)(IPrimitive*))(*(char**)pPrim + 0x00))(pPrim);
-
-		if ((*(u8(__thiscall**)(IPrimitive*, u32))(*(char**)pPrim + 0x20))(pPrim, 0) != 0) {
-			const float fVal = (float)(*(double(__thiscall**)(IPrimitive*))(*(char**)pPrim + 0x1c))(pPrim);
-			u32 v; *(float*)&v = fVal;
-			mVoiceContainer.SetProperty(nId, v);
-		}
-		(*(void(__thiscall**)(IPrimitive*))(*(char**)pPrim + 0x04))(pPrim);
-
-		pNode = pNode->mpNext;
-		while (pNode == 0) {
-			++pBucket;
-			pNode = *pBucket;
-		}
+	for (TickPrimitives_00a2fac0::iterator it = ((TickPrimitives_00a2fac0*)&mPrimitives)->begin(), itEnd = ((TickPrimitives_00a2fac0*)&mPrimitives)->end(); it.mpNode != itEnd.mpNode; it.increment()) {
+		const TickPrimitives_00a2fac0::value_type entry(it.mpNode->mValue);
+		if (entry.second.mpObject->HasChanged(0))
+			((TickVoices_00a2fac0*)&mVoiceContainer)->SetProperty(entry.first, entry.second.mpObject->GetValue());
 	}
 }
 
