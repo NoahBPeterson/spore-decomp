@@ -42,3 +42,4 @@
 ../src/game/SPAudio/eapdtext.cpp  ?FUN_00a4f7e0@@YAXPAX0000@Z  00a4f7e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtext.cpp  _FUN_00a4f840  00a4f840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdtext.cpp  ?text_click@Eapd@Audio@EA@@YAHPAUt_text@123@PAUt_glist@123@HHHHHH@Z  00a50cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdtext.cpp  ?text_getrect@Eapd@Audio@EA@@YAXPAUt_text@123@PAUt_glist@123@PAH222@Z  00a50ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

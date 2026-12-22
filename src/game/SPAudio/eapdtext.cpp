@@ -1090,47 +1090,41 @@ void gatom_properties(t_gatom* x)
     gfxstub_new(x, x, buf);
 }
 
+static __forceinline int MaxInt(int a, int b) { return a > b ? a : b; }
+
 // @ 0x00a50ae0
-void text_getrect(t_text* x, t_glist* glist, int* x1, int* y1, int* x2, int* y2)
+void text_getrect(t_text* x, t_glist* glist, int* xp1, int* yp1, int* xp2, int* yp2)
 {
-    int width, height;
-    unsigned type = x->te_type;
-    int isComment = (type == T_TEXT);
-    if (type == T_ATOM && x->te_width > 0) {
+    int width, height, iscomment = (x->te_type == T_TEXT);
+    float x1, y1, x2, y2;
+
+    if (x->te_type == T_ATOM && x->te_width > 0) {
+        // number boxes know their size in advance
         int font = canvas_gettext(glist);
-        int fontWidth = sys_fontwidth(font);
-        int fontHeight = sys_fontheight(font);
-        int nchars = x->te_width;
-        if (nchars <= 0)
-            nchars = 6;
-        width = nchars * fontWidth + 2;
-        height = fontHeight + 1;
+        int fontwidth = sys_fontwidth(font), fontheight = sys_fontheight(font);
+        width = (x->te_width > 0 ? x->te_width : 6) * fontwidth + 2;
+        height = fontheight + 1;
+    } else if (glist->gl_editor && glist->gl_editor->e_rtext) {
+        t_rtext* y = glist_findrtext_00a4efb0(glist, x);
+        width = rtext_width(y);
+        height = rtext_height(y) - (iscomment << 1);
+        // wide enough for the inlets and outlets
+        int minIn = EA::Audio::Eapd::obj_ninlets((EA::Audio::Eapd::t_object*)x) * 14 - 7;
+        int minOut = obj_noutlets(x) * 14 - 7;
+        width = MaxInt(width, minIn);
+        width = MaxInt(width, minOut);
+    } else {
+        width = height = 10;
     }
-    else if (glist->gl_editor == 0 || glist->gl_editor->e_rtext == 0) {
-        width = 10;
-        height = 10;
-    }
-    else {
-        t_rtext* r = glist_findrtext_00a4efb0(glist, x);
-        width = rtext_width(r);
-        height = rtext_height(r) - isComment * 2;
-        int nin = EA::Audio::Eapd::obj_ninlets((EA::Audio::Eapd::t_object*)x);
-        int minInWidth = nin * 14 - 7;
-        int nout = obj_noutlets(x);
-        int minOutWidth = nout * 14 - 7;
-        if (width <= minInWidth)
-            width = minInWidth;
-        if (width <= minOutWidth)
-            width = minOutWidth;
-    }
-    int px = text_xpix(x, glist);
-    int py = text_ypix(x, glist);
-    float fx = (float)px;
-    float fy = (float)py;
-    *x1 = (int)fx;
-    *y1 = (int)((float)isComment + fy);
-    *x2 = (int)((float)width + fx);
-    *y2 = (int)((float)height + fy);
+    x1 = text_xpix(x, glist);
+    y1 = text_ypix(x, glist);
+    x2 = x1 + width;
+    y2 = y1 + height;
+    y1 += iscomment;
+    *xp1 = x1;
+    *yp1 = y1;
+    *xp2 = x2;
+    *yp2 = y2;
 }
 
 // @ 0x00a50c20
