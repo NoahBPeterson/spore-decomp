@@ -4542,19 +4542,23 @@ bool cYouTubeVideoURLTransaction_s0061_8150::ConstructRequest(void** ppRequest)
   if (body) {
     AsyncRequest* async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
     ((EA::IO::GraphicsFactoryAsyncRequest*)async)->SetProperty(1, 1.0f);
-    if (body->AddField("locale", mLocale.mpBegin) &&
-        body->AddField("myEmail", mMyEmailAddress.mpBegin) &&
-        body->AddField("destEmail", mDestinationEmailAddress.mpBegin) &&
-        body->AddField("msgTxt", mMessageText.mpBegin)) {
-      string8_s0061_8150 url;
-      MapLookup((unsigned)&gYouTubeEmailURL, (String8*)&url);
-      ReqPtr req;
-      if (CreateHTTPPostRequest(url.mpBegin, body.mpObject, async, &req)) {
-        _InterlockedExchangeAdd(&req.mpObject->mRefCount, 1);
-        req.mpObject->mCallbackVtbl = 0x015206f0;
-        *ppRequest = req.mpObject;
-        return true;
-      }
+    const char* const s0 = mLocale.mpBegin;
+    if (!body->AddField("locale", s0)) return false;
+    const char* const s1 = mMyEmailAddress.mpBegin;
+    if (!body->AddField("myEmail", s1)) return false;
+    const char* const s2 = mDestinationEmailAddress.mpBegin;
+    if (!body->AddField("destEmail", s2)) return false;
+    const char* const s3 = mMessageText.mpBegin;
+    if (!body->AddField("msgTxt", s3)) return false;
+    string8_s0061_8150 url;
+    MapLookup(0x56cded4, (String8*)&url);
+    const char* const urlStr = url.mpBegin;
+    ReqPtr req;
+    if (CreateHTTPPostRequest(urlStr, body.mpObject, async, &req)) {
+      _InterlockedIncrement(&req.mpObject->mRefCount);
+      req.mpObject->mCallbackVtbl = (uint32_t)kVtbl15206f0;
+      *ppRequest = req.mpObject;
+      return true;
     }
   }
   return false;
