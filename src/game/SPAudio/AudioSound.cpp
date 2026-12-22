@@ -33,6 +33,7 @@ struct RetailFxPrimitive_s00fc_cdd0 {  // defined in SPMovie/SmallFunctions.cpp
     void SetKey(int);  // 0x00fccdd0
 };
 void operator delete[](void*);  // 0x00f47380
+void* __cdecl operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 struct PHNode;
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
     String8Local& assign(char const*);  // 0x006a4380
@@ -69,8 +70,8 @@ void  BindPrimitiveAggregate(void* prim, void* agg);                            
 void  SetPrimitiveKey(void* prim, uint32_t key);                                         // 0x00fccdd0
 void  SetPrimitiveModSource(void* prim, void* src);                                      // 0x00a37080
 
-extern "C" int  __cdecl isalnum(int c);
-extern "C" int  __cdecl tolower(int c);
+extern "C" __declspec(dllimport) int __cdecl isalnum(int c);
+extern "C" __declspec(dllimport) int __cdecl tolower(int c);
 extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" long _InterlockedDecrement(volatile long*);
 
@@ -533,7 +534,7 @@ struct FixedVecU32 {
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
     uint32_t mOverflowAlloc;
-    void* mpInlineBuffer;
+    uint32_t* mpInlineBuffer;
     uint32_t mAlignWord;
     uint32_t mInlineData[10];
 
@@ -549,15 +550,44 @@ struct FixedVecU32 {
         if (mpBegin != 0 && mpBegin != mpInlineBuffer)
             operator delete[](mpBegin);
     }
-    void DoInsertValue(uint32_t* pos, const uint32_t& value);                        // 0x00899480
-    void push_back(const uint32_t& value)
+    __declspec(noinline) void DoInsertValue(uint32_t* position, const uint32_t& value)   // 0x00899480
     {
-        if (mpEnd < mpCapacity) {
-            if (mpEnd) *mpEnd = value;
+        if (mpEnd != mpCapacity) {
+            const uint32_t* pValue = &value;
+            if (pValue >= position && pValue < mpEnd)
+                ++pValue;
+            if (mpEnd)
+                *mpEnd = *(mpEnd - 1);
+            uint32_t* const last = mpEnd - 1;
+            memmove(mpEnd - (last - position), position, (char*)last - (char*)position);
+            *position = *pValue;
             ++mpEnd;
         } else {
-            GrowUint32Vector(mpEnd, &value);
+            const unsigned nPrevSize = mpEnd - mpBegin;
+            const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            uint32_t* const pNewData = nNewSize ? (uint32_t*)operator new[](nNewSize * 4, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+            const int nBefore = (char*)position - (char*)mpBegin;
+            uint32_t* pNewEnd = (uint32_t*)memcpy(pNewData, mpBegin, nBefore);
+            pNewEnd += nBefore >> 2;
+            if (pNewEnd)
+                *pNewEnd = value;
+            ++pNewEnd;
+            const int nAfter = (char*)mpEnd - (char*)position;
+            pNewEnd = (uint32_t*)memcpy(pNewEnd, position, nAfter);
+            pNewEnd += nAfter >> 2;
+            if (mpBegin && mpBegin != mpInlineBuffer)
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
         }
+    }
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) uint32_t(value);
+        else
+            DoInsertValue(mpEnd, value);
     }
 };
 
@@ -2951,35 +2981,23 @@ void RetailAudioSound::Teardown()
 // @ 0x00a1f180
 void RetailAudioSound::SubscribeToGroupsFromSymbolImpl(const char* symbol)
 {
-    if (symbol == 0 || *symbol == 0) return;
-    while (!isalnum((char)*symbol)) ++symbol;
-
-    char ch = *symbol;
-    while (ch != 0) {
-        const char* wordEnd = symbol;
-        if (isalnum((char)ch)) {
-            do { ++wordEnd; } while (isalnum((char)*wordEnd));
-        }
-
+    if (symbol == 0 || *symbol == 0)
+        return;
+    while (!isalnum(*symbol))
+        ++symbol;
+    while (*symbol != 0) {
+        const char* end = symbol;
+        while (isalnum(*end))
+            ++end;
         uint32_t hash = 0x811c9dc5;
-        while (symbol < wordEnd) {
-            hash = hash * 0x1000193 ^ (uint32_t)tolower((unsigned char)*symbol);
-            ++symbol;
+        while (symbol < end) {
+            const unsigned char c = *symbol++;
+            hash = hash * 0x1000193 ^ (uint32_t)tolower(c);
         }
-
         mGroups.push_back(hash);
-
-        IRetailAudioSystem* sys = GetSystemAT();
-        sys->SubscribeToGroup(hash, this);
-
-        ch = *symbol;
-        if (ch == 0) return;
-        while (!isalnum((char)ch)) {
+        GetSystemAT()->SubscribeToGroup(hash, this);
+        while (*symbol != 0 && !isalnum(*symbol))
             ++symbol;
-            ch = *symbol;
-            if (ch == 0) return;
-        }
-        ch = *symbol;
     }
 }
 
@@ -3008,7 +3026,6 @@ void RetailAudioSound::UnsubscribeFromGroupsFromSymbolImpl(const char* str)
     }
 }
 
-void* __cdecl operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 
 // The routed sounds' vector as swap sees it: storage it does not own (zero in front of it) is copied, not exchanged.
 struct SwapAllocator_00a1f3e0 { uint32_t mWords[2]; };

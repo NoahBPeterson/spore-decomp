@@ -48,3 +48,4 @@
 ../src/game/SPAudio/AudioSound.cpp  ?CreatePrimitiveImpl@RetailAudioSound@@QAEXI@Z  00a1f840  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?CreateEmitter@RetailAudioSound@@UAE_NXZ  00a1c2f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?swap@CopyOnWriteVec@@QAEXPAU1@@Z  00a1f3e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?SubscribeToGroupsFromSymbolImpl@RetailAudioSound@@QAEXPBD@Z  00a1f180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
