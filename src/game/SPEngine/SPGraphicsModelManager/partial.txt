@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 007453d0  249 model-instance factory: allocation/ctor/property lookup paths approximated via stubs
 007457a0  -   deque insert/grow: DoInsertValue dispatch + reallocation path approximated
-00746360 220 cModelWorld::GetHull approximated (Variant/asset-key path stubbed)
 00746610  77 cModelWorld::GetRuntimeModel approximated (matrix/arg passing)
 007466e0  52 hull-bounds refresh helper approximated (bounding-sphere math)
 007467f0 290 query helper approximated (virtual-slot protocol guessed)
