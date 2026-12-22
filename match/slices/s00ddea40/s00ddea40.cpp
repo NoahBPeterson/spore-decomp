@@ -344,9 +344,11 @@ void cViewSourceA::Build(EA::Swarm::cTransform* out) const
 // @ 0x00ddf660
 void cViewSourceC::Build(EA::Swarm::cTransform* out) const
 {
+    const float angleY = gV308c.x;
+    const float angleX = gV308c.y;
     out->MakeIdentity();
-    out->PreRotateY(-gV308c.x);
-    out->PreRotateX(gV308c.y);
+    out->PreRotateY(-angleY);
+    out->PreRotateX(angleX);
     out->PreTranslateBy(MakeVector3(0.0f, -mOffsetY, 0.0f));
     out->PostTranslateBy(mPosition);
 }
