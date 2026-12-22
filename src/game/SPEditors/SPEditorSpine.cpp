@@ -10,6 +10,7 @@
 #include <math.h>
 #include <float.h>
 #include "SP/cSPEditorBlock.h"
+#include "SP/cSPEditorModel.h"
 #include "SP/cSPEditorVertebraInfo.h"
 #include "SP/cSPEditorHandleSpine.h"
 #include <xmmintrin.h>
@@ -525,12 +526,20 @@ struct cSPEditorBlock_s005d_12c0 {
   virtual void v0();
   virtual int AddRef();
   virtual int Release();
-  char pad04[0x340 - 0x04];
+  char pad04[0x28 - 0x04];
+  cSPEditorModel* mEditorModel;                 // +0x28
+  char pad2c[0x48 - 0x2c];
+  cSPVector3 mPosition;                         // +0x48
+  char pad54[0xa8 - 0x54];
+  cSPMatrix3 mOrientation;                      // +0xa8
+  char padcc[0x340 - 0xcc];
   ChildBlockVector_s005d_12c0 mChildBlockList;  // +0x340
   char pad354[0xdc0 - 0x354];
   SpineCoords mSpineCoords;                     // +0xdc0
   unsigned mFlags;                              // +0xdc8
   bool TestFlag(unsigned i) const { return ((mFlags >> i) & 1) != 0; }
+  void SetPosition(const cSPVector3& position, bool applyToChildren);        // 0x00448e90
+  void SetOrientation(const cSPMatrix3& orientation, bool applyToChildren);  // 0x00449420
 };
 // A copy of a child list with room for 8 blocks (eastl::fixed_vector).
 struct FixedBlockVector_s005d_12c0 : ChildBlockVector_s005d_12c0 {
@@ -2426,9 +2435,114 @@ void SP::cSPEditorSpine::LoadStaticTuning()
 void FUN_005cfde0(int, int, float*, int, float*, float*, int, char)
 {}
 
+// The operators of the RenderWare math library that this file inlines.
+namespace rw { namespace math { namespace fpu {
+struct Vector3Value : Vector3Template<float, 0> {
+  Vector3Value(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+__forceinline Vector3Value operator-(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b)
+{
+  return Vector3Value(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+struct Matrix33Value : Matrix33Template<float, 0> {
+  Matrix33Value() {}
+};
+__forceinline Matrix33Value Transpose(const Matrix33Template<float, 0>& m)
+{
+  Matrix33Value result;
+  for (int i = 0; i < 3; ++i)
+    for (int j = 0; j < 3; ++j)
+      (&result.xAxis)[i][j] = (&m.xAxis)[j][i];
+  return result;
+}
+__forceinline Matrix33Value Mult(Matrix33Value m, const Matrix33Template<float, 0>& b)
+{
+  Matrix33Value result;
+  result.xAxis.x = m.xAxis.z * b.zAxis.x + m.xAxis.y * b.yAxis.x + m.xAxis.x * b.xAxis.x;
+  result.xAxis.y = m.xAxis.z * b.zAxis.y + m.xAxis.y * b.yAxis.y + m.xAxis.x * b.xAxis.y;
+  result.xAxis.z = m.xAxis.z * b.zAxis.z + m.xAxis.y * b.yAxis.z + m.xAxis.x * b.xAxis.z;
+  result.yAxis.x = m.yAxis.z * b.zAxis.x + m.yAxis.y * b.yAxis.x + m.yAxis.x * b.xAxis.x;
+  result.yAxis.y = m.yAxis.z * b.zAxis.y + m.yAxis.y * b.yAxis.y + m.yAxis.x * b.xAxis.y;
+  result.yAxis.z = m.yAxis.z * b.zAxis.z + m.yAxis.y * b.yAxis.z + m.yAxis.x * b.xAxis.z;
+  result.zAxis.x = m.zAxis.z * b.zAxis.x + m.zAxis.y * b.yAxis.x + m.zAxis.x * b.xAxis.x;
+  result.zAxis.y = m.zAxis.z * b.zAxis.y + m.zAxis.y * b.yAxis.y + m.zAxis.x * b.xAxis.y;
+  result.zAxis.z = m.zAxis.z * b.zAxis.z + m.zAxis.y * b.yAxis.z + m.zAxis.x * b.xAxis.z;
+  return result;
+}
+} } }
+typedef rw::math::fpu::Matrix33Template<float, 0> RwMatrix33;
+// cSPMatrix3 with the constructors its header only declares.
+struct SpineMatrix3 : rw::math::fpu::Matrix33Value {
+  SpineMatrix3() {}
+  __forceinline SpineMatrix3(const rw::math::fpu::Matrix33Value& m) : rw::math::fpu::Matrix33Value(m) {}
+};
+
+// The motion of a rigid body: its transform is at +0x10, of which the spine reads the translation and the rotation.
+struct hkMotion_s005d_02d0 : hkReferencedObject {
+  char pad08[0x40 - 0x08];
+  hkAlignedVector4 m_position;  // +0x40
+  char pad50[0x80 - 0x50];
+  hkAlignedVector4 m_rotation;  // +0x80 (a quaternion)
+};
+namespace SP { namespace EditorUtils { void GetMatrixFromHavokQuaternion(const hkVector4& quaternion, RwMatrix33& matrix); } }  // 0x004a9610
+inline cSPVector3 GetBodyPosition(const hkRigidBody* body)
+{
+  const hkVector4& bodyPosition = ((const hkMotion_s005d_02d0*)body->m_motion)->m_position;
+  hkAlignedVector4 position(bodyPosition.x, bodyPosition.y, bodyPosition.z, bodyPosition.w);
+  return cSPVector3(position.x, position.y, position.z);
+}
+namespace eastl { rbtree_node_base* RBTreeIncrement(const rbtree_node_base* node); }  // 0x00921580
+
+// Moves each vertebra block to where the simulation left its body, and its child blocks along with it. Symmetry is
+// off meanwhile, so that no move is mirrored.
 // @ 0x005d02d0
-void FUN_005d02d0(int, int, float, float)
-{}
+namespace SP {
+void cSPEditorSpine::UpdateSpineBlocksFromPhysics()
+{
+  typedef cSPEditorBlock_s005d_12c0 Block;
+  Block* const& firstVertebra = (Block* const&)mFirstVertebra;
+  bool usingSymmetry = false;
+  if (firstVertebra && firstVertebra->mEditorModel) {
+    usingSymmetry = firstVertebra->mEditorModel->UsingSymmetry();
+    firstVertebra->mEditorModel->ToggleSymmetry(false);
+  }
+
+  typedef eastl::rbtree_node<eastl::pair<cSPEditorBlock* const, cSPEditorVertebraInfo> > Node;
+  for (Node* iter = (Node*)mVertebrae.mAnchor.mpNodeLeft; iter != (Node*)&mVertebrae.mAnchor; iter = (Node*)eastl::RBTreeIncrement(iter)) {
+    Block* vertebraBlock = (Block*)iter->mValue.first;
+    SpineMatrix3 newVertebraRot;
+    cSPVector3 oldVertebraPos(vertebraBlock->mPosition);
+    rw::math::fpu::Matrix33Value oldVertebraRot;
+    cSPVector3 xAxis(vertebraBlock->mOrientation.xAxis);
+    oldVertebraRot.xAxis = xAxis;
+    cSPVector3 yAxis(vertebraBlock->mOrientation.yAxis);
+    oldVertebraRot.yAxis = yAxis;
+    cSPVector3 zAxis(vertebraBlock->mOrientation.zAxis);
+    oldVertebraRot.zAxis = zAxis;
+
+    cSPVector3 newVertebraPos(GetBodyPosition(iter->mValue.second.mpRigidBody));
+    EditorUtils::GetMatrixFromHavokQuaternion(((hkMotion_s005d_02d0*)iter->mValue.second.mpRigidBody->m_motion)->m_rotation, newVertebraRot);
+    cSPVector3 deltaVertebraPos(newVertebraPos - oldVertebraPos);
+    SpineMatrix3 deltaVertebraRot(Mult(Transpose(oldVertebraRot), newVertebraRot));
+    vertebraBlock->SetPosition(newVertebraPos, true);
+    vertebraBlock->SetOrientation((cSPMatrix3&)newVertebraRot, true);
+
+    int numChildren = vertebraBlock->mChildBlockList.mpEnd - vertebraBlock->mChildBlockList.mpBegin;
+    for (int i = 0; i < numChildren; ++i) {
+      Block* child = vertebraBlock->mChildBlockList.mpBegin[i].get();
+      if (!child->TestFlag(7)) {
+        cSPVector3 childOffset(0.0f, 0.0f, 0.0f);
+        MoveVertebraChildBlocksRecursive((cSPEditorBlock*)child, (cSPEditorBlock*)vertebraBlock, oldVertebraPos,
+                                         deltaVertebraPos, (cSPMatrix3&)deltaVertebraRot, childOffset,
+                                         child->TestFlag(11) ? 1 : 2, true);
+      }
+    }
+  }
+
+  if (firstVertebra && firstVertebra->mEditorModel)
+    firstVertebra->mEditorModel->ToggleSymmetry(usingSymmetry);
+}
+}  // namespace SP
 
 // @ 0x005d07f0
 void FUN_005d07f0(int)

@@ -45,6 +45,8 @@ class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::
   void LoadDynamicTuning();                                              // 0x005ce300, private
   void CalcVertebraPhysicsBoundingBox(float, cSPTransform const &, cSPBoundingBox &); // 0x005ce680
   void LoadStaticTuning();                                               // 0x005cf830, private
+  void MoveVertebraChildBlocksRecursive(SP::cSPEditorBlock *, SP::cSPEditorBlock const *, cSPVector3 const &, cSPVector3 const &, cSPMatrix3 &, cSPVector3 &, int, bool); // 0x005cfde0, private
+  void UpdateSpineBlocksFromPhysics();                                   // 0x005d02d0, private
   void Update(unsigned int, SP::cSPEditorModel *);                       // 0x005d07f0
   SP::cSPEditorBlock * GetFirstLeg();                                    // 0x005d0ce0
   SP::cSPEditorBlock * GetLastLeg();                                     // 0x005d0d90
@@ -71,8 +73,6 @@ class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::
   cSPVector2 CalcSpineCoordinates(SP::cSPEditorBlock *);                 // dev only
   bool RepinBlock(SP::cSPEditorBlock *, float, float, SP::cSPEditorSkinManager *); // dev only
   SP::cSPEditorBlock * GetSecondLastVertebraBlock();                     // dev only
-  void MoveVertebraChildBlocksRecursive(SP::cSPEditorBlock *, SP::cSPEditorBlock const *, cSPVector3 const &, cSPVector3 const &, cSPMatrix3 &, bool); // dev only, private
-  void UpdateSpineBlocksFromPhysics();                                   // dev only, private
   bool CalcSpineRoute(SP::cPerimeterRoute &, eastl::vector<SP::cVertebraCircle, eastl::sp_vector_allocator> &, int, cSPVector2, bool); // dev only
   void DumpHavokMetrics();                                               // dev only, private
   void ClearLimbs();                                                     // dev only, private
