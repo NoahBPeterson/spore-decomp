@@ -249,3 +249,4 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_0049a0c0@@YAPAUVector3_s0049_9410@@PAU1@PAUDirOwner@@@Z  0049a0c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_49c630@EditorUtils@SP@@YA?AUcSPVector3_s0049_c210@@U3@PAUcSPEditorSkinManager_s0049_c210@@@Z  0049c630  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ComputeDistance@RotationRing@@QAEPAUcSPVector3_s0048_5b90@@PAU2@@Z  00485b90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetPickData@cSPEditorHandleDeform_s0048_0320@SP@@QAEXXZ  00480cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

@@ -6696,24 +6696,46 @@ void SP::cSPEditorHandleDeform_s0048_0320::SetPickOffset(float offset)
     mPickDirection = Normalize(sum);
 }
 
+// The vector types as SetPickData uses them: the operators return the base type, a vector copies from it
+// through its constructor and assigns from it through operator=. The normalize (0x00436ce0) is defined inline;
+// retail declined to expand it here, which leaves its locals reserved in this frame.
+struct Vector3T_s0048_0cf0 {
+    float x, y, z;
+    Vector3T_s0048_0cf0() {}
+    Vector3T_s0048_0cf0(const Vector3T_s0048_0cf0& v);                                              // 0x004098a0
+};
+struct Vec3_s0048_0cf0 : Vector3T_s0048_0cf0 {
+    Vec3_s0048_0cf0() {}
+    Vec3_s0048_0cf0(const Vector3T_s0048_0cf0& v) { x = v.x; y = v.y; z = v.z; }
+    Vec3_s0048_0cf0& operator=(const Vector3T_s0048_0cf0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+Vector3T_s0048_0cf0 operator-(const Vector3T_s0048_0cf0& a, const Vector3T_s0048_0cf0& b);          // 0x0041db10
+Vector3T_s0048_0cf0 operator*(const float& s, const Vector3T_s0048_0cf0& v);                        // 0x0041de40
+Vector3T_s0048_0cf0 operator/(const Vector3T_s0048_0cf0& v, const float& s);                        // 0x00453880
+float sqrtf_s0048_0cf0(float);
+inline Vec3_s0048_0cf0 Normalized_s0048_0cf0(const Vec3_s0048_0cf0& v)
+{
+    float lenSq = v.x * v.x + v.y * v.y + v.z * v.z;
+    float len = sqrtf_s0048_0cf0(lenSq);
+    return v / len;
+}
+#define PICK(m) (*(Vec3_s0048_0cf0*)&(m))
+
 // @ 0x00480cf0
+// Works out the handle's pick ray from its start and end points: the direction, an origin five units back
+// from the end point, and the reference points the picking code compares against.
 void SP::cSPEditorHandleDeform_s0048_0320::SetPickData()
 {
     cSPTransform_s0048_0320 local = mBlock->GetLocalTransform();           // 0x00436380
-
-    cSPVector3 diff = mData.mStartPt - mData.mEndPt;                // 0x0041db10
-    cSPVector3 dir = Normalize(diff);                              // 0x00436ce0
-    mPickDirection = dir;
-
-    cSPVector3 scaled = 5.0f * mPickDirection;                     // 0x0041de40
-    mPickOrigin = mData.mEndPt - scaled;                        // 0x0041db10
-
+    Vec3_s0048_0cf0 diff = PICK(mData.mStartPt) - PICK(mData.mEndPt);
+    PICK(mPickDirection) = Normalized_s0048_0cf0(diff);
+    PICK(mPickOrigin) = PICK(mData.mEndPt) - 5.0f * PICK(mPickDirection);
     mHandleStartLocal = mData.mStartPt;
     mBlockPickReference = mData.mEndPt;
-
     SetPickOffset(0.01f);                                       // 0x004809c0
     mSetPickData = true;
 }
+#undef PICK
 
 // @ 0x00480e90
 namespace SP {
