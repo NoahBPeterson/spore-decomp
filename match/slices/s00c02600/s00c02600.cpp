@@ -1,5 +1,5 @@
 // Slice s00c02600: Simulator::cCreatureBase helpers / near-list predicates (retail).
-// Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast (SSE scalar moves; MinF/MaxF/round helpers are __asm).
+// Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast (SSE scalar moves; the min/max/round helpers are the ones in sse_helpers.h).
 // Retail layout differs from the 2008 PDB; offsets below come from the disassembly.
 #include "types.h"
 #include "sse_helpers.h"
@@ -27,9 +27,6 @@ extern float g_01687a20, g_01687a24, g_01687a34, g_01687a38;
 
 // MaxF: the vetted SseMax in sse_helpers.h
 
-inline float MinF(float a, float b) { __asm { movss xmm0, a
-                                             minss xmm0, b
-                                             movss a, xmm0 } return a; }
 
 // ---------------------------------------------------------------- stub types
 struct Vec3 { float x, y, z; };
@@ -413,15 +410,20 @@ char CreatureBase::FUN_00c029e0(ObjA* target, int a, int b)
 }
 
 // @ 0x00c02b10
+// Tuning values (defaults 0.25 and {1, 5}), read from the property list elsewhere.
+struct Range_s00c0_2b10 { float lo, hi; };
+extern float g_01582f2c;                 // 0x01582f2c
+extern Range_s00c0_2b10 g_01583330;      // 0x01583330
 void CreatureBase::FUN_00c02b10(float f)
 {
-    float v = f;
+    // Retail keeps the value on the x87 stack up to the call, which a double gives.
+    double v = f;
     if (((unsigned char)(mGeneralFlags >> 9)) & 1) {
-        float t = 0.25f * f;
-        t = SseMax(t, 1.0f);
-        v = MinF(t, 5.0f);
+        float lo = g_01583330.lo;
+        float hi = g_01583330.hi;
+        v = SseClamp((float)(g_01582f2c * v), lo, hi);
     }
-    f_00c0bf10(0x1000, 0, 0x1000, 0, v, 0, 0x4000000, 0, 0, 0, 0);
+    f_00c0bf10(0x1000, 0, 0x1000, 0, (float)v, 0, 0x4000000, 0, 0, 0, 0);
 }
 
 // @ 0x00c02ba0
