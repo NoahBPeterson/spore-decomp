@@ -1,2 +1,3 @@
 00fd4ad0  11  regalloc: shared q = u8 >> 2 local, early return in the tail. Left: retail keeps i5 in ebp and u8 in edi and spills both q and the total
 00fd4cb0
+00fd4ad0 11 regalloc: shared q = u8 >> 2 local, early return in tail. Retail keeps width+0x60 in ebp and u8 in edi; ours recomputes width+0x60 for p[0x56]. total = u7 + u2*2 local gives retail's 465 bytes but flips o[4] imul operands; u2 += u7 reuse fixes the flip but loses retail's lea. About 1,800 variants, no match. prove.py: UNKNOWN (angr counterexample only in own frame, untrusted).

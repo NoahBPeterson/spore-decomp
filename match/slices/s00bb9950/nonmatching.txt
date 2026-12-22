@@ -1,3 +1,4 @@
 00bb9eb0  3  regalloc: the property list is a holder object released at scope end. Left: retail keeps the result flag in bl (ours spills it to the stack unless it is inverted) and zeroes the float with fldz/fstp, ours with xorps/movss
 00bb9ff0 223   complete: ProtectFromBio property/flag decision tree; equiv WEAK, property-chain codegen differs
 00bba2a0 484   complete: OnBan species-key search loop; equiv WEAK, extensive register/scheduling differences
+; rebuild tried: ternary 246 B, if/else 262 B (flag spills, xorps); 36 further spellings no change
