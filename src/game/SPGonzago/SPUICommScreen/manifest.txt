@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2240@SP@@YGXPAX0@Z  00dd2240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2c60@cSPUICommScreen@SP@@QAEXHPAX0@Z  00dd2c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?GetRelationText@cBanRelationText@SP@@QAE_NPAUcPlayerEmpire@2@PAPB_W@Z  00dd21c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?SetSourceAndTarget@cSPUICommScreen_s00dd_30d0@@QAEXPAVcUIWindow@@PAVcCity@@@Z  00dd3a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
