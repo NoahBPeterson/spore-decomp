@@ -6340,34 +6340,20 @@ float System::GetPosDist(float* p)
 
 // The sounds in the system's list (eastl's intrusive list, linked at +0x10) and the mixer's lock.
 namespace MuteAll_00a233b0 {
-struct Properties {
-    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c(); virtual void p10(); virtual void p14();
-    virtual void p18(); virtual void p1c(); virtual void p20();
-    virtual bool GetBool(unsigned id, bool* pValue);                           // +0x24
-};
-struct SoundVirtuals {
-    virtual void AddRef(); virtual void Release();
-    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
-    virtual void Mute(bool mute, int channel, float fade, int reason);         // +0x1c
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual Properties* GetProperties();                                       // +0x30
-    int mHeader[3];
-};
-struct Node { Node* mpNext; Node* mpPrev; };
-struct Sound : SoundVirtuals, Node {};
+// The sounds in the system's list, linked through their own list node (+0x10).
 struct SoundList {
     struct iterator {
-        Sound* mpNode;
-        explicit iterator(Sound* p = 0) : mpNode(p) {}
+        EA::Audio::Sound* mpNode;
+        explicit iterator(EA::Audio::Sound* p = 0) : mpNode(p) {}
         iterator(const iterator& x) : mpNode(x.mpNode) {}
-        iterator& operator++() { mpNode = static_cast<Sound*>(mpNode->mpNext); return *this; }
+        iterator& operator++() { mpNode = static_cast<EA::Audio::Sound*>(mpNode->mpNext); return *this; }
         bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
-        Sound* operator*() const { return mpNode; }
-        Sound* operator->() const { return mpNode; }
+        EA::Audio::Sound* operator*() const { return mpNode; }
+        EA::Audio::Sound* operator->() const { return mpNode; }
     };
-    Node mAnchor;
-    iterator begin() { return iterator(static_cast<Sound*>(mAnchor.mpNext)); }
-    iterator end() { return iterator(static_cast<Sound*>(&mAnchor)); }
+    eastl::intrusive_list_node mAnchor;
+    iterator begin() { return iterator(static_cast<EA::Audio::Sound*>(mAnchor.mpNext)); }
+    iterator end() { return iterator(static_cast<EA::Audio::Sound*>(&mAnchor)); }
 };
 struct Mixer {
     int Lock();                                                                // 0x0112c600
@@ -6488,8 +6474,8 @@ void System::MuteAll(bool bMute, bool bParam)
     const SoundList::iterator itEnd = ((SoundList*)&listNext)->end();
     for (; it != itEnd; ++it) {
         bool obeys = false;
-        if (it->GetProperties()->GetBool(0x9d554d95, &obeys) && obeys)
-            it->Mute(bMute, 0, 0.0f, 1);
+        if (it->Configuration().GetPropertyAsBool(0x9d554d95, &obeys) && obeys)
+            it->Pause(bMute, 0, 0.0f, true);
     }
     Container* const container = ((SystemVirtuals*)this)->GetContainer(0xf1cc1687);
     if (!container)
@@ -10366,7 +10352,6 @@ bool Submix_s00a2_af30::Init(void* param)
 
 // A submix as Shutdown takes it apart: its voices, the primitives it owns and the registers (eastl's fixed hash maps).
 namespace SubmixShutdown_00a2bb30 {
-struct Tickable { virtual void Tick(u32, u32); };
 struct Ticker {
     virtual void t00();
     virtual void t04();
@@ -10397,7 +10382,7 @@ struct Ticker {
     virtual void t68();
     virtual void t6c();
     virtual void t70();
-    virtual void RemoveTickable(Tickable* tickable);                           // +0x74
+    virtual void RemoveTickable(SecondaryBase* tickable);                           // +0x74
 };
 struct Primitive {
     virtual void AddRef(); virtual void Release(); virtual void p08(); virtual void p0c(); virtual void p10();
@@ -10436,42 +10421,29 @@ struct Voices {
     void Destroy();                                                            // 0x00a343e0
     void Shutdown() { Destroy(); mSends.clear(); mpSend = 0; mnState = 0; }
 };
-struct Mixable { virtual void s00(); };
-struct Submix : Mixable, Tickable {                                            // Tickable: +0x004
-    char mPad08[8];
-    Voices mVoices;                                                            // +0x010
-    char mPad20[0x950];
-    u32 mId;                                                                   // +0x970
-    char mPad974[0x24];
-    bool mbTicking;                                                            // +0x998
-    PrimitiveMap mPrimitives;                                                  // +0x99c
-    char mPad9ac[0x428];
-    RegisterMap mRegisters;                                                    // +0xdd4
-    void DisconnectOutput();                                                   // 0x00a21590
-};
 }
 
 // @ 0x00a2bb30
 bool EA::Audio::Submix::Shutdown()
 {
     using namespace SubmixShutdown_00a2bb30;
-    SubmixShutdown_00a2bb30::Submix* const self = (SubmixShutdown_00a2bb30::Submix*)this;
-    if (g_pSystem && self->mbTicking)
+    Submix_s00a2_f660* const self = (Submix_s00a2_f660*)this;
+    if (g_pSystem && self->mbAddedToTick)
         ((Ticker*)g_pSystem)->RemoveTickable(self);
-    self->mbTicking = false;
-    self->mVoices.Destroy();
-    self->mVoices.mSends.clear();
-    self->mVoices.mpSend = 0;
-    self->mVoices.mnState = 0;
+    self->mbAddedToTick = false;
+    ((Voices*)&self->mVoiceContainer)->Destroy();
+    ((Voices*)&self->mVoiceContainer)->mSends.clear();
+    ((Voices*)&self->mVoiceContainer)->mpSend = 0;
+    ((Voices*)&self->mVoiceContainer)->mnState = 0;
     self->mId = 0;
-    self->DisconnectOutput();
-    for (PrimitiveMap::iterator it = self->mPrimitives.begin(), itEnd = self->mPrimitives.end(); it.mpNode != itEnd.mpNode; it.increment()) {
+    disconnect_00a21590((char*)self);
+    for (PrimitiveMap::iterator it = ((PrimitiveMap*)&self->mPrimitives)->begin(), itEnd = ((PrimitiveMap*)&self->mPrimitives)->end(); it.mpNode != itEnd.mpNode; it.increment()) {
         Primitive* const primitive = it.mpNode->mpPrimitive;
         if (primitive->GetOwner() == self)
             primitive->Shutdown();
     }
-    self->mPrimitives.clear();
-    self->mRegisters.clear();
+    ((PrimitiveMap*)&self->mPrimitives)->clear();
+    ((RegisterMap*)&self->mRegisters)->clear();
     return true;
 }
 

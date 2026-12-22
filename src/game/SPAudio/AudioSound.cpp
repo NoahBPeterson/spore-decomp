@@ -164,6 +164,8 @@ template <class T> struct AudioAutoRef {
 
 // Retail EA::Audio::ConfigurationAggregate (canonical ConfigurationAggregate.h inherits unnamed
 // IConfiguration::slot_0..slot_19, placing named virtuals at slots 20..39 instead of 0..19).
+struct IRetailAudioConfiguration { virtual void AddRef(); virtual void Release(); };
+
 struct RetailConfigAggregate {
     virtual int AddRef();                                                       // +0x00
     virtual int Release();                                                      // +0x04
@@ -184,6 +186,7 @@ struct RetailConfigAggregate {
 
     RetailConfigAggregate();                                                    // 0x00a107a0
     ~RetailConfigAggregate();                                                   // 0x00a10800
+    void SetSecondaryConfiguration(IRetailAudioConfiguration* configuration);   // 0x00a10920
 
     void* mRefCountVptr;                                                        // +0x04
     int mRefCount;                                                              // +0x08
@@ -258,14 +261,17 @@ struct IRetailAudioSystem {
     virtual void Slot48(); virtual void Slot49();
     virtual void PostStopEvent(int msgId, uint32_t instanceId, uint32_t reason,
                                uint32_t flags, RetailAudioSound* sound);             // +0x128
-    virtual void Slot4B(); virtual void Slot4C(); virtual void Slot4D(); virtual void Slot4E();
+    virtual void Slot4B(); virtual void Slot4C(); virtual void Slot4D();
+    virtual bool GetConfiguration(uint32_t instance, AudioAutoRef<IRetailAudioConfiguration>* out, uint32_t group);   // +0x138
     virtual void Slot4F(); virtual void Slot50(); virtual void Slot51(); virtual void Slot52();
     virtual void Slot53(); virtual void Slot54(); virtual void Slot55(); virtual void Slot56();
     virtual void Slot57();
     virtual void CreatePlaylist(uint32_t soundId, int count, int arr, Playlist** out); // +0x160
-    virtual void Slot59(); virtual void Slot5A(); virtual void Slot5B(); virtual void Slot5C();
+    virtual bool RegisterSound(RetailAudioSound* sound);                             // +0x164
+    virtual void Slot5A(); virtual void Slot5B(); virtual void Slot5C();
     virtual void Slot5D(); virtual void Slot5E(); virtual void Slot5F(); virtual void Slot60();
-    virtual void Slot61(); virtual void Slot62();
+    virtual void GetPerformanceLevel(int* level, int, int);                          // +0x184
+    virtual void Slot62();
     virtual bool GetInstrumentBank(void* name, ResourceInstrumentBank** outBank);    // +0x18c
     virtual void Slot64(); virtual void Slot65(); virtual void Slot66(); virtual void Slot67();
     virtual void Slot68(); virtual void Slot69();
@@ -353,6 +359,7 @@ struct LerpFloat {
     float mCurrent;
     float mRate;
 
+    void Reset(float value) { mCurrent = value; mTarget = value; mRate = 0; }
     __declspec(noinline) void Set(const float& value, float rate);                   // 0x00a1b660
     float Get();                                                                     // 0x00a1b020
 };
@@ -662,7 +669,8 @@ struct IRetailSoundTickable {
     virtual int Pause(bool pause, uint32_t index, float fade, bool force);           // +0x1c
     virtual bool Paused(uint32_t idx, char flag);                                    // +0x20
     virtual bool PausedIgnoring(unsigned int idx);                                   // +0x24
-    virtual void Slot0A(); virtual void Slot0B(); virtual void Slot0C(); virtual void Slot0D();
+    virtual void Slot0A(); virtual void Slot0B(); virtual void Slot0C();
+    virtual bool Configure();                                                        // +0x34 (ConfigureSound, 0x00a20060)
     virtual void Slot0E(); virtual void Slot0F(); virtual void Slot10(); virtual void Slot11();
     virtual void Slot12(); virtual void Slot13(); virtual void Slot14();
     virtual uint32_t GetEmitterInstance();                                           // +0x54
@@ -1272,181 +1280,34 @@ extern const float g_1486110;               // 0x01486110 (5.0f)
 extern const float g_140d4f8;               // 0x0140d4f8
 extern "C" void* g_16e61a8;                 // 0x016e61a8
 
-// The sound as Init sets it up.
-namespace SoundInit_00a1b730 {
-struct Configuration { virtual void AddRef(); virtual void Release(); };
-struct Aggregate { void SetParent(Configuration* parent); };                   // 0x00a10920
-struct Sound;
-struct System {
-    virtual void s000();
-    virtual void s004();
-    virtual void s008();
-    virtual void s00c();
-    virtual void s010();
-    virtual void s014();
-    virtual void s018();
-    virtual void s01c();
-    virtual void s020();
-    virtual void s024();
-    virtual void s028();
-    virtual void s02c();
-    virtual void s030();
-    virtual void s034();
-    virtual void s038();
-    virtual void s03c();
-    virtual void s040();
-    virtual void s044();
-    virtual void s048();
-    virtual void s04c();
-    virtual void s050();
-    virtual void s054();
-    virtual void s058();
-    virtual void s05c();
-    virtual void s060();
-    virtual void s064();
-    virtual void s068();
-    virtual void s06c();
-    virtual void s070();
-    virtual void s074();
-    virtual void s078();
-    virtual void s07c();
-    virtual void s080();
-    virtual void s084();
-    virtual void s088();
-    virtual void s08c();
-    virtual void s090();
-    virtual void s094();
-    virtual void s098();
-    virtual void s09c();
-    virtual void s0a0();
-    virtual void s0a4();
-    virtual void s0a8();
-    virtual void s0ac();
-    virtual void s0b0();
-    virtual void s0b4();
-    virtual void s0b8();
-    virtual void s0bc();
-    virtual void s0c0();
-    virtual void s0c4();
-    virtual void s0c8();
-    virtual void s0cc();
-    virtual void s0d0();
-    virtual void s0d4();
-    virtual void s0d8();
-    virtual void s0dc();
-    virtual void s0e0();
-    virtual void s0e4();
-    virtual void s0e8();
-    virtual void s0ec();
-    virtual void s0f0();
-    virtual void s0f4();
-    virtual void s0f8();
-    virtual void s0fc();
-    virtual void s100();
-    virtual void s104();
-    virtual void s108();
-    virtual void s10c();
-    virtual void s110();
-    virtual void s114();
-    virtual void s118();
-    virtual void s11c();
-    virtual void s120();
-    virtual void s124();
-    virtual void s128();
-    virtual void s12c();
-    virtual void s130();
-    virtual void s134();
-    virtual bool GetConfiguration(uint32_t instance, AudioAutoRef<Configuration>* out, uint32_t group);   // +0x138
-    virtual void s13c();
-    virtual void s140();
-    virtual void s144();
-    virtual void s148();
-    virtual void s14c();
-    virtual void s150();
-    virtual void s154();
-    virtual void s158();
-    virtual void s15c();
-    virtual void s160();
-    virtual bool RegisterSound(Sound* sound);                                  // +0x164
-    virtual void s168();
-    virtual void s16c();
-    virtual void s170();
-    virtual void s174();
-    virtual void s178();
-    virtual void s17c();
-    virtual void s180();
-    virtual void GetPerformanceLevel(int* level, int, int);                    // +0x184
-};
-struct Fader {
-    float mTarget, mCurrent, mRate;
-    void Reset(float value) { mCurrent = value; mTarget = value; mRate = 0; }
-};
-struct Sound {
-    virtual void s00();
-    virtual void s04();
-    virtual void s08();
-    virtual void s0c();
-    virtual void s10();
-    virtual void s14();
-    virtual void s18();
-    virtual void s1c();
-    virtual void s20();
-    virtual void s24();
-    virtual void s28();
-    virtual void s2c();
-    virtual void s30();
-    virtual bool Configure();                                                  // +0x34
-    char mPad004[0x64];
-    float mPauseGain;                                                          // +0x0068
-    char mPad06c[0x54];
-    uint8_t mPositionFlags;                                                    // +0x00c0
-    char mPad0c1[0x23];
-    char mConfiguration[0x240];                                                // +0x00e4
-    float mElapsedTime;                                                        // +0x0324
-    char mPad328[4];
-    float mSamplePosition;                                                     // +0x032c
-    char mPad330[0xce4 - 0x330];
-    unsigned mFlags;                                                           // +0x0ce4
-    char mPadce8[0x1de0 - 0xce8];
-    int mPauseCount;                                                           // +0x1de0
-    uint8_t mPauseCounts[8];                                                   // +0x1de4
-    uint32_t mNumPauseCounters;                                                // +0x1dec
-    Fader mPauseFader;                                                         // +0x1df0
-    char mPad1dfc[0x10];
-    int mPerformanceLevel;                                                     // +0x1e0c
-};
-}
-
 // @ 0x00a1b730
 bool RetailAudioSound::Init()
 {
-    using namespace SoundInit_00a1b730;
-    Sound* const self = (Sound*)this;
-    System* const system = (System*)GetSystemAT();
+    IRetailAudioSystem* const system = GetSystemAT();
     if (!system)
         return false;
-    if (self->mFlags & 1)
+    if (mFlags & 1)
         return true;
     _ReadWriteBarrier();
-    self->mFlags |= 1;
+    mFlags |= 1;
 
-    AudioAutoRef<Configuration> configuration;
+    AudioAutoRef<IRetailAudioConfiguration> configuration;
     system->GetConfiguration(0x25238ae2, &configuration, 0x21407ee);
-    ((Aggregate*)self->mConfiguration)->SetParent(configuration.p);
-    self->mPauseFader.Reset(g_1485720);
-    self->mPauseCount = 0;
-    memset(self->mPauseCounts, 0, sizeof(self->mPauseCounts));
-    system->GetPerformanceLevel(&self->mPerformanceLevel, 0, 0);
-    self->mElapsedTime = 0.0f;
-    self->mSamplePosition = 0.0f;
-    self->mPositionFlags = 0;
-    self->mPauseGain = -1.0f;
-    if (!self->Configure())
+    mConfiguration.SetSecondaryConfiguration(configuration.p);
+    mPauseFader.Reset(g_1485720);
+    mPauseCount = 0;
+    memset(mPauseCounts, 0, sizeof(mPauseCounts));
+    system->GetPerformanceLevel(&mPerformanceLevel, 0, 0);
+    mElapsedTime = 0.0f;
+    mSamplePosition = 0.0f;
+    mPositionFlags = 0;
+    mPauseGain = -1.0f;
+    if (!Configure())
         return false;
-    if (!(self->mFlags & 0x2000)) {
-        if (!system->RegisterSound(self))
+    if (!(mFlags & 0x2000)) {
+        if (!system->RegisterSound(this))
             return false;
-        self->mFlags |= 0x2000;
+        mFlags |= 0x2000;
     }
     return true;
 }

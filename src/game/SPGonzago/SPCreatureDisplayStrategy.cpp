@@ -35,6 +35,8 @@ using SP::cSpeciesProfile;
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cSPCreatureBase.h"
+#include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/Server.h"
 using SP::cGameNounManager;
 using SP::cSPUIEventLog;
 struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
@@ -1870,7 +1872,7 @@ struct Releasable8 { virtual void v0(); virtual int AddRef(); virtual int Releas
 struct Layout : Releasable8 { void Shutdown(unsigned destroy); };              // 0x00811ad0
 struct Rainbow : Releasable4 { void ReleaseResources(); };                     // 0x00e33a00
 struct Panel { virtual ~Panel(); virtual void v4(); virtual void v8(); virtual void Close(); };   // +0x0c
-struct Window {
+struct ClosableWidget {
     virtual void w00();
     virtual void w04();
     virtual void w08();
@@ -1936,13 +1938,7 @@ struct Ref {
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
 };
-struct Handler { virtual void HandleMessage(); };
-struct MessageServer {
-    virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0c(); virtual void m10(); virtual void m14();
-    virtual void m18(); virtual void m1c(); virtual void m20(); virtual void m24(); virtual void m28();
-    virtual void RemoveHandler(Handler* handler, unsigned message, int priority);   // +0x2c
-};
-MessageServer* GetMessageServer();                                             // 0x0067dcc0
+EA::Messaging::Server* GetMessageServer();                                      // 0x0067dcc0 (SP::MessageServer: the name has another type in this file)
 struct Noun { char mHeader[0xb54]; struct Model* mpModel; unsigned mnFlags; };   // +0xb54, +0xb58
 struct Model { char mHeader[0x80]; float mfAlpha; };                            // +0x80
 struct NounMap {                                                               // eastl hash_map<key, counted noun>
@@ -1963,14 +1959,14 @@ struct NounMap {                                                               /
 };
 extern NounMap gDisplayNouns_0169dfe0;                                         // 0x0169dfe0
 struct DisplayHead { virtual void d00(); char mHeader[0x38]; };                 // the class's own part before the handler
-struct Display : DisplayHead, Handler {   // Handler: +0x3c
+struct Display : DisplayHead, EA::Messaging::IHandler {   // IHandler: +0x3c
     char mPad40[8];
     Ref<Releasable4> mpHud;           // +0x48
     Ref<Releasable4> mpHudOwner;      // +0x4c
     int mnState;                      // +0x50
     bool mbHidden;                    // +0x54
     Panel* mpPanel;                   // +0x58
-    Window* mpWindow;                 // +0x5c
+    ClosableWidget* mpWidget;         // +0x5c
     Ref<Rainbow> mpRainbow;           // +0x60
     char mPad64[0x48];
     Ref<Layout> mpLayout;             // +0xac
@@ -1987,9 +1983,9 @@ void cCreatureDisplayStrategy_s00d2_cea0::Deactivate()
 {
     using namespace DisplayTeardown_00d2cea0;
     Display* const self = (Display*)this;
-    if (self->mpWindow) {
-        self->mpWindow->Close();
-        self->mpWindow = 0;
+    if (self->mpWidget) {
+        self->mpWidget->Close();
+        self->mpWidget = 0;
     }
     if (self->mpPanel) {
         self->mpPanel->Close();
