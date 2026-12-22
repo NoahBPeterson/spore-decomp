@@ -51,3 +51,4 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?FUN_007e45e0@@YIXPAUcAppStateCmd@@PAXPAVcArguments@ArgScript@EA@@@Z  007e45e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?FUN_007e42d0@@YIXPAUcAppStateCmd@@PAXPAVcArguments@ArgScript@EA@@@Z  007e42d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?FUN_007e4760@@YIXPAUcAppStateCmd@@PAXPAVcArguments@ArgScript@EA@@@Z  007e4760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  ?AddActionView@cAppStateManagerOps@@QAEXPAVcArguments@ArgScript@EA@@PAURefObj@@@Z  007e40d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
