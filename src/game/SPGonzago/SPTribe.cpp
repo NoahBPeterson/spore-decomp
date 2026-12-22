@@ -24,6 +24,9 @@ extern "C" char g_1695460[];
 #include "SP/cSpatialObject.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseIStream.h"
+#include "SP/cDataSerializerGeneric.h"
+#include "EA/ResourceMan/Record.h"
 #include "SP/cGameData.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cPropertyManager.h"
@@ -1763,6 +1766,7 @@ template <class T> struct SpVector {
     unsigned capacity() const { return (unsigned)(mpCapacity - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
     T& operator[](unsigned i) { return mpBegin[i]; }
+    const T& operator[](unsigned i) const { return mpBegin[i]; }
     T& back() { return *(mpEnd - 1); }
 
     void reserve(unsigned n);                       // out-of-line instance
@@ -2919,13 +2923,10 @@ namespace SP {
 void  __cdecl FUN_00bdefa0(void* a, void* b, void* c, void* d); // 0xbdefa0
 }
 namespace SP {
-void  __cdecl FUN_00cee440(void* a, void* b);     // 0xcee440
 }
 namespace SP {
-void  __cdecl FUN_00c00530(void* a, void* b);     // 0xc00530
 }
 namespace SP {
-void  __cdecl FUN_00c88b00(void* a, void* b);     // 0xc88b00
 }
 namespace SP {
 int   __cdecl FUN_00c232d0();                     // 0xc232d0  IsLeader
@@ -2943,7 +2944,6 @@ namespace SP {
 void* __cdecl FUN_00aea5d0(void* a, void* b);     // 0xaea5d0  DoInsertPtr
 }
 namespace SP {
-void  __cdecl FUN_004548d0(int n);                // 0x4548d0
 }
 namespace SP {
 void  __cdecl FUN_00cc7830(void* a, float b, float c); // 0xcc7830 ComputeGridResolution
@@ -2989,7 +2989,6 @@ class cTribe_s00c9_5980 {
     void  RemoveCreature(void* pCreature, uchar bRemove);   // 0x00c95ee0
     void* SpawnHut_5fe0(void* pArg);                        // 0x00c95fe0
     bool  UpdateHut_62b0();                                 // 0x00c962b0
-    bool  Read(void* pStream);                              // 0x00c96410
     void* GetStructures();                                  // 0x00c966d0
     void* GetInhabitants();                                 // 0x00c967a0
     void* CopyFrom_6840(void* pOther);                      // 0x00c96840
@@ -3350,6 +3349,16 @@ template <class T> struct AutoRef_s00c9_a080 {
             if (old) old->Release();
         }
     }
+    // Drops the reference and hands out the empty pointer, for functions that return an object through it.
+    T** AsOutParam()
+    {
+        if (p) {
+            T* old = p;
+            p = 0;
+            old->Release();
+        }
+        return &p;
+    }
 };
 struct Property_s00c9_a080 {
     uint32_t pad0[4];
@@ -3388,7 +3397,7 @@ VPAD(7);
 VPAD(8);
 VPAD(9);
 VPAD(10);
-    virtual bool GetPropertyList(uint32_t inst, uint32_t group, AutoRef_s00c9_a080<PropertyList>& dst);   // +0x2c
+    virtual bool GetPropertyList(uint32_t inst, uint32_t group, PropertyList** ppList);   // +0x2c
 };
 PropManager* PropertyManager_s00c9_a080();         // 0x0067de30
 struct IMapSet { float GetHeightAt(const cSPVector3* pos); };                     // 0x00f927c0
@@ -3432,6 +3441,7 @@ VPAD(19);
 VPAD(20);
 VPAD(21);
     virtual bool IsEditor();                                                   // +0x58
+    bool Read(SP::cIObjectDatabaseIStream& iStream);                           // 0x00c88b00
 };
 struct cPlacedPart {
 VPAD(0);
@@ -3629,6 +3639,7 @@ struct cSpeciesGlobals {
 extern cSpeciesGlobals g_Species;       // 0x01581208
 struct cBundle {                        // cGameBundleContainer at +0x20c
     float GetTotalAmount() const;                                              // 0x00cee380
+    bool Read(SP::cIObjectDatabaseIStream& iStream);                           // 0x00cee440
     void Init(cTribe_s00c9_a080* owner, int type, float cap, float amount, int mode);     // 0x00cee2c0
 };
 struct cBundleMgr { void Add(float amount, cBundle* b, int type); };           // 0x00ac7ab0
@@ -3665,7 +3676,11 @@ struct MsgTribe : RefBaseA22 {
     ~MsgTribe();                        // 0x00421cf0 SlotMessage::Destruct
     virtual void v0();
 };
-struct cIdentity { uint32_t d[12]; void Init(); };                              // 0x00c2e4e0 (cIdentityColorable)
+struct cIdentity {                      // cIdentityColorable
+    uint32_t d[12];
+    void Init();                                                               // 0x00c2e4e0
+    bool Read(SP::cIObjectDatabaseIStream& iStream);                           // 0x00b6e340
+};
 struct cTribeToolView_s00c9_a080 {      // the combatant part of a tool, at its retail offset
     uint8_t pad000[0x120];
     SP::cCombatant mCombatant;                                                 // +0x120
@@ -3678,6 +3693,10 @@ struct cTribeToolData {                 // SP::cSPTribeToolData
     int mPrice;                                                                // +0x38
 };
 const cTribeToolData& GetTribeToolData(SP::eTribeToolType type);               // 0x00c9cec0
+struct cNameProvider_s00c9_a080 {
+    virtual void SetName(const wchar_t* pName);                                // +0x00
+    virtual const wchar_t* GetName() const;                                    // +0x04
+};
 struct cTribe_s00c9_a080 {
     virtual void vp0();
 VPAD(1);
@@ -3723,7 +3742,8 @@ VPAD(40);
 VPAD(41);
     virtual void funcA8();                                                     // +0xa8
 
-    uint32_t pad04[(0x38 - 0x4) / 4];
+    uint32_t pad04[(0x34 - 0x4) / 4];
+    cNameProvider_s00c9_a080 mName;                                            // +0x34
     uint32_t mField38;                                                         // +0x38 (FUN_00ff03b0)
     uint32_t pad3c[(0x6c - 0x3c) / 4];
     uint8_t mFlag6c;                                                           // +0x6c
@@ -3769,10 +3789,12 @@ VPAD(41);
     uint32_t mTribeArchetype;                                                  // +0x550
     uint32_t pad554;
     cReservationGrid mRGrid;                                                   // +0x558
-    uint32_t pad55c[(0x18cc - 0x55c) / 4];
-    cSpecies* mpSpecies0;                                                      // +0x18cc
+    uint32_t pad1864[(0x18cc - 0x558 - sizeof(cReservationGrid)) / 4];
+    cSpecies* mpSpecies[14];                                                   // +0x18cc
+    SpVector<EA::ResourceMan::Key> mSpeciesKeys;                               // +0x1904 (the head of a sp_fixed_vector<Key, 14>)
 
     // methods (all thiscall)
+    bool Read(SP::cIObjectDatabaseIStream& iStream);                           // 0x00c96410
     void SetOwner(int a);                                                      // 0x00b18550
     cSPVector3* GetClosestWater();                                                // 0x00c8fe20
     const SpVector<cSPVector3>& GetClosestForests();                           // 0x00c97020
@@ -7686,28 +7708,63 @@ bool SP::cTribe_s00c9_5980::UpdateHut_62b0()
     return true;
 }
 
+struct cNameString : eastl::string16 {
+    ~cNameString()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator_delete__(mpBegin);
+    }
+};
+namespace SP {
+struct cTribeNameGenerator { cNameString GetName(uint32_t type); };              // 0x005ecf80 cSPNameGenerator::GetName
+cTribeNameGenerator* NameGenerator();                                          // 0x004010a0
+cSPEditorSpeciesManager* SpeciesManager();                                     // 0x00401090
+}
+extern const wchar_t* gpDefaultTribeName;                                      // 0x0151ac94
+const uint32_t kTribeNames = 0x55ea490;                                        // cSPNameGenerator::kTribe
+
 // @ 0x00c96410
-bool SP::cTribe_s00c9_5980::Read(void* pStream)
+bool cTribe_s00c9_a080::Read(SP::cIObjectDatabaseIStream& iStream)
 {
-    void* reader = (void*)((void*(__thiscall*)(void*))vc(pStream, 0x20))(pStream);
-    void* handle = (void*)((void*(__thiscall*)(void*))vc(reader, 0x18))(reader);
-    int tmp = 0;
-    (void)handle; (void)tmp;
+    int32_t iid;
+    EA::IO::IStream* const pStream = iStream.GetRecord()->GetStream();
+    EA::IO::ReadInt32(pStream, &iid, 1, 0);
 
-    bool ok = true;
-    FUN_00c00530(this, pStream);
-    FUN_00c88b00(this, pStream);
-    FUN_00cee440(this, pStream);
-    (void)ok;
+    bool ret = ((SP::cGameData*)this)->SP::cGameData::Read(iStream)
+            && mSpatial.Read(iStream)
+            && mBundle.Read(iStream)
+            && ((SP::cCommunity*)this)->SP::cCommunity::Read(iStream);
+    if (wcscmp(mName.GetName(), gpDefaultTribeName) == 0) {
+        cNameString name = SP::NameGenerator()->GetName(kTribeNames);
+        mName.SetName(name.c_str());
+    }
+    ret = ret && mIdentity.Read(iStream);
 
-    FUN_00c955e0((void*)((uchar*)this + 0x1904), 0xe);
-    FUN_00b7f250((void*)((uchar*)this + 0x510), 0, 0);
-    FUN_004548d0(0xe);
-    FUN_0067de30();
+    mSpeciesKeys.erase(mSpeciesKeys.mpBegin, mSpeciesKeys.mpEnd);
+    SP::cVarListSerializer vls(this, (SP::cDataSerializerGeneric*)Simulator::cTribe_sAttributes, SP::cVarListSerializer::kSignature);
+    ret = ret && vls.Serialize(iStream);
+    mPopulationTimer.Restart();
 
-    float g = 0.0f;
-    FUN_00cc7830((void*)((uchar*)this + 0x558), mfScale_268, g);
-    return true;
+    mSpeciesKeys.resize(14);
+    const SpVector<EA::ResourceMan::Key>& keys = mSpeciesKeys;
+    for (int i = 0; i < 14; ++i) {
+        if (keys[i].mInstance != 0)
+            mpSpecies[i] = (cSpecies*)SP::SpeciesManager()->GetProfile(keys[i]);
+    }
+
+    PropertyManager_s00c9_a080()->GetPropertyList(0x535dc193, 0x2be764e2, mpPropList.AsOutParam());
+    if (mpSpecies[0]) {
+        const float tribeGridScale = g_Species.GetRadius(mpSpecies[0]);
+        float size;
+        Property_s00c9_a080* prop;
+        if (mpPropList.p && mpPropList.p->GetProperty(0x1fb2b4e, prop))
+            size = *prop->GetValueFloat();
+        else
+            size = 1.5f;
+        mRSquareSize = size * tribeGridScale * 2.0f;
+    }
+    mRGrid.ComputeGridResolution(mRSquareSize, 0.0f);
+    return ret;
 }
 
 // @ 0x00c966d0
@@ -9488,16 +9545,11 @@ void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmou
         (void)sp->GetPosition();
     }
     PropManager* pm = PropertyManager_s00c9_a080();
-    if (mpPropList.p) {
-        PropertyList* old = mpPropList.p;
-        mpPropList.p = 0;
-        old->Release();
-    }
-    pm->GetPropertyList(0x535dc193, 0x2be764e2, mpPropList);
+    pm->GetPropertyList(0x535dc193, 0x2be764e2, mpPropList.AsOutParam());
     SetupChatAreas();
     UpdateToolPositions();
     mFlag6c = 1;
-    float scale = g_Species.GetRadius(mpSpecies0);
+    float scale = g_Species.GetRadius(mpSpecies[0]);
     float base;
     Property_s00c9_a080* prop;
     if (mpPropList.p && mpPropList.p->GetProperty(0x1fb2b4e, prop))
@@ -9564,7 +9616,7 @@ void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmou
     if (foodAmount == 0x29a)
         foodAmount = g_Species.GetFood();
     int mode;
-    cSpecies* spc = mpSpecies0;
+    cSpecies* spc = mpSpecies[0];
     if (spc && HasA(spc) && !HasB(spc)) mode = 1;
     else if (spc && HasB(spc) && !HasA(spc)) mode = 2;
     else mode = 3;
