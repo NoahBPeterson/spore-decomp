@@ -342,8 +342,6 @@ void      FUN_008d4320(unsigned* a, unsigned* b, unsigned* c, int d);
 // ---- items of slice s008d4520 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00c50ad0(int* dst, int* srcEnd, int* cur);   // 0x00c50ad0
 extern "C" int* uninitialized_copy_Rec20(int* begin, int* out, int* val) throw(...);    // 0x00951bb0
-extern "C" void  FUN_008d4730(void* begin, void* end, int* key);              // 0x008d4730
-void* __cdecl FUN_00e23ee0(void* first, void* last, unsigned int* key);  // 0x00e23ee0
 typedef unsigned char uint8;
 typedef unsigned short uint16;
 typedef unsigned int uint;
@@ -362,10 +360,27 @@ struct Rect20Vec {
 
     void  push_back(int* out, int* value);       // 0x008d4520
 };
+struct FlagEntry_008d47b0 {
+    int mKey;        // +0x00
+    int mValue;      // +0x04
+    uint16 mFlags;   // +0x08
+    uint16 mMask;    // +0x0a
+    int mExtra;      // +0x0c
+};
+struct SortKey_008d47b0 {
+    int mPad00[3];
+    FlagEntry_008d47b0 mEntry;  // +0x0c
+};
+struct FlagEntryLess_008d47b0 {  // stateless comparison object, passed by value
+    FlagEntryLess_008d47b0() {}
+};
+void __cdecl FUN_008d4730(FlagEntry_008d47b0* first, FlagEntry_008d47b0* last, FlagEntryLess_008d47b0 compare);  // 0x008d4730 sort
+FlagEntry_008d47b0* __cdecl FUN_00e23ee0(FlagEntry_008d47b0* first, FlagEntry_008d47b0* last, const FlagEntry_008d47b0& value,
+                                         FlagEntryLess_008d47b0 compare);  // 0x00e23ee0 lower_bound
 struct SortedTable {
     char   pad00[0x04];
-    void*  begin;   // 0x04
-    void*  end;     // 0x08
+    FlagEntry_008d47b0* begin;   // 0x04
+    FlagEntry_008d47b0* end;     // 0x08
     char   pad0c[0x2c - 0x0c];
     uint8  dirty;   // 0x2c
 
@@ -1672,31 +1687,25 @@ void RecordVector_008d4520::DoInsertValue(Record_008d4520* position, const Recor
 int SortedTable::lookupFlags(int* key, uint* outFlags, int* outExtra)
 {
     if (dirty != 0) {
-        int* sortKey = *(int* volatile*)&key;
-        FUN_008d4730(begin, end, sortKey);
+        FUN_008d4730(begin, end, FlagEntryLess_008d47b0());
         dirty = 0;
     }
-    int* last = (int*)end;
-    int* keyArg = *(int* volatile*)&key;
-    int* keyLoop = *(int* volatile*)&key;
-    int* keyEnd = keyLoop + 3;
-    int* e = (int*)FUN_00e23ee0(begin, last, (unsigned int*)keyEnd);
-    if (e != last) {
+    const SortKey_008d47b0* const sortKey = (const SortKey_008d47b0*)key;
+    const FlagEntry_008d47b0& wanted = sortKey->mEntry;
+    FlagEntry_008d47b0* const last = end;
+    FlagEntry_008d47b0* entry = FUN_00e23ee0(begin, last, wanted, FlagEntryLess_008d47b0());
+    if (entry != last) {
         do {
-            if (*e != *keyEnd)
-                return 0;
-            uint16 kMask = *(uint16*)((char*)keyLoop + 0x16);
-            uint16 eMask = *(uint16*)((char*)e + 0xa);
-            uint16 masked = eMask & kMask;
-            if (((masked == *(uint16*)((char*)e + 8)) ||
-                 (eMask == 0x3ff)) &&
-                ((kMask & 0x2000) == 0)) {
-                *outFlags = *(uint16*)((char*)e + 8);
-                *outExtra = *(int*)((char*)e + 0xc);
-                return *(int*)((char*)e + 4);
+            if (entry->mKey != wanted.mKey)
+                break;
+            const uint16 mask = sortKey->mEntry.mMask;
+            if (((entry->mMask & mask) == entry->mFlags || entry->mMask == 0x3ff) && (mask & 0x2000) == 0) {
+                *outFlags = entry->mFlags;
+                *outExtra = entry->mExtra;
+                return entry->mValue;
             }
-            e += 4;
-        } while (e != (int*)end);
+            ++entry;
+        } while (entry != end);
     }
     return 0;
 }
@@ -1705,25 +1714,18 @@ int SortedTable::lookupFlags(int* key, uint* outFlags, int* outExtra)
 int SortedTable::lookup400(int* key, uint* outFlags)
 {
     if (dirty != 0) {
-        FUN_008d4730(begin, end, key);
+        FUN_008d4730(begin, end, FlagEntryLess_008d47b0());
         dirty = 0;
     }
-    _ReadWriteBarrier();
-    int* last = (int*)end;
-    int* keyArg = *(int* volatile*)&key;
-    int* keyLoop = *(int* volatile*)&key;
-    int* keyEnd = keyLoop + 3;
-    int* e = (int*)FUN_00e23ee0(begin, last, (unsigned int*)keyEnd);
-    if (e != last) {
-        do {
-            if (*e != *keyEnd)
-                return 0;
-            if ((*(uint16*)((char*)e + 8) & 0x400) != 0) {
-                *outFlags = *(uint16*)((char*)e + 8);
-                return *(int*)((char*)e + 4);
-            }
-            e += 4;
-        } while (e != last);
+    const FlagEntry_008d47b0& wanted = ((const SortKey_008d47b0*)key)->mEntry;
+    FlagEntry_008d47b0* const last = end;
+    FlagEntry_008d47b0* entry = FUN_00e23ee0(begin, last, wanted, FlagEntryLess_008d47b0());
+    while (entry != last && entry->mKey == wanted.mKey) {
+        if ((entry->mFlags & 0x400) != 0) {
+            *outFlags = entry->mFlags;
+            return entry->mValue;
+        }
+        ++entry;
     }
     return 0;
 }

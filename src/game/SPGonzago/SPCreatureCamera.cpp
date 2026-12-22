@@ -469,7 +469,7 @@ extern "C" f32* FUN_0059aed0_s00d2_2f30(void* out, void* basis, void* orient);  
 // ---- items of slice s00d22f30 end
 
 // ---- items of slice s00d247f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kDeg2Rad = 0.017453292f;   // 0x0147a304
+static const float kDeg2Rad = 0.017453292f;   // 0x0147a304 (a pooled literal in retail)
 extern const float kHalfDeg = 0.0034906585f;   // 0x0147a330
 bool g_158275c = true;
 bool g_158275e = true;
@@ -684,8 +684,8 @@ struct cCamView {
     void FUN_00d26bb0();
     void FUN_00d26c90();
     void FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e);
-    void FUN_00d270a0(Vector3* pOut);
-    void FUN_00d271d0(Vector3* pOut);
+    Vector3 FUN_00d270a0();
+    Vector3 FUN_00d271d0();
     void FUN_00d272e0();
 };
 // ---- items of slice s00d26790 end
@@ -2287,6 +2287,13 @@ void SP::cCreatureCamera_s00d2_5ac0::OnMouseMove(float f1, float f2, int i3)
     }
 }
 
+// The camera's offset is an inlined vector subtraction whose result is assigned field by field, and the same statement
+// copies it on to mV13C.
+struct Vec_00d25ca0 : Vector3 {
+    Vec_00d25ca0(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static inline Vec_00d25ca0 Sub_00d25ca0(const Vector3& a, const Vector3& b) { return Vec_00d25ca0(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline Vector3& Assign_00d25ca0(Vector3& d, const Vector3& s) { d.x = s.x; d.y = s.y; d.z = s.z; return d; }
 // @ 0x00d25ca0
 void SP::cCreatureCamera_s00d2_5ac0::UpdateCamera(float dt)
 {
@@ -2298,11 +2305,7 @@ void SP::cCreatureCamera_s00d2_5ac0::UpdateCamera(float dt)
     mF174     = zero;
     mFieldEC  = zero;
 
-    mV48.x = mVa0.x - mVb8.x;
-    mV48.y = mVa0.y - mVb8.y;
-    mV48.z = mVa0.z - mVb8.z;
-
-    mV13C = mV48;
+    mV13C = Assign_00d25ca0(mV48, Sub_00d25ca0(mVa0, mVb8));
     mReferenceHeading = mVb8;
     mV60 = mV1D4;
     mV154 = mV1D4;
@@ -2831,47 +2834,49 @@ void cCamView::FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float
     SELF(this)->FUN_00d26c90();
 }
 
+// The rotation of a vector by the camera's matrix, returned by value.
+static inline Vec_00d25ca0 Rotate_00d270a0(const Mat3& m, const Vector3& v)
+{
+    return Vec_00d25ca0(m.r0c0 * v.x + m.r1c0 * v.y + m.r2c0 * v.z,
+                        m.r0c1 * v.x + m.r1c1 * v.y + m.r2c1 * v.z,
+                        m.r0c2 * v.x + m.r1c2 * v.y + m.r2c2 * v.z);
+}
 // @ 0x00d270a0
-void cCamView::FUN_00d270a0(Vector3* pOut)
+Vector3 cCamView::FUN_00d270a0()
 {
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
-    Vector3 t;
-    t.x = gCameraZeroVec.x;
-    t.y = gCameraZeroVec.y;
-    t.z = gCameraZeroVec.z;
-    pOut->x = t.x; pOut->y = t.y; pOut->z = t.z;
-    if (mW260 & 2) {
-        float rx = mMat274.r0c0 * t.x + mMat274.r1c0 * t.y + mMat274.r2c0 * t.z;
-        float ry = mMat274.r0c1 * t.x + mMat274.r1c1 * t.y + mMat274.r2c1 * t.z;
-        float rz = mMat274.r0c2 * t.x + mMat274.r1c2 * t.y + mMat274.r2c2 * t.z;
-        pOut->x = rx; pOut->y = ry; pOut->z = rz;
-    }
-    float s = mF270;
-    pOut->x = s * pOut->x + mF264;
-    pOut->y = s * pOut->y + mF268;
-    pOut->z = pOut->z * s + mF26c;
+    const float x = gCameraZeroVec.x, y = gCameraZeroVec.y, z = gCameraZeroVec.z;
+    Vector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    const Vec_00d25ca0 v(x, y, z);
+    if (mW260 & 2)
+        Assign_00d25ca0(r, Rotate_00d270a0(mMat274, v));
+    r.x = mF270 * r.x + mF264;
+    r.y = mF270 * r.y + mF268;
+    r.z = r.z * mF270 + mF26c;
+    return r;
 }
 
 // @ 0x00d271d0
-void cCamView::FUN_00d271d0(Vector3* pOut)
+Vector3 cCamView::FUN_00d271d0()
 {
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
-    float x = gCameraForwardAxis.x;
-    float y = gCameraForwardAxis.y;
-    float z = gCameraForwardAxis.z;
-    pOut->x = x; pOut->y = y; pOut->z = z;
-    if (mW260 & 2) {
-        float rx = mMat274.r0c0 * x + mMat274.r1c0 * y + mMat274.r2c0 * z;
-        float ry = mMat274.r0c1 * x + mMat274.r1c1 * y + mMat274.r2c1 * z;
-        float rz = mMat274.r0c2 * x + mMat274.r1c2 * y + mMat274.r2c2 * z;
-        pOut->x = rx; pOut->y = ry; pOut->z = rz;
-    }
-    const float s = mF270;
-    pOut->x = s * pOut->x;
-    pOut->y = s * pOut->y;
-    pOut->z = pOut->z * s;
+    const float x = gCameraForwardAxis.x, y = gCameraForwardAxis.y, z = gCameraForwardAxis.z;
+    Vector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    const Vec_00d25ca0 v(x, y, z);
+    if (mW260 & 2)
+        Assign_00d25ca0(r, Rotate_00d270a0(mMat274, v));
+    r.x *= mF270;
+    r.y *= mF270;
+    r.z *= mF270;
+    return r;
 }
 
 // @ 0x00d272e0

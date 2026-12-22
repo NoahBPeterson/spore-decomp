@@ -270,7 +270,7 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
     if (x != 0) {
         outlet_new(x, gFloatSymbol);
         x->mMin = 0.0f;
-        x->mMax = g_140d204;
+        x->mMax = 127.0f;
         x->mLoadbangFlag = false;
         x->mSym = sGuiEmptySymbol;
         x->mSymTo = sGuiEmptySymbol;
@@ -285,14 +285,11 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
             float f = atom_getfloat_at(0x10, argc, (Atom*)argv);
             x->mValue = f;
             if (x->mLoadbangFlag && atom_getint_at(0x12, argc, argv) < 1) {
-                float v;
-                if (sHslider.mHash == s1 || sHsl.mHash == s1)
-                    v = atom_getfloat_at(0, argc, (Atom*)argv);
-                else
-                    v = atom_getfloat_at(1, argc, (Atom*)argv);
+                const bool horizontal = sHslider.mHash == s1 || sHsl.mHash == s1;
+                float v = horizontal ? atom_getfloat_at(0, argc, (Atom*)argv) : atom_getfloat_at(1, argc, (Atom*)argv);
                 float lo = x->mMin;
                 float hi = x->mMax;
-                x->mValue = (hi - lo) * x->mValue / ((v - g_1485720) * g_13ec4d0) + lo;
+                x->mValue = (hi - lo) * x->mValue / ((v - 1.0f) * 100.0f) + lo;
             }
             float a = x->mMin;
             float b = x->mMax;

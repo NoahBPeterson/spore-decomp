@@ -520,12 +520,16 @@ void Budget_s004582b0::Update(unsigned int dt) {
 // @ 0x00458a40
 unsigned int ColorRGBToU32(const float* c)
 {
-    unsigned int ri = SseSaturate255ToByteInPlace(c[0]);
-    unsigned int gi = SseSaturate255ToByteInPlace(c[1]);
-    unsigned int bi = SseSaturate255ToByteInPlace(c[2]);
-    return (ri << 0x10) | (gi << 8) | bi | 0xff000000u;
+    const int kRedShift = 16;
+    const int kGreenShift = 8;
+    const int kBlueShift = 0;
+    const int kAlphaShift = 24;
+    unsigned char r = SseSaturate255ToByteInPlace(c[0]);
+    unsigned char g = SseSaturate255ToByteInPlace(c[1]);
+    unsigned char b = SseSaturate255ToByteInPlace(c[2]);
+    unsigned char a = SseSaturate255ToByteInPlace(1.0f);
+    return (r << kRedShift) | (g << kGreenShift) | (b << kBlueShift) | (a << kAlphaShift);
 }
-
 // @ 0x00458b50
 void cSPEditorBudget::SetTooltip(void* text)
 {

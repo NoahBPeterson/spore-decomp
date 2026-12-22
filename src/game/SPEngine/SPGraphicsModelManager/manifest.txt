@@ -131,3 +131,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Register@MwOwner_753bb0@@QAEPAXPAX0@Z  00753bb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Size@DequeOwner_s007476c0@@QBEHXZ  007476c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FUN_0074a910@@YAXXZ  0074a910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetBakedMeshes2@cModelWorld_s0074_a290_s0074_a290@SP@@QAE_NPAX0PAUcSPTransform_s0074_a290_s0074_a290@@@Z  0074a780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

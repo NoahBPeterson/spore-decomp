@@ -4523,9 +4523,6 @@ static inline void AssignRef(IRef*& slot, IRef* p)
 
 // ---- items of slice s00db10d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float k169f3b8, k169f3bc, k169f3c0;        // default facing
-extern const float k1470f1c;
-extern const float k13ec4b4;
-extern const float k147c218;
 extern const float k1485378;
 extern const float k1473c70;
 extern float       k157206c, k1572070;
@@ -4714,7 +4711,7 @@ struct ParamObj_s00db_10d0 {
     uint32_t    m0;                                    // +0x00
     VAny*       mp4;                                   // +0x04
     VAny*       mp8;                                   // +0x08
-    uint32_t    padc;
+    uint32_t    pad0c[3];
     uint32_t    mp18;                                  // +0x18
 };
 int   __cdecl FUN_00d998d0_s00db_10d0(void* p, uint32_t id);      // 0x00d998d0
@@ -4750,11 +4747,11 @@ static void InitLoc74(Loc74* loc)
 {
     loc->m00 = 0; loc->m04 = 0; loc->m08 = 0;
     loc->f14 = k169f3b8; loc->f18 = k169f3bc; loc->f1c = k169f3c0;
-    loc->f20 = k1485720;
+    loc->f20 = 1.0f;
     loc->pad24 = 0;
     loc->b4c = 0;
     loc->f50 = 0.0f; loc->f54 = 0.0f; loc->f58 = 0.0f; *(uint32_t*)&loc->f5c = 0;
-    loc->f60 = k1470f1c; loc->f64 = k13ec4b4; loc->f68 = k147c218; loc->f6c = 0.0f; loc->i70 = 0;
+    loc->f60 = 2.0f; loc->f64 = 0.9f; loc->f68 = 3.402823466e+38f; loc->f6c = 0.0f; loc->i70 = 0;
 }
 // ---- items of slice s00db10d0 end
 
@@ -12550,7 +12547,8 @@ char __cdecl FUN_00db1d20(Citizen_s00db_10d0* c, int, int, int, int, StTool* st,
             operator delete[](p);
     }
     ((SP::cSPCreatureCitizen*)c)->RebuildCitizenOrderListDefault();
-    void* tool = c->GetTribe()->GetToolOfType(st->m0cTool);
+    Tribe_s00db_10d0* const tribe = c->GetTribe();
+    void* tool = tribe->GetToolOfType(st->m0cTool);
     if (tool == 0)
         return 0;
     const cSPVector3* v = ((VSpatial*)((char*)tool + 0x34))->GetPosition();

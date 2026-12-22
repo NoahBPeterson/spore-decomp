@@ -172,3 +172,4 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00d9da80@@YAXPAPAUHeapNode_d9da80@@HHHPAU1@UHeapCmp_d9da80@@@Z  00d9da80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FinishBehaviorTask@@YAXPAVcSimCreature@@PAX111PAUcBehaviorCallback@@@Z  00d9e420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00d9dc80@@YAXPAUcSPCreatureBase_s00d9_bee0@@HHHHPAX@Z  00d9dc80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00db1d20@@YADPAUCitizen_s00db_10d0@@HHHHPAUStTool@@PAUParamObj_s00db_10d0@@@Z  00db1d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

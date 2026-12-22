@@ -798,66 +798,111 @@ struct cTriggerManager { bool FUN_00adb360(cTrigger* trig); };
 struct PairIterBool { void* mIter; bool mInserted; };
 struct Tree_00eb62c0 { PairIterBool DoInsertValue(const uint32_t& key, char trueType); };
 
+// The controller as a real class: an interface, a second interface (vtable 0x013eb384), the counted base (vtable
+// 0x013ef094), a counted reference to the owner, and members that construct themselves (transform, five splines, a tree).
+struct CamIface_00eb6a10 { virtual void a0(); };
+struct CamGB1_00eb6a10 { virtual void b0(); };
+struct CamRefCount_00eb6a10 {
+    virtual void c0();
+    int mnRefCount;   // +0x0c
+    CamRefCount_00eb6a10() : mnRefCount(0) {}
+};
+struct CamOwner_00eb6a10 { virtual void AddRef(); };
+struct CamOwnerRef_00eb6a10 {
+    CamOwner_00eb6a10* mp;
+    CamOwnerRef_00eb6a10(CamOwner_00eb6a10* p) : mp(p) { if (p != 0) p->AddRef(); }
+};
+struct CamVec3_00eb6a10 {
+    float x, y, z;
+    CamVec3_00eb6a10(const Vector3_s00eb6490& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct CamMatrix_00eb6a10 {
+    float m[9];
+    CamMatrix_00eb6a10(const Matrix3& other);   // 0x0041cb40
+};
+struct CamTransform_00eb6a10 {               // 0x3c bytes
+    uint16_t mFlags;
+    uint16_t mModCount;
+    CamVec3_00eb6a10 mOffset;
+    float    mScale;
+    CamMatrix_00eb6a10 mRotation;
+    float    mExtra;
+    CamTransform_00eb6a10() : mModCount(0), mFlags(0), mOffset(g_16c7284), mScale(1.0f), mRotation(g_16c7304), mExtra(0.0f) {}
+};
+template <class T> struct CamVector_00eb6a10 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    SpAllocator mAllocator;
+    CamVector_00eb6a10() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+template <class T> struct CamSpline_00eb6a10 {
+    CamVector_00eb6a10<float> mTimes;
+    CamVector_00eb6a10<T>     mValues;
+    CamVector_00eb6a10<T>     mSlopes;
+};
+struct CamTreeNode_00eb6a10 {
+    CamTreeNode_00eb6a10* mpNodeRight;
+    CamTreeNode_00eb6a10* mpNodeLeft;
+    CamTreeNode_00eb6a10* mpNodeParent;
+    char mColor;
+};
+struct CamTree_00eb6a10 {
+    uint32_t mCompare;
+    CamTreeNode_00eb6a10 mAnchor;             // +0x04
+    uint32_t mnSize;                    // +0x14
+    CamTree_00eb6a10() : mAnchor(), mnSize(0)
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct CameraController_00eb6a10 : CamIface_00eb6a10, CamGB1_00eb6a10, CamRefCount_00eb6a10 {
+    CamOwnerRef_00eb6a10 mpOwner;             // +0x10
+    uint32_t mnMode;
+    AngleState  mCameraTheta;
+    AngleState  mCameraPhi;
+    AngleState  mCameraRoll;
+    VecState    mSubjectPosition;
+    VecState    mSubjectDirection;
+    ScalarState mSubjectRadius;
+    ScalarState mFieldOfView;
+    ScalarState mCamOffset;
+    float    mf100;
+    float    mf104;
+    bool  mb108;
+    bool  mb109;
+    bool  mb10A;
+    bool  mb10B;
+    float    mf10C;
+    uint32_t mn110;
+    uint32_t mn114;
+    uint8_t  mPad118[0x130 - 0x118];
+    QuatState mOrientation;
+    CamTransform_00eb6a10 mCurrentTransform;                          // +0x174
+    CamSpline_00eb6a10<float>                    mDistanceSpline;     // +0x1b0
+    CamSpline_00eb6a10<float>                    mPitchSpline;
+    CamSpline_00eb6a10<Vector3_s00eb6490>        mDirectionSpline;
+    CamSpline_00eb6a10<cSPQuaternion_s00eb6490>  mOrientationSpline;
+    CamSpline_00eb6a10<Vector3_s00eb6490>        mTrackSpline;
+    Vector3_s00eb6490  mTrackPoint;
+    float    mf2E8;
+    float    mf2EC;
+    CamTree_00eb6a10 mTree;                                           // +0x2f0
+    CameraController_00eb6a10(CamOwner_00eb6a10* pOwner);
+    virtual void a0();
+    virtual void b0();
+    virtual void c0();
+};
+
 // @ 0x00eb6a10
-cGameCinematicsCameraController* cGameCinematicsCameraController::Construct(void* pOwner)
+CameraController_00eb6a10::CameraController_00eb6a10(CamOwner_00eb6a10* pOwner)
+    : mpOwner(pOwner), mnMode(4), mf100(-1.0f), mf104(-1.0f), mb108(false), mb109(false), mb10A(false), mb10B(true), mf10C(0.0f), mn110(1000), mn114(0),
+      mf2E8(700.0f), mf2EC(120.0f)
 {
-	*(volatile void**)&mpVtbl1 = (void*)g_13eb384;
-	*(volatile void**)&mpVtbl2 = (void*)g_13ef094;
-	mnField0C = 0;
-	mpVtbl0 = (void*)g_14886b0;
-	mpVtbl1 = (void*)g_14886a0;
-	mpVtbl2 = (void*)g_148869c;
-	mpOwner = pOwner;
-	if (pOwner != 0)
-		(*(void(__thiscall**)(void*))(*(char**)pOwner))(pOwner);
-
-	mf100 = -1.0f;
-	mf104 = -1.0f;
-	mf10C = 0.0f;
-	mnMode = 4;
-	mb108 = 0;
-	mb109 = 0;
-	mb10A = 0;
-	mb10B = 1;
-	mn110 = 1000;
-	mn114 = 0;
-	mCurrentTransform.mModCount = 0;
-	mCurrentTransform.mFlags = 0;
-	mCurrentTransform.mOffset.x = g_16c7284.x;
-	mCurrentTransform.mOffset.y = g_16c7284.y;
-	mCurrentTransform.mOffset.z = g_16c7284.z;
-	mCurrentTransform.mScale = g_1485720;
-	mCurrentTransform.mRotation.Assign(g_16c7304);
-	mCurrentTransform.mExtra = 0.0f;
-
-	mDistanceSpline.mTimes.mpBegin = 0;    mDistanceSpline.mTimes.mpEnd = 0;    mDistanceSpline.mTimes.mpCapacity = 0;
-	mDistanceSpline.mValues.mpBegin = 0;   mDistanceSpline.mValues.mpEnd = 0;   mDistanceSpline.mValues.mpCapacity = 0;
-	mDistanceSpline.mSlopes.mpBegin = 0;   mDistanceSpline.mSlopes.mpEnd = 0;   mDistanceSpline.mSlopes.mpCapacity = 0;
-	mPitchSpline.mTimes.mpBegin = 0;       mPitchSpline.mTimes.mpEnd = 0;       mPitchSpline.mTimes.mpCapacity = 0;
-	mPitchSpline.mValues.mpBegin = 0;      mPitchSpline.mValues.mpEnd = 0;      mPitchSpline.mValues.mpCapacity = 0;
-	mPitchSpline.mSlopes.mpBegin = 0;      mPitchSpline.mSlopes.mpEnd = 0;      mPitchSpline.mSlopes.mpCapacity = 0;
-	mDirectionSpline.mTimes.mpBegin = 0;   mDirectionSpline.mTimes.mpEnd = 0;   mDirectionSpline.mTimes.mpCapacity = 0;
-	mDirectionSpline.mValues.mpBegin = 0;  mDirectionSpline.mValues.mpEnd = 0;  mDirectionSpline.mValues.mpCapacity = 0;
-	mDirectionSpline.mSlopes.mpBegin = 0;  mDirectionSpline.mSlopes.mpEnd = 0;  mDirectionSpline.mSlopes.mpCapacity = 0;
-	mOrientationSpline.mTimes.mpBegin = 0; mOrientationSpline.mTimes.mpEnd = 0; mOrientationSpline.mTimes.mpCapacity = 0;
-	mOrientationSpline.mValues.mpBegin = 0; mOrientationSpline.mValues.mpEnd = 0; mOrientationSpline.mValues.mpCapacity = 0;
-	mOrientationSpline.mSlopes.mpBegin = 0; mOrientationSpline.mSlopes.mpEnd = 0; mOrientationSpline.mSlopes.mpCapacity = 0;
-	mTrackSpline.mTimes.mpBegin = 0;       mTrackSpline.mTimes.mpEnd = 0;       mTrackSpline.mTimes.mpCapacity = 0;
-	mTrackSpline.mValues.mpBegin = 0;      mTrackSpline.mValues.mpEnd = 0;      mTrackSpline.mValues.mpCapacity = 0;
-	mTrackSpline.mSlopes.mpBegin = 0;      mTrackSpline.mSlopes.mpEnd = 0;      mTrackSpline.mSlopes.mpCapacity = 0;
-
-	mf2E8 = g_142eae0;
-	mf2EC = g_13f1f04;
-
-	mTree.mAnchor.mpNodeLeft = 0;
-	mTree.mAnchor.mpNodeParent = 0;
-	mTree.mAnchor.mColor = 0;
-	mTree.mAnchor.mpNodeLeft = &mTree.mAnchor;
-	mTree.mAnchor.mpNodeRight = &mTree.mAnchor;
-	mTree.mAnchor.mpNodeParent = 0;
-	mTree.mAnchor.mColor = 0;
-	mTree.mAnchor.mpValue = 0;
-	return this;
 }
 
 // @ 0x00eb6490

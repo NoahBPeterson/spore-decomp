@@ -275,14 +275,30 @@ inline uint8_t PackComponent_s533dc0(float v)
     return (uint8_t)r;
 }
 
+static inline const float& At_005348e0(const float* v, int i)
+{
+    return v[i];
+}
+struct Bgra_005348e0
+{
+    uint8_t b;
+    uint8_t g;
+    uint8_t r;
+    uint8_t a;
+};
 // @ 0x005348e0
 uint32_t PackColor_s533dc0(float* v)
 {
-    uint8_t a = PackComponent_s533dc0(v[3]);
-    uint8_t b = PackComponent_s533dc0(v[2]);
-    uint8_t g = PackComponent_s533dc0(v[1]);
-    uint8_t r = PackComponent_s533dc0(v[0]);
-    return (uint32_t)((a << 24) | (r << 16) | (g << 8) | b);
+    uint8_t a = SseSaturate255ToByteInPlace(At_005348e0(v, 3));
+    uint8_t b = SseSaturate255ToByteInPlace(At_005348e0(v, 2));
+    uint8_t g = SseSaturate255ToByteInPlace(At_005348e0(v, 1));
+    uint8_t r = SseSaturate255ToByteInPlace(At_005348e0(v, 0));
+    Bgra_005348e0 c;
+    c.b = b;
+    c.g = g;
+    c.r = r;
+    c.a = a;
+    return *(uint32_t*)&c;
 }
 
 inline uint32_t PackColorWrapper_s533dc0(float* v, float w)

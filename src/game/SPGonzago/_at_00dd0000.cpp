@@ -3228,16 +3228,51 @@ void __stdcall FUN_00ddf300(EA::Swarm::cTransform* out)
     XformPostTranslateBy(out, g_15a3048.x, g_15a3048.y, g_15a3048.z);
 }
 
+// The interface state as a real class: an interface, a second interface (vtable 0x013eb384), the counted base (vtable
+// 0x013ef094) and a counted reference to the target.  The two defaults at 0x0147da8c and 0x0147da90 are
+// file-local constants.
+static const float kInterfaceDampingDefault_00ddf990 = 0.01f;   // 0x0147da8c
+static const float kInterfaceTimerDefault_00ddf990 = 20.0f;     // 0x0147da90
+struct StateIface_00ddf990 { virtual void a0(); };
+struct StateGB1_00ddf990 { virtual void b0(); };
+struct StateRefCount_00ddf990 {
+    virtual void c0();
+    int mnRefCount;   // +0x0c
+    StateRefCount_00ddf990() : mnRefCount(0) {}
+};
+struct TargetRef_00ddf990 {
+    IRef* mp;
+    TargetRef_00ddf990(IRef* p) : mp(p) { if (p != 0) p->AddRef(); }
+};
+struct InterfaceState_00ddf990 : StateIface_00ddf990, StateGB1_00ddf990, StateRefCount_00ddf990 {
+    TargetRef_00ddf990 mpTarget;   // +0x10
+    float   mfValue14;        // +0x14
+    uint8_t mPad18[0x08];
+    float   mfValue20;        // +0x20
+    float   mfValue24;        // +0x24
+    float   mfValue28;        // +0x28
+    float   mfValue2c;        // +0x2c
+    int     mnValue30;        // +0x30
+    float   mfTolerance;      // +0x34
+    float   mfStart38;        // +0x38
+    float   mfStart3c;        // +0x3c
+    uint8_t mbFlag40;         // +0x40
+    uint8_t mPad41[0x03];
+    float   mfTo44;
+    float   mfTo48;
+    float   mfTo4c;
+    float   mfFrom50;
+    float   mfFrom54;
+    InterfaceState_00ddf990(cDispatchObject* pTarget);
+    virtual void a0();
+    virtual void b0();
+    virtual void c0();
+};
+
 // @ 0x00ddf990
-cInterfaceState::cInterfaceState(cDispatchObject* pTarget)
+InterfaceState_00ddf990::InterfaceState_00ddf990(cDispatchObject* pTarget)
+    : mpTarget((IRef*)pTarget)
 {
-    mpVft0 = (void*)g_0147dae8;
-    mpVft4 = (void*)g_0147dad8;
-    mpVft8 = (void*)g_0147dad4;
-    mnState0c = 0;
-    mpTarget = (IRef*)pTarget;
-    if (pTarget != nullptr)
-        mpTarget->AddRef();
     mfValue14 = 1.0f;
     mfValue20 = 0.0f;
     mfValue24 = 0.0f;
@@ -3247,13 +3282,13 @@ cInterfaceState::cInterfaceState(cDispatchObject* pTarget)
     mfValue28 = -1.0f;
     mfTolerance = 0.001f;
     mbFlag40 = 0;
-    mnValue30 = SseRoundToInt(20.0f);
-    gInterfaceDamping = 0.01f;
+    mnValue30 = SseRoundToInt(kInterfaceTimerDefault_00ddf990);
+    gInterfaceDamping = kInterfaceDampingDefault_00ddf990;
     gInterfaceCameraA = gZeroTranslation;
     gInterfaceCameraB = gZeroTranslation;
-    gInterfaceCameraTimer = SseRoundToInt(20.0f);
-    if (mpTarget != nullptr)
-        LoadDefaultsAndProperties();
+    gInterfaceCameraTimer = SseRoundToInt(kInterfaceTimerDefault_00ddf990);
+    if (mpTarget.mp != 0)
+        ((cInterfaceState*)this)->LoadDefaultsAndProperties();
 }
 
 // 0x00ddfaa0: C++ lifted from retail's machine code by vs2005-cpp lift2il + l2c_search (a meaning-preserving rewrite); byte-exact.

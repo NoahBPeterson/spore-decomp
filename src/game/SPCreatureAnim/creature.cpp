@@ -7370,23 +7370,28 @@ void creature_instance_data_s009b_fc20::UpdateGoalGrounds()
                 pos.z = kZero;
                 pos.y = kZero;
                 pos.x = kZero;
+                rot.x = rot.y = rot.z = kZero;
                 rot.w = 1.0f;
-                rot.z = kZero;
-                rot.y = kZero;
-                rot.x = kZero;
                 pBody->GroundGoal(&pos, &rot, this, baseHeight, rate, storeGround);
                 float w = pBody->goal_b.pos_weight;
                 if (kZero < w) {
-                    pBody->goal_b.pos.x = w * pos.x;
-                    pBody->goal_b.pos.y = w * pos.y;
-                    pBody->goal_b.pos.z = w * pos.z;
+                    pos.x = w * pos.x;
+                    pos.y = w * pos.y;
+                    pos.z = w * pos.z;
+                    pBody->goal_b.pos.x = pos.x;
+                    pBody->goal_b.pos.y = pos.y;
+                    pBody->goal_b.pos.z = pos.z;
                 }
                 w = pBody->goal_b.rot_weight;
                 if (kZero < w) {
-                    pBody->goal_b.rot.x = w * rot.x;
-                    pBody->goal_b.rot.y = w * rot.y;
-                    pBody->goal_b.rot.z = w * rot.z;
-                    pBody->goal_b.rot.w = w * rot.w;
+                    rot.x = w * rot.x;
+                    rot.y = w * rot.y;
+                    rot.z = w * rot.z;
+                    rot.w = w * rot.w;
+                    pBody->goal_b.rot.x = rot.x;
+                    pBody->goal_b.rot.y = rot.y;
+                    pBody->goal_b.rot.z = rot.z;
+                    pBody->goal_b.rot.w = rot.w;
                 }
             }
         }

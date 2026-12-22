@@ -1161,8 +1161,8 @@ void Ctx::FUN_0113b750(int idx, float a, float b)
     float inv = 1.0f / (cb * sa - sb * ca);
     uint8_t* e = (uint8_t*)this + idx * 0x10;
     F(e, 0x7c) = inv * cb;
-    F((uint8_t*)this + (idx + 8) * 0x10, 0) = NegF(inv * sb);
-    F(e, 0x84) = NegF(inv * ca);
+    ((float(*)[4])((char*)this + 0x80))[idx][0] = -(inv * sb);
+    F(e, 0x84) = -(inv * ca);
     F(e, 0x88) = inv * sa;
 }
 
@@ -2236,23 +2236,35 @@ void Ctx_s0113baf0::FUN_0113bf10(int param_2, uint32_t* param_3)
 {
     uint8_t* sys = (uint8_t*)P(this, 4);
     if (param_2 == 0) {
-        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4)); W(sys, 0xb4) += 0x14;
+        const uint32_t off = W(sys, 0xb4);
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + off);
+        W(sys, 0xb4) = off + 0x14;
         W(q, 0) = (uint32_t)&FUN_0113bcf0; W(q, 4) = (uint32_t)this;
         F(q, 8) = ((float*)param_3)[0]; F(q, 0xc) = ((float*)param_3)[1]; F(q, 0x10) = ((float*)param_3)[2];
     } else if (param_2 == 1) {
-        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4)); W(sys, 0xb4) += 8;
+        const uint32_t off = W(sys, 0xb4);
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + off);
+        W(sys, 0xb4) = off + 8;
         W(q, 0) = (uint32_t)&FUN_0113ba40; W(q, 4) = (uint32_t)this;
     } else if (param_2 == 2) {
-        uint8_t* q = (uint8_t*)(W(sys, 0x20) + W(sys, 0xb4)); W(sys, 0xb4) += 0xc;
+        const uint32_t off = W(sys, 0xb4);
+        uint8_t* q = (uint8_t*)(W(sys, 0x20) + off);
+        W(sys, 0xb4) = off + 0xc;
         W(q, 0) = (uint32_t)&FUN_0113baf0; W(q, 4) = (uint32_t)this; W(q, 8) = param_3[0];
     } else if (param_2 == 3) {
-        uint32_t key = param_3[0]; uint32_t x;
-        for (x = W(this, 0x140); x != 0; x = W((uint8_t*)x, 0xc))
-            if (x == key) { *(float*)(param_3 + 1) = 0.0f; return; }
-        int i = 0;
-        for (; i < 0x14; i++) if (W((char*)this + 0x4c + i * 0xc, 0) == key) break;
-        if (i < 0x14) *(float*)(param_3 + 1) = (B((char*)this + 0x55 + i * 0xc, 0) == 2) ? 1.0f : 0.0f;
-        else *(float*)(param_3 + 1) = 1.0f;
+        uint32_t key = param_3[0];
+        bool muted = false;
+        for (uint32_t x = W(this, 0x140); x != 0; x = W((uint8_t*)x, 0xc))
+            if (x == key) { muted = true; break; }
+        if (!muted) {
+            for (int i = 0; i < 0x14; i++) {
+                if (W((char*)this + 0x4c + i * 0xc, 0) == key) {
+                    muted = B((char*)this + 0x55 + i * 0xc, 0) != 2;
+                    break;
+                }
+            }
+        }
+        *(float*)(param_3 + 1) = muted ? 0.0f : 1.0f;
     }
 }
 
@@ -2262,11 +2274,15 @@ void Ctx_s0113baf0::FUN_0113ca00(int param_2, uint8_t* param_3)
 {
     uint8_t* sys = (uint8_t*)P(this, 4);
     if (param_2 == 0) {
-        ListEntry_s0113ca00* q = (ListEntry_s0113ca00*)((char*)W(sys, 0x20) + W(sys, 0xb4));
-        W(sys, 0xb4) += 0x20;
-        q->fn = (void*)&FUN_0113c950; q->d = *(double*)(param_3 + 0);
-        q->f0 = *(float*)(param_3 + 8); q->f1 = *(float*)(param_3 + 0xc);
-        q->i = (int)*(float*)(param_3 + 0x10); q->self = this;
+        const int off = W(sys, 0xb4);
+        ListEntry_s0113ca00* q = (ListEntry_s0113ca00*)((char*)W(sys, 0x20) + off);
+        W(sys, 0xb4) = off + 0x20;
+        q->fn = (void*)&FUN_0113c950;
+        q->self = this;
+        q->d = *(double*)(param_3 + 0);
+        q->f0 = *(float*)(param_3 + 8);
+        q->f1 = *(float*)(param_3 + 0xc);
+        q->i = SseTruncToInt(*(float*)(param_3 + 0x10));
     }
 }
 
@@ -2933,14 +2949,18 @@ void Ctx::FUN_0113cff0(void* param_2, int param_3)
         FUN_01155110(param_2, g_16e6380, (uint32_t)b << 8);
 }
 
+struct DsPosVtbl_0113d200 {
+    void* pad0[4];
+    int (__stdcall* GetCurrentPosition)(void* self, uint32_t* play, uint32_t* write);
+};
+struct DsPos_0113d200 { DsPosVtbl_0113d200* lpVtbl; };
 // @ 0x0113d200
 void Ctx::FUN_0113d200(int nBytesIn)
 {
     if (B(this, 0x9c) != 0)
         return;
-    uint8_t* buf = (uint8_t*)P(this, 0x50);
-    int local_4, local_8;
-    int ok = (Slot<int(__stdcall*)(void*, int*, int*)>(buf, 4))(buf, &local_8, &local_4);
+    uint32_t local_4, local_8;
+    int ok = ((DsPos_0113d200*)P(this, 0x50))->lpVtbl->GetCurrentPosition((DsPos_0113d200*)P(this, 0x50), &local_8, &local_4);
     if (ok < 0) {
         ((Ctx*)this)->FUN_0113cf70();
         return;
@@ -2948,34 +2968,35 @@ void Ctx::FUN_0113d200(int nBytesIn)
     uint32_t ch = B(this, 0x89);
     uint32_t frames = (uint32_t)local_4 / ch;
     int nBytes = nBytesIn;
-    if ((int)W(this, 0x64) + nBytes <= (int)frames)
+    if ((int)frames >= (int)W(this, 0x64) + nBytes)
         nBytes += W(this, 0x60);
     float fRate = F(this, 0x30) * 0.001f;
     fRate = fRate * 5.0f;
-    int limit = _mm_cvt_ss2si(_mm_set_ss(fRate)) + (int)frames;
-    if (limit < nBytes) {
+    int limit = SseRoundToInt(fRate) + (int)frames;
+    if (limit >= nBytes) {
+        if (*(double*)((char*)this + 0x70) < *(double*)((uint8_t*)P(this, 4) + 8))
+            F(this, 0x54) = F(this, 0x54) * 1.1f;
+        *(double*)((char*)this + 0x80) = *(double*)((uint8_t*)P(this, 4) + 8) + 10.0;
+        F(this, 0x58) = 1000.0f;
+    } else {
         float target = ((float)(nBytes - (int)frames) / F(this, 0x30)) * 1000.0f;
         if (target < F(this, 0x58))
             F(this, 0x58) = target;
         if (*(double*)((char*)this + 0x80) <= *(double*)((uint8_t*)P(this, 4) + 8)) {
             float t2 = F(this, 0x58);
             *(double*)((char*)this + 0x80) = *(double*)((uint8_t*)P(this, 4) + 8) + 10.0;
-            if (t2 <= 10.0f) {
-                if (t2 < 5.0f)
-                    F(this, 0x54) = (5.0f - t2) + F(this, 0x54);
-            } else if (t2 < 500.0f) {
-                float v = F(this, 0x54) - (t2 - 5.0f) * 0.5f;
-                F(this, 0x54) = v;
-                if (v < 25.0f)
-                    F(this, 0x54) = 25.0f;
+            if (t2 > 10.0f) {
+                if (t2 < 500.0f) {
+                    float v = F(this, 0x54) - (t2 - 5.0f) * 0.5f;
+                    F(this, 0x54) = v;
+                    if (v < 25.0f)
+                        F(this, 0x54) = 25.0f;
+                }
+            } else if (t2 < 5.0f) {
+                F(this, 0x54) = (5.0f - t2) + F(this, 0x54);
             }
             F(this, 0x58) = 1000.0f;
         }
-    } else {
-        if (*(double*)((char*)this + 0x70) < *(double*)((uint8_t*)P(this, 4) + 8))
-            F(this, 0x54) = F(this, 0x54) * 1.1f;
-        F(this, 0x58) = 1000.0f;
-        *(double*)((char*)this + 0x80) = *(double*)((uint8_t*)P(this, 4) + 8) + 10.0;
     }
     if (F(this, 0x54) > 200.0f)
         F(this, 0x54) = 200.0f;
@@ -3108,30 +3129,35 @@ int FUN_0113d770(uint32_t* rec)
     return 8;
 }
 
+struct DsBufVtbl_0113d9f0 {
+    void* pad0[11];
+    int (__stdcall* Lock)(void* self, uint32_t offset, uint32_t bytes, void** ptr1, uint32_t* bytes1, void** ptr2, uint32_t* bytes2, uint32_t flags);
+    int (__stdcall* Play)(void* self, uint32_t reserved, uint32_t priority, uint32_t flags);
+    void* pad1[6];
+    int (__stdcall* Unlock)(void* self, void* ptr1, uint32_t bytes1, void* ptr2, uint32_t bytes2);
+};
+struct DsBuf_0113d9f0 { DsBufVtbl_0113d9f0* lpVtbl; };
 // @ 0x0113d9f0
 void Ctx::FUN_0113d9f0()
 {
+    void* ptr1;
+    uint32_t bytes1;
+    int r = -1;
     if (((Ctx*)this)->FUN_0113d930() && g_16e633c != 0 &&
-        ((Ctx*)this)->FUN_0113d3a0(g_16e6305, _mm_cvt_ss2si(_mm_set_ss(F(this, 0x30))), B(this, 0x44) != 0)) {
-        uint8_t* buf = (uint8_t*)P(this, 0x50);
-        uint32_t size = (uint32_t)B(this, 0x89) * W(this, 0x60);
-        void* ptr1;
-        uint32_t bytes1;
-        int r = (Slot<int(__stdcall*)(void*, int, uint32_t, void**, uint32_t*, int, int, int)>(buf, 0xb))
-                (buf, 0, size, &ptr1, &bytes1, 0, 0, 0);
+        ((Ctx*)this)->FUN_0113d3a0(g_16e6305, SseRoundToInt(F(this, 0x30)), B(this, 0x44) != 0)) {
+        r = ((DsBuf_0113d9f0*)P(this, 0x50))->lpVtbl->Lock(((DsBuf_0113d9f0*)P(this, 0x50)), 0, (uint32_t)B(this, 0x89) * W(this, 0x60), &ptr1, &bytes1, 0, 0, 0);
         if (r >= 0) {
-            memset(ptr1, 0, size);
-            r = (Slot<int(__stdcall*)(void*, void*, uint32_t, int, int)>(buf, 0x13))(buf, ptr1, size, 0, 0);
-            if (r >= 0) {
-                r = (Slot<int(__stdcall*)(void*, int, int, int)>(buf, 0xc))(buf, 0, 0, 1);
-                if (r >= 0) {
-                    B(this, 0x9c) = 0;
-                    return;
-                }
-            }
+            memset(ptr1, 0, (uint32_t)B(this, 0x89) * W(this, 0x60));
+            r = ((DsBuf_0113d9f0*)P(this, 0x50))->lpVtbl->Unlock(((DsBuf_0113d9f0*)P(this, 0x50)), ptr1, (uint32_t)B(this, 0x89) * W(this, 0x60), 0, 0);
+            if (r >= 0)
+                r = ((DsBuf_0113d9f0*)P(this, 0x50))->lpVtbl->Play(((DsBuf_0113d9f0*)P(this, 0x50)), 0, 0, 1);
         }
     }
-    ((Ctx*)this)->FUN_0113cf70();
+    if (r < 0) {
+        ((Ctx*)this)->FUN_0113cf70();
+        return;
+    }
+    B(this, 0x9c) = 0;
 }
 
 // @ 0x0113dae0

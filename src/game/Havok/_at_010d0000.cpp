@@ -1177,7 +1177,7 @@ class hkContactPoint_s010d_f100 { public:
     void setFlipped(const hkContactPoint_s010d_f100& other);
 };
 struct hkProcessCdPoint_s010d_f100 { hkContactPoint_s010d_f100 m_contact; uint32_t m_extra[4]; };  // 0x30 bytes
-class hkMotionState { public:
+class __declspec(align(16)) hkMotionState { public:
     hkTransform_s010d_f100 m_transform;                                                 // +0
     hkVector4_s010d_f100 m_centerOfMass0;                                               // +0x40
     hkVector4_s010d_f100 m_centerOfMass1;                                               // +0x50
@@ -1367,6 +1367,29 @@ struct hkTransformAgent : hkCollisionAgent_s010d_f100 {           // 0x10 bytes
     virtual void processCollision(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkProcessCollisionInput_s010d_f100&, hkProcessCollisionOutput_s010d_f100&);
     virtual void cleanup();
     virtual void updateShapeCollectionFilter(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&);
+    // The child body of a transform shape: made from its parent and the composed motion, then given the child shape.
+    struct hkChildCdBody : hkCdBody_s010d_f100 {
+        hkChildCdBody(const hkCdBody_s010d_f100* parent, const hkMotionState* motion) { m_parent = parent; m_motion = motion; m_shapeKey = m_parent->m_shapeKey; }
+        void setShape(const hkShape_s010d_f100* shape) { m_shape = shape; }
+    };
+    __forceinline hkTransformAgent(const hkCdBody_s010d_f100& transformBody, const hkCdBody_s010d_f100& otherBody, const hkCollisionInput_s010d_f100& input, hkContactMgr* mgr)
+        : hkCollisionAgent_s010d_f100(mgr)
+    {
+        const hkTransformShape* shape = (const hkTransformShape*)transformBody.m_shape;
+        const hkShape_s010d_f100* child = shape->m_childShape;
+        hkMotionState tmpMotion;
+        tmpMotion = *transformBody.m_motion;
+        tmpMotion.m_transform.setMul(transformBody.m_motion->m_transform, shape->m_transform);
+        hkChildCdBody copyBodyA(&transformBody, &tmpMotion);
+        copyBodyA.setShape(child);
+        hkCollisionDispatcher_s010d_f100* dispatcher = input.m_dispatcher;
+        int typeA = copyBodyA.m_shape->getType();
+        int typeB = otherBody.m_shape->getType();
+        const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPredictive : dispatcher->m_agent2Types;
+        uint8_t agentType = table[typeA][typeB];
+        hkAgentCreateFunc_s010d_f100 createFunc = dispatcher->m_agent2Func[agentType].m_createFunc;
+        m_childAgent = createFunc(copyBodyA, otherBody, input, mgr);
+    }
     static hkTransformAgent* __cdecl createTransformAAgent(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkContactMgr*);
     static void __cdecl staticLinearCast(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&, hkCdPointCollector_s010d_f100*);
     static void __cdecl staticGetClosestPoints(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&);
@@ -6012,27 +6035,7 @@ hkMotionState& hkMotionState::operator=(const hkMotionState& other)
 // @ 0x010df6b0
 hkTransformAgent* __cdecl hkTransformAgent::createTransformAAgent(const hkCdBody_s010d_f100& A, const hkCdBody_s010d_f100& B, const hkCollisionInput_s010d_f100& input, hkContactMgr* mgr)
 {
-    hkTransformAgent* agent = new hkTransformAgent;
-    agent->m_contactMgr = mgr;
-    agent->m_referenceCount = 1;
-    // body A with the child shape and the composed motion (the whole motion state is copied first)
-    const hkTransformShape* shape = (const hkTransformShape*)A.m_shape;
-    const hkShape_s010d_f100* child = shape->m_childShape;
-    hkMotionState tmpMotion;
-    tmpMotion = *A.m_motion;
-    tmpMotion.m_transform.setMul(A.m_motion->m_transform, shape->m_transform);
-    hkCdBody_s010d_f100 childBody;
-    childBody.m_shape = child;
-    childBody.m_shapeKey = A.m_shapeKey;
-    childBody.m_motion = &tmpMotion;
-    childBody.m_parent = &A;
-    hkCollisionDispatcher_s010d_f100* dispatcher = input.m_dispatcher;
-    int typeA = child->getType();
-    int typeB = B.m_shape->getType();
-    const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPredictive : dispatcher->m_agent2Types;
-    uint8_t agentType = table[typeA][typeB];
-    agent->m_childAgent = dispatcher->m_agent2Func[agentType].m_createFunc(childBody, B, input, mgr);
-    return agent;
+    return new hkTransformAgent(A, B, input, mgr);
 }
 
 // @ 0x010df7a0

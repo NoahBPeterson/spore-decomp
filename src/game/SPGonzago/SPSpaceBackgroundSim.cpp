@@ -914,31 +914,50 @@ void** PartitionPlanets(void** ppFirst, void** ppLast, PlanetRef pivot, cPointer
     return ppFirst;
 }
 
-// @ 0x01021ed0
-void SortPlanetPartition(void** ppFirst, void** ppLast, void** ppUnused, cPointerCompare pCompare)
-{
-    void** ppLow = ppFirst;
-    BuildPlanetHeap(0, (int32_t)(ppLast - ppFirst), pCompare);
-    for (; ppLow < ppLast; ++ppLow) {
-        if (pCompare(*ppFirst, *ppLow) == 0)
-            continue;
-        void* pValue = *ppLow;
-        if (pValue != nullptr)
-            ((cDispatchObject*)pValue)->CallVoid(0xbc);
-        void* pOld = *ppFirst;
-        if (pOld != pValue) {
-            if (pOld != nullptr)
-                ((cDispatchObject*)pOld)->CallVoid(0xbc);
-            *ppFirst = pOld;
-            if (pValue != nullptr)
-                ((cDispatchObject*)pValue)->CallVoid(0xc0);
+// eastl::partial_sort over counted references, the same template as 0x00e25df0 for this object type.
+struct SortRef_01021ed0 {
+    HeapObject* mpObject;
+    SortRef_01021ed0(const SortRef_01021ed0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SortRef_01021ed0() { if (mpObject) mpObject->Release(); }
+    SortRef_01021ed0& operator=(const SortRef_01021ed0& x) { return operator=(x.mpObject); }
+    SortRef_01021ed0& operator=(HeapObject* pObject)
+    {
+        if (pObject != mpObject) {
+            HeapObject* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
         }
-        int32_t nCount = (int32_t)(ppLast - ppFirst);
-        TakePlanetSlot(0, 0, nCount - 1, 0, pCompare);
-        if (pValue != nullptr)
-            ((cDispatchObject*)pValue)->CallVoid(0xc0);
+        return *this;
     }
+    operator HeapObject*() const { return mpObject; }
+};
+typedef int (__cdecl *SortCompare_01021ed0)(HeapObject* a, HeapObject* b);
+void __cdecl MakeHeap_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare);                                         // 0x01021e00
+void __cdecl AdjustHeap_01021ed0(SortRef_01021ed0* pFirst, int nTop, int nSize, int nPosition, SortRef_01021ed0 value, SortCompare_01021ed0 compare);   // 0x01021bb0
+void __cdecl PopHeap_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare);                                          // 0x01021ca0
+static inline void SortHeap_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare)
+{
+    for (; (pLast - pFirst) > 1; --pLast)
+        PopHeap_01021ed0(pFirst, pLast, compare);
 }
+// @ 0x01021ed0
+void __cdecl PartialSort_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pMiddle, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare)
+{
+    MakeHeap_01021ed0(pFirst, pMiddle, compare);
+    for (SortRef_01021ed0* p = pMiddle; p < pLast; ++p) {
+        if (compare(*p, *pFirst)) {
+            SortRef_01021ed0 temp(*p);
+            *p = *pFirst;
+            AdjustHeap_01021ed0(pFirst, 0, (int)(pMiddle - pFirst), 0, temp, compare);
+        }
+    }
+    SortHeap_01021ed0(pFirst, pMiddle, compare);
+}
+// The quick sort below calls it through this untyped view of the same function.
+void SortPlanetPartition(void** ppFirst, void** ppLast, void** ppUnused, cPointerCompare pCompare);   // 0x01021ed0
 
 // @ 0x01021fd0
 void QuickSortPlanets(void** ppFirst, void** ppLast, int32_t nDepth, cPointerCompare pCompare)

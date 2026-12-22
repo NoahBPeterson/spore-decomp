@@ -9711,54 +9711,82 @@ Blk28* Blk28Vec::erase(Blk28* first, Blk28* last)
     mpEnd = mpEnd - (last - first);
     return first;}
 
+#include "vector_copy.h"
+// eastl::vector<Blk28>::DoInsertValues(position, n, value): the same template as 0x006483d0, for the 0x28-byte block.
+struct BlkVector_0106ebb0 {
+    Blk28* mpBegin;
+    Blk28* mpEnd;
+    Blk28* mpCapacity;
+    void DoInsertValues(Blk28* pos, unsigned int n, const Blk28& v);
+};
+extern "C" Blk28* UninitCopy_0106ebb0(Blk28* first, Blk28* last, Blk28* dest) throw(...);      // 0x01068610
+extern "C" void DestroyRange_0106ebb0(Blk28* first, Blk28* last, Blk28* dest);                 // 0x01068690
+extern "C" Blk28* MoveBackward_0106ebb0(Blk28* dest, Blk28* first, Blk28* last);                // 0x01068710
+extern "C" void AssignRange_0106ebb0(Blk28* first, Blk28* last, const Blk28* v);                // 0x0106cc40
 // @ 0x0106ebb0
-Blk28* Blk28Vec::insert(Blk28* position, u32 n, const Blk28& value)
+void BlkVector_0106ebb0::DoInsertValues(Blk28* pos, unsigned int n, const Blk28& v)
 {
-    if ((u32)(mpCap - mpEnd) < n) {
-        u32 size = (u32)(mpEnd - mpBegin);
-        u32 newCap = size + n;
-        u32 doubled = size * 2;
-        if (doubled == 0)
-            doubled = 1;
-        if (doubled > newCap)
-            newCap = doubled;
-        Blk28* newBegin = 0;
-        if (newCap != 0)
-            newBegin = (Blk28*)operator_new(newCap * 0x28u, "Simulator", 0, 0, 0, 0xd1);
-        Blk28* dst1 = FUN_01068610(mpBegin, position, newBegin);
-        Blk28_reloc_b(mpBegin, position, dst1);
-        Blk28_fill4(dst1, n, &value, dst1);
-        Blk28* dst2 = dst1 + n;
-        Blk28* dst3 = FUN_01068610(position, mpEnd, dst2);
-        Blk28_reloc_b(position, mpEnd, dst3);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator_delete__(mpBegin);
-        mpBegin = newBegin;
-        mpEnd = dst3;
-        mpCap = newBegin + newCap;
-    } else if (n != 0) {
-        Blk28 temp;
-        temp.CopyCtor(value);
-        Blk28* oldEnd = mpEnd;
-        u32 after = (u32)(mpEnd - position);
-        if (n < after) {
-            Blk28* srcEnd = oldEnd - n;
-            Blk28* dstEnd;
-            FUN_010684b0(&dstEnd, srcEnd, oldEnd, oldEnd);
-            mpEnd += n;
-            FUN_01068710(position, srcEnd, oldEnd);
-            Blk28_assignr(position, position + n, &temp);
-        } else {
-            Blk28_fill3(oldEnd, n - after, &temp);
-            mpEnd += n - after;
-            Blk28* dstEnd;
-            FUN_010684b0(&dstEnd, position, oldEnd, mpEnd);
-            Blk28_assignr(position, oldEnd, &temp);
+    typedef Blk28 Entry;
+    typedef VectorCopy::Iterator<Entry> CopyResult;
+    extern CopyResult __cdecl UninitCopyOut_0106ebb0(Entry*, Entry*, Entry*, VectorCopy::Tag);       // 0x010684b0
+    extern void __cdecl UninitFillN_0106ebb0(Entry*, unsigned int, const Entry*, VectorCopy::Tag);   // 0x01068530
+    struct Local {
+        static __forceinline Entry* UninitCopyDestroy(Entry* first, Entry* last, Entry* dest) {
+            Entry* res = UninitCopy_0106ebb0(first, last, dest);
+            DestroyRange_0106ebb0(first, last, dest);
+            return res;
         }
-        if (temp.mpRef != 0)
-            temp.mpRef->Release();
+        static inline unsigned int GetNewCapacity(unsigned int currentCapacity) {
+            return (currentCapacity > 0) ? (2 * currentCapacity) : 1;
+        }
+        static inline Entry* DoAllocate(unsigned int cap) {
+            return cap
+                ? (Entry*)operator new[](cap * 0x28, "Simulator", 0, 0, 
+                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1)
+                : 0;
+        }
+    };
+    struct TempEntry {
+        RefObj* mpRef;
+        char rest[0x24];
+        TempEntry(const Entry& src) { ((Blk28*)this)->CopyCtor(src); }
+        ~TempEntry() {
+            if (mpRef) mpRef->Release();
+        }
+    };
+
+    if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const TempEntry local(v);
+            const unsigned int elemsAfter = (unsigned int)(mpEnd - pos);
+            Entry* const oldEnd = mpEnd;
+            if (n < elemsAfter) {
+                UninitCopyOut_0106ebb0(oldEnd - n, oldEnd, oldEnd, VectorCopy::Tag());
+                mpEnd += n;
+                MoveBackward_0106ebb0(pos, oldEnd - n, oldEnd);
+                AssignRange_0106ebb0(pos, pos + n, (const Entry*)&local);
+            } else {
+                UninitFillN_0106ebb0(oldEnd, n - elemsAfter, (const Entry*)&local, VectorCopy::Tag());
+                mpEnd += n - elemsAfter;
+                UninitCopyOut_0106ebb0(pos, oldEnd, mpEnd, VectorCopy::Tag());
+                mpEnd += elemsAfter;
+                AssignRange_0106ebb0(pos, oldEnd, (const Entry*)&local);
+            }
+        }
+    } else {
+        const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int grow = Local::GetNewCapacity(oldSize);
+        const unsigned int newCap = grow > (oldSize + n) ? grow : (oldSize + n);
+        Entry* const pNew = Local::DoAllocate(newCap);
+        Entry* pNewEnd = Local::UninitCopyDestroy(mpBegin, pos, pNew);
+        UninitFillN_0106ebb0(pNewEnd, n, &v, VectorCopy::Tag());
+        Entry* pNewEnd2 = Local::UninitCopyDestroy(pos, mpEnd, pNewEnd + n);
+        if (VectorCopy::ownsStorage(mpBegin))
+            operator delete[](mpBegin);
+        mpBegin = pNew;
+        mpEnd = pNewEnd2;
+        mpCapacity = pNew + newCap;
     }
-    return position;
 }
 
 // @ 0x0106edc0

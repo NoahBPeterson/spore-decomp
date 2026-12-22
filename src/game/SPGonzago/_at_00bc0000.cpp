@@ -4003,51 +4003,64 @@ cSPTimer* cSPTimer::FUN_00bc31c0(SPTimeFn fn)
 // @ 0x00bc32a0 ??$WriteTypedValue@U?$ValueType@G@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBGPB_W@Z
 template bool ContainerWriter::WriteTypedValue<ContainerWriter::Uint16Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Uint16Type::Value*, const wchar_t*);
 
+// The object as a real class: the base built by 0x00b12890 carries three interfaces, and three members share one
+// 0x24-byte state type whose constructor takes the starting value of its four-float block.
+struct IfaceA_00bc34c0 { virtual void a0(); };
+struct IfaceB_00bc34c0 { virtual void b0(); };
+struct IfaceC_00bc34c0 { virtual void c0(); };
+struct Base_00bc34c0 : IfaceA_00bc34c0, IfaceB_00bc34c0, IfaceC_00bc34c0 {
+    int mData[3];
+    Base_00bc34c0(void* arg);   // 0x00b12890
+};
+struct State_00bc34c0 {                 // 0x24 bytes
+    uint8_t mFlag0;
+    uint8_t mFlag1;
+    float   mPair[2];
+    float   mQuad[4];
+    float   mTail[2];
+    State_00bc34c0() {}
+    void Init(float v) { mFlag0 = 0; mFlag1 = 0; mPair[1] = 0.0f; mPair[0] = 0.0f; mQuad[3] = v; mQuad[2] = v; mQuad[1] = v; mQuad[0] = v; mTail[0] = 0.0f; mTail[1] = 0.0f; }
+};
+struct ShapeA_00bc34c0 {
+    int mData[0x15];
+    void set(F3 v);   // 0x00f4f5a0
+};
+struct ShapeB_00bc34c0 {
+    int mData[0x1b];
+    void set(F4 v);   // 0x00f4fe50
+};
+struct Object_00bc34c0 : Base_00bc34c0 {
+    State_00bc34c0  mState18;            // +0x018
+    ShapeA_00bc34c0 mShape3c;            // +0x03c
+    ShapeB_00bc34c0 mShape90;            // +0x090
+    State_00bc34c0  mStateFc;            // +0x0fc
+    State_00bc34c0  mState120;           // +0x120
+    int       mPad144[(0x394 - 0x144) / 4];
+    float     mF394;               // +0x394
+    uint8_t   mB398;               // +0x398
+    V3        mV39c;               // +0x39c
+    V3        mV3a8;               // +0x3a8
+    uint32_t  mD3b4;               // +0x3b4
+    Object_00bc34c0(void* arg);
+    virtual void a0();
+    virtual void b0();
+    virtual void c0();
+};
+
 // @ 0x00bc34c0
-C* __thiscall C::ctor(void* arg)
+Object_00bc34c0::Object_00bc34c0(void* arg)
+    : Base_00bc34c0(arg),
+      mD3b4(0)
 {
-    ((B0*)this)->init(arg);
-    vt0 = vt014667f0;
-    vt1 = vt0145cf78;
-    vt2 = vt014667ec;
-    d3b4 = 0;
-    b18 = 0;
-    b19 = 0;
-    f20 = 0.0f;
-    f1c = 0.0f;
-    f30 = 0.0f;
-    f2c = 0.0f;
-    f28 = 0.0f;
-    f24 = 0.0f;
-    f34 = 0.0f;
-    f38 = 0.0f;
-    s3c.set(g156d200v);
-    s90.set(g156d20cv);
-    f114 = 1.0f;
-    f110 = 1.0f;
-    f10c = 1.0f;
-    f108 = 1.0f;
-    bfc = 0;
-    bfd = 0;
-    f104 = 0.0f;
-    f100 = 0.0f;
-    f118 = 0.0f;
-    f11c = 0.0f;
-    b120 = 0;
-    b121 = 0;
-    f128 = 0.0f;
-    f124 = 0.0f;
-    f138 = g145cfe8;
-    f134 = g145cfe8;
-    f130 = g145cfe8;
-    f12c = g145cfe8;
-    f13c = 0.0f;
-    f140 = 0.0f;
-    f394 = 0.0f;
-    b398 = 0;
-    v39c = g168aab4;
-    v3a8 = g168aab4;
-    return this;
+    mState18.Init(0.0f);
+    mShape3c.set(g156d200v);
+    mShape90.set(g156d20cv);
+    mStateFc.Init(1.0f);
+    mState120.Init(0.2617994f);
+    mF394 = 0.0f;
+    mB398 = 0;
+    mV39c = g168aab4;
+    mV3a8 = g168aab4;
 }
 
 // @ 0x00bc3700

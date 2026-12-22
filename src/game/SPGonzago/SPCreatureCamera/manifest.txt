@@ -22,3 +22,6 @@
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ??1cCreatureCamera_s00d2_8900@@QAE@XZ  00d29570  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d20970@@YAEXZ  00d20970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d21b10@cCreatureCamera@@QAEXMMM@Z  00d21b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?UpdateCamera@cCreatureCamera_s00d2_5ac0@SP@@QAEXM@Z  00d25ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d270a0@cCamView@@QAE?AV?$Vector3Template@M$0A@@fpu@math@rw@@XZ  00d270a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d271d0@cCamView@@QAE?AV?$Vector3Template@M$0A@@fpu@math@rw@@XZ  00d271d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -16,3 +16,4 @@
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?HandleEvent@cHelper7210@@QAE_NIPAH@Z  00fe7210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?RefreshNumbers_72b0@@YAXXZ  00fe72b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00fe0000.cpp  ?Brush_f86d0@@YAPAMPAUBrush_s00fe_8630@@MPAM@Z  00fe86d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00fe0000.cpp  ?f7b80@CBr@@QAEPAXXZ  00fe7b80  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include

@@ -1410,12 +1410,10 @@ void __fastcall RegisterBuiltInDecoders(DecoderRegistry_s0112_dca0* self)
 namespace rw { namespace audio { namespace core {
 StreamPool_s0112_dca0* StreamPool_GetInstance(u32 guid)
 {
-    ListDNode_s0112_dca0* node = g_pStreamPoolList;
-    while (node)
-    {
-        if (*(int*)((char*)node - 8) == (int)guid)
-            return (StreamPool_s0112_dca0*)((char*)node - 0x2c);
-        node = node->pnext;
+    for (ListDNode_s0112_dca0* node = g_pStreamPoolList; node; node = node->pnext) {
+        StreamPool_s0112_dca0* pool = (StreamPool_s0112_dca0*)((char*)node - 0x2c);
+        if (pool->mGuid == guid)
+            return pool;
     }
     return 0;
 }
