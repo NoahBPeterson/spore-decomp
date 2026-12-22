@@ -8453,8 +8453,28 @@ struct PreloadModelVector : eastl::vector<EA::AutoRefCount<SP::cMWModel>, eastl:
 };
 
 // @ 0x007505a0
-void preload_505a0(void* self)
-{ (void)self; }
+void SP::cModelWorld::PreloadModels(SP::cPropertyList* propList, int preloadSet)
+{
+    static_cast<PreloadModelVector&>(mPreloadModels[preloadSet]).clear();
+    static_cast<PreloadModelVector&>(mLoadedPreloadModels[preloadSet]).clear();
+
+    EA::ResourceMan::Key* keys;
+    int numKeys;
+    if (propList && SP::GetPropertyAsKeyArray(propList, 0x49b48ee, &numKeys, &keys)) {
+        static_cast<PreloadModelVector&>(mPreloadModels[preloadSet]).reserve(numKeys);
+        static_cast<PreloadModelVector&>(mLoadedPreloadModels[preloadSet]).reserve(numKeys);
+        for (int i = 0; i < numKeys; ++i) {
+            EA::AutoRefCount<SP::cMWModel> model = CreateModel(keys[i].mInstance, keys[i].mGroup, 0x80000008);
+            if (model) {
+                const bool preloaded = TestFlag(model, SP::cMWModel::kFlagPropBoundingRadius);
+                if (!preloaded)
+                    static_cast<PreloadModelVector&>(mPreloadModels[preloadSet]).push_back(model);
+                else
+                    static_cast<PreloadModelVector&>(mLoadedPreloadModels[preloadSet]).push_back(model);
+            }
+        }
+    }
+}
 
 // @ 0x00750780
 int MW6::AddOccluder(int* src, float f)

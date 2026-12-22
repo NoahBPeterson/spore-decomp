@@ -10,7 +10,6 @@
 0074b390  -  partial: eastl::partial_sort<cOccluder*> (254B template) stubbed.
 00750180  -  partial: helper (386B) stubbed. match/slices/s00750180/s00750180.cpp mentions this address and may hold an earlier draft.
 007503a0  -  partial: SP::cModelWorld::~cModelWorld (415B) stubbed.
-007505a0  -  partial: SP::cModelWorld::PreloadModels (479B) stubbed.
 00751560  1475  heavily inlined /O2 job/refcount/EH code; skeleton only; Earlier, fuller draft: match/slices/s00751560/s00751560.cpp (left behind by the migration); start from it.
 00751b30   461  inlined vector<bool>/AutoRefCount highlight-property code; skeleton only; Earlier, fuller draft: match/slices/s00751560/s00751560.cpp (left behind by the migration); start from it.
 00751de0   240  intrusive job-queue update loop; skeleton only; Earlier, fuller draft: match/slices/s00751560/s00751560.cpp (left behind by the migration); start from it.
