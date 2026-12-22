@@ -138,6 +138,9 @@ struct LocalBytes624_00724700 {
     ~LocalBytes624_00724700();
 };
 
+inline void* operator new(unsigned int, void* storage) { return storage; }
+void* AcquireCleanupStorage();
+
 struct Base_006c2120 {
     Base_006c2120();
     ~Base_006c2120();
@@ -217,4 +220,155 @@ void Build_012132b0(void (*initialize)())
     LocalBytes3_006ae110 local5;  // cleanup at EBP - 0x18
     LocalBytes4_006ae110 local6;  // cleanup at EBP - 0x14
     initialize();
+}
+
+// Retail cleanup group 0x0120c2a0; FuncInfo 0x14f98d0.
+struct Part_0120c2a0_00530670 {
+    unsigned char mUnmodeled[4];
+    Part_0120c2a0_00530670();
+    ~Part_0120c2a0_00530670();
+};
+struct Part_0120c2a0_00680730 {
+    unsigned char mUnmodeled[4];
+    Part_0120c2a0_00680730();
+    ~Part_0120c2a0_00680730();
+};
+struct Placed_0120c2a0 {
+    Part_0120c2a0_00530670 mFirst;
+    unsigned int mUnmodeled[9];
+    Part_0120c2a0_00680730 mSecond;
+    __forceinline Placed_0120c2a0(void (*initialize)()) : mFirst(), mSecond() { initialize(); }
+};
+void Build_0120c2a0(void* storage, void (*initialize)())
+{
+    new (storage) Placed_0120c2a0(initialize);
+}
+
+
+// Retail cleanup group 0x0120c9c0; FuncInfo 0x14fa0c8.
+struct Base_0120c9c0_00554b10 {
+    unsigned char mUnmodeled[4];
+    Base_0120c9c0_00554b10();
+    ~Base_0120c9c0_00554b10();
+};
+struct Local_0120c9c0_00933960 {
+    unsigned char mUnmodeled[16];
+    Local_0120c9c0_00933960();
+    ~Local_0120c9c0_00933960();
+};
+struct Placed_0120c9c0 : Base_0120c9c0_00554b10 {
+    __forceinline Placed_0120c9c0(void (*initialize)()) : Base_0120c9c0_00554b10()
+    {
+        Local_0120c9c0_00933960 local;
+        initialize();
+    }
+};
+void Build_0120c9c0(void (*initialize)())
+{
+    new (AcquireCleanupStorage()) Placed_0120c9c0(initialize);
+}
+
+
+// Retail cleanup group 0x0120d840; FuncInfo 0x14fb164.
+struct Base_0120d840_00554b10 {
+    unsigned char mUnmodeled[4];
+    Base_0120d840_00554b10();
+    ~Base_0120d840_00554b10();
+};
+struct Local_0120d840_00530670 {
+    unsigned char mUnmodeled[16];
+    Local_0120d840_00530670();
+    ~Local_0120d840_00530670();
+};
+struct Placed_0120d840 : Base_0120d840_00554b10 {
+    __forceinline Placed_0120d840(void (*initialize)()) : Base_0120d840_00554b10()
+    {
+        Local_0120d840_00530670 local;
+        initialize();
+    }
+};
+void Build_0120d840(void (*initialize)())
+{
+    new (AcquireCleanupStorage()) Placed_0120d840(initialize);
+}
+
+
+// Retail cleanup group 0x012116a0; FuncInfo 0x14ff308.
+struct Base_012116a0_007a41a0 {
+    unsigned char mUnmodeled[4];
+    Base_012116a0_007a41a0();
+    ~Base_012116a0_007a41a0();
+};
+struct Local_012116a0_00732a10 {
+    unsigned char mUnmodeled[36];
+    Local_012116a0_00732a10();
+    ~Local_012116a0_00732a10();
+};
+struct Placed_012116a0 : Base_012116a0_007a41a0 {
+    __forceinline Placed_012116a0(void (*initialize)()) : Base_012116a0_007a41a0()
+    {
+        Local_012116a0_00732a10 local;
+        initialize();
+    }
+};
+void Build_012116a0(void (*initialize)())
+{
+    new (AcquireCleanupStorage()) Placed_012116a0(initialize);
+}
+
+
+// Retail cleanup group 0x0120dfb0; FuncInfo 0x14fb950.
+struct Base_0120dfb0_006abf10 {
+    unsigned char mUnmodeled[4];
+    Base_0120dfb0_006abf10();
+    ~Base_0120dfb0_006abf10();
+};
+struct Local_0120dfb0_006abed0 {
+    unsigned char mUnmodeled[32];
+    Local_0120dfb0_006abed0();
+    ~Local_0120dfb0_006abed0();
+};
+struct Member_0120dfb0_006ad580 {
+    unsigned int mOpaque;
+    __forceinline Member_0120dfb0_006ad580(void (*initialize)())
+    {
+        Local_0120dfb0_006abed0 local;
+        initialize();
+    }
+    ~Member_0120dfb0_006ad580();
+};
+struct Placed_0120dfb0 : Base_0120dfb0_006abf10 {
+    unsigned int mUnmodeled[2];
+    Member_0120dfb0_006ad580 mMember;
+    __forceinline Placed_0120dfb0(void (*initialize)()) : Base_0120dfb0_006abf10(), mMember(initialize) { initialize(); }
+};
+void Build_0120dfb0(void (*initialize)())
+{
+    new (AcquireCleanupStorage()) Placed_0120dfb0(initialize);
+}
+
+
+// Retail cleanup group 0x01212f00; FuncInfo 0x1500dfc.
+struct Part_01212f00_00a16a20 {
+    unsigned char mUnmodeled[4];
+    Part_01212f00_00a16a20();
+    ~Part_01212f00_00a16a20();
+};
+struct Local_01212f00_006c0fb0 {
+    unsigned char mUnmodeled[32];
+    Local_01212f00_006c0fb0();
+    ~Local_01212f00_006c0fb0();
+};
+struct Placed_01212f00 : Part_01212f00_00a16a20 {
+    unsigned int mUnmodeled[6];
+    Part_01212f00_00a16a20 mMember;
+    __forceinline Placed_01212f00(void (*initialize)()) : Part_01212f00_00a16a20(), mMember()
+    {
+        Local_01212f00_006c0fb0 local;
+        initialize();
+    }
+};
+void Build_01212f00(void (*initialize)())
+{
+    new (AcquireCleanupStorage()) Placed_01212f00(initialize);
 }

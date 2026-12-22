@@ -168,7 +168,7 @@ void* __cdecl s01211600_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x012116a0  three funclets in a row: inline dtor tails (mov ecx,[ebp-N]; jmp dtor) at -0x34
+// @ 0x012116a0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 // and -0x30, then the handler record (mov eax,FuncInfo; jmp __CxxFrameHandler3).
 void* __cdecl s012116a0_cleanup(Frame fp)
 {

@@ -6,7 +6,6 @@
 01212d70 70 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500c14); orphaned - enclosing fn EH prolog @0x764822; no standalone C++ source
 01212dc0 50 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500c74); orphaned - enclosing fn EH prolog @0x764ce2; no standalone C++ source
 01212e30 44 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500ce4); orphaned - enclosing fn EH prolog @0x7654f2; no standalone C++ source
-01212f00 37 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500dfc); orphaned - enclosing fn EH prolog @0x766142; no standalone C++ source
 01212f30 162 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500eb0); orphaned - enclosing fn EH prolog @0x766b38; no standalone C++ source
 01213000 52 MSVC EH unwind-funclet group (no prologue; reads caller EBP; tail-jmps into local dtors/delete + __ehhandler thunk, funcinfo 0x1500f18); orphaned - enclosing fn EH prolog @0x767592; no standalone C++ source
 012130b0 152 compiler-generated EH cleanup funclet; enclosing source is outside the slice

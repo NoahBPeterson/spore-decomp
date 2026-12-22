@@ -181,7 +181,7 @@ void* __cdecl s01211600_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x012116a0
+// @ 0x012116a0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s012116a0_cleanup(Frame fp)
 {
     ((T_7a41a0*)((char*)fp - 0x34))->d();

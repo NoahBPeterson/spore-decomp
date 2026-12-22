@@ -620,7 +620,7 @@ void Unwind_0120c0f0(Frame fp)
     CleanPtr<T_530670>(fp, 0x04);
 }
 
-// @ 0x0120c2a0  (FuncInfo 0x014f98d0)
+// @ 0x0120c2a0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_0120c2a0(Frame fp)
 {
     CleanPtr<T_530670>(fp, 0x04);

@@ -234,7 +234,7 @@ void FUN_0120c930(Frame fp)
     CleanPtrAdd<T_7a9610>(fp, -0x10, 0x38);
 }
 
-// @ 0x0120c9c0  (FuncInfo 0x014fa0c8)
+// @ 0x0120c9c0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120c9c0(Frame fp)
 {
     Clean<T_554b10>(fp, -0x20);
@@ -391,7 +391,7 @@ void FUN_0120d750(Frame fp)
     Clean<T_571ee0>(fp, -0xc0);
 }
 
-// @ 0x0120d840  (FuncInfo 0x014fb164)
+// @ 0x0120d840 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120d840(Frame fp)
 {
     Clean<T_554b10>(fp, -0x20);
@@ -556,7 +556,7 @@ void FUN_0120df50(Frame fp)
     Clean<T_6abe00>(fp, -0x444);
 }
 
-// @ 0x0120dfb0  (FuncInfo 0x014fb950)
+// @ 0x0120dfb0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120dfb0(Frame fp)
 {
     CleanPtr<T_6abf10>(fp, -0x30);
