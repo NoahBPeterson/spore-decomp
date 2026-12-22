@@ -104,15 +104,12 @@ struct HTStub {                     // 0x20-byte EASTL hashtable head
     int   mnUnk18;                  // +0x18 (0)
     int   mnUnk1c;                  // +0x1c (ctor leaves it alone)
     void DoFreeNodes(int bucketArray, u32 bucketCount) throw();   // 0x00693230 (thiscall, ret 8)
-    int* Find(void* out, const void* key);                        // 0x00645ed0 (thiscall, ret 8)
-    int* OperatorIndex(const void* key);                          // 0x007c3a90 (thiscall, ret 4)
 };
 struct VecStub {                    // EASTL vector head (only erase is used here)
     void** mpBegin;                 // +0x00
     void** mpEnd;                   // +0x04
     void** mpCapacity;              // +0x08
     void erase(void** first, void** last);   // 0x00e25bd0 (thiscall, ret 8)
-    void AddControllerRef(void** controller);   // 0x007e9350 (thiscall, ret 4)
 };
 struct IMessageServer {             // 0x67dcc0 result
     virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3();
@@ -153,11 +150,8 @@ struct cCameraManager_s007c_6750 {
     int   mUnkAC;                   // +0xac
     u32   mPropModCount;            // +0xb0
 
-    void RegisterController(int id, void* controller, const wchar_t* name);   // 0x7c7270
-    void Init(void* cmd);           // 0x7c70b0
     bool Shutdown();                // 0x7c6db0
     void ClearControllers();        // 0x7c6eb0
-    void LoadControllers();         // 0x7c6b80
     ~cCameraManager_s007c_6750();              // 0x7c74a0
     cCameraManager_s007c_6750();               // 0x7c75e0
 };
@@ -780,86 +774,34 @@ bool SP::cCameraManager::Init(const char* cheatName)
     return true;
 }
 
-struct ControllerRef_s007c_7270 {            // AutoRefCount<cICameraController>: releases on scope exit
-    void* mpObject;
-    ~ControllerRef_s007c_7270()
-    {
-        if (mpObject != 0)
-            (*(void (__thiscall**)(void*))((*(void***)mpObject)[1]))(mpObject);
-    }
-};
-struct NameString_s007c_7270 {               // eastl::basic_string<wchar_t>
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
-    void append(const wchar_t* text);              // 0x005c3d90 (thiscall, ret 4)
-    ~NameString_s007c_7270()
-    {
-        if ((((int)((char*)mpCapacity - (char*)mpBegin)) & 0xfffffffe) > 2 && mpBegin != 0)
-            operator delete[](mpBegin);
-    }
-};
-struct NamesVec_s007c_7270 {                 // vector<basic_string<wchar_t>, sp_vector_allocator>
-    void push_back(const void* item);              // 0x00553f10 (thiscall, ret 4)
-};
-extern wchar_t gEmptyName_007c7270[];              // 0x013ec468
-
 // @ 0x007c7270
-void cCameraManager_s007c_6750::RegisterController(int id, void* controller, const wchar_t* name)
+void SP::cCameraManager::RegisterController(unsigned int id, SP::cICameraController* controller, const wchar_t* name)
 {
-    HashIter found;
-    HTStub* map = &mapID;
-    map->Find(&found, &id);
-    int* node = (int*)found.node;
-    int* bucketArray = (int*)map->mpBucketArray;
-    int* sentinel = (int*)bucketArray[map->mnBucketCount];
-    if (node != sentinel) {
-        int idx = *(int*)((char*)node + 4);
-        void* old = mControllersBegin[idx];
-        if (old != controller) {
-            if (old != 0) {
-                if (idx == mIndexA8)
-                    (*(void (__thiscall**)(void*))((*(void***)old)[7]))(old);
-                void* cur = mControllersBegin[*(int*)((char*)node + 4)];
-                (*(void (__thiscall**)(void*))((*(void***)cur)[5]))(cur);
+    cControllerIDMap& idMap = (cControllerIDMap&)mControllerIDMap;
+    cControllerIDMap::iterator it = idMap.find(id);
+    if (it != idMap.end()) {
+        if (mControllers[it->second] != controller) {
+            if (mControllers[it->second]) {
+                if (it->second == mActiveControllerIndex)
+                    mControllers[it->second]->Deactivate();
+                mControllers[it->second]->Shutdown();
             }
-            void** slot = &mControllersBegin[*(int*)((char*)node + 4)];
-            void* prev = *slot;
-            if (controller != prev) {
-                if (controller != 0)
-                    (*(void (__thiscall**)(void*))((*(void***)controller)[0]))(controller);
-                *slot = controller;
-                if (prev != 0)
-                    (*(void (__thiscall**)(void*))((*(void***)prev)[1]))(prev);
-            }
-            NameString_s007c_7270* slotName = (NameString_s007c_7270*)((char*)mNamesBegin + *(int*)((char*)node + 4) * 0x10);
-            if (name != 0)
-                slotName->append(name);
+            mControllers[it->second] = controller;
+            if (name)
+                (cControllerName&)mControllerNames[it->second] = name;
             else
-                slotName->append(gEmptyName_007c7270);
+                (cControllerName&)mControllerNames[it->second] = L"";
         }
     } else {
-        int count = (int)((char*)mControllersEnd - (char*)mControllersBegin) >> 2;
-        *map->OperatorIndex(&id) = count;
-        void* ctl = controller;
-        if (ctl != 0)
-            (*(void (__thiscall**)(void*))((*(void***)ctl)[0]))(ctl);
-        {
-            ControllerRef_s007c_7270 ref;
-            ref.mpObject = ctl;
-            ((VecStub*)(void*)&mControllersBegin)->AddControllerRef(&ref.mpObject);
+        idMap[id] = mControllers.size();
+        ((cControllerVector&)mControllers).push_back(controller);
+        if (name) {
+            ((cControllerNameVector&)mControllerNames).push_back(cControllerName(name));
+        } else {
+            ((cControllerNameVector&)mControllerNames).push_back(cControllerName(L""));
         }
-        NameString_s007c_7270 ws;
-        ws.mpBegin = 0;
-        ws.mpEnd = 0;
-        ws.mpCapacity = 0;
-        if (name != 0)
-            ((cWString*)&ws)->RangeInitialize(name);
-        else
-            ((cWString*)&ws)->RangeInitialize(gEmptyName_007c7270);
-        ((NamesVec_s007c_7270*)(void*)&mNamesBegin)->push_back(&ws);
     }
-    (*(void (__thiscall**)(void*, void*))((*(void***)controller)[4]))(controller, this);
+    controller->Init(this);
 }
 
 // @ 0x007c74a0
