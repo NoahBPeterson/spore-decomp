@@ -68,3 +68,4 @@
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?IsReady@cSerializerStatus@@QBE_NXZ  00692800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Dispatch@cSerializerDispatcher@@QAEEPAX0@Z  00692820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  ?Resolve@cSerializerLazy@@QAE_NXZ  00692850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?bindA@C3@@QAEHPAUIC3Target@@PAX11@Z  006939b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
