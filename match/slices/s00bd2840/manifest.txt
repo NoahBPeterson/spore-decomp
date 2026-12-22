@@ -5,3 +5,4 @@ slices/s00bd2840/s00bd2840.cpp  ?CallFunc58@cCommunity@@QAEXPAX@Z  00bd3230  /O2
 slices/s00bd2840/s00bd2840.cpp  ?CallFunc54@cCommunity@@QAEXPAM@Z  00bd3500  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd2840/s00bd2840.cpp  ?SetPosition@cCommunity@@QAEXPAM@Z  00bd3640  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00bd2840/s00bd2840.cpp  ?SetOrientation@cCommunity@@QAEXPAM@Z  00bd36c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00bd2840/s00bd2840.cpp  ?SetDirection@cCommunity@@QAEXPAM@Z  00bd3380  /O2 /MD /Gy /TP /arch:SSE /fp:fast
