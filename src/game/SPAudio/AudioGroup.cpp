@@ -84,6 +84,15 @@ struct AggIterator {
     PHNode** mpBucket;
     AggIterator() {}          // non-trivial: returned through a hidden pointer, as retail does
 };
+struct TableIter {
+    PHNode*  mpNode;
+    PHNode** mpBucket;
+    explicit TableIter(PHNode** b) : mpNode(*b), mpBucket(b) {}
+    void IncrementBucket() { ++mpBucket; while (!*mpBucket) ++mpBucket; mpNode = *mpBucket; }
+    TableIter& operator++() { mpNode = mpNode->next; while (!mpNode) mpNode = *++mpBucket; return *this; }
+    PHNode* operator->() const { return mpNode; }
+    bool operator!=(const TableIter& o) const { return mpNode != o.mpNode; }
+};
 struct PHTable_s00a1_3fc0 {
     u32      m00;
     PHNode** mpBuckets;        // +0x04
@@ -101,6 +110,9 @@ struct PHTable_s00a1_3fc0 {
 
     AggIterator find(const u32& key) const;         // 0x00645ed0
     AggIterator begin();                            // 0x00594410
+    TableIter First() { TableIter i(mpBuckets); if (!i.mpNode) i.IncrementBucket(); return i; }
+    TableIter Last() { return TableIter(mpBuckets + mnBucketCount); }
+    void clear() { ((PHTable*)this)->FreeBuckets(mpBuckets, mnBucketCount); mnElementCount = 0; }
     AggInsertResult* Insert(AggInsertResult* out, const AggPair* pair, bool unused);  // 0x00a136f0
     ~PHTable_s00a1_3fc0();
 };
@@ -714,59 +726,38 @@ bool Group_s00a1_3fc0::ConnectPrimitive(u32 id, void* prim)
     return true;
 }
 
+// The virtual functions Shutdown calls on what the group's tables hold, and on the group itself
+struct Registered {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void Stop();                                    // +0x14
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void va(); virtual void vb();
+    virtual Group_s00a1_3fc0* GetGroup();                   // +0x30
+};
+struct GroupCalls {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void va();
+    virtual void Disconnect(void* pMixable);                // +0x2c
+};
+
 // @ 0x00a141c0
 bool Group_s00a1_3fc0::Shutdown()
 {
-    // 1. ask every mixee to disconnect
-    PHNode** b = mMixees.mTable.mpBuckets;
-    PHNode* n = b[0];
-    unsigned bi = 0;
-    if (!n) {
-        do { n = b[++bi]; } while (!n);
+    for (TableIter it = mMixees.mTable.First(), itEnd = mMixees.mTable.Last(); it != itEnd;) {
+        void* const pMixable = it->value;
+        ++it;
+        ((GroupCalls*)this)->Disconnect(pMixable);
     }
-    PHNode* end = b[mMixees.mTable.mnBucketCount];
-    while (n != end) {
-        u32 key = n->hash;
-        n = n->next;
-        if (!n) { do { n = b[++bi]; } while (!n); }
-        ((void (__thiscall*)(Group_s00a1_3fc0*, u32))(*(void***)this)[0x2c / 4])(this, key);
+    for (TableIter it = mAggregates.mTable.First(), itEnd = mAggregates.mTable.Last(); it != itEnd; ++it) {
+        Registered* const p = (Registered*)it->value;
+        if (p->GetGroup() == this)
+            p->Stop();
     }
-
-    // 2. release registers that point back at this group
-    b = mRegisters.mTable.mpBuckets;
-    n = b[0];
-    bi = 0;
-    if (!n) {
-        do { n = b[++bi]; } while (!n);
-    }
-    end = b[mRegisters.mTable.mnBucketCount];
-    while (n != end) {
-        void* v = n->value;
-        if (((void* (__thiscall*)(void*))(*(void***)v)[0x30 / 4])(v) == this)
-            ((void (__thiscall*)(void*))(*(void***)v)[0x14 / 4])(v);
-        n = n->next;
-        if (!n) { do { n = b[++bi]; } while (!n); }
-    }
-    ((PHTable*)&mRegisters.mTable)->FreeBuckets(mRegisters.mTable.mpBuckets, mRegisters.mTable.mnBucketCount);
-    mRegisters.mTable.mnElementCount = 0;
-
-    // 3. release the remaining aggregates
-    b = mAggregates.mTable.mpBuckets;
-    n = b[0];
-    bi = 0;
-    if (!n) {
-        do { n = b[++bi]; } while (!n);
-    }
-    end = b[mAggregates.mTable.mnBucketCount];
-    while (n != end) {
-        void* v = n->value;
-        ((void (__thiscall*)(void*))(*(void***)v)[0x14 / 4])(v);
-        n = n->next;
-        if (!n) { do { n = b[++bi]; } while (!n); }
-    }
-    ((PHTable*)&mAggregates.mTable)->FreeBuckets(mAggregates.mTable.mpBuckets, mAggregates.mTable.mnBucketCount);
-    mAggregates.mTable.mnElementCount = 0;
-    return true;
+mAggregates.mTable.clear();
+for (TableIter it = mRegisters.mTable.First(), itEnd = mRegisters.mTable.Last(); it != itEnd; ++it) {
+((Registered*)it->value)->Stop();
+}
+mRegisters.mTable.clear();
+ return true;
 }
 
 namespace SP { namespace Audio {
