@@ -18144,19 +18144,19 @@ void GGUI::FUN_00df97e0()
 // @ 0x00df9850
 void GGUI::FUN_00df9850(unsigned index)
 {
-    int x = mSlots[index].x;
-    int y = mSlots[index].y;
-    int z = mSlots[index].z;
+    ImgKey saved = *(const ImgKey*)&mSlots[index];
     IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID((unsigned)kIDs[1][index], 1));
     if (!w)
         return;
-    if (x == 0) {
-        w->Slot7C(1, 0);
+    typedef void (__thiscall *SetSlot)(void*, int, int);
+    SetSlot set = (SetSlot)(*(void***)w)[0x7c / 4];
+    if (saved.a == 0) {
+        set(w, 1, 0);
         return;
     }
-    w->Slot7C(1, 1);
-    ImgKey key = { x, y, z };
+    ImgKey key = saved;
     key.tag = 0x2f7d0004;
+    set(w, 1, 1);
     FUN_00de3f00(w, &key, 0);
 }
 

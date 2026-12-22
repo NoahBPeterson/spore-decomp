@@ -2979,7 +2979,7 @@ virtual void vac();
 virtual void vb0();
 virtual void vb4();
     virtual void* Query(uint32 id);                                   // 0xb8
-    char padbc[0x110 - 0xbc];
+    char pad04[0x110 - 0x04];
     int mKind;                                                        // 0x110
 };
 struct Vector003c {
@@ -13499,22 +13499,20 @@ Vec3f* CreatureSubView::FUN_00c19870(Vec3f* out, int part)
 // @ 0x00c19940
 void cSPCreatureBase_s00c1_8b40::FUN_00c19940(bool a)
 {
-    int count = (int)(mpItemEnd - mpItemBegin);
-    if (count == 0)
-        return;
-    InventoryItem* it = mpItemBegin;
-    int i = 0;
-    do {
-        bool keep = false;
-        if (a != 0 && i < (int)(mpItemEnd - mpItemBegin) && it->mpObject != 0) {
-            InventoryObject* o = (InventoryObject*)it->mpObject;
-            keep = o->Query(0x398420d) != 0 && o->mKind == 3;
+    uint32 i = 0;
+    uint32 count = (uint32)(mpItemEnd - mpItemBegin);
+    while (i < count) {
+        _ReadWriteBarrier();
+        InventoryObject* item = 0;
+        if (a != 0 && i < (uint32)(mpItemEnd - mpItemBegin)) {
+            _ReadWriteBarrier();
+            InventoryObject* o = (InventoryObject*)(i + mpItemBegin)->mpObject;
+            if (o) item = (InventoryObject*)o->Query(0x398420d);
         }
-        if (!keep)
+        if (!item || item->mKind != 3)
             ((cSPCreatureBase_s00c1_5310*)this)->FUN_00c15bd0(i, 0, 0);
         ++i;
-        ++it;
-    } while (i < count);
+    }
 }
 
 // @ 0x00c199e0
