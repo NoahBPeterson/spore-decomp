@@ -3937,31 +3937,49 @@ extern "C" double __cdecl FUN_00a9af40(const float* p) throw(...)
     return (1.0 / DAT_01678ffc) * (p[1] >= 0.0f ? angle : -angle);
 }
 
+// One wiggle element: `w` weighs the time, `m` is a direction and `v` an amplitude (cElem above).
+struct WiggleAmp { float x, y, z; };   // an element's amplitude times its wave value
 // @ 0x00a9aff0
-void __cdecl FUN_00a9aff0(float t, const void* list, const float* a, float* b)
+// Moves `b` (a point travelling from `a` to `b`) by the wiggle field in `list` at time `t`: every element adds
+// amplitude * wave(phase), phase = dot(direction, b - a) + w * t, looked up in a 16-row table.
+void __cdecl FUN_00a9aff0(float t, const cElemVec* list, const float* a, float* b)
 {
-    float dx = b[0] - a[0];
-    float dy = b[1] - a[1];
-    float dz = b[2] - a[2];
+    float dx = b[0];
+    float dy = b[1];
+    float dz = b[2];
+    dx -= a[0];
+    dy -= a[1];
+    dz -= a[2];
 
-    const cElem* begin = *(const cElem**)list;
-    const cElem* end = *(const cElem**)((const char*)list + 4);
+    const cElem* begin = list->m_begin;
+    const cElem* end = list->m_end;
 
     for (const cElem* e = begin; e != end; e++) {
-        float f = ((e->m[1] * dx + e->v[2] * dz) + e->m[2] * dy) + e->w * t;
+        const float* m = e->m;
+        float f = m[0] * dx + m[2] * dz + m[1] * dy + e->w * t;
 
+        // Adding 1.5 * 2^23 (a float's ulp is 1 there) rounds frequency * f to an integer n that sits in the low
+        // mantissa bits of `g`: their low 4 bits pick the table row, and bits - 0x4b400000 is n itself.
         float g = gWiggleFrequency * f + 12582912.0f;
         int   bits = *(int*)&g;
-        unsigned idx = (unsigned)bits & 0xf;
+        int   k = (bits & 0xf) * 2;
 
         float frac = f - (float)(bits + (int)0xb4c00000) * gWiggleWrapScale;
-        float s0 = gSinCosTable[idx * 2];
-        float s1 = gSinCosTable[idx * 2 + 1];
-        float s = (s1 - (s0 * frac) * 0.5f) * frac + s0;
+        float s0 = gSinCosTable[k];
+        float s1 = gSinCosTable[k + 1];
+        float s = (s1 - s0 * frac * 0.5f) * frac + s0;
 
-        b[1] = b[1] + e->v[0] * s;
-        b[0] = b[0] + e->m[0] * s;
-        b[2] = e->v[1] * s + b[2];
+        WiggleAmp p;
+        p.x = e->v[0] * s;
+        p.y = e->v[1] * s;
+        float rz = e->v[2] * s + b[2];
+        float rx = b[0];
+        rx += p.x;
+        float ry = b[1];
+        ry += p.y;
+        b[0] = rx;
+        b[1] = ry;
+        b[2] = rz;
     }
 }
 
