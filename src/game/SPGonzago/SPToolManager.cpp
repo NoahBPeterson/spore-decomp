@@ -1804,11 +1804,13 @@ SP::cSPSpaceToolData_s0104_bcc0::cSPSpaceToolData_s0104_bcc0()
     mRechargeTimer.ctorRaw();
     mAutoFireTimer.ctorRaw();
     mChargeTimer.ctorRaw();
-    mEffect108 = 0;
-    mEffect10c = 0;
-    mEffect110 = 0;
-    mEffect114 = 0;
-    mEffect118 = 0;
+    // Two arrays of references, four entries and one, each constructed empty by its own loop.
+    cToolRef** effects = &mEffect108;
+    for (int k = 0; k < 4; k++)
+        effects[k] = 0;
+    cToolRef** extra = &mEffect118;
+    for (int j = 0; j < 1; j++)
+        extra[j] = 0;
     mField11c = -1;
     mField120 = 0;
     mField124 = 0;
