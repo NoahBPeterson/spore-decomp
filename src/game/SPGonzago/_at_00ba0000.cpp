@@ -931,7 +931,8 @@ struct CursorProvider {
     char* FindFirst10(uint key, int a, int b, int c);
     char* FindFirst24(uint key, int a, int b, int c);
     char* FindByField24(uint key, int match);
-    void UpdateEntry(uint key, int a, int b, int c, int d, int e, int f);
+    struct Change { int from[3]; int to[3]; };
+    void UpdateEntry(uint key, Change change);
 };
 struct CModeObj {
     void Update(int* key);
@@ -4322,7 +4323,7 @@ char* CursorProvider::FindByField24(uint key, int match)
 }
 
 // @ 0x00ba55d0
-void CursorProvider::UpdateEntry(uint key, int a, int b, int c, int d, int e, int f)
+void CursorProvider::UpdateEntry(uint key, Change change)
 {
     CursorProvider* self = this;
     MapNode* found[2];
@@ -4332,11 +4333,12 @@ void CursorProvider::UpdateEntry(uint key, int a, int b, int c, int d, int e, in
     if (found[0] != buckets[t->bucketCount]) {
         MapNode* head = (MapNode*)((char*)found[0] + 4);
         for (MapNode* n = head->next; n != head; n = n->next) {
-            ImageCursor* v = (ImageCursor*)n->value;
-            if (v->mY == a && v->mX == b && v->mpImage == (void*)c) {
-                v->mX = e;
-                v->mY = d;
-                v->mpImage = (void*)f;
+            const int* data = (const int*)n->value;
+            CursorFields fields = {data[2], data[1], data[3]};
+            if (fields.a == change.from[0] && fields.b == change.from[1] && fields.c == change.from[2]) {
+                ((ImageCursor*)n->value)->mX = change.to[1];
+                ((ImageCursor*)n->value)->mY = change.to[0];
+                ((ImageCursor*)n->value)->mpImage = (void*)change.to[2];
             }
         }
     }

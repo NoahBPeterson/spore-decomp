@@ -10157,18 +10157,23 @@ void __cdecl FUN_00c10250(int creature, int animHandle, uint32_t slotA, int requ
     }
     char* c = *(char**)(creature + 0xb54);
     int animData = *(int*)(c + 0x17c);
-    uint32_t cnt = (uint32_t)((*(int*)(animData + 0x2e8) - *(int*)(animData + 0x2e4)) / 700);
-    if (cnt <= slotA) slotA = 0xffffffff;
+    struct AnimationSlot { char data[700]; };
+    AnimationSlot** range = (AnimationSlot**)(animData + 0x2e4);
+    uint32_t cnt = (uint32_t)(range[1] - range[0]);
+    if (slotA >= cnt) slotA = 0xffffffff;
+    uint32_t first = slotA | 0xffffff00;
     uint32_t u2 = 0xffffffff;
     if (*(int*)(request + 0x20) != 0) {
         char* p2 = (char*)self->fa70(*(uint32_t*)(request + 0x20), 0);
         if (p2 != 0 && *(uint32_t*)p2 != 0xffffffff) u2 = *(uint32_t*)p2 | 0xffffff00;
     }
-    slotA |= 0xffffff00;
     char* c2 = *(char**)(creature + 0xb54);
     void* vt = *(void**)c2;
     (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c2, animHandle, FUN_00c10230);
-    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c2, animHandle, slotA, u2);
+    c2 = *(char**)(creature + 0xb54);
+    vt = *(void**)c2;
+    unsigned __int64 slots = ((unsigned __int64)u2 << 32) | first;
+    (*(void(__thiscall**)(void*, int, unsigned __int64))((char*)vt + 0x4c))(c2, animHandle, slots);
 }
 
 static inline const uint32_t& MinSlotCount(const uint32_t& count, const uint32_t& maximum)

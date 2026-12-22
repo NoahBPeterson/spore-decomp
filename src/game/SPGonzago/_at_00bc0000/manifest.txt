@@ -121,3 +121,4 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Grid_TryNode@@YA_NPADINPAUcHierGrid_s00bc_8400@@@Z  00bc88e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ??0Object_00bc34c0@@QAE@PAX@Z  00bc34c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Insert@RawList@@QAEPAUListEntry@@PBDIHH@Z  00bcb0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?ReleaseQueueObject@cAgentOrderManager@@QAEXPADI@Z  00bcafe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -51,5 +51,4 @@
 00bc40a0  0  other: restored from match/slices/s00bc34c0/s00bc34c0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00bc43d0  0  other: restored from match/slices/s00bc34c0/s00bc34c0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00bc8750  0  other: restored from match/slices/s00bc8400/s00bc8400.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00bcafe0 140 ?ReleaseQueueObject@cAgentOrderManager@@QAEXPADI@Z  queue-object release: entries 0xc bytes at obj+0x20, cb at obj+0x228/+0x224, flag +0x1c, on empty calls the erase path. flags=/O2 /MD /Gy /EHsc /TP; difftest PASS (398 inputs, 64.9% coverage); flags: /O2 /MD /Gy /EHsc /TP
 00bcb480  11  cVarListEditor::SetSelection: instruction-identical; loop index i in eax (original ecx) and entry cursor e in ecx (original eax), a callee-saved register-assignment swap; equiv PASS (390 valid, 92.2% cov); flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

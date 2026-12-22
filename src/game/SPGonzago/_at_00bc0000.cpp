@@ -8216,9 +8216,9 @@ void cAgentOrderManager::ReleaseQueueObject(char* obj, u32 idx)
     if (*(u32*)(obj + 0x10) > 1 && idx == *(u32*)(obj + 0x14)) {
         char found = 0;
         u32 i = 0;
-        if (count != 0) {
+        if (i < count) {
             char* e = obj + 0x20;
-            do {
+            while (i < *(u32*)(obj + 0x18)) {
                 if (i != idx && *e != 0) {
                     int (*cb)(char*, u32) = *(int(**)(char*, u32))(obj + 0x228);
                     if (cb == 0) {
@@ -8239,7 +8239,7 @@ void cAgentOrderManager::ReleaseQueueObject(char* obj, u32 idx)
                 }
                 ++i;
                 e += 0xc;
-            } while (i < *(u32*)(obj + 0x18));
+            }
         }
         if (!found) {
             obj[0x1c] = 1;
