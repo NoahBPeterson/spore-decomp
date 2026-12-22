@@ -38,3 +38,4 @@
 ../src/game/SPEngine/SPAppSystem.cpp  ?Configure@cAppSystem@@UAE_NPAVCommandLine@EA@@@Z  007e7380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?Shutdown@cAppSystem@@UAE_NXZ  007e9450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSystem.cpp  ?InitGraphics@cAppSystem@@UAE_NPAVCommandLine@EA@@PBD@Z  007eaa10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSystem.cpp  ?Update@cAppSystem@@UAEXI@Z  007e9db0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

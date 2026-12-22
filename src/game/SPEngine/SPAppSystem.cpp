@@ -38,6 +38,7 @@ using EA::Messaging::Server;
 #include "EA/ArgScript/cNullState.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
+#include "sse_helpers.h"
 #include "SP/EditorBaseHelpers.h"
 #include "EA/AutoRefCount.h"
 #include "EA/COM/IRefCount.h"
@@ -60,6 +61,7 @@ struct wstring {  // defined in SPBake/SPEditorValidity.cpp
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
+    bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
 struct cPackManager {  // defined in SPEngine/SPAppPackManager.cpp
     bool Init();  // 0x007db650
@@ -156,7 +158,7 @@ struct Canvas {
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40();
     virtual char v44();            // +0x44
-    virtual void v48(); virtual void v4c();
+    virtual void v48(int state); virtual void v4c();
     virtual void SetVisible(bool visible);  // +0x50
     virtual char v54();            // +0x54
 };
@@ -198,6 +200,18 @@ struct WStringVec {
     }
     void DoDestroyValues(WString* first, WString* last) throw();   // 0x0084aad0
     void push_back(const WString& s);
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    WString& operator[](int i) { return mpBegin[i]; }
+    static WString* copy(const WString* first, const WString* last, WString* dest);   // 0x0084ab40
+    void clear()
+    {
+        WString* const first = mpBegin;
+        WString* const last = mpEnd;
+        WString* const newEnd = copy(last, mpEnd, first);
+        DoDestroyValues(newEnd, mpEnd);
+        mpEnd -= (last - first);
+    }
 };
 
 struct KBDLLHOOKSTRUCT_ {
@@ -234,6 +248,14 @@ char gSSLGlobal[4];             // 0x0153fb2c
 struct AppPropList : cPropertyList {
     void Start();                                  // +0
     void SetBoolProperty(uint32_t id, bool v);     // 0x006a17e0
+    unsigned mNumDirectProps;                      // +0x38
+    int* mDirectProps;                             // +0x3c
+    int* DirectProps() const { return mDirectProps; }
+    unsigned GetModificationCount() const          // 0x006237a0 is its out-of-line copy
+    {
+        const AppPropList* parent = (const AppPropList*)mParent.mpObject;
+        return (parent ? parent->GetModificationCount() : 0) + mModificationCount;
+    }
 };
 AppPropList* gAppProperties;    // 0x15fd918
 
@@ -455,20 +477,22 @@ struct cGraphicsSystem {
     virtual bool Configure();                                      // +0x0c
     P1(v10)
     virtual bool Shutdown();                                       // +0x14
-    virtual bool UpdateManagers(uint32_t elapsedMS);               // +0x18
-    virtual bool UpdateRendering();                                // +0x1c
+    virtual void UpdateManagers(float gameTime, float realTime);   // +0x18
+    virtual void UpdateRendering(uint32_t elapsedMS);              // +0x1c
 };
 struct cAppStateManager {
     virtual void AddRef(); virtual void Release();
     virtual void v08(); virtual void v0c();
     virtual void Init(int a);                                      // +0x10
+    P1(v14)
+    virtual void Update();                                         // +0x18
 };
 struct cConfigManager {
     virtual void AddRef(); virtual void Release();
     virtual void v08();
     virtual void Setup(CommandLine* cmd, bool needDefaults);       // +0xc
     virtual bool Shutdown();                                       // +0x10
-    virtual void Update(uint32_t elapsedMS);                       // +0x14
+    virtual void Update();                                         // +0x14
     virtual void v18();
     virtual void SetCurrent(uint32_t id, int a);                   // +0x1c
     virtual void v20(); virtual void v24();
@@ -477,6 +501,7 @@ struct cConfigManager {
 struct SocketsManager { char pad[0x1cc]; SocketsManager(); };      // 0x0094c260
 struct cGarbageMan {
     void Shutdown();                                               // 0x0068c4d0
+    void Update();                                                 // 0x0068c590
     ~cGarbageMan();                                                // 0x0068c4e0
 };
 struct SocketsGlobal { virtual ~SocketsGlobal(); virtual void Start(); virtual void Shutdown(); };
@@ -656,9 +681,13 @@ struct IRefObj {
     P1(v8)
     virtual bool Init();                                         // +0x0c
 };
+struct ICameraManager { P4(a) P4(b) P1(c0) P1(c1) P1(c2) virtual void Update(uint32_t elapsedMS); };   // +0x2c
+struct IAppMode { P4(a) P4(b) P4(c) P1(d0) P1(d1) P1(d2) virtual void Update(float gameTime, float realTime); };   // +0x3c
 struct IApp : IRefObj {              // SP::cIApp in retail slot order
-    P4(a) P4(b) P4(c) P4(d)
-    virtual void* CameraManager();                               // +0x50
+    P4(a) P1(b0) P1(b1) P1(b2)
+    virtual IAppMode* AppMode();                                 // +0x2c
+    P4(c) P4(d)
+    virtual ICameraManager* CameraManager();                               // +0x50
     virtual void SetMainViewer(SP::cViewer* viewer);             // +0x54
     virtual SP::cViewer* MainViewer();                           // +0x58
 };
@@ -980,6 +1009,7 @@ struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate
     bool Configure(CommandLine* cmd);                       // 0x007e7380
     bool InitGraphics(CommandLine* cmd, const char* name);  // 0x007eaa10
     bool Shutdown();                                        // 0x007e9450
+    void Update(uint32_t elapsedMS);                        // 0x007e9db0
     void LoadEffectCollections();                           // 0x007e9a00
 };
 
@@ -2621,11 +2651,150 @@ void cAppSystem::OpenURL(const wchar_t* url)
         SP_MessageServer()->SendMessage(0x462dde3, 0, 0, 0);
 }
 
-// @ 0x007e9db0
-void cAppSystemUpdate(void* self)
+struct cDisplayInfo : SP::cScreenInfo {
+    int   mUnknown18;
+    float mPixelAspect;              // +0x1c
+};
+struct IEffectsRenderer {            // the renderer the effects manager draws with
+    P4(a) P4(b) P4(c) P4(d) P4(e) P4(f) P4(g) P4(h) P1(i0)
+    virtual void SetViewer(SP::cViewer* viewer, void* cameraManager);   // +0x84
+    P1(i2)
+    virtual void SetMouseState(int x, int y, bool left, bool middle, bool right);   // +0x8c
+};
+IEffectsRenderer* EffectsRenderer();                               // 0x0067de00
+namespace EA { namespace Process { bool OpenBrowser(const wchar_t* url, bool newWindow); } }   // 0x00935fb0
+bool IsMouseButtonDown(uint32_t button);                           // 0x008d2fb0
+void SetCacheSize(int cache, int size);                            // 0x006adc60
+namespace SP {
+void SetFPUPrecision(int precision);                               // 0x006894d0
+void SetFPURounding(int rounding);                                 // 0x00689510
+void UpdateAppEffects();                                           // 0x007cddc0
+void FlushAllSaveAreas();                                          // 0x006b1fc0
+}
+extern "C" int __cdecl memcmp(const void* a, const void* b, size_t n);
+const float kGameTimeWrap = 43200.0f;                              // seconds
+
+static inline void AdvanceTime(float& time, float step)
 {
-    // Main per-frame update not reconstructed; see partial.txt.
-    (void)self;
+    time += step;
+    if (time > kGameTimeWrap)
+        time -= kGameTimeWrap;
+}
+
+// @ 0x007e9db0
+void cAppSystem::Update(uint32_t elapsedMS)
+{
+    if (elapsedMS > 100)
+        elapsedMS = 100;
+    FUN_007e5e10();
+
+    if (!mLockToDeviceCount) {
+        if (mMinimize) {
+            SP_Canvas()->v48(0);
+            mMinimize = false;
+            mToggleFullscreen = false;
+            mToggleDisplay = false;
+        } else if (mToggleFullscreen || mToggleDisplay) {
+            SP::cIRenderer* renderer = (SP::cIRenderer*)Renderer_0067dd50();
+            int display = -1;
+            bool fullscreen = renderer->GetScreenInfo().mFullScreen;
+            if (mToggleFullscreen)
+                fullscreen = !fullscreen;
+            if (mToggleDisplay) {
+                const int numDisplays = renderer->GetNumDisplays();
+                display = (renderer->GetDisplay() + 1) % numDisplays;
+            }
+            ((SP::cIRenderer*)Renderer_0067dd50())->Flip(fullscreen, -1, -1, display);
+            const cDisplayInfo& screen =
+                (const cDisplayInfo&)((SP::cIRenderer*)Renderer_0067dd50())->GetScreenInfo();
+            mMainViewer->SetAspectRatio((float)screen.mWidth / (float)screen.mHeight * screen.mPixelAspect);
+            mToggleFullscreen = false;
+            mToggleDisplay = false;
+        }
+        if (!mURLsToOpen.empty()) {
+            const int count = mURLsToOpen.size();
+            for (int i = 0; i < count; ++i)
+                EA::Process::OpenBrowser(mURLsToOpen[i].mpBegin, true);
+            mURLsToOpen.clear();
+            SP::SetFPUPrecision(0);
+            SP::SetFPURounding(0);
+        }
+    }
+
+    if (mFixedStepping > 0)
+        elapsedMS = mFixedStepping;
+    float timeScale = mTimeScale;
+    if (mPauseCount > 0)
+        timeScale = 0.0f;
+    const float realTime = elapsedMS * 0.001f;
+    const float gameTime = realTime * timeScale;
+    AdvanceTime(mGameInfo.mRealTime, realTime);
+    AdvanceTime(mGameInfo.mGameTime, gameTime);
+    SseRoundToInt(gameTime * 1000.0f);         // the game time in ms, not used in the retail build
+
+    AppPropList* properties = gAppProperties;
+    if (properties->GetModificationCount() != mAppPropsModCount) {
+        mAppPropsModCount = properties->GetModificationCount();
+        if (mEffectsParser) {
+            const bool enable = ((SP::cDirectPropertyList*)properties)->BoolProp(0x5e64da7);
+            if (enable != mEffectsParser->Option(5)) {
+                mEffectsParser->SetOption(5, enable);
+                mEffectsParser->ReloadEffects();
+            }
+        }
+        SetCacheSize(3, ((SP::cDirectPropertyList*)properties)->GetIntProperty(0x615d767));
+        SetCacheSize(4, ((SP::cDirectPropertyList*)properties)->GetIntProperty(0x615d768));
+        SetCacheSize(5, ((SP::cDirectPropertyList*)properties)->GetIntProperty(0x615d769));
+    }
+    if (((PropWatcher*)&mEffectLevel)->Check())
+        LoadEffectCollections();
+
+    if (mBaseThread) {
+        int timeLimit = 2;
+        const Variant* value;
+        if (properties->GetProperty(0xceb47cc0, &value) && value->mTypeId == 9)
+            timeLimit = *value->GetInt();
+        ((cIAppSystem*)this)->RunJobs(timeLimit);
+    }
+    if (mGarbageMan)
+        mGarbageMan->Update();
+
+    if (mEffectsManager) {
+        SP::UpdateAppEffects();
+        cEffectProperties previous = mEffectProperties;
+        LoadGameInfoProperties(&mEffectProperties);
+        if (memcmp(&previous, &mEffectProperties, sizeof(previous)) == 0)   // retail updates when nothing changed
+            mEffectsManager->UpdateProperties(&mEffectProperties);
+    }
+    SP::FlushAllSaveAreas();
+
+    if (mAppStateManager)
+        mAppStateManager->Update();
+    ICameraManager* cameras = mApp->CameraManager();
+    if (!properties->DirectProps()[40] && cameras)
+        cameras->Update(elapsedMS);
+    if (IAppMode* mode = mApp->AppMode())
+        mode->Update(gameTime, realTime);
+    if (mConfigManager)
+        mConfigManager->Update();
+    if (mGraphicsSystem)
+        mGraphicsSystem->UpdateManagers(gameTime, realTime);
+
+    if (mEffectsManager) {
+        const bool left = IsMouseButtonDown(1000);
+        const bool middle = IsMouseButtonDown(1002);
+        const bool right = IsMouseButtonDown(1001);
+        const SP::cScreenInfo& screen = ((SP::cIRenderer*)Renderer_0067dd50())->GetScreenInfo();
+        if (IEffectsRenderer* renderer = EffectsRenderer()) {
+            if (mMainWindowIsInFocus)
+                renderer->SetMouseState(screen.mCursorX, screen.mCursorY, left, middle, right);
+            else
+                renderer->SetMouseState(0x7fffffff, 0x7fffffff, false, false, false);
+        }
+        mEffectsManager->DoUpdate(gameTime, realTime);
+    }
+    if (mGraphicsSystem)
+        mGraphicsSystem->UpdateRendering(elapsedMS);
 }
 
 // the argument script command that dumps application state
@@ -2724,23 +2893,12 @@ void cAppControlCheat::Execute(void* argsRaw)
 void SetDumpShadersToDisk(bool dump, bool forPIX);                 // 0x00c2e4e0 (empty in retail)
 void SetDumpDirectShadersToDisk(bool dump, bool forPIX);           // 0x00c2e4e0 (empty in retail)
 void SetGraphicsSystem(AppInit::cGraphicsSystem* system);          // 0x0067df50
-struct cDisplayInfo : SP::cScreenInfo {
-    int   mUnknown18;
-    float mPixelAspect;              // +0x1c
-};
 struct IMaterialManager {            // SP::cIMaterialManager, the slot used here
     P4(a) P1(b0) P1(b1)
     virtual void LoadMaterials(const char* path);                  // +0x18
 };
 IMaterialManager* MaterialManager();                               // 0x0067dd70
 Str8 ConvertToString8(const WStr& text);                           // 0x0093c570
-struct IEffectsRenderer {            // the renderer the effects manager draws with
-    P4(a) P4(b) P4(c) P4(d) P4(e) P4(f) P4(g) P4(h) P1(i0)
-    virtual void SetViewer(SP::cViewer* viewer, void* cameraManager);   // +0x84
-    P1(i2)
-    virtual void Update(float gameTime, float realTime);           // +0x8c
-};
-IEffectsRenderer* EffectsRenderer();                               // 0x0067de00
 void* EffectsResources();                                          // 0x0067ddf0
 cIEffectsManager* CreateEffectsManager();                          // 0x00a72bc0
 void* CreateEffectCommand(cIEffectsManager* manager);              // 0x00a74fd0
