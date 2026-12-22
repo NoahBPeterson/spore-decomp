@@ -15,6 +15,8 @@
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "SP/Accessor.h"
+#include "SP/cTextureInstance.h"
+#include "SP/cTextureManager.h"
 #include "sse_helpers.h"
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 struct D_004548d0 {  // defined in SPBake/_at_004548d0.cpp
@@ -765,6 +767,8 @@ LayerIdWinProc* __fastcall LayerWinProcCtor(LayerIdWinProc* p)
     return p;
 }
 
+namespace SP { cTextureManager* TextureManager(); }          // 0x0067dd60
+
 // Adds one item's primitives to the 2D shader's batch, flushing whenever the state, texture or scissor changes.
 namespace port_0082ec70 {
 struct Matrix { float m[16]; };
@@ -876,8 +880,7 @@ struct IDevice {
     virtual void __stdcall v128();
     virtual int __stdcall SetScissorRect(const IntRect* pRect);
 };
-struct cAllocEntry { void* mpTexture; uint8_t mFlags; };
-struct cResource { cAllocEntry* GetEntry(); };               // 0x007f54d0
+struct cResource { SP::cTextureInstance* GetInstance(); };   // 0x007f54d0
 struct cHolder {
     virtual void v00();
     virtual void v04();
@@ -885,24 +888,6 @@ struct cHolder {
     virtual cResource* Cast(uint32_t uTypeId);
     void* mpTexture;                                         // +0x04
 };
-struct cTextureManager {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2c();
-    virtual void v30();
-    virtual void Load(cAllocEntry* pEntry);
-};
-cTextureManager* TextureManager();                           // 0x0067dd60
-
 struct cTextureRef {
     int      mPad00;
     cHolder* mpHolder;                                       // +0x04
@@ -915,10 +900,10 @@ struct cTextureRef {
         if (!pTexture) {
             cResource* pResource = pHolder->Cast(0x0147d84e);
             if (pResource) {
-                cAllocEntry* pEntry = pResource->GetEntry();
-                if (!(pEntry->mFlags & 1))
-                    TextureManager()->Load(pEntry);
-                pTexture = pEntry->mpTexture;
+                SP::cTextureInstance* pInstance = pResource->GetInstance();
+                if (!(pInstance->mFlags & SP::cTextureInstance::kFlagLoaded))
+                    SP::TextureManager()->StallUntilLoaded(pInstance);
+                pTexture = pInstance->mRaster;
             }
         }
         return pTexture;
