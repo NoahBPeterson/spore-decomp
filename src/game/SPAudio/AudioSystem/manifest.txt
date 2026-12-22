@@ -202,3 +202,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?SweepLRU@Sys_s00a2_90b0@@QAEXXZ  00a29a50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?GetTexture2@Sys_s00a2_90b0@@QAE_NPAUKey12@@PAPAX1@Z  00a29690  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Shutdown_268b0@AudioSystem_s00a2_5c40@@QAEXXZ  00a268b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?AllocNode2@RBTree@@QAEPAXPBX@Z  00a243e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

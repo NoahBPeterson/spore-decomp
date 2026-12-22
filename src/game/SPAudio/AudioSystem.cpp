@@ -6532,29 +6532,42 @@ void ElemList::Assign(void* pCompare)
     }
 }
 
+// The node made by AllocNode2: a 12-byte key, a counted pointer whose count is in the object's second base, a link.
+struct PlainBase_00a243e0 { virtual void p00(); };
+struct CountedBase_00a243e0 { virtual void AddRef(); virtual void Release(); };
+struct Counted_00a243e0 : PlainBase_00a243e0, CountedBase_00a243e0 { virtual void AddRef(); virtual void Release(); };
+struct CountedRef_00a243e0 {
+    Counted_00a243e0* mpObject;
+    CountedRef_00a243e0(const CountedRef_00a243e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~CountedRef_00a243e0() { if (mpObject) mpObject->Release(); }
+};
+struct Key_00a243e0 { u32 a, b, c; };
+struct Value_00a243e0 {
+    Key_00a243e0 first; CountedRef_00a243e0 second;
+    Value_00a243e0(const Key_00a243e0& k, const CountedRef_00a243e0& v) : first(k), second(v) {}
+};
+struct Node_00a243e0 { Value_00a243e0 mValue; Node_00a243e0* mpNext; };
+// The tree's fixed node pool: a free list, then the allocator.
+struct NodePool_00a243e0 {
+    struct Link { Link* mpNext; };
+    Link* mpHead; u8 pad04[0xc]; u32 mnNodeSize;
+    __forceinline void* overflow(u32 n) { return operator new(n, "EASTL", 0, 0, EA_FILE, 0xd1); }
+    __forceinline void* allocate()
+    {
+        Link* pLink = mpHead;
+        if (pLink) mpHead = pLink->mpNext;
+        else pLink = (Link*)overflow(mnNodeSize);
+        return pLink;
+    }
+};
+
 // @ 0x00a243e0
 void* RBTree::AllocNode2(const void* src)
 {
-    struct Node20 { u32 d[5]; };
-    Node20* n;
-    if (mpFreeList) {
-        n = (Node20*)mpFreeList;
-        mpFreeList = (void*)n->d[0];
-    } else {
-        n = (Node20*)operator new(mAllocator, "EASTL", 0, 0, EA_FILE, 0xd1);
-    }
-    if (n) {
-        const u32* s = (const u32*)src;
-        n->d[0] = s[0];
-        n->d[1] = s[1];
-        n->d[2] = s[2];
-        void* v = (void*)s[3];
-        n->d[3] = (u32)v;
-        if (v)
-            vc<void>((char*)v + 4, 0);
-    }
-    n->d[4] = 0;
-    return n;
+    Node_00a243e0* const pNode = (Node_00a243e0*)((NodePool_00a243e0*)&mpFreeList)->allocate();
+    ::new ((void*)&pNode->mValue) Value_00a243e0(*(const Value_00a243e0*)src);
+    pNode->mpNext = 0;
+    return pNode;
 }
 
 // @ 0x00a24480
