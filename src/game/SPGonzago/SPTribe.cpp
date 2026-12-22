@@ -5939,7 +5939,7 @@ float* cTribe_s00c9_0b40::GetToolPosition(float* out, s32 kind)
   return out;
 }
 
-bool GetPropertyAsVector3(PropertyList* pList, uint32_t id, cSPVector3* pValue);   // 0x006a1110
+namespace SP { extern "C" bool GetPropertyAsVector3(const cPropertyList* list, unsigned int id, cSPVector3* dst) throw(...); }   // 0x006a1110
 inline RwVector3 MakeVector3(float x, float y, float z)
 {
     RwVector3 r;
@@ -6021,7 +6021,7 @@ void cTribe_s00c9_a080::UpdateToolPositions()
     }
 
     cSPVector3 foodPosition;
-    if (GetPropertyAsVector3(mpPropList, 0x5777f17, &foodPosition)) {
+    if (SP::GetPropertyAsVector3((const SP::cPropertyList*)mpPropList.get(), 0x5777f17, &foodPosition)) {
         foodPosition = Rotate(foodPosition, mSpatial.GetOrientation());
         foodPosition += mSpatial.GetPosition();
         mHutLocations[1] = pPlanet->DirectionToSurfacePosition(foodPosition);
