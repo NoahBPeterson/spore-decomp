@@ -9185,31 +9185,13 @@ extern "C" void __fastcall FUN_00a291b0(char* self, int edx_unused)
 // @ 0x00a29230
 void Sys_s00a2_90b0::ClearClearTable()
 {
-    HTable_s00a2_90b0* t = &mClearTable;
-    HNode** bucket = (HNode**)t->mpBuckets;
-    HNode* node = *bucket;
-    if (!node) {
-        ++bucket;
-        while (!*bucket)
-            ++bucket;
-        node = *bucket;
+    for (PlayingMap_00a27340::iterator it = ((PlayingMap_00a27340*)&mClearTable)->begin(), itEnd = ((PlayingMap_00a27340*)&mClearTable)->end(); it != itEnd; it.increment()) {
+        PlayingSound_00a27340* const sound = it.mpNode->second;
+        it.mpNode->second = 0;
+        sound->v14();
+        sound->Release();
     }
-    HNode* end = (HNode*)t->mpBuckets[t->mnBuckets];
-    while (node != end) {
-        Obj_s00a2_90b0* obj = (Obj_s00a2_90b0*)node->value;
-        node->value = 0;
-        obj->v05();
-        obj->Release();
-        node = node->next;
-        if (!node) {
-            ++bucket;
-            while (!*bucket)
-                ++bucket;
-            node = *bucket;
-        }
-    }
-    mUnregTable.FreeBuckets(mUnregTable.mpBuckets, mUnregTable.mnBuckets);
-    mUnregTable.mnElements = 0;
+    ((PlayingMap_00a27340*)&mUnregTable)->clear();
 }
 
 // @ 0x00a292d0

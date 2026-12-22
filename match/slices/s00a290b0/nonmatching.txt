@@ -2,5 +2,4 @@
 # NOTE: all 12 functions are complete and equivalence-checked. Deltas are systemic: inlined EASTL
 # hashtable find/insert/erase shapes, x87 selection under /fp:fast, and register colouring/block
 # ordering of the "single-object compile cannot match" class described in docs/matching.md.
-00a29230  141  complete; same shared-vs-duplicated bucket scan and value-detach ordering; size 169 vs 159. difftest WEAK (198/400 valid, 56.1% coverage)
 00a29be0  838  complete; wide-string hashtable lookups, IConfiguration vtable slots and x87/branch shapes differ; size 1039 vs 1086. difftest WEAK (400/400 valid, 5.8% coverage)
