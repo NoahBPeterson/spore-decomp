@@ -4932,34 +4932,21 @@ int cModelWorld_GetRuntimeModel(void* self, void* handle, int* params)
 }
 
 // @ 0x007466e0
-int __fastcall FUN_007466e0(void* self, int, void* handle, float* box)
+bool SP::cModelWorld::UpdatePickMesh(SP::cMWModel* modelIn, cSPBoundingBox* partialBoundingBox)
 {
-    (*(void(__thiscall**)(void*, void*))((char*)(*(void**)self) + 0x58))(self, handle);
-    ModelInternal* p = handle ? (ModelInternal*)((char*)handle - 8) : 0;
-    cModelInstance_s0074_4ad0* inst = *(cModelInstance_s0074_4ad0**)((char*)p + 0x9c);
-    if (inst == 0)
-        return 0;
-    if (!inst->UpdatePickMesh(box))
-        return 0;
-    if (!((*(uint32_t*)((char*)p + 0xc) >> 9) & 1)) {
-        HullModel* h = (HullModel*)*(void**)((char*)p + 0xac);
-        (void)h;
-        Vector3 mn = *(Vector3*)((char*)p + 0xa8);
-        (void)mn;
-        // Copy bounding box out of the model instance (offsets as in retail).
-        Vector3 srcMax = *(Vector3*)((char*)p + 0xc0);
-        (void)srcMax;
-        float scale = p->mTransform.mScale;
-        if (scale != g_f1485720 || (*(unsigned char*)&p->mTransform & 6)) {
-            // recompute bounding radius
-            float a = *(float*)((char*)p + 0xe8);
-            float b = *(float*)((char*)p + 0xec);
-            float c = *(float*)((char*)p + 0xf0);
-            float r = sqrtf(a * a + b * b + c * c);
-            (void)r;
-        }
+    StallUntilLoaded(modelIn);
+    SP::cMWModelInternal* model = static_cast<SP::cMWModelInternal*>(modelIn);
+    if (!model->mModelInstance[0] || !model->mModelInstance[0]->UpdatePickMesh(partialBoundingBox))
+        return false;
+    if (!TestFlag(model, SP::cMWModel::kFlagOverrideBounds)) {
+        CopyBox(model->mBoundingBox, model->mModelInstance[0]->mBoundingBox);
+        const ::cSPTransform& xform = model->mInternalTransform;
+        if (!IsIdentityTransform(xform))
+            model->mBoundingBox.Transform(xform);
+        model->mBoundingRadius = model->mModelInstance[0]->mBoundingRadius;
+        ApplyTransformToBoundingRadius(xform, model->mBoundingRadius);
     }
-    return 1;
+    return true;
 }
 
 // @ 0x007467f0
