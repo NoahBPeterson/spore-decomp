@@ -196,3 +196,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?TrackPlayingKey@Sys_s00a2_8120@@QAE_NPAUSnd_s00a2_8120@@@Z  00a28f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?GetCounterPlaylist@Sys_s00a2_8120@@QAEHI@Z  00a28d70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?AddCounter@Sys_s00a2_8120@@QAEHIH@Z  00a28e90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?UntrackPlayingKey@Sys_s00a2_8120@@QAE_NPAUSnd_s00a2_8120@@@Z  00a29000  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

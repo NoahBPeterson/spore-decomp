@@ -8561,12 +8561,13 @@ bool Sys_s00a2_8120::UntrackPlayingKey(Snd_s00a2_8120* obj)
 {
     if (!obj)
         return false;
+    const unsigned key = obj->GetKey();
     HT2* const map = (HT2*)&mKeyMap;
-    const HIter it = map->find(obj->GetKey());
+    const HIter it = map->find(key);
     const HIter itEnd = map->end();
     if (it.node == itEnd.node)
         return false;
-    ((bool (__thiscall*)(void*, void*))VSLOT(this, 0x170))(this, (char*)obj + 4);
+    UnregisterKey(static_cast<SndB*>(obj));
     map->erase(it);
     UnlinkPlayingKey(obj->mLink);
     obj->mLink.mpNext = 0;
