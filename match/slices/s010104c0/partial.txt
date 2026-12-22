@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 010108c0  298  eastl::insertion_sort: stub only; 1 vs 298 B - 0x28-byte element move/construct loop with comparator callback not reconstructed
 010109f0  305  eastl::insertion_sort_simple: stub only; 1 vs 305 B - element timer construct/destruct loop with comparator callback not reconstructed
-01011030  237  reward-timer tick: stub only; 1 vs 237 B - timer update / reward-tier path not reconstructed
