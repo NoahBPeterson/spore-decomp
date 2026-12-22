@@ -40,6 +40,5 @@
 00a6bc30  0  other: moved from match/slices/s00a6b650/s00a6b650.cpp
 00a6bf30  0  other: moved from match/slices/s00a6b650/s00a6b650.cpp
 00a6c190  1196  Ctx2::Read: complete; two dispatch tables (gTblB stride 0x20, gTblA stride 0x24) with tag-word loops, refcounted slot vectors at +0x0c/+0x20, 0x58-byte record vector at +0x34, 8-byte-key and EString-key node tables at +0x68/+0x48 (each value is the loop count), then the 8-byte record vector at +0x88; stream version gate is a u16 == 4; bool return (the original only ever writes al); remaining diff is frame/register allocation and cold-block order on the early exit; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest WEAK (309 valid, 4.4% cov, no mismatch)
-00a6c7a0  304  EmitRanges: complete; 3-arg __cdecl range emitter, writes 0x10-byte record pairs / tag 0/1/2 and tests char at r+9==0x0f; real control-flow + register shape differs; flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest PASS (400 valid, 80.2% cov)
 00a6a810  0  other: restored from match/slices/s00a6a2f0/s00a6a2f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 00a6ad80  0  other: restored from match/slices/s00a6a2f0/s00a6a2f0.cpp; flags: /O2 /MD /Gy /EHsc /TP

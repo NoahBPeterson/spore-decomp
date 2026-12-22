@@ -4102,93 +4102,46 @@ extern "C" void FUN_00a78c10();
 extern "C" void FUN_00a78560();
 
 // @ 0x00a6c7a0
-void __cdecl EmitRanges(unsigned* r, char flag, int* count, unsigned** out, int* remain)
-{
-    if (flag != 0) {
-        unsigned lo = r[0];
-        unsigned hi = r[1];
-        if ((lo & hi) != 0xffffffff) {
-            ++*count;
-            if (*remain > 0) {
-                unsigned* p = *out;
-                p[0] = lo;
-                p[1] = hi;
-                *(unsigned*)(p + 2) = 2;
-                *out = (unsigned*)((char*)*out + 0x10);
-                --*remain;
-            }
-        }
-        unsigned l6 = r[6];
-        unsigned h6 = r[7];
-        if (*((char*)r + 9) == 0x0f) {
-            if ((l6 & h6) == 0xffffffff)
-                return;
-            ++*count;
-            if (*remain <= 0)
-                return;
-            unsigned* p = *out;
-            p[0] = l6;
-            p[1] = h6;
-            *(unsigned*)(p + 2) = 1;
-            *out = (unsigned*)((char*)*out + 0x10);
-            --*remain;
-            return;
-        }
-        if ((l6 & h6) == 0xffffffff)
-            return;
-        ++*count;
-        if (*remain <= 0)
-            return;
-        unsigned* p = *out;
-        p[0] = l6;
-        p[1] = h6;
-        *(unsigned*)(p + 2) = 0;
-        *out = (unsigned*)((char*)*out + 0x10);
-        --*remain;
-        return;
-    }
+struct IdEntry {                 // 16 bytes
+    unsigned __int64 id;
+    int              kind;       // +0x08
+    int              pad0c;
+};
+struct IdRange {
+    unsigned __int64 first;
+    char             pad08;
+    char             kind;       // +0x09
+    char             pad0a[14];
+    unsigned __int64 last;       // +0x18
+};
 
-    unsigned lo = r[0];
-    unsigned hi = r[1];
-    bool emitted = false;
-    if (*((char*)r + 9) == 0x0f) {
-        if ((lo & hi) != 0xffffffff) {
-            ++*count;
-            if (*remain > 0) {
-                unsigned* p = *out;
-                p[0] = lo;
-                p[1] = hi;
-                *(unsigned*)(p + 2) = 1;
-                emitted = true;
-            }
+// Counts an id that is set (not -1), and stores it while there is room
+static __forceinline void Emit(unsigned __int64 id, int kind, int& count, IdEntry*& out, int& remain)
+{
+    if (id != (unsigned __int64)-1) {
+        ++count;
+        if (remain > 0) {
+            out->id = id;
+            out->kind = kind;
+            ++out;
+            --remain;
         }
+    }
+}
+
+void __cdecl EmitRanges(const IdRange* r, bool flag, int* count, IdEntry** out, int* remain)
+{
+    if (flag) {
+        Emit(r->first, 2, *count, *out, *remain);
+        if (r->kind == 15)
+            Emit(r->last, 1, *count, *out, *remain);
+        else
+            Emit(r->last, 0, *count, *out, *remain);
     } else {
-        if ((lo & hi) != 0xffffffff) {
-            ++*count;
-            if (*remain > 0) {
-                unsigned* p = *out;
-                p[0] = lo;
-                p[1] = hi;
-                *(unsigned*)(p + 2) = 0;
-                emitted = true;
-            }
-        }
-    }
-    if (emitted) {
-        *out = (unsigned*)((char*)*out + 0x10);
-        --*remain;
-    }
-    unsigned l6 = r[6];
-    unsigned h6 = r[7];
-    if ((l6 & h6) != 0xffffffff) {
-        ++*count;
-        if (*remain > 0) {
-            unsigned* p = *out;
-            p[0] = l6;
-            p[1] = h6;
-            *(unsigned*)(p + 2) = 0;
-            *out = (unsigned*)((char*)*out + 0x10);
-            --*remain;
-        }
+        if (r->kind == 15)
+            Emit(r->first, 1, *count, *out, *remain);
+        else
+            Emit(r->first, 0, *count, *out, *remain);
+        Emit(r->last, 0, *count, *out, *remain);
     }
 }
