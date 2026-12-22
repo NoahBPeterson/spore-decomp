@@ -74,8 +74,12 @@ struct NodePair { u32 key; void* value; };
 // ---- items of slice s00a13fc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SystemAT;
 void* FUN_00a16ad0(u32 size);
+void FUN_00a16b10(void* p, u32 size);                       // 0x00a16b10 the matching operator delete
 struct PAggC {
     PAggC(int group); // 0x00a16d00 (retail passes the owning Group in this int)
+    char mData[0x6c];
+    static void* operator new(size_t n) { return FUN_00a16ad0(n); }
+    static void operator delete(void* p, size_t n) { FUN_00a16b10(p, n); }
 };
 struct AggInsertResult { PHNode* node; PHNode** bucket; bool inserted; };
 struct AggPair { u32 key; void* value; };   // value is ref-counted: AddRef = vtable[0], Release = vtable[1]
@@ -83,6 +87,10 @@ struct AggIterator {
     PHNode*  mpNode;
     PHNode** mpBucket;
     AggIterator() {}          // non-trivial: returned through a hidden pointer, as retail does
+    AggIterator(const AggIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    explicit AggIterator(PHNode** b);
+    AggIterator& operator++();
+    bool operator!=(const AggIterator& o) const { return mpNode != o.mpNode; }
 };
 struct TableIter {
     PHNode*  mpNode;
@@ -93,6 +101,58 @@ struct TableIter {
     PHNode* operator->() const { return mpNode; }
     bool operator!=(const TableIter& o) const { return mpNode != o.mpNode; }
 };
+__forceinline AggIterator::AggIterator(PHNode** b) : mpNode(*b), mpBucket(b) {}
+__forceinline AggIterator& AggIterator::operator++() { mpNode = mpNode->next; while (!mpNode) mpNode = *++mpBucket; return *this; }
+// The virtual functions used on an aggregate, on its mixable half (at +4) and on the group's mixees
+struct AggMixable {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void Connect(void* prim);
+    virtual void v5();
+    virtual int GetCount();
+};
+struct AggBase {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v2(); virtual void v3();
+    virtual void Start();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void va();
+    virtual void Enable(int b);
+};
+struct MixeeCalls {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void Connect(u32 id, void* p);
+};
+
+// AutoRefCount: holds one reference
+struct AggRef {
+    PAggC* mp;
+    AggRef() : mp(0) {}
+    AggRef(PAggC* p) : mp(p) { if (mp) ((AggBase*)mp)->AddRef(); }
+    AggRef(const AggRef& o) : mp(o.mp) { if (mp) ((AggBase*)mp)->AddRef(); }
+    ~AggRef() { if (mp) ((AggBase*)mp)->Release(); }
+    AggRef& operator=(PAggC* p) {
+        if (p != mp) {
+            PAggC* const pOld = mp;
+            if (p)
+                ((AggBase*)p)->AddRef();
+            mp = p;
+            if (pOld)
+                ((AggBase*)pOld)->Release();
+        }
+        return *this;
+    }
+    AggBase* operator->() const { return (AggBase*)mp; }
+    AggMixable* Mix() const { return (AggMixable*)((char*)mp + 4); }
+};
+
+struct AggRefPair {
+    u32 first;
+    AggRef second;
+    AggRefPair(const u32& k, const AggRef& v) : first(k), second(v) {}
+};
+
+struct AggFalseTag { char c; AggFalseTag() : c(0) {} };   // eastl false_type
+
 struct PHTable_s00a1_3fc0 {
     u32      m00;
     PHNode** mpBuckets;        // +0x04
@@ -108,12 +168,13 @@ struct PHTable_s00a1_3fc0 {
     u32      m2c;
     void*    mpInline;         // +0x30
 
-    AggIterator find(const u32& key) const;         // 0x00645ed0
-    AggIterator begin();                            // 0x00594410
+    __declspec(noalias) AggIterator find(const u32& key) const;         // 0x00645ed0
+    __declspec(noalias) AggIterator begin();                            // 0x00594410
+    AggIterator end() { return AggIterator(mpBuckets + mnBucketCount); }
     TableIter First() { TableIter i(mpBuckets); if (!i.mpNode) i.IncrementBucket(); return i; }
     TableIter Last() { return TableIter(mpBuckets + mnBucketCount); }
     void clear() { ((PHTable*)this)->FreeBuckets(mpBuckets, mnBucketCount); mnElementCount = 0; }
-    AggInsertResult* Insert(AggInsertResult* out, const AggPair* pair, bool unused);  // 0x00a136f0
+    __declspec(noalias) AggInsertResult Insert(const AggRefPair& pair, AggFalseTag);  // 0x00a136f0
     ~PHTable_s00a1_3fc0();
 };
 PHTable_s00a1_3fc0::~PHTable_s00a1_3fc0()
@@ -668,61 +729,29 @@ void Group::SetProperty(u32 id, float value, bool flag)
 // @ 0x00a13fc0
 bool Group_s00a1_3fc0::ConnectPrimitive(u32 id, void* prim)
 {
-    SystemAT* sys = (SystemAT*)GetSystemAT();
-    void* handle = ((void* (__thiscall*)(SystemAT*, u32))(*(void***)sys)[0xf8 / 4])(sys, id);
-    if (handle == 0)
+    SystemAT* const sys = (SystemAT*)GetSystemAT();
+    void* const handle = ((void* (__thiscall*)(void*, u32))(*(void***)sys)[0xf8 / 4])(sys, id);
+    if (!handle)
         return false;
-
-    PAggC* obj = 0;
-    void* sub;
-    AggIterator it = mAggregates.mTable.find(id);
-    if (it.mpNode != mAggregates.mTable.mpBuckets[mAggregates.mTable.mnBucketCount]) {
-        void* found = it.mpNode->value;
-        if (found) {
-            ((void (__thiscall*)(void*))(*(void***)found)[0x00 / 4])(found);
-            obj = (PAggC*)found;
-        }
-        sub = (char*)obj + 4;
-        ((void (__thiscall*)(void*, void*))(*(void***)sub)[0x10 / 4])(sub, prim);
+    AggRef p;
+    PHTable_s00a1_3fc0& table = mAggregates.mTable;
+    const AggIterator it = table.find(id);
+    if (it != table.end()) {
+        p = (PAggC*)it.mpNode->value;
+        p.Mix()->Connect(prim);
     } else {
-        void* mem = FUN_00a16ad0(0x6c);
-        PAggC* fresh = 0;
-        if (mem)
-            fresh = new (mem) PAggC((int)this);
-        if (fresh) {
-            ((void (__thiscall*)(void*))(*(void***)fresh)[0x00 / 4])(fresh);
-            obj = fresh;
-        }
-        ((PAggC_s00a1_6a30*)obj)->SetMessageServer(id);
-        ((::PAggC_s00a1_6a90*)obj)->SetMethod((int)(handle));
-        sub = (char*)obj + 4;
-        ((void (__thiscall*)(void*, void*))(*(void***)sub)[0x10 / 4])(sub, prim);
-        ((void (__thiscall*)(void*))(*(void***)obj)[0x10 / 4])(obj);
-        AggPair pair;
-        pair.key = id;
-        pair.value = obj;
-        ((void (__thiscall*)(void*))(*(void***)obj)[0x00 / 4])(obj);
-        AggInsertResult res;
-        mAggregates.mTable.Insert(&res, &pair, false);
-        if (pair.value)
-            ((void (__thiscall*)(void*))(*(void***)pair.value)[0x04 / 4])(pair.value);
+        p = new PAggC((int)this);
+        ((PAggC_s00a1_6a30*)p.mp)->SetMessageServer(id);
+        ((::PAggC_s00a1_6a90*)p.mp)->SetMethod((int)handle);
+        p.Mix()->Connect(prim);
+        p->Start();
+        table.Insert(AggRefPair(id, p), AggFalseTag());
     }
-
-    int r = ((int (__thiscall*)(void*))(*(void***)sub)[0x18 / 4])(sub);
-    if (r == 1) {
-        ((void (__thiscall*)(void*, int))(*(void***)obj)[0x2c / 4])(obj, 1);
-        AggIterator mi = mMixees.mTable.begin();
-        PHNode* end2 = mMixees.mTable.mpBuckets[mMixees.mTable.mnBucketCount];
-        PHNode* n2 = mi.mpNode;
-        PHNode** bk = mi.mpBucket;
-        while (n2 != end2) {
-            void* v = n2->value;
-            ((void (__thiscall*)(void*, u32, void*))(*(void***)v)[0x18 / 4])(v, id, obj);
-            n2 = n2->next;
-            while (!n2) n2 = *++bk;
-        }
+    if (p.Mix()->GetCount() == 1) {
+        p->Enable(1);
+        for (AggIterator mi = mMixees.mTable.begin(), miEnd = mMixees.mTable.end(); mi != miEnd; ++mi)
+            ((MixeeCalls*)mi.mpNode->value)->Connect(id, p.mp);
     }
-    ((void (__thiscall*)(void*))(*(void***)obj)[0x04 / 4])(obj);
     return true;
 }
 
@@ -752,12 +781,11 @@ bool Group_s00a1_3fc0::Shutdown()
         if (p->GetGroup() == this)
             p->Stop();
     }
-mAggregates.mTable.clear();
-for (TableIter it = mRegisters.mTable.First(), itEnd = mRegisters.mTable.Last(); it != itEnd; ++it) {
-((Registered*)it->value)->Stop();
-}
-mRegisters.mTable.clear();
- return true;
+    mAggregates.mTable.clear();
+    for (TableIter it = mRegisters.mTable.First(), itEnd = mRegisters.mTable.Last(); it != itEnd; ++it)
+        ((Registered*)it->value)->Stop();
+    mRegisters.mTable.clear();
+    return true;
 }
 
 namespace SP { namespace Audio {
