@@ -1633,6 +1633,26 @@ void __cdecl eadxt(void* dstVoid, const void* srcVoid, int stride, int count, in
     }
 }
 
+struct MipRef_007af720 {
+    SP::cImageDataRaw* mpObject;
+    SP::cImageDataRaw* operator->() const { return mpObject; }
+    operator SP::cImageDataRaw*() const { return mpObject; }
+    SP::cImageDataRaw* get() const { return mpObject; }
+};
+struct MipVector_007af720 {
+    MipRef_007af720* mpBegin;
+    MipRef_007af720* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    MipRef_007af720& operator[](int i) { return mpBegin[i]; }
+};
+struct DxtHeader_007af720 {
+    int mVersion;
+    int mWidth;
+    int mHeight;
+    int mMipCount;
+    int mAlignment;
+    int mFormat;
+};
 // @ 0x007af720
 bool DxtImage::WriteStream(int unused)
 {
@@ -1640,15 +1660,15 @@ bool DxtImage::WriteStream(int unused)
     StreamRef<IDxtStream> stream;
     if (mpMgr->Open(&mKey, &stream.mp, 2, 2, 1, 0)) {
         IDxtWriter* w = stream.mp->GetWriter();
-        int n = (int)(mpMipEnd - mpMipBegin);
-        uint32_t hdr[6];
-        hdr[0] = 1;
-        hdr[1] = (uint32_t)mpMipBegin[0]->mWidth;
-        hdr[2] = (uint32_t)mpMipBegin[0]->mHeight;
-        hdr[3] = (uint32_t)n;
-        hdr[4] = 8;
-        hdr[5] = mFormat;
-        w->Write(hdr, 0x18);
+        int n = (*(MipVector_007af720*)&mpMipBegin).size();
+        DxtHeader_007af720 header;
+        header.mVersion = 1;
+        header.mWidth = (*(MipVector_007af720*)&mpMipBegin)[0]->mWidth;
+        header.mHeight = (*(MipVector_007af720*)&mpMipBegin)[0]->mHeight;
+        header.mMipCount = n;
+        header.mAlignment = 8;
+        header.mFormat = mFormat;
+        w->Write(&header, 0x18);
         for (int i = 0; i < n; ++i) {
             SP::cImageDataRaw* mip = mpMipBegin[i];
             int size;
