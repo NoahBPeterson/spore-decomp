@@ -63,10 +63,7 @@ extern const float g_13ef61c;       // 0x013ef61c
 extern const float g_13eb1bc;       // 0x013eb1bc
 extern "C" const float k1488874;       // 0x01488874
 extern const float g_140e968;       // 0x0140e968
-extern const float g_140e964;       // 0x0140e964  1/32
-extern "C" const float g_FovToTan;       // 0x0153a108  pi
-extern const float g_13eb95c;       // 0x013eb95c  3.0
-extern const float g_13f8698;       // 0x013f8698  7.0
+extern "C" float g_FovToTan;             // 0x0153a108  pi (writable in retail)
 extern const float DAT_01471064;       // 0x01471064
 float g_140e8f8 = 1.5f;             // 0x0140e8f8
 
@@ -94,7 +91,6 @@ extern int g_16fa1a0, g_16fa19c, g_16fa1a4;
 extern int g_16fa248, g_16fa244, g_16fa24c;
 extern int g_16fa210, g_16fa20c, g_16fa214;
 
-extern "C" const float g_FovToTan;      // 0x0153a108
 extern const float g_DotToStrength; // 0x0153a2f0
 extern const float g_BiasScale;     // 0x01633bc4
 extern const bool  g_UseViewWindow; // 0x0153a2ec
@@ -1238,59 +1234,73 @@ Elem12* __cdecl FUN_0077fb10(Elem12* first, Elem12* last, Elem12* dst)
     return dst;
 }
 
+// The raster texture's reference as the two gradient builders hold it (the count is atomic: every access is interlocked).
+struct AtomicCount {
+    volatile long mValue;
+    long Get() { return _InterlockedExchangeAdd(&mValue, 0); }
+    void Increment() { _InterlockedIncrement(&mValue); }
+    void Decrement() { _InterlockedDecrement(&mValue); }
+};
+struct CountedRaster : RasterRef {
+    AtomicCount& Count() { return (AtomicCount&)mRefCount; }
+    Raster* GetRaster() const { return mRaster; }
+    bool IsManaged() const { return (mFlags & 1u) != 0; }
+    void AddRef() { Count().Increment(); }
+    long Release()
+    {
+        Count().Decrement();
+        if (Count().Get() < 1) {
+            Count().Increment();
+            return 0;
+        }
+        return Count().Get();
+    }
+};
+struct RasterReference {
+    CountedRaster* mpRaster;
+    RasterReference(RasterRef* raster) : mpRaster((CountedRaster*)raster) { if (mpRaster) mpRaster->AddRef(); }
+    ~RasterReference() { if (mpRaster) mpRaster->Release(); }
+    CountedRaster* operator->() const { return mpRaster; }
+    operator CountedRaster*() const { return mpRaster; }
+};
+
 // @ 0x0077fbb0
 void __cdecl FUN_0077fbb0()
 {
-    static const unsigned int kRasterName = 0x7543c109u;
-
-    ShadowGraphicsMgr* mgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-    RasterRef* ref = mgr->create(kRasterName, (unsigned int)g_Unk153a2e8, 0x40, 2, 1, 8, 0x15, 0);
-
-    if (ref)
-        _InterlockedIncrement(&ref->mRefCount);
-
-    if ((ref->mFlags & 1u) == 0) {
-        ShadowGraphicsMgr* releaseMgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-        releaseMgr->release(ref);
-    }
+    RasterReference texture(((ShadowGraphicsMgr*)FUN_0067dd60())->create(0x7543c109, (unsigned int)g_Unk153a2e8,
+                                                                         0x40, 2, 1, 8, 0x15, 0));
+    if (!texture->IsManaged())
+        ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
 
     Raster::Locked locked;
-    if (ref->mRaster->Lock(2, 0, locked)) {
-        unsigned int* row0 = (unsigned int*)locked.pixelData;
-        unsigned int* row1 = (unsigned int*)((char*)locked.pixelData + 0x100);
+    if (texture->GetRaster()->Lock(2, 0, locked)) {
+        unsigned int* __restrict const row0 = (unsigned int*)locked.pixelData;
+        unsigned int* __restrict const row1 = row0 + 0x40;
         for (unsigned int i = 0; i < 0x40; ++i) {
-            float t = ((float)(int)i + DAT_01471064) * g_140e964;
-            float a = g_FovToTan * t;
-            float b = a * g_13eb95c;
+            const float t = ((float)(int)i + 0.5f) * 0.03125f;
+            const float a = g_FovToTan * t;
+            const float b = a * 3.0f;
+            float low[4];
+            low[0] = (cosf(a) + 1.0f) * 0.5f;
+            low[1] = (cosf(b) + 1.0f) * 0.5f;
+            low[2] = (sinf(a) + 1.0f) * 0.5f;
+            low[3] = (sinf(b) + 1.0f) * 0.5f;
+            row0[i] = SP::ColorRGBAToU32(low);
 
-            float c0[4];
-            c0[0] = (cosf(a) + 1.0f) * DAT_01471064;
-            c0[1] = (cosf(b) + 1.0f) * DAT_01471064;
-            c0[2] = (sinf(a) + 1.0f) * DAT_01471064;
-            c0[3] = (sinf(b) + 1.0f) * DAT_01471064;
-            row0[i] = SP::ColorRGBAToU32(c0);
-
-            float d = a * g_f1486110;
-            float e = a * g_13f8698;
-            float c1[4];
-            c1[0] = (cosf(d) + 1.0f) * DAT_01471064;
-            c1[1] = (cosf(e) + 1.0f) * DAT_01471064;
-            c1[2] = (sinf(d) + 1.0f) * DAT_01471064;
-            c1[3] = (sinf(e) + 1.0f) * DAT_01471064;
-            row1[i] = SP::ColorRGBAToU32(c1);
+            const float c = g_FovToTan * t * 5.0f;
+            const float d = g_FovToTan * t * 7.0f;
+            float high[4];
+            high[0] = (cosf(c) + 1.0f) * 0.5f;
+            high[1] = (cosf(d) + 1.0f) * 0.5f;
+            high[2] = (sinf(c) + 1.0f) * 0.5f;
+            high[3] = (sinf(d) + 1.0f) * 0.5f;
+            row1[i] = SP::ColorRGBAToU32(high);
         }
-
-        if ((ref->mFlags & 1u) == 0) {
-            ShadowGraphicsMgr* releaseMgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-            releaseMgr->release(ref);
-        }
-        ref->mRaster->Unlock(locked);
+        if (!texture->IsManaged())
+            ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
+        texture->GetRaster()->Unlock(locked);
     }
-
-    _InterlockedIncrement(&ref->mRefCount);
-    _InterlockedDecrement(&ref->mRefCount);
-    if (ref->mRefCount < 1)
-        _InterlockedIncrement(&ref->mRefCount);
+    texture->AddRef();
 }
 
 // @ 0x0077fde0
