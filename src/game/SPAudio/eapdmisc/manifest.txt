@@ -6,3 +6,4 @@
 ../src/game/SPAudio/eapdmisc.cpp  ?loadbang_setup@@YAEXZ  00a5d620  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPAudio/eapdmisc.cpp  ?cputime_setup@@YAEXZ  00a5d990  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPAudio/eapdmisc.cpp  ?namcanvas_new@@YAPAXUt_symbol@Eapd@Audio@EA@@@Z  00a5d690  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPAudio/eapdmisc.cpp  ?cputime_bang2@@YAXPAXM@Z  00a5d840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
