@@ -717,7 +717,6 @@ bool Reader::ReadDecalBlock(int /*unused*/) {
 }
 
 // ===========================================================================
-// @ 0x00766ed0  SP::cGraphicsResourceFactory::CreateResource
 // ===========================================================================
 struct IFactorySrc {
     virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3();
@@ -829,3 +828,149 @@ void u32vector::insert(uint32_t* position, uint n, const uint32_t& value)
     }
 }
 }  // namespace port_00766950
+
+// ---------------------------------------------------------------------------
+// 0x00766ed0: the same code as 0x00704f60, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00766ed0 {
+struct IVt {
+    virtual void* v0();
+    virtual void* v1();
+    virtual void* v2();
+    virtual void* v3();
+    virtual void* v4();     // +0x10
+    virtual void* v5();     // +0x14
+    virtual void* v6();     // +0x18
+    virtual int   v7(void*, void*, void*, void*); // +0x24
+};
+struct Base0 {
+    virtual void b0();
+    virtual void b1();
+    virtual void b2();
+    volatile int mRef;              // +0x04
+    int f08, f0c, f10, f14;         // +0x08
+};
+struct Base1 {
+    virtual void s0();
+    virtual void s1();
+    int f1c, f20, f24, f28;         // +0x1c
+};
+struct Base1f {                     // secondary base that pre-initialises all four
+    virtual void s0();
+    virtual void s1();
+    int f1c, f20, f24, f28;
+};
+struct DerB : Base0, Base1 {
+    virtual void b0();
+    virtual void s0();
+    int f2c;
+};
+struct DerC : Base0, Base1 {
+    virtual void b0();
+    virtual void s0();
+};
+struct DerD : Base0, Base1 {
+    virtual void b0();
+    virtual void s0();
+};
+struct DerE : Base0, Base1 {
+    virtual void b0();
+    virtual void s0();
+};
+struct DerF : Base0, Base1f {
+    virtual void b0();
+    virtual void s0();
+    int f2c;
+};
+struct DerG : Base0, Base1f {
+    virtual void b0();
+    virtual void s0();
+};
+struct IRc {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ARc {
+    IRc* mp;
+    ARc() : mp(0) {}
+    ~ARc() { if (mp) mp->Release(); }
+    ARc& Assign(void* p);
+};
+struct W4f60 {
+    virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
+    virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7();
+    virtual void w8();
+    virtual bool Register(IVt* obj, IRc* res, int a, int b);   // +0x24
+    bool CreateAsset(void** out, int type, int param_3);                    // 0x007666a0
+    bool F(IVt* param_2, void** param_3, int param_4, int param_5);
+};
+bool W4f60::CreateAsset(void** out, int type, int param_3)
+{
+    (void)param_3;
+    void* p = 0;
+    switch (type + 0xfc1bde17) {
+    case 0: {
+        DerB* q = (DerB*)sub_f473a0(0x30, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerB();
+        p = q;
+        break;
+    }
+    case 1: {
+        DerC* q = (DerC*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerC();
+        p = q;
+        break;
+    }
+    case 2: {
+        DerD* q = (DerD*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerD();
+        p = q;
+        break;
+    }
+    case 3: {
+        DerE* q = (DerE*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerE();
+        p = q;
+        break;
+    }
+    case 4: {
+        DerF* q = (DerF*)sub_f473a0(0x30, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerF();
+        p = q;
+        break;
+    }
+    case 6: {
+        DerG* q = (DerG*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerG();
+        p = q;
+        break;
+    }
+    default:
+        return false;
+    }
+    ARc local;
+    local.Assign(p);
+    if (local.mp != 0) {
+        *out = local.mp;
+        local.mp->AddRef();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00766ed0
+bool W4f60::F(IVt* param_2, void** param_3, int param_4, int param_5)
+{
+    ARc local;
+    int* q = (int*)param_2->v4();
+    CreateAsset((void**)&local.mp, param_5, q[1]);
+    if (local.mp != 0) {
+        if (Register(param_2, local.mp, param_4, param_5)) {
+            *param_3 = local.mp;
+            local.mp->AddRef();
+            return true;
+        }
+    }
+    return false;
+}
+}  // namespace port_00766ed0

@@ -772,13 +772,53 @@ unsigned __stdcall EA::Thread::EAThreadEntryWrapped(void* arg)
     return r;
 }
 
+// ---------------------------------------------------------------------------
+// 0x009231a0: the same code as 0x00922f30, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_009231a0 {
+extern "C" long g_016688a0;       // ThreadCount      0x016688a0
+extern "C" long g_0154df60;       // DefaultProcessor 0x0154df60
+// stand-in shapes (header classes with these names are not defined in src/game/include)
+struct EAThreadDynamicData_s00922500 {
+    void*       mhThread;                 // +0x00
+    unsigned    mnThreadId;               // +0x04
+    int         mnStatus;                 // +0x08
+    int         mnReturnValue;            // +0x0c
+    void*       mpStartContext0;          // +0x10
+    void*       mpStartContext1;          // +0x14
+    void*       mpStartContext2;          // +0x18
+    void*       mpBeginThreadUserWrapper; // +0x1c
+    volatile long mnRefCount;             // +0x20
+    char        mName[0x40];              // +0x24
+    static EAThreadDynamicData_s00922500* Alloc(); // 0x00922d30
+};
+struct ThreadParameters_s00922500 {
+    int      mnStackSize;    // +0
+    unsigned mnStackSize2;   // +4
+    int      mnPriority;     // +8
+    int      mnProcessor;    // +0xc
+    void*    mpFunction;     // +0x10
+    const char* mpName;      // +0x14
+};
+struct Thread_s00922500 {
+    enum Status { kStatusNone = 0, kStatusRunning = 1, kStatusComplete = 2 };
+    EAThreadDynamicData_s00922500* mpData; // +0x00
+    bool SetPriority(int);                 // 0x00922ab0
+    void SetIdealProcessor(int);           // 0x00922c40
+    void SetName(const char*);             // 0x00922b30
+    void* Start(void*, void*, const ThreadParameters_s00922500*, void*);   // 0x009231a0
+};
+extern "C" __declspec(dllimport) unsigned long __cdecl _beginthreadex(void*, unsigned,
+    unsigned (__stdcall*)(void*), void*, unsigned, unsigned*);
+unsigned __stdcall EAThreadEntryPlain(void*);   // 0x009230a0
+
 // @ 0x009231a0
-void* EA::Thread::Thread::Start2(void* fn, void* arg, const ThreadParameters* params, void* wrapper)
+void* Thread_s00922500::Start(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper)
 {
-    EAThreadDynamicData* pOld = mpData;
+    EAThreadDynamicData_s00922500* const pOld = mpData;
     if (pOld != 0 && _InterlockedDecrement(&pOld->mnRefCount) == 0)
         FUN_00922da0(pOld);
-    EAThreadDynamicData* p = EAThreadDynamicData::Alloc();
+    EAThreadDynamicData_s00922500* p = EAThreadDynamicData_s00922500::Alloc();
     if (p != 0) {
         p->mhThread = 0;
         p->mnThreadId = 0;
@@ -787,43 +827,48 @@ void* EA::Thread::Thread::Start2(void* fn, void* arg, const ThreadParameters* pa
         p->mpBeginThreadUserWrapper = 0;
         _InterlockedExchange(&p->mnRefCount, 0);
     }
+    else
+        p = 0;
     mpData = p;
-    _InterlockedExchangeAdd(&p->mnRefCount, 1);
-    _InterlockedExchangeAdd(&mpData->mnRefCount, 1);
-    p->mhThread = 0;
-    p->mpStartContext0 = fn;
-    p->mpStartContext1 = arg;
-    p->mpBeginThreadUserWrapper = wrapper;
-    unsigned stackSize = (params != 0) ? params->mnStackSize2 : 0;
-    mpData->mhThread = (void*)_beginthreadex(0, stackSize, EAThreadEntryWrapped, mpData, 4,
-                                            (unsigned*)&mpData->mnThreadId);
+    _InterlockedIncrement(&mpData->mnRefCount);
+    _InterlockedIncrement(&mpData->mnRefCount);
+    mpData->mhThread = 0;
+    mpData->mpStartContext0 = fn;
+    mpData->mpStartContext1 = arg;
+    mpData->mpBeginThreadUserWrapper = wrapper;
+    mpData->mhThread = (void*)_beginthreadex(0, params != 0 ? params->mnStackSize2 : 0, EAThreadEntryPlain, mpData, 4,
+                                             (unsigned*)&mpData->mnThreadId);
     if (mpData->mhThread != 0) {
         if (params != 0)
             SetName(params->mpName);
         mpData->mpStartContext2 = mpData->mhThread;
         int proc;
-        if (params != 0) {
-            if (params->mnPriority != 0)
-                SetPriority(params->mnPriority);
+        if (params != 0 && params->mnPriority != 0)
+            SetPriority(params->mnPriority);
+        if (params != 0 && params->mnProcessor >= 0) {
             proc = params->mnProcessor;
-            if (proc >= 0) {
-                if (proc == _InterlockedExchangeAdd(&g_ThreadCount, 0))
-                    _InterlockedExchangeAdd(&g_ThreadCount, 1);
-                goto setProcessor;
-            }
+            if (proc == _InterlockedExchangeAdd(&g_016688a0, 0))
+                _InterlockedIncrement(&g_016688a0);
+        } else {
+            proc = (int)g_0154df60;
+            if (proc < 0)
+                proc = _InterlockedIncrement(&g_016688a0);
         }
-        proc = g_DefaultProcessor;
-        if (proc < 0)
-            proc = _InterlockedExchangeAdd(&g_ThreadCount, 1) + 1;
-    setProcessor:
         SetIdealProcessor(proc);
-        ResumeThread((HANDLE)mpData->mhThread);
+        ResumeThread(mpData->mhThread);
         return mpData->mhThread;
     }
-    if (_InterlockedDecrement(&mpData->mnRefCount) == 0)
-        FUN_00922da0(mpData);
-    if (_InterlockedDecrement(&mpData->mnRefCount) == 0)
-        FUN_00922da0(mpData);
+    {
+        EAThreadDynamicData_s00922500* const d = mpData;
+        if (_InterlockedDecrement(&d->mnRefCount) == 0)
+            FUN_00922da0(d);
+    }
+    {
+        EAThreadDynamicData_s00922500* const d = mpData;
+        if (_InterlockedDecrement(&d->mnRefCount) == 0)
+            FUN_00922da0(d);
+    }
     mpData = 0;
     return 0;
 }
+}  // namespace port_009231a0

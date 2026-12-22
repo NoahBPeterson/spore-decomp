@@ -19,6 +19,7 @@
 #include "SP/Accessor.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/cObstacleManager.h"
+#include "SP/ScratchSlots.h"
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct cSPVector3;
@@ -1059,32 +1060,49 @@ struct RefVector_s00e9_e8f0 {
 };
 // ---- items moved from slice s00e9e8f0 end
 
+// The tag string as the category handler builds it: the full 0x10-byte string (three pointers and the
+// allocator), built from a null-terminated string with a default allocator argument.
+struct TagString_s0054_39d0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    TagString_s0054_39d0(const wchar_t* p, const Alloc& a = Alloc());      // 0x0041df50
+    ~TagString_s0054_39d0();                                               // 0x004237d0
+};
+struct TagListView_s0054_39d0 {
+    void push_back(const TagString_s0054_39d0& v);                         // 0x00546a60
+};
+
 // @ 0x005439d0
+// Atom <category>: reads the term and scheme attributes, then files the term by the scheme's hash, as a tag
+// string or as a hexadecimal id. The local names give retail's stack slots: the unoptimized build orders
+// locals by a hash of their names.
 void Ctx40::FUN_005439d0(int* attrs)
 {
     if (mpCurEntry != 0) {
         const wchar_t** p = (const wchar_t**)attrs;
-        const wchar_t* pTerm;
-        unsigned int schemeHash;
+        const wchar_t* pszTerm;
+        unsigned int nScheme;
         while (*p != 0) {
             const wchar_t* key = *p++;
-            const wchar_t* val = *p++;
-            if (wcscmp(key, gAttrTerm2) == 0) {
-                pTerm = val;
-                continue;
-            }
-            if (wcscmp(key, gAttrScheme) == 0)
-                schemeHash = EA::Hash::FNV1_String16(val, 0x811c9dc5, 1);
+            const wchar_t* value = *p++;
+            if (wcscmp(key, gAttrTerm2) == 0)
+                pszTerm = value;
+            else if (wcscmp(key, gAttrScheme) == 0)
+                nScheme = EA::Hash::FNV1_String16(value, 0x811c9dc5, 1);
         }
-        switch (schemeHash) {
+        // Retail reserves 0x20 more bytes here that nothing touches. They match the locals of the four
+        // callees below (string constructor 4, string push_back 8, string destructor 12, integer push_back 8),
+        // which are inline in retail's headers but were not expanded.
+        ScratchSlots<8>();
+        switch (nScheme) {
         case 0x326cb657:
-            mpCurEntry->mTags.push_back(String16(pTerm));
+            ((TagListView_s0054_39d0*)&mpCurEntry->mTags)->push_back(TagString_s0054_39d0(pszTerm));
             break;
-        case 0x9a5acf10: {
-            unsigned long v = wcstoul(pTerm, 0, 0x10);
-            mpCurEntry->mUintList.push_back(v);
+        case 0x9a5acf10:
+            mpCurEntry->mUintList.push_back(wcstoul(pszTerm, 0, 0x10));
             break;
-        }
         default:
             break;
         }

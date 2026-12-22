@@ -105,39 +105,44 @@ void FUN_00eae430(int* v, int* pos, int* val)
     v[2] = (int)(dst + newCap);
 }
 
-// @ 0x00eae540
-// 0x00eae540  eastl::vector<float,SP_STL_Sound>::operator=
-int* FUN_00eae540(int* v, int* other)
+// Types for 0x00eae540, eastl::vector<float, SP_STL_Sound>::operator= (same code as the terrain map's float vector
+// at 0x00f8f8a0).
+extern "C" void* __cdecl FUN_11e0744_memcpy(void*, const void*, unsigned int);  // 0x011e0744
+namespace port_00eae540 {
+struct VecFAssign {
+    float* mpBegin;   // +0x00
+    float* mpEnd;     // +0x04
+    float* mpCap;     // +0x08
+
+    void* Grow(int n, const void* srcBegin, const void* srcEnd);   // 0x00b968b0
+    VecFAssign* Assign(VecFAssign* other);
+};
+static __forceinline float* CopyFloats(const float* first, const float* last, float* dest)
 {
-    if (other == v)
-        return v;
-    float* src = (float*)other[0];
-    float* dst = (float*)v[0];
-    float* srcEnd = (float*)other[1];
-    unsigned n = (unsigned)(srcEnd - src);
-    unsigned cap = (unsigned)((float*)v[2] - dst);
-    if (cap < n) {
-        float* nw = new float[n];
-        float* p = src; float* q = nw;
-        while (p != srcEnd) *q++ = *p++;
-        if (v[0]) delete[] (float*)v[0];
-        v[0] = (int)nw; v[1] = (int)(nw + n); v[2] = (int)(nw + n);
-        return v;
-    }
-    unsigned have = (unsigned)((float*)v[1] - dst);
-    if (have < n) {
-        float* p = src; float* q = dst;
-        while (q != (float*)v[1]) *q++ = *p++;
-        float* q2 = (float*)v[1]; float* p2 = (float*)other[0] + have;
-        while (p2 != srcEnd) *q2++ = *p2++;
-        v[1] = (int)((float*)v[0] + n);
-        return v;
-    }
-    float* p = src; float* q = dst; float* e = (float*)other[1];
-    while (p != e) *q++ = *p++;
-    v[1] = (int)((float*)v[0] + n);
-    return v;
+    return (float*)FUN_11e0744_memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
 }
+// @ 0x00eae540
+VecFAssign* VecFAssign::Assign(VecFAssign* other)
+{
+    if (other != this) {
+        const unsigned int n = static_cast<unsigned int>(other->mpEnd - other->mpBegin);
+        if (n > static_cast<unsigned int>(mpCap - mpBegin)) {
+            float* const pNew = static_cast<float*>(Grow(static_cast<int>(n), other->mpBegin, other->mpEnd));
+            if (mpBegin)
+                operator delete[](mpBegin);
+            mpBegin = pNew;
+            mpCap = mpBegin + n;
+        } else if (n > static_cast<unsigned int>(mpEnd - mpBegin)) {
+            CopyFloats(other->mpBegin, other->mpBegin + (mpEnd - mpBegin), mpBegin);
+            CopyFloats(other->mpBegin + (mpEnd - mpBegin), other->mpEnd, mpEnd);
+        } else {
+            CopyFloats(other->mpBegin, other->mpEnd, mpBegin);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return this;
+}
+}  // namespace port_00eae540
 
 // 0x00eaeef0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00eaeef0/s00eaeef0.cpp
 // 0x00eaeef0  eastl::vector<float,SP_STL_Sound>::assign(first,last)
@@ -166,44 +171,6 @@ void FUN_00eaeef0(int* v, float* first, float* last)
     float* q2 = (float*)v[1];
     while (mid != last) *q2++ = *mid++;
     v[1] = (int)q2;
-}
-
-// @ 0x00eaeb60
-// 0x00eaeb60  vector<int>::insert_n(pos, n, val)
-void FUN_00eaeb60(int* v, int* pos, unsigned n, int* val)
-{
-    int* end = (int*)v[1];
-    unsigned have = (unsigned)(v[2] - (int)end) >> 2;
-    if (have < n) {
-        VecGrowN(v, pos, n, *val);
-        return;
-    }
-    if (n == 0)
-        return;
-    int value = *val;
-    unsigned tail = (unsigned)(end - pos);
-    if (n < tail) {
-        int* d = end;
-        int* s = end - n;
-        while (s != end) *--d = *--s;
-        v[1] = v[1] + n * 4;
-        int* w = pos;
-        unsigned k = n;
-        while (k--) *w++ = value;
-        return;
-    }
-    unsigned extra = n - tail;
-    int* w = end;
-    for (unsigned i = 0; i < extra; ++i)
-        *w++ = value;
-    v[1] += extra * 4;
-    int* s = pos;
-    int* d = end;
-    while (s != end) *d++ = *s++;
-    v[1] += tail * 4;
-    int* w2 = pos;
-    unsigned k = n;
-    while (k--) *w2++ = value;
 }
 
 // @ 0x00eaed40
@@ -519,3 +486,88 @@ void FUN_00eaea80(IReader* reader, int* v)
     }
     reader->v1c();
 }
+
+// ---------------------------------------------------------------------------
+// 0x00eaeb60: the same code as 0x00a39a40, for the type used here.
+// ---------------------------------------------------------------------------
+#include <string.h>
+namespace port_00eaeb60 {
+namespace port_00a39a40 {
+typedef unsigned int uint;
+extern "C" char g_13ebb38[];   // EASTL allocator file name
+extern "C" char g_13f09b4[];   // allocator name
+extern "C" void* __cdecl FUN_00f473a0(uint size, const char* name, int a, int b, const char* file, int line);  // operator new
+extern "C" void __cdecl FUN_00f47380(void* p);                                                               // operator delete
+struct u32vector {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mAllocatorWord;
+    uint32_t* mpPool;   // +0x10
+
+    void insert(uint32_t* pos, uint n, const uint32_t& value);
+};
+static __forceinline uint32_t* CopyWords(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    return (uint32_t*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline uint32_t* UninitCopyWords(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    uint32_t* const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline uint32_t* CopyWordsBackward(const uint32_t* first, const uint32_t* last, uint32_t* destEnd)
+{
+    return (uint32_t*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords(uint32_t* first, uint32_t* last, const uint32_t& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(uint32_t* first, unsigned n, const uint32_t& value)
+{
+    const uint32_t temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+// @ 0x00eaeb60
+void u32vector::insert(uint32_t* position, uint n, const uint32_t& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const uint32_t temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            uint32_t* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyWords(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        uint32_t* const pNewData = nNewSize ? (uint32_t*)FUN_00f473a0(nNewSize * sizeof(uint32_t), g_13f09b4, 0, 0, g_13ebb38, 0xd1) : 0;
+        uint32_t* pNewEnd = UninitCopyWords(mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, mpEnd, pNewEnd);
+        if (mpBegin)
+            FUN_00f47380(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}
+}  // namespace port_00eaeb60

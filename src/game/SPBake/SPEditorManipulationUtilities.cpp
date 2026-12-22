@@ -3161,6 +3161,7 @@ struct cSPEditorBlock_s0049_c210 {
     void Place(cSPVector3_s0049_c210 a, cSPVector3_s0049_c210 b);      // @ 0x437b00
     bool F_43c510();                                        // @ 0x43c510
     cSPEditorBlock_s0049_c210* GetParent() { return mParentBlock; }
+    cSPEditorBlock_s0049_c210* GetPinTarget() { return mPinTarget; }
 };
 cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b);      // @ 0x41db10
 float VectorLength(const cSPVector3& v);                         // @ 0x40ae50
@@ -3209,7 +3210,7 @@ struct cSPEditorSkinManager_s0049_c210 {
 };
 struct BlockDeque_s0049_c210 {
     char mData[0x2c];
-    BlockDeque_s0049_c210(const EditorAllocTag&);                                  // @ 0x4aa100
+    BlockDeque_s0049_c210(const EditorAllocTag& tag = EditorAllocTag());           // @ 0x4aa100
     ~BlockDeque_s0049_c210();                                                      // @ 0x4aa120
     void push_back(cSPEditorBlock_s0049_c210* const& p);                           // @ 0x501e40
     void push_front(cSPEditorBlock_s0049_c210* const& p);                          // @ 0x4aa230
@@ -4448,8 +4449,7 @@ static inline float Lerp(float a, float b, float t)
     d *= t;
     return a + d;
 }
-extern "C" double __cdecl fabs_s0048_5b90(double);   // retail calls fabs out of line here
-inline float fabsf_s0048_5b90(float x) { return (float)fabs_s0048_5b90((double)x); }   // float wrapper as in math.h: the 0x00485b90 call keeps an inline-parameter temp
+inline float fabsf_s0048_5b90(float x) { return (float)fabs((double)x); }   // float wrapper as in math.h: the 0x00485b90 call keeps an inline-parameter temp
 // ---- items of slice s00485b90 end
 
 // ---- items of slice s00486910 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4486,6 +4486,18 @@ template<int N> struct bitset_s0048_6910 {
     bool test(uint32_t i) const {
         if (i < N) return (mWord[i >> 5] & (1u << (i % 32))) != 0;
         return false;
+    }
+    // The same test with the word and the result kept in locals, as retail's unoptimized callers show it.
+    bool Test(uint32_t i) const {
+        uint32_t w;
+        bool r;
+        if (i < N) {
+            w = mWord[i >> 5];
+            r = (w & (1u << (i % 32))) != 0;
+        } else {
+            r = false;
+        }
+        return r;
     }
 };
 namespace SP {
@@ -6685,24 +6697,46 @@ void SP::cSPEditorHandleDeform_s0048_0320::SetPickOffset(float offset)
     mPickDirection = Normalize(sum);
 }
 
+// The vector types as SetPickData uses them: the operators return the base type, a vector copies from it
+// through its constructor and assigns from it through operator=. The normalize (0x00436ce0) is defined inline;
+// retail declined to expand it here, which leaves its locals reserved in this frame.
+struct Vector3T_s0048_0cf0 {
+    float x, y, z;
+    Vector3T_s0048_0cf0() {}
+    Vector3T_s0048_0cf0(const Vector3T_s0048_0cf0& v);                                              // 0x004098a0
+};
+struct Vec3_s0048_0cf0 : Vector3T_s0048_0cf0 {
+    Vec3_s0048_0cf0() {}
+    Vec3_s0048_0cf0(const Vector3T_s0048_0cf0& v) { x = v.x; y = v.y; z = v.z; }
+    Vec3_s0048_0cf0& operator=(const Vector3T_s0048_0cf0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+Vector3T_s0048_0cf0 operator-(const Vector3T_s0048_0cf0& a, const Vector3T_s0048_0cf0& b);          // 0x0041db10
+Vector3T_s0048_0cf0 operator*(const float& s, const Vector3T_s0048_0cf0& v);                        // 0x0041de40
+Vector3T_s0048_0cf0 operator/(const Vector3T_s0048_0cf0& v, const float& s);                        // 0x00453880
+float sqrtf_s0048_0cf0(float);
+inline Vec3_s0048_0cf0 Normalized_s0048_0cf0(const Vec3_s0048_0cf0& v)
+{
+    float lenSq = v.x * v.x + v.y * v.y + v.z * v.z;
+    float len = sqrtf_s0048_0cf0(lenSq);
+    return v / len;
+}
+#define PICK(m) (*(Vec3_s0048_0cf0*)&(m))
+
 // @ 0x00480cf0
+// Works out the handle's pick ray from its start and end points: the direction, an origin five units back
+// from the end point, and the reference points the picking code compares against.
 void SP::cSPEditorHandleDeform_s0048_0320::SetPickData()
 {
     cSPTransform_s0048_0320 local = mBlock->GetLocalTransform();           // 0x00436380
-
-    cSPVector3 diff = mData.mStartPt - mData.mEndPt;                // 0x0041db10
-    cSPVector3 dir = Normalize(diff);                              // 0x00436ce0
-    mPickDirection = dir;
-
-    cSPVector3 scaled = 5.0f * mPickDirection;                     // 0x0041de40
-    mPickOrigin = mData.mEndPt - scaled;                        // 0x0041db10
-
+    Vec3_s0048_0cf0 diff = PICK(mData.mStartPt) - PICK(mData.mEndPt);
+    PICK(mPickDirection) = Normalized_s0048_0cf0(diff);
+    PICK(mPickOrigin) = PICK(mData.mEndPt) - 5.0f * PICK(mPickDirection);
     mHandleStartLocal = mData.mStartPt;
     mBlockPickReference = mData.mEndPt;
-
     SetPickOffset(0.01f);                                       // 0x004809c0
     mSetPickData = true;
 }
+#undef PICK
 
 // @ 0x00480e90
 namespace SP {
@@ -6809,6 +6843,9 @@ bool IsNAN(const float* v)
 }
 
 // @ 0x00485b90
+// Where the rotation ring sits: the ring's base point with its height replaced by a distance taken from the
+// block (handle size, or how far the block's position is above its box).
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
 cSPVector3_s0048_5b90* RotationRing::ComputeDistance(cSPVector3_s0048_5b90* out)
 {
     cSPEditorModel_s0048_5b90* model = mBlock->mEditorModel;
@@ -6816,27 +6853,25 @@ cSPVector3_s0048_5b90* RotationRing::ComputeDistance(cSPVector3_s0048_5b90* out)
     if (mBlock->mFlags.test(11) || mBlock->mFlags.test(20)) {
         dist = mBlock->FUN_0043f250() * 1.2f + model->FUN_004adb00();
     } else {
-        cSPVector3_s0048_5b90 pos(mBlock->mPosition);
-        cSPBoundingBox_s0048_5b90 bb = mBlock->GetBBox(false, false, false);
+        cSPVector3_s0048_5b90 position(mBlock->mPosition);
+        cSPBoundingBox_s0048_5b90 box = mBlock->GetBBox(false, false, false);
         cSPVector3_s0048_5b90 bbox;
-        bbox.x = bb.mMin.x;
-        bbox.y = bb.mMin.y;
-        bbox.z = bb.mMin.z;
-        cSPVector3_s0048_5b90 d = pos - bbox;
+        bbox.x = box.mMin.x;
+        bbox.y = box.mMin.y;
+        bbox.z = box.mMin.z;
+        cSPVector3_s0048_5b90 d = position - bbox;
         dist = d[2];
         if (mBlock->mFlags.test(44)) {
             cSPBoundingBox_s0048_5b90 bb2 = mBlock->GetBBox(true, false, false);
-            dist = fabsf_s0048_5b90(bb2.mMin[1]) * 0.8f;
+            float h = fabsf_s0048_5b90(bb2.mMin[1]) * 0.8f;
+            dist = h;
         }
     }
-    cSPVector3_s0048_5b90 result;
-    result.x = mField1c.x;
-    result.y = mField1c.y;
-    result.z = mField1c.z;
-    result[2] = dist;
-    out->x = result.x;
-    out->y = result.y;
-    out->z = result.z;
+    cSPVector3_s0048_5b90 ret(*(Vector3T_s0048_5b90*)&mField1c);
+    ret[2] = dist;
+    out->x = ret.x;
+    out->y = ret.y;
+    out->z = ret.z;
     return out;
 }
 
@@ -6981,14 +7016,17 @@ bool cSPEditorLimbJoint_s0048_6910::UpdateLength(bool b)
 }  // namespace SP
 
 // @ 0x00486d40
+// Snaps the joint's target position when the block accepts it (and the upper joint has no length yet), and keeps
+// the block's flag 15 in step with that. The local names give retail's stack slots: the unoptimized build orders
+// locals by a hash of their names.
 namespace SP {
 bool cSPEditorLimbJoint_s0048_6910::IsValid()
 {
     bool changed = false;
     float len = GetLength();
     cSPVector3_s0048_6910 out;
-    bool flag;
-    if (FUN_004974e0(mJointBlock, mTargetPosition, &out, &flag, 1.0f, 0)) {
+    bool bSnapped;
+    if (FUN_004974e0(mJointBlock, mTargetPosition, &out, &bSnapped, 1.0f, 0)) {
         if (mUpperJoint == 0 || mUpperJoint->GetLength() == 0.0f) {
             mTargetPosition = out;
             mJointBlock->SetFlag(0xf, true);
@@ -6996,7 +7034,7 @@ bool cSPEditorLimbJoint_s0048_6910::IsValid()
         }
     }
     if (!changed) {
-        if (mJointBlock->mFlags.test(0xf))
+        if (mJointBlock->mFlags.Test(0xf))
             mJointBlock->SetFlag(0xf, false);
     }
     return changed;
@@ -8220,23 +8258,57 @@ int CountModelParts(cSPEditorModel_s0048ca10* model)
 }
 } }
 
+// The child list and the flags as CollectPartsRec reads them: counted pointers read through operator[] and the
+// conversion, and a flag test that keeps the word in a local.
+struct BlockRef_s0048_ccf0 {
+    SP::cSPEditorBlock_s0048_c0f0* mpObject;
+    operator SP::cSPEditorBlock_s0048_c0f0*() const { return mpObject; }
+};
+struct BlockRefVec_s0048_ccf0 {
+    BlockRef_s0048_ccf0* mpBegin;
+    BlockRef_s0048_ccf0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    BlockRef_s0048_ccf0& operator[](int i) { return *(mpBegin + i); }
+};
+
+struct Flags_s0048_ccf0 {
+    uint32_t mWord[2];
+    bool test(uint32_t i) const {
+        uint32_t w;
+        bool r;
+        if (i < 60) {
+            w = mWord[i >> 5];
+            r = (w & (1u << (i % 32))) != 0;
+        } else {
+            r = false;
+        }
+        return r;
+    }
+};
+#define FLAGS(b) (*(Flags_s0048_ccf0*)&(b)->mFlags)
+
 // @ 0x0048ccf0
+// Collects the block's children that have flags 11 and 10 set and pass the 0x0044c030 test, and their
+// children in turn; returns whether the block or any collected child has flag 9.
 namespace SP {
 bool CollectPartsRec(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPEditorBlock_s0048_c0f0*>& out)
 {
-    bool found = block->mFlags.test(9);
-    for (int i = 0, n = block->mSymmetricBlocks.size(); i < n; i++) {
-        cSPEditorBlock_s0048_c0f0* sb = block->mSymmetricBlocks[i];
-        if (sb->mFlags.test(0xb) && sb->mFlags.test(0xa) && sb->F_44c030()) {
+    BlockRefVec_s0048_ccf0* children = (BlockRefVec_s0048_ccf0*)&block->mSymmetricBlocks;
+    int n = children->size();
+    bool result = FLAGS(block).test(9);
+    for (int i = 0; i < n; i++) {
+        cSPEditorBlock_s0048_c0f0* sb = (*children)[i];
+        if (FLAGS(sb).test(0xb) && FLAGS(sb).test(0xa) && sb->F_44c030()) {
             out.push_back(sb);
+            ScratchSlots<2>();      // retail keeps two spare stack slots here, as if the inline body of push_back was declined
             bool r = CollectPartsRec(sb, out);
-            if (found || r) found = true;
-            else found = sb->mFlags.test(9);
+            result = result || r || FLAGS(sb).test(9);
         }
     }
-    return found;
+    return result;
 }
 }  // namespace SP
+#undef FLAGS
 
 // ---- items of slice s0048cf00 (lifted byte-exact) begin
 extern "C" unsigned char g_013ef4c0[];
@@ -11395,23 +11467,45 @@ bool FUN_0049a030(Vector3_s0049_9410 origin, Vector3_s0049_9410 dir, Vector3_s00
     return false;
 }
 
+// The vector normalize of 0x00436ce0 as this function sees it: defined inline, which retail then declined to
+// expand, so its locals are still reserved in the caller's frame at each of the two call sites.
+Vec3I Vector3_Div_s0049_a0c0(const Vector3_s0049_9410& v, const float& s);          // 0x00453880
+float sqrtf_s0049_a0c0(float);
+struct Vector3T_s0049_a0c0 : Vector3_s0049_9410 { };       // what the vector operators return; the locals copy from it
+struct Vec3_s0049_a0c0 {
+    float x, y, z;
+    Vec3_s0049_a0c0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+bool Equal_s0049_a0c0(const Vector3_s0049_9410& a, const Vec3_s0049_a0c0& b);        // 0x004232c0
+Vector3T_s0049_a0c0 Negate_s0049_a0c0(const Vector3_s0049_9410& v);                 // 0x00422020
+Vector3T_s0049_a0c0 Sub_s0049_a0c0(const Vector3_s0049_9410& a, const Vector3_s0049_9410& b);   // 0x0041db10
+inline Vector3_s0049_9410* Normalize_s0049_a0c0(Vector3_s0049_9410* out, const Vector3_s0049_9410* v)
+{
+    float lenSq = v->x * v->x + v->y * v->y + v->z * v->z;
+    float len = sqrtf_s0049_a0c0(lenSq);
+    const Vec3I& q = Vector3_Div_s0049_a0c0(*v, len);
+    out->x = q.x;
+    out->y = q.y;
+    out->z = q.z;
+    return out;
+}
+
 // @ 0x0049a0c0
+// Direction for a block: what its source reports, turned into a unit vector relative to the block's own
+// direction; the default direction when there is no block or no source.
 Vector3_s0049_9410* FUN_0049a0c0(Vector3_s0049_9410* ret, DirOwner* o)
 {
-    DirSrc* m;
-    if (o && (m = o->mp28) != 0) {
-        Vector3_s0049_9410 d = o->GetSrc()->GetDir(o->GetDir(), o, 0, 0, g_15d6324);
-        V3Agg neg1 = { -1.0f, -1.0f, -1.0f };
-        if (Vector3Equal(&d, (Vector3_s0049_9410*)&neg1)) {
-            Vector3_s0049_9410 t;
-            Vector3_s0049_9410 n = *Vector3_Negate(&t, (Vector3_s0049_9410*)&o->mDir);
-            Vector3_Normalize(ret, &n);
+    if (o && o->GetSrc()) {
+        Vector3_s0049_9410 v = o->GetSrc()->GetDir(o->GetDir(), o, 0, 0, g_15d6324);
+        if (Equal_s0049_a0c0(v, Vec3_s0049_a0c0(-1.0f, -1.0f, -1.0f))) {
+            Vector3_s0049_9410 n = Negate_s0049_a0c0(*(Vector3_s0049_9410*)&o->mDir);
+            Normalize_s0049_a0c0(ret, &n);
+            return ret;
+        } else {
+            Vector3_s0049_9410 s = Sub_s0049_a0c0(v, *(Vector3_s0049_9410*)&o->mDir);
+            Normalize_s0049_a0c0(ret, &s);
             return ret;
         }
-        Vector3_s0049_9410 t;
-        Vector3_s0049_9410 s = *VectorSub(&t, &d, (Vector3_s0049_9410*)&o->mDir);
-        Vector3_Normalize(ret, &s);
-        return ret;
     }
     ret->x = g_15d64d8.x;
     ret->y = g_15d64d8.y;
@@ -11865,46 +11959,43 @@ cSPEditorBlock_s0049_c210* FindClosestSymmetry(cSPVector3_s0049_c210 point, cSPE
 }}  // namespace SP::EditorUtils
 
 // @ 0x0049c630
+// Moves a point on a spine block's skin to the closest point on the line through the neighbouring skin tips
+// (two blocks each way along the spine); other points are returned unchanged.
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
+// The closest-point helper as this function calls it: it returns the vector by value.
+cSPVector3_s0049_c210 ClosestPoint_s0049_c630(const cSPVector3& p, const cSPVector3& a, const cSPVector3& b);   // 0x00698e00
 namespace SP { namespace EditorUtils {
-cSPVector3_s0049_c210* FUN_49c630(cSPVector3_s0049_c210* out, cSPVector3_s0049_c210 point, cSPEditorSkinManager_s0049_c210* skin)
+cSPVector3_s0049_c210 FUN_49c630(cSPVector3_s0049_c210 point, cSPEditorSkinManager_s0049_c210* skin)
 {
     cSPEditorBlock_s0049_c210* block = skin->GetBlockOnSkin(0, point);
     if (block && block->mFlags.test(7)) {
         int maxDepth = 2;
-        EditorAllocTag tag;
-        BlockDeque_s0049_c210 chain(tag);
-        cSPEditorBlock_s0049_c210* cur = block;
-        chain.push_back(cur);
-        for (int i = 0; cur && i < maxDepth; i++) {
-            cur = FindSymmetricSpine(cur);
-            if (cur) chain.push_back(cur);
+        BlockDeque_s0049_c210 links;
+        cSPEditorBlock_s0049_c210* other = block;
+        links.push_back(other);
+        for (int i = 0; other && i < maxDepth; i++) {
+            other = FindSymmetricSpine(other);
+            if (other) links.push_back(other);
         }
-        cur = block;
-        for (int j = 0; cur && j < maxDepth; j++) {
-            cur = cur->mParentBlock;
-            if (cur) chain.push_front(cur);
+        other = block;
+        for (int j = 0; other && j < maxDepth; j++) {
+            other = other->mParentBlock;
+            if (other) links.push_front(other);
         }
         float best = g_13ef4c0;
         cSPVector3_s0049_c210 closest = GetSkinTip(block);
-        int n = chain.GetSize() - 1;
-        for (int k = 0; k < n; k++) {
-            cSPVector3_s0049_c210 a = GetSkinTip(chain.FUN_004aa1d0(k));
-            cSPVector3_s0049_c210 b = GetSkinTip(chain.FUN_004aa1d0(k + 1));
-            float d = DistancePointSegment_c210(&point, &a, &b);
+        for (int k = 0, n = links.GetSize() - 1; k < n; k++) {
+            cSPVector3_s0049_c210 start = GetSkinTip(links.FUN_004aa1d0(k));
+            cSPVector3_s0049_c210 end = GetSkinTip(links.FUN_004aa1d0(k + 1));
+            float d = DistancePointSegment_c210(&point, &start, &end);
             if (best > d) {
                 best = d;
-                closest = *ClosestPointOnSegment_c210(&closest, &point, &a, &b);
+                closest = ClosestPoint_s0049_c630(point, start, end);
             }
         }
-        out->x = closest.x;
-        out->y = closest.y;
-        out->z = closest.z;
-        return out;
+        return closest;
     }
-    out->x = point.x;
-    out->y = point.y;
-    out->z = point.z;
-    return out;
+    return point;
 }
 }}  // namespace SP::EditorUtils
 
@@ -11968,52 +12059,91 @@ void BuildBlockTransforms(cSPEditorBlock_s0049_c210* block, vector<TrackerRecord
 }
 }}  // namespace SP::EditorUtils
 
+// The matrix types as the two repin functions below use them. The matrix product returns the base matrix and the local takes
+// its contents. The by-value matrix parameter is copied through the base copy constructor at 0x0041cb40, which
+// is defined inline: retail declined to expand it here, and its locals (three row temporaries and two
+// references) stay reserved in this frame.
+struct Row_s0049_ce40 { float x, y, z; };
+struct RowValue_s0049_ce40 : Row_s0049_ce40 {
+    RowValue_s0049_ce40(const Row_s0049_ce40& o) { x = o.x; y = o.y; z = o.z; }
+};
+struct Matrix33_s0049_ce40 {
+    Row_s0049_ce40 xAxis, yAxis, zAxis;
+    Matrix33_s0049_ce40() {}
+    Matrix33_s0049_ce40(const Matrix33_s0049_ce40& m)                                // 0x0041cb40
+    {
+        xAxis = RowValue_s0049_ce40(m.xAxis);
+        yAxis = RowValue_s0049_ce40(m.yAxis);
+        zAxis = RowValue_s0049_ce40(m.zAxis);
+    }
+};
+struct cSPMatrix3_s0049_ce40 : Matrix33_s0049_ce40 {
+    cSPMatrix3_s0049_ce40(const Matrix33_s0049_ce40& m) { *(Matrix33_s0049_ce40*)this = m; }
+    cSPMatrix3_s0049_ce40(const cSPMatrix3_s0049_ce40& m) : Matrix33_s0049_ce40(m) {}
+};
+cSPVector3 Rotate_s0049_ce40(const cSPVector3& v, const Matrix33_s0049_ce40& m);                       // 0x0041daf0
+cSPVector3 Add_s0049_ce40(const cSPVector3& a, const cSPVector3& b);                                   // 0x0041dc10
+Matrix33_s0049_ce40 Multiply_s0049_ce40(const Matrix33_s0049_ce40& a, const Matrix33_s0049_ce40& b);   // 0x0041de20
+void RepinBlockToTorso(cSPEditorBlock_s0049_c210* block, cSPVector3_s0049_c210 t, cSPMatrix3_s0049_ce40 r, int flags);  // 0x0049fbd0
+
 // @ 0x0049cb90
+// Puts every tracked block back on its parent's pin target: the recorded local transform is turned into a
+// world position and orientation through the target, the block is pinned there again and the target's links
+// are refreshed; unless the target has flag 10 the block is then placed by its two offsets.
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
 namespace SP { namespace EditorUtils {
+#define MAT(m) (*(Matrix33_s0049_ce40*)&(m))
 void FUN_49cb90(vector<TrackerRecord>* list)
 {
     int i = 0;
-    int n = list->size();
-    for (; i < n; i++) {
-        TrackerRecord& rec = list->mpBegin[i];
-        cSPEditorBlock_s0049_c210* block = rec.block;
-        cSPTransform_s0049_c210 local(rec.transform);
-        cSPEditorBlock_s0049_c210* target = block->mParentBlock->mPinTarget;
-        if (target) {
-            cSPVector3_s0049_c210 pos = local.mTranslation * target->mOrientation + target->mPosition;
-            cSPMatrix3_s0049_c210 rot = local.mRotation * target->mOrientation;
-            RepinBlockToTorso(block, pos, rot, 0);
-            target->FUN_438700(block);
-            if (!block->mFlags.test(10)) {
+    int size = list->size();
+    ScratchSlots<1>();      // retail keeps one spare stack slot here; which inline expansion leaves it is not known
+    for (; i < size; i++) {
+        cSPEditorBlock_s0049_c210* pBlock = list->mpBegin[i].block;
+        cSPTransform_s0049_c210 transform(list->mpBegin[i].transform);
+        cSPEditorBlock_s0049_c210* pHost = pBlock->GetParent()->GetPinTarget();
+        if (pHost) {
+            cSPVector3_s0049_c210 position = Add_s0049_ce40(Rotate_s0049_ce40(transform.mTranslation, MAT(pHost->mOrientation)), pHost->mPosition);
+            cSPMatrix3_s0049_ce40 rotation = Multiply_s0049_ce40(MAT(transform.mRotation), MAT(pHost->mOrientation));
+            RepinBlockToTorso(pBlock, position, rotation, 0);
+            pHost->FUN_438700(pBlock);
+            if (!pHost->mFlags.test(10)) {
                 cSPVector3_s0049_c210 a;
                 cSPVector3_s0049_c210 b;
-                block->GetOffsetA(&b, true);
-                block->GetOffsetB(&a, true);
-                block->Place(a, b);
+                pBlock->GetOffsetA(&a, true);
+                pBlock->GetOffsetB(&b, true);
+                pBlock->Place(a, b);
             }
         }
     }
 }
+#undef MAT
 }}  // namespace SP::EditorUtils
 
+#define MAT(m) (*(Matrix33_s0049_ce40*)&(m))
+
 // @ 0x0049ce40
+// Puts every tracked block back on its parent: the recorded local transform is turned into a world position
+// and orientation through the parent, and the block is pinned there again.
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
 namespace SP { namespace EditorUtils {
 void RepinBlocks(vector<TrackerRecord>* list)
 {
     int i = 0;
-    int n = list->size();
-    for (; i < n; i++) {
-        TrackerRecord& rec = list->mpBegin[i];
-        cSPEditorBlock_s0049_c210* block = rec.block;
-        cSPTransform_s0049_c210 local(rec.transform);
-        cSPEditorBlock_s0049_c210* parent = block->mParentBlock;
-        if (parent) {
-            cSPVector3_s0049_c210 pos = local.mTranslation * parent->mOrientation + parent->mPosition;
-            cSPMatrix3_s0049_c210 rot = local.mRotation * parent->mOrientation;
-            RepinBlockToTorso(block, pos, rot, 0);
+    int size = list->size();
+    ScratchSlots<1>();      // retail keeps one spare stack slot here; which inline expansion leaves it is not known
+    for (; i < size; i++) {
+        cSPEditorBlock_s0049_c210* pBlock = list->mpBegin[i].block;
+        cSPTransform_s0049_c210 transform(list->mpBegin[i].transform);
+        cSPEditorBlock_s0049_c210* pParent = pBlock->GetParent();
+        if (pParent) {
+            cSPVector3_s0049_c210 position = Add_s0049_ce40(Rotate_s0049_ce40(transform.mTranslation, MAT(pParent->mOrientation)), pParent->mPosition);
+            cSPMatrix3_s0049_ce40 rotation = Multiply_s0049_ce40(MAT(transform.mRotation), MAT(pParent->mOrientation));
+            RepinBlockToTorso(pBlock, position, rotation, 0);
         }
     }
 }
+#undef MAT
 }}  // namespace SP::EditorUtils
 
 // @ 0x49cfd0
@@ -12551,39 +12681,78 @@ void MoveBlocks(cSPEditorBlock_s0049_efc0* root, Vector3T_s0049_efc0 oldPos, Vec
     ScratchSlots<12>();
 }
 
+// The types as RepinBlockToTorso uses them. Vectors and matrices passed by value go through a small inline copy
+// that calls the out-of-line base copy (0x004098a0, 0x0041cb40); the parent is a counted pointer, read through
+// its conversion and arrow operators; the list of touched blocks is a vector built in place.
+template <class T> struct Ptr_s0049_fbd0 {
+    T* mpObject;
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+struct VecArg_s0049_fbd0 : cSPVector3_s0049_fbd0 {
+    VecArg_s0049_fbd0(const Vector3T_s0049_fbd0& v) : cSPVector3_s0049_fbd0(v) {}
+    VecArg_s0049_fbd0(const VecArg_s0049_fbd0& v) : cSPVector3_s0049_fbd0(v) {}
+};
+struct MatArg_s0049_fbd0 : cSPMatrix3_s0049_fbd0 {
+    MatArg_s0049_fbd0(const Matrix33T_s0049_fbd0& m) : cSPMatrix3_s0049_fbd0(m) {}
+    MatArg_s0049_fbd0(const MatArg_s0049_fbd0& m) : cSPMatrix3_s0049_fbd0(m) {}
+};
+struct AllocTag_s0049_fbd0 { AllocTag_s0049_fbd0() {} };
+struct VecAlloc_s0049_fbd0 {
+    int mPair[2];
+    VecAlloc_s0049_fbd0(const AllocTag_s0049_fbd0& tag);                        // 0x00429360
+};
+struct TouchedVec_s0049_fbd0 {
+    cSPEditorBlock_s0049_fbd0** mpBegin;
+    cSPEditorBlock_s0049_fbd0** mpEnd;
+    cSPEditorBlock_s0049_fbd0** mpCapacity;
+    VecAlloc_s0049_fbd0 mAllocator;
+    TouchedVec_s0049_fbd0(const AllocTag_s0049_fbd0& tag = AllocTag_s0049_fbd0()) : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator(tag) {}
+    ~TouchedVec_s0049_fbd0();                                                   // 0x00453eb0
+};
+struct BlockView_s0049_fbd0 : cSPEditorBlock_s0049_fbd0 {
+    void SetUserOrientation(MatArg_s0049_fbd0 m);                               // 0x0043ffa0
+};
+void MoveChildren_s0049_fbd0(cSPEditorBlock_s0049_fbd0* block, VecArg_s0049_fbd0 oldPos, VecArg_s0049_fbd0 newPos, MatArg_s0049_fbd0 oldMat,
+                             MatArg_s0049_fbd0 newMat, void* list);                                      // 0x0049efc0
+void MoveChildren_s0049_fbd0(cSPEditorBlock_s0049_fbd0* block, Vector3T_s0049_fbd0 oldPos, Vector3T_s0049_fbd0 newPos, MatArg_s0049_fbd0 oldMat,
+                             MatArg_s0049_fbd0 newMat, void* list);                                      // 0x0049efc0
+bool CollectLimb_s0049_fbd0(cSPEditorBlock_s0049_fbd0* block, TouchedVec_s0049_fbd0* list, int a);         // 0x0049dd20
+#define PARENT(b) (*(Ptr_s0049_fbd0<cSPEditorBlock_s0049_fbd0>*)&(b)->mParent)
+
 // @ 0x0049fbd0
+// Moves a block to a new position and orientation and carries its children along; when the model uses symmetry
+// and the parent's limb can be collected, the parent's children are moved from the parent's old placement too.
 void RepinBlockToTorso(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 t, cSPMatrix3_s0049_fbd0 r, bool flag)
 {
     cSPVector3_s0049_fbd0 oldPos(block->mPosition);
     cSPMatrix3_s0049_fbd0 oldMat(block->mOrientation);
     Mat3Id parentMat;
     Vector3T_s0049_fbd0 parentPos;
-    if (block->mParent) {
-        cSPEditorBlock_s0049_fbd0* p = block->mParent;
-        parentPos = p->mPosition;
-        parentMat = *(Mat3Id*)&block->mParent->mOrientation;
+    if (PARENT(block)) {
+        parentPos = PARENT(block)->mPosition;
+        *(Matrix33T_s0049_fbd0*)&parentMat = PARENT(block)->mOrientation;
     }
     block->FUN_448e90(&t, 1);
     if (flag) {
-        block->SetUserOrientation(r);
+        ((BlockView_s0049_fbd0*)block)->SetUserOrientation(r);
         block->FUN_449420(&block->mTorsoMat, 1);
     } else {
         block->FUN_449420(&r, 1);
     }
-    FUN_49efc0(block, oldPos, block->mPosition, oldMat, block->mOrientation, &block->mChildren);
-    Vector3T_s0049_fbd0 zero;
-    zero.x = 0; zero.y = 0; zero.z = 0;
-    char alloc;
-    RefBlockVec touched(alloc);
-    if (block->mParent) {
-        if (block->mEditorModel->UsingSymmetry()) {
-            if (FUN_49dd20(block->mParent, (LimbVec<cSPEditorBlock_s0049_fbd0*>*)&touched, 0)) {
-                FUN_49efc0(block->mParent, parentPos, block->mParent->mPosition,
-                           parentMat, block->mParent->mOrientation, (LimbVec<cSPEditorBlock_s0049_fbd0*>*)&touched);
+    MoveChildren_s0049_fbd0(block, *(VecArg_s0049_fbd0*)&oldPos, *(VecArg_s0049_fbd0*)&block->mPosition, *(MatArg_s0049_fbd0*)&oldMat, *(MatArg_s0049_fbd0*)&block->mOrientation, &block->mChildren);
+    TouchedVec_s0049_fbd0 touched;
+    if (PARENT(block)) {
+        if (block->GetEditorModel()->UsingSymmetry()) {
+            if (CollectLimb_s0049_fbd0(PARENT(block), &touched, 0)) {
+                MoveChildren_s0049_fbd0(PARENT(block), parentPos, PARENT(block)->mPosition,
+                                        *(MatArg_s0049_fbd0*)&parentMat, *(MatArg_s0049_fbd0*)&PARENT(block)->mOrientation, &touched);
             }
         }
     }
+    ScratchSlots<5>();      // the vector destructor (0x00453eb0) is inline in retail but not expanded here: its locals stay reserved
 }
+#undef PARENT
 
 // ---- items of slice s0049fee0 (lifted byte-exact) begin
 struct C_00425990_s0049fee0 { int FUN_00425990(); };
@@ -12800,35 +12969,50 @@ Vector3T_s0049_fbd0* FUN_4a06c0(Vector3T_s0049_fbd0* ret, cSPEditorBlock_s0049_f
     return ret;
 }
 
+// The types as SnapConnectors uses them: vectors are passed by value through the inline base copy, a vector
+// copies and assigns from the base type through its own constructor and operator=, and the socket connector is
+// read through an accessor.
+struct Vec3_s004a_0900 : Vector3T_s0049_fbd0 {
+    Vec3_s004a_0900() {}
+    Vec3_s004a_0900(const Vector3T_s0049_fbd0& v) { x = v.x; y = v.y; z = v.z; }
+    Vec3_s004a_0900& operator=(const Vector3T_s0049_fbd0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+struct SocketRef_s004a_0900 {
+    void* mpObject;
+    operator void*() const { return mpObject; }
+};
+struct BlockView_s004a_0900 : cSPEditorBlock_s0049_fbd0 {
+    void* GetSocketConnector() { return *(SocketRef_s004a_0900*)&mSocketConnector; }
+};
+void* FindConnector_s004a_0900(cSPEditorBlock_s0049_fbd0* block, void* p2, Vector3T_s0049_fbd0 a, Vector3T_s0049_fbd0 b, Vector3T_s0049_fbd0* out);   // 0x004a3dc0
+Vector3T_s0049_fbd0 Sub_s004a_0900(const Vector3T_s0049_fbd0& a, const Vector3T_s0049_fbd0& b); // 0x0041db10
+
 // @ 0x004a0900
+// Looks for a connector to snap the block to. When one is found (and it is not the socket the block already
+// uses) the block is attached and *out gets the block's position less the snap offset; with the same socket
+// *out gets the default vector. Without a connector a block with flag 12 is detached. Returns whether one
+// was found. The local names give retail's stack slots: the unoptimized build orders locals by a hash of
+// their names.
 namespace SP { namespace EditorUtils {
 bool SnapConnectors(cSPEditorBlock_s0049_fbd0* block, void* p2, cSPVector3_s0049_fbd0 a, cSPVector3_s0049_fbd0 b, Vector3T_s0049_fbd0* out)
 {
-    cSPEditorModel_s0049_fbd0* model = block->mEditorModel;
-    bool result = false;
-    Vector3T_s0049_fbd0 pos;
-    pos.x = block->mPosition.x; pos.y = block->mPosition.y; pos.z = block->mPosition.z;
-    Vector3T_s0049_fbd0 off;
-    void* hit = FUN_4a3dc0(block, p2, a, b, &off);
-    if (hit == 0) {
-        if (block->mFlags.test(0xc)) {
-            FUN_4a1070(block);
-            return result;
-        }
-    }
-    if (hit != 0) {
-        result = true;
-        void* sock = block->mSocketConnector;
-        if (hit != sock) {
-            FUN_4a29a0(block, p2, hit);
-            Vector3T_s0049_fbd0 tmp;
-            Vector3T_s0049_fbd0* r = FUN_41db10(&tmp, &block->mPosition, &off);
-            *out = *r;
+    cSPEditorModel_s0049_fbd0* pModel = block->mEditorModel;
+    bool snapped = false;
+    Vec3_s004a_0900 oldPos(block->mPosition);
+    Vector3T_s0049_fbd0 delta;
+    void* connector = FindConnector_s004a_0900(block, p2, a, b, &delta);
+    if (connector == 0 && block->mFlags.test(0xc)) {
+        FUN_4a1070(block);
+    } else if (connector != 0) {
+        snapped = true;
+        if (connector != ((BlockView_s004a_0900*)block)->GetSocketConnector()) {
+            FUN_4a29a0(block, p2, connector);
+            *(Vec3_s004a_0900*)out = Sub_s004a_0900(block->mPosition, delta);
         } else {
             *(PodVec*)out = g_vec015d64d8;
         }
     }
-    return result;
+    return snapped;
 }
 }}  // namespace SP::EditorUtils
 
@@ -15604,31 +15788,56 @@ void cSPEditorModel_s004a_b690::ModelTeardown()
 }
 }
 
-// @ 0x004abaf0
 namespace SP {
+// The model's block list as AddBlock sees it: counted block pointers in a vector. Local to this function; the
+// vector's push_back is out of line in retail (0x004541f0) although its body is inline in the class, and its
+// two temporaries are still reserved in every caller's frame.
+struct BlockPtr_s004a_baf0 {
+    cSPEditorBlock_s004a_b690* mpObject;
+    BlockPtr_s004a_baf0(cSPEditorBlock_s004a_b690* p) : mpObject(p) { if (mpObject) ((cSPEditorBlockVtbl*)mpObject)->vfn1(); }
+    BlockPtr_s004a_baf0(const BlockPtr_s004a_baf0& o) : mpObject(o.mpObject) { if (mpObject) ((cSPEditorBlockVtbl*)mpObject)->vfn1(); }
+    ~BlockPtr_s004a_baf0() { if (mpObject) ((cSPEditorBlockVtbl*)mpObject)->vfn2(); }
+    operator cSPEditorBlock_s004a_b690*() const { return mpObject; }
+};
+struct BlockVec_s004a_baf0 {
+    typedef BlockPtr_s004a_baf0* iterator;
+    BlockPtr_s004a_baf0* mpBegin;
+    BlockPtr_s004a_baf0* mpEnd;
+    BlockPtr_s004a_baf0* mpCapacity;
+    iterator begin() { return mpBegin; }
+    iterator end() { return mpEnd; }
+    void DoInsertValue(BlockPtr_s004a_baf0* position, const BlockPtr_s004a_baf0& value);
+    void push_back(const BlockPtr_s004a_baf0& value)                 // 0x004541f0
+    {
+        if (mpEnd < mpCapacity) ::new(mpEnd++) BlockPtr_s004a_baf0(value);
+        else DoInsertValue(mpEnd, value);
+    }
+};
+inline BlockVec_s004a_baf0::iterator Find_s004a_baf0(BlockVec_s004a_baf0::iterator first, BlockVec_s004a_baf0::iterator last, cSPEditorBlock_s004a_b690* const& value)
+{
+    while (first != last && *first != value)
+        ++first;
+    return first;
+}
+}
+
+// @ 0x004abaf0
+// Adds a block to the model unless it is already in the block list.
+namespace SP {
+#define blocks (*(BlockVec_s004a_baf0*)((char*)this + 0x18))
 void cSPEditorModel_s004a_b690::AddBlock(cSPEditorBlock_s004a_b690* block, bool flag)
 {
     (void)flag;
     if (block == 0)
         return;
-    BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>* last = *(BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>**)((char*)this + 0x1c);
-    BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>* first = *(BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>**)((char*)this + 0x18);
-    BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>* it = first;
-    while (it != last && *it != block)
-        ++it;
-    if (it != *(BlockRef_s004a_b690<cSPEditorBlock_s004a_b690>**)((char*)this + 0x1c))
+    if (Find_s004a_baf0(blocks.begin(), blocks.end(), block) != blocks.end())
         return;
     block->sub_435be0(this);
     block->sub_449ed0();
-    cSPEditorBlock_s004a_b690* raw = block;
-    BlockRef_s004a_b690<cSPEditorBlock_s004a_b690> local = raw;
-    if (local.mpObject != 0)
-        ((cSPEditorBlockVtbl*)local.mpObject)->vfn1();
-    ((EditorBlockList*)((char*)this + 0x18))->sub_4541f0(&local);
-    if (local.mpObject != 0)
-        ((cSPEditorBlockVtbl*)local.mpObject)->vfn2();
+    blocks.push_back(block);
     this->sub_4adfc0(1);
 }
+#undef blocks
 }  // namespace SP
 
 // @ 0x004abbc0

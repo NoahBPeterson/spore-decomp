@@ -766,61 +766,46 @@ Vector3f* normalized_safe(Vector3f* out, const Vector3f* v)
 }
 }  // namespace SP
 
+// The four-float store QuaternionFromMatrix33 ends each case with: an inline setter, so the three products
+// that read the matrix are worked out first and the half root is stored as it is computed.
+struct QuatSet_s0047_2b80 {
+    float x, y, z, w;
+    void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
+};
+
 // @ 0x00472b80
+// Quaternion from a rotation matrix: the usual four cases, by the trace and then the largest diagonal element.
 namespace rw { namespace math { namespace fpu {
 template <class T, int Aligned>
 QuaternionTemplate<T, Aligned>* QuaternionFromMatrix33(QuaternionTemplate<T, Aligned>* out,
                                                        const Matrix33Template<T, Aligned>* mat, T epsilon)
 {
     const T trace = mat->xAxis.x + mat->yAxis.y + mat->zAxis.z;
-    T s0, inv0, s1, inv1, s2, inv2, s3, inv3;
-    // The results are gathered in a local triple first and stored afterwards, as the original does.
     if (trace > epsilon) {
-        T q[3];
-        s0 = sqrt(trace + 1.0f);
-        inv0 = 0.5f / s0;
-        q[0] = (mat->yAxis.z - mat->zAxis.y) * inv0;
-        q[1] = (mat->zAxis.x - mat->xAxis.z) * inv0;
-        q[2] = (mat->xAxis.y - mat->yAxis.x) * inv0;
-        out->x = q[0];
-        out->y = q[1];
-        out->z = q[2];
-        out->w = 0.5f * s0;
+        const T s = sqrt(trace + 1.0f);
+        const T inv = 0.5f / s;
+        ((QuatSet_s0047_2b80*)out)->Set((mat->yAxis.z - mat->zAxis.y) * inv, (mat->zAxis.x - mat->xAxis.z) * inv,
+                                        (mat->xAxis.y - mat->yAxis.x) * inv, 0.5f * s);
+        return out;
     } else if (mat->xAxis.x > mat->yAxis.y && mat->xAxis.x > mat->zAxis.z) {
-        T q[3];
-        s1 = sqrt((mat->xAxis.x - (mat->yAxis.y + mat->zAxis.z)) + 1.0f);
-        inv1 = 0.5f / s1;
-        q[0] = (mat->yAxis.x + mat->xAxis.y) * inv1;
-        q[1] = (mat->xAxis.z + mat->zAxis.x) * inv1;
-        q[2] = (mat->yAxis.z - mat->zAxis.y) * inv1;
-        out->x = 0.5f * s1;
-        out->y = q[0];
-        out->z = q[1];
-        out->w = q[2];
+        const T s = sqrt((mat->xAxis.x - (mat->yAxis.y + mat->zAxis.z)) + 1.0f);
+        const T inv = 0.5f / s;
+        ((QuatSet_s0047_2b80*)out)->Set(0.5f * s, (mat->yAxis.x + mat->xAxis.y) * inv, (mat->xAxis.z + mat->zAxis.x) * inv,
+                                        (mat->yAxis.z - mat->zAxis.y) * inv);
+        return out;
     } else if (mat->yAxis.y > mat->zAxis.z) {
-        T q[3];
-        s2 = sqrt((mat->yAxis.y - (mat->zAxis.z + mat->xAxis.x)) + 1.0f);
-        inv2 = 0.5f / s2;
-        q[0] = (mat->yAxis.x + mat->xAxis.y) * inv2;
-        q[1] = (mat->zAxis.y + mat->yAxis.z) * inv2;
-        q[2] = (mat->zAxis.x - mat->xAxis.z) * inv2;
-        out->x = q[0];
-        out->y = 0.5f * s2;
-        out->z = q[1];
-        out->w = q[2];
+        const T s = sqrt((mat->yAxis.y - (mat->zAxis.z + mat->xAxis.x)) + 1.0f);
+        const T inv = 0.5f / s;
+        ((QuatSet_s0047_2b80*)out)->Set((mat->yAxis.x + mat->xAxis.y) * inv, 0.5f * s, (mat->zAxis.y + mat->yAxis.z) * inv,
+                                        (mat->zAxis.x - mat->xAxis.z) * inv);
+        return out;
     } else {
-        T q[3];
-        s3 = sqrt((mat->zAxis.z - (mat->xAxis.x + mat->yAxis.y)) + 1.0f);
-        inv3 = 0.5f / s3;
-        q[0] = (mat->xAxis.z + mat->zAxis.x) * inv3;
-        q[1] = (mat->zAxis.y + mat->yAxis.z) * inv3;
-        q[2] = (mat->xAxis.y - mat->yAxis.x) * inv3;
-        out->x = q[0];
-        out->y = q[1];
-        out->z = 0.5f * s3;
-        out->w = q[2];
+        const T s = sqrt((mat->zAxis.z - (mat->xAxis.x + mat->yAxis.y)) + 1.0f);
+        const T inv = 0.5f / s;
+        ((QuatSet_s0047_2b80*)out)->Set((mat->xAxis.z + mat->zAxis.x) * inv, (mat->zAxis.y + mat->yAxis.z) * inv, 0.5f * s,
+                                        (mat->xAxis.y - mat->yAxis.x) * inv);
+        return out;
     }
-    return out;
 }
 template QuaternionTemplate<float, 0>* QuaternionFromMatrix33<float, 0>(QuaternionTemplate<float, 0>*,
                                                                           const Matrix33Template<float, 0>*, float);

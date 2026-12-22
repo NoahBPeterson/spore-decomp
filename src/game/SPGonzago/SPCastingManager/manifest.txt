@@ -30,3 +30,4 @@
 ../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c1520@D_004c1520@@QAEXHHH@Z  004c1520  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?make_heap@eastl@@YAXPAUElem18@1@0UCompare18@1@@Z  004c2460  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCastingManager.cpp  ?FUN_004c0570@D_004c0570@@QAEHHH@Z  004c0570  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCastingManager.cpp  ??$QuaternionFromMatrix33@M$0A@@fpu@math@rw@@YAPAV?$QuaternionTemplate@M$0A@@012@PAV3012@PBV?$Matrix33Template@M$0A@@012@M@Z  00472b80  /Od /Ob1 /MD /Gy /TP /Oi /arch:SSE /fp:fast /Isrc/game/include
