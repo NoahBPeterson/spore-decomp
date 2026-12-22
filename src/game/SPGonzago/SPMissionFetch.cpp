@@ -1432,63 +1432,41 @@ void SP::cSPMissionFetch::GetUIShortDescription(eastl::string16* pText)
 }
 
 // @ 0x00c53800
-void cSPMissionFetch_s00c5_3180::GetFetchItemName(WString* pOut)
+void SP::cSPMissionFetch::GetFetchItemName(eastl::string16* pItemName) const
 {
     switch (mTypeOfFetch) {
-    case 0xbfb44ccc: {
-        cString text;
-        SP::cPropertyList* pValue = 0;
-        SP::PropertyManager()->GetPropertyList(mFetchCommodityKey.mInstance, 0x34d97fa, &pValue);
-        SP::GetPropertyAsText(pValue, 0x3068d95d, &text);
-        WString temp(text.c_str());
-        *pOut = temp;
-        temp.~WString();
-        text.~cString();
+    case kFetchArtifact: {
+        cPropertyList* pPropList = 0;
+        cString artifactName;
+        PropertyManager()->GetPropertyList(mFetchArtifactCargoItemID.mInstance, 0x37d494e, &pPropList);
+        GetPropertyAsText(pPropList, 0x3068d95d, &artifactName);
+        (cItemText&)*pItemName = cItemText(artifactName.c_str());
         break;
     }
-    case 0x19ec2c8b: {
-        cString text;
-        SP::cPropertyList* pValue = 0;
-        SP::PropertyManager()->GetPropertyList(mFetchArtifactCargoItemID.mInstance, 0x37d494e, &pValue);
-        SP::GetPropertyAsText(pValue, 0x3068d95d, &text);
-        WString temp(text.c_str());
-        if (pOut != &temp)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)pOut)->assign(temp.mpBegin, temp.mpEnd);
-        temp.~WString();
-        text.~cString();
-        break;
-    }
-    case 0xfb3b1635:
-    case 0x2dc69129:
-    case 0x6d5c48c:
-    case 0x3e994b2b:
-    case 0x69412983:
-    case 0x736c417f: {
-        if (mFetchPlantSpeciesKey.mInstance != EmptyKey()->mInstance
-            || mFetchPlantSpeciesKey.mType != EmptyKey()->mType
-            || mFetchPlantSpeciesKey.mGroup != EmptyKey()->mGroup) {
-            void* pManager = ::SP::PlantSpeciesManager();
-            cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&mFetchPlantSpeciesKey));
-            if (pProfile != 0) {
-                WString temp(pProfile->GetName());
-                *pOut = temp;
-                temp.~WString();
-            }
-        } else if (mFetchAnimalSpeciesKey.mInstance != EmptyKey()->mInstance
-                   || mFetchAnimalSpeciesKey.mType != EmptyKey()->mType
-                   || mFetchAnimalSpeciesKey.mGroup != EmptyKey()->mGroup) {
-            void* pManager = ::SP::PlantSpeciesManager();
-            cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&mFetchAnimalSpeciesKey));
-            if (pProfile != 0) {
-                WString temp(pProfile->GetName());
-                *pOut = temp;
-                temp.~WString();
-            }
+    case kFetchPlant:
+    case kFetchAnimal:
+    case kFetchPlantOrAnimal:
+    case kFetchTribeCitizen:
+    case kFetchCivCitizen:
+    case kFetchEmpireCitizen:
+        if (mFetchAnimalSpeciesKey != kInvalidItemID) {
+            const cSpeciesProfile* pProfile = GetAnimalProfile(mFetchAnimalSpeciesKey);
+            if (pProfile)
+                (cItemText&)*pItemName = pProfile->animatedCreatureName.c_str();
+        } else if (mFetchPlantSpeciesKey != kInvalidItemID) {
+            const cSPPlantCargoInfo* pPlant = GetPlantInfo(mFetchPlantSpeciesKey);
+            if (pPlant)
+                (cItemText&)*pItemName = pPlant->GetName();
         }
         break;
-    }
-    default:
+    case kFetchCommodity: {
+        cPropertyList* pPropList;
+        cString commodityName;
+        PropertyManager()->GetPropertyList(mFetchCommodityKey.mInstance, 0x34d97fa, &pPropList);
+        GetPropertyAsText(pPropList, 0x3068d95d, &commodityName);
+        (cItemText&)*pItemName = cItemText(commodityName.c_str());
         break;
+    }
     }
 }
 
