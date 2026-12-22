@@ -5309,9 +5309,31 @@ cEditFeedTransaction_s0061_a650::cEditFeedTransaction_s0061_a650(int opType)
 
 // @ 0x0061aa00
 namespace SP { namespace Pollen {
-bool cUserMatchTransaction_s0061_a650::ConstructRequest(void** ppRequest)
+// sends the player's rating of one asset (the development build has no such transaction)
+class cAssetRatingTransaction : public cITransaction_s0061_96c0 {
+ public:
+  uint64_t mnAssetID;  // +0x8
+  bool mbRating;       // +0x10
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061aa00
+};
+bool cAssetRatingTransaction::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  (void)ppRequest;
+  string8_s0061_96c0 url;
+  MapLookup(0xf8671bdb, (String8*)&url);
+  HTTPRequestPtr request;
+  Obj8* const pStream = new ("Pollinator", 0, 0, 0, 0) Obj8();
+  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, pStream, request.AsPPTypeParam())) {
+    request->mpCallbacks = (const void*)kResponseCallbacks;
+    string8_s0061_a650 assetId(string8_s0061_a650::CtorSprintf(), "%I64u", mnAssetID);
+    request->SetField("assetId", assetId.mpBegin);
+    if (mbRating)
+      request->SetField("rating", "1");
+    else
+      request->SetField("rating", "0");
+    request->AddRef();
+    *ppRequest = request;
+    return true;
+  }
   return false;
 }
 }}  // namespace SP::Pollen
