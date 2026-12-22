@@ -130,7 +130,7 @@ void* __cdecl PropGetIntStub();
 void __cdecl FreeStreamStub(void* s);
 void __cdecl FragDeclStub(void* s);
 void __cdecl MiscD(void*, int);
-int __cdecl ReadShaders_helper2(void*);
+void __cdecl ReadShaders_helper2(void*, int);
 void* __cdecl SpriteMgrA();
 void* __cdecl SpriteMgrB();
 void __cdecl DoNothing1();
@@ -2116,30 +2116,26 @@ bool SP::cMaterialManager::WriteShaders(EA::ResourceMan::Database* database)
     return true;
 }
 
+static const uint32_t kShaderVersionMin = 1;
+static const uint32_t kShaderVersionMax = 1;
 // @ 0x0070efa0
-bool SP::cMaterialManager::ReadShaders(EA::ResourceMan::Database * stream)
+bool SP::cMaterialManager::ReadShaders(EA::ResourceMan::Database* database)
 {
-    void* self = this;
-    int local[3];
-    local[0] = *(int*)((char*)self + 0x200);
-    local[2] = *(int*)0x01535f68;
-    local[1] = 0x469a3f7;
-    int saved = 0;
-    void** vt = *(void***)stream;
-    char ok = ((char(__thiscall*)(void*, int*, int*, int, int, int, int))vt[0x34 / 4])
-              (stream, local, &saved, 1, 6, 1, 0);
-    if (ok == 0)
-        return 1;
-    int s = ((int(__thiscall*)(void*))vt[0x18 / 4])(stream);
-    ReadInt32Stub((void*)s, &saved, 1, 0);
-    if (saved == 1)
-    {
-        ReadShaders_helper2((void*)s);
-        MiscD((void*)s, 1);
-        ((void(__thiscall*)(void*))vt[0x24 / 4])(stream);
-        return 1;
+    ShaderManagerView& self = *(ShaderManagerView*)this;
+    ShaderRecordRef record;
+    const EA::ResourceMan::Key key(self.mCurrentShaderPath, 0x469a3f7, gGroupShaders);
+    if (!((IShaderDatabase*)database)->OpenRecord(key, &record.mpObject, 1, 6, 1, 0))
+        return true;
+    EA::IO::IStream* const stream = record->GetStream();
+    uint32_t version;
+    EA::IO::ReadInt32(stream, (int32_t*)&version, 1, 0);
+    if (version >= kShaderVersionMin && version <= kShaderVersionMax) {
+        ReadShaders_helper2(stream, version);
+        MiscD(stream, version);
+        record->Close();
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // 0x0070f0d0, thiscall (ecx = the manager, one stack argument); the dummy edx parameter keeps __fastcall's layout
