@@ -3478,9 +3478,83 @@ void __cdecl FUN_00cfe160()
 {
 }
 
-// @ 0x00cfe5b0
-void __cdecl FUN_00cfe5b0()
+struct cPlanetModelNodes {                                // SP::cPlanetModel
+    void AddResourceNodes();                              // 0x00b8bba0
+};
+class cSPUITCCCursorStrategy {
+public:
+    void HideRollovers();                                 // 0x00e35350
+};
+struct cBehaviorAgent {                                   // interface 0x2e19237
+    void FUN_00dced90();                                  // 0x00dced90 drops its nouns and restarts its timer
+};
+struct cTickedNounInterface {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(unsigned int id);           // +0x0c
+};
+struct cTickedNoun {
+    uint32_t             mReserved00[2];
+    cTickedNounInterface mInterface;                      // +0x08
+};
+struct cSimTickerNouns {                                  // SP::cSPSimTicker
+    uint8_t                   mReserved00[0x1c];
+    eastl::list<cTickedNoun*> mNouns;                     // +0x1c
+};
+extern float gEffectsCullDistance;                        // 0x01569648
+void FUN_00bebd90();                                      // 0x00bebd90
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(union _LARGE_INTEGER* count);
+extern "C" unsigned __int64 __rdtsc();
+
+static __forceinline void RestartStopwatch(EA::Stopwatch& timer)   // EA::Stopwatch::Restart, inlined
 {
+    if (timer.mnUnits == EA::Stopwatch::kUnitsCPUCycles) {
+        timer.mnStartTime = __rdtsc();
+    } else {
+        unsigned __int64 count;
+        QueryPerformanceCounter((union _LARGE_INTEGER*)&count);
+        timer.mnStartTime = count;
+    }
+    timer.mnTotalElapsedTime = 0;
+}
+
+// @ 0x00cfe5b0
+void Simulator::cCivModeStrategy::PostGameModeTransition(SP::eGameMode oldMode, SP::eGameMode newMode)
+{
+    if (GetPostModeTransitionState() == newMode)
+        return;
+    BeginPostGameModeTransition(newMode);
+    if (newMode == SP::kCivMode) {
+        SP::EffectsManager()->SetAppFlag(11, true);
+        mbPlayerTransitionedFromTribe = oldMode == SP::kTribeMode;
+        gEffectsCullDistance = 400.0f;
+    }
+    ((cModeSubsystem*)SP::LivingUniverse())->PostGameModeTransition(oldMode, newMode);
+    ((cModeSubsystem*)SP::CastingManager())->PostGameModeTransition(oldMode, newMode);
+    if (newMode == SP::kCivMode) {
+        if (oldMode == SP::kLoadGameMode) {
+            cSimTickerNouns* ticker = (cSimTickerNouns*)SP::SimTicker();
+            for (eastl::ListNodeBase* node = ticker->mNouns.mNode.mpNext; node != &ticker->mNouns.mNode; node = node->mpNext) {
+                cTickedNoun* noun = ((eastl::ListNode<cTickedNoun*>*)node)->mValue;
+                cBehaviorAgent* agent = noun ? (cBehaviorAgent*)noun->mInterface.AsInterface(0x2e19237) : 0;
+                if (agent)
+                    agent->FUN_00dced90();
+            }
+            ((cPlanetModelNodes*)SP::PlanetModel())->AddResourceNodes();
+            ShowIntro();
+        }
+        mLoadingState.mState = 0;
+        mLoadingState.mPreviousMode = oldMode;
+        mLoadingState.mCurrentMode = newMode;
+        mLoadingState.mFrames = 0;
+        RestartStopwatch(mLoadingTimer);
+        mbLoading = true;
+        ContinueLoading(false);
+    } else if (oldMode == SP::kCivMode && newMode != SP::kEditorMode) {
+        FUN_00bebd90();
+    }
+    if (oldMode == SP::kCivMode)
+        gCivModeStrategy->mpInputStrategy->mpCursorStrategy->HideRollovers();
+    EndPostGameModeTransition();
 }
 
 namespace SP { extern "C" void* CivModeStrategy() throw(...); }
