@@ -32,24 +32,34 @@ struct Creature {
     int InterruptAnimation(unsigned int id, int a, int b);   // 0x00c12310
     void MoveToPointAndFacingAtSpeed(int mode, const Vec3* pPos, const Vec3* pFacing, float speed, float arg);   // 0x00c1c5c0
 };
-extern "C" float g_147b9f0;                              // kMaxInterpTime
-extern "C" float g_13ec4b8;                              // kVectorEpsilon
+
+struct Vec3_s00d9_2770 {
+    float x, y, z;
+    Vec3_s00d9_2770(const Vec3_s00d9_2770& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00d9_2770& operator-=(const Vec3_s00d9_2770& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
+    Vec3_s00d9_2770& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00d9_2770 operator*(float s) const { return Vec3_s00d9_2770(*this) *= s; }
+};
+static inline float InverseLength_s00d9_2770(const Vec3_s00d9_2770& v)
+{
+    return 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+}
+static inline Vec3_s00d9_2770 Normalize_s00d9_2770(const Vec3_s00d9_2770& v)
+{
+    const float inverse = InverseLength_s00d9_2770(v);
+    return v * inverse;
+}
 
 // @ 0x00d92770
 bool __cdecl FUN_00d92770(Creature* pCreature, int, int, int)
 {
-    StimRecord* pStim = pCreature->mpStim->mQueue.Play(0x100, 0);
-    const Vec3* pPos = ((Locomotion*)&pCreature->mpLoco)->GetPosition();
-    Vec3 pos = *pPos;
-    float dx = pStim->mPos.x - pos.x;
-    float dy = pStim->mPos.y - pos.y;
-    float dz = pStim->mPos.z - pos.z;
-    float inv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz + g_13ec4b8);
-    Vec3 dir;
-    dir.x = dx * inv;
-    dir.y = dy * inv;
-    dir.z = dz * inv;
+    const StimRecord* pStimulus = pCreature->mpStim->mQueue.Play(0x100, 0);
+    const Vec3_s00d9_2770 position(*(const Vec3_s00d9_2770*)((Locomotion*)&pCreature->mpLoco)->GetPosition());
+    const Vec3_s00d9_2770& target = *(const Vec3_s00d9_2770*)&pStimulus->mPos;
+    Vec3_s00d9_2770 delta(target);
+    delta -= position;
+    const Vec3_s00d9_2770 facing = Normalize_s00d9_2770(delta);
     pCreature->InterruptAnimation(0x2481db1, -1, 0);
-    pCreature->MoveToPointAndFacingAtSpeed(3, &pos, &dir, 1.0f, g_147b9f0);
+    pCreature->MoveToPointAndFacingAtSpeed(3, (const Vec3*)&position, (const Vec3*)&facing, 1.0f, 6.0f);
     return true;
 }
