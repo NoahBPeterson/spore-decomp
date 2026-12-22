@@ -1114,6 +1114,16 @@ void XForm2::PreRotateY(float angle)
     count = (uint16_t)(count + 1);
 }
 
+struct Vec3_006baba0 {
+    float x, y, z;
+    Vec3_006baba0() {}
+    Vec3_006baba0(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_006baba0& operator=(const Vec3_006baba0& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+inline Vec3_006baba0 Rotate_006baba0(const float* m, const Vec3_006baba0& v)
+{
+    return Vec3_006baba0(m[0] * v.x + m[3] * v.y + m[6] * v.z, m[1] * v.x + m[4] * v.y + m[7] * v.z, m[2] * v.x + m[5] * v.y + m[8] * v.z);
+}
 // @ 0x006baba0
 void XForm2::SetA(int a, float b)
 {
@@ -1122,17 +1132,15 @@ void XForm2::SetA(int a, float b)
     Matrix3 m;
     ((rw::math::fpu::Matrix33Template<float, 0>*)&m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(r)));
 
-    if ((flags & 2) == 0) {
-        rot = m;
-        flags = (uint16_t)(flags | 2);
+    uint16_t f = flags;
+    if (f & 2) {
+        FUN_006ba620_ext(&rot, (const float*)&m);
     } else {
-        FUN_006ba620(&rot, (float*)&m);
+        rot = m;
+        flags = (uint16_t)(f | 2);
     }
-
-    float u = m4, v = m8, w = mc;
-    m4 = ((u * m.m[0] + v * m.m[3]) + w * m.m[6]);
-    m8 = ((u * m.m[1] + v * m.m[4]) + w * m.m[7]);
-    mc = ((u * m.m[2] + v * m.m[5]) + w * m.m[8]);
+    Vec3_006baba0& position = *(Vec3_006baba0*)&m4;
+    position = Rotate_006baba0((const float*)&m, position);
     count = (uint16_t)(count + 1);
 }
 

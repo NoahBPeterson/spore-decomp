@@ -10,7 +10,6 @@
 006ba620 552 FUN_006ba620: complete source, row-major matrix multiply (dst = dst * other, returns dst); operand/spill schedule differs (597 vs 480 bytes); equiv PASS 100.0% cov (400 valid) [/O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast] flags: /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast
 006ba940 241 XForm2::PreRotateX: complete source, cTransform init + cXform::PreRotateX (0x5a2d90) then in-place update; prologue/call/register schedule differs; equiv PASS 100.0% cov (400 valid) [/O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast] flags: /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast
 006baa70 245 XForm2::PreRotateY: complete source, cTransform init + cTransform::PreRotateY then rot copy/BuildMatrix call schedule differs; equiv PASS 100.0% cov (400 valid) [/O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast] flags: /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast
-006baba0 172 XForm2::SetA: complete source, (int,float) temporary matrix build and Matrix3::Assign call schedule differs; equiv PASS 100.0% cov (400 valid) [/O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast] flags: /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast
 006bb1c0 398 complete; EH frame + EASTL string replace loop differs in frame size/shape [equiv: UNSUPPORTED (0/400 valid: fault+strtoul import)]
 006bb4b0 145 complete; varargs arg-vector build + WideSpawn path, frame shape differs [equiv: UNSUPPORTED (0/400 valid: _wsearchenv import)]
 006bbbf0 0 other: moved from slices/s006bb1c0/s006bb1c0.cpp
