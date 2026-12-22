@@ -17,7 +17,6 @@
 00a29340  0  other: restored from match/slices/s00a290b0/s00a290b0.cpp; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00a29be0 791 complete; wide-string hashtable lookups, IConfiguration vtable slots and x87/branch shapes differ; size 1039 vs 1086. difftest WEAK (400/400 valid, 5.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a2a150  0  other: restored from match/slices/s00a2a020/s00a2a020.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00a2ac20 240 eastl::vector<uint32> insert/DoInsertValue helper (/O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast): structural reconstruction, no local symbol of similar size; equiv now UNSUPPORTED (unresolved ??2@YAPAXI@Z operator new) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a2add0 115 eastl::hashtable bucket destroy (chain walk, calls DoNukeSubtree 0x00a9600 + operator_delete__) (/O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast): structural; equiv now PASS (457 inputs, 100% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a2af30  0  other: restored from match/slices/s00a2af30/s00a2af30.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 00a2b3e0 858 FactoryVoiceTemplate::ReadResource: complete gauntlet parser (ReadLine/atol/tokenizer/vtable-interning loops + SEH); retail field offsets and vtable slots reconstructed, PDB layout not used; difftest WEAK (207 valid, 4.4% cov, no mismatch) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

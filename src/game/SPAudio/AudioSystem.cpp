@@ -1167,7 +1167,7 @@ struct SmallStubs {
     void Dtor();
     void DestroyBuckets(int param_2, u32 param_3);
     int  EraseRange(int param_2, int param_3);
-    int* VecIntInsert(int* param_2, int* param_3);
+    void DoInsertValue(ArgElem_a2ac20* pos, const ArgElem_a2ac20* pValue);
 };
 struct E12 { u32 a, b, c; };
 struct Vec12 {
@@ -9995,7 +9995,6 @@ void ZoneVec::push_back(const Zone_s00a2_a020* v)
     }
 }
 
-// @ 0x00a2ac20
 struct ArgObj_a2ac20 { virtual void Method0(); virtual void AddRef(); virtual void Release(); };
 struct ArgElem_a2ac20 {
     ArgObj_a2ac20* mpObject;
@@ -10018,15 +10017,18 @@ static __forceinline ArgElem_a2ac20* RelocateArgElem_a2ac20(ArgElem_a2ac20* firs
     return (ArgElem_a2ac20*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
 }
 
-int* SmallStubs::VecIntInsert(int* pos, int* pValue)
+extern "C" void __cdecl FUN_005c1dc0(ArgElem_a2ac20* first, ArgElem_a2ac20* last, ArgElem_a2ac20* destEnd) throw(...);   // 0x005c1dc0 (copy_backward)
+
+// @ 0x00a2ac20
+void SmallStubs::DoInsertValue(ArgElem_a2ac20* pos, const ArgElem_a2ac20* pValue)
 {
     if (mpEnd != mpCapacity) {
-        const ArgElem_a2ac20* pValueElem = (const ArgElem_a2ac20*)pValue;
-        if (pValueElem >= (ArgElem_a2ac20*)pos && pValueElem < mpEnd)
+        const ArgElem_a2ac20* pValueElem = pValue;
+        if (pValueElem >= pos && pValueElem < mpEnd)
             ++pValueElem;
         ::new ((void*)mpEnd) ArgElem_a2ac20(*(mpEnd - 1));
-        memmove(pos, (char*)(mpEnd - 1), (char*)mpEnd - (char*)pos);
-        *(ArgElem_a2ac20*)pos = *pValueElem;
+        FUN_005c1dc0(pos, mpEnd - 1, mpEnd);
+        *pos = *pValueElem;
         ++mpEnd;
     } else {
         const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
@@ -10038,17 +10040,16 @@ int* SmallStubs::VecIntInsert(int* pos, int* pValue)
         } else {
             pNewData = 0;
         }
-        ArgElem_a2ac20* pNewEnd = RelocateArgElem_a2ac20(mpBegin, (ArgElem_a2ac20*)pos, pNewData);
-        ::new ((void*)pNewEnd) ArgElem_a2ac20(*(const ArgElem_a2ac20*)pValue);
+        ArgElem_a2ac20* pNewEnd = RelocateArgElem_a2ac20(mpBegin, pos, pNewData);
+        ::new ((void*)pNewEnd) ArgElem_a2ac20(*pValue);
         ++pNewEnd;
-        pNewEnd = RelocateArgElem_a2ac20((ArgElem_a2ac20*)pos, mpEnd, pNewEnd);
+        pNewEnd = RelocateArgElem_a2ac20(pos, mpEnd, pNewEnd);
         if (mpBegin)
             Deallocate(mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
     }
-    return pos;
 }
 
 // @ 0x00a2add0
@@ -11821,7 +11822,7 @@ void AudioSystem::FUN_00a2dfe0(void* p)
     if (v->mpEnd < v->mpCapacity)
         new (v->mpEnd++) Ref4_s00a2_dfe0(*(const Ref4_s00a2_dfe0*)p);
     else
-        ((SmallStubs*)this)->VecIntInsert((int*)v->mpEnd, (int*)p);
+        ((SmallStubs*)this)->DoInsertValue((ArgElem_a2ac20*)v->mpEnd, (const ArgElem_a2ac20*)p);
 }
 
 // eastl::map<uint, uint> pieces for FUN_00a2e060 (the map is the AudioSystem object itself: comparator +0,

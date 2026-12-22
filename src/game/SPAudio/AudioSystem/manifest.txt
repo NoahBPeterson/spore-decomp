@@ -218,3 +218,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?RemoveFromList@AudioSystem_s00a2_5c40@@QAEXPAX@Z  00a25ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?RegisterPrimitive@System@Audio@EA@@UAE_NPAVIPrimitive@23@@Z  00a2d790  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Shutdown@Submix@Audio@EA@@QAE_NXZ  00a2bb30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?DoInsertValue@SmallStubs@@QAEXPAUArgElem_a2ac20@@PBU2@@Z  00a2ac20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
