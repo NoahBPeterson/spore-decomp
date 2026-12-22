@@ -2922,29 +2922,83 @@ PatchMapNode* PatchHashTable::AllocNode(const CursorValue* value)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// The instance map as eastl's hash_map, for looking an instance up and erasing it (retail calls both,
+// and with their bodies in view the compiler knows the iterator's address is not kept).
+struct BindingIterator {
+    InstanceMapNode*  mpNode;
+    InstanceMapNode** mpBucket;
+    BindingIterator() {}
+    BindingIterator(InstanceMapNode* node, InstanceMapNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    BindingIterator(const BindingIterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    bool operator!=(const BindingIterator& x) const { return mpNode != x.mpNode; }
+    bool operator==(const BindingIterator& x) const { return mpNode == x.mpNode; }
+    InstanceMapNode* operator->() const { return mpNode; }
+};
+struct BindingMap {
+    uint32_t          mFunctors;
+    InstanceMapNode** mpBucketArray;
+    uint32_t          mnBucketCount;
+    uint32_t          mnElementCount;
+    __declspec(noinline) BindingIterator find(const uint32_t& id)              // 0x00a3b2c0
+    {
+        InstanceMapNode** const bucket = mpBucketArray + id % mnBucketCount;
+        for (InstanceMapNode* node = *bucket; node; node = node->mpNext)
+            if (id == node->mKey)
+                return BindingIterator(node, bucket);
+        return end();
+    }
+    BindingIterator end() { InstanceMapNode** const bucket = mpBucketArray + mnBucketCount; return BindingIterator(*bucket, bucket); }
+    __declspec(noinline) BindingIterator erase(BindingIterator i)              // 0x00a65b10
+    {
+        BindingIterator next(i.mpNode->mpNext, i.mpBucket);
+        while (!next.mpNode)
+            next.mpNode = *++next.mpBucket;
+        InstanceMapNode* node = *i.mpBucket;
+        if (node == i.mpNode) {
+            *i.mpBucket = node->mpNext;
+        } else {
+            InstanceMapNode* following = node->mpNext;
+            while (following != i.mpNode) {
+                node = following;
+                following = node->mpNext;
+            }
+            node->mpNext = following->mpNext;
+        }
+        FreeNode(i.mpNode);
+        --mnElementCount;
+        return next;
+    }
+    void FreeNode(InstanceMapNode* node);                                     // back to the pool, or to its allocator
+};
+inline void RemoveLink(CursorLink& link)
+{
+    CursorLink* const next = link.mpPrev;
+    CursorLink* const prev = link.mpNext;
+    next->mpNext = prev;
+    prev->mpPrev = next;
+    link.mpNext = 0;
+    link.mpPrev = 0;
+}
+}}}
+
 // @ 0x00a65cd0
 namespace EA { namespace Audio { namespace Eapd {
 bool InstanceManager::RemoveInstance(uint32_t id)
 {
-    InstanceMapIter iter;
-    mBindings.Find(&iter, &id);
-    InstanceMapNode* node = iter.mpNode;
-    if (node == mBindings.mpBucketArray[mBindings.mnBucketCount])
-        return false;
-
-    CursorLink* next = node->mListLink.mpPrev;
-    CursorLink* prev = node->mListLink.mpNext;
-    Instance* instance = node->mpInstance;
-    next->mpNext = prev;
-    prev->mpPrev = next;
-    node->mListLink.mpNext = 0;
-    node->mListLink.mpPrev = 0;
-
-    mBindings.EraseNode(&iter, node, iter.mpBucket);
-
-    instance->Destroy();
-    mpInstanceVtbl->Free(&mpInstanceVtbl, instance);
-    return true;
+    bool removed = false;
+    BindingMap& bindings = *(BindingMap*)&mBindings;
+    BindingIterator it = bindings.find(id);
+    if (it != bindings.end()) {
+        Instance* const instance = it->mpInstance;
+        RemoveLink(it->mListLink);
+        bindings.erase(it);
+        StlAllocator* const allocator = (StlAllocator*)&mpInstanceVtbl;
+        instance->Destroy();
+        allocator->Free(instance);
+        removed = true;
+    }
+    return removed;
 }
 }}}  // namespace EA::Audio::Eapd
 
