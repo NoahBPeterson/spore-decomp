@@ -99,7 +99,7 @@ public:
     virtual void v00();                                                          // 0
     virtual void v04();                                                          // 1
     virtual void buildJacobian(const hkConstraintQueryIn_s0109_8e50& in, void* out);        // 0x01099330
-    hkVector4 m_pivotA;   // +0x10
+    __declspec(align(16)) hkVector4 m_pivotA;   // +0x10
     hkVector4 m_pivotB;   // +0x20
 };
 // ---- items of slice s01098e50 end
@@ -123,30 +123,26 @@ public:
 void hkBallAndSocketConstraintData::buildJacobian(const hkConstraintQueryIn_s0109_8e50& in, void* out)
 {
     const hkTransform_s0109_8e50* transformA = in.m_bodyA;
-    const hkTransform_s0109_8e50* transformB = in.m_bodyB;
+    __declspec(align(16)) hkVector4 pivotAWorld;
+    __declspec(align(16)) hkVector4 pivotBWorld;
 
-    hkVector4 pivotAWorld;
-    pivotAWorld.x = m_pivotA.x * transformA->m_rotation[0].x
-                  + m_pivotA.y * transformA->m_rotation[1].x
-                  + m_pivotA.z * transformA->m_rotation[2].x + transformA->m_translation.x;
-    pivotAWorld.y = m_pivotA.x * transformA->m_rotation[0].y
-                  + m_pivotA.y * transformA->m_rotation[1].y
-                  + m_pivotA.z * transformA->m_rotation[2].y + transformA->m_translation.y;
-    pivotAWorld.z = m_pivotA.x * transformA->m_rotation[0].z
-                  + m_pivotA.y * transformA->m_rotation[1].z
-                  + m_pivotA.z * transformA->m_rotation[2].z + transformA->m_translation.z;
+    const float xA = m_pivotA.x, yA = m_pivotA.y, zA = m_pivotA.z;
+    pivotAWorld.x = (zA * transformA->m_rotation[2].x + yA * transformA->m_rotation[1].x)
+                  + xA * transformA->m_rotation[0].x + transformA->m_translation.x;
+    pivotAWorld.y = (zA * transformA->m_rotation[2].y + yA * transformA->m_rotation[1].y)
+                  + xA * transformA->m_rotation[0].y + transformA->m_translation.y;
+    pivotAWorld.z = (zA * transformA->m_rotation[2].z + yA * transformA->m_rotation[1].z)
+                  + xA * transformA->m_rotation[0].z + transformA->m_translation.z;
     pivotAWorld.w = 0.0f;
 
-    hkVector4 pivotBWorld;
-    pivotBWorld.x = m_pivotB.x * transformB->m_rotation[0].x
-                  + m_pivotB.y * transformB->m_rotation[1].x
-                  + m_pivotB.z * transformB->m_rotation[2].x + transformB->m_translation.x;
-    pivotBWorld.y = m_pivotB.x * transformB->m_rotation[0].y
-                  + m_pivotB.y * transformB->m_rotation[1].y
-                  + m_pivotB.z * transformB->m_rotation[2].y + transformB->m_translation.y;
-    pivotBWorld.z = m_pivotB.x * transformB->m_rotation[0].z
-                  + m_pivotB.y * transformB->m_rotation[1].z
-                  + m_pivotB.z * transformB->m_rotation[2].z + transformB->m_translation.z;
+    const hkTransform_s0109_8e50* transformB = in.m_bodyB;
+    const float xB = m_pivotB.x, yB = m_pivotB.y, zB = m_pivotB.z;
+    pivotBWorld.x = (zB * transformB->m_rotation[2].x + yB * transformB->m_rotation[1].x)
+                  + xB * transformB->m_rotation[0].x + transformB->m_translation.x;
+    pivotBWorld.y = (zB * transformB->m_rotation[2].y + yB * transformB->m_rotation[1].y)
+                  + xB * transformB->m_rotation[0].y + transformB->m_translation.y;
+    pivotBWorld.z = (zB * transformB->m_rotation[2].z + yB * transformB->m_rotation[1].z)
+                  + xB * transformB->m_rotation[0].z + transformB->m_translation.z;
     pivotBWorld.w = 0.0f;
 
     hkBeginConstraints(in, out, in.m_source, 8);
