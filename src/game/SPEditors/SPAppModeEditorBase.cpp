@@ -4722,6 +4722,7 @@ struct cEditorCreature {
     void FUN_00a04ab0(int a);                                    // 0x00a04ab0
 };
 struct cSPEditorAnimatedCreatureManager_s0058_2fe0 {
+    void DestroyCreature(uint32_t id);                                        // 0x0059c6e0
     uint32_t AddCreature(void* pCreature);                                    // 0x0059c9c0
     uint32_t CreateCreature(cSPEditorModel_s0058_2fe0* pModel, cSkinObject_s0058_2fe0* pSkin, bool a, bool b);   // 0x0059c830
     cEditorCreature* GetCreature(uint32_t id);                                // 0x0059ca70
@@ -4779,10 +4780,20 @@ struct cRecVector {
             DoInsertValue(mpEnd, value);
     }
     int size() const { return (int)(mpEnd - mpBegin); }
+    cPaintCreatureRec& operator[](int i) { return mpBegin[i]; }
+    void pop_back() { --mpEnd; }
+    cPaintCreatureRec* erase(cPaintCreatureRec* position);                             // 0x0057ef50
+    cPaintCreatureRec* erase(cPaintCreatureRec* first, cPaintCreatureRec* last);       // 0x009c69f0
+    void clear() { erase(mpBegin, mpEnd); }
 };
 namespace SP {
 class cAppModeEditorBase_s0058_2fe0 {
 public:
+    enum eAnimatedCreatureType {
+        kAnimatedCreatureMain = 0,
+        kAnimatedCreatureBaby = 1,
+        kAnimatedCreatureThumbnail = 2
+    };
     uint32_t pad00[0x7c / 4];
     cCreatureLayout* mpLayout;                                   // +0x7c
     uint32_t pad80[(0x98 - 0x80) / 4];
@@ -4802,6 +4813,11 @@ public:
     uint32_t mTorsoCreatureId;                                   // +0x364
     uint32_t mPainterCreatureId;                                 // +0x368
     cRecVector mRecs;                                            // +0x36c
+    uint8_t pad380[0x385 - 0x380];
+    bool mAnimatingCreatureActive;                               // +0x385
+
+    void DestroyAnimatedCreature(eAnimatedCreatureType type, bool destroyLatestBabyOnly, uint32_t babyID);   // 0x00582d70
+    void UpdateAnimatedCreature(bool active);                    // 0x0057e340
 
     bool RunSkinPaintOnEditorModel(int kind, void* pExisting);
 
@@ -6292,6 +6308,7 @@ public:
 namespace SP {
 class cSPEditorEffects {
 public:
+    void CreateAndStart(uint32_t effectID, int a, const Vector3* position);   // @ 0x45af60
     cSPEditorEffect* Get(uint32_t id);                                // @ 0x45b210
     cSPEditorEffect* GetForBlock(cSPEditorBlock_s0058_be50* block);              // @ 0x45b210
     void Destroy(cSPEditorBlock_s0058_be50* block);                              // @ 0x45b150
@@ -15195,8 +15212,56 @@ void FUN_00582d00()
 {}
 
 // @ 0x00582d70
-void FUN_00582d70()
-{}
+void SP::cAppModeEditorBase_s0058_2fe0::DestroyAnimatedCreature(eAnimatedCreatureType type, bool destroyLatestBabyOnly,
+                                                                uint32_t babyID)
+{
+    if (!mpCreatureMgr)
+        return;
+
+    if (type == kAnimatedCreatureBaby) {
+        if (destroyLatestBabyOnly) {
+            if (mRecs.size() != 0) {
+                Vector3 position;
+                mpCreatureMgr->GetCreaturePosition(mRecs[mRecs.size() - 1].mCreatureId, &position);
+                EditorEffects()->CreateAndStart(0x3f1bf57, 0, &position);
+                mpCreatureMgr->DestroyCreature(mRecs[mRecs.size() - 1].mCreatureId);
+                mRecs.pop_back();
+            }
+        } else if (babyID != 0) {
+            for (int i = 0, count = mRecs.size(); i < count; ++i) {
+                if (mRecs[i].mCreatureId == babyID) {
+                    Vector3 position;
+                    mpCreatureMgr->GetCreaturePosition(mRecs[i].mCreatureId, &position);
+                    EditorEffects()->CreateAndStart(0x3f1bf57, 0, &position);
+                    mpCreatureMgr->DestroyCreature(mRecs[i].mCreatureId);
+                    mRecs.erase(&mRecs[i]);
+                    return;
+                }
+            }
+        } else {
+            cRecVector& babies = mRecs;
+            for (int i = 0, count = babies.size(); i < count; ++i) {
+                Vector3 position;
+                mpCreatureMgr->GetCreaturePosition(babies[i].mCreatureId, &position);
+                EditorEffects()->CreateAndStart(0x3f1bf57, 0, &position);
+                mpCreatureMgr->DestroyCreature(babies[i].mCreatureId);
+            }
+            babies.clear();
+        }
+    } else if (type == kAnimatedCreatureMain) {
+        if (mTorsoCreatureId) {
+            if (mAnimatingCreatureActive)
+                UpdateAnimatedCreature(false);
+            mpCreatureMgr->DestroyCreature(mTorsoCreatureId);
+            mTorsoCreatureId = 0;
+        }
+    } else if (type == kAnimatedCreatureThumbnail) {
+        if (mPainterCreatureId) {
+            mpCreatureMgr->DestroyCreature(mPainterCreatureId);
+            mPainterCreatureId = 0;
+        }
+    }
+}
 
 // @ 0x00582fe0
 namespace SP {
