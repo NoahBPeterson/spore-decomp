@@ -4867,14 +4867,39 @@ cEditFeedTransaction_s0061_8150::~cEditFeedTransaction_s0061_8150()
 { mpFeed.reset(); }
 }}  // namespace SP::Pollen
 
+// The feed document's entries as a vector.
+namespace SP { namespace Pollen {
+struct AtomEntries_00618f60 {
+  AtomEntry* mpBegin;
+  AtomEntry* mpEnd;
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  AtomEntry& operator[](unsigned n) { return mpBegin[n]; }
+};
+static inline AtomEntries_00618f60& Entries_00618f60(AtomDocument* doc) { return *(AtomEntries_00618f60*)&doc->mpEntriesBegin; }
+// "context" as an EASTL string: the copy returns the new end.
+struct ContextString_00618f60 : string8_s0061_8150 {
+  static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
+    memcpy(pDestination, pSource, (size_type)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+  }
+  __forceinline explicit ContextString_00618f60(const char* p) {
+    const size_type n = (size_type)strlen(p);
+    mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+    AllocateSelfN(n + 1);
+    mpEnd = CharStringUninitializedCopy(p, p + n, mpBegin);
+    *mpEnd = 0;
+  }
+};
+}}  // namespace SP::Pollen
+
 // @ 0x00618f60
 namespace SP { namespace Pollen {
 bool cFeedEntryAssetTransaction::ConstructRequest(void** ppRequest)
 {
   AtomDocument* doc = mpFeed;
   if (doc) {
-    if (mIndex <= (unsigned int)(doc->mpEntriesEnd - doc->mpEntriesBegin)) {
-      AtomEntry* entry = doc->mpEntriesBegin + mIndex;
+    if (mIndex <= Entries_00618f60(doc).size()) {
+      AtomEntry& entry = Entries_00618f60(doc)[mIndex];
       if (SP_GetSaveArea(0x11ac19d)) {
         mTarget.Set(new ("Pollinator", 0, 0, 0, 0) DownloadTarget());
         ((P_00572620*)&mSession)->assign((O_00572620*)(new ("Pollinator", 0, 0, 0, 0) DownloadSession()));
@@ -4883,15 +4908,16 @@ bool cFeedEntryAssetTransaction::ConstructRequest(void** ppRequest)
         dst[0] = mKey[0];
         dst[1] = mKey[1];
         dst[2] = mKey[2];
-        void* stream = mSession.mp ? (char*)mSession.mp + 8 : 0;
         ReqPtrEx req;
-        if (CreateHTTPGetRequest(entry->mURL, stream, (HTTPRequest_s0061_8150**)&req)) {
-          _InterlockedExchangeAdd(&req.mpObject->mRefCount, 1);
+        void* const stream = mSession.mp ? (char*)mSession.mp + 8 : 0;
+        const char* const url = entry.mURL;
+        if (CreateHTTPGetRequest(url, stream, (HTTPRequest_s0061_8150**)&req)) {
+          _InterlockedIncrement(&req.mpObject->mRefCount);
           {
-            string8_s0061_8150 ctx("context");
+            ContextString_00618f60 ctx("context");
             req.mpObject->SetProperty(&ctx, (char*)mpFeed + 8);
           }
-          req.mpObject->mCallbackVtbl = 0x015206f0;
+          req.mpObject->mCallbackVtbl = (uint32_t)kVtbl15206f0;
           *ppRequest = req.mpObject;
         }
         return true;
