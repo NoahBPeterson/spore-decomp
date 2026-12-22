@@ -25,6 +25,6 @@
  0113cf20  0  other: moved from match/slices/s0113cea0/s0113cea0.cpp
  0113cf70  0  other: moved from match/slices/s0113cea0/s0113cea0.cpp
  0113cff0  519  complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (241 valid, 76.5% cov); /LTCG scheduling + the SSE gain-ramp loop
- 0113d3a0  507  complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid: the DirectSound buffer vtable is a generated fake -> fake-arity/fault)
+ 0113d3a0  507  regalloc: (2026-12-21) with C-style DirectSound vtables, if/else for the format sizes and a zero-initialized descriptor 164 lines differ (527 vs 555 bytes); retail zeroes the descriptor in two store orders. Earlier: complete; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest UNSUPPORTED (0/400 valid: the DirectSound buffer vtable is a generated fake -> fake-arity/fault)
  0113d710  0  other: moved from match/slices/s0113cea0/s0113cea0.cpp
  0113dae0  0  other: moved from match/slices/s0113cea0/s0113cea0.cpp
