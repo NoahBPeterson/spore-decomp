@@ -1074,7 +1074,7 @@ void gatom_properties(t_gatom* x)
     char buf[200];
     const char* pSymTo = gatom_escapit(x->a_symto).mpName;
     const char* pSymFrom = gatom_escapit(x->a_symfrom).mpName;
-    sprintf(buf, "pdtk_gatom_dialog %%s %d %g %g %d {%s} {%s} {%s}\n",
+    sprintf(buf, "pdtk_gatom_dialog %%s %d %g %g %d %s %s %s\n",
             x->te_width, x->a_draglo, x->a_draghi, x->a_wherelabel,
             NameOf(gatom_escapit(x->a_label)), pSymFrom, pSymTo);
     gfxstub_new(x, x, buf);
