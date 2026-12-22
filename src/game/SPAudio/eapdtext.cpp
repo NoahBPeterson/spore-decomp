@@ -1352,6 +1352,7 @@ void text_setto(t_text* x, t_glist* glist, const char* buf, int bufsize)
         t_binbuf* b = binbuf_new();
         int natom1, natom2;
         t_atom *vec1, *vec2;
+
         binbuf_text(b, buf, bufsize);
         natom1 = binbuf_getnatom(x->te_binbuf);
         vec1 = binbuf_getvec(x->te_binbuf);
@@ -1359,24 +1360,23 @@ void text_setto(t_text* x, t_glist* glist, const char* buf, int bufsize)
         vec2 = binbuf_getvec(b);
         if (natom1 >= 1 && natom2 >= 1 && vec1[0].a_type == A_SYMBOL && !strcmp(vec1[0].a_w.a_symbol.mpName, "pd") &&
             vec2[0].a_type == A_SYMBOL && !strcmp(vec2[0].a_w.a_symbol.mpName, "pd")) {
+            // only the arguments of a "pd" subpatch changed: pass the message on
             t_symbol tmp;
-            t_symbol* s = gensym(&tmp, "rename");
-            pd_typedmess(asPd(x), *s, natom2 - 1, vec2 + 1);
+            pd_typedmess(asPd(x), *gensym(&tmp, "rename"), natom2 - 1, vec2 + 1);
             binbuf_free(x->te_binbuf);
             x->te_binbuf = b;
-        }
-        else {
-            int16_t xwas = x->te_xpix;
-            int16_t ywas = x->te_ypix;
+        } else {
+            // destroy the old object and make a new one
+            int xwas = x->te_xpix, ywas = x->te_ypix;
             glist_delete(glist, x);
             canvas_objtext(glist, xwas, ywas, 0, b);
             canvas_restoreconnections(glist_getcanvas(glist));
         }
         if (natom2 >= 1 && vec2[0].a_type == A_SYMBOL && !strcmp(vec2[0].a_w.a_symbol.mpName, "pd"))
             canvas_updatewindowlist();
-    }
-    else
+    } else {
         binbuf_text(x->te_binbuf, buf, bufsize);
+    }
 }
 
 // class registration (g_text_setup)
