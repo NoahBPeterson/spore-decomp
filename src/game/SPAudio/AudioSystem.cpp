@@ -3437,7 +3437,11 @@ struct HIter_s00a2_8120 {
     HIter_s00a2_8120(const HIter_s00a2_8120& x) : node(x.node), bucket(x.bucket) {}
 };
 struct Voice;
-struct InsertRes_s00a2_8120;
+struct TextureInsertResult {
+    HIter_s00a2_8120 position;
+    bool inserted;
+};
+struct TextureUniqueTag {};
 struct U32Table {
     char     pad0[4];
     void**   mpBuckets;      // +4
@@ -3449,11 +3453,11 @@ struct U32Table {
     void  T4Insert3(HIter_s00a2_8120* it, const void* pair, int tag);    // 0x00a26ce0
     void  PairInsert(HIter_s00a2_8120* it, const void* pair, int tag);   // 0x00a136f0
     HIter_s00a2_8120* PairErase(HIter_s00a2_8120* out, void* node, void** bucket);   // 0x00a27660
-    InsertRes_s00a2_8120* KInsert(InsertRes_s00a2_8120* out, const void* pair, int tag);   // 0x00a26e10
+    HIter_s00a2_8120 FUN_00833840(const Key4_s00a2_8120& key);
+    TextureInsertResult FUN_00a26e10(const Key4_s00a2_8120& entry, TextureUniqueTag tag);
     Voice** RefMapFindOrInsert(const void* key);                         // 0x00a27530
 };
 void  T4Find(U32Table* t, HIter_s00a2_8120* out, const void* key);                // 0x00a23ef0
-struct InsertRes_s00a2_8120 { void* node; void** bucket; };
 struct ENode_s00a2_8120 { unsigned pad[3]; void* owner; ENode_s00a2_8120* next; void* prev; };
 struct KeyNode { unsigned pad[1]; void* value; };
 struct Voice {
@@ -8094,20 +8098,18 @@ void Sys_s00a2_8120::MaintainLRU()
 // @ 0x00a28a20
 void Sys_s00a2_8120::AddTextureRef(Key4_s00a2_8120* key)
 {
-    U32Table* map = &mTexTable;
-    HIter_s00a2_8120 it;
-    map->find(&it, key);
-    if (it.node != map->mpBuckets[map->mnBuckets]) {
-        ++((unsigned*)map->mpBuckets[map->mnBuckets])[3];
-        return;
+    U32Table& table = mTexTable;
+    Key4_s00a2_8120* found;
+    {
+        const HIter_s00a2_8120 it = table.FUN_00833840(*key);
+        found = static_cast<Key4_s00a2_8120*>(it.node);
     }
-    InsertRes_s00a2_8120 res;
-    Key4_s00a2_8120 pair;
-    pair.a = key->a;
-    pair.b = key->b;
-    pair.c = key->c;
-    pair.d = 0;
-    map->KInsert(&res, &pair, 0);
+    if (found == table.mpBuckets[table.mnBuckets]) {
+        const Key4_s00a2_8120 value = {key->a, key->b, key->c, 1};
+        table.FUN_00a26e10(value, TextureUniqueTag());
+    } else {
+        ++found->d;
+    }
 }
 
 // @ 0x00a28aa0
