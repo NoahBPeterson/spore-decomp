@@ -927,20 +927,49 @@ void cGameDataX_s00bfd0d0::IsDestroyed(bool bSuppress)
     }
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00bfd1a0 {
+    unsigned int mData[12];
+    MessageData_00bfd1a0() { mData[10] = 0; }
+};
+struct AtomicInt_00bfd1a0 {
+    volatile long mnValue;
+    AtomicInt_00bfd1a0(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00bfd1a0 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00bfd1a0 mnRefCount;   // +0x04
+    MessageInterface_00bfd1a0() : mnRefCount(0) {}
+};
+struct SlotMessage_00bfd1a0 : MessageData_00bfd1a0, MessageInterface_00bfd1a0 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00bfd1a0() : mField38(0) {}
+    ~SlotMessage_00bfd1a0();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct MessageServer_00bfd1a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_00bfd1a0* message, int flags);   // +0x14
+};
+// The game data's political id getter (slot +0x4c).
+struct GameData_00bfd1a0 {
+    virtual void g00(); virtual void g04(); virtual void g08(); virtual void g0c(); virtual void g10();
+    virtual void g14(); virtual void g18(); virtual void g1c(); virtual void g20(); virtual void g24();
+    virtual void g28(); virtual void g2c(); virtual void g30(); virtual void g34(); virtual void g38();
+    virtual void g3c(); virtual void g40(); virtual void g44(); virtual void g48();
+    virtual void* GetPoliticalID();   // +0x4c
+};
+
 // @ 0x00bfd1a0
 void SP::cCombatant::PartialRepair(float amount)
 {
     if (!(0.0f < amount))
         return;
-    if (mHealthPoints < GetMaxHealthPoints()) {
-        void* a = AsGameData();
-        void* b = ((GetAccessor)(*(void***)a)[0x13])(a);            // +0x4c
-        void* c = AsGameData();
-        if (((VtObj*)b)->TrikeCheck(0) && FUN_00b673c0(c)) {
-            float f = FUN_00b685e0((Obj*)c);
-            FUN_00b69930(c, f);
-        }
-    }
+    if (mHealthPoints < GetMaxHealthPoints())
+        TrikeNotify(AsGameData(), ((GameData_00bfd1a0*)AsGameData())->GetPoliticalID(), 0);
     eDamageState oldState = mDamageState;
     mDamageState = kUndamaged;
     mHealthPoints += amount;
@@ -948,14 +977,10 @@ void SP::cCombatant::PartialRepair(float amount)
     if (mHealthPoints > mx)
         mHealthPoints = mx;
     if (oldState != mDamageState) {
-        Msg5 msg;
-        msg.vftable = (void**)0x13eb90c;
-        msg.mField04 = 0;
-        msg.mData08 = this;
-        msg.vftable = (void**)0x13eb844;
-        msg.mField0c = 0;
-        ((RcMsg*)SP::MessageServer())->Send(0x1622184, &msg, 0);
-        ((SlotMessage*)&msg)->Destruct();
+        SlotMessage_00bfd1a0 msg;
+        msg.mData[0] = (unsigned int)this;
+        msg.mData[2] = 0;
+        ((MessageServer_00bfd1a0*)SP::MessageServer())->Post(0x1622184, &msg, 0);
     }
 }
 
