@@ -5252,18 +5252,42 @@ void* Stub00747190::F(int* src)
     return d;
 }
 
+// cLoadingModel as its constructor builds it. The member destructors are the ones the unwind funclets call.
+struct LoadingHead_007471f0 {               // +0x00
+  int m00, m04, m08, m0c, m10, m14, m18;
+  bool m1c;
+  LoadingHead_007471f0() : m00(0), m04(0), m08(0), m0c(0), m10(0), m14(0), m18(0), m1c(false) {}
+  ~LoadingHead_007471f0();                  // 0x007455d0
+};
+struct LoadingRef_007471f0 {
+  void* mp;
+  LoadingRef_007471f0() : mp(0) {}
+  ~LoadingRef_007471f0();                   // 0x006ae110
+};
+struct LoadingList_007471f0 {
+  void* mp;
+  int mCapacity;
+  LoadingList_007471f0() : mp(0), mCapacity(6) {}
+  ~LoadingList_007471f0();                  // 0x005765e0
+};
+struct LoadingInstance_007471f0 {
+  void* mp;
+  LoadingInstance_007471f0();               // 0x00743b50
+  ~LoadingInstance_007471f0();              // 0x0073a820
+};
+struct cLoadingModel_007471f0 {
+  LoadingHead_007471f0 mHead;               // +0x00
+  LoadingRef_007471f0 m20;                  // +0x20
+  LoadingRef_007471f0 m24;                  // +0x24
+  LoadingList_007471f0 m28;                 // +0x28
+  LoadingRef_007471f0 m30;                  // +0x30
+  LoadingInstance_007471f0 mInstances[6];   // +0x34
+  cLoadingModel_007471f0();
+};
+
 // @ 0x007471f0
-void FUN_007471f0(void* self)
+cLoadingModel_007471f0::cLoadingModel_007471f0()
 {
-    unsigned char* b = (unsigned char*)self;
-    memset(b, 0, 0x18);
-    // mModelInstance array at +0x9c constructed empty (6 refs)
-    for (int i = 0; i < 6; ++i)
-        *(int*)(b + 0x9c + i * 4) = 0;
-    *(int*)(b + 0x38) = 0;
-    *(int*)(b + 0x3c) = 0;
-    *(int*)(b + 0x40) = 6;
-    *(int*)(b + 0x30) = 0;
 }
 
 void __stdcall ehvec_dtor_11e0b22(void* ptr, unsigned size, unsigned count, void* dtor);  // 0x011e0b22
