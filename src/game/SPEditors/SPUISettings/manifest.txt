@@ -35,3 +35,4 @@
 ../src/game/SPEditors/SPUISettings.cpp  ?load_config_options@GraphicsTabF10@@QAEX_N0@Z  00603820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?init_lmh_control@GraphicsTabF10@@QAEXI@Z  00603920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ??0cSPUISettings@SP@@QAE@XZ  00601790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?Init@GraphicsTabF10@@QAEXABVKey@ResourceMan@EA@@PAXI@Z  00604260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

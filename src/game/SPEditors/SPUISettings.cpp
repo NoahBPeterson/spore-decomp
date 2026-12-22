@@ -3781,31 +3781,45 @@ bool cLastTab::OnModalWindowEnd(uint32_t result)
   return true;
 }
 
+struct Rect14 {
+  float x1, y1, x2, y2;
+  Rect14(const Rect14& r) : x1(r.x1), y1(r.y1), x2(r.x2), y2(r.y2) {}
+};
+inline void Offset(Rect14& r, float dx, float dy)
+{
+  r.x1 += dx;
+  r.y1 += dy;
+  r.x2 += dx;
+  r.y2 += dy;
+}
+inline InitWin14* FindInLayout(cSPUILayout* layout, uint32_t id)
+{
+  return layout ? (InitWin14*)layout->FindWindowByID(id, 1) : 0;
+}
+
 // @ 0x00604260
 void GraphicsTabF10::Init(const EA::ResourceMan::Key& key, void* pWinProc, uint32_t tabID)
 {
-  mWinProc = pWinProc;
   mId = tabID;
+  mWinProc = pWinProc;
   ((cSPUILayout*)&mLayout)->Init(key, false, 0x5b598fa);
   ((C_008100c0*)&mLayout)->Get();
   ((InitWin14*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, 1))->vt104(mWinProc);
-  InitWin14* header = (InitWin14*)((cSPUILayout*)&mLayout)->FindWindowByID(0x5caca50, 1);
+  InitWin14* header = FindInLayout((cSPUILayout*)&mLayout, 0x5caca50);
   if (header) {
     InitBtn14* btn = header->vt0c(0x8ed27e7a);
     if (btn) {
       btn->vt14(0);
       InitWin14* parent = header->vt10();
       if (parent) {
-        const float* r = parent->vt38();
-        float area[4] = { 0.0f, 0.0f, r[2] - r[0], r[3] - r[1] };
-        Pollinator_00806d10(header, area);
+        Rect14 area = *(const Rect14*)parent->vt38();
+        Offset(area, -area.x1, -area.y1);
+        Pollinator_00806d10(header, &area.x1);
       }
     }
   }
-  if (g_151d5b4[0]) {
-    for (const uint32_t* pId = g_151d5b4; *pId; ++pId)
-      mData.FUN_00564a10(*pId) = 0xffffffffu;
-  }
+  for (const uint32_t* pId = g_151d5b4; *pId; ++pId)
+    mData.FUN_00564a10(*pId) = 0xffffffffu;
   ((cGraphicsTab_s0060_2940*)this)->init_profile_data();
   load_config_options(true, false);
   on_data_changed();
