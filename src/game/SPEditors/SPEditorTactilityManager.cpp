@@ -1215,25 +1215,23 @@ template <> SP::ComponentList_s005d_ae60& map_s005d_ae60<float*, SP::ComponentLi
 
 // @ 0x005db150
 namespace SP {
-void cSPEditorTactilityManager_s005d_ae60::SetTargetValue(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eEditorTactileType_s005d_ae60 type, float arg3, float arg4, eEditorTactileLerp_s005d_ae60 lerp)
+void cSPEditorTactilityManager_s005d_ae60::SetTargetValue(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eEditorTactileType_s005d_ae60 type, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp)
 {
-    float value = (type == kTactileTypeUniformScale) ? block.mpObject->mUniformScale : 0.0f;
-    cSPEditorTactileComponent_s005d_ae60* c = (cSPEditorTactileComponent_s005d_ae60*)operator new(0x28, kEditorAllocName, 0, 0, 0, 0);
-    c->mHistoryValue = value;
-    c->mFinalValue = arg3;
-    c->mTimeRemaining = arg4;
-    c->mTimeTotal = arg4;
-    c->mVelocity = 0.1f;
-    c->mType = type;
-    c->mLerp = lerp;
-    c->mOverShootScale = 1.1f;
-    c->mOverShootX = 3.1415927f - asinf_(0.9090908893868948f);
-    c->mAnimationID = 0;
+    cSPEditorTactileComponent_s005d_ae60* const pComponent = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorTactileComponent_s005d_ae60;
+    float value;
+    switch (type) {
+    case kTactileTypeUniformScale: value = block.mpObject->mUniformScale; break;
+    default:                       value = 0.0f; break;
+    }
+    InitComponent(pComponent, type, lerp, value, finalValue, time, 0);
+    pComponent->mVelocity = 0.1f;
 
-    eastl::map_s005d_ae60<EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60>, ComponentList_s005d_ae60>::iterator it = mBlockComponentList.find(block);
-    if (it != mBlockComponentList.end())
-        mBlockComponentList.erase(it);
-    mBlockComponentList[block].push_back(c);
+    typedef eastl::map_s005d_ae60<EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60>, ComponentList_s005d_ae60> BlockComponentList;
+    BlockComponentList& components = mBlockComponentList;
+    BlockComponentList::iterator it = components.find(block);
+    if (it != components.end())
+        components.erase(it);
+    components[block].push_back(pComponent);
 }
 }  // namespace SP
 
