@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 008f3d20  86  CharStream::MatchString; codegen differs (equiv UNSUPPORTED: push_back extern)
-008f3830  101 CharStream::skip whitespace; codegen differs (equiv UNSUPPORTED: iswctype)
 008f35d0  110 CharStream::skip to ';'/'}'; codegen differs (equiv PASS)
 008f3640  108 CharStream::skip-until; redundant re-checks restored but ours writes edx (equiv FAIL: edx untouched by orig — reg-alloc/LTCG, not source-controllable)
 008f3710  108 CharStream::skip-until; redundant re-checks restored but ours writes edx (equiv FAIL: edx untouched by orig — reg-alloc/LTCG, not source-controllable)
