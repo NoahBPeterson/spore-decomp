@@ -1411,25 +1411,6 @@ void* operator new(unsigned int, const char* pName, int flags, unsigned debugFla
 extern const wchar_t g_013fe62c[] = L"BackUp\\";         // 0x013fe62c  L"BackUp\\"
 static const float gTooltipX_01486110 = 5.0f;     // 0x01486110
 extern const float gTooltipY_013f6ad8 = -15.0f;     // 0x013f6ad8
-static __forceinline void CloneWStr(WStrI* dst, const WStrI* src)   // a by-value copy of an eastl wstring, as retail expands it inline
-{
-    unsigned n = (unsigned)(src->end - src->begin);
-    ++n;
-    if (n > 1) {
-        short* p = (short*)operator new[](n * 2, kEditorAllocName, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-        unsigned bytes = (unsigned)(src->end - src->begin) * 2;
-        memcpy(p, src->begin, bytes);
-        short* e = (short*)((char*)p + bytes);
-        dst->begin = p;
-        dst->end = e;
-        *e = 0;
-        dst->cap = p + n;
-        dst->alloc = 0;
-    } else {
-        dst->initEmpty();
-        dst->alloc = 0;
-    }
-}
 struct ThumbnailLoadJob {                  // 0x30 bytes
     void* vptr;
     void* vptr2;
@@ -1649,61 +1630,79 @@ void __fastcall FUN_00631df0(void* self, void* /*edx_unused*/, void* p)
   if (obj != 0) ((TF0)(*(void**)(*(char**)obj + 8)))(obj);
 }
 
-struct PhotoQueryFilter {                 // the save-area query: {vtable, -1, area id, iterator, -1}
+struct PhotoQueryFilter {                 // the save-area query: {vtable, -1, area id, filter id, -1}
     void* vptr;
     int mA;
     uint32_t mAreaId;
-    void* mIter;
+    uint32_t mFilterId;
     int mB;
-    PhotoQueryFilter(uint32_t id, void* iter) : vptr(&gVt13eb898), mA(-1), mAreaId(id), mIter(iter), mB(-1) {}
+    PhotoQueryFilter(uint32_t area, uint32_t filter) : vptr(&gVt13eb898), mA(-1), mAreaId(area), mFilterId(filter), mB(-1) {}
     ~PhotoQueryFilter() { vptr = &gVt13eb394; }
 };
-struct PhotoRange {                       // eastl::vector<ResourceKey>
-    ResourceKey* mpBegin;
-    ResourceKey* mpEnd;
-    ResourceKey* mpCapacity;
+struct ResourceKeyList : KeyVec {
+    uint32_t mAllocator[2];
+    ResourceKeyList() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~ResourceKeyList() { FreeArray(mpBegin); }
 };
 struct WStrByValue {                       // the by-value eastl wstring argument: its copy constructor is expanded in the argument slot
-    short* begin; short* end; short* cap; void* alloc;
-    WStrByValue(const WStrI& src) { CloneWStr((WStrI*)this, &src); }
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAlloc;
+    WStrByValue(const wstring16_s0063_2780& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest)
+    {
+        memcpy(dest, first, (last - first) * sizeof(wchar_t));
+        return dest + (last - first);
+    }
+    void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            mpBegin = (wchar_t*)operator new[](n * sizeof(wchar_t), kEditorAllocName, 0, 0, EASTL_ALLOC_FILE, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = sEmptyWStr;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    void RangeInitialize(const wchar_t* first, const wchar_t* last)
+    {
+        AllocateSelf((uint32_t)(last - first) + 1);
+        mpEnd = UninitializedCopy(first, last, mpBegin);
+        *mpEnd = 0;
+    }
 };
-char __stdcall FUN_006312f0_ByValue(WStrByValue name, unsigned* outHex, int* outCode, WStrI* outPath);   // 0x006312f0
 // @ 0x00631e50
-bool cSPPlayModePhotoBrowser_s0063_2780::GetCreatureNameFromPhotoGUID(uint32_t guid, wstring16_s0063_2780* out)
+bool cSPPlayModePhotoBrowser_s0063_2780::GetCreatureNameFromPhotoGUID(uint32_t photo_guid, wstring16_s0063_2780* creatureName)
 {
     SaveArea* area = GetSaveArea(0x11ac196);
-    PhotoQueryFilter filter(0x11ac196, (void*)area->GetFilterId(g_013f8f14));
-    PhotoRange range = { 0, 0, 0 };
-    area->ListKeys((KeyVec*)&range, &filter);
-    int type = -1;
-    uint32_t parsedGuid = 0;
-    WStrI wrap;
-    wrap.initEmpty();
+    uint32_t filterId = area->GetFilterId(g_013f8f14);
+    ResourceKeyList playModePhotoKeys;
+    PhotoQueryFilter keyFilter(0x11ac196, filterId);
     bool found = false;
-    uint32_t index = 0;
-    if (range.mpBegin != range.mpEnd) {
-        do {
-            ResourceKey key = range.mpBegin[index];
-            IResourceManager* resources = GetResourceManager();
-            WStrI path;
-            path.initEmpty();
-            resources->GetPathForKey(&key, (wstring16_s0063_2780*)&path);
-            char ok = FUN_006312f0_ByValue(WStrByValue(path), &parsedGuid, &type, &wrap);
-            bool match = ok && parsedGuid == guid;
-            path.destroy();
-            if (match) {
-                found = true;
-                break;
-            }
-            ++index;
-        } while (range.mpBegin + index != range.mpEnd);
+    area->ListKeys(&playModePhotoKeys, &keyFilter);
+    uint32_t phguid;
+    int photoType = -1;
+    wstring16_s0063_2780 photo_creaturename;
+    ResourceKey* photoKeyIter = playModePhotoKeys.mpBegin;
+    ResourceKey* const photoKeyEnd = playModePhotoKeys.mpEnd;
+    while (photoKeyIter != photoKeyEnd) {
+        ResourceKey photoKey = *photoKeyIter;
+        IResourceManager* resources = GetResourceManager();
+        wstring16_s0063_2780 fileName;
+        resources->GetPathForKey(&photoKey, &fileName);
+        if (CheckFilenameFormat(fileName, &phguid, &photoType, &photo_creaturename) && phguid == photo_guid) {
+            found = true;
+            break;
+        }
+        ++photoKeyIter;
     }
     if (found)
-        WStr_Format(out, g_13f5c04, wrap);
+        WStr_Format(creatureName, g_13f5c04, photo_creaturename);
     else
-        WStr_Format(out, g_13f5c04, g_013ec468);
-    wrap.destroy();
-    FreeArray(range.mpBegin);
+        WStr_Format(creatureName, g_13f5c04, g_013ec468);
     return found;
 }
 
