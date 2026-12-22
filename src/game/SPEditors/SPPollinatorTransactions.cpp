@@ -21,6 +21,7 @@ extern void* kVtbl13fc52c[];
 #include <intrin.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/IO/FileStream.h"
+#include "EA/DateTime/DateTime.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
 #include "EA/Internet/HTTPRequest.h"
@@ -72,6 +73,7 @@ struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirecto
     void SetPending(unsigned __int64 id, bool pending);         // 0x54e7b0
     bool IsPending(unsigned __int64 id) const;                  // 0x54e740
     void SetAuthorB(unsigned id, unsigned __int64 value);       // 0x54e970
+    unsigned __int64 GetAuthorA(unsigned int id);               // 0x54e8f0
 }; } }
 struct cBufferedStream {  // defined in SPEditors/SPEditorResourceStream.cpp
     bool Open(EA::COM::IUnknown32_s005c_b060*);  // 0x005cbd30
@@ -2192,7 +2194,7 @@ class HTTPRequest_s0061_96c0 {
   uint32_t pad2[(0xd90 - 0x2f8) / 4];
   RefPtr_s0061_96c0<SP::Pollen::IResponseHandler> mpHandler;  // +0xd90
   const void* mpCallbacks;                          // +0xd94
-  void SetField(const char* name, const char* value);        // 0x00944660
+  bool SetField(const char* name, const char* value);        // 0x00944660
   void SetFieldStr(const string8_s0061_96c0& name, const string8_s0061_96c0& value);  // 0x00944a10
   static bool CreateHTTPPostRequest(const char* url, HTTPMultipartFormDataPostBodyStream_s0061_96c0* body, int flags,
                                     struct HTTPRequestRef* out);  // 0x00945b20 (cdecl)
@@ -2943,6 +2945,8 @@ struct basic_string_s0061_c350 {
   basic_string_s0061_c350& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0 (char), 0x00423650 (wchar_t)
   basic_string_s0061_c350& operator=(const T* p);  // 0x005c3d90 (wchar_t)
   basic_string_s0061_c350& assign(const T* p) { return assign(p, p + CharStrlen_s0061_c350(p)); }
+  basic_string_s0061_c350& append(const T* pBegin, const T* pEnd);  // 0x00455d60 (char)
+  basic_string_s0061_c350& append(const basic_string_s0061_c350& x) { return append(x.mpBegin, x.mpEnd); }
   basic_string_s0061_c350& operator=(const basic_string_s0061_c350& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
@@ -3050,15 +3054,18 @@ struct FixedPtrVector_s0061_c350 {
   void* mBuffer[40];
   FixedPtrVector_s0061_c350() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 40), mOverflow(0) {}
   FixedPtrVector_s0061_c350& operator=(const FixedPtrVector_s0061_c350& x);  // 0x0061c070
+  uint32_t size() const { return (uint32_t)((uint64_t*)mpEnd - (uint64_t*)mpBegin); }
+  uint64_t& operator[](uint32_t n) { return ((uint64_t*)mpBegin)[n]; }
   uint64_t* DoRealloc(unsigned int n, const uint64_t* pFirst, const uint64_t* pLast);  // 0x005968b0 (fixed_vector_u64::DoRealloc)
 };
 }
 }
 namespace SP {
 namespace Pollen {
+class cFeedStateTransaction;
 class cFeedTransactionBase_s0061_c350 : public cITransaction_s0061_c350 {
  public:
-  uint32_t mpFeed;         // +0x8
+  cFeedStateTransaction* mpFeed;  // +0x8
   uint32_t mFeedType;      // +0xc
   uint32_t mnIntParam;     // +0x10
   uint32_t mnCount;        // +0x14
@@ -3078,6 +3085,7 @@ class cGetAssetFeedTransaction_s0061_c350 : public cFeedTransactionBase_s0061_c3
  public:
   cGetAssetFeedTransaction_s0061_c350(const FixedPtrVector_s0061_c350& assets);
   virtual ~cGetAssetFeedTransaction_s0061_c350();
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061d380
   bool HandleResult(int code, void* result, struct Deque* queue);  // 0x0061cf60 (SP::Pollen::cGetAssetFeedTransaction::HandleResult)
 };
 }
@@ -3535,12 +3543,69 @@ class cHandshakeTransaction_s0061_d240 : public cITransaction_s0061_d240 {
 }
 namespace SP {
 namespace Pollen {
-bool GetAssetFeedConstructRequest(void* self, void* ppRequest);
+// Feed documents carry an intrusive reference count that is not atomic.
+static inline int ReleaseFeed(cFeedStateTransaction* pDocument) {
+  const int nRefCount = pDocument->mRefCount;
+  pDocument->mRefCount = nRefCount - 1;
+  if (nRefCount - 1 == 0) {
+    pDocument->mRefCount = 1;
+    delete pDocument;
+  }
+  return nRefCount;
 }
+// Points a transaction at a new feed document.
+static inline void SetFeed(cFeedStateTransaction*& feed, cFeedStateTransaction* pDocument) {
+  if (pDocument != feed) {
+    cFeedStateTransaction* const pOld = feed;
+    if (pDocument) ++pDocument->mRefCount;
+    feed = pDocument;
+    if (pOld) ReleaseFeed(pOld);
+  }
 }
-namespace SP {
-namespace Pollen {
-bool EditFeedConstructRequest(void* self, void* ppRequest);
+class AtomParserStream : public EA::RefCountVTemplate<int>, public EA::IO::IStream {  // SP::Feed::AtomParser
+ public:
+  AtomParserStream();  // 0x00541d10
+  virtual ~AtomParserStream();
+  virtual int AddRef();
+  virtual int Release();
+  bool SetDocument(cFeedStateTransaction* pDocument);  // 0x00541fc0
+  bool Open();                                         // 0x005420c0
+  uint32_t mParserState[13];
+};
+class IConfigValues {  // SP::cIConfigManager, as far as it is used here
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
+  virtual int GetValue(uint32_t id);  // +0x30
+};
+class RequestTime {  // EA::DateTime::DateTime with the constructors retail inlines
+ public:
+  __int64 mnSeconds;
+  explicit RequestTime(__int64 nSeconds) : mnSeconds(nSeconds) {}
+  explicit RequestTime(EA::DateTime::TimeFrame timeFrame) { Set(timeFrame); }
+  int GetParameter(EA::DateTime::Parameter parameter) const;  // 0x0092df80
+  void Set(EA::DateTime::TimeFrame timeFrame);                // 0x0092e3d0
+  void Add(EA::DateTime::Parameter parameter, int amount);    // 0x0092e470
+};
+template <int kCapacity>
+struct FixedText {  // eastl::fixed_string<char, kCapacity>
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  uint32_t mOverflowAllocator;
+  char* mpPoolBegin;
+  char mBuffer[kCapacity];
+  FixedText() {
+    mpPoolBegin = mBuffer;
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = mBuffer + kCapacity;
+    mBuffer[0] = 0;
+  }
+  ~FixedText() { DeallocateSelf(); }
+  void DeallocateSelf();  // 0x00919a40
+  FixedText& sprintf(const char* pFormat, ...);  // 0x00619510
+};
+typedef FixedText<20> NumberText;
+typedef FixedText<24> TimeText;
 }
 }
 // ---- items of slice s0061d240 end
@@ -6163,10 +6228,96 @@ cFeedStateTransaction::~cFeedStateTransaction()
 
 // @ 0x0061d380
 namespace SP { namespace Pollen {
-bool GetAssetFeedConstructRequest(void* self, void* ppRequest)
+bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  (void)self;
-  (void)ppRequest;
+  SetFeed(mpFeed, new ("Pollinator", 0, 0, 0, 0) cFeedStateTransaction());
+  EA::AutoRefCount<AtomParserStream> parser(new ("Pollinator", 0, 0, 0, 0) AtomParserStream());
+  parser->SetDocument(mpFeed);
+  parser->Open();
+
+  string8_s0061_c350 url;
+  switch (mFeedType) {
+    case kCityMatchFeed: MapLookup(0x539e135, (String8*)&url); break;
+    case kRecentFeed: MapLookup(0x539e146, (String8*)&url); break;
+    case kRefillFeed: url = mStringParam; break;
+    case kSubscribeToFeed:
+      MapLookup(0x541aed9, (String8*)&url);
+      url.append(mStringParam);
+      break;
+    case kFeedLinkBased: MapLookup(0xe10f3837, (String8*)&url); break;
+    default: return false;
+  }
+
+  HTTPRequestPtr request;
+  EA::IO::IStream* const responseStream = parser.mpObject;
+  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
+    request->mpCallbacks = (const void*)kResponseCallbacks;
+    uint64_t since = 0;
+    switch (mFeedType) {
+      case kRecentFeed:
+      case kRefillFeed:
+        if (((IConfigValues*)SP::ConfigManager())->GetValue(0x685a785)) {
+          RequestTime oldest(EA::DateTime::kTimeFrameUTC);
+          oldest.Add(EA::DateTime::kParameterDayOfMonth, -((IConfigValues*)SP::ConfigManager())->GetValue(0x685a821));
+          since = oldest.mnSeconds;
+        }
+        break;
+    }
+
+    bool added = true;
+    switch (mFeedType) {
+      case kCityMatchFeed: {
+        NumberText function;
+        function.sprintf("%u", mnIntParam);
+        added = request->SetField("asset.function", function.mpBegin);
+        NumberText page;
+        page.sprintf("%u", mUnk18);
+        added = request->SetField("page", page.mpBegin) || added;
+        break;
+      }
+      case kRecentFeed: {
+        const char* const uri = mStringParam.mpBegin;
+        added = request->SetField("uri", uri);
+        if (since != 0) {
+          RequestTime time(since);
+          TimeText text;
+          text.sprintf("%04u-%02u-%02dT%02d:%02d:%02dZ", time.GetParameter(EA::DateTime::kParameterYear),
+                       time.GetParameter(EA::DateTime::kParameterMonth), time.GetParameter(EA::DateTime::kParameterDayOfMonth),
+                       time.GetParameter(EA::DateTime::kParameterHour), time.GetParameter(EA::DateTime::kParameterMinute),
+                       time.GetParameter(EA::DateTime::kParameterSecond));
+          added = request->SetField("since", text.mpBegin) || added;
+        }
+        break;
+      }
+      case kRefillFeed: {
+        PollinatorAssetDirectory* const directory = (PollinatorAssetDirectory*)((::cPollinatorDir*)Pollinator_0067cb30())->mpAssetDirectory;
+        uint64_t updated = directory->GetAuthorA(mnIntParam);
+        if (updated < since) updated = since;
+        RequestTime time(updated);
+        TimeText text;
+        text.sprintf("%04u-%02u-%02dT%02d:%02d:%02dZ", time.GetParameter(EA::DateTime::kParameterYear),
+                     time.GetParameter(EA::DateTime::kParameterMonth), time.GetParameter(EA::DateTime::kParameterDayOfMonth),
+                     time.GetParameter(EA::DateTime::kParameterHour), time.GetParameter(EA::DateTime::kParameterMinute),
+                     time.GetParameter(EA::DateTime::kParameterSecond));
+        added = request->SetField("since", text.mpBegin);
+        break;
+      }
+      case kFeedLinkBased:
+        for (uint32_t i = 0; i < mAssets.size(); ++i) {
+          const uint64_t id = mAssets[i];
+          if (id != ~(uint64_t)0 && id != 0) {
+            string8_s0061_a650 text(string8_s0061_a650::CtorSprintf(), "%I64u", id);
+            request->SetField("id", text.mpBegin);
+          }
+        }
+        break;
+    }
+    if (added) {
+      request->AddRef();
+      *ppRequest = request;
+      return true;
+    }
+  }
   return false;
 }
 }}  // namespace SP::Pollen
