@@ -1904,26 +1904,9 @@ void cTextRenderer_s007a7d50::SetColor(const float* rgb)
     this->mTextStyle->mColor |= Scale255_s007a7d50(rgb[2]);
 }
 
-// @ 0x007a8660
-bool cTextRenderer_s007a7d50::AllocDevice(void* obj)
-{
-    EnterCriticalSection(this->mCriticalSection);
-    if (*(int*)((char*)obj + 0x38) == 0) {
-        if (((ObjDevice_s007a7d50*)*(void**)((char*)obj + 0x34))->acquire_011ef750(2, 0, (char*)obj + 8)) {
-            *(void**)((char*)obj + 0x38) = *(void**)((char*)obj + 8);
-            *(void**)((char*)obj + 0x3c) = *(void**)((char*)obj + 0x14);
-            EnterCriticalSection(this->mCriticalSection);
-            LeaveCriticalSection(this->mCriticalSection);
-            return true;
-        }
-    }
-    LeaveCriticalSection(this->mCriticalSection);
-    return false;
-}
-
 // scoped critical-section guard: the ctor stores the section and enters it, the dtor leaves it.
 // Retail keeps the dtor out of line (0x00609e40) for the unwind funclet and inlines it on the
-// normal exits, which is what puts the C++ EH frame around FreeDevice.
+// normal exits, which is what puts the C++ EH frame around AllocDevice and FreeDevice.
 namespace EA { namespace Thread {
 class AutoFutex_s007a8700 {
 public:
@@ -1932,6 +1915,22 @@ public:
     ~AutoFutex_s007a8700() { LeaveCriticalSection(mpFutex); }
 };
 }}
+
+// @ 0x007a8660
+bool cTextRenderer_s007a7d50::AllocDevice(void* obj)
+{
+    EA::Thread::AutoFutex_s007a8700 lock(this->mCriticalSection);
+    if (*(int*)((char*)obj + 0x38) == 0) {
+        void** data = (void**)((char*)obj + 8);
+        if (((ObjDevice_s007a7d50*)*(void**)((char*)obj + 0x34))->acquire_011ef750(2, 0, data)) {
+            *(void**)((char*)obj + 0x38) = data[0];
+            *(void**)((char*)obj + 0x3c) = data[3];
+            EnterCriticalSection(this->mCriticalSection);
+            return true;
+        }
+    }
+    return false;
+}
 
 // @ 0x007a8700
 bool cTextRenderer_s007a7d50::FreeDevice(void* obj)
