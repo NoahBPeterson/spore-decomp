@@ -2174,6 +2174,8 @@ void __thiscall Obj500E0::F(const void* a, unsigned param2, HkObj* b)
         *(float*)((char*)this + 0x24) = v.y;
         *(float*)((char*)this + 0x28) = v.z;
         *(float*)((char*)this + 0x2c) = v.w;
+        // Retail stores the positive extents before loading the negative scale.
+        _ReadWriteBarrier();
         v.x = s * -1.0f;
         v.y = s * -1.0f;
         v.z = s * -1.0f;
