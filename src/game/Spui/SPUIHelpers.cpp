@@ -1829,59 +1829,67 @@ extern "C" void ResetWindowRotation(UIWindowInterface* w) throw(...)
 }
 
 // @ 0x008070d0
-void AnchorWindowToScreen(float* rect, UIWindowInterface* win, int flags, UIWindowInterface* other)
+void AnchorWindowToScreen(float* sanchor, UIWindowInterface* wrelWindow, int awflags, UIWindowInterface* wmoveWindow)
 {
-    float r0 = rect[0], r1 = rect[1], r2 = rect[2], r3 = rect[3];
-    const WindowAreaVec4* a = win->GetArea();
-    UIPoint size(a->z - a->x, a->w - a->y);
-    UIPoint t0, t1;
-    UIPoint p0 = *win->ToScreen(&t0, UIPoint(0.0f, 0.0f));
-    UIPoint p1 = *win->ToScreen(&t1, size);
-    float dx = 0.0f, dy = 0.0f;
-    if (flags & 0x800) {
-        dy = 0.0f;
-    } else if (flags & 0x200) {
-        dy = (r3 + r1) * 0.5f - (p1.y + p0.y) * 0.5f;
-    } else if (flags & 1) {
-        dy = r1 - p0.y;
-    } else if (flags & 2) {
-        dy = r1 - p1.y;
-    } else if (flags & 4) {
-        dy = r3 - p0.y;
-    } else if (flags & 8) {
-        dy = r3 - p1.y;
-    }
-    if (flags & 0x400) {
-        dx = 0.0f;
-    } else if (flags & 0x100) {
-        dx = (r2 + r0) * 0.5f - (p1.x + p0.x) * 0.5f;
-    } else if (flags & 0x10) {
-        dx = r0 - p0.x;
-    } else if (flags & 0x20) {
-        dx = r0 - p1.x;
-    } else if (flags & 0x40) {
-        dx = r2 - p0.x;
-    } else if (flags & 0x80) {
-        dx = r2 - p1.x;
-    }
-    UIWindowInterface* tgt = other ? other : win;
-    const WindowAreaVec4* ta = tgt->GetArea();
-    float out[4] = { ta->x + dx, ta->y + dy, ta->z + dx, ta->w + dy };
-    tgt->SetAreaRect(out);
+    EA::UTFWin::IWindow* wrel = reinterpret_cast<EA::UTFWin::IWindow*>(wrelWindow);
+    const UIRectangleF& anchor = *reinterpret_cast<const UIRectangleF*>(sanchor);
+    UIPoint wanchor_lt = anchor.TopLeft();
+    UIPoint wanchor_rb = anchor.BottomRight();
+    UIRectangleF area = reinterpret_cast<const UIRectangleF&>(wrel->GetPhysicalArea());
+    EA::Point2DT<float> wrel_rb(area.r - area.l, area.b - area.t);
+    EA::Point2DT<float> wrel_lt;
+    wrel_lt = wrel->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f));
+    wrel_rb = wrel->WindowToScreen(wrel_rb);
+    UIPoint offset(0.0f, 0.0f);
+
+    if (awflags & 0x800)
+        offset.y = 0.0f;
+    else if (awflags & 0x200)
+        offset.y = (wanchor_lt.y + wanchor_rb.y) * 0.5f - (wrel_lt.y + wrel_rb.y) * 0.5f;
+    else if (awflags & 0x1)
+        offset.y = wanchor_lt.y - wrel_lt.y;
+    else if (awflags & 0x2)
+        offset.y = wanchor_lt.y - wrel_rb.y;
+    else if (awflags & 0x4)
+        offset.y = wanchor_rb.y - wrel_lt.y;
+    else if (awflags & 0x8)
+        offset.y = wanchor_rb.y - wrel_rb.y;
+
+    if (awflags & 0x400)
+        offset.x = 0.0f;
+    else if (awflags & 0x100)
+        offset.x = (wanchor_lt.x + wanchor_rb.x) * 0.5f - (wrel_lt.x + wrel_rb.x) * 0.5f;
+    else if (awflags & 0x10)
+        offset.x = wanchor_lt.x - wrel_lt.x;
+    else if (awflags & 0x20)
+        offset.x = wanchor_lt.x - wrel_rb.x;
+    else if (awflags & 0x40)
+        offset.x = wanchor_rb.x - wrel_lt.x;
+    else if (awflags & 0x80)
+        offset.x = wanchor_rb.x - wrel_rb.x;
+
+    EA::UTFWin::IWindow* wmove = reinterpret_cast<EA::UTFWin::IWindow*>(wmoveWindow);
+    if (!wmove)
+        wmove = wrel;
+    UIRectangleF wmove_area = reinterpret_cast<const UIRectangleF&>(wmove->GetPhysicalArea());
+    wmove_area.l += offset.x;
+    wmove_area.t += offset.y;
+    wmove_area.r += offset.x;
+    wmove_area.b += offset.y;
+    wmove->SetPhysicalArea(reinterpret_cast<const EA::RectT<float>&>(wmove_area));
 }
 
-
 // @ 0x00807340
-extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface* w, UIWindowInterface* target, int flags, UIWindowInterface* other) throw(...)
+extern "C" void AnchorWindowToWindow_00807340(UIWindowInterface* wanchorWindow, UIWindowInterface* wrel, int awflags, UIWindowInterface* wmove) throw(...)
 {
-    const WindowAreaVec4* a = w->GetArea();
-    float x = a->x, z = a->z, y = a->y, h = a->w;
-    float width = z - x, height = h - y;
-    UIPoint t;
-    UIPoint p0 = *w->ToScreen(&t, UIPoint(0.0f, 0.0f));
-    UIPoint p1 = *w->ToScreen(&t, UIPoint(width, height));
-    float rect[4] = { p0.x, p0.y, p1.x, p1.y };
-    AnchorWindowToScreen(rect, target, flags, other);
+    EA::UTFWin::IWindow* wanchor = reinterpret_cast<EA::UTFWin::IWindow*>(wanchorWindow);
+    UIRectangleF area = reinterpret_cast<const UIRectangleF&>(wanchor->GetPhysicalArea());
+    EA::Point2DT<float> wanchor_rb(area.r - area.l, area.b - area.t);
+    EA::Point2DT<float> wanchor_lt;
+    wanchor_lt = wanchor->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f));
+    wanchor_rb = wanchor->WindowToScreen(wanchor_rb);
+    UIRectangleF sanchor(wanchor_lt.x, wanchor_lt.y, wanchor_rb.x, wanchor_rb.y);
+    AnchorWindowToScreen(&sanchor.l, wrel, awflags, wmove);
 }
 
 // @ 0x00807430
