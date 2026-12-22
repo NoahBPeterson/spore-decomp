@@ -3187,15 +3187,28 @@ void cSimulatorUniverse_s0101_37b0::UpdateAwareness(u32 elapsedLo, u32 elapsedHi
   }
 }
 
+// eastl::allocate_memory: an alignment above 8 goes to the aligned allocator
+static __forceinline void* AllocateVectorMemory(u32 size, u32 alignment, u32 alignmentOffset)
+{
+  const char* const file =
+      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+  if (alignment <= 8)
+    return operator new[](size, "Simulator", 0, 0, file, 0xd1);
+  return operator new[](size, alignment, alignmentOffset, "Simulator", 0, 0, file, 0xd1);
+}
 // eastl::vector<unsigned int> of n zeros, as retail inlines it
-struct WeightList : eastl::VectorBase<u32, eastl::sp_vector_allocator> {
-  static __forceinline u32* Allocate(int n)
-  {
-    return n ? (u32*)operator new[](n * sizeof(u32), "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1) : 0;
-  }
-  explicit WeightList(int n)
+struct WeightList {
+  struct allocator_type {                // eastl::sp_vector_allocator: never written, and a copy copies nothing
+    u32 mUnused[2];
+    allocator_type() {}
+    allocator_type(const allocator_type&) {}
+  };
+  u32* mpBegin;                          // 0x00
+  u32* mpEnd;                            // 0x04
+  u32* mpCapacity;                       // 0x08
+  allocator_type mAllocator;             // 0x0c
+  static __forceinline u32* Allocate(int n) { return n ? (u32*)AllocateVectorMemory(n * sizeof(u32), 4, 0) : 0; }
+  __forceinline explicit WeightList(int n, const allocator_type& allocator = allocator_type()) : mAllocator(allocator)
   {
     mpBegin = Allocate(n);
     mpCapacity = mpBegin + n;
@@ -3203,7 +3216,7 @@ struct WeightList : eastl::VectorBase<u32, eastl::sp_vector_allocator> {
     for (u32* p = mpBegin; n > 0; --n)
       *p++ = 0;
   }
-  ~WeightList()
+  __forceinline ~WeightList()
   {
     if (mpBegin && mpBegin[-1])
       operator delete[](mpBegin);

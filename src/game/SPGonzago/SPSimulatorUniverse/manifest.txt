@@ -70,3 +70,4 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@GrobWarAttackEvent@@QAEM_K@Z  01011030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetSortedBioSpherePlanetList@@YAXAAU?$RefVector@VcPlanetRecord@SP@@@@@Z  010146c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@BiosphereCollapse@@UAEHPAVcPlanetRecord@SP@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01014870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?StartEventForCheat@cSimulatorUniverse_s0101_37b0@@QAE_NI@Z  01013d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
