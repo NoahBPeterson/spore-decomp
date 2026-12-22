@@ -3110,9 +3110,67 @@ void cConfigManager::PopulateScreenResolutionOptions()
     externalSettings.resize(propertySettings.size());
 }
 
+// Group ID of an option setting's property list; mExternal counts the lists that depend on other property lists
+union OptionSettingGroup {
+    uint32_t mGroup;
+    struct {
+        uint32_t mSetting : 8;
+        uint32_t mBase : 16;
+        uint32_t mExternal : 5;
+        uint32_t mArea : 3;
+    };
+    OptionSettingGroup() : mGroup(0x40470100) {}
+};
+
 // @ 0x007cd340
 void cConfigManager::LoadOptionSetup()
-{}
+{
+    const Key masterKey(0, 0xb1b104, 0x40470000);
+    EA::ResourceMan::Database* const database = SP::ResourceManager()->FindDatabase(masterKey);
+    if (!database || database->GetDatabaseType() == 0x34728492)
+        return;
+
+    IPropertyManager* const propManager = GetPropertyManager();
+    RefPtr<PropList> masterPropList;
+    int numIDs;
+    unsigned int* ids;
+    unsigned int* startSettings;
+    unsigned int* endSettings;
+    if (!propManager->GetPropertyList(masterKey.mInstance, masterKey.mGroup, masterPropList.AsPointer())
+        || !SP::GetPropertyAsUint32Array(reinterpret_cast<cPropertyList*>(masterPropList.mpObject), 0x5daafff, &numIDs, &ids)
+        || !SP::GetPropertyAsUint32Array(reinterpret_cast<cPropertyList*>(masterPropList.mpObject), 0x5dab000, &numIDs, &startSettings)
+        || !SP::GetPropertyAsUint32Array(reinterpret_cast<cPropertyList*>(masterPropList.mpObject), 0x5dab001, &numIDs, &endSettings))
+        return;
+    for (int i = 0; i < numIDs; i++) {
+        if (ids[i] == 0x46170a2 || ids[i] == 0x46170a1)
+            continue;
+        mState.Options().push_back();
+        mState.Options().back().mID = ids[i];
+        Key propKey(ids[i], 0, 0);
+        RefPtr<PropList> propList;
+        mState.Options().back().mPropertySettings.resize(endSettings[i]);
+        mState.Options().back().mExternalSettings.resize(endSettings[i]);
+        for (unsigned int setting = startSettings[i]; setting < endSettings[i]; setting++) {
+            OptionSettingGroup settingGroup;
+            settingGroup.mSetting = setting;
+            if (propManager->GetPropertyList(propKey.mInstance, settingGroup.mGroup, propList.AsPointer()))
+                mState.Options().back().mPropertySettings.mpBegin[setting] = propList;
+            for (int external = 1;; external++) {
+                OptionSettingGroup externalGroup;
+                externalGroup.mExternal = external;
+                propKey.mGroup = (externalGroup.mGroup & 0xffffff00) | (setting & 0xff);
+                if (!propManager->GetPropertyList(propKey.mInstance, propKey.mGroup, propList.AsPointer()))
+                    break;
+                Key targetKey;
+                if (SP::GetPropertyAsKey(reinterpret_cast<cPropertyList*>(propList.mpObject), 0x5daaffe, &targetKey)) {
+                    const uint64_t propListID = ((uint64_t)targetKey.mGroup << 32) | targetKey.mInstance;
+                    PropMap& externalSettings = mState.Options().back().mExternalSettings.mpBegin[setting];
+                    externalSettings[propListID] = propList;
+                }
+            }
+        }
+    }
+}
 
 // @ 0x007cd6d0
 void cConfigManagerInitialize(void*)
