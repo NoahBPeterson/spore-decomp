@@ -62,9 +62,7 @@ extern "C" const float DAT_01485720;       // 0x01485720
 extern const float g_13ef61c;       // 0x013ef61c
 extern const float g_13eb1bc;       // 0x013eb1bc
 extern "C" const float k1488874;       // 0x01488874
-extern const float g_140e968;       // 0x0140e968
 extern "C" float g_FovToTan;             // 0x0153a108  pi (writable in retail)
-extern const float DAT_01471064;       // 0x01471064
 float g_140e8f8 = 1.5f;             // 0x0140e8f8
 
 extern unsigned int g_stageFlags;   // 0x016fa3a8
@@ -1306,42 +1304,28 @@ void __cdecl FUN_0077fbb0()
 // @ 0x0077fde0
 void __cdecl FUN_0077fde0()
 {
-    ShadowGraphicsMgr* mgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-    RasterRef* ref = mgr->create((unsigned int)g_1633c90, (unsigned int)g_Unk153a2e8,
-                                 0x40, 1, 1, 8, 0x15, 0);
-
-    if (ref)
-        _InterlockedIncrement(&ref->mRefCount);
-
-    if ((ref->mFlags & 1u) == 0) {
-        ShadowGraphicsMgr* releaseMgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-        releaseMgr->release(ref);
-    }
+    RasterReference texture(((ShadowGraphicsMgr*)FUN_0067dd60())->create((unsigned int)g_1633c90, (unsigned int)g_Unk153a2e8,
+                                                                         0x40, 1, 1, 8, 0x15, 0));
+    if (!texture->IsManaged())
+        ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
 
     Raster::Locked locked;
-    if (ref->mRaster->Lock(2, 0, locked)) {
-        unsigned int* row = (unsigned int*)locked.pixelData;
-        for (int i = 0; i < 0x40; ++i) {
-            float t = ((float)i + DAT_01471064) * g_140e968;
-            float c[4];
-            c[0] = t;
-            c[1] = t * t;
-            c[2] = t * t * t;
-            c[3] = t * t * t * t;
-            row[i] = SP::ColorRGBAToU32(c);
+    if (texture->GetRaster()->Lock(2, 0, locked)) {
+        unsigned int* const row = (unsigned int*)locked.pixelData;
+        for (unsigned int i = 0; i < 0x40; ++i) {
+            const float t = ((float)(int)i + 0.5f) * 0.015625f;
+            float powers[4];
+            powers[0] = t;
+            powers[1] = t * t;
+            powers[2] = t * t * t;
+            powers[3] = t * t * t * t;
+            row[i] = SP::ColorRGBAToU32(powers);
         }
-
-        if ((ref->mFlags & 1u) == 0) {
-            ShadowGraphicsMgr* releaseMgr = (ShadowGraphicsMgr*)FUN_0067dd60();
-            releaseMgr->release(ref);
-        }
-        ref->mRaster->Unlock(locked);
+        if (!texture->IsManaged())
+            ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
+        texture->GetRaster()->Unlock(locked);
     }
-
-    _InterlockedIncrement(&ref->mRefCount);
-    _InterlockedDecrement(&ref->mRefCount);
-    if (ref->mRefCount < 1)
-        _InterlockedIncrement(&ref->mRefCount);
+    texture->AddRef();
 }
 
 // @ 0x0077ff30
