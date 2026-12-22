@@ -6213,25 +6213,36 @@ void __cdecl FUN_00c06630(P* base, P* first, P* last, P key)
 // @ 0x00c066a0
 void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
 {
-    int tmpHead = 0, tmpTail = 0;
-    char allocTmp[12];
+    struct Slot { int payload[3]; int head, tail; };
     int slotAddr = *(int*)(c + 0x18);
-    if (slotAddr + 0x14 == *(int*)(c + 0x20)) {
-        tmpHead = 0; tmpTail = 0;
-        ((NodePool*)c)->AllocChunk(allocTmp);
-    } else {
+    if (slotAddr + 0x14 != *(int*)(c + 0x20)) {
         *(int*)(c + 0x18) = slotAddr + 0x14;
         if (slotAddr != 0) { *(int*)(slotAddr + 0xc) = 0; *(int*)(slotAddr + 0x10) = 0; }
+    } else {
+        Slot tmp;
+        tmp.head = 0;
+        tmp.tail = 0;
+        ((NodePool*)c)->AllocChunk(&tmp);
     }
     slotAddr = *(int*)(c + 0x18);
-    if (slotAddr == *(int*)(c + 0x1c)) slotAddr = *(int*)(*(int*)(c + 0x24) - 4) + 0xa0;
+    struct Position { int current, first, limit; int* block; };
+    Position end;
+    end.current = slotAddr;
+    end.first = *(int*)(c + 0x1c);
+    end.block = *(int**)(c + 0x24);
+    if (end.current == end.first) {
+        --end.block;
+        end.first = *end.block;
+        end.current = end.first + 0xa0;
+    }
+    slotAddr = end.current;
     void* old = *(void**)(slotAddr - 8);
+    char* r = (char*)(slotAddr - 0x14);
     if (value != old) {
         if (value) ((VObj*)value)->v0();
-        *(void**)(slotAddr - 8) = value;
+        *(void**)(r + 0xc) = value;
         if (old) ((VObj*)old)->v1();
     }
-    char* r = (char*)(slotAddr - 0x14);
     *(float*)r = f;
     r[4] = b1;
     r[5] = b2;
@@ -9576,19 +9587,21 @@ uint32_t Simulator_cCreatureBase::FindFirstEmpty()
 // @ 0x00c0f6b0
 uint32_t Simulator_cCreatureBase::FindRandomEmpty()
 {
+    uint32_t result = 0xffffffff;
     int nValid = CountValid();
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
-    int nEmpty = nCount - nValid;
-    uint32_t nPick = RandomGet().RandomUint32Uniform(nEmpty);
-    int nSeen = 0;
-    for (int i = 0; i < nCount; ++i) {
-        if (mpSlotsBegin[i].mpCombatant == nullptr && mpSlotsBegin[i].mSecondaryKey == 0) {
-            if (nSeen == (int)nPick)
-                return (uint32_t)i;
+    uint32_t nPick = GRAND->RandomUint32Uniform((mpSlotsEnd - mpSlotsBegin) - nValid);
+    uint32_t nSeen = 0;
+    uint32_t i = 0;
+    uint32_t count = mpSlotsEnd - mpSlotsBegin;
+    for (; i < count; ++i) {
+        _ReadWriteBarrier();
+        if (IsSlotEmpty(i)) {
+            if (nSeen == nPick)
+                { result = i; break; }
             ++nSeen;
         }
     }
-    return 0xffffffff;
+    return result;
 }
 
 // @ 0x00c0f780

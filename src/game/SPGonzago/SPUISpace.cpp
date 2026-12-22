@@ -9717,28 +9717,29 @@ int FUN_0106b860(void* res)
         void* t = out; out = 0;
         ((VFn_v)VSLOT(t, 4))(t);
     }
-    ((VFn_vpp4)VSLOT(mgr, 0x0c))(mgr, &desc, (void*)&out, 0, 0, 0);
+    typedef void (__thiscall *GetResource)(void*, ResourceDesc*, void**, int, int, int, int);
+    ((GetResource)VSLOT(mgr, 0x0c))(mgr, &desc, &out, 0, 0, 0, 0);
 
     if (out != 0) {
         void* list = ((VFn_pi)VSLOT(out, 0x0c))(out, 0xe742574a);
         if (list != 0) {
             ResourceList* rl = (ResourceList*)list;
-            int n = (int)(rl->mEnd - rl->mBegin) / 0x38;
+            struct Entry { uint8_t data[0x38]; };
+            int n = int((Entry*)rl->mEnd - (Entry*)rl->mBegin);
             int empty = 0;
             if (n > 0) {
-                uint8_t* p = rl->mBegin + 0x20;
+                uint8_t* p = *(uint8_t* volatile*)&rl->mBegin + 0x20;
                 do {
                     if (*p == 0)
                         ++empty;
                     p += 0x38;
                 } while (--n);
-                if (empty < count)
-                    count = empty;
             }
+            if (empty < count)
+                count = empty;
         }
         if (out != 0) {
-            void* t = out; out = 0;
-            ((VFn_v)VSLOT(t, 4))(t);
+            ((VFn_v)VSLOT(out, 4))(out);
         }
     }
     return count;
