@@ -523,8 +523,21 @@ virtual void v20();
 virtual void v24();
 virtual void v28();
     virtual const Vec3* GetPosition();          // +0x2c
+virtual void v30();
+virtual void v34();
+virtual void v38();
+virtual void v3c();
+virtual void v40();
+virtual void v44();
+virtual void v48();
+virtual void v4c();
+virtual void v50();
+virtual void v54();
+virtual void v58();
+    virtual Vec3 GetDirection();                // +0x5c
 };
 }
+struct GuardVector;
 namespace SP {
 class cHerd_s00c6_b660
 {
@@ -532,7 +545,7 @@ class cHerd_s00c6_b660
     cHerd_s00c6_b660();                             // 0x00c6c110
     ~cHerd_s00c6_b660();                            // 0x00c6bde0
     // 0x00c6b660
-    float* GuardLocation(Vec3* out, int index);  // 0x00c6b660 (SP::cHerd::GuardLocation)
+    GuardVector GuardLocation(int index);  // 0x00c6b660 (SP::cHerd::GuardLocation)
     // 0x00c6b8e0
     int ClaimEmptyGuardLocation(float unused, Vec3* out);
     // 0x00c6ba20
@@ -625,86 +638,80 @@ extern float gAngleStep;             // 0x01693eac  2*pi / segment (runtime-init
 extern float gSurfaceUpSeed[3];      // 0x01693ea0.. (runtime-init)
 extern float gHalfF;                 // 0x01471064  0.5f
 float __cdecl FUN_00572a10(float lo, float hi);                 // 0x00572a10 RandomFloatRange
-void* __cdecl FUN_0059aed0(void* out, const void* a, const void* b); // 0x0059aed0 mat3*vec3
+struct GuardNest {
+    char pad000[0x34];
+    SP::ISpatial_s00c6_b660 mSpatial;                               // +0x34
+};
+struct GuardVector {
+    float x, y, z;
+    GuardVector() {}
+    GuardVector(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    GuardVector(const GuardVector& v) { x = v.x; y = v.y; z = v.z; }
+    GuardVector& operator=(const GuardVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    GuardVector& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+inline GuardVector GuardScaled(const GuardVector& v, const float& s) { return GuardVector(v.x * s, v.y * s, v.z * s); }
+inline GuardVector GuardSum(const GuardVector& a, const GuardVector& b) { return GuardVector(a.x + b.x, b.y + a.y, b.z + a.z); }
+inline float GuardLength(const GuardVector& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline GuardVector GuardNormalized(const GuardVector& v) { return GuardScaled(v, 1.0f / GuardLength(v)); }
+inline void GuardSinCos(float angle, float& s, float& c)
+{
+    s = (float)sin(angle);
+    c = (float)cos(angle);
+}
+struct GuardQuaternion {
+    float x, y, z, w;
+    GuardQuaternion() {}
+    GuardQuaternion(const GuardVector& unit, float angle)
+    {
+        float s, c;
+        GuardSinCos(angle * gHalf, s, c);
+        GuardVector v(unit);
+        v *= s;
+        x = v.x;
+        y = v.y;
+        z = v.z;
+        w = c;
+    }
+};
+GuardVector __cdecl FUN_0059aed0(const GuardVector& v, const GuardQuaternion& rotation); // 0x0059aed0 rotates v
 struct PlanetM_c6b660 {
-    void* __thiscall FUN_00b7f190(void* out, const void* pos);  // 0x00b7f190 ret 8
-    void* __thiscall FUN_00b815a0(void* out, const void* dir);  // 0x00b815a0 ret 8
+    GuardQuaternion __thiscall FUN_00b7f190(const GuardVector& position);  // 0x00b7f190 orientation on the surface
+    GuardVector __thiscall FUN_00b815a0(const GuardVector& position);      // 0x00b815a0 position on the surface
 };
 
-// @ 0x00c6b660
-float* SP::cHerd_s00c6_b660::GuardLocation(SP::Vec3* out, int index)
+inline SP::ISpatial_s00c6_b660* GuardSpatial(SP::cHerd_s00c6_b660* herd) { return &((GuardNest*)herd->mpNest)->mSpatial; }
+inline const GuardVector* GuardAnchor(SP::cHerd_s00c6_b660* herd)
 {
-    if (index == 0) {
-        const SP::Vec3* src;
-        if (mpNest)
-            src = NestSpatial()->GetPosition();
-        else
-            src = OwnPosition();
-        out->x = src->x;
-        out->y = src->y;
-        out->z = src->z;
-        return (float*)out;
-    }
+    GuardNest* const nest = (GuardNest*)herd->mpNest;
+    if (nest)
+        return (const GuardVector*)nest->mSpatial.GetPosition();
+    return (const GuardVector*)&herd->mInitialPosition;
+}
+// @ 0x00c6b660
+GuardVector SP::cHerd_s00c6_b660::GuardLocation(int index)
+{
+    if (index == 0)
+        return *GuardAnchor(this);
 
-    float radius = FUN_00572a10(mGuardMinRadius, mGuardMaxRadius);
-    float span = (float)(index - 1) * gAngleStep;
+    const float low = mGuardMinRadius, high = mGuardMaxRadius;
+    const float radius = FUN_00572a10(low, high);
+    const float angle = (float)(index - 1) * gAngleStep / (float)(mNumGuardsPerLocation - 1);
+    const GuardQuaternion turn(GuardNormalized(*GuardAnchor(this)), angle);
 
-    const SP::Vec3* base;
+    GuardVector offset;
     if (mpNest)
-        base = NestSpatial()->GetPosition();
-    else
-        base = OwnPosition();
-
-    float bx = base->x, by = base->y, bz = base->z;
-    float inv = 1.0f / (float)sqrt(bx * bx + by * by + bz * bz);
-    float ang = (span / (float)(mNumGuardsPerLocation - 1)) * gHalfF;
-    float s = (float)sin(ang);
-    float c = (float)cos(ang);
-
-    SP::Vec3 ring;
-    ring.x = bx * inv * s;
-    ring.y = by * inv * s;
-    ring.z = bz * inv * s;
-
-    SP::Vec3 dir;
-    if (mpNest) {
-        void* q = (*(void*(__thiscall**)(ISpatial_s00c6_b660*, void*, const SP::Vec3*))
-                   (*(void***)NestSpatial() + 0x5c / 4))(NestSpatial(), &dir, &ring);
-        (void)q;
-        FUN_0059aed0(&dir, &dir, &dir);   // placeholder: see note below
-    } else {
-        char orient[0x30];
-        void* pm = PlanetModel();
-        ((PlanetM_c6b660*)pm)->FUN_00b7f190(orient, base);
-        FUN_0059aed0(&ring, gSurfaceUpSeed, orient);
-        SP::Vec3 scratch;
-        scratch.x = ring.x; scratch.y = ring.y; scratch.z = ring.z;
-        SP::Vec3 unit;
-        unit.x = bx * inv * c;
-        unit.y = by * inv * c;
-        unit.z = bz * inv * c;
-        FUN_0059aed0(&dir, &scratch, &unit);
+        offset = FUN_0059aed0((const GuardVector&)GuardSpatial(this)->GetDirection(), turn);
+    else {
+        const GuardQuaternion orientation = ((PlanetM_c6b660*)PlanetModel())->FUN_00b7f190(*GuardAnchor(this));
+        GuardVector direction;
+        direction = FUN_0059aed0(*(const GuardVector*)gSurfaceUpSeed, orientation);
+        offset = FUN_0059aed0(direction, turn);
     }
-    (void)ang; (void)s; (void)c;
+    offset *= radius;
 
-    const SP::Vec3* anchor;
-    if (mpNest)
-        anchor = NestSpatial()->GetPosition();
-    else
-        anchor = OwnPosition();
-
-    SP::Vec3 world;
-    world.x = anchor->x + dir.x * radius;
-    world.y = anchor->y + dir.y * radius;
-    world.z = anchor->z + dir.z * radius;
-
-    SP::Vec3 result;
-    void* pm2 = PlanetModel();
-    ((PlanetM_c6b660*)pm2)->FUN_00b815a0(&result, &world);
-    out->x = result.x;
-    out->y = result.y;
-    out->z = result.z;
-    return (float*)out;
+    const GuardVector location = ((PlanetM_c6b660*)PlanetModel())->FUN_00b815a0(GuardSum(offset, *GuardAnchor(this)));
+    return location;
 }
 
 // @ 0x00c6b8e0
@@ -720,8 +727,7 @@ int SP::cHerd_s00c6_b660::ClaimEmptyGuardLocation(float unused, SP::Vec3* out)
         if (mLocationStatusBegin[i] != 0)
             continue;
 
-        SP::Vec3 loc;
-        GuardLocation(&loc, i);
+        const GuardVector loc = GuardLocation(i);
 
         int* slot = &mValidLocationsBegin[i];
         if (*slot == 1) {
