@@ -84,10 +84,10 @@ namespace Eapd {
 extern t_class* gpMenuClass;             // 0x01675834
 }
 namespace Eapd {
-EA::Audio::Eapd::t_class* gpTableClass;            // 0x01675838
+EA::Audio::Eapd::t_class* gpRandWeightedClass;     // 0x01675838
 }
 namespace Eapd {
-EA::Audio::Eapd::t_class* gpRandWeightedClass;     // 0x0167583c
+EA::Audio::Eapd::t_class* gpTableClass;            // 0x0167583c
 }
 namespace Eapd {
 extern t_symbol gEmptySymbol;            // 0x0167589c
@@ -177,7 +177,8 @@ namespace Eapd {
 void  menu_clear(TX* x);                                              // 0x00a61b50
 }
 namespace Eapd {
-void* table_new(void* a, void* b, int argc, t_atom* argv);            // 0x00a61c20
+struct t_menuatom;
+void* table_new(t_symbol s, int argc, t_menuatom* argv);            // 0x00a61c20
 }
 namespace Eapd {
 void  table_free(void* x);                                            // 0x00a61e50
@@ -1097,82 +1098,62 @@ void menu_clear(TX* x)
 
 // @ 0x00a61c20
 namespace Eapd {
-void* table_new(void* a1, void* a2, int argc, t_atom* argv)
+struct t_table {
+    char        pad00[0x28];
+    t_symbol    x_name;           // +0x28
+    int         x_size;           // +0x30
+    int         x_maxsize;        // +0x34
+    t_menuatom* x_atoms;          // +0x38
+    EA::Random::RandomLinearCongruential x_random;      // +0x3c: only a weighted random table has it
+};
+
+static __forceinline void Unbind(void* x, t_symbol s) { sys_vgui_00a671b0((uint)x, s.mHash, (uint)s.mpName); }
+
+// A named table of atoms, all 0 at first; also answers to the shared table symbol
+void* table_new(t_symbol s, int argc, t_menuatom* argv)
 {
-    if (argc > 3)
-        return 0;
-    bool randW = (a1 == (void*)sRandWeighted.mHash);
-    t_symbol sym7 = gEmptySymbol;
-    int val1 = 1;
-    int val2 = 1;
-    t_symbol symC = gEmptySymbol;
-    if (argc > 0) {
-        if (*(int*)argv == 2) {
-            sym7 = *(t_symbol*)((char*)argv + 8);
-            symC = *(t_symbol*)((char*)argv + 4);
+    t_table* x = 0;
+    if (argc <= 3) {
+        const bool bWeighted = s.mHash == sRandWeighted.mHash;
+        t_symbol name = gEmptySymbol;
+        int size = 1, maxsize = 1, i = 0;
+        // optional arguments: a name, the size, and the maximum size (the size if missing)
+        if (i < argc && argv[i].a_type == 2)
+            name = *(const t_symbol*)&argv[i++].a_float;
+        if (i < argc && argv[i].a_type == 1) {
+            const float f = argv[i++].a_float;
+            size = maxsize = (int)(f < kfOne ? kfOne : f);
         }
-        int k = (*(int*)argv == 2) ? 1 : 0;
-        if (k < argc) {
-            int* e = (int*)((char*)argv + k * 0xc);
-            if (*e == 1) {
-                float f = *(float*)((char*)argv + k * 0xc + 4);
-                k++;
-                if (f < kfOne)
-                    f = kfOne;
-                val1 = (int)f;
-            }
-            if (k < argc) {
-                e = (int*)((char*)argv + k * 0xc);
-                if (*e == 1) {
-                    float f = *(float*)((char*)argv + k * 0xc + 4);
-                    k++;
-                    if (f < kfOne)
-                        f = kfOne;
-                    val2 = (int)f;
+        if (i < argc && argv[i].a_type == 1) {
+            const float f = argv[i++].a_float;
+            maxsize = (int)(f < kfOne ? kfOne : f);
+        }
+        if (i >= argc && (gEmptySymbol.mHash == name.mHash || !EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&name, gpTableClass)) && size <= maxsize) {
+            t_menuatom* atoms = (t_menuatom*)EA::Audio::Eapd::getbytes(maxsize * sizeof(t_menuatom), "EAPd/t_table_atoms");
+            if (atoms) {
+                for (int k = 0; k < maxsize; k++) {
+                    atoms[k].a_type = 1;
+                    atoms[k].a_float = 0;
                 }
-                if (k < argc)
-                    return 0;
+                x = (t_table*)(bWeighted ? EA::Audio::Eapd::pd_new(gpRandWeightedClass) : EA::Audio::Eapd::pd_new(gpTableClass));
+                if (x && outlet_new(x, gFloatSymbol)) {
+                    x->x_name = name;
+                    x->x_size = size;
+                    x->x_maxsize = maxsize;
+                    x->x_atoms = atoms;
+                    if (bWeighted)
+                        x->x_random.SetSeed(GetRandomSeed());
+                    if (gEmptySymbol.mHash != x->x_name.mHash)
+                        pd_bind(x, x->x_name);
+                    void* pThing = EapdBindRemove(sHashA);
+                    if (pThing)
+                        Unbind(pThing, sHashA);
+                    pd_bind(x, sHashA);
+                } else
+                    EA::Audio::Eapd::freebytes(atoms, maxsize * 4);
             }
         }
     }
-    if (sym7.mHash != gEmptySymbol.mHash) {
-        if (EA::Audio::Eapd::pd_findbyclass(*(EA::Audio::Eapd::t_symbol*)&sym7, gpTableClass) != 0)
-            return 0;
-    }
-    if (val1 > val2)
-        return 0;
-    void* buf = EA::Audio::Eapd::getbytes(val2 * 0xc, "EAPd/t_table_atoms");
-    if (buf == 0)
-        return 0;
-    char* p = (char*)buf;
-    for (int i = val2; i > 0; i--) {
-        *(int*)p = 1;
-        *(float*)(p + 4) = 0.0f;
-        p += 0xc;
-    }
-    EA::Audio::Eapd::t_class* cls = randW ? gpRandWeightedClass : gpTableClass;
-    TX* x = (TX*)EA::Audio::Eapd::pd_new(cls);
-    if (x == 0) {
-        EA::Audio::Eapd::freebytes(buf, val2 * 4);
-        return x;
-    }
-    if (outlet_new(x, gFloatSymbol) == 0) {
-        EA::Audio::Eapd::freebytes(buf, val2 * 4);
-        return x;
-    }
-    *(t_symbol*)((char*)x + 0x28) = sym7;
-    *(t_symbol*)((char*)x + 0x2c) = symC;
-    *(int*)((char*)x + 0x30) = val1;
-    *(int*)((char*)x + 0x34) = val2;
-    *(void**)((char*)x + 0x38) = buf;
-    if (randW)
-        ((EA::Random::RandomLinearCongruential*)((char*)x + 0x3c))->SetSeed(GetRandomSeed());
-    if (sym7.mHash != gEmptySymbol.mHash)
-        pd_bind(x, *(t_symbol*)((char*)x + 0x28));
-    void* r = EapdBindRemove(sHashA);
-    if (r != 0)
-        sys_vgui_00a671b0((uint)r, sHashA.mHash, (uint)sHashA.mpName);
-    pd_bind(x, sHashA);
     return x;
 }
 }  // namespace Eapd
