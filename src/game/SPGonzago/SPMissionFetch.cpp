@@ -323,8 +323,8 @@ public:
     VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11) VSLOT(12) VSLOT(13) VSLOT(14)
     VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20) VSLOT(21)
     VSLOT(22) VSLOT(23) VSLOT(24) VSLOT(25) VSLOT(26) VSLOT(27) VSLOT(28)
-    VSLOT(29) VSLOT(30)
-    virtual void AddItem(cInventoryItem* pItem, int32_t nCount, int32_t nFlags); // +0x80
+    VSLOT(29) VSLOT(30) VSLOT(31)
+    virtual void AddItem(SP::cSPSpaceInventoryItem* pItem, int32_t nCount, bool bNotify); // +0x80
 };
 struct cSPPlayerInventory : cInventory { };
 class cCommManager_s00c5_3180 {
@@ -1309,93 +1309,81 @@ int32_t cSPMissionFetch_s00c5_3180::Update(int32_t nDelta)
 }
 
 // @ 0x00c532d0
-void cSPMissionFetch_s00c5_3180::Fulfill()
+void SP::cSPMissionFetch::Fulfill()
 {
     cSPMission::Fulfill();
 
     switch (mTypeOfFetch) {
-    case 0x6d5c48c: {
-        void* pManager = ::SP::PlantSpeciesManager();
-        cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&mFetchPlantSpeciesKey));
-        if (pProfile == 0)
-            break;
-        cInventoryItem* pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
-        SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
-        if (pItem != 0)
-            pItem->Release();
+    case kFetchCommodity:
+        ((cSpaceTrading*)SpaceTrading())->AddCommodityToInventory(mFetchCommodityKey, 1);
         break;
-    }
-    case 0xbfb44ccc:
-        AddCommodityToInventory(&mFetchCommodityKey, 1);
-        break;
-    case 0xfb3b1635:
-    case 0x2dc69129:
-    case 0x3e994b2b:
-    case 0x69412983: {
-        cSpeciesManager* pManager = AnimalSpeciesManager(&mFetchAnimalSpeciesKey);
-        cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&mFetchAnimalSpeciesKey));
-        if (pProfile != 0) {
-            cInventoryItem* pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
-            SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
-            if (pItem != 0)
-                pItem->Release();
-        }
-        if (mFetchPlantSpeciesKey.mInstance != EmptyKey()->mInstance
-            || mFetchPlantSpeciesKey.mType != EmptyKey()->mType
-            || mFetchPlantSpeciesKey.mGroup != EmptyKey()->mGroup) {
-            void* pPlantManager = ::SP::PlantSpeciesManager();
-            cSpeciesProfile* pPlant = ((cSpeciesProfile*)((S*)pPlantManager)->FUN_00b90410(&mFetchPlantSpeciesKey));
-            if (pPlant != 0) {
-                cInventoryItem* pItem = pPlant->MakeInventoryItem(ReleaseRefMember(0));
-                SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
-                if (pItem != 0)
-                    pItem->Release();
-            }
+    case kFetchPlant: {
+        const cSPPlantCargoInfo* pPlant = GetPlantInfo(mFetchPlantSpeciesKey);
+        if (pPlant) {
+            cInventoryItemRef pInventoryItem;
+            pPlant->Clone(pInventoryItem.AsPPTypeParam());
+            SpaceGameGet()->GetPlayerInventory()->AddItem(pInventoryItem, 0, true);
         }
         break;
     }
-    case 0x19ec2c8b: {
-        Key key = mFetchArtifactCargoItemID;
-        cInventoryItem* pItem = CreateMultiDeliveryObject(&key);
-        if (pItem != 0) {
-            SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
-            pItem->Release();
-        }
+    case kFetchArtifact: {
+        cInventoryItemRef pInventoryItem;
+        CreateCargoItem(&pInventoryItem.mpObject, mFetchArtifactCargoItemID);
+        if (pInventoryItem)
+            SpaceGameGet()->GetPlayerInventory()->AddItem(pInventoryItem, 0, true);
         break;
     }
-    case 0x23da98ff: {
-        uint32_t nCount = (uint32_t)(mSamplerPlate.mpEnd - mSamplerPlate.mpBegin);
-        for (uint32_t i = 0; i < nCount; ++i) {
-            cFetchSample* pSample = &mSamplerPlate.mpBegin[i];
-            cInventoryItem* pItem = 0;
-            if (pSample->mIsAnimal) {
-                pItem = MakeInventoryItemFromKey(&pSample->mSpeciesKey);
+    case kFetchSample: {
+        const int nSamples = mSamplerPlate.mpEnd - mSamplerPlate.mpBegin;
+        for (int i = 0; i < nSamples; ++i) {
+            const cFetchSample& sample = mSamplerPlate.mpBegin[i];
+            if (sample.mIsAnimal) {
+                cInventoryItemRef pInventoryItem;
+                ((cSPAnimalSpeciesManager*)AnimalSpeciesManager())->MakeInventoryItemFromSpecies(&pInventoryItem.mpObject, (const EA::ResourceMan::Key&)sample.mSpeciesKey, 1, 0);
+                SpaceGameGet()->GetPlayerInventory()->AddItem(pInventoryItem, 0, true);
             } else {
-                void* pManager = ::SP::PlantSpeciesManager();
-                cSpeciesProfile* pProfile = ((cSpeciesProfile*)((S*)pManager)->FUN_00b90410(&pSample->mSpeciesKey));
-                if (pProfile != 0)
-                    pItem = pProfile->MakeInventoryItem(ReleaseRefMember(0));
-            }
-            if (pItem != 0) {
-                SpaceGameGet()->GetPlayerInventory()->AddItem(pItem, 0, 1);
-                pItem->Release();
+                const cSPPlantCargoInfo* pPlant = GetPlantInfo((const EA::ResourceMan::Key&)sample.mSpeciesKey);
+                if (pPlant) {
+                    cInventoryItemRef pInventoryItem;
+                    pPlant->Clone(pInventoryItem.AsPPTypeParam());
+                    SpaceGameGet()->GetPlayerInventory()->AddItem(pInventoryItem, 0, true);
+                }
             }
         }
         break;
     }
-    case 0x7ecbe6f5: {
-        Key key;
-        key.mInstance = 0x1344c7ff;
-        key.mType = 0;
-        key.mGroup = 0;
-        AddCommodityToInventory(&key, 1);
+    case kFetchAnimal:
+    case kFetchTribeCitizen:
+    case kFetchCivCitizen:
+    case kFetchEmpireCitizen: {
+        cInventoryItemRef pInventoryItem;
+        ((cSPAnimalSpeciesManager*)AnimalSpeciesManager())->MakeInventoryItemFromSpecies(&pInventoryItem.mpObject, mFetchAnimalSpeciesKey, 1, 1);
+        SpaceGameGet()->GetPlayerInventory()->AddItem(pInventoryItem, 0, true);
         break;
     }
-    default:
+    case kFetchPlantOrAnimal:
+        if (mFetchPlantSpeciesKey != kInvalidItemID) {
+            const cSPPlantCargoInfo* pPlant = GetPlantInfo(mFetchPlantSpeciesKey);
+            if (pPlant) {
+                cInventoryItemRef pInventoryItem;
+                pPlant->Clone(pInventoryItem.AsPPTypeParam());
+                SpaceGameGet()->GetPlayerInventory()->AddItem(pInventoryItem, 0, true);
+            }
+        }
+        if (mFetchAnimalSpeciesKey != kInvalidItemID) {
+            cInventoryItemRef pInventoryItem;
+            ((cSPAnimalSpeciesManager*)AnimalSpeciesManager())->MakeInventoryItemFromSpecies(&pInventoryItem.mpObject, mFetchAnimalSpeciesKey, 1, 0);
+            SpaceGameGet()->GetPlayerInventory()->AddItem(pInventoryItem, 0, true);
+        }
         break;
+    case kFetchRare: {
+        const EA::ResourceMan::Key rareKey(0x1344c7ff, 0, 0);   // Rare-Fossil1
+        ((cSpaceTrading*)SpaceTrading())->AddCommodityToInventory(rareKey, 1);
+        break;
+    }
     }
 
-    ((cSPMissionFetch*)this)->EnterStateTwo();
+    ((::cSPMissionFetch*)this)->EnterStateTwo();
 }
 
 // @ 0x00c53720
