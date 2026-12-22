@@ -30,7 +30,7 @@
 00c0d860 160 schedule: Materializing the normalized direction before fetching bounds leaves one extra instruction with an array temporary (234 vs 231). Earlier: WEAK         forward-offset position; complete; WEAK (191 valid, 100% cov) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0e0c0 74 PASS         current animation guid compare; complete; QueryA(param_2) + vtable cast fixed flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0e170 232 UNSUPPORTED  motion-state gate; complete; 5 unresolved stub callees flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00c0e2c0 111 UNSUPPORTED  motion-state gate (by guid); complete; 4 unresolved stub callees flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00c0e2c0 111 schedule: Reloading the creature for each query and returning the combined condition recovers 57 instructions, but the +0x184 load still crosses the EDI save. Earlier: UNSUPPORTED  motion-state gate (by guid); complete; 4 unresolved stub callees flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0e6a0 129 UNSUPPORTED  cSPCreatureBase::GetSocialGoal; complete; unresolved stub F_d00a70 flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0e8d0 431 UNSUPPORTED  relation/can-attack predicate; complete; 2 unresolved stub callees flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c0eec0 473 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) steering update; the velocity, surface-trace and move calls are unresolved helpers so most of the vector math is folded away; equiv UNSUPPORTED (unresolved locomotion helpers)
