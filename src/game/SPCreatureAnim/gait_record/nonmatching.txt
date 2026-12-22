@@ -24,7 +24,6 @@
 009dc4f0 279 All (BlendQ): complete, differs (311 vs 185); difftest PASS 321 valid inputs 100% coverage [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, ret#1 eax] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 009dc930  0  other: 3-component Hermite evaluator: stale-eax return (void fn) + SSE compare/branch layout differ
 009dcd60  0  other: 1-component Hermite evaluator (stride 0x58): stale-eax return + SSE compare/branch layout differ
-009dd100  0  schedule: same source as 009dc860 with stride 0x1c; see that note (probes and arms exact under /fp:fast, walk layout/push placement/tail registers differ)
 009dd1d0  0  other: 1-component Hermite evaluator (stride 0x1c): stale-eax return + SSE compare/branch layout differ
 009dd780 1147 /O2 /MD /Gy /TP /arch:SSE equiv=WEAK(249 valid,5.7% coverage) Track2::Grids: the GAIT blob serialiser; my straight-line header/array copies expand to 1116 bytes vs retail's 1057 because cl does not merge the three per-group copy blocks the way the original loop did. flags: /O2 /MD /Gy /TP /arch:SSE
 009e0480  0  other: restored from match/slices/s009dfc40/s009dfc40.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

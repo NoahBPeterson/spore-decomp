@@ -91,3 +91,4 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?CmdTable8@Self@?A0x2bd49c66@@QAEXPAUcArguments@2@@Z  009ddd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Find@Curve3c44@@QAEXMPAH@Z  009dc860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Find@Curve1c58@@QAEXMPAH@Z  009dcc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?Find@Curve1c1c@@QAEXMPAH@Z  009dd100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
