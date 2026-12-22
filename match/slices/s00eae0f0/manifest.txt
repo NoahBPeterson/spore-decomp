@@ -1,1 +1,2 @@
 # no byte-exact functions in this slice (see nonmatching.txt and partial.txt)
+slices/s00eae0f0/s00eae0f0.cpp  ?insert@u32vector@port_00a39a40@port_00eaeb60@@QAEXPAIIABI@Z  00eaeb60  /O2 /MD /Gy /EHsc /TP
