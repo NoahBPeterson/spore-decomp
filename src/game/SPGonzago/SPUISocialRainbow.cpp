@@ -630,6 +630,31 @@ void cSPUISocialRainbow::stop_bar_animation(int side)
 // @ 0x00e32250
 void cSPUISocialRainbow::add_bar_animation(int side, bool bFill, bool bDeferred)
 {
+    cSideInfo& info = mSideInfos[side];
+    if (mSideInfos[side].mRounds.mpBegin == info.mRounds.mpEnd)
+        return;
+
+    const cRound& round = info.mRounds.mpEnd[-1];
+    float side_size_from = mSideInfos[side].mArcSize;
+    mSideInfos[side].mArcSizeFrom = side_size_from;
+    float side_size_to = mSideInfos[side].mArcSizeTarget;
+    float duration = round.mRate;
+    if (duration < 1.0f / 65536.0f)
+        duration = (float)(fabs(side_size_to - side_size_from) / (mArcAngleTo - mArcAngleFrom) / round.mMinRate);
+
+    int anim_id = kAnimSideFill;
+    if (!bFill)
+        anim_id = kAnimSideDrain;
+
+    if (!bDeferred) {
+        cSPUIAnimator::cAnimation anim = SPUICreateObjectAnimation(
+            mpAnimationObject, side_size_to, (ObjectAnimSetterFn)FUN_00e320c0, (ObjectAnimGetterFn)F0e31b30,
+            SPUICreateAnimationTimerSmoothRamp(duration, 0.5f, 0.5f, 0.0f, 0.0f),
+            SideInfoVariant(&mSideInfos[side]), side_size_from, (ObjectAnimEventFn)F0e31b70);
+        mAnimator.AddAnimation(anim, mpAnimationObject, anim_id + side);
+    } else {
+        info.mbBarDone = true;
+    }
 }
 
 // @ 0x00e32460

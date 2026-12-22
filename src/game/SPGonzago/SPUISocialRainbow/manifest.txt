@@ -15,3 +15,4 @@
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  _FUN_00e320c0  00e320c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?get_round_bounds@cSPUISocialRainbow@@QAEXHHPAM0@Z  00e31bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?stop_bar_animation@cSPUISocialRainbow@@QAEXH@Z  00e32160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?add_bar_animation@cSPUISocialRainbow@@QAEXH_N0@Z  00e32250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
