@@ -1303,29 +1303,32 @@ float WarAttackEvent::GetEventFrequency(float deltaSeconds, uint32_t deltaHi)
 // @ 0x0100e150
 bool GrobWarAttackEvent::Init()
 {
-    Property* p;
     {
+        Property* p;
         cPropertyList* pList = g_16dc798->mTuning.mpObject;
         if (pList && pList->GetProperty(0x31e94c1, &p) && p->mType == 13)
             mFreqGrobExtremelyAware = *((EA::Variant*)p)->GetFloat();
     }
     {
+        Property* p;
         cPropertyList* pList = g_16dc798->mTuning.mpObject;
         if (pList && pList->GetProperty(0x31e94c2, &p) && p->mType == 13)
             mFreqGrobVeryAware = *((EA::Variant*)p)->GetFloat();
     }
     {
+        Property* p;
         cPropertyList* pList = g_16dc798->mTuning.mpObject;
         if (pList && pList->GetProperty(0x31e94c3, &p) && p->mType == 13)
             mFreqGrobAware = *((EA::Variant*)p)->GetFloat();
     }
     float secs;
     {
+        Property* p;
         cPropertyList* pList = g_16dc798->mTuning.mpObject;
         if (pList && pList->GetProperty(0x31e94c4, &p) && p->mType == 13)
             secs = *((EA::Variant*)p)->GetFloat();
     }
-    mMinTimeBetweenAttacksMSec = (int)(secs * 1000.0f);
+    mMinTimeBetweenAttacksMSec = (unsigned int)X87RoundToInt64(secs * 1000.0f);
     return true;
 }
 
