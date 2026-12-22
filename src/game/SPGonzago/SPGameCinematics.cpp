@@ -1,3 +1,9 @@
+#include <intrin.h>
+extern "C" float g_1486374;
+extern "C" float g_1471064;
+extern "C" char g_14426a0[];
+extern "C" char g_13f1ab0[];
+extern "C" char g_13eb384[];
 // src/game/SPGonzago/SPGameCinematics.cpp -- migrated from slice(s) s00eb1e80 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPGameCinematics.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -83,7 +89,25 @@ struct BStop { };
 struct B8    { };
 namespace SP {
 class cGameCinematicsAppMode { public:
-    char pad[0x100];
+    void* mpAppModeVtable;
+    void* mpResourceVtable;
+    void* mpInterfaceVtable;
+    void* mpHandlerVtable;
+    void* mpAppHandlerVtable;
+    unsigned mRefCount;
+    void* mpTimeline;
+    void* mpCamera;
+    void* mpTerrain;
+    float mTargetFade;
+    float mCurrentFade;
+    float mFadeDelta;
+    float mFadeStep;
+    float mTargetScale;
+    float mCurrentScale;
+    float mScaleDelta;
+    float mScaleStep;
+    float mElapsedTime;
+    char pad48[0x100 - 0x48];
     bool OnKeyDown(int k, int v);                       // 0x00eb2370
     void HandleSimulationUpdate(float a, float b);      // 0x00eb23d0
     unsigned AsInterface(int id);                       // 0x00eb2440
@@ -329,31 +353,34 @@ unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
 namespace SP {
 cGameCinematicsAppMode* cGameCinematicsAppMode::CtorBody()
 {
-    float f0 = *(float*)0x1486374;
-    float f1 = *(float*)0x1471064;
-    int* p = (int*)this;
-    p[1] = 0x14426a0;
-    p[2] = 0x13f1ab0;
-    p[3] = 0x13eb384;
-    p[4] = 0x13ec458;
-    p[5] = 0;
-    p[0] = 0x14885c0;
-    p[1] = 0x14885a0;
-    p[2] = 0x1488590;
-    p[3] = 0x1488580;
-    p[4] = 0x1488570;
-    p[6] = 0;
-    p[7] = 0;
-    p[8] = 0;
-    *(float*)(p + 9) = f0;
-    *(float*)(p + 10) = f0;
-    *(float*)(p + 11) = 0.0f;
-    *(float*)(p + 12) = 0.0f;
-    *(float*)(p + 13) = f1;
-    *(float*)(p + 14) = f1;
-    *(float*)(p + 15) = 0.0f;
-    *(float*)(p + 16) = 0.0f;
-    *(float*)(p + 17) = 0.0f;
+    float initialFade = g_1486374;
+    _ReadWriteBarrier();
+    float initialScale = g_1471064;
+    _ReadWriteBarrier();
+    mpResourceVtable = g_14426a0;
+    mpInterfaceVtable = g_13f1ab0;
+    mpHandlerVtable = g_13eb384;
+    mpAppHandlerVtable = g_13ec458;
+    _ReadWriteBarrier();
+    mRefCount = 0;
+    mpAppModeVtable = g_14885c0;
+    mpResourceVtable = g_14885a0;
+    mpInterfaceVtable = g_1488590;
+    mpHandlerVtable = g_1488580;
+    mpAppHandlerVtable = g_1488570;
+    mpTimeline = 0;
+    mpCamera = 0;
+    mpTerrain = 0;
+    _ReadWriteBarrier();
+    mTargetFade = initialFade;
+    mCurrentFade = initialFade;
+    mFadeDelta = 0.0f;
+    mFadeStep = 0.0f;
+    mTargetScale = initialScale;
+    mCurrentScale = initialScale;
+    mScaleDelta = 0.0f;
+    mScaleStep = 0.0f;
+    mElapsedTime = 0.0f;
     return this;
 }
 }  // namespace SP
