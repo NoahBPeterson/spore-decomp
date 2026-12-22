@@ -4846,9 +4846,58 @@ inline int SP::cTextureInstance::Release()
 SP::cThumbnailManager::~cThumbnailManager()
 {}
 
+static inline Vector3_s007b_55f0 Add(const Vector3_s007b_55f0& a, const Vector3_s007b_55f0& b) { return Vector3_s007b_55f0(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline Vector3_s007b_55f0 Sub(const Vector3_s007b_55f0& a, const Vector3_s007b_55f0& b) { return Vector3_s007b_55f0(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline Vector3_s007b_55f0 Scale(const Vector3_s007b_55f0& v, float s) { return Vector3_s007b_55f0(v.x * s, v.y * s, v.z * s); }
+static inline void SetVec(Vector3_s007b_55f0& d, const Vector3_s007b_55f0& v) { d.x = v.x; d.y = v.y; d.z = v.z; }
+static inline Vector3_s007b_55f0 Negate(const Vector3_s007b_55f0& v) { return Vector3_s007b_55f0(-v.x, -v.y, -v.z); }
+
 // @ 0x007b5320
-void partial_007b5320(void)
-{}
+void SP::cThumbnailManager::FrameBoundingBoxPalette(const cSPBoundingBox& captureBounds, SP::cViewer* pViewer, unsigned int cameraID,
+                                                    float zoomValue, int thumbType, float aspectRatio)
+{
+    const Bounds6_s007b_55f0& bounds = reinterpret_cast<const Bounds6_s007b_55f0&>(captureBounds);
+    FitViewer* const viewer = reinterpret_cast<FitViewer*>(pViewer);
+    if (!viewer)
+        return;
+    FitDevice* cameras = GetApp()->GetDevice();
+    int previousID = cameras->GetCurrent();
+    if (!cameras->Select(cameraID))
+        return;
+    viewer->SetFov(aspectRatio);
+    cameras->GetScene()->Attach(0, viewer);
+    cameras->Select(previousID);
+    XForm camXForm;
+    camXForm.flags = 0;
+    camXForm.rev = 0;
+    camXForm.pos.x = g_defaultPosX;
+    camXForm.pos.y = g_defaultPosY;
+    camXForm.pos.z = g_defaultPosZ;
+    camXForm.scale = 1.0f;
+    camXForm.m.Assign(g_identityBasis);
+    viewer->SetXForm(&camXForm);
+    Vector3_s007b_55f0 camPos = camXForm.pos;
+    Matrix3 camRot;
+    camRot.Assign(camXForm.m);
+    float inv = sqrtf(camRot.row1.z * camRot.row1.z + camRot.row1.y * camRot.row1.y + camRot.row1.x * camRot.row1.x + 1e-8f);
+    inv = 1.0f / inv;
+    Vector3_s007b_55f0 camAt(camRot.row1.x * inv, camRot.row1.y * inv, camRot.row1.z * inv);
+    viewer->SetFov(aspectRatio);
+    viewer->SetViewAngleY(50.0f);
+    viewer->SetNear(0.01f);
+    const Vector3_s007b_55f0 size = Sub(bounds.mx, bounds.mn);
+    const float diagonal = sqrtf(size.x * size.x + size.y * size.y + size.z * size.z);
+    const float camZoom = diagonal * zoomValue;
+    const Vector3_s007b_55f0 center = Scale(Add(bounds.mn, bounds.mx), 0.5f);
+    if (thumbType == 9)
+        SetVec(camPos, Negate(camAt));
+    else
+        SetVec(camPos, Sub(center, Scale(camAt, camZoom)));
+    camXForm.flags |= 4;
+    camXForm.rev++;
+    camXForm.pos = camPos;
+    viewer->ApplyXForm(&camXForm);
+}
 
 // @ 0x007b55f0
 void __stdcall FitViewerToBounds(const float* b, FitViewer* v, int target, float yaw)

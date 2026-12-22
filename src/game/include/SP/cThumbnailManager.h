@@ -509,7 +509,7 @@ class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::M
   virtual ~cThumbnailManager();                                          // slot 2, 0x007b6d30, dtor body 0x007b5090
   virtual bool Init();                                                   // slot 3, 0x007c13f0
   virtual bool Shutdown();                                               // slot 4, 0x007bde20
-  virtual void FrameBoundingBoxPalette(cSPBoundingBox const &, SP::cViewer *, unsigned int, float); // slot 5, 0x007b5320
+  virtual void FrameBoundingBoxPalette(cSPBoundingBox const &, SP::cViewer *, unsigned int, float, int, float); // slot 5, 0x007b5320
   virtual void GetThumbRectID(SP::cRenderTargetRectID &);                // slot 6, 0x007b2680
   virtual void CapturePaletteThumbnail(SP::cIModelWorld *, SP::cPaletteThumbnailInfo *); // slot 7, 0x007be430
   virtual void CaptureEditorsThumbnail(SP::cIModelWorld *, SP::cEditorsThumbnailInfo *); // slot 8, 0x007bea00
