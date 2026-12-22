@@ -127,3 +127,4 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Dtor@Owner@G7@@QAEPAU12@E@Z  00ba2290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?AddKey@Owner@G7@@QAEXPAUObj@2@@Z  00ba22e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba5350_impl@@YA?AUCursorRangePos@@U1@0UCursorFields@@@Z  00ba5350  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba53b0_impl@@YA?AUCursorRangePos@@U1@0UCursorFields@@@Z  00ba53b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

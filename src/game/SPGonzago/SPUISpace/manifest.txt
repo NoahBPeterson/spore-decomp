@@ -122,3 +122,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?SetSelection@UISpace@@QAEXI@Z  0107ab20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?HandleMessage@cToolWidget@SP@@UAE_NIPAX@Z  0107ab40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0107abb0@cToolWidget@SP@@QAEXXZ  0107abb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010684b0@@YAPAPAUBlk28@@PAPAU1@UBlk28Iterator@@1PAU1@@Z  010684b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

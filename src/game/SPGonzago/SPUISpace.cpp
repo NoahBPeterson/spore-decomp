@@ -8251,28 +8251,31 @@ Blk28* Blk28::CopyCtor(const Blk28& src)
     return this;
 }
 
+struct Blk28Iterator { Blk28* ptr; };
+
 // @ 0x010684b0
-Blk28** FUN_010684b0(Blk28** out, Blk28* begin, Blk28* end, Blk28* dst)
+Blk28** FUN_010684b0(Blk28** out, Blk28Iterator begin, Blk28Iterator end, Blk28* dst)
 {
     *out = dst;
-    while (begin != end) {
+    while (begin.ptr != end.ptr) {
+        Blk28* src = begin.ptr;
         Blk28* d = *out;
         if (d != 0) {
-            RefObj* r = begin->mpRef;
+            RefObj* r = src->mpRef;
             d->mpRef = r;
             if (r != 0) r->AddRef();
-            d->m04 = begin->m04;
-            d->m08 = begin->m08;
-            d->m0c = begin->m0c;
-            d->m10 = begin->m10;
-            d->m14 = begin->m14;
-            d->m18 = begin->m18;
-            d->m1c = begin->m1c;
-            d->m20 = begin->m20;
-            d->m24 = begin->m24;
+            d->m04 = src->m04;
+            d->m08 = src->m08;
+            d->m0c = src->m0c;
+            d->m10 = src->m10;
+            d->m14 = src->m14;
+            d->m18 = src->m18;
+            d->m1c = src->m1c;
+            d->m20 = src->m20;
+            d->m24 = src->m24;
         }
         *out = *out + 1;
-        begin = begin + 1;
+        ++begin.ptr;
     }
     return out;
 }
