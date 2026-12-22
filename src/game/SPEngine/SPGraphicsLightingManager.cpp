@@ -1051,10 +1051,11 @@ struct SseVec4 {
         struct { float x, y, z, w; };
     };
     SseVec4() {}
-    SseVec4(float ax, float ay, float az, float aw) : m(_mm_setr_ps(ax, ay, az, aw)) {}
+    SseVec4(float ax, float ay, float az, float aw) : m(_mm_set_ps(aw, az, ay, ax)) {}
     SseVec4(__m128 v) : m(v) {}
     SseVec4(const SseVec4& o) : m(o.m) {}
     SseVec4& operator=(const SseVec4& o) { m = o.m; return *this; }
+    SseVec4& operator+=(const SseVec4& o) { m = _mm_add_ps(m, o.m); return *this; }
     SseVec4& operator*=(float s) { m = _mm_mul_ps(m, _mm_set1_ps(s)); return *this; }
     bool operator==(const SseVec4& o) const { return _mm_movemask_ps(_mm_cmpeq_ps(m, o.m)) == 0xf; }
 };
@@ -1163,6 +1164,14 @@ template <class T> struct SpVector {
     }
     int size() const { return static_cast<int>(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
+    void resize(uint32_t n, const T& value) {
+        if (n > static_cast<uint32_t>(mpEnd - mpBegin))
+            reinterpret_cast<Vec4*>(this)->InsertValuesAt(reinterpret_cast<Vector4*>(mpEnd), n - static_cast<uint32_t>(size()),
+                                                          reinterpret_cast<const Vector4*>(&value));
+        else
+            // the erase of [begin + n, end)
+            reinterpret_cast<Vec4*>(this)->DoInsertValues(reinterpret_cast<Vector4*>(mpBegin + n), reinterpret_cast<Vector4*>(mpEnd));
+    }
 };
 template <> SpVector<SHObject>::SpVector(const SpVector& x);   // 0x00707920
 template <> __forceinline SpVector<SseVec4>::SpVector(const SpVector& x)
@@ -3783,27 +3792,52 @@ LightingManager::LightingManager()
 {
 }
 
-// The configuration object's coefficient vector: the SH coefficients the properties add to.
-struct LightingCfgSH {
-    char pad[0xbc];
-    Vec4 mSHCoeffs;   // +0xbc
-};
 namespace SP {
-extern "C" bool GetPropertyAsColorRGB(const cPropertyList* props, unsigned key, cSPColorRGB* out) throw(...);   // 0x006a11b0
 bool GetPropertyAsVector3(const cPropertyList* props, unsigned key, cSPVector3* out);     // 0x006a1110
 void MultiplySH(int order, const void* a, const void* b, void* out);                      // 0x00783f40
 }
-void FUN_00783410(float angle, int nBands, float* coeffs);   // 0x00783410 rotates the SH coefficients
+void RotateSHAroundZ(float angle, int n, float* v);         // 0x00783410
 void MirrorSHInZ(int nBands, float* coeffs);                 // 0x00783c90
-extern const float g_1485378;       // 0x01485378 0.0f
-extern const float g_16299f8;       // 0x016299f8
-extern const Vector4 g_1629890;     // 0x01629890
+extern const float g_16299f8;       // 0x016299f8 degrees to radians
+extern const cSPVector4 g_1629890;  // 0x01629890 the value new coefficients start from
 extern SP::cPropertyList* g_15fd918;   // 0x015fd918 the application properties
 
 // @ 0x00709cf0
-__declspec(noinline) void __stdcall FUN_00709cf0(LightingCfgSH* cfg, Vector4* coeffs, int nBands, SP::cPropertyList* props, unsigned key)
+void SP::cRetailLightingManagerConfigLoader::AddSHCoeffs(cRetailLightingConfig* config, SseVec4* coeffs, int numBands,
+                                                         cPropertyList* props, uint32_t scaleKey)
 {
-    (void)cfg; (void)coeffs; (void)nBands; (void)props; (void)key;
+    bool multiply = false;
+    const int numCoeffs = numBands * numBands;
+
+    cSPColorRGB scale;
+    if (SP::GetPropertyAsColorRGB(props, scaleKey, &scale)) {
+        for (int i = 0; i < numCoeffs; ++i) {
+            cSPVector3& c = reinterpret_cast<cSPVector3&>(coeffs[i]);
+            c = MakeVec3(c.x * scale.x, c.y * scale.y, c.z * scale.z);
+        }
+    }
+
+    cSPVector3 orientation;   // rotation in degrees, mirror flag, multiply flag
+    if (SP::GetPropertyAsVector3(props, scaleKey + 1, &orientation)) {
+        if (orientation[0] != 0.0f)
+            RotateSHAroundZ(orientation[0] * g_16299f8, numBands, reinterpret_cast<float*>(coeffs));
+        if (orientation[1] > 0.0f)
+            MirrorSHInZ(numBands, reinterpret_cast<float*>(coeffs));
+        multiply = orientation[2] != 0.0f;
+    }
+
+    if (config->mSHCoeffs.size() < numCoeffs)
+        config->mSHCoeffs.resize(numCoeffs, SseVec4(g_1629890.x, g_1629890.y, g_1629890.z, g_1629890.w));
+
+    if (multiply) {
+        SseVec4 previous[49];
+        for (int i = 0; i < numCoeffs; ++i)
+            previous[i] = config->mSHCoeffs.mpBegin[i];
+        SP::MultiplySH(numBands, previous, coeffs, config->mSHCoeffs.mpBegin);
+    } else {
+        for (int i = 0; i < numCoeffs; ++i)
+            config->mSHCoeffs.mpBegin[i] += coeffs[i];
+    }
 }
 
 // @ 0x0070a070

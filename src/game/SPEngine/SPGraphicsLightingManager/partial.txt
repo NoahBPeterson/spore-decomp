@@ -3,7 +3,6 @@
 00705db0  -  skeleton only (EASTL vector reserve/init for bit-packed vector); Earlier, fuller draft: match/slices/s00705660/s00705660.cpp (left behind by the migration); start from it.
 00705f40  -  skeleton only (556-byte lighting update not reconstructed); match/slices/s00705660/s00705660.cpp mentions this address and may hold an earlier draft.
 007085a0 365 cLightingWorld::RemoveLight: approximate; linked-list of cell samples and manager virtual dispatch not fully reconstructed
-00709cf0 838 cLightingWorld property loader: not reconstructed (skeleton only); Earlier, fuller draft: match/slices/s00709cf0/s00709cf0.cpp (left behind by the migration); start from it.
 0070a070 93 EH destructor loop: skeleton, EH funclets not reproduced; Earlier, fuller draft: match/slices/s00709cf0/s00709cf0.cpp (left behind by the migration); start from it.
 0070a2a0 325 property-driven config: skeleton, app-property virtual calls and vector fills not reconstructed; match/slices/s00709cf0/s00709cf0.cpp mentions this address and may hold an earlier draft.
 0070a3f0 353 cLightingWorld::Shutdown: skeleton, many container clears and EH not reproduced; match/slices/s00709cf0/s00709cf0.cpp mentions this address and may hold an earlier draft.
