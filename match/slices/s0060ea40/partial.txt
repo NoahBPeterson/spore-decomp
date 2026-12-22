@@ -1,1 +1,0 @@
-0060f370  -  regalloc: 2026-12-19: rebuilt in full; ebp and edi stay swapped in every source shape tried.

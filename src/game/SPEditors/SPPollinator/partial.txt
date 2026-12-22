@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 0060eaf0  -  deque<T,64>::PushSlow (194 B): outline port.
-0060f370  -  asset-metadata -> Variant update (303 B): skeleton. match/slices/s0060ea40/s0060ea40.cpp mentions this address and may hold an earlier draft. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'c]
 0060f4a0  -  eastl::deque<...>::erase (596 B): outline port (generic iterator-shift), not the original range algorithm.
 0060f910  -  SP::cPollinator::Init (1873 B): outline only; the configuration/property setup is not reconstructed. Earlier, fuller draft: match/slices/s0060f910/s0060f910.cpp (left behind by the migration); start from it.
 00610070  -  feed helper (201 B): skeleton. Earlier, fuller draft: match/slices/s0060f910/s0060f910.cpp (left behind by the migration); start from it. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'ret'] vs ]

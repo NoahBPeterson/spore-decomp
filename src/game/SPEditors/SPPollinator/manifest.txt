@@ -40,3 +40,4 @@
 ../src/game/SPEditors/SPPollinator.cpp  ?remove_if@port_0060e800@@YA?AUDequeIterator@1@U21@0UPredicate@1@@Z  0060e800  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  @FUN_0060ec20@16  0060ec20  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?HandlePollinateRequest@cPollinatorReal@@QAEXABUPollinateRequest@@_N1@Z  0060ee90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?UpdateAssetVariant@cPollinator@SP@@QAEXIPBVKey@ResourceMan@EA@@_K@Z  0060f370  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

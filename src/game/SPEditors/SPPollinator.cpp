@@ -2662,42 +2662,31 @@ void UploadQueue::push_back(const QValue& value)
 }
 
 // @ 0x0060f370
-extern "C" void FUN_0093dd80();   // 0x0093dd80 EA::Variant::Construct
-struct U64Vector_s0060_f370 {
-    uint64_t* mpBegin;     // +0x0
-    uint64_t* mpEnd;       // +0x4
-    uint64_t* mpCapacity;  // +0x8
+struct ServerIdVector : SP::U64Vec {
+    uint32_t mAllocator[2];             // +0xc
+    __declspec(noalias) void reserve(size_t n);             // 0x004756f0
+    __declspec(noalias) void push_back(const uint64_t& v);  // 0x00475800
 };
 namespace SP {
 void cPollinator::UpdateAssetVariant(uint32_t propID, const EA::ResourceMan::Key* pKey, uint64_t value)
 {
-    if (!mpAsssetDirectory) return;
-    Pollen::PollinatorAssetMetadata* pMetadata = 0;
-    if (Pollen::GetAssetMetadata(*pKey, &pMetadata)) {
-        const uint64_t serverId = *(const uint64_t*)((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
-        if (((uint32_t)serverId & (uint32_t)(serverId >> 32)) != 0xffffffffu) {
-            if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) {
-                U64Vector_s0060_f370 ids;
-                ids.mpBegin = 0;
-                ids.mpEnd = 0;
-                ids.mpCapacity = 0;
-                ((VecBits*)&ids)->reserve(2);
-                ((Vec8*)&ids)->push_backB((unsigned int*)serverId);
-                ((Vec8*)&ids)->push_backB((unsigned int*)value);
-                uint64_t* const pIds = ids.mpBegin;
-                EA::Variant v;
-                {
-                    EA::Variant tmp;
-                    ((bool(__thiscall*)(EA::Variant*, unsigned short, unsigned short, const void*, unsigned, unsigned))FUN_0093dd80)(
-                        &tmp, 0xc, 0x18, pIds, 8, 2);   // Variant::Construct(kTypeUint64, kfConstruct | kfCArray, ...)
-                    v = tmp;
+    if (mpAsssetDirectory) {
+        EA::AutoRefCount<Pollen::PollinatorAssetMetadata> pMetadata;
+        if (Pollen::GetAssetMetadata(*pKey, &pMetadata.mpObject)) {
+            const uint64_t serverId = pMetadata->GetServerID();
+            if (serverId != (uint64_t)-1) {
+                if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) {
+                    EA::Variant v;
+                    ServerIdVector ids;
+                    ids.reserve(2);
+                    ids.push_back(serverId);
+                    ids.push_back(value);
+                    v = cUint64ArrayVariant(ids.mpBegin, 2);
+                    pMgr->SetProperty(propID, &v);
                 }
-                pMgr->SetProperty(propID, &v);
-                if (pIds && ((int*)pIds)[-1] != 0) operator delete[](pIds);
             }
         }
     }
-    if (pMetadata) pMetadata->Release();
 }
 }  // namespace SP
 
