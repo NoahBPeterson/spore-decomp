@@ -635,7 +635,7 @@ struct IEffectsManager {
     virtual void v8c();
     virtual void v90();
     virtual void v94();
-    virtual void SetFlag(int flag, int value);                   // +0x98 (slot 38)
+    virtual void SetFlag(int flag, bool value);                  // +0x98 (slot 38)
     virtual void v9c();
     virtual EA::Swarm::cGlobalParams* GetGlobalParams();         // +0xa0 (slot 40)
 };
@@ -1157,9 +1157,9 @@ struct TerrainStateMgrLayout {
     void SetPointA(RampPoint p);                            // 0x00fbd6e0
     void SetPointB(RampPoint p);                            // 0x00fbd7b0
     void SetExtent(float u, float v);                       // 0x00fbd880
-    __declspec(noinline) float10 HeightToRatio(float height); // 0x00fbd8b0
+    __declspec(noinline) float HeightToRatio(float height);   // 0x00fbd8b0
     __declspec(noinline) float10 RatioToHeight(float ratio);  // 0x00fbd9d0
-    float10 CurrentRatio();                                 // 0x00fbda80
+    float CurrentRatio();                                   // 0x00fbda80
     void ApplyHeightRatio(float ratio);                     // 0x00fbdaa0
     void ResetRenderState();                                // 0x00fbdb10
     void UpdateEffects();                                   // 0x00fbdc60
@@ -2386,7 +2386,7 @@ void TerrainStateMgrLayout::SetExtent(float u, float v)
 }
 
 // @ 0x00fbd8b0
-float10 TerrainStateMgrLayout::HeightToRatio(float height)
+float TerrainStateMgrLayout::HeightToRatio(float height)
 {
     if (!mHistogramValid)
         BuildHeightHistogram();
@@ -2442,11 +2442,11 @@ float10 TerrainStateMgrLayout::RatioToHeight(float ratio)
 }
 
 // @ 0x00fbda80
-float10 TerrainStateMgrLayout::CurrentRatio()
+float TerrainStateMgrLayout::CurrentRatio()
 {
     if (mHistogramValid)
         return HeightToRatio(mStateParms.mPlanetaryParms.mWaterHeight);
-    return (float10)0.0f;
+    return 0.0f;
 }
 
 // @ 0x00fbdaa0
@@ -2479,38 +2479,31 @@ void TerrainStateMgrLayout::ResetRenderState()
 void TerrainStateMgrLayout::UpdateEffects()
 {
     IEffectsManager* fx = SP::EffectsManager();
-    EA::Swarm::cGlobalParams* target = fx->GetGlobalParams();
-    target->mSunDirection = mStateParms.mPlanetaryParms.mSunDir;
+    fx->GetGlobalParams()->mSunDirection = mStateParms.mPlanetaryParms.mSunDir;
 
-    float ratio = 0.0f;
-    int near = 0;
-    if (mHistogramValid) {
-        ratio = HeightToRatio(mStateParms.mPlanetaryParms.mWaterHeight);
-        if (ratio > 0.05f)
-            near = 1;
-    }
-    fx->SetFlag(5, near);
+    if (CurrentRatio() > 0.05f)
+        fx->SetFlag(5, true);
+    else
+        fx->SetFlag(5, false);
 
     float view = 1.0f - mStateParms.mPlanetaryParms.mTimeOfDay;
-    int level;
     if (mStateParms.mPlanetaryParms.mLightRange[0].y > view) {
-        fx->SetFlag(0xd, 1);
-        fx->SetFlag(0xe, 0);
-        level = 0;
+        fx->SetFlag(0xd, true);
+        fx->SetFlag(0xe, false);
+        fx->SetFlag(0xf, false);
     } else if (mStateParms.mPlanetaryParms.mLightRange[1].y > view) {
-        fx->SetFlag(0xd, 0);
-        fx->SetFlag(0xe, 1);
-        level = 0;
+        fx->SetFlag(0xd, false);
+        fx->SetFlag(0xe, true);
+        fx->SetFlag(0xf, false);
     } else {
-        fx->SetFlag(0xd, 0);
-        fx->SetFlag(0xe, 0);
-        level = 1;
+        fx->SetFlag(0xd, false);
+        fx->SetFlag(0xe, false);
+        fx->SetFlag(0xf, true);
     }
-    fx->SetFlag(0xf, level);
 
-    float10 scatter = TerraScatter(&mRenderState.w168);
-    int on = (scatter < 21600.0f || ratio > 64800.0f) ? 1 : 0;
-    fx->SetFlag(0x15, on);
+    // Both limits test this one value (retail stores it once and compares it with 21600 and 64800).
+    float t = (float)TerraScatter(&mRenderState.w168);
+    fx->SetFlag(0x15, t < 21600.0f || t > 64800.0f);
 }
 
 // @ 0x00fbddb0
