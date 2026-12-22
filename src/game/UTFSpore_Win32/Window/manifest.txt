@@ -55,3 +55,4 @@
 ../src/game/UTFSpore_Win32/Window.cpp  ?SetFlag@WindowLayout@@UAEXI_N@Z  00961760  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ??0WindowLayout@@QAE@XZ  00962a10  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Window.cpp  ?RemoveWindow@ChildCacheTable@@QAEXPAVIWindow@UTFWin@EA@@@Z  009625f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Window.cpp  ?Read@WindowListMarshaller@UTFWin@EA@@SA_NAAUSerItem@23@ABU423@ABUSerPropertyInfo@23@AAVISerializer@23@@Z  00960650  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

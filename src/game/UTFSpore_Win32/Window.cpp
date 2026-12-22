@@ -29,6 +29,7 @@
 #include "EA/UTFWin/Transform.h"
 #include "EA/UTFWin/WinProcListMarshaller.h"
 #include "EA/UTFWin/Window.h"
+#include "EA/UTFWin/WindowListMarshaller.h"
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWin/cGetChildWindowCache.h"
@@ -1128,13 +1129,102 @@ void WinHashtable_9605a0::DoRehash(unsigned int nNewBucketCount)
   mpBucketArray = pNewBucketArray;
 }
 
+// The members of eastl::intrusive_list that WindowListMarshaller::Read inlines.
+struct WindowNodeList : ChildListRetail {
+  typedef eastl::intrusive_list_node Node;
+  ~WindowNodeList() { clear(); }
+  bool empty() const { return mAnchor.mpPrev == &mAnchor; }
+  Node& back() { return *mAnchor.mpPrev; }
+  void push_front(Node& x)
+  {
+    x.mpNext = mAnchor.mpNext;
+    x.mpPrev = &mAnchor;
+    mAnchor.mpNext = &x;
+    x.mpNext->mpPrev = &x;
+  }
+  void pop_back()
+  {
+    Node* const temp = mAnchor.mpPrev;
+    mAnchor.mpPrev->mpPrev->mpNext = &mAnchor;
+    mAnchor.mpPrev = mAnchor.mpPrev->mpPrev;
+    if (temp != &mAnchor)
+      ResetNode(*temp);
+  }
+  Node* locate(Node& x)
+  {
+    Node* node = mAnchor.mpNext;
+    while (node != &mAnchor) {
+      if (node == &x)
+        break;
+      node = node->mpNext;
+    }
+    return node;
+  }
+  static void erase(Node* node)
+  {
+    Node* const prev = node->mpPrev;
+    Node* const next = node->mpNext;
+    prev->mpNext = next;
+    next->mpPrev = prev;
+    node->mpNext = 0;
+    node->mpPrev = 0;
+  }
+  void clear()
+  {
+    Node* node = mAnchor.mpNext;
+    while (node != &mAnchor) {
+      Node* const next = node->mpNext;
+      ResetNode(*node);
+      node = next;
+    }
+  }
+};
+
 // @ 0x00960650
-int WindowListMarshaller_Read(void* self, void* src, void* dst)
+bool EA::UTFWin::WindowListMarshaller::Read(SerItem& dst, const SerItem& src, const SerPropertyInfo&, ISerializer&)
 {
-  (void)self;
-  (void)src;
-  (void)dst;
-  return 0;
+  WindowLayout* const window = static_cast<WindowLayout*>(dst.mpBase);
+  WindowNodeList& childList = static_cast<WindowNodeList&>(window->mChildList);
+  WindowNodeList oldChildList;
+  while (!childList.empty()) {
+    WindowLayout* const child = WindowLayout::FromChildNode(window->mChildList.mAnchor.mpPrev);
+    childList.pop_back();
+    if (child->mpWinMgr != 0)
+      child->mpWinMgr->DetachWindow(child->AsCanonicalWindow());
+    oldChildList.push_front(child->mChildNode);
+    child->mpWinParent = 0;
+  }
+  unsigned int count = src.mCount;
+  EA::COM::IUnknown32** pp = static_cast<EA::COM::IUnknown32**>(src.mpBase) + count - 1;
+  while (count != 0) {
+    EA::COM::IUnknown32* const object = *pp--;
+    --count;
+    if (object != 0) {
+      IRetailWindow* const childWindow = static_cast<IRetailWindow*>(object->AsInterface(kIID_Window));
+      if (childWindow != 0) {
+        WindowLayout* const child = static_cast<WindowLayout*>(childWindow);
+        eastl::intrusive_list_node* const node = oldChildList.locate(child->mChildNode);
+        if (node != &oldChildList.mAnchor) {
+          WindowNodeList::erase(node);
+          window->ChildAdd(childWindow);
+          child->Release();
+        } else {
+          window->ChildAdd(childWindow);
+        }
+      }
+    }
+  }
+  while (!oldChildList.empty()) {
+    WindowLayout* const child = WindowLayout::FromChildNode(&oldChildList.back());
+    oldChildList.pop_back();
+    if ((child->GetFlags() & 0x200) != 0) {
+      window->ChildAdd(child);
+    } else {
+      child->Shutdown();
+      child->Release();
+    }
+  }
+  return true;
 }
 
 // ---- items of slice s00960840 begin (TODO(rewrite): local stubs, replace by canonical classes)
