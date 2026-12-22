@@ -4015,7 +4015,7 @@ void BlkVec::InsertRange(u32_s00e4_8bb0 n, int atEnd)
     char* curp = *(char**)((char*)this + 0x14);
     char* endp = *(char**)((char*)this + 0x24);
     int bytes = (int)(endp - curp);
-    int slots = (bytes >> 2) + 1;
+    int slots = (int)(reinterpret_cast<int*>(endp) - reinterpret_cast<int*>(curp)) + 1;
     int total = slots + (int)n;
     u32_s00e4_8bb0 capv = *(u32_s00e4_8bb0*)((char*)this + 4);
     int* dst;
