@@ -23,4 +23,3 @@
 #   00cae0e0  UNSUPPORTED  0/400 valid inputs (cCreatureFlyer* is a real object; the random
 #                          pointer faults inside GetGroundRadius / SweepTest before the path is
 #                          exercised) -- harness limitation, not a mismatch
-00cadf50  244  TurnTowards (/O2 /MD /Gy /TP /arch:SSE /fp:fast): complete; x87 fcompi vs our comiss for the wrap and the turnRate*dt<|angle| test, plus a 0xc-byte larger frame (axis slot not reused for the RotateTowards result)

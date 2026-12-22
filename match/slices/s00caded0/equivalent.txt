@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00caded0/s00caded0.cpp  ?TurnTowards@@YA?AUVec3_s00ca_df50@@ABU1@0MM@Z  00cadf50  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -100,23 +100,49 @@ Simulator::cFlyingLocomotion::cFlyingLocomotion()
 {
 }
 
-// @ 0x00CADF50
-Vector3 TurnTowards(const Vector3& from, const Vector3& to, float turnRate, float dt)
+struct Vec3_s00ca_df50 {
+    float x, y, z;
+    Vec3_s00ca_df50() {}
+    Vec3_s00ca_df50(const Vec3_s00ca_df50& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00ca_df50& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00ca_df50 operator*(float s) const { return Vec3_s00ca_df50(*this) *= s; }
+};
+static inline Vec3_s00ca_df50 Normalize_s00ca_df50(const Vec3_s00ca_df50& v)
 {
-    Vector3 result = to;
-    Vector3 axis = from.Cross(to);
-    axis = axis.Normalized();
-    float angle = fmodf(SignedAngle(from, to, axis), kTwoPI);
-    if (angle > kPI)
-        angle -= kTwoPI;
-    else if (angle < -kPI)
-        angle += kTwoPI;
-    float mag = fabsf(angle);
-    float limit = turnRate * dt;
-    if (limit < mag) {
-        axis = RotateTowards(from, to, limit / mag);
-        result = axis;
-    }
+    float square = v.z * v.z;
+    square += v.y * v.y;
+    square += v.x * v.x;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return v * inverse;
+}
+float SignedAngle_s00ca_df50(const Vec3_s00ca_df50& from, const Vec3_s00ca_df50& to, const Vec3_s00ca_df50& axis);        // 0x006994a0
+Vec3_s00ca_df50 RotateTowards_s00ca_df50(const Vec3_s00ca_df50& from, const Vec3_s00ca_df50& to, float t);                // 0x00b0fd00
+static inline Vec3_s00ca_df50 Cross_s00ca_df50(const Vec3_s00ca_df50& a, const Vec3_s00ca_df50& b)
+{
+    Vec3_s00ca_df50 result;
+    result.x = a.y * b.z - a.z * b.y;
+    result.y = a.z * b.x - a.x * b.z;
+    result.z = a.x * b.y - a.y * b.x;
+    return result;
+}
+static inline float WrapAngle_s00ca_df50(float angle)
+{
+    const float wrapped = fmodf(angle, kTwoPI);
+    if (wrapped > kPI)
+        return wrapped - kTwoPI;
+    if (wrapped < -kPI)
+        return wrapped + kTwoPI;
+    return wrapped;
+}
+
+// @ 0x00cadf50
+Vec3_s00ca_df50 TurnTowards(const Vec3_s00ca_df50& from, const Vec3_s00ca_df50& to, float turnRate, float dt)
+{
+    Vec3_s00ca_df50 result(to);
+    const float angle = fabsf(WrapAngle_s00ca_df50(SignedAngle_s00ca_df50(from, to, Normalize_s00ca_df50(Cross_s00ca_df50(from, to)))));
+    const float limit = turnRate * dt;
+    if (fabsf(angle) > limit)
+        result = RotateTowards_s00ca_df50(from, to, limit / angle);
     return result;
 }
 
