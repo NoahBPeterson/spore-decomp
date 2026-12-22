@@ -84,3 +84,5 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Release@SlotVec28@@QAEXI@Z  00707540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?ReleaseDestroy@SlotVec28@@QAEXI@Z  00707590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?CreateLightingInfo@cRetailLightingWorld@@UAEPAUcLightingInfo@SP@@MABUcSPVector3@@@Z  0070c830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??0cRetailLightingConfig@SP@@QAE@ABV01@@Z  00708100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?UninitCopyLightingConfig@@YAPAVcRetailLightingConfig@SP@@PBV12@0PAV12@@Z  00708500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -220,6 +220,7 @@ struct W67f0 {
     ~W67f0();
 };
 struct Vec20 { void* b; void* e; void* c; Vec20* init(int n, int unused); };
+__m128* UninitCopyVec4(__m128* first, __m128* last, __m128* out);   // 0x00706ab0
 struct Vec10 { void* b; void* e; void* c; Vec10* init(int n, int unused); };
 struct E9 { int a; float b, c, d, e, f, g, h, i; };
 struct E144 {
@@ -1154,6 +1155,8 @@ template <class T> struct SpVector {
     T* mpEnd;
     T* mpCapacity;
     uint32_t mAllocator[2];
+    SpVector() {}
+    SpVector(const SpVector& x);
     __forceinline ~SpVector() {
         if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1] != 0)
             EastlFree(mpBegin);
@@ -1161,6 +1164,13 @@ template <class T> struct SpVector {
     int size() const { return static_cast<int>(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
 };
+template <> SpVector<SHObject>::SpVector(const SpVector& x);   // 0x00707920
+template <> __forceinline SpVector<SseVec4>::SpVector(const SpVector& x)
+{
+    const int n = x.mpEnd - x.mpBegin;
+    reinterpret_cast<Vec10*>(this)->init(n, reinterpret_cast<int>(x.mAllocator));
+    mpEnd = reinterpret_cast<SseVec4*>(UninitCopyVec4(&x.mpBegin->m, &x.mpEnd->m, &mpBegin->m));
+}
 struct LightFlags {
     uint32_t mWord;
     void set(uint32_t i) {
@@ -1183,7 +1193,7 @@ public:
     cSPVector3 mPointLightPos;                       // +0x8c
     cSPColorRGB mSkylight;                           // +0x98
     bool mbCameraSpaceLighting;                      // +0xa4
-    SpVector<SseVec4> mSHObjects;                    // +0xa8
+    SpVector<SHObject> mSHObjects;                   // +0xa8
     SpVector<SseVec4> mSHCoeffs;                     // +0xbc
     float mPlanetAtmosphere;                         // +0xd0
     float mBounceDiffCos;                            // +0xd4
@@ -3186,37 +3196,6 @@ VecSHO& VecSHO::operator=(const VecSHO& x)
     return VectorCopy::assign(*this, x, &VecSHO::DoRealloc, CopySHO, UninitCopySHO, EastlFree);
 }
 
-// Retail layout of the lighting configuration (0x144 bytes); the generated header's offsets are not verified.
-struct IAddRefable { virtual int AddRef(); };
-extern "C" void FUN_00705c00();   // 0x00705c00 S7::operator=
-extern "C" void FUN_00572600();   // 0x00572600 the colour element assignment
-void __fastcall FUN_00707920(void* self, int, const void* src);   // 0x00707920 copies the vector at +0xa8
-struct LightingCfgRetail {
-    IAddRefable* mpProperties;   // +0x00
-    int mFlags;                  // +0x04
-    S7 mLights[4];               // +0x08
-    float m78[11];               // +0x78
-    char ma4;                    // +0xa4
-    char pada5[3];
-    char mObjects[0x14];         // +0xa8
-    Vec10 mCoeffs;               // +0xbc
-    char padc8[8];
-    float md0[5];                // +0xd0
-    V4 mColors[3];               // +0xe4
-    float m114[8];               // +0x114
-    char m134;                   // +0x134
-    char pad135[3];
-    float m138, m13c, m140;      // +0x138
-};
-
-// @ 0x00708100
-void* ConstructRange(void* self, void* src)
-{
-    (void)self;
-    (void)src;
-    return self;
-}
-
 // 0x0076ffd0 as eastl declares it: uninitialized_copy_impl(generic_iterator first, last, result, tag), returning
 // a generic_iterator through a hidden slot; the empty tag struct goes by value.
 struct CellTag_708340 {};
@@ -3263,11 +3242,14 @@ void VecCell::assign(const CellInfo_s0070_8100* first, const CellInfo_s0070_8100
     }
 }
 
+// @ 0x00708100 ??0cRetailLightingConfig@SP@@QAE@ABV01@@Z   (compiler-generated copy constructor, emitted for the range below)
+
 // @ 0x00708500
-extern "C" void* CopyConstructRange_00708500(void* first, void* last, void* dst) throw(...)
+SP::cRetailLightingConfig* UninitCopyLightingConfig(const SP::cRetailLightingConfig* first, const SP::cRetailLightingConfig* last,
+                                                    SP::cRetailLightingConfig* dst)
 {
-    (void)first;
-    (void)last;
+    for (; first != last; ++first, ++dst)
+        ::new (dst) SP::cRetailLightingConfig(*first);
     return dst;
 }
 
