@@ -4341,84 +4341,174 @@ float SFV::GetScrollOffset()
     return (r->right - r->left) + m38;
 }
 
+// Lays a scroll frame out again: view and scrollbar rectangles, content height, page position and scrollbar range.
+namespace port_0082a500 {
+struct RectF {
+    float mLeft, mTop, mRight, mBottom;
+    RectF(float fLeft, float fTop, float fRight, float fBottom) : mLeft(fLeft), mTop(fTop), mRight(fRight), mBottom(fBottom) {}
+    RectF(const RectF& other) : mLeft(other.mLeft), mTop(other.mTop), mRight(other.mRight), mBottom(other.mBottom) {}
+    float Width() const { return mRight - mLeft; }
+    float Height() const { return mBottom - mTop; }
+    bool IsEmpty() const { return mLeft == mRight || mTop == mBottom; }
+    void Offset(float fX, float fY)
+    {
+        mLeft += fX;
+        mTop += fY;
+        mRight += fX;
+        mBottom += fY;
+    }
+    void Grow(float fLeft, float fTop, float fRight, float fBottom)
+    {
+        mLeft -= fLeft;
+        mTop -= fTop;
+        mRight += fRight;
+        mBottom += fBottom;
+    }
+};
+struct IWindow {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void* Cast(uint32_t uType);
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual uint32_t GetFlags();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual const RectF& GetRealArea();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void SetArea(const RectF& area);
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void SetFlag(uint32_t uFlag, bool bSet);
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void Invalidate();
+};
+struct IContent {
+    virtual float GetHeight(float fWidth);
+};
+struct IScrollBar {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void SetValue(int nValue, bool bNotify);
+    virtual int GetValue();
+    virtual void SetMin(int nMin, bool bNotify);
+    virtual int GetMin();
+    virtual void SetMax(int nMax, bool bNotify);
+    virtual int GetMax();
+    virtual void SetPage(int nPage, bool bNotify);
+};
+RectF __cdecl CalcBounds(IWindow* pWindow, bool bChildren, bool bVisible);   // 0x00e36670
+
+struct cScrollFrame {
+    int       mPad00[4];
+    IWindow*  mpFrame;                                                       // +0x10
+    IWindow*  mpClip;                                                        // +0x14
+    IWindow*  mpPage;                                                        // +0x18
+    IWindow*  mpBar;                                                         // +0x1c
+    void*     mpPad20;
+    IContent* mpContent;                                                     // +0x24
+    float     mMarginLeft, mMarginTop, mMarginRight, mMarginBottom;          // +0x28
+    float     mBarGap;                                                       // +0x38
+    int       mRange;                                                        // +0x3c
+    int       mVisible;                                                      // +0x40
+    void Update(bool bReset);
+};
+
 // @ 0x0082a500
-void SFV::Update(bool force)
+void cScrollFrame::Update(bool bReset)
 {
-    UIRectangle* p10 = m10.mpObject->m14();
-    UIRectangle rView;
-    rView.left = m28;
-    rView.top = m2c;
-    rView.right = (p10->right - p10->left) - m30;
-    rView.bottom = (p10->bottom - p10->top) - m34;
+    const RectF frame(mpFrame->GetRealArea());
+    RectF view(frame);
+    view.Offset(-view.mLeft, -view.mTop);
+    view.Grow(-mMarginLeft, -mMarginTop, -mMarginRight, -mMarginBottom);
+    RectF bar(view);
+    bar.mLeft = bar.mRight - mpBar->GetRealArea().Width();
+    mpBar->SetArea(bar);
 
-    UIRectangle rClip = rView;
-    UIRectangle* p1c = m1c.mpObject->m14();
-    rClip.right = rClip.right - (p1c->right - p1c->left);
-    m1c.mpObject->m27(&rClip);
-
-    float viewH = rView.bottom - rView.top;
-    float content;
-    float best;
-    // Retail keeps the accumulation target 16-byte aligned (prologue does and esp,-16).
-    __declspec(align(16)) UIRectangle area;
-    if (m24) {
-        content = m24->m0(rView.right - rView.left);
-        best = m24->m0((rView.right - rView.left) - (rClip.right - rClip.left) - m38);
+    float fHeight, fNarrow;   // content height without and with the scrollbar
+    if (mpContent) {
+        fHeight = mpContent->GetHeight(view.Width());
+        fNarrow = mpContent->GetHeight(view.Width() - bar.Width() - mBarGap);
     } else {
-        AccumulateBounds(&area, m18.mpObject, true, true);
-        if (area.left == area.right || area.top == area.bottom) {
-            content = rView.bottom - rView.top;
+        const RectF bounds = CalcBounds(mpPage, true, true);
+        float fTop, fBottom;
+        if (bounds.IsEmpty()) {
+            fBottom = view.mBottom;
+            fTop = view.mTop;
         } else {
-            content = area.bottom - area.top;
+            fBottom = bounds.mBottom;
+            fTop = bounds.mTop;
         }
-        best = content;
+        fHeight = fBottom - fTop;
+        fNarrow = fHeight;
     }
 
-    bool scroll = false;
-    float page = content;
-    if (content > viewH) {
-        rView.right = rView.right - ((rClip.right - rClip.left) + m38);
-        scroll = true;
-        page = best;
+    float fPage = fHeight;
+    const bool bScroll = fHeight > view.Height();
+    if (bScroll) {
+        fPage = fNarrow;
+        view.mRight -= bar.Width() + mBarGap;
     }
 
-    ScrollBar* bar = m1c.mpObject ? static_cast<ScrollBar*>(m1c.mpObject->m3(0x2ef0c885)) : 0;
-    int range = page;
-    int visible = rView.bottom - rView.top;
-    int oldVal = m1c.mpObject->m10();
-    m1c.mpObject->m31(1, scroll);
-    m14.mpObject->m27(&rView);
-    m14.mpObject->m31(0x400, scroll);
+    IScrollBar* pBar = mpBar ? (IScrollBar*)mpBar->Cast(0x2ef0c885) : 0;
+    const int nRange = SseTruncToInt(fPage);
+    const int nVisible = SseTruncToInt(view.Height());
+    const bool bWasScrolling = (mpBar->GetFlags() & 1) != 0;
+    mpBar->SetFlag(1, bScroll);
+    mpClip->SetArea(view);
+    mpClip->SetFlag(0x400, bScroll);
 
-    UIRectangle* p18 = m18.mpObject->m14();
-    area.left = p18->left;
-    area.top = p18->top;
-    area.right = p18->left + (rView.right - rView.left);
-    area.bottom = p18->top + page;
-    m18.mpObject->m27(&area);
+    const RectF& page = mpPage->GetRealArea();
+    mpPage->SetArea(RectF(page.mLeft, page.mTop, page.mLeft + view.Width(), page.mTop + fPage));
 
-    if (scroll) {
-        if ((oldVal & 1) && m3c == static_cast<uint32_t>(range) && m40 == static_cast<uint32_t>(visible)) {
-            if (force) bar->m9(bar->m12(), 1);
-        } else {
-            bar->m11(0, 1);
-            m3c = range;
-            bar->m13(range, 1);
-            m40 = visible;
-            bar->m15(visible, 1);
-            int val = bar->m10();
-            if (force || val < bar->m12() || val > bar->m14()) val = bar->m12();
-            bar->m9(val, 1);
-        }
-    } else {
-        if (oldVal & 1) bar->m9(bar->m12(), 1);
+    if (bScroll && (!bWasScrolling || mRange != nRange || nVisible != mVisible)) {
+        pBar->SetMin(0, true);
+        mRange = nRange;
+        pBar->SetMax(nRange, true);
+        mVisible = nVisible;
+        pBar->SetPage(nVisible, true);
+        int nValue = pBar->GetValue();
+        if (bReset || nValue < pBar->GetMin() || nValue > pBar->GetMax())
+            nValue = pBar->GetMin();
+        pBar->SetValue(nValue, true);
+    } else if (bWasScrolling && (!bScroll || bReset)) {
+        pBar->SetValue(pBar->GetMin(), true);
     }
-    if (!scroll) {
-        bar->m11(0, 1);
-        bar->m15(0, 1);
+    if (!bScroll) {
+        pBar->SetMax(0, true);
+        pBar->SetPage(0, true);
     }
-    m1c.mpObject->m36();
+    mpBar->Invalidate();
 }
+}  // namespace port_0082a500
 
 // @ 0x0082a8a0
 bool SFV::OnMessage(ObjT1* pSender, SpuiWindowMessage* pMsg)
