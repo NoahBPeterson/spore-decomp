@@ -1775,18 +1775,26 @@ void cSPPlayMode_s0062_9c50::SetAllBabySitState()
   for (uint32_t i = 0; i < n; ++i) SetBabySitState(i);}
 
 // @ 0x0062abd0
-void __fastcall cSPPlayMode_MakeCreaturesFaceCamera(void* self)
+void SP::cSPPlayMode::MakeCreaturesFaceCamera()
 {
-  char* s = (char*)self;
-  float cam[3];
-  float pos[3];
-  float tmp[6];
-  *(unsigned short*)(s + 0x4e) = 0x0101;
-  *(unsigned char*)(s + 0x50) = 1;
-  void* mgr = (void*)CALLEE_572400(cam);
-  // GetCurrentCameraPosition(mgr, cam)
-  ((TF1)(*(void**)(*(char**)mgr + 0x0)))(mgr, 0); // placeholder, refined below
-  (void)pos; (void)tmp;
+  memset(mBabyPhotoModes, true, sizeof(mBabyPhotoModes));
+  V3 cameraPos;
+  RetailEditor(mEditorBaseMode)->GetPlayModeCamera()->GetCurrentCameraPosition(&cameraPos.x);
+  CreatureMgr* animCreatureMgr = RetailEditor(mEditorBaseMode)->mgr;
+  uint32_t momId = RetailEditor(mEditorBaseMode)->momId;
+  ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)animCreatureMgr)->GetCreature(momId);
+  V3 momPos;
+  ((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)animCreatureMgr)->GetCreaturePosition(momId, *(cSPVector3_s0059_c4c0*)&momPos);
+  mPrevCameraPos = *(cSPVector3*)&cameraPos;
+  cameraPos.z = 0.0f;
+  momPos.z = 0.0f;
+  V3 backward;
+  backward = -gUpAxis;
+  V3 toCamera;
+  toCamera = cameraPos - momPos;
+  mMomTargetAngle = -Fn_0069b760(toCamera, backward, &gAngleRef);
+  mIsTurningToFaceCamera = true;
+  ((::cSPPlayMode*)this)->FUN_00629c50();
 }
 
 struct Vec3_0062ace0 { float x, y, z; };
