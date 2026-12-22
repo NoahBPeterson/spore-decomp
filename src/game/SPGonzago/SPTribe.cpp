@@ -50,6 +50,7 @@ extern "C" char g_1695460[];
 #include <string.h>
 #include "EA/Variant.h"
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
 #include "SP/cGonzagoTimer.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cSPTimer.h"
@@ -1793,6 +1794,18 @@ template <class T> struct SpVector {
             DoInsertValue(mpEnd, T());
     }
 };
+// spstl::sp_fixed_vector: the word in front of the buffer is 0, which tells the allocator not to free it.
+template <class T, unsigned N> struct SpFixedVector : SpVector<T> {
+    uint32_t mBufferHeader;                             // +0x14
+    uint8_t mBuffer[N * sizeof(T)];                     // +0x18
+
+    SpFixedVector()
+    {
+        mpEnd = mpBegin = (T*)mBuffer;
+        mpCapacity = mpBegin + N;
+        mBufferHeader = 0;
+    }
+};
 struct AutoRef {                                        // 4-byte EASTL AutoRefCount
     IRefCounted* mpObject;
     AutoRef() : mpObject(0) {}
@@ -2089,6 +2102,7 @@ namespace SP {
 namespace {
 struct ComparePositions {
     cSPVector3 mCenter;
+    explicit ComparePositions(const cSPVector3& center) : mCenter(center) {}
     bool operator()(const cSPVector3& a, const cSPVector3& b) const;
 };
 }
@@ -3730,7 +3744,10 @@ VPAD(41);
     cSPVector3 mCenter;                                                           // +0x2e8
     uint32_t pad2f4[(0x300 - 0x2f4) / 4];
     uint8_t mbCheckedForWater;                                                 // +0x300
-    uint8_t pad301[0x2f];
+    bool mbCheckedForForests;                                                  // +0x301
+    uint8_t pad302[0x314 - 0x302];
+    SpVector<cSPVector3> mClosestForests;                                      // +0x314
+    uint32_t pad328[(0x330 - 0x328) / 4];
     float mZoningRadius;                                                       // +0x330
     uint8_t mbRoboTribe;                                                       // +0x334
     uint8_t pad335[3];
@@ -3758,6 +3775,7 @@ VPAD(41);
     // methods (all thiscall)
     void SetOwner(int a);                                                      // 0x00b18550
     cSPVector3* GetClosestWater();                                                // 0x00c8fe20
+    const SpVector<cSPVector3>& GetClosestForests();                           // 0x00c97020
     void UpdateRoboTribeness();                                                // 0x00c8fbb0
     void SetupChatAreas();                                                     // 0x00c95af0
     void UpdateToolPositions();                                                // 0x00c91250
@@ -7381,6 +7399,10 @@ template <typename RandomAccessIterator, typename Compare> void quick_sort(Rando
             insertion_sort<RandomAccessIterator, Compare>(first, last, compare);
     }
 }
+template <typename RandomAccessIterator, typename Compare> inline void sort(RandomAccessIterator first, RandomAccessIterator last, Compare compare)
+{
+    quick_sort<RandomAccessIterator, Compare>(first, last, compare);
+}
 }  // namespace eastl
 
 // @ 0x00c95af0
@@ -8197,107 +8219,45 @@ void World::RemoveObject(Object* pObject)
 }
 }  // namespace port_00c96e90
 
-// ---- FUN_00c97020: self-contained slice types ----
-namespace mig_c97020 {
-void  FUN_00f47380(void* p);                                   // 0x00f47380 operator delete[]
-void* FUN_00b3d350();                                          // 0x00b3d350
-void* FUN_00b3d440();                                          // 0x00b3d440
-struct Vec3 { float x, y, z; };
-struct Vec2 { void* pBeg; void* pEnd; void* pCap; };
-struct VecInsT { void FUN_004b5ad0(void* pos, void* val); };   // 0x004b5ad0
-void  FUN_00c95980(void* a, void* b, Vec3 v);                   // 0x00c95980
-
-struct CalleeSet {
-    float FUN_00b7e390();                             // 0x00b7e390
-    void  FUN_00b09340(void* p, float radius, void* out, bool full, void* filter); // 0x00b09340
+namespace SP {
+struct cTreeClumpData {
+    cSPVector3 mPosition;                               // +0x00
 };
-#define SELF(o) ((CalleeSet*)(o))
-
-struct VtblObj {
-    void* R0();
-    float FR0();
+struct cFruitManager {
+    void GetClumpsInArea(const cSPVector3& position, float radius, SpVector<cTreeClumpData*>& clumps, bool full,
+                         const cSPVector3* filter);     // 0x00b09340
 };
-typedef void*  (VtblObj::*PMR0)();
-typedef float  (VtblObj::*PMFR0)();
-inline void*  VRet0(void* p, u32 o)  { return (((VtblObj*)p)->*(*(PMR0*)((u8*)*(void**)p + o)))(); }
-inline float VFRet0(void* p, u32 o)  { return (((VtblObj*)p)->*(*(PMFR0*)((u8*)*(void**)p + o)))(); }
-
-struct CRes {
-    u8   mGap000[0x301];   // +0x000 .. 0x301
-    u8   mB301;            // +0x301
-    u8   mGap302[0x12];    // +0x302 .. 0x314
-    Vec2 mVec314;          // +0x314
-
-    void* FUN_00c97020();
-};
+cFruitManager* FruitManager();                          // 0x00b3d440
+cPlanetModel* PlanetModel();                            // 0x00b3d350
+}
+extern SP::cPropertyList* gpTribeProperties;            // 0x0158128c
+extern float gForestSearchRadius;                       // 0x01581260
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 
 // @ 0x00c97020
-void* CRes::FUN_00c97020()
+const SpVector<cSPVector3>& cTribe_s00c9_a080::GetClosestForests()
 {
-    u8* me = (u8*)this;
-    if (mB301 != 0)
-        return me + 0x314;
+    if (!mbCheckedForForests) {
+        float waterHeight = SP::PlanetModel()->GetWaterHeight();
+        waterHeight *= waterHeight;
+        float minDistance = SP::GetPropertyFloat(gpTribeProperties, 0x113e68f1, 50.0f);
+        minDistance *= minDistance;
+        const cSPVector3& position = mSpatial.GetPosition();
 
-    u32 g1 = *(u32*)0x158128c;
-    float k0 = *(float*)0x13f1cac;
-    (void)g1; (void)k0;
+        SpFixedVector<SP::cTreeClumpData*, 32> clumps;
+        mbCheckedForForests = true;
+        SP::FruitManager()->GetClumpsInArea(mSpatial.GetPosition(), gForestSearchRadius, clumps, false, 0);
 
-    float d0 = SELF(FUN_00b3d350())->FUN_00b7e390();
-    d0 = d0 * d0;
-    (void)d0;
-
-    void* sub = me + 0x120;
-    void* probe = VRet0(sub, 0x2c);
-    mB301 = 1;
-    float k1 = *(float*)0x1581260;
-    (void)k1;
-
-    Vec2 found = { 0, 0, 0 };
-    SELF(FUN_00b3d440())->FUN_00b09340(probe, k1, &found, false, 0);
-
-    {
-        u8* p = (u8*)found.pBeg;
-        u8* end = (u8*)found.pEnd;
-        for (; p != end; p += 4) {
-            Vec3* v = *(Vec3**)p;
-            float d2 = v->x * v->x + v->y * v->y + v->z * v->z;
-            if (!(d2 > 0.0f))
-                continue;
-            Vec3* t = (Vec3*)probe;
-            float dx = v->x - t->x;
-            float dy = v->y - t->y;
-            float dz = v->z - t->z;
-            float dd = dx * dx + dy * dy + dz * dz;
-            if (!(dd > 0.0f))
-                continue;
-            u8* w = (u8*)mVec314.pEnd;
-            if (w < (u8*)mVec314.pCap) {
-                mVec314.pEnd = w + 0xc;
-                if (w) {
-                    *(float*)(w + 0x0) = v->x;
-                    *(float*)(w + 0x4) = v->y;
-                    *(float*)(w + 0x8) = v->z;
-                }
-            } else {
-                ((VecInsT*)&mVec314)->FUN_004b5ad0(w, v);
-            }
+        for (SP::cTreeClumpData **it = clumps.mpBegin, **itEnd = clumps.mpEnd; it != itEnd; ++it) {
+            const cSPVector3& clump = (*it)->mPosition;
+            if (LengthSquared(clump) > waterHeight && LengthSquared(clump - position) > minDistance)
+                mClosestForests.push_back(clump);
         }
-    }
 
-    {
-        Vec3 pos;
-        pos.x = VFRet0(me, 0x2c);
-        pos.y = pos.x;
-        pos.z = pos.x;
-        u8 tmp[0x10];
-        FUN_00c95980(mVec314.pBeg, mVec314.pEnd, pos);
-        if (*(void**)&tmp[0x4]) {
-            if (*(u32*)((u8*)(*(void**)&tmp[0x4]) - 4) != 0)
-                FUN_00f47380(*(void**)&tmp[0x4]);
-        }
+        eastl::sort(mClosestForests.mpBegin, mClosestForests.mpEnd, SP::ComparePositions(mSpatial.GetPosition()));
     }
-    return me + 0x314;
-}
+    return mClosestForests;
 }
 
 // @ 0x00c97220
