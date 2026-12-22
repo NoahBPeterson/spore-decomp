@@ -338,6 +338,7 @@ extern "C" t_symbol* atom_getsymbol(t_symbol* out, t_atom* a) throw(...);       
 float     atom_getfloatarg(int which, int argc, t_atom* argv);               // 0x00a468f0
 extern "C" int       atom_getint_at(int which, int argc, t_atom* argv) throw(...);                 // 0x00a46920
 extern "C" t_symbol* atom_getsymbol_at(t_symbol* out, int which, int argc, t_atom* argv) throw(...); // 0x00a46950
+t_symret atom_getsymbolarg(int which, int argc, t_atom* argv);                // the same function, returning by value
 
 void      outlet_symbol(t_outlet* o, t_symbol s);                            // 0x00a49df0
 t_outlet* outlet_new(t_text* owner, t_symbol s);                             // 0x00a49d30
@@ -698,7 +699,8 @@ static t_symret gatom_escapit(t_symbol s)
 }
 
 // @ 0x00a4fc50
-t_symret gatom_unescapit(t_symbol s)
+// static in Pure Data: the address of the result is passed in esi
+static t_symret gatom_unescapit(t_symbol s)
 {
     t_symret r;
     r.mHash = s.mHash;
@@ -929,58 +931,50 @@ void gatom_click(t_gatom* x, float xpos, float ypos, float shift, float, float d
 }
 
 // @ 0x00a503a0
-void gatom_param(t_gatom* x, t_symbol s, int argc, t_atom* argv)
+void gatom_param(t_gatom* x, t_symbol, int argc, t_atom* argv)
 {
-    (void)s;
     float width = atom_getfloatarg(0, argc, argv);
     float draglo = atom_getfloatarg(1, argc, argv);
     float draghi = atom_getfloatarg(2, argc, argv);
-    t_symbol symTmp;
-    t_symret label = gatom_unescapit(*atom_getsymbol_at(&symTmp, 3, argc, argv));
+    t_symret label = gatom_unescapit(atom_getsymbolarg(3, argc, argv));
     float wherelabel = atom_getfloatarg(4, argc, argv);
-    t_symret symfrom = gatom_unescapit(*atom_getsymbol_at(&symTmp, 5, argc, argv));
-    t_symret symto = gatom_unescapit(*atom_getsymbol_at(&symTmp, 6, argc, argv));
+    t_symret symfrom = gatom_unescapit(atom_getsymbolarg(5, argc, argv));
+    t_symret symto = gatom_unescapit(atom_getsymbolarg(6, argc, argv));
 
     FUN_00a4c6d0(x, x->a_glist, 0);
-    if (*symfrom.mpName == '\0') {
-        if (*x->a_symfrom.mpName != '\0')
-            inlet_new(x, x, s_, s_);
-    }
-    else if (*x->a_symfrom.mpName == '\0' && x->te_inlet != 0) {
+    // without a "receive" name the box gets an inlet, without a "send" name an outlet
+    if (!*symfrom.mpName && *x->a_symfrom.mpName) {
+        inlet_new(x, x, s_, s_);
+    } else if (*symfrom.mpName && !*x->a_symfrom.mpName && x->te_inlet) {
         canvas_deletelinesforio(x->a_glist, x, x->te_inlet, 0);
         inlet_free(x->te_inlet);
     }
-    if (*symto.mpName == '\0') {
-        if (*x->a_symto.mpName != '\0')
-            outlet_new(x, s_);
-    }
-    else if (*x->a_symto.mpName == '\0' && x->te_outlet != 0) {
+    if (!*symto.mpName && *x->a_symto.mpName) {
+        outlet_new(x, s_);
+    } else if (*symto.mpName && !*x->a_symto.mpName && x->te_outlet) {
         canvas_deletelinesforio(x->a_glist, x, 0, x->te_outlet);
         outlet_free(x->te_outlet);
     }
-    if (draghi <= draglo) {
-        draghi = 0.0f;
-        draglo = 0.0f;
-    }
-    x->a_draghi = draghi;
+
+    if (draglo >= draghi)
+        draglo = draghi = 0;
     x->a_draglo = draglo;
-    if (width >= 0.0f) {
-        if (width > 80.0f)
-            width = 80.0f;
-    }
-    else {
-        width = 4.0f;
-    }
-    x->te_width = (int16_t)(int)width;
-    x->a_wherelabel = (char)((int)wherelabel & 3);
+    x->a_draghi = draghi;
+    if (width < 0)
+        width = 4;
+    else if (width > 80)
+        width = 80;
+    x->te_width = width;
+    x->a_wherelabel = ((int)wherelabel & 3);
     x->a_label = label;
-    if (*x->a_symfrom.mpName != '\0')
+
+    if (*x->a_symfrom.mpName)
         sys_vgui_00a671b0(x, canvas_realizedollar(x->a_glist, x->a_symfrom));
     x->a_symfrom = symfrom;
-    if (*symfrom.mpName != '\0')
-        pd_bind(x, canvas_realizedollar(x->a_glist, symfrom));
+    if (*x->a_symfrom.mpName)
+        pd_bind(x, canvas_realizedollar(x->a_glist, x->a_symfrom));
     x->a_symto = symto;
-    x->a_expanded_to = canvas_realizedollar(x->a_glist, symto);
+    x->a_expanded_to = canvas_realizedollar(x->a_glist, x->a_symto);
     FUN_00a4c6d0(x, x->a_glist, 1);
 }
 

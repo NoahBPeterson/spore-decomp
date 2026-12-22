@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00a503a0  464  complete; gatom_param - the six atom_get*/unescapit loads, the inlet/outlet teardown and the realizedollar/pd_bind/gobj_vis tail are inlined differently
 00a50600  628  complete; canvas_atom - pd_new/binbuf_new init, the argc>1 path (atom reads, realizedollar/pd_bind, outlet/inlet) and the editmode pd_vmess path inlined differently
 00a50e00  431  complete; text_save - the saveto/zgetfn special case, the gatom_escapit + binbuf_addv("ssiiifffsss") tail and the obj/msg/text/meta cases are laid out differently
