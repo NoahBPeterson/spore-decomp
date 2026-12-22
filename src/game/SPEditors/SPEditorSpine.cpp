@@ -781,40 +781,6 @@ static hkRefObj* hkAlloc(int size) {
 }
 }
 namespace SP {
-struct SpineVec2 {
-  float x, y;
-};
-// the editor block as the spine sees it (child list, spine coordinates, flags)
-struct SpineBlock {
-  virtual void v0();
-  virtual void AddRef();
-  virtual void Release();
-  char pad04[0x340 - 0x04];
-  SpineBlock** mpChildrenBegin;       // +0x340 (a vector: begin, end, capacity, allocator)
-  SpineBlock** mpChildrenEnd;         // +0x344
-  SpineBlock** mpChildrenCapacity;    // +0x348
-  unsigned mChildrenAllocator[2];     // +0x34c
-  char pad354[0xdc0 - 0x354];
-  SpineVec2 mSpineParam;              // +0xdc0
-  unsigned mFlags;                    // +0xdc8
-};
-// eastl::fixed_vector<SpineBlock*, 8>: the inline 8-element buffer comes first
-struct SpineBlockList {
-  SpineBlock** mpBegin;               // +0x00
-  SpineBlock** mpEnd;                 // +0x04
-  SpineBlock** mpCapacity;            // +0x08
-  unsigned mAllocator[2];             // +0x0c
-  unsigned mOverflow;                 // +0x14
-  void* mBuffer[8];                   // +0x18
-  SpineBlockList()
-  {
-    mpBegin = mpEnd = (SpineBlock**)mBuffer;
-    mpCapacity = mpBegin + 8;
-    mOverflow = 0;
-  }
-  SpineBlockList& CopyFrom(const void* source);   // 0x00453f20
-};
-typedef __declspec(align(8)) SpineBlockList SpineBlockListAligned;   // retail aligns the frame for this local
 }
 namespace SP {
 // eastl::vector<T*> with the sp_vector_allocator: begin, end, capacity
@@ -890,7 +856,7 @@ class cSpine76 {
   cSpine76* Construct();                             // 0x005d0ea0 (the constructor)
   void LoadStaticTuning();                           // 0x005cf830
   bool UpdateBlockCoordinates();                     // 0x005d1640
-  struct SpineVec2* NearestParam(struct SpineVec2* out, struct SpineBlock* block);   // 0x005cf110
+  SpineCoords* CalcSpineCoordinates(SpineCoords* result, cSPEditorBlock_s005d_12c0* block);  // 0x005cf110
   void EnableBody();                                 // 0x005d1530
   __declspec(noinline) void FUN_005d2480(int key);   // 0x005d2480
   __declspec(noinline) void FUN_005d25c0(unsigned int key);  // 0x005d25c0
@@ -2528,38 +2494,27 @@ void cSpine75::SetFlag(bool enable, int)
 }
 }  // namespace SP
 
+// Gives every unflagged child block of the spine the nearest spine coordinates.
 // @ 0x005d1640
 namespace SP {
 bool cSpine76::UpdateBlockCoordinates()
 {
   if (!mpCurve120 || !mpCurve124)
     return false;
-  SpineBlock* block = (SpineBlock*)mFirstVertebra;
-  while (block) {
-    SpineBlockListAligned children;
-    children.CopyFrom(&block->mpChildrenBegin);
-    for (unsigned int i = 0; i < (unsigned int)(children.mpEnd - children.mpBegin); ++i) {
-      SpineBlock* child = children.mpBegin[i];
-      if (child)
-        child->AddRef();
-      unsigned int bits = child->mFlags;
-      bool flagged = (bits >> 7) & 1;
-      if (!flagged) {
-        SpineVec2 param;
-        NearestParam(&param, child);
-        child->mSpineParam = param;
+
+  cSPEditorBlock_s005d_12c0* vertebra = (cSPEditorBlock_s005d_12c0*)mFirstVertebra;
+  while (vertebra) {
+    FixedBlockVector_s005d_12c0 children;
+    children.Assign(vertebra->mChildBlockList);
+    for (unsigned i = 0; i < children.size(); ++i) {
+      EA::AutoRefCount<cSPEditorBlock_s005d_12c0> child(children[i]);
+      if (!child->TestFlag(7)) {
+        SpineCoords coords;
+        CalcSpineCoordinates(&coords, child.get());
+        child->mSpineCoords = coords;
       }
-      child->Release();
     }
-    block = (SpineBlock*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)block);
-    SpineBlock** it = children.mpBegin;
-    SpineBlock** last = children.mpEnd;
-    for (; it < last; ++it) {
-      if (*it)
-        (*it)->Release();
-    }
-    if (children.mpBegin && ((int*)children.mpBegin)[-1])
-      operator delete[](children.mpBegin);
+    vertebra = (cSPEditorBlock_s005d_12c0*)SP::EditorUtils::FindSymmetricSpine((SP::cSPEditorBlock_s004a_5970*)vertebra);
   }
   return true;
 }
