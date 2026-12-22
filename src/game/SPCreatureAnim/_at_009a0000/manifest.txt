@@ -54,3 +54,4 @@
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009ae1c0@@YIHPAH@Z  009ae1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?StoreFrame@BoneFrameCacheOps@@QAEXHMPAUBonePose@@PBUBoneSource@@@Z  009ae350  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 ../src/game/SPCreatureAnim/_at_009a0000.cpp  ?FUN_009ae450@@YI_NPAH0PAM1@Z  009ae450  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+../src/game/SPCreatureAnim/_at_009a0000.cpp  ?BuildBaked@@YAXPAUObj@@PAXPAUBaked@@MM@Z  009aaab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
