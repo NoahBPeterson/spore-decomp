@@ -58,7 +58,8 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 // ---- items of slice s00663be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct IWindow;
 struct cSPUIFeedListCategory;
-class cAuthManager {
+// The interface AuthManager() returns: more virtual slots than the development build's auth manager class.
+class IAuthManager {
  public:
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
     virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
@@ -66,7 +67,7 @@ class cAuthManager {
     virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
     virtual unsigned __int64 GetUserEAId();       // slot 16 (+0x40), 0x00606d70
 };
-cAuthManager* AuthManager();                      // 0x00607a60
+IAuthManager* AuthManager();                      // 0x00607a60
 extern "C" SP::cPollinator* Pollinator_0067cb30();  // 0x0067cb30
 extern "C" bool FUN_006a0ae0(SP::cPropertyList* pList, unsigned int id, int* pCount, EA::ResourceMan::Key** ppKeys);  // 0x006a0ae0 GetPropertyAsKeyArray
 struct FeedItem {
