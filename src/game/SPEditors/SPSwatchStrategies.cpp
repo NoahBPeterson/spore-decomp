@@ -66,6 +66,7 @@ namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpecie
 #include "SP/cBakeInfo.h"
 #include "SP/cIEditorBaker.h"
 #include "SP/cIThumbnailManager.h"
+#include "SP/cModelDeformationHandle.h"
 #include "SP/cSPEditorModel.h"
 #include "SPGonzago/VectorOperators.h"
 #include "EA/Stopwatch.h"
@@ -1981,9 +1982,16 @@ class cModelWorld_s005f_5080 {
   virtual int GetEffectCount(class cMWModel_s005f_5080* model);  // +0x64
   PV(26) PV(27)
   virtual void StartEffect(cMWModel_s005f_5080* model, uint32_t effectID, int a, float b, int index);  // +0x70
-  PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42)
+  virtual void MoveToTime(cMWModel* model, unsigned int animationID, float time, int animationGroup);  // +0x74
+  PV(30) PV(31)
+  virtual bool GetAnimationRange(cMWModel* model, unsigned int animationID, float* startTime, float* endTime, int animationGroup);  // +0x80
+  PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42)
   PV(43) PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56)
-  PV(57) PV(58) PV(59) PV(60) PV(61) PV(62) PV(63) PV(64) PV(65) PV(66) PV(67) PV(68) PV(69) PV(70)
+  PV(57)
+  virtual int GetDeformationHandles(cMWModel* model, cModelDeformationHandle* handles, int maxHandles);  // +0xe8
+  PV(59) PV(60) PV(61) PV(62) PV(63) PV(64) PV(65) PV(66)
+  virtual bool UpdatePickMesh(cMWModel* model, ::cSPBoundingBox* bounds);  // +0x10c
+  PV(68) PV(69) PV(70)
   PV(71) PV(72) PV(73) PV(74) PV(75) PV(76) PV(77) PV(78) PV(79) PV(80) PV(81) PV(82) PV(83) PV(84)
   PV(85) PV(86) PV(87) PV(88) PV(89) PV(90) PV(91)
   virtual void DestroyModel(class cMWModel_s005f_5080* model, bool immediate);  // +0x170
@@ -2153,6 +2161,7 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   void Init(Key_s005f_5080* key, void* a, void* b, uint32_t c, uint32_t d, uint32_t e, uint32_t f, uint32_t scale);  // 0x005f5000
   void InitInternal(IWindow_s005f_5080* base, IWindow_s005f_5080* modelWindow, uint32_t a3, uint32_t a4,
                     uint32_t b5, uint32_t b6, uint32_t a7, uint32_t a8);  // 0x005f3b20
+  void SetDefaultDeforms();               // 0x005f5080
   void RotateModel();                     // 0x005f55e0 (ret 0, virtual slot 26)
   void LoadModel(EA::ResourceMan::Key& modelKey);  // 0x005f5b40
   void ShutDownModel();                   // 0x005f5df0
@@ -2308,6 +2317,8 @@ namespace SP {
 bool GetPropertyAsKey(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* key);  // 0x006a1250
 cIEditorBaker* EditorBaker();  // 0x00401010
 extern const cSPMatrix3 kSPIdentity3;  // 0x015f1e14
+void InitNonDeformAnimations(cMWModel* model, cModelWorld_s005f_5080* modelWorld, Key_s005f_5080 key, int flags);  // 0x00458f60
+inline cModelDeformationHandle::cModelDeformationHandle() {}
 }
 rw::math::fpu::QuaternionTemplate<float, 0>* Matrix33ToQuaternion(rw::math::fpu::QuaternionTemplate<float, 0>* result, const cSPMatrix3& matrix);  // 0x0046d660
 struct ModelBounds_s005f_5080 : cSPBoundingBox {
@@ -5480,8 +5491,25 @@ void cSPSwatch_s005f_4310::Init(Key_s005f_4310* key, void* a, void* b, uint32_t 
 
 // @ 0x005f5080
 namespace SP {
-void FUN_005f5080()
-{ /* partial: 1375-byte update routine not reconstructed */ }
+void cSPSwatch_s005f_5080::SetDefaultDeforms()
+{
+  float startTime = 0.0f;
+  float endTime = 0.0f;
+  cModelDeformationHandle handles[32];
+  if (mModel) {
+    cModelWorld_s005f_5080* const pModelWorld = (cModelWorld_s005f_5080*)mModel->mWorld;
+    const int numHandles = pModelWorld->GetDeformationHandles(mModel, handles, 32);
+    for (int i = 0; i < numHandles; i++) {
+      pModelWorld->GetAnimationRange(mModel, handles[i].mAnimationID, &startTime, &endTime, 0);
+      pModelWorld->MoveToTime(mModel, handles[i].mAnimationID, startTime + (endTime - startTime) * handles[i].mRestVal, 0);
+    }
+    if (mOriginalItemKey.mInstance)
+      InitNonDeformAnimations(mModel, pModelWorld, mOriginalItemKey, 0);
+    if (numHandles > 0 && !mModel->mPropertyList->HasProperty(0x1cbb2f62))
+      pModelWorld->UpdatePickMesh(mModel, 0);
+  }
+  mHasBeenFramed = false;
+}
 }  // namespace SP
 
 // @ 0x005f55e0
