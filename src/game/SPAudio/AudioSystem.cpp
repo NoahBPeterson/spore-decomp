@@ -8019,13 +8019,103 @@ void* TexMgr::Find(const void* key)
                                                         : ((TexEntry_00a27460*)it.node)->texture).mpObject;
 }
 
+// The map behind FindOrInsert as eastl has it: a hash map from an id to a counted resource. The callees retail calls
+// out of line have their bodies here, as they had in the original file.
+// A counted object: the count after the virtual table, deleted through its virtual destructor when it drops to zero.
+struct Resource_00a27530 {
+    virtual ~Resource_00a27530();
+    int mnRefCount;
+    int AddRef() { return ++mnRefCount; }
+    int Release()
+    {
+        const int n = mnRefCount - 1; mnRefCount = mnRefCount - 1; if (n == 0) { mnRefCount = 1; delete this; return 0; } return n;
+    }
+};
+struct ResourceRef_00a27530 {
+    Resource_00a27530* mpObject;
+    ResourceRef_00a27530() : mpObject(0) {}
+    ResourceRef_00a27530(const ResourceRef_00a27530& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ResourceRef_00a27530() { if (mpObject) mpObject->Release(); }
+};
+struct ResourceUniqueTag_00a27530 {};
+struct ResourceMap_00a27530 {
+    typedef unsigned key_type;
+    struct value_type {
+        unsigned first; ResourceRef_00a27530 second;
+        value_type(const unsigned& k, const ResourceRef_00a27530& v) : first(k), second(v) {}
+    };
+    struct node_type { value_type mValue; node_type* mpNext; };
+    struct iterator {
+        node_type* mpNode; node_type** mpBucket;
+        iterator(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
+        explicit iterator(node_type** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+        value_type* operator->() const { return &mpNode->mValue; }
+        value_type& operator*() const { return mpNode->mValue; }
+    };
+    struct insert_return_type {
+        iterator first; bool second;
+        insert_return_type(const iterator& i, bool b) : first(i), second(b) {}
+    };
+    struct RehashRequired { bool first; unsigned second; };
+    struct ResourceMapRehashPolicy {
+        float mfMaxLoadFactor, mfGrowthFactor; unsigned mnNextResize;
+        RehashRequired GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const;   // 0x00921440
+    };
+    int mFunctors; node_type** mpBucketArray; unsigned mnBucketCount, mnElementCount;
+    ResourceMapRehashPolicy mRehashPolicy;
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    node_type* DoFindNode(node_type* pNode, const unsigned& k) const
+    {
+        for (; pNode; pNode = pNode->mpNext) if (k == pNode->mValue.first) return pNode;
+        return 0;
+    }
+    __declspec(noinline) iterator find(const unsigned& k)   // 0x00645ed0
+    {
+        const unsigned c = mnBucketCount; node_type** const pb = mpBucketArray;
+        const unsigned n = k % c;
+        node_type* const pNode = DoFindNode(pb[n], k);
+        return pNode ? iterator(pNode, pb + n) : iterator(pb[c], pb + c);
+    }
+    void DoRehash(unsigned nBucketCount);   // 0x00902000
+    __forceinline node_type* DoAllocateNode(const value_type& value)
+    {
+        node_type* const pNode = (node_type*)operator new(sizeof(node_type), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        ::new ((void*)&pNode->mValue) value_type(value);
+        pNode->mpNext = 0;
+        return pNode;
+    }
+    __declspec(noinline) insert_return_type DoInsertValue(const value_type& value, ResourceUniqueTag_00a27530)   // 0x00a23830
+    {
+        const unsigned& k = value.first;
+        const unsigned c = k;
+        unsigned n = c % mnBucketCount;
+        node_type* const pNode = DoFindNode(mpBucketArray[n], k);
+        if (pNode == 0) {
+            const RehashRequired bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+            node_type* const pNodeNew = DoAllocateNode(value);
+            if (bRehash.first) {
+                n = c % bRehash.second;
+                DoRehash(bRehash.second);
+            }
+            pNodeNew->mpNext = mpBucketArray[n];
+            mpBucketArray[n] = pNodeNew;
+            ++mnElementCount;
+            return insert_return_type(iterator(pNodeNew, mpBucketArray + n), true);
+        }
+        return insert_return_type(iterator(pNode, mpBucketArray + n), false);
+    }
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, ResourceUniqueTag_00a27530()); }
+};
+
 // @ 0x00a27530
 CountedRes** RefMap::FindOrInsert(const uint32_t* key)
 {
-    MapIter it = find(*key);
-    if (it.node != MapIter(mpBuckets + mnBuckets).node)
-        return &it.node->value;
-    return &Insert(MapValue(*key, RefSlot()), MapTrueType()).first.node->value;
+    ResourceMap_00a27530* const map = (ResourceMap_00a27530*)this;
+    const ResourceMap_00a27530::iterator it = map->find(*key);
+    if (it.mpNode != map->end().mpNode)
+        return (CountedRes**)&it.mpNode->mValue.second.mpObject;
+    return (CountedRes**)&map->insert(ResourceMap_00a27530::value_type(*key, ResourceRef_00a27530())).first.mpNode->mValue.second.mpObject;
 }
 
 // @ 0x00a27660
