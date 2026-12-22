@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (incomplete/approximate)
-00658440  -  stub: placeholder body (ours 1 bytes, retail 1417 bytes); needs real source: an earlier, fuller draft is in match/slices/s00657ad0/s00657ad0.cpp (left behind by the migration); start from it. Was noted as complete: SP::cSPUIAssetView::Update: complete (GetSystemAT/RecordEvent2, window vt[0x10]+inner vt[0xe8], GetSetting3 animator block with Remove/AddAnimation + timer interp + target position/size, TextZoomName creation/target/activate, +0x38/+0xf2 and +0x90 vt[0x64] blocks, property/audio RecordEvent4 block);

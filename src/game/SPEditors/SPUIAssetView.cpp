@@ -25,6 +25,8 @@
 #include "SP/cSPAssetData.h"
 #include <new>
 #include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
+#include "EA/ResourceMan/Manager.h"
 #include "SP/cIPropertyManager.h"
 #include <math.h>
 #include "cSPUIAnimator.h"
@@ -279,12 +281,17 @@ cSPUIAnimator::cAnimation SPUICreateObjectEventAnimation(ObjectAnimEventFn event
 cSPUIAnimator::cAnimation SPUICreateAnimationSequence(AnimationSequence** sequence);  // 0x007f9340
 void __cdecl PostSoundMessage(unsigned int objectId, unsigned int value);  // 0x00572020
 inline cSPVector2::cSPVector2(float a, float b) { x = a; y = b; }
+struct KeyValues { unsigned int mInstance, mType, mGroup; };  // EA::ResourceMan::Key as a plain aggregate
 struct TextZoomName {                     // the name label that zooms in on rollover (UI::TextZoomName)
     virtual ~TextZoomName();
     virtual int AddRef();
     virtual int Release();
+    TextZoomName();                       // 0x008345c0
+    bool Activate(int flags);             // 0x00834a00
     void Deactivate(unsigned int flags);  // 0x00834c60
     void Shutdown();                      // 0x00834e30
+    bool SetTargetWindow(void* textWindow, EA::UTFWin::IWindow* parent, int a, int b, KeyValues key);  // 0x00834fa0
+    char pad04[0x74];
 };
 inline void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, name, flags, debugFlags, file, line); }
@@ -314,7 +321,21 @@ struct AssetDataMethods {                 // the virtual interface of SP::cSPAss
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
     virtual float GetRating();            // +0x3c
     virtual const EA::ResourceMan::Key& GetResourceKey();  // +0x40
+    virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
+    virtual void v22(); virtual void v23(); virtual void v24();
+    virtual bool slot_25();               // +0x64
 };
+struct AudioListenerMethods {             // what SP::Audio::cISystem hands out at slot 7
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual const float* GetPosition(int listener);  // +0x10
+};
+struct AudioSystemMethods {               // the virtual interface of SP::Audio::cISystem (retail slot order)
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual AudioListenerMethods* GetListeners();  // +0x1c
+};
+void RecordEvent4(unsigned int, unsigned int, float, unsigned int);  // 0x00435f40
+namespace EA { namespace ResourceMan { Manager* GetManager(); } }  // 0x008de1a0
 struct cAtomicRefObject;
 struct cAtomicRefPtr {                    // defined in SPEditors/SPAppModeEditorBase.cpp
     cAtomicRefObject* mpObject;
@@ -1037,12 +1058,96 @@ void cSPUIAssetView_s0065_a070::InitVerbCollection(EA::ResourceMan::Key baseVerb
     }
 }
 
-// @ 0x00658440
-void FUN_00658440(void* self)
-{ (void)self; }
-
 static inline cSPUIAnimator* CurrentAnimator()
 { return SP_AssetBrowser() ? ((EA::AutoRefCount<cSPUIAnimator>*)((char*)SP_AssetBrowser() + 0x14))->get() : 0; }
+
+static inline uint32_t GetPropertyUint32(const cPropertyList* list, uint32_t id, uint32_t value)
+{
+    SP::GetPropertyAsUint32(list, id, &value);
+    return value;
+}
+
+// @ 0x00658440
+void cSPUIAssetView_s0065_a070::OnRollover()
+{
+    if (((EA::AutoRefCount<EA::UTFWin::IWindow>*)&mWinShine)->get() && fF4) {
+        ITelemetry* telemetry = GetTelemetry();
+        RecordEvent2(0x3e623019, telemetry ? telemetry->GetValue() : 0);
+        AsWindow(mWinShine)->GetParent()->ChildToFront(AsWindow(mWinShine));
+        cSPUIAnimator* animator = CurrentAnimator();
+        if (animator) {
+            const EA::RectT<float>& area = AsWindow(mWinShine)->GetPhysicalArea();
+            float left = area.mLeft;
+            float top = area.mTop;
+            float right = area.mRight;
+            float bottom = area.mBottom;
+            float newWidth = (right - left) * 1.1f;
+            float newHeight = (bottom - top) * 1.1f;
+            float growX = (newWidth - (right - left)) * 0.5f;
+            float growY = (newHeight - (bottom - top)) * 0.5f;
+            EA::RectT<float> target;
+            target.mLeft = -growX;
+            target.mTop = -growY;
+            target.mRight = (right - left) + growX;
+            target.mBottom = (bottom - top) + growY;
+            animator->RemoveAnimation(AsWindow(mWinSelection), 1);
+            animator->RemoveAnimation(AsWindow(mWinSelection), 0);
+            animator->AddAnimation(
+                SPUICreateWindowAnimationTargetPosition(AsWindow(mWinSelection), EA::Point2DT<float>(target.mLeft, target.mTop),
+                    SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.1f, 2)),
+                AsWindow(mWinSelection), 1);
+            animator->AddAnimation(
+                SPUICreateWindowAnimationTargetSize(AsWindow(mWinSelection), cSPVector2(target.mRight - target.mLeft, target.mBottom - target.mTop),
+                    SPUICreateAnimationTimerInterpolation(SPUIHelpers::GetElapsedSeconds(), 0.1f, 2)),
+                AsWindow(mWinSelection), 0);
+            mP94 = new ("UI/TextZoomName", 0, 0, 0, 0) TextZoomName;
+            EA::AutoRefCount<EA::UTFWin::IWindow> textWindow(AsWindow(mWinLoading));
+            if (mAssetData && (AsWindow(mAssetData)->GetFlags() & 1))
+                textWindow = *(EA::AutoRefCount<EA::UTFWin::IWindow>*)&mP6c;
+            EA::UTFWin::IWindow* shine = AsWindow(mWinShine);
+            void* text = textWindow ? textWindow->AsInterface((EA::COM::InterfaceId)0xf15f4bd) : 0;
+            KeyValues noKey = { 0 };
+            if (mP94->SetTargetWindow(text, shine->GetParent(), 0, 0, noKey))
+                mP94->Activate(0);
+        }
+        if (mWinName && fF2) {
+            AsWindow(mWinName)->SetFlag(1, true);
+            ((cSPUIAssetView*)this)->SetFirstUpdate(mFirstUpdate);
+        }
+        if (mP90 && ((AssetDataMethods*)mP90.get())->slot_25())
+            FUN_00659a20();
+        if (mP90 && GetTelemetry()) {
+            EA::ResourceMan::Key key = ((AssetDataMethods*)mP90.get())->GetResourceKey();
+            if (key.mType == 0xb1b104) {
+                EA::AutoRefCount<cPropertyList> props;
+                EA::ResourceMan::GetManager()->GetResource(key, (EA::ResourceMan::Resource**)props.AsPPTypeParam(), 0, 0, 0, 0);
+                if (props) {
+                    uint32_t sound = GetPropertyUint32(props, 0xb6878619, 0);
+                    if (sound) {
+                        float value0, value1, value2;
+                        bool hasValues = SP::GetFloatProperty(props, 0x66ef9aba, value0)
+                            && SP::GetFloatProperty(props, 0xe4dd1818, value1)
+                            && SP::GetFloatProperty(props, 0xcd928a9, value2);
+                        SetGlobalProperty(0x8dff6314, 1.0f);
+                        mP100 = (void*)GetRecorderState();
+                        const float* listener = ((AudioSystemMethods*)SP::AudioSystem())->GetListeners()->GetPosition(0);
+                        float position[3] = { listener[0], listener[1], listener[2] };
+                        LogEvent_3475331(sound, (uint32_t)mP100, (uint32_t)position);
+                        RecordEvent4((unsigned int)mP100, 0x12d2a4d4, 0.0f, 0);
+                        RecordEvent4((unsigned int)mP100, 0xba134192, 0.0f, 0);
+                        LogEvent_673a567(0x16e3a19, (uint32_t)mP100);
+                        if (hasValues) {
+                            RecordEvent4((unsigned int)mP100, 0x66ef9aba, value0, 0);
+                            RecordEvent4((unsigned int)mP100, 0xe4dd1818, value1, 0);
+                            RecordEvent4((unsigned int)mP100, 0xcd928a9, value2, 0);
+                        }
+                        LogEvent_3475365((uint32_t)mP100);
+                    }
+                }
+            }
+        }
+    }
+}
 
 // @ 0x006589d0
 void cSPUIAssetView_s0065_a070::OffRollover(bool bForce)
