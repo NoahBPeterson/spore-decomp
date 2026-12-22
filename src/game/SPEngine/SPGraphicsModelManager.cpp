@@ -4950,27 +4950,18 @@ bool SP::cModelWorld::UpdatePickMesh(SP::cMWModel* modelIn, cSPBoundingBox* part
 }
 
 // @ 0x007467f0
-int FUN_007467f0(void* self, void* a, void* b, Vector3* out1, Vector3* out2, Vector3* out3)
+bool SP::cModelWorld::GetPickMeshTriPositions(SP::cMWModel* modelIn, int idxTri, ::cSPVector3* v0, ::cSPVector3* v1, ::cSPVector3* v2)
 {
-    char buf[36];
-    char* p = buf;
-    memset(buf, 0, sizeof(buf));
-    void* local = 0;
-    if (!(*(int(__thiscall**)(void*, int, void*, void*, void*))((char*)(*(void**)self) + 0x114))(self, 0, &local, a, b))
-        return 0;
-    {
-        IVirtual* lv = (IVirtual*)local;
-        if (lv) { lv->v1(0); }
-    }
-    if (!(*(int(__thiscall**)(void*, char*))((char*)(*(void**)local) + 8))(local, buf)) {
-        if (local) (*(void(__thiscall**)(void*))((char*)(*(void**)local) + 4))(local);
-        return 0;
-    }
-    out1->x = *(float*)(buf + 0);  out1->y = *(float*)(buf + 4);  out1->z = *(float*)(buf + 8);
-    out2->x = *(float*)(buf + 12); out2->y = *(float*)(buf + 16); out2->z = *(float*)(buf + 20);
-    out3->x = *(float*)(buf + 24); out3->y = *(float*)(buf + 28); out3->z = *(float*)(buf + 32);
-    if (local) (*(void(__thiscall**)(void*))((char*)(*(void**)local) + 4))(local);
-    return 1;
+    EA::AutoRefCount<SP::cIModelTriangle> tri;
+    if (!GetPickMeshTri(modelIn, idxTri, tri.AsPPTypeParam(), false))
+        return false;
+    SP::cModelVertexData v[3];
+    ::cSPVector3* out[3] = {v0, v1, v2};
+    if (!tri->GetVertices(v))
+        return false;
+    for (int i = 0; i < 3; ++i)
+        *out[i] = v[i].mPosition;
+    return true;
 }
 
 // @ 0x00746910
