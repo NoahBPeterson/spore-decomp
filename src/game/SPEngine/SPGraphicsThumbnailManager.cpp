@@ -6001,9 +6001,45 @@ void partial_007b97d0(void)
 void partial_007b9990(void)
 {}
 
+static __forceinline void SetCustomParams(SP::cThumbnailManager::cJobPostFilter* pFilter, int index, float x, float y, float z, float w)
+{
+    pFilter->mCustomParams[index * 4 + 0] = x;
+    pFilter->mCustomParams[index * 4 + 1] = y;
+    pFilter->mCustomParams[index * 4 + 2] = z;
+    pFilter->mCustomParams[index * 4 + 3] = w;
+}
+
 // @ 0x007b9b00
-void partial_007b9b00(void)
-{}
+void SP::cThumbnailManager::TerrainBlurFilterInit()
+{
+    if (mTerrainFilterInitialized)
+        return;
+
+    mTerrainBlurFilterViewer = new ("Graphics", 0, 0, 0, 0) SP::cViewer();
+    mTerrainBlurFilterViewer->Init(false);
+
+    mTerrainDownSampleFilter = NewJobPostFilter();
+    mTerrainDownSampleFilter->Init(false);
+    mTerrainDownSampleFilter->mMaterialId = 0x28;
+    SetCustomParams(mTerrainDownSampleFilter, 0, 1.0f, 1.0f, 1.0f, 1.0f);
+    SetCustomParams(mTerrainDownSampleFilter, 1, 0.0f, 1.0f, 1.0f, 0.0f);
+    SetCustomParams(mTerrainDownSampleFilter, 3, 0.0f, 0.0f, 0.0f, 0.0f);
+    mTerrainDownSampleFilter->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+
+    mTerrainBlurFilter1 = new ("Terrain/ThumnailManager/BlurFilter1", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
+    mTerrainBlurFilter1->Init(false);
+    mTerrainBlurFilter1->mMaterialId = 0x64;
+    mTerrainBlurFilter1->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+    SetCustomParams(mTerrainBlurFilter1, 0, 1.0f, 0.5f, 0.5f, 0.0f);
+
+    mTerrainBlurFilter2 = new ("Terrain/ThumnailManager/BlurFilter2", 0, 0, 0, 0, kNoUnwindNew) cJobPostFilter();
+    mTerrainBlurFilter2->Init(false);
+    mTerrainBlurFilter2->mMaterialId = 0x64;
+    mTerrainBlurFilter2->ClearBeforeDraw(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+    SetCustomParams(mTerrainBlurFilter2, 0, 1.0f, 0.5f, 0.5f, 0.0f);
+
+    mTerrainFilterInitialized = true;
+}
 
 // @ 0x007b9e80
 void TerrainMgr::Teardown()

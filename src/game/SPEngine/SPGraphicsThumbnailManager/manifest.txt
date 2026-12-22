@@ -51,3 +51,4 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?PostRenderJob@@YGXPAUIRefObj@@HHHH@Z  007b5ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??1cThumbnailManager@SP@@UAE@XZ  007b5090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FrameBoundingBoxPalette@cThumbnailManager@SP@@UAEXABUcSPBoundingBox@@PAVcViewer@2@IMHM@Z  007b5320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?TerrainBlurFilterInit@cThumbnailManager@SP@@QAEXXZ  007b9b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
