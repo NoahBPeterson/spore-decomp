@@ -138,39 +138,110 @@ struct S {
   void FUN_00b307e0(void*, char);
 };
 
+struct Vec3_s00b2_f870 {
+    float x, y, z;
+    Vec3_s00b2_f870(const Vec3_s00b2_f870& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00b2_f870& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00b2_f870 operator*(float s) const { return Vec3_s00b2_f870(*this) *= s; }
+};
+static inline float InverseLength_s00b2_f870(const Vec3_s00b2_f870& v)
+{
+    return 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+}
+struct World_s00b2_f870 {
+    Vec3_s00b2_f870 GetCenter();   // 0x00fb8db0
+};
+struct Camera_s00b2_f870 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Update() = 0;   // +0x0c
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void SetTarget(const Vec3_s00b2_f870& target) = 0;   // +0x30
+    virtual void Slot34() = 0;
+    virtual void SetDirection(const Vec3_s00b2_f870& position, const Vec3_s00b2_f870& direction) = 0;   // +0x38
+    virtual void SetTransform(const Vec3_s00b2_f870& position) = 0;   // +0x3c
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual int GetID() = 0;   // +0x4c
+};
+struct Planet_s00b2_f870 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual World_s00b2_f870* GetWorld() = 0;   // +0x10
+};
+struct Window_s00b2_f870 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void* GetViewer() = 0;   // +0x1c
+};
+struct App_s00b2_f870 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual Window_s00b2_f870* GetWindow() = 0;   // +0x50
+};
+struct PlanetModel_s00b2_f870 {
+    char pad00[0x24];
+    Planet_s00b2_f870* mpPlanet;   // +0x24
+    World_s00b2_f870* GetWorld() { return mpPlanet->GetWorld(); }
+    Vec3_s00b2_f870 GetCenter() { return mpPlanet->GetWorld()->GetCenter(); }
+};
+
 // ---------------------------------------------------------------------------
 // @ 0x00b2f870
 // ---------------------------------------------------------------------------
 void S::FUN_00b2f870(void* param_2) {
-  void* cam = FUN_0067ddc0();
-  if (cam == 0) return;
-  if (((TCI0)(VTO(cam))[0x4c / 4])(cam) != *(int*)this) return;
+  Camera_s00b2_f870* pCamera = (Camera_s00b2_f870*)FUN_0067ddc0();
+  if (pCamera == 0 || pCamera->GetID() != *(int*)this)
+    return;
 
-  Vector3 n;
-  float* p = (float*)param_2;
-  float inv = 1.0f / sqrtf(p[0] * p[0] + p[1] * p[1] + p[2] * p[2] + 1e-8f);
-  n.x = p[0] * inv;
-  n.y = p[1] * inv;
-  n.z = p[2] * inv;
-  ((TCV2)(VTO(cam))[0x38 / 4])(cam, (int)param_2, (int)&n);
+  const Vec3_s00b2_f870& position = *(const Vec3_s00b2_f870*)param_2;
+  const float inverse = InverseLength_s00b2_f870(position);
+  pCamera->SetDirection(position, position * inverse);
 
-  void* app = FUN_0067d10();
-  void* app2 = ((TCP0)(VTO(app))[0x50 / 4])(app);
-  void* obj = ((TCP0)(VTO(app2))[0x1c / 4])(app2);
-  if (obj != 0) {
-    DirtyTransform xf;
-    xf.FUN_00409930();
-    ((S*)obj)->FUN_007c40f0(&xf);
-    ((TCV1)(VTO(cam))[0x3c / 4])(cam, (int)&xf.pos);
+  void* pViewer = ((App_s00b2_f870*)FUN_0067d10())->GetWindow()->GetViewer();
+  if (pViewer != 0) {
+    DirtyTransform transform;
+    transform.FUN_00409930();
+    ((S*)pViewer)->FUN_007c40f0(&transform);
+    pCamera->SetTransform(*(const Vec3_s00b2_f870*)&transform.pos);
   }
-
-  Vector3 planetPos;
-  void* pm = FUN_00b3d350();
-  void* sub = *(void**)((char*)pm + 0x24);
-  void* world = ((TCP0)(VTO(sub))[0x10 / 4])(sub);
-  ((S*)world)->FUN_00fb8db0(&planetPos);
-  ((TCV1)(VTO(cam))[0x30 / 4])(cam, (int)&planetPos);
-  ((TCV0)(VTO(cam))[0x0c / 4])(cam);
+  const Vec3_s00b2_f870 center = ((PlanetModel_s00b2_f870*)FUN_00b3d350())->GetCenter();
+  pCamera->SetTarget(center);
+  pCamera->Update();
 }
 
 // ---------------------------------------------------------------------------
