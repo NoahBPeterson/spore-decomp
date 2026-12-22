@@ -1,0 +1,4 @@
+# 0x00b81630: c2's choices that make cl 15.00 build retail's bytes from s00b815a0.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?FUN_00b81630@cPlanetModel@@QAE?AUVec3_s00b8_1630@@ABU2@@Z 60
+swap ?FUN_00b81630@cPlanetModel@@QAE?AUVec3_s00b8_1630@@ABU2@@Z 59
