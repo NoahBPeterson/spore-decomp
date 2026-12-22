@@ -4151,7 +4151,7 @@ void SetCreatureDisplayMode(int mode, char apply)
         avatar->FUN_0084(avatar->FUN_00c0ee60(), avatar->mSlotB5c, 0);
         cAvatar* target = avatar->FUN_00c0ee90();
         if (target != 0) {
-            FUN_00b3d4c0()->FUN_00ba4350(target->mCombatDataB28, mode);
+            FUN_00b3d4c0()->FUN_00ba4350(target->mCombatDataB28, gCreatureModeState.mMode);
         }
         if (SP::GetCurrentGameMode() == SP::kCreatureMode)
             GetCreatureMissionManager()->FUN_0028(0);

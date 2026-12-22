@@ -10164,42 +10164,42 @@ void __cdecl FUN_00c10250(int creature, int animHandle, uint32_t slotA, int requ
     (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c2, animHandle, slotA, u2);
 }
 
+static inline const uint32_t& MinSlotCount(const uint32_t& count, const uint32_t& maximum)
+{
+    return maximum < count ? maximum : count;
+}
+
 // @ 0x00c10330
-extern "C" void __cdecl FUN_00c10330(int creature, int animHandle, int slotsA, uint32_t countA, int slotsB, uint32_t countB) throw(...)
+extern "C" void __cdecl FUN_00c10330(int creature, int animHandle, const uint32_t* slotsA, uint32_t countA, const uint32_t* slotsB, uint32_t countB) throw(...)
 {
     uint32_t maskA = 0xffffffff;
-    uint32_t maxCount = 4;
-    uint32_t* pu = &maxCount;
-    if (countA < 5) pu = &countA;
+    uint32_t limit = MinSlotCount(countA, 4);
     uint32_t idx = 0;
-    if (*pu != 0) {
-        char shift = 0;
+    if (limit > 0) {
+        uint32_t shift = 0;
         do {
-            int byteOff = (int)(idx * 4);
-            char clearShift = shift & 0x1f;
-            char setShift = shift & 0x1f;
+            maskA = ((uint32_t)(uint8_t)slotsA[idx] << shift) | (~(0xffu << shift) & maskA);
             ++idx;
-            shift = (char)(shift + 8);
-            maskA = ((uint32_t)*(uint8_t*)(slotsA + byteOff) << setShift) | (~(0xffu << clearShift) & maskA);
-        } while (idx < *pu);
+            shift += 8;
+        } while (idx < limit);
     }
     uint32_t maskB = 0xffffffff;
     idx = 0;
-    if (countB != 0) {
-        char shift = 0;
+    if (countB > 0) {
+        uint32_t shift = 0;
         do {
-            int byteOff = (int)(idx * 4);
-            char clearShift = shift & 0x1f;
-            char setShift = shift & 0x1f;
+            maskB = ((uint32_t)(uint8_t)slotsB[idx] << shift) | (~(0xffu << shift) & maskB);
             ++idx;
-            shift = (char)(shift + 8);
-            maskB = ((uint32_t)*(uint8_t*)(slotsB + byteOff) << setShift) | (~(0xffu << clearShift) & maskB);
+            shift += 8;
         } while (idx < countB);
     }
     char* c = *(char**)(creature + 0xb54);
     void* vt = *(void**)c;
     (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c, animHandle, FUN_00c10230);
-    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c, animHandle, maskA, maskB);
+    c = *(char**)(creature + 0xb54);
+    vt = *(void**)c;
+    unsigned __int64 masks = ((unsigned __int64)maskB << 32) | maskA;
+    (*(void(__thiscall**)(void*, int, unsigned __int64))((char*)vt + 0x4c))(c, animHandle, masks);
 }
 
 // @ 0x00c103f0

@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c24430@cCreatureBase_s00c2_3f80@@QAE_NXZ  00c24430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?SetGraspedEffectOffsets@cSPCreatureCitizen@SP@@QAEXPBUcreature_body_static_data@nSPCreatureAnim@@PAUcreature_effect@4@@Z  00c0de60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?GetBundlePosition@cBundleView_s00c2_3110@@QAEPAUVec3@@PAU2@H@Z  00c23110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -3992,20 +3992,27 @@ int* __cdecl FUN_00ba5270(int obj, uint arg)
     return vec;
 }
 
+struct CursorRangePos {
+    MapNode* node;
+    CursorRangePos(const CursorRangePos& pos) : node(pos.node) {}
+};
+struct CursorFields { int a, b, c; };
+struct CursorRecord {
+    int key, type, group, id;
+    CursorRecord(const int* v) : key(v[2]), type(v[1]), group(v[3]), id(v[9]) {}
+};
+
 // @ 0x00ba5350
-void __cdecl FUN_00ba5350_impl(int** out, int* begin, int* end, int a, int b, int c)
+CursorRangePos __cdecl FUN_00ba5350_impl(CursorRangePos first, CursorRangePos last, CursorFields match)
 {
-    if (begin == end) {
-        *out = begin;
-        return;
-    }
-    while (begin != end) {
-        int* node = (int*)begin[5];
-        if (node[2] == a && node[1] == b && node[3] == c && node[9] == -1)
+    while (first.node != last.node) {
+        const int* value = (const int*)first.node->value;
+        CursorRecord fields(value);
+        if (fields.key == match.a && fields.type == match.b && fields.group == match.c && fields.id == -1)
             break;
-        begin = (int*)*begin;
+        first.node = first.node->next;
     }
-    *out = begin;
+    return first;
 }
 
 // @ 0x00ba53b0
@@ -4077,6 +4084,18 @@ char* CursorProvider::FindFirst10(uint key, int a, int b, int c)
     return result;
 }
 
+struct Cursor24Iterator {
+    MapNode* node;
+    Cursor24Iterator(MapNode* n) : node(n) {}
+    Cursor24Iterator(const Cursor24Iterator& it) : node(it.node) {}
+};
+struct Cursor24Filter {
+    int a, b, c;
+    Cursor24Filter(int x, int y, int z) : a(x), b(y), c(z) {}
+    Cursor24Filter(const Cursor24Filter& f) : a(f.a), b(f.b), c(f.c) {}
+};
+void __cdecl FUN_00ba53b0(void**, Cursor24Iterator, Cursor24Iterator, Cursor24Filter);
+
 // @ 0x00ba54f0
 char* CursorProvider::FindFirst24(uint key, int a, int b, int c)
 {
@@ -4088,8 +4107,8 @@ char* CursorProvider::FindFirst24(uint key, int a, int b, int c)
     MapNode** buckets = t->buckets;
     if (found[0] != buckets[t->bucketCount]) {
         MapNode* head = (MapNode*)((char*)found[0] + 4);
-        void* res;
-        FUN_00ba53b0_impl((int**)&res, (int*)head->next, (int*)head, a, b, c);
+        void*& res = (void*&)key;
+        FUN_00ba53b0(&res, Cursor24Iterator((MapNode*)head->next), Cursor24Iterator(head), Cursor24Filter(a, b, c));
         if (res != head)
             result = (char*)res + 8;
     }

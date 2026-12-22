@@ -793,13 +793,10 @@ void OnStartElement2(XmlTextReader* t, void* a2, void* a3, void* a4)
     p->mnEntryCount = (int)t->FUN_00900970(a4);
     p->mpNext = 0;
     p->field10 = t->mnDepth;
-    if (t->mpLastToken != 0) {
-        t->mpLastToken->mpNext = p;
-        t->mpLastToken = p;
-    } else {
-        t->mpFirstToken = p;
-        t->mpLastToken = p;
-    }
+    Token* last = t->mpLastToken;
+    if (last) last->mpNext = p;
+    else t->mpFirstToken = p;
+    t->mpLastToken = p;
 }
 
 // array new from the reader's stack allocator, rounded up to 8 bytes

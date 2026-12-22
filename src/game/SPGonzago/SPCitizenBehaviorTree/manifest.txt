@@ -88,3 +88,4 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d91f30@@YA_NPAUCreature_s00d91f30@@HHHHPAUPathState_s00d91f30@@@Z  00d91f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d920f0@@YA_NPAUCreature_s00d920f0@@HHHHPAI@Z  00d920f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?RunFromDanger_Tick@@YA_NPAUCreature_s00d92d90@@HHHHPAUDangerState_s00d92d90@@HM@Z  00d92d90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d92cc0@@YA_NPAUCreature_s00d9_22f0@@HHHHPAUDangerState@@@Z  00d92cc0  /O2 /MD /Gy /TP /GS- /Isrc/game/include /arch:SSE /fp:fast /EHsc

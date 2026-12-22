@@ -729,31 +729,23 @@ int cUIBanningContent::GetBannabilityState(int* pKey)
     if (pKey[0] == 0)
         return 1;
 
-    int reason = SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)pKey);
-    if (reason != 0) {
-        if (reason == 1)
-            result = 2;
-        else if (reason == 2)
-            result = 0;
+    switch (SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)pKey)) {
+    case 0: result = 1; break;
+    case 1: result = 2; break;
+    case 2: result = 0; break;
     }
 
-    SP::GetSpeciesManagerInstance();
-    cPlayerProfile* pProfile = (cPlayerProfile*)FUN_004df420();
+    cPlayerProfile* pProfile = (cPlayerProfile*)((void* (__thiscall*)(void*))FUN_004df420)(SP::GetSpeciesManagerInstance());
     if (pProfile && pKey[0] == (int)pProfile->mBanKey.mId &&
         pKey[1] == (int)pProfile->mBanKey.mGroup && pKey[2] == (int)pProfile->mBanKey.mName)
         result = 3;
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         cSPSimulatorSpaceGame* pSpaceGame = (cSPSimulatorSpaceGame*)FUN_00ffbe50();
-        cPlayerInventory* pInventory = (cPlayerInventory*)pSpaceGame->GetPlayerInventory();
-        bool bSame = pInventory->mKey.mId == (uint32_t)pKey[0] &&
-                     pInventory->mKey.mGroup == (uint32_t)pKey[1] &&
-                     pInventory->mKey.mName == (uint32_t)pKey[2];
-        bool bBanned = bSame;
-        if (!bSame) {
-            bBanned = ((cEmpire_s00c328c0*)SP::GetPlayerEmpire())->FUN_00c328c0(pKey) != 0;
-        }
-        if (bBanned)
+        tUiKey* key = &((cPlayerInventory*)pSpaceGame->GetPlayerInventory())->mKey;
+        if ((key->mId == (uint32_t)pKey[0] && key->mGroup == (uint32_t)pKey[1] &&
+             key->mName == (uint32_t)pKey[2]) ||
+            ((cEmpire_s00c328c0*)SP::GetPlayerEmpire())->FUN_00c328c0(pKey))
             result = 3;
     }
     if (((cStarPickState*)SP::StarManager())->HasKey((cSortTriple const*)pKey))

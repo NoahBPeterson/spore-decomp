@@ -355,25 +355,20 @@ extern "C" int __cdecl FUN_00e4def0_lift(int a4)
 // @ 0x00e4e170
 void __cdecl FUN_00e4e170(float param_1, int param_2, int param_3, int* param_4, float* param_5, float* param_6, int* param_7)
 {
-    int v = SseRoundToInt(param_1);
-    if (param_1 < (float)v)
-        v = v - 1;
+    int v = SseFloorToInt(param_1);
     *param_4 = v;
     float frac = param_1 - (float)v;
     *param_5 = 0.0f;
     *param_6 = 0.0f;
     *param_7 = 0;
-    if (frac >= 0.5f) {
+    if (frac < 0.5f) {
+        *param_5 = frac + 0.5f;
+        if (*param_4 > param_2)
+            *param_7 = -1;
+    } else {
         *param_5 = 1.5f - frac;
         if (*param_4 < param_3 - 1)
             *param_7 = 1;
-    } else {
-        *param_5 = frac + 0.5f;
-        if (param_2 < *param_4) {
-            *param_7 = -1;
-            *param_6 = 1.0f - *param_5;
-            return;
-        }
     }
     *param_6 = 1.0f - *param_5;
 }

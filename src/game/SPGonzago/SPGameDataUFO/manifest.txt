@@ -51,3 +51,4 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetMaxSpeedForAltitude@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEMXZ  00c38900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?SetNPCToolIndexed@cSPGameDataUFO_s00c3a180@mig_s00c3a180@@QAEXPAXH@Z  00c3a930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?InitGameDataUFOAttributes@mig_s013388f0@@YAXXZ  013388f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  _FUN_00c375d0  00c375d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

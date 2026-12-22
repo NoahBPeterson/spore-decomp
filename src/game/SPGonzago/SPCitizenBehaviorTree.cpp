@@ -2470,8 +2470,7 @@ bool FUN_00d92cc0(Creature_s00d9_22f0* c, int, int, int, int, DangerState* st)
     RunFromDanger_ChooseDestination(c, &st->mCached, &dest);
 
     AnimState_s00d9_22f0* s = c->mAnim->mPlayer.Play(4, 0);
-    st->mf0 = s->mf18;
-    st->mf4 = s->mf18;
+    st->mf4 = st->mf0 = s->mf18;
     st->mEmpire = s->mi1c;
 
     c->InterruptAnimation(0x2481dc8 + sMathRandom_s00d9_22f0.RandomUint32Uniform(3), -1, 0);

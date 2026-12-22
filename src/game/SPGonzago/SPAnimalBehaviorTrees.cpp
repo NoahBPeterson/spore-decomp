@@ -9906,8 +9906,8 @@ namespace SP {
 float __cdecl FUN_00d7dd00(cCreatureBase_s00d7_d370* pCreature)
 {
     cNearNoun* pOwner = pCreature->GetOwner();
-    float limit = *(float*)((char*)pOwner + 0x108);
-    if (((pCreature->mFlags58 >> 8) & 1) != 0 || !(0.0f < limit))
+
+    if ((unsigned char)(pCreature->mFlags58 >> 8) & 1 || !(0.0f < *(float*)((char*)pOwner + 0x108)))
         return 0.0f;
 
     Vector3* pOther = pOwner->GetPosition();
@@ -9915,11 +9915,15 @@ float __cdecl FUN_00d7dd00(cCreatureBase_s00d7_d370* pCreature)
     float dx = pSelf->x - pOther->x;
     float dy = pSelf->y - pOther->y;
     float dz = pSelf->z - pOther->z;
-    if (!(limit * limit < dx * dx + dy * dy + dz * dz))
+    float limit = *(float*)((char*)pOwner + 0x108);
+    float squared = dz * dz;
+    squared += dx * dx;
+    squared += dy * dy;
+    if (!(squared > limit * limit))
         return 0.0f;
 
     cCreatureBase_s00d7_d370* pAnim = pCreature->FUN_00c0ee90();
-    if (!pAnim || ((pAnim->mFlags58 >> 9) & 1) == 0)
+    if (!pAnim || !((unsigned char)(pAnim->mFlags58 >> 9) & 1))
         return 1.0f;
     return 0.0f;
 }

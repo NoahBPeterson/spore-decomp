@@ -1185,8 +1185,10 @@ bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, const
         if (ecx_this->mWin4 != 0 && ecx_this->mWin8 != 0) {
             win->vD8(ecx_this->mWin4);
             IWin* w4 = (IWin*)ecx_this->mWin4;
-            w4->v6C(win->v38());
-            w4->v70(0.0f, 0.0f);
+            typedef void (__thiscall *SetParent)(IWin*, void*);
+            SetParent* set = &(*(SetParent**)w4)[0x6c / 4];
+            (*set)(w4, (void*)win->v38());
+            ((IWin*)ecx_this->mWin4)->v70(0.0f, 0.0f);
             ecx_this->mKey0C.mInstance = key->mInstance;
             ecx_this->mKey0C.mType = key->mType;
             ecx_this->mKey0C.mGroup = key->mGroup;

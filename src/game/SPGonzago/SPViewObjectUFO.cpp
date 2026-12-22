@@ -2431,15 +2431,15 @@ void* FUN_00e98f60(cNounVector* pNouns, const Vector3* pPos, char (*pFilter)(voi
 }
 
 // @ 0x00e99010
-void FUN_00e99010(Vector3* pOut, cNounVector* pList, const Vector3* pPos)
+Vector3* FUN_00e99010(Vector3* __restrict pOut, cNounVector* pList, const Vector3* __restrict pPos)
 {
     pOut->x = gDefaultTrailOffset.x;
+    Vector3* pCur = (Vector3*)pList->m_pBegin;
+    Vector3* pEnd = (Vector3*)pList->m_pEnd;
     pOut->y = gDefaultTrailOffset.y;
     pOut->z = gDefaultTrailOffset.z;
     float fBest = 3.402823466e38f;
 
-    Vector3* pCur = (Vector3*)pList->m_pBegin;
-    Vector3* pEnd = (Vector3*)pList->m_pEnd;
     for (; pCur != pEnd; pCur++) {
         Vector3 p;
         p.x = pCur->x;
@@ -2448,12 +2448,13 @@ void FUN_00e99010(Vector3* pOut, cNounVector* pList, const Vector3* pPos)
         float fX = p.x - pPos->x;
         float fY = p.y - pPos->y;
         float fZ = p.z - pPos->z;
-        float fDist = (fX * fX + fY * fY) + fZ * fZ;
+        float fDist = (fZ * fZ + fX * fX) + fY * fY;
         if (fDist < fBest) {
             *pOut = p;
             fBest = fDist;
         }
     }
+    return pOut;
 }
 
 // @ 0x00e990f0

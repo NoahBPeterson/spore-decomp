@@ -4680,14 +4680,19 @@ void CInput::F_ccfc20(void* arg)
     void* tc = SP_GetGameTerrainCursor();
     ((void(__thiscall*)(void*, void*)) (*(void***)tc)[0x5c / 4])(tc, &vec);
 
-    for (void** it = vec.mpBegin; it != vec.mpEnd; ++it) {
+    if (vec.mpBegin != vec.mpEnd) {
+        void** it = vec.mpBegin;
+        void** end = vec.mpEnd;
+        do {
         if (*it != 0) {
             void* t = ((void*(__thiscall*)(void*, uint32_t)) (*(void***)*it)[0xb8 / 4])(*it, 0x4f176642);
             if (t != 0)
                 ((void(__thiscall*)(void*, void*)) (*(void***)t)[0xf0 / 4])(t, arg);
         }
+        } while (++it != end);
     }
-    for (void** it2 = vec.mpEnd; it2 < vec.mpCap; ++it2) {
+    void** end = vec.mpEnd;
+    for (void** it2 = vec.mpBegin; it2 < end; ++it2) {
         if (*it2 != 0)
             ((void(__thiscall*)(void*)) (*(void***)*it2)[0xc0 / 4])(*it2);
     }

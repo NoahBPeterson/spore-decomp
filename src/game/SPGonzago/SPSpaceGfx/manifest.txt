@@ -13,3 +13,4 @@
 ../src/game/SPGonzago/SPSpaceGfx.cpp  _AllianceGraphUpdate  01037760  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?SetEffectEnabled@cSPSpaceGfx@@QAEXD@Z  01036830  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ??1cSPSpaceGfx@@UAE@XZ  01037030  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceGfx.cpp  ?SetEffectTransform@cSPSpaceGfx@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  01036d30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -2474,21 +2474,19 @@ extern "C" ResMusic *do_copy_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *p
 // @ 0x00eaf490
 extern "C" ResMusic *do_copy_backward_Music(ResMusic *pBegin, ResMusic *pEnd, ResMusic *pDst) throw(...)
 {
-    if (pEnd == pBegin)
-        return pDst;
-    do {
-        pEnd = (ResMusic *)((char *)pEnd - 0x6c);
-        pDst = (ResMusic *)((char *)pDst - 0x6c);
+    while (pEnd != pBegin) {
+        --pEnd;
+        --pDst;
         pDst->mField08 = pEnd->mField08;
         pDst->mField0c = pEnd->mField0c;
         pDst->mField10 = pEnd->mField10;
         pDst->mField14 = pEnd->mField14;
         pDst->mField18 = pEnd->mField18;
-        CopyVecRaw(&pDst->mVec1c, &pEnd->mVec1c);
-        CopyVecRaw(&pDst->mVec30, &pEnd->mVec30);
-        CopyVecRaw(&pDst->mVec44, &pEnd->mVec44);
-        CopyVecRaw(&pDst->mVec58, &pEnd->mVec58);
-    } while (pEnd != pBegin);
+        pDst->mVec1c.Assign(pEnd->mVec1c);
+        pDst->mVec30.Assign(pEnd->mVec30);
+        pDst->mVec44.Assign(pEnd->mVec44);
+        pDst->mVec58.Assign(pEnd->mVec58);
+    }
     return pDst;
 }
 
@@ -2723,13 +2721,14 @@ namespace ContainerWriter {
 template bool WriteVector<List<TypedValue<Uint32Type> > >(Writer*, const char*, const List<TypedValue<Uint32Type> >::Vector*);
 }  // namespace ContainerWriter
 
+struct MusicRingCursor { char** ring; char* position; };
+
 // @ 0x00eaffc0
-void* __cdecl FUN_00eaffc0(void* cont, char* cur, void* cont2, char* last, char* dest)
+void* __cdecl FUN_00eaffc0(MusicRingCursor first, MusicRingCursor finish, char* dest)
 {
-    if (cur == last)
-        return dest;
-    do
+    while (first.position != finish.position)
     {
+        char* cur = first.position;
         *(u32*)(dest + 8)    = *(u32*)(cur + 8);
         *(u32*)(dest + 0xc)  = *(u32*)(cur + 0xc);
         *(u32*)(dest + 0x10) = *(u32*)(cur + 0x10);
@@ -2739,40 +2738,39 @@ void* __cdecl FUN_00eaffc0(void* cont, char* cur, void* cont2, char* last, char*
         ((Vec4f*)(dest + 0x30))->Assign(*(const Vec4f*)(cur + 0x30));
         ((Vec4f*)(dest + 0x44))->Assign(*(const Vec4f*)(cur + 0x44));
         ((Vec4f*)(dest + 0x58))->Assign(*(const Vec4f*)(cur + 0x58));
-        cur  += 0x6c;
+        first.position  += 0x6c;
         dest += 0x6c;
-        if (cur == *(char**)((char*)cont + 4))
-            cur = *(char**)cont;
-    } while (cur != last);
+        if (first.position == first.ring[1])
+            first.position = first.ring[0];
+    }
     return dest;
 }
 
+struct MusicResourceKey { u32 type, instance, group; };
+
 // @ 0x00eb0050
-void __cdecl FUN_00eb0050(void** out, void* sCont, char* sCur, void* sCont2, char* sLast, void* dCont, char* dCur)
+MusicRingCursor* __cdecl FUN_00eb0050(MusicRingCursor* out, MusicRingCursor first, MusicRingCursor last, MusicRingCursor dest)
 {
-    if (sCur != sLast)
-    {
-        do
-        {
-            *(u32*)(dCur + 8)    = *(u32*)(sCur + 8);
-            *(u32*)(dCur + 0xc)  = *(u32*)(sCur + 0xc);
-            *(u32*)(dCur + 0x10) = *(u32*)(sCur + 0x10);
-            *(u32*)(dCur + 0x14) = *(u32*)(sCur + 0x14);
-            *(u32*)(dCur + 0x18) = *(u32*)(sCur + 0x18);
-            ((Vec4f*)(dCur + 0x1c))->Assign(*(const Vec4f*)(sCur + 0x1c));
-            ((Vec4f*)(dCur + 0x30))->Assign(*(const Vec4f*)(sCur + 0x30));
-            ((Vec4f*)(dCur + 0x44))->Assign(*(const Vec4f*)(sCur + 0x44));
-            ((Vec4f*)(dCur + 0x58))->Assign(*(const Vec4f*)(sCur + 0x58));
-            dCur += 0x6c;
-            if (dCur == *(char**)((char*)dCont + 4))
-                dCur = *(char**)dCont;
-            sCur += 0x6c;
-            if (sCur == *(char**)((char*)sCont + 4))
-                sCur = *(char**)sCont;
-        } while (sCur != sLast);
+    while (first.position != last.position) {
+        ResMusic* src = (ResMusic*)first.position;
+        ResMusic* dst = (ResMusic*)dest.position;
+        *(MusicResourceKey*)&dst->mField08 = *(const MusicResourceKey*)&src->mField08;
+        dst->mField14 = src->mField14;
+        dst->mField18 = src->mField18;
+        dst->mVec1c.Assign(src->mVec1c);
+        dst->mVec30.Assign(src->mVec30);
+        dst->mVec44.Assign(src->mVec44);
+        dst->mVec58.Assign(src->mVec58);
+        dest.position += sizeof(ResMusic);
+        if (dest.position == dest.ring[1])
+            dest.position = dest.ring[0];
+        first.position += sizeof(ResMusic);
+        if (first.position == first.ring[1])
+            first.position = first.ring[0];
     }
-    out[1] = dCur;
-    out[0] = dCont;
+    out->position = dest.position;
+    out->ring = dest.ring;
+    return out;
 }
 
 // @ 0x00eb0120
@@ -3278,31 +3276,56 @@ void __fastcall FUN_00eb0d60(char* self, int edx_unused, int a4)
     return;
 }
 
+struct MusicStorage {
+    ResMusic* begin;
+    ResMusic* end;
+    ResMusic* limit;
+    unsigned allocator[2];
+    void Reserve(u32); // 0x00eb0d60
+    void Destroy(); // 0x00ead660
+};
+
+struct MusicBuffer {
+    MusicStorage entries;
+    ResMusic* first;
+    ResMusic* last;
+    u32 size;
+};
+
+struct MusicCursorArg {
+    MusicBuffer* owner;
+    ResMusic* position;
+    MusicCursorArg(MusicBuffer* b, ResMusic* p) : owner(b), position(p) {}
+    MusicCursorArg(const MusicCursorArg& it) : owner(it.owner), position(it.position) {}
+};
+ResMusic* CopyMusicEntries(MusicCursorArg, MusicCursorArg, ResMusic*); // 0x00eaffc0
+
 // @ 0x00eb0df0
 void __fastcall FUN_00eb0df0(void* self_, int, u32 n)
 {
-    u32** self = (u32**)self_;
-    u32   cap  = (u32)(((char*)self[1] - (char*)self[0]) / 0x6c);
-    if (cap - 1 < n)
-    {
-        u32* local[3] = {0, 0, 0};
-        FUN_00eb0d60(local, 0, n + 1);
-        FUN_00eaffc0(self, (char*)self[5], self, (char*)self[6], (char*)local[0]);
-        u32* n0 = local[0];
-        u32* n1 = local[1];
-        u32* n2 = local[2];
-        u32* o0 = self[0];
-        u32* o1 = self[1];
-        u32* o2 = self[2];
-        self[0] = n0;
-        self[1] = n1;
-        self[2] = n2;
-        self[5] = self[0];
-        self[6] = (u32*)((char*)self[0] + (u32)self[7] * 0x6c);
-        local[0] = o0;
-        local[1] = o1;
-        local[2] = o2;
-        ((cMusicVec*)local)->FUN_00ead660();
+    MusicBuffer* ring = (MusicBuffer*)self_;
+    MusicStorage& entries = ring->entries;
+    if (n > (u32)(entries.end - entries.begin) - 1) {
+        MusicStorage local;
+        local.begin = 0;
+        local.end = 0;
+        local.limit = 0;
+        local.Reserve(n + 1);
+        ResMusic* data = local.begin;
+        CopyMusicEntries(MusicCursorArg(ring, ring->first), MusicCursorArg(ring, ring->last), data);
+        ResMusic* old = entries.begin;
+        entries.begin = data;
+        local.begin = old;
+        old = entries.end;
+        entries.end = local.end;
+        local.end = old;
+        old = entries.limit;
+        entries.limit = local.limit;
+        local.limit = old;
+        ring->first = entries.begin;
+        ring->last = entries.begin;
+        ring->last += ring->size;
+        local.Destroy();
     }
 }
 
