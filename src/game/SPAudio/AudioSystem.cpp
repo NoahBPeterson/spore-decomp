@@ -106,11 +106,6 @@ struct Mutex {
     int  GetLocation();
 };
 struct ScopedLock3 { Mutex* m; ScopedLock3(Mutex* mm, void* tag) : m(mm) { m->Lock(tag); } ~ScopedLock3() { ((EA::Thread::Mutex*)m)->Unlock(); } };
-struct ScopedLock {
-    Mutex* volatile m;
-    ScopedLock(Mutex* mm, void* tag) : m(mm) { m->Lock(tag); }
-    ~ScopedLock() { ((EA::Thread::Mutex*)m)->Unlock(); }
-};
 struct Sub264 {
     void F(void*);                        // 0xa0fee0
 };
@@ -4874,36 +4869,56 @@ int Sys::ReleaseSub()
     return n;
 }
 
+// The system as Shutdown calls it.
+namespace SystemShutdown_00a207d0 {
+struct System {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual void s2c();
+    virtual void s30();
+    virtual void s34();
+    virtual void StopPlaylist(u32 id);                                         // +0x38
+    virtual void s3c();
+    virtual void s40();
+    virtual void s44();
+    virtual void s48();
+    virtual void s4c();
+    virtual void s50();
+    virtual void s54();
+    virtual void StopAllSounds();                                              // +0x58
+};
+}
+
 // @ 0x00a207d0
 bool Sys::Shutdown()
 {
-    if (mbRunning == 0)
+    if (!mbRunning)
         return false;
-    Mutex* m = &mMutex;
     mbRunning = 0;
-    int n;
     {
-        ScopedLock guard(m, (void*)g_1452970);
+        ScopedLock3 guard(&mMutex, (void*)g_1452970);
         mSub214.Release();
         mSub264.Release();
         mSub304.Release();
         mSub354.Release();
-        ((void (__thiscall*)(void*, int))(mpVtbl[0x38 / 4]))(this, 0x435b26d);
-        ((void (__thiscall*)(void*))(mpVtbl[0x58 / 4]))(this);
+        ((SystemShutdown_00a207d0::System*)this)->StopPlaylist(0x435b26d);
+        ((SystemShutdown_00a207d0::System*)this)->StopAllSounds();
         mbDraining = 1;
-        n = m->GetLocation();
-        if (n > 0) {
-            int k = n;
-            do {
-                ((EA::Thread::Mutex*)m)->Unlock();
-            } while (--k != 0);
-        }
+        const int count = mMutex.GetLocation();
+        for (int i = 0; i < count; ++i)
+            ((EA::Thread::Mutex*)&mMutex)->Unlock();
         mSub20.F((void*)g_1452970, 0);
-        if (n > 0) {
-            do {
-                m->Lock((void*)g_1452970);
-            } while (--n != 0);
-        }
+        for (int i = 0; i < count; ++i)
+            mMutex.Lock((void*)g_1452970);
     }
     if (g_166d9f4 != 0)
         ((SubRel*)(g_166d9f4 + 4))->Rel();
