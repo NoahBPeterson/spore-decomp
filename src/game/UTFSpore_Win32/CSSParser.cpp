@@ -518,9 +518,9 @@ struct PropFunc_UintEdge : public Property {
 struct PropFunc_FontFamily : public Property {
     PropFunc_FontFamily(void (StyleState::*fn)(const wchar_t**, int))
     {
-        mpFnFontFamilies = fn;
         mpNext = 0;
         mpVtable = gFontFamilyVtable;
+        mpFnFontFamilies = fn;
         mCount = 0;
     }
 

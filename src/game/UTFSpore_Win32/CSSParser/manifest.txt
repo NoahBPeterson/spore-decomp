@@ -90,3 +90,4 @@
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ??$MatchString@_W@CSSTokenReader@Style@XHTML@EA@@QAED_W@Z  008f3d20  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?MatchIdent@CSSTokenReader@Style@XHTML@EA@@QAEDXZ  008f3c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/CSSParser.cpp  ?SkipWhitespace@CSSTokenReader@Style@XHTML@EA@@QAEDXZ  008f3830  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/CSSParser.cpp  ?ParseFontFamily@CSSParser@Style@XHTML@EA@@QAE_NPAVPropertyList@234@@Z  008f4600  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
