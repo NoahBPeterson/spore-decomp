@@ -979,80 +979,76 @@ void gatom_param(t_gatom* x, t_symbol, int argc, t_atom* argv)
 }
 
 // @ 0x00a50600
-void canvas_atom(t_glist* glist, int type, t_symbol s, int argc, t_atom* argv)
+void canvas_atom(t_glist* gl, int type, t_symbol, int argc, t_atom* argv)
 {
-    (void)s;
     t_gatom* x = (t_gatom*)EA::Audio::Eapd::pd_new(gpGatomClass);
-    if (x == 0)
+    t_atom at;
+    if (!x)
         return;
-    x->te_flags |= T_ATOM;
-    x->te_width = 0;
+
+    x->te_width = 0;                      // not known yet
+    x->te_type = T_ATOM;
     t_binbuf* bb = binbuf_new();
-    x->a_toggle = 1.0f;
     x->te_binbuf = bb;
-    x->a_glist = glist;
+    x->a_glist = gl;
     x->a_atom.a_type = type;
-    x->a_draglo = 0.0f;
-    x->a_draghi = 0.0f;
+    x->a_toggle = 1;
+    x->a_draglo = 0;
+    x->a_draghi = 0;
     x->a_wherelabel = 0;
     x->a_label = s_;
     x->a_symfrom = s_;
     x->a_expanded_to = s_;
     x->a_symto = x->a_expanded_to;
-
-    t_atom init;
     if (type == A_FLOAT) {
-        x->a_atom.a_w.a_float = 0.0f;
+        x->a_atom.a_w.a_float = 0;
         x->te_width = 5;
-        init.a_type = A_FLOAT;
-        init.a_w.a_float = 0.0f;
-    }
-    else {
+        at.a_type = A_FLOAT;
+        at.a_w.a_float = 0;
+    } else {
         x->a_atom.a_w.a_symbol = s_symbol;
         x->te_width = 10;
-        init.a_type = A_SYMBOL;
-        init.a_w.a_symbol = s_symbol;
+        at.a_type = A_SYMBOL;
+        at.a_w.a_symbol = s_symbol;
     }
-    EA::Audio::Eapd::binbuf_add(bb, 1, &init);
+    EA::Audio::Eapd::binbuf_add(bb, 1, &at);
 
     if (argc > 1) {
-        x->te_xpix = (int16_t)atom_getfloatarg(0, argc, argv);
-        x->te_ypix = (int16_t)atom_getfloatarg(1, argc, argv);
-        int16_t w = (int16_t)atom_getint_at(2, argc, argv);
-        x->te_width = w;
-        if (w < 0 || w > 500)
+        // from a file: x, y, width, low and high limits, label side, label, receive name, send name
+        x->te_xpix = atom_getfloatarg(0, argc, argv);
+        x->te_ypix = atom_getfloatarg(1, argc, argv);
+        x->te_width = atom_getint_at(2, argc, argv);
+        if (x->te_width < 0 || x->te_width > 500)
             x->te_width = 4;
         x->a_draglo = atom_getfloatarg(3, argc, argv);
         x->a_draghi = atom_getfloatarg(4, argc, argv);
-        x->a_wherelabel = (char)((int)atom_getfloatarg(5, argc, argv) & 3);
-        t_symbol symTmp;
-        x->a_label = gatom_unescapit(*atom_getsymbol_at(&symTmp, 6, argc, argv));
-        x->a_symfrom = gatom_unescapit(*atom_getsymbol_at(&symTmp, 7, argc, argv));
-        if (*x->a_symfrom.mpName != '\0')
+        x->a_wherelabel = (((int)atom_getfloatarg(5, argc, argv)) & 3);
+        x->a_label = gatom_unescapit(atom_getsymbolarg(6, argc, argv));
+        x->a_symfrom = gatom_unescapit(atom_getsymbolarg(7, argc, argv));
+        if (*x->a_symfrom.mpName)
             pd_bind(x, canvas_realizedollar(x->a_glist, x->a_symfrom));
-        x->a_symto = gatom_unescapit(*atom_getsymbol_at(&symTmp, 8, argc, argv));
+        x->a_symto = gatom_unescapit(atom_getsymbolarg(8, argc, argv));
         x->a_expanded_to = canvas_realizedollar(x->a_glist, x->a_symto);
         if (x->a_symto.mHash == s_.mHash)
-            outlet_new(x, x->a_atom.a_type == A_FLOAT ? s_float : s_symbol);
+            outlet_new(x, (x->a_atom.a_type == A_FLOAT ? s_float : s_symbol));
         if (x->a_symfrom.mHash == s_.mHash)
             inlet_new(x, x, s_, s_);
-        glist_add(x->a_glist, x);
-        return;
+        glist_add(gl, x);
+    } else {
+        // from the menu
+        int xpix, ypix;
+        outlet_new(x, (x->a_atom.a_type == A_FLOAT ? s_float : s_symbol));
+        inlet_new(x, x, s_, s_);
+        pd_vmess(&gl->g_pd, gensym("editmode"), "i", 1);
+        glist_noselect(gl);
+        EA::Audio::Eapd::canvas_getlastxy(gl, &xpix, &ypix);
+        x->te_xpix = xpix;
+        x->te_ypix = ypix;
+        glist_add(gl, x);
+        glist_noselect(gl);
+        glist_select(gl, x);
+        canvas_startmotion(glist_getcanvas(gl));
     }
-
-    outlet_new(x, x->a_atom.a_type == A_FLOAT ? s_float : s_symbol);
-    inlet_new(x, x, s_, s_);
-    t_symbol em;
-    pd_vmess(asPd(glist), *gensym(&em, "editmode"), "i", 1);
-    glist_noselect(glist);
-    int lx = 0, ly = 0;
-    EA::Audio::Eapd::canvas_getlastxy(glist, &lx, &ly);
-    x->te_xpix = (int16_t)lx;
-    x->te_ypix = (int16_t)ly;
-    glist_add(glist, x);
-    glist_noselect(glist);
-    glist_select(glist, x);
-    canvas_startmotion(glist_getcanvas(glist));
 }
 
 // @ 0x00a509c0
