@@ -5395,7 +5395,7 @@ void Unwind_0120be20(Frame fp)
 struct Thunk_0120be3a { void* f_0_0120be3a(); };     // opaque: out-of-TU callee
 void* FUN_0120be3a() { return Thunk_0120be3a().f_0_0120be3a(); }  // closest C++: still folds or grows
 
-// @ 0x0120be90  (FuncInfo 0x014f9384)
+// @ 0x0120be90 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_0120be90(Frame fp)
 {
     Del(fp, -0x20, g_tag13f2648);
@@ -5428,7 +5428,7 @@ void Unwind_0120c0f0(Frame fp)
 struct Thunk_0120c0f8 { void* f_0_0120c0f8(); };     // opaque: out-of-TU callee
 void* FUN_0120c0f8() { return Thunk_0120c0f8().f_0_0120c0f8(); }  // closest C++: still folds or grows
 
-// @ 0x0120c2a0  (FuncInfo 0x014f98d0)
+// @ 0x0120c2a0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_0120c2a0(Frame fp)
 {
     CleanPtr<T_530670>(fp, 0x04);
@@ -5442,7 +5442,7 @@ void Unwind_0120c330(Frame fp)
     free_two_00c2e4e0(*(void**)((char*)fp - 0xd4), *(void**)((char*)fp - 0xd8));
 }
 
-// @ 0x0120c360  (FuncInfo 0x014f99dc)
+// @ 0x0120c360 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_0120c360(Frame fp)
 {
     Clean<T_6804a0>(fp, -0x6c);
@@ -5647,7 +5647,7 @@ void FUN_0120c860(Frame fp)
     Clean<T_933960>(fp, -0x1c);
 }
 
-// @ 0x0120c930  (FuncInfo 0x014fa00c)
+// @ 0x0120c930 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120c930(Frame fp)
 {
     CleanPtrAdd<T_a16a20>(fp, -0x10, 0);
@@ -5658,7 +5658,7 @@ void FUN_0120c930(Frame fp)
     CleanPtrAdd<T_7a9610>(fp, -0x10, 0x38);
 }
 
-// @ 0x0120c9c0  (FuncInfo 0x014fa0c8)
+// @ 0x0120c9c0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120c9c0(Frame fp)
 {
     Clean<T_554b10>(fp, -0x20);
@@ -5672,7 +5672,7 @@ void FUN_0120c9e0(Frame fp)
                       (char*)*(void**)((char*)fp - 0x14) + 0x10);
 }
 
-// @ 0x0120cab0  (FuncInfo 0x014fa218)
+// @ 0x0120cab0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120cab0(Frame fp)
 {
     Clean<T_933960>(fp, -0x40);
@@ -5688,14 +5688,14 @@ void FUN_0120cc30(Frame fp)
     CleanPtrAdd<T_6b05c0>(fp, -0x10, 0x24);
 }
 
-// @ 0x0120cdd0  (FuncInfo 0x014fa5d8)
+// @ 0x0120cdd0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120cdd0(Frame fp)
 {
     Clean<T_697b70>(fp, -0x14);
     Del(fp, -0x10, g_tag_14037fc);
 }
 
-// @ 0x0120ce00  (FuncInfo 0x014fa5fc)
+// @ 0x0120ce00 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120ce00(Frame fp)
 {
     CleanPtr<T_68f420>(fp, -0x10);
@@ -5783,7 +5783,7 @@ void FUN_0120d5a0(Frame fp)
     Del(fp, -0x10, g_tag_13ebc58);
 }
 
-// @ 0x0120d620  (FuncInfo 0x014faf0c)
+// @ 0x0120d620 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120d620(Frame fp)
 {
     Clean<T_69eb40>(fp, -0x58);
@@ -5815,7 +5815,7 @@ void FUN_0120d750(Frame fp)
     Clean<T_571ee0>(fp, -0xc0);
 }
 
-// @ 0x0120d840  (FuncInfo 0x014fb164)
+// @ 0x0120d840 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120d840(Frame fp)
 {
     Clean<T_554b10>(fp, -0x20);
@@ -5918,7 +5918,7 @@ void FUN_0120dbb0(Frame fp)
     Del(fp, -0x3c, g_tag_13ebc58);
 }
 
-// @ 0x0120dc70  (FuncInfo 0x014fb50c)
+// @ 0x0120dc70 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120dc70(Frame fp)
 {
     Clean<T_69d350>(fp, -0x48);
@@ -5980,7 +5980,7 @@ void FUN_0120df50(Frame fp)
     Clean<T_6abe00>(fp, -0x444);
 }
 
-// @ 0x0120dfb0  (FuncInfo 0x014fb950)
+// @ 0x0120dfb0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120dfb0(Frame fp)
 {
     CleanPtr<T_6abf10>(fp, -0x30);

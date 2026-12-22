@@ -168,7 +168,7 @@ void* __cdecl s01211600_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x012116a0  three funclets in a row: inline dtor tails (mov ecx,[ebp-N]; jmp dtor) at -0x34
+// @ 0x012116a0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 // and -0x30, then the handler record (mov eax,FuncInfo; jmp __CxxFrameHandler3).
 void* __cdecl s012116a0_cleanup(Frame fp)
 {
@@ -187,7 +187,7 @@ void* __cdecl s01211750_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x012118d0
+// @ 0x012118d0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s012118d0_cleanup(Frame fp)
 {
     char* p = (char*)((void**)((char*)fp - 0x14))[0];
@@ -253,7 +253,7 @@ void* __cdecl s01211ba0_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x01211c30  element at fp-0x10, sub-object +8 then +0x9c vector
+// @ 0x01211c30 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s01211c30_cleanup(Frame fp)
 {
     char* p = (char*)((void**)((char*)fp - 0x10))[0];
@@ -371,7 +371,7 @@ void* __cdecl s01212350_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x01212410  element at fp-0x10: ~AutoRefCountV, +4 ~AutoRefCountV, 4 elements of 4 bytes at +0x44
+// @ 0x01212410 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s01212410_cleanup(Frame fp)
 {
     char* p = (char*)((void**)((char*)fp - 0x10))[0];
