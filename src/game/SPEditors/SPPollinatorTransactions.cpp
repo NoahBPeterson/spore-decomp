@@ -1697,14 +1697,14 @@ struct FixedPtrVector {  // fixed_vector<void*, 40> (+0x30 in the retail transac
 }
 namespace SP {
 namespace Pollen {
-struct Field_00618d40 {
-  uint32_t v;
-  Field_00618d40(uint32_t x) : v(x) {}
+struct FeedDocumentPtr {  // EA::AutoRefCount<SP::Feed::AtomDocument>
+  void* mpObject;
+  FeedDocumentPtr(void* pObject) : mpObject(pObject) {}
 };
 class cFeedTransactionBase : public cITransaction_s0061_8150 {  // retail layout, size 0xec
  public:
-  uint32_t mpFeed;       // +0x8
-  Field_00618d40 mFeedType;    // +0xc
+  FeedDocumentPtr mpFeed;  // +0x8
+  uint32_t mFeedType;    // +0xc
   uint32_t mnIntParam;   // +0x10
   uint32_t mnCount;      // +0x14
   uint32_t mUnk18;       // +0x18
