@@ -2364,8 +2364,58 @@ static inline float Length(const V3& v)
 }
 
 // @ 0x0062c550
-void SP::cSPPlayMode::Update(unsigned int a0)
-{}
+void SP::cSPPlayMode::Update(unsigned int elapsedTimeMS)
+{
+  AddCollisionCreatureUpdate();
+  CollisionUpdate();
+  if (mCurrentNumberOfBabies > 0 && IsPhotoModeOnForBaby(GetBabyID(0))) {
+    cSPVector3 cameraPos;
+    RetailEditor(mEditorBaseMode)->GetPlayModeCamera()->GetCurrentCameraPosition(&cameraPos.x);
+    if (Length(*(const V3*)&cameraPos - *(const V3*)&mPrevCameraPos) > 0.05f) {
+      cCreatureCameraBase::eCameraInputState cameraState =
+          ((cCreatureCameraBase*)RetailEditor(mEditorBaseMode)->GetPlayModeCamera())->mCameraState;
+      if (cameraState == cCreatureCameraBase::kCameraInputStateZoomIn_ || cameraState == cCreatureCameraBase::kCameraInputStateZoomOut_) {
+        mPrevCameraState = cameraState;
+      } else if (cameraState != cCreatureCameraBase::kCameraInputStateNormal_ ||
+                 (mPrevCameraState != cCreatureCameraBase::kCameraInputStateZoomIn_ &&
+                  mPrevCameraState != cCreatureCameraBase::kCameraInputStateZoomOut_)) {
+        memset(mBabyPhotoModes, false, sizeof(mBabyPhotoModes));
+        mPrevCameraPos = cameraPos;
+        mPrevCameraState = cameraState;
+      }
+    }
+  }
+  for (uint32_t i = 0; i < 4; ++i)
+    if (mSubModes[i])
+      mSubModes[i]->Update(elapsedTimeMS);
+  uint32_t creatureCount = mPlayModeCreatures.size();
+  for (uint32_t i = 0; i < creatureCount; ++i)
+    mPlayModeCreatures[i]->UpdateMovement(elapsedTimeMS);
+  mBackGroundMgr.Update();
+  if (mbWaitToOpenAnimationTray && ElapsedTime(mAnimationTrayTimer) > 2.0f) {
+    mUI->SetEnabled(0x3e831e4, true);
+    mUI->SlideOut(0x3e831e4, true);
+    mUI->SetSelected(0x3f43834, true);
+    mUI->ToggleNameAndDescribe(true);
+    RetailEditor(mEditorBaseMode)->naming->SetExpanded(false);
+    mUI->SlideOut(0x44594d8, false);
+    mUI->SlideOut(0x445a468, false);
+    mUI->SetSelected(0x44593d0, false);
+    mUI->SetSelected(0x445a418, false);
+    mUI->ToggleUIGroup(0x44594d8, true);
+    mUI->ToggleUIGroup(0x445a468, true);
+    mUI->SetTabIndentOff();
+    mUI->SetTabIndentOn(0x46db770);
+    mUI->SetAnimButtonsEnabled(true);
+    mUI->SetExpansionAnimButtonsEnabled(false);
+    mAnimation.ResetCurAnimWindow();
+    mAnimation.UpdatePageCount();
+    mAnimationTrayTimer.Stop();
+    ResetTimer(mAnimationTrayTimer);
+    mbWaitToOpenAnimationTray = false;
+  }
+  mUI->Update(elapsedTimeMS);
+}
 
 // ---- items of slice s0062c7e0 begin
 struct il2c_vc0_s0062c7e0 {
