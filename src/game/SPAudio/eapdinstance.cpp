@@ -3203,19 +3203,9 @@ void FUN_00a665e0()
 
 // @ 0x00a665f0
 namespace EA { namespace Audio { namespace Eapd {
-PatchHashTable* PatchHashTable::Construct(const FixedHashtableAllocator* name)
+SymbolMapInit::SymbolMapInit(const FixedHashtableAllocator& allocator)
+    : HashtableInit<PoolMapAllocator, FixedHashtableAllocator>(0, allocator)
 {
-    mnBucketCount = 0;
-    mnElementCount = 0;
-    mfMaxLoadFactor = 1.0f;
-    mfGrowthFactor = 2.0f;
-    mnNextResize = 0;
-    mAlloc.CopyFrom(name);
-    mnElementCount = 0;
-    mnNextResize = 0;
-    mnBucketCount = 1;
-    mpBucketArray = static_cast<PatchMapNode**>(static_cast<void*>(gEmptyBucketSentinel));
-    return this;
 }
 }}}  // namespace EA::Audio::Eapd
 

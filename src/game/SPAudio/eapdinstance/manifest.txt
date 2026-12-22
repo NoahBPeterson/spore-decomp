@@ -70,3 +70,4 @@
 ../src/game/SPAudio/eapdinstance.cpp  ?CreateGroup@Instance@Eapd@Audio@EA@@QAEPAVAnyGroup@234@UPgSymbol@234@HPAUt_atom@234@@Z  00a65360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?RemoveCurrentClass@InstanceManager@Eapd@Audio@EA@@QAEXUCursorValue@234@@Z  00a66410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ??0InputMapInit@Eapd@Audio@EA@@QAE@ABUStlAllocator@123@@Z  00a64f80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ??0SymbolMapInit@Eapd@Audio@EA@@QAE@ABVFixedHashtableAllocator@123@@Z  00a665f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
