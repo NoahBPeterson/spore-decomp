@@ -360,8 +360,8 @@ public:
     char Method7450(unsigned char flags);                    // 0x006e7450
     void Method7880(int arg);                                // 0x006e7880
     void Method78b0(void* a, void* b, int c);                // 0x006e78b0
-    void Method79b0(int index, float f2, float f3, int a4, float f5,
-                    int a6, int a7, int a8, int a9, float f10, float f11); // 0x006e79b0
+    void Method79b0(int index, float x, float y, float z, float size,
+                    struct LabelStyle_006e79b0 style, float dx, float dy); // 0x006e79b0
     void SetFlag(int index, unsigned char v);                // 0x006e7aa0
     void Method7ac0(void* arg);                              // 0x006e7ac0
     void Method7b50(void* arg);                              // 0x006e7b50
@@ -3363,27 +3363,46 @@ void Host3::Method78b0(void* a, void* b, int c)
     cViewer_EndUpdate(*(void**)b, 0);
 }
 
+// The label's world position and its projection.
+struct Point3_006e79b0 {
+    float x, y, z;
+    Point3_006e79b0() {}
+    Point3_006e79b0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct Viewer_006e79b0 {
+    void Project(Point3_006e79b0* out, const Point3_006e79b0* in);   // 0x007c4180
+    void ProjectRef(Point3_006e79b0& out, const Point3_006e79b0& in);   // 0x007c4180
+};
+struct ScreenSize_006e79b0 {
+    int mWidth;
+    int mHeight;
+};
+struct SizeSource_006e79b0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18();
+    virtual const ScreenSize_006e79b0* GetScreenSize();   // +0x1c
+};
+
+struct LabelStyle_006e79b0 {
+    uint32_t mColor0;                                 // +0xb0
+    uint32_t mColor1;                                 // +0xb4
+    uint32_t mColor2;                                 // +0xb8
+    float    mScale;                                  // +0xbc
+};
 // @ 0x006e79b0
-void Host3::Method79b0(int index, float f2, float f3, int a4, float f5, int a6, int a7, int a8, int a9, float f10, float f11)
+void Host3::Method79b0(int index, float x, float y, float z, float size, LabelStyle_006e79b0 style, float dx, float dy)
 {
-    (void)a4;
     Elemc0* e = (Elemc0*)((uint8_t*)m224 + index * 0xc0);
-    float rect[6];
-    rect[0] = f2;
-    rect[2] = f3;
-    rect[4] = f5;
-    cViewer_ProjectPoint(m20, 0, &rect[4], &rect[0]);
-    SizeProvider* p = (SizeProvider*)Renderer_0067dd50();
-    void* sz = p->v7();
-    float w = (float)*(int*)sz;
-    float h = (float)*(int*)((uint8_t*)sz + 4);
-    e->f9c = (1.0f - rect[4]) * h * g_RealHalf + f11;
-    e->f98 = (rect[3] + 1.0f) * w * g_RealHalf + f10;
-    e->fAc = f5;
-    e->colorB0 = (uint32_t)a6;
-    e->colorB4 = (uint32_t)a7;
-    e->colorB8 = (uint32_t)a8;
-    memcpy(&e->scaleBc, &a9, sizeof(e->scaleBc));
+    Point3_006e79b0 world(x, y, z);
+    Point3_006e79b0 screen;
+    ((Viewer_006e79b0*)m20)->Project(&screen, &world);
+    const ScreenSize_006e79b0* sz = ((SizeSource_006e79b0*)Renderer_0067dd50())->GetScreenSize();
+    const float w = (float)sz->mWidth;
+    const float h = (float)sz->mHeight;
+    e->f9c = (1.0f - screen.y) * h * g_RealHalf + dy;
+    e->f98 = (screen.x + 1.0f) * w * g_RealHalf + dx;
+    e->fAc = size;
+    *(LabelStyle_006e79b0*)&e->colorB0 = style;
 }
 
 // @ 0x006e7aa0
