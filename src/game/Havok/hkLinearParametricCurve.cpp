@@ -96,29 +96,7 @@ int   hkFloatToInt(float f);                       // 0x0120ad30 ?hkFloatToInt@h
 // takes the two references on the stack and pops them itself (ret 8).  The same member also names the two fields the
 // keyframed-motion constructor clears by hand afterwards.
 inline float SqrtF(float f) { return sqrtf(f); }
-struct hkLinearParametricCurve {
-    char pad0[8];
-    float m08;                  // +0x08
-    char pad1[0x10 - 0x0c];
-    void* mp10;                 // +0x10
-    char pad2[0x20 - 0x14];
-    hkVector4* mpPoints;        // +0x20
-    int   mPointCount;          // +0x24
-    char pad4[0x2c - 0x28];
-    float* mpLengths;           // +0x2c
-    char pad5[0x34 - 0x30];
-    int   m34;                  // +0x34
-    char pad6[0x3c - 0x38];
-    int   m38;                  // +0x38
-    int   m3c;                  // +0x3c
-
-    void getTangent(float t, hkVector4& out);          // 0x01095320
-    float getEnd();                                    // 0x01095740
-    float getLengthFromStart(float t);                  // 0x01095750
-    void getBinormal(float t, hkVector4& out);          // 0x010957d0
-    void getPointsToDraw(void* out);                    // 0x01095960
-    ~hkLinearParametricCurve();                         // 0x01095af0
-};
+#include "hk_linear_parametric_curve.h"
 // ---- items of slice s01095320 end
 
 // ---- items of slice s010960e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -242,19 +220,7 @@ float hkLinearParametricCurve::getEnd()
     return (float)(mPointCount - 1);
 }
 
-// @ 0x01095750
-float hkLinearParametricCurve::getLengthFromStart(float t)
-{
-    int i = hkFloatToInt(t);
-    const int last = mPointCount - 1;
-    if (last <= i) {
-        int k = last;
-        return (t - (float)k) * (mpLengths[k] - mpLengths[k - 1]) + mpLengths[k];
-    }
-    if (i < 0)
-        i = 0;
-    return (t - (float)i) * (mpLengths[i + 1] - mpLengths[i]) + mpLengths[i];
-}
+
 
 // @ 0x010957d0
 void hkLinearParametricCurve::getBinormal(float t, hkVector4& out)
