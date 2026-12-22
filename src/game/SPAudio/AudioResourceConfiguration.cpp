@@ -875,34 +875,26 @@ EA::ResourceMan::Key* SetDifferenceKeys(EA::ResourceMan::Key* first1, EA::Resour
 }
 
 // @ 0x00a18520
-void SetUnionKeys(EA::ResourceMan::Key* first1, EA::ResourceMan::Key* last1,
-                  EA::ResourceMan::Key* first2, EA::ResourceMan::Key* last2,
-                  EA::ResourceMan::Key* out)
+// eastl::set_union: the keys of two sorted ranges, those in both once
+EA::ResourceMan::Key* SetUnionKeys(EA::ResourceMan::Key* first1, EA::ResourceMan::Key* last1,
+                                   EA::ResourceMan::Key* first2, EA::ResourceMan::Key* last2,
+                                   EA::ResourceMan::Key* result)
 {
     while (first1 != last1 && first2 != last2) {
         if (KeyLess(*first1, *first2)) {
-            *out = *first1;
+            *result = *first1;
             ++first1;
         } else if (KeyLess(*first2, *first1)) {
-            *out = *first2;
+            *result = *first2;
             ++first2;
         } else {
-            *out = *first1;
+            *result = *first1;
             ++first1;
             ++first2;
         }
-        ++out;
+        ++result;
     }
-    while (first1 != last1) {
-        *out = *first1;
-        ++first1;
-        ++out;
-    }
-    while (first2 != last2) {
-        *out = *first2;
-        ++first2;
-        ++out;
-    }
+    return CopyRange(first2, last2, CopyRange(first1, last1, result));
 }
 
 struct PropPairRange_local {

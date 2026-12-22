@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a18520  90  sorted-range merge: same shape, copying both tails.  Logic matches; same register-allocation divergence as 00a18470.  difftest hangs (same fabricated-range issue).
