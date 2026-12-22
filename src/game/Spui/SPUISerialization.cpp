@@ -22,7 +22,11 @@ typedef EA::Allocator::StackAllocator::Bookmark Bookmark;
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/ResourceMan/Resource.h"
+#include "EA/COM/IUnknown32.h"
+#include "EA/UTFWin/ISerializable.h"
 #include "EA/UTFWin/ISerializer.h"
+#include "EA/UTFWin/SerInfo.h"
+#include "EA/UTFWinTools/IDataBinder.h"
 #include "EA/UTFWin/SerItem.h"
 #include "EA/UTFWin/SerPropertyInfo.h"
 #include "EA/UTFWin/SerTypeInfo.h"
@@ -70,9 +74,6 @@ struct StackAllocator_s0092_8b00 {  // defined in UTFSpore_Win32/EAStackAllocato
 }; } }
 struct HitMask {  // defined in UTFSpore_Win32/HitMaskFactory.cpp
     void BuildAssign(int const*, UShortVec*);  // 0x009574c0
-};
-struct Misc34 {  // defined in UTFSpore_Win32/SerCollection.cpp
-    void FUN_00998fc0(void*);  // 0x00998fc0
 };
 void operator delete[](void*);  // 0x00f47380
 using EA::IO::IStream;
@@ -168,6 +169,7 @@ struct RLEHitMask {
   int m1c;            // +0x1c
   uint32_t pad20[2];  // +0x20, native allocation is 0x28 bytes
   RLEHitMask();
+  void FromVector(const EA::Point2DT<int>& size, const struct RLEVector& runs);   // 0x009574c0
 };
 // ---- items of slice s0082b9c0 end
 
@@ -341,73 +343,48 @@ struct PropStackVector {
             DoInsertValue(mpEnd, value);
     }
 };
-struct SerTypeInfo {                                     // per-type serialization record
-    char mPad[0x1c];
-    void (*mpFinish)(void* instance);                    // +0x1c
+// The held-object slot of cSPUIDeserializeHelper::mObjects; Attach releases the old object without AddRef-ing the new.
+struct ObjectRef : EA::AutoRefCount<EA::COM::IUnknown32> {
+    ObjectRef(EA::COM::IUnknown32* p) : EA::AutoRefCount<EA::COM::IUnknown32>(p) {}
+    void Attach(EA::COM::IUnknown32* p);                // 0x0068f5b0
 };
-struct SerDesc {                                         // filled by ISerializable::GetDescriptor
-    const SerTypeInfo* mpType;
-    void* mpInstance;
-    int mReserved[4];
-};
-struct ISerializable;
-struct IUnknown32 {
-    virtual void AddRef();
-    virtual void Release();
-    virtual void* s08();
-    virtual ISerializable* QueryInterface(uint32_t iid);    // +0x0c
-};
-struct ISerializable : IUnknown32 {
-    virtual void GetDescriptor(SerDesc* out);               // +0x10
-};
-template<class T> struct AutoRefCount {
-    T* mp;
-    AutoRefCount(T* p);                                     // @ 0x572660
-    ~AutoRefCount() { if (mp) mp->Release(); }
-    void Set(T* p);                                         // @ 0x68F5B0 (ClsF5B0::Set)
-};
+// eastl::fixed_vector<ObjectRef, 128>: the header; the in-object buffer follows in cSPUIDeserializeHelper.
 struct ObjectList {
-    AutoRefCount<IUnknown32>* mpBegin;      // +0x00
-    AutoRefCount<IUnknown32>* mpEnd;        // +0x04
-    void Reserve(unsigned n);                               // @ 0x82C650
-    void push_back(const AutoRefCount<IUnknown32>& v);      // @ 0x82CCF0
+    ObjectRef* mpBegin;                     // +0x00
+    ObjectRef* mpEnd;                       // +0x04
+    void reserve(uint32_t n);               // 0x0082c650
+    void push_back(const ObjectRef& value); // 0x0082ccf0
+    void push_back();                       // 0x0082ccb0
+    int size() const { return (int)(mpEnd - mpBegin); }
+    ObjectRef& operator[](uint32_t i) { return mpBegin[i]; }
+    ObjectRef& back() { return mpEnd[-1]; }
 };
-ISerializable* interface_cast_ISerializable(AutoRefCount<IUnknown32>* slot);   // @ 0x82B900
-struct ResourceManager {
-    virtual void m00(); virtual void m04(); virtual void m08();
-    virtual int GetResource(void* key, IUnknown32** out, int a, int b, int c, void* desc);   // +0x0c
+// EA::COM::interface_cast<EA::UTFWin::ISerializable*>, 0x0082b900
+inline EA::UTFWin::ISerializable* GetSerializable(const ObjectRef& object)
+{
+    if (!object.mpObject)
+        return 0;
+    return static_cast<EA::UTFWin::ISerializable*>(object.mpObject->AsInterface((EA::COM::InterfaceId)0xeec58382));
+}
+namespace EA { namespace COM {
+class FactoryRegistry {
+public:
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0C(); virtual void Slot10();
+    virtual void Slot14(); virtual void Slot18(); virtual void Slot1C(); virtual void Slot20();
+    virtual IUnknown32* CreateInstance(uint32_t classId, int, int);     // +0x24
 };
-struct ObjectFactory {
-    virtual void m00(); virtual void m04(); virtual void m08(); virtual void m0C();
-    virtual void m10(); virtual void m14(); virtual void m18(); virtual void m1C(); virtual void m20();
-    virtual IUnknown32* CreateById(uint32_t id, int a, int b);    // +0x24
-};
-ObjectFactory* GetObjectFactory();                           // @ 0x920090
-struct AllocScope {
-    char mPad[4];
-    StackAllocator* mpAlloc;
-    void Release();                                         // @ 0x82AAC0
-};
-struct ImageBinder {                                        // cSPUIImageToTextureBinder (embedded at +0x264)
-    virtual void b00(); virtual void b04(); virtual void b08(); virtual void b0C();
-    virtual void Bind(void* desc, int kind, void* key);    // +0x10
-    virtual void End();                                    // +0x14
-};
-struct BindDesc {
-    const void* mpName;         // 0x141A134
-    int* mpOut;
-    int mCount;
-};
-struct RLEHitMask_s0082_cd30 : IUnknown32 {
-    char mPad[0x24];
-    RLEHitMask_s0082_cd30();                                           // @ 0x82C190
-};
-void* operator new(size_t size, const char* name, int a, int b, int c, int d);   // @ 0xf473a0
-struct U16Buffer {
-    uint16_t* mpData;
-    char mPad[0x14];
-    U16Buffer() {}
-    ~U16Buffer();                                           // @ 0x7A41A0
+FactoryRegistry* GetFactoryRegistry();                  // 0x00920090
+} }
+void* operator new(size_t size, const char* name, int flags, int debugFlags, int file, int line);   // 0x00f473a0
+// eastl::vector<uint16_t, sp_vector_allocator> with its out-of-line constructor and destructor.
+struct RLEVector {
+    unsigned short* mpBegin;    // +0x00
+    unsigned short* mpEnd;      // +0x04
+    unsigned short* mpCapacity; // +0x08
+    uint32_t mAllocator[2];     // +0x0c
+    RLEVector(uint32_t n, const void* allocator);    // 0x0082cc60
+    ~RLEVector();                                              // 0x007a41a0
+    unsigned short* data() { return mpBegin; }
 };
 // Reads the binary stream back into objects (local to this object in the development build).
 class cSPUIDeserializeHelper {
@@ -420,11 +397,11 @@ public:
     int mFormatVersion;                         // +0x224
     SP::cString mStringLocalizer;               // +0x228
     cSPUISerializationAllocator mTempAlloc;     // +0x23c
-    ImageBinder mImageBinder;                   // +0x264
-    char mTail[0x270 - 0x268];                  // retail size is 0x270
+    char mImageBinder[0xc];                     // +0x264 cSPUIImageToTextureBinder (an IDataBinder)
 
     cSPUIDeserializeHelper(EA::IO::IStream* pStream, SerCollection* pOutputCollection);  // 0x0082c770
     ~cSPUIDeserializeHelper();                                                           // 0x0082c550
+    EA::UTFWinTools::IDataBinder& ImageBinder() { return *reinterpret_cast<EA::UTFWinTools::IDataBinder*>(mImageBinder); }
     bool ProcessStream();                                                                // 0x0082cd30
     bool SkipProperty(uint16_t dataType, uint16_t numElements);                          // 0x0082b160
     bool ReadProperty(EA::UTFWin::SerItem& baseInfo);                                    // 0x0082b310
@@ -715,14 +692,14 @@ bool cSPUIDeserializeHelper::ReadProperty(EA::UTFWin::SerItem& baseInfo)
                 return SkipProperty(dataType, numElements);
 
             if (type == kSerObject) {
-                IUnknown32** pOut = static_cast<IUnknown32**>(setValue.mpBase);
-                IUnknown32** pEnd = pOut + numElements;
+                EA::COM::IUnknown32** pOut = static_cast<EA::COM::IUnknown32**>(setValue.mpBase);
+                EA::COM::IUnknown32** pEnd = pOut + numElements;
                 for (; pOut != pEnd; ++pOut) {
                     uint16_t objectID;
                     if (mStream->Read(&objectID, 2) != 2)
                         return false;
                     if (objectID != 0xffff)
-                        *pOut = mObjects.mpBegin[objectID].mp;
+                        *pOut = mObjects.mpBegin[objectID].mpObject;
                 }
             } else if (type == kSerStruct) {
                 uint32_t structLength;
@@ -1141,236 +1118,148 @@ void U16Vec::AddZero()
 // @ 0x0082cd30
 bool cSPUIDeserializeHelper::ProcessStream()
 {
-    StackAllocator* const pAlloc = &mTempAlloc;
-    AllocScope scope;
-    scope.mpAlloc = pAlloc;
-    pAlloc->AllocateNewBlock(0);
-    ResourceManager* const mgr = (ResourceManager*)SP::ResourceManager();
-    ObjectFactory* const factory = GetObjectFactory();
+    cAutoStackAllocatorBookmark autoStackBookmark(&mTempAlloc);
+    EA::ResourceMan::Manager* const resourceManager = SP::ResourceManager();
+    EA::COM::FactoryRegistry* const factoryRegistry = EA::COM::GetFactoryRegistry();
+    if (!resourceManager)
+        return false;
+    if (!factoryRegistry)
+        return false;
 
-    if (mgr == 0) {
-        pAlloc->PopBookmark();
+    uint32_t magic, eofMarker;
+    uint16_t version, numImages, numTextures, numHitmasks, numUnknown;
+    if (mStream->Read(&magic, 4) != 4 || mStream->Read(&version, 2) != 2 || mStream->Read(&numImages, 2) != 2)
         return false;
-    }
+    if (mStream->Read(&numTextures, 2) != 2 || mStream->Read(&numHitmasks, 2) != 2 ||
+        mStream->Read(&numUnknown, 2) != 2)
+        return false;
+    if (magic != 0xe3fe3fb8)
+        return false;
+    if (version < 1 || version > 3)
+        return false;
+    mFormatVersion = version;
 
-    uint32_t magic;
-    uint32_t version;
-    uint16_t countBindA, countBindB, countHit, countObjects;
-    uint32_t total;
-    if (factory == 0 || mStream->Read(&magic, 4) != 4) {
-        scope.Release();
+    const uint32_t numObjects = numUnknown + numHitmasks + numTextures + numImages;
+    if (numObjects > 6000)
         return false;
-    }
-    if (mStream->Read(&version, 2) != 2) {
-        scope.Release();
-        return false;
-    }
-    if (mStream->Read(&countBindA, 2) != 2) {
-        scope.Release();
-        return false;
-    }
-    if (mStream->Read(&countBindB, 2) != 2) {
-        scope.Release();
-        return false;
-    }
-    if (mStream->Read(&countHit, 2) != 2) {
-        scope.Release();
-        return false;
-    }
-    if (mStream->Read(&countObjects, 2) != 2) {
-        scope.Release();
-        return false;
-    }
-    if (magic != 0xE3FE3FB8 || (uint16_t)(version - 1) > 2) {
-        scope.Release();
-        return false;
-    }
+    mObjects.reserve(numObjects);
 
-    mFormatVersion = (uint16_t)version;
-    total = (uint32_t)countObjects + countHit + countBindB + countBindA;
-    if (total > 0x1770) {
-        scope.Release();
-        return false;
-    }
-    {
-        ObjectList* const objects = &mObjects;
-        objects->Reserve(total);
-
-        // first group: images (binder kind 0x3FD)
-        int nA = countBindA;
-        for (int i = 0; i < nA; ++i) {
-            uint32_t key[3] = { 0, 0, 0 };
-            if (mStream->Read(key, 12) != 12) {
-                scope.Release();
-                return false;
-            }
-            int out = 0;
-            BindDesc desc;
-            desc.mpOut = &out;
-            desc.mpName = DATA_141a134;
-            desc.mCount = 1;
-            mImageBinder.Bind(&desc, 0x3FD, key);
-            {
-                AutoRefCount<IUnknown32> ref((IUnknown32*)out);
-                objects->push_back(ref);
-            }
-            mImageBinder.End();
+    for (int i = 0, n = numImages; i < n; ++i) {
+        EA::ResourceMan::Key key;
+        if (mStream->Read(&key, sizeof(key)) != sizeof(key))
+            return false;
+        EA::COM::IUnknown32* pObject = 0;
+        EA::UTFWin::SerItem bindOutput;
+        bindOutput.mpType = reinterpret_cast<EA::UTFWin::SerTypeInfo*>(DATA_141a134);
+        bindOutput.mpBase = &pObject;
+        bindOutput.mCount = 1;
+        EA::UTFWinTools::IDataBinder& binder = ImageBinder();
+        binder.Bind(bindOutput, 0x3fd, key);
+        {
+            ObjectRef object(pObject);
+            mObjects.push_back(object);
         }
-        // second group: textures (binder kind 0x3FE)
-        int nB = countBindB;
-        for (int i = 0; i < nB; ++i) {
-            uint32_t key[3] = { 0, 0, 0 };
-            if (mStream->Read(key, 12) != 12) {
-                scope.Release();
-                return false;
-            }
-            int out = 0;
-            BindDesc desc;
-            desc.mpOut = &out;
-            desc.mpName = DATA_141a134;
-            desc.mCount = 1;
-            mImageBinder.Bind(&desc, 0x3FE, key);
-            {
-                AutoRefCount<IUnknown32> ref((IUnknown32*)out);
-                objects->push_back(ref);
-            }
-            mImageBinder.End();
+        binder.Flush();
+    }
+    for (int i = 0, n = numTextures; i < n; ++i) {
+        EA::ResourceMan::Key key;
+        if (mStream->Read(&key, sizeof(key)) != sizeof(key))
+            return false;
+        EA::COM::IUnknown32* pObject = 0;
+        EA::UTFWin::SerItem bindOutput;
+        bindOutput.mpType = reinterpret_cast<EA::UTFWin::SerTypeInfo*>(DATA_141a134);
+        bindOutput.mpBase = &pObject;
+        bindOutput.mCount = 1;
+        EA::UTFWinTools::IDataBinder& binder = ImageBinder();
+        binder.Bind(bindOutput, 0x3fe, key);
+        {
+            ObjectRef object(pObject);
+            mObjects.push_back(object);
         }
-        // third group: hit masks
-        int nC = countHit;
-        for (int i = 0; i < nC; ++i) {
-            uint8_t kind = 0;
-            if (mFormatVersion >= 3) {
-                if (mStream->Read(&kind, 1) != 1) {
-                    scope.Release();
+        binder.Flush();
+    }
+    for (int i = 0, n = numHitmasks; i < n; ++i) {
+        uint8_t hitMaskMode = 0;
+        if (mFormatVersion >= 3 && mStream->Read(&hitMaskMode, 1) != 1)
+            return false;
+        if (hitMaskMode == 1) {
+            EA::Point2DT<uint32_t> hitMaskSize;
+            uint32_t rleVectorSize;
+            if (mStream->Read(&hitMaskSize.x, 4) != 4 || mStream->Read(&hitMaskSize.y, 4) != 4 ||
+                mStream->Read(&rleVectorSize, 4) != 4)
+                return false;
+            // Retail passes this address in the allocator slot; the constructor never reads it.
+            RLEVector rleVector(rleVectorSize, &hitMaskMode);
+            if (mStream->Read(rleVector.data(), rleVectorSize * 2) != rleVectorSize * 2)
+                return false;
+            RLEHitMask* const pHitMask = new("UTFWin/RLEHitMask", 0, 0, 0, 0) RLEHitMask;
+            pHitMask->FromVector(EA::Point2DT<int>(hitMaskSize.x, hitMaskSize.y), rleVector);
+            ObjectRef object(reinterpret_cast<EA::COM::IUnknown32*>(pHitMask));
+            mObjects.push_back(object);
+        } else if (hitMaskMode == 0) {
+            EA::ResourceMan::Key key;
+            if (mStream->Read(&key, sizeof(key)) != sizeof(key))
+                return false;
+            EA::ResourceMan::Key resourceKey = key;
+            resourceKey.mType = 0x19aef76;
+            EA::ResourceMan::Resource* pResource = 0;
+            resourceManager->GetResource(key, &pResource, 0, 0, 0, &resourceKey);
+            mObjects.push_back();
+            mObjects.back().Attach(pResource);
+        }
+    }
+    for (int i = 0, n = numUnknown; i < n; ++i) {
+        uint32_t objClass;
+        if (mStream->Read(&objClass, 4) != 4)
+            return false;
+        mObjects.push_back(ObjectRef(factoryRegistry->CreateInstance(objClass, 0, 0)));
+        if (!mObjects.back().mpObject)
+            return false;
+    }
+
+    // Property blocks: marker, object index, flags and property count, then the properties.
+    for (;;) {
+        uint16_t objectMarker, objectID;
+        if (mStream->Read(&objectMarker, 2) != 2 || mStream->Read(&objectID, 2) != 2)
+            break;
+        if (objectMarker != 0x5ff5)
+            return false;
+        if (objectID == 0xffff) {
+            if (mStream->Read(&eofMarker, 4) != 4 || eofMarker != 0x1c01c047)
+                return false;
+            for (int i = 0, n = mObjects.size(); i < n; ++i) {
+                EA::UTFWin::ISerializable* const pSerializable = GetSerializable(mObjects[i]);
+                if (pSerializable) {
+                    EA::UTFWin::SerInfo info;
+                    pSerializable->GetSerializationInfo(info);
+                    if (info.mpType->mpUpdate)
+                        reinterpret_cast<void (*)(void*)>(info.mpType->mpUpdate)(info.mpBase);
+                }
+            }
+            return true;
+        }
+        if (objectID >= numObjects)
+            return false;
+        uint16_t objectInfo;
+        if (mStream->Read(&objectInfo, 2) != 2)
+            return false;
+        if (objectInfo & 0x8000)
+            mOutput->Append(mObjects[objectID].mpObject);
+        const int n = objectInfo & 0x7fff;
+        if (n > 200)
+            return false;
+        if (n > 0) {
+            EA::UTFWin::ISerializable* const pSerializable = GetSerializable(mObjects[objectID]);
+            if (!pSerializable)
+                return false;
+            EA::UTFWin::SerInfo objectSerInfo;
+            pSerializable->GetSerializationInfo(objectSerInfo);
+            for (int i = 0; i < n; ++i) {
+                if (!ReadProperty(objectSerInfo))
                     return false;
-                }
-                if (kind == 1) {
-                    int size[2];
-                    int rleCount;
-                    if (mStream->Read(&size[0], 4) != 4 || mStream->Read(&size[1], 4) != 4 ||
-                        mStream->Read(&rleCount, 4) != 4) {
-                        scope.Release();
-                        return false;
-                    }
-                    U16Buffer data;
-                    ((U16Vec*)&data)->Init(rleCount, &kind);
-                    if (mStream->Read(data.mpData, rleCount * 2) != rleCount * 2) {
-                        scope.Release();
-                        return false;
-                    }
-                    RLEHitMask_s0082_cd30* mask = new("UTFWin/RLEHitMask", 0, 0, 0, 0) RLEHitMask_s0082_cd30;
-                    int dims[2] = { size[0], size[1] };
-                    ((HitMask*)mask)->BuildAssign(dims, (UShortVec*)&data);
-                    AutoRefCount<IUnknown32> ref(mask);
-                    objects->push_back(ref);
-                    continue;
-                }
-                if (kind != 0)
-                    continue;
             }
-            // legacy / external hit mask: a resource key
-            uint32_t key[3] = { 0, 0, 0 };
-            if (mStream->Read(key, 12) != 12) {
-                scope.Release();
-                return false;
-            }
-            IUnknown32* resource = 0;
-            struct { uint32_t a; int pad; uint32_t c; } keyDesc;
-            keyDesc.a = key[0];
-            keyDesc.pad = 0x19AEF76;
-            keyDesc.c = key[2];
-            mgr->GetResource(key, &resource, 0, 0, 0, &keyDesc);
-            ((U16Vec*)objects)->AddZero();
-            (objects->mpEnd - 1)->Set(resource);
-        }
-        // fourth group: objects created through the factory by id
-        int nD = countObjects;
-        for (int i = 0; i < nD; ++i) {
-            uint32_t id;
-            if (mStream->Read(&id, 4) != 4) {
-                scope.Release();
-                return false;
-            }
-            IUnknown32* obj = factory->CreateById(id, 0, 0);
-            if (obj)
-                obj->AddRef();
-            objects->push_back(*(AutoRefCount<IUnknown32>*)&obj);
-            if (obj)
-                obj->Release();
-            if (objects->mpEnd[-1].mp == 0) {
-                scope.Release();
-                return false;
-            }
-        }
-
-        // property blocks: <0x5FF5 marker><u16 object index><u16 flags><count x property>
-        uint16_t marker;
-        uint16_t index;
-        int got = mStream->Read(&marker, 2);
-        while (got == 2 && mStream->Read(&index, 2) == 2) {
-            if (marker != 0x5FF5) {
-                scope.Release();
-                return false;
-            }
-            if (index == 0xFFFF) {
-                uint32_t trailer;
-                if (mStream->Read(&trailer, 4) != 4 || trailer != 0x1C01C047) {
-                    scope.Release();
-                    return false;
-                }
-                int n = (int)(objects->mpEnd - objects->mpBegin);
-                for (int k = 0; k < n; ++k) {
-                    IUnknown32* o = objects->mpBegin[k].mp;
-                    if (o) {
-                        ISerializable* ser = o->QueryInterface(0xEEC58382);
-                        if (ser) {
-                            SerDesc desc;
-                            ser->GetDescriptor(&desc);
-                            if (desc.mpType->mpFinish)
-                                desc.mpType->mpFinish(desc.mpInstance);
-                        }
-                    }
-                }
-                scope.Release();
-                return true;
-            }
-            if (index >= total) {
-                scope.Release();
-                return false;
-            }
-            uint16_t flags;
-            if (mStream->Read(&flags, 2) != 2) {
-                scope.Release();
-                return false;
-            }
-            if (flags & 0x8000)
-                ((Misc34*)mOutput)->FUN_00998fc0(objects->mpBegin[index].mp);
-            int propCount = flags & 0x7FFF;
-            if (propCount > 200) {
-                scope.Release();
-                return false;
-            }
-            if (propCount > 0) {
-                ISerializable* ser = interface_cast_ISerializable(&objects->mpBegin[index]);
-                if (ser == 0) {
-                    scope.Release();
-                    return false;
-                }
-                SerDesc desc;
-                ser->GetDescriptor(&desc);
-                for (int k = 0; k < propCount; ++k) {
-                    if (!ReadProperty(*(EA::UTFWin::SerItem*)&desc)) {
-                        scope.Release();
-                        return false;
-                    }
-                }
-            }
-            got = mStream->Read(&marker, 2);
         }
     }
-
-    pAlloc->PopBookmark();
     return false;
 }
 
