@@ -198,7 +198,8 @@ struct AvatarObj {
 struct CombatTuning {
 };
 struct StarMgr {
-    float field_1bc;
+    char  pad_000[0x1bc];
+    float field_1bc;           // +0x1bc
 };
 extern "C" CombatTuning* FUN_01029940();  // SP::GetSpaceCombatTuning
 class TerraformingManager;
@@ -8443,45 +8444,36 @@ bool TerraformingManager::check_requirements(int param)
     return true;
 }
 
+template <typename T>
+static inline const T& MaxRef_bbe470(const T& a, const T& b) { return a < b ? b : a; }  // eastl::max
+
 // @ 0x00bbe470
 int TerraformingManager::unlocked_count(int param)
 {
-    unsigned count;
-    float len, scale;
-    float* m;
-    int sortval, other, av;
-
     if (param == 0)
         param = *(int*)((char*)FUN_01021260() + 0x13c);
 
-    sortval = ((CityHolder*)param)->fn_b8de30();
-    StarMgr* star = (StarMgr*)SP::StarManager();
-    other = ((::Obj_s0088_5c90*)star)->m_885c90();
-    av = ((int)((SP::cGameNounManager*)sortval)->GetAvatar());
-
-    if (av == other) {
-        StarMgr* star2 = (StarMgr*)SP::StarManager();
-        if (sortval == ((AvatarObj*)((cStarManager_s00ba_8830*)star2)->GetByFieldID())->fn_c30c60())
+    int empire = ((CityHolder*)param)->fn_b8de30();
+    if ((int)((SP::cGameNounManager*)empire)->GetAvatar() == ((::Obj_s0088_5c90*)SP::StarManager())->m_885c90()) {
+        if (empire == ((AvatarObj*)((cStarManager_s00ba_8830*)SP::StarManager())->GetByFieldID())->fn_c30c60())
             return 3;
 
-        float* cities = ((CityHolder*)((CityHolder*)param)->fn_b8de30())->GetCities();
-        len = (float)sqrt(cities[0] * cities[0] + cities[1] * cities[1] +
-                          cities[2] * cities[2]);
-        StarMgr* star3 = (StarMgr*)SP::StarManager();
-        scale = star3->field_1bc;
-        m = ((float*)((::Vec3Holder*)FUN_01029940())->f());
-        count = (len < m[0] * scale) ? 1u : 0u;
+        float* pos = ((CityHolder*)((CityHolder*)param)->fn_b8de30())->GetCities();
+        float len = (float)sqrt(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]);
+        float scale = ((StarMgr*)SP::StarManager())->field_1bc;
+        float* m = (float*)((::Vec3Holder*)FUN_01029940())->f();
+        int count = 0;
+        if (len < m[0] * scale)
+            ++count;
         if (len < m[1] * scale)
-            count++;
+            ++count;
         if (len < m[2] * scale)
-            count++;
-    } else {
-        if ((*(unsigned*)(param + 0x2c) & 0x800) != 0)
-            return 0;
-        count = (unsigned)fn_bbce40(param);
+            ++count;
+        return MaxRef_bbe470(1, count);
     }
-
-    return (int)count > 1 ? (int)count : 1;
+    if ((*(unsigned*)(param + 0x2c) & 0x800) != 0)
+        return 0;
+    return MaxRef_bbe470(1, fn_bbce40(param));
 }
 
 // @ 0x00bbe5c0
@@ -8498,39 +8490,34 @@ int SimSelf::FUN_00bbe5f0(PlanetRecord* record)
     if (record == 0)
         record = GetActivePlanetRecord();
 
-    void* noun = ((void*)((::cBioElemSort*)record)->SortBanners());
-    void* star = SP::StarManager();
-    void* gang0 = ((void*)((::Obj_s0088_5c90*)star)->m_885c90());
-    void* avatar = ((SP::cGameNounManager*)noun)->GetAvatar();
-
-    if (avatar == gang0) {
-        void* civ = ((void*)((::cBioElemSort*)record)->SortBanners());
-        float* cities = (float*)((ViewCivData*)civ)->GetCities();
-        float fVar2 = (float)sqrt(cities[0] * cities[0] + cities[1] * cities[1] + cities[2] * cities[2]);
-        void* tm = SP::StarManager();
-        float fVar1 = *(float*)((char*)tm + 0x1bc);
-        GetSpaceCombatTuning();
-        float* lim = ((float*)((::Vec3Holder*)GetSpaceCombatTuning())->f());
-        int cVar10 = fVar2 < lim[0] * fVar1;
-        if (fVar2 < lim[1] * fVar1)
-            cVar10 += 1;
-        if (fVar2 < lim[2] * fVar1)
-            cVar10 += 1;
-        switch (cVar10) {
+    int empire = ((CityHolder*)record)->fn_b8de30();
+    if ((int)((SP::cGameNounManager*)empire)->GetAvatar() == ((::Obj_s0088_5c90*)SP::StarManager())->m_885c90()) {
+        float* pos = ((CityHolder*)((CityHolder*)record)->fn_b8de30())->GetCities();
+        float len = (float)sqrt(pos[0] * pos[0] + pos[1] * pos[1] + pos[2] * pos[2]);
+        float scale = ((StarMgr*)SP::StarManager())->field_1bc;
+        float* m = (float*)((::Vec3Holder*)FUN_01029940())->f();
+        int count = 0;
+        if (len < m[0] * scale)
+            ++count;
+        if (len < m[1] * scale)
+            ++count;
+        if (len < m[2] * scale)
+            ++count;
+        switch (count) {
         case 0: return 1;
         case 1: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
         case 2: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
         case 3: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
         }
     }
-
-    if ((record->flags2c & 0x800) != 0)
-        return 1;
-    int tier = ((ViewRecord*)record)->FUN_00bbce40();
-    if (tier == 1) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
-    if (tier == 2) return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
-    if (tier != 3) return 1;
-    return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
+    if ((record->flags2c & 0x800) == 0) {
+        switch (((TerraformingManager*)this)->fn_bbce40((int)record)) {
+        case 1: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT1Colony();
+        case 2: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT2Colony();
+        case 3: return ((cTerraformTuning*)FUN_01049a10())->GetMaxBuildingsForT3Colony();
+        }
+    }
+    return 1;
 }
 
 // @ 0x00bbe740
