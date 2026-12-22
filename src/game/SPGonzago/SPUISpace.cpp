@@ -12536,6 +12536,7 @@ bool SP::cSPUISpaceTrading::FUN_01077b70(void* a1, u32* pOut)
 // @ 0x01077bf0
 void SP::cSPUISpaceTrading::FUN_01077bf0(void* a1)
 {
+    typedef void (__thiscall *SetStyle)(void*, unsigned);
     int local;
     void* item = ((cSporeItem*)FUN_010666a0(a1))->FUN_0106edc0();
     Obj* a = ((Fn_p_ppp)VTSLOT(mpField2C, 0xf0))(mpField2C, item, 0);
@@ -12544,18 +12545,24 @@ void SP::cSPUISpaceTrading::FUN_01077bf0(void* a1)
     Obj* b = ((Fn_p_ppp)VTSLOT(a, 0xf0))(a, (void*)0x5f72e19, 0);
     if (b == 0)
         return;
-    if (((Fn_b_pp)VTSLOT((void*)a1, 0x3c))((void*)a1, &local) == false) {
-        ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 0);
+    if (((Fn_b_pp)VTSLOT(a1, 0x3c))(a1, &local)) {
+        unsigned short buf[0x20];
+        EA_Locale_SetNumberString(local, 0, (char*)buf, 0x20);
+        ((Fn_v_pp)VTSLOT(b, 0x80))(b, buf);
+        if (local != 0) {
+            unsigned style = *(unsigned*)&mFieldAC;
+            _ReadWriteBarrier();
+            ((SetStyle)VTSLOT(b, 0x5c))(b, style);
+            ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 1);
+            return;
+        }
+        unsigned style = *(unsigned*)&mFieldB0;
+        _ReadWriteBarrier();
+        ((SetStyle)VTSLOT(b, 0x5c))(b, style);
+        ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 1);
         return;
     }
-    char buf[0x20];
-    EA_Locale_SetNumberString(local, 0, buf, 0x20);
-    ((Fn_v_pp)VTSLOT(b, 0x80))(b, buf);
-    if (local == 0)
-        ((Fn_v_pf)VTSLOT(b, 0x5c))(b, mFieldB0);
-    else
-        ((Fn_v_pf)VTSLOT(b, 0x5c))(b, mFieldAC);
-    ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 1);
+    ((Fn_v_pii)VTSLOT(b, 0x7c))(b, 1, 0);
 }
 
 // @ 0x01077ce0
