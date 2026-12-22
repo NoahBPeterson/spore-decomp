@@ -70,3 +70,4 @@
 ../src/game/SPBake/SPFeedXml.cpp  ?FUN_00546600@s00546160@@YAXHPB_WH@Z  00546600  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ??0Link_s00546f80@Feed@SP@s00546f80@@QAE@XZ  005476e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPFeedXml.cpp  ??1Link_s00546f80@Feed@SP@s00546f80@@QAE@XZ  005477a0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPFeedXml.cpp  ??0NamedValue@s00548d90@@QAE@ABU01@@Z  00548d90  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

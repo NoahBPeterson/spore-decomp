@@ -1,4 +1,2 @@
 00a25c40  581 complete; AudioSystem::Update SEH frame + queue/stopwatch timing loop reproduced; 269 vs 651 bytes. [equiv: FAIL 5/7 valid, fault at 00a0f9b1]
-00a25ed0  273 complete; RemoveFromList intrusive-list unlink/refcount body; 123 vs 281 bytes. [equiv: WEAK 94 valid, 16.7% coverage]
-00a268b0  182 complete; Shutdown_268b0 profiler hash free + queue flush; 177 vs 224 bytes. [equiv: FAIL 5/5 valid, fault at 0068fb82]
 00a26990  113 regalloc: the temp is a 20-byte fixed_pool_with_overflow (init + begin/cap/node-size), then the pool at this+8 is re-inited with tmp.mpHead and the fields stored; frame now matches (sub esp,0x14, ebx/edi). Residual: retail coalesces the three zero stores and the flag arg into one xor eax,eax (140 vs 129). fix1: quick check EQUIVALENT

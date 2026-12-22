@@ -1776,8 +1776,8 @@ struct Self6ff0 {
     char padB24[0xbcc - 0xb24];
     unsigned char mBcc;     // +0xbcc
     char padBcd[0xc88 - 0xbcd];
-    Timer mTimer1;          // +0xc88
-    char padC9c[0xca8 - 0xc9c];
+    Timer mTimer1;          // +0xc88 (an empty class here)
+    char padC89[0xca8 - 0xc89];
     Timer mTimer2;          // +0xca8
     void __thiscall FUN_00ca6ff0(void* arg);
 };
@@ -6082,66 +6082,92 @@ unsigned __fastcall FUN_00ca6f70(BlockList* self)
     return value;
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00ca6ff0 {
+    unsigned int mData[12];
+    MessageData_00ca6ff0() { mData[10] = 0; }
+};
+struct AtomicInt_00ca6ff0 {
+    volatile long mnValue;
+    AtomicInt_00ca6ff0(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00ca6ff0 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00ca6ff0 mnRefCount;   // +0x04
+    MessageInterface_00ca6ff0() : mnRefCount(0) {}
+};
+struct SlotMessage_00ca6ff0 : MessageData_00ca6ff0, MessageInterface_00ca6ff0 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00ca6ff0() : mField38(0) {}
+    ~SlotMessage_00ca6ff0();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct MessageServer_00ca6ff0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_00ca6ff0* message, int flags);   // +0x14
+};
+struct AudioSystem_00ca6ff0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual unsigned GetState();   // +0x20
+};
+inline unsigned GetAudioState_00ca6ff0()
+{
+    AudioSystem_00ca6ff0* const audio = (AudioSystem_00ca6ff0*)FUN_00a206f0();
+    return audio ? audio->GetState() : 0;
+}
+struct GameObject_00ca6ff0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54();
+    virtual bool IsActive();              // +0x58
+    virtual void* Cast(unsigned int type);  // +0x5c
+};
+struct Trike_00ca6ff0 {
+    char pad00[0xb20];
+    int mB20;   // +0xb20
+};
+
 // @ 0x00ca6ff0
 void Self6ff0::FUN_00ca6ff0(void* arg)
 {
     if (mTimer1.GetElapsedTime() > 1000) {
-        MessageBasicRC5 msg;
-        msg.mpVtbl = (void*)0x013eb90c;
-        msg.mRefCount = 0;
-        msg.mpVtbl = (void*)0x013eb844;
-        msg.mRCFlags = 0;
-        msg.mId = 0x354b9e8;
-        msg.mData0 = this;
-        msg.mData1 = 0xffff0000;
-
-        void* server = FUN_00883860();
-        ((void (__thiscall*)(void*, unsigned, MessageBasicRC5*, int))
-         (*(void***)server)[0x14 / 4])(server, msg.mId, &msg, 0);
-
+        SlotMessage_00ca6ff0 msg;
+        msg.mData[10] = 0x354b9e8;
+        msg.mData[0] = (unsigned int)this;
+        msg.mData[2] = 0xffff0000;
+        ((MessageServer_00ca6ff0*)FUN_00883860())->Post(msg.mData[10], &msg, 0);
         mTimer1.Restart();
         mBcc = 1;
-        FUN_00421cf0(&msg);
     }
 
-    if (FUN_00b5b800() == (void*)0x01654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         if ((*(unsigned*)((char*)mpAf0 + 0x5fc) & 0x3000) == 0)
             return;
         if (mTimer2.GetElapsedTime() <= 10000)
             return;
-
         mTimer2.Restart();
-        unsigned audio = 0;
-        void* sys = FUN_00a206f0();
-        if (sys)
-            audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
-        FUN_00435ed0(((void**)0x01474b10)[mB20], audio);
+        FUN_00435ed0((void*)g_1474b10[mB20], GetAudioState_00ca6ff0());
         return;
     }
 
-    char active = ((char (__thiscall*)(ObjectAt508*))
-                   mSub34.mpVtbl[0x58 / 4])(&mSub34);
-    if (!active)
+    if (!((GameObject_00ca6ff0*)&mSub34)->IsActive())
         return;
     if (mTimer2.GetElapsedTime() <= 60000)
         return;
-
     mTimer2.Restart();
-    if (arg != 0) {
-        void* obj = ((void* (__thiscall*)(void*, void*))
-                     (*(void***)arg)[0x5c / 4])(arg, (void*)0x0137e8e0);
-        if (obj != 0 && *(int*)((char*)obj + 0xb20) == 1) {
-            unsigned state = FUN_00435e90();
-            FUN_00435ed0(((void**)0x01474b04)[mB20], state);
+    if (arg) {
+        Trike_00ca6ff0* const trike = (Trike_00ca6ff0*)((GameObject_00ca6ff0*)arg)->Cast(0x0137e8e0);
+        if (trike && trike->mB20 == 1) {
+            FUN_00435ed0((void*)g_1474b04[mB20], FUN_00435e90());
             return;
         }
     }
-
-    unsigned audio = 0;
-    void* sys = FUN_00a206f0();
-    if (sys)
-        audio = ((unsigned (__thiscall*)(void*))(*(void***)sys)[0x20 / 4])(sys);
-    RecordEvent2(g_1474af8[mB20], audio);
+    FUN_00435ed0((void*)g_1474af8[mB20], GetAudioState_00ca6ff0());
 }
 
 // @ 0x00ca71d0

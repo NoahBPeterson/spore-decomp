@@ -1,0 +1,3 @@
+016312f0 g_shaderStack
+01632bf0 g_shaderDataStackTop
+016f65a8 g_shaderDataValues

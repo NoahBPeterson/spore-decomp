@@ -7,6 +7,7 @@
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/Swarm/cTransform.h"
+#include "cRefObject.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern float DAT_016c8ff0;
@@ -2139,6 +2140,30 @@ extern uint32_t DAT_016c8b34;
 extern void*    DAT_016c7aa4;
 extern float    DAT_01471064;
 
+// Scalar filler of N words: an array member in the working set would make cl add a stack cookie.
+template<int N> struct Words { Words<N / 2> mLo; Words<N - N / 2> mHi; };
+template<> struct Words<1> { int mWord; };
+
+struct ActionKey { uint32_t m_instance, m_type, m_group; };
+// 0x44-byte code holder: a kind plus a string-like body that is torn down by 0x00f280f0.
+struct CodeText : Words<0x40 / 4> {
+    void Destroy();                                // 0x00f280f0
+};
+struct CodeSet {
+    int      mKind;                                // +0x00
+    CodeText mText;                                // +0x04
+    CodeSet* Init();                               // 0x00f28b30
+};
+// Head of a vector of CodeSet that lives inside the working set.
+struct CodeVec {
+    CodeSet* mpBegin;
+    CodeSet* mpEnd;
+    CodeSet* mpCapacity;
+    void Assign(unsigned n, const CodeSet* value);   // 0x00f42670
+    void Resize(unsigned n);                         // 0x00f0b390
+};
+
+
 struct ActionScratch { uint32_t m00,m04,m08,m0C; uint8_t mRest[0x188-0x10]; };
 extern ActionScratch DAT_016c89ac;
 struct Vec188 { char* begin; char* end; char* cap; };
@@ -2146,7 +2171,7 @@ struct ActionStateObj { uint8_t mPad000[0x84]; Vec188 mVec; };
 struct ActionRec {
     uint32_t mKey00, mKey04, mKey08; uint8_t mPad0C[0x18-0x0c]; uint32_t mId18;
     uint8_t mPad1C[0x24-0x1c]; int32_t mMode24; uint8_t mSub28[0x20]; int32_t mMode48;
-    uint8_t mSub50[0x20]; uint8_t mSet70[0x10];
+    uint8_t mPad4C[4]; uint8_t mSub50[0x20]; uint8_t mSet70[0x10];
 };
 struct ActionList {
     uint32_t mField00,mField04,mKey08,mKey0C,mKey10; uint8_t mPad14[0x20-0x14];
@@ -2270,33 +2295,216 @@ extern "C" int __fastcall FUN_00f43a10(char* self, int edx_unused, int a4, int a
     return t1044;
 }
 
+extern "C" void FUN_00f3c1d0(const ActionKey* key, void** a, void** b, void** c);   // 0x00f3c1d0
+
+// Reference-counted interfaces reached through vtable slots.
+struct PropertyOwner : cRefObject {
+    virtual void Slot2();
+    virtual void* GetProperty(unsigned id);                                // slot 3
+};
+struct PropertyManager {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual void Slot8(); virtual void Slot9(); virtual void Slot10();
+    virtual void GetPropertyList(unsigned id, void* arg, cRefObject** out);   // slot 11
+};
+struct ActionLookup {
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2();
+    virtual bool Resolve(const ActionKey* key, PropertyOwner** out, int a, int b, int c, int d);   // slot 3
+};
+struct SpeciesProfile {
+    Words<0x544 / 4> mPad000;
+    int      mCount544;             // +0x544
+    Words<(0x57c - 0x548) / 4> mPad548;
+    uint32_t mKey57c;               // +0x57c
+    Words<(0x59c - 0x580) / 4> mPad580;
+    float    mScore59c;             // +0x59c
+    Words<(0x5ac - 0x5a0) / 4> mPad5a0;
+    float    mLo5ac;                // +0x5ac
+    float    mHi5b0;                // +0x5b0
+};
+struct SpeciesManager {
+    const SpeciesProfile* GetProfile(const ActionKey* key);   // 0x004df550
+};
+extern "C" PropertyManager* FUN_0067de30();                   // 0x0067de30
+extern "C" ActionLookup*    FUN_0067dcd0();                   // 0x0067dcd0
+extern "C" SpeciesManager*  FUN_00401090();                   // 0x00401090
+extern "C" void FUN_006a08b0(void* list, unsigned id, float** array, int* count);   // 0x006a08b0
+extern float    DAT_0148d33c;   // 0x0148d33c
+extern void*    DAT_015b052c;   // 0x015b052c
+extern int      DAT_016c8974;   // 0x016c8974
+extern int      DAT_016c8964;   // 0x016c8964
+extern int      DAT_016c8954;   // 0x016c8954
+extern float    DAT_016c89a4;   // 0x016c89a4
+extern float    DAT_016c8994;   // 0x016c8994
+extern float    DAT_016c8984;   // 0x016c8984
+
+// The 0x4e0-byte working set of an action, shared by SetAction and its initialiser.
+struct ActionSetup {
+    uint8_t  mFlag000;                             // +0x000
+    uint8_t  mFlag001;                             // +0x001
+    uint8_t  mFlag002;                             // +0x002
+    uint8_t  mPad003;
+    CodeVec  mCodes004;                            // +0x004
+    Words<(0x170 - 0x010) / 4> mPad010;
+    CodeVec  mCodes170;                            // +0x170
+    Words<(0x484 - 0x17c) / 4> mPad17c;
+    float    mScore484;                            // +0x484
+    int      mPad488;
+    float    mValue48c;                            // +0x48c
+    float    mValue490;                            // +0x490
+    int      mPad494;
+    void*    mP498;                                // +0x498
+    void*    mP49c;                                // +0x49c
+    void*    mP4a0;                                // +0x4a0
+    int      mField4a4;                            // +0x4a4
+    int      mField4a8;                            // +0x4a8
+    int      mField4ac;                            // +0x4ac
+    int      mField4b0;                            // +0x4b0
+    int      mField4b4;                            // +0x4b4
+    int      mField4b8;                            // +0x4b8
+    Words<(0x4e0 - 0x4bc) / 4> mTail4bc;
+};
+
+// (0x00f42a50 has its own marker below; this is the TU-local copy with register arguments.)
+// initialises the action object from its key descriptor.  Retail passes the key in eax and the working set in
+// esi, which cl only does for a static function of the same translation unit.
+static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSetup* self)
+{
+    self->mScore484 = 0.0f;
+    self->mField4a8 = 1;
+    self->mField4ac = 1;
+    self->mField4b0 = 1;
+    self->mField4b4 = 1;
+    self->mField4b8 = 1;
+    self->mField4a4 = -1;
+    self->mFlag001 = 0;
+    self->mFlag002 = 0;
+
+    FUN_00f3c1d0(key, &self->mP49c, &self->mP498, &self->mP4a0);
+
+    CodeSet code;
+    code.Init();
+    code.mKind = 2;
+
+    switch (key->m_type) {
+    case 0x2399be55: {
+        self->mFlag001 = 1;
+        self->mValue48c = DAT_0148d33c;
+        cRefObject* list = 0;
+        FUN_0067de30()->GetPropertyList(0x2980610e, DAT_015b052c, &list);
+        if (list != 0) {
+            float* values = 0;
+            int count = 0;
+            FUN_006a08b0(list, 0xf69d44ec, &values, &count);
+            if (values != 0 && count > 0)
+                self->mValue48c = values[count - 1];
+            list->Release();
+        }
+        break;
+    }
+    case 0x2b978c46: {
+        const SpeciesProfile* profile = FUN_00401090()->GetProfile(key);
+        if (profile != 0) {
+            if (profile->mLo5ac > profile->mHi5b0)
+                self->mField4ac = 0;
+            else if (profile->mHi5b0 > profile->mLo5ac)
+                self->mField4ac = 5;
+            else
+                self->mField4ac = 4;
+
+            float score = profile->mScore59c;
+            if (score >= (float)DAT_016c8974)
+                self->mScore484 = DAT_016c89a4;
+            else if (score >= (float)DAT_016c8964)
+                self->mScore484 = DAT_016c8994;
+            else if (score >= (float)DAT_016c8954)
+                self->mScore484 = DAT_016c8984;
+
+            self->mValue490 = (float)profile->mCount544;
+            self->mField4b8 = 3;
+
+            switch (profile->mKey57c) {
+            case 0x372e2c04: case 0x9ea3031a: case 0xccc35c46: case 0x4178b8e8: case 0x65672ade:
+                code.mKind = 0;
+                break;
+            default:
+                code.mKind = 1;
+                break;
+            }
+        }
+        break;
+    }
+    case 0x24682294:
+    case 0x476a98c7: {
+        self->mField4ac = 3;
+        PropertyOwner* owner = 0;
+        if (FUN_0067dcd0()->Resolve(key, &owner, 0, 0, 0, 0)) {
+            const unsigned* r = owner != 0 ? (const unsigned*)owner->GetProperty(0x3c609f8) : 0;
+            switch (r[0x18 / 4]) {
+            case 0xbc1041e6: case 0x8f963dcb: case 0x9ad7d4aa: case 0xc15695da:
+            case 0xf670aa43: case 0x1f2a25b6: case 0x2a5147a9: case 0x7d433fad:
+                self->mScore484 = DAT_016c8994;
+                break;
+            case 0x1a4e0708: case 0x98e03c0d: case 0x441cd3e6: case 0x2090a11b:
+            case 0x449c040f:
+                self->mScore484 = DAT_016c89a4;
+                break;
+            default:
+                break;
+            }
+        }
+        if (owner != 0)
+            owner->Release();
+        break;
+    }
+    default:
+        break;
+    }
+
+    self->mCodes170.Assign(5, &code);
+    self->mCodes004.Assign(5, &code);
+    code.mText.Destroy();
+}
+
 // @ 0x00f43af0
 void W::SetAction(int a, void* b)
 {
     ActionRec* rec = (ActionRec*)((void*(__thiscall*)(void*, void*))FUN_00f3e8a0)(this, (void*)a);
-    if (rec == 0) return;
-    int mode = rec->mMode24;
-    if (mode >= 0) {
-        if (mode <= 1) FUN_00b3d310()->M_b52020(rec);
-        else if (mode == 2) FUN_00b3d310()->M_b52020(&rec->mSub28);
+    if (rec == 0)
+        return;
+    switch (rec->mMode24) {
+    case 0:
+    case 1:
+        FUN_00b3d310()->M_b52020(rec);
+        break;
+    case 2:
+        FUN_00b3d310()->M_b52020(&rec->mSub28);
+        break;
     }
-    if (rec->mMode48 == 2) FUN_00b3d310()->M_b52020(&rec->mSub50);
+    if (rec->mMode48 == 2) {
+        FUN_00b3d310()->M_b52020(&rec->mSub50);
+    }
+
     uint32_t* src = (uint32_t*)b;
-    rec->mKey00 = src[0]; rec->mKey04 = src[1]; rec->mKey08 = src[2];
+    rec->mKey00 = src[0];
+    rec->mKey04 = src[1];
+    rec->mKey08 = src[2];
     rec->mId18 = (uint32_t)FUN_00eecba0(b);
-    uint8_t local[0x4e0];
-    ((void(__thiscall*)(void*))FUN_00f2d680)(&local);
+
+    ActionSetup setup;
+    ((void(__thiscall*)(void*))FUN_00f2d680)(&setup);
     if (((char(__thiscall*)(void*))FUN_00f25730)(rec) != 0) {
-        ((void(__thiscall*)(void*))FUN_00f42a50)(&local);
-        uint32_t n = (uint32_t)((char*)mpWorld->mNounsEnd - (char*)mpWorld->mNounsBegin) / 0x534;
-        ((void(__thiscall*)(void*, void*, uint32_t))FUN_00f438f0)(&rec->mSet70, &local, n);
-        rec->mMode24 = 0; rec->mMode48 = 0;
+        InitActionSetup((const ActionKey*)b, &setup);
+        int n = GetNouns().size();
+        ((void(__thiscall*)(void*, int, void*))FUN_00f438f0)(&rec->mSet70, n, &setup);
+        rec->mMode24 = 0;
+        rec->mMode48 = 0;
     }
     ((void(__thiscall*)(void*, int))FUN_00f425d0)(this, a);
-    ((void(__thiscall*)(void*))FUN_00dfbba0)(&local);
+    ((void(__thiscall*)(void*))FUN_00dfbba0)(&setup);
 }
 
-struct ActionKey { uint32_t m_instance, m_type, m_group; };
 struct ActionListRow {
     uint32_t m_id, m_04; ActionKey m_key; char m_pad14[0x1c];
     ActionKey m_second; char m_pad3c[0x1c]; ActionKey m_third; char m_pad64[0x27e8-0x64];
@@ -2375,6 +2583,9 @@ bool W::ApplyAction(int a, int b, int c)
     return found;
 }
 
+// The selected action's key, three words of the world at +0x130.
+static __forceinline ActionKey& SelectedKey(World* world) { return *(ActionKey*)&world->mSelKey0; }
+
 // @ 0x00f43f20
 bool W::RefreshActions()
 {
@@ -2390,9 +2601,9 @@ bool W::RefreshActions()
     for (ActionEntryRow* entry = (ActionEntryRow*)mpWorld->mActionsBegin, *const end = (ActionEntryRow*)mpWorld->mActionsEnd; entry != end; ++entry) {
         if (user->Resolve(&entry->m_key)) { entry->m_key.m_type = 0x2b978c46; user->Apply(entry->m_key); changed = true; }
     }
-    if (user->Resolve(&(*(ActionKey*)&mpWorld->mSelKey0))) {
-        (*(ActionKey*)&mpWorld->mSelKey0).m_type = 0x2b978c46;
-        user->Apply((*(ActionKey*)&mpWorld->mSelKey0));
+    if (user->Resolve(&SelectedKey(mpWorld))) {
+        SelectedKey(mpWorld).m_type = 0x2b978c46;
+        user->Apply(SelectedKey(mpWorld));
         return true;
     }
     return changed;

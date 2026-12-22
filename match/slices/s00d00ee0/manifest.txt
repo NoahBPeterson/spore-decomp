@@ -14,3 +14,4 @@ slices/s00d00ee0/s00d00ee0.cpp  _Fd011e0  00d011e0  /O2 /MD /Gy /TP /arch:SSE /f
 slices/s00d00ee0/s00d00ee0.cpp  ?find@RelTree@@QAEPAPAURBNode@@PAPAU2@PBI@Z  00d00f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00d00ee0/s00d00ee0.cpp  ?Fd018d0@@YIPAHPAXHPAH1@Z  00d018d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00d00ee0/s00d00ee0.cpp  ?A1ab0@RelBook@@QAEPAURelTree@@II@Z  00d01ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00d00ee0/s00d00ee0.cpp  ?FindRelScaled@RelBook@@QAEMPAURelTree@@IIIPAUTuning@@@Z  00d015d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

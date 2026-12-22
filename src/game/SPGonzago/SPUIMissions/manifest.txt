@@ -91,3 +91,4 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ?RefreshCardsFromMilliseconds@cUIMissionCardPanel@SP@@QAEXIH@Z  00e15e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?RefreshCardLayouts@cUIMissionCardPanel@SP@@QAEXM@Z  00e15e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?PopHeap_e16000@@YAXPAURef_e16000@@0UCmp_e16000@@@Z  00e16000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?RefreshFromMissionList@cUIMissionCardPanel_s00e1_7c10@@QAEXXZ  00e184d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

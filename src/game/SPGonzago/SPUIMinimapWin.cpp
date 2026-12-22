@@ -260,10 +260,6 @@ static float FUN_00e0af90_clamp(float v)
 namespace SPUIHelpers { void* __cdecl CreateNewWindow(void* p); }                       // 0x00806370
 float* __cdecl FUN_00e0b350(float* out, void* a2, float* a3, float* a4, float f5, float* a6);
 float* __cdecl FUN_00e0b580(float* out, void* a2, float* a3, float* a4, float* a5, float f6, void* a7);
-float* __cdecl FUN_00e0b580b(void* out, void* in);          // 0x00e0b580 (2-arg view)
-static inline float Call_E0AA80(void* p, float a, float b) {
-    return ((float (__thiscall*)(void*, float, float))0x00e0aa80)(p, a, b);
-}
 static inline void RefAddRef(void* p) {
     ((void (__thiscall*)(void*))*((void***)*(void**)p + 0))(p);
 }
@@ -290,9 +286,6 @@ static inline void VT_74(void* p, float a, float b) {
 }
 static inline void VT_EC(void* p, void* a) {
     ((void (__thiscall*)(void*, void*))*((void***)*(void**)p + 0xec / 4))(p, a);
-}
-static inline int VT_0C_0(void* p) {
-    return ((int (__thiscall*)(void*))*((void***)*(void**)p + 0xc / 4))(p);
 }
 static inline void VT_8C(void* p) {
     ((void (__thiscall*)(void*))*((void***)*(void**)p + 0x8c / 4))(p);
@@ -352,7 +345,8 @@ struct cSPUIMinimapWin {
     UIWindowInterface* mpField98C;                     // 0x98c  ref-counted
 
     void  FUN_00e0b970();                              // 0x00e0b970
-    char  ProjectCenter(void* p2, float* out, void* p4); // 0x00e0bcb0
+    float RemapX(float x, float y);                    // 0x00e0aa80
+    char  ProjectCenter(float* p2, float* out, void* p4); // 0x00e0bcb0
     void  FUN_00e0be50();                              // 0x00e0be50
     u32   FUN_00e0b990(float* p2, int p3, void* p4, char p5); // 0x00e0b990
     void  FUN_00e0c1f0(float* v);                      // 0x00e0c1f0
@@ -2557,26 +2551,36 @@ u32 cSPUIMinimapWin::FUN_00e0b990(float* p2, int p3, void* p4, char p5)
     return r & 0xffffff00;
 }
 
-// @ 0x00e0bcb0
-char cSPUIMinimapWin::ProjectCenter(void* p2, float* out, void* p4)
+// A 2D map position; 0x00e0b580 returns one by value.
+struct MapPos_e0bcb0
 {
-    void* g = SP::PlanetModel();
-    void* o = g ? *(void**)((char*)g + 0x24) : 0;
-    if (!o)
-        return 0;
-    if (VT_0C_0(o) == 0)
-        return 0;
-    void* r = ((void* (__thiscall*)(void*, void*, float*, float*, float, void*))
-               ((void***)*(void**)o)[0xc / 4])(o, p2, mVec338, mVec344, mF350, p4);
-    float buf[2];
-    float* tmp = FUN_00e0b580b(buf, r);
-    out[0] = tmp[0];
-    out[1] = tmp[1];
-    out[1] = (float)mI240 * out[1];
-    float y = out[1];
-    float x = (float)mI23C * out[0];
-    out[0] = Call_E0AA80(this, x, y);
-    return 1;
+    float x, y;
+    MapPos_e0bcb0() {}
+    MapPos_e0bcb0(float a, float b) : x(a), y(b) {}
+    float& operator[](int i) { return (&x)[i]; }
+};
+MapPos_e0bcb0 __cdecl FUN_00e0b580(void* pMapSet, float* pos, float* axisA, float* axisB, float scale, void* extra);   // 0x00e0b580
+
+static inline SP::cITerrainSphere* TerrainSphere_e0bcb0()
+{
+    SP::cPlanetModel* model = SP::PlanetModel();
+    SP::cITerrainSphere* sphere = model ? model->mpISphere : 0;
+    _ReadWriteBarrier();    // keeps retail's second null test, as in 0x00c9d030
+    return sphere;
+}
+
+// @ 0x00e0bcb0
+char cSPUIMinimapWin::ProjectCenter(float* p2, float* pOut, void* p4)
+{
+    SP::cITerrainSphere* sphere = TerrainSphere_e0bcb0();
+    if (sphere && sphere->GetMapSet()) {
+        MapPos_e0bcb0& out = *(MapPos_e0bcb0*)pOut;
+        out = FUN_00e0b580(sphere->GetMapSet(), p2, mVec338, mVec344, mF350, p4);
+        out[1] *= (float)mI240;
+        out[0] = RemapX((float)mI23C * out[0], out[1]);
+        return 1;
+    }
+    return 0;
 }
 
 // @ 0x00e0bd70

@@ -48,3 +48,4 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run@RtJobB@@QAEXXZ  007b63b0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Run@RtJobA@@QAEXXZ  007b6010  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Finish@ThumbnailJob_007b3090@@QAEXXZ  007b3090  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?PostRenderJob@@YGXPAUIRefObj@@HHHH@Z  007b5ad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

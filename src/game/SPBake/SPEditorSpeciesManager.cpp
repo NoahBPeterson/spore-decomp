@@ -4688,24 +4688,45 @@ void D_004d4ad0::FUN_004d4ad0()
     return;
 }
 
+// The counted pointer SetAnimatedKey holds the icon list in: handing it out as an output argument releases what
+// it held first.
+template <class T> struct OutPtr_s004d_4f10 {
+    T* mpObject;
+    OutPtr_s004d_4f10() : mpObject(0) {}
+    ~OutPtr_s004d_4f10() { if (mpObject) mpObject->Release(); }
+    T** AsOut()
+    {
+        if (mpObject) {
+            T* pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+    operator T*() const { return mpObject; }
+};
+
+// Whether a key is in an editor group (the group id's top two bits are 01).
+inline bool IsEditorKey_s004d_4f10(const ResKey& key)
+{
+    uint32_t group = key.groupID;
+    return ((group >> 30) & 3) == 1;
+}
+
 // @ 0x004d4f10
+// Sets the animated creature key (and the baby key, made invalid for an editor group) once the verb icons for
+// the key could be worked out, then updates the profile from those icons.
 bool cSpeciesProfile::SetAnimatedKey(const ResKey* key)
 {
-    VerbIconList* icons = 0;
-    if (!ComputeVerbIcons(key, &icons)) {
-        bool failed = false;
-        if (icons)
-            icons->Release();
-        return failed;
+    OutPtr_s004d_4f10<VerbIconList> icons;
+    if (ComputeVerbIcons(key, icons.AsOut())) {
+        animatedCreatureKey = *key;
+        animatedBabyKey = *key;
+        if (IsEditorKey_s004d_4f10(animatedBabyKey))
+            InvalidEditorModelKey(&animatedBabyKey, 1);
+        return UpdateFromIcons(icons);
     }
-    animatedCreatureKey = *key;
-    animatedBabyKey = *key;
-    if (IsEditorGroup(animatedBabyKey.groupID))
-        InvalidEditorModelKey(&animatedBabyKey, 1);
-    bool updated = UpdateFromIcons(icons);
-    if (icons)
-        icons->Release();
-    return updated;
+    return false;
 }
 
 // SP::cSpeciesProfile::Update: complete /Od reconstruction; stand-ins live in this namespace

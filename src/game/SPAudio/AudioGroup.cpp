@@ -350,16 +350,21 @@ struct NodePair_00a135c0 {
     }
 };
 
-static inline PHNode* alloc_00a135c0(PHTable* t)
+// The node pool's two steps: the free list, then the allocator behind it (an inline of its own, as in eastl).
+static __forceinline void* overflowAlloc_00a135c0(u32 n)
+{
+    return operator new[](n, "EASTL", 0, 0,
+                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                          0xd1);
+}
+static __forceinline PHNode* alloc_00a135c0(PHTable* t)
 {
     PHNode* n = t->mpFreeList;
-    if (n != 0) {
+    if (n)
         t->mpFreeList = (PHNode*)n->hash;
-        return n;
-    }
-    return (PHNode*)operator new[](t->m2c, "EASTL", 0, 0,
-                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                               0xd1);
+    else
+        n = (PHNode*)overflowAlloc_00a135c0(t->m2c);
+    return n;
 }
 
 // @ 0x00a135c0

@@ -2546,7 +2546,57 @@ struct Pair {
     };
 };
 struct Rec3 { void* a; void* b; void* c; };
+// The effect record as its container destroys it: Reset(), then the two smart pointers' own destructors.
+template<int kReleaseSlot> struct EffectRef {
+    void* mpObject;
+    ~EffectRef() { if (mpObject) vc_v(mpObject, kReleaseSlot); }
+    void operator=(void* pObject)
+    {
+        if (pObject != mpObject) {
+            void* const pTemp = mpObject;
+            mpObject = pObject;
+            if (pTemp) vc_v(pTemp, kReleaseSlot);
+        }
+    }
+};
+struct EffectRecord {
+    uint32_t        mTotal;     // +0x00
+    uint32_t        mPad04;     // +0x04
+    uint32_t        mKey;       // +0x08
+    uint32_t        mKind;      // +0x0c
+    EffectRef<4>    mpVfx;      // +0x10  (Release at vtable+4)
+    EffectRef<0x38> mpField14;  // +0x14  (Release at vtable+0x38)
+    uint32_t        mField18;   // +0x18
+    uint32_t        mPad1c;     // +0x1c
+    ~EffectRecord() { Reset(); }
+    void Reset()
+    {
+        mTotal = 0;
+        mKey = 0;
+        mKind = 0;
+        mpVfx = 0;
+        mpField14 = 0;
+        mField18 = 0;
+    }
+};
+struct EffectRecordVec {        // eastl::vector<EffectRecord>
+    EffectRecord* mpBegin;      // +0
+    EffectRecord* mpEnd;        // +4
+    EffectRecord* mpCapacity;   // +8
+    EffectRecord* begin() { return mpBegin; }
+    EffectRecord* end()   { return mpEnd; }
+    EffectRecord* erase(EffectRecord* position)
+    {
+        if (position + 1 < mpEnd)
+            FUN_00b027f0(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->~EffectRecord();
+        return position;
+    }
+};
 struct EffectOwner {
+    char            mPad00[0x160e8];
+    EffectRecordVec mEffects;   // +0x160e8
     bool F06810(uint32_t key);
 };
 struct RangeScan {
@@ -7368,32 +7418,15 @@ bool Interactable::F06740(void* a, void* b, void* c)
 // @ 0x00b06810
 bool EffectOwner::F06810(uint32_t key)
 {
-    EffectRec* it  = *(EffectRec**)((char*)this + 0x160e8);
-    EffectRec* end = *(EffectRec**)((char*)this + 0x160ec);
-    if (it == end) return false;
-    do {
-        uint32_t f = At<uint32_t>(it, 0x10);
-        if (f != 0 && f == key) {
-            if (it + 1 < end) {
-                FUN_00b027f0(it + 1, end, it);
-            }
-            *(EffectRec**)((char*)this + 0x160ec) = (EffectRec*)((char*)end - 0x20);
-            EffectRec* e = *(EffectRec**)((char*)this + 0x160ec);
-            e->f00 = 0;
-            e->f08 = 0;
-            e->f0c = 0;
-            void* p = e->f10;
-            if (p != 0) { e->f10 = 0; vc_v(p, 4); }
-            p = e->f14;
-            if (p != 0) { e->f14 = 0; vc_v(p, 0x38); }
-            e->f18 = 0;
-            if (e->f14 != 0) vc_v(e->f14, 0x38);
-            if (e->f10 != 0) vc_v(e->f10, 4);
-            return true;
+    bool bFound = false;
+    for (EffectRecord* it = mEffects.begin(); it != mEffects.end(); ++it) {
+        if (it->mpVfx.mpObject && it->mpVfx.mpObject == (void*)key) {
+            mEffects.erase(it);
+            bFound = true;
+            break;
         }
-        it = (EffectRec*)((char*)it + 0x20);
-    } while (it != end);
-    return false;
+    }
+    return bFound;
 }
 
 // @ 0x00b068c0

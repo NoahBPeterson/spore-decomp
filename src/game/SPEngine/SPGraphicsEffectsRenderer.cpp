@@ -360,8 +360,8 @@ public:
     char Method7450(unsigned char flags);                    // 0x006e7450
     void Method7880(int arg);                                // 0x006e7880
     void Method78b0(void* a, void* b, int c);                // 0x006e78b0
-    void Method79b0(int index, float f2, float f3, int a4, float f5,
-                    int a6, int a7, int a8, int a9, float f10, float f11); // 0x006e79b0
+    void Method79b0(int index, float x, float y, float z, float size,
+                    struct LabelStyle_006e79b0 style, float dx, float dy); // 0x006e79b0
     void SetFlag(int index, unsigned char v);                // 0x006e7aa0
     void Method7ac0(void* arg);                              // 0x006e7ac0
     void Method7b50(void* arg);                              // 0x006e7b50
@@ -3363,27 +3363,46 @@ void Host3::Method78b0(void* a, void* b, int c)
     cViewer_EndUpdate(*(void**)b, 0);
 }
 
+// The label's world position and its projection.
+struct Point3_006e79b0 {
+    float x, y, z;
+    Point3_006e79b0() {}
+    Point3_006e79b0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+struct Viewer_006e79b0 {
+    void Project(Point3_006e79b0* out, const Point3_006e79b0* in);   // 0x007c4180
+    void ProjectRef(Point3_006e79b0& out, const Point3_006e79b0& in);   // 0x007c4180
+};
+struct ScreenSize_006e79b0 {
+    int mWidth;
+    int mHeight;
+};
+struct SizeSource_006e79b0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18();
+    virtual const ScreenSize_006e79b0* GetScreenSize();   // +0x1c
+};
+
+struct LabelStyle_006e79b0 {
+    uint32_t mColor0;                                 // +0xb0
+    uint32_t mColor1;                                 // +0xb4
+    uint32_t mColor2;                                 // +0xb8
+    float    mScale;                                  // +0xbc
+};
 // @ 0x006e79b0
-void Host3::Method79b0(int index, float f2, float f3, int a4, float f5, int a6, int a7, int a8, int a9, float f10, float f11)
+void Host3::Method79b0(int index, float x, float y, float z, float size, LabelStyle_006e79b0 style, float dx, float dy)
 {
-    (void)a4;
     Elemc0* e = (Elemc0*)((uint8_t*)m224 + index * 0xc0);
-    float rect[6];
-    rect[0] = f2;
-    rect[2] = f3;
-    rect[4] = f5;
-    cViewer_ProjectPoint(m20, 0, &rect[4], &rect[0]);
-    SizeProvider* p = (SizeProvider*)Renderer_0067dd50();
-    void* sz = p->v7();
-    float w = (float)*(int*)sz;
-    float h = (float)*(int*)((uint8_t*)sz + 4);
-    e->f9c = (1.0f - rect[4]) * h * g_RealHalf + f11;
-    e->f98 = (rect[3] + 1.0f) * w * g_RealHalf + f10;
-    e->fAc = f5;
-    e->colorB0 = (uint32_t)a6;
-    e->colorB4 = (uint32_t)a7;
-    e->colorB8 = (uint32_t)a8;
-    memcpy(&e->scaleBc, &a9, sizeof(e->scaleBc));
+    Point3_006e79b0 world(x, y, z);
+    Point3_006e79b0 screen;
+    ((Viewer_006e79b0*)m20)->Project(&screen, &world);
+    const ScreenSize_006e79b0* sz = ((SizeSource_006e79b0*)Renderer_0067dd50())->GetScreenSize();
+    const float w = (float)sz->mWidth;
+    const float h = (float)sz->mHeight;
+    e->f9c = (1.0f - screen.y) * h * g_RealHalf + dy;
+    e->f98 = (screen.x + 1.0f) * w * g_RealHalf + dx;
+    e->fAc = size;
+    *(LabelStyle_006e79b0*)&e->colorB0 = style;
 }
 
 // @ 0x006e7aa0
@@ -3415,35 +3434,61 @@ void Host3::Method7ac0(void* arg)
     }
 }
 
+// The bounding box of the renderable and the centre passed to the shader, as vector types.
+struct Vec3_006e7b50 {
+    float x, y, z;
+    Vec3_006e7b50() {}
+    Vec3_006e7b50(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+inline Vec3_006e7b50 operator+(const Vec3_006e7b50& a, const Vec3_006e7b50& b) { return Vec3_006e7b50(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vec3_006e7b50 operator*(const Vec3_006e7b50& a, float k) { return Vec3_006e7b50(a.x * k, a.y * k, a.z * k); }
+inline Vec3_006e7b50 operator*(float k, const Vec3_006e7b50& a) { return Vec3_006e7b50(a.x * k, a.y * k, a.z * k); }
+inline Vec3_006e7b50 operator/(const Vec3_006e7b50& a, float k) { const float r = 1.0f / k; return Vec3_006e7b50(a.x * r, a.y * r, a.z * r); }
+struct Vec4_006e7b50 {
+    float x, y, z, w;
+    Vec4_006e7b50() {}
+    Vec4_006e7b50(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+    Vec4_006e7b50& operator=(const Vec3_006e7b50& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+inline void Assign_006e7b50(Vec4_006e7b50& d, const Vec3_006e7b50& v) { d.x = v.x; d.y = v.y; d.z = v.z; }
+struct Box_006e7b50 {
+    Vec3_006e7b50 mMin;                      // +0x2c
+    Vec3_006e7b50 mMax;                      // +0x38
+};
+struct RecordsRef_006e7b50 {
+    void* mp;
+    RecordsRef_006e7b50(void* p) : mp(p) {}
+};
+struct Drawable_006e7b50 {
+    virtual void Draw(RecordsRef_006e7b50 records);
+};
+struct ShaderState_006e7b50 {
+    void Push();                       // 0x007789d0
+};
+
 // @ 0x006e7b50
 void Host3::Method7b50(void* arg)
 {
     Renderable* a = (Renderable*)arg;
-    float tmp[4];
     m1b0 = a->m28;
     m1b4 = a->m5c;
-    tmp[0] = 0.0f;
-    tmp[1] = 0.0f;
-    tmp[2] = 0.0f;
-    tmp[3] = DAT_01485720;
+    Vec4_006e7b50 tmp(0.0f, 0.0f, 0.0f, 1.0f);
     m168 = a->m10;
     pushShaderDataNull();
     if (a->m60 != 0)
-        ShaderDataState_Push(a->m60, 0);
+        ((ShaderState_006e7b50*)a->m60)->Push();
     if (a->m64 != 0)
         SP_SetShaderDataParam(0x219, *(int*)a->m64, 0);
     if (m158 != 0) {
         uint32_t v = (uint32_t)(unsigned)a->m68;
         if (v != 0) {
             m154 = v;
-            float k = g_RealHalf;
-            tmp[0] = (a->m38 + a->m2c) * k;
-            tmp[1] = (a->m3c + a->m30) * k;
-            tmp[2] = (a->m40 + a->m34) * k;
-            SP_SetShaderDataParam(0x226, (int)tmp, 1);
+            const Box_006e7b50& box = *(const Box_006e7b50*)&a->m2c;
+            Assign_006e7b50(tmp, (box.mMax + box.mMin) * 0.5f);
+            SP_SetShaderDataParam(0x226, (int)&tmp, 1);
         }
     }
-    a->m00->v0(&m08);
+    ((Drawable_006e7b50*)a->m00)->Draw(RecordsRef_006e7b50(&m08));
     FUN_00777c10();
     ++m37c;
     m154 = 0;
@@ -4875,39 +4920,73 @@ struct E74 {                 // one record of the +0x1b8 array (0x68 bytes)
     void* mpOwner;           // +0x60
     char  mReserved64[0x04];
 };
+struct Vec3_006ead40 {
+    float x, y, z;
+    Vec3_006ead40() {}
+    Vec3_006ead40(const Vec3_006ead40& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_006ead40(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct EffectOwner_006ead40 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void SetTransform(int index, void* transform);      // slot 5
+};
+struct HandleOwner_006ead40 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual int Create(float scale, const float* position);                 // slot 6
+    virtual void Move(float scale, const float* position, int handle);      // slot 7
+};
+struct Record_006ead40 {
+    char mReserved00[0x14];
+    float mStart;              // +0x14
+    E6 mXform;                 // +0x18
+    char mReserved2c[0x5c - 0x2c];
+    int mHandle;               // +0x5c
+    EffectOwner_006ead40* mpOwner;              // +0x60
+    int mReserved64;
+};
+struct RecordVector_006ead40 {
+    Record_006ead40* mpBegin;
+    Record_006ead40* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Record_006ead40& operator[](int i) { return mpBegin[i]; }
+};
+struct Effects_006ead40 {
+    char mReserved000[0x1b8];
+    RecordVector_006ead40 mRecords;       // +0x1b8
+    char mReserved1c0[0x1e0 - 0x1c0];
+    HandleOwner_006ead40* mpHandles;      // +0x1e0
+    Record_006ead40& GetRecord(int i) { return mRecords[i]; }
+    bool IsValid(int i) const { return i >= 0 && i < mRecords.size(); }
+    int size() const { return mRecords.size(); }
+};
+inline void SetScale_006ead40(E6* transform, float scale)
+{
+    transform->mScale = scale;
+    transform->mFlags |= 1;
+    transform->mCount++;
+}
 // @ 0x006ead40
 void S6::mad40(int idx, void* xf)
 {
-    char* self = (char*)this;
-    E74* e = (E74*)*(void**)(self + 0x1b8) + idx;
-    _ReadWriteBarrier();
-    void* o = e->mpOwner;
-    if (o) {
-        ((void(__thiscall*)(void*, int, void*))VFN(o, 0x14))(o, idx, xf);
+    Effects_006ead40* self = (Effects_006ead40*)this;
+    if (self->mRecords[idx].mpOwner) {
+        self->mRecords[idx].mpOwner->SetTransform(idx, xf);
         return;
     }
-    if (idx < 0)
-        return;
-    if (idx >= (*(int*)(self + 0x1bc) - *(int*)(self + 0x1b8)) / 0x68)
-        return;
-    E6* tr = &e->mXform;
-    tr->r537dc0(xf);
-    float v = e->mStart * tr->mScale;
-    tr->mFlags = tr->mFlags | 1;
-    tr->mCount = tr->mCount + 1;
-    tr->mScale = v;
-    void* h = *(void**)(self + 0x1e0);
-    if (h) {
-        float c[3];
-        c[0] = *(float*)((char*)xf + 4);
-        c[1] = *(float*)((char*)xf + 8);
-        c[2] = *(float*)((char*)xf + 0xc);
-        if (e->mHandle == 0)
-            e->mHandle =
-                ((int(__thiscall*)(void*, float, float*))VFN(h, 0x18))(h, 1.0f, c);
+    if (idx < 0 || idx >= self->mRecords.size()) return;
+    Record_006ead40& record = self->mRecords[idx];
+    E6& transform = record.mXform;
+    transform.r537dc0(xf);
+    SetScale_006ead40(&transform, record.mStart * transform.mScale);
+    HandleOwner_006ead40* const handles = self->mpHandles;
+    if (handles) {
+        const int handle = record.mHandle;
+        const Vec3_006ead40 position(*(const Vec3_006ead40*)((char*)xf + 4));
+        _ReadWriteBarrier();
+        if (handle == 0)
+            record.mHandle = handles->Create(1.0f, &position.x);
         else
-            ((void(__thiscall*)(void*, float, float*, int))VFN(h, 0x1c))(
-                h, 1.0f, c, e->mHandle);
+            handles->Move(1.0f, &position.x, handle);
     }
 }
 
@@ -7855,20 +7934,21 @@ Node18* __stdcall Alloc18(Node18* src)
     p->mpNext = 0;
     return p;}
 
+struct ResKey_006f1b60 : ResKey3 {
+    ResKey_006f1b60(unsigned i, unsigned t, unsigned g) { instance = i; type = t; group = g; }
+};
 // @ 0x006f1b60
 bool cEffectsResources::LookupAndUse(unsigned a, unsigned b, ResSub** out, unsigned index)
 {
-    ResKey3 key;
-    key.instance = a;
-    key.type = gTypeTable[index];
-    key.group = b;
+    ResKey_006f1b60 key(a, gTypeTable[index], b);
 
     ResGuard res;
-    if (!mpManager->Lookup(&key, res.addr(), 0, 0, 0, 0))
-        return false;
-    *out = res.get() ? &res.get()->mSub : 0;
-    (*out)->s2();
-    return true;
+    if (mpManager->Lookup(&key, res.addr(), 0, 0, 0, 0)) {
+        *out = res.get() ? &res.get()->mSub : 0;
+        (*out)->s2();
+        return true;
+    }
+    return false;
 }
 
 struct EffectModel_006f1c40 {

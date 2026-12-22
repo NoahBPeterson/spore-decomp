@@ -650,18 +650,18 @@ int F_011400a0(int a, int val)
 // @ 0x01140110
 char* F_01140110(char* p, unsigned tag, int n)
 {
+    int i = n;
+    char c1 = (char)(tag >> 24);
     char c2 = (char)(tag >> 16);
     char c3 = (char)(tag >> 8);
-    for (;;) {
-        if (n < 1) return 0;
-        char c1 = (char)(tag >> 24);
-        if (p[0] == c1 && p[1] == c2 && p[2] == c3 && p[3] == (char)tag) {
-            if (!(c1 == 'd' && c2 == 'a' && c3 == 't' && (char)tag == 'a')) return p;
-            if (*(unsigned*)(p + 4) != 0) return p;
+    char c4 = (char)tag;
+    for (; i > 0; i--, p++) {
+        if (p[0] == c1 && p[1] == c2 && p[2] == c3 && p[3] == c4) {
+            if (!(c1 == 'd' && c2 == 'a' && c3 == 't' && c4 == 'a') || *(unsigned*)(p + 4) > 0)
+                return p;
         }
-        n--;
-        p++;
     }
+    return 0;
 }
 
 // @ 0x01140190

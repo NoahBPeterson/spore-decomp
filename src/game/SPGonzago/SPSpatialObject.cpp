@@ -106,7 +106,26 @@ struct Transform;
 struct cViewerShim {
     void ProjectToScreen(Vector3* out, const Vector3* in) const;                  // 0x007c4180
 };
-struct BBox { Vector3 mn; Vector3 mx; };
+// The position and the orientation as members: copied field by field, assigned as the vector they are.
+struct Position3 : Vector3 {
+    Position3(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+    Position3& operator=(const Vector3& v) { Vector3::operator=(v); return *this; }
+};
+struct Rotation4 : Quaternion {
+    Rotation4(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+    Rotation4& operator=(const Quaternion& q) { Quaternion::operator=(q); return *this; }
+};
+// A point built from its three coordinates (the generated vector template has no such constructor).
+struct Point3 : Vector3 {
+    Point3() {}
+    Point3(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+struct BBox {
+    Point3 mn;
+    Point3 mx;
+    BBox() {}
+    BBox(float halfWidth, float height) : mn(-halfWidth, -halfWidth, 0.0f), mx(halfWidth, halfWidth, height) {}
+};
 struct Matrix3 { float m[9]; };
 struct Transform {
     uint16_t flags;
@@ -141,8 +160,8 @@ struct cSO;
 #define VT(slot) (*(void***)this)[(slot) / 4]
 struct cSO {
     void**   vt;            // +0x00
-    Vector3     mPosition;     // +0x04
-    Quaternion     mOrientation;  // +0x10
+    Position3   mPosition;     // +0x04
+    Rotation4   mOrientation;  // +0x10
     BBox     mLocalExtents; // +0x20
     BBox     mWorldExtents; // +0x38
     uint32_t mFlags;        // +0x50
@@ -627,27 +646,8 @@ void cSO::func93F0(float* A, float* B)
 
 // @ 0x00c89630
 cSO::cSO()
+    : vt(g_vtable1473758), mPosition(g_vec1695248), mOrientation(g_quat157a1c8), mLocalExtents(0.5f, 1.0f), mWorldExtents(0.5f, 1.0f)
 {
-    vt = g_vtable1473758;
-    mPosition.x = g_vec1695248.x;
-    mPosition.y = g_vec1695248.y;
-    mPosition.z = g_vec1695248.z;
-    mOrientation.x = g_quat157a1c8.x;
-    mOrientation.y = g_quat157a1c8.y;
-    mOrientation.z = g_quat157a1c8.z;
-    mOrientation.w = g_quat157a1c8.w;
-    mLocalExtents.mn.x = -0.5f;
-    mLocalExtents.mn.y = -0.5f;
-    mLocalExtents.mn.z = 0.0f;
-    mLocalExtents.mx.x = 0.5f;
-    mLocalExtents.mx.y = 0.5f;
-    mLocalExtents.mx.z = 1.0f;
-    mWorldExtents.mn.x = -0.5f;
-    mWorldExtents.mn.y = -0.5f;
-    mWorldExtents.mn.z = 0.0f;
-    mWorldExtents.mx.x = 0.5f;
-    mWorldExtents.mx.y = 0.5f;
-    mWorldExtents.mx.z = 1.0f;
     f80 = 12.0f;
     mFlags = 0;
     m54 = 0;
@@ -674,7 +674,8 @@ cSO::cSO()
     mB0 = 1;
     fB4 = 0.0f;
     mB8 = 0;
-    mA8 |= 2;
+    unsigned int& flags = mA8;
+    flags |= 2;
     mBC = 0;
     mpC0 = 0;
     mpC4 = 0;

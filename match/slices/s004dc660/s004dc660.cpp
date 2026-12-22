@@ -203,22 +203,6 @@ int SP::cSpeciesSummarizer::GetResType(int p)
     return -1;
 }
 
-// @ 0x004dc660
-// Resolves the resource path (manager vcall +0x7c) and display name (vcall +0x58 /
-// +0x28) and formats L"%ls%ls" into the caller's string.
-void SP::cSpeciesCheat::GetFullPath(const EA::ResourceMan::Key& key,
-    eastl::basic_string<wchar_t, eastl::allocator>& path)
-{
-    eastl::basic_string<wchar_t, eastl::allocator> fileName;
-    EA::ResourceMan::GetManager()->GetFileName(key, fileName);
-    EA::ResourceMan::IObject* pObject = EA::ResourceMan::GetManager()->GetObject(key);
-    const wchar_t* pName = gEmptyName;
-    if (pObject)
-        pName = pObject->GetDisplayName();
-    Format(&path, gFormatString, pName, fileName.mpBegin);
-    fileName.FreeBuffer();
-}
-
 // @ 0x004dc760
 // Rejects non-plant keys, loads the species record and declares its four capture
 // parameters when the record is marked as loaded.
@@ -453,3 +437,83 @@ bool SP::cSPEditorSpeciesManager_s004d_c660::HandleMessage(int msgId, void* payl
     }
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x004dc660: cSpeciesCheat::GetFullPath, with the string type and interfaces it needs.
+// ---------------------------------------------------------------------------
+namespace port_004dc660 {
+typedef unsigned int uint32_t;
+extern wchar_t gEmptyString16[];       // 0x01667bac
+extern const wchar_t gEmptyName[];     // 0x013ec468
+extern const wchar_t gFormatString[];  // 0x013eb9cc
+inline const wchar_t* GetEmptyString(wchar_t) { return gEmptyString16; }
+namespace eastl {
+class allocator { public: allocator(const char* = 0) {} };
+template <class CharT, class Alloc>
+class basic_string {
+public:
+    CharT* mpBegin;
+    CharT* mpEnd;
+    CharT* mpCapacity;
+    Alloc  mAllocator;
+    basic_string() : mpBegin(0), mpEnd(0), mpCapacity(0), mAllocator("EASTL basic_string") { AllocateSelf(); }
+    void AllocateSelf()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    ~basic_string();  // 0x004237d0
+};
+typedef basic_string<wchar_t, allocator> string16;
+}
+namespace EA { namespace ResourceMan {
+class Key {
+public:
+    uint32_t mInstance;  // 0x00
+    uint32_t mType;      // 0x04
+    uint32_t mGroup;     // 0x08
+};
+class IObject {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual const wchar_t* GetDisplayName();  // +0x28
+};
+class IResourceManager {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual IObject* GetObject(const Key& key);  // +0x58
+    virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70();
+    virtual void v74(); virtual void v78();
+    virtual bool GetFileName(const Key& key, eastl::string16& path);  // +0x7c
+};
+IResourceManager* GetManager();  // 0x0067dcd0
+}}
+void __cdecl Format(eastl::string16* pOut, const wchar_t* pFormat, ...);  // 0x0041e050
+namespace SP {
+class cSpeciesCheat {
+public:
+    void GetFullPath(const EA::ResourceMan::Key& key, eastl::string16& path);
+};
+
+// @ 0x004dc660
+// Formats the resource's display name and file name into the caller's string.
+void cSpeciesCheat::GetFullPath(const EA::ResourceMan::Key& key, eastl::string16& path)
+{
+    // Retail's frame has 16 bytes below fileName that no instruction touches: an unreferenced local of unknown
+    // type. cl /Od places locals by a hash of their names, so the names here are chosen to give retail's slots.
+    wchar_t str[8];
+    eastl::string16 fileName;
+    EA::ResourceMan::GetManager()->GetFileName(key, fileName);
+    EA::ResourceMan::IObject* pResource = EA::ResourceMan::GetManager()->GetObject(key);
+    const wchar_t* pName = gEmptyName;
+    if (pResource)
+        pName = pResource->GetDisplayName();
+    Format(&path, gFormatString, pName, fileName.mpBegin);
+}
+}
+}  // namespace port_004dc660

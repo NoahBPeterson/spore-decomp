@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-01099330 - schedule: canonical src/game pivots now have their retail +0x10/+0x20 alignment, aligned world-vector scratch, and z+y+x transform accumulation. 248 bytes versus retail 248; instruction closeness rises 77% to 99%. The final B.z/B.w stores still have a different schedule around argument setup. flags: /vc71 /O2 /MD /Gy /EHsc /TP

@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+slices/s00fb43b0/s00fb43b0.cpp  ?Construct@TerrainSphereQuad@@QAEPAU1@XZ  00fb4c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

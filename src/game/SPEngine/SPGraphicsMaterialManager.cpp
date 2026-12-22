@@ -2300,37 +2300,48 @@ void FVecB::Teardown()
         operator delete[](p);
 }
 
+// The material map's iterator (node and bucket) and its find, which does not throw.
+struct MaterialMapIter_0070f8c0 {
+    char*  mpNode;
+    char** mpBucket;
+    MaterialMapIter_0070f8c0() {}
+    MaterialMapIter_0070f8c0(char** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+};
+struct MaterialMapView_0070f8c0 {
+    int    m00;
+    char** mpBucketArray;   // +0x04
+    int    mnBucketCount;   // +0x08
+    void* find(MaterialMapIter_0070f8c0* out, const int* key) throw();   // 0x0070f690
+};
+
 // @ 0x0070f8c0
 bool __fastcall cMaterialManager_HasMaterial(void* self, int, int key, unsigned flags)
 {
-    int found[3];
+    // One block of three words: the map iterator (node, bucket) while the map is searched, then the resource key.
+    int words[3];
     if (flags == 0)
     {
-        MutexView* m = (MutexView*)((char*)self + 600);
-        ((EA::Thread::Mutex*)m)->Lock((*(unsigned int const*)((void*)0x0140c860)));
-        ((HtFind70f690*)((char*)self + 0x174))->find(found, &key);
-        int* vec = (int*)((char*)self + 0x174);
-        if (found[0] != *(int*)(vec[1] + vec[2] * 4))
-        {
-            char c = *(char*)(found[0] + 4);
-            ((EA::Thread::Mutex*)m)->Unlock();
-            return c != 0;
-        }
-        ((EA::Thread::Mutex*)m)->Unlock();
-        found[2] = 0;
+        MutexGuard lock((MutexView*)((char*)self + 600));
+        MaterialMapView_0070f8c0* map = (MaterialMapView_0070f8c0*)((char*)self + 0x174);
+        MaterialMapIter_0070f8c0* it = (MaterialMapIter_0070f8c0*)words;
+        map->find(it, &key);
+        const MaterialMapIter_0070f8c0 end(map->mpBucketArray + map->mnBucketCount);
+        if (it->mpNode != end.mpNode)
+            return *(it->mpNode + 4) != 0;
     }
     else
     {
         if ((flags & 0xc0000000) != 0x40000000)
             return false;
-        found[2] = flags & 0xffffff00;
+        flags &= 0xffffff00;
     }
-    found[0] = key;
-    found[1] = 0x2f4e681b;
+    words[0] = key;
+    words[1] = 0x2f4e681b;
+    words[2] = flags;
     void* mgr = ResGetManager();
     void** vt = *(void***)mgr;
-    return ((char(__thiscall*)(void*, int*, int, int, int, int, int))vt[0xc / 4])
-           (mgr, found, 0, 0, 0, 0, 0) != 0;
+    return ((bool(__thiscall*)(void*, int*, int, int, int, int, int))vt[0xc / 4])
+           (mgr, words, 0, 0, 0, 0, 0);
 }
 
 // @ 0x0070fa30

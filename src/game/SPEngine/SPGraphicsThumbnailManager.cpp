@@ -387,7 +387,7 @@ struct IJobBase {                   // primary base of JobInfo (vptr at +0)
     virtual int Release();
     virtual void v2();
     virtual void v3();
-    virtual int* Build(int zero, void* msg);                // +0x10 (slot 4)
+    virtual int GetId();                                    // +0x10 (slot 4)
 };
 struct CVSBase {                    // vptr at +4, refcount at +8
     virtual void cv0();
@@ -404,22 +404,29 @@ struct JobInfo : IJobBase, CVSBase {    // 0x1c bytes, "Graphics" heap
     virtual int Release();
     virtual void v2();
     virtual void v3();
-    virtual int* Build(int zero, void* msg);
+    virtual int GetId();
     virtual void cv0();
+};
+struct MsgAtomic {
+    volatile long v;
+    MsgAtomic(long value) { _InterlockedExchange(&v, value); }
 };
 struct MsgBase {
     virtual int mv0();
     virtual int AddRef();
     virtual int Release();
-    volatile long rc;               // +4
-    MsgBase() { _InterlockedExchange(&rc, 0); }
+    MsgAtomic rc;                   // +4
+    MsgBase() : rc(0) {}
 };
-struct JobMsg : MsgBase {           // 0x18 bytes
+struct JobMsgData {                 // the payload: constructed first, laid out after the interface
     JobInfo* job;                   // +8
     int pad0c;
     int arg10;                      // +0x10
+    JobMsgData() { arg10 = 0; }
+    void Set(JobInfo* j, int a) { job = j; arg10 = a; }
+};
+struct JobMsg : JobMsgData, MsgBase {   // 0x18 bytes
     int pad14;
-    JobMsg() { arg10 = 0; }
     virtual int mv0();
     virtual int AddRef();
     virtual int Release();
@@ -464,7 +471,7 @@ struct SinkObj {
     virtual void v27();
     virtual void v28();
     virtual void v29();
-    virtual void Post(int id);                              // +0x78
+    virtual void Post(int id, int zero, void* msg);         // +0x78
 };
 SinkObj* GetSink();                 // 0067dd50
 template <class T> struct SmartP {
@@ -4932,14 +4939,12 @@ void __stdcall PostRenderJob(IRefObj* owner, int arg14, int arg18, int tagv, int
     mb.j = 0;
     {
         SmartP<JobMsg> m(new ("Graphics", 0, 0, 0, 0) JobMsg);
-        m->job = job.p;
-        m->arg10 = arg10;
+        m->Set(job.p, arg10);
         mb.flag = 0;
-        mb.b = tagv;
-        mb.tag = 0x5fadac4;
         mb.msg = m.p;
-        SinkObj* sink = GetSink();
-        sink->Post((int)job->Build(0, &mb));
+        mb.tag = 0x5fadac4;
+        mb.b = tagv;
+        GetSink()->Post(job->GetId(), 0, &mb);
     }
 }
 

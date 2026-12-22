@@ -13,3 +13,4 @@
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  _Pixie_Register  00a3edb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  ??0PixieSlot@@QAE@ABU0@@Z  00a3dfa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  ?pixie_use@@YAXPAUt_pixie@@PAXPBD@Z  00a3ec00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /EHsc /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioObjectPixie.cpp  ?pixie_read@@YAXPAUPixieObject@port_00a3dbd0@@Ut_symbol@Eapd@Audio@EA@@HPAUt_atom@456@@Z  00a3dbd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

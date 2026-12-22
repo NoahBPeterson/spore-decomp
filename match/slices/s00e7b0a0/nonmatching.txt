@@ -3,6 +3,5 @@
 00e7b470 140 complete: original is a static helper with a register calling convention (self in ESI/EAX, other in EBX, a2 in EBP, a3 on the stack) - not expressible as an ordinary __cdecl function
 00e7b540 50 complete: original is a byte-table switch over (type-1) range 1..0x2e using a custom static convention (plain `ret`, args in ECX/EDX); the enumerated-case version compiles instruction-for-instruction but ends `ret 4` under __fastcall
 00e7b630 272 complete: original is a register-convention static helper (self in ESI, other in EBP); builds a type-0x20 cCellMessage and fires it
-00e7b7c0 202 complete: original is a register-convention static helper (occupancy list in EAX, pos in EBX, cell in ESI, t on the stack); claims a list slot, drops pieces, fires the drop event
 00e7b8a0 187 complete: original is an XMM0-convention helper (first float in XMM0, record ptr + second float on the stack); radius query + binary search over the record's key list
 00e7ba30 1166 complete: the cCellMessage action dispatcher (subject in EAX, t on the stack); original is a register-convention switch over m->type with cases 1..50 - ~50 case bodies of differing register/stack shape cannot be reproduced byte-for-byte from ordinary C

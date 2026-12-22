@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0059e490 regalloc: 208  CanAffordBlock: flag test shape (orig shr 7/test al,1), register allocation, and the ceil-to-int float idiom (orig: movss spill/reload + cvtss2si + ucomiss/cmovb) not reproduced
 00595870  0  other: moved from match/slices/s00595320/s00595320.cpp
 00595a90  378  register allocation and AutoRefCount temporaries differ
 005962e0  0  migrate: byte-exact in match/slices/s005962e0/s005962e0.cpp, not yet in src/game: ContainerWriter::WriteContents template needs the slice's ContainerWriter/HashTable stand-ins
@@ -30,4 +29,4 @@
 00595230  0  other: restored from match/slices/s00593840/s00593840.cpp; flags: /O2 /MD /Gy /TP /GS-
 005995d0  0  other: restored from match/slices/s00599040/s00599040.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0059e8d0  575  CanAffordBlockPile: same ceil idiom causes an aligned ebp frame; otherwise same calls/order; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-0059eb40 regalloc: 146  DeductBlockPileValue: original keeps the AutoRefCount temp in a register across AddRef; mine reloads it; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
+0059eb40 regalloc: 146  DeductBlockPileValue: original keeps the AutoRefCount temp in a register across AddRef; mine reloads it; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast; 2026-12: the temp is the AutoRefCount conversion of `blocks.push_back(block)`; its address escapes to the slow path (DoInsertValue(end, value)), so c2 cuts it at every call and reloads it after each AddRef (307 vs 307 bytes, otherwise identical). Retail stores it once (`mov [esp+0x20],esi`), reads `block` (esi) through the whole fast path and reloads only after DoInsertValue. Probed: no escape at all removes the slot; a nested scope, an inlined helper, a pointer-typed value parameter, a named local and a copy in the slow path all keep the reloads or change the calls

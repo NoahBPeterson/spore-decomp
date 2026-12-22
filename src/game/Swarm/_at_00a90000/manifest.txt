@@ -39,3 +39,5 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?SetParam@Group_s00a9_b480@@QAE_NHPBIH@Z  00a9bd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  @FUN_00a9be10@16  00a9be10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?SetEnabled@Group_s00a9_b480@@QAEX_N@Z  00a9bea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a9ae50@@YAXPBMPAM@Z  00a9ae50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a943a0@cFastParticlesEffect@Swarm@EA@@QAEXXZ  00a943a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00485b90  568  rotation-ring distance blend complete; equiv PASS 357/400 valid (98.5% cov); flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- ; /Od slot ordering differs and the hidden-return cSPVector3 copy is component-wise rather than a whole-struct move

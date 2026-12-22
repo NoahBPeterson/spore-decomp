@@ -31,3 +31,4 @@
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?THREAD_cleanup@?A0x8a3ecdf1@@YAHXZ  0094fb80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?EVP_EncryptFinal_ex@@YAHPAUevp_cipher_ctx_st@@PAEPAH@Z  01176770  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?EVP_DecryptFinal_ex@@YAHPAUevp_cipher_ctx_st@@PAEPAH@Z  01176910  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLManager.cpp  ?Init@SSLManager@SSL@EA@@QAE_NXZ  0094fed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

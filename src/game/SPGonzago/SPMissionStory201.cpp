@@ -27,6 +27,10 @@ extern "C" char g_1470128[];
 #include "SP/cPropertyList.h"
 #include "SP/cTerrainSphere.h"
 #include <math.h>
+#include <new>
+#include <string.h>
+#include "EA/Allocator/GlobalOperators.h"
+#include "cSPVector3.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/GameNounManagerHelpers.h"
@@ -311,7 +315,6 @@ struct cSPMissionStory201 : cSPMission {
     void GetUIShortDescription();                       // 0x00c5f690
     bool FUN_00c5f770();                                // 0x00c5f770
     bool FUN_00c5fcf0();                                // 0x00c5fcf0
-    void FUN_00c5fe00();                                // 0x00c5fe00
     void FUN_00c5ff50();                                // 0x00c5ff50
     void OnArtifactScanned();                           // 0x00c60120
 };
@@ -930,9 +933,137 @@ void* FUN_00c5fd90()
     return 0;
 }
 
+// The ruin ornaments FUN_00c5fe00 collects, seen as a reference-counted noun with a spatial part.
+struct cRuinSpatial {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const cSPVector3& GetPosition();   // +0x2c
+};
+struct cRuinRefCounted {
+    virtual int AddRef();                 // +0x00
+    virtual int Release();                // +0x04
+    char         pad_04[0x70 - 0x04];
+};
+struct cRuinNoun : cRuinRefCounted, cRuinSpatial {   // the spatial base is at +0x70
+    char         pad_74[0x228 - 0x74];
+    int          mStyle;                  // +0x228
+};
+struct cRuinDataVector {
+    int m00;                              // +0x00
+    eastl::vector<cRuinNoun*, eastl::sp_vector_allocator> mObjects;   // +0x04
+};
+struct cPlayerUFOView {
+    char         pad_00[0x34];
+    cRuinSpatial mSpatial;                // +0x34
+};
+struct cRuinVector {
+    typedef EA::AutoRefCount<cRuinNoun> Ref;
+    Ref* mpBegin;                         // +0x00
+    Ref* mpEnd;                           // +0x04
+    Ref* mpCapacity;                      // +0x08
+    uint32_t mAllocator[2];               // +0x0c
+    cRuinVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cRuinVector() { FUN_00ae6970(); }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const Ref& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Ref(value);
+        else
+            FUN_00aea5d0(mpEnd, value);
+    }
+    void FUN_00ae6970();                            // 0x00ae6970 ~vector
+    void FUN_00aea5d0(Ref* pos, const Ref& value);  // 0x00aea5d0 DoInsertValue
+};
+cRuinVector::Ref* FUN_00ac97a0(cRuinVector::Ref* first, cRuinVector::Ref* last, cRuinVector::Ref* resultEnd);  // 0x00ac97a0 copy_backward
+
+// The bodies of the two vector members, as in EASTL: with them in sight the compiler knows the vector's address does not escape.
+__declspec(noinline) void cRuinVector::FUN_00ae6970()
+{
+    Ref* const last = mpEnd;
+    for (Ref* it = mpBegin; it < last; ++it)
+        it->~Ref();
+    if (mpBegin && ((int*)mpBegin)[-1])
+        operator delete[](mpBegin);
+}
+
+__declspec(noinline) void cRuinVector::FUN_00aea5d0(Ref* pos, const Ref& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Ref* pValue = &value;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        ::new (mpEnd) Ref(*(mpEnd - 1));
+        FUN_00ac97a0(pos, mpEnd - 1, mpEnd);
+        *pos = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        Ref* const pNewData = nNewSize ? (Ref*)operator new[](nNewSize * sizeof(Ref), "Simulator", 0, 0, 0, 0xd1) : 0;
+        Ref* pNewEnd = (Ref*)memcpy(pNewData, mpBegin, (char*)pos - (char*)mpBegin) + (pos - mpBegin);
+        ::new (pNewEnd) Ref(value);
+        ++pNewEnd;
+        pNewEnd = (Ref*)memcpy(pNewEnd, pos, (char*)mpEnd - (char*)pos) + (mpEnd - pos);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+struct cAnyRuin {};                       // empty predicate, passed by value
+
+// The ruin nearest to a position.
+// @ 0x00c5f3f0
+__declspec(noinline) cRuinNoun* FUN_00c5f3f0(const cRuinVector& ruins, const cSPVector3& position, cAnyRuin)
+{
+    cRuinNoun* pNearest = 0;
+    float nearest = 3.4028234663852886e+38f;
+    cRuinVector::Ref* const last = ruins.mpEnd;
+    for (cRuinVector::Ref* it = ruins.mpBegin; it != last; ++it) {
+        cRuinNoun* pRuin = *it;
+        const cSPVector3& p = pRuin->GetPosition();
+        float y = p.y - position.y;
+        float x = p.x - position.x;
+        float z = p.z - position.z;
+        float distance = z * z + (x * x + y * y);
+        if (distance < nearest) {
+            pNearest = pRuin;
+            nearest = distance;
+        }
+    }
+    return pNearest;
+}
+
 // @ 0x00c5fe00
-void cSPMissionStory201::FUN_00c5fe00()
-{}
+void* FUN_00c5fe00()
+{
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && GetUniverseContext() == 0) {
+        SP::cGameNounManager* nm = SP::NounManager();
+        cRuinDataVector* pData = (cRuinDataVector*)nm->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (__cdecl*)())CreateGameDataVector, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))Fn_00d3d420,
+                                                (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))FUN_00c5fc70, (bool (__cdecl*)(SP::cGameData*, unsigned int))FUN_00b1e500,
+                                                0x018c88e4);
+        eastl::vector<cRuinNoun*, eastl::sp_vector_allocator>& objects = pData->mObjects;
+        cRuinVector ruins;
+        int i = 0;
+        int count = objects.size();
+        for (; i < count; i++) {
+            cRuinNoun* pNoun = objects[i];
+            if (pNoun->mStyle == 0x611a05e)
+                ruins.push_back(pNoun);
+        }
+        if (!ruins.empty()) {
+            const cSPVector3& position = ((cPlayerUFOView*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())->mSpatial.GetPosition();
+            cRuinNoun* pNearest = FUN_00c5f3f0(ruins, position, cAnyRuin());
+            if (pNearest)
+                return (cRuinSpatial*)pNearest;
+        }
+    }
+    return 0;
+}
 
 // @ 0x00c5ff50
 void cSPMissionStory201::FUN_00c5ff50()

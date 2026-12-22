@@ -542,65 +542,7 @@ void __fastcall FUN_00eb0df0(void* self_, int, u32 n)
         FUN_00ead660(local);
     }
 }
-
-// @ 0x00eb0870
-void __fastcall FUN_00eb0870(void* vec_, int, char* pos, u32 count, void* value)
-{
-    u32** vec   = (u32**)vec_;
-    char* begin = (char*)vec[0];
-    char* end   = (char*)vec[1];
-    char* cap   = (char*)vec[2];
-    if (count > (u32)((cap - end) / 0x6c))
-    {
-        u32   size   = (u32)((end - begin) / 0x6c);
-        u32   newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        u32 need = size + count;
-        if (need < newCap)
-            need = newCap;
-        char* mem;
-        if (need == 0)
-            mem = 0;
-        else
-            mem = (char*)FUN_00f473a0(need * 0x6c, "Simulator", 0, 0, (const char*)0x13ebb38, 0xd1);
-        char* a = (char*)FUN_00eaf3d0(begin, pos, mem);
-        FUN_00eacfb0(begin, pos, mem);
-        FUN_00eaff90(a, count, value);
-        a += count * 0x6c;
-        char* b = (char*)FUN_00eaf3d0(pos, end, a);
-        FUN_00eacfb0(pos, end, a);
-        if (begin)
-            FUN_00f47380(begin);
-        vec[0] = (u32*)mem;
-        vec[1] = (u32*)b;
-        vec[2] = (u32*)(mem + need * 0x6c);
-        return;
-    }
-    if (count == 0)
-        return;
-    char local[0x6c];
-    FUN_00eaf190(local, 0, value);
-    u32 avail = (u32)((end - pos) / 0x6c);
-    if (count < avail)
-    {
-        char  scratch = 0;
-        char* m       = end - count * 0x6c;
-        FUN_00eaf310(&scratch, m, end, end, &scratch);
-        vec[1] = (u32*)(end + count * 0x6c);
-        FUN_00eaf490(pos, m, end);
-        FUN_00eaf350(pos, m, local);
-    }
-    else
-    {
-        FUN_00eaff90(end, count - avail, local);
-        vec[1] = (u32*)(end + (count - avail) * 0x6c);
-        FUN_00eaf310(local, pos, end, vec[1], local);
-        vec[1] = (u32*)((char*)vec[1] + avail * 0x6c);
-        FUN_00eaf350(pos, end, local);
-    }
-    FUN_00ead6a0(local);
-}
+void __fastcall FUN_00eb0870(void* vec_, int, char* pos, u32 count, void* value);
 
 // @ 0x00eb05a0
 void __fastcall FUN_00eb05a0(void* self_)
@@ -720,3 +662,95 @@ void __fastcall FUN_00eb05a0(void* self_)
     void* ms = FUN_0067dcc0();
     (*(void (__thiscall**)(void*, u32, void*, int))(*(char**)ms + 0x14))(ms, 0x510b72f, self, 0);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00eb0870: the same code as 0x00a6bd40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00eb0870 {
+namespace port_00a6bd40 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl Deallocate(void* p);
+extern "C" char g_13ebb38[];   // EASTL allocator file name (0x013ebb38)
+struct Element {
+    int mData0[27];
+    Element(const Element& x);
+    ~Element();
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    UninitializedFillNImpl(dest, n, value);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00eb0870
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}
+}  // namespace port_00eb0870

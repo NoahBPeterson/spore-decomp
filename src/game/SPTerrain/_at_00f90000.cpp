@@ -548,7 +548,6 @@ extern const uint32_t g_15b10c0[]; // 0x015b10c0
 
 extern const float K_0f;     // 0x013eecd4   0.0f
 extern const float K_n1_4;   // 0x013f4fd0  -1.0f (hi bit source)
-extern const float K_1div3;  // 0x013ec4d0   (1/255 scaled)
 extern const float K_1f;     // 0x01485720   1.0f
 extern const float K_half;   // 0x01471064   0.5f
 extern const float K_2f;     // 0x01470f1c   2.0f
@@ -769,22 +768,20 @@ void cTerrainScriptEffect::ApplyEffect(float dt, void*, void*)
     *(float*)(s + 0x1c) = *(float*)(s + 0x1c) + dt;
 }
 
+// An RGBA colour as four floats. operator* scales a copy, as retail does: all four are loaded before the first multiply.
+struct Vec4_s00f9_5ac0 {
+    float x, y, z, w;
+    Vec4_s00f9_5ac0(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+    Vec4_s00f9_5ac0(const Vec4_s00f9_5ac0& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+    Vec4_s00f9_5ac0& operator*=(float s) { x *= s; y *= s; z *= s; w *= s; return *this; }
+    Vec4_s00f9_5ac0 operator*(float s) const { return Vec4_s00f9_5ac0(*this) *= s; }
+};
 // @ 0x00f95ac0
-void UnpackColor_s00f95ac0(unsigned c, float* out)
+// Unpacks an 8-bit-per-channel colour (red in the low byte) to 0..1 floats.
+Vec4_s00f9_5ac0 UnpackColor_s00f95ac0(unsigned c)
 {
-    int r = (int)(c & 0xff);
-    int g = (int)((c >> 8) & 0xff);
-    int b = (int)((c >> 0x10) & 0xff);
-    unsigned a = c >> 0x18;
-    float fr = (float)r;
-    float fg = (float)g;
-    float fb = (float)b;
-    float fa = (float)a;
-    float s = K_1div3;
-    out[0] = fr * s;
-    out[1] = fg * s;
-    out[2] = fb * s;
-    out[3] = fa * s;
+    Vec4_s00f9_5ac0 color((float)(c & 0xff), (float)((c >> 8) & 0xff), (float)((c >> 16) & 0xff), (float)(c >> 24));
+    return color * (1.0f / 255.0f);
 }
 
 // @ 0x00f95b70

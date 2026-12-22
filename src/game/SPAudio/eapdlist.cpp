@@ -286,21 +286,16 @@ void* g_listMessageClass_1675698;
 void* g_newestObject_16753f4;
 t_symbol_s00a5_d3c0 g_emptySymbol_167589c;         // "" symbol
 t_symbol_s00a5_d3c0 g_listSymbol_16758ac;          // "list"
-void* list_append_new(int n, int flag, int ac, void* av);
-void* list_prepend_new(int n, int flag, int ac, void* av);
 void* list_split_new(float f);
 void* list_trim_new();
-void* list_message_new(const char* name, void* thing);
 void* list_message_ctor(t_symbol_s00a5_d3c0* s);
 void list_message_list(void* x, t_symbol_s00a5_d3c0* s, int ac, void* av);
-float atom_getfloat_at(int i, int ac, void* av);
 byte alist_setup();
 byte list_append_setup();
 byte list_prepend_setup();
 byte list_split_setup();
 byte list_trim_setup();
 byte list_message_setup();
-void* list_new(void* x, int n, int flag, int ac, void* av);
 // ---- items of slice s00a5d3c0 end
 
 // @ 0x00a5c860
@@ -375,47 +370,52 @@ t_alist_obj* list_append_new(void* a, void* b, int argc, t_atom* argv)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// Pd's atoms_copy
+static __forceinline void CopyAtoms(int argc, const t_atom* from, t_atom* to)
+{
+    int i;
+    for (i = 0; i < argc; i++)
+        to[i] = from[i];
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a5ca60
 namespace EA { namespace Audio { namespace Eapd {
-void list_append_list(t_alist_obj* self, t_symbol sel, int argc, t_atom* argv)
+void list_append_list(t_alist_obj* x, t_symbol s, int argc, t_atom* argv)
 {
-    int n = self->a.count + argc;
-    int bytes = n * sizeof(t_atom);
-    t_atom* buf;
-    if (n < 100)
-        buf = (t_atom*)_alloca(bytes);
+    t_atom* outv;
+    int outc = x->a.count + argc;
+
+    if (outc < 100)
+        outv = (t_atom*)_alloca(outc * sizeof(t_atom));
     else
-        buf = (t_atom*)getbytes(bytes, "EAPd/t_list_atoms");
-    for (int i = 0; i < argc; ++i)
-        buf[i] = argv[i];
-    for (int i = 0; i < self->a.count; ++i)
-        buf[argc + i] = self->a.atoms[i];
-    outlet_list(self->outlet, gListSymbol, n, buf);
-    if (n >= 100)
-        EA::Audio::Eapd::freebytes(buf, bytes);
+        outv = (t_atom*)getbytes(outc * sizeof(t_atom), "EAPd/t_list_atoms");
+    CopyAtoms(argc, argv, outv);
+    CopyAtoms(x->a.count, x->a.atoms, outv + argc);
+    outlet_list(x->outlet, gListSymbol, outc, outv);
+    if (outc >= 100)
+        EA::Audio::Eapd::freebytes(outv, outc * sizeof(t_atom));
 }
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5cb40
 namespace EA { namespace Audio { namespace Eapd {
-void list_append_anything(t_alist_obj* self, t_symbol sel, int argc, t_atom* argv)
+void list_append_anything(t_alist_obj* x, t_symbol s, int argc, t_atom* argv)
 {
-    int n = self->a.count + 1 + argc;
-    int bytes = n * sizeof(t_atom);
-    t_atom* buf;
-    if (n < 100)
-        buf = (t_atom*)_alloca(bytes);
+    t_atom* outv;
+    int outc = x->a.count + argc + 1;
+    if (outc < 100)
+        outv = (t_atom*)_alloca(outc * sizeof(t_atom));
     else
-        buf = (t_atom*)getbytes(bytes, "EAPd/t_list_atoms");
-    buf[0].a_type = 2;
-    buf[0].a_w.w_symbol = sel;
-    for (int i = 0; i < argc; ++i)
-        buf[i + 1] = argv[i];
-    for (int i = 0; i < self->a.count; ++i)
-        buf[argc + 1 + i] = self->a.atoms[i];
-    outlet_list(self->outlet, gListSymbol, n, buf);
-    if (n >= 100)
-        EA::Audio::Eapd::freebytes(buf, bytes);
+        outv = (t_atom*)getbytes(outc * sizeof(t_atom), "EAPd/t_list_atoms");
+    outv->a_type = 2;                     // the selector becomes the first element
+    outv->a_w.w_symbol = s;
+    CopyAtoms(argc, argv, outv + 1);
+    CopyAtoms(x->a.count, x->a.atoms, outv + 1 + argc);
+    outlet_list(x->outlet, gListSymbol, outc, outv);
+    if (outc >= 100)
+        EA::Audio::Eapd::freebytes(outv, outc * sizeof(t_atom));
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -455,45 +455,41 @@ t_alist_obj* list_prepend_new(void* a, void* b, int argc, t_atom* argv)
 
 // @ 0x00a5cd30
 namespace EA { namespace Audio { namespace Eapd {
-void list_prepend_list(t_alist_obj* self, t_symbol sel, int argc, t_atom* argv)
+void list_prepend_list(t_alist_obj* x, t_symbol s, int argc, t_atom* argv)
 {
-    int n = self->a.count + argc;
-    int bytes = n * sizeof(t_atom);
-    t_atom* buf;
-    if (n < 100)
-        buf = (t_atom*)_alloca(bytes);
+    t_atom* outv;
+    int outc = x->a.count + argc;
+
+    if (outc < 100)
+        outv = (t_atom*)_alloca(outc * sizeof(t_atom));
     else
-        buf = (t_atom*)getbytes(bytes, "EAPd/t_list_atoms");
-    for (int i = 0; i < self->a.count; ++i)
-        buf[i] = self->a.atoms[i];
-    for (int i = 0; i < argc; ++i)
-        buf[self->a.count + i] = argv[i];
-    outlet_list(self->outlet, gListSymbol, n, buf);
-    if (n >= 100)
-        EA::Audio::Eapd::freebytes(buf, bytes);
+        outv = (t_atom*)getbytes(outc * sizeof(t_atom), "EAPd/t_list_atoms");
+    CopyAtoms(x->a.count, x->a.atoms, outv);
+    CopyAtoms(argc, argv, outv + x->a.count);
+    outlet_list(x->outlet, gListSymbol, outc, outv);
+    if (outc >= 100)
+        EA::Audio::Eapd::freebytes(outv, outc * sizeof(t_atom));
 }
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5ce20
 namespace EA { namespace Audio { namespace Eapd {
-void list_prepend_anything(t_alist_obj* self, t_symbol sel, int argc, t_atom* argv)
+void list_prepend_anything(t_alist_obj* x, t_symbol s, int argc, t_atom* argv)
 {
-    int n = self->a.count + 1 + argc;
-    int bytes = n * sizeof(t_atom);
-    t_atom* buf;
-    if (n < 100)
-        buf = (t_atom*)_alloca(bytes);
+    t_atom* outv;
+    int outc = x->a.count + argc + 1;
+
+    if (outc < 100)
+        outv = (t_atom*)_alloca(outc * sizeof(t_atom));
     else
-        buf = (t_atom*)getbytes(bytes, "EAPd/t_list_atoms");
-    for (int i = 0; i < self->a.count; ++i)
-        buf[i] = self->a.atoms[i];
-    buf[self->a.count].a_type = 2;
-    buf[self->a.count].a_w.w_symbol = sel;
-    for (int i = 0; i < argc; ++i)
-        buf[self->a.count + 1 + i] = argv[i];
-    outlet_list(self->outlet, gListSymbol, n, buf);
-    if (n >= 100)
-        EA::Audio::Eapd::freebytes(buf, bytes);
+        outv = (t_atom*)getbytes(outc * sizeof(t_atom), "EAPd/t_list_atoms");
+    CopyAtoms(x->a.count, x->a.atoms, outv);
+    outv[x->a.count].a_type = 2;
+    outv[x->a.count].a_w.w_symbol = s;
+    CopyAtoms(argc, argv, outv + x->a.count + 1);
+    outlet_list(x->outlet, gListSymbol, outc, outv);
+    if (outc >= 100)
+        EA::Audio::Eapd::freebytes(outv, outc * sizeof(t_atom));
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -688,47 +684,45 @@ byte list_message_setup()
     return ok;
 }
 
-// @ 0x00a5d430
-void* list_new(void* x, int n, int flag, int ac, void* av)
+// The list object's symbol and atoms, passed by value / by pointer as in Pure Data.
+struct ListAtom {               // t_atom, 0x0c
+    int      a_type;            // +0x00 (1 = float, 2 = symbol)
+    t_symbol a_symbol;          // +0x04
+};
+void* list_append_new(t_symbol s, int argc, ListAtom* argv);    // 0x00a5c9e0
+void* list_prepend_new(t_symbol s, int argc, ListAtom* argv);   // 0x00a5ccb0
+float atom_getfloatarg(int n, int argc, ListAtom* argv);        // 0x00a468f0
+
+// Pd's atom_getsymbolarg
+static __forceinline const t_symbol& GetSymbolArg(int n, int argc, const ListAtom* argv)
 {
-    if (ac != 0 && *(int*)av == 2)
-    {
-        int selector = ((int*)av)[1];
-        EA::Audio::Eapd::t_symbol local;
+    if (n < argc && argv[n].a_type == 2)
+        return argv[n].a_symbol;
+    return EA::Audio::Eapd::gEmptySymbol;
+}
 
-        if (selector == (int)EA::Audio::Eapd::gensym(&local, "append")->mHash)
-        {
-            g_newestObject_16753f4 = list_append_new(n, flag, ac - 1, (char*)av + 0xc);
-        }
-        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "prepend")->mHash)
-        {
-            g_newestObject_16753f4 = list_prepend_new(n, flag, ac - 1, (char*)av + 0xc);
-        }
-        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "split")->mHash)
-        {
-            g_newestObject_16753f4 = list_split_new(atom_getfloat_at(1, ac, av));
-        }
-        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "trim")->mHash)
-        {
+// @ 0x00a5d430
+void* list_new(void*, t_symbol s, int argc, ListAtom* argv)
+{
+    t_symbol tmp;
+
+    if (argc && argv[0].a_type == 2) {
+        t_symbol s2 = argv[0].a_symbol;
+        if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "append")->mHash)
+            g_newestObject_16753f4 = list_append_new(s, argc - 1, argv + 1);
+        else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "prepend")->mHash)
+            g_newestObject_16753f4 = list_prepend_new(s, argc - 1, argv + 1);
+        else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "split")->mHash)
+            g_newestObject_16753f4 = list_split_new(atom_getfloatarg(1, argc, argv));
+        else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "trim")->mHash)
             g_newestObject_16753f4 = list_trim_new();
-        }
-        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "message")->mHash)
-        {
-            t_symbol_s00a5_d3c0* args;
-            if (ac > 1 && ((int*)av)[3] == 2)
-                args = (t_symbol_s00a5_d3c0*)((char*)av + 0x10);
-            else
-                args = &g_emptySymbol_167589c;
-            g_newestObject_16753f4 = list_message_new(args->s_name, args->s_thing);
-        }
+        else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "message")->mHash)
+            g_newestObject_16753f4 = EA::Audio::Eapd::list_message_new(GetSymbolArg(1, argc, argv));
         else
-        {
             g_newestObject_16753f4 = 0;
-        }
-        return g_newestObject_16753f4;
+    } else {
+        g_newestObject_16753f4 = list_append_new(s, argc, argv);
     }
-
-    g_newestObject_16753f4 = list_append_new(n, flag, ac, av);
     return g_newestObject_16753f4;
 }
 

@@ -612,6 +612,14 @@ extern "C" void* FUN_009d9ce0(void* a, void* b, void* c) throw(...);            
 float* __cdecl Matrix33ToEuler_009cda70(float* out, const float* m);                           // 0x009cda70
 static __declspec(noinline) void BlendStyleWeights(float* dst, int n, const float* a, const float* b, float t);  // 0x009ce430
 void  __cdecl RenormStyleWeights(float* e, int n);                                             // 0x009ce560
+// Stand-in for RenormStyleWeights 0x009ce560 (defined below, built at link time): retail passes the
+// weights in eax and their count in edi, which cl only does for a static function it can see.
+static __declspec(noinline) void FUN_009ce560(float* e, int n)
+{
+    e[0] = 1.0f;
+    for (int i = 1; i < n; ++i)
+        e[0] -= e[i];
+}
 
 namespace nSPCreatureAnim {
 float biasedSigmoid(float value, float inMin, float inMax, float outMin, float outMax, float exponent); // 0x009cdce0
@@ -3931,12 +3939,12 @@ void GaitStyleBlender::BuildStops(int n, void* a2, void* a3, void* a4, int32_t* 
         if (*a5 != 0)
             *a5 = *a5 - 1;
         BlendStyleWeights(w, n, static_cast<const float*>(a3), static_cast<const float*>(a2), t);
-        RenormStyleWeights(w, n);
+        FUN_009ce560(w, n);
         uint8_t* base = static_cast<uint8_t*>(a4) + 8;
         BeginGradient(base);
         for (int i = 0; i < n; ++i) {
             float v = w[i];
-            if (1e-6f <= fabsf(v))
+if (!(1e-6f > fabsf(v)))
                 AddStop(v, base + i * 0xb4);
         }
         EndGradient(base);

@@ -5,4 +5,3 @@
 00b10760 265 hard reset of all three interpolation blocks; block layout differs
 00b10340  268  three-block interpolation-target setter; maxss clamp + branch layout differs
 00b0f770  260  ClampSpread: complete C++; equiv FAIL (writes xmm2-xmm7/ecx/edx the original leaves alone); an __asm register save/restore that hid it was removed by the check-in; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00b0fae0  157  Spring3f::Set: complete; equiv PASS (400 valid, 100.0% cov); NaN compare + store order differ; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

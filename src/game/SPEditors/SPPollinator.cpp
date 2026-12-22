@@ -34,6 +34,7 @@
 #include "SP/Pollen/cYouTubeVideoURLTransaction.h"
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "SP/Pollen/cITransaction.h"
+#include "EA/ResourceMan/Manager.h"
 #include "SP/Accessor.h"
 #include "EA/AutoRefCount.h"
 using EA::AutoRefCount;
@@ -669,7 +670,8 @@ struct cPollinatorReal {
     deque<TransactionPtr> mTransactions;  // +0x78
 
     void NextIDReady();                                                    // 0x0060f010
-    void HandlePollinateRequest(const PollinateRequest& key, bool a, bool b);  // 0x0060ee90
+    void HandlePollinateRequest(const PollinateRequest& request, bool bFlag0, bool bFlag1);  // 0x0060ee90
+    void OnGameEvent(const PollinateRequest& request);                     // 0x0060cf30
 };
 #pragma pack(pop)
 struct TxnMem {
@@ -1123,7 +1125,7 @@ struct U64Pair {
 namespace SP {
 // A Variant over a C array of 64-bit values (EA::Variant::Construct is protected).
 struct cUint64ArrayVariant : EA::Variant {
-    cUint64ArrayVariant(const uint64_t* pValues, uint32_t count) {
+    __forceinline cUint64ArrayVariant(const uint64_t* pValues, uint32_t count) {
         Construct(kTypeUint64, kfConstruct | kfCArray, pValues, sizeof(uint64_t), count);  // 0x0093dd80
     }
 };
@@ -2574,37 +2576,61 @@ extern "C" void __fastcall FUN_0060ec20(char* self, int edx_unused, int a4, int 
     return;
 }
 
-// Stand-ins for the resource manager and transaction types HandlePollinateRequest and UpdateAssetVariant use.
-struct IResourceManager_s0060_ee90 {
-    PV(0) PV(1) PV(2)
-    virtual bool GetResource(const ResourceKey& key, SP::Pollen::PollinatorAssetMetadata** ppResource,
-                             uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // +0xc
-    PV4
-    virtual void WriteResource(SP::Pollen::PollinatorAssetMetadata* pResource, uint32_t a, uint32_t b, uint32_t c, uint32_t d);  // +0x20
-    PV8 PV8 PV2
-    virtual void CacheResource(SP::Pollen::PollinatorAssetMetadata* pResource, int bCache);  // +0x6c
+// the transaction queue's front end, and the post of one new transaction
+struct Transaction_006105d0 { virtual void v0(); virtual void AddRef(); virtual void Release(); };
+struct TransactionDeque_006105d0 {
+    void* mPad[2];
+    Transaction_006105d0** mpCurrent;   // +0x08
+    Transaction_006105d0** mpBegin;     // +0x0c
+    void PushFrontSlow(Transaction_006105d0* const& transaction);   // 0x0060db40
+    __forceinline void Post(Transaction_006105d0* transaction)
+    {
+        if (transaction) {
+            Transaction_006105d0* const reference = transaction;
+            transaction->AddRef();
+            if (mpCurrent != mpBegin) {
+                if (--mpCurrent) {
+                    *mpCurrent = transaction;
+                    transaction->AddRef();
+                }
+            } else
+                PushFrontSlow(reference);
+            transaction->Release();
+        }
+    }
 };
-IResourceManager_s0060_ee90* __cdecl GetManager_s0060_ee90();  // 0x0067dcd0
-struct cImportExport_s0060_ee90 {
-    void UpdateExportThumb();  // 0x005fb430
-};
-cImportExport_s0060_ee90* __stdcall GetImportExport(const ResourceKey* pKey);  // 0x005f7930
-struct AssetUploadMem {
-    cITransaction* Construct(SP::Pollen::PollinatorAssetMetadata* pMetadata, void* pAssetDirectory,
-                             bool a, bool b, uint32_t c);  // 0x00615d30 (cAssetUploadTransaction::cAssetUploadTransaction)
-};
-void* __cdecl AllocAssetUpload(size_t size);  // 0x00615810
 
-extern "C" void FUN_0060cf30();   // 0x0060cf30 SP::OnGameEvent
+struct cImportExport_s0060_ee90 {
+    void UpdateExportThumb(const EA::ResourceMan::Key& key);  // 0x005fb430
+};
+cImportExport_s0060_ee90* GetImportExport();  // 0x005f7930
+struct cAssetUploadTransaction : Transaction_006105d0 {  // 0x30 bytes
+    static void* __cdecl operator new(size_t size);  // 0x00615810
+    cAssetUploadTransaction(SP::Pollen::PollinatorAssetMetadata* pMetadata, void* pAssetDirectory, bool bFlag0, bool bFlag1, uint32_t nRetries);  // 0x00615d30
+    char mPad04[0x30 - 4];
+};
+
 // @ 0x0060ee90
-void HandlePollinateRequest(cPollinatorReal* self, QValue* entry)
+void cPollinatorReal::HandlePollinateRequest(const PollinateRequest& request, bool bFlag0, bool bFlag1)
 {
-    QValue local = *entry;
-    local.mKey0 = 0x30bdee3;
-    RefCounted* pMeta = 0;
-    // resource-manager lookup of the 0x30bdee3 resource would go here
-    (void)pMeta;
-    (void)self;
+    const EA::ResourceMan::Key& key = reinterpret_cast<const EA::ResourceMan::Key&>(request);
+    EA::ResourceMan::Key metadataKey = key;
+    metadataKey.mType = SP::Pollen::PollinatorAssetMetadata::TYPE;
+    EA::AutoRefCount<EA::ResourceMan::Resource> pResource;
+    if (!SP::ResourceManager()->GetResource(metadataKey, pResource.AsPPTypeParam(), 0, 0, 0, 0))
+        return;
+    SP::Pollen::PollinatorAssetMetadata* const pMetadata = pResource
+        ? static_cast<SP::Pollen::PollinatorAssetMetadata*>(pResource->AsInterface((EA::COM::InterfaceId)SP::Pollen::PollinatorAssetMetadata::TYPE)) : 0;
+    if (pMetadata->GetServerID() == (uint64_t)-1) {
+        pMetadata->SetID(mnNextAssetID);
+        SP::ResourceManager()->WriteResource(pResource, 0, 0, 0, 0);
+        SP::ResourceManager()->CacheResource(pResource, true);
+        GetImportExport()->UpdateExportThumb(key);
+    }
+    mnNextAssetID = (uint64_t)-1;
+    reinterpret_cast<TransactionDeque_006105d0&>(mTransactionQueue).Post(
+        new cAssetUploadTransaction(pMetadata, mpAsssetDirectory, bFlag0, bFlag1, 0));
+    OnGameEvent(request);
 }
 
 // @ 0x0060f010
@@ -2636,42 +2662,31 @@ void UploadQueue::push_back(const QValue& value)
 }
 
 // @ 0x0060f370
-extern "C" void FUN_0093dd80();   // 0x0093dd80 EA::Variant::Construct
-struct U64Vector_s0060_f370 {
-    uint64_t* mpBegin;     // +0x0
-    uint64_t* mpEnd;       // +0x4
-    uint64_t* mpCapacity;  // +0x8
+struct ServerIdVector : SP::U64Vec {
+    uint32_t mAllocator[2];             // +0xc
+    __declspec(noalias) void reserve(size_t n);             // 0x004756f0
+    __declspec(noalias) void push_back(const uint64_t& v);  // 0x00475800
 };
 namespace SP {
 void cPollinator::UpdateAssetVariant(uint32_t propID, const EA::ResourceMan::Key* pKey, uint64_t value)
 {
-    if (!mpAsssetDirectory) return;
-    Pollen::PollinatorAssetMetadata* pMetadata = 0;
-    if (Pollen::GetAssetMetadata(*pKey, &pMetadata)) {
-        const uint64_t serverId = *(const uint64_t*)((const EA::U64Pair*)((S_005507a0*)pMetadata)->f());
-        if (((uint32_t)serverId & (uint32_t)(serverId >> 32)) != 0xffffffffu) {
-            if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) {
-                U64Vector_s0060_f370 ids;
-                ids.mpBegin = 0;
-                ids.mpEnd = 0;
-                ids.mpCapacity = 0;
-                ((VecBits*)&ids)->reserve(2);
-                ((Vec8*)&ids)->push_backB((unsigned int*)serverId);
-                ((Vec8*)&ids)->push_backB((unsigned int*)value);
-                uint64_t* const pIds = ids.mpBegin;
-                EA::Variant v;
-                {
-                    EA::Variant tmp;
-                    ((bool(__thiscall*)(EA::Variant*, unsigned short, unsigned short, const void*, unsigned, unsigned))FUN_0093dd80)(
-                        &tmp, 0xc, 0x18, pIds, 8, 2);   // Variant::Construct(kTypeUint64, kfConstruct | kfCArray, ...)
-                    v = tmp;
+    if (mpAsssetDirectory) {
+        EA::AutoRefCount<Pollen::PollinatorAssetMetadata> pMetadata;
+        if (Pollen::GetAssetMetadata(*pKey, &pMetadata.mpObject)) {
+            const uint64_t serverId = pMetadata->GetServerID();
+            if (serverId != (uint64_t)-1) {
+                if (cPropertyManager_s0060_d860* pMgr = GetPropertyManager()) {
+                    EA::Variant v;
+                    ServerIdVector ids;
+                    ids.reserve(2);
+                    ids.push_back(serverId);
+                    ids.push_back(value);
+                    v = cUint64ArrayVariant(ids.mpBegin, 2);
+                    pMgr->SetProperty(propID, &v);
                 }
-                pMgr->SetProperty(propID, &v);
-                if (pIds && ((int*)pIds)[-1] != 0) operator delete[](pIds);
             }
         }
     }
-    if (pMetadata) pMetadata->Release();
 }
 }  // namespace SP
 
@@ -2858,30 +2873,6 @@ struct FeedTable_006105d0 {
     __forceinline FeedIter_006105d0 end() const { return FeedIter_006105d0(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
     void insert(FeedIter_006105d0 first, FeedIter_006105d0 last);   // 0x0060f0d0
 };
-// the transaction queue's front end, and the post of one new transaction
-struct Transaction_006105d0 { virtual void v0(); virtual void AddRef(); virtual void Release(); };
-struct TransactionDeque_006105d0 {
-    void* mPad[2];
-    Transaction_006105d0** mpCurrent;   // +0x08
-    Transaction_006105d0** mpBegin;     // +0x0c
-    void PushFrontSlow(Transaction_006105d0* const& transaction);   // 0x0060db40
-    __forceinline void Post(Transaction_006105d0* transaction)
-    {
-        if (transaction) {
-            Transaction_006105d0* const reference = transaction;
-            transaction->AddRef();
-            if (mpCurrent != mpBegin) {
-                if (--mpCurrent) {
-                    *mpCurrent = transaction;
-                    transaction->AddRef();
-                }
-            } else
-                PushFrontSlow(reference);
-            transaction->Release();
-        }
-    }
-};
-
 // @ 0x006105d0
 namespace SP {
 void cPollinator_s0060_f910::UpdateMyFeed(void* a, void* b, void* c, void* d)

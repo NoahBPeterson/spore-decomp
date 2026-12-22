@@ -502,6 +502,12 @@ struct cTerrainStateMgr_s00fbf570 {
 };
 
 
+// A point passed and returned by value: copied float by float when passed, assigned as a block.
+struct RampPoint : Vec3 {
+    RampPoint() {}
+    RampPoint(const RampPoint& o) { x = o.x; y = o.y; z = o.z; }
+};
+RampPoint TransformRampPoint(RampPoint p, float a, float b);                                      // 0x00fb8fc0 (TransformRampColor seen with its real by-value signature)
 struct Vec3Copy {
     float x, y, z;
     Vec3Copy() {}
@@ -629,7 +635,7 @@ struct IEffectsManager {
     virtual void v8c();
     virtual void v90();
     virtual void v94();
-    virtual void SetFlag(int flag, int value);                   // +0x98 (slot 38)
+    virtual void SetFlag(int flag, bool value);                  // +0x98 (slot 38)
     virtual void v9c();
     virtual EA::Swarm::cGlobalParams* GetGlobalParams();         // +0xa0 (slot 40)
 };
@@ -928,6 +934,36 @@ struct Vector3Vector {
     __declspec(noinline) Vector3Vector& AssignRampColors(const Vector3Vector& src);  // 0x00473500
 };
 
+// The ramp colours as the vector class retail returns by value here: copy constructor out of line,
+// destructor and push_back inline.
+RampPoint InverseTransformRampPoint(RampPoint p, float a, float b, bool transformed);            // 0x00fb90b0 (by-value signature)
+inline void* operator new(size_t, RampPoint* p) { return p; }
+struct RampVector {
+    RampPoint* mpBegin;        // +0x00
+    RampPoint* mpEnd;          // +0x04
+    RampPoint* mpCapacity;     // +0x08
+    uint32_t mAllocator[2];    // +0x0c
+    RampVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    RampVector(const RampVector& src);                 // 0x00473460
+    ~RampVector()
+    {
+        if (mpBegin) {
+            if (((uint32_t*)mpBegin)[-1])
+                operator delete[](mpBegin);
+        }
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    RampPoint& operator[](int i) { return mpBegin[i]; }
+    void DoInsertValue(RampPoint* pos, const RampPoint& value);  // 0x004b5ad0
+    void push_back(const RampPoint& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) RampPoint(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+
 struct OwnedFloatVector : public FloatVector {
     OwnedFloatVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~OwnedFloatVector()
@@ -1148,12 +1184,12 @@ struct TerrainStateMgrLayout {
     ~TerrainStateMgrLayout();                               // 0x00fbe4f0
     void ReleaseAuxObjects();                               // 0x00fbd650
     void SetRampEnabled(bool enabled);                      // 0x00fbd6b0
-    void SetPointA(float x, float y, float z);              // 0x00fbd6e0
-    void SetPointB(float x, float y, float z);              // 0x00fbd7b0
+    void SetPointA(RampPoint p);                            // 0x00fbd6e0
+    void SetPointB(RampPoint p);                            // 0x00fbd7b0
     void SetExtent(float u, float v);                       // 0x00fbd880
-    __declspec(noinline) float10 HeightToRatio(float height); // 0x00fbd8b0
+    __declspec(noinline) float HeightToRatio(float height);   // 0x00fbd8b0
     __declspec(noinline) float10 RatioToHeight(float ratio);  // 0x00fbd9d0
-    float10 CurrentRatio();                                 // 0x00fbda80
+    float CurrentRatio();                                   // 0x00fbda80
     void ApplyHeightRatio(float ratio);                     // 0x00fbdaa0
     void ResetRenderState();                                // 0x00fbdb10
     void UpdateEffects();                                   // 0x00fbdc60
@@ -1163,7 +1199,7 @@ struct TerrainStateMgrLayout {
     void RebuildColorRamp();                                // 0x00fbee30
     void SetColorRampPoints(OwnedFloatVector values, OwnedVector3Vector points); // 0x00fbf1c0
     FloatVector* GetRampScalars(FloatVector* out);          // 0x00fbf3d0
-    Vector3Vector* GetRampColors(Vector3Vector* out, char build); // 0x00fbf430
+    RampVector GetRampColors(bool transformed);             // 0x00fbf430
     void Reset(bool updateNow);                             // 0x00fc04b0
 
     void SetTemperature(float t);                           // 0x00fbcc20
@@ -2008,6 +2044,25 @@ void cTerrainStateMgr_00fbc130::UpdateLightColors(float t, bool flag)
     m4f8 = scale;
 }
 
+// The effect the factory hands back (slot +0x08 starts it), the two-word effect id and the factory call that
+// takes the id by value, as retail pushes it.
+struct IEffectRun_s00fb_cc20 {
+    virtual void v00();
+    virtual void Release();                 // +0x04
+    virtual void Start(int arg);            // +0x08
+    virtual void Stop(int arg);             // +0x0c
+};
+struct EffectId_s00fb_cc20 {
+    unsigned int instance;
+    int group;
+    EffectId_s00fb_cc20() {}
+    EffectId_s00fb_cc20(unsigned int i, int g) : instance(i), group(g) {}
+};
+struct IEffectFactory_s00fb_cc20 {
+    virtual void v00();
+    virtual void v04();
+    virtual bool Create(EffectId_s00fb_cc20 id, IEffect_00fbc130** out);   // +0x08
+};
 // @ 0x00fbcc20
 void cTerrainStateMgr_00fbc130::SetTemperature(float temp)
 {
@@ -2023,38 +2078,45 @@ void cTerrainStateMgr_00fbc130::SetTemperature(float temp)
     else
         *(float*)((char*)m348 + 0x1c) = *(float*)&m1ec;
 
-    int newType = GetTerraformPlanetType_00fbcc20(v);
+    int newType = GetTerraformPlanetType_00fbcc20(m030);
     if (newType != oldType) {
-        unsigned int key;
-        bool hasKey = false;
+        bool found = true;
+        EffectId_s00fb_cc20 id;
         if ((newType & 2) && (oldType & 2)) {
-            key = 0x9c1ed904u;
-            if (!(newType & 1))
-                key = 0xf3439d25u;
-            hasKey = true;
-        } else if ((newType & 4) && (oldType & 4)) {
-            key = 0xfaa5e99du;
-            if (!(newType & 1))
-                key = 0x71909b82u;
-            hasKey = true;
-        }
-        if (hasKey) {
-            if (m5fc) {
-                m5fc->SetActive(0);
-                if (m5fc) {
-                    IEffect_00fbc130* p = m5fc;
-                    m5fc = 0;
-                    p->Release();
-                }
+            if (newType & 1) {
+                id.instance = 0x9c1ed904u;
+                id.group = 0;
+            } else {
+                id.instance = 0xf3439d25u;
+                id.group = 0;
             }
+        } else if ((newType & 4) && (oldType & 4)) {
+            id.group = 0;
+            id.instance = 0xfaa5e99du;
+            if (!(newType & 1))
+                id.instance = 0x71909b82u;
+        } else {
+            found = false;
+        }
+        if (found) {
+        if (m5fc) {
+            m5fc->SetActive(0);
+            if (m5fc) {
+                IEffect_00fbc130* p = m5fc;
+                m5fc = 0;
+                p->Release();
+            }
+        }
+        {
             IEffect_00fbc130* e = SP::EffectsManager_00fbcc20()->GetEffect(0x3fbae24);
             if (m5fc) {
                 IEffect_00fbc130* p = m5fc;
                 m5fc = 0;
                 p->Release();
             }
-            if (e->Activate(key, 0, &m5fc))
-                ((void(__thiscall*)(IEffect_00fbc130*, int))((void**)*(void**)m5fc)[2])(m5fc, 0);
+            if (((IEffectFactory_s00fb_cc20*)e)->Create(id, &m5fc))
+                ((IEffectRun_s00fb_cc20*)m5fc)->Start(0);
+        }
         }
     }
     ((void(__thiscall*)(void*, int))(*(void***)mpTerrainSphere)[0x48 / 4])(mpTerrainSphere, 2);
@@ -2347,26 +2409,24 @@ void TerrainStateMgrLayout::SetRampEnabled(bool enabled)
 }
 
 // @ 0x00fbd6e0
-void TerrainStateMgrLayout::SetPointA(float x, float y, float z)
+void TerrainStateMgrLayout::SetPointA(RampPoint p)
 {
-    Vec3 v;
-    TransformRampColor(&v, x, y, z, mStateParms.mOutputParms.mRampWeights[1], mStateParms.mOutputParms.mRampWeights[7]);
-    if ((mStateParms.mOutputParms.mPtA.x != v.x || mStateParms.mOutputParms.mPtA.y != v.y || mStateParms.mOutputParms.mPtA.z != v.z) &&
+    p = TransformRampPoint(p, mStateParms.mOutputParms.mRampWeights[1], mStateParms.mOutputParms.mRampWeights[7]);
+    if ((mStateParms.mOutputParms.mPtA.x != p.x || mStateParms.mOutputParms.mPtA.y != p.y || mStateParms.mOutputParms.mPtA.z != p.z) &&
         mStateParms.mOutputParms.mRampEnabled) {
-        mStateParms.mOutputParms.mPtA = v;
+        mStateParms.mOutputParms.mPtA = p;
         ExportRampTexture();
         mpTerrainSphere->DirtyEx();
     }
 }
 
 // @ 0x00fbd7b0
-void TerrainStateMgrLayout::SetPointB(float x, float y, float z)
+void TerrainStateMgrLayout::SetPointB(RampPoint p)
 {
-    Vec3 v;
-    TransformRampColor(&v, x, y, z, mStateParms.mOutputParms.mRampWeights[2], mStateParms.mOutputParms.mRampWeights[8]);
-    if ((mStateParms.mOutputParms.mPtB.x != v.x || mStateParms.mOutputParms.mPtB.y != v.y || mStateParms.mOutputParms.mPtB.z != v.z) &&
+    p = TransformRampPoint(p, mStateParms.mOutputParms.mRampWeights[2], mStateParms.mOutputParms.mRampWeights[8]);
+    if ((mStateParms.mOutputParms.mPtB.x != p.x || mStateParms.mOutputParms.mPtB.y != p.y || mStateParms.mOutputParms.mPtB.z != p.z) &&
         mStateParms.mOutputParms.mRampEnabled) {
-        mStateParms.mOutputParms.mPtB = v;
+        mStateParms.mOutputParms.mPtB = p;
         ExportRampTexture();
         mpTerrainSphere->DirtyEx();
     }
@@ -2382,46 +2442,44 @@ void TerrainStateMgrLayout::SetExtent(float u, float v)
 }
 
 // @ 0x00fbd8b0
-float10 TerrainStateMgrLayout::HeightToRatio(float height)
+float TerrainStateMgrLayout::HeightToRatio(float height)
 {
     if (!mHistogramValid)
         BuildHeightHistogram();
     int lo = 0;
     int hi = 100;
     int i;
-    float h;
     do {
         i = (lo + hi) / 2;
-        h = mHeights[i];
-        if (!(height > h)) {
-            if (h <= height)
-                break;
-            hi = i - 1;
-        } else {
+        float h = mHeights[i];
+        if (height > h)
             lo = i + 1;
-        }
+        else if (h > height)
+            hi = i - 1;
+        else
+            break;
     } while (lo <= hi);
     if (i < 100) {
-        h = mHeights[i];
-        if (h < height) {
+        if (mHeights[i] < height) {
+            float cur = mHeights[i];
             float upper = mHeights[i + 1];
-            if (h < upper) {
-                float10 t = ((float10)height - (float10)h) / ((float10)upper - (float10)h);
-                return (((float10)1 - t) * (float10)i + (float10)(i + 1) * t) * kFloatHundredth;
+            if (cur < upper) {
+                float t = (height - cur) / (upper - cur);
+                return ((1.0f - t) * i + (i + 1) * t) * kFloatHundredth;
             }
         }
     }
     if (i > 0) {
-        h = mHeights[i];
-        if (height < h) {
+        if (height < mHeights[i]) {
             float lower = mHeights[i - 1];
-            if (lower < h) {
-                float10 t = ((float10)height - (float10)lower) / ((float10)h - (float10)lower);
-                return (((float10)1 - t) * (float10)(i - 1) + (float10)i * t) * kFloatHundredth;
+            float cur = mHeights[i];
+            if (lower < cur) {
+                float t = (height - lower) / (cur - lower);
+                return ((1.0f - t) * (i - 1) + i * t) * kFloatHundredth;
             }
         }
     }
-    return (float10)i * kFloatHundredth;
+    return i * kFloatHundredth;
 }
 
 // @ 0x00fbd9d0
@@ -2440,11 +2498,11 @@ float10 TerrainStateMgrLayout::RatioToHeight(float ratio)
 }
 
 // @ 0x00fbda80
-float10 TerrainStateMgrLayout::CurrentRatio()
+float TerrainStateMgrLayout::CurrentRatio()
 {
     if (mHistogramValid)
         return HeightToRatio(mStateParms.mPlanetaryParms.mWaterHeight);
-    return (float10)0.0f;
+    return 0.0f;
 }
 
 // @ 0x00fbdaa0
@@ -2477,38 +2535,31 @@ void TerrainStateMgrLayout::ResetRenderState()
 void TerrainStateMgrLayout::UpdateEffects()
 {
     IEffectsManager* fx = SP::EffectsManager();
-    EA::Swarm::cGlobalParams* target = fx->GetGlobalParams();
-    target->mSunDirection = mStateParms.mPlanetaryParms.mSunDir;
+    fx->GetGlobalParams()->mSunDirection = mStateParms.mPlanetaryParms.mSunDir;
 
-    float ratio = 0.0f;
-    int near = 0;
-    if (mHistogramValid) {
-        ratio = HeightToRatio(mStateParms.mPlanetaryParms.mWaterHeight);
-        if (ratio > 0.05f)
-            near = 1;
-    }
-    fx->SetFlag(5, near);
+    if (CurrentRatio() > 0.05f)
+        fx->SetFlag(5, true);
+    else
+        fx->SetFlag(5, false);
 
     float view = 1.0f - mStateParms.mPlanetaryParms.mTimeOfDay;
-    int level;
     if (mStateParms.mPlanetaryParms.mLightRange[0].y > view) {
-        fx->SetFlag(0xd, 1);
-        fx->SetFlag(0xe, 0);
-        level = 0;
+        fx->SetFlag(0xd, true);
+        fx->SetFlag(0xe, false);
+        fx->SetFlag(0xf, false);
     } else if (mStateParms.mPlanetaryParms.mLightRange[1].y > view) {
-        fx->SetFlag(0xd, 0);
-        fx->SetFlag(0xe, 1);
-        level = 0;
+        fx->SetFlag(0xd, false);
+        fx->SetFlag(0xe, true);
+        fx->SetFlag(0xf, false);
     } else {
-        fx->SetFlag(0xd, 0);
-        fx->SetFlag(0xe, 0);
-        level = 1;
+        fx->SetFlag(0xd, false);
+        fx->SetFlag(0xe, false);
+        fx->SetFlag(0xf, true);
     }
-    fx->SetFlag(0xf, level);
 
-    float10 scatter = TerraScatter(&mRenderState.w168);
-    int on = (scatter < 21600.0f || ratio > 64800.0f) ? 1 : 0;
-    fx->SetFlag(0x15, on);
+    // Both limits test this one value (retail stores it once and compares it with 21600 and 64800).
+    float t = (float)TerraScatter(&mRenderState.w168);
+    fx->SetFlag(0x15, t < 21600.0f || t > 64800.0f);
 }
 
 // @ 0x00fbddb0
@@ -2905,27 +2956,16 @@ FloatVector* TerrainStateMgrLayout::GetRampScalars(FloatVector* out)
 }
 
 // @ 0x00fbf430
-Vector3Vector* TerrainStateMgrLayout::GetRampColors(Vector3Vector* out, char build)
+RampVector TerrainStateMgrLayout::GetRampColors(bool transformed)
 {
-    if (!build) {
-        *out = mStateParms.mOutputParms.mRampColors;
-        return out;
+    if (transformed) {
+        RampVector result;
+        for (int i = 0; i < (*(RampVector*)&mStateParms.mOutputParms.mRampColors).size(); ++i)
+            result.push_back(InverseTransformRampPoint((*(RampVector*)&mStateParms.mOutputParms.mRampColors)[i], mStateParms.mOutputParms.mRampWeights[5],
+                                                       mStateParms.mOutputParms.mRampWeights[11], transformed));
+        return result;
     }
-    Vector3Vector tmp;
-    tmp.mpBegin = 0;
-    tmp.mpEnd = 0;
-    tmp.mpCapacity = 0;
-    for (int i = 0; i < (int)((char*)mStateParms.mOutputParms.mRampColors.mpEnd -
-                              (char*)mStateParms.mOutputParms.mRampColors.mpBegin) / 0xc; ++i) {
-        Vec3* v = &mStateParms.mOutputParms.mRampColors.mpBegin[i];
-        Vec3 sample;
-        Vec3* p = InverseTransformRampColor(&sample, v->x, v->y, v->z,
-                                            mStateParms.mOutputParms.mRampWeights[5],
-                                            mStateParms.mOutputParms.mRampWeights[11]);
-        tmp.DoInsertValue(tmp.mpEnd, p);
-    }
-    *out = tmp;
-    return out;
+    return (*(RampVector*)&mStateParms.mOutputParms.mRampColors);
 }
 
 // Slice-shaped stand-ins for 0x00fc03c0: the retail deep copy treats the 0x2ec block

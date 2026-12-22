@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPWalkAroundInputStrategy.cpp  ??0cWalkAroundInputStrategy_s0107_b260@@QAE@XZ  0107c0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWalkAroundInputStrategy.cpp  ??1cWalkAroundInputStrategy_s0107_b260@@UAE@XZ  0107c160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWalkAroundInputStrategy.cpp  ?HandleMessage@cWalkAroundInputStrategy_s0107_b260@@QAE_NIPAVcToolsEvent@@@Z  0107bf40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -17,18 +17,17 @@ struct ShaderRecord13 {                     // header of one shader-data record 
     unsigned short mPad;                    // +0x06
 };
 extern "C" ShaderStackEntry13 g_shaderStack[];      // 0x016312f0
-int g_1632bf0 = 0;                       // 0x01632bf0
-extern void* g_16f65a8[];                   // 0x016f65a8
+int g_shaderDataStackTop = 0;                       // 0x01632bf0
+extern void* g_shaderDataValues[];                   // 0x016f65a8
 
 static __forceinline bool SameKey(const unsigned short& a, const unsigned short& b) { return a == b; }
 // @ 0x00777b50
 namespace SP {
 void SetShaderData(rw::graphics::EmbeddedState * a)
 {
-    int top = g_1632bf0;
-    if (top <= 0)
+    if (g_shaderDataStackTop <= 0)
         return;
-    unsigned int flags = *reinterpret_cast<unsigned int*>(reinterpret_cast<char*>(a) + 8);
+    unsigned int flags = a->m_softStateDirty;
     if (!(flags & 8))
         return;
     unsigned char* p = reinterpret_cast<unsigned char*>((reinterpret_cast<unsigned int>(a) + 0x2b) & 0xfffffff0u);
@@ -43,10 +42,9 @@ void SetShaderData(rw::graphics::EmbeddedState * a)
             p += rec->mSize + rec->mOffset;
         else
             p += 4;
-        g_shaderStack[top].mKey = rec->mKey;
-        g_shaderStack[top].mValue = g_16f65a8[rec->mKey];
-        ++top;
-        g_1632bf0 = top;
+        g_shaderStack[g_shaderDataStackTop].mKey = rec->mKey;
+        g_shaderStack[g_shaderDataStackTop].mValue = g_shaderDataValues[rec->mKey];
+        ++g_shaderDataStackTop;
         rec = reinterpret_cast<ShaderRecord13*>(p);
         p += 8;
     }

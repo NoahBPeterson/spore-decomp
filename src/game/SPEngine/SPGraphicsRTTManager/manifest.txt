@@ -23,3 +23,4 @@
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Insert@BigVec@@QAEXPAUBigRec3c@@0@Z  0076edf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ??0Config_0076e670@@QAE@ABU0@@Z  0076e670  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Shutdown@cRTTManager@@QAE_NXZ  0076f210  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?RegisterCaptureJob@@YGXPAX@Z  0076dee0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include

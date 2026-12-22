@@ -33,10 +33,70 @@ struct C_803020 {
   char data[0x50];
   C_803020* Ctor();
 };
-struct CheatCtx { char pad[0x12]; uint8_t f11; };
-struct Cmd {
-  char data[0x40];
-  void Handle(int cmd, void* ctx);
+struct DragEvent;
+typedef void (*DragCallbackFn)(void*, DragEvent*);
+struct DragCallback {
+  void* mpField0;       // +0x00
+  void* mpRef;          // +0x04
+  DragCallbackFn fn;    // +0x08
+  void* ctx;            // +0x0c
+  bool b10;             // +0x10
+  bool active;          // +0x11
+};
+struct DragEvent {
+  uint32_t type;        // +0x00
+  float x;              // +0x04
+  float y;              // +0x08
+  int id;               // +0x0c
+  DragCallback* cb;     // +0x10
+  uint32_t z0;          // +0x14
+  uint32_t cursor;      // +0x18
+  void* p;              // +0x1c
+};
+struct CursorWindow {
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual void v3();
+  virtual void v4();
+  virtual void v5();
+  virtual void v6();
+  virtual void v7();
+  virtual void v8();
+  virtual uint32_t GetCursor();
+  virtual void v10();
+  virtual void v11();
+  virtual void v12();
+  virtual void v13();
+  virtual void v14();
+  virtual void v15();
+  virtual void v16();
+  virtual void v17();
+  virtual void v18();
+  virtual void v19();
+  virtual void v20();
+  virtual void v21();
+  virtual void v22();
+  virtual void v23();
+  virtual void v24();
+  virtual void v25();
+  virtual void v26();
+  virtual void v27();
+  virtual void v28();
+  virtual void v29();
+  virtual void SetCursor(uint32_t cursor);
+};
+struct DragDropCaptureWin {
+  void** vtable;        // +0x00
+  DragCallback a;       // +0x04
+  DragCallback b;       // +0x18
+  float x;              // +0x2c
+  float y;              // +0x30
+  int id;               // +0x34
+  CursorWindow* win;    // +0x38
+  void* p;              // +0x3c
+  void Transition(int ev, DragCallback* cb);
+  int OnEvent(int a, int b);   // 0x008042f0
 };
 // ---- items of slice s00802a30 end
 
@@ -84,7 +144,6 @@ int cSPUIDebugConsole_DoMessage(void* self, void* msg, void* data)
 }
 
 // ---- items of slice s00803710 begin
-struct DragDropCaptureWin { int OnEvent(int a, int b); }; // 0x008042f0
 // ---- items of slice s00803710 end
 
 // @ 0x00803710
@@ -110,29 +169,47 @@ void __cdecl f_803750(void* a, void* b)
 }
 
 // @ 0x00803790
-void Cmd::Handle(int cmd, void* ctx)
+void DragDropCaptureWin::Transition(int ev, DragCallback* cb)
 {
-  char* p = (char*)this;
-  CheatCtx* c = (CheatCtx*)ctx;
-  uint32_t key = (uint32_t)cmd + 0xf841dbbc;
-  if (key > 3)
-    return;
-  switch (key) {
-    case 0:
-      if (c->f11)
+  DragEvent e;
+  e.type = ev;
+  e.p = p;
+  e.z0 = 0;
+  e.cursor = 0;
+  e.cb = &a;
+  e.x = x;
+  e.y = y;
+  e.id = id;
+  switch (ev) {
+    case 0x7be2445:
+      if (!cb->active) {
+        Transition(0x7be2444, cb);
+        if (!cb->active)
+          return;
+      }
+      cb->fn(cb->ctx, &e);
+      if (e.cursor != win->GetCursor())
+        win->SetCursor(e.cursor);
+      return;
+    case 0x7be2444:
+      if (cb->active)
         return;
-      c->f11 = 1;
-      break;
-    case 1:
-      break;
-    case 2:
-      if (c->f11)
-        c->f11 = 0;
-      break;
-    case 3:
-      break;
+      cb->fn(cb->ctx, &e);
+      cb->active = true;
+      if (e.cursor != win->GetCursor())
+        win->SetCursor(e.cursor);
+      return;
+    case 0x7be2446:
+      if (cb->active) {
+        cb->fn(cb->ctx, &e);
+        cb->active = false;
+      }
+      return;
+    case 0x7be2447:
+      if (cb->active)
+        cb->fn(cb->ctx, &e);
+      return;
   }
-  (void)p;
 }
 
 // ---- items of slice s00803b70 begin (lifted vtable/binding helpers) ----

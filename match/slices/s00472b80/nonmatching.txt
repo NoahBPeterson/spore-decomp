@@ -1,1 +1,0 @@
-00472b80 859 complete source; flags /Od /Ob1 /MD /Gy /TP /Oi. The extra /Oi is required: retail lowers float sqrt to the x87 _CIsqrt import, while /Od without /Oi inlines sqrt and produces a different import trace. Equiv PASS 600 valid, 100% coverage; residual diff is the /Od temp/slot and branch store order. flags /Od /Ob1 /MD /Gy /TP /Oi

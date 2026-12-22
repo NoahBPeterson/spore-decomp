@@ -344,13 +344,12 @@ void Mp3Player_tick(Mp3Player* self)
         FUN_0113fca0(&self->m34);
         self->mField9b = 0x10;
         self->m34.b5 = 0x7f;
-        Mp3Format* f = self->mpFormat;
-        self->m24.f0 = (uint8_t)RwFloat2Int(f->f0 * 127.0f);
-        self->m24.w8 = (int16_t)RwFloat2Int(f->f1 * 4096.0f);
-        self->m24.f3 = (uint8_t)RwFloat2Int(f->f2 * 127.0f);
-        self->m24.wc = (int16_t)RwFloat2Int(f->f4);
-        self->m24.we = (int16_t)RwFloat2Int(f->f5);
-        self->m24.f4 = (uint8_t)RwFloat2Int(f->p3[0] * 127.0f);
+        self->m24.f0 = (uint8_t)SseRoundToInt(self->mpFormat->f0 * 127.0f);
+        self->m24.w8 = (int16_t)SseRoundToInt(self->mpFormat->f1 * 4096.0f);
+        self->m24.f3 = (uint8_t)SseRoundToInt(self->mpFormat->f2 * 127.0f);
+        self->m24.wc = (int16_t)SseRoundToInt(self->mpFormat->f4);
+        self->m24.we = (int16_t)SseRoundToInt(self->mpFormat->f5);
+        self->m24.f4 = (uint8_t)SseRoundToInt(self->mpFormat->p3[0] * 127.0f);
         self->mStartHandle = -1;
         return;
     }

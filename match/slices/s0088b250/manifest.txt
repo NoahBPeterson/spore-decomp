@@ -10,3 +10,4 @@ slices/s0088b250/s0088b250.cpp  ?Release@Font@RT@@QAEHXZ  0088b580  /O2 /MD /GS-
 slices/s0088b250/s0088b250.cpp  ??0Font@RT@@QAE@PAX@Z  0088b5b0  /O2 /MD /GS- /GR- /TP /Iscratch_s0088b250_inc
 slices/s0088b250/s0088b250.cpp  ??_GFont@RT@@UAEPAXI@Z  0088b600  /O2 /MD /GS- /GR- /TP /Iscratch_s0088b250_inc
 slices/s0088b250/s0088b250.cpp  ?SetupSupportedScriptSet@Font@RT@@QAEXXZ  0088b640  /O2 /MD /GS- /GR- /TP /Iscratch_s0088b250_inc
+slices/s0088b250/s0088b250.cpp  ?GetFontDescriptionScore@FontServer@RT@@QAEHABUFontDescription@2@ABUTextStyle@2@@Z  0088b9e0  /O2 /MD /GS- /GR- /TP /arch:SSE /fp:fast /Iscratch_s0088b250_inc

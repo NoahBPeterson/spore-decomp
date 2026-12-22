@@ -1,1 +1,2 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s00479830/s00479830.cpp  ?DoInsertValues@PairVector_s0047_9c80@@QAEXPAUPair_s0047_9c80@@IABU2@@Z  00479c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast

@@ -517,7 +517,7 @@ struct Brush_s00fe_8630 {
     char __thiscall ReadBrush(void* stream);   // 0x00fe8880
     void __thiscall DeriveFields();            // 0x00fe8450
 };
-int f8380(float* value, const Brush_s00fe_8630* p, float p1, float p2);   // 0x00fe8380
+static bool f8380(float* value, const Brush* p, float p1, float p2);   // 0x00fe8380
 struct VarListSerializer {               // 0x00a14 bytes
     char mData[0xa14];
     void __thiscall ctor(void* owner, int id, int tag);   // 0x00692f90
@@ -1370,44 +1370,47 @@ char CBr::f7e60(unsigned p2, void** msg)
 }
 
 // @ 0x00fe8260
-float f8260(const Brush* p, float p1, float p2, float p3)
+static NOINLINE float f8260(const Brush* p, float p1, float p2, float p3)
 {
-    float sa = sinf(p1);
-    float ca = cosf(p1);
     float sb = sinf(p2);
     float cb = cosf(p2);
+    float sa = sinf(p1);
+    float ca = cosf(p1);
 
-    float t1 = sqrtf((DAT_01485720 - p->f3c) /
-                     (DAT_01485720 - (p->f3c * cb) * cb)) * p->f24;
+    float t1 = sqrtf((1.0f - p->f3c) /
+                     (1.0f - (p->f3c * cb) * cb)) * p->f24;
     float x1 = t1 * sb;
-    float t2 = sqrtf((DAT_01485720 - p->f3c) /
-                     (DAT_01485720 - (p->f3c * ca) * ca)) * p->f24;
+    float t2 = sqrtf((1.0f - p->f3c) /
+                     (1.0f - (p->f3c * ca) * ca)) * p->f24;
     float x2 = t2 * sa;
 
     float d = (t2 * ca) * x1 - (t1 * cb) * x2;
 
     float a = ((p->f28 - p->f30) * (ca * sa - cb * sb) +
                (p->f28 + p->f30) * (p1 - p2)) * DAT_013eb8a0;
-    float b = ((x2 - x1) * p->f34 + d) * DAT_01471064;
+    float b = (x2 - x1) * p->f34 + d;
 
-    return (fabsf(a) - fabsf(d) * DAT_01471064) + fabsf(b) -
+    return (fabsf(a) - fabsf(d) * DAT_01471064) + fabsf(b) * DAT_01471064 -
            (p->f40 / p->f20) * fabsf(p3);
 }
 
 // @ 0x00fe8380
-int f8380(float* value, const Brush* p, float p1, float p2)
+static NOINLINE bool f8380(float* value, const Brush* p, float p1, float p2)
 {
+    float eps = 0.001f;
     for (int i = 0; i < 10; i++) {
-        float delta = (p2 < 0.0f) ? DAT_013ef56c : DAT_013f9428;
+        float delta = eps;
+        if (p2 < 0.0f)
+            delta = DAT_013ef56c;
         float v = *value;
         float f1 = f8260(p, v, p1, p2);
         float f2 = f8260(p, v + delta, p1, p2);
         float step = f1 / ((f2 - f1) / delta);
         *value = v - step;
-        if (fabsf(step) < DAT_013f89bc)
-            return 1;
+        if (fabsf(step) < 1e-05f)
+            return true;
     }
-    return 0;
+    return false;
 }
 
 // @ 0x00fe8450
@@ -1504,7 +1507,7 @@ float* Brush_f8780(float* out, const float* src, const float* add, Brush_s00fe_8
     diff[1] = src[1] - add[1];
     diff[2] = src[2] - add[2];
     float t = Brush_f8630(self, diff);
-    if (f8380(&t, self, angle, 0)) {
+    if (f8380(&t, (const Brush*)self, angle, 0)) {
         float tmp[3];
         Brush_f86d0(self, t, tmp);
         out[0] = tmp[0] + add[0];

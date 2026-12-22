@@ -50,6 +50,7 @@ struct CellVector {
     void  DoInsertValue(Cell* pos, const Cell& value);  // 0x00d73100 (thiscall, ret 8)
 
     void clear() { erase(mpBegin, mpEnd); }
+    bool empty() const { return mpEnd == mpBegin; }
     Cell& push_back()
     {
         if (mpEnd < mpCapacity) {
@@ -77,7 +78,7 @@ class cPlanetModel { public:
     int      GetContinent(Vector3* pos);                                // 0x00b88590 (thiscall, ret 4)
     bool     GetSurfaceFrame(Vector3* pos, float radius, Vector3* out); // 0x00b88f60 (thiscall, ret 0xc)
     bool     RayCast(Vector3* pos, float step, Vector3* out,
-                     float a, float b, float c);                        // 0x00b88770 (thiscall, ret 0x18)
+                     float a, bool b, unsigned c);                        // 0x00b88770 (thiscall, ret 0x18)
 };
 cPlanetModel* PlanetModel();                                            // 0x00b3d350
 
@@ -92,6 +93,49 @@ struct cSurfaceSampler {
     char pad00[0x40];
     CellVector mCells;                                  // +0x40
 };
+
+struct CopyT : Vector3 {
+    CopyT() {}
+    CopyT(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+};
+struct VecT : Vector3 {
+    VecT() {}
+    VecT(float a, float b, float c) { x = a; y = b; z = c; }
+};
+static __forceinline VecT Sub(const Vector3& a, const Vector3& b)
+{
+    return VecT(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline VecT Mul(const Vector3& v, float s)
+{
+    return VecT(v.x * s, v.y * s, v.z * s);
+}
+static __forceinline VecT Neg(const Vector3& v)
+{
+    return VecT(-v.x, -v.y, -v.z);
+}
+static __forceinline float LengthSq(const Vector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.y * v.y;
+    sum += v.z * v.z;
+    return sum;
+}
+
+static __forceinline float LengthSqXZY(const Vector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sum;
+}
+static __forceinline float LengthSqZYX(const Vector3& v)
+{
+    float sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sum;
+}
 
 // @ 0x00d73350
 void PlaceSurfaceSamples(int continent, cSurfaceSampler* obj, Vector3* dir, float radius, float spacing)
@@ -513,9 +557,7 @@ public:
     float    mEatingBoost;         // +0xa4
     float    mFoodEaten;           // +0xa8
     float    mFishIdleMin;         // +0xac
-    float    mFishIdleVar;         // +0xb0
-    float    mFishPerSecond;       // +0xb4
-    float    mFoodPerFish;         // +0xb8
+    Vector3  mFishIdle;            // +0xb0  (fish idle var, fish per second, food per fish)
     void*    mpTribe;              // +0xbc  AutoRefCount<cTribe>
     uint64_t mLastTime;            // +0xc0
     Vector3  mClosestLand;         // +0xc8
@@ -559,12 +601,15 @@ SP::cAgentInfo* SP::cAgentInfoMap::FindOrAdd(uint32_t* pKey)
 
 // ---- behaviour method bodies ----------------------------------------------------------------
 
-extern float DAT_0169eee0;    // 0x0169eee0  fish idle value A
-extern float DAT_0169eee4;    // 0x0169eee4  fish idle value B
-extern float DAT_0169eee8;    // 0x0169eee8  fish idle value C
+extern Vector3 DAT_0169eee0;  // 0x0169eee0  default fish idle values (3 floats)
 extern int   DAT_0158128c;    // 0x0158128c  game-bundle owner used by GetPropertyT
 extern float DAT_013ec5b4;    // 0x013ec5b4  closest-hot-spot test distance
 extern float DAT_01473c70;    // 0x01473c70  fish-location radius (10.0f)
+
+static __forceinline const float& MaxOf(const float& a, const float& b)
+{
+    return a < b ? b : a;
+}
 
 // @ 0x00d739c0
 void SP::cTribeGameBehaviorFish::PreAction_A()
@@ -577,16 +622,16 @@ void SP::cTribeGameBehaviorFish::PreAction_A()
             mbStartedToFish = ((cLocoStub*)((char*)citizen + 0xc0))->Slot58();
             cTribe* tribe = citizen->GetTribe();
 
-            mFishIdleVar   = DAT_0169eee0;
-            mFishPerSecond = DAT_0169eee4;
-            mFoodPerFish   = DAT_0169eee8;
+            mFishIdle = DAT_0169eee0;
 
-            void* slot = 0;
+            void* slot;
             if (mTargetIndex != 0x3fffffff) {
-                void* block = mTargetBlocks[mTargetIndex >> 7];
-                slot = *(void**)((char*)block + (mTargetIndex & 0x7f) * 8 + 4);
-                if (slot != 0)
-                    slot = ((cTargetSlot*)slot)->Find(0xe69e1e);
+                const uint32_t& index = mTargetIndex;
+                void* block = mTargetBlocks[index >> 7];
+                void* entry = *(void**)((char*)block + (index & 0x7f) * 8 + 4);
+                slot = entry ? ((cTargetSlot*)entry)->Find(0xe69e1e) : 0;
+            } else {
+                slot = 0;
             }
 
             Vector3* spotPos = (Vector3*)((char*)slot + 0x24);
@@ -596,18 +641,13 @@ void SP::cTribeGameBehaviorFish::PreAction_A()
             float fishRadius  = GetPropertyT_float(DAT_0158128c, (int)0xe87e0b26u, 100.0f);
             float fishSpacing = GetPropertyT_float(DAT_0158128c, (int)0xb8ff9702u, 3.0f);
 
-            if ((uint32_t)mLastTime != 0xffffffffu) {
+            if (mLastTime != 0xffffffffffffffffull) {
                 Vector3 hit;
-                float step = fishRadius >= 15.0f ? fishRadius : 15.0f;
-                if (planet->RayCast(spotPos, step, &hit, 0.5f, 0.0f, 0.0f)) {
-                    mFishIdleVar   = hit.x;
-                    mFishPerSecond = hit.y;
-                    mFoodPerFish   = hit.z;
+                if (planet->RayCast(spotPos, MaxOf(fishRadius, 15.0f), &hit, 0.5f, false, 0)) {
+                    mFishIdle = hit;
 
-                    Vector3* leaderPos = tribe->mLeader.At0x2c();
-                    int continent = PlanetModel()->GetContinent(leaderPos);
-                    cSurfaceSampler* sampler = SamplerFromPos((uint32_t)mLastTime);
-                    PlaceSurfaceSamples(continent, sampler, &hit, fishRadius, fishSpacing);
+                    int continent = PlanetModel()->GetContinent(tribe->mLeader.At0x2c());
+                    PlaceSurfaceSamples(continent, SamplerFromPos((uint32_t)mLastTime), &mFishIdle, fishRadius, fishSpacing);
                 }
             }
 

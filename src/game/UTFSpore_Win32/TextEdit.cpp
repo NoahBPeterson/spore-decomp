@@ -1594,25 +1594,28 @@ unsigned EA::UTFWinControls::WinTextEdit::FindWordStartPrev(unsigned pos)
 unsigned EA::UTFWinControls::WinTextEdit::FindNonWordEnd(unsigned pos)
 {
     bool was = false;
-    const wchar_t* p = &mText.mpBegin[pos];
-    for (; p < mText.mpEnd; pos++, p++) {
-        bool w = iswctype(*p, 8) != 0;
+    unsigned n = TextLength();
+    for (; pos < n; pos++) {
+        const wchar_t& ch = mText.mpBegin[pos];
+        bool w = iswctype(ch, 8) != 0;
         if (w && !was)
             break;
         was = w;
     }
-    const wchar_t* text = mText.mpBegin;
-    if (pos >= TextLength())
-        return TextLength();
-    EA::Text::TextRun run;
-    run.text = text;
-    run.length = GetTextLength();
-    EA::Text::CharBreakIter it;
-    it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
-    it.mBreakState = 0;
-    it.SetPosition(pos);
-    it.GetNextCharBreak();
-    return it.GetPrevCharBreak();
+    if (pos < n) {
+        EA::Text::TextRun run;
+        const wchar_t* text = mText.mpBegin;
+        uint32_t len = GetTextLength();
+        run.text = text;
+        run.length = len;
+        EA::Text::CharBreakIter it;
+        it.SetTextRunArray(&run, 1, 0, 0, 0xffffffffu);
+        it.mBreakState = 0;
+        it.SetPosition(pos);
+        it.GetNextCharBreak();
+        return it.GetPrevCharBreak();
+    }
+    return n;
 }
 
 // @ 0x0098a730

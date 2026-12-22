@@ -51,6 +51,8 @@ extern const float kFloatMax;  // 0x014612d8 = FLT_MAX
 #include "hkThreadMemory.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "SP/cObstacleManager.h"
+#include "EA/ArgScript/cArguments.h"
+#include "EA/Variant.h"
 typedef ObstacleMultimap::InsertResult InsertResult;
 void FUN_00b4e1d0(char*, char*);  // 0x00b4e1d0
 namespace SP { class cIModelWorld; }
@@ -7307,8 +7309,7 @@ extern "C" void* memcpy_11e0744(void*, const void*, unsigned);
 extern "C" void* FUN_91ba90(void*, void*, const char*);
 extern "C" void* GetSetting9_401090(void);
 extern "C" void* ConvertToString8_93c570(void*, void*);
-extern "C" int   IsModifierKeyDown_8d2fb0(int);
-extern "C" void* g_appProps_15fd918;
+extern "C" bool  IsModifierKeyDown_8d2fb0(int);
 extern "C" float g_1686b00, g_1686b04, g_1686b08;
 int   __fastcall MainArguments_838020(void*, void*, int*, int, int);
 void* __fastcall Args_OptionArguments_838330(void*, void*, const char*, int);
@@ -7318,9 +7319,6 @@ void  __fastcall SetEdgeDistance_b0f930(void*, void*, float*);
 void  __fastcall MoveCamera_b148c0(void*, void*, float, float, float, float);
 void  __fastcall FUN_bc7ac0(void*, void*, unsigned);
 void* __fastcall FUN_b5d1b0(void*, void*, unsigned);
-bool  __fastcall Variant_Construct_93dd80(void*, void*, unsigned short, unsigned short,
-                                           const void*, unsigned, unsigned);
-void  __fastcall Variant_Destruct_93db80(void*, void*, int);
 void  __fastcall eastlAssign_454cb0(void*, void*, const char*, const char*);
 bool  __fastcall GetEditorName_5805e0(void*, void*, void*);
 void  __fastcall SetAvatarSpecies_4df310(void*, void*, void*);
@@ -7610,7 +7608,6 @@ void cGonzagoMode::FUN_00b5db90()
 
 struct EastlString8_b5d2c0  { char* begin; char* end; char* cap; };
 struct EastlString16_b5dbb0 { unsigned short* begin; unsigned short* end; unsigned short* cap; };
-struct EAVariant_b5d2c0     { char raw[0x14]; };
 
 // @ 0x00b5d130
 struct cGameTimeManager_b5d130 { unsigned GetTicks(unsigned t); };              // 0x00b31c60
@@ -7883,74 +7880,141 @@ void __fastcall FUN_00b5d220(void* self, void* dummy, unsigned n)
     *(int*)((char*)self + 8) = (int)n;
 }
 
-// @ 0x00b5d2c0
-void __fastcall FUN_00b5d2c0(void* self, void* dummy, void* args)
+// EA::Variant::Construct is protected in the header; this thin subclass only gives the call site access
+// to it (the inlined retail sequence: zero flags/type id, Construct(0x34 = colour RGBA, ...)).
+struct ColorVariant_b5d2c0 : public EA::Variant
 {
-    float v[4];
-    v[0] = v[1] = v[2] = v[3] = 1.0f;
+    __forceinline ColorVariant_b5d2c0(const void* pData, unsigned size)
+    {
+        Construct(0x34, 0, pData, size, 1);
+    }
+};
 
-    // MainArguments() writes the parsed arg array back through &args (the incoming slot), so the
-    // handle used for the follow-up calls is the value the caller passed in, captured up front.
-    void* self0 = args;
-    MainArguments_838020(args, dummy, (int*)&args, 0, 1);
+struct Color4_b5d2c0 { float r, g, b, a; };
+struct IArgParser_b5d2c0 {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
+    virtual void s0c(); virtual void s0d(); virtual void s0e(); virtual void s0f();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s1a(); virtual void s1b();
+    virtual void s1c(); virtual void s1d(); virtual void s1e(); virtual void s1f();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s2a(); virtual void s2b();
+    virtual void s2c();
+    virtual const Color4_b5d2c0* ParseColor(Color4_b5d2c0* out, const char* text);   // +0xb4
+};
+struct IAppProps_b5d2c0 {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04();
+    virtual void SetProperty(unsigned id, const EA::Variant* value);   // +0x14
+};
+extern "C" IAppProps_b5d2c0* g_appProps_15fd918;
 
-    int* opt = (int*)Args_OptionArguments_838330(self0, dummy, (const char*)0x14626b4, 1);
+struct cBgColorCommand_b5d2c0
+{
+    void* pad0;
+    IArgParser_b5d2c0* mpParser;   // +4
+    // throw(): retail registers no unwind frame for the inlined EA::Variant destructor (no call here can throw).
+    void FUN_00b5d2c0(EA::ArgScript::cArguments* args) throw();
+};
+
+// @ 0x00b5d2c0
+void cBgColorCommand_b5d2c0::FUN_00b5d2c0(EA::ArgScript::cArguments* args) throw()
+{
+    Color4_b5d2c0 color;
+    color.r = kOne;
+    color.g = kOne;
+    color.b = kOne;
+    color.a = kOne;
+
+    int count;
+    args->MainArguments(&count, 0, 1);
+    const char* const* opt = args->OptionArguments("bgColor", 1);
     if (opt)
     {
-        float scratch[4];
-        void* sec = *(void**)((char*)self + 4);
-        float* q = (float*)((void* (__thiscall*)(void*, float*, int))g_vfn(sec, 0xb4))
-                        (sec, scratch, *opt);
-        v[0] = q[0];
-        v[1] = q[1];
-        v[2] = q[2];
-        v[3] = 1.0f;
+        Color4_b5d2c0 scratch;
+        const Color4_b5d2c0* c = mpParser->ParseColor(&scratch, *opt);
+        color.r = c->r;
+        color.g = c->g;
+        color.b = c->b;
+        color.a = kOne;
     }
 
-    EAVariant_b5d2c0 var;
-    *(unsigned short*)((char*)&var + 0x10) = 0;
-    *(unsigned short*)((char*)&var + 0x12) = 0;
-    Variant_Construct_93dd80(&var, dummy, 0x34, 0, v, 0x10, 1);
-
-    void* g = g_appProps_15fd918;
-    ((void (__thiscall*)(void*, unsigned, void*))g_vfn(g, 0x14))(g, 0x5d2c54b, &var);
-
-    if (((unsigned char*)&var)[0x10] & 4)
-        Variant_Destruct_93db80(&var, dummy, 0);
+    {
+        ColorVariant_b5d2c0 value(&color, sizeof(color));
+        g_appProps_15fd918->SetProperty(0x5d2c54b, &value);
+    }
 }
+
+struct Vec3_b5d430
+{
+    float x, y, z;
+    Vec3_b5d430() {}
+    Vec3_b5d430(const Vec3_b5d430& v)
+    {
+        x = v.x;
+        y = v.y;
+        z = v.z;
+    }
+    Vec3_b5d430(const float& a, const float& b, const float& c)
+    {
+        x = a;
+        y = b;
+        z = c;
+    }
+};
+struct Quat_b5d430 { float x, y, z, w; };
+struct IModeLayer_b5d430 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual bool Accepts(int mode);                           // +0x10
+};
+struct IPlanetCursor_b5d430 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual void GetPosition(Vec3_b5d430* out);              // +0x38
+    virtual void SetOrientation(const Quat_b5d430* q);        // +0x3c
+};
+struct IPickMap_b5d430 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual void Pick(Vec3_b5d430* out, int kind, Vec3_b5d430 from);   // +0x38
+};
+struct cTerrainCursor_b5d430 { char pad[0x34]; IPlanetCursor_b5d430 sub; };
+struct cPlanetModel_b5d430 { Quat_b5d430* BuildSurfaceOrientation(Quat_b5d430* out, const Vec3_b5d430* position); };   // 0x00b7f190
+struct ListNode_b5d430 { ListNode_b5d430* next; ListNode_b5d430* prev; IModeLayer_b5d430* layer; };
 
 // @ 0x00b5d430
 void cGonzagoMode::FUN_00b5d430(int mode)
 {
-    char* head = (char*)this + 0x20;
+    ListNode_b5d430* head = (ListNode_b5d430*)&listHead;
     b2c = 1;
     bool found = false;
-    for (void* nd = *(void**)head; nd != head && !found; nd = *(void**)nd)
+    ListNode_b5d430* nd = (ListNode_b5d430*)listHead;
+    do
     {
-        void* o = *(void**)((char*)nd + 8);
-        if (((bool (__thiscall*)(void*, int))g_vfn(o, 0x10))(o, mode))
+        if (nd == head)
+            break;
+        if (nd->layer->Accepts(mode))
             found = true;
-    }
+        nd = nd->next;
+    } while (!found);
     b2c = 0;
 
     if (IsModifierKeyDown_8d2fb0(0x3e9))
         return;
 
-    void* pm = FUN_b3d240();
-    char out1[12];
-    ((void (__thiscall*)(void*, void*, int, float, float, float))g_vfn(pm, 0x38))
-        (pm, out1, 0, g_1686b00, g_1686b04, g_1686b08);
-
-    void* cur = GetGameTerrainCursor_b30d70();
-    void* o34 = (char*)cur + 0x34;
-    char out2[12];
-    ((void (__thiscall*)(void*, void*))g_vfn(o34, 0x38))(o34, out2);
-
-    void* cur2 = GetGameTerrainCursor_b30d70();
-    void* o2 = (char*)cur2 + 0x34;
-    void* bs = BuildSurfaceOrientation_b7f190(PlanetModel_b3d350());
-    char out3[12], out4[12];
-    ((void (__thiscall*)(void*, void*, void*, void*))g_vfn(o2, 0x3c))(o2, bs, out3, out4);
+    Vec3_b5d430 pos;
+    ((IPickMap_b5d430*)FUN_b3d240())->Pick(&pos, 0, Vec3_b5d430(g_1686b00, g_1686b04, g_1686b08));
+    ((cTerrainCursor_b5d430*)GetGameTerrainCursor_b30d70())->sub.GetPosition(&pos);
+    Quat_b5d430 orientation;
+    ((cTerrainCursor_b5d430*)GetGameTerrainCursor_b30d70())->sub.SetOrientation(((cPlanetModel_b5d430*)PlanetModel_b3d350())->BuildSurfaceOrientation(&orientation, &pos));
 }
 
 // @ 0x00b5d540

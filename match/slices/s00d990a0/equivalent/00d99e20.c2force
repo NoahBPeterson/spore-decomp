@@ -1,0 +1,5 @@
+# 0x00d99e20: c2's choices that make cl 15.00 build retail's bytes from s00d990a0.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+swap ?ProjectToSurface@@YAXPBUVector3@@PAU1@@Z 80
+swap ?ProjectToSurface@@YAXPBUVector3@@PAU1@@Z 78
+swap ?ProjectToSurface@@YAXPBUVector3@@PAU1@@Z 79

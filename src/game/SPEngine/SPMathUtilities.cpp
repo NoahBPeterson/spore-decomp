@@ -314,34 +314,31 @@ void OrthonormalizeMatrix(RwMatrix33& m)
 namespace SP {
 bool RayIntersectsBox(const RwVector3& origin, const RwVector3& dir, const cSPBoundingBox& bounds, float* outT)
 {
-  const float* box = &bounds.mMin.x;  // {min.x, min.y, min.z, max.x, max.y, max.z}, indexed by the ray's sign
+  const RwVector3* corners = &bounds.mMin;
   float invX = 1.0f / dir.x;
   float invY = 1.0f / dir.y;
-  unsigned int nx = (dir.x < 0.0f);
-  unsigned int ny = (dir.y < 0.0f);
-  float ox = origin.x;
-  float oy = origin.y;
-  float t1 = (box[nx * 3 + 0] - ox) * invX;
-  float t2 = (box[3 - nx * 3] - ox) * invX;
-  float t3 = (box[4 - ny * 3] - oy) * invY;
-  float t4 = (box[ny * 3 + 1] - oy) * invY;
+  int nx = (dir.x < 0.0f);
+  int ny = (dir.y < 0.0f);
+  float t1 = (corners[nx].x - origin.x) * invX;
+  float t2 = (corners[1 - nx].x - origin.x) * invX;
+  float t4 = (corners[ny].y - origin.y) * invY;
+  float t3 = (corners[1 - ny].y - origin.y) * invY;
   if (t1 > t3 || t4 > t2) return false;
   if (t1 < t4) t1 = t4;
   if (t3 < t2) t2 = t3;
-  unsigned int nz = (dir.z < 0.0f);
+  int nz = (dir.z < 0.0f);
   float invZ = 1.0f / dir.z;
-  float oz = origin.z;
-  float t5 = (box[5 - nz * 3] - oz) * invZ;
-  float t6 = (box[nz * 3 + 2] - oz) * invZ;
+  float t6 = (corners[nz].z - origin.z) * invZ;
+  float t5 = (corners[1 - nz].z - origin.z) * invZ;
   if (t1 > t5 || t6 > t2) return false;
   if (t1 < t6) t1 = t6;
   if (t5 < t2) t2 = t5;
   if (0.0f > t2) return false;
   if (outT) {
-    if (t1 < 0.0f)
-      *outT = 0.0f;
-    else
+    if (t1 >= 0.0f)
       *outT = t1;
+    else
+      *outT = 0.0f;
   }
   return true;
 }
@@ -352,31 +349,36 @@ bool RayIntersectsBox(const RwVector3& origin, const RwVector3& dir, const cSPBo
 namespace SP {
 bool LineIntersectsBox(const RwVector3& start, const RwVector3& end, const cSPBoundingBox& bounds, float* outT)
 {
-  const float* box = &bounds.mMin.x;  // {min.x, min.y, min.z, max.x, max.y, max.z}, indexed by the segment's sign
+  const RwVector3* corners = &bounds.mMin;
   float dx = end.x - start.x;
   float dy = end.y - start.y;
   float dz = end.z - start.z;
   float invX = 1.0f / dx;
   float invY = 1.0f / dy;
-  unsigned int nx = (dx < 0.0f);
-  unsigned int ny = (dy < 0.0f);
+  int nx = (dx < 0.0f);
+  int ny = (dy < 0.0f);
   _ReadWriteBarrier();
-  float t1 = (box[nx * 3 + 0] - start.x) * invX;
-  float t2 = (box[3 - nx * 3] - start.x) * invX;
-  float t3 = (box[4 - ny * 3] - start.y) * invY;
-  float t4 = (box[ny * 3 + 1] - start.y) * invY;
+  float t1 = (corners[nx].x - start.x) * invX;
+  float t2 = (corners[1 - nx].x - start.x) * invX;
+  float t4 = (corners[ny].y - start.y) * invY;
+  float t3 = (corners[1 - ny].y - start.y) * invY;
   if (t1 > t3 || t4 > t2) return false;
   if (t1 < t4) t1 = t4;
   if (t3 < t2) t2 = t3;
-  unsigned int nz = (dz < 0.0f);
+  int nz = (dz < 0.0f);
   float invZ = 1.0f / dz;
-  float t5 = (box[5 - nz * 3] - start.z) * invZ;
-  float t6 = (box[nz * 3 + 2] - start.z) * invZ;
+  float t6 = (corners[nz].z - start.z) * invZ;
+  float t5 = (corners[1 - nz].z - start.z) * invZ;
   if (t1 > t5 || t6 > t2) return false;
   if (t1 < t6) t1 = t6;
   if (t5 < t2) t2 = t5;
   if (0.0f > t2 || t1 >= 1.0f) return false;
-  if (outT) *outT = (t1 < 0.0f) ? 0.0f : t1;
+  if (outT) {
+    if (t1 >= 0.0f)
+      *outT = t1;
+    else
+      *outT = 0.0f;
+  }
   return true;
 }
 }  // namespace SP

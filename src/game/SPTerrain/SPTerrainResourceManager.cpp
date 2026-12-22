@@ -123,7 +123,7 @@ struct GmeRefCount {
 
 struct cTerrainResourceManagerBase {
     virtual ~cTerrainResourceManagerBase() {}
-    virtual void v1() {}
+    virtual cPropertyList* GetPropertyList(void* key);     // +0x04 (slot 1)
 };
 
 template <class T>
@@ -138,7 +138,7 @@ struct SpVector {
 
 struct cTerrainResourceManager : cTerrainResourceManagerBase, GmeRefCount {
     ~cTerrainResourceManager();                            // 0x00f93420
-    void  GetVector(float*);                               // 0x00f931f0
+    void  GetVector(void* key, float* out);                // 0x00f931f0
     void* Create(cPropertyList*, int, int, float);         // 0x00f932f0
     int   GetCount(int);                                   // 0x00f933f0
     bool  GetPlanet(void*, int, int, int, float);          // 0x00f93490
@@ -152,10 +152,9 @@ struct cTerrainResourceManager : cTerrainResourceManagerBase, GmeRefCount {
 };
 
 // @ 0x00f931f0
-void cTerrainResourceManager::GetVector(float* out)
+void cTerrainResourceManager::GetVector(void* key, float* out)
 {
-    void** vt = *(void***)this;
-    cPropertyList* props = ((cPropertyList*(__thiscall*)(void*, float*))vt[1])(this, out);
+    cPropertyList* props = GetPropertyList(key);
     if (props != 0)
         props->AddRef();
 
@@ -165,13 +164,10 @@ void cTerrainResourceManager::GetVector(float* out)
     vecA.z = 0.5f;
     SP::GetPropertyAsVector3(props, 0x3a23f98, &vecA);
 
-    float blended[4];
-    blended[0] = vecA.x;
-    blended[1] = vecA.y;
-    blended[2] = vecA.z;
-    TerraBlend(blended, vecA.z, vecA.y);
+    float range[2];
+    TerraBlend(range, vecA.z, vecA.y);
 
-    out[0] = (blended[0] + vecA.x) * 0.5f;
+    out[0] = (range[0] + range[1]) * 0.5f;
     out[1] = vecA.x;
     out[2] = vecA.y;
     out[3] = vecA.z;

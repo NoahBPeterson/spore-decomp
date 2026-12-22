@@ -1572,17 +1572,12 @@ void cSPPlayMode_s0062_9c50::Init(void* editorBase, uint8_t flag)
   }
 
   mSubModeId3664 = 0x3e96904;
-  mSubModes[0] = 0;
-  mSubModes[1] = 0;
-  mSubModes[2] = 0;
-  mSubModes[3] = 0;
+  for (int i = 0; i < 4; ++i) mSubModes[i] = 0;
   mFlag4c = 0;
   mAnimIds[0] = 0x44eec00;
   mAnimIds[1] = 0x44eecd8;
   mAnimIds[2] = 0x44eecf0;
-  mBabyAnimIds[0] = 0;
-  mBabyAnimIds[1] = 0;
-  mBabyAnimIds[2] = 0;
+  for (int i = 0; i < 3; ++i) mBabyAnimIds[i] = 0;
 
   mEditorParam98 = mEditor->mParam84;
   mSubModeUI = mpUI;
@@ -1592,8 +1587,9 @@ void cSPPlayMode_s0062_9c50::Init(void* editorBase, uint8_t flag)
   mSubModeEditor1ec = mEditor;
   mEditor11b4 = mEditor;
   mAnimator.Init(mEditor, mpUI);
-  mSubModes[1] = &mSubModeSlot1;
-  mSubModeSlot1.Init(&mEditorParam98);
+  cSubModeInit_s0062_9c50* subMode = &mSubModeSlot1;
+  mSubModes[1] = subMode;
+  subMode->Init(&mEditorParam98);
   ((SP::cPreloadOwner*)this)->EnsurePreload();
 }
 
@@ -1678,13 +1674,14 @@ void BabyStartSocialCallEffect(cSPPlayMode_s0062_9c50* m)
   if (idx == 0xffffffffu) return;
 }
 
+inline SP::cSPEditorAnimatedCreatureManager_s0059_c4c0* CreatureManagerOf_0062aa90(Editor* editor) { return (SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)editor->mgr; }
 // @ 0x0062aa90
 void cSPPlayMode_s0062_9c50::SetBabySitState(uint32_t index)
 {
   Editor* ed = mEditor;
-  uint32_t id = ed->babies.IDAt(index);
+  uint32_t id = mEditor->babies.IDAt(index);
   if (ed->babies[index].mEffectHandle != -1) {
-    Creature* creature = ((Creature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)ed->mgr)->GetCreature(id));
+    Creature* creature = ((Creature*)CreatureManagerOf_0062aa90(mEditor)->GetCreature(id));
     int handle = ed->babies[index].mEffectHandle;
     if (handle != -1) {
       void* effect = ((nSPCreatureAnim::RetailCreatureInstanceData*)creature->mpEffects)->FindFirstEffect(handle);

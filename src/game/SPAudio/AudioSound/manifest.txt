@@ -46,3 +46,8 @@
 ../src/game/SPAudio/AudioSound.cpp  ??0?$SoundHashTable@$0BE@$0A@@@QAE@IABUKeyHash@FixedHash@@ABUModRangeHash@2@ABURangedHash@2@ABUKeyEqual@2@ABUExtractKey@2@ABU?$Allocator@$0BE@$0M@$03@2@@Z  00a1cdb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ??0?$SoundHashTable@$0CI@$0A@@@QAE@IABUKeyHash@FixedHash@@ABUModRangeHash@2@ABURangedHash@2@ABUKeyEqual@2@ABUExtractKey@2@ABU?$Allocator@$0CI@$0M@$03@2@@Z  00a1ce60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?CreatePrimitiveImpl@RetailAudioSound@@QAEXI@Z  00a1f840  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?CreateEmitter@RetailAudioSound@@UAE_NXZ  00a1c2f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?swap@CopyOnWriteVec@@QAEXPAU1@@Z  00a1f3e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?SubscribeToGroupsFromSymbolImpl@RetailAudioSound@@QAEXPBD@Z  00a1f180  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?UnsubscribeFromGroupsFromSymbolImpl@RetailAudioSound@@QAEXPBD@Z  00a1f2b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  ?Init@RetailAudioSound@@UAE_NXZ  00a1b730  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

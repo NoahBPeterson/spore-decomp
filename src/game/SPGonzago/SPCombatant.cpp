@@ -512,64 +512,56 @@ void VtObj::GameDataCenter(Vector3* out)
     out->z = z;
 }
 
+// The creature record reached through the cast: two state bits at +0xb58.
+struct Creature_00bfc900 {
+    char pad_000[0xb4c];
+    void* p_b4c;                                       // +0xb4c
+    char pad_b50[0x0b58 - 0x0b50];
+    unsigned int mFlags;                               // +0xb58
+    bool Bit8() const { return ((mFlags >> 8) & 1) != 0; }
+    bool Bit9() const { return ((mFlags >> 9) & 1) != 0; }
+};
+
 // @ 0x00bfc900
 static bool TrikeCheck(VtObj* self, int arg)
 {
     switch (SP::GetCurrentGameMode()) {
-    case 0x1654c01:
+    case SP::kCreatureMode:
     case 0x1654c10: {
         if (self == 0)
-            return false;
-        AnimObj* o = (AnimObj*)((void* (__thiscall*)(void*, int))self->vt[3])(self, 0xce9f6639);
+            break;
+        Creature_00bfc900* o = (Creature_00bfc900*)((void* (__thiscall*)(void*, int))self->vt[3])(self, 0xce9f6639);
         if (o == 0)
-            return false;
-        if (o->flags & 0x200)
-            return true;
-        if (o->flags & 0x100)
-            return true;
-        void* anim = ((Stimuli*)((char*)o->p_b4c + 8))->Find(0x400, 0);
-        if (anim == 0)
-            return false;
-        AnimObj* w = (AnimObj*)WatchMemoryBlock((cStimulusContext*)anim);
-        if (w == 0)
-            return false;
-        if (w->flags & 0x100)
-            return true;
-        if (w->flags & 0x200)
-            return true;
-        return false;
-    }
-    case 0x1654c02:
-        if (FUN_00b18850(self))
-            return true;
-        if (FUN_00b187b0((VObjQ*)self))
-            return true;
-        return false;
-    case 0x1654c04:
-        if (FUN_00b18810(self))
-            return true;
-        if (FUN_00b187d0(self))
-            return true;
-        if (FUN_00b18830(self))
-            return true;
-        if (FUN_00b18760(self))
-            return true;
-        return false;
-    case 0x1654c05: {
-        if (self == 0)
-            return false;
-        AnimObj* o = (AnimObj*)((void* (__thiscall*)(void*, void*))self->vt[3])(self, (void*)0x013f94d4);
-        if (o == 0)
-            return false;
-        if (!FUN_00b187d0(self) && !FUN_00b18870(self) && !FUN_00b18760(self))
-            return false;
-        int empire = SP::GetPlayerEmpireID();
-        if (arg != empire) {
-            if (o != ((Opaque_s00bd_dd10*)(AnimObj*)((Opaque*)GetUFOSimulator()))->F_bddd10())
-                return false;
+            break;
+        if (!o->Bit9() && !o->Bit8()) {
+            void* anim = ((Stimuli*)((char*)o->p_b4c + 8))->Find(0x400, 0);
+            if (anim == 0)
+                break;
+            Creature_00bfc900* w = (Creature_00bfc900*)WatchMemoryBlock((cStimulusContext*)anim);
+            if (w == 0)
+                break;
+            return w->Bit8() || w->Bit9();
         }
         return true;
     }
+    case SP::kTribeMode:
+        if (FUN_00b18850(self) || FUN_00b187b0((VObjQ*)self))
+            return true;
+        return false;
+    case SP::kCivMode:
+        if (FUN_00b18810(self) || FUN_00b187d0(self) || FUN_00b18830(self) || FUN_00b18760(self))
+            return true;
+        return false;
+    case SP::kSpaceMode:
+        if (self != 0) {
+            AnimObj* o = (AnimObj*)((void* (__thiscall*)(void*, void*))self->vt[3])(self, (void*)0x013f94d4);
+            if (o != 0 && (FUN_00b187d0(self) || FUN_00b18870(self) || FUN_00b18760(self))) {
+                if (arg == SP::GetPlayerEmpireID()
+                    || o == ((Opaque_s00bd_dd10*)(AnimObj*)((Opaque*)GetUFOSimulator()))->F_bddd10())
+                    return true;
+            }
+        }
+        return false;
     }
     return false;
 }
@@ -927,20 +919,49 @@ void cGameDataX_s00bfd0d0::IsDestroyed(bool bSuppress)
     }
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00bfd1a0 {
+    unsigned int mData[12];
+    MessageData_00bfd1a0() { mData[10] = 0; }
+};
+struct AtomicInt_00bfd1a0 {
+    volatile long mnValue;
+    AtomicInt_00bfd1a0(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00bfd1a0 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00bfd1a0 mnRefCount;   // +0x04
+    MessageInterface_00bfd1a0() : mnRefCount(0) {}
+};
+struct SlotMessage_00bfd1a0 : MessageData_00bfd1a0, MessageInterface_00bfd1a0 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00bfd1a0() : mField38(0) {}
+    ~SlotMessage_00bfd1a0();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct MessageServer_00bfd1a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_00bfd1a0* message, int flags);   // +0x14
+};
+// The game data's political id getter (slot +0x4c).
+struct GameData_00bfd1a0 {
+    virtual void g00(); virtual void g04(); virtual void g08(); virtual void g0c(); virtual void g10();
+    virtual void g14(); virtual void g18(); virtual void g1c(); virtual void g20(); virtual void g24();
+    virtual void g28(); virtual void g2c(); virtual void g30(); virtual void g34(); virtual void g38();
+    virtual void g3c(); virtual void g40(); virtual void g44(); virtual void g48();
+    virtual void* GetPoliticalID();   // +0x4c
+};
+
 // @ 0x00bfd1a0
 void SP::cCombatant::PartialRepair(float amount)
 {
     if (!(0.0f < amount))
         return;
-    if (mHealthPoints < GetMaxHealthPoints()) {
-        void* a = AsGameData();
-        void* b = ((GetAccessor)(*(void***)a)[0x13])(a);            // +0x4c
-        void* c = AsGameData();
-        if (((VtObj*)b)->TrikeCheck(0) && FUN_00b673c0(c)) {
-            float f = FUN_00b685e0((Obj*)c);
-            FUN_00b69930(c, f);
-        }
-    }
+    if (mHealthPoints < GetMaxHealthPoints())
+        TrikeNotify(AsGameData(), ((GameData_00bfd1a0*)AsGameData())->GetPoliticalID(), 0);
     eDamageState oldState = mDamageState;
     mDamageState = kUndamaged;
     mHealthPoints += amount;
@@ -948,14 +969,10 @@ void SP::cCombatant::PartialRepair(float amount)
     if (mHealthPoints > mx)
         mHealthPoints = mx;
     if (oldState != mDamageState) {
-        Msg5 msg;
-        msg.vftable = (void**)0x13eb90c;
-        msg.mField04 = 0;
-        msg.mData08 = this;
-        msg.vftable = (void**)0x13eb844;
-        msg.mField0c = 0;
-        ((RcMsg*)SP::MessageServer())->Send(0x1622184, &msg, 0);
-        ((SlotMessage*)&msg)->Destruct();
+        SlotMessage_00bfd1a0 msg;
+        msg.mData[0] = (unsigned int)this;
+        msg.mData[2] = 0;
+        ((MessageServer_00bfd1a0*)SP::MessageServer())->Post(0x1622184, &msg, 0);
     }
 }
 

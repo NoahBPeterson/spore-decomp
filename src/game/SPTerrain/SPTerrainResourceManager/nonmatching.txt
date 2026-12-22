@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00f931f0 210 diff; complete; resource-manager GetVector; virtual call + TerraBlend arg/scheduling differ (size 274 vs 247); equiv UNSUPPORTED (unresolved ?v0@CObj@@ ?v1@CObj@@) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f932f0 182 diff; complete; resource-manager Create; cTerrainStateMgr placement-new + vcall schedule differ (size 230 vs 248); equiv UNSUPPORTED (unresolved ?v0@CObj@@) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f93490 168 diff; complete; resource-manager GetPlanet; vcall + Create arg schedule differ (size 215 vs 208); equiv UNSUPPORTED (unresolved ?v0@CObj@@ ?v1@CObj@@) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f93560 107 diff; complete (stub-faithful); resource-manager Get; original is a 550-byte eastl-vector path, mine is a 123-byte outline; equiv UNSUPPORTED (unresolved ?v1@CObj@@) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

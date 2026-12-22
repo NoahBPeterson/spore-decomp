@@ -97,53 +97,6 @@ struct VectorI {
 // byte-string (mpBegin/mpEnd/mpCapacity), EASTL-style
 struct String8 { char* mpBegin; char* mpEnd; char* mpCap; };
 
-// @ 0x00eb1e80 -- vector<T>::insert(pos, n, val); 4-byte elements.
-void VectorI::insert(float* pos, unsigned n, const float* val)
-{
-    float* e = end;
-    unsigned freeSlots = (unsigned)(cap - e);
-    if (n > freeSlots) {
-        // grow: new buffer, copy [begin,pos), fill n, copy [pos,end), free old
-        unsigned size = (unsigned)(e - begin);
-        unsigned newCap = size * 2;
-        if (size == 0) newCap = 1;
-        if (newCap <= size + n) newCap = size + n;
-        float* buf = 0;
-        if (newCap != 0)
-            buf = (float*)FUN_00f473a0((int)(newCap * 4), (const char*)0x13f09b4, 0, 0, 0x13ebb38, 0xd1);
-        unsigned off = (unsigned)((char*)pos - (char*)begin);
-        memcpy(buf, begin, off);
-        float v = *val;
-        float* mid = (float*)((char*)buf + off);
-        for (unsigned i = 0; i < n; ++i) mid[i] = v;
-        memcpy(mid + n, pos, (unsigned)((char*)e - (char*)pos));
-        float* newEnd = (float*)((char*)mid + n * 4 + ((char*)e - (char*)pos));
-        if (begin) FUN_00f47380(begin);
-        begin = buf;
-        end = newEnd;
-        cap = buf + newCap;
-        return;
-    }
-    if (n == 0) return;
-    float v = *val;
-    float* oldEnd = e;
-    unsigned tail = (unsigned)(e - pos);
-    if (n < tail) {
-        memcpy(e, e - n, n * 4);            // make room at the end
-        end = oldEnd + n;
-        memmove(pos + n, pos, (tail - n) * 4);
-        for (float* p = pos; p != pos + n; ++p) *p = v;
-        return;
-    }
-    unsigned extra = n - tail;
-    float* q = e;
-    for (unsigned i = 0; i < extra; ++i) *q++ = v;
-    end = oldEnd + extra;
-    memcpy(oldEnd + extra, pos, tail * 4);
-    end = oldEnd + extra + tail;
-    for (float* p = pos; p != oldEnd; ++p) *p = v;
-}
-
 // @ 0x00eb2070 -- vector<T>::resize(n).
 void VectorI::resize(unsigned n)
 {
@@ -596,3 +549,86 @@ void cGameCinematicsAppMode::Deactivate()
     *(unsigned*)(ef + 0xe4) = 0;
 }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00eb1e80: the same code as 0x00aba040, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00eb1e80 {
+extern "C" char g_13ebb38[];
+void* __cdecl ea_allocate(unsigned size, const char* file, int a, int b, int tag, int line);
+void  __cdecl sp_free(void* p);
+// eastl::vector<float>, same layout.
+struct VF
+{
+    float* mBegin;                   // +0x00
+    float* mEnd;                     // +0x04
+    float* mCap;                     // +0x08
+    int    m01C;                     // +0x0c
+    void*  mInline;                  // +0x10
+
+    void   insert_n(float* pos, unsigned n, const float& v);
+};
+extern "C" __declspec(dllimport) void* __cdecl MoveWordsImpl(void* dest, const void* src, unsigned n);
+static __forceinline float* CopyWords(const float* first, const float* last, float* dest)
+{
+    return (float*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline float* UninitCopyWords(const float* first, const float* last, float* dest)
+{
+    float* const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline float* CopyWordsBackward(const float* first, const float* last, float* destEnd)
+{
+    return (float*)MoveWordsImpl(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+static __forceinline void FillWords(float* first, float* last, const float& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(float* first, unsigned n, const float& value)
+{
+    const float temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+// @ 0x00eb1e80
+void VF::insert_n(float* position, unsigned n, const float& value)
+{
+    if (n <= (unsigned)(mCap - mEnd)) {
+        if (n > 0) {
+            const float temp = value;
+            const unsigned nExtra = (unsigned)(mEnd - position);
+            float* const pEnd = mEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                mEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                mEnd += n - nExtra;
+                CopyWords(position, pEnd, mEnd);
+                mEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mEnd - mBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        float* const pNewData = nNewSize ? (float*)ea_allocate(nNewSize * sizeof(float), "Simulator", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        float* pNewEnd = UninitCopyWords(mBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, mEnd, pNewEnd);
+        if (mBegin)
+            sp_free(mBegin);
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCap = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00eb1e80

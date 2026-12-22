@@ -133,3 +133,5 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?resize@?$vector_s0056_34e0@UWeightedID@@Usp_vector_allocator_s0056_34e0@eastl@@@eastl@@QAEXI@Z  005644e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ??1?$vector_s0056_34e0@U?$pair_s0056_34e0@IM@eastl@@Usp_vector_allocator_s0056_34e0@2@@eastl@@QAE@XZ  00564580  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ??A?$vector_map_s0056_34e0@IMU?$less_s0056_34e0@I@eastl@@Usp_vector_allocator_s0056_34e0@2@@eastl@@QAEAAMABI@Z  005645f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562c00@SP@@YA_NPAX0UConstraintArg_s0056_2c00@1@@Z  00562c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562de0@SP@@YA_NPAX0UConstraintArg_s0056_2c00@1@@Z  00562de0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

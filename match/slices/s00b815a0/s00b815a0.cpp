@@ -46,6 +46,7 @@ extern float DAT_0156b614, DAT_0156b618, DAT_0156b61c, DAT_0156b620;
 #define VTC(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
 
 // ---- the planet model -----------------------------------------------------
+struct Vec3_s00b8_1630;
 struct cPlanetModel {
     char  pad0[0x20];
     void* mpSphere;      // +0x20
@@ -57,6 +58,8 @@ struct cPlanetModel {
     long double GetRadiusAt(uint coords);                            // 0x00b7ef70
     void  DirectionToSurfacePosition(Vec3* out, const Vec3* dir);    // 0x00b815a0
     void  FUN_00b81630(Vec3* out, const Vec3* dir);                  // 0x00b81630
+    Vec3_s00b8_1630 FUN_00b81630(const Vec3_s00b8_1630& direction);      // the same, with the result by value
+    float GetWaterHeight();                                          // 0x00b7e390
     Vec3* FUN_00b816f0(Vec3* out, const Vec3* dir);                  // 0x00b816f0
     void  FUN_00b81720(Vec3* out);                                   // 0x00b81720
     void  MakeRandomWorldPosition(Vec3* out, const Vec3* dir, float a, float b); // 0x00b81780
@@ -92,31 +95,45 @@ void cPlanetModel::DirectionToSurfacePosition(Vec3* out, const Vec3* dir)
 // =======================================================================================
 // 00b81630 -- like above but the radius is clamped to at least the local height
 // =======================================================================================
-void cPlanetModel::FUN_00b81630(Vec3* out, const Vec3* dir)
+struct Vec3_s00b8_1630 {
+    float x, y, z;
+    Vec3_s00b8_1630(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00b8_1630 operator*(float s) const { return Vec3_s00b8_1630(x * s, y * s, z * s); }
+};
+static inline Vec3_s00b8_1630 Normalize_s00b8_1630(const Vec3_s00b8_1630& v)
 {
-    float r = (float)GetRadiusAt((uint)dir);
-    float h;
-    if (mpISphere) {
-        int m = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
-        h = *(float*)(m + 0x3c) * *(float*)(m + 0x38) + *(float*)(m + 0x34);
-    } else {
-        h = 0.0f;
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00b8_1630(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct TerrainMap_s00b8_1630 {
+    char mPad000[0x34];
+    float mRadius;        // +0x34
+    float mMaxHeight;     // +0x38
+    float mWaterHeight;   // +0x3c
+};
+struct Sphere_s00b8_1630 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual TerrainMap_s00b8_1630* GetMap() = 0;   // +0x0c
+};
+inline float cPlanetModel::GetWaterHeight()
+{
+    if (mpISphere != 0)
+    {
+        const TerrainMap_s00b8_1630* map = ((Sphere_s00b8_1630*)mpISphere)->GetMap();
+        return map->mWaterHeight * map->mMaxHeight + map->mRadius;
     }
-    if (r > h) {
-    } else {
-        r = h;
-    }
-    float inv = 1.0f / sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z + 1e-8f);
-    Vec3 res;
-    float xi = dir->x * inv;
-    float yi = dir->y * inv;
-    float zi = dir->z * inv;
-    res.x = xi * r;
-    res.y = yi * r;
-    res.z = zi * r;
-    out->x = res.x;
-    out->y = res.y;
-    out->z = res.z;
+    return 0.0f;
+}
+
+// @ 0x00b81630
+Vec3_s00b8_1630 cPlanetModel::FUN_00b81630(const Vec3_s00b8_1630& direction)
+{
+    const float height = (float)GetRadiusAt((uint)&direction);
+    const float water = GetWaterHeight();
+    const float radius = height > water ? height : water;
+    return Normalize_s00b8_1630(direction) * radius;
 }
 
 // =======================================================================================
@@ -310,21 +327,25 @@ void cPlanetModel::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3* pb, float
 // =======================================================================================
 // 00b81f90 -- SP::cPlanetModel::IsPositionBelowSurface
 // =======================================================================================
+struct Vec3_s00b8_1f90 {
+    float x, y, z;
+    Vec3_s00b8_1f90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00b8_1f90 operator*(float s) const { return Vec3_s00b8_1f90(x * s, y * s, z * s); }
+};
+static inline Vec3_s00b8_1f90 Normalize_s00b8_1f90(const Vec3_s00b8_1f90& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00b8_1f90(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static inline float LengthSquared_s00b8_1f90(const Vec3_s00b8_1f90& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+// @ 0x00b81f90
 int cPlanetModel::IsPositionBelowSurface(const Vec3* dir)
 {
-    float r = (float)GetRadiusAt((uint)dir);
-    float x = dir->x;
-    float y = dir->y;
-    float z = dir->z;
-    float inv = 1.0f / sqrtf((y * y + z * z) + x * x + 1e-8f);
-    Vec3 p;
-    p.x = (x * inv) * r;
-    p.y = r * (y * inv);
-    p.z = r * (z * inv);
-    if ((dir->z * dir->z + dir->y * dir->y) + dir->x * dir->x <
-        (p.x * p.x + p.z * p.z) + p.y * p.y)
-        return 1;
-    return 0;
+    const Vec3_s00b8_1f90& position = *(const Vec3_s00b8_1f90*)dir;
+    const float radius = (float)GetRadiusAt((uint)dir);
+    const Vec3_s00b8_1f90 surface = Normalize_s00b8_1f90(position) * radius;
+    return LengthSquared_s00b8_1f90(surface) > LengthSquared_s00b8_1f90(position);
 }
 
 // =======================================================================================

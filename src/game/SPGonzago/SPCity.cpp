@@ -406,11 +406,11 @@ struct IObj
     virtual void  v40();                                 // +0x40
     virtual void  v44();                                 // +0x44
     virtual void  v48();                                 // +0x48
-    virtual u32   Slot4c(u32 a, float b);                // +0x4c
+    virtual u32   Slot4c();                              // +0x4c
     virtual void  v50();                                 // +0x50
     virtual u32   Slot54();                              // +0x54
     virtual u32   Slot58(Vector3* out);                   // +0x58
-    virtual u32   Slot5c(Vector3* out, u32 a);            // +0x5c
+    virtual Vector3 Slot5c();                            // +0x5c
     virtual void  v60();                                 // +0x60
     virtual void  v64();                                 // +0x64
     virtual void  v68();                                 // +0x68
@@ -426,7 +426,9 @@ struct cCityRegion38
 {
     u8   pad000[0x100 - 0x38];
     IObj mObj100;                                       // +0x100 embedded interface
-    u8   pad104[0x1d4 - 0x104];
+    u8   pad104[0x120 - 0x104];
+    IObj mObj120;                                       // +0x120 embedded spatial object
+    u8   pad124[0x1d4 - 0x124];
 
     CSlot38* AsSlot38() { return (CSlot38*)(void*)this; }
 };
@@ -7427,42 +7429,158 @@ void __fastcall FUN_00bd8fe0(cCity* ecx_this, void* edx, void* a, void* b)
     }
 }
 
-// @ 0x00bd9060
-void __fastcall FUN_00bd9060(cCity* ecx_this, void* edx, IObj* other)
+// The pieces of the wall object, the civilization, the city's spatial object and the live simulator's effect
+// interface that 0x00bd9060 uses.
+struct cWalls_s00bd_9060
 {
-    ecx_this->b2e3 = 0;
-    FUN_00bebdd0(ecx_this->mp324, 0, (char*)other + 0xc4);
-    cTriggerMgr* tm = (cTriggerMgr*)FUN_00b3d4d0();
-    if (tm->mMode2c != 1 && tm->mMode2c != 2) {
-        void* r = FUN_00b3d480(ecx_this);
-        (void)r;
-        char g = FUN_00ac8d60(ecx_this, 0, other);
-        if (g == 0) {
-            return;
-        }
+    void SetColor(const Vector3* color);                 // 0x00bebdd0
+};
+struct cCiv_s00bd_9060
+{
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual u32 GetEffectArg();                          // +0x4c
+    u8      pad004[0xc4 - 0x04];
+    Vector3 mColor;                                      // +0xc4
+};
+struct cSpatial_s00bd_9060
+{
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual const Vector3& GetPosition();                // +0x2c
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual Vector3 GetDirection();                      // +0x5c, returned through the hidden pointer
+};
+struct cEffects_s00bd_9060
+{
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void Emit(u32 id, const Vector3& pos, const Vector3& dir, u32 arg, int n, float scale);   // +0x5c
+};
+cEffects_s00bd_9060* __cdecl GetEffects_s00bd_9060();    // 0x00b3d240
+
+// @ 0x00bd9060
+void cCity::TriggerSomething(IObj* other)
+{
+    cCiv_s00bd_9060* civ = (cCiv_s00bd_9060*)other;
+    b2e3 = 0;
+    ((cWalls_s00bd_9060*)mp324)->SetColor(&civ->mColor);
+    int mode = ((cTriggerMgr*)FUN_00b3d4d0())->mMode2c;
+    if (mode != 1 && mode != 2 && !GameTimeQuery()->IsPlayer(this)) {
+        return;
     }
-    IObj* p = (IObj*)(*(void*(__fastcall**)(cCity*, int))(*(int*)ecx_this + 0x6c))(ecx_this, 0);
-    (*(void(__fastcall**)(IObj*, int))(*(int*)p + 0x6c))(p, 0);
+    u32 id;
+    if (((IObj*)((IObj*)this)->Slot6c())->Slot6c() == 0 || ((IObj*)((IObj*)this)->Slot6c())->Slot6c() == 2) {
+        id = 0x5f4e0b2;
+    } else {
+        id = 0x5f4e0a8;
+    }
+    GetEffects_s00bd_9060()->Emit(id, ((cSpatial_s00bd_9060*)&mRegion38.mObj120)->GetPosition(), ((cSpatial_s00bd_9060*)&mRegion38.mObj120)->GetDirection(), civ->GetEffectArg(), -1, 1.0f);
 }
+
+// effect manager returned by FUN_00b3d240; only the slot used below is named
+struct IEffectManager
+{
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void Play(u32 id, const Vector3& position, const Vector3& direction,
+                      u32 a, int index, float t);        // +0x5c
+};
 
 // @ 0x00bd9140
 void __fastcall FUN_00bd9140(cCity* ecx_this, void* edx, IObj* other)
 {
-    int i = 0;
-    ecx_this->b2e5 = (u8)i;
-    int n = (int)(((char*)ecx_this->mEnd344 - (char*)ecx_this->mBeg340) >> 2);
-    if (i < n) {
-        do {
-            cCombatCarrier* e = ecx_this->mBeg340[i];
-            void* mgr = FUN_00b3d240();
-            IObj* o = &e->mObj34;
-            u32 a = other->Slot4c(0xffffffff, 1.0f);
-            Vector3 tmp;
-            u32 b = o->Slot5c(&tmp, a);
-            u32 c = (u32)(*(void*(__fastcall**)(IObj*, u32))(*(int*)o + 0x2c))(o, b);
-            (*(void(__fastcall**)(void*, u32, u32))(*(int*)mgr + 0x5c))(mgr, 0x5f4d3ce, c);
-            ++i;
-        } while (i < n);
+    struct CarrierVector {
+        cCombatCarrier** mpBegin;
+        cCombatCarrier** mpEnd;
+        int size() const { return (int)(mpEnd - mpBegin); }
+        cCombatCarrier*& operator[](int k) { return mpBegin[k]; }
+    };
+    CarrierVector& carriers = (CarrierVector&)ecx_this->mBeg340;
+    ecx_this->b2e5 = 0;
+    int n = carriers.size();
+    for (int i = 0; i < n; ++i) {
+        cCombatCarrier* e = carriers[i];
+        ((IEffectManager*)FUN_00b3d240())->Play(0x5f4d3ce, *e->mObj34.GetPosition(), e->mObj34.Slot5c(),
+                                                other->Slot4c(), -1, 1.0f);
     }
 }
 
@@ -9545,6 +9663,45 @@ struct SelfB_s00bdd120 {
     void FUN_00bdd120(float, int);                            // 0x00bdd120
 };
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00bdd120 {
+    unsigned int mData[12];
+    MessageData_00bdd120() { mData[10] = 0; }
+};
+struct AtomicInt_00bdd120 {
+    volatile long mnValue;
+    AtomicInt_00bdd120(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00bdd120 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00bdd120 mnRefCount;   // +0x04
+    MessageInterface_00bdd120() : mnRefCount(0) {}
+};
+struct SlotMessage_00bdd120 : MessageData_00bdd120, MessageInterface_00bdd120 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00bdd120() : mField38(0) {}
+    ~SlotMessage_00bdd120();   // 0x00421cf0
+    virtual void Slot0();
+};
+
+// The civilization's position lives in a second base at +0xc4.
+struct CivHead_00bdd120 { char mPad[0xc4]; };
+struct CivPlace_00bdd120 {
+    Vector3_s00bda200 mPosition;
+    const Vector3_s00bda200& GetPosition() const { return mPosition; }
+};
+struct CivFull_00bdd120 : CivHead_00bdd120, CivPlace_00bdd120 {};
+// The spatial interface at +0x120: slot +0x2c returns the object the feedback is attached to.
+struct Spatial_00bdd120 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24();
+    virtual void s28();
+    virtual void* GetPosition();             // +0x2c
+};
+
 // @ 0x00bdd120
 void SelfB_s00bdd120::FUN_00bdd120(float amount, int key)
 {
@@ -9556,10 +9713,7 @@ void SelfB_s00bdd120::FUN_00bdd120(float amount, int key)
     if (self->m75c == -1)
         self->m75c = key;
 
-    float f = g_13eeda0 * amount;
-    NounObj_s00bdd120* noun = (NounObj_s00bdd120*)NounManager_s00bdd120()->FUN_00b25f40(key);
-    int count = noun->FUN_00bf01e0();
-    f = f / ((float)count + gEffectSize);
+    float f = amount * 8.0f / ((float)((NounObj_s00bdd120*)NounManager_s00bdd120()->FUN_00b25f40(key))->FUN_00bf01e0() + gEffectSize);
 
     if (self->m75c == key)
         self->m758 += f;
@@ -9575,31 +9729,24 @@ void SelfB_s00bdd120::FUN_00bdd120(float amount, int key)
     if (self->m758 > g_13ec4d0) {
         self->m758 = g_13ec4d0;
         if (self->m75c == NounManager_s00bdd120()->GetPlayerEmpireOrMinus1()) {
-            MessageBasicRC5_s00bdd120 msg;
-            msg.mId = 0;
-            msg.mpVtbl = (void*)g_13eb90c;
-            _InterlockedExchange((volatile long*)&msg.mRefCount, 0);
-            msg.mpVtbl = (void*)g_13eb844;
-            msg.mRCFlags = 0;
-            msg.mId = 0x53039b6;
-            msg.mData0 = self;
-            msg.mData1 = 0xffffff00;
+            SlotMessage_00bdd120 msg;
+            msg.mData[10] = 0x53039b6;
+            msg.mData[0] = (unsigned int)self;
+            msg.mData[2] = 0xffffff00;
 
             void* server = MessageServer_s00bdd120();
-            ((void (__thiscall*)(void*, unsigned, MessageBasicRC5_s00bdd120*, int))
-             (*(void***)server)[0x14 / 4])(server, msg.mId, &msg, 0);
+            ((void (__thiscall*)(void*, unsigned, SlotMessage_00bdd120*, int))
+             (*(void***)server)[0x14 / 4])(server, msg.mData[10], &msg, 0);
 
-            if (GetCurrentGameMode_s00bdd120() == (void*)g_1654c04 && self->m58c == 0) {
-                Vector3_s00bda200* p = &self->m590->mC4;
+            if (GetCurrentGameMode_s00bdd120() == (void*)SP::kCivMode && self->m58c == 0) {
+                const Vector3_s00bda200& p = ((CivFull_00bdd120*)self->m590)->GetPosition();
                 self->m58c = 1;
-                Vector4_s00bdd120 pos = { p->x, p->y, p->z, gRealOne };
+                Vector4_s00bdd120 pos = { p.x, p.y, p.z, gRealOne };
                 CivModeStrategyGet_s00bdd120()->PostFeedback(
                     self, 0x927dca97, 0xaa9a8ed7,
-                    ((void* (__thiscall*)(void*))
-                     (*(void***)&self->m120Vtbl)[0x2c / 4])(&self->m120Vtbl),
+                    ((Spatial_00bdd120*)&self->m120Vtbl)->GetPosition(),
                     &pos, 0, 0);
             }
-            msg.Destruct();
         }
     }
 }

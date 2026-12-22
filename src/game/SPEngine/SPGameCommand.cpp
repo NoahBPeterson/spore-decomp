@@ -1344,9 +1344,16 @@ void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);
 }
 
 namespace port_0068abb0 {
+NodeBase* __cdecl RBTreeDecrement(const NodeBase* pNode);                                   // 0x009215c0
+void __cdecl RBTreeInsert(NodeBase* pNode, NodeBase* pParent, NodeBase* pAnchor, int side);  // 0x009216a0
+}
+
+namespace port_0068abb0 {
 struct ObjectRef {
     Object* mpObject;
     ObjectRef(Object* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    void* operator new(size_t, void* p) { return p; }
     ~ObjectRef() { if (mpObject) mpObject->Release(); }
 };
 }
@@ -1394,6 +1401,57 @@ struct ObjectSet {
             return Iterator(pRangeEnd);
         return Iterator((Node*)&mAnchor);
     }
+    // eastl's unique-key insert; the tag it takes by value picks it. The body is here for the same reason as find's.
+    struct UniqueTag {};
+    struct InsertResult {
+        Iterator first;
+        bool     second;
+        InsertResult(const Iterator& a, bool b) : first(a), second(b) {}
+    };
+    Node* DoCreateNode(const ObjectRef& value)                      // 0x0067e610
+    {
+        Node* const pNode = (Node*)::operator new[](sizeof(Node), DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1);
+        try {
+            new (&pNode->mValue) ObjectRef(value);
+        } catch (...) {
+            operator delete((void*)pNode);
+            throw;
+        }
+        return pNode;
+    }
+    Iterator DoInsertValueImpl(Node* pNodeParent, const ObjectRef& value)
+    {
+        const int side = (pNodeParent == (Node*)&mAnchor || value.mpObject < pNodeParent->mValue.mpObject) ? 0 : 1;
+        Node* const pNodeNew = DoCreateNode(value);
+        RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+        ++mnSize;
+        return Iterator(pNodeNew);
+    }
+    __declspec(noinline) InsertResult DoInsertValue(const ObjectRef& value, UniqueTag)      // 0x0068a140
+    {
+        Node* pCurrent = (Node*)mAnchor.mpNodeParent;
+        Node* pLowerBound = (Node*)&mAnchor;
+        Node* pParent;
+        bool bValueLessThanNode = true;
+        while (pCurrent) {
+            bValueLessThanNode = value.mpObject < pCurrent->mValue.mpObject;
+            pLowerBound = pCurrent;
+            if (bValueLessThanNode)
+                pCurrent = (Node*)pCurrent->mpNodeLeft;
+            else
+                pCurrent = (Node*)pCurrent->mpNodeRight;
+        }
+        pParent = pLowerBound;
+        if (bValueLessThanNode) {
+            if (pLowerBound != (Node*)mAnchor.mpNodeLeft)
+                pLowerBound = (Node*)RBTreeDecrement(pLowerBound);
+            else
+                return InsertResult(DoInsertValueImpl(pLowerBound, value), true);
+        }
+        if (pLowerBound->mValue.mpObject < value.mpObject)
+            return InsertResult(DoInsertValueImpl(pParent, value), true);
+        return InsertResult(Iterator(pLowerBound), false);
+    }
     Iterator erase(Iterator position)
     {
         const Iterator itErase(position);
@@ -1415,6 +1473,7 @@ namespace port_0068abb0 {
 struct CommandServer {
     int       mnData00[11];
     ObjectSet mGenerators;          // +0x2c
+    bool RegisterGenerator(Object* pGenerator);
     bool UnregisterGenerator(Object* pGenerator);
 };
 }
@@ -1667,29 +1726,25 @@ unsigned int SP::cCommandServer::GetCommandIDFromCommandString(eastl::basic_stri
     return 0;
 }
 
+namespace port_0068abb0 {
 // @ 0x0068aae0
-bool CommandServerView::RegisterCommandGenerator(void* gen)
+bool CommandServer::RegisterGenerator(Object* pGenerator)
 {
-    if (gen)
-        ((void(__thiscall*)(void*))VFN(gen, 0))(gen);
-    VMap* set = (VMap*)((char*)this + 0x2c);
-    CGenNode* genEnd = (CGenNode*)&csRight;
-    CGenNode* node = (CGenNode*)set->find((u32)(size_t)gen).mpNode;
-    if (node == genEnd) {
-        struct GenIter { CGenNode* p; u32 flag; } out;
-        ((void(__thiscall*)(VMap*, GenIter*, void*, unsigned))Sub68a140)(
-            set, &out, &gen, (unsigned)(size_t)this);
-        if (cmSize != 0) {
-            CInfoNode* infoEnd = (CInfoNode*)&cmRight;
-            for (CInfoNode* p = cmLeft; p != infoEnd; p = (CInfoNode*)RBTreeIncrement(p)) {
+    const ObjectRef generator(pGenerator);
+    if (!(mGenerators.find(generator) != mGenerators.end())) {
+        mGenerators.DoInsertValue(generator, ObjectSet::UniqueTag());
+        CommandServerView* view = (CommandServerView*)this;
+        if (view->cmSize != 0) {
+            CInfoNode* infoEnd = (CInfoNode*)&view->cmRight;
+            for (CInfoNode* p = view->cmLeft; p != infoEnd; p = (CInfoNode*)::RBTreeIncrement(p)) {
+                void* value = &p->mValue;
                 ((void(__thiscall*)(CommandServerView*, void*, unsigned, void*))Sub689dc0)(
-                    this, &p->mValue, 1, gen);
+                    view, value, 1, generator.mpObject);
             }
         }
     }
-    if (gen)
-        ((void(__thiscall*)(void*))VFN(gen, 4))(gen);
     return true;
+}
 }
 
 namespace port_0068abb0 {
@@ -2206,35 +2261,52 @@ bool CommandServerImpl::UnregisterCommand(uint32 id)
     return true;
 }
 
+// eastl::map<uint32, Variant>::operator[]: the entry it inserts is a pair built from the key and an empty variant.
+struct VarValue_0068bf20 : VariantView {
+    void Assign(const VarValue_0068bf20* src);          // 0x00542b80
+    void Destruct(int b);                               // 0x0093db80
+    VarValue_0068bf20() { mFlags = 0; mTypeId = 0; }
+    VarValue_0068bf20(const VarValue_0068bf20& x) { mFlags = 0; mTypeId = 0; Assign(&x); }
+    ~VarValue_0068bf20() { if (mFlags & 4) Destruct(0); }
+};
+struct VarPair_0068bf20 {
+    uint32            first;
+    VarValue_0068bf20 second;
+    VarPair_0068bf20(const uint32& k, const VarValue_0068bf20& v) : first(k), second(v) {}
+};
+struct VarIter_0068bf20 {
+    RbNode* mpNode;
+    VarIter_0068bf20(RbNode* p) : mpNode(p) {}
+    VarIter_0068bf20(const VarIter_0068bf20& x) : mpNode(x.mpNode) {}
+    VarIter_0068bf20& operator=(const VarIter_0068bf20& x) { mpNode = x.mpNode; return *this; }
+};
+struct VarInsertTag_0068bf20 {};
+struct VarTree_0068bf20 {
+    VarIter_0068bf20 DoInsertValue(VarIter_0068bf20 hint, const VarPair_0068bf20& value, VarInsertTag_0068bf20);   // 0x0068bb50
+    void insertAt(VarIter_0068bf20& it, const VarPair_0068bf20& value)
+    {
+        const VarIter_0068bf20 result(DoInsertValue(it, value, VarInsertTag_0068bf20()));
+        it = result;
+    }
+};
+
 // @ 0x0068bf20
 __declspec(noinline) VariantView* VarMap::GetPos(uint32* key)
 {
     RbNode* y = &mAnchor;
     RbNode* x = mAnchor.mpParent;
     while (x) {
-        if (!(*key < *(uint32*)((char*)x + 0x10))) {
+        if (!(*(uint32*)((char*)x + 0x10) < *key)) {
             y = x;
             x = x->mpLeft;
         } else {
             x = x->mpRight;
         }
     }
-    if (y == &mAnchor || *key < *(uint32*)((char*)y + 0x10)) {
-        VariantView v1;
-        v1.mFlags = 0;
-        v1.mTypeId = 0;
-        v1.raw0 = *key;
-        VariantView v2;
-        v2.mFlags = 0;
-        v2.mTypeId = 0;
-        v2 = *(uint32*)key;
-        y = (RbNode*)Insert(y, key, &v2);
-        if (v2.mFlags & 4)
-            v2.Destruct(0);
-        if (v1.mFlags & 4)
-            v1.Destruct(0);
-    }
-    return (VariantView*)((char*)y + 0x14);
+    VarIter_0068bf20 it(y);
+    if (it.mpNode == &mAnchor || *key < *(uint32*)((char*)it.mpNode + 0x10))
+        ((VarTree_0068bf20*)this)->insertAt(it, VarPair_0068bf20(*key, VarValue_0068bf20()));
+    return (VariantView*)((char*)it.mpNode + 0x14);
 }
 
 // @ 0x0068c020

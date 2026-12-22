@@ -91,3 +91,12 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?GetMatchingItem@cStarManager@n00bb4f30@@QAEPAUcStarItem@2@PAU32@@Z  00bb5ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?UnlinkStar@StarManager@port_00bb5640@n00bb4f30@@QAEXPBUItem@23@@Z  00bb5640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?GetOrActivatePlanet@cStarManager@n00bb59b0@@QAEXPAUcPlanetRecord_s00bb59b0@2@PAPAUcPlanet@2@@Z  00bb59b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridInsertRow@@YAXPAHHPBM1@Z  00bbc0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb67d0@n00bb5d80@@YAXPAUcStarManager@1@PAUStarVector@1@@Z  00bb67d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarIndex_Remove@n00bbaa80@@YAXPAXPAH1@Z  00bbb060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridInsert@n00bbaa80@@YAIPAXHPAM1H@Z  00bbb120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridErase@n00bbaa80@@YAXPAIH@Z  00bbb210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridResolveEq0@n00bbaa80@@YAXPAIHHD@Z  00bbb900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridAlloc2@n00bbaa80@@YAPAIII@Z  00bbb400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridAlloc3@n00bbaa80@@YAPAIII@Z  00bbb500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridMeasure@n00bbaa80@@YAXPAX@Z  00bbb2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

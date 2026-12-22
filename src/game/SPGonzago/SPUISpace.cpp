@@ -12620,30 +12620,36 @@ void SP::cSPUISpaceTrading::FUN_01077d30()
 // @ 0x01077e20
 void SP::cSPUISpaceTrading::FUN_01077e20()
 {
+    struct Flag { bool value; };
+    typedef void (__thiscall* Fn_v_pif)(void*, int, Flag);
     float* v = (float*)((Fn_p_p)VTSLOT(mpField2C, 0x38))(mpField2C);
-    float a = v[0];
-    float b = v[1];
-    float c = v[2];
-    float d = v[3];
-    bool flag1 = true;
-    bool flag2 = true;
+    struct Rect {
+        float x1, y1, x2, y2;
+    };
+    const Rect area = { v[0], v[1], v[2], v[3] };
+    Flag flag1;
+    Flag flag2;
     if (mField80 == 0x120ad1fb) {
-        if (!(mFieldE4 > (mFieldC0 - (d - b))))
-            flag1 = false;
+        flag1.value = true;
+        if (!(mFieldE4 > (mFieldC0 - (area.y2 - area.y1))))
+            flag1.value = false;
+        flag2.value = true;
         if (!(0.0f > mFieldE4))
-            flag2 = false;
+            flag2.value = false;
     } else {
-        if (!(mFieldE0 > (mFieldBC - (c - a))))
-            flag1 = false;
+        flag1.value = true;
+        if (!(mFieldE0 > (mFieldBC - (area.x2 - area.x1))))
+            flag1.value = false;
+        flag2.value = true;
         if (!(0.0f > mFieldE0))
-            flag2 = false;
+            flag2.value = false;
     }
     Obj* w1 = ((Fn_p_ppp)VTSLOT(mpField24, 0xf0))(mpField24, (void*)0x5f72d7c, (void*)1);
     if (w1 != 0)
-        ((Fn_v_pii)VTSLOT(w1, 0x7c))(w1, 1, flag1);
+        ((Fn_v_pif)VTSLOT(w1, 0x7c))(w1, 1, flag1);
     Obj* w2 = ((Fn_p_ppp)VTSLOT(mpField24, 0xf0))(mpField24, (void*)0x5f72d8a, (void*)1);
     if (w2 != 0)
-        ((Fn_v_pii)VTSLOT(w2, 0x7c))(w2, 1, flag2);
+        ((Fn_v_pif)VTSLOT(w2, 0x7c))(w2, 1, flag2);
 }
 
 // @ 0x01077f10

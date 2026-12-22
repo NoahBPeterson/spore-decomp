@@ -21,3 +21,4 @@
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?StopLayerForMode@cAmbienceLayerManager_s00e9_da00@@QAE_NH@Z  00e9dac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?Execute@cAmbienceCheat_s00e9_de00@@UAEXPAVcArguments_s00e9_de00@@@Z  00e9de00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?FUN_00e9ed00@cAmbLayer@@QAE_NPAUcAmbienceTag@@@Z  00e9ed00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?FUN_005439d0@Ctx40@@QAEXPAH@Z  005439d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

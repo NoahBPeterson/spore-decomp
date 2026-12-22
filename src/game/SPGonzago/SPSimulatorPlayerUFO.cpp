@@ -717,30 +717,40 @@ struct cCompareFn {
 // ---- items of slice s01000740 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_013ef548 = 1e+06f;                        // 0x013ef548
 #pragma warning(disable: 4100 4244 4312 4996)
+struct cGameDataUFOTool {                                  // embedded at cGameDataUFO+0x508
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual void v18(float range, int a, int b, const cSPVector3& direction, int c);  // +0x18
+};
 class cGameDataUFO {
 public:
-    uint32_t pad_00[0x34 / 4];      // 0x00..0x33
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48();
+    virtual unsigned int GetOwnerID();                     // +0x4c
+    uint32_t pad_04[(0x34 - 4) / 4];  // 0x04..0x33
     uint32_t mTransform_34;         // 0x34  (embedded transform: its vftable ptr)
     uint8_t  pad_38[0x508 - 0x38];  // 0x38..0x507
-    uint32_t mTool_508;             // 0x508 (embedded tool: its vftable ptr)
+    cGameDataUFOTool mTool_508;     // 0x508
     uint8_t  pad_50c[0x714 - 0x50c];// 0x50c..0x713
     int32_t  mNounType_714;         // 0x714
-    float    mPosition_718[3];      // 0x718
+    cSPVector3 mPosition_718;       // 0x718
     uint8_t  pad_724[0x76c - 0x724];// 0x724..0x76b
     int32_t  mState_76c;            // 0x76c
-};
-struct cSPSimulatorSpaceGame_s0100_0740 {
-    void* GetPlayerInventory() { return ((SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); }   // 0xa1ad60
 };
 struct cSPPlayerInventory {
     void* GetToolFromToolID(const void* key);  // 0xff3d40
 };
-void*  SP_SpaceGameGet(const void* key);      // 0x1002bd0
-void*  SP_NormalizedSafe(void* out, const void* src, int flags); // 0x449c20
-#define FUN_00cd7d10 ((void*)0xcd7d10)
-#define FUN_00d3d420 ((void*)0xd3d420)
-#define FUN_00ad48b0 ((void*)0xad48b0)
-#define FUN_00b1e500 ((void*)0xb1e500)
+struct CToolObject;
+bool __fastcall FUN_0104ff10(CToolObject* pTool);   // 0x0104ff10
+cSPVector3 SP_NormalizedSafe(const cSPVector3& v);      // 0x449c20
+extern char g_16dbf04[];                            // 0x016dbf04 ("callforbackup" tool key)
+SP::cGameNounManager::tGameDataVector* __cdecl FUN_00cd7d10();                              // 0x00cd7d10
+void __cdecl FUN_00d3d420(SP::cGameNounManager::tGameDataVector* pVector);                  // 0x00d3d420
+void __cdecl FUN_00ad48b0(SP::cGameNounManager::tGameDataVector* pVector, SP::cGameData* pData);   // 0x00ad48b0
+bool __cdecl FUN_00b1e500(SP::cGameData* pData, unsigned int nType);                        // 0x00b1e500
 // ---- items of slice s01000740 end
 
 // ---- items of slice s00ffc230 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3320,32 +3330,23 @@ void cSPSimulatorPlayerUFO_OnPlanetMoveDone(void* self)
 // @ 0x01000dc0
 void FUN_01000dc0(void)
 {
-    void* sg = SP_SpaceGameGet((void*)0x16dbf04);
-    void* inv = ((cSPSimulatorSpaceGame_s0100_0740*)sg)->GetPlayerInventory();
-    void* tool = ((cSPPlayerInventory*)inv)->GetToolFromToolID((void*)0x16dbf04);
-    if (tool == 0) return;
-    if (((bool(__thiscall*)(void*))0x104ff10)(tool)) return;
+    CToolObject* tool = (CToolObject*)((SP::cSPSimulatorSpaceGame*)SP_SpaceGameGet())
+        ->GetPlayerInventory()->GetToolFromToolID(g_16dbf04);
+    if (tool == 0 || FUN_0104ff10(tool)) return;
 
-    int empireID = SP::GetPlayerEmpireID();
+    unsigned int empireID = SP::GetPlayerEmpireID();
 
-    void* nm = SP::NounManager();
-    char* vec = (char*)((void*(__thiscall*)(void*, void*, void*, void*, void*, void*))0xb21340)
-                    (nm, FUN_00cd7d10, FUN_00d3d420, FUN_00ad48b0, FUN_00b1e500, (void*)0x18ebadc);
-    void** begin = *(void***)(vec + 4);
-    int count = (int)((*(char**)(vec + 8) - (char*)begin) >> 2);
+    SP::cGameNounManager* manager = SP::NounManager();
+    eastl::vector<SP::cGameData*, eastl::sp_vector_allocator>& nouns = manager->GetGameDataVector(
+        FUN_00cd7d10, FUN_00d3d420, FUN_00ad48b0, FUN_00b1e500, 0x18ebadc)->mObjects;
 
-    for (int i = 0; i < count; ++i) {
-        cGameDataUFO* noun = (cGameDataUFO*)begin[i];
-        if (noun == 0) continue;
-        if (noun->mNounType_714 != 3) continue;
-        if (((int(__thiscall*)(void*))VT(noun)[0x4c / 4])(noun) != empireID) continue;
-
-        void* toolp = &noun->mTool_508;
-        float buf[3];
-        void* t = SP_NormalizedSafe(buf, noun->mPosition_718, 0);
-        ((void(__thiscall*)(void*, float, int, int, void*, int))VT(toolp)[0x18 / 4])
-            (toolp, g_013ef548, -1, 0, t, 0);
-        return;
+    for (int i = 0, count = nouns.size(); i < count; ++i) {
+        cGameDataUFO* noun = (cGameDataUFO*)nouns[i];
+        if (noun && noun->mNounType_714 == 3 && noun->GetOwnerID() == empireID) {
+            const cSPVector3& pos = noun->mPosition_718;
+            noun->mTool_508.v18(g_013ef548, -1, 0, SP_NormalizedSafe(pos), 0);
+            return;
+        }
     }
 }
 

@@ -44,17 +44,28 @@ extern const uint32_t gWeakFinalActionTable[199] = { 255, 255, 255, 243, 242, 24
 }
 namespace EA {
 namespace Text {
-extern const uint32_t gNeutralStateActionTable[30] = { 2, 1, 0, 0, 0, 3, 1, 0, 4, 1, 2, 1, 0, 0, 0, 3, 1, 0, 4, 1, 5, 1, 0, 4, 1, 5, 1, 0, 4, 1 }; // 0x0142fcb0
+extern const int gNeutralStateTable[6][5] =     // 0x0142fcb0, next state by state and class
+{
+    { 2, 1, 0, 0, 0 },
+    { 3, 1, 0, 4, 1 },
+    { 2, 1, 0, 0, 0 },
+    { 3, 1, 0, 4, 1 },
+    { 5, 1, 0, 4, 1 },
+    { 5, 1, 0, 4, 1 },
+};
 }
 }
 namespace EA {
 namespace Text {
-extern const uint32_t gNeutralStateTable[1] = { 256 };       // 0x0142fd28
-}
-}
-namespace EA {
-namespace Text {
-extern const uint32_t gNeutralFinalActionTable[]; // 0x0142fd2c
+extern const int gNeutralActionTable[6][5] =    // 0x0142fd28, action by state and class
+{
+    { 0x100, 0x0, 0x0, 0x0, 0x0 },
+    { 0x100, 0x0, 0x0, 0x0, 0x1 },
+    { 0x100, 0x30, 0x20, 0x20, 0x20 },
+    { 0x100, 0x10, 0x30, 0x30, 0x11 },
+    { 0x100, 0x0, 0x0, 0x0, 0x1 },
+    { 0x100, 0x30, 0x20, 0x20, 0x30 },
+};
 }
 }
 // ---- items of slice s0089e350 end
@@ -242,92 +253,99 @@ void BidiResolveWeak(uint32_t level, BidiRecord* pRecords, uint32_t count)
 }
 }}  // namespace EA::Text
 
+// The neutral pass of the Unicode bidirectional algorithm (UAX #9), as in the Unicode reference implementation.
+namespace EA { namespace Text {
+struct BidiRecordBits
+{
+    uint32_t mValue0;       // +0x00
+    uint32_t mValue1;       // +0x04
+    int      mLow   : 7;    // +0x08
+    int      mClass : 5;
+    int      mLevel : 4;
+    int      mHigh  : 16;
+};
+
+enum
+{
+    kBidiNeutral       = 0,
+    kBidiBoundary      = 10,        // BN: takes no part in the run
+    kDeferredEmbedding = 3,         // the run gets the embedding direction
+    kActionIncrement   = 0x100      // the character joins the deferred run
+};
+
+static __forceinline int EmbeddingDirection(int level)
+{
+    return (level % 2) + 1;
+}
+
+static __forceinline int GetDeferredNeutrals(int action, int level)
+{
+    action = (action >> 4) & 0xf;
+    if (action == kDeferredEmbedding)
+        return EmbeddingDirection(level);
+    else
+        return action;
+}
+
+static __forceinline int GetResolvedNeutrals(int action)
+{
+    action = action & 0xf;
+    if (action == kActionIncrement)
+        return kBidiNeutral;
+    else
+        return action;
+}
+
+static __forceinline void SetDeferredRun(BidiRecordBits* pRecords, int runLength, int start, int cls)
+{
+    BidiRecordBits* p = pRecords + (start - runLength);
+    BidiRecordBits* const pEnd = p + runLength;
+    for (; p != pEnd; ++p)
+        p->mClass = cls;
+}
+}}
+
 // @ 0x0089eb00
 namespace EA { namespace Text {
-void BidiResolveNeutral(uint32_t level, BidiRecord* pRecords, uint32_t count)
+void BidiResolveNeutral(uint32_t baseLevel, BidiRecord* pBidiRecords, uint32_t count)
 {
-    int      runLen = 0;
-    uint32_t i      = 0;
-    uint32_t dir    = ~level & 1;
-    uint32_t uLevel = level;
+    BidiRecordBits* const pRecords = (BidiRecordBits*)pBidiRecords;
+    int      level     = (int)baseLevel;
+    int      state     = ~baseLevel & 1;
+    int      runLength = 0;
+    uint32_t i         = 0;
 
-    if (count != 0)
+    for (; i < count; ++i)
     {
-        uint32_t* pLevel = &pRecords[0].mLevel;
-        do
+        const int cls = pRecords[i].mClass;
+        if (cls == kBidiBoundary)
         {
-            int cls = ((int)(*pLevel << 0x14)) >> 0x1b;
-
-            if (cls == 10)
-            {
-                if (runLen != 0)
-                    ++runLen;
-            }
-            else
-            {
-                int      state  = cls + (int)dir * 5;
-                uint32_t action = gNeutralStateActionTable[state];
-                uint32_t act    = (uint32_t)((int)action >> 4) & 0xf;
-
-                if (act == 3)
-                {
-                    uint32_t t = uLevel & 0x80000001;
-                    if ((int)t < 0)
-                        t = (t - 1 | 0xfffffffe) + 1;
-                    act = t + 1;
-                }
-                if (act != 0)
-                {
-                    uint32_t* p    = (uint32_t*)((char*)pRecords + (i - runLen) * 0xc);
-                    uint32_t* pEnd = (uint32_t*)((char*)p + runLen * 0xc);
-                    if (p != pEnd)
-                    {
-                        do
-                        {
-                            p[2] = p[2] & 0xfffff07f | (act & 0x1f) << 7;
-                            p    = (uint32_t*)((char*)p + 0xc);
-                        } while (p != pEnd);
-                    }
-                    runLen = 0;
-                }
-
-                uLevel = action & 0xf;
-                if (uLevel != 0x100 && uLevel != 0)
-                    *pLevel = *pLevel ^ (uLevel << 7 ^ *pLevel) & 0xf80;
-                if ((action & 0x100) != 0)
-                    ++runLen;
-
-                dir    = gNeutralStateTable[state];
-                uLevel = (uint32_t)((int)(*pLevel << 0x10) >> 0x1c);
-            }
-
-            ++i;
-            pLevel += 3;
-        } while (i < count);
-    }
-
-    {
-        uint32_t t = uLevel & 0x80000001;
-        if ((int)t < 0)
-            t = (t - 1 | 0xfffffffe) + 1;
-        uint32_t act = (uint32_t)((int)gNeutralFinalActionTable[t + dir * 5] >> 4) & 0xf;
-        uint32_t n   = t + 1;
-        if (act != 3)
-            n = act;
-        if (n != 0)
-        {
-            uint32_t* p    = (uint32_t*)((char*)pRecords + (i - runLen) * 0xc);
-            uint32_t* pEnd = (uint32_t*)((char*)p + runLen * 0xc);
-            if (p != pEnd)
-            {
-                do
-                {
-                    p[2] = p[2] & 0xfffff07f | (n & 0x1f) << 7;
-                    p    = (uint32_t*)((char*)p + 0xc);
-                } while (p != pEnd);
-            }
+            if (runLength)
+                ++runLength;
+            continue;
         }
+
+        const int action = gNeutralActionTable[state][cls];
+        const int clsRun = GetDeferredNeutrals(action, level);
+        if (clsRun != kBidiNeutral)
+        {
+            SetDeferredRun(pRecords, runLength, i, clsRun);
+            runLength = 0;
+        }
+
+        const int clsNew = GetResolvedNeutrals(action);
+        if (clsNew != kBidiNeutral)
+            pRecords[i].mClass = clsNew;
+        if (action & kActionIncrement)
+            ++runLength;
+
+        state = gNeutralStateTable[state][cls];
+        level = pRecords[i].mLevel;
     }
+
+    const int clsRun = GetDeferredNeutrals(gNeutralActionTable[state][EmbeddingDirection(level)], level);
+    if (clsRun != kBidiNeutral)
+        SetDeferredRun(pRecords, runLength, i, clsRun);
 }
 }}  // namespace EA::Text
 

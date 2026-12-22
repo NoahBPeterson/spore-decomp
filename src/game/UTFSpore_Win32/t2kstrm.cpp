@@ -305,31 +305,28 @@ int32 GetEntireStreamIntoMemory(InputStream* in)
 #pragma optimize("y", off)
 InputStream* New_InputStream2(tsiMemObject* mem, InputStream* src, uint32 offset, uint32 length, int32 unused, int* errCode)
 {
-    if (errCode != 0) {
-        int r = setjmp3((uint8*)mem + 0x10, 0);
-        *errCode = r;
-        if (r != 0) {
-            tsi_EmergencyShutDown(mem);
-            return 0;
-        }
+    InputStream* in;
+    if (errCode == 0 || (*errCode = setjmp(*(jmp_buf*)((uint8*)mem + 0x10))) == 0) {
+        in = unused != 0 ? (InputStream*)tsi_FastAllocN(mem, 0x23c, 2)
+                          : (InputStream*)tsi_AllocMem(mem, 0x23c);
+        in->mem = mem;
+        in->privateBase = src->privateBase;
+        in->ReadToRamFunc = src->ReadToRamFunc;
+        in->nonRamID = src->nonRamID;
+        in->cacheCount = 0;
+        in->posZero = 0;
+        in->baseOffset = src->baseOffset + offset;
+        in->pos = in->baseOffset;
+        in->streamEnd = in->baseOffset + length;
+        in->field230 = 0;
+        in->field234 = 0;
+        in->kind = 2;
+        in->field238 = 0;
+        PreLoadT2KInputStream(in, (int32)length);
+    } else {
+        in = 0;
+        tsi_EmergencyShutDown(mem);
     }
-    InputStream* in = unused != 0 ? (InputStream*)tsi_FastAllocN(mem, 0x23c, 2)
-                                  : (InputStream*)tsi_AllocMem(mem, 0x23c);
-    in->mem = mem;
-    in->privateBase = src->privateBase;
-    in->ReadToRamFunc = src->ReadToRamFunc;
-    in->nonRamID = src->nonRamID;
-    in->cacheCount = 0;
-    in->posZero = 0;
-    uint32 base = src->baseOffset + offset;
-    in->baseOffset = base;
-    in->pos = base;
-    in->streamEnd = base + length;
-    in->field230 = 0;
-    in->field234 = 0;
-    in->kind = 2;
-    in->field238 = 0;
-    PreLoadT2KInputStream(in, (int32)length);
     return in;
 }
 
@@ -419,9 +416,7 @@ void Delete_InputStream(InputStream* in, int* errCode)
     if (in == 0)
         return;
     if (errCode != 0) {
-        int r = setjmp3((uint8*)in->mem + 0x10, 0);
-        *errCode = r;
-        if (r != 0) {
+        if ((*errCode = setjmp(*(jmp_buf*)((uint8*)in->mem + 0x10))) != 0) {
             tsi_EmergencyShutDown(in->mem);
             return;
         }

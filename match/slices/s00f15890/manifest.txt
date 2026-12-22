@@ -2,3 +2,4 @@
 # nonmatching.txt (they are complete, compiling source, but template-generated code shapes that the
 # compiler will not reproduce instruction for instruction).
 slices/s00f15890/s00f15890.cpp  ?Cleanup@PartHolder@@QAEXXZ  00f16260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f15890/s00f15890.cpp  ?InsertValues@ElementVector@port_00a6bd40@port_00f16390@@QAEXPAUElement@23@IABU423@@Z  00f16390  /O2 /MD /Gy /TP /Isrc/game/include

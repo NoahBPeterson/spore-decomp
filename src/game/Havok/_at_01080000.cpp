@@ -6994,60 +6994,58 @@ void hkLimitedHingeConstraintData::setInBodySpace( const hkVector4_s0108_a3f0& p
     hkVector4_normalize3( m_basisB.m_perp2FreeAxis );
 }
 
+static float hkAbsF_s0108_b150(float v) { return (float)fabs(v); }
+static __forceinline float hkLen3sq_s0108_b150(const hkVector4_s0108_a3f0& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 // @ 0x0108b150
 hkBool_s0108_a3f0 hkLimitedHingeConstraintData::isValid() const
 {
-    const hkBool_s0108_a3f0 invalid( (char)0 );
-    const float eps  = 1.0e-5f;
-    const float fmax = 6.2831855f;
-
-    float dotA = m_basisA.m_perpToAxle2.x * m_basisA.m_perpToAxle1.x
-               + m_basisA.m_perpToAxle2.y * m_basisA.m_perpToAxle1.y
-               + m_basisA.m_perpToAxle2.z * m_basisA.m_perpToAxle1.z;
-    if ( fabsf( dotA ) >= eps )
-        return invalid;
-
-    float dotB = m_basisB.m_perp2FreeAxis.x * m_basisB.m_axle.x
-               + m_basisB.m_perp2FreeAxis.y * m_basisB.m_axle.y
-               + m_basisB.m_perp2FreeAxis.z * m_basisB.m_axle.z;
-    if ( fabsf( dotB ) >= eps )
-        return invalid;
-
-    if ( fabsf( m_basisA.m_perpToAxle1.x * m_basisA.m_perpToAxle1.x
-              + m_basisA.m_perpToAxle1.y * m_basisA.m_perpToAxle1.y
-              + m_basisA.m_perpToAxle1.z * m_basisA.m_perpToAxle1.z - 1.0f ) >= eps )
-        return invalid;
-
-    if ( fabsf( m_basisA.m_perpToAxle2.x * m_basisA.m_perpToAxle2.x
-              + m_basisA.m_perpToAxle2.y * m_basisA.m_perpToAxle2.y
-              + m_basisA.m_perpToAxle2.z * m_basisA.m_perpToAxle2.z - 1.0f ) >= eps )
-        return invalid;
-
-    if ( fabsf( m_basisB.m_axle.x * m_basisB.m_axle.x
-              + m_basisB.m_axle.y * m_basisB.m_axle.y
-              + m_basisB.m_axle.z * m_basisB.m_axle.z - 1.0f ) >= eps )
-        return invalid;
-
+    hkBool_s0108_a3f0 result;
+    if (!(hkAbsF_s0108_b150(m_basisA.m_perpToAxle1.x * m_basisA.m_perpToAxle2.x +
+                            m_basisA.m_perpToAxle1.y * m_basisA.m_perpToAxle2.y +
+                            m_basisA.m_perpToAxle1.z * m_basisA.m_perpToAxle2.z) < 1e-05f))
     {
-        float len2 = m_basisA.m_axle.x * m_basisA.m_axle.x
-                   + m_basisA.m_axle.y * m_basisA.m_axle.y
-                   + m_basisA.m_axle.z * m_basisA.m_axle.z;
-        if ( hkMath_equal( len2, 1.0f, 1.0e-5f ).m_bool == 0 )
-            return invalid;
+        result.m_bool = 0;
+        return result;
     }
-
+    if (!(hkAbsF_s0108_b150(m_basisB.m_axle.x * m_basisB.m_perp2FreeAxis.x +
+                            m_basisB.m_axle.y * m_basisB.m_perp2FreeAxis.y +
+                            m_basisB.m_axle.z * m_basisB.m_perp2FreeAxis.z) < 1e-05f))
     {
-        float span;
-        if ( ( m_minAngle < 0.0f ) == ( m_minAngle == 0.0f )
-          || ( m_maxAngle < 0.0f ) == ( m_maxAngle == 0.0f ) )
-            span = m_maxAngle - m_minAngle;
-        else
-            span = fabsf( m_minAngle ) + m_maxAngle;
-        if ( span <= fmax )
-            return hkBool_s0108_a3f0( (char)1 );
+        result.m_bool = 0;
+        return result;
     }
-
-    return invalid;
+    if (!(hkAbsF_s0108_b150(hkLen3sq_s0108_b150(m_basisA.m_perpToAxle1) - 1.0f) < 1e-05f))
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    if (!(hkAbsF_s0108_b150(hkLen3sq_s0108_b150(m_basisA.m_perpToAxle2) - 1.0f) < 1e-05f))
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    if (!(hkAbsF_s0108_b150(hkLen3sq_s0108_b150(m_basisB.m_axle) - 1.0f) < 1e-05f))
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    if (!hkMath_equal(hkLen3sq_s0108_b150(m_basisA.m_axle), 1.0f, 1e-05f).m_bool)
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    float range;
+    if (m_minAngle <= 0.0f && m_maxAngle <= 0.0f)
+        range = hkAbsF_s0108_b150(m_minAngle) + m_maxAngle;
+    else
+        range = m_maxAngle - m_minAngle;
+    if (range > 6.2831855f)
+    {
+        result.m_bool = 0;
+        return result;
+    }
+    result.m_bool = 1;
+    return result;
 }
 
 // @ 0x0108b9f0

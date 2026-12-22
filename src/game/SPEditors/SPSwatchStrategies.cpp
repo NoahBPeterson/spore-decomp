@@ -4358,31 +4358,26 @@ void cSPSwatch_s005f_2780::UpdateSwatchPosition(uint32_t deltaTime)
 namespace SP {
 uint32_t cSPSwatch_s005f_2780::SetImage(uint32_t imageID, bool overlay)
 {
-  bool ov = overlay;
   uint32_t layer = 0;
   if (imageID && mpImageLayers) {
     mImageID = imageID;
-    mImageOverlay = ov;
-    if (ov) {
+    mImageOverlay = overlay;
+    if (overlay) {
       layer = mpImageLayers->AddLayer(imageID, 0);
       mpImageLayers->SetLayerVisible(layer, true);
       mpImageLayers->SetLayerScaled(layer, true);
       mpImageLayers->Refresh(layer);
       mpImageLayers->SetLayerTiled(layer, true);
       mpImageLayers->SetLayerAlpha(layer, -1.0f);
-      mImageSet = true;
-      return layer;
     } else {
       layer = mpImageLayers->AddLayer(imageID, 0);
       mpImageLayers->SetLayerVisible(layer, true);
       mpImageLayers->Refresh(layer);
-      mImageSet = true;
-      return layer;
     }
-  }
-  if (!mpImageLayers && ov) {
+    mImageSet = true;
+  } else if (!mpImageLayers && overlay) {
     mImageID = imageID;
-    mImageOverlay = ov;
+    mImageOverlay = overlay;
   }
   return layer;
 }

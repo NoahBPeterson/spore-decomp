@@ -26,3 +26,4 @@ slices/s00922500/s00922500.cpp  ?Copy@C22c20@@QAEPAU1@PAPAX@Z  00922c20  /O2 /MD
 slices/s00922500/s00922500.cpp  ?FUN_00922da0@@YAXPAX@Z  00922da0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00922500/s00922500_lift.cpp  @FUN_00922500@16  00922500  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s00922500/s00922500.cpp  ?SetIdealProcessor@Thread@1EA@@QAEXH@Z  00922c40  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s00922500/s00922500.cpp  ?Start@Thread_s00922500@port_009231a0@@QAEPAXPAX0PBUThreadParameters_s00922500@2@0@Z  009231a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

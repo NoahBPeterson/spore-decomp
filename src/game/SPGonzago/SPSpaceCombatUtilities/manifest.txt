@@ -26,3 +26,4 @@
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _GetSpaceCombatTuning  01029940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _SP_CreateUFO  0102acb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  ?GetWeaponLevel@cSPSpaceCombatTuning_s0102_97e0@@QAEHUPosition@1@@Z  0102a360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCombatUtilities.cpp  _FUN_0102b690  0102b690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

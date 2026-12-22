@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00803220 -  cSPUIDebugConsole::DoMessage skeleton (message switch and text handling omitted)
-00803790 -  cheat command handler skeleton (vtable context dispatch omitted)

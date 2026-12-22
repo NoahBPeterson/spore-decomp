@@ -1746,50 +1746,68 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
     return 1;
 }
 
+struct Vec3_00dc3f10 {
+    float x, y, z;
+    Vec3_00dc3f10(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+};
+inline Vec3_00dc3f10 operator-(const Vec3_00dc3f10& a, const Vec3_00dc3f10& b) { return Vec3_00dc3f10(a.x - b.x, a.y - b.y, a.z - b.z); }
+struct Spatial_00dc3f10 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28();
+    virtual const Vec3_00dc3f10& GetPosition();   // +0x2c
+};
+struct Noun_00dc3f10 {
+    uint32_t pad00[0x34 / 4];
+    Spatial_00dc3f10 mSpatial;            // +0x34
+    uint32_t pad38[(0x658 - 0x38) / 4];
+    int mState;                     // +0x658
+    Noun_00dc3f10* GetTarget();           // 0x00c38b80
+};
+struct NounList_00dc3f10 {
+    Noun_00dc3f10** mpBegin;
+    Noun_00dc3f10** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Noun_00dc3f10* operator[](int i) const { return mpBegin[i]; }
+};
+inline float Distance_00dc3f10(Spatial_00dc3f10& a, Spatial_00dc3f10& b)
+{
+    const Vec3_00dc3f10 offset = a.GetPosition() - b.GetPosition();
+    return (float)sqrt((double)((offset.z * offset.z + offset.y * offset.y) + offset.x * offset.x));
+}
+// true when another noun of the list already has the target
+__forceinline bool IsTaken_00dc3f10(const NounList_00dc3f10& others, void* self, const NounList_00dc3f10& nouns, int index)
+{
+    const int count = others.size();
+    for (int i = 0; i < count; i++) {
+        if (self != others[i] && others[i]->GetTarget() == nouns[index])
+            return true;
+    }
+    return false;
+}
+
 // @ 0x00dc3f10
 double __cdecl FUN_00dc3f10(void* self, int, int, int, Stim* stim, char* out)
 {
-    cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                        (void*)&F_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42);
-    NounVec& v = vec->mData;
-    int count = v.size();
-    void* found = 0;
-    float best = k3f10_near;
-    int i = 0;
-    for (; i < count; ++i) {
-        void* o = v[i];
-        if (D(o, 0x658) != 4)
-            continue;
-        float* a = (float*)VC0((char*)self + 0x34, 0x2c);
-        float* b = (float*)VC0((char*)o + 0x34, 0x2c);
-        float dx = b[0] - a[0];
-        float dy = b[1] - a[1];
-        float dz = b[2] - a[2];
-        float dist = (float)sqrt((double)(dz * dz + (dy * dy + dx * dx)));
-        if (best < dist)
-            continue;
-        IntVec* v2 = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                           (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
-        NounVec& v2d = v2->mData;
-        int n2 = v2d.size();
-        int j = 0;
-        for (; j < n2; ++j) {
-            void* other = v2d[j];
-            if (other == self)
-                continue;
-            if (FUN_00c38b80(other) == (int)o)
-                break;
+    cGameNounManager* const manager = NounManager_s00dc_3940();
+    const NounList_00dc3f10& nouns = (const NounList_00dc3f10&)manager->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&F_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42)->mData;
+    Noun_00dc3f10* nearest = 0;
+    float nearestDistance = k3f10_near;
+    const int count = nouns.size();
+    for (int i = 0; i < count; i++) {
+        if (nouns[i]->mState == 4) {
+            const float distance = Distance_00dc3f10(nouns[i]->mSpatial, ((Noun_00dc3f10*)self)->mSpatial);
+            if (nearestDistance >= distance) {
+                const NounList_00dc3f10& others = (const NounList_00dc3f10&)manager->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc)->mData;
+                if (!IsTaken_00dc3f10(others, self, nouns, i)) {
+                    nearest = nouns[i];
+                    nearestDistance = distance;
+                }
+            }
         }
-        if (j < n2)
-            continue;
-        found = o;
-        best = dist;
     }
-    if (found != 0) {
-        if (stim != 0)
+    if (nearest) {
+        if (stim)
             ((behavior_stimuli*)stim)->GetAny();
-        stim->p8 = found;
+        stim->p8 = nearest;
         *out = 1;
         return 1.0;
     }

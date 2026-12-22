@@ -1,5 +1,5 @@
 // Slice s00c02600: Simulator::cCreatureBase helpers / near-list predicates (retail).
-// Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast (SSE scalar moves; MinF/MaxF/round helpers are __asm).
+// Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast (SSE scalar moves; the min/max/round helpers are the ones in sse_helpers.h).
 // Retail layout differs from the 2008 PDB; offsets below come from the disassembly.
 #include "types.h"
 #include "sse_helpers.h"
@@ -27,9 +27,6 @@ extern float g_01687a20, g_01687a24, g_01687a34, g_01687a38;
 
 // MaxF: the vetted SseMax in sse_helpers.h
 
-inline float MinF(float a, float b) { __asm { movss xmm0, a
-                                             minss xmm0, b
-                                             movss a, xmm0 } return a; }
 
 // ---------------------------------------------------------------- stub types
 struct Vec3 { float x, y, z; };
@@ -57,7 +54,7 @@ struct cSPTimer {
     bool mRunning;             // +0x18
     char pad2[3];
     void* mGetMillisecondTime; // +0x1c
-    bool IsRunning_00feba90() { return mRunning; }
+    bool IsRunning_00feba90();
     uint64_t GetElapsedTime_00bc3190();
 };
 
@@ -195,7 +192,8 @@ struct CreatureBase {
     uint8_t mFieldFB8;            // +0xfb8
     char pad_fb9[0xfc0 - 0xfb9];
     cSPTimer mHungerTimer;        // +0xfc0
-    char pad_fe0[0x1010 - 0xfe0];
+    cSPTimer mTimerFE0;           // +0xfe0
+    char pad_1000[0x1010 - 0x1000];
     Vec3 mIdentityColor;          // +0x1010
     char pad_101c[0x1624 - 0x101c];
     void* mpField1624;            // +0x1624
@@ -383,45 +381,51 @@ int CreatureBase::FUN_00c029b0()
 }
 
 // @ 0x00c029e0
+// The event record handed to cCreatureModeStrategy::OnCreatureEvent (0x18 bytes, of which this event fills three).
+struct CreatureEvent_s00c0_29e0 {
+    CreatureBase* mpSource;       // +0x00
+    CreatureBase* mpTarget;       // +0x04
+    int           mField08;       // +0x08
+    int           mUnused0C[3];   // +0x0c
+};
 char CreatureBase::FUN_00c029e0(ObjA* target, int a, int b)
 {
     char r = ApplyAttackEffect_00c20230(target, a, b);
-    if ((void*)GetCurrentGameMode_00b5b800() == (void*)&g_01654c10) return r;
-    CreatureBase* t = target->a0c();
-    if (t == 0 || t->v20() != 0x18eb45e) t = 0;
-    if (r != 0 && t != 0) {
-        bool fire = mSpatial.s58();
-        if (!fire) {
-            if (f_00b3d4c0()->f_00ba3f90(mKey0B28, 0, 0) == 6) {
-                cSPTimer* timer = (cSPTimer*)((char*)t + 0xfe0);
-                if (timer->IsRunning_00feba90()) {
-                    float secs = (float)timer->GetElapsedTime_00bc3190() * 0.001f;
-                    if (secs < 20.0f) fire = true;
-                }
+    if ((void*)GetCurrentGameMode_00b5b800() != (void*)&g_01654c10) {
+        CreatureBase* t = target->a0c();
+        if (t == 0 || t->v20() != 0x18eb45e) t = 0;
+        if (r && t) {
+            bool fire = mSpatial.s58();
+            if (!fire && f_00b3d4c0()->f_00ba3f90(mKey0B28, 0, 0) == 6 && t->mTimerFE0.IsRunning_00feba90()
+                    && (float)t->mTimerFE0.GetElapsedTime_00bc3190() * 0.001f < 20.0f) fire = true;
+            if (fire) {
+                CreatureBase* res = target->a0c();
+                CreatureEvent_s00c0_29e0 data;
+                data.mpSource = this;
+                data.mpTarget = res;
+                data.mField08 = 0;
+                cCreatureModeStrategy_Instance_00d38840()->f_00d39360(0xd335362c, &data);
             }
-        }
-        if (fire) {
-            void* res = target->a0c();
-            uint32_t data[3];
-            data[0] = (uint32_t)this;
-            data[1] = (uint32_t)res;
-            data[2] = 0;
-            cCreatureModeStrategy_Instance_00d38840()->f_00d39360(0xd335362c, data);
         }
     }
     return r;
 }
 
 // @ 0x00c02b10
+// Tuning values (defaults 0.25 and {1, 5}), read from the property list elsewhere.
+struct Range_s00c0_2b10 { float lo, hi; };
+extern float g_01582f2c;                 // 0x01582f2c
+extern Range_s00c0_2b10 g_01583330;      // 0x01583330
 void CreatureBase::FUN_00c02b10(float f)
 {
-    float v = f;
+    // Retail keeps the value on the x87 stack up to the call, which a double gives.
+    double v = f;
     if (((unsigned char)(mGeneralFlags >> 9)) & 1) {
-        float t = 0.25f * f;
-        t = SseMax(t, 1.0f);
-        v = MinF(t, 5.0f);
+        float lo = g_01583330.lo;
+        float hi = g_01583330.hi;
+        v = SseClamp((float)(g_01582f2c * v), lo, hi);
     }
-    f_00c0bf10(0x1000, 0, 0x1000, 0, v, 0, 0x4000000, 0, 0, 0, 0);
+    f_00c0bf10(0x1000, 0, 0x1000, 0, (float)v, 0, 0x4000000, 0, 0, 0, 0);
 }
 
 // @ 0x00c02ba0

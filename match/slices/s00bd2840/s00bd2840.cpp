@@ -541,41 +541,61 @@ uint8_t cCommunity::FindPeerB(cCommunity* other)
     return 0;
 }
 
+struct Vec3_s00bd_3380 {
+    float x, y, z;
+    Vec3_s00bd_3380(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00bd_3380(const Vec3_s00bd_3380& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00bd_3380& operator+=(const Vec3_s00bd_3380& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    Vec3_s00bd_3380 operator+(const Vec3_s00bd_3380& o) const { return Vec3_s00bd_3380(*this) += o; }
+    Vec3_s00bd_3380 operator*(float s) const { return Vec3_s00bd_3380(x * s, y * s, z * s); }
+};
+static inline Vec3_s00bd_3380 Normalize_s00bd_3380(const Vec3_s00bd_3380& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00bd_3380(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct Spatial_s00bd_3380 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void SetPosition(const Vec3_s00bd_3380& position);   // +0x38
+};
+struct Child_s00bd_3380 {
+    char pad00[0x70];
+    Spatial_s00bd_3380 mSpatial;                            // +0x70
+};
+
 // @ 0x00bd3380
 void cCommunity::SetDirection(float* dir)
 {
     cCommunity* self = this;
-    cPlacedModel* owner = (cPlacedModel*)((char*)self - 0x34);
     float offset = g_f1486110;
     if (SP::GetCurrentGameMode() == (void*)0x01654c10)
         offset = 0.0f;
 
-    if (owner->Slot84() != 0) {
-        void* s2 = owner->Slot84();
-        if (*(void**)((char*)s2 + 0x324) != 0) {
-            void* s3 = owner->Slot84();
-            offset = SampleChildField260(*(void**)((char*)s3 + 0x324));
-        }
-    }
-
+    cPlacedModel* owner = (cPlacedModel*)((char*)self - 0x34);
+    if (owner->Slot84() && *(void**)((char*)owner->Slot84() + 0x324))
+        offset = SampleChildField260(*(void**)((char*)owner->Slot84() + 0x324));
     self->mDir314 = *(Vector3*)dir;
 
-    Vector3 d = *(Vector3*)dir;
-    float inv = 1.0f / sqrtf((d.x * d.x + d.y * d.y) + d.z * d.z + g_f13ec4b8);
-    float t[3];
-    t[0] = d.x + (d.x * inv) * offset;
-    t[1] = d.y + (d.y * inv) * offset;
-    t[2] = d.z + (d.z * inv) * offset;
-
-    self->func54h(t);
+    const Vec3_s00bd_3380 target = (*(const Vec3_s00bd_3380*)dir) + Normalize_s00bd_3380((*(const Vec3_s00bd_3380*)dir)) * offset;
+    self->func54h((float*)&target);
     RefreshTail(self);
 
-    void* child = self->mpChild310;
-    if (child != 0) {
-        void* slot = *(void**)((char*)child + 0x70);
-        void (*fn)(void*, float*) = *(void (**)(void*, float*))((char*)slot + 0x38);
-        fn((char*)child + 0x70, t);
-    }
+    Child_s00bd_3380* pChild = (Child_s00bd_3380*)self->mpChild310;
+    if (pChild)
+        pChild->mSpatial.SetPosition(target);
 }
 
 // @ 0x00bd3640

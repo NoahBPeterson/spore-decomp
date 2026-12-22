@@ -48,3 +48,4 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?OnTick@cSPSimulatorSpaceGame_s0100_d0d0@@QAEX_K@Z  0100d2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?HasPlanetObjectFlag_09Tech2@cPlanetRecord_s00bb9950@n00bb9950@@QAE_NXZ  00bb9d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?StarRecord_GetTerrainScript@n00bb9950@@YAII@Z  00bb9e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?AddMission@CSporeSim@@QAE_NUStr3@@HHH@Z  0100a7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

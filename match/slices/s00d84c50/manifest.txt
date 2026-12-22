@@ -2,3 +2,6 @@ slices/s00d84c50/s00d84c50.cpp  ?FUN_00d85000@@YA_NPAVcSPCreatureBase@@@Z  00d85
 slices/s00d84c50/s00d84c50.cpp  ?FUN_00d85060@@YA_NPAVcSPCreatureBase@@@Z  00d85060  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00d84c50/s00d84c50.cpp  ?AddLoudness@@YA_NPAVtLoudnessStim@@@Z  00d85370  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00d84c50/s00d84c50.cpp  ?RemoveLoudness@@YA_NPAVtLoudnessStim@@@Z  00d853b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00d84c50/s00d84c50.cpp  ?STALK_AVATAR_Activate@@YA_NPAVcSPCreatureBase@@@Z  00d850a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00d84c50/s00d84c50.cpp  ?FUN_00d851c0@@YA_NPAVcSPCreatureBase@@@Z  00d851c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00d84c50/s00d84c50.cpp  ?FUN_00d856e0@@YA_NPAVcSPCreatureBase@@@Z  00d856e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -1408,10 +1408,10 @@ cPropertyBag::cPropertyBag(uint32_t a, uint32_t b) : PropertyBagBase(a), mField1
 // @ 0x00612f50
 bool cPollinatorLookup::Lookup(uint64_t key, IRefObj** ppOut, bool bTouch) {
     const KeyEntry* pEnd = mpEnd;
-    const KeyEntry* it = FindKey(mpBegin, pEnd, &key, mbFlag);
-    if (it != pEnd) {
-        if (!(key < it->key)) pEnd = it;
-    }
+    const KeyEntry* lo = FindKey(mpBegin, pEnd, &key, mbFlag);
+    const KeyEntry* hi = lo;
+    if (lo != pEnd && !(key < lo->key)) hi = lo + 1;
+    if (lo != hi) pEnd = lo;
     bool bSkipAuth = false;
     if (pEnd == mpEnd) {
         if (!bTouch) return false;

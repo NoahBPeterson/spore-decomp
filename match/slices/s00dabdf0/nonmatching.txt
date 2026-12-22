@@ -1,3 +1,3 @@
 00dabdf0  8  layout: logic corrected (third argument of 0x00ac7d10 is the tool, CTool::FUN_00c8ef20 fills an out parameter, 0x00af13b0 and 0x00cc8b10 are stdcall). Left: retail puts the shared return-true block at case 5's mi10 < 0 exit, ours after case 0's first branch, which shifts nearly all jump targets
 00dac580
-00dac630
+00dac630  -  other: 92% close (268 vs 251 bytes). Left: retail keeps the +0x34 sub-object in edi (`lea edi,[eax+0x34]`; ours `add esi,0x34`, frame 0x20 against 0x24), and its tail calls vtbl+0x60 twice nested, the second call taking the first call's ST0 result as its float argument with nothing in between (caller-clean, this in ecx). A `...` prototype with __thiscall is C2217; __fastcall, variadic __fastcall, a struct return and a float& parameter each give another call shape. Elsewhere that slot is MoveToPointAtSpeed's 4th argument.

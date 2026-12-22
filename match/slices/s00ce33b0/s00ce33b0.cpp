@@ -293,3 +293,185 @@ double __cdecl FUN_00ce34d0(void* a1, int a2, int a3, int a4, SP::cStimuli* stim
     }
     return 0.0;
 }
+
+// ---- 0x00ce3780: the "baby" plan's tick (stores food, then spawns a member once the tribe can afford one) ----
+namespace port_00ce3780 {
+class cPropertyList;
+struct cPopulationTable {
+    char                 mPad00[0xb4];
+    const cPropertyList* mpProperties;               // +0xb4
+    const cPropertyList* GetProperties() const { return mpProperties; }
+};
+struct cPositionView {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual uint32_t GetPosition();
+    virtual void v30();
+    virtual void v34();
+    virtual void SetPosition(uint32_t uPosition);
+};
+struct cPlannerHost { uint32_t mPad00[13]; cPositionView mPosition; };   // +0x34
+struct cPlannerUnit { uint32_t mPad00[48]; cPositionView mPosition; };   // +0xc0
+struct cVocalUnit { unsigned PlayVocal(const char* pName, int nMode, unsigned uId); };   // 0x00c1d640
+
+class cTribe {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual cPlannerUnit* SpawnMember(int nKind);
+    virtual void v9c();
+    virtual void va0();
+    virtual int GetFood();
+    virtual void va8();
+    virtual cPlannerHost* GetHome();
+    char     mPad004[0x20c - 0x004];
+    char     mCommunity[0x550 - 0x20c];              // +0x20c
+    uint32_t mPopulationSlot;                        // +0x550
+    uint32_t GetPopulationSlot() const { return mPopulationSlot; }
+    uint32_t GetAdultPopulation() const;             // 0x00c8f3a0
+};
+struct cBundleManager {
+    int   AddFood(float fAmount, void* pCommunity, int nKind);     // 0x00ac7ab0
+    float SpendFood(float fAmount, void* pCommunity, int nNode);   // 0x00ac7d10
+};
+struct cTribePlanConfiguration {
+    char     mPad00[0x1c];
+    uint32_t mNumDesiredAdults;                      // +0x1c
+    char     mPad20[0x10];
+    float    mFoodRate;                              // +0x30
+    int32_t  mRequiredFood;                          // +0x34
+    int32_t  mDesiredFood;                           // +0x38
+};
+struct cTribePlanData {
+    uint32_t mID;                                    // +0x00
+    uint32_t mPad04[3];
+    int32_t  mFoodSpent;                             // +0x10
+    float    mFoodProgress;                          // +0x14
+    char     mPad18[0x54 - 0x18];
+    cTribePlanConfiguration* mpConfiguration;        // +0x54
+};
+struct cTribePlanner { cTribePlanData* GetPlanData(uint32_t uPlanId, uint32_t uIndex); };   // 0x00ce0e60
+struct cTribePlannerContext {
+    cTribe*        mpTribe;                          // +0x00
+    cTribePlanner* mpTribePlanner;                   // +0x04
+    uint32_t       mToolsMask;                       // +0x08
+    uint32_t       mNumAdults;                       // +0x0c
+    uint32_t       mMaxAdults;                       // +0x10
+    int32_t        mCurrentFood;                     // +0x14
+    int32_t        mAttitudeToTarget;                // +0x18
+    uint32_t       mTargetPopulation;                // +0x1c
+    void*          mpTarget;                         // +0x20
+};
+struct cPlanKey { uint32_t mPlanId; uint32_t mIndex; };
+
+cBundleManager* BundleManager();                                                         // 0x00b3d2b0
+float GetPropertyFloat(const cPropertyList* pList, uint32_t uKey, float fDefault);       // 0x004e1c70
+cTribePlanConfiguration* GetTribePlanConfiguration(uint32_t uPlanId);                    // 0x00ce2d20
+cPopulationTable* __cdecl GetPopulationTable(uint32_t uSlot);                            // 0x00c8ea70
+int __fastcall GetFoodKind(cTribe* pTribe);                                              // 0x00c8e990
+uint32_t __fastcall GetMaxPopulation(cTribe* pTribe);                                    // 0x00c8eae0
+uint32_t __cdecl GetNextPlan(cTribePlannerContext* pContext, uint32_t uPlanId, char bIgnore);   // 0x00ce2f00
+extern "C" int __cdecl FUN_00ce0ff0(cTribePlannerContext* pContext, uint32_t uPlanId, uint32_t uIndex, int nState, void* pTarget);
+extern float gBabyFoodCost;                                                              // 0x0158133c
+
+inline const float& MaxRef(const float& a, const float& b) { return a < b ? b : a; }
+inline float Max(const float& a, const float& b) { return MaxRef(a, b); }
+
+// @ 0x00ce3780
+bool __cdecl PLANNER_BABY_Tick(cTribePlannerContext* pContext, int, int, uint32_t uFlags, int, cPlanKey* pKey, int,
+                               float fDeltaTime)
+{
+    cTribe* pTribe = pContext->mpTribe;
+    const uint32_t uPlanId = pKey->mPlanId;
+    cTribePlanData* pPlan = pContext->mpTribePlanner->GetPlanData(uPlanId, pKey->mIndex);
+    if (!pPlan)
+        return false;
+    if (pContext->mNumAdults <= 1)
+        return false;
+    if (!pPlan->mpConfiguration)
+        pPlan->mpConfiguration = GetTribePlanConfiguration(pPlan->mID);
+    cTribePlanConfiguration* const pConfig = pPlan->mpConfiguration;
+
+    if (pConfig->mDesiredFood + pPlan->mFoodSpent >= pContext->mpTribe->GetFood()) {
+        cPopulationTable* pTable = GetPopulationTable(pTribe->GetPopulationSlot());
+        const float fMinRate = GetPropertyFloat(pTable->GetProperties(), 0x1bbd28cf, 0.1f);
+        const float& fRate = Max(fMinRate, pConfig->mFoodRate);
+        float fGain = fRate;
+        fGain *= pContext->mNumAdults;
+        fGain *= fDeltaTime;
+        pPlan->mFoodProgress += fGain;
+        if (pPlan->mFoodProgress > 1.0f) {
+            BundleManager()->AddFood(pPlan->mFoodProgress, pTribe->mCommunity, GetFoodKind(pTribe));
+            pPlan->mFoodProgress = 0.0f;
+        }
+    }
+
+    const uint32_t uAdults = pTribe->GetAdultPopulation();
+    if (uAdults < pConfig->mNumDesiredAdults && uAdults < GetMaxPopulation(pTribe)) {
+        const float fCost = gBabyFoodCost;
+        const int nCost = SseTruncToInt(fCost);
+        if (pTribe->GetFood() >= nCost) {
+            if (fCost > 1.0f / 65536.0f)
+                BundleManager()->SpendFood(fCost, pTribe->mCommunity, 0);
+            cPlannerUnit* pBaby = pTribe->SpawnMember(0);
+            if (pBaby) {
+                cPlannerHost* pHome = pTribe->GetHome();
+                pBaby->mPosition.SetPosition(pHome->mPosition.GetPosition());
+                ((cVocalUnit*)pBaby)->PlayVocal("vcode_baby_born_cry", 2, 0);
+            }
+        }
+    }
+
+    if (uFlags & 1) {
+        const uint32_t uNext = GetNextPlan(pContext, uPlanId, 1);
+        if (uNext != 0xffffffff)
+            FUN_00ce0ff0(pContext, uPlanId, uNext, 3, pContext->mpTarget);
+    }
+    return true;
+}
+}  // namespace port_00ce3780

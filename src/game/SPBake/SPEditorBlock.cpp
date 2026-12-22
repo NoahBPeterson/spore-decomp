@@ -252,7 +252,27 @@ struct BitSet60_s0043_a460 {
         if (i < 60) return (data[i >> 5] & (1u << (i % 32))) != 0;
         return false;
     }
+    bool test(uint32_t n) const {
+        uint32_t w;
+        bool r;
+        if (n < 60u) {
+            w = data[n / 32];
+            r = (w & (1u << (n % 32))) != 0;
+        } else {
+            r = false;
+        }
+        return r;
+    }
 };
+}
+namespace SP {
+struct Model;
+template <class T> struct Ptr_s0043_a460 {
+    T* mpObject;
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+struct StatePair_43ab90 { uint32_t a, b; };
 }
 namespace SP {
 struct KeyVec {
@@ -264,7 +284,7 @@ struct KeyVec {
 namespace SP {
 class cSPEditorBlock_s0043_a460 { public:
     char     pad00[0x10];
-    void*    mModel;                 // +0x10
+    Ptr_s0043_a460<Model> mModel;    // +0x10
     char     pad14[0x38 - 0x14];
     uint8_t  f38;                    // +0x38
     uint8_t  f39;                    // +0x39
@@ -303,7 +323,7 @@ class cSPEditorBlock_s0043_a460 { public:
     void F_0043cfc0(int a, uint8_t b);                        // 0043CFC0
     void F448a80();                                       // 00448A80
     void F448690(Vec4 v);                                 // 00448690
-    void F3cad0();                                        // 0043CAD0
+    void F_0043cad0();                                     // 0043CAD0
 };
 }
 namespace SP {
@@ -640,6 +660,8 @@ struct Node_s0043_cad0 {
     bool Check();
     float F3adb80();
     float F3adbc0();
+    bool F_004adb80();   // 0x004adb80: the byte at +0x4c
+    bool F_004adbc0();   // 0x004adbc0: the byte at +0x4d
 };
 }
 namespace SP {
@@ -778,6 +800,9 @@ struct Transform {
     Matrix3 mRotation;      // +0x14
 
     Transform();                                   // 0x00409930
+    Transform(const Transform& other);             // 0x0040ce80
+    const Vector3P& GetOffset() const { return mOffset; }
+    float GetScale() const { return mScale; }
     Transform& operator=(const Transform& other);  // 0x00537dc0
     Transform* Assign(const Transform* src);       // 0x00537dc0 (the out-of-line copy)
     void Accumulate(const Transform& other);       // 0x0040CCB0
@@ -864,6 +889,20 @@ struct BoxBuf_s0043_cad0 {                   // 0x18-byte bounding box
     float v[6];
     Vec3* GetCenter(Vec3& out) const;       // 0x00409b90
 };
+// A position returned by value; its copy from a transform's offset assigns each component.
+struct Position_s0043_cad0 {
+    float x, y, z;
+    Position_s0043_cad0() {}
+    Position_s0043_cad0(const Vector3P& v) { x = v.x; y = v.y; z = v.z; }
+};
+Vector3P operator*(const Vector3P& v, const float& s);   // 0x0041dca0
+Vector3P operator+(const Vector3P& a, const Vector3P& b);   // 0x0041dc10
+struct Box_s0043_cad0 {                      // the same box, with the by-value forms of its methods
+    Vector3P mMin, mMax;
+    // 0x00409b90. Defined inline in retail's header but never expanded: each call site still reserves the
+    // 0x20 bytes of its locals in the caller's frame.
+    Position_s0043_cad0 GetCenter() const { return (mMin + mMax) * 0.5f; }
+};
 struct cSPEditorBlock_s0043_cad0 {
     BoxBuf_s0043_cad0* GetBBox(BoxBuf_s0043_cad0* out, int a, int b, int c);   // 0x0044ae00
     char        pad00[0x10];
@@ -881,7 +920,9 @@ struct cSPEditorBlock_s0043_cad0 {
     Transform   mCSnapBoneTransform1;   // +0x24c
     Transform   mCSnapBoneTransform2;   // +0x284
     int         f2bc;        // +0x2BC
-    char        pad2c0[0x3EC - 0x2C0];
+    char        pad2c0[0x2F8 - 0x2C0];
+    Transform   m2f8;        // +0x2F8
+    char        pad330[0x3EC - 0x330];
     void*       p3ec;        // +0x3EC
     char        pad3f0[0x6CC - 0x3F0];
     void**      vec6cc;      // +0x6CC
@@ -897,9 +938,11 @@ struct cSPEditorBlock_s0043_cad0 {
 
     Blk* GetSlot(int i);                 // 0043CE00
     void F3cad0();                       // 0043CAD0
-    void F3ce40();                       // 0043CE40
-    void F_0043cfc0(int p2, char p3);        // 0043CFC0
-    Vec3* F3d240(Vec3* out, char p3);    // 0043D240
+    void F_0043ce40();                    // 0043CE40
+    void F_0043cfc0(Blk* pKeep, bool bHandles);   // 0043CFC0
+    Box_s0043_cad0 GetBox(int a, int b, int c);   // 0x0044ae00
+    Transform GetModelTransform();
+    Position_s0043_cad0 F3d240(bool p3);  // 0043D240
     void F3d420();                       // 0043D420
 };
 }
@@ -985,6 +1028,15 @@ public:
     uint32_t mFlags;        // +0x04
     Transform mTransform;   // +0x08
 };
+// The model's transform with the block's own transform at +0x2f8 accumulated onto it. Forced inline: retail
+// expands it in 0x0043d240, and the compiler declines to on its own.
+__forceinline Transform cSPEditorBlock_s0043_cad0::GetModelTransform()
+{
+    cMWModel_s0043_d690* pModel = mModel;
+    Transform t(pModel->mTransform);
+    t.Accumulate(m2f8);
+    return t;
+}
 }
 namespace SP {
 class cSPEditorBlock_s0043_d690;
@@ -1307,6 +1359,18 @@ struct BitSet60_s0043_f3a0 {
         }
         return false;
     }
+    // The same test with the result in a local, declared after the word: retail's stack order in 0x0043fc20.
+    bool test(uint32_t n) const {
+        uint32_t w;
+        bool r;
+        if (n < 60u) {
+            w = data[n / 32];
+            r = (w & (1u << (n % 32))) != 0;
+        } else {
+            r = false;
+        }
+        return r;
+    }
 };
 }
 namespace SP {
@@ -1352,7 +1416,9 @@ namespace SP {
 struct cSPEditorBlock_s0043_f3a0 {
     char             pad00[0x28];
     Node*            node;        // +0x28
-    char             pad2c[0x60 - 0x2C];
+    char             pad2c[0x48 - 0x2C];
+    cSPVector3_s0043_e3f0 mV48;   // +0x48
+    char             pad54[0x60 - 0x54];
     Matrix3_s0043_f3a0 mMatrix;   // +0x60
     char             pad84[0x144 - 0x84];
     cSPVector3_s0043_e3f0 mV144;  // +0x144
@@ -1383,7 +1449,7 @@ struct cSPEditorBlock_s0043_f3a0 {
     void  SetBooleanAttribute(int index, bool value);           // 0x00435a10
     bool  Paint();                                              // 0x0044c030
     cSPBoundingBox_s0043_e3f0 GetBBox(int mode, bool a, bool b);   // 0x0044ae00
-    bool  F3fc20(void* pos);                   // 0043FC20
+    bool  F3fc20(const cSPVector3_s0043_e3f0* pPos);   // 0043FC20
 
     float F3a0();                              // 0043F3A0
     float F3f0();                              // 0043F3F0
@@ -2978,14 +3044,15 @@ struct Fade {
 };
 struct Bits32 {
     unsigned int w;
+    unsigned& Word(unsigned) { return w; }
     void SetBit(unsigned i) { w |= (1u << (i % 32)); }
     void ClearBit(unsigned i) { w &= ~(1u << (i % 32)); }
     void set(unsigned i, bool v) {
         if (i < 32) {
             if (v)
-                SetBit(i);
+                Word(i) |= (1u << (i % 32));
             else
-                ClearBit(i);
+                Word(i) &= ~(1u << (i % 32));
         }
     }
 };
@@ -3173,9 +3240,20 @@ bool FUN_004a7e60(Blk_s0044_ae00* b);
 
 // ---- items of slice s0044bcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static const float g_eps = 0.001f;   // 0.001f
+// The sign of a component as -1, 0 or 1, with a dead zone of g_eps around zero. Both helpers are inline in retail:
+// their parameters have stack slots between the caller's other inline temporaries (0x0044c270).
+inline int SignOf_s0044_bcf0(float value)
+{
+    return (int)(value < -g_eps ? -1.0f : (value > g_eps ? 1.0f : 0.0f));
+}
+inline float Abs_s0044_bcf0(float value)
+{
+    return fabsf(value);
+}
 struct Vec1 { float x, y, z; float& operator[](int i) { return (&x)[i]; } };
 struct M3_s0044_bcf0 {
-    float m[9];
+    Vec1 m[3];
+    Vec1& operator[](int i) { return m[i]; }
     M3_s0044_bcf0& operator=(const M3_s0044_bcf0&);
     M3_s0044_bcf0() {}
     M3_s0044_bcf0(const M3_s0044_bcf0&);   // 0x0041cb40 (Matrix3::Assign, out of line)
@@ -3183,7 +3261,7 @@ struct M3_s0044_bcf0 {
 struct Blk_s0044_bcf0 {
     char pad00[0xc];
     SP::cPropertyList* mpPropList;   // +0x0c
-    Obj* mModel;                     // +0x10
+    Sp<Obj> mModel;                  // +0x10
     char pad14[0x34 - 0x14];
     bool m34;                        // +0x34
     char pad35[0x48 - 0x35];
@@ -3194,23 +3272,24 @@ struct Blk_s0044_bcf0 {
     int m1c4;           // +0x1c4
     char pad2[0x340 - 0x1c8];
     struct ChildVec {
-        Blk_s0044_bcf0** mpBegin;
-        Blk_s0044_bcf0** mpEnd;
+        Sp<Blk_s0044_bcf0>* mpBegin;
+        Sp<Blk_s0044_bcf0>* mpEnd;
         int size() const { return (int)(mpEnd - mpBegin); }
-        Blk_s0044_bcf0*& operator[](int i) { return mpBegin[i]; }
+        Sp<Blk_s0044_bcf0>& operator[](int i) { return mpBegin[i]; }
     } mChildren;                       // +0x340
     char pad3[0x3e0 - 0x348];
-    Blk_s0044_bcf0* m3e0;          // +0x3e0
+    Sp<Blk_s0044_bcf0> m3e0;       // +0x3e0
     char pad4[0x3f0 - 0x3e4];
-    Obj* m3f0;          // +0x3f0
+    Sp<Obj> m3f0;       // +0x3f0
     char pad5[0xdc8 - 0x3f4];
     unsigned int mFlags[2];        // +0xdc8 (bitset<60>)
 
-    Blk_s0044_bcf0* Child() { return m3e0; }
+    Blk_s0044_bcf0* Child() { return m3e0.p; }
     bool GetFlag(unsigned int n) const {
+        unsigned int w;   // declared before r: the unoptimized build gives it the higher stack slot
         bool r;
         if (n < 60u) {
-            unsigned int w = mFlags[n / 32];
+            w = mFlags[n / 32];
             r = (w & (1u << (n % 32))) != 0;
         } else {
             r = false;
@@ -6022,33 +6101,36 @@ void cSPEditorBlock_s0043_a460::F9a0(uint8_t a, uint8_t b)
 }  // namespace SP
 
 // @ 0x0043a9e0
+// Changes the block's second state byte (+0x39) to a, unless flag 1 is set or it already has that value. The state
+// pair at +0x38 is saved to +0x40 first. Leaving a set state clears the others (0x0043cfc0); leaving the clear state
+// marks the model (flag 3, state 7) and applies the stored colour before the refresh. Returns whether it changed.
 namespace SP {
 bool cSPEditorBlock_s0043_a460::F9e0(uint8_t a, uint8_t b)
 {
-    if (bits.Get(1)) return false;
-    if (f39 == a) return false;
-    f40 = *(uint32_t*)&f38;
-    f44 = f3c;
-    if (f39 != 0) {
-        F_0043cfc0(0, b);
-        F448a80();
-    } else {
-        void* model = mModel;
-        if (model != 0) {
-            *(uint32_t*)((char*)model + 4) |= 8;
-            *(uint8_t*)((char*)model + 0x5C) = 7;
-            F448690(g_v4_b);
+    if (bits.test(1))
+        return false;
+    if (f39 != a) {
+        *(StatePair_43ab90*)&f40 = *(StatePair_43ab90*)&f38;
+        if (f39) {
+            F_0043cfc0(0, b);
+            F448a80();
+        } else {
+            if (mModel) {
+                mModel->flags.set(3, true);
+                mModel->state = 7;
+                F448690(g_v4_b);
+            }
+            F_0043cad0();
         }
-        F3cad0();
+        f39 = a;
+        return true;
     }
-    f39 = a;
-    return true;
+    return false;
 }
 }  // namespace SP
 
 // @ 0x0043ab90
 namespace SP {
-struct StatePair_43ab90 { uint32_t a, b; };
 bool cSPEditorBlock_s0043_a460::Fb90(uint8_t p)
 {
     if (f38 != p) {
@@ -6310,58 +6392,6 @@ void SP::cSPEditorBlock_s0043_bbc0::F_43c710()
 bool SP::cSPEditorBlock_s0043_bbc0::F_43ca10()
 { return !mFlags.test(7) && !mFlags.test(20); }
 
-// @ 0x0043cad0
-namespace SP {
-void cSPEditorBlock_s0043_cad0::F3cad0()
-{
-    bool f6 = false, f5 = false;
-    if (node != 0) {
-        f6 = Sub_4ADB80() ? true : false;
-        f5 = Sub_4ADBC0() ? true : false;
-    }
-    bool changed = false;
-    if (!f6) F3ce40();
-    if ((flags0 & 0x2000000u) == 0) {
-        for (int i = 0; i < 3; i++) {
-            Blk* b = slots[i];
-            if (b != 0 && (*(uint8_t*)((char*)b + 0x92) == 0 || f6)) {
-                b->SetState(3, 1);
-                changed = true;
-            }
-        }
-        if (slot160 != 0 && (*(uint8_t*)((char*)slot160 + 0x5D) == 0 || f6)) {
-            slot160->SetState(3, 1);
-            changed = true;
-        }
-    }
-    if ((flags0 & 0x1000000u) == 0) {
-        int skip = -1;
-        if ((flags0 & 0x800u) != 0 && !f5) skip = f1b0;
-        int count = (int)(vec6d0 - vec6cc);
-        for (int i = 0; i < count; i++) {
-            Blk* b = *(Blk**)((char*)vec6cc + i * 4);
-            if (i != skip && (*(uint8_t*)((char*)b + 0x1D4) == 0 || f6)) {
-                b->SetState(3, 1);
-                changed = true;
-            }
-        }
-    }
-    if (changed) Sub_4A88D0(0xD0A55625);
-}
-}  // namespace SP
-
-// @ 0x0043ce00
-namespace SP {
-Blk* cSPEditorBlock_s0043_cad0::GetSlot(int i)
-{
-    if (i >= 0 && i < 3) {
-        Blk* p = slots[i];
-        return p;
-    }
-    return 0;
-}
-}  // namespace SP
-
 namespace SP {
 // The slot blocks, the +0x160 block and the +0x6cc handles are AutoRefCount members in the real class;
 // IsShown() is the inline getter of the slot blocks' +0x92 flag.
@@ -6382,8 +6412,76 @@ struct HandleRefVec_ce40 {
 #define SlotRef(i) (((AutoRef_ce40<Slot_ce40>*)slots)[i])
 #define Ref160 (*(AutoRef_ce40<Blk>*)&slot160)
 #define HandleRefs (*(HandleRefVec_ce40*)&vec6cc)
+}  // namespace SP
+
+// @ 0x0043cad0
+// Refreshes the state of the blocks attached to this one. f4c and b4d are the editor model's bytes at +0x4c and
+// +0x4d. Unless f4c is set, 0x0043ce40 runs first. Then each slot block that is not shown, the +0x160 block whose
+// +0x5d byte is clear and each handle whose +0x1d4 byte is clear go to state 3 (all of them when f4c is set);
+// the handle with index +0x1b0 is left out when flag 0xb is set and b4d is clear. Flags 0x19 and 0x18 turn the
+// two halves off. Any change posts message 0xd0a55625.
+// The local names give retail's stack slots (the unoptimized build orders locals by a hash of their names), and
+// numHandles is read but never used, as in retail.
+namespace SP {
+void cSPEditorBlock_s0043_cad0::F3cad0()
+{
+    bool f4c = false;
+    bool b4d = false;
+    if (node != 0) {
+        f4c = node->F_004adb80();
+        b4d = node->F_004adbc0();
+    }
+    bool changed = false;
+    if (!f4c)
+        F_0043ce40();
+    if (!mBooleanAttributes.test(0x19)) {
+        for (int i = 0; i < 3; i++) {
+            if (SlotRef(i)) {
+                if (!SlotRef(i)->IsShown() || f4c) {
+                    SlotRef(i)->SetState(3, 1);
+                    changed = true;
+                }
+            }
+        }
+        if (Ref160) {
+            if (*((uint8_t*)(Blk*)Ref160 + 0x5D) == 0 || f4c) {
+                Ref160->SetState(3, 1);
+                changed = true;
+            }
+        }
+    }
+    if (!mBooleanAttributes.test(0x18)) {
+        int numHandles = HandleRefs.size();
+        int skip = (mBooleanAttributes.test(0xb) && !b4d) ? f1b0 : -1;
+        for (int j = 0, total = HandleRefs.size(); j < total; j++) {
+            if (j == skip)
+                continue;
+            if (*((uint8_t*)(Blk*)HandleRefs[j] + 0x1D4) != 0 && !f4c)
+                continue;
+            HandleRefs[j]->SetState(3, 1);
+            changed = true;
+        }
+    }
+    if (changed)
+        Sub_4A88D0(0xD0A55625);
+}
+}  // namespace SP
+
+// @ 0x0043ce00
+namespace SP {
+Blk* cSPEditorBlock_s0043_cad0::GetSlot(int i)
+{
+    if (i >= 0 && i < 3) {
+        Blk* p = slots[i];
+        return p;
+    }
+    return 0;
+}
+}  // namespace SP
+
+namespace SP {
 // @ 0x0043ce40
-void cSPEditorBlock_s0043_cad0::F3ce40()
+void cSPEditorBlock_s0043_cad0::F_0043ce40()
 {
     void* mgr = EditorTactilityManager();
     if (mgr != 0) {
@@ -6402,61 +6500,66 @@ void cSPEditorBlock_s0043_cad0::F3ce40()
         }
     }
 }
-#undef SlotRef
-#undef Ref160
-#undef HandleRefs
 }  // namespace SP
 
 // @ 0x0043cfc0
+// Puts every block attached to this one into state 1, except pKeep: the three slot blocks and the +0x160 block
+// (unless flag 0x19 is set) and the handles at +0x6cc (unless flag 0x18 is set). With bHandles, a block that
+// 0x004a6120 accepts is also told whether pKeep is its +0x3ec block (0x004a6660).
+// The members are AutoRefCount objects in the real class; the casts are the ones 0x0043ce40 above uses.
 namespace SP {
-void cSPEditorBlock_s0043_cad0::F_0043cfc0(int p2, char p3)
+#define Ref3ec (*(AutoRef_ce40<Blk>*)&p3ec)
+void cSPEditorBlock_s0043_cad0::F_0043cfc0(Blk* pKeep, bool bHandles)
 {
-    if (EditorTactilityManager() == 0) return;
-    if ((flags0 & 0x2000000u) == 0) {
-        for (int i = 0; i < 3; i++) {
-            Blk* b = slots[i];
-            if (b != 0 && (void*)b != (void*)p2) b->SetState(1, 1);
+    void* mgr = EditorTactilityManager();
+    if (mgr != 0) {
+        if (!mBooleanAttributes.test(0x19)) {
+            for (int i = 0; i < 3; i++) {
+                if (SlotRef(i) && SlotRef(i) != pKeep)
+                    SlotRef(i)->SetState(1, 1);
+            }
+            if (Ref160 && Ref160 != pKeep)
+                Ref160->SetState(1, 1);
         }
-        if (slot160 != 0 && (void*)slot160 != (void*)p2) slot160->SetState(1, 1);
-    }
-    if (p3 != 0 && Sub_4A6120(this)) {
-        uint8_t d = 0;
-        if (p2 != 0 && (void*)p2 == p3ec) d = 1;
-        Sub_4A6660(this, d);
-    }
-    if ((flags0 & 0x1000000u) == 0) {
-        int count = (int)(vec6d0 - vec6cc);
-        for (int i = 0; i < count; i++) {
-            void* e = *(void**)((char*)vec6cc + i * 4);
-            if ((void*)p2 != e) ((Blk*)e)->SetState(1, 1);
+        if (bHandles && Sub_4A6120(this)) {
+            bool same = false;
+            if (pKeep != 0 && pKeep == Ref3ec)
+                same = true;
+            Sub_4A6660(this, same);
+        }
+        if (!mBooleanAttributes.test(0x18)) {
+            int j = 0;
+        int size = HandleRefs.size();
+        for (; j < size; j++) {
+                if (pKeep != HandleRefs[j])
+                    HandleRefs[j]->SetState(1, 1);
+            }
         }
     }
 }
+#undef SlotRef
+#undef Ref160
+#undef Ref3ec
+#undef HandleRefs
 }  // namespace SP
 
 // @ 0x0043d240
+// A reference position for the block. With flag 0x36 set it comes from the model: the offset of the model's
+// transform with the block's transform at +0x2f8 accumulated (p3), or that transform's own offset scaled by the
+// model's scale. Otherwise it is the centre of the block's bounding box, of kind 0 (p3) or 1.
 namespace SP {
-Vec3* cSPEditorBlock_s0043_cad0::F3d240(Vec3* out, char p3)
+Position_s0043_cad0 cSPEditorBlock_s0043_cad0::F3d240(bool p3)
 {
-    void* mdl = mModel;
-    uint8_t large = ((uint32_t)mdl & 0x400000) != 0;
-    if (large) {
-        if (p3 == 0) {
-            float key = *(float*)((char*)mdl + 0x18);
-            Vec3* r = (Vec3*)0;
-            r = (Vec3*)Sub_41DCA0(out, (char*)this + 0x2FC, &key);
-            out->x = r->x; out->y = r->y; out->z = r->z;
-        } else {
-            out->x = out->y = out->z = 0.0f;
-        }
-    } else if (p3 == 0) {
-        BoxBuf_s0043_cad0 box;
-        GetBBox(&box, 1, 0, 0)->GetCenter(*out);
+    if (mBooleanAttributes.test(0x36)) {
+        if (p3)
+            return GetModelTransform().GetOffset();
+        else
+            return m2f8.GetOffset() * mModel->mTransform.GetScale();
+    } else if (p3) {
+        return GetBox(0, 0, 0).GetCenter();
     } else {
-        BoxBuf_s0043_cad0 box;
-        GetBBox(&box, 0, 0, 0)->GetCenter(*out);
+        return GetBox(1, 0, 0).GetCenter();
     }
-    return out;
 }
 }  // namespace SP
 
@@ -7157,34 +7260,86 @@ void cSPEditorBlock_s0043_f3a0::SetValid(bool valid, SkinMgr_s0043_f3a0* skin)
 }
 }  // namespace SP
 
-// @ 0x0043fc20
 namespace SP {
-bool cSPEditorBlock_s0043_f3a0::F3fc20(void* pos)
-{
-    int n = (int)node;
-    if (n != 0) *(int*)(n + 8) = *(int*)(n + 8) + 1;
-    uint8_t saved = node ? (uint8_t)(node->Check() ? 1 : 0) : 0;
-    Sub_4ADC20(0);
-    bool flag = (bits.data[1] & 0x80000u) != 0;
-    uint8_t result = 0;
-    if ((bits.data[0] & 0x80u) == 0) {
-        Vec3* src = pos ? (Vec3*)pos : (Vec3*)((char*)this + 0x48);
-        Vec3 local = *src;
-        float f = F3eed0();
-        (void)f;
-        int r = Sub_493640(&local, f);
-        uint8_t notThree = (uint8_t)(r != 3);
-        if (notThree && !flag) result = 1;
-        if (link33c == 0 && !F49b340()) result = 1;
-        if ((bits.data[0] & 0x100000u) != 0) result = 0;
-        if ((bits.data[1] & 0x400u) != 0) result = 1;
-        if (link33c != 0 && (link33c->bits.data[0] & 2u) != 0) result = 1;
+// The editor model as 0x0043fc20 uses it: a reference-counted object (EA::RefCountTemplate at +4).
+struct ModelBase_s0043_fc20 {
+    virtual ~ModelBase_s0043_fc20();
+};
+struct RefCount_s0043_fc20 {
+    virtual ~RefCount_s0043_fc20();
+    int mRefCount;
+    int AddRef() { return mRefCount++ + 1; }
+    // 0x00453540. Inline in retail's header but never expanded: the caller's frame still holds its locals.
+    int Release()
+    {
+        int rc = mRefCount - 1;
+        mRefCount = mRefCount - 1;
+        if (rc != 0) return rc;
+        mRefCount = 1;
+        delete this;
+        return 0;
     }
-    Sub_4ADC20((int)saved);
-    bool b = result == 0;
-    if (n != 0) ((DefaultRefCounted*)(n + 4))->Release();
-    return b;
+};
+struct Model_s0043_fc20 : ModelBase_s0043_fc20, RefCount_s0043_fc20 {
+    float F_004adaa0();                 // 0x004adaa0
+    float F_004adb00();                 // 0x004adb00
+    float F_004adb40();                 // 0x004adb40
+    void SetUsingSymmetry(bool b);      // 0x004adc20
+    bool UsingSymmetry();               // 0x004adc40
+};
+template <class T> struct AutoRefCount_s0043_fc20 {
+    T* mpObject;
+    AutoRefCount_s0043_fc20(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount_s0043_fc20() { if (mpObject) mpObject->Release(); }
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+template <class T> struct Ref_s0043_fc20 {
+    T* mpObject;
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+inline Model_s0043_fc20* GetEditorModel_s0043_fc20(const cSPEditorBlock_s0043_f3a0* block) { return (Model_s0043_fc20*)block->node; }
+int FUN_00493640(cSPVector3_s0043_e3f0* pos, float a, float b, float c, Matrix3_s0043_f3a0* out);   // 0x00493640
+bool FUN_0049b340(cSPEditorBlock_s0043_f3a0* block);                                                   // 0x0049b340
+#define Link33c (*(Ref_s0043_fc20<cSPEditorBlock_s0043_f3a0>*)&link33c)
+}  // namespace SP
+
+// @ 0x0043fc20
+// Whether the block may stay at pPos (its own position at +0x48 when null). Symmetry is switched off on the editor
+// model while 0x00493640 probes the position, and restored afterwards. Unless flag 7 is set, the position is
+// blocked when the probe returns something other than 3 and flag 0x33 is clear, when the block has no +0x33c
+// block and 0x0049b340 rejects it, when flag 0x2a is set, or when the +0x33c block has flag 1; flag 0x14 clears
+// the first two reasons.
+// The local names give retail's stack slots (the unoptimized build orders locals by a hash of their names).
+namespace SP {
+bool cSPEditorBlock_s0043_f3a0::F3fc20(const cSPVector3_s0043_e3f0* pPos)
+{
+    AutoRefCount_s0043_fc20<Model_s0043_fc20> editorModel(GetEditorModel_s0043_fc20(this));
+    bool blocked = false;
+    bool usingSymmetry = editorModel->UsingSymmetry();
+    editorModel.mpObject->SetUsingSymmetry(false);
+    bool flag33 = bits.test(0x33);
+    if (!bits.test(7)) {
+        cSPVector3_s0043_e3f0 local(pPos == 0 ? mV48 : *pPos);
+        Matrix3_s0043_f3a0 out;
+        int r = FUN_00493640(&local, editorModel->F_004adaa0(), editorModel->F_004adb00(), editorModel->F_004adb40(), &out);
+        bool hit = r != 3;
+        if (hit && !flag33)
+            blocked = true;
+        if (!Link33c && !FUN_0049b340(this))
+            blocked = true;
+        if (bits.test(0x14))
+            blocked = false;
+        if (bits.test(0x2a))
+            blocked = true;
+        if (Link33c && Link33c->bits.test(1))
+            blocked = true;
+    }
+    editorModel.mpObject->SetUsingSymmetry(usingSymmetry);
+    return !blocked;
 }
+#undef Link33c
 }  // namespace SP
 
 // @ 0x0043ffa0
@@ -9522,19 +9677,23 @@ void Blk_s0044_ae00::Ba20(bool a, bool b)
 }
 
 // @ 0x0044bcf0
+// Marks this block as visited (attribute 9, the model's and the handle's flag 0) the first time, then walks its
+// children: a child that is symmetry locked under this block is always walked, the others only when b is set.
+// With a set, the block at +0x3e0 is walked too, without its own children's optional part.
 void Blk_s0044_bcf0::Abcf0(bool a, bool b)
 {
     if (mModel) {
         if (!FUN_0044c030()) {
             SetBooleanAttribute(9, true);
-            if (!(GetFlag(10) || GetFlag(11)))
+            if (!(GetFlag(10) && GetFlag(11)))
                 mModel->flags.set(0, true);
             if (m3f0 && !GetFlag(5))
                 m3f0->flags.set(0, true);
             m34 = true;
         }
+        int i = 0;
         int n = mChildren.size();
-        for (int i = 0; i < n; i++) {
+        for (; i < n; i++) {
             if (FUN_004a7e60(this) && mChildren[i]->IsSymmetryLocked()) {
                 mChildren[i]->Abcf0(a, true);
             } else if (b) {
@@ -9585,9 +9744,23 @@ void Blk_s0044_bcf0::C0e0(int& a, int& b, int& c)
 }
 
 // @ 0x0044c270
-int Blk_s0044_bcf0::C270(M3_s0044_bcf0)
+// The direction (-1, 0 or 1) the block faces along the first component of one of the given axes. The major axis is
+// tried first, negated; when it is near zero the minor axis decides. Blocks with flag 0x30 have no direction.
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
+int Blk_s0044_bcf0::C270(M3_s0044_bcf0 dirs)
 {
-    return 0;
+    int res = 0;
+    if (GetFlag(0x30))
+        return 0;
+    int mode, major, minor;
+    C0e0(mode, major, minor);
+    if (Abs_s0044_bcf0(dirs[major][0]) < g_eps)
+        res = 0;
+    else
+        res = SignOf_s0044_bcf0(-dirs[major][0]);
+    if (res == 0)
+        res = SignOf_s0044_bcf0(dirs[minor][0]);
+    return res;
 }
 
 // @ 0x0044c450

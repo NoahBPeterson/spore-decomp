@@ -1,82 +1,100 @@
-// Slice s00e5ae80: when a scene object's computed value is non-zero, look up its layer entry and
-// select it in the level's list.
+// Slice s00e5ae80: score a cell object, keep the best scoring ones in a sorted list, and start the
+// matching animation in the UI entry of the object's model.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "types.h"
 
 struct SceneObject {
-    void* m_vtbl;                               // +0x000
+    int mId;                                    // +0x000
     char pad04[0xfc - 0x04];
     int mReady;                                 // +0x0fc
     char pad100[0x248 - 0x100];
-    int mLoaded;                                // +0x248
+    uint32_t mModelId;                          // +0x248
 };
 
-struct cLayerRef00 {
-    int mField00;                               // +0x00
-    int mField04;                               // +0x04
-    int mField08;                               // +0x08
-};
-typedef char cLayerRef00_size_check[(sizeof(cLayerRef00) == 0xc) ? 1 : -1];
-
-struct cLayerEntry24 {
-    char pad00[0x190];
-    int mList;                                  // +0x190
-};
-typedef char cLayerEntry24_size_check[(sizeof(cLayerEntry24) > 0x190) ? 1 : -1];
-
-struct cLayerHit {
-    char pad00[0x24];
-    cLayerEntry24* mEntry;                      // +0x24
-};
-typedef char cLayerHit_size_check[(sizeof(cLayerHit) == 0x28) ? 1 : -1];
-
-struct cLayerHolder {
+// The cell globals resource, held through a counted reference.
+struct cCellGlobals {
     char pad00[0xc0];
-    int mId;                                    // +0xc0
+    int mMaxScored;                             // +0xc0
 };
-typedef char cLayerHolder_size_check[(sizeof(cLayerHolder) == 0xc4) ? 1 : -1];
+struct cCellGlobalsRef {
+    cCellGlobals* mpGlobals;                    // +0x00
+    cCellGlobalsRef() throw();                  // 0x00743b50
+    ~cCellGlobalsRef() throw();                 // 0x00e82130
+};
+cCellGlobals* GetCellGlobals(cCellGlobalsRef& ref);   // 0x00e4ce40
 
-struct cObjectPool {
-    void* At(unsigned int id);                  // 0x00b72210
+struct cAnimatedEntry;
+struct cEntryPlayer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void Play(cAnimatedEntry* pEntry, int index, int count);   // +0x40
 };
-struct cLevelLookup {
+struct cAnimatedEntry {
+    char pad00[0x190];
+    cEntryPlayer* mpPlayer;                     // +0x190
+};
+struct cModelRecord {
+    char pad00[0x24];
+    cAnimatedEntry* mpEntry;                    // +0x24
+};
+struct cModelTable {
+    cModelRecord* Get(uint32_t id);             // 0x00b72210
+};
+struct cCellGraphics {
     char pad00[0x168];
-    cObjectPool mPool;                          // +0x168
+    cModelTable mModels;                        // +0x168
+    cModelTable& GetModels() { return mModels; }
 };
+extern cCellGraphics* gpCellGraphics;           // 0x016b3c08
 
-float FUN_00e5add0(SceneObject* o);              // 0x00e5add0
+struct ScoredObject {
+    float mScore;                               // +0x00
+    int mId;                                    // +0x04
+};
+extern ScoredObject gScoredObjects[];           // 0x016b39e0
+extern int gScoredObjectCount;                  // 0x016b3c18
 
-void __fastcall FUN_00743b50(cLayerRef00* ref, void* edx);  // 0x00743b50, ctor of the ref pair
-cLayerHolder* __cdecl FUN_00e4ce40(cLayerRef00* ref);   // 0x00e4ce40
-void __cdecl FUN_00e50b80(int* base, int* count, int* key, float* value);  // 0x00e50b80
-void __fastcall FUN_00e82130(cLayerRef00* ref, void* edx);  // 0x00e82130, dtor of the ref pair
+float GetObjectScore(SceneObject* pObject, float distance);   // 0x00e5add0
 
-extern int gList_16b39e0;                        // 0x016b39e0
-extern int gCap_16b3c18;                         // 0x016b3c18
-extern cLevelLookup* gpLookup_16b3c08;           // 0x016b3c08
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* pDest, const void* pSource, size_t size);
+
+// 0x00e50b80 (matched in s00e50b80). The original object has the body above this function: the compiler
+// then knows the item is only read, and keeps its last member's store next to the call.
+__declspec(noinline) void InsertSorted(ScoredObject* pList, int* pCount, const ScoredObject* pItem, int maxCount)
+{
+    if (*pCount < maxCount) {
+        pList[*pCount].mScore = 0.0f;
+        ++*pCount;
+    }
+    const int count = *pCount;
+    const float score = pItem->mScore;
+    if (pList[count - 1].mScore <= score) {
+        int i = count - 1;
+        while (i >= 0 && pList[i].mScore <= score)
+            --i;
+        ScoredObject* pSlot = &pList[i + 1];
+        memmove(pSlot + 1, pSlot, (count - (i + 1)) * sizeof(ScoredObject) - sizeof(ScoredObject));
+        *pSlot = *pItem;
+    }
+}
 
 // @ 0x00e5ae80
-void __cdecl FUN_00e5ae80(float value, SceneObject* o)
+void FUN_00e5ae80(SceneObject* pObject, float distance)
 {
-    if (FUN_00e5add0(o) == 0.0f)
-        return;
+    ScoredObject item;
+    item.mScore = GetObjectScore(pObject, distance);
+    if (item.mScore != 0.0f) {
+        cCellGlobalsRef ref;
+        const cCellGlobals* pGlobals = GetCellGlobals(ref);
+        item.mId = pObject->mId;
+        InsertSorted(gScoredObjects, &gScoredObjectCount, &item, pGlobals->mMaxScored);
 
-    cLayerRef00 ref;
-    FUN_00743b50(&ref, 0);
-    cLayerHolder* pHolder = FUN_00e4ce40(&ref);
-    float fEntry[2];
-    fEntry[0] = 0.0f;
-    fEntry[1] = value;
-    FUN_00e50b80(&gList_16b39e0, &gCap_16b3c18, &pHolder->mId, fEntry);
-
-    if (o->mLoaded != 0 && o->mReady != 0) {
-        cLayerHit* pHit = (cLayerHit*)gpLookup_16b3c08->mPool.At(pHolder->mId);
-        cLayerEntry24* pEntry = pHit->mEntry;
-        if (pEntry != 0) {
-            int list = pEntry->mList;
-            void** vtbl = *(void***)list;
-            ((void (__thiscall*)(int, int, int))vtbl[0x40 / 4])(list, 0, 1);
+        if (pObject->mModelId != 0 && pObject->mReady != 0) {
+            cAnimatedEntry* pEntry = gpCellGraphics->GetModels().Get(pObject->mModelId)->mpEntry;
+            if (pEntry != 0)
+                pEntry->mpPlayer->Play(pEntry, 0, 1);
         }
     }
-    FUN_00e82130(&ref, 0);
 }

@@ -483,11 +483,9 @@ class RefCountVTemplate_s00e3_3270 {
     int AddRef() { return ++mRefCount; }
     int Release()
     {
-        // The count update has to be spelled out (rather than "--mRefCount") so that it is
-        // materialised in a register: the retail call sites reload the count, decrement it and
-        // store it back before testing it.
-        int nCount = mRefCount - 1;
-        mRefCount = nCount;
+        // Spelled this way, and not as "--mRefCount", the count is decremented in a register, stored and
+        // then compared on its own, as the retail call sites do.
+        const int nCount = mRefCount-- - 1;
         if (nCount == 0) {
             mRefCount = 1;
             delete this;
@@ -614,6 +612,7 @@ template <class T>
 class AutoRefCount_s00e3_3270 {
  public:
     AutoRefCount_s00e3_3270() : mpObject(0) {}
+    ~AutoRefCount_s00e3_3270() throw() { if (mpObject) mpObject->Release(); }
 
     AutoRefCount_s00e3_3270& operator=(T* pObject)
     {
@@ -656,8 +655,10 @@ void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
 struct PA_Agg : public IUnknown32_s00e3_3270 {
+    ~PA_Agg() {}
 };
 struct cContentValidationSummarizer : public IUnknown32_s00e3_3270 {
+    ~cContentValidationSummarizer() {}
 };
 class cUISporepediaPlanetLargeAssetView : public IWinProc_s00e3_3270,
                                           public PA_Agg,
@@ -885,7 +886,8 @@ struct cAssetSwatchWidget {
     IWindow_s00e3_4290*          mpParent;                             // +0x14
     char              mPad18[0x0c];
     void*             mpAsset;                              // +0x24
-    char              mPad28[0x08];
+    struct Asset_00e34a00* mpAssetObject;                   // +0x28
+    char              mPad2c[0x04];
     cSPSwatchView*    mpView;                               // +0x30
     ViewRecord        mRecordKey;                           // +0x34 record triple
     uint32_t          m40;                                  // +0x40
@@ -894,7 +896,7 @@ struct cAssetSwatchWidget {
     void InitLayout();                                      // 0x00e34470
     void LoadLayout();                                      // 0x00e34020
     void CreateSwatch();                                    // 0x00e34af0
-    bool HandleMessage();                                   // 0x00e34a00
+    bool HandleMessage(void* window, const struct UIMessage_00e34a00* message);   // 0x00e34a00
     void HandleMessage2();                                  // 0x00e34bd0
 };
 void __fastcall LoadLayoutOfWidget(cAssetSwatchWidget* pThis);   // 0x00e34020
@@ -1812,18 +1814,6 @@ cUISporepediaPlanetLargeAssetView::cUISporepediaPlanetLargeAssetView()
 // @ 0x00e33e70
 cUISporepediaPlanetLargeAssetView::~cUISporepediaPlanetLargeAssetView()
 {
-    if (mpMessageListener)
-        mpMessageListener->Release();
-    if (mpNameProvider)
-        mpNameProvider->Release();
-    if (mpColourCfg)
-        mpColourCfg->Release();
-    mpValueWindow = 0;
-    mpDescriptionWindow = 0;
-    mpTitleWindow = 0;
-    mpIcon2Window = 0;
-    mpIconWindow = 0;
-    mpLayout = 0;
 }
 
 // @ 0x00e33f30
@@ -1845,9 +1835,10 @@ void cUISporepediaPlanetLargeAssetView::ReleaseWindows()
 {
     if (!mbInitialized)
         return;
-    if (mpColourCfg)
+    if (mpColourCfg) {
         mpColourCfg->ResetColour();
-    mpColourCfg = 0;
+        mpColourCfg = 0;
+    }
     if (mpIcon2Window)
         mpIcon2Window->RemoveProc((EA::UTFWin::IWinProc*)(PA_Agg*)this);
     mpIcon2Window = 0;
@@ -2004,10 +1995,79 @@ void cSPSwatchView::InitSwatch(const ViewRecord& key, const ViewRecord& outer, u
     }
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00e34a00 {
+    unsigned int mData[12];
+    MessageData_00e34a00() { mData[10] = 0; }
+};
+struct AtomicInt_00e34a00 {
+    volatile long mnValue;
+    AtomicInt_00e34a00(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00e34a00 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00e34a00 mnRefCount;   // +0x04
+    MessageInterface_00e34a00() : mnRefCount(0) {}
+};
+struct SlotMessage_00e34a00 : MessageData_00e34a00, MessageInterface_00e34a00 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00e34a00() : mField38(0) {}
+    ~SlotMessage_00e34a00();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct MessageServer_00e34a00 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_00e34a00* message, int flags);   // +0x14
+};
+struct UIMessage_00e34a00 {
+    uint32_t pad00[2];
+    uint32_t mType;            // +0x08
+    uint32_t mSource;          // +0x0c
+    uint32_t pad10;
+    uint32_t mValue;           // +0x14
+};
+struct StarRecordRef_00e34a00 { void* GetCommContext(); };   // 0x00ce6950
+struct SpaceObject_00e34a00 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4();
+    virtual StarRecordRef_00e34a00* GetStarRecordRef();   // +0xb8
+};
+struct CastBase_00e34a00 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual SpaceObject_00e34a00* Cast(uint32_t type);   // +0x0c
+};
+struct AssetBase_00e34a00 { virtual void s00(); uint32_t pad04[3]; };
+struct Asset_00e34a00 : AssetBase_00e34a00, CastBase_00e34a00 {};   // the castable base is at +0x10
+MessageServer_00e34a00* GetMessageServer_00e34a00();   // 0x0067dcc0
+
 // @ 0x00e34a00
-bool cAssetSwatchWidget::HandleMessage()
+bool cAssetSwatchWidget::HandleMessage(void*, const UIMessage_00e34a00* message)
 {
-    return mpAsset != 0;
+    switch (message->mType) {
+    case 0x17:
+        if (message->mSource != 0x74174c59)
+            break;
+        GetMessageServer_00e34a00()->Post(0x14ac4938, 0, 0);
+        return true;
+    case 0x18:
+        if (message->mSource == 0x626c7e8) {
+            Asset_00e34a00* const asset = mpAssetObject;
+            if (asset) {
+                SpaceObject_00e34a00* const object = asset->Cast(0x5b6b834);
+                if (object) {
+                    SlotMessage_00e34a00 notification;
+                    notification.mData[0] = (unsigned int)object->GetStarRecordRef()->GetCommContext();
+                    notification.mData[2] = message->mValue;
+                    GetMessageServer_00e34a00()->Post(0x68996fb, &notification, 0);
+                    return true;
+                }
+            }
+        }
+        break;
+    }
+    return false;
 }
 
 // @ 0x00e34af0

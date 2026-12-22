@@ -1029,23 +1029,67 @@ static void TrimTrailingSep(WStr& out, const WStr& path) {
         out.CopyInit(path);
 }
 
+// The wide string (EASTL shape) with its own copy, assignment and destructor.
+inline unsigned Length_00b27ee0(const wchar_t* p)
+{
+    const wchar_t* e = p;
+    while (*e) ++e;
+    return (unsigned)(e - p);
+}
+struct WString_00b27ee0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    void AllocateSelf(int32_t);                         // 0x00429760
+    void RangeInitialize(const wchar_t*);               // 0x00579a90
+    void Assign(const wchar_t*, const wchar_t*);        // 0x00423650
+    void RangeInitialize(const wchar_t* b, const wchar_t* e)
+    {
+        const int32_t n = (int32_t)(e - b);
+        AllocateSelf(n + 1);
+        memcpy(mpBegin, b, (unsigned)n * 2);
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    }
+    WString_00b27ee0(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
+    WString_00b27ee0(const WString_00b27ee0& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    ~WString_00b27ee0() throw()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0) operator delete(mpBegin);
+    }
+    WString_00b27ee0& operator=(const WString_00b27ee0& x)
+    {
+        if (&x != this) Assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    WString_00b27ee0& operator=(const wchar_t* p)
+    {
+        Assign(p, p + Length_00b27ee0(p));
+        return *this;
+    }
+};
+extern WString_00b27ee0 g_167df60_00b27ee0;                       // 0x0167df60
+extern WString_00b27ee0 g_167df50_00b27ee0;                       // 0x0167df50 (the default saved game file name)
+WString_00b27ee0 __cdecl PathPick_00b27ee0(const WString_00b27ee0&, const WString_00b27ee0&);   // 0x00688f00
+struct SaveHost_00b27ee0 {
+    WString_00b27ee0 GetPath();                               // 0x00b27540
+};
+
 // @ 0x00b27ee0
 void GameModeSave::FUN_00b27ee0(const wchar_t* name) {
     DAT_015689ac = 1;
-    WStr nameStr(name);
-    ((WStr*)&DAT_0167df60)->Assign(nameStr.mpBegin, nameStr.mpEnd);
-    WStr path;
-    GetPath(&path);
-    WStr copy(path.mpBegin, path.mpEnd);
-    WStr out;
-    WStr* r = PathPick(&out, &copy, &nameStr);
-    if (r != &copy)
-        copy.Assign(r->mpBegin, r->mpEnd);
+    WString_00b27ee0 nameStr(name);
+    g_167df60_00b27ee0 = nameStr;
+    WString_00b27ee0 path = ((SaveHost_00b27ee0*)this)->GetPath();
+    WString_00b27ee0 copy(path);
+    copy = PathPick_00b27ee0(copy, nameStr);
     if (EA_IO_File_Exists(copy.mpBegin)) {
-        const wchar_t* e = name;
-        while (*e != 0) ++e;
-        gDefaultSavedGameFilename.Assign(name, e);
-        ((ModeObj*)FUN_00b3d320_n())->FUN_00b1e410(&DAT_01654c08);
+        g_167df50_00b27ee0 = name;
+        ((ModeObj*)FUN_00b3d320_n())->FUN_00b1e410((const void*)0x1654c08);   // the mode id kLoadGameMode
     }
 }
 

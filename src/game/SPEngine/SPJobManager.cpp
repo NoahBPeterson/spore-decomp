@@ -794,25 +794,18 @@ bool cJobManagerExt::GetFreeJob(cJob** ppOut)
 // @ 0x0068fed0
 bool cJobManagerExt::IsAffinityInUse(unsigned int affinity)
 {
-    mMutex.Lock(g_MutexFlags);
-    if (affinity == 0xffffffff && !IsListEmpty(&mJobs[SP::kJobStatusRunning].mAnchor)) {
-        mMutex.Unlock();
+    MutexScopedLock lock(&mMutex);
+    if (affinity == 0xffffffff && !IsListEmpty(&mJobs[SP::kJobStatusRunning].mAnchor))
         return true;
-    }
     for (int i = 0; i < 0x20; ++i) {
-        if ((affinity & (1u << i)) && !IsListEmpty(&mReadyList[i].mAnchor)) {
-            mMutex.Unlock();
+        if ((affinity & (1u << i)) && !IsListEmpty(&mReadyList[i].mAnchor))
             return true;
-        }
     }
     for (intrusive_list_node* it = mJobs[SP::kJobStatusRunning].mAnchor.mpNext;
          it != &mJobs[SP::kJobStatusRunning].mAnchor; it = it->mpNext) {
-        if (static_cast<cJobData*>(it)->mThreadAffinity & affinity) {
-            mMutex.Unlock();
+        if (static_cast<cJobData*>(it)->mThreadAffinity & affinity)
             return true;
-        }
     }
-    mMutex.Unlock();
     return false;
 }
 

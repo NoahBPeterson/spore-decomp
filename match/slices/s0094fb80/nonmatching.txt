@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-0094fed0  206  SSLManager_Init: complete (register SSL mem funcs, THREAD_setup, RAND_seed, build SSL_CTX, set ciphers/verify/purpose/tmp_dh); large OpenSSL control flow, regalloc differ; difftest WEAK (269 valid, 7.6% coverage)
 009500c0  234  SSLSocketBIOControl: complete (switch cmd 1/8/9/0xb/0xc/0x68/0x69); regalloc/jump-table layout differ; difftest WEAK (395 valid, 48.8% coverage)
 00950870  85  StreamSSLSocket::StreamSSLSocket (ctor): complete (base ctor, 4 vtables, fields +0x8c..0x9c, inline name buffer); regalloc differ; difftest PASS (400 valid, 100% coverage)
