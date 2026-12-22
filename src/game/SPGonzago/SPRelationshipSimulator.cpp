@@ -541,7 +541,6 @@ public:
     int  RecordEvent(int event);                                       // 0x00d05d90 (plain sink)
     float RecordEvent(uint32_t event, uint32_t a1, uint32_t a2, uint32_t a3, float a4); // 0x00d05d90
     void RecordEvent(int a1, int a2, int a3, float weight);            // 0x00d06240
-    void FUN_00d058a0();
     void RecordFoughtEnemyEvent();  // 0x00d06270 (SP::cRelationshipManager::RecordFoughtEnemyEvent)
     int  CalculateRelationshipAbsolute();  // 0x00d05a20 (SP::cRelationshipManager::CalculateRelationshipAbsolute)
     void FUN_00d06400();
@@ -2843,12 +2842,50 @@ int Vec20::FUN_00d05560(Pair* key)
   return 0;
 }
 
+// A relationship map (0x00d03b10 frees its nodes).
+struct RelationshipMap {
+    uint32_t mCompare; eastl::rbtree_node_base mAnchor; uint32_t mnSize;
+    struct Allocator {} mAllocator;
+    RelationshipMap() : mAnchor(), mnSize(0) {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    ~RelationshipMap() { ((SP::tRelSub*)this)->FUN_00d03b10((SP::tRelNode*)mAnchor.mpNodeParent); }
+};
+
 // @ 0x00d058a0
-namespace SP {
-void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d058a0()
+bool RelBook::Read(SP::cIObjectDatabaseIStream& stream)
 {
+    InitGonzagoSubsystem();
+    int version;
+    EA::IO::IStream* in = stream.GetRecord()->GetStream();
+    EA::IO::ReadInt32(in, &version, 1, 0);
+    Vec20& embassies = Embassies();
+    embassies.FUN_00d051e0(embassies.mpBegin, embassies.mpEnd);
+    if (stream.GetGameSerializationVersion() >= 0x1f0000) {
+        uint32_t count;
+        in = stream.GetRecord()->GetStream();
+        EA::IO::ReadInt32(in, (int*)&count, 1, 0);
+        embassies.FUN_00d05140(count);
+        for (uint32_t i = 0; i < count; ++i) {
+            RelationshipMap relationships;
+            Pair embassy;
+            in = stream.GetRecord()->GetStream();
+            EA::IO::ReadInt32(in, (int*)&embassy.mKey, 1, 0);
+            FUN_00d04aa0((cSPUILayoutManager_s00d04750*)&stream, (WorldTree*)&relationships);
+            Sub04* saved = (Sub04*)embassies.FUN_00d055d0(&embassy);
+            saved->FUN_00d049d0(&relationships);
+        }
+    }
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&gRelationshipsMemberDesc,
+                                      SP::cVarListSerializer::kSignature);
+    bool ok = serializer.Serialize(stream);
+    ((SP::cRelationshipManager_s00d0_3860*)this)->FUN_00d03f60();
+    return ok;
 }
-}  // namespace SP
 
 // @ 0x00d05a20
 float SP::cRelationshipManager::CalculateRelationshipAbsolute(unsigned int a1, unsigned int a2)

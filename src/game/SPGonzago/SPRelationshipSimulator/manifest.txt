@@ -60,4 +60,5 @@
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d04080@cRelationshipManager_s00d0_3860@SP@@QAEXPAUtRelEntry@2@@Z  00d04080  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?DoInsertValue@RelationTree@SP@@QAE?AUInsertResult@12@ABURelationKey@2@URelationUnique@2@@Z  00d040a0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d04210@cRelationshipManager_s00d0_3860@SP@@QAEXXZ  00d04210  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?Read@RelBook@@UAE_NAAVcIObjectDatabaseIStream@SP@@@Z  00d058a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?DecayRelationship@RelBook@@QAEXPAURelTree@@II@Z  00d06030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
