@@ -594,41 +594,38 @@ bool __cdecl STALK_AVATAR_Activate(cSPCreatureBase* pCreature)
 }
 
 // ---------------------------------------------------------------------------------------------
+static inline void Subtract_s00d8_50a0(Vec3_s00d8_50a0& r, const Vec3_s00d8_50a0& a, const Vec3_s00d8_50a0& b)
+{
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+}
+
 // @ 0x00d851c0
 // ---------------------------------------------------------------------------------------------
 bool __cdecl FUN_00d851c0(cSPCreatureBase* pCreature)
 {
+    cSPCreatureBase& creature = *pCreature;
     void* pInfo = FUN_00d51660();
     if (((char*)pInfo)[0x10] == 0)
     {
-        pCreature->mpBehaviorTreeB4c->mStimuli.ClearAll(0, 0x80000000);
+        creature.mpBehaviorTreeB4c->mStimuli.ClearAll(0, 0x80000000);
         return false;
     }
 
     cSPCreatureBase* pAvatar = (cSPCreatureBase*)((cGameNounManager*)NounManager())->GetAvatar();
+    const Vec3_s00d8_50a0& here = LocoOf_s00d8_50a0(&creature).GetPosition();
+    const Vec3_s00d8_50a0& there = LocoOf_s00d8_50a0(pAvatar).GetPosition();
+    Vec3_s00d8_50a0 delta;
+    Subtract_s00d8_50a0(delta, there, here);
 
-    Vector3* pA = pCreature->mLoco.v2c();
-    Vector3* pB = pAvatar->mLoco.v2c();
-
-    float fDx = pB->x - pA->x;
-    float fDy = pB->y - pA->y;
-    float fDz = pB->z - pA->z;
-
-    float fTotal = pAvatar->mLoco.v74() + pCreature->mLoco.v74() + g_kThree;
-
-    if (fDx * fDx + fDy * fDy + fDz * fDz > fTotal + g_kTwo)
-    {
-        Vector3 vOri;
-        pAvatar->mLoco.v5c(&vOri);
-
-        Vector3* pPos = pAvatar->mLoco.v2c();
-        Vector3 vOut;
-        vOut.x = pPos->x + vOri.x * fTotal;
-        vOut.y = pPos->y + vOri.y * fTotal;
-        vOut.z = pPos->z + vOri.z * fTotal;
-
-        pCreature->MoveToPointAtSpeed(2, &vOut, g_kOne, g_kTwo);
-    }
+    float total = LocoOf_s00d8_50a0(&creature).GetRadius();
+    total = LocoOf_s00d8_50a0(pAvatar).GetRadius() + total + 3.0f;
+    float distanceSquared = delta.y * delta.y;
+    distanceSquared += delta.x * delta.x;
+    distanceSquared += delta.z * delta.z;
+    if (distanceSquared > total + 2.0f)
+        MoveTo_s00d8_50a0(creature, LocoOf_s00d8_50a0(pAvatar).GetPosition() + LocoOf_s00d8_50a0(pAvatar).GetDirection() * total);
     return true;
 }
 
