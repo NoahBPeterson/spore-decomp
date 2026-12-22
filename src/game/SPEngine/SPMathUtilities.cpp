@@ -491,9 +491,13 @@ bool RayIntersectsCylinder(const RwVector3& origin, const RwVector3& dir, const 
 
 // @ 0x006994a0
 namespace SP {
-float AngleBetweenNormalizedVectors(const RwVector3& a, const RwVector3& b, const RwVector3& up)
+float AngleBetweenNormalizedVectors(const RwVector3& a, const RwVector3& b, const RwVector3& planeNormal)
 {
-  (void)a; (void)b; (void)up;
+  if (!IsEqual(a, b)) {
+    const cSPVector3 cross = cSPVector3(CrossLoop(a, b));
+    if (Dot(planeNormal, cross) > 0.0f) return AcosClamped(Dot(a, b));
+    return kSPTwoPi - AcosClamped(Dot(a, b));
+  }
   return 0.0f;
 }
 }  // namespace SP

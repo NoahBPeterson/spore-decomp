@@ -51,7 +51,7 @@ bool RayIntersectsCylinder(const rw::math::fpu::Vector3Template<float, 0>& origi
                            float radius, float height, float* outNear, float* outFar);
 // 0x006994a0
 float AngleBetweenNormalizedVectors(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b,
-                                    const rw::math::fpu::Vector3Template<float, 0>& up);
+                                    const rw::math::fpu::Vector3Template<float, 0>& planeNormal);
 // 0x00699600: moves `from` toward `to` by at most `amount`.
 rw::math::fpu::Vector3Template<float, 0>* MoveTowardsVectorByAmount(rw::math::fpu::Vector3Template<float, 0>* out,
                                                                     const rw::math::fpu::Vector3Template<float, 0>& from,

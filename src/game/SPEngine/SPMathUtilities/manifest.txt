@@ -10,3 +10,4 @@
 ../src/game/SPEngine/SPMathUtilities.cpp  ?DifferenceBetweenAnglesRad@SP@@YAMMM@Z  00699730  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?TangentToSphere@SP@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@ABV2345@M11@Z  00699800  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?ClosestPointOnLine@SP@@YA?AUcSPVector3@@ABV?$Vector3Template@M$0A@@fpu@math@rw@@00@Z  00698e00  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPMathUtilities.cpp  ?AngleBetweenNormalizedVectors@SP@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@00@Z  006994a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
