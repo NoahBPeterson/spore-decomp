@@ -1631,6 +1631,24 @@ struct PrimHashNode {
     PrimHashNode*   mpNext;                                // +0x8
 };
 
+struct PrimMapIter {
+    PrimHashNode*  mpNode;
+    PrimHashNode** mpBucket;
+    explicit PrimMapIter(PrimHashNode** b) : mpNode(*b), mpBucket(b) {}
+    void IncrementBucket() { ++mpBucket; while (!*mpBucket) ++mpBucket; mpNode = *mpBucket; }
+    PrimMapIter& operator++() { mpNode = mpNode->mpNext; while (!mpNode) mpNode = *++mpBucket; return *this; }
+    PrimHashNode* operator->() const { return mpNode; }
+    bool operator!=(const PrimMapIter& o) const { return mpNode != o.mpNode; }
+};
+
+struct PrimMap {
+    uint32_t       mPolicy;                                // +0x0
+    PrimHashNode** mpBucketArray;                          // +0x4
+    uint32_t       mnBucketCount;                          // +0x8
+    PrimMapIter begin() { PrimMapIter i(mpBucketArray); if (!i.mpNode) i.IncrementBucket(); return i; }
+    PrimMapIter end() { return PrimMapIter(mpBucketArray + mnBucketCount); }
+};
+
 struct PrimHashIter { PrimHashNode* mpNode; PrimHashNode** mpBucket; };
 
 struct PrimHashTable {
@@ -1750,9 +1768,8 @@ struct cSystemTuning {                          // SP::Audio::cSystem
     uint32_t mIndex200;                         // +0x200
     char   pad204[0x210 - 0x204];
     float  mFloat210;                           // +0x210
-    char   pad214[0x23e8 - 0x214];
-    PrimHashNode** mpTable23e8;                     // +0x23e8
-    uint32_t mTableIdx23ec;                     // +0x23ec
+    char   pad214[0x23e4 - 0x214];
+    PrimMap mPolyphony;                         // +0x23e4
     char   pad23f0[0x119bb8 - 0x23f0];
     PrimHashTable mGlyphHash119bb8;             // +0x119bb8
     char   pad119bc4[0x157438 - 0x119bc4];
@@ -2137,25 +2154,11 @@ void SP::cSystemTuning::SetProperty(uint32_t id, float v) {
 
 // @ 0x00a439b0
 void SP::cSystemTuning::ApplyPolyphonySettings() {
-    EAPDSystemTuning* sys = EAPDSystemTuning::GetSingletonPtr();
-    if (!sys) return;
-    PrimHashNode** bucket = mpTable23e8;
-    PrimHashNode* node = *bucket;
-    if (node == 0) {
-        do {
-            ++bucket;
-        } while (*bucket == 0);
-        node = *bucket;
-    }
-    PrimHashNode* end = (PrimHashNode*)mpTable23e8[mTableIdx23ec];
-    while (node != end) {
-        AudioPrimitive* p = node->mpValue;
-        float f = p->vfn7();
-        sys->vfn17(node->mKey, f);
-        node = node->mpNext;
-        while (node == 0) {
-            ++bucket;
-            node = *bucket;
+    EAPDSystemTuning* const sys = EAPDSystemTuning::GetSingletonPtr();
+    if (sys) {
+        for (PrimMapIter it = mPolyphony.begin(), itEnd = mPolyphony.end(); it != itEnd; ++it) {
+            const uint32_t id = it->mKey;
+            sys->vfn17(id, it->mpValue->vfn7());
         }
     }
 }
