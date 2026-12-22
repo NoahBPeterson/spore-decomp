@@ -4331,19 +4331,6 @@ struct Submix_s00a2_af30 {
     bool Init(void* param);  // 0x00a2b7d0 (Submix::Init)
     bool Shutdown();
 };
-struct Zone_s00a2_af30 {
-    u8    pad[0x2c];
-    float f[6];              // +0x2c
-    u32   h[6];              // +0x44
-    u32   extra[3];          // +0x5c
-};
-struct InstOut {
-    u32 pad0, pad1;          // +0/+4
-    u32 h0, h1, h2;          // +8/+0xc/+0x10
-    int lastId;              // +0x14
-    ZoneVec_s00a2_af30 zones;           // +0x18
-};
-bool __stdcall FactoryInstrumentBank_ReadResource(void* obj, InstOut* out, int, int);
 struct DbgObject {
     virtual void d00();
     virtual void d04();
@@ -10473,41 +10460,174 @@ bool EA::Audio::Submix::Shutdown()
     return true;
 }
 
+// What the instrument bank reader fills: a header and one zone per text line.
+namespace InstrumentBank_00a2bc40 {
+struct Key {
+    u32 mInstance, mType, mGroup;
+    Key(u32 instance, u32 type, u32 group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct InstrumentZone {
+    float mValues[6];                                                          // +0x00
+    unsigned short mLowKey, mHighKey;                                          // +0x18, +0x1a
+    u32 mSample;                                                               // +0x1c
+    u32 mParams[3];                                                            // +0x20
+};
+struct ZoneList { void push_back(const InstrumentZone& zone); };               // 0x00a2abe0
+struct Instrument {
+    u32 mPad00[2];
+    Key mKey;                                                                  // +0x08
+    int mPlaylist;                                                             // +0x14
+    ZoneList mZones;                                                           // +0x18
+};
+struct Stream;
+struct Record {
+    virtual void r00(); virtual void r04(); virtual void r08(); virtual void r0c();
+    virtual const Key& GetKey();                                               // +0x10
+    virtual void r14();
+    virtual Stream* GetStream();                                               // +0x18
+};
+struct Mixer {
+    virtual void m000();
+    virtual void m004();
+    virtual void m008();
+    virtual void m00c();
+    virtual void m010();
+    virtual void m014();
+    virtual void m018();
+    virtual void m01c();
+    virtual void m020();
+    virtual void m024();
+    virtual void m028();
+    virtual void m02c();
+    virtual void m030();
+    virtual void m034();
+    virtual void m038();
+    virtual void m03c();
+    virtual void m040();
+    virtual void m044();
+    virtual void m048();
+    virtual void m04c();
+    virtual void m050();
+    virtual void m054();
+    virtual void m058();
+    virtual void m05c();
+    virtual void m060();
+    virtual void m064();
+    virtual void m068();
+    virtual void m06c();
+    virtual void m070();
+    virtual void m074();
+    virtual void m078();
+    virtual void m07c();
+    virtual void m080();
+    virtual void m084();
+    virtual void m088();
+    virtual void m08c();
+    virtual void m090();
+    virtual void m094();
+    virtual void m098();
+    virtual void m09c();
+    virtual void m0a0();
+    virtual void m0a4();
+    virtual void m0a8();
+    virtual void m0ac();
+    virtual void m0b0();
+    virtual void m0b4();
+    virtual void m0b8();
+    virtual void m0bc();
+    virtual void m0c0();
+    virtual void m0c4();
+    virtual void m0c8();
+    virtual void m0cc();
+    virtual void m0d0();
+    virtual void m0d4();
+    virtual void m0d8();
+    virtual void m0dc();
+    virtual void m0e0();
+    virtual void m0e4();
+    virtual void m0e8();
+    virtual void m0ec();
+    virtual void m0f0();
+    virtual void m0f4();
+    virtual void m0f8();
+    virtual void m0fc();
+    virtual void m100();
+    virtual void m104();
+    virtual void m108();
+    virtual void m10c();
+    virtual void m110();
+    virtual void m114();
+    virtual void m118();
+    virtual void m11c();
+    virtual void m120();
+    virtual void m124();
+    virtual void m128();
+    virtual void m12c();
+    virtual void m130();
+    virtual void m134();
+    virtual void m138();
+    virtual void m13c();
+    virtual void m140();
+    virtual void m144();
+    virtual void m148();
+    virtual void m14c();
+    virtual void m150();
+    virtual void m154();
+    virtual void m158();
+    virtual void m15c();
+    virtual void m160();
+    virtual void m164();
+    virtual void m168();
+    virtual void m16c();
+    virtual void m170();
+    virtual void m174();
+    virtual void m178();
+    virtual void m17c();
+    virtual void m180();
+    virtual void m184();
+    virtual void* FindPlaylist(const Key& key);                                // +0x188
+    virtual void m18c();
+    virtual void m190();
+    virtual void m194();
+    virtual void m198();
+    virtual void m19c();
+    virtual void m1a0();
+    virtual int GetPlaylistIndex(u32 id);                                      // +0x1a4
+};
+}
+
 // @ 0x00a2bc40
-bool __stdcall FactoryInstrumentBank_ReadResource(void* obj, InstOut* out, int, int)
+bool __stdcall FactoryInstrumentBank_ReadResource(InstrumentBank_00a2bc40::Record* record, InstrumentBank_00a2bc40::Instrument* out,
+                                                  int, int)
 {
-    if (!obj || !out) return false;
-    int stream = ((int(__thiscall*)(void*))VFN(obj, 0x18))(obj);
-    if (!stream) return false;
-
-    u32* hdr = (u32*)((void*(__thiscall*)(void*))VFN(obj, 0x10))(obj);
-    out->h0 = hdr[0];
-    out->h1 = hdr[1];
-    out->h2 = hdr[2];
-
-    char buf[1024];
-    if (!ReadLine((void*)stream, buf, 0x400)) return false;
-    if (atol(buf) != 1) return false;
-    int len = (int)ReadLine((void*)stream, buf, 0x400);
-    while (len > 0) {
-        if (buf[0] != '#') {
-            Zone_s00a2_af30 z;
-            sscanf(buf, "%f %f %f %f %f %f %x %x %x %x %x %x",
-                   &z.f[0], &z.f[1], &z.f[2], &z.f[3], &z.f[4], &z.f[5],
-                   &z.h[0], &z.h[1], &z.h[2], &z.h[3], &z.h[4], &z.h[5]);
-            z.extra[0] = z.h[0];
-            z.extra[1] = 0x1a527db;
-            z.extra[2] = 0x21407ee;
-            if (((bool(__thiscall*)(void*, Zone_s00a2_af30*))VFN(g_pSystem, 0x188))(g_pSystem, &z)) {
-                int r = ((int(__thiscall*)(void*, u32))VFN(g_pSystem, 0x1a4))(g_pSystem, z.h[0]);
-                if (out->lastId == -1 && r != -1)
-                    out->lastId = r;
+    using namespace InstrumentBank_00a2bc40;
+    if (!record || !out)
+        return false;
+        Stream* const stream = record->GetStream();
+        if (!stream)
+            return false;
+        out->mKey = record->GetKey();
+        char line[1024];
+        if (!ReadLine((void*)stream, line, sizeof(line)))
+            return false;
+        if (atol(line) != 1)
+            return false;
+        while ((int)ReadLine((void*)stream, line, sizeof(line)) > 0) {
+            if (line[0] != '#') {
+                InstrumentZone zone;
+                sscanf(line, "%f %f %f %f %f %f %x %x %x %x %x %x",
+                       &zone.mValues[0], &zone.mValues[1], &zone.mValues[2], &zone.mValues[3], &zone.mValues[4], &zone.mValues[5],
+                       &zone.mLowKey, &zone.mHighKey, &zone.mSample, &zone.mParams[0], &zone.mParams[1], &zone.mParams[2]);
+                const Key key(zone.mSample, 0x1a527db, 0x21407ee);
+                if (((Mixer*)g_pSystem)->FindPlaylist(key)) {
+                    const int playlist = ((Mixer*)g_pSystem)->GetPlaylistIndex(zone.mSample);
+                    if (out->mPlaylist == -1 && playlist != -1)
+                        out->mPlaylist = playlist;
+                }
+                out->mZones.push_back(zone);
             }
-            ((ZoneVec*)&out->zones)->push_back((Zone_s00a2_a020 const*)&z);
         }
-        len = (int)ReadLine((void*)stream, buf, 0x400);
-    }
-    return true;
+        return true;
 }
 
 // The sounds a system plays, linked through a node at +0x10 (eastl's intrusive list), and a counted reference to one.
