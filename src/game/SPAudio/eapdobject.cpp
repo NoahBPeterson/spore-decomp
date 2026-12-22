@@ -695,50 +695,39 @@ void outlet_free(t_outlet* x)
 namespace EA { namespace Audio { namespace Eapd {
 t_outconnect* obj_connect(t_object* source, int outno, t_object* sink, int inno)
 {
-    t_outlet* o = source->te_outlet;
     t_inlet* i;
-
+    t_outlet* o;
+    t_pd* to;
+    t_outconnect *oc, *oc2;
+    for (o = source->te_outlet; o && outno; o = o->o_next, outno--)
+        ;
     if (!o)
         return 0;
-    while (outno) {
-        o = o->o_next;
-        outno--;
-        if (!o)
-            return 0;
-    }
-    if (!o)
-        return 0;
-    if (sink->g_pd->c_firstin && !inno) {
-        i = (t_inlet*)sink;
-    } else {
-        if (sink->g_pd->c_firstin)
-            inno--;
-        i = sink->te_inlet;
+    do {
+        if (sink->g_pd->c_firstin) {
+            if (!inno) {        // the object itself is its first inlet
+                to = (t_pd*)&sink->g_pd;
+                break;
+            } else
+                inno--;
+        }
+        for (i = sink->te_inlet; i && inno; i = i->i_next, inno--)
+            ;
         if (!i)
             return 0;
-        while (inno) {
-            i = i->i_next;
-            inno--;
-            if (!i)
-                return 0;
-        }
-        if (!i)
-            return 0;
-    }
-    {
-        t_outconnect* oc = (t_outconnect*)getbytes(8, "EAPd/t_outconnect");
-        t_outconnect* oc2;
-        oc->oc_next = 0;
-        oc->oc_to = (t_pd*)i;
-        if ((oc2 = o->o_connections)) {
-            while (oc2->oc_next)
-                oc2 = oc2->oc_next;
-            oc2->oc_next = oc;
-        } else {
-            o->o_connections = oc;
-        }
-        return oc;
-    }
+        to = (t_pd*)i;
+    } while (0);
+    oc = (t_outconnect*)getbytes(sizeof(*oc), "EAPd/t_outconnect");
+    oc->oc_next = 0;
+    oc->oc_to = to;
+    // add it at the end of the list
+    if ((oc2 = o->o_connections)) {
+        while (oc2->oc_next)
+            oc2 = oc2->oc_next;
+        oc2->oc_next = oc;
+    } else
+        o->o_connections = oc;
+    return oc;
 }
 }}}  // namespace EA::Audio::Eapd
 
