@@ -597,7 +597,6 @@ static inline cCubeImage* MapAsCubeImage(cTerrainMapSet* set, SP::tMapType slot)
 }
 
 struct AtlasSampler {
-    double Sample(float v);
     float SampleFloat(float v);                                     // 0x00fb9e70
 };
 
@@ -1660,17 +1659,20 @@ int CubeOwner::CountSubs()
 float CubeOwner::SampleImage(const float* p)
 {
     cCubeImage* control = MapAsCubeImage(mpMapSet, SP::kMapControl);
-    if (control == NULL)
-        return 0.0f;
+    if (control != NULL) {
+        cCubeMapCoord uv;
+        DirPtrToCube(p, &uv);
 
-    cCubeMapCoord uv;
-    DirPtrToCube(p, &uv);
-
-    float r = control->SampleBilinear(&uv);
-    double v = mpAtlas->Sample(r);
-    if (v < 0.05)
-        return 0.0f;
-    return 1.0f;
+        float r = control->SampleBilinear(&uv);
+        float v = mpAtlas->SampleFloat(r);
+        float res;
+        if (0.05f > v)
+            res = 0.0f;
+        else
+            res = 1.0f;
+        return res;
+    }
+    return 0.0f;
 }
 
 // @ 0x00f70660
