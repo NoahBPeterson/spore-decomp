@@ -502,6 +502,12 @@ struct cTerrainStateMgr_s00fbf570 {
 };
 
 
+// A point passed and returned by value: copied float by float when passed, assigned as a block.
+struct RampPoint : Vec3 {
+    RampPoint() {}
+    RampPoint(const RampPoint& o) { x = o.x; y = o.y; z = o.z; }
+};
+RampPoint TransformRampPoint(RampPoint p, float a, float b);                                      // 0x00fb8fc0 (TransformRampColor seen with its real by-value signature)
 struct Vec3Copy {
     float x, y, z;
     Vec3Copy() {}
@@ -1148,7 +1154,7 @@ struct TerrainStateMgrLayout {
     ~TerrainStateMgrLayout();                               // 0x00fbe4f0
     void ReleaseAuxObjects();                               // 0x00fbd650
     void SetRampEnabled(bool enabled);                      // 0x00fbd6b0
-    void SetPointA(float x, float y, float z);              // 0x00fbd6e0
+    void SetPointA(RampPoint p);                            // 0x00fbd6e0
     void SetPointB(float x, float y, float z);              // 0x00fbd7b0
     void SetExtent(float u, float v);                       // 0x00fbd880
     __declspec(noinline) float10 HeightToRatio(float height); // 0x00fbd8b0
@@ -2347,13 +2353,12 @@ void TerrainStateMgrLayout::SetRampEnabled(bool enabled)
 }
 
 // @ 0x00fbd6e0
-void TerrainStateMgrLayout::SetPointA(float x, float y, float z)
+void TerrainStateMgrLayout::SetPointA(RampPoint p)
 {
-    Vec3 v;
-    TransformRampColor(&v, x, y, z, mStateParms.mOutputParms.mRampWeights[1], mStateParms.mOutputParms.mRampWeights[7]);
-    if ((mStateParms.mOutputParms.mPtA.x != v.x || mStateParms.mOutputParms.mPtA.y != v.y || mStateParms.mOutputParms.mPtA.z != v.z) &&
+    p = TransformRampPoint(p, mStateParms.mOutputParms.mRampWeights[1], mStateParms.mOutputParms.mRampWeights[7]);
+    if ((mStateParms.mOutputParms.mPtA.x != p.x || mStateParms.mOutputParms.mPtA.y != p.y || mStateParms.mOutputParms.mPtA.z != p.z) &&
         mStateParms.mOutputParms.mRampEnabled) {
-        mStateParms.mOutputParms.mPtA = v;
+        mStateParms.mOutputParms.mPtA = p;
         ExportRampTexture();
         mpTerrainSphere->DirtyEx();
     }
