@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-005cd670  -  stub: placeholder body (ours 1 bytes, retail 500 bytes); needs real source. Was noted as complete: editor-spine helper (basis rebuild): hkVector4-aligned local matches the original exactly under equivalence; x87 sqrt + fdivrp reciprocal and the cross-product register schedule still differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 005cdd00  861  CreateVertebraBody: large Havok rigid-body construction not reconstructed (skeleton)
 005ce300  894  LoadDynamicTuning: property-system tuning load not reconstructed (skeleton)
 005cf830  1445  cSPEditorSpine::LoadStaticTuning: property-driven static tuning load not reconstructed (skeleton)
