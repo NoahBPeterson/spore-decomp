@@ -366,8 +366,20 @@ public:
 
 float DistanceBetweenBodies(const Vector3* pA, float fRadiusA, const Vector3* pB,
                             float fRadiusB, bool bClamp);              // 0x00d99a60
-float RecursiveSurfaceProbe(const Vector3* pFrom, const Vector3* pDir, float fLow,
-                            float fHigh);                              // 0x00d99cd0
+// The vector the two surface probes compute with.
+struct Vec3_s00d9_9cd0 {
+    float x, y, z;
+    Vec3_s00d9_9cd0() {}
+    Vec3_s00d9_9cd0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00d9_9cd0(const Vec3_s00d9_9cd0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_s00d9_9cd0& operator+=(const Vec3_s00d9_9cd0& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vec3_s00d9_9cd0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00d9_9cd0 operator+(const Vec3_s00d9_9cd0& v) const { return Vec3_s00d9_9cd0(*this) += v; }
+    Vec3_s00d9_9cd0 operator*(float s) const { return Vec3_s00d9_9cd0(*this) *= s; }
+    float LengthSquared() const { return z * z + y * y + x * x; }
+};
+float RecursiveSurfaceProbe(const Vec3_s00d9_9cd0& from, const Vec3_s00d9_9cd0& dir, float low,
+                            float high);                               // 0x00d99cd0
 
 // The third parameter travels in the pointer block (12-byte float/double area + one
 // pushed dword per remaining argument), so it is declared as a pointer-sized word.
@@ -883,21 +895,20 @@ float ComputeBodyDistance(cSpatialObject* pA, cSpatialObject* pB, uint32_t nFlag
 // 0x00d99cd0: binary search along a ray for the point where it leaves the water
 // ===========================================================================
 // @ 0x00d99cd0
-float RecursiveSurfaceProbe(const Vector3* pFrom, const Vector3* pDir, float fLow, float fHigh)
+float RecursiveSurfaceProbe(const Vec3_s00d9_9cd0& from, const Vec3_s00d9_9cd0& dir, float low, float high)
 {
-    if (fHigh - fLow <= 2.0f)
-        return fLow;
-    float fMid = (fHigh - fLow) * 0.5f + fLow;
-    cPlanetModel* pPlanet = PlanetModel();
-    Vector3 pt;
-    pt.x = pFrom->x + pDir->x * fMid;
-    pt.y = pFrom->y + pDir->y * fMid;
-    pt.z = pFrom->z + pDir->z * fMid;
-    pt = pPlanet->DirectionToSurfacePosition(pt);
-    float fWater = pPlanet->GetWaterHeight();
-    if (pt.z * pt.z + pt.y * pt.y + pt.x * pt.x > fWater * fWater)
-        return RecursiveSurfaceProbe(pFrom, pDir, fMid, fHigh);
-    return RecursiveSurfaceProbe(pFrom, pDir, fLow, fMid);
+    if (high - low > 2.0f)
+    {
+        const float middle = (high - low) * 0.5f + low;
+        cPlanetModel* planet = PlanetModel();
+        Vec3_s00d9_9cd0 point = dir * middle + from;
+        point = *(const Vec3_s00d9_9cd0*)&planet->DirectionToSurfacePosition(*(const Vector3*)&point);
+        const float water = planet->GetWaterHeight();
+        if (point.LengthSquared() > water * water)
+            return RecursiveSurfaceProbe(from, dir, middle, high);
+        return RecursiveSurfaceProbe(from, dir, low, middle);
+    }
+    return low;
 }
 
 // ===========================================================================
@@ -926,7 +937,7 @@ void ProjectToSurface(const Vector3* pFrom, Vector3* pTo)
     dir.x = dir.x * fInv;
     dir.y = dir.y * fInv;
     dir.z = dir.z * fInv;
-    float fHit = RecursiveSurfaceProbe(pFrom, &dir, 0.0f, fLen);
+    float fHit = RecursiveSurfaceProbe(*(const Vec3_s00d9_9cd0*)pFrom, *(const Vec3_s00d9_9cd0*)&dir, 0.0f, fLen);
     pTo->z = dir.z * fHit + pFrom->z;
     pTo->x = pFrom->x + dir.x * fHit;
     pTo->y = pFrom->y + dir.y * fHit;
