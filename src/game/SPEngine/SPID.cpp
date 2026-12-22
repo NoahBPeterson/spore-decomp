@@ -851,7 +851,7 @@ bool cKeyMappingTable::GetMappedKey(const Key_s005f_7da0& key, Key_s005f_7da0* p
 // @ 0x0068c6d0
 void SetKeyKind(ResKey* key, uint8 hi, uint8 lo)
 {
-    uint32 v = ((uint32)hi << 8) | (uint32)lo;
+    uint32 v = ((uint32)hi << 8) | (*(uint32*)&lo & 0xffu);
     key->mGroup = v | (key->mGroup & 0xffff0000u);
 }
 

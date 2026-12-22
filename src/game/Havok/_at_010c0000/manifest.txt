@@ -149,3 +149,4 @@
 ../src/game/Havok/_at_010c0000.cpp  ?invalidateTim@hkBvTreeStreamAgent@@QAEXAAUhkCollisionInput_s010c_da80@@@Z  010cda80  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?warpTime@hkBvTreeStreamAgent@@QAEXMMAAUhkCollisionInput_s010c_da80@@@Z  010cdaa0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?scalarDeletingDtor@hkBvTreeStreamAgent@@QAEPAXI@Z  010cdca0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getCollisionSpheres@hkTriangleShape@@UBEPAVhkSphere@@PAV2@@Z  010c4390  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

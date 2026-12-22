@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-010c4390  0  havok-equivalent: hkTriangleShape::getCollisionSpheres, proved equivalent in slices/s010c3860/s010c3860.cpp (not byte-exact in src/game)
 010c5560  0  havok-equivalent: hkTransformShape::getMaximumProjection, proved equivalent in slices/s010c54b0/s010c54b0.cpp (x87 schedule differs)
 010c5650  451  hkTransformShape::castRay: complete (monitor TtrcTransform enter, transform ray endpoints to shape-local space, child->castRay, rotate hit normal back, monitor leave). Scheduling/frame differ (451 vs 475). Eq UNSUPPORTED (extern __rdtsc unresolved under the harness).
 010c5830  427  hkTransformShape::castRayWithCollector: complete (monitor enter, to-local, world = setMul(body.m_transform, m_transform), build sub hkCdBody, child->castRayWithCollector, monitor leave). Scheduling/frame differ (427 vs 444). Eq UNSUPPORTED (extern __rdtsc unresolved under the harness).

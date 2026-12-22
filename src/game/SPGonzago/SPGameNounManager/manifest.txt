@@ -64,3 +64,4 @@
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?AppendVSprintf@cEAString@@QAEPAV1@PBDD@Z  00b20aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?GetPlayerCityAtPosition@cGameNounManager_s00b2_5c30@@QAEPAVcCity@@RBV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00b262c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameNounManager.cpp  ?PaintSystem_DtorBody@@YIXPAX@Z  00b22440  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGameNounManager.cpp  ?IterateList@@YA_NPAXPAUListNode2@@@Z  00b20230  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

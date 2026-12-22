@@ -6027,10 +6027,15 @@ static __forceinline void SetSphere_s010c4390(hkSphere& s, const hkVector4_s010c
 // @ 0x010c4390
 hkSphere* hkTriangleShape::getCollisionSpheres(hkSphere* spheres) const
 {
-    hkSphere* s = spheres;
-    SetSphere_s010c4390(*s++, m_vertexA, m_radius);
-    SetSphere_s010c4390(*s++, m_vertexB, m_radius);
-    SetSphere_s010c4390(*s, m_vertexC, m_radius);
+    SetSphere_s010c4390(spheres[0], m_vertexA, m_radius);
+    hkSphere* cursor = spheres + 1;
+    spheres[1].x = m_vertexB.x;
+    spheres[1].y = m_vertexB.y;
+    spheres[1].z = m_vertexB.z;
+    cursor->w = m_vertexB.w;
+    cursor->w = m_radius;
+    ++cursor;
+    SetSphere_s010c4390(*cursor, m_vertexC, m_radius);
     return spheres;
 }
 

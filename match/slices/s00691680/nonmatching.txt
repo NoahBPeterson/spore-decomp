@@ -1,4 +1,2 @@
 # va  diff-bytes  reason   (flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE)
-00692080  8    complete; AddWaitingJob scoped-lock register swap (esi/edi)
-006920f0  8    complete; FlushWaiting scoped-lock register swap (esi/edi)
 00691680  -    complete CircularRef (bidirectional job-dependency search, fixed hash sets + stacks); frame slot offsets shifted 4, EH/dtor layout differs

@@ -37,3 +37,6 @@
 ../src/game/SPEngine/SPJobManager.cpp  @FUN_00690b50@16  00690b50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?WaitForJob_s006925c0@cJobManagerExt@@QAEXPAVcJobData@SP@@@Z  00692640  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Wait@cJob@SP@@QAEXXZ  006926b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?AddWaitingJob@cJobManagerExt@@QAEXH@Z  00692080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?FlushWaiting@cJobManagerExt@@QAEXXZ  006920f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?Run@cJobManager@SP@@UAE_NPAVcJobThread@2@PAVLimitStopwatch@EA@@_N@Z  006925c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

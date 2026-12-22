@@ -2403,11 +2403,12 @@ void __thiscall GameDataBig::MarkFeedback(cGameData* p)
 // @ 0x00b20230
 bool __cdecl IterateList(void* arg, ListNode2* anchor)
 {
-    ListObj* it = anchor->next ? (ListObj*)((char*)anchor->next - 0xc) : 0;
+    ListObj* first = anchor->next ? (ListObj*)((char*)anchor->next - 0xc) : 0;
     ListObj* last = (ListObj*)((char*)anchor - 0xc);
-    while (it != last) {
-        it->n1c(arg);
-        it = it->node.next ? (ListObj*)((char*)it->node.next - 0xc) : 0;
+    ListObj* cursor = first;
+    while (cursor != last) {
+        cursor->n1c(arg);
+        cursor = cursor->node.next ? (ListObj*)((char*)cursor->node.next - 0xc) : 0;
     }
     return true;
 }

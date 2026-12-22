@@ -3587,7 +3587,7 @@ cSPUIAssetGrid_s0065_15a0::cSPUIAssetGrid_s0065_15a0()
       mFC(0), m100(false), m104(0.0f), m108(0.0f), m10c(false), m110(0), m114(0),
       m118(0.0f), m11c(0.0f), m120(0.0f), m124(0.0f), m128(0.0f), m12c(0.0f), m130(0.0f), m134(0.0f),
       mTimerA(4, 0), mTimerB(4, 0),
-      m180(0.0f), m184(0.0f), m188(0.0f), m190(false), m194(1), m198(1),
+      m180(0.0f), m184(0.0f), m188(0.0f), m190(false), m194((_ReadWriteBarrier(), 1)), m198(1),
       m1a0(0x18), m1a4(1), m1a8(0), m1ac(0), m1b0(0), m1b4(0),
       m1b8(false), m1b9(false), m1ba(false), m1bb(false),
       m1c4(0), m1c8(0), m1cc(0),

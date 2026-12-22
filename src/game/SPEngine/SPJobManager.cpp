@@ -1562,14 +1562,14 @@ bool cJobManagerExt::RunUnderLock(MutexScopedLock* lock, cJobThread* thread, Tim
 // @ 0x00692080
 void cJobManagerExt::AddWaitingJob(int priority)
 {
-    MutexScopedLock lock(&mMutex);
+    MutexScopedLock_s006925c0 lock(mMutex);
     InsertWaitingThread(priority);
 }
 
 // @ 0x006920f0
 void cJobManagerExt::FlushWaiting()
 {
-    MutexScopedLock lock(&mMutex);
+    MutexScopedLock_s006925c0 lock(mMutex);
     FlushWaitingLists();
 }
 
@@ -1726,8 +1726,8 @@ void cJobManager::DestroyJobThread(cJobThread* thread)
 // @ 0x006925c0
 bool cJobManager::Run(cJobThread* thread, EA::LimitStopwatch* budget, bool noWait)
 {
-    MutexScopedLock lock(&mMutex);
-    return static_cast<cJobManagerExt*>(this)->RunUnderLock(&lock, thread, (TimeBudget*)budget, noWait);
+    MutexScopedLock_s006925c0 lock(mMutex);
+    return static_cast<cJobManagerExt*>(this)->RunUnderLock(reinterpret_cast<MutexScopedLock*>(&lock), thread, (TimeBudget*)budget, noWait);
 }
 
 // ---- byte-exact from match/slices/s006925c0/s006925c0.cpp ----

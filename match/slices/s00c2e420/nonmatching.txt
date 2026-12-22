@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00c2ed20  668  complete: per-frame mission update (3 manager lookups, two completion blocks with RecordEvent/triggers/reward scaling, then out1/out2 status keys); float->int truncates where the original uses cvtss2si; difftest UNSUPPORTED (0/400 valid: fault(read) 387, fault 7, fault(write) 6)
-00c2f190  35  complete: progress getter (vtbl[0xc0], compare 0xa4/0xa8, return 0x8c/0x90, release); branch layout differs; difftest UNSUPPORTED (0/400 valid: fake-arity 220, fault(read) 180)

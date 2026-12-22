@@ -43,3 +43,4 @@
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?ReadSerializableObject@ObjectDatabaseIStream_69d4f0@@UAEHPAPAX_N@Z  0069d4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ??0CComSerCtor_69f840@@QAE@PAUIUnk@@@Z  0069f840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ??0ObjectDatabase_0069fa60@@QAE@PAUSourceDatabase_0069fa60@@@Z  0069fa60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ?ok@Cdf90@@QAE_NXZ  0069df90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

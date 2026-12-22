@@ -12861,13 +12861,14 @@ bool __cdecl UpdateLoudness(tLoudnessStim* pStim, float fDelta)
     cSPCreatureBase_s00d8_4c50* pComp = (cSPCreatureBase_s00d8_4c50*)GetComponent(pStim->mpObj3c);
     if (pComp != 0)
     {
-        float fCur = pStim->mf0c;
+        const float& fCur = pStim->mf0c;
         float fTmp = pStim->mf04 * fDelta + fCur;
         float fMax = pStim->mf08;
         float* pfVal = (fMax < fTmp) ? &fMax : &fTmp;
         float fVal = *pfVal;
+        float delta = fVal - fCur;
         pStim->mf0c = fVal;
-        pComp->mf1000 = pComp->mf1000 + (fVal - fCur);
+        pComp->mf1000 = pComp->mf1000 + delta;
         return true;
     }
     return false;

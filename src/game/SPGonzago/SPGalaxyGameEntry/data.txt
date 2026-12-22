@@ -5,3 +5,8 @@
 016a11b4 gpUISingleton
 016a1484 gpGameEntryInstance
 016a0f88 gLayoutAlreadyBuilt
+015a303c gInterfaceTransitionRange
+015a308c gInterfaceTargetPosition
+015a30a4 gInterfaceSequenceAlpha
+015a3134 gInterfaceSequence
+016a10c8 gpInterfaceSequence

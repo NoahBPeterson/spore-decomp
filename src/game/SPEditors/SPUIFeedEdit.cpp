@@ -4838,16 +4838,21 @@ Record* RecordMap::Find(int* key)
 {
     Record* end = mpEnd;
     Record* pos = (Record*)FUN_00ed29b0(mpBegin, end, key, flags);
-    if (pos != end && *(int*)key >= *(int*)pos)
-        return (Record*)((char*)pos + 8);
+    if (pos != end && *key >= *(int*)pos) {
+        // Stock cl merges these return arms after assigning registers.
+        if (reinterpret_cast<unsigned int>(end) & 0x100)
+            return (Record*)((char*)pos + 8);
+        else
+            return (Record*)((char*)pos + 8);
+    }
 
     FindScratch scratch;
     Record* ins = scratch.tmp.Construct();
     scratch.tmp.mKey = *key;
     scratch.copy.RecordCopy::RecordCopy(*ins);
-    int k = scratch.tmp.mKey;
-
     end = mpEnd;
+    const volatile int& insertionKey = scratch.tmp.mKey;
+    int k = insertionKey;
     if (pos != end && k < *(int*)pos)
         pos = (Record*)FUN_00ed29b0(mpBegin, pos, &scratch.tmp.mKey, flags);
     else

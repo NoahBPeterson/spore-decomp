@@ -1,3 +1,4 @@
+#include <intrin.h>
 // Slice s00e52d80 (batch bfs3, slice 17). Region 0xe52d80-0xe53c66.
 // Cell-game mission UI / collectable panel glue. Optimised:
 // /O2 /MD /Gy /TP /arch:SSE /fp:fast.  Recurring scope guard = 0x743b50/0xe82130.
@@ -230,7 +231,10 @@ bool cSlotOwner17::F_00e531c0() { int* self = (int*)this;
 int cSlotOwner17::F_00e53210() { int* self = (int*)this;
   int v = self[0x24];
   if (v != 1) {
-    if (v > 3 && v < 6) v = 0;
+    if (v > 3) {
+      _ReadWriteBarrier();
+      if (v <= 5) v = 0;
+    }
     return CellGame17()->mpSlotData_5190->mRecords_80[v].mValue;
   }
   return 6 - FUN_00e530e0();

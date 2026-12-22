@@ -1368,7 +1368,10 @@ struct MoppCell
     unsigned char flag;        // +0x04
     char          pad05[3];
     int           level;       // +0x08
-    struct Span { int lo, hi; };
+    struct Span {
+        union { int lo; float floatLo; };
+        union { int hi; float floatHi; };
+    };
     Span          span[3];     // +0x0c   per-axis [lo,hi]
     int           cellShift;   // +0x24
     int           cellBase[3]; // +0x28
@@ -1376,8 +1379,13 @@ struct MoppCell
     int           field38;     // +0x38
     int           field3c;     // +0x3c
     int           field40;     // +0x40
-    int           lo[3];       // +0x44
-    int           out[3];      // +0x50
+    union {
+        struct {
+            int lo[3];       // +0x44 lower quantized bounds
+            int out[3];      // +0x50 upper quantized bounds
+        };
+        int bounds[6];       // contiguous lower and upper bounds
+    };
 
     void FUN_0111cdb0(MoppNode* child);                     // 0x0111cdb0
     void FUN_0111d2b0(MoppNode* child, float* origin);      // 0x0111d2b0
@@ -6367,15 +6375,15 @@ void MoppAssembler_s0111_c7f0::addDoubleCuts(const void* axisTypes, const void* 
 // @ 0x0111d140
 void MoppAssembler_s0111_c7f0::addPropertiesIfNeeded(const int* flag, const void* b, const void* c)
 {
-	if (*flag == 0)
-	{
-		if (at_s0111_c7f0<int>(c, 0x44) == 0 && at_s0111_c7f0<int>(c, 0x40) != 0)
-			addProperty(0, at_s0111_c7f0<int>(c, 0x40));
-	}
-	else if (at_s0111_c7f0<int>(c, 0x44) == 0 && at_s0111_c7f0<int>(b, 0x44) != 0)
-	{
-		addProperty(0, at_s0111_c7f0<int>(c, 0x40));
-	}
+    if (*flag != 0)
+    {
+        if (at_s0111_c7f0<int>(c, 0x44) == 0 && at_s0111_c7f0<int>(b, 0x44) != 0)
+            addProperty(0, at_s0111_c7f0<int>(c, 0x40));
+    }
+    else if (at_s0111_c7f0<int>(c, 0x44) == 0 && at_s0111_c7f0<int>(c, 0x40) != 0)
+    {
+        addProperty(0, at_s0111_c7f0<int>(c, 0x40));
+    }
 }
 
 // @ 0x0111d190
@@ -6680,22 +6688,17 @@ int MoppCompiler::FUN_0111d560(MoppNode* node, MoppCell* build, MoppCell* in)
 void MoppCompiler::FUN_0111d7f0(MoppCell* src, MoppCell* above)
 {
     float* scan = this->scan;
-    int*   out  = src->out;
-    int    i;
-
-    for (i = 0; i < 3; i++)
-    {
-        float limit = (float)(1 << (above->cellShift & 0x1f)) / this->sat;
-        if (limit <= this->minCell)
-            limit = this->minCell;
-
-        float v = scan[i];
-        if (src->span[i].hi - src->span[i].lo < v && v <= limit)
-            limit = v;
-
-        int n = FUN_0120ad30(this->sat * limit);
-        out[i]     = above->span[i].hi + 1 + n;
-        out[i - 3] = above->span[i].lo - n;
+    int* out = src->bounds + 3;
+    for (int i = 0; i < 3; ++i) {
+        float width = src->span[i].floatHi - src->span[i].floatLo;
+        float minimum = this->minCell;
+        float limit = (float)(1 << above->cellShift) / this->sat;
+        if (!(limit > minimum)) limit = minimum;
+        float value = scan[i];
+        if (width < value && !(limit < value)) limit = value;
+        int amount = FUN_0120ad30(this->sat * limit);
+        out[i] = above->span[i].hi + amount + 1;
+        out[i - 3] = above->span[i].lo - amount;
     }
 }
 

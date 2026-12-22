@@ -68,3 +68,4 @@
 ../src/game/SPGonzago/SPCellData.cpp  ??__EcSPAttachment_fields@@YAXXZ  0137e1f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ??__Estructure_desc@@YAXXZ  0137e310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ??__Estructure_fields@@YAXXZ  0137e350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?ReadResource@cCellFactoryBinary@@QAE_NPAX000@Z  00e4cf80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
