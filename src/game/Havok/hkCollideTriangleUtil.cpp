@@ -357,6 +357,13 @@ void hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache(const hkVe
 	cache.m_invTriNormal = 1.0f / cross.length3();
 }
 
+// hkVector4::lengthInverse3 (dev PDB name), inlined in retail; the shared header only declares it.
+static inline hkReal lengthInverse3(const hkVector4& v)
+{
+	const hkReal d = v.lengthSquared3();
+	return (d != 0.0f) ? 1.0f / sqrtf(d) : 0.0f;
+}
+
 // @ 0x01105e90
 void hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(const hkVector4* triangle, PointTriangleDistanceCache& cache)
 {
@@ -365,18 +372,15 @@ void hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(const hkV
 	g.setSub4(triangle[0], triangle[2]);
 	h.setSub4(triangle[1], triangle[0]);
 
-	hkReal ff = f.lengthSquared3();
-	if (ff == 0.0f) cache.m_invLen0 = 0.0f; else cache.m_invLen0 = 1.0f / sqrtf(ff);
-	hkReal gg = g.lengthSquared3();
-	if (gg == 0.0f) cache.m_invLen1 = 0.0f; else cache.m_invLen1 = 1.0f / sqrtf(gg);
-	hkReal hh = h.lengthSquared3();
-	if (hh == 0.0f) cache.m_invLen2 = 0.0f; else cache.m_invLen2 = 1.0f / sqrtf(hh);
+	cache.m_invLen0 = lengthInverse3(f);
+	cache.m_invLen1 = lengthInverse3(g);
+	cache.m_invLen2 = lengthInverse3(h);
 
 	__declspec(align(16)) hkVector4 cross;
 	cross.setCross(f, g);
 	hkReal len = sqrtf(cross.x*cross.x + (cross.y*cross.y + cross.z*cross.z));
-	cache.m_invTriNormal = 1.0f / len;
 	cache.m_triNormalLen = len;
+	cache.m_invTriNormal = 1.0f / len;
 }
 
 // @ 0x01106010

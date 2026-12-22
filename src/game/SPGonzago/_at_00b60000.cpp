@@ -846,7 +846,12 @@ struct TribeStrategy
 };
 struct TribeObj
 {
-	int GetMaxPopulation();                           // 0x00c8eae0
+	unsigned int GetMaxPopulation();                  // 0x00c8eae0
+	int FUN_00a1ad10();                               // 0x00a1ad10
+};
+struct TribeModeObj
+{
+	bool FUN_00cd5750();                              // 0x00cd5750  can food be dropped
 };
 struct EmpireObj
 {
@@ -1036,7 +1041,7 @@ extern float DAT_01473c70;                              // subtract constant in 
 float DAT_013f2100 = 255.0f;                              // 255.0f
 // default label-manager settings (0, 0.5f, 4.0f, 4.0f, 2.0f as raw words), copied into the manager at start-up
 int gLabelMgrDefaults[5] = { 0, 0x3f000000, 0x40800000, 0x40800000, 0x40000000 };
-extern "C" int   gTokenValue;  // 0x0158133c
+extern "C" float gTokenValue;  // 0x0158133c
 #undef VS
 #define VS(n) virtual void vs##n();
 #define VT(p, off) (*(void**)((char*)(*(void**)(p)) + (off)))
@@ -1111,17 +1116,9 @@ bool  __cdecl FUN_00b67ef0(void* c, float* p2, float* p3);                      
 static void FUN_00b686a0(int* p);                                                  // 0x00b686a0
 void  __cdecl FUN_00b693b0(IV* provider, void* target, float width, float alpha);                            // 0x00b693b0
 static void FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, int b2, int b3);    // 0x00b6a720
-void  __cdecl SetNumberString(int value, int hi, wchar_t* buf, int count);         // 0x00881ae0
+void  __cdecl SetNumberString(__int64 value, wchar_t* buf, int count);              // 0x00881ae0
 int   __cdecl WStr_Format(wchar_t* buf, const wchar_t* fmt, ...);                  // 0x0041e050
 void  __cdecl SetTooltipText(IV* win, const wchar_t* text, int a, int b);          // 0x00806de0
-int   __cdecl FUN_00cd5750(void* p);                                               // 0x00cd5750
-int   __cdecl FUN_00a1ad10(void* tribe);                                           // 0x00a1ad10
-struct eastl_string {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; int mAlloc0; int mAlloc1;
-    eastl_string& operator=(const wchar_t*);
-    eastl_string& operator+=(const wchar_t*);
-    const wchar_t* c_str() const { return mpBegin; }
-};
 struct Stopwatch {
     uint64_t mnStart;
     uint64_t mnTotal;
@@ -1148,11 +1145,12 @@ struct Mgr {
 Mgr* g_pMgr;             // 0x01687348
 static int ModeFromValue(int v)
 {
-    switch (v + 1) {
-    case 1: return 2;
-    case 2: return 0;
-    case 3: return 3;
-    case 5: return 1;
+    switch (v) {
+    case -1: return -1;
+    case 0: return 2;
+    case 1: return 0;
+    case 2: return 3;
+    case 4: return 1;
     default: return -1;
     }
 }
@@ -5217,7 +5215,8 @@ bool __cdecl FUN_00b673c0(void* obj)
 }
 
 // @ 0x00b67440
-extern "C" unsigned int __cdecl FUN_00458a40(const void* rgb);   // 0x00458a40 SP::ColorRGBToU32
+// noalias: it only reads the three floats, so a colour whose address is passed down to it does not escape
+extern "C" __declspec(noalias) unsigned int __cdecl FUN_00458a40(const void* rgb);   // 0x00458a40 SP::ColorRGBToU32
 static __declspec(noinline) void __cdecl FUN_00b67440(float alpha, const void* color, void* self)
 {
     void*** vt = (void***)self;
@@ -6809,146 +6808,9 @@ static __declspec(noinline) void FUN_00b6a720(Label* l, const float* pair, int b
     }
     if (l->p74) {
         wchar_t buf[32];
-        SetNumberString(b3, b3 >> 31, buf, 0x20);
+        SetNumberString(b3, buf, 0x20);
         ((void(__thiscall*)(IV*, const wchar_t*))VT(l->p74, 0x80))(l->p74, buf);
     }
-}
-
-// @ 0x00b6a970
-bool FUN_00b6a970(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, Vec3 col, int a, int b, float dt)
-{
-    if (!FUN_00b69010(x, dt, (Obj_s00b6_8720*)e)) {
-        FUN_00b686a0((int*)e->mpObj0);
-        return false;
-    }
-    FUN_00b6a720(e, (const float*)pos, flag, (int)name, &col, a, b);
-    return true;
-}
-
-// @ 0x00b6a9d0
-void FUN_00b6a9d0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, int c, float dt)
-{
-    int m = FUN_00b675a0(a);
-    IV* w = e->p94;
-    IV* q = w ? (IV*)(((void*(__thiscall*)(IV*, uint32_t))VT(w, 0x0c))(w, 0xeeee8218)) : 0;
-    if (m == -1) {
-        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 0);
-    } else {
-        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 1);
-        ((void(__thiscall*)(IV*, int))VT(w, 0x14))(w, m);
-    }
-    IV* w2 = e->p98;
-    IV* q2 = w2 ? (IV*)(((void*(__thiscall*)(IV*, uint32_t))VT(w2, 0x0c))(w2, 0xeeee8218)) : 0;
-    ((void(__thiscall*)(IV*, int, int))VT(q2, 0x7c))(q2, 1, 1);
-    ((void(__thiscall*)(IV*, int))VT(w2, 0x14))(w2, 0);
-    if (!FUN_00b69010(x, dt, (Obj_s00b6_8720*)e)) {
-        FUN_00b686a0((int*)e->mpObj0);
-        return;
-    }
-    FUN_00b6a720(e, (const float*)pos, flag, (int)name, &v, b, c);
-}
-
-// @ 0x00b6aae0
-void FUN_00b6aae0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, int c, int d, float dt)
-{
-    int m = FUN_00b675a0(c);
-    IV* w = e->p9c;
-    IV* q = w ? (IV*)(((void*(__thiscall*)(IV*, uint32_t))VT(w, 0x0c))(w, 0xeeee8218)) : 0;
-    if (m == -1) {
-        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 0);
-    } else {
-        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 1);
-        ((void(__thiscall*)(IV*, int))VT(w, 0x14))(w, m);
-    }
-    if (!FUN_00b69010(x, dt, (Obj_s00b6_8720*)e)) {
-        FUN_00b686a0((int*)e->mpObj0);
-        return;
-    }
-    FUN_00b6a720(e, (const float*)pos, flag, (int)name, &v, b, d);
-}
-
-// @ 0x00b6abc0
-void FUN_00b6abc0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, float f1, float f2, int c, int d, float dt)
-{
-    int m = ModeFromValue(c);
-    IV* w = e->p9c;
-    IV* q = w ? (IV*)(((void*(__thiscall*)(IV*, uint32_t))VT(w, 0x0c))(w, 0xeeee8218)) : 0;
-    if (m == -1) {
-        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 0);
-    } else {
-        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 1);
-        ((void(__thiscall*)(IV*, int))VT(w, 0x14))(w, m);
-    }
-    wchar_t buf1[64];
-    SetNumberString((int)f1, (int)f1 >> 31, buf1, 0x40);
-    ((void(__thiscall*)(IV*, const wchar_t*))VT(e->p7c, 0x80))(e->p7c, buf1);
-    wchar_t buf2[64];
-    SetNumberString((int)f2, (int)f2 >> 31, buf2, 0x40);
-    ((void(__thiscall*)(IV*, const wchar_t*))VT(e->p84, 0x80))(e->p84, buf2);
-
-    int m2 = ModeFromValue(c);
-    IV* w80 = e->p80;
-    IV* q80 = w80 ? (IV*)(((void*(__thiscall*)(IV*, uint32_t))VT(w80, 0x0c))(w80, 0xeeee8218)) : 0;
-    if (m2 == -1) {
-        ((void(__thiscall*)(IV*, int, int))VT(q80, 0x7c))(q80, 1, 0);
-    } else {
-        ((void(__thiscall*)(IV*, int, int))VT(q80, 0x7c))(q80, 1, 1);
-        ((void(__thiscall*)(IV*, int))VT(w80, 0x14))(w80, m2);
-    }
-    ((void(__thiscall*)(IV*, int, int))VT(e->p88, 0x7c))(e->p88, 1, 1);
-    if (!FUN_00b69010(x, dt, (Obj_s00b6_8720*)e)) {
-        FUN_00b686a0((int*)e->mpObj0);
-        return;
-    }
-    FUN_00b6a720(e, (const float*)pos, flag, (int)name, &v, b, d);
-}
-
-// @ 0x00b6adf0
-void FUN_00b6adf0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, int c, int d, float dt)
-{
-    wchar_t buf[128];
-    WStr_Format(buf, L"%d / %d", c, d);
-    ((void(__thiscall*)(IV*, const wchar_t*))VT(e->pA8, 0x80))(e->pA8, buf);
-
-    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        bool show = false;
-        if (e->mpObj) {
-            Obj_s00b6_a420* t = (Obj_s00b6_a420*)e->mpObj->Cast(0xee02c7);
-            if (t && ((bool(__thiscall*)(Obj_s00b6_a420*))VT(t, 0x58))(t)) {
-                void* tribe = SP::TribeModeStrategy();
-                TribeStrategy* v2 = ((TribeStrategy*(__thiscall*)(void*))VT(tribe, 0x70))(tribe);
-                if (!((CommunityEditor_s00d0_9660*)v2->m5c)->IsActive()) {
-                    show = true;
-                    IV* win = (IV*)e->p50->FindWindowByID(0x625cd52, true);
-                    if (win) {
-                        void* tribe2 = SP::TribeModeStrategy();
-                        char bv = (char)FUN_00cd5750(tribe2);
-                        ((void(__thiscall*)(IV*, int, int))VT(win, 0x7c))(win, 2, bv);
-                        eastl_string tt;
-                        tt = L"";
-                        cString s1(0xc0152a6d, 0x65fc366, 0);
-                        tt += s1.c_str();
-                        TribeObj* tr = (TribeObj*)((NounMgr*)SP_NounManager())->Func_bfc5f0();
-                        if (tr) {
-                            if (((cTribe*)tr)->FUN_00c8f3a0() < gTokenValue) {
-                                cString s2(0xc0152a6d, 0x65fc367, 0);
-                                tt += s2.c_str();
-                            } else if (((cTribe*)tr)->FUN_00c8f3a0() >= tr->GetMaxPopulation()) {
-                                cString s3(0xc0152a6d, FUN_00a1ad10((void*)tr) < 2 ? 0x65fc368 : 0x65fc369, 0);
-                                tt += s3.c_str();
-                            }
-                        }
-                        SetTooltipText(win, tt.c_str(), -1, 1);
-                    }
-                }
-            }
-        }
-        ((void(__thiscall*)(IV*, int, int))VT(e->pAc, 0x7c))(e->pAc, 1, show ? 1 : 0);
-    }
-    if (!FUN_00b69010(x, dt, (Obj_s00b6_8720*)e))
-        FUN_00b686a0((int*)e->mpObj0);
-    else
-        FUN_00b6a720(e, (const float*)pos, flag, (int)name, &v, b, d);
 }
 
 // the "3 / 10" caption: a wide eastl string that starts at the shared empty string
@@ -6959,6 +6821,7 @@ struct LabelText : eastl::string16 {
         mpEnd = &gEmptyString16;
         mpCapacity = &gEmptyString16 + 1;
     }
+    LabelText& operator+=(const wchar_t* p);   // 0x00599bb0
     __forceinline ~LabelText()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
@@ -6978,6 +6841,139 @@ static __forceinline bool UpdateLabel(Label* e, int flag, const Vec2* pos, float
     }
     FUN_00b6a720(e, (const float*)pos, flag, (int)name, &col, a, b);
     return true;
+}
+
+// the tribe interface 0xee02c7 seen from the tribe label: only its second base is used
+struct TribeView_s00b6_adf0 { char pad00[0x34]; void* mSpatial; };   // +0x34
+static __forceinline CommunityEditor_s00d0_9660* TribeEditor()
+{
+    void* tribe = SP::TribeModeStrategy();
+    return (CommunityEditor_s00d0_9660*)((TribeStrategy*(__thiscall*)(void*))VT(tribe, 0x70))(tribe)->m5c;
+}
+
+// @ 0x00b6a970
+static __declspec(noinline) bool FUN_00b6a970(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, LabelColor col, int a, int b, float dt)
+{
+    if (!FUN_00b69010(x, dt, (Obj_s00b6_8720*)e)) {
+        FUN_00b686a0((int*)e->mpObj0);
+        return false;
+    }
+    FUN_00b6a720(e, (const float*)pos, flag, (int)name, &col, a, b);
+    return true;
+}
+// stand-in caller: ProcessLabelEvents (0x00b6d3c0) calls it under its LColor spelling, so nothing else here would keep the static copy
+bool Keep_FUN_00b6a970(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, LabelColor col, int a, int b, float dt)
+{
+    return FUN_00b6a970(e, flag, pos, x, name, col, a, b, dt);
+}
+
+// @ 0x00b6a9d0
+void FUN_00b6a9d0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, int c, float dt)
+{
+    int m = FUN_00b675a0(a);
+    IV* w = e->p94;
+    IV* q = w ? (IV*)(((void*(__thiscall*)(IV*, uint32_t))VT(w, 0x0c))(w, 0xeeee8218)) : 0;
+    if (m == -1) {
+        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 0);
+    } else {
+        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 1);
+        ((void(__thiscall*)(IV*, int))VT(w, 0x14))(w, m);
+    }
+    IV* w2 = e->p98;
+    IV* q2 = w2 ? (IV*)(((void*(__thiscall*)(IV*, uint32_t))VT(w2, 0x0c))(w2, 0xeeee8218)) : 0;
+    ((void(__thiscall*)(IV*, int, int))VT(q2, 0x7c))(q2, 1, 1);
+    ((void(__thiscall*)(IV*, int))VT(w2, 0x14))(w2, 0);
+    UpdateLabel(e, flag, pos, x, name, v, b, c, dt);
+}
+
+// @ 0x00b6aae0
+void FUN_00b6aae0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, int c, int d, float dt)
+{
+    int m = FUN_00b675a0(a);
+    IV* w = e->p9c;
+    IV* q = w ? (IV*)(((void*(__thiscall*)(IV*, uint32_t))VT(w, 0x0c))(w, 0xeeee8218)) : 0;
+    if (m == -1) {
+        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 0);
+    } else {
+        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 1);
+        ((void(__thiscall*)(IV*, int))VT(w, 0x14))(w, m);
+    }
+    UpdateLabel(e, flag, pos, x, name, v, b, c, dt);
+}
+
+// @ 0x00b6abc0
+void FUN_00b6abc0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, float f1, float f2, int c, int d, float dt)
+{
+    int m = ModeFromValue(a);
+    IV* w = e->p9c;
+    IV* q = w ? (IV*)(((void*(__thiscall*)(IV*, uint32_t))VT(w, 0x0c))(w, 0xeeee8218)) : 0;
+    if (m == -1) {
+        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 0);
+    } else {
+        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 1);
+        ((void(__thiscall*)(IV*, int))VT(w, 0x14))(w, m);
+    }
+    wchar_t buf[64];
+    SetNumberString(SseTruncToInt(f1), buf, 0x40);
+    ((void(__thiscall*)(IV*, const wchar_t*))VT(e->p7c, 0x80))(e->p7c, buf);
+    SetNumberString(SseTruncToInt(f2), buf, 0x40);
+    ((void(__thiscall*)(IV*, const wchar_t*))VT(e->p84, 0x80))(e->p84, buf);
+
+    int m2 = ModeFromValue(a);
+    IV* w80 = e->p80;
+    IV* q80 = w80 ? (IV*)(((void*(__thiscall*)(IV*, uint32_t))VT(w80, 0x0c))(w80, 0xeeee8218)) : 0;
+    if (m2 == -1) {
+        ((void(__thiscall*)(IV*, int, int))VT(q80, 0x7c))(q80, 1, 0);
+    } else {
+        ((void(__thiscall*)(IV*, int, int))VT(q80, 0x7c))(q80, 1, 1);
+        ((void(__thiscall*)(IV*, int))VT(w80, 0x14))(w80, m2);
+    }
+    ((void(__thiscall*)(IV*, int, int))VT(e->p88, 0x7c))(e->p88, 1, 1);
+    UpdateLabel(e, flag, pos, x, name, v, c, d, dt);
+}
+
+// @ 0x00b6adf0
+void FUN_00b6adf0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, int c, int d, float dt)
+{
+    LabelText text;
+    text.sprintf(L"%d / %d", b, c);
+    ((void(__thiscall*)(IV*, const wchar_t*))VT(e->pA8, 0x80))(e->pA8, text.c_str());
+
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
+        Obj_s00b6_a420* o = e->mpObj;
+        TribeView_s00b6_adf0* t = o ? (TribeView_s00b6_adf0*)o->Cast(0xee02c7) : 0;
+        bool show = ((bool(__thiscall*)(void*))VT(&t->mSpatial, 0x58))(&t->mSpatial) && !TribeEditor()->IsActive();
+        if (show) {
+            cSPUILayout* layout = e->p50;
+            IV* win = (IV*)layout->FindWindowByID(0x625cd52, true);
+            if (win) {
+                ((void(__thiscall*)(IV*, int, bool))VT(win, 0x7c))(win, 2, ((TribeModeObj*)SP::TribeModeStrategy())->FUN_00cd5750());
+                LabelText tip;
+                SP::cString s1(0xc0152a6d, 0x65fc366, 0);
+                tip += s1.c_str();
+                TribeObj* tribe = (TribeObj*)((NounMgr*)SP_NounManager())->Func_bfc5f0();
+                if (tribe) {
+                    float value = gTokenValue;
+                    int cost = SseTruncToInt(value);
+                    if (((int(__thiscall*)(TribeObj*))VT(tribe, 0xa4))(tribe) < cost) {
+                        SP::cString s2(0xc0152a6d, 0x65fc367, 0);
+                        tip += s2.c_str();
+                    } else if (((cTribe*)tribe)->FUN_00c8f3a0() >= tribe->GetMaxPopulation()) {
+                        if (tribe->FUN_00a1ad10() < 2) {
+                            SP::cString s3(0xc0152a6d, 0x65fc368, 0);
+                            tip += s3.c_str();
+                        } else {
+                            SP::cString s3(0xc0152a6d, 0x65fc369, 0);
+                            tip += s3.c_str();
+                        }
+                    }
+                }
+                SetTooltipText(win, tip.c_str(), -1, 1);
+            }
+        }
+        ((void(__thiscall*)(IV*, int, bool))VT(e->pAc, 0x7c))(e->pAc, 1, show);
+    }
+    UpdateLabel(e, flag, pos, x, name, v, a, d, dt);
 }
 
 // @ 0x00b6b0a0

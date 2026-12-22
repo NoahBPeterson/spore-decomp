@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-008b9e10  152  tsi_NewT1Class: complete (allocate the T1Class, GetEntireStreamIntoMemory, TransformData eexec-decrypt, then BuildCMAP/BuildSubrs/BuildMetricsEtc); block layout and allocator sequence differ (ours 152 vs 260 bytes); difftest UNSUPPORTED (every generated InputStream faults) [equiv: UNSUPPORTED]
 008b9fa0  129  ReadOfffset1: complete (inline byte reader: callback path when ptr==0, direct when fn==0, else prime + ptr[curpos-primeBase]); original reads the stream from [esp+8] and keeps it in esi, ours leaf-inlines; difftest FAIL (60 valid, 83.1% coverage; the return value differs only in its undefined high half, orig 00000000 vs ours 00009300) [equiv: FAIL]
 008ba050  -  ReadOfffset2: complete (two-byte big-endian offset reader); no emitted symbol within chk's size tolerance (the shared byte-reader is inlined differently); difftest WEAK (277 valid, 55.3% coverage) [equiv: WEAK]
 008ba1c0  -  ReadOfffset3: complete (three-byte big-endian offset reader); no emitted symbol within size tolerance; difftest WEAK (286 valid, 54.0% coverage) [equiv: WEAK]

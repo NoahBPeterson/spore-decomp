@@ -4826,41 +4826,60 @@ void __cdecl ScanBuildingSpecies(void* obj, i32 flag)
     NotifyScannedCreatureSpecies((char*)*(void**)((char*)obj + 0x0b20) + 0x504, flag);
 }
 
+// types the creature scan needs
+typedef EA::ResourceMan::Key SpeciesKey_s01058680;                     // by-value key argument of the event log
+struct SpeciesProfile_s01058680 {
+    u8 mPad000[0x504];
+    SpeciesKey_s01058680 mKey;                                         // +0x504
+};
+struct Creature_s01058680 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void* Cast(u32 id);                                        // +0x0c
+    u8 mPad004[0x0b20 - 0x04];
+    SpeciesProfile_s01058680* mpSpeciesProfile;                        // +0xb20
+};
+struct Planet_s01058680 {
+    bool SetSpeciesAsScanned(const SpeciesKey_s01058680& key);         // 0x00c73ea0
+    void ResetSpecies(const SpeciesKey_s01058680& key, bool a, bool b);  // 0x00c74690
+};
+struct String_s01058680 {
+    const wchar_t* GetText();                                          // 0x006b55c0
+    u8 mPad[0x14];
+};
+struct ScanStrings_s01058680 {
+    u8 mPad00[0x44];
+    String_s01058680 mNewSpecies;                                      // +0x44
+    String_s01058680 mKnownSpecies;                                    // +0x58
+};
+struct TokenTranslator_s01058680 {
+    u8 mPad00[0x14];
+    int mField14;                                                      // +0x14
+    u8 mPad18[0x24 - 0x18];
+    SpeciesProfile_s01058680* mpSpecies;                               // +0x24
+};
+inline void SetToken_s01058680(TokenTranslator_s01058680* tok, SpeciesProfile_s01058680* p) { tok->mField14 = 0; tok->mpSpecies = p; }
+void FUN_01052fd0();                                                   // 0x01052fd0 (event-log callback)
+void __cdecl ShowScanEventLog(SpeciesKey_s01058680 key, void (*pCallback)(), const wchar_t* pText);  // 0x010531b0
+
 // @ 0x01058680
-extern "C" u32 __cdecl ScanBuilding(cSPCreatureBase* creature)
+extern "C" bool __cdecl ScanBuilding(cSPCreatureBase* pObject)
 {
-    u32 ok = 0;
-    i32 v1;
-    i32 v2;
-    if (creature != 0) {
-        if (VT_0C_0(creature, (void*)0xd0036e08) != 0) {
-            void* planet = GetActivePlanet();
-            cSpeciesProfile* species = (cSpeciesProfile*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile();
-            cSpeciesSubRec* sub = (cSpeciesSubRec*)((char*)species + 0x504);
-
-            v1 = species->mField508;
-            v2 = species->mField50c;
-            i32 v3 = species->mField504;
-
-            char* tok = *(char**)g_16e0d08;
-            *(i32*)(tok + 0x14) = 0;
-            *(void**)(tok + 0x24) = species;
-
-            if (cPlanet_SetSpeciesAsScanned(planet, sub) == 0) {
-                cPlanet_ResetSpecies(planet, sub, 1, 1);
-                void* tray = FUN_010666a0();
-                void* text = Text_GetText((char*)tray + 0x44);
-                ShowScanEventLog(v3, v1, v2, (void*)0x01052fd0, text);
-                NotifyScannedCreatureSpecies((char*)creature->mpField0b20 + 0x504, 1);
-                ok = 1;
-            } else {
-                void* tray = FUN_010666a0();
-                void* text = Text_GetText((char*)tray + 0x58);
-                ShowScanEventLog(v3, v1, v2, 0, text);
-            }
+    Creature_s01058680* creature = (Creature_s01058680*)pObject;
+    void* pCast = creature ? creature->Cast(0xd0036e08) : 0;
+    if (pCast) {
+        Planet_s01058680* planet = (Planet_s01058680*)GetActivePlanet();
+        SpeciesProfile_s01058680* species = (SpeciesProfile_s01058680*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile();
+        SpeciesKey_s01058680 key = species->mKey;
+        SetToken_s01058680(*(TokenTranslator_s01058680**)g_16e0d08, species);
+        if (!planet->SetSpeciesAsScanned(species->mKey)) {
+            planet->ResetSpecies(species->mKey, true, true);
+            ShowScanEventLog(key, FUN_01052fd0, ((ScanStrings_s01058680*)FUN_010666a0())->mNewSpecies.GetText());
+            ScanBuildingSpecies(creature, 1);
+            return true;
         }
+        ShowScanEventLog(key, 0, ((ScanStrings_s01058680*)FUN_010666a0())->mKnownSpecies.GetText());
     }
-    return ok;
+    return false;
 }
 
 // lifted decompilation from match/slices/s01058950/s01058950.cpp (nonmatching; read against retail not complete)

@@ -21,6 +21,8 @@ extern "C" char g_145ef78[];
 #include "SP/cArtilleryProjectile.h"
 #include "SP/cGameData.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "EA/ResourceMan/Record.h"
 #include "EA/UTFWin/ISerializer.h"
 #include "EA/UTFWin/Window.h"
 #include "SP/cVehicleGroupOrder.h"
@@ -326,26 +328,30 @@ struct RBTreeHeader {
 struct cVarListSerializer_s00b1_fd50 : SP::cVarListSerializer {
     cVarListSerializer_s00b1_fd50(void* obj, void* info, unsigned sig);  // 0x00692f90
 };
-struct ISerializer {
-virtual void s0();
-virtual void s1();
-virtual void s2();
-virtual void s3();
-virtual void s4();
-virtual void s5();
-virtual void s6();
-virtual void s7();
-virtual void s8();
-virtual void s9();
-virtual void s10();
-    virtual void* GetStream();          // +0x18
-    virtual void* Slot1c();
-virtual void s20();
-virtual void s24();
-virtual void s28();
-    virtual void SerializeObj(cGameData* o);  // +0x2c
-    operator SP::cIObjectDatabaseOStream&() const { return *(SP::cIObjectDatabaseOStream*)this; }
+typedef eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimal>, eastl::sp_vector_allocator> tPosseVector;   // SP::cGameNounManager::mPosseMembers
+// eastl::intrusive_list<SP::cGameData> with the member functions SP::cGameNounManager::Write inlines
+struct tNounListIterator {
+    const SP::cGameData* mpNode;
+    explicit tNounListIterator(const SP::cGameData* pNode) : mpNode(pNode) {}
+    const SP::cGameData* operator*() const { return mpNode; }
+    tNounListIterator& operator++() { mpNode = static_cast<const SP::cGameData*>(mpNode->mpNext); return *this; }
+    bool operator!=(const tNounListIterator& x) const { return mpNode != x.mpNode; }
 };
+struct tNounList : eastl::intrusive_list<SP::cGameData> {
+    tNounListIterator begin() const { return tNounListIterator(static_cast<const SP::cGameData*>(mAnchor.mpNext)); }
+    tNounListIterator end() const { return tNounListIterator(static_cast<const SP::cGameData*>(&mAnchor)); }
+    uint32_t size() const {
+        const eastl::intrusive_list_node* p = &mAnchor;
+        uint32_t n = (uint32_t)-1;
+        do {
+            ++n;
+            p = p->mpNext;
+        } while (p != &mAnchor);
+        return n;
+    }
+};
+inline bool WriteCount(EA::IO::IStream* pStream, uint32_t nValue) { return EA::IO::WriteUint32(pStream, &nValue, 1, 0); }
+inline void PopBack(tPosseVector& v) { --v.mpEnd; v.mpEnd->~AutoRefCount(); }
 struct GameDataBig {
     char     pad00[0x58];
     cGameData** mVecBegin;   // +0x58
@@ -359,7 +365,6 @@ struct GameDataBig {
     char     padA4[0x30];
     RBTreeHeader mFeedback2; // +0xd4
 
-    void Write(ISerializer* ser);                    // 0xb20280
     void RemoveVecItem(cGameData* p);                // 0xb203e0
     int  CountList(cGameData* p);                    // 0xb20470
     cGameData* FindList(unsigned key);               // 0xb204d0
@@ -2414,43 +2419,28 @@ bool __cdecl IterateList(void* arg, ListNode2* anchor)
 }
 
 // @ 0x00b20280
-void __thiscall GameDataBig::Write(ISerializer* ser)
+bool SP::cGameNounManager::Write(SP::cIObjectDatabaseOStream& stream) const
 {
-    int n = -1;
-    RBNode* it = &mList;
-    do { it = it->mpNodeRight; n++; } while (it != &mList);
+    int nSize = static_cast<const tNounList&>(mNouns).size();
+    tNounListIterator it = static_cast<const tNounList&>(mNouns).begin();
+    tNounListIterator itEnd = static_cast<const tNounList&>(mNouns).end();
 
-    RBNode* first = mList.mpNodeRight;
-    cGameData* last = (cGameData*)(first ? (char*)first - 0xc : 0);
+    WriteCount(stream.GetRecord()->GetStream(), nSize);
 
-    void* stream = ser->GetStream();
-    WriteUint32(stream, &n, 1, 0);
+    for (; it != itEnd; ++it)
+        stream.WriteSerializableObject(*it);
 
-    cGameData* node = last;
-    while (node != (cGameData*)((char*)&mList - 0xc)) {
-        ser->SerializeObj(node);
-        cGameData* nx = node->gv20();
-        node = nx ? (cGameData*)((char*)nx - 0xc) : 0;
-    }
-
-    for (uint i = 0; i < (uint)(mVecEnd - mVecBegin); ) {
-        if (mVecBegin[i]->gv2c()) {
-            cGameData* old = mVecBegin[i];
-            cGameData* src = mVecEnd[-1];
-            if (src != old) {
-                if (src) src->AddRef();
-                mVecBegin[i] = src;
-                if (old) old->Release();
-            }
-            mVecEnd--;
-            if (*mVecEnd) (*mVecEnd)->Release();
+    for (int i = 0; i < (int)mPosseMembers.size(); ) {
+        if (((::cGameData*)mPosseMembers[i].mpObject)->gv2c()) {
+            const_cast<tPosseVector&>(mPosseMembers)[i] = mPosseMembers[mPosseMembers.size() - 1];
+            PopBack(const_cast<tPosseVector&>(mPosseMembers));
         } else {
-            i++;
+            ++i;
         }
     }
 
-    cVarListSerializer_s00b1_fd50 ser2((char*)this - 4, &gSigInfo, 0x1a80d26);
-    ser2.Serialize(*ser);
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&gSigInfo, 0x1a80d26);
+    return serializer.Serialize(stream);
 }
 
 // @ 0x00b203e0
