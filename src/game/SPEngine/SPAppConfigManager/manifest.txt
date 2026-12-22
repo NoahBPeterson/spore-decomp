@@ -75,3 +75,4 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  ??$do_move_commit@PAUcOptionRetail@@PAU1@@?$EastlUninitMoveImpl@$0A@Urandom_access_iterator_tag@std@@@@SAPAUcOptionRetail@@PAU1@00@Z  007cb480  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?DoDestroyValues@?$EastlVector@UcOptionRetail@@UEastlAllocator@@@@QAEXPAUcOptionRetail@@0@Z  007cb510  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?allegianceUpdate@PMOwner_s007cfcd0@@QAEXHH@Z  007d00e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cOptionBlockCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007ccb10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

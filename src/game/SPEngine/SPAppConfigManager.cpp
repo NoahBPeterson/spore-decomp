@@ -521,6 +521,7 @@ struct EastlVector : EastlVectorBase<T, A> {
         return p;
     }
 
+    T& back() { return *(this->mpEnd - 1); }
     void DoInsertValue(T* position, const T& value);
     void push_back();
     void push_back(const T& value) {
@@ -748,6 +749,9 @@ inline PropMap* EastlUninitCopyPtr<PropMap>(const PropMap* first, const PropMap*
 template <>
 inline void MapFixVec::base_type::DoFree(PropMap* p, size_type n) { this->mAllocator.deallocate(p, n); }
 
+struct cOptionRetail;
+typedef EastlVector<cOptionRetail, EastlAllocator> cOptionVec;
+
 // Retail cConfigScriptState view (SP/cConfigScriptState.h has exact +0x04..+0x88 offsets, but EA::ArgScript::cState lacks vptr)
 struct ConfigStateView {
     void* mpVtable;                                             // +0x00
@@ -774,6 +778,7 @@ struct ConfigStateView {
     char mStringsTail[0x74 - 0x68];
     float* mConfigNumbers;                                      // +0x74
 
+    cOptionVec& Options() { return reinterpret_cast<cOptionVec&>(mOptionsBegin); }
     bool SetOptionDefault(uint32_t id, uint32_t value);         // @ 0x007c7ac0
     void DumpAll(void* args);                                   // @ 0x007c7b30
 };
@@ -816,7 +821,8 @@ struct IParser : RC {
     virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25();
     virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
     virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33();
-    virtual void v34(); virtual void v35(); virtual void v36();
+    virtual void v34(); virtual void BeginBlock(void* pBlockCommand); // +0x8c
+    virtual void v36();
     virtual bool GetBool(void* p);                              // +0x94
     virtual float GetFloat(void* p);                            // +0x98
     virtual int GetInt(void* p);                                // +0x9c
@@ -2841,8 +2847,6 @@ cOptionRetail::cOptionRetail(const cOptionRetail& x)
 : mID(x.mID), mDefaultSetting(x.mDefaultSetting), mCurrentSetting(x.mCurrentSetting),
   mPropertySettings(x.mPropertySettings), mExternalSettings(x.mExternalSettings) {}
 
-typedef EastlVector<cOptionRetail, EastlAllocator> cOptionVec;
-
 static inline void ClearString8(eastl::string8& s)
 {
     if (s.mpBegin != s.mpEnd) {
@@ -2911,25 +2915,18 @@ void cOptionVec::push_back()
     }
 }
 
-extern "C" void FUN_007cca90();   // 0x007cca90 cOptionVec::push_back(const cOptionRetail&)
+template <>
+void cOptionVec::push_back(const cOptionRetail& value);         // 0x007cca90
 
 // @ 0x007ccb10
 void cOptionBlockCommand::Execute(cArguments* args)
 {
-    const char* const* a = args->MainArguments(1);
-    mState->mCurrentOptionID = (int)(mState->mOptionsEnd - mState->mOptionsBegin);
-    {
-        // retail builds the option in place and calls the out-of-line push_back and the two member teardowns
-        char storage[sizeof(cOptionRetail)];
-        cOptionRetail* option = ::new (storage) cOptionRetail();
-        ((void(__thiscall*)(void*, const cOptionRetail*))FUN_007cca90)(&mState->mOptionsBegin, option);
-        ((MapVec*)&option->mExternalSettings)->Destroy();
-        ((AutoRefVec*)&option->mPropertySettings)->~AutoRefVec();
-    }
-    cOptionView* const pNew = mState->mOptionsEnd - 1;
-    pNew->mID = GetPropID(a[0]);
+    const char* const* mainArgs = args->MainArguments(1);
+    mState->mCurrentOptionID = (int)mState->Options().size();
+    mState->Options().push_back(cOptionRetail());
+    mState->Options().back().mID = GetPropID(mainArgs[0]);
     mState->mCurrentOptionSetting = (unsigned int)-1;
-    ((VFn1)VSLOT(mpParser, 0x8c))(mpParser, this);
+    mpParser->BeginBlock(this);
 }
 
 // @ 0x007ccc30
