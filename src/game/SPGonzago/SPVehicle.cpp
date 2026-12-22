@@ -1119,7 +1119,6 @@ struct cVehicle_s00ca_2210 {
 
     bool  FUN_00ca2210(void* p);            // 0x00ca2210
     bool  FUN_00ca2370(void);               // 0x00ca2370
-    void  FUN_00ca28a0(void* p);            // 0x00ca28a0
     void  CreateDefaultTool(void);          // 0x00ca2ae0
     void  FUN_00ca2e80(void);               // 0x00ca2e80
 };
@@ -2223,11 +2222,15 @@ struct LocoUpdateParams {
     float mUnk0c;
     float mDeltaTime;          // +0x10
 };
-struct cPathLocomotion_s00ca_8710 {
+struct VehicleObject;
+struct cPathLocomotion_s00ca_8710 {                      // cPathAndTurnLocomotion
     uint32_t vtbl;
     bool mbRestart;                                  // +0x04
     uint8_t pad05[0xb];
-    cLocomotionOwner_s00ca_8710* mpOwner;                       // +0x10
+    union {
+        cLocomotionOwner_s00ca_8710* mpOwner;        // +0x10
+        VehicleObject* mpVehicle;                    // +0x10 the same object with its real base classes
+    };
     int mMode;                                       // +0x14
     float mSpeed;                                    // +0x18
     bool mbWaiting;                                  // +0x1c
@@ -2422,10 +2425,19 @@ struct NavigationGoal {                                  // SP::tNavigationGoal
     }
 };
 struct VehicleGameData {
-    PV
+    PV8 PV2 PV
+    virtual bool GetIsDestroyed() const;                 // +0x2c
     uint32_t mPad04[12];                                 // +0x04
 };
+struct VehicleSpatial;
+extern const float kSPSmallFloat;                        // 0x014749ac (1.5258789e-05f)
+struct NeighborVector {                                  // eastl::vector<EA::AutoRefCount<SP::cSpatialObject> >
+    VehicleSpatial** mpBegin;                            // +0x00
+    VehicleSpatial** mpEnd;                              // +0x04
+};
 struct VehicleSpatial {
+    const NavigationGoal& GetGoal() const;               // 0x00c41ec0 (SP::cLocomotiveObject)
+    const NeighborVector& GetNeighbors() const;          // 0x00c420d0 (SP::cLocomotiveObject)
     PV8 PV2 PV
     virtual const cSPVector3& GetPosition() const;       // +0x2c
     virtual const Quaternion& GetOrientation() const;    // +0x30
@@ -2463,11 +2475,13 @@ struct VehicleAStarClient {
     void* mpQueueEntry;                                  // +0x04
 };
 struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
-    enum eMoveStatusFlags { kWaitingForPath = 4, kLastPathFailed = 8 };
+    enum eMoveStatusFlags { kYielding = 2, kWaitingForPath = 4, kLastPathFailed = 8 };
     enum eMoveRequest { kMrNormal = 0, kMrNearestPoint = 1, kMrConsolationPath = 2, kMrNone = 3 };
 
     virtual void OnPathCompleted(bool success);          // 0x00ca9820 (SP::cAStarClient)
     void DestroyVehicle(bool bDestroyedByMilitary, unsigned int attackerCivId);   // 0x00caa360
+    cSPVector3 GetFinalTargetPosition() const;           // 0x00c9fdc0
+    VehicleSpatial* GetChaseTarget() const;              // 0x00c9fee0
     cSPVector3 FindNearestReachablePoint(const cSPVector3& center, float maxDistance);   // 0x00ca3770
 
     uint8_t mPad110[0x1dc - 0x110];
@@ -2507,6 +2521,24 @@ struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
 typedef char VehicleObject_mPrStart_at_1dc[offsetof(VehicleObject, mPrStart) == 0x1dc ? 1 : -1];
 typedef char VehicleObject_mNearPointEnd_at_d4c[offsetof(VehicleObject, mNearPointEnd) == 0xd4c ? 1 : -1];
 void AddPoint_s00c44940(cSPVector3 point);               // 0x00c44940
+// SP::nRouter::LineIntersectsSphere.  noalias: retail knew that the call keeps no pointer to the line.
+__declspec(noalias) bool RaySphere(const rw::math::fpu::Vector3Template<float, 0>* start, const rw::math::fpu::Vector3Template<float, 0>* line,
+                                   float lineLengthSquared, const rw::math::fpu::Vector3Template<float, 0>* center, float radius, float* hitT);   // 0x00af16f0
+inline rw::math::fpu::Vector3Template<float, 0> ScaleVector(const cSPVector3& v, float scale)
+{
+    rw::math::fpu::Vector3Template<float, 0> scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+__forceinline float Distance(const cSPVector3& a, const cSPVector3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
 struct TelemetryItem {                                   // SP::cTelemetryItem
     uint8_t mPad00[0xc];
     int* mpData;                                         // +0x0c
@@ -5291,10 +5323,46 @@ bool cVehicle_s00ca_2210::FUN_00ca2370(void)
 }
 
 // @ 0x00ca28a0
-void cVehicle_s00ca_2210::FUN_00ca28a0(void* p)
+bool cPathLocomotion_s00ca_8710::ShouldStop(float dt)
 {
-    /* ray / sphere probe; not reconstructed */
-    (void)p;
+    const float lookAheadDistance = mpVehicle->GetDesiredSpeed() * 0.3f;
+    mpVehicle->mMoveStatusFlags &= ~VehicleObject::kYielding;
+    const float dist2 = lookAheadDistance * lookAheadDistance;
+    const float radius = mpVehicle->GetRadius();
+    const cSPVector3 testLine = ScaleVector(mpVehicle->GetFacing(), lookAheadDistance);
+    const cSPVector3 testStart = mpVehicle->GetPosition();
+    const NeighborVector& neighbors = mpVehicle->GetNeighbors();
+    for (VehicleSpatial **it = neighbors.mpBegin, **itEnd = neighbors.mpEnd; it != itEnd; ++it) {
+        VehicleSpatial* const object = *it;
+        if (!object->mField70 || !object->mField75)
+            continue;
+        VehicleObject* const other = (VehicleObject*)object->AsInterface((uint32_t)&gNullObjectKey);
+        if (!other || other->GetIsDestroyed())
+            continue;
+        const float objectRadius = object->GetRadius();
+        const cSPVector3& position = object->GetPosition();
+        const float clearance = objectRadius + radius;
+        float hitT;
+        if (!RaySphere(&testStart, &testLine, dist2, &position, clearance, &hitT))
+            continue;
+        if (other->GetDesiredSpeed() > kSPSmallFloat || (other->mMoveStatusFlags & VehicleObject::kWaitingForPath)) {
+            // The other vehicle moves too: the one with the higher priority goes first, the address breaks a tie.
+            if (Distance(position, testStart) > clearance) {
+                if (mpVehicle->mMovePriority < other->mMovePriority)
+                    return true;
+                if (other->mMovePriority == mpVehicle->mMovePriority && other > mpVehicle)
+                    return true;
+            }
+        } else {
+            // It stands still: stop only when it occupies the goal.
+            const cSPVector3 goalPoint = mpVehicle->GetFinalTargetPosition();
+            if (clearance > Distance(goalPoint, position)) {
+                mpVehicle->mMoveStatusFlags |= VehicleObject::kYielding;
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x00ca2ae0

@@ -1,6 +1,7 @@
 01474934 kAdventureWeaponByLocomotionTable
 01474968 kWeaponByLocomotionTable
 014749a8 kStimulusMaxDuration
+014749ac kSPSmallFloat
 014749b0 kFloatRoundMagic
 0157c920 gTargetPropDesc
 0157c95c gActionPropDesc
