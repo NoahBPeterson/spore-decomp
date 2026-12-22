@@ -1674,13 +1674,14 @@ void BabyStartSocialCallEffect(cSPPlayMode_s0062_9c50* m)
   if (idx == 0xffffffffu) return;
 }
 
+inline SP::cSPEditorAnimatedCreatureManager_s0059_c4c0* CreatureManagerOf_0062aa90(Editor* editor) { return (SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)editor->mgr; }
 // @ 0x0062aa90
 void cSPPlayMode_s0062_9c50::SetBabySitState(uint32_t index)
 {
   Editor* ed = mEditor;
-  uint32_t id = ed->babies.IDAt(index);
+  uint32_t id = mEditor->babies.IDAt(index);
   if (ed->babies[index].mEffectHandle != -1) {
-    Creature* creature = ((Creature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)ed->mgr)->GetCreature(id));
+    Creature* creature = ((Creature*)CreatureManagerOf_0062aa90(mEditor)->GetCreature(id));
     int handle = ed->babies[index].mEffectHandle;
     if (handle != -1) {
       void* effect = ((nSPCreatureAnim::RetailCreatureInstanceData*)creature->mpEffects)->FindFirstEffect(handle);
