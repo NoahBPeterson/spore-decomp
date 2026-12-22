@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00c6b8e0 261 cHerd::ClaimEmptyGuardLocation: nearest-valid-location scan; structure matches but GuardLocation is not byte-exact so the inlined ring math diverges. equiv=FAIL (xmm0 clobber at input 128
 00c6ba20 572 cHerd::SetPosition: planet-surface snap via axis-permutation table; fabs/compare axis selection and the fild-composed grid indices are reproduced but the FP/register schedule differs. equ
 00c6c110 560 cHerd::cHerd: full field init; the member-store order and the inline eastl FixedAllocator rep-movsd slot copy are reproduced from the disassembly but the frame/store schedule differs. equ
 00c6a100 ~4 schedule: retail pushes edi after 'lea esi, [eax + 0x34]', ours before it (quick check: equivalent by register renaming / order of independent instructions)

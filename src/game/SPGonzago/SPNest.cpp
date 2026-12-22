@@ -714,42 +714,39 @@ GuardVector SP::cHerd_s00c6_b660::GuardLocation(int index)
     return location;
 }
 
+struct PlanetC_c6b8e0 {
+    GuardVector __thiscall FUN_00b7ee70(const GuardVector& position);     // 0x00b7ee70
+    u32         __thiscall FUN_00b7e840(const GuardVector& position);     // 0x00b7e840 surface flags
+};
 // @ 0x00c6b8e0
 int SP::cHerd_s00c6_b660::ClaimEmptyGuardLocation(float unused, SP::Vec3* out)
 {
     (void)unused;
     FUN_00b3d3c0();
-    void* planet = PlanetModel();
+    void* const planet = PlanetModel();
     FUN_00b88420(planet);
 
-    int count = (int)(mLocationStatusEnd - mLocationStatusBegin);
+    const int count = (int)(mLocationStatusEnd - mLocationStatusBegin);
     for (int i = 0; i < count; ++i) {
         if (mLocationStatusBegin[i] != 0)
             continue;
 
-        const GuardVector loc = GuardLocation(i);
-
-        int* slot = &mValidLocationsBegin[i];
-        if (*slot == 1) {
-            *slot = 0;
-            SP::Vec3 d;
-            ((PlanetM_s00c6b660*)planet)->FUN_00b7ee70(&d, &loc);
-            if (sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) < 0.65f) {
-                float rad = ((PlanetM_s00c6b660*)planet)->FUN_00b7e840(&loc);
-                u32 r = *(u32*)&rad;
-                if ((r & 0x98000000) == 0)
-                    *slot = 2;
-            }
+        const GuardVector location = GuardLocation(i);
+        int& slot = mValidLocationsBegin[i];
+        if (slot == 1) {
+            slot = 0;
+            if (0.65f > GuardLength(((PlanetC_c6b8e0*)planet)->FUN_00b7ee70(location)) && (((PlanetC_c6b8e0*)planet)->FUN_00b7e840(location) & 0x98000000) == 0)
+                slot = 2;
         }
-        if (*slot == 2) {
+        if (slot == 2) {
             mLocationStatusBegin[i] = 1;
-            out->x = loc.x; out->y = loc.y; out->z = loc.z;
+            *out = (const Vec3&)location;
             return i;
         }
         if (i == 0) {
-            *slot = 2;
+            slot = 2;
             mLocationStatusBegin[0] = 1;
-            out->x = loc.x; out->y = loc.y; out->z = loc.z;
+            *out = (const Vec3&)location;
             return 0;
         }
     }
