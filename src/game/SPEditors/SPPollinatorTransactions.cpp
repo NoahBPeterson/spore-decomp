@@ -1188,6 +1188,8 @@ struct basic_string_s0061_8150 {
   }
   struct CtorZero {};
   basic_string_s0061_8150(CtorZero) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  struct CtorSprintf {};
+  basic_string_s0061_8150(CtorSprintf, const T* pFormat, ...);  // 0x00472f50 (char)
   basic_string_s0061_8150(CtorZero, const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInit(p); }
   void RangeInit(const T* p);  // 0x0057cc10
   struct CtorDoNotInitialize {};
@@ -2175,10 +2177,12 @@ class cServerResponse_s0061_96c0 : public EA::RefCountVTemplate_s0061_96c0<int> 
 namespace EA {
 namespace Internet {
 struct RequestHeaders {  // EA::Internet::HTTPHeaders
-  bool AddHeaderEntry(const char* name, const string8_s0061_8150& value);  // 0x00944cb0
+  bool AddHeaderEntry(const char* name, const string8_s0061_8150& value);      // 0x00944cb0
+  bool AddHeaderEntry(HTTPHeaderField field, const string8_s0061_8150& value);  // 0x00944d50
 };
 class HTTPRequest_s0061_96c0 {
  public:
+  HTTPRequest_s0061_96c0();  // 0x009442e0
   virtual ~HTTPRequest_s0061_96c0();
   int mRefCount;      // +4
   void AddRef() { _InterlockedIncrement((volatile long*)&mRefCount); }
@@ -2191,9 +2195,12 @@ class HTTPRequest_s0061_96c0 {
   }
   uint32_t pad[(0x2f4 - 8) / 4];
   RequestHeaders mRequestHeaders;  // +0x2f4
-  uint32_t pad2[(0xd90 - 0x2f8) / 4];
+  uint32_t pad2[(0xd8c - 0x2f8) / 4];
+  RefPtr_s0061_96c0<EA::IO::IStream> mpRequestBodyStream;     // +0xd8c
   RefPtr_s0061_96c0<SP::Pollen::IResponseHandler> mpHandler;  // +0xd90
   const void* mpCallbacks;                          // +0xd94
+  void SetURL(const char* url);                              // 0x00942f70
+  void SetMethod(HTTPMethod method);                         // 0x009438c0
   bool SetField(const char* name, const char* value);        // 0x00944660
   void SetFieldStr(const string8_s0061_96c0& name, const string8_s0061_96c0& value);  // 0x00944a10
   static bool CreateHTTPPostRequest(const char* url, HTTPMultipartFormDataPostBodyStream_s0061_96c0* body, int flags,
@@ -5597,10 +5604,38 @@ bool cHandshakeTransaction_s0061_a650::ConstructRequest(EA::Internet::HTTPReques
 }
 }}  // namespace SP::Pollen
 
+namespace SP { namespace Pollen {
+class cThrottleObj : public IResponseHandler {  // see UTFSpore_Win32/ListItem.cpp
+ public:
+  cThrottleObj();  // 0x0093c430
+  int mnRefCount;
+};
+}}  // namespace SP::Pollen
+
 // @ 0x0061b0e0
 bool SP::Pollen::cTelemetryUploadTransaction::ConstructRequest(EA::Internet::HTTPRequest ** ppRequest)
 {
-  (void)ppRequest;
+  HTTPRequestPtr request(new ("Pollinator", 0, 0, 0, 0) EA::Internet::HTTPRequest_s0061_96c0());
+  if (request) {
+    string8_s0061_8150 url;
+    MapLookup(0x539f953, (String8*)&url);
+    request->SetURL(url.mpBegin);
+    request->SetMethod(EA::Internet::kHTTPMethodPost);
+    request->mpRequestBodyStream.Set((EA::IO::IStream*)mpTelemetryStream.mpObject);
+
+    EA::Internet::RequestHeaders& headers = request->mRequestHeaders;
+    headers.AddHeaderEntry(EA::Internet::kHTTPHeaderFieldContentType, ContextString_00618f60("application/octet-stream"));
+    headers.AddHeaderEntry(EA::Internet::kHTTPHeaderFieldContentLength,
+                           string8_s0061_8150(string8_s0061_8150::CtorSprintf(), "%d",
+                                              ((EA::IO::IStream*)mpTelemetryStream.mpObject)->GetSize()));
+    headers.AddHeaderEntry("Game-Session-ID", string8_s0061_8150(string8_s0061_8150::CtorSprintf(), "%llu", mSession));
+
+    request->AddRef();
+    request->mpHandler.Set(new ("Pollinator", 0, 0, 0, 0) cThrottleObj());
+    request->mpCallbacks = (const void*)kResponseCallbacks;
+    *ppRequest = (EA::Internet::HTTPRequest*)request.mpObject;
+    return true;
+  }
   return false;
 }
 

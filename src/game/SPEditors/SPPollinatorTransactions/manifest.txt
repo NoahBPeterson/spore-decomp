@@ -82,3 +82,4 @@
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cHandshakeTransaction_s0061_a650@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  0061ad70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cGetAssetFeedTransaction_s0061_c350@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  0061d380  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cEditFeedTransaction_s0061_a650@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  0061d960  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cTelemetryUploadTransaction@Pollen@SP@@UAE_NPAPAVHTTPRequest@Internet@EA@@@Z  0061b0e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
