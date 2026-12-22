@@ -776,6 +776,17 @@ struct cPerfWarningsPtr {            // eastl::scoped_ptr<cPerfWarnings, smart_p
     cPerfWarningsPtr() : mpObject(0) {}
     ~cPerfWarningsPtr() { cPerfWarningsDeleter()(mpObject); }
 };
+struct ICheatManager {               // SP::cICheatManager
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual ~ICheatManager();
+    virtual bool Init();
+    virtual bool Shutdown();                                       // +0x10
+    virtual void AddCheat(const char* name, void* command, int flags);
+    virtual void AddCheats(const char* names, void* command, int flags);  // +0x18
+    virtual void RemoveCheat(const char* name);
+    virtual void Execute(const char* command);                     // +0x20
+};
 struct IEffectCollection { virtual int AddRef(); virtual int Release(); };
 struct EffectCollectionVec {         // vector<AutoRefCount<EA::Swarm::cICollection>, sp_vector_allocator>
     typedef EA::AutoRefCount<IEffectCollection> value_type;
@@ -788,15 +799,22 @@ struct EffectCollectionVec {         // vector<AutoRefCount<EA::Swarm::cICollect
     int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct cHTTPServer { virtual int AddRef(); virtual int Release(); };
-struct ServerCheatString {           // eastl::string, starting out as the shared empty string
+struct Str8 {                        // eastl::string, starting out as the shared empty string
     char* mpBegin;
     char* mpEnd;
     char* mpCapacity;
     void* mAllocator;
-    ServerCheatString()
+    Str8()
         : mpBegin((char*)gEmptyWStr), mpEnd((char*)gEmptyWStr), mpCapacity((char*)gEmptyWStr + 1) {}
-    ~ServerCheatString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    Str8& sprintf(const char* format, ...);                        // 0x00472fe0
+    ~Str8() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
+namespace EA { namespace Trace {
+void* GetServer();                                                 // 0x009234c0
+struct TraceServer {
+    void SetNames(const wchar_t* name, const wchar_t* dir, const wchar_t* product);   // 0x00698030
+};
+} }
 extern uint32_t kDefaultEffectCollectionIDs[2];     // 0x01413914
 extern uint32_t kDefaultEffectCollectionGroups[1];  // 0x0141391c
 
@@ -809,7 +827,7 @@ struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate
     EA::AutoRefCount<AppInit::cLocaleManager> mLocaleManager;     // +0x24
     void*    mIDGen;             // +0x28
     EA::AutoRefCount<AppInit::cPropertyManager> mPropertyManager;   // +0x2c
-    EA::AutoRefCount<IRefObj> mCheatManager;      // +0x30
+    EA::AutoRefCount<ICheatManager> mCheatManager;      // +0x30
     EA::AutoRefCount<AppInit::cAppStateManager> mAppStateManager;   // +0x34
     void*    mCommandServer;     // +0x38
     EA::AutoRefCount<AppInit::cConfigManager> mConfigManager;     // +0x3c
@@ -854,8 +872,8 @@ struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate
     bool     mRunMediaCenter;    // +0x188 (-mce: start Windows Media Center again on shutdown)
     cPerfWarningsPtr mPerfWarnings;           // +0x18c
     EA::AutoRefCount<cHTTPServer> mHTTPServer; // +0x190
-    ServerCheatString mServerCheatToRun;      // +0x194
-    ServerCheatString mServerCheatResult;     // +0x1a4
+    Str8 mServerCheatToRun;      // +0x194
+    Str8 mServerCheatResult;     // +0x1a4
     EA::Thread::Mutex mServerCheatsMutex;     // +0x1b8
     bool     mDemo;              // +0x1e8
     bool     mDev;               // +0x1e9
@@ -881,7 +899,7 @@ struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate
     bool InitPlugins(void* commandLine);
     bool PreInit(CommandLine* cmd, int unused);
     void SetupDirectories(CommandLine* cmd);
-    void FUN_007e7b50();
+    void InitLogging();                                     // 0x007e7b50
     void SetUserDirNames(wchar_t* publicDir, wchar_t* privateDir);
     void OpenURL(const wchar_t* url);
     bool HandleMessage(uint32_t msg, void* data);           // 0x007e70b0
@@ -1864,8 +1882,23 @@ cAppSystem::~cAppSystem()
 }
 
 // @ 0x007e7b50
-void FUN_007e7b50(void* self)
-{ (void)self; }
+void cAppSystem::InitLogging()
+{
+    EA::Trace::TraceServer* server = (EA::Trace::TraceServer*)EA::Trace::GetServer();
+    if (!server)
+        return;
+    WStr configDir;
+    GetDirOverride(0xa0214f, &configDir, 0);
+    WStr configPath = StrConcat(configDir, L"LocalLogging.txt");
+    if (!EA::IO::File::Exists(configPath.c_str()))
+        configPath = StrConcat(configDir, L"Logging.txt");
+    if (EA::IO::File::Exists(configPath.c_str())) {
+        Str8 command;
+        command.sprintf("sinclude \"%ls\"", configPath.c_str());
+        mCheatManager->Execute(command.mpBegin);
+    }
+    server->SetNames(L"", configDir.c_str(), L"Spore");
+}
 
 // @ 0x007e7d00
 void cAppSystem::SetupDirectories(CommandLine* cmd)
@@ -2199,13 +2232,13 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
     IRefObj* appp = mApp;
     RegisterApp(appp);
     SetupDirectories(cmd);
-    AssignRef(mCheatManager.mpObject, CreateCheatManager());
-    mCheatManager->vc();
-    IRefObj* cmp = mCheatManager;
+    AssignRef((IRefObj*&)mCheatManager.mpObject, CreateCheatManager());
+    mCheatManager->Init();
+    IRefObj* cmp = (IRefObj*)mCheatManager.mpObject;
     RegisterCheatManager(cmp);
     NoOp();
     InitCheatManager();
-    FUN_007e7b50();
+    InitLogging();
 
     if (!EA::IO::Directory::Exists(SP::GetDataDir())) {
         SP::SporeAlert("Could not find the Data directory, we cannot run.", 0x3ec, 2);
