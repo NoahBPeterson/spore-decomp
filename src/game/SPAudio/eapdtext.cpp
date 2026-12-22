@@ -1182,63 +1182,36 @@ int text_click(t_text* x, t_glist*, int xpos, int ypos, int shift, int alt, int,
 // @ 0x00a50e00
 void text_save(t_text* x, t_binbuf* b)
 {
-    unsigned type = x->te_type;
-    t_symbol tmp;
-    if (type == T_OBJECT) {
-        t_symbol* s = gensym(&tmp, "saveto");
-        bool useSaveTo = false;
-        if (zgetfn(asPd(x), *s) != 0) {
-            if (x->g_pd != gpCanvasClass ||
-                (!canvas_isopen((t_glist*)x) && !canvas_istable((t_glist*)x))) {
-                useSaveTo = true;
-            }
+    if (x->te_type == T_OBJECT) {
+        // a "saveto" method does the work, except for a canvas that is open or a table
+        if (zgetfn(asPd(x), gensym("saveto")) &&
+            !(x->g_pd == gpCanvasClass && (canvas_isopen((t_glist*)x) || canvas_istable((t_glist*)x)))) {
+            ((t_savefn)class_getmethod(&x->g_pd, gensym("saveto")))(x, b);
+            binbuf_addv(b, "ssii", gensym("#X"), gensym("restore"), (int)x->te_xpix, (int)x->te_ypix);
+        } else {
+            binbuf_addv(b, "ssii", gensym("#X"), gensym("obj"), (int)x->te_xpix, (int)x->te_ypix);
         }
-        if (useSaveTo) {
-            t_symbol* sv = gensym(&tmp, "saveto");
-            t_savefn fp = (t_savefn)class_getmethod(&x->g_pd, *sv);
-            fp(x, b);
-            t_symbol* rs = gensym(&tmp, "restore");
-            t_symbol* h = gensym(&tmp, "#X");
-            binbuf_addv(b, "ssii", *h, *rs, (int)x->te_xpix, (int)x->te_ypix);
-        }
-        else {
-            t_symbol* o = gensym(&tmp, "obj");
-            t_symbol* h = gensym(&tmp, "#X");
-            binbuf_addv(b, "ssii", *h, *o, (int)x->te_xpix, (int)x->te_ypix);
-        }
-    }
-    else if (type == T_MESSAGE) {
-        t_symbol* m = gensym(&tmp, "msg");
-        t_symbol* h = gensym(&tmp, "#X");
-        binbuf_addv(b, "ssii", *h, *m, (int)x->te_xpix, (int)x->te_ypix);
-    }
-    else if (type == T_ATOM) {
-        t_gatom* g = (t_gatom*)x;
-        t_symbol* nm;
-        if (g->a_atom.a_type == A_SYMBOL)
-            nm = gensym(&tmp, "symbolatom");
-        else if (g->a_atom.a_type == A_FLOAT)
-            nm = gensym(&tmp, "floatatom");
-        else
-            nm = gensym(&tmp, "intatom");
-        t_symbol* h = gensym(&tmp, "#X");
-        t_symret s1 = gatom_escapit(g->a_label);
-        t_symret s2 = gatom_escapit(g->a_symfrom);
-        t_symret s3 = gatom_escapit(g->a_symto);
-        binbuf_addv(b, "ssiiifffsss", *h, *nm,
-                    (int)g->te_xpix, (int)g->te_ypix, (int)g->te_width,
-                    (double)g->a_draglo, (double)g->a_draghi,
-                    (double)g->a_wherelabel, s3, s2, s1);
+        EA::Audio::Eapd::binbuf_addbinbuf(b, x->te_binbuf);
         binbuf_addv(b, ";");
-        return;
+    } else if (x->te_type == T_MESSAGE) {
+        binbuf_addv(b, "ssii", gensym("#X"), gensym("msg"), (int)x->te_xpix, (int)x->te_ypix);
+        EA::Audio::Eapd::binbuf_addbinbuf(b, x->te_binbuf);
+        binbuf_addv(b, ";");
+    } else if (x->te_type == T_ATOM) {
+        t_gatom* g = (t_gatom*)x;
+        int t = g->a_atom.a_type;
+        t_symret sel = (t == A_SYMBOL ? gensym("symbolatom") : (t == A_FLOAT ? gensym("floatatom") : gensym("intatom")));
+        t_symret label = gatom_escapit(g->a_label);
+        t_symret symfrom = gatom_escapit(g->a_symfrom);
+        t_symret symto = gatom_escapit(g->a_symto);
+        binbuf_addv(b, "ssiiifffsss", gensym("#X"), sel, (int)x->te_xpix, (int)x->te_ypix, (int)x->te_width,
+                    (double)g->a_draglo, (double)g->a_draghi, (double)g->a_wherelabel, label, symfrom, symto);
+        binbuf_addv(b, ";");
+    } else {
+        binbuf_addv(b, "ssii", gensym("#X"), gensym("text"), (int)x->te_xpix, (int)x->te_ypix);
+        EA::Audio::Eapd::binbuf_addbinbuf(b, x->te_binbuf);
+        binbuf_addv(b, ";");
     }
-    else {
-        t_symbol* tx = gensym(&tmp, "text");
-        t_symbol* h = gensym(&tmp, "#X");
-        binbuf_addv(b, "ssii", *h, *tx, (int)x->te_xpix, (int)x->te_ypix);
-    }
-    EA::Audio::Eapd::binbuf_addbinbuf(b, x->te_binbuf);
-    binbuf_addv(b, ";");
 }
 
 // @ 0x00a510e0
