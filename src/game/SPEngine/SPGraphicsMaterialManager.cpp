@@ -2050,17 +2050,28 @@ char cMaterialManager_Init(void* self)
     return 1;
 }
 
-struct CachedShader {
+// The two shader lists hold counted references.
+struct DirectShaderRecord {
     char mReserved[0x38];
     uint32_t mID;   // +0x38
+    bool Write(EA::IO::IStream* stream);   // 0x006e6100 (SP::cDirectShader::Write)
 };
-struct ShaderPointers {
-    CachedShader** mpBegin;
-    CachedShader** mpEnd;
-    CachedShader** mpCapacity;
+struct FragmentShaderRecord {
+    char mReserved[0x38];
+    uint32_t mID;   // +0x38
+    bool Write(EA::IO::IStream* stream);   // 0x006fcf90 (cFragmentShader::Write)
+};
+template <typename T> struct ShaderRef {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+};
+template <typename T> struct ShaderRefList {
+    ShaderRef<T>* mpBegin;
+    ShaderRef<T>* mpEnd;
+    ShaderRef<T>* mpCapacity;
     int mAllocator[2];
     int size() const { return (int)(mpEnd - mpBegin); }
-    CachedShader*& operator[](int i) { return mpBegin[i]; }
+    ShaderRef<T>& operator[](int i) { return mpBegin[i]; }
 };
 // A record of the shader cache package, and a counted reference to it.
 struct IShaderRecord {
@@ -2089,9 +2100,9 @@ struct IShaderDatabase {
 };
 struct ShaderManagerView {
     char mReserved000[0x98];
-    ShaderPointers mDirectShaders;      // +0x098
+    ShaderRefList<DirectShaderRecord> mDirectShaders;      // +0x098
     char mReserved0ac[0x40];
-    ShaderPointers mFragmentShaders;    // +0x0ec
+    ShaderRefList<FragmentShaderRecord> mFragmentShaders;  // +0x0ec
     char mReserved100[0x20];
     char* mpDataBegin;                  // +0x120
     char* mpDataEnd;                    // +0x124
@@ -2139,63 +2150,39 @@ bool SP::cMaterialManager::ReadShaders(EA::ResourceMan::Database* database)
 }
 
 // 0x0070f0d0, thiscall (ecx = the manager, one stack argument); the dummy edx parameter keeps __fastcall's layout
-extern "C" char __fastcall FUN_006e6100(void* shader, int, void* io);                     // 0x006e6100 SP::cDirectShader::Write
-extern "C" char __fastcall FUN_006fcf90(void* shader, int, void* io);                     // 0x006fcf90 cFragmentShader::Write
-extern "C" void __stdcall FUN_006ff170(void* io);                                         // 0x006ff170 SP::cVertexFragmentTable::Write
-extern "C" void __stdcall WriteShaderCache(void* io) throw(...);                                         // 0x006fbf70 WriteShaderCache
+extern "C" void __cdecl FUN_006ff170(void* io);                                          // 0x006ff170 SP::cVertexFragmentTable::Write
+extern "C" void __cdecl WriteShaderCache(void* io) throw(...);                                          // 0x006fbf70 WriteShaderCache
+
+static inline void WriteValue(EA::IO::IStream* stream, uint32_t value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
 
 // @ 0x0070f0d0
-char __fastcall cMaterialManager_WriteShaders(void* self, int, void* stream)
+char __fastcall cMaterialManager_WriteShaders(void* manager, int, void* database)
 {
-    int local[4];
-    local[0] = *(int*)((char*)self + 0x200);
-    local[1] = 0x469a3f7;
-    local[2] = *(int*)0x01535f6c;
-    local[3] = 0;
-    void** vt = *(void***)stream;
-    void* ref = 0;
-    char ok = ((char(__thiscall*)(void*, int*, void**, int, int, int, int))vt[0x34 / 4])
-              (stream, local, &ref, 2, 6, 1, 0);
-    if (ok == 0)
-    {
-        if (ref != 0)
-            ((void(__thiscall*)(void*))(*(void***)ref)[2])(ref);
-        return 0;
+    ShaderManagerView& self = *(ShaderManagerView*)manager;
+    const EA::ResourceMan::Key key(self.mCurrentShaderPath, 0x469a3f7, g_1535f6c);
+    ShaderRecordRef record;
+    if (!((IShaderDatabase*)database)->OpenRecord(key, &record.mpObject, 2, 6, 1, 0))
+        return false;
+    EA::IO::IStream* const stream = record->GetStream();
+    bool result = true;
+    WriteValue(stream, 7);
+    WriteValue(stream, self.mDirectShaders.size());
+    for (int i = 0, count = self.mDirectShaders.size(); i < count; ++i) {
+        WriteValue(stream, self.mDirectShaders[i]->mID);
+        if (!self.mDirectShaders[i]->Write(stream))
+            result = false;
     }
-    EA::IO::IStream* s = ((EA::IO::IStream*(__thiscall*)(void*))vt[0x18 / 4])(stream);
-    char result = 1;
-    uint32_t seven = 7;
-    EA::IO::WriteUint32(s, &seven, 1, 0);
-    char* base = (char*)self;
-    void*** shadersA = (void***)(base + 0x98);
-    int cnt = (*(int*)(base + 0x9c) - *(int*)(base + 0x98)) >> 2;
-    EA::IO::WriteUint32(s, (const uint32_t*)&cnt, 1, 0);
-    for (int i = 0; i < cnt; i++)
-    {
-        void* sh = (*shadersA)[i];
-        uint32_t id = *(uint32_t*)((char*)sh + 0x38);
-        EA::IO::WriteUint32(s, &id, 1, 0);
-        if (!FUN_006e6100((*shadersA)[i], 0, s))
-            result = 0;
+    WriteValue(stream, self.mFragmentShaders.size());
+    for (int i = 0, count = self.mFragmentShaders.size(); i < count; ++i) {
+        WriteValue(stream, self.mFragmentShaders[i]->mID);
+        if (!self.mFragmentShaders[i]->Write(stream))
+            result = false;
     }
-    int cnt2 = (*(int*)(base + 0xf0) - *(int*)(base + 0xec)) >> 2;
-    EA::IO::WriteUint32(s, (const uint32_t*)&cnt2, 1, 0);
-    for (int j = 0; j < cnt2; j++)
-    {
-        void* sh = (*(void***)(base + 0xec))[j];
-        uint32_t id = *(uint32_t*)((char*)sh + 0x38);
-        EA::IO::WriteUint32(s, &id, 1, 0);
-        if (!FUN_006fcf90((*(void***)(base + 0xec))[j], 0, s))
-            result = 0;
-    }
-    FUN_006ff170(s);
-    WriteShaderCache(s);
-    int sz = *(int*)(base + 0x124) - *(int*)(base + 0x120);
-    EA::IO::WriteUint32(s, (const uint32_t*)&sz, 1, 0);
-    EA::IO::StreamWrite(s, *(void**)(base + 0x120), sz);
-    ((void(__thiscall*)(void*))vt[0x24 / 4])(stream);
-    if (ref != 0)
-        ((void(__thiscall*)(void*))(*(void***)ref)[2])(ref);
+    FUN_006ff170(stream);
+    WriteShaderCache(stream);
+    WriteValue(stream, self.mpDataEnd - self.mpDataBegin);
+    EA::IO::StreamWrite(stream, self.mpDataBegin, self.mpDataEnd - self.mpDataBegin);
+    record->Close();
     return result;
 }
 
