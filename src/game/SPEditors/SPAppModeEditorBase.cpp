@@ -15740,6 +15740,19 @@ namespace EditorUtils {
 bool AreAnyFootBlocks(cSPEditorModel* model);                               // 0x004a0ac0
 }
 }
+// EA::AutoRefCount passed by value; retail inlines its constructor at this call.
+struct cAnimatedEventRef_s0058_5330 {
+    SP::cSPEditorAnimatedEventInfo* mpObject;
+    __forceinline cAnimatedEventRef_s0058_5330(SP::cSPEditorAnimatedEventInfo* p) : mpObject(p)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~cAnimatedEventRef_s0058_5330();
+};
+struct cAnimatedEventQueue_s0058_5330 : SP::cSPEditorAnimatedCreatureManager {
+    void QueueAnimatedEvent(cAnimatedEventRef_s0058_5330 eventInfo);        // 0x0059cb80
+};
 struct cEditorBlockLimbView_s0058_5330 {
     bool HasLimb();                              // 0x0044b780
 };
@@ -15781,7 +15794,7 @@ bool cAppModeEditorBase_s0058_5330::HandleAnimatedEvent(SP::cSPEditorAnimatedEve
         if (mAnimCreatureManager && mSkinManager &&
             mSkinManager->GetSkinPart((SP::cSPEditorSkinManager::eSkinIdentifier)1)) {
             if (eventInfo->mDelayTime > 0.0f && eventInfo->mAnimatedCreatureID != 0) {
-                mAnimCreatureManager->QueueAnimatedEvent(eventInfo);
+                ((cAnimatedEventQueue_s0058_5330*)mAnimCreatureManager)->QueueAnimatedEvent(eventInfo);
                 return true;
             }
             CreateAnimatedCreature(0, 0);
