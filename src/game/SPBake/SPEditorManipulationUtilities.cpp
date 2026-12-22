@@ -11410,23 +11410,45 @@ bool FUN_0049a030(Vector3_s0049_9410 origin, Vector3_s0049_9410 dir, Vector3_s00
     return false;
 }
 
+// The vector normalize of 0x00436ce0 as this function sees it: defined inline, which retail then declined to
+// expand, so its locals are still reserved in the caller's frame at each of the two call sites.
+Vec3I Vector3_Div_s0049_a0c0(const Vector3_s0049_9410& v, const float& s);          // 0x00453880
+float sqrtf_s0049_a0c0(float);
+struct Vector3T_s0049_a0c0 : Vector3_s0049_9410 { };       // what the vector operators return; the locals copy from it
+struct Vec3_s0049_a0c0 {
+    float x, y, z;
+    Vec3_s0049_a0c0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+bool Equal_s0049_a0c0(const Vector3_s0049_9410& a, const Vec3_s0049_a0c0& b);        // 0x004232c0
+Vector3T_s0049_a0c0 Negate_s0049_a0c0(const Vector3_s0049_9410& v);                 // 0x00422020
+Vector3T_s0049_a0c0 Sub_s0049_a0c0(const Vector3_s0049_9410& a, const Vector3_s0049_9410& b);   // 0x0041db10
+inline Vector3_s0049_9410* Normalize_s0049_a0c0(Vector3_s0049_9410* out, const Vector3_s0049_9410* v)
+{
+    float lenSq = v->x * v->x + v->y * v->y + v->z * v->z;
+    float len = sqrtf_s0049_a0c0(lenSq);
+    const Vec3I& q = Vector3_Div_s0049_a0c0(*v, len);
+    out->x = q.x;
+    out->y = q.y;
+    out->z = q.z;
+    return out;
+}
+
 // @ 0x0049a0c0
+// Direction for a block: what its source reports, turned into a unit vector relative to the block's own
+// direction; the default direction when there is no block or no source.
 Vector3_s0049_9410* FUN_0049a0c0(Vector3_s0049_9410* ret, DirOwner* o)
 {
-    DirSrc* m;
-    if (o && (m = o->mp28) != 0) {
-        Vector3_s0049_9410 d = o->GetSrc()->GetDir(o->GetDir(), o, 0, 0, g_15d6324);
-        V3Agg neg1 = { -1.0f, -1.0f, -1.0f };
-        if (Vector3Equal(&d, (Vector3_s0049_9410*)&neg1)) {
-            Vector3_s0049_9410 t;
-            Vector3_s0049_9410 n = *Vector3_Negate(&t, (Vector3_s0049_9410*)&o->mDir);
-            Vector3_Normalize(ret, &n);
+    if (o && o->GetSrc()) {
+        Vector3_s0049_9410 v = o->GetSrc()->GetDir(o->GetDir(), o, 0, 0, g_15d6324);
+        if (Equal_s0049_a0c0(v, Vec3_s0049_a0c0(-1.0f, -1.0f, -1.0f))) {
+            Vector3_s0049_9410 n = Negate_s0049_a0c0(*(Vector3_s0049_9410*)&o->mDir);
+            Normalize_s0049_a0c0(ret, &n);
+            return ret;
+        } else {
+            Vector3_s0049_9410 s = Sub_s0049_a0c0(v, *(Vector3_s0049_9410*)&o->mDir);
+            Normalize_s0049_a0c0(ret, &s);
             return ret;
         }
-        Vector3_s0049_9410 t;
-        Vector3_s0049_9410 s = *VectorSub(&t, &d, (Vector3_s0049_9410*)&o->mDir);
-        Vector3_Normalize(ret, &s);
-        return ret;
     }
     ret->x = g_15d64d8.x;
     ret->y = g_15d64d8.y;
