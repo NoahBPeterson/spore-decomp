@@ -26,6 +26,7 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/Messaging/MessageBasicRC.h"
 #include "EA/Messaging/Server.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cOption.h"
@@ -980,7 +981,7 @@ struct cUnknownCmd          : CommandBase {
     void Execute(cArguments*);
 };
 struct cOptionCheatCmd      : CommandBase {
-    cConfigManager* mManager;                                   // +0x10
+    SP::cIConfigManager* mManager;                                // +0x10
     void Execute(cArguments*);                                  // @ 0x007c9120
 };
 struct cInitCommand         : CommandBase {
@@ -1841,28 +1842,46 @@ void cUnknownCmd::Execute(cArguments* args)
     }
 }
 
+// the option IDs the config manager returns: a vector on the SP heap, which keeps a header word before the block
+template <>
+inline eastl::vector<unsigned int, sp_vector_allocator>::~vector()
+{
+    if (mpBegin && ((int*)mpBegin)[-1])
+        operator delete[](mpBegin);
+}
+struct OptionIDVector : eastl::vector<unsigned int, sp_vector_allocator> {
+    OptionIDVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+};
+
 // @ 0x007c9120
 void cOptionCheatCmd::Execute(cArguments* args)
 {
-    int count = 0;
-    const char* const* mainArgs = args->MainArguments(&count, 0, 2);
+    int numArgs;
+    const char* const* va = args->MainArguments(&numArgs, 0, 2);
     if (args->HasFlag("reset"))
-        ((VFn0)VSLOT(mManager, 0x40))(mManager);
+        mManager->ResetToDefaults();
     if (args->HasFlag("save"))
-        ((VFn0)VSLOT(mManager, 0x3c))(mManager);
-    if (count >= 1) {
-        int id = GetPropID(mainArgs[0]);
-        if (count == 1) {
-            int def = ((VFnI1)VSLOT(mManager, 0x30))(mManager, (void*)id);
-            int cur = ((VFnI2)VSLOT(mManager, 0x34))(mManager, (void*)id, (void*)def);
-            Output_00841000(mpParser, "%s: default: %d, current: %d\n", mainArgs[0], def, cur);
-        } else {
-            int v = mpParser->GetInt((void*)mainArgs[1]);
-            ((void (__thiscall*)(void*, int, int))VSLOT(mManager, 0x2c))(mManager, id, v);
+        mManager->SavePreferences();
+    if (numArgs >= 1) {
+        const unsigned int id = GetPropID(va[0]);
+        if (numArgs == 1)
+            Output_00841000(mpParser, "%s: default: %d, current: %d\n", va[0], mManager->GetOptionDefault(id), mManager->GetOption(id));
+        else {
+            SP::cIConfigManager* const manager = mManager;
+            const unsigned int optionID = id;
+            manager->SetOption(optionID, mpParser->GetInt((void*)va[1]));
         }
     }
-    if (args->NumArguments() < 2) {
-        // list all options
+    if (args->NumArguments() <= 1) {
+        OptionIDVector optionIDs;
+        mManager->GetOptionIDs(&optionIDs);
+        for (int i = 0, n = (int)optionIDs.size(); i < n; i++) {
+            const char* name = SP::PropertyManager()->GetNameFromID(optionIDs[i]);
+            if (name)
+                Output_00841000(mpParser, "%-40.40s: default: %2d, current: %2d\n", name, mManager->GetOptionDefault(optionIDs[i]), mManager->GetOption(optionIDs[i]));
+            else
+                Output_00841000(mpParser, "0x%08x   default: %2d, current: %2d\n", optionIDs[i], mManager->GetOptionDefault(optionIDs[i]), mManager->GetOption(optionIDs[i]));
+        }
     }
 }
 
