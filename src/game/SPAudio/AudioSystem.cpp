@@ -8448,22 +8448,14 @@ int Sys_s00a2_8120::GetCounterPlaylist(unsigned key)
 // @ 0x00a28e90
 int Sys_s00a2_8120::AddCounter(unsigned key, int delta)
 {
-    U32Table* map = &mCounterA;
-    HIter_s00a2_8120 it;
-    map->find(&it, &key);
-    if (it.node != map->mpBuckets[map->mnBuckets]) {
-        int* p = (int*)((char*)it.node + 4);
-        *p += delta;
-        return *p;
+    CounterMap_00a28d70* map = (CounterMap_00a28d70*)&mCounterA;
+    const CounterMap_00a28d70::iterator it = map->find(key);
+    if (it.mpNode == map->end().mpNode) {
+        map->insert(CounterMap_00a28d70::value_type(key, delta));
+        return delta;
     }
-    Key4_s00a2_8120 pair;
-    pair.a = key;
-    pair.b = 0;
-    pair.c = 0;
-    pair.d = delta;
-    HIter_s00a2_8120 it2;
-    map->T4Insert3(&it2, &pair, 0);
-    return delta;
+    it.mpNode->mValue.second += delta;
+    return it.mpNode->mValue.second;
 }
 
 // Counted pointer to a sound and the key map's value type (key, counted sound).
