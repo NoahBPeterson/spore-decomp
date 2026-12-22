@@ -2206,35 +2206,52 @@ bool CommandServerImpl::UnregisterCommand(uint32 id)
     return true;
 }
 
+// eastl::map<uint32, Variant>::operator[]: the entry it inserts is a pair built from the key and an empty variant.
+struct VarValue_0068bf20 : VariantView {
+    void Assign(const VarValue_0068bf20* src);          // 0x00542b80
+    void Destruct(int b);                               // 0x0093db80
+    VarValue_0068bf20() { mFlags = 0; mTypeId = 0; }
+    VarValue_0068bf20(const VarValue_0068bf20& x) { mFlags = 0; mTypeId = 0; Assign(&x); }
+    ~VarValue_0068bf20() { if (mFlags & 4) Destruct(0); }
+};
+struct VarPair_0068bf20 {
+    uint32            first;
+    VarValue_0068bf20 second;
+    VarPair_0068bf20(const uint32& k, const VarValue_0068bf20& v) : first(k), second(v) {}
+};
+struct VarIter_0068bf20 {
+    RbNode* mpNode;
+    VarIter_0068bf20(RbNode* p) : mpNode(p) {}
+    VarIter_0068bf20(const VarIter_0068bf20& x) : mpNode(x.mpNode) {}
+    VarIter_0068bf20& operator=(const VarIter_0068bf20& x) { mpNode = x.mpNode; return *this; }
+};
+struct VarInsertTag_0068bf20 {};
+struct VarTree_0068bf20 {
+    VarIter_0068bf20 DoInsertValue(VarIter_0068bf20 hint, const VarPair_0068bf20& value, VarInsertTag_0068bf20);   // 0x0068bb50
+    void insertAt(VarIter_0068bf20& it, const VarPair_0068bf20& value)
+    {
+        const VarIter_0068bf20 result(DoInsertValue(it, value, VarInsertTag_0068bf20()));
+        it = result;
+    }
+};
+
 // @ 0x0068bf20
 __declspec(noinline) VariantView* VarMap::GetPos(uint32* key)
 {
     RbNode* y = &mAnchor;
     RbNode* x = mAnchor.mpParent;
     while (x) {
-        if (!(*key < *(uint32*)((char*)x + 0x10))) {
+        if (!(*(uint32*)((char*)x + 0x10) < *key)) {
             y = x;
             x = x->mpLeft;
         } else {
             x = x->mpRight;
         }
     }
-    if (y == &mAnchor || *key < *(uint32*)((char*)y + 0x10)) {
-        VariantView v1;
-        v1.mFlags = 0;
-        v1.mTypeId = 0;
-        v1.raw0 = *key;
-        VariantView v2;
-        v2.mFlags = 0;
-        v2.mTypeId = 0;
-        v2 = *(uint32*)key;
-        y = (RbNode*)Insert(y, key, &v2);
-        if (v2.mFlags & 4)
-            v2.Destruct(0);
-        if (v1.mFlags & 4)
-            v1.Destruct(0);
-    }
-    return (VariantView*)((char*)y + 0x14);
+    VarIter_0068bf20 it(y);
+    if (it.mpNode == &mAnchor || *key < *(uint32*)((char*)it.mpNode + 0x10))
+        ((VarTree_0068bf20*)this)->insertAt(it, VarPair_0068bf20(*key, VarValue_0068bf20()));
+    return (VariantView*)((char*)it.mpNode + 0x14);
 }
 
 // @ 0x0068c020
