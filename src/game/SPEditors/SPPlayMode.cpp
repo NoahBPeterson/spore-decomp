@@ -554,7 +554,6 @@ struct CreatureMgr_s0062_bb40 {
   void  DestroyAnimatedCreature(int a, int b);
 };
 struct PM {
-  void FUN_0062bb40(int a, unsigned char b);   // @ 0x0062bb40
   void FUN_0062bec0();               // @ 0x0062bec0
   void FUN_0062bdb0();               // @ 0x0062bdb0
   void FUN_0062bf10(int a);          // @ 0x0062bf10
@@ -2203,13 +2202,68 @@ void cSPPlayMode::SubtractBaby(int index)
 }
 }  // namespace SP
 
-// @ 0x0062bb40
-// Skeleton: of the 623-byte creature add/remove helper only the creature lookup is transcribed. A body that calls
-// out keeps cl from dropping the calls to it (an empty one lets cl remove them).
-__declspec(noinline) void PM::FUN_0062bb40(int id, unsigned char)
+struct CreatureModel {               // the model of SP::cAnimatingCreature (+0x180 in retail)
+  char pad0[6];
+  uint8_t mLoadFlags;                // +0x06, bit 0: loaded
+  char pad7[0x70 - 7];
+  BBox_0062ace0 mBounds;             // +0x70
+};
+struct CreatureView {                // SP::cAnimatingCreature, retail offsets
+  char pad0[0x3c];
+  float mScale;                      // +0x3c
+  char pad40[0x180 - 0x40];
+  CreatureModel* mModel;             // +0x180
+};
+static inline float CollisionRadius(CreatureView* creature, bool scaled)
 {
-  void* mgr = *(void**)((char*)*(void**)((char*)this + 0x3614) + 0x360);
-  ((CreatureMgr_s0062_bb40*)mgr)->GetCreature(id);
+  BBox_0062ace0 box;
+  box.mMax = creature->mModel->mBounds.mMax;
+  box.mMin = creature->mModel->mBounds.mMin;
+  float dx = box.mMax.x - box.mMin.x;
+  float dy = box.mMax.y - box.mMin.y;
+  float size = dx;
+  if (dy > dx) size = dy;
+  if (scaled) size = creature->mScale * size;
+  return size * 0.5f;
+}
+
+// @ 0x0062bb40
+void SP::cSPPlayMode::AddCollisionCreature(unsigned int creatureID, bool isBaby)
+{
+  uint32_t n = mPlayModeCreatures.size();
+  for (uint32_t i = 0; i < n; ++i)
+    if (mPlayModeCreatures[i]->mCreatureID == creatureID)
+      return;
+  SP::cSPEditorAnimatedCreatureManager* pAnimCreatureMgr =
+      (SP::cSPEditorAnimatedCreatureManager*)RetailEditor(mEditorBaseMode)->mgr;
+  CreatureView* creature = (CreatureView*)pAnimCreatureMgr->GetCreature(creatureID);
+  if (!(creature->mModel->mLoadFlags & 1)) {
+    uint32_t loading = mModelLoading.size();
+    for (uint32_t i = 0; i < loading; ++i)
+      if (mModelLoading[i] == creatureID)
+        return;
+    Ops(mModelLoading).push_back(creatureID);
+    return;
+  }
+  float collisionradius = CollisionRadius(creature, isBaby);
+  if (collisionradius > 3.75f) collisionradius = 3.75f;
+  ::EA::AutoRefCount<cSPPlayMode_Creature> pCreature(new ("Casual/PLAYMODE", 0, 0, 0, 0) cSPPlayMode_Creature());
+  pCreature->mCreatureID = creatureID;
+  pCreature->mCollisionRadius = collisionradius;
+  pCreature->mAnimCreature = (cAnimatingCreature*)creature;
+  pCreature->mEditorBaseMode = mEditorBaseMode;
+  pCreature->mAnimatedCreatureData = pAnimCreatureMgr->GetCreatureStructure(creatureID);
+  pCreature->mPath = mPath;
+  pCreature->mPlayMode = this;
+  const cSPEditorAnimatedCreatureData& data = *pCreature->mAnimatedCreatureData;
+  const float speed = data.mMovementSpeed;
+  const float rotationSpeed = data.mRotationSpeed;
+  pCreature->mSaveSpeed = speed;
+  pCreature->mSaveRot = rotationSpeed;
+  if (isBaby)
+    Ops(mPlayModeCreatures).insert(mPlayModeCreatures.end(), pCreature);
+  else
+    Ops(mPlayModeCreatures).insert(mPlayModeCreatures.begin(), pCreature);
 }
 
 extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n); // 0x011e0744
@@ -2228,7 +2282,7 @@ void PM::FUN_0062bdb0()
     int id = (*(int**)(s + 0x64))[i];
     char* cr = (char*)((CreatureMgr_s0062_bb40*)mgr)->GetCreature(id);
     if (cr != 0 && (*(unsigned char*)(*(char**)(cr + 0x180) + 6) & 1)) {
-      FUN_0062bb40(id, id != *(int*)((char*)*(void**)(s + 0x3614) + 0x364));
+      ((SP::cSPPlayMode*)this)->AddCollisionCreature(id, id != *(int*)((char*)*(void**)(s + 0x3614) + 0x364));
       ids[cnt++] = id;
     }
   }
