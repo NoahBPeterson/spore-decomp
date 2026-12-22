@@ -8491,31 +8491,101 @@ bool Submix_s00a2_6e10::ConnectToSubmix(Submix_s00a2_6e10* other)
     return mVoiceContainer.ConnectToSubmix(sub, 0);
 }
 
+// eastl's hash set of ids; the find retail calls out of line has its body here.
+struct IdSet_00a27ff0 {
+    struct node_type { unsigned mValue; node_type* mpNext; };
+    struct iterator {
+        node_type* mpNode; node_type** mpBucket;
+        iterator(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
+        explicit iterator(node_type** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+        __forceinline friend bool operator!=(const iterator& a, const iterator& b) { return a.mpNode != b.mpNode; }
+    };
+    struct insert_return_type { iterator first; bool second; };
+    struct UniqueTag {};
+    int mFunctors; node_type** mpBucketArray; unsigned mnBucketCount, mnElementCount;
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    node_type* DoFindNode(node_type* pNode, const unsigned& k) const
+    {
+        for (; pNode; pNode = pNode->mpNext) if (k == pNode->mValue) return pNode;
+        return 0;
+    }
+    __declspec(noinline) iterator find(const unsigned& k)   // 0x00a23ef0
+    {
+        const unsigned c = mnBucketCount; node_type** const pb = mpBucketArray;
+        const unsigned n = k % c;
+        node_type* const pNode = DoFindNode(pb[n], k);
+        return pNode ? iterator(pNode, pb + n) : iterator(pb[c], pb + c);
+    }
+    insert_return_type DoInsertValue(const unsigned& value, UniqueTag);   // 0x00a26be0
+    insert_return_type insert(const unsigned& value) { return DoInsertValue(value, UniqueTag()); }
+};
+struct EventSound_00a27ff0 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual bool Start(double time);   // +0x14
+};
+struct EventSoundRef_00a27ff0 {
+    EventSound_00a27ff0* mpObject;
+    EventSoundRef_00a27ff0() : mpObject(0) {}
+    ~EventSoundRef_00a27ff0() { if (mpObject) mpObject->Release(); }
+};
+struct EventSoundSource_00a27ff0 {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual void s18();
+    virtual void s1c();
+    virtual void s20();
+    virtual void s24();
+    virtual void s28();
+    virtual void s2c();
+    virtual void s30();
+    virtual void s34();
+    virtual void s38();
+    virtual void s3c();
+    virtual void s40();
+    virtual void s44();
+    virtual void s48();
+    virtual void s4c();
+    virtual void s50();
+    virtual void s54();
+    virtual void s58();
+    virtual void s5c();
+    virtual void s60();
+    virtual void s64();
+    virtual void s68();
+    virtual void s6c();
+    virtual void s70();
+    virtual void s74();
+    virtual void s78();
+    virtual void s7c();
+    virtual void s80();
+    virtual void s84();
+    virtual void s88();
+    virtual void s8c();
+    virtual void s90();
+    virtual bool Create(unsigned id, unsigned group, void* context, int flags, EventSound_00a27ff0** sound);   // +0x94
+    virtual void Report(unsigned group, int reason);   // +0x98
+};
 // @ 0x00a27ff0
 bool EvOwner::Register(uint32_t a1, uint32_t a2, void* a3, double a4)
 {
-    EvOwner* self = this;
-    HIter_s00a2_6e10 it;
-    EvTable& t = self->mEvents;
-    void* end = t.mpBuckets[t.mnBuckets];
-    t.find(&it, &a1);
-    if (it.node != end) return false;
-    RefObj* created = 0;
-    bool ok = ((VCreate)VSLOT(self, 0x94))(self, a1, a2, a3, 0, &created);
-    if (!ok) {
-        HIter_s00a2_6e10 res;
-        ((AudioSystem_s00a2_5c40*)&t)->Insert_26be0(&res, &a1, 0);
-        ((VNotify)VSLOT(self, 0x98))(self, a2, 1);
-        if (created) created->Release();
+    if (((IdSet_00a27ff0*)&mEvents)->find(a1) != ((IdSet_00a27ff0*)&mEvents)->end())
+        return false;
+    EventSoundRef_00a27ff0 sound;
+    if (!((EventSoundSource_00a27ff0*)this)->Create(a1, a2, a3, 0, &sound.mpObject)) {
+        ((IdSet_00a27ff0*)&mEvents)->insert(a1);
+        ((EventSoundSource_00a27ff0*)this)->Report(a2, 1);
         return false;
     }
-    bool fired = ((VFire)VSLOT(created, 0x14))(created, a4);
-    if (fired) {
-        if (created) created->Release();
-        return true;
-    }
-    if (created) created->Release();
-    return false;
+    if (!sound.mpObject->Start(a4))
+        return false;
+    return true;
 }
 
 // @ 0x00a28120

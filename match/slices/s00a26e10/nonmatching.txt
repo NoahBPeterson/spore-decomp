@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00a27460  63  complete; AutoRefCount temp pattern not reproduced; difftest PASS after making it a thiscall member TexMgr::Find (this in ecx, ret 4)
-00a27ff0  187  complete; pair value layout guessed, EH temps differ; difftest WEAK after making it the thiscall member EvOwner::Register (this in ecx, ret 0x14); coverage 29% because the create path needs the real hashtable find to miss
