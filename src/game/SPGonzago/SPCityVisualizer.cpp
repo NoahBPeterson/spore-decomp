@@ -91,6 +91,7 @@ using SP::sMathRandom;
 #include "SP/cActionCircle.h"
 #include "SP/cCity.h"
 #include "SP/cCityVisualizer.h"
+#include "SP/cSPPlanetaryArtifact.h"
 #include "SP/cSPTimer.h"
 #include <new>
 #include "nSPBehaviorTree/behavior_stimuli.h"
@@ -9573,13 +9574,33 @@ void SlotVector::Insert(CitySlot* pPos, const CitySlot* pValue)
 }
 
 // @ 0x00d5e730
-// SP::cCityVisualizer::cCityVisualizer - no source: full member-by-member default
-// construction; retail layout (fields through +0xc68) not recovered. See partial.txt.
-void* __fastcall FUN_00d5e730_stub(void* self, void* edx)
+SP::cCityVisualizer::cCityVisualizer()
+    : mPlannerTimer(4, false),
+      mbInPlanner(false),
+      mCinematicBasedVignetteID((uint)-1),
+      mbArtifactMover(false),
+      mPoliceActors(0),
+      mPoliceActorsNeeded(0),
+      mbSimulateInProgress(false),
+      mbGateCitizensReserved(false),
+      mbMassReaction(false),
+      mVisualizedRelationship(0.0f),
+      mCurrentBackgroundNoise(0),
+      mCurrentReligiousAttackGate(-1),
+      mSirenId(0),
+      mCaptureMusicId(0),
+      mbPlannerCaptureMusic(false),
+      mVignetteCheatIndex(-1),
+      mUpdateCitizenCount(-1)
 {
-    (void)edx;
-    return self;
+    cVignette::LoadVignetteGroup(0x4866db0, mVignettes);
+    float partyThreshold = 7.0f;
+    PropertyListRef propList;
+    if (PropertyManager()->GetPropertyList(0x5c770db7, propList.AsOutParam()))
+        ReadFloatProperty(propList, 0x1d37a23, partyThreshold);
+    mHappyCityThreshold = partyThreshold;
 }
+typedef char cCityVisualizerSizeCheck[sizeof(SP::cCityVisualizer) == 0xc88 ? 1 : -1];
 
 // @ 0x00d5ea70
 // SP::cCityVisualizer::~cCityVisualizer - no source: mirrored teardown, same retail
