@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-0099ce40  190  unitize packed: x87 sum and schedule differ; difftest PASS after fixing the source Flags comment (lacked /fp:fast, so the checker built without it: sqrt became a _CIsqrt call and SSE/x87 rounding differed)

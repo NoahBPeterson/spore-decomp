@@ -1054,33 +1054,35 @@ extern "C" void FUN_0099cc70(float* out, float* a, float* b, float t) throw(...)
 // @ 0x0099ce40
 void __fastcall nSPCreatureAnim::Unitize(goal_pos_rot* goal)
 {
-  if (0.0f < goal->pos_weight) {
-    float inv = 1.0f / goal->pos_weight;
-    goal->pos.x = inv * goal->pos.x;
-    goal->pos.y = goal->pos.y * inv;
-    goal->pos.z = goal->pos.z * inv;
+  if (goal->pos_weight > 0.0f) {
+    const float weight = goal->pos_weight;
+    checkerlib::vector_3& pos = goal->pos;
+    pos.x /= weight;
+    pos.y /= weight;
+    pos.z /= weight;
     goal->pos_weight = 1.0f;
   }
-  if (0.0f < goal->rot_weight) {
-    float w = goal->rot.w;
-    float z = goal->rot.z;
-    float y = goal->rot.y;
-    float x = goal->rot.x;
-    float len = (float)sqrt(((x * x + y * y) + z * z) + w * w);
-    if (len != 0.0f) {
-      float inv = 1.0f / len;
-      goal->rot.x = x * inv;
-      goal->rot.y = y * inv;
-      goal->rot.z = z * inv;
-      goal->rot.w = w * inv;
+  float scale = goal->rot_weight;
+  if (scale > 0.0f) {
+    const float w = goal->rot.w;
+    const float z = goal->rot.z;
+    const float y = goal->rot.y;
+    const float x = goal->rot.x;
+    const float length = (float)sqrt((double)(((x * x + y * y) + z * z) + w * w));
+    if (length != 0.0f) {
+      scale = 1.0f / length;
+      goal->rot.x = x * scale;
+      goal->rot.y = y * scale;
+      goal->rot.z = z * scale;
+      goal->rot.w = w * scale;
     }
     goal->rot_weight = 1.0f;
-    return;
+  } else {
+    goal->rot.x = 0.0f;
+    goal->rot.y = 0.0f;
+    goal->rot.z = 0.0f;
+    goal->rot.w = 1.0f;
   }
-  goal->rot.x = 0.0f;
-  goal->rot.y = 0.0f;
-  goal->rot.z = 0.0f;
-  goal->rot.w = 1.0f;
 }
 
 // Declarations the functions below use (from _at_00990000.cpp).
