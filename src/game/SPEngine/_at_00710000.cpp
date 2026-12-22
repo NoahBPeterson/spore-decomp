@@ -2399,26 +2399,91 @@ extern "C" Elem50* copyBack50(Elem50* first, Elem50* last, Elem50* dst) throw(..
     return dst;
 }
 
+// eastl::vector<int> with its size constructor, for remapping an index list. swap and the assignment have their bodies here:
+// retail's compiler saw that swap keeps no pointer to the vector, so its buffer stays in a register over the loop.
+struct IndexVectorBase {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator[2];
+    static int* DoAllocate(unsigned n) { return (int*)(n ? operator new[](n * sizeof(int), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1) : 0); }
+    __forceinline explicit IndexVectorBase(unsigned n)
+    {
+        int*& begin = mpBegin;
+        begin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    ~IndexVectorBase() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+};
+inline int* FillIndices(int* first, unsigned n, const int& value)
+{
+    for (; n > 0; --n, ++first)
+        *first = value;
+    return first;
+}
+struct IndexVector : IndexVectorBase {
+    __forceinline explicit IndexVector(unsigned n) : IndexVectorBase(n)
+    {
+        FillIndices(mpBegin, n, 0);
+        mpEnd = mpBegin + n;
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    int& operator[](unsigned i) { return mpBegin[i]; }
+    const int& operator[](unsigned i) const { return mpBegin[i]; }
+    IndexVector(const IndexVector& x) : IndexVectorBase(x.size())
+    {
+        mpEnd = CopyIndices(x.mpBegin, x.mpEnd, mpBegin);
+    }
+    static int* CopyIndices(const int* first, const int* last, int* dest)
+    {
+        return (int*)memmove(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+    }
+    __declspec(noinline) IndexVector& operator=(const IndexVector& x)            // 0x0050d4e0
+    {
+        if (&x != this) {
+            const unsigned n = x.size();
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                int* const data = DoAllocate(n);
+                CopyIndices(x.mpBegin, x.mpEnd, data);
+                if (mpBegin && mpBegin[-1])
+                    operator delete[](mpBegin);
+                mpBegin = data;
+                mpCapacity = mpBegin + n;
+            } else if (n > size()) {
+                CopyIndices(x.mpBegin, x.mpBegin + size(), mpBegin);
+                CopyIndices(x.mpBegin + size(), x.mpEnd, mpEnd);
+            } else {
+                CopyIndices(x.mpBegin, x.mpEnd, mpBegin);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+    static void SwapPointer(int*& a, int*& b) { int* const t = a; a = b; b = t; }
+    __declspec(noinline) void swap(IndexVector& x)                               // 0x0052c730
+    {
+        if ((!mpBegin || mpBegin[-1]) && (!x.mpBegin || x.mpBegin[-1])) {
+            SwapPointer(mpBegin, x.mpBegin);
+            SwapPointer(mpEnd, x.mpEnd);
+            SwapPointer(mpCapacity, x.mpCapacity);
+        } else {
+            const IndexVector temp(*this);
+            *this = x;
+            x = temp;
+        }
+    }
+};
+
 // @ 0x00717bd0
 void __cdecl FUN_00717bd0(int* map, int* dstRaw)
 {
-    IntVec* dst = (IntVec*)dstRaw;
-    IntVec out;
-    int n = (int)(map[1] - map[0]) >> 2;
-    out.begin = 0;
-    if (n != 0)
-        out.begin = (int*)operator new[]((unsigned)(n * 4), "Graphics", 0, 0, (char const*)&kEastlAllocFile, 0xd1);
-    out.end = out.begin + n;
-    for (int k = 0; k < n; ++k)
-        out.begin[k] = 0;
-    const int* mapBegin = (const int*)map[0];
-    int* src = dst->begin;
-    for (unsigned i = 0; i < (unsigned)n; ++i)
-        out.begin[i] = src[mapBegin[i]];
-    out.cap = out.end;
-    FUN_0052c730(dst, 0, &out);
-    if (out.begin != 0 && ((int*)out.begin)[-1] != 0)
-        operator delete[](out.begin);
+    const IndexVector& order = *(const IndexVector*)map;
+    IndexVector& values = *(IndexVector*)dstRaw;
+    IndexVector remapped(order.size());
+    for (unsigned i = 0; i < order.size(); ++i)
+        remapped[i] = values[order[i]];
+    values.swap(remapped);
 }
 
 // @ 0x00717cb0
