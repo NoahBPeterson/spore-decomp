@@ -185,28 +185,73 @@ struct cCreature {
 // symbol span is 386 bytes while this body ends at +336 (0x00d2ed9f); the trailing 50 bytes are
 // a separate unindexed thiscall helper at 0x00d2eda0, so no source of the real function can reach
 // 386 bytes.  Residual register allocation (size 354 vs 386).
+struct Vec3_s00d2_ec50 {
+    float x, y, z;
+    Vec3_s00d2_ec50() {}
+    Vec3_s00d2_ec50(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline Vec3_s00d2_ec50 Normalize_s00d2_ec50(const Vec3_s00d2_ec50& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00d2_ec50(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static inline void SubTo_s00d2_ec50(Vec3_s00d2_ec50& out, const Vec3_s00d2_ec50& a, const Vec3_s00d2_ec50& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+}
+struct Plain_s00d2_ec50 {
+    float x, y, z;
+};
+struct Planet_s00d2_ec50 {
+    float GetHeightAbove(const Vec3_s00d2_ec50& position, bool includeWater);   // 0x00b7e430
+    Vec3_s00d2_ec50 GetGroundPosition(const Vec3_s00d2_ec50& position);                      // 0x00b81630
+};
+struct Spatial_s00d2_ec50 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00d2_ec50& GetPosition();   // +0x2c
+};
+struct Creature_s00d2_ec50 {
+    char pad000[0xc0];
+    Spatial_s00d2_ec50 mSpatial;                   // +0xc0
+    char pad0c4[0x110 - 0xc4];
+    uint32_t mFlags;                       // +0x110
+};
+static inline float Dot_s00d2_ec50(const Vec3_s00d2_ec50& a, const Vec3_s00d2_ec50& b)
+{
+    float sum = a.y * b.y;
+    sum += a.z * b.z;
+    sum += a.x * b.x;
+    return sum;
+}
+
 // @ 0x00d2ec50  FUN_00d2ec50
-void FUN_00d2ec50(cCreature* self, float* target) {
-    if ((self->mFlags & 0x1000) != 0) {
-        float d = ((cPlanetModel*)FUN_00b3d350())->FUN_00b7e430(target, 1);
-        if (0.0f < d) {
-            float* p = (float*)((IVt11*)self->mSpatial)->v_2c();
-            float len = sqrtf((p[0] * p[0] + (p[1] * p[1] + p[2] * p[2])) + g_13ec4b8);
-            float inv = 1.0f / len;
-            float nx = p[0] * inv, ny = p[1] * inv, nz = p[2] * inv;
-            float* q = (float*)((IVt11*)self->mSpatial)->v_2c();
-            float t = ((target[1] - q[1]) * ny + (target[2] - q[2]) * nz) + (target[0] - q[0]) * nx;
-            target[0] -= nx * t;
-            target[1] -= ny * t;
-            target[2] -= nz * t;
-            return;
-        }
+void FUN_00d2ec50(cCreature* self, float* pTarget)
+{
+    Creature_s00d2_ec50* pCreature = (Creature_s00d2_ec50*)self;
+    Vec3_s00d2_ec50& target = *(Vec3_s00d2_ec50*)pTarget;
+    if ((pCreature->mFlags & 0x1000) && ((Planet_s00d2_ec50*)FUN_00b3d350())->GetHeightAbove(target, true) > 0.0f) {
+        const Vec3_s00d2_ec50 up = Normalize_s00d2_ec50(pCreature->mSpatial.GetPosition());
+        Vec3_s00d2_ec50 offset;
+        SubTo_s00d2_ec50(offset, target, pCreature->mSpatial.GetPosition());
+        const float height = Dot_s00d2_ec50(offset, up);
+        target.x -= up.x * height;
+        target.y -= up.y * height;
+        target.z -= up.z * height;
+        return;
     }
-    float tmp[3];
-    float* r = (float*)((cPlanetModel*)FUN_00b3d350())->FUN_00b81630(tmp, target);
-    target[0] = r[0];
-    target[1] = r[1];
-    target[2] = r[2];
+    *(Plain_s00d2_ec50*)&target = *(const Plain_s00d2_ec50*)&((Planet_s00d2_ec50*)FUN_00b3d350())->GetGroundPosition(target);
 }
 
 // =============================================================================================

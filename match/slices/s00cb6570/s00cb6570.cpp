@@ -364,31 +364,92 @@ uint32_t __cdecl FUN_00cb6a50(float* p1, float* p2, float dist, float* out)
 // ===========================================================================
 // @ 0x00cb6dc0
 // ===========================================================================
+struct Vec3_s00cb_6dc0 {
+    float x, y, z;
+    Vec3_s00cb_6dc0(const Vec3_s00cb_6dc0& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00cb_6dc0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00cb_6dc0 operator*(float s) const { return Vec3_s00cb_6dc0(*this) *= s; }
+};
+static inline Vec3_s00cb_6dc0 Normalize_s00cb_6dc0(const Vec3_s00cb_6dc0& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return v * inverse;
+}
+struct Quat_s00cb_6dc0 {
+    float x, y, z, w;
+    Quat_s00cb_6dc0() {}
+    Quat_s00cb_6dc0(const Quat_s00cb_6dc0& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct Body_s00cb_6dc0 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vec3_s00cb_6dc0& GetPosition() = 0;                  // +0x2c
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void SetOrientation(const Quat_s00cb_6dc0& orientation) = 0;   // +0x3c
+};
+struct Target_s00cb_6dc0 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual int AddRef() = 0;    // +0x60
+    virtual int Release() = 0;   // +0x64
+};
+Quat_s00cb_6dc0 QuaternionFromDirections_s00cb_6dc0(const Vec3_s00cb_6dc0& from, const Vec3_s00cb_6dc0& to);   // 0x00698180
+struct TargetPtr_s00cb_6dc0 {
+    Target_s00cb_6dc0* mpObject;
+    TargetPtr_s00cb_6dc0& operator=(Target_s00cb_6dc0* p)
+    {
+        if (p != mpObject)
+        {
+            Target_s00cb_6dc0* const old = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+
+// @ 0x00cb6dc0
 void GameObject::SetForwardDir(void* arg)
 {
-    void* loco = (void*)&mLoco;
-    float* v = (float*)((void*(__thiscall*)(void*)) (*(void***)loco)[0x2c / 4])(loco);
-    float  x = v[0];
-
-    float inv = 1.0f / (float)sqrt((x * x + v[1] * v[1]) + v[2] * v[2] + 1e-08f);
-
-    float n[3];
-    n[0] = x * inv;
-    n[1] = v[1] * inv;
-    n[2] = v[2] * inv;
-
-    char q[16];
-    SP_QuaternionFromDirections(q, g_169a9e8, n);
-    ((void(__thiscall*)(void*, void*)) (*(void***)loco)[0x3c / 4])(loco, q);
-
-    void* old = mp520;
-    if (arg != old) {
-        if (arg != 0)
-            ((void(__thiscall*)(void*)) (*(void***)arg)[0x60 / 4])(arg);
-        mp520 = arg;
-        if (old != 0)
-            ((void(__thiscall*)(void*)) (*(void***)old)[0x64 / 4])(old);
-    }
+    Body_s00cb_6dc0& body = *(Body_s00cb_6dc0*)&mLoco;
+    body.SetOrientation(QuaternionFromDirections_s00cb_6dc0(*(const Vec3_s00cb_6dc0*)g_169a9e8, Normalize_s00cb_6dc0(body.GetPosition())));
+    *(TargetPtr_s00cb_6dc0*)&mp520 = (Target_s00cb_6dc0*)arg;
     m224 = 5;
 }
 

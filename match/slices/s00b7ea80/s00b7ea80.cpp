@@ -351,27 +351,63 @@ float cPlanetModel::FUN_efe0(float p)
 // =======================================================================================
 // 00b7f060 -- sample position + surface normal against the terrain band
 // =======================================================================================
-// @ 0x00b7f060
-void cPlanetModel::FUN_f060(Vec3* out, const Vec3* v, float* frac)
+struct Vec3_s00b7_f060 {
+    float x, y, z;
+    Vec3_s00b7_f060() {}
+    Vec3_s00b7_f060(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00b7_f060(const Vec3_s00b7_f060& o) : x(o.x), y(o.y), z(o.z) {}
+};
+static inline Vec3_s00b7_f060 Normalize_s00b7_f060(Vec3_s00b7_f060 v)
 {
-    void* s = mpISphere;
-    int m = ((int(__thiscall*)(void*))VTC(s, 0xc))(s);
-    float lo = *(float*)(m + 0x48);
-    float hi = *(float*)(m + 0x4c);
-    float r = FUN_ecc0(v);
-    if (lo < r && !FUN_00b7e3e0(v)) {
-        *frac = (r - lo) / (hi - lo);
-        Vec3 n;
-        FUN_ee70(&n, (Vec3*)v);
-        float inv = 1.0f / sqrtf(n.x * n.x + n.z * n.z + n.y * n.y + 1e-08f);
-        out->x = -(inv * n.x);
-        out->y = -(inv * n.y);
-        out->z = -(inv * n.z);
-        return;
+    float square = v.x * v.x;
+    square += v.z * v.z;
+    square += v.y * v.y;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return Vec3_s00b7_f060(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct Holder_s00b7_f060 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual const struct Data_s00b7_f060* GetData() = 0;   // +0x0c
+};
+struct Data_s00b7_f060 {
+    char pad00[0x48];
+    float mLowHeight;                               // +0x48
+    float mHighHeight;                              // +0x4c
+    void GetRange(float* pLow, float* pHigh) const { *pLow = mLowHeight; *pHigh = mHighHeight; }
+};
+struct Model_s00b7_f060 {
+    char pad00[0x24];
+    Holder_s00b7_f060* mpHolder;                            // +0x24
+    float GetHeight(const Vec3_s00b7_f060& v);                   // 0x00b7ecc0
+    bool IsBlocked(const Vec3_s00b7_f060& v);                    // 0x00b7e3e0
+    Vec3_s00b7_f060 GetNormal(const Vec3_s00b7_f060& v);                      // 0x00b7ee70
+    Vec3_s00b7_f060 Sample(const Vec3_s00b7_f060& v, float* pFraction);       // 0x00b7f060
+};
+
+static inline Vec3_s00b7_f060 Negate_s00b7_f060(const Vec3_s00b7_f060& v)
+{
+    Vec3_s00b7_f060 result;
+    result.x = -v.x;
+    result.y = -v.y;
+    result.z = -v.z;
+    return result;
+}
+
+// @ 0x00b7f060
+Vec3_s00b7_f060 Model_s00b7_f060::Sample(const Vec3_s00b7_f060& v, float* pFraction)
+{
+    float low;
+    float high;
+    mpHolder->GetData()->GetRange(&low, &high);
+    const float height = GetHeight(v);
+    if (height > low && !IsBlocked(v)) {
+        *pFraction = (height - low) / (high - low);
+        const Vec3_s00b7_f060 normal = GetNormal(v);
+        return Negate_s00b7_f060(Normalize_s00b7_f060(normal));
     }
-    out->x = DAT_016881f0;
-    out->y = DAT_016881f4;
-    out->z = DAT_016881f8;
+    return *(const Vec3_s00b7_f060*)&DAT_016881f0;
 }
 
 // =======================================================================================

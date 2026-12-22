@@ -446,43 +446,83 @@ float FUN_00d7e580(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
 }
 
 // =================================================================================================
-// @ 0x00d7e6e0
-bool FUN_00d7e6e0(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint8_t* a6,
-                  void* a7, cKeySrc* a8)
+struct Vec3_s00d7_e6e0 {
+    float x, y, z;
+    Vec3_s00d7_e6e0() {}
+    Vec3_s00d7_e6e0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline Vec3_s00d7_e6e0 Normalize_s00d7_e6e0(const Vec3_s00d7_e6e0& v)
 {
-    cGameObj* found = (cGameObj*)FUN_00d998f0(a1->mp1698);
-    if (found != 0)
-    {
-        cSlotObj* node = ((cVtV08*)found)->v08();
+    float square = v.z * v.z;
+    square += v.x * v.x;
+    square += v.y * v.y;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return Vec3_s00d7_e6e0(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct Body_s00d7_e6e0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00d7_e6e0& GetPosition();       // +0x2c
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual Vec3_s00d7_e6e0 GetDirection();             // +0x5c
+    bool IsNearGoal();                     // 0x00c42e20
+};
+struct Prey_s00d7_e6e0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual Body_s00d7_e6e0* GetBody();            // +0x08
+};
+struct Creature_s00d7_e6e0 {
+    char pad0000[0xc0];
+    Body_s00d7_e6e0 mBody;                         // +0x00c0
+    char pad00c4[0x1698 - 0xc4];
+    void* mpBehavior;                      // +0x1698
+    void StopAnimation(int id, int channel, int flags);                                                    // 0x00c12310
+    void MoveToPointAndFacingAtSpeed(int mode, const Vec3_s00d7_e6e0& position, const Vec3_s00d7_e6e0& facing, float speed, float acceleration);   // 0x00c1c5c0
+    bool IsPlayingAnimation(int id);                                                                       // 0x00c0e0c0
+    void PlayAnimation(int id, int count, int channel);                                                    // 0x00c12190
+};
+static inline float Dot_s00d7_e6e0(const Vec3_s00d7_e6e0& a, const Vec3_s00d7_e6e0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
-        cVec3* pa = ((cVtV2cP*)&a1->mC0)->v2c();
-        cVec3* pb = ((cVtV2cP*)node)->v2c();
-
-        cVec3 dif;
-        dif.x = pb->x - pa->x;
-        dif.y = pb->y - pa->y;
-        dif.z = pb->z - pa->z;
-
-        float inv = 1.0f / sqrtf(dif.x * dif.x + dif.y * dif.y + dif.z * dif.z + DAT_013ec4b8);
-
-        cVec3 nrm;
-        nrm.x = dif.x * inv;
-        nrm.y = dif.y * inv;
-        nrm.z = dif.z * inv;
-
-        cVec3* fwd = ((cVtV5cV*)&a1->mC0)->v5c(&dif);
-        if (fwd->x * nrm.x + fwd->y * nrm.y + fwd->z * nrm.z < 0.0f)
-        {
-            ((cSelf*)a1)->FUN_00c12310(TAG_INTERRUPT_ANIM, -1, 0);
-            cVec3* pt = ((cVtV2c3*)&a1->mC0)->v2c(&nrm, 1.0f, DAT_01470f1c);
-            ((cSelf*)a1)->FUN_00c1c5c0(2, pt);
+// @ 0x00d7e6e0
+bool FUN_00d7e6e0(Creature_s00d7_e6e0* creature)
+{
+    Prey_s00d7_e6e0* pPrey = (Prey_s00d7_e6e0*)FUN_00d998f0(creature->mpBehavior);
+    if (pPrey != 0) {
+        Body_s00d7_e6e0* pTarget = pPrey->GetBody();
+        const Vec3_s00d7_e6e0& from = creature->mBody.GetPosition();
+        const Vec3_s00d7_e6e0& to = pTarget->GetPosition();
+        Vec3_s00d7_e6e0 delta;
+        delta.x = to.x - from.x;
+        delta.y = to.y - from.y;
+        delta.z = to.z - from.z;
+        const Vec3_s00d7_e6e0 facing = Normalize_s00d7_e6e0(delta);
+        if (Dot_s00d7_e6e0(facing, creature->mBody.GetDirection()) < 0.0f) {
+            creature->StopAnimation(TAG_INTERRUPT_ANIM, -1, 0);
+            creature->MoveToPointAndFacingAtSpeed(2, creature->mBody.GetPosition(), facing, 1.0f, DAT_01470f1c);
         }
     }
-
-    if (((cSelf*)&a1->mC0)->FUN_00c42e20())
-        if (!((cSelf*)a1)->FUN_00c0e0c0(TAG_ANIM_STATE))
-            ((cSelf*)a1)->FUN_00c12190(TAG_ANIM_STATE, 1, -1);
-
+    if (creature->mBody.IsNearGoal() && !creature->IsPlayingAnimation(TAG_ANIM_STATE))
+        creature->PlayAnimation(TAG_ANIM_STATE, 1, -1);
     return true;
 }
 

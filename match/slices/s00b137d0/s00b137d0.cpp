@@ -444,27 +444,51 @@ void cTerrainCameraController::FUN_00b13bb0(cSPQuaternion* out, int blend)
     BlendOrientation(out, &slerped, blend);
 }
 
+struct Vec3_s00b1_4520 {
+    float x, y, z;
+    Vec3_s00b1_4520() {}
+    Vec3_s00b1_4520(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00b1_4520(const Vec3_s00b1_4520& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_s00b1_4520& operator=(const Vec3_s00b1_4520& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vec3_s00b1_4520& operator+=(const Vec3_s00b1_4520& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vec3_s00b1_4520 operator+(const Vec3_s00b1_4520& v) const { return Vec3_s00b1_4520(*this) += v; }
+    Vec3_s00b1_4520 operator*(float s) const { return Vec3_s00b1_4520(x * s, y * s, z * s); }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+static inline Vec3_s00b1_4520 operator/(const Vec3_s00b1_4520& v, float s)
+{
+    const float inverse = 1.0f / s;
+    return Vec3_s00b1_4520(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static inline Vec3_s00b1_4520 Difference_s00b1_4520(const Vec3_s00b1_4520& a, const Vec3_s00b1_4520& b)
+{
+    Vec3_s00b1_4520 difference;
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return difference;
+}
+
 // @ 0x00b14520
 void cTerrainCameraController::FUN_00b14520(const cSPVector3* dir, const cSPVector3* delta)
 {
-    if (dir->x * dir->x + dir->y * dir->y + dir->z * dir->z > kMinDirLengthSq &&
-        !noOrientUpdate) {
-        float lx = dir->x + delta->x * kForwardStep;
-        float ly = delta->y * kForwardStep + dir->y;
-        float lz = delta->z * kForwardStep + dir->z;
-        cSPQuaternion local = { lx, ly, lz };
-        FUN_00b13bb0(&local, 0);
+    const Vec3_s00b1_4520& direction = *(const Vec3_s00b1_4520*)dir;
+    const Vec3_s00b1_4520& step = *(const Vec3_s00b1_4520*)delta;
+    if (direction.LengthSquared() > kMinDirLengthSq && !noOrientUpdate)
+    {
+        Vec3_s00b1_4520 offset = step * kForwardStep + direction;
+        FUN_00b13bb0((cSPQuaternion*)&offset, 0);
 
         float angle = InterpByAngle();
-        float scaled = angle * kAngleScale;
-        float prev = angleTarget - angleStart;
+        const float scaledAngle = angle * kAngleScale;
+        const float change = angleTarget - angleStart;
         if (clampAngle)
-            angle = Max(prev, scaled);
-        float inv = kOne / dt;
+            angle = Max(scaledAngle, change);
         angleTarget = angle;
-        centerVelocity.y = (currCenter.y - prevCenter.y) * inv;
-        centerVelocity.x = inv * (currCenter.x - prevCenter.x);
-        centerVelocity.z = (currCenter.z - prevCenter.z) * inv;
+
+        const Vec3_s00b1_4520& center = *(const Vec3_s00b1_4520*)&currCenter;
+        const Vec3_s00b1_4520& previous = *(const Vec3_s00b1_4520*)&prevCenter;
+        *(Vec3_s00b1_4520*)&centerVelocity = Difference_s00b1_4520(center, previous) / dt;
         prevCenter = currCenter;
         angleStart = 0.0f;
         angleInitialized = false;

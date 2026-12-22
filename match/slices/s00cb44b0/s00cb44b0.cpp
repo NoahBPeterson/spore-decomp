@@ -404,29 +404,79 @@ void f00cb5090(Vector3* self, float unused)
     }
 }
 
-// @ 0x00cb5140
-float* f00cb5140(int self, float* out)
+extern "C" double __cdecl sqrt(double);
+struct Vec3_s00cb_5140 {
+    float x, y, z;
+    Vec3_s00cb_5140() {}
+    Vec3_s00cb_5140(const Vec3_s00cb_5140& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00cb_5140& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+static inline Vec3_s00cb_5140 Normalize_s00cb_5140(const Vec3_s00cb_5140& v)
 {
-    int path = *(int*)(self + 0x51c);
-    if (path && (uint)((*(int*)(path + 0x14) - *(int*)(path + 0x10)) / 12) > 1) {
-        float* p = *(float**)(path + 0x10);
-        float dz = p[5] - p[2];
-        float dy = p[4] - p[1];
-        float dx = p[3] - p[0];
-        float inv = 1.0f / (dx * dx + dy * dy + dz * dz);
-        out[0] = inv * dx; out[1] = inv * dy; out[2] = dz * inv;
-        return out;
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00cb_5140(v) *= inverse;
+}
+struct Spatial_s00cb_5140 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual Vec3_s00cb_5140 GetDirection();                  // +0x5c
+};
+struct Points_s00cb_5140 {
+    Vec3_s00cb_5140* mpBegin;
+    Vec3_s00cb_5140* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const Vec3_s00cb_5140& operator[](uint32_t i) const { return mpBegin[i]; }
+};
+struct Path_s00cb_5140 {
+    char pad00[0x10];
+    Points_s00cb_5140 mPoints;                          // +0x10
+};
+struct Projectile_s00cb_5140 {
+    char pad000[0x34];
+    Spatial_s00cb_5140 mSpatial;                        // +0x034
+    char pad038[0x1fc - 0x38];
+    Vec3_s00cb_5140 mVelocity;                               // +0x1fc
+    char pad208[0x51c - 0x208];
+    Path_s00cb_5140* mpPath;                            // +0x51c
+    Vec3_s00cb_5140 GetDirection();
+};
+static inline float Length_s00cb_5140(const Vec3_s00cb_5140& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+// @ 0x00cb5140
+Vec3_s00cb_5140 Projectile_s00cb_5140::GetDirection()
+{
+    if (mpPath != 0 && mpPath->mPoints.size() > 1)
+        {
+        Vec3_s00cb_5140 delta;
+        delta.x = mpPath->mPoints[1].x - mpPath->mPoints[0].x;
+        delta.y = mpPath->mPoints[1].y - mpPath->mPoints[0].y;
+        delta.z = mpPath->mPoints[1].z - mpPath->mPoints[0].z;
+        return Normalize_s00cb_5140(delta);
     }
-    float x = *(float*)(self + 0x1fc);
-    float y = *(float*)(self + 0x200);
-    float z = *(float*)(self + 0x204);
-    if (x * x + y * y + z * z > 0.0f) {
-        float inv = 1.0f / (x * x + y * y + z * z);
-        out[0] = x * inv; out[1] = y * inv; out[2] = z * inv;
-        return out;
-    }
-    (*(void(**)(int, float*))(*(int*)(self + 0x34) + 0x5c))(self + 0x34, out);
-    return out;
+    if (Length_s00cb_5140(mVelocity) > 0.0f)
+        return Normalize_s00cb_5140(mVelocity);
+    return mSpatial.GetDirection();
 }
 
 // @ 0x00cb52c0
