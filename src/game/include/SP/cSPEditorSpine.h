@@ -41,7 +41,7 @@ class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::
 
   hkConvexShape * CreateVertebraShape(float);                            // 0x005cd9a0, private
   void CreateWallBoxAndAddToWorld(hkVector4 const &, hkVector4 const &, hkWorld *); // 0x005cdbf0, private
-  hkRigidBody * CreateVertebraBody(float, hkVector4 const &, hkVector4 const &, hkTransform const &); // 0x005cdd00, private
+  hkRigidBody * CreateVertebraBody(float, hkTransform const &);           // 0x005cdd00, private
   void LoadDynamicTuning();                                              // 0x005ce300, private
   void CalcVertebraPhysicsBoundingBox(float, cSPTransform const &, cSPBoundingBox &); // 0x005ce680
   void LoadStaticTuning();                                               // 0x005cf830, private

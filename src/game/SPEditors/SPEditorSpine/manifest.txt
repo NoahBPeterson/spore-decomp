@@ -51,3 +51,4 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?CreateVertebraShape@cSPEditorSpine@SP@@QAEPAVhkConvexShape@@M@Z  005cd9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?UpdateBlockCoordinates@cSpine76@SP@@QAE_NXZ  005d1640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FindBestPoint@SP@@YA_NAAV?$sp_vector_s005d_53e0@VcPathShape@@@eastl@@ABUVector2@@ABVcPathShape@@_NAAU4@AAH@Z  005ce7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?CreateVertebraBody@cSPEditorSpine@SP@@QAEPAVhkRigidBody@@MABVhkTransform@@@Z  005cdd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

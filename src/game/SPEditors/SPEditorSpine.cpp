@@ -21,6 +21,7 @@
 #include "SP/cString.h"
 #include "hkMaterial.h"
 #include "hkMatrix3.h"
+#include "hkMotion.h"
 #include "hkQuaternion.h"
 #include "hkRigidBody.h"
 #include "hkRotation.h"
@@ -89,6 +90,13 @@ class cSpine {
   unsigned int MakeVertKey(float a, int b);  // 0x005cdb30
 };
 typedef __declspec(align(16)) hkVector4 hkAlignedVector4;  // Havok aligns its vectors; the header's class is not
+inline void SetZero(hkVector4& v)
+{
+  v.x = v.y = v.z = 0.0f;
+  v.w = 0.0f;
+}
+inline void SetAllZero(hkVector4& v) { v.x = v.y = v.z = v.w = 0.0f; }
+inline void CopyVector(hkVector4& to, const hkVector4& from) { to.set(from.x, from.y, from.z, from.w); }
 // Havok's allocation: the object remembers its size, and removeReference frees it only when that is set.
 inline void* AllocateHavokObject(unsigned int size, int memClass)
 {
@@ -126,6 +134,10 @@ class hkBoxShape : public hkConvexShape {
   hkVector4 m_halfExtents;  // +0x10
   hkBoxShape(const hkVector4& halfExtents, float radius);  // 0x010c05d0
 };
+class hkInertiaMatrix : public hkMatrix3 {
+ public:
+  void mul(float scale);  // 0x01081bb0 (hkMatrix3::mul)
+};
 class __declspec(align(16)) hkRigidBodyCinfo {  // layout of the development build's class, 0xc0 bytes
  public:
   hkRigidBodyCinfo();  // 0x01087ed0
@@ -138,7 +150,7 @@ class __declspec(align(16)) hkRigidBodyCinfo {  // layout of the development bui
   hkQuaternion m_rotation;                       // +0x20
   hkVector4 m_linearVelocity;         // +0x30
   hkVector4 m_angularVelocity;        // +0x40
-  hkMatrix3 m_inertiaTensor;                     // +0x50
+  hkInertiaMatrix m_inertiaTensor;               // +0x50
   hkVector4 m_centerOfMass;           // +0x80
   float m_mass;                                  // +0x90
   float m_linearDamping;                         // +0x94
@@ -148,14 +160,38 @@ class __declspec(align(16)) hkRigidBodyCinfo {  // layout of the development bui
   float m_maxLinearVelocity;                     // +0xa4
   float m_maxAngularVelocity;                    // +0xa8
   float m_allowedPenetrationDepth;               // +0xac
-  signed char m_motionType;                      // +0xb0 (hkMotion::MotionType; 7 is MOTION_FIXED)
+  signed char m_motionType;                      // +0xb0 (hkMotion::MotionType)
   signed char m_rigidBodyDeactivatorType;        // +0xb1
   signed char m_solverDeactivation;              // +0xb2
   signed char m_qualityType;                     // +0xb3
   signed char m_autoRemoveLevel;                 // +0xb4
 };
+class __declspec(align(16)) hkMassProperties {
+ public:
+  hkMassProperties() : m_volume(0.0f), m_mass(0.0f)
+  {
+    SetAllZero(m_centerOfMass);
+    m_inertiaTensor.m_col0.setZero4();
+    m_inertiaTensor.m_col1.setZero4();
+    m_inertiaTensor.m_col2.setZero4();
+  }
+  float m_volume;             // +0x00
+  float m_mass;               // +0x04
+  hkAlignedVector4 m_centerOfMass;   // +0x10
+  hkMatrix3 m_inertiaTensor;  // +0x20
+};
+namespace hkInertiaTensorComputer {
+void computeShapeVolumeMassProperties(const hkShape* shape, float mass, hkMassProperties& result);  // 0x01127680
+}
+class hkRigidMotion_s005c_cc90 {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
+  virtual void getInertiaInvLocal(hkMatrix3& inertiaInv) const;  // vtable +0x3c
+};
 class hkRigidBody_s005c_cc90 : public hkRigidBody {
  public:
+  void setTransform(const hkTransform& transform);          // 0x01087890
+  void setInertiaInvLocal(const hkMatrix3& inertiaInv);     // 0x010871e0
   hkRigidBody_s005c_cc90(const hkRigidBodyCinfo& cinfo);  // 0x010878b0
   void* operator new(unsigned int size) { return AllocateHavokObject(size, 0x2a); }
   void removeReference();  // 0x0109ae60
@@ -177,16 +213,6 @@ class cSPEditorSpine_s005c_cc90 {
   hkWorld_s005c_cc90* mpHavokWorld;  // +0x14
   void RemoveVertebraFromWorld(int* info);  // 0x005cdae0
 };
-}
-inline float Clamp(float x, float lo, float hi)
-{
-  __asm {
-    movss xmm0, x
-    maxss xmm0, lo
-    minss xmm0, hi
-    movss x, xmm0
-  }
-  return x;
 }
 class cInterp {
  public:
@@ -1625,11 +1651,6 @@ class cPathSegmentList {
 
 inline hkVector4& Column(hkRotation& rotation, int i) { return (&rotation.m_col0)[i]; }
 inline float& Element(hkRotation& rotation, int row, int column) { return Column(rotation, column)(row); }
-inline void SetZero(hkVector4& v)
-{
-  v.x = v.y = v.z = 0.0f;
-  v.w = 0.0f;
-}
 inline void SetIdentity(hkRotation& rotation)
 {
   rotation.m_col0.setZero4();
@@ -1674,7 +1695,7 @@ void AlignRotationAlongAxis(hkRotation& rotation, int axis)
 void cInterp::Interp(float a, float b, float* out1, float* out2)
 {
   float t = ((a + b) * 0.5f) / mFloat98;
-  t = Clamp(t, 0.0f, 1.0f);
+  t = SseClamp(t, 0.0f, 1.0f);
   t = (mFloat94 - mFloat90) * (1.0f - t) + mFloat90;
   *out1 = mFloat88 * t;
   *out2 = mFloat8c * t;
@@ -1753,7 +1774,7 @@ void cSPEditorSpine::CreateWallBoxAndAddToWorld(const hkVector4& halfExtents, co
 {
   hkRigidBodyCinfo info;
   info.m_restitution = 0.0f;
-  info.m_motionType = 7;
+  info.m_motionType = hkMotion::MOTION_FIXED;
   info.m_shape = new hkBoxShape(halfExtents, 0.01f);
   info.m_position.set(position.x, position.y, position.z, position.w);
 
@@ -1767,13 +1788,51 @@ void cSPEditorSpine::CreateWallBoxAndAddToWorld(const hkVector4& halfExtents, co
 }
 }  // namespace SP
 
+// Builds the rigid body of one vertebra: its shape, its damping, and a mass that grows with the block scale.
 // @ 0x005cdd00
-__declspec(noinline) hkRigidBody_s005c_dd00* SP::cSPEditorSpine_s005c_dd00::CreateVertebraBody(float scale, hkTransform_s005c_dd00* transform)
+namespace SP {
+hkRigidBody* cSPEditorSpine::CreateVertebraBody(float scale, const hkTransform& transform)
 {
-  (void)scale;
-  (void)transform;
-  return 0;
+  hkConvexTranslateShape* shape = (hkConvexTranslateShape*)CreateVertebraShape(scale);
+
+  hkRigidBodyCinfo info;
+  info.m_motionType = hkMotion::MOTION_DYNAMIC;
+  info.m_shape = shape;
+  info.m_restitution = 0.0f;
+  info.m_allowedPenetrationDepth = mSpineVertebraAllowedPenetrationDepth;
+  info.m_angularDamping = mSpineTightAngularDamping;
+  info.m_linearDamping = mSpineTightLinearDamping;
+
+  hkMassProperties massProperties;
+  hkInertiaTensorComputer::computeShapeVolumeMassProperties(shape->m_childShape, 1.0f, massProperties);
+  CopyVector(info.m_centerOfMass, massProperties.m_centerOfMass);
+
+  float clampedScale = SseClamp(scale, mMinBlockScale, mMaxBlockScale);
+  float mass = (clampedScale - mMinBlockScale) / (mMaxBlockScale - mMinBlockScale) *
+                   (mSpineVertebraMaxMassProportion - 1.0f) + 1.0f;
+  info.m_mass = mass;
+  CopyVector(info.m_inertiaTensor.m_col0, massProperties.m_inertiaTensor.m_col0);
+  CopyVector(info.m_inertiaTensor.m_col1, massProperties.m_inertiaTensor.m_col1);
+  CopyVector(info.m_inertiaTensor.m_col2, massProperties.m_inertiaTensor.m_col2);
+  info.m_inertiaTensor.mul(mSpineVertebraInertiaScale * mass);
+  info.m_rigidBodyDeactivatorType = 1;
+
+  hkRigidBody_s005c_cc90* body = new hkRigidBody_s005c_cc90(info);
+  shape->removeReference();
+  body->m_material.m_friction = mSpineFrictionConstant;
+  body->setTransform(transform);
+
+  // With fewer axial constraints the body may turn around one axis only.
+  if (mSpineUseFewerAxialConstraints) {
+    __declspec(align(16)) hkMatrix3 inertiaInv;
+    ((hkRigidMotion_s005c_cc90*)body->m_motion)->getInertiaInvLocal(inertiaInv);
+    SetAllZero(inertiaInv.m_col1);
+    SetAllZero(inertiaInv.m_col2);
+    body->setInertiaInvLocal(inertiaInv);
+  }
+  return body;
 }
+}  // namespace SP
 
 // @ 0x005ce060
 int* SP::cSPEditorSpine_s005c_dd00::AddVertebraBody(int* out, float scale, hkTransform_s005c_dd00* transform)

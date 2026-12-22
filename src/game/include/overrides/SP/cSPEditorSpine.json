@@ -9,6 +9,11 @@
         "decl": "hkConvexShape * CreateVertebraShape(hkVector4 const &, hkVector4 const &)",
         "replace": "hkConvexShape * CreateVertebraShape(float)",
         "evidence": "retail 0x005cd9a0 is thiscall with one float argument (ret 4): it derives the half extents and the center offset from the vertebra scale itself"
+      },
+      {
+        "decl": "hkRigidBody * CreateVertebraBody(float, hkVector4 const &, hkVector4 const &, hkTransform const &)",
+        "replace": "hkRigidBody * CreateVertebraBody(float, hkTransform const &)",
+        "evidence": "retail 0x005cdd00 is thiscall with two arguments (ret 8): the scale, which it passes on to CreateVertebraShape, and the transform it gives to hkRigidBody::setTransform"
       }
     ],
     "evidence": "retail members sit 8 bytes below the re-laid development layout: mpHavokWorld is read at +0x14 (0x005cdae0), the wall box takes its friction from +0x60 (0x005cdbf0: mSpineFrictionConstant), the capsule size uses +0x70 (0x005cd9a0: mSpineVertebraHavokPaddingFactor) and +0x11c (mVertebraHalfWidth), mFirstVertebra is at +0xe8 and the two routes at +0x120 and +0x124 (0x005d1780, 0x005d19e0). So 8 bytes are missing before mpHavokWorld. That they are the two mTemp_HK_CONTACT_* tuning floats is inferred from their names (temporary) and size, not proved: the members before +0x14 are not checked"
