@@ -22,6 +22,8 @@
 #include "SP/cJob.h"
 #include "SP/JobCondition.h"
 #include "EA/Thread/Mutex.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/KeyFilter.h"
 #include "EA/IO/StreamAdapter.h"
 #include "eastl/string.h"
 #include "SP/SPUILayoutHelpers.h"
@@ -879,17 +881,6 @@ extern "C" void* GetManager_s0068_4ee0();
 
 struct Variant_s0068_4ee0 { void Destruct(int); };
 
-struct IResManager_s0068_4ee0 {
-  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
-  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
-  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2C();
-  virtual void v30(); virtual void v34();
-  virtual int v38(void* out, const void* key, int mode);
-  virtual void v3C(); virtual void v40(); virtual void v44(); virtual void v48();
-  virtual void v4C(); virtual void v50(); virtual void v54();
-  virtual int v58(void* arg);
-};
-
 struct HashNode { unsigned int mKey[3]; HashNode* mpNext; };
 
 struct RehashInfo_s0068_4ee0 { bool mbRehashed; unsigned int mNewBucketCount; };
@@ -988,50 +979,52 @@ char* FUN_00685cd0(char* first, char* last, char* out) {
   return out;
 }
 
+namespace EA { namespace ResourceMan { class Database; } }
+// Finding the database that has a resource: by its key, else by type and group, else by group alone.
+struct KeyVector_00685d40 {                            // eastl::vector<Key> with its allocator
+  EA::ResourceMan::Key* mpBegin; EA::ResourceMan::Key* mpEnd; EA::ResourceMan::Key* mpCapacity;
+  unsigned int mAllocator[2];
+  KeyVector_00685d40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~KeyVector_00685d40() { if (mpBegin && ((int*)mpBegin)[-1]) EAFree(mpBegin); }
+  const EA::ResourceMan::Key& operator[](unsigned int n) const { return mpBegin[n]; }
+};
+struct KeyFilterByTypeAndGroup : EA::ResourceMan::KeyFilter {   // table 0x013f662c
+  unsigned int mType, mGroup;
+  KeyFilterByTypeAndGroup(unsigned int type, unsigned int group) : mType(type), mGroup(group) {}
+  virtual bool IsKeyIncluded(EA::ResourceMan::Key const& key);
+};
+struct KeyFilterByGroup : EA::ResourceMan::KeyFilter {          // table 0x01402ee0
+  unsigned int mGroup;
+  explicit KeyFilterByGroup(unsigned int group) : mGroup(group) {}
+  virtual bool IsKeyIncluded(EA::ResourceMan::Key const& key);
+};
+struct ResourceManager_00685d40 {                      // EA::ResourceMan::Manager (its slot 14 has no name in the header yet)
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+  virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34();
+  virtual int GetKeys(KeyVector_00685d40* keys, const EA::ResourceMan::KeyFilter* filter, void* factories);     // 0x008e0a30
+  virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+  virtual void v54();
+  virtual EA::ResourceMan::Database* FindDatabase(const EA::ResourceMan::Key& key);                            // 0x008de310
+};
+
 // @ 0x00685d40
-int FUN_00685d40(void** param) {
-  IResManager_s0068_4ee0* mgr = (IResManager_s0068_4ee0*)GetManager_s0068_4ee0();
-  if (mgr == 0)
+EA::ResourceMan::Database* FUN_00685d40(const EA::ResourceMan::Key& key)
+{
+  ResourceManager_00685d40* const manager = (ResourceManager_00685d40*)GetManager_s0068_4ee0();
+  if (!manager)
     return 0;
-  int result = mgr->v58(param);
-  if (result != 0)
-    return result;
+  EA::ResourceMan::Database* const database = manager->FindDatabase(key);
+  if (database)
+    return database;
 
-  struct RecordName { void* mpBegin; void* mpEnd; void* mpCapacity; } out;
-  out.mpBegin = 0;
-  out.mpEnd = 0;
-  out.mpCapacity = 0;
-
-  struct LookupKeyWide { void* mpType; const void* mpBegin; const void* mpEnd; } keyName;
-  keyName.mpType = (void*)0x13f662c;
-  keyName.mpBegin = param[1];
-  keyName.mpEnd = param[2];
-
-  if (mgr->v38(&out, &keyName, 0) != 0) {
-    result = mgr->v58(out.mpBegin);
-    keyName.mpType = (void*)0x13eb394;
-    if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
-      EAFree(out.mpBegin);
-    return result;
-  }
-
-  struct LookupKeyId { void* mpType; void* mValue; } keyId;
-  keyId.mpType = (void*)0x1402ee0;
-  keyId.mValue = param[2];
-
-  if (mgr->v38(&out, &keyId, 0) != 0) {
-    result = mgr->v58(out.mpBegin);
-    keyId.mpType = (void*)0x13eb394;
-    keyName.mpType = (void*)0x13eb394;
-    if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
-      EAFree(out.mpBegin);
-    return result;
-  }
-
-  keyId.mpType = (void*)0x13eb394;
-  keyName.mpType = (void*)0x13eb394;
-  if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
-    EAFree(out.mpBegin);
+  KeyVector_00685d40 keys;
+  const KeyFilterByTypeAndGroup byTypeAndGroup(key.mType, key.mGroup);
+  if (manager->GetKeys(&keys, &byTypeAndGroup, 0))
+    return manager->FindDatabase(keys[0]);
+  const KeyFilterByGroup byGroup(key.mGroup);
+  if (manager->GetKeys(&keys, &byGroup, 0))
+    return manager->FindDatabase(keys[0]);
   return 0;
 }
 
