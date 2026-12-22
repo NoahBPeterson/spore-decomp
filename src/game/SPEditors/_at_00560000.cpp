@@ -725,8 +725,6 @@ typedef rbtree<int, int, less<int>, use_self<int> > IntTree;
 typedef rbtree<uint32_t, uint32_t, less<uint32_t>, use_self<uint32_t> > UIntTree;
 typedef rbtree<float, float, less<float>, use_self<float> > FloatTree;
 struct MapValueU { uint32_t first; vector<uint32_t> second; };
-// @ 0x00564f50
-template<> MapValueU* rbtree_iterator<MapValueU, const MapValueU*>::operator->() const { return &mpNode->mValue; }
 struct UIntVectorI : public vector<uint32_t> {
     iterator insert(iterator position, const uint32_t& value);  // 0x566060
 };
@@ -812,7 +810,6 @@ namespace SP { namespace FunctionalMatch {
 struct Pod4 { uint32_t v; };
 }  // namespace m46
 
-
 // ---- small functions migrated from slices s00564f70, s00564f90 and s00564fb0 ----
 void FUN_005672d0();                                 // 0x005672d0 (the callback)
 void FUN_00567310();                                 // 0x00567310 (the callback)
@@ -821,25 +818,14 @@ struct HandlerFunctor_00564f70 {
     unsigned int mOwner;
     void Init(unsigned int owner);
 };
-// @ 0x00564f70
-void HandlerFunctor_00564f70::Init(unsigned int owner)
-{
-    mFn = FUN_005672d0;
-    mOwner = owner;
-}
 struct CallbackRegistry_00564f90 {
     void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
     void RegisterX(unsigned int arg);
 };
-// @ 0x00564f90
-void CallbackRegistry_00564f90::RegisterX(unsigned int arg) { Register(FUN_00567310, arg); }
 struct CallbackRegistry_00564fb0 {
     void Register(void (*fn)(), unsigned int arg);   // 0x0068f9f0
     void RegisterX(unsigned int arg);
 };
-// @ 0x00564fb0
-void CallbackRegistry_00564fb0::RegisterX(unsigned int arg) { Register(FUN_005672d0, arg); }
-
 
 namespace l5650b0 {
 
@@ -880,37 +866,7 @@ struct Fr1_005650b0 {
 #pragma pack(pop)
 __forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
 
-
 struct D_005650b0 { void FUN_005650b0(int a4, int a8, int a12, int a16); };
-// @ 0x005650b0
-void D_005650b0::FUN_005650b0(int a4, int a8, int a12, int a16)
-{
-    Fr0_005650b0 fb;
-    Fr1_005650b0 fa;
-    ((C_005659e0*)a16)->FUN_005659e0((unsigned int)(int)&fb.v_l16, (unsigned int)a8, (unsigned int)a12);
-    ((C_005673e0*)(int)&fb.v_l8)->FUN_005673e0((unsigned int)(int)&fb.v_l16);
-    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l8, fb.v_l12) != 0; ((C_00422c50*)(int)&fb.v_l8)->FUN_00422c50()) {
-        fb.v_l36 = ((C_00564f50*)(int)&fb.v_l8)->FUN_00564f50() + 4;
-        fb.v_l20 = (int)(int)*(int*)(char*)fb.v_l36;
-        fb.v_l28 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
-        fb.v_l32 = (int)(int)*(int*)(char*)a4;
-        fb.v_l24 = (int)(int)*(int*)((char*)a4 + 4);
-        fb.v_l88 = (int)this + 348;
-        ((C_004769b0*)fb.v_l88)->FUN_004769b0((unsigned int)(int)*(int*)(char*)fb.v_l88, (unsigned int)(int)*(int*)((char*)fb.v_l88 + 4));
-        fb.v_l92 = (int)(int)((int)((int)*(int*)((char*)fb.v_l36 + 4) - (int)*(int*)(char*)fb.v_l36) >> 2);
-        ((C_00565f50*)((int)this + 348))->FUN_00565f50((unsigned int)(int)((int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 2) + fb.v_l92));
-        fb.v_l96 = (int)(int)*(int*)((char*)(int)this + 348);
-        fb.v_l44 = (int)this + 348;
-        fb.v_l40 = fb.v_l96;
-        fb.v_l100 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
-        fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l36;
-        fb.v_l108 = (int)(int)*(int*)((char*)a4 + 4);
-        fb.v_l112 = (int)(int)*(int*)(char*)a4;
-        FUN_00567400((unsigned int)(int)&fb.v_l52, (unsigned int)fb.v_l112, (unsigned int)fb.v_l108, (unsigned int)fb.v_l104, (unsigned int)fb.v_l100, (unsigned int)fb.v_l44, (unsigned int)fb.v_l40);
-        ((C_00565df0*)a4)->FUN_00565df0((unsigned int)((int)this + 348));
-    }
-    return;
-}
 
 }  // namespace l5650b0
 
@@ -953,37 +909,7 @@ struct Fr1_00565210 {
 #pragma pack(pop)
 __forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
 
-
 struct D_00565210 { void FUN_00565210(int a4, float a8, float a12, int a16); };
-// @ 0x00565210
-void D_00565210::FUN_00565210(int a4, float a8, float a12, int a16)
-{
-    Fr0_00565210 fb;
-    Fr1_00565210 fa;
-    ((C_00565a30*)a16)->FUN_00565a30((unsigned int)(int)&fb.v_l16, (float)a8, (float)a12);
-    ((C_005673e0*)(int)&fb.v_l8)->FUN_005673e0((unsigned int)(int)&fb.v_l16);
-    for (; (int)(unsigned char)il2c_cc_ne(fb.v_l8, fb.v_l12) != 0; ((C_00422c50*)(int)&fb.v_l8)->FUN_00422c50()) {
-        fb.v_l36 = ((C_00564f50*)(int)&fb.v_l8)->FUN_00564f50() + 4;
-        fb.v_l20 = (int)(int)*(int*)(char*)fb.v_l36;
-        fb.v_l28 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
-        fb.v_l32 = (int)(int)*(int*)(char*)a4;
-        fb.v_l24 = (int)(int)*(int*)((char*)a4 + 4);
-        fb.v_l88 = (int)this + 348;
-        ((C_004769b0*)fb.v_l88)->FUN_004769b0((unsigned int)(int)*(int*)(char*)fb.v_l88, (unsigned int)(int)*(int*)((char*)fb.v_l88 + 4));
-        fb.v_l92 = (int)(int)((int)((int)*(int*)((char*)fb.v_l36 + 4) - (int)*(int*)(char*)fb.v_l36) >> 2);
-        ((C_00565f50*)((int)this + 348))->FUN_00565f50((unsigned int)(int)((int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 2) + fb.v_l92));
-        fb.v_l96 = (int)(int)*(int*)((char*)(int)this + 348);
-        fb.v_l44 = (int)this + 348;
-        fb.v_l40 = fb.v_l96;
-        fb.v_l100 = (int)(int)*(int*)((char*)fb.v_l36 + 4);
-        fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l36;
-        fb.v_l108 = (int)(int)*(int*)((char*)a4 + 4);
-        fb.v_l112 = (int)(int)*(int*)(char*)a4;
-        FUN_00567400((unsigned int)(int)&fb.v_l52, (unsigned int)fb.v_l112, (unsigned int)fb.v_l108, (unsigned int)fb.v_l104, (unsigned int)fb.v_l100, (unsigned int)fb.v_l44, (unsigned int)fb.v_l40);
-        ((C_00565df0*)a4)->FUN_00565df0((unsigned int)((int)this + 348));
-    }
-    return;
-}
 
 }  // namespace l565210
 
@@ -1779,11 +1705,6 @@ struct Elem28 {
     Elem28(const Elem28& x);
     Elem28& operator=(const Elem28&);   // 0x567a10
 };
-// @ 0x00565920
-Elem28::Elem28(const Elem28& x)
-    : mKey((ScratchSlots<13>(), x.mKey)), mConstraint(x.mConstraint)
-{
-}
 
 struct VecSetMember { uint32_t d[7]; VecSetMember(); ~VecSetMember(); };     // ctor 0x571640, dtor 0x564470
 struct VecPairMember {                                                     // dtor 0x553fb0
@@ -1820,26 +1741,6 @@ struct UIntRangeMap : public UIntVecTree {
 struct FloatRangeMap : public FloatVecTree {
     pair<MapIterF, MapIterF> FindRange(float a, float b);
 };
-// @ 0x005659e0
-pair<MapIter, MapIter> UIntRangeMap::FindRange(uint32_t a, uint32_t b)
-{
-    uint32_t unusedA, unusedB;
-    {
-        const MapIter itUpper(lower_bound(b));
-        const MapIter itLower(lower_bound(a));
-        return pair<MapIter, MapIter>(itLower, itUpper);
-    }
-}
-// @ 0x00565a30
-pair<MapIterF, MapIterF> FloatRangeMap::FindRange(float a, float b)
-{
-    uint32_t unusedA, unusedB;
-    {
-        const MapIterF itUpper(lower_bound(b));
-        const MapIterF itLower(lower_bound(a));
-        return pair<MapIterF, MapIterF>(itLower, itUpper);
-    }
-}
 // insert_iterator<vector_set<uint>>::operator= (out-of-line copy)
 struct UIntVectorSet;
 template<> class insert_iterator<UIntVectorSet>;
@@ -3180,7 +3081,6 @@ void EmitOutOfLineMembers(void* p, const uint32_t& k, const X568110& a, const UI
 }
 #pragma inline_depth()
 }  // namespace m69
-
 
 // ---- helpers migrated from slices s00567680, s005677a0 and s00567a90 ----
 struct Wrapper_00567680 {

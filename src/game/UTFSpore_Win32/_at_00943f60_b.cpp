@@ -367,15 +367,6 @@ struct String_00944250 {
     void push_back(char c);
 };
 
-// @ 0x00944250
-void String_00944250::push_back(char c)
-{
-    if (mpEnd + 1 == mpCapacity)
-        reserve(Max(GetNewCapacity((unsigned int)(mpCapacity - mpBegin) - 1), (unsigned int)(mpEnd - mpBegin) + 1));
-    *mpEnd++ = c;
-    *mpEnd = 0;
-}
-
 struct FilterPtr_944450 {
     void* mpObject;
     void Assign(void* pFilter) {
@@ -451,49 +442,6 @@ struct EncodedString_00944660 {
     void reserve(u32 n);                        // 0x0047c600
     void Dtor();                                       // 0x00530670
 };
-// @ 0x00944660  append name=encoded-value to the request URL, before any #fragment
-bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue)
-{
-    HeapString* const url = mURL.GetString();
-    if (url->mpBegin == url->mpEnd || !pName || !*pName)
-        return false;
-    ParamString_00944660 s;
-    char* const buf = s.mBuffer;
-    s.mpSelf = buf;
-    s.mpEnd = buf;
-    s.mpBegin = buf;
-    s.mpCapacity = buf + 0x200;
-    *buf = 0;
-    const u32 hash = url->find('#', 0);
-    if (hash != (u32)-1)
-        s.assign(url->mpBegin, url->mpBegin + hash);
-    else
-        s.assign(url->mpBegin, url->mpEnd);
-    s.push_back(url->find('?', 0) != (u32)-1 ? '&' : '?');
-    s.append(pName, pName + strlen(pName));
-    s.push_back('=');
-    if (pValue && *pValue) {
-        EncodedString_00944660 encoded;
-        encoded.mpBegin = gEmptyString_00944660;
-        encoded.mpEnd = gEmptyString_00944660;
-        encoded.mpCapacity = gEmptyString_00944660 + 1;
-        encoded.reserve(strlen(pValue) * 3);
-        if (!URL_ConvertPathToEncodedForm(pValue, &encoded, 0)) {
-            encoded.Dtor();
-            s.DeallocateSelf();
-            return false;
-        }
-        s.append(encoded.mpBegin, encoded.mpEnd);
-        encoded.Dtor();
-    }
-    if (hash != (u32)-1)
-        s.append(url->mpBegin + hash, url->mpEnd);
-    SetURL(s.mpBegin);
-    char* const b = s.mpBegin;
-    if ((int)(s.mpCapacity - b) > 1 && b != 0 && b != s.mpSelf)
-        operator_delete__(b);
-    return true;
-}
 
 extern "C" void __cdecl FUN_0061e200(SsoString10* s, u32 pos, u32 n);   // erase
 extern "C" void __cdecl FUN_009421b0_1(void* p);                        // Pump

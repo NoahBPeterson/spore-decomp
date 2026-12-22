@@ -26,3 +26,12 @@
 ../src/game/SPGonzago/SPGonzagoPhysics.cpp  ?insert@?$vector2@MVallocator_s00565760@eastl@m57@@@eastl@m57@@QAEPAMPAMABM@Z  00565ac0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGonzagoPhysics.cpp  ?erase@?$vector2@UConstraint_s00565760@FunctionalMatch@SP@m57@@Vallocator_s00565760@eastl@4@@eastl@m57@@QAEPAUConstraint_s00565760@FunctionalMatch@SP@3@PAU4563@0@Z  00565b50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGonzagoPhysics.cpp  ?insert@?$vector2@U?$pair@II@eastl@m57@@Vallocator_s00565760@23@@eastl@m57@@QAEPAU?$pair@II@23@PAU423@ABU423@@Z  00565c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoPhysics.cpp  ??C?$rbtree_iterator@UMapValueU@m46@@PBU12@@eastl@m46@@QBEPAUMapValueU@2@XZ  00564f50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoPhysics.cpp  ?Init@HandlerFunctor_00564f70@@QAEXI@Z  00564f70  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoPhysics.cpp  ?RegisterX@CallbackRegistry_00564f90@@QAEXI@Z  00564f90  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoPhysics.cpp  ?RegisterX@CallbackRegistry_00564fb0@@QAEXI@Z  00564fb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoPhysics.cpp  ?FUN_005650b0@D_005650b0@l5650b0@@QAEXHHHH@Z  005650b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoPhysics.cpp  ?FUN_00565210@D_00565210@l565210@@QAEXHMMH@Z  00565210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoPhysics.cpp  ??0Elem28@m57@@QAE@ABU01@@Z  00565920  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoPhysics.cpp  ?FindRange@UIntRangeMap@m57@@QAE?AU?$pair@U?$rbtree_iterator@UMapValueU@m57@@PBU12@@eastl@m57@@U123@@eastl@2@II@Z  005659e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGonzagoPhysics.cpp  ?FindRange@FloatRangeMap@m57@@QAE?AU?$pair@U?$rbtree_iterator@UMapValueF@m57@@PBU12@@eastl@m57@@U123@@eastl@2@MM@Z  00565a30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

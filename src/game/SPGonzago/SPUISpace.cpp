@@ -16,6 +16,8 @@ extern "C" char g_149c230[];      // CmdObj vtable
 #include "SP/cVarListSerializer.h"
 #include "SP/cCityData.h"
 #include <math.h>
+#include <string.h>
+#include <xmmintrin.h>
 #include <intrin.h>
 #include "cSPUIAnimator.h"
 #include "SP/cSpaceTradeRouteManager.h"
@@ -5999,6 +6001,9 @@ unsigned int Lerp(unsigned int c1, unsigned int c2, float t)
 }
 }  // namespace EA::UTFWin::Color
 
+// @ 0x00b18760
+bool IsCreatureObject() { return false; }
+
 // @ 0x00b188b0
 u8 KindIsActive(IObj* o)
 {
@@ -6021,6 +6026,93 @@ u8 KindIsActive(IObj* o)
     }
   }
   return 0;
+}
+
+// Declarations the functions below use (from _at_00b10000.cpp).
+struct cMsgQueue {
+    void Remove(void* p);
+    void Cancel(void* p);
+    void Send(int a, int b, int c);
+    void Post(InputEvent* ev, int n);
+    void* Find(void* a, void* b, void* c, int d, int e, int f);
+};
+
+extern cMsgQueue gMsgQueue;
+
+namespace port_00b19440 {
+struct InputEvent {
+    int   mnData00;
+    int   mnData04;
+    int   mnData08;
+    int   mnKey;                        // +0x0c
+    int   mnData10;
+    bool  mbData14;
+    bool  mbData15;
+    short mnFlags;                      // +0x16
+    int   mnData18;
+    InputEvent(int nKey, int nFlags)
+    {
+        mnKey = nKey;
+        mnFlags = (short)nFlags;
+        mbData15 = false;
+        mbData14 = false;
+        mnData00 = 0;
+        mnData04 = 0;
+    }
+};
+}
+
+namespace port_00b194d0 {
+struct InputEvent {
+    int   mnData00;
+    int   mnData04;
+    int   mnData08;
+    int   mnKey;                        // +0x0c
+    int   mnData10;
+    bool  mbData14;
+    bool  mbData15;
+    short mnFlags;                      // +0x16
+    int   mnData18;
+    InputEvent(int nKey, int nFlags)
+    {
+        mnKey = nKey;
+        mnFlags = (short)nFlags;
+        mbData15 = false;
+        mbData14 = false;
+        mnData00 = 0;
+        mnData04 = 0;
+    }
+};
+}
+
+namespace port_00b195f0 {
+struct InputEvent {
+    int   mnData00;
+    int   mnData04;
+    int   mnData08;
+    int   mnKey;                        // +0x0c
+    int   mnData10;
+    bool  mbData14;
+    bool  mbData15;
+    short mnFlags;                      // +0x16
+    int   mnData18;
+    InputEvent(int nKey, int nFlags)
+    {
+        mnKey = nKey;
+        mnFlags = (short)nFlags;
+        mbData15 = false;
+        mbData14 = false;
+        mnData00 = 0;
+        mnData04 = 0;
+    }
+};
+}
+
+// @ 0x00b18960
+void __fastcall NotifyRemove(char* self) {
+  gMsgQueue.Remove(self + 0x68);
+  void* q = (self - 0xc) ? (self - 4) : 0;
+  MessageServer()->Reg11(q, 0x2168a93, 0xffffd8f1);
 }
 
 // @ 0x00b189c0

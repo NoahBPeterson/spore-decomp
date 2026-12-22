@@ -63,70 +63,6 @@ struct tBehaviorManager {
 
 namespace SP {
 
-// @ 0x00abf6f0
-void cInteractionAgent::ToggleDebugDisplayStatus()
-{
-    SetDebugDisplayStatus(!mbDisplayDebugInfo);
-}
-
-// @ 0x00abf710
-void cInteractionAgent::Shutdown()
-{
-    PopAllInteractions();
-    if (SP::BehaviorManager() != 0)
-        ((tBehaviorManager*)SP::BehaviorManager())->v3c(this);
-}
-
-// @ 0x00abf760
-cInteraction* cInteractionAgent::CallInteraction(const cInteraction* pInteraction, cInteractionTarget* pTarget, int nType)
-{
-    return ((tBehaviorManager*)SP::BehaviorManager())->v20(pInteraction, this, pTarget, nType);
-}
-
-// @ 0x00abf790
-cInteraction* cInteractionAgent::CallSubInteraction(const cInteraction* pInteraction, cInteractionTarget* pTarget, int nType)
-{
-    return ((tBehaviorManager*)SP::BehaviorManager())->v24(pInteraction, this, pTarget, nType);
-}
-
-// @ 0x00abf7c0
-void cInteractionAgent::JoinLiveInteraction(cInteraction* pInteraction)
-{
-    pInteraction->AddAgent(this);
-}
-
-// @ 0x00abf7e0
-unsigned int cInteractionAgent::GetActiveInteractionID() const
-{
-    cInteraction* pInteraction = GetActiveInteraction();
-    if (pInteraction != 0)
-        return pInteraction->GetInteractionID();
-    return 0;
-}
-
-// @ 0x00abf800
-unsigned int cInteractionAgent::GetPrimaryInteractionID() const
-{
-    cInteraction* pInteraction = GetPrimaryInteraction();
-    if (pInteraction != 0)
-        return pInteraction->GetInteractionID();
-    return 0;
-}
-
-// @ 0x00abf820
-bool cInteractionAgent::IsInteracting() const
-{
-    return GetNumStackedInteractions() > 0;
-}
-
-// @ 0x00abf850
-bool cInteractionAgent::SetEngaged(bool bEngaged)
-{
-    bool bOld = mbEngaged;
-    mbEngaged = bEngaged;
-    return bOld;
-}
-
 // @ 0x00abf860
 int cInteractionAgent::GetNumStackedInteractions() const
 {
@@ -150,26 +86,6 @@ struct tInteractionDequeReverseIterator : tInteractionDequeIterator {
         return *this;
     }
 };
-
-// @ 0x00abf890
-cInteraction* cInteractionAgent::GetPrimaryInteraction() const
-{
-    EA::AutoRefCount<cInteraction>* pBegin = mDebugInteractionDeque.mItBegin.mpCurrent;
-    tInteractionDequeReverseIterator it;
-    it.mpCurrent = mDebugInteractionDeque.mItEnd.mpCurrent;
-    it.mpBegin = mDebugInteractionDeque.mItEnd.mpBegin;
-    it.mpEnd = mDebugInteractionDeque.mItEnd.mpEnd;
-    it.mpCurrentArrayPtr = mDebugInteractionDeque.mItEnd.mpCurrentArrayPtr;
-    for (; it.mpCurrent != pBegin; --it)
-    {
-        tInteractionDequeReverseIterator tmp = it;
-        --tmp;
-        cInteraction* pInteraction = *tmp.mpCurrent;
-        if (pInteraction->mInteractionDependency == 0)
-            return pInteraction;
-    }
-    return 0;
-}
 
 }  // namespace SP
 
@@ -2149,7 +2065,6 @@ void* B90::Destroy(uint flags)
         operator_delete__(s);
     return s;
 }
-
 
 struct InsertElem0C {
     float x, y;

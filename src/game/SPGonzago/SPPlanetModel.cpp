@@ -4901,6 +4901,22 @@ struct RandomLCG_s00b7e560 {
   double __thiscall Uniform();   // 0x009360d0
 };
 extern RandomLCG_s00b7e560 gMathRandom_s00b7e560;   // 0x01601760
+
+// Declarations the functions below use (from _at_00b7daf0_b.cpp).
+struct cPlanetModel_s00c1_7de0 : cPlanetModel {
+  float __thiscall GetLookAtRange();
+};
+
+// @ 0x00b7e500
+float __thiscall cPlanetModel_s00c1_7de0::GetLookAtRange() {
+  float r;
+  if (mpISphere != 0 && mpISphere->GetMap() != 0)
+    r = mpISphere->GetMap()->mRadius;
+  else
+    r = 500.0f;
+  return r + r;
+}
+
 // @ 0x00b7e560
 void RandomDirection3(RwVector3* out)
 {

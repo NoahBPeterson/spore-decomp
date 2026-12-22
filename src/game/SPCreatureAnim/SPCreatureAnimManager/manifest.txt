@@ -156,3 +156,7 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a04630@@YAXPAUcAnimatingCreature_s00a0_3da0@@EE@Z  00a04630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?UpdateQuery@anim_qb@@QAEXIM@Z  00a01cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a08540@@YG_NPAUIStream@@@Z  00a08540  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?ClearPendingGoal@QueuedBlender@@QAEXXZ  00a008b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?ClearQueued@QueuedBlender_s00a0_0980@@QAEXXZ  00a00980  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a009e0@@YAIPAUQueuedBlender_s00a0_0980@@@Z  00a009e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a01050@QueuedBlender_s00a0_0980@@QAEXI@Z  00a01050  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

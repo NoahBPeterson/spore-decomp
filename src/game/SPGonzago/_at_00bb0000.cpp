@@ -1993,8 +1993,6 @@ namespace n00bb2a50 {
 // Callees outside this slice are declared by address.
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc: the cString_s00bb2a50/string16 temps have no EH frame).
 
-
-
 namespace eastl {
 
 // eastl::basic_string<wchar_t> (16 bytes: begin, end, capacity, allocator)
@@ -2082,7 +2080,6 @@ struct ResourceKey
     ResourceKey() : instanceID(0), typeID(0), groupID(0) {}
     ResourceKey(uint32_t i, uint32_t t, uint32_t g) : instanceID(i), typeID(t), groupID(g) {}
 };
-
 
 namespace SP {
 void __cdecl SetCachingType(int type, void* obj);   // 0x006ac040
@@ -2973,7 +2970,6 @@ void SP::cStarManager::ActivatePlanetRecordsForQuery(cSPGameDataUFO_s00bb4100* p
     FUN_00bb4100(pUFO, param3, 0);
 }
 
-
 }  // namespace n00bb4100
 #undef F
 #undef P
@@ -2985,7 +2981,6 @@ namespace n00bb4ba0 {
 // SP::cStarManager: flush/save step. Refreshes the player's UFO record, then writes a log record
 // (id, name, text, two timestamps) and the manager's own var-list through a serializer.
 // Flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-
 
 // ---- globals and callees at fixed addresses ---------------------------------------------------
 extern "C" char g_1667bac[];      // 0x01667bac  eastl gEmptyString16
@@ -3444,7 +3439,6 @@ public:
     void FindStarItem(int arg);                                                         // 0x00bb5b50 (ret 4)
     void UpdateItem(void* h, void* arg);                                                // 0x00badd10 (ret 8)
 };
-
 
 // ---------------------------------------------------------------------------------------------
 // Star item helpers (00bb5640..00bb5b70).
@@ -4325,7 +4319,6 @@ void __fastcall FUN_00bb6390(cStarManager* self)
     }
     ((TeardownGlobal*)FUN_00f48a80())->Method1c(0);
 }
-
 
 }  // namespace n00bb5d80_b
 #undef F
@@ -5929,27 +5922,6 @@ bool cPlanetRecord_s00bb9950::HasPlanetObjectFlag_10()
     return false;
 }
 
-// @ 0x00bb9d90
-bool cPlanetRecord_s00bb9950::HasPlanetObjectFlag_09Tech2()
-{
-    bool found = false;
-    int count = (int)((char*)mPlanetObjects.mpEnd - (char*)mPlanetObjects.mpBegin)
-              / (int)sizeof(PlanetObjectData);
-    int i = 0;
-    if (i < count) {
-        _ReadWriteBarrier();
-        uint8_t* pFlags = &((PlanetObjectData*)mPlanetObjects.mpBegin)->mFlags;
-        do {
-            if ((*pFlags & 9) != 0 && *(pFlags - (offsetof(PlanetObjectData, mFlags) - offsetof(PlanetObjectData, mArtifactType))) == 2) {
-                found = true;
-                break;
-            }
-            pFlags += sizeof(PlanetObjectData);
-        } while (++i < count);
-    }
-    return found;
-}
-
 // @ 0x00bb9de0
 String16* cStarRecord::EnsureName()
 {
@@ -5989,22 +5961,6 @@ inline bool GetScriptProperty(const TsPropRef& list, uint32_t hash, uint32_t& va
         return true;
     }
     return false;
-}
-
-// @ 0x00bb9e00
-uint32_t StarRecord_GetTerrainScript(uint32_t key)
-{
-    uint32_t script;
-    TsPropRef list;
-    IPropertyManager* const pm = (IPropertyManager*)SP_PropertyManager();
-    list.Reset();
-    if (pm->GetProperty(key, 0xe38475d9, &list.mpObject)) {
-        const uint32_t hash = FNV1_String16(L"terrainScript", 0x811c9dc5, 1);
-        TsPropValue* prop;
-        if (list.mpObject && list.mpObject->GetValue(hash, &prop) && prop->mType == 0xa)
-            script = *prop->GetUInt();
-    }
-    return script;
 }
 
 // @ 0x00bb9eb0
@@ -6048,42 +6004,6 @@ int cStarRecord::HasMonolith()
             return 1;
     }
     return 0;
-}
-
-// @ 0x00bb9ff0
-bool cPlanetRecord_s00bb9950::ProtectFromBio()
-{
-    if ((mFlags & 0xc000) != 0)
-        return (mFlags >> 14) & 1;
-    IPropertyManager* pm = (IPropertyManager*)SP_PropertyManager();
-    void* holder = 0;
-    pm->GetProperty(*(uint32_t*)0x1689fe0, 0x30608f0b, &holder);
-    if (holder == 0) {
-        mFlags |= 0x4000;
-    } else {
-        if (HasPlanetObjectFlag_10()) {
-            float v = 0.0f;
-            ((void(__cdecl*)(void*, uint32_t, float*))0x40cf10)(holder, 0x5b07982u, &v);
-            double r = gRandom.NextF();
-            if (!((double)v <= r))
-                mFlags |= 0x8000;
-        } else {
-            void* other = ((void*(__thiscall*)(cPlanetRecord_s00bb9950*))0xb8de30)(this);
-            if (*(int32_t*)((char*)other + 0x4c) != 5 && mTechLevel == 1) {
-                void* nm = SP_NounManager();
-                void* sphere = ((void*(__thiscall*)(void*))0xf67d90)(nm);
-                if (((bool(__thiscall*)(void*, uint32_t))0xc772c0)(sphere, 0x4ac800c)) {
-                    float v = 0.0f;
-                    ((void(__cdecl*)(void*, uint32_t, float*))0x40cf10)(holder, 0x5b0797fu, &v);
-                    double r = gRandom.NextF();
-                    if (!((double)v <= r))
-                        mFlags |= 0x8000;
-                }
-            }
-        }
-        ((void(__thiscall*)(void*))(*(uint32_t**)holder)[1])(holder);
-    }
-    return (mFlags >> 14) & 1;
 }
 
 // @ 0x00bba100
@@ -8798,7 +8718,6 @@ void FUN_00bbea40(HeapRef_00bbea40* first, int topPosition, int heapSize, int po
     }
     PromoteHeap_00bbea40(first, topPosition, position, value, compare);
 }
-
 
 // @ 0x00bbeb20
 void FUN_00bbeb20(RefObj** a, RefObj** end, bool (*cmp)(void*, void*))

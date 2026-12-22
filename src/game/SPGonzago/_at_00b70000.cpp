@@ -2522,29 +2522,6 @@ inline void ClipEdge(HullVertex* a, HullVertex* b, eastl::vector_s00b7_8880<Vect
             AddPlanetEdgePoint(b, a, points, transform);
     }
 }
-// ---- items of slice s00b78880 end
-
-// @ 0x00b707a0
-bool __thiscall MissionMgr::HintClear(unsigned id)
-{
-    HashUIntARC& h = mStrategyMap;
-    HashIt it;
-    unsigned key = id;
-    void* node = ((HashFind*)&h)->find(&it, &key)->node;
-    if (node != h.mpBucket[h.mnBucketCount]) {
-        MissionStrategy* s = *(MissionStrategy**)((char*)node + 4);
-        if (s) {
-            s->Step();
-            TutorialMission* t = (TutorialMission*)s->Cast(0xd4066db3);
-            if (t) {
-                void* next = t->GetNextMission();
-                if (next) AddTutorialMission((unsigned)next);
-            }
-            this->g28(0);
-        }
-    }
-    return false;
-}
 
 // @ 0x00b70820
 void* __fastcall FUN_00b70820(MotiveObject* self)
@@ -3432,8 +3409,6 @@ void FUN_00b732a0(V3_b732a0* first, V3_b732a0* last, bool (*compare)(const V3_b7
     }
 }
 
-
-
 // @ 0x00b73350
 void FUN_00b73350(Op** first, Op** last, float x, float y, float z)
 {
@@ -4286,7 +4261,6 @@ void __cdecl FUN_00b74d60(Node_00b74d60** first, int topPosition, int heapSize, 
     PromoteHeap_00b74d60(first, topPosition, position, value, compare);
 }
 
-
 // @ 0x00b74e90
 struct ObstacleRec { char mPad00[0x5c]; int mId; };               // +0x5c
 struct ObstacleNode {                     // node of ObstacleMgr::mIdTable
@@ -4945,7 +4919,6 @@ V3_b75f70* __cdecl FUN_00b75f70(V3_b75f70* first, V3_b75f70* last, V3_b75f70 piv
         IterSwap_b75f70(first, last);
     }
 }
-
 
 // @ 0x00b76020
 void __cdecl FUN_00b76020(void** base, void** cur, void** end, cSPVector3 p)

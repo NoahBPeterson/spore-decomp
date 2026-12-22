@@ -1647,3 +1647,312 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         return;
     }
 }
+
+// Declarations the functions below use (from _at_01020000.cpp).
+extern char g_013ef094[];
+
+struct Triple { uint a, b, c; };
+
+class cPoolRefCount_s0102_f0d0 {                 // subobject at +0x004
+public:
+    cPoolRefCount_s0102_f0d0() : mpVtbl(g_013ef094), mRefs(0) {}
+
+    void*   mpVtbl;                                 // +0x000
+    int32_t mRefs;                                  // +0x004
+};
+
+class cSlotPool_s0102_f0d0 {
+public:
+    cSlotPool_s0102_f0d0();                         // 0x0102f710
+    bool Take(Triple* out);                         // 0x0102f660
+    void Reset();                                   // 0x0102f220
+    bool f0102f0d0(int* pUnused, int* record);      // 0x0102f0d0
+    void f0102f340();                               // 0x0102f340
+    void f0102f4a0();                               // 0x0102f4a0
+    bool f0102f5a0(int arg);                        // 0x0102f5a0
+
+    void*   mpVtbl;                                 // +0x000
+    cPoolRefCount_s0102_f0d0 mRef;                  // +0x004
+    int32_t mHandler;                               // +0x00c
+    int32_t mHandlerArgs[4];                        // +0x010
+    int32_t mSlotMask;                              // +0x020
+    Triple  mEntries[0x15];                         // +0x024
+    int32_t mTaken5[3];                             // +0x120
+    Triple  mSlots[3];                              // +0x12c
+    int32_t mTaken[3];                              // +0x150
+    int32_t mCacheMask;                             // +0x15c
+    int32_t mNext5;                                 // +0x160
+    int32_t mNext;                                  // +0x164
+};
+
+// @ 0x0102f0d0
+bool cSlotPool_s0102_f0d0::f0102f0d0(int* pUnused, int* record)
+{
+    (void)pUnused;
+    int keyA = record[2];
+    int keyC = record[4];
+    int keyB = record[6];
+
+    if (keyB == (int)0x476a98c7) {
+        for (int i = 0; i < 3; ++i) {
+            if (((uint)mCacheMask & (1u << i)) && (int)mSlots[i].a == keyA && (int)mSlots[i].b == keyB &&
+                (int)mSlots[i].c == keyC)
+                mTaken[i] = 0;
+        }
+        return true;
+    }
+
+    for (int slot = 0; slot < 3; ++slot) {
+        if ((uint)mSlotMask & (1u << slot)) {
+            uint b = 1;
+            for (int idx = 0; idx < 7; ++idx) {
+                if (b & (uint)mTaken5[slot]) {
+                    Triple* e = &mEntries[slot * 7 + idx];
+                    if ((int)e->a == keyA && (int)e->b == keyB && (int)e->c == keyC)
+                        mTaken5[slot] = ~(int)b & mTaken5[slot];
+                }
+                b = (b << 1) | (b >> 31);
+            }
+        }
+    }
+    return true;
+}
+
+// Declarations the functions below use (from _at_01020000.cpp).
+namespace EA {
+namespace Messaging {
+class IHandler;
+}}
+
+namespace EA {
+namespace Messaging {
+class Server;
+}}
+
+namespace EA {
+namespace Messaging {
+bool RemoveHandler(EA::Messaging::Server*, EA::Messaging::IHandler*, unsigned int const*, unsigned int, int);
+}}
+
+extern char g_014996a8[];
+
+extern char g_014996a4[];
+
+extern char g_013eb394[];
+
+extern "C" void* ObjectTemplateDB_0067cb40() throw(...);
+
+struct VtableProto {
+virtual void p00();
+virtual void p04();
+virtual void p08();
+virtual void p0c();
+virtual void p10();
+virtual void p14();
+virtual void p18();
+virtual void p1c();
+virtual void p20();
+virtual void p24();
+virtual void p28();
+virtual void p2c();
+virtual void p30();
+virtual void p34();
+virtual void p38();
+virtual void p3c();
+virtual void p40();
+virtual void p44();
+virtual void p48();
+virtual void p4c();
+virtual void p50();
+virtual void p54();
+virtual void p58(void* v, int z);
+};
+
+struct VtableCfg2 {
+virtual void d00();
+virtual void d04();
+virtual void d08();
+virtual void d0c();
+virtual void d10();
+virtual void d14();
+virtual void d18();
+virtual void d1c();
+virtual void d20();
+virtual void d24();
+virtual void d28();
+virtual void d2c();
+virtual void d30();
+virtual void d34();
+virtual void d38();
+virtual void d3c();
+    virtual void d40(uint id);
+};
+
+void*          ConfigManager();
+
+// @ 0x0102f220
+void cSlotPool_s0102_f0d0::Reset()
+{
+    mpVtbl = g_014996a8;
+    mRef.mpVtbl = g_014996a4;
+    int slot = 0;
+    Triple* cache = mSlots;
+    Triple* entry = mEntries;
+    while (slot < 3) {
+        if ((uint)mSlotMask & (1u << slot)) {
+            Triple* p = entry;
+            for (int i = 7; i != 0; --i) {
+                ((VtableProto*)ObjectTemplateDB_0067cb40())->p58(p, 0);
+                ++p;
+            }
+        }
+        if ((uint)mCacheMask & (1u << slot))
+            ((VtableProto*)ObjectTemplateDB_0067cb40())->p58(cache, 0);
+        ++cache;
+        ++slot;
+        entry += 7;
+    }
+    ((VtableCfg2*)ConfigManager())->d40(0x12375893);
+    int h = mHandler;
+    if (h != 0) {
+        mHandler = 0;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mHandlerArgs[0], (unsigned int const*)mHandlerArgs[1],
+                                   mHandlerArgs[2], mHandlerArgs[3]);
+    }
+    mRef.mpVtbl = g_013ef094;
+    mpVtbl = g_013eb394;
+}
+
+// Declarations the functions below use (from _at_01020000.cpp).
+extern int g_ProtoKeys[7];
+
+struct Vec3_s00bf_4170 { float mX, mY, mZ; };
+
+void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue);
+
+// @ 0x0102f5a0
+bool cSlotPool_s0102_f0d0::f0102f5a0(int arg)
+{
+    (void)arg;
+    bool found = false;
+    int slot = mNext5;
+    for (int i = 0; i < 3; ++i) {
+        if (mTaken5[slot] == 0) {
+            found = true;
+            break;
+        }
+        slot = (slot + 1) % 3;
+    }
+    Triple* e = &mEntries[slot * 7];
+    for (int j = 0; j < 0x1c; j += 4) {
+        SetModelTypeKey(nullptr, 0, (int*)&g_ProtoKeys[j / 4], (const Vec3_s00bf_4170*)e);
+        ++e;
+    }
+    mSlotMask &= ~(1 << slot);
+    int cur = mSlotMask;
+    if (slot == mNext5)
+        mNext5 = (mNext5 + 1) % 3;
+    while (cur != 7) {
+        f0102f340();
+        cur = mSlotMask;
+    }
+    int curB = mCacheMask;
+    while (curB != 7) {
+        f0102f4a0();
+        curB = mCacheMask;
+    }
+    return found;
+}
+
+// @ 0x0102f660
+bool cSlotPool_s0102_f0d0::Take(Triple* out)
+{
+    bool found = false;
+    int slot = mNext;
+    for (int i = 0; i < 3; ++i) {
+        if (mTaken[slot] == 0) {
+            found = true;
+            break;
+        }
+        slot = (slot + 1) % 3;
+    }
+    *out = mSlots[slot];
+    int next = mNext;
+    mCacheMask &= ~(1 << slot);
+    if (slot == next)
+        mNext = (next + 1) % 3;
+    int cur = mSlotMask;
+    while (cur != 7) {
+        f0102f340();
+        cur = mSlotMask;
+    }
+    int curB = mCacheMask;
+    while (curB != 7) {
+        f0102f4a0();
+        curB = mCacheMask;
+    }
+    return found;
+}
+
+// Declarations the functions below use (from _at_01020000.cpp).
+// Message IDs the slot pool listens for (passed with count 1 when it registers as a message handler).
+extern const uint32_t kSlotPoolMessageIds[1] = { 0x0695e243 };
+
+struct VtableMsg {
+virtual void m00();
+virtual void m04();
+virtual void m08();
+virtual void m0c();
+virtual void m10();
+virtual void m14();
+virtual void m18();
+virtual void m1c();
+virtual void m20();
+virtual void m24(void* handler, uint id);
+};
+
+// @ 0x0102f710
+cSlotPool_s0102_f0d0::cSlotPool_s0102_f0d0()
+{
+    mpVtbl = g_014996a8;
+    mRef.mpVtbl = g_014996a4;
+    mHandler = 0;
+    mHandlerArgs[0] = 0;
+    mHandlerArgs[1] = 0;
+    mHandlerArgs[2] = 0;
+    mHandlerArgs[3] = 0;
+    Triple* p = mEntries;
+    for (int i = 0x14; i >= 0; --i) {
+        p->a = 0;
+        p->b = 0;
+        p->c = 0;
+        ++p;
+    }
+    for (int i = 0; i < 3; ++i) {
+        mSlots[i].a = 0;
+        mSlots[i].b = 0;
+        mSlots[i].c = 0;
+    }
+    mSlotMask = 0;
+    mNext5 = 0;
+    mCacheMask = 0;
+    mNext = 0;
+    void* server = SP::MessageServer();
+    mHandler = (int)server;
+    mHandlerArgs[0] = (int)this;
+    mHandlerArgs[1] = (int)kSlotPoolMessageIds;
+    mHandlerArgs[2] = 1;
+    mHandlerArgs[3] = 0;
+    if (server != 0)
+        ((VtableMsg*)server)->m24(this, 0x695e243);
+    int cur = mSlotMask;
+    while (cur != 7) {
+        f0102f340();
+        cur = mSlotMask;
+    }
+    int curB = mCacheMask;
+    while (curB != 7) {
+        f0102f4a0();
+        curB = mCacheMask;
+    }
+}

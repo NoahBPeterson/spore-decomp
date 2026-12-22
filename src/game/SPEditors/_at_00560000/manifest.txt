@@ -46,17 +46,8 @@
 ../src/game/SPEditors/_at_00560000.cpp  ??0RBTreeFloatStub@@QAE@ABU0@@Z  00568320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?FUN_00568680@@YAPAURangeRecord40@@PAU1@00@Z  00568680  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?FUN_00568840@@YAPAUElem10_568840@@PAU1@0PB_J@Z  00568840  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ??C?$rbtree_iterator@UMapValueU@m46@@PBU12@@eastl@m46@@QBEPAUMapValueU@2@XZ  00564f50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ?Init@HandlerFunctor_00564f70@@QAEXI@Z  00564f70  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ?RegisterX@CallbackRegistry_00564f90@@QAEXI@Z  00564f90  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ?RegisterX@CallbackRegistry_00564fb0@@QAEXI@Z  00564fb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ?FUN_005650b0@D_005650b0@l5650b0@@QAEXHHHH@Z  005650b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ?FUN_00565210@D_00565210@l565210@@QAEXHMMH@Z  00565210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?AddFirst@ConstraintList@FunctionalMatch@SP@m46@@QAEXIPBUConstraint_s005646b0@234@I@Z  00565500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?AddFirst@ConstraintList@FunctionalMatch@SP@m46@@QAEXIUConstraintCursor@234@I@Z  00565560  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?Set@ConstraintList@FunctionalMatch@SP@m46@@QAEXIPBUConstraint_s005646b0@234@I@Z  005655f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ?Set@ConstraintList@FunctionalMatch@SP@m46@@QAEXIUConstraintCursor@234@I@Z  00565660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ??0Elem28@m57@@QAE@ABU01@@Z  00565920  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ?FindRange@UIntRangeMap@m57@@QAE?AU?$pair@U?$rbtree_iterator@UMapValueU@m57@@PBU12@@eastl@m57@@U123@@eastl@2@II@Z  005659e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00560000.cpp  ?FindRange@FloatRangeMap@m57@@QAE?AU?$pair@U?$rbtree_iterator@UMapValueF@m57@@PBU12@@eastl@m57@@U123@@eastl@2@MM@Z  00565a30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00560000.cpp  ??4?$insert_iterator@UUIntVectorSet@m57@@@eastl@m57@@QAEAAV012@ABI@Z  00565a80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

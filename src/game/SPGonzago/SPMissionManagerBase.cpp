@@ -12,6 +12,8 @@
 #include "SP/MissionMgr.h"
 #include <math.h>
 #include <xmmintrin.h>
+#include <intrin.h>
+#include <emmintrin.h>
 using SP::cVarListSerializer;
 #include "eastl/map.h"
 #include "SP/GonzagoSystems.h"
@@ -1021,6 +1023,30 @@ IRefLite* __thiscall MissionMgr::AddTutorialMission(unsigned key)
     }
     this->g28(0);
     return noun;
+}
+
+// ---- items of slice s00b78880 end
+
+// @ 0x00b707a0
+bool __thiscall MissionMgr::HintClear(unsigned id)
+{
+    HashUIntARC& h = mStrategyMap;
+    HashIt it;
+    unsigned key = id;
+    void* node = ((HashFind*)&h)->find(&it, &key)->node;
+    if (node != h.mpBucket[h.mnBucketCount]) {
+        MissionStrategy* s = *(MissionStrategy**)((char*)node + 4);
+        if (s) {
+            s->Step();
+            TutorialMission* t = (TutorialMission*)s->Cast(0xd4066db3);
+            if (t) {
+                void* next = t->GetNextMission();
+                if (next) AddTutorialMission((unsigned)next);
+            }
+            this->g28(0);
+        }
+    }
+    return false;
 }
 
 // @ 0x01321080

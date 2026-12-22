@@ -69,18 +69,9 @@ float __thiscall cPlanetModel::F7E430(void* p, char clamp) {
   return 0.0f;
 }
 
-// @ 0x00b7e500
 struct cPlanetModel_s00c1_7de0 : cPlanetModel {
   float __thiscall GetLookAtRange();
 };
-float __thiscall cPlanetModel_s00c1_7de0::GetLookAtRange() {
-  float r;
-  if (mpISphere != 0 && mpISphere->GetMap() != 0)
-    r = mpISphere->GetMap()->mRadius;
-  else
-    r = 500.0f;
-  return r + r;
-}
 
 // @ 0x00b7e360
 void __thiscall cPlanetModel::Attach(void* arg) {
@@ -146,7 +137,6 @@ float __thiscall cPlanetModel::GetScale() {
 uint16_t FUN_00b7e680(float v);
 
 // @ 0x00b7e220  (cube-map face/tile walker)
-
 
 struct ListHead {
   ListNode* next;      // +0x00

@@ -18,3 +18,4 @@
 ../src/game/SPGonzago/SPMissionManagerBase.cpp  ?Write@MissionMgr@@QAEXPAVcIObjectDatabaseOStream@SP@@@Z  00b6f570  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManagerBase.cpp  ??$WriteContents@U?$Map@$$BY02IU?$Object@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$HashTable@U?$Pair@$$BY02IU?$Record@$03@ContainerWriter@@@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$HashTable@U?$Pair@$$BY02IU?$Record@$03@ContainerWriter@@@ContainerWriter@@@0@@Z  00b70410  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManagerBase.cpp  _FUN_00b6fd80  00b6fd80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPMissionManagerBase.cpp  ?HintClear@MissionMgr@@QAE_NI@Z  00b707a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

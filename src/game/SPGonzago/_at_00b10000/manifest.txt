@@ -10,7 +10,6 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ?WaterClearance@@YA_NPAUcBounds@@PAM@Z  00b181d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 ../src/game/SPGonzago/_at_00b10000.cpp  ?BoundsQuery@@YA_NPAUcBounds@@PAX@Z  00b182f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 ../src/game/SPGonzago/_at_00b10000.cpp  ?ScalarDeletingDtor@cGameData@SP@@QAEPAV12@E@Z  00b186b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-../src/game/SPGonzago/_at_00b10000.cpp  ?NotifyRemove@@YIXPAD@Z  00b18960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 ../src/game/SPGonzago/_at_00b10000.cpp  ?NotifyDirty@cGameData@SP@@QAEX_N@Z  00b189a0  /O2 /MD /Gy /EHsc /TP /arch:SSE
 ../src/game/SPGonzago/_at_00b10000.cpp  ?CheckSpaceGame@@YG_NH@Z  00b18d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 ../src/game/SPGonzago/_at_00b10000.cpp  ?SendMessage7@@YGXH@Z  00b18d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

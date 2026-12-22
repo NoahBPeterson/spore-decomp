@@ -43,3 +43,4 @@
 ../src/game/SPAudio/SPAudioSystem.cpp  ?DoCommand@cSystemTuning@SP@@QAE_NPAUAudioCommand@2@@Z  00a43300  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?AllocNode@EastlNodeAlloc@SP@@QAEPAXPAX@Z  00a43740  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?CopyNode30@EastlNodeAlloc@SP@@QAEPAXPAX@Z  00a43790  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?ReadPolyphonyCounters@cSystemTuning@SP@@QAEXXZ  00a42cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

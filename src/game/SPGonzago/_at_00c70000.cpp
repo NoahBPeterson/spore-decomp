@@ -540,93 +540,7 @@ void PlanetCls::FUN_00c73ff0()
     }
 }
 
-// @ 0x00c74210
-void PlanetCls::FUN_00c74210(void* key)
-{
-    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    EaMap* m = &node->mMaps[2];
-    if (!FUN_00c741a0(key))
-        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
-    *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
-}
-
-// @ 0x00c74280
-void PlanetCls::FUN_00c74280()
-{
-    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    EaMap* m = &node->mMaps[2];
-
-    void* vec = FUN_00b21340(SP::NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
-                             (void*)0x00ae72d0, (void*)0x00b1e500, (void*)0x018c6de8);
-    int n = (*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) / 4;
-    for (int i = 0; i < n; ++i) {
-        unsigned char* d = (unsigned char*)(*(int*)((char*)vec + 4) + i * 4);
-        ArtifactResObj* obj = (ArtifactResObj*)(d + 0x34);
-        void* key = obj->GetKey(0);
-        void* r = eastl_lower_bound_00ba2e50(m->begin, m->end, key, m->mCmp14);
-        if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
-            r = m->end;
-        if (r == m->end)
-            ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(obj->GetKey(2), 2)))->Notify();
-        *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)(obj->GetKey(0))) = 1;
-    }
-}
-
-// @ 0x00c74470
-void PlanetCls::FUN_00c74470(void* key)
-{
-    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    EaMap* m = &node->mMaps[3];
-    if (!FUN_00c74400(key))
-        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
-    *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
-}
-
 struct Planet_s00cf_4660 : PlanetCls { bool Known(unsigned* key); };
-// @ 0x00c744e0
-bool Planet_s00cf_4660::Known(unsigned* key)
-{    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    EaMap* __restrict m = &node->mMaps[4];
-    struct Pair {
-        char* first;
-        char* second;
-        Pair(char* f, char* s_) : first(f), second(s_) {}
-    };
-    struct Helper {
-        static Pair equal_range(EaMap* __restrict map, unsigned* keyPtr) {
-            char* it = (char*)LowerBoundId(map->begin, map->end, keyPtr, map->mCmp14);
-            if (it == (char*)map->end || *keyPtr < *(unsigned*)it)
-                return Pair(it, it);
-            return Pair(it, it + 8);
-        }
-    };
-    Pair pairIts = Helper::equal_range(m, key);
-    char* cur = (pairIts.first != pairIts.second) ? pairIts.first : (char*)m->end;
-    if (cur != (char*)m->end)
-        return *(bool*)(cur + 4);
-    return 0;}
-
-// @ 0x00c74650
-void PlanetCls::FUN_00c74650()
-{
-    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    node->mFlagA2 = 1;
-}
 
 // @ 0x00c74880
 void SpatialDerived::FUN_00c74880(int a, float* b)
@@ -1059,7 +973,6 @@ void QuickSortImpl_c7d940(Ref_c7d940* first, Ref_c7d940* last, int kRecursionCou
     if (kRecursionCount == 0)
         PartialSort_c7d940(first, last, last, compare);
 }
-
 
 // @ 0x00c7da70
 bool cTargetList::HasKey(void* obj)

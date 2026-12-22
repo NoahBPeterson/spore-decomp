@@ -215,26 +215,6 @@ SP::MutexLock::~MutexLock()
     mMutex->Unlock();
 }
 
-// @ 0x0069b650
-void SegmentClosestPoint2D(Vec2f_s0069b650* out, const Vec2f_s0069b650* p, const Vec2f_s0069b650* a, const Vec2f_s0069b650* b)
-{
-    Vec2f_s0069b650 d = *b - *a;
-    float len = d.Length();
-    Vec2f_s0069b650 r = *a;
-    if (len > 1e-6f) {
-        Vec2f_s0069b650 n = d * (1.0f / len);
-        float proj = Dot(*p - *a, n);
-        if (0.0f <= proj) {
-            if (len < proj) {
-                *out = *b;
-                return;
-            }
-            r = Vec2f_s0069b650(a->x + n.x * proj, a->y + n.y * proj);
-        }
-    }
-    *out = r;
-}
-
 // @ 0x0069b910
 extern "C" bool FUN_0069b910(const float* boxA, const Shape* shA, const float* boxB, const Shape* shB)
 {
