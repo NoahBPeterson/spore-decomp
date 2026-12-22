@@ -1,1 +1,0 @@
-00c53bc0  1110 (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-) PickFetchItem: all reward types modeled; the 1360-byte layout with the animal/plant key loops and the empty-key tail check does not reproduce byte-for-byte (1360 vs 1367 bytes).
