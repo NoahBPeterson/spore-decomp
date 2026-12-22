@@ -549,38 +549,39 @@ void* canvas_makebindsym(t_symbol* out, void* a2, const char* name)
 }
 
 // @ 0x00a4a870
-void canvas_reflecttitle(t_glist* g)
+// canvas_getenv, inline: the environment of the nearest canvas that has one
+static __forceinline t_canvasenv* GetEnv(t_glist* x)
 {
-    char buf[500];
-    t_glist* c = g;
-    while (c->gl_env == 0)
-        c = c->gl_owner;
-    t_canvasenv* name = c->gl_env;
-    if (name->ce_argc == 0) {
-        buf[0] = 0;
-    } else {
-        int n = name->ce_argc;
-        strcpy_i(buf, g_014544bc);
+    while (!x->gl_env)
+        x = x->gl_owner;
+    return x->gl_env;
+}
+
+// canvas_getdir, inline: an environment starts with its directory
+static __forceinline t_symbol GetDir(t_glist* x)
+{
+    return *(const t_symbol*)GetEnv(x);
+}
+
+void canvas_reflecttitle(t_glist* x)
+{
+    char namebuf[1000];
+    t_canvasenv* env = GetEnv(x);
+    if (env->ce_argc) {
         int i;
-        for (i = 0; i < n; i++) {
-            if (strlen_i(buf) > 0x1ef)
+        strcpy(namebuf, " (");
+        for (i = 0; i < (int)env->ce_argc; i++) {
+            // an argument gets up to half the buffer
+            if (strlen(namebuf) > 1000 / 2 - 5)
                 break;
             if (i != 0)
-                strcat_i(buf, g_013ed024);
-            atom_string((const t_atom*)((char*)name->ce_argv + i * 0xc),
-                        buf + strlen_i(buf), 500);
+                strcat(namebuf, " ");
+            atom_string((const t_atom*)(env->ce_argv + i * 12), namebuf + strlen(namebuf), 1000 / 2);
         }
-        strcat_i(buf, g_0141c5ac);
-    }
-    t_glist* c2 = g;
-    while (c2->gl_env == 0)
-        c2 = c2->gl_owner;
-    t_canvasenv* nm = c2->gl_env;
-    unsigned titlech = (g->gl_flags & 4) ? 0x2a : 0x20;
-    sys_gui("wm title .x%lx {%s%c%s - %s}\n",
-             (unsigned)g->gl_name,
-             (char*)*(uint32_t*)nm,
-             titlech, buf, (char*)*(uint32_t*)((char*)nm + 4));
+        strcat(namebuf, ")");
+    } else
+        namebuf[0] = 0;
+    sys_gui("wm title .x%lx {%s%c%s - %s}\n", x, x->gl_name, (x->gl_flags & 4 ? '*' : ' '), namebuf, GetDir(x).mpName);
 }
 
 // @ 0x00a4a9a0
