@@ -370,7 +370,10 @@ virtual void v1c();
     virtual bool FindProperty(u32 id, Property** ppOut);  // +0x24
 };
 typedef eastl::pair<u32, void*> PairUR;                     // 8-byte vector_map entry
-struct VecMapU32 { u32* mpBegin; u32* mpEnd; u32* mpCap; }; // eastl::vector_map<u32,u32>
+struct VecMapU32 {                                           // eastl::vector_map<u32,u32>
+    u32* mpBegin; u32* mpEnd; u32* mpCap;
+    u32* Index(const u32& key);                                // 0x00564a10
+};
 struct RefMap : public eastl::vector_map<u32, void*> {
     void DestroyMembers();           // 0x00d4b4b0
 };
@@ -914,10 +917,10 @@ public:
 };
 }
 namespace SP {
-class cTribeFoodRaidEvent_s00d4_e4a0 {
+class cTribeFoodRaidEvent_s00d4_e4a0 : public cDramaEventInstanceData_s00d4_bc60 {
 public:
     void TriggerEvent();  // 0x00d4ee20 (SP::cTribeFoodRaidEvent::TriggerEvent)
-    void ShouldActivate();  // 0x00d4f0a0 (SP::cTribeFoodRaidEvent::ShouldActivate)
+    bool ShouldActivate();  // 0x00d4f0a0 (SP::cTribeFoodRaidEvent::ShouldActivate)
     void TickInactiveEvent(float dt);  // 0x00d4f260 (SP::cTribeFoodRaidEvent::TickInactiveEvent)
 };
 }
@@ -3353,9 +3356,77 @@ void __thiscall SP::cTribeFoodRaidEvent_s00d4_e4a0::TriggerEvent()
 {
 }
 
-// @ 0x00d4f0a0
-void __thiscall SP::cTribeFoodRaidEvent_s00d4_e4a0::ShouldActivate()
+// The slots of cTribe that the raid event calls.
+struct TribeSlots {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual float GetZoningRadius();                                  // +0x60
+    virtual void s64(); virtual void s68(); virtual void s6c();
+    virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c();
+    virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c();
+    virtual eastl::vector<EA::AutoRefCount<SP::cSPCreatureBase> >& GetCitizens();  // +0x90
+    virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0();
+    virtual int GetPopulation();                                      // +0xa4
+    u8            pad004[0x120 - 4];
+    cAvatarAnchor mSpatial;                                           // +0x120
+};
+static inline const float* GetFloatElements(const Property_s00d5_0380* p)
 {
+    if (p->m_type12 != 13 && p->m_type12 != 16)
+        return &kF_15d9c6c;
+    if (p->m_flags10 & 0x30)
+        return p->mpData;
+    return p->m_type12 ? (const float*)p : 0;
+}
+static inline float GetFloatPropertyOrZero(cPropertyList_s00d4_bc60* list, u32 id)
+{
+    Property_s00d5_0380* p;
+    if (list && list->FindProperty(id, (Property**)&p))
+        return *GetFloatElements(p);
+    return 0.0f;
+}
+static inline float GetFloatData(VecMapU32& data, u32 key)
+{
+    u32 bits = *data.Index(key);
+    return *(float*)&bits;
+}
+static inline void SetFloatData(VecMapU32& data, u32 key, float value)
+{
+    *data.Index(key) = *(u32*)&value;
+}
+// @ 0x00d4f0a0
+bool SP::cTribeFoodRaidEvent_s00d4_e4a0::ShouldActivate()
+{
+    TribeSlots* pTribe = (TribeSlots*)SP::NounManager()->GetPlayerTribe();
+    if (!pTribe || pTribe->GetPopulation() <= 0)
+        return false;
+
+    const Vec3* tribePosition = pTribe->mSpatial.GetPos();
+    float kZoningRadius2 = pTribe->GetZoningRadius();
+    kZoningRadius2 *= kZoningRadius2;
+    eastl::vector<EA::AutoRefCount<SP::cSPCreatureBase> >& citizens = pTribe->GetCitizens();
+    EA::AutoRefCount<SP::cSPCreatureBase>* it = citizens.begin();
+    EA::AutoRefCount<SP::cSPCreatureBase>* const itEnd = citizens.end();
+    for (; it != itEnd; ++it) {
+        SP::cSPCreatureBase* pCitizen = it->mpObject;
+        if (pCitizen->IsAdult() && !pCitizen->mbDead) {
+            const Vec3* position = ((cAvatarAnchor*)((u8*)pCitizen + 0xc0))->GetPos();
+            float dx = position->x - tribePosition->x;
+            float dy = position->y - tribePosition->y;
+            float dz = position->z - tribePosition->z;
+            if (dz * dz + dy * dy + dx * dx < kZoningRadius2) {
+                SetFloatData(mData44, 0, 0.0f);
+                return false;
+            }
+        }
+    }
+
+    const float timeAwayFromHome = GetFloatData(mData44, 0);
+    return timeAwayFromHome > GetFloatPropertyOrZero(mpPropList40, 0xf95fa1d1);
 }
 
 // @ 0x00d4f260
