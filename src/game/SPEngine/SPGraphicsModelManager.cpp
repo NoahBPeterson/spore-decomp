@@ -5101,42 +5101,36 @@ int FUN_00746cc0(int self, int key)
 }
 
 // @ 0x00746cf0
-struct PickQuery_00746cf0 {
-    int mZero[4];
-    void* mCallback;
-    uint8_t mKind;
-    uint8_t mFlag;
-};
-bool __fastcall FUN_00746cf0(void* self, int, float x, float y, void* viewer)
+bool SP::cModelManager::DebugPick(float x, float y, SP::cViewer* viewer)
 {
-    bool any = false;
-    int hit = 0;
-    float best = 0.0f;
-    float dist;
-    int vecA[3], vecB[3];
-    FUN_007c4510(viewer, 0, x, y, vecA, vecB);
-    PickQuery_00746cf0 query;
-    query.mZero[0] = query.mZero[1] = query.mZero[2] = query.mZero[3] = 0;
-    query.mKind = 4;
-    query.mFlag = any;
-    query.mCallback = (void*)FUN_00743b20;
-    char* n = *(char**)((char*)self + 0x14);
-    char* end = (char*)self + 0x10;
-    for (; n != end; n = (char*)RBTreeIncrement(n)) {
-        void* obj = *(void**)(n + 0x14);
-        if (*((char*)obj + 0x24) != 0) {
-            int r = (*(int(__thiscall**)(void*, void*, void*, float*, void*))
-                     (*(char**)obj + 0x28))(obj, vecA, vecB, &dist, &query);
-            if (r && dist > best) { best = dist; hit = r; }
-            any = true;
+    bool handled = false;
+    float tMax = 0.0f;
+    SP::cMWModel* hit = 0;
+    float t;
+    ::cSPVector3 p0, p1;
+    viewer->GetWorldLineFromScreenCoords(x, y, &p0, &p1);
+
+    SP::cMWPickInfo pickInfo(SP::cMWPickInfo::kLevelMeshTriangle, 0);
+    pickInfo.mFilter = reinterpret_cast<bool (*)(SP::cMWModel*)>(&Getb20);
+
+    for (eastl::rbtree_node_base* it = mIDToWorldMap.begin().mpNode; it != mIDToWorldMap.anchor(); it = NextNode(it)) {
+        SP::cModelWorld* world = static_cast<WorldMapNode*>(it)->mValue.second;
+        if (world->mDebugPick) {
+            SP::cMWModel* model = world->FindFirstModelAlongLine(p0, p1, &t, pickInfo);
+            if (model && t > tMax) {
+                tMax = t;
+                hit = model;
+            }
+            handled = true;
         }
     }
     if (hit) {
-        uint32_t* flags = (uint32_t*)(hit + 4);
-        if (!((*flags >> 6) & 1)) *flags |= 0x40;
-        else *flags &= ~0x40u;
+        if (!TestFlag(hit, SP::cMWModel::kFlagDebugShowDescription))
+            FlagWord(hit) |= 1 << SP::cMWModel::kFlagDebugShowDescription;
+        else
+            FlagWord(hit) &= ~(1 << SP::cMWModel::kFlagDebugShowDescription);
     }
-    return any != 0;
+    return handled;
 }
 
 // @ 0x00746de0

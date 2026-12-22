@@ -2,7 +2,6 @@
 007453d0  249 model-instance factory: allocation/ctor/property lookup paths approximated via stubs
 007457a0  -   deque insert/grow: DoInsertValue dispatch + reallocation path approximated
 00746610  77 cModelWorld::GetRuntimeModel approximated (matrix/arg passing)
-00746cf0 154 cModelManager::DebugPick approximated (pick protocol guessed)
 00746e50 222 load-entry constructor incomplete
 00747340 373 load-queue slot refresh approximated
 00747640  88 deque entry lookup approximated (helper arg list guessed)

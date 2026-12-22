@@ -138,3 +138,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?UpdatePickMesh@cModelWorld@SP@@UAE_NPAUcMWModel@2@PAUcSPBoundingBox@@@Z  007466e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?GetPickMeshTriPositions@cModelWorld@SP@@UAE_NPAUcMWModel@2@HPAUcSPVector3@@11@Z  007467f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SetWorldBounds@cModelWorld@SP@@UAEXABUcSPBoundingBox@@MM@Z  007469b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?DebugPick@cModelManager@SP@@UAE_NMMPAVcViewer@2@@Z  00746cf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
