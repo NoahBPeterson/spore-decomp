@@ -6908,24 +6908,36 @@ void CopyEltArrayAdd(SP::cEltArrayRef* src, SP::cEltArrayRef* dst, int dstIdx, i
     }
 }
 
-struct SectionDefault : SectionRecord {
-    // @ 0x0041f960 (inlined): the default cMDSection that resize passes to DoInsertValues.
-    SectionDefault()
+// A default cMDSection, which resize passes to DoInsertValues.
+struct SectionBufferRef {
+    void* mpObject;
+    SectionBufferRef() : mpObject(0) {}
+};
+struct SectionElements {
+    uint32_t mData, mNumElts; uint16_t mEltSize, mEltStride; void* mBuffer;
+    SectionElements() : mData(0), mNumElts(0), mEltSize(0), mEltStride(0), mBuffer(0) {}
+};
+template <typename T, int kCount> struct FixedList {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator;
+    T* mpPoolBegin;
+    int mPad;
+    char mBuffer[kCount * sizeof(T)];
+    FixedList()
     {
-        mData = 0;
-        mEltSize = 0;
-        mEltStride = 0;
-        uint32_t* fb = (uint32_t*)((char*)&mFormat + 0x18);
-        mFormat.mpBegin = fb;
-        mFormat.mpEnd = fb;
-        mFormat.mpCapacity = fb + 6;
-        mFormat.mRest[1] = (uint32_t)fb;
-        SP::cEltArrayRef* eb = (SP::cEltArrayRef*)((char*)&mEltIndices + 0x18);
-        mEltIndices.mpBegin = eb;
-        mEltIndices.mpEnd = eb;
-        mEltIndices.mpCapacity = eb + 3;
-        mEltIndices.mRest[1] = (uint32_t)eb;
+        mpPoolBegin = (T*)mBuffer;
+        mpBegin = mpEnd = (T*)mBuffer;
+        mpCapacity = mpBegin + kCount;
     }
+};
+struct SectionValue : SectionElements {
+    uint32_t mNumVertices;                       // +0x10
+    FixedList<uint32_t, 6> mFormat;              // +0x14
+    FixedList<SP::cEltArrayRef, 3> mEltIndices;  // +0x44
+    SectionValue() : mNumVertices(0) {}
+    ~SectionValue();   // 0x0041f940
 };
 
 // @ 0x0071f7e0
@@ -6933,12 +6945,11 @@ struct SectionDefault : SectionRecord {
 void SectionVec::resize(unsigned n)
 {
     if (n > (unsigned)size()) {
-        SectionDefault value;
-        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), (const SP::cMDSection&)value);
-    } else {
-        SP::cMDSection* first = mpBegin + n;
-        erase(first, mpEnd);
-    }
+        SectionValue value;
+        const unsigned count = n - (unsigned)(mpEnd - mpBegin);
+        DoInsertValues(mpEnd, count, (const SP::cMDSection&)value);
+    } else
+        erase(mpBegin + n, mpEnd);
 }
 
 namespace s0071f8f0 {
