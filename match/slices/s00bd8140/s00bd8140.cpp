@@ -725,7 +725,6 @@ static inline Vec3_s00bd_8750 Normalize_s00bd_8750(Vec3_s00bd_8750 v)
 struct Planet_s00bd_8750 {
     bool FindSurface(const Vec3_s00bd_8750& position, float distance, Vec3_s00bd_8750* pResult);   // 0x00b88f60
     Vec3_s00bd_8750 GetSurface();                                                    // 0x00b81720
-    Vec3_s00bd_8750 GetSurface(const Vec3_s00bd_8750& position);
 };
 
 // @ 0x00bd8750
