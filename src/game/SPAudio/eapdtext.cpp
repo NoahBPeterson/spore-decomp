@@ -291,7 +291,7 @@ struct t_gatom : t_text {
 };
 
 typedef void (*t_savefn)(t_gobj*, t_binbuf*);
-typedef void (*t_message_click_call)(t_message*, float, float, float, int, float);
+typedef void (*t_message_click_call)(t_message*, float, float, float, float, float);
 
 extern t_widgetbehavior text_widgetbehavior; // 0x01554364
 extern t_class* gpCanvasClass;               // 0x01675490
@@ -907,9 +907,8 @@ void gatom_key(t_gatom* x, float key)
 }
 
 // @ 0x00a502d0
-void gatom_click(t_gatom* x, float xpos, float ypos, float shift, int alt, float dbl)
+void gatom_click(t_gatom* x, float xpos, float ypos, float shift, float, float dbl)
 {
-    (void)alt;
     if (x->te_width == 1) {
         if (x->a_atom.a_type == A_FLOAT)
             gatom_float(x, (float)(x->a_atom.a_w.a_float == 0.0f));
@@ -1167,34 +1166,29 @@ int text_shouldvis(t_text* x, t_glist* glist)
 }
 
 // @ 0x00a50cc0
-int text_click(t_text* x, t_glist* glist, int xpos, int ypos, int shift, int alt, int dbl, int doit)
+int text_click(t_text* x, t_glist*, int xpos, int ypos, int shift, int alt, int, int doit)
 {
-    (void)glist;
-    (void)dbl;
-    unsigned type = x->te_type;
-    if (type == T_OBJECT) {
-        t_symbol tmp;
-        t_symbol* s = gensym(&tmp, g_145465c);
-        if (zgetfn(asPd(x), *s) == 0)
-            return 0;
-        if (doit != 0) {
-            pd_vmess(asPd(x), *s, g_1454bac, (double)xpos, (double)ypos, (double)shift, 0.0, (double)alt);
+    if (x->te_type == T_OBJECT) {
+        t_symbol clicksym;
+        gensym(&clicksym, g_145465c);
+        if (zgetfn(asPd(x), clicksym)) {
+            if (doit)
+                pd_vmess(asPd(x), clicksym, g_1454bac, (double)xpos, (double)ypos, (double)shift, 0.0, (double)alt);
             return 1;
-        }
-    }
-    else if (type == T_ATOM) {
-        if (doit != 0)
-            gatom_click((t_gatom*)x, (float)xpos, (float)ypos, (float)shift, 0, (float)alt);
-    }
-    else {
-        if (type != T_MESSAGE)
+        } else {
             return 0;
-        if (doit != 0) {
-            ((t_message_click_call)message_click)((t_message*)x, (float)xpos, (float)ypos, (float)shift, 0, (float)alt);
-            return 1;
         }
+    } else if (x->te_type == T_ATOM) {
+        if (doit)
+            gatom_click((t_gatom*)x, (float)xpos, (float)ypos, (float)shift, 0.0f, (float)alt);
+        return 1;
+    } else if (x->te_type == T_MESSAGE) {
+        if (doit)
+            ((t_message_click_call)message_click)((t_message*)x, (float)xpos, (float)ypos, (float)shift, 0.0f, (float)alt);
+        return 1;
+    } else {
+        return 0;
     }
-    return 1;
 }
 
 // @ 0x00a50e00
