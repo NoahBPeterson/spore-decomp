@@ -244,7 +244,7 @@ struct S16 {
     void* f8;
     void* fC;
     void* f10;
-    S16() { f0 = 0; f4 = 0; f8 = 0; fC = 0; f10 = 0; }
+    S16() { memset(this, 0, sizeof(*this)); }
 };
 struct SPString {
     char pad[0x14];
@@ -1965,30 +1965,41 @@ void __stdcall ReadVecU32(VU32* v, IRd12* s)
     }
 }
 
+// The text at +0x28 of a map entry (a localized string).
+struct EntryText {
+    char pad00[0x14];                       // +0x00
+    EntryText();                            // 0x006b5060
+    ~EntryText();                           // 0x006b5240
+    void Load(int tableId, int instanceId, int flags);   // 0x006b54b0
+};
+struct MapEntry {                           // 0x48 bytes
+    S16       mKey;                         // +0x00
+    S16       mOther;                       // +0x14
+    EntryText mText;                        // +0x28
+    int       mTableId;                     // +0x3c
+    int       mInstanceId;                  // +0x40
+    int       mValue;                       // +0x44
+    MapEntry() : mTableId(0), mInstanceId(0), mValue(0) {}
+};
+
 // @ 0x006812c0
 void MapC0b::LoadEntries(ContC* out, IRd12* s)
 {
     int count;
     s->Read(&count, 4);
     for (uint32_t i = 0; i < (uint32_t)count; ++i) {
-        S16 a;
-        S16 b;
-        SPString str;
-        str.mTableId = 0;
-        str.mInstanceId = 0;
-        str.mX = 0;
-        ReadKey(&a, s);
-        ReadKey(&b, s);
-        int v1;
-        ReadInt32(s, &v1, 1, 0);
-        int v2;
-        ReadInt32(s, &v2, 1, 0);
-        str.Load(v2, v1, 0);
-        str.mTableId = v2;
-        str.mInstanceId = v1;
-        ReadInt32(s, &str.mX, 1, 0);
-        out->AddEntry10e0(&a);
-        str.c_str();
+        MapEntry entry;
+        ReadKey(&entry.mKey, s);
+        ReadKey(&entry.mOther, s);
+        int instanceId;
+        ReadInt32(s, &instanceId, 1, 0);
+        int tableId;
+        ReadInt32(s, &tableId, 1, 0);
+        entry.mText.Load(tableId, instanceId, 0);
+        entry.mTableId = tableId;
+        entry.mInstanceId = instanceId;
+        ReadInt32(s, &entry.mValue, 1, 0);
+        out->AddEntry10e0(&entry);
     }
 }
 
