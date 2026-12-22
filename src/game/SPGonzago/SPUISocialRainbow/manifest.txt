@@ -13,3 +13,4 @@
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?Ratio@cSPUISocialRainbow@@QAENH@Z  00e31a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?FUN_00e32c80@cSPUISocialRainbow_s00e3_2580@@QAEXXZ  00e32c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  _FUN_00e320c0  00e320c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?get_round_bounds@cSPUISocialRainbow@@QAEXHHPAM0@Z  00e31bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
