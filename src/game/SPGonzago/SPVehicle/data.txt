@@ -9,6 +9,8 @@
 0157d288 kMinPowerForWeapon
 01699b08 gVehicleInvalidPosition
 01699ce0 kToolBribe
+0169a0c4 kFXIdentity3
+0169a0e8 kFXZero3
 0169a118 gVehicleIdTableA
 0169a1a8 gVehicleIdTableB
 0169a280 gVehicleTwoPi

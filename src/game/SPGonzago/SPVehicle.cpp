@@ -67,6 +67,8 @@ extern "C" void*  g_1474a5c[];                             // 0x01474a5c table
 #include "SP/cSPSpaceToolData.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Swarm/SwarmMath.h"
+#include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "SP/Accessor.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/EditorBaseHelpers.h"
@@ -2389,6 +2391,164 @@ public:
     tSlot24* mpEnd;                                      // +0x04
     tSlot24* mpCapacity;                                 // +0x08
 };
+// The vehicle with its real base classes at their retail offsets: SP::cGameData (+0x00), SP::cSpatialObject (+0x34) and
+// SP::cAStarClient (+0x108); the last two are the bases of SP::cLocomotiveObject.
+struct WaypointVector {
+    SP::tNavigationWaypoint* mpBegin;                    // +0x00
+    SP::tNavigationWaypoint* mpEnd;                      // +0x04
+    SP::tNavigationWaypoint* mpCapacity;                 // +0x08
+    uint32_t mAllocator[2];                              // +0x0c
+    bool empty() const { return mpBegin == mpEnd; }
+    size_t size() const { return (size_t)(mpEnd - mpBegin); }
+    SP::tNavigationWaypoint* erase(SP::tNavigationWaypoint* position);   // 0x00b47520
+};
+struct NavigationGoal {                                  // SP::tNavigationGoal
+    WaypointVector path;                                 // +0x00
+    uint32_t mNextWaypoint[15];                          // +0x14
+    cSPVector3 facing;                                   // +0x50
+    int movementMode;                                    // +0x5c
+    float acceptableStopDistance;                        // +0x60
+    float stopFacing;                                    // +0x64
+    float cachedDistanceToGoal;                          // +0x68
+    float noProgressTime;                                // +0x6c
+    uint32_t movementFlags;                              // +0x70
+    NavigationGoal(const WaypointVector& waypoints);     // 0x00c1bad0
+    ~NavigationGoal() { if (path.mpBegin && ((int*)path.mpBegin)[-1]) operator delete[](path.mpBegin); }
+};
+struct VehicleGameData {
+    PV
+    uint32_t mPad04[12];                                 // +0x04
+};
+struct VehicleSpatial {
+    PV8 PV2 PV
+    virtual const cSPVector3& GetPosition() const;       // +0x2c
+    virtual const Quaternion& GetOrientation() const;    // +0x30
+    virtual float GetScale() const;                      // +0x34
+    PV4 PV2 PV                                           // +0x38 .. +0x50
+    virtual void SetIsSelected(bool selected);           // +0x54
+    virtual bool GetIsPlayerOwned() const;               // +0x58
+    virtual cSPVector3 GetFacing() const;                // +0x5c
+    PV4 PV                                               // +0x60 .. +0x70
+    virtual float GetRadius() const;                     // +0x74
+    PV8 PV8                                              // +0x78 .. +0xb4
+    virtual void* AsInterface(uint32_t id);              // +0xb8
+    PV2                                                  // +0xbc, +0xc0
+    virtual void SetDesiredSpeed(float speed, bool forced);   // +0xc4
+    virtual float GetDesiredSpeed() const;               // +0xc8
+    virtual float GetStandardSpeed() const;              // +0xcc
+    PV2 PV                                               // +0xd0 .. +0xd8
+    virtual void SetGoal(const NavigationGoal& goal);    // +0xdc
+    PV                                                   // +0xe0
+    virtual void MoveToPointAtStandardSpeedPathPlan(const cSPVector3& point, float stopDistance);   // +0xe4
+    PV                                                   // +0xe8
+    virtual void ClearGoalAndStop();                     // +0xec
+
+    uint8_t mPad04[0x6c];                                // +0x04
+    bool mField70;                                       // +0x70
+    uint8_t mPad71[4];                                   // +0x71
+    bool mField75;                                       // +0x75
+    uint8_t mPad76[0x1a];                                // +0x76
+    EA::ResourceMan::Key mModelKey;                      // +0x90
+    uint8_t mPad9C[0x38];                                // +0x9c
+};
+struct VehicleAStarClient {
+    virtual void* AsInterface(uint32_t id);              // +0x00
+    virtual void OnPathCompleted(bool success);          // +0x04
+    void* mpQueueEntry;                                  // +0x04
+};
+struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
+    enum eMoveStatusFlags { kWaitingForPath = 4, kLastPathFailed = 8 };
+    enum eMoveRequest { kMrNormal = 0, kMrNearestPoint = 1, kMrConsolationPath = 2, kMrNone = 3 };
+
+    virtual void OnPathCompleted(bool success);          // 0x00ca9820 (SP::cAStarClient)
+    void DestroyVehicle(bool bDestroyedByMilitary, unsigned int attackerCivId);   // 0x00caa360
+    cSPVector3 FindNearestReachablePoint(const cSPVector3& center, float maxDistance);   // 0x00ca3770
+
+    uint8_t mPad110[0x1dc - 0x110];
+    cSPVector3 mPrStart;                                 // +0x1dc
+    cSPVector3 mPrEnd;                                   // +0x1e8
+    uint8_t mPad1F4[0x2a4 - 0x1f4];
+    uint32_t mMoveStatusFlags;                           // +0x2a4
+    uint8_t mPad2A8[0x4ec - 0x2a8];
+    WaypointVector mPathInQueue;                         // +0x4ec
+    uint8_t mPad500[8];
+    SP::cCombatant mCombatant;                           // +0x508
+    uint8_t mPad5D0[0xb1c - 0x508 - sizeof(SP::cCombatant)];
+    int mLocomotion;                                     // +0xb1c
+    int mPurpose;                                        // +0xb20
+    uint8_t mPadB24[0xb2c - 0xb24];
+    IntQueue mEvents;                                    // +0xb2c
+    uint8_t mPadB50[0xb60 - 0xb50];
+    EA::AutoRefCount<WeaponTool> mpWeapon;               // +0xb60
+    EA::AutoRefCount<WeaponTool> mpAuxWeapon;            // +0xb64
+    uint8_t mPadB68[0xbc4 - 0xb68];
+    int mMovePriority;                                   // +0xbc4
+    int mFieldBC8;                                       // +0xbc8
+    bool mbNextMoveImmediate;                            // +0xbcc
+    bool mbDead;                                         // +0xbcd
+    uint8_t mPadBCE[2];
+    bool mbIsVehicleBeingDisbanded;                      // +0xbd0
+    uint8_t mPadBD1[0xc48 - 0xbd1];
+    float mAcceptableMinDist;                            // +0xc48
+    uint8_t mPadC4C[0xc64 - 0xc4c];
+    cSlotVector16 mWeapons;                              // +0xc64
+    uint8_t mPadC70[0xd30 - 0xc70];
+    int mCurrentMoveRequest;                             // +0xd30 (eMoveRequest)
+    cSPVector3 mLastMoveRequestCenter;                   // +0xd34
+    cSPVector3 mNearPointStart;                          // +0xd40
+    cSPVector3 mNearPointEnd;                            // +0xd4c
+};
+typedef char VehicleObject_mPrStart_at_1dc[offsetof(VehicleObject, mPrStart) == 0x1dc ? 1 : -1];
+typedef char VehicleObject_mNearPointEnd_at_d4c[offsetof(VehicleObject, mNearPointEnd) == 0xd4c ? 1 : -1];
+void AddPoint_s00c44940(cSPVector3 point);               // 0x00c44940
+struct TelemetryItem {                                   // SP::cTelemetryItem
+    uint8_t mPad00[0xc];
+    int* mpData;                                         // +0x0c
+    void SetDataSize(int size);                          // 0x007eb820
+};
+struct CitySimulator {
+    TelemetryItem* CivTelemetry_Add(int type, cSPVector3 position);   // 0x00ae37c0
+};
+CitySimulator* GetCitySimulator();                       // 0x00b26930
+struct VehicleEventLog {
+    void RemoveAllEventsOfSameType(uint32_t type, int a, int b);      // 0x00dd7620
+};
+struct VehicleCivilization {
+    int GetTotalVehicleCount() const;                    // 0x00bf0c50
+};
+struct VehicleEffectsManager {                           // EA::Swarm::cIEffectsManager with its retail slots
+    PV8 PV2 PV
+    virtual bool CreateVisualEffect(uint32_t id, int flags, EA::Swarm::cIVisualEffect** ppEffect);   // +0x2c
+};
+extern const rw::math::fpu::Vector3Template<float, 0> kFXZero3;        // 0x0169a0e8
+extern const rw::math::fpu::Matrix33Template<float, 0> kFXIdentity3;   // 0x0169a0c4
+rw::math::fpu::Matrix33Template<float, 0> QuaternionToMatrix(const Quaternion& q);   // 0x004a9b40
+__forceinline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = kFXZero3.x;
+    mTranslation.y = kFXZero3.y;
+    mTranslation.z = kFXZero3.z;
+    mScale = 1.0f;
+    mRotation.Assign(kFXIdentity3);
+}
+inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetScale(float scale)
+{
+    mScale = scale;
+    ++mModificationCount;
+}
 // ---- items of slice s00ca9820 end
 
 // ---- items of slice s00cacf40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -7100,8 +7260,46 @@ void cVehicle_s00ca_8710::MoveWithFlag(int a, float b, float c)
 }
 
 // @ 0x00ca9820
-void __cdecl FUN_00ca9820()
+void VehicleObject::OnPathCompleted(bool success)
 {
+    if (success) {
+        if (mCurrentMoveRequest == kMrNormal || mCurrentMoveRequest == kMrConsolationPath) {
+            if (mPathInQueue.size() > 1)
+                mPathInQueue.erase(mPathInQueue.mpBegin);
+        } else if (mCurrentMoveRequest == kMrNearestPoint) {
+            mNearPointStart = mPathInQueue.mpBegin->destination;
+            mNearPointEnd = (mPathInQueue.mpEnd - 1)->destination;
+            MoveToPointAtStandardSpeedPathPlan((mPathInQueue.mpEnd - 1)->destination, 1.0f);
+            mCurrentMoveRequest = kMrConsolationPath;
+            return;
+        }
+        if (!mPathInQueue.empty()) {
+            mMoveStatusFlags &= ~(uint32_t)kWaitingForPath;
+            SetGoal(NavigationGoal(mPathInQueue));
+            SetDesiredSpeed(((CStub_s00c9_ef20*)this)->FUN_00c9f380(), true);
+        }
+    } else {
+        if (mCurrentMoveRequest == kMrNormal) {
+            cSPVector3 nearestPoint = FindNearestReachablePoint(mLastMoveRequestCenter,
+                SP::GetCurrentGameMode() == 0x1654c10 ? mAcceptableMinDist : mCombatant.GetWeaponRange());
+            if (nearestPoint.x != gVehicleInvalidPosition.x || nearestPoint.y != gVehicleInvalidPosition.y
+                || nearestPoint.z != gVehicleInvalidPosition.z) {
+                mNearPointStart = mLastMoveRequestCenter;
+                mNearPointEnd = nearestPoint;
+                mFieldBC8 = 0;
+                MoveToPointAtStandardSpeedPathPlan(nearestPoint, 1.0f);
+                mCurrentMoveRequest = kMrConsolationPath;
+                return;
+            }
+        }
+        mMoveStatusFlags = 0;
+        ClearGoalAndStop();
+        mMoveStatusFlags = kLastPathFailed;
+        AddPoint_s00c44940(mPrStart);
+        AddPoint_s00c44940(mPrEnd);
+    }
+    if (mCurrentMoveRequest == kMrConsolationPath)
+        mMoveStatusFlags |= kLastPathFailed;
 }
 
 // @ 0x00ca9b00
@@ -7204,8 +7402,41 @@ void __cdecl FUN_00caa1c0()
 }
 
 // @ 0x00caa360
-void SP::cVehicle::DestroyVehicle(bool a1, unsigned int a2)
+void VehicleObject::DestroyVehicle(bool bDestroyedByMilitary, unsigned int attackerCivId)
 {
+    ((CStub_s00c9_ef20*)this)->FUN_00c9f250();
+    mWeapons.Erase(mWeapons.mpBegin, mWeapons.mpEnd);
+    mpWeapon.Reset();
+    mEvents.push_back(0x19);
+    SetIsSelected(false);
+
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+    if (bDestroyedByMilitary) {
+        uint32_t effectId = 0xeab8865c;
+        if (SP::GetCurrentGameMode() == 0x1654c10)
+            effectId = 0x86e8e7ae;
+        if (((VehicleEffectsManager*)SP::EffectsManager())->CreateVisualEffect(effectId, 0, effect.AsPPTypeParam())) {
+            int intParams[2] = { mModelKey.mInstance, mModelKey.mGroup };
+            effect->SetIntParams(EA::Swarm::cIVisualEffect::kParamIntUser2, intParams, 2);
+            EA::Swarm::cTransform t;
+            t.SetRotation(QuaternionToMatrix(GetOrientation()));
+            t.SetTranslation(GetPosition());
+            t.SetScale(GetScale());
+            effect->SetSourceTransform(t);
+            effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+        }
+    }
+    if (GetIsPlayerOwned()) {
+        if (!mbIsVehicleBeingDisbanded) {
+            TelemetryItem* item = GetCitySimulator()->CivTelemetry_Add(8, GetPosition());
+            item->SetDataSize(11);
+            item->mpData[9] = mPurpose;
+            item->mpData[10] = mLocomotion;
+        }
+        if (((VehicleCivilization*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetTotalVehicleCount() == 1)
+            ((VehicleEventLog*)SP::EventLog())->RemoveAllEventsOfSameType(0x6889d3f5, 0, 0);
+    }
+    mbDead = true;
 }
 
 // ---- items of slice s00caa610 begin
