@@ -375,24 +375,32 @@ t_alist_obj* list_append_new(void* a, void* b, int argc, t_atom* argv)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// Pd's atoms_copy
+static __forceinline void CopyAtoms(int argc, const t_atom* from, t_atom* to)
+{
+    int i;
+    for (i = 0; i < argc; i++)
+        to[i] = from[i];
+}
+}}}  // namespace EA::Audio::Eapd
+
 // @ 0x00a5ca60
 namespace EA { namespace Audio { namespace Eapd {
-void list_append_list(t_alist_obj* self, t_symbol sel, int argc, t_atom* argv)
+void list_append_list(t_alist_obj* x, t_symbol s, int argc, t_atom* argv)
 {
-    int n = self->a.count + argc;
-    int bytes = n * sizeof(t_atom);
-    t_atom* buf;
-    if (n < 100)
-        buf = (t_atom*)_alloca(bytes);
+    t_atom* outv;
+    int outc = x->a.count + argc;
+
+    if (outc < 100)
+        outv = (t_atom*)_alloca(outc * sizeof(t_atom));
     else
-        buf = (t_atom*)getbytes(bytes, "EAPd/t_list_atoms");
-    for (int i = 0; i < argc; ++i)
-        buf[i] = argv[i];
-    for (int i = 0; i < self->a.count; ++i)
-        buf[argc + i] = self->a.atoms[i];
-    outlet_list(self->outlet, gListSymbol, n, buf);
-    if (n >= 100)
-        EA::Audio::Eapd::freebytes(buf, bytes);
+        outv = (t_atom*)getbytes(outc * sizeof(t_atom), "EAPd/t_list_atoms");
+    CopyAtoms(argc, argv, outv);
+    CopyAtoms(x->a.count, x->a.atoms, outv + argc);
+    outlet_list(x->outlet, gListSymbol, outc, outv);
+    if (outc >= 100)
+        EA::Audio::Eapd::freebytes(outv, outc * sizeof(t_atom));
 }
 }}}  // namespace EA::Audio::Eapd
 
