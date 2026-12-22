@@ -57,3 +57,4 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?RemovePhoto@cSPPlayModePhotoBrowser@SP@@QAEXI_N@Z  006320d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?LoadThumbnail_@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NAAVcJob@SP@@@Z  00633560  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?HandleMessage@cSPPlayModePhotoBrowser@SP@@UAE_NIPAX@Z  00634140  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?MovePhoto@cSPPlayModePhotoBrowser@SP@@QAEXI@Z  00632320  /O2 /MD /Gy /TP /GS- /Isrc/game/include
