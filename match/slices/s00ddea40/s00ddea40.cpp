@@ -236,25 +236,37 @@ struct cXform {
         mModificationCount = 0;
     }
 
-    void PreTranslateBy(const Vector3& v)
+    // Both translate methods write through a pointer to the translation, as the matched sibling 0x00ddf300 does.
+    // The scale is passed by reference, so it is read before the offset is negated.
+    void PreTranslateBy(const Vector3& v) { PreTranslateBy(mScale, v); }
+    void PreTranslateBy(const float& s, const Vector3& v)
     {
         Vector3 t;
-        t.x = v.x * mScale;
-        t.y = v.y * mScale;
-        t.z = v.z * mScale;
+        t.x = s * v.x;
+        t.y = s * v.y;
+        t.z = s * v.z;
         Vector3 d = mRotation * t;
-        mTranslation.x += d.x;
-        mTranslation.y += d.y;
-        mTranslation.z += d.z;
+        Vector3* tr = &mTranslation;
+        tr->x = tr->x + d.x;
+        tr->y = tr->y + d.y;
+        tr->z = tr->z + d.z;
         mFlags |= 4;
         mModificationCount = mModificationCount + 1;
     }
 
-    void PostTranslateBy(const Vector3& v)
+    void PostTranslateBy(const Vector3& v) { PostTranslateBy(v.x, v.y, v.z); }
+    void PostTranslateBy(float vx, float vy, float vz)
     {
-        mTranslation.x += v.x;
-        mTranslation.y += v.y;
-        mTranslation.z += v.z;
+        Vector3* tr = &mTranslation;
+        float tx = tr->x;
+        float ty = tr->y;
+        float tz = tr->z;
+        float rx = tx + vx;
+        float ry = ty + vy;
+        float rz = tz + vz;
+        tr->x = rx;
+        tr->y = ry;
+        tr->z = rz;
         mFlags |= 4;
         mModificationCount = mModificationCount + 1;
     }
