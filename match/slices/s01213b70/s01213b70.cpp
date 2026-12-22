@@ -1004,3 +1004,785 @@ Lifetime_01216210::Lifetime_01216210(void (*initialize)())
 {
     initialize();
 }
+
+struct CleanupSubobject_00a32550 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a32550();
+    ~CleanupSubobject_00a32550();
+};
+
+struct CleanupSubobject_00572ab0 {
+    unsigned int mOpaque;
+    CleanupSubobject_00572ab0();
+    ~CleanupSubobject_00572ab0();
+};
+
+struct CleanupSubobject_00a42820 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a42820();
+    ~CleanupSubobject_00a42820();
+};
+
+struct CleanupSubobject_007a4c90 {
+    unsigned int mOpaque;
+    CleanupSubobject_007a4c90();
+    ~CleanupSubobject_007a4c90();
+};
+
+struct CleanupSubobject_0073a820 {
+    unsigned int mOpaque;
+    CleanupSubobject_0073a820();
+    ~CleanupSubobject_0073a820();
+};
+
+struct CleanupSubobject_00a43ce0 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a43ce0();
+    ~CleanupSubobject_00a43ce0();
+};
+
+// Retail cleanup group 0x01219fa0; FuncInfo 0x1508268.
+struct Lifetime_01219fa0 {
+    CleanupSubobject_00a32550 mResource0;  // +0x0
+    unsigned int mUnmodeled1[356103];
+    CleanupSubobject_00572ab0 mResource1;  // +0x15bc20
+    unsigned int mUnmodeled2[4];
+    CleanupSubobject_00a20780 mResource2;  // +0x15bc34
+    unsigned int mUnmodeled3[15];
+    CleanupSubobject_007a9610 mResource3;  // +0x15bc74
+    CleanupSubobject_0069d350 mResource4;  // +0x15bc78
+    CleanupSubobject_0069d350 mResource5;  // +0x15bc7c
+    CleanupSubobject_00a42820 mResource6;  // +0x15bc80
+    unsigned int mUnmodeled7[23];
+    CleanupSubobject_007a4c90 mResource7;  // +0x15bce0
+    CleanupSubobject_0073a820 mResource8;  // +0x15bce4
+    CleanupSubobject_0069d350 mResource9;  // +0x15bce8
+    CleanupSubobject_007a9610 mResource10;  // +0x15bcec
+    CleanupSubobject_00a43ce0 mResource11;  // +0x15bcf0
+    unsigned int mUnmodeled12[141];
+    CleanupSubobject_00933960 mResource12;  // +0x15bf28
+    Lifetime_01219fa0(void (*initialize)());
+};
+Lifetime_01219fa0::Lifetime_01219fa0(void (*initialize)())
+    : mResource0(),
+      mResource1(),
+      mResource2(),
+      mResource3(),
+      mResource4(),
+      mResource5(),
+      mResource6(),
+      mResource7(),
+      mResource8(),
+      mResource9(),
+      mResource10(),
+      mResource11(),
+      mResource12()
+{
+    initialize();
+}
+
+struct CleanupSubobject_0070c820 {
+    unsigned int mOpaque;
+    CleanupSubobject_0070c820();
+    ~CleanupSubobject_0070c820();
+};
+
+struct CleanupSubobject_007051d0 {
+    unsigned int mOpaque;
+    CleanupSubobject_007051d0();
+    ~CleanupSubobject_007051d0();
+};
+
+struct CleanupSubobject_00706a40 {
+    unsigned int mOpaque;
+    CleanupSubobject_00706a40();
+    ~CleanupSubobject_00706a40();
+};
+
+struct CleanupSubobject_00708590 {
+    unsigned int mOpaque;
+    CleanupSubobject_00708590();
+    ~CleanupSubobject_00708590();
+};
+
+struct CleanupSubobject_00720f10 {
+    unsigned int mOpaque;
+    CleanupSubobject_00720f10();
+    ~CleanupSubobject_00720f10();
+};
+
+struct CleanupSubobject_00a65a90 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a65a90();
+    ~CleanupSubobject_00a65a90();
+};
+
+// Retail cleanup group 0x0120fbe0; FuncInfo 0x14fd920.
+struct Lifetime_0120fbe0 {
+    CleanupSubobject_00a16a20 mResource0;  // +0x0
+    CleanupSubobject_005725a0 mResource1;  // +0x4
+    unsigned int mUnmodeled2[17];
+    CleanupSubobject_007a41a0 mResource2;  // +0x4c
+    unsigned int mUnmodeled3[127];
+    CleanupSubobject_007a9610 mResource3;  // +0x24c
+    unsigned int mUnmodeled4[118];
+    CleanupSubobject_0070c820 mResource4;  // +0x428
+    unsigned int mUnmodeled5[7];
+    CleanupSubobject_007051d0 mResource5;  // +0x448
+    CleanupSubobject_00706a40 mResource6;  // +0x44c
+    unsigned int mUnmodeled7[10];
+    CleanupSubobject_0072a180 mResource7;  // +0x478
+    unsigned int mUnmodeled8[70];
+    CleanupSubobject_00708590 mResource8;  // +0x594
+    unsigned int mUnmodeled9[7];
+    CleanupSubobject_004e1bf0 mResource9;  // +0x5b4
+    unsigned int mUnmodeled10[7];
+    CleanupSubobject_00720f10 mResource10;  // +0x5d4
+    unsigned int mUnmodeled11[10];
+    CleanupSubobject_00a65a90 mResource11;  // +0x600
+    unsigned int mUnmodeled12[1];
+    CleanupSubobject_00708590 mResource12;  // +0x608
+    unsigned int mUnmodeled13[7];
+    CleanupSubobject_004e1bf0 mResource13;  // +0x628
+    Lifetime_0120fbe0(void (*initialize)());
+};
+Lifetime_0120fbe0::Lifetime_0120fbe0(void (*initialize)())
+    : mResource0(),
+      mResource1(),
+      mResource2(),
+      mResource3(),
+      mResource4(),
+      mResource5(),
+      mResource6(),
+      mResource7(),
+      mResource8(),
+      mResource9(),
+      mResource10(),
+      mResource11(),
+      mResource12(),
+      mResource13()
+{
+    initialize();
+}
+
+struct CleanupSubobject_0083cd60 {
+    unsigned int mOpaque;
+    CleanupSubobject_0083cd60();
+    ~CleanupSubobject_0083cd60();
+};
+
+struct CleanupSubobject_008471a0 {
+    unsigned int mOpaque;
+    CleanupSubobject_008471a0();
+    ~CleanupSubobject_008471a0();
+};
+
+struct CleanupSubobject_008471d0 {
+    unsigned int mOpaque;
+    CleanupSubobject_008471d0();
+    ~CleanupSubobject_008471d0();
+};
+
+struct CleanupSubobject_00846ad0 {
+    unsigned int mOpaque;
+    CleanupSubobject_00846ad0();
+    ~CleanupSubobject_00846ad0();
+};
+
+// Retail cleanup group 0x01217c10; FuncInfo 0x1505b2c.
+struct Lifetime_01217c10 {
+    unsigned int mUnmodeled0[5];
+    CleanupSubobject_0069d350 mResource0;  // +0x14
+    CleanupSubobject_0069d350 mResource1;  // +0x18
+    unsigned int mUnmodeled2[4];
+    CleanupSubobject_0083cd60 mResource2;  // +0x2c
+    unsigned int mUnmodeled3[7];
+    CleanupSubobject_008471a0 mResource3;  // +0x4c
+    unsigned int mUnmodeled4[7];
+    CleanupSubobject_008471d0 mResource4;  // +0x6c
+    unsigned int mUnmodeled5[7];
+    CleanupSubobject_00846ad0 mResource5;  // +0x8c
+    unsigned int mUnmodeled6[7];
+    CleanupSubobject_00846ad0 mResource6;  // +0xac
+    unsigned int mUnmodeled7[7];
+    CleanupSubobject_0069d350 mResource7;  // +0xcc
+    CleanupSubobject_00530670 mResource8;  // +0xd0
+    unsigned int mUnmodeled9[3];
+    CleanupSubobject_00530670 mResource9;  // +0xe0
+    unsigned int mUnmodeled10[4];
+    CleanupSubobject_00530670 mResource10;  // +0xf4
+    unsigned int mUnmodeled11[4];
+    CleanupSubobject_007a41a0 mResource11;  // +0x108
+    unsigned int mUnmodeled12[4];
+    CleanupSubobject_007a41a0 mResource12;  // +0x11c
+    unsigned int mUnmodeled13[4];
+    CleanupSubobject_00530670 mResource13;  // +0x130
+    unsigned int mUnmodeled14[3];
+    CleanupSubobject_004e1bf0 mResource14;  // +0x140
+    unsigned int mUnmodeled15[4];
+    CleanupSubobject_00530670 mResource15;  // +0x154
+    Lifetime_01217c10(void (*initialize)());
+};
+Lifetime_01217c10::Lifetime_01217c10(void (*initialize)())
+    : mResource0(),
+      mResource1(),
+      mResource2(),
+      mResource3(),
+      mResource4(),
+      mResource5(),
+      mResource6(),
+      mResource7(),
+      mResource8(),
+      mResource9(),
+      mResource10(),
+      mResource11(),
+      mResource12(),
+      mResource13(),
+      mResource14(),
+      mResource15()
+{
+    initialize();
+}
+
+struct CleanupSubobject_004b5440 {
+    unsigned int mOpaque;
+    CleanupSubobject_004b5440();
+    ~CleanupSubobject_004b5440();
+};
+
+struct CleanupSubobject_0067e0f0 {
+    unsigned int mOpaque;
+    CleanupSubobject_0067e0f0();
+    ~CleanupSubobject_0067e0f0();
+};
+
+// Retail cleanup group 0x012166f0; FuncInfo 0x1504648.
+struct Lifetime_012166f0 {
+    CleanupSubobject_00a16a20 mResource0;  // +0x0
+    CleanupSubobject_007c6190 mResource1;  // +0x4
+    CleanupSubobject_005725f0 mResource2;  // +0x8
+    unsigned int mUnmodeled3[3];
+    CleanupSubobject_00530670 mResource3;  // +0x18
+    unsigned int mUnmodeled4[4];
+    CleanupSubobject_007e2680 mResource4;  // +0x2c
+    unsigned int mUnmodeled5[24];
+    CleanupSubobject_004e1bf0 mResource5;  // +0x90
+    unsigned int mUnmodeled6[4];
+    CleanupSubobject_007e3250 mResource6;  // +0xa4
+    unsigned int mUnmodeled7[4];
+    CleanupSubobject_007c65e0 mResource7;  // +0xb8
+    unsigned int mUnmodeled8[7];
+    CleanupSubobject_007e27a0 mResource8;  // +0xd8
+    unsigned int mUnmodeled9[7];
+    CleanupSubobject_006aadd0 mResource9;  // +0xf8
+    unsigned int mUnmodeled10[7];
+    CleanupSubobject_004b5440 mResource10;  // +0x118
+    unsigned int mUnmodeled11[4];
+    CleanupSubobject_004b5440 mResource11;  // +0x12c
+    unsigned int mUnmodeled12[4];
+    CleanupSubobject_00572ab0 mResource12;  // +0x140
+    unsigned int mUnmodeled13[4];
+    CleanupSubobject_007a9610 mResource13;  // +0x154
+    CleanupSubobject_007a9610 mResource14;  // +0x158
+    CleanupSubobject_0067e0f0 mResource15;  // +0x15c
+    Lifetime_012166f0(void (*initialize)());
+};
+Lifetime_012166f0::Lifetime_012166f0(void (*initialize)())
+    : mResource0(),
+      mResource1(),
+      mResource2(),
+      mResource3(),
+      mResource4(),
+      mResource5(),
+      mResource6(),
+      mResource7(),
+      mResource8(),
+      mResource9(),
+      mResource10(),
+      mResource11(),
+      mResource12(),
+      mResource13(),
+      mResource14(),
+      mResource15()
+{
+    initialize();
+}
+
+struct CleanupSubobject_006abf10 {
+    unsigned int mOpaque;
+    CleanupSubobject_006abf10();
+    ~CleanupSubobject_006abf10();
+};
+
+struct CleanupSubobject_0068a710 {
+    unsigned int mOpaque;
+    CleanupSubobject_0068a710();
+    ~CleanupSubobject_0068a710();
+};
+
+struct CleanupSubobject_00686320 {
+    unsigned int mOpaque;
+    CleanupSubobject_00686320();
+    ~CleanupSubobject_00686320();
+};
+
+struct CleanupSubobject_006a5f40 {
+    unsigned int mOpaque;
+    CleanupSubobject_006a5f40();
+    ~CleanupSubobject_006a5f40();
+};
+
+struct CleanupSubobject_006aae00 {
+    unsigned int mOpaque;
+    CleanupSubobject_006aae00();
+    ~CleanupSubobject_006aae00();
+};
+
+// Retail cleanup group 0x0120dce0; FuncInfo 0x14fb598.
+struct Lifetime_0120dce0 {
+    unsigned int mUnmodeled0[1];
+    CleanupSubobject_006abf10 mResource0;  // +0x4
+    unsigned int mUnmodeled1[1];
+    CleanupSubobject_007c6190 mResource1;  // +0xc
+    unsigned int mUnmodeled2[4];
+    CleanupSubobject_0068a710 mResource2;  // +0x20
+    unsigned int mUnmodeled3[6];
+    CleanupSubobject_00686320 mResource3;  // +0x3c
+    unsigned int mUnmodeled4[13];
+    CleanupSubobject_006a5f40 mResource4;  // +0x74
+    unsigned int mUnmodeled5[7];
+    CleanupSubobject_006aadd0 mResource5;  // +0x94
+    unsigned int mUnmodeled6[7];
+    CleanupSubobject_006aae00 mResource6;  // +0xb4
+    unsigned int mUnmodeled7[7];
+    CleanupSubobject_006aadd0 mResource7;  // +0xd4
+    unsigned int mUnmodeled8[7];
+    CleanupSubobject_006aae00 mResource8;  // +0xf4
+    unsigned int mUnmodeled9[7];
+    CleanupSubobject_004e1bf0 mResource9;  // +0x114
+    unsigned int mUnmodeled10[4];
+    CleanupSubobject_006aadd0 mResource10;  // +0x128
+    unsigned int mUnmodeled11[7];
+    CleanupSubobject_006aae00 mResource11;  // +0x148
+    unsigned int mUnmodeled12[7];
+    CleanupSubobject_00530670 mResource12;  // +0x168
+    unsigned int mUnmodeled13[3];
+    CleanupSubobject_007a9610 mResource13;  // +0x178
+    CleanupSubobject_007a9610 mResource14;  // +0x17c
+    CleanupSubobject_00530670 mResource15;  // +0x180
+    Lifetime_0120dce0(void (*initialize)());
+};
+Lifetime_0120dce0::Lifetime_0120dce0(void (*initialize)())
+    : mResource0(),
+      mResource1(),
+      mResource2(),
+      mResource3(),
+      mResource4(),
+      mResource5(),
+      mResource6(),
+      mResource7(),
+      mResource8(),
+      mResource9(),
+      mResource10(),
+      mResource11(),
+      mResource12(),
+      mResource13(),
+      mResource14(),
+      mResource15()
+{
+    initialize();
+}
+
+struct CleanupSubobject_00a10800 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a10800();
+    ~CleanupSubobject_00a10800();
+};
+
+// Retail cleanup group 0x01218290; FuncInfo 0x1506320.
+struct Lifetime_01218290 {
+    unsigned int mUnmodeled0[2];
+    CleanupSubobject_005725f0 mResource0;  // +0x8
+    unsigned int mUnmodeled1[3];
+    CleanupSubobject_00530670 mResource1;  // +0x18
+    unsigned int mUnmodeled2[3];
+    CleanupSubobject_00530670 mResource2;  // +0x28
+    unsigned int mUnmodeled3[6];
+    CleanupSubobject_007a9610 mResource3;  // +0x44
+    unsigned int mUnmodeled4[39];
+    CleanupSubobject_00a10800 mResource4;  // +0xe4
+    unsigned int mUnmodeled5[4];
+    CleanupSubobject_00a272f0 mResource5;  // +0xf8
+    unsigned int mUnmodeled6[119];
+    CleanupSubobject_0073a820 mResource6;  // +0x2d8
+    CleanupSubobject_007a9610 mResource7;  // +0x2dc
+    CleanupSubobject_0072a180 mResource8;  // +0x2e0
+    unsigned int mUnmodeled9[21];
+    CleanupSubobject_00a14330 mResource9;  // +0x338
+    unsigned int mUnmodeled10[119];
+    CleanupSubobject_00a272f0 mResource10;  // +0x518
+    unsigned int mUnmodeled11[219];
+    CleanupSubobject_00a272f0 mResource11;  // +0x888
+    unsigned int mUnmodeled12[219];
+    CleanupSubobject_0072a180 mResource12;  // +0xbf8
+    unsigned int mUnmodeled13[15];
+    CleanupSubobject_007a9610 mResource13;  // +0xc38
+    CleanupSubobject_0072a180 mResource14;  // +0xc3c
+    unsigned int mUnmodeled15[15];
+    CleanupSubobject_007a41a0 mResource15;  // +0xc7c
+    Lifetime_01218290(void (*initialize)());
+};
+Lifetime_01218290::Lifetime_01218290(void (*initialize)())
+    : mResource0(),
+      mResource1(),
+      mResource2(),
+      mResource3(),
+      mResource4(),
+      mResource5(),
+      mResource6(),
+      mResource7(),
+      mResource8(),
+      mResource9(),
+      mResource10(),
+      mResource11(),
+      mResource12(),
+      mResource13(),
+      mResource14(),
+      mResource15()
+{
+    initialize();
+}
+
+struct CleanupSubobject_00837fa0 {
+    unsigned int mOpaque;
+    CleanupSubobject_00837fa0();
+    ~CleanupSubobject_00837fa0();
+};
+
+// Retail cleanup group 0x01217b10; FuncInfo 0x1505a78.
+struct Lifetime_01217b10 {
+    unsigned int mUnmodeled0[5];
+    CleanupSubobject_0069d350 mResource0;  // +0x14
+    CleanupSubobject_0069d350 mResource1;  // +0x18
+    unsigned int mUnmodeled2[4];
+    CleanupSubobject_0083cd60 mResource2;  // +0x2c
+    unsigned int mUnmodeled3[7];
+    CleanupSubobject_008471a0 mResource3;  // +0x4c
+    unsigned int mUnmodeled4[7];
+    CleanupSubobject_008471d0 mResource4;  // +0x6c
+    unsigned int mUnmodeled5[7];
+    CleanupSubobject_00846ad0 mResource5;  // +0x8c
+    unsigned int mUnmodeled6[7];
+    CleanupSubobject_00846ad0 mResource6;  // +0xac
+    unsigned int mUnmodeled7[7];
+    CleanupSubobject_0069d350 mResource7;  // +0xcc
+    CleanupSubobject_00530670 mResource8;  // +0xd0
+    unsigned int mUnmodeled9[3];
+    CleanupSubobject_00530670 mResource9;  // +0xe0
+    unsigned int mUnmodeled10[4];
+    CleanupSubobject_00530670 mResource10;  // +0xf4
+    unsigned int mUnmodeled11[4];
+    CleanupSubobject_007a41a0 mResource11;  // +0x108
+    unsigned int mUnmodeled12[4];
+    CleanupSubobject_007a41a0 mResource12;  // +0x11c
+    unsigned int mUnmodeled13[4];
+    CleanupSubobject_00530670 mResource13;  // +0x130
+    unsigned int mUnmodeled14[3];
+    CleanupSubobject_004e1bf0 mResource14;  // +0x140
+    unsigned int mUnmodeled15[4];
+    CleanupSubobject_00530670 mResource15;  // +0x154
+    unsigned int mUnmodeled16[5];
+    CleanupSubobject_00837fa0 mResource16;  // +0x16c
+    unsigned int mUnmodeled17[16];
+    CleanupSubobject_00530670 mResource17;  // +0x1b0
+    Lifetime_01217b10(void (*initialize)());
+};
+Lifetime_01217b10::Lifetime_01217b10(void (*initialize)())
+    : mResource0(),
+      mResource1(),
+      mResource2(),
+      mResource3(),
+      mResource4(),
+      mResource5(),
+      mResource6(),
+      mResource7(),
+      mResource8(),
+      mResource9(),
+      mResource10(),
+      mResource11(),
+      mResource12(),
+      mResource13(),
+      mResource14(),
+      mResource15(),
+      mResource16(),
+      mResource17()
+{
+    initialize();
+}
+
+struct CleanupSubobject_00922e10 {
+    unsigned int mOpaque;
+    CleanupSubobject_00922e10();
+    ~CleanupSubobject_00922e10();
+};
+
+struct CleanupSubobject_00a20770 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a20770();
+    ~CleanupSubobject_00a20770();
+};
+
+struct CleanupSubobject_00a20790 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a20790();
+    ~CleanupSubobject_00a20790();
+};
+
+struct CleanupSubobject_011e64d0 {
+    unsigned int mOpaque;
+    CleanupSubobject_011e64d0();
+    ~CleanupSubobject_011e64d0();
+};
+
+struct CleanupSubobject_00a227d0 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a227d0();
+    ~CleanupSubobject_00a227d0();
+};
+
+struct CleanupSubobject_00a30410 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a30410();
+    ~CleanupSubobject_00a30410();
+};
+
+struct CleanupSubobject_00a2e620 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a2e620();
+    ~CleanupSubobject_00a2e620();
+};
+
+struct CleanupSubobject_00a2bde0 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a2bde0();
+    ~CleanupSubobject_00a2bde0();
+};
+
+struct CleanupSubobject_00a23920 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a23920();
+    ~CleanupSubobject_00a23920();
+};
+
+struct CleanupSubobject_00a32500 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a32500();
+    ~CleanupSubobject_00a32500();
+};
+
+struct CleanupSubobject_00a31120 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a31120();
+    ~CleanupSubobject_00a31120();
+};
+
+struct CleanupSubobject_00a27240 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a27240();
+    ~CleanupSubobject_00a27240();
+};
+
+struct CleanupSubobject_00a272d0 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a272d0();
+    ~CleanupSubobject_00a272d0();
+};
+
+struct CleanupSubobject_00540520 {
+    unsigned int mOpaque;
+    CleanupSubobject_00540520();
+    ~CleanupSubobject_00540520();
+};
+
+struct CleanupSubobject_00a272e0 {
+    unsigned int mOpaque;
+    CleanupSubobject_00a272e0();
+    ~CleanupSubobject_00a272e0();
+};
+
+// Retail cleanup group 0x01219280; FuncInfo 0x15074d8.
+struct Lifetime_01219280 {
+    unsigned int mUnmodeled0[1];
+    CleanupSubobject_007c6190 mResource0;  // +0x4
+    CleanupSubobject_00572ab0 mResource1;  // +0x8
+    unsigned int mUnmodeled2[5];
+    CleanupSubobject_00922e10 mResource2;  // +0x20
+    unsigned int mUnmodeled3[1];
+    CleanupSubobject_00a20770 mResource3;  // +0x28
+    unsigned int mUnmodeled4[28];
+    CleanupSubobject_00a20780 mResource4;  // +0x9c
+    CleanupSubobject_00a20790 mResource5;  // +0xa0
+    unsigned int mUnmodeled6[5];
+    CleanupSubobject_00922130 mResource6;  // +0xb8
+    unsigned int mUnmodeled7[15];
+    CleanupSubobject_011e64d0 mResource7;  // +0xf8
+    unsigned int mUnmodeled8[39];
+    CleanupSubobject_00a227d0 mResource8;  // +0x198
+    unsigned int mUnmodeled9[23];
+    CleanupSubobject_007a9610 mResource9;  // +0x1f8
+    unsigned int mUnmodeled10[6];
+    CleanupSubobject_007a41a0 mResource10;  // +0x214
+    unsigned int mUnmodeled11[19];
+    CleanupSubobject_007a41a0 mResource11;  // +0x264
+    unsigned int mUnmodeled12[19];
+    CleanupSubobject_007a41a0 mResource12;  // +0x2b4
+    unsigned int mUnmodeled13[19];
+    CleanupSubobject_007a41a0 mResource13;  // +0x304
+    unsigned int mUnmodeled14[19];
+    CleanupSubobject_007a41a0 mResource14;  // +0x354
+    unsigned int mUnmodeled15[19];
+    CleanupSubobject_007a41a0 mResource15;  // +0x3a4
+    unsigned int mUnmodeled16[23];
+    CleanupSubobject_00a272f0 mResource16;  // +0x404
+    unsigned int mUnmodeled17[1019];
+    CleanupSubobject_00a14330 mResource17;  // +0x13f4
+    unsigned int mUnmodeled18[1019];
+    CleanupSubobject_00a272f0 mResource18;  // +0x23e4
+    unsigned int mUnmodeled19[1019];
+    CleanupSubobject_00a272f0 mResource19;  // +0x33d4
+    unsigned int mUnmodeled20[128019];
+    CleanupSubobject_00a30410 mResource20;  // +0x80424
+    unsigned int mUnmodeled21[156021];
+    CleanupSubobject_00a2e620 mResource21;  // +0x1189fc
+    unsigned int mUnmodeled22[7];
+    CleanupSubobject_00a2e620 mResource22;  // +0x118a1c
+    unsigned int mUnmodeled23[7];
+    CleanupSubobject_00a2e620 mResource23;  // +0x118a3c
+    unsigned int mUnmodeled24[7];
+    CleanupSubobject_006b05c0 mResource24;  // +0x118a5c
+    unsigned int mUnmodeled25[6];
+    CleanupSubobject_00a272f0 mResource25;  // +0x118a78
+    unsigned int mUnmodeled26[69];
+    CleanupSubobject_00a2bde0 mResource26;  // +0x118b90
+    unsigned int mUnmodeled27[7];
+    CleanupSubobject_00a272f0 mResource27;  // +0x118bb0
+    unsigned int mUnmodeled28[1020];
+    CleanupSubobject_00a23920 mResource28;  // +0x119ba4
+    unsigned int mUnmodeled29[4];
+    CleanupSubobject_00a14330 mResource29;  // +0x119bb8
+    unsigned int mUnmodeled30[519];
+    CleanupSubobject_00a272f0 mResource30;  // +0x11a3d8
+    unsigned int mUnmodeled31[1019];
+    CleanupSubobject_00a32500 mResource31;  // +0x11b3c8
+    unsigned int mUnmodeled32[12538];
+    CleanupSubobject_00a31120 mResource32;  // +0x1277b4
+    unsigned int mUnmodeled33[1226];
+    CleanupSubobject_00a27240 mResource33;  // +0x128ae0
+    unsigned int mUnmodeled34[4018];
+    CleanupSubobject_0072a180 mResource34;  // +0x12c9ac
+    unsigned int mUnmodeled35[1009];
+    CleanupSubobject_00a27240 mResource35;  // +0x12d974
+    unsigned int mUnmodeled36[4018];
+    CleanupSubobject_0072a180 mResource36;  // +0x131840
+    unsigned int mUnmodeled37[1009];
+    CleanupSubobject_00a27240 mResource37;  // +0x132808
+    unsigned int mUnmodeled38[4018];
+    CleanupSubobject_0072a180 mResource38;  // +0x1366d4
+    unsigned int mUnmodeled39[1009];
+    CleanupSubobject_0072a180 mResource39;  // +0x13769c
+    unsigned int mUnmodeled40[55];
+    CleanupSubobject_00a272f0 mResource40;  // +0x13777c
+    unsigned int mUnmodeled41[119];
+    CleanupSubobject_00a27240 mResource41;  // +0x13795c
+    unsigned int mUnmodeled42[418];
+    CleanupSubobject_00a272f0 mResource42;  // +0x137fe8
+    unsigned int mUnmodeled43[32019];
+    CleanupSubobject_00a65a90 mResource43;  // +0x157438
+    unsigned int mUnmodeled44[1];
+    CleanupSubobject_00a14330 mResource44;  // +0x157440
+    unsigned int mUnmodeled45[519];
+    CleanupSubobject_00a272d0 mResource45;  // +0x157c60
+    unsigned int mUnmodeled46[1211];
+    CleanupSubobject_00a14330 mResource46;  // +0x158f50
+    unsigned int mUnmodeled47[2553];
+    CleanupSubobject_00540520 mResource47;  // +0x15b738
+    unsigned int mUnmodeled48[15];
+    CleanupSubobject_0069d350 mResource48;  // +0x15b778
+    CleanupSubobject_00a272e0 mResource49;  // +0x15b77c
+    unsigned int mUnmodeled50[255];
+    CleanupSubobject_0072a180 mResource50;  // +0x15bb7c
+    Lifetime_01219280(void (*initialize)());
+};
+Lifetime_01219280::Lifetime_01219280(void (*initialize)())
+    : mResource0(),
+      mResource1(),
+      mResource2(),
+      mResource3(),
+      mResource4(),
+      mResource5(),
+      mResource6(),
+      mResource7(),
+      mResource8(),
+      mResource9(),
+      mResource10(),
+      mResource11(),
+      mResource12(),
+      mResource13(),
+      mResource14(),
+      mResource15(),
+      mResource16(),
+      mResource17(),
+      mResource18(),
+      mResource19(),
+      mResource20(),
+      mResource21(),
+      mResource22(),
+      mResource23(),
+      mResource24(),
+      mResource25(),
+      mResource26(),
+      mResource27(),
+      mResource28(),
+      mResource29(),
+      mResource30(),
+      mResource31(),
+      mResource32(),
+      mResource33(),
+      mResource34(),
+      mResource35(),
+      mResource36(),
+      mResource37(),
+      mResource38(),
+      mResource39(),
+      mResource40(),
+      mResource41(),
+      mResource42(),
+      mResource43(),
+      mResource44(),
+      mResource45(),
+      mResource46(),
+      mResource47(),
+      mResource48(),
+      mResource49(),
+      mResource50()
+{
+    initialize();
+}
+
+// Retail cleanup group 0x012181a0; FuncInfo 0x15061e4.
+void ParameterLifetimes_012181a0(
+    CleanupSubobject_007a9610 first,
+    CleanupSubobject_007a9610 second,
+    void (*initialize)())
+{
+    initialize();
+}
+
+// Retail cleanup group 0x01214580; FuncInfo 0x150247c.
+void ParameterLifetimes_01214580(
+    CleanupSubobject_00576620 first,
+    CleanupSubobject_00576620 second,
+    void (*initialize)())
+{
+    initialize();
+}

@@ -28,3 +28,13 @@ slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_01219770@@QAE@P6AXXZ
 slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_01217df0@@QAE@P6AXXZ@Z$0  01217df0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_01219860@@QAE@P6AXXZ@Z$0  01219860  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_01216210@@QAE@P6AXXZ@Z$0  01216210  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_01219fa0@@QAE@P6AXXZ@Z$0  01219fa0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_0120fbe0@@QAE@P6AXXZ@Z$0  0120fbe0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_01217c10@@QAE@P6AXXZ@Z$0  01217c10  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_012166f0@@QAE@P6AXXZ@Z$0  012166f0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_0120dce0@@QAE@P6AXXZ@Z$0  0120dce0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_01218290@@QAE@P6AXXZ@Z$0  01218290  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_01217b10@@QAE@P6AXXZ@Z$0  01217b10  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Lifetime_01219280@@QAE@P6AXXZ@Z$0  01219280  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$?ParameterLifetimes_012181a0@@YAXUCleanupSubobject_007a9610@@0P6AXXZ@Z$0  012181a0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$?ParameterLifetimes_01214580@@YAXUCleanupSubobject_00576620@@0P6AXXZ@Z$0  01214580  /O2 /MD /Gy /EHsc /TP /GS-

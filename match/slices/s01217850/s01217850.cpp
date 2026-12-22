@@ -17,9 +17,9 @@
 
 // @ 0x01217850
 void __cdecl FUN_01217850() {}
-// @ 0x01217b10
+// @ 0x01217b10 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217b10() {}
-// @ 0x01217c10
+// @ 0x01217c10 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217c10() {}
 // @ 0x01217d50
 void __cdecl FUN_01217d50() {}
@@ -31,11 +31,11 @@ void __cdecl FUN_01217e80() {}
 void __cdecl FUN_01217f70() {}
 // @ 0x01217fa0
 void __cdecl FUN_01217fa0() {}
-// @ 0x012181a0
+// @ 0x012181a0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_012181a0() {}
 // @ 0x01218200
 void __cdecl FUN_01218200() {}
-// @ 0x01218290
+// @ 0x01218290 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01218290() {}
 // @ 0x01218370
 void __cdecl FUN_01218370() {}

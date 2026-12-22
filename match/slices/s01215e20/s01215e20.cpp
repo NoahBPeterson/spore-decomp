@@ -283,7 +283,7 @@ void Unwind_01216400(Frame fp)
     Del(fp, 0x08, g_tag14133a0);
 }
 
-// @ 0x012166f0  (sixteen destructor thunks off one object pointer, FuncInfo 0x01504648)
+// @ 0x012166f0 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_012166f0(Frame fp)
 {
     CleanPtr<T_a16a20>(fp, -0x10);

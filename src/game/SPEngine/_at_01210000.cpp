@@ -499,7 +499,7 @@ void Unwind_012144d0(Frame fp)
     ((T_7a9610*)((char*)fp + 0x0c))->d();
 }
 
-// @ 0x01214580
+// @ 0x01214580 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01214580(Frame fp)
 {
     ((T_576620*)((char*)fp + 8))->d();
@@ -1144,7 +1144,7 @@ void Unwind_01216400(Frame fp)
     Del(fp, 0x08, g_tag14133a0);
 }
 
-// @ 0x012166f0  (sixteen destructor thunks off one object pointer, FuncInfo 0x01504648)
+// @ 0x012166f0 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_012166f0(Frame fp)
 {
     CleanPtr<T_a16a20>(fp, -0x10);
@@ -1440,9 +1440,9 @@ void Unwind_01217570(Frame fp)
 
 // @ 0x01217850
 void __cdecl FUN_01217850() {}
-// @ 0x01217b10
+// @ 0x01217b10 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217b10() {}
-// @ 0x01217c10
+// @ 0x01217c10 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217c10() {}
 // @ 0x01217d50
 void __cdecl FUN_01217d50() {}
@@ -1454,11 +1454,11 @@ void __cdecl FUN_01217e80() {}
 void __cdecl FUN_01217f70() {}
 // @ 0x01217fa0
 void __cdecl FUN_01217fa0() {}
-// @ 0x012181a0
+// @ 0x012181a0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_012181a0() {}
 // @ 0x01218200
 void __cdecl FUN_01218200() {}
-// @ 0x01218290
+// @ 0x01218290 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01218290() {}
 // @ 0x01218370
 void __cdecl FUN_01218370() {}
@@ -1500,7 +1500,7 @@ void __cdecl FUN_01218ea0() {}
 void __cdecl FUN_01218f10() {}
 // @ 0x01218f70
 void __cdecl FUN_01218f70() {}
-// @ 0x01219280
+// @ 0x01219280 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219280() {}
 // @ 0x01219620
 void __cdecl FUN_01219620() {}
@@ -1540,7 +1540,7 @@ void __cdecl FUN_01219d80()
 void __cdecl FUN_01219e00() {}
 // @ 0x01219f10
 void __cdecl FUN_01219f10() {}
-// @ 0x01219fa0
+// @ 0x01219fa0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219fa0() {}
 // @ 0x0121a090
 void __cdecl FUN_0121a090() {}

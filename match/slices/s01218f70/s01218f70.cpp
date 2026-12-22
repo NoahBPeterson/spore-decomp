@@ -40,7 +40,7 @@ extern "C" int atexit(void (__cdecl*)());
 
 // @ 0x01218f70
 void __cdecl FUN_01218f70() {}
-// @ 0x01219280
+// @ 0x01219280 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219280() {}
 // @ 0x01219620
 void __cdecl FUN_01219620() {}
@@ -72,7 +72,7 @@ void __cdecl FUN_01219d10() {}
 void __cdecl FUN_01219e00() {}
 // @ 0x01219f10
 void __cdecl FUN_01219f10() {}
-// @ 0x01219fa0
+// @ 0x01219fa0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219fa0() {}
 // @ 0x0121a090
 void __cdecl FUN_0121a090() {}
