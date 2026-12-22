@@ -155,7 +155,7 @@ struct Vec16 {
     void resize(uint32_t n, const T16& v);                  // @ 0x005370b0
     T16* erase(T16* first, T16* last);                      // 0x00548690
     void DoInsert(T16* position, uint32_t n, const T16& v); // 0x005375d0
-    void insertOne(T16* position, const T16& v);            // @ 0x00537390
+    void insertOne(T16* position, const T16& v);            // 0x00537390 (matched below as ElemVec16::DoInsertValue)
     void push_back(const T16& v);                           // 0x00537130
 };
 void Vec16::resize(uint32_t n, const T16& v)
@@ -164,40 +164,6 @@ void Vec16::resize(uint32_t n, const T16& v)
         DoInsert(mpEnd, n - (uint32_t)(mpEnd - mpBegin), v);
     } else {
         erase(mpBegin + n, mpEnd);
-    }
-}
-// ---------------------------------------------------------------- @ 0x00537390
-void Vec16::insertOne(T16* position, const T16& v)
-{
-    if (mpEnd == mpCapacity) {
-        uint32_t oldN = (uint32_t)(mpEnd - mpBegin);
-        uint32_t newN = oldN == 0 ? 1 : oldN << 1;
-        T16* buf = newN == 0 ? 0 : (T16*)EASTL_Allocate(mAlloc, newN << 4, 4, 0);
-        T16* mid = UninitCopy16(mpBegin, position, buf);
-        if (mid != 0)
-            *mid = v;
-        T16* end = UninitCopy16(position, mpEnd, mid + 1);
-        T16* old = mpBegin;
-        if (old != 0 && *(int*)((char*)old - 4) != 0)
-            operator delete(old);
-        mpBegin = buf;
-        mpEnd = end;
-        mpCapacity = buf + newN;
-    } else {
-        const T16* src = &v;
-        if (src >= position && src < mpEnd)
-            src = src + 1;
-        if (mpEnd != 0)
-            *mpEnd = *(mpEnd - 1);
-        T16* dst = mpEnd;
-        T16* prev = mpEnd - 1;
-        while (prev != position) {
-            prev = prev - 1;
-            dst = dst - 1;
-            *(T16Raw*)dst = *(T16Raw*)prev;
-        }
-        *(T16Raw*)position = *(T16Raw*)src;
-        mpEnd = mpEnd + 1;
     }
 }
 // ---------------------------------------------------------------- @ 0x00537130
@@ -558,3 +524,93 @@ void cPaintVariableCommand::FUN_00536d40(EA::ArgScript::cArguments& args, const 
     p->mMods.push_back(h);
 }
 
+// ---------------------------------------------------------------------------
+// 0x00537390: the vector's single-element insert (Vec16::insertOne above). The same
+// code as 0x00424cf0 for a 16-byte element with a default assignment; the grow path
+// keeps one more scratch slot.
+// ---------------------------------------------------------------------------
+namespace port_00537390 {
+struct TagA { char c; TagA() : c(0) {} };
+struct TagB { char c; TagB() : c(0) {} };
+struct TagC { char c; TagC() : c(0) {} };
+// copy_backward(first, last, destEnd) via assignment; returns the new dest begin.
+template <typename T>
+struct CopyBackwardAlgo
+{
+    static T* CopyBackward(T* first, T* last, T* destEnd)
+    {
+        TagB tb = TagB(); TagA ta = TagA(); TagC tc = TagC();
+        return CopyBackwardImpl(first, last, destEnd);
+    }
+    static T* CopyBackwardImpl(T* first, T* last, T* dest)
+    {
+        while (last != first)
+        {
+            --last;
+            --dest;
+            *dest = *last;
+        }
+        return dest;
+    }
+};
+void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);
+void  __cdecl AllocatorDeallocate(void* block);                                                    // EASTL_allocator_deallocate
+struct Elem16
+{
+    uint32_t w0, w1, w2, w3;
+
+    Elem16(const Elem16& src);                  // 0x00537330 (recorded above as T16::operator=; both call sites here are placement copies)
+};
+Elem16* __cdecl MoveRange16(Elem16* first, Elem16* last, Elem16* destEnd);    // 0x00537ac0
+struct ElemVec16
+{
+    Elem16* mBegin;
+    Elem16* mEnd;
+    Elem16* mCapacity;
+    Allocator mAllocator;
+
+    void DoFreeRange(Elem16* p, uint32_t /*n*/)
+    {
+        if (p)
+        {
+            if (((uint32_t*)p)[-1])
+            {
+                void* q = p;
+                AllocatorDeallocate(q);
+            }
+        }
+    }
+    void DoInsertValue(Elem16* pos, const Elem16* value);
+};
+
+// @ 0x00537390
+void ElemVec16::DoInsertValue(Elem16* pos, const Elem16* value)
+{
+    if (mEnd != mCapacity)
+    {
+        const Elem16* v = value;
+        if (v >= pos && v < mEnd)
+            ++v;
+
+        new (mEnd) Elem16(*(mEnd - 1));
+        CopyBackwardAlgo<Elem16>::CopyBackward(pos, mEnd - 1, mEnd);
+        *pos = *v;
+        ++mEnd;
+    }
+    else
+    {
+        ScratchSlots<16>();
+        uint32_t prevCount = mEnd - mBegin;                 // current size
+        uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
+        Elem16* result = newCount ? (Elem16*)AllocatorAllocate(&mAllocator, newCount * sizeof(Elem16), 4, 0) : 0;  // new buffer
+        Elem16* nCount = MoveRange16(mBegin, pos, result);   // running end of the new buffer
+        new (nCount) Elem16(*value);
+        nCount = nCount + 1;
+        nCount = MoveRange16(pos, mEnd, nCount);
+        DoFreeRange(mBegin, mCapacity - mBegin);
+        mBegin = result;
+        mEnd = nCount;
+        mCapacity = result + newCount;
+    }
+}
+}  // namespace port_00537390
