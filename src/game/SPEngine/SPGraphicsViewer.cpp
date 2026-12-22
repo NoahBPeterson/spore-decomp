@@ -5,6 +5,8 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cViewer.h"
+#include "SP/cIRenderer.h"
+#include "SP/cScreenInfo.h"
 #include "SP/cShaderDataRenderType.h"
 #include "SP/cRenderTargetRectID.h"
 #include "SP/cISPEditorNameProvider.h"
@@ -20,6 +22,7 @@
 #include "hkWorldCinfo.h"
 #include <math.h>
 #include <intrin.h>
+#include <xmmintrin.h>
 #include "sse_helpers.h"
 struct Mat4 {  // defined in SPEngine/_at_007c2ab0_b.cpp
     void CopyMat4(Mat4 const*);  // 0x007c3b70
@@ -34,12 +37,17 @@ struct Mat44 {  // defined in SPEngine/_at_00770000.cpp
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
+unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 using SP::cViewer;
 using SP::cShaderDataRenderType;
 using SP::cSPEditorModel;
 using SP::cSPEditorPhysicsWorld;
 using rw::graphics::Camera;
+
+namespace SP {
+cIRenderer* Renderer(); // 0x0067dd50
+}
 
 // unnamed retail callees and globals (address in the comment)
 float g_tanScaleA = 3.1415927f;                    // 0x0153c7a8
@@ -54,6 +62,8 @@ float g_tanScaleB = 0.0027777778f;                    // 0x01401c04
 float g_aspectEps = 0.01f;                    // 0x0153c98c
 float g_defaultFov = 38.55f;                   // 0x01410350
 extern "C" uint8_t g_forceAspect;                // 0x0153c988
+extern "C" const float g_13ec4b8;                // vector length epsilon
+extern "C" const __m128 g_13eb8b0;               // single-precision sign mask
 static const float g_one = 1.0f;                 // 0x01485720
 static const float g_viewAngleScale = 1.3333334f; // 0x01410354
 
@@ -75,6 +85,7 @@ struct CameraOps : public Camera {
 // SP::cViewer methods with no dev-build name at these addresses (or a name another address claims) stay here
 struct cViewerOps : public cViewer {
     float GetFovH();             // 0x007c4050
+    void BuildProjectionMatrix(cSPMatrix4& projection) const; // 0x007c42a0
     void SetViewOffsetArgs(float a, float b); // 0x007c4ad0
     void SetViewWindowArgs(float a, float b); // 0x007c4b00
     void SetBasisPtr(void* basis); // 0x007c4d00
@@ -764,32 +775,155 @@ void SP::cViewer::GetTransform(cSPTransform* transform) const
 }
 
 // @ 0x007c4180
-extern "C" void __fastcall cViewer_ProjectPoint(void* a, int, void* b, void* c)
-{ (void)a; (void)b; (void)c; }
+cSPVector3 SP::cViewer::ProjectPoint(const cSPVector3& point) const
+{
+    const cSPMatrix4& matrix = mWorldToClipTransform;
+    const float x = (matrix.zAxis.x * point.z + matrix.yAxis.x * point.y)
+        + matrix.xAxis.x * point.x + matrix.wAxis.x;
+    const float y = (matrix.zAxis.y * point.z + matrix.yAxis.y * point.y)
+        + matrix.xAxis.y * point.x + matrix.wAxis.y;
+    const float z = (matrix.zAxis.z * point.z + matrix.yAxis.z * point.y)
+        + matrix.xAxis.z * point.x + matrix.wAxis.z;
+    const float w = (matrix.zAxis.w * point.z + matrix.yAxis.w * point.y)
+        + matrix.xAxis.w * point.x + matrix.wAxis.w;
+    const float reciprocalW = 1.0f / w;
+    _ReadWriteBarrier();
+    return cSPVector3(reciprocalW * x, reciprocalW * y, reciprocalW * z);
+}
+
+static __forceinline void StoreNegativeProjectionDepth(float& output, float depth)
+{
+    _mm_store_ss(&output, _mm_xor_ps(_mm_set_ss(depth), g_13eb8b0));
+}
 
 // @ 0x007c42a0
-void FUN_007c42a0(void* a, void* b)
-{ (void)a; (void)b; }
+void cViewerOps::BuildProjectionMatrix(cSPMatrix4& projection) const
+{
+    const Camera* camera = mCamera;
+    Memset32(reinterpret_cast<unsigned int*>(&projection), 0, sizeof(projection) / sizeof(unsigned int));
+
+    const Camera::Projection type = camera->m_projectionType;
+    const float offsetY = camera->m_viewOffset.y;
+    const float nearPlane = camera->m_nearPlane;
+    const float farPlane = camera->m_farPlane;
+    const float offsetX = camera->m_viewOffset.x;
+    const float scaleX = 1.0f / camera->m_viewWindow.x;
+    const float scaleY = 1.0f / camera->m_viewWindow.y;
+    projection.xAxis.x = scaleX;
+    projection.yAxis.y = scaleY;
+
+    if (type == Camera::PROJECTION_PARALLEL) {
+        const float depthScale = 1.0f / (farPlane - nearPlane);
+        projection.zAxis.z = depthScale;
+        projection.zAxis.x = 0.0f;
+        projection.zAxis.y = 0.0f;
+        projection.zAxis.w = 0.0f;
+        projection.wAxis.x = scaleX * offsetX;
+        projection.wAxis.y = scaleY * offsetY;
+        StoreNegativeProjectionDepth(projection.wAxis.z, depthScale * nearPlane);
+        projection.wAxis.w = 1.0f;
+        return;
+    }
+
+    projection.zAxis.w = 1.0f;
+    if (type == Camera::PROJECTION_PERSPECTIVE_INFINITE) {
+        projection.zAxis.x = 0.0f;
+        projection.zAxis.y = 0.0f;
+        projection.zAxis.z = 1.0f;
+        projection.wAxis.x = 0.0f;
+        projection.wAxis.y = 0.0f;
+        StoreNegativeProjectionDepth(projection.wAxis.z, nearPlane);
+        projection.wAxis.w = 0.0f;
+        return;
+    }
+
+    projection.zAxis.x = scaleX * offsetX;
+    const float depthScale = farPlane / (farPlane - nearPlane);
+    projection.zAxis.z = depthScale;
+    projection.zAxis.y = scaleY * offsetY;
+    projection.wAxis.x = 0.0f;
+    projection.wAxis.y = 0.0f;
+    StoreNegativeProjectionDepth(projection.wAxis.z, depthScale * nearPlane);
+    projection.wAxis.w = 0.0f;
+}
 
 // @ 0x007c43e0
 __declspec(noinline) void SP::cViewer::UpdateTransforms()
 { _ReadWriteBarrier(); }
 
-// @ 0x007c4510
-bool SP::cViewer::GetWorldLineFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const
-{ return false; }
+// @ 0x007c4510 ?GetWorldLineFromScreenCoords@cViewer@SP@@QBE_NMMPAUcSPVector3@@0@Z
+__declspec(noinline) bool SP::cViewer::GetWorldLineFromScreenCoords(
+        float screenX, float screenY, cSPVector3* nearPoint, cSPVector3* farPoint) const
+{
+    const Camera* camera = mCamera;
+    const float clipX = (screenX - static_cast<unsigned short>(camera->m_viewport.X)) * 2.0f
+        / static_cast<unsigned short>(camera->m_viewport.Width) - 1.0f;
+    const float clipY = 1.0f - (screenY - static_cast<unsigned short>(camera->m_viewport.Y)) * 2.0f
+        / static_cast<unsigned short>(camera->m_viewport.Height);
+
+    const cSPMatrix4& matrix = mClipToWorldTransform;
+    const float x = matrix.wAxis.x + (matrix.xAxis.x * clipX + matrix.yAxis.x * clipY);
+    const float y = matrix.wAxis.y + (matrix.xAxis.y * clipX + matrix.yAxis.y * clipY);
+    const float z = matrix.wAxis.z + (matrix.xAxis.z * clipX + matrix.yAxis.z * clipY);
+    const float w = matrix.wAxis.w + (matrix.xAxis.w * clipX + matrix.yAxis.w * clipY);
+    const float farW = 1.0f / (matrix.zAxis.w + w);
+    const float nearW = 1.0f / w;
+    const cSPVector3 nearResult(nearW * x, y * nearW, z * nearW);
+    const cSPVector3 farResult(farW * (matrix.zAxis.x + x),
+                               (matrix.zAxis.y + y) * farW, (matrix.zAxis.z + z) * farW);
+    *nearPoint = nearResult;
+    *farPoint = farResult;
+    return true;
+}
 
 // @ 0x007c46f0
-bool SP::cViewer::GetWorldLineFromCursor(cSPVector3*, cSPVector3*) const
-{ return false; }
+bool SP::cViewer::GetWorldLineFromCursor(cSPVector3* nearPoint, cSPVector3* farPoint) const
+{
+    const cScreenInfo& screen = Renderer()->GetScreenInfo();
+    return GetWorldLineFromScreenCoords(static_cast<float>(screen.mCursorX),
+                                        static_cast<float>(screen.mCursorY), nearPoint, farPoint);
+}
 
-// @ 0x007c4730
-bool SP::cViewer::GetWorldRayFromScreenCoords(float, float, cSPVector3*, cSPVector3*) const
-{ return false; }
+// @ 0x007c4730 ?GetWorldRayFromScreenCoords@cViewer@SP@@QBE_NMMPAUcSPVector3@@0@Z
+__declspec(noinline) bool SP::cViewer::GetWorldRayFromScreenCoords(
+        float screenX, float screenY, cSPVector3* origin, cSPVector3* direction) const
+{
+    const Camera* camera = mCamera;
+    const float clipX = (screenX - static_cast<unsigned short>(camera->m_viewport.X)) * 2.0f
+        / static_cast<unsigned short>(camera->m_viewport.Width) - 1.0f;
+    const float clipY = 1.0f - (screenY - static_cast<unsigned short>(camera->m_viewport.Y)) * 2.0f
+        / static_cast<unsigned short>(camera->m_viewport.Height);
+
+    memcpy(origin, &mCameraToWorldTransform.wAxis, sizeof(*origin));
+
+    const cSPMatrix4& matrix = mClipToWorldTransform;
+    const float x = (matrix.yAxis.x * clipY + matrix.xAxis.x * clipX) + matrix.wAxis.x + matrix.zAxis.x;
+    const float y = (matrix.yAxis.y * clipY + matrix.xAxis.y * clipX) + matrix.wAxis.y + matrix.zAxis.y;
+    const float z = (matrix.yAxis.z * clipY + matrix.xAxis.z * clipX) + matrix.wAxis.z + matrix.zAxis.z;
+    const float w = (matrix.yAxis.w * clipY + matrix.xAxis.w * clipX) + matrix.wAxis.w + matrix.zAxis.w;
+    const float reciprocalW = 1.0f / w;
+    const float deltaZ = z * reciprocalW - origin->z;
+    const float deltaY = y * reciprocalW - origin->y;
+    const float deltaX = x * reciprocalW - origin->x;
+
+    // The deltas are rounded to float before the squared length is accumulated in x87.
+    const double dx = deltaX;
+    const double dy = deltaY;
+    const double dz = deltaZ;
+    const float reciprocalLength = static_cast<float>(1.0 / sqrt((dz * dz + dy * dy) + dx * dx + g_13ec4b8));
+    direction->x = reciprocalLength * deltaX;
+    direction->y = deltaY * reciprocalLength;
+    direction->z = deltaZ * reciprocalLength;
+    return true;
+}
 
 // @ 0x007c4900
-bool SP::cViewer::GetWorldRayFromCursor(cSPVector3*, cSPVector3*) const
-{ return false; }
+bool SP::cViewer::GetWorldRayFromCursor(cSPVector3* origin, cSPVector3* direction) const
+{
+    const cScreenInfo& screen = Renderer()->GetScreenInfo();
+    return GetWorldRayFromScreenCoords(static_cast<float>(screen.mCursorX),
+                                       static_cast<float>(screen.mCursorY), origin, direction);
+}
 
 // @ 0x007c4940
 __declspec(noinline) void SP::cViewer::UpdateTransformsInternal()
@@ -869,11 +1003,11 @@ void SP::cViewer::SetFarClip(float a)
 // @ 0x007c4be0
 __declspec(noinline) void SP::cViewer::SetRenderTarget(SP::cRenderTargetRectID const & id, bool setViewport)
 {
-    Renderer* r = GraphicsSystem_0067dda0();
+    ::Renderer* r = GraphicsSystem_0067dda0();
     mCamera->m_raster[0] = r->v18(id.mPageID, id.mAllocID);
     if (setViewport) {
         EA::RectT<int> rect;
-        Renderer* r2 = GraphicsSystem_0067dda0();
+    ::Renderer* r2 = GraphicsSystem_0067dda0();
         r2->v20(id.mPageID, id.mAllocID, &rect);
         SetViewport(rect);
     }
