@@ -28,7 +28,6 @@
 01213a10 86 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 01213a70 110 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 01213ae0 44 compiler-generated EH cleanup funclet; enclosing source is outside the slice
-01213b70 18 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 01213bb0 43 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 01213be0 35 compiler-generated EH cleanup funclet; enclosing source is outside the slice
 01213d10 95 compiler-generated EH cleanup funclet; enclosing source is outside the slice

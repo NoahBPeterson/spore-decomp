@@ -86,7 +86,7 @@ void __cdecl FUN_0121a290() {}
 void __cdecl FUN_0121a2d0() {}
 // @ 0x0121a310
 void __cdecl FUN_0121a310() {}
-// @ 0x0121a350
+// @ 0x0121a350 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a350() {}
 // @ 0x0121a390
 void __cdecl FUN_0121a390() {}
@@ -111,7 +111,7 @@ void __cdecl FUN_0121a680() {}
 // Unwind + __ehhandler fragment (partial; see partial.txt)
 // ---------------------------------------------------------------------------
 
-// @ 0x01219d80  (static-init guard reset; the following __ehhandler stub shares the
+// @ 0x01219d80 (source in match/slices/s01213b70/s01213b70.cpp)
 // analysis function boundary, so the 24-byte function cannot be reproduced standalone)
 void __cdecl FUN_01219d80()
 {

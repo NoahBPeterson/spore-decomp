@@ -1,0 +1,3 @@
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$?InitializeBase@@YAXPAXP6AXXZ@Z$0  01213b70  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$?InitializeMember@@YAXPAXP6AXXZ@Z$0  0121a350  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$?InitializeLocalStatics@@YAXXZ$1  01219d80  /O2 /MD /Gy /EHsc /TP /GS-
