@@ -1088,31 +1088,80 @@ void SPNameFromKeyThunk(const ResKey* key, void* out, int a3, int a4, const char
     SPNameFromKeyW(key, out, (const wchar_t*)name);
 }
 
-// @ 0x0068d1c0
-void PackStr::Swap(PackStr& other)
-{
-    // Both sides are SSO (their inline buffers live at +0x0c): just swap the three pointers.
-    if ((char*)this + 0xc == (char*)&other + 0xc) {
-        char* a = (char*)this;
-        char* b = (char*)&other;
-        for (int i = 0; i < 3; ++i) {
-            void* t = *(void**)(a + i * 4);
-            *(void**)(a + i * 4) = *(void**)(b + i * 4);
-            *(void**)(b + i * 4) = t;
-        }
-        return;
+extern "C" wchar_t g_1667bac[];   // 0x01667bac (the shared empty wide string)
+extern "C++" __declspec(nothrow) void __cdecl FreeTextMemory(void* memory);   // 0x00f47380
+struct PackText_0068d480 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    wchar_t* mpBuffer;   // +0x10
+    PackText_0068d480(const PackText_0068d480& other);
+    ~PackText_0068d480() { DeallocateSelf(); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DeallocateSelf()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpBuffer)
+            FreeTextMemory(mpBegin);
     }
-    PackStr tmp;
-    tmp.mpBegin = 0;
-    tmp.mpEnd = 0;
-    tmp.mpCapacity = 0;
-    ((PackStrOps*)&tmp)->Ctor(this);
-    if (&other != this)
-        ((PackStrOps*)this)->Assign(other.mpBegin, other.mpEnd);
-    if (&other != &tmp)
-        ((PackStrOps*)&other)->Assign(tmp.mpBegin, tmp.mpEnd);
-    if ((unsigned)(tmp.mpCapacity - tmp.mpBegin) > 2 && tmp.mpBegin != 0)
-        operator delete[](tmp.mpBegin);
+    static wchar_t* Allocate(unsigned count)
+    {
+        return (wchar_t*)operator new[](count * sizeof(wchar_t), "App", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+    // The copy constructor and its allocation, as the string template has them (the bodies are here so that cl
+    // knows a copy keeps nothing of the string it is built from).
+    __declspec(noinline) void AllocateSelf(unsigned count)   // 0x0068c980
+    {
+        if (count > 1) {
+            mpBegin = Allocate(count);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + count;
+        } else {
+            mpBegin = (wchar_t*)g_1667bac;
+            mpEnd = (wchar_t*)g_1667bac;
+            mpCapacity = (wchar_t*)g_1667bac + 1;
+        }
+    }
+    void resize(unsigned count);   // 0x0068cbb0
+    PackText_0068d480& assign(const wchar_t* first, const wchar_t* last);   // 0x0068cf60
+    PackText_0068d480& operator=(const PackText_0068d480& other)
+    {
+        if (&other != this)
+            assign(other.mpBegin, other.mpEnd);
+        return *this;
+    }
+    void swap(PackText_0068d480& other);
+    void reserve(unsigned count);
+};
+static inline void SwapText_0068d1c0(wchar_t*& a, wchar_t*& b)
+{
+    wchar_t* const temp = a;
+    a = b;
+    b = temp;
+}
+__declspec(noinline) PackText_0068d480::PackText_0068d480(const PackText_0068d480& other)   // 0x0068cf00
+    : mpBegin(0), mpEnd(0), mpCapacity(0), mpBuffer(other.mpBuffer)
+{
+    const wchar_t* const last = other.mpEnd;
+    const wchar_t* const first = other.mpBegin;
+    AllocateSelf((unsigned)(last - first) + 1);
+    memcpy(mpBegin, first, (size_t)(last - first) * sizeof(wchar_t));
+    mpEnd = mpBegin + (last - first);
+    *mpEnd = 0;
+}
+// @ 0x0068d1c0
+void PackText_0068d480::swap(PackText_0068d480& other)
+{
+    // Strings on the same allocator trade their pointers; these never are, so in practice it is the copy below.
+    if (&mAllocator == &other.mAllocator) {
+        SwapText_0068d1c0(mpBegin, other.mpBegin);
+        SwapText_0068d1c0(mpEnd, other.mpEnd);
+        SwapText_0068d1c0(mpCapacity, other.mpCapacity);
+    } else {
+        const PackText_0068d480 temp(*this);
+        *this = other;
+        other = temp;
+    }
 }
 
 // @ 0x0068d290
@@ -1134,29 +1183,6 @@ void SPNameFromKeyA(const ResKey* key, void* out, const char* name)
         Str_Format(out, "%hs_%hs", name, *(char**)out);
 }
 
-extern "C++" __declspec(nothrow) void __cdecl FreeText_0068d480(void* memory);   // 0x00f47380
-struct PackText_0068d480 {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    int mAllocator;
-    wchar_t* mpBuffer;   // +0x10
-    PackText_0068d480(const PackText_0068d480& other);   // 0x0068cf00
-    ~PackText_0068d480() { DeallocateSelf(); }
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    void DeallocateSelf()
-    {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpBuffer)
-            FreeText_0068d480(mpBegin);
-    }
-    static wchar_t* Allocate(unsigned count)
-    {
-        return (wchar_t*)operator new[](count * sizeof(wchar_t), "App", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    }
-    void resize(unsigned count);   // 0x0068cbb0
-    void swap(PackText_0068d480& other);   // 0x0068d1c0
-    void reserve(unsigned count);
-};
 static inline wchar_t* CopyText_0068d480(const wchar_t* first, const wchar_t* last, wchar_t* dest)
 {
     memcpy(dest, first, (size_t)(last - first) * sizeof(wchar_t));

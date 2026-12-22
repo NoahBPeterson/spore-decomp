@@ -1852,34 +1852,28 @@ void cStateCommand::Execute(cArguments* args)
     mParser->Notify(this);
 }
 
+struct ActionEntry { RefObj* p; int flag;
+    ActionEntry(RefObj* msg, int f) { p = msg; if (p) p->r1(); flag = f; }
+    ~ActionEntry() { if (p) p->r2(); }
+};
+struct ActionEntryVec { __declspec(noalias) void push_back(const ActionEntry& m); };   // 0x007e3d90
+
 // @ 0x007e40d0
 void cAppStateManagerOps::AddActionView(cArguments* args, RefObj* msg)
 {
-    bool exitPath = (args && args->HasFlag("onExit")) || mOnExit;
-    ::cActionMessage m;
-    m.p = msg;
-    AddRefObj(msg);
-    m.flag = 0;
-    if (exitPath)
-        ((AMMsgVec*)&mCurrentActions.mExitMessages)->push_back(&m);
+    if ((args && args->HasFlag("onExit")) || mOnExit)
+        ((ActionEntryVec*)&mCurrentActions.mExitMessages)->push_back(ActionEntry(msg, 0));
     else
-        ((AMMsgVec*)&mCurrentActions.mEntryMessages)->push_back(&m);
-    ReleaseObj(m.p);
+        ((ActionEntryVec*)&mCurrentActions.mEntryMessages)->push_back(ActionEntry(msg, 0));
 }
 
 // @ 0x007e4190
 void cAppStateManagerOps::AddMessageView(cArguments* args, RefObj* msg, char c)
 {
-    bool exitPath = (args && args->HasFlag("onExit")) || mOnExit || c;
-    ::cActionMessage m;
-    m.p = msg;
-    AddRefObj(msg);
-    m.flag = 1;
-    if (exitPath)
-        ((AMMsgVec*)&mCurrentActions.mExitMessages)->push_back(&m);
+    if ((args && args->HasFlag("onExit")) || mOnExit || c)
+        ((ActionEntryVec*)&mCurrentActions.mExitMessages)->push_back(ActionEntry(msg, 1));
     else
-        ((AMMsgVec*)&mCurrentActions.mEntryMessages)->push_back(&m);
-    ReleaseObj(m.p);
+        ((ActionEntryVec*)&mCurrentActions.mEntryMessages)->push_back(ActionEntry(msg, 1));
 }
 
 // @ 0x007e4260
@@ -1907,11 +1901,6 @@ static __forceinline void AddMessageInline(cAppStateManagerOps* mgr, cArguments*
     ReleaseObj(m.p);
 }
 
-struct ActionEntry { RefObj* p; int flag;
-    ActionEntry(RefObj* msg, int f) { p = msg; if (p) p->r1(); flag = f; }
-    ~ActionEntry() { if (p) p->r2(); }
-};
-struct ActionEntryVec { __declspec(noalias) void push_back(const ActionEntry& m); };   // 0x007e3d90
 static __forceinline void QueueEntry(cAppStateManagerOps* mgr, cArguments* args, RefObj* msg)
 {
     bool onExit = args && args->HasFlag("onExit");

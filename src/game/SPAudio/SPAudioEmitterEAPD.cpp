@@ -307,21 +307,36 @@ cEmitterEAPD::~cEmitterEAPD()
     ((EmitterSub*)((char*)this + 4))->Shutdown();
 }
 
+// The patch reference Load holds while it asks the audio system for the patch: released when it goes out of scope.
+struct PatchRef_00a37cc0 {
+    void* mpObject;
+    PatchRef_00a37cc0() : mpObject(0) {}
+    ~PatchRef_00a37cc0()
+    {
+        if (mpObject)
+            ((void (__thiscall*)(void*))((*(void***)mpObject)[4 / 4]))(mpObject);
+    }
+    // Hands the slot to a function that fills it, dropping what it held.
+    void** AsParameter()
+    {
+        if (mpObject) {
+            void* t = mpObject;
+            mpObject = 0;
+            ((void (__thiscall*)(void*))((*(void***)t)[4 / 4]))(t);
+        }
+        return &mpObject;
+    }
+};
+
 // @ 0x00a37cc0
 bool cEmitterEAPD::Load()
 {
-    void* local = 0;
+    PatchRef_00a37cc0 local;
     AudioSystem* s = GetSystemAT();
-    if (local) {
-        void* t = local;
-        local = 0;
-        ((void (__thiscall*)(void*))((*(void***)t)[4 / 4]))(t);
-    }
-    bool ok = ((bool (__thiscall*)(void*, void*, void**))((*(void***)s)[0x18c / 4]))(
-        s, &mKey[0], &local);
-    if (ok) {
+    if (((bool (__thiscall*)(void*, void*, void**))((*(void***)s)[0x18c / 4]))(
+            s, &mKey[0], local.AsParameter())) {
         void* old = mpPatch.mpObject;
-        void* cur = local;
+        void* cur = local.mpObject;
         if (cur != old) {
             if (cur)
                 ((void (__thiscall*)(void*))((*(void***)cur)[0 / 4]))(cur);
@@ -329,12 +344,8 @@ bool cEmitterEAPD::Load()
             if (old)
                 ((void (__thiscall*)(void*))((*(void***)old)[4 / 4]))(old);
         }
-        if (local)
-            ((void (__thiscall*)(void*))((*(void***)local)[4 / 4]))(local);
         return true;
     }
-    if (local)
-        ((void (__thiscall*)(void*))((*(void***)local)[4 / 4]))(local);
     return false;
 }
 

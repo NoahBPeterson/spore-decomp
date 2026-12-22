@@ -6,7 +6,6 @@
 0070e4e0 123 graphics resource rebuild; vector/call shape differs; equiv WEAK (712 valid, 18.2% cov)
 0070eea0 128 SP::cMaterialManager::WriteMaterials; stream/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
 0070efa0 146 SP::cMaterialManager::ReadShaders; io/vtable shape differs; equiv UNSUPPORTED (0/1200 valid inputs, fault(read))
-0070f8c0 176 SP::cMaterialManager::HasMaterial; map/mutex register shape differs
 00711220 69 vector::resize(uint32_t); inlined resize(n,value_type()) call shape and slot order not reproduced
 00711400 69 cMaterialManager::GetTexturesFromMaterial; atomic AutoRefCount assignment dance not reproduced
 00711630 104 cMaterialManager::GetExternalReferenceKeys; Key temp/loop counter live in memory in original (frame 4 bytes larger) [equiv: WEAK]

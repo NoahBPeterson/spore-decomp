@@ -35,6 +35,8 @@ using SP::cSpeciesProfile;
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cSPCreatureBase.h"
+#include "EA/Messaging/IHandler.h"
+#include "EA/Messaging/Server.h"
 using SP::cGameNounManager;
 using SP::cSPUIEventLog;
 struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
@@ -615,7 +617,6 @@ namespace SP {
 cMessageServer* __cdecl MessageServer();                     // 0x00b42b20
 }
 namespace SP {
-void  __cdecl FUN_00d2bef0(uint32_t a, uint32_t b);          // 0x00d2bef0
 }
 namespace SP {
 }
@@ -655,15 +656,6 @@ extern const float gDefaultMax;                              // 0x013f0620
 }
 namespace SP {
 extern const float gDefaultMin;                              // 0x01470f1c
-}
-namespace SP {
-uint32_t gUnusedA = 0;                                    // 0x0169dfe4
-}
-namespace SP {
-uint32_t gUnusedB = 0;                                    // 0x0169dfe8
-}
-namespace SP {
-uint32_t gUnusedC = 0;                                    // 0x0169dfec
 }
 // ---- items of slice s00d2cea0 end
 
@@ -1872,71 +1864,170 @@ void cCreatureDisplayStrategy::Activate(int32_t nMode, int32_t nFlags)
     mbField04 = (uint8_t)nMode;
 }
 
-// @ 0x00d2cea0
 namespace SP {
+// What Deactivate lets go of: counted references to the display's widgets, and the nouns it highlights.
+namespace DisplayTeardown_00d2cea0 {
+struct Releasable4 { virtual void v0(); virtual int Release(); virtual void v8(); virtual void Stop(int how); };   // +0x04, +0x0c
+struct Releasable8 { virtual void v0(); virtual int AddRef(); virtual int Release(); };                               // +0x08
+struct Layout : Releasable8 { void Shutdown(unsigned destroy); };              // 0x00811ad0
+struct Rainbow : Releasable4 { void ReleaseResources(); };                     // 0x00e33a00
+struct Panel { virtual ~Panel(); virtual void v4(); virtual void v8(); virtual void Close(); };   // +0x0c
+struct ClosableWidget {
+    virtual void w00();
+    virtual void w04();
+    virtual void w08();
+    virtual void w0c();
+    virtual void w10();
+    virtual void w14();
+    virtual void w18();
+    virtual void w1c();
+    virtual void w20();
+    virtual void w24();
+    virtual void w28();
+    virtual void w2c();
+    virtual void w30();
+    virtual void w34();
+    virtual void w38();
+    virtual void w3c();
+    virtual void w40();
+    virtual void w44();
+    virtual void w48();
+    virtual void w4c();
+    virtual void w50();
+    virtual void w54();
+    virtual void w58();
+    virtual void w5c();
+    virtual void w60();
+    virtual void w64();
+    virtual void w68();
+    virtual void w6c();
+    virtual void w70();
+    virtual void w74();
+    virtual void w78();
+    virtual void w7c();
+    virtual void w80();
+    virtual void w84();
+    virtual void Close();                                                     // +0x88
+};
+struct ProgressBar {                                                           // counted at +0x04
+    virtual ~ProgressBar();
+    int mnRefCount;
+    int Release()
+    {
+        const int count = mnRefCount-- - 1;
+        if (count == 0) {
+            mnRefCount = 1;
+            delete this;
+            return 0;
+        }
+        return count;
+    }
+    void Detach();                                                             // 0x00e28a80
+};
+template <class T>
+struct Ref {
+    T* mpObject;
+    void Clear()
+    {
+        if (mpObject) {
+            T* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+    }
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+EA::Messaging::Server* GetMessageServer();                                      // 0x0067dcc0 (SP::MessageServer: the name has another type in this file)
+struct Noun { char mHeader[0xb54]; struct Model* mpModel; unsigned mnFlags; };   // +0xb54, +0xb58
+struct Model { char mHeader[0x80]; float mfAlpha; };                            // +0x80
+struct NounMap {                                                               // eastl hash_map<key, counted noun>
+    struct Node { unsigned mKey; Noun* mpNoun; Node* mpNext; };
+    struct iterator {
+        Node* mpNode; Node** mpBucket;
+        iterator(Node* p, Node** b) : mpNode(p), mpBucket(b) {}
+        explicit iterator(Node** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+        void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+    };
+    int mFunctors; Node** mpBucketArray; unsigned mnBucketCount, mnElementCount;
+    iterator begin() { iterator i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    iterator erase(iterator i);                                                // 0x00d2c9f0
+    void DoFreeNodes(Node** pBucketArray, unsigned nBucketCount);              // 0x00d2bef0
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+};
+extern NounMap gDisplayNouns_0169dfe0;                                         // 0x0169dfe0
+struct DisplayHead { virtual void d00(); char mHeader[0x38]; };                 // the class's own part before the handler
+struct Display : DisplayHead, EA::Messaging::IHandler {   // IHandler: +0x3c
+    char mPad40[8];
+    Ref<Releasable4> mpHud;           // +0x48
+    Ref<Releasable4> mpHudOwner;      // +0x4c
+    int mnState;                      // +0x50
+    bool mbHidden;                    // +0x54
+    Panel* mpPanel;                   // +0x58
+    ClosableWidget* mpWidget;         // +0x5c
+    Ref<Rainbow> mpRainbow;           // +0x60
+    char mPad64[0x48];
+    Ref<Layout> mpLayout;             // +0xac
+    char mPadB0[0x74];
+    Ref<ProgressBar> mpProgress;      // +0x124
+    char mPad128[0x60];
+    Ref<Releasable4> mpMeter0;        // +0x188
+    Ref<Releasable4> mpMeter1;        // +0x18c
+    NounMap mNouns;                   // +0x190
+};
+}
+// @ 0x00d2cea0
 void cCreatureDisplayStrategy_s00d2_cea0::Deactivate()
 {
-    if (mpVtableB && ((cRefCounted_s00d2_cea0*)mpVtableB)->mpVtable) {
-        (*(void (__thiscall**)(cRefCounted_s00d2_cea0*))((void**)((cRefCounted_s00d2_cea0*)mpVtableB)->mpVtable)[0x88 / 4])
-            ((cRefCounted_s00d2_cea0*)mpVtableB);
-        mpVtableB = 0;
+    using namespace DisplayTeardown_00d2cea0;
+    Display* const self = (Display*)this;
+    if (self->mpWidget) {
+        self->mpWidget->Close();
+        self->mpWidget = 0;
     }
-    if (mMessenger) {
-        (*(void (__thiscall**)(void*))((void**)*(void**)mMessenger)[0x0c / 4])(mMessenger);
-        mMessenger = 0;
+    if (self->mpPanel) {
+        self->mpPanel->Close();
+        delete self->mpPanel;
+        self->mpPanel = 0;
     }
-    if (mpRef124) {
-        mpRef124->FUN_00e28a80();
-        cRefCounted_s00d2_cea0* ref = mpRef124;
-        mpRef124 = 0;
-        if (--ref->mRefCount == 0) {
-            ref->mRefCount = 1;
-            (*(void (__thiscall**)(cRefCounted_s00d2_cea0*, int))((void**)ref->mpVtable)[0])(ref, 1);
+    if (self->mpProgress) {
+        self->mpProgress->Detach();
+        self->mpProgress.Clear();
+    }
+    GetMessageServer()->RemoveHandler(self, 0x14051500, -9999);
+    gDisplayNouns_0169dfe0.clear();
+    if (self->mpRainbow) {
+        self->mpRainbow->ReleaseResources();
+        self->mpRainbow.Clear();
+    }
+    if (self->mpLayout)
+        self->mpLayout->Shutdown(1);
+    self->mpLayout.Clear();
+    if (self->mpMeter0) {
+        self->mpMeter0->Stop(1);
+        self->mpMeter0.Clear();
+    }
+    if (self->mpMeter1) {
+        self->mpMeter1->Stop(1);
+        self->mpMeter1.Clear();
+    }
+    if (self->mpHud) {
+        self->mpHud->Stop(1);
+        self->mpHud.Clear();
+    }
+    self->mpHudOwner.Clear();
+    self->mnState = 0;
+    self->mbHidden = true;
+    NounMap::iterator it = self->mNouns.begin();
+    while (it.mpNode != self->mNouns.end().mpNode) {
+        Noun* const noun = it.mpNode->mpNoun;
+        if (noun && noun->mpModel) {
+            noun->mpModel->mfAlpha = 1.0f;
+            noun->mnFlags &= ~0x800u;
         }
-    }
-    MessageServer()->RemoveTarget(&mMessenger, 0x14051500, -0x270f);
-    FUN_00d2bef0(gUnusedA, gUnusedB);
-    gUnusedC = 0;
-    if (mpList) {
-        ((cSPUISocialRainbow_s00e3_3270*)mpList)->ReleaseResources();
-        void* list = mpList;
-        mpList = 0;
-        (*(void (__thiscall**)(void*))((void**)*(void**)list)[0x04 / 4])(list);
-    }
-    if (mpAllocator) {
-        ((::cSPUILayout*)mpAllocator)->Shutdown(1);
-        mpAllocator = 0;
-    }
-    if (mp188) {
-        (*(void (__thiscall**)(void*, int))((void**)*(void**)mp188)[0x0c / 4])(mp188, 1);
-        mp188 = 0;
-    }
-    if (mp18c) {
-        (*(void (__thiscall**)(void*, int))((void**)*(void**)mp18c)[0x0c / 4])(mp18c, 1);
-        mp18c = 0;
-    }
-    if (mp48) {
-        (*(void (__thiscall**)(void*, int))((void**)*(void**)mp48)[0x0c / 4])(mp48, 1);
-        mp48 = 0;
-    }
-    if (mp4c) {
-        (*(void (__thiscall**)(void*))((void**)*(void**)mp4c)[0x04 / 4])(mp4c);
-        mp4c = 0;
-    }
-    mState = 0;
-    mFlag54 = 1;
-
-    // Clear the per-noun temporary highlight flag on every live display noun.
-    void** it = (void**)mpCursor194;
-    while ((uint32_t)it != *(uint32_t*)((uint8_t*)&mpCursor194 + mCursorCount198)) {
-        void* noun = (void*)it[1];
-        if (noun) {
-            void* display = *(void**)((uint8_t*)noun + 0xb54);
-            if (display)
-                *(float*)((uint8_t*)display + 0x80) = 1.0f;
-            *(uint32_t*)((uint8_t*)noun + 0xb58) &= ~0x800u;
-        }
-        it += 2;
+        it = self->mNouns.erase(it);
     }
 }
 }  // namespace SP

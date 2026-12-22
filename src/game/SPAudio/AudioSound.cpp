@@ -33,6 +33,7 @@ struct RetailFxPrimitive_s00fc_cdd0 {  // defined in SPMovie/SmallFunctions.cpp
     void SetKey(int);  // 0x00fccdd0
 };
 void operator delete[](void*);  // 0x00f47380
+void* __cdecl operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 struct PHNode;
 struct String8Local {  // defined in SPEngine/SPPropertyManager.cpp
     String8Local& assign(char const*);  // 0x006a4380
@@ -69,8 +70,8 @@ void  BindPrimitiveAggregate(void* prim, void* agg);                            
 void  SetPrimitiveKey(void* prim, uint32_t key);                                         // 0x00fccdd0
 void  SetPrimitiveModSource(void* prim, void* src);                                      // 0x00a37080
 
-extern "C" int  __cdecl isalnum(int c);
-extern "C" int  __cdecl tolower(int c);
+extern "C" __declspec(dllimport) int __cdecl isalnum(int c);
+extern "C" __declspec(dllimport) int __cdecl tolower(int c);
 extern "C" long _InterlockedExchange(volatile long*, long);
 extern "C" long _InterlockedDecrement(volatile long*);
 
@@ -163,6 +164,8 @@ template <class T> struct AudioAutoRef {
 
 // Retail EA::Audio::ConfigurationAggregate (canonical ConfigurationAggregate.h inherits unnamed
 // IConfiguration::slot_0..slot_19, placing named virtuals at slots 20..39 instead of 0..19).
+struct IRetailAudioConfiguration { virtual void AddRef(); virtual void Release(); };
+
 struct RetailConfigAggregate {
     virtual int AddRef();                                                       // +0x00
     virtual int Release();                                                      // +0x04
@@ -183,6 +186,7 @@ struct RetailConfigAggregate {
 
     RetailConfigAggregate();                                                    // 0x00a107a0
     ~RetailConfigAggregate();                                                   // 0x00a10800
+    void SetSecondaryConfiguration(IRetailAudioConfiguration* configuration);   // 0x00a10920
 
     void* mRefCountVptr;                                                        // +0x04
     int mRefCount;                                                              // +0x08
@@ -257,14 +261,17 @@ struct IRetailAudioSystem {
     virtual void Slot48(); virtual void Slot49();
     virtual void PostStopEvent(int msgId, uint32_t instanceId, uint32_t reason,
                                uint32_t flags, RetailAudioSound* sound);             // +0x128
-    virtual void Slot4B(); virtual void Slot4C(); virtual void Slot4D(); virtual void Slot4E();
+    virtual void Slot4B(); virtual void Slot4C(); virtual void Slot4D();
+    virtual bool GetConfiguration(uint32_t instance, AudioAutoRef<IRetailAudioConfiguration>* out, uint32_t group);   // +0x138
     virtual void Slot4F(); virtual void Slot50(); virtual void Slot51(); virtual void Slot52();
     virtual void Slot53(); virtual void Slot54(); virtual void Slot55(); virtual void Slot56();
     virtual void Slot57();
     virtual void CreatePlaylist(uint32_t soundId, int count, int arr, Playlist** out); // +0x160
-    virtual void Slot59(); virtual void Slot5A(); virtual void Slot5B(); virtual void Slot5C();
+    virtual bool RegisterSound(RetailAudioSound* sound);                             // +0x164
+    virtual void Slot5A(); virtual void Slot5B(); virtual void Slot5C();
     virtual void Slot5D(); virtual void Slot5E(); virtual void Slot5F(); virtual void Slot60();
-    virtual void Slot61(); virtual void Slot62();
+    virtual void GetPerformanceLevel(int* level, int, int);                          // +0x184
+    virtual void Slot62();
     virtual bool GetInstrumentBank(void* name, ResourceInstrumentBank** outBank);    // +0x18c
     virtual void Slot64(); virtual void Slot65(); virtual void Slot66(); virtual void Slot67();
     virtual void Slot68(); virtual void Slot69();
@@ -352,6 +359,7 @@ struct LerpFloat {
     float mCurrent;
     float mRate;
 
+    void Reset(float value) { mCurrent = value; mTarget = value; mRate = 0; }
     __declspec(noinline) void Set(const float& value, float rate);                   // 0x00a1b660
     float Get();                                                                     // 0x00a1b020
 };
@@ -533,7 +541,7 @@ struct FixedVecU32 {
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
     uint32_t mOverflowAlloc;
-    void* mpInlineBuffer;
+    uint32_t* mpInlineBuffer;
     uint32_t mAlignWord;
     uint32_t mInlineData[10];
 
@@ -549,15 +557,44 @@ struct FixedVecU32 {
         if (mpBegin != 0 && mpBegin != mpInlineBuffer)
             operator delete[](mpBegin);
     }
-    void DoInsertValue(uint32_t* pos, const uint32_t& value);                        // 0x00899480
-    void push_back(const uint32_t& value)
+    __declspec(noinline) void DoInsertValue(uint32_t* position, const uint32_t& value)   // 0x00899480
     {
-        if (mpEnd < mpCapacity) {
-            if (mpEnd) *mpEnd = value;
+        if (mpEnd != mpCapacity) {
+            const uint32_t* pValue = &value;
+            if (pValue >= position && pValue < mpEnd)
+                ++pValue;
+            if (mpEnd)
+                *mpEnd = *(mpEnd - 1);
+            uint32_t* const last = mpEnd - 1;
+            memmove(mpEnd - (last - position), position, (char*)last - (char*)position);
+            *position = *pValue;
             ++mpEnd;
         } else {
-            GrowUint32Vector(mpEnd, &value);
+            const unsigned nPrevSize = mpEnd - mpBegin;
+            const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            uint32_t* const pNewData = nNewSize ? (uint32_t*)operator new[](nNewSize * 4, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+            const int nBefore = (char*)position - (char*)mpBegin;
+            uint32_t* pNewEnd = (uint32_t*)memcpy(pNewData, mpBegin, nBefore);
+            pNewEnd += nBefore >> 2;
+            if (pNewEnd)
+                *pNewEnd = value;
+            ++pNewEnd;
+            const int nAfter = (char*)mpEnd - (char*)position;
+            pNewEnd = (uint32_t*)memcpy(pNewEnd, position, nAfter);
+            pNewEnd += nAfter >> 2;
+            if (mpBegin && mpBegin != mpInlineBuffer)
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
         }
+    }
+    void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) uint32_t(value);
+        else
+            DoInsertValue(mpEnd, value);
     }
 };
 
@@ -632,9 +669,11 @@ struct IRetailSoundTickable {
     virtual int Pause(bool pause, uint32_t index, float fade, bool force);           // +0x1c
     virtual bool Paused(uint32_t idx, char flag);                                    // +0x20
     virtual bool PausedIgnoring(unsigned int idx);                                   // +0x24
-    virtual void Slot0A(); virtual void Slot0B(); virtual void Slot0C(); virtual void Slot0D();
+    virtual void Slot0A(); virtual void Slot0B(); virtual void Slot0C();
+    virtual bool Configure();                                                        // +0x34 (ConfigureSound, 0x00a20060)
     virtual void Slot0E(); virtual void Slot0F(); virtual void Slot10(); virtual void Slot11();
-    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15();
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14();
+    virtual uint32_t GetEmitterInstance();                                           // +0x54
     virtual void Slot16();
     virtual void UpdateGainAndDistance(float param);                                 // +0x5c
     virtual double AttenuatedGain();                                                 // +0x60
@@ -1244,47 +1283,32 @@ extern "C" void* g_16e61a8;                 // 0x016e61a8
 // @ 0x00a1b730
 bool RetailAudioSound::Init()
 {
-    IRetailAudioSystem* sys = GetSystemAT();
-    if (sys == 0)
+    IRetailAudioSystem* const system = GetSystemAT();
+    if (!system)
         return false;
     if (mFlags & 1)
         return true;
+    _ReadWriteBarrier();
     mFlags |= 1;
 
-    void* local = 0;
-    AudioSoundVCall<void(__thiscall*)(void*, uint32_t, void**, uint32_t)>(sys, 0x138)(
-        sys, 0x25238ae2, &local, 0x21407ee);
-    AudioSoundVCall<void(__thiscall*)(void*, void*)>(&mConfiguration, 0x24)(&mConfiguration, local);
-
-    mPauseFader.mTarget = g_1485720;
-    mPauseFader.mCurrent = g_1485720;
-    mPauseFader.mRate = 0.0f;
+    AudioAutoRef<IRetailAudioConfiguration> configuration;
+    system->GetConfiguration(0x25238ae2, &configuration, 0x21407ee);
+    mConfiguration.SetSecondaryConfiguration(configuration.p);
+    mPauseFader.Reset(g_1485720);
     mPauseCount = 0;
-    *(uint32_t*)mPauseCounts = 0;
-    *(uint32_t*)(mPauseCounts + 4) = 0;
-
-    AudioSoundVCall<void(__thiscall*)(void*, void*, int, int)>(sys, 0x184)(sys, &mPerformanceLevel, 0, 0);
-
-    AudioSoundVCall<void(__thiscall*)(void*)>(this, 0x34)(this);
+    memset(mPauseCounts, 0, sizeof(mPauseCounts));
+    system->GetPerformanceLevel(&mPerformanceLevel, 0, 0);
     mElapsedTime = 0.0f;
     mSamplePosition = 0.0f;
     mPositionFlags = 0;
-    mPauseGain = kInitPauseGain;
-    if (!AudioSoundVCall<bool(__thiscall*)(void*)>(this, 0x34)(this)) {
-        if (local)
-            ((IRetailAudioEmitter*)local)->Release();
+    mPauseGain = -1.0f;
+    if (!Configure())
         return false;
-    }
     if (!(mFlags & 0x2000)) {
-        if (!AudioSoundVCall<bool(__thiscall*)(void*, void*)>(sys, 0x164)(sys, this)) {
-            if (local)
-                ((IRetailAudioEmitter*)local)->Release();
+        if (!system->RegisterSound(this))
             return false;
-        }
         mFlags |= 0x2000;
     }
-    if (local)
-        ((IRetailAudioEmitter*)local)->Release();
     return true;
 }
 
@@ -1383,71 +1407,166 @@ bool RetailAudioSound::Start(double time)
     return true;
 }
 
+// The system calls Stop makes, and the sound that takes over when a looping playlist goes on (declared to the slots used).
+namespace Stop_00a1bba0 {
+struct NextSound {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void n08(); virtual void n0c(); virtual void n10();
+    virtual bool Start(double time);                                           // +0x14
+};
+struct NextSoundRef {
+    NextSound* mpObject;
+    NextSoundRef() : mpObject(0) {}
+    ~NextSoundRef() { if (mpObject) mpObject->Release(); }
+    NextSound* operator->() const { return mpObject; }
+};
+struct System {
+    virtual void s000();
+    virtual void s004();
+    virtual void s008();
+    virtual void s00c();
+    virtual void s010();
+    virtual void s014();
+    virtual void s018();
+    virtual void s01c();
+    virtual void s020();
+    virtual void s024();
+    virtual void s028();
+    virtual void s02c();
+    virtual void s030();
+    virtual void s034();
+    virtual void s038();
+    virtual void s03c();
+    virtual void s040();
+    virtual void s044();
+    virtual void s048();
+    virtual void s04c();
+    virtual void s050();
+    virtual void s054();
+    virtual void s058();
+    virtual void s05c();
+    virtual void s060();
+    virtual void s064();
+    virtual void s068();
+    virtual void s06c();
+    virtual void s070();
+    virtual void s074();
+    virtual void s078();
+    virtual void s07c();
+    virtual void s080();
+    virtual void s084();
+    virtual void s088();
+    virtual void s08c();
+    virtual void s090();
+    virtual bool StartSound(uint32_t sound, uint32_t instance, void* configuration, const SoundVec3& position,
+                            NextSoundRef* pSound);                             // +0x94
+    virtual void s098();
+    virtual void s09c();
+    virtual void s0a0();
+    virtual void s0a4();
+    virtual void s0a8();
+    virtual void s0ac();
+    virtual void s0b0();
+    virtual void s0b4();
+    virtual void s0b8();
+    virtual void s0bc();
+    virtual void s0c0();
+    virtual void s0c4();
+    virtual void s0c8();
+    virtual void s0cc();
+    virtual void s0d0();
+    virtual void s0d4();
+    virtual void s0d8();
+    virtual void s0dc();
+    virtual void s0e0();
+    virtual void s0e4();
+    virtual void s0e8();
+    virtual void s0ec();
+    virtual void s0f0();
+    virtual void s0f4();
+    virtual void s0f8();
+    virtual void s0fc();
+    virtual void s100();
+    virtual void s104();
+    virtual void s108();
+    virtual void s10c();
+    virtual void s110();
+    virtual void s114();
+    virtual void s118();
+    virtual void s11c();
+    virtual void s120();
+    virtual void s124();
+    virtual void PostEvent(uint32_t event, uint32_t instance, uint32_t a, uint32_t b, uint32_t c);   // +0x128
+    virtual void s12c();
+    virtual void s130();
+    virtual void s134();
+    virtual void s138();
+    virtual void s13c();
+    virtual void s140();
+    virtual void s144();
+    virtual void s148();
+    virtual void s14c();
+    virtual void s150();
+    virtual void s154();
+    virtual void s158();
+    virtual void s15c();
+    virtual void s160();
+    virtual void s164();
+    virtual void RemoveSound(RetailAudioSound* sound);                         // +0x168
+    virtual void s16c();
+    virtual void RemoveMixable(IRetailAudioMixable* mixable);                  // +0x170
+};
+// the configuration a sound was started with
+inline void* GetConfiguration(const RetailAudioSound* sound) { return *(void* const*)&sound->mConfiguration.mpPrimaryConfig; }
+// starts one phase of a sound's envelope
+inline void StartPhase(EA::Audio::Envelope& envelope, int phase, float time)
+{
+    envelope.mEnvelope[phase] = time;
+    envelope.mbStarted = 1;
+    envelope.mElapsedTime = 0.0f;
+    envelope.mPhase = phase;
+}
+}
+
 // @ 0x00a1bba0
 bool RetailAudioSound::Stop(int reason, bool force)
 {
-    if (mFlags & 0x200) {
+    if ((mFlags & 0x200) != 0) {
         if (!force)
             return true;
-        return FinalStop();
-    }
-
-    bool hard = (mbHardStop != 0) || force;
+    } else {
     mStopReason = reason;
-    mbHardStop = hard;
-    if (!hard && reason == 2 && (mFlags & 0x10)) {
-        bool b = false;
-        if (AudioSoundVCall<bool(__thiscall*)(void*, uint32_t, bool*)>(&mConfiguration, 0x24)(
-                &mConfiguration, 0xaeb34f7, &b)) {
-            if (b && mbPauseOnLowGain == 0)
-                return true;
-        }
+    mbHardStop = (mbHardStop || force) ? 1 : 0;
+    if (!mbHardStop && reason == 2 && (mFlags & 0x10)) {
+        bool keepPlaying = false;
+        if ((&mConfiguration)->GetPropertyAsBool(0xaeb34f7, &keepPlaying) && keepPlaying && !mbPauseOnLowGain)
+            return true;
     }
-
     mFlags |= 0x280;
-
-    IRetailAudioSystem* sys = GetSystemAT();
-    if (sys != 0) {
-        bool skipEvent = false;
-        if (mStopReason == 0) {
-            if (mbLoopPlaylist != 0) {
-                AudioSoundVCall<void(__thiscall*)(void*, void*)>(sys, 0x168)(sys, this);
-                AudioSoundVCall<void(__thiscall*)(void*, void*)>(sys, 0x170)(sys, (void*)static_cast<IRetailAudioMixable*>(this));
-                mFlags &= ~0x2000u;
-                void* arc = 0;
-                if (AudioSoundVCall<bool(__thiscall*)(void*, uint32_t, uint32_t, uint32_t, void*, void*)>(sys, 0x94)(
-                        sys, mSoundId, mInstanceId, *(uint32_t*)&mConfiguration.mpPrimaryConfig, &mPosition, &arc)) {
-                    AudioSoundVCall<void(__thiscall*)(void*, double)>(arc, 0x14)(arc, 0.0);
-                }
-                if (arc)
-                    ((IRetailAudioEmitter*)arc)->Release();
-                skipEvent = true;
-            }
+    Stop_00a1bba0::System* const system = (Stop_00a1bba0::System*)GetSystemAT();
+    if (system) {
+        if (mStopReason == 0 && mbLoopPlaylist) {
+            system->RemoveSound(this);
+            system->RemoveMixable(this);
+            mFlags &= ~0x2000u;
+            Stop_00a1bba0::NextSoundRef next;
+            if (system->StartSound(mSoundId, mInstanceId, Stop_00a1bba0::GetConfiguration(this), mPosition, &next))
+                next->Start(0.0);
         }
-        if (!skipEvent) {
-            AudioSoundVCall<void(__thiscall*)(void*, uint32_t, uint32_t, int, int, int)>(sys, 0x128)(
-                sys, 0x3a129e8, mInstanceId, 0, 0, 0);
+        if (mStopReason != 0 || !mbLoopPlaylist)
+            system->PostEvent(0x3a129e8, mInstanceId, 0, 0, 0);
+    }
+    if ((mFlags & 0x10) && !Paused(0xffffffffu, 1)) {
+        float fade;
+        if (GetPropertyInternal(0xe8ab99b9, &fade) && !mbHardStop
+            && ((mbDirect && mpParentSound && (mpParentSound->mFlags & 0x20)) || (mFlags & 0x20))) {
+            Stop_00a1bba0::StartPhase(*(EA::Audio::Envelope*)&mEnvelope, 5, fade);
+            mFlags |= 0x40;
+            return true;
         }
     }
-
-    if (mFlags & 0x10) {
-        if (!AudioSoundVCall<bool(__thiscall*)(void*, int, int)>(this, 0x20)(this, -1, 1)) {
-            float v;
-            if (GetPropertyInternal(0xe8ab99b9, &v)
-                && mbHardStop == 0
-                && ((mbDirect != 0 && mpParentSound != 0
-                     && ((mpParentSound->mFlags & 0x20) != 0))
-                    || (mFlags & 0x20))) {
-                mEnvelope.mEnvelope[5] = v;
-                mEnvelope.mbStarted = 1;
-                mEnvelope.mElapsedTime = 0.0f;
-                mEnvelope.mPhase = 5;
-                mFlags |= 0x40;
-                return true;
-            }
-        }
     }
-
     return FinalStop();
 }
 
@@ -1614,40 +1733,148 @@ bool RetailAudioSound::AttachToParent()
     return true;
 }
 
+// What CreateEmitter asks the system for and does with the new emitter (declared to the slots it uses).
+namespace CreateEmitter_00a1c2f0 {
+struct ResourceKey { uint32_t mInstance; uint32_t mType; uint32_t mGroup;
+    ResourceKey(uint32_t instance, uint32_t type, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {} };
+struct Emitter {
+    virtual void AddRef();
+    virtual void Release();
+    virtual bool Init();                                                       // +0x08
+    virtual void e0c(); virtual void e10(); virtual void e14(); virtual void e18(); virtual void e1c(); virtual void e20();
+    virtual void SetInstance(uint32_t id);                                     // +0x24
+    virtual void SetSource(const ResourceKey& key);                            // +0x28
+    virtual void e2c(); virtual void e30(); virtual void e34();
+    virtual void SetConfiguration(RetailConfigAggregate* configuration);        // +0x38
+};
+struct System {
+    virtual void s000();
+    virtual void s004();
+    virtual void s008();
+    virtual void s00c();
+    virtual void s010();
+    virtual void s014();
+    virtual void s018();
+    virtual void s01c();
+    virtual void s020();
+    virtual void s024();
+    virtual void s028();
+    virtual void s02c();
+    virtual void s030();
+    virtual void s034();
+    virtual void s038();
+    virtual void s03c();
+    virtual void s040();
+    virtual void s044();
+    virtual void s048();
+    virtual void s04c();
+    virtual void s050();
+    virtual void s054();
+    virtual void s058();
+    virtual void s05c();
+    virtual void s060();
+    virtual void s064();
+    virtual void s068();
+    virtual void s06c();
+    virtual void s070();
+    virtual void s074();
+    virtual void s078();
+    virtual void s07c();
+    virtual void s080();
+    virtual void s084();
+    virtual void s088();
+    virtual void s08c();
+    virtual void s090();
+    virtual void s094();
+    virtual void s098();
+    virtual void s09c();
+    virtual void s0a0();
+    virtual void s0a4();
+    virtual void s0a8();
+    virtual void s0ac();
+    virtual void s0b0();
+    virtual void s0b4();
+    virtual void s0b8();
+    virtual void s0bc();
+    virtual void s0c0();
+    virtual void s0c4();
+    virtual void s0c8();
+    virtual void s0cc();
+    virtual void s0d0();
+    virtual void s0d4();
+    virtual void s0d8();
+    virtual void s0dc();
+    virtual void s0e0();
+    virtual void s0e4();
+    virtual void s0e8();
+    virtual void s0ec();
+    virtual void s0f0();
+    virtual void s0f4();
+    virtual void s0f8();
+    virtual void s0fc();
+    virtual void s100();
+    virtual void s104();
+    virtual void s108();
+    virtual void s10c();
+    virtual void s110();
+    virtual void s114();
+    virtual void s118();
+    virtual void s11c();
+    virtual void s120();
+    virtual void s124();
+    virtual void s128();
+    virtual void s12c();
+    virtual void s130();
+    virtual void s134();
+    virtual void s138();
+    virtual void s13c();
+    virtual void s140();
+    virtual void s144();
+    virtual void s148();
+    virtual void s14c();
+    virtual void s150();
+    virtual void s154();
+    virtual void s158();
+    virtual void s15c();
+    virtual void s160();
+    virtual void s164();
+    virtual void s168();
+    virtual void s16c();
+    virtual void s170();
+    virtual void s174();
+    virtual bool GetEmitterType(uint32_t sample, uint32_t* pType);             // +0x178
+    virtual void s17c();
+    virtual bool CreateEmitter(uint32_t type, Emitter** pEmitter);             // +0x180
+};
+struct EmitterRef {
+    Emitter* mpObject;
+    EmitterRef() : mpObject(0) {}
+    ~EmitterRef() { if (mpObject) mpObject->Release(); }
+    Emitter* operator->() const { return mpObject; }
+    EmitterRef& operator=(const EmitterRef& x);                                // 0x00ac9480
+};
+}
+
 // @ 0x00a1c2f0
 bool RetailAudioSound::CreateEmitter()
 {
-    IRetailAudioSystem* sys = GetSystemAT();
-    if (sys == 0)
+    using namespace CreateEmitter_00a1c2f0;
+    CreateEmitter_00a1c2f0::System* const system = (CreateEmitter_00a1c2f0::System*)GetSystemAT();
+    if (!system)
         return false;
-    uint32_t id = mSampleId;
-    if (id == 0)
-        id = mSoundId;
-
-    bool have = mConfiguration.GetPropertyAsUint32(0x6610c2bd, &mEmitterType);
-    if (!have)
-        have = AudioSoundVCall<bool(__thiscall*)(void*, uint32_t, uint32_t*)>(sys, 0x178)(sys, id, &mEmitterType);
-    if (have) {
-        IRetailAudioEmitter* arc = 0;
-        if (AudioSoundVCall<bool(__thiscall*)(void*, void*, void**)>(sys, 0x180)(
-                sys, (void*)mEmitterType, (void**)&arc)) {
-            struct { uint32_t id; uint32_t type; uint32_t tag; } loc;
-            loc.id = id;
-            loc.type = mEmitterType;
-            loc.tag = 0x21407ee;
-            AudioSoundVCall<void(__thiscall*)(void*, void*)>(arc, 0x28)(arc, &loc);
-            ((IRetailAudioEmitter*)arc)->SetConfiguration(&mConfiguration);
-            uint32_t rt = AudioSoundVCall<uint32_t(__thiscall*)(void*)>(this, 0x54)(this);
-            AudioSoundVCall<void(__thiscall*)(void*, uint32_t)>(arc, 0x24)(arc, rt);
-            if (AudioSoundVCall<bool(__thiscall*)(void*)>(arc, 8)(arc)) {
-                ((EmitterRefAssign_s00ac9480*)&mpEmitter)->Assign((void**)&arc);
-                return true;
-            }
-            if (arc)
-                ((IRetailAudioEmitter*)arc)->Release();
-        }
-    }
-    return false;
+    const uint32_t sample = mSampleId != 0 ? mSampleId : mSoundId;
+    if (!(&mConfiguration)->GetPropertyAsUint32(0x6610c2bd, &mEmitterType) && !system->GetEmitterType(sample, &mEmitterType))
+        return false;
+    EmitterRef emitter;
+    if (!system->CreateEmitter(mEmitterType, &emitter.mpObject))
+        return false;
+    emitter->SetSource(ResourceKey(sample, mEmitterType, 0x21407ee));
+    emitter->SetConfiguration((&mConfiguration));
+    emitter->SetInstance(GetEmitterInstance());
+    if (!emitter->Init())
+        return false;
+    *(EmitterRef*)&mpEmitter = emitter;
+    return true;
 }
 
 // @ 0x00a1c460
@@ -2747,90 +2974,118 @@ void RetailAudioSound::Teardown()
 // @ 0x00a1f180
 void RetailAudioSound::SubscribeToGroupsFromSymbolImpl(const char* symbol)
 {
-    if (symbol == 0 || *symbol == 0) return;
-    while (!isalnum((char)*symbol)) ++symbol;
-
-    char ch = *symbol;
-    while (ch != 0) {
-        const char* wordEnd = symbol;
-        if (isalnum((char)ch)) {
-            do { ++wordEnd; } while (isalnum((char)*wordEnd));
-        }
-
+    if (symbol == 0 || *symbol == 0)
+        return;
+    while (!isalnum(*symbol))
+        ++symbol;
+    while (*symbol != 0) {
+        const char* end = symbol;
+        while (isalnum(*end))
+            ++end;
         uint32_t hash = 0x811c9dc5;
-        while (symbol < wordEnd) {
-            hash = hash * 0x1000193 ^ (uint32_t)tolower((unsigned char)*symbol);
-            ++symbol;
+        while (symbol < end) {
+            const unsigned char c = *symbol++;
+            hash = hash * 0x1000193 ^ (uint32_t)tolower(c);
         }
-
         mGroups.push_back(hash);
-
-        IRetailAudioSystem* sys = GetSystemAT();
-        sys->SubscribeToGroup(hash, this);
-
-        ch = *symbol;
-        if (ch == 0) return;
-        while (!isalnum((char)ch)) {
+        GetSystemAT()->SubscribeToGroup(hash, this);
+        while (*symbol != 0 && !isalnum(*symbol))
             ++symbol;
-            ch = *symbol;
-            if (ch == 0) return;
-        }
-        ch = *symbol;
     }
 }
 
 // @ 0x00a1f2b0
-void RetailAudioSound::UnsubscribeFromGroupsFromSymbolImpl(const char* str)
+void RetailAudioSound::UnsubscribeFromGroupsFromSymbolImpl(const char* symbol)
 {
-    if (str == 0 || *str == 0)
+    if (symbol == 0 || *symbol == 0)
         return;
-
-    const char* p = str;
-    while (!isalnum(*p))
-        ++p;
-    while (*p != 0) {
-        const char* q = p;
-        while (isalnum(*q))
-            ++q;
+    while (!isalnum(*symbol))
+        ++symbol;
+    while (*symbol != 0) {
+        const char* end = symbol;
+        while (isalnum(*end))
+            ++end;
         uint32_t hash = 0x811c9dc5;
-        for (; p < q; ++p)
-            hash = hash * 0x1000193 ^ (uint32_t)tolower((unsigned char)*p);
+        while (symbol < end) {
+            const unsigned char c = *symbol++;
+            hash = hash * 0x1000193 ^ (uint32_t)tolower(c);
+        }
         mGroups.push_back(hash);
-        IRetailAudioMixable* mixable = this;
-        IRetailAudioSystem* sys = GetSystemAT();
-        sys->UnsubscribeFromGroup(hash, mixable);
-        while (*p != 0 && !isalnum(*p))
-            ++p;
+        GetSystemAT()->UnsubscribeFromGroup(hash, this);
+        while (*symbol != 0 && !isalnum(*symbol))
+            ++symbol;
     }
 }
 
-// @ 0x00a1f3e0
-void CopyOnWriteVec::swap(CopyOnWriteVec* other)
-{
-    CopyOnWriteVec* self = this;
-    uint32_t* a = self->mpBegin;
-    uint32_t* b = other->mpBegin;
-    bool aShared = (a == 0) || (((int*)a)[-1] != 0);
-    bool bShared = (b == 0) || (((int*)b)[-1] != 0);
-    if (aShared && bShared) {
-        self->mpBegin = b;
-        other->mpBegin = a;
-        uint32_t* tmp = self->mpEnd; self->mpEnd = other->mpEnd; other->mpEnd = tmp;
-        tmp = self->mpCapacity; self->mpCapacity = other->mpCapacity; other->mpCapacity = tmp;
-        return;
-    }
 
-    CopyOnWriteVec temp;
-    int bytes = (int)((char*)self->mpEnd - (char*)self->mpBegin);
-    AssignCopyOnWriteVec(&temp, 0, (uint32_t)bytes >> 2, &self->mpCapacity + 1);
-    uint32_t* tempBegin = temp.mpBegin;
-    int bytes2 = (int)((char*)self->mpEnd - (char*)self->mpBegin);
-    uint32_t* copied = (uint32_t*)MemCopyBytes(tempBegin, self->mpBegin, (uint32_t)bytes2);
-    temp.mpEnd = copied + (bytes2 >> 2);
-    AssignSoundCellVec(self, 0, other);
-    AssignSoundCellVec(other, 0, &temp);
-    if (temp.mpBegin != 0 && ((int*)temp.mpBegin)[-1] != 0)
-        operator delete[](temp.mpBegin);
+// The routed sounds' vector as swap sees it: storage it does not own (zero in front of it) is copied, not exchanged.
+struct SwapAllocator_00a1f3e0 { uint32_t mWords[2]; };
+struct SwapVectorBase_00a1f3e0 {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; SwapAllocator_00a1f3e0 mAllocator;
+    __declspec(noinline) SwapVectorBase_00a1f3e0(unsigned n, const SwapAllocator_00a1f3e0& allocator)   // 0x00a69430
+    {
+        if (n)
+            mpBegin = (uint32_t*)operator new[](n * 4, "EASTL", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        else
+            mpBegin = 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    ~SwapVectorBase_00a1f3e0() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+};
+struct SwapVector_00a1f3e0 : SwapVectorBase_00a1f3e0 {
+    SwapVector_00a1f3e0(const SwapVector_00a1f3e0& x) : SwapVectorBase_00a1f3e0(x.size(), x.mAllocator)
+    {
+        const int n = (char*)x.mpEnd - (char*)x.mpBegin;
+        mpEnd = (uint32_t*)memcpy(mpBegin, x.mpBegin, n) + (n >> 2);
+    }
+    ~SwapVector_00a1f3e0() {  }
+    unsigned size() const { return mpEnd - mpBegin; }
+    uint32_t* DoRealloc(unsigned n, const uint32_t* first, const uint32_t* last);  // 0x00957b60
+    __declspec(noinline) SwapVector_00a1f3e0& operator=(const SwapVector_00a1f3e0& x)   // 0x00a1e520
+    {
+        if (&x != this) {
+            const unsigned n = x.mpEnd - x.mpBegin;
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                uint32_t* const p = DoRealloc(n, x.mpBegin, x.mpEnd);
+                if (mpBegin && mpBegin[-1])
+                    operator delete[](mpBegin);
+                mpBegin = p;
+                mpEnd = p + n;
+                mpCapacity = p + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                memcpy(mpBegin, x.mpBegin, (mpEnd - mpBegin) * 4);
+                const uint32_t* const rest = x.mpBegin + (mpEnd - mpBegin);
+                memcpy(mpEnd, rest, (char*)x.mpEnd - (char*)rest);
+                mpEnd = mpBegin + n;
+            } else {
+                memcpy(mpBegin, x.mpBegin, (char*)x.mpEnd - (char*)x.mpBegin);
+                mpEnd = mpBegin + n;
+            }
+        }
+        return *this;
+    }
+    bool IsFixed() const { return mpBegin && !mpBegin[-1]; }
+    bool IsOwned() const { return !mpBegin || mpBegin[-1] != 0; }
+};
+
+template <class T> inline void std_swap(T& a, T& b) { T temp(a); a = b; b = temp; }
+
+// @ 0x00a1f3e0
+void CopyOnWriteVec::swap(CopyOnWriteVec* other_)
+{
+    SwapVector_00a1f3e0& self = *(SwapVector_00a1f3e0*)this;
+    SwapVector_00a1f3e0& other = *(SwapVector_00a1f3e0*)other_;
+    if ((self.mpBegin && !self.mpBegin[-1]) || (other.mpBegin && !other.mpBegin[-1])) {
+        SwapVector_00a1f3e0 temp(self);
+        self = other;
+        other = temp;
+    } else {
+        std_swap(self.mpBegin, other.mpBegin);
+        std_swap(self.mpEnd, other.mpEnd);
+        std_swap(self.mpCapacity, other.mpCapacity);
+    }
 }
 
 // @ 0x00a1f4d0

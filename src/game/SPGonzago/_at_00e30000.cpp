@@ -483,11 +483,9 @@ class RefCountVTemplate_s00e3_3270 {
     int AddRef() { return ++mRefCount; }
     int Release()
     {
-        // The count update has to be spelled out (rather than "--mRefCount") so that it is
-        // materialised in a register: the retail call sites reload the count, decrement it and
-        // store it back before testing it.
-        int nCount = mRefCount - 1;
-        mRefCount = nCount;
+        // Spelled this way, and not as "--mRefCount", the count is decremented in a register, stored and
+        // then compared on its own, as the retail call sites do.
+        const int nCount = mRefCount-- - 1;
         if (nCount == 0) {
             mRefCount = 1;
             delete this;
@@ -614,6 +612,7 @@ template <class T>
 class AutoRefCount_s00e3_3270 {
  public:
     AutoRefCount_s00e3_3270() : mpObject(0) {}
+    ~AutoRefCount_s00e3_3270() throw() { if (mpObject) mpObject->Release(); }
 
     AutoRefCount_s00e3_3270& operator=(T* pObject)
     {
@@ -656,8 +655,10 @@ void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
 struct PA_Agg : public IUnknown32_s00e3_3270 {
+    ~PA_Agg() {}
 };
 struct cContentValidationSummarizer : public IUnknown32_s00e3_3270 {
+    ~cContentValidationSummarizer() {}
 };
 class cUISporepediaPlanetLargeAssetView : public IWinProc_s00e3_3270,
                                           public PA_Agg,
@@ -1812,18 +1813,6 @@ cUISporepediaPlanetLargeAssetView::cUISporepediaPlanetLargeAssetView()
 // @ 0x00e33e70
 cUISporepediaPlanetLargeAssetView::~cUISporepediaPlanetLargeAssetView()
 {
-    if (mpMessageListener)
-        mpMessageListener->Release();
-    if (mpNameProvider)
-        mpNameProvider->Release();
-    if (mpColourCfg)
-        mpColourCfg->Release();
-    mpValueWindow = 0;
-    mpDescriptionWindow = 0;
-    mpTitleWindow = 0;
-    mpIcon2Window = 0;
-    mpIconWindow = 0;
-    mpLayout = 0;
 }
 
 // @ 0x00e33f30
@@ -1845,9 +1834,10 @@ void cUISporepediaPlanetLargeAssetView::ReleaseWindows()
 {
     if (!mbInitialized)
         return;
-    if (mpColourCfg)
+    if (mpColourCfg) {
         mpColourCfg->ResetColour();
-    mpColourCfg = 0;
+        mpColourCfg = 0;
+    }
     if (mpIcon2Window)
         mpIcon2Window->RemoveProc((EA::UTFWin::IWinProc*)(PA_Agg*)this);
     mpIcon2Window = 0;
