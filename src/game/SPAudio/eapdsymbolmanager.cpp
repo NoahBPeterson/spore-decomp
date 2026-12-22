@@ -1661,18 +1661,23 @@ bool SymbolManager::InsertSymbol(uint32_t hash, const char* name, EA::Audio::Eap
 }
 
 // @ 0x00a67570
+// The end() node of the symbol table: the sentinel after its last bucket
+static __forceinline HashNode* EndNode(Hashtable& t) { return t.mpBucketArray[t.mnBucketCount]; }
+
 bool SymbolManager::GetSymbolFromName(const char* name, EA::Audio::Eapd::t_symbol* out)
 {
-    uint32_t h = mHashFunction(name);
-    HashIter it = mSymbols.find(h);
-    if (mSymbols.mpBucketArray[mSymbols.mnBucketCount] != it.mpNode) {
-        out->mHash = h;
-        out->mpName = static_cast<const char*>(it.mpNode->mValue);
-        if (_stricmp(out->mpName, name) == 0)
-            return true;
-        return false;
-    }
-    return InsertSymbol(h, name, out);
+    bool bResult;
+    uint32_t hash = mHashFunction(name);
+    const uint32_t key = hash;
+    HashIter it = mSymbols.find(key);
+    if (EndNode(mSymbols) != it.mpNode) {
+        const char* pName = (const char*)it.mpNode->mValue;
+        out->mHash = hash;
+        out->mpName = pName;
+        bResult = _stricmp(out->mpName, name) == 0;
+    } else
+        bResult = InsertSymbol(hash, name, out);
+    return bResult;
 }
 
 // @ 0x00a675f0

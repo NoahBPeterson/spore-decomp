@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (complete source, not byte-exact)
-00a67570  90   regalloc: 2026-12-19: 30 differing lines left with the hash_map find template. Earlier: SymbolManager::GetSymbolFromName: complete; hashtable lookup register allocation differs; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE; difftest UNSUPPORTED (0/400 valid) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, ret#3 ebx]
