@@ -1005,10 +1005,20 @@ public:
     uint8_t m_pad048[0x50 - 0x48];                   // +0x48
     float m_f050;                                    // +0x50
 };
-struct cMoveRequest {
-    cBuffer m_buffer;                                // +0x00
-    uint32_t m_n004;                                 // +0x04
-    uint32_t m_n008;                                 // +0x08
+struct cPathStep {                                   // SP::tNavigationWaypoint
+    uint32_t m_n[0x3c / 4];
+};
+struct cMoveRequest {                                // SP::tNavigationGoal
+    ~cMoveRequest()
+    {
+        for (cPathStep* p = m_pPathBegin; p < m_pPathEnd; ++p)
+            p->~cPathStep();
+        if (m_pPathBegin != nullptr && ((cAllocationHeader*)m_pPathBegin - 1)->m_nCapacity != 0)
+            delete[] m_pPathBegin;
+    }
+    cPathStep* m_pPathBegin;                         // +0x00
+    cPathStep* m_pPathEnd;                           // +0x04
+    cPathStep* m_pPathCapacity;                      // +0x08
     uint32_t m_n00C;                                 // +0x0c
     uint32_t m_n010;                                 // +0x10
     float m_f014;                                    // +0x14
@@ -4305,9 +4315,9 @@ bool __cdecl ExtinguishCitizen_Activate(cGateCitizen* pCitizen)
 {
     {
         cMoveRequest request;
-        request.m_buffer.m_pData = nullptr;
-        request.m_n004 = 0;
-        request.m_n008 = 0;
+        request.m_pPathBegin = nullptr;
+        request.m_pPathEnd = nullptr;
+        request.m_pPathCapacity = nullptr;
         request.m_f014 = g169f20c;
         request.m_f018 = g169f210;
         request.m_f01C = g169f214;
@@ -5000,9 +5010,9 @@ bool __cdecl CultureAttack_Activate(void* pAgent, double, uint32_t nDecisionFlag
             if (bInProgress) {
                 {
                     cMoveRequest request;
-                    request.m_buffer.m_pData = nullptr;
-                    request.m_n004 = 0;
-                    request.m_n008 = 0;
+                    request.m_pPathBegin = nullptr;
+                    request.m_pPathEnd = nullptr;
+                    request.m_pPathCapacity = nullptr;
                     request.m_f014 = g169f20c;
                     request.m_f018 = g169f210;
                     request.m_f01C = g169f214;
