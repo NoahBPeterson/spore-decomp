@@ -12052,24 +12052,56 @@ void FUN_49cb90(vector<TrackerRecord>* list)
 }
 }}  // namespace SP::EditorUtils
 
+// The matrix types as RepinBlocks uses them. The matrix product returns the base matrix and the local takes
+// its contents. The by-value matrix parameter is copied through the base copy constructor at 0x0041cb40, which
+// is defined inline: retail declined to expand it here, and its locals (three row temporaries and two
+// references) stay reserved in this frame.
+struct Row_s0049_ce40 { float x, y, z; };
+struct RowValue_s0049_ce40 : Row_s0049_ce40 {
+    RowValue_s0049_ce40(const Row_s0049_ce40& o) { x = o.x; y = o.y; z = o.z; }
+};
+struct Matrix33_s0049_ce40 {
+    Row_s0049_ce40 xAxis, yAxis, zAxis;
+    Matrix33_s0049_ce40() {}
+    Matrix33_s0049_ce40(const Matrix33_s0049_ce40& m)                                // 0x0041cb40
+    {
+        xAxis = RowValue_s0049_ce40(m.xAxis);
+        yAxis = RowValue_s0049_ce40(m.yAxis);
+        zAxis = RowValue_s0049_ce40(m.zAxis);
+    }
+};
+struct cSPMatrix3_s0049_ce40 : Matrix33_s0049_ce40 {
+    cSPMatrix3_s0049_ce40(const Matrix33_s0049_ce40& m) { *(Matrix33_s0049_ce40*)this = m; }
+    cSPMatrix3_s0049_ce40(const cSPMatrix3_s0049_ce40& m) : Matrix33_s0049_ce40(m) {}
+};
+cSPVector3 Rotate_s0049_ce40(const cSPVector3& v, const Matrix33_s0049_ce40& m);                       // 0x0041daf0
+cSPVector3 Add_s0049_ce40(const cSPVector3& a, const cSPVector3& b);                                   // 0x0041dc10
+Matrix33_s0049_ce40 Multiply_s0049_ce40(const Matrix33_s0049_ce40& a, const Matrix33_s0049_ce40& b);   // 0x0041de20
+void RepinBlockToTorso(cSPEditorBlock_s0049_c210* block, cSPVector3_s0049_c210 t, cSPMatrix3_s0049_ce40 r, int flags);  // 0x0049fbd0
+#define MAT(m) (*(Matrix33_s0049_ce40*)&(m))
+
 // @ 0x0049ce40
+// Puts every tracked block back on its parent: the recorded local transform is turned into a world position
+// and orientation through the parent, and the block is pinned there again.
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
 namespace SP { namespace EditorUtils {
 void RepinBlocks(vector<TrackerRecord>* list)
 {
     int i = 0;
-    int n = list->size();
-    for (; i < n; i++) {
-        TrackerRecord& rec = list->mpBegin[i];
-        cSPEditorBlock_s0049_c210* block = rec.block;
-        cSPTransform_s0049_c210 local(rec.transform);
-        cSPEditorBlock_s0049_c210* parent = block->mParentBlock;
-        if (parent) {
-            cSPVector3_s0049_c210 pos = local.mTranslation * parent->mOrientation + parent->mPosition;
-            cSPMatrix3_s0049_c210 rot = local.mRotation * parent->mOrientation;
-            RepinBlockToTorso(block, pos, rot, 0);
+    int size = list->size();
+    ScratchSlots<1>();      // retail keeps one spare stack slot here; which inline expansion leaves it is not known
+    for (; i < size; i++) {
+        cSPEditorBlock_s0049_c210* pBlock = list->mpBegin[i].block;
+        cSPTransform_s0049_c210 transform(list->mpBegin[i].transform);
+        cSPEditorBlock_s0049_c210* pParent = pBlock->GetParent();
+        if (pParent) {
+            cSPVector3_s0049_c210 position = Add_s0049_ce40(Rotate_s0049_ce40(transform.mTranslation, MAT(pParent->mOrientation)), pParent->mPosition);
+            cSPMatrix3_s0049_ce40 rotation = Multiply_s0049_ce40(MAT(transform.mRotation), MAT(pParent->mOrientation));
+            RepinBlockToTorso(pBlock, position, rotation, 0);
         }
     }
 }
+#undef MAT
 }}  // namespace SP::EditorUtils
 
 // @ 0x49cfd0
