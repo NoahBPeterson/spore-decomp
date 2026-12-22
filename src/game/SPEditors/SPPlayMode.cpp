@@ -1919,6 +1919,12 @@ static __forceinline void InitStringTable(eastl::string16* s)
 {
   ((StringTable*)s)->StringTable::StringTable();
 }
+static __forceinline void DestroyStringTable(eastl::string16* s, int count)
+{
+  s += count;
+  while (--count >= 0)
+    DestroyWStr(*--s);
+}
 
 // @ 0x0062b1c0
 SP::cSPPlayMode::cSPPlayMode()
@@ -1943,11 +1949,11 @@ SP::cSPPlayMode::cSPPlayMode()
 }
 
 // @ 0x0062b3a0
-void __fastcall cSPPlayMode_dtor(void* self)
+SP::cSPPlayMode::~cSPPlayMode()
 {
-  (void)self;
+  DestroyStringTable(mStringTableB, 260);
+  DestroyStringTable(mStringTableA, 260);
 }
-
 
 extern "C" eastl::string16* __cdecl FUN_0093c5a0(eastl::string16* out, const char* src, int len);   // 0x0093c5a0 EA::ConvertToString16
 namespace SP {

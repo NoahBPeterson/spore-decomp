@@ -6,7 +6,6 @@
 0062a990  253  BabyStartSocialCallEffect: partial; only the GetMouthPartIdx guard is reproduced
 0062abd0  -  SP::cSPPlayMode::MakeCreaturesFaceCamera: skeleton (large SSE camera/creature math not transcribed); Earlier, fuller draft: match/slices/s0062abd0/s0062abd0.cpp (left behind by the migration); start from it.
 0062ad70  -  cSPPlayMode helper (ret 0x1c): skeleton; Earlier, fuller draft: match/slices/s0062abd0/s0062abd0.cpp (left behind by the migration); start from it.
-0062b3a0  -  SP::cSPPlayMode::~cSPPlayMode: skeleton; Earlier, fuller draft: match/slices/s0062abd0/s0062abd0.cpp (left behind by the migration); start from it.
 0062b5c0  -  SP::cSPPlayMode::HandleMessage: skeleton (large string/EH dispatch switch); Earlier, fuller draft: match/slices/s0062abd0/s0062abd0.cpp (left behind by the migration); start from it. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 esp, ret#0 eax]
 0062ba10  -  SP::cSPPlayMode::SubtractBaby (dev name; symbols/pdb_names.json says cAppModeEditorBase::IsEventForBaby, stale): skeleton; Earlier, fuller draft: match/slices/s0062abd0/s0062abd0.cpp (left behind by the migration); start from it.
 0062bb40  -  FUN_0062bb40: skeleton (623-byte creature add/remove helper not transcribed; the second parameter is a byte flag; only the creature lookup is written, because an empty body let cl drop the call from 0x0062bdb0); Earlier, fuller draft: match/slices/s0062bb40/s0062bb40.cpp (left behind by the migration); start from it.
