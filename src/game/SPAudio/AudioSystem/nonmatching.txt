@@ -12,7 +12,6 @@
 00a25c40 199 complete; AudioSystem::Update SEH frame + queue/stopwatch timing loop reproduced; 269 vs 651 bytes. [equiv: FAIL 5/7 valid, fault at 00a0f9b1] flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a25ed0 115 complete; RemoveFromList intrusive-list unlink/refcount body; 123 vs 281 bytes. [equiv: WEAK 94 valid, 16.7% coverage] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00a263a0  0  other: restored from match/slices/s00a25c40/s00a25c40.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00a268b0 135 complete; Shutdown_268b0 profiler hash free + queue flush; 177 vs 224 bytes. [equiv: FAIL 5/5 valid, fault at 0068fb82] flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00a26990 87 regalloc: the temp is a 20-byte fixed_pool_with_overflow (init + begin/cap/node-size), then the pool at this+8 is re-inited with tmp.mpHead and the fields stored; frame now matches (sub esp,0x14, ebx/edi). Residual: retail coalesces the three zero stores and the flag arg into one xor eax,eax (140 vs 129). fix1: quick check EQUIVALENT flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00a27340 112 complete; hashtable iterator by-value arg plumbing differs; difftest WEAK after making it a thiscall member StyleMgr::Remove (original takes this in ecx, ret 4); coverage 48% because the found path needs the real hashtable find to hit flags: /O2 /MD /Gy /EHsc /TP /GS-
 00a273d0  0  other: restored from match/slices/s00a26e10/s00a26e10.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

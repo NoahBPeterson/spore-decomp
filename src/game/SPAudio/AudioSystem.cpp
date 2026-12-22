@@ -1097,7 +1097,7 @@ struct Ring {
     }
 };
 struct System_s00a2_4e10;
-extern System_s00a2_4e10*  g_pSystem;   // 0x0166d9f4
+static System_s00a2_4e10* g_pSystem;     // 0x0166d9f4: set and cleared by this file only
 struct System_s00a2_4e10 : ISystem0, IHandlerRC {
     // +8: EA::Messaging::AutoHandler
     Server*   mpServer;
@@ -2307,9 +2307,6 @@ struct cmdStub           // 0x0166d9f4: mixer/notification sink with two vtable 
 };
 }
 namespace rt {
-extern cmdStub* gpCmdStub;          // 0x0166d9f4
-}
-namespace rt {
 struct CmdRecord
 {
     uint32_t mType;         // +0x00
@@ -3225,7 +3222,6 @@ typedef bool (__thiscall* VFire)(void*, double);
 // ---- items of slice s00a26e10 end
 
 // ---- items of slice s00a25c40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* DAT_0166d9f4;
 extern const char kEastlAlloc[];   // "EASTL"
 struct XF_s00a2_5c40;   // generic stub for external __thiscall callees
 struct XF_s00a2_5c40 {
@@ -3328,7 +3324,7 @@ class AudioSystem_s00a2_5c40 {
     XF_s00a2_5c40       mQueue_3a4;             // 0x3a4
     uint8_t  pad_3a5[0x4f];          // 0x3a5..0x3f4
     uint8_t  mbX_3f4;                // 0x3f4
-    uint8_t  mbX_3f5;                // 0x3f5
+    volatile bool mbX_3f5;           // 0x3f5
     uint8_t  pad_3f6[0x6];           // 0x3f6..0x3fc
     uint8_t  mbX_3fc;                // 0x3fc
     uint8_t  pad_3fd[0x7];           // 0x3fd..0x404
@@ -3790,7 +3786,6 @@ virtual void ls28();
 virtual void ls29();
     virtual void* GetListenerTransform(unsigned surf);         // slot 30 (+0x7c)
 };
-extern ListenerObj* g_audioSys;                                          // 0x0166d9f4
 struct ResponseCurve {
     char raw[0x30];
     ResponseCurve();                                                     // 0x00a1aa50
@@ -4293,7 +4288,6 @@ struct ARVector {
 #define VFN(p, off) ((*(void***)(p))[(off) / 4])
 #define BSWAP(x) ((u32)((((u32)(x) >> 24) | (((u32)(x) >> 8) & 0xff00) | \
                          (((u32)(x) << 8) & 0xff0000) | ((u32)(x) << 24))))
-extern void* g_pSystem_s00a2_af30;                                       // 0x0166d9f4
 unsigned int __cdecl ReadLine(void* s, char* b, int n);       // 0x0093a8b0
 float __cdecl ParseFloat8(const char* s);                     // 0x00838740
 void* __cdecl ConvertToString8Impl(void* out, const void* w, int n); // 0x0093c440
@@ -7538,6 +7532,188 @@ TreeOwner_00a26860::~TreeOwner_00a26860()
 {
 }
 
+// The audio system's virtual table, as far as the calls in Shutdown_268b0 need it.
+struct AudioSystemVirtuals_00a268b0 {
+    virtual void a000();
+    virtual void a004();
+    virtual void a008();
+    virtual void a00c();
+    virtual void a010();
+    virtual void a014();
+    virtual void a018();
+    virtual void a01c();
+    virtual void a020();
+    virtual void a024();
+    virtual void a028();
+    virtual void a02c();
+    virtual void a030();
+    virtual void a034();
+    virtual void a038();
+    virtual void a03c();
+    virtual void a040();
+    virtual void a044();
+    virtual void a048();
+    virtual void a04c();
+    virtual void a050();
+    virtual void a054();
+    virtual void a058();
+    virtual void a05c();
+    virtual void a060();
+    virtual void a064();
+    virtual void a068();
+    virtual void a06c();
+    virtual void a070();
+    virtual void a074();
+    virtual void a078();
+    virtual void a07c();
+    virtual void a080();
+    virtual void a084();
+    virtual void a088();
+    virtual void a08c();
+    virtual void a090();
+    virtual void a094();
+    virtual void a098();
+    virtual void a09c();
+    virtual void a0a0();
+    virtual void a0a4();
+    virtual void a0a8();
+    virtual void a0ac();
+    virtual void a0b0();
+    virtual void a0b4();
+    virtual void a0b8();
+    virtual void a0bc();
+    virtual void a0c0();
+    virtual void a0c4();
+    virtual void a0c8();
+    virtual void a0cc();
+    virtual void a0d0();
+    virtual void a0d4();
+    virtual void a0d8();
+    virtual void a0dc();
+    virtual void a0e0();
+    virtual void a0e4();
+    virtual void a0e8();
+    virtual void a0ec();
+    virtual void a0f0();
+    virtual void a0f4();
+    virtual void a0f8();
+    virtual void a0fc();
+    virtual void a100();
+    virtual void a104();
+    virtual void a108();
+    virtual void a10c();
+    virtual void a110();
+    virtual void a114();
+    virtual void a118();
+    virtual void a11c();
+    virtual void a120();
+    virtual void a124();
+    virtual void a128();
+    virtual void a12c();
+    virtual void a130();
+    virtual void a134();
+    virtual void a138();
+    virtual void a13c();
+    virtual void a140();
+    virtual void a144();
+    virtual void a148();
+    virtual void a14c();
+    virtual void a150();
+    virtual void a154();
+    virtual void a158();
+    virtual void a15c();
+    virtual void a160();
+    virtual void a164();
+    virtual void a168();
+    virtual void a16c();
+    virtual void a170();
+    virtual void a174();
+    virtual void a178();
+    virtual void a17c();
+    virtual void a180();
+    virtual void a184();
+    virtual void a188();
+    virtual void a18c();
+    virtual void a190();
+    virtual void a194();
+    virtual void a198();
+    virtual void a19c();
+    virtual void a1a0();
+    virtual void a1a4();
+    virtual void a1a8();
+    virtual void a1ac();
+    virtual void a1b0();
+    virtual void a1b4();
+    virtual void a1b8();
+    virtual void a1bc();
+    virtual void a1c0();
+    virtual void a1c4();
+    virtual void a1c8();
+    virtual void a1cc();
+    virtual void a1d0();
+    virtual void a1d4();
+    virtual void a1d8();
+    virtual void a1dc();
+    virtual void a1e0();
+};
+// The two calls the queue work is bracketed with, on the global audio system.
+struct SystemUpdates_00a268b0 {
+    virtual void u00();
+    virtual void u01();
+    virtual void u02();
+    virtual void u03();
+    virtual void u04();
+    virtual void u05();
+    virtual void u06();
+    virtual void u07();
+    virtual void u08();
+    virtual void u09();
+    virtual void u0a();
+    virtual void u0b();
+    virtual void u0c();
+    virtual void u0d();
+    virtual void u0e();
+    virtual void u0f();
+    virtual void u10();
+    virtual void u11();
+    virtual void u12();
+    virtual void u13();
+    virtual void u14();
+    virtual void u15();
+    virtual void u16();
+    virtual void u17();
+    virtual void u18();
+    virtual void u19();
+    virtual void u1a();
+    virtual void u1b();
+    virtual void u1c();
+    virtual void u1d();
+    virtual void u1e();
+    virtual void u1f();
+    virtual void u20();
+    virtual void u21();
+    virtual void u22();
+    virtual void u23();
+    virtual void u24();
+    virtual void u25();
+    virtual void u26();
+    virtual void u27();
+    virtual void u28();
+    virtual void u29();
+    virtual void u2a();
+    virtual void u2b();
+    virtual void u2c();
+    virtual void u2d();
+    virtual void u2e();
+    virtual void u2f();
+    virtual void BeginUpdate();   // +0xc0
+    virtual void EndUpdate();     // +0xc4
+};
+struct SystemUpdateScope_00a268b0 {
+    SystemUpdateScope_00a268b0() { if (g_pSystem) ((SystemUpdates_00a268b0*)g_pSystem)->BeginUpdate(); }
+    ~SystemUpdateScope_00a268b0() { if (g_pSystem) ((SystemUpdates_00a268b0*)g_pSystem)->EndUpdate(); }
+};
+
 // @ 0x00a268b0
 void AudioSystem_s00a2_5c40::Shutdown_268b0()
 {
@@ -7547,19 +7723,16 @@ void AudioSystem_s00a2_5c40::Shutdown_268b0()
     ++mX_15b6b0;
     mbX_9b = 0;
     if (!mbX_3f5) {
-        ((void(__thiscall*)(void*))vc_s00a2_5c40(this, 0x1e0))(this);
+        ((AudioSystemVirtuals_00a268b0*)this)->a1e0();
         if (!mQueue_3a4.FUN_00a0f980()) {
-            if (DAT_0166d9f4)
-                ((void(__thiscall*)(void*))vc_s00a2_5c40(DAT_0166d9f4, 0xc0))(DAT_0166d9f4);
+            SystemUpdateScope_00a268b0 scope;
             mQueue_3a4.FUN_00a0fee0(&mQueue_354);
-            mbX_3f5 = 1;
-            if (DAT_0166d9f4)
-                ((void(__thiscall*)(void*))vc_s00a2_5c40(DAT_0166d9f4, 0xc4))(DAT_0166d9f4);
+            mbX_3f5 = true;
         }
     }
     if (mbX_3fc) {
-        mbX_3fc = 0;
-        ((void(__thiscall*)(void*))vc_s00a2_5c40(this, 0x6c))(this);
+        mbX_3fc = false;
+        ((AudioSystemVirtuals_00a268b0*)this)->a06c();
     }
 }
 
@@ -8210,7 +8383,7 @@ bool Sys_s00a2_8120::TryStartSound(SoundStartRecord* out, unsigned id, IConfig* 
             return false;
         unsigned surf = 0;
         cfg->GetUint32(0xed1f36d5, &surf);
-        Vector3* listener = (Vector3*)g_audioSys->GetListenerTransform(surf);
+        Vector3* listener = (Vector3*)((ListenerObj*)g_pSystem)->GetListenerTransform(surf);
         float dx = pos->x - listener->x;
         float dy = pos->y - listener->y;
         float dz = pos->z - listener->z;
@@ -9457,7 +9630,7 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
     if (!obj || !out) return false;
     int stream = ((int(__thiscall*)(void*))VFN(obj, 0x18))(obj);
     if (!stream) return false;
-    void* sys = g_pSystem_s00a2_af30;
+    void* sys = g_pSystem;
     if (!sys) return false;
 
     u32* hdr = (u32*)((void*(__thiscall*)(void*))VFN(obj, 0x10))(obj);
@@ -9546,12 +9719,12 @@ bool __stdcall FactoryVoiceTemplate_ReadResource(void* obj, OutRes* out, int, in
 bool Submix_s00a2_af30::Init(void* param)
 {
     char* self = (char*)this;
-    if (!g_pSystem_s00a2_af30) return false;
+    if (!g_pSystem) return false;
     char* esi = (char*)param + 0x14;
     if (!((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0x544e850b)) return false;
     if (!((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0x2f8b3bf4)) return false;
 
-    void* v = ((void*(__thiscall*)(void*))VFN(g_pSystem_s00a2_af30, 0xbc))(g_pSystem_s00a2_af30);
+    void* v = ((void*(__thiscall*)(void*))VFN(g_pSystem, 0xbc))(g_pSystem);
     if (((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0xed4c265f))
         ((void(__thiscall*)(void*, int, void*))VFN(esi, 0x28))(esi, 0xed4c265f, &v);
     ((void(__thiscall*)(void*, int, void*))VFN(esi, 0x28))(esi, 0xb2550953, self + 0x15f8);
@@ -9564,7 +9737,7 @@ bool Submix_s00a2_af30::Init(void* param)
         ((CString8_af30*)(self + 0x988))->Assign(&tmp);
         tmp.Dtor();
         *(u32*)(self + 0x970) =
-            ((int(__thiscall*)(void*, void*))VFN(g_pSystem_s00a2_af30, 0xf4))(g_pSystem_s00a2_af30, *(void**)(self + 0x988));
+            ((int(__thiscall*)(void*, void*))VFN(g_pSystem, 0xf4))(g_pSystem, *(void**)(self + 0x988));
     }
 
     if (((bool(__thiscall*)(void*, int))VFN(esi, 0x18))(esi, 0x2fe09c83)) {
@@ -9575,7 +9748,7 @@ bool Submix_s00a2_af30::Init(void* param)
             ((CString8_af30*)(self + 0x978))->Assign(&tmp);
             tmp.Dtor();
             *(u32*)(self + 0x974) =
-                ((int(__thiscall*)(void*, void*))VFN(g_pSystem_s00a2_af30, 0xf0))(g_pSystem_s00a2_af30, sid);
+                ((int(__thiscall*)(void*, void*))VFN(g_pSystem, 0xf0))(g_pSystem, sid);
         }
     }
 
@@ -9621,10 +9794,10 @@ bool Submix_s00a2_af30::Init(void* param)
     }
 
     void* plugins[2] = { 0, 0 };
-    ((void(__thiscall*)(void*, int, void**))VFN(g_pSystem_s00a2_af30, 0x184))(g_pSystem_s00a2_af30, 0, plugins);
+    ((void(__thiscall*)(void*, int, void**))VFN(g_pSystem, 0x184))(g_pSystem, 0, plugins);
     vc->MaskPluginBindings(plugins[0], (int)plugins[1]);
     vc->CommitBoundProperties();
-    ((void(__thiscall*)(void*, void*))VFN(g_pSystem_s00a2_af30, 0x70))(g_pSystem_s00a2_af30, self + 4);
+    ((void(__thiscall*)(void*, void*))VFN(g_pSystem, 0x70))(g_pSystem, self + 4);
     *(u8*)(self + 0x998) = 1;
     q.Rel();
     return true;
@@ -9634,8 +9807,8 @@ bool Submix_s00a2_af30::Init(void* param)
 bool EA::Audio::Submix::Shutdown()
 {
     char* self = (char*)this;
-    if (g_pSystem_s00a2_af30 && *(u8*)(self + 0x998))
-        ((void(__thiscall*)(void*, void*))VFN(g_pSystem_s00a2_af30, 0x74))(g_pSystem_s00a2_af30, self + 4);
+    if (g_pSystem && *(u8*)(self + 0x998))
+        ((void(__thiscall*)(void*, void*))VFN(g_pSystem, 0x74))(g_pSystem, self + 4);
     *(u8*)(self + 0x998) = 0;
     ((EA::Audio::VoiceContainer*)(self + 0x10))->Destroy();
     ((EraseVecT*)(self + 0x18))->erase(*(void**)(self + 0x18), *(void**)(self + 0x1c));
@@ -9692,8 +9865,8 @@ bool __stdcall FactoryInstrumentBank_ReadResource(void* obj, InstOut* out, int, 
             z.extra[0] = z.h[0];
             z.extra[1] = 0x1a527db;
             z.extra[2] = 0x21407ee;
-            if (((bool(__thiscall*)(void*, Zone_s00a2_af30*))VFN(g_pSystem_s00a2_af30, 0x188))(g_pSystem_s00a2_af30, &z)) {
-                int r = ((int(__thiscall*)(void*, u32))VFN(g_pSystem_s00a2_af30, 0x1a4))(g_pSystem_s00a2_af30, z.h[0]);
+            if (((bool(__thiscall*)(void*, Zone_s00a2_af30*))VFN(g_pSystem, 0x188))(g_pSystem, &z)) {
+                int r = ((int(__thiscall*)(void*, u32))VFN(g_pSystem, 0x1a4))(g_pSystem, z.h[0]);
                 if (out->lastId == -1 && r != -1)
                     out->lastId = r;
             }
@@ -12918,12 +13091,12 @@ void System_s00a3_2f20::Update(void* ctx, float dt)
     watch.Start();
 
     if (q2.FunF980() && s3f4) {
-        if (rt::gpCmdStub)
-            ((void (__thiscall*)(void*))AVS(rt::gpCmdStub, 0xc0))(rt::gpCmdStub);
+        if (g_pSystem)
+            ((void (__thiscall*)(void*))AVS(g_pSystem, 0xc0))(g_pSystem);
         s3f4 = 0;
         q2.FunFee0(&q1);
-        if (rt::gpCmdStub)
-            ((void (__thiscall*)(void*))AVS(rt::gpCmdStub, 0xc4))(rt::gpCmdStub);
+        if (g_pSystem)
+            ((void (__thiscall*)(void*))AVS(g_pSystem, 0xc4))(g_pSystem);
         q2.FunFdc0();
     }
 
