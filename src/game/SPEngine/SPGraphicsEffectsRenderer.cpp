@@ -3415,35 +3415,61 @@ void Host3::Method7ac0(void* arg)
     }
 }
 
+// The bounding box of the renderable and the centre passed to the shader, as vector types.
+struct Vec3_006e7b50 {
+    float x, y, z;
+    Vec3_006e7b50() {}
+    Vec3_006e7b50(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+inline Vec3_006e7b50 operator+(const Vec3_006e7b50& a, const Vec3_006e7b50& b) { return Vec3_006e7b50(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vec3_006e7b50 operator*(const Vec3_006e7b50& a, float k) { return Vec3_006e7b50(a.x * k, a.y * k, a.z * k); }
+inline Vec3_006e7b50 operator*(float k, const Vec3_006e7b50& a) { return Vec3_006e7b50(a.x * k, a.y * k, a.z * k); }
+inline Vec3_006e7b50 operator/(const Vec3_006e7b50& a, float k) { const float r = 1.0f / k; return Vec3_006e7b50(a.x * r, a.y * r, a.z * r); }
+struct Vec4_006e7b50 {
+    float x, y, z, w;
+    Vec4_006e7b50() {}
+    Vec4_006e7b50(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+    Vec4_006e7b50& operator=(const Vec3_006e7b50& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+inline void Assign_006e7b50(Vec4_006e7b50& d, const Vec3_006e7b50& v) { d.x = v.x; d.y = v.y; d.z = v.z; }
+struct Box_006e7b50 {
+    Vec3_006e7b50 mMin;                      // +0x2c
+    Vec3_006e7b50 mMax;                      // +0x38
+};
+struct RecordsRef_006e7b50 {
+    void* mp;
+    RecordsRef_006e7b50(void* p) : mp(p) {}
+};
+struct Drawable_006e7b50 {
+    virtual void Draw(RecordsRef_006e7b50 records);
+};
+struct ShaderState_006e7b50 {
+    void Push();                       // 0x007789d0
+};
+
 // @ 0x006e7b50
 void Host3::Method7b50(void* arg)
 {
     Renderable* a = (Renderable*)arg;
-    float tmp[4];
     m1b0 = a->m28;
     m1b4 = a->m5c;
-    tmp[0] = 0.0f;
-    tmp[1] = 0.0f;
-    tmp[2] = 0.0f;
-    tmp[3] = DAT_01485720;
+    Vec4_006e7b50 tmp(0.0f, 0.0f, 0.0f, 1.0f);
     m168 = a->m10;
     pushShaderDataNull();
     if (a->m60 != 0)
-        ShaderDataState_Push(a->m60, 0);
+        ((ShaderState_006e7b50*)a->m60)->Push();
     if (a->m64 != 0)
         SP_SetShaderDataParam(0x219, *(int*)a->m64, 0);
     if (m158 != 0) {
         uint32_t v = (uint32_t)(unsigned)a->m68;
         if (v != 0) {
             m154 = v;
-            float k = g_RealHalf;
-            tmp[0] = (a->m38 + a->m2c) * k;
-            tmp[1] = (a->m3c + a->m30) * k;
-            tmp[2] = (a->m40 + a->m34) * k;
-            SP_SetShaderDataParam(0x226, (int)tmp, 1);
+            const Box_006e7b50& box = *(const Box_006e7b50*)&a->m2c;
+            Assign_006e7b50(tmp, (box.mMax + box.mMin) * 0.5f);
+            SP_SetShaderDataParam(0x226, (int)&tmp, 1);
         }
     }
-    a->m00->v0(&m08);
+    ((Drawable_006e7b50*)a->m00)->Draw(RecordsRef_006e7b50(&m08));
     FUN_00777c10();
     ++m37c;
     m154 = 0;

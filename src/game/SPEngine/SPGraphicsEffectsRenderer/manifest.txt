@@ -96,3 +96,4 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?HandleMessage2@ShaderHost_s006e6810@@QAEDHH@Z  006e6810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Set@Obj6e6b_s006e6b00@@QAEXHHHHH@Z  006e6b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  @FUN_006e73d0@16  006e73d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7b50@Host3@@QAEXPAX@Z  006e7b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
