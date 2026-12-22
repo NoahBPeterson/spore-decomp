@@ -981,7 +981,7 @@ struct Pair8Vector {
   Pair8* mCap;
   PairAllocator mAlloc;
   void DoFree(Pair8* p, unsigned n) { if (p) mAlloc.deallocate(p, n * sizeof(Pair8)); }
-  Pair8* Insert(Pair8* pos, Pair8* value);  // 0x007fcca0
+  void Insert(Pair8* pos, Pair8* value);  // 0x007fcca0
 };
 
 struct PluginWinProc {
@@ -2612,7 +2612,7 @@ inline void CopyBackward(Pair8* first, Pair8* last, Pair8* dest)
 }
 
 // @ 0x007fcca0
-Pair8* Pair8Vector::Insert(Pair8* pos, Pair8* value)
+void Pair8Vector::Insert(Pair8* pos, Pair8* value)
 {
   if (mEnd != mCap) {
     const Pair8* pValue = value;
@@ -2635,7 +2635,6 @@ Pair8* Pair8Vector::Insert(Pair8* pos, Pair8* value)
     mEnd = pNewEnd;
     mCap = pNewData + nNewSize;
   }
-  return 0;
 }
 
 // @ 0x007fcf00
