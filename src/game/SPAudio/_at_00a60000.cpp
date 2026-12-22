@@ -2886,37 +2886,51 @@ Rec84::Rec84(const Rec84& o)
 {
 }
 
-// @ 0x00a6a400
-Slot20** __cdecl CopySlots20(Slot20** dstRef, Slot20* first, Slot20* last, Slot20* init, Slot20* unused)
-{
-    *dstRef = init;
-    while (first != last) {
-        Slot20* p = *dstRef;
-        if (p != 0) {
-            int n = (int)(first->e - first->b);
-            int* buf = 0;
-            if (n != 0)
-                buf = (int*)operator_new(n * 4, kEastlTag, 0, 0, kEastlAllocFile, 0xd1);
-            p->b = buf;
-            p->e = buf;
-            p->cap = buf + n;
-            int* s = first->b;
-            int* se = first->e;
-            for (; s != se; ++s) {
-                if (buf != 0) {
-                    int v = *s;
-                    *buf = v;
-                    if (v != 0)
-                        ++*(int*)(v + 4);
-                }
-                ++buf;
-            }
-            p->e = buf;
-        }
-        first = (Slot20*)((char*)first + 0x14);
-        *dstRef = (Slot20*)((char*)*dstRef + 0x14);
+#include "eastl/memory.h"
+
+// eastl::uninitialized_copy_impl for vectors of counted pointers: the iterators are classes, passed by value
+struct CountedPtr_00a6a400 {
+    RefObject_s00a6_a2f0* mp;
+    CountedPtr_00a6a400(const CountedPtr_00a6a400& o) : mp(o.mp)
+    {
+        if (mp)
+            ++mp->mnRefCount;
     }
-    return dstRef;
+};
+struct SlotBase_00a6a400 {                 // eastl::VectorBase
+    CountedPtr_00a6a400 *mpBegin, *mpEnd, *mpCapacity;
+    unsigned             mAllocator[2];
+    static CountedPtr_00a6a400* DoAllocate(unsigned n)
+    {
+        return n ? (CountedPtr_00a6a400*)operator_new(n * sizeof(CountedPtr_00a6a400), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
+    }
+    __forceinline SlotBase_00a6a400(unsigned n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+};
+struct Slot_00a6a400 : SlotBase_00a6a400 {  // eastl::vector
+    __forceinline Slot_00a6a400(const Slot_00a6a400& x) : SlotBase_00a6a400((unsigned)(x.mpEnd - x.mpBegin))
+    {
+        mpEnd = eastl::uninitialized_copy_ptr(x.mpBegin, x.mpEnd, mpBegin);
+    }
+};
+inline void* operator new(unsigned, Slot_00a6a400* p) { return p; }
+struct SlotIterator_00a6a400 {              // eastl::generic_iterator
+    Slot_00a6a400* mIterator;
+    SlotIterator_00a6a400(const SlotIterator_00a6a400& x) : mIterator(x.mIterator) {}
+    Slot_00a6a400& operator*() const { return *mIterator; }
+    SlotIterator_00a6a400& operator++() { ++mIterator; return *this; }
+};
+// @ 0x00a6a400
+SlotIterator_00a6a400 __cdecl CopySlots20(SlotIterator_00a6a400 first, SlotIterator_00a6a400 last, SlotIterator_00a6a400 dest)
+{
+    SlotIterator_00a6a400 currentDest(dest);
+    for (; first.mIterator != last.mIterator; ++first, ++currentDest)
+        new (&*currentDest) Slot_00a6a400(*first);
+    return currentDest;
 }
 
 // @ 0x00a6a4c0

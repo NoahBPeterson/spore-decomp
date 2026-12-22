@@ -31,3 +31,4 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?fx_array_set_range@@YAXPAUFXTableBase@@HHPBX@Z  00a61f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?fx_array_max_abs@@YAXPAUFXTableBase@@M@Z  00a62120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?fx_array_sum_pos@@YAXPAUFXTableBase@@@Z  00a62270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?CopySlots20@@YA?AUSlotIterator_00a6a400@@U1@00@Z  00a6a400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
