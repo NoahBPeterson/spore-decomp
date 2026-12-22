@@ -4,6 +4,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include <intrin.h>
+#include <math.h>
 #include <stddef.h>
 #include <string.h>
 #include "EA/Allocator/ICoreAllocator.h"
@@ -70,7 +71,6 @@ extern void (*gOperatorDeleteThunk)(void*);                                     
 extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
 extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);                      // 0x009512c0
 extern void* GetWinProcPoolHeap(int blockSize, int blockCount);                         // 0x009512c0
-extern int IntersectRects(EA::RectT<float>* dst, const EA::RectT<float>* a, const EA::RectT<float>* b); // 0x00634b60
 
 static const EA::COM::InterfaceId kIID_IWindow       = static_cast<EA::COM::InterfaceId>(0xee3f516e);
 static const EA::COM::InterfaceId kIID_ISerializable = static_cast<EA::COM::InterfaceId>(0xeec58382);
@@ -378,14 +378,6 @@ struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
     return static_cast<WindowLayout*>(reinterpret_cast<EA::UTFWin::WindowNode*>(node));
   }
 };
-
-static inline float AbsFloat(float v)
-{
-  union { float f; unsigned int u; } bits;
-  bits.f = v;
-  bits.u &= 0x7fffffffu;
-  return bits.f;
-}
 
 // @ 0x00925e60
 __declspec(noinline) void WinProcPool::Destroy()
@@ -1361,31 +1353,47 @@ void WindowLayout::SetFill(EA::UTFWin::IDrawable* drawable)
   }
 }
 
+// The message a window sends to ask its procedures whether a point hits it (type 20; the result comes back through
+// mpResult).
+struct HitTestMessage_s0096_0fe0 {
+  EA::UTFWin::IWindow* mSrc;    // +0x00
+  EA::UTFWin::IWindow* mDst;    // +0x04
+  unsigned int mType;           // +0x08
+  float mX;                     // +0x0c
+  float mY;                     // +0x10
+  unsigned int mReserved14;     // +0x14
+  bool* mpResult;               // +0x18
+};
+struct ClipRect_s0096_0fe0 : EA::RectT<float> {
+  bool Intersect(const EA::RectT<float>& a, const EA::RectT<float>& b);   // 0x00634b60
+};
 // @ 0x00960fe0
 bool WindowLayout::IsPointInWindow(Point2F pt)
 {
-  float halfH = (mPhysicalArea.mBottom - mPhysicalArea.mTop) * 0.5f;
   float halfW = (mPhysicalArea.mRight - mPhysicalArea.mLeft) * 0.5f;
-  if (halfH < AbsFloat(pt.y - halfH) || halfW < AbsFloat(pt.x - halfW))
+  float halfH = (mPhysicalArea.mBottom - mPhysicalArea.mTop) * 0.5f;
+  if (fabsf(pt.x - halfW) > halfW || fabsf(pt.y - halfH) > halfH)
     return false;
-  EA::RectT<float> clipRect;
+  ClipRect_s0096_0fe0 clipRect;
   if (GetClipArea(clipRect)) {
     EA::RectT<float> bounds;
     bounds.mLeft = 0.0f;
     bounds.mTop = 0.0f;
     bounds.mRight = mPhysicalArea.mRight - mPhysicalArea.mLeft;
     bounds.mBottom = mPhysicalArea.mBottom - mPhysicalArea.mTop;
-    IntersectRects(&clipRect, &clipRect, &bounds);
-    if (pt.x < clipRect.mLeft) return false;
-    if (pt.y < clipRect.mTop) return false;
-    if (clipRect.mRight <= pt.x) return false;
-    if (clipRect.mBottom <= pt.y) return false;
+    clipRect.Intersect(clipRect, bounds);
+    if (!(pt.x >= clipRect.mLeft && pt.y >= clipRect.mTop && pt.x < clipRect.mRight && pt.y < clipRect.mBottom))
+      return false;
   }
   bool hit = true;
   if (mpWinMgr != 0 && (((mFlags & 0x20) != 0) || ((mStateBits1 & 0xc) != 0))) {
-    EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeHitTest);
-    EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
-    mpWinMgr->SendMsg(self, self, msg, false);
+    HitTestMessage_s0096_0fe0 msg;
+    msg.mType = 20;
+    msg.mX = pt.x;
+    msg.mY = pt.y;
+    msg.mpResult = &hit;
+    mpWinMgr->SendMsg(static_cast<IRetailWindow*>(this), static_cast<IRetailWindow*>(this),
+                      reinterpret_cast<EA::UTFWin::Message&>(msg), false);
   }
   return hit;
 }
