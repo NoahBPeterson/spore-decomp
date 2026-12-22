@@ -47,10 +47,10 @@ float DistanceToLine(const rw::math::fpu::Vector3Template<float, 0>& point, cons
 // 0x00698e00: the point of the segment nearest to `point`; declared by value, as in the development build.
 cSPVector3 ClosestPointOnLine(const rw::math::fpu::Vector3Template<float, 0>& point, const rw::math::fpu::Vector3Template<float, 0>& lineStart,
                               const rw::math::fpu::Vector3Template<float, 0>& lineEnd);
-// 0x00698fa0
-bool RayIntersectsCylinder(const rw::math::fpu::Vector3Template<float, 0>& origin, const rw::math::fpu::Vector3Template<float, 0>& dir,
+// 0x00698fa0: ray against the cylinder around the segment of length `height` from `base` along `axis`.
+bool RayIntersectsCylinder(const rw::math::fpu::Vector3Template<float, 0>& point, const rw::math::fpu::Vector3Template<float, 0>& dir,
                            const rw::math::fpu::Vector3Template<float, 0>& base, const rw::math::fpu::Vector3Template<float, 0>& axis,
-                           float radius, float height, float* outNear, float* outFar);
+                           float radius, float height, float* in, float* out);
 // 0x006994a0
 float AngleBetweenNormalizedVectors(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b,
                                     const rw::math::fpu::Vector3Template<float, 0>& planeNormal);

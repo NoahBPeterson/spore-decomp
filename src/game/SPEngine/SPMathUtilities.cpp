@@ -459,11 +459,70 @@ cSPVector3 ClosestPointOnLine(const RwVector3& point, const RwVector3& lineStart
 
 // @ 0x00698fa0
 namespace SP {
-bool RayIntersectsCylinder(const RwVector3& origin, const RwVector3& dir, const RwVector3& base, const RwVector3& axis,
-                           float radius, float height, float* outNear, float* outFar)
+// Ray (point, dir) against the cylinder of the given radius around the segment of length `height` that starts at `base`
+// and runs along `axis`. `in` / `out` receive the parameters along the ray where it enters and leaves.
+bool RayIntersectsCylinder(const RwVector3& point, const RwVector3& dir, const RwVector3& base, const RwVector3& axis,
+                           float radius, float height, float* in, float* out)
 {
-  (void)origin; (void)dir; (void)base; (void)axis; (void)radius; (void)height; (void)outNear; (void)outFar;
-  return false;
+  const float kSPSmallFloat = 1.0f / 65536.0f;
+  bool hit = false;
+  cSPVector3 toPoint = cSPVector3(point - base);
+  cSPVector3 n(cSPVector3(Cross(dir, axis)));
+  const float sinAngle = LengthZYX(n);
+  float inLocal, outLocal;
+  if (sinAngle < kSPSmallFloat) {
+    // The ray is parallel to the axis.
+    const float t = DotXFirst(axis, toPoint);
+    toPoint = cSPVector3(cSPVector3(toPoint - axis * t));
+    if (LengthZYX(toPoint) <= radius) {
+      if (DotZXY(axis, dir) > 0.0f) {
+        inLocal = -t;
+        outLocal = height - t;
+      } else {
+        inLocal = t - height;
+        outLocal = t;
+      }
+      if (inLocal >= 0.0f || outLocal >= 0.0f) hit = true;
+    }
+  } else {
+    n = cSPVector3(cSPVector3(n * (1.0f / sinAngle)));
+    const float d = fabsf(DotYZXByValue(toPoint, n));
+    if (d <= radius) {
+      const float t = -(Dot(Cross(toPoint, axis), n) / sinAngle);
+      cSPVector3 O = Cross(n, axis);
+      O = cSPVector3(cSPVector3(O * (1.0f / LengthXZY(O))));
+      const float s = fabsf((float)sqrt(radius * radius - d * d) / DotXFirst(O, dir));
+      inLocal = t - s;
+      outLocal = t + s;
+      const float pointHeight = DotXFirst(toPoint, axis);
+      const float cosAngle = DotXFirst(axis, dir);
+      if (fabsf(cosAngle) < kSPSmallFloat) {
+        if (pointHeight >= 0.0f && height >= pointHeight)
+          hit = true;
+        else
+          return false;
+      } else {
+        // Clip to the planes of the two caps.
+        if (cosAngle > 0.0f) {
+          inLocal = Max(inLocal, -pointHeight / cosAngle);
+          outLocal = Min(outLocal, (height - pointHeight) / cosAngle);
+        } else {
+          inLocal = Max(inLocal, (height - pointHeight) / cosAngle);
+          outLocal = Min(outLocal, -pointHeight / cosAngle);
+        }
+        if (!(outLocal >= inLocal)) return false;
+        if (inLocal >= 0.0f || outLocal >= 0.0f)
+          hit = true;
+        else
+          return false;
+      }
+    }
+  }
+  if (hit) {
+    if (in) *in = inLocal;
+    if (out) *out = outLocal;
+  }
+  return hit;
 }
 }  // namespace SP
 
