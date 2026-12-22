@@ -1354,9 +1354,9 @@ struct cTribeDisplayStrategy {
     int GetGroundSpearIndex(bool tribe);                                                     // 0x00cc89f0
     void SetGroundSpearTransform(bool tribe, int index, const cSPTransform& t, int lifetimeMs);  // 0x00cca9e0
     cInteractiveOrnament* GetSpearOrnament(cTribe_s00c9_1ca0* tribe);                                   // 0x00cc98e0
+    void SetResourceIcon(cFishingOrnament* icon, cSPVector3 pos, uint32_t type, bool bAdd);              // 0x00cc9740
 };
 struct cTribeModeStrategy_s00c9_1ca0 {
-    void SetResourceIcon(cFishingOrnament* icon, cSPVector3 pos, uint32_t type, bool bAdd);              // 0x00cc9740
     static cTribeModeStrategy_s00c9_1ca0* Instance();           // 0x00cd40b0
     PV8 PV8 PV8 PV2 PV
     virtual cTribeDisplayStrategy* GetDisplayStrategy(); // +0x6c 0x0104bfe0
@@ -3109,8 +3109,8 @@ struct PLRef {
 };
 struct TribeArchetype {
     uint32_t f00, f04, f08;       // +0x00
-    uint32_t list[16];            // +0x0c
-    uint32_t listCount;           // +0x4c
+    uint32_t mToolPreference[16]; // +0x0c
+    uint32_t mToolPrefCount;      // +0x4c
     uint32_t f50;                 // +0x50
     uint32_t f54;
     float    f58, f5c, f60, f64, f68, f6c, f70, f74, f78;   // +0x58
@@ -3135,8 +3135,8 @@ struct TribeArchetype {
         textures.mpEnd = 0;
         textures.mpCapacity = 0;
         mpRef = 0;
-        FUN_011e073e(list, 0, 0x40);
-        listCount = 0;
+        FUN_011e073e(mToolPreference, 0, 0x40);
+        mToolPrefCount = 0;
         FUN_011e073e(&f54, 0, 0x38);
     }
     ~TribeArchetype()
@@ -3541,6 +3541,7 @@ VPAD(13);
     virtual void Register(void* p);                                            // +0x38
 };
 BehaviorMgr* BehaviorManager();         // 0x00b3d260
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 extern const cSPVector3 kInvalidPos;       // 0x01695374
 struct cCitizen_s00c9_a080 : IRefCounted {
 VPAD(0);
@@ -3613,6 +3614,7 @@ struct cSpeciesGlobals {
 };
 extern cSpeciesGlobals g_Species;       // 0x01581208
 struct cBundle {                        // cGameBundleContainer at +0x20c
+    float GetTotalAmount() const;                                              // 0x00cee380
     void Init(cTribe_s00c9_a080* owner, int type, float cap, float amount, int mode);     // 0x00cee2c0
 };
 struct cBundleMgr { void Add(float amount, cBundle* b, int type); };           // 0x00ac7ab0
@@ -3650,6 +3652,18 @@ struct MsgTribe : RefBaseA22 {
     virtual void v0();
 };
 struct cIdentity { uint32_t d[12]; void Init(); };                              // 0x00c2e4e0 (cIdentityColorable)
+struct cTribeToolView_s00c9_a080 {      // the combatant part of a tool, at its retail offset
+    uint8_t pad000[0x120];
+    SP::cCombatant mCombatant;                                                 // +0x120
+};
+struct cTribeToolData {                 // SP::cSPTribeToolData
+    EA::ResourceMan::Key mListKey;                                             // +0x00
+    SP::eTribeToolType mToolType;                                              // +0x0c
+    SP::eTribeToolClass mToolClass;                                            // +0x10
+    uint8_t pad14[0x38 - 0x14];
+    int mPrice;                                                                // +0x38
+};
+const cTribeToolData& GetTribeToolData(SP::eTribeToolType type);               // 0x00c9cec0
 struct cTribe_s00c9_a080 {
     virtual void vp0();
 VPAD(1);
@@ -3758,6 +3772,14 @@ VPAD(41);
     void AddExistingCreatureInternal(cCitizen_s00c9_a080* c, int flag);                   // 0x00c95d70
     void FUN_00ff03b0(int v);                                                  // 0x00ff03b0
     bool CheckToolsTimeout();                                                  // 0x00c9a960
+    SP::cTribeTool* GetToolOfType(SP::eTribeToolType type) const;              // 0x00c8f6e0
+    SP::cTribeTool* GetBackupTool(SP::eTribeToolType type) const;              // 0x00c96150
+    bool GetNextPreferredTool(SP::eTribeToolType& toolPreferred);              // 0x00c904b0
+    const TribeArchetype& GetTribeArchetypeData() const
+    {
+        const int difficulty = SP::NounManager()->GetPlayer()->GetDifficultyLevel();
+        return gTribeArchetypes[difficulty * 32 + mTribeArchetype];
+    }
 
     void Init(const cSPVector3* pos, int numMembers, int foodAmount, bool flag);
 };
@@ -3772,14 +3794,6 @@ struct cHotSpotNode {
     uint8_t pad3a[0x60 - 0x3a];
 };
 void __fastcall HotSpotGridRelease(void* slot);                    // 0x00c8efc0 (ecx = slot)
-    SP::cTribeTool* GetToolOfType(SP::eTribeToolType type) const;              // 0x00c8f6e0
-    SP::cTribeTool* GetBackupTool(SP::eTribeToolType type) const;              // 0x00c96150
-    bool GetNextPreferredTool(SP::eTribeToolType& toolPreferred);              // 0x00c904b0
-    const TribeArchetype& GetTribeArchetypeData() const
-    {
-        const int difficulty = SP::NounManager()->GetPlayer()->GetDifficultyLevel();
-        return gTribeArchetypes[difficulty * 32 + mTribeArchetype];
-    }
 struct HotSpotMap {
     cHotSpotNode* mpBegin;                                         // +0x00
     union {
@@ -5479,12 +5493,26 @@ void __thiscall cTribe_s00c8_fbb0::FUN_00c90470()
 }  // namespace SP
 
 // @ 0x00c904b0
-namespace SP {
-void __fastcall FUN_00c904b0(cTribe_s00c8_fbb0* this_, int unused)
+bool cTribe_s00c9_a080::GetNextPreferredTool(SP::eTribeToolType& toolPreferred)
 {
-    (void)this_;
+    bool canAfford = true;
+    if (mTribeArchetype > 0 && mTribeArchetype < 32) {
+        const uint32_t toolLast = GetTribeArchetypeData().mToolPrefCount;
+        const uint32_t* const preference = GetTribeArchetypeData().mToolPreference;
+        for (uint32_t i = 0; i < toolLast; ++i) {
+            const SP::eTribeToolType type = (SP::eTribeToolType)preference[i];
+            SP::cTribeTool* const tool = GetToolOfType(type);
+            if (!tool || ((cTribeToolView_s00c9_a080*)tool)->mCombatant.GetDamageState() == SP::cCombatant::kIncapacitated) {
+                toolPreferred = type;
+                const int cost = GetTribeToolData(type).mPrice;
+                if (cost > mBundle.GetTotalAmount())
+                    canAfford = false;
+                break;
+            }
+        }
+    }
+    return canAfford;
 }
-}  // namespace SP
 
 // @ 0x00c905a0
 namespace SP {
@@ -8348,7 +8376,7 @@ bool LoadTribeArchetypeData()
                             }
                         }
                         LoadU32(pl.p, 0x91fe517b, &a->f50);
-                        a->listCount = 0;
+                        a->mToolPrefCount = 0;
                         {
                             cnt2 = 0;
                             data2 = 0;
@@ -8356,7 +8384,7 @@ bool LoadTribeArchetypeData()
                                 for (int k = 0; k < cnt2; k++) {
                                     uint32_t v = data2[k];
                                     if (v - 1 <= 9)
-                                        a->list[a->listCount++] = v;
+                                        a->mToolPreference[a->mToolPrefCount++] = v;
                                 }
                             }
                         }
