@@ -56,3 +56,4 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?PostSnapShotSetup@cSPPlayMode@SP@@QAEXXZ  0062a550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?MakeCreaturesFaceCamera@cSPPlayMode@SP@@QAEXXZ  0062abd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?AddCollisionCreature@cSPPlayMode@SP@@QAEXI_N@Z  0062bb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?SetBabyPath@cSPPlayMode@SP@@QAEXIUcSPVector3@@@Z  0062a230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

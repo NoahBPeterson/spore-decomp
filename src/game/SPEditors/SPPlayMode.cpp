@@ -43,6 +43,9 @@
 #include "EA/RefCountVTemplate.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/EditorBaseViews.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPlayModePath.h"
+#include "nSPCreatureAnim/RetailCreatureEffects.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPCasual_Path.h"
 struct cSPVector3_s0059_c4c0;
@@ -51,7 +54,6 @@ namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
 void operator delete[](void*);  // 0x00f47380
 struct AnimCommand;
 struct PropKey;
-namespace nSPCreatureAnim { struct CreatureEffect; }
 namespace SP {
 struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SPEditorAnimatedCreatureManager.cpp
     bool IsPlayingAnimation(unsigned int);  // 0x0059cd20
@@ -59,11 +61,7 @@ struct cSPEditorAnimatedCreatureManager_s0059_c4c0 {  // defined in SPEditors/SP
     SP::cAnimatingCreature_s0059_c4c0* GetCreature(unsigned int);  // 0x0059ca70
     bool GetCreaturePosition(unsigned int, cSPVector3_s0059_c4c0&);  // 0x0059d110
 }; }
-namespace nSPCreatureAnim {
-struct RetailCreatureInstanceData {  // defined in SPCreatureAnim/creature_spore.cpp
-    nSPCreatureAnim::CreatureEffect* FindFirstEffect(unsigned long);  // 0x009cab60
-    void DeleteEffect(nSPCreatureAnim::CreatureEffect*);  // 0x009cb460
-}; }
+
 namespace Simulator {
 struct cAnimatedData {  // defined in SPEditors/SPEditorAnimationEvent.cpp
     void FUN_0059aea0(char);  // 0x0059aea0
@@ -349,6 +347,10 @@ struct BabyVec {
   Baby& operator[](uint32_t i) { return *(i + mpBegin); }
 };
 struct Flagged { uint32_t pad; uint32_t flags; };
+struct NamingView {                  // SP::cSPEditorNaming, whose header has SetExpanded as a plain member
+  PV4 PV2 PV
+  virtual void SetExpanded(bool expanded);   // +0x1c
+};
 struct CreatureMgr {
 };
 struct cCreatureCameraBase_s0062_6db0 { void GetCurrentCameraPosition(float* position); };   // 0x00626db0
@@ -358,7 +360,9 @@ struct Editor {
   void* mParam84;              // +0x84
   uint32_t pad0b[0x2b - 0x22];
   Flagged* flagged;            // +0xac
-  uint32_t pad1[(0x360 - 0xb0) / 4];
+  uint32_t pad1[(0x358 - 0xb0) / 4];
+  NamingView* naming;          // +0x358
+  uint32_t pad1b;
   CreatureMgr* mgr;            // +0x360
   uint32_t momId;              // +0x364
   uint32_t pad2;
@@ -494,7 +498,6 @@ struct cSPPlayMode_s0062_9c50 {
   bool HasActivePath(int creatureID);  // 0x0062a360 (cSPPlayMode::HasActivePath)
   void WakeupCreature();  // 0x0062a760 (cSPPlayMode::WakeupCreature)
   bool OnMouseDown(unsigned int a, float b, float c, unsigned int d);  // 0x0062a7f0 (cSPPlayMode::OnMouseDown)
-  void SetBabyPath(uint32_t id, float x, float y, float z);  // 0x0062a230 (cSPPlayMode::SetBabyPath)
   void Init(void* editor, uint8_t flag);  // 0x0062a3d0 (cSPPlayMode::Init)
   void SetBabySitState(uint32_t index);  // 0x0062aa90 (cSPPlayMode::SetBabySitState)
   void SetAllBabySitState();  // 0x0062ab80 (cSPPlayMode::SetAllBabySitState)
@@ -1502,35 +1505,36 @@ void FUN_00629de0(cSPPlayMode_s0062_9c50* m)
 void StopWalk(cSPPlayMode_s0062_9c50* m, void* a, int b)
 { (void)m; (void)a; (void)b; }
 
-__declspec(noinline) PathT* __stdcall FUN_0062cb20(const Vec3* pos, float speed, char type, float reached);   // 0x62cb20
+static inline bool IsSameTargetPos(const SP::cSPPlayMode_Creature* creature, const cSPVector3& targetPos)
+{
+  if (creature->mPathList.size() == 0)
+    return false;
+  const cSPVector3& first = creature->mPathList[0]->mTargetPosition;
+  return first.x == targetPos.x && first.y == targetPos.y && first.z == targetPos.z;
+}
 
 // @ 0x0062a230
-void cSPPlayMode_s0062_9c50::SetBabyPath(uint32_t id, float x, float y, float z)
+void SP::cSPPlayMode::SetBabyPath(unsigned int babyID, cSPVector3 babyPos)
 {
-  uint32_t n = (uint32_t)(mCreaturesEnd - mCreaturesBegin);
+  uint32_t n = mPlayModeCreatures.size();
   uint32_t i = 0;
   for (; i < n; ++i)
-    if (mCreaturesBegin[i]->mCreatureID == id) break;
-  if (i >= n) return;
-  PlayModeCreature* c = mCreaturesBegin[i];
-  Vec3 cur;
-  cur.x = c->mData->mActualPosition.x;
-  cur.y = c->mData->mActualPosition.y;
-  cur.z = c->mData->mActualPosition.z;
-  if (cur.x != x || cur.y != y || z != 0.0f) {
-    // the creature's first queued target is already this point: nothing to do
-    bool queued = (c->mPathList.mpEnd - c->mPathList.mpBegin) != 0;
-    if (queued) {
-      const Vec3& first = c->mPathList.mpBegin[0].p->mTarget;
-      if (first.x == x && first.y == y && first.z == z) return;
-    }
-  } else {
+    if (mPlayModeCreatures[i]->mCreatureID == babyID)
+      break;
+  if (i >= n)
     return;
-  }
-  ClearPathList(c);
-  PathT* t = FUN_0062cb20((const Vec3*)&x, 1.0f, 0, gHalf);
-  t->mPriority = 1;
-  mCreaturesBegin[i]->AddPathTarget(t, false);
+  cSPVector3 currPos;
+  const cSPEditorAnimatedCreatureData& data = *mPlayModeCreatures[i]->mAnimatedCreatureData;
+  currPos = data.mActualPosition;
+  currPos.z = 0.0f;
+  if (currPos.x == babyPos.x && currPos.y == babyPos.y && currPos.z == babyPos.z)
+    return;
+  if (IsSameTargetPos(mPlayModeCreatures[i], babyPos))
+    return;
+  mPlayModeCreatures[i]->ClearPathList();
+  SP::cPlayModePath* path = mPlayModeCreatures[i]->CreatePathNode(babyPos, 1.0f, 0, 0.5f);
+  path->mPriority = true;
+  mPlayModeCreatures[i]->AddPathTarget(path, false);
 }
 
 // @ 0x0062a360
@@ -1606,8 +1610,12 @@ struct ModelManagerView {            // SP::cIModelManager
   virtual uint32_t GetGroupIndex(uint32_t groupID, int flags);    // +0x28
 };
 struct RenderWorldView {             // SP::cIModelWorld
-  PV16 PV16 PV16 PV16 PV4 PV2 PV
+  PV2 PV
+  virtual SP::cMWModel* CreateModel(uint32_t instanceID, uint32_t groupID, uint32_t flags);   // +0x0c
+  PV16 PV16 PV16 PV16 PV2 PV
   virtual void SetRenderGroups(const eastl::bitset<64>& include, const eastl::bitset<64>& exclude, int pass);   // +0x11c
+  PV8 PV
+  virtual SP::cILightingWorld* GetLightingWorld(int drawSet);   // +0x144
 };
 static inline uint32_t ModelGroupIndex(uint32_t groupID)
 {
@@ -1726,13 +1734,11 @@ bool cSPPlayMode_s0062_9c50::OnMouseDown(unsigned int a, float b, float c, unsig
   return r;
 }
 
-// @ 0x0062a860
-void SetupFromConfigFile(cSPPlayMode_s0062_9c50* m)
-{
-  Release2(*(void**)((char*)m + 0x1b8));
-  *(void**)((char*)m + 0x1b8) = 0;
-  (void)SP::PropertyManager();
-  (void)SP::ModelManager();
+namespace SP { bool GetPropertyAsKeyInstance(cPropertyList const* list, unsigned int key, unsigned int* out); }  // 0x006a12a0
+extern uint32_t kGroupEditorConfigs;   // 0x015222fc
+extern uint32_t kGroupEditorArenas;    // 0x01522318
+namespace EA {
+template <> AutoRefCount<SP::cMWModel>& AutoRefCount<SP::cMWModel>::operator=(SP::cMWModel* pObject);   // 0x00478db0
 }
 
 // @ 0x0062a990
@@ -2335,6 +2341,27 @@ __declspec(noinline) void PM::FUN_0062bf10(int)
 // @ 0x0062c340
 void SP::cSPPlayMode::Stop()
 {}
+
+static inline float ElapsedTime(const EA::Stopwatch& timer)
+{
+  return (float)timer.GetElapsedTimeCycles() * timer.mfStopwatchCyclesToUnitsCoefficient;
+}
+static inline void ResetTimer(EA::Stopwatch& timer)
+{
+  timer.mnStartTime = 0;
+  timer.mnTotalElapsedTime = 0;
+}
+inline bool SP::cSPPlayMode::IsPhotoModeOnForBaby(unsigned int babyID)
+{
+  for (uint32_t i = 0; i < 3; ++i)
+    if (mBabyIDs[i] == babyID)
+      return mBabyPhotoModes[i];
+  return false;
+}
+static inline float Length(const V3& v)
+{
+  return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
 
 // @ 0x0062c550
 void SP::cSPPlayMode::Update(unsigned int a0)
