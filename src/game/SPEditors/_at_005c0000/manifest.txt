@@ -1,6 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/_at_005c0000.cpp  ?FindSubCategory@cSPPaletteCategory_s005c_1d70@SP@@QAEPAV12@I@Z  005c1d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_005c0000.cpp  ?ShutdownChildren@cSPPalette_s005c_53c0@SP@@QAEXXZ  005c5c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005c0000.cpp  ?Show@cPaletteWidget@SP@@QAEXXZ  005c6ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005c0000.cpp  ?SetIsSelected@cSPPaletteItemUISelectable_s005c_6340@SP@@UAEX_N@Z  005c6ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005c0000.cpp  ?SetWindowFlag@cUIMissionCard@@QAEXH@Z  005c9810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -8,6 +7,19 @@
 ../src/game/SPEditors/_at_005c0000.cpp  ??0cUIMissionCard@@QAE@XZ  005c9c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005c0000.cpp  ??1cUIMissionCard@@UAE@XZ  005c9d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005c0000.cpp  ?CountPagesInCategory@cSPPaletteCategory_s005c_0c00@SP@@QAEHI@Z  005c1d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ?insert@?$sp_vector@I@eastl@@QAEPAIPAIABI@Z  005c2120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ??0cPaletteFilter@SP@@QAE@XZ  005c64e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ??1cPaletteFilter@SP@@UAE@XZ  005c6530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ?CheckAccepts@cPaletteFilter@SP@@QAE_NPAVcFilterTarget@2@@Z  005c65f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ?CheckMatches@cPaletteFilter@SP@@QAE_NPAVcFilterTarget@2@@Z  005c6670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ??0cPaletteObject66a0@SP@@QAE@XZ  005c66a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ?SetPalette@cSPPaletteCursor_s005c_7500@SP@@QAEXPAVcSPPalette_s005c_7500@2@@Z  005c7bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ?Advance@cSPPaletteCursor_s005c_7500@SP@@QAE_NXZ  005c7c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ?Current@cSPPaletteCursor_s005c_7500@SP@@QAEHPAXPAH11@Z  005c7d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ?Next@cSPPaletteCursor_s005c_7500@SP@@QAEHPAXPAH11@Z  005c7e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ?Reset@cSPPaletteCursor_s005c_7500@SP@@QAEHPAXPAH11@Z  005c7e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ?Shutdown@cSPPaletteSubCategoryUI_s005c_a070@SP@@QAEXXZ  005ca7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_005c0000.cpp  ?IsPaintByNumber@cSPPaletteUI_s005c_a070@SP@@QAE_NXZ  005ca920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005c0000.cpp  ??$find@PAPAVcSPPaletteItem_s005c_0c00@SP@@PAV12@@SP@@YAPAPAVcSPPaletteItem_s005c_0c00@0@PAPAV10@0ABQAV10@@Z  005c1cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005c0000.cpp  ?HasItem@cSPPaletteCategory_s005c_0c00@SP@@QAE_NPAVcSPPaletteItem_s005c_0c00@2@@Z  005c1d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_005c0000.cpp  ?Update@cSPPaletteSubCategoryUI@@QAEXI@Z  005c98a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

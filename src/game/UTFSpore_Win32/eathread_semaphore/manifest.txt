@@ -3,3 +3,4 @@
 ../src/game/UTFSpore_Win32/eathread_semaphore.cpp  ??1Semaphore@Thread@EA@@QAE@XZ  00922610  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/eathread_semaphore.cpp  ?Init@Semaphore_s0092_2500@Thread@EA@@QAE_NPAH@Z  00922620  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/eathread_semaphore.cpp  ?UpdateCancelCount@EASemaphoreData@@QAEXH@Z  00922570  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/eathread_semaphore.cpp  ?Wait@Semaphore@Thread@EA@@QAEHABI@Z  00922690  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

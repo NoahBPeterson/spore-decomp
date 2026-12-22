@@ -728,6 +728,37 @@ void WindowLayout::Invalidate()
   }
 }
 
+// @ 0x009600a0
+struct C_00958820 { int FUN_00958820(unsigned int); };
+extern "C" int __fastcall FUN_009600a0(char* self, int edx_unused)
+{
+    int t1001;
+    unsigned char t1002;
+    unsigned char t1;
+    unsigned char t3;
+    unsigned char t5;
+    int t1003;
+    int t1004;
+    t1001 = (int)((int)(self));
+    t1002 = (unsigned char)(*(unsigned char*)((char*)(t1001) + 44));
+    t1 = (unsigned char)(t1002 & (unsigned char)4);
+    if (t1 == (unsigned char)0) {
+        t3 = (unsigned char)(t1002 & (unsigned char)1);
+        if (t3 == (unsigned char)0) {
+            t5 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1001) + 40) & (unsigned char)1);
+            if (t5 == (unsigned char)0) {
+                return (int)(t1001);
+            }
+        }
+        t1003 = (int)(*(int*)((char*)(t1001) + 48));
+        if (t1003 != (int)0) {
+            t1004 = (int)(t1001 + (int)(-4));
+            t1001 = (int)((C_00958820*)(t1003))->FUN_00958820((unsigned int)(t1004));
+        }
+    }
+    return (int)(t1001);
+}
+
 // @ 0x009600d0
 void WindowLayout::InvalidateTransform()
 {
@@ -782,6 +813,117 @@ void WindowLayout::ChildDelete(IRetailWindow* child)
     child->GetId();
     child->Release();
   }
+}
+
+// @ 0x00960230
+struct il2c_vc0_s00960230 {
+    virtual void s0();
+};
+struct il2c_vc1_s00960230 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual void s54();
+    virtual void s55(int);
+};
+struct il2c_vc2_s00960230 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+};
+struct il2c_vc3_s00960230 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" void __fastcall FUN_00960230(char* self, int edx_unused, int a4)
+{
+    int t1000;
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1012;
+    int t1015;
+    int t1021;
+    int t1027;
+    t1000 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    do {
+        if (t1000 != (int)0) {
+            t1005 = (int)(t1000 + (int)(-4));
+            if (t1005 != (int)0) {
+                t1008 = (int)(t1005);
+                ((il2c_vc0_s00960230*)(t1008))->s0();
+                t1012 = (int)(t1005 + (int)4);
+                break;
+            }
+        } else {
+            t1005 = (int)((int)0);
+        }
+        t1012 = (int)((int)0);
+    } while (0);
+    t1015 = (int)(t1004);
+    ((il2c_vc1_s00960230*)(t1015))->s55((int)(t1012));
+    t1021 = (int)(t1005);
+    ((il2c_vc2_s00960230*)(t1021))->s7();
+    t1027 = (int)(t1005);
+    ((il2c_vc3_s00960230*)(t1027))->s1();
+    return;
 }
 
 // @ 0x00960280
@@ -918,10 +1060,139 @@ int WindowListMarshaller_Read(void* self, void* src, void* dst)
   return 0;
 }
 
-// @ 0x009608c0
-void EA::UTFWin::Window::SetPhysicalArea(EA::RectT<float> const& area)
+// ---- items of slice s00960840 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Link {
+    Link* mpNext;
+    Link* mpPrev;
+};
+struct Elem {
+    char pad[8];
+    Link mLink;         // +0x08
+    static Elem* FromLink(Link* l) { return l ? (Elem*)((char*)l - 8) : 0; }
+};
+struct Owner {
+    char pad[0x3c];
+    Link mHead;         // +0x3c
+};
+struct IAllocator {
+    virtual void* Alloc(unsigned int size, unsigned int align);
+};
+struct Source {
+    char pad[0xc];
+    unsigned short mFlags;  // +0x0c
+};
+struct ElemArray {
+    void* mpTable;          // +0x00
+    union {
+        Owner* mpOwner;     // +0x04 (until the array is allocated)
+        Elem** mpElems;
+    };
+    int mCount;             // +0x08
+};
+extern "C" void* g_154eea0[];   // 0x0154eea0
+// ---- items of slice s00960840 end
+
+// @ 0x00960840
+extern "C" bool __cdecl FUN_00960840(ElemArray* out, int unused, Source* src, IAllocator* alloc)
 {
-  (void)area;
+    Link* head = &out->mpOwner->mHead;
+    Link* l = head;
+    int n = -1;
+    do {
+        l = l->mpNext;
+        ++n;
+    } while (l != head);
+    out->mCount = n;
+    out->mpElems = (Elem**)alloc->Alloc(n * 4, 4);
+    out->mpTable = g_154eea0[src->mFlags & 0xfff];
+    if (out->mpElems) {
+        Elem** p = out->mpElems;
+        for (l = head->mpNext; l != head; l = l->mpNext) {
+            *p++ = Elem::FromLink(l);
+        }
+        return true;
+    }
+    return false;
+}
+
+struct Area_009608c0 {
+    float mLeft, mTop, mRight, mBottom;
+    Area_009608c0(const Area_009608c0& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
+};
+struct AreaFilter_009608c0 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot08(); virtual void Slot0c(); virtual void Slot10(); virtual void Slot14();
+    virtual void AdjustArea(const Area_009608c0& parentArea, Area_009608c0& area);   // +0x18
+};
+struct WindowProc_009608c0 {
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08();
+    virtual AreaFilter_009608c0* Cast(unsigned int type);   // +0x0c
+};
+struct AreaFilterRef_009608c0 {
+    AreaFilter_009608c0* mpObject;
+    AreaFilterRef_009608c0(AreaFilter_009608c0* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ~AreaFilterRef_009608c0() { if (mpObject) mpObject->Release(); }
+};
+struct ProcNode_009608c0 {
+    ProcNode_009608c0* mpNext;
+    ProcNode_009608c0* mpPrev;
+    WindowProc_009608c0* mpProc;            // +0x08
+};
+struct WindowView_009608c0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual const Area_009608c0& GetArea();   // +0x38
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void SetArea(const Area_009608c0& area);   // +0x60
+    char mPad04[0x30];
+    WindowLayout* mpParent;          // +0x34
+    char mPad38[0x28];
+    ProcNode_009608c0 mProcs;               // +0x60
+    void SetPhysicalArea(const Area_009608c0& area);
+};
+// @ 0x009608c0
+void WindowView_009608c0::SetPhysicalArea(const Area_009608c0& area)
+{
+    Area_009608c0 adjusted = area;
+    if (mpParent) {
+        const Area_009608c0 parentArea = ((WindowView_009608c0*)((char*)mpParent + 4))->GetArea();
+        ProcNode_009608c0* node = (ProcNode_009608c0*)&mProcs;
+        ProcNode_009608c0* const end = mProcs.mpNext;
+        while (node != end) {
+            WindowProc_009608c0* const proc = node->mpPrev->mpProc;
+            if (proc) {
+                AreaFilter_009608c0* const filter = proc->Cast(0xcf3df10b);
+                if (filter) {
+                    filter->AddRef();
+                    filter->AdjustArea(parentArea, adjusted);
+                    filter->Release();
+                }
+            }
+            node = node->mpPrev;
+        }
+    }
+    SetArea(adjusted);
 }
 
 // @ 0x009609b0
@@ -943,10 +1214,42 @@ void WindowLayout::UpdateAncestorFlags()
   }
 }
 
+struct ChildNode_00960b40 {
+    ChildNode_00960b40* mpNext;
+    ChildNode_00960b40* mpPrev;
+};
 // @ 0x00960b40
-#pragma optimize("", off)
 void WindowLayout::UpdateChildClipFlags()
 {
+    const bool hidden = (mStateBits0 & 4) || (!(mStateBits0 & 1) && !(mFlags & 1));
+    ChildNode_00960b40* const end = (ChildNode_00960b40*)&mChildList;
+    ChildNode_00960b40* node = end->mpNext;
+    if (hidden) {
+        for (; node != end; node = node->mpNext) {
+            WindowLayout* const child = FromChildNode((eastl::intrusive_list_node*)node);
+            if (!(child->mStateBits0 & 4)) {
+                child->mStateBits0 = (child->mStateBits0 & 0xef) | 4;
+                ChildNode_00960b40* const draw = (ChildNode_00960b40*)((char*)child + 0x10);
+                if (*(const int*)((char*)child + 0x14)) {
+                    ChildNode_00960b40* const prev = draw->mpPrev;
+                    ChildNode_00960b40* const next = static_cast<ChildNode_00960b40* volatile&>(draw->mpNext);
+                    prev->mpNext = next;
+                    next->mpPrev = prev;
+                    draw->mpNext = 0;
+                    draw->mpPrev = 0;
+                }
+                child->UpdateChildClipFlags();
+            }
+        }
+    } else {
+        for (; node != end; node = node->mpNext) {
+            WindowLayout* const child = FromChildNode((eastl::intrusive_list_node*)node);
+            if (child->mStateBits0 & 4) {
+                child->mStateBits0 &= ~4;
+                child->UpdateChildClipFlags();
+            }
+        }
+    }
 }
 #pragma optimize("", on)
 
@@ -1534,6 +1837,62 @@ void ChildCacheTable::FreeBuckets(ChildCacheNode** buckets, unsigned int count)
   }
 }
 
+// @ 0x00961db0
+struct il2c_vc0_s00961db0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00961db0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s00961db0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int, int);
+};
+extern "C" void __fastcall FUN_00961db0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1001;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1019;
+    int t1025;
+    int t1030;
+    t1001 = (int)((int)0);
+    t1004 = (int)((int)(self));
+    if ((unsigned int)((int)(a8)) > (unsigned int)(t1001)) {
+        do {
+            t1008 = (int)((int)(a4));
+            t1009 = (int)(*(int*)((char*)(t1008) + (t1001)*4));
+            if (t1009 != (int)0) {
+                do {
+                    t1012 = (int)(t1009);
+                    t1009 = (int)(*(int*)((char*)(t1009) + 16));
+                    t1013 = (int)(*(int*)((char*)(t1012) + 12));
+                    if (t1013 != (int)0) {
+                        ((il2c_vc0_s00961db0*)(t1013))->s1();
+                    }
+                    t1019 = (int)(*(int*)((char*)(t1012) + 8));
+                    if (t1019 != (int)0) {
+                        ((il2c_vc1_s00961db0*)(t1019))->s1();
+                    }
+                    t1025 = (int)(*(int*)((char*)(t1004) + 28));
+                    t1008 = (int)((il2c_vc2_s00961db0*)(t1025))->s3((int)(t1012), (int)((int)24));
+                } while (t1009 != (int)0);
+            }
+            t1030 = (int)((int)(a4));
+            *(int*)((char*)(t1030) + (t1001)*4) = (int)((int)0);
+            t1001 = (int)(t1001 + (int)1);
+        } while ((unsigned int)(t1001) < (unsigned int)((int)(a8)));
+    }
+    return;
+}
+
 void operator delete[](void*);  // 0x00f47380
 // @ 0x00961d60
 struct iface_00961d60 { virtual void v0(); virtual void Release(); };
@@ -1930,6 +2289,26 @@ bool WindowLayout::ChildAdd(IRetailWindow* child)
   }
   ChildDelete(child);
   return false;
+}
+
+// @ 0x009628f0
+struct S9628f0 { void f(void* win); };
+void S9628f0::f(void* win)
+{
+  WindowLayout* self = reinterpret_cast<WindowLayout*>(reinterpret_cast<char*>(this) - 4);
+  sGetChildWindowCache.RemoveWindow(static_cast<IRetailWindow*>(win));
+  WindowLayout* obj = static_cast<WindowLayout*>(static_cast<IRetailWindow*>(win));
+  if (self->mpWinMgr != 0)
+    self->mpWinMgr->DetachWindow(obj->AsCanonicalWindow());
+  eastl::intrusive_list_node* n = obj->mChildNode.mpPrev;
+  eastl::intrusive_list_node* p = obj->mChildNode.mpNext;
+  n->mpNext = p;
+  p->mpPrev = n;
+  obj->mChildNode.mpNext = 0;
+  obj->mChildNode.mpPrev = 0;
+  _ReadWriteBarrier();
+  obj->mpWinParent = 0;
+  obj->Release();
 }
 
 // @ 0x00962950

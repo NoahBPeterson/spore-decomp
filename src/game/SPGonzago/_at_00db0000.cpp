@@ -54,6 +54,59 @@ cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
+struct Vc_s00dbf920 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual int s23(int);
+};
+struct C_00bddd10_s00dbf920 { int FUN_00bddd10(); };                   // 0x00bddd10
+struct C_00ffc320_s00dbf920 { int FUN_00ffc320(); };                   // 0x00ffc320
+extern "C" int __cdecl FUN_00ffbe50_s00dbf920(...);                    // 0x00ffbe50
+extern "C" int __cdecl FUN_0102aa50_s00dbf920(...);                    // 0x0102aa50
+
+extern "C" float g_1485720;                                           // 0x01485720
+struct IController_s00dbffe0 {
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void Stop(int flag);                                      // slot 0x50
+};
+struct IHeld_s00dbffe0 { virtual void AddRef(); virtual void Release(); };
+template <typename T>
+struct intrusive_ptr_s00dbffe0
+{
+    T* mpObject;
+    intrusive_ptr_s00dbffe0& operator=(T* pObject)
+    {
+        if (pObject != mpObject)
+        {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct cDriver_s00dbffe0
+{
+    uint8_t mPad_000[0x508];
+    IController_s00dbffe0 mController;
+    uint8_t mPad_50c[0x68c - 0x50c];
+    intrusive_ptr_s00dbffe0<IHeld_s00dbffe0> mpHeld;
+    uint8_t mHeldFlag;
+    uint8_t mPad_691[0x6b4 - 0x691];
+    float mLimitA;
+    float mLimitB;
+};
+
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl sqrt(double);
 static const float kOne = 1.0f;                      // 0x01485720 = 1.0f
@@ -631,6 +684,21 @@ float f_00dbf340(Behaviour* self)
     return 0.0f;
 }
 
+// @ 0x00dbf390
+extern "C" float __cdecl FUN_00dbf390(int a4)
+{
+    int t1000 = (int)((int)(a4));
+    int t1003 = (int)((Behaviour_s00c3_8b00*)(t1000))->GetTargetComponent();
+    if (t1003 != (int)0) {
+        int t1005 = (int)(t1003);
+        t1003 = (int)((Component*)(t1005))->Cast(0xee9b2232u);
+        if (t1003 != (int)0) {
+            return (float)((float)1);
+        }
+    }
+    return (float)((float)0);
+}
+
 // @ 0x00dbf3c0
 float f_00dbf3c0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, uint8_t* out)
 {
@@ -824,6 +892,57 @@ float f_00dbf8f0(Behaviour* self, int a2, int a3, uint32 flags)
             return 1.0f;
     }
     return 0.0f;
+}
+
+// @ 0x00dbf920
+extern "C" float __cdecl FUN_00dbf920(int a4, int a8, int a12, int a16)
+{
+    int t1001;
+    int t1002;
+    unsigned char t1004;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1015;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t1029;
+    t1001 = (int)((int)(a16));
+    t1002 = (int)((unsigned int)(t1001) >> (int)12);
+    t1004 = (unsigned char)((unsigned char)(t1002) & (unsigned char)1);
+    *(unsigned char*)&(a16) = (unsigned char)(t1004);
+    t1007 = (int)FUN_00ffbe50_s00dbf920();
+    t1010 = (int)(t1007);
+    t1011 = (int)((C_00bddd10_s00dbf920*)(t1010))->FUN_00bddd10();
+    if (t1011 != (int)0) {
+        t1015 = (int)(t1011);
+        t1017 = (int)((Vc_s00dbf920*)(t1015))->s23((int)(-1338788861));
+        t1020 = (int)(t1017);
+    } else {
+        t1020 = (int)((int)0);
+    }
+    t1021 = (int)FUN_00ffbe50_s00dbf920();
+    t1024 = (int)(t1021);
+    t1025 = (int)((C_00ffc320_s00dbf920*)(t1024))->FUN_00ffc320();
+    if (t1020 != (int)0) {
+        t1028 = (int)((int)(a16));
+        t1029 = (int)((int)(a4));
+        t1025 = (int)FUN_0102aa50_s00dbf920((unsigned int)(t1020), (unsigned int)(t1029), (unsigned int)(t1028));
+        if ((unsigned char)(t1025) != (unsigned char)0) {
+            if (t1020 != (int)*(int*)((char*)(t1029) + 1676)) {
+                return (float)((float)1);
+            }
+        }
+    } else if (t1025 != (int)0) {
+        if (t1004 != (unsigned char)0) {
+            return (float)((float)1);
+        }
+    }
+    return (float)((float)0);
 }
 
 // @ 0x00dbf9a0
@@ -1045,4 +1164,15 @@ bool f_00dbfe80(Behaviour* self)
     }
     (void)svc;
     return false;
+}
+
+// @ 0x00dbffe0
+extern "C" void FUN_00dbffe0(cDriver_s00dbffe0* self)
+{
+    float limit = g_1485720;
+    self->mLimitA = limit;
+    self->mLimitB = limit;
+    self->mController.Stop(0);
+    self->mpHeld = 0;
+    self->mHeldFlag = 0;
 }

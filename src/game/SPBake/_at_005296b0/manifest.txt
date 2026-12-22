@@ -1,2 +1,1 @@
 # source  symbol  va  flags
-../src/game/SPBake/_at_005296b0.cpp  ?DrawQuad@RTTBufferOps9640@@QAEXABUVec2f9640@@0I@Z  005296b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

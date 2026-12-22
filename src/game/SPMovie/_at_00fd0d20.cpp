@@ -143,26 +143,6 @@ const short* __cdecl Idct8x8(const short* in, const short* quant, short* out);
 #define G_VP6_TILE_PACKED g_15b3460
 #define G_VP6_TILE_UNPACKED g_15b3360
 
-// @ 0x00fd0eb0
-void __cdecl FUN_00fd0eb0(short* a, short* b, unsigned* out)
-{
-    unsigned short ua = *(unsigned short*)a;
-    if (ua != 0) {
-        int v = (((int)*b * (short)ua + 15) >> 5 & 0xffff) * 0x10001;
-        unsigned* row = out + 2;
-        int rows = 8;
-        do {
-            row[-2] = v;
-            row[-1] = v;
-            row[0] = v;
-            row[1] = v;
-            row += 4;
-        } while (--rows);
-    } else {
-        memset(out, 0, 0x80);
-    }
-}
-
 static __forceinline void ColumnPassSparse(__m64* p)
 {
     __m64 zero = _mm_setzero_si64();

@@ -3,6 +3,7 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?CompareProtectorDistances@@YA_NPAUcGameNoun@@0@Z  0100d960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Reset@cGrobShockSelection@@QAEXXZ  0100d9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Get@cGrobShockSelection@@QAE_NPAI@Z  0100da10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100da30@@YGPBDH@Z  0100da30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?sCompareGrobShockData@@YA_NPAX0@Z  0100da40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  _DestroyTimerRange  0100daa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@PirateRaidAllyEvent@@QAEHPAUIMission@@H@Z  0100e3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -17,6 +18,8 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FindEmbassyEntry@cSimulatorUniverse@@QAE_NPAUcStarRecordRef@@PAD@Z  0100e730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?SetPropertyRef@cSimulatorUniverse@@QAEXPAX@Z  0100e6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?UpdateEvent@UniverseEventClock@@QAEX_K@Z  01010730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?AdjustHeap_s0101_0190@@YAXPAUAutoRef_s0101_0190@@HHHU1@UVector3_s0101_0190@@@Z  01010190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_010103f0@@YANPAX@Z  010103f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_01010b30@@YAPAUtGrobShockData@@PAU1@00@Z  01010b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_01010e30@@YAPAUtGrobShockData@@PAU1@00@Z  01010e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  _FUN_01010bb0  01010bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -34,8 +37,14 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?SumOfOtherCivValues@@YAHXZ  0100dae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100efc0@@YAXPAURef_100efc0@@HHU1@UDistLess_100efc0@@@Z  0100efc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetRewardTier@cRewardTierOwner@@QAEHI@Z  010107b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Destroy@cSimUniverse_s01011b50@@QAEXXZ  01011b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetPartition_1011350@@YAPAURef_1011350@@PAU1@0U1@UCmp_1011350@@@Z  01011350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@PirateRaidPlunderEvent@SP@@QAEM_K@Z  0100f3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@PirateRaidAllyEvent_s0100_f3e0@SP@@QAEM_K@Z  0100f600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@CreateArtifact@@SGHPAU1@@Z  0100f7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GetEventFrequency@BiosphereCollapseEvent@SP@@QAEM_K@Z  0100f930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@HappinessDisasterEvent_s0100_f3e0@SP@@QAEPAXPAXH@Z  0100fdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100ffc0@@YAXPAURef_100ffc0@@HHHU1@UDistLess_100ffc0@@@Z  0100ffc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100fb00@cSimulatorUniverse@@QAEEPAX@Z  0100fb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_0100fee0@@YAXPAPAXHHHUcAutoRef@@P6AHPAX2@Z@Z  0100fee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?adjust_heap_grob@@YAXPAUGrob@@HHHU1@P6A_NABU1@2@Z@Z  01011900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -44,4 +53,11 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?GatherPlunderTargets@@YG_NPAUcEmpireVector_s0101_29c0@@@Z  010129c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  _FUN_01012aa0@8  01012aa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?UpdateEmpireAlliancesAndWars@cSimulatorUniverse@@QAEXPAUcEmpire@@M@Z  010134d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?FUN_010123d0@@YAXPAUtGrobShockData@@0P6A_NABU1@1@Z@Z  010123d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?partial_sort@@YAXPAUPlanetRef@@00UBioProtectorSort_s01011530@@@Z  01011530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?partial_sort@@YAXPAUPlanetRef@@00UBioSort2@@@Z  010117c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ??A?$Map@I_K@MapIndex@@QAEAA_KABI@Z  01012c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  _FUN_01012910@8  01012910  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Add@cMissionSpawn@@QAEHHPAUcMissionList@@@Z  01012820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@cGrobTeaseRaid@@QAEHHH@Z  01012640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ??RBioProtectorSort@@QAE_NPAUcGameNoun@@0@Z  0100db40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

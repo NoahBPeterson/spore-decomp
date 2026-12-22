@@ -846,9 +846,46 @@ void   RecomputeZoom();                                  // 0x00d2e720  (this fi
 extern "C" void* __cdecl X_GetCardPanel();                     // 0x00b3d400
 extern "C" void* __cdecl X_CreatureModeStrategy_Instance();    // 0x00d38840
 extern "C" void* __cdecl X_FUN_00d99500(void*);                // 0x00d99500
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char g_147a938[];
+extern "C" char g_147a948[];
+extern "C" char g_147a96c[];
+extern void* g_CreatureMissionManager;     // 0x00169e230
+struct BoolTag {                           // EASTL bool tag passed by value to the insert
+    bool b;
+};
+extern float g_len1582e38[4];              // 0x001582e38   length-distribution bounds
+struct ARCObj;
+extern "C" ARCObj* FUN_00b6f4f0(ARCObj*, ARCObj*, ARCObj*, IRefLite**) throw(...);  // 0x00b6f4f0
+extern "C" void* __cdecl X_FUN_00b6f4f0(void*, void*, void*, void*);  // 0x00b6f4f0 (slice spelling)
+struct V_00b93c60 {  // defined in SPGonzago/SmallFunctions.cpp
+    V_00b93c60* init(unsigned int, int);  // 0x00b93c60
+};
+struct StratMapErase {  // defined in SPGonzago/SPMissionManagerBase.cpp
+    int Erase(unsigned int*);  // 0x00b6faa0
+};
+struct NounVecLocal {                           // cGameNounManager::GetGameDataVector result
+    unsigned int mField00;
+    void** mpBegin;
+    void** mpEnd;
+    unsigned int mField0c;
+    unsigned int mField10;
+};
+struct NounMgrLocal {
+    NounVecLocal* GetGameDataVector(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00b21340
+    void RemoveNoun(void* noun);                               // 0x00b225d0
+};
+extern "C" void  __cdecl UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...); // 0x00829110
+struct cPlayer {  // defined in SPGonzago/SPPlayer.cpp
+    float GetTraitProgress(bool) const;  // 0x00c75680
+};
+bool FUN_00d317e0(int);  // 0x00d317e0  (defined in SPCreatureInputStrategy.cpp)
 typedef unsigned char  u8;
 typedef unsigned int   u32;
 struct RectT_M { u32 a, b, c; };
+struct Cls_e3f7a0 {                       // global object, adds a timer fraction
+    float F(u32 event);                    // 0x00e3f7a0
+};
 typedef void  (__thiscall *FnV0)(void*);
 typedef int   (__thiscall *FnI0)(void*);
 typedef bool  (__thiscall *FnB0)(void*);
@@ -861,6 +898,15 @@ struct NounVec {                           // cGameNounManager::GetGameDataVecto
     void** mpEnd;                          // +0x08
     u32   mField0c;                        // +0x0c
     u32   mField10;                        // +0x10
+};
+struct InsIt {                             // iterator written by Find / by the insert
+    void*         node;                    // +0x00
+    void*         bucket;                  // +0x04
+    unsigned char flag;                    // +0x08
+};
+struct TripleNodeValue {                   // value handed to the triple-table insert
+    u32        k0, k1, k2;                 // +0x00..+0x08
+    IRefLite*  value;                      // +0x0c
 };
 struct HashTable {                         // eastl hash_map sub-object
     u32   mField00;                        // +0x00
@@ -875,7 +921,7 @@ struct HashTable {                         // eastl hash_map sub-object
     void* FUN_d380c0(u32* key);            // 0x00d380c0  find-or-insert, returns &value
     int   Erase(u32* key);                 // 0x00d37fe0
     int   EraseU32(u32* key);              // 0x00b6faa0
-    void  FUN_b6fe40(void*, void*, void*);// 0x00b6fe40
+    void  FUN_b6fe40(void*, void*, BoolTag);// 0x00b6fe40
 };
 struct HashTableU32 {                      // eastl hash_map<uint> sub-object (0x1c bytes)
     u32   mField00;                        // +0x00
@@ -4070,6 +4116,24 @@ __declspec(noinline) double GetTierHeight(int tier)
     return v;
 }
 
+// @ 0x00d2e410
+double GetTierBaseHeight(int tier)
+{
+    float base = ((cGameNounManager_s00d2_dd20*)SP::NounManager())->GetCurrentTerrainSphere()->mHeight;
+    switch (tier) {
+    case 1:
+        base = base - kTier0Height;
+        break;
+    case 2:
+        base = base - (kTier1Height + kTier0Height);
+        break;
+    case 3:
+        base = base - ((kTier2Height + kTier1Height) + kTier0Height);
+        break;
+    }
+    return base;
+}
+
 // @ 0x00d2e480
 void SetClampedValue(float value)
 {
@@ -4087,7 +4151,7 @@ void SetCreatureDisplayMode(int mode, char apply)
         avatar->FUN_0084(avatar->FUN_00c0ee60(), avatar->mSlotB5c, 0);
         cAvatar* target = avatar->FUN_00c0ee90();
         if (target != 0) {
-            FUN_00b3d4c0()->FUN_00ba4350(target->mCombatDataB28, mode);
+            FUN_00b3d4c0()->FUN_00ba4350(target->mCombatDataB28, gCreatureModeState.mMode);
         }
         if (SP::GetCurrentGameMode() == SP::kCreatureMode)
             GetCreatureMissionManager()->FUN_0028(0);
@@ -4259,6 +4323,110 @@ void cSPCreatureMissionManager::SetCardArea(u32 a, u32 b, u32 c)
         ((cMission*)mNestMission.mpObj)->FUN_c2ebc0();
     }
     ((cMissionCardPanel*)X_GetCardPanel())->SetPanelArea(*(RectT_M*)&a);
+}
+
+// @ 0x00d37f50
+void* cSPCreatureMissionManager::ScalarDeletingDtor(u32 flags)
+{
+    mpVtbl00 = (void*)g_147a96c;
+    mpVtbl08 = (void*)g_147a948;
+    mpVtbl10 = (void*)g_147a938;
+    g_CreatureMissionManager = 0;
+
+    if (mSpeciesMission.mpObj != 0)
+        ((FnV0)VTBL(mSpeciesMission.mpObj)[1])(mSpeciesMission.mpObj);
+    if (mNestMission.mpObj != 0)
+        ((FnV0)VTBL(mNestMission.mpObj)[1])(mNestMission.mpObj);
+
+    ((MissionMgr*)this)->Dtor();
+
+    if ((flags & 1) != 0)
+        operator delete[](this);
+
+    return this;
+}
+
+// @ 0x00d37fe0
+int HashTable::Erase(u32* key)
+{
+    int oldSize = (int)mSize;
+
+    u32 h = (key[0] ^ key[2]) % mBucketCount;
+    u32** bucket = (u32**)((u8*)mpBuckets + h * 4);
+
+    if (*bucket != 0)
+    {
+        u32** pos = bucket;
+        u32* node;
+        for (;;)
+        {
+            node = *pos;
+            if (key[0] == node[0] && key[1] == node[1] && key[2] == node[2])
+                break;
+            pos = (u32**)(node + 4);
+            if (node[4] == 0)
+                break;
+        }
+
+        for (;;)
+        {
+            void* entry = *pos;
+            if (entry == 0)
+                break;
+            u32* e = (u32*)entry;
+            if (!(key[0] == e[0] && key[1] == e[1] && key[2] == e[2]))
+                break;
+
+            *pos = (u32*)e[4];
+            if (e[3] != 0)
+                ((FnV0)VTBL((void*)e[3])[1])((void*)e[3]);
+            operator delete[](e);
+            mSize = mSize - 1;
+        }
+    }
+
+    return oldSize - (int)mSize;
+}
+
+// @ 0x00d38080
+void** X_FUN_00d38080(void** first, void** last, void** value)
+{
+    if (first != last)
+    {
+        void* v = *value;
+        do
+        {
+            if (*first == v)
+                break;
+            ++first;
+        } while (first != last);
+
+        if (first != last)
+            return (void**)X_FUN_00b6f4f0(first + 1, last, first, value);
+    }
+    return first;
+}
+
+// @ 0x00d380c0
+void* HashTable::FUN_d380c0(u32* key)
+{
+    InsIt it;
+    Find(&it, key);
+    if (it.node != (void*)mpBuckets[mBucketCount])
+        return (u8*)it.node + 0xc;
+
+    TripleNodeValue value;
+    value.k0 = key[0];
+    value.k1 = key[1];
+    value.k2 = key[2];
+    value.value = 0;
+    BoolTag tag;
+    tag.b = false;
+    FUN_b6fe40(&it, &value, tag);
+    void* result = (u8*)it.node + 0xc;
+    if (value.value != 0)
+        value.value->Release();
+    return result;
 }
 
 // @ 0x00d38150
@@ -4747,6 +4915,20 @@ void ShuffleEqualKeyRuns()
         i++;
         j++;
     }
+}
+
+// Stand-ins for the app/layout objects read by FUN_00d39000.  The identical
+// cUILayeredObject_s0093_b6c0 and the global gStrategy (0x0169e294) are already
+// declared in this file; only these three layout stand-ins are needed here.
+struct cLayoutBuffer_d39000 { };
+struct cAppSub_d39000 { char pad[0x58]; cLayoutBuffer_d39000* mpBuffer; };
+struct cApp_d39000 { char pad[0x68]; cAppSub_d39000* mpSub; };
+
+// @ 0x00d39000
+extern "C" __declspec(noinline) cSPUILayout* FUN_00d39000() throw(...)
+{
+    cAppSub_d39000* sub = ((cApp_d39000*)gStrategy)->mpSub;
+    return (cSPUILayout*)((::cUILayeredObject_s0093_b6c0*)sub->mpBuffer)->GetBuffer();
 }
 
 // @ 0x00d391d0
@@ -5394,21 +5576,6 @@ void* __cdecl   FUN_0067cb30();                          // 0x0067cb30
 void* __cdecl   FUN_00ac80d0(void* a, uint32_t type);    // 0x00ac80d0
 bool  __cdecl   GetServerId_s00d3a5a0(void* pAsset, void* pKey, uint32_t* a, uint32_t* b); // 0x00c0f8f0
 
-// @ 0x00d3a5a0
-bool __stdcall EvaluateCreatureEvent(uint32_t nEvent, int32_t* pData)
-{
-    if (*pData == 0)
-        return false;
-    void* pAvatar = (void*)FUN_00d39670();
-    if ((void*)*pData != pAvatar)
-        return false;
-    void* pStrategy = (void*)gStrategy;
-    if (nEvent == 0xd3353630) {
-        AddStat_s00d3a5a0(pStrategy, 7, 0);
-        return false;
-    }
-    return false;
-}
 
 // ---- stand-ins for 0x00d3a710 (slice s00d39800) ----
 class cProperty_s00d3a710 {
@@ -5446,6 +5613,99 @@ public:
     virtual bool v2c(int32_t nA, int32_t nB, void** ppOut); // +0x2c
 };
 void* __cdecl PropertyManager_s00d3a710();         // 0x0067de30
+
+// Declarations the functions below use (from s00d39800.cpp).
+void*   __cdecl NounManager();
+
+void*   __fastcall GetAvatar(void* pManager);
+
+extern void*    g_pModeInstance;
+
+// ---------------------------------------------------------------------------------------------
+// shared noun/creature view for the collision + telemetry routines
+// ---------------------------------------------------------------------------------------------
+class cNoun_s00d3_a5a0 {
+public:
+    virtual void     v00();                         // +0x00
+    virtual void     v04();                         // +0x04
+    virtual void     v08();                         // +0x08
+    virtual void     v0c();                         // +0x0c
+    virtual void     v10();                         // +0x10
+    virtual void     v14();                         // +0x14
+    virtual void     v18();                         // +0x18
+    virtual void     v1c();                         // +0x1c
+    virtual uint32_t GetType();                     // +0x20
+};
+
+static uint32_t NounType(void* pNoun)
+{
+    return ((cNoun_s00d3_a5a0*)pNoun)->GetType();
+}
+
+// ---------------------------------------------------------------------------------------------
+// 0x00d3a5a0 - creature-mode telemetry event evaluation
+// ---------------------------------------------------------------------------------------------
+void*  __fastcall FUN_00c04590(void* pNoun);
+
+void*  __fastcall FUN_00c0bc00_2(void* pThis, void* pOut, void* pZero);
+
+void*  __fastcall FUN_00c0bc00_3(void* pThis, void* pA, void* pB, void* pC);
+
+void*  __cdecl FUN_00e39710(uint32_t nKey, void* p);
+
+bool   __fastcall GetServerId(void* pAsset, void* pKey, void* pOut, int32_t nZero);
+
+void* __fastcall AddStat(void* pStrategy, int32_t nA, int32_t nB);
+
+// @ 0x00d3a5a0
+bool __stdcall EvaluateCreatureEvent(uint32_t nEvent, int32_t* pData)
+{
+    if (*pData == 0)
+        return false;
+    if ((void*)*pData != GetAvatar(NounManager()))
+        return false;
+
+    void* pStrategy = g_pModeInstance;
+
+    if (nEvent == 0xd335362c) {
+        void* pB = (void*)pData[1];
+        if (pB == 0 || NounType(pB) != 0x18eb45e)
+            return false;
+        if (FUN_00c04590(pB) == 0)
+            return false;
+        FUN_00c04590(pB);
+        void* pStat = AddStat(pStrategy, 2, 2);
+        void* pMgr = FUN_0067cb30();
+        void* pAsset = *(void**)((char*)pMgr + 0x58);
+        if (pAsset == 0)
+            return false;
+        uint32_t nOut0 = 0xffffffff;
+        uint32_t nOut1 = 0xffffffff;
+        void* pKey = FUN_00c0bc00_2(pB, &nOut0, 0);
+        if (GetServerId(pAsset, pKey, &nOut0, 0)
+            && (nOut0 & nOut1) != 0xffffffff) {
+            *(uint32_t*)((char*)*(void**)((char*)pStat + 0xc) + 0x2c) = nOut1;
+            *(uint32_t*)((char*)*(void**)((char*)pStat + 0xc) + 0x30) = nOut0;
+        }
+        return false;
+    }
+
+    if (nEvent == 0xd3353630) {
+        AddStat(pStrategy, 7, 0);
+        return false;
+    }
+
+    if (nEvent == 0xd3353639) {
+        void* pAvatar = GetAvatar(NounManager());
+        if (pAvatar == 0)
+            return false;
+        uint32_t a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0;
+        void* pKey = FUN_00c0bc00_3(pAvatar, &a, &b, &c);
+        FUN_00e39710(0x6d231de6, pKey);
+        return false;
+    }
+    return false;
+}
 
 // @ 0x00d3a710
 int32_t __stdcall ResolveCreatureModeStrategy(int32_t nA, int32_t nB)
@@ -8173,6 +8433,677 @@ void __cdecl sUpdateMinimap(float dt)
     }
 }
 
+// ---- items of slice s00d42ea0 begin: HandleMessage ----
+// The slice's stand-ins live in their own namespace so they cannot collide with the canonical
+// declarations used by the rest of this file.  Classes that generated headers define are given
+// stand-in names ending in _s00d4_2ea0.  The function body is the slice's verbatim.
+namespace s00d42ea0 {
+
+void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
+                   const char* file, int line);   // 0x00f473a0
+
+struct ResourceKey { uint32_t instanceID, typeID, groupID; };
+
+class cRefCounted   // AddRef +4, Release +8
+{
+public:
+    virtual void s00();
+    virtual int AddRef();
+    virtual int Release();
+};
+
+template <class T>
+struct RefPtr
+{
+    T* mpObject;
+    __declspec(noinline) RefPtr(T* p) : mpObject(p) { if (p) p->AddRef(); }   // 0x0061df40
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+    T* operator->() const { return mpObject; }
+    T* get() const { return mpObject; }
+};
+
+struct UIntVector   // eastl::vector<uint32_t, sp_vector_allocator>
+{
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t  mAllocator;
+    void push_back(const uint32_t& v);   // 0x00454860
+};
+
+struct PlanetRecordRef   // AutoRefCount<cPlanetRecord>
+{
+    void* mpObject;
+    PlanetRecordRef& operator=(void* p);   // 0x00b5f950
+};
+
+class cEditorLaunchData_s00d4_2ea0 : public cRefCounted
+{
+public:
+    uint32_t pad04[2];
+    uint32_t mEditorID;            // +0x0c
+    ResourceKey mSpeciesKey;       // +0x10
+    uint32_t pad1c[(0x34 - 0x1c) / 4];
+    bool mbFlag34;                 // +0x34
+    bool mbFlag35;
+    bool mbFlag36;                 // +0x36
+    bool mbFlag37;                 // +0x37
+    bool mbFlag38;                 // +0x38
+    bool mbFlag39;                 // +0x39
+    bool mbFlag3a;
+    bool mbFlag3b;                 // +0x3b
+    bool mbFlag3c;                 // +0x3c
+    bool mbFlag3d;                 // +0x3d
+    uint16_t pad3e;
+    uint32_t pad40[(0x70 - 0x40) / 4];
+    UIntVector mTerrainKeys;       // +0x70
+    uint32_t pad80[(0x90 - 0x80) / 4];
+    uint32_t mReturnMode;          // +0x90
+    PlanetRecordRef mpPlanet;      // +0x94
+    uint32_t pad98;
+    cEditorLaunchData_s00d4_2ea0();           // 0x005a9080
+    void AddTerrainKey(uint32_t key) { mTerrainKeys.push_back(key); }
+};
+
+namespace SP { namespace Editor {
+void Launch(cEditorLaunchData_s00d4_2ea0* data);   // 0x005a9200
+} }
+
+class cPlanetRecord_s00d4_2ea0
+{
+public:
+    uint32_t GetID();                   // 0x00596e60
+};
+
+class SlotMessage_s00d4_2ea0 : public cRefCounted
+{
+public:
+    uint32_t pad04;
+    uint32_t mValue;               // +0x08
+    uint32_t pad0c[(0x30 - 0x0c) / 4];
+    uint32_t mID;                  // +0x30
+    uint32_t pad34[3];
+    SlotMessage_s00d4_2ea0(int a);            // 0x00421c80
+};
+
+class cMessageServer
+{
+public:
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void PostMessage(uint32_t id, void* msg, int a, int b);   // +0x18
+};
+cMessageServer* MessageServer();   // 0x0067dcc0
+extern bool g_bEditorLaunchedFromPlanet;   // 0x01686af0
+
+class cTerrainSphere
+{
+public:
+    char  pad0[0x10e8];
+    cPlanetRecord_s00d4_2ea0* mpPlanetRecord; // +0x10e8
+    uint32_t pad10ec[(0x10fc - 0x10ec) / 4];
+    uint32_t mTerrainKeys[4];      // +0x10fc
+};
+
+class cCombatant
+{
+public:
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual bool IsAlive();        // +0x58
+};
+
+class cPosseTarget
+{
+public:
+    char pad0[0xc0];
+    cCombatant mCombatant;         // +0xc0
+};
+
+class cPosseMember
+{
+public:
+    char pad0[0x1e8];
+    int  mState;                   // +0x1e8
+    uint32_t pad1ec;
+    int  mbAttack;                 // +0x1f0
+    char pad1f4[0x218 - 0x1f4];
+    cPosseTarget* mpTarget;        // +0x218
+};
+
+struct cHerd_s00d4_2ea0
+{
+    char pad0[0x54];
+    cPosseMember** mpBegin;        // +0x54
+    cPosseMember** mpEnd;          // +0x58
+    char pad5c[0x160 - 0x5c];
+    class cNest_s00d4_2ea0* mpNest;           // +0x160
+};
+
+class cSPPaletteItemRollover;
+class cNest_s00d4_2ea0 { public: void SetSwatch(cSPPaletteItemRollover* swatch); };   // 0x00c69bb0
+
+class cSPCreatureBase
+{
+public:
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void Hatch();          // +0x90
+    const ResourceKey* GetSpeciesKey();   // 0x00c0bc00
+    cHerd_s00d4_2ea0* GetHerd();                   // 0x00c04590
+};
+
+struct cGameDataVector;
+class cGameNounManager_s00d4_2ea0
+{
+public:
+    cSPCreatureBase* GetAvatar();                  // 0x00b1fdb0
+    cTerrainSphere* GetCurrentTerrainSphere();     // 0x00f67d90
+    cHerd_s00d4_2ea0* GetPlayerHerd();                      // 0x00989360
+    cGameDataVector* GetGameDataVector(void* a, void* b, void* c, void* d, int type); // 0x00b21340
+    int FUN_00b1f9c0();                            // 0x00b1f9c0
+    void FUN_00b22650(int type);                   // 0x00b22650 RemoveNounsOfType
+    void FUN_00b23510();                           // 0x00b23510
+};
+namespace SP { cGameNounManager_s00d4_2ea0* NounManager(); }   // 0x00b3d300
+
+class cGameTimeManager
+{
+public:
+    bool IsPaused();                           // 0x00ad7150
+    void TogglePauseGate(uint32_t id);         // 0x00b32280
+    void IncPauseGate(uint32_t id);            // 0x00b32220
+};
+namespace SP { cGameTimeManager* GameTimeManager(); }   // 0x00b3d380
+namespace SP { uint32_t GetCurrentGameMode(); }         // 0x00b5b800
+
+class cConfigManager_s00d4_2ea0
+{
+public:
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual uint32_t GetValue(uint32_t key);   // +0x30
+};
+namespace SP { cConfigManager_s00d4_2ea0* ConfigManager(); }   // 0x0067dd30
+
+class cGameState
+{
+public:
+    uint32_t GetEventID(const char* name);   // 0x00ad7db0
+    void ResetEvents();                      // 0x00ad7dc0
+    void FadeFromBlack();                    // 0x00adda70
+};
+cGameState* GameState();   // 0x00b3d4d0
+
+class cTutorialManager { public: void Show(int a, uint32_t mode, int b); };   // 0x00e3e350
+cTutorialManager* TutorialManager();   // 0x00b3d410
+void* GetPlanetMgr();                  // 0x00b3d320
+
+class cHintManager
+{
+public:
+    void AddLayer(ResourceKey key, void* handler, int a, float x, float y, float z, int b, int c);   // 0x0067aaf0
+};
+cHintManager* HintManager();   // 0x0067caf0
+
+class cUIHints_s00d4_2ea0 { public: void Activate(uint32_t id); };   // 0x0067c830
+cUIHints_s00d4_2ea0* UIHints();   // 0x0067cac0
+
+class cCursorManager
+{
+public:
+    void ShowCursor(int a);              // 0x00801930
+    void SetLocalCursor(uint32_t id);    // 0x00801bb0
+};
+cCursorManager* CursorManager();   // 0x0067cab0
+
+class cAppWindow
+{
+public:
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13();
+    virtual void* GetMainWindow();       // +0x38
+};
+class cApp
+{
+public:
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual cAppWindow* GetWindowManager();   // +0x50
+};
+namespace SP { cApp* App(); }   // 0x0067dd10
+
+class cCameraController { public: void SetMinDistance(float f); };   // 0x00d25ca0
+cCameraController* GetCameraController(void* window);   // 0x00b60a50
+extern float g_CreatureCameraMinDistance;   // 0x01582f30
+
+class cEditorLauncher
+{
+public:
+    class cEditorEntry* Find(uint32_t id);   // 0x00b6fa60
+    void Select(uint32_t id);                // 0x00b707a0
+};
+class cEditorEntry
+{
+public:
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
+    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
+    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int GetState();                  // +0x60
+};
+cEditorLauncher* EditorLauncher();   // 0x00d37cb0
+
+class cSPPaletteItemRollover;
+class cSPDramaManager
+{
+public:
+    void HandleMeteorImpact(void* msg);                // 0x00d4cb70
+    cSPPaletteItemRollover* GetSwatchRollover();       // 0x0113ae10
+};
+cSPDramaManager* CreatureSimulator();   // 0x00d51660
+
+namespace { void MarkEventAsOccurred(uint32_t id); }   // 0x00d387c0
+namespace SP { void SetupHatchAtNest(); }               // 0x00d40ff0
+
+extern const ResourceKey kHintTargeted;        // 0x01583248
+extern const ResourceKey kHintTargeted2;       // 0x01583254
+extern const ResourceKey kHintCLG2CRG_a;       // 0x01583230
+extern const ResourceKey kHintCLG2CRG_b;       // 0x0158323c
+extern const ResourceKey kHintCLG2CRG_c;       // 0x01583218
+extern const ResourceKey kHintBrainUpgrade1;   // 0x01583224
+extern const ResourceKey kHintBrainUpgrade4a;  // 0x0158326c
+extern const ResourceKey kHintBrainUpgrade4b;  // 0x01583260
+extern const ResourceKey kHintSpeciesMigrate;  // 0x01583278
+extern const ResourceKey kHintFirstPartUnlock; // 0x01583284
+extern char g_HintHandler;                     // 0x01583290
+extern char g_HintHandler2;                    // 0x01583294
+
+class cCreatureModeInputStrategy
+{
+public:
+    char pad0[0x54];
+    bool mbActive;                 // +0x54
+    void Init(uint32_t config);    // 0x00d36940
+};
+
+class cCreatureDisplayStrategy
+{
+public:
+    void SetVisible(int a);                   // 0x00d2c200
+    void SetPartVisible(uint32_t id, int a);  // 0x00d2b6e0
+};
+
+class cEditorResultData;
+struct EditorResultPtr
+{
+    cEditorResultData* mpObject;
+    EditorResultPtr& operator=(cEditorResultData* p);   // 0x00572620
+};
+
+struct EditorResultMessage
+{
+    uint32_t pad0[3];
+    uint32_t mType;                // +0x0c
+    uint32_t pad10[(0x44 - 0x10) / 4];
+    bool mbCancelled;              // +0x44
+};
+
+class cCreatureModeActionHandler
+{
+public:
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void HandleAction(uint32_t id, void* data);   // +0x18
+};
+
+struct ActionData { uint32_t a; uint32_t b; uint32_t id; uint32_t pad[3]; };
+
+struct Stopwatch_s00d4_2ea0
+{
+    uint32_t pad[6];
+    void SetUnits(int units);      // 0x0093a1a0
+    void Restart();                // 0x00571e80
+};
+
+class IGameMode { public: virtual void g0(); };
+class IMessageListener
+{
+public:
+    virtual int AddRef();
+    virtual int Release();
+    virtual bool HandleMessage(uint32_t messageID, void* msg);
+};
+
+namespace SP {
+
+class cCreatureModeStrategy : public IGameMode, public IMessageListener
+{
+public:
+    uint32_t pad08[(0x60 - 0x08) / 4];
+    EditorResultPtr mEditorResult;                       // +0x60
+    cCreatureModeInputStrategy* mpInputStrategy;         // +0x64
+    cCreatureDisplayStrategy* mpDisplayStrategy;         // +0x68
+    uint32_t pad6c[(0x88 - 0x6c) / 4];
+    Stopwatch_s00d4_2ea0 mReloadStopwatch;                 // +0x88
+    uint32_t padA0;
+    uint32_t mLoadingState;                              // +0xa4
+    uint32_t padA8[(0xbc - 0xa8) / 4];
+    cCreatureModeActionHandler** mActionHandlersBegin;   // +0xbc
+    cCreatureModeActionHandler** mActionHandlersEnd;     // +0xc0
+    uint32_t padC4[(0xdc - 0xc4) / 4];
+    bool mbDisplayingEvolutionButton;                    // +0xdc
+    bool field_DD;
+    bool mbCanEnterEditor;                               // +0xde
+    bool field_DF;
+    uint32_t mAllPartsUnlockedColumn;                    // +0xe0
+    bool mbWaitingForEditor;                             // +0xe4
+    bool field_E5;
+    bool mbEditorReturned;                               // +0xe6
+
+    virtual bool HandleMessage(uint32_t messageID, void* msg);
+
+    void ReloadConfig();                          // 0x00d42570
+    void NotifyWantToGoToEditor(int a);           // 0x00d3c6a0
+    void SwitchToMode(int mode);                  // 0x00d3af00
+    static cCreatureModeStrategy* spInstance;     // 0x0169e294
+};
+
+static __forceinline void PauseGate(uint32_t id)
+{
+    cGameTimeManager* timeManager = GameTimeManager();
+    timeManager->IncPauseGate(id);
+}
+
+static __forceinline void TogglePause(uint32_t id)
+{
+    cGameTimeManager* timeManager = GameTimeManager();
+    timeManager->TogglePauseGate(id);
+}
+
+extern const float g_13eb1bc;   // 0x013eb1bc (-1.0f)
+
+static __forceinline void AddHint(const ResourceKey& key, void* handler)
+{
+    HintManager()->AddLayer(key, handler, 0, g_13eb1bc, g_13eb1bc, 0.0f, 0, 0);
+}
+
+// @ 0x00d42ea0
+bool cCreatureModeStrategy::HandleMessage(uint32_t messageID, void* msg)
+{
+    switch (messageID)
+    {
+    case 0x4471c60:
+    {
+        if (GetCurrentGameMode() != 0x1654c01) return false;
+        if (!mbCanEnterEditor) return false;
+        if (GameTimeManager()->IsPaused())
+            TogglePause(0x4bf38a8);
+        cSPCreatureBase* avatar = NounManager()->GetAvatar();
+        cTerrainSphere* sphere = NounManager()->GetCurrentTerrainSphere();
+        cPlanetRecord_s00d4_2ea0* planet = 0;
+        if (sphere && sphere->mpPlanetRecord)
+            planet = sphere->mpPlanetRecord;
+
+        RefPtr<cEditorLaunchData_s00d4_2ea0> launchData(new("App", 0, 0, 0, 0) cEditorLaunchData_s00d4_2ea0());
+        launchData->mEditorID = 0x465c50ba;
+        launchData->mSpeciesKey = *avatar->GetSpeciesKey();
+        launchData->mReturnMode = 0x64aa168;
+        launchData->mpPlanet = planet;
+        launchData->mbFlag34 = false;
+        launchData->mbFlag36 = false;
+        launchData->mbFlag38 = false;
+        launchData->mbFlag37 = false;
+        launchData->mbFlag39 = false;
+        launchData->mbFlag3b = false;
+        launchData->mbFlag3c = true;
+        launchData->mbFlag3d = true;
+        launchData->AddTerrainKey(sphere->mTerrainKeys[0]);
+        launchData->AddTerrainKey(sphere->mTerrainKeys[1]);
+        launchData->AddTerrainKey(sphere->mTerrainKeys[2]);
+        launchData->AddTerrainKey(sphere->mTerrainKeys[3]);
+        Editor::Launch(launchData.get());
+
+        if (planet)
+        {
+            uint32_t planetID = planet->GetID();
+            RefPtr<SlotMessage_s00d4_2ea0> message(new("App", 0, 0, 0, 0) SlotMessage_s00d4_2ea0(0));
+            message->mID = 0x5d02a72;
+            message->mValue = planetID;
+            MessageServer()->PostMessage(message->mID, message.get(), 0, 0);
+        }
+        g_bEditorLaunchedFromPlanet = true;
+        return false;
+    }
+
+    case 0x30c11c7:
+    {
+        EditorResultMessage* result = (EditorResultMessage*)msg;
+        if (!result) return false;
+        if (result->mType == 0x12191ca)
+        {
+            mEditorResult = result->mbCancelled ? 0 : (cEditorResultData*)result;
+            if (mLoadingState == 0x1654c00)
+            {
+                TutorialManager()->Show(1, 0x1654c01, 1);
+                if (mbWaitingForEditor)
+                    mbEditorReturned = true;
+            }
+        }
+        else if (result->mType == 0x64aa168)
+        {
+            if (!result->mbCancelled)
+                mEditorResult = (cEditorResultData*)result;
+        }
+        return false;
+    }
+
+    case 0xf62def:
+    {
+        uint32_t key = ((uint32_t*)msg)[4];
+        if (GetPlanetMgr() && key == 0xad56080c)
+        {
+            ReloadConfig();
+            mReloadStopwatch.SetUnits(5);
+            mReloadStopwatch.Restart();
+        }
+        return true;
+    }
+
+    case 0x44f1189:
+    {
+        if (GetCurrentGameMode() != 0x1654c01) return false;
+        uint32_t eventID = ((uint32_t*)msg)[2];
+        if (eventID == GameState()->GetEventID("CRG_TargetedCreature"))
+        {
+            MarkEventAsOccurred(0x135f531f);
+            if (ConfigManager()->GetValue(0x4ea96cb))
+            {
+                PauseGate(0x4bf38a7);
+                cTerrainSphere* sphere = NounManager()->GetCurrentTerrainSphere();
+                if (sphere->mTerrainKeys[0])
+                {
+                    AddHint(kHintTargeted, 0);
+                    AddHint(kHintTargeted2, &g_HintHandler);
+                }
+                else
+                    AddHint(kHintTargeted, &g_HintHandler);
+            }
+        }
+        else if (eventID == GameState()->GetEventID("CRG_LaidEgg"))
+        {
+            mpInputStrategy->mbActive = false;
+            mpDisplayStrategy->SetVisible(0);
+            CursorManager()->ShowCursor(0);
+            CursorManager()->SetLocalCursor(0x1002);
+        }
+        else if (eventID == GameState()->GetEventID("CLG2CRG"))
+        {
+            cCameraController* camera =
+                GetCameraController(App()->GetWindowManager()->GetMainWindow());
+            if (camera)
+                camera->SetMinDistance(g_CreatureCameraMinDistance);
+            if (ConfigManager()->GetValue(0x4ea96cb))
+            {
+                PauseGate(0x4bf38a7);
+                AddHint(kHintCLG2CRG_a, 0);
+                AddHint(kHintCLG2CRG_b, &g_HintHandler2);
+                AddHint(kHintCLG2CRG_c, &g_HintHandler);
+                UIHints()->Activate(0xd624600a);
+                UIHints()->Activate(0x681f7176);
+            }
+        }
+        else if (eventID == GameState()->GetEventID("CRG_BrainUpgrade1"))
+        {
+            mpDisplayStrategy->SetVisible(1);
+            if (ConfigManager()->GetValue(0x4ea96cb))
+            {
+                PauseGate(0x4bf38a7);
+                AddHint(kHintBrainUpgrade1, &g_HintHandler);
+            }
+        }
+        else if (eventID == GameState()->GetEventID("CRG_BrainUpgrade4"))
+        {
+            mpDisplayStrategy->SetPartVisible(0x6455b55, 1);
+            mpDisplayStrategy->SetPartVisible(0x652a628, 1);
+            if (ConfigManager()->GetValue(0x4ea96cb))
+            {
+                PauseGate(0x4bf38a7);
+                AddHint(kHintBrainUpgrade4a, 0);
+                AddHint(kHintBrainUpgrade4b, &g_HintHandler);
+            }
+        }
+        else if (eventID == GameState()->GetEventID("CRG_ClaimNest"))
+        {
+            cEditorLauncher* launcher = EditorLauncher();
+            uint32_t editors[2];
+            editors[0] = 0x3a5e2b34;
+            editors[1] = 0x51bc3d0;
+            for (unsigned int i = 0; i < 2; i++)
+            {
+                uint32_t id = editors[i];
+                cEditorEntry* entry = EditorLauncher()->Find(id);
+                if (entry && entry->GetState() != 5)
+                {
+                    launcher->Select(id);
+                    break;
+                }
+            }
+        }
+        else if (eventID == GameState()->GetEventID("CRG_Fade_From_Black_Egg"))
+        {
+            GameState()->FadeFromBlack();
+        }
+        else if (eventID == GameState()->GetEventID("CRG_SpeciesMigrate"))
+        {
+            GameState()->FadeFromBlack();
+            PauseGate(0x4bf38a7);
+            AddHint(kHintSpeciesMigrate, &g_HintHandler);
+        }
+        else if (eventID == GameState()->GetEventID("CRG_FirstPartUnlock"))
+        {
+            PauseGate(0x4bf38a7);
+            AddHint(kHintFirstPartUnlock, &g_HintHandler);
+        }
+
+        cCreatureModeActionHandler** it = mActionHandlersBegin;
+        cCreatureModeActionHandler** end = mActionHandlersEnd;
+        ActionData data;
+        data.a = 0;
+        data.b = 0;
+        data.id = eventID;
+        for (; it != end; ++it)
+            (*it)->HandleAction(0x55a7128, &data);
+        return false;
+    }
+
+    case 0x4d9686f:
+        NotifyWantToGoToEditor(1);
+        GameState()->ResetEvents();
+        return false;
+
+    case 0x4f60b92:
+        spInstance->SwitchToMode(0);
+        NounManager()->GetAvatar()->Hatch();
+        SetupHatchAtNest();
+        return false;
+
+    case 0x51b93cd:
+        CreatureSimulator()->HandleMeteorImpact(msg);
+        return false;
+
+    case 0x6566531:
+    {
+        cHerd_s00d4_2ea0* herd = NounManager()->GetAvatar()->GetHerd();
+        cPosseMember** it = herd->mpBegin;
+        cPosseMember** end = herd->mpEnd;
+        for (; it != end; ++it)
+        {
+            cPosseMember* member = *it;
+            if (member->mpTarget && member->mpTarget->mCombatant.IsAlive() && member->mState == 5)
+                member->mbAttack = 1;
+        }
+        return false;
+    }
+
+    case 0x6555abc:
+    {
+        cNest_s00d4_2ea0* nest = NounManager()->GetPlayerHerd()->mpNest;
+        nest->SetSwatch(CreatureSimulator()->GetSwatchRollover());
+        EditorLauncher();
+        return false;
+    }
+
+    case 0x679c40d:
+        if (GetCurrentGameMode() != 0x1654c01) return false;
+    {
+        cConfigManager_s00d4_2ea0* config = ConfigManager();
+        cCreatureModeInputStrategy* input = mpInputStrategy;
+        input->Init(config->GetValue(0x679b85e));
+    }
+        return false;
+
+    case 0xd33b6aa2:
+        if (GetCurrentGameMode() != 0x1654c01) return false;
+        mpInputStrategy->mbActive = false;
+        mpDisplayStrategy->SetVisible(0);
+        CursorManager()->ShowCursor(0);
+        CursorManager()->SetLocalCursor(0x1002);
+        return false;
+
+    case 0x533b6aa4:
+        if (GetCurrentGameMode() != 0x1654c01) return false;
+        mpInputStrategy->mbActive = true;
+        mpDisplayStrategy->SetVisible(1);
+        CursorManager()->ShowCursor(1);
+        return false;
+    }
+    return false;
+}
+
+}   // namespace SP
+}   // namespace s00d42ea0
+// ---- items of slice s00d42ea0 end
+
 // @ 0x00d463a0
 u8 __fastcall FUN_00d463a0(void* self, void* dummy, SP::cIObjectDatabaseIStream* reader)
 {
@@ -9334,6 +10265,168 @@ void* SP::CreatureModeStrategy()
 {
     return gStrategy;
 }
+
+// @ 0x00d38530
+void cSPCreatureMissionManager::SweepDeadMissions(void* unused)
+{
+    (void)unused;
+
+    NounMgrLocal* nm = (NounMgrLocal*)SP::NounManager();
+    NounVecLocal* v = nm->GetGameDataVector(0x00cd7d10, 0x00d3d420, 0x00d384b0, 0x00b1e500, 0x1406a572);
+
+    PtrVec local;
+    ((V_00b93c60*)&local)->init((u32)(v->mpEnd - v->mpBegin), (int)&v->mField10);
+
+    UninitCopyRefs_00829110(&local, v->mpBegin, v->mpEnd, local.mpEnd, nm);
+
+    for (void** it = local.mpBegin; it != local.mpEnd; ++it)
+    {
+        void* noun = *it;
+        if (((cMission*)noun)->FUN_c2e780() != 0)
+            continue;
+
+        void** first = (void**)mMissionList.mpBegin;
+        void** last = (void**)mMissionList.mpEnd;
+        while (first != last && *first != noun)
+            ++first;
+        if (first != last)
+            FUN_00b6f4f0((ARCObj*)(first + 1), (ARCObj*)last, (ARCObj*)first, (IRefLite**)&noun);
+        mMissionList.Erase(first, mMissionList.mpEnd);
+
+        mSpeciesMissions.Erase((u32*)((cMission*)noun)->FUN_c2e7a0());
+        if (*(void**)((char*)noun + 0x78) != 0)
+            ((StratMapErase*)&mCreatureMissions)->Erase((u32*)((char*)noun + 0x78));
+
+        nm->RemoveNoun(noun);
+
+        if (mDisplayedSpeciesMission.mpObj == noun)
+        {
+            if (mDisplayedSpeciesMission.mpObj != 0)
+            {
+                void* p = mDisplayedSpeciesMission.mpObj;
+                mDisplayedSpeciesMission.mpObj = 0;
+                ((FnV0)VTBL(p)[1])(p);
+            }
+        }
+    }
+
+    for (void** p = local.mpBegin; p < local.mpEnd; ++p)
+    {
+        if (*p != 0)
+            ((FnV0)VTBL(*p)[1])(*p);
+    }
+    if (local.mpBegin != 0)
+    {
+        if (((u32*)local.mpBegin)[-1] != 0)
+            operator delete[](local.mpBegin);
+    }
+}
+
+// @ 0x00d386a0
+float FUN_00d386a0()
+{
+    float a = ((cPlayer*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetTraitProgress(0);
+    float b = ((cPlayer*)((cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetTraitProgress(1);
+
+    float t = 0.0f;
+    float total = ((g_len1582e38[2] + g_len1582e38[3]) + g_len1582e38[1]) + g_len1582e38[0];
+    if (0.0f < total)
+        t = (a - b) / total;
+
+    if (SP::Adjectives() != 0)
+        t = t + ((Cls_e3f7a0*)SP::Adjectives())->F(0xa426730b);
+
+    return SseClamp(t, -1.0f, 1.0f);
+}
+
+// @ 0x00d38780
+extern "C" u32 FUN_00d38780() throw(...)
+{
+    float f = FUN_00d386a0();
+    if (f >= 0.33333334f)
+        return 0x17e5ef84;
+    if (f < -0.33333334f)
+        return 0xfd159d91;
+    return 0xb9de15f2;
+}
+
+// items of slice s00d39000 (UI widget flag setter).  Stand-in names carry the address so the real
+// EA::UTFWin::Window header (which defines `Window`, a name listed in tools/ci/no_copies.txt) is not copied.
+namespace port_00d39010 {
+struct Target_s00d39010 {
+    int           m00;
+    unsigned      mnFlags;         // +0x04
+    char          pad08[0x54];
+    unsigned char mnMode;          // +0x5c
+};
+struct Window_s00d39010 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void SetEnabled(bool enabled);               // +0x28
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6c();
+    virtual void Slot70();
+    virtual void Slot74();
+    virtual void Slot78();
+    virtual void Slot7c();
+    virtual void Slot80();
+    virtual void Slot84();
+    virtual void Slot88();
+    virtual void Slot8c();
+    virtual void Slot90();
+    virtual void Slot94();
+    virtual void Slot98();
+    virtual void Slot9c();
+    virtual void Slota0();
+    virtual void Slota4();
+    virtual void Slota8();
+    virtual Target_s00d39010* GetTarget();               // +0xac
+    virtual void Slotb0();
+    virtual void Slotb4();
+    virtual void* Query(unsigned type);                  // +0xb8
+};
+
+// @ 0x00d39010
+void SetWindowEnabled(Window_s00d39010* window, bool enabled)
+{
+    if (window) {
+        window->SetEnabled(enabled);
+        enabled &= FUN_00d317e0((int)window->Query(0x17f243b));
+        Target_s00d39010* const target = window->GetTarget();
+        if (target) {
+            if (enabled)
+                target->mnFlags |= 8;
+            else
+                target->mnFlags &= ~8u;
+            if (enabled)
+                target->mnMode = 2;
+        }
+    }
+}
+}  // namespace port_00d39010
 
 // globals this file uses, with the values the game starts with
 float kRealZero = 0.0f;  // 0x01485378

@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include <stdarg.h>
 #include "SP/SlotMessage.h"
 #include "EA/RefCountTemplate.h"
 #include "SP/cJob.h"
@@ -51,6 +52,7 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include "EA/Stopwatch.h"
 #include "EA/ResourceMan/Resource.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "types.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 void operator delete[](void*);  // 0x00f47380
 struct MsgIn;
@@ -7284,6 +7286,75 @@ void ConvertObjectIdsToIndices(BlockContainer* container)
     container->mEntries.push_back(BlockEntry(0x14, 0, 6, 8, b));
 }
 
+// Declarations the functions below use (from _at_00400000.cpp).
+// Moved here from their match/slices files.
+
+typedef unsigned int uint32_t;
+
+typedef unsigned short uint16_t;
+
+// A 16-byte record with an owning reference.
+struct IRefCounted_s00401b80 {
+    virtual int AddRef();
+    virtual int Release();
+};
+
+template <class T> struct intrusive_ptr_s00401b80 {
+    T* mpObject;
+
+    intrusive_ptr_s00401b80() : mpObject(0) {}
+    intrusive_ptr_s00401b80(const intrusive_ptr_s00401b80& ip) : mpObject(ip.mpObject) {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~intrusive_ptr_s00401b80() {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+
+struct PropertyRecord_s00401b80 {
+    uint32_t mID;
+    uint32_t mValue;
+    uint16_t mType;
+    uint16_t mFlags;
+    intrusive_ptr_s00401b80<IRefCounted_s00401b80> mpObject;
+
+    PropertyRecord_s00401b80(const PropertyRecord_s00401b80& other);
+};
+
+struct ResourceKey_s00401e40 {
+    uint32_t instanceID;
+    uint32_t typeID;
+    uint32_t groupID;
+};
+
+struct ResourceKeyValue_s00401e40 : ResourceKey_s00401e40 {
+    ResourceKeyValue_s00401e40() { instanceID = 0; typeID = 0; groupID = 0; }
+};
+
+struct AbilityBase_s00401e40 {
+    int mnRefCount;
+
+    AbilityBase_s00401e40() : mnRefCount(0) {}
+    virtual ~AbilityBase_s00401e40() {}
+};
+
+struct ResourceKeyAbility_s00401e40 : AbilityBase_s00401e40 {
+    ResourceKeyValue_s00401e40 mValue;
+    bool mbDirty;
+
+    ResourceKeyAbility_s00401e40();
+    virtual ~ResourceKeyAbility_s00401e40();
+};
+
+// @ 0x00401b80
+PropertyRecord_s00401b80::PropertyRecord_s00401b80(const PropertyRecord_s00401b80& other)
+    : mID(other.mID), mValue(other.mValue), mType(other.mType), mFlags(other.mFlags),
+      mpObject(other.mpObject)
+{
+}
+
 // @ 0x00401d90
 bool IsOutsideReservedRange(const ResourceKey* key)
 {
@@ -7294,6 +7365,43 @@ bool IsOutsideReservedRange(const ResourceKey* key)
              (((a >> 8) & 0xff) == 0x62 || ((a >> 8) & 0xff) == 0x7e) &&
              ((a >> 16) & 0xff) >= 0x61 &&
              (((a >> 16) & 0xff) <= 0x66 || ((a >> 16) & 0xff) == 0x6b));
+}
+
+// @ 0x00401e40
+ResourceKeyAbility_s00401e40::ResourceKeyAbility_s00401e40() : mbDirty(false) {}
+
+// @ 0x00401ed0
+ResourceKeyAbility_s00401e40::~ResourceKeyAbility_s00401e40() {}
+
+// Declarations the functions below use (from _at_00401b80_b.cpp).
+struct ResourceKeyValue : ResourceKey {
+    ResourceKeyValue() { instanceID = 0; typeID = 0; groupID = 0; }
+};
+
+struct AbilityBase {
+    int mnRefCount;
+
+    AbilityBase() : mnRefCount(0) {}
+    virtual ~AbilityBase() {}
+};
+
+struct ResourceKeyAbility : AbilityBase {
+    ResourceKeyValue mValue;
+    bool mbDirty;
+
+    ResourceKeyAbility();
+    virtual ~ResourceKeyAbility();
+    bool SetValue(const ResourceKeyValue& value);
+};
+
+// @ 0x00401ea0 is the compiler-generated scalar deleting destructor (??_G)
+
+// @ 0x00401ef0
+bool ResourceKeyAbility::SetValue(const ResourceKeyValue& value)
+{
+    mValue = value;
+    mbDirty = false;
+    return true;
 }
 
 // @ 0x00401f20
@@ -12868,6 +12976,55 @@ DequeIter DequeCopyBackwardImpl(DequeIter first, DequeIter last, DequeIter resul
     while (last != first)
         *--result = *--last;
     return result;
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042f160 {
+struct Alloc_s0042f160 {
+    uint32_t pad;
+    const char* mpName;
+    Alloc_s0042f160& operator=(const Alloc_s0042f160& x)
+    {
+        mpName = x.mpName;
+        return *this;
+    }
+};
+}
+
+namespace mig_s0042f160 {
+struct WString_s0042f160 {
+    uint16_t* mpBegin;
+    uint16_t* mpEnd;
+    uint16_t* mpCapacity;
+    Alloc_s0042f160 mAllocator;
+    WString_s0042f160(const WString_s0042f160& x);
+    void AllocateSelf(const uint16_t* b, const uint16_t* e);  // 0x00423820
+};
+}
+
+namespace mig_s0042f160 {
+// @ 0x0042f7e0
+WString_s0042f160::WString_s0042f160(const WString_s0042f160& x)
+{
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    mAllocator = x.mAllocator;
+    AllocateSelf(x.mpBegin, x.mpEnd);
+}
+}
+
+// @ 0x0042f840
+DequeIter& DequeIter::operator--()
+{
+    if (mpCurrent == mpBegin) {
+        --mpCurrentArrayPtr;
+        mpBegin = *mpCurrentArrayPtr;
+        mpEnd = mpBegin + 4;
+        mpCurrent = mpEnd;
+    }
+    --mpCurrent;
+    return *this;
 }
 
 // @ 0x0042f8b0

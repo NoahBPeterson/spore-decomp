@@ -370,89 +370,7 @@ void QueuedBlender::SelectPending(uint32_t handle)
         }
     }}
 
-// @ 0x00a008b0
-void QueuedBlender::ClearPendingGoal()
-{
-    if (mPending < 0x10) {
-        AnimGoal* g = &mGoals[mPending];
-        if (g->field_00 != 0 || ((uint32_t)g->mChildCount < 8 && g->mChildren[g->mChildCount * 3] != 0))
-            ((AnimGoal_s009f_fa00*)g)->Reset();
-        for (int i = 0; i < 16; ++i) {
-            if (mActive[i] == mPending)
-                mActive[i] = 0xffffffff;
-        }
-    }
-}
-
-// @ 0x00a00980
-void QueuedBlender_s00a0_0980::ClearQueued()
-{
-    uint* p = mQueued;
-    int n = 0x10;
-    do {
-        uint v = *p;
-        if (v != 0xffffffffu && v != mDefault)
-            ((AnimGoal_s009f_fa00*)&mCommands[v])->Reset();
-        *p = 0xffffffffu;
-        p++;
-        n--;
-    } while (n != 0);
-    mQueueHead = 0xffffffffu;
-    mQueueTail = 0xffffffffu;
-}
-
-// @ 0x00a009e0
-uint FUN_00a009e0(QueuedBlender_s00a0_0980* b)
-{
-    int best = -1;
-    int it = 0;
-    for (;;) {
-        if (best >= 0 && (uint)best != b->mDefault) {
-            AnimCommand* c = &b->mCommands[best];
-            if (c->mAnim == 0 &&
-                (c->mDeferredIdx >= 8 || c->mDeferred[c->mDeferredIdx][0] == 0))
-                return (uint)best;
-        }
-        if ((uint)best <= 0x10) {
-            if (b->mCommands[best].mAnim == 0) {
-                uint h = b->mCommands[best].mLinkedHandle;
-                AnimCommand* p = 0;
-                if (h != 0) {
-                    AnimCommand* s = &b->mCommands[(h & 0xff) - 1];
-                    if (s->mSeqGen == (h >> 8)) {
-                        if (s->mAnim != 0) {
-                            p = s;
-                        } else {
-                            uint h2 = s->mLinkedHandle;
-                            if (h2 != 0) {
-                                AnimCommand* s2 = &b->mCommands[(h2 & 0xff) - 1];
-                                if (s2->mSeqGen == (h2 >> 8) && s2->mAnim != 0)
-                                    p = s2;
-                            }
-                        }
-                    }
-                }
-                if (p == 0) {
-                    ((AnimGoal_s009f_fa00*)&b->mCommands[best])->Reset();
-                    return (uint)best;
-                }
-            }
-        }
-        uint t = b->mCommandsTail;
-        int nx = (int)(t + 1);
-        if (nx >= 0) {
-            best = nx % 16;
-        } else {
-            int m = (-nx) % 16;
-            if (m != 0) m = 16 - m;
-            best = m;
-        }
-        if (t == 0xf) b->mSeq++;
-        it++;
-        b->mCommandsTail = (uint)best;
-        if (it >= 0x10) return 0xffffffffu;
-    }
-}
+uint FUN_00a009e0(QueuedBlender_s00a0_0980* b);  // moved to SPCreatureAnimManager.cpp
 
 // @ 0x00a00b10
 AnimCommand* FUN_00a00b10(QueuedBlender_s00a0_0980* b, AnimCommand* src, uint handle, uint a2)
@@ -528,25 +446,6 @@ void QueuedBlender_s00a0_0980::FUN_00a00c40(uint param)
             src->mLinkedHandle = dst->mSeqGen * 0x100 + 1 + (mDefault & 0xff);
         }
     }
-}
-
-// @ 0x00a01050
-void QueuedBlender_s00a0_0980::FUN_00a01050(uint x)
-{
-    uint* p = mActive;
-    int n = 0x10;
-    do {
-        uint v = *p;
-        if (v < 0x10) {
-            AnimCommand* c = &mCommands[v];
-            if (c->mAnim != 0 ||
-                (c->mDeferredIdx < 8 && c->mDeferred[c->mDeferredIdx][0] != 0))
-                FUN_00a00f90(c, x);
-        }
-        p++;
-        n--;
-    } while (n != 0);
-    mPrimary = ((QueuedBlender*)this)->FindFreeSlot();
 }
 
 // @ 0x00a010c0
@@ -752,11 +651,11 @@ void QueuedBlender_s00a0_0980::UpdateCreatureBodies(uint a2, float a3, float a4,
 void qb_set_query(anim_qb* qb, int index, int mode, bool idle)
 {
     if (mode == 0 && qb->field_FA0 == -1) {
-        int i = qb->field_FA4;
+        unsigned int i = qb->field_FA4;
         if (i >= 16) {
             mode = 1;
         } else if (qb->field_F0C[i] < 16) {
-            int v = qb->field_F0C[i];
+            unsigned int& v = qb->field_F0C[i];
             if (v == qb->field_FA8 || *(int*)((char*)qb + v * 0xf0 + 0xc8) == 3)
                 mode = 1;
         }
@@ -764,64 +663,65 @@ void qb_set_query(anim_qb* qb, int index, int mode, bool idle)
 
     switch (mode) {
     case 0: {
-        int n = qb->field_F9C + 1;
-        n = n % 16;
-        if (n < 0)
-            n += 16;
-        if (qb->field_FA0 >= 16) {
+        int nx = qb->field_F9C + 1;
+        int n;
+        if (nx >= 0) {
+            n = nx % 16;
+        } else {
+            int m = (-nx) % 16;
+            if (m != 0) m = 16 - m;
+            n = m;
+        }
+        if (qb->field_FA0 >= 16)
             qb->field_FA0 = n;
-            qb->field_F9C = n;
-            qb->field_F4C[n] = index;
-            return;
-        }
-        if (qb->field_FA0 != n) {
-            qb->field_F9C = n;
-            qb->field_F4C[n] = index;
-        }
+        else if (qb->field_FA0 == n)
+            break;
+        qb->field_F9C = n;
+        qb->field_F4C[n] = index;
         break;
     }
     case 1: {
-        if (qb->field_FA4 < 16) {
-            int a = qb->field_F0C[qb->field_FA4];
+        unsigned int a_idx = qb->field_FA4;
+        if (a_idx < 16) {
+            unsigned int a = qb->field_F0C[a_idx];
             if (a < 16) {
                 anim_query* qA = &qb->queries[a];
                 anim_query* qB = &qb->queries[index];
                 q_swap(qB, qA);
                 if (qA->field_C0 == 0) {
-                    int cur = qb->field_F0C[qb->field_FA4];
-                    int old = qb->field_FA8;
+                    bool isDef = (qb->field_F0C[qb->field_FA4] == qb->field_FA8);
                     qb->field_F0C[qb->field_FA4] = -1;
-                    if (cur != old || idle)
+                    if (!isDef || idle)
                         ((AnimGoal_s009f_fa00*)qA)->Reset();
                 }
             }
         }
-        int i;
-        for (i = 0; i < 16; ++i)
-            if (qb->field_F0C[i] == -1)
-                break;
-        if (i < 16) {
-            qb->field_F0C[i] = index;
-            qb->field_FA4 = i;
-            if (idle) {
-                unsigned int old = qb->field_FA8;
-                if (old < 16 && old != (unsigned int)index) {
-                    if (qb->queries[old].Test())
-                        ((AnimGoal_s009f_fa00*)&qb->queries[old])->Stop(1, 0);
+        for (int i = 0; i < 16; ++i) {
+            if (qb->field_F0C[i] == -1) {
+                qb->field_F0C[i] = index;
+                qb->field_FA4 = i;
+                if (idle) {
+                    unsigned int old = qb->field_FA8;
+                    if (old < 16 && old != (unsigned int)index) {
+                        if (qb->queries[old].Test())
+                            ((AnimGoal_s009f_fa00*)&qb->queries[old])->Stop(1, 0);
+                    }
+                    qb->field_FA8 = index;
                 }
-                qb->field_FA8 = index;
+                ((QueuedBlender_s00a0_0980*)qb)->ClearQueued();
+                return;
             }
         }
         ((QueuedBlender_s00a0_0980*)qb)->ClearQueued();
         break;
     }
     case 2: {
-        int i;
-        for (i = 0; i < 16; ++i)
-            if (qb->field_F0C[i] == -1)
-                break;
-        if (i < 16)
-            qb->field_F0C[i] = index;
+        for (int i = 0; i < 16; ++i) {
+            if (qb->field_F0C[i] == -1) {
+                qb->field_F0C[i] = index;
+                return;
+            }
+        }
         break;
     }
     }

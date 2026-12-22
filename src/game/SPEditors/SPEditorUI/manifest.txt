@@ -10,6 +10,7 @@
 ../src/game/SPEditors/SPEditorUI.cpp  ?HandleRequestedPostSaveAction@cSPEditorUI_s005d_bd20@SP@@QAEXI@Z  005dc4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?SelectKeyA@cSPEditorUI_s005d_bd20@SP@@QAEXXZ  005dc560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?SelectKeyB@cSPEditorUI_s005d_bd20@SP@@QAEXXZ  005dc580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?Select@ButtonPanel@port_005dc5a0@@QAEXH@Z  005dc5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?EnableUIButton@cSPEditorUI@SP@@QAEXI_N@Z  005dc610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ??1cSPEditorUI_s005d_bd20@SP@@UAE@XZ  005dc6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?UpdateSaveButtons@cSPEditorUI_s005d_bd20@SP@@QAEXXZ  005dc800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

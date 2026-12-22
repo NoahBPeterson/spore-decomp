@@ -16,3 +16,4 @@
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ??1cPaletteItemMessage@SP@@UAE@XZ  005c12c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?SetModel@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXABUKey_s005c_0c00@ResourceMan@EA@@@Z  005c1570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?Init@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXPAVcSPPaletteInfo_s005c_0c00@2@PAVIWindow_s005c_0c00@UTFWin@EA@@HPAX@Z  005c1960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?Cast@cSPPaletteItemUISelectable_s005c6a70@SP@@UBEPAXI@Z  005c6a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

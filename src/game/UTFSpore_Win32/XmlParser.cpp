@@ -5,11 +5,26 @@
 #include <intrin.h>
 #include <stddef.h>
 #include <string.h>
+#include <wchar.h>
 
 #include "game/types.h"
 #include "XML_ParsingStatus.h"
 #include "EA/IO/IStream.h"
 #include "EA/XHTML/DOM/Document.h"
+#include "EA/Thread/Mutex.h"
+#include "EA/Allocator/ICoreAllocator.h"
+#include <new>
+#include "EA/Allocator/StackAllocator.h"
+#include <wctype.h>
+#include "EA/XHTML/DOM/IFormControlMgr.h"
+#include "EA/Text/LineLayout.h"
+#include "EA/XHTML/Layout/Page.h"
+#include "EA/Text/Typesetter.h"
+#include <math.h>
+#include "EA/Text/AnalysisInfo.h"
+#include "EA/Text/GlyphLayoutInfo.h"
+#include "EA/Text/TextStyle.h"
+#include "EA/Text/GlyphInfo.h"
 void NoOp();  // 0x00c2e4e0
 void operator delete[](void*);  // 0x00f47380
 int FUN_009033d0(char*, int);  // 0x009033d0
@@ -97,6 +112,33 @@ extern "C" void  FUN_00903350(void* parser, XML_DefaultHandler handler) throw(..
 extern "C" void  FUN_00903370(void* parser, XML_CdataSectionHandler start, XML_CdataSectionHandler end) throw(...); // 0x00903370
 extern "C" void  XML_SetExternalEntityRefHandler(void* parser, XML_ExternalEntityRefHandler handler); // 0x009033b0
 extern "C" void  XML_SetSkippedEntityHandler(void* parser, XML_SkippedEntityHandler handler); // 0x009033c0
+
+// Declarations the functions below use (from _at_008e0000.cpp).
+// ---- items of slice s008efad0 end
+
+// ---- items of slice s008e5930 begin (lift source stand-ins by address) ----
+struct C_008e2770 { int FUN_008e2770(unsigned int, unsigned int, unsigned int); };
+
+struct C_008e4350 { void FUN_008e4350(unsigned int); };
+
+extern "C" int __cdecl FUN_00904680(...);
+
+// @ 0x008e5930
+extern "C" void __cdecl FUN_008e5930(int a4, int a8)
+{
+    int t1003;
+    int t1006;
+    int t1010;
+    int t1011;
+    t1003 = (int)(*(int*)((char*)((int)(a4)) + 4));
+    t1006 = (int)((int)(a8));
+    t1010 = (int)wcslen((const wchar_t*)(t1006));
+    t1011 = (int)((C_008e2770*)(t1003))->FUN_008e2770((unsigned int)((int)(a8)), (unsigned int)(t1010), (unsigned int)((int)1));
+    ((C_008e4350*)(((int)(*(int*)((char*)((int)(a4)) + 540)))))->FUN_008e4350((unsigned int)(t1011));
+    FUN_00904680((unsigned int)(((int)(*(int*)((char*)((int)(a4)) + 544)))));
+    _ReadWriteBarrier();
+    return;
+}
 
 // Callees defined in other modules (address in the comment).
 namespace EA {
@@ -231,6 +273,12 @@ int XmlParser::ReportError(void* parser, const wchar_t* uri)
         sink->OnError(tag, uri, 0, 0, 0);
     }
     return tag;
+}
+
+// @ 0x008e5980
+extern "C" void Fn8e5980(void* self, short* p, int n) throw(...)
+{
+    ((EA::XHTML::DOM::XmlParser*)self)->RecordContextChars(p, n);
 }
 
 // @ 0x008e59a0

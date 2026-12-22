@@ -611,6 +611,17 @@ bool Window_s0095_ff20::HandleMessageExt(int arg, UIMessage* msg)
     }
 }
 
+// Unknown class with vtable 0x014403C0 (slot 1 = FUN_009520e0, remaining slots _purecall).
+class Unknown_14403C0 {
+public:
+    virtual int f0();
+    virtual int f1();
+    ~Unknown_14403C0();
+};
+
+// @ 0x00951ba0
+Unknown_14403C0::~Unknown_14403C0() {}
+
 // @ 0x00956d90
 void __cdecl FUN_00956d90()
 {
@@ -1195,16 +1206,6 @@ float* FUN_0095df60(float* out, const float* v, const float* m)
     return out;
 }
 
-// @ 0x0095e7a0
-void Mat4::SetIdentity()
-{
-    flags = 0;
-    m[0] = 1.0f; m[1] = 0; m[2] = 0; m[3] = 0;
-    m[4] = 0; m[5] = 1.0f; m[6] = 0; m[7] = 0;
-    m[8] = 0; m[9] = 0; m[10] = 1.0f; m[11] = 0;
-    m[12] = 0; m[13] = 0; m[14] = 0; m[15] = 1.0f;
-}
-
 static inline void SetRow_0095e810(float* r, float x, float y, float z, float w)
 {
     r[0] = x; r[1] = y; r[2] = z; r[3] = w;
@@ -1218,35 +1219,6 @@ void Mat4::SetScaleTranslate(const float* t, const float* s)
     SetRow_0095e810(m + 4,  0.0f, s[1], 0.0f, 0.0f);
     SetRow_0095e810(m + 8,  0.0f, 0.0f, s[2], 0.0f);
     SetRow_0095e810(m + 12, t[0], t[1], t[2], 1.0f);
-}
-
-// @ 0x0095e890
-void Mat4::Translate(const float* v)
-{
-    if (flags == 0) flags = 1;
-    float w = m[15];
-    float x = v[0], y = v[1], z = v[2];
-    m[12] = m[12] + w * x;
-    m[13] = m[13] + w * y;
-    m[14] = m[14] + w * z;
-    m[15] = m[15] + w * 0.0f;
-    if (flags == 3) {
-        w = m[11];
-        m[8] = m[8] + w * x;
-        m[9] = m[9] + w * y;
-        m[10] = m[10] + w * z;
-        m[11] = m[11] + w * 0.0f;
-        w = m[7];
-        m[4] = m[4] + w * x;
-        m[5] = m[5] + w * y;
-        m[6] = m[6] + w * z;
-        m[7] = m[7] + w * 0.0f;
-        w = m[3];
-        m[1] = w * y + m[1];
-        m[0] = m[0] + w * x;
-        m[2] = w * z + m[2];
-        m[3] = m[3] + w * 0.0f;
-    }
 }
 
 // @ 0x0095ea30
@@ -1267,65 +1239,6 @@ void Mat4::Scale(const float* s)
     m[14] = m[14] * s[2];
 }
 
-// @ 0x0095eb00
-void Mat4::RotateX(float a)
-{
-    if (flags < 2) flags = 2;
-    float f6 = m[6];
-    float sn = (float)sin((double)a);
-    float f1 = m[1];
-    float f9 = m[9];
-    float f13 = m[13];
-    float cs = (float)cos((double)a);
-    m[1] = f1 * cs - m[2] * sn;
-    m[2] = m[2] * cs + f1 * sn;
-    m[6] = f6 * cs + m[5] * sn;
-    m[5] = m[5] * cs - f6 * sn;
-    m[9] = f9 * cs - m[10] * sn;
-    m[10] = m[10] * cs + f9 * sn;
-    m[13] = f13 * cs - m[14] * sn;
-    m[14] = m[14] * cs + f13 * sn;
-}
-
-// @ 0x0095ec30
-void Mat4::RotateY(float a)
-{
-    if (flags < 2) flags = 2;
-    float f6 = m[6];
-    float sn = (float)sin((double)a);
-    float f0 = m[0];
-    float f8 = m[8];
-    float f12 = m[12];
-    float cs = (float)cos((double)a);
-    m[0] = m[2] * sn + f0 * cs;
-    m[2] = m[2] * cs - f0 * sn;
-    m[6] = f6 * cs - m[4] * sn;
-    m[4] = f6 * sn + m[4] * cs;
-    m[8] = m[10] * sn + f8 * cs;
-    m[10] = m[10] * cs - f8 * sn;
-    m[12] = m[14] * sn + f12 * cs;
-    m[14] = m[14] * cs - f12 * sn;
-}
-
-// @ 0x0095ed60
-void Mat4::RotateZ(float a)
-{
-    volatile float pad[8];
-    pad[0] = a;
-    if (flags < 2) flags = 2;
-    float f4 = m[4];
-    float sn = (float)sin((double)a);
-    float f1 = m[1];
-    float f9 = m[9];
-    float cs = (float)cos((double)a);
-    m[1] = f1 * cs + m[0] * sn;
-    m[0] = m[0] * cs - f1 * sn;
-    m[9] = f9 * cs + m[8] * sn;
-    m[8] = m[8] * cs - f9 * sn;
-    m[4] = f4 * cs - m[5] * sn;
-    m[5] = m[5] * cs + f4 * sn;
-}
-
 // @ 0x0095ee40
 void Mat4::AddPerspectiveCol(float d)
 {
@@ -1335,24 +1248,6 @@ void Mat4::AddPerspectiveCol(float d)
     m[7] = m[6] * d + m[7];
     m[11] = m[10] * d + m[11];
     m[15] = m[14] * d + m[15];
-}
-
-// @ 0x0095eeb0
-void CM::TransformPoint3(float* out, const float* v)
-{
-    float x = v[0], y = v[1], z = v[2];
-    out[0] = m[12] + (m[8] * z + (m[4] * y + x * m[0]));
-    out[1] = m[13] + (m[9] * z + (m[1] * x + m[5] * y));
-    out[2] = m[14] + (m[10] * z + (m[2] * x + m[6] * y));
-}
-
-// @ 0x0095efb0
-void CM::TransformPoint3B(float* out, const float* v)
-{
-    float x = v[0], y = v[1], z = v[2];
-    out[0] = m[8] * z + (m[4] * y + x * m[0]);
-    out[1] = m[9] * z + (m[1] * x + m[5] * y);
-    out[2] = m[10] * z + (m[2] * x + m[6] * y);
 }
 
 // @ 0x0095f860

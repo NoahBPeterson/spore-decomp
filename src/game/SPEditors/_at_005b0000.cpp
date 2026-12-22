@@ -165,6 +165,26 @@ struct Sd0 {
 };
 // ---- items of slice s005b0f80 end
 
+// ---- AsInterface, migrated from slice s005b0f80 (byte-exact there)
+struct MObj_s005b0fb0 {
+  virtual ~MObj_s005b0fb0() {}
+  bool mChangedObject;         // +0x4
+  bool mUseDeadZone;           // +0x5
+  bool mMovedOutsideDeadZone;  // +0x6
+  char pad_7;
+  float mDeadZoneSize;   // +0x8
+  float mInitialX;       // +0xc
+  float mInitialY;       // +0x10
+  void* AsInterface(int typeID);
+};
+// @ 0x005b0fb0
+void* MObj_s005b0fb0::AsInterface(int typeID) {
+  void* result = this;
+  if (typeID != 0xee3f516e)
+    result = 0;
+  return result;
+}
+
 // ---- items of slice s005b7460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define PV(n) virtual void pv##n();
 namespace rw {
@@ -2384,3 +2404,283 @@ float g_15e9800 = 0.0f;  // 0x015e9800
 float g_15e9874 = 0.0f;  // 0x015e9874
 float g_15e9878 = 0.0f;  // 0x015e9878
 float g_15e987c = 0.0f;  // 0x015e987c
+
+// ---- items of slice s005beaf0 begin (migrated from match/slices/s005beaf0/s005beaf0.cpp)
+namespace EA {
+// EA::Variant (size 0x14), stand-in used by the property-list helpers at this address.
+struct Variant_s005beaf0 {
+  uint32_t mData[4];
+  unsigned short mFlags;   // +0x10
+  unsigned short mTypeId;  // +0x12
+  Variant_s005beaf0() : mFlags(0), mTypeId(0) {}
+  ~Variant_s005beaf0() {
+    if (mFlags & 4)
+      Destruct(0);
+  }
+  void Destruct(int);
+  Variant_s005beaf0& operator=(const int& v);
+  void SetResourceKey(int a, int b, uint32_t v, int c, int d);  // 0x0093dd80
+};
+}  // namespace EA
+
+namespace eastl {
+template <typename T>
+class sp_vector_s005beaf0 {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  int mAllocator[2];
+  sp_vector_s005beaf0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~sp_vector_s005beaf0() {
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      EASTL_allocator_deallocate(mpBegin);
+  }
+  int size() const { return (int)(mpEnd - mpBegin); }
+  T& operator[](int i) { return mpBegin[i]; }
+  T* DoInsertValue(T* position, const T& value);
+  void push_back(const T& value) {
+    if (mpEnd < mpCapacity)
+      ::new (mpEnd++) T(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
+};
+}  // namespace eastl
+
+namespace EA { namespace ResourceMan {
+class Key_s005beaf0 {
+ public:
+  unsigned int mInstance;  // +0x0
+  unsigned int mType;      // +0x4
+  unsigned int mGroup;     // +0x8
+};
+} }  // namespace EA::ResourceMan
+
+namespace App {
+class PropertyList_s005beaf0 {
+ public:
+  virtual void AddRef();
+  virtual void Release();
+  PV(2) PV(3) PV(4)
+  virtual void SetProperty(uint32_t id, const EA::Variant_s005beaf0& value);   // +0x14
+  virtual void RemoveProperty(uint32_t id);                                   // +0x18
+  PV(7) PV(8)
+  virtual bool GetProperty(uint32_t id, void*& result);         // +0x24
+  virtual void* GetPropertyObject(uint32_t id);                 // +0x28
+  PV(11) PV(12)
+  virtual void SetParent(PropertyList_s005beaf0* parent);       // +0x34
+  PV(14) PV(15)
+  PV(16)
+  virtual void GetPropertyIDs(eastl::sp_vector_s005beaf0<uint32_t>& out);  // +0x44
+};
+}  // namespace App
+
+namespace SP {
+bool GetPropertyAsKey(App::PropertyList_s005beaf0* list, uint32_t id, EA::ResourceMan::Key_s005beaf0* key);
+void SetPropertyKeys(App::PropertyList_s005beaf0* list, uint32_t id, int count, EA::ResourceMan::Key_s005beaf0* keys);
+bool HasProperty(App::PropertyList_s005beaf0* list, uint32_t id, uint32_t value);  // 0x006a1400
+}  // namespace SP
+
+struct ListNode_s005beaf0 {
+  ListNode_s005beaf0* mpNext;
+  ListNode_s005beaf0* mpPrev;
+  uint32_t mGroup;
+  uint32_t mInstance;
+};
+namespace Simulator {
+class cCollectableItems_s005beaf0 {
+ public:
+  ListNode_s005beaf0* GetItemList();               // 0x005939a0
+  bool IsRare(uint32_t group, uint32_t instance);  // 0x00595190
+};
+}  // namespace Simulator
+void GetItemKey(uint32_t group, uint32_t instance, uint32_t* outGroup, uint32_t* outInstance);  // 0x00593960
+
+// @ 0x005bf610
+void SaveCollectableItems(App::PropertyList_s005beaf0* list, Simulator::cCollectableItems_s005beaf0* items) {
+  EA::ResourceMan::Key_s005beaf0 key;
+  key.mInstance = 0;
+  key.mType = 0;
+  key.mGroup = 0;
+  if (SP::GetPropertyAsKey(list, 0xc339d5c7, &key)) {
+    eastl::sp_vector_s005beaf0<EA::ResourceMan::Key_s005beaf0> unlocked;
+    eastl::sp_vector_s005beaf0<EA::ResourceMan::Key_s005beaf0> rare;
+    ListNode_s005beaf0* head = items->GetItemList();
+    for (ListNode_s005beaf0* n = head->mpNext; n != head; n = n->mpNext) {
+      uint32_t group = n->mGroup;
+      uint32_t instance = n->mInstance;
+      EA::ResourceMan::Key_s005beaf0 itemKey;
+      itemKey.mInstance = 0;
+      itemKey.mType = 0;
+      itemKey.mGroup = 0;
+      GetItemKey(group, instance, &itemKey.mGroup, &itemKey.mInstance);
+      itemKey.mType = 0xb1b104;
+      if (items->IsRare(group, instance))
+        rare.push_back(itemKey);
+      else
+        unlocked.push_back(itemKey);
+    }
+    SP::SetPropertyKeys(list, 0xbeac70b6, unlocked.size(), unlocked.mpBegin);
+    SP::SetPropertyKeys(list, 0xc285e3db, rare.size(), rare.mpBegin);
+  }
+}
+
+// @ 0x005bf7c0
+bool ConvertKeyProperty(App::PropertyList_s005beaf0* list, uint32_t value) {
+  bool result = false;
+  if (!SP::HasProperty(list, 0x75ed3a1c, value)) {
+    if (SP::HasProperty(list, 0x1cb70998, value)) {
+      {
+        EA::Variant_s005beaf0 v;
+        v.SetResourceKey(0x13, 9, value, 0x10, 1);
+        list->SetProperty(0x75ed3a1c, v);
+      }
+      list->RemoveProperty(0x1cb70998);
+      result = true;
+    }
+  } else {
+    result = true;
+  }
+  return result;
+}
+
+// @ 0x005bf860
+void SetKeyProperty(App::PropertyList_s005beaf0* list, uint32_t value) {
+  EA::Variant_s005beaf0 v;
+  v.SetResourceKey(0x13, 9, value, 0x10, 1);
+  list->SetProperty(0x75ed3a1c, v);
+}
+
+class IDrawable_s005beaf0 {
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
+  virtual void SetHighlight(int a);   // +0x1c
+};
+class IWindow_s005beaf0 {
+ public:
+  PV(0) PV(1) PV(2)
+  virtual IDrawable_s005beaf0* Cast(uint32_t typeID);   // +0xc
+  virtual IWindow_s005beaf0* GetParent();               // +0x10
+  PV(5) PV(6) PV(7) PV(8) PV(9)
+  virtual uint32_t GetFlags();                          // +0x28
+  PV(11) PV(12) PV(13)
+  virtual void Revalidate();                            // +0x38
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
+  virtual void SetFlag(int flag, bool value);           // +0x7c
+  virtual void SetCaption(const wchar_t* text);         // +0x80
+  PV(33) PV(34) PV(35)
+  virtual void Refresh();                                // +0x90
+};
+
+class cSPUILayout_s005beaf0 {
+ public:
+  IWindow_s005beaf0* FindWindowByID(uint32_t id, bool recursive);
+  void SetParentWin(IWindow_s005beaf0* parent, bool b, uint32_t id);
+  char pad[0xc];
+};
+
+class cSPUIPropertyLayout_s005beaf0 {
+ public:
+  virtual void AddRef();
+  PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
+  virtual void Hide();   // +0x1c
+};
+struct cSPUIPropertyLayoutRefCount_s005beaf0 {
+  virtual void rc0();
+  int mRefCount;
+};
+class cISPUICursorAttachment_s005beaf0 { public:
+  virtual void ca0();
+};
+class cSPUICursorAttachmentLayoutBase_s005beaf0 : public cSPUIPropertyLayout_s005beaf0, public cSPUIPropertyLayoutRefCount_s005beaf0 {
+ public:
+  cSPUILayout_s005beaf0 mLayout;    // +0xc
+  char pad18[0x78 - 0x18];
+};
+class cSPUICursorAttachmentLayout_s005beaf0 : public cSPUICursorAttachmentLayoutBase_s005beaf0, public cISPUICursorAttachment_s005beaf0 {
+ public:
+  cSPUICursorAttachmentLayout_s005beaf0();   // 0x00801280
+  bool Init();                               // 0x00828250
+  void SetLayoutName(const wchar_t* name, uint32_t group);  // 0x00827fc0
+  char pad7c[4];
+};
+
+class cSPEditorRolloverAttachment_s005beaf0 : public cSPUICursorAttachmentLayout_s005beaf0 {
+ public:
+  IWindow_s005beaf0* mpRootWindow;   // +0x80
+  IWindow_s005beaf0* mpBackground;   // +0x84
+  IWindow_s005beaf0* mpTitle;        // +0x88
+  IWindow_s005beaf0* mpDescription;  // +0x8c
+  bool mbHidden;                     // +0x90
+
+  cSPEditorRolloverAttachment_s005beaf0();
+  virtual void Hide();
+  virtual void rc0();
+  virtual void ca0();
+  bool Initialize();
+  void Show();
+  bool IsVisible();
+  void SetText(const wchar_t* text);
+};
+
+// @ 0x005bed80
+cSPEditorRolloverAttachment_s005beaf0::cSPEditorRolloverAttachment_s005beaf0() {
+  mpRootWindow = 0;
+  mpBackground = 0;
+  mpTitle = 0;
+  mpDescription = 0;
+  mbHidden = true;
+  SetLayoutName(L"RolloverEditorMessage", 0x40464100);
+}
+
+// @ 0x005bedf0
+bool cSPEditorRolloverAttachment_s005beaf0::Initialize() {
+  bool ok = Init();
+  if (ok) {
+    mpRootWindow = mLayout.FindWindowByID(0, true);
+    if (mpRootWindow) {
+      mpBackground = mLayout.FindWindowByID(0x125f2c4f, true);
+      mpTitle = mLayout.FindWindowByID(0x70524f6b, true);
+      mpDescription = mLayout.FindWindowByID(0xb25f2df9, true);
+    }
+    mbHidden = false;
+  }
+  return ok;
+}
+
+// @ 0x005bee80
+void cSPEditorRolloverAttachment_s005beaf0::Show() {
+  if (!mbHidden && mpRootWindow)
+    mpRootWindow->SetFlag(1, false);
+}
+
+// @ 0x005beeb0
+bool cSPEditorRolloverAttachment_s005beaf0::IsVisible() {
+  if (!mbHidden && mpRootWindow)
+    return mpRootWindow->GetFlags() & 1;
+  return false;
+}
+
+template <typename T>
+inline IDrawable_s005beaf0* object_cast_s005beaf0(T* p) { return p ? p->Cast(0xf15f4bd) : 0; }
+
+// @ 0x005bef50
+void cSPEditorRolloverAttachment_s005beaf0::SetText(const wchar_t* text) {
+  if (mbHidden)
+    Hide();
+  if (mpRootWindow && mpBackground && mpTitle && mpDescription) {
+    mpTitle->SetCaption(text);
+    mpDescription->SetCaption(text);
+    object_cast_s005beaf0(mpTitle)->SetHighlight(0);
+    object_cast_s005beaf0(mpDescription)->SetHighlight(0);
+    mpTitle->Revalidate();
+    mpRootWindow->Revalidate();
+    mpBackground->Revalidate();
+    mpBackground->SetFlag(1, true);
+    mpTitle->Refresh();
+    mpDescription->Refresh();
+    mpRootWindow->SetFlag(1, true);
+  }
+}
+// ---- items of slice s005beaf0 end

@@ -37,19 +37,3 @@ struct RectSet {
     RectIter erase(RectIter position);
 };
 
-// @ 0x00898b20
-RectIter RectSet::erase(RectIter position)
-{
-    const RectIter iErase(position);
-    --mnSize;
-    ++position;
-    RBTree_RemoveNode(iErase.mpNode, &mAnchor);
-    RectNode* p = iErase.mpNode;
-    if ((char*)p >= mpNodeBegin && (char*)p < mpNodeEnd) {
-        p->mpRight = mpFreeList;
-        mpFreeList = p;
-    } else {
-        operator delete(p);
-    }
-    return position;
-}

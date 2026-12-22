@@ -3,3 +3,4 @@ slices/s00c947d0/s00c947d0.cpp  ??4cFishingHotSpot@@QAEAAU0@ABU0@@Z  00c95010  /
 slices/s00c947d0/s00c947d0.cpp  ?AddPanicBubble@cTribe@@QAEXABUVector3@@MH@Z  00c95540  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c947d0/s00c947d0.cpp  ?FreeBubbleLists@@YGXPAPAUcBubbleNode@@I@Z  00c95930  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c947d0/s00c947d0.cpp  ?assignMove@RecVec@port_00c94c30@@QAEPAU12@ABU12@@Z  00c94c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+slices/s00c947d0/s00c947d0.cpp  ?erase@?$deque@UTransactionPtr@port_00c95660@@$0EA@@port_00c95660@@QAE?AU?$DequeIterator_s0060_ea40@UTransactionPtr@port_00c95660@@$0EA@@2@U32@@Z  00c95660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

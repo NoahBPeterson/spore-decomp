@@ -315,6 +315,16 @@ ConsoleScrollbarDrawable::ConsoleScrollbarDrawable()
   mpVtblDrawable = g_vtbl_ConsoleScrollbarDrawable_IDrawable;
 }
 
+// from _at_00960000.cpp (slice s00968da0); still defined there with external linkage
+extern float gComboAlpha;
+
+// @ 0x00969ae0
+void SetComboAlpha(float v)
+{
+    if (v >= 0.0f && v <= 1.0f)
+        gComboAlpha = v;
+}
+
 // @ 0x00969b10
 bool __stdcall GetComboSize(float* out, unsigned a, unsigned b)
 {
@@ -410,6 +420,23 @@ void ConsoleWindow::UpdateScrollbarPos()
 
   IWindowInterface* sbWin = static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow());
   sbWin->SetArea(sbRect);
+}
+
+// @ 0x00969e30
+void ConsoleWindow::UpdateScrollbarValue(char invalidate)
+{
+  if (mScrollbar.mpObject != 0) {
+    volatile float viewHeight = ((mArea.mBottom - mArea.mTop) - mMargins.mTop) - mMargins.mBottom;
+    int visibleHeight = SseTruncToInt(viewHeight);
+    int total = mTotalHeight;
+    EA::UTFWinControls::IWinScrollbar* sb = mScrollbar.mpObject;
+    sb->SetMaximumValue(total, true);
+    sb->SetVisibleRange(visibleHeight, true);
+    sb->SetValue((total - visibleHeight) - mScrollPos, false);
+  }
+  if (invalidate != 0) {
+    AsIWindow()->Invalidate();
+  }
 }
 
 struct ConsoleWindowIWindowLayoutView { uint8_t pad[0x85d]; bool mbLayoutDirty; };

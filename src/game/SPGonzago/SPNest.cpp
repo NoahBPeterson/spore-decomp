@@ -620,6 +620,93 @@ struct FixedAllocatorBaseM_s00c6b660 {
                                   const char* name);             // 0x00926720 ctor ret 0x20
 };
 
+// ---- moved from slice s00c6b660 (0x00c6b660)
+extern float gAngleStep;             // 0x01693eac  2*pi / segment (runtime-init)
+extern float gSurfaceUpSeed[3];      // 0x01693ea0.. (runtime-init)
+extern float gHalfF;                 // 0x01471064  0.5f
+float __cdecl FUN_00572a10(float lo, float hi);                 // 0x00572a10 RandomFloatRange
+void* __cdecl FUN_0059aed0(void* out, const void* a, const void* b); // 0x0059aed0 mat3*vec3
+struct PlanetM_c6b660 {
+    void* __thiscall FUN_00b7f190(void* out, const void* pos);  // 0x00b7f190 ret 8
+    void* __thiscall FUN_00b815a0(void* out, const void* dir);  // 0x00b815a0 ret 8
+};
+
+// @ 0x00c6b660
+float* SP::cHerd_s00c6_b660::GuardLocation(SP::Vec3* out, int index)
+{
+    if (index == 0) {
+        const SP::Vec3* src;
+        if (mpNest)
+            src = NestSpatial()->GetPosition();
+        else
+            src = OwnPosition();
+        out->x = src->x;
+        out->y = src->y;
+        out->z = src->z;
+        return (float*)out;
+    }
+
+    float radius = FUN_00572a10(mGuardMinRadius, mGuardMaxRadius);
+    float span = (float)(index - 1) * gAngleStep;
+
+    const SP::Vec3* base;
+    if (mpNest)
+        base = NestSpatial()->GetPosition();
+    else
+        base = OwnPosition();
+
+    float bx = base->x, by = base->y, bz = base->z;
+    float inv = 1.0f / (float)sqrt(bx * bx + by * by + bz * bz);
+    float ang = (span / (float)(mNumGuardsPerLocation - 1)) * gHalfF;
+    float s = (float)sin(ang);
+    float c = (float)cos(ang);
+
+    SP::Vec3 ring;
+    ring.x = bx * inv * s;
+    ring.y = by * inv * s;
+    ring.z = bz * inv * s;
+
+    SP::Vec3 dir;
+    if (mpNest) {
+        void* q = (*(void*(__thiscall**)(ISpatial_s00c6_b660*, void*, const SP::Vec3*))
+                   (*(void***)NestSpatial() + 0x5c / 4))(NestSpatial(), &dir, &ring);
+        (void)q;
+        FUN_0059aed0(&dir, &dir, &dir);   // placeholder: see note below
+    } else {
+        char orient[0x30];
+        void* pm = PlanetModel();
+        ((PlanetM_c6b660*)pm)->FUN_00b7f190(orient, base);
+        FUN_0059aed0(&ring, gSurfaceUpSeed, orient);
+        SP::Vec3 scratch;
+        scratch.x = ring.x; scratch.y = ring.y; scratch.z = ring.z;
+        SP::Vec3 unit;
+        unit.x = bx * inv * c;
+        unit.y = by * inv * c;
+        unit.z = bz * inv * c;
+        FUN_0059aed0(&dir, &scratch, &unit);
+    }
+    (void)ang; (void)s; (void)c;
+
+    const SP::Vec3* anchor;
+    if (mpNest)
+        anchor = NestSpatial()->GetPosition();
+    else
+        anchor = OwnPosition();
+
+    SP::Vec3 world;
+    world.x = anchor->x + dir.x * radius;
+    world.y = anchor->y + dir.y * radius;
+    world.z = anchor->z + dir.z * radius;
+
+    SP::Vec3 result;
+    void* pm2 = PlanetModel();
+    ((PlanetM_c6b660*)pm2)->FUN_00b815a0(&result, &world);
+    out->x = result.x;
+    out->y = result.y;
+    out->z = result.z;
+    return (float*)out;
+}
+
 // @ 0x00c6b8e0
 int SP::cHerd_s00c6_b660::ClaimEmptyGuardLocation(float unused, SP::Vec3* out)
 {
@@ -1410,6 +1497,109 @@ void* Object_s00c6_9a00::Cast(unsigned int type)
     return static_cast<Base108_s00c6_9a00*>(this);
 }
 
+// ---- moved from slice s00c69a70 (0x00c69a70)
+namespace mig_c69a70 {
+// Serializer tables of the two objects (each a data blob in retail, not a readable pointer).
+extern char kSpatialObjectSerializerList[];  // 0x0157a1f8
+extern char kEggSerializerList[];            // 0x015778f0
+using SP::cVarListSerializer;
+using SP::cDataSerializerGeneric;
+typedef eastl::vector<SP::cField, eastl::sp_vector_allocator> tFieldVector;
+// SP::cGameData as cEgg stores it in retail: 0x34 bytes, with GetFieldValues the base implementation.
+class cGameData_m69a70 {
+  public:
+   int GetFieldValues(tFieldVector &fields);  // 0x00b18420
+  private:
+   unsigned char mGameData[0x34];
+};
+class cSpatialObject_m69a70 {
+  private:
+   unsigned char mSpatialObject[0xd4];
+};
+class cEgg_m69a70 : public cGameData_m69a70 {
+  public:
+   int GetFieldValues(tFieldVector &fields);
+  private:
+   cSpatialObject_m69a70 mSpatialObject;  // +0x34
+};
+
+// @ 0x00c69a70
+int cEgg_m69a70::GetFieldValues(tFieldVector &fields)
+{
+  int count = cGameData_m69a70::GetFieldValues(fields);
+  cVarListSerializer spatialSerializer(&mSpatialObject,
+                                      reinterpret_cast<cDataSerializerGeneric *>(kSpatialObjectSerializerList),
+                                      cVarListSerializer::kSignature);
+  count += spatialSerializer.GetFields(fields);
+  cVarListSerializer eggSerializer(this,
+                                   reinterpret_cast<cDataSerializerGeneric *>(kEggSerializerList),
+                                   cVarListSerializer::kSignature);
+  return eggSerializer.GetFields(fields) + count;
+}
+}  // namespace mig_c69a70
+
+// ---- moved from slice s00c69420 (0x00c69af0, 0x00c69c60, 0x00c69d00, 0x00c69ee0)
+namespace mig_c69420 {
+#define VF69420(obj, slot) (*(void**)((char*)*(void**)(obj) + (slot) * 4))
+typedef unsigned int u32_69420;
+extern "C" char g_1577820[];    // 0x01577820 serializer table
+extern "C" char g_15778f0[];    // 0x015778f0 serializer table
+extern "C" char g_1577a98[];    // 0x01577a98 serializer table
+bool __cdecl EA_IO_ReadInt32(void* io, void* p, u32_69420 count, int flags);
+bool __cdecl EA_IO_WriteUint32(void* io, const void* p, u32_69420 count, int flags);
+bool __cdecl EA_IO_ReadBool(void* io, char* p);
+struct cVarListSerializer_69420 {
+    u32_69420 mData[0xa14 / 4];
+    void __thiscall Construct(void* obj, void* data, int id);
+    char __thiscall Serialize(void* s);
+    char __thiscall Deserialize(void* s);
+};
+struct cGameData_69420 {
+    char __thiscall Write(void* s);
+    char __thiscall Read(void* s);
+};
+struct cSpatialObject_69420 {
+    char __thiscall Write(void* s);
+    char __thiscall Read(void* s);
+};
+struct cCombatant_69420 {
+    char __thiscall Read(void* s);
+};
+struct cSimObject_69420 {
+    char pad0[0x34];
+    char mSpatial[0xa4 - 0x34];
+    char mA4;
+    char mA5;
+    char padA6[0x1d0 - 0xa6];
+    void* mpTree;
+    int  mTreeMode;
+    char ReadCombat(void* s);
+    char WriteSimple(void* s);
+    char ReadSimple(void* s);
+};
+#define MEMBER69420(T, off) ((T*)((char*)this + (off)))
+
+// @ 0x00c69af0
+char cSimObject_69420::ReadCombat(void* s)
+{
+    void* x = ((void*(__thiscall*)(void*))VF69420(s, 8))(s);
+    void* w = ((void*(__thiscall*)(void*))VF69420(x, 6))(x);
+    int ver;
+    EA_IO_ReadInt32(w, &ver, 1, 0);
+    char ok = ((cGameData_69420*)this)->Read(s);
+    ok = (MEMBER69420(cSpatialObject_69420, 0x34)->Read(s) && ok) ? 1 : 0;
+    ok = (MEMBER69420(cCombatant_69420, 0x120)->Read(s) && ok) ? 1 : 0;
+    cVarListSerializer_69420 vl;
+    vl.Construct(this, g_15778f0, 0x1a80d26);
+    if (ok && vl.Deserialize(s) != 0) {
+        mA5 = 0;
+        return 1;
+    }
+    mA5 = 0;
+    return 0;
+}
+}  // namespace mig_c69420
+
 // @ 0x00c69bc0
 u32 __stdcall SP_CreatePlanetAndSnap(u32 a, u32 b)
 {
@@ -1417,6 +1607,74 @@ u32 __stdcall SP_CreatePlanetAndSnap(u32 a, u32 b)
     model->SnapB();
     return a;
 }
+
+// ---- moved from slice s00c69be0 (0x00c69be0)
+namespace mig_c69be0 {
+extern "C" char g_1577a98[];
+extern "C" char g_157a1f8[];
+// 0x00b18420 cGameData::GetFieldValues (ret 4)
+struct FnB18420_be0 { int __thiscall f(void* pData); };
+// cVarListSerializer stack image (0xa14 bytes); only the two calls this function makes are named.
+struct CVarListSer_be0 {
+    uint32_t mPad00[0x14 / 4];
+    void ctor(void* pOwner, void* pFields, int nFlags);
+    int  GetFields(void* pOut);
+};
+class cNest_be0 {
+  public:
+   int WriteAsText(void* pData);
+};
+
+// @ 0x00c69be0
+int cNest_be0::WriteAsText(void* pData)
+{
+    uint8_t serA[0xa14];
+    uint8_t serB[0xa14];
+    int n = ((FnB18420_be0*)this)->f(pData);
+    ((CVarListSer_be0*)serA)->ctor((char*)this + 0x34, (void*)g_157a1f8, 0x1a80d26);
+    n += ((CVarListSer_be0*)serA)->GetFields(pData);
+    ((CVarListSer_be0*)serB)->ctor(this, (void*)g_1577a98, 0x1a80d26);
+    n += ((CVarListSer_be0*)serB)->GetFields(pData);
+    return n;
+}
+}  // namespace mig_c69be0
+
+// ---- moved from slice s00c69420 (0x00c69c60, 0x00c69d00)
+namespace mig_c69420 {
+// @ 0x00c69c60
+char cSimObject_69420::WriteSimple(void* s)
+{
+    u32_69420 ver;
+    void* x = ((void*(__thiscall*)(void*))VF69420(s, 8))(s);
+    void* (__thiscall* f6)(void*) = (void*(__thiscall*)(void*))VF69420(x, 6);
+    ver = 0x1b92b27;
+    void* w = f6(x);
+    EA_IO_WriteUint32(w, &ver, 1, 0);
+    bool ok = ((cGameData_69420*)this)->Write(s) != 0 &&
+              MEMBER69420(cSpatialObject_69420, 0x34)->Write(s) != 0;
+    cVarListSerializer_69420 vl;
+    vl.Construct(this, g_1577a98, 0x1a80d26);
+    if (ok && vl.Serialize(s) != 0)
+        return 1;
+    return 0;
+}
+
+// @ 0x00c69d00
+char cSimObject_69420::ReadSimple(void* s)
+{
+    void* x = ((void*(__thiscall*)(void*))VF69420(s, 8))(s);
+    void* w = ((void*(__thiscall*)(void*))VF69420(x, 6))(x);
+    int ver;
+    EA_IO_ReadInt32(w, &ver, 1, 0);
+    bool ok = ((cGameData_69420*)this)->Read(s) != 0 &&
+              MEMBER69420(cSpatialObject_69420, 0x34)->Read(s) != 0;
+    cVarListSerializer_69420 vl;
+    vl.Construct(this, g_1577a98, 0x1a80d26);
+    if (ok && vl.Deserialize(s) != 0)
+        return 1;
+    return 0;
+}
+}  // namespace mig_c69420
 
 // @ 0x00c69db0
 void* cObject::Cast(int type)
@@ -1437,6 +1695,42 @@ int SP_ObjectCheck(void* p)
     }
     return 0;
 }
+
+// ---- moved from slice s00c69420 (0x00c69ee0)
+namespace mig_c69420 {
+struct cSpeciesManager_69420 {
+    void* __thiscall GetProfile(void* key);                            // 0x004df550 ret 4
+    char __thiscall GetReplacementKey(void* key, u32_69420 id, void* out); // 0x004df7d0 ret 0xc
+};
+void __cdecl FUN_00ba5df0(void* key, void* other);                     // 0x00ba5df0
+struct cSpeciesObject_69420 {
+    char pad0[0x88];
+    u32_69420  mId;                                                    // +0x88
+    char pad8c[0x98 - 0x8c];
+    u32_69420  mKey[3];                                                // +0x98
+    char Validate();
+};
+
+// @ 0x00c69ee0
+char cSpeciesObject_69420::Validate()
+{
+    u32_69420* key = mKey;
+    if (key[0]) {
+        if (!((cSpeciesManager_69420*)FUN_00401090())->GetProfile(key)) {
+            struct K3 { u32_69420 v[3]; };
+            K3 rk = { { 0, 0, 0 } };
+            u32_69420* repl = rk.v;
+            if (((cSpeciesManager_69420*)FUN_00401090())->GetReplacementKey(key, mId, repl)) {
+                FUN_00ba5df0(key, repl);
+                *(K3*)key = rk;
+            } else {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+}  // namespace mig_c69420
 
 // ---- moved from slice s00c69f80 (0x00c69f80)
 struct cSpeciesProfile_s00c69f80;
@@ -1776,25 +2070,63 @@ void SP::cNest_s00c6_a550::MoveNest(const Vec3& pos)
 }
 }  // namespace SP
 
-// 0x00c6ab90: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c6ab90/s00c6ab90.cpp
+// ---- moved from slice s00c6ab90 (0x00c6ab90), C++ lifted from retail's machine code by lift2il; byte-exact.
+namespace mig_c6ab90 {
+struct il2c_vc0_c6ab90 {
+    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
+    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
+    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual int s21(int, int);
+};
+struct C_00b3d350_c6ab90 { int FUN_00b3d350(); };
+int __cdecl FUN_00b3d430(...);
+struct C_00bbc3f0_c6ab90 { void FUN_00bbc3f0(); };
+
+// @ 0x00c6ab90
+void __fastcall FUN_00c6ab90(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1016;
+    int t1020;
+    t1002 = (int)((int)(self));
+    if ((int)*(int*)((char*)(t1002) + 300) == (int)0) {
+        t1003 = (int)(*(int*)((char*)(t1002) + 208));
+        if (t1003 != (int)0) {
+            if ((int)*(int*)((char*)(t1003) + 144) != (int)0) {
+                t1006 = (int)((C_00b3d350_c6ab90*)((int)(self)))->FUN_00b3d350();
+                t1007 = (int)(*(int*)((char*)(t1006) + 36));
+                if (t1007 != (int)0) {
+                    t1008 = (int)(*(int*)((char*)(t1002) + 208));
+                    t1009 = (int)(*(int*)((char*)(t1008) + 144));
+                    t1012 = (int)(t1008 + (int)8);
+                    t1016 = (int)((il2c_vc0_c6ab90*)(t1007))->s21((int)(t1012), (int)(t1009));
+                    *(int*)((char*)(t1002) + 300) = (int)(t1016);
+                }
+                t1003 = (int)FUN_00b3d430();
+                if (t1003 != (int)0) {
+                    t1020 = (int)(t1003);
+                    ((C_00bbc3f0_c6ab90*)(t1020))->FUN_00bbc3f0();
+                    return;
+                }
+            }
+        }
+    }
+    return;
+}
+}  // namespace mig_c6ab90
+
 namespace SP {
 void SP::cNest_s00c6_a550::AddFootprint()
 {
-    if (mpFootprint12c != 0)
-        return;
-    void* o = mp0d0;
-    if (!o || !*(void**)((char*)o + 0x90))
-        return;
-    void* planet = PlanetModel();
-    if (*(void**)((char*)planet + 0x24)) {
-        void* pm = *(void**)((char*)PlanetModel() + 0x24);
-        void* arg = *(void**)((char*)mp0d0 + 0x90);
-        int f = (*(int(__thiscall**)(void*, void*, void*))(*(char**)pm + 0x54))(pm, (char*)mp0d0 + 8, arg);
-        mpFootprint12c = (void*)f;
-    }
-    void* tm = TerraformingManager();
-    if (tm)
-        ((ThisStubs*)tm)->I();                        // TerraformingManager footstep
+    mig_c6ab90::FUN_00c6ab90((char*)this, 0);
 }
 }  // namespace SP
 
@@ -2104,12 +2436,14 @@ void* SP::cNest_s00c6_a550::AsInterface(int id)
 
 // @ 0x00c6b410
 // cNest's LoadModel override is reached through its cSpatialObject sub-object, so the incoming ecx is
-// the cSpatialObject (cNest + 0x34); AddFootprint is the cNest method at ecx - 0x34.
+// the cSpatialObject (cNest + 0x34); AddFootprint is the cNest method at ecx - 0x34.  Call the byte-exact
+// AddFootprint body directly (as a __thiscall, with only ecx set) rather than the thin SP:: wrapper: the
+// wrapper takes a dummy __fastcall edx argument whose zero setup would add two bytes here.
 bool __fastcall LoadModel(void* spatialThis, void* edx, SP::cIModelWorld * modelWorld)
 {
     bool ok = ((bool(__thiscall*)(void*, void*))FUN_00c8a550)(spatialThis, modelWorld);
     if (ok)
-        ((SP::cNest_s00c6_a550*)((char*)spatialThis - 0x34))->AddFootprint();
+        ((void(__thiscall*)(char*))mig_c6ab90::FUN_00c6ab90)((char*)spatialThis - 0x34);
     return ok;
 }
 
@@ -2191,6 +2525,18 @@ void SP::cHerd_s00c6_a550::FindWateringHole()
 }
 }  // namespace SP
 
+// @ 0x00c6bd10
+void** __cdecl FUN_00c6bd10(void** first, void** last, char (__cdecl* pred)(void*))
+{
+    for (; first != last; ++first) {
+        if (pred(*first))
+            break;
+    }
+    if (first != last)
+        return SP::FUN_00c6ae70(first + 1, last, first, pred);
+    return first;
+}
+
 struct NestRef_c6bd60 { virtual void v0(); virtual void Release(); };
 struct NestNode_c6bd60 { NestNode_c6bd60* mpNext; NestNode_c6bd60* mpPrev; NestRef_c6bd60* mpRef; };
 struct NestList_c6bd60 { NestNode_c6bd60* mpNext; NestNode_c6bd60* mpPrev; char pad08[0x10]; NestNode_c6bd60* mpFree; };
@@ -2218,6 +2564,58 @@ SP::Vec3* SP::cHerd_s00c6_b660::GetWateringHolePosition()
         FUN_00c6b5b0(this);
     }
     return &mWateringHolePosition;
+}
+
+// ---- moved from slice s00c6b660 (0x00c6bde0)
+extern "C" char g_1471c00[];
+extern "C" char g_1471c10[];
+void __cdecl FUN_00f47380(void* p);                     // 0x00f47380 operator delete
+void __fastcall FUN_00b638b0(void* timer);              // 0x00b638b0 cGonzagoTimer dtor
+void __fastcall FUN_00ae6970(void* vec);                // 0x00ae6970 eastl/sp_vector dtor
+void __fastcall FUN_00b184c0(void* gameData);           // 0x00b184c0 cGameData dtor
+
+// @ 0x00c6bde0
+SP::cHerd_s00c6_b660::~cHerd_s00c6_b660()
+{
+    void* vt0 = (void*)g_1471c10;
+    void* vt1 = (void*)g_1471c00;
+    *(void**)this = vt0;
+    *(void* volatile*)((char*)this + 4) = vt1;
+    void* a = *(void* volatile*)&mLocationStatusBegin;
+    if (a && *(int*)((char*)a - 4) != 0)
+        FUN_00f47380(a);
+    void* b = *(void**)((char*)this + 0x1e0);
+    if (b && *(int*)((char*)b - 4) != 0)
+        FUN_00f47380(b);
+    FUN_00b638b0((char*)this + 0x1c0);
+    FUN_00b638b0((char*)this + 0x1a0);
+    if (mpEggLayer) {
+        void* m = mpEggLayer;
+        (*(void(__thiscall**)(void*))(*(char**)m + 4))(m);
+    }
+    {
+        char* listBase = (char*)this + 0x168;
+        FUN_00c6bd60(listBase);
+        FUN_00926640(listBase + 8);
+    }
+    if (mpHerdMom) {
+        void* m = mpHerdMom;
+        (*(void(__thiscall**)(void*))(*(char**)m + 4))(m);
+    }
+    if (mpNest) {
+        void* m = mpNest;
+        (*(void(__thiscall**)(void*))(*(char**)m + 4))(m);
+    }
+    FUN_00b638b0((char*)this + 0x130);
+    void* c = *(void**)((char*)this + 0xa8);
+    if (c && *(int*)((char*)c - 4) != 0)
+        FUN_00f47380(c);
+    void* d = *(void**)((char*)this + 0x68);
+    if (d && *(int*)((char*)d - 4) != 0)
+        FUN_00f47380(d);
+    FUN_00ae6970((char*)this + 0x54);
+    FUN_00ae6970((char*)this + 0x40);
+    FUN_00b184c0(this);
 }
 
 // @ 0x00c6bf20 ??$WriteTypedValue@U?$ValueType@$$BY01M@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPAY01$$CBMPB_W@Z
@@ -2294,7 +2692,6 @@ namespace ContainerWriter {
 template bool WriteVector<List<Unwritten<Record<4> > > >(Writer*, const char*, const List<Unwritten<Record<4> > >::Vector*);
 }  // namespace ContainerWriter
 
-extern "C" void** __cdecl FUN_00c6bd10(void** first, void** last, int (*keep)(void*));  // 0x00c6bd10 remove_if
 extern "C" SP::cDataSerializerGeneric gHerdSerializerList;  // 0x01577bc8
 // @ 0x00c6c760
 bool SP::cHerd_s00c6_a550::Write(SP::IOStream* stream)
@@ -2304,7 +2701,7 @@ bool SP::cHerd_s00c6_a550::Write(SP::IOStream* stream)
     void* sink = writer->GetSink();
     EA::IO::WriteUint32(sink, &tag, 1, 0);
     bool ok = reinterpret_cast<SP::ThisStubs*>(this)->WriteGameData(stream);
-    mHerd.erase(FUN_00c6bd10(mHerd.mpBegin, mHerd.mpEnd, SP_ObjectCheck), mHerd.mpEnd);
+    mHerd.erase(FUN_00c6bd10(mHerd.mpBegin, mHerd.mpEnd, (char (__cdecl*)(void*))SP_ObjectCheck), mHerd.mpEnd);
     if (mpEggLayer != 0 && static_cast<RefObj*>(mpEggLayer)->IsValid()) {
         RefObj* previous = static_cast<RefObj*>(mpEggLayer);
         if (previous != 0) {
@@ -2319,7 +2716,7 @@ bool SP::cHerd_s00c6_a550::Write(SP::IOStream* stream)
             previous->Release();
         }
     }
-    mEggs.erase(FUN_00c6bd10(mEggs.mpBegin, mEggs.mpEnd, SP_ObjectCheck), mEggs.mpEnd);
+    mEggs.erase(FUN_00c6bd10(mEggs.mpBegin, mEggs.mpEnd, (char (__cdecl*)(void*))SP_ObjectCheck), mEggs.mpEnd);
     if (mpArchetype != 0)
         mTerritoryCenter = mpArchetype->mTerritoryCenter;
     SP::cVarListSerializer ser(this, &gHerdSerializerList, 0x1a80d26);
@@ -2388,6 +2785,157 @@ extern "C" void __cdecl FUN_00c6ce30(void* pstream, IntVec_s00c6_ce30* vec) thro
     }
     stream->Done();
 }
+
+// ---- moved from slice s00c6d0f0 (0x00c6d0f0)
+namespace mig_c6d0f0 {
+struct Vec3 { float x, y, z; };
+struct Quat { float x, y, z, w; };
+struct cSpeciesProfile_s00c6d0f0 {
+    uint32_t pad[0x554 / 4];
+    float mSize[3];                                    // +0x554
+};
+struct EggRegistry {
+    void FUN_00b45410(void* p);                        // thiscall ret 4
+};
+class cEgg_c6d0f0 {
+  public:
+    uint32_t pad[0x34 / 4];
+    uint32_t m34[(0x84 - 0x34) / 4];
+    uint32_t mFlags;                                   // +0x84
+    uint8_t pad88[0xa5 - 0x88];
+    uint8_t mB5;                                       // +0xa5
+};
+struct ObjList { void** mpBegin; void** mpEnd; };
+class cGameNounManager_s00c6d0f0 {
+  public:
+    uint32_t pad[0x5c / 4];
+    ObjList mList;                                     // +0x5c
+    ObjList* GetList();                                // 0x00b1f9c0
+    void* GetAvatar();                                 // 0x00b1fdb0
+};
+class cPlanetModel_c6d0f0 {
+  public:
+    Quat* BuildSurfaceOrientation(Quat* out, const Vec3* pos, const Vec3* dir);   // 0x00b7f250
+    Vec3* MakeRandomWorldPosition(Vec3* out, const Vec3* center, float minR, float maxR); // 0x00b81780
+    Vec3* FUN_00b82970(Vec3* out, const Vec3* in, int flag);                      // ret 12
+};
+class cHerd_c6d0f0 {
+  public:
+    virtual int AddRef();
+    virtual int Release();
+    char pad04[0xa4 - 4];
+    cSpeciesProfile_s00c6d0f0* mpSpeciesProfile;       // +0xa4
+    void AddAvatarEggsInNest(const Vec3* nestPos);
+    cEgg_c6d0f0* AddEggInNest(const Vec3* pos, const Quat* orient, bool isAvatar, int kind, void* owner); // 0x00c6cf10
+};
+cGameNounManager_s00c6d0f0* __cdecl NounManager();     // 0x00b3d300
+cPlanetModel_c6d0f0* __cdecl PlanetModel();            // 0x00b3d350
+Vec3* __cdecl FUN_0059aed0(Vec3* out, const Vec3* v, const Quat* q); // 0x0059aed0
+float __cdecl FUN_00c0b440(int g);                     // 0x00c0b440
+float __cdecl FUN_00d2e800(int a);                     // 0x00d2e800
+EggRegistry* __cdecl FUN_00b3d310();                   // 0x00b3d310
+extern int DAT_0169e370;                                // 0x0169e370
+extern float DAT_015778b4;                              // 0x015778b4
+extern float DAT_015778b8, DAT_015778bc, DAT_015778c0;  // 0x015778b8
+extern float DAT_015778c4, DAT_015778c8, DAT_015778cc;  // 0x015778c4
+extern Vec3 DAT_01693ea0;                               // 0x01693ea0
+extern float DAT_01693eac;                              // 0x01693eac
+__forceinline Quat AxisAngle_c6d0f0(float ax, float ay, float az, float angle)
+{
+    float half = angle * 0.5f;
+    float s = (float)sin(half);
+    float c = (float)cos(half);
+    Quat q;
+    q.x = ax * s; q.y = ay * s; q.z = az * s; q.w = c;
+    return q;
+}
+__forceinline Quat Mul_c6d0f0(const Quat& a, const Quat& b)
+{
+    Quat r;
+    float cx = b.z * a.y - b.y * a.z;
+    float cy = a.z * b.x - b.z * a.x;
+    float cz = b.y * a.x - a.y * b.x;
+    r.x = (a.w * b.x + b.w * a.x) + cx;
+    r.y = (b.y * a.w + b.w * a.y) + cy;
+    r.z = (b.z * a.w + b.w * a.z) + cz;
+    r.w = b.w * a.w - ((b.x * a.x + b.z * a.z) + b.y * a.y);
+    return r;
+}
+
+// @ 0x00c6d0f0
+void cHerd_c6d0f0::AddAvatarEggsInNest(const Vec3* nestPos)
+{
+    ObjList* list = NounManager()->GetList();
+    int count = (int)(list->mpEnd - list->mpBegin) + 1;
+    int i = 0;
+    float spacing = 1.0f;
+    if (cSpeciesProfile_s00c6d0f0* prof = mpSpeciesProfile) {
+        float len = sqrtf((prof->mSize[0] * prof->mSize[0] + prof->mSize[1] * prof->mSize[1]) + prof->mSize[2] * prof->mSize[2]);
+        float k = FUN_00c0b440(DAT_0169e370);
+        spacing = FUN_00d2e800(0) * k * len;
+    }
+    Quat q1 = AxisAngle_c6d0f0(DAT_015778b8, DAT_015778bc, DAT_015778c0, DAT_015778b4);
+    Quat q2 = AxisAngle_c6d0f0(DAT_015778c4, DAT_015778c8, DAT_015778cc, DAT_015778b4);
+    Quat q = Mul_c6d0f0(q1, q2);
+    Vec3 rtmp;
+    Vec3 rotated = *FUN_0059aed0(&rtmp, nestPos, &q);
+    Quat surf;
+    PlanetModel()->BuildSurfaceOrientation(&surf, nestPos, &rotated);
+    Vec3 atmp;
+    Vec3 axis = *FUN_0059aed0(&atmp, &DAT_01693ea0, &surf);
+    float inv = 1.0f / sqrtf(axis.y * axis.y + (axis.z * axis.z + axis.x * axis.x));
+    float rx = inv * axis.x, ry = axis.y * inv, rz = axis.z * inv;
+    float pinv = 1.0f / sqrtf((nestPos->x * nestPos->x + nestPos->y * nestPos->y) + nestPos->z * nestPos->z);
+    float px = pinv * nestPos->x, py = nestPos->y * pinv, pz = pinv * nestPos->z;
+    int ring = 1;
+    int idx = 0;
+    int cap = 6;
+    for (; i < count; ++i) {
+        Vec3 pos = *nestPos;
+        bool isAvatar = false;
+        if (i > 0) {
+            if (idx >= cap) {
+                ++ring;
+                cap += 6;
+                idx = 0;
+            }
+            float dist = (float)ring * spacing;
+            double h = (double)idx * DAT_01693eac / cap * 0.5;
+            float s = (float)sin(h);
+            float c = (float)cos(h);
+            ++idx;
+            float X = s * px, Y = py * s, Z = pz * s, W = c;
+            float YY = Y * Y;
+            float XY = Y * X;
+            float ZY = Z * Y;
+            float WY = W * Y;
+            pos.x = (((WY + Z * X) * rz + (XY - W * Z) * ry) * 2.0f + (1.0f - (Z * Z + YY) * 2.0f) * rx) * dist + pos.x;
+            pos.y = (((W * Z + XY) * rx + (ZY - W * X) * rz) * 2.0f + (1.0f - (Z * Z + X * X) * 2.0f) * ry) * dist + pos.y;
+            pos.z = (((W * X + ZY) * ry + (Z * X - WY) * rx) * 2.0f + (1.0f - (X * X + YY) * 2.0f) * rz) * dist + pos.z;
+        }
+        cPlanetModel_c6d0f0* pm = PlanetModel();
+        Vec3 tmp;
+        Vec3* rnd = pm->MakeRandomWorldPosition(&tmp, &pos, 2.0f, 5.0f);
+        Vec3 dir;
+        dir.x = rnd->x - pos.x; dir.y = rnd->y - pos.y; dir.z = rnd->z - pos.z;
+        Quat orient;
+        pm->BuildSurfaceOrientation(&orient, &pos, &dir);
+        void* owner;
+        if (i == 0) {
+            owner = NounManager()->GetAvatar();
+            isAvatar = true;
+        } else {
+            owner = list->mpBegin[i - 1];
+        }
+        Vec3 surfPos;
+        PlanetModel()->FUN_00b82970(&surfPos, &pos, 0);
+        cEgg_c6d0f0* egg = AddEggInNest(&surfPos, &orient, isAvatar, 5, owner);
+        egg->mFlags |= 0x4000;
+        egg->mB5 = 1;
+        FUN_00b3d310()->FUN_00b45410(&egg->m34[0]);
+    }
+}
+}  // namespace mig_c6d0f0
 
 struct NounManagerStub_s00c6_cf10 {
     void* CreateNoun(u32 id);                                       // 0x00b20c60

@@ -83,6 +83,7 @@ extern "C" void* JpegAllocSmall(JpegCommon* cinfo, int pool_id, unsigned int siz
 extern "C" void* JpegGetSmall(JpegCommon* cinfo, unsigned int size); // 0x00862d70
 extern "C" void JpegZeroFar(void* p, int n);                        // 0x008668f0
 extern "C" void JpegFreeSmall(JpegCommon* cinfo, void* p, int n);   // 0x00862d60
+extern "C" void* alloc_large(JpegCommon* cinfo, int pool_id, unsigned int size); // 0x00863040
 
 static int& gGimexArgbFlag = *reinterpret_cast<int*>(0x01650394);
 
@@ -191,6 +192,86 @@ extern "C" void* JpegAllocSmall(JpegCommon* cinfo, int pool_id, unsigned int siz
     hdr_ptr->bytes_left -= sizeofobject;
 
     return data_ptr;
+}
+
+// @ 0x00863100
+extern "C" unsigned char** alloc_sarray(JpegCommon* cinfo, int pool_id, unsigned int samplesperrow, unsigned int numrows)
+{
+    JpegMemoryMgr* mem = cinfo->mem;
+    unsigned char** result;
+    unsigned char* workspace;
+    unsigned int rowsperchunk, currow, i;
+    long ltemp;
+
+    /* Calculate max # of rows allowed in one allocation chunk */
+    ltemp = (1000000000L - sizeof(JpegPoolHeader)) /
+            (static_cast<long>(samplesperrow) * sizeof(unsigned char));
+    if (ltemp <= 0) {
+        cinfo->err->msg_code = 69;
+        cinfo->err->error_exit(cinfo);
+    }
+    if (ltemp < static_cast<long>(numrows))
+        rowsperchunk = static_cast<unsigned int>(ltemp);
+    else
+        rowsperchunk = numrows;
+    mem->last_rowsperchunk = rowsperchunk;
+
+    /* Get space for row pointers (small object) */
+    result = static_cast<unsigned char**>(JpegAllocSmall(cinfo, pool_id, numrows * sizeof(unsigned char*)));
+
+    /* Get the rows themselves (large objects) */
+    currow = 0;
+    while (currow < numrows) {
+        rowsperchunk = rowsperchunk < numrows - currow ? rowsperchunk : numrows - currow;
+        workspace = static_cast<unsigned char*>(alloc_large(cinfo, pool_id, rowsperchunk * samplesperrow));
+        for (i = rowsperchunk; i > 0; i--) {
+            result[currow++] = workspace;
+            workspace += samplesperrow;
+        }
+    }
+
+    return result;
+}
+
+typedef short JpegJBlock[64];
+
+// @ 0x008631b0
+extern "C" JpegJBlock** alloc_barray(JpegCommon* cinfo, int pool_id, unsigned int blocksperrow, unsigned int numrows)
+{
+    JpegMemoryMgr* mem = cinfo->mem;
+    JpegJBlock** result;
+    JpegJBlock* workspace;
+    unsigned int rowsperchunk, currow, i;
+    long ltemp;
+
+    /* Calculate max # of rows allowed in one allocation chunk */
+    ltemp = (1000000000L - sizeof(JpegPoolHeader)) /
+            (static_cast<long>(blocksperrow) * sizeof(JpegJBlock));
+    if (ltemp <= 0) {
+        cinfo->err->msg_code = 69;
+        cinfo->err->error_exit(cinfo);
+    }
+    if (ltemp < static_cast<long>(numrows))
+        rowsperchunk = static_cast<unsigned int>(ltemp);
+    else
+        rowsperchunk = numrows;
+    mem->last_rowsperchunk = rowsperchunk;
+
+    /* Get space for row pointers (small object) */
+    result = static_cast<JpegJBlock**>(JpegAllocSmall(cinfo, pool_id, numrows * sizeof(JpegJBlock*)));
+
+    /* Get the rows themselves (large objects) */
+    currow = 0;
+    while (currow < numrows) {
+        rowsperchunk = rowsperchunk < numrows - currow ? rowsperchunk : numrows - currow;
+        workspace = static_cast<JpegJBlock*>(alloc_large(cinfo, pool_id, rowsperchunk * blocksperrow * sizeof(JpegJBlock)));
+        for (i = rowsperchunk; i > 0; i--) {
+            result[currow++] = workspace;
+            workspace += blocksperrow;
+        }
+    }
+
+    return result;
 }
 
 // @ 0x00863260

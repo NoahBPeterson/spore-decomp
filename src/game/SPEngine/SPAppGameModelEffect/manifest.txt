@@ -15,3 +15,20 @@
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?HandleNotify@cGameModelEffect@@QAEDHPAX@Z  007d4c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?HandleFloatParam@cGameModelEffect@@QAEDHPAMPAX@Z  007d4730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?SetComponentTransform@cSplitManager@@QAEXABUcSwarmTransform@@@Z  007d4980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?FUN_007d4660@W_007d4660@@QAEXXZ  007d4660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ??1CtrlVec@@QAE@XZ  007d5a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0cMapResA@@QAE@ABURbMap@@@Z  007d6380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ??_GcMapResA@@UAEPAXI@Z  007d63e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ??0cMapResB@@QAE@ABURbMap@@PBMPAUGmeRefCount@@@Z  007d6440  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ??1cMapResB@@UAE@XZ  007d6500  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  _UninitCopyElem78  007d5aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  _CopyElems78  007d6250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?AllocAndCopy78@@YGPAXIPAD0@Z  007d61f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?FillConstruct_007d68f0@@YAXUSplitIterator_007d68f0@@IABUSplitList_007d68f0@@@Z  007d68f0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyConstruct_007d69f0@@YAPAUSplitList_007d69f0@@PBU1@0PAU1@@Z  007d69f0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyConstruct_007d67e0@@YA?AUSplitIterator_007d67e0@@U1@00@Z  007d67e0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ??4CElementVector@@QAEAAU0@ABU0@@Z  007d7080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyAssignForward@@YAPAUcSplitInstanceList@@PBU1@0PAU1@@Z  007d71b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyAssignBackward@@YAPAUcSplitInstanceList@@PBU1@0PAU1@@Z  007d71f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?AssignValueRange@@YAXPAUcSplitInstanceList@@0PBU1@@Z  007d7240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?resize@ListVector@@QAEXI@Z  007d7560  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

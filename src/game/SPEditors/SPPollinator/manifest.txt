@@ -10,6 +10,7 @@
 ../src/game/SPEditors/SPPollinator.cpp  ?uninitialized_copy_entries@SP@@YAPAUUploadEntry@1@PBU21@0PAU21@@Z  0060d140  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?DeletingDtor@cPollinatorCheat_s0060_c780@SP@@QAEPAV12@E@Z  0060d1b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?SendNotificationMessage@SP@@YGXPAX@Z  0060d1e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?FUN_0060d200@@YGPBDH@Z  0060d200  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?clear@DequeBase@StreamDeque@@QAEXXZ  0060d2e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?distance@SP@@YAHUHashIterator@1@0@Z  0060d5d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?copy@StreamDeque@@YA?AUIterator@1@U21@00@Z  0060d610  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
@@ -33,3 +34,8 @@
 ../src/game/SPEditors/SPPollinator.cpp  ?DoReallocPtrArray@DequeBase@StreamDeque@@QAEXIW4Side@2@@Z  0060d3c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?erase@?$deque@UTransactionPtr@@$0EA@@@QAE?AU?$DequeIterator_s0060_ea40@UTransactionPtr@@$0EA@@@U2@@Z  0060f700  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?UpdateMyFeed@cPollinator_s0060_f910@SP@@QAEXPAX000@Z  006105d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  @FUN_0060d9f0@16  0060d9f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ??_GcJobResultMessage_s0060_df50@SP@@UAEPAXI@Z  0060df50  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?remove_if@port_0060e6e0@@YA?AUDequeIterator@1@U21@0UPredicate@1@@Z  0060e6e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?remove_if@port_0060e800@@YA?AUDequeIterator@1@U21@0UPredicate@1@@Z  0060e800  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  @FUN_0060ec20@16  0060ec20  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

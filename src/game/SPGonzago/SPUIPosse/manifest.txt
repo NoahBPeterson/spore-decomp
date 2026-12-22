@@ -11,6 +11,7 @@
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SetCaptionIcon@cSPUIPosse@@QAEXPAX@Z  00e21880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SetItemIcon@cSPUIPosse@@QAEXPAX@Z  00e218b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SetPosseMemberCount@cSPUIPosse@@QAEXM@Z  00e218e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?SPUIInvalidIndex@@YAHXZ  00e21ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SPUIInitPairA@@YGXPAI@Z  00e21ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SPUIInitPairB@@YGXPAI@Z  00e21b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SetSomething@cSPUIPosseItem_s00e2_1880@@QAEXPAX@Z  00e21ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -107,8 +108,12 @@
 ../src/game/SPGonzago/SPUIPosse.cpp  ?PartialSort_e26530@@YAXPAUPossePair@@00P6A_NABU1@1@Z@Z  00e26530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?QuickSortImpl_e27060@@YAXPAUPossePair@@0HP6A_NABU1@1@Z@Z  00e27060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  _FUN_00e26410  00e26410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  _FUN_00e264b0  00e264b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e243f0@@YAXPAUPair_e243f0@@HHU1@P6AEPBU1@2@Z@Z  00e243f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  @FUN_00e281a0@12  00e281a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?find_item@cSPUIPosse_s00e24ba0@@QAEPAUItemPair_s00e24ba0@@PAUIUnknown32_s00e24ba0@@@Z  00e24ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?InsertValues@ElementVector@port_00e26e50@@QAEXPAUElement@2@IABU32@@Z  00e26e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIPosse.cpp  ?SPUIComputeCirclePoint@@YAXMPAM0@Z  00e219a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  @FUN_00e22370@8  00e22370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  ?FUN_00e23c00@@YAIPAPAX0@Z  00e23c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIPosse.cpp  @FUN_00e260a0@12  00e260a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

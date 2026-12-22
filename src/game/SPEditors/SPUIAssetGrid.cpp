@@ -1791,6 +1791,175 @@ void GridVec_s0064_7f40::InsertAt(Entry14_s0064_7f40* pos, const Entry14_s0064_7
     }
 }
 
+// Declarations the functions below use (from _at_00640000.cpp).
+extern void* gEmptyBucketArray;
+
+// ---- items of slice s00647f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
+#define AT(T, off) (*(T*)((char*)this + (off)))
+
+extern void* gEmptyBucketArray;
+
+// ---- items of slice s0064dbd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- items of slice s0064dbd0 end
+
+// stand-in for the raw object: the real class has no Ctor() entry point (its constructor is "dev only")
+struct cSPUIAssetGridRaw {
+    void* Ctor();
+};
+
+extern char g_13eb394[], g_13ec458[], g_13ff768[], g_13ff760[], g_13ff750[];
+
+// @ 0x00648730
+void* cSPUIAssetGridRaw::Ctor()
+{
+    extern char g_14426a0[], g_13ec458[], g_13ff844[], g_13ff838[], g_13ff81c[], g_13ff80c[];
+    struct B8 {
+        void* v0; void* v1; int r;
+        __forceinline void Init() { v0 = g_14426a0; v1 = g_13ec458; r = 0; }
+    };
+    ((B8*)((char*)this + 8))->Init();
+    struct B0 {
+        void* v0; void* v1; void* v2; void* v3; int skip; void* m14; void* m18;
+        __forceinline void Init() { v0 = g_13ff844; v1 = g_13ff838; v2 = g_13ff81c; v3 = g_13ff80c; m14 = 0; m18 = 0; }
+    };
+    ((B0*)this)->Init();
+    AT(uint8_t volatile, 0x1c) = 0;
+    AT(uint8_t, 0x1d) = 0;
+    AT(uint8_t, 0x1e) = 0;
+    AT(uint8_t, 0x1f) = 0;
+    AT(uint32_t, 0x20) = 1;
+    AT(uint8_t, 0x24) = 0;
+    AT(uint8_t, 0x25) = 0;
+    AT(uint8_t, 0x26) = 0;
+    AT(uint8_t, 0x27) = 0;
+    AT(uint8_t, 0x28) = 0;
+    AT(uint8_t, 0x29) = 0;
+    AT(uint8_t, 0x2a) = 1;
+    AT(float, 0x3c) = 0.0f;
+    ((EA::Stopwatch*)((char*)this + 0x40))->EA::Stopwatch::Stopwatch(4, 0);
+    AT(void*, 0x58) = 0;
+    AT(void*, 0x5c) = 0;
+    AT(void*, 0x60) = 0;
+    AT(void*, 0x64) = 0;
+    AT(void*, 0x68) = 0;
+    AT(void*, 0x6c) = 0;
+    AT(void*, 0x70) = 0;
+    AT(void*, 0x74) = 0;
+    AT(void*, 0x78) = 0;
+    AT(void*, 0x7c) = 0;
+    AT(void*, 0x80) = 0;
+    AT(void*, 0x84) = 0;
+    AT(void*, 0x88) = 0;
+    AT(void*, 0x8c) = 0;
+    AT(void*, 0x90) = 0;
+    AT(void*, 0x94) = 0;
+    AT(void*, 0x98) = 0;
+    AT(void*, 0x9c) = 0;
+    AT(void*, 0xa0) = 0;
+    AT(void*, 0xa4) = 0;
+    AT(void*, 0xa8) = 0;
+    _ReadWriteBarrier();
+    float one = 1.0f;
+    float two = 2.0f;
+    AT(void*, 0xac) = 0;
+    AT(void*, 0xb0) = 0;
+    AT(void*, 0xb4) = 0;
+    AT(void*, 0xb8) = 0;
+    AT(void*, 0xbc) = 0;
+    AT(void*, 0xc0) = 0;
+    AT(void*, 0xc4) = 0;
+    AT(void*, 0xc8) = 0;
+    AT(void*, 0xcc) = 0;
+    AT(void*, 0xd0) = 0;
+    AT(void*, 0xd4) = 0;
+    AT(void*, 0xe4) = 0;
+    AT(void*, 0xe8) = 0;
+    AT(void*, 0xec) = 0;
+    AT(float, 0x108) = one;
+    AT(float, 0x10c) = two;
+    AT(uint32_t, 0x100) = 1;
+    _ReadWriteBarrier();
+    void* empty = &gEmptyBucketArray;
+    AT(void*, 0xfc) = empty;
+    AT(uint32_t, 0x104) = 0;
+    AT(void*, 0x110) = 0;
+    AT(float, 0x128) = one;
+    AT(float, 0x12c) = two;
+    AT(uint32_t, 0x120) = 1;
+    AT(void*, 0x11c) = empty;
+    AT(uint32_t, 0x124) = 0;
+    AT(void*, 0x130) = 0;
+    AT(float, 0x148) = one;
+    AT(float, 0x14c) = two;
+    AT(uint32_t, 0x140) = 1;
+    AT(void*, 0x13c) = empty;
+    AT(uint32_t, 0x144) = 0;
+    AT(void*, 0x150) = 0;
+    AT(void*, 0x158) = 0;
+    AT(float, 0x16c) = one;
+    AT(float, 0x170) = two;
+    AT(uint32_t, 0x164) = 1;
+    AT(void*, 0x160) = empty;
+    AT(uint32_t, 0x168) = 0;
+    AT(void*, 0x174) = 0;
+    AT(void*, 0x17c) = 0;
+    AT(void*, 0x180) = 0;
+    AT(void*, 0x184) = 0;
+    AT(void*, 0x188) = 0;
+    AT(void*, 0x18c) = 0;
+    AT(void*, 0x190) = 0;
+    AT(void*, 0x194) = 0;
+    AT(void*, 0x198) = 0;
+    AT(void*, 0x1a0) = 0;
+    AT(void*, 0x1a4) = 0;
+    AT(void*, 0x1a8) = 0;
+    AT(uint8_t, 0x1ac) = 0;
+    AT(void*, 0x1b0) = 0;
+    AT(void*, 0x1b4) = 0;
+    AT(void*, 0x1b8) = 0;
+    AT(void*, 0x1bc) = 0;
+    AT(void*, 0x1c0) = 0;
+    AT(uint8_t, 0x1c4) = 0;
+    AT(uint8_t, 0x1c5) = 0;
+    AT(uint8_t, 0x1c6) = 0;
+    AT(uint8_t, 0x1c7) = 0;
+    AT(uint8_t, 0x1c8) = 0;
+    AT(void*, 0x1cc) = 0;
+    AT(void*, 0x1d0) = 0;
+    AT(void*, 0x1d4) = 0;
+    AT(void*, 0x1d8) = 0;
+    AT(void*, 0x1dc) = 0;
+    AT(void*, 0x1e0) = 0;
+    AT(void*, 0x1e4) = 0;
+    AT(void*, 0x1e8) = 0;
+    AT(uint8_t, 0x1ec) = 0;
+    AT(uint8_t, 0x1ed) = 0;
+    ((FillBuf*)((char*)this + 0x1f0))->Set(1, (int)g_140042c);
+    AT(void*, 0x210) = 0;
+    AT(float, 0x214) = 24.0f;
+    AT(void*, 0x218) = 0;
+    AT(void*, 0x21c) = 0;
+    AT(void*, 0x220) = 0;
+    AT(void*, 0x224) = 0;
+    AT(void*, 0x228) = 0;
+    AT(uint32_t, 0x22c) = 1;
+    AT(void*, 0x230) = 0;
+    AT(uint8_t, 0x234) = 0;
+    AT(uint8_t, 0x235) = 0;
+    AT(uint8_t, 0x236) = 0;
+    AT(void*, 0x238) = 0;
+    AT(uint8_t, 0x23c) = 0;
+    AT(uint8_t, 0x23d) = 0;
+    AT(void*, 0x240) = 0;
+    AT(void*, 0x244) = 0;
+    AT(void*, 0x248) = 0;
+    struct Tail4 {
+        uint8_t a, b, c, d;
+        __forceinline void Init() { a = 0; b = 0; c = 0; d = 0; }
+    };
+    ((Tail4*)((char*)this + 0x24c))->Init();
+    return (void*)this;}
+
 // @ 0x00648aa0
 void GridVec_s0064_7f40::ClearAssetViews()
 {
@@ -1860,10 +2029,10 @@ void CellCalc::Compute(int index, float* out)
     int n = n110;
     if (n > 0) {
         float t = (f118 + f104) * (float)(index % n);
-        int ti = _mm_cvtss_si32(_mm_set_ss(t));
+        int ti = SseRoundToInt(t);
         out[0] = (float)ti + f120;
-        float u = (f11c + f108) * (float)(index / n);
-        int ui = _mm_cvtss_si32(_mm_set_ss(u));
+        float u = (f11c + f108) * (float)(index / n110);
+        int ui = SseRoundToInt(u);
         out[1] = (float)ui + f124;
     }
 }
@@ -5065,6 +5234,91 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
         cur->a = 0;
         cur->b = 0;
         cur->c = 0;
+    }
+}
+
+// @ 0x00655ed0
+void cSPUIAssetGrid_s0065_53b0::Update(int arg)
+{
+    if (!m10c) {
+        if (mLoadingFeed) {
+            m10c = true;
+            GetAppSystem()->SetFlag(1);
+        }
+    } else if (!mLoadingFeed) {
+        m10c = false;
+        GetAppSystem()->SetFlag(0);
+    }
+    if (m1e5) {
+        int t = 2000;
+        if (GetAssetBrowser() && GetAssetBrowser()->mpTool)
+            t = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0x1df98401, 2000);
+        if ((unsigned long long)(long long)t < mTimerB.GetElapsedTime()) {
+            FUN_654f50(mpFeed, mpViewState);
+            mTimerB.Restart();
+        }
+    }
+    if (mLoadingFeed && mpFeed) {
+        KeyVec keys;
+        keys.mpBegin = 0;
+        keys.mpEnd = 0;
+        keys.mpCapacity = 0;
+        if (!mpFeed->FUN_642910()) {
+            FeedListItem* f = mpFeed;
+            int n = f->FUN_643060();
+            n += f->FUN_642900();
+            keys.reserve(n);
+            mpFeed->FUN_644040(&keys);
+        }
+        AddEntries(&keys);
+        if (mLoadingFeed) {
+            FeedListItem* f = mpFeed;
+            int n = f->FUN_643060();
+            n += f->FUN_642900();
+            int done = mpFeed->mTotal;
+            FUN_64e880(true, (unsigned)(done * 100) / (unsigned)(done + n));
+        } else {
+            if (mWinFeedFilter.mpObject)
+                mWinFeedFilter.mpObject->SetVisible(true, false);
+            if (mWinFeedHeader.mpObject)
+                mWinFeedHeader.mpObject->SetVisible(true, true);
+        }
+        if (keys.mpBegin && ((int*)keys.mpBegin)[-1] != 0)
+            operator delete[](keys.mpBegin);
+    } else {
+        if (mWinFeedFilter.mpObject)
+            mWinFeedFilter.mpObject->SetVisible(true, false);
+        if (mWinFeedHeader.mpObject)
+            mWinFeedHeader.mpObject->SetVisible(true, true);
+    }
+    if (!mLoadingFeed) {
+        if (mNeedsRefresh)
+            RefreshAssetStates();
+        if (m1e8)
+            FUN_654d00();
+        int t = 0x4b;
+        if (GetAssetBrowser() && GetAssetBrowser()->mpTool)
+            t = GetTutorialToolPrice(GetAssetBrowser()->mpTool, 0xb6c69eb8, 0x4b);
+        if ((unsigned long long)(long long)t < mTimerA.GetElapsedTime() && m198 != 0
+            && fabsf(m180 - m184) <= (float)mpScrollFrame->mScrollbar->GetMin()
+            && FUN_64fde0(&m198))
+            mTimerA.Restart();
+        int count = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin);
+        for (int i = 0; i < count; ++i) {
+            GridEntry_s0065_53b0* e = mGridEntries.mpBegin + i;
+            AssetView_s0065_53b0* v = e->mView.mpObject;
+            if (v && v->mSelectable) {
+                Vec2 pos(e->mX, e->mY);
+                mGridEntries.mpBegin[i].mView.mpObject->SetPos(pos, true);
+                AssetView_s0065_53b0* v2 = mGridEntries.mpBegin[i].mView.mpObject;
+                v2->OnUpdate(arg, FUN_64e7d0(i));
+            }
+        }
+        if (mFeedFilter)
+            mFeedFilter->FUN_10829f0(arg);
+        if (mSearchBox)
+            mSearchBox->Update(arg);
+        UpdateScrolling(arg);
     }
 }
 

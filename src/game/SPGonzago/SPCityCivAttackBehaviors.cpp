@@ -1246,14 +1246,14 @@ bool __cdecl SP::UpdateAirRaidSiren(SP::cBehaviorSpaceTurret_s00d5_3b50* pTurret
 // @ 0x00d54c10
 void __cdecl SP::ClearAllTargets(SP::SlotVector* pVec)
 {
+    SP::SlotIter it;
     unsigned index = (unsigned)pVec->mCount;
     if ((unsigned)index >= 0x3fffffffu)
         index = SlotEnd(pVec);
-    SP::SlotIter it;
     it.mpVector = pVec;
     it.mIndex = index;
     while ((char*)pVec + SlotEnd(pVec) != (char*)it.mpVector + it.mIndex) {
-        void* pItem = pVec->mpBuckets[it.mIndex >> 7]->mEntries[it.mIndex & 0x7f].mpItem;
+        void* pItem = it.mpVector->mpBuckets[it.mIndex >> 7]->mEntries[it.mIndex & 0x7f].mpItem;
         SP::cTurret_s00d5_3b50* pTurret = pItem
             ? (SP::cTurret_s00d5_3b50*)((SP::SPObject*)pItem)->QueryInterface(0x436f315) : 0;
         pTurret->mEffect.Stop(0);

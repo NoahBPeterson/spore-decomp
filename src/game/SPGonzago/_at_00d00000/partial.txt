@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d07470  -  stub: placeholder body (ours 1 bytes, retail 287 bytes); needs real source; match/slices/s00d06710/s00d06710.cpp mentions this address and may hold an earlier draft. Was noted as complete: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 287 bytes - helper; walks a vector from FUN_0x1021260/FUN_0xc71000 (count (begin-end)/4), compares each element via FUN_0xff0420 against [this+8]+0x84, takes a count from FUN_0x5c65e0, then finds window 0x6270a57 and fills two labels (0x6270a58 via FUN_0xbb

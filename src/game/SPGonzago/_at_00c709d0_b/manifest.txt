@@ -1,19 +1,1 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?GetAtmosphereScore@cPlanet_s00c8_30f0@@QAEMXZ  00c709d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c70a00@cPlanet_s00c8_30f0@@QAEXM@Z  00c70a00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?GetTemperatureScore@cPlanet_s00c8_30f0@@QAEMXZ  00c70a20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c70a50@cPlanet_s00c8_30f0@@QAEXM@Z  00c70a50  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c70a70@cPlanet_s00c8_30f0@@QAEHXZ  00c70a70  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c70aa0@cPlanet_s00c8_30f0@@QAEXM@Z  00c70aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c70b20@cPlanet_s00c8_30f0@@QAE_NHH@Z  00c70b20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c70bc0@cPlanet_s00c8_30f0@@QAEXH@Z  00c70bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c70d10@cPlanet_s00c8_30f0@@QAE_NPAI@Z  00c70d10  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?GetTechLevel@cPlanet_s00c8_30f0@@QAEHXZ  00c70e00  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c70fb0@cPlanet_s00c8_30f0@@QAEXXZ  00c70fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c70fd0@cPlanet_s00c8_30f0@@QAEHH@Z  00c70fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c710c0@cPlanet_s00c8_30f0@@QAEHXZ  00c710c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c71120@cPlanet_s00c8_30f0@@QAEHXZ  00c71120  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c71370@cPlanet_s00c8_30f0@@QAEXH@Z  00c71370  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c713c0@cPlanet_s00c8_30f0@@QAEXH@Z  00c713c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c71430@cPlanet_s00c8_30f0@@QAEPAU1@HD@Z  00c71430  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00c709d0_b.cpp  ?FUN_00c71560@cPlanet_s00c8_30f0@@QAEXI@Z  00c71560  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

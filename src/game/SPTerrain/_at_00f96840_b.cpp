@@ -187,33 +187,6 @@ struct E20 { int a, b, c, d, e; };
 
 void __cdecl FUN_00f96e70(E20* dst, E20* end, const E20* src);
 
-// @ 0x00f96eb0
-void __cdecl FUN_00f96eb0(int* base, int top, int pos, int v0, int v1, unsigned key, int v3)
-{
-    int parent = (pos - 1) >> 1;
-    while (pos > top)
-    {
-        int* p = base + parent * 4;
-        if ((unsigned)p[2] >= key)
-            break;
-        int* c = base + pos * 4;
-        c[0] = p[0];
-        c[1] = p[1];
-        c[2] = p[2];
-        c[3] = p[3];
-        pos = parent;
-        parent = (pos - 1) >> 1;
-    }
-    int* c = base + pos * 4;
-    c[0] = v0;
-    const int second = static_cast<const volatile int&>(v1);
-    const int last = static_cast<const volatile int&>(v3);
-    volatile int* vc = c;
-    vc[1] = second;
-    vc[2] = (int)key;
-    vc[3] = last;
-}
-
 // @ 0x00f96f90
 void SP::cTerrainSphere::m00f96f90()
 {

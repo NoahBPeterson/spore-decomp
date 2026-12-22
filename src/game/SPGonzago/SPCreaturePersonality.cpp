@@ -102,6 +102,7 @@ struct State {
     int    mAnim0;           // +0x1b0
     int    mAnim1;           // +0x1b4
 };
+#pragma pack(push, 1)
 struct PState {
     int    mField0;          // +0x00
     int    mMode;            // +0x04
@@ -110,6 +111,7 @@ struct PState {
     char   _p010[0x2d - 0x10];
     int    mField2d;         // +0x2d
 };
+#pragma pack(pop)
 struct Holder {
     char   _p000[8];
     Stimuli mStimuli;        // +0x008
@@ -298,6 +300,46 @@ struct NeighborList {
 struct cNode_s00d6_dcf0 {
     void* CurrentId();   // 0x00bc9b10
 };
+struct cSpatial_s00d6_ded0 { unsigned int m0; };
+struct cHandle_s00d6_ded0 { unsigned int m0; };
+struct cCreatureBase_s00d6_ded0 {
+    PV8 PV8 PV2 PV                                   // v0..v18
+    virtual unsigned int GetId();                    // slot 19, +0x4c
+    PV8 PV4 PV                                       // v20..v32
+    virtual void SetTarget(cHandle_s00d6_ded0*, int, int);  // slot 33, +0x84
+    PV4 PV2                                          // v34..v39
+    PV8 PV2                                          // v40..v49
+    virtual void Stop(int);                          // slot 50, +0xc8
+    char pad4[0xbc];                                 // total 0xc0
+};
+struct cCreaturePadC4_s00d6_ded0 { char padc4[0x4e4]; };
+struct cCreature_s00d6_ded0 : cCreatureBase_s00d6_ded0, cSpatial_s00d6_ded0, cCreaturePadC4_s00d6_ded0, cHandle_s00d6_ded0 {
+    char pad5ac[0x574];
+    unsigned int mTribeId;                           // +0xb20
+    char padb24[0x28];
+    void* mpOrders;                                  // +0xb4c
+    char padb50[0x8];
+    unsigned int mFlags;                             // +0xb58
+    char padb5c[0x2];
+    bool mbBusy;                                     // +0xb5e
+    cCreature_s00d6_ded0* Get();                     // 0x00c04590
+    cCreature_s00d6_ded0* GetLeader();               // 0x00c00650
+    void* GetLeaderSpot();                           // 0x00c0ee60
+};
+struct cNoun_s00d6_ded0 {
+    cCreature_s00d6_ded0* GetLeader();               // 0x00c00650
+};
+struct cNounMgr_s00d6_ded0 {
+    cNoun_s00d6_ded0* GetAvatar();                   // 0x00b1fdb0
+    cNoun_s00d6_ded0* FindNounById(unsigned int);    // 0x00b23a40
+};
+cNounMgr_s00d6_ded0* SP_NounManager_s00d6_ded0();    // 0x00b3d300
+struct behavior_stimuli_s00d6_ded0 {
+    unsigned int m0;
+    void* mpTarget;
+    void GetAny();                                   // 0x00d997e0
+};
+float ComputeBodyDistance_s00d6_ded0(cSpatial_s00d6_ded0*, cSpatial_s00d6_ded0*, unsigned int);  // 0x00d99ac0
 // ---- items of slice s00d6dc40 end
 
 // @ 0x00d6dcf0
@@ -309,6 +351,76 @@ bool __cdecl FUN_00d6dcf0(cNode_s00d6_dcf0* node, Creature* c)
     if (owner->mpB20 == c->mpB20 && oa == cb)
         return true;
     return false;
+}
+
+// ---- stand-ins for the creature-callback slice s00d6dc40 (from _at_00d60000.cpp) ----
+typedef unsigned int u32;
+struct cSpatial_s00d6dd30 { u32 m0; };
+struct cHandle_s00d6dd30 { u32 m0; };
+struct cNode_s00d6dd30;
+struct cOrderMgr_s00d6dd30 {
+    cNode_s00d6dd30* FindNode(int id, void* fn, void* arg);               // 0x00bca620
+    cNode_s00d6dd30* Insert(int id, int n, int type, const char* name);   // 0x00bcb0b0
+    void Attach(cNode_s00d6dd30* node, void* owner, int, int);            // 0x00bcb480
+};
+cOrderMgr_s00d6dd30* FUN_00bc9b00();            // 0x00bc9b00
+struct cNode_s00d6dd30 {
+    char pad[0x1a4];
+    u32 m1a4; float m1a8; void* mpOwner; u32 m1b0; u32 m1b4;
+    bool AtBegin();                              // 0x00bc9b50
+    struct cCreature_s00d6dd30* CurrentId();     // 0x00bc9b10
+};
+struct cCreatureBase_s00d6dd30 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18();
+    virtual unsigned GetId();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25();
+    virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32();
+    virtual void SetTarget(cHandle_s00d6dd30* h, int a, int b);
+    virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45();
+    virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
+    virtual void Stop(int a);
+    char pad4[0xbc];
+};
+struct cCreaturePadC4_s00d6dd30 { char padc4[0x4e4]; };
+struct cCreature_s00d6dd30 : cCreatureBase_s00d6dd30, cSpatial_s00d6dd30, cCreaturePadC4_s00d6dd30, cHandle_s00d6dd30 {
+    char pad5ac[0x574];
+    u32 mTribeId;  // +0xb20
+    char padb24[0x28];
+    cOrderMgr_s00d6dd30* mpOrders;  // +0xb4c
+    char padb50[0x8];
+    u32 mFlags;  // +0xb58
+    char padb5c[0x2];
+    bool mbBusy;  // +0xb5e
+    cCreature_s00d6dd30* Get();                   // 0x00c04590
+    cCreature_s00d6dd30* GetLeader();             // 0x00c00650
+    void* GetLeaderSpot();                        // 0x00c0ee60
+    void* Func_c1d460(int, int);                  // 0x00c1d460
+};
+
+// @ 0x00d6dd30
+bool FUN_00d6dd30(cCreature_s00d6dd30* c)
+{
+    cNode_s00d6dd30* node = FUN_00bc9b00()->FindNode(0x053031f1, (void*)FUN_00d6dcf0, c);
+    if (node == 0) {
+        node = FUN_00bc9b00()->Insert(0x053031f1, 2, 0x018eb45e, "PlayFight");
+        node->m1a4 = 0;
+        node->m1a8 = 5.0f;
+        node->mpOwner = 0;
+        node->m1b0 = 0;
+        node->m1b4 = 0;
+    } else {
+        if (node->AtBegin() == false)
+            node->mpOwner = c;
+        else
+            return false;
+    }
+    c->mpOrders->Attach(node, c, 0, 0);
+    return true;
 }
 
 // @ 0x00d6ddd0
@@ -342,6 +454,24 @@ void __cdecl FUN_00d6dea0(ICombatant_s00d6_dea0* creature)
 {
     creature->SetCreatureTarget(0, 0, 0);
     creature->Hover(false);
+}
+
+// @ 0x00d6ded0
+float FUN_00d6ded0(cCreature_s00d6_ded0* self, int, int, int, behavior_stimuli_s00d6_ded0* stim, bool* flag)
+{
+    cNoun_s00d6_ded0* noun = SP_NounManager_s00d6_ded0()->FindNounById(self->GetId());
+    if (noun) {
+        cCreature_s00d6_ded0* leader = noun->GetLeader();
+        if (!leader->mbBusy && leader->GetLeaderSpot() != static_cast<cHandle_s00d6_ded0*>(self)) {
+            if (stim)
+                stim->GetAny();
+            *flag = true;
+            stim->mpTarget = static_cast<cHandle_s00d6_ded0*>(leader);
+            if (ComputeBodyDistance_s00d6_ded0(leader, self, 1) < 2.0f)
+                return 1.0f;
+        }
+    }
+    return 0.0f;
 }
 
 // @ 0x00d6e2e0
@@ -511,10 +641,7 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
         if (((ThisStub*)(&self->mpB4C->mStimuli))->FUN_00bc96a0(0x4000000, 0)) {
             void* av = ((SP::cGameNounManager*)(SP::NounManager()))->GetAvatar();
             pcVar3 = (cSPCreatureBase*)av;
-            if (av == 0)
-                pfVar6 = 0;
-            else
-                pfVar6 = &((cSPCreatureBase*)av)->mLocomotive;
+            pfVar6 = av ? &((cSPCreatureBase*)av)->mLocomotive : 0;
             void* av2 = ((SP::cGameNounManager*)(SP::NounManager()))->GetAvatar();
             void* val = av2 ? (void*)&((Creature*)av2)->mSub5a8 : 0;
             stimuli->mField04 = val;
@@ -527,12 +654,11 @@ float __cdecl FUN_00d6e7c0(Creature* self, int a1, int a2, int a3, behavior_stim
             float thr = g_147bc88;
             void* iv = SP::SpeciesRelationshipManager();
             if (iv != 0) {
-                void* u = ((ThisStub*)((void*)self))->FUN_00c0bc00();
-                int r = ((Goal*)(iv))->Resolve(u, (void*)self, (void*)pcVar3);
+                int r = ((Goal*)(iv))->Resolve(((ThisStub*)((void*)self))->FUN_00c0bc00(), (void*)self, (void*)pcVar3);
                 if (r == 4 || r == 6)
                     thr = g_1470f1c;
             }
-            float res = ComputeBodyDistance(pfVar6, &self->mLoco, 1);
+            float res = ComputeBodyDistance(pfVar6, self ? &self->mLoco : 0, 1);
             if (res < thr)
                 return 1.0f;
         }

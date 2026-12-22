@@ -1486,6 +1486,49 @@ bool cPanel::FUN_00e19850(int mode)
     return ok;
 }
 
+// ---- items of slice s00e19bb0 begin
+struct PanelLayout_s00e19bb0 {
+    bool IsVisible();   // 0x00810070
+    int* GetKey();      // 0x0098f5a0
+    bool HasKey(int key) { return key == *GetKey(); }
+};
+struct PanelOuter_s00e19bb0 {
+    char pad[0x30];
+    PanelLayout_s00e19bb0* mpLayout;   // +0x30 (the message sub-object's +0x10)
+    void FUN_00e19010();              // 0x00e19010
+    void FUN_00e19780();              // 0x00e19780
+    bool FUN_00e19850(int v);         // 0x00e19850
+    void FUN_00e18dd0(void*, int);    // 0x00e18dd0
+    __forceinline void Refresh(int value) {
+        bool shown = mpLayout && mpLayout->IsVisible();
+        if (shown)
+            FUN_00e19010();
+        FUN_00e19780();
+        FUN_00e19850(value);
+        if (shown)
+            FUN_00e18dd0(0, 0);
+    }
+};
+struct PanelMsgArg_s00e19bb0 { char pad[0x10]; u32 mType; int pad14; int mKey; };
+struct PanelMsgSub_s00e19bb0 {
+    char pad[0xc];
+    int mValue;                      // +0xc
+    PanelLayout_s00e19bb0* mpLayout; // +0x10
+    bool OnMessage(u32 msg, PanelMsgArg_s00e19bb0* arg);
+};
+// @ 0x00e19bb0
+bool PanelMsgSub_s00e19bb0::OnMessage(u32 msg, PanelMsgArg_s00e19bb0* arg)
+{
+    bool handled = false;
+    if (msg == 0x65ff54a && mpLayout && arg->mType == 0x40464100
+        && mpLayout->HasKey(arg->mKey)) {
+        ((PanelOuter_s00e19bb0*)((char*)this - 0x20))->Refresh(mValue);
+        handled = true;
+    }
+    return handled;
+}
+// ---- items of slice s00e19bb0 end
+
 // @ 0x00e19c40
 void cPanel::FUN_00e19c40(int a, int b)
 {
@@ -1493,6 +1536,47 @@ void cPanel::FUN_00e19c40(int a, int b)
     ((cGonzagoSubsystem*)g)->PostGameModeTransition(a, b);
     ((cPanel*)((char*)this - 4))->FUN_00e19850(b);
 }
+
+// ---- items of slice s00e1da50 begin
+struct MissionPanelFull_s00e1da50 {
+    char pad[0x90];
+    void Refresh();     // 0x00e1d020
+    void SetTracked();  // 0x00e1bbc0
+};
+struct MissionMsgBase_s00e1da50 {
+    char OnMessage(u32 msg, void* arg);  // 0x00e18600
+};
+struct MissionMsgSub_s00e1da50 : MissionMsgBase_s00e1da50 {
+    char pad[0x84 - 1];
+    int mTracked;  // +0x84
+    char OnMessage(u32 msg, void* arg);
+};
+struct MsgArg_s00e1da50 { int pad[2]; int mValue; };
+static inline MissionPanelFull_s00e1da50* Outer_s00e1da50(MissionMsgSub_s00e1da50* p)
+{
+    return (MissionPanelFull_s00e1da50*)((char*)p - 0xc);
+}
+
+// @ 0x00e1da50
+char MissionMsgSub_s00e1da50::OnMessage(u32 msg, void* arg)
+{
+    bool r = false;
+    switch (msg) {
+    case 0x38cf2fe:
+        r = true;
+        // fallthrough
+    case 0x38cf2fd:
+    case 0x38cf2ff:
+        Outer_s00e1da50(this)->Refresh();
+        return r;
+    case 0x51cf9f0:
+        mTracked = ((MsgArg_s00e1da50*)arg)->mValue - 0x6146391;
+        Outer_s00e1da50(this)->SetTracked();
+        return true;
+    }
+    return MissionMsgBase_s00e1da50::OnMessage(msg, arg);
+}
+// ---- items of slice s00e1da50 end
 
 // @ 0x00e1dae0
 void cTradeUI::Activate()
@@ -1984,33 +2068,102 @@ extern "C" void __cdecl pairInsertionSort(Pair* first, Pair* last) throw(...) //
     }
 }
 
-// @ 0x00e1e7d0
-extern "C" void __cdecl pairMakeHeap(Pair* first, Pair* last) throw(...) // 0x00e1e7d0
-{
-    if (first == last)
-        return;
-    for (Pair* i = first + 1; i != last; ++i) {
-        uint32_t key = i->mKey;
-        uint8_t flag = i->mFlag;
-        RefObj* obj = i->mpObj;
-        if (obj)
-            obj->AddRef();
-        Pair* hole = i;
-        while (hole != first && key < hole[-1].mKey) {
-            hole->mKey = hole[-1].mKey;
-            hole->mFlag = hole[-1].mFlag;
-            assignObj(hole->mpObj, hole[-1].mpObj);
-            --hole;
-        }
-        hole->mKey = key;
-        hole->mFlag = flag;
-        assignObj(hole->mpObj, obj);
-        if (obj)
-            obj->Release();
-    }
-}
 
 void __cdecl pairSiftDown(Pair* base, int, int len, int hole, uint32_t key, uint8_t flag, RefObj* obj, int); // 0x00e1e8c0, the old view for the callers
+
+// Declarations the functions below use (from s00e1df10.cpp).
+namespace port_00e1e7d0 {
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void AddRef() = 0;                                      // +0x04
+    virtual void Release() = 0;                                     // +0x08
+};
+}
+
+namespace port_00e1e7d0 {
+// eastl::intrusive_ptr
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr(Object* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(Object* p)
+    {
+        if (p != mpObject) {
+            Object* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    ObjectPtr& operator=(const ObjectPtr& x) { return operator=(x.mpObject); }
+};
+}
+
+namespace port_00e1e7d0 {
+struct Entry {
+    unsigned  mnKey;
+    bool      mbFlag;               // +0x04
+    ObjectPtr mObject;              // +0x08
+    bool operator<(const Entry& x) const { return mnKey < x.mnKey; }
+};
+}
+
+namespace port_00e1e450 {
+struct Object {
+    virtual void Slot00() = 0;
+    virtual int AddRef() = 0;                                       // +0x04
+    virtual int Release() = 0;                                      // +0x08
+};
+}
+
+namespace port_00e1e450 {
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+    ObjectRef& operator=(const ObjectRef& x)
+    {
+        Object* const pNew = x.mpObject;
+        Object* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+}
+
+namespace port_00e1e450 {
+struct Entry {
+    int       mnKey;
+    bool      mbFlag;
+    ObjectRef mObject;              // +0x08
+};
+}
+
+namespace port_00e1e7d0 {
+// @ 0x00e1e7d0
+void __cdecl insertion_sort_simple(Entry* first, Entry* last)
+{
+    for (Entry* current = first; current != last; ++current) {
+        Entry* end = current;
+        Entry* prev = current;
+        const Entry value(*current);
+        for (--prev; value < *prev; --end, --prev)
+            *end = *prev;
+        *end = value;
+    }
+}
+}
+
 // @ 0x00e1e8c0
 void __cdecl FUN_00e1e8c0(HeapElem* first, int topPosition, int heapSize, int position, HeapElem value, HeapKeyLess compare)
 {

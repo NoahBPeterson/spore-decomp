@@ -1,4 +1,23 @@
 # source  symbol  va  flags
+../src/game/SPBake/_at_00430000.cpp  ??1CreatureEditorResource@m00430320@@UAE@XZ  00430320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?FUN_00432c50@D_00432c50@m00432c50@@QAEXMMMMMMMMM@Z  00432c50  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?ApplyOwnerEntries@m00432f10@@YAXPAUOwner@1@PAUWeightVector@1@@Z  00433210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?ApplyOwnerEntries2@m00432f10@@YAXPAUOwner2@1@PAUWeightVector@1@@Z  004333c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?InitSlotWeights@m00432f10@@YAXPAUWeightVector@1@I@Z  004335c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?IsSpecialId@m00432f10@@YA_NI@Z  00433660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?FindSlotIndex@m00432f10@@YAHI@Z  004336a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?NormalizeSlotWeights@m00432f10@@YAXPAUWeightVector@1@MM@Z  00433720  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?ApplyIntProperties@m00433800@@YAXPAUPropertyList@1@PAUStatTable@1@@Z  00433800  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?Resize@StatVec@m00433800@@QAEXI@Z  004338e0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ??0Bounds@m00433800@@QAE@XZ  00433960  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ??0FadeController@m00433800@@QAE@XZ  004339f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?HasAnyBlockFlag@Entity@m00435d40@@QAE_NXZ  00435d40  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?SetLink@Entity@m00435d40@@QAEXPAUCounted@2@@Z  00435fd0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?SyncFlagsFromProps@Entity@m00435d40@@QAEXXZ  004360f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?GetRotation@Entity@m00435d40@@QAEPAUMatrix3@2@PAU32@@Z  004361c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?SetOffsetA@Tracker@m00437b00@@QAEXUVector3_s0043@2@_N@Z  00437ff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?SetVecC@Tracker@m00437b00@@QAEXUVector3_s0043@2@@Z  00438270  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?HasRelevantPoints2@Tracker@m00437b00@@QAE_NPAUCtx@2@@Z  00438420  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?GetVec2@cSPEditorBlock_s0043_a460@SP@@QAEPAUVec3@2@PAU32@@Z  0043a530  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?GetVec1@cSPEditorBlock_s0043_a460@SP@@QAEPAUVec3@2@PAU32@@Z  0043a490  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?Length1@cSPEditorBlock_s0043_a460@SP@@QAEMXZ  0043a460  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

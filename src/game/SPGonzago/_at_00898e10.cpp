@@ -21,19 +21,3 @@ struct Reporter {
     void* Build(int count, void* a, void* b);       // 0x00898e10
 };
 
-// @ 0x00898e10
-void* Reporter::Build(int count, void* a, void* b)
-{    void* buf;
-    if (count != 0)
-    {
-        AllocObj* alloc = (AllocObj*)m0c;
-        void* tag = m10;
-        buf = alloc->allocate((unsigned)(count << 5), 0, tag);
-    }
-    else
-    {
-        buf = 0;
-    }
-    UninitTag tag;
-    FUN_00c04920(a, b, buf, tag);
-    return buf;}

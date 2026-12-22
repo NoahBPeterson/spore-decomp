@@ -48,7 +48,6 @@ extern "C" void FUN_00bca960() throw(...);
 namespace Simulator { bool Valid_00b6f550(unsigned, IRefLite**); }  // 0x00b6f550
 extern "C" void fn_00cd37b0();
 extern "C" void FUN_00b6fc90() throw(...);
-extern "C" void FUN_00cd36f0() throw(...);
 
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef void (__cdecl *fp)();
@@ -72,7 +71,6 @@ T gTribeToTribeMissionVarInfo, gTribeToTribeMissionMapVarInfo;
 extern "C" void FUN_00bca960() throw(...);
 extern "C" void fn_00cd37b0();
 extern "C" void FUN_00b6fc90() throw(...);
-extern "C" void FUN_00cd36f0() throw(...);
 // ---- items of slice s0135d100 end
 
 
@@ -320,30 +318,62 @@ void TM::F_cd3670(void* a)
     }
 }
 
-// 0x00cd36f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00cd36f0/s00cd36f0.cpp
-bool ForEachStructure(void* visitor, HashTable* t)
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual int s7(int);
+};
+
+// @ 0x00cd36f0
+extern "C" bool __cdecl FUN_00cd36f0(int a4, int a8)
 {
-    HashNode* i = *(HashNode**)t->mppBuckets;
-    HashNode** slot = t->mppBuckets;
-    if (i == 0) {
-        if (*slot != 0) {
-            ++slot;
-        } else {
-            do { ++slot; } while (*slot == 0);
+    int t1000;
+    int t1001;
+    int t1004;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1011;
+    int t1012;
+    bool t1020;
+    t1000 = (int)((int)(a8));
+    t1001 = (int)(*(int*)((char*)(t1000) + 4));
+    t1004 = (int)(*(int*)((char*)(t1001)));
+    t1006 = (int)(t1001);
+    if (t1004 == (int)0) {
+        t1006 = (int)(t1001 + (int)4);
+        if ((int)*(int*)((char*)(t1001) + 4) == t1004) {
+            do {
+                t1006 = (int)(t1006 + (int)4);
+            } while ((int)*(int*)((char*)(t1006)) == (int)0);
         }
-        i = *slot;
+        t1004 = (int)(*(int*)((char*)(t1006)));
     }
-    HashNode* end = t->mppBuckets[t->mnBucketCount];
-    while (i != end) {
-        void* v = i->mValue;
-        if (v != 0)
-            ((void(__thiscall*)(void*, void*))(*(void***)v)[0x1c / 4])(v, visitor);
-        i = i->mNext;
-        if (i == 0) {
-            do { i = *++slot; } while (i == 0);
-        }
+    t1008 = (int)(*(int*)((char*)(t1000) + 8));
+    t1009 = (int)(*(int*)((char*)(t1001) + (t1008)*4));
+    if (t1004 != t1009) {
+        t1011 = (int)((int)(a4));
+        do {
+            t1012 = (int)(*(int*)((char*)(t1004) + 4));
+            if (t1012 != (int)0) {
+                t1001 = (int)((il2c_vc0*)(t1012))->s7((int)(t1011));
+            }
+            t1004 = (int)(*(int*)((char*)(t1004) + 8));
+            if (t1004 == (int)0) {
+                do {
+                    t1004 = (int)(*(int*)((char*)(t1006) + 4));
+                    t1006 = (int)(t1006 + (int)4);
+                } while (t1004 == (int)0);
+            }
+        } while (t1004 != t1009);
     }
-    return 1;
+    t1020 = true;
+    return (bool)(t1020);
 }
 
 // @ 0x00cd3760
@@ -445,5 +475,5 @@ TM::~TM()
 void FUN_0135d720()
 {
     gTribeToTribeMissionVarInfo = T("mpTribeToTribeMission", 0xb43c938eu, 0x74, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&FUN_00cd36c0, FUN_00bca960, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&Simulator::Valid_00b6f550, (void (__cdecl*)())&Simulator::ToXmlObjectPtr);
-    gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, (void (__cdecl*)())&Info_AddOffset, fn_00cd37b0, FUN_00b6fc90, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, FUN_00cd36f0, (void (__cdecl*)())&ContainerWriter::WriteContents<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > >, ContainerWriter::HashTable<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > >::Element> >);
+    gTribeToTribeMissionMapVarInfo = T("mTribeToTribeMissionMap", 0x743c9504u, 0x78, (void (__cdecl*)())&Info_AddOffset, fn_00cd37b0, FUN_00b6fc90, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())FUN_00cd36f0, (void (__cdecl*)())&ContainerWriter::WriteContents<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > >, ContainerWriter::HashTable<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > >::Element> >);
 }

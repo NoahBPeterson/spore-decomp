@@ -15,25 +15,3 @@ struct Fr0_004b2220 {
 #pragma pack(pop)
 __forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
 
-// @ 0x004b2220
-extern "C" int __cdecl FUN_004b2220(int a4, int a8, int a12, int a16)
-{
-    Fr0_004b2220 fb;
-    fb.v_l8 = a16;
-    for (; (int)(unsigned char)il2c_cc_ne(a8, a12) != 0; *(int*)&a8 = a8 + 4, fb.v_l8 = fb.v_l8 + 4) {
-        fb.v_l16 = fb.v_l8;
-        fb.v_l12 = fb.v_l16;
-        if (fb.v_l12 != 0) {
-            fb.v_l20 = a8;
-            *(int*)(char*)fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l20;
-            if ((int)*(int*)(char*)fb.v_l12 != 0) {
-                ((il2c_vc0*)(int)*(int*)(char*)fb.v_l12)->s1();
-            }
-            fb.v_l24 = fb.v_l12;
-        } else {
-            fb.v_l24 = 0;
-        }
-    }
-    *(int*)(char*)a4 = fb.v_l8;
-    return a4;
-}

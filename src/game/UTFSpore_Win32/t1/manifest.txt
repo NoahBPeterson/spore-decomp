@@ -22,3 +22,14 @@
 ../src/game/UTFSpore_Win32/t1.cpp  _BuildSubrs  008b8cc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  _tsi_ParseCFFTopDict  008bb0d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/t1.cpp  _tsi_CFFNameMatches  008bdab0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _tsi_DeleteCFFClass  008bdb70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  ?ShellSortT2Cmap@@YAXPAUsidCode_s008bb550@@J@Z  008bdec0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  ?T2_FindSID@@YAEPAUCFFClass_s008bb550@@GPAG@Z  008bdf80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  ?BuildT2MetricsEtc@@YAXPAUCFFClass_s008bb550@@@Z  008be080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  ?FF_GetAW_CFFClass@@YAGPAUCFFClass_s008bb550@@G@Z  008be220  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  ?ATOI_s008b6a20@@YAFPBE@Z  008b6a20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  ?PSNameToCodeFromEncodingVector@@YAGPAUT1Blob@@PBDPAG@Z  008b7030  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  ?GetNthNameFromEncodingVector@@YAPADPAUT1Blob@@H@Z  008b7130  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _Type2BuildChar  008bb550  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _FUN_008bf270  008bf270  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/t1.cpp  _FUN_008bf290  008bf290  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

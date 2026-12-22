@@ -44,6 +44,7 @@
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?SetStyleScale@cTextRenderer_s007a7d50@@QAEXM@Z  007a82d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?EnsureBuffers@cTextRenderer_s007a7d50@@QAEXXZ  007a8310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?Init@cTextRenderer_s007a7d50@@QAEXXZ  007a84d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?Release@cTextRenderer_s007a7d50@@QAEXXZ  007a8530  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?SetFontName@cTextRenderer_s007a7d50@@QAEXPB_W@Z  007a8550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?SetFontSize@cTextRenderer_s007a7d50@@QAEXM@Z  007a85a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?SetColor@cTextRenderer_s007a7d50@@QAEXPBM@Z  007a85e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -51,3 +52,5 @@
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?FUN_007a8810@@YAPAXXZ  007a8810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?AddGlyphRun@cTextRenderer_s007a8a50@@QAEXPBGIMM@Z  007a9080  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?DrawString@cTextRenderer_s007a8a50@@QAEXMMPBG@Z  007a91b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?ScalarDelete@TextRenderWare@@QAEPAXE@Z  007a88b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ?FindAndErase@TextureListOwner@@QAE_NPAH@Z  007a9130  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

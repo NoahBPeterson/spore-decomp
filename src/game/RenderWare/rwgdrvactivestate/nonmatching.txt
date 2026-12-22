@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+011f1130  31  migrate: no byte-exact version in its slice s011f0840 (the slice has no row for it), not yet matching: ours is 247 bytes, retail 216; a local-counter variant was 252

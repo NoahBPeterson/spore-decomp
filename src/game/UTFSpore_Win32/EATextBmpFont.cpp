@@ -7,6 +7,164 @@
 #include <stdio.h>
 #include <intrin.h>
 
+// Self-contained stand-ins for the EAText/EASTL types the BmpFont functions
+// below use.  The vendored EAWebKit headers are not part of the src/game build,
+// so the containers and value types are declared here with the retail layouts.
+typedef unsigned int eastl_size_t;
+typedef char char8_t;
+typedef unsigned short char16_t;
+
+#define EASTL_NAME(x) x
+#define EATEXT_ALLOC_PREFIX ""
+
+namespace EA {
+namespace Allocator {
+struct EASTLICoreAllocator_s00886ad0 {
+    EASTLICoreAllocator_s00886ad0();
+    explicit EASTLICoreAllocator_s00886ad0(const char* pName);
+};
+typedef EASTLICoreAllocator_s00886ad0 EASTLICoreAllocator;
+}
+namespace IO {
+typedef unsigned int size_type;
+typedef int off_type;
+static const size_type kSizeTypeDone = 0xffffffffu;
+struct IStream_s00887530 {
+    size_type GetPosition() const;
+    void SetPosition(off_type pos);
+};
+typedef IStream_s00887530 IStream;
+size_type ReadLine(IStream* pStream, char* pBuffer, size_type nBufferSize);
+}
+namespace Text {
+typedef uint16_t Char;
+typedef uint16_t GlyphId;
+
+static const unsigned kFamilyNameCapacity = 32;
+static const unsigned kStyleNormal = 0;
+static const unsigned kStyleItalic = 1;
+static const unsigned kStyleOblique = 2;
+static const unsigned kSmoothNone = 0;
+static const unsigned kSmoothEnabled = 1;
+static const unsigned kVariantNormal = 0;
+static const unsigned kVariantSmallCaps = 1;
+static const unsigned kPitchVariable = 0;
+static const unsigned kPitchFixed = 1;
+
+struct FontDescription_s00887530 {
+    Char mFamily[kFamilyNameCapacity];
+    float mfSize;
+    unsigned mStyle;
+    float mfWeight;
+    float mfStretch;
+    unsigned mPitch;
+    unsigned mVariant;
+    unsigned mSmooth;
+    unsigned mEffect;
+    float mfEffectX, mfEffectY;
+    unsigned mEffectBaseColor, mEffectColor, mHighLightColor;
+};
+typedef FontDescription_s00887530 FontDescription;
+
+struct FontMetrics_s00887530 {
+    float mfHAdvanceXMax, mfVAdvanceYMax;
+    float mfAscent, mfDescent, mfLeading, mfBaseline, mfLineHeight;
+    float mfXHeight, mfCapsHeight;
+    float mfUnderlinePosition, mfUnderlineThickness;
+    float mfLinethroughPosition, mfLinethroughThickness;
+    unsigned mPitch;
+};
+typedef FontMetrics_s00887530 FontMetrics;
+
+struct Kerning_s008863a0 { float mfKernX, mfKernY; };
+typedef Kerning_s008863a0 Kerning;
+
+struct GlyphMetrics_s00886ad0 {
+    float mfSizeX, mfSizeY, mfHBearingX, mfHBearingY, mfHAdvanceX;
+};
+typedef GlyphMetrics_s00886ad0 GlyphMetrics;
+
+struct PathString16_s00886ad0 {
+    PathString16_s00886ad0();
+    const char16_t* c_str() const;
+    PathString16_s00886ad0& operator+=(Char c);
+};
+typedef PathString16_s00886ad0 PathString16;
+
+struct PixelData_s00886ad0 {
+    PixelData_s00886ad0();
+    explicit PixelData_s00886ad0(const EA::Allocator::EASTLICoreAllocator& alloc);
+    const void* data() const;
+};
+typedef PixelData_s00886ad0 PixelData;
+
+uint32_t GetCharacterAsUTF16(Char* pDest, uint32_t nDestCapacity, const char8_t* pSrc, uint32_t nSrcLength);
+}
+}
+
+namespace eastl {
+template <typename T> struct hash { unsigned operator()(const T& v) const; };
+template <typename T> struct equal_to_s00887530 { bool operator()(const T& a, const T& b) const; };
+template <typename T> struct less { bool operator()(const T& a, const T& b) const; };
+template <typename A, typename B> struct pair {
+    A first; B second;
+    pair();
+    pair(const A& a, const B& b);
+};
+template <typename T> inline void swap(T& a, T& b) { T t = a; a = b; b = t; }
+
+template <typename K, typename V, typename H, typename E, typename A>
+class hash_map_s00886ad0 {
+public:
+    typedef pair<const K, V> value_type;
+    struct const_iterator {
+        const value_type* mpNode;
+        const value_type& operator*() const { return *mpNode; }
+        bool operator!=(const const_iterator& o) const { return mpNode != o.mpNode; }
+    };
+    const_iterator find(const K& k) const;
+    const_iterator end() const;
+    void insert(const value_type& v);
+};
+
+template <typename K, typename V, typename C, typename A>
+class map {
+public:
+    typedef pair<const K, V> value_type;
+    struct const_iterator {
+        const value_type* mpNode;
+        const value_type& operator*() const { return *mpNode; }
+        bool operator!=(const const_iterator& o) const { return mpNode != o.mpNode; }
+    };
+    const_iterator find(const K& k) const;
+    const_iterator end() const;
+    void insert(const value_type& v);
+};
+
+template <typename T, unsigned N, bool bUseHeap>
+class fixed_vector_s00887530 {
+public:
+    void push_back(T p);
+};
+
+template <typename T, unsigned N, bool bUseHeap>
+class fixed_string_s00887530 {
+public:
+    typedef unsigned int size_type;
+    fixed_string_s00887530(size_type n, T c);
+    void resize(size_type n);
+    size_type find(T c) const;
+    size_type find_first_not_of(const T* p, size_type pos) const;
+    size_type length() const;
+    T& operator[](size_type i);
+    const T* c_str() const;
+    const T* data() const;
+};
+}
+
+extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void*);
+extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);
+
 // ---------------------------------------------------------------------------
 // Globals and out-of-line callees used by the functions below (addresses are
 // the retail ones, spelled the way the EAText module spells them).
@@ -418,6 +576,137 @@ struct BmpFont_s00887f80 {
 };
 
 // ---------------------------------------------------------------------------
+// Retail-layout EAText BmpFont types.  The vendored headers above give the
+// container/value types; these stand-ins add the retail member offsets the
+// BmpFont functions were built against.
+// ---------------------------------------------------------------------------
+namespace RT {
+using namespace EA::Text;
+
+typedef eastl::hash_map_s00886ad0<GlyphId, GlyphMetrics, eastl::hash<uint32_t>, eastl::equal_to_s00887530<GlyphId>,
+                        EA::Allocator::EASTLICoreAllocator> GMap;
+struct RBmpGM { int mnTextureIndex : 8; int mnPositionX : 12; int mnPositionY : 12; };
+typedef eastl::hash_map_s00886ad0<GlyphId, RBmpGM, eastl::hash<uint32_t>, eastl::equal_to_s00887530<GlyphId>,
+                        EA::Allocator::EASTLICoreAllocator> BMap;
+typedef eastl::pair<GlyphId, GlyphId> GPair;
+typedef eastl::map<GPair, Kerning, eastl::less<GPair>, EA::Allocator::EASTLICoreAllocator> KMap;
+typedef eastl::map<Char, GlyphId, eastl::less<Char>, EA::Allocator::EASTLICoreAllocator> CMap;
+
+struct Font {
+    typedef unsigned BitmapFormat;
+    struct GlyphBitmap {
+        GlyphMetrics mGlyphMetrics;
+        unsigned mnWidth, mnHeight, mnStride;
+        BitmapFormat mBitmapFormat;
+        unsigned* mpData;
+    };
+};
+typedef Font::GlyphBitmap GBitmap;
+
+struct RTexInfo {
+    virtual ~RTexInfo();
+    virtual int AddRef();
+    virtual int Release();
+    uint32_t    pad04;
+    uint8_t     mLockInformation[40];
+    const char16_t* mpSource;
+    uint32_t    pad34[4];
+    uint32_t    mFormat;
+    uint32_t    mnSize;
+    uint8_t     pad4c[0x19f - 0x4c];
+    bool        mbWritable;
+    RTexInfo();
+};
+
+struct RBmpTexInfo : RTexInfo {
+    PathString16 mTextureFilePath;
+    uint32_t     mnTextureFileSize;
+    PixelData    mPixelData;
+    RBmpTexInfo();
+};
+
+struct RBmpFont {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12();
+    virtual bool GetGlyphMetricsV(GlyphId g, GlyphMetrics& m);
+
+    void FontSetAllocator(void* a);
+    void __thiscall SetAllocator(void* a);
+    bool __thiscall GetGlyphMetrics(GlyphId g, GlyphMetrics& m);
+    bool __thiscall GetKerning(GlyphId g1, GlyphId g2, Kerning& k, int direction, bool h);
+    bool __thiscall IsCharSupported(Char c, unsigned script);
+    int __thiscall GetGlyphIds(const Char* chars, uint32_t n, GlyphId* out, bool useRepl, int stride);
+    bool __thiscall RenderGlyphBitmap(const GBitmap** pp, GlyphId g, uint32_t flags, float fx, float fy);
+};
+
+}  // namespace RT
+
+// Retail-layout types used by ReadBmpFontInfo (RT2 namespace).
+namespace RT2 {
+using namespace EA::Text;
+
+char* Stristr(const char* s1, const char* s2);                // 0x0092cc00
+double Atof(const char* p);                                   // 0x00692700
+inline double AtofInline(const char* p, char** pEnd) { return strtod(p, pEnd); }
+
+typedef eastl::hash_map_s00886ad0<GlyphId, GlyphMetrics, eastl::hash<uint32_t>, eastl::equal_to_s00887530<GlyphId>,
+                        EA::Allocator::EASTLICoreAllocator> GMap;
+struct RBmpGM { int mnTextureIndex : 8; int mnPositionX : 12; int mnPositionY : 12; };
+typedef eastl::hash_map_s00886ad0<GlyphId, RBmpGM, eastl::hash<uint32_t>, eastl::equal_to_s00887530<GlyphId>,
+                        EA::Allocator::EASTLICoreAllocator> BMap;
+typedef eastl::pair<GlyphId, GlyphId> GPair;
+typedef eastl::map<GPair, Kerning, eastl::less<GPair>, EA::Allocator::EASTLICoreAllocator> KMap;
+typedef eastl::map<Char, GlyphId, eastl::less<Char>, EA::Allocator::EASTLICoreAllocator> CMap;
+
+struct RPathString16 {
+    RPathString16& operator+=(Char c);                        // 0x00887510
+};
+struct RBmpTexInfo {
+    virtual ~RBmpTexInfo();
+    virtual int AddRef();
+    virtual int Release();
+    uint32_t pad04[(0x40 - 0x04) / 4];
+    float    mfSizeInverse;
+    uint32_t pad44;
+    uint32_t mnSize;
+    uint8_t  pad4c[0x1a0 - 0x4c];
+    RPathString16 mTextureFilePath;
+    uint8_t  pad1a1[0x2b8 - 0x1a1];
+    uint32_t mnTextureFileSize;
+    uint8_t  pad2bc[0x2d0 - 0x2bc];
+    RBmpTexInfo();
+};
+
+typedef eastl::fixed_vector_s00887530<RBmpTexInfo*, 4, true> TextureInfoArray;
+
+struct TPolygonGlyphPtr { void* mpGlyphData; };
+typedef eastl::hash_map_s00886ad0<GlyphId, TPolygonGlyphPtr, eastl::hash<uint32_t>, eastl::equal_to_s00887530<GlyphId>,
+                        EA::Allocator::EASTLICoreAllocator> PMap;
+
+struct RBmpFont {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void Close();
+    virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual bool ReadBmpTexture(EA::IO::IStream* pStream, uint32_t nTextureIndex);
+
+    uint32_t pad04[(0x128 - 0x04) / 4];
+    GMap     mBmpGlyphMetricsMap;
+    PMap     mPolygonGlyphMap;
+
+    void SetupSupportedScriptSet();
+    bool ReadBmpFontInfo(EA::IO::IStream* pStream);
+    bool Open(EA::IO::IStream* pStreamArray[], uint32_t streamCount);
+};
+}  // namespace RT2
+
+// ---------------------------------------------------------------------------
 // Functions, in retail address order.
 // ---------------------------------------------------------------------------
 
@@ -521,8 +810,85 @@ RetailString8& RetailString8::append(unsigned n, char c)
     return *this;
 }
 
+// @ 0x008863a0
+namespace RT {
+bool RBmpFont::GetKerning(GlyphId g1, GlyphId g2, Kerning& kerning, int direction, bool)
+{
+    bool r = false;
+    if (direction % 2)
+        eastl::swap(g1, g2);
+    const GPair pair(g1, g2);
+    const KMap::const_iterator it = RF(KMap, 0x170).find(pair);
+    if (it != RF(KMap, 0x170).end()) {
+        r = true;
+        kerning = (*it).second;
+    }
+    if (!r) {
+        kerning.mfKernX = 0.f;
+        kerning.mfKernY = 0.f;
+    }
+    return r;
+}
+}  // namespace RT
+
 // @ 0x00886780
 void FUN_00886780() {}
+
+// @ 0x00886850
+namespace RT {
+bool RBmpFont::GetGlyphMetrics(GlyphId g, GlyphMetrics& m)
+{
+    GMap& map = RF(GMap, 0x128);
+    GMap::const_iterator it = map.find(g);
+    if (it != map.end()) {
+        m = (*it).second;
+        return true;
+    }
+    return false;
+}
+}  // namespace RT
+
+// @ 0x008868b0
+namespace RT {
+bool RBmpFont::RenderGlyphBitmap(const GBitmap** pGlyphBitmap, GlyphId glyphId, uint32_t, float, float)
+{
+    void* cs = (char*)this + 0x28;
+    EnterCriticalSection(cs);
+    BMap& bm = RF(BMap, 0x14c);
+    BMap::const_iterator it = bm.find(glyphId);
+    if (it != bm.end()) {
+        const RBmpGM& bgm = (*it).second;
+        RBmpTexInfo* tex = RF(RBmpTexInfo**, 0x190)[bgm.mnTextureIndex];
+#define gb RF(GBitmap, 0x100)
+        GetGlyphMetricsV(glyphId, gb.mGlyphMetrics);
+        gb.mnWidth       = (uint32_t)gb.mGlyphMetrics.mfSizeX;
+        gb.mnHeight      = (uint32_t)gb.mGlyphMetrics.mfSizeY;
+        gb.mnStride      = tex->mnSize * sizeof(uint32_t);
+        gb.mBitmapFormat = (Font::BitmapFormat)0x20;
+        gb.mpData        = (uint32_t*)tex->mPixelData.data()
+                         + ((bgm.mnPositionY - (int)gb.mGlyphMetrics.mfHBearingY) * tex->mnSize)
+                         + (bgm.mnPositionX + (int)gb.mGlyphMetrics.mfHBearingX);
+        *pGlyphBitmap = &gb;
+#undef gb
+        LeaveCriticalSection(cs);
+        return true;
+    }
+    LeaveCriticalSection(cs);
+    return false;
+}
+}  // namespace RT
+
+// @ 0x00886ad0
+namespace RT {
+RBmpTexInfo::RBmpTexInfo()
+  : mTextureFilePath(),
+    mnTextureFileSize(0),
+    mPixelData(EA::Allocator::EASTLICoreAllocator(EASTL_NAME(EATEXT_ALLOC_PREFIX "BmpFont/BmpTextureInfo")))
+{
+    mpSource   = mTextureFilePath.c_str();
+    mbWritable = false;
+}
+}  // namespace RT
 
 // @ 0x00886b70
 BmpFontRT::BmpFontRT(void* pAllocator) : FontRT(pAllocator)
@@ -566,6 +932,33 @@ BmpFontRT::BmpFontRT(void* pAllocator) : FontRT(pAllocator)
     mTree2Anchor.mpNodeRight = &mTree2Anchor; mTree2Anchor.mpNodeLeft = &mTree2Anchor;
     mTree2Anchor.mpNodeParent = 0; mTree2Anchor.mColor = 0; mTree2Size = 0; m1d8 = 0; m1dc = 1;
     FUN_0084dc70(&mTree2Anchor);
+}
+
+struct C_00899480 { int FUN_00899480(unsigned int, unsigned int); };
+
+// @ 0x00886db0
+extern "C" int __fastcall FUN_00886db0(char* self, int edx_unused, int a4)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    t1001 = (int)(*(int*)((char*)((int)(self)) + 4));
+    if ((unsigned int)(t1001) < (unsigned int)*(int*)((char*)((int)(self)) + 8)) {
+        t1002 = (int)(t1001 + (int)4);
+        *(int*)((char*)((int)(self)) + 4) = (int)(t1002);
+        if (t1001 != (int)0) {
+            t1003 = (int)((int)(a4));
+            t1004 = (int)(*(int*)((char*)(t1003)));
+            *(int*)((char*)(t1001)) = (int)(t1004);
+            return (int)(t1001);
+        }
+    } else {
+        t1005 = (int)((int)(a4));
+        t1001 = (int)((C_00899480*)((int)(self)))->FUN_00899480((unsigned int)(t1001), (unsigned int)(t1005));
+    }
+    return (int)(t1001);
 }
 
 // @ 0x00886de0
@@ -675,6 +1068,248 @@ eastl::basic_string_s00887510<T, Allocator>& eastl::basic_string_s00887510<T, Al
     return *this;
 }
 template class eastl::basic_string_s00887510<wchar_t, eastl::allocator_s00887510>;
+
+// @ 0x00887530
+namespace RT2 {
+#define mFontDescription RF(FontDescription, 0x48)
+#define mFontMetrics     RF(FontMetrics, 0xbc)
+bool RBmpFont::ReadBmpFontInfo(EA::IO::IStream* pStream)
+{
+    EA::IO::size_type size;
+    eastl_size_t      pos;
+    const uint32_t    kBufferSize = 512;
+
+
+    eastl::fixed_string_s00887530<char8_t, kBufferSize + 1, true> sBuffer8(kBufferSize, 0);
+
+    const EA::IO::size_type streamPositionSaved = (EA::IO::size_type)pStream->GetPosition();
+
+    while((size = EA::IO::ReadLine(pStream, &sBuffer8[0], kBufferSize)) < EA::IO::kSizeTypeDone)
+    {
+        sBuffer8.resize((eastl_size_t)size);
+        pos = sBuffer8.find(':');
+
+        if(pos < sBuffer8.length())
+        {
+            sBuffer8[pos] = 0;
+            pos = sBuffer8.find_first_not_of(" \t", pos + 1);
+            const char8_t* pData8 = sBuffer8.c_str() + (pos < sBuffer8.length() ? pos : sBuffer8.length());
+
+            if(_stricmp(sBuffer8.c_str(), "Family") == 0)
+            {
+                GetCharacterAsUTF16(mFontDescription.mFamily, kFamilyNameCapacity, pData8, 0xffffffff);
+                mFontDescription.mFamily[kFamilyNameCapacity - 1] = 0;
+            }
+            else if(_stricmp(sBuffer8.c_str(), "Size") == 0)
+            {
+                char* pEnd;
+                mFontDescription.mfSize = (float)AtofInline(pData8, &pEnd);
+            }
+            else if(_stricmp(sBuffer8.c_str(), "Style") == 0)
+            {
+                if(Stristr(pData8, "italic"))
+                    mFontDescription.mStyle = kStyleItalic;
+                else if(Stristr(pData8, "oblique"))
+                    mFontDescription.mStyle = kStyleOblique;
+                else
+                    mFontDescription.mStyle = kStyleNormal;
+            }
+            else if(_stricmp(sBuffer8.c_str(), "Weight") == 0)
+            {
+                char* pEnd;
+                mFontDescription.mfWeight = (float)AtofInline(pData8, &pEnd);
+            }
+            else if(_stricmp(sBuffer8.c_str(), "Stretch") == 0)
+            {
+                char* pEnd;
+                mFontDescription.mfStretch = (float)AtofInline(pData8, &pEnd);
+            }
+            else if(_stricmp(sBuffer8.c_str(), "Smooth") == 0)
+            {
+                if(Stristr(pData8, "Yes"))
+                    mFontDescription.mSmooth = kSmoothEnabled;
+                else
+                    mFontDescription.mSmooth = kSmoothNone;
+            }
+            else if(_stricmp(sBuffer8.c_str(), "Variant") == 0)
+            {
+                if(Stristr(pData8, "SmallCaps"))
+                    mFontDescription.mVariant = kVariantSmallCaps;
+                else
+                    mFontDescription.mVariant = kVariantNormal;
+            }
+            else if(_stricmp(sBuffer8.c_str(), "FixedPitch") == 0)
+            {
+                if(Stristr(pData8, "Enabled") == 0)
+                {
+                    mFontMetrics.mPitch     = kPitchFixed;
+                    mFontDescription.mPitch = kPitchFixed;
+                }
+                else
+                {
+                    mFontMetrics.mPitch     = kPitchVariable;
+                    mFontDescription.mPitch = kPitchVariable;
+                }
+            }
+            else if(_stricmp(sBuffer8.c_str(), "HAdvanceXMax") == 0)
+                mFontMetrics.mfHAdvanceXMax = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "VAdvanceYMax") == 0)
+                mFontMetrics.mfVAdvanceYMax = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "Ascent") == 0)
+                mFontMetrics.mfAscent = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "Descent") == 0)
+                mFontMetrics.mfDescent = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "Leading") == 0)
+                mFontMetrics.mfLeading = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "Baseline") == 0)
+                mFontMetrics.mfBaseline = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "LineHeight") == 0)
+                mFontMetrics.mfLineHeight = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "XHeight") == 0)
+                mFontMetrics.mfXHeight = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "CapsHeight") == 0)
+                mFontMetrics.mfCapsHeight = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "UnderlinePosition") == 0)
+                mFontMetrics.mfUnderlinePosition = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "UnderlineThickness") == 0)
+                mFontMetrics.mfUnderlineThickness = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "StrikethroughPosition") == 0)
+                mFontMetrics.mfLinethroughPosition = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "StrikethroughThickness") == 0)
+                mFontMetrics.mfLinethroughThickness = (float)Atof(pData8);
+            else if(_stricmp(sBuffer8.c_str(), "GlyphMetricsMap") == 0)
+            {
+                bool bShouldReadAnotherLine;
+
+                while(*pData8 != ' ')
+                    pData8++;
+
+                do{
+                    bShouldReadAnotherLine = false;
+
+                    do{
+                        unsigned     glyphId;
+                        GlyphMetrics gm;
+                        int          textureIndex, positionX, positionY;
+                        sscanf(pData8, "%u %d %d %d %f %f %f %f %f",
+                               &glyphId, &textureIndex, &positionX,
+                               &positionY, &gm.mfSizeX, &gm.mfSizeY,
+                               &gm.mfHBearingX, &gm.mfHBearingY, &gm.mfHAdvanceX);
+                        RBmpGM bgm;
+                        bgm.mnTextureIndex = textureIndex;
+                        bgm.mnPositionX    = positionX;
+                        bgm.mnPositionY    = positionY;
+                        RF(GMap, 0x128).insert(GMap::value_type((GlyphId)glyphId, gm));
+                        RF(BMap, 0x14c).insert(BMap::value_type((GlyphId)glyphId, bgm));
+
+                        pData8 = strchr(pData8, ',');
+                    } while(pData8++ && (pData8 < (sBuffer8.data() + sBuffer8.length())));
+
+                    if(sBuffer8[(eastl_size_t)size - 1] == ',')
+                    {
+                        bShouldReadAnotherLine = true;
+
+                        sBuffer8.resize(kBufferSize);
+                        size = EA::IO::ReadLine(pStream, &sBuffer8[0], kBufferSize);
+                        sBuffer8.resize((eastl_size_t)size);
+                        pData8 = sBuffer8.c_str();
+                    }
+                } while(bShouldReadAnotherLine);
+            }
+            else if(_stricmp(sBuffer8.c_str(), "KerningMap") == 0)
+            {
+                bool bShouldReadAnotherLine;
+
+                while(*pData8 != ' ')
+                    pData8++;
+
+                do{
+                    bShouldReadAnotherLine = false;
+
+                    do{
+                        unsigned glyphId1, glyphId2;
+                        Kerning  kerning;
+
+                        sscanf(pData8, "%u %u %f", &glyphId1, &glyphId2, &kerning.mfKernX);
+                        RF(KMap, 0x170).insert(KMap::value_type(GPair((GlyphId)glyphId1, (GlyphId)glyphId2), kerning));
+
+                        pData8 = strchr(pData8, ',');
+                    } while(pData8++ && (pData8 < (sBuffer8.data() + sBuffer8.length())));
+
+                    if(sBuffer8[(eastl_size_t)size - 1] == ',')
+                    {
+                        bShouldReadAnotherLine = true;
+
+                        sBuffer8.resize(kBufferSize);
+                        size = EA::IO::ReadLine(pStream, &sBuffer8[0], kBufferSize);
+                        sBuffer8.resize((eastl_size_t)size);
+                        pData8 = sBuffer8.c_str();
+                    }
+                } while(bShouldReadAnotherLine);
+            }
+            else if(_stricmp(sBuffer8.c_str(), "CharMapSet") == 0)
+            {
+                bool bShouldReadAnotherLine;
+
+                while(*pData8 != ' ')
+                    pData8++;
+
+                do{
+                    bShouldReadAnotherLine = false;
+
+                    do{
+                        unsigned character;
+                        unsigned glyphId;
+
+                        sscanf(pData8, "%u %u", &character, &glyphId);
+                        RF(CMap, 0x1b8).insert(CMap::value_type((Char)character, (GlyphId)glyphId));
+
+                        pData8 = strchr(pData8, ',');
+                    } while(pData8++ && (pData8 < (sBuffer8.data() + sBuffer8.length())));
+
+                    if(sBuffer8[(eastl_size_t)size - 1] == ',')
+                    {
+                        bShouldReadAnotherLine = true;
+
+                        sBuffer8.resize(kBufferSize);
+                        size = EA::IO::ReadLine(pStream, &sBuffer8[0], kBufferSize);
+                        sBuffer8.resize((eastl_size_t)size);
+                        pData8 = sBuffer8.c_str();
+                    }
+                } while(bShouldReadAnotherLine);
+            }
+            else if(Stristr(sBuffer8.c_str(), "Texture") == sBuffer8.c_str())
+            {
+                RBmpTexInfo* const pBmpTextureInfo = new("EAText/BmpTextureInfo", 0, 0, 0, 0) RBmpTexInfo;
+                pBmpTextureInfo->AddRef();
+
+                sscanf(pData8, "%u %u %u", (unsigned*)&pBmpTextureInfo->mnTextureFileSize,
+                                            (unsigned*)&pBmpTextureInfo->mnSize,
+                                            (unsigned*)&pBmpTextureInfo->mnSize);
+
+                pBmpTextureInfo->mfSizeInverse = 1.f / pBmpTextureInfo->mnSize;
+
+                const char8_t* pTextureFileName = strchr(pData8, ' ');
+                pTextureFileName = strchr(++pTextureFileName, ' ');
+                pTextureFileName = strchr(++pTextureFileName, ' ');
+
+                while(*++pTextureFileName)
+                    pBmpTextureInfo->mTextureFilePath += (uint8_t)*pTextureFileName;
+
+                RF(TextureInfoArray, 0x190).push_back(pBmpTextureInfo);
+            }
+        }
+
+        sBuffer8.resize(kBufferSize);
+    }
+
+    pStream->SetPosition((EA::IO::off_type)streamPositionSaved);
+
+    return true;
+}
+#undef mFontDescription
+#undef mFontMetrics
+}  // namespace RT2
 
 // @ 0x00887f80
 bool BmpFont_s00887f80::Open(EA::IO::IStream_s00887f80* pStreamArray[], uint32_t streamCount)

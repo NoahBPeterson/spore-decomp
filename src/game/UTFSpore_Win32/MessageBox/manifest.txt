@@ -9,3 +9,15 @@
 ../src/game/UTFSpore_Win32/MessageBox.cpp  ?InitButton@WinMessageBoxTail@s0097f390@@QAE_NHHHH@Z  0097ff70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/MessageBox.cpp  ?RemoveAll@WinMessageBoxTail@s0097f390@@QAEXXZ  00980070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/MessageBox.cpp  ?init_154f94c@@YAXXZ  01300b20  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?SerUpdate@WinMessageBox_s0097_e1f0@@QAEXXZ  0097ec90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?SetType@MsgBoxSub@@QAEXH@Z  0097ed30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?Set8c@MsgBoxSub@@QAEXH@Z  0097ed60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?Set90@MsgBoxSub@@QAEXH@Z  0097ed80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?SetBorder0@MsgBoxSub@@QAEXMMMM@Z  0097eda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?SetBorder1@MsgBoxSub@@QAEXMMMM@Z  0097ee10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?Set40@MsgBoxSub@@QAEXH@Z  0097ee50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?Set2c30@MsgBoxSub@@QAEXMM@Z  0097ee70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?Set34@MsgBoxSub@@QAEXM@Z  0097ee90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?Set44@MsgBoxSub@@QAEXH@Z  0097eec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?Set8@MsgBoxSub@@QAEXM@Z  0097eee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/MessageBox.cpp  ?SetDrawable@MsgBoxSub@@QAEXPAUIRef@@@Z  0097efa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

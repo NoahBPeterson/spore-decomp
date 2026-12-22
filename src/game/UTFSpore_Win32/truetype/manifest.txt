@@ -1,0 +1,30 @@
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_kernSubTable0Data@s008cc770@@YAPAEPAXPAUStream@1@@Z  008cd580  /O2 /MD /Gy /TP /arch:SSE
+../src/game/UTFSpore_Win32/truetype.cpp  ?Delete_cmapClass@s008cc770@@YAXPAE@Z  008cd520  /O2 /MD /Gy /TP /arch:SSE
+../src/game/UTFSpore_Win32/truetype.cpp  ?GetKernSubTable0Value@@YAIPAUKernSubTable0@@GH@Z  008cd610  /O2 /MD /Gy /TP /arch:SSE
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_kernSubTable@s008cc770@@YAPAEPAXHPAUStream@1@@Z  008cd660  /O2 /MD /Gy /TP /arch:SSE
+../src/game/UTFSpore_Win32/truetype.cpp  ?Delete_kernClass@s008cd6f0@@YAXPAUkernClass@1@@Z  008cd790  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?GetSfntClassKernValue@s008cd6f0@@YAXPAUsfntClass@1@HHPAG1@Z  008cd810  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_sfnt_OffsetTable@s008cd6f0@@YAPAUsfnt_OffsetTable@1@PAUtsiMemObject@1@PAUInputStream@1@@Z  008cd860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?Delete_sfnt_OffsetTable@s008cd6f0@@YAXPAUsfnt_OffsetTable@1@@Z  008cd910  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_hheaClass@s008cd6f0@@YAPAUhheaClass@1@PAUtsiMemObject@1@PAUInputStream@1@@Z  008cd940  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_hmtxEmptyClass@s008cd6f0@@YAPAUhmtxClass@1@PAUtsiMemObject@1@HH@Z  008cda00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_hmtxClass@s008cd6f0@@YAPAUhmtxClass@1@PAUtsiMemObject@1@PAUInputStream@1@HH@Z  008cda70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_ttcfClass@s008cd6f0@@YAPAUttcfClass@1@PAUtsiMemObject@1@PAUInputStream@1@@Z  008cdb00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_headClass@s008cd6f0@@YAPAUheadClass@1@PAUtsiMemObject@1@PAUInputStream@1@@Z  008cdb80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_maxpClass@s008cd6f0@@YAPAUmaxpClass@1@PAUtsiMemObject@1@PAUInputStream@1@@Z  008cdc50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_locaClass@s008cd6f0@@YAPAUlocaClass@1@PAUtsiMemObject@1@PAUInputStream@1@FH@Z  008cdd60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?FF_New_slocClass@s008cd6f0@@YAPAUslocClass@1@PAUtsiMemObject@1@PAUInputStream@1@@Z  008cde20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_GlyphClass@s008ce020@@YAPAUGlyphClass@1@PAUtsiMemObject@1@PAUInputStream2@1@DFGFG@Z  008ce020  /O2 /MD /Gy /TP
+../src/game/UTFSpore_Win32/truetype.cpp  ?GetUPEM@s008cfd50@@YAGPAUsfntClass@1@@Z  008ceb70  /O2 /MD /Gy /EHsc /TP
+../src/game/UTFSpore_Win32/truetype.cpp  ?GetTableDirEntry_sfntClass@s008cfd50@@YAPAUsfnt_DirectoryEntry@1@PAUsfntClass@1@H@Z  008cebe0  /O2 /MD /Gy /EHsc /TP
+../src/game/UTFSpore_Win32/truetype.cpp  ?CacheKeyTables_sfntClass@s008cfd50@@YAHPAUsfntClass@1@PAUInputStream@1@H@Z  008cffd0  /O2 /MD /Gy /EHsc /TP
+../src/game/UTFSpore_Win32/truetype.cpp  ?ff_LoadCMAP@s008cfd50@@YAXPAUsfntClass@1@@Z  008d0a80  /O2 /MD /Gy /EHsc /TP
+../src/game/UTFSpore_Win32/truetype.cpp  ?GetSfntClassGlyphIndex@s008cfd50@@YAGPAUsfntClass@1@H@Z  008d0b00  /O2 /MD /Gy /EHsc /TP
+../src/game/UTFSpore_Win32/truetype.cpp  ?IsFigure@s008cfd50@@YAHPAUsfntClass@1@G@Z  008d0b60  /O2 /MD /Gy /EHsc /TP
+../src/game/UTFSpore_Win32/truetype.cpp  ?GetNumGlyphs_sfntClass@s008cef90@@YAHPAUsfntClass@1@@Z  008cef90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?FF_SetStyleCallbacks@s008cef90@@YAXPAUsfntClass@1@PAI@Z  008cf330  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?Get_HMTX_AW@s008cef90@@YAGPAUhmtxClass@1@G@Z  008cf390  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?Get_Cached_AW@s008cef90@@YAGPAUsfntClass@1@I@Z  008cf3b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?FF_GetUPEM@s008cef90@@YAGPAUsfntClass@1@@Z  008cf450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
+../src/game/UTFSpore_Win32/truetype.cpp  ?GetFontWideOutlineMetrics@s008cef90@@YAXPAUsfntClass@1@PAUMetrics@1@1@Z  008cf460  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?FF_SortMapRecords@s008cef90@@YAXPAURec@1@H@Z  008cfac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

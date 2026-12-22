@@ -841,7 +841,6 @@ void  EA_Audio_GetSystem();                  // 0x00e23250  thiscall, returns ui
 extern "C" void  FUN_004c0530(void*, const wchar_t*, ...);   // 0x004c0530  swprintf-style helper
 void  FUN_0057cb80(void*);                        // 0x0057cb80  eastl::fixed_string<wchar_t,16,1> dtor
 void  SPUIHelpers_AnchorWindowToWindow(void*, void*);  // 0x00807340
-EaPair* FUN_00e264b0(EaPair*, EaPair*);       // 0x00e264b0  partition
 void  FUN_00e26530(EaPair*, EaPair*, EaPair*, void*);   // 0x00e26530  insertion sort
 void* FUN_00e23ee0(void*, void*, void*, int); // 0x00e23ee0  lower_bound on cControlValue map
 double   g_randMul;              // 0x01480fe8  = 29.0
@@ -1557,6 +1556,13 @@ void SPUIComputeCirclePoint(float fAngle, float* pSin, float* pCos)
     }
 }
 
+// @ 0x00e21ab0
+inline __declspec(noinline) int32_t SPUIInvalidIndex()
+{
+    return -1;
+}
+static int32_t (*volatile g_pfnInvalidIndex)(void) = &SPUIInvalidIndex;
+
 // @ 0x00e21ae0
 void __stdcall SPUIInitPairA(uint32_t* pPair)
 {
@@ -1834,6 +1840,98 @@ char cSPUIPosseItem_s00e2_1880::Shutdown()
     }
     ((cSPUILayout*)&mLayout)->Shutdown(1);
     return 1;
+}
+
+// ---- items of slice s00e22370 begin (byte-exact lift; vtable views, all calls/offsets preserved)
+struct il2c_vc0_s00e22370 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc1_s00e22370 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2_s00e22370 { virtual void s0(); virtual void s1(); };
+struct il2c_vc3_s00e22370 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
+    virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51();
+    virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55();
+    virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63();
+    virtual void s64(); virtual void s65(); virtual void s66(int);
+};
+struct il2c_vc4_s00e22370 { virtual void s0(); virtual void s1(); };
+struct C_0067dcc0_s00e22370 { int FUN_0067dcc0(); };
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct C_00811ad0_s00e22370 { int FUN_00811ad0(unsigned int); };
+template<class HsT> __forceinline HsT& hs_bind_s00e22370(HsT& x) { HsT& r = x; return r; }
+// ---- items of slice s00e22370 end
+
+// @ 0x00e22370
+extern "C" bool __fastcall FUN_00e22370(char* self, int edx_unused)
+{
+    int t1002;
+    int t1005;
+    int t1007;
+    int t1010;
+    int t1012;
+    int t1018;
+    int t1024;
+    int t1030;
+    int t1036;
+    int t1042;
+    bool t1046;
+    t1002 = (int)((int)(self));
+    if ((int)*(int*)((char*)(t1002) + 316) != (int)0) {
+        t1005 = (int)((C_0067dcc0_s00e22370*)((int)(self)))->FUN_0067dcc0();
+        if (t1005 != (int)0) {
+            t1007 = (int)(t1002 + (int)12);
+            t1010 = (int)FUN_0067dcc0();
+            t1012 = (int)(t1010);
+            ((il2c_vc0_s00e22370*)(t1012))->s11((int)(hs_bind_s00e22370(t1007)), (int)((int)65280278), (int)((int)(-9999)));
+        }
+    }
+    t1018 = (int)(*(int*)((char*)(t1002) + 156));
+    if (t1018 != (int)0) {
+        *(int*)((char*)(t1002) + 156) = (int)((int)0);
+        ((il2c_vc1_s00e22370*)(t1018))->s1();
+    }
+    t1024 = (int)(*(int*)((char*)(t1002) + 80));
+    if (t1024 != (int)0) {
+        *(int*)((char*)(t1002) + 80) = (int)((int)0);
+        ((il2c_vc2_s00e22370*)(t1024))->s1();
+    }
+    t1030 = (int)(*(int*)((char*)(t1002) + 316));
+    if (t1030 != (int)0) {
+        ((il2c_vc3_s00e22370*)(t1030))->s66((int)(t1002));
+        t1036 = (int)(*(int*)((char*)(t1002) + 316));
+        if (t1036 != (int)0) {
+            *(int*)((char*)(t1002) + 316) = (int)((int)0);
+            ((il2c_vc4_s00e22370*)(t1036))->s1();
+        }
+    }
+    t1042 = (int)(t1002 + (int)124);
+    ((C_00811ad0_s00e22370*)(t1042))->FUN_00811ad0((unsigned int)((int)1));
+    t1046 = true;
+    return (bool)(t1046);
 }
 
 // @ 0x00e22420
@@ -2700,6 +2798,27 @@ s32 __fastcall FUN_00e23b70(void* self, void* dummy, void* name, int id)
   return 0;
 }
 
+// ---- items of slice s00e23c00 begin (byte-exact lift)
+typedef void* (__thiscall *TFpi_s00e23c00)(void*, u32);
+// ---- items of slice s00e23c00 end
+
+// @ 0x00e23c00
+u32 __cdecl FUN_00e23c00(void** a, void** b)
+{
+  s32 x, y;
+  if (*a) x = (s32)((TFpi_s00e23c00)(*(void***)*a)[0xc / 4])(*a, 0x137e8e0);
+  else x = 0;
+  if (*b) y = (s32)((TFpi_s00e23c00)(*(void***)*b)[0xc / 4])(*b, 0x137e8e0);
+  else y = 0;
+  if (x && y) return (u32)((u32(__cdecl*)(void*, void*))FUN_00e217c0)((void*)x, (void*)y);
+  if (*a) x = (s32)((TFpi_s00e23c00)(*(void***)*a)[0xc / 4])(*a, 0x4f176642);
+  else x = 0;
+  if (*b) y = (s32)((TFpi_s00e23c00)(*(void***)*b)[0xc / 4])(*b, 0x4f176642);
+  else y = 0;
+  if (x && y) return (u32)(*(u32*)((char*)x + 0x24) < *(u32*)((char*)y + 0x24));
+  return (u32)((u32)*a < (u32)*b);
+}
+
 // @ 0x00e23ca0
 u8 __fastcall FUN_00e23ca0(void* self, void* dummy)
 {
@@ -3036,7 +3155,7 @@ void __cdecl FUN_00e243f0(Pair_e243f0* first, int topPosition, int position, Pai
 
 
 // @ 0x00e245c0
-void __cdecl FUN_00e245c0(void* a, void* b)
+__declspec(noinline) void __cdecl FUN_00e245c0(void* a, void* b)
 {
   Ref t0 = *(Ref*)a;
   if (t0) ((TFv)(*(void***)t0)[0])(t0);
@@ -3796,6 +3915,40 @@ void cPosseItem15::update_control_value(unsigned key)
   *(int*)(match + 0xc) = 0;
 }
 
+// @ 0x00e260a0
+extern "C" void __fastcall FUN_00e260a0(char* self, int edx_unused, int a4)
+{
+    int t1003;
+    int t1004;
+    unsigned char t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 292));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 296)) {
+        t1006 = (unsigned char)((unsigned char)(a4));
+        do {
+            t1007 = (int)(*(int*)((char*)(t1004)));
+            t1008 = (int)(t1004 + (int)4);
+            t1004 = (int)(t1004 + (int)16);
+            if (t1006 == (unsigned char)0) {
+                t1009 = (int)(*(int*)((char*)(t1008) + 8));
+                if ((unsigned int)(t1009) <= (unsigned int)0) {
+                    continue;
+                }
+                if ((unsigned int)*(int*)((char*)(t1003) + 180) <= (unsigned int)(t1009)) {
+                    continue;
+                }
+            }
+            t1010 = (int)(t1003);
+            ((cPosseItem15*)(t1010))->update_control_value((unsigned int)(t1007));
+        } while (t1004 != (int)*(int*)((char*)(t1003) + 296));
+    }
+    return;
+}
+
 // 0x00e260a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e260a0/s00e260a0.cpp
 void cPosseItem15::update_control_values(char force)
 {
@@ -3836,21 +3989,66 @@ void __cdecl FUN_00e26410(void** first, void** last, int depth, void* compare)
   if (depth == 0) partition(first, last, last, compare);
 }
 
-// 0x00e264b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e264b0/s00e264b0.cpp
-void* __cdecl FUN_00e264b0(char* first, char* last, char** out1, char** out2, void* pred)
+struct il2c_vc0_s00e264b0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00e264b0 {
+    virtual void s0();
+    virtual void s1();
+};
+
+// @ 0x00e264b0
+extern "C" int __cdecl FUN_00e264b0(int a4, int a8, int a12, int a16, int a20)
 {
-  unsigned char (*fn)(void*, void*) = (unsigned char (*)(void*, void*))pred;
-  while (true) {
-    while (fn(first, out1)) first += 8;
-    last -= 8;
-    while (fn(out1, last)) last -= 8;
-    if (last <= first) break;
-    FUN_00e245c0(first, last);
-    first += 8;
-  }
-  RefRelease((void*)*out2);
-  RefRelease((void*)*out1);
-  return first;
+    int t1001;
+    int t1003;
+    int t1005;
+    int t1006;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1015;
+    int t1016;
+    int t1022;
+    int t1028;
+    int t1034;
+    t1001 = (int)((int)(a20));
+    t1003 = (int)((int)(a8));
+    t1005 = (int)((int)(a4));
+    for (;;) {
+        t1006 = (int)((int)&a12);
+        t1008 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1005), (int)(t1006));
+        if ((unsigned char)(t1008) != (unsigned char)0) {
+            t1005 = (int)(t1005 + (int)8);
+        } else {
+            t1003 = (int)(t1003 - (int)8);
+            t1011 = (int)((int)&a12);
+            t1012 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1011), (int)(t1003));
+            if ((unsigned char)(t1012) != (unsigned char)0) {
+                do {
+                    t1003 = (int)(t1003 - (int)8);
+                    t1015 = (int)((int)&a12);
+                    t1016 = (int)((int (__cdecl*)(int, int))(t1001))((int)(t1015), (int)(t1003));
+                } while ((unsigned char)(t1016) != (unsigned char)0);
+            }
+            if ((unsigned int)(t1005) >= (unsigned int)(t1003)) {
+                break;
+            }
+            FUN_00e245c0((void *)(t1005), (void *)(t1003));
+            t1005 = (int)(t1005 + (int)8);
+        }
+    }
+    t1022 = (int)((int)(a16));
+    if (t1022 != (int)0) {
+        ((il2c_vc0_s00e264b0*)(t1022))->s1();
+    }
+    t1028 = (int)((int)(a12));
+    if (t1028 != (int)0) {
+        ((il2c_vc1_s00e264b0*)(t1028))->s1();
+    }
+    t1034 = (int)((int)(t1005));
+    return (int)(t1034);
 }
 
 void __cdecl FUN_00e26530(char* first, char* last, char* end, void* pred); // 0x00e26530, the old view for the callers

@@ -21,6 +21,16 @@
 #include "eastl/allocator.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/list.h"
+#include "EA/Thread/Mutex.h"
+#include "EA/Allocator/ICoreAllocator.h"
+#include <wchar.h>
+#include <wctype.h>
+#include "EA/XHTML/DOM/IFormControlMgr.h"
+#include "EA/Text/LineLayout.h"
+#include <math.h>
+#include "EA/Text/AnalysisInfo.h"
+#include "EA/Text/GlyphLayoutInfo.h"
+#include "EA/Text/GlyphInfo.h"
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct DocX {  // defined in UTFSpore_Win32/_at_008e0000.cpp
     int LookupStyle();  // 0x008e24a0
@@ -494,7 +504,6 @@ public:
 
 // External helpers called by Page methods.
 extern "C" Resource::IResourceProvider* FUN_008fe480() throw(...);                                      // 0x008fe480
-extern "C" void ImageRequestCallbackThunk() throw(...);                                                        // 0x008ec010
 extern "C" int __stdcall FUN_008ecc10(int a4, int a8, int a12);                              // 0x008ecc10
 void* Hashtable_PrimeRehash(uint32_t n);                                                 // 0x00921340
 bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                               // 0x008eba70
@@ -576,6 +585,30 @@ static __forceinline EA::XHTML::DOM::AttrNode* AttrNodeFromLink(EA::XHTML::DOM::
         return 0;
     return reinterpret_cast<EA::XHTML::DOM::AttrNode*>(reinterpret_cast<char*>(link) - 4);
 }
+
+// RefMin/RefMax are the byte-exact helpers of Page::SetSelectionRange (0x008eba20).
+inline const unsigned int& RefMin(const unsigned int& x, const unsigned int& y)
+{
+    return y < x ? y : x;
+}
+inline const unsigned int& RefMax(const unsigned int& x, const unsigned int& y)
+{
+    return x < y ? y : x;
+}
+
+// Byte-faithful stand-in for Page::SetSelectionRange (0x008eba20).  The generated
+// Page header declares that method, but its definition still lives in
+// _at_008eb250_b.cpp, so defining EA::XHTML::Layout::Page::SetSelectionRange here
+// would duplicate the symbol at link time.  The field offsets below are the
+// retail ones (also relaid into Page.h at the same offsets).
+struct Page_s008eba20 {
+    uint32_t mPadding[0x26c / 4];             // +0x000 .. +0x26b
+    unsigned int mCursorPos;                  // +0x26c
+    unsigned int mAnchorPos;                  // +0x270
+    unsigned int mSelectionStart;             // +0x274
+    unsigned int mSelectionEnd;               // +0x278
+    void SetSelectionRange(unsigned int a, unsigned int b);   // 0x008eba20
+};
 
 }  // namespace
 
@@ -694,6 +727,15 @@ void EA::XHTML::Layout::Page::ImageRequestCallback(const EA::XHTML::Resource::Jo
         pHost->DispatchNotification(eventData, 1);
     }
     *pSlot = (*pSlot)->mpNextLoading;
+}
+
+// @ 0x008eba20
+void Page_s008eba20::SetSelectionRange(unsigned int a, unsigned int b)
+{
+    mCursorPos = a;
+    mAnchorPos = b;
+    mSelectionStart = RefMin(a, b);
+    mSelectionEnd = RefMax(a, b);
 }
 
 struct IntRange {
@@ -911,24 +953,51 @@ void EA::XHTML::Layout::Page::CreateAttributeStyles(const EA::XHTML::DOM::Elemen
     }
 }
 
-// 0x008ec0e0: not byte-exact; the byte-exact version is in match/slices/s008ec0e0/s008ec0e0.cpp
+namespace EA { namespace XHTML { namespace Layout {
+struct Page_s008e_b250 {
+    void ImageRequestCallback(int* pMsg);  // 0x008eb980
+};
+}}}
+
+// @ 0x008ec010
+extern "C" void ImageRequestCallbackThunk(int* pMsg, EA::XHTML::Layout::Page_s008e_b250* pPage) throw(...)
+{
+    pPage->ImageRequestCallback(pMsg);
+}
+
+extern "C" unsigned char g_013ebb38[];  // 0x013ebb38 - EASTL allocator.h path
+extern "C" unsigned char g_013f2150[];  // 0x013f2150 - "EASTL"
+extern "C" int __cdecl FUN_00f473a0(...);  // 0x00f473a0 - EASTL allocator
+struct TextStyleCopy_s008ec0e0 { void FUN_008945a0(unsigned int); };  // 0x008945a0
+
+// @ 0x008ec0e0
 EA::XHTML::Layout::TextStyleHashNode* EA::XHTML::Layout::TextStyleHashtable::AllocNode(
     const EA::Text::TextStyle* pStyle)
 {
-    void* pMem = mpFreeList;
-    if (!pMem) {
-        pMem = operator new[](mnNodeSize, "EASTL", 0, 0,
-                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
-                          "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                          0xd1);
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1013;
+    t1002 = (int)(*(int*)((char*)((int)(this)) + 28));
+    if (t1002 != (int)0) {
+        t1003 = (int)(*(int*)((char*)(t1002)));
+        *(int*)((char*)((int)(this)) + 28) = (int)(t1003);
     } else {
-        mpFreeList = *reinterpret_cast<void**>(pMem);
+        t1004 = (int)(*(int*)((char*)((int)(this)) + 44));
+        t1007 = (int)FUN_00f473a0((unsigned int)(t1004), (unsigned int)((int)g_013f2150), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+        t1002 = (int)(t1007);
     }
-    TextStyleHashNode* pNode = 0;
-    if (pMem)
-        pNode = TextStyle_CopyCtor(pMem, pStyle);
-    pNode->mpNext = 0;
-    return pNode;
+    if (t1002 != (int)0) {
+        t1008 = (int)((int)(pStyle));
+        t1009 = (int)(t1002);
+        ((TextStyleCopy_s008ec0e0*)(t1009))->FUN_008945a0((unsigned int)(t1008));
+    }
+    t1013 = (int)(t1002);
+    *(int*)((char*)(t1002) + 632) = (int)((int)0);
+    return (EA::XHTML::Layout::TextStyleHashNode*)(t1013);
 }
 
 // @ 0x008ec130
@@ -1472,10 +1541,11 @@ bool EA::XHTML::Layout::Page::SetElementHover(const EA::XHTML::DOM::Node* pNew)
     return false;
 }
 
+// The byte-exact FilterRuleList body (FUN_008ecc10, 0x008ecc10) is defined in
+// UTFSpore_Win32/_at_008ecc10.cpp / match/slices/s008ecc10; it must not be
+// defined here too (that duplicates the symbol at link time).  The extern
+// declaration of FUN_008ecc10 above gives this alias its call target.
 // @ 0x008ecc10
-// The retail function's real C++ name; the body lives in _at_008ecc10.cpp
-// under its C placeholder spelling FUN_008ecc10.  This non-inlined alias
-// gives callers the decorated name they expect without changing that body.
 __declspec(noinline) void EA::XHTML::Layout::PagePicker::FilterRuleList(
     const EA::XHTML::DOM::Element* pElement, RuleVec* pIn, RuleVec* pOut)
 {
@@ -2114,6 +2184,12 @@ ContainerItem_s008ecfa0* Page_s008ecfa0::CreateLayoutItems(DOM_s008ecfa0::Elemen
     return pItem;
 }
 
+// FUN_008edc30 (CreatePageLayout) is defined in UTFSpore_Win32/_at_008e0000.cpp
+// (byte-exact in match/slices/s008edc30).  It must not be defined here too: that
+// duplicates the symbol at link time.  The declaration below is enough for the
+// PageView_s008edc90::SetDocument body (0x008edc90) that follows.
+extern "C" void __fastcall FUN_008edc30(char* self, int edx_unused);  // 0x008edc30
+
 // Stand-in view of the page and its collaborators for the byte-exact
 // SetDocument body below (0x008edc90).  The member offsets are the retail ones.
 struct PageView_s008edc90 {
@@ -2145,6 +2221,49 @@ struct DocumentNode_s008edc90 {
     int mVtbl;                            // +0x00
     char CheckFlag(char flag);            // 0x008e29e0
 };
+
+// Declarations the functions below use (from _at_008e0000.cpp).
+struct C_008e2810 { int FUN_008e2810(); };
+
+struct C_008e8650 { int FUN_008e8650(); };
+
+struct C_008ecfa0 { int FUN_008ecfa0(unsigned int, unsigned int, unsigned int); };
+
+struct C_008fbe00 { void FUN_008fbe00(unsigned int); };
+
+// @ 0x008edc30
+extern "C" void __fastcall FUN_008edc30(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1008;
+    int t1009;
+    int v_l1104[276];
+    int t1013;
+    int t1014;
+    int t1017;
+    int t1018;
+    t1002 = (int)((int)(self));
+    if ((int)*(int*)((char*)(t1002) + 60) == (int)0) {
+        t1003 = (int)(*(int*)((char*)(t1002) + 36));
+        t1007 = (int)((C_008e2810*)(t1003))->FUN_008e2810();
+        t1008 = (int)(t1007);
+        if (t1008 != (int)0) {
+            t1009 = (int)((int)&v_l1104);
+            ((C_008fbe00*)(t1009))->FUN_008fbe00((unsigned int)(t1002));
+            t1013 = (int)((int)&v_l1104);
+            t1014 = (int)(t1002);
+            *(int*)((char*)(t1002) + 64) = (int)((int)0);
+            *(int*)((char*)(t1002) + 616) = (int)((int)0);
+            t1017 = (int)((C_008ecfa0*)(t1014))->FUN_008ecfa0((unsigned int)(t1008), (unsigned int)(t1013), (unsigned int)((int)1));
+            t1018 = (int)((int)&v_l1104);
+            *(int*)((char*)(t1002) + 60) = (int)(t1017);
+            t1007 = (int)((C_008e8650*)(t1018))->FUN_008e8650();
+        }
+    }
+    return;
+}
 
 // @ 0x008edc90
 void PageView_s008edc90::SetDocument(void* document)

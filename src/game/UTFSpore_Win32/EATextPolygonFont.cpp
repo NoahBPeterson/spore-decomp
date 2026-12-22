@@ -167,69 +167,97 @@ extern "C" int __fastcall FUN_00892670(char* self, int edx_unused)
 }
 
 // ---- items of slice s008926b0 begin
-struct SubNode_s008926b0
+// eastl::map<uint16_t, uint16_t> as retail lays it out (EASTL rbtree): node links right +0, left +4,
+// parent +8, colour +0xc, then the pair<key, value> at +0x10/+0x12; the map holds the 1-byte
+// comparator (padded), the anchor node at +4 (root = mAnchor.mpNodeParent) and the size.
+struct SubNodeBase_s008926b0
 {
-    SubNode_s008926b0* mpLeft;    // +0x0
-    SubNode_s008926b0* mpRight;   // +0x4
-    SubNode_s008926b0* mpParent;  // +0x8
-    char     pad[8];
+    SubNodeBase_s008926b0* mpNodeRight;   // +0x0
+    SubNodeBase_s008926b0* mpNodeLeft;    // +0x4
+    SubNodeBase_s008926b0* mpNodeParent;  // +0x8
+    char     mColor;                      // +0xc
+};
+
+struct SubNode_s008926b0 : public SubNodeBase_s008926b0
+{
     uint16_t mnKey;     // +0x10
     uint16_t mnValue;   // +0x12
+};
+
+struct SubIter_s008926b0
+{
+    SubNode_s008926b0* mpNode;
+    explicit SubIter_s008926b0(SubNodeBase_s008926b0* n) : mpNode((SubNode_s008926b0*)n) {}
+    bool operator!=(const SubIter_s008926b0& o) const { return mpNode != o.mpNode; }
+};
+
+struct SubMap_s008926b0
+{
+    char mCompare;                        // +0x0 (eastl::less, padded)
+    SubNodeBase_s008926b0 mAnchor;        // +0x4
+    uint32_t mnSize;                      // +0x14
+    SubIter_s008926b0 end() { return SubIter_s008926b0(&mAnchor); }
+    // eastl::rbtree::find, inlined here in retail.
+    SubIter_s008926b0 find(const uint16_t& key)
+    {
+        SubNode_s008926b0* pCurrent = (SubNode_s008926b0*)mAnchor.mpNodeParent;
+        SubNode_s008926b0* pRangeEnd = (SubNode_s008926b0*)&mAnchor;
+        while (pCurrent)
+        {
+            if (!(pCurrent->mnKey < key))
+            {
+                pRangeEnd = pCurrent;
+                pCurrent = (SubNode_s008926b0*)pCurrent->mpNodeLeft;
+            }
+            else
+                pCurrent = (SubNode_s008926b0*)pCurrent->mpNodeRight;
+        }
+        if ((pRangeEnd != &mAnchor) && !(key < pRangeEnd->mnKey))
+            return SubIter_s008926b0(pRangeEnd);
+        return SubIter_s008926b0((SubNode_s008926b0*)&mAnchor);
+    }
 };
 
 struct Typesetter_s008926b0
 {
     char      pad[0x14];
     uint16_t  mPasswordChar;             // +0x14
-    char      pad2[0x160];
-    SubNode_s008926b0   mHeader;                   // +0x178 replacement tree header
-    SubNode_s008926b0*  mpRoot;                    // +0x180 replacement tree root
-    int GetSubstitutedString(uint16_t* dst, const uint16_t* begin, const uint16_t* end, bool useOverrides, int step);
+    char      pad2[0x15e];
+    SubMap_s008926b0 mReplacementMap;    // +0x174 replacement tree (anchor +0x178, root +0x180)
+    int GetSubstitutedString(const uint16_t* begin, int count, uint16_t* dst, bool useOverrides, int step);
 };
 // ---- items of slice s008926b0 end
 
 // @ 0x008926b0
-int Typesetter_s008926b0::GetSubstitutedString(uint16_t* dst, const uint16_t* begin, const uint16_t* end, bool useOverrides, int step)
+int Typesetter_s008926b0::GetSubstitutedString(const uint16_t* begin, int count, uint16_t* dst, bool useOverrides, int step)
 {
-    SubNode_s008926b0* header = &mHeader;
-    uint16_t* pos = dst;
-    const uint16_t* last = begin + (end - begin);
-    for (const uint16_t* it = begin; it < last; ++it)
+    const uint16_t* it = begin;
+    const uint16_t* last = begin + count;
+    char* pos = (char*)dst;
+    for (; it < last; ++it)
     {
-        uint16_t ch = *it;
-        SubNode_s008926b0* found = header;
-        SubNode_s008926b0* node = mpRoot;
-        while (node)
+        SubIter_s008926b0 found = mReplacementMap.find(*it);
+        if (found != mReplacementMap.end())
         {
-            if (node->mnKey < ch)
-                node = node->mpRight;
-            else
-            {
-                found = node;
-                node = node->mpLeft;
-            }
+            *(uint16_t*)pos = found.mpNode->mnValue;
         }
-        if (found == header)
-            found = 0;
-        if (found && !(found->mnKey <= ch))
-            found = 0;
-
-        uint16_t sub;
-        if (found)
+        else
         {
-            *pos = found->mnValue;
-            pos += step;
-            continue;
+            uint16_t ch = *it;
+            unsigned c = ch;
+            bool special = false;
+            if ((c & ~0x7f) == 0x2000)
+                special = (c - 0x200b) <= 4u || (c - 0x202a) <= 4u || (c - 0x2060) <= 3u || ch == 0x2028;
+            if (!special)
+                special = ch == 0xad || ch == 0x34f || ch == 0xfeff;
+            if (special)
+                *(uint16_t*)pos = 0xfffe;
+            else if (useOverrides)
+                *(uint16_t*)pos = mPasswordChar;
         }
-        bool special = ch == 0xad || ch == 0x34f || ch == 0xfeff;
-        if ((ch & 0xff80) == 0x2000)
-            special = (uint16_t)(ch - 0x200b) <= 4 || (uint16_t)(ch - 0x202a) <= 4 || (uint16_t)(ch - 0x2060) <= 3
-                      || ch == 0x2028 || special;
-        sub = special ? (uint16_t)0xfffe : mPasswordChar;
-        *pos = sub;
         pos += step;
     }
-    return (int)(pos - dst);
+    return (int)((uint16_t*)pos - dst);
 }
 
 // ---- items of slice s008927b0 begin
@@ -714,59 +742,6 @@ struct PolygonFont_00892f60 : Base_00892f60 {
 
     PolygonFont_00892f60(void* a);
 };
-// ---- items of slice s00892f60 end
-
-// @ 0x00892f60
-PolygonFont_00892f60::PolygonFont_00892f60(void* a) : Base_00892f60(a)
-{
-    vtbl = g_142eb18;
-    mb48 = 0;
-    mf8c = 0.0f;
-    mf94 = g_13f0e84;
-    m90 = 0;
-    m9c = 0;
-    ma0 = 0;
-    ma4 = 0;
-    ma8 = 0;
-    mf98 = g_1485720;
-    mfac = g_1485720;
-    mfb0 = g_1485720;
-    mb8 = 0xff000000;
-    mb4 = (unsigned)-1;
-    mbc = (unsigned)-1;
-    ms4c = 0;
-    mc0 = 0;
-
-    mMapA.mfLoadFactor = g_1485720;
-    mMapA.mfGrowthFactor = g_1470f1c;
-    mMapA.mpAllocator = mpAllocator;
-    mMapA.mnAllocFlags = 0;
-    mMapA.mnElementCount = 0;
-    mMapA.mnRehashThreshold = 0;
-    mMapA.mnBucketCount = 1;
-    mMapA.mpBucketArray = g_154df28;
-
-    mMapB.mfLoadFactor = g_1485720;
-    mMapB.mfGrowthFactor = g_1470f1c;
-    mMapB.mpAllocator = mpAllocator;
-    mMapB.mnAllocFlags = 0;
-    mMapB.mnElementCount = 0;
-    mMapB.mnRehashThreshold = 0;
-    mMapB.mnBucketCount = 1;
-    mMapB.mpBucketArray = g_154df28;
-
-    mList.mpPrev = 0;
-    ListNode_00892f60* p = &mList;
-    p->mA = 0;
-    p->mB = 0;
-    m190 = 0;
-    mpListAlloc = mpAllocator;
-    mList.mA = 0;
-    mList.mBFlag = 0;
-    m188 = 0;
-    mList.mpPrev = p;
-    p->mpNext = p;
-}
 
 // ---- items of slice s008930c0 begin
 struct ICoreAllocator_s008930c0 {
@@ -837,6 +812,60 @@ struct PolygonFont_s008930c0 : Font_s008930c0 {
     void Clear();                                        // 0x00892ac0
     virtual ~PolygonFont_s008930c0();
 };
+
+// @ 0x00892f60
+PolygonFont_00892f60::PolygonFont_00892f60(void* a)
+: Base_00892f60(a)
+{
+    vtbl = g_142eb18;
+    mb48 = 0;
+    mf8c = 0.0f;
+    mf94 = g_13f0e84;
+    m90 = 0;
+    m9c = 0;
+    ma0 = 0;
+    ma4 = 0;
+    ma8 = 0;
+    mf98 = g_1485720;
+    mfac = g_1485720;
+    mfb0 = g_1485720;
+    mb8 = 0xff000000;
+    mb4 = (unsigned)-1;
+    mbc = (unsigned)-1;
+    ms4c = 0;
+    mc0 = 0;
+
+    mMapA.mfLoadFactor = g_1485720;
+    mMapA.mfGrowthFactor = g_1470f1c;
+    mMapA.mpAllocator = mpAllocator;
+    mMapA.mnAllocFlags = 0;
+    mMapA.mnElementCount = 0;
+    mMapA.mnRehashThreshold = 0;
+    mMapA.mnBucketCount = 1;
+    mMapA.mpBucketArray = g_154df28;
+
+    mMapB.mfLoadFactor = g_1485720;
+    mMapB.mfGrowthFactor = g_1470f1c;
+    mMapB.mpAllocator = mpAllocator;
+    mMapB.mnAllocFlags = 0;
+    mMapB.mnElementCount = 0;
+    mMapB.mnRehashThreshold = 0;
+    mMapB.mnBucketCount = 1;
+    mMapB.mpBucketArray = g_154df28;
+
+    mList.mpPrev = 0;
+    ListNode_00892f60* p = &mList;
+    p->mA = 0;
+    p->mB = 0;
+    m190 = 0;
+    mpListAlloc = mpAllocator;
+    mList.mA = 0;
+    mList.mBFlag = 0;
+    m188 = 0;
+    mList.mpPrev = p;
+    p->mpNext = p;
+}
+
 // ---- items of slice s008930c0 end
 
 // @ 0x008930c0
@@ -1023,3 +1052,440 @@ void GlyphVec_s0089_3480::resize(unsigned n)
         mpEnd -= (l - f);
     }
 }
+
+// ---- migrated from slice s008934e0 -------------------------------------
+// Faithful decompilation of EA::Text::PolygonFont::Open.  The slice built
+// against the vendored EAText headers; those are not on src/game's include
+// path, so the layout-only types it needs are declared here as local stand-ins
+// (names suffixed _s008934e0 where a generated header already owns the name).
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
+#include <new>
+
+namespace mig_s008934e0 {
+
+namespace EA {
+
+namespace IO {
+    typedef unsigned int size_type;
+    typedef int off_type;
+    static const size_type kSizeTypeDone = (size_type)~0;
+    struct IStream_s008934e0 {
+        virtual ~IStream_s008934e0() {}
+        virtual size_type GetPosition();
+        virtual void SetPosition(off_type);
+    };
+    typedef IStream_s008934e0 IStream;
+}
+
+namespace Allocator {
+    struct ICoreAllocator_s008934e0 {
+        virtual void* Alloc(unsigned size, const char* name, unsigned flags);
+    };
+    typedef ICoreAllocator_s008934e0 ICoreAllocator;
+}
+
+typedef char char8_t;
+typedef wchar_t char16_t;
+
+} // namespace EA
+
+typedef size_t eastl_size_t;
+
+namespace EA {
+namespace Text {
+
+typedef unsigned short Char;
+typedef unsigned short GlyphId;
+static const uint32_t kFamilyNameCapacity = 32;
+static const GlyphId kGlyphIdZeroWidth = 0xfffe;
+
+// Enums from the generated headers, re-exported unqualified for the body below.
+static const ::EA::Text::Style   kStyleNormal       = ::EA::Text::kStyleNormal;
+static const ::EA::Text::Style   kStyleOblique      = ::EA::Text::kStyleOblique;
+static const ::EA::Text::Style   kStyleItalic       = ::EA::Text::kStyleItalic;
+static const ::EA::Text::Smooth  kSmoothNone        = ::EA::Text::kSmoothNone;
+static const ::EA::Text::Smooth  kSmoothEnabled     = ::EA::Text::kSmoothEnabled;
+static const ::EA::Text::Variant kVariantNormal     = ::EA::Text::kVariantNormal;
+static const ::EA::Text::Variant kVariantSmallCaps  = ::EA::Text::kVariantSmallCaps;
+static const ::EA::Text::Pitch   kPitchVariable     = ::EA::Text::kPitchVariable;
+static const ::EA::Text::Pitch   kPitchFixed        = ::EA::Text::kPitchFixed;
+
+struct GlyphMetrics_s008934e0 {
+    float mfSizeX, mfSizeY, mfHBearingX, mfHBearingY, mfHAdvanceX;
+};
+typedef GlyphMetrics_s008934e0 GlyphMetrics;
+
+struct FontMetrics_s008934e0 {
+    float mfHAdvanceXMax, mfVAdvanceYMax, mfAscent, mfDescent, mfLeading, mfBaseline,
+          mfLineHeight, mfXHeight, mfCapsHeight, mfUnderlinePosition, mfUnderlineThickness,
+          mfLinethroughPosition, mfLinethroughThickness;
+    ::EA::Text::Pitch mPitch;
+};
+
+template<class K, class V, unsigned N>
+struct Map_s008934e0 {
+    struct value_type {
+        K first;
+        V second;
+        value_type() {}
+        value_type(K k, const V& v) : first(k), second(v) {}
+    };
+    struct iterator {
+        const value_type* mp;
+        const value_type* operator->() const { return mp; }
+    };
+    value_type mEntries[N];
+    unsigned mCount;
+    Map_s008934e0() : mCount(0) {}
+    void insert(const value_type& v) { if (mCount < N) mEntries[mCount++] = v; }
+    bool empty() const { return mCount == 0; }
+    iterator begin() const { iterator it; it.mp = mEntries; return it; }
+};
+
+typedef Map_s008934e0<GlyphId, GlyphMetrics, 256> GlyphMetricsMap;
+typedef Map_s008934e0<Char, GlyphId, 256> CharGlyphMap;
+
+struct PolygonGlyph_s008934e0 {
+    struct Vec3 { float mX, mY, mZ, mNX, mNY, mNZ; };
+    struct VertexArray_s008934e0 {
+        Vec3* mp;
+        unsigned mn;
+        void resize(unsigned n) { mn = n; }
+        Vec3& operator[](unsigned i) { return mp[i]; }
+    };
+    struct IndexArray_s008934e0 {
+        GlyphId* mp;
+        unsigned mn;
+        void resize(unsigned n) { mn = n; }
+        GlyphId& operator[](unsigned i) { return mp[i]; }
+    };
+    VertexArray_s008934e0 mVertexArray;
+    IndexArray_s008934e0 mIndexArray;
+};
+typedef PolygonGlyph_s008934e0 PolygonGlyph;
+
+struct PolygonGlyphPtr_s008934e0 { PolygonGlyph* mpPolygonGlyph; };
+typedef PolygonGlyphPtr_s008934e0 PolygonGlyphPtr;
+
+struct PolygonGlyphMap_s008934e0 {
+    struct Alloc_s008934e0 {
+        EA::Allocator::ICoreAllocator* get_allocator() const { return 0; }
+    };
+    Alloc_s008934e0 get_allocator() const { return Alloc_s008934e0(); }
+    PolygonGlyphPtr& operator[](unsigned short) { static PolygonGlyphPtr s; return s; }
+};
+typedef PolygonGlyphMap_s008934e0 PolygonGlyphMap;
+
+// fixed_string stand-in: only the operations Open uses.
+struct FixedString_s008934e0 {
+    enum { kCapacity = 4096 };
+    char mData[kCapacity];
+    unsigned mLength;
+    FixedString_s008934e0() : mLength(0) { mData[0] = 0; }
+    unsigned length() const { return mLength; }
+    const char* c_str() const { return mData; }
+    const char* data() const { return mData; }
+    char& operator[](unsigned i) { return mData[i]; }
+    unsigned find(char c) const {
+        for (unsigned i = 0; i < mLength; ++i)
+            if (mData[i] == c) return i;
+        return (unsigned)-1;
+    }
+    unsigned find_first_not_of(const char* set, unsigned start) const {
+        for (unsigned i = start; i < mLength; ++i) {
+            const char* s = set;
+            while (*s && *s != mData[i]) ++s;
+            if (!*s) return i;
+        }
+        return (unsigned)-1;
+    }
+};
+
+struct FontFileLineReader {
+    FixedString_s008934e0 mBuffer8;
+    EA::IO::size_type ReadLine(EA::IO::IStream* pIS);
+};
+
+namespace RetailStdC {
+    inline int Stricmp(const char8_t* a, const char8_t* b) { return _stricmp(a, b); }
+    inline double Atof(const char8_t* p) { char8_t* pEnd; return strtod(p, &pEnd); }
+    inline uint32_t AtoU32(const char8_t* p) { return (uint32_t)strtoul(p, NULL, 10); }
+    inline const char8_t* Strchr(const char8_t* p, int c) { return strchr(p, c); }
+    char8_t* Stristr(const char8_t* pString, const char8_t* pSubString); // 0x0092cc00
+    int Strlcpy(char16_t* pDest, size_t nCap, const char8_t* pSrc,
+                size_t nLen = (size_t)~0);                              // 0x0093cf60
+}
+
+namespace PolygonFontInternal {
+    inline uint16_t ReadFromBigEndianUint16(const void* p) { return _byteswap_ushort(*(const uint16_t*)p); }
+    inline uint32_t ReadFromBigEndianUint32(const void* p) { return _byteswap_ulong(*(const uint32_t*)p); }
+    inline float ReadFromBigEndianFloat(const float*& p) { return (float)_byteswap_ulong(*(const uint32_t*)p++); }
+}
+
+// Retail Font vtable slot +0x38: GetGlyphIds with five parameters.
+struct RetailFontGlyphIds
+{
+    virtual void f00(); virtual void f01(); virtual void f02(); virtual void f03(); virtual void f04();
+    virtual void f05(); virtual void f06(); virtual void f07(); virtual void f08(); virtual void f09();
+    virtual void f10(); virtual void f11(); virtual void f12(); virtual void f13();
+    virtual uint32_t GetGlyphIds(const Char* pCharArray, uint32_t nCharArrayCount, GlyphId* pGlyphIdArray,
+                                 bool bUseReplacementGlyph, const uint32_t nGlyphIdStride);
+};
+
+class PolygonFont {
+public:
+    virtual ~PolygonFont() {}
+    bool Open(IO::IStream* pStream);
+    void SetupSupportedScriptSet();
+    uint32_t GetGlyphIds(const Char* pCharArray, uint32_t nCharArrayCount, GlyphId* pGlyphIdArray,
+                         bool bUseReplacementGlyph, uint32_t nGlyphIdStride);
+
+    ::EA::Text::FontDescription mFontDescription;
+    FontMetrics_s008934e0 mFontMetrics;
+    GlyphMetricsMap mGlyphMetricsMap;
+    CharGlyphMap mCharGlyphMap;
+    PolygonGlyphMap mPolygonGlyphMap;
+    GlyphId mReplacementGlyphId;
+    bool mbUserGlyphInfo;
+};
+
+
+// @ 0x008934e0
+bool PolygonFont::Open(IO::IStream* pStream)
+{
+    using namespace EA::Text::PolygonFontInternal;
+    using namespace EA::Text::RetailStdC;
+
+    bool                bResult = false;
+    IO::size_type       size;
+    eastl_size_t        pos;
+    const IO::size_type posSaved = (IO::size_type)pStream->GetPosition();
+    FontFileLineReader  reader;
+
+    // Long lines wrap to the next line, so we shouldn't run out of space during the read.
+    while((size = reader.ReadLine(pStream)) < EA::IO::kSizeTypeDone)
+    {
+        pos = reader.mBuffer8.find(':');
+
+        if(pos < reader.mBuffer8.length())
+        {
+            // Move past any whitespace after the ':' char.
+            reader.mBuffer8[pos] = 0;
+            pos = reader.mBuffer8.find_first_not_of(" \t", pos + 1);
+            const char8_t* pData8 = reader.mBuffer8.c_str() + (pos < reader.mBuffer8.length() ? pos : reader.mBuffer8.length());
+
+            if(Stricmp(reader.mBuffer8.c_str(), "Family") == 0)
+            {
+                Strlcpy(mFontDescription.mFamily, kFamilyNameCapacity, pData8);
+                mFontDescription.mFamily[kFamilyNameCapacity - 1] = 0;
+            }
+            else if(Stricmp(reader.mBuffer8.c_str(), "Size") == 0)
+                mFontDescription.mfSize = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "Style") == 0)
+            {
+                if(Stristr(pData8, "italic"))
+                    mFontDescription.mStyle = kStyleItalic;
+                else if(Stristr(pData8, "oblique"))
+                    mFontDescription.mStyle = kStyleOblique;
+                else
+                    mFontDescription.mStyle = kStyleNormal;
+            }
+            else if(Stricmp(reader.mBuffer8.c_str(), "Weight") == 0)
+                mFontDescription.mfWeight = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "Stretch") == 0)
+                mFontDescription.mfStretch = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "Smooth") == 0)
+            {
+                if(Stristr(pData8, "Yes"))
+                    mFontDescription.mSmooth = kSmoothEnabled;
+                else
+                    mFontDescription.mSmooth = kSmoothNone;
+            }
+            else if(Stricmp(reader.mBuffer8.c_str(), "Variant") == 0)
+            {
+                if(Stristr(pData8, "SmallCaps"))
+                    mFontDescription.mVariant = kVariantSmallCaps;
+                else
+                    mFontDescription.mVariant = kVariantNormal;
+            }
+            else if(Stricmp(reader.mBuffer8.c_str(), "FixedPitch") == 0)
+            {
+                if(Stristr(pData8, "Enabled") == 0)
+                {
+                    mFontMetrics.mPitch     = kPitchFixed;
+                    mFontDescription.mPitch = kPitchFixed;
+                }
+                else
+                {
+                    mFontMetrics.mPitch     = kPitchVariable;
+                    mFontDescription.mPitch = kPitchVariable;
+                }
+            }
+            else if(Stricmp(reader.mBuffer8.c_str(), "HAdvanceXMax") == 0)
+                mFontMetrics.mfHAdvanceXMax = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "VAdvanceYMax") == 0)
+                mFontMetrics.mfVAdvanceYMax = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "Ascent") == 0)
+                mFontMetrics.mfAscent = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "Descent") == 0)
+                mFontMetrics.mfDescent = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "Leading") == 0)
+                mFontMetrics.mfLeading = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "Baseline") == 0)
+                mFontMetrics.mfBaseline = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "LineHeight") == 0)
+                mFontMetrics.mfLineHeight = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "XHeight") == 0)
+                mFontMetrics.mfXHeight = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "CapsHeight") == 0)
+                mFontMetrics.mfCapsHeight = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "UnderlinePosition") == 0)
+                mFontMetrics.mfUnderlinePosition = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "UnderlineThickness") == 0)
+                mFontMetrics.mfUnderlineThickness = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "StrikethroughPosition") == 0)
+                mFontMetrics.mfLinethroughPosition = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "StrikethroughThickness") == 0)
+                mFontMetrics.mfLinethroughThickness = (float)Atof(pData8);
+            else if(Stricmp(reader.mBuffer8.c_str(), "GlyphMetricsMap") == 0)
+            {
+                bool    bShouldReadAnotherLine;
+
+                while(*pData8 != ' ')
+                    pData8++;
+
+                do{
+                    bShouldReadAnotherLine = false;
+
+                    do{
+                        unsigned        glyphId;
+                        GlyphMetrics    gm;
+                        const int       nFieldCount = sscanf(pData8, "%u %f %f %f %f %f",
+                                                                &glyphId, &gm.mfSizeX, &gm.mfSizeY,
+                                                                &gm.mfHBearingX, &gm.mfHBearingY, &gm.mfHAdvanceX);
+                        (void)nFieldCount;
+                        mGlyphMetricsMap.insert(GlyphMetricsMap::value_type((GlyphId)glyphId, gm));
+
+                        pData8 = Strchr(pData8, ',');
+                    } while(pData8++ && (pData8 < (reader.mBuffer8.data() + reader.mBuffer8.length())));
+
+                    if(reader.mBuffer8[(eastl_size_t)size - 1] == ',')
+                    {
+                        bShouldReadAnotherLine = true;
+
+                        size = reader.ReadLine(pStream);
+                        pData8 = reader.mBuffer8.c_str();
+                    }
+                } while(bShouldReadAnotherLine);
+            }
+            else if(Stricmp(reader.mBuffer8.c_str(), "CharMapSet") == 0)
+            {
+                bool bShouldReadAnotherLine;
+
+                while(*pData8 != ' ')
+                    pData8++;
+
+                do{
+                    bShouldReadAnotherLine = false;
+
+                    do{
+                        unsigned character;
+                        unsigned glyphId;
+
+                        const int nFieldCount = sscanf(pData8, "%u %u", &character, &glyphId);
+                        (void)nFieldCount;
+                        mCharGlyphMap.insert(CharGlyphMap::value_type((Char)character, (GlyphId)glyphId));
+
+                        pData8 = Strchr(pData8, ',');
+                    } while(pData8++ && (pData8 < (reader.mBuffer8.data() + reader.mBuffer8.length())));
+
+                    if(reader.mBuffer8[(eastl_size_t)size - 1] == ',')
+                    {
+                        bShouldReadAnotherLine = true;
+
+                        size = reader.ReadLine(pStream);
+                        pData8 = reader.mBuffer8.c_str();
+                    }
+                } while(bShouldReadAnotherLine);
+            }
+            else if(Stristr(reader.mBuffer8.c_str(), "Glyph") == reader.mBuffer8.c_str())
+            {
+                if(!mbUserGlyphInfo)
+                {
+                    Allocator::ICoreAllocator* const pAllocator = mPolygonGlyphMap.get_allocator().get_allocator();
+
+                    const uint32_t glyphId = AtoU32(reader.mBuffer8.c_str() + 5);
+
+                    unsigned vertexArraySize;
+                    unsigned indexArraySize;
+                    unsigned backFaceVertexStart;
+                    unsigned backFaceIndexStart;
+
+                    const int nFieldCount = sscanf(pData8, "%u %u %u %u", &vertexArraySize, &indexArraySize, &backFaceVertexStart, &backFaceIndexStart);
+                    (void)nFieldCount;
+
+                    PolygonGlyphPtr& glyphPtr = mPolygonGlyphMap[(uint16_t)glyphId];
+                    glyphPtr.mpPolygonGlyph = (PolygonGlyph*)pAllocator->Alloc(sizeof(PolygonGlyph), "PolygonGlyph", 0);
+
+                    if(glyphPtr.mpPolygonGlyph)
+                    {
+                        glyphPtr.mpPolygonGlyph = new(glyphPtr.mpPolygonGlyph) PolygonGlyph;
+
+                        if(vertexArraySize)
+                        {
+                            PolygonGlyph& glyph = *glyphPtr.mpPolygonGlyph;
+
+                            glyph.mVertexArray.resize(vertexArraySize);
+                            glyph.mIndexArray.resize(indexArraySize);
+
+                            pData8 = strchr(pData8, ',') + 1;
+
+                            const float* pVertexData = (const float*)pData8;
+
+                            for(uint32_t v = 0; v < vertexArraySize; v++)
+                            {
+                                glyph.mVertexArray[v].mX  = ReadFromBigEndianFloat(pVertexData);
+                                glyph.mVertexArray[v].mY  = ReadFromBigEndianFloat(pVertexData);
+                                glyph.mVertexArray[v].mZ  = ReadFromBigEndianFloat(pVertexData);
+                                glyph.mVertexArray[v].mNX = ReadFromBigEndianFloat(pVertexData);
+                                glyph.mVertexArray[v].mNY = ReadFromBigEndianFloat(pVertexData);
+                                glyph.mVertexArray[v].mNZ = ReadFromBigEndianFloat(pVertexData);
+                            }
+
+                            const uint16_t* const pIndexData = (const uint16_t*)(const char*)pVertexData;
+
+                            for(eastl_size_t i = 0; i < indexArraySize; i++)
+                                glyph.mIndexArray[i] = ReadFromBigEndianUint16(pIndexData + i);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    bResult = (!mCharGlyphMap.empty() && !mGlyphMetricsMap.empty());
+
+    if(bResult)
+    {
+        SetupSupportedScriptSet();
+
+        mReplacementGlyphId = mGlyphMetricsMap.begin()->first;
+        Char c = '_';
+        ((RetailFontGlyphIds*)this)->GetGlyphIds(&c, 1, &mReplacementGlyphId, false, sizeof(GlyphId));
+
+        GlyphMetrics gmZeroWidth;
+        memset(&gmZeroWidth, 0, sizeof(gmZeroWidth));
+        mGlyphMetricsMap.insert(GlyphMetricsMap::value_type(kGlyphIdZeroWidth, gmZeroWidth));
+    }
+
+    pStream->SetPosition((EA::IO::off_type)posSaved);
+
+    return bResult;
+}
+
+} // namespace Text
+} // namespace EA
+} // namespace mig_s008934e0

@@ -562,14 +562,15 @@ bool EA::IO::StreamDecompressionZLib_s0067_d550::Open(IStream_s0067_d550* pStrea
   return result;
 }
 
+// @ 0x0067d960
 int EA::IO::StreamDecompressionZLib_s0067_d550::ReadData(void* pData, uint32_t nSize)
 {
   bool ok = mbOpen;
+  uint32_t n = *(volatile uint32_t*)&nSize;
   if (ok) {
-    mpZLibStream->avail_out = nSize;
+    mpZLibStream->avail_out = n;
     mpZLibStream->next_out = (uint8_t*)pData;
-    bool done;
-    int r;
+    bool bContinue;
     do {
       if (mpZLibStream->avail_in == 0) {
         uint32_t nRead = mInputStream.mpObject->Read(mpInputBuffer, mnInputBufferSize);
@@ -577,18 +578,17 @@ int EA::IO::StreamDecompressionZLib_s0067_d550::ReadData(void* pData, uint32_t n
         mpZLibStream->next_in = mpInputBuffer;
         ok = (nRead != (uint32_t)-1);
       }
-      r = inflate(mpZLibStream, 0);
+      int r = inflate(mpZLibStream, 0);
       ok = ok && (r != -2);
-      if (ok) {
-        mbEOF = (r == 1);
-        done = (mpZLibStream->avail_out == 0 || r == 1);
-      }
-      if (!ok) return -1;
-      if (done) break;
-    } while (1);
-    return nSize - mpZLibStream->avail_out;
+      mbEOF = (r == 1);
+      bContinue = ok && (mpZLibStream->avail_out != 0) && !mbEOF;
+    } while (bContinue);
+    if (ok) {
+      _ReadWriteBarrier();
+      n -= mpZLibStream->avail_out;
+    }
   }
-  return -1;
+  return ok ? (int)n : -1;
 }
 
 
@@ -603,6 +603,33 @@ bool EA::IO::StreamDecompressionZLib_s0067_d550::Close()
     p->Release();
   }
   return true;
+}
+
+struct il2c_vc0_s0067da30 {
+  virtual void s0(int);
+};
+
+// @ 0x0067da30
+extern "C" int __fastcall FUN_0067da30(char* self, int edx_unused)
+{
+  int t1001;
+  int t1002;
+  int t1004;
+  int t1008;
+  int t1010;
+  t1001 = (int)((int)(self) + (int)4);
+  t1002 = (int)(t1001 + (int)4);
+  t1004 = (int)(t1002);
+  t1008 = (int)_InterlockedDecrement((long volatile*)(t1004));
+  if (t1008 == (int)0) {
+    t1010 = (int)((int)1);
+    _InterlockedExchange((long volatile*)(t1002), (long)(t1010));
+    if (t1001 != (int)0) {
+      ((il2c_vc0_s0067da30*)(t1001))->s0((int)((int)1));
+    }
+    t1008 = (int)((int)0);
+  }
+  return (int)(t1008);
 }
 
 // 0x0067da30: not byte-exact; the byte-exact version is the lifted one in match/slices/s0067da30/s0067da30.cpp

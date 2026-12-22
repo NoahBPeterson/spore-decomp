@@ -91,3 +91,6 @@
 ../src/game/SPAudio/eapdconnective.cpp  ?x_connective_setup@Eapd@Audio@EA@@YAEXZ  00a5c7c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?gate_new@Eapd@Audio@EA@@YAPAUGate@123@MM@Z  00a5b850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdconnective.cpp  ?switch_new@Eapd@Audio@EA@@YAPAUt_switch@123@MM@Z  00a5bb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdconnective.cpp  _FUN_00a5a690  00a5a690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdconnective.cpp  _FUN_00a5aeb0  00a5aeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdconnective.cpp  _FUN_00a5bea0  00a5bea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -96,29 +96,12 @@ struct TripleFloat
     void Set(float a, float b, float c);
 };
 
-// @ 0x00897600  store a value and clear the paired flag (returns *this)
-ValueFlagPair* ValueFlagPair::Store(void* pValue)
-{
-    mpValue = pValue;
-    mpFlag  = 0;
-    return this;
-}
+namespace EA { namespace Text {
+struct MirrorEntry { unsigned short from, to; };
+extern MirrorEntry* gMirrorTable;
+extern int gMirrorTableLast;
 
-// @ 0x00897620  clear the paired flag, then store a non-null value
-void ValueFlagPair::Assign(void* pValue)
-{
-    mpFlag = 0;
-    if (pValue != 0)
-        mpValue = pValue;
-}
-
-// @ 0x00897640  store three floats
-void TripleFloat::Set(float a, float b, float c)
-{
-    mfA = a;
-    mfB = b;
-    mfC = c;
-}
+}}  // namespace EA::Text
 
 // @ 0x0089e5e0
 namespace EA { namespace Text {

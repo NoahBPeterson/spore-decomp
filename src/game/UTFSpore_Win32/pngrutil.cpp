@@ -286,6 +286,25 @@ png_size_t *newlength);
 extern "C" void png_do_read_interlace(png_structp png_ptr);
 extern "C" void png_handle_IHDR(png_structp png_ptr, png_infop info_ptr, png_uint_32 length);
 extern "C" void png_handle_gAMA(png_structp png_ptr, png_infop info_ptr, png_uint_32 length);
+extern "C" unsigned char g_0142266c[];  // error-message string used by png_get_uint_31
+extern "C" unsigned char g_014227a4[];  // warning string used by png_handle_IEND
+extern "C" unsigned char g_014227c0[];  // error string used by png_handle_IEND
+
+// @ 0x00872210
+extern "C" void __cdecl FUN_00872210(int a4, int a8, int a12)
+{
+    int t1001;
+    int t1003;
+    int t1005;
+    t1001 = (int)((int)(a4));
+    if (t1001 != (int)0) {
+        t1003 = (int)((int)(a8));
+        t1005 = (int)((int)(a12));
+        png_read_data((png_structp)t1001, (png_bytep)t1003, (png_size_t)t1005);
+        png_calculate_crc((png_structp)t1001, (png_bytep)t1003, (png_size_t)t1005);
+    }
+    return;
+}
 
 // @ 0x008722c0
 png_charp /* PRIVATE */ png_decompress_chunk(png_structp png_ptr, int comp_type, png_charp chunkdata, png_size_t chunklength, png_size_t prefix_size, png_size_t *newlength)
@@ -647,6 +666,41 @@ void /* PRIVATE */ png_do_read_interlace(png_structp png_ptr)
    }
 }
 
+// @ 0x00873280
+extern "C" int __cdecl FUN_00873280(int a4, int a8)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1016;
+    t1000 = (int)((int)(a8));
+    t1001 = (int)(*(unsigned char*)((char*)(t1000) + 1));
+    t1002 = (int)(*(unsigned char*)((char*)(t1000) + 2));
+    t1004 = (int)(*(unsigned char*)((char*)(t1000)));
+    t1005 = (int)(*(unsigned char*)((char*)(t1000) + 3));
+    t1006 = (int)(t1004 << (int)8);
+    t1007 = (int)(t1006 + t1001);
+    t1008 = (int)(t1007 << (int)8);
+    t1009 = (int)(t1008 + t1002);
+    t1010 = (int)(t1009 << (int)8);
+    t1011 = (int)(t1010 + t1005);
+    if ((unsigned int)(t1011) > (unsigned int)2147483647) {
+        t1012 = (int)((int)(a4));
+        png_error((png_structp)t1012, (png_const_charp)g_0142266c);
+    }
+    t1016 = (int)(t1011);
+    return (int)(t1016);
+}
+
 // @ 0x008733a0
 void /* PRIVATE */ png_handle_IHDR(png_structp png_ptr, png_infop info_ptr, png_uint_32 length)
 {
@@ -708,6 +762,29 @@ void /* PRIVATE */ png_handle_IHDR(png_structp png_ptr, png_infop info_ptr, png_
    png_ptr->rowbytes = PNG_ROWBYTES(png_ptr->pixel_depth,png_ptr->width);
    png_set_IHDR(png_ptr, info_ptr, width, height, bit_depth,
       color_type, interlace_type, compression_type, filter_type);
+}
+
+// @ 0x00873700
+extern "C" void __cdecl FUN_00873700(int a4, int a8, int a12)
+{
+    int t1001;
+    int t1002;
+    unsigned char t1;
+    unsigned char t3;
+    int t1008;
+    t1001 = (int)((int)(a4));
+    t1002 = (int)(*(int*)((char*)(t1001) + 104));
+    t1 = (unsigned char)((unsigned char)(t1002) & (unsigned char)1);
+    if (t1 == (unsigned char)0 || (t3 = (unsigned char)((unsigned char)(t1002) & (unsigned char)4), t3 == (unsigned char)0)) {
+        png_error((png_structp)t1001, (png_const_charp)g_014227c0);
+    }
+    t1008 = (int)((int)(a12));
+    *(int*)((char*)(t1001) + 104) |= (int)24;
+    if (t1008 != (int)0) {
+        png_warning((png_structp)t1001, (png_const_charp)g_014227a4);
+    }
+    png_crc_finish((png_structp)t1001, (png_uint_32)t1008);
+    return;
 }
 
 // @ 0x00873750
@@ -772,3 +849,329 @@ void /* PRIVATE */ png_handle_gAMA(png_structp png_ptr, png_infop info_ptr, png_
    png_set_gamma((PngStruct*)png_ptr, (PngInfo*)info_ptr, file_gamma);
    png_set_gamma_fixed((PngStruct*)png_ptr, (PngInfo*)info_ptr, igamma);
 }
+
+// The next seven chunk handlers are verbatim libpng 1.2.25 source from
+// work/third_party/src/libpng-1.2.25/pngrutil.c, compiled as C (/TC) with the
+// published library.  They stay in their OSS slice; Spore's own source never
+// copies third-party code (see THIRD_PARTY.md and AGENTS.md's OSS rule).
+// @ 0x00875100   png_handle_sCAL
+
+// ---- items of slice s008752b0 begin (local stand-ins kept byte-layout-exact)
+struct PngStruct {
+    char pad000[0x68];
+    unsigned int   mode;                 // +0x68
+    unsigned int   flags;                // +0x6c
+    unsigned char  transformations;      // +0x70
+    char pad071[0x74 - 0x71];
+    png_byte*      znext_in;             // +0x74  zstream.next_in
+    unsigned int   z_avail_in;           // +0x78  zstream.avail_in
+    char pad07c[0x80 - 0x7c];
+    png_byte*      znext_out;            // +0x80  zstream.next_out
+    unsigned int   z_avail_out;          // +0x84  zstream.avail_out
+    char pad088[0x8c - 0x88];
+    char*          zmsg;                 // +0x8c  zstream.msg
+    char pad090[0xac - 0x90];
+    png_byte*      zbuf;                 // +0xac
+    png_size_t     zbuf_size;            // +0xb0
+    char pad0b4[0xc8 - 0xb4];
+    png_uint_32    width;                // +0xc8
+    png_uint_32    height;               // +0xcc
+    png_uint_32    num_rows;             // +0xd0
+    char pad0d4[0xd8 - 0xd4];
+    png_size_t     rowbytes;             // +0xd8
+    unsigned int   irowbytes;            // +0xdc
+    unsigned int   iwidth;               // +0xe0
+    unsigned int   row_number;           // +0xe4
+    png_byte*      prev_row;             // +0xe8
+    char pad0ec[0x10c - 0xec];
+    png_uint_32    idat_size;            // +0x10c
+    char pad110[0x11c - 0x110];
+    png_byte       chunk_name[5];        // +0x11c
+    char pad121[0x123 - 0x121];
+    unsigned char  interlaced;           // +0x123
+    unsigned char  pass;                 // +0x124
+    char pad125[0x129 - 0x125];
+    unsigned char  pixel_depth;          // +0x129
+    char pad12a[0x12c - 0x12a];
+    png_byte       sig_bytes;            // +0x12c
+    char pad12d[0x21c - 0x12d];
+    int (*read_user_chunk_fn)(PngStruct*, void*);   // +0x21c
+    char pad220[0x26c - 0x220];
+    png_byte       unk_name[5];          // +0x26c
+    char pad271[0x274 - 0x271];
+    png_byte*      unk_data;             // +0x274
+    png_size_t     unk_size;             // +0x278
+};
+struct PngInfo {
+    char pad000[0x08];
+    unsigned int   valid;                // +0x08
+    char pad00c[0x28 - 0x0c];
+    float          gamma;                // +0x28
+    char pad02c[0x80 - 0x2c];
+    float          x_white;              // +0x80
+    float          y_white;              // +0x84
+    float          x_red;                // +0x88
+    float          y_red;                // +0x8c
+    float          x_green;              // +0x90
+    float          y_green;              // +0x94
+    float          x_blue;               // +0x98
+    float          y_blue;               // +0x9c
+    char pad0a0[0xfc - 0xa0];
+    png_fixed_point int_gamma;           // +0xfc
+    png_fixed_point int_x_white;         // +0x100
+    png_fixed_point int_y_white;         // +0x104
+    png_fixed_point int_x_red;           // +0x108
+    png_fixed_point int_y_red;           // +0x10c
+    png_fixed_point int_x_green;         // +0x110
+    png_fixed_point int_y_green;         // +0x114
+    png_fixed_point int_x_blue;          // +0x118
+    png_fixed_point int_y_blue;          // +0x11c
+};
+typedef struct { png_uint_16 year; png_byte month, day, hour, minute, second; } png_time;
+
+#ifndef PNG_AFTER_IDAT
+#define PNG_AFTER_IDAT              0x0008
+#endif
+#ifndef PNG_INFO_cHRM
+#define PNG_INFO_cHRM               0x0004
+#endif
+#ifndef PNG_INFO_tIME
+#define PNG_INFO_tIME               0x0200
+#endif
+#ifndef PNG_FLAG_ZLIB_FINISHED
+#define PNG_FLAG_ZLIB_FINISHED      0x0020
+#endif
+#ifndef PNG_FLAG_KEEP_UNKNOWN_CHUNKS
+#define PNG_FLAG_KEEP_UNKNOWN_CHUNKS 0x8000
+#endif
+#ifndef PNG_HANDLE_CHUNK_ALWAYS
+#define PNG_HANDLE_CHUNK_ALWAYS     3
+#endif
+#ifndef PNG_INTERLACE
+#define PNG_INTERLACE               0x02
+#endif
+
+void png_set_tIME(PngStruct* png_ptr, PngInfo* info_ptr, png_time* mod_time);
+void png_reset_crc(png_structp png_ptr);
+void png_chunk_error(PngStruct* png_ptr, const char* msg);
+void png_check_chunk_name(PngStruct* png_ptr, png_byte* chunk_name);
+int  png_handle_as_unknown(PngStruct* png_ptr, png_byte* chunk_name);
+void* png_malloc(PngStruct* png_ptr, png_size_t size);
+void png_set_unknown_chunks(PngStruct* png_ptr, PngInfo* info_ptr, void* unknown_chunks, int num);
+void png_memset_check(PngStruct* png_ptr, void* dest, int value, png_size_t size);
+
+// @ 0x008752b0
+__declspec(noinline) void png_handle_tIME(PngStruct* png_ptr, PngInfo* info_ptr, png_uint_32 length)
+{
+    png_byte buf[7];
+    png_time mod_time;
+
+    if (!(png_ptr->mode & PNG_HAVE_IHDR))
+        png_error((png_structp)png_ptr, "Out of place tIME chunk");
+    else if (info_ptr != 0 && (info_ptr->valid & PNG_INFO_tIME))
+    {
+        png_warning((png_structp)png_ptr, "Duplicate tIME chunk");
+        png_crc_finish((png_structp)png_ptr, length);
+        return;
+    }
+
+    if (png_ptr->mode & PNG_HAVE_IDAT)
+        png_ptr->mode |= PNG_AFTER_IDAT;
+
+    if (length != 7)
+    {
+        png_warning((png_structp)png_ptr, "Incorrect tIME chunk length");
+        png_crc_finish((png_structp)png_ptr, length);
+        return;
+    }
+
+    png_read_data((png_structp)png_ptr, buf, 7);
+    png_calculate_crc((png_structp)png_ptr, buf, 7);
+
+    if (png_crc_finish((png_structp)png_ptr, 0) != 0)
+        return;
+
+    mod_time.second = buf[6];
+    mod_time.minute = buf[5];
+    mod_time.hour   = buf[4];
+    mod_time.day    = buf[3];
+    mod_time.month  = buf[2];
+    mod_time.year   = (png_uint_16)((png_uint_16)buf[0] * 256 + (png_uint_16)buf[1]);
+
+    png_set_tIME(png_ptr, info_ptr, &mod_time);
+}
+
+// @ 0x00875640
+__declspec(noinline) void png_handle_unknown(PngStruct* png_ptr, PngInfo* info_ptr, png_uint_32 length)
+{
+    volatile png_uint_32 skip = 0;
+
+    if (png_ptr->mode & PNG_HAVE_IDAT)
+    {
+        const png_byte png_IDAT[5] = { 73, 68, 65, 84, 0 };
+        if (*(png_uint_32*)png_ptr->chunk_name != *(const png_uint_32*)png_IDAT)
+            png_ptr->mode |= PNG_AFTER_IDAT;
+    }
+
+    png_check_chunk_name(png_ptr, png_ptr->chunk_name);
+
+    if (!(png_ptr->chunk_name[0] & 0x20))
+    {
+        if (png_handle_as_unknown(png_ptr, png_ptr->chunk_name) != PNG_HANDLE_CHUNK_ALWAYS
+            && png_ptr->read_user_chunk_fn == 0)
+            png_chunk_error(png_ptr, "unknown critical chunk");
+    }
+
+    if (!(png_ptr->flags & PNG_FLAG_KEEP_UNKNOWN_CHUNKS) && png_ptr->read_user_chunk_fn == 0)
+    {
+        png_crc_finish((png_structp)png_ptr, length);
+        return;
+    }
+
+    *(png_uint_32*)png_ptr->unk_name = *(png_uint_32*)png_ptr->chunk_name;
+    png_ptr->unk_name[4] = 0;
+    png_ptr->unk_data = (png_byte*)png_malloc(png_ptr, length);
+    png_ptr->unk_size = (png_size_t)length;
+    png_read_data((png_structp)png_ptr, png_ptr->unk_data, length);
+    png_calculate_crc((png_structp)png_ptr, png_ptr->unk_data, length);
+
+    if (png_ptr->read_user_chunk_fn != 0)
+    {
+        int r = png_ptr->read_user_chunk_fn(png_ptr, png_ptr->unk_name);
+        if (r < 0)
+            png_chunk_error(png_ptr, "error in user chunk");
+        if (r == 0)
+        {
+            if (!(png_ptr->chunk_name[0] & 0x20)
+                && png_handle_as_unknown(png_ptr, png_ptr->chunk_name) != PNG_HANDLE_CHUNK_ALWAYS)
+                png_chunk_error(png_ptr, "unknown critical chunk");
+            png_set_unknown_chunks(png_ptr, info_ptr, png_ptr->unk_name, 1);
+        }
+    }
+    else
+    {
+        png_set_unknown_chunks(png_ptr, info_ptr, png_ptr->unk_name, 1);
+    }
+
+    png_free((png_structp)png_ptr, png_ptr->unk_data);
+    png_ptr->unk_data = 0;
+    png_crc_finish((png_structp)png_ptr, skip);
+}
+
+static __forceinline void png_crc_read_i(PngStruct* png_ptr, png_byte* buf, png_size_t length)
+{
+    png_read_data((png_structp)png_ptr, buf, length);
+    png_calculate_crc((png_structp)png_ptr, buf, length);
+}
+
+// @ 0x008757c0
+__declspec(noinline) void png_read_finish_row(PngStruct* png_ptr)
+{
+    const int png_pass_inc[7]    = { 8, 8, 4, 4, 2, 2, 1 };
+    const int png_pass_start[7]  = { 0, 4, 0, 2, 0, 1, 0 };
+    const int png_pass_yinc[7]   = { 8, 8, 8, 4, 4, 2, 2 };
+    const int png_pass_ystart[7] = { 0, 0, 4, 0, 2, 0, 1 };
+
+    png_ptr->row_number++;
+    if (png_ptr->row_number < png_ptr->num_rows)
+        return;
+
+    if (png_ptr->interlaced)
+    {
+        unsigned char pass;
+        unsigned iwidth;
+
+        png_ptr->row_number = 0;
+        png_memset_check(png_ptr, png_ptr->prev_row, 0, png_ptr->rowbytes + 1);
+        do
+        {
+            png_ptr->pass++;
+            pass = png_ptr->pass;
+            if (pass >= 7)
+                break;
+            iwidth = (png_ptr->width - png_pass_start[pass] - 1 + png_pass_inc[pass])
+                     / png_pass_inc[pass];
+            png_ptr->iwidth = iwidth;
+            png_ptr->irowbytes = (png_ptr->pixel_depth >= 8
+                                      ? (png_ptr->pixel_depth >> 3) * iwidth
+                                      : (png_ptr->pixel_depth * iwidth + 7) >> 3) + 1;
+            if (png_ptr->transformations & PNG_INTERLACE)
+                break;
+            png_ptr->num_rows = (png_ptr->height - png_pass_ystart[pass] - 1 + png_pass_yinc[pass])
+                                / png_pass_yinc[pass];
+        } while (iwidth == 0);
+        if (pass < 7)
+            return;
+    }
+
+    if (!(png_ptr->flags & PNG_FLAG_ZLIB_FINISHED))
+    {
+        png_byte idat[4];
+        char extra;
+        unsigned ret;
+
+        idat[0] = 'I'; idat[1] = 'D'; idat[2] = 'A'; idat[3] = 'T';
+        png_ptr->znext_out = (png_byte*)&extra;
+        png_ptr->z_avail_out = 1;
+        do
+        {
+            if (png_ptr->z_avail_in == 0)
+            {
+                if (png_ptr->idat_size == 0)
+                {
+                    do
+                    {
+                        png_crc_finish((png_structp)png_ptr, 0);
+                        png_read_data((png_structp)png_ptr, idat, 4);
+                        unsigned n = (((((unsigned)idat[0] << 8) + idat[1]) << 8) + idat[2] << 8) + idat[3];
+                        if (n > 0x7fffffffU)
+                            png_error((png_structp)png_ptr, "PNG unsigned integer out of range.");
+                        png_ptr->idat_size = n;
+                        png_reset_crc((png_structp)png_ptr);
+                        png_crc_read_i(png_ptr, png_ptr->chunk_name, 4);
+                        if (*(png_uint_32*)png_ptr->chunk_name != *(png_uint_32*)idat)
+                            png_error((png_structp)png_ptr, "Not enough image data");
+                    } while (png_ptr->idat_size == 0);
+                }
+                png_ptr->z_avail_in = png_ptr->zbuf_size;
+                png_ptr->znext_in = png_ptr->zbuf;
+                if (png_ptr->idat_size < png_ptr->zbuf_size)
+                    png_ptr->z_avail_in = png_ptr->idat_size;
+                png_crc_read_i(png_ptr, png_ptr->zbuf, png_ptr->z_avail_in);
+                png_ptr->idat_size -= png_ptr->z_avail_in;
+            }
+
+            ret = (unsigned)inflate((z_streamp)((char*)png_ptr + 0x74), 1);
+            if (ret == 1)
+            {
+                if (!(png_ptr->z_avail_out != 0 && png_ptr->z_avail_in == 0
+                      && png_ptr->idat_size == 0))
+                    png_warning((png_structp)png_ptr, "Extra compressed data");
+                break;
+            }
+            if (ret != 0)
+            {
+                char* m = png_ptr->zmsg;
+                if (m == 0)
+                    m = "Decompression Error";
+                png_error((png_structp)png_ptr, m);
+            }
+            if (png_ptr->z_avail_out == 0)
+            {
+                png_warning((png_structp)png_ptr, "Extra compressed data.");
+                break;
+            }
+        } while (1);
+
+        png_ptr->mode |= PNG_AFTER_IDAT;
+        png_ptr->flags |= PNG_FLAG_ZLIB_FINISHED;
+        png_ptr->z_avail_out = 0;
+    }
+
+    if (png_ptr->idat_size != 0 || png_ptr->z_avail_in != 0)
+        png_warning((png_structp)png_ptr, "Extra compression data");
+
+    inflateReset((z_streamp)((char*)png_ptr + 0x74));
+    png_ptr->mode |= PNG_AFTER_IDAT;
+}
+// ---- items of slice s008752b0 end

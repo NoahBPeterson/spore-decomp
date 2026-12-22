@@ -3,7 +3,10 @@
 ../src/game/SPEditors/_at_00600000.cpp  ?FindSporeDisc@@YA_NPADPBD@Z  00606590  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?CheckSporeDisc@@YAHPBD@Z  00606610  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?GetResourceAs30bdee3@@YAPAXABUResourceKey@@@Z  00606640  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00600000.cpp  ??1ConstraintNode@FunctionalMatch@SP@@QAE@XZ  006066f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00600000.cpp  ??$uninitialized_relocate_commit@UConstraintNode@FunctionalMatch@SP@@@eastl@@YAPAUConstraintNode@FunctionalMatch@SP@@PAU123@00@Z  00606730  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?GetArchiveFolder@@YA_NAAUWStr@@@Z  00606790  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00600000.cpp  ??0ConstraintNode@FunctionalMatch@SP@@QAE@ABU012@@Z  00606880  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ??0cEncryptedStream@Pollen@SP@@QAE@PAVIStream_s0060_9790@IO@EA@@@Z  00609790  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?Init@cEncryptedStream@Pollen@SP@@UAE_NPBE@Z  006097f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?GetAccessFlags@cEncryptedStream@Pollen@SP@@UBEHXZ  00609910  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
@@ -18,7 +21,6 @@
 ../src/game/SPEditors/_at_00600000.cpp  ?Flush@cEncryptedStream@Pollen@SP@@UAE_NXZ  00609b80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?Write@cEncryptedStream@Pollen@SP@@UAE_NPBXI@Z  00609ba0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ??_GcEncryptedStream@Pollen@SP@@UAEPAXI@Z  00609c70  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
-../src/game/SPEditors/_at_00600000.cpp  ??1AutoFutex@Thread@EA@@QAE@XZ  00609e40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?Init@cDBCheckDialog@UI@@QAE_NXZ  0060b050  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?Init@DBCheck@UI@@UAE_NXZ  0060b110  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00600000.cpp  ?Close@cDBCheckDialog@UI@@QAE_NPAX@Z  0060b180  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -1312,6 +1312,19 @@ int EAMain(CommandLine* cmdLine) throw()
     return exitCode;
 }
 
+// @ 0x00f48a20
+int __stdcall WinMainThunk(void* hInstance, void* hPrevInstance, const char* lpCmdLine, int nCmdShow)
+{
+    CommandLine cmdLine(lpCmdLine);
+    return EAMain(&cmdLine);
+}
+
+unsigned int FNV1_String8(const char* s, unsigned int seed, int caseMode);   // 0x00932e80
+extern unsigned int g_16c9f50;                                               // 0x016c9f50
+
+// @ 0x01391690
+void FUN_01391690() { g_16c9f50 = FNV1_String8("Planet", 0x811c9dc5, 1); }
+
 // globals this file uses, with the values the game starts with
 CommandLine* gCommandLine = 0;  // 0x015fd920
 extern "C" char gUnk148d7c8 = -106;  // 0x0148d7c8

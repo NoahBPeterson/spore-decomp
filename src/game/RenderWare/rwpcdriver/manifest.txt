@@ -1,0 +1,19 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwpcdriver.cpp  ?GetZero@@YG_KH@Z  00a20690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/RenderWare/rwpcdriver.cpp  ?FUN_011eba60@@YGKPAUFileStream_s011eaf70@@PAXKII@Z  011eba60  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?FUN_011ebaa0@@YGKPAUFileStream_s011eaf70@@PBXKII@Z  011ebaa0  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?FUN_011ebae0@@YG_KPAUFileStream_s011eaf70@@_KKII@Z  011ebae0  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?FUN_011ebb70@@YG_KPAI@Z  011ebb70  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?FUN_011ebb90@@YGDPAUFileStream_s011eaf70@@JI@Z  011ebb90  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?rw_fs_DeleteFile@@YG_NPBD@Z  011ebbf0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?rw_fs_MoveFile@@YG_NPBD0@Z  011ebc10  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?FUN_011ebc30@@YGDPAPAXPAUFileFindData@@@Z  011ebc30  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?rw_fs_CreateDirectory@@YG_NPBD@Z  011ebcf0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?rw_fs_RemoveDirectory@@YG_NPBD@Z  011ebd10  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?FUN_011ebd30@@YAHXZ  011ebd30  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?FUN_011ebd80@@YGXPAPAX@Z  011ebd80  /O2 /MD /Gy /EHsc /TP /vc71
+../src/game/RenderWare/rwpcdriver.cpp  ?FUN_011ebdc0@@YGDPAPAX@Z  011ebdc0  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?Open@PCFileDeviceDriver@@QAEPAUStreamImpl@@PBDII@Z  011ebe10  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?f_011ebf70@@YGPAUFindHandle@@PBDPAI@Z  011ebf70  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwpcdriver.cpp  ?f_011ec070@@YG_KHHHHHH@Z  011ec070
+../src/game/RenderWare/rwpcdriver.cpp  ?f_011ec080@@YG_KH@Z  011ec080

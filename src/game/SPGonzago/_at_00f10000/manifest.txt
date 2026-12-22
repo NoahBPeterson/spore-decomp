@@ -70,3 +70,23 @@
 ../src/game/SPGonzago/_at_00f10000.cpp  ?AssignFromList@Int64ListVector@@QAEXUListIterator@@0H@Z  00f16280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f11f90@cCreatureModeInputStrategy@@QAEXXZ  00f11f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  ?emplace_back@GoalVec@@QAEXXZ  00f1ec50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?Init@CreatureHud@s00f0f8f0@@QAEX_N@Z  00f10030  /O2 /MD /Gy /GS- /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f11ac0@cCreatureModeInputStrategy@@QAEXH@Z  00f11ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f11b10@cCreatureModeInputStrategy@@QAE_NII@Z  00f11b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f11b40@@YGXI@Z  00f11b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f122d0@@YGPBDH@Z  00f122d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  _FUN_00f14060  00f14060  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  _FUN_00f14090  00f14090  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?EachChild@cScenarioPlayProgressBar_s00f1_9660@@QAEPAUChild_s00f1_9660@@IPAI@Z  00f19660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?FUN_00f196f0@@YAXPAUCreature_s00f1_96f0@@@Z  00f196f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?Setup@cScenarioPlayProgressBar_s00f1_9940@@QAEXPAUProgressEntry_s00f1_9940@@UVec3_s00f1_9940@@M1M@Z  00f19940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?Remove@cScenarioPlayProgressBar_s00f1_9ac0@@QAEXPAUProgressEntry_s00f1_9ac0@@PAUMover_s00f1_9ac0@@@Z  00f19ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  _FUN_00f19e00  00f19e00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  _FUN_00f1aa10@8  00f1aa10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?FormatTime@PB@@QAEXPAUWStr@@@Z  00f1dc50  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?Assign@ElemVector@@QAEXPAUElem16@@0H@Z  00f1dcc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?Handle@PB@@QAE_NH@Z  00f1dd90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  @FUN_00f1de30@12  00f1de30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?Destroy@PBEl@@QAEXXZ  00f1dec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?FreeEntries@@YAPAUPBEl@@PAU1@00@Z  00f1df10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?MoveRangeBack@@YAPAUGoal@@PAU1@00@Z  00f1e9f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

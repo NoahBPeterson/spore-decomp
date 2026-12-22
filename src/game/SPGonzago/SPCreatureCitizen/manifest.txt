@@ -65,3 +65,9 @@
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ??0ACCircle_c278e0@@QAE@ABU0@@Z  00c278e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?SetSpecializedTool@cCreatureCitizen_s00c2_78e0@@QAEXH@Z  00c279a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?GetToolEffect@cSPCreatureCitizen@@QAEHI@Z  00c235e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00da7d90@@YA_NPAUCreature@@HHHHPAUIdleBlock@@@Z  00da7d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00da7e70@@YA_NPAUCreature@@HHHHPAUS19@@@Z  00da7e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00da7ef0@@YAXPAUCreature@@@Z  00da7ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00da7f10@@YAXPAUCreature@@@Z  00da7f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00da7f40@@YAXPAUCreature@@@Z  00da7f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00da7fa0@@YA_NPAUCreature@@@Z  00da7fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

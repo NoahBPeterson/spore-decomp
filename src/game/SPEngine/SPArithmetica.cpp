@@ -629,6 +629,28 @@ void __stdcall ArithReadWrapper(void* mgr, void* reader, int, int)
   ArithReadThing(reader, r);
 }
 
+// @ 0x007f2a10
+void Vec4::push_back(const float& v) {
+  float* p = e;
+  if (p < c) {
+    e = p + 1;
+    if (p) *p = v;
+  } else {
+    SlowPush(p, &v);
+  }
+}
+
+// @ 0x007f2a40
+void VecU::push_back(const uint32_t& v) {
+  uint32_t* p = e;
+  if (p < c) {
+    e = p + 1;
+    if (p) *p = v;
+  } else {
+    SlowPush(p, &v);
+  }
+}
+
 // @ 0x007f2a70
 uint32_t VMContext::Execute(const ArithCodeVec* code, float* mem, int start, int end)
 {

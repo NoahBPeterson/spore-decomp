@@ -357,7 +357,6 @@ class cSPVerbTrayCollection_s0060_5870 : public EA::COM::IUnknown32_s0060_5870, 
   bool mIgnoreKeyPress;                   // +0x50
 };
 }
-template struct eastl::pair_s0060_5870<const WindowRef, SP::cSPVerbTrayCollection_s0060_5870::TrayVector>;
 template void SP::cSPVerbTrayCollection_s0060_5870::TrayMap::DoNukeSubtree(SP::cSPVerbTrayCollection_s0060_5870::TrayMap::node_type*);
 template SP::cSPVerbTrayCollection_s0060_5870::TrayVector& SP::cSPVerbTrayCollection_s0060_5870::TrayMap::operator[](const WindowRef&);
 namespace SP {
@@ -525,6 +524,10 @@ void SP::cSPVerbTrayCollection_s0060_5870::Init(IWindow_s0060_5870* parent, Reso
   InitTrays(propList, trayKeys, trayCount);
   Layout();
 }
+
+// @ 0x00605a60
+template struct eastl::pair_s0060_5870<const WindowRef, SP::cSPVerbTrayCollection_s0060_5870::TrayVector>;
+// @ 0x00605ac0  (pair(const T1&, const T2&) ctor, emitted by the instantiation above)
 
 // @ 0x00605b20
 template <typename Key, typename T> void eastl::map_s0060_5870<Key, T>::DoNukeSubtree(node_type* pNode)

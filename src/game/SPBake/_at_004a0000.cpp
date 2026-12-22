@@ -649,54 +649,6 @@ M36* CopyM36Range(M36* first, M36* last, M36* dst)
     return result;
 }
 
-// @ 0x004ab320
-void* DequeBase::AllocNode()
-{
-    return EASTL_Allocate((char*)this + 0x28, 0x100, 4, 0);
-}
-
-// @ 0x004ab350
-void DequeBase::DequeAlloc(unsigned int n)
-{
-    const unsigned int nNewPtrArraySize = (n >> 6) + 1;
-    const unsigned int kMinPtrArraySize_ = 8;
-
-    mapSize = max_alt(kMinPtrArraySize_, (nNewPtrArraySize + 2));
-    map = DoAllocatePtrArray((int)mapSize);
-
-    uint32_t** const pPtrArrayBegin = (uint32_t**)((char*)map + ((mapSize - nNewPtrArraySize) >> 1) * 4);
-    uint32_t** const pPtrArrayEnd = pPtrArrayBegin + nNewPtrArraySize;
-    uint32_t** pPtrArrayCurrent = pPtrArrayBegin;
-
-    while (pPtrArrayCurrent < pPtrArrayEnd)
-        *pPtrArrayCurrent++ = (uint32_t*)AllocNode();
-
-    begin_.SetSubarray((void**)pPtrArrayBegin);
-    begin_.cur = begin_.first;
-    end_.SetSubarray((void**)(pPtrArrayEnd - 1));
-    end_.cur = end_.first + (n % 0x40) * 4;
-}
-
-// @ 0x004ab450
-extern "C" uint32_t** FillU32(uint32_t** out, uint32_t* param_dst, uint32_t param_count, uint32_t* param_src) throw(...)
-{
-    uint32_t z = param_count;
-    uint32_t* n = param_dst;
-    uint32_t v = *param_src;
-    for (; z-- > 0; ++n)
-        *n = v;
-    *out = n;
-    return out;
-}
-
-// @ 0x004ab4a0
-void CopyItemsWrapper(Item* a, Item* b, Item* c)
-{
-    bool local = false;
-    uint32_t unused[3];  // Reserve the original /Od frame slots.
-    CopyItems(a, b, c);
-}
-
 inline Big34* CopyBig34Impl(Big34* first, Big34* last, Big34* dest)
 {
     for (; first != last; ++first, ++dest)
@@ -719,33 +671,7 @@ Item* CopyItems(Item* begin, Item* end, Item* out)
     return out;
 }
 
-// @ 0x004ab690
 namespace SP {
-cSPEditorModel_s004a_b690::cSPEditorModel_s004a_b690()
-: mbAllBlocksLoaded(false),
-      mUseDynamics(false),
-      mBounds(0.0f),
-      mFeetBounds(0.0f),
-      mMinHeight(-2.0f),
-      mMaxHeight(2.0f),
-      mMinimumLeglessCreatureHeight(0.0f),
-      mShowHiddenHandles(false),
-      mShowBoneLengthHandles(false),
-      mUseBoundsForDelete(true),
-      mUsingSymmetry(false),
-      mSkinNeedsUpdating(false),
-      mChanged(false),
-      mModelTranslationOptions(0),
-      mModelType(0)
-{
-    mName.clear();
-    mDescription.clear();
-    for (int i = 0; i < 3; ++i) {
-        mSkinColors[i] = gDefaultSkinColor;
-        mSkinEffects[i] = 0;
-        mSkinEffectSeeds[i] = 0x4d2;
-    }
-}
 }  // namespace SP
 
 // ---- items of slice s004aba00 begin (frame shaping for the /Od lifted teardown)
@@ -764,43 +690,10 @@ struct Fr1_s004aba00 {
 #pragma pack(pop)
 // ---- items of slice s004aba00 end
 
-// @ 0x004aba00
 namespace SP {
-void cSPEditorModel_s004a_b690::ModelTeardown()
-{
-    Fr0_s004aba00 fb;
-    Fr1_s004aba00 fa;
-    *(int*)(char*)(int)this = (int)&g_vtbl_model_a;
-    *(int*)((char*)(int)this + 4) = (int)&g_vtbl_model_b;
-    ((SP::cSPEditorModel*)this)->Clear();
-    fb.v_l24 = (int)this + 200;
-    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
-    for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 24) {
-    }
-    FUN_004fd940((void*)fb.v_l24);
-    WString_FreeBuffer((char*)this + 124);
-    WString_FreeBuffer((char*)this + 108);
-    WString_FreeBuffer((char*)this + 92);
-    fb.v_l76 = (int)this + 48;
-    if ((int)*(int*)(char*)fb.v_l76 != 0) {
-        ((EA::RefCountTemplate<int>*)(int)*(int*)(char*)fb.v_l76)->Release();
-    }
-    FUN_004453eb0_vector_dtor((void*)((int)this + 24));
-    *(int*)((char*)(int)this + 4) = (int)&g_vtbl_ability;
-    return;
-}
 }  // namespace SP
 
-// @ 0x004ac610
 namespace SP {
-cSPEditorBlock_s004a_c610* cSPEditorModel_s004a_c610::GetRootSpine()
-{
-    for (int tmp = 0, t14 = mBlockList.size(); tmp < t14; tmp++) {
-        if (mBlockList[tmp]->mFlags.test(7) && !mBlockList[tmp]->GetParent())
-            return mBlockList[tmp];
-    }
-    return 0;
-}
 }  // namespace SP
 
 // @ 0x004ac710
@@ -864,117 +757,28 @@ bool cSPEditorModel_s004a_c610::DeleteBlock(cSPEditorBlock_s004a_c610* block, bo
 }
 }  // namespace SP
 
-// @ 0x004acd20
 namespace SP {
-void cSPEditorModel_s004a_c610::GetStats(int* cost, int* complexity, int* count, float* weight, int* parts)
-{
-    int len = 0;
-    int t24 = 0;
-    int offset = 0;
-    float where = 0.0f;
-    int p24 = 0;
-    for (int t14 = 0, tmp = mBlockList.size(); t14 < tmp; t14++) {
-        cSPEditorBlock_s004a_c610* item = mBlockList[t14];
-        int t26 = item->mCost;
-        int nCount = item->mComplexity;
-        int p15;
-        if (item->GetPartType() != 2) p15 = 1; else p15 = 0;
-        int hi = 1;
-        float t22 = item->mWeight;
-        if (CountsForStats() && !item->mFlags.test(7) && !item->mFlags.test(0x39) &&
-            item->mFlags.test(0xf) && item->GetUIState() == 0) {
-            t26 *= 2;
-            nCount *= 2;
-            p15 *= 2;
-            t22 *= 2.0f;
-            hi *= 2;
-        }
-        len += t26;
-        t24 += nCount;
-        offset += p15;
-        where += t22;
-        p24 += hi;
-    }
-    if (cost) *cost = len;
-    if (complexity) *complexity = t24;
-    if (count) *count = offset;
-    if (weight) *weight = where;
-    if (parts) *parts = p24;
-}
 }  // namespace SP
 
-// @ 0x004acfd0
 namespace SP {
-bool cSPEditorModel_s004a_c610::IsAnyBlockAnimating()
-{
-    for (int i = 0, n = mBlockList.size(); i < n; i++) {
-        if (mBlockList[i]->HasAnimation() && mBlockList[i]->IsAnimating(true))
-            return true;
-    }
-    return false;
-}
 }  // namespace SP
 
-// @ 0x004ad070
 namespace SP {
-bool cSPEditorModel_s004a_c610::IsAnyBlockPlaying()
-{
-    for (int i = 0, n = mBlockList.size(); i < n; i++) {
-        if (mBlockList[i]->HasAnimation() && mBlockList[i]->IsPlaying())
-            return true;
-    }
-    return false;
-}
 }  // namespace SP
 
-// @ 0x004ad110
 namespace SP {
-void cSPEditorModel::StopAnimations()
-{
-    for (int i = 0, n = mBlockList.size(); i < n; i++) {
-        if (mBlockList[i]->IsPlaying())
-            mBlockList[i]->StopAnimation();
-    }
-}
 }  // namespace SP
 
-// @ 0x004ad1a0
 namespace SP {
-void cSPEditorModel_s004a_c610::ResetAnimations()
-{
-    for (int i = 0, n = mBlockList.size(); i < n; i++)
-        mBlockList[i]->ResetAnimation(true);
-}
 }  // namespace SP
 
-// @ 0x004ad210
 namespace SP {
-void cSPEditorModel_s004a_c610::SetModelFlags(int flags)
-{
-    for (int i = 0, n = mBlockList.size(); i < n; i++)
-        mBlockList[i]->SetModelFlags(flags);
-}
 }  // namespace SP
 
-// @ 0x004ad280
 namespace SP {
-void cSPEditorModel::ClearBlocks()
-{
-    SetName(kDefaultName);
-    SetDescription(kDefaultName);
-    for (int i = 0, n = mBlockList.size(); i < n; i++)
-        mBlockList[i]->OnDeleted();
-    ClearVector(mBlockList);
-}
 }  // namespace SP
 
-// @ 0x004ad330
 namespace SP {
-void cSPEditorModel::Clear()
-{
-    ClearBlocks();
-    if (mPhysicsWorld) mPhysicsWorld->RemoveModel(this);
-}
 }  // namespace SP
 
 // @ 0x004ad550
@@ -1079,3 +883,154 @@ void cSPEditorModel::SetSkinColor(unsigned int i, cSPColorRGB color)
     mSkinColors[i] = color;
 }
 }  // namespace SP
+
+// @ 0x004ae040
+namespace SP {
+void cSPEditorModel_s004a_d550::ClearHighlights()
+{
+    for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
+        cSPEditorBlock_s004a_d550* block = GetBlock(tmp);
+        block->ClearHighlight();
+    }
+}
+}  // namespace SP
+
+// @ 0x004ae090
+namespace SP {
+void cSPEditorModel_s004a_d550::SetHighlights(int state)
+{
+    for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
+        cSPEditorBlock_s004a_d550* block = GetBlock(tmp);
+        block->SetHighlight(state, 0);
+    }
+}
+}  // namespace SP
+
+// @ 0x004ae0f0
+namespace SP {
+bool cSPEditorModel_s004a_d550::SnapBlocks()
+{
+    bool result = true;
+    for (int tmp = 0, t14 = GetBlockCount(); tmp < t14; tmp++) {
+        cSPEditorBlock_s004a_d550* block = GetBlock(tmp);
+        if (block->mParentBlock && !block->mFlags.test(7) && !block->mFlags.test(0x1f)) {
+            bool snapped = block->Snap(block->GetSnapPosition(true), block->GetSnapNormal(true));
+            result = result && snapped;
+        }
+    }
+    return result;
+}
+}  // namespace SP
+
+// @ 0x004ae260
+namespace SP {
+bool cSPEditorModel_s004a_d550::LoadBlocks(void* source, cSPEditorPhysicsWorld_s004a_d550* world, bool a, bool b)
+{
+    mbAllBlocksLoaded = true;
+    mPhysicsWorld = world;
+    int group = 0;
+    if (world) group = world->GetGroup();
+    for (int i = 0, n = mBlockList.size(); i < n; i++)
+        mbAllBlocksLoaded = mBlockList[i]->Load(source, group, mBounds, a, b) && mbAllBlocksLoaded;
+    if (mPhysicsWorld) mPhysicsWorld->AttachModel(this);
+    return true;
+}
+}  // namespace SP
+
+// ---- items of slice s004af210 begin (vector helpers) ----
+struct Block194_s004a_fbf0 { uint32_t d[0x76]; };
+struct VecBase_s004a_fbf0 {
+    char* mpBegin;      // +0x0
+    char* mpEnd;        // +0x4
+    char* mpCapacity;   // +0x8
+    char* mpAllocName;  // +0xc
+
+    void Resize4(unsigned int n);     // 0x4afbf0
+    void Resize4F(unsigned int n);    // 0x4afc80
+    void Resize24(unsigned int n);    // 0x4aff80
+    void Resize1d8(unsigned int n);   // 0x4afd00
+    void Reserve194(unsigned int n);  // 0x4afdd0
+    Block194_s004a_fbf0* Erase194(Block194_s004a_fbf0* dst, Block194_s004a_fbf0* end);  // 0x4b0340
+    void* Init8();                    // 0x4b0040
+
+    // out-of-line vector primitives: thiscall, ecx is the vector base, the callee pops the stack args
+    void FUN_00454280(char* first, char* last);            // 0x454280
+    void FUN_004b0590(char* end, int n, void** out);       // 0x4b0590
+    void FUN_004b0a10(char* end, int n, void** out);       // 0x4b0a10
+    void FUN_004b1800(char* end, int n, void* elem);       // 0x4b1800
+    void FUN_004b11f0(char* end, int n, void* elem);       // 0x4b11f0
+    void FUN_004b0490(char* first, char* last);            // 0x4b0490
+    char* FUN_004769b0(char* first, char* last);           // 0x4769b0
+    void FUN_004b0180(void* local);                        // 0x4b0180
+};
+extern "C" const float g_1485378;  // 0.0f @ 0x01485378
+// ---- items of slice s004af210 end
+
+// @ 0x004afbf0
+void VecBase_s004a_fbf0::Resize4(unsigned int n)
+{
+    unsigned int count = (unsigned int)((mpEnd - mpBegin) >> 2);
+    if (count < n) {
+        void* local = 0;
+        FUN_004b0590(mpEnd, (int)(n - count), &local);
+        if (local != 0) {
+            (*(void(__thiscall*)(void*))(*(uint32_t*)local + 8))(local);
+        }
+    }
+    else {
+        FUN_00454280(mpBegin + n * 4, mpEnd);
+    }
+}
+
+// @ 0x004afc80
+void VecBase_s004a_fbf0::Resize4F(unsigned int n)
+{
+    unsigned int count = (unsigned int)((mpEnd - mpBegin) >> 2);
+    if (count < n) {
+        float local = g_1485378;
+        FUN_004b0a10(mpEnd, (int)(n - count), (void**)&local);
+    }
+    else {
+        FUN_004769b0(mpBegin + n * 4, mpEnd);
+    }
+}
+
+// ---- items of slice s004afdd0 begin (lifted, byte-exact) ----
+extern "C" int __cdecl FUN_0042dee0(...);  // 0x0042dee0
+struct C_004afd00 { void FUN_004afd00(unsigned int); };  // 0x004afd00
+struct C_004b00a0 { void FUN_004b00a0(unsigned int); };  // 0x004b00a0
+struct C_004b0140 { int FUN_004b0140(); };  // 0x004b0140
+struct C_004b0180 { void FUN_004b0180(unsigned int); };  // 0x004b0180
+extern "C" void __cdecl FUN_004b03f0(...);  // 0x004b03f0
+extern "C" void __cdecl FUN_00f47380(...);  // 0x00f47380
+#pragma pack(push, 1)
+struct Fr0_004afdd0 {
+    int v_l652;
+    int v_l648;
+    int v_l644;
+    int dead0[152];
+    int v_l32;
+    int v_l28;
+    int v_l24[5];
+};
+#pragma pack(pop)
+
+struct D_004afdd0 { void FUN_004afdd0(int a4); };
+// ---- items of slice s004afdd0 end
+
+// ---- items of slice s004aff80 begin (lifted, byte-exact) ----
+struct C_00409c00 { void FUN_00409c00(); };
+struct C_004b0490 { int FUN_004b0490(unsigned int, unsigned int); };
+struct C_004b1800 { int FUN_004b1800(unsigned int, unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004aff80 {
+    int dead0[6];
+    int v_l84;
+    int v_l80;
+    int dead1[12];
+    int v_l28[6];
+};
+#pragma pack(pop)
+
+struct D_004aff80 { void FUN_004aff80(int a4); };
+// ---- items of slice s004aff80 end

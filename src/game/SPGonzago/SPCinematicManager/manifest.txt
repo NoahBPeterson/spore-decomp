@@ -11,8 +11,11 @@
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?WSearch@@YAPAGPAG000@Z  004297f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?SetCapacity@WString_s0042_f160@@QAEXI@Z  0042f360  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?SprintfCore@Str@@QAEPAU1@PBDPAX@Z  0045de10  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?BuildMatrix@@YA?AURowMatrix_s0045eac0@@ABU1@PAX@Z  0045eac0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?Determinant@fpu@math@rw@@YAMABV?$Matrix44Template_s0045_df90@M$0A@@123@@Z  0045ec30  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  _FUN_0045edf0  0045edf0  /Od /Ob1 /MD /Gy /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?FUN_0045efa0@D_0045efa0@@QAEHHH@Z  0045efa0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?erase@StrBuf_s0045edf0@@QAEPADPAD0@Z  0045f080  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?FUN_0045f430@D_0045f430@@QAEHHH@Z  0045f430  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?LoadFromBinary@cSPEditorModel_s004ae3b0@@QAE_NPAX@Z  004ae3b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?SetKey@DirtyState@@QAEXABUDirtyStateKey@@@Z  00571d40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -47,3 +50,25 @@
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?AssignComposition@IMEServerWin32_s00849f70@@QAE_NPB_WH@Z  0084aab0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?DoDestroyValues@WStringVector_s00849f70@@QAEXPAUWString_s00849f70@@0@Z  0084aad0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?FillWStrings@@YAXPAUWString_s00849f70@@0PBU1@@Z  0084ab10  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?rfind@WStr_s0041dfc0@@QAEH_WI@Z  0041dfc0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?Unlink@FreeList@@QAEXH@Z  0045bc20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?FUN_0045c0f0@D_0045c0f0@@QAEXXZ  0045c0f0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?Write@cColladaExporter@@QAE_NH@Z  0045c350  /Od /Ob1 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  _FUN_0045cd90  0045cd90  /Od /Ob1 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?FormatDate@@YAXPADPAUDateTime_s0045c350@@@Z  0045ce20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?WriteVec3Array@@YAXHPBDPBMI@Z  0045ce80  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?WriteVec2Array@@YAXHPBDPBMI@Z  0045cf40  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?Identity@ByteFixedBuf@@QAEPAU1@H@Z  00429360  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?Assign@Record_s0042_9370@@QAEAAU1@ABU1@@Z  00429370  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?DeletingDtor@ByteFixedBuf@@QAEPAU1@I@Z  00429410  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ??1Holder_s0042_9480@@QAE@XZ  00429480  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?AllocCopy@Vec2Base_s0042dee0@mig_s0042dee0@@QAEPAIIPAI0@Z  0042e350  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?AllocCopy@Vec16Base_s0042dee0@mig_s0042dee0@@QAEPAUElem16_s0042dee0@2@IPAU32@0@Z  0042e3b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?UninitializedCopy16@mig_s0042dee0@@YAPAUElem16_s0042dee0@1@PAU21@00@Z  0042e410  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?AllocCopy@Vec56Base_s0042dee0@mig_s0042dee0@@QAEPAUElem56_s0042dee0@2@IPAU32@0@Z  0042e4b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?UninitializedCopy56@mig_s0042dee0@@YAPAUElem56_s0042dee0@1@PAU21@00@Z  0042e510  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?AllocCopyB@Vec4Base_s0042dee0@mig_s0042dee0@@QAEPAIIPAI0@Z  0042e5b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?UninitializedFillN56@mig_s0042dee0@@YAXU?$It_s0042dee0@UElem56_s0042dee0@mig_s0042dee0@@@1@IPBUElem56_s0042dee0@1@UTag_s0042dee0@1@@Z  0042e680  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?CopyBackwardCounted@mig_s0042dee0@@YAPAUCountedRef_s0042dee0@1@PAU21@00@Z  0042e6e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?CopyBackwardThreaded@mig_s0042dee0@@YAPAUThreadedRef_s0042dee0@1@PAU21@00@Z  0042e760  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?UninitializedFillNThreaded@mig_s0042dee0@@YAXU?$It_s0042dee0@UThreadedRef_s0042dee0@mig_s0042dee0@@@1@IPBUThreadedRef_s0042dee0@1@UTag_s0042dee0@1@@Z  0042e7e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

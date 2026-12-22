@@ -16,5 +16,6 @@
 ../src/game/SPEditors/SPEditorPaletteItemUI.cpp  ?OnRollover@cSPPaletteItemRollover_s005c_6340@SP@@UAEXXZ  005c70d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteItemUI.cpp  ?DoMessage@cSPPaletteItemRollover_s005c_6340@SP@@UAE_NPAVIWindow_s005c_6340@UTFWin@EA@@ABUMessage_s005c_6340@45@@Z  005c7260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteItemUI.cpp  ?Shutdown@cSPPaletteItemRollover_s005c_6340@SP@@QAEXXZ  005c7320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteItemUI.cpp  ??_GcSPPaletteItemUI_s005c_6340@SP@@UAEPAXI@Z  005c7370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteItemUI.cpp  ?Trigger@cSPPaletteItemUI_s005c_6340@SP@@QAEXXZ  005c73d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteItemUI.cpp  ??0cSPPaletteItemUISelectable_s005c_6340@SP@@QAE@XZ  005c74a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

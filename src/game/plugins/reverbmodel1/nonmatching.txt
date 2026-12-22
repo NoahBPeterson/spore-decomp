@@ -1,3 +1,4 @@
 # va  diff-bytes  reason
 011399e0  592 complete ReverbModel1 EQ-table configure; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (276 valid, 94.8% coverage; replay first difference None after return-value fix)
 0113a5c0 250 schedule: built by the default compiler with SSE and fast floating point, not the older one; with the plug-in as a class the size and the filter loops match; retail loads two float constants and zero at another point than ours (8 lines left). Earlier note: complete ReverbModel1::CreateInstance; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (181 valid, 97% coverage, no mismatch; original faults on ~half the random inputs)
+01139eb0 44 complete ReverbModel1 dtor; flags /vc71 /O2 /MD /Gy /TP /arch:SSE; difftest PASS (386 valid, 100% coverage)

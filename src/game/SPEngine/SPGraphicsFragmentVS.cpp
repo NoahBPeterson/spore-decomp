@@ -9,6 +9,7 @@ extern "C" char gEmptyStringWEnd[];   // 0x01667bad
 
 #include "game/types.h"
 #include "EA/Allocator/StackAllocator.h"
+#include "EA/IO/StreamAdapter.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -744,22 +745,95 @@ void Vec130::Resize(unsigned n)
     }
 }
 
-// 0x006ff100: not byte-exact; the byte-exact version is the lifted one in match/slices/s006ff100/s006ff100.cpp
+// unnamed retail callees used by the copy-assignment operator (address in the name)
+struct EString_s00454cb0 { void FUN_00454cb0(unsigned int, unsigned int); }; // 0x00454cb0: eastl string assign
+struct FragVec_s006fb9e0 { void FUN_006fb9e0(unsigned int); };               // 0x006fb9e0: fragment-vector assign
+
+// @ 0x006ff100
 cVertexFragmentInfo& cVertexFragmentInfo::operator=(const cVertexFragmentInfo& o)
 {
-    const cVertexFragmentInfo* s = &o;
-    f00 = s->f00;
-    if (&s->name != &name)
-        name.assign(s->name.begin, s->name.end);
-    if (&s->uni != &uni)
-        uni.assign(s->uni.begin, s->uni.end);
-    vec.CopyFrom((void*)&s->vec);
-    f38 = s->f38;
-    f3c = s->f3c;
-    b40 = s->b40;
-    b41 = s->b41;
-    b42 = s->b42;
+    char* src = (char*)&o;
+    char* dst = (char*)this;
+    *(int*)dst = *(int*)src;
+    char* sName = src + 4;
+    char* dName = dst + 4;
+    if (sName != dName) {
+        int e = *(int*)(sName + 4);
+        int b = *(int*)sName;
+        ((EString_s00454cb0*)dName)->FUN_00454cb0((unsigned int)b, (unsigned int)e);
+    }
+    char* sUni = src + 20;
+    char* dUni = dst + 20;
+    if (sUni != dUni) {
+        int e = *(int*)(sUni + 4);
+        int b = *(int*)sUni;
+        ((EString_s00454cb0*)dUni)->FUN_00454cb0((unsigned int)b, (unsigned int)e);
+    }
+    int sVec = (int)(src + 36);
+    ((FragVec_s006fb9e0*)(char*)(dst + 36))->FUN_006fb9e0((unsigned int)sVec);
+    int v = *(int*)(src + 56);
+    *(int*)(dst + 56) = v;
+    v = *(int*)(src + 60);
+    *(int*)(dst + 60) = v;
+    unsigned char c = *(unsigned char*)(src + 64);
+    *(unsigned char*)(dst + 64) = c;
+    c = *(unsigned char*)(src + 65);
+    *(unsigned char*)(dst + 65) = c;
+    c = *(unsigned char*)(src + 66);
+    *(unsigned char*)(dst + 66) = c;
     return *this;
+}
+
+// unnamed retail callees used by 0x006ff170 (shader blob size/serialization)
+extern "C" void __cdecl FUN_00777720(void* p, unsigned n, void* out) throw(...);  // 0x00777720
+extern "C" unsigned __cdecl FUN_00777740(void* p) throw(...);                     // 0x00777740
+
+// @ 0x006ff170
+void __cdecl FUN_006ff170(EA::IO::IStream* io)
+{
+    struct Out {
+        EA::IO::IStream* s;
+        int Put(unsigned short v) { return EA::IO::WriteUint16(s, &v, 1, 0); }
+        int Put(unsigned v) { return EA::IO::WriteUint32(s, &v, 1, 0); }
+        int Put(const unsigned* p, int n) { return EA::IO::WriteUint32(s, p, n, 0); }
+        int Write(const void* p, int n) { return EA::IO::StreamWrite(s, p, n); }
+    } out = { io };
+    out.Put(0u);
+    unsigned count = (unsigned)((gVsRecordsEnd - gVsRecordsBegin) / 0x130);
+    out.Put(count);
+    VecU8 buf;
+    buf.mpBegin = 0;
+    buf.mpEnd = 0;
+    buf.mpCap = 0;
+    if ((int)count > 0) {
+        unsigned off = 0;
+        unsigned n = count;
+        do {
+            VsRecord* r = (VsRecord*)(gVsRecordsBegin + off);
+            out.Write(r->mBlob, 0x20);
+            if (r->mpShader == 0) {
+                out.Put(0u);
+            } else {
+                unsigned sz = FUN_00777740(r->mpShader);
+                buf.resize(sz);
+                FUN_00777720(r->mpShader, (int)sz, buf.mpBegin);
+                out.Put(sz);
+                out.Write(buf.mpBegin, (int)sz);
+            }
+            out.Put((unsigned)r->mCount);
+            for (int i = 0; i < r->mCount; ++i) {
+                FragElem* e = r->mpElems[i];
+                out.Put(e->mField10);
+                out.Put(e->mField12);
+                out.Put(e->mField14);
+                out.Put(e->mField16);
+                out.Put(e->mField18);
+            }
+            out.Put(r->mRegIndices, r->mCount);
+            out.Put((unsigned)r->mShaderFlags);
+            off += 0x130;
+        } while (--n != 0);
+    }
 }
 
 // @ 0x006ff3f0

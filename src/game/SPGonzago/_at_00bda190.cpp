@@ -12,9 +12,6 @@ using SP::cSpatialObject;
 typedef SP::cCity::tCultureTargetInfo tCultureTargetInfo;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
-
-
-
 struct cPtrVec {
     void*    mpBegin;                                       // +0x00
     void*    mpEnd;                                         // +0x04
@@ -75,7 +72,6 @@ struct cSpatialVtbl {
     void*    (*pGetPlanetPosition)(void* pThis, void* pOut);   // +0x58
     void*    mpSlots5C[1];                                  // +0x5c
 };
-
 
 class cCombatant {
 public:
@@ -142,7 +138,6 @@ struct cHallTarget {
     float mRadius;                                          // +0x238
 };
 
-
 typedef char tCultureTargetInfoSizeCheck[(sizeof(tCultureTargetInfo) == 0x80) ? 1 : -1];
 
 const float    kSqrtEpsilon       = 1.0e-8f;                // 0x013ec4b8 (0x322bcc77)
@@ -158,19 +153,6 @@ const uint32_t kSerializerGroup   = (int)g_156e448;
 const uint32_t kCultureTargetInfoNote = 0x01a80d26;
 const uint32_t kCultureTargetCastType = 0x0137e8e0;
 const wchar_t  kCultureTargetInfoName[] = L"tCultureTargetInfo";   // 0x014684a4
-
-// @ 0x00bda6a0
-extern "C" bool ContainsInt(const cPtrVec* pVec, const int32_t* pValue) throw(...)
-{
-    const int32_t* pEnd = (const int32_t*)pVec->mpEnd;
-    const int32_t* pIter = (const int32_t*)pVec->mpBegin;
-    while (pIter != pEnd) {
-        if (*pIter == *pValue)
-            break;
-        ++pIter;
-    }
-    return pIter != pEnd;
-}
 
 void __stdcall DestroyRefPairs(cAutoRef12* pFirst, cAutoRef12* pLast);
 

@@ -70,8 +70,6 @@ public:
     bool Shutdown();
 };
 
-// @ 0x009440e0  
-
 typedef unsigned int   u32;
 typedef unsigned short u16;
 typedef unsigned char  u8;
@@ -351,11 +349,23 @@ public:
     HTTPClientCtor* ctor();
 };
 
-// @ 0x00944250  
-
-// @ 0x009442e0  
-
-// @ 0x00944380  
+struct String_00944250 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    static unsigned int max_alt(unsigned int a, unsigned int b) { return Max(a, b); }
+    static const unsigned int& Max(const unsigned int& a, const unsigned int& b) { return a < b ? b : a; }
+    static unsigned int GetNewCapacity(unsigned int capacity) { return capacity > 8 ? 2 * capacity : 8; }
+    void set_capacity(unsigned int n);   // 0x0061c280
+    void reserve(unsigned int n)
+    {
+        n = Max(n, (unsigned int)(mpEnd - mpBegin));
+        if (n + 1 > (unsigned int)(mpCapacity - mpBegin))
+            set_capacity(n + 1);
+    }
+    void push_back(char c);
+};
 
 struct FilterPtr_944450 {
     void* mpObject;
@@ -411,38 +421,27 @@ struct HTTPClientEx {
     bool AddCookie(CookieJob* pJob, char bKeep);       // 0x00944e10
 };
 
-// @ 0x00944660  
-
-// @ 0x00944850  
-
-// @ 0x009448c0  
-
-// @ 0x00944a10  UTFInternet::HTTPRequest::AddRequestParameterStr (thunk)
-bool UTFHTTPRequest::AddRequestParameterStr(const HeapString& name, const HeapString& value) {
-    const char* v = value.mpBegin;
-    const char* n = name.mpBegin;
-    return AddRequestParameter(n, v);
-}
-
-// @ 0x00944a30  
-
-// @ 0x00944ac0  EA::Internet::HTTPHeaders::RemoveHeaderEntry (ret 8)
-bool HTTPHeaders::RemoveHeaderEntry(int field, int nWhich) {
-    const char* name = (const char*)HeaderFieldToFieldString(field);
-    return RemoveHeaderEntryWorker(name, nWhich);
-}
-
-// @ 0x00944af0  
-
-// @ 0x00944bd0  
-
-// @ 0x00944cb0  
-
-// @ 0x00944d00  
-
-// @ 0x00944d50  
-
-// @ 0x00944db0  
+extern "C" char gEmptyString_00944660[];   // 0x01667bac
+struct ParamString_00944660 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mPad0c;
+    char* mpSelf;
+    char  mBuffer[0x200];
+    void push_back(char c);                            // 0x00944250
+    void append(const char* first, const char* last);  // 0x0060a150
+    void assign(const char* first, const char* last);  // 0x0060a2c0
+    void DeallocateSelf();                             // 0x00919a40
+};
+struct EncodedString_00944660 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    void reserve(u32 n);                        // 0x0047c600
+    void Dtor();                                       // 0x00530670
+};
 
 extern "C" void __cdecl FUN_0061e200(SsoString10* s, u32 pos, u32 n);   // erase
 extern "C" void __cdecl FUN_009421b0_1(void* p);                        // Pump

@@ -390,16 +390,111 @@ struct CommandMap : CommandMapTable {
     CmdRefObj_83cad0*& Lookup(const CommandMapKey& key);  // operator[]
 };
 
-// @ 0x0083cb70
-CmdRefObj_83cad0*& CommandMap::Lookup(const CommandMapKey& key)
-{
-    CommandMapIterator it = find(key);
-    if (it.mpNode != mpBucketArray[mnBucketCount])
-        return *(CmdRefObj_83cad0**)&it.mpNode->mSecond;
-    return *(CmdRefObj_83cad0**)&insert(*(const CommandMapKey*)&CommandMapValue(key, 0), CommandMapTag()).mpNode->mSecond;
-}
 
 void* HashmapCommandLookup(void* self, const void* key);  // 0x0083cb70 (CommandMap::Lookup above)
+
+// Declarations the functions below use (from s0083c900.cpp).
+namespace port_0083cb70 {
+struct FileChangeNotificationRef {
+    virtual ~FileChangeNotificationRef();
+    char         mNotificationData[0x23c];
+    volatile int mRefCount; // +0x240
+
+    int Release()
+    {
+        int count = --mRefCount;
+        if (count == 0) {
+            mRefCount = 1;
+            delete this;
+        }
+        return count;
+    }
+};
+}
+
+namespace port_0083cb70 {
+struct FileNotifyRefPtr {
+    FileChangeNotificationRef* p;
+    __forceinline ~FileNotifyRefPtr()
+    {
+        if (p) p->Release();
+    }
+};
+}
+
+namespace port_0083cb70 {
+struct FileNotifyKeyBuf {
+    int mBegin, mEnd, mCap;
+    __forceinline ~FileNotifyKeyBuf()
+    {
+        if ((mCap - mBegin) > 1 && mBegin)
+            operator delete[]((void*)mBegin);
+    }
+};
+}
+
+namespace port_0083cb70 {
+struct FileNotifyHashNode {
+    FileNotifyKeyBuf mKey;       // +0x00
+    int              mReserved;  // +0x0c
+    FileNotifyRefPtr mValue;     // +0x10
+    FileNotifyHashNode(const void* key, FileNotifyRefPtr* val);   // 0x0067ee60 thiscall, ret 8
+    __declspec(noinline) ~FileNotifyHashNode();
+};
+}
+
+namespace port_0083cb70 {
+struct FileNotifyIter_83ff30 {
+    int node;
+    int bucket;
+    FileNotifyIter_83ff30() {}
+    FileNotifyIter_83ff30(int n, int b) : node(n), bucket(b) {}
+};
+}
+
+namespace port_0083cb70 {
+struct FileNotifyPair_83ff30 {
+    FileNotifyIter_83ff30 first;
+    bool second;
+};
+}
+
+namespace port_0083cb70 {
+struct HashTag_83ff30 {};
+}
+
+namespace port_0083cb70 {
+struct HashmapFileNotifyThis_83ff30 {
+    int  mPad0;       // +0x00
+    int* mpBuckets;   // +0x04
+    int  mnBuckets;   // +0x08
+    FileNotifyIter_83ff30 FUN_007e2ea0(const void* key);                                   // 0x007e2ea0 thiscall, ret 8
+    __declspec(noalias) FileNotifyPair_83ff30 FUN_0083c900(const FileNotifyHashNode& value, HashTag_83ff30 tag);  // 0x0083c900 thiscall, ret 0xc
+    FileNotifyIter_83ff30 end() {
+        int* b = mpBuckets + mnBuckets;
+        return FileNotifyIter_83ff30(*b, (int)b);
+    }
+    FileNotifyPair_83ff30 insert(const FileNotifyHashNode& value) {
+        return FUN_0083c900(value, HashTag_83ff30());
+    }
+};
+}
+
+namespace port_0083cb70 {
+// @ 0x0083cb70
+int __fastcall HashmapFileNotifyLookup(int* self, int, int key)
+{
+    struct ZeroRef { FileChangeNotificationRef* p; ZeroRef() : p(0) {} ~ZeroRef() { _ReadWriteBarrier(); } };
+    HashmapFileNotifyThis_83ff30* m = (HashmapFileNotifyThis_83ff30*)self;
+    {
+        FileNotifyIter_83ff30 it = m->FUN_007e2ea0((const void*)key);
+        if (it.node != m->end().node)
+            return it.node + 0x10;
+    }
+    ZeroRef zero;
+    return m->insert(FileNotifyHashNode((const void*)key, (FileNotifyRefPtr*)&zero)).first.node + 0x10;
+}
+}
 
 // @ 0x0083cc30
 void HashmapSetCommand(void* self, const char* name, int* cmd)

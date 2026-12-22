@@ -462,9 +462,61 @@ typename hashtable_s005f_6df0<Value>::node_type* hashtable_s005f_6df0<Value>::Do
 }
 // ---- items of slice s005f6df0 end
 
+// Support for the hashtable<pair<Key,Key>> instantiations below (0x005f7be0, 0x005f7c90).
+// These stand-ins mirror the ones in the SPEditors placeholder TU: the allocator is an empty wrapper over the
+// same operator new[], and the Key member is named mGroup in the canonical header (same +0x08 slot as groupID
+// there), so the two instantiations compile to the same bytes they did in that TU.
+namespace eastl {
+template <typename K, typename V>
+struct pair_s005f_7be0 {
+  K first;
+  V second;
+  pair_s005f_7be0(const K& k, const V& v) : first(k), second(v) {}
+};
+
+template <typename Value>
+struct hash_node_s005f_7be0 {
+  Value mValue;
+  hash_node_s005f_7be0* mpNext;
+};
+
+template <typename Value>
+class hashtable_s005f_7be0 {
+ public:
+  typedef hash_node_s005f_7be0<Value> node_type;
+  typedef hashtable_iterator<Value, node_type> iterator;
+
+  uint32_t mHashCodeBase;          // +0x00
+  node_type** mpBucketArray;       // +0x04
+  uint32_t mnBucketCount;          // +0x08
+  uint32_t mnElementCount;         // +0x0c
+  float mRehashPolicy[3];          // +0x10
+  allocator_s005f_6df0 mAllocator; // +0x1c
+
+  static uint32_t hash_of(const Value& v) { return v.first.mGroup; }
+  node_type** DoAllocateBuckets(uint32_t n) {
+    node_type** const pBucketArray = (node_type**)mAllocator.allocate((n + 1) * sizeof(node_type*));
+    memset(pBucketArray, 0, n * sizeof(node_type*));
+    pBucketArray[n] = reinterpret_cast<node_type*>((uintptr_t)~0);
+    return pBucketArray;
+  }
+  void DoFreeBuckets(node_type** pBucketArray, uint32_t n) {
+    if (n > 1) mAllocator.deallocate(pBucketArray);
+  }
+  void DoFreeNode(node_type* pNode) { mAllocator.deallocate(pNode); }
+  void DoRehash(uint32_t nNewBucketCount);
+  node_type* DoAllocateNode(const Value& value);
+  iterator erase(iterator i);
+};
+
+typedef pair_s005f_7be0<EA::ResourceMan::Key, EA::ResourceMan::Key> KeyPair_s005f_6df0;
+typedef hash_node_s005f_7be0<KeyPair_s005f_6df0> KeyPairNode_s005f_7be0;
+typedef hashtable_s005f_7be0<KeyPair_s005f_6df0> KeyPairTable_s005f_7be0;
+}  // namespace eastl
+
 // @ 0x005f7be0
 namespace eastl {
-template <typename Value> void hashtable_s005f_6df0<Value>::DoRehash(uint32_t nNewBucketCount)
+template <typename Value> void hashtable_s005f_7be0<Value>::DoRehash(uint32_t nNewBucketCount)
 {
   node_type** const pBucketArray = DoAllocateBuckets(nNewBucketCount);
   for (uint32_t i = 0; i < mnBucketCount; ++i) {
@@ -479,6 +531,26 @@ template <typename Value> void hashtable_s005f_6df0<Value>::DoRehash(uint32_t nN
   DoFreeBuckets(mpBucketArray, mnBucketCount);
   mnBucketCount = nNewBucketCount;
   mpBucketArray = pBucketArray;
+}
+}  // namespace eastl
+
+// @ 0x005f7c90
+namespace eastl {
+template <typename Value>
+typename hashtable_s005f_7be0<Value>::node_type* hashtable_s005f_7be0<Value>::DoAllocateNode(const Value& value) {
+  node_type* const pNode = (node_type*)mAllocator.allocate(sizeof(node_type));
+  ::new (&pNode->mValue) Value(value);
+  pNode->mpNext = 0;
+  return pNode;
+}
+}  // namespace eastl
+
+// The two instantiations above have no other caller in this object; this keeps them emitted.
+namespace eastl {
+void ForceHashtableInstantiations_005f6df0() {
+  KeyPairTable_s005f_7be0 table;
+  table.DoRehash(1);
+  table.DoAllocateNode(*(const KeyPair_s005f_6df0*)0);
 }
 }  // namespace eastl
 
@@ -646,6 +718,124 @@ template <typename T> basic_string_s005f_7da0<T>& basic_string_s005f_7da0<T>::re
   return *this;
 }
 }  // namespace eastl
+
+// @ 0x005f8690  pair<string16,Key>::pair(const string16&, const Key&) -- emitted by this instantiation
+namespace eastl {
+template struct pair_s005f_7da0<WideStr16, Key_s005f_7da0>;
+}
+
+// @ 0x005f8700  pair<Key,string16>::pair(const Key&, const string16&) -- emitted by this instantiation
+namespace eastl {
+template struct pair_s005f_7da0<Key_s005f_7da0, WideStr16>;
+}
+
+// ---- deque support for 0x005f8840 (local stand-ins; header classes are not redefined)
+namespace EA {
+namespace Allocator {
+class ICoreAllocator_s005f_7da0 {
+ public:
+  virtual ~ICoreAllocator_s005f_7da0() {}
+  virtual void* Alloc(size_t size, const char* name, unsigned int flags);
+  virtual void* AllocFlags(size_t size, const char* name, unsigned int flags);
+};
+}  // namespace Allocator
+}  // namespace EA
+
+namespace eastl {
+struct core_allocator_adapter {
+  EA::Allocator::ICoreAllocator_s005f_7da0* mpCoreAllocator;
+  unsigned int mnFlags;
+  void* allocate(size_t n) { return mpCoreAllocator->AllocFlags(n, 0, mnFlags); }
+};
+
+template <typename T, typename Allocator, unsigned kDequeSubarraySize>
+struct DequeIterator_s005f_7da0 {
+  T* mpCurrent;
+  T* mpBegin;
+  T* mpEnd;
+  T** mpCurrentArrayPtr;
+  void SetSubarray(T** pCurrentArrayPtr) {
+    mpCurrentArrayPtr = pCurrentArrayPtr;
+    mpBegin = *pCurrentArrayPtr;
+    mpEnd = mpBegin + kDequeSubarraySize;
+  }
+};
+
+template <typename T, typename Allocator, unsigned kDequeSubarraySize>
+struct DequeBase_s005f_7da0 { private:
+ public:
+  typedef DequeIterator_s005f_7da0<T, Allocator, kDequeSubarraySize> iterator;
+  T** mpPtrArray;          // +0x00
+  size_t mnPtrArraySize;   // +0x04
+  iterator mItBegin;       // +0x08
+  iterator mItEnd;         // +0x18
+  Allocator mAllocator;    // +0x28
+
+  T** DoAllocatePtrArray(size_t n) { return (T**)mAllocator.allocate(n * sizeof(T*)); }
+  T* DoAllocateSubarray() { return (T*)mAllocator.allocate(kDequeSubarraySize * sizeof(T)); }
+  void DoInit(size_t n);
+};
+
+// @ 0x005f8840
+template <typename T, typename Allocator, unsigned kDequeSubarraySize>
+void DequeBase_s005f_7da0<T, Allocator, kDequeSubarraySize>::DoInit(size_t n) {
+  const size_t nNewPtrArraySize = (size_t)((n / kDequeSubarraySize) + 1);
+  const size_t kMinPtrArraySize_ = 8;
+
+  const size_t bytes =
+      (static_cast<volatile size_t&>(mnPtrArraySize) = max_alt(kMinPtrArraySize_, nNewPtrArraySize + 2))
+      * sizeof(T*);
+  EA::Allocator::ICoreAllocator_s005f_7da0* const allocator = mAllocator.mpCoreAllocator;
+  mpPtrArray = static_cast<T**>(allocator->AllocFlags(bytes, 0, mAllocator.mnFlags));
+
+  T** const pPtrArrayBegin = (mpPtrArray + ((mnPtrArraySize - nNewPtrArraySize) / 2));
+  T** const pPtrArrayEnd = pPtrArrayBegin + nNewPtrArraySize;
+  T** pPtrArrayCurrent = pPtrArrayBegin;
+
+  while (pPtrArrayCurrent < pPtrArrayEnd) *pPtrArrayCurrent++ = DoAllocateSubarray();
+
+  mItBegin.SetSubarray(pPtrArrayBegin);
+  mItBegin.mpCurrent = mItBegin.mpBegin;
+
+  mItEnd.SetSubarray(pPtrArrayEnd - 1);
+  mItEnd.mpCurrent = mItEnd.mpBegin + (ptrdiff_t)(n % kDequeSubarraySize);
+}
+
+struct DequeEntry48 {
+  uint32_t mData[12];
+};
+template struct DequeBase_s005f_7da0<DequeEntry48, core_allocator_adapter, 4>;
+}  // namespace eastl
+
+namespace eastl {
+typedef basic_string_s005f_7da0<char> string;
+}
+using eastl::string;
+struct cStringBlock9 {
+  string mStrings0;
+  string mStrings1;
+  string mStrings2;
+  string mStrings3;
+  string mStrings4;
+  string mStrings5;
+  string mStrings6;
+  string mStrings7;
+  string mStrings8;
+  ~cStringBlock9();
+};
+
+// @ 0x005f8910
+cStringBlock9::~cStringBlock9() {}
+
+// @ 0x005f8a10
+bool cKeyMappingTable::GetRemappedKey(const Key_s005f_7da0& key, Key_s005f_7da0* pOut) {
+  RemapKeyMap::iterator it = mRemapMap.find(key);
+  if (it != mRemapMap.end()) {
+    if (pOut) *pOut = it->second;
+    return true;
+  }
+  return false;
+}
 
 // @ 0x005f8a70
 bool cKeyMappingTable::GetMappedKey(const Key_s005f_7da0& key, Key_s005f_7da0* pOut)

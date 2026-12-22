@@ -69,6 +69,112 @@ void WinHashtable_88aac0::DoRehash(unsigned int nNewBucketCount)
 }  // namespace port_0088aac0
 
 // ---------------------------------------------------------------------------
+// 0x0088ab80: GlyphCache::Remove (nonmatching; the glyph-cache hashtable erase).
+// ---------------------------------------------------------------------------
+#define CAT2(a, b) a##b
+#define CAT(a, b) CAT2(a, b)
+#define VP virtual void CAT(_p, __COUNTER__)();
+#define VP4 VP VP VP VP VP VP VP VP
+
+struct GlyphInfo_s0088a490 {
+    char pad0[0x4c];
+    int  mRefs;
+    uint32_t mOffsets[0x40];
+    int  mTotal;
+    int  mA;
+    int  mB;
+    char pad15c[2];
+    uint8_t mCount;
+    uint8_t mValues[1];
+};
+
+struct HashIter_s0088a490 { void* mpNode; void* mpSlot; };
+
+struct HashTable_s0088a490 {
+    char pad0[4];
+    void** mpBuckets;
+    int    mnBuckets;
+    HashIter_s0088a490 erase(HashIter_s0088a490 it);  // 0x0088aa50
+};
+
+struct GlyphCache_s0088a490 {
+    VP4 VP4 VP4 VP4 VP4 VP VP VP
+    virtual void OnRemove(GlyphInfo_s0088a490* info);
+    char pad04[8];
+    HashTable_s0088a490 mTable;
+    char pad18[0x168 - 0x18];
+    uint32_t mCS[6];
+    void CopyPixels(uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, int format,
+                    uint8_t* a7, uint32_t a8, uint32_t a9, uint32_t a10, int a11);
+    void FillBlocks(uint8_t* dst, uint32_t size, uint32_t stride, int format);
+    bool Remove(GlyphInfo_s0088a490* info);
+};
+
+// @ 0x0088ab80
+bool GlyphCache_s0088a490::Remove(GlyphInfo_s0088a490* info)
+{
+    void* cs = mCS;
+    EnterCriticalSection(cs);
+    OnRemove(info);
+
+    void** slot = mTable.mpBuckets;
+    int* node = (int*)*slot;
+    if (node == 0) {
+        do {
+            ++slot;
+            node = (int*)*slot;
+        } while (node == 0);
+    }
+    int* end = (int*)mTable.mpBuckets[mTable.mnBuckets];
+    while (node != end) {
+        if (node[2] == (int)info) {
+            int* cur = node;
+            node = (int*)node[7];
+            void** curSlot = slot;
+            if (node == 0) {
+                do {
+                    ++slot;
+                    node = (int*)*slot;
+                } while (node == 0);
+            }
+            HashIter_s0088a490 it;
+            it.mpNode = cur;
+            it.mpSlot = curSlot;
+            mTable.erase(it);
+        } else {
+            node = (int*)node[7];
+            if (node == 0) {
+                do {
+                    ++slot;
+                    node = (int*)*slot;
+                } while (node == 0);
+            }
+        }
+        end = (int*)mTable.mpBuckets[mTable.mnBuckets];
+    }
+
+    info->mTotal = 0;
+    info->mA = 0;
+    info->mB = 0;
+    if (info->mCount != 0) {
+        uint32_t* q = info->mOffsets;
+        uint32_t i = 0;
+        uint8_t n = info->mCount;
+        do {
+            info->mTotal += info->mValues[i];
+            *q = 0;
+            n = info->mCount;
+            ++i;
+            ++q;
+        } while (i < n);
+    }
+    ++info->mRefs;
+
+    LeaveCriticalSection(cs);
+    return true;
+}
+
+// ---------------------------------------------------------------------------
 // 0x0088ae10: constructor taking an owner object (nonmatching; complete
 // behaviour, one typed layout struct as in the slice).
 // ---------------------------------------------------------------------------

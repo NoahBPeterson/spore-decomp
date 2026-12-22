@@ -55,7 +55,7 @@ def main():
         s, _, f = l.rstrip("\n").partition("\t")
         index[s].add(f)
     changed = sorted({l.strip() for l in open(a.from_file) if l.startswith("src/game/") and l.strip().endswith(".cpp")
-                      and os.path.isfile(os.path.join(ROOT, l.strip()))})
+                      and "/ltcg/" not in l and os.path.isfile(os.path.join(ROOT, l.strip()))})
     if not changed:
         print("No src/game source changes.")
         return 0

@@ -623,33 +623,6 @@ void AddPoint_s00c4_4940(Point3_s00c4_4940 p)
     g_PointList_s00c4_4940.push_back(p);
 }
 
-// @ 0x00c4b220
-void* cSPMissionAdventureBase::PickAdventureAsset()
-{
-    const StarMgrKindFn starMgrKind = (StarMgrKindFn)&SP::StarManager;
-    starMgrKind(&mpData1f4, 0)->PickRandomAsset();
-    return mpData1f4;
-}
-
-// @ 0x00c4b250
-bool cSPMissionAdventureBase::RerollAdventureAsset()
-{
-    void* pOld = mpData1f4;
-    const StarMgrKindFn starMgrKind = (StarMgrKindFn)&SP::StarManager;
-    bool bResult = starMgrKind(&mpData1f4, 0)->PickRandomAsset();
-    if (mpData1f4 != pOld) {
-        cPlanet* pPlanet = ((cPlanet*)((SP::cSPMission*)this)->GetTargetPlanet());
-        void* pPlanetData = pPlanet->mpData13C;
-        const EmpireFn empireFn = (EmpireFn)&SP::GetPlayerEmpire;
-        void* pAssetRef = empireFn(mpData1f4);
-        const StarMgrPtrFn starMgrPtr = (StarMgrPtrFn)&SP::StarManager;
-        FUN_00baf790(starMgrPtr(pPlanetData, pAssetRef));
-        const ImpostorFn impostorFn = (ImpostorFn)&SP::PlanetImpostorManager;
-        FUN_00b7d580(impostorFn(pPlanet));
-    }
-    return bResult;
-}
-
 // @ 0x00c4bda0
 namespace SP {
 void __fastcall FUN_00c4bda0(cSPMissionEradicate* this_, int unused, void* pOut)

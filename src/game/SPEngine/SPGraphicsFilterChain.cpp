@@ -10,6 +10,10 @@
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
+#include "assign_vector.h"
+#include "assign_vector_range.h"
+#include "vector_copy.h"
+#include "EA/Text/AnalysisInfo.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cShaderDataCustom.h"
 #include "SP/cViewer.h"
@@ -56,6 +60,133 @@ extern char  g_013ef094;       // 0x013ef094
 extern char  g_0140b778;       // 0x0140b778
 extern char  g_014188c0;       // 0x014188c0
 
+// ---- declarations carried over from the functions migrated from _at_006f0000.cpp ----
+void  __cdecl EASTL_allocator_deallocate(void* p) throw();                                    // 0x00f47380
+void* __cdecl FUN_00f473a0(unsigned n, const char* name, int a, int b, const char* file, int line); // 0x00f473a0
+void  __cdecl FUN_00f47380(void* p);                                                                // 0x00f47380
+void* __cdecl operator_new_graphics(unsigned n, const char* name, int a, int b, const char* file, int line);
+void  __cdecl FUN_00921440(void* out, unsigned a, unsigned b, int c);
+extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);                 // 0x011e0744
+void  __cdecl FUN_00ac4440(int a, int b, int c);
+void  __cdecl operator_delete_(void* p) throw();
+void* __cdecl FUN_0067dd60();                                                                 // 0x0067dd60
+void* __cdecl FUN_0067dd40();                                                                 // 0x0067dd40
+extern "C" float DAT_01485720;                                                                // 0x01485720
+extern "C" unsigned g_16f9230;    // 0x016f9230
+extern "C" unsigned g_16f922c;    // 0x016f922c
+extern "C" unsigned g_16f9218;    // 0x016f9218
+extern "C" unsigned g_16f9200;    // 0x016f9200 (defined in _at_006f0000.cpp)
+extern "C" unsigned g_16f923c;    // 0x016f923c
+extern "C" unsigned g_16fa38c;    // 0x016fa38c
+extern float g_1470f1c;           // 0x01470f1c 2.0f
+extern float g_16077c4;           // 0x016077c4 (defined in _at_006f0000.cpp)
+extern float g_16077c8;           // 0x016077c8 (defined in _at_006f0000.cpp)
+extern float kByteToUnitFloat;    // 0x013eecd4 1/255
+void* __cdecl FUN_011f1120();
+extern "C" char __cdecl FUN_006ddcc0(int a, int b, void* c, void* d) throw(...);
+void  __cdecl FUN_006ddd10(int a, void* b);
+extern "C" unsigned SP_ColorRGBAToU32(float* rgba);     // 0x004580c0
+extern "C" char  g_13eb8a4[];                                                                  // 0x013eb8a4
+extern "C" char  g_13ebb38[];                                                                  // 0x013ebb38
+EA::Text::AnalysisInfo* CopyAnalysisRange(EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last, EA::Text::AnalysisInfo* dest); // 0x00b84c80
+VectorCopy::CopyIterator<EA::Text::AnalysisInfo> ConstructAnalysisRange(VectorCopy::CopyIterator<EA::Text::AnalysisInfo> first, VectorCopy::CopyIterator<EA::Text::AnalysisInfo> last, VectorCopy::CopyIterator<EA::Text::AnalysisInfo> dest, VectorCopy::Tag); // 0x00951740
+
+struct cImageHost {
+    void GetImageResource(void* r);      // 0x576650
+};
+struct VecBase {
+    void*  mpBegin;        // +0x00
+    void*  mpEnd;          // +0x04
+    void*  mpCapacityEnd;  // +0x08
+    void*  mnSize;         // +0x0c
+    void DestroyRange(void** first, void** last);   // 0x0070f520
+};
+struct HashtableHead {
+    char     mHead[4];        // +0x00
+    void**   mpBucketArray;   // +0x04
+    unsigned mnBucketCount;   // +0x08
+    unsigned mnElementCount;  // +0x0c
+};
+struct WideHashtable : HashtableHead {
+    void DoFreeNodes(void** array, unsigned count);   // 0x00693230
+};
+struct ResourceHashtable : HashtableHead {
+    void DoFreeNodes(void** array, unsigned count);   // 0x007611f0
+};
+struct Vec0C {
+    EA::Text::AnalysisInfo* mpBegin;
+    EA::Text::AnalysisInfo* mpEnd;
+    EA::Text::AnalysisInfo* mpCapacity;
+    EA::Text::AnalysisInfo* AllocCopy(unsigned n, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last);   // 0x006f4f30
+    Vec0C& Assign(const Vec0C* src);
+};
+struct Elem8 { unsigned d[2]; };   // Text::GlyphInfo, 8 bytes
+struct Vec8 {
+    Elem8* mpBegin;
+    Elem8* mpEnd;
+    Elem8* mpCapacity;
+    Elem8* AllocCopy(unsigned n, Elem8* first, Elem8* last);   // 0x006f4f90
+    Vec8& Assign(const Vec8* x);
+};
+struct cVecU16 {
+    unsigned short* begin;   // +0
+    unsigned short* end;     // +4
+    unsigned short* cap;     // +8
+    void Insert(unsigned short* pos, const unsigned short& val);   // 0x6f5bc0
+    void push_back(const unsigned short& v);
+};
+struct cHNode { unsigned short first; int second; cHNode* mpNext; };
+struct cHIter {
+    cHNode* mpNode; cHNode** mpBucket;
+    cHIter() {}
+    cHIter(const cHIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+};
+struct cHPair { unsigned short first; int second; };
+struct cHInsertResult { cHIter first; bool second; };
+struct cTrue { cTrue() {} };
+struct cHashMap16 {
+    int pad0;
+    cHNode** mpBucketArray;     // +4
+    unsigned mnBucketCount;     // +8
+    cHIter find(const unsigned short& k);                                           // 0x892970
+    cHInsertResult DoInsertValue(const cHPair& v, cTrue);                    // 0x6f4ff0
+    int& Subscript(const unsigned short& k);
+};
+struct cShConstBlock {
+};
+struct cVec3 {
+    float x, y, z;
+    cVec3(float a, float b, float c) : x(a), y(b), z(c) {}
+    cVec3(const cVec3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct cTables {                 // arg1 of the wrappers: lookup tables
+    int pad0[10];
+    float* floats;               // +0x28
+    int pad1[4];
+    cVec3* vec3s;                // +0x3c
+    int pad2[4];
+    float* vec2s;                // +0x50
+    int pad3[4];
+    float* vec2b;                // +0x64
+};
+struct cDesc {                   // arg2: descriptor, +0x10 -> byte array of table indices
+    int pad0[4];
+    unsigned char* idx;          // +0x10
+};
+struct cState_s006f_6430 {
+    int pad0[4];
+    cShConstBlock sh;            // +0x10 (embedded; the block's address is this+0x10)
+    char pad1[0x170 - 0x14];
+    float f170;                  // +0x170
+    char pad2[0x188 - 0x174];
+    float f188, f18c, f190;      // +0x188
+    void ColorBE(cTables* t, cDesc* d, int p3, int p4, int p5, int p6, int p7);
+    void ColorDC(cTables* t, cDesc* d, int p3, int p4, int p5, int p6, int p7);
+    void F54a0(unsigned long long flags, int p3, int p4, int p5, void* ptr, int count, int p6, int p7);  // 0x6f54a0
+};
+struct GfxConst {  // defined in SPEngine/_at_00770000.cpp
+    void FUN_0077ca20(unsigned int, float, float, float, float);  // 0x0077ca20
+};
 
 typedef unsigned long long u64;
 
@@ -605,6 +736,7 @@ struct CustomSDRetail {
 };
 
 struct cFilterChain : FilterBase0, FilterListener, FilterBase2 {
+    ~cFilterChain();               // 0x006f8f60
     int32_t mRefCount;             // +0x00c
     cShaderDataCustom mCustomSD;   // +0x010 (0x100 bytes)
     Vec3 mColor;                   // +0x110
@@ -760,6 +892,65 @@ __forceinline void RefPtrVec::ReleaseAll() {
     mpEnd -= (last - first);
 }
 
+// @ 0x006f4450
+void** FUN_006f4450(void** first, void** last, void** destEnd)
+{    while (last != first) {
+        void* s = *--last;
+        void* d = *--destEnd;
+        if (s != d) {
+            if (s) {
+                _InterlockedIncrement((volatile long*)((char*)s + 8));
+            }
+            *destEnd = s;
+            if (d) {
+                volatile long* rc = (volatile long*)((char*)d + 8);
+                _InterlockedDecrement(rc);
+                if (_InterlockedExchangeAdd(rc, 0) < 1)
+                    _InterlockedIncrement(rc);
+                else
+                    _InterlockedExchangeAdd(rc, 0);
+            }
+        }
+    }
+    return destEnd;}
+
+// @ 0x006f44c0
+bool __stdcall FUN_006f44c0(void* a, void* b, cImageHost* host)
+{
+    void* mgr = FUN_0067dd60();
+    int r = (*(int (__thiscall**)(void*, void*, void*, int))(vtbl(mgr) + 8))(mgr, a, b, 0);
+    if (r != 0) {
+        host->GetImageResource((void*)r);
+        return true;
+    }
+    return false;
+}
+
+// @ 0x006f4500
+bool __stdcall FUN_006f4500(unsigned int id, void* unused, cImageHost* host)
+{
+    (void)unused;
+    if (id == 0x0F19D8D5) {
+        void* mgr = FUN_0067dd40();
+        void* r = ((void* (__thiscall*)(void*))(*(void***)mgr)[30])(mgr);
+        host->GetImageResource(r);
+        return true;
+    }
+    if (id == 0xFD9802C7) {
+        void* mgr = FUN_0067dd40();
+        void* r = ((void* (__thiscall*)(void*))(*(void***)mgr)[31])(mgr);
+        host->GetImageResource(r);
+        return true;
+    }
+    if (id == 0x9B304161) {
+        void* mgr = FUN_0067dd40();
+        void* r = ((void* (__thiscall*)(void*))(*(void***)mgr)[29])(mgr);
+        host->GetImageResource(r);
+        return true;
+    }
+    return false;
+}
+
 // @ 0x006f4580
 float cFilterChain::GetTimeOfDayNormalized() {
     CamVec pos;
@@ -855,6 +1046,70 @@ float cFilterChain::GetCameraHeight() {
     ((CameraApp*)SP::App())->GetViewerSource()->GetViewer()->GetTransform((cSPTransform*)&transform);
     const CameraTransform::Vec& p = transform.mTranslation;
     return sqrtf(p.x * p.x + p.y * p.y + p.z * p.z);
+}
+
+// @ 0x006f4ff0
+void __fastcall FUN_006f4ff0(char* self, void** out, unsigned short* key)
+{
+    unsigned short k = *key;
+    unsigned mod = *(unsigned*)(self + 8);
+    unsigned idx = (unsigned)k % mod;
+    unsigned* bucket = (unsigned*)(*(int*)(self + 4) + idx * 4);
+    unsigned node = *bucket;
+
+    while (node != 0) {
+        if (k == *(unsigned short*)node) {
+            *out = (void*)node;
+            *((unsigned char*)out + 8) = 0;
+            out[1] = bucket;
+            return;
+        }
+        node = *(unsigned*)(node + 8);
+    }
+
+    char local8[4];
+    unsigned local4;
+    FUN_00921440(local8, *(unsigned*)(self + 8), *(unsigned*)(self + 0xc), 1);
+
+    unsigned* fresh = (unsigned*)operator_new_graphics(0xc, "Graphics", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+        0xd1);
+    if (fresh) {
+        fresh[0] = *(unsigned*)key;
+        fresh[1] = *(unsigned*)(key + 1);
+    }
+    fresh[2] = 0;
+    (void)local4;
+
+    unsigned* link = (unsigned*)(*(int*)(self + 4) + idx * 4);
+    fresh[2] = *link;
+    *link = (unsigned)fresh;
+    ++*(unsigned*)(self + 0xc);
+
+    *out = fresh;
+    *((unsigned char*)out + 8) = 1;
+    out[1] = link;
+}
+
+// @ 0x006f51b0
+void __fastcall FUN_006f51b0(char* self)
+{
+    VecBase* vec = (VecBase*)(self + 0x78);
+    vec->DestroyRange((void**)vec->mpBegin, (void**)vec->mpEnd);
+    void* p = vec->mpBegin;
+    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = *(void**)(self + 0x60);
+    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = *(void**)(self + 0x4c);
+    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    ResourceHashtable* res = (ResourceHashtable*)(self + 0x2c);
+    res->DoFreeNodes(res->mpBucketArray, res->mnBucketCount);
+    res->mnElementCount = 0;
+    if (res->mnBucketCount > 1) EASTL_allocator_deallocate((void*)res->mpBucketArray);
+    WideHashtable* wide = (WideHashtable*)(self + 0xc);
+    wide->DoFreeNodes(wide->mpBucketArray, wide->mnBucketCount);
+    wide->mnElementCount = 0;
+    if (wide->mnBucketCount > 1) EASTL_allocator_deallocate((void*)wide->mpBucketArray);
 }
 
 // @ 0x006f54a0
@@ -1050,6 +1305,73 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
 #undef VC
 #undef VC0
 
+// @ 0x006f5bc0
+void cVecU16::Insert(unsigned short* pos, const unsigned short& value)
+{
+    if (end != cap) {
+        unsigned short* v = (unsigned short*)&value;
+        if (v >= pos && v < end) v += 1;
+        if (end) *end = end[-1];
+        int nBytes = (int)((char*)(end - 1) - (char*)pos);
+        memmove(end - (nBytes >> 1), pos, nBytes);
+        *pos = *v;
+        end += 1;
+        return;
+    }
+    unsigned n = (unsigned)(end - begin);
+    if (n == 0) n = 1;
+    else n *= 2;
+    unsigned short* p = n ? (unsigned short*)FUN_00f473a0(n * 2, g_13eb8a4, 0, 0, g_13ebb38, 0xd1) : 0;
+    int nHead = (int)((char*)pos - (char*)begin);
+    unsigned short* dest = (unsigned short*)FUN_011e0744(p, begin, nHead);
+    dest += nHead >> 1;
+    if (dest) *dest = value;
+    int nTail = (int)((char*)end - (char*)pos);
+    unsigned short* tail = (unsigned short*)FUN_011e0744(dest + 1, pos, nTail);
+    tail += nTail >> 1;
+    if (begin != 0 && ((int*)begin)[-1] != 0)
+        FUN_00f47380(begin);
+    begin = p;
+    end = tail;
+    cap = p + n;
+}
+
+// @ 0x006f5cd0
+Vec0C& Vec0C::Assign(const Vec0C* src)
+{
+    return VectorCopy::assign(*this, *src, &Vec0C::AllocCopy,
+                              CopyAnalysisRange, ConstructAnalysisRange, operator_delete_);
+}
+
+// @ 0x006f5e00
+Vec8& Vec8::Assign(const Vec8* x)
+{
+    typedef VectorCopy::Iterator<Elem8> CopyResult;
+    extern CopyResult __cdecl UninitializedCopy_00714bc0(Elem8*, Elem8*, Elem8*, VectorCopy::Tag); // 0x00714bc0
+
+    if (x != this) {
+        const unsigned n = x->mpEnd - x->mpBegin;
+        if (n > unsigned(mpCapacity - mpBegin)) {
+            Elem8* data = AllocCopy(n, x->mpBegin, x->mpEnd);
+            if (VectorCopy::ownsStorage(mpBegin))
+                operator_delete_(mpBegin);
+            mpBegin = data;
+            mpCapacity = data + n;
+        } else if (n > unsigned(mpEnd - mpBegin)) {
+            FUN_00ac4440((int)x->mpBegin, (int)(x->mpBegin + (mpEnd - mpBegin)), (int)mpBegin);
+            Elem8* dest = mpEnd;
+            Elem8* last = x->mpEnd;
+            Elem8* first = x->mpBegin + (mpEnd - mpBegin);
+            _ReadWriteBarrier();
+            UninitializedCopy_00714bc0(first, last, dest, VectorCopy::Tag());
+        } else {
+            FUN_00ac4440((int)x->mpBegin, (int)x->mpEnd, (int)mpBegin);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return *this;
+}
+
 // @ 0x006f5ed0
 cScreenFilter::cScreenFilter() : mStrength(0.0f), mField04(0), mSlot(0xffff) {
     mRects.mpBegin = 0;
@@ -1061,6 +1383,124 @@ cScreenFilter::cScreenFilter() : mStrength(0.0f), mField04(0), mSlot(0xffff) {
     mTex.mpBegin = 0;
     mTex.mpEnd = 0;
     mTex.mpCap = 0;
+}
+
+// @ 0x006f6430
+void cState_s006f_6430::ColorBE(cTables* t, cDesc* d, int p3, int p4, int p5, int p6, int p7)
+{
+    float r = 1.0f, g = 1.0f, b = 1.0f;
+    unsigned short i = d->idx[0];
+    if (i != 0xff) {
+        cVec3 v(t->vec3s[i]);
+        r = v.x; g = v.y; b = v.z;
+    }
+    ((GfxConst*)&sh)->FUN_0077ca20(0, r, g, b, 0.0f);
+    F54a0(0xbe, p3, p4, p5, 0, 0, p6, p7);
+}
+
+// @ 0x006f6500
+void cState_s006f_6430::ColorDC(cTables* t, cDesc* d, int p3, int p4, int p5, int p6, int p7)
+{
+    float x = 0.0f, y = 1.0f;
+    unsigned short i = d->idx[0];
+    if (i != 0xff) x = t->floats[i];
+    unsigned short j = d->idx[1];
+    if (j != 0xff) y = t->floats[j];
+    ((GfxConst*)&sh)->FUN_0077ca20(0, x, y, 0.0f, 0.0f);
+    F54a0(0xdc, p3, p4, p5, 0, 0, p6, p7);
+}
+
+// @ 0x006f65d0
+int& cHashMap16::Subscript(const unsigned short& k)
+{    cHNode* n;
+    {
+        cHIter it = find(k);
+        if (it.mpNode != mpBucketArray[mnBucketCount]) {
+            n = it.mpNode;
+            return n->second;
+        }
+    }
+    {
+        cHPair v;
+        v.first = k;
+        v.second = 0;
+        cTrue tag;
+        *reinterpret_cast<unsigned char*>(&tag) = 0;
+        cHInsertResult r = DoInsertValue(v, tag);
+        n = r.first.mpNode;
+    }
+    return n->second;
+}
+
+// @ 0x006f66a0
+void cVecU16::push_back(const unsigned short& v)
+{
+    unsigned short* e = end;
+    if (e < cap) {
+        end = e + 1;
+        if (e != 0) { *e = v; return; }
+    } else {
+        Insert(e, v);
+    }
+}
+
+struct cHashtable {
+    void FreeNodes(void* b, void* e);
+};
+
+// @ 0x006f66d0
+void __fastcall FUN_006f66d0(int* self)
+{
+    void* p;
+    p = (void*)self[0x19]; if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = (void*)self[0x14]; if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = (void*)self[0xf];  if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = (void*)self[10];   if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    p = (void*)self[5];    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+    ((cHashtable*)self)->FreeNodes((void*)self[0], (void*)self[1]);
+    p = (void*)self[0];    if (p && ((int*)p)[-1]) EASTL_allocator_deallocate(p);
+}
+
+struct cByteVec {
+    unsigned char* mpBegin;   // +0
+    unsigned char* mpEnd;     // +4
+    unsigned char* mpCap;     // +8
+    unsigned char* DoAllocateAndCopy(unsigned n, const unsigned char* f, const unsigned char* l);   // 0x426950
+    void DoInsertValue(unsigned char* pos, const unsigned char& v);                                  // 0x426730
+    cByteVec& Assign(const cByteVec& x);           // operator= (named so the checker can find it)
+    void erase(unsigned char* first, unsigned char* last) {
+        memcpy(first, last, mpEnd - last);
+        mpEnd -= (last - first);
+    }
+    void push_back(unsigned char v) {
+        if (mpEnd < mpCap) { unsigned char* e = mpEnd++; if (e) *e = v; }
+        else DoInsertValue(mpEnd, v);
+    }
+};
+
+// @ 0x006f6770
+cByteVec& cByteVec::Assign(const cByteVec& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCap - mpBegin)) {
+            unsigned char* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            if (mpBegin && ((int*)mpBegin)[-1]) operator_delete_(mpBegin);
+            mpBegin = pNew;
+            mpEnd = mpBegin + n;
+            mpCap = pNew + n;
+            return *this;
+        }
+        if (n > (unsigned)(mpEnd - mpBegin)) {
+            memcpy(mpBegin, x.mpBegin, mpEnd - mpBegin);
+            memcpy(mpEnd, x.mpBegin + (mpEnd - mpBegin), x.mpEnd - (x.mpBegin + (mpEnd - mpBegin)));
+            mpEnd = mpBegin + n;
+            return *this;
+        }
+        memcpy(mpBegin, x.mpBegin, x.mpEnd - x.mpBegin);
+        mpEnd = mpBegin + n;
+    }
+    return *this;
 }
 
 // @ 0x006f6830
@@ -1375,12 +1815,88 @@ void cFilterChain::ApplyStrengthFilter(FilterTables* t, FilterOp* op, int a, int
     Submit(0xa399efc5ULL, a, b, c, v.mpBegin, (int)(v.mpEnd - v.mpBegin), d, e);
 }
 
+struct cVecBool {
+    void Assign(void* src);   // 0x6f6770
+};
+
+// @ 0x006f8140
+char* FUN_006f8140(char* first, char* last, char* dest)
+{
+    if (first != last) {
+        do {
+            dest[0] = first[0];
+            dest[1] = first[1];
+            *(int*)(dest + 8) = *(int*)(first + 8);
+            *(int*)(dest + 0xc) = *(int*)(first + 0xc);
+            ((cVecBool*)(dest + 0x10))->Assign(first + 0x10);
+            first += 0x28;
+            dest += 0x28;
+        } while (first != last);
+    }
+    return dest;
+}
+
 // @ 0x006f8190
 void cScreenFilter::ClearResources() {
     RemoveCameraTextures();
     mTex.ReleaseAll();
     mHash.Clear();
     mByKey.Clear();
+}
+
+struct HtIter_s006f_7430 { void* node; void** bucket; };
+struct KeyHashtable {
+    char     pad[4];
+    void**   mpBuckets;     // +0x04
+    unsigned mBucketCount;  // +0x08
+    HtIter_s006f_7430* find(HtIter_s006f_7430* out, const unsigned short* key);   // 0x892970
+};
+struct ResRef {
+    void* mp;
+    ~ResRef();   // 0x576620
+};
+struct ResRefVec {
+    ResRef* mpBegin;
+    ResRef* mpEnd;
+    void push_back(const ResRef& r);   // 0x420660
+};
+struct ResKey { unsigned lo, hi; };
+struct KeyIndexMap {
+    int* operator[](const ResKey& key);   // 0x6f6630
+};
+struct cFilterChain2 {
+    char         pad0[0xc];
+    KeyHashtable mTable;     // +0x0c
+    char         pad1[0x14];
+    KeyIndexMap  mIndex;     // +0x2c
+    char         pad2[0x4b];
+    ResRefVec    mRefs;      // +0x78
+
+    bool __thiscall TryA(ResKey key, ResRef* out);   // 0x6f4500
+    bool __thiscall TryB(ResKey key, ResRef* out);   // 0x6f44c0
+    bool Resolve(ResKey key);                        // 0x6f8260
+};
+
+// @ 0x006f8260
+bool cFilterChain2::Resolve(ResKey key)
+{
+    if ((key.lo & key.hi) == 0xffffffffu)
+        return false;
+    unsigned short k = (unsigned short)key.lo;
+    HtIter_s006f_7430 tmp;
+    HtIter_s006f_7430 it = *mTable.find(&tmp, &k);
+    HtIter_s006f_7430 e;
+    e.bucket = mTable.mpBuckets + mTable.mBucketCount;
+    e.node = *e.bucket;
+    if (it.node == e.node) {
+        ResRef ref;
+        ref.mp = 0;
+        if (!TryA(key, &ref) && !TryB(key, &ref))
+            return false;
+        mRefs.push_back(ref);
+        *mIndex[key] = (int)(mRefs.mpEnd - mRefs.mpBegin) - 1;
+    }
+    return true;
 }
 
 // @ 0x006f8380
@@ -1430,6 +1946,75 @@ void cFilterChain::ApplyFilters(FilterDesc* d, uint16_t count, int* p4, int p5) 
         default: break;
         }
     }
+}
+
+void* __cdecl EASTL_allocator_allocate(unsigned size, const char* name, int a, int b,
+                                       const char* file, int line); // 0x00f473a0
+
+struct ByteVector_006f8710 {
+    uint8_t* mpBegin;   // +0x00
+    uint8_t* mpEnd;   // +0x04
+    uint8_t* mpCapacity;   // +0x08
+    int mAllocator[2];   // +0x0c
+    static __forceinline uint8_t* CopyBytes(const uint8_t* first, const uint8_t* last, uint8_t* destination)
+    {
+        return (uint8_t*)memcpy(destination, first, (size_t)(last - first)) + (last - first);
+    }
+    static __forceinline uint8_t* Allocate(size_t count)
+    {
+        uint8_t* result = 0;
+        if (count != 0)
+            result = (uint8_t*)EASTL_allocator_allocate(count, "Graphics", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        return result;
+    }
+    __forceinline ByteVector_006f8710(const ByteVector_006f8710& other)
+    {
+        const size_t count = (size_t)(other.mpEnd - other.mpBegin);
+        mpBegin = Allocate(count);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + count;
+        mpEnd = CopyBytes(other.mpBegin, other.mpEnd, mpBegin);
+    }
+    ~ByteVector_006f8710();
+};
+struct Filter_006f8710 {
+    uint8_t mFlags;   // +0x00
+    uint8_t mDest;   // +0x01
+    unsigned __int64 mSource;   // +0x08
+    ByteVector_006f8710 mBuffer;   // +0x10
+    __forceinline Filter_006f8710(const Filter_006f8710& other) : mFlags(other.mFlags), mDest(other.mDest), mSource(other.mSource), mBuffer(other.mBuffer) {}
+    static void* operator new(size_t, void* memory) { return memory; }
+    static void operator delete(void* memory, void* place);
+};
+struct ConstFilterIterator_006f8710 {
+    const Filter_006f8710* mpItem;
+    const Filter_006f8710& operator*() const { return *mpItem; }
+    ConstFilterIterator_006f8710& operator++()
+    {
+        ++mpItem;
+        return *this;
+    }
+    bool operator!=(const ConstFilterIterator_006f8710& other) const { return mpItem != other.mpItem; }
+};
+struct FilterIterator_006f8710 {
+    Filter_006f8710* mpItem;
+    explicit FilterIterator_006f8710(Filter_006f8710* item) : mpItem(item) {}
+    FilterIterator_006f8710(const FilterIterator_006f8710& other) : mpItem(other.mpItem) {}
+    Filter_006f8710& operator*() const { return *mpItem; }
+    FilterIterator_006f8710& operator++()
+    {
+        ++mpItem;
+        return *this;
+    }
+};
+// @ 0x006f8710
+FilterIterator_006f8710 __cdecl CopyFilters_006f8710(ConstFilterIterator_006f8710 first, ConstFilterIterator_006f8710 last, FilterIterator_006f8710 destination)
+{
+    FilterIterator_006f8710 current(destination);
+    for (; first != last; ++first, ++current)
+        new (&*current) Filter_006f8710(*first);
+    return current;
 }
 
 // @ 0x006f87f0
@@ -1574,6 +2159,176 @@ bool cScreenFilter::CreateScreenFilterInternal(FilterDesc* d) {
     return true;
 }
 
+struct Target_006f8d40 {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Ref_006f8d40 {
+    Target_006f8d40* mpObject;
+    Ref_006f8d40(Target_006f8d40* p = 0) : mpObject(p)
+    {
+        if (p)
+            p->AddRef();
+    }
+    ~Ref_006f8d40()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+};
+struct Point_006f8d40 {
+    float x, y, z;
+    Point_006f8d40(const Point_006f8d40& o) : x(o.x), y(o.y), z(o.z) {}
+};
+extern "C" const Point_006f8d40 g_1619524;   // 0x01619524
+extern "C" const Point_006f8d40 g_1534250;   // 0x01534250
+extern "C" const Point_006f8d40 g_16194f8;   // 0x016194f8
+struct FilterData_006f8d40 {
+    int mData[0x40];
+    FilterData_006f8d40();   // 0x0077d170
+};
+struct __declspec(novtable) FilterObject_006f8d40 {
+    FilterObject_006f8d40() {}
+    virtual ~FilterObject_006f8d40();
+};
+struct FilterHandler_006f8d40 {
+    FilterHandler_006f8d40() {}
+    virtual ~FilterHandler_006f8d40() {}
+};
+struct FilterCount_006f8d40 {
+    int mnRefCount;   // +0x0c
+    FilterCount_006f8d40() : mnRefCount(0) {}
+    virtual ~FilterCount_006f8d40() {}
+};
+struct FilterVector_006f8d40 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int mAllocator[2];
+    FilterVector_006f8d40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~FilterVector_006f8d40();
+};
+struct FilterPair_006f8d40 {
+    float x, y;
+    FilterPair_006f8d40(float a, float b) : x(a), y(b) {}
+};
+struct FilterRange_006f8d40 {
+    float x, y, z, w;
+    FilterRange_006f8d40(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
+};
+struct FilterChain_006f8d40 : FilterObject_006f8d40, FilterHandler_006f8d40, FilterCount_006f8d40 {
+    FilterData_006f8d40 mShaderData;   // +0x10
+    Point_006f8d40 mPoint110;   // +0x110
+    float m11c;   // +0x11c
+    FilterVector_006f8d40 mDescriptors;   // +0x120
+    bool m134;   // +0x134
+    FilterVector_006f8d40 mTextures;   // +0x138
+    float m14c;   // +0x14c
+    float m150;   // +0x150
+    float m154;   // +0x154
+    float m158;   // +0x158
+    FilterPair_006f8d40 mGroup15c;   // +0x15c
+    int pad164[3];   // +0x164
+    float m170;   // +0x170
+    int pad174[2];   // +0x174
+    void* mpViewer;   // +0x17c
+    int pad180;   // +0x180
+    bool m184;   // +0x184
+    Point_006f8d40 mPoint188;   // +0x188
+    Point_006f8d40 mPoint194;   // +0x194
+    float m1a0;   // +0x1a0
+    bool m1a4;   // +0x1a4
+    float m1a8;   // +0x1a8
+    float m1ac;   // +0x1ac
+    float m1b0;   // +0x1b0
+    int pad1b4[17];   // +0x1b4
+    bool m1f8;   // +0x1f8
+    FilterVector_006f8d40 mBits;   // +0x1fc
+    FilterVector_006f8d40 mArray;   // +0x210
+    void* mpOutput;   // +0x224
+    FilterChain_006f8d40();
+    virtual ~FilterChain_006f8d40();
+};
+// @ 0x006f8d40
+FilterChain_006f8d40::FilterChain_006f8d40()
+    : mPoint110(g_1619524),
+      m11c(0.0f),
+      m134(false),
+      m14c(200.0f),
+      m150(256.0f),
+      m154(0.5f),
+      m158(2.0f),
+      mGroup15c(0.5f, 200.0f),
+      m170(1.0f),
+      mpViewer(0),
+      m184(false),
+      mPoint188(g_1534250),
+      mPoint194(g_16194f8),
+      m1a0(0.0f),
+      m1a4(false),
+      m1a8(0.5f),
+      m1ac(0.0f),
+      m1b0(0.75f),
+      m1f8(false),
+      mpOutput(0)
+{
+}
+
+struct FilterElem28 {
+  uint8_t  mFlags;      // +0x00
+  uint8_t  mDest;       // +0x01
+  uint8_t  pad02[6];    // +0x02
+  uint32_t mSourceLo;   // +0x08
+  uint32_t mSourceHi;   // +0x0c
+  uint8_t* mBufBegin;   // +0x10
+  uint8_t* mBufEnd;     // +0x14
+  uint8_t* mBufCap;     // +0x18
+  uint32_t mTail[3];    // +0x1c, 0x28-byte stride
+};
+extern "C" char g_140b7b8[];   // 0x0140b7b8
+extern "C" char g_140b7a8[];   // 0x0140b7a8
+extern "C" char g_140b798[];   // 0x0140b798
+extern "C" char g_13ec458[];   // 0x013ec458
+extern "C" char g_13eb394[];   // 0x013eb394
+extern "C" char g_13eb938[];   // 0x013eb938
+struct FilterDesc78 {
+    FilterElem28* mBegin;     // +0x00
+    FilterElem28* mEnd;       // +0x04
+    uint8_t  pad08[0xc];      // +0x08
+    int32_t* mScaleTable;     // +0x14  (8-byte entries, biased backward by 0x100)
+    uint8_t  pad18[0x10];     // +0x18
+    float*   mStrengthTable;  // +0x28
+    uint8_t  pad2c[0x38];     // +0x2c
+    int32_t* mTextureTable;   // +0x64  (8-byte entries)
+    uint8_t  pad68[0x10];     // +0x68
+    void Destroy();           // va 006f66d0
+};
+
+// @ 0x006f8f60
+cFilterChain::~cFilterChain()
+{
+  vtbl0 = (void*)g_140b7b8;
+  vtbl1 = (void*)g_140b7a8;
+  vtbl2 = (void*)g_140b798;
+  _ReadWriteBarrier();
+
+  if (mArrBegin != 0 && *((int*)mArrBegin - 1) != 0) EASTL_allocator_deallocate(mArrBegin);
+  if (mBitsBegin != 0 && *((int*)mBitsBegin - 1) != 0) EASTL_allocator_deallocate(mBitsBegin);
+  if (mFilters.mpBegin != 0 && *((int*)mFilters.mpBegin - 1) != 0) EASTL_allocator_deallocate(mFilters.mpBegin);
+
+  uint8_t* p = (uint8_t*)mDescBegin;
+  uint8_t* e = (uint8_t*)mDescEnd;
+  while (p < e) {
+    ((FilterDesc78*)p)->Destroy();
+    p += 0x78;
+  }
+  if (mDescBegin != 0 && *((int*)mDescBegin - 1) != 0) EASTL_allocator_deallocate(mDescBegin);
+
+  vtbl2 = (void*)g_13ec458;
+  vtbl1 = (void*)g_13eb394;
+  vtbl0 = (void*)g_13eb938;
+}
+
 // @ 0x006f9020
 void cFilterChain::RemoveAt(int idx) {
     if (idx == (int)(mDescEnd - mDescBegin) + 0xc) {
@@ -1639,7 +2394,8 @@ void cFilterChain::RemoveAt(int idx) {
 
 // @ 0x006f9250
 void cFilterChain::AddFilterChain(int a, int* b) {
-    mLoaded = 0;
+    uint8_t* const loaded = &mLoaded;
+    *loaded = 0;
     int n = (int)(mDescEnd - mDescBegin) - 1;
     short idxA = -1;
     bool flagB = false;
@@ -1688,6 +2444,32 @@ struct FilterDtor_s006f9cf0 { void FUN_006f51b0(); };
 struct DescVecErase_s006f9cf0 { int FUN_006f9a50(unsigned int, unsigned int); };
 struct ViewerRelease_s006f9cf0 { int FUN_007c3ba0(); };
 struct ViewerDestroy_s006f9cf0 { void FUN_007c4000(); };
+
+struct EvChain {
+  char pad0[0x120];
+  void* m120;         // +0x120
+  void* m124;         // +0x124
+  char pad128[0xc];
+  uint8_t m134;       // +0x134
+  char pad135[0xEF];
+  int m224;           // +0x224
+  void Notify(int a0, int a1, int a2, int a3);  // 0x006f94b0
+};
+
+// @ 0x006f94b0
+void EvChain::Notify(int a0, int a1, int a2, int a3)
+{
+  m224 = a3;
+  if (a1 == 0x16 && m120 != m124) {
+    ((cFilterChain*)this)->AddFilterChain(a0, (int*)a2);
+    if (m134) {
+      m134 = 0;
+      void* srv = SP::MessageServer();
+      ((void(__thiscall*)(void*, int, int, int))(*(void***)srv)[5])(srv, 0x6694879, 0, 0);
+    }
+  }
+  m224 = 0;
+}
 
 // @ 0x006f9cf0
 extern "C" bool __fastcall FUN_006f9cf0(char* self, int edx_unused)
@@ -1787,6 +2569,292 @@ extern "C" bool __fastcall FUN_006f9cf0(char* self, int edx_unused)
     }
     result = true;
     return (bool)(result);
+}
+
+struct Tag_6f9520 {};
+template <typename It> struct GenIter {
+  It mIterator;
+  GenIter() : mIterator(It()) {}
+  explicit GenIter(const It& x) : mIterator(x) {}
+  It base() const { return mIterator; }
+};
+GenIter<FilterElem28*> __cdecl UninitCopy(GenIter<const FilterElem28*> first, GenIter<const FilterElem28*> last,
+                                                        GenIter<FilterElem28*> result, Tag_6f9520 tag);
+static __forceinline FilterElem28* UninitCopyNoTag(const FilterElem28* first, const FilterElem28* last, FilterElem28* result)
+{
+  Tag_6f9520 tag;
+  const GenIter<FilterElem28*> i(UninitCopy(GenIter<const FilterElem28*>(first), GenIter<const FilterElem28*>(last),
+                                                          GenIter<FilterElem28*>(result), tag));
+  return i.base();
+}
+void* EASTL_allocate_aligned(unsigned n, unsigned alignment, unsigned offset, int flags);
+void* EASTL_allocate_(unsigned n, const char* name, int flags, int dbg, const char* file, int line); // 0x00f473a0
+struct GfxAlloc {
+  void* allocate(unsigned n, int flags = 0)
+  {
+    return EASTL_allocate_(n, "Graphics", flags, 0,
+                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+  }
+  void* allocate(unsigned n, unsigned alignment, unsigned offset, int flags = 0) { return EASTL_allocate_aligned(n, alignment, offset, flags); }
+};
+static __forceinline void* allocate_memory(GfxAlloc& a, unsigned n, unsigned alignment, unsigned alignmentOffset)
+{
+  if (alignment <= 8)
+    return a.allocate(n);
+  return a.allocate(n, alignment, alignmentOffset);
+}
+struct VecBase_6f9520 {
+  FilterElem28* mpBegin;
+  FilterElem28* mpEnd;
+  FilterElem28* mpCapacity;
+  VecBase_6f9520(unsigned n)
+  {
+    GfxAlloc a;
+    mpBegin = n ? (FilterElem28*)allocate_memory(a, n * sizeof(FilterElem28), 4, 0) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+  }
+  ~VecBase_6f9520()
+  {
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      operator delete[](mpBegin);
+  }
+};
+struct Vec : VecBase_6f9520 {
+  Vec(const Vec& x);
+};
+// @ 0x006f9520
+Vec::Vec(const Vec& x)
+  : VecBase_6f9520((unsigned)(x.mpEnd - x.mpBegin))
+{
+  mpEnd = UninitCopyNoTag(x.mpBegin, x.mpEnd, mpBegin);
+}
+
+struct FDAlloc { uint32_t mWords[2]; };
+struct FDTag {};
+template <typename It> struct FDGenIter {
+  It mIterator;
+  FDGenIter() : mIterator(It()) {}
+  explicit FDGenIter(const It& x) : mIterator(x) {}
+  It base() const { return mIterator; }
+};
+struct FDElemA { uint32_t a, b; FDElemA(const FDElemA&); };   // copied by 0x0076ffd0
+struct FDElemB { uint32_t a, b; FDElemB(const FDElemB&); };   // copied by 0x00714bc0
+struct FDElem4 { uint32_t a; };
+struct FDElem8 { uint32_t a, b; };
+FDGenIter<FDElemA*> __cdecl FDUninitCopyA(FDGenIter<const FDElemA*> first, FDGenIter<const FDElemA*> last,
+                                                              FDGenIter<FDElemA*> result, FDTag tag) throw();
+FDGenIter<FDElemB*> __cdecl FDUninitCopyB(FDGenIter<const FDElemB*> first, FDGenIter<const FDElemB*> last,
+                                                              FDGenIter<FDElemB*> result, FDTag tag) throw();
+static __forceinline FDElemA* FDUninitCopyPtr(const FDElemA* first, const FDElemA* last, FDElemA* result)
+{
+  FDTag tag;
+  const FDGenIter<FDElemA*> i(FDUninitCopyA(FDGenIter<const FDElemA*>(first), FDGenIter<const FDElemA*>(last),
+                                                                  FDGenIter<FDElemA*>(result), tag));
+  return i.base();
+}
+static __forceinline FDElemB* FDUninitCopyPtr(const FDElemB* first, const FDElemB* last, FDElemB* result)
+{
+  FDTag tag;
+  const FDGenIter<FDElemB*> i(FDUninitCopyB(FDGenIter<const FDElemB*>(first), FDGenIter<const FDElemB*>(last),
+                                                                  FDGenIter<FDElemB*>(result), tag));
+  return i.base();
+}
+extern "C" void* __cdecl FDMemmove(void* dest, const void* src, size_t n);   // 0x011e0744 (memmove thunk)
+template <typename T> static __forceinline T* FDCopyTrivial(const T* first, const T* last, T* result)
+{
+  return (T*)FDMemmove(result, first, (size_t)((uintptr_t)last - (uintptr_t)first)) + (last - first);
+}
+template <typename T> static __forceinline FDGenIter<T*> FDUninitCopyTriv(FDGenIter<const T*> first, FDGenIter<const T*> last, FDGenIter<T*> result)
+{
+  return FDGenIter<T*>(FDCopyTrivial(first.base(), last.base(), result.base()));
+}
+template <typename T> static __forceinline T* FDUninitCopyPtr(const T* first, const T* last, T* result)   // trivial: memmove
+{
+  const FDGenIter<T*> i(FDUninitCopyTriv(FDGenIter<const T*>(first), FDGenIter<const T*>(last), FDGenIter<T*>(result)));
+  return i.base();
+}
+template <typename T> struct FDVecBase {
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  FDAlloc mAllocator;
+  FDVecBase(unsigned n, const FDAlloc& allocator);
+  ~FDVecBase();
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+template <typename T> struct FDVec : FDVecBase<T> {
+  __forceinline FDVec(const FDVec& x)
+    : FDVecBase<T>(x.size(), x.mAllocator)
+  {
+    this->mpEnd = FDUninitCopyPtr(x.mpBegin, x.mpEnd, this->mpBegin);
+  }
+  ~FDVec();
+};
+struct FDVec28 { FilterElem28* mpBegin; FilterElem28* mpEnd; FilterElem28* mpCapacity; FDAlloc mAllocator;
+                        FDVec28(const FDVec28& x); ~FDVec28(); };   // 0x006f9520
+struct FDVec12 { void* mpBegin; void* mpEnd; void* mpCapacity; FDAlloc mAllocator;
+                        FDVec12(const FDVec12& x); ~FDVec12(); };   // 0x006f50f0
+struct FilterDescCopy {
+  FDVec28 v00;                  // +0x00
+  FDVec<FDElemA> v14;    // +0x14
+  FDVec<FDElem4> v28;    // +0x28
+  FDVec12 v3c;                  // +0x3c
+  FDVec<FDElemB> v50;    // +0x50
+  FDVec<FDElem8> v64;    // +0x64
+  FilterDescCopy(const FilterDescCopy& o);
+};
+// @ 0x006f95e0
+FilterDescCopy::FilterDescCopy(const FilterDescCopy& o)
+  : v00(o.v00), v14(o.v14), v28(o.v28), v3c(o.v3c), v50(o.v50), v64(o.v64)
+{
+}
+
+struct Vec28 {
+  FilterElem28* begin;   // +0
+  FilterElem28* end;     // +4
+  FilterElem28* cap;     // +8
+  void* alloc[2];                   // +0xc
+  Vec28& operator=(const Vec28&);                      // 0x006f9730
+
+  typedef VectorAssignment::OutputIterator<FilterElem28> CopyResult;
+  FilterElem28* AllocateAndCopy(unsigned n, FilterElem28* first, FilterElem28* last); // 0x006f9430
+  void DestroyRange(FilterElem28* first, FilterElem28* last); // 0x006f5170
+  static void Free(void* data); // 0x00f47380
+  static FilterElem28* Copy(FilterElem28* first, FilterElem28* last, FilterElem28* dest); // 0x006f8140
+  static CopyResult* UninitializedCopy(CopyResult* out, FilterElem28* first, FilterElem28* last,
+                                       FilterElem28* dest, VectorAssignment::CopyTag); // 0x006f8710
+};
+// @ 0x006f9730
+Vec28& Vec28::operator=(const Vec28& src)
+{
+  return VectorAssignment::assign(*this, src, &Vec28::begin, &Vec28::end, &Vec28::cap);
+}
+
+struct Elem14 { char pad[0x14]; Elem14& operator=(const Elem14&); ~Elem14(); };
+struct Elem78 {
+  Elem14 m0, m1, m2, m3, m4, m5;
+  Elem78& operator=(const Elem78&);
+};
+struct Vec78 {
+  Elem78* begin;
+  Elem78* end;
+  Elem78* cap;
+  Elem78* erase(Elem78* first, Elem78* last);  // 0x006f9a50
+};
+extern "C" void  __cdecl EASTL_deallocate_(void* p);            // 0x00f47380 (allocator free)
+// @ 0x006f9910
+Elem78& Elem78::operator=(const Elem78& o)
+{
+  m0 = o.m0;
+  m1 = o.m1;
+  m2 = o.m2;
+  m3 = o.m3;
+  m4 = o.m4;
+  m5 = o.m5;
+  return *this;
+}
+
+// @ 0x006f9970
+extern "C" Elem78* __cdecl copy79(Elem78* first, Elem78* last, Elem78* result)
+{
+  for (; first != last; ++first, ++result) *result = *first;
+  return result;
+}
+
+// @ 0x006f99e0
+extern "C" Elem78* __cdecl copy_backward79(Elem78* first, Elem78* last, Elem78* result)
+{
+  while (last != first) {
+    --last;
+    --result;
+    *result = *last;
+  }
+  return result;
+}
+
+// @ 0x006f9a50
+Elem78* Vec78::erase(Elem78* first, Elem78* last)
+{  Elem78* en = this->end;
+  Elem78* newEnd = copy79(last, en, first);
+  Elem78* e = this->end;
+  for (Elem78* p = newEnd; p < e; ++p)
+    p->~Elem78();
+  this->end = this->end - (last - first);
+  return first;
+}
+
+struct CFilterChain {
+  char pad0[0x120];
+  Vec78* m120;             // +0x120  vector<0x78-byte filter records> begin
+  Vec78* m124;             // +0x124  end
+  char pad128[0x8];
+  void* m130;              // +0x130
+  char pad134[4];
+  void** m138;             // +0x138  texture-object table (2 entries)
+  char pad13c[0x38];
+  int m174;                // +0x174
+  int m178;                // +0x178
+  int m17c;                // +0x17c
+  int m180;                // +0x180
+  char pad184[0x74];
+  uint8_t m1f8;            // +0x1f8
+  char pad1f9[3];
+  uint8_t* m1fc;           // +0x1fc  vector<bool> begin
+  uint8_t* m200;           // +0x200  end
+  uint8_t* m204;           // +0x204  cap
+  char pad208[8];
+  uint16_t* m210;          // +0x210  vector<u16> begin
+  uint16_t* m214;          // +0x214  end
+  uint16_t* m218;          // +0x218  cap
+  int mIndex[17];          // +0x1b4  (overlaps the block above; per-filter state)
+  int m224;                // +0x224
+
+  bool AddFilterChain(int a, int b);            // 0x006f9250
+  void Notify2(int a, int b);                   // 0x006f9ac0
+  void Shutdown();                              // 0x006f9cf0
+  void Notify3(int a, int* out, unsigned short c); // 0x006f9e20
+  void ApplyFilters(FilterDesc* d, uint16_t count, int* p4, int p5); // 0x006f8380
+  void SubSF(int a, int b);                     // 0x006f9c70
+};
+struct Vec78Ins { Elem78* begin; Elem78* end; Elem78* cap; };
+Elem78* __cdecl CopyRange78(Elem78* dst, const Elem78* first, const Elem78* last);   // 0x006f9880
+Elem78* __cdecl AssignRange78(Elem78* dst, const Elem78* first, const Elem78* last); // 0x006f8100
+Elem78* __cdecl CopyBackward78(Elem78* dstEnd, const Elem78* first, const Elem78* last); // 0x006f99e0
+void  __cdecl Destroy78(Elem78* first, Elem78* last);                                // 0x006f5170
+// @ 0x006f9ac0
+void CFilterChain::Notify2(int a, int b)
+{
+  Vec78Ins* self = (Vec78Ins*)&m120;     // begin @+0x120, end @+0x124, cap @+0x128
+  Elem78* where = (Elem78*)(void*)a;     // insertion position
+  Elem78* src   = (Elem78*)(void*)b;     // element to copy
+  if (self->end == self->cap) {
+    // no spare capacity: reallocate
+    int n = (int)((char*)self->end - (char*)self->begin) / 0x78;
+    if (n == 0) {
+      n = 1;
+    } else {
+      n += n;
+    }
+    Elem78* nb = (Elem78*)EASTL_allocate_((unsigned)(n * 0x78), (const char*)0x013ebb38,
+                                          0, 0, (const char*)0x013eb8a4, 0xd1);
+    Elem78* pos = CopyRange78(nb, self->begin, where);      // copy [begin, where)
+    AssignRange78(pos, where, self->end);                    // copy [where, end)
+    // destroy the old records and free the old buffer
+    Destroy78(self->begin, self->end);
+    if (self->begin != 0 && *((int*)self->begin - 1) != 0)
+      EASTL_deallocate_(self->begin);
+    self->end = (Elem78*)((char*)nb + ((char*)self->end - (char*)self->begin));
+    self->begin = nb;
+    self->cap = (Elem78*)((char*)nb + n * 0x78);
+  } else {
+    // spare capacity: shift the tail by one and copy the element in
+    Elem78* newLast = (Elem78*)((char*)self->end + 0x78);
+    CopyBackward78(newLast, where, self->end);
+    AssignRange78(where, src, (const Elem78*)((const char*)src + 0x78));
+    self->end = (Elem78*)((char*)self->end + 0x78);
+  }
+  m224 = 0;
 }
 
 // @ 0x006f9e20

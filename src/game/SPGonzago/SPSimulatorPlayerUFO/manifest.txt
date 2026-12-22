@@ -24,4 +24,5 @@
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?AdjustHeap@@YAXPAUAutoRef_s00fff440@@HHHU1@UVector3_s00fff440@@@Z  00fff440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?HandleMessage@cSPSimulatorPlayerUFOHandler_s00fff5f0@@QAE_NHH@Z  00fff5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?OnStarMoveDone@cSPSimulatorPlayerUFO_s00fff6a0@@QAEXXZ  00fff6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?PartialSort_fffc90@@YAXPAURef_fffc90@@00UCmp_fffc90@@@Z  00fffc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?PartialSort_fffc90@@YAXPAURef_fffc90@@00UCmp_fffc90@@@Z  00fffc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?PlayerHasStarOf@cSPSimulatorSpaceGame@@QAE_NPAUcEmpireRef@@@Z  00fff270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

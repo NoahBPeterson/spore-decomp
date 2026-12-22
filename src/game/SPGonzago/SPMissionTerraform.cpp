@@ -18,6 +18,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" const wchar_t g_13f01bc[];                      // 0x013f01bc
 #include <math.h>
+#include <intrin.h>
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 namespace SP {
@@ -163,6 +164,11 @@ struct cPlanetPickParams {
     cPlanetPickParams();            // 0x00ba7bd0
     ~cPlanetPickParams();           // 0x00ba8220
 };
+// A planet's star record pointer (0x13c) is all the terraform title lookup reads.
+struct cPlanetStarRecord_s00c61070 {
+    uint8_t pad00[0x13c];           // +0x00
+    void* mpStarRecord;             // +0x13c
+};
 class cSPMission {
 public:
     // The message handler subobject sits 0x34 bytes into a mission object.
@@ -182,6 +188,7 @@ public:
     bool GetTagString(uint32_t tag, wstring* pOut);     // 0x00c491c0
     float FUN_00c44d00(cPlanet* pPlanet, void* arg);    // 0x00c44d00
     int FUN_00c478b0(int deltaMs);                      // 0x00c478b0
+    cPlanetStarRecord_s00c61070* GetTargetPlanet() { return (cPlanetStarRecord_s00c61070*)((SP::cSPMission*)this)->SP::cSPMission::GetTargetPlanet(); } // 0x970b30
     cMissionVtbl* Vtbl() { return (cMissionVtbl*)this; }
 };
 class cSPMissionTerraform : public cSPMission {
@@ -246,10 +253,14 @@ struct Mission {
     void  FUN_00c62750(int msg, int arg);
 
     // __thiscall helpers from the rest of the game.
-    void* FUN_0970b30();
+    void* FUN_0970b30() { return ((SP::cSPMission*)this)->SP::cSPMission::GetTargetPlanet(); } // 0x970b30
     void* FUN_00b21340(int a, int b, int c, int d, int e);
     void  FUN_00ba95a0(void* src);
     void  FUN_00bdc4a0(int arg);
+    void  FUN_00c46160();
+    void  FUN_00c46590();
+    void  FUN_00c47d80();
+    void  FUN_00c4a6b0(int msg, int arg);
     void  FUN_00c471c0();
     void  FUN_00c472e0();
     void* FUN_00bfc5f0();
@@ -268,7 +279,9 @@ void* FUN_00b3d430();
 char  FUN_005f78f0(const void* a, const void* b);
 namespace SP { char  HasColony(void* civs, void* owner, int flag); }
 typedef char (__thiscall* VTCFn)(void*);
+typedef void (__thiscall* VTVFn)(void*);
 #define VTC(o,off) (((VTCFn)(*(void***)(o))[(off)/4])((void*)(o)))
+#define VTV(o,off) (((VTVFn)(*(void***)(o))[(off)/4])((void*)(o)))
 // ---- items of slice s00c61390 end
 
 // @ 0x00c609d0
@@ -461,6 +474,93 @@ float cSPMissionTerraform::ScoreTerraformStep(cPlanet* pPlanet, void* arg)
     return value;
 }
 
+// unnamed retail callees used by the terraform title lookup (address in the comment)
+int  __cdecl GetUniverseContext();                      // 0x01021080
+void* __cdecl GetActivePlanetRecord();                  // 0x010212a0
+int  __cdecl IsArchivedMission();                       // 0x01021240
+void* __cdecl FUN_00b8de30(void* pRecord);              // 0x00b8de30
+
+// @ 0x00c61070
+void cSPMissionTerraform::GetUITitle(wstring* pOut)
+{
+    if (mUITitle.IsEmpty() && mMissionTypeKey == 0xd85005e9) {
+        switch (mTerraformState) {
+        case 0:
+            if (mFlag1F4) {
+                GetText(0x2fd4e76a, pOut);
+                mUITitle = *pOut;
+                return;
+            }
+            if (GetUniverseContext() == 1) {
+                if (GetActivePlanetRecord() != 0) {
+                    void* pRecord = GetTargetPlanet() != 0 ?
+                                    GetTargetPlanet()->mpStarRecord : 0;
+                    if (GetActivePlanetRecord() == pRecord) {
+                        GetText(0x791cfa76, pOut);
+                        mUITitle = *pOut;
+                        return;
+                    }
+                }
+                int archived = IsArchivedMission();
+                void* pRecord = GetTargetPlanet() != 0 ?
+                                FUN_00b8de30(GetTargetPlanet()->mpStarRecord) : 0;
+                if (archived != 0 && archived == (int)(size_t)pRecord) {
+                    GetText(0x639f0b00, pOut);
+                    mUITitle = *pOut;
+                    return;
+                }
+            } else if (GetUniverseContext() == 0) {
+                if (GetActivePlanetRecord() != 0) {
+                    void* pRecord = GetTargetPlanet() != 0 ?
+                                    GetTargetPlanet()->mpStarRecord : 0;
+                    if (GetActivePlanetRecord() == pRecord) {
+                        GetText(0xdf81d02e, pOut);
+                        mUITitle = *pOut;
+                        return;
+                    }
+                }
+            }
+            break;
+        case 1:
+            if (GetUniverseContext() == 0) {
+                if (GetActivePlanetRecord() != 0) {
+                    void* pRecord = GetTargetPlanet() != 0 ?
+                                    GetTargetPlanet()->mpStarRecord : 0;
+                    if (GetActivePlanetRecord() == pRecord) {
+                        GetText(0x14dae625, pOut);
+                        mUITitle = *pOut;
+                        return;
+                    }
+                }
+            }
+            break;
+        case 2:
+            if (GetUniverseContext() == 0) {
+                if (GetActivePlanetRecord() != 0) {
+                    void* pRecord = GetTargetPlanet() != 0 ?
+                                    GetTargetPlanet()->mpStarRecord : 0;
+                    if (GetActivePlanetRecord() == pRecord) {
+                        GetText(0xe050be3a, pOut);
+                        mUITitle = *pOut;
+                        return;
+                    }
+                }
+            }
+            break;
+        case 3:
+            if (mFlag1F5) {
+                GetText(0x8c5de162, pOut);
+                mUITitle = *pOut;
+                return;
+            }
+            GetText(0xc1f54b2f, pOut);
+            mUITitle = *pOut;
+            return;
+        }
+    }
+    cSPMission::GetUITitle(pOut);
+}
+
 // @ 0x00c61300
 bool cSPMissionTerraform::GetTagString(uint32_t tag, wstring* pOut)
 {
@@ -476,6 +576,111 @@ bool cSPMissionTerraform::GetTagString(uint32_t tag, wstring* pOut)
         return true;
     }
     return cSPMission::GetTagString(tag, pOut);
+}
+
+// unnamed retail globals (address in the comment)
+extern void* FUN_00cd7d10;
+extern void* FUN_00d3d420;
+extern void* FUN_00acdff0;
+extern void* FUN_00b1e500;
+void operator delete[](void*);  // 0x00f47380
+
+// @ 0x00c61390
+void Mission::FUN_00c61390(int arg)
+{
+    void* planet = this->FUN_0970b30();
+    void* active = FUN_01021260();
+    if (active != planet)
+        return;
+    if (FUN_01021080() != 0)
+        return;
+
+    void* nm = SP::NounManager();
+    void* vec = ((Mission*)nm)->FUN_00b21340(
+        (int)&FUN_00cd7d10, (int)&FUN_00d3d420, (int)&FUN_00acdff0, (int)&FUN_00b1e500, 0x018c43e8);
+    int local[5];
+    ((Mission*)local)->FUN_00ba95a0((char*)vec + 4);
+    int* begin = (int*)local[0];
+    int* end = (int*)local[1];
+    _ReadWriteBarrier();
+
+    for (int* it = begin; it != end; it++)
+        if (*it)
+            ((Mission*)*it)->FUN_00bdc4a0(arg);
+    for (int* it = begin; it < end; it++)
+        if (*it)
+            VTV((void*)*it, 4);
+    if (begin != 0 && begin[-1] != 0)
+        operator delete[](begin);
+}
+
+// @ 0x00c61450
+void Mission::FUN_00c61450(int msg, int arg)
+{
+    bool onCancel = false;
+    bool onUpdate = false;
+    switch (msg) {
+    case 0x248975f:
+        if (*(int*)((char*)this + 0x44) == (int)0xd85005e9) {
+            if (*(int*)((char*)this + 0x1bc) == 0)
+                ((Mission*)((char*)this - 0x34))->FUN_00c46160();
+            onUpdate = true;
+        }
+        break;
+    case 0x2489766:
+    case 0x248976a:
+    case 0x490d429:
+        onCancel = true;
+        break;
+    case 0x43f2583:
+        onUpdate = true;
+        break;
+    default:
+        break;
+    }
+
+    if (onCancel) {
+        if (*(int*)((char*)this + 0x44) == (int)0xd85005e9) {
+            Mission* p = (Mission*)((char*)this - 0x34);
+            if (VTC(p, 0xf8) == 0)
+                p->FUN_00c47d80();
+        }
+    } else if (onUpdate) {
+        if (*(int*)((char*)this + 0x44) == (int)0xd85005e9) {
+            Mission* p = (Mission*)((char*)this - 0x34);
+            void* planet = p->FUN_0970b30();
+            if (FUN_01021260() == planet) {
+                if (VTC(p, 0xf8) == 0) {
+                    p->FUN_00c47d80();
+                    p->FUN_00c61390(*(int*)((char*)this + 0x1bc) == 3);
+                }
+            }
+        }
+    }
+    this->FUN_00c4a6b0(msg, arg);
+}
+
+// @ 0x00c61550
+void Mission::FUN_00c61550()
+{
+    this->FUN_00c46590();
+    this->FUN_00c61390(0);
+}
+
+// @ 0x00c61570
+void Mission::FUN_00c61570()
+{
+    if (*(int*)((char*)this + 0x1f0) == 4)
+        return;
+    VTV(this, 0x6c);
+    if (*(int*)((char*)this + 0x1f0) != 4) {
+        if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
+            this->FUN_00c61390(0);
+        *(int*)((char*)this + 0x1f0) = 4;
+        this->FUN_00c47d80();
+    }
+    this->FUN_00c472e0();
+    this->FUN_00c471c0();
 }
 
 // @ 0x00c615c0

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
 #include "SP/cCommunity.h"
 #include "SP/cCity.h"
 #include "SP/cSPCreatureBase.h"
@@ -87,6 +88,30 @@ void __fastcall FUN_00d1df40(Wrapper* self, void* edx)
     if (w) { Sprintf16(buf, L"%d / %d", b2, a2); w->Slot80(buf); }
     w = (IWin*)((cSPUILayout*)layout)->FindWindowByID(0x6256704, 1);
     if (w) { Sprintf16(buf, L"%d / %d", b2, a2); w->Slot80(buf); }
+}
+
+// declarations used by FUN_00d1e140 (from SPGonzago/_at_00d10000.cpp, slice s00d1df40)
+void operator delete[](void*);  // 0x00f47380
+extern void* gVtableE207;       // 0x0147a2b0
+struct E207Obj {
+    void* mpVtbl;                                      // +0x00
+    void* mpA;                                         // +0x04
+    void* mpB;                                         // +0x08
+};
+
+// @ 0x00d1e140
+void* __fastcall FUN_00d1e140(E207Obj* self, void* edx, unsigned int flags)
+{
+    (void)edx;
+    self->mpVtbl = (void*)&gVtableE207;
+    _ReadWriteBarrier();
+    void* p2 = self->mpB;
+    if (p2) ((IRefS*)p2)->Slot4();
+    void* p1 = self->mpA;
+    if (p1) ((IRefS*)p1)->Slot8();
+    if (flags & 1)
+        operator delete[](self);
+    return self;
 }
 
 // @ 0x00d1e180

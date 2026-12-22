@@ -1,5 +1,7 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/Document.cpp  ??0Der43@@QAE@PAX00@Z  008e2430  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Document.cpp  ??_GNode46@@UAEPAXI@Z  008e2460  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Document.cpp  ?LookupStyle@DocX@@QAEHXZ  008e24a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ??0Der4f@@QAE@PAX00@Z  008e24f0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ?AllocBlock@@YAPAXIPAVStackAllocator@Allocator@EA@@@Z  008e2540  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ?SetChild@DocumentExt@@QAEXPAUElement@DOM@XHTML@EA@@@Z  008e2800  /O2 /MD /Gy /TP /GS- /Isrc/game/include
@@ -27,3 +29,4 @@
 ../src/game/UTFSpore_Win32/Document.cpp  ?FetchResourcesImpl@DocumentExt@@QAEXPAX0@Z  008e3380  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ?LoadResource@DocumentExt@@QAEXHHPAX_NH@Z  008e3100  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Document.cpp  ??0Element_008e4940@@QAE@PAXPBG@Z  008e4940  /O2 /MD /Gy /TP /arch:SSE /GR- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Document.cpp  ?CreateElement@DocumentExt@@QAEPAXPB_WPBUAttrSrc@@I_N@Z  008e2c10  /O2 /MD /Gy /EHsc /TP /EHsc /GS- /Isrc/game/include

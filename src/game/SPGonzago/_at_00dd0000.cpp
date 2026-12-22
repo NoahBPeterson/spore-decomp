@@ -23,6 +23,7 @@ extern "C" char g_147cc88[];
 #include "SP/cString.h"
 #include "SP/cVehicle.h"
 #include "SP/cVehicleGroupOrder.h"
+#include "EA/Swarm/cTransform.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern wchar_t gEmptyString16[];                            // 0x01667bac
@@ -476,6 +477,7 @@ union LARGE_INTEGER {
 };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LARGE_INTEGER* lpCount);
 extern "C" Vec4* MakeRotation(const Vec3* axis, const Vec3* in, Vec4* out);
+extern float gf_15a2d2c, gf_15a2d30, gf_15a2d34, gf_15a2d38;
 extern "C" Vec4  g_m48;                                              // 0x015a2d2c (aliases the four above)
 struct Timer {
     unsigned int mLo;      // +0x00 (element +0xb0)
@@ -899,6 +901,9 @@ struct Boid_s00dd_be40                                                          
 };
 extern Vector3 g_v0b0c;                                                   // 0x016a0b0c
 extern Vector3 g_v0ba4;                                                   // 0x016a0ba4
+extern const float g_13ec4b8;   // 0x013ec4b8 kVectorEpsilon
+extern const float g_13eb8b0;   // 0x013eb8b0 sign-bit mask
+extern const float g_1471064;   // 0x01471064 0.5f
 Vector3 g_axis;                                                    // 0x016a0c3c
 static __declspec(noinline) Vector3* RandomOffset(Vector3* out)
 {
@@ -1720,6 +1725,24 @@ void* AssetDiscovery_Data::ConstructPlain()
     return this;
 }
 
+extern "C" unsigned char g_013f6b3c[];                                     // 0x013f6b3c
+extern "C" int __cdecl FUN_00f473a0(...);                                   // 0x00f473a0
+
+// @ 0x00dd0dc0
+extern "C" int __cdecl FUN_00dd0dc0(void)
+{
+    int t1004 = (int)FUN_00f473a0(156, (unsigned int)g_013f6b3c, 0, 0, 0, 0);
+    int t1005 = t1004;
+    if (t1005 != 0) {
+        ((AssetDiscovery_Data*)t1005)->ConstructBase();
+        *(int*)((char*)(t1005)) = (int)g_147c9f8;
+        *(int*)((char*)(t1005) + 16) = (int)g_147cc88;
+        *(int*)((char*)(t1005) + 20) = (int)g_147cc78;
+        return t1005;
+    }
+    return 0;
+}
+
 // @ 0x00dd0e10
 const wchar_t* AssetDiscovery_DataCStr::GetDisplayText()
 {
@@ -1839,6 +1862,91 @@ void SomeObj::SetKeyAgain(uint32_t)
 {
     mKey_28 = 0x1510d07u;
     mFlag_2c = 1;
+}
+
+struct IAudioSystemVtbl {
+    virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c();
+    virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
+    virtual void a20(); virtual void a24(); virtual void a28(); virtual void a2c();
+    virtual void a30(); virtual void a34();
+    virtual void SetFloatProperty(uint32_t id);        // +0x38
+    virtual void a3c();
+    virtual void SetProperty(uint32_t id, uint32_t v); // +0x40
+    virtual void a44(); virtual void a48(); virtual void a4c(); virtual void a50(); virtual void a54();
+    virtual void StartStream();                        // +0x58
+};
+namespace SP {
+// @ 0x00dd1c50
+void __cdecl FUN_00dd1c50(uint32_t a, uint32_t b)
+{
+    IAudioSystemVtbl* pAudio = (IAudioSystemVtbl*)::GetSystemAT();
+    if (!pAudio)
+        return;
+    pAudio->SetFloatProperty(0x673a543);
+    pAudio->SetProperty(0x4362049, a);
+    pAudio->SetProperty(0x3475385, b);
+    pAudio->StartStream();
+}
+}
+
+// @ 0x00dd9510
+// Element constructor: clears the leading pointers and the fifteen-float block,
+// stamps five copies of the four tuning globals over +0x48, starts the stopwatch
+// and finishes with the trailing scalars.  Returns `this`.
+Boid::Boid() {
+    int zero = 0;
+    mResA = (void*)zero;
+    mResB = (void*)zero;
+    mEffect = (void*)zero;
+    mPos.x = 0.0f; mPos.y = 0.0f; mPos.z = 0.0f;
+    mV18.x = 0.0f; mV18.y = 0.0f; mV18.z = 0.0f;
+    mV24.x = 0.0f; mV24.y = 0.0f; mV24.z = 0.0f;
+    mV30.x = 0.0f; mV30.y = 0.0f; mV30.z = 0.0f;
+    mV3C.x = 0.0f; mV3C.y = 0.0f; mV3C.z = 0.0f;
+    mM48[0].x = gf_15a2d2c;
+    mM48[0].y = gf_15a2d30;
+    mM48[0].z = gf_15a2d34;
+    mM48[0].w = gf_15a2d38;
+    mM48[1].x = gf_15a2d2c;
+    mM48[1].y = gf_15a2d30;
+    mM48[1].z = gf_15a2d34;
+    mM48[1].w = gf_15a2d38;
+    mM48[2].x = gf_15a2d2c;
+    mM48[2].y = gf_15a2d30;
+    mM48[2].z = gf_15a2d34;
+    mM48[2].w = gf_15a2d38;
+    mM48[3].x = gf_15a2d2c;
+    mM48[3].y = gf_15a2d30;
+    mM48[3].z = gf_15a2d34;
+    mM48[3].w = gf_15a2d38;
+    mM48[4].x = gf_15a2d2c;
+    mM48[4].y = gf_15a2d30;
+    mM48[4].z = gf_15a2d34;
+    mM48[4].w = gf_15a2d38;
+    float one = 1.0f;
+    m98 = one;
+    m9C = 0.0f;
+    mA0 = 0.0f;
+    mA4 = 0.0f;
+    mA8 = one;
+    ((EA::Stopwatch*)&mTimer)->Stopwatch::Stopwatch(zero, false);
+    mC8 = zero;
+    mCC = zero;
+    mD0 = zero;
+    mD4 = (char)zero;
+    mD5 = (char)zero;
+    mD6 = (char)zero;
+    mD7 = (char)zero;
+    mD8 = (char)zero;
+    mDC = 0.0f;
+    mE0 = 0.0f;
+    mE4 = 0.0f;
+    mE8 = 0.0f;
+    mEC = one;
+    mF0 = 0.0f;
+    mF4 = zero;
+    mF8 = zero;
+    mFC = 3;
 }
 
 // @ 0x00dd9750
@@ -2248,6 +2356,45 @@ void __stdcall FUN_00dda6d0(CObj* param_1)
     }
 }
 
+// @ 0x00dda810
+bool __stdcall FUN_00dda810(CObj* p, float dt)
+{
+    if (p->d8 != 0)
+        FUN_00dda500(p);
+
+    LARGE_INTEGER li;
+    if (!(p->b0 == 0 && p->b4 == 0)) {
+        li.QuadPart = (long long)((EA::Stopwatch_s00dd_9510*)&p->b0)->GetElapsedTimeFloat();
+        if (!(p->e4 < (float)(long long)li.QuadPart * p->c4))
+            return p->d5 == 0;
+    }
+
+    double t = ((EA::Random::RandomLinearCongruential*)G_TIMER)->RandomDoubleUniform();
+    double v = (t + 1.0) * 5.0;
+    double r;
+    if (10.0 <= v)
+        r = 10.0;
+    else if (5.0 <= v)
+        r = v;
+    else
+        r = 5.0;
+    p->e4 = (float)r;
+    if (p->c0 == 1) {
+        unsigned __int64 ts = __rdtsc();
+        p->b0 = (unsigned)ts;
+        p->b4 = (unsigned)(ts >> 32);
+    } else {
+        QueryPerformanceCounter(&li);
+        *(LARGE_INTEGER*)&p->b0 = li;
+    }
+    p->b8 = 0;
+    p->bc = 0;
+    int idx = ((EA::Random::RandomLinearCongruential*)G_TIMER)->RandomUint32Uniform((unsigned)(gValues0b90.mpEnd - gValues0b90.mpBegin));
+    void* sub = p->f4;
+    ((void(__thiscall*)(void*, unsigned, int))VSLOT(sub, 4))(sub, gValues0b90.mpBegin[idx], 0);
+    return p->d5 == 0;
+}
+
 // @ 0x00dda920
 ObjA* ObjA::FUN_00dda920()
 {
@@ -2522,6 +2669,78 @@ void Swarm_s00dd_be40::SpawnOne()
     }
 }
 
+// @ 0x00ddc4a0
+Boid_s00dd_be40* Swarm_s00dd_be40::FUN_00ddc4a0()
+{
+    uint32_t i;
+    Resource* res;
+    for (i = 0; i < 100; ++i)
+    {
+        Key key;
+        FUN_00ddaf70(&key, 0x98e03c0d);
+        res = mpMgr2->Create(key.a, key.c, 0);
+        if (res != 0)
+            break;
+    }
+    if (i == 100)
+        return 0;
+
+    res->mRef++;
+
+    IEff* eff = 0;
+    if (g_effectName.mpBegin != g_effectName.mpEnd)
+    {
+        EffectsMgr* em = (EffectsMgr*)SP::EffectsManager();
+        em->Find(EA::Hash::FNV1_String16(g_effectName.mpBegin, 0x811c9dc5, 1), 0, &eff);
+        if (eff)
+        {
+            eff->Slot0();
+            eff->Slot2(0);
+        }
+    }
+
+    Boid_s00dd_be40* boid = new("Simulator", 0, 0, 0, 0) Boid_s00dd_be40();
+    ((EA::Stopwatch*)&boid->mWatch)->SetUnits(5);
+    if ((boid->mWatch.mStartLo | boid->mWatch.mStartHi) == 0)
+    {
+        if (boid->mWatch.mUnits == 1)
+        {
+            unsigned __int64 t = __rdtsc();
+            boid->mWatch.mStartLo = (uint32_t)t;
+            boid->mWatch.mStartHi = (uint32_t)(t >> 32);
+        }
+        else
+        {
+            long long ctr;
+            QueryPerformanceCounter((LARGE_INTEGER*)&ctr);
+            boid->mWatch.mStartLo = (uint32_t)ctr;
+            boid->mWatch.mStartHi = (uint32_t)(ctr >> 32);
+        }
+    }
+
+    boid->mC8 = 0;
+    boid->mD5 = 0;
+    boid->mResB = 0;
+    boid->mCC = 0;
+    boid->mpF8 = 0;
+    boid->mEffect = eff;
+
+    IAudioAT_s00dd_fbe0* audio = GetSystemAT();
+    boid->mD0 = audio ? (int)vc0_ret(audio, 0x20) : 0;
+
+    boid->mV18 = g_v0b0c;
+    boid->mV24 = g_v0b0c;
+    boid->mV30 = g_v0b0c;
+    boid->mPos = g_v0b0c;
+
+    boid->m98 = 5.0f;
+    boid->mD4 = 0;
+    boid->mResA = res;
+
+    push_back(boid);
+    return boid;
+}
+
 // @ 0x00ddc6d0
 void Swarm_s00dd_be40::FUN_00ddc6d0(uint32_t ticks)
 {
@@ -2591,6 +2810,256 @@ void FUN_00ddc8d0()
     }
 }
 
+// @ 0x00ddc910
+void Swarm_s00dd_be40::FUN_00ddc910(const Vector3* pos, const Vector3* dir, unsigned char a, unsigned char b)
+{
+    Boid_s00dd_be40* boid = FUN_00ddc4a0();
+    if (boid == 0)
+        return;
+
+    boid->mPos = *pos;
+    boid->mV30 = *dir;
+    boid->mStartPos = *pos;
+
+    if ((boid->mWatch.mStartLo | boid->mWatch.mStartHi) == 0)
+    {
+        if (boid->mWatch.mUnits == 1)
+        {
+            unsigned __int64 t = __rdtsc();
+            boid->mWatch.mStartLo = (uint32_t)t;
+            boid->mWatch.mStartHi = (uint32_t)(t >> 32);
+        }
+        else
+        {
+            long long ctr;
+            QueryPerformanceCounter((LARGE_INTEGER*)&ctr);
+            boid->mWatch.mStartLo = (uint32_t)ctr;
+            boid->mWatch.mStartHi = (uint32_t)(ctr >> 32);
+        }
+    }
+
+    boid->mD6 = a;
+    boid->mFC = 1;
+    boid->mD7 = b;
+
+    Vector3 d;
+    d.x = dir->x - pos->x;
+    d.y = dir->y - pos->y;
+    d.z = dir->z - pos->z;
+    float f = 1.0f / sqrtf((d.x * d.x + d.z * d.z + d.y * d.y) + g_13ec4b8);
+    d.x = f * d.x;
+    d.y = f * d.y;
+    d.z = f * d.z;
+
+    Quat q;
+    FUN_00dd91b0((const Vec3*)&g_v0ba4, (const Vec3*)&d, (Vec4*)&q);
+
+    boid->mV78 = q;
+    boid->mRot = q;
+    boid->mV88 = q;
+
+    boid->mpF8 = &gNames0bb0;
+    void* obj = *gNames0bb0.mpBegin;
+    ((void (__thiscall *)(void*, void*))VSLOT(obj, 0))(obj, boid);
+}
+
+// @ 0x00ddcad0
+void Swarm_s00dd_be40::FUN_00ddcad0(const Vector3* pos, const Vector3* dir)
+{
+    Boid_s00dd_be40* boid = FUN_00ddc4a0();
+    if (boid == 0)
+        return;
+
+    boid->mPos = *pos;
+    boid->mV30 = *dir;
+    boid->mStartPos = *pos;
+
+    if ((boid->mWatch.mStartLo | boid->mWatch.mStartHi) == 0)
+    {
+        if (boid->mWatch.mUnits == 1)
+        {
+            unsigned __int64 t = __rdtsc();
+            boid->mWatch.mStartLo = (uint32_t)t;
+            boid->mWatch.mStartHi = (uint32_t)(t >> 32);
+        }
+        else
+        {
+            long long ctr;
+            QueryPerformanceCounter((LARGE_INTEGER*)&ctr);
+            boid->mWatch.mStartLo = (uint32_t)ctr;
+            boid->mWatch.mStartHi = (uint32_t)(ctr >> 32);
+        }
+    }
+
+    boid->mFC = 1;
+    boid->mD6 = 1;
+    boid->mD7 = 1;
+
+    Vector3 c;
+    c.x = pos->z * g_v0ba4.y - pos->y * g_v0ba4.z;
+    c.y = pos->x * g_v0ba4.z - pos->z * g_v0ba4.x;
+    c.z = pos->y * g_v0ba4.x - pos->x * g_v0ba4.y;
+
+    float n2 = 1.0f / sqrtf((dir->y * dir->y + dir->x * dir->x) + dir->z * dir->z + g_13ec4b8);
+    float n1 = 1.0f / sqrtf((pos->z * pos->z + (pos->y * pos->y + pos->x * pos->x)) + g_13ec4b8);
+    if ((dir->y * n2) * (pos->x * n1) - (pos->y * n1) * (dir->x * n2) < 0.0f)
+    {
+        uint32_t mask = *(const uint32_t*)&g_13eb8b0;
+        *(uint32_t*)&c.x ^= mask;
+        *(uint32_t*)&c.y ^= mask;
+        *(uint32_t*)&c.z ^= mask;
+    }
+
+    Quat q;
+    FUN_00dd91b0((const Vec3*)&g_v0ba4, (const Vec3*)&c, (Vec4*)&q);
+    boid->mV78 = q;
+
+    double maxa = (double)g_maxAngle;
+    double r = ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() * maxa;
+    double v;
+    if (r >= maxa)
+        v = maxa;
+    else
+    {
+        v = r;
+        if (v < 0.0)
+            v = 0.0;
+    }
+    float s = (float)sin(v * g_1471064);
+    float co = (float)cos(v * g_1471064);
+
+    Quat qa;
+    qa.x = s * g_v0ba4.x;
+    qa.y = s * g_v0ba4.y;
+    qa.z = s * g_v0ba4.z;
+    qa.w = co;
+    boid->mRot = qa;
+    boid->mV88 = qa;
+
+    boid->mpF8 = &gNames0bd8;
+    void* obj = *gNames0bd8.mpBegin;
+    ((void (__thiscall *)(void*, void*))VSLOT(obj, 0))(obj, boid);
+}
+
+extern const float g_13ec5b4;           // 0x013ec5b4 = 1000.0f
+extern Vector3 g_16a0c48;               // 0x016a0c48 camera position
+extern float g_15a2cf4;                 // 0x015a2cf4
+extern const float g_1485544;           // 0x01485544 = 0.75f
+extern float g_15a2cf0;                 // 0x015a2cf0
+extern const double g_147d2d0;          // 0x0147d2d0 = 0.2
+extern const double g_147d2c8;          // 0x0147d2c8 = 0.9
+extern const double g_147d2c0;          // 0x0147d2c0 = 1.1
+extern const double g_147d2b8;          // 0x0147d2b8 = 500.0
+extern int g_15a2d2c, g_15a2d30, g_15a2d34, g_15a2d38;   // 0x015a2d2c..
+inline float ClampF(float x, float lo, float hi)
+{
+    if (x < hi) {
+        if (x < lo)
+            return lo;
+        return x;
+    }
+    return hi;
+}
+
+inline double ClampD(double x, double lo, double hi)
+{
+    if (x < hi) {
+        if (x < lo)
+            return lo;
+        return x;
+    }
+    return hi;
+}
+
+// @ 0x00ddcdc0
+void __fastcall FUN_00ddcdc0(Swarm_s00dd_be40* self)   // retail receives the swarm in ecx
+{
+    Boid_s00dd_be40* s = self->FUN_00ddc4a0();
+    if (!s)
+        return;
+    EA::Random::RandomLinearCongruential* rng = (EA::Random::RandomLinearCongruential*)&g_Random;
+
+    s->mPos.x = g_16a0c48.x * g_13ec5b4;
+    s->mPos.y = g_16a0c48.y * g_13ec5b4;
+    s->mPos.z = g_16a0c48.z * g_13ec5b4;
+
+    float r = g_15a2cf4;
+    float px = 0.0f;
+    float py = 0.0f;
+    float pz = 0.0f;
+    float qx;
+    float qy;
+    float qz;
+    do {
+        float lo = -r;
+        float c = (float)rng->RandomDoubleUniform();
+        c = ClampF(c * (r - lo) + lo, lo, r);
+        r = c;
+
+        qx = g_v0ba4.x * r + px;
+        qy = g_v0ba4.y * r + py;
+        qz = g_v0ba4.z * r + pz;
+
+        float lo2 = -g_15a2cf4;
+        float c2 = (float)rng->RandomDoubleUniform();
+        c2 = ClampF(c2 * (g_15a2cf4 - lo2) + lo2, lo2, g_15a2cf4);
+
+        qx = g_axis.x * c2 + qx;
+        qy = g_axis.y * c2 + qy;
+        qz = g_axis.z * c2 + qz;
+        px = qx;
+        py = qy;
+        pz = qz;
+        r = g_15a2cf4;
+    } while (sqrtf(qx * qx + qy * qy + qz * qz) < g_15a2cf4 * g_1485544);
+
+    double d = rng->RandomDoubleUniform();
+    d = ClampD(d * g_147d2d0 + g_147d2c8, 0.9, 1.1);
+
+    s->mV18.x = -(s->mPos.x * g_15a2cf0) * (float)d;
+    s->mV18.y = -(s->mPos.y * g_15a2cf0) * (float)d;
+    s->mV18.z = -(s->mPos.z * g_15a2cf0) * (float)d;
+
+    s->mPos.x += qx;
+    s->mPos.y += qy;
+    s->mPos.z += qz;
+
+    double k = rng->RandomDoubleUniform();
+    k = ClampD(k * g_147d2b8, 0.0, 500.0);
+
+    s->mPos.x += g_16a0c48.x * (float)k;
+    s->mPos.y += g_16a0c48.y * (float)k;
+    s->mPos.z += g_16a0c48.z * (float)k;
+
+    s->mC8 = 100;
+    s->mD5 = 0;
+
+    if ((s->mWatch.mStartLo | s->mWatch.mStartHi) == 0) {
+        if (s->mWatch.mUnits == 1) {
+            unsigned long long t = __rdtsc();
+            s->mWatch.mStartLo = (unsigned int)t;
+            s->mWatch.mStartHi = (unsigned int)(t >> 32);
+        } else {
+            unsigned int ctr[2];
+            ctr[0] = 0;
+            ctr[1] = 0;
+            QueryPerformanceCounter((LARGE_INTEGER*)ctr);
+            s->mWatch.mStartLo = ctr[0];
+            s->mWatch.mStartHi = ctr[1];
+        }
+    }
+
+    ((int*)&s->mRot)[0] = g_15a2d2c;
+    ((int*)&s->mRot)[1] = g_15a2d30;
+    ((int*)&s->mRot)[2] = g_15a2d34;
+    ((int*)&s->mRot)[3] = g_15a2d38;
+    s->mpF8 = &gNames0bc4;
+    s->mD4 = 1;
+
+    void* first = (void*)*gNames0bc4.mpBegin;
+    ((void (__thiscall*)(void*, void*))VSLOT(first, 0))(first, s);
+}
+
 // @ 0x00ddd1a0
 void cModelSetup::Setup()
 {
@@ -2654,16 +3123,156 @@ void cModelSetup::Setup()
     }
 }
 
-// @ 0x00ddf990
-cInterfaceState::cInterfaceState(cDispatchObject* pTarget)
+// ---- camera controller (slice s00dddd20) ----
+struct CamCtl {
+    int pad00;
+    int f04, f08;
+    float f0c;
+    float f10, f14, f18, f1c;
+    union { float f20; uint8_t mFlag20; };
+    float f24, f28, f2c;
+    float f30, f34, f38, f3c;
+    float f40, f44, f48, f4c;
+    float f50, f54, f58, f5c, f60, f64, f68;
+    void Integrate(float dt);
+    char Set2(int a, float v1, float v2, int unused);
+    char Reset2(int a, int b, int c, int d);
+    char Zoom(int n, int b, int c, int d);
+    char Key(uint32_t key, int unused);
+};
+struct Vec3_s00dd_dd20 { float x, y, z; };
+extern float g_16a10dc, g_147da80;                              // 0x016a10dc / 0x0147da80
+extern float g_15a3000, g_15a3004, g_15a3008, g_15a3014, g_15a3018, g_15a301c;
+extern float g_16a10d8;
+extern "C" float g_neg0p1_13eb964;                              // 0x013eb964 = -0.1f
+extern "C" float g_147dab8, g_13f08c0, g_13f1cac, g_14000fc;    // float constants
+extern "C" const float g_13eb8a0;                               // 0x013eb8a0
+extern float g_camera_roll;                                     // 0x015a30a0
+extern CamCtl g_camctl;                                         // 0x015a3048
+
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+struct Vector2_s00dd_f300 { float x, y; };
+inline Vector3 MakeVector3(float x, float y, float z) { Vector3 v; v.x = x; v.y = y; v.z = z; return v; }
+
+inline Vector3 operator*(const Matrix33& m, const Vector3& v)
 {
-    mpVft0 = (void*)g_0147dae8;
-    mpVft4 = (void*)g_0147dad8;
-    mpVft8 = (void*)g_0147dad4;
-    mnState0c = 0;
-    mpTarget = (IRef*)pTarget;
-    if (pTarget != nullptr)
-        mpTarget->AddRef();
+    Vector3 r;
+    r.x = m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z;
+    r.y = m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z;
+    r.z = m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z;
+    return r;
+}
+
+// the header's cTransform members below are dev-only (retail inlines them), so the transform helpers are spelled here
+inline void XformMakeIdentity(EA::Swarm::cTransform* x)
+{
+    x->mRotation = *(Matrix33*)&gIdentityRotation;
+    x->mScale = 1.0f;
+    x->mTranslation = *(Vector3*)&gZeroTranslation;
+    x->mFlags = 0;
+    x->mModificationCount = 0;
+}
+
+inline void XformPreTranslateBy(EA::Swarm::cTransform* x, const Vector3& v)
+{
+    Vector3 t;
+    t.x = v.x * x->mScale;
+    t.y = v.y * x->mScale;
+    t.z = v.z * x->mScale;
+    Vector3 d = x->mRotation * t;
+    Vector3* tr = &x->mTranslation;
+    tr->x = tr->x + d.x;
+    tr->y = tr->y + d.y;
+    tr->z = tr->z + d.z;
+    x->mFlags |= 4;
+    x->mModificationCount = x->mModificationCount + 1;
+}
+
+inline void XformPostTranslateBy(EA::Swarm::cTransform* x, float vx, float vy, float vz)
+{
+    Vector3* tr = &x->mTranslation;
+    float tx = tr->x;
+    float ty = tr->y;
+    float tz = tr->z;
+    float rx = tx + vx;
+    float ry = ty + vy;
+    float rz = tz + vz;
+    tr->x = rx;
+    tr->y = ry;
+    tr->z = rz;
+    x->mFlags |= 4;
+    x->mModificationCount = x->mModificationCount + 1;
+}
+
+extern float g_15a3088;
+extern float g_15a3090;
+extern float g_15a3094;
+extern Vector2_s00dd_f300 g_15a308c;
+extern Vector3 g_15a3048;
+
+// @ 0x00ddf300
+void __stdcall FUN_00ddf300(EA::Swarm::cTransform* out)
+{
+    XformMakeIdentity(out);
+    float zoom = g_15a3088;
+    if (800.0f > zoom)
+        zoom = 800.0f;
+    else if (zoom > 1000.0f)
+        zoom = 1000.0f;
+    g_15a3088 = zoom;
+    float angleX = g_15a3090;
+    float offsetY = g_15a3094;
+    out->PreRotateY(-g_15a308c.x);
+    out->PreRotateX(angleX);
+    XformPreTranslateBy(out, MakeVector3(0.0f, -offsetY, 0.0f));
+    XformPostTranslateBy(out, g_15a3048.x, g_15a3048.y, g_15a3048.z);
+}
+
+// The interface state as a real class: an interface, a second interface (vtable 0x013eb384), the counted base (vtable
+// 0x013ef094) and a counted reference to the target.  The two defaults at 0x0147da8c and 0x0147da90 are
+// file-local constants.
+static const float kInterfaceDampingDefault_00ddf990 = 0.01f;   // 0x0147da8c
+static const float kInterfaceTimerDefault_00ddf990 = 20.0f;     // 0x0147da90
+struct StateIface_00ddf990 { virtual void a0(); };
+struct StateGB1_00ddf990 { virtual void b0(); };
+struct StateRefCount_00ddf990 {
+    virtual void c0();
+    int mnRefCount;   // +0x0c
+    StateRefCount_00ddf990() : mnRefCount(0) {}
+};
+struct TargetRef_00ddf990 {
+    IRef* mp;
+    TargetRef_00ddf990(IRef* p) : mp(p) { if (p != 0) p->AddRef(); }
+};
+struct InterfaceState_00ddf990 : StateIface_00ddf990, StateGB1_00ddf990, StateRefCount_00ddf990 {
+    TargetRef_00ddf990 mpTarget;   // +0x10
+    float   mfValue14;        // +0x14
+    uint8_t mPad18[0x08];
+    float   mfValue20;        // +0x20
+    float   mfValue24;        // +0x24
+    float   mfValue28;        // +0x28
+    float   mfValue2c;        // +0x2c
+    int     mnValue30;        // +0x30
+    float   mfTolerance;      // +0x34
+    float   mfStart38;        // +0x38
+    float   mfStart3c;        // +0x3c
+    uint8_t mbFlag40;         // +0x40
+    uint8_t mPad41[0x03];
+    float   mfTo44;
+    float   mfTo48;
+    float   mfTo4c;
+    float   mfFrom50;
+    float   mfFrom54;
+    InterfaceState_00ddf990(cDispatchObject* pTarget);
+    virtual void a0();
+    virtual void b0();
+    virtual void c0();
+};
+
+// @ 0x00ddf990
+InterfaceState_00ddf990::InterfaceState_00ddf990(cDispatchObject* pTarget)
+    : mpTarget((IRef*)pTarget)
+{
     mfValue14 = 1.0f;
     mfValue20 = 0.0f;
     mfValue24 = 0.0f;
@@ -2673,13 +3282,51 @@ cInterfaceState::cInterfaceState(cDispatchObject* pTarget)
     mfValue28 = -1.0f;
     mfTolerance = 0.001f;
     mbFlag40 = 0;
-    mnValue30 = SseRoundToInt(20.0f);
-    gInterfaceDamping = 0.01f;
+    mnValue30 = SseRoundToInt(kInterfaceTimerDefault_00ddf990);
+    gInterfaceDamping = kInterfaceDampingDefault_00ddf990;
     gInterfaceCameraA = gZeroTranslation;
     gInterfaceCameraB = gZeroTranslation;
-    gInterfaceCameraTimer = SseRoundToInt(20.0f);
-    if (mpTarget != nullptr)
-        LoadDefaultsAndProperties();
+    gInterfaceCameraTimer = SseRoundToInt(kInterfaceTimerDefault_00ddf990);
+    if (mpTarget.mp != 0)
+        ((cInterfaceState*)this)->LoadDefaultsAndProperties();
+}
+
+// 0x00ddfaa0: C++ lifted from retail's machine code by vs2005-cpp lift2il + l2c_search (a meaning-preserving rewrite); byte-exact.
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+};
+
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ef094[];
+extern "C" void __cdecl FUN_00f47380(...);
+
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
+// @ 0x00ddfaa0
+extern "C" int __fastcall FUN_00ddfaa0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1003;
+    unsigned char t3;
+    int t1012;
+    t1002 = (int)((int)(self));
+    *(int*)((char*)(hs_bind(t1002))) = (int)((int)g_0147dae8);
+    *(int*)((char*)(t1002) + 4) = (int)((int)g_0147dad8);
+    *(int*)((char*)(t1002) + 8) = (int)((int)g_0147dad4);
+    t1003 = (int)(*(int*)((char*)(t1002) + 16));
+    if (t1003 != (int)0) {
+        ((il2c_vc0*)(t1003))->s1();
+    }
+    t3 = (unsigned char)((unsigned char)(a4) & (unsigned char)1);
+    *(int*)((char*)(t1002) + 8) = (int)((int)g_013ef094);
+    *(int*)((char*)(t1002) + 4) = (int)((int)g_013eb394);
+    *(int*)((char*)(t1002)) = (int)((int)g_013eb938);
+    if (t3 != (unsigned char)0) {
+        FUN_00f47380((unsigned int)(t1002));
+    }
+    t1012 = (int)(t1002);
+    return (int)(t1012);
 }
 
 // @ 0x00ddfaf0

@@ -218,9 +218,14 @@ struct cSPMissionFetch {
     u8              mPad0184[0x1f0 - 0x184];
     int             mState1f0;              // 0x1f0
     u32             mTag1f4;                // 0x1f4
-    u8              mPad01f8[0x234 - 0x1f8];
+    EA::ResourceMan::Key mFetchArtifactCargoItemID;  // 0x1f8
+    u8              mPad0204[0x210 - 0x204]; // 0x204
+    EA::ResourceMan::Key mFetchPlantSpeciesKey;      // 0x210
+    EA::ResourceMan::Key mFetchAnimalSpeciesKey;     // 0x21c
+    EA::ResourceMan::Key mFetchCommodityKey;         // 0x228
     void*           mpData234;              // 0x234
-    u8              mPad0238[0x248 - 0x238];
+    void*           mpSamples238;           // 0x238
+    u8              mPad023c[0x248 - 0x23c];
     bool            mFlag248;               // 0x248
     float           mValue24c;              // 0x24c
     void*           mpData250;              // 0x250
@@ -990,6 +995,40 @@ int cSPMissionFetch::UpdateDuration()
         value = mField80;
     }
     return value;
+}
+
+extern EA::ResourceMan::Key gEmptyKey;                       // 0x016907d4
+
+inline bool operator!=(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b)
+{
+    return a.mInstance != b.mInstance || a.mType != b.mType || a.mGroup != b.mGroup;
+}
+
+// @ 0x00c52930
+bool cSPMissionFetch::HasPickedFetchItem()
+{
+    switch ((int)mTag1f4) {
+    case 0xbfb44ccc:
+        return mFetchCommodityKey != gEmptyKey;
+    case 0x6d5c48c:
+        return mFetchPlantSpeciesKey != gEmptyKey;
+    case 0x19ec2c8b:
+        return mFetchArtifactCargoItemID != gEmptyKey;
+    case 0xfb3b1635:
+    case 0x2dc69129:
+    case 0x3e994b2b:
+    case 0x69412983:
+        return mFetchAnimalSpeciesKey != gEmptyKey;
+    case 0x736c417f:
+        return mFetchPlantSpeciesKey != gEmptyKey
+            || mFetchAnimalSpeciesKey != gEmptyKey;
+    case 0x23da98ff:
+        return mpData234 != mpSamples238;
+    case 0x7ecbe6f5:
+        return true;
+    default:
+        return false;
+    }
 }
 
 // @ 0x00c52d30
@@ -1891,6 +1930,53 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
     }
     }
     BaseHandleMessage(msg, m);
+}
+
+// declarations needed by FindNearestNoun (moved from _at_00c50000.cpp)
+struct NounManager {
+    void* GetDataVector(void* a, void* b, void* c, void* d, uint32_t e);  // 0x00b21340
+};
+struct NearNoun {
+};
+struct UFOPlayer {
+};
+NounManager* __cdecl GetNounManager_();                // 0x00b3d300
+UFOPlayer* __cdecl GetUFOSim();                        // 0x00ffbe50
+namespace SP { struct Vec3; }
+namespace SP { struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
+    SP::Vec3 const* GetPosition();  // 0x00c6acc0
+}; }
+
+// @ 0x00c54e50
+bool FindNearestNoun(void* out, Key_s00c5_4110* pKey)
+{
+    void* v = GetNounManager_()->GetDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
+                           (void*)0x00accc30, (void*)0x00b1e500, 0x1be418e);
+    float* const pMax = (float*)0x0146e760;          // FLT_MAX
+    float best = *pMax;
+    char* const vb = (char*)v;
+    int* const pBegin = *(int**)(vb + 4);
+    int count = (*(int*)(vb + 8) - *pBegin) >> 2;
+    void* inv = ((SP::cSPSimulatorSpaceGame*)GetUFOSim())->GetPlayerInventory();
+    const float* invPos = (const float*)((char*)inv + 0x718);
+    for (int i = 0; i < count; ++i) {
+        NearNoun* noun = *(NearNoun**)(pBegin + i);
+        Key_s00c5_4110* k = (Key_s00c5_4110*)(*(int*)((char*)noun + 0xa4) + 0x504);
+        if (k->a != pKey->a || k->b != pKey->b || k->c != pKey->c)
+            continue;
+        float* p = (float*)((SP::cNearNoun*)noun)->GetPosition();
+        float dy = p[1] - invPos[1];
+        float dx = p[0] - invPos[0];
+        float dz = p[2] - invPos[2];
+        float d2 = dz * dz + dy * dy + dx * dx;
+        if (best > d2) {
+            best = d2;
+            NearNoun* noun2 = *(NearNoun**)(pBegin + i);
+            float* p2 = (float*)((SP::cNearNoun*)noun2)->GetPosition();
+            *(Vec3*)out = *(Vec3*)p2;
+        }
+    }
+    return best != *pMax;
 }
 
 // @ 0x00c54f90

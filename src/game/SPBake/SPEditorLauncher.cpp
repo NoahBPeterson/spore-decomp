@@ -545,6 +545,18 @@ static uint32_t GetEditorConfigForModel(const EA::ResourceMan::Key* key)
     return config;
 }
 
+// @ 0x005a9050
+// inline/COMDAT: SPBake/_at_005a0000.cpp also defines this symbol; a COMDAT here avoids a duplicate at link.
+extern "C" inline PropertyListVector* FindEditorPropertyLists(uint32_t id) throw(...)
+{
+    EditorPropListMap::iterator it = sEditorPropLists.find(id);
+    if (it != sEditorPropLists.end())
+        return &it->second;
+    return 0;
+}
+// MSVC drops an uncalled inline function; this volatile reference forces the COMDAT out.
+static PropertyListVector* (*volatile sForceEmit_FindEditorPropertyLists)(uint32_t) = FindEditorPropertyLists;
+
 // @ 0x005a9080
 SP::Editor::cEditorLaunchData_s005a_8d20::cEditorLaunchData_s005a_8d20()
 : mConfig((uint32_t)-1), mCallingAppModeID(SP::App()->NumAppModes()), mIsFirstTimeInEditor(false),
@@ -632,6 +644,24 @@ bool SP::Editor::Launch(uint32_t config, const EA::ResourceMan::Key& modelKey, u
 void CopyConstructEditorPropListEntry(void* p, const EditorPropListMap::value_type& x)
 {
     new (p) EditorPropListMap::value_type(x);
+}
+
+// @ 0x005a97a0
+template <typename Key, typename T>
+void eastl::map_s005a_8d20<Key, T>::DoNukeSubtree(node_type* pNode)
+{
+    while (pNode) {
+        DoNukeSubtree((node_type*)pNode->mpNodeRight);
+        node_type* const pNodeLeft = (node_type*)pNode->mpNodeLeft;
+        DoFreeNode(pNode);
+        pNode = pNodeLeft;
+    }
+}
+
+// @ 0x005a98f0
+void ClearEditorPropertyLists()
+{
+    sEditorPropLists.clear();
 }
 
 // @ 0x005a9930

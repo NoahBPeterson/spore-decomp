@@ -1,0 +1,2 @@
+# va  diff-bytes  reason
+011eb410   77  complete rw::core::arena::DynamicArenaSubreferencesData ctor (clears both 8-dword sub-tables, pre-grows via 011eb1d0/011eb2f0); modelled as the __thiscall member RwArenaSubrefsData::ctor [equiv UNSUPPORTED: 0/400 valid, faults reading the synthetic container]

@@ -3,8 +3,12 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "sse_helpers.h"
 
 // unnamed retail callees and globals (address in the comment)
+extern "C" unsigned char g_0140d204[];  // 0x0140d204  float scale constant
+int FUN_0113fdd0(int a, int ch, int val);  // 0x0113fdd0
+int FUN_0113ff00(int a, int val);  // 0x0113ff00
 extern "C" void* __cdecl rw_memset(void* dst, int value, unsigned bytes); // 0x011e073e
 #include <string.h>
 void FUN_01133460();  // 0x01133460
@@ -410,31 +414,57 @@ void FUN_0112e980(void* p1, int p2)
 }
 }}}  // namespace rw::audio::core
 
-// @ 0x0112e9b0
 namespace rw { namespace audio { namespace core {
+struct Packet_0112e9b0 {
+    int mnField00;                        // +0x00
+    unsigned mnFrames : 31;               // +0x04
+    unsigned mbLast : 1;
+    int mnField08;                        // +0x08
+    char* mpSamples[6];                   // +0x0C
+};
+struct PacketDecoder_0112e9b0 {
+    virtual void Feed(int data, unsigned size, unsigned frames);
+    virtual void Decode(char** outputs, unsigned frames);
+};
+struct PacketStream_0112e9b0 {
+    unsigned mnBytes;                     // +0x00
+    int mPad04;
+    unsigned mnFrames;                    // +0x08
+    char mPad0C[0x94];
+    int mnPlayer;                         // +0xA0
+    char mPadA4[8];
+    PacketDecoder_0112e9b0* mpDecoder;           // +0xAC
+    char mPadB0[0x10];
+    short mnChannels;                     // +0xC0
+    short mnFrameBytes;                   // +0xC2
+    int mnQueued;                         // +0xC4
+    char* mpBuffers[4];                   // +0xC8
+    int mPadD8[4];
+    int mbQueued[4];                      // +0xE8
+};
+// @ 0x0112e9b0
 void FUN_0112e9b0(int* s, int param_2, unsigned param_3, int param_4, u8 param_5)
 {
-    (void)param_4; (void)param_5;
-    unsigned blocks = param_3 / (unsigned)((int)*(short*)((char*)s + 0xc2) *
-                                          (int)(short)s[0x30]);
-    typedef void (*SubmitFn)(int, unsigned, unsigned);
-    ((SubmitFn)(*(int*)(s[0x2b])))(param_2, param_3, blocks);
-
-    int n = (short)s[0x30];
-    unsigned vals[8];
-    int base = *(int*)((int)s * 5 + 200);
-    int step = n ? (0x4000 / (n * 4)) : 0;
-    for (int i = 0; i < n; ++i)
-        vals[i] = (unsigned)(base + i * step);
-
-    typedef void (*Submit2)(unsigned*, unsigned);
-    ((Submit2)(*(int*)(s[0x2b]) + 4))(vals, blocks);
+    PacketStream_0112e9b0* const stream = (PacketStream_0112e9b0*)s;
+    char* outputs[6];
+    Packet_0112e9b0 packet;
+    packet.mbLast = param_5;
+    const unsigned frames = param_3 / (unsigned)(stream->mnFrameBytes * stream->mnChannels);
+    stream->mpDecoder->Feed(param_2, param_3, frames);
+    for (int i = 0; i < stream->mnChannels; ++i) {
+        char* const buffer = stream->mpBuffers[param_4] + i * (0x4000 / (stream->mnChannels * 4));
+        outputs[i] = buffer;
+        packet.mpSamples[i] = buffer;
+    }
+    stream->mpDecoder->Decode(outputs, frames);
+    packet.mnFrames = frames;
     FUN_01133450();
-    SNDPKTPLAY_submit(s[0x28], vals);
+    SNDPKTPLAY_submit(stream->mnPlayer, (unsigned*)&packet);
     FUN_01133460();
-    s[2] += blocks;
-    s[0x31] += 1;
-    *s += param_3;
+    stream->mbQueued[param_4] = 1;
+    stream->mnFrames += frames;
+    stream->mnQueued += 1;
+    stream->mnBytes += param_3;
 }
 }}}  // namespace rw::audio::core
 
@@ -503,3 +533,51 @@ void FUN_0112eb70(int id, int p)
     FUN_0112eab0(p);
 }
 }}}  // namespace rw::audio::core
+
+// @ 0x0112f080
+extern "C" int __cdecl FUN_0112f080(int a4, int a8, int a12)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    float t1003;
+    float t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1011;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)(*(int*)((char*)(t1000) + 12));
+    t1002 = (int)((int)(a8));
+    t1003 = (float)(*(float*)((char*)(t1001) + (t1002)*4));
+    t1004 = (float)(t1003 * (float)(*(float*)g_0140d204));
+    *(float*)&(a4) = (float)(t1004);
+    t1005 = (int)SseRoundToInt((float)((*(float*)&a4)));
+    t1006 = (int)((int)(a12));
+    t1007 = (int)(*(int*)((char*)(t1006) + 164));
+    FUN_0113fdd0((unsigned int)(t1007), (unsigned int)(t1002), (unsigned int)(t1005));
+    t1011 = (int)((int)0);
+    return (int)(t1011);
+}
+
+// @ 0x0112f230
+extern "C" int __cdecl FUN_0112f230(int a4, int a8)
+{
+    int t1000;
+    float t1001;
+    float t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1009;
+    t1000 = (int)((int)(a4));
+    t1001 = (float)(*(float*)((char*)(t1000)));
+    t1002 = (float)(t1001 * (float)(*(float*)g_0140d204));
+    *(float*)&(a4) = (float)(t1002);
+    t1003 = (int)SseRoundToInt((float)((*(float*)&a4)));
+    t1004 = (int)((int)(a8));
+    t1005 = (int)(*(int*)((char*)(t1004) + 164));
+    FUN_0113ff00((unsigned int)(t1005), (unsigned int)(t1003));
+    t1009 = (int)((int)0);
+    return (int)(t1009);
+}

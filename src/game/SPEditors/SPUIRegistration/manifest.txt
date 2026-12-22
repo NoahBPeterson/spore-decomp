@@ -10,6 +10,7 @@
 ../src/game/SPEditors/SPUIRegistration.cpp  ??0cCancelConfirmationDialog@Pollen@SP@@QAE@XZ  006204b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?HandleUIMessage@cCancelConfirmationDialog@Pollen@SP@@UAE_NPAVIWindow_s0061_fbd0@UTFWin@EA@@ABVMessage_s0061_fbd0@56@@Z  006204e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ?ConfirmLogin@cRegistrationDialog_s0061_fbd0@Pollen@SP@@QAEXXZ  006205f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIRegistration.cpp  ??_GcCancelConfirmationDialog@Pollen@SP@@UAEPAXI@Z  00620660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ??0cXHTMLRegistrationHandler@Pollen@SP@@QAE@PAX00@Z  006206f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ??0cRegistrationDialog_s0061_fbd0@Pollen@SP@@QAE@XZ  00620740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIRegistration.cpp  ??1cRegistrationDialog_s0061_fbd0@Pollen@SP@@UAE@XZ  006207f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

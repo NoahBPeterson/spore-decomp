@@ -104,8 +104,8 @@ extern "C" int      FUN_00ace2c0(void* mgr) throw(...);                    // FU
 void     BuildUnlockList(uint32_t key, void* outVector);// FUN_00b3d3d0 + FUN_0103d110
 void     FormatUnlockLine(cString* out, const wchar_t* fmt, const wchar_t* name);
 bool     MissionTranslateToken(void* mission, uint32_t hash, const wchar_t* token, cString* out);
-struct cSpaceTokenTranslator;
-bool     BaseTranslateToken(cSpaceTokenTranslator*, uint32_t hash, const wchar_t* token, cString* out);
+struct cSpaceTokenTranslator_s0104_a320;
+bool     BaseTranslateToken(cSpaceTokenTranslator_s0104_a320*, uint32_t hash, const wchar_t* token, cString* out);
 bool     MissionHasProperty(void* mission, uint32_t id);
 bool     MissionPropertyUnlocked(void* mission, uint32_t id);
 int      CountEmpireLevels();
@@ -127,7 +127,7 @@ struct cGameTokenTranslator {
     virtual bool TranslateTokenBase(uint32_t hash, const wchar_t* token, cString* out); // +0x10
     void* mPropList;                  // +0x08 AutoRefCount<cPropertyList>
 };
-struct cSpaceTokenTranslator : cGameTokenTranslator {
+struct cSpaceTokenTranslator_s0104_a320 : cGameTokenTranslator {
     virtual bool TranslateToken(const wchar_t* token, cString* out);   // (the function modelled)
 
     cPlanetRecord*        mPlanet;             // +0x0c
@@ -324,13 +324,90 @@ void cSpaceTokenTranslator_s0104_9040::FUN_01049f90(WString* out)
 	}
 }
 
+// ---- moved from _at_01040000.cpp (slice s01049040 spelling used by 0x0104a020) ----
+namespace civroll {
+struct cStringVec {  // defined in SPGonzago/SPUIRolloverCivCity.cpp
+    void Index(unsigned int);  // 0x00e2ca70
+}; }
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
+extern const uint32_t kTechLevelStringIds[7];          // 0x015b86d4
+extern const uint32_t kTerraformingLevelStringIds[4];  // 0x015b86f0
+extern const uint32_t kAnimalTypeStringIds[4];         // 0x015b8700
+extern const uint32_t kPlantTypeStringIds[3];          // 0x015b8710
+extern "C" const uint32_t kMoneyFormatInstanceId;      // 0x015b871c
+extern "C" const uint32_t kUiSpaceNameInstanceId;      // 0x015b8720
+
+// slice s01049040 spelling of the token translator: the plain class name is required by
+// 0x0104a020's mangled symbol (??0cSpaceTokenTranslator@@QAE@XZ).
+class cSpaceTokenTranslator : public Simulator::cCivTokenTranslator
+{
+public:
+	virtual void v14();                                         // slot 5 (0x010829f0)
+
+	void* mpPlanet;                                             // +0x0c
+	void* mpStar;                                               // +0x10
+	void* mpItem;                                               // +0x14
+	void* mpMission;                                            // +0x18
+	void* mpEmpire;                                             // +0x1c
+	void* mpEmpire2;                                            // +0x20
+	void* mpSpeciesProfile;                                     // +0x24
+	void* mpBuilding;                                           // +0x28
+	void* mpVehicle;                                            // +0x2c
+	void* mpUFO;                                                // +0x30
+	void* mpGenericName;                                        // +0x34
+	int mCount;                                                 // +0x38
+	int mField3C;                                               // +0x3c
+	float mField40;                                             // +0x40
+	uint32_t mField44;                                          // +0x44
+	int mField48;                                               // +0x48
+	cStringVector_s0104_9040 mTechLevelString;                             // +0x4c
+	cStringVector_s0104_9040 mTerraformingLevelString;                     // +0x60
+	cStringVector_s0104_9040 mAnimalTypeString;                            // +0x74
+	cStringVector_s0104_9040 mPlantTypeString;                             // +0x88
+	cString_s0104_9040 mMoneyFormatString;                                 // +0x9c
+	cString_s0104_9040 mUiSpaceName;                                       // +0xb0
+
+	cSpaceTokenTranslator();                                    // 0x0104a020
+	virtual ~cSpaceTokenTranslator();                           // 0x0104a210
+
+	const wchar_t* FUN_01049f50(int index);                     // 0x01049f50
+	void FUN_01049f90(WString* out);                            // 0x01049f90
+};
+
+// @ 0x0104a020
+cSpaceTokenTranslator::cSpaceTokenTranslator()
+: mpPlanet(0), mpStar(0), mpItem(0), mpMission(0), mpEmpire(0),
+	  mpSpeciesProfile(0), mpBuilding(0), mpVehicle(0), mpUFO(0), mpGenericName(0),
+	  mField3C(0), mField40(0.0f), mField48(0)
+{
+	((civroll::cStringVec*)&mTechLevelString)->Index(7);
+	for (int i = 0; i < 7; ++i)
+		mTechLevelString.mpBegin[i].Load(0x2db6dad3, kTechLevelStringIds[i], 0);
+
+	((civroll::cStringVec*)&mTerraformingLevelString)->Index(4);
+	for (int i = 0; i < mTerraformingLevelString.Size(); ++i)
+		mTerraformingLevelString.mpBegin[i].Load(0x2db6dad3, kTerraformingLevelStringIds[i], 0);
+
+	((civroll::cStringVec*)&mAnimalTypeString)->Index(4);
+	for (uint32_t i = 0; i < 4; ++i)
+		mAnimalTypeString.mpBegin[i].Load(0x2db6dad3, kAnimalTypeStringIds[i], 0);
+
+	((civroll::cStringVec*)&mPlantTypeString)->Index(3);
+	for (uint32_t i = 0; i < 3; ++i)
+		mPlantTypeString.mpBegin[i].Load(0x2db6dad3, kPlantTypeStringIds[i], 0);
+
+	uint32_t tableId = EA::Hash::FNV1_String8("ui_space", 0x811c9dc5u, 1);
+	mMoneyFormatString.Load(tableId, kMoneyFormatInstanceId, 0);
+	mUiSpaceName.Load(0x2db6dad3, kUiSpaceNameInstanceId, 0);
+}
+
 // @ 0x0104a210
 cSpaceTokenTranslator_s0104_9040::~cSpaceTokenTranslator_s0104_9040()
 {
 }
 
 // @ 0x0104a320
-bool cSpaceTokenTranslator::TranslateToken(const wchar_t* token, cString* out)
+bool cSpaceTokenTranslator_s0104_a320::TranslateToken(const wchar_t* token, cString* out)
 {
     uint32_t h = EA::Hash::FNV1_String16(token, 0x811c9dc5u, 1);
     void* key = 0;

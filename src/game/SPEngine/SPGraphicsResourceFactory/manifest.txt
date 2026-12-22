@@ -68,4 +68,8 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ClearArenaDisposableRefs@@YA_NPAX@Z  00763fd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?CreateRasterFromArena@FactoryRasterHelper@@QAE_NPAUCreateRasterIn@@PAXPAUCreateRasterOut@@@Z  00764df0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?LoadAndCreateRaster@RasterFactory@@QAE_NPAVcRasterFromGimexLoadState@cGraphicsResourceFactory@SP@@HHPAX@Z  007637d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??0Arena98@@QAE@XZ  00764220  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??0Arena98@@QAE@XZ  00764220  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Assign@ObjState_s00763e50@@QAEAAU1@ABU1@@Z  00763e50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  @FUN_007646c0@12  007646c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??1D765580_s00765580@@QAE@XZ  00765580  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??1ResE_s00766250@@UAE@XZ  00766250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

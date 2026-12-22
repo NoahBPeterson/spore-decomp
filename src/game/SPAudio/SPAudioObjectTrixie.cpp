@@ -614,6 +614,25 @@ Trixie::~Trixie() throw()
 {
 }
 
+// ---- items of slice s00a3fdc0 begin (stand-ins for the 0x00a3fdc0 forwarder) --------
+struct Obj28_00a3fdc0 {
+    void Fwd_00a3fd70();                        // 0xa3fd70 (__thiscall, no args)
+};
+
+extern void Fun_00a49650(void* a, int b);       // 0xa49650 (__cdecl, 2 args)
+
+struct Holder_00a3fdc0 {
+    char pad_0x28[0x28];
+    void* f28;
+};
+// ---- items of slice s00a3fdc0 end
+
+// @ 0x00a3fdc0
+void FUN_00a3fdc0(Holder_00a3fdc0* p) {
+    ((Obj28_00a3fdc0*)p->f28)->Fwd_00a3fd70();
+    Fun_00a49650(p->f28, 0x34);
+}
+
 // @ 0x00a3fde0
 void VecTE::DoInsertValue(TrackEntry* pos, const TrackEntry& value)
 {

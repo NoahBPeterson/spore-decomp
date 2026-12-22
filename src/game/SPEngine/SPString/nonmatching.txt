@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+006b5310  0  migrate: byte-exact in match/slices/s006b47a0/s006b47a0.cpp, not yet in src/game: builds to 143 bytes vs retail 144 (codegen difference: slice uses wchar16/unsigned short with FUN_006b51a0 as an out-of-line call; src/game header uses native wchar_t and the visible FUN_006b51a0 body is inlined)

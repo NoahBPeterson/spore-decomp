@@ -2522,29 +2522,6 @@ inline void ClipEdge(HullVertex* a, HullVertex* b, eastl::vector_s00b7_8880<Vect
             AddPlanetEdgePoint(b, a, points, transform);
     }
 }
-// ---- items of slice s00b78880 end
-
-// @ 0x00b707a0
-bool __thiscall MissionMgr::HintClear(unsigned id)
-{
-    HashUIntARC& h = mStrategyMap;
-    HashIt it;
-    unsigned key = id;
-    void* node = ((HashFind*)&h)->find(&it, &key)->node;
-    if (node != h.mpBucket[h.mnBucketCount]) {
-        MissionStrategy* s = *(MissionStrategy**)((char*)node + 4);
-        if (s) {
-            s->Step();
-            TutorialMission* t = (TutorialMission*)s->Cast(0xd4066db3);
-            if (t) {
-                void* next = t->GetNextMission();
-                if (next) AddTutorialMission((unsigned)next);
-            }
-            this->g28(0);
-        }
-    }
-    return false;
-}
 
 // @ 0x00b70820
 void* __fastcall FUN_00b70820(MotiveObject* self)
@@ -3432,8 +3409,6 @@ void FUN_00b732a0(V3_b732a0* first, V3_b732a0* last, bool (*compare)(const V3_b7
     }
 }
 
-
-
 // @ 0x00b73350
 void FUN_00b73350(Op** first, Op** last, float x, float y, float z)
 {
@@ -3469,26 +3444,47 @@ void FUN_00b73350(Op** first, Op** last, float x, float y, float z)
     } while (iSorted != last);
 }
 
-// @ 0x00b73420
-void FUN_00b73420(Op** first, Op** last, float x, float y, float z)
-{
-    for (Op** i = first; i != last; ++i) {
-        Op* value = *i;
-        Op** end = i;
-        Op** prev = i - 1;
-        float dx = x - value->x, dy = y - value->y, dz = z - value->z;
-        float dv = dy * dy + dx * dx + dz * dz;
-        while (1) {
-            Op* p = *prev;
-            float ex = x - p->x, ey = y - p->y, ez = z - p->z;
-            if (ez * ez + ey * ey + ex * ex <= dv)
-                break;
-            *end = p;
-            --end;
-            --prev;
-        }
-        *end = value;
+// Declarations the functions below use (from s00b72b60.cpp).
+namespace port_00b73420 {
+struct Vec3 { float x, y, z; };
+}
+
+namespace port_00b73420 {
+struct PositionedObject {
+    char pad00[0x38];
+    Vec3 mPosition;             // +0x38
+};
+}
+
+namespace port_00b73420 {
+// orders objects by their squared distance from a reference point held by value
+struct NearerTo {
+    Vec3 mPoint;
+    bool operator()(const PositionedObject* a, const PositionedObject* b) const
+    {
+        const Vec3& pa = a->mPosition;
+        const Vec3& pb = b->mPosition;
+        const float ax = mPoint.x - pa.x, ay = mPoint.y - pa.y, az = mPoint.z - pa.z;
+        const float bx = mPoint.x - pb.x, by = mPoint.y - pb.y, bz = mPoint.z - pb.z;
+        return az * az + (ax * ax + ay * ay) < bx * bx + by * by + bz * bz;
     }
+};
+}
+
+namespace port_00b73420 {
+// @ 0x00b73420
+void InsertionSortSimple(PositionedObject** first, PositionedObject** last, NearerTo compare)
+{
+    // eastl::insertion_sort_simple (unguarded)
+    for (PositionedObject** current = first; current != last; ++current) {
+        PositionedObject** end = current;
+        PositionedObject** prev = current;
+        PositionedObject* const temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
+}
 }
 
 // @ 0x00b734e0
@@ -3708,23 +3704,55 @@ void cObstacle::Reset0()
     m64 = -1;
 }
 
+// The obstacle's position as one value (copied as three words), and the shared object its two references count.
+struct ObstaclePos_00b73cd0 { float x, y, z; };
+struct ObstacleVel_00b73cd0 {
+    float x, y, z;
+    ObstacleVel_00b73cd0(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct SharedObj_00b73cd0 {
+    void* mpOwner;     // +0x00 (polymorphic)
+    u32   mFlags;      // +0x04
+    u32   pad[0x40 / 4 - 2];
+    int   mRefCount;   // +0x40
+};
+static __forceinline void ReleaseShared_00b73cd0(SharedObj_00b73cd0*& slot)
+{
+    SharedObj_00b73cd0* old = slot;
+    if (old) {
+        slot = 0;
+        if (old->mRefCount > 1) {
+            --old->mRefCount;
+        } else {
+            ((void(__thiscall*)(void*, void*, bool))(*(void***)(old->mpOwner))[0x170 / 4])(old->mpOwner, old, (old->mFlags >> 31) & 1);
+        }
+    }
+}
+static __forceinline void ReleaseObject_00b73cd0(IV*& slot)
+{
+    IV* old = slot;
+    if (old) {
+        slot = 0;
+        old->vs14();
+    }
+}
 // @ 0x00b73cd0
 void cObstacle::Reset1()
 {
     if (m2c) { IV* t = (IV*)m2c; m2c = 0; t->vs1(); }
     m60 = 0;
-    m38 = g_px; m3c = g_py; m40 = g_pz;
+    *(ObstaclePos_00b73cd0*)&m38 = *(const ObstaclePos_00b73cd0*)&g_px;
     m44 = 0.0f; m48 = 0.0f; m4c = 0.0f;
-    m68 = g_one;
+    m68 = 1.0f;
     m6c = 0;
     m74 = 0;
-    if (m70) { void* t = m70; m70 = 0; ReleaseRc(t); }
-    if (m78) { void* t = m78; m78 = 0; ReleaseRc(t); }
+    ReleaseShared_00b73cd0((SharedObj_00b73cd0*&)m70);
+    ReleaseShared_00b73cd0((SharedObj_00b73cd0*&)m78);
     m7c = g_i0; m80 = g_i1; m84 = g_i2;
     m50 = -1;
     m5c = -1;
     m58 = 0;
-    if (m54) { void* t = m54; m54 = 0; ((IV*)t)->vs14(); }
+    ReleaseObject_00b73cd0((IV*&)m54);
     m88 = 0;
     m64 = -1;
 }
@@ -4253,7 +4281,6 @@ void __cdecl FUN_00b74d60(Node_00b74d60** first, int topPosition, int heapSize, 
     }
     PromoteHeap_00b74d60(first, topPosition, position, value, compare);
 }
-
 
 // @ 0x00b74e90
 struct ObstacleRec { char mPad00[0x5c]; int mId; };               // +0x5c
@@ -4914,7 +4941,6 @@ V3_b75f70* __cdecl FUN_00b75f70(V3_b75f70* first, V3_b75f70* last, V3_b75f70 piv
     }
 }
 
-
 // @ 0x00b76020
 void __cdecl FUN_00b76020(void** base, void** cur, void** end, cSPVector3 p)
 {
@@ -5083,29 +5109,51 @@ HT70::iterator HT70::erase(iterator i)
     return next;
 }
 
+// Declarations the functions below use (from s00b75f70.cpp).
+namespace port_00b76620 {
+void __cdecl Deallocate(void* p);
+}
+
+namespace port_00b76620 {
+struct HashNode {
+    unsigned  mKey;                  // +0x000
+    char      pad004[0x50 - 4];
+    int*      mpValues;              // +0x050 (an eastl vector's buffer; its header word is nonzero when it is owned)
+    char      pad054[0xc68 - 0x54];
+    HashNode* mpNext;                // +0xc68
+};
+}
+
+namespace port_00b76620 {
+struct HashTable {
+    int        mPad00;
+    HashNode** mpBucketArray;        // +0x04
+    unsigned   mnBucketCount;        // +0x08
+    unsigned   mnElementCount;       // +0x0c
+    unsigned EraseKey(const unsigned& key);
+};
+}
+
+namespace port_00b76620 {
 // @ 0x00b76620
-int HT68::eraseKey(const unsigned* kp)
+unsigned HashTable::EraseKey(const unsigned& key)
 {
-    unsigned key = *kp;
-    int old = mnElementCount;
-    HTN68** b = &buckets[key % nb];
-    HTN68* p;
-    while ((p = *b) != 0) {
-        if (p->key == key) break;
-        b = &p->mpNext;
-    }
-    if (*b) {
-        do {
-            p = *b;
-            if (p->key != key) break;
-            *b = p->mpNext;
-            void* buf = *(void**)((char*)p + 0x50);
-            if (buf != 0 && *(int*)((char*)buf - 4) != 0) operator delete[](buf);
-            operator delete[](p);
+    const unsigned nPreviousCount = mnElementCount;
+    HashNode** link = &mpBucketArray[key % mnBucketCount];
+    if (*link != 0) {
+        while (*link != 0 && key != (*link)->mKey)
+            link = &(*link)->mpNext;
+        while (*link != 0 && key == (*link)->mKey) {
+            HashNode* const node = *link;
+            *link = node->mpNext;
+            if (node->mpValues && node->mpValues[-1] != 0)
+                Deallocate(node->mpValues);
+            Deallocate(node);
             --mnElementCount;
-        } while (*b);
+        }
     }
-    return old - (int)mnElementCount;
+    return nPreviousCount - mnElementCount;
+}
 }
 
 // @ 0x00b766b0
@@ -7691,6 +7739,7 @@ struct cPlanetRegistry_s00b7daf0 {
 };
 ListNode_s00b7daf0** __cdecl FUN_00d61ce0(ListNode_s00b7daf0**, ListNode_s00b7daf0*, ListNode_s00b7daf0*, void**); // 0x00d61ce0
 
+// @ 0x00b7d000
 int* FUN_00b7d000(int* src, int* end, int* dst)
 {
     if (src == end)

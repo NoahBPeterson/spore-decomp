@@ -399,7 +399,7 @@ Entity* __cdecl FUN_00e4cc40(uint32_t resource, Handle* out); // 0x00e4cc40 Reso
 void __fastcall FUN_00e82130(Handle* h);                    // 0x00e82130 release handle
 void __cdecl FUN_00e73dd0(CollisionResult* r, Entity* a, Entity* b,
                           Entity* ea, Entity* eb);          // 0x00e73dd0
-void __cdecl FUN_00e7e130(float f, int a, int b);           // 0x00e7e130
+void __cdecl FUN_00e7e130(Entity* script, float time, int skip, int quiet);   // 0x00e7e130  (script in edi)
 bool __cdecl FUN_00e7f550();                                // 0x00e7f550
 TriggerMgr* __cdecl FUN_00b3d4d0();                         // 0x00b3d4d0 GetTriggerMgr
 bool __cdecl FUN_00e00ac0();                                // 0x00e00ac0
@@ -440,14 +440,20 @@ void __cdecl FUN_00e7f140(Entity* a, Entity* b, float dt)
     FUN_00e82130((Handle*)&a);
 }
 
+static __forceinline Entity* ScriptFromId(uint32_t id)
+{
+    Registry54& scripts = g_016b3c04->reg54;
+    return scripts.GetOwner(id);
+}
+
 // @ 0x00e7f5a0
 void __cdecl FUN_00e7f5a0()
 {
-    Entity* e = g_016b3c04->reg54.GetOwner(g_016b3c04->mField5194);
+    Entity* e = ScriptFromId(g_016b3c04->mField5194);
     g_016b3c04->mField5194 = 0;
 
     if (e != 0) {
-        FUN_00e7e130(0.0f, 1, 0);
+        FUN_00e7e130(e, 0.0f, 1, 0);
         FUN_00e7f550();
         return;
     }
@@ -477,46 +483,61 @@ extern "C" void FUN_00e6d790();                                      // 0x00e6d7
 // Plain-C view of 0x00e6d790 (real ABI: ESI = entity, EDI = Vec3 out, radius pointer on the stack).
 void __cdecl EntityPosRadius(Entity* e, Vec3* outPos, float* outRadius);
 
-// @ 0x00e7f260
-void __cdecl FUN_00e7f260(float dt)
+// Two cells whose grid entries overlap.
+struct CellPair
 {
-    uint32_t count = FUN_00bbb110(g_016b3c04->grid);
-    uint32_t* p = (uint32_t*)FUN_00bbbe20(g_016b3c04->grid, &count);
+    uint32_t first;    // +0x00
+    uint32_t second;   // +0x04
+};
+static __forceinline Registry& CellRegistry() { return g_016b3c04->reg; }
+static __forceinline Entity* CellOf(uint32_t id) { return CellRegistry().GetOwner(id); }
+static __forceinline CellPair* NextPair(uint32_t* cursor) { return (CellPair*)FUN_00bbbe20(g_016b3c04->grid, cursor); }
+static __forceinline float DistanceSquared(const Vec3& a, const Vec3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return dx * dx + dy * dy + dz * dz;
+}
 
-    while (p != 0) {
-        Entity* a = g_016b3c04->reg.GetOwner(p[0]);
-        if (a != 0) {
-            Entity* b = g_016b3c04->reg.GetOwner(p[1]);
-            if (b != 0) {
-                Vec3 pa, pb;
-                float ra, rb;
-                // 0x00e6d790 takes the entity in ESI and the position output in EDI (register ABI); called
-                // through a plain-C view, so these two call sites differ from the original's
-                EntityPosRadius(a, &pa, &ra);
-                EntityPosRadius(b, &pb, &rb);
-                float dx = pa.x - pb.x;
-                float dy = pa.y - pb.y;
-                float dz = pa.z - pb.z;
-                float s = rb + ra;
-                if (dx * dx + dy * dy + dz * dz < s * s)
-                    FUN_00e7f140(a, b, dt);
+// @ 0x00e7f260
+void __cdecl FUN_00e7f260(int stepBits)
+{
+    uint32_t cursor = FUN_00bbb110(g_016b3c04->grid);
+    CellPair* pair = NextPair(&cursor);
+    while (pair)
+    {
+        Entity* const first = CellOf(pair->first);
+        if (first)
+        {
+            Entity* const second = CellOf(pair->second);
+            if (second)
+            {
+                Vec3 firstPos, secondPos;
+                float firstRadius, secondRadius;
+                EntityPosRadius(first, &firstPos, &firstRadius);
+                EntityPosRadius(second, &secondPos, &secondRadius);
+                const float distance = DistanceSquared(firstPos, secondPos);
+                const float reach = firstRadius + secondRadius;
+                if (distance < reach * reach)
+                    FUN_00e7f140(first, second, *(const float*)&stepBits);
             }
         }
-        p = (uint32_t*)FUN_00bbbe20(g_016b3c04->grid, &count);
+        pair = NextPair(&cursor);
     }
 
     FUN_00e654d0();
 }
 
 // @ 0x00e7f550
-bool __cdecl FUN_00e7f550()
+__declspec(noinline) bool __cdecl FUN_00e7f550()
 {
     uint32_t id = g_016b3c04->mField5194;
-    Entity* e = g_016b3c04->reg54.GetOwner(id);
+    Entity* e = ScriptFromId(id);
     g_016b3c04->mField5194 = 0;
 
     if (e != 0) {
-        FUN_00e7e130(0.0f, 1, 0);
+        FUN_00e7e130(e, 0.0f, 1, 0);
         FUN_00e7f550();
     }
 
@@ -603,7 +624,7 @@ void __cdecl SP::sUpdateGame(float dt)
     FUN_00e7c8c0(dt);
     FUN_00e5af30();
     FUN_00e7ad70(dt);
-    FUN_00e7f260(dt);
+    FUN_00e7f260(*(const int*)&dt);
     FUN_00e5d5b0(dt);
     FUN_00e78d10();
     FUN_00e697e0(dt);

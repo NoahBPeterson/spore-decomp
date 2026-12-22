@@ -1,3 +1,7 @@
 # va diff-bytes reason (flags /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast)
 00420390 9 HashSet::Build: extra 4-byte frame slot and by-value Key16 arg copy scheduled after sub esp (orig computes lea of source first) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE
 00420c70 86 FieldSet hashtable unique insert: logic and slot layout right, but eq-arg temp slots swapped and iterator copy order (bucket then node) differs flags: /Od /Ob1 /MD /Gy /EHsc /TP /GS-
+004284D0  646  HandlerD::Run (behavior-message handler, 1002 bytes): structure and call sequence match, but /Od stack-slot order of the Ref/key locals, several inline-helper temporaries, the Variant flag-arg expression (original computes (u16)0x80|0x10|8 at runtime) and the message/param-block constructor sequence are not reproduced (982 vs 1002 bytes). Original has no EH tables (module built without /EH).
+00427a50  0  other: moved from match/slices/s00427640/s00427640.cpp
+0042b2d0 285 introsort loop on 12-byte records; behavioral, median-of-3/partition inline temp slot order differs (518 vs 522 bytes); equiv PASS (883 valid, 100% cov)
+0042adf0 62 migrate: byte-exact in slices/s0042ab80 but not yet in src/game: exact copied source compiles to 251 bytes here vs 189 retail (placement-new / EH context differs); kept body in namespace mig_s0042adf0

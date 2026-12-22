@@ -408,11 +408,47 @@ void FUN_006bf240(void*, void*)
 void FUN_006bf2c0(void*, void*, void*)
 {}
 
+extern "C" void* g_emptyBuckets_006bf370[];   // 0x0154df28
+struct NodePool_006bf370 {
+    char mData[0x20];
+    NodePool_006bf370(EA::Allocator::ICoreAllocator* allocator, unsigned int units, unsigned int size);   // 0x00925f30
+};
+struct RehashPolicy_006bf370 {
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    unsigned int mnNextResize;
+    RehashPolicy_006bf370() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+struct PoolAllocator_006bf370 {
+    NodePool_006bf370* mpPool;
+    EA::Allocator::ICoreAllocator* mpCore;
+    PoolAllocator_006bf370(NodePool_006bf370* pool) : mpPool(pool), mpCore(0) {}
+};
+struct RecordMap_006bf370 {
+    int mnFunctors;                  // +0x00
+    void** mpBucketArray;            // +0x04
+    unsigned int mnBucketCount;      // +0x08
+    unsigned int mnElementCount;     // +0x0c
+    RehashPolicy_006bf370 mRehashPolicy;
+    PoolAllocator_006bf370 mAllocator;
+    RecordMap_006bf370(NodePool_006bf370* pool) : mnElementCount(0), mAllocator(pool) { reset(); }
+    void reset() { mnBucketCount = 1; mpBucketArray = g_emptyBuckets_006bf370; mnElementCount = 0; mRehashPolicy.mnNextResize = 0; }
+};
+struct IndexBase_006bf370 {
+    IndexBase_006bf370() {}
+    virtual ~IndexBase_006bf370();
+};
+struct Index_006bf370 : IndexBase_006bf370 {
+    EA::Allocator::ICoreAllocator* mpAllocator;   // +0x04
+    NodePool_006bf370 mPool;                // +0x08
+    RecordMap_006bf370 mRecords;            // +0x28
+    Index_006bf370(EA::Allocator::ICoreAllocator* allocator);
+    virtual ~Index_006bf370();
+};
 // @ 0x006bf370
-EA::ResourceMan::PFIndexModifiable::PFIndexModifiable(EA::Allocator::ICoreAllocator * allocator)
+Index_006bf370::Index_006bf370(EA::Allocator::ICoreAllocator* allocator)
+    : mpAllocator(allocator), mPool(allocator, 0x80, 0x30), mRecords(&mPool)
 {
-    // TODO(partial): constructor.
-    return;
 }
 
 // @ 0x006bf430

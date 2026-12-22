@@ -12,3 +12,14 @@
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Assign@Vec12@@QAEPAU1@ABU1@@Z  00782270  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?UninitCopyRefs_0077fa70@@YA?AU?$RefElementIter_0077fa70@URefElement_0077fa70@@@@U?$RefElementIter_0077fa70@$$CBURefElement_0077fa70@@@@0U1@@Z  0077fa70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ??0ShadowVector_00781a60@@QAE@ABU0@@Z  00781a60  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077ef60@CamThing@@QAEXPAM@Z  0077ef60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?DrawLayer@ShadowEffectsLayer_s0077f020@@UAEXIIQBQBVcViewer@SP@@PAUcRenderStats@3@@Z  0077f020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  _Func_00781B80  00781b80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Construct@E36@@QAEPAU1@PAXUE36Part@@@Z  00781c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Func_00782420@@YAPAUE36@@PAU1@00@Z  00782420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?push_back@Vec12@@QAEXABUE12@@@Z  00782540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_007825d0@cSWsub@@QAEXPAXI@Z  007825d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_00782660@cSWsub@@QAEXPAXI@Z  00782660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_00782740@cSWsub@@QAEXPAXI@Z  00782740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Func_007827C0@@YIXH@Z  007827c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Func_00782800@@YIPADPADH00@Z  00782800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

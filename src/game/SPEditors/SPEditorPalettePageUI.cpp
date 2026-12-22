@@ -143,6 +143,8 @@ class cSPPalettePageUI : public cUIVtblA, public cUIVtblB {
   void Accept(int value);         // 0x005c8d30
   cRefObj* GetAndAssign(int a1, AutoRefCount_s005c_85d0<cRefObj>* out, int a3, int a4);  // 0x005c8c50
 };
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 struct PagePartSource {
   uint8_t mPad00[0x14];
   float v14;            // +0x14
@@ -151,6 +153,7 @@ struct PagePartSource {
   float v20;            // +0x20
   float v24;            // +0x24
   float v28;            // +0x28
+  uint8_t mPad2c;
   uint8_t b2d;          // +0x2d
   uint8_t mPad2e[2];
   float v30;            // +0x30
@@ -173,7 +176,7 @@ struct PagePartDef {
   PagePartSource* mpCfg; // +0x14
   float v18;             // +0x18
   float v1c;             // +0x1c
-  void cPagePartBig(float* out, int index);   // 0x005c8d70
+  EA::RectT<float> cPagePartBig(int index);   // 0x005c8d70
 };
 void PagePartCopyBackward(AutoRefCount_s005c_85d0<cSPPaletteItem>* first, AutoRefCount_s005c_85d0<cSPPaletteItem>* last,
                           AutoRefCount_s005c_85d0<cSPPaletteItem>* dest);          // 0x005c2fa0
@@ -271,76 +274,91 @@ void cSPPalettePageUI::Accept(int value)
 }
 
 // @ 0x005c8d70
-void PagePartDef::cPagePartBig(float* out, int index)
+EA::RectT<float> PagePartDef::cPagePartBig(int index)
 {
-  PagePartSource* c = mpCfg;
+  EA::RectT<float> rc;
   const float K = g_half;                       // 0x01471064
 
-  if (c->b48 == 0) {
-    // ---- no explicit border: plain grid slot, optionally offset by the part's own values ----
-    float w = g_one, h = g_one;                 // 0x01485720
-    if (c->b2d == 0) {
-      w = v18;
-      h = v1c;
+  if (mpCfg->b48 != 0) {
+    if (mpRectSource != 0) {
+
+    // ---- explicit border: inset the part into the part's rectangle ----
+    const EA::RectT<float>& src = *(EA::RectT<float>*)(*(void*(__thiscall**)(void*))(*(uint32_t*)mpRectSource + 0x38))(mpRectSource);
+    EA::RectT<float> rect;
+    rect.mLeft = src.mLeft;
+    rect.mTop = src.mTop;
+    rect.mRight = src.mRight;
+    rect.mBottom = src.mBottom;
+    struct { float w, h; } sz;
+    sz.w = rect.mRight - rect.mLeft;
+    sz.h = rect.mBottom - rect.mTop;
+    float& w = sz.w;
+    float& h = sz.h;
+    float b1, b2, b3, b4;
+    if (mpCfg->b4a != 0) {
+      b1 = mpCfg->v38;
+      b2 = mpCfg->v30;
+      b3 = mpCfg->v3c;
+      b4 = mpCfg->v34;
+    } else {
+      b1 = mpCfg->v38 * w;
+      b2 = mpCfg->v30 * h;
+      b3 = mpCfg->v3c * w;
+      b4 = mpCfg->v34 * h;
     }
-    int q = index / c->n50;                     // rows
-    int r = index % c->n50;
+    int q = index / mpCfg->n50;
+    int r = index % mpCfg->n50;
+    float x = ((w - b1 - b3) / (float)mpCfg->n54) * ((float)q + K) + b1;
+    float y = ((h - b2 - b4) / (float)mpCfg->n50) * ((float)r + K) + b2;
 
-    float px = ((c->v24 + c->v18) * (float)q) * w;   // (v24+v18)*row*w
-    float oy = c->v1c * w;
-    float py = ((c->v28 + c->v14) * (float)r) * h;   // (v28+v14)*col*h
-    float ox = c->v20 * h;
+    float sw, sh;
+    if (mpCfg->b49 != 0) {
+      sw = mpCfg->v18;
+      sh = mpCfg->v14;
+    } else {
+      float area[4];
+      SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)area);        // 0x00805ea0
+      sw = mpCfg->v40 * w;
+      float d = mpCfg->v44;
+      float lim = mpCfg->v4c * h;
+      sh = sw / d;
+      if (sh > lim) {
+        sh = lim;
+        sw = lim * d;
+      }
+    }
 
-    out[0] = px + oy;
-    out[1] = py + ox;
-    out[2] = c->v18 * w + px + oy;
-    out[3] = c->v14 * h + py + ox;
-    return;
-  }
-
-  if (mpRectSource == 0)
-    return;                                     // nothing to do: leaves `out` untouched
-
-  // ---- explicit border: inset the part into the part's rectangle ----
-  float* rect = (float*)(*(void*(__thiscall**)(void*))(*(uint32_t*)mpRectSource + 0x38))(mpRectSource);
-  float w = rect[2] - rect[0];
-  float h = rect[3] - rect[1];
-  float b1 = c->v38, b2 = c->v30, b3 = c->v3c, b4 = c->v34;
-  if (c->b4a == 0) {
-    b1 *= w;
-    b2 *= h;
-    b3 *= w;
-    b4 *= h;
-  }
-  int q = index / c->n50;
-  int r = index % c->n50;
-  float x = ((w - b1 - b3) / (float)c->n54) * ((float)q + K) + b1;
-  float y = ((h - b2 - b4) / (float)c->n50) * ((float)r + K) + b2;
-
-  float sw, sh;
-  if (c->b49 != 0) {
-    sw = c->v18;
-    sh = c->v14;
+    rc.mLeft = x - sw * K;
+    rc.mTop = y - sh * K;
+    rc.mRight = rc.mLeft + sw;
+    rc.mBottom = rc.mTop + sh;
+    }
   } else {
-    float area[4];
-    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)area);        // 0x00805ea0
-    float t = c->v40 * h;
-    float d = c->v44;
-    float lim = c->v4c * area[0];
-    float m = t / d;
-    if (m > lim) {
-      m = lim;
-      lim *= d;
-      t = lim;
-    }
-    sw = t;
-    sh = m;
-  }
 
-  out[0] = x - sw * K;
-  out[1] = y - sh * K;
-  out[2] = out[0] + sw;
-  out[3] = out[1] + sh;
+  // ---- no explicit border: plain grid slot, optionally offset by the part's own values ----
+  float w = mpCfg->b2d ? g_one : v18;         // 0x01485720
+  float h = mpCfg->b2d ? g_one : v1c;
+  int q = index / mpCfg->n50;                     // rows
+  int r = index % mpCfg->n50;
+
+  // slot rect = position + offset, size on top (an inline helper; its arguments are evaluated right to left)
+  struct GridSlot {
+    static void Set(EA::RectT<float>& o, float px, float py, float oy, float ox, float sw, float sh) {
+      o.mLeft = px + oy;
+      o.mTop = py + ox;
+      o.mRight = sw + px + oy;
+      o.mBottom = sh + py + ox;
+    }
+  };
+  GridSlot::Set(rc,
+                (mpCfg->v24 + mpCfg->v18) * (float)q * w,   // (v24+v18)*row*w
+                (mpCfg->v28 + mpCfg->v14) * (float)r * h,   // (v28+v14)*col*h
+                mpCfg->v1c * w,                             // x offset
+                mpCfg->v20 * h,                             // y offset
+                mpCfg->v18 * w,                             // width
+                mpCfg->v14 * h);                            // height
+  }
+  return rc;
 }
 
 // @ 0x005c8fd0

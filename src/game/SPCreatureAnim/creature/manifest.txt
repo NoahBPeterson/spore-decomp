@@ -1,6 +1,10 @@
 # source  symbol  va  flags
 ../src/game/SPCreatureAnim/creature.cpp  ?Init@creature_anim_state_s009b_2e50@nSPCreatureAnim@@QAEPAU12@XZ  009b2e50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?CapFlagCreature@nSPCreatureAnim@@YAKK@Z  009b2f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?RecomputeCreature@creature_part_caps_holder@nSPCreatureAnim@@QAEXXZ  009b3010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?GetCapCreature@creature_part_caps_holder@nSPCreatureAnim@@QBE_NK_N@Z  009b3050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?SetCap@creature_part_caps_holder@nSPCreatureAnim@@QAEXK_N@Z  009b3090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?HasCapCreature@creature_part_caps_holder@nSPCreatureAnim@@QBE_NK@Z  009b30e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?GetFreeSlot@creature_part_caps_holder@nSPCreatureAnim@@QBEKXZ  009b3110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?SameCaps@nSPCreatureAnim@@YA_NPBUcreature_part_caps_holder@1@0@Z  009b3150  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?GetAnimationBlend@nSPCreatureAnim@@YAMH@Z  009b33f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
@@ -64,6 +68,7 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?SortRange@Solver@nSPCreatureAnim@@QAEXPAH0@Z  009b58b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b4d90@@YAIPAUcreature_static_data_s009b_3e40@nSPCreatureAnim@@PAUcreature_body_static_data_s009b_3e40@2@@Z  009b4d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?ShutdownAnims@Solver@nSPCreatureAnim@@QAEXXZ  009b59c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  @FUN_009b5a00@8  009b5a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b8fd0@creature_instance_data_s009b_8720@nSPCreatureAnim@@QAEXPAM0@Z  009b8fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ??0creature_instance_data@@QAE@XZ  009c56c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ??0creature_static_data_s009c_1f60@nSPCreatureAnim@@QAE@XZ  009c1f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

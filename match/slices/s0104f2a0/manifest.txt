@@ -6,3 +6,4 @@ slices/s0104f2a0/s0104f2a0.cpp  ?FUN_01050020@@YIXPAUCToolObject@@@Z  01050020  
 slices/s0104f2a0/s0104f2a0.cpp  ?FUN_0104fe50@@YI_NPAUCToolObject@@@Z  0104fe50  /O2 /MD /Gy /EHsc /TP
 slices/s0104f2a0/s0104f2a0.cpp  ?FUN_0104feb0@@YI_NPAUCToolObject@@@Z  0104feb0  /O2 /MD /Gy /EHsc /TP
 slices/s0104f2a0/s0104f2a0.cpp  ?FUN_0104fbb0@@YG_NPAUCToolObject@@@Z  0104fbb0  /O2 /MD /Gy /EHsc /TP
+slices/s0104f2a0/s0104f2a0.cpp  ??AMap@port_00b71e40@port_00ceb2b0@port_0104fcd0@@QAEAAHABUObjectPtr@123@@Z  0104fcd0  /O2 /MD /Gy /TP /Isrc/game/include

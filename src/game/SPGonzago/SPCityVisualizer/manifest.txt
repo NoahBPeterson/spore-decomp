@@ -47,6 +47,7 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ace320@GonzagoSub2@@QAEXXZ  00ace320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?getContainer@cGroundEditorRes_00ac79d0@@QAEPAXXZ  00ac79d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ac80d0@@YAPAUIObj_00ac80d0@@PAU1@H@Z  00ac80d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00acde20@@YAXPAUReader_00acde20@@PAUVec_00acde20@@@Z  00acde20  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  _FUN_00acdff0  00acdff0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  _FUN_00ad48b0  00ad48b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ??$do_copy@UcActionCircle_s00d5_ccf0@@@copy_backward_impl@eastl@@SAPAUcActionCircle_s00d5_ccf0@@PAU2@00@Z  00d5d570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -62,3 +63,5 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5d430@cCityPointMap@@QAEPAUcCityPoint@@PBI@Z  00d5d430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  _FUN_00d58610  00d58610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d590b0@CityVis@@QAEXHPAV?$Vector3Template@M$0A@@fpu@math@rw@@M@Z  00d590b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FindSlot@cPanel@@QAEHPAUcObject@@@Z  00d58130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ??0CastingManager_00acf230@@QAE@XZ  00acf230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

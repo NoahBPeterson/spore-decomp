@@ -1912,6 +1912,9 @@ void __stdcall SendNotificationMessage(void*)
 { SP::MessageServer()->MessageSend(0x6299932, 0, 0); }
 }  // namespace SP
 
+// @ 0x0060d200
+const char* __stdcall FUN_0060d200(int) { return "pollen_test <arg>"; }
+
 // @ 0x0060d210
 namespace SP {
 AtomicRef::~AtomicRef()
@@ -2077,6 +2080,39 @@ void cPollinator::UpdateProperty2(uint32_t id, const EA::ResourceMan::Key* key, 
 }
 }  // namespace SP
 
+// @ 0x0060d9f0
+// Lifted from retail's machine code (match/slices/s0060d9f0): the JobHolder copy constructor, JobHolder(jobId, transaction).
+struct il2c_vc0_s0060d9f0 {
+    virtual void s0();
+    virtual void s1();
+};
+extern "C" int __fastcall FUN_0060d9f0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1003;
+    int t1004;
+    int t1007;
+    int t1013;
+    int t1014;
+    unsigned short t1017;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)((int)(a4))));
+    *(int*)((char*)(t1003)) = (int)(t1004);
+    t1007 = (int)(*(int*)((char*)((int)(a8))));
+    *(int*)((char*)(t1003) + 4) = (int)(t1007);
+    if (t1007 != (int)0) {
+        ((il2c_vc0_s0060d9f0*)(t1007))->s1();
+    }
+    t1013 = (int)(*(int*)((char*)((int)(a8)) + 4));
+    *(int*)((char*)(t1003) + 8) = (int)(t1013);
+    if (t1013 != (int)0) {
+        t1014 = (int)(t1013 + (int)4);
+        _InterlockedIncrement((long volatile*)(t1014));
+    }
+    t1017 = (unsigned short)(*(unsigned short*)((char*)((int)(a8)) + 8));
+    *(unsigned short*)((char*)(t1003) + 12) = (unsigned short)(t1017);
+    return (int)(t1003);
+}
+
 // @ 0x0060dae0
 namespace eastl {
 template <class T, int N> void deque_s0060_d860<T, N>::pop_back()
@@ -2119,6 +2155,178 @@ template <class T, int N> void deque_s0060_d860<T, N>::DoPushBackSlow(const T& v
 }
 }  // namespace eastl
 
+// @ 0x0060df50 (scalar deleting destructor)
+namespace SP {
+struct IMessageRC_s0060_df50 {
+    virtual ~IMessageRC_s0060_df50() {}
+    virtual int AddRef();
+    virtual int Release();
+};
+struct RefCountVTemplate_s0060_df50 {
+    virtual ~RefCountVTemplate_s0060_df50() {}
+    volatile long mRefCount;
+};
+struct cJobResultMessage_s0060_df50 : public IMessageRC_s0060_df50, public RefCountVTemplate_s0060_df50 {
+    uint32_t mnJobId;
+    uint32_t mnJobResult;
+    EA::AutoRefCount_s0060_d860<EA::RefCounted_s0060_d860> mpIncomingMessage;  // +0x14
+    static void operator delete(void* p) { ::operator delete[](p); }
+};
+cJobResultMessage_s0060_df50* NewJobResult_s0060_df50() { return new cJobResultMessage_s0060_df50; }
+}  // namespace SP
+
+// @ 0x0060dfb0 (SP::cPollinatorCheat::Execute, "pollen" console command)
+extern "C" char g_1667bac[];  // 0x01667bac  the shared empty-string buffer
+namespace EA {
+namespace ArgScript {
+struct Line_s0060_dfb0 {
+    bool HasOption(const char* name);                                                    // 0x00837ee0
+    const char** GetOption(const char* name, size_t count);                              // 0x00838330
+    const char** GetOptionRange(const char* name, size_t* count, size_t nMin, size_t nMax);  // 0x00838130
+    bool HasFlag(const char* name);                                                      // 0x008380b0
+};
+void __cdecl Output(void* pOut, const char* fmt, ...);  // 0x00841000
+}  // namespace ArgScript
+}  // namespace EA
+uint64_t __cdecl StrToU64(const char* s, char** end, int base);       // 0x0092d6f0
+void __cdecl SPKeyFromName(EA::ResourceMan::Key* pKey, const char* name, int a, int b);  // 0x0068d5a0
+
+struct SimpleString_s0060_dfb0 {
+    const char* mpBegin;
+    const char* mpEnd;
+    const char* mpCapacity;
+    SimpleString_s0060_dfb0() : mpBegin(g_1667bac), mpEnd(g_1667bac), mpCapacity(g_1667bac + 1) {}
+    ~SimpleString_s0060_dfb0() {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) ::operator delete[]((void*)mpBegin);
+    }
+};
+void __cdecl DescribeKey(const EA::ResourceMan::Key* pKey, SimpleString_s0060_dfb0* pOut);  // 0x00563de0
+
+namespace SP {
+class cPollinatorCheat_s0060_dfb0 { public:
+    void* vtbl;
+    void* mpOutput;  // +4
+    uint32_t pad8, padC;
+    void* mHandlerVtbl;   // +0x10 (message handler subobject)
+    int mnFlood;          // +0x14
+    void Execute(EA::ArgScript::Line_s0060_dfb0& args);  // 0x0060dfb0
+};
+
+void cPollinatorCheat_s0060_dfb0::Execute(EA::ArgScript::Line_s0060_dfb0& args) {
+    using EA::ArgScript::Output;
+    cPollinator_s0061_2270* pPollinator = Pollinator_0067cb30();
+    Pollen::cAssetDirectory_s0060_d860* pDir = (Pollen::cAssetDirectory_s0060_d860*)pPollinator->mpAsssetDirectory;
+    size_t nArgs;
+    if (args.HasOption("get")) {
+        const char** a = args.GetOption("get", 1);
+        if (a) {
+            uint64_t assetId = StrToU64(a[0], 0, 10);
+            pPollinator->HandleMessage(0x192dc39, &assetId);
+        } else {
+            Output(mpOutput, "Usage:\n pollen -get <assetID>\n");
+        }
+    }
+    if (args.HasOption("getBatch")) {
+        const char** a = args.GetOption("getBatch", 2);
+        if (a) {
+            struct { uint32_t type, count; } req;
+            if (GetTypeFromName(a[0], &req.type)) {
+                req.count = strtoul(a[1], 0, 10);
+                if (req.count <= 1000) {
+                    pPollinator->HandleMessage(0x19168dd, &req);
+                    return;
+                }
+                Output(mpOutput, "Sorry - maximum batch size is 1000. Try a smaller number...\n");
+                return;
+            }
+            Output(mpOutput, "Unknown type name : %s. Use one of\n", a[0]);
+            Output(mpOutput, "\tCell\n");
+            Output(mpOutput, "\tCreature\n");
+            Output(mpOutput, "\tTribeCreature\n");
+            Output(mpOutput, "\tCivCreature\n");
+            Output(mpOutput, "\tSpaceCreature\n");
+            Output(mpOutput, "\tBuildingCityHall\n");
+            Output(mpOutput, "\tBuildingHouse\n");
+            Output(mpOutput, "\tBuildingFarm\n");
+            Output(mpOutput, "\tBuildingIndustry\n");
+            Output(mpOutput, "\tBuildingEntertainment\n");
+            Output(mpOutput, "\tVehicleMilitaryLand\n");
+            Output(mpOutput, "\tVehicleMilitaryWater\n");
+            Output(mpOutput, "\tVehicleMilitaryAir\n");
+            Output(mpOutput, "\tVehicleEconomicLand\n");
+            Output(mpOutput, "\tVehicleEconomicWater\n");
+            Output(mpOutput, "\tVehicleEconomicAir\n");
+            Output(mpOutput, "\tVehicleCulturalLand\n");
+            Output(mpOutput, "\tVehicleCulturalWater\n");
+            Output(mpOutput, "\tVehicleCulturalAir\n");
+            Output(mpOutput, "\tVehicleHarvester\n");
+            Output(mpOutput, "\tVehicleColonyLand\n");
+            Output(mpOutput, "\tVehicleColonyWater\n");
+            Output(mpOutput, "\tVehicleColonyAir\n");
+            Output(mpOutput, "\tVehicleUFO\n");
+            Output(mpOutput, "\tPlantSmall\n");
+            Output(mpOutput, "\tPlantMedium\n");
+            Output(mpOutput, "\tPlantLarge\n");
+            return;
+        }
+        Output(mpOutput, "Usage:\n pollen -getBatch <type:creature|building|vehicle> <count:integer>\n");
+    }
+    if (args.HasOption("serverID")) {
+        EA::ResourceMan::Key key;
+        bool bValidKey = true;
+        const char** a = args.GetOptionRange("serverID", &nArgs, 1, 3);
+        if (nArgs == 1) {
+            SPKeyFromName(&key, a[0], 0, 0);
+        } else if (nArgs == 3) {
+            key.mType = strtoul(a[0], 0, 0);
+            key.mGroup = strtoul(a[1], 0, 0);
+            key.mInstance = strtoul(a[2], 0, 0);
+        } else {
+            Output(mpOutput, "Usage: -serverID [<key name> | <hex triplet>]\n");
+            bValidKey = false;
+        }
+        if (bValidKey) {
+            uint64_t serverId;
+            if (pDir->GetServerId(key, &serverId, false))
+                Output(mpOutput, "Server Asset ID = %I64u\n", serverId);
+            else
+                Output(mpOutput, "Server ID unknown\n");
+            SimpleString_s0060_dfb0 desc;
+            DescribeKey(&key, &desc);
+            if (desc.mpBegin != desc.mpEnd)
+                Output(mpOutput, desc.mpBegin);
+            else
+                Output(mpOutput, "Couldn't find metadata\n");
+        }
+    }
+    if (args.HasOption("queryID")) {
+        const char** a = args.GetOptionRange("queryID", &nArgs, 1, 1);
+        EA::ResourceMan::Key key;
+        if (pDir->GetLocalKey(StrToU64(a[0], 0, 0), &key)) {
+            SimpleString_s0060_dfb0 desc;
+            DescribeKey(&key, &desc);
+            if (desc.mpBegin != desc.mpEnd)
+                Output(mpOutput, desc.mpBegin);
+            else
+                Output(mpOutput, "Known server ID (0x%08x:0x%08x:0x%08x), but couldn't find metadata\n", key.mType, key.mGroup, key.mInstance);
+        } else {
+            Output(mpOutput, "Unknown server ID\n");
+        }
+    }
+    if (args.HasOption("flood")) {
+        const char** a = args.GetOption("flood", 1);
+        if (a) {
+            mnFlood = (int)strtoul(a[0], 0, 10) - 1;
+            SP::MessageServer()->AddHandler((EA::Messaging::IHandler*)&mHandlerVtbl, 0x269c832);
+            pPollinator->HandleMessage(0x632d709, 0);
+        } else {
+            Output(mpOutput, "Usage:\n pollen -flood <flood count>\n");
+        }
+    }
+    if (args.HasFlag("floodstop") && mnFlood) mnFlood = 0;
+}
+}  // namespace SP
+
 // @ 0x0060e540
 void PostBehaviorFloat(float value)
 {
@@ -2139,6 +2347,88 @@ void cPollinator::UpdatePropertyInt(uint32_t id, const EA::ResourceMan::Key* key
     UpdateProperty2(id, key, &v);
 }
 }  // namespace SP
+
+namespace port_0060e6e0 {
+struct Predicate {
+    int mnData00;
+    int mnData04;
+};
+// eastl::DequeIterator<int, 64>
+struct DequeIterator {
+    int*  mpCurrent;
+    int*  mpBegin;
+    int*  mpEnd;
+    int** mpCurrentArrayPtr;
+    DequeIterator(const DequeIterator& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    DequeIterator& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 64;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const DequeIterator& x) const { return mpCurrent != x.mpCurrent; }
+};
+DequeIterator __cdecl find_if(DequeIterator first, DequeIterator last, Predicate predicate);  // 0x0060d000
+DequeIterator __cdecl remove_copy_if(DequeIterator first, DequeIterator last, DequeIterator result, Predicate predicate);  // 0x0060dc70
+
+// @ 0x0060e6e0
+// eastl::remove_if<DequeIterator>
+DequeIterator __cdecl remove_if(DequeIterator first, DequeIterator last, Predicate predicate)
+{
+    first = find_if(first, last, predicate);
+    if (first != last) {
+        DequeIterator i(first);
+        return remove_copy_if(++i, last, first, predicate);
+    }
+    return first;
+}
+}  // namespace port_0060e6e0
+
+// ---------------------------------------------------------------------------
+// 0x0060e800: the same code as 0x0060e800, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0060e800 {
+struct Predicate {
+    int mnValue;
+};
+// eastl::DequeIterator<int, 64>
+struct DequeIterator {
+    int*  mpCurrent;
+    int*  mpBegin;
+    int*  mpEnd;
+    int** mpCurrentArrayPtr;
+    DequeIterator(const DequeIterator& x)
+        : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    DequeIterator& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 64;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const DequeIterator& x) const { return mpCurrent != x.mpCurrent; }
+};
+DequeIterator __cdecl find_if(DequeIterator first, DequeIterator last, Predicate predicate);  // 0x0060d0a0
+DequeIterator __cdecl remove_copy_if(DequeIterator first, DequeIterator last, DequeIterator result, Predicate predicate);  // 0x0060dd60
+
+// @ 0x0060e800
+// eastl::remove_if<DequeIterator>
+DequeIterator __cdecl remove_if(DequeIterator first, DequeIterator last, Predicate predicate)
+{
+    first = find_if(first, last, predicate);
+    if (first != last) {
+        DequeIterator i(first);
+        return remove_copy_if(++i, last, first, predicate);
+    }
+    return first;
+}
+}  // namespace port_0060e800
 
 // @ 0x0060ea40
 void* __stdcall MakeNode(const NodeValue* src)
@@ -2172,6 +2462,116 @@ template <class T, int kSubarraySize> void deque<T, kSubarraySize>::PushSlow(con
         mItEnd.SetSubarray(mItEnd.mpCurrentArrayPtr + 1);
         mItEnd.mpCurrent = mItEnd.mpBegin;
     }
+}
+
+// @ 0x0060ec20
+// Lifted from retail's machine code (match/slices/s0060ec20): UploadQueue::DoInsertValue.
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" int __cdecl FUN_0060d140(...);
+extern "C" void __cdecl FUN_00edba80(...);
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+
+struct il2c_m1_0060ec20 {
+    __forceinline void f() {
+        int t1052;
+        t1052 = (int)(*(int*)((char*)this));
+        if (t1052 != (int)0) {
+            if ((int)*(int*)((char*)(t1052) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1052));
+            }
+        }
+    }
+};
+
+extern "C" void __fastcall FUN_0060ec20(char* self, int edx_unused, int a4, int a8)
+{
+    int pa8;
+    int t1003;
+    int t1004;
+    int t1010;
+    int t1013;
+    int t1014;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1030;
+    int t1033;
+    int t1034;
+    int t1037;
+    unsigned char t1045;
+    int t1046;
+    int t1047;
+    int t1048;
+    int t1051;
+    int t1056;
+    int t1057;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        pa8 = a8;
+        if ((unsigned int)(pa8) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)(pa8) < (unsigned int)(t1004)) {
+                pa8 = (int)(pa8 + (int)16);
+            }
+        }
+        if (t1004 != (int)0) {
+            char* il2c_s1 = (char*)(t1004) - 16;
+            *(int*)((char*)(t1004)) = (int)(((int)(*(int*)(il2c_s1))));
+            *(int*)((char*)(t1004) + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            t1010 = (int)(*(int*)(il2c_s1 + 8));
+            *(int*)((char*)(t1004) + 8) = (int)(t1010);
+            char* il2c_s2 = il2c_s1;
+            *(unsigned char*)((char*)(t1004) + 12) = (unsigned char)(((unsigned char)(*(unsigned char*)(il2c_s2 + 12))));
+            *(unsigned char*)((char*)(t1004) + 13) = (unsigned char)(((unsigned char)(*(unsigned char*)(il2c_s2 + 13))));
+        }
+        t1013 = (int)(*(int*)((char*)(t1003) + 4));
+        t1014 = (int)(t1013 + (int)(-16));
+        FUN_00edba80((unsigned int)((int)(a4)), (unsigned int)(t1014), (unsigned int)(t1013));
+        *(int*)((char*)((int)(a4))) = (int)(((int)(*(int*)((char*)(pa8)))));
+        *(int*)((char*)((int)(a4)) + 4) = (int)(((int)(*(int*)((char*)(pa8) + 4))));
+        *(int*)((char*)((int)(a4)) + 8) = (int)(((int)(*(int*)((char*)(pa8) + 8))));
+        *(int*)((char*)((int)(a4)) + 12) = (int)(((int)(*(int*)((char*)(pa8) + 12))));
+        *(int*)((char*)(t1003) + 4) += (int)16;
+        return;
+    }
+    t1025 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1026 = (int)(t1025 >> (int)4);
+    if ((unsigned int)(t1026) > (unsigned int)0) {
+        t1027 = (int)(t1026 + t1026);
+    } else {
+        t1027 = (int)((int)1);
+    }
+    if (t1027 != (int)0) {
+        t1028 = (int)(t1027);
+        t1030 = (int)FUN_00f473a0((unsigned int)(((int)(t1028) * 16)), (unsigned int)((int)g_013eb430), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)g_013ebb38), (unsigned int)((int)209));
+        t1033 = (int)(t1030);
+    } else {
+        t1033 = (int)((int)0);
+    }
+    t1034 = (int)(*(int*)((char*)(t1003)));
+    t1037 = (int)FUN_0060d140((unsigned int)(t1034), (unsigned int)((int)(a4)), (unsigned int)(t1033));
+    if (t1037 != (int)0) {
+        *(int*)((char*)(t1037)) = (int)(((int)(*(int*)((char*)(a8)))));
+        *(int*)((char*)(t1037) + 4) = (int)(((int)(*(int*)((char*)(a8) + 4))));
+        *(int*)((char*)(t1037) + 8) = (int)(((int)(*(int*)((char*)(a8) + 8))));
+        *(unsigned char*)((char*)(t1037) + 12) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)(a8) + 12))));
+        t1045 = (unsigned char)(*(unsigned char*)((char*)(a8) + 13));
+        *(unsigned char*)((char*)(t1037) + 13) = (unsigned char)(t1045);
+    }
+    t1047 = (int)(t1037 + (int)16);
+    t1046 = (int)(*(int*)((char*)(t1003) + 4));
+    t1048 = (int)FUN_0060d140((unsigned int)((int)(a4)), (unsigned int)(t1046), (unsigned int)(t1047));
+    t1051 = (int)(t1048);
+    ((il2c_m1_0060ec20*)(t1003))->f();
+    t1056 = (int)(t1027 * (int)16);
+    t1057 = (int)(t1056 + t1033);
+    *(int*)((char*)(t1003) + 4) = (int)(t1051);
+    *(int*)((char*)(t1003) + 8) = (int)(t1057);
+    *(int*)((char*)(t1003)) = (int)(t1033);
+    return;
 }
 
 // Stand-ins for the resource manager and transaction types HandlePollinateRequest and UpdateAssetVariant use.

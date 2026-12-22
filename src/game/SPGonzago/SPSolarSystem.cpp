@@ -1291,6 +1291,12 @@ Elem38* Elem38Vector::erase(Elem38* first, Elem38* last)
     return first;
 }
 
+// Declarations the functions below use (from s00423960.cpp).
+// Allocator entry points (callees; resolved at link time).
+void* __cdecl AllocatorAllocate(Allocator* alloc, uint32_t size, uint32_t align, uint32_t offset);
+
+void  __cdecl AllocatorDeallocate(void* block);
+
 // @ 0x00423960
 void Record56Vector::DoInsertValue(Record56* pos, const Record56* value)
 {
@@ -1319,7 +1325,7 @@ void Record56Vector::DoInsertValue(Record56* pos, const Record56* value)
     {
         int count = (int)(mEnd - mBegin);
         uint32_t newCount = count ? count * 2 : 1;
-        Record56* newBuf = newCount ? (Record56*)EASTL_Allocate(&mAllocator, newCount * sizeof(Record56), 4, 0) : 0;
+        Record56* newBuf = newCount ? (Record56*)AllocatorAllocate(&mAllocator, newCount * sizeof(Record56), 4, 0) : 0;
 
         Record56* ins = UninitializedCopyRecords(mBegin, pos, newBuf);
         if (ins)
@@ -1330,7 +1336,7 @@ void Record56Vector::DoInsertValue(Record56* pos, const Record56* value)
         int oldCapacity = (int)(mCapacity - mBegin);
         (void)oldCapacity;
         if (mBegin && ((uint32_t*)mBegin)[-1])
-            operator delete[](mBegin);
+            AllocatorDeallocate(mBegin);
         mBegin = newBuf;
         mEnd = newEnd;
         mCapacity = newBuf + newCount;
@@ -1634,6 +1640,23 @@ float __cdecl GetStarTemperature(unsigned cls)
         return GetStarTemperature(6) * 2.0f;
     }
     return t;
+}
+
+struct IRelease { virtual void v0(); virtual void Release(); };
+struct IHost { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+               virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+               virtual void Register(int id, void** slot, int flag); };
+
+// @ 0x00c843f0
+bool __cdecl ReleaseAndRegister(IHost* host, IRelease** slot)
+{
+    IRelease* p = *slot;
+    if (p) {
+        *slot = 0;
+        p->Release();
+    }
+    host->Register(0x38cfb68, (void**)slot, 0);
+    return true;
 }
 
 // @ 0x00c84420

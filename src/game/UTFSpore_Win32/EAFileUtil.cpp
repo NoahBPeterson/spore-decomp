@@ -117,6 +117,77 @@ const int kMaskHidden = 0x40;                // guess: FILE_ATTRIBUTE_HIDDEN
 const int kMaskSystem = 0x80;                // guess: FILE_ATTRIBUTE_SYSTEM
 }  // namespace
 
+// Declarations used by the slice-s009323c0 functions moved into this file
+// (0x009323c0 / 0x009326b0 / 0x00932890). Kept verbatim from the old translation
+// unit so the calls and data reads build to the same code as before.
+extern "C" __declspec(dllimport) int __stdcall RemoveDirectoryW(const wchar_t*);
+extern "C" __declspec(dllimport) unsigned int __stdcall GetWindowsDirectoryW(wchar_t*, unsigned int);
+extern "C" __declspec(dllimport) int __stdcall SHGetFolderPathW(void*, int, void*, unsigned int, wchar_t*);
+extern "C" uint32_t g_143e6d8[];
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
+extern "C" __declspec(dllimport) unsigned int __stdcall GetFileAttributesW_s0093_23c0(const wchar_t*);
+namespace EA {
+namespace IO {
+bool IsFilePathSeparator(wchar_t c);
+}
+}
+extern "C" __declspec(dllimport) unsigned int __stdcall GetTempPathW_s0093_23c0(unsigned int, wchar_t*);
+extern "C" __declspec(dllimport) void* __stdcall GetModuleHandleA_s0093_23c0(const char*);
+extern "C" __declspec(dllimport) unsigned int __stdcall GetModuleFileNameW_s0093_23c0(void*, wchar_t*, unsigned int);
+extern "C" __declspec(dllimport) unsigned int __stdcall GetFullPathNameW_s0093_23c0(const wchar_t*, unsigned int, wchar_t*, wchar_t**);
+bool DeleteDirectoryContents(wchar_t* path, uint32_t len);
+struct WString_s0093_23c0 {
+    wchar_t* mpBegin;      // +0x00
+    wchar_t* mpEnd;        // +0x04
+    wchar_t* mpCapacity;   // +0x08
+    int      mAlloc;       // +0x0c
+};
+struct Entry {
+    int      mType;      // +0x00  1 = directory, 2 = file
+    WString_s0093_23c0  mName;      // +0x04
+    int      mPad;       // +0x14
+    int64_t  mTimes[3];  // +0x18  create / write / access, seconds
+};
+struct DequeIter {
+    Entry*  mpCurrent;          // +0x00
+    Entry*  mpBegin;            // +0x04
+    Entry*  mpEnd;              // +0x08
+    Entry** mpCurrentArrayPtr;  // +0x0c
+
+    DequeIter& operator++() {
+        if (++mpCurrent == mpEnd) {
+            ++mpCurrentArrayPtr;
+            mpBegin = *mpCurrentArrayPtr;
+            mpEnd = mpBegin + 4;
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    bool operator!=(const DequeIter& other) const { return mpCurrent != other.mpCurrent; }
+    Entry& operator*() const { return *mpCurrent; }
+};
+struct Deque {
+    Entry**         mpPtrArray;      // +0x00
+    unsigned        mnPtrArraySize;  // +0x04
+    DequeIter       mItBegin;        // +0x08
+    DequeIter       mItEnd;          // +0x18
+    ICoreAllocator* mpAllocator;     // +0x28
+    const char*     mpName;          // +0x2c
+
+    void DoInit(unsigned n);            // 0x005f8840
+    void InitAlloc(ICoreAllocator* a);  // 0x005f9680
+    void Destroy();                     // 0x005f96c0
+};
+struct DirectoryIterator {
+    uint32_t mnListSize;            // +0x00
+    int      mnRecursionIndex;      // +0x04
+    wchar_t* mpBaseDirectory;       // +0x08
+    uint32_t mBaseDirectoryLength;  // +0x0c
+
+    unsigned Read(const wchar_t* dir, Deque* list, const wchar_t* pattern,   // 0x0092ef40
+                  unsigned flags, unsigned maxCount, bool wantTimes);
+};
+
 // @ 0x00931fa0
 namespace EA {
 namespace IO {
@@ -308,6 +379,60 @@ bool DirectoryCreate(const wchar_t* path)
     return false;
 }
 
+// @ 0x009323c0
+extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists) throw(...)
+{
+    if (type == 1) {
+        bool ok = GetTempPathW_s0093_23c0(0x104, buf) != 0;
+        if (!ok)
+            return -1;
+    } else if (type == 2) {
+        bool ok = GetWindowsDirectoryW(buf, 0x104) != 0;
+        if (!ok)
+            return -1;
+    } else if (type == 5) {
+        wchar_t modbuf[260];
+        void* h = GetModuleHandleA_s0093_23c0(0);
+        if (GetModuleFileNameW_s0093_23c0(h, modbuf, 0x104) == 0)
+            return -1;
+        wchar_t* tail;
+        if (GetFullPathNameW_s0093_23c0(modbuf, 0x104, buf, &tail) == 0)
+            return -1;
+        *tail = 0;
+    } else {
+        uint32_t flags = checkExists ? 0x8000 : 0;
+        uint32_t csidl = g_143e6d8[type * 2];
+        if (csidl == 0 || SHGetFolderPathW(0, csidl | flags, 0, 0, buf) < 0) {
+            csidl = g_143e6d8[type * 2 + 1];
+            if (csidl == 0)
+                return -1;
+            if (SHGetFolderPathW(0, csidl | flags, 0, 0, buf) < 0)
+                return -1;
+        }
+        const wchar_t* p = buf;
+        while (*p)
+            p++;
+        int len = (int)(p - buf);
+        if (len != 0 && !EA::IO::IsFilePathSeparator(buf[len - 1])) {
+            if (len > 0x102)
+                return -1;
+            buf[len] = L'\\';
+            buf[len + 1] = 0;
+        }
+    }
+    if (checkExists) {
+        if (buf == 0 || buf[0] == 0)
+            return -1;
+        unsigned int a = GetFileAttributesW_s0093_23c0(buf);
+        if (a == 0xffffffff || (a & 0x10) == 0)
+            return -1;
+    }
+    const wchar_t* p = buf;
+    while (*p)
+        p++;
+    return (int)(p - buf);
+}
+
 // @ 0x00932580
 bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix, const wchar_t* suffix)
 {
@@ -337,6 +462,80 @@ bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix, c
         fs->Destroy();
     }
     return false;
+}
+
+// @ 0x009326b0
+bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
+{
+    DirectoryIterator it = {};
+    ICoreAllocator* alloc = GetDefaultAllocatorX();
+    Deque list;
+    list.mpPtrArray = 0;
+    list.mnPtrArraySize = 0;
+    list.mItBegin = DequeIter();
+    list.mItEnd = DequeIter();
+    list.mpAllocator = alloc;
+    list.mpName = 0;
+    list.DoInit(0);
+
+    bool ok = true;
+    if (it.Read(path, &list, 0, 3, 0x100000, 0)) {
+        if (len != 0 && !IsPathSeparator(path[len - 1]) && len < 0x103) {
+            path[len] = L'\\';
+            len++;
+        }
+        for (DequeIter i = list.mItBegin; i != list.mItEnd; ++i) {
+            Entry& e = *i;
+            uint32_t n = (uint32_t)(e.mName.mpEnd - e.mName.mpBegin);
+            if (len + n < 0x104) {
+                memcpy(path + len, e.mName.mpBegin, n * 2);
+                path[len + n] = 0;
+                if (e.mType == 1) {
+                    if (!DeleteDirectoryContents(path, len + n))
+                        ok = false;
+                } else if (!DeleteFileW(path)) {
+                    ok = false;
+                }
+            } else {
+                ok = false;
+            }
+        }
+    }
+    path[len] = 0;
+    bool result = false;
+    if (RemoveDirectoryRecursive(path, 0))
+        result = ok;
+    list.Destroy();
+    return result;
+}
+
+// @ 0x00932890
+uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...)
+{
+    wchar_t buf[260];
+    if (recursive != 0) {
+        const wchar_t* s = path;
+        wchar_t* d = buf;
+        while ((*d++ = *s++) != 0)
+            ;
+        const wchar_t* q = buf;
+        while (*q)
+            q++;
+        return DeleteDirectoryContents(buf, (int)(q - buf));
+    }
+    const wchar_t* p = path;
+    while (*p)
+        p++;
+    wchar_t c = p[-1];
+    if (c != L'\\' && c != L'/' && c != L':') {
+        int r = RemoveDirectoryW(path);
+        return (uint32_t)(r != 0);
+    }
+    const wchar_t* q = path;
+    while (*q)
+        q++;
+    int r = RemoveDirectoryW(path);
+    return (uint32_t)(r != 0);
 }
 
 // @ 0x00932960

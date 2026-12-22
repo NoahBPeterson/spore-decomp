@@ -321,15 +321,12 @@ struct cHeightCodec {
     int  ResolveSource();
     void CopyHandle();
 };
-static __forceinline short ToFixed14(float value)
-{
-    return (short)_mm_cvtss_si32(_mm_set_ss(value));
-}
-#define PACK_ROW(r) \
-    out[(r) * 4 + 0] = ToFixed14(src[(r) * 72 + 0]); \
-    out[(r) * 4 + 1] = ToFixed14(src[(r) * 72 + 1]); \
-    out[(r) * 4 + 2] = ToFixed14(src[(r) * 72 + 2]); \
-    out[(r) * 4 + 3] = ToFixed14(src[(r) * 72 + 3]);
+
+struct cHeightBlock : cHeightCodec {
+    unsigned char mReserved[0x1b0 - 0x54];   // +0x54
+    void*         mpLinked;                  // +0x1b0
+    virtual ~cHeightBlock();
+};
 // ---- items of slice s011675c0 end
 
 // ---- items of slice s01168520 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -894,21 +891,309 @@ void NegateRows(Row* rows)
     }
 }
 
-// 0x01167cf0: not byte-exact; the byte-exact version is the lifted one in match/slices/s01167cf0/s01167cf0.cpp
-void PackHeightBlock(const float* src, short* dst)
+#include "sse_helpers.h"
+extern "C" unsigned char g_014d7624[];
+
+// @ 0x01167cf0
+extern "C" int __cdecl FUN_01167cf0(int a4, int a8)
 {
-    short* end = dst + 576;
-    for (short* out = dst; out < end; out += 32, src += 4) {
-        PACK_ROW(0)
-        PACK_ROW(1)
-        PACK_ROW(2)
-        PACK_ROW(3)
-        PACK_ROW(4)
-        PACK_ROW(5)
-        PACK_ROW(6)
-        PACK_ROW(7)
+    int t1000;
+    int t1002;
+    int t1003;
+    float t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    float t1011;
+    float t1012;
+    float t1013;
+    float t1014;
+    float t1015;
+    float t1016;
+    float v_l8;
+    float t1017;
+    float t1018;
+    float v_l4;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    float t1023;
+    float t1024;
+    float t1025;
+    float t1026;
+    float t1027;
+    float t1028;
+    float t1029;
+    float t1030;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t1034;
+    float t1035;
+    float t1036;
+    float t1037;
+    float t1038;
+    float t1039;
+    float t1040;
+    float t1041;
+    float t1042;
+    int t1043;
+    int t1044;
+    int t1045;
+    int t1046;
+    float t1047;
+    float t1048;
+    float t1049;
+    float t1050;
+    float t1051;
+    float t1052;
+    float t1053;
+    float t1054;
+    int t1055;
+    int t1056;
+    int t1057;
+    int t1058;
+    float t1059;
+    float t1060;
+    float t1061;
+    float t1062;
+    float t1063;
+    float t1064;
+    float t1065;
+    float t1066;
+    int t1067;
+    int t1068;
+    int t1069;
+    int t1070;
+    float t1071;
+    float t1072;
+    float t1073;
+    float t1074;
+    float t1075;
+    float t1076;
+    float t1077;
+    float t1078;
+    int t1079;
+    int t1080;
+    int t1081;
+    int t1082;
+    float t1083;
+    float t1084;
+    float t1085;
+    float t1086;
+    float t1087;
+    float t1088;
+    float t1089;
+    float t1090;
+    int t1091;
+    int t1092;
+    int t1093;
+    int t1094;
+    float t1095;
+    float t1096;
+    float t1097;
+    float t1098;
+    float t1099;
+    float t1100;
+    float t1101;
+    float t1102;
+    int t1103;
+    int t1104;
+    int t1105;
+    t1000 = (int)((int)(a8));
+    t1002 = (int)(t1000 + (int)1152);
+    if ((unsigned int)(t1000) < (unsigned int)(t1002)) {
+        t1003 = (int)((int)(a4));
+        t1004 = (float)((float)(*(float*)g_014d7624));
+        t1005 = (int)(t1002 - t1000);
+        t1006 = (int)(t1005 - (int)1);
+        t1007 = (int)((unsigned int)(t1006) >> (int)6);
+        t1008 = (int)(t1003 + (int)8);
+        t1009 = (int)(t1000 + (int)4);
+        t1010 = (int)(t1007 + (int)1);
+        do {
+            t1011 = (float)(*(float*)((char*)(t1008) - 8));
+            t1012 = (float)(t1011 * t1004);
+            *(float*)&(a8) = (float)(t1012);
+            t1013 = (float)(*(float*)((char*)(t1008) - 4));
+            t1014 = (float)(t1013 * t1004);
+            *(float*)&(a4) = (float)(t1014);
+            t1015 = (float)(*(float*)((char*)(t1008)));
+            t1016 = (float)(t1015 * t1004);
+            v_l8 = (float)(t1016);
+            t1017 = (float)(*(float*)((char*)(t1008) + 4));
+            t1018 = (float)(t1017 * t1004);
+            v_l4 = (float)(t1018);
+            t1019 = (int)SseRoundToInt((float)((*(float*)&a8)));
+            *(unsigned short*)((char*)(t1009) - 4) = (unsigned short)((unsigned short)(t1019));
+            t1020 = (int)SseRoundToInt((float)((*(float*)&a4)));
+            *(unsigned short*)((char*)(t1009) - 2) = (unsigned short)((unsigned short)(t1020));
+            t1021 = (int)SseRoundToInt((float)(v_l8));
+            *(unsigned short*)((char*)(t1009)) = (unsigned short)((unsigned short)(t1021));
+            t1022 = (int)SseRoundToInt((float)(v_l4));
+            *(unsigned short*)((char*)(t1009) + 2) = (unsigned short)((unsigned short)(t1022));
+            t1023 = (float)(*(float*)((char*)(t1008) + 280));
+            t1024 = (float)(t1023 * t1004);
+            *(float*)&(a8) = (float)(t1024);
+            t1025 = (float)(*(float*)((char*)(t1008) + 284));
+            t1026 = (float)(t1025 * t1004);
+            *(float*)&(a4) = (float)(t1026);
+            t1027 = (float)(*(float*)((char*)(t1008) + 288));
+            t1028 = (float)(t1027 * t1004);
+            v_l8 = (float)(t1028);
+            t1029 = (float)(*(float*)((char*)(t1008) + 292));
+            t1030 = (float)(t1029 * t1004);
+            v_l4 = (float)(t1030);
+            t1031 = (int)SseRoundToInt((float)((*(float*)&a8)));
+            *(unsigned short*)((char*)(t1009) + 4) = (unsigned short)((unsigned short)(t1031));
+            t1032 = (int)SseRoundToInt((float)((*(float*)&a4)));
+            *(unsigned short*)((char*)(t1009) + 6) = (unsigned short)((unsigned short)(t1032));
+            t1033 = (int)SseRoundToInt((float)(v_l8));
+            *(unsigned short*)((char*)(t1009) + 8) = (unsigned short)((unsigned short)(t1033));
+            t1034 = (int)SseRoundToInt((float)(v_l4));
+            *(unsigned short*)((char*)(t1009) + 10) = (unsigned short)((unsigned short)(t1034));
+            t1035 = (float)(*(float*)((char*)(t1008) + 568));
+            t1036 = (float)(t1035 * t1004);
+            *(float*)&(a8) = (float)(t1036);
+            t1037 = (float)(*(float*)((char*)(t1008) + 572));
+            t1038 = (float)(t1037 * t1004);
+            *(float*)&(a4) = (float)(t1038);
+            t1039 = (float)(*(float*)((char*)(t1008) + 576));
+            t1040 = (float)(t1039 * t1004);
+            v_l8 = (float)(t1040);
+            t1041 = (float)(*(float*)((char*)(t1008) + 580));
+            t1042 = (float)(t1041 * t1004);
+            v_l4 = (float)(t1042);
+            t1043 = (int)SseRoundToInt((float)((*(float*)&a8)));
+            *(unsigned short*)((char*)(t1009) + 12) = (unsigned short)((unsigned short)(t1043));
+            t1044 = (int)SseRoundToInt((float)((*(float*)&a4)));
+            *(unsigned short*)((char*)(t1009) + 14) = (unsigned short)((unsigned short)(t1044));
+            t1045 = (int)SseRoundToInt((float)(v_l8));
+            *(unsigned short*)((char*)(t1009) + 16) = (unsigned short)((unsigned short)(t1045));
+            t1046 = (int)SseRoundToInt((float)(v_l4));
+            *(unsigned short*)((char*)(t1009) + 18) = (unsigned short)((unsigned short)(t1046));
+            t1047 = (float)(*(float*)((char*)(t1008) + 856));
+            t1048 = (float)(t1047 * t1004);
+            *(float*)&(a8) = (float)(t1048);
+            t1049 = (float)(*(float*)((char*)(t1008) + 860));
+            t1050 = (float)(t1049 * t1004);
+            *(float*)&(a4) = (float)(t1050);
+            t1051 = (float)(*(float*)((char*)(t1008) + 864));
+            t1052 = (float)(t1051 * t1004);
+            v_l8 = (float)(t1052);
+            t1053 = (float)(*(float*)((char*)(t1008) + 868));
+            t1054 = (float)(t1053 * t1004);
+            v_l4 = (float)(t1054);
+            t1055 = (int)SseRoundToInt((float)((*(float*)&a8)));
+            *(unsigned short*)((char*)(t1009) + 20) = (unsigned short)((unsigned short)(t1055));
+            t1056 = (int)SseRoundToInt((float)((*(float*)&a4)));
+            *(unsigned short*)((char*)(t1009) + 22) = (unsigned short)((unsigned short)(t1056));
+            t1057 = (int)SseRoundToInt((float)(v_l8));
+            *(unsigned short*)((char*)(t1009) + 24) = (unsigned short)((unsigned short)(t1057));
+            t1058 = (int)SseRoundToInt((float)(v_l4));
+            *(unsigned short*)((char*)(t1009) + 26) = (unsigned short)((unsigned short)(t1058));
+            t1059 = (float)(*(float*)((char*)(t1008) + 1144));
+            t1060 = (float)(t1059 * t1004);
+            *(float*)&(a8) = (float)(t1060);
+            t1061 = (float)(*(float*)((char*)(t1008) + 1148));
+            t1062 = (float)(t1061 * t1004);
+            *(float*)&(a4) = (float)(t1062);
+            t1063 = (float)(*(float*)((char*)(t1008) + 1152));
+            t1064 = (float)(t1063 * t1004);
+            v_l8 = (float)(t1064);
+            t1065 = (float)(*(float*)((char*)(t1008) + 1156));
+            t1066 = (float)(t1065 * t1004);
+            v_l4 = (float)(t1066);
+            t1067 = (int)SseRoundToInt((float)((*(float*)&a8)));
+            *(unsigned short*)((char*)(t1009) + 28) = (unsigned short)((unsigned short)(t1067));
+            t1068 = (int)SseRoundToInt((float)((*(float*)&a4)));
+            *(unsigned short*)((char*)(t1009) + 30) = (unsigned short)((unsigned short)(t1068));
+            t1069 = (int)SseRoundToInt((float)(v_l8));
+            *(unsigned short*)((char*)(t1009) + 32) = (unsigned short)((unsigned short)(t1069));
+            t1070 = (int)SseRoundToInt((float)(v_l4));
+            *(unsigned short*)((char*)(t1009) + 34) = (unsigned short)((unsigned short)(t1070));
+            t1071 = (float)(*(float*)((char*)(t1008) + 1432));
+            t1072 = (float)(t1071 * t1004);
+            *(float*)&(a8) = (float)(t1072);
+            t1073 = (float)(*(float*)((char*)(t1008) + 1436));
+            t1074 = (float)(t1073 * t1004);
+            *(float*)&(a4) = (float)(t1074);
+            t1075 = (float)(*(float*)((char*)(t1008) + 1440));
+            t1076 = (float)(t1075 * t1004);
+            v_l8 = (float)(t1076);
+            t1077 = (float)(*(float*)((char*)(t1008) + 1444));
+            t1078 = (float)(t1077 * t1004);
+            v_l4 = (float)(t1078);
+            t1079 = (int)SseRoundToInt((float)((*(float*)&a8)));
+            *(unsigned short*)((char*)(t1009) + 36) = (unsigned short)((unsigned short)(t1079));
+            t1080 = (int)SseRoundToInt((float)((*(float*)&a4)));
+            *(unsigned short*)((char*)(t1009) + 38) = (unsigned short)((unsigned short)(t1080));
+            t1081 = (int)SseRoundToInt((float)(v_l8));
+            *(unsigned short*)((char*)(t1009) + 40) = (unsigned short)((unsigned short)(t1081));
+            t1082 = (int)SseRoundToInt((float)(v_l4));
+            *(unsigned short*)((char*)(t1009) + 42) = (unsigned short)((unsigned short)(t1082));
+            t1083 = (float)(*(float*)((char*)(t1008) + 1720));
+            t1084 = (float)(t1083 * t1004);
+            *(float*)&(a8) = (float)(t1084);
+            t1085 = (float)(*(float*)((char*)(t1008) + 1724));
+            t1086 = (float)(t1085 * t1004);
+            *(float*)&(a4) = (float)(t1086);
+            t1087 = (float)(*(float*)((char*)(t1008) + 1728));
+            t1088 = (float)(t1087 * t1004);
+            v_l8 = (float)(t1088);
+            t1089 = (float)(*(float*)((char*)(t1008) + 1732));
+            t1090 = (float)(t1089 * t1004);
+            v_l4 = (float)(t1090);
+            t1091 = (int)SseRoundToInt((float)((*(float*)&a8)));
+            *(unsigned short*)((char*)(t1009) + 44) = (unsigned short)((unsigned short)(t1091));
+            t1092 = (int)SseRoundToInt((float)((*(float*)&a4)));
+            *(unsigned short*)((char*)(t1009) + 46) = (unsigned short)((unsigned short)(t1092));
+            t1093 = (int)SseRoundToInt((float)(v_l8));
+            *(unsigned short*)((char*)(t1009) + 48) = (unsigned short)((unsigned short)(t1093));
+            t1094 = (int)SseRoundToInt((float)(v_l4));
+            *(unsigned short*)((char*)(t1009) + 50) = (unsigned short)((unsigned short)(t1094));
+            t1095 = (float)(*(float*)((char*)(t1008) + 2008));
+            t1096 = (float)(t1095 * t1004);
+            *(float*)&(a8) = (float)(t1096);
+            t1097 = (float)(*(float*)((char*)(t1008) + 2012));
+            t1098 = (float)(t1097 * t1004);
+            *(float*)&(a4) = (float)(t1098);
+            t1099 = (float)(*(float*)((char*)(t1008) + 2016));
+            t1100 = (float)(t1099 * t1004);
+            v_l8 = (float)(t1100);
+            t1101 = (float)(*(float*)((char*)(t1008) + 2020));
+            t1102 = (float)(t1101 * t1004);
+            v_l4 = (float)(t1102);
+            t1103 = (int)SseRoundToInt((float)((*(float*)&a8)));
+            *(unsigned short*)((char*)(t1009) + 52) = (unsigned short)((unsigned short)(t1103));
+            t1104 = (int)SseRoundToInt((float)((*(float*)&a4)));
+            *(unsigned short*)((char*)(t1009) + 54) = (unsigned short)((unsigned short)(t1104));
+            t1105 = (int)SseRoundToInt((float)(v_l8));
+            *(unsigned short*)((char*)(t1009) + 56) = (unsigned short)((unsigned short)(t1105));
+            t1000 = (int)SseRoundToInt((float)(v_l4));
+            *(unsigned short*)((char*)(t1009) + 58) = (unsigned short)((unsigned short)(t1000));
+            t1008 = (int)(t1008 + (int)16);
+            t1009 = (int)(t1009 + (int)64);
+            t1010 = (int)(t1010 - (int)1);
+        } while (t1010 != (int)0);
     }
+    return (int)(t1000);
 }
+
+// 011680b0: scalar deleting destructor of cHeightBlock, which owns a linked block
+// retail built this destructor in its own object, where the base destructor is only declared: keep the call
+#pragma inline_depth(1)
+// @ 0x011680b0 is the compiler-generated scalar deleting destructor of cHeightBlock
+cHeightBlock::~cHeightBlock()
+{
+    if (mpLinked != 0)
+        g_free_016f16f4(mpLinked);
+}
+#pragma inline_depth()
 
 // @ 0x011680f0
 void cHeightCodec::SetHandle(unsigned handle)
@@ -1019,8 +1304,12 @@ int cHeightCodec::ResolveSource()
         id <<= 8;
         id |= mpSourceData[3];
     }
+#if _MSC_VER >= 1500
     void** vt = *(void***)this;
     int result = ((int (__thiscall*)(cHeightCodec*, unsigned))vt[1])(this, id);
+#else
+    int result = ResolveId(id);  // the 2003 compiler (vc71 rows) rejects the __thiscall cast
+#endif
     return (result + 1 != 0) - 1;
 }
 
@@ -1041,6 +1330,8 @@ cHeightCodec::~cHeightCodec()
         g_free_016f16f4(mpData);
     }
 }
+
+// @ 0x01168420 is the compiler-generated scalar deleting destructor of cHeightCodec
 
 // @ 0x01168460
 int cHeightCodec::Init(unsigned handle, unsigned unused)
@@ -1167,6 +1458,7 @@ void FUN_01168670(SndPitchState* self, int* values)
 }
 }  // namespace Snd
 
+#if _MSC_VER >= 1500  // the 2003 compiler (vc71 rows of this file) has no __readeflags/__cpuid
 // @ 0x011686e0
 namespace Snd {
 unsigned int FUN_011686e0()
@@ -1191,6 +1483,7 @@ void FUN_011686fd(unsigned int* out, int leaf)
     out[3] = (unsigned int)regs[3];
 }
 }  // namespace Snd
+#endif
 
 // @ 0x01168730
 namespace Snd {
@@ -1613,6 +1906,752 @@ void Dct32(float *in, float *param_1, float *param_2)
   param_2[0xd0] = g[23] + g[31];
   param_2[0xf0] = g[31];
   return;
+}
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+// ---------------------------------------------------------------------------
+// Externs / callees
+// ---------------------------------------------------------------------------
+extern "C" void  SNDMEMI_alloc(void* p, int size);       // 0x113ec90
+extern "C" void  F_0113f8f0(int bus, int ch, int n);     // 0x113f8f0  bus release
+extern "C" int   F_0113f780(int bus, int ch, int* out, int* count); // 0x113f780  bus acquire
+extern "C" int   F_01140a00(int ch);                     // 0x1140a00  resolve channel
+extern "C" int   F_01140a20(int ch);                     // 0x1140a20  channel index
+extern "C" void* FUN_011402c0(int size);                 // 0x11402c0  operator new(size, tag)
+extern "C" int   FUN_01158b90(int ch);                   // 0x1158b90  per-channel alloc size
+extern "C" void  FUN_011741b0(void* p);                  // 0x11741b0  operator delete
+extern "C" void  FUN_0116bda0(void);                     // 0x116bda0  reader tell (entry point)
+extern "C" void  FUN_0116bec0(void);                     // 0x116bec0  reader tell (reverse variant)
+
+// 0x016e817c : int16 -> float conversion routine (set at run time)
+extern "C" void (__cdecl* g_converter_16e817c)(int, void*, void*);  // 0x16e817c
+
+// 0x014d96f0 : synthesis-window coefficients, read backwards from the offset FilterTransform picks
+extern "C" float g_14d96f0[];                            // 0x014d96f0
+
+// 0x011765b0 / 0x01175ca0 : __thiscall constructors that take the object in ECX and return
+// it, modelled as member functions of an opaque type.
+struct Obj11765b0  { Obj11765b0*  Init(); };             // 0x11765b0
+struct Obj1175ca0  { Obj1175ca0*  Init(); };             // 0x1175ca0
+
+// ---------------------------------------------------------------------------
+// The bus/channel object a reader pulls through (+0x1c, +0x28 or +0x34 of the reader).
+// Every method is a __thiscall on the object; only the argument shapes differ.
+// ---------------------------------------------------------------------------
+struct Bus {
+    int   ReadA(void* out, int n);                       // 0x1175da0  ret 8
+    int   ReadB(void* out, int n);                       // 0x1175f80  ret 8
+    void  Write(int pos, int bytes, int samples);        // 0x1175f50  ret 0xc
+    void* Get3(void* out);                               // 0x1175d50  copies 3 dwords, ret 4
+    void  Put(void* in, int a);                          // 0x1175d70  ret 8
+    int   Num(int a);                                    // 0x1175d90  ret 4
+    void  Set(int a, int b, int c);                      // 0x1175ce0  ret 0xc
+    void  PutF(void* in);                                // 0x11761f0  ret 4
+    void* GetF(void* out);                               // 0x11761d0  ret 4
+};
+
+// ---------------------------------------------------------------------------
+// Reader object (0x5c bytes).  +0x00 holds the object's own read entry point and +0x04 the
+// close entry point (both plain cdecl functions that take the reader first); the rest are the
+// bus/channel window the decoders pull through.  The meaning of the middle fields differs
+// between the seven variants, so several of them are union-like.
+// ---------------------------------------------------------------------------
+struct Reader {
+    void FilterTransform(u32 ch, float* out, const float* in);   // 0x0116b1c0 (thiscall, ret 0xc)
+
+    int  (*pfnRead)(Reader*, int, int, int*);   // +0x00
+    void (*pfnClose)(Reader*);              // +0x04
+    int  f08;                               // +0x08
+    int  f0c;                               // +0x0c
+    int  f10;                               // +0x10  sample-window base
+    int  f14;                               // +0x14  end of the window
+    int  f18;                               // +0x18
+    int  f1c;                               // +0x1c  bus object / scratch pointer
+    int  f20;                               // +0x20  pull cursor / write count
+    int  f24;                               // +0x24  start of the readable window
+    int  f28;                               // +0x28  end of the readable window / bus object
+    int  f2c;                               // +0x2c  available / duplex count
+    int  f30;                               // +0x30  mode (2 = the "N of M" variant)
+    int  f34;                               // +0x34  duplex source / bus object
+    u8   f38;                               // +0x38  channel index (FilterTransform: one byte per channel from here)
+    u8   f39[3];
+    int  f3c;                               // +0x3c  mid/side stereo state
+    int  f40;                               // +0x40  frame counter
+    int  f44;                               // +0x44  current frame
+    int  f48;                               // +0x48  frames available
+    float f4c;                              // +0x4c
+    union {
+        float f50;                          // +0x50
+        float* pHistory;                    // +0x50  (synthesis-filter sample history, FilterTransform)
+    };
+    int  f54;                               // +0x54
+    int  f58;                               // +0x58
+};
+
+struct Patch {                  // argument block of the initialisers
+    int f00, f04, f08, f0c, f10, f14, f18, f1c, f20, f24;
+};
+
+// Entry points installed into +0x00 / +0x04 below (defined further down).
+int  Reader_Pull_116b4b0(Reader* r, int n, int format, int* buf);
+void Reader_Close_116b6a0(Reader* r);
+int  Reader_Pull_116b740(Reader* r, int n, int format, int* buf);
+void Reader_Close_116b7a0(Reader* r);
+int  Reader_Pull_116b880(Reader* r, int n, int format, int* buf);
+int  Reader_Pull_116b9d0(Reader* r, int n, int format, int* buf);
+void Reader_Close_116bb00(Reader* r);
+int  Reader_Pull_116bba0(Reader* r, int n, int format, int* buf);
+int  Reader_Pull_116be60(Reader* r, int n, int format, int* buf);
+int  Reader_Pull_116bf40(Reader* r, int n, int format, int* buf);
+int  Reader_Pull_116c060(Reader* r, int n, int format, int* buf);
+int  Reader_Pull_116c0f0(Reader* r, int n, int* unused, int* buf);
+
+// ---------------------------------------------------------------------------
+// 0x01169f50  Dct32 -- 32-point DCT, defined in another part of this object.
+// ---------------------------------------------------------------------------
+extern "C" void FUN_01169f50(float* a, float* b, const float* in);   // 0x01169f50 (Snd::Dct32)
+
+// ===========================================================================
+// 0x0116b1c0  synthesis-filter transform: 18 blocks x (17 complex legs + 1 real leg).
+// ===========================================================================
+// @ 0x0116b1c0
+void Reader::FilterTransform(u32 ch, float* out, const float* in)
+{
+    u8 n = (u8)(((&f38)[ch] - 1) & 0xf);
+    (&f38)[ch] = n;
+    int even = n & 1;
+    int odd  = even ^ 1;
+    int off  = n + odd;
+
+    float* hist = (float*)((char*)pHistory + (int)ch * 0x900);
+    float* base = hist + odd * 0x120;
+    float* src  = base;
+    float* dst  = out;
+    float* coef = g_14d96f0 - off;
+
+    FUN_01169f50(hist + (((n + even) & 0xf) + even * 0x120), base + off, in);   // fills the 16 coefficient windows
+
+    for (int k = 0; k < 16; k++, coef += 0x20, src += 0x10, dst++) {
+        float acc = coef[0] * src[0];
+        acc -= coef[1] * src[1];
+        acc += coef[2] * src[2];
+        acc -= coef[3] * src[3];
+        acc += coef[4] * src[4];
+        acc -= coef[5] * src[5];
+        acc += coef[6] * src[6];
+        acc -= coef[7] * src[7];
+        acc += coef[8] * src[8];
+        acc -= coef[9] * src[9];
+        acc += coef[10] * src[10];
+        acc -= coef[11] * src[11];
+        acc += coef[12] * src[12];
+        acc -= coef[13] * src[13];
+        acc += coef[14] * src[14];
+        acc -= coef[15] * src[15];
+        *dst = acc;
+    }
+
+    {   // last (real) leg of the first 16
+        float acc = coef[0x22] * src[0x12] + coef[0x20] * src[0x10];
+        acc += coef[0x24] * src[0x14];
+        acc += coef[0x26] * src[0x16];
+        acc += coef[0x28] * src[0x18];
+        acc += coef[0x2a] * src[0x1a];
+        acc += coef[0x2c] * src[0x1c];
+        acc += coef[0x2e] * src[0x1e];
+        dst[1] = acc;
+        coef += off * 2;
+        dst  += 2;
+    }
+
+    for (int k = 0; k < 15; k++, coef -= 0x20, src -= 0x10, dst++) {
+        float acc = -(coef[-1] * src[0]);
+        acc -= coef[-2]  * src[1];
+        acc -= coef[-3]  * src[2];
+        acc -= coef[-4]  * src[3];
+        acc -= coef[-5]  * src[4];
+        acc -= coef[-6]  * src[5];
+        acc -= coef[-7]  * src[6];
+        acc -= coef[-8]  * src[7];
+        acc -= coef[-9]  * src[8];
+        acc -= coef[-10] * src[9];
+        acc -= coef[-11] * src[10];
+        acc -= coef[-12] * src[11];
+        acc -= coef[-13] * src[12];
+        acc -= coef[-14] * src[13];
+        acc -= coef[-15] * src[14];
+        acc -= src[15] * coef[0];
+        *dst = acc;
+    }
+}
+
+// ===========================================================================
+// 0x0116b4b0  reader pull (the plain, unlooped variant)
+// ===========================================================================
+// Three words copied in and out of the bus by value.
+struct BusState
+{
+    int first;
+    int second;
+    int third;
+};
+struct BusStateSource { BusState Get(); };               // 0x1175d50  ret 4
+// @ 0x0116b4b0
+int Reader_Pull_116b4b0(Reader* r, int n, int format, int* buf)
+{
+    int* out = buf;
+    int total = 0;
+    if (r->f28 != 0)
+    {
+        F_0113f8f0(r->f24, r->f38, r->f28);
+        r->f28 = 0;
+    }
+    while (n > 0)
+    {
+        const int got = ((Bus*)r->f34)->ReadA(&out, n);
+        *(short*)&r->f2c += got;
+        r->f28 += got;
+        out += got;
+        total += got;
+        if (got < n)
+        {
+            n -= got;
+            int avail;
+            r->f1c = F_0113f780(r->f24, r->f38, &r->f20, &avail);
+            if (r->f1c == 0)
+            {
+                if (n > 0 && r->f28 != 0)
+                    SNDMEMI_alloc(out, n * 4);
+                r->f20 = 0;
+                break;
+            }
+            *(short*)&r->f2c = 0;
+            BusState state;
+            if (r->f30 <= 1)
+            {
+                if (avail == 0)
+                {
+                    state = ((BusStateSource*)r->f34)->Get();
+                    state.third = 1;
+                    ((Bus*)r->f34)->Put(&state, 0);
+                    ((Bus*)r->f34)->Num(0);
+                }
+                else
+                {
+                    state = ((BusStateSource*)r->f34)->Get();
+                    state.third = 0;
+                    ((Bus*)r->f34)->Put(&state, 0);
+                    ((Bus*)r->f34)->Num(0);
+                }
+            }
+            else
+            {
+                if (avail == 0)
+                {
+                    state = ((BusStateSource*)r->f34)->Get();
+                    state.second = 0;
+                    state.third = 1;
+                }
+                else
+                {
+                    state = ((BusStateSource*)r->f34)->Get();
+                    state.third = 0;
+                }
+                ((Bus*)r->f34)->Put(&state, 0);
+                ((Bus*)r->f34)->Num(1);
+            }
+            ((Bus*)r->f34)->Set(r->f1c + 1, r->f20 * 4, r->f20);
+        }
+        else
+            n -= got;
+    }
+    return total;
+}
+
+// ===========================================================================
+// 0x0116b6a0  reader close: release the bus window (tail call)
+// ===========================================================================
+// @ 0x0116b6a0
+void Reader_Close_116b6a0(Reader* r)
+{
+    if (r->f34 != 0) {
+        FUN_011741b0((void*)r->f34);
+        return;
+    }
+    return;
+}
+
+// ===========================================================================
+// 0x0116b6c0  reader initialiser (plain variant)
+// ===========================================================================
+// @ 0x0116b6c0
+void Reader_Init_116b6c0(Reader* r, Patch* p)
+{
+    r->pfnRead  = &Reader_Pull_116b4b0;
+    r->f24      = FUN_01158b90(F_01140a00(p->f18));
+    r->f38      = (u8)F_01140a20(p->f18);
+    r->f1c      = 0;
+    *(short*)&r->f2c = 0;
+    r->f30      = p->f20;
+    r->f20      = p->f0c;
+    r->pfnClose = &Reader_Close_116b6a0;
+    void* d = FUN_011402c0(0xd68);
+    const int state = d ? (int)((Obj1175ca0*)d)->Init() : 0;
+    r->f28 = 0;
+    r->f34 = state;
+}
+
+// ===========================================================================
+// 0x0116b740  reader pull (fixed-size duplex variant)
+// ===========================================================================
+// @ 0x0116b740
+int Reader_Pull_116b740(Reader* r, int n, int format, int* buf)
+{
+    if ((unsigned)r->f20 >= (unsigned)r->f1c)
+        return -1;
+    int scratch[4];
+    int got = ((Bus*)r->f28)->ReadA(scratch, n);
+    r->f20 += got;
+    buf += got;
+    if (got < n)
+        SNDMEMI_alloc(buf, (n - got) * 4);
+    return 1;
+}
+
+// ===========================================================================
+// 0x0116b7a0  reader close (fixed-size duplex variant)
+// ===========================================================================
+// @ 0x0116b7a0
+void Reader_Close_116b7a0(Reader* r)
+{
+    if (r->f28 != 0) {
+        FUN_011741b0((void*)r->f28);
+        return;
+    }
+    return;
+}
+
+// ===========================================================================
+// 0x0116b7c0  reader initialiser (fixed-size duplex variant)
+// ===========================================================================
+// @ 0x0116b7c0
+void Reader_Init_116b7c0(Reader* r, Patch* p)
+{
+    r->pfnRead  = &Reader_Pull_116b740;
+    r->f1c      = p->f0c;
+    r->f20      = 0;
+    r->f24      = p->f20;
+    p->f24      = (int)&FUN_0116bda0;
+    r->pfnClose = &Reader_Close_116b7a0;
+    void* d = FUN_011402c0(0xd68);
+    r->f28 = (d != 0) ? (int)((Obj1175ca0*)d)->Init() : 0;
+    BusState state;
+    state = ((BusStateSource*)r->f28)->Get();
+    state.third = 1;
+    ((Bus*)r->f28)->Put(&state, 0);
+    if (r->f24 <= 1)
+        ((Bus*)r->f28)->Num(0);
+    else
+        ((Bus*)r->f28)->Num(1);
+    ((Bus*)r->f28)->Set(p->f00, r->f1c * 4, r->f1c);
+}
+
+// ===========================================================================
+// 0x0116b880  reader pull (frame-window variant)
+// ===========================================================================
+// @ 0x0116b880
+int Reader_Pull_116b880(Reader* r, int n, int format, int* buf)
+{
+    while (n > 0) {
+        int scratch[4];
+        int got = ((Bus*)r->f1c)->ReadA(scratch, n);
+        r->f20 += got;
+        n    -= got;
+        buf  += got;
+        if (got < n) {
+            Bus* bus = (Bus*)r->f1c;
+            r->f20 = r->f24;
+            float f[3];
+            f[0] = 0.0f;
+            f[1] = 0.0f;
+            f[2] = 1.0f;
+            bus->Put(f, 0);
+            int cnt = r->f28 - r->f24;
+            bus->Write(r->f2c, cnt * 4 + 4, cnt + 1);
+        }
+    }
+    return 1;
+}
+
+// ===========================================================================
+// 0x0116b920  reader initialiser (frame-window variant)
+// ===========================================================================
+// @ 0x0116b920
+void Reader_Init_116b920(Reader* r, Patch* p)
+{
+    r->pfnRead  = &Reader_Pull_116b880;
+    r->pfnClose = &Reader_Close_116bb00;
+    r->f2c      = p->f04;
+    r->f20      = 0;
+    r->f24      = p->f10;
+    r->f28      = p->f14;
+    void* d = FUN_011402c0(0xd68);
+    r->f1c = (d != 0) ? (int)((Obj1175ca0*)d)->Init() : 0;
+    Bus* bus = (Bus*)r->f1c;
+    float f[3];
+    bus->Get3(f);
+    f[2] = 1.0f;
+    bus->Put(f, 0);
+    bus->Set(p->f00, r->f24 * 4, r->f24);
+    p->f24 = (int)&FUN_0116bda0;
+}
+
+// ===========================================================================
+// 0x0116b9d0  reader pull (short-block variant)
+// ===========================================================================
+// A pair of history samples, copied by value.
+struct SamplePair
+{
+    float first;
+    float second;
+};
+struct SamplePairSource { SamplePair Get(); };           // 0x11761d0  ret 4
+// @ 0x0116b9d0
+int Reader_Pull_116b9d0(Reader* r, int n, int format, int* buf)
+{
+    int total = 0;
+    int* out = buf;
+    int isPair = 0;
+    if (r->f34 != 0)
+    {
+        F_0113f8f0(r->f30, r->f38, r->f34);
+        r->f34 = 0;
+    }
+    while (n > 0)
+    {
+        const int got = ((Bus*)r->f1c)->ReadB(&out, n);
+        r->f28 += got;
+        r->f34 += got;
+        out += got;
+        total += got;
+        if (got < n)
+        {
+            n -= got;
+            int avail;
+            r->f20 = F_0113f780(r->f30, r->f38, &r->f24, &avail);
+            if (r->f20 == 0)
+            {
+                if (n > 0 && r->f34 != 0)
+                    SNDMEMI_alloc(out, n * 4);
+                break;
+            }
+            if (r->f2c <= 1)
+                isPair = 1;
+            if (isPair != 0)
+            {
+                const short* const source = (const short*)r->f20;
+                SamplePair pair;
+                pair.first = (float)source[0];
+                pair.second = (float)source[1];
+                ((Bus*)r->f1c)->PutF(&pair);
+                r->f20 += 4;
+            }
+            r->f28 = 0;
+            ((Bus*)r->f1c)->Write(r->f20, r->f24 * 4, r->f24);
+        }
+        else
+            n -= got;
+    }
+    return total;
+}
+
+// ===========================================================================
+// 0x0116bb00  reader close (short-block variant)
+// ===========================================================================
+// @ 0x0116bb00
+void Reader_Close_116bb00(Reader* r)
+{
+    if (r->f1c != 0) {
+        FUN_011741b0((void*)r->f1c);
+        return;
+    }
+    return;
+}
+
+// ===========================================================================
+// 0x0116bb20  reader initialiser (short-block variant)
+// ===========================================================================
+// @ 0x0116bb20
+void Reader_Init_116bb20(Reader* r, Patch* p)
+{
+    r->pfnRead  = &Reader_Pull_116b9d0;
+    r->pfnClose = &Reader_Close_116bb00;
+    r->f30      = FUN_01158b90(F_01140a00(p->f18));
+    r->f38      = (u8)F_01140a20(p->f18);
+    r->f2c      = p->f20;
+    r->f20      = 0;
+    r->f24      = p->f0c;
+    r->f28      = 0;
+    r->f34      = 0;
+    void* d = FUN_011402c0(0xa8);
+    r->f1c = (d != 0) ? (int)((Obj11765b0*)d)->Init() : 0;
+}
+
+// ===========================================================================
+// 0x0116bba0  reader pull (mid/side stereo pair variant)
+// ===========================================================================
+// @ 0x0116bba0
+int Reader_Pull_116bba0(Reader* r, int n, int format, int* buf)
+{
+    int* out = buf;
+    int total = 0;
+    if (r->f30 <= 1)
+    {
+        if (r->f40 == 0)
+        {
+            const int samples = r->f44 / 0x1c * 0x1c;
+            ((Bus*)r->f1c)->Write(r->f34, samples * 4, samples);
+            r->f40 = 1;
+        }
+        while (n != 0)
+        {
+            int got = ((Bus*)r->f1c)->ReadB(&out, n);
+            r->f20 += got;
+            total += got;
+            out += got;
+            if (got < n)
+            {
+                n -= got;
+                const int skip = r->f44 % 0x1c;
+                const int count = r->f48 - r->f44 + skip + 1;
+                r->f20 = r->f44 - skip;
+                ((Bus*)r->f1c)->Write(r->f20 / 0x1c * 0xf + r->f34, count * 4, count);
+                SamplePair pair;
+                if (r->f3c == 0)
+                {
+                    pair = ((SamplePairSource*)r->f1c)->Get();
+                    r->f4c = pair.first;
+                    r->f50 = pair.second;
+                    got = ((Bus*)r->f1c)->ReadB(&out, n);
+                    out += got;
+                    total += got;
+                    r->f20 += got;
+                    r->f3c = 1;
+                    n -= got;
+                }
+                else
+                {
+                    pair.first = r->f4c;
+                    pair.second = r->f50;
+                    ((Bus*)r->f1c)->PutF(&pair);
+                    int discarded[0x1c + 2];
+                    int* target = &discarded[2];
+                    r->f20 += ((Bus*)r->f1c)->ReadB(&target, skip);
+                }
+            }
+            else
+                n -= got;
+        }
+    }
+    else
+    {
+        while (n > 0)
+        {
+            const int got = ((Bus*)r->f1c)->ReadB(&out, n);
+            r->f20 += got;
+            n -= got;
+            total += got;
+            out += got;
+            if (got < n)
+            {
+                const int count = r->f28 - r->f24;
+                r->f20 = r->f24;
+                ((Bus*)r->f1c)->Write(r->f2c, count * 4 + 4, count + 1);
+            }
+        }
+    }
+    return total;
+}
+
+// ===========================================================================
+// 0x0116bdb0  reader initialiser (mid/side stereo pair variant)
+// ===========================================================================
+// @ 0x0116bdb0
+void Reader_Init_116bdb0(Reader* r, Patch* p)
+{
+    r->pfnRead  = &Reader_Pull_116bba0;
+    r->pfnClose = &Reader_Close_116bb00;
+    r->f2c      = p->f04;
+    r->f20      = 0;
+    r->f30      = p->f20;
+    r->f24      = p->f10;
+    r->f28      = p->f14;
+    void* d = FUN_011402c0(0xa8);
+    r->f1c = (d != 0) ? (int)((Obj11765b0*)d)->Init() : 0;
+    p->f24 = (int)&FUN_0116bda0;
+    if (r->f30 <= 1) {
+        r->f34 = p->f00;
+        *(int*)&r->f38 = p->f0c;
+        r->f3c = 0;
+        r->f40 = 0;
+        r->f44 = p->f10;
+        r->f48 = p->f14;
+    } else {
+        ((Bus*)r->f1c)->Write(p->f00, r->f24 * 4, r->f24);
+    }
+}
+
+// ===========================================================================
+// 0x0116be60  reader pull (reverse/duplex variant)
+// ===========================================================================
+// @ 0x0116be60
+int Reader_Pull_116be60(Reader* r, int n, int format, int* buf)
+{
+    if (r->f28 >= r->f24)
+        return -1;
+    int scratch[4];
+    int got = ((Bus*)r->f1c)->ReadB(scratch, n);
+    r->f28 += got;
+    buf += got;
+    if (got < n) {
+        SNDMEMI_alloc(buf, (n - got) * 4);
+        got = n;
+    }
+    return got;
+}
+
+// ===========================================================================
+// 0x0116bed0  reader initialiser (reverse/duplex variant)
+// ===========================================================================
+// @ 0x0116bed0
+void Reader_Init_116bed0(Reader* r, Patch* p)
+{
+    r->pfnRead  = &Reader_Pull_116be60;
+    r->pfnClose = &Reader_Close_116bb00;
+    r->f20      = p->f00;
+    r->f24      = p->f0c;
+    r->f28      = 0;
+    void* d = FUN_011402c0(0xa8);
+    r->f1c = (d != 0) ? (int)((Obj11765b0*)d)->Init() : 0;
+    p->f24 = (int)&FUN_0116bec0;
+    ((Bus*)r->f1c)->Write(r->f20, r->f24 * 4, r->f24);
+}
+
+// ===========================================================================
+// 0x0116bf40  reader pull (bus-resident variant)
+// ===========================================================================
+// @ 0x0116bf40
+int Reader_Pull_116bf40(Reader* r, int n, int format, int* buf)
+{
+    int* out = buf;
+    if (r->f2c != 0) {
+        F_0113f8f0(r->f28, (u8)r->f30, r->f2c);
+        r->f2c = 0;
+    }
+    while (n > 0) {
+        if (r->f24 >= r->f20) {
+            int avail;
+            int unused;
+            r->f1c = F_0113f780(r->f28, (u8)r->f30, &avail, &unused);
+            if (r->f1c == 0) {
+                if (r->f2c == 0)
+                    break;
+                SNDMEMI_alloc(out, n * 4);
+                return r->f2c;
+            }
+            r->f24 = 0;
+            r->f20 = avail;
+        }
+        int cnt = r->f20 - r->f24;
+        if (n < cnt)
+            cnt = n;
+        ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(
+            cnt, (void*)(r->f1c + r->f24 * 2), out);
+        r->f24 += cnt;
+        r->f2c += cnt;
+        n   -= cnt;
+        out  = (int*)((char*)out + cnt * 4);
+    }
+    return r->f2c;
+}
+
+// ===========================================================================
+// 0x0116c010  reader initialiser (bus-resident variant)
+// ===========================================================================
+// @ 0x0116c010
+void Reader_Init_116c010(Reader* r, Patch* p)
+{
+    r->pfnRead = &Reader_Pull_116bf40;
+    r->f28     = FUN_01158b90(F_01140a00(p->f18));
+    *(u8*)&r->f30 = (u8)F_01140a20(p->f18);
+    r->f1c     = 0;
+    r->f20     = -1;
+    r->f24     = 0;
+    r->f2c     = 0;
+}
+
+// ===========================================================================
+// 0x0116c060  reader pull (plain output variant)
+// ===========================================================================
+// @ 0x0116c060
+int Reader_Pull_116c060(Reader* r, int n, int format, int* buf)
+{
+    int* out = buf;
+    while (n > 0)
+    {
+        const int position = r->f20;
+        int count = r->f28 - position + 1;
+        if (n < count)
+            count = n;
+        ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(
+            count, (short*)r->f1c + position, out);
+        r->f20 += count;
+        n -= count;
+        out += count;
+        if ((unsigned)r->f20 > (unsigned)r->f28)
+            r->f20 = r->f24;
+    }
+    return 1;
+}
+
+// ===========================================================================
+// 0x0116c0c0  reader initialiser (plain output variant)
+// ===========================================================================
+// @ 0x0116c0c0
+void Reader_Init_116c0c0(Reader* r, Patch* p)
+{
+    r->pfnRead = &Reader_Pull_116c060;
+    r->f1c     = p->f00;
+    r->f20     = 0;
+    r->f24     = p->f10;
+    r->f28     = p->f14;
+    p->f24     = (int)&FUN_0116bda0;
+}
+
+// ===========================================================================
+// 0x0116c0f0  reader pull (windowed variant)
+// ===========================================================================
+// @ 0x0116c0f0
+// The original reads its output buffer from a fourth stack argument that the reader entry-point type does not have
+// (callers pass three), so the third argument is never used: kept as declared so the code reads the same slot.
+int Reader_Pull_116c0f0(Reader* r, int n, int* unused, int* buf)
+{
+    unsigned start = (unsigned)r->f20;
+    unsigned end   = (unsigned)r->f24;
+    if (start >= end)
+        return -1;
+    r->f20 = start + n;
+    if ((unsigned)r->f20 < end) {
+        ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(n, (short*)r->f1c + start, buf);
+        return 1;
+    }
+    int cnt = end - start;
+    ((void (__cdecl*)(int, void*, void*))g_converter_16e817c)(cnt, (short*)r->f1c + start, buf);
+    SNDMEMI_alloc(buf + cnt, (n - cnt) * 4);
+    return 1;
 }
 
 // @ 0x0116c750
@@ -2153,6 +3192,57 @@ void HELPER_Imdct36X4Implementation(float* param_1, float* param_2, float* param
     // Unaligned: one scalar 36-point IMDCT per lane.
     for (int k = 0; k < 4; ++k)
         HELPER_Imdct36X1(param_3, param_2 + k, param_1 + k);
+}
+}}}  // namespace rw::audio::core
+
+namespace {
+// One group of four lanes (SSE register).
+typedef __m128 F4;
+__forceinline F4 operator+(const F4& a, const F4& b) { return _mm_add_ps(a, b); }
+__forceinline F4 operator-(const F4& a, const F4& b) { return _mm_sub_ps(a, b); }
+__forceinline F4 operator*(const F4& a, float c) { return _mm_mul_ps(a, _mm_set1_ps(c)); }
+}  // namespace
+
+namespace rw { namespace audio { namespace core {
+// 0x0116f960: overlap-add of four interleaved lanes.
+// out[i] = tmp[i] + hist[i] and hist[i] = tmp[72 + i] for the 72 samples of the block.
+// The aligned path copies 8 floats per iteration with SSE, the fallback walks the four lanes
+// vertically (one float every four), which is why the element stride below is 4.
+// @ 0x0116f960
+void HELPER_OverlapAddX4(float* out, float* tmp, float* hist)
+{
+    if ((((unsigned int)out | (unsigned int)tmp | (unsigned int)hist) & 0xf) == 0) {
+        F4* o = (F4*)out;
+        F4* s = (F4*)tmp;
+        F4* h = (F4*)hist;
+        for (int i = 0; i < 9; ++i) {
+            F4 h0 = h[0];
+            F4 h1 = h[1];
+            F4 s0 = s[0];
+            F4 s1 = s[1];
+            o[0] = h0 + s0;
+            o[1] = h1 + s1;
+            h += 2;
+            s += 2;
+            o += 2;
+        }
+        h = (F4*)hist;
+        for (int i = 0; i < 9; ++i) {
+            F4 s0 = s[0];
+            F4 s1 = s[1];
+            h[0] = s0;
+            h[1] = s1;
+            h += 2;
+            s += 2;
+        }
+        return;
+    }
+    for (int k = 0; k < 4; ++k) {
+        for (int n = 0; n < 18; ++n)
+            out[n * 4 + k] = hist[n * 4 + k] + tmp[n * 4 + k];
+        for (int n = 0; n < 18; ++n)
+            hist[n * 4 + k] = tmp[72 + n * 4 + k];
+    }
 }
 }}}  // namespace rw::audio::core
 

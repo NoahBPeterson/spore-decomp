@@ -399,21 +399,6 @@ void SPObject::GetRewardsNames(WStr* out)
     }
 }
 
-// @ 0x00c48d40
-void SPObject::GetUITitle(WStr* out)
-{
-    if (mStr14C.mpBegin == mStr14C.mpEnd) {
-        if (VT_F8(this) == 0)
-            GetText(0xaad9c0b3, out);
-        else
-            GetText(0x4e1f8fa8, out);
-        if (out != &mStr14C)
-            mStr14C.assign(out->mpBegin, out->mpEnd);
-    } else if (out != &mStr14C) {
-        out->assign(mStr14C.mpBegin, mStr14C.mpEnd);
-    }
-}
-
 // @ 0x00c48db0
 void SPObject::FUN_00c48db0(WStr* out)
 {
@@ -842,3 +827,104 @@ void SPObject::FUN_00c49890(WStr* out)
     int i = Rt(f);
     WStr3(out, (const wchar_t*)0x13f01bc, i);
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c48d40: the same code as 0x00c48d40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c48d40 {
+struct string16 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+    void assign(const wchar_t* pBegin, const wchar_t* pEnd);        // 0x00423650
+    string16& operator=(const string16& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+struct Mission {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual void Slotb8() = 0;
+    virtual void Slotbc() = 0;
+    virtual void Slotc0() = 0;
+    virtual void Slotc4() = 0;
+    virtual void Slotc8() = 0;
+    virtual void Slotcc() = 0;
+    virtual void Slotd0() = 0;
+    virtual void Slotd4() = 0;
+    virtual void Slotd8() = 0;
+    virtual void Slotdc() = 0;
+    virtual void Slote0() = 0;
+    virtual void Slote4() = 0;
+    virtual void Slote8() = 0;
+    virtual void Slotec() = 0;
+    virtual void Slotf0() = 0;
+    virtual void Slotf4() = 0;
+    virtual bool IsPlural();                                        // +0xf8
+    char     mPad04[0x148];
+    string16 mName;                     // +0x14c
+    void GetText(unsigned nKey, string16* pText);                   // 0x00c487d0
+    void GetName(string16* pName);
+};
+
+// @ 0x00c48d40
+void Mission::GetName(string16* pName)
+{
+    if (mName.empty()) {
+        if (!IsPlural())
+            GetText(0xaad9c0b3, pName);
+        else
+            GetText(0x4e1f8fa8, pName);
+        mName = *pName;
+    } else
+        *pName = mName;
+}
+}  // namespace port_00c48d40

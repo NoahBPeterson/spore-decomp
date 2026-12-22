@@ -1,0 +1,12 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_012c0000.cpp  ?RegList_Init@@YAXXZ  012c5ae0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPEditors/_at_012c0000.cpp  ?Mask_1@@YAXXZ  012c7900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPEditors/_at_012c0000.cpp  ?Mask_2@@YAXXZ  012c7920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPEditors/_at_012c0000.cpp  ?Mask_3@@YAXXZ  012c7930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPEditors/_at_012c0000.cpp  ?Mask_4@@YAXXZ  012c7940  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPEditors/_at_012c0000.cpp  ?Mask_5@@YAXXZ  012c7950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPEditors/_at_012c0000.cpp  ?FUN_012cc200@@YAXXZ  012cc200  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/SPEditors/_at_012c0000.cpp  ?CopyVec4_1@@YAXXZ  012cc270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPEditors/_at_012c0000.cpp  ?CopyVec4_2@@YAXXZ  012cc320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPEditors/_at_012c0000.cpp  ?CopyVec3_AndMatrix@@YAXXZ  012cc370  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/SPEditors/_at_012c0000.cpp  ?SetVec3Pair@@YAXXZ  012cc3b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

@@ -190,8 +190,7 @@ Inline100_77e260::Inline100_77e260(unsigned count, void* value)
   cap = storage + sizeof(buf);
   ((Vec8Thing*)this)->FUN_0077d9c0(count, value);
 }
-
-// @ 0x0077e2c0  (471 bytes) EH ctor: vector with a 0x40-byte inline buffer at +0x20, assign range.
+// Layout used by the callers below; the real constructor (0x0077e2c0) is at the end of this file.
 struct Inline40_77e2c0 {
   char* begin;    // +0x00
   char* end;      // +0x04
@@ -444,3 +443,50 @@ void ItemVector::DoAssignFromIterator(const Item* first, const Item* last, Forwa
     }
 }
 }  // namespace port_0077d800
+
+// ---------------------------------------------------------------------------
+// 0x0077e2c0: vector with a 64-byte inline buffer, built from a range (same shape as 0x0077e260)
+// ---------------------------------------------------------------------------
+namespace port_0077e2c0 {
+struct input_iterator_tag {};
+struct forward_iterator_tag : input_iterator_tag {};
+struct bidirectional_iterator_tag : forward_iterator_tag {};
+struct random_access_iterator_tag : bidirectional_iterator_tag {};
+struct Vec4Assign {
+  char*  begin;
+  char*  end;
+  char*  cap;
+  char   pad0c[4];
+  char*  inlineCap;
+  void Assign(char* first, char* last, random_access_iterator_tag);       // 0x0077d800
+};
+struct InlineVectorStorage40 {
+  char* begin;
+  char* end;
+  char* cap;
+  unsigned mAllocator;
+  char* inlineCap;
+  InlineVectorStorage40(char* storage) {
+    inlineCap = storage;
+  }
+  ~InlineVectorStorage40() {
+    if (begin && begin != inlineCap)
+      operator_delete__(begin);
+  }
+};
+struct Inline40_77e2c0 : InlineVectorStorage40 {
+  char pad14[0xc];
+  char buf[0x40];
+  Inline40_77e2c0(char* first, char* last);
+};
+
+// @ 0x0077e2c0
+Inline40_77e2c0::Inline40_77e2c0(char* first, char* last)
+    : InlineVectorStorage40(buf) {
+  char* storage = inlineCap;
+  end = storage;
+  begin = storage;
+  cap = storage + sizeof(buf);
+  ((Vec4Assign*)this)->Assign(first, last, random_access_iterator_tag());
+}
+}  // namespace port_0077e2c0

@@ -1,2 +1,3 @@
 # source  symbol  va  flags
 ../src/game/plugins/packetplayer.cpp  ?FUN_0113bb30@Ctx@@QAEXXZ  0113bb30  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/plugins/packetplayer.cpp  _FUN_0113bcf0  0113bcf0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

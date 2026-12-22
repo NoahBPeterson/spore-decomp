@@ -1474,6 +1474,37 @@ float FUN_01017010(int a)
     return g_15b6dd8 * g_1485544;
 }
 
+// Declarations the functions below use (from _at_01016540_b.cpp).
+extern float g_16dd3d0;
+
+extern float g_16dd384;
+
+extern float g_16dd3b4;
+
+extern float g_16dd374;
+
+// @ 0x01017030
+float FUN_01017030(int a)
+{
+    float v = 0.0f;
+    if (a == 1)
+        v = g_16dd3d0;
+    else if (a == 2)
+        v = g_16dd384;
+    return v;
+}
+
+// @ 0x01017070
+float FUN_01017070(int a)
+{
+    float v = 0.0f;
+    if (a == 1)
+        v = g_16dd3b4;
+    else if (a == 2)
+        v = g_16dd374;
+    return v;
+}
+
 // @ 0x010170e0
 void cSPCameraControllerSolarSystem::FUN_010170e0()
 {
@@ -1494,6 +1525,24 @@ void FUN_01017150()
     SP::cSPSimulatorSpaceGame* sim = (SP::cSPSimulatorSpaceGame*)SP_GetUFOSimulator();
     UFOInv* inv = (UFOInv*)sim->GetPlayerInventory();
     inv->FUN_00c37120();
+}
+
+// @ 0x01017170
+void cSPCameraControllerSolarSystem::FUN_01017170(float f)
+{
+    if (mFlag_140 == 0 && mFlag_13d == 0) {
+        mFlags_198 |= 2;
+        mFloat_90 = f + mFloat_90;
+    }
+}
+
+// @ 0x010171b0
+void cSPCameraControllerSolarSystem::FUN_010171b0(float f)
+{
+    if (mFlag_140 == 0 && mFlag_13d == 0) {
+        mFlags_198 |= 1;
+        mVec_74.y = f + mVec_74.y;
+    }
 }
 
 // @ 0x01017200
@@ -1518,6 +1567,14 @@ float FUN_01017240()
 u32 cSPCameraControllerSolarSystem::FUN_01017260()
 {
     return ~(mFlags_198 >> 1) & 1;
+}
+
+// @ 0x01017270
+void cSPCameraControllerSolarSystem::FUN_01017270(char b)
+{
+    mFlag_13c = b;
+    if (b == 0)
+        mFlags_198 |= 2;
 }
 
 struct IStreamHolder_1017 {

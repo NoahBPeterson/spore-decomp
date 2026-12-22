@@ -225,6 +225,8 @@ extern "C" BOOL __stdcall ImmSimulateHotKey(HWND, DWORD);
 extern "C" BOOL __stdcall ImmGetConversionStatus(HIMC, LPDWORD, LPDWORD);
 extern "C" BOOL __stdcall ImmSetConversionStatus(HIMC, DWORD, DWORD);
 extern "C" BOOL __stdcall ImmNotifyIME(HIMC, DWORD, DWORD, DWORD);
+typedef const void* LPCVOID;
+extern "C" BOOL __stdcall ImmSetCompositionStringW(HIMC, DWORD, LPCVOID, DWORD, LPCVOID, DWORD);
 void  EASTL_allocator_deallocate(void* p);                     // 0x00f47380
 void  DoInsertValue(void* dst, const void* src, unsigned n);   // 0x011e0744 (memcpy-ish)
 extern "C" void* FUN_008d3110() throw(...);                                          // 0x008d3110
@@ -240,6 +242,7 @@ struct WString {
     void AllocateSelf(unsigned n);    // 0x00429760
     WString& assign(const wchar_t* first, const wchar_t* last); // 0x00423650
     void resize(unsigned n);          // 0x00429520
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd);
 };
 struct ByteVector {      // eastl::vector<unsigned char>
     uint8_t* mpBegin; uint8_t* mpEnd; uint8_t* mpCapacity;
@@ -713,6 +716,67 @@ bool IMEServerWin32::SetConversion(bool b)
             return r != 0;
         }
         return false;
+    }
+    return true;
+}
+
+// @ 0x0084aa60
+WString::WString(wchar_t c) {
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    AllocateSelf(2);
+    wchar_t* d = mpBegin;
+    wchar_t* e = mpBegin + 1;
+    if (d < e) {
+        for (; d < e; ++d)
+            *d = c;
+    }
+    mpEnd = e;
+    e[0] = 0;
+}
+
+// @ 0x0084ab80
+bool IMEServerWin32::SetCompositionData(const wchar_t* s, int len)
+{
+    if (mhWnd != 0) {
+        HIMC h = ImmGetContext(mhWnd);
+        if (ImmSetCompositionStringW(h, 9, s, len * 2, 0, 0) != 0) {
+            mCompData.mStringData.assign(s, s + len);
+            return true;
+        }
+    }
+    return false;
+}
+
+struct ImeMsgInfo {
+    unsigned mHwnd;    // +0x00
+    unsigned mMsg;     // +0x04
+    unsigned mWParam;  // +0x08
+    long mLParam;      // +0x0c
+    long mResult;      // +0x10
+    bool mbHandled;    // +0x14
+};
+struct ImeEventMsg {
+    int pad[2];
+    ImeMsgInfo* mpInfo; // +0x08
+};
+struct ImePad { char b[0xbc]; };
+struct ImeListener {
+    bool OnMessage(unsigned id, ImeEventMsg* msg);
+};
+struct ImeWinProcHost_s0084_bbf0 : ImePad, ImeListener {
+    long WinProc(unsigned hwnd, unsigned msg, unsigned wParam, long lParam, bool* pHandled); // 0x0084b600
+};
+
+// @ 0x0084bbf0
+bool ImeListener::OnMessage(unsigned id, ImeEventMsg* msg)
+{
+    if (id == 0x1ee100c) {
+        ImeMsgInfo* i = msg->mpInfo;
+        long r = ((ImeWinProcHost_s0084_bbf0*)((char*)this - 0xbc))->WinProc(i->mHwnd, i->mMsg, i->mWParam, i->mLParam, &i->mbHandled);
+        if (i->mbHandled)
+            i->mResult = r;
     }
     return true;
 }

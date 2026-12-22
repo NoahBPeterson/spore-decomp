@@ -4,6 +4,7 @@
 #include "types.h"
 #include <math.h>
 #include <new>
+#include <intrin.h>
 
 // ---------------------------------------------------------------- external data
 extern const uint8_t g_swizzle[16];        // 0x01491464
@@ -281,6 +282,7 @@ struct cEffectParams_s00a83fd0 {                       // 0xd8
 
 struct cEffectParams_s00f65070 {
     cEffectParams_s00f65070();
+    ~cEffectParams_s00f65070();                       // 0x007d4ae0
     bool IntStore(int, int, int);
     bool FloatStore(int, int, int);
     uint32_t mPad00[0xa8 / 4];
@@ -348,6 +350,20 @@ class cDistGrid { public:
     cDistGrid* UpdateTypes();
     void UpdateTypesWithDebugValues();
     void ActivateCell(cCell* cell, int level, float minHeight, float maxHeight, int face, unsigned x, unsigned y);
+    int UpdateCell(int level, int face, unsigned x, unsigned y);
+    void Update(const Vector3& pos, const Matrix3& orient);
+
+    int CellIndex(int level, int face, unsigned char a, unsigned char b) const
+    {
+        unsigned t = (unsigned)g_swizzle[b >> 4] * 2 | (unsigned)g_swizzle[a >> 4];
+        t = t << 7 | (unsigned)g_swizzle[b & 0xf];
+        t = t * 2 | (unsigned)g_swizzle[a & 0xf];
+        return (int)t + mLevelOffsets[level] + mFaceSize * face;
+    }
+    cCell* Cell(int level, int face, unsigned char a, unsigned char b) const
+    {
+        return mCellData + CellIndex(level, face, a, b);
+    }
 
     void* mWorld;                     // +0x00
     int mCollectionIndex;             // +0x04
@@ -359,7 +375,11 @@ class cDistGrid { public:
     float mHeightBase;                // +0x2c
     float mHeightRange16;             // +0x30
     slot_deque mActiveCellSlots;      // +0x34
-    char mPad54[0x4c];                // +0x54 .. +0x9f (camera view; ReleaseSlots uses raw offsets)
+    Vector3 mCameraPos;               // +0x54
+    Matrix3 mCameraOrient;            // +0x60
+    Vector3 mCameraForward;           // +0x84
+    float mCameraH;                   // +0x90
+    Vector3 mCameraDir;               // +0x94
     cTerrainDistributeInfo_s* mDistInfo; // +0xa0
     uint32_t mTypeMapModCount;        // +0xa4
     cTransform_s mSourceTransform;    // +0xa8
@@ -378,6 +398,8 @@ class cTerrainDistributeEffect : public cComponentBase_s { public:
     bool SetFloatParams(int a, int b, int c);
     void SetIsVisible(char visible);
     void Start(int hardStart);
+    void Shutdown();
+    void ApplyEffect(int a, int b, int c);
     uint32_t& Flags() { return mFlags; }
 
     cTerrainDistributeDescription* mDesc;    // +0x0c
@@ -1210,31 +1232,46 @@ void cTerrainDistributeEffect::Init(cEffectParamsHost* host, int a, int b)
         resource->Release();
 }
 
+// Declarations the functions below use (from s00f66050.cpp).
+// A new slot: in use, with nothing in it yet.
+struct NewSlot
+{
+    uint32_t mSlotInfo;
+    __forceinline NewSlot() : mSlotInfo(0x80000000) {}
+};
+
+// A cell copied before the deque grows; its destructor is the shared one.
+struct CellInfoCopy
+{
+    uint32_t mData[0x16];
+    CellInfoCopy(const cActiveCellInfo& src);   // 0x00F65260
+    ~CellInfoCopy();                            // 0x00F64230
+};
+
 // @ 0x00f66440
 uint32_t slot_deque::create(const cActiveCellInfo& value)
 {
     uint32_t index = mFreeChain;
-    if (index == kSlotIndexMask) {
-        cActiveCellInfo temp(value);
+    if (index != kSlotIndexMask) {
+        mFreeChain = at(index)->mSlotInfo & kSlotIndexMask;
+        at(index)->mSlotInfo &= ~kSlotUsed;
+        ::new ((void*)&at(index)->mData) cActiveCellInfo(value);
+    } else {
+        const CellInfoCopy temp(value);
         index = size();
         createBlock();
-
-        slot_vector_entry* last = mBlocks.mBlocks.mpEnd[-1] + mBlocks.mBlockPos;
-        last->mSlotInfo = kSlotUsed;
+        ::new ((void*)(mBlocks.mBlocks.mpEnd[-1] + mBlocks.mBlockPos)) NewSlot;
         if (index != 0)
-            at(index - 1)->mSlotInfo &= ~kSlotLast;
-
-        slot_vector_entry* entry = at(index);
-        entry->mSlotInfo |= kSlotLast;
-        entry->mSlotInfo &= ~kSlotUsed;
-        ::new ((void*)&entry->mData) cActiveCellInfo(temp);
-    } else {
-        slot_vector_entry* entry = at(index);
-        mFreeChain = entry->mSlotInfo & kSlotIndexMask;
-        entry->mSlotInfo &= ~kSlotUsed;
-        ::new ((void*)&entry->mData) cActiveCellInfo(value);
+        {
+            const uint32_t last = index - 1;
+            uint32_t& info = at(last)->mSlotInfo;
+            info &= ~kSlotLast;
+        }
+        at(index)->mSlotInfo |= kSlotLast;
+        at(index)->mSlotInfo &= ~kSlotUsed;
+        ::new ((void*)&at(index)->mData) cActiveCellInfo((const cActiveCellInfo&)temp);
     }
-    if (index < mBegin)
+    if (mBegin > index)
         mBegin = index;
     return index;
 }
@@ -1277,6 +1314,150 @@ void cDistGrid::ActivateCell(cCell* cell, int level, float minHeight, float maxH
             slot.mpObject->Start(0);
         }
     }
+}
+
+// ================================================================= 0x00f66770
+// @ 0x00f66770
+void cTerrainDistributeEffect::Shutdown()
+{
+    cEffectParams_s00f65070* params = mChildParams;
+    if (params) {
+        params->~cEffectParams_s00f65070();
+        EASTL_allocator_deallocate(params);
+        mChildParams = 0;
+    }
+    cDistGrid* grid = mDistGrid;
+    if (grid) {
+        grid->Stop();
+        ((cDistGridDtor_s00f66050*)grid)->mDistInfo = 0;
+        cDistGrid* g2 = mDistGrid;
+        if (g2) {
+            g2->~cDistGrid();
+            EASTL_allocator_deallocate(g2);
+        }
+        mDistGrid = 0;
+    }
+}
+
+// ================================================================= 0x00f667e0
+// @ 0x00f667e0
+int cDistGrid::UpdateCell(int level, int face, unsigned x, unsigned y)
+{
+    cLevelInfo* pLevel = mLevelInfo + level;
+    int index = CellIndex(level, face, (unsigned char)x, (unsigned char)y);
+    cCell* cell = mCellData + index;
+    cTerrainMapSet_s00f66050* mapset = (cTerrainMapSet_s00f66050*)mTerrainMapSet;
+    cHeightCell* range = ((cHeightCell*)mapset->mHeightRanges->mCellData) + index;
+
+    bool changed;
+    if (cell->mMinHeight == range->mMinHeight && cell->mMaxHeight == range->mMaxHeight) {
+        changed = false;
+    } else {
+        cell->mMinHeight = range->mMinHeight;
+        changed = true;
+        cell->mMaxHeight = range->mMaxHeight;
+    }
+
+    float minHeight = (float)cell->mMinHeight * mHeightRange16 + mHeightBase;
+    float maxHeight = (float)cell->mMaxHeight * mHeightRange16 + mHeightBase;
+    float height = MaxF(mCameraH, minHeight);
+    height = MinF(height, maxHeight);
+
+    float dx = mCameraPos.x - cell->mDirection.x * height;
+    float dy = mCameraPos.y - cell->mDirection.y * height;
+    float dz = mCameraPos.z - cell->mDirection.z * height;
+    float distSq = dz * dz + dy * dy + dx * dx;
+    float facingDist = (mCameraH - height) * pLevel->mActiveFacing;
+
+    float dot = cell->mDirection.z * mCameraDir.z +
+                cell->mDirection.y * mCameraDir.y +
+                cell->mDirection.x * mCameraDir.x;
+
+    double angle = SP_AngleToCos(dot);
+    float cone = (float)(angle - g_two_d * (1.0 / (double)(1 << level)) * g_quarterPi);
+    if (cone < 0.0f)
+        cone = 0.0f;
+    float facing = g_one - dot / (float)(sqrt(distSq) + g_angleEpsilon) * g_one;
+
+    bool active;
+    bool slotActive = cell->mActiveSlot >= 0;
+    if (pLevel->mActiveDist * pLevel->mActiveDist < distSq ||
+        pLevel->mChildActiveFacing < facing) {
+        active = false;
+        if (slotActive)
+            DeactivateCell(cell);
+    } else {
+        active = true;
+        if (!slotActive)
+            ActivateCell(cell, level, minHeight, maxHeight, face, x, y);
+        else if (changed)
+            RefreshCell(cell, level, face, x, y, 2);
+    }
+
+    float width = height * cone;
+    float childDist = (float)sqrt(width * width + facingDist * facingDist);
+
+    if (cell->mActiveChildren > 0 ||
+        (pLevel->mChildActiveDist >= childDist && pLevel->mExtra >= facing)) {
+        if (level + 1 < 5) {
+            unsigned x2 = x * 2;
+            unsigned y2 = y * 2;
+            cell->mActiveChildren = 0;
+            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2, y2);
+            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2 + 1, y2);
+            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2, y2 + 1);
+            cell->mActiveChildren += (short)UpdateCell(level + 1, face, x2 + 1, y2 + 1);
+        }
+    }
+    return cell->mActiveChildren + (active ? 1 : 0);
+}
+
+// ================================================================= 0x00f66ba0
+// @ 0x00f66ba0
+void cDistGrid::Update(const Vector3& pos, const Matrix3& orient)
+{
+    if (mDistInfo && mDistInfo->mpTypes && mTypeMapModCount != mDistInfo->mModCount)
+        UpdateTypes();
+
+    mCameraPos = pos;
+    mCameraOrient = orient;
+    mCameraForward = orient[1];
+
+    mCameraH = (float)sqrt(pos.y * pos.y + (pos.z * pos.z + pos.x * pos.x));
+    float invH = g_realOne / mCameraH;
+    mCameraDir.x = mCameraPos.x * invH;
+    mCameraDir.y = mCameraPos.y * invH;
+    mCameraDir.z = mCameraPos.z * invH;
+
+    for (int i = 0; i < 6; i++)
+        UpdateCell(0, i, 0, 0);
+}
+
+// View of the effect params block: the camera pose lives at +0x5c / +0x80.
+struct cEffectParams_s00f66cb0 {
+    uint32_t mPad00[0x5c / 4];
+    Matrix3  mCameraOrient;                 // +0x5c
+    Vector3  mCameraPos;                    // +0x80
+};
+// The active terrain sphere with the retail vtable layout (GetDistributeInfo at +0x28).
+struct cTerrainSphere_s00f66cb0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* GetTerrainMapSet() = 0;                          // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual cTerrainDistributeInfo_s* GetDistributeInfo() = 0;      // +0x28
+};
+
+// ================================================================= 0x00f66cb0
+// @ 0x00f66cb0
+void cTerrainDistributeEffect::ApplyEffect(int a, int b, int c)
+{
+    cTerrainSphere_s00f66cb0* sphere = (cTerrainSphere_s00f66cb0*)SP_GetActiveTerrainSphere();
+    if (sphere)
+        ((cDistGridDtor_s00f66050*)mDistGrid)->mDistInfo = sphere->GetDistributeInfo();
+
+    cEffectParams_s00f66cb0* params = (cEffectParams_s00f66cb0*)mGlobalParams;
+    mDistGrid->Update(params->mCameraPos, params->mCameraOrient);
 }
 
 // ================================================================= 0x00f660d0

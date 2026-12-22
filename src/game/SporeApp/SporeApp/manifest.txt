@@ -16,3 +16,5 @@
 ../src/game/SporeApp/SporeApp.cpp  ?SetupShipDirsFromCommandLine@cSporeApp_s00f4_7ed0@@QAEXXZ  00f47d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SporeApp/SporeApp.cpp  ?Init@cSporeApp_s00f4_7ed0@@QAE_NPAUCommandLine@@@Z  00f47ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SporeApp/SporeApp.cpp  ?EAMain@@YAHPAUCommandLine@@@Z  00f48850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SporeApp/SporeApp.cpp  ?WinMainThunk@@YGHPAX0PBDH@Z  00f48a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SporeApp/SporeApp.cpp  ?FUN_01391690@@YAXXZ  01391690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

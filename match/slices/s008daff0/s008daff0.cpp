@@ -741,51 +741,6 @@ int PFIndexModifiable::GetFiles(void* vec, void* filter)
 }
 
 // ===========================================================================
-// 0x8dbdb0  PFIndexModifiable::GetAllFiles
-// ===========================================================================
-// @ 0x008dbdb0
-unsigned PFIndexModifiable::GetAllFiles(int a2, unsigned a3, int a4, void* vec)
-{
-    (void)a4;
-    HTNode** big = (HTNode**)((void* (__thiscall*)(void*, unsigned, const char*, int))
-                              (*(void***)mpAllocator)[8 / 4])(
-        mpAllocator, mItemsMap.mnElementCount * 4, (const char*)0x140a248, 0);
-    HTNode** pb = mItemsMap.mpBucketArray;
-    HTNode* p = *pb;
-    if (p == 0) {
-        ++pb;
-        while (*pb == 0) ++pb;
-        p = *pb;
-    }
-    HTNode* end = mItemsMap.mpBucketArray[mItemsMap.mnBucketCount];
-    HTNode** out = big;
-    while (p != end) {
-        *out++ = p;
-        p = p->mpNext;
-        while (p == 0) { ++pb; p = *pb; }
-    }
-    a3 &= 0xffffff00;
-    FUN_008dbba0(big, (char*)big + a2 * 4, (void*)a3);
-    for (HTNode** q = big; q < out; ++q) {
-        char* w = *(char**)((char*)vec + 4);
-        HTNode* v = *q;
-        if (w < *(char**)((char*)vec + 8)) {
-            *(char**)((char*)vec + 4) = w + 0xc;
-            if (w != 0) {
-                *(unsigned*)(w + 0) = *(unsigned*)((char*)v + 0x00);
-                *(unsigned*)(w + 4) = *(unsigned*)((char*)v + 0x04);
-                *(unsigned*)(w + 8) = *(unsigned*)((char*)v + 0x08);
-            }
-        } else {
-            ((KeyVec*)vec)->DoInsertValue(w, v);
-        }
-    }
-    ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)mpAllocator))[0xc / 4]))(
-        mpAllocator, big, 0);
-    return a3;
-}
-
-// ===========================================================================
 // 0x8dbeb0  PFIndexModifiable::PutFileInfo
 // ===========================================================================
 // @ 0x008dbeb0
@@ -942,3 +897,95 @@ void HoleSet::MergeFrom(HoleSet* other)
     *(void**)((char*)other + 0x0c) = anchor;
     *(void**)((char*)other + 0x08) = anchor;
 }
+
+// ---------------------------------------------------------------------------
+// 0x008dbdb0: the same code as 0x008dbdb0, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_008dbdb0 {
+struct Key { unsigned mnInstance, mnType, mnGroup; };
+struct Node {
+    Key   mKey;
+    char  mData0c[0x10];
+    Node* mpNext;                   // +0x1c
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    void IncrementBucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    void Increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    Iterator& operator++() { Increment(); return *this; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+struct KeyVector {
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    void DoInsertValue(Key* pPosition, const Key& key);             // 0x004e3e10
+    void push_back(const Key& key)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Key(key);
+        else
+            DoInsertValue(mpEnd, key);
+    }
+};
+struct Allocator {
+    virtual void v00(); virtual void v04();
+    virtual void* Alloc(unsigned nSize, const char* pName, unsigned nFlags);                                  // +0x08
+    virtual void Free(void* p, unsigned nSize);                     // +0x0c
+};
+struct ItemMap {
+    int      mnData0;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    unsigned mnElementCount;        // +0x0c
+    Iterator begin()
+    {
+        Iterator it(mpBucketArray);
+        if (!it.mpNode)
+            it.IncrementBucket();
+        return it;
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    unsigned size() const { return mnElementCount; }
+};
+struct CompareOffset {};
+void __cdecl sort(Node** pFirst, Node** pLast, CompareOffset compare);                                          // 0x006bf870
+extern const char kAllocName[];     // 0x0140a248
+struct PackedFileIndex {
+    virtual void v00();
+    Allocator* mpAllocator;         // +0x04
+    char       mData8[0x20];
+    ItemMap    mItems;              // +0x28
+    unsigned GetSortedKeys(KeyVector& keys);
+};
+
+// @ 0x008dbdb0
+unsigned PackedFileIndex::GetSortedKeys(KeyVector& keys)
+{
+    const unsigned nCount = mItems.size();
+    Node** const pSorted = (Node**)mpAllocator->Alloc(nCount * sizeof(Node*), kAllocName, 0);
+    Node** pSortedEnd = pSorted;
+    for (Iterator it = mItems.begin(), itEnd = mItems.end(); it != itEnd; ++it)
+        *pSortedEnd++ = it.mpNode;
+    sort(pSorted, pSorted + nCount, CompareOffset());
+    for (Node** p = pSorted; p < pSortedEnd; ++p)
+        keys.push_back((*p)->mKey);
+    mpAllocator->Free(pSorted, 0);
+    return nCount;
+}
+}  // namespace port_008dbdb0

@@ -71,6 +71,7 @@ struct CTribe {
     int** __thiscall GetMembers();          // 0x00c8e810
 };
 struct cGonzagoTimer : SP::cSPTimer {  // real timer base; retail dtor at 0x00b638b0
+    void __thiscall ctor();                    // 0x00b63890
     void __thiscall dtor();                    // 0x00b638b0
     char pad[0x20];                            // retail size 0x40
 };
@@ -134,6 +135,25 @@ void __cdecl FUN_00ff5410(CTribe* param_1, int* param_2, int* param_3, int* para
 
 // Growth category id the population path keys on (guess: an unscoped retail message constant).
 static const int kGrowthCategoryPopulation = 0x0436f315;
+
+// @ 0x00ff53f0
+int __cdecl FUN_00ff53f0(int param_1)
+{
+    param_1 = param_1 * 5;
+    if (param_1 > 100)
+        param_1 = 100;
+    return param_1;
+}
+
+// @ 0x00ff54e0
+cColonySimulator* __thiscall cColonySimulator::ctor()
+{
+    m04 = 0;
+    mpVtbl = &g_vtbl_cColonySimulator;
+    mTimer.ctor();
+    ((SP::cSPTimer*)&mTimer)->Start();
+    return this;
+}
 
 // @ 0x00ff5410
 void __cdecl FUN_00ff5410(CTribe* param_1, int* param_2, int* param_3, int* param_4, int* param_5, int* param_6)

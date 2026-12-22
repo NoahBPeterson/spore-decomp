@@ -41,9 +41,14 @@
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?Init@cUFOKinestheticsTuning_s00c3_ae70@@QAEXXZ  00c3b7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?IncrementEnergy@cSpaceshipUFO@SP@@QAEMM@Z  00c389f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  _GetUFOKinestheticsTuning  00c37360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?PopToDestination@cSPGameDataUFO@@QAEXXZ  00c37e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?HasPendingCollisions@cSPGameDataUFO@@QAE_NXZ  00c38260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  @FUN_00c38270@8  00c38270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?ExitToSpace@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEXXZ  00c382e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?SetupAI@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEXXZ  00c385d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?TickUFOBehaviorTree@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAE_NMN@Z  00c38740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetStandardSpeedForAltitude@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEMXZ  00c38840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameDataUFO.cpp  ?GetMaxSpeedForAltitude@cSPGameDataUFO_s00c37a90@mig_s00c37a90@@QAEMXZ  00c38900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?SetNPCToolIndexed@cSPGameDataUFO_s00c3a180@mig_s00c3a180@@QAEXPAXH@Z  00c3a930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  ?InitGameDataUFOAttributes@mig_s013388f0@@YAXXZ  013388f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGameDataUFO.cpp  _FUN_00c375d0  00c375d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

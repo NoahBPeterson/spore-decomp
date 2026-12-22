@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwtypereg.cpp  @FUN_011eb0a0@12  011eb0a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwtypereg.cpp  ?rw_ArenaTypeRegistry_Open@@YAPAIHH@Z  011eb0e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwtypereg.cpp  ?Add@rw_ArenaTypeRegistry@@QAEPAUArenaTypeReg@@I@Z  011eb110  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include

@@ -9,6 +9,7 @@
 ../src/game/SPEngine/SPResource.cpp  _FUN_006ad050  006ad050  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ??1RegTableOwner@@QAE@XZ  006ad0f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006ad250@@YGXPAD@Z  006ad250  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPResource.cpp  ?FUN_006ad580@@YIXPAURegTableOwner@@H@Z  006ad580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006ad590@@YA_NPAD_N@Z  006ad590  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?FlushCache@SP@@YAXH@Z  006ad7c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResource.cpp  ?FUN_006ad850@@YAXPAX@Z  006ad850  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

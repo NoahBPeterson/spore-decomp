@@ -110,22 +110,6 @@ const Elem16* __cdecl LowerBoundKey64(const Elem16* first, const Elem16* last, c
     }
     return first;
 }
-const uint32_t* __cdecl LowerBoundSet(const uint32_t* first, const uint32_t* last, const uint32_t* value, eastl::MapCompare) {  // 0x00555a20
-    int d = (int)(last - first);
-    while (d > 0) {
-        const uint32_t* i = first;
-        int d2 = d >> 1;
-        i += d2;
-        if (*i < *value) {
-            first = ++i;
-            d -= d2 + 1;
-        } else {
-            d = d2;
-        }
-    }
-    return first;
-}
-
 inline PropPair* RelocatePairs(PropPair* first, PropPair* last, PropPair* dest) {
     PropPair* const pEnd = UninitializedCopy(first, last, dest);
     DestructRange(first, last, dest);
@@ -345,11 +329,6 @@ struct cListenerSet : public cMessageBase {
     bool contains(uint32_t key);                  // 0x00613860
     void insertKey(uint32_t key);                 // 0x00613ab0
 };
-
-// @ 0x00613860
-bool cListenerSet::contains(uint32_t key) {
-    return mSet.find(key) != mSet.end();
-}
 
 struct ResourceKey {
     uint32_t instanceID, typeID, groupID;

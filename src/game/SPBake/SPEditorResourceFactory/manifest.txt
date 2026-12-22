@@ -1,4 +1,7 @@
 # source  symbol  va  flags
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004b0340@D_s004b0340@@QAEHHH@Z  004b0340  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  _FUN_004bfc10  004bfc10  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  _FUN_01244f50  01244f50  /Od /Ob1 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Resize1d8@VecBase@@QAEXI@Z  004afd00  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?DoInsertValues@?$vector_s004b_11f0@UBig@eastl@@@eastl@@QAEXPAUBig@2@IABU32@@Z  004b11f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Destroy@FactoryObject@@QAEPAU1@I@Z  004bc030  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
@@ -55,3 +58,11 @@
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?AddBlock@ParserBlockOps@@QAEXH@Z  004be420  /Od /Ob1 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?destroy_shared@FixedBufferAllocator_s004b_bfb0@Allocator@EA@@QAEXXZ  004bca10  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/SPEditorResourceFactory.cpp  ?Free@FixedBufferAllocator_s004b_bfb0@Allocator@EA@@QAEXPAX@Z  004bcab0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  _FUN_004b2220  004b2220  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004afdd0@D_004afdd0@@QAEXH@Z  004afdd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?FUN_004aff80@D_004aff80@@QAEXH@Z  004aff80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?Wrapper@Vec24@@QAEXPAX0@Z  004b0560  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?DoInsertValues@FloatVector@@QAEXPAMIPBM@Z  004b0a10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?Assign@Record1d8Vector@@QAEAAU1@ABU1@@Z  004b0ef0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?DoAssignValues@?$vector_s004b_11f0@I@eastl@@QAEXIABI@Z  004b2030  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorResourceFactory.cpp  ?FillAutoRef@@YAXPAUAutoRef_s004b_11f0@@0PAPAX@Z  004b22b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

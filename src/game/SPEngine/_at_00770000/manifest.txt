@@ -1,15 +1,8 @@
 # source  symbol  va  flags
-../src/game/SPEngine/_at_00770000.cpp  ?pop_heap@@YAXPAUSortElem@@0P6A_NABU1@1@Z@Z  00770180  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ?make_heap@@YAXPAUSortElem@@0P6A_NABU1@1@Z@Z  00770240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ?sort_heap@@YAXPAUSortElem@@0P6A_NABU1@1@Z@Z  007702c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ?get_partition@@YAPAUSortElem@@PAU1@0U1@P6A_NABU1@2@Z@Z  00773f60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ?partial_sort@@YAXPAUSortElem@@00P6A_NABU1@1@Z@Z  00774010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  _FUN_007740f0  007740f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ?introsort_loop@@YAXPAUSortElem@@0HP6A_NABU1@1@Z@Z  00774290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?resize@VecIdx2@@QAEXI@Z  00774b50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?resize@Vec30@@QAEXI@Z  00774bb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?resize@VecB0@@QAEXI@Z  00774c30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ?resize@VecM34@@QAEXI@Z  00774cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?setFlagA@cRuntimeModelBuilder@@QAEDHH@Z  007763f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?setFlagB@cRuntimeModelBuilder@@QAEDHH@Z  00776470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?Destroy@ShaderPreviewA@@QAEXXZ  00776590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -40,21 +33,18 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_00779560@@YAXIIH@Z  00779560  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_00779670@@YAXIIH@Z  00779670  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_00779710@@YAXIIH@Z  00779710  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?FUN_00779790@@YAXIIH@Z  00779790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_00779b60@@YAXIIH@Z  00779b60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?InsertResource@GfxConst@@QAEHII@Z  0077cb10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077d130@@YIPAMPAM@Z  0077d130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  @FUN_0077d1d0@4  0077d1d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077d6c0@@YGPAXIPBX0@Z  0077d6c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ?DrawLayer@ShadowEffectsLayer_s0077f020@@UAEXIIQBQBVcViewer@SP@@PAUcRenderStats@3@@Z  0077f020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?assignTo@Mat44@@QBEXPAU1@@Z  007779e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?CopyWire@WireObj@@QAEPAU1@PBU1@@Z  0077d450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  _sort_range  007749e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?Init@cShaderPreviewA@@QAE_NXZ  00776f40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077cad0@GfxConst@@QAEHF@Z  0077cad0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077d170@@YIPAMPAM@Z  0077d170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ?fill30@@YAXPAUBig30@@0ABU1@@Z  00770080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ??0Vec14Fixed@@QAE@PBUElt14@@0@Z  00774f10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ?uninit_copy30@@YA?AUElem30Iter@@U1@00UElem30NotTrivialTag@@@Z  00770010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?uninit_fill_n30@@YAXPAUElem30@@IABU1@@Z  007700e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ??0cShaderPreviewA@@QAE@XZ  00776730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077c8b0@@YAXIIH@Z  0077c8b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -70,4 +60,4 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077d9c0@Vec8Thing@@QAEXIPAX@Z  0077d9c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ??0Inline100_77e260@@QAE@IPAX@Z  0077e260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077e6d0@@YAXXZ  0077e6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077ef60@CamThing@@QAEXPAM@Z  0077ef60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?FUN_0077e320@@YAXIHH@Z  0077e320  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

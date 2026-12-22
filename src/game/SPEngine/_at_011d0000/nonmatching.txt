@@ -1,0 +1,5 @@
+011df670  0  migrate: byte-exact in match/slices/s011df670/s011df670.cpp, not yet in src/game: gotos rewritten as structured blocks, so bytes differ
+011dfd60  0  migrate: byte-exact in match/slices/s011df670/s011df670.cpp, not yet in src/game: goto err rewritten as do/while(0)+break, so bytes differ
+011dfe40  0  migrate: byte-exact in match/slices/s011df670/s011df670.cpp, not yet in src/game: standalone version kept with local DSO stand-in
+011dfee0  0  migrate: byte-exact in match/slices/s011df670/s011df670.cpp, not yet in src/game: standalone version kept with local DSO stand-in
+011dffa0  0  migrate: byte-exact in match/slices/s011df670/s011df670.cpp, not yet in src/game: standalone version kept with local DSO stand-in

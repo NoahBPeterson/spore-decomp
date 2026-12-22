@@ -3825,6 +3825,43 @@ extern "C" bool __cdecl FindGoalByID(QueuedBlender* b, int goalId, int* outHandl
     return false;
 }
 
+static inline const float& clampMax(const float& a, const float& b) { return a < b ? b : a; }
+static inline const float& clampMin(const float& a, const float& b) { return a < b ? a : b; }
+
+// @ 0x009ff880
+#pragma optimize("gt", off)
+extern "C" void __cdecl UpdateGoalWeight(int src, AnimGoal* g) throw(...)
+{
+    int state = g->field_c0;
+    if (state == 0)
+        return;
+    if (state == 1) {
+        float t = (g->field_88 > 1e-05f) ? g->field_c4 / g->field_88 : 0.0f;
+        float lo = 0.0f, hi = 1.0f;
+        const float& c = clampMin(clampMax(lo, t), hi);
+        if (c < 0.99999f)
+            g->field_78 = *(float*)(src + 0x88) / (1.0f - c);
+        else
+            g->field_78 = 0.0f;
+    } else if (state == 3) {
+        float t = (g->field_78 > 1e-05f) ? g->field_c4 / g->field_78 : 0.0f;
+        float hi = 1.0f, lo = 0.0f;
+        const float& c = clampMin(clampMax(lo, t), hi);
+        if (c > 1e-05f)
+            g->field_78 = *(float*)(src + 0x88) / c;
+        else
+            g->field_78 = 0.0f;
+    } else {
+        g->field_78 = *(float*)(src + 0x88);
+    }
+    g->field_c4 = *(float*)(src + 0x88);
+    if (g->field_78 != 0.0f)
+        g->field_c0 = 3;
+    else
+        g->field_c0 = 0;
+}
+#pragma optimize("", on)
+
 // @ 0x009ffa00
 extern "C" bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s009f_fa00* g) throw(...)
 {
@@ -3874,6 +3911,91 @@ extern "C" bool __cdecl LoadGoalChildren(QueuedBlender_s009f_fa00* b, AnimGoal_s
         }
     }
     return true;
+}
+
+struct S_009ac2a0 {  // defined in SPCreatureAnim/SmallFunctions.cpp
+    int f();  // 0x009ac2a0
+};
+
+// @ 0x009ffb50
+AnimGoal_s009f_fa00* AnimGoal_s009f_fa00::operator=(AnimGoal_s009f_fa00* o)
+{
+    GoalObj* n0 = o->field_00;
+    GoalObj* old0 = field_00;
+    if (n0 != old0) {
+        if (n0)
+            ((S_0099c970*)n0)->f();
+        field_00 = n0;
+        if (old0)
+            old0->Release();
+    }
+    GoalObj2* n1 = o->field_04;
+    GoalObj2* old1 = field_04;
+    if (n1 != old1) {
+        if (n1)
+            ((S_009ac2a0*)n1)->f();
+        field_04 = n1;
+        if (old1)
+            old1->Release();
+    }
+    mChildren[0] = o->mChildren[0];
+    mChildren[1] = o->mChildren[1];
+    mChildren[2] = o->mChildren[2];
+    mChildren[3] = o->mChildren[3];
+    mChildren[4] = o->mChildren[4];
+    mChildren[5] = o->mChildren[5];
+    mChildren[6] = o->mChildren[6];
+    mChildren[7] = o->mChildren[7];
+    mChildren[8] = o->mChildren[8];
+    mChildren[9] = o->mChildren[9];
+    mChildren[10] = o->mChildren[10];
+    mChildren[11] = o->mChildren[11];
+    mChildren[12] = o->mChildren[12];
+    mChildren[13] = o->mChildren[13];
+    mChildren[14] = o->mChildren[14];
+    mChildren[15] = o->mChildren[15];
+    mChildren[16] = o->mChildren[16];
+    mChildren[17] = o->mChildren[17];
+    mChildren[18] = o->mChildren[18];
+    mChildren[19] = o->mChildren[19];
+    mChildren[20] = o->mChildren[20];
+    mChildren[21] = o->mChildren[21];
+    mChildren[22] = o->mChildren[22];
+    mChildren[23] = o->mChildren[23];
+    mChildCount = o->mChildCount;
+    field_6c = o->field_6c;
+    field_70 = o->field_70;
+    field_74 = o->field_74;
+    field_78 = o->field_78;
+    field_7c = o->field_7c;
+    field_80 = o->field_80;
+    field_84 = o->field_84;
+    field_88 = o->field_88;
+    field_8c = o->field_8c;
+    field_90 = o->field_90;
+    field_94 = o->field_94;
+    field_98 = o->field_98;
+    field_9c = o->field_9c;
+    field_9d = o->field_9d;
+    field_a0 = o->field_a0;
+    field_a8 = o->field_a8;
+    field_b0 = o->field_b0;
+    field_b4 = o->field_b4;
+    field_b8 = o->field_b8;
+    field_bc = o->field_bc;
+    field_c0 = o->field_c0;
+    field_c4 = o->field_c4;
+    field_c8 = o->field_c8;
+    field_cc = o->field_cc;
+    field_d0 = o->field_d0;
+    field_d4 = o->field_d4;
+    field_d8 = o->field_d8;
+    field_dc = o->field_dc;
+    field_e0 = o->field_e0;
+    field_e4 = o->field_e4;
+    field_e8 = o->field_e8;
+    field_ec = o->field_ec;
+    return this;
 }
 
 // @ 0x009ffdb0
@@ -4294,6 +4416,20 @@ void QueuedBlender_s009f_fa00::ResetAll(char full)
     }
 }
 
+// @ 0x00a008b0
+void QueuedBlender::ClearPendingGoal()
+{
+    if (mPending < 0x10) {
+        AnimGoal* g = &mGoals[mPending];
+        if (g->field_00 != 0 || ((uint32_t)g->mChildCount < 8 && g->mChildren[g->mChildCount * 3] != 0))
+            ((AnimGoal_s009f_fa00*)g)->Reset();
+        for (int i = 0; i < 16; ++i) {
+            if (mActive[i] == mPending)
+                mActive[i] = 0xffffffff;
+        }
+    }
+}
+
 // @ 0x00a00910
 void QueuedBlender_s009f_fa00::SetCreature(CreatureInst_s009f_fa00* c, int v)
 {
@@ -4307,6 +4443,76 @@ void QueuedBlender_s009f_fa00::SetCreature(CreatureInst_s009f_fa00* c, int v)
             ((nSPCreatureAnim::creature_instance_data*)old)->Release();
     }
     field_fc0 = v;
+}
+
+// @ 0x00a00980
+void QueuedBlender_s00a0_0980::ClearQueued()
+{
+    uint* p = mQueued;
+    int n = 0x10;
+    do {
+        uint v = *p;
+        if (v != 0xffffffffu && v != mDefault)
+            ((AnimGoal_s009f_fa00*)&mCommands[v])->Reset();
+        *p = 0xffffffffu;
+        p++;
+        n--;
+    } while (n != 0);
+    mQueueHead = 0xffffffffu;
+    mQueueTail = 0xffffffffu;
+}
+
+// @ 0x00a009e0
+uint FUN_00a009e0(QueuedBlender_s00a0_0980* b)
+{
+    int best = -1;
+    int it = 0;
+    for (;;) {
+        if (best >= 0 && (uint)best != b->mDefault) {
+            AnimCommand* c = &b->mCommands[best];
+            if (c->mAnim == 0 &&
+                (c->mDeferredIdx >= 8 || c->mDeferred[c->mDeferredIdx][0] == 0))
+                return (uint)best;
+        }
+        if ((uint)best <= 0x10) {
+            if (b->mCommands[best].mAnim == 0) {
+                uint h = b->mCommands[best].mLinkedHandle;
+                AnimCommand* p = 0;
+                if (h != 0) {
+                    AnimCommand* s = &b->mCommands[(h & 0xff) - 1];
+                    if (s->mSeqGen == (h >> 8)) {
+                        if (s->mAnim != 0) {
+                            p = s;
+                        } else {
+                            uint h2 = s->mLinkedHandle;
+                            if (h2 != 0) {
+                                AnimCommand* s2 = &b->mCommands[(h2 & 0xff) - 1];
+                                if (s2->mSeqGen == (h2 >> 8) && s2->mAnim != 0)
+                                    p = s2;
+                            }
+                        }
+                    }
+                }
+                if (p == 0) {
+                    ((AnimGoal_s009f_fa00*)&b->mCommands[best])->Reset();
+                    return (uint)best;
+                }
+            }
+        }
+        uint t = b->mCommandsTail;
+        int nx = (int)(t + 1);
+        if (nx >= 0) {
+            best = nx % 16;
+        } else {
+            int m = (-nx) % 16;
+            if (m != 0) m = 16 - m;
+            best = m;
+        }
+        if (t == 0xf) b->mSeq++;
+        it++;
+        b->mCommandsTail = (uint)best;
+        if (it >= 0x10) return 0xffffffffu;
+    }
 }
 
 // @ 0x00a00d50
@@ -4402,6 +4608,25 @@ void QueuedBlender_s00a0_0980::FUN_00a00f90(AnimCommand* cmd, uint x)
         if (b2)
             ((QueuedBlender*)this)->TransitionToNextAnimation();
     }
+}
+
+// @ 0x00a01050
+void QueuedBlender_s00a0_0980::FUN_00a01050(uint x)
+{
+    uint* p = mActive;
+    int n = 0x10;
+    do {
+        uint v = *p;
+        if (v < 0x10) {
+            AnimCommand* c = &mCommands[v];
+            if (c->mAnim != 0 ||
+                (c->mDeferredIdx < 8 && c->mDeferred[c->mDeferredIdx][0] != 0))
+                FUN_00a00f90(c, x);
+        }
+        p++;
+        n--;
+    } while (n != 0);
+    mPrimary = ((QueuedBlender*)this)->FindFreeSlot();
 }
 
 // @ 0x00a01a00
@@ -4935,6 +5160,14 @@ void* __thiscall RootThunk::RootOnly(void* p)
 {
     return RootSlot(p);
 }
+
+// @ 0x00a02d80
+struct VT3_00a02d80 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+};
+void FUN_00a02d80(VT3_00a02d80* o) { o->v2(); }
 
 // @ 0x00a02d90
 const char* __stdcall FUN_00a02d90(int) { return "Toggle creature blocks mode."; }
@@ -6413,6 +6646,41 @@ void anim_creature_s00a0_5c20::SetTargetRoot(anim_creature_s00a0_5c20* target)
             ((cAnimatingCreature_s00a0_4d20*)old)->Release();
     }
     f160 = 0;
+}
+
+// @ 0x00a062a0
+extern "C" int __fastcall FUN_00a062a0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1000;
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1010;
+    int t1012;
+    t1000 = (int)((int)(a4));
+    t1003 = (int)((int)(self));
+    int& t1003_r = t1003;
+    *(int*)((char*)(t1003_r) + 340) = (int)((int)0);
+    *(int*)((char*)(t1003_r) + 344) = (int)((int)2);
+    t1004 = (int)(*(int*)((char*)(t1003_r) + 348));
+    if (t1000 != t1004) {
+        if (t1000 != (int)0) {
+            *(int*)((char*)(t1000) + 408) += (int)1;
+        }
+        *(int*)((char*)(t1003_r) + 348) = (int)(t1000);
+        if (t1004 != (int)0) {
+            ((::cAnimatingCreature_s00a0_4d20*)(t1004))->Release();
+            t1008 = (int)((int)(a8));
+            *(int*)((char*)(t1003_r) + 352) = (int)(t1008);
+            return (int)(t1008);
+        }
+        t1010 = (int)((int)(a8));
+        *(int*)((char*)(t1003_r) + 352) = (int)(t1010);
+        return (int)(t1000);
+    }
+    t1012 = (int)((int)(a8));
+    *(int*)((char*)(t1003_r) + 352) = (int)(t1012);
+    return (int)(t1000);
 }
 
 // 0x00a062a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00a062a0/s00a062a0.cpp

@@ -56,3 +56,20 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  ?m655f0@C103@@QAEXPAU1@@Z  00b655f0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b65820@@YAXHPAM@Z  00b65820  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6d190@@YAXXZ  00b6d190  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?Initialize@cSimulatorSystem@Simulator@migrated_b60d80_full@@QAE_NXZ  00b60d80  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b60070@@YIPAHPAH@Z  00b60070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b600a0@@YIXPAH@Z  00b600a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ??0cPauseUIVisibleCommand@App@@QAE@XZ  00b60350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b603b0@cPauseUIVisibleCommand@App@@QAEXPAVcArguments@ArgScript@EA@@@Z  00b603b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ??0cStyleFilter@App@@QAE@XZ  00b604a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b60830@cStyleFilter@App@@QAEPAXH@Z  00b60830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ??0cAdventureLook@App@@QAE@XZ  00b60870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b60920@cAdventureLook@App@@QAEXPAVcArguments@ArgScript@EA@@@Z  00b60920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b60a70@UnnamedCommandA70@@QAEXPAVcArguments@ArgScript@EA@@@Z  00b60a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?OnKeyDown@cAppModeSpace_s00b60110@@QAEXH@Z  00b60bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?Execute@cTextureCheat@texture_cheat_s00b60110@@QAEXPAVcArguments@ArgScript@EA@@@Z  00b60c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b634d0@@YA_NXZ  00b634d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b63880@@YAXXZ  00b63880  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?BuildMoppTreeShape@@YAHPAUShapeOwner@@MPAUIShapeSource@@@Z  00b63eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?GetEvent@FeedbackMgr_s00b6a6e0@@QAEII@Z  00b6a6e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6a700@@YIPAUGlyph_s00b6a700@@PAU1@@Z  00b6a700  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

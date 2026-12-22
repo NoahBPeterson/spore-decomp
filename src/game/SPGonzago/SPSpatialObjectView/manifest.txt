@@ -12,6 +12,7 @@
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?SetIsInWorld@cSpatialObjectView@Simulator@@QAEX_N@Z  00e92620  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ??1cSpatialObjectView@Simulator@@QAE@XZ  00e92660  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?SetModel_926d0@cSpatialObjectView@Simulator@@QAEXPAX@Z  00e926d0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  @FUN_00e92910@12  00e92910  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?SetModel@cSpatialObjectView@Simulator@@QAEPAXXZ  00e929b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?GetData@cSpatialObjectView@Simulator@@QAEPAXXZ  00e929f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ??0cSpatialObjectView@Simulator@@QAE@XZ  00e92af0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -24,3 +25,13 @@
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ?FUN_00c88d90@@YAMPAUVObj174@@@Z  00c88d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ??$uninitialized_copy_ptr@UToolData@@@eastl@@YAPAUToolData@@PAU1@00@Z  00c88cd0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpatialObjectView.cpp  ??$do_copy@UtEffectInfo@Simulator@@@copy_backward_impl@eastl@@SAPAUtEffectInfo@Simulator@@PAU23@00@Z  00c88d50  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?RemoveOwner@GameData@@QAEX_N@Z  00c88790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?GetValue@GameData@@QAEMXZ  00c887c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?Set3@VecThing@@QAEXPAM@Z  00c88670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?Set4@VecThing@@QAEXPAM@Z  00c886d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?SetModelKey3@SpatialModel@@QAEXPAI@Z  00c88810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  _FUN_00c885b0  00c885b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  _FUN_00c88610  00c88610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?Fn@SpatialPos@@QAEXXZ  00c88870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?sub_b1a0@cSpatialObject@Simulator@@QAEXPAX@Z  00c8b1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpatialObjectView.cpp  ?sub_b210@cSpatialObject@Simulator@@QAEXPAX@Z  00c8b210  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

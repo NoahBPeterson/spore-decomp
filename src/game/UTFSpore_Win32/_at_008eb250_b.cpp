@@ -239,26 +239,6 @@ using namespace EA::XHTML;
 using namespace EA::XHTML::Layout;
 using EA::XHTML::Style::StyleState;
 
-// @ 0x008eba20
-namespace {
-inline const unsigned int& RefMin(const unsigned int& x, const unsigned int& y)
-{
-    return y < x ? y : x;
-}
-inline const unsigned int& RefMax(const unsigned int& x, const unsigned int& y)
-{
-    return x < y ? y : x;
-}
-}  // namespace
-
-void Page::SetSelectionRange(unsigned int a, unsigned int b)
-{
-    mSelStart = a;
-    mSelEnd = b;
-    mSelMin = RefMin(a, b);
-    mSelMax = RefMax(a, b);
-}
-
 struct IntRange {
     int* mpBegin;
     int* mpEnd;
@@ -314,4 +294,5 @@ int Hashtable_GetNextBucketCount(unsigned int nSize)
 }
 
 void Hashtable_GetRehashHint(void* pOut, unsigned int nBucketCount, unsigned int nSize, int a);
+
 

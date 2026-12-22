@@ -1,0 +1,1858 @@
+// src/game/SPTerrain/_at_00fb0000.cpp -- terrain sphere quad helpers migrated from
+// match/slices.  Every function keeps its `// @ 0x<va>` marker.
+#include <math.h>
+#include <string.h>
+#include "sse_helpers.h"
+
+// Functions whose source lives in other slices (kept as markers until moved):
+// @ 0x00fb06b0
+// @ 0x00fb0730
+// @ 0x00fb0bd0
+// @ 0x00fb1c10
+// @ 0x00fb2400
+// @ 0x00fb2550
+// @ 0x00fb2a40
+// @ 0x00fb2ac0
+// @ 0x00fb3040
+// @ 0x00fb3320
+// @ 0x00fb3880
+// @ 0x00fb39b0
+// @ 0x00fb4a50
+// @ 0x00fb4c90
+// @ 0x00fb4e10
+// @ 0x00fb50d0
+// @ 0x00fb6850
+// @ 0x00fb6fb0
+// @ 0x00fb75b0
+// @ 0x00fb77b0
+// @ 0x00fb78f0
+
+#include "types.h"
+#include <new>
+extern "C" void __cdecl operator_delete(void*);   // 0x00f47380 (shared by the namespaces below)
+extern int DAT_016d664c;                           // 0x016d664c
+
+// ---- migrated from match/slices/s00fb0100/s00fb0100.cpp ----
+namespace s00fb0100 {
+typedef unsigned char  uint8;
+typedef unsigned short uint16;
+typedef unsigned int   uint32;
+
+// ------------------------------------------------------------------ math types
+struct Vector3_s00fb0100 { float x, y, z; };
+struct Vector2_s00fb0100 { float x, y; };
+
+// ------------------------------------------------- vertex record (0x28 bytes)
+struct Vertex28;
+struct Vertex28Head {
+    float f0, f1, f2;
+    __forceinline Vertex28Head& operator=(const Vertex28Head& o) {
+        f0 = o.f0; f1 = o.f1; f2 = o.f2;
+        return *this;
+    }
+};
+struct Vertex28Body {
+    float f3, f4, f5, f6, f7, f8;
+    uint8 mFlag;
+    __forceinline void copyFrom(const Vertex28* o);
+};
+struct Vertex28 {
+    Vertex28Head head;       // +0x00
+    Vertex28Body body;       // +0x0c
+    __forceinline Vertex28& operator=(const Vertex28& o) {
+        head = o.head;
+        body.copyFrom(&o);
+        return *this;
+    }
+};
+__forceinline void Vertex28Body::copyFrom(const Vertex28* o) {
+    f3 = o->body.f3; f4 = o->body.f4; f5 = o->body.f5;
+    f6 = o->body.f6; f7 = o->body.f7; f8 = o->body.f8;
+    mFlag = o->body.mFlag;
+}
+
+// --------------------------------------------------------- forward interfaces
+// The scene object owned by *[this+0], and the two objects the scene hands back
+// through its vtable slots 3 and 4.
+struct QuadRange;            // result of vtable slot 3
+struct QuadDrawState;        // result of vtable slot 4
+struct QuadScene {
+    virtual void vf0();
+    virtual void vf1();
+    virtual void vf2();
+    virtual QuadRange*     GetRange();
+    virtual QuadDrawState* GetDrawState();
+};
+
+// Range/state objects only reached through their known members/methods.
+struct QuadRange {
+    char  pad00[0x34];
+    float mBase0;            // +0x34
+    float mBase1;            // +0x38
+    float mMinSpan;          // +0x3c
+    void ComputeSpan(int level, int id, int x0, int y0, float* outA, float* outB);
+};
+struct QuadDrawState {
+    float ComputeBias();
+};
+
+// Ribbon source/vertex records: 0x30-byte source (three edge/tangent vectors and
+// a second position) and 0x24-byte destination (interpolated position + frame).
+struct RibbonSrc { Vector3_s00fb0100 posA, posB, normal, tangent; };
+struct RibbonDst { Vector3_s00fb0100 pos, normal, tangent; };
+
+// Buffer helpers the original calls out to (batch lock/flush).
+extern "C" int  FUN_006dde90(int count, void** outBuffer, int* outOffset, int param);
+extern "C" void FUN_006ddee0();
+
+// --------------------------------------------------------------- quad object
+struct cTerrainSphereQuad_s00fb0100 {
+    QuadScene*           mScene;       // +0x00
+    uint32               mUnk04;       // +0x04
+    cTerrainSphereQuad_s00fb0100*  mChild0;      // +0x08
+    cTerrainSphereQuad_s00fb0100*  mChild1;      // +0x0c
+    cTerrainSphereQuad_s00fb0100*  mChild2;      // +0x10
+    cTerrainSphereQuad_s00fb0100*  mNext;        // +0x14
+    uint32               mUnk18;       // +0x18
+    int                  mId;          // +0x1c
+    float                mMinX;        // +0x20
+    float                mMinY;        // +0x24
+    float                mMaxX;        // +0x28
+    float                mMaxY;        // +0x2c
+    uint8                mUnk30[0x64 - 0x30];
+    float                mRibbonT;     // +0x64  edge interpolation factor
+    uint8                mUnk68[0x6c - 0x68];
+    bool                 mSubdivided;  // +0x6c
+    uint8                mUnk6d[0x70 - 0x6d];
+    float                mBoundMinX;   // +0x70
+    float                mBoundMinY;   // +0x74
+    float                mBoundMinZ;   // +0x78
+    float                mBoundMaxX;   // +0x7c
+    float                mBoundMaxY;   // +0x80
+    float                mBoundMaxZ;   // +0x84
+    float                mExpandX;     // +0x88
+    float                mExpandY;     // +0x8c
+    uint8                mUnk90[0x1a0 - 0x90];
+    RibbonSrc*           mRibbonBegin; // +0x1a0
+    RibbonSrc*           mRibbonEnd;   // +0x1a4
+
+    void  BufferDrawRibbonGeometry(int param);            // 00fb0100
+    void  ExpandBounds(float scaleX, float scaleY);       // 00fb0730
+    void  UpdateBoundsAndDraw(int mode);                  // 00fb0bd0
+    void  TraverseSubdivided(int id, float* rect);        // 00fb0d20
+};
+
+
+
+// @ 0x00fb05e0
+template <typename T>
+struct GenIter_00fb05e0 {
+    T* mpIterator;
+    explicit GenIter_00fb05e0(T* p) : mpIterator(p) {}
+    GenIter_00fb05e0(const GenIter_00fb05e0& o) : mpIterator(o.mpIterator) {}
+    GenIter_00fb05e0& operator++() { ++mpIterator; return *this; }
+    T& operator*() const { return *mpIterator; }
+};
+template <typename T>
+inline bool operator!=(const GenIter_00fb05e0<T>& a, const GenIter_00fb05e0<T>& b) {
+    return a.mpIterator != b.mpIterator;
+}
+GenIter_00fb05e0<Vertex28> CopyElems28Guard(
+    GenIter_00fb05e0<const Vertex28> first,
+    GenIter_00fb05e0<const Vertex28> last,
+    GenIter_00fb05e0<Vertex28> dst)
+{
+    GenIter_00fb05e0<Vertex28> cur(dst);
+    for (; first != last; ++first, ++cur) {
+        if (&*cur) *cur = *first;
+    }
+    return cur;
+}
+
+// @ 0x00fb0650
+void FillElems28(Vertex28* dst, uint32 count, const Vertex28* src)
+{
+    Vertex28* p = dst;
+    for (; count > 0; --count, ++p)
+        if (p) *p = *src;
+}
+
+struct QuadPoint
+{
+    float x;
+    float y;
+    __forceinline QuadPoint() {}
+    __forceinline QuadPoint(float px, float py) : x(px), y(py) {}
+};
+__forceinline QuadPoint operator+(const QuadPoint& a, const QuadPoint& b) { return QuadPoint(a.x + b.x, a.y + b.y); }
+__forceinline QuadPoint operator*(const QuadPoint& a, float s) { return QuadPoint(a.x * s, a.y * s); }
+
+// @ 0x00fb0d20
+void cTerrainSphereQuad_s00fb0100::TraverseSubdivided(int id, float* rect)
+{
+    cTerrainSphereQuad_s00fb0100* node = this;
+    if (id != node->mId)
+        return;
+    do
+    {
+        node->UpdateBoundsAndDraw(1);
+        const QuadPoint center = (*(const QuadPoint*)&node->mMinX + *(const QuadPoint*)&node->mMaxX) * 0.5f;
+        if (center.x > rect[0])
+        {
+            if (center.y > rect[1] && node->mChild0)
+                node->mChild0->TraverseSubdivided(id, rect);
+            if (center.y <= rect[3] && node->mChild2)
+                node->mChild2->TraverseSubdivided(id, rect);
+        }
+        if (!(center.x <= rect[2]))
+            return;
+        if (center.y > rect[1] && node->mChild1)
+            node->mChild1->TraverseSubdivided(id, rect);
+        if (!(center.y <= rect[3]))
+            return;
+        node = node->mNext;
+    } while (node && id == node->mId);
+}
+
+} // namespace s00fb0100
+
+// ---- migrated from match/slices/s00fb1c10/s00fb1c10.cpp ----
+namespace s00fb1c10 {
+struct cCubeMapCoord_s00fb1c10 { float u, v; int face; };
+
+namespace SP {
+
+struct cTerrainMapU16 {                     // SP::cTerrainMap<unsigned short>
+    float GetFloat(cCubeMapCoord_s00fb1c10* c);
+};
+
+class cTerrainMapSet_s00fb1c10 { public:
+    unsigned pad00[2];
+    cTerrainMapU16* mHeightMap;   // +0x08
+    unsigned pad0c[0x34 / 4 - 3];
+    float mRadius;                              // +0x34
+    float mMaxHeight;                           // +0x38
+};
+
+class cTerrainSphere { public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual cTerrainMapSet_s00fb1c10* GetMapSet();        // +0xc
+    virtual void* GetInfo();                    // +0x10
+};
+
+// cube face -> axis permutation, 3 bytes per entry padded to 4, indexed by face >> 1
+extern const unsigned char g_cubeAxes[][4];     // @ 0x01491094
+
+class cTerrainSphereQuad_s00fb1c10 { public:
+    cTerrainSphere* mSphere;        // +0x00
+    cTerrainSphereQuad_s00fb1c10* mpMorph;    // +0x04
+    unsigned pad08[4];
+    int   mChunkRes;                // +0x18
+    int   mFace;                    // +0x1c
+    float mOriginX;                 // +0x20
+    float mOriginY;                 // +0x24
+    unsigned pad28[2];
+    float mFaceScale;               // +0x30
+    unsigned pad34[3];
+
+    void QuadPos(float* out, int ix, int iy);                       // 0x00fb2290
+};
+
+struct Point_s00fb_2290 {
+    float v[3];
+    Point_s00fb_2290() {}
+    Point_s00fb_2290(float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }
+    Point_s00fb_2290(const Point_s00fb_2290& o) { v[0] = o.v[0]; v[1] = o.v[1]; v[2] = o.v[2]; }
+};
+static __forceinline Point_s00fb_2290 operator*(const Point_s00fb_2290& a, float s) { return Point_s00fb_2290(a.v[0] * s, a.v[1] * s, a.v[2] * s); }
+__forceinline void CubeToSphere_s00fb_2290(float* out, int face, float qu, float qv, float h)
+{
+    const float a = qu * 2.0f - 1.0f;
+    const float b = qv * 2.0f - 1.0f;
+    const float scale = 1.0f / sqrtf(a * a + b * b + 1.0f);
+    const unsigned char* const axes = g_cubeAxes[face >> 1];
+    const float side = (face & 1) ? -scale : scale;
+    Point_s00fb_2290 d;
+    d.v[axes[0]] = side * a;
+    d.v[axes[1]] = scale * b;
+    d.v[axes[2]] = side;
+    const Point_s00fb_2290 r = d * h;
+    out[0] = r.v[0];
+    out[1] = r.v[1];
+    out[2] = r.v[2];
+}
+// @ 0x00fb2290  one grid corner of the quad, projected onto the sphere at the terrain height
+void cTerrainSphereQuad_s00fb1c10::QuadPos(float* out, int ix, int iy)
+{
+    cTerrainMapSet_s00fb1c10* ms = mSphere->GetMapSet();
+    mSphere->GetInfo();
+    float radius = ms->mRadius;
+    float range = ms->mMaxHeight;
+    cTerrainMapU16* map = ms->mHeightMap;
+
+    float qv = (float)iy;
+    float qu = (float)ix;
+    cCubeMapCoord_s00fb1c10 q;
+    q.face = mFace;
+    q.u = (qu * mFaceScale) / (float)mChunkRes + mOriginX;
+    q.v = (qv * mFaceScale) / (float)mChunkRes + mOriginY;
+
+    float h = (radius + 0.05f) + map->GetFloat(&q) * range;
+    CubeToSphere_s00fb_2290(out, q.face, q.u, q.v, h);
+}
+
+// 0x30-byte record copied by the two helpers below (9 floats, a pointer-sized word, then 2 floats)
+struct Rec30 {
+    float f00, f04, f08, f0c, f10, f14, f18, f1c, f20;   // +0x00 .. +0x20
+    void* p24;                                           // +0x24
+    float f28, f2c;                                      // +0x28, +0x2c
+
+    Rec30& operator=(const Rec30& o);                    // @ 0x00fb29f0
+};
+
+// @ 0x00fb29f0
+Rec30& Rec30::operator=(const Rec30& o)
+{
+    f00 = o.f00; f04 = o.f04; f08 = o.f08; f0c = o.f0c; f10 = o.f10;
+    f14 = o.f14; f18 = o.f18; f1c = o.f1c; f20 = o.f20;
+    p24 = o.p24;
+    f28 = o.f28; f2c = o.f2c;
+    return *this;
+}
+}
+
+} // namespace s00fb1c10
+
+// ---- migrated from match/slices/s00fb2ac0/s00fb2ac0.cpp ----
+namespace s00fb2ac0 {
+// ---------------------------------------------------------------------------
+// helpers / declarations
+// ---------------------------------------------------------------------------
+void* __cdecl EAAllocate(unsigned size, const char* name, int a, int b,
+                         const char* file, int line);
+void  __cdecl operator delete(void* p);
+void  __cdecl FUN_00f47380(void* p);
+extern "C" const char g_13ebb38[];
+
+struct E8  {
+    float x, y;
+    __forceinline E8& operator=(const E8& o) { x = o.x; y = o.y; return *this; }
+};
+struct E200Head {
+    float f0, f1, f2;
+    __forceinline E200Head& operator=(const E200Head& o) {
+        f0 = o.f0; f1 = o.f1; f2 = o.f2;
+        return *this;
+    }
+};
+struct E200Body {
+    float f3, f4, f5, f6;
+    float f7, f8;
+    int   i24;
+    float b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10;
+    int   i54;
+    float c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10;
+    int   i84;
+    float d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10;
+    int   ib4;
+    float ab8, abc;
+    int   ic0;
+    char  cc4;
+    __forceinline E200Body& operator=(const E200Body& o) {
+        f3 = o.f3; f4 = o.f4; f5 = o.f5; f6 = o.f6;
+        f7 = o.f7; f8 = o.f8;
+        i24 = o.i24;
+        b0 = o.b0;
+        b1 = o.b1;
+        b2 = o.b2;
+        b3 = o.b3;
+        b4 = o.b4;
+        b5 = o.b5;
+        b6 = o.b6;
+        b7 = o.b7;
+        b8 = o.b8;
+        b9 = o.b9;
+        b10 = o.b10;
+        i54 = o.i54;
+        c0 = o.c0;
+        c1 = o.c1;
+        c2 = o.c2;
+        c3 = o.c3;
+        c4 = o.c4;
+        c5 = o.c5;
+        c6 = o.c6;
+        c7 = o.c7;
+        c8 = o.c8;
+        c9 = o.c9;
+        c10 = o.c10;
+        i84 = o.i84;
+        d0 = o.d0;
+        d1 = o.d1;
+        d2 = o.d2;
+        d3 = o.d3;
+        d4 = o.d4;
+        d5 = o.d5;
+        d6 = o.d6;
+        d7 = o.d7;
+        d8 = o.d8;
+        d9 = o.d9;
+        d10 = o.d10;
+        ib4 = o.ib4;
+        ab8 = o.ab8;
+        abc = o.abc;
+        ic0 = o.ic0;
+        cc4 = o.cc4;
+        return *this;
+    }
+};
+struct E200 {
+    E200Head head;
+    E200Body body;
+    __forceinline E200& operator=(const E200& o)
+    {
+        head = o.head;
+        body = o.body;
+        return *this;
+    }
+};
+
+struct E48 {
+    unsigned d[12];
+    E48* Assign(const E48* src);   // 0x00fb29f0 (Rec30 operator=)
+};
+struct E16 { unsigned d[4]; };
+struct E400 { unsigned d[0x64]; };
+struct E40 { unsigned d[10]; };
+struct E28 { unsigned d[7]; };
+
+// generic vector of trivially-copyable elements
+const int kWords200 = (int)(sizeof(E200) / sizeof(int));
+
+struct Vec200 {
+    E200* begin;
+    E200* end;
+    E200* cap;
+    E200* erase(E200* first, E200* last);
+};
+
+// 40-byte element vector (GlyphDisplayEntry)
+struct Vec40 {
+    E40*  begin;
+    E40*  end;
+    E40*  cap;
+    E40*  erase(E40* first, E40* last);
+};
+
+// 8-byte element vector with allocator
+struct Vec8 {
+    E8*   begin;
+    E8*   end;
+    E8*   cap;
+    void* buf;
+    int   line;
+    void  insert(E8* position, const E8* value);
+};
+
+// 40-byte element vector used by the original insert helper family
+struct Vec28 {
+    E28*  begin;
+    E28*  end;
+    E28*  cap;
+    void  insert(E28* position, unsigned n, const E28* value);
+};
+
+// 48-byte element vector
+struct Vec48 {
+    E48*  begin;
+    E48*  end;
+    E48*  cap;
+    void  reserve(unsigned n);
+    void  insert(E48* position, const E48* value);
+};
+
+struct Mgr {
+    char  pad0[8];
+    void* child[4];     // +0x08
+    char  pad18[0x91 - 0x18];
+    char  dirty;        // +0x91
+    char  pad92[0x154 - 0x92];
+    E16*  begin;        // +0x154
+    E16*  end;          // +0x158
+    char  pad15c[0x168 - 0x15c];
+    unsigned maskA;     // +0x168
+    unsigned maskB;     // +0x16c
+    void  remove(int id);
+};
+
+struct Viewer;
+struct Stats { char pad[0x2c]; };
+
+// external helpers used by the render walk
+void __cdecl   F48a60();
+void __stdcall F7c3d30(void* a, void* b, void* c, void* d);
+void __cdecl   F777ae0(int a, void* b, int c);
+void __stdcall Faef10(unsigned a, void* b, int c, unsigned d);
+
+E8*   __cdecl UninitCopy8Destruct(E8* first, E8* last, E8* dst);
+E28*  __cdecl CopyElems28(E28* first, E28* last, E28* dst);
+E28*  __cdecl FillElems28(E28* dst, unsigned n, const E28* val);
+void  __cdecl MoveElems28(E28* first, E28* last, E28* dst);
+E48*  __cdecl CopyE48(E48* first, E48* last, E48* dst);
+void  __cdecl FUN_00762a30(void* p);
+
+// element of the 8-entry raster-state table built on the stack by the render walk
+struct MeshHolder {
+    unsigned d[4];
+    MeshHolder();    // 0x00faed90 (cTerrainMeshListHolder ctor)
+    void Clear();    // 0x00fc2830 (RasterState::Clear)
+};
+
+struct Renderer {
+    int walk(Viewer* v, int a, Stats* s);
+    void BuildFaceTransform(void* arg);                     // 0x00fb1780
+    void FUN_00faf4e0(int type, MeshHolder* out, unsigned v);   // 0x00faf4e0
+};
+
+struct Clip { char pad[0x14]; int id; void* obj; };
+struct RenderNode { char pad[0x154]; };
+
+
+// @ 0x00fb2ca0
+void __cdecl Fill200(E200* dst, unsigned count, const E200* src)
+{
+    E200* p = dst;
+    for (; count > 0; --count, ++p)
+        if (p) *p = *src;
+}
+// ---------------------------------------------------------------------------
+// 0x00fb2e70  copy_backward over [first,last) into result
+// ---------------------------------------------------------------------------
+// @ 0x00fb2e70
+E200* __cdecl CopyB200(E200* first, E200* last, E200* result, E200* dummy)
+{
+    (void)dummy;
+    if (first != last) {
+        do {
+            if (result) *result = *first;
+            ++first;
+            ++result;
+        } while (first != last);
+    }
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// 0x00fb3430  vector<E28>::insert(position, n, value)
+// ---------------------------------------------------------------------------
+// 0x28-byte element: nine floats and a byte.
+struct InsertElem28 {
+    float a, b, c, d, e, f, g, h, i;
+    unsigned char mFlag;
+    InsertElem28(const InsertElem28& o) : a(o.a), b(o.b), c(o.c), d(o.d), e(o.e), f(o.f), g(o.g), h(o.h), i(o.i), mFlag(o.mFlag) {}
+};
+struct InsertVec28 { InsertElem28 *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIter28 { InsertElem28* mpCurrent; InsertIter28() : mpCurrent(0) {} };
+struct InsertTag28 {};
+InsertIter28 InsertUninitCopy(const InsertElem28* first, const InsertElem28* last, InsertElem28* dest, InsertTag28);   // 0x00fb05e0
+void InsertUninitFillN(InsertElem28* dest, unsigned n, const InsertElem28* value, InsertTag28);   // 0x00fb0650
+void InsertCopyBackward(InsertElem28* first, InsertElem28* last, InsertElem28* destEnd);   // 0x00fb3210
+void InsertFill(InsertElem28* first, InsertElem28* last, const InsertElem28* value);   // 0x00952790
+InsertElem28* InsertUninitMove(InsertElem28* first, InsertElem28* last, InsertElem28* dest);   // 0x00fb06b0
+static __forceinline InsertElem28* UninitCopyTail(InsertElem28* first, InsertElem28* last, InsertElem28* dest)
+{
+    InsertTag28 tag;
+    const InsertIter28 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem28* dest, unsigned n, const InsertElem28* value)
+{
+    InsertTag28 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertElem28* UninitMoveTail(InsertElem28* first, InsertElem28* last, InsertElem28* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues28(InsertVec28* v, InsertElem28* position, unsigned n, const InsertElem28& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem28 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem28* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem28* const pNewData = nNewSize ? (InsertElem28*)EAAllocate(nNewSize * sizeof(InsertElem28), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        InsertElem28* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            operator delete(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00fb3430
+void Vec28::insert(E28* position, unsigned n, const E28* value)
+{
+    InsertValues28((InsertVec28*)this, (InsertElem28*)position, n, *(const InsertElem28*)value);
+}
+
+// ---------------------------------------------------------------------------
+// 0x00fb3660  Mgr::remove(id)
+// ---------------------------------------------------------------------------
+// The layers of a quad: an id, an object and the 64 cells the layer touches.
+struct QuadLayer
+{
+    int   mId;
+    void* mObject;
+    unsigned __int64 mCells;
+};
+static __forceinline QuadLayer* CopyLayers(QuadLayer* first, QuadLayer* last, QuadLayer* out)
+{
+    for (; first != last; ++out, ++first)
+        *out = *first;
+    return out;
+}
+struct QuadLayers
+{
+    QuadLayer* mpBegin;
+    QuadLayer* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline QuadLayer& operator[](int i) { return mpBegin[i]; }
+    __forceinline QuadLayer* erase(QuadLayer* position)
+    {
+        if (position + 1 < mpEnd)
+            CopyLayers(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
+    }
+};
+struct LayeredQuad
+{
+    char         m_pad00[8];
+    LayeredQuad* mpChildren[4];  // +0x08
+    char         m_pad18[0x79];
+    char         mChanged;       // +0x91
+    char         m_pad92[0xc2];
+    QuadLayers   mLayers;        // +0x154
+    char         m_pad15c[0xc];
+    unsigned __int64 mCells;   // +0x168
+};
+
+// @ 0x00fb3660
+void Mgr::remove(int id)
+{
+    LayeredQuad* const quad = (LayeredQuad*)this;
+    unsigned __int64 cells = 0;
+    const int count = quad->mLayers.size();
+    for (int i = 0; i < count; ++i)
+    {
+        if (quad->mLayers[i].mId == id)
+        {
+            for (int c = 0; c < 4; ++c)
+                if (quad->mpChildren[c])
+                    ((Mgr*)quad->mpChildren[c])->remove(id);
+
+            if (quad->mLayers[i].mObject)
+            {
+                FUN_00762a30(quad->mLayers[i].mObject);
+                quad->mLayers[i].mObject = 0;
+            }
+
+            for (int rest = i + 1; rest < count; ++rest)
+                cells |= quad->mLayers[rest].mCells;
+
+            if (quad->mCells != cells)
+            {
+                quad->mCells = cells;
+                quad->mChanged = 1;
+            }
+            quad->mLayers.erase(&quad->mLayers[i]);
+            return;
+        }
+        cells |= quad->mLayers[i].mCells;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 0x00fb37d0  vector<E48>::reserve(n)
+// ---------------------------------------------------------------------------
+// @ 0x00fb37d0
+void Vec48::reserve(unsigned n)
+{
+    int space = (int)((char*)cap - (char*)begin);
+    int used = space / (int)sizeof(E48);
+    if (n <= (unsigned)used) return;
+    E48* nb = n ? (E48*)EAAllocate(n * sizeof(E48), "Simulator", 0, 0,
+                                   g_13ebb38, 0xd1) : 0;
+    E48* ne = CopyE48(begin, end, nb);
+    if (begin && *(int*)((char*)begin - 4))
+        FUN_00f47380(begin);
+    space = (int)((char*)end - (char*)begin);
+    used = space / (int)sizeof(E48);
+    begin = nb;
+    end = nb + used;
+    cap = nb + n;
+    (void)ne;
+}
+
+} // namespace s00fb2ac0
+
+// ---- migrated from match/slices/s00fb39b0/s00fb39b0.cpp ----
+namespace s00fb39b0 {
+// ---------------------------------------------------------------------------
+extern "C" void __cdecl   FUN_00762a30(int);                       // 0x00762a30
+extern "C" void __fastcall FUN_00fb5090(void* self);               // 0x00fb5090
+
+// 16-byte trivially-copyable element of the +0x154 vector; +4 holds an owned object.
+struct Elem16 { int a; int b; int c; int d; };
+
+// ---
+// What the tree node owns: 16-byte slots, each with an object of its own.
+struct OwnedSlot
+{
+    int m_00;
+    int mObject;
+    int m_08;
+    int m_0c;
+    __forceinline ~OwnedSlot() {}
+};
+static __forceinline OwnedSlot* CopySlots(OwnedSlot* first, OwnedSlot* last, OwnedSlot* out)
+{
+    for (; first != last; ++out, ++first)
+        *out = *first;
+    return out;
+}
+static __forceinline void DestroySlots(OwnedSlot* first, OwnedSlot* last)
+{
+    for (; first < last; ++first)
+        first->~OwnedSlot();
+}
+struct OwnedSlots
+{
+    OwnedSlot* mpBegin;
+    OwnedSlot* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline OwnedSlot& operator[](int i) { return mpBegin[i]; }
+    __forceinline void erase(OwnedSlot* first, OwnedSlot* last)
+    {
+        OwnedSlot* const position = CopySlots(last, mpEnd, first);
+        DestroySlots(position, mpEnd);
+        mpEnd -= last - first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+struct PoolBlock { int m_00; int m_04; PoolBlock* mpPrev; PoolBlock* mpNext; };
+struct BlockPool
+{
+    int        m_00;
+    PoolBlock* mpFree;
+    int        mUsed;
+    __forceinline void Free(PoolBlock* block)
+    {
+        mpFree->mpPrev = block;
+        block->mpPrev = 0;
+        block->mpNext = mpFree;
+        --mUsed;
+        mpFree = block;
+    }
+};
+struct TreeOwner { char m_pad[0xa4c]; BlockPool* mpPool; };
+struct TreeNode
+{
+    TreeOwner* mpOwner;        // +0x00
+    int        m_04;
+    int        mActive;        // +0x08
+    char       m_pad0c[0x88];
+    PoolBlock* mpBlock;        // +0x94
+    char       m_pad98[0xbc];
+    OwnedSlots mSlots;         // +0x154
+    char       m_pad15c[0x14];
+    void*      mpData;         // +0x170
+};
+
+// @ 0x00fb3e20
+// ---
+// Clear the vector of 16-byte elements at +0x154 (releasing each element's +4 pointer object),
+// rewind its end, free the +0x170 block and hand the +0x94 pool block back to the allocator's
+// free list.
+extern "C" void __fastcall FUN_00fb3e20(int self)
+{
+    TreeNode* const node = (TreeNode*)self;
+    if (node->mActive)
+        FUN_00fb5090((void*)self);
+
+    const int count = node->mSlots.size();
+    for (int i = 0; i < count; ++i)
+    {
+        if (node->mSlots[i].mObject)
+        {
+            FUN_00762a30(node->mSlots[i].mObject);
+            node->mSlots[i].mObject = 0;
+        }
+    }
+    node->mSlots.clear();
+
+    if (node->mpData)
+    {
+        operator_delete(node->mpData);
+        node->mpData = 0;
+    }
+    if (node->mpBlock)
+        node->mpOwner->mpPool->Free(node->mpBlock);
+    node->mpBlock = 0;
+}
+
+// ---------------------------------------------------------------------------
+struct MemManager { void FUN_00fa2620(int a, int b); };            // 0x00fa2620
+
+// ---
+// @ 0x00fb4340
+// ---
+// Destructor: drop the global instance count and release the three owned buffers (each guarded
+// by the allocator's 4-byte size prefix at -4).
+extern "C" void __fastcall FUN_00fb4340(int self)
+{
+    void* p;
+
+    DAT_016d664c = DAT_016d664c - 1;
+
+    p = *(void**)(self + 0x1a0);
+    if (p != 0 && *(int*)((char*)p - 4) != 0) {
+        operator_delete(p);
+    }
+
+    ((MemManager*)(self + 0x18c))->FUN_00fa2620(*(int*)(self + 0x18c), *(int*)(self + 0x190));
+
+    p = *(void**)(self + 0x18c);
+    if (p != 0 && *(int*)((char*)p - 4) != 0) {
+        operator_delete(p);
+    }
+
+    p = *(void**)(self + 0x154);
+    if (p != 0 && *(int*)((char*)p - 4) != 0) {
+        operator_delete(p);
+    }
+}
+
+} // namespace s00fb39b0
+
+// ---- migrated from match/slices/s00fb43b0/s00fb43b0.cpp ----
+namespace s00fb43b0 {
+struct DecalRec { char bytes[0x10]; };
+
+struct SphQuad {
+    char pad00[0x1c];
+    int mFace;                          // +0x1c
+    char pad20[0x20 - 0x1c];
+    float mMinX;                        // +0x20
+    float mMinY;                        // +0x24
+    float mMaxX;                        // +0x28
+    float mMaxY;                        // +0x2c
+    char pad30[0x68 - 0x30];
+    unsigned int m68;                   // +0x68
+    char pad6c[0x70 - 0x6c];
+    int m70;                            // +0x70
+    char pad74[0x80 - 0x74];
+    int mDecalBegin;                    // +0x80
+    int mDecalEnd;                      // +0x84
+    char pad88[0x154 - 0x88];
+    DecalRec* mDecalsBegin;             // +0x154
+    DecalRec* mDecalsEnd;               // +0x158
+
+    void FUN_00fb4c10(unsigned int n);                  // 0x00fb4c10
+    void FUN_00fb4e10(int* owner, int arg3, unsigned int arg4,
+                      int* p5, int* p6, int arg7);      // 0x00fb4e10
+    void FUN_00fb4a50(int* arg);                        // 0x00fb4a50
+    bool FUN_00fb3f10(DecalRec* d);                     // 0x00fb3f10 (RebuildDecalIndices)
+};
+
+// vector-of-200-byte-element helpers (__thiscall on the same vector: ecx is passed through).
+struct Fb39b0Ops {
+    void FUN_00fb39b0(int dst, unsigned int n, void* buf);   // 0x00fb39b0 (_Insert_n)
+    void FUN_00fb3240(int a, int b);                          // 0x00fb3240 (erase)
+};
+// __thiscall image callees: MSVC 7.1 rejects __thiscall on free functions, so declare them as
+// members of a holder whose qualified names still end with the target identifiers.
+struct Fb3e20Ops { void FUN_00fb3e20(); void FUN_00fb4340(); };
+// @ 0x00fb4c10
+void SphQuad::FUN_00fb4c10(unsigned int n)
+{
+    int* self = (int*)this;
+    char buf[200];
+    if (n > (unsigned int)((self[1] - self[0]) / 200)) {
+        ((Fb39b0Ops*)this)->FUN_00fb39b0(self[1], n - (self[1] - self[0]) / 200, buf);
+    } else {
+        ((Fb39b0Ops*)this)->FUN_00fb3240(self[0] + n * 200, self[1]);
+    }
+}
+// @ 0x00fb5090
+void __fastcall FUN_00fb5090(int* self)
+{
+    int* p = self + 2;                  // +8
+    int n = 4;
+    do {
+        ((Fb3e20Ops*)*p)->FUN_00fb3e20();
+        int o = *p;
+        if (o) {
+            ((Fb3e20Ops*)o)->FUN_00fb4340();
+            operator_delete((void*)o);
+        }
+        *p = 0;
+        p++;
+    } while (--n != 0);
+}
+
+} // namespace s00fb43b0
+
+// ---- migrated from match/slices/s00fb6630/s00fb6630.cpp ----
+namespace s00fb6630 {
+struct cSPVector2_s00fb6630 { float x, y; };
+
+// ---------------------------------------------------------------------------
+// rw::graphics state objects (external translation units)
+// ---------------------------------------------------------------------------
+class CompiledState_s00fb6630 { public: void Dispatch(); };                     // 0x11ee580
+
+class RasterState
+{
+public:
+    void*    mpState;   // +0x00
+    uint32_t mStage;    // +0x04
+    uint32_t mValue;    // +0x08
+    uint32_t mOld;      // +0x0c
+    RasterState();                                                // 0xfaed90
+    void Assign(void* st, uint32_t stage, uint32_t value);         // 0xfc27e0
+    void Clear();                                                 // 0xfc2830
+    ~RasterState() { Clear(); }
+};
+
+class cTextureInstance_s00fb6630 { public: void* GetRaster(); };                 // 0x46f260
+
+struct DispatchStats
+{
+    char pad00[0x20];
+    int  mField20;   // +0x20 accumulated vertex count
+    int  mField24;   // +0x24 accumulated primitive count
+    int  mField28;   // +0x28 batch count
+};
+
+// ---------------------------------------------------------------------------
+// ribbon geometry element types
+// ---------------------------------------------------------------------------
+struct cRibbonFaceVertex_s00fb6630 { char pad[0x14]; };
+
+struct cRibbonFacePoly                                       // 0x110 bytes
+{
+    cRibbonFaceVertex_s00fb6630* mpBegin;         // +0x00  fixed_vector<cRibbonFaceVertex_s00fb6630,7>
+    cRibbonFaceVertex_s00fb6630* mpEnd;           // +0x04
+    uint32_t           mVecPad[0x27];   // +0x08 .. +0xa3 (rest of the fixed_vector)
+    float              mTopV;           // +0xa4
+    uint32_t           mPadA8;          // +0xa8
+    int                mRibbonID;       // +0xac
+    float              mMinX;           // +0xb0
+    float              mMinY;           // +0xb4
+    float              mMaxX;           // +0xb8
+    float              mMaxY;           // +0xbc
+    uint32_t           mPatch[0x14];    // +0xc0
+    cRibbonFacePoly(const cRibbonFacePoly&);   // 0xfa9840 (out of line)
+};
+
+struct cRibbonUnmorphedVert_s00fb6630 { uint32_t mPad[0x0c]; };        // 0x30 bytes
+
+// eastl::copy / UninitializedCopy / DestructElements / CopyIntoSlot (out of line in retail)
+cRibbonFacePoly* VectorCopy(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest);            // 0xfb65b0
+cRibbonFacePoly* VectorCopyBackward(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* destEnd); // 0xfb65f0
+cRibbonFacePoly* CopyIntoSlot(cRibbonFacePoly** slot, cRibbonFacePoly* first, cRibbonFacePoly* last,
+                              cRibbonFacePoly* dest);                                                        // 0xfb6690
+cRibbonFacePoly* UninitializedCopy(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest);     // 0xfa9b10
+cRibbonFacePoly* DestructElements(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest);      // 0xfa1b10
+void*            EAAllocate(uint32_t bytes, const char* name, int a3, int a4, int tag, int line);             // 0xf473a0
+void             EAFree(void* p);                                                                             // 0xf47380
+
+// eastl::vector<cRibbonFacePoly, sp_vector_allocator> -- the quad's ribbon polygon cache.
+struct PolyVector
+{
+    cRibbonFacePoly* mpBegin;
+    cRibbonFacePoly* mpEnd;
+    cRibbonFacePoly* mpCapacity;
+    uint32_t         mAllocator;
+
+    PolyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+
+    int size() const            { return (int)(mpEnd - mpBegin); }
+    int capacity_count() const  { return (int)(mpCapacity - mpBegin); }
+
+    void  reserve(int n);                                                       // 0xfb7310
+    void  DestructRange(cRibbonFacePoly* first, cRibbonFacePoly* last);          // 0xfa2620
+    void  DoInsertValue(cRibbonFacePoly* pos, const cRibbonFacePoly& v);         // 0xfab0e0
+    cRibbonFacePoly* DoAllocate(int n, cRibbonFacePoly* first, cRibbonFacePoly* last); // 0xfb6f50
+    __declspec(noinline) void  insert(cRibbonFacePoly* pos, const cRibbonFacePoly* first,
+                                      const cRibbonFacePoly* last, const PolyVector& tag); // 0xfb6fb0
+    __declspec(noinline) PolyVector& operator=(const PolyVector& other);         // 0xfb71c0
+
+    void push_back(const cRibbonFacePoly& v)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) cRibbonFacePoly(v);
+        else
+            DoInsertValue(mpEnd, v);
+    }
+
+    // eastl::vector::erase -- copy the tail down, destroy the vacated elements,
+    // then walk the end pointer back by the erased element count.
+    void erase(cRibbonFacePoly* first, cRibbonFacePoly* last)
+    {
+        cRibbonFacePoly* newEnd = VectorCopy(last, mpEnd, first);
+        DestructRange(newEnd, mpEnd);
+        mpEnd -= (last - first);
+    }
+};
+
+// eastl::vector<cRibbonUnmorphedVert_s00fb6630, sp_vector_allocator> -- the quad's vertex cache.
+struct VertVector
+{
+    cRibbonUnmorphedVert_s00fb6630* mpBegin;
+    cRibbonUnmorphedVert_s00fb6630* mpEnd;
+    cRibbonUnmorphedVert_s00fb6630* mpCapacity;
+    uint32_t              mAllocator;
+
+    void erase(cRibbonUnmorphedVert_s00fb6630* first, cRibbonUnmorphedVert_s00fb6630* last);   // 0x9c69f0
+};
+
+// ---------------------------------------------------------------------------
+// cTerrainSphere / quad
+// ---------------------------------------------------------------------------
+struct cTerrainSphereInfo;
+
+class cTerrainSphere
+{
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void* GetMapSet();                 // +0x0c
+    virtual cTerrainSphereInfo* GetInfo();     // +0x10
+    uint32_t GetQuadKeyA(int face);            // 0xf98260
+    uint32_t GetQuadKeyB(int face);            // 0xf98270
+    uint32_t GetQuadKeyC(int face);            // 0xf98280
+    uint32_t GetQuadKeyX(int face);            // 0xf96910
+    uint32_t GetQuadKeyY();                    // 0xf96a00
+};
+
+class cTerrainSphereQuad_s00fb6630
+{
+public:
+    cTerrainSphere*      mSphere;          // +0x000
+    cTerrainSphereQuad_s00fb6630*  mParent;          // +0x004
+    cTerrainSphereQuad_s00fb6630*  mChildren[4];     // +0x008
+    int                  mChunkRes;        // +0x018
+    int                  mFace;            // +0x01c
+    cSPVector2_s00fb6630           mFaceMin;         // +0x020
+    cSPVector2_s00fb6630           mFaceMax;         // +0x028
+    float                mFaceScale;       // +0x030
+    char                 mPad34[0x6c - 0x34];
+    bool                 mAtmosphereQuad;  // +0x06c
+    char                 mPad6d[0x90 - 0x6d];
+    bool                 mDirtyVertices;   // +0x090
+    bool                 mDirtyIndices;    // +0x091
+    char                 mPad92[0x94 - 0x92];
+    void*                mVertexBuffer;    // +0x094
+    int                  mNumA;            // +0x098
+    int                  mNumB;            // +0x09c
+    int                  mNumC;            // +0x0a0
+    char                 mPadA4[0x18c - 0xa4];
+    PolyVector           mRibbonPolys;     // +0x18c (0x10 bytes)
+    uint32_t             mPad19c;          // +0x19c
+    VertVector           mRibbonVerts;     // +0x1a0
+
+    void RebuildVertices();                                        // 0xfb6630
+    int  DispatchA(int viewer, DispatchStats* stats, int);         // 0xfb66d0
+    int  DispatchB(int viewer, DispatchStats* stats, int idx, int); // 0xfb6850
+    int  DispatchC(int viewer, DispatchStats* stats, int);         // 0xfb6cd0
+    int  DispatchD(int viewer, DispatchStats* stats, int);         // 0xfb6e00
+    void SetRibbonGeometryOnChildren();                            // 0xfb75b0
+    void AddRibbonGeometryToChildren(const PolyVector& polys);     // 0xfb7640
+
+    bool RebuildHeightVB();                                        // 0xfb0e00
+    bool RebuildAtmosphereVertices();                              // 0xfaf220
+    void SetupShaderData(int viewer);                              // 0xfb1780
+    void RebuildIndices();                                         // 0xfb43b0
+    void DispatchMesh(void* vb, void* ib, int start, int count);    // 0xfaef10
+    void BuildRibbonVerts(const PolyVector& polys);                // 0xfb50d0 (other slice)
+};
+
+// free cdecl helpers -- separate out-of-line functions in retail (call sites exist),
+// so keep the compiler from auto-inlining them into the callers.
+__declspec(noinline) void AddPolysInRect(const PolyVector& src, float minX, float minY, float maxX, float maxY, PolyVector& dst); // 0xfb73d0
+__declspec(noinline) void SetPolysInRect(const PolyVector& src, float minX, float minY, float maxX, float maxY, PolyVector& dst); // 0xfb7530
+
+// ---------------------------------------------------------------------------
+// globals
+// ---------------------------------------------------------------------------
+static int sCachedIndex = -1;             // 0x15b1538
+static int sCachedFace  = -1;             // 0x15b153c
+extern void* g_pIndexBuffer;              // 0x16c9e34
+extern cTextureInstance_s00fb6630* g_pTextureInstance;   // 0x16c9f58
+extern uint32_t g_ribbonEps;              // 0x14910f4 (1.52587890625e-05f)
+
+void* GetTerrainManager();                // 0x16c8eac -> 0xf48a60
+
+// ===========================================================================
+// @ 0x00fb6630
+void cTerrainSphereQuad_s00fb6630::RebuildVertices()
+{
+    if (mAtmosphereQuad)
+    {
+        if (RebuildAtmosphereVertices())
+            mDirtyVertices = false;
+        return;
+    }
+    if (!RebuildHeightVB())
+        return;
+    mRibbonVerts.erase(mRibbonVerts.mpBegin, mRibbonVerts.mpEnd);
+    BuildRibbonVerts(mRibbonPolys);
+    mDirtyVertices = false;
+}
+
+// ===========================================================================
+// @ 0x00fb66d0
+int cTerrainSphereQuad_s00fb6630::DispatchA(int viewer, DispatchStats* stats, int)
+{    if (mDirtyVertices)
+        RebuildVertices();
+    if (mDirtyIndices)
+        RebuildIndices();
+    if (mNumA <= 0)
+        return 0;
+
+    SetupShaderData(viewer);
+    GetTerrainManager();
+    RasterState rasters[8];
+
+    if (sCachedIndex != 0 || mFace != sCachedFace)
+    {
+        sCachedIndex = 0;
+        sCachedFace = mFace;
+        void* mgr = GetTerrainManager();
+        void* slot = *(void**)((char*)mgr + 0x5c);
+        if (slot)
+        {
+            void* st = *(void**)((char*)slot + 4);
+            if (st)
+            {
+                char* vr = (char*)mSphere->GetInfo() + 0x2f4;
+                rasters[0].Assign(st, 0, mSphere->GetQuadKeyB(mFace));
+                rasters[1].Assign(st, 1, *(uint32_t*)*(void**)(vr + 0xc));
+                rasters[2].Assign(st, 2, mSphere->GetQuadKeyX(mFace));
+                rasters[3].Assign(st, 3, *(uint32_t*)g_pTextureInstance);
+                ((CompiledState_s00fb6630*)st)->Dispatch();
+            }
+        }
+    }
+
+    DispatchMesh(*(void**)mVertexBuffer, *(void**)((char*)mVertexBuffer + 4), 0, mNumA);
+    stats->mField20 += *(int*)((char*)*(void**)mVertexBuffer + 0xc);
+    stats->mField24 += mNumA;
+    stats->mField28++;
+    return 0;}
+
+// ===========================================================================
+// @ 0x00fb6cd0
+int cTerrainSphereQuad_s00fb6630::DispatchC(int viewer, DispatchStats* stats, int)
+{    if (mDirtyVertices)
+        RebuildVertices();
+    if (mDirtyIndices)
+        RebuildIndices();
+
+    SetupShaderData(viewer);
+    RasterState rasters[8];
+
+    if (sCachedIndex != 5 || mFace != sCachedFace)
+    {
+        sCachedIndex = 5;
+        sCachedFace = mFace;
+        void* mgr = GetTerrainManager();
+        void* slot = *(void**)((char*)mgr + 0x70);
+        if (slot)
+        {
+            void* st = *(void**)((char*)slot + 4);
+            if (st)
+            {
+                char* vr = (char*)mSphere->GetInfo() + 0x2f4;
+                rasters[0].Assign(st, 0, *(uint32_t*)g_pTextureInstance);
+                rasters[1].Assign(st, 1, *(uint32_t*)*(void**)(vr + 0x30));
+                ((CompiledState_s00fb6630*)st)->Dispatch();
+            }
+        }
+    }
+
+    DispatchMesh(*(void**)mVertexBuffer, g_pIndexBuffer, 0, *(int*)((char*)g_pIndexBuffer + 8));
+    stats->mField20 += *(int*)((char*)*(void**)mVertexBuffer + 0xc);
+    stats->mField24 += *(int*)((char*)g_pIndexBuffer + 8);
+    stats->mField28++;
+    return 0;}
+
+// ===========================================================================
+// @ 0x00fb6e00
+int cTerrainSphereQuad_s00fb6630::DispatchD(int viewer, DispatchStats* stats, int)
+{    if (mDirtyVertices)
+        RebuildVertices();
+    if (mDirtyIndices)
+        RebuildIndices();
+
+    SetupShaderData(viewer);
+    RasterState rasters[8];
+
+    if (sCachedIndex != 1 || mFace != sCachedFace)
+    {
+        sCachedIndex = 1;
+        sCachedFace = mFace;
+        void* mgr = GetTerrainManager();
+        void* slot = *(void**)((char*)mgr + 0x60);
+        if (slot)
+        {
+            void* st = *(void**)((char*)slot + 4);
+            if (st)
+            {
+                (void)mSphere->GetInfo();
+                rasters[0].Assign(st, 0, mSphere->GetQuadKeyB(mFace));
+                rasters[1].Assign(st, 1, mSphere->GetQuadKeyA(mFace));
+                rasters[2].Assign(st, 2, mSphere->GetQuadKeyX(mFace));
+                ((CompiledState_s00fb6630*)st)->Dispatch();
+            }
+        }
+    }
+
+    DispatchMesh(*(void**)mVertexBuffer, *(void**)((char*)mVertexBuffer + 4), 0, mNumC);
+    stats->mField20 += *(int*)((char*)*(void**)mVertexBuffer + 0xc);
+    stats->mField24 += mNumC;
+    stats->mField28++;
+    return 0;}
+
+// ===========================================================================
+// ===========================================================================
+struct RFPGI { cRibbonFacePoly* mpCurrent; RFPGI() : mpCurrent(0) {} explicit RFPGI(cRibbonFacePoly* p) : mpCurrent(p) {} };
+struct RFPNotTrivial {};
+RFPGI RFPUninitCopyImpl(RFPGI first, RFPGI last, RFPGI dest, RFPNotTrivial); // 0xfb6690
+static __forceinline cRibbonFacePoly* RFPUninitCopy(cRibbonFacePoly* first, cRibbonFacePoly* last, cRibbonFacePoly* dest)
+{
+    RFPNotTrivial tag;
+    const RFPGI i(RFPUninitCopyImpl(RFPGI(first), RFPGI(last), RFPGI(dest), tag));
+    return i.mpCurrent;
+}
+
+// @ 0x00fb71c0 ??4PolyVector@@QAEAAU0@ABU0@@Z
+PolyVector& PolyVector::operator=(const PolyVector& x)
+{
+    if (&x != this) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            cRibbonFacePoly* const pNewData = DoAllocate((int)n, x.mpBegin, x.mpEnd);
+            DestructRange(mpBegin, mpEnd);
+            if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
+                EAFree(mpBegin);
+            mpBegin = pNewData;
+            mpCapacity = mpBegin + n;
+        } else if (n > (unsigned)(mpEnd - mpBegin)) {
+            VectorCopy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            RFPUninitCopy(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+        } else {
+            cRibbonFacePoly* const position = VectorCopy(x.mpBegin, x.mpEnd, mpBegin);
+            DestructRange(position, mpEnd);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return *this;
+}
+
+// ===========================================================================
+struct FaceRect_s00fb_73d0 {
+    float minX, minY, maxX, maxY;
+    FaceRect_s00fb_73d0(float x0, float y0, float x1, float y1) : minX(x0), minY(y0), maxX(x1), maxY(y1) {}
+};
+static __forceinline bool Intersects_s00fb_73d0(const FaceRect_s00fb_73d0& a, const FaceRect_s00fb_73d0& b)
+{
+    return b.minX <= a.maxX && b.maxX >= a.minX && b.minY <= a.maxY && b.maxY >= a.minY;
+}
+// @ 0x00fb73d0
+void AddPolysInRect(const PolyVector& src, float minX, float minY, float maxX, float maxY, PolyVector& dst)
+{
+    dst.reserve(src.size() + dst.size());
+
+    const float eps = 1.52587890625e-05f;
+    for (uint32_t i = 0; i < (uint32_t)src.size(); ++i)
+    {
+        const cRibbonFacePoly& p = src.mpBegin[i];
+        const FaceRect_s00fb_73d0 rect(minX - eps, minY - eps, maxX + eps, maxY + eps);
+        if (Intersects_s00fb_73d0(rect, *(const FaceRect_s00fb_73d0*)&p.mMinX))
+            dst.push_back(p);
+    }
+}
+
+// ===========================================================================
+// @ 0x00fb7530
+void SetPolysInRect(const PolyVector& src, float minX, float minY, float maxX, float maxY, PolyVector& dst)
+{
+    dst.erase(dst.mpBegin, dst.mpEnd);
+    AddPolysInRect(src, minX, minY, maxX, maxY, dst);
+}
+
+// ===========================================================================
+// eastl::vector<cRibbonFacePoly>'s own insert step; the iterator tag is an empty struct.
+struct FalseType_s00fb_7640 {};
+struct PolyInsert_s00fb_7640 {
+    void __thiscall FUN_00fb6fb0(cRibbonFacePoly* pos, const cRibbonFacePoly* first,
+                                 const cRibbonFacePoly* last, FalseType_s00fb_7640 tag);
+};
+struct LocalPolys_s00fb_7640 : PolyVector {
+    uint32_t mAllocatorFlags;
+    __forceinline void Insert(cRibbonFacePoly* pos, const cRibbonFacePoly* first, const cRibbonFacePoly* last)
+    {
+        ((PolyInsert_s00fb_7640*)this)->FUN_00fb6fb0(pos, first, last, FalseType_s00fb_7640());
+    }
+};
+// @ 0x00fb7640
+void cTerrainSphereQuad_s00fb6630::AddRibbonGeometryToChildren(const PolyVector& polys)
+{
+    BuildRibbonVerts(polys);
+
+    if (mChildren[0] && mRibbonPolys.mpBegin != mRibbonPolys.mpEnd)
+    {
+        LocalPolys_s00fb_7640 local;
+        for (int i = 0; i < 4; i++)
+        {
+            PolyVector& childPolys = mChildren[i]->mRibbonPolys;
+            SetPolysInRect(polys, mChildren[i]->mFaceMin.x, mChildren[i]->mFaceMin.y,
+                           mChildren[i]->mFaceMax.x, mChildren[i]->mFaceMax.y, local);
+            FalseType_s00fb_7640 tag;
+            ((PolyInsert_s00fb_7640&)childPolys).FUN_00fb6fb0(childPolys.mpEnd, local.mpBegin, local.mpEnd, tag);
+            mChildren[i]->AddRibbonGeometryToChildren(local);
+        }
+        local.DestructRange(local.mpBegin, local.mpEnd);
+        if (local.mpBegin && *(int*)((char*)local.mpBegin - 4) != 0)
+            EAFree(local.mpBegin);
+    }
+}
+
+} // namespace s00fb6630
+
+// ---- migrated from match/slices/s00fb7720/s00fb7720.cpp ----
+namespace s00fb7720 {
+typedef unsigned char  uint8_t;
+typedef unsigned short uint16_t;
+typedef unsigned int   uint32_t;
+extern void* FUN_00fb65b0(void*, void*, void*);            // 0x00fb65b0
+// ===========================================================================
+// @ 0x00fb7720  destroy/free the quad's vectors and recurse into the 4 children
+// ===========================================================================
+struct QuadElemVec { void FreeElems(void* first, void* last); };   // 0x00fa2620 (thiscall there)
+struct BoneVec { void* mBegin; void* mEnd; void erase(void* first, void* last); };
+
+void __fastcall QuadFree(int* self)
+{
+    int* vec = (int*)((uint8_t*)self + 0x18c);
+    int  a = vec[0];
+    int  b = vec[1];
+
+    void* r = FUN_00fb65b0((void*)b, (void*)b, (void*)a);
+    ((QuadElemVec*)vec)->FreeElems(r, (void*)vec[1]);
+
+    vec[1] -= (b - a) / 0x110 * 0x110;
+
+    BoneVec* bv = (BoneVec*)((uint8_t*)self + 0x1a0);
+    bv->erase(bv->mBegin, bv->mEnd);
+
+    for (int i = 0; i < 4; ++i) {
+        int child = *(int*)((uint8_t*)self + 8 + i * 4);
+        if (child != 0)
+            QuadFree((int*)child);
+    }
+}
+
+} // namespace s00fb7720
+
+typedef unsigned int uint;
+
+// Animation keys and the vectors that hold them.
+struct CurveKey { float m_time; float m_value; };
+struct CurveKeys
+{
+    CurveKey* m_begin;
+    CurveKey* m_end;
+    int size() const { return (int)(m_end - m_begin); }
+    const CurveKey& operator[](int i) const { return m_begin[i]; }
+};
+struct RangeValue
+{
+    float m_low;
+    float m_high;
+    RangeValue() {}
+    RangeValue(float low, float high) : m_low(low), m_high(high) {}
+};
+struct RangeKey { float m_time; RangeValue m_value; };
+struct RangeKeys
+{
+    RangeKey* m_begin;
+    RangeKey* m_end;
+    int size() const { return (int)(m_end - m_begin); }
+    const RangeKey& operator[](int i) const { return m_begin[i]; }
+};
+
+
+// ---------------------------------------------------------------- masked externs
+int*   __cdecl FUN_0067dd60(void);                  // 0x0067dd60 (singleton accessor, returns the object)
+void   __cdecl GetImageResource(int res);           // 0x00576650 GetImageResource
+double __cdecl FUN_00fb9870(void* p, float v);      // 0x00fb9870
+void   __cdecl FUN_00f47380(void* p);               // 0x00f47380 ??3@YAXPAX@Z  (operator delete)
+double __fastcall FUN_00fb88d0(int param_1);        // 0x00fb88d0 (__thiscall, returns a double in st(0))
+
+// The three coordinate args are passed as one 12-byte by-value aggregate --
+// the caller reserves them with a single `sub esp,0xc` and three dword stores,
+// which is what MSVC emits for a by-value struct, not for three separate ints.
+struct Arg12 { int a, b, c; };
+
+// Virtual manager: the call at vtable+0x1c (slot 7) takes (Arg12, int) with `this` in ecx.
+struct ITextureMgr {
+    virtual int v0();
+    virtual int v1();
+    virtual int v2();
+    virtual int v3();
+    virtual int v4();
+    virtual int v5();
+    virtual int v6();
+    virtual int v7(Arg12 s, int z);
+    virtual int v8();
+    virtual int v9();
+    virtual int v10();
+    virtual int v11();
+    virtual int v12();
+    virtual void v13(void* o);
+};
+
+// Resource owner: GetImageResource is a __thiscall member (this in ecx).
+struct IResOwner { bool GetImageResource(int res); };
+
+// Terrain sphere / scale hooks (both reached with `this` in ecx).
+struct CTerrainSphere { void Relevel(int a, int b); };
+struct CScaleObj { void SetScale(float v); };
+namespace SP { void* App(void); }
+
+// Glyph/atlas lock interface reached through the first dword of the object at +0x328.
+struct IFont {
+    int  Lock(int a, int b, int* buf);      // __thiscall (this in ecx)
+    void Unlock(int* buf);                  // __thiscall (this in ecx)
+};
+
+// @ 0x00fb9aa0 -- FUN_00fb9aa0
+// (1.0f - f2c) passed to the helper at +0x128, scaled by the float at (*(this+4))+0x38.
+double __fastcall FUN_00fb9aa0(int param_1) {
+    return FUN_00fb9870((void*)(param_1 + 0x128), 1.0f - *(float*)(param_1 + 0x2c)) *
+           *(float*)(*(int*)(param_1 + 4) + 0x38);
+}
+
+// @ 0x00fb9870 -- FUN_00fb9870
+// Piecewise-linear lookup over an array of (x, value) float pairs: clamp to the
+// first/last entry, else find the bracketing pair and lerp.
+double __cdecl FUN_00fb9870(void* p, float time)
+{
+    void* const& address = p;
+    const CurveKeys& keys = *(const CurveKeys*)address;
+    const int count = keys.size();
+    float from = 0.0f;
+    float to = 0.0f;
+    float t = 0.0f;
+    if (count != 0) {
+        if (time <= keys[0].m_time)
+            return keys[0].m_value;
+        if (time >= keys[count - 1].m_time)
+            return keys[count - 1].m_value;
+        for (int i = 0; i < count - 1; ++i) {
+            if (time >= keys[i].m_time && time < keys[i + 1].m_time) {
+                from = keys[i].m_value;
+                to = keys[i + 1].m_value;
+                t = (time - keys[i].m_time) / (keys[i + 1].m_time - keys[i].m_time);
+                break;
+            }
+        }
+    }
+    return from + (to - from) * t;
+}
+
+// @ 0x00fb9f40 -- FUN_00fb9f40
+// Releases the seven 0x14-byte-strided allocations (each preceded by a refcount dword).
+struct SubObj_00fb9f40 {
+    char* p;
+    int pad[4];
+    __forceinline ~SubObj_00fb9f40() {
+        if (p != 0 && *(int*)(p - 4) != 0) FUN_00f47380(p);
+    }
+};
+struct Obj_00fb9f40 {
+    char pad[0x14];
+    SubObj_00fb9f40 arr[4];
+    SubObj_00fb9f40 m4;
+    SubObj_00fb9f40 m5;
+    SubObj_00fb9f40 m6;
+    __forceinline ~Obj_00fb9f40() {}
+};
+void __fastcall FUN_00fb9f40(int param_1) {
+    ((Obj_00fb9f40*)param_1)->Obj_00fb9f40::~Obj_00fb9f40();
+}
+
+// @ 0x00fb9e70 -- FUN_00fb9e70
+// Samples one glyph-atlas texel: floor() the glyph metric, scale the arg to 0..255,
+// read the alpha byte of the atlas entry, lerp then normalize to 0..1.
+double __fastcall FUN_00fb9e70(int param_1, float param_2) {
+    int* o = *(int**)(param_1 + 0x328);
+    if ((*(unsigned char*)((char*)o + 4) & 1) == 0) {
+        ITextureMgr* mgr = (ITextureMgr*)FUN_0067dd60();
+        mgr->v13(o);
+    }
+    IFont* font = (IFont*)*(int*)o;
+    float f = (float)FUN_00fb88d0(param_1);
+    int i = SseFloorToInt(f);
+    int j = SseRoundToInt(param_2 * 255.0f);
+    int buf[7];
+    float result = 0.0f;
+    if (font->Lock(1, 0, buf) != 0) {
+        result = (float)*(unsigned char*)((char*)buf[0] + (((j << 8) + i) << 2) + 3) * (f - (float)i) * 0.003921569f;
+        font->Unlock(buf);
+    }
+    return result;
+}
+
+extern "C" float g_015b15d4[2];
+struct Anchor_s00fb_9420 {
+    float x, y;
+    Anchor_s00fb_9420() {}
+    Anchor_s00fb_9420(float ax, float ay) : x(ax), y(ay) {}
+    Anchor_s00fb_9420& operator=(const Anchor_s00fb_9420& other) { x = other.x; y = other.y; return *this; }
+};
+static __forceinline Anchor_s00fb_9420 operator+(const Anchor_s00fb_9420& a, const Anchor_s00fb_9420& b) { return Anchor_s00fb_9420(a.x + b.x, a.y + b.y); }
+static __forceinline Anchor_s00fb_9420 operator*(const Anchor_s00fb_9420& a, float s) { return Anchor_s00fb_9420(a.x * s, a.y * s); }
+struct Cache_s00fb_9420 {
+    void** mpSphere;
+    void* mpScale;
+    char mPad08[0x10];
+    float mValue;
+    char mPad1c[0x600 - 0x1c];
+    float mTime;
+    float mCachedValue;
+    Anchor_s00fb_9420 mAnchor;
+};
+// @ 0x00fb9420 -- FUN_00fb9420
+// Caches (time, value) and the normalized screen-space anchor, then re-scales the
+// terrain sphere when the time delta is significant.
+void __fastcall FUN_00fb9420(int param_1, int junk, float param_2, float param_3, float* param_4) {
+    Cache_s00fb_9420* const cache = (Cache_s00fb_9420*)param_1;
+    if (cache->mCachedValue != param_2 || cache->mTime == -1.0f) {
+        cache->mTime = param_3;
+        cache->mCachedValue = param_2;
+        cache->mAnchor = (*(const Anchor_s00fb_9420*)param_4 + *(const Anchor_s00fb_9420*)g_015b15d4) * 0.5f;
+        if (fabsf(cache->mValue - param_2) >= 0.001f) {
+            cache->mValue = param_2;
+            ((CScaleObj*)cache->mpScale)->SetScale(param_2 * 2.0f - 1.0f);
+            (*(void(__thiscall**)(void*, int))((char*)*cache->mpSphere + 0x48))(cache->mpSphere, 10);
+            ((CTerrainSphere*)cache->mpSphere)->Relevel(0, 1);
+        }
+    }
+}
+
+// @ 0x00fb9500 -- FUN_00fb9500// Picks the colour keyed by the current animation time out of a 4-byte-per-entry
+// table, or falls back to the plain tint when the editor/preview override applies.
+void __fastcall FUN_00fb9500(int param_1, int junk, char param_2) {
+    if (*(char*)(param_1 + 0x264) == 0) {
+        int* app = (int*)SP::App();
+        int r = (*(int(__thiscall**)(int*))(*(int*)app + 0x38))(app);
+        if (r != 0x1654c10 || param_2 != 0) {
+            int n = *(int*)(*(int*)(param_1 + 500) + 0x1c) - 1;
+            float f = (float)(unsigned)n * *(float*)(param_1 + 0x30);
+            int i = (int)f;
+            if (f < (float)i) i--;
+            unsigned char* p = (unsigned char*)(*(int*)(*(int*)(param_1 + 500) + 0x28) + i * 4);
+            *(float*)(param_1 + 0x434) = (float)p[0] * *(float*)0x13eecd4;
+            *(float*)(param_1 + 0x430) = (float)p[1] * *(float*)0x13eecd4;
+            *(float*)(param_1 + 0x42c) = (float)p[2] * *(float*)0x13eecd4;
+            *(float*)(param_1 + 0x438) = (float)p[3] * *(float*)0x13eecd4;
+            return;
+        }
+    }
+    *(float*)(param_1 + 0x42c) = *(float*)(param_1 + 0x280);
+    *(float*)(param_1 + 0x430) = *(float*)(param_1 + 0x284);
+    *(float*)(param_1 + 0x438) = 1.0f;
+    *(float*)(param_1 + 0x434) = *(float*)(param_1 + 0x288);
+}
+
+// 12-byte animation key: time + two ramp values.
+struct Key3 { float t, a, b; };
+
+// @ 0x00fb9610 -- FUN_00fb9610
+// Samples the key table at (param_1 + 0x158 + param_4 * 0x14) for time param_3,
+// writing the interpolated pair through param_2 and returning it.
+float* __fastcall FUN_00fb9610(int param_1, int junk, float* param_2, float param_3, int param_4) {
+    int* vec = (int*)(param_1 + 0x158 + param_4 * 0x14);
+    unsigned n = (vec[1] - vec[0]) / 12;
+    *param_2 = 1.0f;
+    param_2[1] = 1.0f;
+    if (n != 0) {
+        Key3* base = (Key3*)vec[0];
+        Key3* p = base;
+        float f = 0.0f;
+        unsigned i = 0;
+        float t, a, b;
+        for (;;) {
+            t = p->t;
+            a = p->a;
+            b = p->b;
+            if (param_3 <= t) break;
+            if (i == n - 1) {
+                *param_2 = a;
+                param_2[1] = b;
+            }
+            i++;
+            p++;
+            if (n <= i) return param_2;
+        }
+        float la = a;
+        float lb = b;
+        if (i != 0) {
+            f = (param_3 - base[i - 1].t) / (t - base[i - 1].t);
+            la = base[i - 1].a;
+            lb = base[i - 1].b;
+        }
+        *param_2 = (a - la) * f + la;
+        param_2[1] = (b - lb) * f + lb;
+    }
+    return param_2;
+}
+
+// @ 0x00fb9740 -- FUN_00fb9740
+// Wraps a time value into a normalized [0,1) fraction and samples the same
+// (x, value) ramp table as FUN_00fb9870, clamping outside the key range.
+double __fastcall FUN_00fb9740(int param_1, int, float time)
+{
+    time *= 0.016666668f;
+    time *= 0.016666668f;
+    time *= 0.041666668f;
+    time = (time - (float)SseTruncToInt(time)) * 24.0f;
+    const CurveKeys& keys = *(const CurveKeys*)(param_1 + 0x1a8);
+    const int count = keys.size();
+    float from = 1.0f;
+    float to = 1.0f;
+    float t = 0.0f;
+    if (count != 0) {
+        if (time < keys[0].m_time || time >= keys[count - 1].m_time) {
+            from = keys[count - 1].m_value;
+            to = keys[0].m_value;
+            t = (time - keys[count - 1].m_time) / (keys[0].m_time - keys[count - 1].m_time);
+        } else {
+            for (int i = 0; i < count - 1; ++i) {
+                if (time >= keys[i].m_time && time < keys[i + 1].m_time) {
+                    from = keys[i].m_value;
+                    to = keys[i + 1].m_value;
+                    t = (time - keys[i].m_time) / (keys[i + 1].m_time - keys[i].m_time);
+                    break;
+                }
+            }
+        }
+    }
+    return from + (to - from) * t;
+}
+
+// @ 0x00fb9950 -- FUN_00fb9950
+// Samples a 12-byte-stride (time, valueA, valueB) key table for time param_3 and
+// writes the interpolated pair through param_1; clamps to the end keys.
+void __cdecl FUN_00fb9950(float* param_1, int* param_2, float param_3) {
+    float f = 0.0f;
+    float* p = (float*)*param_2;
+    int n = (param_2[1] - (int)p) / 12;
+    float local_8 = 0.0f;
+    float local_4 = 0.0f;
+    float local_10 = 0.0f;
+    float local_c = 0.0f;
+    if (n != 0) {
+        if (param_3 <= p[0]) {
+            *param_1 = p[1];
+            param_1[1] = p[2];
+            return;
+        }
+        if (p[n * 3 - 3] <= param_3) {
+            *param_1 = p[n * 3 - 2];
+            param_1[1] = p[n * 3 - 1];
+            return;
+        }
+        int i = 0;
+        float* q = p;
+        if (0 < n - 1) {
+            do {
+                if (q[0] <= param_3 && param_3 < q[3]) {
+                    float* r = p + i * 3;
+                    local_8 = r[1];
+                    local_4 = r[2];
+                    local_10 = r[4];
+                    local_c = r[5];
+                    f = (param_3 - r[0]) / (p[i * 3 + 3] - r[0]);
+                    break;
+                }
+                i++;
+                q += 3;
+            } while (i < n - 1);
+        }
+    }
+    *param_1 = (local_10 - local_8) * f + local_8;
+    param_1[1] = (local_c - local_4) * f + local_4;
+}
+
+// Four-way phase blend of four 4-float colours (stride 0x10) by the phase float at +0x30:
+// one colour weight is 1 per quarter-phase band, built with Vector4 * float and Vector4 + Vector4.
+struct PhaseCol4 { float r, g, b, a; };
+static inline PhaseCol4 operator*(const PhaseCol4& c, float s)
+{
+    PhaseCol4 o;
+    o.r = c.r * s;
+    o.g = c.g * s;
+    o.b = c.b * s;
+    o.a = c.a * s;
+    return o;
+}
+static inline PhaseCol4 operator+(const PhaseCol4& x, const PhaseCol4& y)
+{
+    PhaseCol4 o;
+    o.r = x.r + y.r;
+    o.g = x.g + y.g;
+    o.b = x.b + y.b;
+    o.a = x.a + y.a;
+    return o;
+}
+static __forceinline void PhaseBlend(float f, const PhaseCol4* c, float* out)
+{
+    const float w3 = (f <= 0.125f) ? 1.0f : 0.0f;
+    const float w0 = ((f > 0.125f && f <= 0.375f) || (f > 0.625f && f <= 0.875f)) ? 1.0f : 0.0f;
+    const float w1 = (f > 0.375f && f <= 0.625f) ? 1.0f : 0.0f;
+    float w2 = 0.0f;
+    if (f > 0.875f)
+        w2 = 1.0f;
+    const PhaseCol4 r = c[2] * w3 + c[0] * w0 + c[1] * w1 + c[3] * w2;
+    out[0] = r.r;
+    out[1] = r.g;
+    out[2] = r.b;
+    out[3] = r.a;
+}
+
+// @ 0x00fb9ad0 -- FUN_00fb9ad0
+void __fastcall FUN_00fb9ad0(int param_1, int junk, float* param_2) {
+    PhaseBlend(*(float*)(param_1 + 0x30), (const PhaseCol4*)(param_1 + 0x50c), param_2);
+}
+
+// @ 0x00fb9ca0 -- FUN_00fb9ca0
+// Same blend for the second colour row (0x54c/0x55c/0x56c/0x57c).
+void __fastcall FUN_00fb9ca0(int param_1, int junk, float* param_2) {
+    PhaseBlend(*(float*)(param_1 + 0x30), (const PhaseCol4*)(param_1 + 0x54c), param_2);
+}
+
+struct RefVtbl {
+    void* v00;                                              // +0x00
+    void (__fastcall *v04)(void* self);                     // +0x04  release
+};
+struct RefIface {
+    RefVtbl* mpVtbl;                                        // +0x00
+};
+struct RefTarget {
+    void* mField00;                                         // +0x00
+    void* mField04;                                         // +0x04
+    int   mRefCount;                                        // +0x08
+};
+
+struct TerrainResources {
+    RefTarget* mpRef00;    // +0x00
+    RefTarget* mpRef04;    // +0x04
+    RefTarget* mpRef08;    // +0x08
+    RefTarget* mpRef0C;    // +0x0c
+    RefTarget* mpRef10;    // +0x10
+    RefTarget* mpRef14;    // +0x14
+    RefTarget* mpRef18;    // +0x18
+    RefTarget* mpRef1C;    // +0x1c
+    RefTarget* mpRef20;    // +0x20
+    RefTarget* mpRef24;    // +0x24
+    RefTarget* mpRef28;    // +0x28
+    RefTarget* mpRef2C;    // +0x2c
+    RefTarget* mpRef30;    // +0x30
+    RefTarget* mpRef34;    // +0x34
+    RefIface*  mpIface38;  // +0x38
+    RefIface*  mpIface3C;  // +0x3c
+    RefIface*  mpIface40;  // +0x40
+    RefIface*  mpIface44;  // +0x44
+    RefIface*  mpIface48;  // +0x48
+    RefIface*  mpIface4C;  // +0x4c
+    RefIface*  mpIface50;  // +0x50
+    RefIface*  mpIface54;  // +0x54
+};
+
+// Drop one intrusive reference: decrement, but keep the count at least 1
+// unless it was already 0 (mirrors the shipped lock-xadd sequence).
+static __forceinline void release_ref(RefTarget* p)
+{
+    if (p == 0)
+        return;
+    int left = p->mRefCount - 1;
+    p->mRefCount = left;
+    if (left < 1)
+        p->mRefCount = left + 1;
+}
+
+// @ 0x00fb9fc0
+// Release the eight interface pointers at +0x38..+0x54 through vtable slot 1,
+// then drop the fourteen intrusive references at +0x00..+0x34.
+void __fastcall FUN_00fb9fc0(TerrainResources* self)
+{
+    if (self->mpIface54 != 0)
+        self->mpIface54->mpVtbl->v04(self->mpIface54);
+    if (self->mpIface50 != 0)
+        self->mpIface50->mpVtbl->v04(self->mpIface50);
+    if (self->mpIface4C != 0)
+        self->mpIface4C->mpVtbl->v04(self->mpIface4C);
+    if (self->mpIface48 != 0)
+        self->mpIface48->mpVtbl->v04(self->mpIface48);
+    if (self->mpIface44 != 0)
+        self->mpIface44->mpVtbl->v04(self->mpIface44);
+    if (self->mpIface40 != 0)
+        self->mpIface40->mpVtbl->v04(self->mpIface40);
+    if (self->mpIface3C != 0)
+        self->mpIface3C->mpVtbl->v04(self->mpIface3C);
+    if (self->mpIface38 != 0)
+        self->mpIface38->mpVtbl->v04(self->mpIface38);
+
+    release_ref(self->mpRef34);
+    release_ref(self->mpRef30);
+    release_ref(self->mpRef2C);
+    release_ref(self->mpRef28);
+    release_ref(self->mpRef24);
+    release_ref(self->mpRef20);
+    release_ref(self->mpRef1C);
+    release_ref(self->mpRef18);
+    release_ref(self->mpRef14);
+    release_ref(self->mpRef10);
+    release_ref(self->mpRef0C);
+    release_ref(self->mpRef08);
+    release_ref(self->mpRef04);
+    release_ref(self->mpRef00);
+}

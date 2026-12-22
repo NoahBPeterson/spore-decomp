@@ -151,41 +151,6 @@ void* FUN_01023270(void** begin, void** end, int* ctx, int (*cmp)(void*, void*))
 }
 
 // ===========================================================================
-// 0x010232f0  insert/erase wrapper over the map's flat vector
-// ===========================================================================
-// @ 0x010232f0
-void __cdecl FUN_010232f0(int** begin, int** end, int** src, int (*cmp)(void*, void*))
-{
-    (void)src;
-    FUN_01010c20(begin, end, cmp);
-    for (int** p = end; p < (int**)src; ++p) {
-        if (cmp(*p, *begin) != 0) {
-            int* old = *p;
-            if (old != 0)
-                (*(void(**)(void*))old)(old);
-            int* a = *begin;
-            if (old != a) {
-                if (a != 0)
-                    (*(void(**)(void*))a)(a);
-                *p = a;
-                if (old != 0)
-                    (*(void(**)(void*, void*))((char*)*old + 4))(old, cmp);
-            }
-            if (old != 0)
-                (*(void(**)(void*))old)(old);
-            FUN_0100fee0(begin, 0, (int)((char*)end - (char*)begin) >> 2, 0);
-            if (old != 0)
-                (*(void(**)(void*))((char*)*old + 4))(old);
-        }
-    }
-    unsigned n = (unsigned)((char*)end - (char*)begin) - 4;
-    for (; 4 < (int)(n & 0xfffffffc); n -= 4) {
-        FUN_01023070(begin, end, cmp);
-        --end;
-    }
-}
-
-// ===========================================================================
 // 0x01023be0  cCommandAri::Execute  (the "ari" cheat console command)
 //   flags: preroll | demo | monolith | ctmg | war
 // ===========================================================================
@@ -241,3 +206,55 @@ void cCommandToolCheat::Execute(EA::ArgScript::cArguments* args)
 
 } // namespace nSpaceCheats
 } // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x010232f0: the same code as 0x00e25df0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_010232f0 {
+namespace port_00e25df0 {
+struct Object { virtual int AddRef(); virtual int Release(); };
+// eastl::intrusive_ptr
+struct RefPtr {
+    Object* mpObject;
+    RefPtr(const RefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+    RefPtr& operator=(const RefPtr& x) { return operator=(x.mpObject); }
+    RefPtr& operator=(Object* pObject)
+    {
+        if (pObject != mpObject) {
+            Object* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    operator Object*() const { return mpObject; }
+};
+typedef int (__cdecl *Compare)(Object* a, Object* b);
+void __cdecl MakeHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare);                                       // 0x01010c20
+void __cdecl AdjustHeap(RefPtr* pFirst, int nTop, int nSize, int nPosition, RefPtr value, Compare compare);  // 0x0100fee0
+void __cdecl PopHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare);                                        // 0x01023070
+static inline void SortHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare)
+{
+    for (; (pLast - pFirst) > 1; --pLast)
+        PopHeap(pFirst, pLast, compare);
+}
+
+// @ 0x010232f0
+void __cdecl PartialSort(RefPtr* pFirst, RefPtr* pMiddle, RefPtr* pLast, Compare compare)
+{
+    MakeHeap(pFirst, pMiddle, compare);
+    for (RefPtr* p = pMiddle; p < pLast; ++p) {
+        if (compare(*p, *pFirst)) {
+            RefPtr temp(*p);
+            *p = *pFirst;
+            AdjustHeap(pFirst, 0, (int)(pMiddle - pFirst), 0, temp, compare);
+        }
+    }
+    SortHeap(pFirst, pMiddle, compare);
+}
+}
+}  // namespace port_010232f0

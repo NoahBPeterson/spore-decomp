@@ -1124,134 +1124,6 @@ bool Create(const wchar_t* path, bool truncate)
 }
 }  // namespace File
 
-// @ 0x009323c0
-extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists) throw(...)
-{
-    if (type == 1) {
-        bool ok = GetTempPathW_s0093_23c0(0x104, buf) != 0;
-        if (!ok)
-            return -1;
-    } else if (type == 2) {
-        bool ok = GetWindowsDirectoryW(buf, 0x104) != 0;
-        if (!ok)
-            return -1;
-    } else if (type == 5) {
-        wchar_t modbuf[260];
-        void* h = GetModuleHandleA_s0093_23c0(0);
-        if (GetModuleFileNameW_s0093_23c0(h, modbuf, 0x104) == 0)
-            return -1;
-        wchar_t* tail;
-        if (GetFullPathNameW_s0093_23c0(modbuf, 0x104, buf, &tail) == 0)
-            return -1;
-        *tail = 0;
-    } else {
-        uint32_t flags = checkExists ? 0x8000 : 0;
-        uint32_t csidl = g_143e6d8[type * 2];
-        if (csidl == 0 || SHGetFolderPathW(0, csidl | flags, 0, 0, buf) < 0) {
-            csidl = g_143e6d8[type * 2 + 1];
-            if (csidl == 0)
-                return -1;
-            if (SHGetFolderPathW(0, csidl | flags, 0, 0, buf) < 0)
-                return -1;
-        }
-        const wchar_t* p = buf;
-        while (*p)
-            p++;
-        int len = (int)(p - buf);
-        if (len != 0 && !EA::IO::IsFilePathSeparator(buf[len - 1])) {
-            if (len > 0x102)
-                return -1;
-            buf[len] = L'\\';
-            buf[len + 1] = 0;
-        }
-    }
-    if (checkExists) {
-        if (buf == 0 || buf[0] == 0)
-            return -1;
-        unsigned int a = GetFileAttributesW_s0093_23c0(buf);
-        if (a == 0xffffffff || (a & 0x10) == 0)
-            return -1;
-    }
-    const wchar_t* p = buf;
-    while (*p)
-        p++;
-    return (int)(p - buf);
-}
-
-// @ 0x009326b0
-bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
-{
-    DirectoryIterator it = {};
-    ICoreAllocator* alloc = (ICoreAllocator*)EA::Trace::GetDefaultAllocatorX();
-    Deque list;
-    list.mpPtrArray = 0;
-    list.mnPtrArraySize = 0;
-    list.mItBegin = DequeIter();
-    list.mItEnd = DequeIter();
-    list.mpAllocator = alloc;
-    list.mpName = 0;
-    list.DoInit(0);
-
-    bool ok = true;
-    if (it.Read(path, &list, 0, 3, 0x100000, 0)) {
-        if (len != 0 && !IsPathSeparator(path[len - 1]) && len < 0x103) {
-            path[len] = L'\\';
-            len++;
-        }
-        for (DequeIter i = list.mItBegin; i != list.mItEnd; ++i) {
-            Entry& e = *i;
-            uint32_t n = (uint32_t)(e.mName.mpEnd - e.mName.mpBegin);
-            if (len + n < 0x104) {
-                memcpy(path + len, e.mName.mpBegin, n * 2);
-                path[len + n] = 0;
-                if (e.mType == 1) {
-                    if (!DeleteDirectoryContents(path, len + n))
-                        ok = false;
-                } else if (!DeleteFileW(path)) {
-                    ok = false;
-                }
-            } else {
-                ok = false;
-            }
-        }
-    }
-    path[len] = 0;
-    bool result = false;
-    if (RemoveDirectoryRecursive(path, 0))
-        result = ok;
-    list.Destroy();
-    return result;
-}
-
-// @ 0x00932890
-extern "C" uint32_t RemoveDirectoryRecursive(const wchar_t* path, char recursive) throw(...)
-{
-    wchar_t buf[260];
-    if (recursive != 0) {
-        const wchar_t* s = path;
-        wchar_t* d = buf;
-        while ((*d++ = *s++) != 0)
-            ;
-        const wchar_t* q = buf;
-        while (*q)
-            q++;
-        return DeleteDirectoryContents(buf, (int)(q - buf));
-    }
-    const wchar_t* p = path;
-    while (*p)
-        p++;
-    wchar_t c = p[-1];
-    if (c != L'\\' && c != L'/' && c != L':') {
-        int r = RemoveDirectoryW(path);
-        return (uint32_t)(r != 0);
-    }
-    const wchar_t* q = path;
-    while (*q)
-        q++;
-    int r = RemoveDirectoryW(path);
-    return (uint32_t)(r != 0);
-}
-
 // @ 0x00932df0
 uint64_t CRC64(const uint8_t* p, int len, uint64_t crc, bool finalize)
 {
@@ -1545,28 +1417,6 @@ uint32_t StreamCopy(IStream* pSource, IStream* pDestination, uint32_t nSize)
 }
 }}  // namespace EA::IO
 
-// @ 0x0093a700
-namespace EA { namespace IO {
-bool ReadUint16(IStream* pStream, uint16_t* pData, uint32_t count, int endianSource)
-{
-    if (endianSource != 1)
-        pStream->GetAccessFlags();
-    if (pStream->GetState())
-        return false;
-    bool ok = false;
-    if (pStream->Read(pData, count * 2) == count * 2) {
-        if (endianSource != 1) {
-            while (count--) {
-                *pData = _byteswap_ushort(*pData);
-                ++pData;
-            }
-        }
-        ok = true;
-    }
-    return ok;
-}
-}}  // namespace EA::IO
-
 // @ 0x0093b8b0
 namespace EA { namespace IO {
 int FixedMemoryStream::Release()
@@ -1629,17 +1479,6 @@ int __thiscall EA::IO::MemoryStream_s0093_b9e0::ReadBuffer(void* pData, unsigned
         }
     }
     return 0;
-}
-
-// @ 0x0093c320
-bool __thiscall EA::IO::MemoryStream_s0093_b9e0::Clear()
-{
-    SharedRelease(mpSharedPointer);
-    mpSharedPointer = 0;
-    mnCapacity = 0;
-    mnSize = 0;
-    mnPosition = 0;
-    return true;
 }
 
 // @ 0x0093c3f0

@@ -540,29 +540,6 @@ struct cAdventurePlanet {
     int32_t mField28;                                       // +0x28
 };
 
-// @ 0x00c4b0c0
-long double __stdcall Simulator_GetAdventurePressureFactor(cAdventurePlanet* pPlanet, void* pArg)
-{
-    long double fResult = FUN_00c44d00(pPlanet, pArg);
-    if (fResult > 0.0) {
-        if (GetMissionManager(pPlanet)->IsAdventureActive())
-            return -1.0f;
-        void* pObject = FUN_00b8de30(pPlanet);
-        char cFlag = FUN_00bb9bd0(pObject);
-        if (FUN_00b8dab0(pPlanet) < 2) {
-            if (!FUN_00bba100(pPlanet) && !FUN_00bb9d90(pPlanet) && !FUN_00bb9c30(pObject)) {
-                int32_t nKind = pPlanet->mField28;
-                if (nKind == 2)
-                    return cFlag ? 0.5f : 1.0f;
-                if (nKind == 3 || nKind == 4)
-                    return 0.25f;
-            }
-        }
-        fResult = -1.0f;
-    }
-    return fResult;
-}
-
 // @ 0x00c4b220
 void* cSPMissionAdventureBase::PickAdventureAsset()
 {
@@ -631,13 +608,6 @@ void cMissionMessageHandler::HandleMessage(uint32_t nMessage, void* pMessage)
             pMission->ReturnForRewards();
     }
     BaseHandleMessage(nMessage, pMessage);
-}
-
-// @ 0x00c4b440
-bool Simulator::cMissionAdventure::InitMission()
-{
-    (void)0;
-    return false;
 }
 
 // @ 0x00c4b570
@@ -811,3 +781,222 @@ float Balance::GetScore(Target* pTarget, int nParam)
     return mnLimit > GetCounter()->GetCount(pTarget) ? 1.0f : -1.0f;
 }
 }  // namespace port_00c4b6c0
+
+// ---------------------------------------------------------------------------
+// 0x00c4b0c0: the same code as 0x00c4b0c0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c4b0c0 {
+struct Star {
+    bool IsBusy();                                                  // 0x00bb9bd0
+    bool IsLocked();                                                // 0x00bb9c30
+};
+struct Planet {
+    int mnData00[10];
+    int mnKind;                         // +0x28
+    Star* GetStar();                                                // 0x00b8de30
+    int GetLevel();                                                 // 0x00b8dab0
+    bool IsBlocked();                                               // 0x00bba100
+    bool IsOwned();                                                 // 0x00bb9d90
+};
+struct Adventure {
+    bool IsActive();                                                // 0x00fee110
+};
+Adventure* __stdcall GetAdventure(Planet* pPlanet);                 // 0x00feb9f0
+float __stdcall GetPressure(Planet* pPlanet, int nKind);            // 0x00c44d00
+static inline float GetFactor(int nKind, bool bBusy)
+{
+    switch (nKind) {
+    case 2:
+        return !bBusy ? 1.0f : 0.5f;
+    case 3:
+    case 4:
+        return 0.25f;
+    }
+    return -1.0f;
+}
+
+// @ 0x00c4b0c0
+float __stdcall GetAdventurePressureFactor(Planet* pPlanet, int nKind)
+{
+    const float fPressure = GetPressure(pPlanet, nKind);
+    if (fPressure <= 0.0f)
+        return fPressure;
+    if (GetAdventure(pPlanet)->IsActive())
+        return -1.0f;
+    Star* const pStar = pPlanet->GetStar();
+    const bool bBusy = pStar->IsBusy();
+    if (pPlanet->GetLevel() > 1 || pPlanet->IsBlocked() || pPlanet->IsOwned() || pStar->IsLocked())
+        return -1.0f;
+    float fResult;
+    if (pPlanet->mnKind == 2)
+        fResult = !bBusy ? 1.0f : 0.5f;
+    else if (pPlanet->mnKind == 3 || pPlanet->mnKind == 4)
+        fResult = 0.25f;
+    else
+        fResult = -1.0f;
+    return fResult;
+}
+}  // namespace port_00c4b0c0
+
+// ---------------------------------------------------------------------------
+// 0x00c4b440: the same code as 0x00c4b440, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c4b440 {
+void __cdecl FreeArray(void* p);                                    // 0x00f47380
+struct IdVector {
+    int*        mpBegin;
+    int*        mpEnd;
+    int*        mpCapacity;
+    const char* mpName;
+    int         mnFlags;
+    IdVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~IdVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            FreeArray(mpBegin);
+    }
+};
+struct PlaceQuery {
+    int      mnData00;
+    int      mnData04;
+    int      mnData08;
+    bool     mbData0c, mbData0d, mbData0e, mbData0f;
+    int      mnData10;
+    int      mnData14;
+    int      mnData18;
+    int      mnData1c;
+    IdVector mFirst;                    // +0x20
+    IdVector mSecond;                   // +0x34
+    PlaceQuery()
+        : mnData04(0x3f), mbData0c(false), mbData0d(false), mbData0e(false), mbData0f(true), mnData10(0xf), mnData14(0xf)
+    {
+        mnData18 = 7;
+        mnData1c = 3;
+        mnData00 = 0x1c;
+        mnData08 = 3;
+    }
+};
+struct Place;
+void __cdecl ReadSettings(void* pSettings, unsigned nId, void* pOut);  // 0x006a12a0
+struct Mission {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual void Slotb8() = 0;
+    virtual void Slotbc() = 0;
+    virtual void Slotc0() = 0;
+    virtual void Slotc4() = 0;
+    virtual void Slotc8() = 0;
+    virtual void Slotcc() = 0;
+    virtual void Slotd0() = 0;
+    virtual void Slotd4() = 0;
+    virtual void Slotd8() = 0;
+    virtual void Slotdc() = 0;
+    virtual void Slote0() = 0;
+    virtual void Slote4() = 0;
+    virtual void Slote8() = 0;
+    virtual void Slotec() = 0;
+    virtual void Slotf0() = 0;
+    virtual void Slotf4() = 0;
+    virtual void Slotf8() = 0;
+    virtual void Slotfc() = 0;
+    virtual void Slot100() = 0;
+    virtual void Slot104() = 0;
+    virtual void Slot108() = 0;
+    virtual void Slot10c() = 0;
+    virtual void Slot110() = 0;
+    virtual void Slot114() = 0;
+    virtual void Slot118() = 0;
+    virtual void Slot11c() = 0;
+    virtual void Slot120() = 0;
+    virtual void Slot124() = 0;
+    virtual void Slot128() = 0;
+    virtual void Slot12c() = 0;
+    virtual void Slot130() = 0;
+    virtual void Slot134() = 0;
+    virtual void Slot138() = 0;
+    virtual void Slot13c() = 0;
+    virtual void Slot140() = 0;
+    virtual void Slot144() = 0;
+    virtual void Slot148() = 0;
+    virtual void Slot14c() = 0;
+    virtual void Slot150() = 0;
+    virtual void Slot154() = 0;
+    virtual void Slot158() = 0;
+    virtual void Slot15c() = 0;
+    virtual void Slot160() = 0;
+    virtual void Slot164() = 0;
+    virtual void Slot168() = 0;
+    virtual void OnStarting() = 0;                                  // +0x16c
+    virtual void OnStarted() = 0;                                   // +0x170
+    char  mPad04[0x17c];
+    void* mpSettings;                   // +0x180
+    char  mPad184[0x70];
+    int   mnData1f4;                    // +0x1f4
+    bool Prepare();                                                 // 0x00c4ad50
+    Place* FindPlace(PlaceQuery& query);                       // 0x00c47e20
+    void SetPlace(Place* pPlace);                                   // 0x00c47180
+    void Refresh();                                                 // 0x00c4a0c0
+    bool Start();
+};
+
+// @ 0x00c4b440
+bool Mission::Start()
+{
+    if (!Prepare())
+        return false;
+    OnStarting();
+    ReadSettings(mpSettings, 0x6d03cf74, &mnData1f4);
+    PlaceQuery query;
+    Place* const pPlace = FindPlace(query);
+    if (!pPlace)
+        return false;
+    SetPlace(pPlace);
+    Refresh();
+    OnStarted();
+    return true;
+}
+}  // namespace port_00c4b440

@@ -327,6 +327,21 @@ TimerOwner* __thiscall TimerOwner::Delete(u32 flags)
     return this;
 }
 
+// ---- items of slice s00af4da0 begin
+struct SPShape {
+    SPShape* __thiscall InitDefault();   // 0x00af4da0 (defined in SPGonzago/SweepQueries.cpp)
+    SPShape* __thiscall InitDefault2();  // 0x00af6be0
+};
+// ---- items of slice s00af4da0 end
+
+// @ 0x00af6be0
+SPShape* __thiscall SPShape::InitDefault2()
+{
+    SPShape* self = this;
+    self->InitDefault();
+    return self;
+}
+
 // ---- items of slice s00afc640 begin
 extern "C" extern const cSPVector3 g_167aec4;   // 0x0167aec4 (centre / zero vector)
 extern "C" extern const cSPVector3 g_167af18;   // 0x0167af18 (up vector)

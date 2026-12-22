@@ -139,15 +139,6 @@ bool __thiscall cTribeToolView::UpdateRotationSound()
     return false;
 }
 
-// @ 0xd0c5b0 FUN_00d0c5b0
-void __fastcall FUN_00d0c5b0(cCommunityEditor* this_, int unused, int param)
-{
-    (void)unused;
-    if (!this_)
-        return;
-    (void)param;
-}
-
 // @ 0xd0c760 FUN_00d0c760
 void __fastcall FUN_00d0c760(cCommunityEditor* this_)
 {
@@ -336,3 +327,108 @@ InsRes RelTree::Insert(const RelValue* value, TrueTag)
     return InsRes(Iter(lower), false);
 }
 }  // namespace port_00d0cb30
+
+// ---------------------------------------------------------------------------
+// 0x00d0c5b0: the same code as 0x00d0c5b0, for the type used here.
+// ---------------------------------------------------------------------------
+#include "sse_helpers.h"
+namespace port_00d0c5b0 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3& operator+=(const Vector3& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vector3 operator-(const Vector3& v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
+    Vector3 operator+(const Vector3& v) const { return Vector3(x + v.x, y + v.y, z + v.z); }
+    Vector3 operator*(float f) const { return Vector3(x * f, y * f, z * f); }
+    Vector3& operator*=(float f) { x *= f; y *= f; z *= f; return *this; }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+};
+static inline Vector3 Lerp(const Vector3& a, const Vector3& b, float f) { return Vector3(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f); }
+void __cdecl FreeArray(void* p);                                    // 0x00f47380
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vector3& GetPosition() = 0;                       // +0x2c
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void SetPosition(const Vector3& v) = 0;                 // +0x38
+};
+struct NodeBase {
+    NodeBase* mpNodeRight;
+    NodeBase* mpNodeLeft;
+    NodeBase* mpNodeParent;
+    char      mColor;
+};
+NodeBase* __cdecl RBTreeIncrement(const NodeBase* pNode);           // 0x00921580
+void __cdecl RBTreeErase(NodeBase* pNode, NodeBase* pAnchor);       // 0x00921880
+struct Move {
+    SpatialObject* first;
+    Vector3        second;
+};
+struct Node : NodeBase {
+    Move mValue;                        // +0x10
+};
+struct Iterator {
+    Node* mpNode;
+    Iterator(NodeBase* p) : mpNode((Node*)p) {}
+    Move* operator->() const { return &mpNode->mValue; }
+    Iterator& operator++()
+    {
+        mpNode = (Node*)RBTreeIncrement(mpNode);
+        return *this;
+    }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+struct MoveMap {
+    int      mnCompare;
+    NodeBase mAnchor;                   // +0x04
+    unsigned mnSize;                    // +0x14
+    Iterator begin() { return Iterator(mAnchor.mpNodeLeft); }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator erase(Iterator position)
+    {
+        const Iterator itErase(position);
+        --mnSize;
+        ++position;
+        RBTreeErase(itErase.mpNode, &mAnchor);
+        FreeArray(itErase.mpNode);
+        return position;
+    }
+};
+struct CommunityEditor {
+    char    mPad00[0x114];
+    MoveMap mMoves;                     // +0x114
+    void UpdateMoves(unsigned nTime);
+};
+
+// @ 0x00d0c5b0
+void CommunityEditor::UpdateMoves(unsigned nTime)
+{
+    const float fTime = SseClamp01((float)nTime * 0.012f);
+    for (Iterator it = mMoves.begin(); it != mMoves.end();) {
+        SpatialObject* const pObject = it->first;
+        if (pObject) {
+            const Vector3 vTarget = it->second;
+            Vector3 vNew = pObject->GetPosition();
+            vNew += (vTarget - vNew) * fTime;
+            if ((vNew - vTarget).LengthSquared() <= 0.25f) {
+                vNew = vTarget;
+                it = mMoves.erase(it);
+            } else
+                ++it;
+            pObject->SetPosition(vNew);
+        }
+    }
+}
+}  // namespace port_00d0c5b0

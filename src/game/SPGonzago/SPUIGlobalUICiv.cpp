@@ -1181,21 +1181,51 @@ void FUN_00baa730(Ref_baa730* first, Ref_baa730* last, int kRecursionCount, KeyL
         FUN_00ba9740(first, last, last, compare);
 }
 
+// Declarations the functions below use (from s00ba9810.cpp).
+namespace port_00baa810 {
+namespace SP {
+namespace EA {
+namespace Swarm {
+// a Vector3 with a memberwise copy ctor (copies are movss) and the implicit dword assignment
+struct V3_baa810 {
+    float x, y; int z;
+    V3_baa810(const V3_baa810& v) : x(v.x), y(v.y), z(v.z) {}
+};
+}}}}
 
-// @ 0x00baa810
-cSortTriple* PartitionTriples(cSortTriple* pFirst, cSortTriple* pLast, cSortTriple value, char (*pPredicate)(const cSortTriple*, const cSortTriple*))
+namespace port_00baa810 {
+namespace SP {
+namespace EA {
+namespace Swarm {
+template <typename T>
+inline void IterSwap_baa810(T* a, T* b)
 {
-    for (;;) {
-        while (pPredicate(pFirst, &value)) ++pFirst;
-        --pLast;
-        while (pPredicate(&value, pLast)) --pLast;
-        if (pFirst >= pLast) return pFirst;
-        cSortTriple saved = *pFirst;
-        *pFirst = *pLast;
-        *pLast = saved;
-        ++pFirst;
+    T temp(*a);
+    *a = *b;
+    *b = temp;
+}
+}}}}
+
+namespace port_00baa810 {
+namespace SP {
+namespace EA {
+namespace Swarm {
+// @ 0x00baa810
+V3_baa810* __cdecl FUN_00baa810(V3_baa810* first, V3_baa810* last, V3_baa810 pivotValue, bool (__cdecl* compare)(const V3_baa810*, const V3_baa810*))
+{
+    // eastl::get_partition
+    for (; ; ++first) {
+        while (compare(first, &pivotValue))
+            ++first;
+        --last;
+        while (compare(&pivotValue, last))
+            --last;
+        if (first >= last)
+            return first;
+        IterSwap_baa810(first, last);
     }
 }
+}}}}
 
 // @ 0x00baa930
 void cSPUILayoutManager_s00ba_a930::ReadCameraConfig()
@@ -2816,6 +2846,263 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetMinimapStateFromButton(int mode)
     const wchar_t* str = text.c_str();
     void* target = WSetText10(c, str);
     SPUIHelpers_SetTooltipText(target, str, -1, 1);
+}
+
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+};
+struct il2c_vc4 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc5 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc6 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc7 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual int s36();
+};
+
+struct C_00e012b0 { };
+
+// @ 0x00e046b0
+extern "C" void __fastcall FUN_00e046b0(char* self, int edx_unused, int a4, int a8, int a12, int a16, int a20)
+{
+    int t1004;
+    unsigned char t1006;
+    int t1009;
+    int t1010;
+    int t1013;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1021;
+    int t1025;
+    int t1028;
+    int t1034;
+    int t1038;
+    int t1041;
+    int t1042;
+    int t1045;
+    int t1048;
+    int t1049;
+    int t1050;
+    int t1053;
+    int t1057;
+    int t1060;
+    int t1066;
+    t1004 = (int)((int)(self));
+    if ((unsigned char)(a20) != (unsigned char)0) {
+        t1006 = (unsigned char)((int)1);
+        *(unsigned char*)&(a12) = (unsigned char)(t1006);
+        *(unsigned char*)&(a4) = (unsigned char)(t1006);
+    }
+    t1009 = ((int)((::GlobalUI*)(int)((C_00e012b0*)((int)(self))))->FindWindowByID((void*)((unsigned int)((int)80092632))));
+    t1010 = (int)(t1009);
+    if (t1010 != (int)0) {
+        t1013 = (int)(t1010);
+        t1016 = (int)((il2c_vc0*)(t1013))->s3((int)((int)(-1898807686)));
+        t1017 = (int)(t1016);
+    } else {
+        t1017 = (int)((int)0);
+    }
+    t1018 = (int)((int)(a8));
+    t1021 = (int)(t1010);
+    ((il2c_vc1*)(t1021))->s31((int)((int)2), (int)(t1018));
+    t1025 = (int)((int)(a4));
+    t1028 = (int)(t1017);
+    ((il2c_vc2*)(t1028))->s10((int)((int)4), (int)(t1025));
+    t1034 = (int)(t1010);
+    ((il2c_vc3*)(t1034))->s36();
+    t1038 = (int)(t1004);
+    t1041 = ((int)((::GlobalUI*)(int)((C_00e012b0*)(t1038)))->FindWindowByID((void*)((unsigned int)((int)80091984))));
+    t1042 = (int)(t1041);
+    if (t1042 != (int)0) {
+        t1045 = (int)(t1042);
+        t1048 = (int)((il2c_vc4*)(t1045))->s3((int)((int)(-1898807686)));
+        t1049 = (int)(t1048);
+    } else {
+        t1049 = (int)((int)0);
+    }
+    t1050 = (int)((int)(a16));
+    t1053 = (int)(t1042);
+    ((il2c_vc5*)(t1053))->s31((int)((int)2), (int)(t1050));
+    t1057 = (int)((int)(a12));
+    t1060 = (int)(t1049);
+    ((il2c_vc6*)(t1060))->s10((int)((int)4), (int)(t1057));
+    t1066 = (int)(t1042);
+    ((il2c_vc7*)(t1066))->s36();
+    return;
 }
 
 // 0x00e046b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e046b0/s00e046b0.cpp

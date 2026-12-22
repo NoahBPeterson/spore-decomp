@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "rw/audio/core/Collection.h"
 #include "rw/audio/core/System.h"
+#include <xmmintrin.h>
+#include <math.h>
+#include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
@@ -39,37 +42,108 @@ struct Collection
 };
 // ---- items of slice s01133a80 end
 
-// @ 0x01133ad0
-bool Collection::FUN_01133ad0(int add)
+// the list operations the collection is made of (inlined in retail)
+namespace rw { namespace audio { namespace core {
+inline void ListQueue::PushTail(ListNode* node)
 {
-	Collection* c = this;
-	int count = c->mCapacity + add;
-	CollBlock* blk = (CollBlock*)((rw::audio::core::System*)g_sys)->Alloc(
-		count * 0xc + 8, "rw::audio::core::Collection: NodeBlock", 0x10, 0);
-	if (blk == 0)
-		return true;
-	blk->count = count;
-	blk->pnext = 0;
-	if (c->mBlockHead == 0)
-		c->mBlockHead = blk;
+	node->pnext = 0;
+	if (phead == 0)
+		phead = node;
 	else
-		c->mBlockTail->pnext = blk;
-	c->mBlockCount++;
-	c->mBlockTail = blk;
-
-	CollNode* n = (CollNode*)((char*)blk + 8);
-	for (int i = 0; i < count; i++)
-	{
-		n->data = 0;
-		n->pnext = c->mFreeHead;
-		n->pprev = 0;
-		if (c->mFreeHead != 0)
-			c->mFreeHead->pprev = n;
-		c->mFreeHead = n;
-		n++;
+		ptail->pnext = node;
+	entries++;
+	ptail = node;
+}
+inline void ListDStack::Push(ListDNode* node)
+{
+	node->pnext = phead;
+	node->pprev = 0;
+	if (phead != 0)
+		phead->pprev = node;
+	phead = node;
+}
+inline Collection::ItemNode* Collection::NodeBlockHeader::GetNodeArray() { return (ItemNode*)(this + 1); }
+} } }
+// @ 0x01133ad0
+bool rw::audio::core::Collection::AddCapacity(int count)
+{
+	bool failed = true;
+	const int capacity = mCapacity + count;
+	NodeBlockHeader* const block = (NodeBlockHeader*)((rw::audio::core::System*)g_sys)->Alloc(
+		capacity * sizeof(ItemNode) + sizeof(NodeBlockHeader), "rw::audio::core::Collection: NodeBlock", 0x10, 0);
+	if (block != 0) {
+		block->size = capacity;
+		mNodeBlocks.PushTail(&block->node);
+		ItemNode* nodes = block->GetNodeArray();
+		for (int i = 0; i < capacity; i++) {
+			nodes[i].pHandle = 0;
+			mFree.Push(&nodes[i].node);
+		}
+		mCapacity += capacity;
+		failed = false;
 	}
-	c->mCapacity += count;
-	return false;
+	return failed;
+}
+
+// Declarations the functions below use (from _at_01130000.cpp).
+namespace rw {
+namespace audio {
+namespace core {
+class System_s0113_88f0;
+}}}
+
+namespace rw {
+namespace audio {
+namespace core {
+class TimerHandle_s0113_88f0 { public:
+    void* mItemHandle; void* mpCallback; void* mpContext; char* mpName;
+    unsigned int mCpuTicks; unsigned char mStage; unsigned char mTimerVisibility; unsigned char pad16[2];
+};
+}}}
+
+namespace rw {
+namespace audio {
+namespace core {
+class System_s0113_88f0 : public System { public:
+void RemoveTimer(TimerHandle_s0113_88f0* t);
+};
+}}}
+
+extern rw::audio::core::System_s0113_88f0* g_pSystem;
+
+// ---- items of slice s011388f0 end
+
+// unnamed retail callees and globals that name local stubs (address in the comment)
+extern rw::audio::core::System_s0113_88f0* g_pSystem;
+
+struct System_s01133a80 { void Free(void* p, int flags); };
+
+struct CollNode_s01133a80 { CollNode_s01133a80* pnext; CollNode_s01133a80* pprev; int data; };
+
+struct CollBlock_s01133a80 { CollBlock_s01133a80* pnext; int count; };
+
+struct Collection_s01133a80 {
+    CollBlock_s01133a80* mBlockHead; CollBlock_s01133a80* mBlockTail;
+    int mBlockCount; CollNode_s01133a80* mFreeHead; CollNode_s01133a80* mUsedHead;
+    int mSize; int mCapacity;
+    CollBlock_s01133a80* PopBlock() {
+        CollBlock_s01133a80* b = mBlockHead;
+        if (b != 0) { mBlockHead = b->pnext; if (mBlockHead == 0) mBlockTail = 0; --mBlockCount; }
+        return b;
+    }
+    void FreeBlocks();  // 0x01133b70
+};
+
+// @ 0x01133b70
+void Collection_s01133a80::FreeBlocks()
+{
+    CollBlock_s01133a80* b = PopBlock();
+    while (b != 0) {
+        ((System_s01133a80*)g_pSystem)->Free(b, 0);
+        b = PopBlock();
+    }
+    mFreeHead = 0; mUsedHead = 0; mBlockHead = 0; mBlockTail = 0;
+    mBlockCount = 0; mSize = 0; mCapacity = 0;
 }
 
 // @ 0x01133bd0

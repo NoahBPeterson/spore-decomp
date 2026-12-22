@@ -1,1 +1,3 @@
 # va  diff-bytes  reason
+004e30f0  0  migrate: byte-exact in match/slices/s004e2f20/s004e2f20.cpp, not yet in src/game: PartLayoutTable::DoRehash
+004e47a0  0  migrate: byte-exact in match/slices/s004e3e10/s004e3e10.cpp, not yet in src/game: KeyMap::DoInsertValue

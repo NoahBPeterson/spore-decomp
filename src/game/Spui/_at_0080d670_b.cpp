@@ -110,6 +110,3 @@ extern "C" u8 __cdecl FUN_0080d6d0(void* p, u8* p2) throw(...)
     return *p2;
 }
 
-// @ 0x0080d710  SP::Renderer
-void __stdcall FUN_0080d710(void* a, void* b, u8 c);
-

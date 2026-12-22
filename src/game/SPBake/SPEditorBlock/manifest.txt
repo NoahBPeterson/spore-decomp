@@ -148,3 +148,9 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0043eef0@D_0043eef0@mig_0043eef0@@QAEHH@Z  0043eef0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?CreateRotationRingHandle@cSPEditorBlock@mig_004410d0@@QAEXHIIIIIIIII@Z  004410d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?FUN_00440c00@D_00440c00@mig_00440c00@@QAEXM@Z  00440c00  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_00440090@D_00440090@@QAEXMH@Z  00440090  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?UpdateEffectsMask@cSPEditorBlock_s0044_8380@SP@@QAEXXZ  004488c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?InitDeformAnimationsA@cSPEditorBlock_s0044_8380@SP@@QAEXXZ  00448b10  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_00440020@D_00440020@@QAEXMH@Z  00440020  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_00440ff0@D_00440ff0@@QAEHH@Z  00440ff0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?GetPartScaleFactor@cSPEditorBlock_s0057_44b0@SP@@QAEMXZ  0043f4d0  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

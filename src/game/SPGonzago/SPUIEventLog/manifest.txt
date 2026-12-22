@@ -22,3 +22,7 @@
 ../src/game/SPGonzago/SPUIEventLog.cpp  ??1Manager_s00dd_7160@@UAE@XZ  00dd7160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?add_to_history@cSPUIEventLog_s00dd_6a70@@QAEXPAUcFeedbackEvent_s00dd_6a70@@@Z  00dd6ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIEventLog.cpp  ?GetOrInsert@EventMap_s00dd_85c0@@QAEAAUEventSlot@@ABI@Z  00dd85c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIEventLog.cpp  ??0cSPUIEventLog_s00dd_7020@@QAE@XZ  00dd7020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIEventLog.cpp  ?FUN_00dd7770@cFeedbackEvent_s00dd_7770@@QAEXXZ  00dd7770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIEventLog.cpp  ?PrewarmEventLogItemLayouts@@YAXXZ  00dd7820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIEventLog.cpp  _FUN_0136b420  0136b420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

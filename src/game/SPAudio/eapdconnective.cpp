@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <math.h>
 #include <string.h>
 #include <stdio.h>
 #include <malloc.h>
@@ -829,6 +830,58 @@ byte select_setup()
 }
 }}}  // namespace EA::Audio::Eapd
 
+// Declarations the functions below use (from _at_00a50000.cpp).
+struct t_symbol_s54f60 { int a; int b; };
+
+// ---- shared Pd list helpers (slices s00a5a690, s00a5d230) ----
+struct t_atom_s5a690 { int a_type; t_symbol_s54f60 a_sym; };
+
+struct t_outlet_s5a690;
+
+extern "C" t_symbol_s54f60 g_16758ac;
+
+extern "C" void __cdecl FUN_00a49eb0(t_outlet_s5a690* o, t_symbol_s54f60 s, int argc, t_atom_s5a690* argv);
+
+extern "C" void __cdecl FUN_00a49e40(t_outlet_s5a690* o, t_symbol_s54f60 s, int argc, t_atom_s5a690* argv);
+
+struct RouteEntry_s5a690 {
+    int mKey;                   // +0x00
+    int mPad;                   // +0x04
+    t_outlet_s5a690* mpOutlet;  // +0x08
+};
+
+struct t_object_s5a690 {
+    char pad[0x28];
+    int mMode;                  // +0x28
+    int mCount;                 // +0x2c
+    RouteEntry_s5a690* mpEntries;  // +0x30
+    t_outlet_s5a690* mpReject;     // +0x34
+};
+
+// @ 0x00a5a690
+extern "C" void __cdecl FUN_00a5a690(t_object_s5a690* x, t_symbol_s54f60 s, int argc, t_atom_s5a690* argv)
+{
+    if (x->mMode == 2) {
+        int n = x->mCount;
+        RouteEntry_s5a690* e = x->mpEntries;
+        if (n) {
+            do {
+                --n;
+                if (e->mKey == s.a) {
+                    if (argc > 0 && argv[0].a_type == 2) {
+                        FUN_00a49eb0(e->mpOutlet, argv[0].a_sym, argc - 1, argv + 1);
+                    } else {
+                        FUN_00a49e40(e->mpOutlet, g_16758ac, argc, argv);
+                    }
+                    return;
+                }
+                ++e;
+            } while (n);
+        }
+    }
+    FUN_00a49eb0(x->mpReject, s, argc, argv);
+}
+
 // @ 0x00a5a730
 namespace EA { namespace Audio { namespace Eapd {
 void route_list(RouteObj* obj, t_symbol s, int argc, Atom* argv)
@@ -1101,6 +1154,82 @@ byte pack_setup()
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// Declarations the functions below use (from _at_00a50000.cpp).
+// ---- float inlet object factories (slices s00a54f60 / s00a55090) ----
+struct t_class_s54f60;
+
+struct t_object_s54f60 {
+    char pad[0x28];
+    float mValue;       // +0x28
+    float mInlet;       // +0x2c
+};
+
+extern "C" t_symbol_s54f60 g_16758c4;
+
+extern "C" t_object_s54f60* __cdecl FUN_00a49390(t_class_s54f60* c);
+
+extern "C" void* __cdecl FUN_00a49d30(t_object_s54f60* x, t_symbol_s54f60 s);
+
+// ---- unpack (slice s00a5aeb0) ----
+struct t_symbol_s5aeb0 { int a; const char* b; };
+
+struct t_atom_s5aeb0 { int a_type; union { t_symbol_s5aeb0 a_sym; float a_float; }; };
+
+struct UnpackOut_s5aeb0 {
+    int mType;              // +0x00
+    void* mpOutlet;         // +0x04
+};
+
+struct t_object_s5aeb0 {
+    char pad[0x28];
+    int mCount;             // +0x28
+    UnpackOut_s5aeb0* mpOuts;   // +0x2c
+};
+
+extern "C" t_class_s54f60* g_167563c;
+
+extern "C" t_symbol_s54f60 g_1675894;
+
+extern "C" void* __cdecl FUN_00a49610(int n, const char* name);
+
+// @ 0x00a5aeb0
+extern "C" t_object_s54f60* __cdecl FUN_00a5aeb0(t_symbol_s5aeb0 s, int argc, t_atom_s5aeb0* argv)
+{
+    t_object_s54f60* x = FUN_00a49390(g_167563c);
+    if (x) {
+        t_object_s5aeb0* u = (t_object_s5aeb0*)x;
+        t_atom_s5aeb0 defaults[2];
+        if (argc == 0) {
+            argv = defaults;
+            argc = 2;
+            defaults[0].a_type = 1;
+            defaults[0].a_float = 0.0f;
+            defaults[1].a_type = 1;
+            defaults[1].a_float = 0.0f;
+        }
+        u->mCount = argc;
+        UnpackOut_s5aeb0* out = u->mpOuts = (UnpackOut_s5aeb0*)FUN_00a49610(argc * 8, "EAPd/t_unpackout");
+        for (int i = 0; i < argc; ++i) {
+            if (argv->a_type == 2) {
+                char c = *argv->a_sym.b;
+                if (c == 's' || c == 'S') {
+                    out->mType = 2;
+                    out->mpOutlet = FUN_00a49d30(x, g_1675894);
+                } else {
+                    out->mType = 1;
+                    out->mpOutlet = FUN_00a49d30(x, g_16758c4);
+                }
+            } else {
+                out->mType = 1;
+                out->mpOutlet = FUN_00a49d30(x, g_16758c4);
+            }
+            ++out;
+            ++argv;
+        }
+    }
+    return x;
+}
 
 // @ 0x00a5afa0
 namespace EA { namespace Audio { namespace Eapd {
@@ -1677,6 +1806,54 @@ byte moses_setup()
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// Declarations the functions below use (from _at_00a50000.cpp).
+// ---- acoustics/control/group externals (slice s00a52080) ----
+// Stand-in name: the real EA::Audio::Eapd::t_symbol in EapdClass.h has a
+// different member layout, so keep the slice's name-at-+0 / thing-at-+4 view.
+struct t_symbol_s52080 { const char* s_name; int s_thing; };
+
+// ---- float inlet object factories (slices s00a54f60 / s00a55090) ----
+struct t_class_s54f60;
+
+// ---- until (slice s00a5bea0) ----
+struct t_symbol_s5bea0 {
+    int a;
+    int b;
+    t_symbol_s5bea0() {}
+};
+
+struct t_object_s5bea0 {
+    char pad[0x28];
+    int mState;         // +0x28
+};
+
+extern "C" t_class_s54f60* g_1675644;
+
+extern "C" t_symbol_s54f60 g_16758b4;
+
+extern "C" t_symbol_s5bea0 __cdecl FUN_00a675f0(const char* s);
+
+extern "C" void* __cdecl FUN_00a49740(t_object_s54f60* x, t_class_s54f60** target, t_symbol_s5bea0 s1, t_symbol_s5bea0 s2);
+
+// ---- print object (slice s00a5e0f0) ----
+extern ::t_symbol_s52080* __cdecl FUN_00a675f0(::t_symbol_s52080* out, const char* s);
+
+extern ::t_symbol_s52080* __cdecl FUN_00a675f0(::t_symbol_s52080* out, const char* s);
+
+extern void* __cdecl FUN_00a49740(void* owner, void* dest, ::t_symbol_s52080 a, ::t_symbol_s52080 b);
+
+// @ 0x00a5bea0
+extern "C" t_object_s54f60* __cdecl FUN_00a5bea0()
+{
+    t_object_s54f60* x = FUN_00a49390(g_1675644);
+    if (x) {
+        FUN_00a49740(x, (t_class_s54f60**)x, FUN_00a675f0("bang"), FUN_00a675f0("bang2"));
+        FUN_00a49d30(x, g_16758b4);
+        ((t_object_s5bea0*)x)->mState = 0;
+    }
+    return x;
+}
 
 // @ 0x00a5bf20
 namespace EA { namespace Audio { namespace Eapd {

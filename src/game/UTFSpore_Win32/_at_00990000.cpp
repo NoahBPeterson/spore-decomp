@@ -496,3 +496,187 @@ void StringManMgr::Open()
     n = nx;
   }
 }
+
+// ---- items of slice s0099bf80 / s0099cf50 begin (TODO(rewrite): local stubs, replace by canonical classes)
+typedef unsigned int uint;
+extern "C" void operator_delete(void*);  // 0x00f47380
+extern "C" __declspec(dllimport) double modf(double, double*);
+extern "C" double sqrt(double);
+#pragma intrinsic(sqrt)
+extern "C" double acos(double);
+extern "C" double sin(double);
+#pragma intrinsic(acos, sin)
+extern const float g_eps;    // 0x013ebca0  0.0001f
+extern const float g_one;    // 0x01485720  1.0f
+extern const float g_zero;   // 0x01485378  0.0f
+extern const float g_two;    // 0x01470f1c  2.0f
+extern const float g_negone; // 0x013eb1bc
+
+struct Vec4 { float x, y, z, w; Vec4* Normalize(float* out); };
+struct RefObj {
+  virtual ~RefObj();
+  volatile long mRefCount;     // +0x04
+  long Release() {
+    long n = _InterlockedDecrement(&mRefCount);
+    if (n == 0) {
+      _InterlockedExchange(&mRefCount, 1);
+      delete this;
+    }
+    return n;
+  }
+};
+struct RefNode {
+  RefNode* mpLeft;   // +0x00
+  RefNode* mpRight;  // +0x04
+  char     pad[0x0c];
+  RefObj*  mpRef;    // +0x14
+};
+struct ListHead { void f(RefNode* node); };
+struct S99c470 {
+  uint mCount;   // +0x00
+  uint Find(uint key);
+};
+extern bool (*g_chanTable[])(int);   // 0x01550bd8
+extern "C" int FUN_009b2340(void* buf, int mask, void* p4, void* rec, void* param, int zero);
+extern "C" void MirrorSagittalContextTarget(void* src, void* out16);
+struct S99c7b0Rec { char pad0[0x88]; uint8_t mFlags; char pad1[0x03]; uint8_t mKey[0x10]; uint32_t mCtx; int mCtx2; };
+struct S99c7b0 {
+  int*  mpOwner;         // +0x00 (array of record pointers at +0x148)
+  void* mpP4;            // +0x04
+  char  pad0[0x908];
+  S99c7b0Rec* mpRec;     // +0x910
+  char  mBuf[0x3fc];     // +0x914
+  int   mResult;         // +0xd10
+  int   mOther;          // +0xd14
+  uint8_t mMatch;        // +0xd18
+};
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned int);
+#pragma intrinsic(memcmp)
+struct S99c910Ctx {
+  int*   mpCounts;     // +0x00
+  uint8_t* mpOut;      // +0x04
+  int*   mpRemaining;  // +0x08
+  uint8_t* mpTable;    // +0x0c
+  int    mStride;      // +0x10
+  int*   mpOutCount;   // +0x14
+};
+struct AddRefHelper { void addref(); };
+struct ReleaseHelper { void release(); };
+struct IntrusivePtr_s0099cab0 { void* mpPtr; IntrusivePtr_s0099cab0* assign(void* p); };
+struct FILE_;
+struct FileStream_s0099cf50 {
+    unsigned int unk0;                 // +0
+    FILE_*   fp;                       // +4
+    uint8_t  unk8;                     // +8
+
+    void  __thiscall Seek(long offset, int origin);
+    long  __thiscall Tell();
+    unsigned int  __thiscall Read(void* dst, unsigned int count);
+    unsigned int  __thiscall Write(const void* src, unsigned int count);
+    long  __thiscall Size();
+};
+extern "C" __declspec(dllimport) int __cdecl fseek(FILE_*, long, int);
+extern "C" __declspec(dllimport) long __cdecl ftell(FILE_*);
+extern "C" __declspec(dllimport) unsigned int __cdecl fread(void*, unsigned int, unsigned int, FILE_*);
+extern "C" __declspec(dllimport) unsigned int __cdecl fwrite(const void*, unsigned int, unsigned int, FILE_*);
+extern "C" int __cdecl FUN_0099c600(unsigned int, unsigned int);
+extern "C" void __cdecl FUN_0099c990(void*, void*, void*, void*);
+#define F9(o, off)  (*(unsigned int*)((uint8_t*)(o) + (off)))
+#define B9(o, off)  (*(uint8_t*)((uint8_t*)(o) + (off)))
+// ---- items of slice s0099bf80 / s0099cf50 end
+
+// @ 0x0099bf80
+void ListHead::f(RefNode* node) {
+  while (node != 0) {
+    f(node->mpLeft);
+    RefNode* next = node->mpRight;
+    if (node->mpRef != 0)
+      node->mpRef->Release();
+    operator_delete(node);
+    node = next;
+  }
+}
+
+// @ 0x0099bfe0
+double FUN_0099bfe0(float f) {
+  double ip;
+  double r = modf((double)f, &ip);
+  if (!(f >= g_zero)) r = 1.0 - r;
+  return r;
+}
+
+// @ 0x0099c020
+Vec4* Vec4::Normalize(float* out) {
+  float len = (float)sqrt(x * x + y * y + z * z + w * w);
+  if (out != 0) *out = len;
+  if (len != 0.0f) {
+    float inv = 1.0f / len;
+    x *= inv; y *= inv; z = inv * z; w = inv * w;
+  }
+  return this;
+}
+
+int FUN_0099c600(unsigned __int64 x);  // moved to animation.cpp
+
+// @ 0x0099c7b0
+static void __stdcall InitChannel99(S99c7b0* self, int index, void* param) {
+  S99c7b0Rec** tab = *(S99c7b0Rec***)((char*)self->mpOwner + 0x148);
+  self->mpRec = tab[index];
+  self->mResult = 0;
+  self->mMatch = 0;
+  self->mOther = -1;
+  S99c7b0Rec* rec = self->mpRec;
+  if ((rec->mFlags & 1) != 0) {
+    uint32_t c = rec->mCtx & 0x100003;
+    if (c <= 0x100002) {
+      if ((c - 2 > 0xffffd) || c == 3) {
+        self->mResult = FUN_009b2340(self->mBuf, 0xff, self->mpP4, &rec->mCtx, param, 0);
+        uint32_t local[4];
+        local[0] = 0; local[1] = 0; local[2] = 0; local[3] = 0;
+        MirrorSagittalContextTarget(&self->mpRec->mCtx, local);
+        self->mMatch = (memcmp(local, self->mpRec->mKey, 16) == 0);
+      }
+    } else if (c == 0x100003) {
+      self->mOther = rec->mCtx2;
+    }
+  }
+}
+void KeepInitChannel99(S99c7b0* self, int index, void* param) { InitChannel99(self, index, param); }
+
+// @ 0x0099c910
+static void __stdcall FUN_0099c910(S99c910Ctx* ctx, uint8_t* p, uint8_t last) {
+  uint8_t b = *p;
+  if (b != 0xff) {
+    do {
+      ctx->mpCounts[b] = ctx->mpCounts[b] - 1;
+      if (ctx->mpCounts[b] == 0) {
+        ctx->mpOut[*ctx->mpOutCount] = b;
+        *ctx->mpOutCount = *ctx->mpOutCount + 1;
+      }
+      *ctx->mpRemaining = *ctx->mpRemaining - 1;
+      b = *++p;
+    } while (b != 0xff);
+    ctx->mpTable[last * ctx->mStride] = 0xff;
+  }
+}
+void KeepFUN_0099c910(S99c910Ctx* ctx, uint8_t* p, uint8_t last) { FUN_0099c910(ctx, p, last); }
+
+int FUN_0099c990(char* arr, uint count, uint type, int key);  // moved to animation.cpp
+
+struct DeformSlot_s0099d1f0 {
+    unsigned int id;          // +0x00
+    unsigned int pad04;       // +0x04
+    unsigned int counter;     // +0x08
+    unsigned int pad0c;       // +0x0c
+    unsigned int begin;       // +0x10
+    unsigned int end;         // +0x14
+    unsigned int pad18;       // +0x18
+    unsigned int pad1c;       // +0x1c
+    unsigned int pad20;       // +0x20
+    unsigned int pad24;       // +0x24
+};
+
+struct DeformWalk_s0099d1f0 {
+    void __thiscall Walk(unsigned int index);
+};
+

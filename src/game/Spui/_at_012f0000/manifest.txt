@@ -1,0 +1,36 @@
+# source  symbol  va  flags
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_1@@YAXXZ  012f61e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_2@@YAXXZ  012f6210  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_3@@YAXXZ  012f6240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_4@@YAXXZ  012f6270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_5@@YAXXZ  012f62a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_6@@YAXXZ  012f62d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_7@@YAXXZ  012f6300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_8@@YAXXZ  012f6330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_9@@YAXXZ  012f6360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_10@@YAXXZ  012f63a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_11@@YAXXZ  012f63e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_12@@YAXXZ  012f6420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_13@@YAXXZ  012f6460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?SetColor_14@@YAXXZ  012f64a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+../src/game/Spui/_at_012f0000.cpp  ?init_164b42c@@YAXXZ  012f64e0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b400@@YAXXZ  012f6520  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b384@@YAXXZ  012f6560  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b3f0@@YAXXZ  012f65a0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b25c@@YAXXZ  012f65e0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b35c@@YAXXZ  012f6620  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b28c@@YAXXZ  012f6650  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b4e8@@YAXXZ  012f6690  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b4e0@@YAXXZ  012f66f0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b45c@@YAXXZ  012f6730  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b3a0@@YAXXZ  012f6b40  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b210@@YAXXZ  012f6b80  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b468@@YAXXZ  012f6bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b2d0@@YAXXZ  012f6c00  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164b410@@YAXXZ  012f6d30  /Od /Ob1 /MD /Gy /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164f018@@YAXXZ  012fede0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_164f03c@@YAXXZ  012fee10  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_16514ec@@YAXXZ  012ffef0  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_16519ac@@YAXXZ  012fff30  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_1651994@@YAXXZ  012fff90  /O2 /MD /Gy /EHsc /TP /arch:SSE
+../src/game/Spui/_at_012f0000.cpp  ?init_16679d0@@YAXXZ  012fffc0  /O2 /MD /Gy /EHsc /TP /arch:SSE

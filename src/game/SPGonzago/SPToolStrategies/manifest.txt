@@ -61,3 +61,6 @@
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?FUN_01052ef0@@YGPBDH@Z  01052ef0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  _FUN_01052f00@4  01052f00  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  _FUN_01053bb0@8  01053bb0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  _FUN_01053ee0@4  01053ee0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  _FUN_01053ff0@4  01053ff0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?ActivateTool@cSPPlaceColonyToolStrategy@@QAE_NPAUcSPSpaceToolData_s01058790@s01058790@@@Z  01058790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

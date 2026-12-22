@@ -50,3 +50,5 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?DoDestroyValues@?$vector_s0064_f410@UcSPAssetGridEntry_s0064_eb60@SP@@Usp_vector_allocator_s0064_f410@port_0064f410@@@port_0064f410@@QAEXPAUcSPAssetGridEntry_s0064_eb60@SP@@0@Z  0064f410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?make_heap@port_006527b0@@YAXPAUHeapEntry@1@0P6A_NABU21@1@Z@Z  006527b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?make_heap@port_006533d0@@YAXPAUHeapEntry@1@0P6A_NABU21@1@Z@Z  006533d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?Compute@CellCalc@@QAEXHPAM@Z  0064e5d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ?Ctor@cSPUIAssetGridRaw@@QAEPAXXZ  00648730  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

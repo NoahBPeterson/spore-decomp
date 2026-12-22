@@ -3,6 +3,7 @@
 // all fixed_hashtable_allocator based.  A tutorial UI page (cTutorialPage) builds a scrolling list of lesson
 // groups/steps from cSPUILayout resources.  /O2 /MD /Gy /EHsc /TP /arch:SSE region.
 #include "types.h"
+#include "fixed_hash_map.h"
 
 void* __cdecl operator new(unsigned size, const char* name, int flags, int debugFlags, int file, int line);   // 0x00f473a0
 
@@ -309,22 +310,12 @@ struct StepSetSmall : StepSet {              // 0xfc bytes: 0x34 table + 0x48 bu
     ~StepSetSmall() {}
 };
 
+// The constructor of StepSetBig is eastl::fixed_hash_set with 0x40 nodes of 8 bytes and 0x41 buckets: the same code as
+// the shared fixed hash map constructor with those sizes.
+typedef FixedHash::FixedHashMap<64, 8> FixedStepSet_00ef9880;
+
 // @ 0x00ef9880
-StepSetBig::StepSetBig(const HashFn& h, const EqFn& e)
-{
-    {
-        fixed_hashtable_allocator a;
-        a.mPool.mpHead = 0;
-        a.mPool.init(mNodes, 0x200, 8, 4, 0);
-        a.mPool.mpPoolBegin = mNodes;
-        a.mPool.mpPoolEnd = mNodes + 0x200;
-        a.mPool.mnNodeSize = 8;
-        a.mpBucketBuffer = mBuckets;
-        uint32_t nBuckets = GetPrevBucketCountOnly(0x41);
-        HashSetCtor(nBuckets, h, e, a);
-    }
-    set_max_load_factor(10000.0f);
-}
+template FixedStepSet_00ef9880::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
 
 // @ 0x00ef9950
 StepSetSmall::StepSetSmall(const HashFn& h, const EqFn& e)

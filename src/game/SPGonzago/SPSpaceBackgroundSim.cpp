@@ -22,6 +22,11 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cEmpire.h"
+#include "SP/cGameData.h"
+#include "SP/cPropertyList.h"
+#include "SP/PropertyHelpers.h"
+#include "SP/cSPSimulatorSpaceGame.h"
 struct VObj3;
 struct VSink;
 bool FUN_00c3b930(VSink*, VObj3**);  // 0x00c3b930
@@ -293,6 +298,111 @@ extern "C" void FUN_010213f0() throw(...);
 extern "C" void FUN_01021b70() throw(...);
 // ---- items of slice s01399700 end
 
+// ---- items for the s01020e80 heap/sort helpers ----
+extern SP::cDataSerializerGeneric gLivingUniverseSerializerList[];  // 0x015b70d0
+void* __cdecl FUN_008414c0();                                       // 0x008414c0
+
+// intrusive object held by the living-universe insertion sort (slots 0xbc / 0xc0)
+struct Obj_1021500 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v2a(); virtual void v2b();
+    virtual void v2c(); virtual void v2d(); virtual void v2e();
+    virtual void AddRef();   // +0xbc
+    virtual void Release();  // +0xc0
+};
+struct Ref_1021500 {
+    Obj_1021500* mpObject;
+    Ref_1021500(const Ref_1021500& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_1021500() { if (mpObject) mpObject->Release(); }
+    Ref_1021500& operator=(const Ref_1021500& x) { return operator=(x.mpObject); }
+    Ref_1021500& operator=(Obj_1021500* pObject) {
+        if (pObject != mpObject) {
+            Obj_1021500* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator Obj_1021500*() const { return mpObject; }
+};
+typedef int (*Cmp_1021500)(Obj_1021500* a, Obj_1021500* b);
+
+// intrusive object and pointer used by the 0x010215e0 promote-heap helper
+struct HeapObj_010215e0 { virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+    virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c();
+    virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c();
+    virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c();
+    virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c();
+    virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac();
+    virtual void sb0(); virtual void sb4(); virtual void sb8();
+    virtual int AddRef(); virtual int Release(); };
+struct HeapRef_010215e0 {
+    HeapObj_010215e0* mpObject;
+    HeapRef_010215e0(const HeapRef_010215e0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef_010215e0() { if (mpObject) mpObject->Release(); }
+    operator int() const { return (int)mpObject; }
+    HeapRef_010215e0& operator=(const HeapRef_010215e0& x) { return operator=(x.mpObject); }
+    HeapRef_010215e0& operator=(HeapObj_010215e0* pObject) {
+        if (pObject != mpObject) {
+            HeapObj_010215e0* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+typedef int (*HeapCmp_010215e0)(int, int);
+
+// intrusive object and pointer used by the eastl heap helpers at 0x01021bb0 / ca0 / e00
+struct HeapObject { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8();
+    virtual void AddRef();   // +0xbc
+    virtual void Release();  // +0xc0
+};
+struct HeapRef {
+    HeapObject* mpObject;
+    HeapRef(const HeapRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~HeapRef() { if (mpObject) mpObject->Release(); }
+    HeapRef& operator=(const HeapRef& o) {
+        HeapObject* pNew = o.mpObject;
+        HeapObject* pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+typedef int (*HeapCompare)(int, int);
+void PromoteHeap(HeapRef* a, int top, int position, HeapRef value, HeapCompare compare);  // 0x010215e0
+
 // ---- slice-local stubs used by functions landed from other slices (moved here by the landing agent,
 //       so a re-apply of SPSpaceBackgroundSim keeps them; see report_s01020e80_SPSpaceBackgroundSim.md)
 struct cPlanetRefObj {
@@ -352,11 +462,42 @@ struct PlanetRef {
     PlanetRef(const PlanetRef& o) : p(o.p) { if (p) p->AddRef(); }
 };
 
+// @ 0x010210a0
+bool __stdcall FUN_010210a0(SP::cIObjectDatabaseOStream& stream) {
+    SP::cVarListSerializer ser(DAT_016dda8c, gLivingUniverseSerializerList, 0x1a80d26);
+    return ser.Serialize(stream);
+}
+
+// @ 0x010210e0
+void FUN_010210e0(void* planet) {
+    char c = (char)(intptr_t)E(planet)->FUN_00c70c00();
+    if (c) {
+        void* x = FUN_008414c0();
+        ((void(__thiscall*)(void*))VTP(x)[0x20 / 4])(x);
+        return;
+    }
+    void* p2 = E(planet)->FUN_00c71e70();
+    ((void(__thiscall*)(void*))VTP(p2)[0x20 / 4])(p2);
+}
+
 // @ 0x01021110
 int FUN_01021110(void* a, void* b) {
     float f1 = (float)(intptr_t)E(a)->FUN_00c70f90(2);
     float f2 = (float)(intptr_t)E(b)->FUN_00c70f90(2);
     return (f1 < f2) ? 1 : 0;
+}
+
+// Declarations the functions below use (from _at_01020000.cpp).
+float __cdecl FUN_00c70e20(void* planet, int mode);
+
+// ---- items of slice s0102f0d0 end
+
+// @ 0x01021140
+bool __cdecl FUN_01021140(void* a, void* b)
+{
+    float va = FUN_00c70e20(a, 2);
+    float vb = FUN_00c70e20(b, 2);
+    return vb > va;
 }
 
 // @ 0x01021180
@@ -462,6 +603,49 @@ void FUN_010213b0(int param)
         break;
     }
     }
+}
+
+// @ 0x01021420
+void FUN_01021420(int* begin, int* end, int (*cmp)(int, int)) {
+    if (begin == end) return;
+    for (int* it = begin + 1; it != end; ++it) {
+        int* v = (int*)*it;
+        AddRef2(v);
+        int* p = it;
+        while (p != begin && cmp((int)(intptr_t)v, p[-1]) != 0) {
+            RefAssign(*(int**)p, *(int**)&p[-1]);
+            --p;
+        }
+        RefAssign(*(int**)p, v);
+        Release(v);
+    }
+}
+
+// @ 0x01021500
+void FUN_01021500(Ref_1021500* first, Ref_1021500* last, Cmp_1021500 compare)
+{
+    // eastl::insertion_sort_simple (unguarded)
+    for (Ref_1021500* current = first; current != last; ++current) {
+        Ref_1021500* end = current;
+        Ref_1021500* prev = current;
+        const Ref_1021500 temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
+}
+
+// @ 0x010215e0
+void FUN_010215e0(HeapRef_010215e0* first, int topPosition, int position, HeapRef_010215e0 value, HeapCmp_010215e0 compare)
+{
+    // eastl::promote_heap
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && compare(*(first + parentPosition), value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
 }
 
 // ---- 0x01021740: camera-relative hologram transform update
@@ -607,6 +791,61 @@ void BgSimMgr::RemovePlayerColony(void* record) {
     Release(local);
 }
 
+// @ 0x01021bb0
+void FUN_01021bb0(HeapRef* a, int top, int count, int start, HeapRef value, HeapCompare compare)
+{
+    int child = start * 2 + 2;
+    while (child < count) {
+        if (compare((int)a[child].mpObject, (int)a[child - 1].mpObject))
+            --child;
+        HeapObject* pNew = a[child].mpObject;
+        HeapObject* pOld = a[start].mpObject;
+        if (pNew != pOld) {
+            void** vtable = 0;
+            if (pNew) {
+                vtable = *(void***)pNew;
+                ((void (__thiscall*)(void*))vtable[0xbc / 4])(pNew);
+            }
+            a[start].mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+        start = child;
+        child = child * 2 + 2;
+    }
+    if (child == count) {
+        HeapObject* pNew = a[child - 1].mpObject;
+        HeapObject* pOld = a[start].mpObject;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            a[start].mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+        start = child - 1;
+    }
+    PromoteHeap(a, top, start, value, compare);
+}
+
+// @ 0x01021ca0
+void FUN_01021ca0(HeapRef* first, HeapRef* last, HeapCompare compare)
+{
+    HeapRef bottom(last[-1]);
+    last[-1] = first[0];
+    FUN_01021bb0(first, 0, (int)(last - first) - 1, 0, bottom, compare);
+}
+
+// @ 0x01021e00
+void FUN_01021e00(HeapRef* first, HeapRef* last, HeapCompare compare)
+{
+    const int count = (int)(last - first);
+    if (count < 2)
+        return;
+    int parent = ((count - 2) >> 1) + 1;
+    do {
+        --parent;
+        FUN_01021bb0(first, parent, count, parent, first[parent], compare);
+    } while (parent != 0);
+}
+
 // @ 0x01021d40
 void FUN_01021d40()
 {    struct Sim {
@@ -675,31 +914,50 @@ void** PartitionPlanets(void** ppFirst, void** ppLast, PlanetRef pivot, cPointer
     return ppFirst;
 }
 
-// @ 0x01021ed0
-void SortPlanetPartition(void** ppFirst, void** ppLast, void** ppUnused, cPointerCompare pCompare)
-{
-    void** ppLow = ppFirst;
-    BuildPlanetHeap(0, (int32_t)(ppLast - ppFirst), pCompare);
-    for (; ppLow < ppLast; ++ppLow) {
-        if (pCompare(*ppFirst, *ppLow) == 0)
-            continue;
-        void* pValue = *ppLow;
-        if (pValue != nullptr)
-            ((cDispatchObject*)pValue)->CallVoid(0xbc);
-        void* pOld = *ppFirst;
-        if (pOld != pValue) {
-            if (pOld != nullptr)
-                ((cDispatchObject*)pOld)->CallVoid(0xbc);
-            *ppFirst = pOld;
-            if (pValue != nullptr)
-                ((cDispatchObject*)pValue)->CallVoid(0xc0);
+// eastl::partial_sort over counted references, the same template as 0x00e25df0 for this object type.
+struct SortRef_01021ed0 {
+    HeapObject* mpObject;
+    SortRef_01021ed0(const SortRef_01021ed0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SortRef_01021ed0() { if (mpObject) mpObject->Release(); }
+    SortRef_01021ed0& operator=(const SortRef_01021ed0& x) { return operator=(x.mpObject); }
+    SortRef_01021ed0& operator=(HeapObject* pObject)
+    {
+        if (pObject != mpObject) {
+            HeapObject* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
         }
-        int32_t nCount = (int32_t)(ppLast - ppFirst);
-        TakePlanetSlot(0, 0, nCount - 1, 0, pCompare);
-        if (pValue != nullptr)
-            ((cDispatchObject*)pValue)->CallVoid(0xc0);
+        return *this;
     }
+    operator HeapObject*() const { return mpObject; }
+};
+typedef int (__cdecl *SortCompare_01021ed0)(HeapObject* a, HeapObject* b);
+void __cdecl MakeHeap_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare);                                         // 0x01021e00
+void __cdecl AdjustHeap_01021ed0(SortRef_01021ed0* pFirst, int nTop, int nSize, int nPosition, SortRef_01021ed0 value, SortCompare_01021ed0 compare);   // 0x01021bb0
+void __cdecl PopHeap_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare);                                          // 0x01021ca0
+static inline void SortHeap_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare)
+{
+    for (; (pLast - pFirst) > 1; --pLast)
+        PopHeap_01021ed0(pFirst, pLast, compare);
 }
+// @ 0x01021ed0
+void __cdecl PartialSort_01021ed0(SortRef_01021ed0* pFirst, SortRef_01021ed0* pMiddle, SortRef_01021ed0* pLast, SortCompare_01021ed0 compare)
+{
+    MakeHeap_01021ed0(pFirst, pMiddle, compare);
+    for (SortRef_01021ed0* p = pMiddle; p < pLast; ++p) {
+        if (compare(*p, *pFirst)) {
+            SortRef_01021ed0 temp(*p);
+            *p = *pFirst;
+            AdjustHeap_01021ed0(pFirst, 0, (int)(pMiddle - pFirst), 0, temp, compare);
+        }
+    }
+    SortHeap_01021ed0(pFirst, pMiddle, compare);
+}
+// The quick sort below calls it through this untyped view of the same function.
+void SortPlanetPartition(void** ppFirst, void** ppLast, void** ppUnused, cPointerCompare pCompare);   // 0x01021ed0
 
 // @ 0x01021fd0
 void QuickSortPlanets(void** ppFirst, void** ppLast, int32_t nDepth, cPointerCompare pCompare)

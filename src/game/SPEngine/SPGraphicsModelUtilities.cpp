@@ -22,6 +22,7 @@
 #include "SP/cIPropertyManager.h"
 #include "SP/cITextureManager.h"
 #include "SP/cJob.h"
+#include <stdarg.h>
 #include "SP/SlotMessage.h"
 #include "SP/cModelInstance.h"
 #include "SP/cPropertyList.h"
@@ -1504,6 +1505,52 @@ inline void DoFree(RefPtrEntry* p, uint32_t n)
 }
 }  // namespace rv_429e00
 
+// @ 0x00429ce0  (nonmatching: stack slot layout only)
+Rec56* __cdecl UninitCopy56(Rec56* first, Rec56* last, Rec56* dest)
+{    struct Copy {
+        static __forceinline void ConstructAt(Rec56* dest, Rec56* src) {
+            ::new((void*)dest) Rec56(*src);
+        }
+        static __forceinline void ReserveScratch() {
+            uint32_t pad[13];
+        }
+        static __forceinline Rec56* Walk(Rec56* first, Rec56* last, Rec56* dest) {
+            for (; first != last; ++first, ++dest) {
+                ConstructAt(dest, first);
+                ReserveScratch();
+            }
+            return dest;
+        }
+        static __forceinline Rec56* Construct(Rec56* first, Rec56* last, Rec56* dest) {
+            bool hasTrivialCopy = false;
+            return Walk(first, last, dest);
+        }
+        static __forceinline void Tail(Rec56* first, Rec56* last, Rec56* dest) {
+            const bool b2 = false;
+            Rec56* f2 = dest;
+            Rec56* d2 = first;
+            for (; d2 != last; ++d2, ++f2) {}
+        }
+    };
+    Rec56* s1 = Copy::Construct(first, last, dest);
+    Copy::Tail(first, last, dest);
+    return s1;}
+
+// Declarations the functions below use (from _at_004298f0_b.cpp).
+struct tag { tag() {} };
+
+inline void padfn() { uint32_t pad[14]; }
+
+// @ 0x00429d80
+GIt __cdecl UninitCopyIt56(GIt first, GIt last, GIt dest, tag)
+{
+    GIt currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new((void*)&*currentDest) Rec56(*first);
+    padfn();
+    return currentDest;
+}
+
 // @ 0x00429e00
 void RefVector::DoInsertN(RefPtrEntry* position, uint32_t n, RefPtrEntry* value)
 {
@@ -1543,6 +1590,2608 @@ void RefVector::DoInsertN(RefPtrEntry* position, uint32_t n, RefPtrEntry* value)
     }
 }
 
+// Declarations the functions below use (from _at_00420000.cpp).
+// ---- items of slice s0041f940 begin (TODO(rewrite): local stubs, replace by canonical classes)
+typedef unsigned int uint;
+
+inline void FreeBlock(void* p) { operator delete[](p); }
+
+// ---- items of slice s004202f0 end
+
+// ---- items of slice s00420c70 begin (TODO(rewrite): local stubs, replace by canonical classes)
+template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
+
+void __cdecl FreeBlock(void* p);
+
+struct Counted { void Release(); };
+
+struct IPtr {
+    Counted* p;
+    ~IPtr() { if (p) p->Release(); }
+};
+
+struct IdPtr {
+    int id;
+    IPtr ptr;
+};
+
+struct IdPtrVec {
+    IdPtr* mBegin;
+    IdPtr* mEnd;
+    IdPtr* mCap;
+    uint32_t mAlloc[2];
+    static void DestroyRange(IdPtr* first, IdPtr* last) { for (; first < last; ++first) first->~IdPtr(); }
+    static void DoFree(IdPtr* p, uint32_t n) { void* q = p; FreeBlock(q); }
+    ~IdPtrVec();
+    IdPtrVec& assign(const IdPtrVec& o);   // 0x0042d990
+};
+
+struct Elem24 {
+    IdPtrVec v;
+    uint8_t flag;
+    ~Elem24() {}
+    __forceinline void SetFlag(uint8_t b) { flag = b; }
+    __forceinline Elem24& operator=(const Elem24& o)
+    {
+        v.assign(o.v);   // 0x0042d990
+        SetFlag(o.flag);
+        return *this;
+    }
+};
+
+struct Allocator {
+    uint32_t pad;
+    uint32_t name;
+    Allocator(const Allocator& o) { name = o.name; }
+};
+
+namespace vp_427640 {
+struct CopyBackwardImpl {
+    template <typename T> static T* do_copy(T* first, T* last, T* dest)
+    { while (last != first) *--dest = *--last; return dest; }
+};
+}
+
+namespace vp_427640 {
+template <typename T> inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    CopyBackwardImpl::do_copy(first, last, dest);
+}
+}
+
+// slice s0042a220
+template <int N> inline void PadNA220() { uint32_t s[N]; }
+
+namespace RcVecImpl {
+struct RcObj {
+    int pad; int mnRefCount;
+    int AddRef() { return mnRefCount++ + 1; }
+    void Release();   // 0x00453540
+};
+}
+
+namespace RcVecImpl {
+struct RcPtr {
+    RcObj* p;
+    RcPtr(const RcPtr& o) : p(o.p) { if (p) p->AddRef(); }
+    ~RcPtr() { if (p) p->Release(); }
+    void Reset(RcObj* v);          // 0x0041CC60
+    RcPtr& operator=(const RcPtr& o);  // 0x004E4350
+};
+}
+
+namespace RcVecImpl {
+struct Ret4 { RcPtr* p; };
+}
+
+namespace RcVecImpl {
+struct Tag {};
+}
+
+namespace RcVecImpl {
+struct Tag2 {};
+}
+
+namespace RcVecImpl {
+struct TagA { char c; TagA() : c(0) {} };
+}
+
+namespace RcVecImpl {
+struct TagB { char c; TagB() : c(0) {} };
+}
+
+namespace RcVecImpl {
+struct TagT { bool c; TagT() : c(true) {} };
+}
+
+namespace RcVecImpl {
+struct TagC { char c; TagC() : c(0) {} };
+}
+
+namespace RcVecImpl {
+void MoveImpl(Ret4* out, RcPtr* first, RcPtr* last, RcPtr* dest, Tag t);
+}
+
+namespace RcVecImpl {
+void FillImpl(RcPtr* dest, uint32_t n, const RcPtr* v, Tag t);
+}
+
+namespace RcVecImpl {
+RcPtr* MovePtr(RcPtr* first, RcPtr* last, RcPtr* dest);
+}
+
+namespace RcVecImpl {
+void* AllocAllocate(void* alloc, uint32_t n, uint32_t align, uint32_t off);
+}
+
+namespace RcVecImpl {
+struct VecRc {
+    RcPtr* mpBegin; RcPtr* mpEnd; RcPtr* mpCapacity; uint32_t alloc;
+    RcPtr* MoveA(RcPtr* f0, RcPtr* l0, RcPtr* d0)
+    {
+        Ret4 res; Tag2 pad; Tag tg;
+        RcPtr* pOut = d0; RcPtr* last = l0; RcPtr* pFirst = f0;
+        MoveImpl(&res, pFirst, last, pOut, tg);
+        return res.p;
+    }
+    RcPtr* CopyBack(RcPtr* first, RcPtr* last, RcPtr* dest)
+    {
+        TagA a; TagB b; TagC c;
+        while (last != first) { --last; --dest; dest->Reset(last->p); }
+        return dest;
+    }
+    void FillN(RcPtr* dest, uint32_t n, const RcPtr& v)
+    {
+        Tag t; RcPtr* pDest = dest; FillImpl(pDest, n, &v, t);
+    }
+    RcPtr* PodMoveImpl(RcPtr* first, RcPtr* last, RcPtr* dest, const TagT&)
+    { return (RcPtr*)((last - first) * 4 + (int)memcpy(dest, first, (char*)last - (char*)first)); }
+    RcPtr* PodMove(RcPtr* first, RcPtr* last, RcPtr* dest)
+    { RcPtr* r = PodMoveImpl(first, last, dest, TagT()); return r; }
+    void DoFreeRange(RcPtr* p, uint32_t)
+    { if (p) { if (((int*)p)[-1]) { void* q = p; FreeBlock(q); } } }
+    void FillA(RcPtr* first, RcPtr* last, const RcPtr& v) { PadNA220<2>(); for (; first != last; ++first) *first = v; }
+    void FillB(RcPtr* first, RcPtr* last, const RcPtr& v) { PadNA220<14>(); for (; first != last; ++first) *first = v; }
+    RcPtr* AllocN(uint32_t n) { return n ? (RcPtr*)AllocAllocate(&alloc, n * 4, 4, 0) : 0; }
+    void DoInsertValues(RcPtr* position, uint32_t n, const RcPtr& value);
+};
+}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+struct RcPtrB {   // element as copy_backward assigns it: operator= forwards to Reset (0x0041CC60)
+    RcObj* p;
+    RcPtrB& operator=(const RcPtrB& o) { ((RcPtr*)this)->Reset(o.p); return *this; }
+};
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+struct false_type_ { false_type_() {} };
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+struct GenericIterator {
+    RcPtr* mIterator;
+    explicit GenericIterator(RcPtr* const& x) : mIterator(x) {}
+};
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+GenericIterator UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+void UninitFillNImpl(GenericIterator first, uint32_t n, const RcPtr& value, false_type_);
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+inline void uninitialized_copy(RcPtr* first, RcPtr* last, RcPtr* result)
+{
+    const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+inline void uninitialized_fill_n_ptr(RcPtr* first, uint32_t n, const RcPtr& value)
+{ UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_()); }
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+struct CopyBackwardImpl {
+    static RcPtrB* do_copy(RcPtrB* first, RcPtrB* last, RcPtrB* dest)
+    { while (last != first) *--dest = *--last; return dest; }
+};
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+inline void CopyBackward(RcPtr* first, RcPtr* last, RcPtr* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    CopyBackwardImpl::do_copy((RcPtrB*)first, (RcPtrB*)last, (RcPtrB*)dest);
+}
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+inline void fill(RcPtr* first, RcPtr* last, const RcPtr& value)
+{ for (; first != last; ++first) *first = value; }
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+inline RcPtr* UninitCopyImpl2(const RcPtr* first, const RcPtr* last, RcPtr* dest)
+{ return (RcPtr*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first); }
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+inline RcPtr* UninitCopyTrivial(RcPtr* first, RcPtr* last, RcPtr* dest)
+{
+    RcPtr* pcy; const bool fcp = true; bool yg;
+    pcy = UninitCopyImpl2(first, last, dest);
+    yg = true;
+    return pcy;
+}
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+inline void FreeBlock(void* p, uint32_t) { void* pBlock = p; ::FreeBlock(pBlock); }
+}}
+
+namespace RcVecImpl {
+namespace rc_42a220 {
+inline void DoFree(RcPtr* p, uint32_t n)
+{ if (p && ((uint32_t*)p)[-1]) FreeBlock(p, n * sizeof(RcPtr)); }
+}}
+
+namespace mig_s00423960 {
+struct Allocator { const char* mpName; };
+}
+
+namespace mig_s00423960 {
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+}
+
+namespace mig_s00424010 {
+void __cdecl EASTL_allocator_deallocate(void* p);
+}
+
+namespace mig_s00424010 {
+// ============================================================================= 24-byte records
+struct Vector3_s00424010 { float x, y, z; Vector3_s00424010(const Vector3_s00424010& o); };
+}
+
+namespace mig_s00424010 {
+struct Elem24 {
+    Vector3_s00424010 a, b;
+    Elem24(const Elem24& o);                                                       // 0x00511140
+    Elem24& operator=(const Elem24& o) { b = o.b; a = o.a; return *this; }
+};
+}
+
+namespace mig_s00424010 {
+// eastl's inlined copy_backward / uninitialized_copy wrappers as retail's /Od body keeps them
+template <int N> inline void ScratchSlots() { int s[N]; }
+}
+
+namespace mig_s00424010 {
+struct copy_backward_impl_s00424010 {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+}
+
+namespace mig_s00424010 {
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl_s00424010::do_copy(first, last, dest);
+}
+}
+
+namespace mig_s00424010 {
+inline void FreeBlock(void* p, unsigned)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+}
+
+namespace mig_s00424010 {
+// ============================================================================= ref-counted pointers
+struct DefaultRefCounted { void Release(); };
+}
+
+namespace mig_s00424010 {
+struct RcPtr {
+    DefaultRefCounted* p;
+    RcPtr& operator=(const RcPtr& o);                                              // 0x004e4350
+};
+}
+
+namespace mig_s004248c0 {
+struct Allocator { const char* mpName; };
+}
+
+namespace mig_s004248c0 {
+// At /Od every local of an inlined EASTL helper keeps a stack slot; unused slots are reproduced with this.
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+}
+
+namespace mig_s004248c0 {
+// Three empty-ish tag objects EASTL passes down copy_backward (each is a byte local at /Od).
+struct TagA { char c; TagA() : c(0) {} };
+}
+
+namespace mig_s004248c0 {
+struct TagB { char c; TagB() : c(0) {} };
+}
+
+namespace mig_s004248c0 {
+struct TagC { char c; TagC() : c(0) {} };
+}
+
+namespace mig_s00425240 {
+extern void EASTL_allocator_deallocate(void* p);
+}
+
+namespace mig_s00425240 {
+struct Tag {};
+}
+
+namespace mig_s00425a80 {
+struct Allocator { const char* mpName; };
+}
+
+namespace mig_s00426430 {
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+}
+
+namespace mig_s00426430 {
+// Empty tag objects EASTL passes down copy/move helpers (each is a byte at /Od).
+struct TagA { char c; TagA() : c(0) {} };
+}
+
+namespace mig_s00426430 {
+struct TagB { char c; TagB() : c(0) {} };
+}
+
+namespace mig_s00426430 {
+struct TagC { char c; TagC() : c(1) {} };
+}
+
+namespace mig_s00426430 {
+template<class T> inline T* MoveImpl(const T* first, const T* last, T* result)
+{
+    return (T*)memcpy(result, first, (last - first) * sizeof(T)) + (last - first);
+}
+}
+
+namespace mig_s00426d90 {
+// ---------------------------------------------------------------------------
+// eastl helpers
+// ---------------------------------------------------------------------------
+struct false_type { false_type() {} };
+}
+
+namespace mig_s00426d90 {
+template<class T> struct generic_iterator {
+    T* mIterator;
+    generic_iterator(T* const& x) : mIterator(x) {}
+    T* base() const { return mIterator; }
+    T& operator*() const { return *mIterator; }
+    generic_iterator& operator++() { ++mIterator; return *this; }
+};
+}
+
+namespace mig_s00426d90 {
+template<class T> inline bool operator!=(const generic_iterator<T>& a, const generic_iterator<T>& b)
+{ return a.mIterator != b.mIterator; }
+}
+
+namespace mig_s00426d90 {
+// ---------------------------------------------------------------------------
+// Element types
+// ---------------------------------------------------------------------------
+// vector<8-byte> (begin, end, capacity, allocator): copy ctor 0x42AD20, operator= 0x42D990
+struct Vec8 {
+    void* mBegin; void* mEnd; void* mCapEnd; uint mAllocator[2];
+    Vec8(const Vec8& o);
+    Vec8& operator=(const Vec8& o);
+};
+}
+
+namespace mig_s00426d90 {
+struct ElemFlag { bool v; };
+}
+
+namespace mig_s00426d90 {
+struct Elem24 {
+    Vec8     vec;
+    ElemFlag flag;
+    Elem24(const Elem24& o) : vec(o.vec) { flag = o.flag; }
+    Elem24& operator=(const Elem24& o) { vec = o.vec; bool t = o.flag.v; flag.v = t; return *this; }
+};
+}
+
+namespace mig_s00426d90 {
+// ---------------------------------------------------------------------------
+// uninitialized_copy over generic_iterator wrappers
+// ---------------------------------------------------------------------------
+inline void ScratchSlots9() { unsigned unused[9]; }
+}
+
+namespace mig_s00426d90 {
+typedef generic_iterator<Elem24> GI24;
+}
+
+namespace mig_s00426d90 {
+inline GI24 uninitialized_copy_impl(GI24 first, GI24 last, GI24 result, const false_type&)
+{
+    GI24 currentDest(result);
+    for (; first != last; ++first, ++currentDest) {
+        ::new((void*)&*currentDest) Elem24(*first);
+        ScratchSlots9();   // dead slots of the original's construct helper
+    }
+    return currentDest;
+}
+}
+
+namespace mig_s00426d90 {
+// dead slots of helpers that compiled away (reproduces the original frame layout)
+inline void ScratchSlots() { unsigned unused[19]; }
+}
+
+namespace mig_42ab80 {
+void __cdecl AllocatorDeallocate_ab80(void* block);
+}
+
+namespace mig_42ab80 {
+struct RefObject_ab80 { virtual void AddRef(); virtual void Release(); };
+}
+
+namespace mig_42ab80 {
+struct RefPtr_ab80
+{
+    RefObject_ab80* mp;
+    RefPtr_ab80(const RefPtr_ab80& o) : mp(o.mp) { if (mp) mp->AddRef(); }
+    RefPtr_ab80(RefObject_ab80* p);   // 0x004535d0
+    ~RefPtr_ab80() { if (mp) mp->Release(); }
+};
+}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+struct RefB {   // element as copy_backward assigns it: operator= forwards to operator=(RefObject*) (0x004535d0)
+    RefObject_ab80* mp;
+    RefB& operator=(RefObject_ab80* p);   // 0x004535d0
+    RefB& operator=(const RefB& o) { return operator=(o.mp); }
+};
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+struct false_type_ { false_type_() {} };
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+struct has_trivial_relocate_ : false_type_ { has_trivial_relocate_() {} };
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+struct GenericIterator {
+    RefPtr_ab80* mIterator;
+    explicit GenericIterator(RefPtr_ab80* const& x) : mIterator(x) {}
+};
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+GenericIterator __cdecl UninitCopyImpl(GenericIterator first, GenericIterator last, GenericIterator result, false_type_);
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+void __cdecl UninitFillNImpl(GenericIterator first, uint32_t n, const RefPtr_ab80& value, false_type_);
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+inline void uninitialized_copy(RefPtr_ab80* first, RefPtr_ab80* last, RefPtr_ab80* result)
+{ const GenericIterator i(UninitCopyImpl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_())); }
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+inline void uninitialized_fill_n_ptr(RefPtr_ab80* first, uint32_t n, const RefPtr_ab80& value)
+{ UninitFillNImpl(GenericIterator(first), n, value, has_trivial_relocate_()); }
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+struct copy_backward_impl_s0042aeb0 {
+    static RefB* do_copy(RefB* first, RefB* last, RefB* dest)
+    { while (last != first) *--dest = *--last; return dest; }
+};
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+inline void CopyBackward(RefPtr_ab80* first, RefPtr_ab80* last, RefPtr_ab80* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl_s0042aeb0::do_copy((RefB*)first, (RefB*)last, (RefB*)dest);
+}
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+inline RefPtr_ab80* UninitCopyImpl(const RefPtr_ab80* first, const RefPtr_ab80* last, RefPtr_ab80* dest)
+{ return (RefPtr_ab80*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first); }
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+inline RefPtr_ab80* UninitCopyTrivial(RefPtr_ab80* first, RefPtr_ab80* last, RefPtr_ab80* dest)
+{
+    RefPtr_ab80* pcy; const bool fcp = true; bool yg;
+    pcy = UninitCopyImpl(first, last, dest); yg = true; return pcy;
+}
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+inline void FreeBlock(void* p, uint32_t) { void* pBlock = p; AllocatorDeallocate_ab80(pBlock); }
+}}
+
+namespace mig_42ab80 {
+namespace rp_42aeb0 {
+inline void DoFree(RefPtr_ab80* p, uint32_t n)
+{ if (p && ((uint32_t*)p)[-1]) FreeBlock(p, n * sizeof(RefPtr_ab80)); }
+}}
+
+namespace mig_s0042adf0 {
+struct Allocator { const char* mpName; };
+}
+
+namespace mig_s0042adf0 {
+template<int N> inline void ScratchSlots() { uint32_t s[N]; }
+}
+
+namespace mig_s0042adf0 {
+template<> inline void ScratchSlots<0>() {}
+}
+
+namespace mig_s0042adf0 {
+struct Tag {};
+}
+
+namespace mig_s0042adf0 {
+struct TagB { char c; TagB() : c(0) {} };
+}
+
+namespace mig_s0042adf0 {
+struct Pair { uint32_t a, b; };
+}
+
+namespace mig_s0042adf0 {
+struct IdPtrVecBase
+{
+    Pair* mBegin; Pair* mEnd; Pair* mCapacity; Allocator mAllocator;
+    IdPtrVecBase(const IdPtrVecBase& o);   // FUN_0042ad20
+    void Dtor();                           // IdPtrVec_dtor (0x00421190)
+};
+}
+
+namespace mig_s0042adf0 {
+struct IdPtrVecFlag { uint8_t value; };
+}
+
+namespace mig_s0042adf0 {
+struct IdPtrVec : IdPtrVecBase
+{
+    uint32_t pad;
+    IdPtrVecFlag flag;
+    IdPtrVec(const IdPtrVec& o) : IdPtrVecBase(o), flag(o.flag) {}
+};
+}
+
+namespace mig_s0042b4e0 {
+float* __cdecl FillN(float* first, uint32_t n, const float* pValue);
+}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+struct true_type_ { true_type_() {} };
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+struct has_trivial_relocate_ : true_type_ { has_trivial_relocate_() {} };
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+struct GenericIterator {
+    uint32_t* mIterator;
+    explicit GenericIterator(uint32_t* const& x) : mIterator(x) {}
+};
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+GenericIterator CopyGeneric(GenericIterator first, GenericIterator last, GenericIterator result);
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+inline GenericIterator copy(GenericIterator first, GenericIterator last, GenericIterator result)
+{
+    const bool bInputIsPointer = true;
+    const bool bCanBeMemmoved = true;
+    return CopyGeneric(first, last, result);
+}
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+inline GenericIterator uninitialized_copy_impl(GenericIterator first, GenericIterator last, GenericIterator result, true_type_)
+{
+    return copy(first, last, result);
+}
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+inline void uninitialized_copy(uint32_t* first, uint32_t* last, uint32_t* result)
+{
+    const GenericIterator i(uninitialized_copy_impl(GenericIterator(first), GenericIterator(last), GenericIterator(result), has_trivial_relocate_()));
+}
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+inline void copy(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = true;
+    memcpy(result, first, (uint32_t)((const char*)last - (const char*)first));
+}
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+inline uint32_t* UninitCopyImpl(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    return (uint32_t*)memcpy(dest, first, (uint32_t)((const char*)last - (const char*)first)) + (last - first);
+}
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+inline uint32_t* UninitCopyTrivial(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    uint32_t* pcy;
+    const bool fcp = true;
+    bool yg;
+    pcy = UninitCopyImpl(first, last, dest);
+    yg = true;
+    return pcy;
+}
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+inline void FreeBlockN(void* p, uint32_t)
+{
+    void* pBlock = p;
+    FreeBlock(pBlock);
+}
+}}
+
+namespace mig_s0042b9e0 {
+namespace u32_42b9e0 {
+inline void DoFree(uint32_t* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        FreeBlockN(p, n * sizeof(uint32_t));
+}
+}}
+
+namespace mig_s0042c2a0 {
+template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
+}
+
+namespace mig_s0042cbf0 {
+extern void __cdecl EASTL_allocator_deallocate(void* p);
+}
+
+namespace mig_s0042d560 {
+void __cdecl EASTL_allocator_deallocate(void* p);
+}
+
+namespace mig_s0042d560 {
+// ---- more from slices/s0042d560: RcVector assign, uninit copy, partial sort ----
+struct ThreadedObject_s0042d990 { void Release(); };
+}
+
+namespace mig_s0042d560 {
+struct RcPtr_s0042d990 {
+    ThreadedObject_s0042d990* p;
+    ~RcPtr_s0042d990() { if (p) p->Release(); }
+};
+}
+
+namespace mig_s0042d560 {
+struct RcEntry_s0042d990 {
+    uint32_t key;
+    RcPtr_s0042d990 obj;
+    RcEntry_s0042d990& operator=(const RcEntry_s0042d990&);   // 0x0042F8B0
+    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+};
+}
+
+namespace mig_s0042d560 {
+struct UTag_s0042d990 {};
+}
+
+namespace mig_s0042d560 {
+RcEntry_s0042d990** __cdecl UninitCopyImpl(RcEntry_s0042d990** out, RcEntry_s0042d990* a, RcEntry_s0042d990* b, RcEntry_s0042d990* c, UTag_s0042d990 t);
+}
+
+// @ 0x0042a220
+void RcVecImpl::VecRc::DoInsertValues(RcPtr* position, uint32_t n, const RcPtr& value)
+{
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const RcPtr temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            RcPtr* const pEnd = mpEnd;
+            if (n < nExtra) {
+                rc_42a220::uninitialized_copy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                rc_42a220::CopyBackward(position, pEnd - n, pEnd);
+                rc_42a220::ScratchSlots<2>();
+                rc_42a220::fill(position, position + n, temp);
+            } else {
+                rc_42a220::uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                MovePtr(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                rc_42a220::ScratchSlots<14>();
+                rc_42a220::fill(position, pEnd, temp);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        RcPtr* const pNewData = nNewSize ? (RcPtr*)AllocAllocate(&alloc, nNewSize * sizeof(RcPtr), 4, 0) : 0;
+        rc_42a220::ScratchSlots<3>();
+        RcPtr* pNewEnd = rc_42a220::UninitCopyTrivial(mpBegin, position, pNewData);
+        rc_42a220::uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = rc_42a220::UninitCopyTrivial(position, mpEnd, pNewEnd + n);
+        rc_42a220::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+struct Elem7c_s0042_a220 {
+    char pad[0x7C];
+    Elem7c_s0042_a220(const Elem7c_s0042_a220&);   // 0x00422fd0
+    ~Elem7c_s0042_a220();                          // 0x0041f2d0
+};
+
+struct TagA_a220 { char c; TagA_a220() : c(0) {} };
+
+struct TagB_a220 { char c; TagB_a220() : c(0) {} };
+
+inline Elem7c_s0042_a220* UninitCopy7c(Elem7c_s0042_a220* first, Elem7c_s0042_a220* last, Elem7c_s0042_a220* dest, const TagA_a220&)
+{
+    PadNA220<5>();
+    for (; first != last; ++first, ++dest) { ::new((void*)dest) Elem7c_s0042_a220(*first); }
+    return dest;
+}
+
+// @ 0x0042a680
+Elem7c_s0042_a220* UninitMove7c(Elem7c_s0042_a220* first, Elem7c_s0042_a220* last, Elem7c_s0042_a220* dest)
+{
+    struct Destroy {
+        static __forceinline void InitTag()
+        {
+            TagB_a220 tag;
+        }
+        static __forceinline void Elements(Elem7c_s0042_a220* first, Elem7c_s0042_a220* last, Elem7c_s0042_a220* dest)
+        {
+            PadNA220<5>();
+            for (; first != last; ++first, ++dest) first->~Elem7c_s0042_a220();
+        }
+    };
+    Elem7c_s0042_a220* ret = UninitCopy7c(first, last, dest, TagA_a220());
+    Destroy::InitTag();
+    Destroy::Elements(first, last, dest);
+    return ret;
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+struct Elem20_s0042_a220 {
+    uint32_t pad[8];
+    Elem20_s0042_a220(const Elem20_s0042_a220&);   // 0x00423080
+};
+
+void DestroyRange20_s0042_a220(Elem20_s0042_a220* first, Elem20_s0042_a220* last, Elem20_s0042_a220* dest);
+
+inline Elem20_s0042_a220* UninitCopy20(Elem20_s0042_a220* first, Elem20_s0042_a220* last, Elem20_s0042_a220* dest, const TagA_a220&)
+{
+    PadNA220<1>();
+    for (; first != last; ++first, ++dest) { ::new((void*)dest) Elem20_s0042_a220(*first); }
+    return dest;
+}
+
+inline void DestroyRange20Tag(Elem20_s0042_a220* first, Elem20_s0042_a220* last, Elem20_s0042_a220* dest)
+{
+    TagB_a220 tag; PadNA220<1>(); DestroyRange20_s0042_a220(first, last, dest);
+}
+
+// @ 0x0042a730
+Elem20_s0042_a220* UninitMove20(Elem20_s0042_a220* first, Elem20_s0042_a220* last, Elem20_s0042_a220* dest)
+{
+    Elem20_s0042_a220* ret = UninitCopy20(first, last, dest, TagA_a220());
+    DestroyRange20Tag(first, last, dest);
+    return ret;
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+struct Key3 { uint32_t x, y, z; };
+
+struct Rec {
+    Key3 key;            // +0x00
+    uint32_t id;         // +0x0c
+    uint16_t pad;        // +0x10
+    uint16_t tag;        // +0x12
+};
+
+struct Cursor {
+    Rec* cur;
+    uint32_t a, b, c;
+    Cursor(const Cursor& o);                                  // 0x00420050
+    Rec* Deref() const;                                       // 0x005658b0
+    bool operator==(const Cursor& o) const { return cur == o.cur; }
+};
+
+struct RecIter {
+    Rec* node;
+    Cursor cursor;
+    Rec* mpEnd0;
+    Rec* mpEnd1;
+    RecIter(const RecIter& o) : node(o.node), cursor(o.cursor), mpEnd0(o.mpEnd0), mpEnd1(o.mpEnd1) {}
+    RecIter& operator++();                                    // 0x00421f00
+    Rec* operator*() const { return cursor.Deref(); }
+};
+
+inline void Advance(RecIter& it) { int unused; ++it; }
+
+namespace mig_42a220 {
+struct DequeIter_s0042_a820 {
+    uint32_t a, b, c, d;
+    DequeIter_s0042_a820(const DequeIter_s0042_a820& o);          // 0x00420050
+    DequeIter_s0042_a820(const DequeIter_s0042_a820& o, int);
+    DequeIter_s0042_a820& operator++();                            // 0x004253C0
+    DequeIter_s0042_a820& Advance(int n);                          // 0x0042D5C0
+    DequeIter_s0042_a820 operator+(int n) const;
+    void* Func3(DequeIter_s0042_a820* out, const DequeIter_s0042_a820& p1, const DequeIter_s0042_a820& p2, int);
+    void Func2(const DequeIter_s0042_a820& p1, const DequeIter_s0042_a820& p2, int);
+};
+}
+
+namespace mig_s0042e860 {
+template<class T> inline T& Deref(T* p) { return *p; }
+}
+
+namespace mig_42a220 {
+// @ 0x0042a820
+DequeIter_s0042_a820::DequeIter_s0042_a820(const DequeIter_s0042_a820& o, int)
+{
+    a = o.a; b = o.b; c = o.c; d = o.d;
+    ++*this;
+}
+}
+
+namespace mig_42a220 {
+// @ 0x0042a870
+DequeIter_s0042_a820 DequeIter_s0042_a820::operator+(int n) const
+{
+    return DequeIter_s0042_a820(DequeIter_s0042_a820(*this).Advance(n));
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_42a220 {
+void* Impl3_s0042_a8b0(void* out, DequeIter_s0042_a820 a, DequeIter_s0042_a820 b, DequeIter_s0042_a820 c);
+}
+
+namespace mig_42a220 {
+// @ 0x0042a8b0
+void* DequeIter_s0042_a820::Func3(DequeIter_s0042_a820* out, const DequeIter_s0042_a820& p1, const DequeIter_s0042_a820& p2, int)
+{
+    PadNA220<25>();
+    Impl3_s0042_a8b0(out, p1, p2, *this);
+    return out;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_42a220 {
+void Impl2_s0042_a900(void* out, DequeIter_s0042_a820 a, DequeIter_s0042_a820 b, DequeIter_s0042_a820 c);
+}
+
+namespace mig_42a220 {
+// @ 0x0042a900
+void DequeIter_s0042_a820::Func2(const DequeIter_s0042_a820& p1, const DequeIter_s0042_a820& p2, int)
+{
+    uint32_t out[7];
+    PadNA220<22>();
+    Impl2_s0042_a900(out, p1, p2, *this);
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_42a220 {
+struct Elem30_s0042_a220 {
+    uint32_t pad[12];
+    Elem30_s0042_a220(const Elem30_s0042_a220& o);   // 0x004063D0
+    ~Elem30_s0042_a220();                            // 0x00401F20
+};
+}
+
+namespace mig_42a220 {
+struct Iter30_s0042_a220 {
+    Elem30_s0042_a220* cur;     // +0
+    Elem30_s0042_a220* begin;   // +4
+    Elem30_s0042_a220* end;     // +8
+    Elem30_s0042_a220** sub;    // +0xC
+    void SetSubarray(Elem30_s0042_a220** p);   // 0x0042D650
+};
+}
+
+namespace mig_42a220 {
+struct Deque30_s0042_a220 {
+    Elem30_s0042_a220** mpPtrArray;     // +0x00
+    int      mnPtrArraySize;            // +0x04
+    Iter30_s0042_a220 mItBegin;         // +0x08
+    Iter30_s0042_a220 mItEnd;           // +0x18
+    uint32_t mAlloc;                    // +0x28
+    Elem30_s0042_a220* AllocateSubarray();                // 0x0042D7A0
+    void ReallocSubarray(int n, int front);               // 0x0042D7D0
+    void FreeSubarray(Elem30_s0042_a220* p);              // 0x00569260
+    void PopBackSub();                                    // 0x0042D730
+    void PopBack();
+    void PopFront();
+    void PushFront(const Elem30_s0042_a220& v);
+    void PushBack(const Elem30_s0042_a220& v);
+};
+}
+
+namespace mig_42a220 {
+// @ 0x0042a950
+void Deque30_s0042_a220::PopBack()
+{
+    if (mItEnd.cur != mItEnd.begin) {
+        --mItEnd.cur;
+        Elem30_s0042_a220* p = mItEnd.cur;
+        p->~Elem30_s0042_a220();
+    } else {
+        PopBackSub();
+    }
+}
+}
+
+namespace mig_42a220 {
+// @ 0x0042a9b0
+void Deque30_s0042_a220::PushFront(const Elem30_s0042_a220& v)
+{
+    Elem30_s0042_a220 tmp(v);
+    if (mItBegin.sub == mpPtrArray)
+        ReallocSubarray(1, 0);
+    mItBegin.sub[-1] = AllocateSubarray();
+    mItBegin.SetSubarray(mItBegin.sub - 1);
+    mItBegin.cur = mItBegin.end - 1;
+    ::new((void*)mItBegin.cur) Elem30_s0042_a220(tmp);
+    PadNA220<18>();
+}
+}
+
+namespace mig_42a220 {
+// @ 0x0042aa60
+void Deque30_s0042_a220::PushBack(const Elem30_s0042_a220& v)
+{
+    Elem30_s0042_a220 tmp(v);
+    if ((mItEnd.sub - mpPtrArray) + 1 >= mnPtrArraySize)
+        ReallocSubarray(1, 1);
+    mItEnd.sub[1] = AllocateSubarray();
+    ::new((void*)mItEnd.cur) Elem30_s0042_a220(tmp);
+    mItEnd.SetSubarray(mItEnd.sub + 1);
+    mItEnd.cur = mItEnd.begin;
+    PadNA220<18>();
+}
+}
+
+namespace mig_42a220 {
+// @ 0x0042ab10
+void Deque30_s0042_a220::PopFront()
+{
+    Elem30_s0042_a220* p = mItBegin.cur;
+    p->~Elem30_s0042_a220();
+    FreeSubarray(mItBegin.begin);
+    mItBegin.SetSubarray(mItBegin.sub + 1);
+    mItBegin.cur = mItBegin.begin;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_42ab80 {
+template <typename T> inline const T& Max_ab80(const T& a, const T& b) { return (a < b) ? b : a; }
+}
+
+namespace mig_42ab80 {
+struct DequeIter_ab80 {
+    char* mpCurrent; char* mpBegin; char* mpEnd; char** mpCurrentArrayPtr;
+    void SetSubarray(char** p);   // 0x0042d650
+};
+}
+
+namespace mig_42ab80 {
+struct Deque_ab80 {
+    char** mpPtrArray;
+    uint32_t mnPtrArraySize;
+    DequeIter_ab80 mItBegin;
+    DequeIter_ab80 mItEnd;
+    char** DoAllocatePtrArray(uint32_t n);   // 0x0056a240
+    char* DoAllocateSubarray();              // 0x0042d7a0
+    void DoInit(uint32_t nElements);
+};
+}
+
+namespace mig_42ab80 {
+// @ 0x0042ab80
+void Deque_ab80::DoInit(uint32_t nElements)
+{
+    const uint32_t nNewPtrArraySize = (nElements / 4) + 1;
+    const uint32_t kDequeInitialPtrArraySize = 8;
+    mnPtrArraySize = Max_ab80(kDequeInitialPtrArraySize, nNewPtrArraySize + 2);
+    mpPtrArray = DoAllocatePtrArray(mnPtrArraySize);
+    char** pPtrArrayBegin = mpPtrArray + ((mnPtrArraySize - nNewPtrArraySize) / 2);
+    char** pPtrArrayEnd = pPtrArrayBegin + nNewPtrArraySize;
+    char** pPtrArrayCurrent = pPtrArrayBegin;
+    while (pPtrArrayCurrent < pPtrArrayEnd)
+    {
+        *pPtrArrayCurrent = DoAllocateSubarray();
+        ++pPtrArrayCurrent;
+    }
+    mItBegin.SetSubarray(pPtrArrayBegin);
+    mItBegin.mpCurrent = mItBegin.mpBegin;
+    mItEnd.SetSubarray(pPtrArrayEnd - 1);
+    mItEnd.mpCurrent = mItEnd.mpBegin + (nElements % 4) * 0x30;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_42ab80 {
+template <int N> inline void ScratchSlots_ab80() { uint32_t s[N]; }
+}
+
+namespace mig_42ab80 {
+template <> inline void ScratchSlots_ab80<0>() {}
+}
+
+namespace mig_42ab80 {
+struct ThreadedObject_ab80 { void Release(); };
+}
+
+namespace mig_42ab80 {
+struct HashNode_ab80 { ThreadedObject_ab80* obj; uint32_t key; HashNode_ab80* next; };
+}
+
+namespace mig_42ab80 {
+inline void DestroyNode_ab80(HashNode_ab80* n, int flags)
+{
+    ScratchSlots_ab80<3>();
+    if (n->obj) n->obj->Release();
+    if (flags & 1) AllocatorDeallocate_ab80(n);
+}
+}
+
+namespace mig_42ab80 {
+inline void FreeNode_ab80(void* p) { void* q = p; AllocatorDeallocate_ab80(q); }
+}
+
+namespace mig_42ab80 {
+struct HashNodeOwner_ab80 { void ClearBuckets(HashNode_ab80** buckets, uint32_t count); };
+}
+
+namespace mig_42ab80 {
+// @ 0x0042ac80
+void HashNodeOwner_ab80::ClearBuckets(HashNode_ab80** buckets, uint32_t count)
+{
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        HashNode_ab80* node = buckets[i];
+        while (node)
+        {
+            HashNode_ab80* p = node;
+            node = node->next;
+            DestroyNode_ab80(p, 0);
+            FreeNode_ab80(p);
+        }
+        buckets[i] = 0;
+    }
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+// ---- items of slice s0041f940 end
+
+// ---- items of slice s004202f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+static const float kOne = 1.0f;
+
+static const float kTwo = 2.0f;
+
+namespace mig_42ab80 {
+struct Allocator_ab80 { const char* mpName; };
+}
+
+namespace mig_42ab80 {
+void* __cdecl AllocatorAllocate_ab80(Allocator_ab80* alloc, uint32_t size, uint32_t align, uint32_t offset);
+}
+
+namespace mig_42ab80 {
+struct Pair_ab80 { uint32_t a, b; };
+}
+
+namespace mig_42ab80 {
+struct IdPtrVecBase_ab80
+{
+    Pair_ab80* mBegin; Pair_ab80* mEnd; Pair_ab80* mCapacity; Allocator_ab80 mAllocator;
+    IdPtrVecBase_ab80(const IdPtrVecBase_ab80& o);   // 0x0042ad20
+    void Dtor();                                     // 0x00421190
+};
+}
+
+namespace mig_42ab80 {
+template <typename T> struct gi_ab80 { T* it; explicit gi_ab80(T* x) : it(x) {} };
+}
+
+namespace mig_42ab80 {
+struct Tag_ab80 {};
+}
+
+namespace mig_42ab80 {
+struct Tag3c_ab80 { char x, y, z; };
+}
+
+namespace mig_42ab80 {
+gi_ab80<Pair_ab80> __cdecl UninitCopyPairs_ab80(gi_ab80<const Pair_ab80> a, gi_ab80<const Pair_ab80> b, gi_ab80<Pair_ab80> c, Tag_ab80 t);
+}
+
+namespace mig_42ab80 {
+inline gi_ab80<Pair_ab80> UninitCopyW_ab80(const Pair_ab80* a, const Pair_ab80* b, Pair_ab80* c)
+{
+    ScratchSlots_ab80<6>();
+    gi_ab80<Pair_ab80> f(c);
+    gi_ab80<const Pair_ab80> g(b);
+    gi_ab80<const Pair_ab80> e(a);
+    Tag3c_ab80 h;
+    return UninitCopyPairs_ab80(e, g, f, *(Tag_ab80*)&h.z);
+}
+}
+
+namespace mig_42ab80 {
+// @ 0x0042ad20
+IdPtrVecBase_ab80::IdPtrVecBase_ab80(const IdPtrVecBase_ab80& o)
+{
+    int n = o.mEnd - o.mBegin;
+    mBegin = n ? (Pair_ab80*)AllocatorAllocate_ab80(&mAllocator, n << 3, 4, 0) : 0;
+    mEnd = mBegin;
+    mCapacity = mBegin + n;
+    mEnd = UninitCopyW_ab80(o.mBegin, o.mEnd, mBegin).it;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_42ab80 {
+void __cdecl FillRange_ab80(RefPtr_ab80* first, RefPtr_ab80* last, const RefPtr_ab80* value);
+}
+
+namespace mig_42ab80 {
+RefPtr_ab80* __cdecl CopyBackwardPtrs_ab80(RefPtr_ab80* first, RefPtr_ab80* last, RefPtr_ab80* destEnd);
+}
+
+namespace mig_42ab80 {
+struct RefPtrVec_ab80
+{
+    RefPtr_ab80* mBegin; RefPtr_ab80* mEnd; RefPtr_ab80* mCapacity; Allocator_ab80 mAllocator;
+    void DoInsertValues(RefPtr_ab80* pos, uint32_t n, const RefPtr_ab80& value);
+};
+}
+
+namespace mig_42ab80 {
+// @ 0x0042aeb0
+void RefPtrVec_ab80::DoInsertValues(RefPtr_ab80* position, uint32_t n, const RefPtr_ab80& value)
+{
+    if (n <= (uint32_t)(mCapacity - mEnd)) {
+        if (n > 0) {
+            const RefPtr_ab80 temp = value;
+            const uint32_t nExtra = (uint32_t)(mEnd - position);
+            RefPtr_ab80* const pEnd = mEnd;
+            if (n < nExtra) {
+                rp_42aeb0::uninitialized_copy(mEnd - n, mEnd, mEnd);
+                mEnd += n;
+                rp_42aeb0::CopyBackward(position, pEnd - n, pEnd);
+                rp_42aeb0::ScratchSlots<2>();
+                FillRange_ab80(position, position + n, &temp);
+            } else {
+                rp_42aeb0::uninitialized_fill_n_ptr(mEnd, n - nExtra, temp);
+                mEnd += n - nExtra;
+                CopyBackwardPtrs_ab80(position, pEnd, mEnd);
+                mEnd += nExtra;
+                rp_42aeb0::ScratchSlots<11>();
+                FillRange_ab80(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mEnd - mBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        RefPtr_ab80* const pNewData = nNewSize ? (RefPtr_ab80*)AllocatorAllocate_ab80(&mAllocator, nNewSize * sizeof(RefPtr_ab80), 4, 0) : 0;
+        rp_42aeb0::ScratchSlots<3>();
+        RefPtr_ab80* pNewEnd = rp_42aeb0::UninitCopyTrivial(mBegin, position, pNewData);
+        rp_42aeb0::uninitialized_fill_n_ptr(pNewEnd, n, value);
+        pNewEnd = rp_42aeb0::UninitCopyTrivial(position, mEnd, pNewEnd + n);
+        rp_42aeb0::DoFree(mBegin, (uint32_t)(mCapacity - mBegin));
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCapacity = pNewData + nNewSize;
+    }
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042b4e0 {
+struct Entry12_s0042b4e0 { uint32_t key, a, b; };
+}
+
+namespace mig_s0042b4e0 {
+inline bool Less12_s0042b4e0(const uint32_t& a, const uint32_t& b) { return a < b; }
+}
+
+namespace mig_s0042b4e0 {
+// @ 0x0042b4e0
+void __cdecl InsertionSort12(Entry12_s0042b4e0* first, Entry12_s0042b4e0* last)
+{
+    Entry12_s0042b4e0* pNext;
+    Entry12_s0042b4e0* prev;
+    if (first != last) {
+        Entry12_s0042b4e0* cur = first;
+        ++cur;
+        for (; cur != last; ++cur) {
+            Entry12_s0042b4e0 val = *cur;
+            prev = cur;
+            pNext = prev;
+            --prev;
+            for (; pNext != first && Less12_s0042b4e0(val.key, prev->key); --pNext, --prev)
+                *pNext = *prev;
+            *pNext = val;
+        }
+    }
+}
+}
+
+namespace mig_s0042b4e0 {
+// @ 0x0042b5b0
+float* __cdecl FillN(float* first, uint32_t n, const float* pValue)
+{
+    uint32_t n_ = n;
+    float* f = first;
+    float v = *pValue;
+    for (; n_-- > 0; ++f)
+        *f = v;
+    return f;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042b600 {
+struct C_0042cbf0 { void FUN_0042cbf0_s0042b600(unsigned int); };
+}
+
+namespace mig_s0042b600 {
+extern "C" int __cdecl FUN_0042dee0(...);
+}
+
+namespace mig_s0042b600 {
+extern "C" void __cdecl FUN_0042df50(...);
+}
+
+namespace mig_s0042b600 {
+extern "C" int __cdecl FUN_0042dff0(...);
+}
+
+namespace mig_s0042b600 {
+extern "C" void __cdecl FUN_0042f020(...);
+}
+
+namespace mig_s0042b600 {
+extern "C" void __cdecl FUN_0042f0a0(...);
+}
+
+namespace mig_s0042b600 {
+extern "C" void __cdecl FUN_00f47380(...);
+}
+
+namespace mig_s0042b600 {
+struct S12 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; };
+}
+
+namespace mig_s0042b600 {
+struct D_0042b600 { void FUN_0042b600(int a4, int a8, int a12); };
+}
+
+namespace mig_s0042eba0 {
+extern "C" int __cdecl FUN_0042dee0(...);
+}
+
+namespace mig_s0042b600 {
+// @ 0x0042b600
+void D_0042b600::FUN_0042b600(int a4, int a8, int a12)
+{
+    int v_l80_c;
+    int v_l76_q;
+    int v_l72_k;
+    int v_l68_t;
+    int v_l64_r;
+    int v_l60_g;
+    int v_l56_j[12];
+    int v_l8;
+    char dead_0_a;
+    int v_l84;
+    int v_l96;
+    int v_l92_n;
+    unsigned char v_l86;
+    int v_l104_d;
+    int v_l100;
+    unsigned char v_l114_16;
+    unsigned char v_l113_14;
+    int v_l112_10;
+    int v_l108;
+    unsigned char v_l115;
+    int v_l128_14;
+    int v_l124_49;
+    int v_l120;
+    int dead_5_16[9];
+    int v_l236;
+    int v_l232_11;
+    unsigned char v_l226_19;
+    char dead_4_35;
+    int dead_3[8];
+    int v_l192_29;
+    int dead_2_17[12];
+    int v_l140_62;
+    int v_l136_61;
+    unsigned char v_l130_a;
+    char dead_1;
+    int v_l284_c;
+    int v_l280_19;
+    int v_l276;
+    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 48)) {
+        if ((unsigned int)a8 > (unsigned int)0) {
+            ((C_0042cbf0*)(int)&v_l56_j)->FUN_0042cbf0_s0042b600((unsigned int)a12);
+            v_l60_g = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 48);
+            v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
+            if ((unsigned int)a8 < (unsigned int)v_l60_g) {
+                v_l112_10 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l108 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l104_d = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a8 * 48));
+                v_l92_n = v_l112_10;
+                v_l96 = v_l108;
+                v_l100 = v_l104_d;
+                FUN_0042f020((unsigned int)(int)&v_l84, (unsigned int)v_l100, (unsigned int)v_l96, (unsigned int)v_l92_n, (unsigned int)(int)v_l86);
+                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 48 + (int)*(int*)((char*)(int)this + 4));
+                v_l114_16 = (unsigned char)0;
+                v_l113_14 = (unsigned char)0;
+                v_l115 = (unsigned char)0;
+                v_l124_49 = v_l8;
+                v_l120 = v_l8 - a8 * 48;
+                while (v_l120 != a4) {
+                    v_l120 = v_l120 - 48;
+                    v_l124_49 = v_l124_49 - 48;
+                    *(S12*)v_l124_49 = *(S12*)v_l120;
+                }
+                v_l128_14 = a4;
+                for (; v_l128_14 != a8 * 48 + a4; v_l128_14 = v_l128_14 + 48) {
+                    *(S12*)v_l128_14 = *(S12*)(int)&v_l56_j;
+                }
+            } else {
+                v_l140_62 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l136_61 = v_l140_62;
+                FUN_0042f0a0((unsigned int)v_l136_61, (unsigned int)(a8 - v_l60_g), (unsigned int)(int)&v_l56_j, (unsigned int)(int)v_l130_a);
+                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l60_g) * 48 + (int)*(int*)((char*)(int)this + 4));
+                FUN_0042df50((unsigned int)a4, (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(int)(v_l60_g * 48 + (int)*(int*)((char*)(int)this + 4));
+                v_l192_29 = a4;
+                for (; v_l192_29 != v_l8; v_l192_29 = v_l192_29 + 48) {
+                    *(S12*)v_l192_29 = *(S12*)(int)&v_l56_j;
+                }
+            }
+        }
+    } else {
+        v_l72_k = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 48);
+        v_l80_c = (int)(int)((unsigned int)v_l72_k > (unsigned int)0 ? v_l72_k << 1 : 1);
+        v_l64_r = (int)(int)((unsigned int)v_l80_c > (unsigned int)(v_l72_k + a8) ? v_l80_c : v_l72_k + a8);
+        v_l76_q = (int)(int)(v_l64_r != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l64_r * 48), (unsigned int)4, (unsigned int)0) : 0);
+        v_l68_t = (int)(int)FUN_0042dff0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l76_q);
+        v_l236 = v_l68_t;
+        v_l232_11 = v_l236;
+        FUN_0042f0a0((unsigned int)v_l232_11, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l226_19);
+        v_l68_t = (int)(int)FUN_0042dff0((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(a8 * 48 + v_l68_t));
+        v_l284_c = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 48);
+        v_l280_19 = (int)(int)*(int*)(char*)(int)this;
+        if (v_l280_19 != 0) {
+            if (v_l280_19 != (int)*(int*)((char*)(int)this + 16)) {
+                v_l276 = v_l280_19;
+                FUN_00f47380((unsigned int)v_l276);
+            }
+        }
+        *(int*)(char*)(int)this = v_l76_q;
+        *(int*)((char*)(int)this + 4) = v_l68_t;
+        *(int*)((char*)(int)this + 8) = v_l64_r * 48 + v_l76_q;
+    }
+    return;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042b9e0 {
+struct Alloc_s0042b9e0 { int mPool; int mFlags; };
+}
+
+namespace mig_s0042b9e0 {
+struct Empty_s0042b9e0 {};
+}
+
+namespace mig_s0042b9e0 {
+struct Elem3_s0042b9e0 { uint32_t a, b, c; };
+}
+
+namespace mig_s0042b9e0 {
+Elem3_s0042b9e0* AllocElems_s0042b9e0(Alloc_s0042b9e0* a, uint32_t bytes, uint32_t align, uint32_t off);
+}
+
+namespace mig_s0042b9e0 {
+void UninitFill_s0042b9e0(Elem3_s0042b9e0* f, Elem3_s0042b9e0* l, const Elem3_s0042b9e0& v, Empty_s0042b9e0 t);
+}
+
+namespace mig_s0042b9e0 {
+void MergeSortBuf_s0042b9e0(Elem3_s0042b9e0* f, Elem3_s0042b9e0* l, Elem3_s0042b9e0* buf, bool b);
+}
+
+namespace mig_s0042b9e0 {
+// @ 0x0042bee0
+void MergeSortBuffered(Elem3_s0042b9e0* first, Elem3_s0042b9e0* last, Alloc_s0042b9e0* alloc, bool flag) {
+    int n = last - first;
+    Elem3_s0042b9e0* buf;
+    if (n > 1) {
+        buf = AllocElems_s0042b9e0(alloc, n * sizeof(Elem3_s0042b9e0), 4, 0);
+        Elem3_s0042b9e0 tmp = {};
+        {
+            Empty_s0042b9e0 e1;
+            Empty_s0042b9e0 tag;
+            Empty_s0042b9e0 e3;
+            Empty_s0042b9e0 e4;
+            UninitFill_s0042b9e0(buf, buf + n, tmp, tag);
+        }
+        MergeSortBuf_s0042b9e0(first, last, buf, flag);
+        {
+            Elem3_s0042b9e0* p;
+            for (p = buf; p != buf + n; p = p + 1) {
+            }
+        }
+        {
+            Elem3_s0042b9e0* q = buf;
+            FreeBlock(q);
+        }
+    }
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042bfa0 {
+extern "C" void __cdecl FUN_0042e240(...);
+}
+
+namespace mig_s0042bfa0 {
+struct C_0042f2e0_s0042bfa0 { void FUN_0042f2e0(unsigned int, unsigned int); };
+}
+
+namespace mig_s0042bfa0 {
+struct C_004769b0_s0042bfa0 { int FUN_004769b0(unsigned int, unsigned int); };
+}
+
+namespace mig_s0042bfa0 {
+extern "C" void __cdecl FUN_004ab450(...);
+}
+
+namespace mig_s0042bfa0 {
+struct C_004c0b80_s0042bfa0 { int FUN_004c0b80(); };
+}
+
+namespace mig_s0042bfa0 {
+struct C_004c2100_s0042bfa0 { void FUN_004c2100(unsigned int); };
+}
+
+namespace mig_s0042bfa0 {
+struct D_0042bfa0 { void FUN_0042bfa0(int a4, int a8); };
+}
+
+namespace mig_s0042bfa0 {
+// @ 0x0042bfa0
+void D_0042bfa0::FUN_0042bfa0(int a4, int a8)
+{
+    int v_l24;
+    int dead_0_15[4];
+    int v_l28;
+    int dead_4_35[3];
+    int v_l140_62;
+    int dead_3[6];
+    int dead_2_17[15];
+    int v_l52;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    int dead_1[2];
+    int dead_6_56[4];
+    int v_l192_14;
+    int v_l188_19;
+    int v_l184;
+    int v_l180_a;
+    int v_l176_26;
+    int dead_5_26;
+    int v_l168_20;
+    int v_l164_60;
+    int v_l160_c;
+    int v_l156;
+    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
+        ((C_0042f2e0_s0042bfa0*)(int)&v_l28)->FUN_0042f2e0((unsigned int)a4, (unsigned int)((int)this + 12));
+        v_l52 = v_l28;
+        v_l40 = v_l52;
+        v_l48_y = v_l40;
+        FUN_004ab450((unsigned int)(int)&v_l44_e, (unsigned int)v_l48_y, (unsigned int)a4, (unsigned int)a8);
+        v_l24 = v_l28 + (a4 << 2);
+        ((C_004c2100_s0042bfa0*)(int)this)->FUN_004c2100((unsigned int)(int)&v_l28);
+        v_l140_62 = v_l28;
+        for (; (unsigned int)v_l140_62 < (unsigned int)v_l24; v_l140_62 = v_l140_62 + 4) {
+        }
+        ((C_004c0b80_s0042bfa0*)(int)&v_l28)->FUN_004c0b80();
+    } else {
+        if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) {
+            v_l168_20 = (int)(int)*(int*)((char*)(int)this + 4);
+            v_l164_60 = (int)(int)*(int*)(char*)(int)this;
+            v_l160_c = v_l164_60;
+            v_l156 = (int)(int)*(int*)(char*)a8;
+            for (; v_l160_c != v_l168_20; v_l160_c = v_l160_c + 4) {
+                *(int*)(char*)v_l160_c = v_l156;
+            }
+            v_l192_14 = (int)(int)(a4 - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2));
+            v_l188_19 = (int)(int)*(int*)((char*)(int)this + 4);
+            v_l176_26 = v_l188_19;
+            v_l184 = v_l176_26;
+            FUN_004ab450((unsigned int)(int)&v_l180_a, (unsigned int)v_l184, (unsigned int)v_l192_14, (unsigned int)a8);
+            *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) + (int)((int)(a4 - (int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) << 2));
+        } else {
+            FUN_0042e240((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)a8);
+            ((C_004769b0_s0042bfa0*)(int)this)->FUN_004769b0((unsigned int)(int)((int)*(int*)(char*)(int)this + (a4 << 2)), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+        }
+    }
+    return;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042b9e0 {
+struct Key_s0042b9e0 { uint32_t a, b, c; };
+}
+
+namespace mig_s0042b9e0 {
+struct TreeNode_s0042b9e0 { uint32_t links[4]; Key_s0042b9e0 key; };
+}
+
+namespace mig_s0042b9e0 {
+struct TreeIter_s0042b9e0 { void Set(TreeNode_s0042b9e0* n); };
+}
+
+namespace mig_s0042b9e0 {
+inline bool KeyLess_s0042b9e0(const Key_s0042b9e0* x, const Key_s0042b9e0* y) {
+    bool r;
+    if (x->a != y->a)
+        r = x->a < y->a;
+    else if (x->c != y->c)
+        r = x->c < y->c;
+    else
+        r = x->b < y->b;
+    return r;
+}
+}
+
+namespace mig_s0042b9e0 {
+void RbLink_s0042b9e0(TreeNode_s0042b9e0* node, TreeNode_s0042b9e0* pos, void* anchor, uint32_t left);
+}
+
+namespace mig_s0042b9e0 {
+struct Tree_s0042b9e0 {
+    uint32_t pad0;
+    uint32_t anchor[4];
+    uint32_t count;
+    TreeNode_s0042b9e0* AllocNode(const Key_s0042b9e0* k);                // 0x0042E290
+    TreeIter_s0042b9e0* InsertNode(TreeIter_s0042b9e0* out, TreeNode_s0042b9e0* pos, const Key_s0042b9e0* key, bool forceLeft);
+};
+}
+
+namespace mig_s0042b9e0 {
+// @ 0x0042c1c0
+TreeIter_s0042b9e0* Tree_s0042b9e0::InsertNode(TreeIter_s0042b9e0* out, TreeNode_s0042b9e0* pos, const Key_s0042b9e0* key, bool forceLeft) {
+    // The single-letter names are load-bearing: /Od hands out frame slots by name, and
+    // a = new node, c = insert-left flag, b = a dead slot in the original.
+    TreeNode_s0042b9e0* a;
+    uint32_t c;
+    uint32_t b;
+    if (forceLeft || pos == (TreeNode_s0042b9e0*)&anchor[0] || KeyLess_s0042b9e0(key, &pos->key))
+        c = 0;
+    else
+        c = 1;
+    a = AllocNode(key);
+    RbLink_s0042b9e0(a, pos, &anchor[0], c);
+    ++count;
+    out->Set(a);
+    return out;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s00426430 {
+// ---------------------------------------------------------------------------------------------
+// Vector of 8-byte elements
+// ---------------------------------------------------------------------------------------------
+struct Elem8 { uint32_t a, b; };
+}
+
+namespace mig_s00426430 {
+inline Elem8* CopyImpl(const Elem8* first, const Elem8* last, Elem8* dest)
+{
+    for (; first != last; ++dest, ++first)
+        *dest = *first;
+    return dest;
+}
+}
+
+namespace mig_s0042c2a0 {
+void __cdecl EASTL_Free(void* p);
+}
+
+namespace mig_s0042c2a0 {
+struct DwordVector {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t mAllocator;
+    uint32_t* mpFixedBuffer;
+
+    uint32_t* DoAllocateAndCopy(unsigned int n, const uint32_t* first, const uint32_t* last);   // 0x0042E5B0
+    static uint32_t* __cdecl UninitializedCopy(const uint32_t* first, const uint32_t* last, uint32_t* dest);   // 0x00511F70
+
+    static uint32_t* CopyImpl(const uint32_t* first, const uint32_t* last, uint32_t* dest, bool, bool, bool)
+    {
+        return (uint32_t*)memcpy(dest, first, (const char*)last - (const char*)first) + (last - first);
+    }
+    static uint32_t* DoCopy(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+    {
+        bool b2 = false, b0 = false, b1 = true;
+        return CopyImpl(first, last, dest, b0, b1, b2);
+    }
+    static void Destruct(uint32_t* first, uint32_t* last) { for (; first < last; ++first) {} }
+    static void Dealloc(void* p) { EASTL_Free(p); }
+    void DoFree(uint32_t* p, unsigned int n)
+    {
+        if (p && p != mpFixedBuffer) {
+            void* q = p;
+            Dealloc(q);
+        }
+    }
+
+    void assign(const uint32_t* first, const uint32_t* last, int);
+};
+}
+
+namespace mig_s0042f160 {
+uint32_t* UninitializedCopy(uint32_t* first, uint32_t* last, uint32_t* dest);
+}
+
+namespace mig_s0042c2a0 {
+// @ 0x0042c750
+void DwordVector::assign(const uint32_t* first, const uint32_t* last, int)
+{
+    const unsigned int n = (unsigned int)(last - first);
+    if (n > (unsigned int)(mpCapacity - mpBegin)) {
+        uint32_t* newBegin = DoAllocateAndCopy(n, first, last);
+        ScratchSlots<14>();
+        Destruct(mpBegin, mpEnd);
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = newBegin;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned int)(mpEnd - mpBegin)) {
+        uint32_t* newEnd = DoCopy(first, last, mpBegin);
+        Destruct(newEnd, mpEnd);
+        mpEnd = newEnd;
+    } else {
+        const uint32_t* mid = first + (mpEnd - mpBegin);
+        DoCopy(first, mid, mpBegin);
+        mpEnd = UninitializedCopy(mid, last, mpEnd);
+        ScratchSlots<17>();
+    }
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s00426430 {
+inline Elem8* CopyRange(const Elem8* first, const Elem8* last, Elem8* dest)
+{
+    TagB tb; TagA ta; TagA tc;
+    return CopyImpl(first, last, dest);
+}
+}
+
+namespace mig_s0042c2a0 {
+struct ThreadedObject_s0042c2a0 { void Release(); };
+}
+
+namespace mig_s0042c2a0 {
+typedef ThreadedObject_s0042c2a0* ObjPtr;
+}
+
+namespace mig_s0042c2a0 {
+struct ObjPtrVector {
+    ObjPtr* mpBegin;
+    ObjPtr* mpEnd;
+    ObjPtr* mpCapacity;
+    uint32_t mAllocator;
+    ObjPtr* mpFixedBuffer;
+
+    ObjPtr* DoAllocateAndCopy(unsigned int n, const ObjPtr* first, const ObjPtr* last);   // 0x00423EF0
+    static ObjPtr* __cdecl UninitializedCopy(const ObjPtr* first, const ObjPtr* last, ObjPtr* dest);   // 0x00423F50
+    static ObjPtr* __cdecl CopyRange(const ObjPtr* first, const ObjPtr* last, ObjPtr* dest);   // 0x0042D4A0
+
+    template <int kDead>
+    static ObjPtr* DoCopy(const ObjPtr* first, const ObjPtr* last, ObjPtr* dest)
+    {
+        bool b2 = false, b0 = false;
+        ScratchSlots<kDead>();
+        return CopyRange(first, last, dest);
+    }
+    static void Destruct(ObjPtr* first, ObjPtr* last)
+    {
+        for (; first < last; ++first) {
+            if (*first)
+                (*first)->Release();
+            if (OwnsStorage() & 1)
+                Dealloc(first);
+        }
+    }
+    static void Dealloc(void* p) { EASTL_Free(p); }
+    static bool OwnsStorage() { return false; }
+    void DoFree(ObjPtr* p, unsigned int n)
+    {
+        if (p && p != mpFixedBuffer) {
+            void* q = p;
+            Dealloc(q);
+        }
+    }
+
+    void assign(const ObjPtr* first, const ObjPtr* last, int);
+};
+}
+
+namespace mig_s0042c2a0 {
+// @ 0x0042c950
+void ObjPtrVector::assign(const ObjPtr* first, const ObjPtr* last, int)
+{
+    const unsigned int n = (unsigned int)(last - first);
+    if (n > (unsigned int)(mpCapacity - mpBegin)) {
+        ObjPtr* newBegin = DoAllocateAndCopy(n, first, last);
+        ScratchSlots<13>();
+        Destruct(mpBegin, mpEnd);
+        DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+        mpBegin = newBegin;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned int)(mpEnd - mpBegin)) {
+        ObjPtr* newEnd = DoCopy<4>(first, last, mpBegin);
+        ScratchSlots<3>();
+        Destruct(newEnd, mpEnd);
+        mpEnd = newEnd;
+    } else {
+        const ObjPtr* mid = first + (mpEnd - mpBegin);
+        DoCopy<7>(first, mid, mpBegin);
+        mpEnd = UninitializedCopy(mid, last, mpEnd);
+        ScratchSlots<13>();
+    }
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042c2a0 {
+struct PropertyRecord_s0042c2a0 {
+    uint32_t mID;
+    uint32_t mValue;
+    uint16_t mType;
+    uint16_t mFlags;
+    void* mpObject;
+    PropertyRecord_s0042c2a0(const PropertyRecord_s0042c2a0& other);   // 0x00401B80
+};
+}
+
+namespace mig_s0042c2a0 {
+struct FixedVectorA_s0042c2a0 {
+    uint32_t mData[12];
+    FixedVectorA_s0042c2a0(const FixedVectorA_s0042c2a0& other);   // 0x0042CCB0
+};
+}
+
+namespace mig_s0042c2a0 {
+struct FixedVectorB_s0042c2a0 {
+    uint32_t mData[12];
+    FixedVectorB_s0042c2a0(const FixedVectorB_s0042c2a0& other);   // 0x0042CF80
+};
+}
+
+namespace mig_s0042c2a0 {
+struct PropertyEntry_s0042c2a0 {
+    PropertyRecord_s0042c2a0 mRecord;
+    uint32_t mField10;
+    FixedVectorA_s0042c2a0 mValuesA;
+    FixedVectorB_s0042c2a0 mValuesB;
+
+    PropertyEntry_s0042c2a0(const PropertyEntry_s0042c2a0& other);
+};
+}
+
+namespace mig_s0042c2a0 {
+// @ 0x0042cba0
+PropertyEntry_s0042c2a0::PropertyEntry_s0042c2a0(const PropertyEntry_s0042c2a0& other)
+    : mRecord(other.mRecord), mField10(other.mField10), mValuesA(other.mValuesA), mValuesB(other.mValuesB)
+{
+    uint32_t dead[13];
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042cbf0 {
+struct Matrix34 {
+    struct Row {
+        float x, y, z, w;
+        Row& operator=(const Row& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+    };
+    Row a, b, c;
+    Matrix34& operator=(const Matrix34& o);
+};
+}
+
+namespace mig_s0042cbf0 {
+// @ 0x0042cbf0
+Matrix34& Matrix34::operator=(const Matrix34& o) {
+    a.x = o.a.x; a.y = o.a.y; a.z = o.a.z; a.w = o.a.w;
+    b = o.b;
+    c = o.c;
+    return *this;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042cbf0 {
+typedef unsigned int size_t;
+}
+
+namespace mig_s0042cbf0 {
+struct fwd_tag {};
+}
+
+namespace mig_s0042cbf0 {
+struct bi_tag_s0042ccb0 : fwd_tag {};
+}
+
+namespace mig_s0042cbf0 {
+struct ra_tag_s0042ccb0 : bi_tag_s0042ccb0 {};
+}
+
+namespace mig_s0042cbf0 {
+inline void dealloc_wrap(void* p) { EASTL_allocator_deallocate(p); }
+}
+
+namespace mig_s0042cbf0 {
+struct FixedAlloc {
+    int mName;
+    void* mpPool;
+    inline FixedAlloc(void* buf) { mpPool = buf; }
+    inline FixedAlloc(const FixedAlloc& o) { mpPool = o.mpPool; }
+    inline void deallocate(void* p) { void* q = p; dealloc_wrap(q); }
+};
+}
+
+namespace mig_s0042cbf0 {
+template<class T>
+struct VectorBase {
+    T *mpBegin, *mpEnd, *mpCapacity;
+    FixedAlloc mAlloc;
+    inline VectorBase(const FixedAlloc& a) : mpBegin(0), mpEnd(0), mpCapacity(0), mAlloc(a) {}
+};
+}
+
+namespace mig_s0042cbf0 {
+struct IdHandle { uint32_t v; };
+}
+
+namespace mig_s0042cbf0 {
+struct IdRange { const IdHandle* first; const IdHandle* last; };
+}
+
+namespace mig_s0042cbf0 {
+struct FixedIdVector6 : VectorBase<IdHandle> {
+    int mPad;
+    IdHandle mBuffer[6];
+
+    FixedIdVector6(const IdRange& r);
+    inline void AssignRange(const IdRange& r) {
+        const IdHandle* lst = r.last; const IdHandle* fst = r.first;
+        ra_tag_s0042ccb0 c;
+        DoAssign(fst, lst, bi_tag_s0042ccb0(c));
+    }
+    IdHandle* DoAllocateAndCopy(size_t n, const IdHandle* f, const IdHandle* l);   // 0x0042e350
+    inline void DoFree(IdHandle* p, size_t n) { if (p && p != mAlloc.mpPool) mAlloc.deallocate(p); }
+    inline void DestructRange(IdHandle* f, IdHandle* l) { for (; f < l; ++f) {} }
+    void DoAssign(const IdHandle* first, const IdHandle* last, fwd_tag);
+};
+}
+
+namespace mig_s0042cbf0 {
+// @ 0x0042ccb0
+FixedIdVector6::FixedIdVector6(const IdRange& r) : VectorBase<IdHandle>(FixedAlloc(mBuffer)) {
+    mpEnd = mBuffer; mpBegin = mpEnd; mpCapacity = mpBegin + 6;
+    AssignRange(r);
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042cbf0 {
+inline void padfn11() { uint32_t pad[11]; }
+}
+
+namespace mig_s0042cbf0 {
+inline IdHandle* id_copy_impl(const IdHandle* first, const IdHandle* last, IdHandle* result) {
+    for (; first != last; ++result, ++first) *result = *first;
+    return result;
+}
+}
+
+namespace mig_s0042cbf0 {
+inline IdHandle* id_copy(const IdHandle* first, const IdHandle* last, IdHandle* result) {
+    bool x, y, z; x = false; y = false; z = false;
+    return id_copy_impl(first, last, result);
+}
+}
+
+namespace mig_s0042cbf0 {
+extern IdHandle* __cdecl id_uninitialized_copy(const IdHandle* f, const IdHandle* l, IdHandle* d);
+}
+
+namespace mig_s0042cbf0 {
+// @ 0x0042cd50
+void FixedIdVector6::DoAssign(const IdHandle* first, const IdHandle* last, fwd_tag) {
+    const size_t n = (size_t)(last - first);
+    if (n > size_t(mpCapacity - mpBegin)) {
+        IdHandle* const pNew = DoAllocateAndCopy(n, first, last);
+        DestructRange(mpBegin, mpEnd);
+        DoFree(mpBegin, size_t(mpCapacity - mpBegin));
+        mpBegin = pNew; mpEnd = mpBegin + n; mpCapacity = mpEnd;
+    } else if (n <= size_t(mpEnd - mpBegin)) {
+        IdHandle* const pEnd = id_copy(first, last, mpBegin);
+        DestructRange(pEnd, mpEnd);
+        mpEnd = pEnd;
+    } else {
+        const IdHandle* const pMid = first + (mpEnd - mpBegin);
+        IdHandle gap[10];
+        id_copy(first, pMid, mpBegin);
+        mpEnd = id_uninitialized_copy(pMid, last, mpEnd);
+        padfn11();
+    }
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042cbf0 {
+struct IRefCounted {
+    virtual void AddRef();
+    virtual void Release();
+};
+}
+
+namespace mig_s0042cbf0 {
+struct SmartPtr {
+    IRefCounted* mp;
+    ~SmartPtr() { if (mp) mp->Release(); }
+};
+}
+
+namespace mig_s0042cbf0 {
+struct HandleEntry {
+    uint32_t id0, id1;
+    uint16_t w0, w1;
+    SmartPtr ref;
+    HandleEntry& operator=(const HandleEntry& o);    // 0x00424f70
+};
+}
+
+namespace mig_s0042cbf0 {
+struct EntryRange { const HandleEntry* first; const HandleEntry* last; };
+}
+
+namespace mig_s0042cbf0 {
+struct FixedEntryVector3 : VectorBase<HandleEntry> {
+    int mPad;
+    uint32_t mBuffer[12];
+
+    FixedEntryVector3(const EntryRange& r);
+    inline void AssignRange(const EntryRange& r) {
+        const HandleEntry* lst = r.last; const HandleEntry* fst = r.first;
+        ra_tag_s0042ccb0 c;
+        DoAssign(fst, lst, bi_tag_s0042ccb0(c));
+    }
+    HandleEntry* DoAllocateAndCopy(size_t n, const HandleEntry* f, const HandleEntry* l);   // 0x0042e3b0
+    inline void DoFree(HandleEntry* p, size_t n) { if (p && p != mAlloc.mpPool) mAlloc.deallocate(p); }
+    inline void DestructRange(HandleEntry* f, HandleEntry* l) { for (; f < l; ++f) f->~HandleEntry(); }
+    void DoAssign(const HandleEntry* first, const HandleEntry* last, fwd_tag);
+};
+}
+
+namespace mig_s0042cbf0 {
+// @ 0x0042cf80
+FixedEntryVector3::FixedEntryVector3(const EntryRange& r) : VectorBase<HandleEntry>(FixedAlloc(mBuffer)) {
+    mpEnd = (HandleEntry*)mBuffer; mpBegin = mpEnd; mpCapacity = mpBegin + 3;
+    AssignRange(r);
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042cbf0 {
+inline void padfn3() { uint32_t pad[3]; }
+}
+
+namespace mig_s0042cbf0 {
+inline void padfn13() { uint32_t pad[13]; }
+}
+
+namespace mig_s0042cbf0 {
+inline HandleEntry* entry_copy_impl(const HandleEntry* first, const HandleEntry* last, HandleEntry* result) {
+    for (; first != last; ++result, ++first) *result = *first;
+    return result;
+}
+}
+
+namespace mig_s0042cbf0 {
+inline HandleEntry* entry_copy(const HandleEntry* first, const HandleEntry* last, HandleEntry* result) {
+    bool x, y, z; x = false; y = false; z = false;
+    return entry_copy_impl(first, last, result);
+}
+}
+
+namespace mig_s0042cbf0 {
+inline HandleEntry* entry_copy_mid(const HandleEntry* first, const HandleEntry* last, HandleEntry* result) {
+    bool x, y, z; x = false; y = false; z = false;
+    padfn3();
+    return entry_copy_impl(first, last, result);
+}
+}
+
+namespace mig_s0042cbf0 {
+extern HandleEntry* __cdecl entry_uninitialized_copy(const HandleEntry* f, const HandleEntry* l, HandleEntry* d);
+}
+
+namespace mig_s0042cbf0 {
+// @ 0x0042d020
+void FixedEntryVector3::DoAssign(const HandleEntry* first, const HandleEntry* last, fwd_tag) {
+    const size_t n = (size_t)(last - first);
+    if (n > size_t(mpCapacity - mpBegin)) {
+        HandleEntry* const pNew = DoAllocateAndCopy(n, first, last);
+        DestructRange(mpBegin, mpEnd);
+        DoFree(mpBegin, size_t(mpCapacity - mpBegin));
+        mpBegin = pNew; mpEnd = mpBegin + n; mpCapacity = mpEnd;
+    } else if (n <= size_t(mpEnd - mpBegin)) {
+        HandleEntry* const pEnd = entry_copy(first, last, mpBegin);
+        DestructRange(pEnd, mpEnd);
+        mpEnd = pEnd;
+    } else {
+        const HandleEntry* const pMid = first + (mpEnd - mpBegin);
+        uint32_t gap[10];
+        entry_copy_mid(first, pMid, mpBegin);
+        mpEnd = entry_uninitialized_copy(pMid, last, mpEnd);
+        padfn13();
+    }
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+struct RefObj {
+    virtual void AddRef();
+    int refCount;
+};
+
+namespace mig_s0042cbf0 {
+struct tagq {};
+}
+
+namespace mig_s0042cbf0 {
+inline void padfn5() { uint32_t pad[5]; }
+}
+
+namespace mig_s0042cbf0 {
+struct RefObj {
+    int vtbl;
+    int refCount;
+    void Release();     // Resource::ThreadedObject::Release, 0x00404f90
+    inline void AddRef() { int pad[3]; _InterlockedIncrement((long*)&refCount); }
+};
+}
+
+namespace mig_s0042cbf0 {
+struct IntrusivePtr_s0042cbf0 {
+    RefObj* mp;
+    inline IntrusivePtr_s0042cbf0& operator=(const IntrusivePtr_s0042cbf0& x) { return Assign(x.mp); }
+    inline IntrusivePtr_s0042cbf0& Assign(RefObj* p) {
+        if (p != mp) {
+            RefObj* const pTemp = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+}
+
+namespace mig_s0042cbf0 {
+struct PtrIter { const IntrusivePtr_s0042cbf0* p; inline PtrIter(const IntrusivePtr_s0042cbf0* q) : p(q) {} };
+}
+
+namespace mig_s0042cbf0 {
+struct IntrusivePtrCopyTrait : tagq {};
+}
+
+namespace mig_s0042cbf0 {
+extern IntrusivePtr_s0042cbf0** __cdecl UninitCopyIntrusivePtrs(IntrusivePtr_s0042cbf0** out, PtrIter f, PtrIter l, PtrIter d, tagq);
+}
+
+// Declarations the functions below use (from _at_0042cbf0.cpp).
+struct WString_s0042_dee0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    void reserve(unsigned int);  // 0x0042e610
+};
+
+typedef unsigned int size_t;
+
+typedef unsigned short char16;
+
+struct WString {
+    char16 *mpBegin, *mpEnd, *mpCapacity;
+    WString& append(size_t n, char16 c);
+    static inline size_t GetNewCapacity(size_t cap) { return (cap > 8) ? (cap * 2) : 8; }
+};
+
+template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
+
+// @ 0x0042d2e0
+WString& WString::append(size_t n, char16 c) {
+    struct AppendFill {
+        static __forceinline void Run(char16* dest, const size_t& n, char16 c) {
+            char16* pEnd = dest;
+            char16* const p = dest + n;
+            while (pEnd < p) {
+                *pEnd = c;
+                ++pEnd;
+            }
+        }
+
+        static __forceinline void RunN(char16* dest, size_t n, char16 c) {
+            Run(dest, n, c);
+        }
+    };
+
+    const size_t nSize = size_t(mpEnd - mpBegin);
+    const size_t nCap = size_t(mpCapacity - mpBegin) - 1;
+    if (nSize + n > nCap) {
+        const size_t nNeed = nSize + n;
+        ((::WString_s0042_dee0*)this)->reserve(Max(GetNewCapacity(nCap), nNeed));
+    }
+    if (n > 0) {
+        AppendFill::RunN(mpEnd + 1, n - 1, c);
+        *mpEnd = c;
+        mpEnd += n;
+        *mpEnd = 0;
+    }
+    return *this;
+}
+
+namespace mig_s0042cbf0 {
+// @ 0x0042d520
+IntrusivePtr_s0042cbf0* UninitializedCopyIntrusivePtrs(const IntrusivePtr_s0042cbf0* f, const IntrusivePtr_s0042cbf0* l, IntrusivePtr_s0042cbf0* d) {
+    IntrusivePtr_s0042cbf0* r;
+    IntrusivePtrCopyTrait t;
+    padfn5();
+    UninitCopyIntrusivePtrs(&r, PtrIter(f), PtrIter(l), PtrIter(d), t);
+    return r;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042d560 {
+struct VObj_s0042d560 { virtual void Reserved(); virtual void Release(); };
+}
+
+namespace mig_s0042d560 {
+struct VRcPtr_s0042d560 {
+    VObj_s0042d560* p;
+    ~VRcPtr_s0042d560() { if (p) p->Release(); }
+};
+}
+
+namespace mig_s0042d560 {
+struct RcNode_s0042d560 {
+    uint32_t key0, key1;
+    VRcPtr_s0042d560 value;
+    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+};
+}
+
+namespace mig_s0042d560 {
+struct NodeOwner_s0042d560 {
+    uint32_t pad;
+    void FreeNode(RcNode_s0042d560* n);
+};
+}
+
+namespace mig_s0042d560 {
+inline void DeallocNode(void* q) { void* p = q; EASTL_allocator_deallocate(p); }
+}
+
+namespace mig_s0042d560 {
+// @ 0x0042d560
+void NodeOwner_s0042d560::FreeNode(RcNode_s0042d560* n)
+{
+    n->~RcNode_s0042d560();
+    DeallocNode(n);
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042d560 {
+struct Item30_s0042d560 {
+    uint32_t data[12];
+    ~Item30_s0042d560();   // 0x00401F20
+    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+};
+}
+
+namespace mig_s0042d560 {
+struct Iter30_s0042d560 {
+    Item30_s0042d560*  cur;
+    Item30_s0042d560*  begin;
+    Item30_s0042d560*  end;
+    Item30_s0042d560** sub;
+    void SetSubarray(Item30_s0042d560** p);
+    Iter30_s0042d560& Advance(int n);
+};
+}
+
+namespace mig_s0042d560 {
+// @ 0x0042d5c0
+Iter30_s0042d560& Iter30_s0042d560::Advance(int n)
+{
+    unsigned offset = (cur - begin) + n;
+    if (offset < 4) {
+        cur += n;
+    } else {
+        int d = (int)(offset + 0x1000000) / 4 - 0x400000;
+        SetSubarray(sub + d);
+        cur = begin + (offset - d * 4);
+    }
+    return *this;
+}
+}
+
+namespace mig_s0042d560 {
+// @ 0x0042d650
+void Iter30_s0042d560::SetSubarray(Item30_s0042d560** p)
+{
+    sub = p;
+    begin = *p;
+    end = begin + 4;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042d560 {
+template <int N> inline void PadN() { uint32_t s[N]; }
+}
+
+namespace mig_s0042d560 {
+struct DequeIter_s0042d560 {
+    uint32_t a, b, c, d;
+    DequeIter_s0042d560(const DequeIter_s0042d560& o);   // 0x00420050
+};
+}
+
+namespace mig_s0042d560 {
+struct Tag_s0042d560 { char c; Tag_s0042d560() : c(0) {} };
+}
+
+namespace mig_s0042d560 {
+void* __cdecl DequeCopyImpl3(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, DequeIter_s0042d560 c);
+}
+
+namespace mig_s0042d560 {
+// @ 0x0042d690
+void* DequeCopyThunk3(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, DequeIter_s0042d560 c)
+{
+    Tag_s0042d560 t1;
+    Tag_s0042d560 t2;
+    PadN<21>();
+    DequeCopyImpl3(out, a, b, c);
+    return out;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042d560 {
+void  __cdecl DequeCopyImpl2(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, DequeIter_s0042d560 c);
+}
+
+namespace mig_s0042d560 {
+// @ 0x0042d6e0
+void* DequeCopyThunk2(void* out, DequeIter_s0042d560 a, DequeIter_s0042d560 b, DequeIter_s0042d560 c)
+{
+    Tag_s0042d560 t1;
+    Tag_s0042d560 t2;
+    PadN<21>();
+    DequeCopyImpl2(out, a, b, c);
+    return out;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042d560 {
+struct Deque30_s0042d560 {
+    Item30_s0042d560** ptrArray;
+    uint32_t ptrArraySize;
+    Iter30_s0042d560 itBegin;
+    Iter30_s0042d560 itEnd;
+    uint32_t allocator;
+
+    void     FreeSubarray(Item30_s0042d560* p);                 // 0x00569260
+    void     DoPopBack();
+    Item30_s0042d560*  AllocateSubarray();
+    Item30_s0042d560** AllocatePtrArray(unsigned n);            // 0x0056A240
+    void     FreePtrArray(Item30_s0042d560** p, unsigned n);    // 0x00502EB0
+    void     DoReallocPtrArray(unsigned nAdditional, int side);
+};
+}
+
+namespace mig_s0042d560 {
+// @ 0x0042d730
+void Deque30_s0042d560::DoPopBack()
+{
+    FreeSubarray(itEnd.begin);
+    itEnd.SetSubarray(itEnd.sub - 1);
+    itEnd.cur = itEnd.end - 1;
+    Item30_s0042d560* p = itEnd.cur;
+    p->~Item30_s0042d560();
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s00425240 {
+extern void* AllocateRaw(void* alloc, unsigned size, unsigned align, unsigned offset);
+}
+
+namespace mig_s0042d560 {
+void* __cdecl AllocateRaw(void* alloc, unsigned size, unsigned align, unsigned offset);
+}
+
+namespace mig_s0042d560 {
+// @ 0x0042d7a0
+Item30_s0042d560* Deque30_s0042d560::AllocateSubarray()
+{
+    return (Item30_s0042d560*)AllocateRaw(&allocator, 0xc0, 4, 0);
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042d560 {
+inline const unsigned& MaxU(const unsigned& a, const unsigned& b) { return (a < b) ? b : a; }
+}
+
+namespace mig_s0042d560 {
+// @ 0x0042d7d0
+void Deque30_s0042d560::DoReallocPtrArray(unsigned nAdditionalCapacity, int allocationSide)
+{
+    int nSubarrays = (itEnd.sub - itBegin.sub) + 1;
+    unsigned nNeed = nSubarrays + nAdditionalCapacity;
+    Item30_s0042d560** pPtrArrayBegin;
+    if (ptrArraySize <= nNeed * 2) {
+        unsigned nNewPtrArraySize = ptrArraySize + 2 + MaxU(ptrArraySize, nAdditionalCapacity);
+        Item30_s0042d560** pNewPtrArray = AllocatePtrArray(nNewPtrArraySize);
+        pPtrArrayBegin = pNewPtrArray + (itBegin.sub - ptrArray) + (allocationSide == 0 ? nAdditionalCapacity : 0);
+        if (ptrArray)
+            memcpy(pPtrArrayBegin, itBegin.sub, (char*)(itEnd.sub + 1) - (char*)itBegin.sub);
+        FreePtrArray(ptrArray, ptrArraySize);
+        ptrArray = pNewPtrArray;
+        ptrArraySize = nNewPtrArraySize;
+    } else {
+        pPtrArrayBegin = ptrArray + ((ptrArraySize - nNeed) >> 1) + (allocationSide == 0 ? nAdditionalCapacity : 0);
+        if (pPtrArrayBegin < itBegin.sub)
+            memcpy(pPtrArrayBegin, itBegin.sub, (char*)(itEnd.sub + 1) - (char*)itBegin.sub);
+        else
+            memmove(pPtrArrayBegin + nSubarrays - ((itEnd.sub + 1) - itBegin.sub), itBegin.sub,
+                    (char*)(itEnd.sub + 1) - (char*)itBegin.sub);
+    }
+    itBegin.SetSubarray(pPtrArrayBegin);
+    itEnd.SetSubarray(pPtrArrayBegin + nSubarrays - 1);
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042d560 {
+RcEntry_s0042d990* __cdecl UninitCopyEntries(RcEntry_s0042d990* first, RcEntry_s0042d990* last, RcEntry_s0042d990* dest);
+}
+
+namespace mig_s0042d560 {
+struct RcVector_s0042d990 {
+    RcEntry_s0042d990* begin;
+    RcEntry_s0042d990* end;
+    RcEntry_s0042d990* cap;
+    RcVector_s0042d990& operator=(const RcVector_s0042d990& x);
+    RcEntry_s0042d990* AllocateAndCopy(unsigned n, RcEntry_s0042d990* first, RcEntry_s0042d990* last);   // 0x0042EBA0
+};
+}
+
+namespace mig_s0042d560 {
+inline RcEntry_s0042d990* CopyEntries(RcEntry_s0042d990* first, RcEntry_s0042d990* last, RcEntry_s0042d990* dest)
+{
+    Tag_s0042d560 a, w, t3;
+    uint32_t pad[6];
+    RcEntry_s0042d990* out = dest;
+    RcEntry_s0042d990* src = first;
+    for (; src != last; ++out, ++src) *out = *src;
+    return out;
+}
+}
+
+namespace mig_s0042d560 {
+inline void DestroyEntries(RcEntry_s0042d990* first, RcEntry_s0042d990* last)
+{
+    for (; first < last; ++first) first->~RcEntry_s0042d990();
+}
+}
+
+namespace mig_s0042d560 {
+inline void FreeEntries(RcEntry_s0042d990* p, unsigned n)
+{
+    if (p) { RcEntry_s0042d990* q = p; EASTL_allocator_deallocate(q); }
+}
+}
+
+namespace mig_s0042d560 {
+RcEntry_s0042d990* __cdecl UninitCopyEntries(RcEntry_s0042d990* first, RcEntry_s0042d990* last, RcEntry_s0042d990* dest);
+}
+
+namespace mig_s0042d560 {
+// @ 0x0042d990
+RcVector_s0042d990& RcVector_s0042d990::operator=(const RcVector_s0042d990& x)
+{
+    if (&x != this) {
+        unsigned n = x.end - x.begin;
+        if (n > (unsigned)(cap - begin)) {
+            RcEntry_s0042d990* newBuf = AllocateAndCopy(n, x.begin, x.end);
+            PadN<12>();
+            DestroyEntries(begin, end);
+            FreeEntries(begin, cap - begin);
+            begin = newBuf;
+            cap = begin + n;
+        } else if (n > (unsigned)(end - begin)) {
+            CopyEntries(x.begin, x.begin + (end - begin), begin);
+            UninitCopyEntries(x.begin + (end - begin), x.end, end);
+            PadN<12>();
+        } else {
+            RcEntry_s0042d990* mid = CopyEntries(x.begin, x.end, begin);
+            PadN<3>();
+            DestroyEntries(mid, end);
+        }
+        end = begin + n;
+    }
+    return *this;
+}
+}
+
+namespace mig_s0042d560 {
+// @ 0x0042dcc0
+RcEntry_s0042d990* __cdecl UninitCopyEntries(RcEntry_s0042d990* first, RcEntry_s0042d990* last, RcEntry_s0042d990* dest)
+{
+    RcEntry_s0042d990* pRet;
+    UTag_s0042d990 copyTag;
+    UTag_s0042d990 u;
+    RcEntry_s0042d990* c2 = dest;
+    RcEntry_s0042d990* bb = last;
+    RcEntry_s0042d990* a2 = first;
+    UninitCopyImpl(&pRet, a2, bb, c2, copyTag);
+    PadN<6>();
+    return pRet;
+}
+}
+
 // @ 0x0042dd00
 KeyPair* LowerBound(KeyPair* first, KeyPair* last, const KeyPair& value)
 {
@@ -1558,6 +4207,72 @@ KeyPair* LowerBound(KeyPair* first, KeyPair* last, const KeyPair& value)
     return first;
 }
 
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042d560 {
+struct Elem12_s0042dd80 { uint32_t key, b, c; };
+}
+
+namespace mig_s0042d560 {
+struct Compare_s0042dd80 { char c; };
+}
+
+namespace mig_s0042d560 {
+void __cdecl MakeHeap(Elem12_s0042dd80* first, Elem12_s0042dd80* last, Compare_s0042dd80 c);
+}
+
+namespace mig_s0042d560 {
+void __cdecl AdjustHeap(Elem12_s0042dd80* first, int top, int size, int node, Elem12_s0042dd80 value, Compare_s0042dd80 c);
+}
+
+namespace mig_s0042d560 {
+inline bool Less12(const Elem12_s0042dd80& a, const Elem12_s0042dd80& b) { return a.key < b.key; }
+}
+
+namespace mig_s0042e860 {
+struct HeapRec_s0042e860 { uint32_t mKey, mA, mB; };
+}
+
+namespace mig_s0042e860 {
+struct HeapLessFn_s0042e860 { bool operator()(const HeapRec_s0042e860& a, const HeapRec_s0042e860& b) const { return a.mKey < b.mKey; } };
+}
+
+namespace mig_s0042e860 {
+void __cdecl AdjustHeap(HeapRec_s0042e860* first, int top, int len, int hole, HeapRec_s0042e860 value, HeapLessFn_s0042e860 cmp);
+}
+
+namespace mig_s0042e860 {
+void __cdecl MakeHeap(HeapRec_s0042e860* first, HeapRec_s0042e860* last, HeapLessFn_s0042e860 cmp);
+}
+
+namespace mig_s0042e860 {
+void __cdecl AdjustHeap(HeapRec_s0042e860* first, int top, int len, int hole, HeapRec_s0042e860 value, HeapLessFn_s0042e860 cmp);
+}
+
+namespace mig_s0042d560 {
+// @ 0x0042dd80
+void PartialSort(Elem12_s0042dd80* first, Elem12_s0042dd80* middle, Elem12_s0042dd80* last, Compare_s0042dd80 comp)
+{
+    MakeHeap(first, middle, comp);
+    for (Elem12_s0042dd80* i = middle; i < last; i += 1) {
+        if (Less12(*i, *first)) {
+            Elem12_s0042dd80 tmp = *i;
+            *i = *first;
+            AdjustHeap(first, 0, middle - first, 0, tmp, comp);
+        }
+    }
+    {
+        Elem12_s0042dd80 value;
+        Compare_s0042dd80 cmp = comp;
+        Elem12_s0042dd80* last2 = middle;
+        for (; (last2 - first) > 1; last2 -= 1) {
+            value = last2[-1];
+            last2[-1] = *first;
+            AdjustHeap(first, 0, (last2 - first) - 1, 0, value, cmp);
+        }
+    }
+}
+}
+
 // @ 0x0042dee0
 void* EASTL_Allocate(void* /*allocator*/, size_t n, size_t align, size_t offset)
 {
@@ -1569,6 +4284,146 @@ void* EASTL_Allocate(void* /*allocator*/, size_t n, size_t align, size_t offset)
     }
     q = EASTL_allocator_allocate_aligned(n, align, offset, "Editor", 0, 0, kEastlAllocatorFile, 0xe5);
     return q;
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042dee0 {
+struct Elem48_s0042dee0 { Elem48_s0042dee0(const Elem48_s0042dee0& o); uint32_t d[12]; };
+}
+
+namespace mig_s0042dee0 {
+template<int N> inline void padfn_s0042dee0() { uint32_t pad[N]; }
+}
+
+namespace mig_s0042dee0 {
+template<class T> struct It_s0042dee0 {
+    T* p;
+    It_s0042dee0(T* q) : p(q) {}
+    T& operator*() const { return *p; }
+    It_s0042dee0& operator++() { ++p; return *this; }
+};
+}
+
+namespace mig_s0042dee0 {
+template<class T> inline bool operator!=(It_s0042dee0<T> a, It_s0042dee0<T> b) { return a.p != b.p; }
+}
+
+namespace mig_s0042dee0 {
+template<class T, int N> __forceinline It_s0042dee0<T> uninitialized_copy_impl_s0042dee0(It_s0042dee0<T> first, It_s0042dee0<T> last, It_s0042dee0<T> dest)
+{
+    It_s0042dee0<T> cur(dest);
+    for (; first != last; ++first, ++cur)
+        ::new((void*)&*cur) T(*first);
+    padfn_s0042dee0<N>();
+    return cur;
+}
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042df50
+Elem48_s0042dee0* UninitializedCopy48(Elem48_s0042dee0* first, Elem48_s0042dee0* last, Elem48_s0042dee0* dest)
+{
+    const It_s0042dee0<Elem48_s0042dee0> i(uninitialized_copy_impl_s0042dee0<Elem48_s0042dee0, 4>(It_s0042dee0<Elem48_s0042dee0>(first), It_s0042dee0<Elem48_s0042dee0>(last), It_s0042dee0<Elem48_s0042dee0>(dest)));
+    Elem48_s0042dee0* unused;
+    return i.p;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042dee0 {
+inline Elem48_s0042dee0* uninitialized_copy_pass_s0042dee0(Elem48_s0042dee0* first, Elem48_s0042dee0* last, Elem48_s0042dee0* dest)
+{
+    padfn_s0042dee0<4>();
+    for (; first != last; ++first, ++dest)
+        ::new((void*)&*dest) Elem48_s0042dee0(*first);
+    return dest;
+}
+}
+
+namespace mig_s0042dee0 {
+inline void destroy_pass_s0042dee0(Elem48_s0042dee0* first, Elem48_s0042dee0* last, Elem48_s0042dee0* dest)
+{
+    for (; first != last; ++first, ++dest) {}
+}
+}
+
+namespace mig_s0042dee0 {
+inline void destroy_pass_tagged_s0042dee0(Elem48_s0042dee0* first, Elem48_s0042dee0* last, Elem48_s0042dee0* dest)
+{
+    const bool b2 = false;
+    destroy_pass_s0042dee0(first, last, dest);
+}
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042dff0
+Elem48_s0042dee0* UninitializedMove48(Elem48_s0042dee0* first, Elem48_s0042dee0* last, Elem48_s0042dee0* dest)
+{
+    Elem48_s0042dee0* dst;
+    const bool b = false;
+    dst = uninitialized_copy_pass_s0042dee0(first, last, dest);
+    destroy_pass_tagged_s0042dee0(first, last, dest);
+    return dst;
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042dee0 {
+struct Elem12_s0042dee0 { uint32_t a, b, c; };
+}
+
+namespace mig_s0042dee0 {
+void MergeRuns(Elem12_s0042dee0* first1, Elem12_s0042dee0* last1, Elem12_s0042dee0* first2, Elem12_s0042dee0* last2, Elem12_s0042dee0* out, bool flag);
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e090
+void MergeSortBuffer(Elem12_s0042dee0* first, Elem12_s0042dee0* last, Elem12_s0042dee0* buffer, bool flag)
+{
+    int count = (int)(last - first);
+    if (count > 1) {
+        int half = count / 2;
+        Elem12_s0042dee0* mid = first + half;
+        if (half > 1) {
+            int quarter = half / 2;
+            Elem12_s0042dee0* q = first + quarter;
+            MergeSortBuffer(first, q, buffer, flag);
+            MergeSortBuffer(q, mid, buffer + quarter, flag);
+            MergeRuns(first, q, q, mid, buffer, flag);
+        } else {
+            *buffer = *first;
+        }
+        if (count - half > 1) {
+            int threeq = (half + count) / 2;
+            Elem12_s0042dee0* q = first + threeq;
+            MergeSortBuffer(mid, q, buffer + half, flag);
+            MergeSortBuffer(q, last, buffer + threeq, flag);
+            MergeRuns(mid, q, q, last, buffer + half, flag);
+        } else {
+            buffer[half] = *mid;
+        }
+        MergeRuns(buffer, buffer + half, buffer + half, buffer + count, first, flag);
+    }
+}
+}
+
+// Declarations the functions below use (from _at_00420000.cpp).
+namespace mig_s0042dee0 {
+template<class T> inline T* fill_n_impl_s0042dee0(T* first, size_t n, const T& value)
+{
+    const T tmp = value;
+    for (; n-- > 0; ++first)
+        *first = tmp;
+    return first;
+}
+}
+
+namespace mig_s0042dee0 {
+// @ 0x0042e240
+uint32_t* FillN32(uint32_t* first, size_t n, const uint32_t* value)
+{
+    return fill_n_impl_s0042dee0(first, n, *value);
+}
 }
 
 // @ 0x0042e290
@@ -2715,6 +5570,17 @@ __declspec(noinline) void MeshRefVecOps::ResizeMeshRefVec(unsigned int newSize, 
     mEnd = (int*)((char*)mEnd + ((endPtr - targetEnd) * -4));
 }
 
+// Declarations the functions below use (from _at_007553b0.cpp).
+struct Target755240 {
+    int Do(int a); // 0x00755240
+};
+
+// @ 0x007553b0
+int __cdecl FUN_007553b0(int a, Target755240* t)
+{
+    return t->Do(a);
+}
+
 // @ 0x00755810
 char BuildAndRegisterGameModel(int a1, uint32_t id, uint32_t instance, void* refPtr, int elem7cSrc, int glyphSrc)
 {
@@ -2953,6 +5819,102 @@ void BuildModelSlot(int* self, uint32_t value)
     }
 }
 
+// Declarations the functions below use (from _at_00750000.cpp).
+void __stdcall FUN_0059c410(int, int);
+
+void  FUN_00755d20();
+
+struct Ext {
+  void   FUN_006df280(void*);                  // RefPtr::AssignRefPtr
+  void** FUN_00742f60(void const*);            // Map8::GetOrAdd
+  void*  FUN_011edcf0(int);                    // D3D9GetShaderData
+  void   FUN_00755570(unsigned int, int);      // V_755570::FUN_00755570
+  void   FUN_0041f320(void*);                  // Vec_Elem7c_operator_assign
+  void*  FUN_007552e0(void*);                  // GlyphVec::Assign
+  void   FUN_0041f7d0(void*);                  // Vec_Elem20_push_back
+  void   FUN_00424f70(void*);                  // Handle_Assign
+  int    FUN_00768530();                       // CB24::AddRef (refcount at +8)
+  int    FUN_0067da30();                       // CB24::Release
+  int    FUN_00763250();                       // Obj140::Release
+  void   FUN_0068f9b0(void*);                  // cJob::sub_68f9b0
+  void   FUN_0059c410(void*, void*);           // ReleaseAutoRefRange (ecx = &range)
+};
+
+struct cJobRef;
+
+struct cJobRef {
+  cJob* p;
+  cJobRef() : p(0) {}
+  cJobRef(cJobRef const& o) {
+    p = o.p;
+    if (p) p->AddRef();
+  }
+  ~cJobRef() { if (p) p->Release(); }
+  cJob** Out() {
+    if (p) {
+      cJob* o = p;
+      p = 0;
+      o->Release();
+    }
+    return &p;
+  }
+  cJobRef& operator=(const cJobRef& o) {
+    cJob* t = o.p;
+    if (t != p) {
+      if (t) t->AddRef();
+      cJob* old = p;
+      p = t;
+      if (old) old->Release();
+    }
+    return *this;
+  }
+};
+
+struct IJobManager {
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual void v3();
+  virtual bool CreateJob(void** out);   // +0x10
+  virtual void v5();
+  virtual void v6();
+  virtual void v7();
+  virtual void Lock();                  // +0x20
+  virtual void Unlock();                // +0x24
+};
+
+namespace SP {
+IJobManager* GetJobManager();
+}
+
+class X_7565a0 {
+ public:
+  virtual void a0();
+  virtual void a1();
+  virtual void a2(int);
+  char pad_0[0x6c - 4];
+  X_7565a0(int, int);
+  bool FUN_007564b0(cJobRef* out);
+};
+
+// @ 0x007564b0
+bool X_7565a0::FUN_007564b0(cJobRef* out)
+{
+  cJobRef job;
+  IJobManager* mgr = SP::GetJobManager();
+  if (!mgr->CreateJob((void**)job.Out())) {
+    return false;
+  }
+  cJob* j = job.p;
+  j->mpCallback = &FUN_00755d20;
+  j->mpCallbackData = this;
+  job.p->mThreadAffinity = 1;
+  ((Ext*)job.p)->FUN_0068f9b0(this);
+  out->p = job.p;
+  job.p = 0;
+  return true;
+}
+
 // @ 0x007565a0
 bool StartModelBakeTask(int a, int b, JobRef* outJob)
 {
@@ -2972,6 +5934,268 @@ bool StartModelBakeTask(int a, int b, JobRef* outJob)
 static PartHolder* SrcOf(void** h) { return (PartHolder*)*h; }
 static int IdI(int v) { return v; }
 static void* IdA(void** h) { return h; }
+
+// Declarations the functions below use (from _at_00750000.cpp).
+void  FUN_00755d30();
+
+struct CB24Base {
+  void* mpVtbl;      // +0x00
+  void* mpVtbl2;     // +0x04
+  int   mRefCount;   // +0x08
+  CB24Base();
+};
+
+struct CB24 : CB24Base {
+  void* m0c;         // +0x0c
+  int   m10;         // +0x10
+  int   m14;         // +0x14
+  void* m18;         // +0x18
+  int   m1c;         // +0x1c
+  int   m20;         // +0x20
+  CB24();
+  bool FUN_00756650(cJobRef* out, void* b, int c, void* d);
+};
+
+struct Job_00756650;
+
+struct JobManager_00756650 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual bool CreateJob(Job_00756650** job);   // +0x10
+    virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Lock();   // +0x20
+    virtual void Unlock();   // +0x24
+};
+
+struct Job_00756650 : cJob {
+    void SetOwner(void* owner);   // 0x0068f9b0
+    void SetCallback(void (*callback)(), void* data)
+    {
+        mpCallback = callback;
+        mpCallbackData = data;
+    }
+};
+
+struct JobRef_00756650 {
+    Job_00756650* mpObject;
+    JobRef_00756650() : mpObject(0) {}
+    JobRef_00756650(const JobRef_00756650& other) : mpObject(other.mpObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~JobRef_00756650()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    JobRef_00756650& operator=(const JobRef_00756650& other)
+    {
+        Job_00756650* const object = other.mpObject;
+        if (object != mpObject) {
+            Job_00756650* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    Job_00756650** AsPointer()
+    {
+        if (mpObject) {
+            Job_00756650* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
+    }
+    Job_00756650* operator->() const { return mpObject; }
+    operator Job_00756650*() const { return mpObject; }
+};
+
+struct JobKey_00756650 {
+    void* mInstance;
+    unsigned int mType;
+    int mGroup;
+    JobKey_00756650(void* instance, unsigned int type, int group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+
+// @ 0x00756650
+bool CB24::FUN_00756650(cJobRef* out, void* b, int c, void* d)
+{
+    (JobKey_00756650&)m0c = JobKey_00756650(b, 0xe6bce5, c);
+    m18 = d;
+    JobRef_00756650 job;
+    if (!((JobManager_00756650*)SP::GetJobManager())->CreateJob(job.AsPointer()))
+        return false;
+    job->SetCallback(&FUN_00755d30, this);
+    job->mThreadAffinity = 0x80000000u;
+    job->SetOwner(this);
+    job->Resume();
+    *(JobRef_00756650*)out = JobRef_00756650(job);
+    return true;
+}
+
+// Declarations the functions below use (from _at_00750000.cpp).
+bool  FUN_00753fb0(cJob& job, void* data);
+
+struct CModelRegion {
+  char pad_00[0x0c];
+  int  mField0c;          // +0x0c
+  char pad_10[0x04];
+  int  mSlotInt;          // +0x14  (array, stride 4)
+  char pad_18[0x0c];
+  float mSlotFloat;       // +0x24  (array, stride 4)
+  char pad_28[0x0c];
+  int  mSlotFlags;        // +0x34  (array, stride 4)
+  char pad_38[0x0c];
+  void* mSlotJob;         // +0x44  (array of IObject*, stride 4)
+  char pad_48[0x0c];
+  char mMeshCtx;          // +0x54
+  char pad_55[0x2f];      // -> +0x84
+  void** mpPtr84;         // +0x84
+  char pad_88[0x10];      // -> +0x98
+  int  mField98;          // +0x98
+  char pad_9c[0x14];      // -> +0xb0
+  char mFieldB0;          // +0xb0
+  char pad_b1[0x03];
+  void* mSlotHolder;      // +0xb4  (array of PartHolder*, stride 4)
+  char pad_b8[0x0c];      // -> +0xc4
+  char mFieldC4;          // +0xc4
+  char mFieldC5;          // +0xc5
+  char pad_c6[0x02];
+  char mVecC8;            // +0xc8
+  char pad_c9[0x13];      // -> +0xdc
+  char mGlyphDC;          // +0xdc
+  char pad_dd[0x03];      // -> +0xe0
+  char mGlyphE0;          // +0xe0
+  char pad_e1[0x13];      // -> +0xf4
+  char mVecF4;            // +0xf4
+  char pad_f5[0x0b];      // -> +0x100
+  void* mp100;            // +0x100
+  void* mField108;        // +0x108
+
+  bool FUN_00756a20(cJob* job);
+  bool FUN_00756b50(cJob* job);
+  bool FUN_00756c70(cJob* job);
+  bool FUN_00756d80(cJob* job);
+};
+
+// @ 0x00756a20
+bool CModelRegion::FUN_00756a20(cJob* job)
+{
+  SP::ResourceManager();
+  int iVar1 = *(int*)((char*)this + 0x44 + job->mSlot * 4);
+  if (iVar1 == 0) return false;
+  IJobManager* mgr = SP::GetJobManager();
+  mgr->Lock();
+  cJobRef newJob;
+  bool c = StartModelBakeTask(iVar1, *(int*)((char*)this + 0x108), (JobRef*)&newJob);
+  if (!c) {
+    mgr->Unlock();
+    return false;
+  }
+  newJob.p->Resume();
+  job->AddWeakDependency(newJob.p);
+  bool r = job->Continuation(&FUN_00753fb0, this);
+  mgr->Unlock();
+  return r;
+}
+
+// Declarations the functions below use (from _at_00750000.cpp).
+void  FUN_007387f0(void* p);
+
+void  FUN_007389c0(void* p, int a);
+
+void  FUN_00738900(void* p);
+
+struct AtomicCount_00756b50 {
+    volatile long mnValue;
+    long Increment() { return _InterlockedIncrement(&mnValue); }
+    long Decrement() { return _InterlockedDecrement(&mnValue); }
+    void Set(long value) { _InterlockedExchange(&mnValue, value); }
+};
+
+struct Mesh_00756b50 {
+    virtual ~Mesh_00756b50();
+    AtomicCount_00756b50 mnRefCount;   // +0x04
+    int mData[20];
+    Mesh_00756b50(const PartHolder* other);   // 0x0040f070
+    __forceinline void AddRef() { mnRefCount.Increment(); }
+    __forceinline void Release()
+    {
+        const long count = mnRefCount.Decrement();
+        if (count != 0)
+            return;
+        mnRefCount.Set(1);
+        delete this;
+    }
+    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
+    static void operator delete(void* memory, const char* name);
+    static void operator delete(void* memory);
+};
+
+struct MeshRef_00756b50 {
+    Mesh_00756b50* mpObject;
+    __forceinline MeshRef_00756b50& operator=(Mesh_00756b50* object)
+    {
+        Mesh_00756b50* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+
+struct MeshOptions_00756b50 {
+    unsigned int mbLockBorders : 1;
+    unsigned int mbFirst : 1;
+    unsigned int mbSecond : 1;
+    unsigned int mbThird : 1;
+    unsigned int mnUnused : 28;
+};
+
+struct Region_00756b50 {
+    int mData00[9];
+    float mfRatio[4];   // +0x24
+    MeshOptions_00756b50 mOptions[4];   // +0x34
+    int mData44[4];
+    int mContext[12];   // +0x54
+    const PartHolder** mpSource;   // +0x84
+    int mData88[11];
+    MeshRef_00756b50 mpMesh[4];   // +0xb4
+    const PartHolder* GetSource() const { return *mpSource; }
+};
+
+void DecimateMesh_00756b50(Mesh_00756b50* mesh, float ratio, bool lockBorders, int* context);
+
+// @ 0x00756b50
+bool CModelRegion::FUN_00756b50(cJob* job)
+{
+    Region_00756b50& region = (Region_00756b50&)*this;
+    const int slot = job->mSlot;
+    region.mpMesh[slot] = new ("Graphics") Mesh_00756b50(region.GetSource());
+    const MeshOptions_00756b50 options = region.mOptions[slot];
+    Mesh_00756b50* const mesh = region.mpMesh[slot].mpObject;
+    if (options.mbFirst)
+        FUN_007387f0(mesh);
+    else if (options.mbSecond)
+        FUN_007389c0(mesh, 1);
+    if (options.mbThird)
+        FUN_00738900(mesh);
+    DecimateMesh_00756b50(region.mpMesh[slot].mpObject, region.mfRatio[slot], region.mOptions[slot].mbLockBorders != 0, region.mContext);
+    return true;
+}
 
 // @ 0x00756c70
 bool ModelRegionBuilder::BuildKDTree(cJob* job)
@@ -3289,6 +6513,15 @@ struct Arena_00757d20 {
     int GetNumExportedObjects();   // 0x011e23a0
     void GetExportedObjectByIndex(int index, ExportedObject_00757d20* object);   // 0x011e28e0
 };
+
+// Declarations the functions below use (from _at_00750000.cpp).
+extern int g_vtbl_13ef094[];
+
+// @ 0x00757d10
+void __fastcall FUN_00757d10(int* self) {
+    self[1] = (int)g_vtbl_13ef094;
+}
+
 // @ 0x00757d20
 bool __cdecl HasAnimatedMeshExport(cArenaResource* res)
 {

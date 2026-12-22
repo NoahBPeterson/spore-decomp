@@ -14,3 +14,4 @@ slices/s00c86aa0/s00c86aa0.cpp  ?GetFreeCargoSlot@cSpaceInventory@@UAE_NAAPAVcSp
 slices/s00c86aa0/s00c86aa0.cpp  ?WriteItemList@@YA_NPAXPAURawPtrVec@@@Z  00c875f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00c86aa0/s00c86aa0.cpp  ?SetPropList@cSpaceInventoryItem@@QAEXPAVcPropertyList@@@Z  00c877f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00c86aa0/s00c86aa0.cpp  ?Duplicate@cSpaceInventoryItem@@UAEXPAPAV1@@Z  00c87880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00c86aa0/s00c86aa0.cpp  ?CreateItem@port_00c878d0@@YAXPAPAUItem@1@I@Z  00c878d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

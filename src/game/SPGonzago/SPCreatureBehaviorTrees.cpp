@@ -177,7 +177,9 @@ struct AnimHandle {
 };
 struct BehaviorStimuli {
     AnimHandle* Find(uint flags, uint a);                 // 0x00bc96a0 (ret 8)
+    AnimHandle* Play(uint flags, uint a);                 // 0x00bc96a0 (ret 8)
     void        ClearAll(uint flags, uint a);             // 0x00bc98f0 (ret 8)
+    void        ClearAll(unsigned __int64 flags);         // 0x00bc98f0 (ret 8)
     void        SetStimulus(uint flags, uint a, float f);// 0x00bc97f0 (ret 0x10)
     void        SetStimulus(uint flags, uint a, float f, int b); // 0x00bc97f0 (ret 0x10)
     void*       GetAny();                                 // 0x00d997e0 (ret)
@@ -205,6 +207,7 @@ struct BehaviorMgr {
     void        Activate(int a, int b, void* c, float f, void* d, void* e);        // 0x00bca810 (ret 0x18)
     int         FindSlot(int a, int b, int c, int d);                              // 0x00bca0c0 (ret 0x10)
     Creature*   At(int idx);                                                       // 0x00bc9b10 (ret; [ecx+0x14]+idx)
+    Creature*   At();                                                              // 0x00bc9b10 (0-arg overload)
     bool        IsEmpty();                                                         // 0x00bc9b50 (ret)
     char        pad0[0x1a4];
     int         mKey1a4;                                                           // +0x1a4
@@ -303,6 +306,7 @@ virtual void s3f();
     bool   IsLeader();                                    // 0x00c232d0 (citizen)
     bool   IsAnimFinished(void* h);                       // 0x00c12400 (ret 0x1c)
     uint   InterruptAnim(uint a, int b, int c);           // 0x00c12310
+    void   FUN_00c14750(bool v);                          // 0x00c14750
     int    FUN_00c0c1a0();                                // 0x00c0c1a0
     float  func4140(int a);                               // 0x00c04140 (ret 4)
 };
@@ -346,6 +350,7 @@ struct SocialValues {
     void  SetDrainDelay(bool v);                                  // 0x00d9b040
     void  StartFillRight(float rate, float d);                     // 0x00d9b090
     void  StartFillLeft(float rate, int d);                        // 0x00d9b0d0
+    void  StartFillLeft(float rate, float d);                      // 0x00d9b0d0
     void  Update(int a0, int a1, Creature* c0, Creature* c1);     // 0x00d9ba60 (thiscall, ret 0x10)
 };
 struct cCreatureDisplayStrategy {
@@ -553,6 +558,9 @@ public:
     void CallVoid(int nSlot) {
         ((void (*)(cDispatchObject*))mpTable->mpSlots[nSlot >> 2])(this);
     }
+
+    void CallVoid() { CallVoid(0xec); }         // +0xec
+    char CallChar() { return CallChar(0xf8); }  // +0xf8
 
     cMethodTable* mpTable;                      // 0x000
 };
@@ -1771,7 +1779,6 @@ struct ReactRunner {
     void FUN_00d9d100(Creature_s00da_1330* c, void* band);        // 0x00d9d100 (thiscall, ret 8)
 };
 float __cdecl RandomInRange(const float* range);       // 0x004df2d0
-void __cdecl FUN_00d9b480();                           // 0x00d9b480 (address used only)
 void* __cdecl FUN_00c8ea70(void* info);                // 0x00c8ea70
 extern "C" void __cdecl FUN_00e26de0(void* begin, void* end, void* fn) throw(...);   // 0x00e26de0
 struct SocialBand {
@@ -2231,6 +2238,40 @@ struct X : CommunityApproach {
 };
 // ---- items of slice s00d9fb20 end
 
+// ---- declarations moved with the functions from SPGonzago/_at_00d90000.cpp ----
+extern "C" extern char  kWildAnimalSocial[];   // 0x0147c198
+extern "C" extern char  kGiftInField[];        // 0x0147c1ac
+int    FUN_00d998d0(int handle, uint key);                // 0x00d998d0
+int    FUN_00d99500(void* p);                             // 0x00d99500
+void   FUN_00da6270(Creature* c, int state);              // 0x00da6270
+void* __stdcall FUN_00b3d2b0(int a, void* b);             // 0x00b3d2b0 (ret 8)
+void   FUN_00ac7de0(void* p);                             // 0x00ac7de0 (thiscall)
+void   GetAny_00d997e0(void* p);                          // 0x00d997e0
+void*  GetObjectFromId(void* pId);
+struct DrainTimerMemory {
+    uint32_t pad0[6];
+    unsigned __int64 mStimuliToClear;                     // +0x18
+};
+struct cFoundTarget {
+    void* mpObject;                             // 0x000
+    uint32_t mnField04;                         // 0x004
+    uint32_t mnField08;                         // 0x008
+    uint32_t mnField0c;                         // 0x00c
+    float mfField10;                            // 0x010
+    uint32_t mnField14;                         // 0x014
+};
+struct cBehaviorCallback {
+    void* mpTarget;                             // 0x000
+    void* mpOwner;                              // 0x004
+    void* mpHandler;                            // 0x008
+};
+class cBehaviorHandler {
+public:
+    virtual void Method00();                    // slot 0x00
+    virtual void Method04();                    // slot 0x04
+};
+// ---- end moved declarations ----
+
 // @ 0x00d9b010
 bool SocialValues::AnyActive()
 {
@@ -2251,6 +2292,14 @@ void SocialValues::StartFillRight(float rate, float d)
     float r = rate / mTotal;
     ((::cSPUISocialRainbow_s00e3_3270*)mpWidget)->StartFill(0, 1, 0.0f, 0.0f, r, 0xff7bcc76, (void*)(1));
     mHandle0 = *(int*)&d;
+}
+
+// @ 0x00d9b0d0
+void SocialValues::StartFillLeft(float rate, float d)
+{
+    float r = rate / mTotal;
+    ((cSPUISocialRainbow*)mpWidget)->StartFill(1, 1, 0.0f, 0.0f, r, 0xff7bcc76, 1);
+    mHandle1 = *(int*)&d;
 }
 
 // @ 0x00d9b110
@@ -2325,6 +2374,178 @@ void __stdcall FUN_00d9b230(Creature* self, char* list, uint param)
             }
         }
     }
+}
+
+// ---- moved from slice s00d9b2b0 ----
+// @ 0x00d9b2b0
+bool __cdecl FUN_00d9b2b0(const void* a, const void* b)
+{
+    float va = *(const float*)((const char*)a + 0x1c);
+    float vb = *(const float*)((const char*)b + 0x1c);
+    return va < vb;
+}
+
+// @ 0x00d9b2d0
+bool FUN_00d9b2d0(BehaviorMgr* mgr, int* pair)
+{
+    Creature* c0 = *(Creature**)pair;
+    int dummy;
+    if (c0->GetTribe() == (dummy = 0, mgr->At()->GetTribe()))
+        return pair[1] == mgr->mKey1a8;
+    return false;
+}
+
+// @ 0x00d9b320
+float FUN_00d9b320(Creature* self, int a, int b, int c, int d, void* stimuli, char* outFlag)
+{
+    AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0, 0x200);
+    if (h != 0) {
+        int f = FUN_00d998d0((int)h, 0x4ffcdeda);
+        if (f != 0) {
+            void* __restrict pSub = &self->mSub34;
+            void* v = FUN_00b3d2b0(f, pSub);
+            ((void (__thiscall*)(void*))FUN_00ac7de0)(v);
+            void* p = (void*)d;
+            if (p) ((void (__thiscall*)(void*))GetAny_00d997e0)(p);
+            *(int*)((char*)p + 8) = f;
+            *(int*)((char*)p + 0x18) = h->mState;
+            *(char*)stimuli = 1;
+            return 1.0f;
+        }
+    }
+    (void)a;(void)b;(void)c;(void)outFlag;
+    return 0.0f;
+}
+
+// @ 0x00d9b3a0
+bool FUN_00d9b3a0(Creature* self)
+{
+    AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0x8000000, 0);
+    if (h == 0) { FUN_00da6270(self, 0x14); return false; }
+    int r = FUN_00d99500(WatchMemoryBlock((void*)h));
+    if (r == 0) { FUN_00da6270(self, 0x14); return false; }
+    int blk[2];
+    blk[0] = (int)self; blk[1] = r;
+    BehaviorMgr* mgr = (BehaviorMgr*)FUN_00bc9b00();
+    AnimHandle* node = mgr->FindNode(0x668e405, (void*)&FUN_00d9b2d0, blk);
+    if (node == 0) {
+        node = mgr->AddOrder(0x668e405, 0x20, 0x18eb4b7, kWildAnimalSocial);
+        *(void**)((char*)node + 0x224) = (void*)0xdb4a20;
+        *(int*)((char*)node + 0x1a4) = 0;
+        *(int*)((char*)node + 0x1ac) = 0;
+        *(int*)((char*)node + 0x1a8) = r;
+    }
+    mgr->SetNode(node, self, 0, 0);
+    return true;
+}
+
+// @ 0x00d9b480
+bool FUN_00d9b480(Creature* a, Creature* b)
+{
+    BehaviorTreeData* ta = a->mpBehaviorTreeData;
+    BehaviorTreeData* tb = b->mpBehaviorTreeData;
+    GoalTableEntry* ga = &ta->mGoalTable;
+    GoalTableEntry* gb = &tb->mGoalTable;
+    if (ga->mKey != 0x546e8804 || gb->mKey != 0x546e8804) return false;
+    int ia = ga->mIndex;
+    int ib = gb->mIndex;
+    int va = *(int*)((char*)ga - 0x6c + ia * 0xac);
+    int vb = *(int*)((char*)gb - 0x6c + ib * 0xac);
+    return va < vb;
+}
+
+// @ 0x00d9b4e0
+int FUN_00d9b4e0(Creature** a, Creature** b)
+{
+    Creature* ca = *a;
+    Creature* cb = *b;
+    _ReadWriteBarrier();
+    float fa = ca->mX;
+    float fb = cb->mX;
+    if (fb > fa) return -1;
+    if (fa > fb) return 1;
+    return 0;
+}
+
+// @ 0x00d9b510
+void FUN_00d9b510(Creature* self, int a, int b, int c2, int d, void* flag)
+{
+    if (self->IsLeader() && *(char*)((char*)flag + 8) == 0) {
+        int* ms = (int*)SP::MessageServer();
+        typedef void (__thiscall *MsgFn)(int*, uint, int, int);
+        ((MsgFn)(*(void***)ms)[0x14 / 4])(ms, 0x445f729, 0, 0);
+    }
+    self->mpBehaviorTreeData->mStimuli.ClearAll(0x800000, 0);
+    (void)a;(void)b;(void)c2;(void)d;
+}
+
+// @ 0x00d9b560
+bool FUN_00d9b560(Creature* self, int a, int b, int c2, int d, void* flag)
+{
+    if (self->IsAnimFinished(*(void**)((char*)flag + 4))) {
+        if (self->IsLeader()) {
+            *(char*)((char*)flag + 8) = 1;
+            int* ms = (int*)SP::MessageServer();
+            typedef void (__thiscall *MsgFn)(int*, uint, int, int);
+            ((MsgFn)(*(void***)ms)[0x14 / 4])(ms, 0x445f729, 0, 0);
+        }
+        return false;
+    }
+    return true;
+}
+
+// @ 0x00d9b5b0
+bool FUN_00d9b5b0(int a, int b, int c, int d, int e, int* out, int* in)
+{
+    out[0] = in[6];
+    out[1] = in[7];
+    long long v;
+    if (in[8] != 0) v = 1i64 << in[8];
+    else v = 0;
+    *(long long*)(out + 6) = v;
+    struct Triple { int a, b, c; };
+    *(Triple*)(out + 2) = *(Triple*)(in + 3);
+    out[5] = 0;
+    (void)a;(void)b;(void)c;(void)d;(void)e;
+    return true;
+}
+
+// @ 0x00d9b610
+void FUN_00d9b610(Creature* self, int a, int b, int c2, int d, DrainTimerMemory* p)
+{
+    typedef bool (__thiscall *LocoFn)(void*);
+    void* loco = (void*)((char*)self + 0xc0);
+    bool r = ((LocoFn)(*(void***)loco)[0xf8 / 4])(loco);
+    self->FUN_00c14750(!r);
+    unsigned __int64 stimuli = p->mStimuliToClear;
+    if (stimuli != 0) {
+        self->mpBehaviorTreeData->mStimuli.ClearAll(stimuli);
+    }
+    (void)a;(void)b;(void)c2;(void)d;
+}
+
+// @ 0x00d9b660
+bool FUN_00d9b660(Creature* self)
+{
+    AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0x1000, 0);
+    if (h == 0) { FUN_00da6270(self, 0x15); return false; }
+    int r = (int)FUN_00d994c0(WatchMemoryBlock((void*)h));
+    if (r == 0) { FUN_00da6270(self, 0x15); return false; }
+    int blk[2];
+    blk[0] = (int)self; blk[1] = r;
+    BehaviorMgr* mgr = (BehaviorMgr*)FUN_00bc9b00();
+    AnimHandle* node = mgr->FindNode(0x156bb1c6, (void*)&FUN_00d9b2d0, blk);
+    if (node == 0) {
+        node = mgr->AddOrder(0x156bb1c6, 0x20, 0x18eb4b7, kGiftInField);
+        *(void**)((char*)node + 0x224) = (void*)0xdb4a20;
+        *(int*)((char*)node + 0x1a4) = 0;
+        *(int*)((char*)node + 0x1ac) = 0;
+        *(int*)((char*)node + 0x1a8) = r;
+        *(int*)((char*)node + 0x1b0) = 0;
+    }
+    mgr->SetNode(node, self, 0, 0);
+    mgr->Activate(1, 2, self, kBehaviorFloatMax, 0, 0);
+    return true;
 }
 
 // @ 0x00d9b770
@@ -2995,7 +3216,8 @@ bool FindSocialBandGroup(cSPCreatureBase_s00d9_ec20* self, const int* key)
     float dx = band->mPos.x - *(float*)&key[2];
     float dy = band->mPos.y - *(float*)&key[3];
     float dz = band->mPos.z - *(float*)&key[4];
-    float xy = dx * dx + dy * dy;
+    float xy = dx * dx;
+    xy += dy * dy;
     if (xy + dz * dz < 400.0f)
         return true;
     return false;
@@ -3246,52 +3468,149 @@ void __fastcall Fd9f990(Vec3Vector_s00d9_f990* self, int /*unused edx*/, Vec3Dat
     }
 }
 
-// @ 0x00d9fb20
-void GlyphVec::insert(GlyphLayoutInfo* position, unsigned n, const GlyphLayoutInfo* value)
+// Declarations the functions below use (from s00d9fb20.cpp).
+namespace port_00d9fb20 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+}
+
+namespace port_00d9fb20 {
+void __cdecl Deallocate(void* p);
+}
+
+namespace port_00d9fb20 {
+extern const char kAllocatorName[];
+}
+
+namespace port_00d9fb20 {
+extern const char kAllocatorFile[];
+}
+
+namespace port_00d9fb20 {
+struct Element {
+    int   m00;
+    float m04;
+    float m08;
+    float m0c;
+    float m10;
+    float m14;
+    float m18;
+    float m1c;
+    Element(const Element& x) : m00(x.m00), m04(x.m04), m08(x.m08), m0c(x.m0c), m10(x.m10), m14(x.m14), m18(x.m18), m1c(x.m1c) {}
+};
+}
+
+namespace port_00d9fb20 {
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+}
+
+namespace port_00d9fb20 {
+struct NotTrivial {};
+}
+
+namespace port_00d9fb20 {
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+}
+
+namespace port_00d9fb20 {
+Element* UninitializedCopyPtrImpl(Element* first, Element* last, Element* dest);
+}
+
+namespace port_00d9fb20 {
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+}
+
+namespace port_00d9fb20 {
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+}
+
+namespace port_00d9fb20 {
+void Fill(Element* first, Element* last, const Element* value);
+}
+
+namespace port_00d9fb20 {
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
 {
-    if (n > (u32)(mpCap - mpEnd)) {
-        u32 count = (u32)(mpEnd - mpBegin);
-        u32 newCap = count * 2;
-        if (count == 0)
-            newCap = 1;
-        u32 want = count + n;
-        if (newCap <= want)
-            newCap = want;
-        GlyphLayoutInfo* buf;
-        if (newCap == 0)
-            buf = 0;
-        else
-            buf = (GlyphLayoutInfo*)operator new[](newCap << 5, "Simulator", 0, 0, EASTL_FILE, 0xd1);
-        GlyphLayoutInfo* p = FUN_00d9db30(mpBegin, position, buf);
-        FUN_00d9d940(p, n, value, position);
-        GlyphLayoutInfo* newEnd = FUN_00d9db30(position, mpEnd, (GlyphLayoutInfo*)((char*)buf + (n << 5)));
-        GlyphLayoutInfo* old = mpBegin;
-        if (old != 0 && old != mpInline)
-            operator delete[](old);
-        mpBegin = buf;
-        mpEnd = newEnd;
-        mpCap = (GlyphLayoutInfo*)((char*)buf + (newCap << 5));
-        return;
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+}
+
+namespace port_00d9fb20 {
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+}
+
+namespace port_00d9fb20 {
+static __forceinline Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest)
+{
+    return UninitializedCopyPtrImpl(first, last, dest);
+}
+}
+
+namespace port_00d9fb20 {
+// eastl::fixed_vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    Element* mpPoolBegin;   // +0x10
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+}
+
+namespace port_00d9fb20 {
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedCopyPtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPoolBegin)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
-    if (n == 0)
-        return;
-    GlyphLayoutInfo temp = *value;
-    GlyphLayoutInfo* oldEnd = mpEnd;
-    unsigned nExtra = (unsigned)(mpEnd - position);
-    if (n < nExtra) {
-        unsigned nb = n << 5;
-        FUN_00d9d8d0((void**)&temp, (GlyphLayoutInfo*)((char*)mpEnd - nb), mpEnd, mpEnd, position);
-        mpEnd = (GlyphLayoutInfo*)((char*)mpEnd + nb);
-        FUN_00898f90(position, (GlyphLayoutInfo*)((char*)oldEnd - nb), oldEnd);
-        FUN_00898520(position, (GlyphLayoutInfo*)((char*)position + nb), &temp);
-        return;
-    }
-    unsigned diff = n - nExtra;
-    FUN_00d9d940(mpEnd, diff, &temp, position);
-    mpEnd = (GlyphLayoutInfo*)((char*)mpEnd + (diff << 5));
-    FUN_00d9d8d0((void**)&position, position, oldEnd, mpEnd, position);
-    mpEnd = (GlyphLayoutInfo*)((char*)mpEnd + (nExtra << 5));
-    FUN_00898520(position, oldEnd, &temp);
+}
+}
+
+namespace port_00d9fb20 {
+// @ 0x00d9fb20
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
 }
 
 // @ 0x00d9fd00

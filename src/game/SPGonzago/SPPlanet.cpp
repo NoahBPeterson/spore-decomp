@@ -1,6 +1,7 @@
 #include "sort_heap_by_position.h"
 #include "write_container.h"
 #include "vector_copy.h"
+#include "assign_vector.h"
 // src/game/SPGonzago/SPPlanet.cpp -- migrated from slice(s) s00c6f6e0, s00b0b3d0, s00b0a590, s00b08670, s00b07980, s00b06e10, s00b05980, s00b03820, s0134f690, s01315a50, s00c73cb0, s00c72c60, s00b0c190, s00b09570, s00b047b0, s00b02830, s00b01690, s00b00520, s00afef10, s00ac0180 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPPlanet.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -35,6 +36,7 @@ extern "C" char g_145c748[];
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cHierGrid.h"
 #include "SP/cCityData.h"
+#include "sse_helpers.h"
 #include "cRefObject.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/StreamAdapter.h"
@@ -1629,7 +1631,7 @@ struct StarManagerOps {
     void Erase(int nKey);  // 0x00ba70d0 (ecx=star manager, ret 4)
 };
 void* cEmpire_DebugArchetype_00c30eb0(void* e);                     // 0x00c30eb0
-void* FUN_00c72540(void* a, void* b, void* c, int d);               // 0x00c72540
+extern "C" uint32_t* FUN_00c72540(uint32_t* a, uint32_t* b, uint32_t* c);    // 0x00c72540
 struct CivCitiesOps {
     void* GetCities();  // 0x00bef6c0 (ecx=civ data)
 };
@@ -4108,6 +4110,12 @@ void Simulator::cFruit::AddTime(int32_t nUnused, int32_t nDelta)
         mnTimer -= nDelta;
 }
 
+// @ 0x00aff7c0
+const char* __stdcall FUN_00aff7c0(int)
+{
+    return "cTreeData";
+}
+
 // @ 0x00aff7e0
 bool LoadRotation(cOutStream* pStream, RotSerial* pRotation)
 {
@@ -4433,16 +4441,22 @@ bool WriteTreeClumps(TreeClumpArchive* archive, cTreeClumpVector* pVector)
     return true;
 }
 
-// 0x00b00560: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b00560/s00b00560.cpp
-void TreeClumpArrayFree(cTreeClumpVector* pVector)
+// @ 0x00b00560
+extern "C" void __fastcall FUN_00b00560(char* self, int edx_unused)
 {
-    cTreeClump** pEnd = pVector->mpEnd;
-    for (cTreeClump** pCur = pVector->mpBegin; pCur < pEnd; ++pCur)
-        (*pCur)->v08(0);
-
-    int* pBase = (int*)pVector->mpBegin;
-    if (pBase != nullptr && pBase[-1] != 0)
-        operator_delete__(pBase);
+    cTreeClump* pBegin = *(cTreeClump**)(self);
+    cTreeClump* pEnd = *(cTreeClump**)(self + 4);
+    if ((unsigned int)pBegin < (unsigned int)pEnd) {
+        do {
+            pBegin->v08(0);
+            pBegin = (cTreeClump*)((char*)pBegin + 0x80);
+        } while ((unsigned int)pBegin < (unsigned int)pEnd);
+    }
+    char* pStorage = *(char**)(self);
+    if (pStorage != 0) {
+        if (*(int*)(pStorage - 4) != 0)
+            operator delete[](pStorage);
+    }
 }
 
 // @ 0x00b006f0
@@ -4560,30 +4574,6 @@ void InsertionSortByDistance_Node(cNode** pFirst, cNode** pLast, float refX, flo
         *pSlot = pValue;
     }}
 
-// @ 0x00b00a80
-void InsertionSortByDistance_Node_FromRange(cNode** pFirst, cNode** pLast, float refX, float refY, float refZ)
-{
-    for (; pFirst != pLast; ++pFirst) {
-        cNode* pValue = *pFirst;
-        float dx1 = refX - pValue->mX;
-        float dy1 = refY - pValue->mY;
-        float dz1 = refZ - pValue->mZ;
-        cNode** pSlot = pFirst;
-        cNode** pWrite = pFirst;
-        for (;;) {
-            --pSlot;
-            cNode* pPrev = *pSlot;
-            float dx2 = refX - pPrev->mX;
-            float dy2 = refY - pPrev->mY;
-            float dz2 = refZ - pPrev->mZ;
-            if (dx2 * dx2 + dy2 * dy2 + dz2 * dz2 <= dx1 * dx1 + dy1 * dy1 + dz1 * dz1)
-                break;
-            *pWrite = pPrev;
-            --pWrite;
-        }
-        *pWrite = pValue;
-    }
-}
 
 // squared distance from a reference point; retail evaluates it again at each comparison
 template <class T>
@@ -4697,34 +4687,40 @@ void HeapInsertPositioned(cPositionedObject** ppHeap, int nRoot, int nIndex, cPo
     ppHeap[nIndex] = pValue;
 }
 
+// Declarations the functions below use (from s00b00520.cpp).
+namespace port_00b015c0 {
+namespace SP {
+namespace EA {
+namespace Swarm {
+struct Op {
+    char  pad[0x10];
+    float x, y, z;                           // +0x10, +0x14, +0x18
+};
+}}}}
+
+namespace port_00b015c0 {
+namespace SP {
+namespace EA {
+namespace Swarm {
 // @ 0x00b015c0
-void HeapInsertNode(cNode** ppHeap, int nRoot, int nIndex, cNode* pValue, float refX, float refY, float refZ)
+void FUN_00b015c0(Op** first, int top, int pos, Op* value, float x, float y, float z)
 {
-    if (nIndex <= nRoot) {
-        ppHeap[nIndex] = pValue;
-        return;
+    int parent = (pos - 1) >> 1;
+    if (pos > top) {
+        float dx = x - value->x, dy = y - value->y, dz = z - value->z;
+        float dv = (dz * dz + dy * dy) + dx * dx;
+        for (; pos > top; parent = (pos - 1) >> 1) {
+            Op* pv = first[parent];
+            float ex = x - pv->x, ey = y - pv->y, ez = z - pv->z;
+            if (!(dv > (ey * ey + ex * ex) + ez * ez))
+                break;
+            first[pos] = pv;
+            pos = parent;
+        }
     }
-
-    float vx = refX - pValue->mX;
-    float vy = refY - pValue->mY;
-    float vz = refZ - pValue->mZ;
-    float distValue = vx * vx + vy * vy + vz * vz;
-
-    for (;;) {
-        int nParent = (nIndex - 1) >> 1;
-        cNode* pParent = ppHeap[nParent];
-        float px = refX - pParent->mX;
-        float py = refY - pParent->mY;
-        float pz = refZ - pParent->mZ;
-        if (distValue <= px * px + py * py + pz * pz)
-            break;
-        ppHeap[nIndex] = pParent;
-        nIndex = nParent;
-        if (nParent <= nRoot)
-            break;
-    }
-    ppHeap[nIndex] = pValue;
+    first[pos] = value;
 }
+}}}}
 
 // @ 0x00b01690
 void FUN_00b01690(void** arr, int root, int hole, const f32* key, f32 kx, f32 ky, f32 kz)
@@ -5010,40 +5006,105 @@ void* RefRecordOps::Assign(const void* src)
     return this;
 }
 
-// 0x00b01d30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b01d30/s00b01d30.cpp
-void* RefRecordOps2::Assign2(const void* src)
-{
-    u8* self = (u8*)this;
-    const u8* s = (const u8*)src;
-    *(u32*)(self + 0) = *(u32*)(s + 0);
-    *(u32*)(self + 8) = *(u32*)(s + 8);
-    *(u32*)(self + 0xc) = *(u32*)(s + 0xc);
-    void* p1 = *(void**)(s + 0x10);
-    void* old1 = *(void**)(self + 0x10);
-    if (p1 != old1) {
-        if (p1 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(p1) + 0))(p1);
-        }
-        *(void**)(self + 0x10) = p1;
-        if (old1 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(old1) + 4))(old1);
-        }
-    }
-    void* p2 = *(void**)(s + 0x14);
-    void* old2 = *(void**)(self + 0x14);
-    if (p2 != old2) {
-        if (p2 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(p2) + 0x34))(p2);
-        }
-        *(void**)(self + 0x14) = p2;
-        if (old2 != 0) {
-            (*(void(__thiscall**)(void*))((char*)vtbl(old2) + 0x38))(old2);
-        }
-    }
-    *(u32*)(self + 0x18) = *(u32*)(s + 0x18);
-    return self;
-}
+struct il2c_vc0 {
+    virtual void s0();
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+};
 
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
+// @ 0x00b01d30
+extern "C" int __fastcall FUN_00b01d30(char* self, int edx_unused, int a4)
+{
+    int t1004;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1020;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t1034;
+    int t1038;
+    int t1040;
+    t1004 = (int)((int)(self));
+    t1006 = (int)((int)(a4));
+    t1007 = (int)(*(int*)((char*)(t1006)));
+    *(int*)((char*)(hs_bind(t1004))) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1006) + 8));
+    *(int*)((char*)(t1004) + 8) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)(t1006) + 12));
+    *(int*)((char*)(t1004) + 12) = (int)(t1009);
+    t1010 = (int)(*(int*)((char*)(t1006) + 16));
+    t1011 = (int)(*(int*)((char*)(t1004) + 16));
+    if (t1010 != t1011) {
+        if (t1010 != (int)0) {
+            t1014 = (int)(t1010);
+            ((il2c_vc0*)(t1014))->s0();
+        }
+        *(int*)((char*)(t1004) + 16) = (int)(t1010);
+        if (t1011 != (int)0) {
+            t1020 = (int)(t1011);
+            ((il2c_vc1*)(t1020))->s1();
+        }
+    }
+    t1024 = (int)(*(int*)((char*)(t1006) + 20));
+    t1025 = (int)(*(int*)((char*)(t1004) + 20));
+    if (t1024 != t1025) {
+        if (t1024 != (int)0) {
+            t1028 = (int)(t1024);
+            ((il2c_vc2*)(t1028))->s13();
+        }
+        *(int*)((char*)(t1004) + 20) = (int)(t1024);
+        if (t1025 != (int)0) {
+            t1034 = (int)(t1025);
+            ((il2c_vc3*)(t1034))->s14();
+        }
+    }
+    t1038 = (int)(*(int*)((char*)(t1006) + 24));
+    *(int*)((char*)(t1004) + 24) = (int)(t1038);
+    t1040 = (int)(t1004);
+    return (int)(t1040);
+}
 // @ 0x00b01db0
 void cAppModeEditorBase::HandleGameCommandMessage(void* arg)
 {
@@ -5234,41 +5295,41 @@ void GridOwner::Rebuild()
     }
 }
 
-// 0x00b02350: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b02350/s00b02350.cpp
-void GridEntryOps::SetEntry(void* obj, u8 add)
+struct HierGridRebuild_s00b0_2350 { void Rebuild(); };                 // 0x00b02120 (thiscall)
+struct HierGridCreateEntry_s00b0_2350 { u32 Create(float, u32, u32); };  // 0x00703d50 (thiscall)
+struct HierGridRemoveEntry_s00b0_2350 { void Remove(u32); };             // 0x00702da0 (thiscall)
+
+// @ 0x00b02350
+extern "C" void __fastcall FUN_00b02350(char* self, int edx_unused, int a4, int a8)
 {
-    u8* self = (u8*)this;
-    u8* o = (u8*)obj;
-    if (o == 0) {
-        return;
-    }
-    u32 grid = *(u32*)(self + 0x16500);
-    if (grid == 0) {
-        return;
-    }
-    if (*(u32*)(grid + 0x24) == *(u32*)(grid + 0x28)) {
-        GridRebuildProxy(self);
-    }
-    if (add == 0) {
-        i32 idx = *(i32*)(o + 0x78);
-        if (idx < 0) {
-            return;
+    u8* obj = (u8*)a8;
+    u8* pSelf = (u8*)self;
+    if (obj != 0) {
+        u8* grid = *(u8**)(pSelf + 0x16500);
+        if (grid != 0) {
+            u32 nUsed = *(u32*)(grid + 0x24);
+            if (nUsed == *(u32*)(grid + 0x28))
+                ((HierGridRebuild_s00b0_2350*)pSelf)->Rebuild();
+            if ((u8)a4 != 0) {
+                if (*(int*)(obj + 0x78) != -1)
+                    return;
+                u8* g2 = *(u8**)(pSelf + 0x16500);
+                u32 nUsed2 = *(u32*)(g2 + 0x24);
+                if (nUsed2 == *(u32*)(g2 + 0x28))
+                    return;
+                u32 key = ((HierGridCreateEntry_s00b0_2350*)g2)->Create(*(float*)(obj + 0x6c), (u32)(obj + 16), (u32)obj);
+                *(u32*)(obj + 0x78) = key;
+                return;
+            }
+            int idx = *(int*)(obj + 0x78);
+            if (idx >= 0) {
+                u8* g3 = *(u8**)(pSelf + 0x16500);
+                u32 nUsed3 = *(u32*)(g3 + 0x24);
+                if (nUsed3 != *(u32*)(g3 + 0x28))
+                    ((HierGridRemoveEntry_s00b0_2350*)g3)->Remove((u32)idx);
+                *(u32*)(obj + 0x78) = 0xffffffff;
+            }
         }
-        u32 g = *(u32*)(self + 0x16500);
-        if (*(u32*)(g + 0x24) != *(u32*)(g + 0x28)) {
-            SP_HierGridStub_Remove((void*)g, (u32)idx);
-        }
-        *(u32*)(o + 0x78) = 0xffffffff;
-    } else {
-        if (*(i32*)(o + 0x78) != -1) {
-            return;
-        }
-        u32 g = *(u32*)(self + 0x16500);
-        if (*(u32*)(g + 0x24) == *(u32*)(g + 0x28)) {
-            return;
-        }
-        u32 r = SP_cHierGrid_CreateEntry((void*)g, o + 0x10, *(f32*)(o + 0x6c));
-        *(u32*)(o + 0x78) = r;
     }
 }
 
@@ -6710,83 +6771,176 @@ void* RBTree::copyNode(PoolElem* src, PoolElem* parent)
     return node;
 }
 
-// 0x00b051f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b051f0/s00b051f0.cpp
-void FUN_00b051f0(uint first, uint last)
+struct b051f0_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2(int);
+};
+struct b051f0_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2(int);
+};
+struct b051f0_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2(int);
+};
+struct b051f0_vc3 {
+    virtual void s0();
+    virtual void s1();
+};
+struct b051f0_vc4 {
+    virtual void s0();
+    virtual void s1();
+};
+struct b051f0_vc5 {
+    virtual void s0();
+    virtual void s1();
+};
+
+extern "C" int __cdecl FUN_00f47380(...);
+
+// @ 0x00b051f0
+extern "C" int __stdcall FUN_00b051f0(int a4, int a8)
 {
-    if (first >= last)
-        return;
-    uint n = ((last - first) - 1) / 0x19a8 + 1;
-    Leaf* leaf = (Leaf*)first;
-    do {
-        void** end;
-        void** it;
-
-        end = leaf->mVec_1190.mpEnd_04;
-        for (it = leaf->mVec_1190.mpBegin_00; it < end; it += 0x20)
-            (*(void(__thiscall**)(void*, int))(*it))(*it, 0);
-        {
-            void* a = leaf->mVec_1190.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        end = leaf->mVec_978.mpEnd_04;
-        for (it = leaf->mVec_978.mpBegin_00; it < end; it += 0x20)
-            (*(void(__thiscall**)(void*, int))(*it))(*it, 0);
-        {
-            void* a = leaf->mVec_978.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        end = leaf->mVec_160.mpEnd_04;
-        for (it = leaf->mVec_160.mpBegin_00; it < end; it += 0x20)
-            (*(void(__thiscall**)(void*, int))(*it))(*it, 0);
-        {
-            void* a = leaf->mVec_160.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        end = leaf->mVec_0fc.mpEnd_04;
-        for (it = leaf->mVec_0fc.mpBegin_00; it < end; ++it) {
-            void* e = *it;
-            if (e)
-                (*(void(__thiscall**)(void*))e)(e);
-        }
-        {
-            void* a = leaf->mVec_0fc.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        end = leaf->mVec_0a4.mpEnd_04;
-        for (it = leaf->mVec_0a4.mpBegin_00; it < end; ++it) {
-            void* e = *it;
-            if (e)
-                (*(void(__thiscall**)(void*))e)(e);
-        }
-        {
-            void* a = leaf->mVec_0a4.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        end = leaf->mVec_04c.mpEnd_04;
-        for (it = leaf->mVec_04c.mpBegin_00; it < end; ++it) {
-            void* e = *it;
-            if (e)
-                (*(void(__thiscall**)(void*))e)(e);
-        }
-        {
-            void* a = leaf->mVec_04c.mpBegin_00;
-            if (a && ((AllocHdr*)a)[-1].mSize_00 != 0)
-                operator delete[](a);
-        }
-
-        ++leaf;
-        --n;
-    } while (n != 0);
+    int t1000;
+    int t1001;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1013;
+    int t1014;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1023;
+    int t1026;
+    int t1027;
+    int t1030;
+    int t1033;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t1043;
+    int t1046;
+    int t1047;
+    int t1053;
+    int t1056;
+    int t1057;
+    int t1063;
+    int t1066;
+    int t1067;
+    t1000 = (int)((int)(a4));
+    t1001 = (int)((int)(a8));
+    if ((unsigned int)(t1000) < (unsigned int)(t1001)) {
+        t1004 = (int)(t1001 - t1000);
+        t1007 = (int)(t1000 + (int)4496);
+        t1008 = (int)(t1004 - (int)1);
+        t1013 = (unsigned int)((unsigned int)(t1008) / (unsigned int)6568);
+        t1014 = (int)((int)(t1013) + (int)1);
+        do {
+            t1016 = (int)(*(int*)((char*)(t1007) + 4));
+            t1017 = (int)(*(int*)((char*)(t1007)));
+            if ((unsigned int)(t1017) < (unsigned int)(t1016)) {
+                do {
+                    t1020 = (int)(t1017);
+                    ((b051f0_vc0*)(t1020))->s2((int)((int)0));
+                    t1017 = (int)(t1017 - (int)(-128));
+                } while ((unsigned int)(t1017) < (unsigned int)(t1016));
+            }
+            t1023 = (int)(*(int*)((char*)(t1007)));
+            if (t1023 != (int)0) {
+                if ((int)*(int*)((char*)(t1023) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1023));
+                }
+            }
+            t1026 = (int)(*(int*)((char*)(t1007) - 2068));
+            t1027 = (int)(*(int*)((char*)(t1007) - 2072));
+            if ((unsigned int)(t1027) < (unsigned int)(t1026)) {
+                do {
+                    t1030 = (int)(t1027);
+                    ((b051f0_vc1*)(t1030))->s2((int)((int)0));
+                    t1027 = (int)(t1027 - (int)(-128));
+                } while ((unsigned int)(t1027) < (unsigned int)(t1026));
+            }
+            t1033 = (int)(*(int*)((char*)(t1007) - 2072));
+            if (t1033 != (int)0) {
+                if ((int)*(int*)((char*)(t1033) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1033));
+                }
+            }
+            t1036 = (int)(*(int*)((char*)(t1007) - 4140));
+            t1037 = (int)(*(int*)((char*)(t1007) - 4144));
+            if ((unsigned int)(t1037) < (unsigned int)(t1036)) {
+                do {
+                    t1040 = (int)(t1037);
+                    ((b051f0_vc2*)(t1040))->s2((int)((int)0));
+                    t1037 = (int)(t1037 - (int)(-128));
+                } while ((unsigned int)(t1037) < (unsigned int)(t1036));
+            }
+            t1043 = (int)(*(int*)((char*)(t1007) - 4144));
+            if (t1043 != (int)0) {
+                if ((int)*(int*)((char*)(t1043) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1043));
+                }
+            }
+            t1046 = (int)(*(int*)((char*)(t1007) - 4240));
+            t1047 = (int)(*(int*)((char*)(t1007) - 4244));
+            if ((unsigned int)(t1047) < (unsigned int)(t1046)) {
+                do {
+                    t1008 = (int)(*(int*)((char*)(t1047)));
+                    if (t1008 != (int)0) {
+                        ((b051f0_vc3*)(t1008))->s1();
+                    }
+                    t1047 = (int)(t1047 + (int)4);
+                } while ((unsigned int)(t1047) < (unsigned int)(t1046));
+            }
+            t1053 = (int)(*(int*)((char*)(t1007) - 4244));
+            if (t1053 != (int)0) {
+                if ((int)*(int*)((char*)(t1053) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1053));
+                }
+            }
+            t1056 = (int)(*(int*)((char*)(t1007) - 4328));
+            t1057 = (int)(*(int*)((char*)(t1007) - 4332));
+            if ((unsigned int)(t1057) < (unsigned int)(t1056)) {
+                do {
+                    t1008 = (int)(*(int*)((char*)(t1057)));
+                    if (t1008 != (int)0) {
+                        ((b051f0_vc4*)(t1008))->s1();
+                    }
+                    t1057 = (int)(t1057 + (int)4);
+                } while ((unsigned int)(t1057) < (unsigned int)(t1056));
+            }
+            t1063 = (int)(*(int*)((char*)(t1007) - 4332));
+            if (t1063 != (int)0) {
+                if ((int)*(int*)((char*)(t1063) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1063));
+                }
+            }
+            t1066 = (int)(*(int*)((char*)(t1007) - 4416));
+            t1067 = (int)(*(int*)((char*)(t1007) - 4420));
+            if ((unsigned int)(t1067) < (unsigned int)(t1066)) {
+                do {
+                    t1008 = (int)(*(int*)((char*)(t1067)));
+                    if (t1008 != (int)0) {
+                        ((b051f0_vc5*)(t1008))->s1();
+                    }
+                    t1067 = (int)(t1067 + (int)4);
+                } while ((unsigned int)(t1067) < (unsigned int)(t1066));
+            }
+            t1000 = (int)(*(int*)((char*)(t1007) - 4420));
+            if (t1000 != (int)0) {
+                if ((int)*(int*)((char*)(t1000) - 4) != (int)0) {
+                    t1000 = (int)FUN_00f47380((unsigned int)(t1000));
+                }
+            }
+            t1007 = (int)(t1007 + (int)6568);
+            t1014 = (int)(t1014 - (int)1);
+        } while (t1014 != (int)0);
+    }
+    return (int)(t1000);
 }
 
 // @ 0x00b05410
@@ -7003,6 +7157,52 @@ void* RefVec::F05d80(void* pos)
         }
     }
     return pos;
+}
+
+// ---------------------------------------------------------------------------
+// s00aeabe0: FUN_00b05de0.  IStream is renamed to dodge the header class.
+// IRefCounted and AutoRefCount are the ones already declared above.
+// ---------------------------------------------------------------------------
+typedef AutoRefCount<IRefCounted> Ref;
+struct RefVector {
+    Ref* mpBegin;       // +0x00
+    Ref* mpEnd;         // +0x04
+    Ref* mpCapacity;    // +0x08
+    void DoInsertValueEnd(Ref* where, const Ref& value);   // 0x00aea5d0
+    void* Erase(Ref* first, Ref* last);                    // 0x00e25bd0
+    void Reserve(unsigned int n);                          // 0x00d01790
+    void push_back(const Ref& value) {
+        if (mpEnd < mpCapacity) {
+            ::new (mpEnd++) Ref(value);
+        } else {
+            DoInsertValueEnd(mpEnd, value);
+        }
+    }
+};
+struct IA { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void* GetB(); };
+struct IStream_s00b05de0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void Done();                                                    // vt+0x1c
+    virtual IA* GetA();                                                     // vt+0x20
+    virtual void v9();
+    virtual void Fetch(unsigned int id, IRefCounted** out, int flag);       // vt+0x28
+};
+extern "C" void __cdecl FUN_0093a780(void* b, int* pCount, int one, int zero);   // 0x0093a780
+
+// @ 0x00b05de0
+extern "C" void __cdecl FUN_00b05de0(IStream_s00b05de0* s, RefVector* v)
+{
+    v->Erase(v->mpBegin, v->mpEnd);
+    int count = 0;
+    void* b = s->GetA()->GetB();
+    FUN_0093a780(b, &count, 1, 0);
+    v->Reserve(count);
+    for (unsigned int i = 0; i < (unsigned int)count; ++i) {
+        Ref r;
+        s->Fetch(0x2c9cc8e, &r.mpObject, 0);
+        v->push_back(r);
+    }
+    s->Done();
 }
 
 // @ 0x00b05fa0
@@ -7370,6 +7570,27 @@ void ModelList::F06cd0()
     }
 }
 
+struct BigVec_s00b0_7050 {
+    typedef BigElem80 Value;
+    Value* mpBegin;
+    Value* mpEnd;
+    Value* mpCapacity;
+
+    Value* AllocateAndCopy(unsigned n, Value* first, Value* last);   // 0x00b053b0
+    void DestroyRange(Value* first, Value* last);                    // 0x00affc90
+    static void Free(void* data);                                    // 0x00f47380
+    static Value* Copy(Value* first, Value* last, Value* dest);      // 0x00b03f10
+    static VectorAssignment::Iterator<Value> UninitializedCopy(
+        Value* first, Value* last, Value* dest, VectorAssignment::CopyTag); // 0x00b037e0
+    BigVec_s00b0_7050& Assign(const BigVec_s00b0_7050& x);
+};
+
+// @ 0x00b07050
+BigVec_s00b0_7050& BigVec_s00b0_7050::Assign(const BigVec_s00b0_7050& x)
+{
+    return VectorAssignment::assign(*this, x);
+}
+
 void* __cdecl destroy_range_big_s06(void* src, void* end, void* dst); // 0x00b03f10 (slice view: declared only)
 // @ 0x00b07140
 void* cBigVector::Erase(void* first, void* last)
@@ -7399,6 +7620,108 @@ void __cdecl CopyGlyphRuns(cGlyphRun* dst, cGlyphRun* end, const cGlyphRun* src)
             dst->mValue20 = src->mValue20;
             ++dst;
         } while (dst != end);
+    }
+}
+
+// Items of slice s00b07310: the 56-byte transform records and the scale constant.
+struct Xf56_s00b0_7310 { char d[0x38]; };
+extern "C" Xf56_s00b0_7310* __cdecl FUN_00f339d0(Xf56_s00b0_7310* first, Xf56_s00b0_7310* last, Xf56_s00b0_7310* dest); // 0x00f339d0
+extern "C" const float g_1485548;                       // 0x01485548 (kAvoidRadiusScale = 1.5f)
+
+// @ 0x00b07310
+void __fastcall cFruitGroup_Reset(cFruitGroup* self)
+{
+    self->m4c = -1;
+    self->m54 = 0;
+    memcpy(self->mRot, g_matrixIdentity, 0x24);
+    self->f68 = g_HK_REAL_ONE;
+    self->f5c = g_zero3a[0];
+    self->f60 = g_zero3a[1];
+    self->f64 = g_zero3a[2];
+    self->m58 = 0;
+    self->m90 = 0;
+    self->m50 = 0x3a8be428;
+    if (self->m1cc != 0) {
+        self->m1cc = 0;
+        void* p = self->m1d0;
+        if (p != 0) {
+            ((void(__thiscall*)(void*, int))*(void**)(*(int*)p + 0xc))(p, 1);
+            p = self->m1d0;
+            if (p != 0) {
+                self->m1d0 = 0;
+                ((void(__thiscall*)(void*))*(void**)(*(int*)p + 4))(p);
+            }
+        }
+        int mode = self->m1cc;
+        if (mode == 1) {
+            void* em = SP_EffectsManager();
+            void* q = self->m1d0;
+            if (q != 0) {
+                self->m1d0 = 0;
+                ((void(__thiscall*)(void*))*(void**)(*(int*)q + 4))(q);
+            }
+            ((void(__thiscall*)(void*, u32, u32, void*))*(void**)(*(int*)em + 0x2c))
+                (em, gPlanetEffectKeys[0].instanceId, gPlanetEffectKeys[0].groupId, &self->m1d0);
+        } else if (mode == 2) {
+            void* em = SP_EffectsManager();
+            void* q = self->m1d0;
+            if (q != 0) {
+                self->m1d0 = 0;
+                ((void(__thiscall*)(void*))*(void**)(*(int*)q + 4))(q);
+            }
+            ((void(__thiscall*)(void*, u32, u32, void*))*(void**)(*(int*)em + 0x2c))
+                (em, gPlanetEffectKeys[1].instanceId, gPlanetEffectKeys[1].groupId, &self->m1d0);
+        }
+        if (self->m1d0 != 0) {
+            u8 msg[0x38];
+            ((Op_s00b0_2830*)msg)->M44040();
+            *(u32*)(msg + 4) = *(u32*)((char*)self + 0x5c);
+            *(u32*)(msg + 8) = *(u32*)((char*)self + 0x60);
+            *(u32*)(msg + 0xc) = *(u32*)((char*)self + 0x64);
+            *(u16*)(msg + 2) = *(u16*)(msg + 2) + 1;
+            *(u16*)(msg + 0) |= 4;
+            f32 scale = *(f32*)((char*)self + 0x68) * g_1485548;
+            for (int i = 0; i < 9; i++) {
+                *(u32*)(msg + 0x14 + i * 4) = *(u32*)((char*)self + 0x6c + i * 4);
+            }
+            u16 w = *(u16*)(msg + 2);
+            *(u16*)(msg + 0) |= 2;
+            w = (u16)(w + 1);
+            w = (u16)(w + 1);
+            *(u16*)(msg + 2) = w;
+            *(f32*)(msg + 0x10) = scale;
+            void* target = (void*)self->m1d0;
+            (*(void(__thiscall**)(void*, u8*))((char*)vtbl(target) + 0x18))(target, msg);
+            void* t2 = (void*)self->m1d0;
+            (*(void(__thiscall**)(void*, int))((char*)vtbl(t2) + 8))(t2, 0);
+        }
+    }
+    {
+        void* p = self->m1d0;
+        if (p != 0) {
+            self->m1d0 = 0;
+            ((void(__thiscall*)(void*))*(void**)(*(int*)p + 4))(p);
+        }
+    }
+    {
+        Xf56_s00b0_7310* first = (Xf56_s00b0_7310*)self->ma4;
+        Xf56_s00b0_7310* last = (Xf56_s00b0_7310*)self->ma8;
+        FUN_00f339d0(last, last, first);
+        self->ma8 = (void*)((char*)self->ma8 - ((char*)last - (char*)first));
+    }
+    _ReadWriteBarrier();
+    {
+        int* first = (int*)self->m19c;
+        int* last = (int*)self->m1a0;
+        FUN_011e0744(first, last, (u32)((char*)self->m1a0 - (char*)last));
+        self->m1a0 = (void*)((char*)self->m1a0 - ((char*)last - (char*)first));
+    }
+    {
+        void* p = At<void*>(self, 0x2c);
+        if (p != 0) {
+            At<void*>(self, 0x2c) = 0;
+            ((void(__thiscall*)(void*))*(void**)(*(int*)p + 4))(p);
+        }
     }
 }
 
@@ -9485,6 +9808,190 @@ struct PropListRef_s00c709d0 {
     void Reset() { if (mpObject) { RefObj_s00c709d0* p = mpObject; mpObject = 0; p->Release(); } }
 };
 
+// Declarations migrated with the cPlanet_s00c8_30f0 helpers from _at_00c709d0_b.cpp.
+struct cKey3;
+struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
+    void FUN_00b8dfe0(int);  // 0x00b8dfe0
+    void FUN_00b8dde0(cKey3*, int);  // 0x00b8dde0
+};
+struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
+    int GetRecordType();  // 0x00b8dab0
+};
+
+struct MinMax { float mn, mx; };
+struct IntVec { int* begin; int* end; int* cap; };
+
+struct ArtifactEntry {
+    uint32_t mKey;
+    uint32_t mData04[3];
+    short mId;
+    uint16_t mData12;
+    uint32_t mData14[6];
+};
+
+struct PlanetData {
+    void* GetCommContext_00ce6950();     // 0x00ce6950 thiscall (cStarRecordRef::GetCommContext)
+    virtual int AddRef();          // +0x0
+    virtual int Release();         // +0x4
+    char pad_08[0x28 - 4];
+    uint32_t mField28;             // +0x28
+    uint32_t mField2C;             // +0x2c
+    char pad_2d[0x44 - 0x30];
+    float mPosX;                   // +0x44
+    float mPosY;                   // +0x48
+    float mPosZ;                   // +0x4c
+    char pad_50[0x98 - 0x50];
+    uint8_t mField98;              // +0x98
+    char pad_99[0xb0 - 0x99];
+    float mB0;                     // +0xb0
+    float mB4;                     // +0xb4
+    float mB8;                     // +0xb8
+    uint32_t* mpBC;                // +0xbc
+    uint32_t* mpC0;                // +0xc0
+    char pad_c4[0xd0 - 0xc4];
+    uint32_t* mpD0;                // +0xd0
+    uint32_t* mpD4;                // +0xd4
+    char pad_d8[0x124 - 0xd8];
+    int mField124;                 // +0x124
+    char pad_128[0x134 - 0x128];
+    ArtifactEntry* mpArtifactsBegin;  // +0x134
+    ArtifactEntry* mpArtifactsEnd;    // +0x138
+    char pad_13c[0x15c - 0x13c];
+    uint32_t mp15C;               // +0x15c
+    uint32_t mp160;               // +0x160
+    char pad_164[0x170 - 0x164];
+    uint32_t mp170;               // +0x170
+    uint32_t mp174;               // +0x174
+
+    void* fn_00b8dec0(int i);
+    void* fn_00b8de30();
+    void  fn_00b8df80(int i);
+    void* fn_00b8dad0();
+    bool  fn_00b8dac0();
+    int   fn_00b8da70();
+    void  fn_00b8d920(int b);    void  fn_00b8d910();
+};
+
+struct cPlanet_s00c8_30f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual int  v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+
+    char pad_68[0x68 - 4];
+    void* mp68;                    // +0x68
+    char pad_6c[0xa6 - 0x6c];
+    uint8_t mFieldA6;              // +0xa6
+    char pad_a7[0xd4 - 0xa7];      // +0xd4 cGameData subobject
+    void* mpGD_vptr;               // +0xd4
+    char pad_d8[0x100 - 0xd8];
+    void* mp100;                   // +0x100
+    char pad_104[0x108 - 0x104];
+    void* mpCommon;                // +0x108
+    char pad_10c[0x13c - 0x10c];
+    PlanetData* mpPlanet;          // +0x13c
+    uint32_t mField140;            // +0x140
+    char pad_144[0x154 - 0x144];
+    void* mp154;                   // +0x154
+    uint32_t mField158;            // +0x158
+    char pad_15c[0x184 - 0x15c];
+    float mField184;               // +0x184
+    void* mp188;                   // +0x188
+    void* mp18c;                   // +0x18c
+    char pad_190[0x1bc - 0x190];
+    uint32_t mField1BC;            // +0x1bc
+    char pad_1c0[0x1c4 - 0x1c0];
+    uint32_t mField1C4;            // +0x1c4
+
+    float GetAtmosphereScore();
+    void  FUN_00c70a00(float f);
+    float GetTemperatureScore();
+    void  FUN_00c70a50(float f);
+    int   FUN_00c70a70();
+    void  FUN_00c70aa0(float f);
+    bool  FUN_00c70b20(int a, int b);    bool  FUN_00c70b50();
+    void  FUN_00c70bc0(int v);
+    int   FUN_00c70c10();
+    int   FUN_00c70c90();
+    bool  FUN_00c70d10(uint32_t* key);
+    bool  FUN_00c70d40(uint32_t* key);
+    int   FUN_00c70d70(uint32_t* key);
+    int   GetTechLevel();
+    void  FUN_00c70fb0();
+    int   FUN_00c70fd0(int a);
+    PlanetData* FUN_00c71040(int a);
+    int   FUN_00c710c0();
+    int   FUN_00c71120();
+    void  FUN_00c711e0(int id);
+    void  FUN_00c71370(int id);
+    void  FUN_00c713c0(int a);
+    void  FUN_00c713f0();
+    bool  FUN_00c71400(int i);
+    cPlanet_s00c8_30f0* FUN_00c71430(int i, char on);
+    float FUN_00c71470();
+    void  FUN_00c71560(uint32_t mask);
+    void  FUN_00c71680();
+    void  FUN_00c71750(PlanetData* p);
+    void  FUN_00c71910();
+    void  FUN_00c719d0(int mode);
+    void* FUN_00c71570();
+    int   FUN_00c70880();
+    void  fn_00c8b2e0();
+};
+
+void*  __stdcall TerraformingManager_00b3d430(void* p);
+struct TerraformingMgr { void F670(); };
+
+namespace SP { void CalculateWaterScoreRange(void* out, float a, float b); }
+struct SimCivObject_c7;
+struct WorldObject_c7;
+bool   SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pObj, char flag);
+int    SimCivObject_Func705c0(SimCivObject_c7* self, int amount);
+
+// @ 0x00c709d0
+float cPlanet_s00c8_30f0::GetAtmosphereScore()
+{    return mpPlanet != 0 ? mpPlanet->mB0 : 0.5f;}
+
+// @ 0x00c70a00
+void cPlanet_s00c8_30f0::FUN_00c70a00(float f) { mpPlanet->mB0 = f; }
+
+// @ 0x00c70a20
+float cPlanet_s00c8_30f0::GetTemperatureScore()
+{    return mpPlanet != 0 ? mpPlanet->mB4 : 0.5f;}
+
+// @ 0x00c70a50
+void cPlanet_s00c8_30f0::FUN_00c70a50(float f) { mpPlanet->mB4 = f; }
+
+// @ 0x00c70a70
+int cPlanet_s00c8_30f0::FUN_00c70a70()
+{
+    if (mpPlanet != 0 && mpPlanet->mB8 >= 0.0f) return 1;
+    return 0;
+}
+
+// @ 0x00c70aa0
+void cPlanet_s00c8_30f0::FUN_00c70aa0(float f)
+{
+    if (mpPlanet != 0) {
+        MinMax mm;
+        SP::CalculateWaterScoreRange(&mm, mpPlanet->mB0, mpPlanet->mB4);
+        f = SseClamp(f, mm.mn, mm.mx);
+        mpPlanet->mB8 = f;
+    }
+}
+
+// @ 0x00c70b20
+bool cPlanet_s00c8_30f0::FUN_00c70b20(int a, int b)
+{
+    if (a == 0) return false;
+    PlanetData* pd = mpPlanet;
+    return SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7*)pd, (WorldObject_c7*)a, (char)b);
+}
+
 // @ 0x00c70b50
 bool VPlanet::FUN_00c70b50()
 {
@@ -9498,6 +10005,9 @@ bool VPlanet::FUN_00c70b50()
     }
     return false;
 }
+
+// @ 0x00c70bc0
+void cPlanet_s00c8_30f0::FUN_00c70bc0(int v) { if (mpPlanet != 0) mpPlanet->mField124 = v; }
 
 // @ 0x00c70c10
 int VPlanet::FUN_00c70c10()
@@ -9525,6 +10035,14 @@ int VPlanet::FUN_00c70c90()
     return 0;
 }
 
+// @ 0x00c70d10
+bool cPlanet_s00c8_30f0::FUN_00c70d10(uint32_t* key)
+{
+    PlanetData* pd = mpPlanet;
+    uint32_t* last = pd->mpD4;
+    return eastl_find_00ac0d80(pd->mpD0, last, key) != last;
+}
+
 // @ 0x00c70d70
 int VPlanet::FUN_00c70d70(uint32_t* key)
 {
@@ -9535,6 +10053,14 @@ int VPlanet::FUN_00c70d70(uint32_t* key)
     for (int i = 0; i < n; ++i, e += 3)
         if (e[0] == key[0] && e[1] == key[1] && e[2] == key[2]) return i;
     return -1;
+}
+
+// @ 0x00c70e00
+int cPlanet_s00c8_30f0::GetTechLevel()
+{
+    PlanetData* pd = mpPlanet;
+    if (pd != 0) return ((::SimCivObject_c7_s00b8_dab0*)pd)->GetRecordType();
+    return 1;
 }
 
 // @ 0x00c70e20
@@ -9562,6 +10088,36 @@ float __cdecl FUN_00c70e20(PlanetData_s00c709d0* pd, int mode)
     }
     if (ref != 0) ref->Release();
     return dist;
+}
+
+// @ 0x00c70fb0
+void cPlanet_s00c8_30f0::FUN_00c70fb0()
+{
+    PlanetData* pd = mpPlanet;
+    ((TerraformingMgr*)TerraformingManager_00b3d430(pd))->F670();
+    _ReadWriteBarrier();
+}
+
+// @ 0x00c70fd0
+int cPlanet_s00c8_30f0::FUN_00c70fd0(int a)
+{
+    if (mp154 == 0) return 0;
+    PlanetData* pd = mpPlanet;
+    return SimCivObject_Func705c0((SimCivObject_c7*)pd, a);
+}
+
+// @ 0x00c710c0
+int cPlanet_s00c8_30f0::FUN_00c710c0()
+{
+    IntVec& v = *(IntVec*)&mpPlanet->mp15C;
+    return (int)(v.end - v.begin);
+}
+
+// @ 0x00c71120
+int cPlanet_s00c8_30f0::FUN_00c71120()
+{
+    IntVec& v = *(IntVec*)&mpPlanet->mp170;
+    return (int)(v.end - v.begin);
 }
 
 // @ 0x00c711e0
@@ -9604,6 +10160,42 @@ void VPlanet::FUN_00c711e0(int id)
         }
     }
 }
+
+// @ 0x00c71160  SP::RemoveArtifact
+void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id);
+
+// @ 0x00c71370
+void cPlanet_s00c8_30f0::FUN_00c71370(int id)
+{
+    PlanetData* pd = mpPlanet;
+    int n = (int)(pd->mp174 - pd->mp170) >> 2;
+    int i = 0;
+    _ReadWriteBarrier();
+    if (n > 0) {
+        uint32_t* e = (uint32_t*)pd->mp170;
+        do {
+            if (*e == (uint32_t)id) { ((::cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8dfe0(i); return; }
+            ++i; ++e;
+        } while (i < n);
+    }
+}
+
+// @ 0x00c713c0
+void cPlanet_s00c8_30f0::FUN_00c713c0(int a) { if (mpPlanet != 0) ((::cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8dde0((cKey3*)a, 0); }
+
+// @ 0x00c71430
+cPlanet_s00c8_30f0* cPlanet_s00c8_30f0::FUN_00c71430(int i, char on)
+{
+    if ((unsigned)i < 5) {
+        uint32_t bit = 1u << (i & 0x1f);
+        if (on) mField1BC |= bit;
+        else    mField1BC &= ~bit;
+    }
+    return this;
+}
+
+// @ 0x00c71560
+void cPlanet_s00c8_30f0::FUN_00c71560(uint32_t mask) { mpPlanet->mField2C &= mask; }
 
 // @ 0x00c71750
 void VPlanet::FUN_00c71750(PlanetData_s00c709d0* p)
@@ -9944,6 +10536,38 @@ extern "C" int __cdecl FUN_00f473a0(...);
 
 static float FUN_00c71f00_s00c71bf0(float m, float b, float maxSpice, char hw, char storage, char param7, float param8, int planet, char param10);
 
+// declarations used by FUN_00c71e30 (from _at_00c71bf0.cpp)
+namespace SP {
+class cEmpire;
+class cStarManager {
+public:
+    cEmpire* GetEmpireByID(unsigned int empireID) const;
+};
+cStarManager* StarManager();  // 0x00b3d2a0
+}
+
+// @ 0x00c71da0
+void CPlanet::FUN_00c71da0(float f)
+{
+    PlanetData_s00c71bf0* pd = mpPlanet;
+    if (pd != 0 && pd->mB8 >= 0.0f) {
+        MinMax mm;
+        SP::CalculateWaterScoreRange(&mm, pd->mB0, pd->mB4);
+        float scale = SseClamp(f, mm.mn, mm.mx);
+        mpPlanet->mB8 = scale;
+    }
+}
+
+// @ 0x00c71e30
+void* CPlanet::FUN_00c71e30()
+{
+    if (mpPlanet != 0 && mpPlanet->fn_00b8dab0() == 5) {
+        return GetPlanetStarManager_s00c7_1e30()->GetEmpireByID(
+            reinterpret_cast<PlanetEmpireIDView_s00c7_1e30*>(&mpGDvptr)->GetEmpireID());
+    }
+    return 0;
+}
+
 // @ 0x00c71e70
 void* CPlanet::FUN_00c71e70()
 {
@@ -10007,6 +10631,34 @@ float __cdecl FUN_00c72030(void* civ)
     }
     float mc = ((CivT_s00c71bf0*)civ)->FUN_00bf6fa0_00(0);
     return FUN_00c71f00_s00c71bf0(mc, 0.0f, 900.0f, (char)local8, (char)uStackc, 0, fVar10, count, 1);
+}
+
+// @ 0x00c723d0
+void CPlanet::FUN_00c723d0()
+{
+    void* p = mp138;
+    if (p != 0) {
+        void* inner = *(void**)p;
+        ((void(__thiscall*)(void*, void*, int))(*(void***)inner)[0x16c / 4])(inner, p, 0);
+        void** slot = (void**)((char*)mp138 + 0x64);
+        void* q = *slot;
+        if (q != 0) {
+            *slot = 0;
+            ((void(__thiscall*)(void*))(*(void***)q)[1])(q);
+        }
+        p = mp138;
+        if (p != 0) {
+            mp138 = 0;
+            int rc = *(int*)((char*)p + 0x40);
+            if (rc > 1) {
+                *(int*)((char*)p + 0x40) = rc - 1;
+            } else {
+                bool f = (bool)(((*(unsigned*)((char*)p + 4)) >> 31) & 1);
+                void* inner2 = *(void**)p;
+                ((void(__thiscall*)(void*, void*, bool))(*(void***)inner2)[0x170 / 4])(inner2, p, f);
+            }
+        }
+    }
 }
 
 // @ 0x00c72450
@@ -10168,20 +10820,20 @@ void SP::cVisiblePlanet::AddDebugInfo(eastl::basic_string<char, eastl::allocator
     StrAppendSprintf(str, "\nVisiblePlanet");
 }
 
-// eastl lower_bound over the 0xb0-byte scanned-planet records (0x00c72540, matched in _at_00c71bf0.cpp).
+// eastl lower_bound over the 0xb0-byte scanned-planet records.
 // Its body is visible here so cl knows it writes no memory: FUN_00c72d70 then keeps the end pointer
 // it read before the call.
-__declspec(noinline) void* FUN_00c72540(void* first, void* last, void* pKey, int)
+// @ 0x00c72540
+extern "C" uint32_t* FUN_00c72540(uint32_t* begin, uint32_t* end, uint32_t* key)
 {
-    char* begin = (char*)first;
-    int n = (int)((char*)last - begin) / 0xb0;
+    int n = (int)((char*)end - (char*)begin) / 0xb0;
     if (n > 0) {
-        const uint32_t value = *(uint32_t*)pKey;
+        const uint32_t value = *key;
         do {
             int half = n >> 1;
-            char* mid = begin + (size_t)half * 0xb0;
-            if (*(uint32_t*)mid < value) {
-                begin = mid + 0xb0;
+            uint32_t* mid = (uint32_t*)((char*)begin + (size_t)half * 0xb0);
+            if (*mid < value) {
+                begin = (uint32_t*)((char*)mid + 0xb0);
                 n = n - half - 1;
             } else {
                 n = half;
@@ -10191,7 +10843,7 @@ __declspec(noinline) void* FUN_00c72540(void* first, void* last, void* pKey, int
     return begin;
 }
 
-inline int* EaMap::LowerBound(const int& k) { return (int*)FUN_00c72540(begin, end, (void*)&k, mCmp14); }
+inline int* EaMap::LowerBound(const int& k) { return (int*)((void* (__cdecl*)(void*, void*, void*, int))FUN_00c72540)(begin, end, (void*)&k, mCmp14); }
 
 // @ 0x00c72d70
 bool PlanetCls::FUN_00c72d70(int key)
@@ -10714,6 +11366,77 @@ char PlanetCls::FUN_00c741a0(void* key)
     return 0;
 }
 
+// Declarations the functions below use (from _at_00c70000.cpp).
+using SP::cGameNounManager;
+
+struct cStarRecordRef_s00ce_6950 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* GetCommContext();  // 0x00ce6950
+};
+
+struct WKey;
+
+struct VBlk {  // defined in SPGonzago/_at_00ba0000.cpp
+    void* FindOrAdd2(WKey const*);  // 0x00ba4520
+};
+
+namespace SP {
+class cGameNounManager;
+}
+
+namespace SP {
+::SP::cGameNounManager* NounManager();
+}
+
+class  cGameNounManager;
+
+// @ 0x00c74210
+void PlanetCls::FUN_00c74210(void* key)
+{
+    void* k;
+    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
+    EaMap* m = &node->mMaps[2];
+    if (!FUN_00c741a0(key))
+        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+    *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
+}
+
+// Declarations the functions below use (from _at_00c70000.cpp).
+struct WKey;
+
+// ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* eastl_lower_bound_00ba2e50(void* b, void* e, void* k, unsigned char c) throw(...);
+
+void* FUN_00b21340(void* mgr, void* f1, void* f2, void* f3, void* f4, void* id);
+
+struct ArtifactResObj { void* GetKey(int mode); };
+
+// @ 0x00c74280
+void PlanetCls::FUN_00c74280()
+{
+    void* k;
+    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
+    EaMap* m = &node->mMaps[2];
+
+    void* vec = FUN_00b21340(SP::NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
+                             (void*)0x00ae72d0, (void*)0x00b1e500, (void*)0x018c6de8);
+    int n = (*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) / 4;
+    for (int i = 0; i < n; ++i) {
+        unsigned char* d = (unsigned char*)(*(int*)((char*)vec + 4) + i * 4);
+        ArtifactResObj* obj = (ArtifactResObj*)(d + 0x34);
+        void* key = obj->GetKey(0);
+        void* r = eastl_lower_bound_00ba2e50(m->begin, m->end, key, m->mCmp14);
+        if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
+            r = m->end;
+        if (r == m->end)
+            ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(obj->GetKey(2), 2)))->Notify();
+        *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)(obj->GetKey(0))) = 1;
+    }
+}
+
 // @ 0x00c74400
 char PlanetCls::FUN_00c74400(void* key)
 {
@@ -10729,6 +11452,53 @@ char PlanetCls::FUN_00c74400(void* key)
     if (cur != end) return cur->mbScanned;
     return 0;
 }
+
+// Declarations the functions below use (from _at_00c70000.cpp).
+struct WKey;
+
+// @ 0x00c74470
+void PlanetCls::FUN_00c74470(void* key)
+{
+    void* k;
+    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
+    EaMap* m = &node->mMaps[3];
+    if (!FUN_00c74400(key))
+        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
+    *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
+}
+
+// Declarations the functions below use (from _at_00c70000.cpp).
+extern "C" void* LowerBoundId(void* b, void* e, void* k, unsigned char c) throw(...);
+
+struct Planet_s00cf_4660 : PlanetCls { bool Known(unsigned* key); };
+
+// @ 0x00c744e0
+bool Planet_s00cf_4660::Known(unsigned* key)
+{    void* k;
+    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
+    EaMap* __restrict m = &node->mMaps[4];
+    struct Pair {
+        char* first;
+        char* second;
+        Pair(char* f, char* s_) : first(f), second(s_) {}
+    };
+    struct Helper {
+        static Pair equal_range(EaMap* __restrict map, unsigned* keyPtr) {
+            char* it = (char*)LowerBoundId(map->begin, map->end, keyPtr, map->mCmp14);
+            if (it == (char*)map->end || *keyPtr < *(unsigned*)it)
+                return Pair(it, it);
+            return Pair(it, it + 8);
+        }
+    };
+    Pair pairIts = Helper::equal_range(m, key);
+    char* cur = (pairIts.first != pairIts.second) ? pairIts.first : (char*)m->end;
+    if (cur != (char*)m->end)
+        return *(bool*)(cur + 4);
+    return 0;}
 
 // @ 0x00c74550
 char PlanetCls::FUN_00c74550(unsigned* key)
@@ -10765,6 +11535,16 @@ void PlanetCls::FUN_00c745d0(char flag, void* key)
         char* mp = (char*)node + 8;
         ((PlanetCls*)mp)->FUN_00c73350((int*)key);
     }
+}
+
+// @ 0x00c74650
+void PlanetCls::FUN_00c74650()
+{
+    void* k;
+    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
+    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
+    node->mFlagA2 = 1;
 }
 
 // @ 0x00c74690
@@ -11024,15 +11804,44 @@ void GetTurretAndBuildingCounts(SimCivObject_c7* self, int* pBuildings, int* pTu
     }
 }
 
-// 0x00c70420: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c70420/s00c70420.cpp
-int SimCivObject_CountCities(SimCivObject_c7* self) {
-    int total = 0;
-    int n = (int)((char*)self->mpCivEnd_160 - (char*)self->mpCivBegin_15c) >> 2;
-    for (int i = 0; i < n; ++i) {
-        void** pVec = (void**)(void*)self->mpCivBegin_15c[i]->GetCities();
-        total += (int)((char*)pVec[1] - (char*)pVec[0]) >> 2;
+struct C_005c65e0 { int FUN_005c65e0(); };
+
+// @ 0x00c70420
+extern "C" int __cdecl FUN_00c70420(int a4)
+{
+    int t1001;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1020;
+    t1001 = (int)((int)(a4));
+    t1005 = (int)(*(int*)((char*)(t1001) + 352));
+    t1006 = (int)(t1005 - (int)*(int*)((char*)(t1001) + 348));
+    t1007 = (int)((int)0);
+    t1008 = (int)(t1006 >> (int)2);
+    t1009 = (int)((int)0);
+    if (t1008 > (int)0) {
+        do {
+            t1010 = (int)(*(int*)((char*)(t1001) + 348));
+            t1011 = (int)(*(int*)((char*)(t1010) + (t1009)*4));
+            t1014 = (int)((C_005c65e0*)(t1011))->FUN_005c65e0();
+            t1015 = (int)(*(int*)((char*)(t1014) + 4));
+            t1016 = (int)(t1015 - (int)*(int*)((char*)(t1014)));
+            t1009 = (int)(t1009 + (int)1);
+            t1017 = (int)(t1016 >> (int)2);
+            t1007 = (int)(t1007 + t1017);
+        } while (t1009 < t1008);
     }
-    return total;
+    t1020 = (int)(t1007);
+    return (int)(t1020);
 }
 
 // @ 0x00c70470
@@ -11271,6 +12080,49 @@ void InitTreeSpawnerAttributes()
 }
 #undef ADD3
 }  // namespace Simulator
+
+// Declarations the functions below use (from s00b00520.cpp).
+namespace port_00b00a80 {
+struct Vec3 { float x, y, z; };
+}
+
+namespace port_00b00a80 {
+struct PositionedObject {
+    char pad00[0x10];
+    Vec3 mPosition;             // +0x10
+};
+}
+
+namespace port_00b00a80 {
+// orders objects by their squared distance from a reference point held by value
+struct NearerTo {
+    Vec3 mPoint;
+    bool operator()(const PositionedObject* a, const PositionedObject* b) const
+    {
+        const Vec3& pa = a->mPosition;
+        const Vec3& pb = b->mPosition;
+        const float ax = mPoint.x - pa.x, ay = mPoint.y - pa.y, az = mPoint.z - pa.z;
+        const float bx = mPoint.x - pb.x, by = mPoint.y - pb.y, bz = mPoint.z - pb.z;
+        return az * az + (ax * ax + ay * ay) < bx * bx + by * by + bz * bz;
+    }
+};
+}
+
+namespace port_00b00a80 {
+// @ 0x00b00a80
+void InsertionSortSimple(PositionedObject** first, PositionedObject** last, NearerTo compare)
+{
+    // eastl::insertion_sort_simple (unguarded)
+    for (PositionedObject** current = first; current != last; ++current) {
+        PositionedObject** end = current;
+        PositionedObject** prev = current;
+        PositionedObject* const temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
+}
+}
 
 // the copies of eastl::sort and its helpers that retail compiled for these two orders
 

@@ -1,0 +1,15 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwfiledevice.cpp  ?Split@ArenaPathHolder@@QAEXPBD@Z  011e5900  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwfiledevice.cpp  ?rw_stream_push@@YGXPAX0@Z  011e59b0  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwfiledevice.cpp  ?DeviceDriver_ctor@@YIPAXPAXHPBD@Z  011e5d80  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwfiledevice.cpp  ?WaitForOp@StreamSync@@QAEXPAXPAI@Z  011e5da0  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwfiledevice.cpp  ?unlink@RequestList@@QAEEPAX0@Z  011e5e00  /vc71 /O2 /MD /Gy /TP /arch:SSE
+../src/game/RenderWare/rwfiledevice.cpp  ??0StreamSubObject@@QAE@PAXI@Z  011e5e90  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwfiledevice.cpp  ??1StreamSubObject@@QAE@XZ  011e5f20  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwfiledevice.cpp  _FUN_011e5ff0  011e5ff0  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwfiledevice.cpp  ?insertRequest@StreamQueue@@QAEPAXPAX@Z  011e60b0  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwfiledevice.cpp  ?startWorker@StreamQueue@@QAEXXZ  011e62b0  /vc71 /O2 /MD /Gy /TP
+../src/game/RenderWare/rwfiledevice.cpp  ?queueRequest@StreamQueue@@QAEXPAX@Z  011e6340  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwfiledevice.cpp  ?StreamImpl_cancelRequest@@YIXPAXH0I@Z  011e6450  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwfiledevice.cpp  ?filesys_create@@YAPAXPAX@Z  011e5cd0  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwfiledevice.cpp  ?filesys_destroy@@YAXXZ  011e5d30  /vc71 /O2 /MD /Gy /EHsc /TP

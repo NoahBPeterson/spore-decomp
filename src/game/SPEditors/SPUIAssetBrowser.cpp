@@ -42,6 +42,7 @@ void* __cdecl operator new(unsigned int n, int align, const char* name, void* al
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/EditorAccessors.h"
+#include "SP/cSPEditorPaintTheme.h"
 #include "Spui/cSPUICursorManager.h"
 using SP::cSPUIFeedListCategory;
 #include "Spui/cUIHints.h"
@@ -2026,6 +2027,13 @@ void HubD::Fn990()
     AT(uint32_t, 0x230) = 1;
 }
 
+// @ 0x00644a40
+void HubD::Fn_a40() {
+    void* p = this ? &AT(char, 4) : 0;
+    Dlg809db0(p, &g15258ac);
+    AT(uint32_t, 0x230) = 6;
+}
+
 // @ 0x00644a80
 LocaleMsg::LocaleMsg(RCBase* o, const Key3* k, uint8_t bb)
 {
@@ -2037,6 +2045,47 @@ LocaleMsg::LocaleMsg(RCBase* o, const Key3* k, uint8_t bb)
     if (o) o->v0();
     key = *k;
     b = bb;
+}
+
+// @ 0x00644af0
+void LocaleMsg::Dtor() {
+    if (owner) owner->v1();
+    vt1 = (int)g_13ef094;
+    vt0 = (int)g_13eb918;
+}
+
+// Declarations the functions below use (from _at_00640000.cpp).
+struct InitBlock {
+    uint32_t id; uint32_t m4, m8, mc; bool b10, b11, b12, b13, b14; char p15[3];
+    uint32_t m18, m1c, m20; bool b24; char p25[3]; uint32_t m28; bool b2c; char p2d[3];
+    uint32_t m30, m34, m38, m3c, m40, m44;
+    InitBlock* Init();
+};
+
+// @ 0x00644b10
+InitBlock* InitBlock::Init() {
+    id = 0x578c04fa;
+    m4 = 0; m8 = 0; mc = 0;
+    b10 = false; b11 = false; b12 = false; b13 = true; b14 = false;
+    m18 = 0; m1c = 0; m20 = 0;
+    b24 = true;
+    m28 = 0;
+    b2c = false;
+    m30 = 0xad0e52;
+    m34 = 1;
+    m38 = 0; m3c = 0; m40 = 0; m44 = 0;
+    return this;
+}
+
+// Declarations the functions below use (from _at_00640000.cpp).
+struct TwoRef { char pad[0x40]; RCBase* a; RCBase* b; void Release2(); };
+
+// @ 0x00644b60
+void TwoRef::Release2() {
+    RCBase* x = b;
+    if (x) x->v2();
+    RCBase* y = a;
+    if (y) y->v2();
 }
 
 // @ 0x00644b90
@@ -4988,6 +5037,259 @@ void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self)
         if (header[-1] != 0)
             operator delete[](keyVec.mpBegin);
     }
+}
+
+// Declarations the functions below use (from _at_00640000.cpp).
+void* __cdecl FUN_00401010(void);
+
+// ---- support for cSPUIAssetBrowser::Update (0x0064c400) --------------------
+// thiscall callee signatures (no edx filler argument)
+typedef void (__thiscall *TC_Void)(void*);
+
+typedef void (__thiscall *TC_Int)(void*, int);
+
+typedef void (__thiscall *TC_IntInt)(void*, int, int);
+
+typedef void (__thiscall *TC_Ptr)(void*, void*);
+
+typedef void (__thiscall *TC_Ptr2)(void*, void*, void*);
+
+typedef bool (__thiscall *TC_BoolVoid)(void*);
+
+typedef unsigned long long (__thiscall *TC_Elapsed)(void*);
+
+extern "C" char g_1525840[];
+
+void __fastcall FUN_00663350(void* self, int, int delta);
+
+void __fastcall FUN_00655ed0(void* self, int, int delta);
+
+void __fastcall FUN_010829f0(void* self, int, int delta);
+
+void __fastcall FUN_007f63b0(void* self);
+
+void __fastcall FUN_00801380(void* self);
+
+int __cdecl FUN_004e1c30(void* tool, int id, int defaultValue);
+
+unsigned long long __fastcall FUN_0093a5e0(StopwatchData* self);
+
+void __fastcall FUN_0050f740(void* self, int, void* begin, void* end);
+
+void __cdecl FUN_00809db0(void* p, void* message);
+
+bool __fastcall FUN_006428b0(void* self);
+
+bool __fastcall FUN_00642910(void* self);
+
+void __fastcall FUN_00644040(void* self, int, int value);
+
+// @ 0x0064c400 ?sub_64c400@@YIXPAUcSPUIAssetBrowserLayout@@HH@Z
+void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
+    struct IEnt {
+        virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+        virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1c() = 0;
+        virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0;
+        virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0; virtual void v3c() = 0;
+        virtual unsigned int v40() = 0;
+    };
+    struct IMgr {
+        virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+        virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0;
+        virtual bool v1c(unsigned int, int) = 0;
+        virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2c() = 0;
+        virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0;
+        virtual bool v3c(unsigned int) = 0;
+    };
+    if (self->mActive) {
+        if (self->mpSomethingC0)
+            ((TC_Int)FUN_00663350)(self->mpSomethingC0, delta);
+        if (self->mpSomethingBC)
+            ((TC_Int)FUN_00655ed0)(self->mpSomethingBC, delta);
+        if (self->mpSomething158)
+            ((TC_Int)VTableOf(self->mpSomething158)[0x14 / 4])(self->mpSomething158, delta);
+        if (self->mpSomethingC8)
+            ((TC_Int)FUN_010829f0)(self->mpSomethingC8, delta);
+        if (self->mpAnimator)
+            ((TC_Void)FUN_007f63b0)(self->mpAnimator);
+
+        float timer = self->mTimer;
+        if (timer > 0.0f) {
+            double dt = ((float)(unsigned int)delta) * g_13f9428;
+            self->mTimer = (float)(timer - dt);
+            if ((timer - dt) <= 0.0 && self->mpSomething84)
+                ((TC_IntInt)VTableOf(self->mpSomething84)[0x7c / 4])(self->mpSomething84, 1, 0);
+        }
+
+        if (self->mExpanded) {
+            bool busy = false;
+            unsigned int i = 0;
+            if ((unsigned int)(self->mpEntriesEnd - self->mpEntriesBegin) != 0) {
+                unsigned int off = 0;
+                _ReadWriteBarrier();
+                do {
+                    IEnt* p = *(IEnt**)((char*)self->mpEntriesBegin + off + 0x10);
+                    if (p) {
+                        unsigned int value = p->v40();
+                        if (!((IMgr*)FUN_00401010())->v1c(value, 1)) {
+                            if (((IMgr*)FUN_00401010())->v3c(value)) {
+                                busy = true;
+                                break;
+                            }
+                        }
+                    }
+                    ++i;
+                    off += sizeof(AssetEntry);
+                } while (i < (unsigned int)(self->mpEntriesEnd - self->mpEntriesBegin));
+            }
+            if (!busy) {
+                ((TC_Void)FUN_00801380)(FUN_0067cab0());
+                if (self->mpSomething80 && self->mpSomething5c) {
+                    ((TC_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 1, self->mActive);
+                    ((TC_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0x40, 0);
+                    if (self->mpSomething64)
+                        ((TC_Ptr)VTableOf(self->mpSomething5c)[0xe8 / 4])(self->mpSomething5c, self->mpSomething64);
+                    self->mField1f = 0;
+                }
+                self->mExpanded = 0;
+                AssetKey** vec = &self->mpVec2Begin;
+                ((TC_Ptr2)FUN_0050f740)(vec, vec[0], vec[1]);
+                sub_64c280(self);
+            }
+        }
+
+        int timeout = 2000;
+        if (self->mpSomething18)
+            timeout = FUN_004e1c30(self->mpSomething18, 0x91756c5, 2000);
+        StopwatchData* sw = &self->mStopwatch;
+        unsigned long long elapsed = ((TC_Elapsed)FUN_0093a5e0)(sw);
+        if (elapsed > (unsigned long long)(long long)timeout) {
+            ((TC_Void)FUN_00801380)(FUN_0067cab0());
+            sw->f00 = 0;
+            sw->f04 = 0;
+            sw->f08 = 0;
+            sw->f0c = 0;
+            self->mField24e = 0;
+            if (self->mpSomething80 && self->mpSomething5c) {
+                ((TC_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 1, self->mActive);
+                ((TC_IntInt)VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0x40, 0);
+                if (self->mpSomething64)
+                    ((TC_Ptr)VTableOf(self->mpSomething5c)[0xe8 / 4])(self->mpSomething5c, self->mpSomething64);
+                self->mField1f = 0;
+            }
+            FUN_00809db0(&self->pad00[4], g_1525840);
+        }
+    }
+
+    if (self->mpSomethingB8 && ((TC_BoolVoid)FUN_006428b0)(self->mpSomethingB8) && !((TC_BoolVoid)FUN_00642910)(self->mpSomethingB8))
+        ((TC_Int)FUN_00644040)(self->mpSomethingB8, 0);
+}
+
+// Declarations the functions below use (from _at_00640000.cpp).
+struct IItem;
+
+struct Params;
+
+struct T12;
+
+struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
+    T12* erase(T12*, T12*);  // 0x0050f740
+};
+
+struct Panel {  // defined in SPEditors/SPUIAssetVerbs.cpp
+    void Update(bool, Params const*, IItem*);  // 0x006571e0
+};
+
+namespace EA {
+namespace Hash {
+unsigned int FNV1_String8(char const*, unsigned int, int);
+}}
+
+struct OutKey {
+    uint32_t mInstance;   // +0x00
+    uint16_t mType;       // +0x04
+    uint16_t mGroup;      // +0x06
+};
+
+// @ 0x0064c6b0
+void __fastcall sub_64c6b0(cSPUIAssetBrowserLayout* self)
+{
+    if (self->mMsgId == 0x54acb9f1) {
+        void* app = SP::App();
+        if (((VCall_UInt)VTableOf(app)[0x38 / 4])(app) != 0xdbdba1) {
+            ((Panel*)self->mpSomethingC8)->Update(0, 0, 0);
+            if (self->mpServer || self->mpHandler)
+                self->mField24c = 1;
+            sub_64c0d0(self);
+            return;
+        }
+    }
+    if (self->mField1c7) {
+        // A named pointer to the entries' begin: its low symbol key sorts the element address as
+        // [offset + begin], retail's SIB base/index order.
+        AssetEntry* const* ents = &self->mpEntriesBegin;
+        SpVector* vec = (SpVector*)&self->mpVec2Begin;
+        ((Vec12*)vec)->erase((T12*)vec->mpBegin, (T12*)vec->mpEnd);
+        for (unsigned i = 0; i < (unsigned)(int)(self->mpEntriesEnd - self->mpEntriesBegin); ++i) {
+            void* obj = (*ents)[i].mpObject;
+            if (!obj)
+                continue;
+            // Real virtual calls: the arguments are evaluated before the vtable load, as in retail.
+            struct IObj {
+                virtual void s0() = 0; virtual void s1() = 0; virtual void s2() = 0; virtual void s3() = 0;
+                virtual void s4() = 0; virtual void s5() = 0; virtual void s6() = 0; virtual void s7() = 0;
+                virtual void s8() = 0; virtual void s9() = 0; virtual void s10() = 0; virtual void s11() = 0;
+                virtual void s12() = 0; virtual void s13() = 0; virtual void s14() = 0; virtual void s15() = 0;
+                virtual AssetKey* GetKey() = 0;
+            };
+            struct ITracker {
+                virtual void s0() = 0; virtual void s1() = 0; virtual void s2() = 0; virtual void s3() = 0;
+                virtual void s4() = 0; virtual void s5() = 0; virtual bool Has(AssetKey* k) = 0;
+                virtual bool Add(AssetKey* k, int n) = 0; virtual void s8() = 0; virtual void s9() = 0;
+                virtual void s10() = 0; virtual void s11() = 0; virtual void s12() = 0; virtual void s13() = 0;
+                virtual void s14() = 0; virtual void s15() = 0; virtual void s16() = 0; virtual void s17() = 0;
+                virtual void s18() = 0; virtual bool Find(AssetKey* k, OutKey* out) = 0;
+            };
+            AssetKey* src = ((IObj*)obj)->GetKey();
+            if (!SP::cSPEditorPaintTheme::IsSkinPaintType(src->mType) && !SP::cSPEditorPaintTheme::IsRegionPaintType(src->mType))
+                continue;
+            OutKey out;
+            out.mInstance = EA::Hash::FNV1_String8("AssetBrowser", 0x811c9dc5, 1);
+            out.mType = 0x101;
+            out.mGroup = 0;
+            void* tracker = FUN_00401010();
+            if (!((ITracker*)tracker)->Has(src)) {
+                if (vec->mpEnd < vec->mpCap) {
+                    AssetKey* dst = vec->mpEnd;
+                    vec->mpEnd = dst + 1;
+                    if (dst) {
+                        dst->mInstance = src->mInstance;
+                        dst->mType = src->mType;
+                        dst->mGroup = src->mGroup;
+                    }
+                } else {
+                    vec->DoInsertKey(vec->mpEnd, src);
+                }
+            }
+            void* tracker2 = FUN_00401010();
+            if (((ITracker*)tracker2)->Find(src, &out)) {
+                void* tracker3 = FUN_00401010();
+                if (!((ITracker*)tracker3)->Add(src, 1))
+                    self->mExpanded = 1;
+            }
+        }
+        if (self->mExpanded) {
+            ((cSPUICursorManager*)FUN_0067cab0())->Show();
+            if (self->mpSomething80 && self->mpSomething5c) {
+                ((void(__thiscall*)(void*, int, int))VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 1, 1);
+                ((void(__thiscall*)(void*, int, int))VTableOf(self->mpSomething80)[0x7c / 4])(self->mpSomething80, 0x40, 1);
+                ((void(__thiscall*)(void*, void*))VTableOf(self->mpSomething5c)[0xe8 / 4])(self->mpSomething5c, self->mpSomething80);
+                self->mField1f = 1;
+            }
+            return;
+        }
+    }
+    sub_64c280(self);
 }
 
 // @ 0x0064c8e0

@@ -1,1 +1,8 @@
 # va  diff-bytes  reason
+00475da0  0  other: moved from match/slices/s00475d00/s00475d00.cpp
+00476290  0  other: moved from match/slices/s00475d00/s00475d00.cpp
+00476a40  0  other: moved from match/slices/s00475d00/s00475d00.cpp
+004772a0  0  other: moved from match/slices/s00476dd0/s00476dd0.cpp
+00477380  0  other: moved from match/slices/s00476dd0/s00476dd0.cpp
+00477700  0  other: moved from match/slices/s00476dd0/s00476dd0.cpp
+00478300  128  complete source; EA::Variant ctor/dtor; 16-bit flags live at +0x10 and destruct/construct use ECX=this; fresh WEAK 429 valid, 48.1% coverage, no mismatches

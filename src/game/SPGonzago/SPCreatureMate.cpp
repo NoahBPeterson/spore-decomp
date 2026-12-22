@@ -248,6 +248,30 @@ char __cdecl FUN_00d6cab0(void* c, int p2, int p3, int p4, int p5, void* state, 
     return 1;
 }
 
+// ---- items of slice s00d6ca30 (needed by FUN_00d6cb80) ----
+struct cAvatar_s00d6ca30 {
+    char pad[0xb5e];
+    bool mbBusy;   // +0xb5e
+};
+struct cGameNounManager_s00d6ca30 {
+    cAvatar_s00d6ca30* GetAvatar();   // 0x00b1fdb0
+};
+cGameNounManager_s00d6ca30* SP_NounManager();   // 0x00b3d300
+
+struct cCreatureAI_s00d6cb80 {
+    char pad[0xb58];
+    unsigned mFlags;   // +0xb58
+    bool Bit4() const { return (mFlags >> 4) & 1; }
+};
+
+// @ 0x00d6cb80
+float FUN_00d6cb80(cCreatureAI_s00d6cb80* c)
+{
+    cAvatar_s00d6ca30* a = SP_NounManager()->GetAvatar();
+    if (a && !a->mbBusy) { int b = c->Bit4(); return (float)b; }
+    return 0.0f;
+}
+
 // @ 0x00d6cbc0
 char __cdecl FUN_00d6cbc0(void* c, int p2, int p3, int p4, int p5, void* state, int p7, float dt)
 {
@@ -257,6 +281,33 @@ char __cdecl FUN_00d6cbc0(void* c, int p2, int p3, int p4, int p5, void* state, 
         ((VFn_viii)VSLOT(c, 0x84))(c, (int)((char*)avatar + 0x5a8), 1, 0);
     ((cSPCreatureBase_s00c1_c9f0*)c)->FUN_00c1d460(0x9005e011, 0x9005e011);
     return 1;
+}
+
+// ---- items of slice s00d6cc00 ----
+struct il2c_vc0_s00d6cc00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32();
+    virtual void s33(int, int, int);
+};
+struct C_00c17350 { int FUN_00c17350(unsigned int, unsigned int); };
+
+// @ 0x00d6cc00
+extern "C" void __cdecl FUN_00d6cc00(int a4)
+{
+    int t1001;
+    int t1004;
+    int t1008;
+    t1001 = (int)((int)(a4));
+    t1004 = (int)(t1001);
+    ((il2c_vc0_s00d6cc00*)(t1004))->s33((int)((int)0), (int)((int)0), (int)((int)0));
+    t1008 = (int)(t1001);
+    ((C_00c17350*)(t1008))->FUN_00c17350((unsigned int)((int)(-1878663151)), (unsigned int)((int)0));
+    return;
 }
 
 // @ 0x00d6cc30

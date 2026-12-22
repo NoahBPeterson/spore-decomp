@@ -23,3 +23,38 @@
 ../src/game/cmn/_at_01140000.cpp  ?DecodeMul@SndDecoder@@QAEHHH@Z  01140560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?DecodeRaw@SndDecoder@@QAEHHH@Z  011403b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?DecodeSwap@SndDecoder@@QAEHHH@Z  01140460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  _FUN_01141190  01141190  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  _FUN_01141200  01141200  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  _FUN_011416b0  011416b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  _FUN_01141740  01141740  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  _FUN_01141a90  01141a90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?SetBuffer@CMpegBase_s01148050@@QAEXPAE@Z  01148a00  /vc71 /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?ResetLoadedHistory@CMpegBase_s01148050@@QAEXXZ  01148a20  /vc71 /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?ResetBits@CMpegBase_s01148050@@QAEXXZ  01148cb0  /vc71 /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Close@CMpegBase_s01148050@@QAEHXZ  01148cc0  /vc71 /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?AllocateSynth@CMpegBase_s01148050@@QAEHH@Z  01148cf0  /vc71 /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?FUN_01148d60@CMpegBase_s01148d60@@QAEPAXI@Z  01148d60  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?SetMode@EALayer3Core_s01149f70@@QAEXXZ  01149fd0  /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  _FUN_0114a470  0114a470  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?ResetSlot@EALayer3Core_s01149f70@@QAEXH@Z  0114a4a0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?AppendSamples@EALayer3Core_s01149f70@@QAEXHHHHH@Z  0114a750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?F9D0@cLightFilter_s0114f870@@QAEXHMMPAX0@Z  0114f9d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?RechannelProcess_s0114e990@@YAHPAURechannel_s0114e990@@PAUAudioProcessContext_s0114e990@@@Z  0114ec60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?RawPuller2Process_s0114e990@@YAHPAURawPuller2_s0114e990@@PAUAudioProcessContext_s0114e990@@@Z  0114ed70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?PausePreProcess_s0114e990@@YAHPAUPause_s0114e990@@HDI@Z  0114f510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?PauseProcess_s0114e990@@YAHPAUPause_s0114e990@@PAUAudioProcessContext_s0114e990@@@Z  0114f5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?SelectPath@EALayer3Core_s01149f70@@SAHPAU1@HHH@Z  0114ad50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?MixFlush_s0114ae60@@YAHPAUMixVoice_s0114ae60@@PAUAudioCtx_s0114ae60@@@Z  0114b9d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?MixChunkTime_s0114ae60@@YG_NPAUAudioCtx_s0114ae60@@NPAH@Z  0114bad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Advance@MixVoice_s0114ae60@@QAEHPAUAudioCtx_s0114ae60@@@Z  0114bb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?MixSetPending_s0114ae60@@YAHPAUMixVoice_s0114ae60@@HHG@Z  0114bcc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Swap16Bytes@core@audio@rw@@YIXPAEPBE@Z  0114c600  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Init@SampleRegions@core@audio@rw@@QAE_NPBEI@Z  0114c7e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Reset@SampleRegions@core@audio@rw@@QAEXPBEI@Z  0114c880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?AddSlot@SlotPool@core@audio@rw@@QAEEPAXHEHHE@Z  0114c8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?CopyVibratoBuffers@core@audio@rw@@YAHPAUVibratoBuffers@123@PAUMixTarget@123@@Z  0114c950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?RenderLfo@core@audio@rw@@YAHPAULfoVoice@123@PAUMixTarget@123@@Z  0114ca30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Process@Send_s0114cb60@core@audio@rw@@SAHPAV1234@PAUAudioProcessContext@234@D@Z  0114cb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Process@Route_s0114cb60@core@audio@rw@@SAHPAV1234@PAUAudioProcessContext@234@D@Z  0114d350  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ??0DelayLine@core@audio@rw@@QAE@XZ  0114d730  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Release@DelayLine@core@audio@rw@@QAEXXZ  0114d770  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

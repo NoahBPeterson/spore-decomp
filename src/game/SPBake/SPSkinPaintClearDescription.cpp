@@ -421,6 +421,24 @@ extern "C" int* ErrorStringCtor(int* out, const char* fmt, ...) throw(...)
     LocalStr::Assign((EastlString*)out, gFormatScratch);
     return out;}
 
+// ---- items moved from slice s0052d460 begin (stand-in with a slice-address name)
+struct SVec3_s0052_dfe0 {
+    void* p0;
+    void* p1;
+    void* p2;
+    void RangeAssign(void* first, void* last);   // 0x0047d390
+    SVec3_s0052_dfe0(void** range);              // 0x0052dfe0
+};
+// @ 0x0052dfe0
+SVec3_s0052_dfe0::SVec3_s0052_dfe0(void** range)
+{
+    p0 = 0;
+    p1 = 0;
+    p2 = 0;
+    RangeAssign(range[0], range[1]);
+}
+// ---- items moved from slice s0052d460 end
+
 // @ 0x0052e030
 inline bool ReadFloat32(EA::IO::IStream* s, float* p) { return EA::IO::ReadInt32(s, (int32_t*)p, 1, 0); }
 inline bool ReadBits32(EA::IO::IStream* s, uint32_t* p) { return EA::IO::ReadInt32(s, (int32_t*)p, 1, 0); }

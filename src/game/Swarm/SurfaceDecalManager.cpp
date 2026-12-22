@@ -500,6 +500,29 @@ SurfaceDecalQuadSet* SurfaceDecalQuadSet::BaseCtor()
   return this;
 }
 
+extern "C" char g_1457d58[];                 // 0x01457d58 vtbl_Swarm::SurfaceDecals
+
+struct SurfaceDecals {
+    void* mpVtbl;           // +0x00
+    char pad[0x10];
+    int* mpDecals;          // +0x14 (array with a count in front)
+    SurfaceDecals* Destroy(unsigned int flags);
+};
+
+// @ 0x00a80b40
+SurfaceDecals* SurfaceDecals::Destroy(unsigned int flags)
+{
+    mpVtbl = g_1457d58;
+    _ReadWriteBarrier();
+    if (mpDecals && mpDecals[-1] != 0) {
+        operator delete[](mpDecals);
+    }
+    if (flags & 1) {
+        operator delete[](this);
+    }
+    return this;
+}
+
 // @ 0x00a80b80
 bool cSurfaceDecalManager::Reset()
 {

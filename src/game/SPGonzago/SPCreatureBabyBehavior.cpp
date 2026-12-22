@@ -87,6 +87,7 @@ struct RandomLCG {
 };
 cSPCreatureBase*  __cdecl WatchMemoryBlock(cStimulusContext* block);  // 0x00d999d0
 cSPCreatureBase*  __cdecl FUN_00d99500(void* owner);      // 0x00d99500 (ret 4 -> cdecl, 1 arg)
+extern "C" void*  BuildingTarget(void* pCreature) throw(...);  // 0x00d99500 (defined in _at_00d990a0.cpp)
 float             __cdecl DistanceBetweenBodies(const Vector3* a, float ra, const Vector3* b, float rb, bool clamp);  // 0x00d99a60
 cSPCreatureBase*  __cdecl ExtinguishTarget(cSPCreatureBase* c);       // 0x00d99470
 static __forceinline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); }  // 0x00b3d350
@@ -133,7 +134,9 @@ public:
 
     char  mPad04[0xc0 - 4];                   // +0x04
     Loco  mLoco;                              // +0xc0
-    char  mPadc4[0xb4c - 0xc4];               // +0xc4
+    char  mPadc4[0x5a8 - 0xc4];               // +0xc4
+    u32   mTargetHandle;                      // +0x5a8
+    char  mPad5ac[0xb4c - 0x5ac];             // +0x5ac
     cBehaviorTreeData* mpBTree;               // +0xb4c
     char  mPadb50[0xb58 - 0xb50];             // +0xb50
     u32   mFlagsB58;                          // +0xb58
@@ -553,6 +556,17 @@ bool __cdecl FUN_00d61d10(cSPCreatureBase* c, int, int, int, int, int* st)
     return true;
 }
 
+// @ 0x00d61d90
+f32 __cdecl FUN_00d61d90(cSPCreatureBase* c)
+{
+    HomeInfo* h = c->FUN_00c04590();
+    void** ownerSlot = &h->mOwner;
+    void* owner = *ownerSlot;
+    if (BuildingTarget(owner) == 0)
+        return 0.0f;
+    return 1.0f;
+}
+
 // @ 0x00d61dc0
 f32 __cdecl FUN_00d61dc0(cSPCreatureBase* c)
 {
@@ -563,6 +577,68 @@ f32 __cdecl FUN_00d61dc0(cSPCreatureBase* c)
         (owner->mFlagsB58 & 0x400) != 0)
         return 1.0f;
     return 0.0f;
+}
+
+// @ 0x00d61e00
+f32 __cdecl FUN_00d61e00(cSPCreatureBase* c)
+{
+    HomeInfo* h = c->FUN_00c04590();
+    void** ownerSlot = &h->mOwner;
+    cSPCreatureBase* owner = (cSPCreatureBase*)*ownerSlot;
+    if (owner != 0) {
+        void* r = owner->mpBTree->mPtr600;
+        if (r != 0 && *(u32*)((char*)r + 8) == 0x2d852e6)
+            return 1.0f;
+    }
+    return 0.0f;
+}
+
+// @ 0x00d61e40
+bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
+{
+    HomeInfo* h = c->FUN_00c04590();
+    void** ownerSlot = &h->mOwner;
+    cSPCreatureBase* owner = (cSPCreatureBase*)*ownerSlot;
+
+    f32 r = c->mLoco.GetFootprintRadius() * g_f13f08e4;
+    f32 len = sqrtf(r * ((f32)c->FUN_00c04590()->m104 * r));
+    f32 back = owner->mLoco.GetFootprintRadius() + len;
+
+    Vec3 dirTmp;
+    Vec3* dir = owner->mLoco.GetDirection(&dirTmp);
+    f32 inv = 1.0f / sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z + g_f13ec4b8);
+    Vec3 n;
+    n.x = dir->x * inv;
+    n.y = dir->y * inv;
+    n.z = dir->z * inv;
+
+    Vec3 off;
+    off.x = n.x * back;
+    off.y = n.y * back;
+    off.z = n.z * back;
+
+    Vec3* pos = owner->mLoco.GetPosition();
+    f32 wx = pos->x - off.x;
+    f32 wy = pos->y - off.y;
+    f32 wz = pos->z - off.z;
+    Vec3 want;
+    want.x = wx;
+    want.y = wy;
+    want.z = wz;
+
+    Vec3 surf;
+    ((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(&surf, &want);
+
+    Vec3 rnd;
+    ((cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
+
+    cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)owner)->GetTargetAsCreature());
+    c->v84(tc != 0 ? &tc->mTargetHandle : 0, 1, 0);
+    ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
+
+    st[0] = 0;
+    st[1] = 0;
+    return true;
 }
 
 // @ 0x00d62010

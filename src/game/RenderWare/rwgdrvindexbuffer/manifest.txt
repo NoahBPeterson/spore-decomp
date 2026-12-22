@@ -1,0 +1,24 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f4fb0@@YIHPAI@Z 011f4fb0 /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f4fd0@IBufB@@QAEPAXPAPAX@Z 011f4fd0 /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f5010@@YAPAIPAIPAHIHII@Z 011f5010 /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f50d0@@YAIPAIPAE@Z 011f50d0 /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f51d0@@YA?AURwResourceDescriptor@@XZ 011f51d0 /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvindexbuffer.cpp ?FUN_011f5bd0@@YAHIIIHPAI0@Z 011f5bd0 /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5220@@YAIXZ  011f5220  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5270@@YAXXZ  011f5270  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5330@@YAHIIIHPAI0@Z  011f5330  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5500@@YAXIIIII@Z  011f5500  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  _FUN_011f5630  011f5630  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f56b0@@YAHIPAPAXI@Z  011f56b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5770@@YAXH@Z  011f5770  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f57a0@@YAHIHPAPAX0PAI@Z  011f57a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5940@@YAXPAX@Z  011f5940  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5950@@YAXXZ  011f5950  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5980@@YAXXZ  011f5980  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f59c0@@YAXXZ  011f59c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5a40@@YAIXZ  011f5a40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5ac0@@YAIXZ  011f5ac0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5b10@@YAXXZ  011f5b10  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5db0@@YAXHHHHH@Z  011f5db0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvindexbuffer.cpp  ?FUN_011f5ee0@@YAXXZ  011f5ee0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

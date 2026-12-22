@@ -407,9 +407,6 @@ struct View2 {
 };
 // ---- items of slice s00c8aa60 end
 
-// callees this slice defines outside this object (rewrite.py held_callee_protos)
-void __cdecl c8b470(int k, int* b, int* c);  // 0x00c8b470 (stays in the slice: not this object's)
-
 // ---- items of slice s01353d90 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void DefaultOffset();            // 0x00692ca0  Simulator::Attribute::DefaultOffset
 extern void Read4Int();                 // 0x00572810  Simulator::Read4<int>
@@ -493,13 +490,61 @@ struct Attribute {
 };
 // ---- items of slice s01353d90 end
 
-// 0x00c8b450: not byte-exact; the byte-exact version is the lifted one in match/slices/s00c8b450/s00c8b450.cpp
-inline bool __cdecl c8b450(int k)
+// --- 0x00c8b3e0 ------------------------------------------------------------
+// Local stand-ins for the serializer and the star manager (the retail callees have no header declaration here).
+struct VarListSerializer_s00c8_3e0 {
+    u8 pad_a14[0xa14];
+    void Init(void* obj, const char* name, u32 flags);   // 0x00692f90
+    bool Read(int param);                               // 0x00693e10
+};
+struct StarMgr_s00c8_3e0 {
+    int  FUN_00ba6d80(u32 id);          // 0x00ba6d80
+    void FUN_00baf590(u32 id, void* o); // 0x00baf590
+};
+extern "C" char g_157a828[];            // 0x0157a828 (Simulator attribute table)
+
+// @ 0x00c8b3e0
+bool cStar_s00c8_aa60::Read(int param)
 {
-    if (k == 0) return false;
-    if (k <= 6) return false;
-    if (k > 0xc) return false;
-    return true;
+    VarListSerializer_s00c8_3e0 ser;
+    ser.Init(this, (const char*)g_157a828, 0x1a80d26);
+    bool ok = ser.Read(param);
+
+    int v = ((StarMgr_s00c8_3e0*)SP::StarManager())->FUN_00ba6d80((u32)mKey);
+    mpStarRecord = (void*)v;
+    ((StarMgr_s00c8_3e0*)SP::StarManager())->FUN_00baf590((u32)mKey, this);
+    return ok;
+}
+
+// @ 0x00c8b450
+extern "C" bool __cdecl FUN_00c8b450(int a4)
+{
+    int t1000;
+    bool t1001;
+    bool t1002;
+    t1000 = (int)((int)(a4));
+    if (t1000 != (int)0) {
+        if (t1000 > (int)6) {
+            if (t1000 <= (int)12) {
+                t1001 = true;
+                return (bool)(t1001);
+            }
+        }
+    }
+    t1002 = false;
+    return (bool)(t1002);
+}
+
+// @ 0x00c8b470
+void __cdecl c8b470(int k, int* b, int* c) {
+    switch (k) {
+    case 7:  *c = 5; *b = 5; return;
+    case 8:  *b = 5; *c = 4; return;
+    case 9:  *b = 5; *c = 6; return;
+    case 10: *c = 4; *b = 4; return;
+    case 11: *b = 4; *c = 6; return;
+    case 12: *c = 6; *b = 6; return;
+    }
 }
 
 // @ 0x00c8b520
@@ -513,6 +558,16 @@ bool __cdecl c8b520(int k)
 
 // @ 0x00c8b560
 void Obj48::sub_b560() { mp48->sub_bb9af0(2); }
+
+// @ 0x00c8b570
+void Obj48::sub_b570(int param) { mp48->sub_bb9b90(param + 0x504); }
+
+// @ 0x00c8b5c0
+void Obj48::sub_b5c0(void* p)
+{
+    mp48->sub_bb9ad0(5);
+    mp48->sub_a16a90(p);
+}
 
 // @ 0x00c8b5e0
 void __cdecl c8b5e0(ListArg* arg)

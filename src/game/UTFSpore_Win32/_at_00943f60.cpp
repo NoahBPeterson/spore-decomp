@@ -338,16 +338,4 @@ extern "C" void __cdecl UrlHolder_SetURL(void* holder, const char* url);    // 0
 
 bool __cdecl CreateHTTPGetRequest(const char* pURL, void* pFilter, UTFHTTPRequest** ppOut);
 
-// @ 0x00944db0  EA::Internet::HTTPHeaders::AddHeaderEntryFieldV (by id, nullable, ret 8)
-bool HTTPHeaders::AddHeaderEntryFieldV(int field, const char* pV2) {
-    const char* name = HeaderFieldToFieldString(field);
-    if (name == 0 || *name == 0)
-        return false;
-    mHeaders.push_back_empty();
-    ((HeaderPair*)((char*)mHeaders.mpEnd - 0xa8))->first.assign(name);
-    if (pV2 != 0)
-        ((HeaderString*)((char*)mHeaders.mpEnd - 0x54))->assign(pV2);
-    return true;
-}
-
 }}

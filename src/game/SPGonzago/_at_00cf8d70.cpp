@@ -105,44 +105,6 @@ void __cdecl ForEachNode(
     uint32_t extra
 );
 
-// @ 0x00cf8d70
-void cCivModeStrategy::SetCameraTrackObject(
-    cSpatialObject* object
-)
-{
-    CameraInterface* cameraInterface =
-        ((SporeApp*)SP::App())
-            ->GetCameraProvider()
-            ->GetInterface(0xE3057616);
-
-    if (cameraInterface) {
-        CameraController* camera =
-            cameraInterface->Query(0x011966ED);
-
-        if (camera && object) {
-            camera->SetTargetPosition(
-                object->GetPosition(),
-                1,
-                1
-            );
-        }
-    }
-
-    cSpatialObject* previous = mpCameraTrackObject;
-
-    if (object != previous) {
-        if (object) {
-            object->AddRef();
-        }
-
-        mpCameraTrackObject = object;
-
-        if (previous) {
-            previous->Release();
-        }
-    }
-}
-
 void __cdecl ForEachNode(
     cRangeOut* out,
     uint32_t* first,

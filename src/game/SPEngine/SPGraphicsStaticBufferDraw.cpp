@@ -18,6 +18,8 @@ extern int gVertexFormats[12];         // 0x01634770
 #include "SP/cStaticBuffer.h"
 #include "SP/cStaticBufferDraw.h"
 #include "SP/cViewer.h"
+#include "rw/graphics/CompiledState.h"
+using rw::graphics::CompiledState;
 #include <math.h>
 #include <stdlib.h>
 void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -170,6 +172,200 @@ void cStaticBufferDraw::SetVertexFormat(int fmt)
         gVertexFormats[11] = FUN_007c3af0("V4FN4FC4BC4BT4B");
     }
     mVertexDesc = gVertexFormats[fmt];
+}
+
+// ---- items of slice s007a3260 begin (moved with 0x007a3de0 / 0x007a3df0 / 0x007a3e60)
+extern "C" void __cdecl D3D9Sync();                           // 0x011f21a0
+extern "C" int __cdecl VertexDescriptorAreEqual(int a, int b);// 0x011f2e70
+extern "C" void __fastcall FUN_011f2bc0(int desc);            // applies the vertex descriptor
+extern int gCurVertexDesc;          // 0x016f65a0
+extern unsigned gDirtyFlags;        // 0x016f9110
+extern int gCurIndexBuffer;         // 0x016f8afc
+extern int gRendererArg;            // 0x016079a0
+struct ShaderData;
+extern "C" void __cdecl SetShaderData(ShaderData* sd);        // 0x00777b50
+struct D3DDevice { void** vt; };
+typedef long (__stdcall* DrawPrimFn)(D3DDevice*, int type, int start, int count);
+typedef long (__stdcall* DrawIdxFn)(D3DDevice*, int type, int baseVertex, int minIndex, int numVerts, int startIndex, int primCount);
+typedef long (__stdcall* SetStreamFn)(D3DDevice*, int stream, int vb, int offset, int stride);
+typedef long (__stdcall* SetIndicesFn)(D3DDevice*, int ib);
+struct Stream { int vb; int offset; int stride; };
+struct DrawStats { char _pad[0x20]; int mVerts; int mTris; int mBatches; };
+struct RendererFns { char _pad[0x14]; int (__cdecl* IsReady)(int); };
+struct StaticBatch {          // 24-byte draw record
+    int mBuffer;              // +0x00 index into mpBuffers
+    int mStart;               // +0x04
+    int mCount;               // +0x08
+    int mIndexSet;            // +0x0c (<0 = none)
+    int mIndexOffset;         // +0x10
+    int mIndexCount;          // +0x14
+};
+struct BufferInfo { char* mpDesc; int mVB; int mOffset; };   // mpDesc+0x0f = stride
+struct IndexInfo { int mIB; int mBase; };
+struct cStaticBuffer_s007a_3260 {
+    char _pad0[8];
+    BufferInfo** mpBuffers;       // +0x08
+    char _pad0c[0x10];
+    IndexInfo** mpIndexSets;      // +0x1c
+    char _pad20[0x10];
+    StaticBatch* mpBatchBegin;    // +0x30
+    StaticBatch* mpBatchEnd;      // +0x34
+    char _pad38[0x10];
+    int mPrimType;                // +0x48
+    void Dispatch(DrawStats* stats, ShaderData* sd);
+};
+extern Stream gStreams[3];          // 0x016f9144 (streams 1..3)
+extern Stream gStream0;             // 0x016f9138
+extern "C" RendererFns* gRendererFns;   // 0x016f6568
+extern IndexInfo* gDefaultIndexSet; // 0x016079a4
+extern D3DDevice* gDevice;          // 0x016f89d0
+void pushShaderDataNull();  // 0x00777bf0
+void FUN_00777c10();  // 0x00777c10
+void __fastcall FUN_006de2a0(void* self);          // base-class setup (SingletonBaseStub)
+// ---- items of slice s007a3260 end
+
+// @ 0x007a3de0
+void cStaticBufferDraw::sInstanceReset()
+{ gStaticBufferDraw = 0; }
+
+// @ 0x007a3df0
+cStaticBufferDraw::cStaticBufferDraw()
+: SingletonBaseStub(this) {
+    mStaticBuffer = 0;
+    mField04 = 0;
+    mField08 = 0;
+    mField0c = 0;
+    mField10 = 0;
+    mField14 = 0;
+    mField18 = 0;
+    mField1c = 0;
+    mField20 = 0;
+    mField24 = 0;
+    mField28 = 0;
+    mField2c = 0;
+    mField30 = 0;
+    mField40 = 0;
+    FUN_006de2a0(this);
+}
+
+// @ 0x007a3e60
+void cStaticBuffer_s007a_3260::Dispatch(DrawStats* stats, ShaderData* sd)
+{
+    if (sd) {
+        pushShaderDataNull();
+        SetShaderData(sd);
+        ((CompiledState*)sd)->Dispatch();
+        D3D9Sync();
+    }
+    int desc = *(int*)((char*)this + 0x44);
+    if (!gCurVertexDesc || !VertexDescriptorAreEqual(gCurVertexDesc, desc))
+        gDirtyFlags |= 0x100000;
+    gCurVertexDesc = desc;
+    FUN_011f2bc0(desc);
+    int (__cdecl* isReady)(int) = gRendererFns->IsReady;
+    if (!isReady(gRendererArg))
+        return;
+
+    D3DDevice* dev = gDevice;
+    gDirtyFlags = 0;
+    for (int stream = 1; stream < 4; ++stream) {
+        Stream* s = &gStreams[stream - 1];
+        if (s->vb) {
+            ((SetStreamFn)dev->vt[0x190 / 4])(dev, stream, 0, 0, 0);
+            s->vb = 0;
+            s->offset = 0;
+            s->stride = 0;
+        }
+    }
+
+    if ((int)(mpBatchEnd - mpBatchBegin) > 0) {
+        int count = (int)(mpBatchEnd - mpBatchBegin);
+        int off = 0;
+        for (; count; --count, off += sizeof(StaticBatch)) {
+            StaticBatch* b = (StaticBatch*)((char*)mpBatchBegin + off);
+            BufferInfo* buf = mpBuffers[b->mBuffer];
+            int baseVertex = buf->mOffset;
+            IndexInfo* idx = 0;
+            if (b->mIndexSet >= 0)
+                idx = mpIndexSets[b->mIndexSet];
+            int vb = buf->mVB;
+            int stride = (unsigned char)buf->mpDesc[0xf];
+            if (gStream0.vb != vb || gStream0.offset != 0 || gStream0.stride != stride) {
+                ((SetStreamFn)dev->vt[0x190 / 4])(dev, 0, vb, 0, stride);
+                gStream0.vb = vb;
+                gStream0.offset = 0;
+                gStream0.stride = stride;
+            }
+            int ib = 0;
+            int startIndex = 0;
+            if (mPrimType == 3) {
+                IndexInfo* d = gDefaultIndexSet;
+                ib = d->mIB;
+                startIndex = d->mBase;
+            } else if (idx) {
+                ib = idx->mIB;
+                startIndex = idx->mBase + b->mIndexOffset;
+            }
+            if (gCurIndexBuffer != ib) {
+                ((SetIndicesFn)dev->vt[0x1a0 / 4])(dev, ib);
+                gCurIndexBuffer = ib;
+            }
+            int start = b->mStart + baseVertex;
+            switch (mPrimType) {
+            case 0:
+                ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 1, start, b->mCount);
+                break;
+            case 1:
+                ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 2, start, b->mCount / 2);
+                break;
+            case 2:
+                if (ib)
+                    ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 4, start, 0, b->mCount, startIndex, b->mIndexCount / 3);
+                else
+                    ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 4, start, b->mCount / 3);
+                break;
+            case 3:
+                ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 4, start, 0, b->mCount, startIndex, b->mCount / 2);
+                stats->mTris += (b->mCount * 3) / 2;
+                break;
+            case 4:
+                if (ib)
+                    ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 5, start, 0, b->mCount, startIndex, b->mIndexCount - 2);
+                else
+                    ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 5, start, b->mCount - 2);
+                break;
+            }
+            stats->mVerts += b->mCount;
+            stats->mTris += b->mIndexCount;
+            stats->mBatches += 1;
+        }
+    }
+    if (sd)
+        FUN_00777c10();
+}
+
+// @ 0x007a41a0
+void __fastcall FreeArrayBlock(void** pp)
+{
+    void* p = *pp;
+    if (p && ((int*)p)[-1] != 0)
+        operator delete[](p);
+}
+
+// The draw object is created with a new-expression (zone allocator 0xf473a0, constructor 0x7a3df0); the placement
+// delete gives the expression its unwind state.
+struct cStaticBufferDrawNew_7a41c0 {
+  char mData[0x44];
+  cStaticBufferDrawNew_7a41c0();                                                     // 0x007a3df0
+  static void* operator new(size_t size, const char* pName, int flags, int debugFlags, const char* pFile, int line);  // 0x00f473a0
+  static void operator delete(void* p, const char* pName, int flags, int debugFlags, const char* pFile, int line);
+};
+
+// @ 0x007a41c0
+void __cdecl FUN_007a41c0(void* param_1)
+{
+  (void)param_1;
+  new ("Graphics/StaticBufferDraw", 0, 0, 0, 0) cStaticBufferDrawNew_7a41c0();
 }
 
 // @ 0x007a4220

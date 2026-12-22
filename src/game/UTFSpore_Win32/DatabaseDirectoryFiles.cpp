@@ -519,6 +519,36 @@ BackgroundRecordLoad::BackgroundRecordLoad(void* pOwner, const EA::ResourceMan::
     _InterlockedExchange(&mnRefCount, 0);
 }
 
+// Declarations needed by 0x008d6140 (copied from _at_008d0000.cpp)
+extern void* gVtbl13effb8;                                             // 0x013effb8
+extern "C" void  ZoneObject_delete(void* pObject) throw(...);                                // 0x00926060
+namespace EA {
+namespace IO {
+class FileStream_s008d_5340 {
+public:
+    void Construct(const char* pPath);                                // 0x00931da0 (in-place FileStream construction)
+    ~FileStream_s008d_5340();                                                    // 0x00931e70
+    void* mpVtbl;                                                     // +0x00
+};
+}
+}
+
+// @ 0x008d6140
+void* BackgroundRecordLoad::Destroy(unsigned int nFlags)
+{
+    mpVtbl = &gVtbl14366c8;
+    reinterpret_cast<EA::IO::FileStream_s008d_5340*>(&mStream)->mpVtbl = &gVtbl1436678;
+    if (_InterlockedExchangeAdd(&mnRefCount, 0) != 0) {
+        void* pOwner = mpOwner;
+        reinterpret_cast<void (__thiscall*)(void*, void*)>((*reinterpret_cast<void***>(pOwner))[0x3c / 4])(pOwner, this);
+    }
+    reinterpret_cast<EA::IO::FileStream_s008d_5340*>(&mStream)->~FileStream_s008d_5340();
+    mpVtbl = &gVtbl13effb8;
+    if (nFlags & 1)
+        ZoneObject_delete(this);
+    return this;
+}
+
 // @ 0x008d61a0
 unsigned int __stdcall GetRecordListAccessFlags(EA::ResourceMan::DDFRecordListData* pRecordData)
 {
@@ -749,39 +779,104 @@ void ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const eastl::str
 }
 }}  // namespace EA::ResourceMan
 
-// @ 0x008d68c0
 namespace EA { namespace ResourceMan {
-bool HoleSetInsertRemove(HoleSet* pThis, HoleSetEntry* pEntry, bool bAdd)
-{
-    uint32_t nCountBefore = pThis->mMap.mnCount;
+}}  // namespace EA::ResourceMan
 
-    if (pEntry != 0)
+// Declarations the functions below use (from s008d62f0.cpp).
+namespace port_008d68c0 {
+struct IObject { virtual void v00(); };
+}
+
+namespace port_008d68c0 {
+struct RefCounted_s008d_68c0 { virtual int AddRef(); virtual int Release(); };
+}
+
+namespace port_008d68c0 {
+struct Object : IObject, RefCounted_s008d_68c0 {};
+}
+
+namespace port_008d68c0 {
+struct Node {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    char  mColor;
+};
+}
+
+namespace port_008d68c0 {
+struct Iterator {
+    Node* mpNode;
+    Iterator() {}
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    bool operator==(const Iterator& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+}
+
+namespace port_008d68c0 {
+struct InsertTag {};
+}
+
+namespace port_008d68c0 {
+struct InsertResult { Iterator first; bool second; };
+}
+
+namespace port_008d68c0 {
+// eastl::set<Object*>
+struct ObjectSet {
+    int      mnCompare;
+    Node     mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    int      mnAllocator;
+    Iterator end() { return Iterator(&mAnchor); }
+    unsigned size() const { return mnSize; }
+    Iterator find(Object* const& pObject);                          // 0x00e5c780
+    InsertResult insert(Object* const& pObject, InsertTag tag);     // 0x00a17a70
+    Iterator erase(Iterator position);                              // 0x008dae70
+    Node* FindNode(Object* const& pObject)
     {
-        void* pNodePtr = 0;
-        pThis->mMap.HoleFind(&pNodePtr, pEntry);
-        RBNode* pNode = static_cast<RBNode*>(pNodePtr);
+        const Iterator it(find(pObject));
+        return it.mpNode;
+    }
+    Iterator Find(Object* const& pObject) { return find(pObject); }
+    void Insert(Object* const& pObject)
+    {
+        const InsertResult result(insert(pObject, InsertTag()));
+    }
+};
+}
 
-        if (!bAdd)
-        {
-            if (pNode != &pThis->mMap.mAnchor)
-            {
-                {
-                    void* pEraseOut;
-                    ((HoleSet_s008d_a140*)&pThis->mMap)->Erase(&pEraseOut, pNode);
-                }
-                pEntry->Release();
+namespace port_008d68c0 {
+struct ObjectOwner {
+    int       mnData00[0x111];
+    ObjectSet mObjects;             // +0x444
+    bool SetListed(Object* pObject, bool bListed);
+};
+}
+
+namespace port_008d68c0 {
+// @ 0x008d68c0
+bool ObjectOwner::SetListed(Object* pObject, bool bListed)
+{
+    const unsigned nOldSize = mObjects.size();
+    if (pObject) {
+        Object* const pItem = pObject;
+        const Iterator it(mObjects.FindNode(pObject));
+        if (bListed) {
+            if (it == mObjects.end()) {
+                pItem->AddRef();
+                mObjects.insert(pObject, InsertTag());
             }
         }
-        else if (pNode == &pThis->mMap.mAnchor)
-        {
-            pEntry->AddRef();
-            HoleInsert(&pThis->mMap, &pNodePtr, pEntry);
+        else if (it != mObjects.end()) {
+            mObjects.erase(it);
+            pItem->Release();
         }
     }
-
-    return nCountBefore != pThis->mMap.mnCount;
+    return nOldSize != mObjects.size();
 }
-}}  // namespace EA::ResourceMan
+}
 
 // @ 0x008d6970
 namespace EA { namespace ResourceMan {
@@ -940,6 +1035,55 @@ void RBTree::ExtTreeDoNukeSubtree(RBNode* pNode)
     }
 }
 }}  // namespace EA::ResourceMan
+
+// 0x008d6be0: C++ lifted from retail's machine code (vs2005-cpp lift2il); byte-exact.
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int, int);
+};
+
+struct C_008d6be0 { void FUN_008d6be0(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+
+// @ 0x008d6be0
+extern "C" void __fastcall FUN_008d6be0(char* self, int edx_unused, int a4)
+{
+    int t1002;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1020;
+    t1002 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    if (t1002 != (int)0) {
+        do {
+            t1007 = (int)(*(int*)((char*)(t1002)));
+            t1008 = (int)(t1004);
+            ((C_008d6be0*)(t1008))->FUN_008d6be0((unsigned int)(t1007));
+            t1012 = (int)(*(int*)((char*)(t1002) + 16));
+            t1013 = (int)(*(int*)((char*)(t1002) + 24));
+            t1014 = (int)(*(int*)((char*)(t1002) + 4));
+            t1015 = (int)(t1013 - t1012);
+            t1016 = (int)(t1015 & (int)(-2));
+            if (t1016 > (int)2) {
+                if (t1012 != (int)0) {
+                    FUN_00f47380((unsigned int)(t1012));
+                }
+            }
+            t1020 = (int)(*(int*)((char*)(t1004) + 24));
+            ((il2c_vc0*)(t1020))->s3((int)(t1002), (int)((int)36));
+            t1002 = (int)(t1014);
+        } while (t1014 != (int)0);
+    }
+    return;
+}
 
 // @ 0x008d6c40
 namespace EA { namespace ResourceMan {

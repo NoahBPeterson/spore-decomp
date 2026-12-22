@@ -1,0 +1,84 @@
+# source  symbol  va  flags
+../src/game/RenderWare/_at_01200000.cpp  ?FixupCallback@@YAHHPAUFixup4@@@Z  01200f80  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?RebaseOneReversed@@YAPAUBase20Ctx@@PAHPAU1@@Z  01200fb0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?RebaseDeltaFrom@@YAXPAH0@Z  01200fd0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?RebaseDeltaFromBase@@YAHPAHPAUArenaCtx@@@Z  01200ff0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  _FUN_01201050  01201050  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?RebaseTranslated@@YAXPAH0@Z  01201070  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?FUN_01201080@@YAHPAHH@Z  01201080  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?Setup@SegVolume@@QAEPAU1@HHH@Z  012015f0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?FUN_012016d0@@YAHPAHHH@Z  012016d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?ApplyAll@SegVolume@@QAEXHPBU__m128@@@Z  012018f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?GetWorldVertices@TriangleVolume_s01202020@@QBEXPAU__m128@@00PBX@Z  01202160  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?FUN_01202260@@YAPAVTriangleVolume_s01202020@@PAPAV1@PBU__m128@@11@Z  01202260  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?GetAABB@TriangleVolume_s01202020@@QBEHPBXHPAUAABB@@@Z  012022b0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?FUN_01202960@@YAXPBM0PAI@Z  01202960  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?FUN_01202af0@@YAXPBM0I0@Z  01202af0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?Build3@SegSrc@@QAEIIIPAUSegBlock@@@Z  01202fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?AbsSum3@@YAMABT__m128@@@Z  012030c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?m01203fc0@Tree@@QAEHHPBX0HD@Z  01203fc0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?m01204180@@YAPAXPAHHH@Z  01204180  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?m01204380@Tree@@QAEHPAI@Z  01204380  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?m01204420@Tree@@QAEXM@Z  01204420  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?m012044e0@Tree@@QAEXXZ  012044e0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?m012045a0@Tree@@QAEHPAI@Z  012045a0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?m01204620@Tree@@QAEPAXPAXPBU__m128@@@Z  01204620  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?Load@Vec4Pair_s01204600@@QAEXXZ  01204600  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?BuildSwept2@AABB@@QAEPAU1@PBM00@Z  012049e0  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?GetBounds@CapsuleVolume@@QAEHPBUTransform4@@PBXPAU__m128@@@Z  01205c00  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?BuildQuery@CapsuleVolume@@QAEHPAUCapsuleQuery@@PBUTransform4@@@Z  01205e20  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?GetBBox@SphereVolume@@QAEHPBVMatrix44Affine@vpu@math@rw@@PBXPAUAABB@@@Z  01206a60  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?SphereVolumeInstance_GetBBox@@YAXPBX00PAX@Z  01206b20  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?SphereVolumeInstance_GetInterval@@YAXPBU__m128@@0PAM@Z  01206b50  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?SphereVolumeInstance_GetIntervals@@YAXPBU__m128@@0IPAM@Z  01206ba0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?CreateGPInstance@SphereVolume@@QAEHPAXPBVMatrix44Affine@vpu@math@rw@@@Z  01206c10  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?rwcSphereLineSegIntersect@@YAHPAUCastFraction@@PBU__m128@@11M@Z  01206cd0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?rwcVolumeRelocateReturnSecond@@YAPAXPAX0@Z  012070a0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?rwcVolumeRelocateFixupNoOp@@YAXPAX0@Z  01207110  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?rwcVolumeRelocateFixupReturnOne@@YAHPAX0@Z  01207140  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?BoxVolumeInstance_GetInterval@@YAXPBU__m128@@0PAM@Z  01207310  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?BoxVolumeInstance_GetIntervals@@YAXPBU__m128@@0IPAM@Z  01207460  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?GetInterval@SphereVolume@@QAEHPBX0@Z  012075f0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?GetMaximumFeature@SphereVolume@@QAEHPBX0PAX@Z  01207600  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?rwcVolumeInstanceInitialize@@YAHPAX0@Z  012070e0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?CreateInstance@BoxVolume@@QBEHPAXPBX@Z  01207f30  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ??0hkUnionFind@@QAE@AAV?$hkArray@H@@H@Z  01209660  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?hkCreateSmallObject@@YAPAXXZ  01209750  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ??0hkSemaphore@@QAE@HH@Z  01209800  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ??1hkSemaphore@@QAE@XZ  01209820  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?acquire@hkSemaphore@@QAEXXZ  01209830  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?release@hkSemaphore@@QAEXH@Z  01209840  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?getIterator@hkStringMapBase@@QBEHXZ  01209860  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?getName@hkStringMapBase@@QBEPBDH@Z  01209880  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?getValue@hkStringMapBase@@QBEIH@Z  012098a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?getNext@hkStringMapBase@@QBEHH@Z  012098c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?isValid@hkStringMapBase@@QBE?AVhkBool_s01209060@@H@Z  012098f0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?getWithDefault@hkStringMapBase@@QBEIPBDI@Z  01209a40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?collapseTree@hkUnionFind@@AAEXXZ  01209620  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?findKey@hkStringMapBase@@QBEHPBD@Z  012099c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?insert@hkStringMapBase@@QAEXPBDI@Z  01209910  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ??0hkStringMapBase@@QAE@XZ  01209a70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ??1hkStringMapBase@@QAE@XZ  01209ab0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?setTimeInformation@hkSweptTransformUtil@@SAXMMAAVhkMotionState@@@Z  01209b70  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?resizeTable@hkStringMapBase@@IAEXH@Z  01209ad0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?setCentreOfRotationLocal@hkSweptTransformUtil@@SAXABVhkVector4@@AAVhkMotionState@@@Z  01209b90  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?warpToRotation@hkSweptTransformUtil@@SAXABUhkQuaternion_s01209f50@@AAVhkMotionState@@@Z  0120aba0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?initSweptTransform@hkSweptTransform@@QAEXABUhkVector4_s01209f50@@ABUhkQuaternion_s01209f50@@@Z  0120abc0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?atan2fApproximation@hkMath@@SAMMM@Z  0120adb0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?warpToPosition@hkSweptTransformUtil@@SAXABUhkVector4_s01209f50@@AAVhkMotionState@@@Z  0120aab0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?warpTo@hkSweptTransformUtil@@SAXABUhkVector4_s01209f50@@ABUhkQuaternion_s01209f50@@AAVhkMotionState@@@Z  0120a880  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?warpTo@hkSweptTransformUtil@@SAXABUhkTransform_s01209f50@@AAVhkMotionState@@@Z  0120a9a0  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?hkFloor@hkMath@@SAMM@Z  0120ac90  /O2 /MD /Gy /TP /fp:fast /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?f_0120bc40@@YAXPADIPBDPAX@Z  0120bc40  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?getEntities@hkUnaryAction_s0120ae50@@UAEXAAV?$hkArray@PAVhkEntity_s0120ae50@@@@@Z  0120b920  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?getEntities@hkBinaryAction_s0120ae50@@UAEXAAV?$hkArray@PAVhkEntity_s0120ae50@@@@@Z  0120ba00  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  __hkMatrix6Sub  0120ae50  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  __hkMatrix6SetTranspose  0120b1b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?f_0120bbf0@@YAXIIIPBDPAX@Z  0120bbf0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?removeFromWorld@hkUnaryAction_s0120ae50@@QAEXPAVhkAction_s0120ae50@@@Z  0120b8d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ??1hkUnaryAction_s0120ae50@@UAE@XZ  0120b8f0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  __hkMatrix6SetMul  0120b0a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  @FUN_0120b890@16  0120b890  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  @FUN_0120b960@20  0120b960  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  @FUN_0120b9c0@8  0120b9c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  @FUN_0120ac30@16  0120ac30  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include

@@ -9,6 +9,9 @@
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/memory.h"
+#include "types.h"
+#include "SP/EastlStandIns.h"
+#include "SP/cJob.h"
 typedef rw::math::fpu::Matrix44Template<float, 0> Matrix44;
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
@@ -912,6 +915,243 @@ template void vector_s0047_3e40<Elem16, 4>::reserve(uint32_t)
 template void vector<Matrix44_s00474740, 4>::resize(uint32_t)
 ;
 
+// Declarations the functions below use (from _at_00470000.cpp).
+// ---- byte-exact source moved from match/slices (s00474bd0, s00474f30, s00474fb0) ----
+extern "C" void __cdecl FUN_0042e860(...);
+
+struct C_00453540 { void FUN_00453540(); };
+
+struct C_00476dd0 { int FUN_00476dd0(unsigned int, unsigned int, unsigned int); };
+
+struct C_004e4350 { void FUN_004e4350(unsigned int); };
+
+__forceinline void il2c_d_FUN_00f47380(int p, int fl) { if (fl & 1) FUN_00f47380((unsigned int)(p)); }
+
+struct D_00474bd0 { int FUN_00474bd0(int a4); };
+
+extern "C" void __cdecl FUN_0042e860(...);
+
+// @ 0x00474bd0
+int D_00474bd0::FUN_00474bd0(int a4)
+{
+    int v_l80_c;
+    int v_l76_q;
+    int v_l72_k;
+    int v_l68_t;
+    int dead_0_15[12];
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l85_c;
+    int v_l84;
+    int v_l112_d;
+    int v_l108_14;
+    int v_l104_a;
+    int v_l100_34;
+    int dead_2_16[2];
+    char dead_1_32;
+    unsigned char v_l87_d;
+    unsigned char v_l86;
+    unsigned char v_l122_20;
+    char dead_3_16;
+    int v_l120_21;
+    int v_l116;
+    int v_l164_19;
+    int v_l160_13;
+    int dead_4[5];
+    int v_l136_41;
+    int v_l132_11;
+    int v_l128;
+    unsigned char v_l169_45;
+    int v_l168;
+    unsigned char v_l171_17;
+    unsigned char v_l170;
+    int v_l204_36;
+    int v_l200_21;
+    int v_l196_22;
+    int dead_6_c[5];
+    char dead_5;
+    int v_l228_30;
+    int dead_7_26[3];
+    int v_l212;
+    int v_l208;
+    int v_l232;
+    if (a4 != (int)this) {
+        v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) >> 2);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
+            v_l12_40 = (int)((C_00476dd0*)(int)this)->FUN_00476dd0((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
+            v_l72_k = (int)(int)*(int*)((char*)(int)this + 4);
+            v_l68_t = (int)(int)*(int*)(char*)(int)this;
+            for (; (unsigned int)v_l68_t < (unsigned int)v_l72_k; v_l68_t = v_l68_t + 4) {
+                if ((int)*(int*)(char*)v_l68_t != 0) {
+                    ((C_00453540*)(int)*(int*)(char*)v_l68_t)->FUN_00453540();
+                }
+                il2c_d_FUN_00f47380(v_l68_t, 0);
+            }
+            v_l84 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2);
+            v_l80_c = (int)(int)*(int*)(char*)(int)this;
+            if (v_l80_c != 0) {
+                if ((int)*(int*)((char*)v_l80_c - 4) != 0) {
+                    v_l76_q = v_l80_c;
+                    FUN_00f47380((unsigned int)v_l76_q);
+                }
+            }
+            *(int*)(char*)(int)this = v_l12_40;
+            *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + (v_l8 << 2));
+        } else {
+            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2)) {
+                v_l116 = (int)(int)*(int*)(char*)(int)this;
+                v_l112_d = (int)(int)((int)*(int*)(char*)a4 + (int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2) << 2));
+                v_l108_14 = (int)(int)*(int*)(char*)a4;
+                v_l86 = (unsigned char)0;
+                v_l85_c = (unsigned char)0;
+                v_l87_d = (unsigned char)0;
+                v_l104_a = v_l116;
+                v_l100_34 = v_l108_14;
+                for (; v_l100_34 != v_l112_d; v_l104_a = v_l104_a + 4, v_l100_34 = v_l100_34 + 4) {
+                    ((C_004e4350*)v_l104_a)->FUN_004e4350((unsigned int)v_l100_34);
+                }
+                v_l168 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l164_19 = (int)(int)*(int*)((char*)a4 + 4);
+                v_l160_13 = (int)(int)((int)*(int*)(char*)a4 + (int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2) << 2));
+                v_l128 = v_l168;
+                v_l132_11 = v_l164_19;
+                v_l136_41 = v_l160_13;
+                FUN_0042e860((unsigned int)(int)&v_l120_21, (unsigned int)v_l136_41, (unsigned int)v_l132_11, (unsigned int)v_l128, (unsigned int)(int)v_l122_20);
+            } else {
+                v_l212 = (int)(int)*(int*)(char*)(int)this;
+                v_l208 = (int)(int)*(int*)((char*)a4 + 4);
+                v_l204_36 = (int)(int)*(int*)(char*)a4;
+                v_l170 = (unsigned char)0;
+                v_l169_45 = (unsigned char)0;
+                v_l171_17 = (unsigned char)0;
+                v_l200_21 = v_l212;
+                v_l196_22 = v_l204_36;
+                for (; v_l196_22 != v_l208; v_l200_21 = v_l200_21 + 4, v_l196_22 = v_l196_22 + 4) {
+                    ((C_004e4350*)v_l200_21)->FUN_004e4350((unsigned int)v_l196_22);
+                }
+                v_l16_i = v_l200_21;
+                v_l232 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l228_30 = v_l16_i;
+                for (; (unsigned int)v_l228_30 < (unsigned int)v_l232; v_l228_30 = v_l228_30 + 4) {
+                    if ((int)*(int*)(char*)v_l228_30 != 0) {
+                        ((C_00453540*)(int)*(int*)(char*)v_l228_30)->FUN_00453540();
+                    }
+                    il2c_d_FUN_00f47380(v_l228_30, 0);
+                }
+            }
+        }
+        *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)(char*)(int)this + (v_l8 << 2));
+    }
+    return (int)this;
+}
+
+// Declarations the functions below use (from _at_00470000.cpp).
+struct C_00476e60 { int FUN_00476e60(); };
+
+struct C_004c0b80 { void FUN_004c0b80(); };
+
+struct Fr0_00474f30 {
+    int dead0[3];
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int dead1[3];
+    int v_l8;
+};
+
+struct D_00474f30 { void FUN_00474f30(); };
+
+// @ 0x00474f30
+void D_00474f30::FUN_00474f30()
+{
+    Fr0_00474f30 fb;
+    fb.v_l32 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l28 = (int)(int)*(int*)(char*)(int)this;
+    for (; (unsigned int)fb.v_l28 < (unsigned int)fb.v_l32; fb.v_l28 = fb.v_l28 + 72) {
+        fb.v_l24 = fb.v_l28 + 12;
+        fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+        for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
+        }
+        ((C_004c0b80*)fb.v_l24)->FUN_004c0b80();
+        il2c_d_FUN_00f47380(fb.v_l28, 0);
+    }
+    ((C_00476e60*)(int)this)->FUN_00476e60();
+    return;
+}
+
+// Declarations the functions below use (from _at_00470000.cpp).
+struct C_00476f20 { int FUN_00476f20(); };
+
+struct Fr0_00474fb0 {
+    int dead0[3];
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int dead1[3];
+    int v_l8;
+};
+
+struct D_00474fb0 { void FUN_00474fb0(); };
+
+// @ 0x00474fb0
+void D_00474fb0::FUN_00474fb0()
+{
+    Fr0_00474fb0 fb;
+    fb.v_l32 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l28 = (int)(int)*(int*)(char*)(int)this;
+    for (; (unsigned int)fb.v_l28 < (unsigned int)fb.v_l32; fb.v_l28 = fb.v_l28 + 216) {
+        fb.v_l24 = fb.v_l28 + 16;
+        fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+        for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
+        }
+        ((C_004c0b80*)fb.v_l24)->FUN_004c0b80();
+        il2c_d_FUN_00f47380(fb.v_l28, 0);
+    }
+    ((C_00476f20*)(int)this)->FUN_00476f20();
+    return;
+}
+
+// Declarations the functions below use (from _at_00470000.cpp).
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);
+
+// ---- lifted byte-exact frame stand-ins for 0x00475040 / 0x00475320 ----
+extern "C" void __cdecl FUN_00477200(...);
+
+struct Fr0_s00475040 {
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int dead0[8];
+    int v_l12;
+    int v_l8;
+};
+
+struct D_s00475040 { void FUN_00475040(int a4); };
+
+// @ 0x00475040
+void D_s00475040::FUN_00475040(int a4)
+{
+    Fr0_s00475040 fb;
+    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2)) {
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(a4 << 2), (unsigned int)2, (unsigned int)0) : 0);
+        FUN_00477200((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
+        fb.v_l56 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 2);
+        fb.v_l52 = (int)(int)*(int*)(char*)(int)this;
+        if (fb.v_l52 != 0) {
+            if (fb.v_l52 != (int)*(int*)((char*)(int)this + 16)) {
+                fb.v_l48 = fb.v_l52;
+                FUN_00f47380((unsigned int)fb.v_l48);
+            }
+        }
+        fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 2);
+        *(int*)(char*)(int)this = fb.v_l12;
+        *(int*)((char*)(int)this + 4) = fb.v_l12 + (fb.v_l8 << 2);
+        *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + (a4 << 2));
+    }
+    return;
+}
+
 // @ 0x004751a0
 void Vec16::resize(uint n)
 {
@@ -942,6 +1182,137 @@ extern "C" unsigned char g_01667bac[];
 struct C_00478930 { void FUN_00478930(unsigned int); };
 extern "C" int __cdecl FUN_00938400(...);
 struct D_00475930 { int FUN_00475930(int a4, int a8); };
+
+// Declarations the functions below use (from _at_00475620.cpp).
+// cBonePaletteObj::BoneVec is defined in SPBake/SPEditorExportUtilities.cpp; declare the same
+// nested class here so this definition spells the same decorated name as that caller.
+struct cBonePaletteObj {
+    struct BoneVec {
+        void assign(uint32_t* first, uint32_t* last);  // 0x00475620
+    };
+};
+
+// Declarations the functions below use (from _at_00470000.cpp).
+struct Fr0_s00475320 {
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int dead0[7];
+    int v_l12;
+    int v_l8;
+};
+
+struct D_s00475320 { void FUN_00475320(int a4); };
+
+// @ 0x00475320
+void D_s00475320::FUN_00475320(int a4)
+{
+    Fr0_s00475320 fb;
+    if ((unsigned int)a4 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 5)) {
+        fb.v_l12 = (int)(int)(a4 != 0 ? (int)(int)EASTL_Allocate((void*)((int)this + 12), (unsigned int)(a4 << 5), (unsigned int)4, (unsigned int)0) : 0);
+        FUN_0042a730((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)fb.v_l12);
+        fb.v_l52 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) >> 5);
+        fb.v_l48 = (int)(int)*(int*)(char*)(int)this;
+        if (fb.v_l48 != 0) {
+            if ((int)*(int*)((char*)fb.v_l48 - 4) != 0) {
+                fb.v_l44 = fb.v_l48;
+                FUN_00f47380((unsigned int)fb.v_l44);
+            }
+        }
+        fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) >> 5);
+        *(int*)(char*)(int)this = fb.v_l12;
+        *(int*)((char*)(int)this + 4) = (fb.v_l8 << 5) + fb.v_l12;
+        *(int*)((char*)(int)this + 8) = (int)(int)((a4 << 5) + (int)*(int*)(char*)(int)this);
+    }
+    return;
+}
+
+// Declarations the functions below use (from _at_00470000.cpp).
+void Uninit4(void* a, void* b, float c);
+
+// @ 0x00475550
+void* Wrap4(void* out, void* in, float* pv)
+{
+    Uninit4(out, in, *pv);
+    return out;
+}
+
+// Declarations the functions below use (from _at_00475580.cpp).
+typedef bool (__cdecl *JobContinuationCallback)(SP::cJob&, void*);
+
+typedef void* JobContinuationData;
+
+void FUN_004778f0();
+
+struct CallbackRegistry_00475580 : SP::cJob {
+    void RegisterX(unsigned int arg);
+};
+
+// @ 0x00475580
+void CallbackRegistry_00475580::RegisterX(unsigned int arg) {
+    Continuation((JobContinuationCallback)FUN_004778f0, (JobContinuationData)arg);
+}
+
+// @ 0x004755a0
+StreamDesc* StreamDesc::initFromVec(const IndexVec* v, IRefObj* owner, int)
+{
+    mCount = v->size();
+    StreamIndex* p = v->begin();
+    mpData = p;
+    mStride = 4;
+    mStride2 = 4;
+    IRefObj*& r = mpOwner;
+    r = owner;
+    if (r) r->AddRef();
+    return this;
+}
+
+// @ 0x00475620
+void cBonePaletteObj::BoneVec::assign(uint32_t* first, uint32_t* last)
+{
+    unsigned char x, y, z, flag;  // frame layout: flag lands at [ebp-3]
+    // Use z as the tag argument (same as Fwd1 uses z)
+    ((eastl::vector_s004c_f770<eastl::Word32>*)this)->DoAssignFromIterator(
+        (const eastl::Word32*)first, (const eastl::Word32*)last,
+        *(eastl::random_access_iterator_tag*)&z);
+}
+
+// Declarations the functions below use (from _at_00470000.cpp).
+struct Pair29c_U { uint x, y; Pair29c_U() : x(0), y(0) {} };
+
+struct Pair29c_F { uint x; float y; Pair29c_F() : x(0), y(0.0f) {} };
+
+struct Word29c { uint v; Word29c() : v(0) {} };
+
+struct Struct29c {
+    char pad[0x158];
+    Pair29c_U a[32];     // 0x158
+    Pair29c_F b[8];      // 0x258
+    Word29c c;           // 0x298
+    Struct29c();
+};
+
+// Declarations the functions below use (from _at_00475650.cpp).
+void __cdecl CallHandler_004782c0(int arg, void* obj);
+
+struct HandlerFunctor_00475650 {
+    void (__cdecl* mFn)(int, void*);
+    int  mOwner;
+    void Init(int owner);
+};
+
+// @ 0x00475650
+void HandlerFunctor_00475650::Init(int owner)
+{
+    mFn = CallHandler_004782c0;
+    mOwner = owner;
+}
+
+// @ 0x00475880
+Struct29c::Struct29c()
+{
+}
+
 // @ 0x00475930
 int D_00475930::FUN_00475930(int a4, int a8)
 {
@@ -1059,6 +1430,40 @@ void basic_string_s0047_4bd0::RangeInitialize(uint n)
     }
 }
 }  // namespace eastl
+
+// Declarations the functions below use (from _at_00470000.cpp).
+extern "C" int __cdecl FUN_0047c780(...);
+
+struct D_00475d00 { int FUN_00475d00(int a4, int a8); };
+
+// @ 0x00475d00
+int D_00475d00::FUN_00475d00(int a4, int a8)
+{
+    unsigned char v_l10_r;
+    unsigned char v_l9_f;
+    int v_l8;
+    char dead_1_33;
+    char dead_0;
+    int dead_2[6];
+    int v_l56_b;
+    int v_l52;
+    int dead_3[2];
+    int v_l40;
+    v_l40 = (int)(int)*(int*)((char*)(int)this + 4);
+    v_l10_r = (unsigned char)0;
+    v_l9_f = (unsigned char)0;
+    v_l8 = (int)(int)FUN_0047c780((unsigned int)a8, (unsigned int)v_l40, (unsigned int)a4);
+    v_l56_b = (int)(int)*(int*)((char*)(int)this + 4);
+    v_l52 = v_l8;
+    for (; (unsigned int)v_l52 < (unsigned int)v_l56_b; v_l52 = v_l52 + 4) {
+        if ((int)*(int*)(char*)v_l52 != 0) {
+            ((C_0040f360*)(int)*(int*)(char*)v_l52)->FUN_0040f360();
+        }
+        il2c_d_FUN_00f47380(v_l52, 0);
+    }
+    *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4 >> 2 << 2));
+    return a4;
+}
 
 // @ 0x00475ef0
 extern "C" E12* UninitCopy12_00475ef0(E12* first, E12* last, E12* dest) throw(...)
@@ -1878,6 +2283,52 @@ Elem20* Copy20Range(Elem20* first, Elem20* last, Elem20* dest)
     return d;
 }
 
+// Declarations the functions below use (from _at_0047b3d0.cpp).
+struct Fr0_0047b3d0 {
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    char dead0;
+    char dead1;
+    char dead2;
+    unsigned char v_l25;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    char dead3;
+    char dead4;
+    char dead5;
+    unsigned char v_l9;
+    int v_l8;
+};
+
+struct S5 { int m0; int m1; int m2; int m3; int m4; };
+
+// @ 0x0047b3d0
+extern "C" int __cdecl FUN_0047b3d0(int a4, int a8, int a12)
+{
+    Fr0_0047b3d0 fb;
+    fb.v_l9 = (unsigned char)0;
+    fb.v_l24 = a12;
+    fb.v_l20 = a4;
+    for (; fb.v_l20 != a8; fb.v_l20 = fb.v_l20 + 20, fb.v_l24 = fb.v_l24 + 20) {
+        fb.v_l16 = fb.v_l24;
+        if (fb.v_l16 != 0) {
+            *(S5*)fb.v_l16 = *(S5*)fb.v_l20;
+            fb.v_l40 = fb.v_l16;
+        } else {
+            fb.v_l40 = 0;
+        }
+    }
+    fb.v_l8 = fb.v_l24;
+    fb.v_l25 = (unsigned char)0;
+    fb.v_l36 = a12;
+    fb.v_l32 = a4;
+    for (; fb.v_l32 != a8; fb.v_l32 = fb.v_l32 + 20, fb.v_l36 = fb.v_l36 + 20) {
+    }
+    return fb.v_l8;
+}
+
 // @ 0x0047b480
 void TransformVec::DoAssignFromIterator(const cSPTransform_s0047_b480* first, const cSPTransform_s0047_b480* last, RandomAccessTag)
 {
@@ -2064,6 +2515,38 @@ struct Fr0_0047c010 {
 };
 #pragma pack(pop)
 __forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
+
+// Declarations the functions below use (from _at_004797a0.cpp).
+struct Fr0_004797a0 {
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+
+// @ 0x004797a0
+extern "C" int __cdecl F4797a0(int a4, int a8, int a12, int a16)
+{
+    Fr0_004797a0 fb;
+    fb.v_l8 = a16;
+    for (; (int)(unsigned char)il2c_cc_ne(a8, a12) != 0; *(int*)&a8 = a8 + 12, fb.v_l8 = fb.v_l8 + 12) {
+        fb.v_l16 = fb.v_l8;
+        fb.v_l12 = fb.v_l16;
+        if (fb.v_l12 != 0) {
+            fb.v_l20 = a8;
+            *(float*)(char*)fb.v_l12 = *(float*)(char*)fb.v_l20;
+            *(float*)((char*)fb.v_l12 + 4) = *(float*)((char*)fb.v_l20 + 4);
+            *(float*)((char*)fb.v_l12 + 8) = *(float*)((char*)fb.v_l20 + 8);
+            fb.v_l24 = fb.v_l12;
+        } else {
+            fb.v_l24 = 0;
+        }
+    }
+    *(int*)(char*)a4 = fb.v_l8;
+    return a4;
+}
+
 // @ 0x0047c010
 extern "C" int __cdecl FUN_0047c010(int a4, int a8, int a12)
 {
@@ -2346,6 +2829,177 @@ void string::reserve(uint32_t n)
         set_capacity(n);
 }
 
+// Declarations the functions below use (from _at_00470000.cpp).
+namespace vib_476fe0 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+}
+
+namespace b8c_477460 {
+template <int N> inline void ScratchSlots() { int s[N]; }
+}
+
+struct Counted_s0047c400 { void Release(); };
+
+struct cMWModel_s0047c400 : Counted_s0047c400 {
+    uint32_t pad[0x10];
+    int mnRefCount;
+    void AddRef() { ++mnRefCount; }
+};
+
+struct ModelRef {
+    cMWModel_s0047c400* mpObject;
+    ModelRef(const ModelRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ModelRef() { if (mpObject) mpObject->Release(); }
+    ModelRef& operator=(cMWModel_s0047c400* pObject)
+    {
+        if (pObject != mpObject) {
+            cMWModel_s0047c400* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        ScratchSlots<2>();
+        return *this;
+    }
+    ModelRef& operator=(const ModelRef& x) { return operator=(x.mpObject); }
+};
+
+inline ModelRef* copy_impl(ModelRef* first, ModelRef* last, ModelRef* result)
+{
+    for (; first != last; ++result, ++first)
+        *result = *first;
+    return result;
+}
+
+// @ 0x0047c780
+ModelRef* copy(ModelRef* first, ModelRef* last, ModelRef* result)
+{
+    const bool bTrivial = false;
+    return copy_impl(first, last, result);
+}
+
+// Declarations the functions below use (from _at_00470000.cpp).
+// ---- 0x004777e0: 0x7c-range destructor ----
+void EASTL_allocator_deallocate(void* p);
+
+struct Vec3Block { float x, y, z; };
+
+struct Vec4Block { float x, y, z, w; };
+
+struct Pair8_s0047c400 { uint32_t a, b; };
+
+struct ModelRecord {
+    uint32_t       mId;
+    unsigned short mShorts[0x50];
+    unsigned char  mBytes[0x28];
+    uint32_t       mValues[5];
+    Vec3Block      mVec0;
+    uint32_t       mValue1;
+    Vec3Block      mVec1;
+    Vec3Block      mVec2;
+    Vec3Block      mVec3;
+    Vec4Block      mVec4;
+    Vec3Block      mVec5;
+    Vec3Block      mVec6;
+    float          mFloat0;
+    float          mFloat1;
+    uint32_t       mValue2;
+    uint32_t       mValue3;
+    uint32_t       mValue4;
+    uint32_t       mValue5;
+    uint32_t       mValue6;
+    Pair8_s0047c400 mPairs0[0x20];
+    Pair8_s0047c400 mPairs1[8];
+    ModelRef       mModel;
+    ModelRecord& operator=(const ModelRecord& x);
+    ~ModelRecord() { ScratchSlots<2>(); }
+    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+};
+
+inline ModelRecord* uninitialized_relocate_commit_impl(ModelRecord* first, ModelRecord* last, ModelRecord* dest)
+{
+    for (; first != last; ++first, ++dest)
+        first->~ModelRecord();
+    return dest;
+}
+
+// @ 0x0047c980
+ModelRecord* uninitialized_relocate_commit(ModelRecord* first, ModelRecord* last, ModelRecord* dest)
+{
+    const bool bTrivial = false;
+    return uninitialized_relocate_commit_impl(first, last, dest);
+}
+
+// @ 0x0047cd80
+void make_heap(FloatKeyPair* first, FloatKeyPair* last, FloatKeyLess compare)
+{
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            adjust_heap(first, parentPosition, heapSize, parentPosition, *(first + parentPosition), compare);
+        } while (parentPosition != 0);
+    }
+}
+
+// Declarations the functions below use (from _at_00470000.cpp).
+void promote_heap(FloatKeyPair* first, int topPosition, int position, FloatKeyPair value, FloatKeyLess compare);
+
+void promote_heap(FloatKeyPair* first, int topPosition, int position, FloatKeyPair value, FloatKeyLess compare);
+
+// @ 0x0047ce00
+void adjust_heap(FloatKeyPair* first, int topPosition, int heapSize, int position, FloatKeyPair value, FloatKeyLess compare)
+{
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(*(first + childPosition), *(first + (childPosition - 1))))
+            --childPosition;
+        *(first + position) = *(first + childPosition);
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        *(first + position) = *(first + (childPosition - 1));
+        position = childPosition - 1;
+    }
+    promote_heap(first, topPosition, position, value, compare);
+    ScratchSlots<1>();
+}
+
+// @ 0x0047cf00
+ModelRecord& ModelRecord::operator=(const ModelRecord& x)
+{
+    mId = x.mId;
+    for (unsigned i = 0; i < 0x50; ++i) mShorts[i] = x.mShorts[i];
+    for (unsigned j = 0; j < 0x28; ++j) mBytes[j] = x.mBytes[j];
+    mValues[0] = x.mValues[0];
+    mValues[1] = x.mValues[1];
+    mValues[2] = x.mValues[2];
+    mValues[3] = x.mValues[3];
+    mValues[4] = x.mValues[4];
+    mVec0 = x.mVec0;
+    mValue1 = x.mValue1;
+    mVec1 = x.mVec1;
+    mVec2 = x.mVec2;
+    mVec3 = x.mVec3;
+    mVec4 = x.mVec4;
+    mVec5 = x.mVec5;
+    mVec6 = x.mVec6;
+    mFloat0 = x.mFloat0;
+    mFloat1 = x.mFloat1;
+    mValue2 = x.mValue2;
+    mValue3 = x.mValue3;
+    mValue4 = x.mValue4;
+    mValue5 = x.mValue5;
+    mValue6 = x.mValue6;
+    for (unsigned k = 0; k < 0x20; ++k) mPairs0[k] = x.mPairs0[k];
+    for (unsigned m = 0; m < 8; ++m) mPairs1[m] = x.mPairs1[m];
+    mModel = x.mModel;
+    return *this;
+}
+
 // @ 0x0047d240
 void string::set_capacity(uint32_t n)
 {
@@ -2385,6 +3039,57 @@ struct C_0047d390 { void FUN_0047d390(unsigned int, unsigned int); };
 struct C_00530670 { int FUN_00530670(); };
 template<class T> __forceinline T il2c_k(T v) { return v; }
 struct D_0047d570 { void FUN_0047d570(int a4); };
+
+// Declarations the functions below use (from _at_00470000.cpp).
+struct IRefCount_s0047c400 { virtual void AddRef(); virtual void Release(); };
+
+struct IRefCountRef {
+    IRefCount_s0047c400* mpObject;
+    IRefCountRef(const IRefCountRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~IRefCountRef() { if (mpObject) mpObject->Release(); }
+};
+
+struct cEltArrayRefBase {
+    int mNumElts;
+    unsigned char* mData;
+    unsigned short mEltSize;
+    unsigned short mEltStride;
+    IRefCountRef mDataRC;
+};
+
+struct cEltArrayRef_s0047c400 : cEltArrayRefBase {
+    static void operator delete(void* p) { EASTL_allocator_deallocate(p); }
+};
+
+// @ 0x0047d3f0
+cEltArrayRef_s0047c400* uninitialized_relocate_commit(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* dest)
+{
+    for (; first != last; ++first, ++dest)
+        first->~cEltArrayRef_s0047c400();
+    return dest;
+}
+
+// @ 0x0047d450
+void promote_heap(FloatKeyPair* first, int topPosition, int position, FloatKeyPair value, FloatKeyLess compare)
+{
+    for (int parentPosition = (position - 1) >> 1;
+         position > topPosition && compare(first[parentPosition], value);
+         parentPosition = (position - 1) >> 1)
+    {
+        first[position] = first[parentPosition];
+        position = parentPosition;
+    }
+    first[position] = value;
+}
+
+// @ 0x0047d4f0
+void pop_heap(FloatKeyPair* first, FloatKeyPair* last, FloatKeyLess compare)
+{
+    FloatKeyPair temp(*(last - 1));
+    *(last - 1) = *first;
+    adjust_heap(first, 0, (int)(last - first) - 1, 0, temp, compare);
+}
+
 // @ 0x0047d570
 void D_0047d570::FUN_0047d570(int a4)
 {

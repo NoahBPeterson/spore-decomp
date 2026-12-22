@@ -153,12 +153,15 @@ int EA::Thread::Semaphore::Wait(unsigned int const & pTimeout)
                 return 0xfffffffe;
             }
         }
-        uint32 v = (uint32)*p;
-        return v & (((int)v < 1) - 1);
+        const int count = *p;
+        return count > 0 ? count : 0;
     }
     DWORD r = WaitForSingleObject(mSemaphoreData.mhSemaphore, t);
-    if (r != 0) return (r != 0x102) - 2;
-    return InterlockedDecrement((LONG*)&mSemaphoreData.mnCount);
+    if (r == 0)
+        return InterlockedDecrement((LONG*)&mSemaphoreData.mnCount);
+    if (r == 0x102)
+        return -2;
+    return -1;
 }
 
 // @ 0x00922740

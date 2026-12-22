@@ -12,8 +12,12 @@
 ../src/game/SPGonzago/SPMission.cpp  ?GetFactor_c44d00@@YGMPAUMissionThing@@PB_N@Z  00c44d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?SetVisibleInStarmap@cSPMission_s00c4_6ab0@SP@@QAEX_N@Z  00c44ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetPlanetClueType@cSPMission_s00c44f10@SP@@QBE?AW4ePlanetClueType@2@XZ  00c44f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?ValidateProgressEvent@cSPMission@SP@@QAEXXZ  00c44f20  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?InitStringTable@@YAXXZ  00c44f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?RegisterStarClueSerialization@SP@@YA_NPAVcSerializationInfoBuilder@1@I@Z  00c45100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?RegisterPlanetClueSerialization@SP@@YA_NPAVcSerializationInfoBuilder@1@I@Z  00c45120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?ctor@C45140_s00c45140@@QAEXXZ  00c45140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?IsListeningForMessage@cSPMission_s00c451a0@SP@@QAE_NI@Z  00c451a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetRewardProfit@cSPMission_s00c453b0@@QBEMXZ  00c453b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?PickRewardTool@cSPMission_s00c45760@SP@@QBE?AUKey_s00c45760@ResourceMan@EA@@XZ  00c45760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c47b10@cSPMission_s00c4_7a10@@QAEXH@Z  00c47b10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -23,6 +27,7 @@
 ../src/game/SPGonzago/SPMission.cpp  ?GetNumAvailable@cSPMission@@QAEHXZ  00c45380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetTotalTravelCost@cSPMission@@QAEHXZ  00c45510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetTotalTravelCostFloat@cSPMission@@QAEMXZ  00c45560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?HasEnoughCargoSpaceForItemsOnAccept@cSPMission_s00c45610@SP@@QAE_NXZ  00c45610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetDynamicResponseID@cSPMission@@QAEHHH@Z  00c45740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?ReadTargetPlanetType@cSPMission@SP@@QBEIXZ  00c45b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?ReadTargetAnimalSpeciesType@cSPMission@SP@@QBEIXZ  00c45b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -90,4 +95,9 @@
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c49f90@cSPMission_s00c4_98e0@@QAEXXZ  00c49f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?GetPlanetRecordFromTargetType@cSPMission_s00c4_6ab0@SP@@QAEPAXI@Z  00c474b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?FUN_00c48470@cSPMission_s00c4_7a10@@QAEXPAH@Z  00c48470  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?PickAdventureAsset@cSPMissionAdventureBase@@QAEPAXXZ  00c4b220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?RerollAdventureAsset@cSPMissionAdventureBase@@QAE_NXZ  00c4b250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?InitAdventure@cSPMissionAdventureBase@@QAEXXZ  00c4b2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?FUN_0133c450@@YAXXZ  0133c450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?InitPlanetClueAttributes@Simulator@@YAXXZ  0133c5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?InitMissionAttributes_s0133ba60@Simulator@@YAXXZ  0133ba60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

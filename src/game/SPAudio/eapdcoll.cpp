@@ -3,9 +3,12 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <math.h>
 #include <string.h>
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
+#include <stdio.h>
+#include <intrin.h>
 struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 struct S_00a47f70;
@@ -601,6 +604,16 @@ NOINLINE void CollList::MergeSort(CollList* other, Atom key)
         SpliceNodes(this, other, j, other);
 }
 }}}  // namespace EA::Audio::Eapd
+
+// Declarations the functions below use (from _at_00a50000.cpp).
+// ---- list/route/unpack/until/serial objects (slices s00a58af0, s00a5a690, s00a5aeb0, s00a5bea0, s00a5d230, s00a5d5f0, s00a5d700) ----
+extern "C" void __fastcall FUN_00a589e0(void* self);
+
+// @ 0x00a58af0
+extern "C" void __fastcall FUN_00a58af0(void* self, int)
+{
+    FUN_00a589e0(self);
+}
 
 // @ 0x00a58b00
 namespace EA { namespace Audio { namespace Eapd {

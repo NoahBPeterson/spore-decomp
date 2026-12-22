@@ -22,6 +22,7 @@ extern "C" char g_148b3dc[];
 extern "C" char g_148b3e8[];
 extern "C" char g_148b3f8[];
 extern "C" char g_15acd1c[];
+extern "C" char g_1654c10[];                             // 0x01654c10
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -4955,6 +4956,26 @@ void cSim::FUN_00ef1e00(void)
     ((TC_vp)*slot)(ticker, arg);
 }
 
+// @ 0x00ef2330
+struct Message_s00ef_2330 {
+    char pad[8];
+    unsigned int mId;                       // +8
+};
+extern "C" bool __cdecl FUN_00ef2330(void* /*unused*/, Message_s00ef_2330* msg)
+{
+    CEditor* g = g_16c7aa4;
+    unsigned int id = msg->mId;
+    if (id == (unsigned int)g_1654c10) {
+        if (g->mFieldCc == 0) {
+            ((cSim*)g)->FUN_00ef1e00();
+            return true;
+        }
+    } else if (id != 0xdbdba1 && g->mFieldCc != 0) {
+        ((Strategy*)g)->FUN_00ef1460();
+    }
+    return true;
+}
+
 // @ 0x00ef2370
 u8 cSim::FUN_00ef2370(int unused)
 {
@@ -5449,6 +5470,137 @@ void PlayMode::TickFull(int ms)
     ((Field18*)this->mpField18)->F32440(0);
 }
 
+// callees and stand-ins of PlayMode::Tick at 0x00ef2fe0
+extern "C" void* __cdecl FUN_00b3d320_s00ef_2fe0();                    // 0xb3d320
+extern "C" void* __cdecl FUN_00b3d310_s00ef_2fe0();                    // 0xb3d310
+extern "C" void* __cdecl FUN_00b3d410_s00ef_2fe0();                    // 0xb3d410
+extern "C" void* __cdecl FUN_00b3d4d0_s00ef_2fe0();                    // 0xb3d4d0
+extern "C" void* __cdecl FUN_00b5cc20_s00ef_2fe0(void*);               // 0xb5cc20
+extern "C" void* __cdecl FUN_00805070_s00ef_2fe0();                    // 0x805070
+extern "C" uint32_t __cdecl FUN_00932e80_s00ef_2fe0(const char*, uint32_t, int); // 0x932e80
+extern "C" void* __cdecl FUN_00b60a50_s00ef_2fe0(void*);               // 0xb60a50
+void FUN_00efe240_s00ef_2fe0(float);                                   // 0xefe240
+extern "C" void __cdecl FUN_00ecb690_s00ef_2fe0(float);                // 0xecb690
+extern "C" void __cdecl FUN_00f0c310_s00ef_2fe0(float);                // 0xf0c310
+extern "C" void __cdecl FUN_00f0a440_s00ef_2fe0(float);                // 0xf0a440
+extern "C" void __cdecl FUN_00f0ac40_s00ef_2fe0(float);                // 0xf0ac40
+extern "C" void __cdecl FUN_00f204c0_s00ef_2fe0(float);                // 0xf204c0
+extern "C" void __cdecl FUN_00f24dc0_s00ef_2fe0(float);                // 0xf24dc0
+extern "C" void __cdecl FUN_00f3c1b0_s00ef_2fe0();                     // 0xf3c1b0
+void FUN_00ef8590();                                                   // 0xef8590 (defined below)
+struct GTM_s00ef_2fe0 { void DecPauseGate(uint32_t); };                // 0xb32250
+struct D3D410_s00ef_2fe0 { uint8_t F00E36FA0(); void F00E3E350(int, void*, int); };
+struct LayoutMgr_s00ef_2fe0 { uint8_t IsWorldVisible(uint32_t); void F00810660(uint32_t, int); };
+struct Hash30_s00ef_2fe0 { void Method30(uint32_t); };
+struct B3D230_s00ef_2fe0 { void M2C(int); void M30(int); };
+struct WorldVisHost_s00ef_2fe0 { void UpdateWorldVisibility(int); };
+struct Ctl_s00ef_2fe0 { void Update(unsigned); };                      // 0xf1faa0
+struct TerrainCam_s00ef_2fe0 { float* F00B10200(); };                  // 0xb10200
+struct Loco_s00ef_2fe0 { float* GetVelocity(); };                      // 0xd20610
+struct VelBlob_s00ef_2fe0 { void Set(float*); };                       // 0xb2f870
+struct Scenario74_s00ef_2fe0 { void F3D7E0(int); void F3D8A0(); void F45B50(); };
+struct TutUI_s00ef_2fe0 { void Update(); };                            // 0xefbf00
+struct MovieD8_s00ef_2fe0 { void Update(int); };                       // 0xf067b0
+struct Movie6c_s00ef_2fe0 { void F118E0(int); };                       // 0xf118e0
+struct Effects_s00ef_2fe0 { void Tick(float); };                       // 0xebe3e0
+
+// @ 0x00ef2fe0
+void PlayMode::Tick(float a, float b)
+{
+    (void)a;
+    if (((uint8_t*)FUN_00b3d320_s00ef_2fe0())[0x28] != 0) return;
+
+    if (*(int32_t*)0x15acc34 != 4) {
+        if (*(int32_t*)0x15acc40 != 0)
+            (*(int32_t*)0x15acc40)++;
+        ((PlanetFlow*)G_15acc30)->AdvanceStage();
+        return;
+    }
+
+    if (this->mFieldDC != 0) {
+        this->mFieldDC = 0;
+        ((GTM_s00ef_2fe0*)SP_GameTimeManager())->DecPauseGate(0x4bf38a7u);
+        if (((D3D410_s00ef_2fe0*)FUN_00b3d410_s00ef_2fe0())->F00E36FA0() != 0)
+            ((D3D410_s00ef_2fe0*)FUN_00b3d410_s00ef_2fe0())->F00E3E350(0, (void*)0x1654c10, 1);
+        LayoutMgr_s00ef_2fe0* lm = (LayoutMgr_s00ef_2fe0*)FUN_00805070_s00ef_2fe0();
+        if (lm->IsWorldVisible(0x614de4cu) == 1)
+            lm->F00810660(0x614de4cu, 0);
+        if (this->mMode == 2)
+            this->FEF0EE0();
+        else
+            this->FEF0A70(0);
+        uint32_t hash = FUN_00932e80_s00ef_2fe0("ScenarioPlanet", 0x811c9dc5u, 1);
+        ((Hash30_s00ef_2fe0*)*(void**)0x167ea54)->Method30(hash);
+        return;
+    }
+
+    FUN_00ef0570();
+    int ms = (int)(b * 1000.0f);
+    ((B3D230_s00ef_2fe0*)FUN_00b3d230())->M2C(ms);
+
+    if (this->mMode == 1) {
+        *(uint8_t*)((uint8_t*)FUN_00b3d310_s00ef_2fe0() + 0x24) = 0;
+        if (*(int32_t*)((uint8_t*)this->mpScenario74 + 0x18) == 0) {
+            if (((uint8_t*)FUN_00b3d4d0_s00ef_2fe0())[0x2a] == 0) {
+                void* app = FUN_0067dd10();
+                void* x = VFN(app, 0x50, PFN_p)(app);
+                void* y = VFN(x, 0x38, PFN_p)(x);
+                void* d1 = FUN_00b5cc20_s00ef_2fe0(y);
+                float* vel = ((TerrainCam_s00ef_2fe0*)d1)->F00B10200();
+                ((VelBlob_s00ef_2fe0*)((uint8_t*)this + 0xc8))->Set(vel);
+            }
+            FUN_00efe240_s00ef_2fe0(b);
+            ((Scenario74_s00ef_2fe0*)this->mpScenario74)->F3D7E0(this->mMode);
+            if (this->mpField14 != 0)
+                ((Scenario74_s00ef_2fe0*)this->mpField14)->F3D7E0(ms);
+            ((Effects_s00ef_2fe0*)this->mpEffects)->Tick(b);
+            this->TickBase(ms);
+            FUN_00ecb690_s00ef_2fe0(b);
+            FUN_00f0c310_s00ef_2fe0(b);
+            FUN_00f3c1b0_s00ef_2fe0();
+            if (this->mpTutorials != 0)
+                ((TutUI_s00ef_2fe0*)this->mpTutorials)->Update();
+            FUN_00ef8590();
+            if (this->mpMovieD8 != 0)
+                ((MovieD8_s00ef_2fe0*)this->mpMovieD8)->Update(ms);
+            ((Scenario74_s00ef_2fe0*)this->mpScenario74)->F3D8A0();
+        } else {
+            ((Scenario74_s00ef_2fe0*)this->mpScenario74)->F45B50();
+        }
+    } else if (this->mMode == 2) {
+        int e = *(int32_t*)((uint8_t*)this->mpField78 + 0x90);
+        uint8_t bl = (e == 0 || e == 1) ? 0 : 1;
+        *(uint8_t*)((uint8_t*)FUN_00b3d310_s00ef_2fe0() + 0x24) = bl;
+        ((Ctl_s00ef_2fe0*)this->mpField78)->Update((unsigned)(int)(b * 1000.0f));
+        this->FEF0DE0(ms);
+        if (((uint8_t*)FUN_00b3d4d0_s00ef_2fe0())[0x2a] == 0) {
+            void* app = FUN_0067dd10();
+            void* x = VFN(app, 0x50, PFN_p)(app);
+            void* y = VFN(x, 0x38, PFN_p)(x);
+            void* lo = FUN_00b60a50_s00ef_2fe0(y);
+            float* vel = ((Loco_s00ef_2fe0*)lo)->GetVelocity();
+            ((VelBlob_s00ef_2fe0*)((uint8_t*)this + 0xc8))->Set(vel);
+        }
+        if (this->mpMovie6c != 0)
+            ((Movie6c_s00ef_2fe0*)this->mpMovie6c)->F118E0(ms);
+        this->TickFull(ms);
+        ((Scenario74_s00ef_2fe0*)this->mpScenario74)->F3D7E0(this->mMode);
+        FUN_00efe240_s00ef_2fe0(b);
+        FUN_00f0a440_s00ef_2fe0(b);
+        FUN_00f0ac40_s00ef_2fe0(b);
+        FUN_00f204c0_s00ef_2fe0(b);
+        FUN_00f24dc0_s00ef_2fe0(b);
+        FUN_00ef2b20(b);
+        if (this->mpTutorials != 0)
+            ((TutUI_s00ef_2fe0*)this->mpTutorials)->Update();
+        if (this->mpMovieD8 != 0)
+            ((MovieD8_s00ef_2fe0*)this->mpMovieD8)->Update(ms);
+    }
+
+    ((B3D230_s00ef_2fe0*)FUN_00b3d230())->M30(ms);
+    ((WorldVisHost_s00ef_2fe0*)FUN_00b3d230())->UpdateWorldVisibility(ms);
+}
+
 // callees and vtables of match/slices/s00ef3370 (AssetView message-handler family)
 extern "C" void __fastcall FUN_00659e30(void*);              // 0x00659e30 base cleanup
 extern "C" void __fastcall FUN_006593c0(void*);              // 0x006593c0
@@ -5719,6 +5871,61 @@ void __fastcall FUN_00ef3950(char* self)
     FUN_006593c0(self);
 }
 
+// Declarations the functions below use (from s00ef3370.cpp).
+/* 0x00558a20 */
+
+/* 0x00ef3a60 helpers */
+extern uchar FUN_008068d0(void *txt, int img, int last);
+
+/* 0x008068d0 cdecl */
+extern void *SPUIHelpers_GetImageFromLayout(void *layout, int hash);
+
+/* 0x00ef3a60: AutoRefCount<...> temporary (one ref-counted pointer) and its operator= */
+struct AutoRefCountAssign {
+    void *mpObject;
+    void *op(void *src);
+};
+
+#define VIS_TOGGLE(off, a, b)                                                  \
+    ((void (__thiscall *)(void *, int, int))                                   \
+        (*(void ***)*(void **)(self + (off)))[0x1f])(*(void **)(self + (off)), (a), (b))
+
+// @ 0x00ef3a60
+void __fastcall FUN_00ef3a60(char *self)
+{
+    AutoRefCountAssign buf;
+    void *layout;
+    void **p;
+
+    if (*(int *)(self + 0x124) == 0) {
+        return;
+    }
+    p = *(void ***)(self + 0x120);
+    if (p == 0) {
+        return;
+    }
+    if (((int (__fastcall *)(void *))(*(void ***)p)[9])(p) == 0x24720859) {
+        FUN_008068d0(*(void **)(self + 0x124), 0, -1);
+        VIS_TOGGLE(0x124, 1, 0);
+        return;
+    }
+    layout = *(void **)(self + 0x20);
+    buf.mpObject = 0;
+    buf.op(SPUIHelpers_GetImageFromLayout(
+               layout,
+               ((int (__fastcall *)(void *))(*(void ***)*(void **)(self + 0x120))[9])
+                   (*(void **)(self + 0x120))));
+    void *img = buf.mpObject;
+    if (img != 0) {
+        FUN_008068d0(*(void **)(self + 0x124), (int)img, -1);
+        VIS_TOGGLE(0x124, 1, 1);
+        ((void (__fastcall *)(void *))(*(void ***)img)[1])(img);
+        return;
+    }
+    FUN_008068d0(*(void **)(self + 0x124), 0, -1);
+    VIS_TOGGLE(0x124, 1, 0);
+}
+
 // @ 0x00ef3b40
 void* __fastcall FUN_00ef3b40(char* self)
 {
@@ -5873,32 +6080,6 @@ struct cPropBag_s3370 {
     bool GetInt32(unsigned key, int* out); // 0x00613660
 };
 
-// @ 0x00ef3a60
-void __fastcall AssetView_Refresh_s3370(void* self)
-{
-    char* s = (char*)self;
-    if (*(int*)(s + 0x124) == 0)
-        return;
-    void* p = *(void**)(s + 0x120);
-    if (p == 0)
-        return;
-    if (((int (__fastcall*)(void*))(*(void***)p)[9])(p) == 0x24720859) {
-        FUN_008068d0_s3370(*(void**)(s + 0x124), 0, -1);
-        ((void (__thiscall*)(void*, int, int))(*(void***)*(void**)(s + 0x124))[0x1f])(*(void**)(s + 0x124), 1, 0);
-        return;
-    }
-    void* layout = *(void**)(s + 0x20);
-    void* img = SPUIHelpers_GetImageFromLayout_s3370(layout,
-        ((int (__fastcall*)(void*))(*(void***)p)[9])(p));
-    if (img != 0) {
-        FUN_008068d0_s3370(*(void**)(s + 0x124), (int)img, -1);
-        ((void (__thiscall*)(void*, int, int))(*(void***)*(void**)(s + 0x124))[0x1f])(*(void**)(s + 0x124), 1, 1);
-        ((void (__fastcall*)(void*))(*(void***)img)[1])(img);
-        return;
-    }
-    FUN_008068d0_s3370(*(void**)(s + 0x124), 0, -1);
-    ((void (__thiscall*)(void*, int, int))(*(void***)*(void**)(s + 0x124))[0x1f])(*(void**)(s + 0x124), 1, 0);
-}
 
 // @ 0x00ef3e40
 void __fastcall AssetView_RefreshDetails_s3370(void* self)
@@ -9309,6 +9490,80 @@ void CUI::f_efbf00()
             f_efbce0();
         }
     }
+}
+
+// @ 0x00efbf60
+struct HashNode_s00ef_bf60;
+
+struct HashIter_s00ef_bf60 {
+    HashNode_s00ef_bf60*  mpNode;
+    HashNode_s00ef_bf60** mpBucket;
+};
+
+// hash_set<int>: bucket array at +4, bucket count at +8 (the array's last slot is the end sentinel).
+struct IntSet_s00ef_bf60 {
+    int pad0;
+    HashNode_s00ef_bf60** mpBuckets;                        // +0x04
+    unsigned int mnBuckets;                                 // +0x08
+
+    void Find(HashIter_s00ef_bf60* out, const int* key);   // 0x00a23ef0 (ret 8)
+    bool Contains(int key)
+    {
+        HashIter_s00ef_bf60 it;
+        Find(&it, &key);
+        return it.mpNode != mpBuckets[mnBuckets];
+    }
+};
+
+struct cDirectPropertyList_s00ef_bf60 {
+    void SetBoolProperty();                                 // 0x0093a2e0
+};
+
+struct cScenarioTutorials_s00ef_bf60 {
+    char pad0[0x10];
+    cDirectPropertyList_s00ef_bf60 mProperties;             // +0x10
+    char pad1[0x5c - 0x10 - 1];
+    IntSet_s00ef_bf60 mSteps;                               // +0x5c
+
+    void OnStepDone(int step);                              // 0x00ef9af0
+    void FUN_00ef7ec0(int step);                            // 0x00ef7ec0
+    void SetCategoryState(int category, char state);        // 0x00efa0b0
+    void f_efbce0();                                        // 0x00efbce0
+    void f_efbbe0(int a, int b);                            // 0x00efbbe0
+
+    void FUN_00efbf60();                                    // 0x00efbf60
+};
+
+void cScenarioTutorials_s00ef_bf60::FUN_00efbf60()
+{
+    if (mSteps.Contains(0xb) && !mSteps.Contains(0xc)) {
+        mProperties.SetBoolProperty();
+        OnStepDone(0xc);
+        OnStepDone(0xd);
+        OnStepDone(0xe);
+        f_efbce0();
+        return;
+    }
+    if (mSteps.Contains(0x27) && !mSteps.Contains(0x28)) {
+        mProperties.SetBoolProperty();
+        OnStepDone(0x28);
+        OnStepDone(0x29);
+        OnStepDone(0x2a);
+        f_efbce0();
+        return;
+    }
+    if (mSteps.Contains(0x74) && !mSteps.Contains(0x75)) {
+        mProperties.SetBoolProperty();
+        OnStepDone(0x75);
+        FUN_00ef7ec0(0x76);
+        OnStepDone(0x76);
+        SetCategoryState(0x77, 0);
+        f_efbce0();
+        return;
+    }
+    f_efbbe0(0xd, 0xe);
+    f_efbbe0(0x29, 0x2a);
+    f_efbbe0(0x76, 0x77);
 }
 
 // @ 0x00efc120

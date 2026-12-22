@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010210a0@@YG_NAAVcIObjectDatabaseOStream@SP@@@Z  010210a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021260@@YAPAXXZ  01021260  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010212a0@@YAPAXXZ  010212a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010219b0@@YAXHPAUBioElemSort_010219b0@@@Z  010219b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
@@ -17,3 +18,10 @@
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?QuickSortPlanets@@YAXPAPAX0HP6AHPAX1@Z@Z  01021fd0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021d40@@YAXXZ  01021d40  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?SelectMedianPlanet@@YAPAPAXPAPAX00P6AHPAX1@Z@Z  01021180  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021500@@YAXPAURef_1021500@@0P6AHPAUObj_1021500@@1@Z@Z  01021500  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010215e0@@YAXPAUHeapRef_010215e0@@HHU1@P6AHHH@Z@Z  010215e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021bb0@@YAXPAUHeapRef@@HHHU1@P6AHHH@Z@Z  01021bb0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021ca0@@YAXPAUHeapRef@@0P6AHHH@Z@Z  01021ca0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021e00@@YAXPAUHeapRef@@0P6AHHH@Z@Z  01021e00  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021140@@YA_NPAX0@Z  01021140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?PartialSort_01021ed0@@YAXPAUSortRef_01021ed0@@00P6AHPAUHeapObject@@1@Z@Z  01021ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

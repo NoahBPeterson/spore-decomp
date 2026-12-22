@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
+#include <xmmintrin.h>
 #include <math.h>
 float FUN_0095e040(float const*);  // 0x0095e040
 
@@ -126,6 +128,137 @@ CM* CM::SetAxes(float* a, float* b, float* c)
     ((float*)self)[4] = b[0]; ((float*)self)[5] = b[1]; ((float*)self)[6] = b[2]; ((float*)self)[7] = b[3];
     ((float*)self)[8] = c[0]; ((float*)self)[9] = c[1]; ((float*)self)[10] = c[2]; ((float*)self)[11] = c[3];
     return this;
+}
+
+// Declarations the functions below use (from _at_00950000.cpp).
+struct Mat4 {
+    float m[16];
+    int flags;     // 0x40: 0 identity, 1 translate/scale, 2 rotated, 3 projective
+
+    void SetIdentity();
+    void SetScaleTranslate(const float* t, const float* s);
+    void Translate(const float* v);
+    void Scale(const float* s);
+    void RotateX(float a);
+    void RotateY(float a);
+    void RotateZ(float a);
+    void AddPerspectiveCol(float d);
+};
+
+// @ 0x0095e7a0
+void Mat4::SetIdentity()
+{
+    flags = 0;
+    m[0] = 1.0f; m[1] = 0; m[2] = 0; m[3] = 0;
+    m[4] = 0; m[5] = 1.0f; m[6] = 0; m[7] = 0;
+    m[8] = 0; m[9] = 0; m[10] = 1.0f; m[11] = 0;
+    m[12] = 0; m[13] = 0; m[14] = 0; m[15] = 1.0f;
+}
+
+// @ 0x0095e890
+void Mat4::Translate(const float* v)
+{
+    if (flags == 0) flags = 1;
+    float w = m[15];
+    float x = v[0], y = v[1], z = v[2];
+    m[12] = m[12] + w * x;
+    m[13] = m[13] + w * y;
+    m[14] = m[14] + w * z;
+    m[15] = m[15] + w * 0.0f;
+    if (flags == 3) {
+        w = m[11];
+        m[8] = m[8] + w * x;
+        m[9] = m[9] + w * y;
+        m[10] = m[10] + w * z;
+        m[11] = m[11] + w * 0.0f;
+        w = m[7];
+        m[4] = m[4] + w * x;
+        m[5] = m[5] + w * y;
+        m[6] = m[6] + w * z;
+        m[7] = m[7] + w * 0.0f;
+        w = m[3];
+        m[1] = w * y + m[1];
+        m[0] = m[0] + w * x;
+        m[2] = w * z + m[2];
+        m[3] = m[3] + w * 0.0f;
+    }
+}
+
+// @ 0x0095eb00
+void Mat4::RotateX(float a)
+{
+    if (flags < 2) flags = 2;
+    float f6 = m[6];
+    float sn = (float)sin((double)a);
+    float f1 = m[1];
+    float f9 = m[9];
+    float f13 = m[13];
+    float cs = (float)cos((double)a);
+    m[1] = f1 * cs - m[2] * sn;
+    m[2] = m[2] * cs + f1 * sn;
+    m[6] = f6 * cs + m[5] * sn;
+    m[5] = m[5] * cs - f6 * sn;
+    m[9] = f9 * cs - m[10] * sn;
+    m[10] = m[10] * cs + f9 * sn;
+    m[13] = f13 * cs - m[14] * sn;
+    m[14] = m[14] * cs + f13 * sn;
+}
+
+// @ 0x0095ec30
+void Mat4::RotateY(float a)
+{
+    if (flags < 2) flags = 2;
+    float f6 = m[6];
+    float sn = (float)sin((double)a);
+    float f0 = m[0];
+    float f8 = m[8];
+    float f12 = m[12];
+    float cs = (float)cos((double)a);
+    m[0] = m[2] * sn + f0 * cs;
+    m[2] = m[2] * cs - f0 * sn;
+    m[6] = f6 * cs - m[4] * sn;
+    m[4] = f6 * sn + m[4] * cs;
+    m[8] = m[10] * sn + f8 * cs;
+    m[10] = m[10] * cs - f8 * sn;
+    m[12] = m[14] * sn + f12 * cs;
+    m[14] = m[14] * cs - f12 * sn;
+}
+
+// @ 0x0095ed60
+void Mat4::RotateZ(float a)
+{
+    volatile float pad[8];
+    pad[0] = a;
+    if (flags < 2) flags = 2;
+    float f4 = m[4];
+    float sn = (float)sin((double)a);
+    float f1 = m[1];
+    float f9 = m[9];
+    float cs = (float)cos((double)a);
+    m[1] = f1 * cs + m[0] * sn;
+    m[0] = m[0] * cs - f1 * sn;
+    m[9] = f9 * cs + m[8] * sn;
+    m[8] = m[8] * cs - f9 * sn;
+    m[4] = f4 * cs - m[5] * sn;
+    m[5] = m[5] * cs + f4 * sn;
+}
+
+// @ 0x0095eeb0
+void CM::TransformPoint3(float* out, const float* v)
+{
+    float x = v[0], y = v[1], z = v[2];
+    out[0] = m[12] + (m[8] * z + (m[4] * y + x * m[0]));
+    out[1] = m[13] + (m[9] * z + (m[1] * x + m[5] * y));
+    out[2] = m[14] + (m[10] * z + (m[2] * x + m[6] * y));
+}
+
+// @ 0x0095efb0
+void CM::TransformPoint3B(float* out, const float* v)
+{
+    float x = v[0], y = v[1], z = v[2];
+    out[0] = m[8] * z + (m[4] * y + x * m[0]);
+    out[1] = m[9] * z + (m[1] * x + m[5] * y);
+    out[2] = m[10] * z + (m[2] * x + m[6] * y);
 }
 
 // @ 0x0095f090

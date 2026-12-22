@@ -2111,6 +2111,92 @@ void cModelInstanceRetail::SetDynamicDraw(void* pv, bool flag)
 }
 }  // namespace SP
 
+struct il2c_vc0 {
+    virtual int s0();
+};
+struct C_00762380 { int FUN_00762380(); };   // 0x00762380
+struct C_007f54d0 { int FUN_007f54d0(); };   // 0x007f54d0
+
+// @ 0x0073b980
+extern "C" bool __fastcall FUN_0073b980(char* self, int edx_unused, int a4, int a8, int a12, int a16, int a20, int a24, int a28)
+{
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1029;
+    int t1030;
+    bool t1032;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1038;
+    int t1039;
+    int t1040;
+    bool t1041;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 204));
+    if (t1003 != (int)0) {
+        t1007 = (int)((C_007f54d0*)(t1003))->FUN_007f54d0();
+        t1008 = (int)((int)(a8));
+        t1009 = (int)((int)(t1007));
+        t1010 = (int)((int)(a4));
+        *(int*)((char*)(t1010)) = (int)((int)16);
+        t1011 = (int)((int)(a20));
+        *(int*)((char*)(t1008)) = (int)((int)16);
+        t1012 = (int)(*(int*)((char*)(t1009) + 56));
+        *(int*)((char*)(t1011)) = (int)(t1012);
+        t1013 = (int)(*(int*)((char*)(t1009) + 52));
+        t1014 = (int)((int)(a24));
+        *(int*)((char*)(t1014)) = (int)(t1013);
+        t1015 = (int)(*(int*)((char*)(t1002) + 204));
+        t1018 = (int)((C_00762380*)(t1015))->FUN_00762380();
+        t1019 = (int)((int)(a12));
+        *(int*)((char*)(t1019)) = (int)(t1018);
+        t1020 = (int)(*(int*)((char*)(t1009) + 60));
+        t1021 = (int)(*(int*)((char*)(t1020) + 8));
+        t1022 = (int)((int)(a16));
+        *(int*)((char*)(t1022)) = (int)(t1021);
+        t1023 = (int)(*(int*)((char*)(t1002) + 204));
+        ((il2c_vc0*)(t1023))->s0();
+        t1029 = (int)(*(int*)((char*)(t1002) + 204));
+        t1030 = (int)((int)(a28));
+        *(int*)((char*)(t1030)) = (int)(t1029);
+        t1032 = true;
+        return (bool)(t1032);
+    }
+    t1034 = (int)((int)(a8));
+    t1035 = (int)((int)(a4));
+    t1036 = (int)((int)(a20));
+    *(int*)((char*)(t1034)) = (int)((int)0);
+    t1037 = (int)((int)(a24));
+    *(int*)((char*)(t1035)) = (int)((int)0);
+    t1038 = (int)((int)(a16));
+    *(int*)((char*)(t1036)) = (int)((int)0);
+    t1039 = (int)((int)(a12));
+    *(int*)((char*)(t1037)) = (int)((int)0);
+    t1040 = (int)((int)(a28));
+    *(int*)((char*)(t1038)) = (int)((int)0);
+    *(int*)((char*)(t1039)) = (int)((int)0);
+    *(int*)((char*)(t1040)) = (int)((int)0);
+    t1041 = false;
+    return (bool)(t1041);
+}
+
 // @ 0x0073bab0
 namespace SP {
 void cModelAnimData::Notify(cNotifyOther* other)
@@ -5129,4 +5215,96 @@ BindingSet_s740160::~BindingSet_s740160()
             } while (i < n);
         }
     }
+}
+
+// ---- Declarations for the moved slice s0073a110 helpers ----
+class RefObj {
+public:
+    virtual void vfunc0(int) = 0;   // slot 0
+    virtual void vfunc1() = 0;      // slot 1
+    int mnRefCount;                 // +4
+};
+struct RefPtr {
+    RefObj* mpObj;                  // +0
+    void Release();
+};
+struct FlagObj {
+    char pad[8];
+    uint32_t mFlags;                // +8
+    void SetFlags(bool a, bool b);
+};
+struct MatrixRow { float x, y, z; };
+struct Mat24 { MatrixRow xAxis, yAxis, zAxis; };
+struct MatOwner {
+    char pad0[0x14];
+    Mat24 mMat;                     // +0x14
+    bool GetMat(Mat24* out);
+};
+struct Mat43In {
+    int f0;             // +0
+    union { float tx; int txBits; };    // +4
+    union { float ty; int tyBits; };    // +8
+    union { float tz; int tzBits; };    // +0xc
+    float scale;        // +0x10
+    float r[3][3];      // +0x14 (packed, stride 3)
+    // +0x38 ...
+};
+struct Mat44Out {
+    float r[3][4];      // +0..+0x2c (padded, stride 4)
+    float tx, ty, tz;   // +0x30
+};
+
+// @ 0x0073a7a0
+bool MatOwner::GetMat(Mat24* out)
+{
+    memset(out, 0, sizeof(*out));
+    out->xAxis = mMat.xAxis;
+    out->yAxis = mMat.yAxis;
+    out->zAxis = mMat.zAxis;
+    return true;
+}
+
+// @ 0x0073a800
+void FlagObj::SetFlags(bool a, bool b)
+{
+    if (a)
+        mFlags |= 1;
+    if (b)
+        mFlags |= 2;
+}
+
+// @ 0x0073a820
+void RefPtr::Release()
+{
+    RefObj* p = mpObj;
+    if (p != 0) {
+        int n = (*(volatile int*)&p->mnRefCount += -1);
+        if (n == 0) {
+            (*(volatile int*)&p->mnRefCount) = 1;
+            _ReadWriteBarrier();
+            p->vfunc0(1);
+        }
+    }
+}
+
+// @ 0x0073a850
+extern "C" int ScaleMat(const Mat43In* src, Mat44Out* dst) throw(...)
+{
+    const float s = src->scale;
+    dst->r[0][0] = src->r[0][0] * s;
+    dst->r[0][1] = src->r[0][1] * s;
+    dst->r[0][2] = src->r[0][2] * s;
+    // dst rows are 16-byte strides over the same 12 words: the r[1]/r[2] groups
+    // start at +0x10/+0x20, so this group order is the one retail emits
+    dst->r[1][0] = src->r[1][0] * s;
+    dst->r[1][1] = src->r[1][1] * s;
+    dst->r[1][2] = src->r[1][2] * s;
+    dst->r[2][0] = src->r[2][0] * s;
+    dst->r[2][1] = src->r[2][1] * s;
+    dst->r[2][2] = src->r[2][2] * s;
+    dst->tx = src->tx;
+    dst->ty = src->ty;
+    const int tz = src->tzBits;     // eax is left holding the last copied word
+    dst->tz = src->tz;
+    return tz;
 }

@@ -1,0 +1,127 @@
+# source  symbol  va  flags
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0100@@YAXXZ  013c0100
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0230@@YAXXZ  013c0230
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0250@@YAXXZ  013c0250
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0300@@YGXXZ  013c0300  /Od /Ob1 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c0320@@YAXXZ  013c0320  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0510@@YAXXZ  013c0510
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0570@@YAXXZ  013c0570
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c08e0@@YAXXZ  013c08e0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c0900@@YAXXZ  013c0900  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0950@@YAXXZ  013c0950
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c09a0@@YAXXZ  013c09a0
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0ba0@@YAXXZ  013c0ba0
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0c00@@YAXXZ  013c0c00
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0c50@@YAXXZ  013c0c50
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0ce0@@YAXXZ  013c0ce0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c0d30@@YAXXZ  013c0d30  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0d40@@YAXXZ  013c0d40
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0da0@@YAXXZ  013c0da0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0de0@@YAXXZ  013c0de0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0e80@@YAXXZ  013c0e80
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0e90@@YAXXZ  013c0e90  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c0f00@@YAXXZ  013c0f00  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0f40@@YAXXZ  013c0f40  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c0f50@@YAXXZ  013c0f50  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c0fc0@@YAXXZ  013c0fc0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c0fd0@@YAXXZ  013c0fd0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c1060@@YAXXZ  013c1060  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c10c0@@YAXXZ  013c10c0
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c1110@@YAXXZ  013c1110
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c1150@@YAXXZ  013c1150
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c1760@@YAXXZ  013c1760
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c1b90@@YAXXZ  013c1b90  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c1bb0@@YAXXZ  013c1bb0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c1bf0@@YAXXZ  013c1bf0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c1e00@@YAXXZ  013c1e00  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c1e30@@YAXXZ  013c1e30  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c1ea0@@YAXXZ  013c1ea0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c1ec0@@YAXXZ  013c1ec0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c1f50@@YAXXZ  013c1f50
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c20f0@@YAXXZ  013c20f0
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c2140@@YAXXZ  013c2140
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c21d0@@YAXXZ  013c21d0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c21f0@@YAXXZ  013c21f0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c2200@@YAXXZ  013c2200  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c23e0@@YAXXZ  013c23e0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c29f0@@YAXXZ  013c29f0
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c3020@@YAXXZ  013c3020  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c3050@@YAXXZ  013c3050  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c3060@@YAXXZ  013c3060  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c31a0@@YAXXZ  013c31a0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c31d0@@YAXXZ  013c31d0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c33a0@@YAXXZ  013c33a0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c3550@@YAXXZ  013c3550  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c35b0@@YAXXZ  013c35b0
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c3900@@YAXXZ  013c3900
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c3a20@@YAXXZ  013c3a20
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c42d0@@YAXXZ  013c42d0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c43b0@@YAXXZ  013c43b0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c43e0@@YAXXZ  013c43e0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c4c00@@YAXXZ  013c4c00  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c4c10@@YAXXZ  013c4c10  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c4c30@@YAXXZ  013c4c30  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c4f20@@YAXXZ  013c4f20  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c4f50@@YAXXZ  013c4f50  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c4f60@@YAXXZ  013c4f60  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c4f70@@YAXXZ  013c4f70  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c52d0@@YAXXZ  013c52d0
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c5790@@YAXXZ  013c5790
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c6b00@@YAXXZ  013c6b00  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c6b20@@YAXXZ  013c6b20  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c6e20@@YAXXZ  013c6e20
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c70e0@@YAXXZ  013c70e0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c72d0@@YAXXZ  013c72d0
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c7db0@@YAXXZ  013c7db0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c7de0@@YAXXZ  013c7de0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c7df0@@YAXXZ  013c7df0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c7e00@@YAXXZ  013c7e00  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c7e10@@YAXXZ  013c7e10  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c7e80@@YAXXZ  013c7e80
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c8d90@@YAXXZ  013c8d90
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c8f60@@YAXXZ  013c8f60  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c8f90@@YAXXZ  013c8f90  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9030@@YAXXZ  013c9030  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9140@@YAXXZ  013c9140
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9400@@YAXXZ  013c9400  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c9430@@YAXXZ  013c9430  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9910@@YAXXZ  013c9910
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9950@@YAXXZ  013c9950
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c9a30@@YAXXZ  013c9a30  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9c30@@YAXXZ  013c9c30  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9c70@@YAXXZ  013c9c70  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9cb0@@YAXXZ  013c9cb0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9dd0@@YAXXZ  013c9dd0
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9e00@@YAXXZ  013c9e00
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013c9e70@@YAXXZ  013c9e70  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9f40@@YAXXZ  013c9f40  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013c9f70@@YAXXZ  013c9f70  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013ca670@@YAXXZ  013ca670
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013ca6c0@@YAXXZ  013ca6c0
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013ca6f0@@YAXXZ  013ca6f0
+../src/game/RenderWare/_at_013c0000.cpp  _FUN_013ca7f0  013ca7f0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013ca8f0@@YAXXZ  013ca8f0
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013ca920@@YAXXZ  013ca920
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013caab0@@YAXXZ  013caab0
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cab40@@YAXXZ  013cab40  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013cab50@@YAXXZ  013cab50
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013cb250@@YAXXZ  013cb250
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013cb260@@YAXXZ  013cb260  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013cb290@@YAXXZ  013cb290
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013cb300@@YAXXZ  013cb300  /O1 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013cb320@@YAXXZ  013cb320  /O1 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb3b0@@YAXXZ  013cb3b0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013cb620@@YAXXZ  013cb620
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb750@@YAXXZ  013cb750  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013cb780@@YAXXZ  013cb780  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013cb7d0@@YAXXZ  013cb7d0  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb7e0@@YAXXZ  013cb7e0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb7f0@@YAXXZ  013cb7f0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb800@@YAXXZ  013cb800  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb830@@YAXXZ  013cb830  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?f_013cb850@@YAXXZ  013cb850  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb860@@YAXXZ  013cb860  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb870@@YAXXZ  013cb870  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb880@@YAXXZ  013cb880  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb8b0@@YAXXZ  013cb8b0  /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/_at_013c0000.cpp  ?FUN_013cb960@@YAXXZ  013cb960  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -27,3 +27,4 @@
 ../src/game/UTFSpore_Win32/instantiate.cpp  ??4FloatVec@@QAEAAU0@ABU0@@Z  0050d4e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?push_back@SimpleVectorU32@@QAEXABI@Z  00454860  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?FUN_0050e290@D_0050e290@@QAEXXZ  0050e290  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?FUN_00455ae0@D_00455ae0@@QAEHHH@Z  00455ae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

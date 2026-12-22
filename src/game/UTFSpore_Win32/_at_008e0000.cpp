@@ -95,39 +95,9 @@ struct DerV : Ref {
     DerV(int a, int b, const int* c, uint8_t d, uint8_t e);
     virtual ~DerV();
 };
-struct DocX {
-    char pad0[0x2c];
-    uint8_t mFlag;          // +0x2c
-    char pad1[0xb];
-    void* mpOther;          // +0x38
-    char pad2[4];
-    int   mVal40;           // +0x40
-    void SetChild(int v);
-    void CallA();
-    void CallB();
-    void* FindBody();
-    void SetAt(unsigned idx, IObj* o);
-    void RemoveAllChildren();
-    bool CheckFlag(bool flag);
-    int LookupStyle();
-    void RemoveAttr(IKV* kv);
-};
 struct IObj {
     virtual void AddRef();
     virtual void Release();
-};
-struct M10 { void Remove(void*); };
-struct Base46 {
-    virtual void v();
-    virtual ~Base46();
-};
-struct Node46 : Base46 {
-    char pad[0xc];
-    void* m10;      // +0x10
-    char pad14[4];
-    void* m18;      // +0x18
-    void* m1c;      // +0x1c
-    ~Node46();
 };
 extern const void* gListStyleDefs[];      // 0x154c490 static definition table (begin)
 extern const void* gListStyleDefsEnd[];   // 0x154c5d8 (end)
@@ -390,6 +360,10 @@ public:
     }
     T Width() const { return mRight - mLeft; }
     T Height() const { return mBottom - mTop; }
+    bool Contains(const T& x, const T& y) const
+    {
+        return x >= mLeft && y >= mTop && x < mRight && y < mBottom;
+    }
 };
 }
 namespace EA {
@@ -938,6 +912,7 @@ public:
     void DrawContent(RenderingContext& ctx);                          // 0x008e6a20
     void PlaceContent(RenderingContext& ctx, Style::StyleState& style);  // 0x008e95c0
     void GetPickBox(PickBox* pBox);                                   // 0x008e7da0
+    void MoveTo(float x, float y);                                    // 0x008e7e00
 
     Style::Rule** mStyleRules;          // +0x24
     unsigned int mnRuleCount;           // +0x28
@@ -1544,19 +1519,117 @@ struct StackingContext {
     FloatEntry* mpFloatsTail;           // +0x57c
     FloatEntry* mf580;                  // +0x580
 
-    StackingContext(u32 owner);                       // @ 0x008efad0
-    void  Init(u32 owner, u32 a1, u32 a2);            // @ 0x008efba0
-    void  SetContextRect(const RectF& r);             // @ 0x008efc80
-    void  InsertFloat(int kind);                      // @ 0x008efcd0
-    void  RecomputeFloatLimits();                     // @ 0x008efd50
-    void  AddFloats(LineLayout_s008e_fad0* line);                // @ 0x008efde0
-    void  FlushLines(int count);                      // @ 0x008efe80
-    void  FlushAllLines();                            // @ 0x008f0010
-    void  CollapseMargin(float margin);               // @ 0x008f01b0
-    float ClampWidth(float w);                        // @ 0x008f0240
-    void  RegisterFloat(FloatEntry* e);               // @ 0x008f0280
+    StackingContext(u32 owner);                       // 0x008efad0
+    void  Init(u32 owner, u32 a1, u32 a2);            // 0x008efba0
+    void  SetContextRect(const RectF& r);             // 0x008efc80
+    void  InsertFloat(int kind);                      // 0x008efcd0
+    void  RecomputeFloatLimits();                     // 0x008efd50
+    void  AddFloats(LineLayout_s008e_fad0* line);                // 0x008efde0
+    void  FlushLines(int count);                      // 0x008efe80
+    void  FlushAllLines();                            // 0x008f0010
+    void  CollapseMargin(float margin);               // 0x008f01b0
+    float ClampWidth(float w);                        // 0x008f0240
+    void  RegisterFloat(FloatEntry* e);               // 0x008f0280
 };
 // ---- items of slice s008efad0 end
+
+// ---- items of slice s008e5930 begin (lift source stand-ins by address) ----
+struct C_008e2770 { int FUN_008e2770(unsigned int, unsigned int, unsigned int); };   // 0x008e2770
+struct C_008e4350 { void FUN_008e4350(unsigned int); };                             // 0x008e4350
+extern "C" int __cdecl FUN_00904680(...);                                          // 0x00904680
+// ---- items of slice s008e5930 end
+
+// ---- items of slice s008e8080 begin (stand-ins suffixed _s008e_8080, mirroring the slice's exact layouts) ----
+namespace eastl {
+struct intrusive_list_node_s008e_8080 { intrusive_list_node_s008e_8080* mpNext; intrusive_list_node_s008e_8080* mpPrev; };
+template <typename T> class intrusive_list_iterator_s008e_8080 { public:
+    T* mpNode;
+    intrusive_list_iterator_s008e_8080() {}
+    explicit intrusive_list_iterator_s008e_8080(T* pNode) : mpNode(pNode) {}
+    intrusive_list_iterator_s008e_8080(const intrusive_list_iterator_s008e_8080& x) : mpNode(x.mpNode) {}
+    __forceinline T& operator*() const { return *mpNode; }
+    __forceinline T* operator->() const { return mpNode; }
+    __forceinline intrusive_list_iterator_s008e_8080& operator++() { mpNode = static_cast<T*>(mpNode->mpNext); return *this; }
+    __forceinline bool operator==(const intrusive_list_iterator_s008e_8080& x) const { return mpNode == x.mpNode; }
+    __forceinline bool operator!=(const intrusive_list_iterator_s008e_8080& x) const { return mpNode != x.mpNode; }
+};
+class intrusive_list_base_s008e_8080 { public:
+    intrusive_list_node_s008e_8080 mAnchor;
+    __forceinline intrusive_list_base_s008e_8080() { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
+};
+template <typename T> class intrusive_list_s008e_8080 : public intrusive_list_base_s008e_8080 { public:
+    typedef T node_type;
+    typedef intrusive_list_iterator_s008e_8080<T> iterator;
+    __forceinline iterator begin() { return iterator(static_cast<T*>(mAnchor.mpNext)); }
+    __forceinline iterator end() { return iterator(static_cast<T*>(&mAnchor)); }
+};
+}
+namespace EA { namespace XHTML { namespace Layout {
+class PickEntry_s008e_8080;
+class Typesetter_s008e_8080 { public:
+    ~Typesetter_s008e_8080();
+    int GetType();
+    uint32_t mData[0x530 / 4];
+};
+class RenderingContext_s008e_8080 { public:
+    void EndContent();                       // 0x008f0010
+    void* mpContextRoot;                     // +0x000
+    Typesetter_s008e_8080 mTypesetter;       // +0x004
+    RectT_s008e_a290<float> mContextRect;    // +0x534
+    RectT_s008e_a290<float> mBoundsRect;     // +0x544
+    float mMarginLeft;                       // +0x554
+    float mMarginRight;                      // +0x558
+    float mYPos;                             // +0x55c
+};
+class PickingContext_s008e_8080 : public Typesetter_s008e_8080 { public:
+    ~PickingContext_s008e_8080();            // 0x008e8620
+    bool FlushAll(PickEntry_s008e_8080* pEntry);   // 0x008ee4a0
+    float mX530;                             // +0x530
+    float mY534;                             // +0x534
+    float mX538;                             // +0x538
+    float mY53c;                             // +0x53c
+    float mVal540;                           // +0x540
+    RectT_s008e_a290<float> mBoundsRect;     // +0x544
+    float mExtra554;                         // +0x554
+    float mExtra558;                         // +0x558
+    float mYPos;                             // +0x55c
+};
+class PickEntry_s008e_8080 { public:
+    void Add(DOM::Element_s008e_a290* pElement, int nArg, unsigned int nIndex, const void* pBox);  // 0x008e69b0
+};
+class Item_s008e_8080 : public eastl::intrusive_list_node_s008e_8080 { public:
+    virtual void v00();
+    virtual void v04(unsigned int nColor);
+    virtual void Measure(void* sc, void* style);
+    virtual void LayoutFlow(RenderingContext_s008e_8080& ctx, void* style);
+    virtual void PlaceControls(unsigned int nArg);
+    virtual void Render(RenderingContext_s008e_8080& ctx);       // +0x14
+    virtual bool Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry);  // +0x18
+    virtual void v1c(); virtual void MeasureContent(void* sc, void* style);
+    virtual void v24(); virtual void PlaceControlsContent(unsigned int nArg);
+    virtual void RenderContent(RenderingContext_s008e_8080& ctx);
+    virtual bool PickContent(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry);
+    virtual void Layout(RenderingContext_s008e_8080& ctx, void* style);
+    virtual void Scroll(RectT_s008e_a290<float> rect);
+    virtual void PlaceOutOfFlow(RenderingContext_s008e_8080& ctx, void* style);
+    void* mpPage;                            // +0x0c
+    int mItemType;                           // +0x10
+    unsigned int mSelectableIndex;           // +0x14
+};
+typedef eastl::intrusive_list_s008e_8080<Item_s008e_8080> ItemList_s008e_8080;
+class ContainerItem_s008e_8080 : public Item_s008e_8080 { public:
+    virtual void PlaceControls(unsigned int nArg);   // +0x10
+    ItemList_s008e_8080 mChildItems;                 // +0x18
+};
+class AnonymousBox_s008e_8080 : public ContainerItem_s008e_8080 { public:
+    virtual void LayoutFlow(RenderingContext_s008e_8080& ctx, void* style);   // +0x0c
+    virtual void Render(RenderingContext_s008e_8080& ctx);                     // +0x14
+    virtual bool Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry);  // +0x18
+    RectT_s008e_a290<float> mRect20;                                         // +0x20
+    RectT_s008e_a290<float> mRect30;                                         // +0x30
+};
+}}}
+// ---- items of slice s008e8080 end
 
 // @ 0x008e22e0
 bool Ref::Test()
@@ -1605,25 +1678,6 @@ DerV::DerV(int a, int b, const int* c, uint8_t d, uint8_t e)
     mb1c = d;
     mb1d = e;
     _InterlockedExchange((volatile long*)&mnRef, 1);
-}
-
-// @ 0x008e2460
-Node46::~Node46()
-{
-    ((M10*)m10)->Remove(m18);
-    ((M10*)m10)->Remove(m1c);
-}
-
-// @ 0x008e24a0
-int DocX::LookupStyle()
-{
-    struct Key { int name; int value; } key;
-    key.value = 0;
-    key.name = *(int*)((char*)this + 0x18);
-    struct Range { char* first; char* last; } r;
-    EA::XHTML::Style::EqualRange((EA::XHTML::Style::SymbolEntry const**)&r, (EA::XHTML::Style::SymbolEntry const*)gListStyleDefs, (EA::XHTML::Style::SymbolEntry const*)gListStyleDefsEnd, (wchar_t const* const const*)&key);
-    const int* p = (r.first + 8 == r.last) ? (const int*)(r.first + 4) : &key.value;
-    return *p;
 }
 
 // @ 0x008e3850
@@ -1799,12 +1853,6 @@ void* GuiThing2::Fn8e55d0(int a, int b, int c)
     return this;
 }
 
-// @ 0x008e5980
-extern "C" void Fn8e5980(void* self, short* p, int n) throw(...)
-{
-    ((EA::XHTML::DOM::XmlParser*)self)->RecordContextChars(p, n);
-}
-
 // @ 0x008e6130
 void* GuiThing3::Fn8e6130(void* a)
 {
@@ -1836,46 +1884,65 @@ void Q18::Fn8e6180(void* arg)
     ((EA::XHTML::Layout::Page*)*(void**)(c + 0xc))->SetResource((unsigned int)(*(void**)(c + 0x10)), (EA::COM::IUnknown32*)(arg));
 }
 
-// @ 0x008eaba0
-bool EA::XHTML::Layout::ContainerItem::Pick(EA::XHTML::Layout::PickingContext& ctx, EA::XHTML::Layout::PickEntry* pEntry)
+// @ 0x008e7e00
+void EA::XHTML::Layout::Block::MoveTo(float x, float y)
 {
-    void* pSaved = ctx.mpPickedItem;
-    ctx.mpPickedItem = mpElement;
-    bool bFound = false;
-    for (EA::XHTML::Layout::ItemList::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it) {
-        if (it->Pick(ctx, pEntry)) {
-            bFound = true;
-            break;
+    float dx = x - mOuterRect.mLeft;
+    mOuterRect.mLeft += dx;
+    float dy = y - mOuterRect.mTop;
+    mOuterRect.mTop += dy;
+    mOuterRect.mRight += dx;
+    mOuterRect.mBottom += dy;
+
+    mBorderRect.mLeft += dx;
+    mBorderRect.mTop += dy;
+    mBorderRect.mRight += dx;
+    mBorderRect.mBottom += dy;
+
+    mPaddingRect.mLeft += dx;
+    mPaddingRect.mTop += dy;
+    mPaddingRect.mRight += dx;
+    mPaddingRect.mBottom += dy;
+
+    mContentRect.mLeft += dx;
+    mContentRect.mTop += dy;
+    mContentRect.mRight += dx;
+    mContentRect.mBottom += dy;
+
+    mPickRect.mLeft += dx;
+    mPickRect.mTop += dy;
+    mPickRect.mRight += dx;
+    mPickRect.mBottom += dy;
+}
+
+// @ 0x008e84b0
+void EA::XHTML::Layout::AnonymousBox_s008e_8080::Render(RenderingContext_s008e_8080& ctx)
+{
+    ctx.mYPos = mRect20.mTop;
+
+    for (ItemList_s008e_8080::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it)
+        it.mpNode->Render(ctx);
+
+    ctx.EndContent();
+    ctx.mYPos = -10.0f;
+}
+
+// @ 0x008e8520
+bool EA::XHTML::Layout::AnonymousBox_s008e_8080::Pick(PickingContext_s008e_8080& ctx, PickEntry_s008e_8080* pEntry)
+{
+    ctx.mYPos = mRect20.mTop;
+
+    if (mRect30.Contains(ctx.mX538, ctx.mY53c))
+    {
+        for (ItemList_s008e_8080::iterator it = mChildItems.begin(); it != mChildItems.end(); ++it)
+        {
+            if (it.mpNode->Pick(ctx, pEntry))
+                return true;
         }
+        if (ctx.FlushAll(pEntry))
+            return true;
     }
-    ctx.mpPickedItem = pSaved;
-    return bFound;
-}
-
-// @ 0x008ead40
-void EA::XHTML::Layout::Block::PlaceControls(EA::XHTML::Layout::RenderingContext& ctx)
-{
-    mPlaceStateA = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
-    mPlaceStateB = 0xffffffff;
-    if (mpBorder != 0 || mpBackground != 0 || (mBgColor & 0xff000000) != 0) {
-        mpPlaceChain = ctx.mpPlaceChain;
-        ctx.mpPlaceChain = this;
-    }
-    RenderContent(&ctx);
-    mPlaceStateB = ((SP::cSPEditorBlock*)&ctx.mTypesetter)->GetBlockComplexity();
-}
-
-// @ 0x008eadb0
-void EA::XHTML::Layout::Block::SetStyle(EA::XHTML::Layout::RenderingContext& ctx, const Style::StyleState& baseStyle)
-{
-    Style::StyleState style(&const_cast<Style::StyleState&>(baseStyle));
-    Style::ComputeStyle(mpElement, mStyleRules, mnRuleCount, &style);
-    if (style.mDisplay == 0) {
-        return;
-    }
-    ((TextStyle_s008f_c670*)&style)->Update();
-    SetUpBox(ctx, style);
-    v24(ctx, style);
+    return false;
 }
 
 // @ 0x008eae80
@@ -1925,50 +1992,16 @@ bool EA::XHTML::Layout::Item::IntersectSelection(uint* pOutOffset, uint* pOutLen
     return false;
 }
 
+struct C_008e2810 { int FUN_008e2810(); };
+struct C_008e8650 { int FUN_008e8650(); };
+struct C_008ecfa0 { int FUN_008ecfa0(unsigned int, unsigned int, unsigned int); };
+struct C_008fbe00 { void FUN_008fbe00(unsigned int); };
+
 // Typesetter stand-in: both are __thiscall members (ecx passes straight through).
 struct Typesetter_s008e_dd30 {
     void* AddLineBreak(void* a, void* b, bool c, bool d);  // 0x0089b250
     void* StyleCtorForward(void* a, void* b);
 };
-
-struct C_008e2810 { int FUN_008e2810(); };  // 0x008e2810 (thiscall)
-struct C_008e8650 { int FUN_008e8650(); };  // 0x008e8650 (thiscall)
-struct C_008ecfa0 { int FUN_008ecfa0(unsigned int, unsigned int, unsigned int); };  // 0x008ecfa0 (thiscall)
-struct C_008fbe00 { void FUN_008fbe00(unsigned int); };  // 0x008fbe00 (thiscall)
-
-// @ 0x008edc30
-extern "C" void __fastcall FUN_008edc30(char* self, int edx_unused)
-{
-    int t1002;
-    int t1003;
-    int t1007;
-    int t1008;
-    int t1009;
-    int v_l1104[276];
-    int t1013;
-    int t1014;
-    int t1017;
-    int t1018;
-    t1002 = (int)((int)(self));
-    if ((int)*(int*)((char*)(t1002) + 60) == (int)0) {
-        t1003 = (int)(*(int*)((char*)(t1002) + 36));
-        t1007 = (int)((C_008e2810*)(t1003))->FUN_008e2810();
-        t1008 = (int)(t1007);
-        if (t1008 != (int)0) {
-            t1009 = (int)((int)&v_l1104);
-            ((C_008fbe00*)(t1009))->FUN_008fbe00((unsigned int)(t1002));
-            t1013 = (int)((int)&v_l1104);
-            t1014 = (int)(t1002);
-            *(int*)((char*)(t1002) + 64) = (int)((int)0);
-            *(int*)((char*)(t1002) + 616) = (int)((int)0);
-            t1017 = (int)((C_008ecfa0*)(t1014))->FUN_008ecfa0((unsigned int)(t1008), (unsigned int)(t1013), (unsigned int)((int)1));
-            t1018 = (int)((int)&v_l1104);
-            *(int*)((char*)(t1002) + 60) = (int)(t1017);
-            t1007 = (int)((C_008e8650*)(t1018))->FUN_008e8650();
-        }
-    }
-    return;
-}
 
 // @ 0x008edd30
 void* Typesetter_s008e_dd30::StyleCtorForward(void* a, void* b)
@@ -2041,80 +2074,3 @@ void EA::XHTML::Layout::RenderingContext_s008e_dc30::ScrollViewport(float a, flo
         *(int*)s + 0x38))(s, bX + a, bY + b, bX + c, bY + d);
 }
 
-// @ 0x008ef8d0
-void EA::XHTML::Layout::SizingContext_s008e_ebb0::AddRun(const wchar_t* s, unsigned n, int style)
-{
-    ((EA::Text::Typesetter*)this)->AddStyleChange((EA::Text::TextStyle const*)style);
-    AddTextRun(s, n);
-}
-
-// @ 0x008efa50
-void EA::XHTML::Layout::RenderingContext_s008e_ebb0::AddTextRun(const wchar_t* s, unsigned n, int style)
-{
-    ((EA::Text::Typesetter*)&mTypesetter)->AddStyleChange((EA::Text::TextStyle const*)style);
-    mTypesetter.AddTextRun(s, n);
-    mFlag574 = 0;
-    mfSelectionStart = 0.0f;
-}
-
-// @ 0x008efad0
-StackingContext::StackingContext(u32 owner)
-{
-    pad00 = owner;
-    ((TypesetterCtor*)&mTypesetter)->Construct(0);
-    mf534 = 0.0f; mf538 = 0.0f; mf53c = 0.0f; mf540 = 0.0f;
-    mf544 = 0.0f; mf548 = 0.0f; mf54c = 0.0f; mf550 = 0.0f;
-    mf554 = 0.0f; mf558 = 0.0f; mf55c = 0.0f; mf560 = 0.0f;
-    mf564 = 0.0f; mf568 = 0.0f; mf56c = 0.0f; mf570 = 0.0f;
-    mb574 = 1;
-    mpFloatsHead = 0;
-    mpFloatsTail = 0;
-    mf580 = 0;
-}
-
-// @ 0x008efc80
-void StackingContext::SetContextRect(const RectF& r)
-{
-    mf534 = r.l;
-    mf538 = r.t;
-    mf53c = r.r;
-    mf540 = r.b;
-    mf554 = mf534;
-    mf558 = mf53c;
-}
-
-static inline const float& MaxFloat(const float& a, const float& b) { return (b > a) ? b : a; }
-static inline const float& MinFloat(const float& a, const float& b) { return (a > b) ? b : a; }
-
-// @ 0x008efd50
-void StackingContext::RecomputeFloatLimits()
-{
-    mf554 = mf534;
-    mf558 = mf53c;
-    for (FloatEntry* p = mpFloatsHead; p != 0; p = p->mpNext) {
-        if (p->mKind == 1) {
-            float v = p->mSide2 + mf534;
-            mf554 = MaxFloat(mf554, v);
-        } else {
-            float v = p->mOuter + mf534;
-            mf558 = MinFloat(mf558, v);
-        }
-    }
-}
-
-// @ 0x008efde0
-void StackingContext::AddFloats(LineLayout_s008e_fad0* line)
-{
-    ValueFlagPair it;
-    it.Store(line);
-    it.Assign(0);
-    int index;
-    while (it.Next(&index)) {
-        InlineBox* e = (InlineBox*)((char*)line->mpBoxes + (index << 5));
-        u32 v = e->mpItemAndFlags;
-        if ((v & 3u) == 0) {
-            Block_s008e_fad0* pBlock = (Block_s008e_fad0*)(v & ~3u);
-            pBlock->MoveTo((float)ceil(e->mfX - mf534), (float)ceil(e->mfY));
-        }
-    }
-}

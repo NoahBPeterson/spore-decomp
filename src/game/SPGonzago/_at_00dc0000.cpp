@@ -1493,427 +1493,17 @@ void __cdecl FUN_00dc1540(void* p1, int a2, int a3, int a4, int a5, int** p6)
     }
 }
 
-// @ 0x00dc1710
-void __cdecl FUN_00dc1710(int* first, int* last, void* ctx)
-{
-    int* piVar4 = first;
-    if (first != last)
-    {
-        while (piVar4 = piVar4 + 1, piVar4 != last)
-        {
-            int* piVar1 = (int*)*piVar4;
-            if (piVar1 != 0)
-                (*(void(__thiscall*)(int))(VTOBJ(piVar1)[0]))((int)piVar1);
-            int* piVar3 = piVar4;
-            for (; piVar3 != first; piVar3 = piVar3 - 1)
-            {
-                int t1 = piVar3[-1];
-                int iVar7 = t1 ? (t1 + 0x120) : 0;
-                int t2 = (int)piVar1;
-                int piVar6 = t2 ? (t2 + 0x120) : 0;
-                bool cVar5 = ((Stub_s00dc0b00*)&ctx)->FUN_00ac0730((void*)piVar6, (void*)iVar7);
-                if (!cVar5)
-                    break;
-                int* pv6 = (int*)piVar3[-1];
-                int* piVar2 = (int*)*piVar3;
-                if (pv6 != piVar2)
-                {
-                    if (pv6 != 0)
-                        (*(void(__thiscall*)(int))(VTOBJ(pv6)[0]))((int)pv6);
-                    *piVar3 = (int)pv6;
-                    if (piVar2 != 0)
-                        (*(void(__thiscall*)(int))(VTOBJ(piVar2)[1]))((int)piVar2);
-                }
-            }
-            int* pv6 = (int*)*piVar3;
-            if (piVar1 != pv6)
-            {
-                if (piVar1 != 0)
-                    (*(void(__thiscall*)(int))(VTOBJ(piVar1)[0]))((int)piVar1);
-                *piVar3 = (int)piVar1;
-                if (pv6 != 0)
-                    (*(void(__thiscall*)(int))(VTOBJ(pv6)[1]))((int)pv6);
-            }
-            if (piVar1 != 0)
-                (*(void(__thiscall*)(int))(VTOBJ(piVar1)[1]))((int)piVar1);
-        }
-    }
-}
 
-// @ 0x00dc1800
-void __cdecl FUN_00dc1800(int* first, int* last, void* ctx)
-{
-    int* p = first;
-    for (; p != last; p = p + 1)
-    {
-        int* piVar1 = (int*)*p;
-        int* piVar6 = p;
-        if (piVar1 != 0)
-            (*(void(__thiscall*)(int))(VTOBJ(piVar1)[0]))((int)piVar1);
-        while (true)
-        {
-            int t1 = piVar6[-1];
-            int iVar5 = t1 ? (t1 + 0x120) : 0;
-            int t2 = (int)piVar1;
-            int piVar4 = t2 ? (t2 + 0x120) : 0;
-            bool cVar3 = ((Stub_s00dc0b00*)&ctx)->FUN_00ac0730((void*)piVar4, (void*)iVar5);
-            if (!cVar3)
-                break;
-            int* pv4 = (int*)piVar6[-1];
-            int* piVar2 = (int*)*piVar6;
-            if (pv4 != piVar2)
-            {
-                if (pv4 != 0)
-                    (*(void(__thiscall*)(int))(VTOBJ(pv4)[0]))((int)pv4);
-                *piVar6 = (int)pv4;
-                if (piVar2 != 0)
-                    (*(void(__thiscall*)(int))(VTOBJ(piVar2)[1]))((int)piVar2);
-            }
-            piVar6 = piVar6 - 1;
-        }
-        int* pv4 = (int*)*piVar6;
-        if (piVar1 != pv4)
-        {
-            if (piVar1 != 0)
-                (*(void(__thiscall*)(int))(VTOBJ(piVar1)[0]))((int)piVar1);
-            *piVar6 = (int)piVar1;
-            if (pv4 != 0)
-                (*(void(__thiscall*)(int))(VTOBJ(pv4)[1]))((int)pv4);
-        }
-        if (piVar1 != 0)
-            (*(void(__thiscall*)(int))(VTOBJ(piVar1)[1]))((int)piVar1);
-    }
-}
 
-// @ 0x00dc18e0
-namespace SP {
-bool __cdecl cSpace::UpdateTarget(int p2, unsigned int p3, int p4, int p5, float* p6, float p7, float p8)
-{
-  (void)p2; (void)p3; (void)p5; (void)p7;
 
-  void* held = heldObject;
-  if (held == 0)
-    return false;
 
-  float local[3];
-  FUN_00dc00a0((Vec3*)local, p4, this);
 
-  HeldBody* body = static_cast<HeldBody*>(held);
-  void* heldSub = &body->sub34;
-  void** heldVt = *reinterpret_cast<void***>(heldSub);
-  const float kPositionScale = *reinterpret_cast<const float*>(0x014007f4);
-  float scalar = reinterpret_cast<FnF0>(heldVt[0x34 / 4])(heldSub);
 
-  local[0] = (local[0] + heldOffset[0] * kPositionScale) * scalar;
-  local[1] = (local[1] + heldOffset[1] * kPositionScale) * scalar;
-  local[2] = (local[2] + heldOffset[2] * kPositionScale) * scalar;
 
-  void* basis = reinterpret_cast<FnP0>(heldVt[0x30 / 4])(heldSub);
-  float rotated[3];
-  Fun_59aed0(rotated, local, basis);
 
-  float candidate[3];
-  candidate[0] = pos[0] + rotated[0];
-  candidate[1] = pos[1] + rotated[1];
-  candidate[2] = pos[2] + rotated[2];
 
-  const float kUnsetX = *reinterpret_cast<const float*>(0x0169f444);
-  const float kUnsetY = *reinterpret_cast<const float*>(0x0169f448);
-  const float kUnsetZ = *reinterpret_cast<const float*>(0x0169f44c);
-  const float kOne = *reinterpret_cast<const float*>(0x01485720);
-  const bool targetUnset = p6[0] == kUnsetX && p6[1] == kUnsetY && p6[2] == kUnsetZ;
 
-  if (targetUnset) {
-    const float dx = candidate[0] - pos[0];
-    const float dy = candidate[1] - pos[1];
-    const float dz = candidate[2] - pos[2];
-    const float distance = (float)sqrt((double)(dz * dz + dy * dy) + (double)(dx * dx));
 
-    if (distance > *reinterpret_cast<const float*>(0x01486110)) {
-      const float blend = Fun_c37120();
-      Fun_c3be70(candidate);
-      ((UFO*)this)->func3daa0(blend);
-      flag624 = 1;
-      return true;
-    }
-
-    flag691 = 1;
-    p6[0] = candidate[0];
-    p6[1] = candidate[1];
-    p6[2] = candidate[2];
-  } else {
-    flag691 = 1;
-
-    float rate = (p6[3] + *reinterpret_cast<const float*>(0x0159d5f0)) * p8;
-    if (rate > kOne)
-      rate = kOne;
-
-    const float dirLength = (float)sqrt((double)(candidate[2] * candidate[2] +
-                                                candidate[1] * candidate[1]) +
-                                        (double)(candidate[0] * candidate[0]));
-    float dir[3];
-    dir[0] = candidate[0] / dirLength;
-    dir[1] = candidate[1] / dirLength;
-    dir[2] = candidate[2] / dirLength;
-
-    const float targetLength = (float)sqrt((double)(p6[2] * p6[2] +
-                                                    p6[1] * p6[1]) +
-                                           (double)(p6[0] * p6[0]));
-    const float invTargetLength = kOne / targetLength;
-    float normal[3];
-    normal[0] = p6[0] * invTargetLength;
-    normal[1] = p6[1] * invTargetLength;
-    normal[2] = p6[2] * invTargetLength;
-
-    float steer[3];
-    RotateTowards_00b0fd00(steer, normal, dir, rate);
-    p6[0] = steer[0] * targetLength;
-    p6[1] = steer[1] * targetLength;
-    p6[2] = steer[2] * targetLength;
-  }
-
-  void* finalHeld = heldObject;
-  HeldBody* finalBody = static_cast<HeldBody*>(finalHeld);
-  void* finalSub = &finalBody->sub34;
-  void** finalVt = *reinterpret_cast<void***>(finalSub);
-  void* extra = reinterpret_cast<FnP0>(finalVt[0x2c / 4])(finalSub);
-  const float* extraVec = static_cast<const float*>(extra);
-  float combined[3];
-  combined[0] = extraVec[0] + p6[0];
-  combined[1] = extraVec[1] + p6[1];
-  combined[2] = extraVec[2] + p6[2];
-
-  float facing[3];
-  RotateTowards_00b0fd00(facing, pos, combined, *reinterpret_cast<const float*>(0x013ec4b4));
-  ((UFO*)this)->func3dae0(facing);
-
-  float orientRate = (p6[3] + *reinterpret_cast<const float*>(0x0159d5f4)) * p8;
-  if (orientRate > kOne)
-    orientRate = kOne;
-
-  float slerpResult[4];
-  float* quat = Slerp_005b2500(slerpResult, orient, finalBody->orient, orientRate);
-  orient[0] = quat[0];
-  orient[1] = quat[1];
-  orient[2] = quat[2];
-  orient[3] = quat[3];
-  return true;
-}
-}  // namespace SP
-
-// @ 0x00dc1d70
-namespace SP {
-bool __cdecl cSpace::Update(int p2, unsigned int p3, int p4, int p5, float* p6, float p7, float p8)
-{
-  (void)p2; (void)p4; (void)p5;
-  const float kEbp = 0.0f;  // unaff_EBP: no visible origin in the Ghidra output.
-  const float S0 = *reinterpret_cast<const float*>(0x0169f444);
-  const float S1 = *reinterpret_cast<const float*>(0x0169f448);
-  const float S2 = *reinterpret_cast<const float*>(0x0169f44c);
-
-  // Early out when no held object.
-  if (heldObject == 0) {
-    return false;
-  }
-  if (p6[4] != -1.0f) {
-    p6[4] = p6[4] - p8;
-    if (p6[4] <= 0.0f) {
-      void* c = heldObject;
-      if (c != 0) {
-        heldObject = 0;
-        reinterpret_cast<FnV0>(VT(c)[1])(c);
-      }
-      void* sub = &sub508;
-      reinterpret_cast<FnV0>(VT(sub)[0x38 / 4])(sub);
-      return false;
-    }
-  }
-
-  // Retarget test: if the target is farther than the threshold, drop it.
-  if (heldObject != ((Behaviour_s00c3_8b00*)this)->GetTargetComponent()) {
-    void* u = ((Behaviour_s00c3_8b00*)this)->GetTargetComponent();
-    if (u != 0) {
-      void* o = reinterpret_cast<FnPStr>(VT(u)[0xc / 4])(u, 0x01186577);
-      if (o != 0) {
-        float* pa = static_cast<float*>(reinterpret_cast<FnP0>(VT(o)[0x2c / 4])(o));
-        void* m34 = subObj34;
-        float* pb = static_cast<float*>(reinterpret_cast<FnP0>(VT(m34)[0x2c / 4])(m34));
-        double dd = (double)(pb[1] - pa[1]) * (pb[1] - pa[1]) +
-                    ((double)(pb[2] - pa[2]) * (pb[2] - pa[2]) + (double)(pb[0] - pa[0]) * (pb[0] - pa[0]));
-        if (*reinterpret_cast<const float*>(0x0159d5c4) < (float)sqrt(dd)) {
-          void* c = heldObject;
-          if (c != 0) {
-            heldObject = 0;
-            reinterpret_cast<FnV0>(VT(c)[1])(c);
-          }
-          void* sub = &sub508;
-          reinterpret_cast<FnV0>(VT(sub)[0x38 / 4])(sub);
-          int t = FUN_00b67740(((Behaviour_s00c3_8b00*)this)->GetTargetComponent());
-          if (t != 0) {
-            void* sub2 = reinterpret_cast<char*>(t) + 0x508;
-            reinterpret_cast<FnV0>(VT(sub2)[0x38 / 4])(sub2);
-          }
-          return false;
-        }
-      }
-    }
-  }
-
-  // Blend toward the target.
-  float W[3] = {0.0f, 0.0f, 0.0f};  // W[0] is uStack_7c; W[1] and W[2] are filled from the stage-2 result.
-  float fStack_84, fStack_88, uStack_80, fStack_64, fStack_60, fStack_5c;
-  bool bEq = (heldObject == ((Behaviour_s00c3_8b00*)this)->GetTargetComponent());
-  fStack_84 = 1.0f;
-  if (bEq) {
-    uStack_80 = *reinterpret_cast<const float*>(0x0159d5cc);
-    fStack_84 = *reinterpret_cast<const float*>(0x0159d5c8);
-  } else {
-    uStack_80 = 1.0f;
-  }
-  unsigned int idx = idx6b0 % 5;
-  const float* row = reinterpret_cast<const float*>(0x016dba24) + idx * 3;
-  double ang = (double)(*reinterpret_cast<const float*>(0x0169fa04) * fStack_84 * p8) * 0.5;
-  float sn = (float)sin(ang);
-  float cs = (float)cos(ang);
-  float rv[3] = {row[0] * sn, row[1] * sn, row[2] * sn};
-  float buf24[4];
-  float* pv = Fun_59aed0(buf24, heldOffset, rv);
-  heldOffset[0] = pv[0];
-  heldOffset[1] = pv[1];
-  heldOffset[2] = pv[2];
-
-  // Length of the held object's position vector, minus planet radius and 1.0.
-  HeldBody* hb = static_cast<HeldBody*>(heldObject);
-  fStack_88 = (float)sqrt((double)(hb->pos[0] * hb->pos[0] + hb->pos[1] * hb->pos[1]) +
-                          (double)(hb->pos[2] * hb->pos[2]));
-  SP::cPlanetModel* pl = SP::PlanetModel();
-  float rad = ((::cPlanetModel_s00b7_ea80*)pl)->GetRadiusAt((unsigned int)(hb->pos));
-  fStack_84 = (float)((double)fStack_88 - rad - 1.0);
-  void* O = hb->sub34.vtbl;
-  float t34 = reinterpret_cast<FnF0>(VT(O)[0x34 / 4])(O);
-  float cand = t34 * *reinterpret_cast<const float*>(0x0159d5bc) * uStack_80;
-  fStack_88 = cand;
-  if (!(cand <= fStack_84)) {
-    fStack_88 = fStack_84;
-  }
-
-  float V1[3] = {heldOffset[0] * fStack_88, heldOffset[1] * fStack_88, heldOffset[2] * fStack_88};
-  void* O2 = hb->sub34.vtbl;
-  void* u30 = reinterpret_cast<FnP0>(VT(O2)[0x30 / 4])(O2);
-  float* v2 = Fun_59aed0(buf24, V1, u30);
-  W[1] = v2[0];
-  W[2] = v2[1];
-
-  void* O3 = hb->sub34.vtbl;
-  float buf18[6];
-  float* v6c = static_cast<float*>(reinterpret_cast<FnPP>(VT(O3)[0x6c / 4])(O3, buf18));
-  float V3x = (v6c[0] + v6c[3]) * 0.5f;
-  float V3y = (v6c[4] + v6c[1]) * 0.5f;
-  float V3z = (v6c[5] + v6c[2]) * 0.5f;
-
-  // Steering test: take the main branch if the target changed, or if the held object is within range.
-  float dx = hb->pos[0] - pos[0];
-  float dy = hb->pos[1] - pos[1];
-  float dz = hb->pos[2] - pos[2];
-  float dist = (float)sqrt((double)(dz * dz + dy * dy) + (double)(dx * dx));
-  bool take = (p6[0] != S0) || (p6[1] != S1) || (p6[2] != S2) || (dist <= kEbp + 3.0f);
-
-  if (take) {
-    flag691 = 1;
-    if (p6[0] == S0 && p6[1] == S1 && p6[2] == S2) {
-      p6[0] = W[0];
-      p6[1] = W[1];
-      p6[2] = W[2];
-    } else {
-      float f60 = (p6[3] + *reinterpret_cast<const float*>(0x0159d5f0)) * p7;
-      float rate1 = (f60 <= 1.0f) ? f60 : 1.0f;
-      fStack_64 = (float)sqrt((double)(W[0] * W[0] + (W[1] * W[1] + W[2] * W[2])));
-      float inv = 1.0f / fStack_64;
-      float f84 = p6[2];
-      W[0] = inv * W[0];
-      float f88 = p6[1];
-      W[1] = W[1] * inv;
-      W[2] = W[2] * inv;
-      float f58 = p6[0];
-      fStack_5c = 1.0f / (float)sqrt((double)(f58 * f58 + (f88 * f88 + f84 * f84)));
-      float N[3] = {f58 * fStack_5c, f88 * fStack_5c, f84 * fStack_5c};
-      float buf54[4];
-      float* r = RotateTowards_00b0fd00(buf54, N, W, rate1);
-      float len = fStack_64;
-      p6[0] = len * r[0];
-      p6[1] = len * r[1];
-      p6[2] = len * r[2];
-    }
-
-    float k2 = *reinterpret_cast<const float*>(0x0159fe28) * p7;
-    float rate2 = (k2 <= 1.0f) ? k2 : 1.0f;
-    float N2[3] = {V3x + p6[0], V3y + p6[1], V3z + p6[2]};
-    float buf28[4];
-    RotateTowards_00b0fd00(buf28, pos, N2, rate2);
-    ((UFO*)this)->func3dae0(buf28);
-
-    float k3 = (p6[3] + *reinterpret_cast<const float*>(0x0159d5f4)) * p7;
-    float rate3 = (k3 <= 1.0f) ? k3 : 1.0f;
-    void* O4 = hb->sub34.vtbl;
-    void* u2 = reinterpret_cast<FnP0>(VT(O4)[0x30 / 4])(O4);
-    float buf54b[4];
-    float* b = Fun_59aed0(buf54b, row, u2);
-
-    float f58b = p6[0];
-    float f88b = p6[1];
-    float f84b = p6[2];
-    float c0 = (f88b * -1.0f) * b[2] - (f84b * -1.0f) * b[1];
-    float c1 = b[1] * (f58b * -1.0f) - (f88b * -1.0f) * b[0];
-    float c2 = (f84b * -1.0f) * b[0] - b[2] * (f58b * -1.0f);
-    float f34 = 1.0f / (float)sqrt((double)(c0 * c0 + (c2 * c2 + c1 * c1)) + 1e-08);
-    float F[3] = {f34 * c0, c2 * f34, c1 * f34};
-    float fa = 1.0f / (float)sqrt((double)(f58b * f58b + (f88b * f88b + f84b * f84b)) + 1e-08);
-    float N3[3] = {fa * f58b, fa * f88b, fa * f84b};
-    float Q[4];
-    QuaternionFromFacingAndUp_0069b600(Q, F, N3);
-    float* pq = Slerp_005b2500(N3, orient, Q, rate3);
-    float q0 = pq[0], q1 = pq[1], q2 = pq[2], q3 = pq[3];
-    orient[0] = q0;
-    orient[1] = q1;
-    orient[2] = q2;
-    orient[3] = q3;
-    const float* vv = hb->r724;
-    if (*reinterpret_cast<const float*>(0x0159fe24) <
-        (float)sqrt((double)(vv[0] * vv[0] + vv[1] * vv[1]) + (double)(vv[2] * vv[2]))) {
-      flag691 = 0;
-      p6[0] = S0;
-      p6[1] = S1;
-      p6[2] = S2;
-    }
-  } else {
-    W[2] = V3z + W[2];
-    W[1] = V3y + W[1];
-    W[0] = V3x + W[0];
-    ((UFO*)this)->func3daa0((float)sqrt((double)(W[0] * W[0] + (W[1] * W[1] + W[2] * W[2]))));
-    Fun_c3be70(W);
-    flag624 = 1;
-  }
-
-  // Target selection and final dispatch.
-  int target = FUN_0102bc90(this, (p3 >> 12) & 1u, 0);
-  if (i714 == 2 && target == 0) {
-    target = PickCombatTarget(this);
-  }
-  unsigned char* u80b = reinterpret_cast<unsigned char*>(&uStack_80);
-  if (u80b[3] != 0 && target == 0) {
-    void* p = reinterpret_cast<cSpace*>((void*)((Behaviour_s00c3_8b80*)(heldObject))->GetService());
-    if (p != 0) {
-      int r = reinterpret_cast<FnIArg>(VT(p)[0xc / 4])(p, 0xee9b2232u);
-      if (r != 0) {
-        target = Fun_cc15b0(r, 0);
-      }
-    }
-  }
-  void* sub = &sub508;
-  reinterpret_cast<FnV1>(VT(sub)[0x50 / 4])(sub, target);
-  return true;
-}
-}  // namespace SP
 
 // @ 0x00dc32d0
 bool FUN_00dc32d0(cSpatialObject_s00dc_2720* self, void* a2, void* a3, void* a4, void* a5, RingStateOut* out)
@@ -2021,7 +1611,7 @@ char __cdecl FUN_00dc3940(void* owner, int, int, int, int, float* out)
     out[4] = kRingWeightA;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                   (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
+                                                    (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
     int** end = v.mpEnd;
@@ -2128,7 +1718,7 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
     float nz = pos[2] * inv;
     cGameNounManager* nm = NounManager_s00dc_3940();
     IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                   (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
+                                                    (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, 0x18ebadc);
     NounVec& v = vec->mData;
     int** p = v.mpBegin;
     int** end = v.mpEnd;
@@ -2154,45 +1744,6 @@ char __cdecl FUN_00dc3c20(void* self, int, int, int, int, void* src)
         F(o, 0x6a8) = k3c20_n * r[2];
     }
     return 1;
-}
-
-// @ 0x00dc3e10
-double __cdecl FUN_00dc3e10(int, int, int, int, Stim* stim, char* out)
-{
-    cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                        (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8);
-    NounVec& v = vec->mData;
-    int** p = v.mpBegin;
-    int** end = v.mpEnd;
-    for (; p != end; ++p) {
-        void* o = (void*)*p;
-        if (D(o, 0x224) < k3eb0_lim_a &&
-            (((FilterObj*)o)->Accept(0) || F(o, 0x220) > k3e10_lim_b)) {
-            if (stim != 0)
-                ((behavior_stimuli*)stim)->GetAny();
-            stim->p8 = o;
-            *out = 1;
-            return 1.0;
-        }
-    }
-    return 0.0;
-}
-
-// @ 0x00dc3eb0
-double __cdecl FUN_00dc3eb0()
-{
-    cGameNounManager* nm = NounManager_s00dc_3940();
-    IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                        (void*)&F_00ad4930, (void*)&FUN_00b1e500, 0x2dd8c42);
-    NounVec& v = vec->mData;
-    int n = v.size();
-    for (int i = 0; i < n; ++i) {
-        void* o = v[i];
-        if (D(o, 0x658) == 4)
-            return 0.0;
-    }
-    return 1.0;
 }
 
 // @ 0x00dc3f10
@@ -2314,309 +1865,398 @@ double __cdecl FUN_00dc40a0(void* self, int, int, int, Stim* stim, char* out)
     return 0.0;
 }
 
-// @ 0x00dc43a0
-double __cdecl FUN_00dc43a0(void* self, int, int, int, Stim* stim, char* out)
-{
-    Empire* e = ((Empire*)((::cStarManager_s00ba_8830*)SP_StarManager())->GetEmpireByID(VC0(self, 0x4c)));
-    if (e != 0 && e->IsHostileToPlayer()) {
-        cGameNounManager* nm = NounManager_s00dc_3940();
-        IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                       (void*)&FUN_00dc3250, (void*)&FUN_00b1e500, 0x4e3fab5);
-        NounVec& v = vec->mData;
-        int** p = v.mpBegin;
-        int** end = v.mpEnd;
-        for (; p != end; ++p) {
-            void* o = (void*)*p;
-            if (D(o, 0x64c) != k43a0_tool || D(o, 0x638) >= k43a0_lim_d)
-                continue;
-            if (stim != 0)
-                ((behavior_stimuli*)stim)->GetAny();
-            stim->p8 = (void*)VC1(o, 0xc, 0x17f243b);
-            *out = 1;
-            return 1.0;
-        }
-    }
-    return 0.0;
-}
+// ---- items of slice s00dc6430 begin (from match/slices/s00dc6430/s00dc6430.cpp)
+extern "C" float g_1485378;   // 0x01485378
+extern "C" float g_1470f1c;   // 0x01470f1c
+extern "C" char  g_137e8e0[]; // 0x0137e8e0
+struct cTransform_s00dc6430 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual Vec3* GetPosition();                       // slot 0x2c  (index 11)
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
+    virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void v48();
+    virtual void SetValue(float v);                    // slot 0xc4  (index 49)
+    virtual void v50();
+    virtual float GetValue(int which);                 // slot 0xcc  (index 51)
+    virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55();
+    virtual void MoveSlow(const Vec3*, float, float, int); // slot 0xe0 (index 56)
+    virtual void MoveStep(const Vec3*, float);             // slot 0xe4 (index 57)
+    virtual void MoveFast(const Vec3*, float, float);      // slot 0xe8 (index 58)
+};
+struct cVehicle_s00dc6430 {
+    uint8_t mPad000[0x34];                  // +0x000
+    cTransform_s00dc6430 mTransform;        // +0x034
+    uint8_t mPad038[0x2a4 - 0x38];          // +0x038
+    uint32_t mFlags;                        // +0x2a4
+};
+struct cObject_s00dc6430 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
+    virtual void v44(); virtual void v45();
+    virtual cVehicle_s00dc6430* QueryInterface(const void* pTypeId); // slot 0xb8 (index 46)
+};
+// ---- items of slice s00dc6430 end
 
-// @ 0x00dc4460
-char __cdecl FUN_00dc4460(void* self)
-{
-    if (B(self, 0x74c) != 0) {
-        PlanetModel_s00dc_3940* pm = SP_PlanetModel();
-        Vec3f pos;
-        pm->ToGround(&pos);
-        if (D(self, 0x714) == 6) {
-            cGameNounManager* nm = NounManager_s00dc_3940();
-            IntVec* vec = nm->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420,
-                                                           (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, 0x18c43e8);
-            NounVec& v = vec->mData;
-            if (v.mpBegin != v.mpEnd) {
-                uint32_t idx = ((EA::Random::RandomLinearCongruential*)&g_1601760)->RandomUint32Uniform((uint32_t)v.size());
-                void* o = v[idx];
-                Vec3f tmp;
-                Vec3f* r = pm->MakeRandomWorldPosition(&tmp, (const Vec3f*)VC0((char*)o + 0x120, 0x2c), 0.0f, k4460_r);
-                pos = *r;
-            }
-        }
-        ((GroundObj*)self)->SetPosition(&pos.x);
-        B(self, 0x624) = 1;
-    }
-    VCV((char*)self + 0x508, 0x50, 0);
-    return 1;
-}
 
-// @ 0x00dc4670
-double __cdecl FUN_00dc4670(void* self)
-{
-    return ((PFIndex*)((char*)self + 0x508))->GetFileCount() == 2 ? 1.0 : 0.0;
-}
+// ---------------------------------------------------------------------------
+// 0x00dcb740: the same code as 0x00dcb740, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00dcb740 {
+struct Vector3_s00dcb740 {
+    float x, y, z;
+    Vector3_s00dcb740() {}
+    Vector3_s00dcb740(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3_s00dcb740 operator-(const Vector3_s00dcb740& v) const { return Vector3_s00dcb740(x - v.x, y - v.y, z - v.z); }
+};
+Vector3_s00dcb740 __cdecl Normalize(const Vector3_s00dcb740& v);                        // 0x00449c20
+struct Quaternion_s00dcb740 {
+    float x, y, z, w;
+};
+struct Attackable;
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vector3_s00dcb740& GetPosition() = 0;                       // +0x2c
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void SetOrientation(const Quaternion_s00dcb740& q) = 0;           // +0x3c
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual Attackable* Cast(unsigned nType) = 0;                   // +0xb8
+    bool IsStuck();                                                 // 0x00c42e20
+};
+struct Actor {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual int GetOwner() = 0;                                     // +0x4c
+};
+struct Attackable {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual Actor* GetActor() = 0;                                  // +0x0c
+};
+struct AmmoModel {
+    int GetCount();                                                 // 0x01050020
+};
+struct Weapon {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual int GetType() = 0;                                      // +0x10
+    virtual AmmoModel* GetAmmo() = 0;                               // +0x14
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual bool IsReady(Attackable* p) = 0;                        // +0x40
+    virtual bool IsInRange(Attackable* p) = 0;                      // +0x44
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Fire(Attackable* p) = 0;                           // +0x50
+};
+struct Creature : Actor {
+    char mPad04[0x30];
+    char mSpatial[0x4d4];               // +0x34
+    char mWeapon[0x618];                // +0x508
+    int  mnPhase;                       // +0xb20
+    SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
+    Weapon& GetWeapon() { return *(Weapon*)mWeapon; }
+    SpatialObject* GetTarget();                                     // 0x00c9fee0
+    void Stop();                                                    // 0x00caa900
+};
+struct WeaponInfo {
+    char  mPad00[0x98];
+    float mfRange;                      // +0x98
+};
+struct WeaponCatalog {
+    WeaponInfo* Find(int nType);                                    // 0x00b25f40
+};
+WeaponCatalog* GetWeaponCatalog();                                  // 0x00b3d300
+struct PlanetModel {
+    Quaternion_s00dcb740 FindOrientation(const Vector3_s00dcb740& vPosition, const Vector3_s00dcb740& vDirection);  // 0x00b7f250
+};
+PlanetModel* GetPlanetModel();                                      // 0x00b3d350
+void __cdecl ContinueMove(Creature* pCreature);                     // 0x00dc95b0
 
-// @ 0x00dc4690
-double __cdecl FUN_00dc4690(void* self)
-{
-    return ((Damage508*)((char*)self + 0x508))->IsReady() ? 1.0 : 0.0;
-}
+}  // namespace port_00dcb740
 
-// @ 0x00dc46b0
-double __cdecl FUN_00dc46b0(void* self)
-{
-    return (B(self, 0x2a4) & 2) != 0 ? 1.0 : 0.0;
-}
+// ---- items of slice s00dc9430 begin (only FUN_00dcbe50 is moved here)
+extern "C" float g_14763b0;   // 0x014763b0
+extern "C" float g_13ef54c;   // 0x013ef54c
+struct Vec3_s00dcbe50 {
+    float x, y, z;
+    Vec3_s00dcbe50() {}
+    Vec3_s00dcbe50(const Vec3_s00dcbe50& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00dcbe50(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00dcbe50 operator-(const Vec3_s00dcbe50& o) const { return Vec3_s00dcbe50(x - o.x, y - o.y, z - o.z); }
+    float Length() const { return sqrtf(z * z + y * y + x * x); }
+};
+struct cTransform_s00dcbe50 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual Vec3_s00dcbe50* GetPosition();               // slot 0x2c  (index 11)
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28();
+    virtual float GetRadius();                           // slot 0x74  (index 29)
+};
+struct cVehicle_s00dcbe50 {
+    uint8_t mPad000[0x34];                  // +0x000
+    cTransform_s00dcbe50 mTransform;        // +0x034
+    uint8_t mPad038[0x2a4 - 0x38];          // +0x038
+    uint32_t mFlags;                        // +0x2a4
+    void SetPositionCriteria(Vec3_s00dcbe50 pos, float, float);  // 0x00c9fb40
+};
+void AttemptRepark(cVehicle_s00dcbe50* pVeh);            // 0x00dc9430 (defined in its own module)
+// ---- items of slice s00dc9430 end
 
-// @ 0x00dc46d0
-char __cdecl FUN_00dc46d0(void* self)
-{
-    ((Stimuli*)((char*)D(self, 0xaf0) + 8))->ClearAll(1, 0);
-    VC0V((char*)self + 0x34, 0xec);
-    VCV((char*)self + 0x508, 0x50, 0);
-    return 0;
-}
+// ---------------------------------------------------------------------------
+// 0x00dcbf00: the same code as 0x00dcbf00, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00dcbf00 {
+struct Vector3_s00dcbf00 {
+    float x, y, z;
+    Vector3_s00dcbf00() {}
+    Vector3_s00dcbf00(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3_s00dcbf00 operator-(const Vector3_s00dcbf00& v) const { return Vector3_s00dcbf00(x - v.x, y - v.y, z - v.z); }
+    Vector3_s00dcbf00(const Vector3_s00dcbf00& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual float GetRadius() = 0;                                  // +0x74
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual void Slotb8() = 0;
+    virtual void Slotbc() = 0;
+    virtual void Slotc0() = 0;
+    virtual void Slotc4() = 0;
+    virtual void Slotc8() = 0;
+    virtual void Slotcc() = 0;
+    virtual void Slotd0() = 0;
+    virtual void Slotd4() = 0;
+    virtual void Slotd8() = 0;
+    virtual void Slotdc() = 0;
+    virtual void Slote0() = 0;
+    virtual void Snap(Vector3_s00dcbf00* pPosition, float fRadius) = 0;       // +0xe4
+    bool IsStuck();                                                 // 0x00c42e20
+};
+struct Creature {
+    char mPad00[0x34];
+    char mSpatial[0x270];               // +0x34
+    unsigned char mnFlags;              // +0x2a4
+    SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
+    void LogState(const char* pText);                               // 0x00ca7250
+    void Stop();                                                    // 0x00caa900
+    void MoveTo(Vector3_s00dcbf00 vPosition, float fDelay, float fSpeed);     // 0x00c9fb40
+};
+bool __cdecl ContinueMove(Creature* pCreature);                     // 0x00dc95b0
+float __cdecl RandomFloat(float fMin, float fMax);                  // 0x00572a10
+float __cdecl GetSpeed(SpatialObject* pObject);                     // 0x00eec820
+bool __cdecl FindPoint(Creature* pCreature, Vector3_s00dcbf00 vHome, Vector3_s00dcbf00* pPoint, float fMin, float fMax);  // 0x00dc4720
+struct WanderState {
+    int     mnPhase;
+    float   mfTimer;
+    Vector3_s00dcbf00 mvHome;                     // +0x08
+    float   mfRadius;                   // +0x14
+};
 
-// @ 0x00dc4710
-void __cdecl FUN_00dc4710(void* self)
-{
-    ((::CmdObj_s00c9_ee70*)self)->SetParam(0.0f);
-}
+}  // namespace port_00dcbf00
 
-// @ 0x00dc47b0
-void __cdecl FUN_00dc47b0(void* self)
-{
-    ((Simulator::cVehicle_s00ca_75e0*)self)->FUN_00ca80e0(0x16);
-    ((Simulator::cVehicle_s00ca_75e0*)self)->FUN_00ca80e0(0x17);
-}
+// ---- items of slice s00dccdf0 begin (from match/slices/s00dccdf0/s00dccdf0.cpp)
+extern "C" char g_147c86c[];   // 0x0147c86c  "(30) TR: bad foreign city"
+struct cResult_s00dccdf0 {
+    void*    mpValue;      // +0x00
+    uint32_t mUnused4;     // +0x04
+    uint8_t  mFlag;        // +0x08
+};
+struct cCity_s00dccdf0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual bool IsInvalid();                          // slot 0x2c  (index 11)
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18();
+    virtual int GetOwner();                            // slot 0x4c  (index 19)
+};
+struct cTarget_s00dccdf0 {
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual cCity_s00dccdf0* QueryInterface(uint32_t id);  // slot 0xc  (index 3)
+};
+struct cLink_s00dccdf0 { cTarget_s00dccdf0* mpTarget; };
+struct cBehavior_s00dccdf0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18();
+    virtual int GetOwner();                            // slot 0x4c  (index 19)
+    cLink_s00dccdf0* GetLink();                        // 0x00ca71d0
+    void SetError(const char* text);                   // 0x00ca7250
+    void SetState(uint32_t state);                     // 0x00ca80e0
+    void Finish();                                     // 0x00caa900
+};
+void FUN_00dc51c0(cBehavior_s00dccdf0*, cCity_s00dccdf0*);  // 0x00dc51c0
+void FUN_00dcc610(cBehavior_s00dccdf0*);                    // 0x00dcc610
+// ---- items of slice s00dccdf0 end
 
-// @ 0x00dc47d0
-void __cdecl FUN_00dc47d0(void* self)
-{
-    ((Simulator::cVehicle_s00ca_75e0*)self)->FUN_00ca80e0(0x13);
-}
-
-// @ 0x00dc47e0
-char __cdecl FUN_00dc47e0(int, int, int, int, int, float* out)
-{
-    if (out != 0)
-        *out = 0.0f;
-    return 1;
-}
-
-// @ 0x00dc4800
-double __cdecl FUN_00dc4800(void* self)
-{
-    return B(self, 0xbcc) != 0 ? 1.0 : 0.0;
-}
-
-// @ 0x00dc4820
-void __cdecl FUN_00dc4820(void* self)
-{
-    VCV((char*)self + 0x508, 0x50, 0);
-    ((void(__thiscall*)(void*, float, int))VFN((char*)self + 0x34, 0xc4))((char*)self + 0x34, 0.0f, 0);
-    ((cGameData_s00ca_3030*)self)->FUN_00ca33b0((Vector3 const*)(VC0((char*)self + 0x34, 0x2c)));
-    ((cVehicle*)self)->ConsumeTimer();
-}
-
-// @ 0x00dc4870
-char __cdecl FUN_00dc4870(int, int, int, int, int, float* out)
-{
-    if (out != 0)
-        *out = 3.0f;
-    return 1;
-}
-
-// @ 0x00dc4890
-char __cdecl FUN_00dc4890(void* self, int, int, int, int, float* out, int, float delta)
-{
-    if (((::CStub*)self)->GetChaseTarget() == 0)
-        return 0;
-    if ((D(self, 0x2a4) & 4) != 0) {
-        ((CheckObj*)self)->DoAction();
-        return 1;
-    }
-    if ((D(self, 0x2a4) & 8) == 0)
-        return 0;
-    float v = *out + delta;
-    float lim = k4890_3;
-    *out = v;
-    if (lim > v)
-        return 1;
-    return 0;
-}
-
-// @ 0x00dc48e0
-char FUN_00dc48e0(Obj* self)
-{
-    return self->mSub34.IsNearGoal() == 0;
-}
-
-// @ 0x00dc4900
-char FUN_00dc4900(void* a0, void* a1, void* a2, void* a3, void* a4, int* pOut)
-{
-    if (pOut)
-        *pOut = 1;
-    return 1;
-}
-
-// @ 0x00dc4920
-char FUN_00dc4920(Obj* self)
-{
-    return self->mSub508.Cbfc600() != 0;
-}
-
-// @ 0x00dc4940
-char FUN_00dc4940(Obj* self)
-{
-    OrderInfo* info = (OrderInfo*)self->Ca71d0();
-    if (info->mKind == 0xc) {
-        ((VfnI)self->mSub508.mpVtbl->mSlots[kVt50])(&self->mSub508, 0);
-        ((Vfn0)self->mSub34.mpVtbl->mSlots[kVtEC])(&self->mSub34);
-        return 1;
-    }
-    ((StringOwner*)self)->FUN_00ca7250((char*)"(51) MTP: bad orders");
-    self->Caa900();
-    return 0;
-}
-
-// @ 0x00dc4990
-char FUN_00dc4990(Obj* self)
-{
-    CivMode* mode = (CivMode*)CivModeStrategy();
-    if (mode->IsCivTriggerActive())
-        return 1;
-    self->Caa900();
-    return 0;
-}
-
-// @ 0x00dc49b0
-float FUN_00dc49b0(Obj* self)
-{
-    StateObj* o = (StateObj*)((CStub_s00c9_ef20*)self)->FUN_00c9f1c0();
-    if (o->mState == 3)
-        return 1.0f;
-    return 0.0f;
-}
-
-// @ 0x00dc49d0
-void FUN_00dc49d0(Obj* self)
-{
-    ((Vfn0)self->mSub34.mpVtbl->mSlots[kVtEC])(&self->mSub34);
-}
-
-// @ 0x00dc49f0
-char FUN_00dc49f0(Obj* self)
-{
-    ((SP::cCivData*)self)->GetColorID();
-    ((Vfn0)self->mSub34.mpVtbl->mSlots[kVtEC])(&self->mSub34);
-    return 1;
-}
-
-// @ 0x00dc4a10
-char FUN_00dc4a10(void* a0, void* a1, void* a2, void* a3, void* a4, float* pOut)
-{
-    if (pOut)
-        *pOut = DAT_01470f1c;
-    return 1;
-}
-
-// @ 0x00dc4a30
-void FUN_00dc4a30(Obj* self)
-{
-    BehaviorTree* bt = (BehaviorTree*)self->mpBehaviorTree;
-    ((Stimuli*)&bt->mStimA)->ClearAll(0x10000, 0);
-    ((Vfn0)self->mSub34.mpVtbl->mSlots[kVtEC])(&self->mSub34);
-}
-
-// @ 0x00dc4a60
-#pragma pack(push,1)
-struct OrderInfo2Packed { uint8_t mPad00[0x2d]; int mValue; };
-#pragma pack(pop)
-float FUN_00dc4a60(Obj* self, void* a1, void* a2, void* a3, BehaviorTreeStim* a4, uint8_t* a5, void* a6, OrderInfo2* a7)
-{
-    if (a4)
-        ((behavior_stimuli*)a4)->GetAny();
-    *a5 = 1;
-    void* r = FUN_00d99420(&((BehaviorTree*)self->mpBehaviorTree)->mStimB, ((OrderInfo2Packed*)a7)->mValue);
-    CopyStimulusFlat((sStimulusFlat const*)r, (sStimulusRotated*)a4);
-    return 1.0f;
-}
-
-// @ 0x00dc4ab0
-float FUN_00dc4ab0(void* a0, void* a1, void* a2, uint32_t a3)
-{
-    if (a3 & 0x400)
-        return 0.0f;
-    return 1.0f;
-}
-
-// @ 0x00dc4ae0
-char FUN_00dc4ae0(Obj* self)
-{
-    return ((::Stimuli*)((char*)self->mpBehaviorTree + 8))->Find(0x8000, 0) != 0;
-}
-
-// @ 0x00dc4b00
-float FUN_00dc4b00(void)
-{
-    TriggerMgr* t = (TriggerMgr*)GetTriggerMgr();
-    if (t->mState2c == 2 && t->mByte28 == 0)
-        return 1.0f;
-    return 0.0f;
-}
-
-// @ 0x00dc4b20
-char FUN_00dc4b20(Obj* self)
-{
-    ((Vfn0)self->mSub34.mpVtbl->mSlots[kVtEC])(&self->mSub34);
-    ((VfnI)self->mSub508.mpVtbl->mSlots[kVt50])(&self->mSub508, 0);
-    return 1;
-}
-
-// @ 0x00dc4b50
-char FUN_00dc4b50(void)
-{
-    TriggerMgr* t = (TriggerMgr*)GetTriggerMgr();
-    if (t->mState2c == 2 && t->mByte28 == 0)
-        return 1;
-    return 0;
-}
-
-// @ 0x00dc4b70
-void FUN_00dc4b70(Obj* self)
-{
-    SP::eGameMode mode = SP::GetCurrentGameMode();
-    if (mode != 0x1654c10) {
-        if (gDefaultModeInitDone == 0) {
-            Grid_HasValidIndex((cGridQueue*)&DAT_015a2560);
-            gDefaultModeInitDone = 1;
-        }
-        ((cVarListEditor*)self->mpBehaviorTree)->SetListObject((VarSource*)&DAT_015a2560);
-    } else {
-        if (gSpecialModeInitDone == 0) {
-            Grid_HasValidIndex((cGridQueue*)&DAT_015a25e8);
-            gSpecialModeInitDone = 1;
-        }
-        ((cVarListEditor*)self->mpBehaviorTree)->SetListObject((VarSource*)&DAT_015a25e8);
-    }
-}
+// ---- items of slice s00dce8c0 begin (from match/slices/s00dce8c0/s00dce8c0.cpp)
+extern "C" char g_18c43e8[];                    // 0x018c43e8
+struct cTarget_s00dce8c0 {
+    virtual void v00();
+    virtual void Release();                     // slot 0x04  (index 1)
+    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10();
+    virtual bool IsInvalid();                   // slot 0x2c  (index 11)
+};
+struct cTargetRef_s00dce8c0 {
+    cTarget_s00dce8c0* mpTarget;
+    void Assign(cTarget_s00dce8c0* p);          // 0x00b5f950
+};
+struct cPosition_s00dce8c0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual Vec3* GetPosition();                // slot 0x2c  (index 11)
+};
+struct cGameDataVector_s00dce8c0 {
+    uint32_t mUnused0;
+    uint8_t  mData[1];                          // list header at +4
+};
+struct cFlag_s00dce8c0 { bool mValue; };
+struct cBehavior_s00dce8c0 {
+    uint8_t mPad000[0x34];                      // +0x000
+    cPosition_s00dce8c0 mPosition;              // +0x034
+    void SetTarget(cTarget_s00dce8c0*, int, int); // 0x00cac000
+};
+cTarget_s00dce8c0* FUN_00ac9310(void*, Vec3*, cFlag_s00dce8c0);  // 0x00ac9310
+// ---- items of slice s00dce8c0 end
 
 // globals this file uses, with the values the game starts with
 float g_x444 = 0.0f;  // 0x0169f444

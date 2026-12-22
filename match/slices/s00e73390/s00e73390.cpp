@@ -8,6 +8,8 @@
 extern "C" double __cdecl sqrt(double);
 extern "C" double __cdecl log(double);
 extern "C" double __cdecl exp(double);
+static __inline float logf(float x) { return (float)log(x); }
+static __inline float expf(float x) { return (float)exp(x); }
 
 typedef uint16_t uint16;
 typedef uint32_t uint32;
@@ -302,28 +304,29 @@ void FUN_00e73dd0(int p1, cCell* p2, cCell* p3, cCell* p4, cCell* p5)
     FUN_00e73bb0(p1, p2, p3, p4, p5);
 }
 
+static __forceinline cCellGameF* CellGame() { return (cCellGameF*)gspCellGame; }
+
+// The zoom of the cell view slides to its target.
 // @ 0x00e73e50
 void FUN_00e73e50(float dt)
 {
-    cCellGameF* g = (cCellGameF*)gspCellGame;
-    if (g->field_514c == g->field_5150) {
+    cCellGameF* game = CellGame();
+    if (game->field_514c == game->field_5150)
+    {
         gVal_1550ad4 = 1;
         return;
     }
     gVal_1550ad4 = 0;
 
-    float fCur = (float)log(g->field_514c);
-    float fTarget = (float)log(g->field_5150);
-    FUN_00e50a10(&fCur, &g->field_5154, fTarget, 1.0f, dt * 0.75f);
+    float current = logf(game->field_514c);
+    const float target = logf(game->field_5150);
+    FUN_00e50a10(&current, &game->field_5154, target, 1.0f, dt * 0.75f);
 
-    float fNew = (float)exp(fCur);
-    if (fCur == fTarget)
-        fNew = g->field_5150;
-
-    float old = g->field_514c;
-    float ratio = fNew / old;
-    g->field_514c = fNew;
-
+    float scale = expf(current);
+    if (current == target)
+        scale = CellGame()->field_5150;
+    const float ratio = scale / CellGame()->field_514c;
+    CellGame()->field_514c = scale;
     FUN_00e6db70(((cCellUI*)g_16b3c0c)->mCursorPosition, ratio);
     FUN_00e5f360();
 }

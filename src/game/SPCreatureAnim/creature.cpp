@@ -3158,13 +3158,13 @@ struct creature_part_caps_holder {
   unsigned long mNames[32];                    // +0x08: FOURCC list (0-terminated)
   bool mValues[32];                            // +0x88: per-slot enabled byte
 
-  bool GetCap(unsigned long fourcc, bool bDefault) const;  // 0x009b3050
-  bool HasCap(unsigned long fourcc) const;                 // 0x009b30e0
-  void SetCap(unsigned long fourcc, bool bValue);          // 0x009b3090
-  unsigned long GetFreeSlot() const;                       // 0x009b3110
-  __declspec(noinline) void Recompute();                   // 0x009b3010
+  bool GetCapCreature(unsigned long fourcc, bool bDefault) const;  // 0x009b3050
+  bool HasCapCreature(unsigned long fourcc) const;                 // 0x009b30e0
+  void SetCap(unsigned long fourcc, bool bValue);                  // 0x009b3090
+  unsigned long GetFreeSlot() const;                               // 0x009b3110
+  __declspec(noinline) void RecomputeCreature();                   // 0x009b3010
 };
-unsigned long CapFlag(unsigned long fourcc);               // 0x009b2f90
+unsigned long CapFlagCreature(unsigned long fourcc);               // 0x009b2f90
 bool SameCaps(const creature_part_caps_holder* a,
               const creature_part_caps_holder* b);         // 0x009b3150
 }
@@ -3197,6 +3197,56 @@ creature_anim_state_s009b_2e50* creature_anim_state_s009b_2e50::Init() {
 }
 }  // namespace nSPCreatureAnim
 
+// @ 0x009b2f90
+namespace nSPCreatureAnim {
+unsigned long CapFlagCreature(unsigned long fourcc) {
+  switch (fourcc) {
+  case 0x74667370: return 0x10;
+  case 0x70737267: return 0x40;
+  case 0x626d696c: return 2;
+  case 0x6e697073: return 8;
+  case 0x7274736e: return 0x80;
+  case 0x746f6f66: return 4;
+  case 0x746f6f72: return 1;
+  case 0x74756f6d: return 0x20;
+  default:         return 0;
+  }
+}
+}  // namespace nSPCreatureAnim
+
+// @ 0x009b3010
+namespace nSPCreatureAnim {
+void creature_part_caps_holder::RecomputeCreature() {
+  mFlagsOn = 0;
+  mFlags = 0;
+  unsigned long i = 0;
+  const unsigned long* p = mNames;
+  for (; i < 32; ++i, ++p) {
+    unsigned long fourcc = *p;
+    if (fourcc == 0)
+      return;
+    unsigned long flag = CapFlagCreature(fourcc);
+    mFlags |= flag;
+    if (mValues[i])
+      mFlagsOn |= flag;
+  }
+}
+}  // namespace nSPCreatureAnim
+
+// @ 0x009b3050
+namespace nSPCreatureAnim {
+bool creature_part_caps_holder::GetCapCreature(unsigned long fourcc, bool bDefault) const {
+  for (unsigned long i = 0; i < 32; ++i) {
+    unsigned long name = mNames[i];
+    if (name == 0)
+      break;
+    if (fourcc == name)
+      return mValues[i];
+  }
+  return bDefault;
+}
+}  // namespace nSPCreatureAnim
+
 // @ 0x009b3090
 namespace nSPCreatureAnim {
 void creature_part_caps_holder::SetCap(unsigned long fourcc, bool bValue) {
@@ -3204,17 +3254,31 @@ void creature_part_caps_holder::SetCap(unsigned long fourcc, bool bValue) {
     unsigned long name = mNames[i];
     if (fourcc == name) {
       mValues[i] = bValue;
-      Recompute();
+      RecomputeCreature();
       return;
     }
     if (name == 0) {
       mNames[i] = fourcc;
       mValues[i] = bValue;
-      Recompute();
+      RecomputeCreature();
       return;
     }
   }
-  Recompute();
+  RecomputeCreature();
+}
+}  // namespace nSPCreatureAnim
+
+// @ 0x009b30e0
+namespace nSPCreatureAnim {
+bool creature_part_caps_holder::HasCapCreature(unsigned long fourcc) const {
+  for (unsigned long i = 0; i < 32; ++i) {
+    unsigned long name = mNames[i];
+    if (name == 0)
+      break;
+    if (fourcc == name)
+      return true;
+  }
+  return false;
 }
 }  // namespace nSPCreatureAnim
 
@@ -4300,6 +4364,47 @@ struct SolverAnims
 void nSPCreatureAnim::Solver::ShutdownAnims()
 {
     reinterpret_cast<SolverAnims*>(this)->~SolverAnims();
+}
+
+// @ 0x009b5a00
+extern "C" int __fastcall FUN_009b5a00(char* self, int edx_unused)
+{
+    float t1001;
+    int t1002;
+    t1001 = (float)((float)0);
+    t1002 = (int)((int)0);
+    *(int*)((char*)((int)(self))) = (int)(t1002);
+    *(int*)((char*)((int)(self)) + 4) = (int)(t1002);
+    *(int*)((char*)((int)(self)) + 8) = (int)(t1002);
+    *(int*)((char*)((int)(self)) + 12) = (int)(t1002);
+    *(float*)((char*)((int)(self)) + 88) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 92) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 96) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 100) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 104) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 108) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 112) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 116) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 120) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 124) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 128) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 132) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 136) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 140) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 144) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 148) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 152) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 156) = (float)(t1001);
+    *(int*)((char*)((int)(self)) + 160) = (int)(t1002);
+    *(float*)((char*)((int)(self)) + 72) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 76) = (float)(t1001);
+    *(float*)((char*)((int)(self)) + 80) = (float)(t1001);
+    *(unsigned char*)((char*)((int)(self)) + 84) = (unsigned char)((unsigned char)(t1002));
+    *(unsigned char*)((char*)((int)(self)) + 85) = (unsigned char)((unsigned char)(t1002));
+    *(unsigned char*)((char*)((int)(self)) + 672) = (unsigned char)((unsigned char)(t1002));
+    *(unsigned char*)((char*)((int)(self)) + 56) = (unsigned char)((unsigned char)(t1002));
+    *(int*)((char*)((int)(self)) + 324) = (int)(t1002);
+    return (int)(t1002);
 }
 
 // 0x009b5a00: not byte-exact; the byte-exact version is the lifted one in match/slices/s009b5a00/s009b5a00.cpp
@@ -7265,23 +7370,28 @@ void creature_instance_data_s009b_fc20::UpdateGoalGrounds()
                 pos.z = kZero;
                 pos.y = kZero;
                 pos.x = kZero;
+                rot.x = rot.y = rot.z = kZero;
                 rot.w = 1.0f;
-                rot.z = kZero;
-                rot.y = kZero;
-                rot.x = kZero;
                 pBody->GroundGoal(&pos, &rot, this, baseHeight, rate, storeGround);
                 float w = pBody->goal_b.pos_weight;
                 if (kZero < w) {
-                    pBody->goal_b.pos.x = w * pos.x;
-                    pBody->goal_b.pos.y = w * pos.y;
-                    pBody->goal_b.pos.z = w * pos.z;
+                    pos.x = w * pos.x;
+                    pos.y = w * pos.y;
+                    pos.z = w * pos.z;
+                    pBody->goal_b.pos.x = pos.x;
+                    pBody->goal_b.pos.y = pos.y;
+                    pBody->goal_b.pos.z = pos.z;
                 }
                 w = pBody->goal_b.rot_weight;
                 if (kZero < w) {
-                    pBody->goal_b.rot.x = w * rot.x;
-                    pBody->goal_b.rot.y = w * rot.y;
-                    pBody->goal_b.rot.z = w * rot.z;
-                    pBody->goal_b.rot.w = w * rot.w;
+                    rot.x = w * rot.x;
+                    rot.y = w * rot.y;
+                    rot.z = w * rot.z;
+                    rot.w = w * rot.w;
+                    pBody->goal_b.rot.x = rot.x;
+                    pBody->goal_b.rot.y = rot.y;
+                    pBody->goal_b.rot.z = rot.z;
+                    pBody->goal_b.rot.w = rot.w;
                 }
             }
         }

@@ -1,6 +1,5 @@
 00bbb9d0 243 StarGridSiftList: instruction sequence correct, 8-byte frame / stack-slot offset mismatch
 00bbbaf0 255 regalloc: StarGridSiftListUp - the loop shape (bubble the new element up through the parent chain, swapping 8-byte nodes, incrementing the two slot counters) is correct; our 280-byte body vs retail's 276 differs in the prologue register roles and frame: retail `sub esp,0xc; push ebx; mov ebx,[esp+0x18]; push ebp; ...` keeps self in ebx and the slot in ebp, while cl picks different callee-saved registers, so the swap block and the esi/edi loop pointers are mirrored. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast c2force derives reg/scratch/order directives (two scratch and one order applied) but the forced build is 281 vs 276 with the prologue still different, so no c2force-equivalent.
-00bbbe60  2  regalloc: complete. Left: the 0x8000 mask of the first flag test is in edx in retail, in ecx in ours; 56 spellings of the test and of the record pointer gave the same code
 00bbbfe0 311 StarGridAllocRecord: 5-arg form, size 306 vs 266, schedule differs
 00bbc0f0 298 StarGridInsertRow: 4 sift calls present, register allocation differs
 00bbc540 124 CargoSlotsUpdate: structure present, size 242 vs 225

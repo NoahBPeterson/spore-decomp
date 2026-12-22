@@ -52,20 +52,6 @@ public:
     virtual unsigned GetId();          // +0x4c
 };
 
-// @ 0x00d00780
-int cRelationshipManager::Classify(float x)
-{
-    if (x > mLow && mMid > x)
-        return 2;
-    if (x >= mMid && mHigh > x)
-        return 3;
-    if (x >= mHigh)
-        return 4;
-    if (mLow >= x && x > mMin)
-        return 1;
-    return 0;
-}
-
 float __stdcall FUN_00d007f0(cEmpire* a, cEmpire* b);
 
 extern const wchar_t g_wstrEmpty_013ec468[];   // 0x013ec468 (empty wide string / number prefix)

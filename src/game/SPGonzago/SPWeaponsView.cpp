@@ -782,12 +782,23 @@ cSpaceDefenseMissileView::~cSpaceDefenseMissileView()
         mpEffectInfo->Release();
 }
 
-// 0x00cc2d30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00cc2d30/s00cc2d30.cpp
+extern "C" void __cdecl FUN_01043860(...);   // 0x01043860
+extern "C" int __cdecl FUN_01043a50(...);    // 0x01043a50
+
+// @ 0x00cc2d30
 void cSpaceDefenseMissileView::HandleSimulationUpdate(int a, int b)
 {
-    cSpatialObjectView::HandleSimulationUpdate(a, b);
-    UpdateMissileEffect(mpObject, mpEffectInfo, 0);
-    UpdateBeamEffect(mpObject, &mpEffectInfo, 0);
+    int t1000 = (int)(b);
+    int t1003 = (int)(this);
+    int t1004 = (int)(a);
+    int t1005 = (int)(t1003);
+    ((cSpatialObjectView*)(t1005))->HandleSimulationUpdate((unsigned int)(t1004), (unsigned int)(t1000));
+    int t1009 = (int)(*(int*)((char*)(t1003) + 12));
+    int t1010 = (int)(t1003 + (int)52);
+    FUN_01043860((unsigned int)(t1009), (unsigned int)(t1010), (unsigned int)((int)0));
+    int t1014 = (int)(*(int*)((char*)(t1003) + 12));
+    int t1015 = (int)(t1003 + (int)56);
+    FUN_01043a50((unsigned int)(t1014), (unsigned int)(t1015), (unsigned int)((int)0));
 }
 
 // @ 0x00cc2d70

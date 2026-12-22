@@ -1,6 +1,5 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/_at_007c0000.cpp  ?FUN_007c3910@@YAXXZ  007c3910  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/_at_007c0000.cpp  ?FUN_007c3c90@cViewer_s007c3ba0@@QAEMXZ  007c3c90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?Alloc@SerializedArray@@QAEPAXXZ  007c5490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?ResolveOne@@YAPAXPAXPAUResourceHolder@@@Z  007c54b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?ResolveOneToObject@@YAXPAXHPAUResMgr1@@@Z  007c54f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -23,3 +22,11 @@
 ../src/game/SPEngine/_at_007c0000.cpp  ?Unnamed960@cConfigManagerS@@QAEXXZ  007cd960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?Unnamed990@cConfigManagerS@@QAEXXZ  007cd990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?Unnamed9C0@cConfigManagerS@@QAE_NXZ  007cd9c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?ResolveFF0002@@YAHPAXPAUResMgr1@@@Z  007c5760  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?uninitialized_copy_ptr_s007cd9d0@@YAPAU?$Pair@_KV?$AutoRefCount@UPropertyList@SP_s007cd9d0@@@EA_s007cd9d0@@@eastl_s007cd9d0@@PBU12@0PAU12@@Z  007cd9d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ??1DerivedPaint@@UAE@XZ  007ced20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?ReleaseObject@RefHolder@@QAEXXZ  007ceda0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?DestructRange_7cede0@@YAPAXPAUPropPair@@0PAD@Z  007cede0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?CopyRange_7cee40@@YAPAUPropPair@@PAU1@00@Z  007cee40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?CopyBackward_7ceec0@@YAPAUPropPair@@PAU1@00@Z  007ceec0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ??0VecHolder@@QAE@XZ  007cef40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

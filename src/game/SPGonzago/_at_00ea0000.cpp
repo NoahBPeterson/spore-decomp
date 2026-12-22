@@ -18,6 +18,7 @@
 #include "SP/cCivData.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/Audio/cCityMusicNoteEditor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Variant.h"
 #include "Simulator/cSpatialObject.h"

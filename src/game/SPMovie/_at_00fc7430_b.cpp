@@ -6,31 +6,6 @@ using EA::ResourceMan::DatabasePackedFile;
 typedef int  (__thiscall* FnInt)(void*);
 typedef void (__thiscall* FnVoid2)(void*, void*, int);
 
-struct StreamD {
-  int mField00;        // +0x00
-  int mField04;        // +0x04
-  int mField08;        // +0x08
-  int mField0c;        // +0x0c
-  int mField10;        // +0x10
-  int mField14;        // +0x14
-  int mField18;        // +0x18
-  int mField1c;        // +0x1c
-
-  StreamD();                     // 0x00fc8350
-};
-
-namespace rw { namespace movie {
-struct BufferedWriter {
-  uint8_t mPad00[8];   // +0x00
-  void*   mpBuffer08;  // +0x08
-  int     mSize0c;     // +0x0c
-  int     mOffset10;   // +0x10
-
-  void SetBuffer(void* buf, int size);  // 0x00fc8390
-};
-}}
-
-
 struct Blob38 { uint32_t m[14]; };
 struct Blob28 { uint32_t m[10]; };
 struct Blob10 { uint32_t m[4]; };
@@ -111,21 +86,6 @@ extern "C" bool FUN_00fc81b0(uint32_t** src, uint32_t* remaining, Blob10* dst) t
     return true;
   }
   return false;
-}
-
-uint8_t FUN_00fc8330(uint32_t* p);
-
-// @ 0x00fc8350
-StreamD::StreamD()
-{
-  mField00 = 0;
-  mField04 = 0;
-  mField08 = 0;
-  mField0c = 0;
-  mField10 = 0;
-  mField14 = 0;
-  mField18 = 0;
-  mField1c = 0;
 }
 
 struct WeatherGrid {

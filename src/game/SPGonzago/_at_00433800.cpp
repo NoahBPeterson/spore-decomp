@@ -142,12 +142,6 @@ void FadeController::ReleaseHandle()
     }
 }
 
-// @ 0x004340c0
-uint8_t FadeController::IsActive() { return (playing && !fadingOut) ? 1 : 0; }
-
-// @ 0x00434100
-uint8_t FadeController::IsPlaying() { return playing; }
-
 struct Property {
     uint8_t  pad[0x12];
     uint16_t type;

@@ -2,3 +2,28 @@
 007e5f60 56 GetAsyncKeyState result materialisation (cwde+sar 15) not reproduced by any of ~6 source spellings; rest identical
 007e8760 269 complete LoadPlugins; WString copy ctor/EH state stores differ
 007e89c0 286 complete vector<AutoRefCount>::DoInsertValue; EH unwind-state stores differ; difftest WEAK with --alias 0.5 --inputs 600 (197 valid, 45.7% coverage, no mismatch; 0 valid without --alias) after annotating operator_new/operator_delete__/kEastlAllocFile
+011bcef0  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream ssl/t1_enc.c TU
+011bdaf0  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream crypto/evp/p_sign.c TU
+011be020  0  migrate: byte-exact in match/slices/s011bdbf0/p12_crpt.cpp, not yet in src/game: verbatim upstream crypto/pkcs12/p12_crpt.c TU
+011c8ff0  0  other: moved from match/slices/s011b1520/s011b1520.cpp
+011c9210  0  other: moved from match/slices/s011b1520/s011b1520.cpp
+011c9330  0  migrate: byte-exact in match/slices/s011c8c30/s011c8c30.cpp, not yet in src/game: verbatim upstream crypto/ec/ec_mult.c TU
+011c9fc0  0  migrate: byte-exact in match/slices/s011c9630/ec_mult.cpp, not yet in src/game: verbatim upstream crypto/ec/ec_mult.c TU
+011ca400  0  other: moved from match/slices/s011b1520/s011b1520.cpp
+011cac10  0  other: moved from match/slices/s011b1520/s011b1520.cpp
+011cac20  0  other: moved from match/slices/s011b1520/s011b1520.cpp
+011d01c0  0  migrate: byte-exact in match/slices/s011cf390/ech_lib.cpp, not yet in src/game: standalone reconstruction of the upstream ECDH_DATA_new_method uses local stand-ins, not the OpenSSL translation unit
+011d1f30  0  migrate: byte-exact in match/slices/s011cf390/rmd_dgst.cpp, not yet in src/game: md32_common-generated RIPEMD160_Update reconstructed from scratch without the upstream source
+011d7b50  0  migrate: byte-exact in match/slices/s011cf390/p5_crpt2.cpp, not yet in src/game: standalone PKCS5_v2_PBE_keyivgen uses local stand-ins, not the OpenSSL translation unit
+011d7de0  0  migrate: byte-exact in match/slices/s011d7de0/p12_key.cpp, not yet in src/game: standalone PKCS12_key_gen_uni reconstruction, not the OpenSSL translation unit
+011db070  0  migrate: byte-exact in match/slices/s011d7de0/ui_openssl.cpp, not yet in src/game: standalone popsig reconstruction, not the OpenSSL translation unit
+011db130  0  migrate: byte-exact in match/slices/s011d7de0/ui_openssl.cpp, not yet in src/game: standalone pushsig reconstruction, not the OpenSSL translation unit
+011db7e0  0  migrate: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp, not yet in src/game: standalone ec_GFp_simple_group_check_discriminant uses local stand-in EC_METHOD
+011dbc80  0  migrate: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp, not yet in src/game: standalone ec_GFp_simple_point_set_affine_coordinates uses local stand-in EC_METHOD
+011dbcd0  0  migrate: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp, not yet in src/game: standalone ec_GFp_simple_point_get_affine_coordinates uses local stand-in EC_METHOD
+011dbf60  0  migrate: byte-exact in match/slices/s011d7de0/ecp_smpl.cpp, not yet in src/game: standalone ec_GFp_simple_set_compressed_coordinates uses local stand-in EC_METHOD
+011dc2c0  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
+011dc560  0  migrate: byte-exact in slices/s011dc2c0/oss_ecp_smpl.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
+011dd650  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
+011dd740  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
+011de160  0  migrate: byte-exact in slices/s011dc2c0/oss_bn_nist.cpp, not yet in src/game: uses locally reconstructed BN_nist_mod_256, not the OpenSSL translation unit

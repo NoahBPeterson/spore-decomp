@@ -8,7 +8,9 @@
 #include "game/types.h"
 #include "SP/Traits/cFeatureVector.h"
 #include <new>
+#include <string.h>
 #include <math.h>
+#include <intrin.h>
 struct T12;
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
@@ -313,6 +315,37 @@ float TraitData::Intersect(FeatureVector* a4, FeatureVector* a8)
     return (float)v_l24;
 }
 
+// Declarations the functions below use (from _at_00570000.cpp).
+struct Sub { void Init(); };
+
+struct Big {
+    Sub a;                                  // +0
+    char padA[0x1c - 1];                    // +1
+    Sub b;                                  // +0x1c
+    char padB[0x38 - 0x1c - 1];             // +0x1d
+    float vx, vy, vz;                       // +0x38
+    char padC[0x50 - 0x44];                 // +0x44
+    bool flag;                              // +0x50
+    char padD[3];                           // +0x51
+    int value;                              // +0x54
+    Big* Init();                            // @ 0x00570870
+};
+
+// @ 0x00570870
+Big* Big::Init()
+{
+    a.Init();
+    b.Init();
+    float* pVec = &vx;
+    int tmp;
+    ((int*)pVec)[0] = 0;
+    ((int*)pVec)[1] = 0;
+    ((int*)pVec)[2] = 0;
+    flag = false;
+    value = 0;
+    return this;
+}
+
 // @ 0x005708d0
 // Add +/-1 for every feature in `vec` to the base vector, then rebuild the extra vector with each
 // feature scaled by amount/weight.
@@ -396,6 +429,218 @@ struct Fr1_s00571720 {
     int v_l88;
 };
 #pragma pack(pop)
+
+// Declarations the functions below use (from _at_00570000.cpp).
+struct Range { Key12* first; Key12* second; Range() {} };
+
+struct cTraitSet : cFeatureVector {
+    Range FUN_00555980(const Key12& key);    // 0x00555980  equal_range
+};
+
+extern cTraitSet g_traitSet_15e4a1c;
+
+// @ 0x00570c40
+float cTraitQuery::Op1(cFeatureVector* a, cFeatureVector* b)
+{
+    struct H {
+        static __forceinline Key12* End(cTraitSet& s) { return s.mpEnd; }
+        static __forceinline Key12* Find(cTraitSet& s, const Key12& k) {
+            Range r = s.FUN_00555980(k);
+            ScratchSlots<5>();
+            if (r.first != r.second)
+                return r.first;
+            return End(s);
+        }
+        static __forceinline float Abs(float x) { return fabsf(x); }
+    };
+    Key12* p = a->begin();
+    Key12* g = b->begin();
+    Key12* v = a->end();
+    Key12* u = b->end();
+    float f = 0.0f;
+    Key12* y = mFeatures.begin();
+    Key12* q = mFeatures.end();
+
+    for (; y != q; ++y)
+    {
+        Key12* w = y;
+        float weight = 0.0f;
+        float z = 0.0f;
+
+        if (p != v && *p < *w)
+            ++p;
+        if (g != u && *g < *w)
+            ++g;
+
+        if (H::Find(g_traitSet_15e4a1c, *w) == H::End(g_traitSet_15e4a1c))
+            continue;
+
+        if (p != v && *p == *w)
+        {
+            weight = p->mC;
+            if (g != u && *g == *w)
+            {
+                z = g->mC;
+                f = H::Abs(weight - z) * w->mC + f;
+            }
+            else
+            {
+                f = weight * w->mC + f;
+            }
+        }
+        else if (g != u && *g == *w)
+        {
+            z = g->mC;
+            f = z * w->mC + f;
+        }
+    }
+    return f;
+}
+
+// @ 0x00571100
+float cTraitQuery::Op3(cFeatureVector* a, cFeatureVector* b)
+{
+    struct H {
+        static __forceinline Key12* End(cTraitSet& s) { return s.mpEnd; }
+        static __forceinline Key12* Find(cTraitSet& s, const Key12& k) {
+            Range r = s.FUN_00555980(k);
+            if (r.first != r.second)
+                return r.first;
+            return End(s);
+        }
+        static __forceinline Key12* Find3(cTraitSet& s, const Key12& k) {
+            Range r = s.FUN_00555980(k);
+            ScratchSlots<3>();
+            if (r.first != r.second)
+                return r.first;
+            return End(s);
+        }
+        static __forceinline float Finish(float fA, float fB, float fC) {
+            float nA = (float)(double)(float)sqrt((double)fB);
+            float nB = (float)(double)(float)sqrt((double)fC);
+            return (float)acos((double)(fA / (nA * nB)));
+        }
+    };
+    Key12* p = a->begin();
+    Key12* f = b->begin();
+    Key12* h = a->end();
+    Key12* fA = b->end();
+    float n = 0.0f;
+    float s = 0.0f;
+    float q = 0.0f;
+
+    while (p != h && f != fA) {
+        for (; p != h && f != fA && *p < *f; ++p) {
+            Key12* pA = p;
+            if (H::Find(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c))
+                s += pA->mC * pA->mC;
+        }
+        for (; p != h && f != fA && *f < *p; ++f) {
+            Key12* pB = f;
+            if (H::Find(g_traitSet_15e4a1c, *pB) != H::End(g_traitSet_15e4a1c))
+                q += pB->mC * pB->mC;
+        }
+        for (; *p == *f && p != h && f != fA; ++p, ++f) {
+            Key12* pA = p;
+            float mB = f->mC;
+            if (H::Find(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c)) {
+                n += pA->mC * mB;
+                s += pA->mC * pA->mC;
+                q += mB * mB;
+            }
+        }
+    }
+    for (; p != h && f == fA; ++p) {
+        Key12* pA = p;
+        if (H::Find3(g_traitSet_15e4a1c, *pA) != H::End(g_traitSet_15e4a1c))
+            s += pA->mC * pA->mC;
+    }
+    for (; p == h && f != fA; ++f) {
+        Key12* pB = f;
+        if (H::Find3(g_traitSet_15e4a1c, *pB) != H::End(g_traitSet_15e4a1c))
+            q += pB->mC * pB->mC;
+    }
+
+    return H::Finish(n, s, q);
+}
+
+// Declarations the functions below use (from _at_00570000.cpp).
+// ---- items of slice s005709b0 end
+
+// ---- items of slice s005709b0_g7 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Key12_s0057_09b0__g7 {
+    uint32_t mA;    // +0x00
+    uint32_t mB;    // +0x04
+    float mC;       // +0x08
+};
+
+struct cFeatureVector_s0057_09b0__g7 {
+    Key12_s0057_09b0__g7* mpBegin;     // +0x00
+    Key12_s0057_09b0__g7* mpEnd;       // +0x04
+    Key12_s0057_09b0__g7* mpCapacity;  // +0x08
+};
+
+// @ 0x00571530
+bool IntersectWeights(const cFeatureVector_s0057_09b0__g7* a, const WeightVector* b)
+{
+    WeightPair* wtIt = b->mpBegin;
+    WeightPair* wtEnd = b->mpEnd;
+    Key12_s0057_09b0__g7* fit = a->mpBegin;
+    Key12_s0057_09b0__g7* fitEnd = a->mpEnd;
+
+    for (; fit != fitEnd; ++fit)
+    {
+        for (; wtIt != wtEnd && wtIt->mKey < fit->mA; ++wtIt)
+            ;
+        if (wtIt == wtEnd || wtIt->mKey != fit->mA)
+            return false;
+        fit->mC *= wtIt->mVal;
+    }
+    return true;
+}
+
+// @ 0x005715d0
+bool Key12::operator<(const Key12& rhs) const
+{
+    if (mA < rhs.mA)
+        return true;
+    if (mA != rhs.mA)
+        return false;
+    return mB < rhs.mB;
+}
+
+// @ 0x00571610
+bool Key12::operator==(const Key12& rhs) const
+{
+    if (mA != rhs.mA)
+        return false;
+    return mB == rhs.mB;
+}
+
+// Declarations the functions below use (from _at_00570000.cpp).
+struct T12;
+
+// @ 0x00571680
+void cFeatureVector::clear()
+{
+    ScratchSlots<6>();
+    ((Vec12*)this)->erase((T12*)mpBegin, (T12*)mpEnd);
+    mfLen = 0.0f;
+}
+
+// @ 0x005716c0
+Key12* cFeatureVector::begin()
+{
+    Key12* p = mpBegin;
+    return p;
+}
+
+// @ 0x005716e0
+Key12* cFeatureVector::end()
+{
+    Key12* p = mpEnd;
+    return p;
+}
 
 // @ 0x00571720
 void cFeatureVector::assign(const cFeatureVector& a4)

@@ -6,3 +6,66 @@
 00aef930 272 regalloc: cHavokLocomotiveCollisionListener::AddConfirmedContact: retail keeps this in edi and src in esi, cl15 swaps them, so every [reg+off] and the &m_arr push differ; see the s00aef610 slice note. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 00aefa40 150 regalloc: cHavokLocomotiveCollisionListener::RemoveContact: the loop is rotated and `sub eax,1`+store replaces `add dword ptr [ecx+4],-1`; i/p/count/id in different registers; see the s00aef610 slice note. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 00aefb80 181 complete (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast): member ctor 0x00af9b50 called from the body (Construct); cl15 still folds the zero-float stores of +0x18/+0x1c to byte/dword and reorders listener-vs-resource setup; equiv UNSUPPORTED (0/400 valid, ctor faults on generated input).
+00ae0700 277 regalloc: eastl hashtable iteration and inlined callees differ (415 vs 417 bytes); retail keeps TribeMgr `this` in esi and the returned object in edi/ebp, cl uses edi/esi and different frame slots; c2force FAIL; equiv WEAK (213/400 valid, 16.8% coverage, no mismatch).
+00ae09b0  131  cTriggerMgr::PostAction: full control flow (deque-head resolution, FUN_00adb250 lookup, cObjectContext alloc/ctor, FUN_00adc890 insert, Query result -> cActionTarget sub-object calls). Differs in the first compare's operand order (orig loads [this+0x118] then cmp [this+0x128]; cl loads 0x128) and in the hoisted push of arg2 before the FUN_00ade060 call; register scheduling otherwise close [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#2 esp]
+00ae0a80  199  cTriggerMgr::PushAction: full control flow (same head resolution, alloc/ctor/insert, Query, AutoRefCount addref/push into the intrusive vector at list+0x30, FUN_00aea5d0 grow tail). Register allocation and the same head-compare order differ
+00ae0e30  6681  COMPLETE cCinematicManager::HandleMessage (all 42 message ids); frame 0x218 vs 0x244 (temp slots not shared like the original), /fp:fast vector-math scheduling, cl tail-merges of cString/GameTimeManager tails differ; difftest WEAK (30.7% coverage at 30000 inputs, no real difference; flags now from a "// Flags:" source line); its only mismatches (msg 0x4470a41) are a checker artifact: the fake cdecl mpExecute return is hashed with ecx, which holds msg in the original and mpData in ours
+00ae0b80  374  event-log action dispatch: complete transliteration (SP::EventLog singleton -> GetEventData with 5 out args, PropertyManager->v2c, cActionTarget + sp8->v0c(0x1186577) ref swap, GetPropertyAsUint32 -> GetTriggerMgr/PostAction, GetPropertyAsString8 + string compare -> trigger manager PostTrigger path, sp4->v9(0x48f914e) gate then RemoveEvent, string temp free, sp4/sp8 release). Frame is 0x3c larger (distinct locals instead of aliased temp slots) and PObj/ActionTarget modelled as generic stubs
+00ae2e20  migrate: byte-exact lift defined in _at_00ae2e20_b.cpp already; this file keeps the marker and the hand-written attempt but does not duplicate the C symbol (duplicate check would fail)
+00ae2f70 644 Sim::Gating: per-frame gating reconstructed functionally but approximate; retail uses LTCG/systemic scheduling; equiv WEAK
+00ae34b0 261 regalloc: Sim::ReseedTimers: retail keeps this in edi and its two colour slots in the other order (_ref$ at -12, _best$ at -8); algorithm faithful (prove.py PASS earlier, now UNKNOWN without the unicorn layer). c2force derives the right regs but needs a corder line for the slot swap, which this c2force build does not accept
+00ae37c0 201 FUN_00ae37c0: MSVC duplicates the null-return epilogue, retail shares it; scheduling differs from retail; equiv UNSUPPORTED
+00ae3ed0 645 HandleSimulationUpdate: flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest FAIL (fault: invalid read at eip=30000113, bad stack/control flow under emulation); size 360 vs 688
+00ae4180  migrate: byte-exact in slice s00ae3ed0; moved here with a marker and a readable stand-in
+00ae4230  migrate: byte-exact in slice s00ae3ed0; moved here with a marker and a readable stand-in
+00ae43a0  migrate: byte-exact in slice s00ae3ed0; moved here with a marker and a readable stand-in
+00ae4430  0  other: moved from match/slices/s00ae3ed0/s00ae3ed0.cpp
+00ae4520  0  other: moved from match/slices/s00ae3ed0/s00ae3ed0.cpp
+00ae4610 195 RemoveMarker: flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest PASS (306 valid, 90.2% cov); size 169 vs 216, temp ImageRef path/codegen differs
+00ae46f0 200 UpdateMarkerTransform: flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (192 valid, 100% cov); size 272 vs 277, global-constant refs and inlined Matrix3::Assign differ
+00ae4810 222 StartEffect: flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid; ABI/arg handling + fault(read)); size 252 vs 285
+00ae4930  migrate: byte-exact in slice s00ae3ed0; moved here with a marker and a readable stand-in
+00ae49d0 771 AddMarker: flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest FAIL (memory pool @4ff90014 differs); size 308 vs 824, body substantially incomplete
+00ae5740  0  migrate: byte-exact in slice s00ae4fd0, not yet in src/game: SimSingleton::Destroy here builds 146 bytes vs retail 179 (inlined teardown/codegen differs under this file's context); kept with a marker and a readable stand-in
+00ae5840  0  migrate: byte-exact in slice s00ae4fd0, not yet in src/game: SimSingleton::SetIsEnabled here builds 124 bytes vs retail 123 (one byte schedules differently); kept with a marker and a readable stand-in
+00ae6240 517 LTCG register ABI: cCitySimulator_Update is a thiscall member (this in ecx at entry); our free-function stand-in cannot reproduce the entry convention. difftest UNSUPPORTED (original reads ecx at entry). The five GDV() call sites, the cStreamSerializer temp and the message posts were all recovered; the 517-byte delta is the whole-function scheduling difference of a 3000-byte body.
+00ae6a70  0  other: moved from match/slices/s00ae6240/s00ae6240.cpp
+00ae6cc0  0  other: moved from match/slices/s00ae6240/s00ae6240.cpp
+00ae9590  0  other: moved from match/slices/s00ae9490/s00ae9490.cpp
+00ae9680  0  other: moved from match/slices/s00ae9490/s00ae9490.cpp
+00ae9700  0  other: moved from match/slices/s00ae9490/s00ae9490.cpp
+00ae9930  0  other: moved from match/slices/s00ae9490/s00ae9490.cpp
+00aea250  0  other: moved from match/slices/s00ae9490/s00ae9490.cpp
+00ae9f50 386  SpaceTool::OnShutdown0: complete (kept noinline).  Equiv WEAK 7.1% coverage
+00aea3d0 267  SpaceTool::CheckEntry: complete.  Equiv FAIL for the same harness reason:
+00ae8390  333  complete comm-screen host teardown (releases both display slots' renderers, creatures, sprites and models); scheduling and the refcounted-release register traffic differ; difftest WEAK (272 valid, 8.1% cov) — harness cannot drive the fuzzed object deep enough flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00ae8510  666  complete per-frame update of both display slots (clamped dt, sprite fades, model/effect refresh, per-slot renderer flush); the original's inlined EASTL/refcount and stack frames are larger than this reconstruction (607 vs 774 bytes); difftest FAIL execution (5/5) — our code faults on the fuzzed object where the original's early-out path returns flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00ae8820  303  complete slot sprite setup (release old, allocate, set transforms/scales, lighting); inlined template allocator and setter paths are shortened in this reconstruction (247 vs 332 bytes); difftest FAIL execution (5/5) on the fuzzed object
+00ae8970  770  complete per-slot layout/scale computation (space vs planet height sourcing, ground-ray probe, matrix from facing+up); heavy inline EASTL/rw-math and the multi-branch stack layout are reproduced approximately (657 vs 907 bytes); difftest FAIL execution (5/5) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
+00ae8d00  346  complete slot creature bind (flags slot enabled, sets viewer FOV, builds the animating creature from the slot's model, AddRef/Release); inlined ctor paths differ (339 vs 402 bytes); difftest UNSUPPORTED — 0/400 valid inputs (harness faults writing the fuzzed object's members)
+00ae8ea0  0  other: moved from match/slices/s00ae8390/s00ae8390.cpp
+00aeb3e0 410 equivalence UNSUPPORTED (only 0/170 inputs valid)
+00aeb7b0  0  other: moved from match/slices/s00aeb3e0/s00aeb3e0.cpp
+00aeba50  0  other: moved from match/slices/s00aeb3e0/s00aeb3e0.cpp
+00aebcd0 230 equivalence WEAK
+00ae5f20  228  SimSingleton::ResetAll: complete; walk of the entry list + noun reset with inlined eastl wstring; ours 236 vs orig 268 bytes; flags /O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (0/400 inputs valid: fault(read) 319)
+00ae6060  440  FUN_00ae6060: complete; functor-driven iteration over a PtrVec with inlined eastl string16 keys; ours 493 vs orig 466 bytes; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest FAIL (5 valid of 98, 42.0% cov, memory-pool divergence)
+00ae5c30  0  migrate: equivalent (not byte-exact) in slice match/slices/s00ae4fd0/s00ae4fd0.cpp; kept in src/game with marker and readable stand-in, no proof file here
+00ae73e0 1900 complete combat manager update; x87/SSE scalar choice, stop-block layout and register allocation differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; source stays in the slice (goto lift), not duplicated here
+00ae8070  570  Gonzago::InitCommScreen (one-shot setup gated on +0x92: two LightingManager lookups 0x4a4de35/0x4a4de36 with Slot30(0x212564ed), two FUN_0080ed50 renderer assignments into +0x1c/+0x20 with AddRef(+0)/Release(+4), two FUN_0080fa00 registrations, two FUN_0080d5c0(1) enables, CommScreen-0 into +0x24 and CommScreen-1 into +0x28 via FUN_0080db90/Slot18, FUN_0080db70/Slot1c and FUN_0080d5a0(0xe)+FUN_0080f360, nulling +0x2c/+0x30 (cAnimatingCreature::Release), +0x7c/+0x7d/+0x90/+0x91/+0x88/+0x8c, +0x80/+0x84 (vcall +4), +0x34/+0x38 (refcount/vtbl+0x170) and +0x3c/+0x40/+0x44/+0x48); complete, size 744 vs 791; register allocation / spill shape only. /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00aea720  0  other: moved from match/slices/s00aea5d0/s00aea5d0.cpp
+00aea8e0  0  other: moved from match/slices/s00aea5d0/s00aea5d0.cpp
+00aea9e0  0  other: moved from match/slices/s00aea5d0/s00aea5d0.cpp
+00aeab40  0  other: moved from match/slices/s00aea5d0/s00aea5d0.cpp
+00aeae10  0  other: moved from match/slices/s00aea5d0/s00aea5d0.cpp
+00aeb090  0  other: moved from match/slices/s00aea5d0/s00aea5d0.cpp
+00aeb160  176  SpaceTool::AddEntry: near-miss (176 diff bytes); logic complete, but the emulated pool hands the two equivalence sides different arenas, so the returned entry pointer differs (FAIL-KEPT)
+00aeb240  299  SpaceTool::CreateEntry: complete (terrain-sphere update, civ/city casts + refcounted refs, vector insert, GetCivilization/GetPlayerCivilization/GetActivePlanet/FUN_00c74550 tail); register allocation / stack frame differ (checked with /O2 /MD /Gy /TP /GS-) [equiv: UNSUPPORTED 0/400 valid, uninitialized this/refcount faults]
+00aeae90  401  migrate: byte-exact in slice match/slices/s00aea5d0/s00aea5d0.cpp (Vec12::DoInsertValue via the E12DoInsertValue template), not byte-exact here (size / register shape differs under this file's context and /Isrc/game/include); kept in src/game with a marker and readable stand-in
+00aebe90  928  CommDialogHost::ShowDialog: complete (all paths/calls); size 3409 vs 4337, register allocation/inlining/ordering differ; unnamed callee arg counts inferred from push/pop simulation
+00ae00d0 1034 large tick body; inlined Sim calls and float/vector codegen differ (1141 vs 1251 bytes); equiv UNSUPPORTED (unresolved ref _FUN_00ad71f0, annotation-implausible). [path-127: fixed the delta computation (x87 path for a2, float for a1), slot-release this+8, inverted else-if test, the camera placement layout (3 zero floats at +0xc) and FUN_00b3d3c0 as a no-argument getter with b76d20 as its thiscall method.]; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00ae3660 156 schedule: TribeCtl::Feedback: stack-slot offsets (0x10 vs 0x14) and x87/SSE operand order differ from retail; the head `mov eax,ms; fild ms` order and the comiss operand sides differ. c2force forces the regs/slots/orders it can and still leaves 19 bytes; algorithm faithful; equiv UNSUPPORTED; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00ae3d70 295 Sim::TerraformPass: property-driven terraforming pass reconstructed functionally but approximate; equiv WEAK; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00ae4fd0  801  SimSingleton::RemoveInactiveEntries: complete; noun/target scan with inlined eastl wstring + PtrVec walks; original is a large inlined body (ours 827 vs orig 901 bytes), flow and register allocation differdifftest FAIL (5/5 valid of 16, 16.6% cov, ours faults on a fake-callee return the original survives); flags: /O2 /MD /Gy /EHsc /TP
+00ae93f0  0  other: restored from match/slices/s00ae8390/s00ae8390.cpp; flags: /O2 /MD /Gy /EHsc /TP
+00ae4d10 409 AddMarkerSimple:difftest WEAK (247 valid, 36.8% cov); size 119 vs 417, body substantially incomplete; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

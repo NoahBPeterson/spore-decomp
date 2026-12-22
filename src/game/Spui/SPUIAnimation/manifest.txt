@@ -35,6 +35,7 @@
 ../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateWindowAnimationTargetScale@@YAPAU?$AnimationInstance@UWindowScaleAnimData@@@@PAU1@PAVIWindowMethods@@MPAUAnimationTimerStorage@@@Z  007f7340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateWindowAnimationTargetSize@@YAPAU?$AnimationInstance@UWindowPositionAnimData@@@@PAU1@PAVIWindowMethods@@PBV?$Vector2Template@M$0A@@fpu@math@rw@@PAUAnimationTimerStorage@@@Z  007f73e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?SPUICreateWindowAnimationTargetArea@@YAPAU?$AnimationInstance@UWindowAreaAnimData@@@@PAU1@PAVIWindowMethods@@PBV?$RectT@M@EA@@PAUAnimationTimerStorage@@@Z  007f7480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?erase@Vec8c@@QAEPAUAInfo8c@@PAU2@0@Z  007f8540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?InsertValues@AnimInfoVector@@QAEXPAUAnimInfoStorage@@IPBU2@@Z  007f85b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?SetCapacity@AnimInfoVector@@QAEXI@Z  007f90f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?AddAnimation@SPUIAnimatorImpl@@QAEXPBUAnimationStorage@@PAVIRefCount@COM@EA@@I@Z  007f8d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -48,3 +49,8 @@
 ../src/game/Spui/SPUIAnimation.cpp  _FUN_007f7a60  007f7a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ??1cSPUIAnimator_s007f8c20@@UAE@XZ  007f8c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIAnimation.cpp  ?ClearAll@cSPUIAnimator_s007f8c20@@QAEXXZ  007f8f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  @FUN_007f6d90@12  007f6d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  _FUN_007f7b30  007f7b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  _FUN_007f7db0  007f7db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?erase@Vec8c@@QAEPAUAInfo8c@@PAU2@@Z  007f87e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIAnimation.cpp  ?AnimatorAdvance@@YA_NHHHH@Z  007f9230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

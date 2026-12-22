@@ -655,6 +655,7 @@ template <typename T> struct VectorBase_s0052_c230 {
     T* mpEnd;
     T* mpCapacity;
     sp_vector_allocator_s0052_c230 mAllocator;
+    // @ 0x0052ce90
     VectorBase_s0052_c230(uint32_t n, const sp_vector_allocator_s0052_c230& allocator)
     {
         mpBegin = DoAllocate(n);
@@ -2143,6 +2144,211 @@ void adjust_heap(PairIF_s0052_c230* first, int topPosition, int heapSize, int po
     promote_heap(first, topPosition, position, value, compare);
 }
 }  // namespace eastl
+
+// ---- items moved from slice s0052e1f0 begin (stand-ins use slice-address names)
+template <int N> inline void ScratchSlots_s0052_e1f0() { uint32_t slots[N]; }
+template <> inline void ScratchSlots_s0052_e1f0<0>() {}
+
+namespace rw { namespace math { namespace fpu {
+template <typename T, int N> class Vector3Template_s0052_e1f0 { public:
+    T x, y, z;
+    T& operator[](int i) { return (&x)[i]; }
+};
+}}}
+typedef rw::math::fpu::Vector3Template_s0052_e1f0<float, 0> Vector3_s0052_e1f0;
+
+struct ColorRGB_s0052_e1f0 {
+    float r, g, b;
+    ColorRGB_s0052_e1f0() {}
+    ColorRGB_s0052_e1f0(const Vector3_s0052_e1f0& v) : r(v.x), g(v.y), b(v.z) {}
+    ColorRGB_s0052_e1f0& operator=(const Vector3_s0052_e1f0& v)
+    {
+        r = v.x;
+        g = v.y;
+        b = v.z;
+        return *this;
+    }
+    float& operator[](int i) { return (&r)[i]; }
+};
+
+namespace EA {
+template <typename T> class RefCountTemplate_s0052_e1f0 { public:
+    RefCountTemplate_s0052_e1f0() : mRefCount(0) {}
+    ~RefCountTemplate_s0052_e1f0() {}
+    virtual int AddRef();
+    virtual int Release();
+    T mRefCount;
+};
+template struct RefCountTemplate_s0052_e1f0<int>;
+namespace Swarm {
+class cIComponent_s0052_e1f0 { public:
+    cIComponent_s0052_e1f0() {}
+    virtual void v00();
+    virtual void v01();
+    virtual void v02();
+    virtual void Stop(int immediate);       // +0x0c
+};
+class cComponentBase_s0052_e1f0 : public cIComponent_s0052_e1f0, public RefCountTemplate_s0052_e1f0<int> { public:
+    cComponentBase_s0052_e1f0() {}
+    virtual ~cComponentBase_s0052_e1f0() {}
+    virtual int AddRef();
+    virtual int Release();
+};
+// @ 0x0052e980
+// (compiler-generated scalar deleting destructor of cComponentBase, emitted with its vtable)
+class cDescription_s0052_e1f0 : public RefCountTemplate_s0052_e1f0<int> { public:
+    cDescription_s0052_e1f0() {}
+};
+class cEffectsParser_s0052_e1f0;
+}  // namespace Swarm
+}  // namespace EA
+
+struct cSPSkinPaintClearDescription_s0052_e1f0 : EA::Swarm::cDescription_s0052_e1f0 {   // 0x70
+    int mDiffuseUserColor;          // +0x08
+    Vector3_s0052_e1f0 mDiffuse;               // +0x0c
+    Vector3_s0052_e1f0 mSpecBump;              // +0x18
+    float mGlossFactor;             // +0x24
+    float mPhongFactor;             // +0x28
+    float mPartBumpScale;           // +0x2c
+    float mPartSpecScale;           // +0x30
+    float mHairAngle;               // +0x34
+    float mHairLength;              // +0x38
+    float mHairWidth;               // +0x3c
+    float mHairTaper;               // +0x40
+    float mHairCurl;                // +0x44
+    float mHairWave;                // +0x48
+    float mHairMessiness;           // +0x4c
+    float mHairDensity;             // +0x50
+    bool mHairFaceCamera;           // +0x54
+    uint64_t mHairTextureInstance;  // +0x58
+    uint64_t mHairPrintGeomInstance;// +0x60
+    uint32_t mBitFlags;             // +0x68
+};
+
+namespace nSPSkinner {
+struct cSPVector3_s0052_e1f0 {
+    float x, y, z;
+    cSPVector3_s0052_e1f0(const ColorRGB_s0052_e1f0& c) : x(c.r), y(c.g), z(c.b) {}
+};
+class cRTTBuffer_s0052_e1f0 { public:
+    bool Begin();                                   // 0x00528e90
+    void SetClearColor(const cSPVector3_s0052_e1f0& color, float alpha);   // 0x005292d0
+    void BeginDraw();                               // 0x00529bf0
+};
+class cPaintMaterial_s0052_e1f0 : public EA::RefCountTemplate_s0052_e1f0<int> { public:
+    uint32_t pad08[2];
+    cRTTBuffer_s0052_e1f0* mComponents[3];     // +0x10
+    uint32_t mDimension;            // +0x1c
+    float mGlossFactor;             // +0x20
+    float mPhongFactor;             // +0x24
+    float mPhongExponent;           // +0x28
+    float mPartBumpScale;           // +0x2c
+    float mPartSpecScale;           // +0x30
+};
+struct AutoRefCount_s0052_e1f0 {
+    cPaintMaterial_s0052_e1f0* mpObject;
+    operator cPaintMaterial_s0052_e1f0*() const { return mpObject; }
+};
+class cPaintSystem_s0052_e1f0 { public:
+    uint32_t pad00[3];
+    AutoRefCount_s0052_e1f0 mpMaterial;    // +0x0c
+    cPaintMaterial_s0052_e1f0* GetMaterial() { return mpMaterial; }
+};
+cPaintSystem_s0052_e1f0* GetPaintSystem_s0052_e1f0();     // 0x00401080
+inline cPaintSystem_s0052_e1f0* PaintSystem() { return GetPaintSystem_s0052_e1f0(); }
+}  // namespace nSPSkinner
+
+extern Vector3_s0052_e1f0 kSkinPaintUserColors[];  // 0x015df0f0
+inline ColorRGB_s0052_e1f0 GetUserColor(int index) { return ColorRGB_s0052_e1f0(kSkinPaintUserColors[index]); }
+void SetHairTexture(uint32_t instance);     // 0x0052a3e0
+void SetHairPrintGeom(uint32_t instance);   // 0x0052a3f0
+
+class cSPSkinPaintClearEffect_s0052_e1f0 : public EA::Swarm::cComponentBase_s0052_e1f0 { public:   // 0x14
+    cSPSkinPaintClearDescription_s0052_e1f0* mDesc;    // +0x0c
+    bool mActive;                           // +0x10
+    cSPSkinPaintClearEffect_s0052_e1f0(cSPSkinPaintClearDescription_s0052_e1f0* desc);
+    virtual void SetParams(void* a, void* b, void* c);
+    virtual void Bind(void* a, void* b);
+    virtual void Unbind(void* a);
+    virtual void Start(void* a);
+    virtual void Update(void* a, void* b, void* c);
+    virtual void Stop(int immediate);
+};
+
+// @ 0x0052e520
+namespace EA { namespace ArgScript {
+template <typename T, typename Base> struct cCommandStateT_s0052_e520 : Base {
+    T* mState;
+    void OnRegister(cIParser* parser, cState* state);
+};
+template <> void cCommandStateT_s0052_e520<Swarm::cEffectsParser_s0052_e1f0, cCommandBase>::OnRegister(
+    cIParser* parser, cState* state)
+{
+    mState = state ? (Swarm::cEffectsParser_s0052_e1f0*)((char*)state - 0xc) : 0;
+    cCommandBase::OnRegister(parser, state);
+}
+}}  // namespace EA::ArgScript
+
+// @ 0x0052e5b0
+cSPSkinPaintClearEffect_s0052_e1f0::cSPSkinPaintClearEffect_s0052_e1f0(cSPSkinPaintClearDescription_s0052_e1f0* desc)
+    : mDesc(desc), mActive(false)
+{
+}
+
+// @ 0x0052e620
+void cSPSkinPaintClearEffect_s0052_e1f0::SetParams(void* a, void* b, void* c) {}
+// @ 0x0052e630
+void cSPSkinPaintClearEffect_s0052_e1f0::Bind(void* a, void* b) {}
+// @ 0x0052e650
+void cSPSkinPaintClearEffect_s0052_e1f0::Unbind(void* a) {}
+// @ 0x0052e660
+void cSPSkinPaintClearEffect_s0052_e1f0::Start(void* a)
+{
+    mActive = true;
+}
+
+// @ 0x0052e680
+void cSPSkinPaintClearEffect_s0052_e1f0::Update(void* a, void* b, void* c)
+{
+    nSPSkinner::cPaintMaterial_s0052_e1f0* material = nSPSkinner::PaintSystem()->GetMaterial();
+    if (material) {
+        if (mDesc->mBitFlags & 0x80)
+            SetHairTexture((uint32_t)mDesc->mHairTextureInstance);
+        if (mDesc->mBitFlags & 0x100)
+            SetHairPrintGeom((uint32_t)mDesc->mHairPrintGeomInstance);
+        if (mDesc->mBitFlags & 1) {
+            ColorRGB_s0052_e1f0 color;
+            if (mDesc->mDiffuseUserColor < 0)
+                color = mDesc->mDiffuse;
+            else
+                color = GetUserColor(mDesc->mDiffuseUserColor);
+            material->mComponents[0]->Begin();
+            material->mComponents[0]->SetClearColor(color, 1.0f);
+            material->mComponents[0]->BeginDraw();
+        }
+        uint8_t bSpec = (mDesc->mBitFlags >> 1) & 1;
+        uint8_t bBump = (mDesc->mBitFlags >> 2) & 1;
+        if (bSpec || bBump) {
+            ColorRGB_s0052_e1f0 specBump(mDesc->mSpecBump);
+            specBump[1] = 0.0f;
+            material->mComponents[1]->Begin();
+            material->mComponents[1]->SetClearColor(specBump, 0.0f);
+            material->mComponents[1]->BeginDraw();
+        }
+        if (mDesc->mBitFlags & 0x200)
+            material->mGlossFactor = mDesc->mGlossFactor;
+        if (mDesc->mBitFlags & 0x400)
+            material->mPhongFactor = mDesc->mPhongFactor;
+        if (mDesc->mBitFlags & 8)
+            material->mPhongExponent = mDesc->mSpecBump[1] * 60.0f;
+        if (mDesc->mBitFlags & 0x10)
+            material->mPartBumpScale = mDesc->mPartBumpScale;
+        if (mDesc->mBitFlags & 0x20)
+            material->mPartSpecScale = mDesc->mPartSpecScale;
+    }
+    Stop(1);
+}
+// ---- items moved from slice s0052e1f0 end
 
 // globals this file uses, with the values the game starts with
 signed char DAT_013f18d0[3] = { 1, 1, -2 };  // 0x013f18d0

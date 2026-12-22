@@ -1,4 +1,5 @@
 # va  diff-bytes  reason
 00bd1cd0 1298 cAimController::Update - complete behaviour port (same 24 calls / vcall slots 0xb8,0x5c,0x2c,0x54,0x8,0x58,0x30,0x3c and constants; target/fallback-target branches, axis-angle roll, 1/5 tangent offset, acos+slerp clamp). register rotation and the merged target tail differ (1554 vs 1589). equiv WEAK (195 valid, 3.9% coverage; branch needs live objects). flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00bd6eb0 195 nonmatching: switch(amount)+switch(command) rewrite; remaining is loop/register layout; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; verdict WEAK (191 valid, 36.3% coverage)
 00bd0dd0 0 other: moved from match/slices/s00bd0510/s00bd0510.cpp
+00bda500  0  other: moved from match/slices/s00bda190/s00bda190.cpp
+00bdc4a0 443 complete effect enable/disable (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-): 468 vs 482 B; m7d4 create/stop/release paths, position-scale-normalize, QuaternionToMatrix and XformMsg all present; frame 0x84 vs 0x78 and normalized_safe temporary/matrix-copy placement differ

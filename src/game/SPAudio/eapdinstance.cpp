@@ -7,6 +7,24 @@
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include "game/types.h"
 #include <intrin.h>
+#include "assign_vector.h"
+#include "SP/cString.h"
+#include <stdlib.h>   // atol, strtoul, wcstol (msvcr90 imports)
+#include <ctype.h>    // tolower
+#include "EA/Variant.h"
+#include "SP/cCommandParameterSet.h"
+#include "SP/cCommandServer.h"
+#include "SP/cMessageCommandDispatcher.h"
+#include "SP/cStringCommandGenerator.h"
+#include <wchar.h>
+#include <string.h>
+#include <new>
+#include "SP/cJob.h"
+#include "SP/JobCondition.h"
+#include "EA/Thread/Mutex.h"
+#include "EA/IO/StreamAdapter.h"
+#include "eastl/string.h"
+#include "SP/SPUILayoutHelpers.h"
 struct Hashtable {  // defined in SPAudio/eapdinstancemanager.cpp
     void* InsertParam(unsigned int*);  // 0x00a66070
 };
@@ -801,6 +819,264 @@ EditorHashIter* EditorHashTable::Erase(EditorHashIter* pOut, EditorHashNode* pNo
     return pOut;
 }
 
+// Declarations the functions below use (from _at_00680000.cpp).
+// unnamed retail callees and globals (address in the comment)
+extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);
+
+extern "C" void* MemcpyT(void* dst, const void* src, uint32_t n);
+
+extern "C" void  __cdecl RangeInitialize(void* s, int n);
+
+extern "C" void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, int line);
+
+extern "C" void EAFree(void* p) throw();
+
+extern "C" void* GetManager_s0068_4ee0();
+
+struct Variant_s0068_4ee0 { void Destruct(int); };
+
+struct IResManager_s0068_4ee0 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2C();
+  virtual void v30(); virtual void v34();
+  virtual int v38(void* out, const void* key, int mode);
+  virtual void v3C(); virtual void v40(); virtual void v44(); virtual void v48();
+  virtual void v4C(); virtual void v50(); virtual void v54();
+  virtual int v58(void* arg);
+};
+
+struct HashNode { unsigned int mKey[3]; HashNode* mpNext; };
+
+struct RehashInfo_s0068_4ee0 { bool mbRehashed; unsigned int mNewBucketCount; };
+
+struct HashInsertResult { HashNode* mpNode; HashNode** mpSlot; bool mbInserted; };
+
+struct HashAllocator { void CheckRehash(RehashInfo_s0068_4ee0*, unsigned, unsigned, int); };
+
+struct HashTable {
+  void* mpUnk0; HashNode** mpBuckets; unsigned mBucketCount; unsigned mCount; HashAllocator mAlloc;
+  HashInsertResult* findOrInsert(HashInsertResult* out, const unsigned int* key, int unused);
+  void Rehash(unsigned newBucketCount);                          // 0x00685660
+};
+
+struct WideName {
+  wchar_t *mpBegin, *mpEnd, *mpCapacity;
+  unsigned mAllocator;
+  WideName(const WideName& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+  ~WideName() { if (mpCapacity - mpBegin > 1 && mpBegin) EAFree(mpBegin); }
+  void AllocateSelf(unsigned n);                                  // 0x00429760
+  static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest) {
+    MemcpyT(dest, first, (unsigned)(last - first) * sizeof(wchar_t));
+    return dest + (last - first);
+  }
+  void RangeInitialize(const wchar_t* first, const wchar_t* last) {
+    const unsigned n = (unsigned)(last - first);
+    AllocateSelf(n + 1);
+    mpEnd = UninitializedCopy(first, last, mpBegin);
+    *mpEnd = 0;
+  }
+};
+
+struct NamePair {
+  bool mbFlag; unsigned mId; WideName mName; WideName mOther;
+  NamePair(const NamePair& x);
+};
+
+struct VariantVecStorage {
+  char* mpBegin; char* mpEnd; char* mpCapacity;
+  ~VariantVecStorage() { if (mpBegin != 0) EAFree(mpBegin); }
+};
+
+struct VariantVec : VariantVecStorage {
+  void DestroyValues(char* first, char* last);                   // 0x00685a30
+  ~VariantVec();
+};
+
+// s006860e0's own 16-byte wide-string view; the file's WStr above is a different stand-in.
+struct WStr_s0068_60e0 {
+  wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; uint32_t mAlloc;
+  void assign(const wchar_t* first, const wchar_t* last);        // 0x0423650
+  WStr_s0068_60e0& operator=(const WStr_s0068_60e0& x) {
+    if (&x != this) assign(x.mpBegin, x.mpEnd);
+    return *this;
+  }
+};
+
+struct Elem {
+  uint8_t flag; uint8_t pad[3]; uint32_t f4;
+  WStr_s0068_60e0 a; WStr_s0068_60e0 b;
+  __forceinline Elem& operator=(const Elem& x) {
+    flag = x.flag; f4 = x.f4; a = x.a; b = x.b;
+    return *this;
+  }
+};
+
+// ---- items of slice s00682f40 end
+
+// ---- items of slice s0067fab0 begin (0x48-byte cheat record copy/serialize helpers)
+void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, int line);
+
+// @ 0x00685a30
+void __stdcall FUN_00685a30(char* first, char* last) {
+  for (; first < last; first += 0x18) {
+    if ((*(unsigned char*)(first + 0x14) & 4) != 0) {
+      ((Variant_s0068_4ee0*)(first + 4))->Destruct(0);
+    }
+  }
+}
+
+// @ 0x00685a60
+NamePair::NamePair(const NamePair& x) : mbFlag(x.mbFlag), mId(x.mId), mName(x.mName), mOther(x.mOther)
+{
+}
+
+// @ 0x00685cd0
+char* FUN_00685cd0(char* first, char* last, char* out) {
+  while (first != last) {
+    int v1 = *(int*)(first + 0x18);
+    if ((int)((*(int*)(first + 0x20) - v1) & 0xfffffffe) > 2 && v1 != 0) EAFree((void*)v1);
+    int v2 = *(int*)(first + 8);
+    if ((int)((*(int*)(first + 0x10) - v2) & 0xfffffffe) > 2 && v2 != 0) EAFree((void*)v2);
+    first += 0x28;
+    out += 0x28;
+  }
+  return out;
+}
+
+// @ 0x00685d40
+int FUN_00685d40(void** param) {
+  IResManager_s0068_4ee0* mgr = (IResManager_s0068_4ee0*)GetManager_s0068_4ee0();
+  if (mgr == 0)
+    return 0;
+  int result = mgr->v58(param);
+  if (result != 0)
+    return result;
+
+  struct RecordName { void* mpBegin; void* mpEnd; void* mpCapacity; } out;
+  out.mpBegin = 0;
+  out.mpEnd = 0;
+  out.mpCapacity = 0;
+
+  struct LookupKeyWide { void* mpType; const void* mpBegin; const void* mpEnd; } keyName;
+  keyName.mpType = (void*)0x13f662c;
+  keyName.mpBegin = param[1];
+  keyName.mpEnd = param[2];
+
+  if (mgr->v38(&out, &keyName, 0) != 0) {
+    result = mgr->v58(out.mpBegin);
+    keyName.mpType = (void*)0x13eb394;
+    if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
+      EAFree(out.mpBegin);
+    return result;
+  }
+
+  struct LookupKeyId { void* mpType; void* mValue; } keyId;
+  keyId.mpType = (void*)0x1402ee0;
+  keyId.mValue = param[2];
+
+  if (mgr->v38(&out, &keyId, 0) != 0) {
+    result = mgr->v58(out.mpBegin);
+    keyId.mpType = (void*)0x13eb394;
+    keyName.mpType = (void*)0x13eb394;
+    if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
+      EAFree(out.mpBegin);
+    return result;
+  }
+
+  keyId.mpType = (void*)0x13eb394;
+  keyName.mpType = (void*)0x13eb394;
+  if (out.mpBegin != 0 && *(int*)((char*)out.mpBegin - 4) != 0)
+    EAFree(out.mpBegin);
+  return 0;
+}
+
+// @ 0x00685ed0
+VariantVec::~VariantVec() {
+  DestroyValues(mpBegin, mpEnd);
+}
+
+// @ 0x00685f90
+HashInsertResult* HashTable::findOrInsert(HashInsertResult* out, const unsigned int* key, int unused) {
+  (void)unused;
+  unsigned int k = key[0];
+  unsigned int hash = k % mBucketCount;
+  HashNode** slot = &mpBuckets[hash];
+  HashNode* node = *slot;
+  while (node != 0) {
+    if (k == node->mKey[0]) {
+      out->mpNode = node;
+      out->mbInserted = 0;
+      out->mpSlot = slot;
+      return out;
+    }
+    node = node->mpNext;
+  }
+
+  RehashInfo_s0068_4ee0 info;
+  mAlloc.CheckRehash(&info, mBucketCount, mCount, 1);
+
+  HashNode* pNew = (HashNode*)EAAlloc(
+      0x10, "App", 0, 0,
+      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+      0xd1);
+  if (pNew != 0) {
+    pNew->mKey[0] = key[0];
+    pNew->mKey[1] = key[1];
+    pNew->mKey[2] = key[2];
+  }
+  pNew->mpNext = 0;
+  if (info.mbRehashed != 0) {
+    unsigned int newCount = info.mNewBucketCount;
+    hash = k % newCount;
+    Rehash(newCount);
+  }
+
+  pNew->mpNext = mpBuckets[hash];
+  mpBuckets[hash] = pNew;
+  mCount += 1;
+  out->mpNode = pNew;
+  out->mpSlot = &mpBuckets[hash];
+  out->mbInserted = 1;
+  return out;
+}
+
+// @ 0x00686080
+void __stdcall FUN_00686080(char* first, char* last) {
+  for (; first < last; first += 0x28) {
+    int v1 = *(int*)(first + 0x18);
+    if ((int)((*(int*)(first + 0x20) - v1) & 0xfffffffe) > 2 && v1 != 0) EAFree((void*)v1);
+    int v2 = *(int*)(first + 8);
+    if ((int)((*(int*)(first + 0x10) - v2) & 0xfffffffe) > 2 && v2 != 0) EAFree((void*)v2);
+  }
+}
+
+// @ 0x006860e0
+Elem* CopyElems(Elem* first, Elem* last, Elem* dst) {
+    if (first != last) {
+        do {
+            *dst = *first;
+            ++dst;
+            ++first;
+        } while (first != last);
+        return dst;
+    }
+    return dst;
+}
+
+// @ 0x00686150
+Elem* CopyBackElems(Elem* first, Elem* last, Elem* dstLast) {
+    if (last != first) {
+        do {
+            --last;
+            --dstLast;
+            *dstLast = *last;
+        } while (last != first);
+        return dstLast;
+    }
+    return dstLast;
+}
+
 // @ 0x006861d0
 extern "C" void EraseEntry(void* key)
 {
@@ -845,6 +1121,638 @@ PgSymbol* GetGroupSymbol(PgSymbol* out)
 }
 }}}  // namespace EA::Audio::Eapd
 
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdNamedAllocator {
+    virtual ~EapdNamedAllocator() {}
+    virtual void* AllocNamed(unsigned int size, const char* name);
+    virtual void* Alloc(unsigned int size);
+    virtual void Free(void* memory);
+    void* mpCoreAllocator;
+    const char* mpName;
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct SymKeyPair {           // the two dwords a tree lookup hashes
+    uint32_t    mKey;          // +0x00
+    uint32_t    mKey2;         // +0x04
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EventSampleKey_00a63900 {
+    SymKeyPair  mSym;          // +0x00
+    SymKeyPair  mEvent;        // +0x08
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdMapBase {
+    void*       mpvtable;      // +0x00
+    void*       mpAllocVtbl;   // +0x04
+    void*       mpAllocator;   // +0x08
+    union {
+        void*       mpRoot;    // +0x0c  tree root (map instances)
+        const char* mpName;    // +0x0c  name (asset manager)
+    };
+    uint8_t     mbFlag10;      // +0x10
+    void*       mpSentinel18;  // +0x14  self-referential list sentinel
+    EapdNamedAllocator mNodeAllocator; // +0x18 (vptr, core allocator, name)
+    void*       mpCount;       // +0x24
+    void*       mpVtbl28;      // +0x28
+    void*       mpOwner2c;     // +0x2c
+    const char* mpKind30;      // +0x30
+
+    void* Init(void* allocator, void* a3, void* a4, void* a5);   // 0x00a63c30
+    ~EapdMapBase();                                              // 0x00a63b40
+    void  DestroyAll(void* node);                                // 0x00a63640
+    bool  ClearAll();                                            // 0x00a63b90
+    __declspec(noinline) bool EraseEvent(uint32_t key, PgSymbol* out);               // 0x00a63860
+    bool  HasKeyEvent(uint32_t key);                             // 0x00a63680
+    bool  HasKeyField(uint32_t key, int arg);                    // 0x00a636b0
+    void* Insert28(void** out, void* hint, uint32_t* key, char isEnd);   // 0x00a636e0
+    void* FindOrInsert18(void** out, uint32_t* key, void* unusedArg);   // 0x00a63a50 (retail pops 3 dwords; the third is never read)
+    void* FindOrInsert28(void** out, uint32_t* key);             // 0x00a63bf0
+    bool  FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev,
+                          uint32_t* out1, uint32_t* out2); // 0x00a63900
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a63640
+void EapdMapBase::DestroyAll(void* node)
+{
+    if (node == 0)
+        return;
+    void* next;
+    do {
+        DestroyAll(*(void**)node);
+        next = *(void**)((char*)node + 4);
+        void* alloc = (char*)this + 0x18;
+        ((void (__thiscall*)(void*, void*))(*(void***)alloc)[3])(alloc, node);
+        node = next;
+    } while (next != 0);
+}
+}}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct RbTreeView { void* find(void* out, const void* key); };
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a63680
+bool EapdMapBase::HasKeyEvent(uint32_t key)
+{
+    void* found;
+    void* n = ((RbTreeView*)((char*)this + 0x34))->find(&found, &key);
+    return (char*)this + 0x38 == *(void**)n;
+}
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a636b0
+bool EapdMapBase::HasKeyField(uint32_t key, int arg)
+{
+    void* found;
+    void* n = ((RbTreeView*)((char*)this + 0x10))->find(&found, &key);
+    (void)arg;
+    return (char*)this + 0x14 != *(void**)n;
+}
+}}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* head, int side) throw(...);
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a636e0
+void* EapdMapBase::Insert28(void** out, void* hint, uint32_t* key, char isEnd)
+{
+    int side;
+    if (isEnd == 0 && hint != (char*)this + 4 && *key >= *(uint32_t*)((char*)hint + 0x10))
+        side = 1;
+    else
+        side = 0;
+    void* alloc = (char*)this + 0x18;
+    void* node = ((void* (__thiscall*)(void*, unsigned))(*(void***)alloc)[2])(alloc, 0x28);
+    if ((char*)node + 0x10 != 0) {
+        uint32_t* d = (uint32_t*)((char*)node + 0x10);
+        d[0] = key[0]; d[1] = key[1]; d[2] = key[2];
+        d[3] = key[3]; d[4] = key[4]; d[5] = key[5];
+    }
+    RBTreeInsert_009216a0(node, hint, (char*)this + 4, side);
+    void** o = out;
+    ++*(int*)((char*)this + 0x14);
+    *o = node;
+    _ReadWriteBarrier();
+    return o;
+}
+}}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// The map owner embeds this tree at +0x10. Insertion methods receive the
+// tree itself: its count is +0x14 and its named allocator is +0x18.
+struct EapdTreeNode {
+    EapdTreeNode* mpRight;
+    EapdTreeNode* mpLeft;
+    EapdTreeNode* mpParent;
+    uint32_t mColor;
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdValue1c {
+    uint32_t mKey;
+    uint32_t mData[2];
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdNode1c : EapdTreeNode { EapdValue1c mValue; };
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdValue18 {
+    uint32_t mKey;
+    uint32_t mData;
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdTree {
+    uint32_t mCompare;
+    EapdTreeNode mAnchor;
+    uint32_t mnSize;
+    EapdNamedAllocator mAllocator;
+    void** Insert1c(void** output, EapdTreeNode* hint,
+                         const EapdValue1c* value, char isEnd);
+    void** Insert18(void** output, EapdTreeNode* hint,
+                         const EapdValue18* value, char isEnd);
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a63770
+void** EapdTree::Insert1c(void** output, EapdTreeNode* hint,
+                               const EapdValue1c* value, char isEnd)
+{
+    int side;
+    if (isEnd == 0 && hint != &mAnchor && value->mKey >= static_cast<EapdNode1c*>(hint)->mValue.mKey)
+        side = 1;
+    else
+        side = 0;
+    EapdNode1c* node = static_cast<EapdNode1c*>(mAllocator.Alloc(sizeof(EapdNode1c)));
+    ::new (&node->mValue) EapdValue1c(*value);
+    RBTreeInsert_009216a0(node, hint, &mAnchor, side);
+    void** result = static_cast<void** volatile&>(output);
+    static_cast<volatile uint32_t&>(mnSize) += 1;
+    *result = node;
+    return result;
+}
+}}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdNode18 : EapdTreeNode { EapdValue18 mValue; };
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a637f0
+void** EapdTree::Insert18(void** output, EapdTreeNode* hint,
+                               const EapdValue18* value, char isEnd)
+{
+    int side;
+    if (isEnd == 0 && hint != &mAnchor && value->mKey >= static_cast<EapdNode18*>(hint)->mValue.mKey)
+        side = 1;
+    else
+        side = 0;
+    EapdNode18* node = static_cast<EapdNode18*>(mAllocator.Alloc(sizeof(EapdNode18)));
+    ::new (&node->mValue) EapdValue18(*value);
+    RBTreeInsert_009216a0(node, hint, &mAnchor, side);
+    void** result = static_cast<void** volatile&>(output);
+    static_cast<volatile uint32_t&>(mnSize) += 1;
+    *result = node;
+    return result;
+}
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a63b40
+EapdMapBase::~EapdMapBase()
+{
+    DestroyAll(mpRoot);
+}
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a63b90
+bool EapdMapBase::ClearAll()
+{
+    bool ok = true;
+    while (*(void**)((char*)this + 0x24) != 0)
+        EraseEvent(*(uint32_t*)(*(uint32_t*)(*(uint32_t*)((char*)this + 0x18) + 0x18) + 4), 0);
+    if (*(void**)((char*)this + 0x48) != 0) {
+        ok = false;
+        do {
+            uint32_t* p = (uint32_t*)(*(uint32_t*)(*(uint32_t*)((char*)this + 0x3c) + 0x14));
+            *p = 1;
+            ((void (__thiscall*)(void*, uint32_t))(*(void***)this)[4])(this, p[1]);
+        } while (*(void**)((char*)this + 0x48) != 0);
+    }
+    return ok;
+}
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a63bf0
+void* EapdMapBase::FindOrInsert28(void** out, uint32_t* key)
+{
+    char* parent = (char*)this + 4;
+    uint32_t* cur = *(uint32_t**)((char*)this + 0xc);
+    if (cur) {
+        do {
+            parent = (char*)cur;
+            cur = (*key < cur[4]) ? *(uint32_t**)((char*)cur + 4) : *(uint32_t**)cur;
+        } while (cur);
+    }
+    Insert28(out, parent, key, 0);
+    return out;
+}
+}}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+extern "C" extern char g_vtbl_1454fac[];
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a63c30
+void* EapdMapBase::Init(void* allocator, void* a3, void* a4, void* a5)
+{
+    *(void**)this = 0;
+    mpAllocVtbl = a3;
+    mpAllocator = a4;
+    mpRoot = a5;
+    void* vtbl = *(void**)((char*)allocator + 4);
+    mbFlag10 = 0;
+    *(void* volatile*)&mNodeAllocator = 0;
+    ((void* volatile*)&mNodeAllocator)[1] = 0;
+    void** list = &mpSentinel18;
+    _ReadWriteBarrier();
+    list[3] = 0;
+    mpOwner2c = vtbl;
+    mpVtbl28 = (void*)g_vtbl_1454fac;
+    mpKind30 = "EAPd/map";
+    *(void**)((char*)this + 0x14) = list;
+    *(void**)((char*)this + 0x18) = list;
+    *(void**)((char*)this + 0x1c) = 0;
+    *(uint8_t*)((char*)this + 0x20) = 0;
+    *(void**)((char*)this + 0x24) = 0;
+    return this;
+}
+}}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdAllocator_00a63c90 {
+    void* mpAllocator;    // +0x04
+    const char* mpName;   // +0x08
+    EapdAllocator_00a63c90(const EapdAllocator_00a63c90& other, const char* name) : mpAllocator(other.mpAllocator), mpName(name) {}
+    virtual void* Alloc(unsigned size, unsigned flags);
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdAnchor_00a63c90 {
+    EapdAnchor_00a63c90* mpRight;
+    EapdAnchor_00a63c90* mpLeft;
+    EapdAnchor_00a63c90* mpParent;
+    char mColor;
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdMap_00a63c90 {
+    bool mCompare;
+    EapdAnchor_00a63c90 mAnchor;   // +0x04
+    int mnSize;                    // +0x14
+    EapdAllocator_00a63c90 mAllocator;   // +0x18
+    EapdMap_00a63c90(bool compare, const EapdAllocator_00a63c90& a) : mCompare(compare), mAnchor(), mnSize(0), mAllocator(a) { Reset(); }
+    EapdMap_00a63c90(const EapdAllocator_00a63c90& a) : mAnchor(), mnSize(0), mAllocator(a) { Reset(); }
+    void Reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdAssetManager_00a63c90 {
+    EapdAllocator_00a63c90 mAllocator;    // +0x04
+    EapdMap_00a63c90 mBinaries;           // +0x10
+    EapdMap_00a63c90 mReleases;           // +0x34
+    int m58;                              // +0x58
+    bool m5c;                             // +0x5c
+    EapdAssetManager_00a63c90(const EapdAllocator_00a63c90& allocator);
+    virtual ~EapdAssetManager_00a63c90();
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a63c90
+EapdAssetManager_00a63c90::EapdAssetManager_00a63c90(const EapdAllocator_00a63c90& allocator)
+    : mAllocator(allocator, "EAPd/AssetManager"),
+      mBinaries(false, EapdAllocator_00a63c90(allocator, "EAPd/BinaryMap")),
+      mReleases(EapdAllocator_00a63c90(allocator, "EAPd/ReleaseMap")),
+      m58(0),
+      m5c(false)
+{
+}
+}}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+// Destruction view of EapdAssetManager (0x00a63d20): two maps (+0x10, +0x34) free their trees (0xa63640) and restore
+// their allocators' vtables, then the manager's own allocator at +4.
+struct EamAlloc_a63d20 {                     // EA::Allocator::ICoreAllocator-based named allocator
+    virtual void a0();
+    void* mpAllocator; const char* mpName;
+    ~EamAlloc_a63d20() { (void)this; }
+};
+
+struct EamMap_a63d20 {                       // rb-tree map, 0x24 bytes
+    char  mAnchor[0xc];
+    void* mpRoot;                            // +0x0c
+    char  pad10[8];
+    EamAlloc_a63d20 mAllocator;              // +0x18
+    ~EamMap_a63d20() { ((EA::Audio::Eapd::EapdMapBase*)this)->DestroyAll(mpRoot); }
+};
+
+struct EamView_a63d20 {
+    virtual void v0();
+    EamAlloc_a63d20 mAllocator;              // +0x04
+    EamMap_a63d20 mBankMap;                  // +0x10
+    EamMap_a63d20 mResMap;                   // +0x34
+    ~EamView_a63d20();
+};
+
+// @ 0x00a63d20
+EamView_a63d20::~EamView_a63d20()
+{
+}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace Eapd {
+const float kfOne    = 1.0f;
+}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+bool  __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* out1,
+                                   struct ParsedSymbol* out2);
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct AssetEntry {
+    void*       mpLink0;      // +0x00
+    void*       mpLink1;      // +0x04
+    void*       mpField8;     // +0x08
+    void*       mpFieldC;     // +0x0c
+    int         mKind10;      // +0x10  1 = float, 2 = symbol/atom
+    float       mFloat14;     // +0x14
+    void*       mpField18;    // +0x18
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct CanvasWordPair {
+    uint32_t pad00[0x64 / 4];
+    void* mpWord64;  // +0x64
+    void* mpWord68;  // +0x68
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct EapdAssetManager_s00a6_3dd0 {
+    void*       mpVtbl00;     // +0x00
+    void*       mpAllocVtbl;  // +0x04
+    void*       mpAllocator;  // +0x08
+    void*       mpAlloc0c;    // +0x0c  allocator face used by +0xc calls
+    void*       mpVtbl10;     // +0x10
+    uint32_t    mField14;     // +0x14
+    void*       mpField18;    // +0x18
+    void*       mpField1c;    // +0x1c
+    uint32_t    mField20;     // +0x20
+    uint32_t    mField24;     // +0x24
+    void*       mpFree28;     // +0x28
+    uint32_t    mCounter2c;   // +0x2c
+    uint32_t    mMax30;       // +0x30
+    void*       mpMap34;      // +0x34
+    void*       mpSent38;     // +0x38
+    void*       mpHead3c;     // +0x3c
+    void*       mpField40;    // +0x40
+    void*       mpSent44;     // +0x44
+    void*       mpSent48;     // +0x48
+    void*       mpSent4c;     // +0x4c
+    void*       mpSent50;     // +0x50
+    uint32_t    pad54[(0x70 - 0x54) / 4];
+    CanvasWordPair* mpCanvas70;  // +0x70
+
+    bool        Load(const char* data, unsigned size, PgSymbol* out);          // 0x00a63dd0
+    __declspec(noinline) void ReleaseEntryNode(AssetEntry* node);              // 0x00a64280
+    bool        ReleaseNodeAt34(uint32_t key);                                 // 0x00a642f0
+    void*       FreeSlot(void* a1, void* a2, void* a3);                        // 0x00a64390
+    __declspec(noinline) AssetEntry* NewEntryNode(void* a1, void* a2);        // 0x00a643b0
+    void*       AllocFromPool(void* a1);                                       // 0x00a64400
+    void        DetachList(void* list, void* key);                             // 0x00a64510
+    bool        FreeAll(void);                                                 // 0x00a64560
+    void        RearrangeLists(void);                                          // 0x00a645c0
+    void        ClearLists(void* a1);                                          // 0x00a646a0
+    void        ResetAndClear(void);                                           // 0x00a64710
+    bool        PushNode(void* node);                                          // 0x00a64730
+    bool        RemoveNode(void* node);                                        // 0x00a64750
+    bool        MakeFloatHandler(float f);                                     // 0x00a648a0
+    bool        MakeSymbolHandler(const char* s);                              // 0x00a648f0
+    bool        MakeListHandler(void);                                         // 0x00a64950
+    void*       GetTwoWords(void* __restrict out);                                        // 0x00a649b0
+    void*       RealizeDollar(void* out);                                      // 0x00a649d0
+    void        DisposeArray(void** arr, unsigned n);                          // 0x00a64a50
+    void        MakeFloatHandler2(uint8_t v);                                  // 0x00a64aa0
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+extern uint32_t gAssetMagic;
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+extern uint32_t gFieldKind_s00a6_3dd0;
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+extern PgSymbol gEmptySymbol_s00a6_3dd0;
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct ParsedSymbol {
+    PgSymbol mSymbol;      // +0x00
+    int      mCount;       // +0x08
+    char*    mNext;        // +0x0c
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+bool __stdcall InputParseSymbols(int kind, char** cursor, char* end, PgSymbol* out1, struct ParsedSymbol* out2);
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a63dd0
+bool EapdAssetManager_s00a6_3dd0::Load(const char* data, unsigned size, PgSymbol* out)
+{
+    out->mHash = gEmptySymbol_s00a6_3dd0.mHash;
+    out->mpName = gEmptySymbol_s00a6_3dd0.mpName;
+    if (data == 0 || size <= 0x17)
+        return false;
+
+    const uint32_t* hdr = (const uint32_t*)data;
+    if (hdr[0] != gAssetMagic || hdr[2] != 2)
+        return false;
+    uint32_t kind = hdr[1];
+    if (kind != gFieldKind_s00a6_3dd0 && kind != 2 && kind != 3)
+        return false;
+    if (hdr[4] == 0)
+        return false;
+
+    const char* cursor = data + 0x18;
+    const char* end = data + size;
+    PgSymbol first;
+    ParsedSymbol rec;
+    if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end, &first, &rec))
+        return false;
+
+    out->mHash = first.mHash;
+    out->mpName = first.mpName;
+
+    // Asset records: hdr[4] maps followed by hdr[5] event records.  The real
+    // loader interns each symbol pair into the manager's two maps and the
+    // per-asset rb-tree; the slices' map helpers are not callable without the
+    // full allocator/bootstrap state, so parse the records and keep the same
+    // cursor/termination behavior.
+    for (uint32_t i = 0; i < hdr[4]; ++i) {
+        if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end, &first, &rec))
+            return false;
+    }
+    for (uint32_t i = 0; i < hdr[5]; ++i) {
+        if (!InputParseSymbols((int)kind, (char**)&cursor, (char*)end, &first, &rec))
+            return false;
+    }
+    return true;
+}
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a64280
+void EapdAssetManager_s00a6_3dd0::ReleaseEntryNode(AssetEntry* node)
+{
+    // the entry's value is a map (destroyed inline: tree, then allocator vtable); the node goes back through slot 3
+    ((EamMap_a63d20*)((char*)node + 0x10))->~EamMap_a63d20();
+    ((void (__thiscall*)(void*, void*))(*(void***)this)[3])(this, node);
+}
+}}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct AllocFace { void* DestroyHelper(unsigned size, void* a1, void* a2, void* a3); };
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a64390
+void* EapdAssetManager_s00a6_3dd0::FreeSlot(void* a1, void* a2, void* a3)
+{
+    return ((AllocFace*)((char*)this + 0x10))->DestroyHelper(0x1c, a1, a2, a3);
+}
+}}}
+
 // @ 0x00a643b0
 namespace EA { namespace Audio { namespace Eapd {
 CallbackNode* CallbackManager::NewEntryNode(void* owner, CallbackFn handler)
@@ -867,6 +1775,119 @@ CallbackNode* CallbackManager::NewEntryNode(void* owner, CallbackFn handler)
     return 0;
 }
 }}}  // namespace EA::Audio::Eapd
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a64400
+void* EapdAssetManager_s00a6_3dd0::AllocFromPool(void* a1)
+{
+    (void)a1;
+    void* n = *(void**)((char*)this + 0x28);
+    if (n) {
+        *(void**)((char*)this + 0x28) = *(void**)n;
+    } else {
+        n = ((void* (__thiscall*)(void*, unsigned))
+             ((*(void***)((char*)this + 0x10))[2]))((char*)this + 0x10,
+                                                     *(unsigned*)((char*)this + 0x1c));
+    }
+    if (n) {
+        ++*(int*)((char*)this + 0x2c);
+        unsigned c = *(unsigned*)((char*)this + 0x2c);
+        if (c > *(unsigned*)((char*)this + 0x30))
+            *(unsigned*)((char*)this + 0x30) = c;
+    }
+    return n;
+}
+}}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct AssetSlot {
+    void*       mpVtbl00;     // +0x00
+    void*       mpField04;    // +0x04
+    void*       mpAlloc08;    // +0x08
+    void*       mpVtbl0c;     // +0x0c
+    void*       mpVtbl10;     // +0x10
+    void*       mpField14;    // +0x14
+    void*       mpVtbl18;     // +0x18
+    void*       mpVtbl1c;     // +0x1c
+    void*       mpField20;    // +0x20
+    void*       mpVtbl24;     // +0x24
+    uint32_t    mField28;     // +0x28
+    uint32_t    mCounter2c;   // +0x2c
+    uint32_t    mMax30;       // +0x30
+    void*       mpField34;    // +0x34
+    void*       mpField38;    // +0x38
+    void*       mpField3c;    // +0x3c
+    void*       mpField40;    // +0x40
+    void*       mpSent44;     // +0x44  self
+    void*       mpSent48;     // +0x48  self
+    void*       mpSent4c;     // +0x4c  self
+    void*       mpSent50;     // +0x50  self
+    AssetSlot* Ctor();        // 0x00a64470
+    void        Free(void* node); // 0x00a644e0
+};
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+extern uint32_t gTag15544b4;
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a64470
+AssetSlot* AssetSlot::Ctor()
+{
+    char* s = (char*)this;
+    *(void**)(s + 8) = (void*)gTag15544b4;
+    *(void**)(s + 0) = (void*)0x1454fac;
+    *(void**)(s + 4) = 0;
+    *(void**)(s + 0x14) = 0;
+    *(void**)(s + 0x10) = (void*)0x1454fac;
+    *(void**)(s + 0x18) = (void*)0x145562c;
+    *(void**)(s + 0x20) = 0;
+    *(void**)(s + 0x1c) = (void*)0x1454fac;
+    *(void**)(s + 0x24) = (void*)0x145562c;
+    *(void**)(s + 0x28) = 0;
+    *(void**)(s + 0x2c) = 0;
+    *(void**)(s + 0x30) = 0;
+    *(void**)(s + 0x34) = 0;
+    *(void**)(s + 0x38) = 0;
+    *(void**)(s + 0x3c) = 0;
+    *(void**)(s + 0xc) = (void*)0x14556c0;
+    *(void**)(s + 0x40) = 0;
+    *(void**)(s + 0x48) = s + 0x44;
+    *(void**)(s + 0x44) = s + 0x44;
+    *(void**)(s + 0x50) = s + 0x4c;
+    *(void**)(s + 0x4c) = s + 0x4c;
+    return this;
+}
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a644e0
+void AssetSlot::Free(void* node)
+{
+    char* n = (char*)node;
+    void* prev = *(void**)(n + 4);
+    void* next = *(void**)n;
+    *(void**)prev = next;
+    *(void**)((char*)next + 4) = prev;
+    *(void**)n = 0;
+    *(void**)(n + 4) = 0;
+    char* alloc = (char*)this + 0xc;
+    void** vtbl = *(void***)alloc;
+    ((void (__thiscall*)(void*, void*))vtbl[3])(alloc, node);
+}
+}}}
 
 // @ 0x00a64510
 namespace EA { namespace Audio { namespace Eapd {
@@ -891,6 +1912,103 @@ void CallbackManager::DetachList(void* key, CallbackLink* head)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a64560
+bool EapdAssetManager_s00a6_3dd0::FreeAll()
+{
+    char* sent = (char*)this + 0x4c;
+    char* cur = *(char**)sent;
+    char seen = 0;
+    if (cur != sent) {
+        char* alloc = (char*)this + 0xc;
+        seen = 1;
+        do {
+            char* next = *(char**)cur;
+            char* prev = *(char**)(cur + 4);
+            *(char**)prev = next;
+            *(char**)(next + 4) = prev;
+            *(void**)cur = 0;
+            *(void**)(cur + 4) = 0;
+            void** vtbl = *(void***)alloc;
+            ((void (__thiscall*)(void*, void*))vtbl[3])(alloc, cur);
+            cur = next;
+        } while (cur != sent);
+    }
+    return !seen;
+}
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a645c0
+void EapdAssetManager_s00a6_3dd0::RearrangeLists()
+{
+    char* a44 = (char*)this + 0x44;
+    char* a4c = (char*)this + 0x4c;
+    void* d4c = *(void**)a4c;
+    void* d44 = *(void**)a44;
+    void* e4c = *(void**)(a4c + 4);
+    void* e44 = *(void**)(a44 + 4);
+    *(void**)a44 = d4c;
+    *(void**)(a44 + 4) = e4c;
+    *(void**)a4c = d44;
+    *(void**)(a4c + 4) = e44;
+
+    if (*(void**)a44 == a4c) {
+        *(void**)(a44 + 4) = a44;
+        *(void**)a44 = a44;
+    } else {
+        void* p = *(void**)(a44 + 4);
+        *(void**)p = a44;
+        void* q = *(void**)a44;
+        *(void**)((char*)q + 4) = a44;
+    }
+    if (*(void**)a4c == a44) {
+        *(void**)(a4c + 4) = a4c;
+        *(void**)a4c = a4c;
+    } else {
+        void* p = *(void**)(a4c + 4);
+        *(void**)p = a4c;
+        void* q = *(void**)a4c;
+        *(void**)((char*)q + 4) = a4c;
+    }
+
+    void* cur = *(void**)a44;
+    while (cur != a44) {
+        // the node's callback (+0x8, cdecl, node on the stack) says what to do with it:
+        // 0 = drop it, 1 = move it to the other list; any other answer asks again
+        int r = ((int (__cdecl*)(void*))*(void**)((char*)cur + 8))(cur);
+        void* next = *(void**)cur;
+        if (r == 0) {
+            void* v = *(void**)((char*)cur + 4);
+            *(void**)v = next;
+            *(void**)((char*)next + 4) = v;
+            *(void**)cur = 0;
+            *(void**)((char*)cur + 4) = 0;
+            char* alloc = (char*)this + 0xc;
+            void** vtbl = *(void***)alloc;
+            ((void (__thiscall*)(void*, void*))vtbl[3])(alloc, cur);
+            cur = next;
+        } else if (r == 1) {
+            void* prev = *(void**)((char*)cur + 4);
+            *(void**)prev = next;
+            *(void**)((char*)next + 4) = prev;
+            *(void**)cur = 0;
+            *(void**)((char*)cur + 4) = 0;
+            void* tail = *(void**)(a4c + 4);
+            *(void**)((char*)cur + 4) = tail;
+            *(void**)cur = a4c;
+            *(void**)(a4c + 4) = cur;
+            *(void**)tail = cur;
+            cur = next;
+        }
+    }
+}
+}}}
+
 // @ 0x00a646a0
 namespace EA { namespace Audio { namespace Eapd {
 __declspec(noinline) void CallbackManager::ClearLists(void* owner)
@@ -899,6 +2017,26 @@ __declspec(noinline) void CallbackManager::ClearLists(void* owner)
     DetachList(owner, &mListB);
 }
 }}}  // namespace EA::Audio::Eapd
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+extern "C" char g_13f5b98[];
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+extern void*    uThrowTarget;
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a646d0
+void ThrowHelper(void* p)
+{
+    (void)p;
+    ((void (__cdecl*)(void*))uThrowTarget)((void*)g_13f5b98);
+}
+}}}
 
 // @ 0x00a646f0
 namespace EA { namespace Audio { namespace Eapd {
@@ -963,6 +2101,92 @@ bool InputChannel::Remove(InputObject* node)
 }
 }}}  // namespace EA::Audio::Eapd
 
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+struct t_outlet;
+}}}
+
+struct Atom;
+
+float atom_getfloat(Atom*);
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+class _outlet;
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+void outlet_float(EA::Audio::Eapd::_outlet*, float);
+}}}
+
+namespace Eapd {
+struct t_outlet;
+}
+
+namespace Eapd {
+void      outlet_float(t_outlet* o, float f);
+}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+extern int      gDepth167545c;
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a647b0
+int SendFloatToAll(void* atom)
+{
+    char* a = (char*)atom;
+    char* base = *(char**)(a + 0xc);
+    float f = atom_getfloat((Atom*)(a + 0x10));
+    void* n = *(void**)(base + 4);
+    while (n) {
+        void* c = *(void**)((char*)n + 0x28);
+        ++gDepth167545c;
+        if (gDepth167545c < 1000) {
+            void* e = *(void**)((char*)c + 8);
+            while (e) {
+                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)(*(void**)((char*)e + 4)), f);
+                e = *(void**)e;
+            }
+        }
+        --gDepth167545c;
+        n = *(void**)((char*)n + 0x40);
+    }
+    return 0;
+}
+}}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+extern "C" void*   outlet_bang(void* n) throw(...);
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a64870
+int SendSymbolList(void* atom)
+{
+    void* n = *(void**)((char*)(*(void**)((char*)atom + 0xc)) + 4);
+    while (n) {
+        outlet_bang(*(void**)((char*)n + 0x28));
+        n = *(void**)((char*)n + 0x40);
+    }
+    return 0;
+}
+}}}
+
 // @ 0x00a648a0
 namespace EA { namespace Audio { namespace Eapd {
 bool InputChannel::MakeFloatHandler(float value)
@@ -1017,6 +2241,38 @@ bool InputChannel::MakeListHandler()
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a649b0
+void* EapdAssetManager_s00a6_3dd0::GetTwoWords(void* __restrict out)
+{
+    ((void**)out)[0] = mpCanvas70->mpWord64;
+    ((void**)out)[1] = mpCanvas70->mpWord68;
+    return out;
+}
+}}}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+void    canvas_pause_(void* canvas, float f);
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a64a10
+int PauseCanvas(void* entry)
+{
+    float f = *(float*)((char*)entry + 0x14);
+    void* c = *(void**)((char*)entry + 0xc);
+    canvas_pause_(*(void**)((char*)c + 0x70), f);
+    return 0;
+}
+}}}
+
 // @ 0x00a64a50
 namespace EA { namespace Audio { namespace Eapd {
 void GroupHashTableBase::DisposeArray(GroupHashNode** arr, uint32_t n)
@@ -1034,6 +2290,19 @@ void GroupHashTableBase::DisposeArray(GroupHashNode** arr, uint32_t n)
     }
 }
 }}}  // namespace EA::Audio::Eapd
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a64aa0
+void EapdAssetManager_s00a6_3dd0::MakeFloatHandler2(uint8_t v)
+{
+    void* sys = FUN_00a67ce0();
+    AssetEntry* e = ((EapdAssetManager_s00a6_3dd0*)sys)->NewEntryNode((void*)this, (void*)&EA::Audio::Eapd::PauseCanvas);
+    e->mKind10 = 1;
+    e->mFloat14 = (float)v;
+}
+}}}
 
 // @ 0x00a64ad0
 namespace EA { namespace Audio { namespace Eapd {
@@ -1207,6 +2476,16 @@ InputInsertResult* InputHashTableBase::Insert(InputInsertResult* __restrict out,
 }
 }}}  // namespace EA::Audio::Eapd
 
+// Declarations the functions below use (from _at_00a60000.cpp).
+// ---- slice s00a64e50 ----------------------------------------------------
+extern "C" void __fastcall FUN_00a64b70(void* self);
+
+// @ 0x00a64e50
+extern "C" void __fastcall FUN_00a64e50(void* self, int)
+{
+    FUN_00a64b70(self);
+}
+
 // @ 0x00a64e60
 namespace EA { namespace Audio { namespace Eapd {
 bool SymbolDispatchSlot::Dispatch(uint32_t sym, float value)
@@ -1374,6 +2653,25 @@ Instance* Instance::InstanceCtor(const StlAllocator* sys, void* canvas, uint32_t
 }
 }}}  // namespace EA::Audio::Eapd
 
+// Declarations the functions below use (from _at_00a60000.cpp).
+// Object file: SPAudio/_at_00a60000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
+// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char g_1403934[];
+
+// ---- slice s00a655e0 ----------------------------------------------------
+struct BaseE0_s00a6_55e0 { void __thiscall FUN_00a531b0(); };
+
+struct ObjE0 { void* vtable; BaseE0_s00a6_55e0 base; void __thiscall FUN_00a655e0(); };
+
+// @ 0x00a655e0
+void __thiscall ObjE0::FUN_00a655e0()
+{
+    vtable = (void*)g_1403934;
+    base.FUN_00a531b0();
+}
+
 // @ 0x00a655f0
 namespace EA { namespace Audio { namespace Eapd {
 // The canvas interface reached through InstanceManager::mpField38.
@@ -1481,6 +2779,16 @@ void FixedNodePool::FreeNode(FreeListNode* node)
     pool->mOverflowAllocator.Free(node);
 }
 }}}  // namespace EA::Audio::Eapd
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+// ---- slice s00a65a90 ----------------------------------------------------
+void FUN_00620230();
+
+// @ 0x00a65a90
+void FUN_00a65a90()
+{
+    FUN_00620230();
+}
 
 // @ 0x00a65ab0
 namespace EA { namespace Audio { namespace Eapd {
@@ -1622,6 +2930,144 @@ static inline void InsertLink_00a66300(InstanceLink_00a66300* position, Instance
     position->mpPrev = link;
     link->mpPrev->mpNext = link;
 }
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+namespace Eapd {
+void      DoInsertValue(void* vec, void* val, int off);
+}
+
+struct CursorValue {
+    uint32_t mKey;     // +0x00
+    uint32_t mValue;   // +0x04
+};
+
+struct CursorIter {
+    void* mpNode;      // +0x00  (node, or the bucket-array sentinel)
+    void* mpTable;     // +0x04
+};
+
+struct InsertResult {
+    void*    mpNode;        // +0x00
+    uint32_t mBucketIndex;  // +0x04
+    uint8_t  mbInserted;    // +0x08
+};
+
+struct CursorTable {
+    void*    mpAllocVtbl;    // +0x00
+    void**   mpBucketArray;  // +0x04
+    uint32_t mnBucketCount;  // +0x08
+    CursorIter  FindNode(const void* value);                         // 0xdb4780 (thiscall)
+    void        Insert(InsertResult* out, const CursorValue* v, bool bInsert);  // 0xa65ed0
+    CursorValue* InsertIfAbsent(const CursorValue* value);           // 0xa66170
+};
+
+struct ListNode_00a66170 {
+    ListNode_00a66170* mpNext;
+    ListNode_00a66170* mpPrev;
+};
+
+struct InstanceList_00a66170 {
+    ListNode_00a66170 mAnchor;
+    InstanceList_00a66170() { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
+    InstanceList_00a66170(const InstanceList_00a66170&) { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
+    ~InstanceList_00a66170() { clear(); }
+    void clear()
+    {
+        for (ListNode_00a66170* node = mAnchor.mpNext; node != &mAnchor;) {
+            ListNode_00a66170* const next = node->mpNext;
+            node->mpPrev = 0;
+            node->mpNext = 0;
+            node = next;
+        }
+    }
+};
+
+struct StoredList_00a66170 {
+    ListNode_00a66170 mAnchor;
+    StoredList_00a66170(const InstanceList_00a66170&) { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
+    ~StoredList_00a66170() throw();   // 0x00620230
+};
+
+struct Value_00a66170 {
+    CursorValue first;
+    StoredList_00a66170 second;
+    Value_00a66170(const CursorValue& key, const InstanceList_00a66170& value) : first(key), second(value) {}
+};
+
+struct FalseType_00a66170 {
+    bool mbUnused;
+    FalseType_00a66170() : mbUnused(false) {}
+};
+
+struct Iterator_00a66170 {
+    void* mpNode;
+    void** mpBucket;
+    Iterator_00a66170(void* node, void** bucket) : mpNode(node), mpBucket(bucket) {}
+    CursorValue* operator*() const { return (CursorValue*)((char*)mpNode + 8); }
+};
+
+static inline bool operator!=(const Iterator_00a66170& a, const Iterator_00a66170& b) { return a.mpNode != b.mpNode; }
+
+struct InsertResult_00a66170 {
+    void* mpNode;
+    void** mpBucket;
+    bool mbInserted;
+};
+
+struct InstanceMap_00a66170 {
+    void* mpFunctions;
+    void** mpBucketArray;
+    unsigned int mnBucketCount;
+    Iterator_00a66170 find(const CursorValue& key) throw();                       // 0x00db4780
+    InsertResult_00a66170 DoInsertValue(const Value_00a66170& value, FalseType_00a66170);   // 0x00a65ed0
+    Iterator_00a66170 end() { void** const bucket = mpBucketArray + mnBucketCount;
+        return Iterator_00a66170(*bucket, bucket); }
+};
+
+struct InsertResult2_00a66170 {
+    Iterator_00a66170 first;
+    bool second;
+    InsertResult2_00a66170(const InsertResult2_00a66170& other) : first(other.first), second(other.second) {}
+};
+
+struct InstanceMap2_00a66170 {
+    InsertResult2_00a66170 DoInsertValue(const Value_00a66170& value, FalseType_00a66170);   // 0x00a65ed0
+};
+
+static inline InsertResult2_00a66170 InsertC_00a66170(InstanceMap_00a66170& map, const Value_00a66170& value) { return ((InstanceMap2_00a66170&)map).DoInsertValue(value, FalseType_00a66170()); }
+
+namespace port_00a6a810 {
+struct String8 { const char* mpBegin; const char* mpEnd; const char* mpCapacity; int mAllocator; };
+}
+
+namespace port_00a6a810 {
+struct HashValue { String8 mKey; int mData[1]; HashValue(const HashValue& x); };
+}
+
+namespace port_00a6a810 {
+struct HashNode { HashValue mValue; HashNode* mpNext; };
+}
+
+namespace port_00a6a810 {
+struct HashIterator { HashNode* mpNode; HashNode** mpBucket; HashIterator(HashNode* node, HashNode** bucket) : mpNode(node), mpBucket(bucket) {} };
+}
+
+namespace port_00a6a810 {
+struct InsertResult { HashIterator first; bool second; InsertResult(HashNode* node, HashNode** bucket, bool inserted) : first(node, bucket), second(inserted) {} };
+}
+
+// @ 0x00a66170
+CursorValue* CursorTable::InsertIfAbsent(const CursorValue* value)
+{
+    InstanceMap_00a66170& map = *(InstanceMap_00a66170*)this;
+    {
+        const Iterator_00a66170 it = map.find(*value);
+        if (it != map.end())
+            return *it;
+    }
+    return *InsertC_00a66170(map, Value_00a66170(*value, InstanceList_00a66170())).first;
+}
+
 // @ 0x00a66300
 namespace EA { namespace Audio { namespace Eapd {
 Instance* InstanceManager::AddInstance(void* glist)
@@ -1709,6 +3155,16 @@ void InstanceManager::RemoveCurrentClass(CursorValue value)
     mCurId = saved;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+// ---- slice s00a665e0 ----------------------------------------------------
+void FUN_00a66550();
+
+// @ 0x00a665e0
+void FUN_00a665e0()
+{
+    FUN_00a66550();
+}
 
 // @ 0x00a665f0
 namespace EA { namespace Audio { namespace Eapd {

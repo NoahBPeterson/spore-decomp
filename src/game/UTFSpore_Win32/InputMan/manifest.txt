@@ -24,3 +24,12 @@
 ../src/game/UTFSpore_Win32/InputMan.cpp  ??0InputMan@Input@EA@@QAE@XZ  008d32f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/InputMan.cpp  ?ApplyThresholds@@YA_NMMMPAMPAGI@Z  008d1cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/InputMan.cpp  ?IsKeyDown@Keyboard@Input@EA@@QAE_NII@Z  008d3450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?EnumDeviceCallback@@YG_NPAX0@Z  008d1da0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?Shutdown@InputMan@Input@EA@@QAE_NXZ  008d20c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?SetConfig@InputMan@Input@EA@@QAEXHM@Z  008d2110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?GetDeviceByType@InputMan@Input@EA@@QAEPAXHI@Z  008d2250  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?SetDeviceChangeCallback@InputMan@Input@EA@@QAEPAXPAXH0@Z  008d2290  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?FireDeviceChangeCallback@InputMan@Input@EA@@QAEXHH@Z  008d22b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?SetPollCompletionCallback@InputMan@Input@EA@@QAEPAXPAXH0@Z  008d22d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?SetEventCallback@InputMan@Input@EA@@QAEPAXIPAX0@Z  008d22f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?FireEventCallback@InputMan@Input@EA@@QAEXPAX@Z  008d2310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

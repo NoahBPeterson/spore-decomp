@@ -2,6 +2,13 @@
 ../src/game/Spui/SPUIMainWin.cpp  ?sGlobalPauseKeyHandler@@YG_NPAXPAUUIKeyMessage@@@Z  0080a320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?GetFlags@SPUIMainWin@@QAEIXZ  00812c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?MapFlags@@YAIE@Z  00812c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  _DispatchMouseMsg  00812d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?Teardown@MainWin@@QAEXH@Z  00812d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?GetScaledMouse@@YGXPAM0@Z  00812f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?ScreenToClient@@YGXMM@Z  00812ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?ScaleXY@@YGXMMPAM0@Z  00813040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?GetScaledElapsed@MainWinTimer@@QAEMXZ  00813070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?Get@AutoRefPair@@QAE_KXZ  008130a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?OnMouse@SPUIMainWin@@QAEX_N@Z  008130c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?sInitDropShadowQuality@@YAXXZ  00813120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?UpdateMouseScale@SPUIMainWin@@QAEXXZ  008131b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -22,6 +29,7 @@
 ../src/game/Spui/SPUIMainWin.cpp  ?RouteKey@SPUIMainWin@@QAE_NHHH@Z  00813370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?Dtor@SPUIMainWin@@QAEXXZ  00813ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?LowerBoundUShort@@YAPAGPAG00@Z  00813c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?FUN_00813c60@@YA_NPAG@Z  00813c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?AddElem@SPUIMainWin@@QAEXPAUWindowListener@@@Z  00815370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?ShutdownStringFactories@SPUIMainWin@@QAE_NXZ  008138e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?KeyRouted@MainWin_s81@@QAE_NMMHH@Z  008133f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

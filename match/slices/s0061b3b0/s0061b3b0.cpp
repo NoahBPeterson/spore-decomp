@@ -192,32 +192,6 @@ void* AllocateAndFill70(unsigned int n, const void* a, const void* b) {
   return result;
 }
 
-// @ 0x0061c070  eastl::vector<T, fixed_vector_allocator>::operator=
-void* VectorAssign(void* self, void* x) {
-  if (x == self) return self;
-  char** s = (char**)self;
-  char** o = (char**)x;
-  unsigned int n = (unsigned int)(o[1] - o[0]) >> 3;
-  if ((unsigned int)(s[2] - s[0]) >> 3 < n) {
-    char* p = (char*)ByteVectorAllocate(n, o[0], (unsigned int)(o[1] - o[0]));
-    if (s[0] && *((int*)s[0] - 1) != 0) EASTL_allocator_deallocate(s[0]);
-    s[0] = p;
-    s[2] = p + n * 8;
-    s[1] = p + n * 8;
-    return self;
-  }
-  unsigned int have = (unsigned int)(s[1] - s[0]) >> 3;
-  if (have < n) {
-    VectorCopyBytes(s[0], o[0], have * 8);
-    char* src = o[0] + ((char*)s[1] - (char*)s[0]);
-    VectorCopyBytes(s[1], src, (unsigned int)(o[1] - src));
-    s[1] = s[0] + n * 8;
-    return self;
-  }
-  VectorCopyBytes(s[0], o[0], (unsigned int)(o[1] - o[0]));
-  s[1] = s[0] + n * 8;
-  return self;
-}
 
 // =============================================================================================
 // Message / HTTP plumbing.
@@ -677,3 +651,51 @@ bool cPropertyListWriter::WritePropertyListAndPNG() {
 
 }  // namespace Pollen
 }  // namespace SP
+
+// ---------------------------------------------------------------------------
+// eastl::vector<T>::operator= for an 8-byte element: the same template as 0x005bc9b0, whose element is a pointer.
+namespace eastl_0061c070 {
+void Free(void* p);  // 0x00f47380
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
+struct Item {  // 8 bytes, copied with memcpy
+  unsigned int mWords[2];
+};
+template <typename T>
+class sp_vector {
+ public:
+  T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator[2];
+  sp_vector& operator=(const sp_vector& x);
+  T* DoRealloc(unsigned n, T* first, T* last);  // 0x005968b0
+  void DoFree(T* p, unsigned)
+  {
+    if (p && ((int*)p)[-1] != 0) Free(p);
+  }
+  static T* CopyTrivial(T* first, T* last, T* dest)
+  {
+    return (T*)memcpy(dest, first, (unsigned)((char*)last - (char*)first)) + (last - first);
+  }
+};
+
+// @ 0x0061c070
+template <typename T> sp_vector<T>& sp_vector<T>::operator=(const sp_vector<T>& x)
+{
+  if (&x != this) {
+    const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+      T* const pNewData = DoRealloc(n, x.mpBegin, x.mpEnd);
+      DoFree(mpBegin, (unsigned)(mpCapacity - mpBegin));
+      mpBegin = pNewData;
+      mpCapacity = mpBegin + n;
+    } else if (n > (unsigned)(mpEnd - mpBegin)) {
+      CopyTrivial(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+      CopyTrivial(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+    } else {
+      CopyTrivial(x.mpBegin, x.mpEnd, mpBegin);
+    }
+    mpEnd = mpBegin + n;
+  }
+  return *this;
+}
+
+template sp_vector<Item>& sp_vector<Item>::operator=(const sp_vector<Item>&);
+}  // namespace eastl_0061c070

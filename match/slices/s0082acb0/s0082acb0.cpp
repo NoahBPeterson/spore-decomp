@@ -553,14 +553,33 @@ static int CmpW(const unsigned short* a, const unsigned short* b) {
   while (*a == *b) { if (!*a) return 0; ++a; ++b; }
   return *a < *b ? -1 : 1;
 }
-// @ 0x0082AFE0
-int __stdcall LookupCode(const unsigned short* key) {
-  int lo = 0, hi = 0x16;
-  while (lo < hi) {
-    int mid = (lo + hi) / 2;
-    const unsigned short* name = *(const unsigned short**)(g_strTable + mid * 8);
-    if (CmpW(key, name) == 0) return *(const unsigned short*)(g_strTable + mid * 8 + 4);
-    if (CmpW(key, name) < 0) hi = mid; else lo = mid + 1;
-  }
-  return 0;
+
+// ---------------------------------------------------------------------------
+// 0x0082afe0: the same code as 0x0082afe0, for the type used here.
+// ---------------------------------------------------------------------------
+extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
+namespace port_0082afe0 {
+struct TypeNameEntry {
+    const wchar_t* name;
+    unsigned short value;
+};
+extern TypeNameEntry gTypeNameTable[];   // 0x0141a1c0
+
+// @ 0x0082afe0
+unsigned short __stdcall LookupTypeName(const wchar_t* key)
+{
+    int lo = 0;
+    int hi = 0x16;
+    do {
+        const int mid = (hi + lo) / 2;
+        const int c = wcscmp(key, gTypeNameTable[mid].name);
+        if (c == 0)
+            return gTypeNameTable[mid].value;
+        if (c < 0)
+            hi = mid;
+        else
+            lo = mid + 1;
+    } while (lo < hi);
+    return 0;
 }
+}  // namespace port_0082afe0

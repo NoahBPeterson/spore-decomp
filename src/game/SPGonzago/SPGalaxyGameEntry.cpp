@@ -3575,6 +3575,7 @@ struct cDownloadDialog {
     cSPUILayout_s00df_5670* Layout() { return (cSPUILayout_s00df_5670*)((char*)this + 0x54); }
     cSPUILayout_s00df_5670* LayoutB() { return (cSPUILayout_s00df_5670*)((char*)this + 0x0c); }
 
+    float  FUN_00df54f0(float f);       // 0x00df54f0
     void   FUN_00df5610(float t);       // 0x00df5610 (ret 4)
     void   FUN_00df5670(char b);        // 0x00df5670 (ret 4)
     void   FUN_00df57d0(int b);         // 0x00df57d0 (ret 4)
@@ -8689,17 +8690,30 @@ struct CamCtl {
     float f40, f44, f48, f4c;
     float f50, f54, f58, f5c, f60, f64, f68;
     void init(void* pOwner, const Vector3* v);
-    void Integrate(float dt);
+    // Renamed with a _gge suffix: _at_00dd0000.cpp still defines these members on main,
+    // so a second external definition under the old name here would break the link (LNK2005).
+    void Integrate_gge(float dt);
     void Update(int dt, int unused);
-    char Set2(int a, float v1, float v2, int unused);
-    char Reset2(int a, int b, int c, int d);
-    char Zoom(int n, int b, int c, int d);
-    char Key(uint32_t key, int unused);
+    char Set2_gge(int a, float v1, float v2, int unused);
+    char Reset2_gge(int a, int b, int c, int d);
+    char Zoom_gge(int n, int b, int c, int d);
+    char Key_gge(uint32_t key, int unused);
 };
 struct CamCtlObserver {   // the object behind camctl.listener (0x16a10c8)
     virtual void  vt0();
     virtual void vt1(void* arg);
 };
+struct Vec3_s00dd_dd20 { float x, y, z; };
+extern float gViewTargetX, gViewTargetY;                              // 0x016a10c0 / 0x016a10bc
+extern float gViewAlpha, gViewBeta;                                   // 0x015a30a4 / 0x015a30ac
+extern float g_camera_roll;                                           // 0x015a30a0
+extern float g_16a10dc, g_147da80;                                    // 0x016a10dc / 0x0147da80
+extern float g_15a3000, g_15a3004, g_15a3008, g_15a3014, g_15a3018, g_15a301c;
+extern float g_16a10d8;                                               // 0x016a10d8
+extern "C" float g_neg0p1_13eb964;                                    // 0x013eb964 = -0.1f
+extern "C" float g_147dab8, g_13f08c0, g_14000fc;                     // float constants
+extern "C" const float g_13eb8a0;                                     // 0x013eb8a0
+extern CamCtl g_camctl;                                               // 0x015a3048
 // ---- items of slice s00dddd20 end
 
 // @ 0x00677e80
@@ -8874,36 +8888,74 @@ char __fastcall FUN_00dddca0(cGUIHandler* self)
     return 1;
 }
 
-// @ 0x00dddd20
-char VecUpdate(void* self, void* prop)
-{
-    void* out = 0;
-    if (!((Obj2*)prop)->getProp(*(uint32_t*)((char*)self + 4), 0, &out)) {
-        return 0;
-    }
-    PropVal* pv = (PropVal*)out;
-    Vector3 v;
-    uint16_t t = pv->type12;
-    if (t == 0x31 || t == 0x10) {
-        if ((pv->flags10 & 0x30) != 0) {
-            v.x = *(float*)pv;
-            v.y = *(float*)((char*)pv + 4);
-            v.z = *(float*)((char*)pv + 8);
-        } else {
-            return 0;
+// Declarations the functions below use (from s00dddd20.cpp).
+namespace port_00dddd20 {
+struct Vector3_s00dd_dd20 {
+    float x, y, z;
+    Vector3_s00dd_dd20() {}
+    Vector3_s00dd_dd20(const Vector3_s00dd_dd20& v) : x(v.x), y(v.y), z(v.z) {}
+};
+}
+
+namespace port_00dddd20 {
+struct Property {
+    const void*    mpData;            // +0x00
+    int            m04[3];
+    unsigned short mnFlags;           // +0x10
+    unsigned short mnType;            // +0x12
+    const Vector3_s00dd_dd20* Convert() const;   // 0x006bb5e0
+    const Vector3_s00dd_dd20* GetVector3() const
+    {
+        if (mnType == 0x31 || mnType == 0x10) {
+            if (mnFlags & 0x30)
+                return (const Vector3_s00dd_dd20*)mpData;
+            return mnType ? (const Vector3_s00dd_dd20*)this : 0;
         }
-    } else {
-        DefaultVector3();
+        return Convert();
     }
-    if (*(float*)((char*)self + 0xc) != v.x ||
-        *(float*)((char*)self + 0x10) != v.y ||
-        *(float*)((char*)self + 0x14) != v.z) {
-        *(float*)((char*)self + 0xc) = v.x;
-        *(float*)((char*)self + 0x10) = v.y;
-        *(float*)((char*)self + 0x14) = v.z;
-        return 1;
+};
+}
+
+namespace port_00dddd20 {
+struct PropertyList {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual bool GetProperty(unsigned id, Property*& property);   // +0x24
+};
+}
+
+namespace port_00dddd20 {
+struct Vector3Binding {
+    int      m00;
+    unsigned mnPropertyId;            // +0x04
+    int      m08;
+    Vector3_s00dd_dd20  mValue;                  // +0x0c
+    bool Refresh(PropertyList* list);
+};
+}
+
+namespace port_00dddd20 {
+// Reads the property again; returns true if its value changed.
+// @ 0x00dddd20
+bool Vector3Binding::Refresh(PropertyList* list)
+{
+    Property* property;
+    if (list->GetProperty(mnPropertyId, property)) {
+        const Vector3_s00dd_dd20 value = *property->GetVector3();
+        if (mValue.x != value.x || mValue.y != value.y || mValue.z != value.z) {
+            mValue = value;
+            return true;
+        }
     }
-    return 0;
+    return false;
+}
 }
 
 // @ 0x00ddddf0
@@ -9096,6 +9148,66 @@ void CamCtl::Update(int dt, int unused)
     self->f10 = (self->f0c - self->f14) * (1.0f - q) + self->f14;
 }
 
+// @ 0x00dde400
+char CamCtl::Key_gge(uint32_t key, int unused) {
+    (void)unused;
+    if (key == 0xbb || key == 0x6b)
+        g_camera_roll = f18 * g_147dab8;
+    if (key == 0xbd || key == 0x6d)
+        g_camera_roll = f18 * g_13f08c0;
+    if (key == 0x25 || key == 0xbc || key == 0x64)
+        gViewAlpha = (f1c * g_16a10dc) * g_13f1cac;
+    if (key == 0x27 || key == 0xbe || key == 0x66)
+        gViewAlpha = (f1c * g_16a10dc) * g_14000fc;
+    return 0;
+}
+
+// Renamed with a _gge suffix: _at_00dd0000.cpp still defines CamCtl_ResetPitch on main, so a
+// second external definition under the old name here would break the link (LNK2005).
+// @ 0x00dde4b0
+char __stdcall CamCtl_ResetPitch_gge(int, int) {
+    gViewAlpha = 0.0f;
+    return 0;
+}
+
+// @ 0x00dde4c0
+char CamCtl::Set2_gge(int a, float v1, float v2, int unused) {
+    (void)a; (void)unused;
+    f20 = v1;
+    f24 = v2;
+    gViewTargetX = v1;
+    gViewTargetY = v2;
+    *(uint8_t*)((char*)this + 0x40) = 1;
+    return 1;
+}
+
+// @ 0x00dde4f0
+char CamCtl::Reset2_gge(int a, int b, int c, int d) {
+    (void)a; (void)b; (void)c; (void)d;
+    *(uint8_t*)((char*)this + 0x40) = 0;
+    gViewAlpha = 0.0f;
+    gViewBeta = 0.0f;
+    return 1;
+}
+
+// Renamed with a _gge suffix: _at_00dd0000.cpp still defines CamCtl_SetGlobals on main.
+// @ 0x00dde510
+char __stdcall CamCtl_SetGlobals_gge(float v1, float v2, int) {
+    gViewTargetX = v1;
+    gViewTargetY = v2;
+    return 0;
+}
+
+// @ 0x00dde540
+char CamCtl::Zoom_gge(int n, int b, int c, int d) {
+    (void)b; (void)c; (void)d;
+    float t = (float)n * f14;
+    t = t * g_13eb8a0;
+    t = t * f18;
+    g_camera_roll = -t;
+    return 0;
+}
+
 // @ 0x00dde570
 void CamCtl_ResetGlobals()
 {
@@ -9115,6 +9227,87 @@ void __stdcall CamCtl_Release(void* arg)
 void __stdcall CamCtl_SetFlag(uint8_t v)
 {
     gCamCtlFlag = v;
+}
+
+// @ 0x00dde5d0
+void CamCtl::Integrate_gge(float dt) {
+    float a = (f40 - f4c) * g_15a3004;
+    f58 = (float)((double)a * (double)dt + pow((double)g_15a3000, (double)dt) * (double)f58);
+    f4c = f4c + f58 * dt;
+    if (f38 > f4c)
+        f4c = f38;
+    if (f4c > f3c)
+        f4c = f3c;
+
+    float old5c = f5c;
+    double p;
+    if (g_neg0p1_13eb964 > old5c * f60)
+        p = pow((double)g_15a3008, (double)dt) * (double)g_15a3018;
+    else {
+        p = pow((double)g_15a3008, (double)dt);
+        if (mFlag20)
+            p = p * (double)g_15a301c;
+    }
+    volatile float v1 = old5c * dt;
+    volatile float v2 = (float)p * f60;
+    f60 = v1 + v2;
+
+    float new44 = f44 + f60 * dt;
+    f44 = new44;
+
+    float lim = 0.0f;
+    if (f48 >= 0.0f && f24 > f48 && f64 >= 0.0f && f28 > f64)
+        lim = f28;
+    else if (f48 <= 0.0f && f48 > -f24 && f64 > -f28 && f64 <= 0.0f)
+        lim = -f28;
+
+    f68 = (float)(pow((double)g_15a3014, (double)dt) * (double)f68
+                  + ((double)f64 + (double)lim) * (double)dt);
+    f48 = f48 + f68 * dt;
+    if (f48 > f34) {
+        f48 = f34;
+        if (f68 > 0.0f)
+            f68 = 0.0f;
+    }
+    if (f30 > f48) {
+        f48 = f30;
+        if (0.0f > f68)
+            f68 = 0.0f;
+    }
+
+    if (new44 > g_16a10d8)
+        f44 = new44 - g_16a10d8;
+    if (0.0f > f44)
+        f44 = f44 + g_16a10d8;
+}
+
+// Renamed with a _gge suffix: _at_00dd0000.cpp still defines Ease on main.
+// @ 0x00dde7f0
+double Ease_gge(float x, float p) {
+    x *= 2.0f;
+    if (x < 1.0f) {
+        double a = sqrt(1.0 / p) * x;
+        return a * a * p * 0.5f;
+    }
+    double a = (2.0f - x) * sqrt(1.0 / p);
+    return 1.0 - a * a * p * 0.5f;
+}
+
+// Renamed with a _gge suffix: _at_00dd0000.cpp still defines CamCtl_Tick on main.
+// @ 0x00dde860
+void __stdcall CamCtl_Tick_gge(int ms, int unused) {
+    (void)unused;
+    float f = (float)(unsigned int)ms * 0.001f;
+    g_camctl.Integrate_gge(f);
+    Vec3_s00dd_dd20* cur = (Vec3_s00dd_dd20*)&g_camctl;
+    Vec3_s00dd_dd20* tgt = (Vec3_s00dd_dd20*)&g_camctl.f0c;
+    Vec3_s00dd_dd20 d;
+    d.x = (tgt->x - cur->x) * g_147da80;
+    d.y = (tgt->y - cur->y) * g_147da80;
+    d.z = (tgt->z - cur->z) * g_147da80;
+    cur->x += d.x;
+    cur->y += d.y;
+    cur->z += d.z;
 }
 
 // @ 0x00dde900
@@ -16595,6 +16788,75 @@ void cDownloadDialog::FUN_00df5aa0(char b)
     FUN_00df57d0(0);
 }
 
+// declarations used by the moved cDownloadDialog methods (from _at_00df0000.cpp)
+float __cdecl SPUIHelpers_GetElapsedSeconds();                       // 0x00805080
+void  __cdecl FUN_00808230(void* p, float* f);                       // 0x00808230 (ret 8)
+extern const float DAT_013fa9c8;   // 0x013fa9c8
+extern const float DAT_013eb960;   // 0x013eb960
+extern char vtbl_Editor_cEditorResource[];// 0x013eb938
+struct cInstallerObj_s00df_5670 { void FUN_00e20860(); };            // 0x00e20860
+void __cdecl EA_UTFWin_MultiHeapObject_free(void* p);                // 0x00951330
+
+// @ 0x00df5ac0
+bool cDownloadDialog::FUN_00df5ac0(int b)
+{
+    if (*(char*)((char*)this + 0x18) != 0) {
+        float el = SPUIHelpers_GetElapsedSeconds();
+        if ((el - m_timerBase) > m_timerPeriod) {
+            if (*(char*)((char*)this + 0x19) == 0) {
+                *(char*)((char*)this + 0x19) = 1;
+                m_timerBase = SPUIHelpers_GetElapsedSeconds();
+                m_timerPeriod = 0.0f;
+                m_p28 = 0.0f;
+                IWinNode* lc = *(IWinNode**)((char*)this + 0x0c);
+                float* arg = (float*)((char*)this + 0x1c);
+                void* r = lc->vf0(0x43322c0, 1, arg);
+                FUN_00808230(r, arg);
+                return true;
+            }
+            FUN_00df57d0(1);
+            return true;
+        }
+    }
+    if (*(char*)((char*)this + 0x19) != 0)
+        return true;
+    if (*(char*)((char*)this + 0x2c) != 0)
+        return true;
+    {
+        float el = SPUIHelpers_GetElapsedSeconds();
+        m_p28 = (el - m_timerBase) * DAT_013fa9c8;
+        IWinNode* lc = *(IWinNode**)((char*)this + 0x0c);
+        float* arg = (float*)((char*)this + 0x1c);
+        void* r = lc->vf0(0x43322c0, 1, arg);
+        FUN_00808230(r, arg);
+        if (m_entry != 0) {
+            ((cInstallerObj_s00df_5670*)m_entry)->FUN_00e20860();
+            m_progress = (float)*(int*)((char*)m_entry + 0x64) * DAT_013eb960;
+        }
+        float one = 1.0f;
+        if (0.0f > m_progress) m_progress = 0.0f;
+        if (m_progress > one) m_progress = one;
+        if (m_progress >= one) {
+            if ((uint)m_index < (uint)(m_count - 1))
+                m_index++;
+            m_progress = 0.0f;
+        }
+        float t = this->FUN_00df54f0(m_progress);
+        if (0.0f > t) t = 0.0f;
+        if (one > t) { /* keep */ } else t = one;
+        IWinNode* node = *(IWinNode**)((char*)this + 0x30);
+        if (node != 0) {
+            float rect[4];
+            rect[0] = m_r34;
+            rect[1] = m_r38;
+            rect[2] = (m_r3c - m_r34) * t + m_r34;
+            rect[3] = m_r40;
+            node->v60(rect);
+        }
+    }
+    return true;
+}
+
 // @ 0x00df5c80
 cDownloadDialog* __fastcall cDownloadDialog_ctor_5c80(cDownloadDialog* self)
 {
@@ -16605,6 +16867,72 @@ cDownloadDialog* __fastcall cDownloadDialog_ctor_5c80(cDownloadDialog* self)
     ((cSPUILayout_s00df_5670*)((char*)self + 0x0c))->ctor();
     *(void**)((char*)self + 0x24) = 0;
     return self;
+}
+
+// @ 0x00df5cd0
+void cDownloadDialog::FUN_00df5cd0()
+{
+    IWinNode* p = *(IWinNode**)((char*)this + 0x24);
+    *(void**)this = (void*)vtbl_UI_cDownloadDialog_C;
+    *(void**)((char*)this + 0x04) = (void*)vtbl_UI_cDownloadDialog_D;
+    if (p) {
+        SPUIHelpers_EndModal(p, 0, 1);
+        IWinNode* q = *(IWinNode**)((char*)this + 0x24);
+        if (q) {
+            *(void**)((char*)this + 0x24) = 0;
+            q->r04();
+        }
+    }
+    IWinNode* q = *(IWinNode**)((char*)this + 0x24);
+    if (q)
+        q->r04();
+    ((cSPUILayout_s00df_5670*)((char*)this + 0x0c))->dtor();
+    *(void**)((char*)this + 0x04) = (void*)vtbl_Editor_cEditorResource;
+    *(void**)this = (void*)vtbl_Editor_cEditorResource;
+}
+
+// @ 0x00df5d30
+void* cDownloadDialog::FUN_00df5d30(int b)
+{
+    *(void**)this = (void*)vtbl_UI_cDownloadDialog_A;
+    *(void**)((char*)this + 0x04) = (void*)vtbl_UI_cDownloadDialog_B;
+    ((cSPUILayout_s00df_5670*)((char*)this + 0x54))->dtor();
+    IWinNode* p = *(IWinNode**)((char*)this + 0x30);
+    if (p)
+        p->r04();
+    IWinNode* q = *(IWinNode**)((char*)this + 0x0c);
+    if (q)
+        q->r04();
+    *(void**)((char*)this + 0x04) = (void*)vtbl_Editor_cEditorResource;
+    *(void**)this = (void*)vtbl_Editor_cEditorResource;
+    if (b & 1)
+        EA_UTFWin_MultiHeapObject_free(this);
+    return this;
+}
+
+// @ 0x00df5d90
+struct WinMsg_s00df_5670 { void* mpNode; char pad_04[4]; uint32_t mId; };
+bool cDownloadDialog::FUN_00df5d90(void* a, void* b)
+{
+    WinMsg_s00df_5670* msg = (WinMsg_s00df_5670*)b;
+    uint32_t id = msg->mId;
+    if (id == 0x287259f6) {
+        if (((IWinNode*)msg->mpNode)->v1c() == 0x5d2bdf8) {
+            MsgObj* s = (MsgObj*)SP_MessageServer();
+            s->m14(0x5d663cd, 0, 0);
+            return true;
+        }
+        if (((IWinNode*)msg->mpNode)->v1c() == 0x5d66f78) {
+            MsgObj* s = (MsgObj*)SP_MessageServer();
+            s->m14(0x5d6714b, 0, 0);
+            return true;
+        }
+    } else if (id == 0x0c) {
+        return FUN_00df5ac0((int)a);
+    } else if (id == 0x11) {
+        return ((IWinNode*)this)->v80((const wchar_t*)a);
+    }
+    return false;
 }
 
 // @ 0x00df5ef0
@@ -19038,17 +19366,29 @@ void Huge::Destroy()
   DestroyVec44(self + 0x04);
 }
 
+struct EntryCursorB { TypeB* ptr; };
+
 // @ 0x00dfbc80
-void* UninitCopyB(void* out, const void* first, const void* last, void* dest)
+TypeB** UninitCopyB(TypeB** out, EntryCursorB first, EntryCursorB last, TypeB* dest)
 {
-  TypeB* d = (TypeB*)dest;
-  TypeB* f = (TypeB*)first;
-  TypeB* l = (TypeB*)last;
-  for (; f != l; ++f) {
-    if (d) d->CopyCtorA(f);
-    d = (TypeB*)((char*)d + 0x34);
-  }
-  return out;
+    *out = dest;
+    for (; first.ptr != last.ptr; ++first.ptr) {
+        TypeB* d = *out;
+        if (d) {
+            const TypeB* f = first.ptr;
+            d->f0 = f->f0;
+            *(float*)&d->f4 = *(const float*)&f->f4;
+            *(float*)&d->f8 = *(const float*)&f->f8;
+            *(float*)&d->fC = *(const float*)&f->fC;
+            *(float*)&d->f10 = *(const float*)&f->f10;
+            *(float*)&d->f14 = *(const float*)&f->f14;
+            *(float*)&d->f18 = *(const float*)&f->f18;
+            d->v1c.assign_00473460(&f->v1c);
+            d->f30 = f->f30;
+        }
+        ++*out;
+    }
+    return out;
 }
 
 // @ 0x00dfbd00
@@ -19702,28 +20042,32 @@ Sub028& Sub028::operator=(const Sub028& o)
     return *this;
 }
 
+struct Entry188Cursor { Entry188* ptr; };
+
 // @ 0x00dfd4e0
-extern "C" char** placeCopy188(char** cur, char* first, char* last, char* dst) throw(...)
+Entry188** placeCopy188(Entry188** cur, Entry188Cursor first, Entry188Cursor last, Entry188* dst)
 {
     *cur = dst;
-    for (; first != last; first += 0x188) {
-        Entry188* p = (Entry188*)*cur;
+    for (; first.ptr != last.ptr; ++first.ptr) {
+        Entry188* p = *cur;
         if (p) {
-            Entry188* s = (Entry188*)first;
+            const Entry188* s = first.ptr;
             p->m00 = s->m00;
             p->m04 = s->m04;
             p->m08 = s->m08;
             p->m0c = s->m0c;
             p->m10 = s->m10;
             p->m14 = s->m14;
-            p->mVec.mpBegin = (char*)p + 0x30;
-            p->mVec.mpEnd   = (char*)p + 0x30;
-            p->mVec.mOwner  = 0;
-            p->mVec.mpCap   = (char*)p + 0x184;
-            p->mVec.assignFrom(s->mVec);
+            Vec44& vec = p->mVec;
+            char* storage = (char*)(&vec + 1);
+            vec.mpBegin = storage;
+            vec.mpEnd = storage;
+            vec.mOwner = 0;
+            vec.mpCap = storage + sizeof(p->pad30);
+            vec.assignFrom(s->mVec);
             p->m184 = s->m184;
         }
-        *cur = *cur + 0x188;
+        ++*cur;
     }
     return cur;
 }
@@ -20730,35 +21074,6 @@ Vec27e0& Vec27e0::sub_dff790(const Vec27e0& x)
     return *this;
 }
 
-// @ 0x00dff8e0
-Vec27e8& Vec27e8::sub_dff8e0(const Vec27e8& x)
-{
-    if (&x != this) {
-        unsigned n = (unsigned)(((char*)x.end - (char*)x.begin) / 0x27e8);
-        if ((unsigned)(((char*)cap - (char*)begin) / 0x27e8) < n) {
-            void* p = sub_dff5f0(n, x.begin, x.end);
-            sub_dfe910(begin, end);
-            if (begin != 0)
-                sub_f47380(begin);
-            begin = p;
-            end = (char*)p + n * 0x27e8;
-            cap = (char*)p + n * 0x27e8;
-            return *this;
-        }
-        unsigned cur = (unsigned)(((char*)end - (char*)begin) / 0x27e8);
-        if (cur < n) {
-            FUN_00dff2f0(x.begin, (char*)x.begin + cur * 0x27e8, begin);
-            void* slot = x.end;
-            sub_dff4e0(&slot, (char*)x.begin + cur * 0x27e8, x.end, end, x.end);
-            end = (char*)begin + n * 0x27e8;
-        } else {
-            void* dstEnd = FUN_00dff2f0(x.begin, x.end, begin);
-            sub_dfe910(dstEnd, end);
-            end = (char*)begin + n * 0x27e8;
-        }
-    }
-    return *this;
-}
 
 // 0x00dffa30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00dffa30/s00dffa30.cpp
 PropBaseA22& PropBaseA22::sub_dffa30(const PropBaseA22& x)
@@ -20908,6 +21223,116 @@ struct C_00dff650 { void FUN_00dff650(unsigned int); };
 struct C_00dff790 { void FUN_00dff790(unsigned int); };
 struct C_00dff8e0 { void FUN_00dff8e0(unsigned int); };
 struct C_00eae540 { void FUN_00eae540(unsigned int); };
+
+// Declarations the functions below use (from s00dff790.cpp).
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+extern "C" void* __cdecl FUN_00dff2f0(void* src, void* srcEnd, void* dst) throw(...);
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+extern "C" void* __cdecl FUN_00dff4e0(void** slot, void* src, void* srcEnd, void* dst, void* extra) throw(...);
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+struct Vec27e8 {
+    void* begin; void* end; void* cap; u8 pad[0x08];
+    void* sub_dff5f0(unsigned n, void* first, void* last);
+    void  sub_dfe910(void* first, void* last);
+    Vec27e8& sub_dff8e0(const Vec27e8& x);
+};
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+// eastl::vector<T>::operator=, written once for the element types that use it. CALLS names each type's out-of-line parts.
+struct EastlEmptyTag { EastlEmptyTag() {} };
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+template <class P> struct EastlIter {      // eastl::generic_iterator
+    P mIterator;
+    explicit EastlIter(P p) : mIterator(p) {}
+};
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+template <class T, class CALLS> struct EastlVectorAssign {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
+
+    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
+    {
+        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
+            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
+        return i.mIterator;
+    }
+    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
+                CALLS::DestroyValues(this, mpBegin, mpEnd);
+                if (mpBegin)
+                    CALLS::Free(mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
+                CALLS::DestroyValues(this, pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+struct Element_00dff8e0 { unsigned char mData[0x27e8]; };
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+struct Calls_00dff8e0 {
+    static __forceinline Element_00dff8e0* Realloc(void* v, unsigned n, const Element_00dff8e0* first, const Element_00dff8e0* last) { return (Element_00dff8e0*)((Vec27e8*)v)->sub_dff5f0(n, (void*)first, (void*)last); }
+    static __forceinline void DestroyValues(void* v, Element_00dff8e0* first, Element_00dff8e0* last) { ((Vec27e8*)v)->sub_dfe910(first, last); }
+    static __forceinline void Free(Element_00dff8e0* p) { sub_f47380(p); }
+    static __forceinline Element_00dff8e0* Copy(const Element_00dff8e0* first, const Element_00dff8e0* last, Element_00dff8e0* dest) { return (Element_00dff8e0*)FUN_00dff2f0((void*)first, (void*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_00dff4e0; }
+};
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+// @ 0x00dff8e0
+Vec27e8& Vec27e8::sub_dff8e0(const Vec27e8& x)
+{
+    typedef EastlVectorAssign<Element_00dff8e0, Calls_00dff8e0> Vector;
+    *(Vector*)this = (const Vector&)x;
+    return *this;
+}
+}}}
 
 // @ 0x00dffa30
 extern "C" int __fastcall FUN_00dffa30(char* self, int edx_unused, int a4)

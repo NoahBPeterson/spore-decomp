@@ -12,18 +12,6 @@ struct StreamF {
   void* Get();                   // 0x00fc8380
 };
 
-namespace rw { namespace movie {
-struct BufferedWriter {
-  uint8_t mPad00[8];   // +0x00
-  void*   mpBuffer08;  // +0x08
-  int     mSize0c;     // +0x0c
-  int     mOffset10;   // +0x10
-
-  void SetBuffer(void* buf, int size);  // 0x00fc8390
-};
-}}
-
-
 typedef void (__cdecl* FnCB5)(int, int, int, int, int);
 
 

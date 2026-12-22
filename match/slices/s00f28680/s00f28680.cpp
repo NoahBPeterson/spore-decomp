@@ -377,15 +377,6 @@ struct Vec38 {
   void insertOne(char* pos, char* value);
 };
 
-// @ 0x00f28dd0  eastl::vector<SP::cBuildingData,eastl::sp_vector_allocator>::erase
-E38* Vec38::erase(E38* first, E38* last) {
-  E38* stop = e;
-  E38* d = first;
-  for (E38* s = last; s != stop; ++s) { *d = *s; ++d; }
-  e = stop - (last - first);
-  return first;
-}
-
 struct E38It { E38* mpCurrent; E38It() : mpCurrent(0) {} };
 struct E38NotTrivial {};
 E38It E38UninitCopyImpl(const E38* first, const E38* last, E38* dest, E38NotTrivial);  // 0x00dfa3c0
@@ -437,42 +428,6 @@ static __forceinline void E38DoInsertValues(V* self, T* position, uint n, const 
 // @ 0x00f28e40
 void Vec38::insert(char* pos, uint count, char* value) {
   E38DoInsertValues(this, (E38*)pos, count, (const E38*)value);
-}
-
-// @ 0x00f29030
-void Vec38::insertOne(char* pos, char* value) {
-  E38* stop = e;
-  if (stop != c) {
-    char* v = value;
-    if (v >= pos && v < (char*)stop) v += 0x38;
-    if (stop != 0) *stop = *(E38*)((char*)stop - 0x38);
-    E38* p = e;
-    E38* q = (E38*)((char*)p - 0x38);
-    while ((char*)q != pos) {
-      q = (E38*)((char*)q - 0x38);
-      p = (E38*)((char*)p - 0x38);
-      *p = *q;
-    }
-    *(E38*)pos = *(E38*)v;
-    e = (E38*)((char*)e + 0x38);
-    return;
-  }
-  uint used = (uint)(((char*)e - (char*)b) / 0x38);
-  uint want = used ? used * 2 : 1;
-  E38* buf;
-  if (want != 0) {
-    buf = (E38*)FUN_00f473a0(want * 0x38, "Simulator", 0, 0,
-                             (const char*)g_13ebb38, 0xd1);
-  } else {
-    buf = 0;
-  }
-  E38* p = (E38*)FUN_00f25ea0(b, pos, buf);
-  if (p != 0) *p = *(E38*)value;
-  E38* p2 = (E38*)FUN_00f25ea0(pos, e, p + 1);
-  if (b != 0 && *(int*)((char*)b - 4) != 0) FUN_00f47380(b);
-  e = p2;
-  b = buf;
-  c = buf + want;
 }
 
 // 0x18-byte element (6 dwords).
@@ -609,3 +564,110 @@ char fn29410(ISer* ser, const char* name, int* list) {
   }
   return ok;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00f28dd0: the same code as 0x00d73090, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00f28dd0 {
+// SP::cBuildingData: 0x38 bytes, copied as 14 words
+struct Cell {
+    int mWords[14];
+};
+// eastl::vector<Cell> with the three non-inlined members at their addresses
+struct CellVector {
+    Cell* mpBegin;
+    Cell* mpEnd;
+    Cell* mpCapacity;
+
+    Cell* erase(Cell* first, Cell* last);               // 0x00f28dd0 (thiscall, ret 8)
+    void  DoInsertValue(Cell* pos, const Cell& value);
+
+    void clear() { erase(mpBegin, mpEnd); }
+    Cell& push_back()
+    {
+        if (mpEnd < mpCapacity) {
+            ++mpEnd;
+        } else {
+            Cell tmp;
+            DoInsertValue(mpEnd, tmp);
+        }
+        return *(mpEnd - 1);
+    }
+};
+
+// @ 0x00f28dd0
+Cell* CellVector::erase(Cell* first, Cell* last)
+{
+    Cell* end = mpEnd;
+    Cell* dest = first;
+    Cell* src = last;
+    while (src != end) {
+        *dest = *src;
+        ++dest;
+        ++src;
+    }
+    for (; dest != end; ++dest)
+        ;   // the trivial destructors
+    mpEnd -= last - first;
+    return first;
+}
+}  // namespace port_00f28dd0
+
+// ---------------------------------------------------------------------------
+// 0x00f29030: the same code as 0x00849e30, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00f29030 {
+namespace port_00849e30 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl Deallocate(void* p);
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+// SP::cBuildingData: 0x38 bytes, copied as 14 words
+struct Entry { int mData[14]; };
+Entry* UninitializedCopy(Entry* first, Entry* last, Entry* dest);
+// eastl::vector<Entry>
+struct EntryVector {
+    Entry* mpBegin;       // +0x00
+    Entry* mpEnd;         // +0x04
+    Entry* mpCapacity;    // +0x08
+    void DoInsertValue(Entry* position, const Entry& value);
+};
+
+// @ 0x00f29030
+void EntryVector::DoInsertValue(Entry* position, const Entry& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Entry* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        // move_backward with its first copy peeled off
+        if (mpEnd != 0)
+            *mpEnd = mpEnd[-1];
+        Entry* src = mpEnd - 1;
+        Entry* dest = mpEnd;
+        while (src != position) {
+            --src;
+            --dest;
+            *dest = *src;
+        }
+        *position = *pValue;
+        ++mpEnd;
+        return;
+    }
+    const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+    const unsigned nNewSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+    Entry* const pNewData = nNewSize != 0 ? (Entry*)Allocate(nNewSize * sizeof(Entry), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+    Entry* const pOldBegin = mpBegin;
+    Entry* pNewEnd = UninitializedCopy(pOldBegin, position, pNewData);
+    if (pNewEnd != 0)
+        *pNewEnd = value;
+    Entry* const pOldEnd = mpEnd;
+    pNewEnd = UninitializedCopy(position, pOldEnd, pNewEnd + 1);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        Deallocate(mpBegin);
+    mpEnd = pNewEnd;
+    mpBegin = pNewData;
+    mpCapacity = pNewData + nNewSize;
+}
+}
+}  // namespace port_00f29030

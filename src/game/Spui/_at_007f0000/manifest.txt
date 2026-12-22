@@ -1,20 +1,25 @@
 # source  symbol  va  flags
-../src/game/Spui/_at_007f0000.cpp  ?FUN_007fd200@D_007fd200@@QAEXHH@Z  007fd200  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  _FUN_007fd390  007fd390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  ?ReadSerItem@@YA_NPAUSerBuffer@@PAUC53@@PAUSerItem14@@@Z  007fd430  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  ?SetParams@cSPUIBehaviorTimeFunctionRamp@@QAEXMMM@Z  007fd4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  ?v22@cSPUIBehaviorTimeFunctionRamp@@UAEMM@Z  007fd4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  ?v24@cSPUIBehaviorTimeFunctionRamp@@UAE_NXZ  007fd540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  ?SetParams@cSPUIBehaviorTimeFunctionDampedPeriodic@@QAEXMMMMMH@Z  007fd650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  ?v15@cSPUIBehaviorTimeFunctionDampedPeriodic@@UAE_NXZ  007fd700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  ?SerReadA@@YA_NPAUSerItem@@PAX@Z  007fda80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?SerLoadVector2@@YA_NPAUSerBuffer@@PAXPAUSerItem14@@@Z  007fe690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?Ctor@ShadeColorFull@@QAEPAU1@XZ  007ff510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?SerReadC@@YA_NPAUSerItem3@@PAX@Z  007ff8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?CopyThing@@YA_NPAUSerItem3@@PAX@Z  007ff940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?PredCheck@@YA_NPAXPAD@Z  007ff8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  ?v25@Damped@@QAEMM@Z  007fd840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  ?Emplace@Vec8@@QAEPAXPAX0@Z  007fcf40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  ?FindInsert@VecMap8@@QAE?AUInsertResult@1@PAI@Z  007fd090  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_007f0000.cpp  ?Refresh@PredState@@QAEHXZ  007ffa50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Spui/_at_007f0000.cpp  ?v22@cSPUIBehaviorTimeFunctionDampedPeriodic@@UAEMM@Z  007fd790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M53C0@Obj@@QAEHPAX@Z  007f53c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M5460@Obj@@QAE_NH@Z  007f5460  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M54B0@Obj@@QAEXH@Z  007f54b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M55F0@Obj@@QAE_NPAX@Z  007f55f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M5660@Obj@@QAE_NPAX@Z  007f5660  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M5690@Obj@@QAEXXZ  007f5690  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M56C0@Obj@@QAEXXZ  007f56c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M56E0@Obj@@QAEMXZ  007f56e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M58E0@Obj@@QAEXXZ  007f58e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M5490@Obj@@QAEHXZ  007f5490  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M5990@Obj@@QAE_NXZ  007f5990  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M59E0@Obj@@QAE_NPAXHHH@Z  007f59e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M53D0@Obj@@QAE_NXZ  007f53d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M55B0@Obj@@QAEXXZ  007f55b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M5710@Obj@@QAE_NM@Z  007f5710  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?M54E0@Obj@@QAE_NXZ  007f54e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  @FUN_007f5410@12  007f5410  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
+../src/game/Spui/_at_007f0000.cpp  ?FUN_007ff970@@YAXPAUV_007ff970@@H@Z  007ff970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

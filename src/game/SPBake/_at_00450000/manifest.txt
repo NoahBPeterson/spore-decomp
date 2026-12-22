@@ -5,3 +5,77 @@
 ../src/game/SPBake/_at_00450000.cpp  ?FUN_00458de0@@YAXI@Z  00458de0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?FUN_00458e00@@YAHH@Z  00458e00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?FUN_00458eb0@@YAHH@Z  00458eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_004575d0@D_004575d0@@QAEHXZ  004575d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ??0cContentValidationSummarizer@@QAE@XZ  0045aa70  /Od /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?ReleaseThunk@T_0045aab0@@QAEHXZ  0045aab0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ??1cContentValidationSummarizer@@QAE@XZ  0045ab00  /Od /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?ClearAll@cContentValidationSummarizer@@QAEXXZ  0045ab30  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Play@cContentValidationSummarizer@@QAEPAUIEffect@@HHPAXH@Z  0045ac20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?PlayFrom@cContentValidationSummarizer@@QAEXHHPADH@Z  0045ae40  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?PlayPosMat@cContentValidationSummarizer@@QAEXHHPBUVector3_s0045aa70@@PBUMatrix3@@@Z  0045aed0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?PlayPos@cContentValidationSummarizer@@QAEXHHPBUVector3_s0045aa70@@@Z  0045af60  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Start@cContentValidationSummarizer@@QAEXH@Z  0045afc0  /Od /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Stop@cContentValidationSummarizer@@QAEXH@Z  0045b000  /Od /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?SetXform@cContentValidationSummarizer@@QAEXHPAX@Z  0045b040  /Od /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?SetXformFrom@cContentValidationSummarizer@@QAEXHPBUTransformSource@@@Z  0045b080  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?SetEnabled@cContentValidationSummarizer@@QAEXH_N@Z  0045b110  /Od /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Remove@cContentValidationSummarizer@@QAEXH@Z  0045b150  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?at@HTable@@QAEPAPAUNode@@PAH@Z  0045b290  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_0045b3e0@D_0045b3e0@@QAEHHHH@Z  0045b3e0  /Od /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?allocNode@HTable@@QAEPAUNode@@PAX@Z  0045b660  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?freeNode@HTable@@QAEXPAUNode@@@Z  0045b6f0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_0045b750@D_0045b750@@QAEXHH@Z  0045b750  /Od /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ??0ColladaExport@@QAE@XZ  0045b7c0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?WriterStr@@YAXHPBD@Z  0045cd40  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?WriteNameArray@@YAXHPBDPBHI@Z  0045cfe0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?WriteFloatArray@@YAXHPBDPBMI@Z  0045d2c0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ___aligned_offset_recalloc  0045d3b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?VecWriterLines@@YAXHH@Z  0045d6b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_0045d6f0@D_0045d6f0@@QAEHXZ  0045d6f0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_0045d790@D_0045d790@@QAEHH@Z  0045d790  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_0045da80@@YAHHH@Z  0045da80  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Init@TwoPtr@@QAEXXZ  0045dac0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?dealloc@RawVec8@@QAEXXZ  0045daf0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?dealloc@RawVec64@@QAEXXZ  0045db40  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_0045f0e0@D_0045f0e0@@QAEXH@Z  0045f0e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_0045f5e0@@YA_NPAUMeshDesc@@PAUMeshOut@@PAUXform@@@Z  0045f5e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ??0string32@@QAE@XZ  00453630  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Pow_int@@YAMMH@Z  004537f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ??1BoundsVector@eastl@@QAE@XZ  00453dc0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_00453e20@D_00453e20@@QAEXH@Z  00453e20  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?push_back@BlockVector@eastl@@QAEXABV?$AutoRefCount@UcSPEditorBlock_s004541f0@SP@@@EA@@@Z  004541f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?erase@BlockVector@eastl@@QAEPAV?$AutoRefCount@UcSPEditorBlock_s004541f0@SP@@@EA@@PAV34@0@Z  00454280  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_00454330@D_00454330@@QAEHH@Z  00454330  /Od /Ob1 /arch:SSE /GS- /Gy /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?SlotInit_Wrapper@@YIPAXPAX@Z  00454400  /Od /Ob1 /arch:SSE /GS- /Gy /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_00454640@D_00454640@@QAEXH@Z  00454640  /Od /Ob1 /arch:SSE /GS- /Gy /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?SlotInit_Wrapper2@@YIPAXPAX@Z  00454730  /Od /Ob1 /arch:SSE /GS- /Gy /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?find_or_insert98@RbUIntSet@@QAEPAIPBI@Z  00454750  /Od /MD /Gy /EHsc /TP /Ob1 /arch:SSE /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  _FUN_004549b0  004549b0  /Od /Ob1 /arch:SSE /GS- /Gy /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Vec3_AngleBetween@@YAMPAX0@Z  00454aa0  /Od /MD /Gy /EHsc /TP /Ob1 /arch:SSE /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?find@WVec@@QAEHPB_WIH@Z  00454d50  /Od /MD /Gy /EHsc /TP /Ob1 /arch:SSE /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_00454dc0@D_00454dc0@@QAEHHH@Z  00454dc0  /Od /Ob1 /arch:SSE /GS- /Gy /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_00454e90@D_00454e90@@QAEXHH@Z  00454e90  /Od /Ob1 /arch:SSE /GS- /Gy /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?DoInsertValue@RefPtrVec@@QAEXPAPAUcRefCounted@@0@Z  00454ee0  /Od /MD /Gy /EHsc /TP /Ob1 /arch:SSE /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_004552e0@D_004552e0@@QAEHHH@Z  004552e0  /Od /MD /Gy /EHsc /TP /Ob1 /arch:SSE /GS- /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Find@HT@@QAEPAUIter_s004553b0@@PAU2@PAH@Z  004553b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_004554a0@D_004554a0@@QAEXH@Z  004554a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Insert@HT@@QAEPAHPAH0@Z  00455590  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?ParseVec3@@YAPAXPAXPBD@Z  00455c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?ClampDot@@YAMPBUVec3_s00455c50@@0@Z  00455c50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Dot3@@YAMPBUVec3_s00455c50@@0@Z  00455cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?FUN_00455fa0@D_00455fa0@@QAEXHHH@Z  00455fa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?insert@ElemVector@@QAEPAUElem32@@PAU2@PBU2@@Z  00456360  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?lower_bound_Elem32@@YAPAUElem32@@PAU1@0PBH@Z  00456410  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?DoInsertValue@HintTree@@QAE?AUHintIterator@@U2@ABUHintValue@@UHintTag@@@Z  00456490  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Vec3_InvLength@@YAMPBUVec3_s004565f0@@@Z  004565f0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Vec3_Scale@@YAPAUVec3_s004565f0@@PAU1@PBU1@M@Z  00456650  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?insert@U32Vector@@QAEXPAIIPBI@Z  004566e0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?DeletingDtor@RangeOwner@@QAEPAXI@Z  00456bb0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?DoInsertValue@ElemVector@@QAEXPAUElem32@@PBU2@@Z  00456d60  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?construct@Elem32Copy@@QAEPAU1@PBUElem32@@@Z  00457030  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?copy_ref_forward@@YAPAPAURefObj@@PAPAU1@00@Z  004571d0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?uninitialized_move_Elem32@@YAPAUElem32@@PAU1@00@Z  00457250  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?DoCreateNode@NodeAlloc@@QAEPADPBUNodeValue@@@Z  004572b0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  _FUN_00457450  00457450  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?copy_ref_backward@@YAPAPAURefObj@@PAPAU1@00@Z  004574c0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  _FUN_00457540  00457540  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include

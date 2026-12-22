@@ -42,3 +42,5 @@
 ../src/game/SPEngine/SPGameCommand.cpp  ??1Dispatcher@DispatcherReconstruction@@UAE@XZ  00689880  /O2 /MD /Gy /EHsc /TP /GS- /GR- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?SetStatusParameterValue@ParamSetStatus_s689c80@@QAEXH@Z  00689c80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ??0Dispatcher@DispatcherReconstruction@@QAE@XZ  00689d40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?InitGenerators@GenOwner@@QAE_NXZ  0068b5b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?InitDispatchers@CommandServerImpl@@QAE_NXZ  0068b760  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

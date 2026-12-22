@@ -6,6 +6,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include <math.h>
 #include <intrin.h>
+#include <xmmintrin.h>
 struct cSPVector3;
 namespace SP {
 struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
@@ -470,37 +471,38 @@ void SP::cTerrainCameraController::SetFloats5(float a, float b, float c, float d
   m288 = e;
 }
 
-// @ 0x00b0f770
-void SP::cTerrainCameraController::ClampSpread()
-{
-  float a = m154, b = m15c, c = m28c;
-  float mn = a < b ? a : b;
-  if (c < mn) mn = c;
-  float K = g_kClamp;
-  if (mn > K) {
-    m154 -= K;
-    m15c -= K;
-    m150 -= K;
-    m158 -= K;
-    m28c -= K;
-    return;
-  }
-  float mx = a > b ? a : b;
-  if (c > mx) mx = c;
-  if (mx < -K) {
-    m154 += K;
-    m15c += K;
-    m150 += K;
-    m158 += K;
-    m28c += K;
-  }
-}
 
 // @ 0x00b0f880
 #include "sse_helpers.h"
 struct Pad6c_s00b0f880 { unsigned char pad[0x6c]; };
 struct Base6c_s00b0f880 { float x, y, z; };
 struct Deriv6c_s00b0f880 : Pad6c_s00b0f880, Base6c_s00b0f880 {};
+
+// @ 0x00b0f770
+void SP::cTerrainCameraController::ClampSpread()
+{
+  float* p = (m154 > m15c) ? &m15c : &m154;
+  if (*p > m28c) p = &m28c;
+  float K = g_kClamp;
+  if (*p > K) {
+    m154 -= K;
+    m15c -= K;
+    m150 -= K;
+    m158 -= K;
+    m28c -= K;
+  } else {
+    float* q = (m15c > m154) ? &m15c : &m154;
+    if (m28c > *q) q = &m28c;
+    if (*q < -K) {
+      m154 += K;
+      m15c += K;
+      m150 += K;
+      m158 += K;
+      m28c += K;
+    }
+  }
+}
+
 float SP::cTerrainCameraController::InterpByAngle()
 {
   __assume(this != 0);
@@ -550,6 +552,88 @@ extern "C" void __fastcall FUN_00b0f950(char* self, int edx_unused, int a4)
     }
     *(unsigned char*)((char*)(t1004) + 17) = (unsigned char)((unsigned char)(t1001));
     return;
+}
+
+// ---- declarations for the byte-exact FUN_00b0f9a0 (moved from _at_00b0f9a0.cpp) ----
+// Stand-in for the cGameInputManager vtable: s6(int) is at slot 6 and returns int.
+// Named with a _f9a0 suffix so it cannot collide with the il2c_vc0 of FUN_00b0f270.
+struct il2c_vc_f9a0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6(int);
+};
+
+// @ 0x00b0f9a0
+extern "C" bool __fastcall FUN_00b0f9a0(char* self, int edx_unused)
+{
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t1015;
+    int t1020;
+    int t1025;
+    int t1030;
+    int t1035;
+    int t1040;
+    int t1045;
+    int t1050;
+    int t1055;
+    bool t1061;
+    t1003 = (int)((int)(self));
+    t1006 = (int)SP::GameInputManager();
+    t1007 = (int)(t1006);
+    if ((unsigned char)*(unsigned char*)((char*)(t1003) + 17) == (unsigned char)0) {
+        if ((unsigned char)*(unsigned char*)((char*)(t1003) + 793) != (unsigned char)0) {
+            t1010 = (int)(t1007);
+            t1006 = (int)((il2c_vc_f9a0*)(t1010))->s6((int)((int)1));
+            if ((unsigned char)(t1006) == (unsigned char)0) {
+                t1015 = (int)(t1007);
+                t1006 = (int)((il2c_vc_f9a0*)(t1015))->s6((int)((int)2));
+                if ((unsigned char)(t1006) == (unsigned char)0) {
+                    t1020 = (int)(t1007);
+                    t1006 = (int)((il2c_vc_f9a0*)(t1020))->s6((int)((int)3));
+                    if ((unsigned char)(t1006) == (unsigned char)0) {
+                        t1025 = (int)(t1007);
+                        t1006 = (int)((il2c_vc_f9a0*)(t1025))->s6((int)((int)4));
+                        if ((unsigned char)(t1006) == (unsigned char)0) {
+                            t1030 = (int)(t1007);
+                            t1006 = (int)((il2c_vc_f9a0*)(t1030))->s6((int)((int)7));
+                            if ((unsigned char)(t1006) == (unsigned char)0) {
+                                t1035 = (int)(t1007);
+                                t1006 = (int)((il2c_vc_f9a0*)(t1035))->s6((int)((int)8));
+                                if ((unsigned char)(t1006) == (unsigned char)0) {
+                                    t1040 = (int)(t1007);
+                                    t1006 = (int)((il2c_vc_f9a0*)(t1040))->s6((int)((int)9));
+                                    if ((unsigned char)(t1006) == (unsigned char)0) {
+                                        t1045 = (int)(t1007);
+                                        t1006 = (int)((il2c_vc_f9a0*)(t1045))->s6((int)((int)16));
+                                        if ((unsigned char)(t1006) == (unsigned char)0) {
+                                            t1050 = (int)(t1007);
+                                            t1006 = (int)((il2c_vc_f9a0*)(t1050))->s6((int)((int)17));
+                                            if ((unsigned char)(t1006) == (unsigned char)0) {
+                                                t1055 = (int)(t1007);
+                                                t1006 = (int)((il2c_vc_f9a0*)(t1055))->s6((int)((int)18));
+                                                if ((unsigned char)(t1006) == (unsigned char)0) {
+                                                    return 0;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    t1061 = true;
+    return (bool)(t1061);
 }
 
 // 0x00b0f9a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00b0f9a0/s00b0f9a0.cpp

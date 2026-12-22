@@ -782,7 +782,6 @@ struct WStr {
   WStr() : mpBegin(gEmptyWString), mpEnd(gEmptyWString), mpCapacity(gEmptyWString + 1) {}
   WStr(const wchar_t* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }
   WStr(const WStr& x) : mpBegin(0), mpEnd(0), mpCapacity(0) {
-    _ReadWriteBarrier();
     RangeInitialize(x.mpBegin, x.mpEnd);
   }
   WStr(const wchar_t* pBegin, const wchar_t* pEnd)
@@ -816,11 +815,14 @@ struct WStr {
   void push_back(wchar_t c);                       // 0x4f6510
   void AllocateSelf(int n);                        // 0x429760
   void RangeInitialize(const wchar_t* p);          // 0x579a90
+  static wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination) {
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * sizeof(wchar_t));
+    return pDestination + (pSourceEnd - pSource);
+  }
   void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
-    const int n = (int)(pEnd - pBegin);
+    const unsigned n = (unsigned)(pEnd - pBegin);
     AllocateSelf(n + 1);
-    memcpy(mpBegin, pBegin, n * 2);
-    mpEnd = mpBegin + n;
+    mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
     *mpEnd = 0;
   }
 };
@@ -855,6 +857,253 @@ struct cRendererCheat {
   int mMode;                     // +0x210
 };
 // ---- items of slice s00687c20 end
+
+// ---- shared declarations for the functions migrated from s00680080, s006825c0, s00682be0,
+//      s00682f40, s00684ee0, s006854d0, s006860e0, s00686240, s00687c20, s00688e50, s0068e670
+struct StrMember { ~StrMember(); };                              // 0x006b5240
+struct Holder28 { char pad[0x28]; StrMember mStr; };
+struct Holder4 { int pad0; Cls60 mCls; };                         // Cls60 already declared above
+struct C_006826c0 { int FUN_006826c0(unsigned int); };            // 0x006826c0
+struct C_00682be0 { int FUN_00682be0(unsigned int, unsigned int); }; // 0x00682be0 itself
+
+extern "C" void* EAAlloc(unsigned size, const char* area, int a, int b, const char* file, int line); // 0xf473a0
+extern "C" void EAFree(void* p) throw();                          // 0xf47380
+extern "C" void* ZoneNew(unsigned size, const char* area, int a, int b, int c, int d); // 0x926020
+extern "C" void* GetManager_s0068_4ee0();                         // 0x0067dcd0
+extern "C" bool EA_IO_IsSubdirectory(void*, int, int);            // 0x00930ab0
+#pragma intrinsic(wcslen)
+
+struct cArguments_s0068_4ee0 {
+  int NumArguments();                                             // 0x00837f30
+  const char* operator[](int);                                    // 0x00837f20
+};
+struct Variant_s0068_4ee0 { void Destruct(int); };                // 0x0093db80
+struct IRefTarget { virtual void Release(int n); };
+struct S2 {
+  bool FUN_006854b0(int param);
+  void FUN_006854e0(int unused, int* param);
+  void FUN_00685570(int unused, int* param);
+  void FUN_006855a0(cArguments_s0068_4ee0* pArgs);
+  void FUN_006855f0();
+  int* FUN_006859b0(int* pOut, int* pNode, int** pBucket);
+};
+int FUN_006850b0(int param1, int* param2, int* param3);
+
+struct FileStream_s0068_4ee0 {
+  char mData[0x22c];
+  FileStream_s0068_4ee0(const wchar_t* path);                     // 0x00931e10
+  bool Open(unsigned int flags, int mode, unsigned int a, int b); // 0x009318f0
+  int GetSize();                                                  // 0x00931b70
+  unsigned int Read(void* p, unsigned int size);                  // 0x00931ce0
+  bool Close();                                                   // 0x00931a70
+  ~FileStream_s0068_4ee0();                                       // 0x00931e70
+};
+struct SharedPointer_s0068_4ee0 {
+  void* mpVtbl0; void* mpVtbl1;
+  long mRefCount; void* mpOwner; void* mpData; unsigned char mFlag;
+  SharedPointer_s0068_4ee0(int size, const char* name);           // 0x0093bca0
+};
+struct SharedPtrHolder_s0068_4ee0 {
+  SharedPointer_s0068_4ee0* mpObject;
+  void Release();                                                 // 0x006855f0
+};
+struct IDatabasePackedFile_s0068_4ee0 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
+  virtual void v10(); virtual void v14();
+  virtual void v18(int a, int b, int c);
+  virtual void v1C(); virtual void v20(); virtual void v24(); virtual void v28();
+  virtual void v2C(); virtual void v30(); virtual void v34(); virtual void v38();
+  virtual void v3C(); virtual void v40(); virtual void v44(); virtual void v48();
+  virtual void v4C(); virtual void v50(void* stream);
+};
+struct DatabasePackedFile_s0068_4ee0 : IDatabasePackedFile_s0068_4ee0 {
+  DatabasePackedFile_s0068_4ee0(const wchar_t* name, void* alloc);// 0x008d9f80
+};
+struct MemoryStream_s0068_4ee0 {
+  char mData[0x24];
+  MemoryStream_s0068_4ee0(void* shared, int size, const char* name); // 0x0093c270
+};
+struct IDatabaseOwner_s0068_4ee0 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2C();
+  virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3C();
+  virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4C();
+  virtual void v50(int a, void* db, int flag);
+};
+struct IResManager_s0068_4ee0 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0C();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1C();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2C();
+  virtual void v30(); virtual void v34();
+  virtual int v38(void* out, const void* key, int mode);
+  virtual void v3C(); virtual void v40(); virtual void v44(); virtual void v48();
+  virtual void v4C(); virtual void v50(); virtual void v54();
+  virtual int v58(void* arg);
+};
+struct HashNode { unsigned int mKey[3]; HashNode* mpNext; };
+struct RehashInfo_s0068_4ee0 { bool mbRehashed; unsigned int mNewBucketCount; };
+struct HashInsertResult { HashNode* mpNode; HashNode** mpSlot; bool mbInserted; };
+struct HashAllocator { void CheckRehash(RehashInfo_s0068_4ee0*, unsigned, unsigned, int); }; // 0x00921440
+struct HashTable {
+  void* mpUnk0; HashNode** mpBuckets; unsigned mBucketCount; unsigned mCount; HashAllocator mAlloc;
+  HashInsertResult* findOrInsert(HashInsertResult* out, const unsigned int* key, int unused);
+  void Rehash(unsigned newBucketCount);                          // 0x00685660
+};
+
+struct WideName {
+  wchar_t *mpBegin, *mpEnd, *mpCapacity;
+  unsigned mAllocator;
+  WideName(const WideName& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+  ~WideName() { if (mpCapacity - mpBegin > 1 && mpBegin) EAFree(mpBegin); }
+  void AllocateSelf(unsigned n);                                  // 0x00429760
+  static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest) {
+    MemcpyT(dest, first, (unsigned)(last - first) * sizeof(wchar_t));
+    return dest + (last - first);
+  }
+  void RangeInitialize(const wchar_t* first, const wchar_t* last) {
+    const unsigned n = (unsigned)(last - first);
+    AllocateSelf(n + 1);
+    mpEnd = UninitializedCopy(first, last, mpBegin);
+    *mpEnd = 0;
+  }
+};
+struct NamePair {
+  bool mbFlag; unsigned mId; WideName mName; WideName mOther;
+  NamePair(const NamePair& x);
+};
+struct VariantVecStorage {
+  char* mpBegin; char* mpEnd; char* mpCapacity;
+  ~VariantVecStorage() { if (mpBegin != 0) EAFree(mpBegin); }
+};
+struct VariantVec : VariantVecStorage {
+  void DestroyValues(char* first, char* last);                   // 0x00685a30
+  ~VariantVec();
+};
+
+// s006860e0's own 16-byte wide-string view; the file's WStr above is a different stand-in.
+struct WStr_s0068_60e0 {
+  wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; uint32_t mAlloc;
+  void assign(const wchar_t* first, const wchar_t* last);        // 0x0423650
+  WStr_s0068_60e0& operator=(const WStr_s0068_60e0& x) {
+    if (&x != this) assign(x.mpBegin, x.mpEnd);
+    return *this;
+  }
+};
+struct Elem {
+  uint8_t flag; uint8_t pad[3]; uint32_t f4;
+  WStr_s0068_60e0 a; WStr_s0068_60e0 b;
+  __forceinline Elem& operator=(const Elem& x) {
+    flag = x.flag; f4 = x.f4; a = x.a; b = x.b;
+    return *this;
+  }
+};
+
+// s00682f40: hinted rb-tree insert and vector insert
+struct HintNode { HintNode *mpNodeRight, *mpNodeLeft, *mpNodeParent; char mColor; };
+struct HintPair { int first; };
+struct HintValueNode : HintNode { HintPair mValue; };
+struct HintTag {};
+struct HintIter {
+  HintNode* mpNode;
+  explicit HintIter(HintNode* p) : mpNode(p) {}
+  HintIter(const HintIter& x) : mpNode(x.mpNode) {}
+  HintIter& operator++() { mpNode = (HintNode*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+};
+struct HintResult { HintIter first; bool second; };
+struct HintMap {
+  uint32_t mCompare; HintNode mAnchor; uint32_t mnSize;
+  HintNode* DoCreateNode(const HintPair& value);                  // 0x006826c0
+  HintIter DoInsertNode(HintNode* pParent, const HintPair& value, bool bForceToLeft); // 0x006828a0
+  HintResult DoInsertUnique(const HintPair& value, HintTag);      // 0x00682900
+  HintIter DoInsertValue(HintIter position, const HintPair& value, HintTag); // 0x00683390
+  __forceinline HintIter InsertHere(HintNode* pParent, const HintPair& value, bool bForceToLeft) {
+    int side;
+    if (bForceToLeft || pParent == &mAnchor || value.first < ((HintValueNode*)pParent)->mValue.first)
+      side = 0;
+    else
+      side = 1;
+    HintNode* const pNodeNew = DoCreateNode(value);
+    RBTreeInsert_009216a0(pNodeNew, pParent, &mAnchor, side);
+    ++mnSize;
+    return HintIter(pNodeNew);
+  }
+};
+namespace port_006831f0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0xf473a0
+void __cdecl Deallocate(void* p);                                 // 0xf47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+  int mData[24];
+  Element(const Element& x);
+  ~Element();
+  Element& operator=(const Element& x);
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest);
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest) {
+  Element* const result = UninitializedMoveStart(first, last, dest);
+  UninitializedMoveCommit(first, last, dest);
+  return result;
+}
+struct ElementVector {
+  Element* mpBegin; Element* mpEnd; Element* mpCapacity;
+  void DoInsertValue(Element* position, const Element& value);    // 0x006831f0
+};
+}
+
+// s00687c20: directory registry and message posters
+struct PairUW;
+struct IterPair { void* first; void* second; };
+struct DirMap {
+  char pad0[4];
+  void Find(void** out, const unsigned* key);                     // 0x00e5c780
+  WStr* OpBr(const unsigned* key);                                // 0x00688ad0
+  IterPair Insert(void* pos, PairUW* p, const void* keyTag);      // 0x006889e0
+};
+extern DirMap g_dirMap;                                           // 0x0152ba34
+struct PairUW {
+  unsigned key;
+  WStr str;
+  PairUW(const unsigned* k, const WStr& src);
+  PairUW(const PairUW& o);
+  static void* operator new(unsigned int n) { return ::operator new(n); }
+  static void* operator new(unsigned int n, void* p, int) { return p; }
+  static void operator delete(void*, void*, int) {}
+  static void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags,
+                            const char* pFile, int line) {
+    return ::operator new(n, pName, flags, debugFlags, pFile, line);
+  }
+};
+struct BigPair { char pad[0x10]; PairUW pair; };
+struct MessageServer_s0068_7c20 {
+  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+  virtual void PostMessage(unsigned id, void* data, int flags);   // +0x14
+};
+extern MessageServer_s0068_7c20* MessageServer();                 // 0x0067dcc0
+extern "C" void* FUN_006bb820();                                  // 0x006bb820
+struct RefObj688d20 {
+  virtual void Destroy(int flags);
+  virtual unsigned Release();
+  char pad[0x14];
+  unsigned mCount;                                               // +0x18
+};
+struct Obj6bbc90 { Obj6bbc90(void* param); char pad[0x20]; };
+struct DropSource;
+struct FileListMsg { FileListMsg(DropSource* source); char pad[0x20]; }; // 0x006bbc90
+
+struct IReader_s0068_e9a0 {
+  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+  virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+  virtual void v08(); virtual void v09();
+  virtual char Seek(int offset, int whence);                      // +0x28
+  virtual void v11();
+  virtual int Read(void* dst, int n);                             // +0x30
+};
+extern "C" unsigned int gFmtTag_s0068_e9a0;                       // 0x0140369c
+extern "C" char __cdecl ReadInt32Bool_s0068_e9a0(void*, void*, int, int); // 0x0093a780
 
 // ---- items of slice s0068b150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   uint32;
@@ -1090,6 +1339,7 @@ struct VecU8 {
     void clear() { erase(mpBegin, mpEnd); }
 
     void DoInsertValues(u8* pos, u32 n, const void* value);                  // 0x004c10e0
+    void resize(u32 n);                                                      // 0x004c1030 (used by 0x0068e9a0)
     void eraseAll();                                                         // 0x00631dc0
 
     void AssignFill(u32 count, const void* pval);
@@ -1491,6 +1741,12 @@ struct Map2Ops {
   }
 };
 // ---- items of slice s0067fab0 end
+
+// @ 0x00680080
+void __fastcall FUN_00680080(Holder28* p, int)
+{
+    p->mStr.~StrMember();
+}
 
 // @ 0x00680230
 char* FUN_00680230(char* first, char* last, char* out) {
@@ -2033,7 +2289,7 @@ void SerCtx::WriteMap1700(Map2* map, IWrt* w)
 }
 
 // @ 0x00682060
-Cls60::~Cls60()
+__declspec(noinline) Cls60::~Cls60()
 {}
 
 // @ 0x006820c0
@@ -2075,6 +2331,12 @@ void SerCtx::WriteVecA(VV12* v, IWrt* w)
         WriteVecU32(w, &tmp.mF0);
         WriteVecU32(w, &tmp.mF2);
     }
+}
+
+// @ 0x006825c0
+void __fastcall FUN_006825c0(Holder4* p, int)
+{
+    p->mCls.~Cls60();
 }
 
 // @ 0x006825d0
@@ -2263,6 +2525,81 @@ Node2* Map2::Clone(Node2* src, Node2* parent)
     return dst;
 }
 
+// @ 0x00682be0
+extern "C" int __fastcall FUN_00682be0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1005;
+    int t1006;
+    int t1007;
+    int v_l4;
+    int t1008;
+    int t1011;
+    int t1012;
+    unsigned char t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1026;
+    unsigned char t1027;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1035;
+    t1005 = (int)((int)(a4));
+    t1006 = (int)(t1005 + (int)16);
+    t1007 = (int)((int)(self));
+    v_l4 = (int)(t1007);
+    t1008 = (int)((C_006826c0*)((int)(self)))->FUN_006826c0((unsigned int)(t1006));
+    t1011 = (int)((int)(a8));
+    t1012 = (int)(t1008);
+    *(int*)((char*)(t1012)) = (int)((int)0);
+    *(int*)((char*)(t1012) + 4) = (int)((int)0);
+    *(int*)((char*)(t1012) + 8) = (int)(t1011);
+    t1013 = (unsigned char)(*(unsigned char*)((char*)(t1005) + 12));
+    *(unsigned char*)((char*)(t1012) + 12) = (unsigned char)(t1013);
+    t1014 = (int)(*(int*)((char*)(t1005)));
+    if (t1014 != (int)0) {
+        t1015 = (int)(t1007);
+        t1016 = (int)((C_00682be0*)(t1015))->FUN_00682be0((unsigned int)(t1014), (unsigned int)(t1012));
+        *(int*)((char*)(t1012)) = (int)(t1016);
+    }
+    t1019 = (int)(*(int*)((char*)(t1005) + 4));
+    t1020 = (int)(t1012);
+    if (t1019 != (int)0) {
+        for (;;) {
+            t1021 = (int)(t1019 + (int)16);
+            t1022 = (int)(t1007);
+            t1023 = (int)((C_006826c0*)(t1022))->FUN_006826c0((unsigned int)(t1021));
+            t1026 = (int)(t1023);
+            *(int*)((char*)(t1026)) = (int)((int)0);
+            *(int*)((char*)(t1026) + 4) = (int)((int)0);
+            *(int*)((char*)(t1026) + 8) = (int)(t1020);
+            t1027 = (unsigned char)(*(unsigned char*)((char*)(t1019) + 12));
+            *(unsigned char*)((char*)(t1026) + 12) = (unsigned char)(t1027);
+            *(int*)((char*)(t1020) + 4) = (int)(t1026);
+            t1028 = (int)(*(int*)((char*)(t1019)));
+            if (t1028 != (int)0) {
+                t1029 = (int)(v_l4);
+                t1030 = (int)((C_00682be0*)(t1029))->FUN_00682be0((unsigned int)(t1028), (unsigned int)(t1026));
+                *(int*)((char*)(t1026)) = (int)(t1030);
+            }
+            t1019 = (int)(*(int*)((char*)(t1019) + 4));
+            t1020 = (int)(t1026);
+            if (t1019 == (int)0) {
+                break;
+            }
+            t1007 = (int)(v_l4);
+        }
+    }
+    t1035 = (int)(t1012);
+    return (int)(t1035);
+}
+
 // @ 0x00682ca0
 void SerCtx::WriteMap2A10(Map3* map, IWrt* w)
 {
@@ -2380,6 +2717,62 @@ void ClsF::FreeChain(NodeF* p)
         p->mInner.~Inner();
         EASTL_dealloc(p);
         p = next;
+    }
+}
+
+// @ 0x006831f0
+namespace port_006831f0 {
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+}
+
+// @ 0x00683390
+HintIter HintMap::DoInsertValue(HintIter position, const HintPair& value, HintTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        HintIter itNext(position);
+        ++itNext;
+        if (((HintValueNode*)position.mpNode)->mValue.first < value.first && value.first < ((HintValueNode*)itNext.mpNode)->mValue.first) {
+            if (position.mpNode->mpNodeRight)
+                return InsertHere(itNext.mpNode, value, true);
+            return DoInsertNode(position.mpNode, value, false);
+        }
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
+    } else {
+        if (mnSize && ((HintValueNode*)mAnchor.mpNodeRight)->mValue.first < value.first)
+            return InsertHere(mAnchor.mpNodeRight, value, false);
+        const HintResult itResult(DoInsertUnique(value, HintTag()));
+        return itResult.first;
     }
 }
 
@@ -2975,30 +3368,408 @@ int __cdecl TruncFloat_684be0(float p)
     return (int)p;
 }
 
-// @ 0x00687a00
-extern "C" void Thunk_687a00(int n, uint32_t* base)
-{
-    ((VecU32G*)0x0152b5a0)->InsertRange(base, base + n, base);
+// @ 0x00684ee0
+int FUN_00684ee0(int param1, unsigned* param2) {
+  unsigned uVar6 = param2[1];
+  unsigned uVar5 = *param2 & 1;
+  int iVar1 = (int)*param2 >> 1;
+  if ((int)uVar6 < 0) {
+    param2[3] = param2[3] + param1;
+    param2[1] = uVar6 + param1;
+    *param2 = (uVar5 ^ 1) + (unsigned)(unsigned char)(((unsigned char*)0x1402d55)[iVar1*4]) * 2;
+    unsigned a = param2[2], b = param2[3], c = param2[1], d = param2[4];
+    if (uVar5 == 0) {
+      param2[1] = param1 - d;
+      param2[3] = param1 - a;
+      param2[2] = c;
+      param2[4] = b;
+    } else {
+      param2[2] = param1 - b;
+      param2[1] = a;
+      param2[3] = d;
+      param2[4] = param1 - c;
+    }
+    if ((param2[1] & ~(unsigned)(param1 - 1)) == 0) return 1;
+  } else if ((int)uVar6 < param1) {
+    uVar6 = param2[2];
+    if ((int)uVar6 < 0) {
+      param2[4] = param2[4] + param1;
+      uVar6 += param1;
+      param2[2] = uVar6;
+      *param2 = (unsigned)(unsigned char)(((unsigned char*)0x1402d56)[iVar1*4]) * 2 + 1;
+      unsigned b = param2[3], c = param2[4], a = param2[1];
+      if (uVar5 != 0) {
+        param2[1] = uVar6;
+        param2[2] = param1 - b;
+        param2[3] = c;
+        param2[4] = param1 - a;
+        return 1;
+      }
+      param2[1] = param1 - c;
+      param2[3] = param1 - uVar6;
+      param2[2] = a;
+      param2[4] = b;
+      return 1;
+    }
+    if ((int)uVar6 >= param1) {
+      param2[4] = param2[4] - param1;
+      uVar6 -= param1;
+      param2[2] = uVar6;
+      *param2 = (unsigned)(unsigned char)(((unsigned char*)0x1402d56)[iVar1*4]) * 2;
+      unsigned b = param2[3], c = param2[4], a = param2[1];
+      if (uVar5 != 0) {
+        param2[1] = uVar6;
+        param2[2] = param1 - b;
+        param2[3] = c;
+        param2[4] = param1 - a;
+        return 1;
+      }
+      param2[1] = param1 - c;
+      param2[3] = param1 - uVar6;
+      param2[2] = a;
+      param2[4] = b;
+      return 1;
+    }
+    return 0;
+  } else {
+    param2[3] = param2[3] - param1;
+    uVar6 -= param1;
+    param2[1] = uVar6;
+    *param2 = uVar5 + (unsigned)(unsigned char)(((unsigned char*)0x1402d55)[iVar1*4]) * 2;
+    unsigned b = param2[3], a = param2[2];
+    if (uVar5 == 0) {
+      param2[2] = param1 - b;
+      param2[1] = a;
+      param2[3] = param2[4];
+      param2[4] = param1 - uVar6;
+    } else {
+      param2[1] = param1 - param2[4];
+      param2[3] = param1 - a;
+      param2[2] = uVar6;
+      param2[4] = b;
+    }
+    if ((param2[1] & ~(unsigned)(param1 - 1)) == 0) return 1;
+  }
+  int r = FUN_00684ee0(param1, param2);
+  return r + 1;
 }
 
-// @ 0x00687a20
-extern "C" void Iterate2(VecWStr* v0, VecU32* v1)
-{
-    uint32_t off = 0;
-    for (int i = 0; i <= g_count; ++i) {
-        char* e = g_array + off;
-        uint32_t* p = v1->e;
-        if (e[0] != 0 && *(int*)(e + 4) != 0 &&
-            *(int*)(e + 0x18) != *(int*)(e + 0x1c)) {
-            v0->push_back(e + 0x18);
-            if (p < v1->c) {
-                v1->e = p + 1;
-                if (p) *p = *(uint32_t*)(e + 4);
-            } else {
-                ((SpUIntVector*)v1)->DoInsertValue(p, *(const uint32_t*)(e + 4));
-            }
+// @ 0x006850b0
+int FUN_006850b0(int param1, int* param2, int* param3) {
+  struct Rect5 { int v[5]; };
+  *(Rect5*)param3 = *(Rect5*)param2;
+  int y0 = param2[1];
+  int n = 1;
+  if ((~(param1 - 1) & (param2[3] | param2[4] | y0 | param2[2])) != 0) {
+    if (y0 < 0) param3[1] = 0;
+    if (param2[2] < 0) param3[2] = 0;
+    if (param2[3] > param1) param3[3] = param1;
+    if (param2[4] > param1) param3[4] = param1;
+    if (param3[1] != param2[1]) {
+      int* q = param3 + n * 5;
+      q[0] = param2[0]; q[1] = param2[1]; q[2] = param3[2]; q[3] = 0; q[4] = param3[4];
+      FUN_00684ee0(param1, (unsigned*)q);
+      n = 2;
+    }
+    if (param3[3] != param2[3]) {
+      int* q = param3 + n * 5;
+      q[0] = param2[0]; q[1] = param1; q[2] = param3[2]; q[3] = param2[3]; q[4] = param3[4];
+      FUN_00684ee0(param1, (unsigned*)q);
+      ++n;
+    }
+    if (param3[2] != param2[2]) {
+      int* q = param3 + n * 5;
+      q[0] = param2[0]; q[1] = param3[1]; q[2] = param2[2]; q[3] = param3[3]; q[4] = 0;
+      FUN_00684ee0(param1, (unsigned*)q);
+      ++n;
+    }
+    if (param3[4] != param2[4]) {
+      int* q = param3 + n * 5;
+      q[0] = param2[0]; q[1] = param3[1]; q[2] = param1; q[3] = param3[3]; q[4] = param2[4];
+      FUN_00684ee0(param1, (unsigned*)q);
+      ++n;
+    }
+  }
+  return n;
+}
+
+// @ 0x00685200
+int FUN_00685200(unsigned* param1, float* param2, float* param3, float* param4,
+                 float* param5, int param6) {
+  if (param6 > 1000) return 0;
+  unsigned uVar4 = *param1 & 1;
+  float fVar1 = *param2;
+  float fVar6 = (float)(int)(uVar4 * -2 + 1);
+  float fVar5 = -fVar6;
+  float fVar7 = (float)uVar4;
+  float fVar8 = (float)(uVar4 ^ 1);
+  if (fVar1 >= 0.0f) {
+    if (fVar1 <= 1.0f) {
+      fVar1 = *param3;
+      if (fVar1 >= 0.0f) {
+        if (fVar1 <= 1.0f) return 0;
+        *param3 = fVar1 - 1.0f;
+        float f2 = *param2;
+        *param2 = (fVar1 - 1.0f) * fVar5 + fVar8;
+        *param3 = f2 * fVar6 + fVar7;
+        *param1 = (unsigned)(unsigned char)(((unsigned char*)0x1402d56)[((int)*param1 >> 1)*4]) * 2;
+        if (param4 != 0) {
+          float f = *param4;
+          *param4 = *param5 * fVar5;
+          *param5 = f * fVar6;
         }
-        off += 0x28;
+      } else {
+        *param3 = fVar1 + 1.0f;
+        float f2 = *param2;
+        *param2 = (fVar1 + 1.0f) * fVar5 + fVar8;
+        *param3 = f2 * fVar6 + fVar7;
+        *param1 = (unsigned)(unsigned char)(((unsigned char*)0x1402d56)[((int)*param1 >> 1)*4]) * 2 + 1;
+        if (param4 != 0) {
+          float f = *param4;
+          *param4 = *param5 * fVar5;
+          *param5 = f * fVar6;
+          return 1;
+        }
+      }
+    } else {
+      *param2 = fVar1 - 1.0f;
+      *param2 = *param3 * fVar6 + fVar7;
+      *param3 = (fVar1 - 1.0f) * fVar5 + fVar8;
+      *param1 = uVar4 + (unsigned)(unsigned char)(((unsigned char*)0x1402d55)[((int)*param1 >> 1)*4]) * 2;
+      if (param4 != 0) {
+        float f = *param4;
+        *param4 = *param5 * fVar6;
+        *param5 = f * fVar5;
+      }
+      if (*param2 < 0.0f || *param2 > 1.0f) {
+        int r = FUN_00685200(param1, param2, param3, param4, param5, param6 + 1);
+        return r + 1;
+      }
+    }
+  } else {
+    *param2 = fVar1 + 1.0f;
+    *param2 = *param3 * fVar5 + fVar8;
+    *param3 = (fVar1 + 1.0f) * fVar6 + fVar7;
+    *param1 = (uVar4 ^ 1) + (unsigned)(unsigned char)(((unsigned char*)0x1402d55)[((int)*param1 >> 1)*4]) * 2;
+    if (param4 != 0) {
+      float f = *param4;
+      *param4 = *param5 * fVar5;
+      *param5 = f * fVar6;
+    }
+    if (*param2 < 0.0f || *param2 > 1.0f) {
+      int r = FUN_00685200(param1, param2, param3, param4, param5, param6 + 1);
+      return r + 1;
+    }
+  }
+  return 1;
+}
+
+// @ 0x00685450
+void FUN_00685450(int param1, int* param2, int param3, void* param4) {
+  int local[5];
+  local[0] = param2[2];
+  local[1] = *param2 - param3;
+  local[2] = param2[1] - param3;
+  local[3] = *param2 + 1 + param3;
+  local[4] = param2[1] + 1 + param3;
+  FUN_006850b0(param1, local, (int*)param4);
+}
+
+// @ 0x006854b0
+bool S2::FUN_006854b0(int param) {
+  return *(int*)(param + 8) == *(int*)((char*)this + 4);
+}
+
+// @ 0x006854d0
+const char* __stdcall FUN_006854d0(int) { return "InstalledAddOns parser command"; }
+
+// @ 0x006854e0
+void S2::FUN_006854e0(int unused, int* param) {
+  if (*param == 0x7104c38) *(int*)((char*)this + 4) = param[1];
+}
+
+// @ 0x00685500
+int FUN_00685500(int index) {
+  if (index <= g_count) {
+    return *(int*)((char*)g_array + index * 0x28 + 4);
+  }
+  return 0;
+}
+
+// @ 0x00685520
+unsigned char FUN_00685520(int index) {
+  if (index <= g_count) {
+    return *(unsigned char*)((char*)g_array + index * 0x28);
+  }
+  return 0;
+}
+
+// @ 0x00685540
+void FUN_00685540() {
+  struct TableEntry {
+    unsigned char active;
+    char padding[0x27];
+  };
+  for (int index = 0; index <= g_count; ++index) {
+    static_cast<TableEntry*>((void*)g_array)[index].active = 0;
+  }
+}
+
+// @ 0x00685570
+void S2::FUN_00685570(int unused, int* param) {
+  if (*param == 0x7104c38) {
+    *(int*)((char*)this + 0x20c) = param[1];
+    *(int*)((char*)this + 0x210) = param[2];
+  }
+}
+
+// @ 0x006855a0
+void S2::FUN_006855a0(cArguments_s0068_4ee0* pArgs) {
+  char* pThis = (char*)this;
+  if (*(int*)(pThis + 4) != 0 && pArgs->NumArguments() == 2) {
+    const char* s = pArgs->operator[](1);
+    long v = atol(s);
+    if (v <= g_count) {
+      int holder = *(int*)(pThis + 4);
+      char* base = *(char**)holder;
+      base[v * 0x28] = 0;
+    }
+  }
+}
+
+// @ 0x006855f0
+void S2::FUN_006855f0() {
+  int* pObj = *(int**)this;
+  if (pObj != 0) {
+    int* pHolder = pObj + 1;
+    int* pRef = pObj + 2;
+    long old = _InterlockedExchangeAdd((volatile long*)pRef, -1);
+    if (--old == 0) {
+      _InterlockedExchange((volatile long*)pRef, 1);
+      if (pHolder != 0) {
+        ((IRefTarget*)pHolder)->Release(1);
+      }
+    }
+  }
+}
+
+// @ 0x00685620
+void* FUN_00685620(void* first, void* last, const wchar_t* pName) {
+  struct StringEntry {
+    const wchar_t* begin;
+    const wchar_t* end;
+    const wchar_t* capacity;
+    const char* allocatorName;
+  };
+  const wchar_t* volatile& searchName = pName;
+  StringEntry* entry = static_cast<StringEntry*>(first);
+  if (entry != last) {
+    int (__cdecl* const compare)(const wchar_t*, const wchar_t*, unsigned) = _wcsnicmp;
+    do {
+      const wchar_t* begin = entry->begin;
+      int length = entry->end - begin;
+      if (compare(searchName, begin, length) == 0) break;
+      ++entry;
+    } while (entry != last);
+  }
+  return entry;
+}
+
+// @ 0x00685710
+bool FUN_00685710(int param1, void** param2) {
+  if (EA_IO_IsSubdirectory(*param2, param1, 4)) {
+    int len = (int)wcslen((const wchar_t*)*param2);
+    const wchar_t* __restrict pName = (const wchar_t*)(param1 + len * 2);
+    _ReadWriteBarrier();
+    int** holder = (int**)param2[1];
+    int* end = holder[1];
+    int* begin = holder[0];
+    if (FUN_00685620(begin, end, pName) != end) return false;
+  }
+  return true;
+}
+
+// @ 0x00685770
+bool FUN_00685770(IDatabaseOwner_s0068_4ee0* owner, const wchar_t* path, int flag) {
+  FileStream_s0068_4ee0 fs(path);
+  if (!fs.Open(1, 3, 1, 0))
+    return false;
+  int size = fs.GetSize();
+  if (size == -1) {
+    fs.Close();
+    return false;
+  }
+
+  SharedPointer_s0068_4ee0* sp = (SharedPointer_s0068_4ee0*)ZoneNew(
+      0x18, "App/DPFMemory/SharedPointer", 0, 0, 0, 0);
+  if (sp != 0)
+    sp = new (sp) SharedPointer_s0068_4ee0(size, "UTF/SharedPointer/Data");
+  if (sp != 0)
+    _InterlockedExchangeAdd(&sp->mRefCount, 1);
+
+  if (fs.Read(sp->mpData, (unsigned int)size) != (unsigned int)size) {
+    SharedPtrHolder_s0068_4ee0 holder;
+    holder.mpObject = sp;
+    holder.Release();
+    fs.Close();
+    return false;
+  }
+
+  void* dbMem = EAAlloc(0x388, "App/DatabasePackedFile", 0, 0, 0, 0);
+  IDatabasePackedFile_s0068_4ee0* db = dbMem != 0
+      ? (IDatabasePackedFile_s0068_4ee0*)new (dbMem) DatabasePackedFile_s0068_4ee0((const wchar_t*)0, 0)
+      : 0;
+  db->v04();
+
+  void* msMem = EAAlloc(0x24, "App/DPFMemory/MemoryStream", 0, 0, 0, 0);
+  MemoryStream_s0068_4ee0* ms = msMem != 0
+      ? new (msMem) MemoryStream_s0068_4ee0(sp, size, "UTF/MemoryStream")
+      : 0;
+  db->v50(ms);
+  db->v18(1, 3, 0);
+  owner->v50(1, db, flag);
+
+  SharedPtrHolder_s0068_4ee0 holder;
+  holder.mpObject = sp;
+  holder.Release();
+  return true;
+}
+
+// @ 0x00685980
+void __fastcall FUN_00685980(void* pList) {
+  char* node = *(char**)pList;
+  while (node != pList) {
+    char* cur = node;
+    node = *(char**)node;
+    void* alloc = *(void**)((char*)pList + 8);
+    typedef void (__thiscall *Fn)(void*, char*, int);
+    (*(Fn*)((char*)*(void**)alloc + 0xc))(alloc, cur, 0xc);
+  }
+}
+
+// @ 0x00686240
+extern void RW_0x685ed0();
+void FUN_00686240() { RW_0x685ed0(); }
+
+// @ 0x00686250
+bool GetElemWStr(int index, WStr* out) {
+    if (index <= g_count) {
+        WStr_s0068_60e0* source = &((Elem*)g_array)[index].a;
+        if (source->mpBegin != source->mpEnd && source != (WStr_s0068_60e0*)out) {
+            _ReadWriteBarrier();
+            ((WStr_s0068_60e0*)out)->assign(source->mpBegin, source->mpEnd);
+        }
+    }
+    return true;
+}
+
+// @ 0x00686290
+void FillElems(Elem* first, Elem* last, const Elem& value) {
+    if (first != last) {
+        do {
+            *first = value;
+            ++first;
+        } while (first != last);
     }
 }
 
@@ -3038,6 +3809,53 @@ void cRendererCheat::Execute(EA::ArgScript::cArguments_s0068_7c20* args)
       }
     }
   }
+}
+
+// @ 0x00688700
+PairUW::PairUW(const PairUW& o) : key(o.key), str(o.str) {}
+
+// @ 0x006887c0
+BigPair* __stdcall CloneBigPair(const PairUW& o) {
+  BigPair* p = (BigPair*)PairUW::operator new(0x24, "App", 0, 0, g_allocFile, 0xd1);
+  new((void*)&p->pair, 0) PairUW(o);
+  return p;
+}
+
+// @ 0x00688cd0
+const wchar_t* GetDir4a214a() {
+  unsigned key = 0xa0214a;
+  return g_dirMap.OpBr(&key)->mpBegin;
+}
+
+// @ 0x00688cf0
+const wchar_t* GetDir4a2150() {
+  unsigned key = 0xa02150;
+  return g_dirMap.OpBr(&key)->mpBegin;
+}
+
+// @ 0x00688d20
+unsigned RefObj688d20::Release() {
+  if (mCount > 1) {
+    mCount = mCount - 1;
+    return mCount;
+  }
+  FUN_006bb820();
+  Destroy(1);
+  return 0;
+}
+
+// @ 0x00688d50
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
+                     const char* pFile, int line);
+void PostNewMessage6bbc90(void* param) {
+  Obj6bbc90* p = new("App", 0, 0, 0, 0) Obj6bbc90(param);
+  MessageServer()->PostMessage(0x24ce124, p, 0);
+}
+
+// @ 0x00688e50
+void PostFileListMessage(DropSource* source) {
+  FileListMsg* msg = new("App", 0, 0, 0, 0) FileListMsg(source);
+  MessageServer()->PostMessage(0x24ce123, msg, 0);
 }
 
 // @ 0x0068c140
@@ -3808,6 +4626,59 @@ int Coder_s0068_e670::InitBitmap(int width, int height, int bits, u8 flag)
     f40 = total;
     mState = 1;
     return (int)mData.mpBegin;
+}
+
+// @ 0x0068e9a0
+char Coder_s0068_e670::ReadData(void* io) {
+    mStream.clear();
+    if (!io) return 0;
+    IReader_s0068_e9a0* r = (IReader_s0068_e9a0*)io;
+    u32 hdr[2];
+    u32 crcStored;
+    u32 size;
+    u32 magic;
+    if (!r->Seek(-0xc, 2)) return 0;
+    if (r->Read(hdr, 8) != 8) return 0;
+    if (hdr[1] != 0xe6adc7ce && hdr[1] != 0xe6f1a35c) return 0;
+    if (hdr[0] == 0) return 0;
+    if (!ReadInt32Bool_s0068_e9a0(r, &crcStored, 1, 0)) return 0;
+    if (!r->Seek(-(int)(hdr[0] + 0x1c), 2)) return 0;
+    if (!ReadInt32Bool_s0068_e9a0(r, &size, 1, 0)) return 0;
+    if (size != hdr[0] + 0x10) return 0;
+    if (r->Read(&magic, 4) != 4) return 0;
+    if (magic != gFmtTag_s0068_e9a0) return 0;
+    mStream.resize(size);
+    if ((u32)r->Read(mStream.mpBegin, (int)size) != size) {
+        mStream.eraseAll();
+        return 0;
+    }
+    {
+        u32* p = (u32*)mStream.mpBegin;
+        u32* tail = (u32*)(mStream.mpEnd - 8);
+        if (p[0] != 0xe6adc7ce && p[0] != 0xe6f1a35c) {
+            mStream.eraseAll();
+            return 0;
+        }
+        if (p[1] != 0) {
+            mStream.eraseAll();
+            return 0;
+        }
+        if (tail[0] != hdr[0]) {
+            mStream.eraseAll();
+            return 0;
+        }
+        if (tail[1] != 0xe6adc7ce && tail[1] != 0xe6f1a35c) {
+            mStream.eraseAll();
+            return 0;
+        }
+        u32 crc = CRC32((const unsigned char*)&gFmtTag_s0068_e9a0, 4, 0xffffffff, 0);
+        crc = CRC32((const unsigned char*)mStream.mpBegin, (u32)(mStream.mpEnd - mStream.mpBegin), crc, 1);
+        if (crc != crcStored) {
+            mStream.eraseAll();
+            return 0;
+        }
+    }
+    return 1;
 }
 
 // @ 0x0068eb50

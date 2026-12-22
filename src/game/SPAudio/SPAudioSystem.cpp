@@ -155,6 +155,8 @@ void* operator new(unsigned int size, const char* pName, int flags = 0, unsigned
                    const char* pFile = 0, int line = 0);
 void* operator new(unsigned int, const char*, int, int, int, int);
 void* operator new(unsigned int);
+inline void* __cdecl operator new(unsigned int, void* p) { return p; }
+inline void __cdecl operator delete(void*, void*) {}
 void  operator delete(void*);
 // matching placement delete (EASTL/EA new): lets a throwing constructor free the block
 void  operator delete(void*, const char*, int, int, int, int);
@@ -1005,7 +1007,9 @@ public:
     bool      mbNoFocus;                                        // +0x29
     uint8_t   mReserved2a[0x36];
     HandlerTable* mpHandlerTable;                               // +0x60
-    uint8_t   mReserved64[0x32];
+    uint8_t   mReserved64[0x30];                                // +0x64..+0x94
+    bool      mbInitialized;                                    // +0x94
+    uint8_t   mReserved95[1];
     bool      mbSilent;                                         // +0x96
     uint8_t   mb97;                                             // +0x97
     uint8_t   mb98;                                             // +0x98
@@ -1021,7 +1025,11 @@ public:
     AudioHashTable mCurves;                                     // +0x320
     uint8_t   mReserved340[0x118738];
     AudioHashTable mSymbolTable;                                // +0x118a78
-    uint8_t   mReserved118a98[0x42cdc];
+    uint8_t   mReserved118a98[0x10054];                         // +0x118a98..+0x128aec
+    int       mn128aec;                                         // +0x128aec
+    uint8_t   mReserved128af0[0x9d24];                          // +0x128af0..+0x132814
+    int       mn132814;                                         // +0x132814
+    uint8_t   mReserved132818[0x28f5c];                         // +0x132818..+0x15b774
     bool      mbNoSampleCache;                                  // +0x15b774
     uint8_t   mReserved15b775[0x46f];
     cSPVector3 mCameraPos;                                      // +0x15bbe4
@@ -1031,6 +1039,7 @@ public:
 
     bool PreInit(void* pCommandLine);                           // 0x00a42220
     void SetTypePriority(unsigned int id, float value);         // 0x00a42360
+    void Update(float dt);                                      // 0x00a428a0
     int  ResolveCurve(CurveDesc* d);                            // 0x00a423a0
     void ResetCurveIds();                                       // 0x00a424b0
     bool UpdateAndTestRunTimePolyphonyForSound(void* snd, int count); // 0x00a424e0
@@ -1057,6 +1066,7 @@ public:
     // External non-virtual callees
     void AddSymbolList(uint32_t id);                            // 0x00a43580
     bool Map_266e0(unsigned int id, float value);               // 0x00a266e0
+    void UpdateInternal(float dt);                              // 0x00a25c40
 };
 
 } // namespace Audio
@@ -1168,6 +1178,28 @@ void SP::Audio::cSystem::SetupTypePriorities()
     ((cTypeMapHolder*)this)->SetTypePriority(0x2b9f662, 1);
     ((cTypeMapHolder*)this)->SetTypePriority(0x1a527db, 2);
     ((cTypeMapHolder*)this)->SetTypePriority(0x22d2c83, 3);
+}
+
+// @ 0x00a42350
+cAudioSystem* cSystemEngine(cSystemSubobject* pThis)
+{
+    return (cAudioSystem*)((char*)pThis - 0x15bc18);
+}
+
+// EAPD singleton reached by cAudioSystem::SetTypePriority (0x00a42360)
+struct EapdSystem_s00a42360 {
+    VP16 VP
+    virtual void vfn17(unsigned int id, float value);   // vtable +0x44
+    static EapdSystem_s00a42360* GetSingletonPtr();     // 0x00a67c60
+};
+
+// @ 0x00a42360
+void SP::Audio::cAudioSystem::SetTypePriority(unsigned int id, float value)
+{
+    EapdSystem_s00a42360* pSystem = EapdSystem_s00a42360::GetSingletonPtr();
+    if (pSystem)
+        pSystem->vfn17(id, value);
+    Map_266e0(id, value);
 }
 
 // @ 0x00a423a0
@@ -1346,6 +1378,55 @@ bool FUN_00a42830()
     return obj != 0;
 }
 
+// vtable-only helpers used by cAudioSystem::Update (0x00a428a0)
+struct AppViewer_s00a428a0 {
+    void GetCameraLocationInfo(cSPVector3* a, cSPVector3* b, cSPVector3* c, cSPVector3* d); // 0x007c3d30
+};
+struct AppType_s00a428a0 {
+    VP16 VP4 VP VP
+    virtual AppViewer_s00a428a0* V58();                  // vtable +0x58
+};
+AppType_s00a428a0* App_s00a428a0();                      // 0x0067dd10
+struct AudioListener_s00a428a0 {
+    void Update(void* pViewer);                          // 0x00a3bc70
+};
+struct ListenerObj_s00a428a0 {
+    VP VP VP VP VP VP
+    virtual void V18(float dt);                          // vtable +0x18
+};
+struct AudioMsgServer_s00a428a0 {
+    VP VP VP VP VP VP
+    virtual void V18(unsigned int id, int a, int b, int c); // vtable +0x18
+};
+
+// @ 0x00a428a0
+void SP::Audio::cAudioSystem::Update(float dt)
+{
+    if (mbInitialized) {
+        if (mSystem.mpCache) {
+            AppType_s00a428a0* pApp = App_s00a428a0();
+            AudioListener_s00a428a0* pListener = (AudioListener_s00a428a0*)mSystem.mpCache;
+            pListener->Update(pApp->V58());
+        }
+        AppType_s00a428a0* pApp = App_s00a428a0();
+        if (pApp && pApp->V58())
+            pApp->V58()->GetCameraLocationInfo(&mSystem.mCameraPos, &mSystem.mCameraLook,
+                                               &mSystem.mCameraUp, &mSystem.mCameraRight);
+        UpdateInternal(dt);
+        if (mSystem.mpMixModeManager.mpObject)
+            ((ListenerObj_s00a428a0*)mSystem.mpMixModeManager.mpObject)->V18(dt);
+    }
+    int n = mSystem.mn30c;
+    if (n > 0) {
+        --n;
+        mSystem.mn30c = n;
+        if ((mn132814 == 0 && mn128aec == 0) || n == 0) {
+            ((AudioMsgServer_s00a428a0*)SP_MessageServer())->V18(0x6e0aae1, 0, 0, 0);
+            mSystem.mn30c = 0;
+        }
+    }
+}
+
 // @ 0x00a429a0
 void SP::Audio::cAudioSystem::CommandResolve(void* pCommand)
 {
@@ -1436,6 +1517,7 @@ extern "C" void _ReadWriteBarrier(void);
 extern const char gEaAllocatorFile[];           // 0x013ebb38 (eastl allocator.h path)
 extern const char gEaEastlName[];               // 0x013f2150 ("EASTL")
 extern "C" {
+void* __cdecl EAOperatorNew(unsigned int size, const char* name, int flags, int align, const char* file, int line); // 0x00f473a0
 void  __cdecl EAOperatorDelete(void* p);        // 0x00f47380
 }
 
@@ -1628,6 +1710,29 @@ struct EastlHashTable {                         // eastl hashtable 'this' for 0x
     void      Erase(uint32_t n);                           // 0x00a42e90, thiscall, ret 4
 };
 
+struct EastlNodeAlloc {                         // eastl fixed pool allocator 'this'
+    char      pad00[0x1c];
+    void*     mpFreeList;                                  // +0x1c
+    char      pad20[0x2c - 0x20];
+    uint32_t  mNodeSize;                                   // +0x2c
+    void*     AllocNode(void* src);                        // 0x00a43740
+    void*     CopyNode30(void* src);                       // 0x00a43790
+};
+
+struct Node30 {                                 // 0x30-byte node copied by 0x00a43790
+    uint32_t  m0;      // +0x0
+    uint32_t  m4;      // +0x4
+    uint32_t  m8;      // +0x8
+    uint32_t  mC;      // +0xc
+    double    m10;     // +0x10
+    float     m18;     // +0x18
+    float     m1c;     // +0x1c
+    float     m20;     // +0x20
+    void*     mp24;    // +0x24
+    uint32_t  m28;     // +0x28
+    uint32_t  m2c;     // +0x2c
+};
+
 struct cSystemTuning {                          // SP::Audio::cSystem
     EAAudioSystemTuning base;                   // +0x0 (vtable-bearing base)
     char pad0[0x1f8 - sizeof(EAAudioSystemTuning)];
@@ -1687,6 +1792,42 @@ struct cSystemTuning {                          // SP::Audio::cSystem
 
 } // namespace SP
 
+namespace SP {
+// @ 0x00a42cb0
+void cSystemTuning::ReadPolyphonyCounters() {
+    uint32_t count;
+    void* data;
+    if (mpTuningReader->GetValues(0x4f76ed4a, &count, &data) && count == 3) {
+        uint32_t* p = (uint32_t*)data;
+        mPoly[7] = p[0];
+        mPoly[8] = p[1];
+        mPoly[9] = p[2];
+        mPoly[1] = p[mIndex200 - 1];
+    }
+    if (mpTuningReader->GetValues(0xa6c8bfcc, &count, &data) && count == 3) {
+        uint32_t* p = (uint32_t*)data;
+        mPoly[4] = p[0];
+        mPoly[5] = p[1];
+        mPoly[6] = p[2];
+        mPoly[0] = p[mIndex200 - 1];
+    }
+    if (mpTuningReader->GetValues(0xe91c6f7e, &count, &data) && count == 3) {
+        uint32_t* p = (uint32_t*)data;
+        mPoly[13] = p[0];
+        mPoly[14] = p[1];
+        mPoly[15] = p[2];
+        mPoly[3] = p[mIndex200 - 1];
+    }
+    if (mpTuningReader->GetValues(0x8750500d, &count, &data) && count == 3) {
+        uint32_t* p = (uint32_t*)data;
+        mPoly[10] = p[0];
+        mPoly[11] = p[1];
+        mPoly[12] = p[2];
+        mPoly[2] = p[mIndex200 - 1];
+    }
+}
+}
+
 // @ 0x00a42e90
 void SP::EastlHashTable::Erase(uint32_t n) {
     void** const newBuckets = AllocBuckets(n);
@@ -1711,6 +1852,148 @@ void SP::EastlHashTable::Erase(uint32_t n) {
     }
     mBucketCount = n;
     mpBuckets = newBuckets;
+}
+
+// @ 0x00a43050
+bool SP::cSystemTuning::ShutdownAudio() {
+    FUN_00a681e0();
+    if (mp15bc80) {
+        mp15bc80->Initialize();
+        if (mp15bc80) {
+            UtfWinWindow* w = mp15bc80;
+            mp15bc80 = 0;
+            w->vfn10();
+        }
+    }
+    if (mpEventModifier) {
+        mpEventModifier->Shutdown();
+        if (mpEventModifier) {
+            EventModifierTuning* m = mpEventModifier;
+            mpEventModifier = 0;
+            m->vfn2();
+        }
+    }
+    if (mp15bce0) {
+        mp15bce0->obj.vfn13();
+        SubObjHolder* h = mp15bce0;
+        if (h) {
+            mp15bce0 = 0;
+            h->obj.Release();
+        }
+    }
+    FUN_00a31800();
+    if (mp15bc7c) {
+        FUN_00a42830();
+        EapdDebugObj* dbg = EapdDebugObjectError();
+        dbg->vfn17(0, mp15bc7c, 0);
+    }
+    return true;
+}
+
+// @ 0x00a43120
+void SP::cSystemTuning::NotifyTimeChange(float a, float b) {
+    if (mp158f48 == &mObj157c60)
+        base.vfn130(a - mFloat210, m15b6b0);
+    EAPDSystemTuning* sys = EAPDSystemTuning::GetSingletonPtr();
+    if (sys)
+        sys->Slot1();
+    FUN_00a32f20(a, b);
+}
+
+// @ 0x00a43190
+bool SP::cSystemTuning::SelectAudioObject(SelectParams* sel, void** out) {
+    if (out == 0) return false;
+    float best = 0.0f;
+    float cur = sel->m10;
+    AudioListNode* found = 0;
+    AudioListNode* node = &mList157428;
+    AudioListNode* end = mList157428.mpListEnd;
+    if (node != end) {
+        do {
+            node = node->mpNext;
+            if (node->Predicate()) continue;
+            if (node->Vfn8(0xffffffff, 0)) continue;
+            if (node->ReadValueA() > sel->m10) continue;
+            if (sel->m24 == 0xee8347b0 && node->Vfn17() == sel->m14) continue;
+            if (!(sel->m28 < sel->m2c) && node->Vfn17() != sel->m14) continue;
+            if (!(sel->m34 < sel->m38) && node->ReadValueB() != sel->m30) continue;
+            if (!(sel->m40 < sel->m44) && node->ReadValueC() != sel->m3c) continue;
+            float f = node->ReadValueD();
+            if (f < best) {
+                if (cur <= node->ReadValueA()) continue;
+            } else {
+                if (cur < node->ReadValueA()) {
+                    if (cur <= node->ReadValueA()) continue;
+                }
+            }
+            best = node->ReadValueD();
+            cur = node->ReadValueA();
+            found = node;
+        } while (node != end);
+    }
+    if (found != 0) {
+        *out = found;
+        found->vs0();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00a43300
+bool SP::cSystemTuning::DoCommand(AudioCommand* cmd) {
+    switch (cmd->GetType()) {
+    case 0x435e22d: {
+        void* v = 0;
+        uint32_t a = 0;
+        cmd->GetUint32(0x435e384, &a);
+        cmd->GetVoidPtr(0x435e315, &v);
+        if (a != 0 && v != 0)
+            mObj15bc18.Vfn12(a, v);
+        return SysDoCommand(cmd);
+    }
+    case 0x43390fd:
+        cmd->GetUint32(0x433911b, &m15bc3c);
+        return SysDoCommand(cmd);
+    case 0x5c2b8a3: {
+        if (cmd->GetParent() != 0) {
+            uint32_t count = 0;
+            uint32_t key;
+            uint32_t spare;
+            uint32_t kind;
+            void* entry = cmd->EnumParameter(&count, &key, &spare, &kind);
+            while (entry) {
+                if ((kind & 0xfffffffc) == 0xc) {
+                    uint32_t* p = (uint32_t*)entry;
+                    switch (key) {
+                    case 0x8750500d:
+                        mPoly[10] = p[0]; mPoly[11] = p[1]; mPoly[12] = p[2];
+                        mPoly[2] = p[mIndex200 - 1]; break;
+                    case 0x4f76ed4a:
+                        mPoly[7] = p[0]; mPoly[8] = p[1]; mPoly[9] = p[2];
+                        mPoly[1] = p[mIndex200 - 1]; break;
+                    case 0xa6c8bfcc:
+                        mPoly[4] = p[0]; mPoly[5] = p[1]; mPoly[6] = p[2];
+                        mPoly[0] = p[mIndex200 - 1]; break;
+                    case 0xe91c6f7e:
+                        mPoly[13] = p[0]; mPoly[14] = p[1]; mPoly[15] = p[2];
+                        mPoly[3] = p[mIndex200 - 1]; break;
+                    }
+                }
+                entry = cmd->EnumParameter(&count, &key, &spare, &kind);
+            }
+        } else {
+            ReadPolyphonyCounters();
+        }
+        return SysDoCommand(cmd);
+    }
+    case 0x7f43dc0: {
+        uint32_t v;
+        cmd->GetUint32(0x39e3c9f, &v);
+        m15bc42 = (v != 0);
+        break;
+    }
+    }
+    return SysDoCommand(cmd);
 }
 
 // @ 0x00a43580
@@ -1746,6 +2029,48 @@ bool SP::cSystemTuning::AddSymbolList(uint32_t id) {
         }
     }
     return result;
+}
+
+// @ 0x00a43740
+void* SP::EastlNodeAlloc::AllocNode(void* src) {
+    uint32_t* node = (uint32_t*)mpFreeList;
+    if (node != 0) {
+        mpFreeList = (void**)node[0];
+    } else {
+        uint32_t size = mNodeSize;
+        node = (uint32_t*)EAOperatorNew(size, gEaEastlName, 0, 0, gEaAllocatorFile, 0xd1);
+    }
+    if (node != 0) {
+        uint32_t* s = (uint32_t*)src;
+        node[0] = s[0];
+        node[1] = s[1];
+        node[2] = s[2];
+    }
+    node[3] = 0;
+    return node;
+}
+
+// copy-constructing helper for the placement-new in CopyNode30 (0x00a43790)
+struct Node30Obj_s00a43790 : SP::Node30 {
+    Node30Obj_s00a43790(const Node30* s) {
+        m0 = s->m0;
+        m8 = s->m8;
+        m10 = s->m10;
+        m18 = s->m18;
+        m1c = s->m1c;
+        m20 = s->m20;
+        mp24 = s->mp24;
+        if (mp24 != 0)
+            (*(void (__thiscall**)(void*))*(void**)mp24)(mp24);
+    }
+};
+
+// @ 0x00a43790
+void* SP::EastlNodeAlloc::CopyNode30(void* src) {
+    Node30* p = (Node30*)operator new(0x30, gEaEastlName, 0, 0, gEaAllocatorFile, 0xd1);
+    new (p) Node30Obj_s00a43790((const Node30*)src);
+    p->m28 = 0;
+    return p;
 }
 
 // @ 0x00a43830

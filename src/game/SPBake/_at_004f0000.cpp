@@ -1,0 +1,3051 @@
+// Functions near 0x004f0000 whose own source file is not known yet.
+#include "types.h"
+#include "rw/math/fpu/VectorTemplates.h"
+#include <math.h>
+#include <xmmintrin.h>
+#include <emmintrin.h>
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+
+struct SphereFields;   // forward declaration: the force-grid helpers below use it before its full definition
+
+typedef unsigned int size_t;
+inline void* operator new(size_t, void* p) { return p; }
+
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
+
+// ---------------------------------------------------------------------------
+// Skinner force grid (SP::ForceGrid).  Globals / helpers by address.
+// ---------------------------------------------------------------------------
+extern int g_vtbl_13f1140;              // 0x013f1140  ForceGrid vtable
+extern int g_vtbl_13ef094;              // 0x013ef094  hkReferencedObject vtable
+extern unsigned char g_bForceGridInit;  // 0x015db590
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_013f1140[];
+extern "C" unsigned char g_016c8b44[];  // 0x016c8b44  g_pSPMemPool
+extern const float g_150ca80[4];    // 0x0150ca80  4 x 1.0f
+extern const short g_150ca90[8];    // 0x0150ca90  {256, 32, 4, 0, ...}  grid cell strides
+
+struct Axis { float x; float y; float PaddingForAlignment[1]; };
+
+// Field-grid builders (behavioural reconstructions; /Od frames not reproduced).
+struct FieldQuery {
+    float mX[4];            // +0x00
+    float mY[4];            // +0x10
+    float mZ[4];            // +0x20
+    Vector3 mPoint;         // +0x30
+    const void* mpFields;   // +0x3c
+    int mCount;             // +0x40
+};
+struct EVec {                                  // SP::evector<cSPEditorPart*>
+    int* mpBegin; int* mpEnd; int* mpCapacity; char mAlloc;
+    EVec(unsigned n, const char& alloc);                                 // 0x004aa350
+    void Free();                                                         // 0x00425990
+};
+struct FieldGrid {
+    char pad00[0x0c];
+    float mField0c;         // +0x0c
+    int mField10;           // +0x10
+    int mField14;           // +0x14  source field count
+    int mField18;           // +0x18
+    int mField1c;           // +0x1c  source field array base
+    Vector3 mV20;           // +0x20
+    Vector3 mV2c;           // +0x2c
+    Vector3 mV38;           // +0x38  (m38, m3c, m40)
+    char pad44[0x08];       // +0x44..0x4b
+    void* mField4c;         // +0x4c
+    void* mField50;         // +0x50
+    void** mppTable54;      // +0x54
+    void Reset(char clear); // 0x004fc320
+    void Reset();           // 0x004f89a0 behaviour
+    bool MarchToSurface(float radius, Vector3* pPoint, Vector3* pStart, Matrix33* pOut);  // 0x004fbcc0
+};
+struct RayField {
+    Vector3* Bisect(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo, float* pT);  // 0x004fc100
+};
+struct ForceGrid_s004f96a0 {
+    char pad00[0x0c];
+    float mField0c;
+    int mField10;
+    int mField14;
+    int mField18;
+    int mField1c;
+    Vector3 mV20;
+    Vector3 mV2c;
+    Vector3 mV38;
+    char pad44[0x08];
+    Vector3* mField4c;
+    Vector3* mField50;
+    void** mppTable54;
+    void Reset();
+    bool Build(float radius);
+};
+struct ForceGrid_s004fa6c0 {
+    char pad00[0x0c];
+    float mField0c;
+    char pad10[0x08];
+    Vector3 mV20;
+    Vector3 mV2c;
+    char pad38[0x1c];
+    void BuildOBB(const Vector3* a, const Vector3* b, float* pMatrix, float* pFlags, float* pCorner);
+};
+
+Vector3* FUN_00453880(Vector3* out, const Vector3* v, const float* s);   // 0x00453880
+Vector3* FUN_0041dca0(Vector3* out, const Vector3* v, const float* s);   // 0x0041dca0
+Vector3* FUN_0041de40(Vector3* out, const float* s, const Vector3* v);   // 0x0041de40
+void     FUN_0041ddb0(Vector3* a, const Vector3* b);                     // 0x0041ddb0
+Vector3* FUN_004fa470(Vector3* out, const Vector3* v, Vector3* iout);    // 0x004fa470
+Vector3* FUN_004fc510(Vector3* out, const Vector3* v, const Vector3* scale); // 0x004fc510
+void*    FUN_004f8880(int size, int count);                              // 0x004f8880
+uint32_t FUN_004fa5a0(const void* query, int* out, float thresh);        // 0x004fa5a0
+void     FUN_004fc960(int* begin, int count, int* zero);                 // 0x004fc960
+void     FUN_004f89a0();                                                 // 0x004f89a0
+void     operator_new__(void* p, int a, int n);
+Vector3* ScaleVec(Vector3* out, const float* s, const Vector3* v);       // 0x0041de40
+Vector3* AddV(Vector3* out, const Vector3* a, const Vector3* b);         // 0x0041dc10
+Vector3* MulScalarV(Vector3* out, const Vector3* v, const float* s);     // 0x0041dca0
+Vector3* SubV(Vector3* out, const Vector3* a, const Vector3* b);         // 0x0041db10
+Vector3* SubInPlace(Vector3* a, const Vector3* b);                       // 0x004fc5a0
+Vector3* MulMatVec(Vector3* out, const float* m, const float* v);        // 0x004fbf20
+static float AbsFloat(float v)
+{
+    union { float f; unsigned int u; } bits;
+    bits.f = v;
+    bits.u &= 0x7fffffffu;
+    return bits.f;
+}
+void     ScaleInPlace(Vector3* v, const float* s);                       // 0x0041dba0
+void     Cross(Vector3* out, const Vector3* a, const Vector3* b);        // 0x0044e460
+void __fastcall Matrix33_ctor(Matrix33* self, int dummy, const void* src); // 0x0041cb40
+SphereFields* __fastcall GetField(FieldGrid* self, int dummy, const Vector3* p); // 0x004f8f70
+void __fastcall FUN_004fb880(SphereFields* self, int dummy, const Vector3* a,
+                             float* b, float* c, Matrix33* d);          // 0x004fb880
+Vector3* BuildOBB(FieldGrid* self, const Vector3* a, const Vector3* b, float* pMat, uint32_t* pFlags, float* pCorner); // 0x004fa6c0
+extern "C" void* DAT_015db080;
+extern "C" double __cdecl sqrt(double);
+float Fract(float x, float* pFloor);                // 0x004fa520
+float Determinant(const float* m);                  // 0x004fc680
+Matrix33* InvertScaled(Matrix33* out, const float* in, float* pDet);  // 0x004fc990
+struct IntVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    void DoInsertValue(int* pos, const int& v);   // 0x004fc720
+    void push_back(const int& v);
+};
+extern "C" void* __cdecl FUN_00f473a0(uint32_t size, const char* name, int, int, int, int);
+extern "C" void   __cdecl FUN_00f47380(...);
+extern "C" void   __cdecl FUN_004f80b0(...);
+void   FUN_004c0b80(void* p);            // 0x004c0b80  SimpleVector<uint> destroy
+int    FUN_004f8120();                   // 0x004f8120  GetSimdLevel
+void*  FUN_004f8750(int size, int param2);  // 0x004f8750 aligned allocate
+extern "C" void* __cdecl memset(void* p, int c, unsigned int n);
+
+Vector3* FUN_0041db10(Vector3* out, const Vector3* a, const Vector3* b);  // a - b
+Vector3* FUN_0041dc10(Vector3* out, const Vector3* a, const Vector3* b);  // a + b
+Vector3* FUN_0041c0c0(Vector3* out, const Vector3* a, const Vector3* b);  // component min
+Vector3* FUN_0041bfb0(Vector3* out, const Vector3* a, const Vector3* b);  // component max
+Vector3* FUN_004fc510(Vector3* out, const Vector3* a, const Vector3* b);  // component product
+
+struct SPMemPool {
+    void  FUN_009276c0(void* p);
+    void* FUN_00928a30(uint32_t size, uint32_t align, int a, int b, int c, int d, int e, int f);
+};
+extern SPMemPool* g_pSPMemPool;
+
+struct SimpleVector {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    void   FUN_004fc4a0();
+    void   FUN_004fc610(void** value);
+    void** erase(void** first, void** last);
+};
+
+struct SphereFields {                      // 0x80 bytes: four spheres, one per SIMD lane
+    float    mX[4];
+    float    mY[4];
+    float    mZ[4];
+    float    mRadiusSq[4];
+    float    mInvRadiusSq[4];
+    float    mStrength[4];
+    float    mScaledStrength[4];
+    uint32_t mId[4];
+
+    void  Clear(int index);                                            // 0x004f81a0
+    void  Copy(int index, const SphereFields* other, int otherIndex);   // 0x004f8370
+    void  Set(int index, const Vector3* point, float strength, float radius, int id);  // 0x004f8270
+    void  SetRadius(int index, float radius);                          // 0x004f8300
+    float Distance(const float* point);                                // 0x004f8e20
+    void  Accumulate(const float* point, float* cost, float* acc);     // 0x004f9360
+    void  Accumulate(const Vector3* pos, float* pScalar, Vector3* pVec, float* pMat);  // 0x004fb880
+};
+
+struct ForceGrid {
+    void*    mpVtbl;                       // +0x00
+    int      mnRefCount;                   // +0x04
+    typedef void (ForceGrid::*EvalFn)(const float*, float*);
+    EvalFn   mpEval;                       // +0x08
+    float    mfCost;                       // +0x0c
+    float    mfNegCost;                    // +0x10
+    uint32_t mnPointCount;                 // +0x14
+    uint32_t mnCapacity;                   // +0x18
+    SphereFields* mpFields;                // +0x1c
+    Vector3  mMin;                         // +0x20  (mV20)
+    Vector3  mMax;                         // +0x2c  (mV2c)
+    Vector3  mVec38;                       // +0x38
+    float    mfRadScale;                   // +0x44
+    Vector3* mpGridBlock;                  // +0x48
+    Vector3* mpGridScale;                  // +0x4c
+    Vector3* mpGridOrigin;                 // +0x50
+    SphereFields** mppBuckets;             // +0x54
+    SimpleVector mChunks;                  // +0x58
+    char     mPad64[0xf0 - 0x64];
+    char*    mpBump;                       // +0xf0
+    uint32_t mnRemaining;                  // +0xf4
+
+    ForceGrid* Init(float cost);                            // 0x004f85b0
+    void  FUN_004f8580(float cost);                         // 0x004f8580
+    void  Insert(const Vector3* point, float strength, float radius, int id);  // 0x004f8a40
+    void  FUN_004f8d80(const float* point, float* out);      // 0x004f8d80
+    SphereFields* FUN_004f8f70(const float* point);          // 0x004f8f70
+    float* FUN_004f90a0(const float* point, float* out);     // 0x004f90a0
+    void  FUN_004f9180(const float* point, float* out);      // 0x004f9180
+    bool  FUN_004f9250(const float* point, float* out);      // 0x004f9250
+    void  FUN_004fc320(int reset);                          // 0x004fc320
+    bool  GetBounds(Vector3* pMin, Vector3* pMax);           // 0x004f95e0
+    Vector3* GetVec38(Vector3* out);                         // 0x004f9660
+};
+
+void* __cdecl EASTL_Allocate(void* alloc, size_t n, size_t align, size_t offset);  // 0x0042DEE0
+void  __cdecl EASTL_allocator_deallocate(void* p);                                 // 0x00F47380
+
+struct sp_vector_allocator_s004f6630 { const char* mpName; };
+typedef sp_vector_allocator_s004f6630 sp_vector_allocator;
+
+namespace EA { namespace ResourceMan {
+class Key { public:
+    uint32_t mInstance;
+    uint32_t mType;
+    uint32_t mGroup;
+};
+inline bool operator<(const Key& a, const Key& b)
+{
+    if (a.mInstance != b.mInstance) return a.mInstance < b.mInstance;
+    if (a.mGroup != b.mGroup) return a.mGroup < b.mGroup;
+    return a.mType < b.mType;
+}
+inline bool operator==(const Key& a, const Key& b)
+{
+    return (a.mInstance == b.mInstance) && (a.mType == b.mType) && (a.mGroup == b.mGroup);
+}
+} }
+using EA::ResourceMan::Key;
+
+// ---------------------------------------------------------------------------
+// vector<Elem16>
+// ---------------------------------------------------------------------------
+struct Elem16 { uint32_t mData[4]; };
+
+Elem16* __cdecl uninitialized_copy_ptr(Elem16* first, Elem16* last, Elem16* dest);   // 0x004FDCB0
+Elem16* __cdecl uninitialized_copy_ptr2(Elem16* first, Elem16* last, Elem16* dest);  // 0x00427270
+
+struct Elem16Vector {
+    Elem16* mpBegin;
+    Elem16* mpEnd;
+    Elem16* mpCapacity;
+    sp_vector_allocator mAllocator;
+    uint32_t mExtra;
+
+    Elem16Vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    Elem16Vector(const Elem16Vector& x);
+    ~Elem16Vector() {
+        for (Elem16* p = mpBegin; p < mpEnd; ++p) {}
+        ScratchSlots<3>();
+        DoFreeBase();
+    }
+    void DoFreeBase();                                 // ~VectorBase, 0x00554B10
+    void reserve(size_t n);
+
+    inline Elem16* DoAllocate(size_t n) {
+        return n ? (Elem16*)EASTL_Allocate(&mAllocator, n * sizeof(Elem16), 4, 0) : 0;
+    }
+    inline void deallocate(void* p, size_t n) {
+        if (((uint32_t*)p)[-1]) {
+            void* q = p;
+            EASTL_allocator_deallocate(q);
+        }
+    }
+    inline void DoFree(Elem16* p, size_t n) {
+        if (p)
+            deallocate(p, n * sizeof(Elem16));
+    }
+};
+
+// ---------------------------------------------------------------------------
+// map<uint32_t, vector<Elem16>>
+// ---------------------------------------------------------------------------
+struct rbtree_node_base_s004f6630 {
+    rbtree_node_base_s004f6630* mpNodeRight;
+    rbtree_node_base_s004f6630* mpNodeLeft;
+    rbtree_node_base_s004f6630* mpNodeParent;
+    char mColor;
+};
+typedef rbtree_node_base_s004f6630 rbtree_node_base;
+struct value_type {
+    uint32_t first;
+    Elem16Vector second;
+    value_type(const uint32_t& a, const Elem16Vector& b) : first(a), second(b) {}
+};
+struct Node : rbtree_node_base {
+    value_type mValue;
+};
+
+struct MapIterator {
+    Node* mpNode;
+    MapIterator(rbtree_node_base* pNode);              // 0x00566C50
+    MapIterator(const MapIterator& x);                 // 0x005673E0
+    MapIterator& operator--();                         // 0x00422C50
+    value_type& operator*() const;                     // 0x00564F50
+};
+inline bool operator==(const MapIterator& a, const MapIterator& b) { return a.mpNode == b.mpNode; }
+
+struct true_type {};
+
+struct InsertResult {
+    MapIterator first;
+    bool second;
+};
+
+struct less_uint {
+    bool operator()(const uint32_t& a, const uint32_t& b) const { return a < b; }
+};
+struct use_first_s004f6630 {
+    const uint32_t& operator()(const value_type& x) const { return x.first; }
+};
+typedef use_first_s004f6630 use_first;
+
+struct UIntMap {
+    less_uint mCompare;
+    rbtree_node_base mAnchor;
+    size_t mnSize;
+    sp_vector_allocator mAllocator;
+
+    MapIterator lower_bound(const uint32_t& key);      // 0x004B5E90
+    MapIterator end() { return MapIterator(&mAnchor); }
+    InsertResult insert(MapIterator position, const value_type& value);  // 0x004F6B30
+    MapIterator DoInsertValueImpl(rbtree_node_base* pNodeParent, const value_type& value, bool bForceToLeft);  // 0x004F7180
+    InsertResult DoInsertValue(const value_type& value, true_type);    // 0x004F76C0
+    MapIterator DoInsertValue(MapIterator position, const value_type& value, true_type);
+    InsertResult insert_unique(const value_type& value) { return DoInsertValue(value, true_type()); }
+    Elem16Vector& operator[](const uint32_t& key);
+};
+
+// @ 0x004f6c30
+Key* adjacent_find(Key* first, Key* last)
+{
+    if (first != last) {
+        Key* i = first;
+        for (++i; i != last; ++i) {
+            if (*first == *i)
+                return first;
+            first = i;
+        }
+    }
+    return last;
+}
+
+// ---------------------------------------------------------------------------
+// lowest-priority search over 16-byte records
+// ---------------------------------------------------------------------------
+struct PriorityEntry {
+    uint32_t mType;
+    uint32_t mField4;
+    uint32_t mGroup;
+    int      mId;
+};
+
+struct PriorityInfo {
+    uint32_t mField0;
+    int mPriority;
+};
+struct PriorityManager {
+    PriorityInfo* Find(int id);                        // 0x007DB5E0
+};
+PriorityManager* GetPriorityManager();                 // 0x0067DEA0
+
+struct TypeKey {
+    uint32_t mType;
+    TypeKey(uint32_t type) : mType(type) {}
+};
+inline bool operator==(const PriorityEntry& e, const TypeKey& k) { return e.mType == k.mType; }
+
+template <class T>
+inline PriorityEntry* find(PriorityEntry* first, PriorityEntry* last, const T& value)
+{
+    while ((first != last) && !(*first == value))
+        ++first;
+    return first;
+}
+
+// @ 0x004f69e0
+int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uint32_t type)
+{    PriorityEntry* id;
+    int it = 0x7FFFFFFF;
+    int minPriority = -1;
+    id = first;
+    int cur;
+    PriorityInfo* pInfo;
+    int bestId;
+    PriorityEntry* priority;
+    for (;;) {
+        const TypeKey key(type);
+        priority = id;
+        while ((priority != last) && !(*priority == key))
+            ++priority;
+        id = priority;
+        if (id != last) {
+            cur = id->mId;
+            pInfo = GetPriorityManager() ? GetPriorityManager()->Find(cur) : 0;
+            if (pInfo) {
+                bestId = pInfo->mPriority;
+                if (bestId < it) {
+                    it = bestId;
+                    minPriority = cur;
+                }
+            }
+            ++id;
+        } else
+            break;
+    }
+    return minPriority;
+}
+
+// ---------------------------------------------------------------------------
+// basic_string<wchar_t>::find
+// ---------------------------------------------------------------------------
+inline const wchar_t* find(const wchar_t* first, const wchar_t* last, const wchar_t& value)
+{
+    while ((first != last) && (*first != value))
+        ++first;
+    return first;
+}
+
+struct string16 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    sp_vector_allocator mAllocator;
+    size_t find(wchar_t c, size_t position) const;
+};
+
+// @ 0x004f6ab0
+size_t string16::find(wchar_t c, size_t position) const
+{
+    if (position < (size_t)(mpEnd - mpBegin)) {
+        const wchar_t* const pResult = ::find(mpBegin + position, mpEnd, c);
+        if (pResult != mpEnd)
+            return (size_t)(pResult - mpBegin);
+    }
+    return (size_t)-1;
+}
+
+// ---------------------------------------------------------------------------
+// eastl::sort<Key*>
+// ---------------------------------------------------------------------------
+static const int kQuickSortLimit = 28;
+
+inline int Log2(int n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i - 1;
+}
+
+void make_heap(Key* first, Key* last);                                                  // 0x004F7800
+void adjust_heap(Key* first, int topPosition, int heapSize, int position, Key value);   // 0x004F7890
+void sort_heap(Key* first, Key* last);                                                  // 0x004F79D0
+
+// @ 0x004f7210
+const Key& median(const Key& a, const Key& b, const Key& c)
+{
+    if (a < b) {
+        if (b < c)
+            return b;
+        else if (a < c)
+            return c;
+        else
+            return a;
+    } else if (a < c)
+        return a;
+    else if (b < c)
+        return c;
+    return b;
+}
+
+inline void swap(Key& a, Key& b)
+{
+    const Key temp(a);
+    a = b;
+    b = temp;
+}
+inline void iter_swap(Key* a, Key* b) { swap(*a, *b); }
+
+// @ 0x004f7420
+Key* get_partition(Key* first, Key* last, Key pivotValue)
+{
+    for (;; ++first) {
+        while (*first < pivotValue)
+            ++first;
+        --last;
+        while (pivotValue < *last)
+            --last;
+        if (first >= last)
+            return first;
+        iter_swap(first, last);
+    }
+}
+
+// @ 0x004f7550
+void partial_sort(Key* first, Key* middle, Key* last)
+{
+    make_heap(first, middle);
+    for (Key* i = middle; i < last; ++i) {
+        if (*i < *first) {
+            const Key temp(*i);
+            *i = *first;
+            adjust_heap(first, 0, (int)(middle - first), 0, temp);
+        }
+    }
+    sort_heap(first, middle);
+    ScratchSlots<3>();
+}
+
+// @ 0x004f6ec0
+void quick_sort_impl(Key* first, Key* last, int kRecursionCount)
+{
+    while (((last - first) > kQuickSortLimit) && (kRecursionCount > 0)) {
+        Key* const position(get_partition(first, last, median(*first, *(first + (last - first) / 2), *(last - 1))));
+        quick_sort_impl(position, last, --kRecursionCount);
+        last = position;
+        ScratchSlots<13>();
+    }
+    if (kRecursionCount == 0)
+        partial_sort(first, last, last);
+}
+
+// @ 0x004f6f80
+void insertion_sort(Key* first, Key* last)
+{
+    if (first != last) {
+        Key* iCurrent;
+        Key* iNext;
+        Key* iSorted = first;
+        for (++iSorted; iSorted != last; ++iSorted) {
+            const Key temp(*iSorted);
+            iNext = iCurrent = iSorted;
+            for (--iCurrent; (iNext != first) && (temp < *iCurrent); --iNext, --iCurrent)
+                *iNext = *iCurrent;
+            *iNext = temp;
+        }
+    }
+}
+
+// @ 0x004f7090
+void insertion_sort_simple(Key* first, Key* last)
+{
+    for (Key* current = first; current != last; ++current) {
+        Key* end(current);
+        Key* prev(current);
+        const Key value(*current);
+        for (--prev; value < *prev; --end, --prev)
+            *end = *prev;
+        *end = value;
+    }
+}
+
+// @ 0x004f6cc0
+Elem16Vector::Elem16Vector(const Elem16Vector& x)
+{
+    const size_t n = (size_t)(x.mpEnd - x.mpBegin);
+    ScratchSlots<11>();
+    mpBegin = DoAllocate(n);
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+    mpEnd = uninitialized_copy_ptr2(x.mpBegin, x.mpEnd, mpBegin);
+}
+
+// @ 0x004f6d60
+MapIterator UIntMap::DoInsertValue(MapIterator position, const value_type& value, true_type)
+{
+    use_first extractKey;
+    if ((position.mpNode != mAnchor.mpNodeRight) && (position.mpNode != &mAnchor)) {
+        MapIterator itNext(position);
+        --itNext;
+        if (mCompare(extractKey(position.mpNode->mValue), extractKey(value)) &&
+            mCompare(extractKey(value), extractKey(itNext.mpNode->mValue))) {
+            if (position.mpNode->mpNodeRight)
+                return DoInsertValueImpl(itNext.mpNode, value, true);
+            return DoInsertValueImpl(position.mpNode, value, false);
+        }
+        return insert_unique(value).first;
+    }
+    if (mnSize && mCompare(extractKey(((Node*)mAnchor.mpNodeRight)->mValue), extractKey(value)))
+        return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
+    return insert_unique(value).first;
+}
+
+// @ 0x004f85b0
+ForceGrid* ForceGrid::Init(float cost)
+{
+    uint32_t i;
+    SphereFields** ptr;
+    mpVtbl = (void*)&g_vtbl_13ef094;
+    mnRefCount = 0;
+    mpVtbl = (void*)&g_vtbl_13f1140;
+    mnPointCount = 0;
+    mnCapacity = 100;
+    mpFields = 0;
+    mfRadScale = 0.001f;
+    mChunks.FUN_004fc4a0();
+    mpBump = 0;
+    mnRemaining = 0;
+    FUN_004f8580(cost);
+    int v = FUN_004f8120();
+    uint32_t count;
+    if (v >= 2)
+        mpEval = (EvalFn)&ForceGrid::FUN_004f90a0;
+    else if (v == 1)
+        mpEval = (EvalFn)&ForceGrid::FUN_004f9180;
+    else
+        mpEval = (EvalFn)&ForceGrid::FUN_004f8d80;
+    g_bForceGridInit = 1;
+    count = 2;
+    mpGridBlock = (Vector3*)FUN_004f8750(count * 4 * 4, 0);
+    mpGridScale = mpGridBlock;
+    mpGridOrigin = (Vector3*)((char*)mpGridBlock + 0x10);
+    mpFields = (SphereFields*)FUN_004f8750((int)(mnCapacity << 7), 0);
+    for (i = 0; i < mnCapacity; i++)
+        mpFields[i].Clear(-1);
+    ScratchSlots<9>();
+    ptr = (SphereFields**)FUN_00f473a0(0x800, "Skinner/Surface", 0, 0, 0, 0);
+    mppBuckets = ptr;
+    memset(mppBuckets, 0, 0x800);
+    FUN_004fc320(0);
+    return this;
+}
+
+// @ 0x004f8750
+void* FUN_004f8750(int size, int param2)
+{
+    int v33, n40, len;
+    v33 = (int)FUN_00f473a0((uint32_t)(size + 0x1f), "Skinner/AlignedAlloc", 0, 0, 0, 0);
+    len = (v33 + 0xf) & 0xfffffff0;
+    n40 = len;
+    *(int*)(n40) = 0xd6d6d6d6;
+    *(int*)(n40 + 4) = v33;
+    *(int*)(n40 + 8) = param2;
+    *(int*)(n40 + 0xc) = 0x29292929;
+    n40 += 0x10;
+    return (void*)n40;
+}
+
+struct C_004c0b80 { int FUN_004c0b80(); };
+struct C_004fc320 { void FUN_004fc320(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004f87f0 {
+    int v_l28;
+    int dead0[3];
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_004f87f0 { void FUN_004f87f0(); };
+
+// @ 0x004f87f0
+void D_004f87f0::FUN_004f87f0()
+{
+    Fr0_004f87f0 fb;
+    *(int*)(char*)(int)this = (int)g_013f1140;
+    ((C_004fc320*)(int)this)->FUN_004fc320((unsigned int)1);
+    fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 84);
+    FUN_00f47380((unsigned int)fb.v_l8);
+    FUN_004f80b0((unsigned int)(int)*(int*)((char*)(int)this + 72));
+    FUN_004f80b0((unsigned int)(int)*(int*)((char*)(int)this + 28));
+    fb.v_l28 = (int)this + 88;
+    fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l28;
+    for (; (unsigned int)fb.v_l12 < (unsigned int)*(int*)((char*)fb.v_l28 + 4); fb.v_l12 = fb.v_l12 + 4) {
+    }
+    ((C_004c0b80*)fb.v_l28)->FUN_004c0b80();
+    *(int*)(char*)(int)this = (int)g_013ef094;
+    return;
+}
+
+struct C_004fc610 { void FUN_004fc610(unsigned int); };
+struct C_00928a30 { int FUN_00928a30(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004f8880 {
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int dead0[3];
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_004f8880 { int FUN_004f8880(int a4, int a8); };
+
+// @ 0x004f8880
+int D_004f8880::FUN_004f8880(int a4, int a8)
+{
+    Fr0_004f8880 fb;
+    *(int*)&a4 = a4 + 16;
+    *(int*)&a4 = a4 + 15 & -16;
+    fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 240);
+    if ((unsigned int)a4 > (unsigned int)*(int*)((char*)(int)this + 244)) {
+        fb.v_l16 = 32768;
+        fb.v_l12 = (int)(int)((unsigned int)a4 > (unsigned int)32768 ? a4 : 32768);
+        fb.v_l8 = (int)((C_00928a30*)*(int*)g_016c8b44)->FUN_00928a30((unsigned int)fb.v_l12, (unsigned int)16, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+        ((C_004fc610*)((int)this + 88))->FUN_004fc610((unsigned int)(int)&fb.v_l8);
+        *(int*)((char*)(int)this + 240) = fb.v_l8;
+        *(int*)((char*)(int)this + 244) = fb.v_l12;
+    }
+    *(int*)((char*)(int)this + 240) = (int)(int)((int)*(int*)((char*)(int)this + 240) + a4);
+    *(int*)((char*)(int)this + 244) = (int)(int)((int)*(int*)((char*)(int)this + 244) - a4);
+    fb.v_l40 = fb.v_l8;
+    fb.v_l36 = fb.v_l40 + 15 & -16;
+    fb.v_l32 = fb.v_l36;
+    *(int*)(char*)fb.v_l32 = -690563370;
+    *(int*)((char*)fb.v_l32 + 4) = fb.v_l40;
+    *(int*)((char*)fb.v_l32 + 8) = a8;
+    *(int*)((char*)fb.v_l32 + 12) = 690563369;
+    fb.v_l32 = fb.v_l32 + 16;
+    return fb.v_l32;
+}
+
+struct C_004769b0 { void FUN_004769b0(unsigned int, unsigned int); };
+struct C_009276c0 { void FUN_009276c0(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004f89a0 {
+    int v_l36;
+    int dead0[4];
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_004f89a0 { void FUN_004f89a0(); };
+
+// @ 0x004f89a0
+void D_004f89a0::FUN_004f89a0()
+{
+    Fr0_004f89a0 fb;
+    fb.v_l12 = 0;
+    fb.v_l16 = (int)this + 88;
+    fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)fb.v_l16 + 4) - (int)*(int*)(char*)fb.v_l16) >> 2);
+    for (; fb.v_l12 < fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
+        ((C_009276c0*)*(int*)g_016c8b44)->FUN_009276c0((unsigned int)(int)*(int*)((char*)(int)*(int*)((char*)(int)this + 88) + fb.v_l12 * 4));
+    }
+    fb.v_l36 = (int)this + 88;
+    ((C_004769b0*)fb.v_l36)->FUN_004769b0((unsigned int)(int)*(int*)(char*)fb.v_l36, (unsigned int)(int)*(int*)((char*)fb.v_l36 + 4));
+    *(int*)((char*)(int)this + 240) = 0;
+    *(int*)((char*)(int)this + 244) = 0;
+    return;
+}
+
+__forceinline const float& HkMax(const float& a, const float& b) { return a > b ? a : b; }
+
+// @ 0x004f8a40
+void ForceGrid::Insert(const Vector3* point, float strength, float radius, int id)
+{
+    strength = HkMax(strength, 0.0f);
+    radius = HkMax(radius, 0.0f);
+    if (mnPointCount == mnCapacity * 4) {
+        uint32_t newCap = mnCapacity * 2 + 1;
+        SphereFields* newBase = (SphereFields*)FUN_004f8750((int)(newCap << 7), 0);
+        uint32_t i;
+        for (i = 0; i < mnCapacity; i++)
+            newBase[i] = mpFields[i];
+        for (; i < newCap; i++)
+            newBase[i].Clear(-1);
+        FUN_004f80b0(mpFields);
+        mpFields = newBase;
+        mnCapacity = newCap;
+    }
+    uint32_t entryIdx = mnPointCount >> 2;
+    uint32_t sub = mnPointCount & 3;
+    mpFields[entryIdx].Set((int)sub, point, strength, radius, id);
+    ((uint32_t*)((char*)mpFields - 8))[0] = entryIdx + 1;
+    mnPointCount++;
+    Vector3 rad;
+    rad.x = radius; rad.y = radius; rad.z = radius;
+    Vector3 diff;
+    Vector3* pDiff = FUN_0041db10(&diff, point, &rad);
+    Vector3 lo = *pDiff;
+    Vector3 tMin;
+    Vector3* pMin = FUN_0041c0c0(&tMin, &mMin, &lo);
+    mMin = *pMin;
+    Vector3 sum;
+    Vector3* pSum = FUN_0041dc10(&sum, point, &rad);
+    Vector3 hi = *pSum;
+    Vector3 tMax;
+    Vector3* pMax = FUN_0041bfb0(&tMax, &mMax, &hi);
+    mMax = *pMax;
+}
+
+struct C_004f8e20 { double FUN_004f8e20(unsigned int); };
+struct C_004f8f70 { int FUN_004f8f70(unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004f8d80 {
+    int dead0[7];
+    int v_l112;
+    int dead1[22];
+    int v_l20;
+    int v_l16;
+    float v_l12;
+    int v_l8;
+};
+struct Fr1_004f8d80 {
+    int dead0[1];
+};
+#pragma pack(pop)
+struct D_004f8d80 { void FUN_004f8d80(int a4, int a8); };
+
+// @ 0x004f8d80
+void D_004f8d80::FUN_004f8d80(int a4, int a8)
+{
+    Fr0_004f8d80 fb;
+    Fr1_004f8d80 fa;
+    fb.v_l12 = (float)-*(float*)((char*)(int)this + 12);
+    fb.v_l8 = (int)((C_004f8f70*)(int)this)->FUN_004f8f70((unsigned int)a4);
+    if (fb.v_l8 != 0) {
+        fb.v_l112 = fb.v_l8;
+        fb.v_l16 = (int)(int)*(int*)((char*)fb.v_l112 - 8);
+        fb.v_l20 = 0;
+        for (; (unsigned int)fb.v_l20 < (unsigned int)fb.v_l16; fb.v_l20 = fb.v_l20 + 1) {
+            fb.v_l12 = (float)(double)((double)((C_004f8e20*)((fb.v_l20 << 7) + fb.v_l8))->FUN_004f8e20((unsigned int)a4) + (double)fb.v_l12);
+        }
+    }
+    *(float*)(char*)a8 = (float)fb.v_l12;
+    return;
+}
+
+struct PointElem {
+    float v[3];
+    inline const float& operator[](int i) const { return v[i]; }
+};
+
+// @ 0x004f8e20
+float SphereFields::Distance(const float* point)
+{
+    float sum = 0.0f;
+    for (int i = 0; i < 4; ++i) {
+        if (mRadiusSq[i] != 0.0) {
+            float distSq;
+            float t2;
+            float t;
+            {
+                const float vx = (*(const PointElem*)point)[0] - mX[i];
+                const float dy = (*(const PointElem*)point)[1] - mY[i];
+                const float dz = (*(const PointElem*)point)[2] - mZ[i];
+                distSq = vx * vx + dy * dy + dz * dz;
+            }
+            if (distSq < mRadiusSq[i]) {
+                t = distSq * mInvRadiusSq[i] - 1.0f;
+                t2 = t * t;
+                sum = mStrength[i] * t2 * t2 + sum;
+            }
+        }
+    }
+    return sum;
+}
+
+// @ 0x004f8f70
+SphereFields* ForceGrid::FUN_004f8f70(const float* point)
+{
+    Vector3 rel;
+    Vector3* pRel = FUN_0041db10(&rel, (const Vector3*)point, mpGridOrigin);
+    Vector3 off = *pRel;
+    Vector3 grid;
+    Vector3* pGrid = FUN_004fc510(&grid, &off, mpGridScale);
+    Vector3 g = *pGrid;
+    uint32_t idx = (uint32_t)((int)g.x * 64 + (int)g.y * 8 + (int)g.z);
+    if (idx < 0x200)
+        return mppBuckets[idx];
+    return 0;
+}
+
+// @ 0x004f9250
+bool ForceGrid::FUN_004f9250(const float* point, float* out)
+{
+    float cost = -mfCost;
+    Vector3 acc;
+    acc.x = 0.0f;
+    acc.y = 0.0f;
+    acc.z = 0.0f;
+    SphereFields* table = FUN_004f8f70(point);
+    if (table != 0) {
+        uint32_t n = *(uint32_t*)((char*)table - 8);
+        for (uint32_t i = 0; i < n; i++)
+            ((SphereFields*)((char*)table + (i << 7)))->Accumulate(point, &cost, &acc.x);
+    }
+    out[0] = acc.x;
+    out[1] = acc.y;
+    out[2] = acc.z;
+    return acc.x * acc.x + acc.y * acc.y + acc.z * acc.z > 1e-8f;
+}
+
+// @ 0x004f9360
+void SphereFields::Accumulate(const float* point, float* cost, float* acc)
+{
+    for (int i = 0; i < 4; i++) {
+        if (mRadiusSq[i] != 0.0) {
+            float dx = point[0] - mX[i];
+            float dy = point[1] - mY[i];
+            float dz = point[2] - mZ[i];
+            float d2 = (dx * dx + dy * dy) + dz * dz;
+            if (d2 < mRadiusSq[i]) {
+                float t = d2 * mInvRadiusSq[i] - 1.0f;
+                float t2 = t * t;
+                float g = (8.0f * mScaledStrength[i]) * t2 * t;
+                *cost = (mStrength[i] * t2) * t2 + *cost;
+                acc[0] = g * dx + acc[0];
+                acc[1] = g * dy + acc[1];
+                acc[2] = g * dz + acc[2];
+            }
+        }
+    }
+}
+
+// @ 0x004f95e0
+bool ForceGrid::GetBounds(Vector3* pMin, Vector3* pMax)
+{
+    *pMin = mMin;
+    *pMax = mMax;
+    return (*pMin)[0] <= (*pMax)[0];
+}
+
+// @ 0x004f9660
+Vector3* ForceGrid::GetVec38(Vector3* out)
+{
+    const Vector3& v = mVec38;
+    out->x = v.x;
+    out->y = v.y;
+    out->z = v.z;
+    return out;
+}
+
+// @ 0x004f90a0
+float* ForceGrid::FUN_004f90a0(const float* point, float* out)
+{
+    const float* origin = (const float*)mpGridOrigin;
+    const float* scale  = (const float*)mpGridScale;
+    SphereFields** buckets = mppBuckets;
+
+    __m128 p = _mm_loadu_ps(point);
+    __m128 p1 = p;
+    p = _mm_mul_ps(_mm_sub_ps(p, _mm_load_ps(origin)), _mm_load_ps(scale));
+
+    __m128i idx = _mm_cvttps_epi32(p);
+    __m128i k = _mm_load_si128((const __m128i*)g_150ca90);
+    idx = _mm_packs_epi32(idx, idx);
+    idx = _mm_madd_epi16(idx, k);
+    int lo = _mm_cvtsi128_si32(idx);
+    int hi = _mm_extract_epi16(idx, 2);
+    SphereFields* e = *(SphereFields**)((char*)buckets + lo + hi);
+
+    __m128 sum = _mm_set_ss(mfNegCost);
+    if (e != 0) {
+        uint32_t n = *(uint32_t*)((char*)e - 8);
+        __m128 px = _mm_shuffle_ps(p1, p1, 0);
+        __m128 py = _mm_shuffle_ps(p1, p1, 0x55);
+        __m128 pz = _mm_shuffle_ps(p1, p1, 0xaa);
+        __m128 one = _mm_load_ps(g_150ca80);
+        do {
+            __m128 d = _mm_sub_ps(_mm_load_ps(e->mX), px);
+            d = _mm_mul_ps(d, d);
+            __m128 d2 = _mm_sub_ps(_mm_load_ps(e->mY), py);
+            d2 = _mm_mul_ps(d2, d2);
+            d = _mm_add_ps(d, d2);
+            __m128 d3 = _mm_sub_ps(_mm_load_ps(e->mZ), pz);
+            d3 = _mm_mul_ps(d3, d3);
+            d = _mm_add_ps(d, d3);
+
+            __m128 mask = _mm_cmplt_ps(d, _mm_load_ps(e->mRadiusSq));
+            __m128 t = _mm_mul_ps(d, _mm_load_ps(e->mInvRadiusSq));
+            t = _mm_sub_ps(t, one);
+            t = _mm_mul_ps(t, t);
+            t = _mm_mul_ps(t, t);
+            t = _mm_mul_ps(t, _mm_load_ps(e->mStrength));
+            t = _mm_and_ps(t, mask);
+            sum = _mm_add_ps(sum, t);
+
+            e = (SphereFields*)((char*)e + 0x80);
+            n--;
+        } while (n != 0);
+        sum = _mm_add_ps(sum, _mm_shuffle_ps(sum, sum, 0x1b));
+        sum = _mm_add_ss(sum, _mm_shuffle_ps(sum, sum, 0xb1));
+    }
+    *out = _mm_cvtss_f32(sum);
+    return out;
+}
+
+// @ 0x004f9180
+void ForceGrid::FUN_004f9180(const float* point, float* out)
+{
+    SphereFields* e = FUN_004f8f70(point);
+    if (e == 0) {
+        *out = mfNegCost;
+        return;
+    }
+
+    __m128 p = _mm_loadu_ps(point);
+    __m128 sum = _mm_set_ss(mfNegCost);
+    uint32_t n = *(uint32_t*)((char*)e - 8);
+    __m128 px = _mm_shuffle_ps(p, p, 0);
+    __m128 py = _mm_shuffle_ps(p, p, 0x55);
+    __m128 pz = _mm_shuffle_ps(p, p, 0xaa);
+    __m128 one = _mm_load_ps(g_150ca80);
+    do {
+        __m128 d = _mm_sub_ps(_mm_load_ps(e->mX), px);
+        d = _mm_mul_ps(d, d);
+        __m128 d2 = _mm_sub_ps(_mm_load_ps(e->mY), py);
+        d2 = _mm_mul_ps(d2, d2);
+        d = _mm_add_ps(d, d2);
+        __m128 d3 = _mm_sub_ps(_mm_load_ps(e->mZ), pz);
+        d3 = _mm_mul_ps(d3, d3);
+        d = _mm_add_ps(d, d3);
+
+        __m128 mask = _mm_cmplt_ps(d, _mm_load_ps(e->mRadiusSq));
+        __m128 t = _mm_mul_ps(d, _mm_load_ps(e->mInvRadiusSq));
+        t = _mm_sub_ps(t, one);
+        t = _mm_mul_ps(t, t);
+        t = _mm_mul_ps(t, t);
+        t = _mm_mul_ps(t, _mm_load_ps(e->mStrength));
+        t = _mm_and_ps(t, mask);
+        sum = _mm_add_ps(sum, t);
+
+        e = (SphereFields*)((char*)e + 0x80);
+        n--;
+    } while (n != 0);
+
+    __m128 t = _mm_movehl_ps(sum, sum);
+    sum = _mm_add_ps(sum, t);
+    t = sum;
+    t = _mm_shuffle_ps(t, t, 1);
+    sum = _mm_add_ss(sum, t);
+    *out = _mm_cvtss_f32(sum);
+}
+
+// @ 0x004fa470
+Vector3* FractV(Vector3* out, const Vector3* v, Vector3* iout)
+{
+    uint32_t p30[24];
+    float n30 = Fract((*v)[0], &(*iout)[0]);
+    float t25 = Fract((*v)[1], &(*iout)[1]);
+    float begin = Fract((*v)[2], &(*iout)[2]);
+    out->x = n30;
+    out->y = t25;
+    out->z = begin;
+    return out;
+}
+
+// @ 0x004fa520
+float Fract(float x, float* pFloor)
+{
+    if (x < 0.0f) {
+        double ip;
+        double frac = modf((double)(x - 1.0f), &ip);
+        *pFloor = (float)ip;
+        return 1.0f + (float)frac;
+    } else {
+        double ip;
+        double frac = modf((double)x, &ip);
+        *pFloor = (float)ip;
+        return (float)frac;
+    }
+}
+
+struct Vector3_s004fc510 {
+    float x, y, z;
+    Vector3_s004fc510() {}
+    Vector3_s004fc510(const Vector3_s004fc510& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3_s004fc510& operator=(const Vector3_s004fc510& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+
+// @ 0x004fc510
+Vector3_s004fc510* MulComponents(Vector3_s004fc510* out, const Vector3_s004fc510* a, const Vector3_s004fc510* b)
+{
+    Vector3_s004fc510 r;
+    r.x = a->x * b->x;
+    r.y = a->y * b->y;
+    r.z = a->z * b->z;
+    Vector3_s004fc510 s = r;
+    *out = s;
+    return out;
+}
+
+// @ 0x004fc610
+void IntVector::push_back(const int& v)
+{
+    if (mpEnd < mpCapacity)
+        ::new((void*)mpEnd++) int(v);
+    else
+        DoInsertValue(mpEnd, v);
+}
+
+// @ 0x004fc680
+float Determinant(const float* m)
+{
+    return m[0] * m[4] * m[8] + m[1] * m[5] * m[6] + m[2] * m[3] * m[7]
+         - m[0] * m[5] * m[7] - m[1] * m[3] * m[8] - m[2] * m[4] * m[6];
+}
+
+// @ 0x004fc700
+Matrix33* InvertMatrix(Matrix33* out, const float* in)
+{
+    float det;
+    InvertScaled(out, in, &det);
+    return out;
+}
+
+// @ 0x004f96a0
+bool ForceGrid_s004f96a0::Build(float radius)
+{
+    if (radius <= 0.0f)
+        return false;
+    if (mV2c.x <= mV20.x && mV20.x != mV2c.x)
+        return false;
+
+    Vector3 t20;
+    Vector3* p24 = FUN_00453880(&t20, &mV20, &radius);
+    Vector3 t30 = *p24;
+    Vector3 t3c, t48;
+    FUN_004fa470(&t48, &t30, &t3c);
+    Vector3 t54;
+    Vector3* p58 = FUN_0041dca0(&t54, &t3c, &radius);
+    mV20 = *p58;
+    Vector3 t6c = mV20;
+
+    Vector3 t78;
+    Vector3* p7c = FUN_0041db10(&t78, &mV2c, &mV20);
+    Vector3 t88 = *p7c;
+    Vector3 t94;
+    Vector3* p98 = FUN_00453880(&t94, &t88, &radius);
+    Vector3 ta4 = *p98;
+    Vector3 tb0, tbc;
+    Vector3* pbc = FUN_004fa470(&tbc, &ta4, &tb0);
+
+    Vector3 ceils;
+    ceils.x = (float)ceil(pbc->x);
+    ceils.y = (float)ceil(pbc->y);
+    ceils.z = (float)ceil(pbc->z);
+    FUN_0041ddb0(&tb0, &ceils);
+
+    if (tb0.x < 1.0f || 256.0f <= tb0.x ||
+        tb0.y < 1.0f || 256.0f <= tb0.y ||
+        tb0.z < 1.0f || 256.0f <= tb0.z)
+        return false;
+
+    Vector3 t104;
+    Vector3* p108 = FUN_0041de40(&t104, &radius, &tb0);
+    mV38 = *p108;
+    Vector3 t118;
+    Vector3* p11c = FUN_0041dc10(&t118, &t6c, &mV38);
+    Vector3 t128 = *p11c;
+    Vector3 t134;
+    Vector3* p138 = FUN_0041db10(&t134, &t128, &t6c);
+    Vector3 t144 = *p138;
+    float c0001 = 0.0001f;
+    Vector3 t154;
+    Vector3* p158 = FUN_0041de40(&t154, &c0001, &t144);
+    Vector3 t164 = *p158;
+    Vector3 t170;
+    Vector3* p174 = FUN_0041db10(&t170, &t6c, &t164);
+    *mField50 = *p174;
+
+    float c2 = 2.0f;
+    Vector3 t188;
+    Vector3* pu = FUN_0041de40(&t188, &c2, &t164);
+    Vector3 t194;
+    Vector3* p198 = FUN_0041dc10(&t194, &t144, pu);
+    Vector3 t1a4 = *p198;
+
+    mField4c->x = 8.0f / t1a4.x;
+    mField4c->y = 8.0f / t1a4.y;
+    mField4c->z = 8.0f / t1a4.z;
+    *(int*)((char*)mField4c + 0x0c) = 0;
+
+    if (mField14 == 0)
+        return true;
+
+    Reset();
+    int base = mField14 + 4;
+    char b1c1;
+    EVec ev(base, b1c1);
+    int*& p1d8 = ev.mpBegin;
+    int zero = 0;
+    FUN_004fc960(p1d8, base, &zero);
+    int end = (int)p1d8 + base * 4;
+
+    float scale8v = 0.125f;
+    Vector3 scale8;
+    scale8.x = scale8v;
+    scale8.y = scale8v;
+    scale8.z = scale8v;
+    Vector3 t1f8;
+    Vector3* p1fc = FUN_004fc510(&t1f8, &t1a4, &scale8);
+    Vector3 q = *p1fc;
+
+    int n20c = mField14;
+    int n234 = mField1c;
+    void** table = mppTable54;
+    float s270 = t1a4.x * 0.0625f + 0.0001f;
+    float s260 = t1a4.y * 0.0625f + 0.0001f;
+    float s250 = t1a4.z * 0.0625f + 0.0001f;
+    uint32_t n230 = (uint32_t)(n20c + 3) & 0xfffffffcu;
+    float f274 = mField0c;
+    float half = 0.5f;
+
+    FieldQuery query;
+    for (int i = 0; i < 4; ++i) {
+        query.mX[i] = s270;
+        query.mY[i] = s260;
+        query.mZ[i] = s250;
+    }
+    query.mpFields = (const void*)n234;
+    query.mCount = (int)n230;
+
+    Vector3 qhalf;
+    Vector3* pqh = FUN_0041dca0(&qhalf, &q, &half);
+    Vector3 qbase;
+    Vector3* pqb = FUN_0041dc10(&qbase, pqh, &t6c);
+    float bx = pqb->x;
+    float by = pqb->y;
+    float bz = pqb->z;
+
+    int idx = 0;
+    for (int a = 0; a < 8; ++a) {
+        float px = (float)a * q.x + bx;
+        for (int b = 0; b < 8; ++b) {
+            float py = (float)b * q.y + by;
+            for (float c = 0.0f; c < 8.0f; c += 1.0f) {
+                float pz = q.z * c + bz;
+                query.mPoint.x = px;
+                query.mPoint.y = py;
+                query.mPoint.z = pz;
+
+                uint32_t cnt = FUN_004fa5a0(&query, p1d8, f274);
+                if (cnt == 0) {
+                    table[idx] = 0;
+                } else {
+                    int nelem = ((int)(cnt + 3)) >> 2;
+                    SphereFields* arr = (SphereFields*)FUN_004f8880(nelem << 7, nelem);
+                    table[idx] = arr;
+                    uint32_t rem = cnt & 3;
+                    if (rem == 1) {
+                        arr[nelem - 1].Clear(1);
+                        arr[nelem - 1].Clear(2);
+                        arr[nelem - 1].Clear(3);
+                    } else if (rem == 2) {
+                        arr[nelem - 1].Clear(2);
+                        arr[nelem - 1].Clear(3);
+                    } else if (rem == 3) {
+                        arr[nelem - 1].Clear(3);
+                    }
+                    do {
+                        --cnt;
+                        uint32_t w = ((uint32_t*)p1d8)[cnt];
+                        char* dstBytes = (char*)arr + (cnt >> 2) * 0x80 + (cnt & 3) * 0x20;
+                        const char* srcBytes = (const char*)mField1c + (int)(w >> 2) * 0x80 + (int)(w & 3) * 0x20;
+                        for (int q = 0; q < 0x20; ++q)
+                            dstBytes[q] = srcBytes[q];
+                    } while (cnt != 0);
+                }
+                ++idx;
+            }
+        }
+    }
+
+    for (int p = (int)p1d8; p < end; p += 4) {
+    }
+    ev.Free();
+    return true;
+}
+
+struct SFQueryView {
+    float mX[4], mY[4], mZ[4];
+    float mRadiusSq[4], mInvRadiusSq[4], mStrength[4];
+};
+
+// @ 0x004fa5a0
+uint32_t Query(const FieldQuery* q, int* pOut, float threshold)
+{
+    const Vector3& pos = q->mPoint;
+    int count = q->mCount;
+    const SFQueryView* p = (const SFQueryView*)((const char*)q->mpFields + count * 32 - 128);
+    int idx = count - 1;
+    int* pFirst = pOut;
+    float total = 0.0f;
+    int last;
+    do {
+        for (int k = 0; k < 4; ++k) {
+            float ax = p->mX[k] - pos.x;
+            float ay = p->mY[k] - pos.y;
+            float az = p->mZ[k] - pos.z;
+            if (ax < 0.0f) ax = -ax;
+            if (ay < 0.0f) ay = -ay;
+            if (az < 0.0f) az = -az;
+            float dx = ax - q->mX[k];
+            float dy = ay - q->mY[k];
+            float dz = az - q->mZ[k];
+            if (dx < 0.0f) dx = 0.0f;
+            if (dy < 0.0f) dy = 0.0f;
+            if (dz < 0.0f) dz = 0.0f;
+            float d2 = dx * dx + dy * dy + dz * dz;
+            float c = 0.0f;
+            if (d2 < p->mRadiusSq[k]) {
+                float t = d2 * p->mInvRadiusSq[k] - 1.0f;
+                t = t * t;
+                c = t * t * p->mStrength[k];
+            }
+            total += c;
+            if (c > 0.0f)
+                *pOut++ = idx - k;
+        }
+        p--;
+        last = idx - 3;
+        idx -= 4;
+    } while (last > 0);
+    if (total < threshold)
+        return 0;
+    return (uint32_t)(pOut - pFirst);
+}
+
+inline double Abs(double v)
+{
+    volatile float rounded = (float)v;
+    return rounded < 0.0f ? -(double)rounded : (double)rounded;
+}
+inline float FloatBits(uint32_t bits)
+{
+    union { uint32_t u; float f; } v;
+    v.u = bits;
+    return v.f;
+}
+
+// @ 0x004fa6c0
+void ForceGrid_s004fa6c0::BuildOBB(const Vector3* a, const Vector3* b, float* pMatrix, float* pFlags, float* pCorner)
+{
+    uint32_t local_3c = *(uint32_t*)((char*)this + 0x0c) ^ 0x80000000u;
+    float local_48 = 0.0f, local_44 = 0.0f, local_40 = 0.0f;
+    Vector3 fieldNormal;
+    fieldNormal.x = FloatBits(local_3c);
+    Matrix33 local_78;
+    Matrix33_ctor(&local_78, 0, &DAT_015db080);
+
+    SphereFields* local_8 = GetField((FieldGrid*)this, 0, a);
+    if (local_8) {
+        uint32_t local_7c = *(uint32_t*)((char*)local_8 - 8);
+        for (uint32_t local_80 = 0; local_80 < local_7c; ++local_80) {
+            FUN_004fb880((SphereFields*)((char*)local_8 + local_80 * 0x80), 0,
+                         a, &fieldNormal.x, &local_48, &local_78);
+        }
+    }
+    if (pCorner) {
+        pCorner[0] = local_48;
+        pCorner[1] = local_44;
+        pCorner[2] = local_40;
+    }
+
+    Vector3 tmp;
+    Vector3 delta;
+    Vector3* pfVar1 = SubV(&tmp, b, a);
+    delta.x = pfVar1->x;
+    delta.y = pfVar1->y;
+    delta.z = pfVar1->z;
+
+    Vector3 local_54;
+    Cross(&local_54, &delta, (const Vector3*)&local_48);
+    float fStack_50 = local_54.y;
+    float fStack_4c = local_54.z;
+
+    float fVar2 = delta.y * local_78.xAxis.z - delta.z * local_78.xAxis.y;
+    float fVar3 = (delta.y * local_78.yAxis.z - delta.z * local_78.yAxis.y) - local_40;
+    float fVar4 = (delta.y * local_78.zAxis.z - delta.z * local_78.zAxis.z) + local_44;
+    float fVar5 = (delta.z * local_78.xAxis.x - delta.x * local_78.xAxis.z) + local_40;
+    float fVar6 = delta.z * local_78.xAxis.y - delta.x * local_78.yAxis.z;
+    float fVar7 = (delta.z * local_78.xAxis.z - delta.x * local_78.zAxis.z) - local_48;
+    float fVar8 = (delta.x * local_78.xAxis.y - delta.y * local_78.xAxis.x) - local_44;
+    float fVar9 = (delta.x * local_78.yAxis.y - delta.y * local_78.xAxis.y) + local_48;
+    float fVar10 = delta.x * local_78.yAxis.z - delta.y * local_78.yAxis.z;
+
+    pMatrix[0] = local_48;
+    pMatrix[1] = local_44;
+    pMatrix[2] = local_40;
+    pFlags[0] = fieldNormal.x;
+
+    if (!(Abs(local_54.x) > Abs(fStack_50))) {
+        if (!(Abs(fStack_50) > Abs(fStack_4c))) {
+            if (!(Abs(((double)fVar8 * fVar5 + (double)fVar9 * fVar6) + (double)fVar10 * fVar7) >
+                  Abs(((double)fVar8 * fVar2 + (double)fVar9 * fVar3) + (double)fVar10 * fVar4))) {
+                pMatrix[3] = fVar8; pMatrix[4] = fVar9; pMatrix[5] = fVar10;
+                pMatrix[6] = fVar5; pMatrix[7] = fVar6; pMatrix[8] = fVar7;
+                pFlags[1] = fStack_4c;
+                pFlags[2] = fStack_50;
+            } else {
+                pMatrix[3] = fVar8; pMatrix[4] = fVar9; pMatrix[5] = fVar10;
+                pMatrix[6] = fVar2; pMatrix[7] = fVar3; pMatrix[8] = fVar4;
+                pFlags[1] = fStack_4c;
+                pFlags[2] = local_54.x;
+            }
+        } else if (!(Abs(((double)fVar5 * fVar8 + (double)fVar6 * fVar9) + (double)fVar7 * fVar10) >
+                      Abs(((double)fVar5 * fVar2 + (double)fVar6 * fVar3) + (double)fVar7 * fVar4))) {
+            pMatrix[3] = fVar5; pMatrix[4] = fVar6; pMatrix[5] = fVar7;
+            pMatrix[6] = fVar8; pMatrix[7] = fVar9; pMatrix[8] = fVar10;
+            pFlags[1] = fStack_50;
+            pFlags[2] = fStack_4c;
+        } else {
+            pMatrix[3] = fVar5; pMatrix[4] = fVar6; pMatrix[5] = fVar7;
+            pMatrix[6] = fVar2; pMatrix[7] = fVar3; pMatrix[8] = fVar4;
+            pFlags[1] = fStack_50;
+            pFlags[2] = local_54.x;
+        }
+    } else if (!(Abs(local_54.x) > Abs(fStack_4c))) {
+        if (!(Abs(((double)fVar8 * fVar5 + (double)fVar9 * fVar6) + (double)fVar10 * fVar7) >
+              Abs(((double)fVar8 * fVar2 + (double)fVar9 * fVar3) + (double)fVar10 * fVar4))) {
+            pMatrix[3] = fVar8; pMatrix[4] = fVar9; pMatrix[5] = fVar10;
+            pMatrix[6] = fVar5; pMatrix[7] = fVar6; pMatrix[8] = fVar7;
+            pFlags[1] = fStack_4c;
+            pFlags[2] = fStack_50;
+        } else {
+            pMatrix[3] = fVar8; pMatrix[4] = fVar9; pMatrix[5] = fVar10;
+            pMatrix[6] = fVar2; pMatrix[7] = fVar3; pMatrix[8] = fVar4;
+            pFlags[1] = fStack_4c;
+            pFlags[2] = local_54.x;
+        }
+    } else if (!(Abs(((double)fVar2 * fVar8 + (double)fVar3 * fVar9) + (double)fVar4 * fVar10) >
+                  Abs(((double)fVar2 * fVar5 + (double)fVar3 * fVar6) + (double)fVar4 * fVar7))) {
+        pMatrix[3] = fVar2; pMatrix[4] = fVar3; pMatrix[5] = fVar4;
+        pMatrix[6] = fVar8; pMatrix[7] = fVar9; pMatrix[8] = fVar10;
+        pFlags[1] = local_54.x;
+        pFlags[2] = fStack_4c;
+    } else {
+        pMatrix[3] = fVar2; pMatrix[4] = fVar3; pMatrix[5] = fVar4;
+        pMatrix[6] = fVar5; pMatrix[7] = fVar6; pMatrix[8] = fVar7;
+        pFlags[1] = local_54.x;
+        pFlags[2] = fStack_50;
+    }
+}
+
+// @ 0x004fb880
+void SphereFields::Accumulate(const Vector3* pos, float* pScalar, Vector3* pVec, float* pMat)
+{
+    for (int i = 0; i < 4; ++i) {
+        if (mRadiusSq[i] != 0.0f) {
+            Vector3 d;
+            d.x = pos->x - mX[i];
+            d.y = pos->y - mY[i];
+            d.z = pos->z - mZ[i];
+            float d2 = d.x * d.x + d.y * d.y + d.z * d.z;
+            if (d2 < mRadiusSq[i]) {
+                float t = d2 * mInvRadiusSq[i];
+                float k = t - 1.0f;
+                float k2 = k * k;
+                float c1 = ((mScaledStrength[i] * 8.0f) * k2) * k;
+                float c2 = ((mScaledStrength[i] * 24.0f) * mInvRadiusSq[i]) * k2;
+                *pScalar = (mStrength[i] * k2) * k2 + *pScalar;
+                pVec->x = c1 * d.x + pVec->x;
+                pVec->y = c1 * d.y + pVec->y;
+                pVec->z = c1 * d.z + pVec->z;
+                Vector3 g;
+                ScaleVec(&g, &c2, &d);
+                pMat[0] = (g.x * d.x + c1) + pMat[0];
+                pMat[1] = g.x * d.y + pMat[1];
+                pMat[2] = g.x * d.z + pMat[2];
+                pMat[4] = (g.y * d.y + c1) + pMat[4];
+                pMat[5] = g.y * d.z + pMat[5];
+                pMat[8] = (g.z * d.z + c1) + pMat[8];
+            }
+        }
+    }
+}
+
+// @ 0x004fbcc0
+bool FieldGrid::MarchToSurface(float radius, Vector3* pPoint, Vector3* pStart, Matrix33* pOut)
+{
+    const float kEps = 1e-10f;
+    Vector3 cur = pStart ? *pStart : *pPoint;
+    float step = radius;
+    float stepSq = radius * radius;
+    for (int iter = 0; iter < 0x28; ++iter) {
+        Vector3 delta;
+        float mat[9];
+        ((Vector3*(__thiscall*)(FieldGrid*, const Vector3*, Vector3*, float*, uint32_t*, float*))BuildOBB)(this, pPoint, &cur, mat, (uint32_t*)&delta, (float*)pOut);
+        if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z < kEps)
+            return true;
+        float d = Determinant(mat);
+        if (d == 0.0f)
+            return false;
+        if (!(AbsFloat(d) < 3.402823466e+38f))
+            return false;
+        Matrix33 inv;
+        InvertMatrix(&inv, mat);
+        Vector3 move;
+        MulMatVec(&move, (const float*)&inv, &delta.x);
+        float lenSq = move.x * move.x + move.y * move.y + move.z * move.z;
+        if (stepSq < lenSq) {
+            float scale = step / sqrt(lenSq);
+            ScaleInPlace(&move, &scale);
+        }
+        SubInPlace(pPoint, &move);
+    }
+    return false;
+}
+
+// @ 0x004fbf20
+Vector3* MulMatVec(Vector3* out, const float* m, const float* v)
+{
+    out->x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
+    out->y = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
+    out->z = m[6] * v[0] + m[7] * v[1] + m[8] * v[2];
+    return out;
+}
+
+// @ 0x004fc100
+Vector3* RayField::Bisect(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo, float* pT)
+{
+    Vector3 base = *pFrom;
+    Vector3 dir;
+    SubV(&dir, pTo, pFrom);
+    float limit = *(float*)((char*)this + 0x0c) * 0.1f;
+    float* pBound = (float*)((char*)this + 0x44);
+    float bound = (limit < *pBound || limit == *pBound) ? limit : *pBound;
+    float lo = 0.0f;
+    float hi = 1.0f;
+    Vector3 pos = *pFrom;
+    float t = 0.0f;
+    int guard = 0x14;
+    float value;
+    do {
+        t = (lo + hi) * 0.5f;
+        Vector3 off;
+        MulScalarV(&off, &dir, &t);
+        Vector3 p;
+        AddV(&p, &base, &off);
+        pos = p;
+        typedef void (__thiscall *Fn)(void*, const Vector3*, float*);
+        Fn fn = *(Fn*)((char*)this + 8);
+        fn(this, &pos, &value);
+        if (value < 0.0f)
+            hi = t;
+        else
+            lo = t;
+    } while (bound < AbsFloat(value) && (--guard > 0));
+    if (pT)
+        *pT = t;
+    *pOut = pos;
+    return pOut;
+}
+
+// @ 0x004fc320
+void FieldGrid::Reset(char clear)
+{
+    for (int i = 0; i < this->mField18; ++i)
+        ((SphereFields*)((char*)(int)this->mField1c + i * 0x80))->Clear(-1);
+    this->mField14 = 0;
+    this->mV20.x = 3.402823466e+38f;
+    this->mV20.y = 3.402823466e+38f;
+    this->mV20.z = 3.402823466e+38f;
+    this->mV2c.x = -3.402823466e+38f;
+    this->mV2c.y = -3.402823466e+38f;
+    this->mV2c.z = -3.402823466e+38f;
+    this->mV38.x = 0.0f;
+    this->mV38.y = 0.0f;
+    this->mV38.z = 0.0f;
+    if (clear) {
+        FUN_004f89a0();
+        operator_new__(this->mField50, 0, 0x800);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// PtrVector::Insert (moved from match/slices/s004fc720/s004fc720.cpp).
+// ---------------------------------------------------------------------------
+typedef unsigned int uint;
+void* __cdecl FUN_00511810(void* allocator, uint size, uint align, uint alignOffset);  // 0x511810
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, uint);
+extern "C" void* __cdecl memcpy(void*, const void*, uint);
+#pragma intrinsic(memcpy)
+
+inline uint32_t* MoveBackward_s004fc720(uint32_t* first, uint32_t* last, uint32_t* result)
+{
+    bool pNext; bool tag = false; pNext = false; bool copyable2 = true;
+    memmove(result - (last - first), first, (char*)last - (char*)first);
+    return result - (last - first);
+}
+inline uint32_t* CopyTrivial_s004fc720(uint32_t* first, uint32_t* last, uint32_t* result)
+{
+    bool cur = true;
+    return (uint32_t*)memcpy(result, first, (char*)last - (char*)first) + (last - first);
+}
+inline void MarkTrivial_s004fc720() { bool isTrivial = true; }
+inline uint32_t* UninitCopy_s004fc720(uint32_t* first, uint32_t* last, uint32_t* result)
+{
+    uint32_t* t = CopyTrivial_s004fc720(first, last, result);
+    MarkTrivial_s004fc720();
+    return t;
+}
+
+struct PtrVector_s004fc720 {
+    uint32_t* mBegin;
+    uint32_t* mEnd;
+    uint32_t* mCapEnd;
+    uint32_t  mAllocator;
+    uint32_t* mInline;
+
+    void __thiscall Insert(uint32_t* pos, const uint32_t* value);   // 0x4FC720
+    inline void __thiscall Free(uint32_t* old, uint cnt);
+};
+
+void __thiscall PtrVector_s004fc720::Free(uint32_t* old, uint bb)
+{
+    if (old && old != mInline) {
+        void* w = old;
+        EASTL_allocator_deallocate(w);
+    }
+}
+
+// @ 0x004fc720
+void __thiscall PtrVector_s004fc720::Insert(uint32_t* pos, const uint32_t* value)
+{
+    if (mEnd != mCapEnd) {
+        const uint32_t* src = value;
+        if (src >= pos && src < mEnd)
+            ++src;
+        new (mEnd) uint32_t(*(mEnd - 1));
+        MoveBackward_s004fc720(pos, mEnd - 1, mEnd);
+        *pos = *src;
+        ++mEnd;
+    } else {
+        uint b = mEnd - mBegin;
+        uint aa = b > 0 ? b * 2 : 1;
+        uint32_t* ret = aa ? (uint32_t*)FUN_00511810(&mAllocator, aa * 4, 4, 0) : 0;
+        uint32_t* i = UninitCopy_s004fc720(mBegin, pos, ret);
+        new (i) uint32_t(*value);
+        ++i;
+        i = UninitCopy_s004fc720(pos, mEnd, i);
+        Free(mBegin, mCapEnd - mBegin);
+        mBegin = ret;
+        mEnd = i;
+        mCapEnd = ret + aa;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Matrix inverse, moved from match/slices/s004fb880/s004fb880.cpp.
+// ---------------------------------------------------------------------------
+// @ 0x004fc990
+Matrix33* InvertScaled(Matrix33* out, const float* in, float* pDet)
+{
+    *pDet = Determinant(in);
+    if (*pDet != 0.0f) {
+        float inv[9];
+        for (int i = 0; i < 3; ++i) {
+            for (int j = 0; j < 3; ++j) {
+                int i1 = (i + 1) % 3;
+                int i2 = (i + 2) % 3;
+                int j1 = (j + 1) % 3;
+                int j2 = (j + 2) % 3;
+                inv[j * 3 + i] =
+                    (*(const float*)((const char*)in + i1 * 0xc + j1 * 4) *
+                     *(const float*)((const char*)in + i2 * 0xc + j2 * 4)
+                    - *(const float*)((const char*)in + i2 * 0xc + j1 * 4) *
+                      *(const float*)((const char*)in + i1 * 0xc + j2 * 4)) / *pDet;
+            }
+        }
+        out->Assign(*(const Matrix33*)inv);
+    }
+    return out;
+}
+
+// ---------------------------------------------------------------------------
+// Creature-ability / vector helpers, moved from
+// match/slices/s004fcae0/s004fcae0.cpp.
+// ---------------------------------------------------------------------------
+extern int g_013f11b8[];    // 0x013f11b8
+
+struct Vec24_s004fcae0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void push_back(const void* val);                                      // 0x004fd570
+    int  size() const { return (int)(mpEnd - mpBegin) / 0x18; }
+    void f_004fd940();                                                    // 0x004fd940 (ecx = this)
+    void f_0050e690(void* begin, void* end);                              // 0x0050e690 (ecx = this)
+    void insert(void* pos, const void* value);                            // 0x004fd6d0
+    void DoFree(char* p, uint32_t n);
+};
+
+struct Vec16_s004fcae0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    void push_back(const void* val);                                      // 0x004fd5e0
+    int  size() const { return (int)(mpEnd - mpBegin) >> 4; }
+    void f_00554b10();                                                    // 0x00554b10 (ecx = this)
+    void f_00548690(void* begin, void* end);                              // 0x00548690 (ecx = this)
+    void f_004fd9a0(void* pos, const void* val);                          // 0x004fd9a0 (ecx = this)
+};
+
+struct Pod16_s004fcae0 { void* p0; void* p1; float f; void* p2; };
+struct Elem24_s004fcae0 { float m[5]; int i; };
+
+struct Ability_s004fcae0 {
+    void* vptr;                                   // +0
+    int m4;                                       // +4
+    Vec24_s004fcae0 mVec8;                        // +8
+    int m14, m18;                                 // +0x14,+0x18
+    Vec16_s004fcae0 mVec1c;                       // +0x1c
+
+    ~Ability_s004fcae0();
+    int Add(const Vector3* pos, float a, float b, int c);
+    int Add2(void* a, void* b, float c, void* d);
+};
+
+// @ 0x004fcb90
+Ability_s004fcae0::~Ability_s004fcae0()
+{    struct Helper16 {
+         __forceinline void Destroy() {
+             for (uint32_t i = (uint32_t)((Vec16_s004fcae0*)this)->mpBegin; i < (uint32_t)((Vec16_s004fcae0*)this)->mpEnd; i += 0x10) {
+             }
+             ScratchSlots<3>();
+             ((Vec16_s004fcae0*)this)->f_00554b10();
+         }
+     };
+     struct Helper24 {
+         __forceinline void Destroy() {
+             for (uint32_t j = (uint32_t)((Vec24_s004fcae0*)this)->mpBegin; j < (uint32_t)((Vec24_s004fcae0*)this)->mpEnd; j += 0x18) {
+             }
+             ScratchSlots<3>();
+             ((Vec24_s004fcae0*)this)->f_004fd940();
+         }
+     };
+     *(int**)this = g_013f11b8;
+     ((Helper16*)&mVec1c)->Destroy();
+     ((Helper24*)&mVec8)->Destroy();
+     *(int**)this = (int*)g_013ef094;}
+
+// @ 0x004fcc20
+int Ability_s004fcae0::Add(const Vector3* pos, float a, float b, int c)
+{
+    float val[6];
+    val[0] = pos->x;
+    val[1] = pos->y;
+    val[2] = pos->z;
+    val[3] = a;
+    val[4] = b;
+    *(int*)&val[5] = c;
+    ScratchSlots<2>();
+    mVec8.push_back(val);
+    return mVec8.size() - 1;
+}
+
+// @ 0x004fcca0
+int Ability_s004fcae0::Add2(void* a, void* b, float c, void* d)
+{
+    Pod16_s004fcae0 val;
+    val.f = c;
+    val.p2 = d;
+    val.p0 = a;
+    val.p1 = b;
+    ScratchSlots<2>();
+    mVec1c.push_back(&val);
+    return mVec1c.size() - 1;
+}
+
+struct Vec3f_s004fcae0 {
+    float x, y, z;
+    Vec3f_s004fcae0() {}
+    Vec3f_s004fcae0(const Vec3f_s004fcae0& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3f_s004fcae0& operator=(const Vec3f_s004fcae0& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+extern float g_013f11b4;   // 0x013f11b4 (0.25f at runtime, read from memory)
+struct Owner_s004fcae0 {
+    char pad[0xc];
+    float mScale;                                                // +0xc
+    void Emit(const Vec3f_s004fcae0* pos, float a, float b, int c); // 0x004f8a40 (ret 0x10)
+};
+Vec3f_s004fcae0 Vec3Sub(const Vec3f_s004fcae0* a, const Vec3f_s004fcae0* b);   // 0x0041db10 (sret, cdecl)
+Vec3f_s004fcae0 AddVec3(const Vec3f_s004fcae0* a, const Vec3f_s004fcae0& b);  // 0x0041dc10
+Vec3f_s004fcae0 Vec3Scale(const float* s, const Vec3f_s004fcae0* v);          // 0x0041de40
+Vec3f_s004fcae0 Vec3Div(const Vec3f_s004fcae0* v, const float* s);            // 0x00453880
+float VectorLength(const Vec3f_s004fcae0* v);                                 // 0x0040ae50
+
+struct Stepper_s004fcae0 {
+    void Run(Owner_s004fcae0* owner, float k0, Vec3f_s004fcae0* pA, float pSpeed, float p5,
+             Vec3f_s004fcae0* pB, float p7, float p8, int p9);
+};
+
+// Local names below are chosen only to reproduce the /Od frame slot order.
+// @ 0x004fcd00
+void Stepper_s004fcae0::Run(Owner_s004fcae0* owner, float k0, Vec3f_s004fcae0* pA, float pSpeed, float p5,
+                            Vec3f_s004fcae0* pB, float p7, float p8, int p9)
+{
+    float begin;
+    Vec3f_s004fcae0 where;
+    float mid;
+    float p30;
+    float p4;
+    Vec3f_s004fcae0 p18;
+    float n31;
+    where = Vec3Sub(pB, pA);
+    n31 = VectorLength(&where);
+    p18 = Vec3Div(&where, &n31);
+    begin = (float)sqrt((double)(1.0f - pow(owner->mScale / pSpeed, g_013f11b4))) * p5 + 1e-6f;
+    mid = (float)sqrt((double)(1.0f - pow(owner->mScale / p7, g_013f11b4))) * p8 + 1e-6f;
+    p4 = (begin - mid) / n31;
+    p30 = k0;
+    if ((float)fabs((double)p4) > 1e-6) {
+    float t25;
+    int v1;
+    float p20;
+    float i;
+    float n16;
+        n16 = (1.0f - p30 * p4) / (p30 * p4 + 1.0f);
+        p20 = log(1.0f - n31 * p4 / begin) / (float)log((double)n16);
+        t25 = ceil(p20);
+        i = pow(1.0f - n31 * p4 / begin, 1.0f / t25);
+        p30 = (1.0f - i) / ((1.0f + i) * p4);
+        n16 = (1.0f - p30 * p4) / (p30 * p4 + 1.0f);
+        v1 = (int)t25;
+        for (int v37 = 1; v37 < v1; v37++) {
+    float chunk;
+    float v13;
+    float n30;
+    float t35;
+    float p14;
+    Vec3f_s004fcae0 pos;
+            n30 = pSpeed;
+            p14 = pow(n16, (float)v37);
+            t35 = p14 * begin;
+            v13 = t35 / (float)sqrt((double)(1.0f - pow(owner->mScale / n30, g_013f11b4)));
+            chunk = (1.0f - p14) * begin / p4;
+            pos = AddVec3(pA, Vec3Scale(&chunk, &p18));
+            owner->Emit(&pos, n30, v13, p9);
+        }
+    } else {
+    float buf;
+    int p6;
+    float p10;
+        buf = (p30 * p4 + 1.0f) * n31 / (2.0f * p30 * begin);
+        p10 = ceil(buf);
+        p30 = n31 / (2.0f * begin * p10 - p4 * n31);
+        p6 = (int)p10;
+        for (int p22 = 1; p22 < p6; p22++) {
+    float p21;
+    float v34;
+    float n6;
+    float hash;
+    Vec3f_s004fcae0 pos;
+            n6 = pSpeed;
+            p21 = begin;
+            hash = p21 / (float)sqrt((double)(1.0f - pow(owner->mScale / n6, g_013f11b4)));
+            v34 = 2.0f * p30 * begin * (float)p22 / (p30 * p4 + 1.0f);
+            pos = AddVec3(pA, Vec3Scale(&v34, &p18));
+            owner->Emit(&pos, n6, hash, p9);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Lifted /Od helpers, moved from match/slices/s004fd380/s004fd380.cpp.
+// ---------------------------------------------------------------------------
+struct C_004f8a40 { void FUN_004f8a40(unsigned int, float, float, unsigned int); };
+struct C_004fcd00 { void FUN_004fcd00(unsigned int, float, unsigned int, float, float, unsigned int, float, float, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004fd380 {
+    int v_l68;
+    float v_l64;
+    int v_l60;
+    int v_l56;
+    int v_l52;
+    float v_l48;
+    int v_l44;
+    float v_l40;
+    int v_l36;
+    float v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_004fd380 {
+    int v_l72;
+};
+#pragma pack(pop)
+
+struct D_004fd380 { void FUN_004fd380(int a4); };
+// @ 0x004fd380
+void D_004fd380::FUN_004fd380(int a4)
+{
+    Fr0_004fd380 fb;
+    Fr1_004fd380 fa;
+    fb.v_l8 = a4;
+    fb.v_l16 = 0;
+    fb.v_l68 = (int)this + 8;
+    fb.v_l12 = (int)(int)((int)(int)((int)*(int*)((char*)fb.v_l68 + 4) - (int)*(int*)(char*)fb.v_l68) / 24);
+    for (; (unsigned int)fb.v_l16 < (unsigned int)fb.v_l12; fb.v_l16 = fb.v_l16 + 1) {
+        fb.v_l20 = (int)(int)(fb.v_l16 * 24 + (int)*(int*)((char*)(int)this + 8));
+        ((C_004f8a40*)fb.v_l8)->FUN_004f8a40((unsigned int)fb.v_l20, *(float*)((char*)fb.v_l20 + 12), *(float*)((char*)fb.v_l20 + 16), (unsigned int)(int)*(int*)((char*)fb.v_l20 + 20));
+    }
+    fb.v_l28 = 0;
+    fa.v_l72 = (int)this + 28;
+    fb.v_l24 = (int)(int)((int)((int)*(int*)((char*)fa.v_l72 + 4) - (int)*(int*)(char*)fa.v_l72) >> 4);
+    for (; (unsigned int)fb.v_l28 < (unsigned int)fb.v_l24; fb.v_l28 = fb.v_l28 + 1) {
+        fb.v_l60 = (int)(int)((fb.v_l28 << 4) + (int)*(int*)((char*)(int)this + 28));
+        fb.v_l44 = (int)(int)*(int*)(char*)fb.v_l60;
+        fb.v_l52 = (int)(int)*(int*)((char*)fb.v_l60 + 4);
+        fb.v_l48 = *(float*)((char*)(int)*(int*)((char*)(int)this + 8) + fb.v_l44 * 24 + 12);
+        fb.v_l64 = *(float*)((char*)(int)*(int*)((char*)(int)this + 8) + fb.v_l52 * 24 + 12);
+        fb.v_l32 = *(float*)((char*)(int)*(int*)((char*)(int)this + 8) + fb.v_l44 * 24 + 16);
+        fb.v_l40 = *(float*)((char*)(int)*(int*)((char*)(int)this + 8) + fb.v_l52 * 24 + 16);
+        fb.v_l36 = (int)(int)(fb.v_l44 * 24 + (int)*(int*)((char*)(int)this + 8));
+        fb.v_l56 = (int)(int)(fb.v_l52 * 24 + (int)*(int*)((char*)(int)this + 8));
+        ((C_004fcd00*)(int)this)->FUN_004fcd00((unsigned int)fb.v_l8, *(float*)((char*)fb.v_l60 + 8), (unsigned int)fb.v_l36, (float)fb.v_l48, (float)fb.v_l32, (unsigned int)fb.v_l56, (float)fb.v_l64, (float)fb.v_l40, (unsigned int)(int)*(int*)((char*)fb.v_l60 + 12));
+    }
+    return;
+}
+
+// ---------------------------------------------------------------------------
+// Lifted /Od helper, moved from match/slices/s004fd520/s004fd520.cpp.
+// ---------------------------------------------------------------------------
+struct C_0050e690 { void FUN_0050e690(unsigned int, unsigned int); };
+struct C_00548690 { int FUN_00548690(unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_004fd520 {
+    int v_l60;
+    int dead0[6];
+    int v_l32;
+    int dead1[6];
+};
+#pragma pack(pop)
+
+struct D_004fd520 { void FUN_004fd520(); };
+// @ 0x004fd520
+void D_004fd520::FUN_004fd520()
+{
+    Fr0_004fd520 fb;
+    fb.v_l32 = (int)this + 8;
+    ((C_0050e690*)fb.v_l32)->FUN_0050e690((unsigned int)(int)*(int*)(char*)fb.v_l32, (unsigned int)(int)*(int*)((char*)fb.v_l32 + 4));
+    fb.v_l60 = (int)this + 28;
+    ((C_00548690*)fb.v_l60)->FUN_00548690((unsigned int)(int)*(int*)(char*)fb.v_l60, (unsigned int)(int)*(int*)((char*)fb.v_l60 + 4));
+    return;
+}
+
+// @ 0x004fd5e0
+void Vec16_s004fcae0::push_back(const void* val)
+{
+    struct E16 {
+        uint32_t w[4];
+        static __forceinline void* operator new(unsigned int, void* p) { return p; }
+    };
+    if (mpEnd < mpCapacity) {
+        new ((*(E16**)&mpEnd)++) E16(*(const E16*)val);
+    } else {
+        f_004fd9a0(mpEnd, val);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Lifted /Od helper, moved from match/slices/s004fd670/s004fd670.cpp.
+// ---------------------------------------------------------------------------
+struct D_004fd670 { int FUN_004fd670(int a4); };
+// @ 0x004fd670
+int D_004fd670::FUN_004fd670(int a4)
+{
+    *(float*)(char*)(int)this = *(float*)(char*)a4;
+    *(float*)((char*)(int)this + 4) = *(float*)((char*)a4 + 4);
+    *(float*)((char*)(int)this + 8) = *(float*)((char*)a4 + 8);
+    *(float*)((char*)(int)this + 12) = *(float*)((char*)a4 + 12);
+    *(float*)((char*)(int)this + 16) = *(float*)((char*)a4 + 16);
+    *(int*)((char*)(int)this + 20) = (int)(int)*(int*)((char*)a4 + 20);
+    return (int)this;
+}
+
+// ---------------------------------------------------------------------------
+// ELEMENT-24 vector insert, moved from match/slices/s004fcae0/s004fcae0.cpp.
+// ---------------------------------------------------------------------------
+char* eastl_copy_s004fd6d0(char* first, char* last, char* dst);                 // 0x004fdc10
+
+struct E24_4fd6d0 {
+    float m[5];
+    int i;
+    E24_4fd6d0(const E24_4fd6d0& x);                                           // 0x004fd670
+};
+namespace v24_4fd6d0 {
+struct copy_backward_impl_s004fd6d0 {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl_s004fd6d0::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+}  // namespace v24_4fd6d0
+inline void Vec24_s004fcae0::DoFree(char* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        v24_4fd6d0::FreeBlock(p, n * sizeof(E24_4fd6d0));
+}
+
+// @ 0x004fd6d0
+void Vec24_s004fcae0::insert(void* pos, const void* value)
+{
+    typedef E24_4fd6d0 T;
+    if (mpEnd != mpCapacity) {
+        const T* pValue = (const T*)value;
+        if ((pValue >= (T*)pos) && (pValue < (T*)mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) T(*((T*)mpEnd - 1));
+        v24_4fd6d0::CopyBackward((T*)pos, (T*)mpEnd - 1, (T*)mpEnd);
+        *(T*)pos = *pValue;
+        mpEnd += sizeof(T);
+    } else {
+        const uint32_t nPrevSize = (uint32_t)((T*)mpEnd - (T*)mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        T* const pNewData = nNewSize ? (T*)EASTL_Allocate((char*)this + 0xc, nNewSize * sizeof(T), 4, 0) : 0;
+        T* pNewEnd = (T*)eastl_copy_s004fd6d0(mpBegin, (char*)pos, (char*)pNewData);
+        ::new ((void*)pNewEnd) T(*(const T*)value);
+        ++pNewEnd;
+        pNewEnd = (T*)eastl_copy_s004fd6d0((char*)pos, mpEnd, (char*)pNewEnd);
+        ScratchSlots<16>();
+        DoFree(mpBegin, (uint32_t)((T*)mpCapacity - (T*)mpBegin));
+        mpBegin = (char*)pNewData;
+        mpEnd = (char*)pNewEnd;
+        mpCapacity = (char*)(pNewData + nNewSize);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Elem16 vector / BVH helpers, moved from
+// match/slices/s004fd9a0/s004fd9a0.cpp.
+// ---------------------------------------------------------------------------
+struct Vec3 { float x, y, z; };
+
+struct ElemVector_s004fd9a0 {
+    Elem16* mpBegin;        // +0x00
+    Elem16* mpEnd;          // +0x04
+    Elem16* mpCapacity;     // +0x08
+    uint32_t mAllocator;    // +0x0c
+    void Insert(Elem16* position, const Elem16& value);
+    void DoFree(Elem16* p, uint32_t n);
+};
+
+namespace ev_4fd9a0 {
+template <int N> inline void ScratchSlots() { uint32_t s[N]; }
+struct copy_backward_impl_s004fd9a0 {
+    template <typename T>
+    static T* do_copy(T* first, T* last, T* dest)
+    {
+        while (last != first)
+            *--dest = *--last;
+        return dest;
+    }
+};
+template <typename T>
+inline void CopyBackward(T* first, T* last, T* dest)
+{
+    const bool bHasTrivialAssign = false;
+    const bool bIsPointer = false;
+    const bool bIsTrivial = false;
+    copy_backward_impl_s004fd9a0::do_copy(first, last, dest);
+}
+inline void FreeBlock(void* p, uint32_t)
+{
+    void* pBlock = p;
+    EASTL_allocator_deallocate(pBlock);
+}
+}  // namespace ev_4fd9a0
+inline void ElemVector_s004fd9a0::DoFree(Elem16* p, uint32_t n)
+{
+    if (p && ((uint32_t*)p)[-1])
+        ev_4fd9a0::FreeBlock(p, n * sizeof(Elem16));
+}
+
+// @ 0x004fd9a0
+void ElemVector_s004fd9a0::Insert(Elem16* position, const Elem16& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Elem16* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new ((void*)mpEnd) Elem16(*(mpEnd - 1));
+        ev_4fd9a0::CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        Elem16* const pNewData = nNewSize ? (Elem16*)EASTL_Allocate(&mAllocator, nNewSize * sizeof(Elem16), 4, 0) : 0;
+        Elem16* pNewEnd = uninitialized_copy_ptr(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Elem16(value);
+        ++pNewEnd;
+        pNewEnd = uninitialized_copy_ptr(position, mpEnd, pNewEnd);
+        ev_4fd9a0::ScratchSlots<16>();
+        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Lifted /Od helper, moved from match/slices/s004fdcb0/s004fdcb0.cpp.
+// ---------------------------------------------------------------------------
+#pragma pack(push, 1)
+struct Fr0_004fdcb0 {
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    char dead0;
+    char dead1;
+    char dead2;
+    unsigned char v_l25;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    char dead3;
+    char dead4;
+    char dead5;
+    unsigned char v_l9;
+    int v_l8;
+};
+#pragma pack(pop)
+struct S4 { int m0; int m1; int m2; int m3; };
+
+// @ 0x004fdcb0
+extern "C" int __cdecl FUN_004fdcb0(int a4, int a8, int a12)
+{
+    Fr0_004fdcb0 fb;
+    fb.v_l9 = (unsigned char)0;
+    fb.v_l24 = a12;
+    fb.v_l20 = a4;
+    for (; fb.v_l20 != a8; fb.v_l20 = fb.v_l20 + 16, fb.v_l24 = fb.v_l24 + 16) {
+        fb.v_l16 = fb.v_l24;
+        if (fb.v_l16 != 0) {
+            *(S4*)fb.v_l16 = *(S4*)fb.v_l20;
+            fb.v_l40 = fb.v_l16;
+        } else {
+            fb.v_l40 = 0;
+        }
+    }
+    fb.v_l8 = fb.v_l24;
+    fb.v_l25 = (unsigned char)0;
+    fb.v_l36 = a12;
+    fb.v_l32 = a4;
+    for (; fb.v_l32 != a8; fb.v_l32 = fb.v_l32 + 16, fb.v_l36 = fb.v_l36 + 16) {
+    }
+    return fb.v_l8;
+}
+
+// ---------------------------------------------------------------------------
+// Lifted /Od helper, moved from match/slices/s004fdd60/s004fdd60.cpp.
+// ---------------------------------------------------------------------------
+struct C_00425990 { int FUN_00425990(); };
+struct C_00926640 { void FUN_00926640(); };
+#pragma pack(push, 1)
+struct Fr0_004fdd60 {
+    int v_l24;
+    int dead0[3];
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_004fdd60 { void FUN_004fdd60(); };
+// @ 0x004fdd60
+void D_004fdd60::FUN_004fdd60()
+{
+    Fr0_004fdd60 fb;
+    ((C_00926640*)((int)this + 36))->FUN_00926640();
+    fb.v_l24 = (int)this + 16;
+    fb.v_l8 = (int)(int)*(int*)(char*)fb.v_l24;
+    for (; (unsigned int)fb.v_l8 < (unsigned int)*(int*)((char*)fb.v_l24 + 4); fb.v_l8 = fb.v_l8 + 4) {
+    }
+    ((C_00425990*)fb.v_l24)->FUN_00425990();
+    return;
+}
+
+// ---------------------------------------------------------------------------
+// Fixed-allocator Malloc, moved from match/slices/s004fde40/s004fde40.cpp.
+// ---------------------------------------------------------------------------
+struct FreeBlock_s004fde40 { FreeBlock_s004fde40* mpNext; };
+
+struct FixedAllocatorBase_s004fde40 {
+    char pad[0x10];
+    FreeBlock_s004fde40* mpFree;                         // +0x10
+    bool AddCore(void* pCore, unsigned int n);           // 0x00926650
+    void* Malloc();
+};
+
+// @ 0x004fde40
+void* FixedAllocatorBase_s004fde40::Malloc()
+{
+    for (;;) {
+        if (mpFree) {
+            FreeBlock_s004fde40* p = mpFree;
+            mpFree = p->mpNext;
+            return p;
+        }
+        if (!AddCore(0, 0))
+            break;
+    }
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Triangle-mesh BVH queries, moved from match/slices/s004fd9a0/s004fd9a0.cpp.
+// ---------------------------------------------------------------------------
+struct AABB {
+    Vec3 mMin;              // +0x00
+    Vec3 mMax;              // +0x0c
+};
+
+struct BVHNode {
+    Vec3 mMin;              // +0x00
+    Vec3 mMax;              // +0x0c
+    union {
+        const uint32_t* mpLeafIndices;  // +0x18, leaf
+        BVHNode* mpChild0;              // +0x18, internal
+    };
+    union {
+        uint32_t mLeafCount;            // +0x1c, leaf
+        BVHNode* mpChild1;              // +0x1c, internal
+    };
+};
+
+struct MeshBVH {
+    uint8_t mPad00[8];      // +0x00
+    Vec3* mpVertices;       // +0x08
+    const uint32_t* mpIndices; // +0x0c
+    uint8_t mPad10[0x34];   // +0x10
+    float mBestDistSq;      // +0x44
+    uint32_t mBestTri;      // +0x48
+    float mBestU;           // +0x4c
+    float mBestV;           // +0x50
+    void SearchNearest(const BVHNode* node, const Vec3* point);
+    void SearchRay(const BVHNode* node, const Vec3* origin, const Vec3* dir, char cull);
+};
+
+float __cdecl DistPointBoxSq(const Vec3* point, const Vec3* lo, const Vec3* hi);              // 0x005056d0
+float __cdecl SqrDistancePointTriangle(const Vec3* point, const Vec3* v0, const Vec3* v1,
+                                        const Vec3* v2, float* u, float* v);                  // 0x00505850
+bool __cdecl RayIntersectsBox(Vec3 origin, Vec3 direction, const AABB* box);                  // 0x00503c50
+bool __cdecl RayTri(const Vec3* origin, const Vec3* direction, const Vec3* v0, const Vec3* v1,
+                    const Vec3* v2, float* t, float* u, float* v, char cull);                 // 0x00505170
+
+extern const float kRealZero;       // 0x01485378  _HK_REAL_ZERO
+
+// @ 0x004fde90
+void MeshBVH::SearchNearest(const BVHNode* node, const Vec3* point)
+{
+    if ((node->mLeafCount & 0xffffff00u) != 0) {
+        const BVHNode* child0 = node->mpChild0;
+        const BVHNode* child1 = node->mpChild1;
+        float dist0 = DistPointBoxSq(point, &child0->mMin, &child0->mMax);
+        float dist1 = DistPointBoxSq(point, &child1->mMin, &child1->mMax);
+        if (dist1 <= dist0) {
+            if (mBestDistSq > dist1) {
+                SearchNearest(child1, point);
+                if (mBestDistSq > dist0)
+                    SearchNearest(child0, point);
+            }
+        } else {
+            if (mBestDistSq > dist0) {
+                SearchNearest(child0, point);
+                if (mBestDistSq > dist1)
+                    SearchNearest(child1, point);
+            }
+        }
+    } else {
+        uint32_t i = 0;
+        uint32_t count = node->mLeafCount;
+        for (; i < count; ++i) {
+            uint32_t triangle = node->mpLeafIndices[i];
+            float u;
+            float v;
+            float distance = SqrDistancePointTriangle(point,
+                &mpVertices[mpIndices[triangle]],
+                &mpVertices[mpIndices[triangle + 1]],
+                &mpVertices[mpIndices[triangle + 2]], &u, &v);
+            if (mBestDistSq > distance) {
+                mBestDistSq = distance;
+                mBestTri = triangle;
+                mBestU = u;
+                mBestV = v;
+            }
+        }
+    }
+}
+
+// @ 0x004fe070
+void MeshBVH::SearchRay(const BVHNode* node, const Vec3* origin, const Vec3* dir, char cull)
+{
+    if ((node->mLeafCount & 0xffffff00u) != 0) {
+        if (RayIntersectsBox(*origin, *dir, (const AABB*)node->mpChild0))
+            SearchRay(node->mpChild0, origin, dir, cull);
+        if (RayIntersectsBox(*origin, *dir, (const AABB*)node->mpChild1))
+            SearchRay(node->mpChild1, origin, dir, cull);
+    } else {
+        uint32_t i = 0;
+        uint32_t count = node->mLeafCount;
+        for (; i < count; ++i) {
+            uint32_t triangle = node->mpLeafIndices[i];
+            float t;
+            float u;
+            float v;
+            if (RayTri(origin, dir, &mpVertices[mpIndices[triangle]],
+                       &mpVertices[mpIndices[triangle + 1]],
+                       &mpVertices[mpIndices[triangle + 2]], &t, &u, &v, cull)
+                && t >= kRealZero && mBestDistSq > t) {
+                mBestDistSq = t;
+                mBestTri = triangle;
+                mBestU = u;
+                mBestV = v;
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Lifted /Od helper, moved from match/slices/s004fe2a0/s004fe2a0.cpp.
+// ---------------------------------------------------------------------------
+extern "C" unsigned char g_013eb8a0[];  // 0x013eb8a0
+extern "C" unsigned char g_013ec480[];  // 0x013ec480
+extern "C" unsigned char g_013ec4d4[];  // 0x013ec4d4
+extern "C" unsigned char g_013f1290[];  // 0x013f1290
+extern "C" unsigned char g_01485378[];  // 0x01485378  _HK_REAL_ZERO
+extern "C" unsigned char g_01485720[];  // 0x01485720  _HK_REAL_ONE
+#pragma pack(push, 1)
+struct Fr0_004fe2a0 {
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_004fe2a0 { int FUN_004fe2a0(int a4); };
+// @ 0x004fe2a0
+int D_004fe2a0::FUN_004fe2a0(int a4)
+{
+    Fr0_004fe2a0 fb;
+    *(int*)(char*)(int)this = 0;
+    *(unsigned char*)((char*)(int)this + 4) = (unsigned char)0;
+    *(int*)((char*)(int)this + 8) = 0;
+    *(int*)((char*)(int)this + 12) = a4;
+    *(float*)((char*)(int)this + 16) = (float)*(float*)g_01485720;
+    fb.v_l8 = (int)this + 20;
+    *(float*)(char*)fb.v_l8 = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l8 + 4) = (float)*(float*)g_01485378;
+    *(int*)((char*)(int)this + 28) = 0;
+    *(float*)((char*)(int)this + 32) = (float)*(float*)g_013ec480;
+    *(float*)((char*)(int)this + 36) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 40) = (float)*(float*)g_013eb8a0;
+    *(double*)((char*)(int)this + 48) = (double)(float)0;
+    *(int*)((char*)(int)this + 56) = 0;
+    *(float*)((char*)(int)this + 60) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 64) = (float)*(float*)g_01485720;
+    *(int*)((char*)(int)this + 68) = 0;
+    *(float*)((char*)(int)this + 72) = (float)*(float*)g_013ec4d4;
+    *(float*)((char*)(int)this + 76) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 80) = (float)*(float*)g_013f1290;
+    *(unsigned char*)((char*)(int)this + 84) = (unsigned char)0;
+    *(float*)((char*)(int)this + 88) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 92) = (float)*(float*)g_01485720;
+    fb.v_l12 = (int)this + 96;
+    *(float*)(char*)fb.v_l12 = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l12 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l12 + 8) = (float)*(float*)g_01485720;
+    *(float*)((char*)(int)this + 108) = (float)*(float*)g_01485720;
+    *(float*)((char*)(int)this + 112) = (float)*(float*)g_01485720;
+    *(float*)((char*)(int)this + 116) = (float)*(float*)g_01485720;
+    *(float*)((char*)(int)this + 120) = (float)*(float*)g_01485720;
+    *(float*)((char*)(int)this + 124) = (float)*(float*)g_01485720;
+    *(float*)((char*)(int)this + 128) = (float)*(float*)g_01485720;
+    *(float*)((char*)(int)this + 132) = (float)*(float*)g_01485720;
+    *(unsigned char*)((char*)(int)this + 137) = (unsigned char)0;
+    fb.v_l16 = (int)this + 140;
+    *(float*)(char*)fb.v_l16 = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l16 + 4) = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l16 + 8) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 152) = (float)*(float*)g_01485720;
+    *(int*)((char*)(int)this + 156) = 0;
+    *(int*)((char*)(int)this + 160) = 0;
+    *(int*)((char*)(int)this + 164) = 0;
+    return (int)this;
+}
+
+// ---------------------------------------------------------------------------
+// Transform frame, moved from match/slices/s004fd9a0/s004fd9a0.cpp.
+// ---------------------------------------------------------------------------
+extern const float kRealOne;        // 0x01485720  _HK_REAL_ONE
+extern const float kDegToRad;       // 0x013f1258
+
+struct Mat33_s004fe510 {
+    float m[9];
+    Mat33_s004fe510() {}
+    Mat33_s004fe510(const Mat33_s004fe510& other);                             // 0x0041cb40
+};
+Vec3 __cdecl operator*(const Vec3& v, const Mat33_s004fe510& m);                // 0x0041daf0
+Vec3* __cdecl ScaleInPlace(Vec3* v, const float* s);                            // 0x0041dba0
+Mat33_s004fe510 __cdecl Matrix33FromAxisAngle(const Vec3* axis, float angle);   // 0x00453b20
+
+struct TransformDesc_s004fe510 {
+    uint32_t mId;               // +0x00
+    uint8_t  mFlag04;           // +0x04
+    uint8_t  mPad05[3];         // +0x05
+    uint32_t mField08;          // +0x08
+    uint32_t mOwnerId;          // +0x0c
+    float    mPrimaryScale;     // +0x10
+    float    mOffset14;         // +0x14
+    float    mOffset18;         // +0x18
+    uint32_t mOffset1c;         // +0x1c
+    float    mMinScale;         // +0x20
+    float    mOffset24;         // +0x24
+    float    mMaxScale;         // +0x28
+    uint32_t mPad2c;            // +0x2c
+    double   mZero30;           // +0x30
+    uint32_t mUseAngle;         // +0x38
+    float    mAngle;            // +0x3c
+    float    mSecondaryScale;   // +0x40
+    uint32_t mMode;             // +0x44
+    float    mSweep;            // +0x48
+    float    mOffset4c;         // +0x4c
+    float    mHalfSpread;       // +0x50
+    uint8_t  mFlag54;           // +0x54
+    uint8_t  mPad55[3];         // +0x55
+    float    mSecondaryAngle;   // +0x58
+    float    mField5c;          // +0x5c
+    Vec3     mAxis60;           // +0x60
+    Vec3     mAxis6c;           // +0x6c
+    Vec3     mAxis78;           // +0x78
+    float    mField84;          // +0x84
+    uint8_t  mPad88;            // +0x88
+    uint8_t  mFlag89;           // +0x89
+    uint8_t  mPad8a[2];         // +0x8a
+    Vec3     mOrigin8c;         // +0x8c
+    float    mField98;          // +0x98
+    uint32_t mField9c;          // +0x9c
+    uint32_t mFielda0;          // +0xa0
+    uint32_t mFielda4;          // +0xa4
+
+    void ComputeFrame(const Vec3* axis, const Vec3* refA, const Vec3* refB, int scaleMode,
+                      Vec3* outA, Vec3* outB, char applySecondary);
+};
+
+// @ 0x004fe510
+void TransformDesc_s004fe510::ComputeFrame(const Vec3* axis, const Vec3* refA, const Vec3* refB, int scaleMode,
+                                           Vec3* outA, Vec3* outB, char applySecondary)
+{
+    float angle = kRealZero;
+    if (mUseAngle == 0)
+        angle = mAngle;
+    float radians = angle * kDegToRad;
+    Mat33_s004fe510 generated = Matrix33FromAxisAngle(axis, radians);
+    Mat33_s004fe510 rotation = generated;
+    Vec3 rotatedB = *refB * rotation;
+    *outB = rotatedB;
+    Vec3 rotatedA = *refA * rotation;
+    *outA = rotatedA;
+    if (applySecondary != 0) {
+        Mat33_s004fe510 secondaryGenerated = Matrix33FromAxisAngle(outA, mSecondaryAngle);
+        Mat33_s004fe510 secondary = secondaryGenerated;
+        Vec3 twisted = *outB * secondary;
+        *outB = twisted;
+    }
+    if (scaleMode == 1) {
+        float scale = mPrimaryScale * mSecondaryScale;
+        ScaleInPlace(outA, &scale);
+        ScaleInPlace(outB, &mPrimaryScale);
+    } else if (scaleMode == 2) {
+        float inverse = kRealOne / (mPrimaryScale * mSecondaryScale);
+        ScaleInPlace(outA, &inverse);
+        float inverse2 = kRealOne / mPrimaryScale;
+        ScaleInPlace(outB, &inverse2);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 2D vector add, moved from match/slices/s004fd9a0/s004fd9a0.cpp.
+// ---------------------------------------------------------------------------
+struct Vector2_s004fe7f0 { float x, y; };
+
+// @ 0x004fe7f0
+Vector2_s004fe7f0* AddVec2(Vector2_s004fe7f0* out, const Vector2_s004fe7f0* a, const Vector2_s004fe7f0* b)
+{
+    Vector2_s004fe7f0 r;
+    r.x = a->x + b->x;
+    r.y = a->y + b->y;
+    Vector2_s004fe7f0 s;
+    s.x = r.x;
+    s.y = r.y;
+    out->x = s.x;
+    out->y = s.y;
+    return out;
+}
+
+// ---------------------------------------------------------------------------
+// Lifted /Od helper, moved from match/slices/s004fe860/s004fe860.cpp.
+// ---------------------------------------------------------------------------
+struct C_00423650 { int FUN_00423650(unsigned int, unsigned int); };
+struct C_004feb50 { void FUN_004feb50(); };
+#pragma pack(push, 1)
+struct Fr0_004fe860 {
+    int v_l8;
+};
+#pragma pack(pop)
+
+struct D_004fe860 { void FUN_004fe860(int a4); };
+// @ 0x004fe860
+void D_004fe860::FUN_004fe860(int a4)
+{
+    Fr0_004fe860 fb;
+    ((C_004feb50*)(int)this)->FUN_004feb50();
+    *(unsigned char*)((char*)(int)this + 60) = (unsigned char)0;
+    fb.v_l8 = a4;
+    while ((int)*(unsigned short*)(char*)fb.v_l8 != 0) {
+        fb.v_l8 = fb.v_l8 + 2;
+    }
+    ((C_00423650*)(int)this)->FUN_00423650((unsigned int)a4, (unsigned int)(a4 + (fb.v_l8 - a4 >> 1 << 1)));
+    return;
+}
+
+// ---------------------------------------------------------------------------
+// cSPTransform back-transform helpers and skeleton/bone graph class, moved
+// from match/slices/s004fe8c0/s004fe8c0.cpp.
+// ---------------------------------------------------------------------------
+struct Vec3f_s004fe8c0 : Vec3 {
+    Vec3f_s004fe8c0() {}
+    Vec3f_s004fe8c0(const Vec3f_s004fe8c0& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3f_s004fe8c0& operator=(const Vec3f_s004fe8c0& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+struct Mat3_s004fe8c0 { float m[9]; };
+
+struct cSPTransform_s004fe8c0 {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vec3 mTranslation;
+    float mScale;
+    Mat3_s004fe8c0 mRotation;
+    void BackTransformPoint(Vec3* p);
+    cSPTransform_s004fe8c0& operator=(const cSPTransform_s004fe8c0& o);  // 0x00537dc0
+};
+
+void __cdecl FUN_004fc5a0(Vec3* p, Vec3* t);
+void __cdecl FUN_004a9d20(Vec3* p, float* s);
+Vec3* __cdecl FUN_0047ff90(Vec3* out, Mat3_s004fe8c0* m, Vec3* p);
+
+template<class T, int N> struct Vec {
+    T* mpBegin; T* mpEnd; T* mpCap; uint32_t mAlloc[2];
+    void erase(T* f, T* l);
+    void clear() { ScratchSlots<N>(); erase(mpBegin, mpEnd); }
+    void resize(uint32_t n);  // 0x004cd3c0 (only Vec<int,4> uses it)
+    void grow(uint32_t n);
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+    int size() const { return mpEnd - mpBegin; }
+};
+struct DwordVector : Vec<uint32_t, 12> {
+    void assign(const uint32_t* first, const uint32_t* last, char tag);
+};
+
+struct SrcNode {        // 0x34 bytes
+    Vec3 mPos;
+    DwordVector mEdges;
+    uint32_t pad[5];
+};
+struct SrcLink { uint32_t a, b; };
+
+struct GraphNode {      // 0x48 bytes
+    Vec3 mPos;
+    DwordVector mEdges; // +0x0c: indices into the edge array
+    uint32_t pad[9];
+    int mDepth;         // +0x44
+};
+
+struct GraphEdge {      // 0x54 bytes
+    cSPTransform_s004fe8c0 mXform;
+    Vec3 mLocal;        // +0x38
+    cSPTransform_s004fe8c0* Xform() { ScratchSlots<6>(); return &mXform; }
+    uint8_t mFlag;      // +0x44
+    uint8_t pad[3];
+    int mA;             // +0x48
+    int mB;             // +0x4c
+    int mC;             // +0x50
+};
+
+// The two grow instantiations live at different addresses; separate classes let each carry its own.
+struct NodeVec : Vec<GraphNode, 7> {
+    bool empty() const;     // 0x00526430
+    void grow(uint32_t n);  // 0x00501350
+};
+struct EdgeVec : Vec<GraphEdge, 6> {
+    void grow(uint32_t n);  // 0x00501430
+};
+
+struct UIntVec {         // eastl::fixed_vector<uint32_t, 256>
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap; uint32_t mAlloc[2];
+    uint32_t mBuffer[0x101];
+    UIntVec(uint32_t n);  // 0x005012d0
+    ~UIntVec()
+    {
+        for (uint32_t* p = mpBegin; p < mpEnd; ++p) {}
+        DoFree();
+        ScratchSlots<3>();
+    }
+    void DoFree();  // 0x004c0b80
+    uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
+    uint32_t* begin() { return mpBegin; }
+    uint32_t* end() { ScratchSlots<3>(); return mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+template<class It, class T> inline void FillImp(It first, It last, const T& value)
+{
+    const T temp(value);
+    for (; first != last; ++first)
+        *first = temp;
+}
+template<class It, class T> inline void Fill(It first, It last, const T& value)
+{
+    FillImp(first, last, value);
+}
+template<class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
+template<class T> inline void Swap(T& a, T& b)
+{
+    T tmp(a);
+    a = b;
+    b = tmp;
+}
+// Disabled debug check in ComputeTree: emits no code, but its folded condition still advances
+// the /Od register rotation, which the next statement's registers show.
+static const bool kTreeDebug = false;
+struct DequeAlloc { DequeAlloc(const char* pName = "EASTL deque") {} };
+inline uint32_t NoNode() { ScratchSlots<1>(); return 0xffffffff; }
+Vec3f_s004fe8c0 BackTransformed(cSPTransform_s004fe8c0* t, Vec3f_s004fe8c0* in);  // 0x004ff660
+template<class T> struct DequeBase_s004fe8c0 {   // eastl::DequeBase<T>
+    uint32_t pad[11];
+    DequeBase_s004fe8c0(const DequeAlloc& a);  // 0x004aa100
+};
+template<class T> struct DequeT : DequeBase_s004fe8c0<T> {   // eastl::deque<T>
+    DequeT() : DequeBase_s004fe8c0<T>(DequeAlloc()) {}
+    ~DequeT();  // 0x004aa120
+    bool empty();  // 0x00425430
+    T* front();  // 0x00501e20
+    void pop_front();  // 0x00501eb0
+    void push_back(const T* v);  // 0x00501e40
+};
+typedef DequeT<uint32_t> UIntDeque;
+
+struct cSPModelGraph {
+    wchar_t* mpName;  // eastl wstring: begin, end, cap, alloc
+    wchar_t* mpNameEnd;
+    wchar_t* mpNameCap;
+    uint32_t mNameAlloc;
+    NodeVec mNodes;     // +0x10
+    EdgeVec mEdges;     // +0x24
+    int mRoot;          // +0x38
+    uint8_t mFlag;      // +0x3c
+    uint8_t pad3d[3];
+    Vec<int, 4> mParent;     // +0x40
+    Vec<uint32_t, 12> mExtra;     // +0x54
+    int m68;
+    void* mpFile;       // +0x6c
+
+    void Reset();
+    void Build(const wchar_t* name, Vec<SrcNode, 0>* nodes, Vec<SrcLink, 0>* links, Vec<cSPTransform_s004fe8c0, 0>* xforms, int firstChild, char flag);
+    void ComputeTree();
+
+    void NameAssign(const wchar_t* b, const wchar_t* e);  // 0x00423650
+    void FUN_004ff750();
+    void Finish();
+};
+
+extern "C" __declspec(dllimport) int __cdecl fclose(void*);
+char __fastcall GetResourceTypeFromModelType(Vec<GraphNode, 7>* v);  // 0x00526430
+
+// @ 0x004feb50
+void cSPModelGraph::Reset() {
+    if (mpName != mpNameEnd) {
+        *mpName = 0;
+        mpNameEnd = mpName;
+    }
+    mNodes.clear();
+    mEdges.clear();
+    mRoot = -1;
+    mParent.clear();
+    mExtra.clear();
+    m68 = 0;
+    if (mpFile) {
+        fclose(mpFile);
+        mpFile = 0;
+    }
+    Finish();
+}
+
+// @ 0x004fe8c0
+void cSPModelGraph::Build(const wchar_t* name, Vec<SrcNode, 0>* nodes, Vec<SrcLink, 0>* links, Vec<cSPTransform_s004fe8c0, 0>* xforms, int firstChild, char flag) {
+    Reset();
+    mFlag = flag;
+    const wchar_t* e = name;
+    while (*e) e++;
+    NameAssign(name, name + (e - name));
+    mNodes.grow(nodes->size());
+    uint32_t i, n;
+    for (i = 0, n = nodes->size(); i < n; i++) {
+        SrcNode* src = &(*nodes)[i];
+        GraphNode* dst = mNodes.mpBegin + i;
+        dst->mPos = src->mPos;
+        char tag;
+        const uint32_t* sl = (*nodes)[i].mEdges.mpEnd;
+        const uint32_t* sf = (*nodes)[i].mEdges.mpBegin;
+        mNodes[i].mEdges.assign(sf, sl, tag);
+        mNodes.mpBegin[i].mDepth = -1;
+    }
+    mEdges.grow(links->size());
+    int j, m;
+    for (j = 0, m = links->size(); j < m; j++) {
+        mEdges.mpBegin[j].mA = (*links)[j].a;
+        mEdges.mpBegin[j].mB = (*links)[j].b;
+        mEdges.mpBegin[j].mC = -1;
+        mEdges.mpBegin[j].mXform = (*xforms)[j];
+        mEdges.mpBegin[j].mFlag = j >= firstChild;
+    }
+    ComputeTree();
+    FUN_004ff750();
+}
+
+// Local names come from an /Od slot-order search: jc = depth per node, kf = BFS queue, ug = loop index,
+// fh/hd = deepest leaf-walk depth and node, bb/rb = same for nodes with more than two edges,
+// xa/sh = node and edge count, qb/kj/ud and sb/za/jf = queue node, its index and edge count,
+// na/ah/ng and va/mf/nc = neighbour index, neighbour node and edge, rj/hf/qg = unvisited count,
+// max neighbour depth and edge index, rf/nf = second-ring neighbour and edge, xh/pa/sf = edge index and ends.
+// NoNode()'s unused slot, the kTreeDebug checks and DequeT's inline ctor reproduce retail's frame
+// holes, register rotation and temp order.
+// @ 0x004fec80
+void cSPModelGraph::ComputeTree() {
+    if (mNodes.empty())
+        return;
+    UIntDeque kf;
+    UIntVec jc(mNodes.size());
+    uint32_t fh = 0;
+    uint32_t hd = NoNode();
+    uint32_t bb = 0;
+    uint32_t rb = NoNode();
+    uint32_t ug;
+    for (ug = 0; ug < mNodes.size(); ug++) {
+        GraphNode* xa = &mNodes[ug];
+        int sh = xa->mEdges.size();
+        if (sh == 1) {
+            jc[ug] = 0;
+            hd = ug;
+            kf.push_back(&ug);
+        } else {
+            jc[ug] = 0xffffffff;
+        }
+    }
+    while (!kf.empty()) {
+        int kj = *kf.front();
+        kf.pop_front();
+        GraphNode* qb = &mNodes[kj];
+        uint32_t ud = qb->mEdges.size();
+        for (ug = 0; ug < ud; ug++) {
+            GraphEdge* ng = &mEdges[qb->mEdges[ug]];
+            uint32_t na = (ng->mA == kj) ? ng->mB : ng->mA;
+            GraphNode* ah = &mNodes[na];
+            if (jc[na] == 0xffffffff) {
+                uint32_t rj = 0;
+                uint32_t hf = 0;
+                for (uint32_t qg = 0; qg < ah->mEdges.size(); qg++) {
+                    GraphEdge* nf = &mEdges[ah->mEdges[qg]];
+                    uint32_t rf = (nf->mA == (int)na) ? nf->mB : nf->mA;
+                    if (jc[rf] == 0xffffffff)
+                        rj++;
+                    else
+                        hf = Max(hf, jc[rf]);
+                }
+                if (rj <= 1) {
+                    jc[na] = hf + 1;
+                    if (rj == 1)
+                        kf.push_back(&na);
+                    if (jc[na] > fh) {
+                        fh = jc[na];
+                        hd = na;
+                    }
+                    if ((uint32_t)ah->mEdges.size() > 2 && jc[na] > bb) {
+                        bb = jc[na];
+                        rb = na;
+                    }
+                }
+            }
+        }
+    }
+    for (ug = 0; ug < jc.size(); ug++) {
+        if (kTreeDebug) {
+        }
+        if (kTreeDebug) {
+        }
+    }
+    mParent.resize(mNodes.size());
+    mRoot = (rb != 0xffffffff) ? rb : hd;
+    mParent[mRoot] = -1;
+    Fill(jc.begin(), jc.end(), 0xffffffff);
+    kf.push_back((uint32_t*)&mRoot);
+    jc[mRoot] = 0;
+    while (!kf.empty()) {
+        int za = *kf.front();
+        kf.pop_front();
+        GraphNode* sb = &mNodes[za];
+        uint32_t jf = sb->mEdges.size();
+        for (ug = 0; ug < jf; ug++) {
+            GraphEdge* nc = &mEdges[sb->mEdges[ug]];
+            uint32_t va = (nc->mA == za) ? nc->mB : nc->mA;
+            GraphNode* mf = &mNodes[va];
+            if (jc[va] == 0xffffffff) {
+                jc[va] = jc[za] + 1;
+                mParent[va] = za;
+                kf.push_back(&va);
+            }
+        }
+    }
+    for (uint32_t xh = 0; xh < (uint32_t)mEdges.size(); xh++) {
+        int pa = mEdges[xh].mA;
+        int sf = mEdges[xh].mB;
+        if (mParent[pa] == sf) {
+            Swap(pa, sf);
+            Swap(mEdges[xh].mA, mEdges[xh].mB);
+        }
+        mEdges[xh].mLocal = BackTransformed(mEdges[xh].Xform(), (Vec3f_s004fe8c0*)&mNodes[pa]);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Export-joint construction, moved from
+// match/slices/s004ff750/s004ff750.cpp.
+// ---------------------------------------------------------------------------
+template <typename T>
+struct SPVector_s004ff750 {
+    T* mpBegin;                                        // +0x00
+    T* mpEnd;                                          // +0x04
+    T* mpCapacity;                                     // +0x08
+    void* mpAllocator;                                 // +0x0c
+    uint size() const { return (uint)(mpEnd - mpBegin); }
+    T& operator[](uint i) { return mpBegin[i]; }
+    void erase(T* first, T* last);                     // 0x00501910
+    void reserve(uint n);                              // 0x005015f0
+    void resize(uint n);                               // 0x005014e0
+    void push_back(const T& v);                        // 0x00422380
+};
+
+struct cSPVector3_s004ff750 {
+    float x, y, z;                                     // +0x00
+    cSPVector3_s004ff750() {}
+    cSPVector3_s004ff750(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+
+struct cSPMatrix3_s004ff750 {
+    float m[9];                                        // +0x00
+    cSPMatrix3_s004ff750() {}
+};
+
+struct node_children_s004ff750 {
+    uint* mpBegin;                                     // +0x00
+    uint* mpEnd;                                       // +0x04
+    uint* mpCapacity;                                  // +0x08
+    char pad_0c[0x38 - 0x0c];
+    uint size() const { return (uint)(mpEnd - mpBegin); }
+    uint& operator[](uint i) { return mpBegin[i]; }
+    void push_back(const uint& v);                     // 0x00422380
+};
+
+struct node_s004ff750 {                                // 0x48 bytes
+    cSPVector3_s004ff750 p;                            // +0x00
+    node_children_s004ff750 children;                  // +0x0c
+    uint jidx;                                         // +0x44
+};
+
+struct bone_s004ff750 {                                // 0x54 bytes
+    char pad_00[0x14];
+    cSPMatrix3_s004ff750 abs_R;                        // +0x14
+    char pad_38[0x48 - 0x38];
+    uint parent_nidx;                                  // +0x48
+    uint nidx;                                         // +0x4c
+    uint jidx;                                         // +0x50
+};
+
+struct export_joint_s004ff750 {                        // 0xd8 bytes
+    uint parent_jidx;                                  // +0x00
+    uint nidx;                                         // +0x04
+    uint bidx;                                         // +0x08
+    uint type;                                         // +0x0c
+    node_children_s004ff750 child_jidxs;               // +0x10
+    cSPVector3_s004ff750 abs_p;                        // +0x48
+    cSPMatrix3_s004ff750 abs_R;                        // +0x54
+    cSPVector3_s004ff750 rel_p;                        // +0x78
+    cSPMatrix3_s004ff750 rel_R;                        // +0x84
+    char pad_a8[0xd8 - 0xa8];
+};
+
+class cExportHelper_s004ff750 {
+public:
+    void BuildExportJoints();                          // 0x004ff750
+    uint BuildExportJointsRecursive(uint bidx, uint parent_jidx);  // 0x004ffc40
+    const wchar_t* GetName() const { return mpName; }
+
+    const wchar_t* mpName;                             // +0x00
+    char pad_04[0x10 - 0x04];
+    SPVector_s004ff750<node_s004ff750> mNodes;         // +0x10
+    char pad_20[0x24 - 0x20];
+    SPVector_s004ff750<bone_s004ff750> mBones;         // +0x24
+    char pad_34[0x38 - 0x34];
+    uint root_nidx;                                    // +0x38
+    bool mMoveRootToOrigin;                            // +0x3c
+    char pad_3d[0x54 - 0x3d];
+    SPVector_s004ff750<export_joint_s004ff750> mExportJoints;  // +0x54
+    char pad_64[0x68 - 0x64];
+    uint num_export_joints;                            // +0x68
+};
+
+extern cSPMatrix3_s004ff750 gDefaultJointRotation;     // 0x015dc3c4
+
+cSPMatrix3_s004ff750 __cdecl Matrix33_Convert(const cSPMatrix3_s004ff750* m);              // 0x0041ded0
+cSPMatrix3_s004ff750 __cdecl Matrix33_Multiply(const cSPMatrix3_s004ff750* a, const cSPMatrix3_s004ff750* b);  // 0x0041de20
+cSPVector3_s004ff750 __cdecl VecSubtract(const cSPVector3_s004ff750* a, const cSPVector3_s004ff750* b);        // 0x0041db10
+cSPVector3_s004ff750 __cdecl VecTimesMatrix(const cSPVector3_s004ff750* v, const cSPMatrix3_s004ff750* m);     // 0x0041daf0
+void __cdecl TransformPoint(cSPVector3_s004ff750* v, node_s004ff750* n);                    // 0x004fc5a0
+
+// @ 0x004ff750
+void cExportHelper_s004ff750::BuildExportJoints()
+{
+    mExportJoints.erase(mExportJoints.mpBegin, mExportJoints.mpEnd);
+    mExportJoints.reserve(mBones.size() * 2);
+    num_export_joints = mBones.size() + 1;
+
+    uint jidx = 0;
+    mExportJoints.resize(1);
+    export_joint_s004ff750* joint = &mExportJoints[0];
+    joint->parent_jidx = (uint)-1;
+    joint->nidx = root_nidx;
+    joint->bidx = (uint)-1;
+    joint->type = 0;
+    if (mMoveRootToOrigin) {
+        cSPVector3_s004ff750 zero(0.0f, 0.0f, 0.0f);
+        joint->abs_p = zero;
+    } else {
+        joint->abs_p = mNodes[root_nidx].p;
+    }
+    joint->abs_R = gDefaultJointRotation;
+    mNodes[root_nidx].jidx = jidx;
+
+    for (uint i = 0; i < mNodes[root_nidx].children.size(); ++i) {
+        uint child_nidx = mNodes[root_nidx].children[i];
+        uint child_jidx = BuildExportJointsRecursive(child_nidx, jidx);
+        mExportJoints[jidx].child_jidxs.push_back(child_jidx);
+    }
+
+    for (uint i = 0; i < mExportJoints.size(); ++i) {
+        export_joint_s004ff750* j = &mExportJoints[i];
+        if (j->parent_jidx == (uint)-1) {
+            j->rel_R = gDefaultJointRotation;
+            cSPVector3_s004ff750 zero(0.0f, 0.0f, 0.0f);
+            j->rel_p = zero;
+        } else {
+            if (mMoveRootToOrigin)
+                TransformPoint(&j->abs_p, &mNodes[root_nidx]);
+            export_joint_s004ff750* parent = &mExportJoints[j->parent_jidx];
+            cSPMatrix3_s004ff750 inv_parent_R = Matrix33_Convert(&parent->abs_R);
+            j->rel_R = Matrix33_Multiply(&j->abs_R, &inv_parent_R);
+            cSPVector3_s004ff750 delta = VecSubtract(&j->abs_p, &parent->abs_p);
+            cSPMatrix3_s004ff750 inv_parent_R2 = Matrix33_Convert(&parent->abs_R);
+            j->rel_p = VecTimesMatrix(&delta, &inv_parent_R2);
+        }
+    }
+}
+
+// @ 0x004ffc40
+uint cExportHelper_s004ff750::BuildExportJointsRecursive(uint bidx, uint parent_jidx)
+{
+    uint nidx = mBones[bidx].parent_nidx;
+    uint node_nidx = mBones[bidx].nidx;
+    uint jidx = mExportJoints.size();
+    mExportJoints.resize(jidx + 1);
+    export_joint_s004ff750* joint = &mExportJoints[jidx];
+    joint->parent_jidx = parent_jidx;
+    joint->nidx = nidx;
+    joint->bidx = bidx;
+    joint->type = 1;
+    joint->abs_p = mNodes[nidx].p;
+    joint->abs_R = mBones[bidx].abs_R;
+    mBones[bidx].jidx = jidx;
+
+    int nchildren = (int)mNodes[node_nidx].children.size() - 1;
+    if (nchildren == 0) {
+        uint child_jidx = mExportJoints.size();
+        mExportJoints.resize(child_jidx + 1);
+        export_joint_s004ff750* child = &mExportJoints[child_jidx];
+        child->parent_jidx = jidx;
+        child->nidx = node_nidx;
+        child->bidx = (uint)-1;
+        child->type = 3;
+        child->abs_p = mNodes[node_nidx].p;
+        child->abs_R = mExportJoints[jidx].abs_R;
+        mExportJoints[jidx].child_jidxs.push_back(child_jidx);
+        mNodes[node_nidx].jidx = child_jidx;
+    } else if (nchildren == 1) {
+        nchildren = 1;
+        for (uint i = 0; i < mNodes[node_nidx].children.size(); ++i) {
+            uint child_bidx = mNodes[node_nidx].children[i];
+            if (mBones[child_bidx].parent_nidx == node_nidx) {
+                uint child_jidx = BuildExportJointsRecursive(child_bidx, jidx);
+                mExportJoints[jidx].child_jidxs.push_back(child_jidx);
+                mNodes[node_nidx].jidx = child_jidx;
+            }
+        }
+    } else {
+        uint fan_jidx = mExportJoints.size();
+        mExportJoints.resize(fan_jidx + 1);
+        export_joint_s004ff750* fan = &mExportJoints[fan_jidx];
+        fan->parent_jidx = jidx;
+        fan->nidx = node_nidx;
+        fan->bidx = (uint)-1;
+        fan->type = 2;
+        fan->abs_p = mNodes[node_nidx].p;
+        fan->abs_R = mExportJoints[jidx].abs_R;
+        mExportJoints[jidx].child_jidxs.push_back(fan_jidx);
+        mNodes[node_nidx].jidx = fan_jidx;
+        for (uint i = 0; i < mNodes[node_nidx].children.size(); ++i) {
+            uint child_bidx = mNodes[node_nidx].children[i];
+            if (mBones[child_bidx].parent_nidx == node_nidx) {
+                uint child_jidx = BuildExportJointsRecursive(child_bidx, fan_jidx);
+                mExportJoints[fan_jidx].child_jidxs.push_back(child_jidx);
+            }
+        }
+    }
+    return jidx;
+}

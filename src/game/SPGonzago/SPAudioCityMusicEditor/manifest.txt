@@ -10,3 +10,4 @@
 ../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ?SetVisibility@cCityMusicEditor_s00ea_0910@@QAEXH@Z  00ea0010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ?HandleMessage@cCityMusicHandler@@QAEDHPAUMessage@@@Z  00ea1710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  ?FUN_00e9ff20@@YAMHHH@Z  00e9ff20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicEditor.cpp  @FUN_00e9fe90@12  00e9fe90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

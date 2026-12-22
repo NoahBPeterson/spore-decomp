@@ -86,30 +86,6 @@ bool __cdecl StepParticleBallistic(BallisticParticle* o, float dt, char* p3, cha
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00aa84c0
-// ---------------------------------------------------------------------------
-void __cdecl FUN_00aa84c0(int param_1, int param_2, int param_3, int param_4)
-{
-    int iVar1 = param_4 + 0x214;
-    if (*(int*)(param_4 + 0x214) == *(int*)(param_4 + 0x218))
-        iVar1 = param_3 + 0x25c;
-
-    int a1 = (param_1 == 0) ? 0 : param_1 + 8;
-
-    float size = *(float*)(param_3 + 0x44);
-    Vec3 vecA;
-    vecA.x = (*(float*)(param_3 + 0x4c) + *(float*)(param_3 + 0x58)) * 0.5f;
-    vecA.y = (*(float*)(param_3 + 0x5c) + *(float*)(param_3 + 0x50)) * 0.5f;
-    vecA.z = (*(float*)(param_3 + 0x60) + *(float*)(param_3 + 0x54)) * 0.5f;
-    Vec3 vecB;
-    vecB.x = size * ((*(float*)(param_3 + 0x38) + *(float*)(param_3 + 0x2c)) * 0.5f);
-    vecB.y = size * ((*(float*)(param_3 + 0x3c) + *(float*)(param_3 + 0x30)) * 0.5f);
-    vecB.z = size * ((*(float*)(param_3 + 0x40) + *(float*)(param_3 + 0x34)) * 0.5f);
-
-    EA_Swarm_SnapParticleToPath(a1, param_2, iVar1, &vecA, &vecB, param_4 + 200);
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00aa85c0
 // ---------------------------------------------------------------------------
 void __fastcall FUN_00aa85c0(char* self)
@@ -163,7 +139,6 @@ void __fastcall FUN_00aa85c0(char* self)
     *(int*)(self + 0x1c) = 0;
     *(int*)(self + 0x24) = 0;
 }
-// @ 0x00aa86a0
 // ---------------------------------------------------------------------------
 struct SwarmObj
 {
@@ -304,7 +279,6 @@ void HandleObj::FUN_00aa8840(HandleReference* value)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00aa88c0
 // ---------------------------------------------------------------------------
 struct SwarmEmitter
 {
@@ -554,3 +528,228 @@ void SwarmEd0::FUN_00aa8ed0(int param_1, int param_2)
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00aa84c0: the same code as 0x00aa84c0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <math.h>
+#include "sse_helpers.h"
+namespace port_00aa84c0 {
+struct Vec3 {
+    float x, y, z;
+};
+struct CopyT : Vec3 { CopyT() {} CopyT(const Vec3& v) { x = v.x; y = v.y; z = v.z; } };
+struct VecT : Vec3 { VecT() {} VecT(float a, float b, float c) { x = a; y = b; z = c; } };
+extern "C" void __cdecl FUN_00a79f60(void* a1, float a2, void* a3,
+                                     const void* a4, const void* a5, void* a6);
+static __forceinline VecT Add(const float* a, const float* b) { return VecT(a[0] + b[0], a[1] + b[1], a[2] + b[2]); }
+static __forceinline VecT Scl(const Vec3& a, const float& s) { return VecT(a.x * s, a.y * s, a.z * s); }
+static __forceinline VecT Mul(const Vec3& a, const float& s) { return VecT(s * a.x, s * a.y, s * a.z); }
+
+// @ 0x00aa84c0
+void __cdecl SnapToPath(void* a1, float t, void* a3, void* a4)
+{
+    char* src = (char*)a3;
+    char* own = (char*)a4;
+    void* list = own + 0x214;
+    if (*(int*)(own + 0x214) == *(int*)(own + 0x218))
+        list = src + 0x25c;
+    void* p = a1 ? (void*)((char*)a1 + 8) : 0;
+    const CopyT c = Scl(Add((float*)(src + 0x38), (float*)(src + 0x2c)), 0.5f);
+    const CopyT pos = Mul(c, *(float*)(src + 0x44));
+    const CopyT off = Scl(Add((float*)(src + 0x4c), (float*)(src + 0x58)), 0.5f);
+    FUN_00a79f60(p, t, list, &off, &pos, own + 0xc8);
+}
+}  // namespace port_00aa84c0
+
+// ---------------------------------------------------------------------------
+// 0x00aa88c0: the same code as 0x00aa88c0, for the type used here.
+// ---------------------------------------------------------------------------
+#include <math.h>
+#include "sse_helpers.h"
+namespace port_00aa88c0 {
+typedef unsigned char byte;
+extern "C" void __cdecl FUN_00a7f5a0(void* a1, void* a2, void* a3, int a4,
+                                     float a5, void* a6, void* a7, void* a8,
+                                     bool a9, void* a10, int a11);
+static __forceinline float Between(const float& a, const float& b, float t) { return (b - a) * t + a; }
+struct cSwarmParams {
+    char mPad000[8];
+    float mTime;                 // 0x08
+    float mDuration;             // 0x0c
+    char mPad010[0x28 - 0x10];
+    float mScale;                // 0x28
+};
+struct FloatValue {
+    float v;
+    FloatValue() {}
+    FloatValue(float a) { v = a; }
+};
+struct FloatCurve {
+    const float* mBegin;
+    const float* mEnd;
+    bool empty() const { return mBegin == mEnd; }
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+};
+struct cSwarmEmitterInfo {
+    char       mPad000[0x88];
+    FloatCurve mCurve;           // 0x88
+};
+static __forceinline float SampleFloatCurve(const FloatCurve& curve, FloatValue t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return *curve.mBegin;
+    const float place = (float)last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return Between(curve.mBegin[index], curve.mBegin[index + 1], fraction);
+    return curve.mBegin[index];
+}
+static __forceinline int LoadValue(const int& member) { return member ? member : 0; }
+struct cSwarmEmitter {
+    void*  m_vtbl;
+    char   m_pad04[0x16 - 0x04];
+    byte   m_16;                       // 0x16
+    char   m_pad17[0x24 - 0x17];
+    void*  m_owner;                    // 0x24
+    void*  m_28;                       // 0x28
+    void*  m_2c;                       // 0x2c
+    char   m_pad30[0x100 - 0x30];
+    char   m_100[0x10];                // 0x100
+    float  m_110;                      // 0x110
+    char   m_pad114[0x198 - 0x114];
+    float  m_198;                      // 0x198
+    char   m_pad19c[0x1e4 - 0x19c];
+    char   m_1e4[0x18];                // 0x1e4
+    int    m_1fc;                      // 0x1fc
+    void Update(void* p, void* arg);
+};
+
+// @ 0x00aa88c0
+void cSwarmEmitter::Update(void* p, void* arg)
+{
+    const cSwarmEmitterInfo* info = (const cSwarmEmitterInfo*)m_owner;
+    const cSwarmParams* q = (const cSwarmParams*)p;
+    float v = m_198 * q->mScale;
+    if (!info->mCurve.empty())
+        v = v * SampleFloatCurve(info->mCurve, FloatValue(q->mTime / q->mDuration));
+    const FloatValue scale(m_110);
+    FUN_00a7f5a0(m_28, m_2c, m_1e4, LoadValue(m_1fc), scale.v * v, arg,
+                 (char*)p + 0x10, (char*)p + 0x1c, m_16 == 0,
+                 m_100, 0);
+}
+}  // namespace port_00aa88c0
+
+// ---------------------------------------------------------------------------
+// 0x00aa86a0: the same code as 0x00aa86a0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00aa86a0 {
+struct Vec3 {
+    float x, y, z;
+};
+struct KeyDesc;
+struct Vector2_s004d_f2d0 {
+    float lo, hi;
+};
+namespace SP {
+    float RandomInRange(const Vector2_s004d_f2d0& r);   // 0x004df2d0
+}
+class cRWState {
+public:
+    void Init(const KeyDesc*, const Vec3*, bool);       // 0x00a79430
+};
+extern "C" void __cdecl FUN_007cdbe0(void* out, const void* in);
+struct SwarmInfo {
+    char pad00[8];
+    unsigned int mFlags;        // +0x08
+    char pad0c[0x10];
+    Vector2_s004d_f2d0 mAlpha;  // +0x1c
+    Vector2_s004d_f2d0 mBeta;   // +0x24
+    int mRotation[0x15];        // +0x2c
+    unsigned short mEmitCount;  // +0x80
+    char pad82[0xba];
+    Vec3 mOrigin;               // +0x13c
+    char pad148[0xb8];
+    char mKey[4];               // +0x200
+    bool Has(int bit) const { return (mFlags >> bit) & 1; }
+};
+struct SwarmIds { int a, b, c; };
+struct SwarmEffects {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void StartGroup(int id, bool hard);     // +0x24
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void StartSound(int id, bool hard);     // +0x38
+};
+struct SwarmSystem {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual SwarmEffects* Effects();                // +0x20
+};
+struct SwarmEmitterView {
+    char pad00[0xc];
+    bool mActive, mStopping, mHard;   // +0x0c
+    char pad0f[0xd];
+    SwarmInfo* mpInfo;                // +0x1c
+    char pad20[4];
+    SwarmSystem* mpSystem;            // +0x24
+    char pad28[8];
+    double mAge;                      // +0x30
+    bool mLoop;                       // +0x38
+    double mTime;                     // +0x40
+    int mCycle;                       // +0x48
+    char pad4c[0xc];
+    float mCarry;                     // +0x58
+    Vec3 mOrigin;                     // +0x5c
+    cRWState mState;                  // +0x68
+    char pad69[0x2b];
+    float mAlpha;                     // +0x94
+    char pad98[0x2c];
+    SwarmIds mIds;                    // +0xc4
+    char padD0[0x60];
+    SwarmIds mCurrentIds;             // +0x130
+    char pad13c[0xec];
+    int mSound, mGroup;               // +0x228
+};
+struct cSwarmEmitter {
+    void Reset(int arg);
+};
+
+// @ 0x00aa86a0
+void cSwarmEmitter::Reset(int arg)
+{
+    SwarmEmitterView* f = (SwarmEmitterView*)this;
+    if (arg != 0 && f->mpInfo->mEmitCount > 0 && !f->mpInfo->Has(2) && !f->mpInfo->Has(0x1c))
+        return;
+    if (!f->mActive || f->mStopping) {
+        f->mStopping = false;
+        f->mActive = true;
+    }
+    f->mTime = 0.0;
+    f->mAge = 0.0;
+    f->mCurrentIds = f->mIds;
+    f->mCycle = 0;
+    f->mCarry = 0.0f;
+    f->mOrigin = f->mpInfo->mOrigin;
+    if (f->mpInfo->Has(0x13)) {
+        const unsigned int flags = f->mpInfo->mFlags; Vec3 v;
+        FUN_007cdbe0(&v, f->mpInfo->mRotation);
+        f->mState.Init((const KeyDesc*)f->mpInfo->mKey, &v, (flags >> 0x14) & 1);
+    }
+
+    if (f->mpInfo->mAlpha.lo >= 0.0f)
+        f->mAlpha = SP::RandomInRange(f->mpInfo->mAlpha);
+    else if (f->mpInfo->mBeta.lo >= 0.0f)
+        f->mAlpha = SP::RandomInRange(f->mpInfo->mBeta);
+    else
+        f->mAlpha = 0.0f;
+
+    f->mLoop = arg != 0;
+    if (f->mGroup >= 0)
+        f->mpSystem->Effects()->StartGroup(f->mGroup, f->mHard);
+    else if (f->mSound >= 0)
+        f->mpSystem->Effects()->StartSound(f->mSound, f->mHard);
+}
+}  // namespace port_00aa86a0

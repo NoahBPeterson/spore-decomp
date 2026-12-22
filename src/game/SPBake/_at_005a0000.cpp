@@ -245,12 +245,3 @@ template class eastl::map_s005a_8d20<uint32_t, PropertyListVector>;
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern EditorPropListMap sEditorPropLists;   // 0x0151102C
-
-// @ 0x005a9050
-extern "C" PropertyListVector* FindEditorPropertyLists(uint32_t id) throw(...)
-{
-    EditorPropListMap::iterator it = sEditorPropLists.find(id);
-    if (it != sEditorPropLists.end())
-        return &it->second;
-    return 0;
-}

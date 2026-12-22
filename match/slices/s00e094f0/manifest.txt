@@ -11,3 +11,4 @@ slices/s00e094f0/s00e094f0.cpp  ?FUN_00e09b10@@YAPB_WPAUcGameObject@@@Z  00e09b1
 slices/s00e094f0/s00e094f0.cpp  ?FUN_00e09bf0@@YAXPAUcGameObject@@@Z  00e09bf0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00e094f0/s00e094f0.cpp  ?Init@cGrid@@QAEPAXXZ  00e0a390  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00e094f0/s00e094f0.cpp  ?HandleMessage@cGrid@@QAE_NIPAX@Z  00e0a480  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00e094f0/s00e094f0.cpp  ?GetCell@Grid@port_00e09ca0@@QAEPAUCell@2@HI@Z  00e09ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

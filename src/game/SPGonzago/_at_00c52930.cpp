@@ -29,30 +29,3 @@ public:
 
     bool HasPickedFetchItem();
 };
-
-// @ 0x00c52930
-bool cSPMissionFetch::HasPickedFetchItem()
-{
-    switch (mTag1f4) {
-    case 0xbfb44ccc:
-        return mFetchCommodityKey != gEmptyKey;
-    case 0x6d5c48c:
-        return mFetchPlantSpeciesKey != gEmptyKey;
-    case 0x19ec2c8b:
-        return mFetchArtifactCargoItemID != gEmptyKey;
-    case 0xfb3b1635:
-    case 0x2dc69129:
-    case 0x3e994b2b:
-    case 0x69412983:
-        return mFetchAnimalSpeciesKey != gEmptyKey;
-    case 0x736c417f:
-        return mFetchPlantSpeciesKey != gEmptyKey
-            || mFetchAnimalSpeciesKey != gEmptyKey;
-    case 0x23da98ff:
-        return mpSamples234 != mpSamples238;
-    case 0x7ecbe6f5:
-        return true;
-    default:
-        return false;
-    }
-}

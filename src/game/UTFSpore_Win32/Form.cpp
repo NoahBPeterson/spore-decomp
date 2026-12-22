@@ -740,6 +740,105 @@ unsigned __cdecl Style::BlendColor(unsigned c, unsigned d)
 }
 }  // namespace Style
 
+// @ 0x008fb8a0
+namespace Style {
+void StyleState::SetFontSizeKeyword(unsigned int kw)
+{
+    switch (kw) {
+    case 0: mFontSize.mUnits = 1; mFontSize.mValue = 6.0f;  mbFontChanged = true; return;
+    case 1: mFontSize.mUnits = 1; mFontSize.mValue = 8.0f;  mbFontChanged = true; return;
+    case 2: mFontSize.mUnits = 1; mFontSize.mValue = 10.0f; mbFontChanged = true; return;
+    case 3: mFontSize.mUnits = 1; mFontSize.mValue = 12.0f; mbFontChanged = true; return;
+    case 4: mFontSize.mUnits = 1; mFontSize.mValue = 14.0f; mbFontChanged = true; return;
+    case 5: mFontSize.mUnits = 1; mFontSize.mValue = 16.0f; mbFontChanged = true; return;
+    case 6: mFontSize.mUnits = 1; mFontSize.mValue = 20.0f; break;
+    default: break;
+    }
+    mbFontChanged = true;
+}
+}  // namespace Style
+
+// @ 0x008fb9c0
+namespace Style {
+void StyleState::FUN_008fb9c0()
+{
+    mFontSize.mValue *= 0.8f;
+    mbFontChanged = true;
+}
+}  // namespace Style
+
+// ---- real spelling of StyleState used by Block.cpp / Table.cpp
+namespace EA {
+namespace XHTML {
+namespace Style {
+enum Unit_s008f_b7e0 { Unit_Auto = 10, Unit_Pixels = 1 };
+struct Length_s008f_b7e0_x {
+    float mValue;   // +0
+    int   mUnits;   // +4
+};
+struct Edge_s008f_b7e0_x {          // 0x20 bytes
+    Length_s008f_b7e0_x mBorder;    // +0x00
+    Length_s008f_b7e0_x mPadding;   // +0x08
+    Length_s008f_b7e0_x mMargin;    // +0x10
+    uint32_t mBorderColor;          // +0x18
+    uint32_t mBorderStyle;          // +0x1c
+};
+class StyleState {
+public:
+    bool HasBoxEdges() const;       // 0x008fb9e0
+    bool HasBorder() const;         // 0x008fba80
+
+    uint8_t pad000[0x2ec];
+    Edge_s008f_b7e0_x mEdges[4];    // +0x2ec
+    Length_s008f_b7e0_x mBoxX;      // +0x36c
+    Length_s008f_b7e0_x mBoxY;      // +0x374
+};
+}  // namespace Style
+}  // namespace XHTML
+}  // namespace EA
+
+// @ 0x008fb9e0
+namespace EA { namespace XHTML { namespace Style {
+bool StyleState::HasBoxEdges() const
+{
+    if (mBoxX.mUnits != Unit_Auto && mBoxX.mValue != 0.0f)
+        return true;
+    if (mBoxY.mUnits != Unit_Auto && mBoxY.mValue != 0.0f)
+        return true;
+    int i = 0;
+    int* p = (int*)&mEdges[0].mPadding.mUnits;
+    while (i < 4) {
+        if (p[2] != (int)Unit_Auto && *(float*)&p[1] != 0.0f)
+            return true;
+        if (p[-2] != (int)Unit_Auto && *(float*)&p[-3] != 0.0f)
+            return true;
+        if (p[0] != (int)Unit_Auto && *(float*)&p[-1] != 0.0f)
+            return true;
+        ++i;
+        p += 8;
+    }
+    return false;
+}
+}}}  // namespace EA::XHTML::Style
+
+// @ 0x008fba80
+namespace EA { namespace XHTML { namespace Style {
+bool StyleState::HasBorder() const
+{
+        int i = 0;
+    int* p = (int*)&mEdges[0].mBorderColor;
+    while (i < 4) {
+        if (p[0] != 0 &&
+            p[-1] != (int)Unit_Auto &&
+            *(float*)&p[-2] != 0.0f)
+            return true;
+        ++i;
+        p += 8;
+    }
+    return false;
+}
+}}}  // namespace EA::XHTML::Style
+
 // @ 0x008fbac0
 namespace Style {
 void CounterMap::DoRehash(unsigned int nNewBucketCount)
@@ -770,6 +869,30 @@ void CounterMap::DoRehash(unsigned int nNewBucketCount)
     mnBucketCount = nNewBucketCount;
 }
 }  // namespace Style
+
+// ---- items of slice s008fbb90 begin
+struct SubB90_s008fbb90 {
+    int f0;            // +0x00
+    int f4;            // +0x04 (arg1 source at sub+4)
+    int f8;            // +0x08
+    int f12;           // +0x0c cleared
+    void __thiscall FUN_00693230(int arg1, int arg2);  // 0x00693230
+};
+struct ObjB90_s008fbb90 {
+    char pad0[0x3dc];
+    SubB90_s008fbb90 sub;  // +0x3dc; sub+4 = this+0x3e0, sub+8 = this+0x3e4
+    void __thiscall FUN_008fbb90();  // 0x008fbb90
+};
+// ---- items of slice s008fbb90 end
+
+// @ 0x008fbb90
+void __thiscall ObjB90_s008fbb90::FUN_008fbb90()
+{
+    SubB90_s008fbb90* s = (SubB90_s008fbb90*)((char*)this + 0x3dc);
+    int v = s->f8;
+    s->FUN_00693230(s->f4, v);
+    s->f12 = 0;
+}
 
 // @ 0x008fbbc0
 namespace Style {

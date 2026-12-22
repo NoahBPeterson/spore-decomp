@@ -429,3 +429,420 @@ cCellListObj::~cCellListObj()
 {
     ((cCellList*)this)->Clear();
 }
+
+// @ 0x007043b0
+struct PropStub { int r0, r4, r8, rC, r10; void Get(int* a, int* b, int* c); };
+void __thiscall PropStub::Get(int* a, int* b, int* c)
+{
+    *a = r4;
+    *b = r8;
+    *c = r10;
+}
+
+// @ 0x007043d0
+extern "C" char g_vtblA[], g_vtblB[], g_vtblC[];
+void __fastcall PropDtor(void* self)
+{
+    *(void**)self = g_vtblA;
+    *(void**)((char*)self + 0x18) = g_vtblB;
+    operator delete(*(void**)((char*)self + 0x28));
+    *(void**)self = g_vtblC;
+}
+
+// @ 0x00704400
+struct ImageData {
+    char pad0[0x1c];
+    int   mWidth;    // +0x1c
+    int   mHeight;   // +0x20
+    int   mFlags;    // +0x24
+    void* mData;     // +0x28
+    int   mPitch;    // +0x2c
+};
+struct Stream { void* mVtbl; };
+typedef char (__thiscall *StreamWriteFn)(void* self, void* data, unsigned count);
+char __cdecl ReadInt32(void* stream, void* dst, int count, int flag);     // 0x0093a780
+char __cdecl WriteUint32(void* stream, void* src, int count, int flag);   // 0x0093aa70
+char __cdecl ReadBlocks(void* stream, int n, int flag);                   // 0x0093a890
+char __cdecl ReadInto(void* stream, void* dst, int n);                    // 0x0093a6c0
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
+inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
+{ return operator new[](size, pName, flags, debugFlags, file, line); }
+bool __cdecl Image_Read(void* stream, ImageData* d)
+{
+    unsigned v;
+    if (!ReadInt32(stream, &v, 1, 0) || v > 0)
+        return false;
+    if (!ReadInt32(stream, &d->mWidth, 1, 0)) return false;
+    if (!ReadInt32(stream, &d->mHeight, 1, 0)) return false;
+    int flags;
+    if (!ReadInt32(stream, &flags, 1, 0)) return false;
+    d->mFlags = flags;
+    int n;
+    if (!ReadInt32(stream, &n, 1, 0)) return false;
+    if (!ReadBlocks(stream, n, 1)) return false;
+    if (d->mData)
+        operator delete(d->mData);
+    d->mData = operator new(n, "Graphics/cImageData", 0, 0, 0, 0);
+    return ReadInto(stream, d->mData, n) != 0;
+}
+
+// @ 0x00704500
+bool __cdecl Image_Write(void* stream, ImageData* d, unsigned count)
+{
+    unsigned v = 0;
+    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    v = (unsigned)d->mWidth;
+    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    v = (unsigned)d->mHeight;
+    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    v = (unsigned)d->mFlags;
+    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    v = count;
+    if (!WriteUint32(stream, &v, 1, 0)) return false;
+    return ((StreamWriteFn)(*(void**)((char*)((Stream*)stream)->mVtbl + 0x38)))(stream, d->mData, count);
+}
+
+// @ 0x007045d0
+bool __cdecl Image_ReadV2(void* stream, ImageData* d)
+{
+    if (!Image_Read(stream, d))
+        return false;
+    return ReadInt32(stream, &d->mPitch, 1, 0);
+}
+
+// @ 0x00704620
+bool __cdecl Image_WriteV1(void* stream, ImageData* d)
+{
+    unsigned n = (unsigned)(d->mHeight * d->mPitch);
+    if (!Image_Write(stream, d, n))
+        return false;
+    unsigned pitch = (unsigned)d->mPitch;
+    return WriteUint32(stream, &pitch, 1, 0);
+}
+
+// @ 0x00704670
+bool __cdecl Image_WriteV2(void* stream, ImageData* d)
+{
+    unsigned n = (unsigned)(d->mHeight * d->mPitch) * 6;
+    if (!Image_Write(stream, d, n))
+        return false;
+    unsigned pitch = (unsigned)d->mPitch;
+    return WriteUint32(stream, &pitch, 1, 0);
+}
+
+// @ 0x007046c0
+bool __cdecl Image_WriteV0(void* stream, ImageData* d)
+{
+    return Image_Write(stream, d, (unsigned)(d->mHeight * d->mWidth));
+}
+
+// @ 0x007046e0
+void sub_704500(void*, void*, int);   // 0x00704500 (Image_Write)
+void FUN_007046e0(void* a, void* b)
+{
+    sub_704500(a, b, *(int*)((char*)b + 0x20) * *(int*)((char*)b + 0x1c) * 4);
+}
+
+// @ 0x00704700
+void FUN_00704700(void* a, void* b)
+{
+    sub_704500(a, b, *(int*)((char*)b + 0x20) * *(int*)((char*)b + 0x1c) * 6);
+}
+
+// @ 0x00704730
+struct RecordKey { int mInstance, mType, mGroup; };
+bool ConvertTypeE9(void* source, int* out);   // 0x007045d0 (ICF)
+bool ConvertTypeEA(void* source, int* out);   // 0x007045d0 (ICF)
+bool ConvertTypeEB(void* source, int* out);   // 0x00704610 (ICF)
+bool ConvertTypeEC(void* source, int* out);   // 0x00704610 (ICF)
+bool ConvertTypeED(void* source, int* out);   // 0x00704610 (ICF)
+bool ConvertTypeEF(void* source, int* out);   // 0x00704610 (ICF)
+struct RecordKeyValue : RecordKey { RecordKeyValue(int instance, int type, int group) { mInstance = instance; mType = type; mGroup = group; } };
+struct IVt {
+    virtual void* v0();
+    virtual void* v1();
+    virtual void* v2();
+    virtual void* v3();
+    virtual void* v4();     // +0x10
+    virtual void* v5();     // +0x14
+    virtual void* v6();     // +0x18
+    virtual int   v7(void*, void*, void*, void*); // +0x24
+};
+bool __stdcall FUN_00704730(IVt* obj, int* out, int a3, int a4)
+{
+    const RecordKey key = *(const RecordKey*)obj->v4();
+    *(RecordKey*)(out + 2) = RecordKeyValue(key.mInstance, a4, key.mGroup);
+    void* b = obj->v6();
+    switch (((const RecordKey*)obj->v4())->mType) {
+    case 0x03e421e9: return ConvertTypeE9(b, out);
+    case 0x03e421ea: return ConvertTypeEA(b, out);
+    case 0x03e421ec: return ConvertTypeEC(b, out);
+    case 0x03e421eb: return ConvertTypeEB(b, out);
+    case 0x03e421ed: return ConvertTypeED(b, out);
+    case 0x03e421ef: return ConvertTypeEF(b, out);
+    }
+    return false;
+}
+
+// @ 0x00704830
+extern int g_types[6];   // 0x0140c5f4
+int __stdcall FUN_00704830(int* out, unsigned n)
+{
+    if (out != 0) {
+        if (n >= 6) {
+            out[0] = g_types[0];
+            out[1] = g_types[1];
+            out[2] = g_types[2];
+            out[3] = g_types[3];
+            out[4] = g_types[4];
+            out[5] = g_types[5];
+            return 6;
+        }
+        return 0;
+    }
+    return 6;
+}
+
+// @ 0x00704890
+bool __stdcall FUN_00704890(int a, int b)
+{
+    switch (b + 0xfc1bde17) {
+    case 0:
+        return a == 0x5e90982;
+    case 1:
+        return a == 0x5e90983;
+    case 2:
+        return a == 0x5e90985 || a == 0x5e9098a;
+    case 3:
+        return a == 0x5e90984 || a == 0x5e90989;
+    case 4:
+        return a == 0x5e90986 || a == 0x5e90987;
+    case 6:
+        return a == 0x5e90988;
+    default:
+        return false;
+    }
+}
+
+// @ 0x00704950
+bool  sub_7045d0(void*, void*);
+bool  sub_704400(void*, void*);
+int   sub_704620(void*, void*);
+int   sub_704670(void*, void*);
+int   sub_7046c0(void*, void*);
+void* sub_f473a0(unsigned size, const char* name, int, int, int, int); // 0x00f473a0
+struct Res4950 {
+    virtual void r0();
+    virtual void r1();   // +0x04  AddRef
+    virtual void r2();   // +0x08  Release
+};
+struct Factory4950 {
+    virtual void f0(); virtual void f1(); virtual void f2();
+    virtual void f3(); virtual void f4(); virtual void f5();
+    virtual Res4950* Create();   // +0x18
+};
+struct ResRef4950 {
+    Res4950* p;
+    ResRef4950(Res4950* r) : p(r) { if (p) p->r1(); }
+    ~ResRef4950() { if (p) p->r2(); }
+};
+bool __stdcall FUN_00704950(int param_1, Factory4950* param_2, int param_3, int param_4)
+{
+    (void)param_3;
+    ResRef4950 ref(param_2->Create());
+    if (ref.p == 0)
+        return false;
+    if (*(int*)(param_1 + 0xc) != param_4)
+        return false;
+    switch (*(int*)(param_1 + 0xc)) {
+    case 0x3e421e9: return sub_704620(ref.p, (void*)param_1) != 0;
+    case 0x3e421ea: return sub_704670(ref.p, (void*)param_1) != 0;
+    case 0x3e421eb: return ((int(__cdecl*)(void*, void*))&FUN_00704700)(ref.p, (void*)param_1) != 0;
+    case 0x3e421ec: return sub_7046c0(ref.p, (void*)param_1) != 0;
+    case 0x3e421ed: return ((int(__cdecl*)(void*, void*))&FUN_007046e0)(ref.p, (void*)param_1) != 0;
+    case 0x3e421ef: return ((int(__cdecl*)(void*, void*))&FUN_00704700)(ref.p, (void*)param_1) != 0;
+    default: return false;
+    }
+}
+
+// @ 0x00704dc0
+struct Base0 {
+    virtual void b0();
+    virtual void b1();
+    virtual void b2();
+    volatile int mRef;              // +0x04
+    int f08, f0c, f10, f14;         // +0x08
+    Base0();
+};
+struct Base1 {
+    virtual void s0();
+    virtual void s1();
+    int f1c, f20, f24, f28;         // +0x1c
+    Base1();
+};
+struct Base1n {                     // secondary base with an empty ctor
+    virtual void s0();
+    virtual void s1();
+    int f1c, f20, f24, f28;
+    Base1n();
+};
+struct Base1f {                     // secondary base that pre-initialises all four
+    virtual void s0();
+    virtual void s1();
+    int f1c, f20, f24, f28;
+    Base1f();
+};
+struct DerA : Base0, Base1n {
+    virtual void b0();
+    virtual void s0();
+    DerA();
+};
+struct DerB : Base0, Base1 {
+    virtual void b0();
+    virtual void s0();
+    int f2c;
+    DerB();
+};
+struct DerC : Base0, Base1 {
+    virtual void b0();
+    virtual void s0();
+    DerC();
+};
+struct DerD : Base0, Base1 {
+    virtual void b0();
+    virtual void s0();
+    DerD();
+};
+struct DerE : Base0, Base1 {
+    virtual void b0();
+    virtual void s0();
+    DerE();
+};
+struct DerF : Base0, Base1f {
+    virtual void b0();
+    virtual void s0();
+    int f2c;
+    DerF();
+};
+struct DerG : Base0, Base1f {
+    virtual void b0();
+    virtual void s0();
+    DerG();
+};
+struct RBase {
+    virtual void r0();
+    virtual void r1();
+    volatile int mRef;              // +0x04
+    RBase();
+};
+struct RDer : RBase {
+    virtual void r0();
+    RDer();
+};
+Base0::Base0() { _InterlockedExchange((volatile long*)&mRef, 0); f08 = 0; f0c = 0; f10 = 0; f14 = 0; }
+Base1::Base1() { f1c = 0; f20 = 0; f28 = 0; }
+Base1n::Base1n() {}
+Base1f::Base1f() { f1c = 0; f20 = 0; f24 = -1; f28 = 0; }
+DerA::DerA() { f1c = 0; f20 = 0; f24 = -1; f28 = 0; }   // 0x00704b30
+DerB::DerB() { f2c = 0; f24 = 0; }            // 0x00704b80
+DerC::DerC() { f24 = 1; }                     // 0x00704bd0
+DerD::DerD() { f24 = 2; }                     // 0x00704c20
+DerE::DerE() { f24 = 3; }                     // 0x00704c70
+DerF::DerF() { f2c = 0; }                     // 0x00704cc0
+DerG::DerG() {}                               // 0x00704d30
+RBase::RBase() { _InterlockedExchange((volatile long*)&mRef, 0); }
+RDer::RDer() {}                               // 0x00704d80
+struct IRc {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct ARc {
+    IRc* mp;
+    ARc() : mp(0) {}
+    ~ARc() { if (mp) mp->Release(); }
+    ARc& Assign(void* p);   // 0x00b5f950
+};
+struct W4f60 {
+    virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
+    virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7();
+    virtual void w8();
+    virtual bool Register(IVt* obj, IRc* res, int a, int b);   // +0x24
+    bool CreateAsset(void** out, int type, int param_3);                    // 0x00704dc0
+    bool F(IVt* param_2, void** param_3, int param_4, int param_5);
+};
+bool W4f60::CreateAsset(void** out, int type, int param_3)
+{
+    (void)param_3;
+    void* p = 0;
+    switch (type + 0xfc1bde17) {
+    case 0: {
+        DerB* q = (DerB*)sub_f473a0(0x30, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerB();
+        p = q;
+        break;
+    }
+    case 1: {
+        DerC* q = (DerC*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerC();
+        p = q;
+        break;
+    }
+    case 2: {
+        DerD* q = (DerD*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerD();
+        p = q;
+        break;
+    }
+    case 3: {
+        DerE* q = (DerE*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerE();
+        p = q;
+        break;
+    }
+    case 4: {
+        DerF* q = (DerF*)sub_f473a0(0x30, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerF();
+        p = q;
+        break;
+    }
+    case 6: {
+        DerG* q = (DerG*)sub_f473a0(0x2c, "RenderAsset", 0, 0, 0, 0);
+        if (q) new (q) DerG();
+        p = q;
+        break;
+    }
+    default:
+        return false;
+    }
+    ARc local;
+    local.Assign(p);
+    if (local.mp != 0) {
+        *out = local.mp;
+        local.mp->AddRef();
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00704f60
+bool W4f60::F(IVt* param_2, void** param_3, int param_4, int param_5)
+{
+    ARc local;
+    int* q = (int*)param_2->v4();
+    CreateAsset((void**)&local.mp, param_5, q[1]);
+    if (local.mp != 0) {
+        if (Register(param_2, local.mp, param_4, param_5)) {
+            *param_3 = local.mp;
+            local.mp->AddRef();
+            return true;
+        }
+    }
+    return false;
+}
+
+// @ 0x00705030
+struct Ctx30 {
+    __m128 v;
+    Ctx30& operator=(const Ctx30& s);
+};
+Ctx30& Ctx30::operator=(const Ctx30& s) { v = s.v; return *this; }

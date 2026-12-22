@@ -8,6 +8,8 @@
 #include "SP/Traits/cID.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cString.h"
+extern "C" double __cdecl fabs(double);
+#pragma intrinsic(fabs)
 #include <math.h>
 #include <xmmintrin.h>   // switches /arch:SSE scalar float codegen to SSE at /Od
 #include "SP/Traits/cAuthorClassifier.h"
@@ -19,6 +21,10 @@
 #include "SP/cIPropertyManager.h"
 #include "SP/Traits/cClassifierFactory.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cObstacleManager.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "EA/Variant.h"
+#include <intrin.h>
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
@@ -32,8 +38,6 @@ extern wchar_t g_emptyWStr[];   // 0x01667bac
 // ---- items of slice s0056a7b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cID { uint32_t cls; uint32_t type; };
 struct Key12;   // defined with the other feature-vector types below
-extern "C" double __cdecl fabs(double);
-#pragma intrinsic(fabs)
 struct PList {                       // cPropertyList (refcounted)
     virtual void AddRef();           // 0x00
     virtual void Release();          // 0x04
@@ -823,6 +827,91 @@ template RigTagsTable::node_type* RigTagsTable::DoAllocateNode(const RigTagsTabl
 template void RigTagsTable::DoRehash(unsigned);
 typedef eastl::vector_s0056_df80<eastl::pair_s0056_df80<uint32_t, SP::Traits::TagSet> > TexTagsVector;
 template eastl::pair_s0056_df80<SP::Traits::FactoryMap::iterator, SP::Traits::FactoryMap::iterator> SP::Traits::FactoryMap::equal_range(const uint32_t&);
+namespace SP {
+namespace Traits {
+  class cID_s0056_df80 {
+  public:
+    unsigned int mnTraitClass; unsigned int mnTraitType;
+    bool operator<(const cID_s0056_df80& x) const;   // 0x5715d0
+  };
+  class cTextureTag_s0056_df80 : public cIClassifier_s0056_df80 {
+  public:
+    typedef eastl::vector_map_s0056_df80<uint32_t, TagSet> TagsMap;
+    cTextureTag_s0056_df80() {}
+    virtual ~cTextureTag_s0056_df80();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    TagsMap mTagsMap;   // +0x8
+  };
+  typedef cTextureTag_s0056_df80::TagsMap TexTagsMap;
+  typedef eastl::vector_map_s0056_df80<cID_s0056_df80, UIntVector> IDVectorMap;
+  typedef eastl::vector_s0056_df80<eastl::pair_s0056_df80<cID_s0056_df80, UIntVector> > IDVectorVector;
+  class cClassifierFactory_s0056_0227f195 : public cIClassifierFactory {};
+  class cClassifierFactory_s0056_01f71e85 : public cIClassifierFactory {};
+  class cClassifierFactory_s0056_04ea801f : public cIClassifierFactory {};
+  class cClassifierFactory_s0056_04eab460 : public cIClassifierFactory {};
+  class cClassifierFactory_s0056_0518af1d : public cIClassifierFactory {};
+  class cClassifierFactory_s0056_068375d7 : public cIClassifierFactory {};
+  class cClassifierFactory_s0056_0518b883 : public cIClassifierFactory {};
+  class cClassifierFactory_s0056_052b27b5 : public cIClassifierFactory {};
+  class cClassifierFactory_s0056_052c812a : public cIClassifierFactory {};
+  class cClassifierFactory_s0056_052c8ca5 : public cIClassifierFactory {};
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_0227f195*> MakeFactory_0227f195();   // 0x56e630
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_01f71e85*> MakeFactory_0056e6b0();   // 0x56e6b0
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_04ea801f*> MakeFactory_04ea801f();   // 0x56e730
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_04eab460*> MakeFactory_04eab460();   // 0x56e7b0
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_0518af1d*> MakeFactory_04ebfebd();   // 0x56e830 -- rig-block factory
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_0518af1d*> MakeFactory_05833344();   // 0x56e8b0 -- texture factory
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_0518af1d*> MakeFactory_0518af1d();   // 0x56e930
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_068375d7*> MakeFactory_068375d7();   // 0x56e9b0
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_0518b883*> MakeFactory_0518b883();   // 0x56ea30
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_052b27b5*> MakeFactory_052b27b5();   // 0x56eab0
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_052c812a*> MakeFactory_052c812a();   // 0x56eb30
+  eastl::pair_s0056_df80<uint32_t, cClassifierFactory_s0056_052c8ca5*> MakeFactory_052c8ca5();   // 0x56ebb0
+  struct cClassifierRegistry_s0056_df80 {
+    FactoryMap mFactories;   // +0x0
+    bool RegisterFactories();
+  };
+}}
+// @ 0x0056df80
+namespace SP { namespace Traits {
+bool cClassifierRegistry_s0056_df80::RegisterFactories()
+{
+  mFactories.insert(MakeFactory_0227f195());
+  ScratchSlots_s0056_df80<4>();
+  mFactories.insert(MakeFactory_0056e6b0());
+  ScratchSlots_s0056_df80<4>();
+  mFactories.insert(MakeFactory_04ea801f());
+  ScratchSlots_s0056_df80<4>();
+  mFactories.insert(MakeFactory_04eab460());
+  ScratchSlots_s0056_df80<4>();
+  mFactories.insert(MakeFactory_04ebfebd());
+  ScratchSlots_s0056_df80<4>();
+  mFactories.insert(MakeFactory_05833344());
+  ScratchSlots_s0056_df80<4>();
+  mFactories.insert(MakeFactory_0518af1d());
+  ScratchSlots_s0056_df80<4>();
+  mFactories.insert(MakeFactory_068375d7());
+  mFactories.insert(MakeFactory_0518b883());
+  mFactories.insert(MakeFactory_052b27b5());
+  mFactories.insert(MakeFactory_052c812a());
+  mFactories.insert(MakeFactory_052c8ca5());
+  return true;
+}
+}}  // namespace SP::Traits
+// @ 0x0056e320
+template eastl::pair_s0056_df80<RigTagsTable::iterator, bool> RigTagsTable::DoInsertValue(const RigTagsTable::value_type&, eastl::true_type);
+// @ 0x0056e4d0
+template eastl::pair_s0056_df80<SP::Traits::TexTagsMap::iterator, bool> SP::Traits::TexTagsMap::insert(const SP::Traits::TexTagsMap::value_type&);
+// @ 0x0056fb10
+template SP::Traits::TexTagsMap::iterator eastl::lower_bound(SP::Traits::TexTagsMap::iterator, SP::Traits::TexTagsMap::iterator, const SP::Traits::TexTagsMap::value_type&, SP::Traits::TexTagsMap::value_compare);
+// @ 0x0056f640
+template TexTagsVector::~vector_s0056_df80();
+// @ 0x0056e580
+template eastl::pair_s0056_df80<SP::Traits::IDVectorMap::iterator, bool> SP::Traits::IDVectorMap::insert(const SP::Traits::IDVectorMap::value_type&);
+// @ 0x0056f780
+template SP::Traits::IDVectorVector::iterator SP::Traits::IDVectorVector::insert(SP::Traits::IDVectorVector::iterator, const SP::Traits::IDVectorVector::value_type&);
+// @ 0x0056ef30
+template SP::Traits::cIClassifier_s0056_df80* SP::Traits::tClassifierFactory<SP::Traits::cTextureTag_s0056_df80>::Create();
 // ---- items of slice s0056df80 end
 
 // ---- items of slice s0056fb90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1480,6 +1569,24 @@ bool cTallnessClassifier::DescribeTraits(Creature* c, float** weights, cAnnotate
         return true;
     }
     return false;
+}
+
+// @ 0x0056aec0
+extern const float kAddEpsilon;   // 0x0013f4b68 (1.5258789e-05f)
+
+float cAnnotatedFeatureVector::Add(const cID_s0056_a7b0& id, Annot a)
+{
+    if (fabsf(a.value) > kAddEpsilon) {
+        ScratchSlots<21>();
+        AnnotInsRes r = insert(AnnotPair(id, a));
+        float* pv = &r.first->second.value;
+        if (!r.second)
+            *pv = *pv + a.value;
+        mLen = mLen + a.value;
+        return *pv;
+    } else {
+        return 0.0f;
+    }
 }
 
 // @ 0x0056afc0
@@ -2470,6 +2577,39 @@ void ElemVec::DoInsertValue(ElemI* position, const ElemI& value)
     }
 }
 
+struct Key1c {
+    uint32_t a; uint32_t b;
+};
+struct Elem1c {
+    char pad[0x1c];
+    bool operator<(const Key1c& k) const;   // @ 0x005715d0
+};
+
+// @ 0x0056fe60
+Elem1c* LowerBound1c(Elem1c* first, Elem1c* last, Key1c* key)
+{
+    // Names chosen from od_names.py fit 5 to reproduce the original /Od slot order.
+    int it = (int)((char*)last - (char*)first) / 0x1c;
+    while (it > 0) {
+        Elem1c* n28 = first;
+        int v13 = it >> 1;
+        n28 = n28 + v13;
+        {
+            int v14;
+            Elem1c* v28 = n28;
+            if ((*v28).operator<(*key)) {
+                n28 = n28 + 1;
+                first = n28;
+                it = it - (v13 + 1);
+            }
+            else {
+                it = v13;
+            }
+        }
+    }
+    return first;
+}
+
 // @ 0x0056fee0
 void Vec12Vector::DoAssign(const Vec12* first, const Vec12* last, const FalseTag& tag)
 {
@@ -2586,6 +2726,46 @@ ElemI* UninitCopy(ElemI* first, ElemI* last, ElemI* dst)
     return result;
 }
 
+// Declarations the functions below use (from _at_00570000.cpp).
+// ---- items of slice s005709b0_g7 end
+
+// ---- byte-exact version migrated from slice s00570400 ----
+struct C_0050d440 { void FUN_0050d440(unsigned int); };
+
+struct Fr0_00570400 {
+    int v_l100;
+    int v_l96;
+    int v_l92;
+    int v_l88;
+    int dead0[18];
+    int v_l12;
+    char dead1;
+    char dead2;
+    char dead3;
+    unsigned char v_l5;
+};
+
+// @ 0x00570400
+extern "C" int __cdecl FUN_00570400(int a4, int a8, int a12)
+{
+    Fr0_00570400 fb;
+    fb.v_l5 = (unsigned char)0;
+    fb.v_l96 = a12;
+    fb.v_l92 = a4;
+    for (; fb.v_l92 != a8; fb.v_l92 = fb.v_l92 + 28, fb.v_l96 = fb.v_l96 + 28) {
+        fb.v_l12 = fb.v_l96;
+        if (fb.v_l12 != 0) {
+            *(int*)(char*)fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l92;
+            fb.v_l88 = fb.v_l12 + 4;
+            ((C_0050d440*)fb.v_l88)->FUN_0050d440((unsigned int)(fb.v_l92 + 4));
+            fb.v_l100 = fb.v_l12;
+        } else {
+            fb.v_l100 = 0;
+        }
+    }
+    return fb.v_l96;
+}
+
 // @ 0x00570480
 void RigBlockSetInsert(uint32_t key, bool bInsert)
 {
@@ -2597,3 +2777,173 @@ void RigBlockSetInsert(uint32_t key, bool bInsert)
         g_rigBlockSet.eraseKey(&key);
     }
 }
+
+// ---- items of slice s00553cc0 begin (names renamed to avoid collisions in this translation unit)
+namespace eastl_s00553_cc0 {
+  void EASTLFree(void* p);   // 0x00f47380
+  void* allocate_memory(class allocator_s00553_cc0& a, uint32_t n, uint32_t alignment, uint32_t alignmentOffset);   // 0x0042dee0
+  extern "C" void* memmove(void* dst, const void* src, unsigned int n);
+  template <class T1, class T2> struct pair {
+    typedef T1 first_type; typedef T2 second_type;
+    T1 first; T2 second;
+    pair(const T1& x, const T2& y) : first(x), second(y) {}
+    template <class U, class V> pair(const pair<U, V>& p) : first(p.first), second(p.second) {}
+  };
+  template <class InputIterator, class OutputIterator>
+  inline OutputIterator copy_impl(InputIterator first, InputIterator last, OutputIterator result)
+  {
+      for (; first != last; ++result, ++first)
+          *result = *first;
+      return result;
+  }
+  template <class BidirectionalIterator1, class BidirectionalIterator2>
+  inline BidirectionalIterator2 copy_backward(BidirectionalIterator1 first, BidirectionalIterator1 last, BidirectionalIterator2 resultEnd)
+  {
+      while (last != first)
+          *--resultEnd = *--last;
+      return resultEnd;
+  }
+  template <class T> struct iterator_value;
+  template <class T> struct iterator_value<T*> { typedef T type; };
+  template <class T> struct has_trivial_assign { enum { value = 0 }; };
+  template <> struct has_trivial_assign<uint32_t> { enum { value = 1 }; };
+  template <bool bTrivial> struct copy_chooser {
+      template <class InputIterator, class OutputIterator>
+      static OutputIterator do_copy(InputIterator first, InputIterator last, OutputIterator result) { return copy_impl(first, last, result); }
+  };
+  template <> struct copy_chooser<true> {
+      template <class T>
+      static T* do_copy(const T* first, const T* last, T* result) {
+          memmove(result, first, (unsigned int)((const char*)last - (const char*)first));
+          return result + (last - first);
+      }
+  };
+  template <class InputIterator, class OutputIterator>
+  inline OutputIterator copy(InputIterator first, InputIterator last, OutputIterator result)
+  {
+      const bool elem = false;
+      const bool h = false;
+      const bool p33 = has_trivial_assign<typename iterator_value<OutputIterator>::type>::value != 0;
+      return copy_chooser<has_trivial_assign<typename iterator_value<OutputIterator>::type>::value != 0>::do_copy(first, last, result);
+  }
+  struct allocator_s00553_cc0 {
+    allocator_s00553_cc0() {}
+    void* allocate(uint32_t n, int flags = 0) { return allocate_memory(*this, n, 4, 0); }
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
+  };
+  struct vector_allocator_s00553_cc0 {
+    const char* mpName;
+    uint32_t mFlags;
+    void deallocate(void* p, uint32_t) { void* const pMemory = p; EASTLFree(pMemory); }
+  };
+  struct sp_vector_allocator_s00553_cc0 {
+    const char* mpName;
+    uint32_t mFlags;
+    static void FreeBlock(void* p) { void* const pMemory = p; EASTLFree(pMemory); }
+    void deallocate(void* p, uint32_t) {
+        if (*((uint32_t*)p - 1))
+            FreeBlock(p);
+    }
+  };
+  template <class A> inline void EASTLFreeN(A& a, void* p, uint32_t n) { a.deallocate(p, n); }
+  template <class T> inline void destruct(T* first, T* last)
+  {
+      for (; first < last; ++first)
+          first->~T();
+  }
+  template <class T, class A> struct VectorBase {
+    T* mpBegin; T* mpEnd; T* mpCapacity; A mAllocator;
+    ~VectorBase() {
+        if (mpBegin)
+            EASTLFreeN(mAllocator, mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(T));
+    }
+    T* DoAllocate(uint32_t n) { return n ? (T*)allocate_memory(*(allocator_s00553_cc0*)&mAllocator, n * sizeof(T), 4, 0) : 0; }
+    void DoFree(T* p, uint32_t n) {
+        if (p)
+            EASTLFreeN(mAllocator, p, n * sizeof(T));
+    }
+  };
+  template <class T, class A = sp_vector_allocator_s00553_cc0> class vector : public VectorBase<T, A> {
+    public:
+      typedef VectorBase<T, A> base_type;
+      typedef T* iterator; typedef const T* const_iterator; typedef T value_type;
+      using base_type::mpBegin; using base_type::mpEnd; using base_type::mpCapacity;
+      ~vector();
+      iterator begin() { return mpBegin; }
+      iterator end() { return mpEnd; }
+      const_iterator begin() const { return mpBegin; }
+      const_iterator end() const { return mpEnd; }
+      uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+      void insert(iterator position, uint32_t n, const value_type& value) { ScratchSlots<1>(); DoInsertValues(position, n, value); }
+      void DoInsertValues(iterator position, uint32_t n, const value_type& value);
+      void DoInsertValue(iterator position, const value_type& value);
+      uint32_t GetNewCapacity(uint32_t currentCapacity) { return (currentCapacity > 0) ? (2 * currentCapacity) : 1; }
+      iterator erase(iterator position) {
+          if ((position + 1) < mpEnd)
+              copy(position + 1, mpEnd, position);
+          --mpEnd;
+          mpEnd->~T();
+          return position;
+      }
+      iterator erase(iterator first, iterator last);
+      void clear() { erase(mpBegin, mpEnd); }
+  };
+  template <class T, class A> vector<T,A>::~vector() { destruct(mpBegin, mpEnd); }
+  template <class T, class A> typename vector<T,A>::iterator vector<T,A>::erase(iterator first, iterator last)
+  {
+      iterator const position = copy(last, mpEnd, first);
+      destruct(position, mpEnd);
+      mpEnd -= (last - first);
+      return first;
+  }
+  template <class T> struct less { bool operator()(const T& a, const T& b) const { return a < b; } };
+  template <class ForwardIterator, class T, class Compare>
+  ForwardIterator lower_bound(ForwardIterator first, ForwardIterator last, const T& value, Compare compare);   // 0x00555a20
+  template <class Key, class Compare = less<Key> >
+  class vector_set : public vector<Key, vector_allocator_s00553_cc0> {
+    public:
+      typedef vector<Key, vector_allocator_s00553_cc0> base_type;
+      typedef Key* iterator; typedef Key value_type;
+      using base_type::mpBegin; using base_type::mpEnd;
+      Compare mCompare;   // 0x14
+      pair<iterator, bool> insert(const value_type& value);
+      iterator insert(iterator position, const value_type& value);   // 0x00554f20
+      pair<iterator, iterator> equal_range(const Key& k);            // 0x00555980
+      iterator find(const Key& k) {
+          ScratchSlots<5>();
+          const pair<iterator, iterator> pairIts(equal_range(k));
+          if (pairIts.first != pairIts.second)
+              return pairIts.first;
+          return base_type::end();
+      }
+      uint32_t erase(const Key& k);
+  };
+}
+namespace eastl_s00553_cc0 {
+  template <class Key, class Compare>
+  pair<typename vector_set<Key, Compare>::iterator, bool> vector_set<Key, Compare>::insert(const value_type& value)
+  {
+      const iterator itLB(eastl_s00553_cc0::lower_bound(base_type::begin(), base_type::end(), value, mCompare));
+      if ((itLB != base_type::end()) && !mCompare(value, *itLB))
+          return pair<iterator, bool>(itLB, false);
+      ScratchSlots<3>();
+      return pair<iterator, bool>(insert(itLB, value), true);
+  }
+  template <class Key, class Compare>
+  uint32_t vector_set<Key, Compare>::erase(const Key& k)
+  {
+      const iterator it(find(k));
+      if (it != base_type::end()) {
+          base_type::erase(it);
+          return 1;
+      }
+      return 0;
+  }
+}
+// @ 0x00553fb0
+template eastl_s00553_cc0::vector<uint32_t, eastl_s00553_cc0::vector_allocator_s00553_cc0>::~vector();
+// @ 0x00554020
+template eastl_s00553_cc0::pair<eastl_s00553_cc0::vector_set<uint32_t>::iterator, bool> eastl_s00553_cc0::vector_set<uint32_t>::insert(const uint32_t&);
+// @ 0x005540d0
+template uint32_t eastl_s00553_cc0::vector_set<uint32_t>::erase(const uint32_t&);
+// ---- items of slice s00553cc0 end

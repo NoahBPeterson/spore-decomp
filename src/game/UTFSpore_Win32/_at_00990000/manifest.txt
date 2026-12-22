@@ -7,3 +7,8 @@
 ../src/game/UTFSpore_Win32/_at_00990000.cpp  ?Bind@FrameSet@@QAE_NPAPAHHPAH@Z  00997bf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00990000.cpp  ?clear@Obj33@@QAEXXZ  00997ba0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00990000.cpp  ?OnResourceChanged@@YAXHPAUKey3@@PAUSerAutoUpdate@@@Z  00998d70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00990000.cpp  ?f@ListHead@@QAEXPAURefNode@@@Z  0099bf80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00990000.cpp  ?FUN_0099bfe0@@YANM@Z  0099bfe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00990000.cpp  ?Normalize@Vec4@@QAEPAU1@PAM@Z  0099c020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00990000.cpp  ?InitChannel99@@YGXPAUS99c7b0@@HPAX@Z  0099c7b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00990000.cpp  ?FUN_0099c910@@YGXPAUS99c910Ctx@@PAEE@Z  0099c910  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

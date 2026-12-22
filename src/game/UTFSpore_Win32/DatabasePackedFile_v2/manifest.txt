@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?AsInterface@DatabasePackedFile@@QAEPAXI@Z  006bbe20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  @FUN_006bd430@12  006bd430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?AllocateSpace@DatabasePackedFile@@QAE_NPA_KII@Z  006bc2d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?FreeSpace@DatabasePackedFile@@QAE_NIIIID@Z  006bc310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?GetAllocatedBytes@DatabasePackedFile@@QAE_NPA_K@Z  006bc370  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

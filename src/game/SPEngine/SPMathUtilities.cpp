@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <math.h>
 #include "SP/MathUtilities.h"
+#include <string.h>
 
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 typedef rw::math::fpu::Matrix33Template<float, 0> RwMatrix33;
@@ -813,6 +814,41 @@ float SignedAngleBetween(const RwVector3* a, const RwVector3* b, const RwVector3
 float AngleDistance(float a, float b);                                                   // 0x00699730
 extern const float kPi;                                                                 // 0x0140837c
 extern const float kTwoPi;                                                              // 0x0152de2c
+
+// Declarations the functions below use (from _at_00690000.cpp).
+// Stand-in for the 2D vector used by SegmentClosestPoint2D (nonmatching; see nonmatching.txt).
+struct Vec2f_s0069b650 {
+    float x, y;
+    Vec2f_s0069b650() {}
+    Vec2f_s0069b650(float ax, float ay) : x(ax), y(ay) {}
+    float Length() const { return (float)sqrt(x * x + y * y); }
+};
+
+static __forceinline Vec2f_s0069b650 operator-(const Vec2f_s0069b650& a, const Vec2f_s0069b650& b) { return Vec2f_s0069b650(a.x - b.x, a.y - b.y); }
+
+static __forceinline Vec2f_s0069b650 operator*(const Vec2f_s0069b650& a, float k) { return Vec2f_s0069b650(a.x * k, a.y * k); }
+
+static __forceinline float Dot(const Vec2f_s0069b650& a, const Vec2f_s0069b650& b) { return a.y * b.y + a.x * b.x; }
+
+// @ 0x0069b650
+void SegmentClosestPoint2D(Vec2f_s0069b650* out, const Vec2f_s0069b650* p, const Vec2f_s0069b650* a, const Vec2f_s0069b650* b)
+{
+    Vec2f_s0069b650 d = *b - *a;
+    float len = d.Length();
+    Vec2f_s0069b650 r = *a;
+    if (len > 1e-6f) {
+        Vec2f_s0069b650 n = d * (1.0f / len);
+        float proj = Dot(*p - *a, n);
+        if (0.0f <= proj) {
+            if (len < proj) {
+                *out = *b;
+                return;
+            }
+            r = Vec2f_s0069b650(a->x + n.x * proj, a->y + n.y * proj);
+        }
+    }
+    *out = r;
+}
 
 // @ 0x0069b760
 static __forceinline void NormalizeTo(RwVector3* o, const RwVector3* v)

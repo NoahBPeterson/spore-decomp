@@ -3929,3 +3929,3273 @@ extern "C" float DAT_01485378 = 0.0f;  // 0x01485378
 TreeHeader* g_pEventLog = 0;  // 0x016c8318
 EA::UTFWin::CustomWinProc* g_WinProcMgr = 0;  // 0x016c831c
 extern "C" unsigned int DAT_016c8328 = 0;  // 0x016c8328
+
+// ---- 0x00f28e40 .. 0x00f29410: moved from match/slices/s00f28680/s00f28680.cpp
+extern "C" char g_13ebb38_s28680[];   // 0x013ebb38  allocator tag
+extern "C" char A_01667bac_s28680;    // eastl::gEmptyString16
+extern "C" char B_01667bae_s28680;    // gEmptyString16 + 2 bytes
+extern "C" char g_015aff90_s28680;
+extern "C" char g_015aefd0_s28680;
+
+void* FUN_00f25ea0_s28680(void* first, void* last, void* dst);
+void* FUN_00f28040_s28680(void* dst, unsigned count, const void* value);
+void  FUN_00dfa3c0_s28680(void* a, void* b, void* c, void* d, void* e);
+void  FUN_00f28350_s28680(void* a, void* b, void* c);
+void  FUN_00f27400_s28680(void* a, void* b, void* c);
+void  FUN_00cc8b50_s28680(void* a, void* b, void* c);
+void* FUN_00720200_s28680(void* first, void* last, void* dst);
+void  FUN_00f47380_s28680(void* p);
+int   FUN_00ef1990_s28680(void* a, void* b);
+void  FUN_0093aa70_s28680(void* io, const void* src, unsigned n, int byteOrder);
+int   FUN_00f26770_s28680(void* ser, const wchar_t* name, int flag, const wchar_t* type);
+int   FUN_00f26810_s28680(void* ser, const wchar_t* name, int flag, const wchar_t* type);
+int   FUN_00eeea50_s28680(void* self, void* out);
+void  FUN_0093c5a0_s28680(void* out, const char* src, int n);
+void  FUN_0056e2d0_s28680(void* dst, const void* src);
+void  FUN_00579a90_s28680(void* self, int n);
+
+struct String16_s28680 { unsigned short* b; unsigned short* e; unsigned short* c; };
+struct WStr_s28680 {
+  wchar_t* b; wchar_t* e; wchar_t* c;
+  void ctor(const String16_s28680* src);                          // 0x0056e2d0
+  void assign(const wchar_t* first, const wchar_t* last);         // 0x00423650
+  void append(const wchar_t* s);                                  // 0x005c3d90
+  void range_initialize(const wchar_t* first);                    // 0x00579a90
+};
+struct Vec3_s28680 { void* b; void* e; void* c; void ctor(const Vec3_s28680& other); };  // 0x00473460
+struct ListSer_s28680 {
+  char pad[0xa14];
+  void ctor(const void* src, void* generic, unsigned sig);        // 0x00692f90
+  char Read(void* stream);                                       // 0x00693e10
+  void Serialize(void* ser);                                     // 0x00692900
+};
+struct IOut_s28680 {
+  virtual void o0(); virtual void o1(); virtual void o2(); virtual void o3();
+  virtual void o4(); virtual void o5(); virtual void* o6();
+};
+struct ISer_s28680 {
+  virtual void s0(const wchar_t*); virtual void s1(const wchar_t*); virtual void s2();
+  virtual void s3(const wchar_t*); virtual void s4(); virtual void s5(); virtual void s6();
+  virtual void s7(); virtual IOut_s28680* s8();
+};
+struct CS_s28680 {
+  int r0;                       // +0x00
+  void* pLocal;                 // +0x04
+  const wchar_t* pSrc;          // +0x08
+  int pid;                      // +0x0c
+  char hasTokens;               // +0x10
+  char f11;                     // +0x11
+  short pad;                    // +0x12
+  const wchar_t* GetText();                            // 0x006b55c0
+  void ctor(unsigned id, unsigned table, const wchar_t* s);  // 0x006b5770
+  CS_s28680& operator=(const CS_s28680& other);        // 0x006b5430
+  void dtor();                                         // 0x006b5240
+  ~CS_s28680() { dtor(); }
+};
+struct TextObj_s28680 {
+  CS_s28680 cs;                 // +0x00
+  WStr_s28680 ws;               // +0x14
+  int a20;                      // +0x20
+  unsigned id24;                // +0x24
+  unsigned id28;                // +0x28
+  int fn28c50(void* stream);
+};
+struct ObjD_s28680 { int f00; TextObj_s28680 t; };
+struct Str_s28680 { char _pad[0x10]; int Assign(const wchar_t* p, const wchar_t* e); };
+struct ObjB_s28680 { char _pad[0x279c]; Str_s28680 s; int f27ac; void fn293b0(short* p); };
+struct E38_s28680 { int w[14]; };
+struct Vec38_s28680 {
+  E38_s28680* b; E38_s28680* e; E38_s28680* c;
+  E38_s28680* erase(E38_s28680* first, E38_s28680* last);
+  void insert(char* pos, unsigned count, char* value);
+  void insertOne(char* pos, char* value);
+};
+struct E18_s28680 { int w[6]; };
+struct Vec18_s28680 { E18_s28680* b; E18_s28680* e; E18_s28680* c; void DoInsertSlow(char* pos, char* value); };
+struct E34_s28680 {
+  float f00, f04, f08, f0c, f10, f14, f18;
+  Vec3_s28680 v;
+  char pad[8];
+  int f30;
+};
+
+void buildName_s28680(const char* name, String16_s28680* src, WStr_s28680* out) {
+  if (name != 0) {
+    FUN_0093c5a0_s28680(src, name, -1);
+  } else {
+    src->b = (unsigned short*)&A_01667bac_s28680;
+    src->e = src->b;
+    src->c = (unsigned short*)&B_01667bae_s28680;
+  }
+  out->ctor(src);
+}
+void freeString16_s28680(String16_s28680& s) {
+  if (s.b != 0 && (((unsigned)((char*)s.e - (char*)s.b) & 0xfffffffeu) > 2))
+    FUN_00f47380_s28680(s.b);
+}
+void freeWStr_s28680(WStr_s28680& s) {
+  if (s.b != 0 && (((unsigned)((char*)s.e - (char*)s.b) & 0xfffffffeu) > 2))
+    FUN_00f47380_s28680(s.b);
+}
+int fn28880_s28680(ISer_s28680* ser, const char* name, TextObj_s28680* obj) {
+  if (obj != 0) {
+    bool empty;
+    if (obj->id28 == 0 || obj->id24 == 0) {
+      empty = (obj->ws.b == obj->ws.e);
+    } else {
+      const wchar_t* p = obj->cs.GetText();
+      empty = (p[0] == 0);
+    }
+    if (!empty) {
+      String16_s28680 src;
+      WStr_s28680 w;
+      buildName_s28680(name, &src, &w);
+      freeString16_s28680(src);
+      if (w.b != w.e) ser->s0(w.b);
+      const wchar_t* val =
+          (obj->id28 != 0 && obj->id24 != 0) ? obj->cs.GetText() : obj->ws.b;
+      ser->s3(val);
+      if (w.b != w.e) ser->s1(w.b);
+      freeWStr_s28680(w);
+    }
+  }
+  return 1;
+}
+int fn289d0_s28680(ISer_s28680* ser, const char* name, ObjD_s28680* q) {
+  if (q != 0) {
+    TextObj_s28680* obj = &q->t;
+    bool empty;
+    if (obj->id28 == 0 || obj->id24 == 0) {
+      empty = (obj->ws.b == obj->ws.e);
+    } else {
+      const wchar_t* p = obj->cs.GetText();
+      empty = (p[0] == 0);
+    }
+    if (!empty) {
+      String16_s28680 src;
+      WStr_s28680 w;
+      buildName_s28680(name, &src, &w);
+      freeString16_s28680(src);
+      if (w.b != w.e) ser->s0(w.b);
+      ser->s0(L"cScenarioDialog");
+      fn28880_s28680(ser, "text", obj);
+      ser->s1(L"cScenarioDialog");
+      if (w.b != w.e) ser->s1(w.b);
+      freeWStr_s28680(w);
+    }
+  }
+  return 1;
+}
+struct E38It_s28680 { E38_s28680* mpCurrent; E38It_s28680() : mpCurrent(0) {} };
+struct E38NotTrivial_s28680 {};
+E38It_s28680 E38UninitCopyImpl_s28680(const E38_s28680* first, const E38_s28680* last, E38_s28680* dest, E38NotTrivial_s28680);  // 0x00dfa3c0
+static __forceinline E38_s28680* E38UninitCopy_s28680(E38_s28680* first, E38_s28680* last, E38_s28680* dest)
+{
+    E38NotTrivial_s28680 tag;
+    const E38It_s28680 i(E38UninitCopyImpl_s28680(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline E38_s28680* E38UninitCopyPtr_s28680(E38_s28680* first, E38_s28680* last, E38_s28680* dest) { return (E38_s28680*)FUN_00f25ea0_s28680(first, last, dest); }
+template <class V, class T>
+static __forceinline void E38DoInsertValues_s28680(V* self, T* position, unsigned n, const T* pvalue)
+{
+    if (n <= (unsigned)(self->c - self->e)) {
+        if (n > 0) {
+            const T temp = *pvalue;
+            const unsigned nExtra = (unsigned)(self->e - position);
+            T* const pEnd = self->e;
+            if (n < nExtra) {
+                E38UninitCopy_s28680(pEnd - n, pEnd, pEnd);
+                self->e += n;
+                FUN_00f28350_s28680(position, pEnd - n, pEnd);
+                FUN_00f27400_s28680(position, position + n, (void*)&temp);
+            } else {
+                FUN_00f28040_s28680(pEnd, n - nExtra, &temp);
+                self->e += n - nExtra;
+                E38UninitCopy_s28680(position, pEnd, self->e);
+                self->e += nExtra;
+                FUN_00f27400_s28680(position, pEnd, (void*)&temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->e - self->b);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)FUN_00f473a0(nNewSize * sizeof(T), "Simulator", 0, 0,
+            (const char*)g_13ebb38_s28680, 0xd1) : 0;
+        T* pNewEnd = E38UninitCopyPtr_s28680(self->b, position, pNewData);
+        FUN_00f28040_s28680(pNewEnd, n, pvalue);
+        pNewEnd = E38UninitCopyPtr_s28680(position, self->e, pNewEnd + n);
+        if (self->b && *(int*)((char*)self->b - 4) != 0)
+            FUN_00f47380_s28680(self->b);
+        self->b = pNewData;
+        self->e = pNewEnd;
+        self->c = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00f28e40
+void Vec38_s28680::insert(char* pos, unsigned count, char* value) {
+  E38DoInsertValues_s28680(this, (E38_s28680*)pos, count, (const E38_s28680*)value);
+}
+
+// @ 0x00f29030
+void Vec38_s28680::insertOne(char* pos, char* value) {
+  E38_s28680* stop = e;
+  if (stop != c) {
+    char* v = value;
+    if (v >= pos && v < (char*)stop) v += 0x38;
+    if (stop != 0) *stop = *(E38_s28680*)((char*)stop - 0x38);
+    E38_s28680* p = e;
+    E38_s28680* q = (E38_s28680*)((char*)p - 0x38);
+    while ((char*)q != pos) {
+      q = (E38_s28680*)((char*)q - 0x38);
+      p = (E38_s28680*)((char*)p - 0x38);
+      *p = *q;
+    }
+    *(E38_s28680*)pos = *(E38_s28680*)v;
+    e = (E38_s28680*)((char*)e + 0x38);
+    return;
+  }
+  unsigned used = (unsigned)(((char*)e - (char*)b) / 0x38);
+  unsigned want = used ? used * 2 : 1;
+  E38_s28680* buf;
+  if (want != 0) {
+    buf = (E38_s28680*)FUN_00f473a0(want * 0x38, "Simulator", 0, 0,
+                             (const char*)g_13ebb38_s28680, 0xd1);
+  } else {
+    buf = 0;
+  }
+  E38_s28680* p = (E38_s28680*)FUN_00f25ea0_s28680(b, pos, buf);
+  if (p != 0) *p = *(E38_s28680*)value;
+  E38_s28680* p2 = (E38_s28680*)FUN_00f25ea0_s28680(pos, e, p + 1);
+  if (b != 0 && *(int*)((char*)b - 4) != 0) FUN_00f47380_s28680(b);
+  e = p2;
+  b = buf;
+  c = buf + want;
+}
+
+// @ 0x00f29170
+void Vec18_s28680::DoInsertSlow(char* pos, char* value) {
+  E18_s28680* stop = e;
+  if (stop != c) {
+    if (pos <= value && value < (char*)stop) value += 0x18;
+    if (stop != 0) *stop = *(E18_s28680*)((char*)stop - 0x18);
+    FUN_00cc8b50_s28680(pos, (char*)e - 0x18, e);
+    *(E18_s28680*)pos = *(E18_s28680*)value;
+    e = (E18_s28680*)((char*)e + 0x18);
+    return;
+  }
+  unsigned used = (unsigned)(((char*)e - (char*)b) / 0x18);
+  unsigned want;
+  if (used == 0) want = 1;
+  else { want = used * 2; if (want == 0) want = 0; }
+  E18_s28680* buf;
+  if (want == 0) buf = 0;
+  else buf = (E18_s28680*)FUN_00f473a0(want * 0x18, "Simulator", 0, 0,
+                                (const char*)g_13ebb38_s28680, 0xd1);
+  E18_s28680* p = (E18_s28680*)FUN_00720200_s28680(b, pos, buf);
+  if (p != 0) *p = *(E18_s28680*)value;
+  E18_s28680* p2 = (E18_s28680*)FUN_00720200_s28680(pos, e, p + 1);
+  if (b != 0) FUN_00f47380_s28680(b);
+  b = buf;
+  e = p2;
+  c = buf + want;
+}
+
+// @ 0x00f292c0
+void fn292c0(E34_s28680* dst, int n, E34_s28680* src) {  if ((unsigned)n <= 0) return;
+  E34_s28680* d = dst;
+  float* p = (float*)dst + 3;
+  do {
+    if (d != 0) {
+      p[-3] = src->f00;d->f04 = src->f04;p[-1] = src->f08;d->f0c = src->f0c;p[1] = src->f10;p[2] = src->f14;p[3] = src->f18;
+      ((Vec3_s28680*)((char*)p + 0x10))->ctor(src->v);
+      *(int*)((char*)p + 0x24) = src->f30;
+    }
+    --n;
+    d = (E34_s28680*)((char*)d + 0x34);
+    p += 0xd;
+  } while ((unsigned)n > 0);
+}
+
+// @ 0x00f29330
+E34_s28680* fn29330(E34_s28680* first, E34_s28680* last, E34_s28680* out) {
+  if (first == last) return out;
+  E34_s28680* s = first;
+  E34_s28680* d = out;
+  do {
+    if (d != 0) {
+      d->f00 = s->f00; d->f04 = s->f04; d->f08 = s->f08; d->f0c = s->f0c;
+      d->f10 = s->f10; d->f14 = s->f14; d->f18 = s->f18;
+      d->v.ctor(s->v);
+      d->f30 = s->f30;
+    }
+    s = (E34_s28680*)((char*)s + 0x34);
+    d = (E34_s28680*)((char*)d + 0x34);
+  } while (s != last);
+  return d;
+}
+
+// @ 0x00f293b0
+void ObjB_s28680::fn293b0(short* p) {
+  f27ac = 0;
+  const wchar_t* q = (const wchar_t*)p;
+  while (*q) ++q;
+  int len = (int)(q - (const wchar_t*)p);
+  s.Assign((const wchar_t*)p, (const wchar_t*)p + len);
+}
+
+extern "C" void __cdecl FUN_0056e2d0b_s28680(void* dst, const void* src);   // 0x0056e2d0 eastl::wstring copy ctor
+extern "C" void __cdecl FUN_00579a90b_s28680(void* self, int n);            // 0x00579a90 eastl::wstring::range_initialize
+struct WStrTmp16_s28680 {
+  wchar_t* b; wchar_t* e; wchar_t* c; void* alloc;
+  WStrTmp16_s28680() { b = 0; e = 0; c = 0; ((void (__thiscall*)(void*, int))FUN_00579a90b_s28680)(this, 0); }
+  ~WStrTmp16_s28680() { if (((char*)c - (char*)b & ~1) > 2 && b) FUN_00f47380_s28680(b); }
+};
+struct WStrKey16_s28680 {
+  wchar_t* b; wchar_t* e; wchar_t* c; void* alloc;
+  WStrKey16_s28680(const WStrTmp16_s28680& o) { ((void (__thiscall*)(void*, const void*))FUN_0056e2d0b_s28680)(this, &o); }
+};
+
+// @ 0x00f29410
+char fn29410(ISer_s28680* ser, const char* name, int* list) {
+  char ok = 1;
+  if (list[0] != list[1]) {
+    WStrKey16_s28680 key = name != 0 ? ((WStrTmp16_s28680 (__cdecl*)(const char*, int))FUN_0093c5a0_s28680)(name, -1) : WStrTmp16_s28680();
+    ISer_s28680* volatile* sp = (ISer_s28680* volatile*)&ser;
+    ISer_s28680* w = *sp;
+    const wchar_t* nm = key.b;
+    _ReadWriteBarrier();
+    if (nm != key.e)
+      w->s0(nm);
+    else
+      w->s0(L"list");
+    char* it = (char*)list[0];
+    char* end = (char*)list[1];
+    for (; it != end; it += 0x44)
+      ok = ok && (char)fn289d0_s28680(w, 0, (ObjD_s28680*)it) != 0;
+    if (nm != key.e)
+      w->s1(nm);
+    else
+      w->s1(L"list");
+    if (((char*)key.c - (char*)nm & ~1) > 2 && nm)
+      FUN_00f47380_s28680((void*)nm);
+  }
+  return ok;
+}
+
+// ---- 0x00f29560 .. 0x00f2a430: moved from match/slices/s00f29560/s00f29560.cpp
+#include "write_container.h"
+
+extern "C" void FUN_00f47380_s29560(void* p);                 // 0x00f47380 operator delete[]
+namespace eastl_s29560 {
+class allocator_s29560 { public: };
+template <typename T, typename Alloc = allocator_s29560>
+class basic_string_s29560 {
+public:
+    T* mpBegin; T* mpEnd; T* mpCapacity; Alloc mAlloc;
+    basic_string_s29560() : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(0); }
+    basic_string_s29560(const basic_string_s29560& x);        // 0x0056E2D0
+    ~basic_string_s29560()
+    {
+        if ((mpCapacity - mpBegin) > 1) {
+            if (mpBegin)
+                FUN_00f47380_s29560(mpBegin);
+        }
+    }
+    void RangeInitialize(const T* p);                          // 0x00579A90
+};
+}
+namespace EA_s29560 {
+eastl_s29560::basic_string_s29560<wchar_t> ConvertToString16(const char* s, int len);  // 0x0093C5A0
+}
+
+struct ListUI_s29560 {
+    virtual void BeginList(const wchar_t* label);
+    virtual void EndList(const wchar_t* label);
+};
+bool __cdecl FUN_00ac8050_s29560(ListUI_s29560* ui, int unused, void* value);                 // 0x00AC8050
+bool __cdecl FUN_00f28780_s29560(ListUI_s29560* ui, int unused, void* value);                 // 0x00F28780
+bool __cdecl FUN_00f28680_s29560(ListUI_s29560* ui, int unused, void* value);                 // 0x00F28680
+bool __cdecl FUN_00f28580_s29560(ListUI_s29560* ui, int unused, void* value);                 // 0x00F28580
+bool __cdecl FUN_00f28480_s29560(ListUI_s29560* ui, int unused, void* value);                 // 0x00F28480
+bool __cdecl FUN_00f28480_s29560(ContainerWriter::Writer* writer, const char* name, const void* value);
+
+template <class T> struct Vec2_s29560 { T* mpBegin; T* mpEnd; };
+struct Info20_s29560        { unsigned int m0, m1, m2, m3, m4, m5, m6, m7; };
+struct Rec4E0_s29560        { unsigned char mData[0x4E0]; };
+struct Rec34_s29560         { unsigned char mData[0x34]; };
+struct Rec188_s29560        { unsigned char mData[0x188]; };
+struct Rec38_s29560         { unsigned char mData[0x38]; };
+struct Rec534_s29560        { unsigned char mData[0x534]; };
+struct Rec27E0_s29560       { unsigned char mData[0x27E0]; };
+struct FragmentedVec_s29560 {
+    unsigned char* mpBegin; unsigned char* mpEnd; unsigned char* mpCapacity;
+    unsigned int mUnk0c; unsigned int mUnk10; unsigned int mCount;
+};
+
+struct StreamObj_s29560 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual void* GetRaw();
+    virtual void v1c();
+};
+struct ISerialStream_s29560 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void Done();
+    virtual StreamObj_s29560* GetInner();
+};
+namespace EA_s29560 { namespace IO {
+void ReadInt32(void* stream, unsigned int* dst, unsigned int count, int flag);         // 0x0093A780
+} }
+extern "C" char g_015add00_s29560;                                                     // 0x015ADD00
+struct cVarListSerializer_s29560 {
+    unsigned char mData[0xA14];
+    cVarListSerializer_s29560(void* info, void* generic, unsigned int id);             // 0x00692F90
+    bool Serialize(ISerialStream_s29560* stream);                                      // 0x00693E10
+};
+struct AnalysisInfoVec_s29560 {
+    Info20_s29560* mpBegin; Info20_s29560* mpEnd; Info20_s29560* mpCapacity;
+    void erase(Info20_s29560* first, Info20_s29560* last);                             // 0x00899420
+    void resize(int count);                                                            // 0x00F281F0
+    Info20_s29560* insert(Info20_s29560* pos, const Info20_s29560* value);             // 0x00C06C30
+};
+
+// @ 0x00f29560
+void __cdecl DeserializeAnalysisInfos(ISerialStream_s29560* s, AnalysisInfoVec_s29560* v)
+{
+    v->erase(v->mpBegin, v->mpEnd);
+    unsigned int count = 0;
+    void* raw = s->GetInner()->GetRaw();
+    EA_s29560::IO::ReadInt32(raw, &count, 1, 0);
+    v->resize(count);
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        Info20_s29560 info;
+        cVarListSerializer_s29560 ser(&info, &g_015add00_s29560, 0x1a80d26);
+        ser.Serialize(s);
+        if (v->mpEnd < v->mpCapacity)
+        {
+            Info20_s29560* const dst = v->mpEnd;
+            v->mpEnd = dst + 1;
+            if (dst)
+                *dst = info;
+        }
+        else
+            v->insert(v->mpEnd, &info);
+    }
+    s->Done();
+}
+
+struct PlacementTag_w08_s29560 {};
+inline void* __cdecl operator new(unsigned int, void* p, PlacementTag_w08_s29560) { return p; }
+struct BasicStringKey_w08_s29560 {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; eastl_s29560::allocator_s29560 mAlloc;
+    __forceinline BasicStringKey_w08_s29560(const eastl_s29560::basic_string_s29560<wchar_t>& x)
+    {
+        new (this, PlacementTag_w08_s29560()) eastl_s29560::basic_string_s29560<wchar_t>(x);
+    }
+};
+
+// @ 0x00f29650
+bool __cdecl PopulateAnalysisList(ListUI_s29560* ui, const char* name, Vec2_s29560<Info20_s29560>* v)
+{
+    bool ok = true;
+    if (v->mpBegin != v->mpEnd)
+    {
+        BasicStringKey_w08_s29560 s = name ? EA_s29560::ConvertToString16(name, -1) : eastl_s29560::basic_string_s29560<wchar_t>();
+        ListUI_s29560* writer = *(ListUI_s29560* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
+        if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
+        Info20_s29560* it = v->mpBegin;
+        Info20_s29560* const end = v->mpEnd;
+        for (; it != end; ++it) ok = ok && FUN_00ac8050_s29560(writer, 0, it);
+        if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
+        if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
+    }
+    return ok;
+}
+
+// @ 0x00f297a0
+bool __cdecl PopulateRec4E0List(ListUI_s29560* ui, const char* name, Vec2_s29560<Rec4E0_s29560>* v)
+{
+    bool ok = true;
+    if (v->mpBegin != v->mpEnd)
+    {
+        BasicStringKey_w08_s29560 s = name ? EA_s29560::ConvertToString16(name, -1) : eastl_s29560::basic_string_s29560<wchar_t>();
+        ListUI_s29560* writer = *(ListUI_s29560* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
+        if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
+        Rec4E0_s29560* it = v->mpBegin;
+        Rec4E0_s29560* const end = v->mpEnd;
+        for (; it != end; ++it) ok = ok && FUN_00f28780_s29560(writer, 0, it);
+        if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
+        if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
+    }
+    return ok;
+}
+
+// @ 0x00f298f0
+bool __cdecl PopulateRec34List(ListUI_s29560* ui, const char* name, Vec2_s29560<Rec34_s29560>* v)
+{
+    bool ok = true;
+    if (v->mpBegin != v->mpEnd)
+    {
+        BasicStringKey_w08_s29560 s = name ? EA_s29560::ConvertToString16(name, -1) : eastl_s29560::basic_string_s29560<wchar_t>();
+        ListUI_s29560* writer = *(ListUI_s29560* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
+        if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
+        Rec34_s29560* it = v->mpBegin;
+        Rec34_s29560* const end = v->mpEnd;
+        for (; it != end; ++it) ok = ok && FUN_00ac8050_s29560(writer, 0, it);
+        if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
+        if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
+    }
+    return ok;
+}
+
+// @ 0x00f29a40
+bool __cdecl PopulateRec188List(ListUI_s29560* ui, const char* name, Vec2_s29560<Rec188_s29560>* v)
+{
+    bool ok = true;
+    if (v->mpBegin != v->mpEnd)
+    {
+        BasicStringKey_w08_s29560 s = name ? EA_s29560::ConvertToString16(name, -1) : eastl_s29560::basic_string_s29560<wchar_t>();
+        ListUI_s29560* writer = *(ListUI_s29560* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
+        if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
+        Rec188_s29560* it = v->mpBegin;
+        Rec188_s29560* const end = v->mpEnd;
+        for (; it != end; ++it) ok = ok && FUN_00f28680_s29560(writer, 0, it);
+        if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
+        if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
+    }
+    return ok;
+}
+
+// @ 0x00f29b90
+bool __cdecl PopulateRec38List(ListUI_s29560* ui, const char* name, Vec2_s29560<Rec38_s29560>* v)
+{
+    bool ok = true;
+    if (v->mpBegin != v->mpEnd)
+    {
+        BasicStringKey_w08_s29560 s = name ? EA_s29560::ConvertToString16(name, -1) : eastl_s29560::basic_string_s29560<wchar_t>();
+        ListUI_s29560* writer = *(ListUI_s29560* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
+        if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
+        Rec38_s29560* it = v->mpBegin;
+        Rec38_s29560* const end = v->mpEnd;
+        for (; it != end; ++it) ok = ok && FUN_00ac8050_s29560(writer, 0, it);
+        if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
+        if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
+    }
+    return ok;
+}
+
+struct Rec27E0Item {
+    typedef ContainerWriter::AlignedRecord<0x27E0> Value;
+    static bool Write(ContainerWriter::Writer* writer, const Value* record) { return FUN_00f28480_s29560(writer, 0, record); }
+};
+
+// @ 0x00f29ce0
+namespace ContainerWriter {
+template bool WriteVector<Map<unsigned, Rec27E0Item> >(Writer*, const char*, const Map<unsigned, Rec27E0Item>::Vector*);
+}  // namespace ContainerWriter
+
+// @ 0x00f29e30
+bool __cdecl PopulateRec534List(ListUI_s29560* ui, const char* name, Vec2_s29560<Rec534_s29560>* v)
+{
+    bool ok = true;
+    if (v->mpBegin != v->mpEnd)
+    {
+        BasicStringKey_w08_s29560 s = name ? EA_s29560::ConvertToString16(name, -1) : eastl_s29560::basic_string_s29560<wchar_t>();
+        ListUI_s29560* writer = *(ListUI_s29560* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
+        if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
+        Rec534_s29560* it = v->mpBegin;
+        Rec534_s29560* const end = v->mpEnd;
+        for (; it != end; ++it) ok = ok && FUN_00f28580_s29560(writer, 0, it);
+        if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
+        if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
+    }
+    return ok;
+}
+
+// @ 0x00f29f80
+bool __cdecl PopulateFragmentedList(ListUI_s29560* ui, const char* name, FragmentedVec_s29560* v)
+{
+    bool ok = true;
+    if (v->mCount != 0x3fffffff)
+    {
+        const eastl_s29560::basic_string_s29560<wchar_t> s(name ? EA_s29560::ConvertToString16(name, -1) : eastl_s29560::basic_string_s29560<wchar_t>());
+        const wchar_t* const pBegin = s.mpBegin;
+        ui->BeginList(pBegin == s.mpEnd ? L"list" : pBegin);
+        unsigned char* const end = v->mpEnd;
+        unsigned char* it = v->mCount < 0x3fffffff ? v->mpBegin + v->mCount * 0x238 : v->mpEnd;
+        if (it != end)
+        {
+            do
+            {
+                ok = ok && FUN_00ac8050_s29560(ui, 0, it + 4);
+                do
+                {
+                    const unsigned int flags = *(const unsigned int*)it;
+                    it += 0x238;
+                    if ((flags >> 30) & 1) break;
+                } while ((*(const unsigned int*)it >> 31) & 1);
+            } while (it != end);
+        }
+        ui->EndList(pBegin == s.mpEnd ? L"list" : pBegin);
+    }
+    return ok;
+}
+
+// @ 0x00f2a100
+namespace ContainerWriter {
+template bool WriteVector<Set<TypedValue<Int32Type> > >(Writer*, const char*, const Set<TypedValue<Int32Type> >::Vector*);
+}  // namespace ContainerWriter
+
+// @ 0x00f2a250
+bool __cdecl PopulateRec27E0List(ListUI_s29560* ui, const char* name, Vec2_s29560<Rec27E0_s29560>* v)
+{
+    bool ok = true;
+    if (v->mpBegin != v->mpEnd)
+    {
+        BasicStringKey_w08_s29560 s = name ? EA_s29560::ConvertToString16(name, -1) : eastl_s29560::basic_string_s29560<wchar_t>();
+        ListUI_s29560* writer = *(ListUI_s29560* volatile*)&ui;
+        const wchar_t* nm = s.mpBegin;
+        _ReadWriteBarrier();
+        if (nm != s.mpEnd) writer->BeginList(nm); else writer->BeginList(L"list");
+        Rec27E0_s29560* it = v->mpBegin;
+        Rec27E0_s29560* const end = v->mpEnd;
+        for (; it != end; ++it) ok = ok && FUN_00f28480_s29560(writer, 0, it);
+        if (nm != s.mpEnd) writer->EndList(nm); else writer->EndList(L"list");
+        if ((s.mpCapacity - nm) > 1 && nm) FUN_00f47380_s29560((void*)nm);
+    }
+    return ok;
+}
+
+struct Elem18_s29560 { unsigned int m0, m1, m2, m3, m4, m5; };
+struct Vec18_s29560 {
+    Elem18_s29560* mpBegin; Elem18_s29560* mpEnd; Elem18_s29560* mpCapacity;
+    void DoInsertSlow(Elem18_s29560* pos, const Elem18_s29560& value);   // 0x00F29170
+    Elem18_s29560* insert(Elem18_s29560* pos, const Elem18_s29560& value);
+};
+
+// @ 0x00f2a3a0
+Elem18_s29560* Vec18_s29560::insert(Elem18_s29560* pos, const Elem18_s29560& value)
+{    const int index = (int)(pos - mpBegin);
+    Elem18_s29560* const p = mpEnd;
+    if (pos == p && p != mpCapacity)
+    {
+        mpEnd = p + 1;
+        if (p) *p = value;
+    }
+    else
+        DoInsertSlow(pos, value);
+    return mpBegin + index;}
+
+struct Vec20B_s29560 {
+    unsigned int m0, m1, m2, m3, m4;
+    Vec20B_s29560& operator=(const Vec20B_s29560& x);        // 0x00473500
+};
+struct Elem34_s29560 {
+    float m0;
+    unsigned int m1, m2, m3, m4, m5, m6;
+    Vec20B_s29560 mVec;
+    unsigned int m7;
+};
+
+// @ 0x00f2a430
+void __cdecl CopyElem34Range(Elem34_s29560* dst, Elem34_s29560* dstEnd, const Elem34_s29560* src)
+{    if (dst != dstEnd)
+    {
+        const Vec20B_s29560* srcVec = &src->mVec;
+        unsigned int* p = &dst->m4;
+        do
+        {
+            dst->m0 = src->m0;
+            p[-3] = src->m1; p[-2] = src->m2; p[-1] = src->m3;
+            p[0] = src->m4; p[1] = src->m5; p[2] = src->m6;
+            *(Vec20B_s29560*)(p + 3) = *srcVec;
+            p[8] = src->m7;
+            ++dst;
+            p += 0x34 / 4;
+        } while (dst != dstEnd);
+    }}
+
+// ---- 0x00f2a490 .. 0x00f2b340: moved from match/slices/s00f2a490/s00f2a490.cpp
+struct Sub_s2a490 {                                       // 0x14-byte vector<Pod12>
+    char d[0x14];
+    Sub_s2a490& operator=(const Sub_s2a490& other);      // 0x00473500
+};
+struct Elem34_s2a490 {                                    // 0x34
+    float f;
+    struct Triple { int a, b, c; } t0, t1;
+    Sub_s2a490 sub;                                       // +0x1c
+    int tail;                                             // +0x30
+};
+struct BuildData_s2a490 {                                 // 0x38, scalar fields (no /GS buffer)
+    int f00, f04, f08, f0c;
+    int f10, f14, f18;
+    bool f1c; bool pad1d, pad1e, pad1f;
+    bool f20; bool pad21, pad22, pad23;
+    int f24, f28, f2c;
+    int f30, f34;
+};
+
+// @ 0x00f2a490
+Elem34_s2a490* FUN_00f2a490(Elem34_s2a490* first, Elem34_s2a490* last, Elem34_s2a490* out)
+{
+    while (last != first)
+        *--out = *--last;
+    return out;
+}
+
+struct WStr_s2a490 { wchar_t* b; wchar_t* e; wchar_t* c; void CopyCtor(const WStr_s2a490* src); };
+extern "C" wchar_t g_01667bac_s2a490[];                    // 0x01667bac eastl::gEmptyString16
+extern "C" {
+void* __cdecl FUN_0093c5a0_s2a490(WStr_s2a490* out, int name, int n);       // 0x0093c5a0
+char  __cdecl FUN_00ae5530_s2a490(int* a, const char* name, void* key, const wchar_t* cls); // 0x00ae5530
+char  __cdecl FUN_005954f0_s2a490(int* a, const char* id, void* val, const wchar_t* type);  // 0x005954f0
+}
+
+// @ 0x00f2a510
+bool FUN_00f2a510(int* a, int b, int* c)
+{
+    if (c == 0) return 1;
+    if ((c[4] & c[5]) == -1 && *c == 0) return 1;
+    WStr_s2a490 N;
+    if (b == 0) {
+        N.b = g_01667bac_s2a490; N.e = g_01667bac_s2a490; N.c = g_01667bac_s2a490 + 1;
+    } else {
+        FUN_0093c5a0_s2a490(&N, b, -1);
+    }
+    WStr_s2a490 C;
+    C.CopyCtor(&N);
+    if ((((char*)N.c - (char*)N.b) & ~1) > 2 && N.b)
+        FUN_00f47380_s29560(N.b);
+    const wchar_t* str = (C.b == C.e) ? L"asset" : C.b;
+    char ok = ((char(__thiscall*)(int*, const wchar_t*))(*(void***)a)[0])(a, str);
+    if ((c[4] & c[5]) == -1)
+        ok = ok ? (FUN_00ae5530_s2a490(a, "key", c, L"EA::ResourceMan::Key") != 0) : 0;
+    else
+        ok = ok ? (FUN_005954f0_s2a490(a, "ID", c + 4, L"uint64_t") != 0) : 0;
+    char result = 0;
+    if (ok)
+        result = ((char(__thiscall*)(int*, const wchar_t*))(*(void***)a)[1])(a, str) != 0;
+    if ((((char*)C.c - (char*)C.b) & ~1) > 2 && C.b)
+        FUN_00f47380_s29560(C.b);
+    return result;
+}
+
+extern int FUN_00ec6e70(int);                             // 0x00ec6e70
+struct Rec_s2a490 { int d[8]; };                          // 0x20
+struct RecVec_s2a490 {
+    Rec_s2a490* mpBegin; Rec_s2a490* mpEnd; Rec_s2a490* mpCap;
+    void erase(Rec_s2a490* first, Rec_s2a490* last);      // 0x00899420
+    void push_back(const Rec_s2a490& v);                  // 0x00c072b0
+    Rec_s2a490* insert(Rec_s2a490* pos, const Rec_s2a490* v); // 0x00c06c30
+};
+inline void push8_s2a490(RecVec_s2a490* v, Rec_s2a490* rec)
+{
+    if (v->mpEnd < v->mpCap) {
+        Rec_s2a490* q = v->mpEnd;
+        v->mpEnd = q + 1;
+        if (q) *q = *rec;
+    } else {
+        v->insert(v->mpEnd, rec);
+    }
+}
+struct TutCmds_s2a490 { void Build_00f2a6a0(); TutCmds_s2a490* Build_00f2aac0(); };
+
+// @ 0x00f2a6a0
+void TutCmds_s2a490::Build_00f2a6a0()
+{
+    char* self = (char*)this;
+    RecVec_s2a490* v = (RecVec_s2a490*)(self + 0x4cc);
+    Rec_s2a490 rec;
+    v->erase(v->mpBegin, v->mpEnd);
+    bool flag = *(int*)(self + 0x4b8) == 1;
+    int mode = *(int*)(self + 0x4ac);
+    rec.d[6] = -1; rec.d[7] = -1;
+    if (mode == 1) {
+        rec.d[0] = 2; rec.d[1] = 0; rec.d[2] = -1; rec.d[3] = 9;
+        rec.d[4] = -1; rec.d[5] = -1;
+        v->push_back(rec);
+    } else if (mode == 2 || mode == 4 || mode == 5) {
+        rec.d[0] = 2; rec.d[1] = 0; rec.d[2] = -1; rec.d[3] = 0;
+        rec.d[4] = 0; rec.d[5] = -1; rec.d[6] = -1; rec.d[7] = -1;
+        push8_s2a490(v, &rec);
+        if (mode != 2) {
+            rec.d[0] = 0; rec.d[1] = -1; rec.d[2] = -1; rec.d[3] = 0;
+            if (flag) rec.d[3] = 5;
+            if (mode == 4) rec.d[3] = 8;
+            int kind = *(int*)(self + 0x4a8);
+            if (kind != 1 && kind != 0) {
+                for (unsigned i = 1; i < 5; ++i) {
+                    if (i != (unsigned)(kind - 1) && FUN_00ec6e70(i)) {
+                        rec.d[4] = 1; rec.d[5] = i;
+                        v->push_back(rec);
+                    }
+                }
+                rec.d[4] = 0; rec.d[5] = -1;
+                v->push_back(rec);
+            } else {
+                rec.d[4] = 0; rec.d[5] = -1;
+                v->push_back(rec);
+            }
+        }
+    }
+    rec.d[0] = 0; rec.d[1] = -1; rec.d[2] = -1;
+    if (mode == 2 || mode == 1) {
+        rec.d[3] = 0xb; rec.d[4] = -1; rec.d[5] = -1;
+        push8_s2a490(v, &rec);
+    }
+    rec.d[3] = 0xc; rec.d[4] = 0; rec.d[5] = -1;
+    push8_s2a490(v, &rec);
+    if (*(int*)(self + 0x4b0) == 2) {
+        rec.d[4] = -1; rec.d[5] = -1;
+        rec.d[3] = 3; rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
+        push8_s2a490(v, &rec);
+    } else if (*(int*)(self + 0x4b0) == 3) {
+        rec.d[4] = 2; rec.d[5] = *(int*)(self + 0x4bc);
+        rec.d[3] = 3; rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
+        push8_s2a490(v, &rec);
+    }
+    bool needsTarget = true;
+    if (*(int*)(self + 0x4b4) == 2) {
+        rec.d[3] = 4; rec.d[4] = 0; rec.d[5] = -1; rec.d[6] = 0; rec.d[7] = -1;
+    } else if (*(int*)(self + 0x4b0) == 3) {
+        rec.d[3] = 3; rec.d[4] = 2; rec.d[5] = *(int*)(self + 0x4bc);
+        rec.d[6] = 2; rec.d[7] = *(int*)(self + 0x4c0);
+    } else {
+        needsTarget = false;
+    }
+    if (needsTarget) {
+        rec.d[2] = -1; rec.d[1] = -1; rec.d[0] = 0;
+        push8_s2a490(v, &rec);
+    }
+    rec.d[4] = -1; rec.d[5] = -1; rec.d[6] = -1; rec.d[7] = -1;
+    rec.d[0] = 0; rec.d[1] = -1; rec.d[2] = -1;
+    switch (*(int*)(self + 0x4b8)) {
+    case 1:  rec.d[3] = 1; break;
+    case 4:  rec.d[3] = 2; break;
+    case 5:  rec.d[3] = 7; rec.d[4] = 2; rec.d[5] = *(int*)(self + 0x4c4); break;
+    case 6:  rec.d[3] = 10; break;
+    default: rec.d[3] = 6; rec.d[4] = -1; rec.d[5] = -1; break;
+    }
+    push8_s2a490(v, &rec);
+}
+
+extern const float g_16c8418_s2a490;   // 0x016c8418
+extern const float g_16c841c_s2a490;   // 0x016c841c
+extern const float g_16c8420_s2a490;   // 0x016c8420
+extern const float g_15ada9c_s2a490;   // 0x015ada9c
+extern const float g_15adaa0_s2a490;   // 0x015adaa0
+extern const float g_15adaa4_s2a490;   // 0x015adaa4
+extern const float g_15adaa8_s2a490;   // 0x015adaa8
+extern const float g_1471064_s2a490;   // 0x01471064 (0.5f)
+extern const float g_1485720_s2a490;   // 0x01485720 (1.0f)
+
+// @ 0x00f2aac0
+TutCmds_s2a490* TutCmds_s2a490::Build_00f2aac0()
+{
+    char* self = (char*)this;
+    *(int*)(self + 0x00) = -1;
+    *(float*)(self + 0x04) = g_16c8418_s2a490;
+    *(float*)(self + 0x08) = g_16c841c_s2a490;
+    *(float*)(self + 0x0c) = g_16c8420_s2a490;
+    *(float*)(self + 0x10) = g_15ada9c_s2a490;
+    *(float*)(self + 0x14) = g_15adaa0_s2a490;
+    *(float*)(self + 0x18) = g_15adaa4_s2a490;
+    *(float*)(self + 0x1c) = g_15adaa8_s2a490;
+    *(float*)(self + 0x20) = g_1485720_s2a490;
+    *(float*)(self + 0x24) = g_1471064_s2a490;
+    *(int*)(self + 0x3c) = 0;
+    *(char**)(self + 0x28) = self + 0x40;
+    *(char**)(self + 0x2c) = self + 0x40;
+    *(char**)(self + 0x30) = self + 0x1e0;
+    *(float*)(self + 0x1e0) = g_1485720_s2a490;
+    *(float*)(self + 0x1e4) = g_1485720_s2a490;
+    *(float*)(self + 0x1e8) = g_16c8418_s2a490;
+    *(float*)(self + 0x1ec) = g_16c841c_s2a490;
+    *(float*)(self + 0x1f0) = g_16c8420_s2a490;
+    *(float*)(self + 0x1f4) = g_15ada9c_s2a490;
+    *(float*)(self + 0x1f8) = g_15adaa0_s2a490;
+    *(float*)(self + 0x1fc) = g_15adaa4_s2a490;
+    *(float*)(self + 0x200) = g_15adaa8_s2a490;
+    *(float*)(self + 0x204) = g_1485720_s2a490;
+    *(unsigned char*)(self + 0x208) = 0;
+    *(unsigned char*)(self + 0x209) = 0;
+    *(int*)(self + 0x20c) = 0;
+    *(int*)(self + 0x210) = 0;
+    *(int*)(self + 0x214) = 0;
+    *(float*)(self + 0x220) = 0.0f;
+    *(int*)(self + 0x224) = 0;
+    *(int*)(self + 0x228) = -1;
+    *(int*)(self + 0x22c) = -1;
+    *(int*)(self + 0x230) = -1;
+    return this;
+}
+
+struct ResKey_s2a490 { int mId, mType, mSub; };            // 0x0c
+struct DeclareParam_s2a490 {                              // 0x18
+    int mId; int mAssetData; int mSub; int mPad0c;
+    unsigned __int64 mAssetId;
+};
+struct AssetDirectory_s2a490 {
+    bool GetServerId(const ResKey_s2a490* key, unsigned __int64* out, int flag); // 0x0054e530
+};
+struct Pollinator_s2a490 { char pad0[0x58]; AssetDirectory_s2a490* mDirectory; };
+struct AssetMeta_s2a490 { unsigned __int64* GetAssetID(); }; // 0x005507a0
+struct AutoRef_s2a490 { void* mpObject; AutoRef_s2a490* AsPPTypeParam(); }; // 0x00a16f40
+struct DeclareVec_s2a490 { void push_back(const DeclareParam_s2a490* value); }; // 0x004e19a0
+extern "C" {
+bool  __cdecl FUN_004bbe20(int assetData, int unused);     // 0x004bbe20
+void* __cdecl FUN_0067cb30();                              // 0x0067cb30
+int   __cdecl FUN_00552300(int* key);                      // 0x00552300
+void* __cdecl FUN_0067dcd0();                              // 0x0067dcd0
+void* __cdecl FUN_00421f60(AutoRef_s2a490* ref);           // 0x00421f60
+}
+typedef char (__thiscall* ResolveFn_s2a490)(void*, const ResKey_s2a490*, AutoRef_s2a490*, int, int, int, int);
+
+// @ 0x00f2ac30
+bool __cdecl FUN_00f2ac30(DeclareParam_s2a490* param_1, int* param_2, DeclareVec_s2a490* param_3)
+{
+    unsigned __int64* out = (unsigned __int64*)param_2;
+    if (param_1->mId != 0) *out = (unsigned __int64)-1;
+    if (!FUN_004bbe20(param_1->mAssetData, 0)) return true;
+    if (param_1->mId == 0) return true;
+    Pollinator_s2a490* poll = (Pollinator_s2a490*)FUN_0067cb30();
+    unsigned __int64 local;
+    if (poll->mDirectory->GetServerId((const ResKey_s2a490*)param_1, &local, 0)) {
+        param_1->mId = 0; *out = local; return true;
+    }
+    int mode = FUN_00552300((int*)param_1);
+    if (mode == 0) return true;
+    if (mode < 0 || mode > 2) return false;
+    ResKey_s2a490 key;
+    key.mId = param_1->mId; key.mType = 0x30bdee3; key.mSub = param_1->mSub;
+    AutoRef_s2a490 ref;
+    ref.mpObject = 0;
+    void* manager = FUN_0067dcd0();
+    char ok = (*(ResolveFn_s2a490*)(*(void***)manager + 3))(
+        manager, &key, ref.AsPPTypeParam(), 0, 0, 0, 0);
+    bool result = false;
+    if (ok) {
+        AssetMeta_s2a490* meta = (AssetMeta_s2a490*)FUN_00421f60(&ref);
+        if (meta) {
+            unsigned __int64* id = meta->GetAssetID();
+            unsigned int lo = *(unsigned int*)id;
+            unsigned int hi = *((unsigned int*)id + 1);
+            if ((lo & hi) != 0xffffffff) {
+                param_1->mId = 0;
+                unsigned __int64* id2 = meta->GetAssetID();
+                *out = *id2;
+                result = true;
+            }
+        }
+    }
+    if (!result && (mode == 1 || mode == 2) && param_3)
+        param_3->push_back(param_1);
+    if (ref.mpObject) {
+        void** vt = *(void***)ref.mpObject;
+        ((void(__thiscall*)(void*))vt[1])(ref.mpObject);
+    }
+    return result;
+}
+
+struct Vec38_s2a490 {
+    BuildData_s2a490* mpBegin; BuildData_s2a490* mpEnd; BuildData_s2a490* mpCapacity;
+    void resize(unsigned int n);
+    void insert(BuildData_s2a490* pos, unsigned int count, BuildData_s2a490* val);   // 0x00f28e40
+    BuildData_s2a490* erase(BuildData_s2a490* first, BuildData_s2a490* last);       // 0x00f28dd0
+    void reserve(int n);                                                            // 0x00f28280
+    void insertOne(void* pos, void* val);                                           // 0x00f29030
+};
+
+// @ 0x00f2ada0
+void Vec38_s2a490::resize(unsigned int n)
+{
+    if (n > (unsigned int)(mpEnd - mpBegin)) {
+        BuildData_s2a490 tmp;
+        tmp.f00 = 0; tmp.f04 = 0; tmp.f08 = 0; tmp.f0c = 0;
+        tmp.f10 = -1; tmp.f14 = -1; tmp.f18 = -1;
+        tmp.f1c = 0; tmp.f20 = 0;
+        tmp.f24 = 0; tmp.f28 = 0; tmp.f2c = 0;
+        tmp.f30 = -1; tmp.f34 = -1;
+        insert(mpEnd, n - (unsigned int)(mpEnd - mpBegin), &tmp);
+    } else {
+        erase(mpBegin + n, mpEnd);
+    }
+}
+
+extern void EA_IO_ReadInt32(void*, int*, int, int);        // 0x0093a780
+struct BuildRecord_s2a490 {
+    char data[0x38];
+    void Read(void* stream);                               // 0x00f257f0
+};
+
+// @ 0x00f2ae60
+void FUN_00f2ae60(char* self, int* vec)
+{
+    Vec38_s2a490* v = (Vec38_s2a490*)vec;
+    v->erase(v->mpBegin, v->mpEnd);
+    int n = 0;
+    int* io = (int*)(*(int(__thiscall**)(char*))(*(int*)self + 0x20))(self);
+    void* stream = (void*)(*(int(__thiscall**)(int*))(*(int*)io + 0x18))(io);
+    EA_IO_ReadInt32(stream, &n, 1, 0);
+    v->reserve(n);
+    if (n) {
+        for (int i = 0; i < n; ++i) {
+            BuildRecord_s2a490 rec;
+            for (int k = 0; k < 0x38; ++k) rec.data[k] = 0;
+            *(int*)(rec.data + 0x10) = -1;
+            *(int*)(rec.data + 0x14) = -1;
+            *(int*)(rec.data + 0x18) = -1;
+            *(int*)(rec.data + 0x2c) = -1;
+            *(int*)(rec.data + 0x30) = -1;
+            rec.Read(self);
+            BuildData_s2a490* p = (BuildData_s2a490*)vec[1];
+            if (p < (BuildData_s2a490*)vec[2]) {
+                vec[1] = (int)(p + 1);
+                if (p)
+                    for (int k = 0; k < 0x38; ++k) ((char*)p)[k] = rec.data[k];
+            } else {
+                v->insertOne(p, &rec);
+            }
+        }
+    }
+    (*(int(__thiscall**)(char*))(*(int*)self + 0x1c))(self);
+}
+
+extern bool FUN_00f27990(int, int);                        // 0x00f27990
+struct IntVec_s2a490 {
+    unsigned int* mpBegin; unsigned int* mpEnd; unsigned int* mpCapacity;
+    unsigned int mAllocator[2];
+    IntVec_s2a490() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~IntVec_s2a490() { if (mpBegin && mpBegin[-1]) FUN_00f47380_s29560(mpBegin); }
+    void reserve(int n);                                   // 0x00d01790
+    void DoInsertKey4(unsigned int* pos, const unsigned int& value); // 0x00b96600
+};
+
+// @ 0x00f2af60
+void FUN_00f2af60(int vec, int key, int* count, int arg4, char arg5)
+{
+    if ((*count <= 0 || arg5 == 0) && FUN_00f27990(key, arg4)) {
+        if (vec) {
+            IntVec_s2a490* v = (IntVec_s2a490*)vec;
+            unsigned int value = (unsigned int)key;
+            unsigned int* end = v->mpEnd;
+            if (end < v->mpCapacity) {
+                v->mpEnd = end + 1;
+                if (end) {
+                    *end = value;
+                    ++*count;
+                    return;
+                }
+            } else {
+                v->DoInsertKey4(end, value);
+            }
+        }
+        ++*count;
+    }
+}
+
+extern int* FUN_00f27fc0(int, int, int*, int);             // 0x00f27fc0
+struct Elem18_s2a490 { int d[6]; };                        // 0x18
+struct Vec18_s2a490 { Elem18_s2a490* insert(Elem18_s2a490* pos, const Elem18_s2a490& val); }; // 0x00f2a3a0
+struct TreeLike_s2a490 {
+    int* mpBegin; int* mpEnd; char pad[0xc]; unsigned char mFlag;
+    void insert(unsigned int* key, unsigned int* val);
+};
+static inline bool TreeKeyLess_s2a490(const unsigned int* a, const unsigned int* b)
+{
+    if (a[0] == b[0]) {
+        if (a[2] == b[2]) return a[1] < b[1];
+        return a[2] < b[2];
+    }
+    return a[0] < b[0];
+}
+
+// @ 0x00f2afc0
+void TreeLike_s2a490::insert(unsigned int* key, unsigned int* val)
+{
+    int* end = mpEnd;
+    bool less = false;
+    if (key != (unsigned int*)end) less = TreeKeyLess_s2a490(val, key);
+    int* pos = less
+        ? (int*)FUN_00f27fc0((int)mpBegin, (int)key, (int*)val, mFlag)
+        : (int*)FUN_00f27fc0((int)key, (int)end, (int*)val, mFlag);
+    if (pos != end && !TreeKeyLess_s2a490(val, (unsigned int*)pos)) return;
+    ((Vec18_s2a490*)this)->insert((Elem18_s2a490*)pos, *(const Elem18_s2a490*)val);
+}
+
+extern bool FUN_00f259b0(void*, int*);                     // 0x00f259b0
+struct BigObj_s2a490 {
+    char pad0[0x130]; int mKey130; char pad1[0x44];
+    BuildData_s2a490* begin178; BuildData_s2a490* end17c;
+    char pad2[0x2a74]; char* begin2bf4; char* end2bf8;
+    int collect(int vec, int key, int arg4);
+    bool check();                                          // 0x00f2b340
+};
+
+// @ 0x00f2b040
+int BigObj_s2a490::collect(int vec, int key, int arg4)
+{
+    int count = 0;
+    if (vec)
+        ((IntVec_s2a490*)vec)->reserve((int)((end2bf8 - begin2bf4) / 0x27e8) * 3 +
+                                 (int)((char*)end17c - (char*)begin178) / 0x38 + 1);
+    FUN_00f2af60(vec, (int)&mKey130, &count, key, (char)arg4);
+    int* p = (int*)begin178;
+    while (p != (int*)end17c) {
+        if ((count < 1 || (char)arg4 == 0) && FUN_00f27990((int)p, key)) {
+            if (vec) {
+                IntVec_s2a490* v = (IntVec_s2a490*)vec;
+                unsigned int value = (unsigned int)(int)p;
+                unsigned int* q = v->mpEnd;
+                if (q < v->mpCapacity) { v->mpEnd = q + 1; if (q) { *q = value; } }
+                else { v->DoInsertKey4(q, value); }
+            }
+            ++count;
+        }
+        p = (int*)((char*)p + 0x38);
+    }
+    char* b = begin2bf4;
+    if (b != end2bf8) {
+        char* e = b + 0x58;
+        do {
+            if (count < 1 || (char)arg4 == 0) {
+                if (FUN_00f27990((int)(e - 0x50), key)) {
+                    if (vec) {
+                        IntVec_s2a490* v = (IntVec_s2a490*)vec;
+                        unsigned int value = (unsigned int)(int)(e - 0x50);
+                        unsigned int* q = v->mpEnd;
+                        if (q < v->mpCapacity) { v->mpEnd = q + 1; if (q) { *q = value; } }
+                        else { v->DoInsertKey4(q, value); }
+                    }
+                    ++count;
+                }
+            }
+            if (count < 1 || (char)arg4 == 0) {
+                if (FUN_00f27990((int)(e - 0x28), key)) {
+                    if (vec) {
+                        IntVec_s2a490* v = (IntVec_s2a490*)vec;
+                        unsigned int value = (unsigned int)(int)(e - 0x28);
+                        unsigned int* q = v->mpEnd;
+                        if (q < v->mpCapacity) { v->mpEnd = q + 1; if (q) { *q = value; } }
+                        else { v->DoInsertKey4(q, value); }
+                    }
+                    ++count;
+                }
+            }
+            int cc = count;
+            if (count < 1 || (char)arg4 == 0) {
+                if (FUN_00f27990((int)e, key)) {
+                    if (vec) {
+                        IntVec_s2a490* v = (IntVec_s2a490*)vec;
+                        unsigned int value = (unsigned int)(int)e;
+                        unsigned int* q = v->mpEnd;
+                        if (q < v->mpCapacity) { v->mpEnd = q + 1; if (q) { *q = value; } }
+                        else { v->DoInsertKey4(q, value); }
+                    }
+                    ++cc;
+                    count = cc;
+                }
+            }
+            b += 0x27e8;
+            e += 0x27e8;
+        } while (b != end2bf8);
+        return count;
+    }
+    return count;
+}
+
+struct MatchKey_s2a490 { char m_pad00[0x28]; };
+struct MatchEntry_s2a490 { MatchKey_s2a490 m_key; char m_pad28[0x10]; };   // 0x38
+struct MatchRow_s2a490 { char m_pad00[8]; MatchKey_s2a490 m_keys[3]; char m_pad80[0x27e8 - 0x80]; };
+struct MatchObj_s2a490 {
+    char pad0[0x130]; MatchKey_s2a490 m_own; char pad158[0x178 - 0x158];
+    MatchEntry_s2a490* m_entries; MatchEntry_s2a490* m_entriesEnd;
+    char pad180[0x2bf4 - 0x180]; MatchRow_s2a490* m_rows; MatchRow_s2a490* m_rowsEnd;
+    bool any(void* key);
+};
+
+// @ 0x00f2b270
+bool MatchObj_s2a490::any(void* key)
+{
+    int matches = 0;
+    if (FUN_00f27990((int)&m_own, (int)key)) ++matches;
+    for (MatchEntry_s2a490* entry = m_entries; entry != m_entriesEnd; ++entry) {
+        if (matches <= 0 && FUN_00f27990((int)entry, (int)key)) ++matches;
+    }
+    for (MatchRow_s2a490* row = m_rows; row != m_rowsEnd; ++row) {
+        const MatchKey_s2a490* const keys = row->m_keys;
+        if (matches <= 0 && FUN_00f27990((int)keys, (int)key)) ++matches;
+        if (matches <= 0 && FUN_00f27990((int)(keys + 1), (int)key)) ++matches;
+        if (matches <= 0 && FUN_00f27990((int)(keys + 2), (int)key)) ++matches;
+    }
+    return matches != 0;
+}
+
+// @ 0x00f2b340
+bool BigObj_s2a490::check()
+{
+    IntVec_s2a490 vec;
+    collect((int)&vec, 0x30f0f, 0);
+    unsigned int n = (unsigned int)(vec.mpEnd - vec.mpBegin);
+    bool ok = true;
+    for (unsigned int i = 0; i < n; ++i) {
+        unsigned int e = vec.mpBegin[i];
+        if (!FUN_00f2ac30((DeclareParam_s2a490*)e, (int*)(e + 0x10), 0))
+            ok = FUN_00f259b0((void*)e, (int*)(e + 0xc)) && ok;
+    }
+    return ok;
+}
+
+// ---- 0x00f2b3d0 .. 0x00f2bcb0: moved from match/slices/s00f2b3d0/s00f2b3d0.cpp
+void __cdecl SortKeys(struct Key_s2b3d0* first, struct Key_s2b3d0* last);                 // @ 0x4f6b70
+struct Key_s2b3d0* __cdecl UniqueKeys(struct Key_s2b3d0* first, struct Key_s2b3d0* last); // @ 0x4f6830
+struct Key_s2b3d0 { unsigned int a, b, c; };
+struct Ref_s2b3d0 {
+    Key_s2b3d0 key; unsigned int f0c;
+    union { struct { unsigned int idLo, idHi; }; unsigned __int64 id; };
+};
+struct IdPair_s2b3d0 { unsigned int lo, hi; };
+struct PtrVec_s2b3d0 {
+    Ref_s2b3d0** b; Ref_s2b3d0** e; Ref_s2b3d0** c; unsigned int mAllocator[2];
+    PtrVec_s2b3d0() : b(0), e(0), c(0) {}
+    unsigned int size() const { return (unsigned int)(e - b); }
+    bool empty() const { return b == e; }
+    ~PtrVec_s2b3d0() { if (b && ((int*)b)[-1] != 0) FUN_00f47380_s29560(b); }
+};
+struct KeyVec_s2b3d0 {
+    Key_s2b3d0* b; Key_s2b3d0* e; Key_s2b3d0* c; unsigned int mAllocator[2];
+    KeyVec_s2b3d0() : b(0), e(0), c(0) {}
+    ~KeyVec_s2b3d0() { if (b && ((int*)b)[-1] != 0) FUN_00f47380_s29560(b); }
+    void DoInsertValue(Key_s2b3d0* pos, const Key_s2b3d0* v);       // @ 0x4e3e10
+    Key_s2b3d0* EraseAll(Key_s2b3d0* first, Key_s2b3d0* last);     // @ 0x50f740
+    __forceinline void push_back(const Key_s2b3d0& k) {
+        if (e < c) { Key_s2b3d0* p = e; e = p + 1; if (p) { *p = k; } }
+        else DoInsertValue(e, &k);
+    }
+    __forceinline void erase(Key_s2b3d0* first, Key_s2b3d0* last) {
+        Key_s2b3d0* const end = e;
+        Key_s2b3d0* d = first;
+        for (Key_s2b3d0* s = last; s != end; ++s, ++d) *d = *s;
+        e -= (last - first);
+    }
+};
+inline IdPair_s2b3d0* CopyIds_s2b3d0(IdPair_s2b3d0* first, IdPair_s2b3d0* last, IdPair_s2b3d0* result)
+{
+    return (IdPair_s2b3d0*)memcpy(result, first, (unsigned)((unsigned)last - (unsigned)first)) + (last - first);
+}
+inline void DestroyIds_s2b3d0(IdPair_s2b3d0* first, IdPair_s2b3d0* last)
+{
+    for (; first != last; ++first) first->~IdPair_s2b3d0();
+}
+struct IdVec_s2b3d0 {
+    IdPair_s2b3d0* b; IdPair_s2b3d0* e; IdPair_s2b3d0* c;
+    void DoInsertValue(IdPair_s2b3d0* pos, const IdPair_s2b3d0* v);  // @ 0x4786e0
+    __forceinline IdPair_s2b3d0* erase(IdPair_s2b3d0* first, IdPair_s2b3d0* last)
+    {
+        IdPair_s2b3d0* const position = CopyIds_s2b3d0(last, e, first);
+        DestroyIds_s2b3d0(position, e);
+        e -= (last - first);
+        return first;
+    }
+};
+struct IntVec_s2b3d0 {
+    int* b; int* e; int* c;
+    void DoInsertValue(int* pos, const int* v);                     // @ 0xea9440
+    __forceinline void erase(int* first, int* last) {
+        memcpy(first, last, (unsigned)((char*)e - (char*)last));
+        e -= (last - first);
+    }
+    __forceinline void insert_unique(const int& v) {
+        int* pos = b; int n = (int)(e - b);
+        while (n > 0) {
+            int h = n >> 1;
+            if (pos[h] < v) { pos = pos + h + 1; n = n + (-1 - h); }
+            else n = h;
+        }
+        if (pos == e || v < *pos) {
+            if (pos == e && e != c) { int* p = e; e = p + 1; if (p) *p = v; }
+            else DoInsertValue(pos, &v);
+        }
+    }
+};
+struct Directory_s2b3d0 {
+    bool HasLocal(unsigned int lo, unsigned int hi);                // @ 0x54e740
+    bool GetLocalKey(unsigned int lo, unsigned int hi, Key_s2b3d0* out); // @ 0x54e460
+    void Mark(unsigned int lo, unsigned int hi, bool flag);         // @ 0x54ed50
+};
+struct DirHolder_s2b3d0 { char pad[0x58]; Directory_s2b3d0* dir; };
+DirHolder_s2b3d0* GetDirHolder_s2b3d0();                            // @ 0x67cb30
+struct IResManager_s2b3d0 {
+    virtual void _v0(); virtual void _v1(); virtual void _v2();
+    virtual bool KeyExists(const Key_s2b3d0* key, int a, int b, int c, int d, int e);
+};
+IResManager_s2b3d0* GetResManager_s2b3d0();                         // @ 0x67dcd0
+__declspec(noalias) bool __cdecl ResolveInPlace_s2b3d0(Ref_s2b3d0* r, unsigned int* f); // @ 0xf25a40
+bool __cdecl ResolveId_s2b3d0(unsigned int lo, unsigned int hi, Key_s2b3d0* out);
+bool __cdecl ResolveId_s2b3d0(unsigned __int64 id, Key_s2b3d0* out); // @ 0xf25930
+void __cdecl SortIds_s2b3d0(IdPair_s2b3d0* first, IdPair_s2b3d0* last); // @ 0xec4f00
+IdPair_s2b3d0* __cdecl UniqueIds_s2b3d0(IdPair_s2b3d0* first, IdPair_s2b3d0* last); // @ 0x593ba0
+
+struct AssetSet_s2b3d0 {
+    __declspec(noalias) void Collect(PtrVec_s2b3d0* out, unsigned int flags, int zero); // @ 0xf2b040
+    bool FUN_00f2b3d0();
+    void FUN_00f2b4f0(KeyVec_s2b3d0* out, unsigned int flags);
+    void FUN_00f2b690(IdVec_s2b3d0* out, unsigned int flags);
+    void FUN_00f2b790();
+    bool FUN_00f2bd50(void* stream, unsigned int b);
+    bool FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out);
+    bool FUN_00f2c330(bool stopOnFirst, KeyVec_s2b3d0* out);
+    char pad[0x78];
+    unsigned int mModelType;
+};
+
+__forceinline bool ResolveReference_s2b3d0(Key_s2b3d0& key, unsigned __int64& id)
+{
+    bool found = true;
+    if (id != (unsigned __int64)-1) {
+        key.a = 0;
+        if (id != (unsigned __int64)-1) {
+            Key_s2b3d0 resolved = { 0, 0, 0 };
+            if (ResolveId_s2b3d0(id, &resolved)) {
+                id = (unsigned __int64)-1;
+                key = resolved;
+            } else
+                found = false;
+        }
+    }
+    id = (unsigned __int64)-1;
+    return found;
+}
+
+// @ 0x00f2b3d0
+bool AssetSet_s2b3d0::FUN_00f2b3d0()
+{
+    PtrVec_s2b3d0 v;
+    Collect(&v, 0x30f0f, 0);
+    bool ok = true;
+    for (unsigned int i = 0, n = v.size(); i < n; i++) {
+        Ref_s2b3d0* const r = v.b[i];
+        if (r->f0c != 0)
+            ok = ResolveInPlace_s2b3d0(r, &r->f0c) && ok;
+        ok = ResolveReference_s2b3d0(r->key, r->id) && ok;
+    }
+    return ok;
+}
+
+// @ 0x00f2b4f0
+void AssetSet_s2b3d0::FUN_00f2b4f0(KeyVec_s2b3d0* out, unsigned int flags)
+{
+    out->EraseAll(out->b, out->e);
+    PtrVec_s2b3d0 v;
+    Collect(&v, flags, 0);
+    unsigned int n = (unsigned int)(v.e - v.b);
+    for (unsigned int i = 0; i < n; i++) {
+        Ref_s2b3d0* r = v.b[i];
+        Key_s2b3d0 k = r->key;
+        unsigned int lo = r->idLo, hi = r->idHi;
+        unsigned int f = r->f0c;
+        if (f != 0) ResolveInPlace_s2b3d0((Ref_s2b3d0*)&k, &f);
+        bool have = true;
+        if ((lo & hi) != 0xffffffff) {
+            Key_s2b3d0 t; t.a = 0; t.b = 0; t.c = 0;
+            if (ResolveId_s2b3d0(lo, hi, &t)) k = t; else have = false;
+        }
+        if (have && k.a != 0) out->push_back(k);
+    }
+    SortKeys(out->b, out->e);
+    Key_s2b3d0* end = out->e;
+    Key_s2b3d0* newEnd = UniqueKeys(out->b, end);
+    out->erase(newEnd, end);
+}
+
+// @ 0x00f2b690
+void AssetSet_s2b3d0::FUN_00f2b690(IdVec_s2b3d0* out, unsigned int flags)
+{
+    out->erase(out->b, out->e);
+    PtrVec_s2b3d0 v;
+    Collect(&v, flags, 0);
+    const unsigned int n = (unsigned int)(v.e - v.b);
+    for (unsigned int i = 0; i < n; i++) {
+        const unsigned __int64& id = v.b[i]->id;
+        if (id != (unsigned __int64)-1) {
+            IdPair_s2b3d0* const p = out->e;
+            if (p < out->c) {
+                out->e = p + 1;
+                if (p) *p = (const IdPair_s2b3d0&)id;
+            } else
+                out->DoInsertValue(p, (const IdPair_s2b3d0*)&id);
+        }
+    }
+    SortIds_s2b3d0(out->b, out->e);
+    IdPair_s2b3d0* const end = out->e;
+    out->erase(UniqueIds_s2b3d0(out->b, end), end);
+}
+
+// @ 0x00f2b790
+void AssetSet_s2b3d0::FUN_00f2b790()
+{
+    PtrVec_s2b3d0 v;
+    Collect(&v, 0x20004, 0);
+    if (v.b != v.e) {
+        unsigned int n = (unsigned int)(v.e - v.b);
+        for (unsigned int i = 0; i < n; i++) {
+            Ref_s2b3d0* r = v.b[i];
+            if ((r->idLo & r->idHi) != 0xffffffff) {
+                Key_s2b3d0 k; k.a = 0; k.b = 0; k.c = 0;
+                if (!GetDirHolder_s2b3d0()->dir->HasLocal(r->idLo, r->idHi)) {
+                    if (GetDirHolder_s2b3d0()->dir->GetLocalKey(r->idLo, r->idHi, &k)) {
+                        Key_s2b3d0 k2; k2.a = k.a; k2.b = 0x30bdee3; k2.c = k.c;
+                        if (GetResManager_s2b3d0()->KeyExists(&k, 0, 0, 0, 0, 0)) {
+                            if (!GetResManager_s2b3d0()->KeyExists(&k2, 0, 0, 0, 0, 0)) {
+                                GetDirHolder_s2b3d0()->dir->Mark(r->idLo, r->idHi, true);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct IStreamHandle_s2b3d0 {
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
+    virtual void _v4(); virtual void _v5(); virtual void* GetHandle();
+};
+struct IReader_s2b3d0 {
+    virtual void _v0(); virtual void _v1(); virtual void _v2(); virtual void _v3();
+    virtual void _v4(); virtual void _v5(); virtual void _v6();
+    virtual void EndChunk();
+    virtual IStreamHandle_s2b3d0* GetStream();
+};
+int __cdecl ReadInt32_s2b3d0(void* h, int* out, int count, int endian);   // @ 0x93a780
+
+// @ 0x00f2b8d0
+void FUN_00f2b8d0(IReader_s2b3d0* reader, IntVec_s2b3d0* out)
+{
+    out->erase(out->b, out->e);
+    unsigned int count = 0;
+    void* h0 = reader->GetStream()->GetHandle();
+    ReadInt32_s2b3d0(h0, (int*)&count, 1, 0);
+    for (unsigned int i = 0; i < count; i++) {
+        int v;
+        void* h1 = reader->GetStream()->GetHandle();
+        ReadInt32_s2b3d0(h1, &v, 1, 0);
+        reader->EndChunk();
+        out->insert_unique(v);
+    }
+    reader->EndChunk();
+}
+
+struct KeyPair_s2b3d0 {
+    Key_s2b3d0 first; Key_s2b3d0 second;
+    KeyPair_s2b3d0(const Key_s2b3d0& a, const Key_s2b3d0& b) : first(a), second(b) {}
+};
+struct KeyMap_s2b3d0 {
+    KeyPair_s2b3d0* b; KeyPair_s2b3d0* e; KeyPair_s2b3d0* c; char alloc[8]; bool flag;
+    KeyPair_s2b3d0* Insert(KeyPair_s2b3d0* pos, const KeyPair_s2b3d0* v); // @ 0xf2afc0
+    void Reserve(unsigned int n);                                         // @ 0xf28140
+    Key_s2b3d0* Lookup(const Key_s2b3d0& k);
+};
+struct IAssetBrowser_s2b3d0 { bool Resolve(Key_s2b3d0 key, Key_s2b3d0* out, int mode, bool flag); }; // @ 0x646370
+IAssetBrowser_s2b3d0* GetAssetBrowser_s2b3d0();                                                     // @ 0x401030
+struct NamespaceHolder_s2b3d0 { char pad[0x44]; unsigned int f44; };
+NamespaceHolder_s2b3d0* GetNamespace_s2b3d0();                                                      // @ 0x5f7930
+int __cdecl GetKeyKind_s2b3d0(Key_s2b3d0* k);                                                       // @ 0x552300
+KeyPair_s2b3d0* __cdecl LowerBound_s2b3d0(KeyPair_s2b3d0* first, KeyPair_s2b3d0* last, const Key_s2b3d0* k, bool flag); // @ 0xf27fc0
+inline bool KeyLess_s2b3d0(const Key_s2b3d0& x, const Key_s2b3d0& y)
+{
+    if (x.a != y.a) return x.a < y.a;
+    if (x.c != y.c) return x.c < y.c;
+    return x.b < y.b;
+}
+
+// @ 0x00f2b9f0
+Key_s2b3d0* KeyMap_s2b3d0::Lookup(const Key_s2b3d0& k)
+{
+    KeyPair_s2b3d0* end = e;
+    KeyPair_s2b3d0* it = LowerBound_s2b3d0(b, end, &k, flag);
+    if (it == end || KeyLess_s2b3d0(k, it->first)) {
+        Key_s2b3d0 v; v.a = 0; v.b = 0; v.c = 0;
+        KeyPair_s2b3d0 p(k, v);
+        it = Insert(it, &p);
+    }
+    return &it->second;
+}
+
+// @ 0x00f2ba80
+struct IntSet_s2b3d0 : IntVec_s2b3d0 { void insert(const int* first, const int* last); };
+void IntSet_s2b3d0::insert(const int* first, const int* last)
+{
+    for (; first != last; ++first) insert_unique(*first);
+}
+
+struct Vec_00f2bcb0_s2b3d0 {
+    void* f18; void* f1c;
+    void DestroyRange(void* b, void* e);
+    void Destroy() {
+        DestroyRange(f18, f1c);
+        void* q = f18;
+        if (q && ((int*)q)[-1] != 0) FUN_00f47380_s29560(q);
+    }
+};
+struct Big188_s2b3d0 {
+    char pad0[0x18]; Vec_00f2bcb0_s2b3d0 v; char pad1[0x188 - 0x20];
+};
+
+// @ 0x00f2bcb0
+char* FUN_00f2bcb0(Big188_s2b3d0* first, Big188_s2b3d0* last, char* out) {
+    while (first != last) {
+        first->v.Destroy();
+        first = (Big188_s2b3d0*)((char*)first + 0x188);
+        out += 0x188;
+    }
+    return out;
+}
+
+// ---- moved from match/slices/s00f2b3d0/s00f2b3d0.cpp (0x00f2bd50 .. 0x00f2c330)
+struct WAlloc_s2b3d0 { char c; WAlloc_s2b3d0() { c = 0; } };
+struct WString_s2b3d0 {
+    wchar_t* b; wchar_t* e; wchar_t* c; WAlloc_s2b3d0 a;
+    WString_s2b3d0(WAlloc_s2b3d0 al, const wchar_t* fmt, ...);           // @ 0x473020
+    ~WString_s2b3d0() { if ((c - b) > 1 && b) FUN_00f47380_s29560(b); }
+};
+struct XmlTextWriter_s2b3d0 {
+    virtual void _v0(); virtual void _v1();
+    virtual bool StartElement(const wchar_t* name);                      // +0x08
+    virtual bool EndElement(const wchar_t* name);                        // +0x0c
+    virtual void _v4(); virtual void _v5(); virtual void _v6(); virtual void _v7();
+    virtual bool WriteText(const wchar_t* text);                         // +0x20
+    XmlTextWriter_s2b3d0(unsigned int stream, int zero);                 // @ 0x901a10
+    ~XmlTextWriter_s2b3d0();                                             // @ 0x901a50
+    void Attach(void* stream, unsigned int flag);                        // @ 0x901d30
+    bool WriteXmlHeader();                                               // @ 0x901960
+};
+extern const void* PTR_FUN_0148c67c_s2b3d0;
+bool __cdecl WriteAssetBody_s2b3d0(void* sink, int zero, AssetSet_s2b3d0* self); // @ 0xf28380
+
+// @ 0x00f2bd50
+bool AssetSet_s2b3d0::FUN_00f2bd50(void* a, unsigned int b)
+{
+    struct Sink_s2bd50 {
+        const void* vtbl; XmlTextWriter_s2b3d0 w;
+        Sink_s2bd50(unsigned int s) : vtbl(&PTR_FUN_0148c67c_s2b3d0), w(s, 0) {}
+    } sink(b);
+    sink.w.Attach(a, b);
+    bool hdr = sink.w.WriteXmlHeader();
+    WString_s2b3d0 typeStr(WAlloc_s2b3d0(), L"0x%08x", mModelType);
+    WString_s2b3d0 verStr(WAlloc_s2b3d0(), L"0x%08x", 0x11);
+    bool ok;
+    if (!hdr) ok = false;
+    else ok = sink.w.StartElement(L"sporemodel")
+           && sink.w.StartElement(L"properties")
+           && sink.w.StartElement(L"modeltype")
+           && sink.w.WriteText(typeStr.b)
+           && sink.w.EndElement(L"modeltype")
+           && sink.w.StartElement(L"version")
+           && sink.w.WriteText(verStr.b)
+           && sink.w.EndElement(L"version")
+           && sink.w.EndElement(L"properties")
+           && sink.w.StartElement(L"assets");
+    IdVec_s2b3d0 ids; ids.b = 0; ids.e = 0; ids.c = 0;
+    FUN_00f2b690(&ids, 0xf00);
+    unsigned int n = (unsigned int)(ids.e - ids.b);
+    for (unsigned int i = 0; i < n; i++) {
+        if (ok) ok = sink.w.StartElement(L"asset"); else ok = false;
+        WString_s2b3d0 idStr(WAlloc_s2b3d0(), L"%I64d", ids.b[i].lo, ids.b[i].hi);
+        if (ok) ok = sink.w.WriteText(idStr.b) && sink.w.EndElement(L"asset"); else ok = false;
+    }
+    if (ids.b && ((int*)ids.b)[-1] != 0) FUN_00f47380_s29560(ids.b);
+    bool result = false;
+    if (ok && sink.w.EndElement(L"assets") && WriteAssetBody_s2b3d0(&sink, 0, this) && sink.w.EndElement(L"sporemodel"))
+        result = true;
+    sink.vtbl = &PTR_FUN_0148c67c_s2b3d0;
+    sink.w.~XmlTextWriter_s2b3d0();
+    return result;
+}
+
+// @ 0x00f2c070
+bool AssetSet_s2b3d0::FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out)
+{
+    KeyMap_s2b3d0 map; map.b = 0; map.e = 0; map.c = 0;
+    map.Reserve((unsigned int)(in->e - in->b));
+    for (unsigned int i = 0; i < (unsigned int)(in->e - in->b); i++) {
+        Key_s2b3d0* kp = &in->b[i];
+        Key_s2b3d0 res; res.a = 0; res.b = 0; res.c = 0;
+        if (GetAssetBrowser_s2b3d0()->Resolve(*kp, &res, -1, true)) {
+            *map.Lookup(*kp) = res;
+            if (out) out->push_back(res);
+        }
+    }
+    if (map.b == map.e) {
+        if (map.b) FUN_00f47380_s29560(map.b);
+        return false;
+    }
+    PtrVec_s2b3d0 v;
+    Collect(&v, 0x30f0f, 0);
+    unsigned int n = (unsigned int)(v.e - v.b);
+    for (unsigned int i = 0; i < n; i++) {
+        Ref_s2b3d0* r = v.b[i];
+        Key_s2b3d0 k = r->key;
+        unsigned int lo = r->idLo, hi = r->idHi;
+        unsigned int f = r->f0c;
+        if (f != 0) ResolveInPlace_s2b3d0((Ref_s2b3d0*)&k, &f);
+        bool have = true;
+        if ((lo & hi) != 0xffffffff) {
+            Key_s2b3d0 t; t.a = 0; t.b = 0; t.c = 0;
+            if (ResolveId_s2b3d0(lo, hi, &t)) k = t; else have = false;
+        }
+        if (have && k.a != 0) {
+            KeyPair_s2b3d0* it = LowerBound_s2b3d0(map.b, map.e, &k, map.flag);
+            if (it != map.e) {
+                bool lt = k.a < it->first.a;
+                if (k.a == it->first.a) {
+                    lt = k.c < it->first.c;
+                    if (k.c == it->first.c) lt = k.b < it->first.b;
+                }
+                if (!lt && it != it + 1) {
+                    r->key = it->second;
+                    r->f0c = GetNamespace_s2b3d0()->f44;
+                    r->idLo = 0xffffffff; r->idHi = 0xffffffff;
+                }
+            }
+        }
+    }
+    if (map.b) FUN_00f47380_s29560(map.b);
+    return true;
+}
+
+// @ 0x00f2c330
+bool AssetSet_s2b3d0::FUN_00f2c330(bool stopOnFirst, KeyVec_s2b3d0* out)
+{
+    KeyVec_s2b3d0 keys;
+    FUN_00f2b4f0(&keys, 2);
+    unsigned int n = (unsigned int)(keys.e - keys.b);
+    KeyVec_s2b3d0 sel;
+    Key_s2b3d0* p = keys.b;
+    for (unsigned int i = 0; i < n; i++, p++) {
+        if (GetKeyKind_s2b3d0(p) == 2) {
+            if (stopOnFirst) {
+                if (sel.b && ((int*)sel.b)[-1] != 0) FUN_00f47380_s29560(sel.b);
+                if (keys.b && ((int*)keys.b)[-1] != 0) FUN_00f47380_s29560(keys.b);
+                return true;
+            }
+            sel.push_back(*p);
+        }
+    }
+    bool r = FUN_00f2c070(&sel, out);
+    if (sel.b && ((int*)sel.b)[-1] != 0) FUN_00f47380_s29560(sel.b);
+    if (keys.b && ((int*)keys.b)[-1] != 0) FUN_00f47380_s29560(keys.b);
+    return r;
+}
+
+// ---- moved from match/slices/s00f2c470/s00f2c470.cpp (0x00f2c470 .. 0x00f2d5e0)
+typedef unsigned int uint_s2c470;
+
+struct CS_s2c470 {                       // 0x3c bytes
+    void Ctor();                         // 0x6b5060
+    void Dtor();                         // 0x6b5240
+    void* GetText();                     // 0x6b55c0
+    unsigned int pad0[5];                // 0x00
+    void* mTableId;                      // 0x14
+    void* mInstanceId;                   // 0x18
+    void* mPtr1c;                        // 0x1c
+    unsigned int pad20;                  // 0x20
+    void* mStr24;                        // 0x24
+    void* mStr28;                        // 0x28
+    void* mPtr2c;                        // 0x2c
+    void* mPtr30;                        // 0x30
+    void* mPtr34;                        // 0x34
+    unsigned int f38;                    // 0x38
+};
+extern int g_01667bac_s2c470;            // 0x01667bac
+extern int g_01667bae_s2c470;            // 0x01667bae
+
+struct Sub_s2c470 { unsigned int pad[15]; };
+struct Rec_s2c470 { int kind; Sub_s2c470 sub; int icon; };        // 0x44
+struct Val_s2c470 { int kind; CS_s2c470 cs; int icon; };           // 0x44
+struct SubOp_s2c470 { void copyFrom(const void* p); };             // 0xdfb280
+struct ScenarioRecordVector_s2c470 {
+    Rec_s2c470* begin; Rec_s2c470* end; Rec_s2c470* capacity;
+    void Reserve(unsigned int count);                              // 0x00f2c5d0
+    void DoInsertValue(Rec_s2c470* position, const Rec_s2c470& value); // 0x00f2c6a0
+    void PushBack(const Rec_s2c470& value) {
+        Rec_s2c470* slot = end;
+        if (slot < capacity) {
+            end = slot + 1;
+            if (slot) {
+                slot->kind = value.kind;
+                ((SubOp_s2c470*)&slot->sub)->copyFrom(&value.sub);
+                slot->icon = value.icon;
+            }
+        } else {
+            DoInsertValue(slot, value);
+        }
+    }
+};
+
+extern "C" void* FUN_0067dcd0_s2c470();                             // 0x0067dcd0
+extern "C" void  FUN_004f5720_s2c470(void* a, void* b);             // 0x004f5720
+extern "C" void* FUN_00f09db0_s2c470(void* a, void* b, void* c);    // 0x00f09db0
+extern "C" void  FUN_00f07bd0_s2c470(void* a, void* b, void* c);    // 0x00f07bd0
+extern "C" void  FUN_00f09880_s2c470(void* a, void* b, void* c);    // 0x00f09880
+extern "C" void  FUN_00f28070_s2c470(void* a, void* b, void* c);    // 0x00f28070
+extern "C" void  FUN_00dfb3c0_s2c470();                             // 0x00dfb3c0
+extern "C" void  FUN_00dfcb00_s2c470();                             // 0x00dfcb00
+extern "C" void  FUN_00dfaaf0_s2c470();                             // 0x00dfaaf0
+extern "C" void* FUN_00dfb930_s2c470(void* a, void* b, void* c);    // 0x00dfb930
+extern "C" char  FUN_00f25f80_s2c470();                             // 0x00f25f80
+extern "C" char  FUN_00f2bd50_s2c470();                             // 0x00f2bd50
+extern "C" void  FUN_00dfae00_s2c470();                             // 0x00dfae00
+extern "C" void  FUN_00f0b390_s2c470();                             // 0x00f0b390
+extern "C" void* DoInsertValueBool_s2c470(void* b, void* e, int v); // 0x11e0744
+extern "C" char  ReadInt32_s2c470(void* stream, void* dst, int count, int b); // 0x93a780
+extern "C" char  g_015adae0_s2c470;                                 // 0x015adae0
+extern "C" char  g_015adf20_s2c470;                                 // 0x015adf20
+
+typedef void  (__thiscall *TC1_s2c470)(void*, void*);
+typedef void  (__thiscall *TC0_s2c470)(void*);
+typedef void  (__thiscall *TC3v_s2c470)(void*, void*, void*);
+typedef char  (__thiscall *TC1r_s2c470)(void*, void*);
+typedef char  (__thiscall *TC2rc_s2c470)(void*, void*, int);
+typedef void  (__thiscall *TC1i_s2c470)(void*, int);
+
+struct VObj_s2c470 {
+    virtual void s00();
+    virtual void Release();
+    virtual void s08();
+    virtual VObj_s2c470* Query(unsigned int id);   // +0x0c
+    virtual void s10();
+    virtual void s14();
+    virtual VObj_s2c470* V18();                    // +0x18
+    virtual void s1c();
+    virtual VObj_s2c470* V20();                    // +0x20
+    virtual void s24();
+    virtual void s28();
+    virtual void s2c();
+    virtual void s30();
+    virtual void s34();
+    virtual void s38();
+    virtual int  V3c(int a);                       // +0x3c
+    virtual void s40();
+    virtual void s44();
+    virtual bool V48(VObj_s2c470* p, int a);       // +0x48
+    virtual void s4c();
+    virtual void s50();
+    virtual void s54();
+    virtual void s58();
+    virtual void s5c();
+    virtual void s60();
+    virtual void s64();
+    virtual void s68();
+    virtual void s6c();
+    virtual void s70();
+    virtual void s74();
+    virtual void s78();
+    virtual void s7c();
+    virtual void s80();
+    virtual void s84();
+    virtual void s88();
+    virtual void s8c();
+    virtual void s90();
+    virtual void s94();
+    virtual bool V98(int a, int b);                // +0x98
+};
+struct ScenarioVersionView_s2c470 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38();
+    virtual unsigned int GetVersion();             // +0x3c
+};
+struct cDataSerializationInfo_s2c470 {
+    unsigned int mId; unsigned int mDataSize; bool mbSerialized;
+    void* mpBinderContext; void* mpSerializer;
+};
+struct cVarListSerializer_s2c470 {
+    cDataSerializationInfo_s2c470 mDataSerializationInfos[128];
+    int mSerializableVarCount; int mSerializedVarCount;
+    unsigned int mSignature; void* mpObject; void* mpSerializerList;
+    cVarListSerializer_s2c470(const void*, void*, unsigned int);    // 0x00692f90
+    bool Serialize(void* stream);                                   // 0x00693e10
+};
+static inline void DestroyScenarioValue_s2c470(Val_s2c470& value)
+{
+    if ((((int)((char*)value.cs.mPtr34 - (char*)value.cs.mPtr2c)) & ~1) > 2 && value.cs.mPtr2c)
+        FUN_00f47380_s29560(value.cs.mPtr2c);
+    if ((((int)((char*)value.cs.mPtr1c - (char*)value.cs.mTableId)) & ~1) > 2 && value.cs.mTableId)
+        FUN_00f47380_s29560(value.cs.mTableId);
+    value.cs.Dtor();
+}
+struct Ctx2c60_s2c470 { char pad[0x2c60]; void* collect(void* out, int a, int b); }; // 0x00f2b040
+struct CtxList_s2c470 { void insert(void* first, void* last); };                    // 0x00f2ba80
+struct ZLibStream_s2c470 { ZLibStream_s2c470* ctor(int a, int b); };                 // 0x0067da60
+struct Man_s2c470 {
+    virtual void s00(); virtual void Release(); virtual void s08();
+    virtual void Q(void* a, void** b, int, int, int, int);          // +0x0c
+};
+
+// @ 0x00f2c470
+void __fastcall FUN_00f2c470(Ctx2c60_s2c470* p)
+{
+    unsigned int* base = (unsigned int*)((char*)p + 0x2c54);
+    void* b = (void*)base[0];
+    void* e = (void*)base[1];
+    DoInsertValueBool_s2c470(b, e, 0);
+    base[1] = (unsigned int)((char*)base[1] + ((int)((char*)e - (char*)b) >> 2) * -4);
+
+    unsigned int a28 = 0, a24 = 0, a20 = 0;
+    unsigned int a14 = 0, a10 = 0, a0c = 0;
+    p->collect(&a28, 7, 0);
+    unsigned int n = (a24 - a28) >> 2;
+    for (unsigned int i = 0; i < n; ++i) {
+        unsigned int* el = *(unsigned int**)(a28 + i * 4);
+        unsigned int v34 = el[0], v30 = el[1], v2c = el[2];
+        VObj_s2c470* res = 0;
+        Man_s2c470* man = (Man_s2c470*)FUN_0067dcd0_s2c470();
+        if (res) { VObj_s2c470* t = res; res = 0; t->Release(); }
+        man->Q(&v34, (void**)&res, 0, 0, 0, 0);
+        if (res) {
+            VObj_s2c470* q = res->Query(0x3c609f8);
+            if (q) {
+                FUN_004f5720_s2c470(q, &a14);
+                ((CtxList_s2c470*)base)->insert((void*)a14, (void*)a10);
+            }
+            res->Release();
+        }
+    }
+    if (a28 && *(int*)(a28 - 4)) FUN_00f47380_s29560((void*)a28);
+    if (a14 && *(int*)(a14 - 4)) FUN_00f47380_s29560((void*)a14);
+}
+
+// @ 0x00f2c5d0
+void __fastcall FUN_00f2c5d0(void* self, int edx, unsigned int n)
+{
+    unsigned int* v = (unsigned int*)self;
+    if ((unsigned int)((int)(v[2] - v[0]) / 0x44) < n) {
+        void* mem = 0;
+        if (n == 0) {
+            mem = 0;
+        } else {
+            mem = FUN_00f473a0(n * 0x44, "Simulator", 0, 0,
+                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        }
+        unsigned int e = v[1];
+        unsigned int saved = v[0];
+        FUN_00f09db0_s2c470((void*)saved, (void*)e, mem);
+        FUN_00f07bd0_s2c470((void*)saved, (void*)e, mem);
+        if (v[0] && *(int*)(v[0] - 4)) FUN_00f47380_s29560((void*)v[0]);
+        v[0] = (unsigned int)mem;
+        v[1] = (unsigned int)((char*)mem + ((int)(v[1] - saved) / 0x44) * 0x44);
+        v[2] = (unsigned int)mem + n * 0x44;
+    }
+}
+
+// @ 0x00f2c6a0
+void __fastcall FUN_00f2c6a0(void* self, int edx, Rec_s2c470* position, Rec_s2c470* val)
+{
+    unsigned int* v = (unsigned int*)self;
+    Rec_s2c470* pos = (Rec_s2c470*)v[1];
+    if (pos != (Rec_s2c470*)v[2]) {
+        Rec_s2c470* next = val;
+        if (val >= position && val < pos) next = (Rec_s2c470*)((char*)val + 0x44);
+        if (pos) {
+            pos->kind = *(int*)((char*)pos - 0x44);
+            ((SubOp_s2c470*)((char*)pos + 4))->copyFrom((char*)pos - 0x44 + 4);
+            pos->icon = *(int*)((char*)pos - 4);
+        }
+        FUN_00f09880_s2c470(position, (char*)pos - 0x44, pos);
+        ((TC1_s2c470)(void*)FUN_00dfb3c0_s2c470)(position, next);
+        v[1] = (unsigned int)((char*)pos + 0x44);
+        return;
+    }
+    unsigned int size = (unsigned int)((v[1] - v[0]) / 0x44);
+    void* mem = 0;
+    unsigned int newCap;
+    if (size == 0) {
+        newCap = 1;
+        mem = FUN_00f473a0(newCap * 0x44, "Simulator", 0, 0,
+                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    } else {
+        newCap = size * 2;
+        if (newCap != 0)
+            mem = FUN_00f473a0(newCap * 0x44, "Simulator", 0, 0,
+                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+    void* b = (void*)v[0];
+    Rec_s2c470* p1 = (Rec_s2c470*)FUN_00f09db0_s2c470(b, position, mem);
+    FUN_00f07bd0_s2c470(b, position, mem);
+    if (p1) {
+        p1->kind = val->kind;
+        ((SubOp_s2c470*)&p1->sub)->copyFrom(&val->sub);
+        p1->icon = val->icon;
+    }
+    void* e = (void*)v[1];
+    Rec_s2c470* p2 = (Rec_s2c470*)FUN_00f09db0_s2c470(position, e, (char*)p1 + 0x44);
+    FUN_00f07bd0_s2c470(position, e, (char*)p1 + 0x44);
+    if (v[0] && *(int*)(v[0] - 4)) FUN_00f47380_s29560((void*)v[0]);
+    v[1] = (unsigned int)p2;
+    v[0] = (unsigned int)mem;
+    v[2] = (unsigned int)mem + newCap * 0x44;
+}
+
+// @ 0x00f2c810
+bool __stdcall FUN_00f2c810(VObj_s2c470* a0, void* a1, VObj_s2c470* a2, int type)
+{
+    (void)a1;
+    if (!a0) return false;
+    VObj_s2c470* r = a0->Query(0xe742574a);
+    if (!r) return false;
+    if (type == 0x191c3c61) {
+        VObj_s2c470* o = a2->V18();
+        if (!((TC2rc_s2c470)(void*)FUN_00f2bd50_s2c470)(r, o, 1)) return false;
+        return o->V18() != 0;
+    }
+    if (type != 0xe22261b7)
+        return ((TC1r_s2c470)(void*)FUN_00f25f80_s2c470)(r, a2->V18()) != 0;
+    VObj_s2c470* o = (VObj_s2c470*)FUN_00f473a0(0x30, "Simulator", 0, 0, 0, 0);
+    if (o) o = (VObj_s2c470*)((ZLibStream_s2c470*)o)->ctor(0, -1);
+    if (o)
+        ((TC0_s2c470)(*(void***)o)[1])(o);
+    bool ok = o->V3c(1) && o->V48(a2->V18(), -1) && ((TC2rc_s2c470)(void*)FUN_00f2bd50_s2c470)(r, o, 0) && o->V18();
+    o->s08();
+    return ok;
+}
+
+// @ 0x00f2c950
+void FUN_00f2c950(VObj_s2c470* p, unsigned int* v)
+{
+    unsigned int b = v[0];
+    unsigned int e = v[1];
+    void* r = FUN_00dfb930_s2c470((void*)e, (void*)e, (void*)b);
+    ((TC3v_s2c470)(void*)FUN_00dfaaf0_s2c470)((void*)v, r, (void*)v[1]);
+    v[1] -= ((int)(e - b) / 0x44) * 0x44;
+
+    unsigned int count = 0;
+    VObj_s2c470* s = p->V20();
+    void* input = s->V18();
+    ReadInt32_s2c470(input, &count, 1, 0);
+    reinterpret_cast<ScenarioRecordVector_s2c470*>(v)->Reserve(count);
+    for (unsigned int i = 0; i < count; ++i) {
+        Val_s2c470 val;
+        val.kind = 0;
+        val.cs.Ctor();
+        val.cs.mTableId = &g_01667bac_s2c470;
+        val.cs.mInstanceId = &g_01667bac_s2c470;
+        val.cs.mPtr1c = &g_01667bae_s2c470;
+        val.cs.mPtr2c = &g_01667bac_s2c470;
+        val.cs.mPtr30 = &g_01667bac_s2c470;
+        val.cs.mPtr34 = &g_01667bae_s2c470;
+        val.cs.mStr24 = 0;
+        val.cs.mStr28 = 0;
+        val.icon = 0;
+        cVarListSerializer_s2c470 serializer(&val, (void*)&g_015adae0_s2c470, 0x1a80d26);
+        serializer.Serialize(p);
+        Rec_s2c470* pos = (Rec_s2c470*)v[1];
+        if (pos < (Rec_s2c470*)v[2]) {
+            v[1] = (unsigned int)((char*)pos + 0x44);
+            if (pos) {
+                pos->kind = val.kind;
+                ((SubOp_s2c470*)&pos->sub)->copyFrom(&val.cs);
+                pos->icon = val.icon;
+            }
+        } else {
+            reinterpret_cast<ScenarioRecordVector_s2c470*>(v)->DoInsertValue(pos, *(Rec_s2c470*)&val);
+        }
+        DestroyScenarioValue_s2c470(val);
+    }
+    p->s1c();
+}
+
+struct E34_s2c470 {
+    unsigned int w[7];
+    unsigned int* mpVec;
+    unsigned int w2[5];
+    E34_s2c470(const E34_s2c470& x) throw();                       // 0x00dfb890
+    ~E34_s2c470() { if (mpVec && ((int*)mpVec)[-1]) FUN_00f47380_s29560(mpVec); }
+};
+struct E34Tag_s2c470 {};
+struct E34It_s2c470 { E34_s2c470* p; E34It_s2c470() {} };
+extern "C" E34It_s2c470 E34UninitCopy_s2c470(E34_s2c470* first, E34_s2c470* last, E34_s2c470* dest, E34Tag_s2c470); // 0x00dfbc80
+extern "C" void E34UninitFillN_s2c470(E34_s2c470* dest, unsigned int n, const E34_s2c470& v, E34Tag_s2c470);        // 0x00f292c0
+extern "C" E34_s2c470* E34CopyBackward_s2c470(E34_s2c470* first, E34_s2c470* last, E34_s2c470* dest);               // 0x00f2a490
+extern "C" void E34Fill_s2c470(E34_s2c470* first, E34_s2c470* last, const E34_s2c470& v);                            // 0x00f2a430
+extern "C" E34_s2c470* E34RelocateStart_s2c470(E34_s2c470* first, E34_s2c470* last, E34_s2c470* dest);              // 0x00f29330
+extern "C" void E34RelocateCommit_s2c470(E34_s2c470* first, E34_s2c470* last, E34_s2c470* dest);                    // 0x00f28070
+static inline E34_s2c470* E34Relocate_s2c470(E34_s2c470* first, E34_s2c470* last, E34_s2c470* dest)
+{
+    E34_s2c470* r = E34RelocateStart_s2c470(first, last, dest);
+    E34RelocateCommit_s2c470(first, last, dest);
+    return r;
+}
+struct Vec34_s2c470 {
+    E34_s2c470* mBegin; E34_s2c470* mEnd; E34_s2c470* mCapacity;
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+    void DoInsertValues(E34_s2c470* position, unsigned int n, const E34_s2c470& value);
+    void DoErase(E34_s2c470* first, E34_s2c470* last);             // 0x00f2cb00
+    void resize(unsigned int n, const E34_s2c470& value);
+};
+
+// @ 0x00f2cb50
+void Vec34_s2c470::DoInsertValues(E34_s2c470* position, unsigned int n, const E34_s2c470& value)
+{
+    if (n <= (unsigned int)(mCapacity - mEnd)) {
+        if (n > 0) {
+            const E34_s2c470 temp = value;
+            E34Tag_s2c470 tag;
+            const unsigned int nExtra = (unsigned int)(mEnd - position);
+            E34_s2c470* const pEnd = mEnd;
+            if (n < nExtra) {
+                E34UninitCopy_s2c470(pEnd - n, pEnd, pEnd, tag);
+                mEnd += n;
+                E34CopyBackward_s2c470(position, pEnd - n, pEnd);
+                E34Fill_s2c470(position, position + n, temp);
+            } else {
+                E34UninitFillN_s2c470(pEnd, n - nExtra, temp, tag);
+                mEnd += n - nExtra;
+                E34UninitCopy_s2c470(position, pEnd, mEnd, tag);
+                mEnd += nExtra;
+                E34Fill_s2c470(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned int nPrevSize = (unsigned int)(mEnd - mBegin);
+        E34Tag_s2c470 tag;
+        const unsigned int nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
+        const unsigned int nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        E34_s2c470* const pNewData = nNewSize ? (E34_s2c470*)FUN_00f473a0(nNewSize * 0x34, "Simulator", 0, 0,
+                                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        E34_s2c470* pNewEnd = E34Relocate_s2c470(mBegin, position, pNewData);
+        E34UninitFillN_s2c470(pNewEnd, n, value, tag);
+        pNewEnd = E34Relocate_s2c470(position, mEnd, pNewEnd + n);
+        if (mBegin && ((int*)mBegin)[-1]) FUN_00f47380_s29560(mBegin);
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCapacity = pNewData + nNewSize;
+    }
+}
+
+struct FixedVec44_s2c470 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int pad0c[2];
+    void* mpOverflow; char mBuffer[5][0x44];
+    FixedVec44_s2c470& assign(const FixedVec44_s2c470& o);         // 0x00dfcb00
+    FixedVec44_s2c470(const FixedVec44_s2c470& o)
+    {
+        mpOverflow = 0;
+        mpBegin = mBuffer[0];
+        mpEnd = mBuffer[0];
+        mpCapacity = mpBegin + sizeof(mBuffer);
+        assign(o);
+    }
+};
+struct Rec188_s2c470 {
+    int a, b, c, d; char e; int f; FixedVec44_s2c470 mItems; int g;
+};
+inline void* operator new(unsigned int, Rec188_s2c470* p) { return p; }
+
+// @ 0x00f2ced0
+Rec188_s2c470* FUN_00f2ced0(Rec188_s2c470* first, Rec188_s2c470* last, Rec188_s2c470* out)
+{
+    for (; first != last; ++first, ++out)
+        new (out) Rec188_s2c470(*first);
+    return out;
+}
+
+static inline unsigned int ScenarioTextLength_s2c470(CS_s2c470* text)
+{
+    if (text->mStr28 && text->mStr24)
+        return (unsigned int)wcslen((const wchar_t*)text->GetText());
+    return (int)((char*)text->mInstanceId - (char*)text->mTableId) >> 1;
+}
+
+// @ 0x00f2d090
+char __fastcall FUN_00f2d090(char* p, int edx, VObj_s2c470* obj)
+{
+    cVarListSerializer_s2c470 serializer(p, (void*)&g_015adf20_s2c470, 0x1a80d26);
+    char ret = serializer.Serialize(obj);
+    unsigned int* u = (unsigned int*)p;
+    CS_s2c470* text = (CS_s2c470*)(p + 0x448);
+    if (ScenarioTextLength_s2c470(text) > 0)
+        ((TC1_s2c470)(void*)FUN_00dfae00_s2c470)((void*)(u[1] + 4), text);
+    if (reinterpret_cast<ScenarioVersionView_s2c470*>(obj)->GetVersion() <= 5) {
+        int cnt = (int)(u[8 / 4] - u[4 / 4]) / 0x44;
+        if ((int)cnt > 0) {
+            unsigned int off = 0;
+            unsigned int left = cnt;
+            do {
+                if (*(int*)((char*)u[1] + off) == 3) {
+                    const Rec_s2c470& value = *(Rec_s2c470*)((char*)u[1] + off);
+                    reinterpret_cast<ScenarioRecordVector_s2c470*>(p + 0x170)->PushBack(value);
+                    Val_s2c470 val;
+                    val.kind = 0;
+                    val.cs.Ctor();
+                    val.cs.mTableId = &g_01667bac_s2c470;
+                    val.cs.mInstanceId = &g_01667bac_s2c470;
+                    val.cs.mPtr1c = &g_01667bae_s2c470;
+                    val.cs.mPtr2c = &g_01667bac_s2c470;
+                    val.cs.mPtr30 = &g_01667bac_s2c470;
+                    val.cs.mPtr34 = &g_01667bae_s2c470;
+                    val.cs.mStr24 = 0;
+                    val.cs.mStr28 = 0;
+                    val.icon = 0;
+                    ((TC1_s2c470)(void*)FUN_00dfb3c0_s2c470)((char*)u[1] + off, &val);
+                    DestroyScenarioValue_s2c470(val);
+                }
+                off += 0x44;
+            } while (--left);
+        }
+    }
+    ((TC1i_s2c470)(void*)FUN_00f0b390_s2c470)(p + 4, 5);
+    ((TC1i_s2c470)(void*)FUN_00f0b390_s2c470)(p + 0x170, 5);
+    return ret;
+}
+
+struct BigObj_s2c470 {
+    int f000, f004, f008, f00c, f010, f014, f018;
+    char f01c; char _p1[3];
+    char f020; char _p2[3];
+    int f024, f028, f02c, f030, f034, f038, f03c, f040;
+    char f044; char _p3[3];
+    int f048; int _pad4c;
+    int f050, f054, f058, f05c, f060, f064, f068;
+    char f06c; char _p4[3];
+    void* f070; void* f074; void* f078;
+    int f07c, f080, f084;
+    char buf[0x2700];
+    CS_s2c470 cs;
+    int f27c4, f27c8, f27cc;
+    int f27d0, f27d4, f27d8, f27dc;
+};
+
+// @ 0x00f2d260
+BigObj_s2c470* __fastcall FUN_00f2d260(BigObj_s2c470* p)
+{
+    p->f000 = 0; p->f004 = 0; p->f008 = 0; p->f00c = 0;
+    p->f010 = -1; p->f014 = -1; p->f018 = -1;
+    p->f01c = 0;
+    p->f020 = 1;
+    p->f024 = 0; p->f028 = 0; p->f02c = 0; p->f030 = 0; p->f034 = 0;
+    p->f038 = -1; p->f03c = -1; p->f040 = -1;
+    p->f044 = 0;
+    p->f048 = 0;
+    p->f050 = 0; p->f054 = 0; p->f058 = 0; p->f05c = 0;
+    p->f060 = -1; p->f064 = -1; p->f068 = -1;
+    p->f06c = 0;
+    char* pBuf = p->buf;
+    p->f070 = pBuf;
+    p->f074 = pBuf;
+    p->f078 = pBuf + 0x2700;
+    p->f084 = 0;
+    CS_s2c470* c = &p->cs;
+    c->Ctor();
+    c->mTableId = &g_01667bac_s2c470;
+    c->mInstanceId = &g_01667bac_s2c470;
+    c->mPtr1c = &g_01667bae_s2c470;
+    c->mStr24 = 0;
+    c->mStr28 = 0;
+    c->mPtr2c = &g_01667bac_s2c470;
+    c->mPtr30 = &g_01667bac_s2c470;
+    c->mPtr34 = &g_01667bae_s2c470;
+    p->f27c4 = 0;
+    p->f27c8 = 0;
+    p->f27cc = 0;
+    p->f27d0 = -1;
+    p->f27d8 = -1;
+    p->f27dc = -1;
+    return p;
+}
+
+struct SmallObj_s2c470 {
+    CS_s2c470 a; CS_s2c470 b;
+    int f078; char f07c; char _p[3];
+    int f080; void* f084; void* f088; void* f08c;
+    int f090, f094, f098;
+    char buf[0x498];
+};
+
+// @ 0x00f2d330
+SmallObj_s2c470* __fastcall FUN_00f2d330(SmallObj_s2c470* p)
+{
+    p->a.Ctor();
+    p->a.mTableId = &g_01667bac_s2c470;
+    p->a.mInstanceId = &g_01667bac_s2c470;
+    p->a.mPtr1c = &g_01667bae_s2c470;
+    p->a.mStr24 = 0;
+    p->a.mStr28 = 0;
+    p->a.mPtr2c = &g_01667bac_s2c470;
+    p->a.mPtr30 = &g_01667bac_s2c470;
+    p->a.mPtr34 = &g_01667bae_s2c470;
+    CS_s2c470* c = &p->b;
+    c->Ctor();
+    c->mTableId = &g_01667bac_s2c470;
+    c->mInstanceId = &g_01667bac_s2c470;
+    c->mPtr1c = &g_01667bae_s2c470;
+    c->mStr24 = 0;
+    c->mStr28 = 0;
+    c->mPtr34 = &g_01667bae_s2c470;
+    c->mPtr2c = &g_01667bac_s2c470;
+    c->mPtr30 = &g_01667bac_s2c470;
+    p->f080 = 0;
+    p->f078 = -1;
+    p->f07c = 1;
+    p->f084 = p->buf;
+    p->f088 = p->buf;
+    p->f08c = p->buf + 0x498;
+    p->f098 = 0;
+    return p;
+}
+
+// @ 0x00f2d3d0
+void Vec34_s2c470::resize(unsigned int n, const E34_s2c470& value)
+{
+    if (n > size()) {
+        DoInsertValues(mEnd, n - size(), value);
+    } else {
+        DoErase(mBegin + n, mEnd);
+    }
+}
+
+struct Big238_s2c470 { int tag; char rest[0x234]; };
+
+// @ 0x00f2d5e0
+Big238_s2c470* FUN_00f2d5e0(Big238_s2c470* p, Big238_s2c470* e, Big238_s2c470* out)
+{
+    if (p != e) {
+        do {
+            if (out) {
+                out->tag = p->tag;
+                unsigned int u = (unsigned int)p->tag;
+                bool bNeg = ((u >> 31) & 1) != 0;
+                if (bNeg) {
+                } else if ((char*)out + 4 != 0) {
+                    ((SubOp_s2c470*)((char*)out + 4))->copyFrom((char*)p + 4);
+                }
+            }
+            p = (Big238_s2c470*)((char*)p + 0x238);
+            out = (Big238_s2c470*)((char*)out + 0x238);
+        } while (p != e);
+    }
+    return out;
+}
+
+// @ 0x00f2cfa0
+char* FUN_00f2cfa0(char* first, char* last, char* out)
+{
+    if (last != first) {
+        do {
+            last -= 0x188;
+            out -= 0x188;
+            *(int*)(out + 0x00) = *(int*)(last + 0x00);
+            *(int*)(out + 0x04) = *(int*)(last + 0x04);
+            *(int*)(out + 0x08) = *(int*)(last + 0x08);
+            *(int*)(out + 0x0c) = *(int*)(last + 0x0c);
+            *(char*)(out + 0x10) = *(char*)(last + 0x10);
+            *(int*)(out + 0x14) = *(int*)(last + 0x14);
+            ((TC1_s2c470)(void*)FUN_00dfcb00_s2c470)(out + 0x18, last + 0x18);
+            *(int*)(out + 0x184) = *(int*)(last + 0x184);
+        } while (last != first);
+    }
+    return out;
+}
+
+// ---- moved from match/slices/s00f2d430/s00f2d430.cpp (0x00f2d430)
+struct KeyVector_s2d430 {
+    int* mpBegin; int* mpEnd; int* mpCapacity; int mAllocator[2];
+    KeyVector_s2d430() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    KeyVector_s2d430(const KeyVector_s2d430& other);              // 0x00473460
+    ~KeyVector_s2d430();
+};
+inline KeyVector_s2d430::~KeyVector_s2d430() { if (mpBegin != 0 && mpBegin[-1] != 0) FUN_00f47380_s29560(mpBegin); }
+struct Record_s2d430 {
+    float mValues0, mValues1, mValues2, mValues3, mValues4, mValues5, mValues6;
+    KeyVector_s2d430 mKeys;
+    int mFlags;
+    Record_s2d430() : mValues0(0), mValues1(0), mValues2(0), mValues3(0), mValues4(0), mValues5(0), mValues6(0), mFlags(0) {}
+    Record_s2d430(const Record_s2d430& o)
+        : mValues0(o.mValues0), mValues1(o.mValues1), mValues2(o.mValues2), mValues3(o.mValues3), mValues4(o.mValues4),
+          mValues5(o.mValues5), mValues6(o.mValues6), mKeys(o.mKeys), mFlags(o.mFlags) {}
+};
+Record_s2d430* __cdecl CopyRecords_s2d430(Record_s2d430* first, Record_s2d430* last, Record_s2d430* result); // 0x00dfc170
+struct RecordVector_s2d430 {
+    Record_s2d430* mpBegin; Record_s2d430* mpEnd; Record_s2d430* mpCapacity;
+    void DoDestroyValues(Record_s2d430* first, Record_s2d430* last);    // 0x00dfb850
+    void DoInsertValue(Record_s2d430* position, const Record_s2d430& value); // 0x00f2cd50
+    void reserve(unsigned int n);                                        // 0x00f2bb10
+    void erase(Record_s2d430* first, Record_s2d430* last)
+    {
+        Record_s2d430* const position = CopyRecords_s2d430(last, mpEnd, first);
+        DoDestroyValues(position, mpEnd);
+        mpEnd -= (last - first);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const Record_s2d430& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) Record_s2d430(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct InputStream_s2d430;
+struct StreamSource_s2d430 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual InputStream_s2d430* GetStream(); };
+struct SerializerStream_s2d430 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void EndRead();                                             // +0x1c
+    virtual StreamSource_s2d430* GetSource();                           // +0x20
+};
+struct ClassSerializer_s2d430 {
+    int mData[0x285];
+    ClassSerializer_s2d430(void* object, const void* fields, int type);  // 0x00692f90
+    void Read(SerializerStream_s2d430* stream);                          // 0x00693e10
+};
+extern "C" const char g_015aee68_s2d430[];                               // 0x015aee68
+bool __cdecl ReadUInt32_s2d430(InputStream_s2d430* stream, unsigned int* values, int count, int endian); // 0x0093a780
+
+// @ 0x00f2d430
+void __cdecl ReadRecords(SerializerStream_s2d430* stream, RecordVector_s2d430* records)
+{
+    records->clear();
+    unsigned int count = 0;
+    InputStream_s2d430* input = stream->GetSource()->GetStream(); ReadUInt32_s2d430(input, &count, 1, 0);
+    records->reserve(count);
+    for (unsigned int i = 0; i < count; i++) {
+        Record_s2d430 record;
+        ClassSerializer_s2d430 serializer(&record, g_015aee68_s2d430, 0x1a80d26);
+        serializer.Read(stream);
+        records->push_back(record);
+    }
+    stream->EndRead();
+}
+
+// ---- moved from match/slices/s00f2ecd0/s00f2ecd0.cpp (0x00f2ecd0)
+struct C_00dfd300_s2ecd0 { void FUN_00dfd300(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00dfe9a0_s2ecd0(...);
+
+// @ 0x00f2ecd0
+extern "C" int __fastcall FUN_00f2ecd0(char* self, int edx_unused)
+{
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1015;
+    int t1023;
+    int t1024;
+    int t1025;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(*(int*)((char*)(t1003)));
+    t1006 = (int)(*(int*)((char*)(t1003) + 4));
+    t1009 = (int)FUN_00dfe9a0_s2ecd0((unsigned int)(t1006), (unsigned int)(t1006), (unsigned int)(t1004));
+    t1010 = (int)(*(int*)((char*)(t1003) + 4));
+    t1011 = (int)(t1003);
+    ((C_00dfd300_s2ecd0*)(t1011))->FUN_00dfd300((unsigned int)(t1009), (unsigned int)(t1010));
+    t1015 = (int)(t1006 - t1004);
+    t1023 = (int)(t1015 / (int)(-568));
+    t1024 = (int)(t1023 * (int)568);
+    *(int*)((char*)(t1003) + 4) += t1024;
+    t1025 = (int)((int)1073741823);
+    *(int*)((char*)(t1003) + 20) = (int)(t1025);
+    *(int*)((char*)(t1003) + 24) = (int)(t1025);
+    return (int)(t1025);
+}
+
+// ---- moved from match/slices/s00f2d680/s00f2d680.cpp (0x00f2d680 .. 0x00f2e5d0)
+struct E44_s2d680 { char pad[0x44]; };
+struct FixedVec5_s2d680 {
+    E44_s2d680* mpBegin; E44_s2d680* mpEnd; E44_s2d680* mpCapacity;
+    int mPad0c; int mPad10; int mZero14;
+    E44_s2d680 mBuf[5];
+    void resize5(int n);                       // 0x00f0b390
+};
+struct CString_s2d680 { char pad[0x14]; void ctor(); };  // 0x006b5060
+extern wchar_t g_01667bac_s2d680[];            // 0x01667bac
+extern wchar_t g_01667bae_s2d680[];            // 0x01667bae
+
+struct E4e0_s2d680 {
+    unsigned char mData[0x4e0];
+    E4e0_s2d680();
+    void Destroy();                            // 0x00dfbba0
+    void CopyCtor(const E4e0_s2d680& src);     // 0x00dfd080
+    void Assign(const E4e0_s2d680& src);       // 0x00dfcce0
+    void Serialize(void* owner);               // 0x00f2d090
+};
+E4e0_s2d680* __cdecl CopyRange4e0_s2d680(E4e0_s2d680* first, E4e0_s2d680* last, E4e0_s2d680* dst); // 0x00f2ce90
+void  __cdecl DestroyRange4e0_s2d680(E4e0_s2d680* first, E4e0_s2d680* last, E4e0_s2d680* dst);      // 0x00f2bc70
+void  __cdecl MoveBackward4e0_s2d680(E4e0_s2d680* first, E4e0_s2d680* last, E4e0_s2d680* dst);      // 0x00f2cf60
+
+// @ 0x00f2d680
+E4e0_s2d680::E4e0_s2d680()
+{
+    unsigned char* b = mData;
+    b[0] = 1;
+    b[1] = 0;
+    b[2] = 0;
+
+    *(void**)(b + 0x04) = b + 0x1c;
+    *(void**)(b + 0x08) = b + 0x1c;
+    *(void**)(b + 0x0c) = b + 0x170;
+    *(int*)(b + 0x18) = 0;
+    ((FixedVec5_s2d680*)(b + 0x04))->resize5(5);
+
+    *(void**)(b + 0x170) = b + 0x188;
+    *(void**)(b + 0x174) = b + 0x188;
+    *(void**)(b + 0x178) = b + 0x2dc;
+    *(int*)(b + 0x184) = 0;
+    ((FixedVec5_s2d680*)(b + 0x170))->resize5(5);
+
+    *(void**)(b + 0x2dc) = b + 0x2f4;
+    *(void**)(b + 0x2e0) = b + 0x2f4;
+    *(void**)(b + 0x2e4) = b + 0x448;
+    *(int*)(b + 0x2f0) = 0;
+
+    ((CString_s2d680*)(b + 0x448))->ctor();
+    *(wchar_t**)(b + 0x45c) = g_01667bac_s2d680;
+    *(wchar_t**)(b + 0x460) = g_01667bac_s2d680;
+    *(wchar_t**)(b + 0x464) = g_01667bae_s2d680;
+    *(int*)(b + 0x46c) = 0;
+    *(int*)(b + 0x470) = 0;
+    *(wchar_t**)(b + 0x474) = g_01667bac_s2d680;
+    *(wchar_t**)(b + 0x478) = g_01667bac_s2d680;
+    *(wchar_t**)(b + 0x47c) = g_01667bae_s2d680;
+
+    *(float*)(b + 0x484) = 50.0f;
+    *(float*)(b + 0x488) = 20.0f;
+    *(float*)(b + 0x48c) = 1.0f;
+    *(float*)(b + 0x490) = 1.0f;
+    *(float*)(b + 0x494) = 1.0f;
+    *(int*)(b + 0x4a4) = -1;
+    *(int*)(b + 0x4a8) = 0;
+    *(int*)(b + 0x4ac) = 0;
+    *(int*)(b + 0x4b0) = 0;
+    *(int*)(b + 0x4b4) = 0;
+    *(int*)(b + 0x4b8) = 0;
+    *(int*)(b + 0x4bc) = -1;
+    *(int*)(b + 0x4c0) = -1;
+    *(int*)(b + 0x4c4) = -1;
+    b[0x4c8] = 0;
+    *(float*)(b + 0x498) = 10.0f;
+    *(float*)(b + 0x49c) = 10.0f;
+    *(float*)(b + 0x4a0) = 10.0f;
+    *(int*)(b + 0x4cc) = 0;
+    *(int*)(b + 0x4d0) = 0;
+    *(int*)(b + 0x4d4) = 0;
+}
+
+struct Vec4e0_s2d680 {
+    E4e0_s2d680* mpBegin; E4e0_s2d680* mpEnd; E4e0_s2d680* mpCapacity;
+    void set_capacity(unsigned int n);
+    void Clear(E4e0_s2d680* begin, E4e0_s2d680* end);            // 0x00f2dd70
+    E4e0_s2d680* Insert(E4e0_s2d680* position, const E4e0_s2d680& value);
+};
+struct IStreamOwner_s2d680 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14();
+    virtual void* GetStream();                                  // +0x18
+    virtual void Finish();                                      // +0x1c
+    virtual void* GetChild();                                   // +0x20
+};
+
+// @ 0x00f2dbe0
+void Vec4e0_s2d680::set_capacity(unsigned int n)
+{
+    if (n > (unsigned int)(mpCapacity - mpBegin)) {
+        E4e0_s2d680* pNewData = n ? (E4e0_s2d680*)FUN_00f473a0(n * 0x4e0, "Simulator", 0, 0,
+                                              "allocator.h", 0xd1) : 0;
+        E4e0_s2d680* pOldEnd = mpEnd;
+        E4e0_s2d680* pOldBegin = mpBegin;
+        CopyRange4e0_s2d680(pOldBegin, pOldEnd, pNewData);
+        DestroyRange4e0_s2d680(pOldBegin, pOldEnd, pNewData);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            FUN_00f47380_s29560(mpBegin);
+        unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewData + nPrevSize;
+        mpCapacity = pNewData + n;
+    }
+}
+
+// @ 0x00f2df80
+E4e0_s2d680* Vec4e0_s2d680::Insert(E4e0_s2d680* position, const E4e0_s2d680& value)
+{
+    if (mpEnd != mpCapacity) {
+        E4e0_s2d680* pValue = (E4e0_s2d680*)&value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        if (mpEnd)
+            mpEnd->CopyCtor(mpEnd[-1]);
+        MoveBackward4e0_s2d680(position, mpEnd - 1, mpEnd);
+        position->Assign(*pValue);
+        ++mpEnd;
+    } else {
+        unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        unsigned int nNewSize = nPrevSize ? nPrevSize * 2 : 1;
+        E4e0_s2d680* pNewData = nNewSize ? (E4e0_s2d680*)FUN_00f473a0(nNewSize * 0x4e0, "Simulator", 0, 0,
+                                                     "allocator.h", 0xd1) : 0;
+        E4e0_s2d680* p = CopyRange4e0_s2d680(mpBegin, position, pNewData);
+        DestroyRange4e0_s2d680(mpBegin, position, pNewData);
+        if (p)
+            p->CopyCtor(value);
+        E4e0_s2d680* pNewEnd = CopyRange4e0_s2d680(position, mpEnd, p + 1);
+        DestroyRange4e0_s2d680(position, mpEnd, p + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            FUN_00f47380_s29560(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+    return position;
+}
+
+struct E238_s2d680 {
+    char pad[0x238];
+    E238_s2d680();
+    void Destroy();                            // 0x00dfe???
+    void CopyCtor(const E238_s2d680& src);     // 0x00dfdfe0
+    void Assign(const E238_s2d680& src);       // 0x00dfe170
+};
+E238_s2d680* __cdecl CopyRange238_s2d680(E238_s2d680* first, E238_s2d680* last, E238_s2d680* dst); // 0x00f2d5e0
+void  __cdecl DestroyRange238_s2d680(E238_s2d680* first, E238_s2d680* last, E238_s2d680* dst);      // 0x00f2bbd0
+void  __cdecl MoveBackward238_s2d680(E238_s2d680* first, E238_s2d680* last, E238_s2d680* dst);      // 0x00f2d640
+struct Vec238_s2d680 {
+    E238_s2d680* mpBegin; E238_s2d680* mpEnd; E238_s2d680* mpCapacity;
+    void set_capacity(unsigned int n);
+    E238_s2d680* Insert(E238_s2d680* position, const E238_s2d680& value);
+};
+
+// @ 0x00f2e230
+void Vec238_s2d680::set_capacity(unsigned int n)
+{
+    if (n > (unsigned int)(mpCapacity - mpBegin)) {
+        E238_s2d680* pNewData = n ? (E238_s2d680*)FUN_00f473a0(n * 0x238, "Simulator", 0, 0,
+                                              "allocator.h", 0xd1) : 0;
+        E238_s2d680* pOldEnd = mpEnd;
+        E238_s2d680* pOldBegin = mpBegin;
+        CopyRange238_s2d680(pOldBegin, pOldEnd, pNewData);
+        DestroyRange238_s2d680(pOldBegin, pOldEnd, pNewData);
+        if (mpBegin)
+            FUN_00f47380_s29560(mpBegin);
+        unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewData + nPrevSize;
+        mpCapacity = pNewData + n;
+    }
+}
+
+extern void* __cdecl ObjectTemplateDB_s2d680();       // 0x0067cb40
+void  __cdecl ReadInt32_s2d680(void* stream, void* out, int n, int flag); // 0x0093a780
+void  __cdecl SerializeElement_s2d680(void* obj, void* v);               // 0x00f2d090
+void  __cdecl DestroyElement4e0_s2d680(void* p);                          // 0x00dfd080
+void  __cdecl DestroyElement238_s2d680(void* p);                          // 0x00dfdfe0
+void  __cdecl CopyElement4e0_s2d680(void* dst, const void* src);          // 0x00dfcce0
+void  __cdecl CopyElement238_s2d680(void* dst, const void* src);          // 0x00dfe170
+void* __cdecl GetStream_s2d680(void* obj);
+
+// @ 0x00f2e370
+void __cdecl SerializeVec4e0(void* reader, Vec4e0_s2d680* vec)
+{
+    vec->Clear(vec->mpBegin, vec->mpEnd);
+    unsigned int count = 0;
+    IStreamOwner_s2d680* pReader = (IStreamOwner_s2d680*)reader;
+    IStreamOwner_s2d680* pChild = (IStreamOwner_s2d680*)pReader->GetChild();
+    void* stream = pChild->GetStream();
+    ReadInt32_s2d680(stream, &count, 1, 0);
+    vec->set_capacity(count);
+    for (unsigned int i = 0; i < count; ++i) {
+        E4e0_s2d680 tmp;
+        tmp.Serialize(reader);
+        if (vec->mpEnd < vec->mpCapacity) {
+            E4e0_s2d680* slot = vec->mpEnd++;
+            if (slot)
+                slot->CopyCtor(tmp);
+        } else {
+            vec->Insert(vec->mpEnd, tmp);
+        }
+        tmp.Destroy();
+    }
+    pReader->Finish();
+}
+
+struct Vec44_f2e440_s2d680 {
+    void* mpBegin; void* mpEnd; void* mpCap; char pad0c[8]; void* mOwner;
+    void __thiscall DestroyRange(void* first, void* last);   // 0x00dfaaf0
+};
+struct Entry188_s2d680 {
+    unsigned m00, m04, m08, m0c; unsigned char m10; char pad11[3]; unsigned m14;
+    Vec44_f2e440_s2d680 mVec; char pad30[0x184 - 0x30]; unsigned m184;
+    Entry188_s2d680& __thiscall ctorr(const Entry188_s2d680& o);  // 0x00dfd020
+    void Init()
+    {
+        m00 = 0;
+        m04 = (unsigned)-1;
+        m08 = (unsigned)-1;
+        m0c = 0;
+        m10 = 1;
+        m14 = 0;
+        char* beg = (char*)this + 0x30;
+        mVec.mpBegin = beg;
+        mVec.mpEnd = beg;
+        mVec.mOwner = 0;
+        mVec.mpCap = (char*)this + 0x184;
+        m184 = (unsigned)-1;
+    }
+    void Destroy()
+    {
+        mVec.DestroyRange(mVec.mpBegin, mVec.mpEnd);
+        if (mVec.mpBegin && ((int*)mVec.mpBegin)[-1])
+            FUN_00f47380_s29560(mVec.mpBegin);
+    }
+};
+struct Vec188_s2d680 {
+    Entry188_s2d680* mpBegin; Entry188_s2d680* mpEnd; Entry188_s2d680* mpCapacity;
+    void __thiscall EraseRange(void* first, void* last);                     // 0x00dfc600
+    void __thiscall set_capacity(unsigned n);                                // 0x00f2dcb0
+    Entry188_s2d680* __thiscall Insert(Entry188_s2d680* position, const Entry188_s2d680& value); // 0x00f2e0e0
+};
+char* __cdecl UninitCopy188_s2d680(char* first, char* last, char* dest);     // 0x00dfd250
+extern char g_015ae5f0_s2d680[];                                            // 0x015ae5f0
+struct cDataSerializationInfo_s2d680 {
+    unsigned int mId; unsigned int mDataSize; bool mbSerialized;
+    void* mpBinderContext; void* mpSerializer;
+};
+struct cVarListSerializer_s2d680 {
+    cDataSerializationInfo_s2d680 mDataSerializationInfos[128];
+    int mSerializableVarCount; int mSerializedVarCount;
+    unsigned int mSignature; void* mpObject; void* mpSerializerList;
+    cVarListSerializer_s2d680(const void*, void*, unsigned int);              // 0x00692f90
+    bool Serialize(void* stream);                                            // 0x00693e10
+};
+
+// @ 0x00f2e440
+void SerializeVec188(void* reader, void* vec_)
+{
+    Vec188_s2d680* vec = (Vec188_s2d680*)vec_;
+    {
+        Entry188_s2d680* first = vec->mpBegin;
+        Entry188_s2d680* last = vec->mpEnd;
+        char* it = UninitCopy188_s2d680((char*)last, (char*)last, (char*)first);
+        vec->EraseRange(it, vec->mpEnd);
+        vec->mpEnd -= (last - first);
+    }
+    unsigned int count = 0;
+    IStreamOwner_s2d680* pReader = (IStreamOwner_s2d680*)reader;
+    IStreamOwner_s2d680* pChild = (IStreamOwner_s2d680*)pReader->GetChild();
+    void* stream = pChild->GetStream();
+    ReadInt32_s2d680(stream, &count, 1, 0);
+    vec->set_capacity(count);
+    for (unsigned int i = 0; i < count; ++i) {
+        Entry188_s2d680 tmp;
+        tmp.Init();
+        cVarListSerializer_s2d680 ser(&tmp, g_015ae5f0_s2d680, 0x01a80d26u);
+        ser.Serialize(reader);
+        if (vec->mpEnd < vec->mpCapacity) {
+            Entry188_s2d680* slot = vec->mpEnd++;
+            if (slot)
+                slot->ctorr(tmp);
+        } else {
+            vec->Insert(vec->mpEnd, tmp);
+        }
+        tmp.Destroy();
+    }
+    pReader->Finish();
+}
+
+// @ 0x00f2e5d0
+E238_s2d680* Vec238_s2d680::Insert(E238_s2d680* position, const E238_s2d680& value)
+{
+    if (mpEnd != mpCapacity) {
+        E238_s2d680* pValue = (E238_s2d680*)&value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        if (mpEnd)
+            mpEnd->CopyCtor(mpEnd[-1]);
+        MoveBackward238_s2d680(position, mpEnd - 1, mpEnd);
+        position->Assign(*pValue);
+        ++mpEnd;
+    } else {
+        unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        unsigned int nNewSize = nPrevSize ? nPrevSize * 2 : 1;
+        E238_s2d680* pNewData = nNewSize ? (E238_s2d680*)FUN_00f473a0(nNewSize * 0x238, "Simulator", 0, 0,
+                                                     "allocator.h", 0xd1) : 0;
+        E238_s2d680* p = CopyRange238_s2d680(mpBegin, position, pNewData);
+        DestroyRange238_s2d680(mpBegin, position, pNewData);
+        if (p)
+            p->CopyCtor(value);
+        E238_s2d680* pNewEnd = CopyRange238_s2d680(position, mpEnd, p + 1);
+        DestroyRange238_s2d680(position, mpEnd, p + 1);
+        if (mpBegin)
+            FUN_00f47380_s29560(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+    return position;
+}
+
+// @ 0x00f2d7e0 -- serialize this 0x4e0 element from a cVarListSerializer / reader
+int SerializeE4e0_s2d680(void* self, void* reader)
+{
+    (void)self; (void)reader;
+    return 0;
+}
+
+// @ 0x00f2dde0
+struct Constraint_s2d680;
+struct ConstraintVec_s2d680 {
+    Constraint_s2d680* mpBegin; Constraint_s2d680* mpEnd; Constraint_s2d680* mpCapacity; void* mpOwner;
+    void DoInsertValue(Constraint_s2d680* pos, const Constraint_s2d680& v); // 0x004e39d0
+    void destroy(Constraint_s2d680* first, Constraint_s2d680* last);        // 0x004e39a0
+};
+struct Constraint_s2d680 {
+    unsigned mParameter; unsigned mType; int mMin; int mMax;
+    ConstraintVec_s2d680 mNested; int mPad20;
+    void ctor(unsigned param, int kind, int value);          // 0x00558960
+    void CopyCtor(const Constraint_s2d680& src);             // 0x00606880
+    void DestroyNested()
+    {
+        mNested.destroy(mNested.mpBegin, mNested.mpEnd);
+        if (mNested.mpBegin && ((int*)mNested.mpBegin)[-1])
+            FUN_00f47380_s29560(mNested.mpBegin);
+    }
+};
+struct ConstraintResult_s2d680 { char mData[0xc]; };
+struct ResultVec_s2d680 {
+    ConstraintResult_s2d680* mpBegin; ConstraintResult_s2d680* mpEnd; ConstraintResult_s2d680* mpCapacity;
+};
+void __cdecl FinalizeResult_s2d680(ConstraintResult_s2d680* elem);   // 0x00f27e00
+struct TemplateDB_s2d680 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual void Query(ConstraintVec_s2d680* constraints, ResultVec_s2d680* out); // +0x38
+};
+static void AppendConstraint_s2d680(ConstraintVec_s2d680& v, Constraint_s2d680& c)
+{
+    if (v.mpEnd < v.mpCapacity) {
+        Constraint_s2d680* slot = v.mpEnd++;
+        if (slot)
+            slot->CopyCtor(c);
+    } else {
+        v.DoInsertValue(v.mpEnd, c);
+    }
+}
+void EvaluateConstraints_s2d680()
+{
+    ConstraintVec_s2d680 constraints = { 0, 0, 0, 0 };
+    ResultVec_s2d680 results = { 0, 0, 0 };
+
+    Constraint_s2d680 c0;
+    c0.ctor(0x2dd90af, 0, 0x366a930d);
+    AppendConstraint_s2d680(constraints, c0);
+    c0.DestroyNested();
+
+    Constraint_s2d680 c1;
+    c1.ctor(0x15e8afc8, 0, 1);
+    AppendConstraint_s2d680(constraints, c1);
+    c1.DestroyNested();
+
+    TemplateDB_s2d680* db = (TemplateDB_s2d680*)ObjectTemplateDB_s2d680();
+    db->Query(&constraints, &results);
+
+    unsigned int n = (unsigned int)(results.mpEnd - results.mpBegin);
+    for (unsigned int i = 0; i < n; ++i)
+        FinalizeResult_s2d680(&results.mpBegin[i]);
+
+    if (results.mpBegin && ((int*)results.mpBegin)[-1])
+        FUN_00f47380_s29560(results.mpBegin);
+
+    constraints.destroy(constraints.mpBegin, constraints.mpEnd);
+    if (constraints.mpBegin && ((int*)constraints.mpBegin)[-1])
+        FUN_00f47380_s29560(constraints.mpBegin);
+}
+
+// ---- moved from match/slices/s00f2e7d0/s00f2e7d0.cpp (0x00f2e7d0 .. 0x00f2f6c0)
+extern "C" void H_dfcc40_s2e7d0();       // 0x00dfcc40
+extern "C" void H_dfce40_s2e7d0();       // 0x00dfce40
+extern "C" void H_dfce90_s2e7d0();       // 0x00dfce90
+extern "C" void H_dfd300_s2e7d0();       // 0x00dfd300
+extern "C" void H_dfe9a0_s2e7d0();       // 0x00dfe9a0
+extern "C" void H_dfb850_s2e7d0();       // 0x00dfb850
+extern "C" void H_dfdff0_s2e7d0();       // 0x00dfdfe0
+extern "C" void H_dff130_s2e7d0();       // 0x00dff130
+extern "C" void H_dff1a0_s2e7d0();       // 0x00dff1a0
+extern "C" void H_dff2b0_s2e7d0();       // 0x00dff2b0
+extern "C" void H_dff2f0_s2e7d0();       // 0x00dff2f0
+extern "C" void H_dfee80_s2e7d0();       // 0x00dfee80
+extern "C" void H_f2aac0_s2e7d0();       // 0x00f2aac0
+extern "C" void H_f2d010_s2e7d0();       // 0x00f2d010
+extern "C" void H_f2d260_s2e7d0();       // 0x00f2d260
+extern "C" void H_f2d330_s2e7d0();       // 0x00f2d330
+extern "C" void H_f2d7e0_s2e7d0();       // 0x00f2d7e0
+extern "C" void H_f2e230_s2e7d0();       // 0x00f2e230
+extern "C" void H_f2e750_s2e7d0();       // 0x00f2e750
+extern "C" void H_f2e330_s2e7d0();       // 0x00f2e330
+extern "C" void H_dfedb0_s2e7d0();       // 0x00dfedb0
+extern "C" void H_f2ee50_s2e7d0();       // 0x00f2ee50
+extern "C" void H_f2efe0_s2e7d0();       // 0x00f2efe0
+extern "C" void H_f2f3a0_s2e7d0();       // 0x00f2f3a0
+extern "C" void H_f2f340_s2e7d0();       // 0x00f2f340
+extern "C" void H_f27430_s2e7d0();       // 0x00f27430
+extern "C" void H_ed29b0_s2e7d0();       // 0x00ed29b0
+extern "C" void H_ed3740_s2e7d0();       // 0x00ed3740
+extern "C" bool H_93a780_s2e7d0();       // 0x0093a780
+extern "C" void H_692f90_s2e7d0();       // 0x00692f90
+extern "C" void H_693e10_s2e7d0();       // 0x00693e10
+extern "C" void H_6a1c40_s2e7d0();       // 0x006a1c40
+extern "C" char g_015af358_s2e7d0[];     // 0x015af358
+void __cdecl MoveA_s2e7d0(void*, void*, void*);
+void __cdecl MoveB_s2e7d0(void*, void*, void*);
+typedef void (__thiscall *TC0_s2e7d0)(void*);
+typedef void (__thiscall *TC1_s2e7d0)(void*, void*);
+typedef void (__thiscall *TC2_s2e7d0)(void*, void*, void*);
+typedef void* (__thiscall *TC2r_s2e7d0)(void*, void*, void*);
+typedef void (__thiscall *TC1i_s2e7d0)(void*, unsigned);
+
+static void FreeBlock_s2e7d0(void* p)
+{
+    if (p && *(int*)((char*)p - 4)) FUN_00f47380_s29560(p);
+}
+struct CString_s2e7d0 { char pad[0x14]; void ctor(); };    // 0x006b5060
+struct PropBase_s2e7d0 { void ctor(); };                    // 0x006a1c40
+extern wchar_t g_emptyW_s2e7d0[];
+extern wchar_t g_emptyW2_s2e7d0[];
+struct VObj_s2e7d0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14();
+    virtual VObj_s2e7d0* V18();                 // +0x18
+    virtual void V1c();                         // +0x1c
+    virtual VObj_s2e7d0* V20();                 // +0x20
+};
+struct E27e8_s2e7d0 { char pad[0x27e8]; };
+struct V27e8_s2e7d0 { E27e8_s2e7d0* mpBegin; E27e8_s2e7d0* mpEnd; E27e8_s2e7d0* mpCapacity; void set_capacity(unsigned n); };
+
+// @ 0x00f2ec10
+void V27e8_s2e7d0::set_capacity(unsigned n)
+{
+    if (n > (unsigned int)(mpCapacity - mpBegin)) {
+        E27e8_s2e7d0* pNewData = n ? (E27e8_s2e7d0*)FUN_00f473a0(n * 0x27e8, "Simulator", 0, 0,
+                                                "allocator.h", 0xd1) : 0;
+        E27e8_s2e7d0* pOldEnd = mpEnd;
+        E27e8_s2e7d0* pOldBegin = mpBegin;
+        MoveA_s2e7d0(pOldBegin, pOldEnd, pNewData);
+        MoveB_s2e7d0(pOldBegin, pOldEnd, pNewData);
+        if (mpBegin)
+            FUN_00f47380_s29560(mpBegin);
+        unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewData + nPrevSize;
+        mpCapacity = pNewData + n;
+    }
+}
+
+struct E534_s2e7d0 { char pad[0x534]; };
+struct V534_s2e7d0 {
+    E534_s2e7d0* mpBegin; E534_s2e7d0* mpEnd; E534_s2e7d0* mpCapacity;
+    void set_capacity(unsigned n);
+    E534_s2e7d0* Insert(E534_s2e7d0* position, const E534_s2e7d0& value);
+};
+
+// @ 0x00f2ef10
+void V534_s2e7d0::set_capacity(unsigned n)
+{
+    if (n > (unsigned int)(mpCapacity - mpBegin)) {
+        E534_s2e7d0* pNewData = n ? (E534_s2e7d0*)FUN_00f473a0(n * 0x534, "Simulator", 0, 0,
+                                              "allocator.h", 0xd1) : 0;
+        E534_s2e7d0* pOldEnd = mpEnd;
+        E534_s2e7d0* pOldBegin = mpBegin;
+        MoveA_s2e7d0(pOldBegin, pOldEnd, pNewData);
+        MoveB_s2e7d0(pOldBegin, pOldEnd, pNewData);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            FUN_00f47380_s29560(mpBegin);
+        unsigned int nPrevSize = (unsigned int)(mpEnd - mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewData + nPrevSize;
+        mpCapacity = pNewData + n;
+    }
+}
+
+// @ 0x00f2f050
+E534_s2e7d0* V534_s2e7d0::Insert(E534_s2e7d0* position, const E534_s2e7d0& value)
+{
+    if (mpEnd != mpCapacity) {
+        E534_s2e7d0* pValue = (E534_s2e7d0*)&value;
+        if (pValue >= position && pValue < mpEnd) ++pValue;
+        if (mpEnd) ((TC1_s2e7d0)(void*)H_dff130_s2e7d0)(mpEnd, (E534_s2e7d0*)mpEnd - 1);
+        ((void(__cdecl*)(void*, void*, void*))(void*)H_f2e330_s2e7d0)(position, (E534_s2e7d0*)mpEnd - 1, mpEnd);
+        E534_s2e7d0* pInserted = (E534_s2e7d0*)((void*(__thiscall*)(void*, void*))(void*)H_dfedb0_s2e7d0)(position, pValue);
+        ++mpEnd;
+        return pInserted;
+    }
+    E534_s2e7d0* pOldBegin = mpBegin;
+    unsigned int nPrevSize = (unsigned int)(mpEnd - pOldBegin);
+    unsigned int nNewSize = nPrevSize ? nPrevSize * 2 : 1;
+    E534_s2e7d0* pNewData = nNewSize ? (E534_s2e7d0*)FUN_00f473a0(nNewSize * 0x534, "Simulator", 0, 0,
+                                                 "allocator.h", 0xd1) : 0;
+    void* p1 = ((void*(__cdecl*)(void*, void*, void*))(void*)H_f2e750_s2e7d0)(pOldBegin, position, pNewData);
+    ((void(__cdecl*)(void*, void*, void*))(void*)H_f2d010_s2e7d0)(pOldBegin, position, pNewData);
+    if (p1) ((TC1_s2e7d0)(void*)H_dff130_s2e7d0)(p1, (void*)&value);
+    E534_s2e7d0* p2 = (E534_s2e7d0*)((void*(__cdecl*)(void*, void*, void*))(void*)H_f2e750_s2e7d0)(position, mpEnd, (char*)p1 + 0x534);
+    ((void(__cdecl*)(void*, void*, void*))(void*)H_f2d010_s2e7d0)(position, mpEnd, (char*)p1 + 0x534);
+    if (pOldBegin && ((int*)pOldBegin)[-1]) FUN_00f47380_s29560(pOldBegin);
+    mpBegin = pNewData;
+    mpEnd = p2;
+    mpCapacity = pNewData + nNewSize;
+}
+
+struct E238_s2e7d0 { int flags; char pad[0x234]; };
+struct V238_s2e7d0 {
+    E238_s2e7d0* mpBegin; E238_s2e7d0* mpEnd; E238_s2e7d0* mpCapacity;
+    int f0c; int f10; int f14; int f18;
+    void Clear();                       // 0x00f2ecd0
+    void PushConst() throw();           // 0x00f2eb30
+    void Insert(void* pos, void* value);// 0x00f2e5d0
+    int  AssignAt(void* value);         // 0x00f2ed20
+};
+
+// @ 0x00F2EB30
+void V238_s2e7d0::PushConst() throw()
+{
+    if (mpEnd < mpCapacity) {
+        E238_s2e7d0* p = mpEnd++;
+        if (p) p->flags = 0x80000000;
+    } else {
+        char tmp[0x238];
+        *(int*)tmp = 0x80000000;
+        Insert(mpEnd, tmp);
+        ((TC0_s2e7d0)(void*)H_dfcc40_s2e7d0)(tmp);
+    }
+}
+
+struct P234Str_s2e7d0 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
+    void erase(char* first, char* last) throw();       // 0x00dfb850
+    __forceinline ~P234Str_s2e7d0() { erase(mpBegin, mpEnd); if (mpBegin && ((int*)mpBegin)[-1]) FUN_00f47380_s29560(mpBegin); }
+};
+struct P234Vec_s2e7d0 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
+    __forceinline ~P234Vec_s2e7d0() { if (mpBegin && ((int*)mpBegin)[-1]) FUN_00f47380_s29560(mpBegin); }
+};
+struct P234_s2e7d0 {
+    char m00[0x28];
+    P234Str_s2e7d0 mName;
+    char m38[0x20c - 0x38];
+    P234Vec_s2e7d0 mVec;
+    char m21c[0x234 - 0x21c];
+    P234_s2e7d0(const P234_s2e7d0& x) throw();          // 0x00dfdfe0
+    __forceinline ~P234_s2e7d0() {}
+};
+struct E238v_s2e7d0 { unsigned flags; P234_s2e7d0 value; };
+
+// @ 0x00F2ED20
+int V238_s2e7d0::AssignAt(void* pv)
+{
+    const P234_s2e7d0& value = *(const P234_s2e7d0*)pv;
+    int n = f18;
+    if (n != 0x3fffffff) {
+        f18 = ((E238v_s2e7d0*)mpBegin)[n].flags & 0x3fffffff;
+        ((E238v_s2e7d0*)mpBegin)[n].flags &= 0x7fffffff;
+        ::new (&((E238v_s2e7d0*)mpBegin)[n].value) P234_s2e7d0(value);
+    } else {
+        P234_s2e7d0 tmp(value);
+        n = (int)((E238v_s2e7d0*)mpEnd - (E238v_s2e7d0*)mpBegin);
+        PushConst();
+        if (n)
+            ((E238v_s2e7d0*)mpBegin)[n - 1].flags &= 0xbfffffff;
+        { E238v_s2e7d0& e = ((E238v_s2e7d0*)mpBegin)[n]; e.flags |= 0x40000000; }
+        { E238v_s2e7d0& e = ((E238v_s2e7d0*)mpBegin)[n]; e.flags &= 0x7fffffff; }
+        ::new (&((E238v_s2e7d0*)mpBegin)[n].value) P234_s2e7d0(tmp);
+    }
+    if ((unsigned)f14 > (unsigned)n)
+        f14 = n;
+    return n;
+}
+
+struct E27e0_s2e7d0 { char pad[0x27e0]; };
+struct V27e0_s2e7d0 { E27e0_s2e7d0* mpBegin; E27e0_s2e7d0* mpEnd; E27e0_s2e7d0* mpCapacity; };
+
+// @ 0x00f2f2e0
+int __fastcall V27e0_Erase(V27e0_s2e7d0* self, int edx, E27e0_s2e7d0* first, E27e0_s2e7d0* last)
+{
+    E27e0_s2e7d0* end = self->mpEnd;
+    E27e0_s2e7d0* newEnd = (E27e0_s2e7d0*)((void*(__cdecl*)(void*, void*, void*))(void*)H_dff2b0_s2e7d0)(last, end, first);
+    E27e0_s2e7d0* e = self->mpEnd;
+    for (E27e0_s2e7d0* p = newEnd; p < e; p = (E27e0_s2e7d0*)((char*)p + 0x27e0))
+        ((TC0_s2e7d0)(void*)H_dfce90_s2e7d0)(p);
+    self->mpEnd = (E27e0_s2e7d0*)((char*)self->mpEnd - (((char*)last - (char*)first) / 0x27e0) * 0x27e0);
+    return (int)first;
+}
+
+// @ 0x00f2f340
+int __fastcall V27e8_Erase(V27e8_s2e7d0* self, int edx, E27e8_s2e7d0* first, E27e8_s2e7d0* last)
+{
+    E27e8_s2e7d0* end = self->mpEnd;
+    E27e8_s2e7d0* newEnd = (E27e8_s2e7d0*)((void*(__cdecl*)(void*, void*, void*))(void*)H_dff2f0_s2e7d0)(last, end, first);
+    E27e8_s2e7d0* e = self->mpEnd;
+    for (E27e8_s2e7d0* p = newEnd; p < e; p = (E27e8_s2e7d0*)((char*)p + 0x27e8))
+        ((TC0_s2e7d0)(void*)H_dfce90_s2e7d0)((char*)p + 8);
+    self->mpEnd = (E27e8_s2e7d0*)((char*)self->mpEnd - (((char*)last - (char*)first) / 0x27e8) * 0x27e8);
+    return (int)first;
+}
+
+// ---------------------------------------------------------------- 0x2cb0 ctor
+struct PropertyList2CB0_s2e7d0 { void ctor(); };
+static void InitStr_s2e7d0(CString_s2e7d0* c, wchar_t* e1, wchar_t* e2)
+{
+    c->ctor();
+    *(wchar_t**)((char*)c + 0x14) = e1;
+    *(wchar_t**)((char*)c + 0x18) = e1;
+    *(wchar_t**)((char*)c + 0x1c) = e2;
+    *(int*)((char*)c + 0x24) = 0;
+    *(int*)((char*)c + 0x28) = 0;
+    *(wchar_t**)((char*)c + 0x2c) = e1;
+    *(wchar_t**)((char*)c + 0x30) = e1;
+    *(wchar_t**)((char*)c + 0x34) = e2;
+}
+
+// @ 0x00F2E7D0
+void PropertyList2CB0_s2e7d0::ctor()
+{
+    unsigned char* b = (unsigned char*)this;
+    wchar_t* e1 = g_emptyW_s2e7d0;
+    wchar_t* e2 = g_emptyW2_s2e7d0;
+    *(unsigned*)b = 0x13ebcdc;
+    _InterlockedExchange((volatile long*)(b + 4), 0);
+    *(int*)(b + 8) = 0;
+    *(int*)(b + 0x0c) = 0;
+    *(int*)(b + 0x10) = 0;
+    *(int*)(b + 0x14) = 0;
+    *(unsigned*)b = 0x148c6c4;
+    ((PropBase_s2e7d0*)(b + 0x18))->ctor();
+    *(float*)(b + 0x50) = -1.0f;
+    *(float*)(b + 0x54) = 0.5f;
+    *(float*)(b + 0x58) = 0.5f;
+    b[0x5c] = 0;
+    *(float*)(b + 0x60) = 0.0f;
+    b[0x64] = 0;
+    *(int*)(b + 0x78) = 0x20790816;
+    InitStr_s2e7d0((CString_s2e7d0*)(b + 0x7c), e1, e2);
+    InitStr_s2e7d0((CString_s2e7d0*)(b + 0xb8), e1, e2);
+    InitStr_s2e7d0((CString_s2e7d0*)(b + 0xf4), e1, e2);
+    *(int*)(b + 0x130) = 0;
+    *(int*)(b + 0x134) = 0;
+    *(int*)(b + 0x138) = 0;
+    *(int*)(b + 0x13c) = 0;
+    b[0x14c] = 0;
+    *(int*)(b + 0x140) = -1;
+    *(int*)(b + 0x144) = -1;
+    *(int*)(b + 0x148) = -1;
+    *(float*)(b + 0x150) = *(float*)0x016c8418;
+    *(float*)(b + 0x154) = *(float*)0x016c841c;
+    *(float*)(b + 0x158) = *(float*)0x016c8420;
+    *(float*)(b + 0x15c) = *(float*)0x015ada9c;
+    *(float*)(b + 0x160) = *(float*)0x015adaa0;
+    *(float*)(b + 0x164) = *(float*)0x015adaa4;
+    *(float*)(b + 0x168) = *(float*)0x015adaa8;
+    b[0x174] = 0;
+    b[0x175] = 0;
+    *(float*)(b + 0x16c) = *(float*)0x01485720;
+    *(float*)(b + 0x170) = *(float*)0x01485720;
+    *(void**)(b + 0x178) = b + 0x190;
+    *(void**)(b + 0x17c) = b + 0x190;
+    *(void**)(b + 0x180) = b + 0x190 + 0xa8;
+    *(int*)(b + 0x18c) = 0;
+    *(int*)(b + 0x238) = 0;
+    *(int*)(b + 0x250) = 0;
+    *(void**)(b + 0x23c) = b + 0x254;
+    *(void**)(b + 0x240) = b + 0x254;
+    *(void**)(b + 0x244) = b + 0x254 + 0x29a0;
+    *(int*)(b + 0x2bf4) = 0;
+    *(int*)(b + 0x2bf8) = 0;
+    *(int*)(b + 0x2bfc) = 0;
+    *(int*)(b + 0x2c0c) = 0x400;
+    *(int*)(b + 0x2c10) = 0;
+    *(int*)(b + 0x2c14) = 0;
+    *(int*)(b + 0x2c18) = 0;
+    *(int*)(b + 0x2c24) = 0x3fffffff;
+    *(int*)(b + 0x2c28) = 0x3fffffff;
+    b[0x2c2c] = 0;
+    b[0x2c2d] = 1;
+    *(float*)(b + 0x2c30) = *(float*)0x016c8418;
+    *(float*)(b + 0x2c34) = *(float*)0x016c841c;
+    *(float*)(b + 0x2c38) = *(float*)0x016c8420;
+    *(float*)(b + 0x2c3c) = *(float*)0x015ada9c;
+    *(float*)(b + 0x2c40) = *(float*)0x015adaa0;
+    *(float*)(b + 0x2c44) = *(float*)0x015adaa4;
+    *(float*)(b + 0x2c48) = *(float*)0x015adaa8;
+    *(float*)(b + 0x2c4c) = 0.0f;
+    *(int*)(b + 0x2c50) = 0;
+    *(int*)(b + 0x2c54) = 0;
+    *(int*)(b + 0x2c58) = 0;
+    *(int*)(b + 0x2c5c) = 0;
+    *(int*)(b + 0x2c6c) = 0;
+    *(int*)(b + 0x2c70) = 0;
+    *(int*)(b + 0x2c74) = 0;
+    *(int*)(b + 0x2c80) = 0;
+    *(int*)(b + 0x2c84) = 0;
+    *(int*)(b + 0x2c88) = 0;
+    *(int*)(b + 0x2c94) = 0;
+    *(int*)(b + 0x2c98) = 0;
+    *(int*)(b + 0x2c9c) = 0;
+    *(int*)(b + 0x2ca0) = -1;
+    *(int*)(b + 0x2ca4) = -1;
+    *(int*)(b + 0x2ca8) = 0x11;
+    ((TC1i_s2e7d0)(void*)H_f2e230_s2e7d0)((void*)(b + 0x2c10), 0x400);
+}
+
+struct PL_s2e7d0 { virtual void v0(); virtual void v1(); virtual void v2(); };
+struct Owner_s2e7d0 {
+    virtual void o0(); virtual void o1(); virtual void o2(); virtual void o3();
+    virtual void o4(); virtual void o5(); virtual void o6(); virtual void o7(); virtual void o8();
+    virtual unsigned char o9(int arg0, PL_s2e7d0* obj, int arg2, int arg3);
+    unsigned char Create(int arg0, PL_s2e7d0** out, int arg2, int arg3);
+};
+
+// @ 0x00F2EB80
+unsigned char Owner_s2e7d0::Create(int arg0, PL_s2e7d0** out, int arg2, int arg3)
+{
+    PL_s2e7d0* obj = (PL_s2e7d0*)FUN_00f473a0(0x2cb0, "Simulator", 0, 0, 0, 0);
+    if (obj) {
+        ((TC0_s2e7d0)(void*)H_6a1c40_s2e7d0)(obj);
+        obj->v0();
+    }
+    if (arg0 != 0) {
+        if (!o9(arg0, obj, arg2, arg3)) {
+            if (obj) obj->v1();
+            return 0;
+        }
+    }
+    *out = obj;
+    return 1;
+}
+
+// @ 0x00F2F1B0
+void FUN_00f2f1b0(VObj_s2e7d0* owner, V238_s2e7d0* vec)
+{
+    vec->Clear();
+    unsigned int count = 0;
+    VObj_s2e7d0* s = owner->V20();
+    void* w = s->V18();
+    ((bool(__cdecl*)(void*, void*, int, int))(void*)H_93a780_s2e7d0)(w, &count, 1, 0);
+    ((TC1i_s2e7d0)(void*)H_f2e230_s2e7d0)(vec, count);
+    for (unsigned int i = 0; i < count; ++i) {
+        char tmp[0x234];
+        ((TC0_s2e7d0)(void*)H_f2aac0_s2e7d0)(tmp);
+        ((TC1_s2e7d0)(void*)H_f2d7e0_s2e7d0)(tmp, owner);
+        vec->AssignAt(tmp);
+        FreeBlock_s2e7d0(*(void**)(tmp + 0x20c));
+        { char* first = *(char**)(tmp + 0x28); char* last = *(char**)(tmp + 0x2c); if (first < last) { char* p = first + 0x1c; unsigned int n = (unsigned int)(last - first - 1) / 0x34 + 1; do { FreeBlock_s2e7d0(*(void**)p); p += 0x34; } while (--n); } }
+        FreeBlock_s2e7d0(*(void**)(tmp + 0x28));
+    }
+    owner->V1c();
+}
+
+// @ 0x00f2f4f0
+void FUN_00f2f4f0(VObj_s2e7d0* owner, V534_s2e7d0* vec)
+{
+    ((TC2_s2e7d0)(void*)H_f2efe0_s2e7d0)(vec, vec->mpBegin, vec->mpEnd);
+    unsigned int count = 0;
+    VObj_s2e7d0* s = owner->V20();
+    VObj_s2e7d0* stream = s->V18();
+    ((bool(__cdecl*)(void*, void*, int, int))(void*)H_93a780_s2e7d0)(stream, &count, 1, 0);
+    vec->set_capacity(count);
+    for (unsigned int i = 0; i < count; ++i) {
+        char item[0x534];
+        char reader[0xa14];
+        ((TC0_s2e7d0)(void*)H_f2d330_s2e7d0)(item);
+        ((void (__thiscall*)(void*, void*, void*, unsigned))(void*)H_692f90_s2e7d0)(reader, item, g_015af358_s2e7d0, 0x1a80d26);
+        ((TC1_s2e7d0)(void*)H_693e10_s2e7d0)(reader, owner);
+        E534_s2e7d0* end = vec->mpEnd;
+        if (end < vec->mpCapacity) {
+            vec->mpEnd = (E534_s2e7d0*)((char*)end + 0x534);
+            if (end) ((TC1_s2e7d0)(void*)H_dff130_s2e7d0)(end, item);
+        } else {
+            vec->Insert(end, *(E534_s2e7d0*)item);
+        }
+        ((TC0_s2e7d0)(void*)H_dfce40_s2e7d0)(item);
+    }
+    owner->V1c();
+}
+
+// @ 0x00F2F5E0
+void FUN_00f2f5e0(VObj_s2e7d0* owner, V27e0_s2e7d0* vec)
+{
+    ((int(__thiscall*)(V27e0_s2e7d0*, E27e0_s2e7d0*, E27e0_s2e7d0*))V27e0_Erase)(vec, vec->mpBegin, vec->mpEnd);
+    unsigned int count = 0;
+    VObj_s2e7d0* s = owner->V20();
+    void* w = s->V18();
+    ((bool(__cdecl*)(void*, void*, int, int))(void*)H_93a780_s2e7d0)(w, &count, 1, 0);
+    ((TC1i_s2e7d0)(void*)H_f2ee50_s2e7d0)(vec, count);
+    for (unsigned int i = 0; i < count; ++i) {
+        char tmp[0x27e0];
+        ((TC0_s2e7d0)(void*)H_f2d260_s2e7d0)(tmp);
+        ((TC1_s2e7d0)(void*)H_f27430_s2e7d0)(tmp, owner);
+        E27e0_s2e7d0* end = vec->mpEnd;
+        if (end < vec->mpCapacity) {
+            vec->mpEnd = (E27e0_s2e7d0*)((char*)end + 0x27e0);
+            if (end) ((TC1_s2e7d0)(void*)H_dff1a0_s2e7d0)(end, tmp);
+        } else {
+            ((TC2_s2e7d0)(void*)H_f2f3a0_s2e7d0)(vec, end, tmp);
+        }
+        ((TC0_s2e7d0)(void*)H_dfce90_s2e7d0)(tmp);
+    }
+    owner->V1c();
+}
+
+// @ 0x00F2F6C0
+void FUN_00f2f6c0(VObj_s2e7d0* owner, V27e8_s2e7d0* vec)
+{
+    ((TC2_s2e7d0)(void*)H_f2f340_s2e7d0)(vec, vec->mpBegin, vec->mpEnd);
+    unsigned int count = 0;
+    VObj_s2e7d0* s = owner->V20();
+    void* w = s->V18();
+    ((bool(__cdecl*)(void*, void*, int, int))(void*)H_93a780_s2e7d0)(w, &count, 1, 0);
+    vec->set_capacity(count);
+    for (unsigned int i = 0; i < count; ++i) {
+        char elem[0x27e0];
+        ((TC0_s2e7d0)(void*)H_f2d260_s2e7d0)(elem);
+        int key;
+        VObj_s2e7d0* s2 = owner->V20();
+        void* w2 = s2->V18();
+        ((bool(__cdecl*)(void*, void*, int, int))(void*)H_93a780_s2e7d0)(w2, &key, 1, 0);
+        owner->V1c();
+        ((TC1_s2e7d0)(void*)H_f27430_s2e7d0)(elem, owner);
+        owner->V1c();
+        struct KeyedElem_s2f6c0 { int key; int pad; char value[0x27e0]; } pair;
+        pair.key = key;
+        ((TC1_s2e7d0)(void*)H_dff1a0_s2e7d0)(pair.value, elem);
+        char* end = (char*)vec->mpEnd;
+        char* lb = (char*)((void*(__cdecl*)(void*, void*, void*, int))(void*)H_ed29b0_s2e7d0)
+                               (vec->mpBegin, end, &pair.key, *(unsigned char*)((char*)vec + 0x14));
+        char* pos;
+        bool inserted;
+        if (lb == end || pair.key < *(int*)lb) {
+            pos = (char*)((TC2r_s2e7d0)(void*)H_ed3740_s2e7d0)(vec, lb, &pair);
+            inserted = true;
+        } else {
+            pos = lb;
+            inserted = false;
+        }
+        ((TC0_s2e7d0)(void*)H_dfce90_s2e7d0)(pair.value);
+        if (!inserted) ((TC1_s2e7d0)(void*)H_dfee80_s2e7d0)(pos + 8, elem);
+        ((TC0_s2e7d0)(void*)H_dfce90_s2e7d0)(elem);
+    }
+    owner->V1c();
+}

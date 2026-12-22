@@ -1966,6 +1966,102 @@ cExportBuffers* cExportBuffers::Init()
     return this;
 }
 
+// ---- 0x004610c0 / 0x004612e0: editor-resource object ctor / dtor ----
+extern void* vt_4610c0_a[];                        // 0x013eb938
+extern void* vt_4610c0_b[];                        // 0x013ef094
+extern void* vt_final_a[];                         // 0x013eece0
+extern void* vt_final_b[];                         // 0x013eecdc
+extern void __fastcall Free_4e1bf0(void*);         // 0x004e1bf0
+extern void __fastcall Free_4748c0(void*);         // 0x004748c0
+extern void __fastcall Free_45daf0(void*);         // 0x0045daf0
+extern void __fastcall Free_4cddd0(void*);         // 0x004cddd0
+extern void __fastcall Free_5156b0(void*);         // 0x005156b0
+extern void __fastcall Free_540520(void*);         // 0x00540520
+extern void __fastcall Free_425990(void*);         // 0x00425990
+
+struct EditorResVec0c : AllocInitVec<int> {
+    __forceinline void Dtor() { char* p; ScratchSlots<3>(); for (p = (char*)b; p < (char*)e; p += 4) {} Free_425990(this); }
+};
+struct EditorResVec20 : AllocInitVec<int> {
+    __forceinline void Dtor() { ScratchSlots<1>(); Free_540520(this); }
+};
+struct EditorResVec34 : AllocInitVec<int> {
+    __forceinline void Dtor() { char* p; ScratchSlots<3>(); for (p = (char*)b; p < (char*)e; p += 0xc) {} Free_5156b0(this); }
+};
+struct EditorResVec48 : AllocInitVec<int> {
+    __forceinline void Dtor() { char* p; ScratchSlots<3>(); for (p = (char*)b; p < (char*)e; p += 0xc) {} Free_5156b0(this); }
+};
+struct EditorResVec5c : AllocInitVec<int> {
+    __forceinline void Dtor() { ScratchSlots<1>(); Free_4cddd0(this); }
+};
+struct EditorResVec70 : PlainInitVec<int> {
+    __forceinline void Dtor() { char* p; ScratchSlots<3>(); for (p = (char*)b; p < (char*)e; p += 8) {} Free_45daf0(this); }
+};
+struct EditorResVec84 : PlainInitVec<int> {
+    __forceinline void Dtor() { ScratchSlots<1>(); Free_4748c0(this); }
+};
+struct EditorResVec98 : PlainInitVec<int> {
+    __forceinline void Dtor() { ScratchSlots<1>(); Free_4e1bf0(this); }
+};
+struct EditorResEr {
+    void* vtbl;
+    EditorResEr() { vtbl = vt_4610c0_a; }
+};
+struct EditorResCnt {
+    volatile long n;
+    EditorResCnt() { _InterlockedExchange(&n, 0); }
+};
+struct EditorResAbBase {
+    void* vtbl;
+    EditorResAbBase() { vtbl = vt_4610c0_b; }
+};
+struct EditorResAb : EditorResAbBase { EditorResCnt cnt; };
+struct C4610c0 {
+    EditorResEr er;                                // +0x00
+    EditorResAb ab;                                // +0x04
+    EditorResVec0c v0c;                            // +0x0c
+    EditorResVec20 v20;                            // +0x20
+    EditorResVec34 v34;                            // +0x34
+    EditorResVec48 v48;                            // +0x48
+    EditorResVec5c v5c;                            // +0x5c
+    EditorResVec70 v70;                            // +0x70
+    EditorResVec84 v84;                            // +0x84
+    EditorResVec98 v98;                            // +0x98
+    C4610c0();                                     // 0x004610c0
+    void __thiscall Dtor();                        // 0x004612e0
+};
+
+// @ 0x004610c0
+C4610c0::C4610c0()
+{
+    char t0, t1, t2, t3, t4;
+    er.vtbl = vt_final_a;
+    ab.vtbl = vt_final_b;
+    ((AllocInitVec<int>*)&v0c)->Init(*(const AllocTag*)&t2);
+    ((AllocInitVec<int>*)&v20)->Init(*(const AllocTag*)&t3);
+    ((AllocInitVec<int>*)&v34)->Init(*(const AllocTag*)&t1);
+    ((AllocInitVec<int>*)&v48)->Init(*(const AllocTag*)&t4);
+    ((AllocInitVec<int>*)&v5c)->Init(*(const AllocTag*)&t0);
+    ((PlainInitVec<int>*)&v70)->Init();
+    ((PlainInitVec<int>*)&v84)->Init();
+    ((PlainInitVec<int>*)&v98)->Init();
+}
+
+// @ 0x004612e0
+void C4610c0::Dtor()
+{
+    v98.Dtor();
+    v84.Dtor();
+    v70.Dtor();
+    v5c.Dtor();
+    v48.Dtor();
+    v34.Dtor();
+    v20.Dtor();
+    v0c.Dtor();
+    ab.vtbl = vt_4610c0_b;
+    er.vtbl = vt_4610c0_a;
+}
+
 // @ 0x00461290
 int cAtomicRefCounted::AddRef()
 {
@@ -3501,7 +3597,7 @@ struct cTexLookupRetail {
     virtual SP::cTextureInstance* GetTexture(int lo, int hi); // +0x1c
 };
 extern "C" cTexLookupRetail* GraphicsSystem_0067dda0(); // 0x0067dda0
-void SaveTga7b2380(const char* name, rw::graphics::Raster* data); // 0x007b2380
+bool SaveTga7b2380(const char* name, rw::graphics::Raster* data); // 0x007b2380
 inline rw::graphics::Raster* GetTexRaster(SP::cTextureInstance* t)
 {
     if (!(t->mFlags & 1)) GetTextureManagerRetail()->StallUntilLoaded(t);

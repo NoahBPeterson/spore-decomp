@@ -8,6 +8,7 @@ extern "C" char g_143cf5c[];
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "encoding.h"
 #include <stddef.h>
 #include <string.h>
 #include "EA/IO/FileStream.h"

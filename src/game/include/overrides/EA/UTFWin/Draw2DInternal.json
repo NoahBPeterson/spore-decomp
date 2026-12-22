@@ -15,6 +15,11 @@
     ],
     "decl_overrides": [
       {
+        "decl": "virtual ~Draw2DInternal()",
+        "replace": "// virtual ~Draw2DInternal(); // inherited from EA::UTFWin::Draw2D (0x00951ba0)",
+        "evidence": "retail 0x009586f0 (WindowMgr::Plot, byte-exact) destroys its local RenderContextImpl by calling ~Renderable2DBuilder (0x00952f80) on +0x7c and ~Draw2D (0x00951ba0) on +0x58, with no destructor call or vtable store for Draw2DInternal itself: the destructor is the implicit one"
+      },
+      {
         "decl": "virtual void slot_18()",
         "replace": "virtual void FillQuadGrad(EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int, EA::Point2DT<float> const &, unsigned int)",
         "evidence": "inherited from EA::UTFWin::Draw2D: retail vtable 0x01440448 slot 18 = 0x00954a00"

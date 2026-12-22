@@ -1,4 +1,5 @@
 # va  diff-bytes  reason
-005ff700 220 only difference is a 7-byte loop-alignment nop (lea esp,[esp]) before the child-search loop; everything after it is shifted
+00601900  0  other: moved from match/slices/s00601900/s00601900.cpp
+005ff700 220 layout: (2026-12-21) with FloatToInt replaced by the reviewed SseRoundToInt the only difference is still the loop padding (lea esp,[esp]). Prover: UNKNOWN (DDEC cannot model fstp, angr timed out at 600 s). Earlier: only difference is a 7-byte loop-alignment nop (lea esp,[esp]) before the child-search loop; everything after it is shifted
 00601e60 113 cSPUISettings::Shutdown: complete; the loop-over-tabs codegen (size() recomputation / register reuse) does not converge.
 00601fd0 1070 complete cGameTab::Init (/O2 /MD /Gy /TP /arch:SSE /fp:fast); 94 vs 94 calls, identical vtable slot sequence; frame 0x24 vs 0x28 and register scheduling differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

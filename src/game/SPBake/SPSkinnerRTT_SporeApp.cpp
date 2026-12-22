@@ -23,7 +23,7 @@ uint32_t g_15dea68 = 0;
 uint32_t* g_dec10 = 0;   // 0x015dec10
 extern uint32_t gSoftStateDirty;      // 0x016f9528
 uint32_t g_transformType = 0;       // 0x016f96a0
-void* g_transform = 0;           // 0x016fa380
+void* g_effectsTransform = 0;    // 0x016fa380
 extern float    gTransformLocalCopy[16];  // 0x016fa4f0
 
 // ---- items of slice s005288f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -288,16 +288,23 @@ bool cRTTBuffer_s0052_88f0::RenderSingleModels()
 }
 }  // namespace nSPSkinner
 
+static const bool kCopyTransform_005291f0 = true;
 // @ 0x005291f0
 extern "C" void EffectsDispatch(Matrix44f* m, uint32_t type) throw(...)
 {
     gSoftStateDirty |= 1;
     g_transformType = type;
-    g_transform = gTransformLocalCopy;
-    for (int i = 0; i < 16; ++i)
-        gTransformLocalCopy[i] = ((const float*)m)[i];
+    if (kCopyTransform_005291f0) {
+        g_effectsTransform = gTransformLocalCopy;
+        __m128* d = (__m128*)g_effectsTransform;
+        d[0] = ((const __m128*)m)[0];
+        d[1] = ((const __m128*)m)[1];
+        d[2] = ((const __m128*)m)[2];
+        d[3] = ((const __m128*)m)[3];
+    } else {
+        g_effectsTransform = m;
+    }
 }
-
 // @ 0x00529280
 void StateBits::Set(unsigned char a, unsigned char b, unsigned char c, unsigned char d)
 {
@@ -411,6 +418,158 @@ void nSPSkinner::cRTTBuffer::EndTriangles()
 {
     StateCacheEnd();
     RwShutdown2();
+}
+
+// declarations needed by the 0x005296b0 DrawQuad body (from the old placeholder TU)
+extern "C" unsigned char g_01485378[];
+extern "C" unsigned char g_01485720[];
+struct C_00529520 { void FUN_00529520(unsigned int); };
+struct Vec2f9640 { float x, y; };
+struct RTTBufferOps9640 : nSPSkinner::cRTTBuffer { void DrawQuad(const Vec2f9640& uv0, const Vec2f9640& uv1, unsigned int color); };
+// @ 0x005296b0
+void RTTBufferOps9640::DrawQuad(const Vec2f9640& a4, const Vec2f9640& a8, unsigned int a12)
+{
+    float v_l44_f;
+    float v_l40_h;
+    float v_l36_c;
+    float v_l32_p;
+    float v_l28_g;
+    float v_l24;
+    float v_l20_q;
+    float v_l16_i;
+    float v_l12_40;
+    float v_l8;
+    float v_l92_k;
+    float v_l88_12;
+    float v_l84;
+    float v_l80_20;
+    float v_l76_107;
+    float v_l72_l;
+    float v_l68_i;
+    float v_l64_z;
+    float v_l60_f;
+    float v_l56_a;
+    float v_l52_w;
+    float v_l48;
+    float v_l112_d;
+    float v_l108_14;
+    float v_l104_a;
+    float v_l100_34;
+    float v_l96;
+    float v_l124_c;
+    float v_l120_21;
+    float v_l116;
+    float v_l128;
+    float v_l164_d;
+    float v_l160_15;
+    float v_l156_55;
+    float v_l152_21;
+    float v_l148;
+    float v_l144_10;
+    float v_l140_11;
+    float v_l136_13;
+    float v_l132;
+    float v_l204_19;
+    float v_l200_30;
+    float v_l196_a;
+    float v_l192_33;
+    float v_l188_29;
+    float v_l184_a;
+    float v_l180_c;
+    float v_l176_13;
+    float v_l172_11;
+    float v_l168;
+    float v_l216_26;
+    float v_l212;
+    float v_l208;
+    float v_l228_10;
+    float v_l224_a;
+    float v_l220;
+    float v_l268_d;
+    float v_l264_16;
+    float v_l260;
+    float v_l256;
+    float v_l252;
+    float v_l248_d;
+    float v_l244_34;
+    float v_l240_63;
+    float v_l236_18;
+    float v_l232;
+    ((C_00529520*)(int)this)->FUN_00529520((unsigned int)2);
+    v_l16_i = (float)*(float*)g_01485378;
+    v_l12_40 = (float)*(float*)g_01485378;
+    v_l8 = (float)*(float*)g_01485378;
+    v_l180_c = *(float*)((char*)&a4 + (il2c_k(0) << 2));
+    v_l176_13 = *(float*)((char*)&a4 + (il2c_k(1) << 2));
+    v_l24 = (float)v_l180_c;
+    v_l20_q = (float)v_l176_13;
+    v_l188_29 = *(float*)((char*)&a4 + (il2c_k(0) << 2));
+    v_l184_a = *(float*)((char*)&a4 + (il2c_k(1) << 2));
+    v_l32_p = (float)v_l188_29;
+    v_l28_g = (float)v_l184_a;
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l32_p), (unsigned int*)((unsigned int)(int)(int)&v_l24), (unsigned int*)((unsigned int)(int)(int)&v_l16_i), (unsigned int)a12);
+    v_l44_f = (float)*(float*)g_01485720;
+    v_l40_h = (float)*(float*)g_01485378;
+    v_l36_c = (float)*(float*)g_01485378;
+    v_l196_a = *(float*)((char*)&a8 + (il2c_k(0) << 2));
+    v_l192_33 = *(float*)((char*)&a4 + (il2c_k(1) << 2));
+    v_l52_w = (float)v_l196_a;
+    v_l48 = (float)v_l192_33;
+    v_l204_19 = *(float*)((char*)&a8 + (il2c_k(0) << 2));
+    v_l200_30 = *(float*)((char*)&a4 + (il2c_k(1) << 2));
+    v_l60_f = (float)v_l204_19;
+    v_l56_a = (float)v_l200_30;
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l60_f), (unsigned int*)((unsigned int)(int)(int)&v_l52_w), (unsigned int*)((unsigned int)(int)(int)&v_l44_f), (unsigned int)a12);
+    v_l72_l = (float)*(float*)g_01485720;
+    v_l68_i = (float)*(float*)g_01485720;
+    v_l64_z = (float)*(float*)g_01485378;
+    v_l212 = *(float*)((char*)&a8 + (il2c_k(0) << 2));
+    v_l208 = *(float*)((char*)&a8 + (il2c_k(1) << 2));
+    v_l80_20 = (float)v_l212;
+    v_l76_107 = (float)v_l208;
+    v_l220 = *(float*)((char*)&a8 + (il2c_k(0) << 2));
+    v_l216_26 = *(float*)((char*)&a8 + (il2c_k(1) << 2));
+    v_l88_12 = (float)v_l220;
+    v_l84 = (float)v_l216_26;
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l88_12), (unsigned int*)((unsigned int)(int)(int)&v_l80_20), (unsigned int*)((unsigned int)(int)(int)&v_l72_l), (unsigned int)a12);
+    v_l100_34 = (float)*(float*)g_01485720;
+    v_l96 = (float)*(float*)g_01485720;
+    v_l92_k = (float)*(float*)g_01485378;
+    v_l228_10 = *(float*)((char*)&a8 + (il2c_k(0) << 2));
+    v_l224_a = *(float*)((char*)&a8 + (il2c_k(1) << 2));
+    v_l108_14 = (float)v_l228_10;
+    v_l104_a = (float)v_l224_a;
+    v_l236_18 = *(float*)((char*)&a8 + (il2c_k(0) << 2));
+    v_l232 = *(float*)((char*)&a8 + (il2c_k(1) << 2));
+    v_l116 = (float)v_l236_18;
+    v_l112_d = (float)v_l232;
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l116), (unsigned int*)((unsigned int)(int)(int)&v_l108_14), (unsigned int*)((unsigned int)(int)(int)&v_l100_34), (unsigned int)a12);
+    v_l128 = (float)*(float*)g_01485378;
+    v_l124_c = (float)*(float*)g_01485720;
+    v_l120_21 = (float)*(float*)g_01485378;
+    v_l244_34 = *(float*)((char*)&a4 + (il2c_k(0) << 2));
+    v_l240_63 = *(float*)((char*)&a8 + (il2c_k(1) << 2));
+    v_l136_13 = (float)v_l244_34;
+    v_l132 = (float)v_l240_63;
+    v_l252 = *(float*)((char*)&a4 + (il2c_k(0) << 2));
+    v_l248_d = *(float*)((char*)&a8 + (il2c_k(1) << 2));
+    v_l144_10 = (float)v_l252;
+    v_l140_11 = (float)v_l248_d;
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l144_10), (unsigned int*)((unsigned int)(int)(int)&v_l136_13), (unsigned int*)((unsigned int)(int)(int)&v_l128), (unsigned int)a12);
+    v_l156_55 = (float)*(float*)g_01485378;
+    v_l152_21 = (float)*(float*)g_01485378;
+    v_l148 = (float)*(float*)g_01485378;
+    v_l260 = *(float*)((char*)&a4 + (il2c_k(0) << 2));
+    v_l256 = *(float*)((char*)&a4 + (il2c_k(1) << 2));
+    v_l164_d = (float)v_l260;
+    v_l160_15 = (float)v_l256;
+    v_l268_d = *(float*)((char*)&a4 + (il2c_k(0) << 2));
+    v_l264_16 = *(float*)((char*)&a4 + (il2c_k(1) << 2));
+    v_l172_11 = (float)v_l268_d;
+    v_l168 = (float)v_l264_16;
+    ((::cQuadWriter*)(int)this)->EmitVertex4((unsigned int*)((unsigned int)(int)(int)&v_l172_11), (unsigned int*)((unsigned int)(int)(int)&v_l164_d), (unsigned int*)((unsigned int)(int)(int)&v_l156_55), (unsigned int)a12);
+    ((nSPSkinner::cRTTBuffer*)(int)this)->EndTriangles();
+    return;
 }
 
 // 0x005296b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s005296b0/s005296b0_lifted.cpp

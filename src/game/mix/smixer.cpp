@@ -40,6 +40,81 @@ extern "C" float gMixOutputAccumulator[];   // per-output accumulate buffer
 float* gMixChannelAccumulator;
 float gMixOutputAccumulator[6];
 extern "C" System* g_system;      // 0x16e61a8
+extern "C" int g_16e8088[];       // 0x16e8088  decoder factory table
+extern "C" int g_16e80d0[];       // 0x16e80d0  decoder factory size table
+extern "C" uint8_t g_16e7c23;     // 0x16e7c23  per-voice flag byte
+struct MixInstanceInit {     // argument block for a decoder factory
+    int p4, p5, p7, p8, p9, p10, voice, flag, p11, out;
+};
+void  FUN_011596d0(void*, void*);                  // 0x11596d0
+void  FUN_01159630(void*, int, int);               // 0x1159630
+typedef int (__cdecl *MixDecodeFn)(void*, void*);
+
+
+// @ 0x01142740
+extern "C" void MIX_playinit(int voice, int fmt, int a3, int a4, int a5, int a6,
+                             int a7, int a8, int a9, int a10, int a11, uint8_t a12)
+{
+    MixVoice* v = (MixVoice*)((char*)g_mixvoices + voice * 0x5c);
+    v->p40 = 0;
+    v->p48 = 0;
+    v->f50 = 0;
+    v->f54 = 0;
+    v->f58 = 0;
+    v->p4c = 0;
+
+    int idx = -1;
+    if (fmt == 8) idx = 0;
+    else if (fmt == 10) idx = 1;
+    else if (fmt == 4) idx = 2;
+    else if (fmt == 0x16) idx = 3;
+    else if (fmt == 0x10) idx = 4;
+    else if (fmt == 0x17) idx = 5;
+
+    int sel = 0;
+    if (a3 == 1) {
+        if (a10 > 0)
+            sel = 1;
+    } else if (a3 == 0) {
+        sel = 2;
+    }
+    sel = sel + idx * 3;
+
+    if (g_16e8088[sel] != 0) {
+        void* inst = g_system->Alloc(g_16e80d0[sel], "Mixer Decoder Instance Data", 0x10, 0);
+        v->p48 = inst;
+        MixInstanceInit init;
+        init.p4 = a4;
+        init.p5 = a5;
+        init.p7 = a7;
+        init.p8 = a8;
+        init.p9 = a9;
+        init.p10 = a10;
+        init.voice = voice;
+        init.flag = g_16e7c23;
+        init.p11 = a11;
+        init.out = 0;
+        *(int*)((char*)v->p48 + 4) = 0;
+        *(uint16_t*)((char*)v->p48 + 0x18) = 0xf0;
+        *(uint8_t*)((char*)v->p48 + 0x1a) = a12;
+        ((MixDecodeFn)g_16e8088[sel])(v->p48, &init);
+        v->f44 = init.out;
+        FUN_011596d0(&v->p40, v->p48);
+    }
+
+    if (a6 != 0) {
+        if (a3 != 0)
+            voice = -1;
+        void* ts = g_system->Alloc(0x1834, "Mixer Time Stretch Instance Data", 0x10, 0);
+        v->p4c = ts;
+        *(int*)((char*)ts + 4) = 0;
+        *(uint16_t*)((char*)v->p4c + 0x18) = 200;
+        *(uint8_t*)((char*)v->p4c + 0x1a) = a12;
+        FUN_01159630(v->p4c, a6, voice);
+        FUN_011596d0(&v->p40, v->p4c);
+    }
+    v->state = 1;
+}
 
 // @ 0x01142900
 extern "C" void FUN_01142900(int voice)

@@ -281,58 +281,51 @@ void*  __cdecl FUN_00807600(void* name, void* out, void* flag);  // 0x00807600 (
 extern "C" void   __cdecl FUN_008076f0(void* p) throw(...);
 // ---- items of slice s00e0a4c0 end
 
-// @ 0x00e09b10
-const wchar_t* __cdecl FUN_00e09b10(cGameObject* obj)
-{
-    if (obj != 0) {
-        void* creature = obj->v3(0xce9f6639);
-        if (creature != 0) {
-            void* profile = ((void*)((SP::cSPCreatureBase*)creature)->GetSpeciesProfile());
-            if (profile != 0) {
-                static WString s_Name;
-                ((SP::cSpeciesProfile*)profile)->GetUiName((*(eastl::basic_string<wchar_t, eastl::allocator>*)(&s_Name)));
-                return s_Name.mBegin;
-            }
-        }
-        void* plain = obj->v3(0xe9cb8ba);
-        if (plain != 0) {
-            return (const wchar_t*)((cNameProvider*)plain)->v29();
-        }
-        void* third = obj->v3(0x137e8e0);
-        if (third != 0) {
-            return *(const wchar_t**)((char*)third + 0xcc8);
-        }
-        void* fourth = obj->v3(0xb033b403);
-        if (fourth != 0) {
-            return *(const wchar_t**)((char*)fourth + 0x7e0);
-        }
+// ---- items of slice s00e043c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct cSPUINewProgressBar_s00e0_43c0 {
+    void Update(float value, int mode);                    // 0x00e29da0
+};
+struct cSPUIGlobalUICiv_s00e0_43c0 {
+    u8                                    mPad00[0xc0];     // +0x00
+    cSPUINewProgressBar_s00e0_43c0*       mpProgressBarC0;  // +0xc0
+
+    void SetProgress(float value, int mode);                // 0x00e04540
+};
+// ---- items of slice s00e043c0 end
+
+// @ 0x00e04450
+// Civ state 0..11 -> one of four small icon ids. Retail folds this through a byte map plus a
+// four-entry jump table; spelled out here as a plain switch so the result is self-contained.
+int __cdecl CivComm_GetStateIconIndex(int state)
+{    switch (state) {
+    case 3:
+    case 9:
+    case 10:
+        return 0x70;
+    case 0:
+    case 6:
+    case 11:
+        return 0x71;
+    case 1:
+    case 4:
+    case 7:
+        return 0x72;
+    case 2:
+    case 5:
+    case 8:
+        return 0x73;
+    default:
+        return 0x1006f;
     }
-    return 0;
 }
 
-// @ 0x00e09ca0
-int32_t cGrid::CellStart(int32_t row, int32_t col)
+// @ 0x00e04540
+// Forwards a progress value and its display mode to the owned progress bar.
+void cSPUIGlobalUICiv_s00e0_43c0::SetProgress(float value, int mode)
 {
-    if (mRowBegin == mRowEnd) {
-        return mData[mStride * row + col];
-    }
-    int32_t sum = 0;
-    int32_t extra = 0;
-    uint32_t twice = 0;
-    if (row >= 2) {
-        uint32_t n = ((uint32_t)(row - 2) >> 1) + 1;
-        sum = mRowBegin[row] * (int32_t)n;
-        twice = n + n;
-    }
-    if (twice < row) {
-        extra = mRowBegin[row];
-    }
-    int32_t index = sum;
-    index += sum;
-    index += extra;
-    index += col;
-    return mData[index];
+    mpProgressBarC0->Update(value, mode);
 }
+
 
 // ---- items of slice s00e09d10 begin (lifted by a tool; nonmatching)
 extern "C" void __cdecl FUN_00f62def(...);
@@ -540,6 +533,46 @@ struct C_00810000 { void FUN_00810000(); };
 struct C_00811fe0 { int FUN_00811fe0(); };
 struct C_008120d0 { int FUN_008120d0(unsigned int, unsigned int, unsigned int); };
 struct C_01077ae0 { int FUN_01077ae0(unsigned int); };
+
+// Declarations the functions below use (from s00e094f0.cpp).
+namespace port_00e09ca0 {
+struct Cell;
+}
+
+namespace port_00e09ca0 {
+struct IntVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+    int operator[](unsigned n) const { return mpBegin[n]; }
+};
+}
+
+namespace port_00e09ca0 {
+struct Grid {
+    char      mPad00[0x18];
+    Cell**    mpCells;                  // +0x18
+    char      mPad1c[0x10];
+    int       mnWidth;                  // +0x2c
+    IntVector mWidths;                  // +0x30
+    Cell* GetCell(int nRow, unsigned nColumn);
+};
+}
+
+namespace port_00e09ca0 {
+// @ 0x00e09ca0
+Cell* Grid::GetCell(int nRow, unsigned nColumn)
+{
+    if (mWidths.empty())
+        return mpCells[mnWidth * nRow + nColumn];
+    unsigned nIndex = 0;
+    for (unsigned i = 0; i < nRow; ++i)
+        nIndex += mWidths[nRow];
+    return mpCells[nColumn + nIndex];
+}
+}
+
 // ---- items of slice s00e09d10 end
 
 // @ 0x00e09d10
@@ -1169,8 +1202,10 @@ bool __fastcall FUN_00e0a4c0(cPaletteGrid* ecx_this, void* edx, IWin* win, const
         if (ecx_this->mWin4 != 0 && ecx_this->mWin8 != 0) {
             win->vD8(ecx_this->mWin4);
             IWin* w4 = (IWin*)ecx_this->mWin4;
-            w4->v6C(win->v38());
-            w4->v70(0.0f, 0.0f);
+            typedef void (__thiscall *SetParent)(IWin*, void*);
+            SetParent* set = &(*(SetParent**)w4)[0x6c / 4];
+            (*set)(w4, (void*)win->v38());
+            ((IWin*)ecx_this->mWin4)->v70(0.0f, 0.0f);
             ecx_this->mKey0C.mInstance = key->mInstance;
             ecx_this->mKey0C.mType = key->mType;
             ecx_this->mKey0C.mGroup = key->mGroup;

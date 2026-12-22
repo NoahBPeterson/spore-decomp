@@ -1,9 +1,27 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/jccolor.cpp  ?SetTableNext@@YAXPAHH@Z  00850380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?finish_pass_huff@@YAXPAH@Z  008503f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  _write_raw_dispatch  00850510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jccolor.cpp  _jpeg_finish_compress2  00850570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  _output_pass_setup  008505f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jccolor.cpp  _compress_output  00850930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jccolor.cpp  _start_pass_coef  00850d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jccolor.cpp  _jinit_c_coef_controller  00850e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jccolor.cpp  _rgb_ycc_start  00850f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?rgb_ycc_convert_s00851010@@YAXPAUjpeg_compress_struct@@PAPAEPAPAPAEIH@Z  00851010  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?cmyk_ycck_convert_s008511d0@@YAXPAUjpeg_compress_struct@@PAPAEPAPAPAEIH@Z  008511d0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?jinit_color_converter@@YAXPAUjpeg_compress_struct@@@Z  00851400  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?jinit_forward_dct@@YAXPAUjpeg_compress_struct@@@Z  00852260  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?htest_one_block@@YAXPAFHPAJ1@Z  00852930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?encode_mcu_gather@@YAHPAUjpeg_compress_struct@@PAPAY0EA@F@Z  008529d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?jpeg_gen_optimal_table@@YAXPAUjpeg_compress_struct@@PAUJHUFF_TBL@@PAJ@Z  00852aa0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?finish_pass_gather@@YAXPAUjpeg_compress_struct@@@Z  00852cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?start_pass_huff@@YAXPAUjpeg_compress_struct@@H@Z  00852df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?jinit_huff_encoder@@YAXPAUjpeg_compress_struct@@@Z  00852f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jccolor.cpp  ?jinit_compress_master@@YAXPAUjpeg_compress_struct@@@Z  00852ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?process_data_simple_main@@YAXPAUjpeg_compress_struct@@PAPAEPAII@Z  008530b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?start_pass_main@@YAXPAUjpeg_compress_struct@@W4J_BUF_MODE@@@Z  00853160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jccolor.cpp  ?jinit_c_main_controller@@YAXPAUjpeg_compress_struct@@H@Z  008531b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  _jinit_marker_writer  00854290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?FUN_00854d10@@YAXPAUcTerrainExport@@@Z  00854d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?FUN_00854d40@@YAXPAUcTerrainExport@@@Z  00854d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

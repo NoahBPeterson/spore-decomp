@@ -546,6 +546,83 @@ class cString_s006b_b1c0 { public:
 }
 // ---- items of slice s006bb1c0 end
 
+// ---- more items of slice s006bb1c0: drag/drop target + file-list message ----
+struct IUnknownStub { void** vtbl; };
+extern "C" {
+    __declspec(dllimport) int  __stdcall OleInitialize(void*);
+    __declspec(dllimport) int  __stdcall CoLockObjectExternal(void*, int, int);
+    __declspec(dllimport) int  __stdcall RegisterDragDrop(void*, void*);
+    __declspec(dllimport) unsigned __stdcall DragQueryFileW(void* hdrop, unsigned iFile, wchar16* buf, unsigned cch);
+}
+void* __cdecl EA_New6(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+void  __cdecl EA_Free2(void* p);                                                    // 0x00f47380
+void  __cdecl VecWStrInsert(void* end, const void* val);                            // 0x00690c90
+extern void*       g_vtbl_140a05c;       // 0x0140a05c cFileDropWin32 vtable
+extern char        g_emptyStr_1667bac[]; // 0x01667bac empty string16 sentinel
+extern void*       g_vtbl_13eb918;       // 0x013eb918 BaseA2 vtable
+
+struct BaseA2 { virtual ~BaseA2() {} };
+struct Str16 {
+    wchar16* mpBegin;
+    wchar16* mpEnd;
+    wchar16* mpCapacity;
+    int mAlloc;
+    void assign(const wchar16* first, const wchar16* last);   // 0x00423650
+    Str16()
+    {
+        mpBegin    = (wchar16*)g_emptyStr_1667bac;
+        mpEnd      = (wchar16*)g_emptyStr_1667bac;
+        mpCapacity = (wchar16*)(g_emptyStr_1667bac + 2);
+    }
+};
+struct Str16Vec {
+    Str16* mpBegin;
+    Str16* mpEnd;
+    Str16* mpCapacity;
+    void Reserve(unsigned count);                          // 0x006953b0
+    void DoDestroyValues(Str16* first, Str16* last);       // 0x0084aad0
+    void push_back()
+    {
+        if (mpEnd < mpCapacity) {
+            Str16* e = mpEnd;
+            mpEnd = e + 1;
+            if (e) {
+                e->mpBegin    = (wchar16*)g_emptyStr_1667bac;
+                e->mpEnd      = (wchar16*)g_emptyStr_1667bac;
+                e->mpCapacity = (wchar16*)(g_emptyStr_1667bac + 2);
+            }
+        } else {
+            Str16 tmp;
+            VecWStrInsert(mpEnd, &tmp);
+        }
+    }
+};
+struct VecBlockPrefix { uint32_t mField0; };  // EA sp_vector block header word
+struct DropSource {
+    void*  mpUnknown0;      // +0x00
+    void*  mHDrop;          // +0x04
+};
+struct FileVec : Str16Vec {
+    FileVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~FileVec();
+};
+FileVec::~FileVec()
+{
+    DoDestroyValues(mpBegin, mpEnd);
+    if (mpBegin && ((VecBlockPrefix*)mpBegin)[-1].mField0 != 0)
+        EA_Free2(mpBegin);
+}
+struct FileListMsg : BaseA2 {
+    FileVec  mFiles;        // +0x04
+    void*    mpField10;     // +0x10
+    void*    mpField14;     // +0x14
+    unsigned mField18;      // +0x18
+    void*    mpField1c;     // +0x1c
+    FileListMsg(DropSource* src);       // 0x006bbc90
+    FileListMsg* Destroy(char flags);   // 0x006bbd80
+    virtual ~FileListMsg() {}
+};
+
 // @ 0x006b1d40
 extern "C" void SetSaveAreaFlag(uint8_t b) throw(...)
 {
@@ -1198,6 +1275,70 @@ bool __cdecl FUN_006bb4b0(unsigned a, unsigned b, const wchar16_s006b_b1c0* path
 
     int r = WideSpawn(buf, args.mpBegin, 0);
     return r == 0;
+}
+
+// @ 0x006bbb60
+void __cdecl FUN_006bbb60(void* hwnd, void** ppOut)
+{
+    OleInitialize(0);
+    char* q = (char*)EA_New6(0x30, "App", 0, 0, 0, 0);
+    char* p;
+    if (q) {
+        *(void**)(q + 0x00)          = &g_vtbl_140a05c;
+        *(void**)(q + 0x04)          = 0;
+        *(void**)(q + 0x08)          = hwnd;
+        *(unsigned char*)(q + 0x0c)  = 0;
+        *(unsigned short*)(q + 0x10) = 0x000f;
+        *(unsigned*)(q + 0x14)       = 0;
+        *(unsigned*)(q + 0x18)       = 1;
+        *(unsigned*)(q + 0x1c)       = 0xffffffff;
+        *(unsigned*)(q + 0x20)       = 1;
+        p = q;
+    } else {
+        p = 0;
+    }
+    ((void(__stdcall*)(void*))((IUnknownStub*)p)->vtbl[1])(p);
+    CoLockObjectExternal(p, 1, 0);
+    RegisterDragDrop(hwnd, p);
+    *ppOut = p;
+}
+
+// @ 0x006bbbf0
+__declspec(noinline) void __fastcall FUN_006bbbf0(Str16Vec* vec)
+{
+    vec->push_back();
+}
+
+// @ 0x006bbc90
+FileListMsg::FileListMsg(DropSource* src)
+{
+    mField18 = 0;
+    mpField1c = src;
+    wchar16 buf[260];
+    unsigned count = DragQueryFileW(src->mHDrop, 0xffffffff, buf, 0x208);
+    mFiles.Reserve(count);
+    for (unsigned i = 0; i < count; ++i) {
+        DragQueryFileW(src->mHDrop, i, buf, 0x208);
+        FUN_006bbbf0(&mFiles);
+        Str16* last = mFiles.mpEnd - 1;
+        const wchar16* p = buf;
+        while (*p)
+            ++p;
+        unsigned len = (unsigned)(p - buf);
+        last->assign(buf, buf + len);
+    }
+}
+
+// @ 0x006bbd80
+FileListMsg* FileListMsg::Destroy(char flags)
+{
+    mFiles.DoDestroyValues(mFiles.mpBegin, mFiles.mpEnd);
+    if (mFiles.mpBegin && ((VecBlockPrefix*)mFiles.mpBegin)[-1].mField0 != 0)
+        EA_Free2(mFiles.mpBegin);
+    *(void**)this = &g_vtbl_13eb918;
+    if (flags & 1)
+        EA_Free2(this);
+    return this;
 }
 
 // globals this file uses, with the values the game starts with

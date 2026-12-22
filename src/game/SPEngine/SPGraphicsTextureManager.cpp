@@ -830,6 +830,26 @@ char TextureManagerImpl::WriteTexture(int tex, int extra, char async)
     return ok;
 }
 
+// @ 0x007a97e0
+RefPtrSlot* RefPtrSlot::Assign(int* value)
+{
+    int* old = mPtr;
+    if (value != old) {
+        if (value)
+            _InterlockedIncrement((volatile long*)((char*)value + 0x10));
+        mPtr = value;
+        if (old) {
+            volatile long* rc = (volatile long*)((char*)old + 0x10);
+            _InterlockedDecrement(rc);
+            if (_InterlockedExchangeAdd(rc, 0) < 1)
+                _InterlockedIncrement(rc);
+            else
+                _InterlockedExchangeAdd(rc, 0);
+        }
+    }
+    return this;
+}
+
 // @ 0x007a9840
 void DequeContainer::RemoveMatching(int* value)
 {
@@ -2060,6 +2080,14 @@ cLoadQueue_s007a_bc90::cLoadQueue_s007a_bc90()
     mField70 = 0;
 }
 
+// @ 0x007ac1e0
+TextureManagerImpl::TextureManagerImpl()
+    : mIsInitialized(false), mInvalidRaster(0), mLoadingRaster(0),
+      mMutex(0, true), mArenaMutex(0, true),
+      mNumCacheFrames(10), mCurrentMipLodSetting(0), mUpdateCursor(0)
+{
+}
+
 struct D3DTexture_007ac2f0 {
     virtual void v0() = 0; virtual void v1() = 0; virtual void v2() = 0; virtual void v3() = 0;
     virtual void v4() = 0; virtual void v5() = 0; virtual void v6() = 0; virtual void v7() = 0;
@@ -2335,10 +2363,40 @@ extern "C" void GetTextureStub(void)
     // PARTIAL: cTextureManager::GetTexture (EH, map find + sync/async load).
 }
 
+struct TextureBase_007acd90 { virtual ~TextureBase_007acd90(); int mnField04; };
+struct Texture_007acd90 { virtual void Slot0(); };
+struct TextureInstance_007acd90 : TextureBase_007acd90, Texture_007acd90 {
+    unsigned char mFlags;            // +0x0c
+    bool IsLoaded() const { return !((mFlags >> 2) & 1); }
+};
+struct LoadQueue_007acd90 { void StallUntilLoaded(TextureInstance_007acd90* const& instance); };   // 0x007ac8d0
+struct Mutex_007acd90 {
+    int Lock(const unsigned int& timeout);   // 0x009221b0
+    int Unlock();                    // 0x00922270
+    char mData[0x30];
+};
+struct AutoMutex_007acd90 {
+    Mutex_007acd90& mMutex;
+    AutoMutex_007acd90(Mutex_007acd90& mutex) : mMutex(mutex) { mMutex.Lock(g_MutexAttribute); }
+    ~AutoMutex_007acd90() { mMutex.Unlock(); }
+};
+struct TextureManager_007acd90 {
+    char mPad00[0x20];
+    Mutex_007acd90 mMutex;                  // +0x20
+    char mPad50[0x84];
+    LoadQueue_007acd90 mLoadQueue;          // +0xd4
+    void Stall(TextureInstance_007acd90* instance) { mLoadQueue.StallUntilLoaded(instance); }
+    bool StallUntilLoaded(const Texture_007acd90* texture);
+};
 // @ 0x007acd90
-extern "C" void StallUntilLoadedStub(void)
+bool TextureManager_007acd90::StallUntilLoaded(const Texture_007acd90* texture)
 {
-    // PARTIAL: cTextureManager::StallUntilLoaded (EH).
+    TextureInstance_007acd90* const instance = (TextureInstance_007acd90*)(const TextureInstance_007acd90*)texture;
+    if (instance->mFlags & 1)
+        return instance->IsLoaded();
+    AutoMutex_007acd90 lock(mMutex);
+    Stall(instance);
+    return instance->IsLoaded();
 }
 
 // @ 0x008332a0
@@ -2379,6 +2437,204 @@ void IntHashTableRehash::Rehash(uint32_t nNewBucketCount)
     DoFreeBuckets(mpBuckets, mnElementCount);
     mnElementCount = nNewBucketCount;
     mpBuckets = pNew;
+}
+
+// ---- UI::Image functions of this object file (moved from UTFSpore_Win32/_at_00830000.cpp) ----
+extern char g_vtblImgTmp;     // 0x13ef094
+extern char g_vtblImgBase;    // 0x13eb938
+extern char g_vtblImg0;       // 0x141aaa0
+extern char g_vtblImg8;       // 0x141aa9c
+extern char g_vtblX0;         // 0x141aabc
+extern char g_vtblX4;         // 0x141aab8
+extern uint32_t g_imgCounter; // 0x164efec
+extern const char* g_pszImageBmp;    // 0x01547df4  "image/bmp"
+extern const char* g_pszImageGif;    // 0x01547df8  "image/gif"
+extern const char* g_pszImageJpeg;   // 0x01547dfc  "image/jpeg"
+extern const char* g_pszImagePng;    // 0x01547e00  "image/png"
+extern const char* g_pszImageTarga;  // 0x01547e04  "image/targa"
+extern char g_allocTag;       // 0x13f6b3c  EASTL allocator name
+extern char g_allocTagImg;    // 0x13ffd40  "UI/Image"
+extern "C" void* FUN_0067dd60(void);
+extern "C" void* __cdecl FUN_00f473a0(uint32_t size, const char* name, int a, int b, int c, int d); // EASTL allocator
+extern "C" void* __cdecl FUN_009579f0(void);  // UI image-view ctor (thiscall); see call site
+extern "C" int memcmp(const void*, const void*, unsigned);
+extern "C" int strcmp(const char*, const char*);
+
+struct UI_Image {
+    void*    volatile vptr0;   // +0x00
+    uint32_t f4;      // +0x04
+    void*    volatile vptr8;   // +0x08
+    uint32_t fc;      // +0x0c
+    void*    mpImage; // +0x10
+    uint32_t f14, f18, f1c, f20, f24, f28;
+
+    UI_Image(void* img);
+    void  Dtor();
+    static int __stdcall GetImage(void* out1, void* out2, void* req);
+};
+
+struct HeaderFileInfo {
+    uint32_t pad[4];
+    uint32_t width;    // +0x10
+    uint32_t height;   // +0x14
+    uint32_t bpp;      // +0x18
+};
+
+struct HeaderReader {                                 // opaque DDS/header stream
+    uint32_t pad[5];
+    HeaderReader();                                    // 0x0087cde0
+    ~HeaderReader();                                   // 0x0087d070
+    bool Open(void* p);                                // 0x0087ce00
+    bool Get(int kind, uint32_t* count);               // 0x0087d0b0
+    HeaderFileInfo* Item(int idx);                     // 0x0087ced0
+    void Free(void* p);                                // 0x0087cef0
+    bool Read(HeaderFileInfo* info, void* dst, uint32_t n);  // 0x0087cf00
+};
+
+struct ImageResObj {                                   // raster resource object
+    void*    mpPixels;   // +0x00
+    uint32_t mFlags;     // +0x04
+    void* GetPixels();                                 // 0x0046f260
+};
+
+struct ImageResPtr {                                   // atomic refcounted pointer to ImageResObj
+    ImageResObj* mpObject;   // +0x00
+    ImageResPtr(ImageResObj* x);                       // 0x005725b0
+    ~ImageResPtr();                                    // 0x00576620
+};
+
+struct TextureInstance {                               // cTextureInstanceWrapper
+    uint32_t f0, f4, f8;
+    uint16_t width;    // +0x0c
+    uint16_t height;   // +0x0e
+    int  Lock(int mode, int z, void** out);            // 0x011ef750
+    void Unlock(void** out);                           // 0x011ef880
+};
+
+struct ImageLockInfo { void* mpData; uint32_t f4, f8; uint32_t cbData; };
+
+// @ 0x008333b0
+UI_Image::UI_Image(void* img)
+{
+    vptr8 = &g_vtblImgTmp;
+    fc = 0;
+    vptr0 = &g_vtblImg0;
+    vptr8 = &g_vtblImg8;
+    mpImage = img;
+    if (img != 0) {
+        volatile long* rc = (volatile long*)((char*)img + 8);
+        _InterlockedIncrement((volatile long*)rc);
+    }
+    f4 = 0;
+}
+
+// @ 0x00833400
+void UI_Image::Dtor()
+{
+    *(void* volatile*)((char*)this + 0x00) = &g_vtblImg0;
+    *(void* volatile*)((char*)this + 0x08) = &g_vtblImg8;
+    void* p = *(void* volatile*)((char*)this + 0x10);
+    if (p != 0) {
+        volatile long* rc = (volatile long*)((char*)p + 8);
+        _InterlockedExchangeAdd(rc, -1);
+        if (_InterlockedExchangeAdd(rc, 0) < 1)
+            _InterlockedExchangeAdd(rc, 1);
+        else
+            _InterlockedExchangeAdd(rc, 0);
+    }
+    *(void* volatile*)((char*)this + 0x08) = &g_vtblImgTmp;
+    *(void* volatile*)((char*)this + 0x00) = &g_vtblImgBase;
+}
+
+// @ 0x00833460
+int __stdcall UI_Image::GetImage(void* out1, void* out2, void* req)
+{
+    const char* name = *(const char**)((char*)req + 0x10);
+    if (memcmp(name, "image/", 6) != 0)
+        return 3;
+
+    int ext;
+    if (strcmp(name, g_pszImageBmp) == 0)
+        ext = 5;
+    else if (strcmp(name, g_pszImageGif) == 0)
+        ext = 7;
+    else if (strcmp(name, g_pszImageJpeg) == 0)
+        ext = 2;
+    else if (strcmp(name, g_pszImagePng) == 0)
+        ext = 4;
+    else if (strcmp(name, g_pszImageTarga) == 0)
+        ext = 6;
+    else
+        return 3;
+
+    int flag = 1;
+    HeaderReader reader;
+    void* res = *(void**)((char*)req + 0x3c);
+    *(void**)out2 = ((void* (__thiscall*)(void*))VT(res)[0x1c / 4])(res);
+
+    if (!reader.Open(res))
+        return 1;
+
+    uint32_t count;
+    if (reader.Get(ext, &count)) {
+        HeaderFileInfo* info = reader.Item(0);
+        if (info) {
+            void* mgr = FUN_0067dd60();
+            ImageResObj* tex = (ImageResObj*)((void* (__thiscall*)(void*, uint32_t, uint32_t,
+                                 int, int, int, int))VT(mgr)[0x40 / 4])
+                (mgr, info->width, info->height, 1, 8, 0x15, 0);
+            ImageResPtr holder(tex);
+            ImageResObj* obj = holder.mpObject;
+            if (obj != 0) {
+                TextureInstance* surface = (TextureInstance*)obj->GetPixels();
+                if (surface != 0) {
+                    ImageLockInfo li;
+                    if (surface->Lock(2, 0, (void**)&li)) {
+                        if (!reader.Read(info, li.mpData, li.cbData))
+                            flag = 0;
+                        ((TextureInstance*)obj->GetPixels())->Unlock((void**)&li);
+                    }
+                }
+            }
+            reader.Free(info);
+            if (!flag) {
+                UI_Image* img = (UI_Image*)FUN_00f473a0(0x14, &g_allocTag, 0, 0, 0, 0);
+                if (img != 0)
+                    img = new (img) UI_Image(obj);
+                void* view = FUN_00f473a0(0x2c, &g_allocTagImg, 0, 0, 0, 0);
+                if (view == 0) {
+                    view = 0;
+                } else {
+                    uint32_t h = ((TextureInstance*)obj->GetPixels())->height;
+                    uint32_t w = ((TextureInstance*)obj->GetPixels())->width;
+                    view = ((void* (__thiscall*)(void*, UI_Image*, uint32_t, uint32_t,
+                             int, int, float, float, int))FUN_009579f0)
+                        (view, img, w, h, 0, 0, 1.0f, 1.0f, 0);
+                }
+                ((void (__thiscall*)(void*))VT(view)[0])(view);
+                *(void**)out1 = view;
+            }
+        }
+    }
+    return flag;
+}
+
+// @ 0x00833790
+struct ImageAux {
+    void*    vptr0;   // +0x00
+    void*    vptr4;   // +0x04
+    uint32_t f8;      // +0x08
+    ImageAux* Init();
+};
+ImageAux* ImageAux::Init()
+{
+    ImageAux* self = this;
+    *(void* volatile*)((char*)self + 0x04) = &g_vtblImgTmp;
+    *(uint32_t*)((char*)self + 0x08) = 0;
+    *(void* volatile*)((char*)self + 0x00) = &g_vtblX0;
+    *(void* volatile*)((char*)self + 0x04) = &g_vtblX4;
+    ++g_imgCounter;
+    return self;
 }
 
 // @ 0x008337d0

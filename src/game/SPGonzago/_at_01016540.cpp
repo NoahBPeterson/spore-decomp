@@ -45,11 +45,3 @@ struct cSPCameraControllerSolarSystem {
     float FUN_01017410(int a);                         // 01017410 ret 4
 };
 
-// @ 0x01017270
-void cSPCameraControllerSolarSystem::FUN_01017270(char b)
-{
-    mFlag_13c = b;
-    if (b == 0)
-        mFlags_198 |= 2;
-}
-

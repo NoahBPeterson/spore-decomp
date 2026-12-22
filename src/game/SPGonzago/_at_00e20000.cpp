@@ -1609,153 +1609,6 @@ void __fastcall PosseSetFrameCallbackB(IWindow* pThis)
     pThis->v0a0((void (__cdecl*)())&FUN_00e21720, 0);
 }
 
-// @ 0x00e21ab0
-int32_t SPUIInvalidIndex()
-{
-    return -1;
-}
-
-// @ 0x00e28a80
-void cPropertyDoc_s00e2_82d0::DtorBody()
-{
-    if (mRef10 != 0) {
-        ((void(__thiscall*)(void*, int))(*(void**)(*(char**)mRef10 + 0)))(mRef10, 1);
-        mRef10 = 0;
-    }
-
-    void* p = mRef8;
-    if (p != 0) {
-        mRef8 = 0;
-        ((void(__thiscall*)(void*))(*(void**)(*(char**)p + 8)))(p);
-    }
-
-    void* q = mRefc;
-    if (q != 0) {
-        mRefc = 0;
-        ((void(__thiscall*)(void*))(*(void**)(*(char**)q + 4)))(q);
-    }
-}
-
-static inline const unsigned int* GetVariantIntPtr_00e28(Variant_s00e2_82d0* v)
-{
-    void* p;
-    unsigned short k = v->mKindField;
-    if (k == 0xa || k == 0x10) {
-        if ((v->mFlagsField & 0x30) != 0)
-            p = *(void**)v;
-        else
-            p = (void*)((k != 0) ? (unsigned int)v : 0);
-    } else {
-        p = (void*)&g_variantDefaultInt_15d1164;
-    }
-    return (const unsigned int*)p;
-}
-
-// @ 0x00e28b20
-void FUN_00e28b20(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3, Variant_s00e2_82d0* p4, float p5)
-{
-    if (p1 == 0)
-        return;
-
-    unsigned int value2 = *GetVariantIntPtr_00e28(p2);
-
-    float f3;
-    {
-        unsigned short k = p3->mKindField;
-        float* p;
-        if (k == 0xd || k == 0x10) {
-            if ((p3->mFlagsField & 0x30) != 0) {
-                p = *(float**)p3;
-            } else {
-                if ((int)p3 & 1)
-                    p = (float*)((k != 0) ? (unsigned int)p3 : 0);
-                else
-                    p = (float*)((k != 0) ? (unsigned int)p3 : 0);
-            }
-        } else {
-            p = &g_variantDefaultFloat_15d1168;
-        }
-        f3 = *p;
-    }
-
-    float f4;
-    {
-        unsigned short k = p4->mKindField;
-        float* p;
-        if (k == 0xd || k == 0x10) {
-            if ((p4->mFlagsField & 0x30) != 0)
-                p = *(float**)p4;
-            else
-                p = (float*)((k != 0) ? (unsigned int)p4 : 0);
-        } else {
-            p = &g_variantDefaultFloat_15d1168;
-        }
-        f4 = *p;
-    }
-
-    ((cUIPropTarget_s00e2_82d0*)p1)->SetStyleFloatInt((f4 - f3) * p5 + f3, value2);
-}
-
-// @ 0x00e28be0
-void FUN_00e28be0(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3)
-{
-    if (p1 == 0)
-        return;
-
-    unsigned int uValue = *GetVariantIntPtr_00e28(p2);
-
-    float f = ((cUIPropTarget_s00e2_82d0*)p1)->GetStyleFloat(uValue);
-    p3->SetFloatValue(&f);
-}
-
-struct ColorRGB_s00e28c40 {
-    float r, g, b;
-    ColorRGB_s00e28c40() {}
-    ColorRGB_s00e28c40(float r_, float g_, float b_) : r(r_), g(g_), b(b_) {}
-    ColorRGB_s00e28c40& operator=(const ColorRGB_s00e28c40& o) { r = o.r; g = o.g; b = o.b; return *this; }
-};
-
-static __forceinline struct ColorRGB_s00e28c40 UnpackRGB_00e28c40(unsigned int uCol)
-{
-    struct ColorRGB_s00e28c40 ret;
-    ret.r = (float)((uCol >> 0x10) & 0xff) / 255.0f;
-    ret.g = (float)((uCol >> 8) & 0xff) / 255.0f;
-    ret.b = (float)(uCol & 0xff) / 255.0f;
-    return ret;
-}
-
-// @ 0x00e28c40
-void FUN_00e28c40(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3, Variant_s00e2_82d0* p4, float p5)
-{
-    if (p1 == 0)
-        return;
-
-    unsigned int value2 = *GetVariantIntPtr_00e28(p2);
-    unsigned int value3 = *GetVariantIntPtr_00e28(p3);
-    const unsigned int* pValue4 = GetVariantIntPtr_00e28(p4);
-    unsigned int uCol = Color_Lerp(value3, *pValue4, p5);
-    ColorRGB_s00e28c40 rgb;
-    rgb = UnpackRGB_00e28c40(uCol);
-    ((cUIPropTarget_s00e2_82d0*)p1)->SetStyleColor(&rgb, value2, 3);
-}
-
-// @ 0x00e28d60
-void FUN_00e28d60(void* p1, Variant_s00e2_82d0* p2, Variant_s00e2_82d0* p3)
-{
-    if (p1 == 0)
-        return;
-
-    unsigned int uValue = *GetVariantIntPtr_00e28(p2);
-
-    Vec3_s00e2_82d0* pv = ((cUIPropTarget_s00e2_82d0*)p1)->GetStyleColorVec(uValue);
-    Vec3_s00e2_82d0 rgb;
-    rgb.x = pv->x;
-    rgb.y = pv->y;
-    rgb.z = pv->z;
-    unsigned int uCol = ColorRGBToU32(&rgb);
-    p3->SetIntValue(&uCol);
-}
-
 // @ 0x00e2e6e0
 extern "C" void __cdecl FUN_00e2e6e0(uint32_t nEmpire, tIWindow* pWindow) throw(...)
 {
@@ -1871,25 +1724,107 @@ AssetCardEntry_e2fda0* AssetCardMap_e2fda0::DoAllocateNode(const AssetCardValue_
     return node;
 }
 
-// 0x00e2fe10: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e2fe10/s00e2fe10.cpp
-void cSPUIAssetDiscoveryManager::Init()
+// ---- items of slice s00e2fe10 begin (stand-ins for the virtual message-target and the unnamed callees)
+struct il2c_vc0_s00e2_fe10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8(int, int);
+};
+struct il2c_vc1_s00e2_fe10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8(int, int);
+};
+struct il2c_vc2_s00e2_fe10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8(int, int);
+};
+
+extern "C" unsigned char g_00f62def[];
+extern "C" unsigned char g_014818a4[];
+struct C_0067dcc0_s00e2_fe10 { int FUN_0067dcc0(); };
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct C_007f83e0_s00e2_fe10 { int FUN_007f83e0(); };
+struct C_00e2f980_s00e2_fe10 { int FUN_00e2f980(); };
+extern "C" int __cdecl FUN_00f473a0(...);
+// ---- items of slice s00e2fe10 end
+
+// @ 0x00e2fe10
+extern "C" int __fastcall FUN_00e2fe10(char* self, int edx_unused)
 {
-    cMessageServer* pServer = (cMessageServer*)SP::MessageServer();
-    pServer->v20((cMessageTarget*)this, 0xf62defu);
-    pServer = (cMessageServer*)SP::MessageServer();
-    pServer->v20((cMessageTarget*)this, 0xd33b6aa2u);
-    pServer = (cMessageServer*)SP::MessageServer();
-    pServer->v20((cMessageTarget*)this, 0x533b6aa4u);
-
-    ReloadTuning();
-
-    if (mpAnimator == nullptr) {
-        void* pMemory = (void*)(intptr_t)operator new[](0x20, "UI/AssetDiscoveryAnimator", 0, 0, 0, 0);
-        if (pMemory != nullptr)
-            mpAnimator = (cSPUIAnimator_s00e2_f6e0*)CreateTimer();
-        else
-            mpAnimator = nullptr;
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1009;
+    int t1014;
+    int t1015;
+    int t1019;
+    int t1024;
+    int t1025;
+    int t1029;
+    int t1034;
+    int t1035;
+    int t1038;
+    int t1041;
+    int t1042;
+    t1002 = (int)((int)(self));
+    if (t1002 != (int)0) {
+        t1004 = (int)(t1002 + (int)28);
+    } else {
+        t1004 = (int)((int)0);
     }
+    t1005 = (int)((C_0067dcc0_s00e2_fe10*)((int)(self)))->FUN_0067dcc0();
+    t1009 = (int)(t1005);
+    ((il2c_vc0_s00e2_fe10*)(t1009))->s8((int)(t1004), (int)((int)g_00f62def));
+    if (t1002 != (int)0) {
+        t1014 = (int)(t1002 + (int)28);
+    } else {
+        t1014 = (int)((int)0);
+    }
+    t1015 = (int)FUN_0067dcc0();
+    t1019 = (int)(t1015);
+    ((il2c_vc1_s00e2_fe10*)(t1019))->s8((int)(t1014), (int)((int)(-751080798)));
+    if (t1002 != (int)0) {
+        t1024 = (int)(t1002 + (int)28);
+    } else {
+        t1024 = (int)((int)0);
+    }
+    t1025 = (int)FUN_0067dcc0();
+    t1029 = (int)(t1025);
+    ((il2c_vc2_s00e2_fe10*)(t1029))->s8((int)(t1024), (int)((int)1396402852));
+    t1034 = (int)(t1002);
+    t1035 = (int)((C_00e2f980_s00e2_fe10*)(t1034))->FUN_00e2f980();
+    if ((int)*(int*)((char*)(t1002) + 92) == (int)0) {
+        t1038 = (int)FUN_00f473a0((unsigned int)((int)32), (unsigned int)((int)g_014818a4), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+        if (t1038 != (int)0) {
+            t1041 = (int)(t1038);
+            t1042 = (int)((C_007f83e0_s00e2_fe10*)(t1041))->FUN_007f83e0();
+            *(int*)((char*)(t1002) + 92) = (int)(t1042);
+            return (int)(t1042);
+        }
+        t1035 = (int)((int)0);
+        *(int*)((char*)(t1002) + 92) = (int)(t1035);
+    }
+    return (int)(t1035);
 }
 
 // @ 0x00e2feb0

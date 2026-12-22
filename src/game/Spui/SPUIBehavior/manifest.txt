@@ -60,6 +60,7 @@
 ../src/game/Spui/SPUIBehavior.cpp  ?Dtor@BehaviorMsg@@QAEXXZ  007fbce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ??0BehaviorVectorMapHolder@@QAE@XZ  007fbd50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?GetClassId@PluginWinProc@@QAEHXZ  007fbe70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?FUN_007fbe80@@YAXPAUObj_007fbe80@@@Z  007fbe80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?FUN_007fbf40@D_007fbf40@@QAEHXZ  007fbf40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?FUN_007fc200@D_007fc200@@QAEXXZ  007fc200  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?f_7fc330@@YAXPAX@Z  007fc330  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -68,6 +69,18 @@
 ../src/game/Spui/SPUIBehavior.cpp  ?CreateBehaviorMessage@@YAXPAPAUBehaviorMsg@@I@Z  007fcc40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?InitBehaviorEventSerProps@@YAXXZ  012f6e50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?HandleProcessQueue@EventDispatchHandler@@QAE_NHPAX@Z  007fcf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?Emplace@Vec8@@QAEPAXPAX0@Z  007fcf40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?FindInsert@VecMap8@@QAE?AUInsertResult@1@PAI@Z  007fd090  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?FUN_007fd200@D_007fd200@@QAEXHH@Z  007fd200  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  _FUN_007fd390  007fd390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?ReadSerItem@@YA_NPAUSerBuffer@@PAUC53@@PAUSerItem14@@@Z  007fd430  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?SetParams@cSPUIBehaviorTimeFunctionRamp@@QAEXMMM@Z  007fd4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?v22@cSPUIBehaviorTimeFunctionRamp@@UAEMM@Z  007fd4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?v24@cSPUIBehaviorTimeFunctionRamp@@UAE_NXZ  007fd540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?SetParams@cSPUIBehaviorTimeFunctionDampedPeriodic@@QAEXMMMMMH@Z  007fd650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?v15@cSPUIBehaviorTimeFunctionDampedPeriodic@@UAE_NXZ  007fd700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?v22@cSPUIBehaviorTimeFunctionDampedPeriodic@@UAEMM@Z  007fd790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?v25@Damped@@QAEMM@Z  007fd840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?GetSerializationInfo@cSPUIBehaviorEventBase@@UAEXAAUSerInfo@UTFWin@EA@@@Z  007fb440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?RemoveAllPredicates@ActionBaseObj@@QAE_NXZ  007f9d00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?Ctor@BehaviorMsg@@QAEPAXXZ  007fc2a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -87,6 +100,7 @@
 ../src/game/Spui/SPUIBehavior.cpp  ?AddPredicate@ActionBaseObj@@QAE_NPAUBehaviorPredicateCalls@@@Z  007f9c10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?Activate@EventActivateSubobject@@QAE_NE@Z  007fb480  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?ValidateDamped@DampedTimeFunction@@QAE_NXZ  007fd890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehavior.cpp  ?SerReadA@@YA_NPAUSerItem@@PAX@Z  007fda80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?DispatchWinMsg@BehaviorWinProcDispatcher@@QAE_NPAVIRefCount@COM@EA@@PAUWinEventMsg@@@Z  007fc600  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?FUN_007f9fe0@D_007f9fe0@@QAE_NXZ  007f9fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehavior.cpp  ?FUN_007fa060@D_007fa060@@QAE_NXZ  007fa060  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

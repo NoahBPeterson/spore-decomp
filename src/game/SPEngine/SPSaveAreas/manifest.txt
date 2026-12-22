@@ -14,3 +14,5 @@
 ../src/game/SPEngine/SPSaveAreas.cpp  ?Nuke@SaveMap5@@QAEXPAURBNode5@@@Z  006b2aa0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  ?Assign@RefPair@@QAEPAU1@PBU1@@Z  006b1ef0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPSaveAreas.cpp  _SP_CreateLocationSave  006b3430  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  _cDirectoriesCheat_Execute  006b3050  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPSaveAreas.cpp  _SP_CreatePackageSave  006b3240  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

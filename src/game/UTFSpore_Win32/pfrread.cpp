@@ -2376,3 +2376,406 @@ extern "C" int16 BuildPFRMetricsEtc(PFRClass* o)
         o->lineGap = 0;
     return 0;
 }
+
+// Declarations used by tsi_NewPFRClass (0x008b5190).
+struct PFRKern_s008b5190;
+extern "C" uint16 ReadInt16(InputStream* in);                                     // 0x008cc190
+extern "C" int    util_FixDiv(int a, int b);                                       // 0x008d16d0
+void  SetupTCB(PFRClass* pfr);                                                     // 0x008b1cd0
+void  FUN_008b15b0(PFRClass* pfr, uint8** cursor, uint32 flags, uint32 n);         // 0x008b15b0
+extern "C" void FUN_008cfac0(void* p, uint32 count);                               // 0x008cfac0
+PFRKern_s008b5190* New_pfrkernClass(tsiMemObject* mem, uint8* data, uint32 size);  // 0x008b14b0
+
+struct KernEntry_s008b5190 { uint16 w0, w1; int rest; };            // 8 bytes
+struct KernTable_s008b5190 {
+    char pad0[4];
+    uint16 count;                 // +0x04
+    char pad6[6];
+    KernEntry_s008b5190* entries; // +0x0c
+    char pad10[4];
+};
+struct KernInner_s008b5190 { char pad[0x10]; KernTable_s008b5190* table; }; // +0x10
+struct PFRKern_s008b5190 { char pad[0xc]; KernInner_s008b5190** inner; };   // +0x0c
+struct PFRSub_s008b5190  { uint16 z0; uint16 w1; uint16 w2; uint16 pad6; int w3; };  // 12 bytes
+struct PFRItem_s008b5190 { uint16 a; uint16 b; int count; PFRSub_s008b5190* subs; }; // 12 bytes
+
+static inline uint32 be16_s008b5190(const uint8* p) { return (uint32)(uint16)(p[0] * 0x100 + p[1]); }
+static inline uint32 be24_s008b5190(const uint8* p) { return ((uint32)p[0] << 16) | ((uint32)p[1] << 8) | p[2]; }
+
+// Transform a 16.16 value through the font matrix; the discarded FixMul calls mirror the original.
+static inline int XformX_s008b5190(PFRClass* c, int v)
+{
+    util_FixMul(v, c->tcb[2]);
+    util_FixMul(1, c->tcb[0]);
+    int a = util_FixMul(v, c->tcb[3]);
+    int b = util_FixMul(1, c->tcb[1]);
+    return (c->tcb[5] + a + b) >> 16;
+}
+static inline int XformY_s008b5190(PFRClass* c, int v)
+{
+    int a = util_FixMul(v, c->tcb[0]);
+    int b = util_FixMul(1, c->tcb[2]);
+    util_FixMul(v, c->tcb[1]);
+    util_FixMul(1, c->tcb[3]);
+    return (c->tcb[4] + a + b) >> 16;
+}
+
+// @ 0x008b5190
+// T2K (Type 2000) PFR font loader: tsi_NewPFRClass. Callees use custom register conventions
+// in the original and the stream reads are inlined macros, so this source is behaviour-complete
+// but not byte-exact.
+PFRClass* tsi_NewPFRClass(tsiMemObject* mem, InputStream* in, int fontIndex)
+{
+    uint8   hdr[10];
+    uint8   hdr2[0x2b];
+    uint8   tmp3[3];
+    uint8*  data = 0;
+    uint32  flags = 0;
+    uint32  extra = 0;
+    int     i;
+
+    PFRClass* pfr = static_cast<PFRClass*>(tsi_AllocMem(mem, sizeof(PFRClass)));
+    pfr->mem = mem;
+    pfr->fontNumber = (int16)fontIndex;
+    pfr->rendering = 0;
+    pfr->pluggedIn = 0;
+    pfr->fontID = 0;
+    pfr->in = in;
+    pfr->totalGpsSize = 0;
+    pfr->advanceWidthMax = 0;
+
+    Seek_InputStream(in, 0);
+    PeekInt16(in, hdr, 10);
+    if (hdr[0] == 'P' && hdr[1] == 'F' && hdr[2] == 'R') {
+        pfr->headerSize = (uint16)(hdr[8] * 0x100 + hdr[9]);
+        pfr->version = (uint16)(hdr[4] * 0x100 + hdr[5]);
+        pfr->pfrType = (uint8)(hdr[3] - '0');
+
+        Seek_InputStream(in, 0);
+        PeekInt16(in, hdr2, 0x2b);
+        pfr->bmapFlags = hdr2[0x2a];
+        int dataSize = (int)(((uint32)hdr2[0x29] << 16) | (uint16)(hdr2[0x16] * 0x100 + hdr2[0x17]));
+        pfr->firstGpsOffset = (int)be24_s008b5190(hdr2 + 0x23);
+        pfr->totalGpsSize = (int)be24_s008b5190(hdr2 + 0x20);
+
+        Seek_InputStream(in, (uint16)(hdr2[0x0c] * 0x100 + hdr2[0x0d]));
+        uint16 cnt = ReadInt16(in);
+        int p0 = (int)Tell_InputStream(in);
+        Seek_InputStream(in, p0 + fontIndex * 5);
+        p0 = (int)Tell_InputStream(in);
+        Seek_InputStream(in, p0 + 2);
+        PeekInt16(in, tmp3, 3);
+        int blockPos = (int)be24_s008b5190(tmp3);
+        pfr->directoryCount = cnt;
+        Seek_InputStream(in, blockPos);
+
+        // Four signed 24-bit values << 8.
+        PeekInt16(in, tmp3, 3);
+        pfr->fontMatrix[0] = ((int)(int8)tmp3[0] * 0x100 + tmp3[1]) * 0x100 + tmp3[2];
+        pfr->fontMatrix[0] <<= 8;
+        PeekInt16(in, tmp3, 3);
+        pfr->fontMatrix[1] = (((int)(int8)tmp3[0] * 0x100 + tmp3[1]) * 0x100 + tmp3[2]) << 8;
+        PeekInt16(in, tmp3, 3);
+        pfr->fontMatrix[2] = (((int)(int8)tmp3[0] * 0x100 + tmp3[1]) * 0x100 + tmp3[2]) << 8;
+        PeekInt16(in, tmp3, 3);
+        pfr->fontMatrix[3] = (((int)(int8)tmp3[0] * 0x100 + tmp3[1]) * 0x100 + tmp3[2]) << 8;
+        if (pfr->fontMatrix[3] < 0)
+            pfr->fontMatrix[3] = -pfr->fontMatrix[3];
+
+        // Normalise by the smaller of the two largest-magnitude pairs.
+        pfr->fontMatrix[4] = 0;
+        pfr->fontMatrix[5] = 0;
+        int m0 = pfr->fontMatrix[0];
+        int a0 = m0 < 0 ? -m0 : m0;
+        int m1 = pfr->fontMatrix[1];
+        int a1 = m1 < 0 ? -m1 : m1;
+        int big0;
+        if (a1 < a0) big0 = m0 < 0 ? -m0 : m0;
+        else         big0 = m1 < 0 ? -m1 : m1;
+        int m2 = pfr->fontMatrix[2];
+        int a2 = m2 < 0 ? -m2 : m2;
+        int m3 = pfr->fontMatrix[3];
+        int a3 = m3 < 0 ? -m3 : m3;
+        int big1;
+        if (a3 < a2) big1 = m2 < 0 ? -m2 : m2;
+        else         big1 = m3 < 0 ? -m3 : m3;
+        int div = big0;
+        if (big1 <= big0) div = big1;
+        pfr->fontMatrix[0] = util_FixDiv(pfr->fontMatrix[0], div);
+        pfr->fontMatrix[1] = util_FixDiv(pfr->fontMatrix[1], div);
+        pfr->fontMatrix[2] = util_FixDiv(pfr->fontMatrix[2], div);
+        pfr->fontMatrix[3] = util_FixDiv(pfr->fontMatrix[3], div);
+
+        Seek_InputStream(in, blockPos + 0xc);
+        flags = ReadByte_008b1160(in);
+
+        uint32 v;
+        if (flags & 4) {
+            if (!(flags & 8)) v = ReadByte_008b1160(in);
+            else              v = ReadInt16(in);
+            pfr->strokeThickness = (uint16)v;
+            v = 0;
+        } else {
+            if (!(flags & 0x10)) v = 0;
+            else if (!(flags & 0x20)) v = ReadByte_008b1160(in);
+            else                      v = ReadInt16(in);
+        }
+        pfr->boldThickness = (uint16)v;
+        pfr->pluggedIn = 0;
+        pfr->rendering = 0;
+        if (flags & 0x40)
+            SkipExtraStreamItems(in);
+
+        uint32 size = ReadInt16(in) & 0xffff;
+        uint32 dataLen = size;
+        PeekInt16(in, tmp3, 3);
+        int dataPos = (int)be24_s008b5190(tmp3);
+        if (dataSize > 0xffff) {
+            size += (uint32)ReadByte_008b1160(in) * 0x10000;
+            dataLen = size;
+        }
+        data = static_cast<uint8*>(tsi_AllocMem(mem, size));
+        if (data == 0)
+            return 0;
+        Seek_InputStream(in, dataPos);
+        PeekInt16(in, data, dataLen);
+
+        pfr->physFontNumber = (uint16)be16_s008b5190(data);
+        pfr->outlineRes = (uint16)be16_s008b5190(data + 2);
+        pfr->metricsRes = (uint16)be16_s008b5190(data + 4);
+        pfr->shortScaleFactors = (pfr->pfrType < 2 || pfr->outlineRes > 0xff) ? 0 : 1;
+        int r = util_FixDiv((uint32)pfr->metricsRes << 16, (uint32)pfr->outlineRes << 16);
+        pfr->xyScale = r;
+        pfr->outputMatrix[0] = r;
+        pfr->outputMatrix[1] = 0;
+        pfr->outputMatrix[2] = 0;
+        pfr->outputMatrix[3] = r;
+        pfr->outputMatrix[4] = 0;
+        pfr->outputMatrix[5] = 0;
+        SetupTCB(pfr);
+        pfr->upem = pfr->metricsRes;
+        pfr->xmin = (uint16)be16_s008b5190(data + 6);
+        pfr->ymin = (uint16)be16_s008b5190(data + 8);
+        pfr->xmax = (uint16)be16_s008b5190(data + 10);
+        pfr->ymax = (uint16)be16_s008b5190(data + 12);
+
+        uint8 flags2 = data[14];
+        uint8* cur = data + 15;
+        flags = flags2;
+        pfr->verticalEscapement = flags2 & 1;
+        if (!(flags2 & 4)) {
+            extra = be16_s008b5190(cur);
+            cur += 2;
+        }
+        pfr->kern = 0;
+        pfr->nBmapStrikes = 0;
+
+        if ((int8)flags2 < 0) {
+            int nItems = *cur++;
+            int itemsDone = 0;
+            if (nItems != 0) {
+                for (int it = 0; it < nItems; it++) {
+                    uint32 itemSize = cur[0];
+                    uint8 type = cur[1];
+                    uint8* body = cur + 2;
+                    if (type == 2) {
+                        uint8* e = body;
+                        uint8 c;
+                        do { c = *e++; } while (c != 0);
+                        uint8* name = static_cast<uint8*>(tsi_AllocMem(mem, (uint32)(e + 1 - (cur + 3))));
+                        pfr->fontID = name;
+                        cur = body;
+                        if (name != 0) {
+                            do {
+                                c = *cur;
+                                *name = c;
+                                name++;
+                                cur++;
+                            } while (c != 0);
+                        }
+                    } else if (type == 3) {
+                        uint8 b = *body;
+                        uint8* q = cur + 3;
+                        int nx = b >> 4;
+                        pfr->nStemSnapV = nx;
+                        pfr->nStemSnapH = b & 0xf;
+                        int ox, oy;
+                        if (nx != 0) {
+                            int k = 0, idx = 0;
+                            do {
+                                pfr->StemSnapV[idx] = (int)be16_s008b5190(q);
+                                q += 2;
+                                TransformPoint(pfr, pfr->StemSnapV[idx] << 16, 1, &ox, &oy);
+                                pfr->StemSnapV[idx] = ox >> 16;
+                                k++;
+                                idx = (int16)k;
+                            } while (idx < pfr->nStemSnapV);
+                        }
+                        if (pfr->nStemSnapH > 0) {
+                            int k = 0, idx = 0;
+                            do {
+                                pfr->StemSnapH[idx] = (int)be16_s008b5190(q);
+                                q += 2;
+                                TransformPoint(pfr, 1, pfr->StemSnapH[idx] << 16, &ox, &oy);
+                                pfr->StemSnapH[idx] = oy >> 16;
+                                k++;
+                                idx = (int16)k;
+                            } while (idx < pfr->nStemSnapH);
+                        }
+                    } else if (type == 4) {
+                        if (pfr->kern == 0)
+                            pfr->kern = New_pfrkernClass(mem, body, itemSize);
+                    } else if (type == 1) {
+                        uint8 kflags = cur[5];
+                        int base = dataPos + (int)size;
+                        int nk = (int16)(uint16)cur[6];
+                        cur += 7;
+                        pfr->bmapStrikes = reinterpret_cast<bmapStrike_tag*>(tsi_AllocMem(mem, nk * 12));
+                        if (pfr->bmapStrikes != 0 && nk > 0) {
+                            uint8 f2 = kflags & 2, f4 = kflags & 4, f8 = kflags & 8, f10 = kflags & 0x10;
+                            int rec = itemsDone * 12;
+                            uint8 f1 = kflags & 1;
+                            for (int k = 0; k < nk; k++) {
+                                uint16 va;
+                                uint8* t;
+                                if (f1 == 0) { va = *cur; t = cur + 1; }
+                                else         { t = cur + 2; va = (uint16)be16_s008b5190(cur); }
+                                uint32 vb;
+                                if (f2 == 0) { vb = *t; cur = t + 1; }
+                                else         { cur = t + 2; vb = be16_s008b5190(t); }
+                                uint8 sflags = *cur;
+                                uint32 vlen;
+                                if (f4 == 0) { t = cur + 3; vlen = be16_s008b5190(cur + 1); }
+                                else         { t = cur + 4; vlen = be24_s008b5190(cur + 1); }
+                                uint32 voff;
+                                uint8* t2;
+                                if (f8 == 0) { t2 = t + 2; voff = be16_s008b5190(t); }
+                                else         { t2 = t + 3; voff = be24_s008b5190(t); }
+                                int vcount;
+                                if (f10 == 0) { vcount = *t2; cur = t2 + 1; }
+                                else          { cur = t2 + 2; vcount = (int)be16_s008b5190(t2); }
+
+                                PFRItem_s008b5190* item = (PFRItem_s008b5190*)((char*)pfr->bmapStrikes + rec);
+                                item->a = va;
+                                item->b = (uint16)vb;
+                                item->count = vcount;
+                                item->subs = static_cast<PFRSub_s008b5190*>(tsi_AllocMem(mem, vcount * 12));
+                                uint8* sbuf = static_cast<uint8*>(tsi_AllocMem(mem, vlen));
+                                if (sbuf == 0)
+                                    return 0;
+                                Seek_InputStream(in, voff + base);
+                                PeekInt16(in, sbuf, vlen);
+                                if (vcount > 0) {
+                                    uint8 g2 = sflags & 2, g4 = sflags & 4;
+                                    uint8 g1 = sflags & 1;
+                                    int off = 0;
+                                    int n = vcount;
+                                    uint8* s = sbuf;
+                                    do {
+                                        uint16 sa;
+                                        uint8* s1;
+                                        if (g1 == 0) { sa = *s; s1 = s + 1; }
+                                        else         { s1 = s + 2; sa = (uint16)be16_s008b5190(s); }
+                                        uint16 sb;
+                                        uint8* s2;
+                                        if (g2 == 0) { sb = *s1; s2 = s1 + 1; }
+                                        else         { s2 = s1 + 2; sb = (uint16)be16_s008b5190(s1); }
+                                        uint32 sc;
+                                        if (g4 == 0) { sc = be16_s008b5190(s2); s = s2 + 2; }
+                                        else         { sc = be24_s008b5190(s2); s = s2 + 3; }
+                                        PFRSub_s008b5190* sub = (PFRSub_s008b5190*)((char*)item->subs + off);
+                                        sub->z0 = 0;
+                                        sub->w1 = sa;
+                                        sub->w2 = sb;
+                                        sub->w3 = (int)sc;
+                                        off += 12;
+                                        n--;
+                                    } while (n != 0);
+                                }
+                                tsi_DeAllocMem(mem, sbuf);
+                                itemsDone++;
+                                rec += 12;
+                            }
+                        }
+                        pfr->nBmapStrikes = (uint16)itemsDone;
+                    }
+                    cur = body + (int16)itemSize;
+                }
+            }
+        }
+
+        // Glyph data block.
+        uint8* blk = cur + 3;
+        uint32 blkLen = be24_s008b5190(cur);
+        pfr->nAuxBytes = reinterpret_cast<void*>(static_cast<uintptr_t>(blkLen));
+        if (blkLen == 0) {
+            pfr->pAuxData = 0;
+        } else {
+            pfr->pAuxData = reinterpret_cast<HRec*>(tsi_AllocMem(mem, blkLen));
+            memcpy(pfr->pAuxData, blk, blkLen);
+        }
+        int nc = (int16)(uint16)blk[blkLen];
+        blk += blkLen + 1;
+        pfr->numBlueValues = nc;
+        if (nc != 0) {
+            int* dst = pfr->BlueValues;
+            int left = nc;
+            do {
+                int v16 = (int)be16_s008b5190(blk);
+                blk += 2;
+                *dst = v16;
+                *dst = XformX_s008b5190(pfr, v16 << 16);
+                dst++;
+                left--;
+            } while (left != 0);
+        }
+        pfr->BlueFuzz = blk[0];
+        pfr->BlueFuzz = XformX_s008b5190(pfr, (int)blk[0] << 16);
+        pfr->BlueScale = blk[1];
+        {
+            int xv = XformX_s008b5190(pfr, (int)blk[1] << 16);
+            pfr->BlueShift = (int)(((uint32)pfr->outlineRes * 0x1cb + 0x8000)) >> 16;
+            pfr->BlueScale = xv;
+        }
+        pfr->StdVW = (uint16)be16_s008b5190(blk + 2);
+        pfr->StdVW = XformY_s008b5190(pfr, pfr->StdVW << 16);
+        pfr->StdHW = (uint16)be16_s008b5190(blk + 4);
+        {
+            int xv = XformX_s008b5190(pfr, pfr->StdHW << 16);
+            uint8* rest = blk + 8;
+            pfr->StdHW = xv;
+            pfr->NumCharStrings = (uint16)be16_s008b5190(blk + 6);
+            uint8* c2 = rest;
+            FUN_008b15b0(pfr, &c2, flags, extra);
+        }
+
+        for (int k = 0; k < (int)pfr->nBmapStrikes; k++) {
+            PFRItem_s008b5190* item = &((PFRItem_s008b5190*)pfr->bmapStrikes)[k];
+            for (int j = 0; j < item->count; j++) {
+                int out = 0;
+                uint8 r2 = FUN_008b1c70(pfr, item->subs[j].w1, &out);
+                pfr->glyphExists = r2;
+                item->subs[j].z0 = (uint16)out;
+            }
+        }
+        if (pfr->kern != 0) {
+            PFRKern_s008b5190* kern = static_cast<PFRKern_s008b5190*>(pfr->kern);
+            KernTable_s008b5190* t = (*kern->inner)->table;
+            for (i = 0; i < t->count; i++) {
+                KernEntry_s008b5190* e = &t->entries[i];
+                uint16 w0 = e->w0;
+                int outHi = 0;
+                pfr->glyphExists = FUN_008b1c70(pfr, e->w1, &outHi);
+                int outLo = 0;
+                pfr->glyphExists = FUN_008b1c70(pfr, w0, &outLo);
+                *(uint32*)e = ((uint32)(uint16)outHi << 16) | (uint16)outLo;
+            }
+            FUN_008cfac0(t->entries, t->count);
+        }
+        BuildPFRMetricsEtc(pfr);
+        tsi_DeAllocMem(mem, pfr->pAuxData);
+        tsi_DeAllocMem(mem, data);
+    }
+    pfr->rendering = 1;
+    return pfr;
+}

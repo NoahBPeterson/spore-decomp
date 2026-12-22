@@ -45,6 +45,7 @@ struct WString : public eastl::basic_string<wchar_t> {
     WString(const WString& o);        // @ 0084a7e0
     WString(wchar_t c);               // @ 0084aa60
     void AllocateSelf(unsigned n);    // 0x00429760
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd);
 };
 inline void FreeWString(WString& s) {
     int n = (int)((char*)s.mpCapacity - (char*)s.mpBegin);
@@ -452,6 +453,42 @@ IMECompositionStringDataEx::IMECompositionStringDataEx()
     }
 }
 
+inline wchar_t* CharStringUninitializedCopy(const wchar_t* pSource, const wchar_t* pSourceEnd, wchar_t* pDestination) {
+    DoInsertValue(pDestination, pSource, (unsigned)(pSourceEnd - pSource) * 2);
+    return pDestination + (pSourceEnd - pSource);
+}
+
+inline void WString::RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd) {
+    const unsigned n = (unsigned)(pEnd - pBegin);
+    AllocateSelf(n + 1);
+    mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+    *mpEnd = 0;
+}
+
+// @ 0x0084a780
+WString::WString(unsigned n, wchar_t c, const void*) {
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    AllocateSelf(n + 1);
+    wchar_t* d = mpBegin;
+    wchar_t* e = mpBegin + n;
+    if (d < e) {
+        for (; d < e; ++d)
+            *d = c;
+    }
+    mpEnd = e;
+    *e = 0;
+}
+
+// @ 0x0084a7e0
+WString::WString(const WString& o) {
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    RangeInitialize(o.mpBegin, o.mpEnd);
+}
+
 // eastl::basic_string<wchar_t> as uninitialized_copy copy-constructs it
 struct WStrAlloc_0084a830 { int a; WStrAlloc_0084a830(const WStrAlloc_0084a830&) {} };
 struct WStrV_0084a830 {
@@ -720,22 +757,155 @@ void IMECompositionStringDataEx_s0084_af40::RebuildCandidates()
     mpStringDataArray = mPtrs.mpBegin;
 }
 
-// @ 0x0084afc0
-void* IMECompositionStringDataEx_s0084_af40::InsertCandidates(WString_s0084_af40* pWhere, unsigned nCount, const WString_s0084_af40* pValue)
+// Declarations the functions below use (from s0084af40.cpp).
+namespace port_0084afc0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+}
+
+namespace port_0084afc0 {
+void __cdecl Deallocate(void* p);
+}
+
+namespace port_0084afc0 {
+extern const char kAllocatorName[];
+}
+
+namespace port_0084afc0 {
+extern const char kAllocatorFile[];
+}
+
+namespace port_0084afc0 {
+// eastl::string16
+struct Element {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    Element(const Element& x);
+    ~Element()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+};
+}
+
+namespace port_0084afc0 {
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+}
+
+namespace port_0084afc0 {
+struct NotTrivial {};
+}
+
+namespace port_0084afc0 {
+__declspec(noinline) ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+}
+
+namespace port_0084afc0 {
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+}
+
+namespace port_0084afc0 {
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+}
+
+namespace port_0084afc0 {
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+}
+
+namespace port_0084afc0 {
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+}
+
+namespace port_0084afc0 {
+void Fill(Element* first, Element* last, const Element* value);
+}
+
+namespace port_0084afc0 {
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
 {
-    WString_s0084_af40* pOldEnd = mVectorAtZero.mpEnd;
-    if (pWhere == pOldEnd) {
-        for (unsigned i = 0; i < nCount; ++i) {
-            mVectorAtZero.mpEnd[i] = *pValue;
-            ++mVectorAtZero.mpEnd;
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+}
+
+namespace port_0084afc0 {
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+}
+
+namespace port_0084afc0 {
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+}
+
+namespace port_0084afc0 {
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+}
+
+namespace port_0084afc0 {
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
         }
     } else {
-        WString_s0084_af40* pPos = pWhere + nCount;
-        CopyWStrings(pPos, pWhere, pOldEnd);
-        mVectorAtZero.mpEnd = pOldEnd + nCount;
-        for (unsigned i = 0; i < nCount; ++i) pWhere[i] = *pValue;
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
-    return pWhere;
+}
+}
+
+namespace port_0084afc0 {
+// @ 0x0084afc0
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
 }
 
 // @ 0x0084b1a0 ?Reset@IMECompositionStringDataEx_s0084_af40@@QAEPAU1@XZ

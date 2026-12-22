@@ -10,6 +10,7 @@
 #include <intrin.h>
 #include <string.h>
 #include <emmintrin.h>
+#include <math.h>
 struct BitState;
 int DecodeBit(BitState*, int);  // 0x00fcef00
 struct BitCache;
@@ -317,6 +318,544 @@ void DestructSemaphore(rw::movie::Semaphore_s00fc94f0* s);
 void ThreadSleep(const int* pTime);
 // ---- items of slice s00fc9310 end
 
+// ---- items of slice s00fc4eb0 begin (lifted helper shapes)
+struct il2c_S3 { int m[3]; };
+struct il2c_bi_fff {
+    float m0; float m1; float m2;
+    __forceinline il2c_bi_fff(float p0, float p1, float p2) { m0 = p0; m1 = p1; m2 = p2; }
+    il2c_bi_fff(const il2c_bi_fff&);
+};
+extern "C" unsigned char g_01491578[];
+extern "C" unsigned char g_016d714c[];
+extern "C" unsigned char g_016d7150[];
+struct C_007cdee0_s00fc4eb0 { void FUN_007cdee0(unsigned int); };
+extern "C" int __cdecl FUN_00a79500(unsigned int, unsigned int, float, unsigned int);
+struct C_00aa88c0_s00fc4eb0 { int FUN_00aa88c0(unsigned int, unsigned int); };
+struct C_00aa9050_s00fc4eb0 { int FUN_00aa9050(unsigned int, float); };
+struct C_00f87b30_s00fc4eb0 { void FUN_00f87b30(unsigned int, float); };
+struct C_00f87bd0_s00fc4eb0 { void FUN_00f87bd0(unsigned int, il2c_bi_fff); };
+// ---- items of slice s00fc4eb0 end
+
+// ---- items of slice s00fc6640 begin (local stand-ins for the weather manager)
+extern "C" const float g_013eb8c8;
+extern "C" const float g_0141b034;
+extern "C" const float g_014471ec;
+extern "C" const float g_01486f6c;
+extern "C" const float g_014914fc;
+extern "C" const float g_01491508;
+extern "C" const float g_01485720;
+extern void* g_vtbl_013eb384;
+extern void* g_vtbl_014915f4;
+extern void* g_vtbl_01491604;
+extern void* g_propList_015fd918;
+extern void* g_013eb844;
+extern void* g_013eb90c;
+extern "C" const float g_016d70f8;
+extern "C" const float g_016d70fc;
+extern "C" const float g_016d7100;
+extern "C" const float g_016d7104;
+extern "C" const float g_015b1724;
+extern "C" const float g_015b1728;
+extern "C" const float g_015b172c;
+extern "C" const float g_015b1730;
+extern "C" const float g_015b1734;
+extern "C" const float g_015b1738;
+extern "C" const float g_013ec4b8;
+extern "C" const float g_013eb960;
+
+struct IRefCounted {
+    virtual int AddRef();
+    virtual int Release();
+};
+IRefCounted** CopyPtrs(IRefCounted** first, IRefCounted** last, IRefCounted** result);  // 0x0042f530
+extern "C" void EASTL_allocator_deallocate(void* p);                                   // 0x00f47380
+
+class cRefObj_s00fc6640 {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08(int arg);
+    virtual void vf0c(int arg);
+    virtual bool vf10();
+    virtual void vf14();
+    virtual void vf18(void* record);
+    virtual void vf1c();
+    virtual void vf20();
+    virtual void vf24();
+    virtual void vf28();
+    virtual void vf2c();
+    virtual void vf30();
+    virtual void vf34();
+    virtual void vf38(void* camInfo, float t, void* outList, void* modelMask);
+    virtual void vf3c();
+    virtual void vf40();
+    virtual void vf44(int a, void* p, int b);
+    virtual void vf48(int a, void* p, int b);
+    virtual void vf4c();
+    virtual void vf50();
+    virtual void vf54();
+    virtual void vf58();
+    virtual void vf5c();
+    virtual void vf60();
+    virtual void vf64();
+    virtual void vf68();
+    virtual void vf6c();
+    virtual void vf70();
+    virtual void vf74();
+    virtual void vf78();
+    virtual void vf7c();
+    virtual void vf80();
+    virtual void vf84();
+    virtual void vf88();
+    virtual void vf8c();
+    virtual void vf90();
+    virtual void vf94();
+    virtual void vf98(int a, int b);
+    virtual void vf9c();
+    virtual void vfA0();
+    virtual void vfA4();
+    virtual void vfA8();
+    virtual void vfAC();
+    virtual void vfB0();
+    virtual void vfB4();
+    virtual void vfB8();
+    virtual void vfBC();
+    virtual void vfC0();
+    virtual void vfC4();
+    virtual void vfC8();
+    virtual void vfCC(int a, float value);
+    virtual void vfD0();
+    virtual void vfD4();
+};
+
+class cEffectFactory_s00fc6640 {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual bool vf08(uint32_t id, int arg, cRefObj_s00fc6640** outEffect);
+    virtual void vf0c();
+    virtual void vf10();
+};
+
+class cModelManager_s00fc6640 {
+public:
+    virtual void vf00(); virtual void vf04(); virtual void vf08(); virtual void vf0c();
+    virtual void vf10(); virtual void vf14(); virtual void vf18(); virtual void vf1c();
+    virtual void vf20(); virtual void vf24();
+    virtual uint32_t vf28(uint32_t id, int arg);
+};
+
+class cViewer_s00fc6640 {
+public:
+    void GetCameraLocationInfo(void* out, void* a, void* b, void* c);   // 0x007c3d30
+};
+
+struct cModelMask_s00fc6640 {
+    uint32_t mWords[5];
+    uint8_t  mFlags[2];
+};
+
+struct cVisibleVec_s00fc6640 {
+    cRefObj_s00fc6640** mpBegin;
+    cRefObj_s00fc6640** mpEnd;
+    cRefObj_s00fc6640** mpCapacity;
+    cRefObj_s00fc6640*  mStorage[16];
+};
+
+struct cCameraInfo_s00fc6640 {
+    float    mX, mY, mZ;
+    int32_t  mLevel;
+    int32_t  mCell;
+};
+
+struct cVector3_s00fc6640 {
+    float mX, mY, mZ;
+};
+
+struct cMatrix33_s00fc6640 {
+    float mValue[9];
+    void InitFrom(const void* pSrc);   // 0x0041cb40
+};
+
+struct cMotionRecord_s00fc6640 {
+    uint16_t            mFlags;
+    uint16_t            mCount;
+    cVector3_s00fc6640  mPosition;
+    float               m10;
+    cMatrix33_s00fc6640 mBasis;
+};
+
+cModelManager_s00fc6640* ModelManager();      // 0x0067dd80
+cRefObj_s00fc6640*       EffectsRenderer();   // 0x0067de00
+
+class cPropTpl_s00fc6640 {
+public:
+    int32_t  mModCount;
+    void*    mpList;
+    void*    mListVtbl;
+    int32_t  mPropertyID;
+    void BindB(void* pList);   // 0x007e6720
+};
+
+class cVec170_s00fc6640 {
+public:
+    cRefObj_s00fc6640** mpBegin;
+    cRefObj_s00fc6640** mpEnd;
+    cRefObj_s00fc6640** mpCapacity;
+    void Deallocate(cRefObj_s00fc6640** pBegin, cRefObj_s00fc6640** pEnd);   // 0x00533500
+    void Insert(cRefObj_s00fc6640** where, cRefObj_s00fc6640** value);      // 0x00a0a360
+};
+
+class cWeatherManager_s00fc6640 {
+public:
+    void UpdateStormPhase(int32_t dt);
+    void ResetEffects();
+    void UpdateStateMachine(float x, float y, float z, int32_t arg4);
+
+    void*    mpVtbl0;
+    int32_t  mRefCount;
+    void*    mpVtbl8;
+    cEffectFactory_s00fc6640* mp0C;
+    void*    mp10;
+    void*    mp14;
+    void*    mp18;
+    void*    mp1C;
+    void*    mp20;
+    void*    mp24;
+    void*    mp28;
+    cRefObj_s00fc6640* mp2C;
+    void*    mp30;
+    void*    mp34;
+    void*    mp38;
+    void*    mp3C;
+    void*    mp40;
+    uint32_t m44;
+    int32_t  mID48, mID4C, mID50, mID54, mID58, mID5C, mID60, mID64;
+    int32_t  mID68, mID6C, mID70, mID74, mID78, mID7C;
+    int32_t  mID80, mID84, mID88, mID8C;
+    int32_t  mID90;
+    uint32_t mStormTimer;
+    uint32_t mStormDuration;
+    float    mFreezeID;
+    uint32_t mA0;
+    uint32_t mA4;
+    uint32_t mA8;
+    uint8_t  mAC;
+    uint8_t  mAD;
+    uint8_t  mAE;
+    uint8_t  mAF;
+    cPropTpl_s00fc6640 mPropB;
+    uint8_t  mC0Count;
+    uint8_t  mC1, mC2, mC3;
+    void*    mpC4List;
+    void*    mpC8Vtbl;
+    int32_t  mCCID;
+    uint32_t mD0;
+    cRefObj_s00fc6640* mD4;
+    cRefObj_s00fc6640* mD8;
+    cViewer_s00fc6640* mDC;
+    uint32_t mE0, mE4, mE8;
+    float    mEC, mF0, mF4, mF8, mFC;
+    float    m100, m104, m108, m10C, m110, m114, m118, m11C, m120;
+    float    m124, m128, m12C, m130, m134, m138;
+    int32_t  m13C, m140, m144;
+    int32_t  m148, m14C;
+    int32_t  m150, m154, m158, m15C;
+    uint32_t m160;
+    int32_t  m164, m168;
+    uint8_t  m16C;
+    uint8_t  m16D;
+    uint8_t  m16E, m16F;
+    cVec170_s00fc6640 mEffects;
+    uint32_t m17C;
+    uint32_t m180;
+    uint32_t mRndSeed;
+    uint32_t mRndStoredSeed;
+    int32_t  m18C;
+    float    m190, m194, m198;
+    int32_t  m19C;
+};
+
+extern "C" void* fn_0067dcc0();
+
+class cMsgServer_s00fc6640 {
+public:
+    virtual void vf00();
+    virtual void vf04();
+    virtual void vf08();
+    virtual void vf0c();
+    virtual void vf10();
+    virtual void vf14(uint32_t type, void* msg, int32_t arg);
+};
+
+class cMsgStack_s00fc6640 {
+public:
+    void*            mpVtbl;
+    volatile int32_t mRefCount;
+    float            mF08;
+    int32_t          mPayload[9];
+    uint32_t         mType;
+    int32_t          m34;
+    int32_t          m38;
+    int32_t          m3C;
+
+    void Construct(int32_t arg);
+    void Destroy();
+};
+// ---- items of slice s00fc6640 end
+
+// ---- items of slice s00fc7430 begin (local stand-ins for the audio streams)
+extern "C" char g_14916c0[];   // 0x014916c0
+extern "C" char g_1491730[];   // 0x01491730
+extern "C" char g_14917c0[];   // 0x014917c0
+extern "C" char g_15b179c[];   // 0x015b179c
+extern "C" char g_15b17dc[];   // 0x015b17dc
+extern "C" char g_15b17e0[];   // 0x015b17e0
+extern "C" char g_15b17e8[];   // 0x015b17e8
+
+struct Vtbl { void* p[64]; };
+
+struct AudioSamples {
+  int mTag;        // +0x00
+  int mRate;       // +0x04
+  int mChannels;   // +0x08
+  int mBits;       // +0x0c
+  int mCount;      // +0x10
+};
+
+struct StreamA {
+  Vtbl* mpVtable;      // +0x00
+  void* mpField04;     // +0x04
+  void* mpCallback08;  // +0x08
+  void* mpErrorCb0c;   // +0x0c
+  void* mpField10;     // +0x10
+  int   mStreamHandle; // +0x14
+  int   mField18;      // +0x18
+  int   mField1c;      // +0x1c
+
+  StreamA(void* arg);                             // 0x00fc7dd0
+  int   FUN_00fc7e60();                           // 0x00fc7e60
+  unsigned FUN_00fc7e90();                        // 0x00fc7e90
+  unsigned FUN_00fc7eb0();                        // 0x00fc7eb0
+  void  FUN_00fc7ec0(AudioSamples* samples);      // 0x00fc7ec0
+};
+
+struct StreamB {
+  Vtbl* mpVtable;      // +0x00
+  void* mpField04;     // +0x04
+  int   mField08;      // +0x08
+  int   mField0c;      // +0x0c
+  void* mpField10;     // +0x10
+  void* mpPackedFile;  // +0x14
+  int   mField18;      // +0x18
+  int   mField1c;      // +0x1c
+  float mGain20;       // +0x20
+
+  StreamB();                     // 0x00fc8080
+  float FUN_00fc7f90();          // 0x00fc7f90
+  void  SetGain(float gain);     // 0x00fc8000
+  void  FUN_00fc8040();          // 0x00fc8040
+  void  FUN_00fc8060();          // 0x00fc8060
+  void  FUN_00fc80b0();          // 0x00fc80b0
+};
+
+struct StreamE {
+  void* mpField00;     // +0x00
+  void* mpField04;     // +0x04
+  void Set(void* a, void* b);    // 0x00fc8370
+};
+
+struct DatabasePackedFile_s00fc7430 {
+  int GetAccessFlags();          // 0x00ff0420
+  int FUN_006c0200();            // 0x006c0200
+};
+
+struct StreamFrame {
+  int mField0;
+  int mField4;
+  int mField8;
+  int mFieldC;
+  int mField10;
+  int mField14;
+  int mField18;
+};
+
+void AudioLock();                                   // 0x01133450
+void AudioUnlock();                                 // 0x01133460
+void FUN_011335a0(int stream, void* out);           // 0x011335a0
+void FUN_01133470(int value, void* out);            // 0x01133470
+void FUN_011336b0(void* stream, int flag, float v); // 0x011336b0
+void FUN_011339d0(void* stream, int flags);         // 0x011339d0
+void FUN_01133a20(int handle, int flags);           // 0x01133a20
+bool FUN_00fc8300(unsigned* p);                     // 0x00fc8300
+uint8_t FUN_00fc8330(uint32_t* p);                  // 0x00fc8330
+// ---- items of slice s00fc7430 end
+
+// ---- items of slice s00fc1660 begin (lifted byte-exact form)
+extern "C" int __cdecl FUN_006f43e0(...); // 0x006f43e0
+struct C_0070f520_s00fc1660 { int FUN_0070f520(unsigned int, unsigned int); }; // 0x0070f520
+// ---- items of slice s00fc1660 end
+
+// ---- items of slice s00fcb210 begin (local stand-ins for the movie timer)
+struct Stopwatch_s00fcb210 { float FUN_011e8440(); };  // 0x011e8440
+struct IMovieTimerCallback_s00fcb210 {
+    virtual void  v0();
+    virtual void  v1();
+    virtual void  v2();
+    virtual float v3();   // +0x0c, elapsed seconds
+};
+class MovieTimer_s00fcb210 {
+public:
+    void*                        mAllocator;  // +0x00
+    Stopwatch_s00fcb210*         mStopwatch;  // +0x04
+    IMovieTimerCallback_s00fcb210* mCallback; // +0x08
+    float Elapsed();                          // 0x00fcc190
+};
+// ---- items of slice s00fcb210 end
+
+bool IsMChunk(const char* tag);  // 0x00fc8620
+u32 ReadBits(BitState* s, int count);  // 0x00fcefe0
+
+// @ 0x00fc1660
+extern "C" void __fastcall FUN_00fc1660(char* self, int edx_unused)
+{
+    float t1001;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    t1001 = (float)((float)0);
+    t1004 = (int)((int)0);
+    t1007 = (int)((int)(self) + (int)24);
+    *(unsigned char*)((char*)((int)(self)) + 4) = (unsigned char)((unsigned char)(t1004));
+    *(int*)((char*)((int)(self)) + 8) = (int)(t1004);
+    *(int*)((char*)((int)(self)) + 12) = (int)(t1004);
+    *(float*)((char*)((int)(self)) + 16) = (float)(t1001);
+    *(int*)((char*)((int)(self)) + 20) = (int)(t1004);
+    t1008 = (int)(*(int*)((char*)(t1007)));
+    t1009 = (int)(*(int*)((char*)(t1007) + 4));
+    t1010 = (int)FUN_006f43e0((unsigned int)(t1009), (unsigned int)(t1009), (unsigned int)(t1008));
+    t1013 = (int)(*(int*)((char*)(t1007) + 4));
+    t1014 = (int)(t1007);
+    ((C_0070f520_s00fc1660*)(t1014))->FUN_0070f520((unsigned int)(t1010), (unsigned int)(t1013));
+    t1018 = (int)(t1009 - t1008);
+    t1019 = (int)(t1018 >> (int)2);
+    t1020 = (int)(-t1019);
+    t1021 = (int)(t1020 + t1020);
+    t1022 = (int)(t1021 + t1021);
+    *(int*)((char*)(t1007) + 4) += t1022;
+    return;
+}
+
+// @ 0x00fc7dd0
+StreamA::StreamA(void* arg)
+{
+  mpField04 = arg;
+  mpCallback08 = 0;
+  mpErrorCb0c = 0;
+  mpField10 = 0;
+  mpVtable = (Vtbl*)g_14916c0;
+  mStreamHandle = -1;
+  mField18 = -1;
+}
+
+// @ 0x00fc7f90
+float StreamB::FUN_00fc7f90()
+{
+  StreamFrame frame;
+
+  AudioLock();
+  FUN_011335a0(mField08, &frame);
+  FUN_01133470(frame.mField4, &frame.mFieldC);
+  AudioUnlock();
+  if (frame.mFieldC == 2)
+    return (float)frame.mField10;
+  return -1.0f;
+}
+
+// @ 0x00fc8000
+void StreamB::SetGain(float gain)
+{
+  mGain20 = gain;
+  AudioLock();
+  FUN_011336b0((void*)mField08, -1, mGain20);
+  AudioUnlock();
+}
+
+// @ 0x00fc8040
+void StreamB::FUN_00fc8040()
+{
+  AudioLock();
+  FUN_011339d0((void*)mField08, 0);
+  AudioUnlock();
+}
+
+// @ 0x00fc8060
+void StreamB::FUN_00fc8060()
+{
+  AudioLock();
+  FUN_011339d0((void*)mField08, 0x1000);
+  AudioUnlock();
+}
+
+// @ 0x00fc8080
+StreamB::StreamB()
+{
+  mpVtable = (Vtbl*)g_14917c0;
+  mpField04 = 0;
+  mField08 = -1;
+  mField0c = -1;
+  mpField10 = 0;
+  mpPackedFile = 0;
+  mField18 = 0;
+  mField1c = 0;
+  mGain20 = 1.0f;
+}
+
+// @ 0x00fc80b0
+void StreamB::FUN_00fc80b0()
+{
+  if (mField08 < 0) {
+    DatabasePackedFile_s00fc7430* file = (DatabasePackedFile_s00fc7430*)mpPackedFile;
+    mField08 = file->GetAccessFlags();
+    mField0c = file->FUN_006c0200();
+  }
+  AudioLock();
+  FUN_01133a20(mField0c, 0);
+  AudioUnlock();
+}
+
+// @ 0x00fc8300
+bool FUN_00fc8300(unsigned* p)
+{
+  unsigned t = *p;
+  unsigned short hi = (unsigned short)(t >> 16);
+  return t == *(unsigned*)g_15b179c || hi == *(unsigned short*)g_15b17dc ||
+         hi == *(unsigned short*)g_15b17e0;
+}
+
+// @ 0x00fc8330
+uint8_t FUN_00fc8330(uint32_t* p)
+{
+  uint16_t hi = (uint16_t)(*(volatile uint32_t*)p >> 16);
+  return (hi == *(uint16_t*)g_15b17e8) ? 1 : 0;
+}
+
+// @ 0x00fc8370
+void StreamE::Set(void* a, void* b)
+{
+  mpField00 = a;
+  mpField04 = b;
+}
+
 // @ 0x00fc85b0
 namespace rw { namespace movie {
 int ValidateChunk(const int* header, unsigned int size, unsigned int type, ChunkTracker* tracker, bool (*callback)(const int*, void*), void* context, unsigned int* outLength)
@@ -339,6 +878,14 @@ int ValidateChunk(const int* header, unsigned int size, unsigned int type, Chunk
     return 1;
 }
 }}  // namespace rw::movie
+
+// @ 0x00fc8620
+bool IsMChunk(const char* tag)
+{
+    if (tag[0] == 'M' && (tag[1] == 'V' || tag[1] == 'P'))
+        return true;
+    return false;
+}
 
 // @ 0x00fc8640
 namespace rw { namespace movie {
@@ -518,6 +1065,18 @@ void MovieDecoder_s00fc94f0::Release()
 }
 }}  // namespace rw::movie
 
+// @ 0x00fcc190
+float MovieTimer_s00fcb210::Elapsed()
+{
+    if (mCallback != 0)
+    {
+        float f = mCallback->v3();
+        if (!(f < 0.0f))
+            return f;
+    }
+    return mStopwatch->FUN_011e8440();
+}
+
 // @ 0x00fcd3c0
 Vp6Ext* Vp6Ext::Ctor3c0()
 {
@@ -594,6 +1153,43 @@ extern "C" void FUN_00fcd9e0(int self)
     int n = 0x1000 - p[1];
     if (n != 0 && p[5] != 0)
         ((void (*)(int, int, int))p[5])(p[7], n, p[6]);
+}
+
+// @ 0x00fcefe0
+u32 ReadBits(BitState* s, int count)
+{
+    count--;
+    u32 out = 0;
+    if (count < 0)
+        return 0;
+    do {
+        u32 range = s->range;
+        u32 value = s->value;
+        int bits = s->bits;
+        u32 half = (range + 1) >> 1;
+        u32 bit;
+        if (value >= (half << 24)) {
+            range -= half;
+            value -= half << 24;
+            bit = 1;
+        } else {
+            range = half;
+            bit = 0;
+        }
+        range += range;
+        value += value;
+        if (--bits == 0) {
+            value |= s->buf[s->pos];
+            s->pos++;
+            bits = 8;
+        }
+        s->bits = bits;
+        out |= bit << count;
+        s->range = range;
+        s->value = value;
+        count--;
+    } while (count >= 0);
+    return out;
 }
 
 // @ 0x00fcef00

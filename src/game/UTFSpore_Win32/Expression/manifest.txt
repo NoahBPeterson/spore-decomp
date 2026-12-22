@@ -29,3 +29,4 @@
 ../src/game/UTFSpore_Win32/Expression.cpp  ?EvalRealNumber@cExpression@ArgScript@EA@@QAEMAAPBD@Z  0083d3d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Expression.cpp  ?Register@ObjectMap@port_0083df90@@QAEXPBDPAURefObject@2@@Z  0083df90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Expression.cpp  @FUN_0083e160@12  0083e160  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Expression.cpp  @FUN_0083e140@8  0083e140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

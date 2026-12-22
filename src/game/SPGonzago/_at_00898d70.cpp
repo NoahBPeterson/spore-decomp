@@ -23,17 +23,3 @@ struct AppendCtx {
 
 extern "C" void __cdecl FUN_00898b80(int*, Rec12* first, Rec12* last, Rec12* dst, int count);
 
-// @ 0x00898d70
-Rec12* AppendCtx::Append(int count, Rec12* first, Rec12* last)
-{
-    Rec12* dst;
-    if (count != 0) {
-        IdxHolder* h = mpAlloc;
-        dst = (Rec12*)h->Alloc((u32)(count * 0xc), 0, mCtx);
-    } else {
-        dst = 0;
-    }
-    const volatile int& countSlot = count;
-    FUN_00898b80(&count, first, last, dst, countSlot);
-    return dst;
-}

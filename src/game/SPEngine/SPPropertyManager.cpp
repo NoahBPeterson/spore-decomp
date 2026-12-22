@@ -3613,3 +3613,180 @@ bool cPropertyManager::ReadResource(EA::ResourceMan::Record* obj, EA::ResourceMa
         propList->mModificationCount += 1;
     return ok;
 }
+
+// --- declarations moved with 0x006ab3d0 from _at_006a0000.cpp -------------
+void EASTL_allocator_deallocate(void* p);   // 0x00f47380
+
+// eastl::basic_string<wchar_t>
+struct WString {
+    wchar_t* mpBegin;    // +0
+    wchar_t* mpEnd;      // +4
+    wchar_t* mpCapacity; // +8
+    void*    mAllocator; // +0xc
+
+    WString() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    WString(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; range_initialize(p); }
+    ~WString()
+    {
+        int n = (int)((char*)mpCapacity - (char*)mpBegin);
+        if ((n & -2) > 2 && mpBegin != 0)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+
+    void assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+    void assign(const wchar_t* p, unsigned n);                 // @ 0x006ab7e0
+    void range_initialize(const wchar_t* p);                   // 0x00579a90
+    int  rfind(wchar_t c, unsigned pos) const;                 // 0x0041dfc0
+    void erase(unsigned pos, unsigned count);                  // 0x004228e0
+    WString(const WString& src, unsigned pos, unsigned count); // 0x0065bce0
+};
+
+// stand-in for the cPropertyList subobject ctor (renamed to avoid the using SP::cPropertyList above)
+struct cPropertyList_s006ab3d0 {
+    void Ctor();   // 0x006a1c40
+};
+
+struct cArguments_s006ab3d0 {
+    void Ctor();   // 0x00837ff0
+};
+
+// property descriptor blocks (0x20-byte stride)
+struct PropBlock {
+    void*    mpSchema;     // +0x00 = 0x0154df28
+    uint32_t mCount;       // +0x04 = 1
+    void*    mpValue;      // +0x08
+    float    mMin;         // +0x0c = 1.0f
+    float    mMax;         // +0x10 = 2.0f
+    void*    mpDefault;    // +0x14
+    uint32_t mUnused18;
+    uint32_t mUnused1c;
+};
+
+struct PropBlockTail {     // last block, clipped by the string member at +0x1c
+    void*    mpSchema;
+    uint32_t mCount;
+    void*    mpValue;
+    float    mMin;
+    float    mMax;
+    void*    mpDefault;
+    uint32_t mUnused18;
+};
+
+#define VA_EMPTY16    0x01667bac
+#define VA_EMPTY16_1  0x01667bad
+#define VA_ONE_F      0x01485720
+#define VA_TWO_F      0x01470f1c
+
+inline void InitPropBlock(PropBlock& b)
+{
+    b.mMin = *(const float*)VA_ONE_F;
+    b.mMax = *(const float*)VA_TWO_F;
+    b.mCount = 1;
+    b.mpSchema = (void*)0x0154df28;
+    b.mpValue = 0;
+    b.mpDefault = 0;
+}
+
+inline void InitPropBlockTail(PropBlockTail& b)
+{
+    b.mMin = *(const float*)VA_ONE_F;
+    b.mMax = *(const float*)VA_TWO_F;
+    b.mCount = 1;
+    b.mpSchema = (void*)0x0154df28;
+    b.mpValue = 0;
+    b.mpDefault = 0;
+}
+
+// the 0x1ec-byte object built by 006ab3d0
+struct CtorObj_006ab3d0 {
+    void* volatile mpVtbl00;   // +0x000
+    void* volatile mpVtbl04;   // +0x004
+    volatile long  mAtomic08;  // +0x008
+    void* volatile mpVtbl0c;   // +0x00c
+    void* volatile mpFn10;     // +0x010
+    uint8_t  mFlag14;          // +0x014
+    uint8_t  mFlag15;          // +0x015
+    char     pad16[2];
+    void*    mpField18;        // +0x018
+    uint8_t  mFlag1c;          // +0x01c
+    char     pad1d[3];
+    char     pad20[4];
+    void*    mpListNext;       // +0x024 (self-referential list sentinel)
+    void*    mpListPrev;       // +0x028
+    volatile uint32_t mField2c;// +0x02c
+    volatile uint32_t mField30;// +0x030
+    void*    mpField34;        // +0x034
+    char     pad38[4];
+    char     mPropertyList[0x3c];   // +0x03c  cPropertyList
+    PropBlock mBlocks[5];           // +0x078 0x78, 0x98, 0xb8, 0xd8, 0xf8
+    uint32_t mZero118;              // +0x118
+    uint32_t mZero11c;              // +0x11c
+    char     pad120[0xc];
+    PropBlock     mBlock5;          // +0x12c
+    PropBlockTail mBlock6;          // +0x14c
+    WString  mStr168;               // +0x168
+    uint32_t mZero178;              // +0x178
+    uint32_t mZero17c;              // +0x17c
+    WString  mStr180;               // +0x180
+    char     mArguments[0x44];      // +0x190  cArguments
+    void*    mpField1d4;            // +0x1d4
+    WString  mStr1d8;               // +0x1d8
+    uint8_t  mFlag1e8;              // +0x1e8
+    char     pad1e9[3];
+};
+
+// @ 0x006ab3d0
+CtorObj_006ab3d0* __fastcall FUN_006ab3d0(CtorObj_006ab3d0* self)
+{
+    self->mpVtbl00 = (void*)0x01408ad8;
+    self->mpVtbl04 = (void*)0x013effa8;
+    _InterlockedExchange(&self->mAtomic08, 0);
+    self->mpVtbl04 = (void*)0x013eff74;
+    self->mpVtbl0c = (void*)0x013eb384;
+    self->mpFn10 = (void*)0x00ad77c2;
+    self->mpVtbl00 = (void*)0x014091e8;
+    self->mpVtbl04 = (void*)0x014091b0;
+    self->mpVtbl0c = (void*)0x014091a0;
+    self->mFlag14 = 0;
+    self->mFlag15 = 0;
+    self->mpField18 = 0;
+    self->mFlag1c = 0;
+
+    self->mpListPrev = 0;
+    self->mField2c = 0;
+    self->mField30 = 0;
+    self->mpListNext = &self->mpListNext;
+    self->mpListPrev = &self->mpListNext;
+    self->mField2c = 0;
+    *(volatile uint8_t*)&self->mField30 = 0;
+    self->mpField34 = 0;
+
+    ((cPropertyList_s006ab3d0*)(void*)self->mPropertyList)->Ctor();
+    InitPropBlock(self->mBlocks[0]);
+    InitPropBlock(self->mBlocks[1]);
+    InitPropBlock(self->mBlocks[2]);
+    InitPropBlock(self->mBlocks[3]);
+    InitPropBlock(self->mBlocks[4]);
+    self->mBlocks[4].mUnused1c = 0;
+    self->mZero118 = 0;
+    self->mZero11c = 0;
+    InitPropBlock(self->mBlock5);
+    InitPropBlockTail(self->mBlock6);
+
+    self->mStr168.mpBegin = (wchar_t*)VA_EMPTY16;
+    self->mStr168.mpEnd = (wchar_t*)VA_EMPTY16;
+    self->mStr168.mpCapacity = (wchar_t*)VA_EMPTY16_1;
+    self->mZero178 = 0;
+    self->mZero17c = 0;
+    self->mStr180.mpBegin = (wchar_t*)VA_EMPTY16;
+    self->mStr180.mpEnd = (wchar_t*)VA_EMPTY16;
+    self->mStr180.mpCapacity = (wchar_t*)VA_EMPTY16_1;
+
+    ((cArguments_s006ab3d0*)(void*)self->mArguments)->Ctor();
+    self->mpField1d4 = 0;
+    self->mStr1d8.mpBegin = (wchar_t*)VA_EMPTY16;
+    self->mStr1d8.mpEnd = (wchar_t*)VA_EMPTY16;
+    self->mStr1d8.mpCapacity = (wchar_t*)VA_EMPTY16_1;
+    self->mFlag1e8 = 0;
+    return self;
+}

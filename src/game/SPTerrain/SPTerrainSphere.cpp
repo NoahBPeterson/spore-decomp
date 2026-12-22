@@ -45,6 +45,7 @@ using SP::cDirectPropertyList;
 #include "EA/Audio/Allocator.h"
 #include "eastl/memory.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "types.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -5188,6 +5189,40 @@ void __cdecl FUN_00f96df0(E16* first, E16* last)
     }
 }
 
+// @ 0x00f96e70
+extern "C" void __cdecl FUN_00f96e70(E20* dst, E20* end, const E20* src) throw(...)
+{
+    for (; dst != end; ++dst)
+        *dst = *src;
+}
+
+// @ 0x00f96eb0
+void __cdecl FUN_00f96eb0(int* base, int top, int pos, int v0, int v1, unsigned key, int v3)
+{
+    int parent = (pos - 1) >> 1;
+    while (pos > top)
+    {
+        int* p = base + parent * 4;
+        if ((unsigned)p[2] >= key)
+            break;
+        int* c = base + pos * 4;
+        c[0] = p[0];
+        c[1] = p[1];
+        c[2] = p[2];
+        c[3] = p[3];
+        pos = parent;
+        parent = (pos - 1) >> 1;
+    }
+    int* c = base + pos * 4;
+    c[0] = v0;
+    const int second = static_cast<const volatile int&>(v1);
+    const int last = static_cast<const volatile int&>(v3);
+    volatile int* vc = c;
+    vc[1] = second;
+    vc[2] = (int)key;
+    vc[3] = last;
+}
+
 // @ 0x00f97130
 void __fastcall FUN_00f97130(void* self_)
 {
@@ -9120,10 +9155,28 @@ bool DirtyFlag::TestFlag(unsigned char bits)
     return (Flag0() & bits) != 0;
 }
 
-// 0x00fa0f10: not byte-exact; the byte-exact version is the lifted one in match/slices/s00fa0f10/s00fa0f10.cpp
-int JobHolder::Release()
+// @ 0x00fa0f10
+extern "C" int __fastcall FUN_00fa0f10(char* self, int edx_unused)
 {
-    return (mObj).Release();
+    int t1001;
+    int t1002;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1015;
+    t1001 = (int)((int)(self) + (int)16);
+    t1002 = (int)(t1001 + (int)4);
+    t1004 = (int)(t1002);
+    t1007 = (int)_InterlockedDecrement((long volatile*)(t1004));
+    if (t1007 == (int)0) {
+        t1008 = (int)((int)1);
+        _InterlockedExchange((long volatile*)(t1002), (long)(t1008));
+        if (t1001 != (int)0) {
+            ((VtblHolder*)(t1001))->v08((int)((int)1));
+        }
+    }
+    t1015 = (int)(t1007);
+    return (int)(t1015);
 }
 
 struct ImpostorTextureDesc {
@@ -10797,6 +10850,18 @@ bool cTerrainSphere_s00fa_47b0::RemoveRelevel(uint32_t key, unsigned char remove
   return true;
 }
 
+// @ 0x00fa5440
+void cTerrainSphere_s00fa_47b0::ReleaseManaged()
+{
+  PtrList* v = &mBackgroundEffects;
+  int n = (int)(((char*)v->mpEnd - (char*)v->mpBegin) >> 2);
+  for (int i = 0; i < n; ++i) {
+    void* p = v->mpBegin[i];
+    if (p) ((TC1i)(*(void***)p)[3])(p, 1);
+  }
+  ((TC2pp)FUN_00533500)(v, v->mpBegin, v->mpEnd);
+}
+
 // @ 0x00fa5490
 void cTerrainSphere_s00fa_47b0::FlushManaged()
 {
@@ -10939,59 +11004,148 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
     }
 }
 
-// 0x00fa5cc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00fa5cc0/s00fa5cc0.cpp
-void cTerrainSphere_s00fa_5610::DrawLayerRTT(void** a1, void* a2, void*)
+namespace s00fa5cc0 {
+extern "C" void __cdecl FUN_00f96b40();
+extern "C" void __cdecl FUN_00f96c60();
+extern "C" int  __cdecl FUN_00f9e280();
+extern "C" int  __cdecl FUN_00f9e350();
+}
+extern "C" unsigned char g_015b14e8[];
+extern "C" unsigned char g_015fd918[];
+extern "C" unsigned char g_016c9e68[];
+extern "C" unsigned char g_016c9f58[];
+extern "C" unsigned char g_016c9f5c[];
+extern "C" unsigned char g_016f6ee0[];
+extern "C" unsigned char g_016f9554[];
+extern "C" unsigned char g_016f9674[];
+extern "C" unsigned char g_016fa1c4[];
+extern "C" unsigned char g_016fa1c8[];
+extern "C" unsigned char g_016fa1d4[];
+extern "C" unsigned char g_016fa1d8[];
+extern "C" unsigned char g_016fa1dc[];
+extern "C" unsigned char g_016fa3a8[];
+struct C_006a25a0_s5cc0 { int FUN_006a25a0(unsigned int); };
+struct C_007c3c50_s5cc0 { int FUN_007c3c50(unsigned int); };
+struct C_00f998f0_s5cc0 { void FUN_00f998f0(); };
+struct C_00f9c470_s5cc0 { void FUN_00f9c470(unsigned int, unsigned int); };
+struct C_00f9df20_s5cc0 { void FUN_00f9df20(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00fa3860_s5cc0 { void FUN_00fa3860(unsigned int, unsigned int); };
+
+// @ 0x00fa5cc0
+extern "C" int __fastcall FUN_00fa5cc0(char* self, int edx_unused, int a4, int a8, int a12)
 {
-    cDirectPropertyList_s00fa_5610* props = sAppProperties;
-    bool bBase = props->GetDescription(0x201a4e50);
-    bool bRefl = props->GetDescription(0xf1a9135a);
-    bool bSecond = props->GetDescription(0x797fcd8c);
-
-    *gpLayerRTTFlags &= ~2u;
-    if (bBase) {
-        if (gBaseLayerResource == 0)
-            FUN_00f96b40();
-        if (!mStaticRTTValid) {
-            FUN_00fa3860(*a1, a2);
-            *gpLayerRTTFlags |= 2u;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1011;
+    unsigned char t1012;
+    int t1013;
+    int t1016;
+    unsigned char v_l2;
+    int t1017;
+    int t1020;
+    int t1021;
+    unsigned char v_l1;
+    int t1022;
+    int t1026;
+    int t1027;
+    int t1031;
+    int t1032;
+    int t1039;
+    int t1042;
+    int t1043;
+    int t1049;
+    int t1052;
+    int t1053;
+    int t1054;
+    int t1055;
+    int t1056;
+    int t1057;
+    int t1061;
+    int t1062;
+    int t1063;
+    t1005 = (int)((int)(*(int*)g_015fd918));
+    t1006 = (int)((int)(self));
+    t1007 = (int)(t1005);
+    t1008 = (int)((C_006a25a0_s5cc0*)(t1007))->FUN_006a25a0((unsigned int)((int)538594896));
+    t1011 = (int)(t1005);
+    t1012 = (unsigned char)((unsigned char)(t1008));
+    t1013 = (int)((C_006a25a0_s5cc0*)(t1011))->FUN_006a25a0((unsigned int)((int)(-240577702)));
+    t1016 = (int)(t1005);
+    v_l2 = (unsigned char)((unsigned char)(t1013));
+    t1017 = (int)((C_006a25a0_s5cc0*)(t1016))->FUN_006a25a0((unsigned int)((int)2038418828));
+    t1020 = (int)((int)(a8));
+    t1021 = (int)((int)(a4));
+    v_l1 = (unsigned char)((unsigned char)(t1017));
+    t1022 = (int)((int)(*(int*)g_016f6ee0));
+    *(int*)((char*)(t1022)) &= (int)(-3);
+    if (t1012 != (unsigned char)0) {
+        if ((int)(*(int*)g_016c9e68) == (int)0) {
+            s00fa5cc0::FUN_00f96b40();
+        }
+        if ((unsigned char)*(unsigned char*)((char*)(t1006) + 272) == (unsigned char)0) {
+            t1026 = (int)(*(int*)((char*)(t1021)));
+            t1027 = (int)(t1006);
+            ((C_00fa3860_s5cc0*)(t1027))->FUN_00fa3860((unsigned int)(t1026), (unsigned int)(t1020));
+            t1031 = (int)((int)(*(int*)g_016f6ee0));
+            *(int*)((char*)(t1031)) |= (int)2;
         }
     } else {
-        if (mpFaceQuads)
-            FUN_00f998f0();
-        if (gBaseLayerResource != 0)
-            FUN_00f96c60();
-    }
-    *gpLayerRTTFlags &= ~8u;
-    if (bRefl) {
-        if (g_16c9f5c == 0)
-            FUN_00f9e280();
-        if (!mStaticRTTValid) {
-            FUN_00f9c470(*a1, a2);
-            *gpLayerRTTFlags |= 8u;
+        if ((int)*(int*)((char*)(t1006) + 2268) != (int)0) {
+            t1032 = (int)(t1006);
+            ((C_00f998f0_s5cc0*)(t1032))->FUN_00f998f0();
         }
-    } else {
-        if (g_16c9f5c != 0)
-            ShutdownScatterTexture2();
+        if ((int)(*(int*)g_016c9e68) != (int)0) {
+            s00fa5cc0::FUN_00f96c60();
+        }
     }
-    if (gClearViewerAfterLayerRTT && (bRefl || bBase))
-        ((cViewer_s00fa_5610*)*a1)->Clear(6);
-
-    if (bSecond) {
-        uint32_t bit = 0x200;
-        g_rasterStageDirty |= bit;
-        gCurrentRaster = 0;
-        FUN_00f9df20(*a1, *g_ppRaster16c9f58, pad32c_770, a2);
-        gCurrentRaster = (int)*g_ppRaster16c9f58;
-        g_rasterStageDirty |= bit;
-        g_16f9554 |= 0x73;
-        int three = 3;
-        g_16fa1c4 = three;
-        g_16fa1c8 = three;
-        int two = 2;
-        g_16fa1d8 = two;
-        g_16fa1d4 = two;
-        g_16fa1dc = two;
+    t1039 = (int)((int)(*(int*)g_016f6ee0));
+    *(int*)((char*)(t1039)) &= (int)(-9);
+    if (v_l2 != (unsigned char)0) {
+        if ((int)(*(int*)g_016c9f5c) == (int)0) {
+            t1039 = (int)s00fa5cc0::FUN_00f9e280();
+        }
+        if ((unsigned char)*(unsigned char*)((char*)(t1006) + 272) == (unsigned char)0) {
+            t1042 = (int)(*(int*)((char*)(t1021)));
+            t1043 = (int)(t1006);
+            ((C_00f9c470_s5cc0*)(t1043))->FUN_00f9c470((unsigned int)(t1042), (unsigned int)(t1020));
+            t1039 = (int)((int)(*(int*)g_016f6ee0));
+            *(int*)((char*)(t1039)) |= (int)8;
+        }
+    } else if ((int)(*(int*)g_016c9f5c) != (int)0) {
+        t1039 = (int)s00fa5cc0::FUN_00f9e350();
     }
+    if ((unsigned char)(*(unsigned char*)g_015b14e8) != (unsigned char)0) {
+        if (v_l2 != (unsigned char)0 || t1012 != (unsigned char)0) {
+            t1049 = (int)(*(int*)((char*)(t1021)));
+            t1039 = (int)((C_007c3c50_s5cc0*)(t1049))->FUN_007c3c50((unsigned int)((int)6));
+        }
+    }
+    if (v_l1 != (unsigned char)0) {
+        t1052 = (int)((int)(*(int*)g_016c9f58));
+        t1053 = (int)((int)512);
+        *(int*)g_016fa3a8 = (int)((int)(*(int*)g_016fa3a8) | t1053);
+        *(int*)g_016f9674 = (int)((int)0);
+        t1054 = (int)(*(int*)((char*)(t1052)));
+        t1055 = (int)(t1006 + (int)812);
+        t1056 = (int)(*(int*)((char*)(t1021)));
+        t1057 = (int)(t1006);
+        ((C_00f9df20_s5cc0*)(t1057))->FUN_00f9df20((unsigned int)(t1056), (unsigned int)(t1054), (unsigned int)(t1055), (unsigned int)(t1020));
+        t1061 = (int)((int)(*(int*)g_016c9f58));
+        t1062 = (int)(*(int*)((char*)(t1061)));
+        *(int*)g_016fa3a8 = (int)((int)(*(int*)g_016fa3a8) | t1053);
+        *(int*)g_016f9554 = (int)((int)(*(int*)g_016f9554) | (int)115);
+        *(int*)g_016f9674 = (int)(t1062);
+        t1063 = (int)((int)3);
+        *(int*)g_016fa1c4 = (int)(t1063);
+        *(int*)g_016fa1c8 = (int)(t1063);
+        t1039 = (int)((int)2);
+        *(int*)g_016fa1d8 = (int)(t1039);
+        *(int*)g_016fa1d4 = (int)(t1039);
+        *(int*)g_016fa1dc = (int)(t1039);
+    }
+    return (int)(t1039);
 }
 
 // @ 0x00fa5e40
@@ -11580,6 +11734,79 @@ void cTerrainSphere_s00fa_6480::ClearPlayerModifications() {
   ((TV1i)SetDirty_00fbaf50)(PTRV(0x20c), 0);
   ++mChangeCount814;
 }
+
+// ---- items of slice s00fa7450 begin
+namespace s00fa7450 {
+extern "C" void* __cdecl FUN_00f48a70();
+extern "C" void  __stdcall FUN_00f9fe70(void*, void*);
+extern "C" void  __cdecl FUN_006dd2a0(void*);
+extern "C" void  __cdecl FUN_00777ae0(int, void*, int);
+extern "C" void  __cdecl FUN_00f97e60();
+extern "C" void  __cdecl FUN_00fa6870();
+extern "C" void  __cdecl FUN_00f6bd70();
+extern "C" void  __cdecl FUN_00f67580();
+extern "C" void  __cdecl FUN_00f6a3a0();
+extern "C" void  __cdecl FUN_00f9bb50();
+extern "C" void  __cdecl FUN_006a25a0();
+extern "C" void  __cdecl FUN_006a17e0();
+extern "C" void  __cdecl FUN_00f678a0();
+extern "C" void  __cdecl FUN_00f9ba40();
+extern "C" void  __cdecl FUN_00f98970();
+extern "C" void  __cdecl FUN_00fa5cc0();
+extern "C" void  __cdecl FUN_00f9bd00();
+}
+extern "C" char g_15fd918[];
+extern "C" char g_16c9e78[];
+typedef void  (__thiscall *T7450_V0)(void*);
+typedef char  (__thiscall *T7450_V0c)(void*);
+typedef void  (__thiscall *T7450_V1)(void*, void*);
+typedef char  (__thiscall *T7450_V1c)(void*, void*);
+typedef void  (__thiscall *T7450_V1u)(void*, uint32_t);
+typedef void  (__thiscall *T7450_V2ii)(void*, int, int);
+typedef void  (__thiscall *T7450_V3u)(void*, void*, void*, void*);
+class cTerrainSphere_s00fa_7450 {
+ public:
+  void DrawLayerBackgroundUpdate(void* unused, void* p1, void* p2);
+  void DrawLayer(void* p0, int p1, void* p2, void* p3);
+};
+
+// @ 0x00fa7450
+void cTerrainSphere_s00fa_7450::DrawLayerBackgroundUpdate(void* unused, void* p1, void* p2) {
+  (void)unused;
+  if (INTV(0xa48) != 0) return;
+  if (!((T7450_V1c)s00fa7450::FUN_00f97e60)(this, p1)) return;
+  ((T7450_V1u)s00fa7450::FUN_00f6bd70)(s00fa7450::FUN_00f48a70(), (uint32_t)(uintptr_t)p1);
+  ((T7450_V1)s00fa7450::FUN_00fa6870)(this, p1);
+  if (BYTEV(0x348) != 0) {
+    ((T7450_V2ii)s00fa7450::FUN_00f67580)(s00fa7450::FUN_00f48a70(), -1, 1);
+    if (((T7450_V1c)s00fa7450::FUN_00f6a3a0)(s00fa7450::FUN_00f48a70(), p1)) BYTEV(0x348) = 0;
+  }
+  ((T7450_V0)s00fa7450::FUN_00f9bb50)(this);
+  s00fa7450::FUN_00f9fe70(p1, p2);
+}
+
+// @ 0x00fa74d0
+void cTerrainSphere_s00fa_7450::DrawLayer(void* p0, int p1, void* p2, void* p3) {
+  if (INTV(0xa44) != 0) return;
+  void* ap = *(void**)g_15fd918;
+  if (((T7450_V1c)s00fa7450::FUN_006a25a0)(ap, (void*)0x2955532f))
+    ((T7450_V2ii)s00fa7450::FUN_006a17e0)(ap, 0x2955532f, 0);
+  if (INTV(0x208) == 0) return;
+  if (*(int*)(*(char**)((char*)ap + 0x3c) + 0x10) == 0) return;
+  char* b = (char*)this - 4;
+  ((T7450_V1u)s00fa7450::FUN_00f9ba40)(b, *(uint32_t*)p2);
+  ((T7450_V0)s00fa7450::FUN_00f98970)(b);
+  s00fa7450::FUN_00777ae0(0x305, (char*)this + 0x4f4, 0);
+  s00fa7450::FUN_00777ae0(0x306, (char*)this + 0x6c4, 0);
+  if (p1 == 0x21) ((cTerrainSphere_s00fa_7450*)b)->DrawLayerBackgroundUpdate(p2, p3, p0);
+  char c = ((T7450_V0c)s00fa7450::FUN_00f678a0)(s00fa7450::FUN_00f48a70());
+  if (!c && BYTEV(0x4f0) && BYTEV(0x4f1)) {
+    s00fa7450::FUN_006dd2a0(*(void**)g_16c9e78);
+    if (p1 == 7) { ((T7450_V3u)s00fa7450::FUN_00fa5cc0)(b, p2, p3, p0); return; }
+    if (p1 == 8) ((T7450_V3u)s00fa7450::FUN_00f9bd00)(b, p2, p3, p0);
+  }
+}
+// ---- items of slice s00fa7450 end
 
 // @ 0x00fa75f0
 void Cls::BuildTerrain(const float* rects)

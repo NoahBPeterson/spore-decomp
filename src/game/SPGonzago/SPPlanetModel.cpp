@@ -464,13 +464,13 @@ typedef void (__thiscall *PoolFreeNodesFn)(void *self, void *begin, void *count)
 typedef void (__thiscall *PoolFreeVecFn)(void *self, void *begin, void *end);
 typedef void (__thiscall *SubsystemDtorFn)(void *self);
 typedef void (__thiscall *SubsystemCtorFn)(void *self);
+// eastl::fixed_hash_map storage of the paint system (0x200 buckets, 0x12000 bytes of 0x24-byte nodes).
 struct FixedPoolBase {
-    u32  m0;            // +0x00
-    u32  m4;            // +0x04
-    void *mpBegin;      // +0x08
-    void *mpEnd;        // +0x0c
-    u32  mElemSize;     // +0x10
-    void *mpOwner;      // +0x14
+    void *mpHead;       // +0x00
+    void *mpReserved;   // +0x04
+    void *mpNext;       // +0x08
+    void *mpCapacity;   // +0x0c
+    u32  mnNodeSize;    // +0x10
 
     void init(void *pBegin, u32 nBytes, u32 nElem, u32 nAlign, u32 nFlags);   // 0x00921260
 };
@@ -479,23 +479,52 @@ struct PoolRehashPolicy {
     float mGrowth;      // +0x04
     u32   mNextResize;  // +0x08
 
-    u32 GetBucketCount(u32 nCount);   // 0x009213c0
+    PoolRehashPolicy() {}
+    PoolRehashPolicy(float fMaxLoad) : mMaxLoad(fMaxLoad), mGrowth(2.0f), mNextResize(0) {}
+    u32 GetBucketCount(u32 nCount) const;       // 0x009213c0
+    u32 GetNextBucketCount(u32 nCount) const;   // 0x00921360
 };
-extern float g_013f0620;   // 0x013f0620  10000.0f
-extern float g_01470f1c;   // 0x01470f1c  2.0f
 struct PaintSystemPool {
-    u8   mPad00[0x08];      // +0x00..0x07
-    u32  mSize;             // +0x08
-    u32  mCount;            // +0x0c
+    struct HashTag { HashTag() {} };            // empty hash / equality policy objects
+    typedef HashTag EqTag;
+    struct EmptyFunctor { EmptyFunctor() {} };
+    struct PoolDesc {
+        FixedPoolBase mPool;        // +0x00 .. +0x13
+        void *mpInlineBuckets;      // +0x14
+        PoolDesc(void *pNodes, void *pBuckets) {
+            mPool.mpHead = 0;
+            mPool.init(pNodes, 0x12000, 0x24, 4, 0);
+            mPool.mpNext = pNodes;
+            mPool.mpCapacity = (u8 *)pNodes + 0x12000;
+            mPool.mnNodeSize = 0x24;
+            mpInlineBuckets = pBuckets;
+        }
+        PoolDesc(const PoolDesc &x) {
+            u8 *p = (u8 *)x.mPool.mpHead;
+            mPool.mpHead = 0;
+            mPool.init(p, 0x12000, 0x24, 4, 0);
+            mPool.mpNext = p;
+            mPool.mpCapacity = p + 0x12000;
+            mPool.mnNodeSize = 0x24;
+            mpInlineBuckets = x.mpInlineBuckets;
+        }
+    };
+
+    u8   mPad00[0x04];      // +0x00
+    void **mpBuckets;       // +0x04
+    u32  mSize;             // +0x08 bucket count
+    u32  mCount;            // +0x0c element count
     PoolRehashPolicy mRehash;   // +0x10: max load 10000.0f, growth 2.0f, next resize
-    u8   mPad1c[0x18];      // +0x1c..0x33
+    PoolDesc mAllocator;    // +0x1c..0x33 node pool and the pointer to the inline buckets
     u8   mField34[0x04];    // +0x34
     u8   mPad38[0x800];     // +0x38..0x837
     u8   mNodes[0x12000];   // +0x838 fixed-block pool
     u8   mTail[0x04];       // +0x12838
 
-    void *InitPool(void *a, void *b);   // 0x00b85bc0 (thiscall)
-    void InitNodes(u32 nCount, void *a, void *pB1, void *pB2, void *b, void *pB3, void *pPool);   // 0x00b83a40
+    void *InitPool(const HashTag &h, const EqTag &e = HashTag());   // 0x00b85bc0 (thiscall)
+    PaintSystemPool *InitNodes(u32 nCount, const HashTag &, const EmptyFunctor &, const EmptyFunctor &, const EqTag &,
+                               const EmptyFunctor &, const PoolDesc &pool);   // 0x00b83a40
+    void **AllocBuckets(u32 nCount);   // 0x00b7f4a0
     void Grow(u32 nCount);   // 0x00b7f510
 };
 struct TileMapIndex {
@@ -650,6 +679,24 @@ class Vec1c {
     Elem1c* mpCapacity;  // +0x08
 
     void DoInsertValue28(Elem1c*, const Elem1c&);  // 0x00b89830
+
+    // Trivial accessors: spelling the container through these (instead of the raw
+    // members) is what picks the original's register assignment.
+    int32_t Count() const { return (int32_t)(mpEnd - mpBegin); }
+    Elem1c& At(int32_t i) { return mpBegin[i]; }
+    Elem1c* End() const { return mpEnd; }
+    void SetEnd(Elem1c* p) { mpEnd = p; }
+    Elem1c* Capacity() const { return mpCapacity; }
+    Elem1c& Back() { return mpEnd[-1]; }
+};
+class cMap_s00b8d190 {
+  public:
+     char   _pad00[0xd4];
+     Vec1c  mElems;     // +0xd4
+     char   _pad0e[0x0a];
+     bool   mChanged;   // +0xea
+
+     void FUN_00b8d190(uint32_t a, uint32_t b, const Vec3Vec& v);
 };
 class SPVectorI {
  public:
@@ -3177,25 +3224,6 @@ uint cPlanetModel_s00b8_32d0::FUN_00b83870(int arg)
     return 0;
 }
 
-// @ 0x00b83af0
-int** HashTableA::Find(int** out, int* key)
-{
-    uint uVar2 = (uint)(*key * 0x25 + key[2] * 0xfd + key[1]) % size;
-    int* p = table;
-    int* slot = p + uVar2;
-    int* node = (int*)p[uVar2];
-    for (; node != 0; node = (int*)node[8]) {
-        if ((*key == node[0]) && (key[1] == node[1]) && (key[2] == node[2]))
-            break;
-    }
-    if (node == 0) {
-        slot = p + size;
-        node = (int*)*slot;
-    }
-    out[0] = node;
-    out[1] = slot;
-    return out;
-}
 
 // @ 0x00b841a0
 void ColorVector::DoInsertValue(uint index, uint value, int param4)
@@ -3361,19 +3389,40 @@ void Vertex3DVec::GrowAndInsert(Vertex3D *pos, const Vertex3D *pVal)
     mpCap = (Vertex3D *)pNew + newCap;
 }
 
+// Declarations the functions below use (from s00b85380.cpp).
+namespace port_00b85500 {
+struct Vertex3D { float m[9]; };
+}
+
+namespace port_00b85500 {
+struct Vertex3DVector {
+    Vertex3D*    mpBegin;     // +0x00
+    Vertex3D*    mpEnd;       // +0x04
+    Vertex3D*    mpCapacity;  // +0x08
+    Vertex3D* erase(Vertex3D* first, Vertex3D* last);                // 0x00b85500
+};
+}
+
+namespace port_00b85500 {
 // @ 0x00b85500
-Vertex3D *Vertex3DVec::CopyUninit(Vertex3D *pDst, Vertex3D *pSrc)
+Vertex3D* Vertex3DVector::erase(Vertex3D* first, Vertex3D* last)
 {
-    Vertex3D *pEnd = mpEnd;
-    Vertex3D *s = pSrc;
-    Vertex3D *d = pDst;
-    while (s != pEnd) {
-        *d = *s;
-        s += 1;
-        d += 1;
+    Vertex3D* end = mpEnd;
+    Vertex3D* dst = first;
+    Vertex3D* src = last;
+
+    while (src != end) {
+        *dst = *src;
+        ++dst;
+        ++src;
     }
-    mpEnd = mpEnd + (pDst - pSrc);
-    return pDst;
+
+    for (; dst != end; ++dst)
+        ;
+
+    mpEnd -= (last - first);
+    return first;
+}
 }
 
 // @ 0x00b85570
@@ -3516,35 +3565,47 @@ void PaintSystem::Dtor()
     mpVtbl = (void *)0x013eb394;
 }
 
-// @ 0x00b85bc0
-void *PaintSystemPool::InitPool(void *a, void *b)
+// @ 0x00b83a40
+// The eastl fixed hashtable constructor (also built by match/synth/eastl_fixed_hashtable_ctor_sse.cpp). Retail compiled
+// it in this file, so the compiler knew its policy arguments are unused; that is why the two empty temporaries of the
+// caller at 0x00b863e0 share one stack slot.
+extern void *gpEmptyBucketArray_00b83a40[2];   // 0x0154df28
+PaintSystemPool *PaintSystemPool::InitNodes(u32 nCount, const HashTag &, const EmptyFunctor &, const EmptyFunctor &,
+                                            const EqTag &, const EmptyFunctor &, const PoolDesc &pool)
 {
-    {
-        FixedPoolBase fixedPool;
-        fixedPool.m0 = 0;
-        u8* nodes = mNodes;
-        fixedPool.init(nodes, 0x12000, 0x24, 4, 0);
-        fixedPool.mpBegin = nodes;
-        nodes += 0x12000;
-        fixedPool.mpEnd = nodes;
-        fixedPool.mElemSize = 0x24;
-        fixedPool.mpOwner = (u8 *)this + 0x34;
-
-        u32 nNodes = FUN_00921340(0x200);
-        InitNodes(nNodes, a, &b, &(&a)[1], b, &b, &fixedPool);
+    mSize = 0;
+    mCount = 0;
+    mRehash.PoolRehashPolicy::PoolRehashPolicy(1.0f);
+    mAllocator.PoolDesc::PoolDesc(pool);
+    if (nCount < 2) {
+        mSize = 1;
+        mpBuckets = &gpEmptyBucketArray_00b83a40[0];
+        mCount = 0;
+        mRehash.mNextResize = 0;
+    } else {
+        mSize = mRehash.GetNextBucketCount(nCount);
+        mpBuckets = AllocBuckets(mSize);
     }
+    return this;
+}
 
-    u32 need;
-    {
-    PoolRehashPolicy pol;
-        pol.mMaxLoad = g_013f0620;
-        pol.mGrowth = g_01470f1c;
-        pol.mNextResize = 0;
-        mRehash = pol;
-            need = pol.GetBucketCount(mCount);
-    }
-    if (need > mSize)
-        Grow(need);
+// @ 0x00b85bc0
+void *PaintSystemPool::InitPool(const HashTag &h, const EqTag &e)
+{
+    struct InitHelper {
+        static __forceinline void InitTable(PaintSystemPool *self, const HashTag &h, const EqTag &e, const PoolDesc &desc) {
+            u32 nBuckets = FUN_00921340(0x200);
+            self->InitNodes(nBuckets, h, EmptyFunctor(), EmptyFunctor(), e, EmptyFunctor(), desc);
+        }
+        static __forceinline void SetPolicy(PaintSystemPool *self, const PoolRehashPolicy &pol) {
+            self->mRehash = pol;
+            u32 need = pol.GetBucketCount(self->mCount);
+            if (need > self->mSize)
+                self->Grow(need);
+        }
+    };
+    InitHelper::InitTable(this, h, e, PoolDesc(mNodes, mField34));
+    InitHelper::SetPolicy(this, PoolRehashPolicy(10000.0f));
     return this;
 }
 
@@ -3786,24 +3847,28 @@ u32 *CopyVec20BBackward(u32 *pFirst, u32 *pLast, u32 *pDst)
     return pResult;
 }
 
+extern u8 g_14654e0[];   // 0x014654e0 cGonzagoListener vtable
+extern u8 g_1465490[];   // 0x01465490 its subsystem vtable
 // @ 0x00b863e0
 cGonzagoListener *cGonzagoListener::Ctor()
 {
     m00 = (u32)g_13eb384;
     ((cGonzagoSubsystemBase *)&mSubVtbl)->Ctor();
-    m00 = 0x014654e0u;       // retail stores these two as plain numbers (no relocation)
-    mSubVtbl   = 0x01465490u;
+    m00 = (u32)g_14654e0;
+    mSubVtbl   = (u32)g_1465490;
     mSubVtbl08 = (u32)g_1465488;
 
     m20 = 0;
     m24 = 0;
-    m28 = g_013eb1bc;
+    m28 = -1.0f;
     m2c = 0;
     m30 = 0;
     m34 = 0;
     m40 = (u32)g_1667bae;
+    _ReadWriteBarrier();
     m38 = (u32)g_1667bac;
     m3c = (u32)g_1667bac;
+    _ReadWriteBarrier();
     m48 = 0;
     m4c = 0;
     m50 = 0;
@@ -3831,8 +3896,7 @@ cGonzagoListener *cGonzagoListener::Ctor()
     mdc = 0;
     mf0 = 0;
     mec = 0xffffffffu;
-    char t1, t2;
-    ((PaintSystemPool *)mpPool)->InitPool(&t1, &t2);
+    ((PaintSystemPool *)mpPool)->InitPool(PaintSystemPool::HashTag());
     return this;
 }
 
@@ -4603,6 +4667,53 @@ bool cPlanetModel_s00b8_bb70::FindClosestWater(const SVector3* pOrigin, float fD
     return RayCast(pOrigin, fDirection, pOut, 1.0f, true, 0);
 }
 
+// @ 0x00b8d190
+void cMap_s00b8d190::FUN_00b8d190(uint32_t a, uint32_t b, const Vec3Vec& v)
+{
+    // The key is an unordered pair: order it in place (the parameters double as
+    // the two key slots the search below reads).
+    if (b < a) {
+        uint32_t const t = a;
+        a = b;
+        b = t;
+    }
+
+    // The index is live before the count: the original orders the two locals this
+    // way, which is what gives the loop its ebp/esi/edi/edx register assignment.
+    int32_t i = 0;
+    int32_t const n = mElems.Count();
+    for (; i < n; ++i) {
+        if (mElems.At(i).mA == a && mElems.At(i).mB == b) {
+            mElems.At(i).mVec = v;
+            mChanged = true;
+            return;
+        }
+    }
+
+    // Re-binding the container here keeps its address in the register the count
+    // already computed, so the append below addresses the members off that base
+    // (a disp8) instead of re-deriving them from the object pointer (a disp32).
+    Vec1c& elems = mElems;
+    Elem1c* e = elems.End();
+    if (e < elems.Capacity()) {
+        elems.SetEnd(e + 1);
+        if (e) {
+            e->mVec.mpBegin = 0;
+            e->mVec.mpEnd = 0;
+            e->mVec.mpCapacity = 0;
+        }
+    } else {
+        Elem1c value;
+        elems.DoInsertValue28(e, value);
+        value.mVec.Free();
+    }
+
+    mElems.Back().mA = a;
+    mElems.Back().mB = b;
+    mElems.Back().mVec = v;
+    mChanged = true;
+}
+
 // @ 0x00b8d2a0
 bool cPlanetModel_s00b8_d190::HandleMessage(uint32_t id, void* msg)
 {
@@ -4634,6 +4745,67 @@ void cPlanetModel_s00b8_d190::FUN_00b8d2f0()
         FUN_00b8c0f0();
     }
     mFieldEC = -1;
+}
+
+// ---- helpers for 0x00b8d320 (slice s00b8d320) ----
+struct cLayer_s00b8_d320 {
+    void StopAudio();                      // 0x00b80e40
+    virtual void v00();
+    virtual void Release();                // +0x04
+};
+struct cBase_s00b8_d320 {
+    void Shutdown();                       // 0x00b8c0f0
+};
+struct ByteVec_s00b8_d320 {
+    char* mpBegin; char* mpEnd; char* mpCap;
+    void* mAllocator[2];                   // +0x0c allocator (8 bytes)
+    void resize(unsigned int n);           // 0x00b87c70
+    ByteVec_s00b8_d320* CopyCtor(const ByteVec_s00b8_d320* src); // 0x00b85fb0
+    void swap(ByteVec_s00b8_d320* other);  // 0x00b86980
+    ~ByteVec_s00b8_d320() { if (mpBegin && ((int*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin); }
+};
+struct Elem18_s00b8_d320 { char b[0x18]; };
+struct Vec18_s00b8_d320 {
+    Elem18_s00b8_d320* mpBegin; Elem18_s00b8_d320* mpEnd; Elem18_s00b8_d320* mpCap;
+    void* mAllocator[2];                   // +0x0c allocator (8 bytes)
+    void Resize(unsigned int n);           // 0x00b85f30
+    Vec18_s00b8_d320* CopyCtor(const Vec18_s00b8_d320* src);     // 0x00b84b10
+    void swap(Vec18_s00b8_d320* other);    // 0x00b85ea0
+    ~Vec18_s00b8_d320() { if (mpBegin && ((int*)mpBegin)[-1] != 0) FUN_00f47380(mpBegin); }
+};
+struct cPlanetModelSub_s00b8_d320 {
+    char pad0[0x48];
+    void* mpBuf48;          // +0x48
+    char pad1[0x78 - 0x4c];
+    void* mpBuf78;          // +0x78
+    Vec18_s00b8_d320 mVerts;           // +0x7c
+    ByteVec_s00b8_d320 mBytes;         // +0x90
+    cLayer_s00b8_d320* mpLayer;        // +0xa4
+    void Shutdown2();
+};
+static inline void ResizeTo0(ByteVec_s00b8_d320& v) { v.resize(0); }
+static inline void ResizeTo0(Vec18_s00b8_d320& v) { v.Resize(0); }
+template <class V> static __forceinline void ClearAndShrink(V& v)
+{
+    if (v.mpEnd - v.mpBegin != 0)
+        ResizeTo0(v);
+    V tmp;
+    tmp.CopyCtor(&v);
+    v.swap(&tmp);
+}
+// @ 0x00b8d320 ?Shutdown2@cPlanetModelSub@@QAEXXZ
+void cPlanetModelSub_s00b8_d320::Shutdown2()
+{
+    ((cBase_s00b8_d320*)((char*)this - 4))->Shutdown();
+    mpLayer->StopAudio();
+    mpLayer->Release();
+    mpLayer = 0;
+    FUN_00f47380(mpBuf48);
+    FUN_00f47380(mpBuf78);
+    mpBuf48 = 0;
+    mpBuf78 = 0;
+    ClearAndShrink(mBytes);
+    ClearAndShrink(mVerts);
 }
 
 // @ 0x00b7f190
@@ -4731,6 +4903,22 @@ struct RandomLCG_s00b7e560 {
   double __thiscall Uniform();   // 0x009360d0
 };
 extern RandomLCG_s00b7e560 gMathRandom_s00b7e560;   // 0x01601760
+
+// Declarations the functions below use (from _at_00b7daf0_b.cpp).
+struct cPlanetModel_s00c1_7de0 : cPlanetModel {
+  float __thiscall GetLookAtRange();
+};
+
+// @ 0x00b7e500
+float __thiscall cPlanetModel_s00c1_7de0::GetLookAtRange() {
+  float r;
+  if (mpISphere != 0 && mpISphere->GetMap() != 0)
+    r = mpISphere->GetMap()->mRadius;
+  else
+    r = 500.0f;
+  return r + r;
+}
+
 // @ 0x00b7e560
 void RandomDirection3(RwVector3* out)
 {
@@ -5502,6 +5690,69 @@ struct HashTableB_s00b83b70 {
     int nodeSize;    // +0x2c
     void Insert(const HashNode_s00b83b70* src);
 };
+
+// Declarations the functions below use (from s00b832d0.cpp).
+namespace port_00b83af0 {
+struct Key {
+    unsigned a, b, c;
+    bool operator==(const Key& x) const { return a == x.a && b == x.b && c == x.c; }
+};
+}
+
+namespace port_00b83af0 {
+struct Hash {
+    unsigned operator()(const Key& k) const
+    {
+        return k.a * 37 + k.c * 253 + k.b;
+    }
+};
+}
+
+namespace port_00b83af0 {
+struct Node {
+    Key   mKey;
+    char  mPad0c[0x14];
+    Node* mpNext;                       // +0x20
+};
+}
+
+namespace port_00b83af0 {
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+};
+}
+
+namespace port_00b83af0 {
+struct HashTable {
+    int      mnData00;
+    Node**   mpBucketArray;             // +0x04
+    unsigned mnBucketCount;             // +0x08
+    __forceinline Node* DoFindNode(Node* pNode, const Key& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (key == pNode->mKey)
+                return pNode;
+        }
+        return 0;
+    }
+    Iterator find(const Key& key);
+};
+}
+
+namespace port_00b83af0 {
+// @ 0x00b83af0
+Iterator HashTable::find(const Key& key)
+{
+    const unsigned c = Hash()(key);
+    const unsigned n = c % mnBucketCount;
+    Node* const pNode = DoFindNode(mpBucketArray[n], key);
+    return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray + mnBucketCount);
+}
+}
+
 // @ 0x00b83b70
 void HashTableB_s00b83b70::Insert(const HashNode_s00b83b70* src)
 {

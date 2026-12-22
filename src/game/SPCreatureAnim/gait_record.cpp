@@ -1148,6 +1148,908 @@ void __stdcall SampleFootAt(GaitFoot* out, uint32 index, const GaitKeyData* a, f
     dst->index = src->index;
 }
 
+// Declarations shared by the SPCreatureAnim gait/curve helpers moved here from
+// _at_009d0000.cpp: the same types, globals and helpers that translation unit used.
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int i32;
+extern float g_f3;               // 0x013eb95c  3.0f
+extern float g_f2p32;            // 0x013f4fd0  4294967296.0f  (negative int -> float fixup)
+extern float g_fEps;             // 0x01447c88  1e-6f
+extern float g_fAlmost1;         // 0x01447ccc  ~1.0f
+extern float g_2;                // 0x01470f1c  2.0f
+extern float g_half;             // 0x01471064  0.5f
+extern void* g_vtbl_c0;          // 0x01447cc0  (3-component curve key, stride 0x44)
+extern void* g_vtbl_c4;          // 0x01447cc4  (curve key, stride 0x58)
+extern void* g_vtbl_c8;          // 0x01447cc8  (curve key, stride 0x1c)
+extern "C" float* __cdecl FUN_0099cc70(float* out, const float* a, const float* b, float t) throw(...);  // 0x0099cc70
+
+struct Val3 {               // 0x0c -- one interpolated sample
+    float x;                // +0x00
+    float y;                // +0x04
+    int z;                  // +0x08
+};
+struct Blend9 {
+    char pad0[8];
+    float v[3];             // +0x08
+    float r[3][4];          // +0x14, only the first two floats of every row blend
+    void Pos(const Blend9* a, float t, const Blend9* b);
+    void All(const Blend9* a, float t, const Blend9* b);
+};
+struct BlendQ {
+    char pad0[8];
+    float q[4];             // +0x08
+    float r[4][4];          // +0x18, only the first two floats of every row blend
+    void All(const BlendQ* a, float t, const BlendQ* b);
+};
+struct Path104 {            // 0xa4
+    char pad0[0x10];
+    Val3* begin;            // +0x10
+    Val3* end;              // +0x14
+    char pad1[0x8c];
+};
+struct Track2 {
+    char pad0[0x18];
+    int count;              // +0x18
+    Path104* paths;         // +0x1c
+    int TotalItems();
+};
+struct Block {
+    u8  pad00[0x0c];
+    i32 mHitTest;            // +0x0c  (0xffffffff = empty slot)
+    i32 mPointsBegin;        // +0x10
+    i32 mPointsEnd;          // +0x14
+    u8  pad18[0x08];
+    i32 mIdsBegin;           // +0x20
+    i32 mIdsEnd;             // +0x24
+    i32 mGroupsBegin;        // +0x28
+    u32 mGroupsEnd;          // +0x2c
+    u8  pad30[0x08];
+    float mTime;             // +0x38
+    float mCone[7];          // +0x3c .. +0x57
+    u8  pad58[0x4c];
+};
+struct Track2_s009d_d6a0 {
+    u8  pad00[0x18];
+    u32 mCount;              // +0x18
+    Block* mBlocks;          // +0x1c
+    void Grids(void* p);
+    i32  ItemCount();
+    i32  TotalItems();
+};
+struct Curve3c44 {
+    void __thiscall Find(float t, int* out);                     // 0x009dc860
+    void __thiscall Eval(void* out, float t, int* range);        // 0x009dc930
+    void* __thiscall Sample(void* out, float t);                 // 0x009dcc50
+};
+struct Curve1c58 {
+    void __thiscall Find(float t, int* out);                     // 0x009dcc90
+    void __thiscall Eval(void* out, float t, int* range);        // 0x009dcd60
+    void* __thiscall Sample(void* out, float t);                 // 0x009dd0c0
+};
+struct Curve1c1c {
+    void __thiscall Find(float t, int* out);                     // 0x009dd100
+    void __thiscall Eval(void* out, float t, int* range);        // 0x009dd1d0
+    void* __thiscall Sample(void* out, float t);                 // 0x009dd440
+};
+
+namespace {
+
+struct Curve760 {
+    unsigned mnCount;                                     // +0x00
+    const float* mpData;                                  // +0x04
+    void __thiscall CopyInto(char* dst);                   // 0x009dc760
+};
+
+struct FloatEval {
+virtual void v00();
+virtual void v01();
+virtual void v02();
+virtual void v03();
+virtual void v04();
+virtual void v05();
+virtual void v06();
+virtual void v07();
+virtual void v08();
+virtual void v09();
+virtual void v10();
+virtual void v11();
+virtual void v12();
+virtual void v13();
+virtual void v14();
+virtual void v15();
+virtual void v16();
+virtual void v17();
+virtual void v18();
+virtual void v19();
+virtual void v20();
+virtual void v21();
+virtual void v22();
+virtual void v23();
+virtual void v24();
+virtual void v25();
+virtual void v26();
+virtual void v27();
+virtual void v28();
+virtual void v29();
+virtual void v30();
+virtual void v31();
+virtual void v32();
+virtual void v33();
+virtual void v34();
+virtual void v35();
+virtual void v36();
+virtual void v37();
+    virtual float Eval(i32 v);                // +0x98
+};
+
+// Shared upper-bound search.  The key of entry k lives at +4 and is an integer
+// time converted to float; writes {lo,hi} through the out pointer.
+static __inline float KeyF(const char* p) {
+    return (float)*(const int*)p;
+}
+
+template <int S>
+struct CurveKeys {
+    static void __forceinline Find(void* self, float t, int* out);
+};
+
+template <int S>
+void __forceinline CurveKeys<S>::Find(void* self, float t, int* out) {
+    int* o = (int*)self;
+    const char* base = (const char*)o[0];
+    int n = (int)((o[1] - (int)base) / S);
+    int i = 0;
+    if (n >= 4) {
+        const char* p = base + S + 4;
+        do {
+            if (KeyF(p - S) > t) break;
+            if (KeyF(p) > t) { i += 1; break; }
+            if (KeyF(p + S) > t) { i += 2; break; }
+            if (KeyF(p + 2 * S) > t) { i += 3; break; }
+            i += 4;
+            p += 4 * S;
+        } while (i < n - 3);
+    }
+    if (i < n) {
+        const char* p = base + 4 + i * S;
+        do {
+            if (KeyF(p) > t) break;
+            ++i;
+            p += S;
+        } while (i < n);
+    }
+    if (i == n) {
+        int k = n - 1;
+        out[1] = k;
+        out[0] = k;
+        return;
+    }
+    out[1] = i;
+    out[0] = i == 0 ? 0 : i - 1;
+}
+
+} // namespace
+
+// @ 0x009dbd50
+float nSPCreatureAnim::gait_record::CalcGaitStepLength()
+{
+    float sum = 0.0f;
+    for (int i = 0; i < mNumStyles[0]; ++i)
+        sum += mGaitData[0][i].mStepLength.mStepLength * mStyleWeight[0][i];
+    return sum;
+}
+
+// @ 0x009dbe10
+nSPCreatureAnim::gait_record_static_data* nSPCreatureAnim::gait_record::Set(gait_record_static_data* data, int group, int style)
+{
+    return mGaitStaticData[group][style] = data;
+}
+
+// @ 0x009dc410
+void Blend9::All(const Blend9* a, float t, const Blend9* b)
+{
+    float inv = 1.0f - t;
+    struct Blend {
+        struct V2 { float x, y; };
+        struct V3 { V2 xy; float z; };
+        static inline V2 Scale(const V2& a, float s) { V2 r; r.x = a.x * s; r.y = a.y * s; return r; }
+        static inline V2 Add(const V2& p, const V2& q) { V2 r; r.x = p.x + q.x; r.y = p.y + q.y; return r; }
+        static inline V3 Scale(const V3& a, float s) { V3 r; r.xy.x = a.xy.x * s; r.xy.y = a.xy.y * s; r.z = a.z * s; return r; }
+    };
+    Blend::V3 pb = Blend::Scale((const Blend::V3&)b->v[0], t);
+    Blend::V2 pa = Blend::Scale(((const Blend::V3&)a->v[0]).xy, inv);
+    Blend::V2 rr = Blend::Add(pa, pb.xy);
+    float z = ((const Blend::V3&)a->v[0]).z * inv;
+    z += pb.z;
+    v[0] = rr.x;
+    v[1] = rr.y;
+    v[2] = z;
+    for (int i = 0; i != 3; ++i) {
+        r[i][0] = a->r[i][0] * (1.0f - t) + b->r[i][0] * t;
+        r[i][1] = a->r[i][1] * (1.0f - t) + b->r[i][1] * t;
+    }
+}
+
+// @ 0x009dc4f0
+void BlendQ::All(const BlendQ* a, float t, const BlendQ* b)
+{
+    float buf[4];
+    float* res = FUN_0099cc70(buf, a->q, b->q, t);
+    q[0] = res[0];
+    q[1] = res[1];
+    q[2] = res[2];
+    q[3] = res[3];
+    float inv = 1.0f - t;
+    for (int i = 0; i < 4; ++i) {
+        r[i][0] = a->r[i][0] * inv + b->r[i][0] * t;
+        r[i][1] = a->r[i][1] * inv + b->r[i][1] * t;
+    }
+}
+
+// @ 0x009dc6a0
+int Track2::TotalItems()
+{
+    struct Vec {
+        Val3* begin;
+        Val3* end;
+        int size() const { return (int)(end - begin); }
+    };
+    int sum = 0;
+    for (unsigned i = 0; i < (unsigned)count; ++i) {
+        sum += ((const Vec*)&paths[i].begin)->size() * 8;
+    }
+    return sum;
+}
+
+// @ 0x009dc760
+void __thiscall Curve760::CopyInto(char* dst) {
+    *(unsigned*)(dst + 0x10) = mnCount;
+    float* d = (float*)(dst + 0x18);
+    for (unsigned i = 0; i < mnCount; ++i) {
+        const float* s = mpData + i * 3;
+        d[i * 2] = s[0];
+        d[i * 2 + 1] = s[1];
+    }
+}
+
+// @ 0x009dc860
+void __thiscall Curve3c44::Find(float t, int* out) {
+    CurveKeys<0x44>::Find(this, t, out);
+}
+
+// @ 0x009dc930
+void __thiscall Curve3c44::Eval(void* out, float t, int* range) {
+    char* rec = (char*)out;
+    int*  o   = (int*)this;
+    int   count = (int)((o[1] - o[0]) / 0x44);
+
+    *(int*)(rec + 4)   = (int)t;
+    *(float*)(rec + 8)  = 0.0f;
+    *(float*)(rec + 0xc) = 0.0f;
+    *(float*)(rec + 0x10) = 0.0f;
+    rec[0x1c] = 0; rec[0x1d] = 0; *(u16*)(rec + 0x1e) = 0;
+    *(float*)(rec + 0x14) = 0.0f;
+    *(float*)(rec + 0x18) = 0.0f;
+    *(float*)(rec + 0x24) = 0.0f;
+    *(float*)(rec + 0x28) = 0.0f;
+    rec[0x2c] = 0; rec[0x2d] = 0; *(u16*)(rec + 0x2e) = 0;
+    *(float*)(rec + 0x34) = 0.0f;
+    *(float*)(rec + 0x38) = 0.0f;
+    rec[0x3c] = 0; rec[0x3d] = 0; *(u16*)(rec + 0x3e) = 0;
+    *(void**)(rec + 0) = &g_vtbl_c0;
+
+    const char* base = (const char*)o[0];
+    int i = range[0];
+    int j = range[1];
+    const char* kLo = base + i * 0x44;
+    const char* kHi = base + j * 0x44;
+    if (i == j) {
+        *(float*)(rec + 8)  = *(const float*)(kLo + 8);
+        *(float*)(rec + 0xc) = *(const float*)(kLo + 0xc);
+        *(float*)(rec + 0x10) = *(const float*)(kLo + 0x10);
+        return;
+    }
+
+    int im = (i > 0) ? i - 1 : 0;
+    if (j < count - 1) ++j;
+    const char* kPrev = base + im * 0x44;
+    const char* kNext = base + j * 0x44;
+
+    int tLo = *(const int*)(kLo + 4);
+    int tHi = *(const int*)(kHi + 4);
+    float u  = (t - (float)tLo) / (float)(tHi - tLo);
+    float u2 = u * u;
+    float u3 = u2 * u;
+
+    float wh0 = (1.0f - u2 * g_f3) + u3 * g_2;
+    float wh1 = (u - u2 * g_2) + u3;
+    float wh2 = (u3 - u2);
+    float wh3 = (u2 * g_f3 - u3 * g_2);
+
+    for (int c = 0; c < 3; ++c) {
+        const float* v  = (const float*)(kLo + 8 + c * 4);
+        const float* vn = (const float*)(kHi + 8 + c * 4);
+
+        int tPrev = *(const int*)(kPrev + 4);
+        int gapA = (tLo < tPrev) ? 100 : tLo;
+        float dtA = (float)(gapA - tPrev);
+        if (gapA - tPrev < 0) dtA += g_f2p32;
+        int dA = (tLo <= tHi) ? tHi - tLo : tHi;
+        float mA;
+        u8 modeA = (u8)(*(const u8*)(kLo + 0x1d) & 3);
+        if (modeA == 0) {
+            mA = (*v - *(const float*)(kNext + 8 + c * 4)) / ((float)dA + dtA) * (float)dA;
+        } else if (modeA == 1) {
+            mA = *v - *(const float*)(kPrev + 8 + c * 4);
+        } else if (modeA == 3) {
+            mA = *(const float*)(kLo + 0x18);
+        } else {
+            mA = 0.0f;
+        }
+
+        int gapB = (tHi < tLo) ? 100 : tHi;
+        float dtB = (float)(gapB - tLo);
+        if (gapB - tLo < 0) dtB += g_f2p32;
+        int dT = *(const int*)(kNext + 4);
+        int dB = (tHi <= dT) ? dT - tHi : dT;
+        float mB;
+        u8 modeB = (u8)(*(const u8*)(kHi + 0x14) & 3);
+        if (modeB == 0) {
+            mB = ((*(const float*)(kNext + 8 + c * 4) - *(const float*)(kPrev + 8 + c * 4))
+                  / ((float)dB + dtB)) * dtB;
+        } else if (modeB == 1) {
+            mB = *v - *(const float*)(kPrev + 8 + c * 4);
+        } else if (modeB == 3) {
+            mB = dtB * *(const float*)(kHi + 0xc);
+        } else {
+            mB = 0.0f;
+        }
+
+        *(float*)(rec + 8 + c * 4) = *(const float*)(kPrev + 8 + c * 4) * wh0
+                                   + mB * wh2 + mA * wh1 + *v * wh3;
+    }
+}
+
+// @ 0x009dcc50
+void* __thiscall Curve3c44::Sample(void* out, float t) {
+    int key[2];
+    ((Curve3c44*)this)->Find(t, key);
+    ((Curve3c44*)this)->Eval(out, t, key);
+    return out;
+}
+
+// @ 0x009dcc90
+void __thiscall Curve1c58::Find(float t, int* out) {
+    CurveKeys<0x58>::Find(this, t, out);
+}
+
+// @ 0x009dcd60
+void __thiscall Curve1c58::Eval(void* out, float t, int* range) {
+    char* rec = (char*)out;
+    int*  o   = (int*)this;
+    int   count = (int)((o[1] - o[0]) / 0x58);
+    int   i;
+
+    *(int*)(rec + 4)   = (int)t;
+    *(float*)(rec + 8)  = g_fEps;
+    *(float*)(rec + 0xc) = g_fEps;
+    *(float*)(rec + 0x10) = g_fEps;
+    *(void**)(rec + 0)  = &g_vtbl_c4;
+    *(float*)(rec + 0x14) = g_fAlmost1;
+    *(float*)(rec + 0x18) = 0.0f;
+    *(float*)(rec + 0x1c) = 0.0f;
+    *(float*)(rec + 0x28) = 0.0f;
+    rec[0x20] = 0; rec[0x21] = 0; *(u16*)(rec + 0x22) = 0;
+    *(float*)(rec + 0x2c) = 0.0f;
+    rec[0x30] = 0; rec[0x31] = 0; *(u16*)(rec + 0x32) = 0;
+    *(float*)(rec + 0x38) = 0.0f;
+    *(float*)(rec + 0x3c) = 0.0f;
+    rec[0x40] = 0; rec[0x41] = 0; *(u16*)(rec + 0x42) = 0;
+    *(float*)(rec + 0x48) = 0.0f;
+    *(float*)(rec + 0x4c) = 0.0f;
+    rec[0x50] = 0; rec[0x51] = 0; *(u16*)(rec + 0x52) = 0;
+
+    const char* base = (const char*)o[0];
+    i = range[0];
+    int j = range[1];
+    const char* kLo = base + i * 0x58;
+    const char* kHi = base + j * 0x58;
+    if (i == j) {
+        *(float*)(rec + 8)  = *(const float*)(kLo + 8);
+        *(float*)(rec + 0xc) = *(const float*)(kLo + 0xc);
+        *(float*)(rec + 0x10) = *(const float*)(kLo + 0x10);
+        *(float*)(rec + 0x14) = *(const float*)(kLo + 0x14);
+        return;
+    }
+
+    int im = (i > 0) ? i - 1 : 0;
+    if (j < count - 1) ++j;
+    const char* kPrev = base + im * 0x58;
+    const char* kNext = base + j * 0x58;
+
+    int tLo = *(const int*)(kLo + 4);
+    int tHi = *(const int*)(kHi + 4);
+    float u  = (t - (float)tLo) / (float)(tHi - tLo);
+    float u2 = u * u;
+    float u3 = u2 * u;
+
+    float wh0 = (1.0f - u2 * g_f3) + u3 * g_2;   // 1 - 3u^2 + 2u^3
+    float wh1 = (u - u2 * g_2) + u3;             // u - 2u^2 + u^3
+    float wh2 = (u3 - u2);                        // u^3 - u^2
+    float wh3 = (u2 * g_f3 - u3 * g_2);          // 3u^2 - 2u^3
+
+    for (int c = 0; c < 4; ++c) {
+        const float* v = (const float*)(kLo + 8 + c * 4);
+        const float* vn = (const float*)(kHi + 8 + c * 4);
+        const float* vp = (const float*)(kPrev + 8 + c * 4);
+        const float* vx = (const float*)(kNext + 8 + c * 4);
+
+        int tPrev = *(const int*)(kPrev + 4);
+        int gapA  = (tLo < tPrev) ? 100 : tLo;
+        float dtA = (float)(gapA - tPrev);
+        if (gapA - tPrev < 0) dtA += g_f2p32;
+        int dA = (tLo <= tHi) ? tHi - tLo : tHi;
+        float mA;
+        u8 modeA = (u8)(*(const u8*)(kLo + 0x1d) & 3);
+        if (modeA == 0) {
+            mA = (*v - *vx) / ((float)dA + dtA) * (float)dA;
+        } else if (modeA == 1) {
+            mA = *v - *vp;
+        } else if (modeA == 3) {
+            mA = *(const float*)(kLo + 0x18);
+        } else {
+            mA = 0.0f;
+        }
+
+        int tHi2 = tHi;
+        int gapB = (tHi2 < tLo) ? 100 : tHi2;
+        float dtB = (float)(gapB - tLo);
+        if (gapB - tLo < 0) dtB += g_f2p32;
+        int dB = (tHi2 <= *(const int*)(kNext + 4)) ? *(const int*)(kNext + 4) - tHi2 : *(const int*)(kNext + 4);
+        float mB;
+        u8 modeB = (u8)(*(const u8*)(kHi + 0x14) & 3);
+        if (modeB == 0) {
+            mB = ((*vn - *vp) / ((float)dB + dtB)) * dtB;
+        } else if (modeB == 1) {
+            mB = *v - *vp;
+        } else if (modeB == 3) {
+            mB = dtB * *(const float*)(kHi + 0xc);
+        } else {
+            mB = 0.0f;
+        }
+
+        *(float*)(rec + 8 + c * 4) = *v * wh0 + mB * wh2 + mA * wh1 + *vn * wh3;
+    }
+}
+
+// @ 0x009dd0c0
+void* __thiscall Curve1c58::Sample(void* out, float t) {
+    int key[2];
+    ((Curve1c58*)this)->Find(t, key);
+    ((Curve1c58*)this)->Eval(out, t, key);
+    return out;
+}
+
+// @ 0x009dd100
+void __thiscall Curve1c1c::Find(float t, int* out) {
+    CurveKeys<0x1c>::Find(this, t, out);
+}
+
+// @ 0x009dd1d0
+void __thiscall Curve1c1c::Eval(void* out, float t, int* range) {
+    char* rec = (char*)out;
+    int*  o   = (int*)this;
+    int   count = (int)((o[1] - o[0]) / 0x1c);
+
+    *(int*)(rec + 4)   = (int)t;
+    *(void**)(rec + 0)  = &g_vtbl_c8;
+    *(float*)(rec + 8)  = g_half;
+    rec[0x14] = 0; rec[0x15] = 0;
+    *(float*)(rec + 0xc) = 0.0f;
+    *(float*)(rec + 0x10) = 0.0f;
+    *(u16*)(rec + 0x16) = 0;
+
+    const char* base = (const char*)o[0];
+    int i = range[0];
+    int j = range[1];
+    const char* kLo = base + i * 0x1c;
+    const char* kHi = base + j * 0x1c;
+    if (i == j) {
+        *(float*)(rec + 8) = *(const float*)(kLo + 8);
+        return;
+    }
+
+    int im = (i > 0) ? i - 1 : 0;
+    if (j < count - 1) ++j;
+    const char* kPrev = base + im * 0x1c;
+    const char* kNext = base + j * 0x1c;
+
+    int tLo = *(const int*)(kLo + 4);
+    int tHi = *(const int*)(kHi + 4);
+    float u  = (t - (float)tLo) / (float)(tHi - tLo);
+    float u2 = u * u;
+    float u3 = u2 * u;
+
+    float wh0 = (1.0f - u2 * g_f3) + u3 * g_2;
+    float wh1 = (u - u2 * g_2) + u3;
+    float wh2 = (u3 - u2);
+    float wh3 = (u2 * g_f3 - u3 * g_2);
+
+    const float* v  = (const float*)(kLo + 8);
+
+    int tPrev = *(const int*)(kPrev + 4);
+    int gapA = (tLo < tPrev) ? 100 : tLo;
+    float dtA = (float)(gapA - tPrev);
+    if (gapA - tPrev < 0) dtA += g_f2p32;
+    int dA = (tLo <= tHi) ? tHi - tLo : tHi;
+    float mA;
+    u8 modeA = (u8)(*(const u8*)(kLo + 0x15) & 3);
+    if (modeA == 0) {
+        mA = (*v - *(const float*)(kNext + 8)) / ((float)dA + dtA) * (float)dA;
+    } else if (modeA == 1) {
+        mA = *v - *(const float*)(kPrev + 8);
+    } else if (modeA == 3) {
+        mA = *(const float*)(kLo + 0x10);
+    } else {
+        mA = 0.0f;
+    }
+
+    int gapB = (tHi < tLo) ? 100 : tHi;
+    float dtB = (float)(gapB - tLo);
+    if (gapB - tLo < 0) dtB += g_f2p32;
+    int dT = *(const int*)(kNext + 4);
+    int dB = (tHi <= dT) ? dT - tHi : dT;
+    float mB;
+    u8 modeB = (u8)(*(const u8*)(kHi + 0x14) & 3);
+    if (modeB == 0) {
+        mB = ((*(const float*)(kNext + 8) - *(const float*)(kPrev + 8))
+              / ((float)dB + dtB)) * dtB;
+    } else if (modeB == 1) {
+        mB = *v - *(const float*)(kPrev + 8);
+    } else if (modeB == 3) {
+        mB = dtB * *(const float*)(kHi + 0xc);
+    } else {
+        mB = 0.0f;
+    }
+
+    *(float*)(rec + 8) = *(const float*)(kPrev + 8) * wh0
+                       + mB * wh2 + mA * wh1 + *v * wh3;
+}
+
+// @ 0x009dd440
+void* __thiscall Curve1c1c::Sample(void* out, float t) {
+    int key[2];
+    ((Curve1c1c*)this)->Find(t, key);
+    ((Curve1c1c*)this)->Eval(out, t, key);
+    return out;
+}
+
+// @ 0x009dd6a0
+i32 Track2_s009d_d6a0::ItemCount()
+{    i32 total = 0;
+    u32 nb = mCount;
+    if (nb > 0) {
+        u8* b = (u8*)mBlocks + 0x24;
+        u32 bn = nb;
+        do {
+            i32 n = (*(i32*)(b + 4) - *(i32*)b) >> 6;
+            u32 k = 0;
+            if ((u32)n > 0) {
+                i32* it = (i32*)(*(volatile i32*)b + 0x30);
+                do {
+                    total += ((*(it - 10) - *(it - 11)) / 0x44) * 0x44;
+                    total += ((*(it - 5)  - *(it - 6))  / 0x58) * 0x58;
+                    total += ((*(it)      - *(it - 1))  / 0x1c) * 0x1c;
+                    total += 0xc;
+                    ++k;
+                    it += 0x10;
+                } while (k < (u32)n);
+            }
+            b += 0xa4;
+        } while (--bn != 0);
+    }
+    return total;
+}
+
+// @ 0x009dd780
+void __thiscall Track2_s009d_d6a0::Grids(void* dstp)
+{
+    u8*  dst = (u8*)dstp;
+    u8*  cur;
+    u32  bi;
+
+    *(i32*)(dst + 0x14) = (i32)mCount;
+    cur = dst + 0x18 + *(i32*)(dst + 0x10) * 8;
+    bi = 0;
+    if (mCount == 0) return;
+
+    for (;;) {
+        Block* b = (Block*)((u8*)mBlocks + bi * 0xa4);
+        u8*  tmp = cur;
+
+        bool skip = b->mHitTest == -1;
+        if (!skip) {
+
+        // header copy: 0x1c words
+        {
+            u8* s = (u8*)b;
+            *(u32*)(cur + 0x00) = *(u32*)(s + 0x00);
+            *(u32*)(cur + 0x04) = *(u32*)(s + 0x04);
+            *(u32*)(cur + 0x08) = *(u32*)(s + 0x08);
+            *(u32*)(cur + 0x0c) = *(u32*)(s + 0x38);
+            *(u32*)(cur + 0x10) = *(u32*)(s + 0x3c);
+            *(u32*)(cur + 0x14) = *(u32*)(s + 0x40);
+            *(u32*)(cur + 0x18) = *(u32*)(s + 0x44);
+            *(u32*)(cur + 0x1c) = *(u32*)(s + 0x48);
+            *(u32*)(cur + 0x20) = *(u32*)(s + 0x4c);
+            *(u32*)(cur + 0x24) = *(u32*)(s + 0x50);
+            *(u32*)(cur + 0x28) = *(u32*)(s + 0x54);
+            *(u32*)(cur + 0x2c) = *(u32*)(s + 0x58);
+            *(u32*)(cur + 0x30) = *(u32*)(s + 0x5c);
+            *(u32*)(cur + 0x34) = *(u32*)(s + 0x60);
+            *(u32*)(cur + 0x38) = *(u32*)(s + 0x64);
+            *(u32*)(cur + 0x3c) = *(u32*)(s + 0x68);
+            *(u32*)(cur + 0x40) = *(u32*)(s + 0x6c);
+            *(u32*)(cur + 0x44) = *(u32*)(s + 0x70);
+            *(u32*)(cur + 0x48) = *(u32*)(s + 0x74);
+            *(u32*)(cur + 0x4c) = *(u32*)(s + 0x78);
+            *(u32*)(cur + 0x50) = *(u32*)(s + 0x7c);
+            *(u32*)(cur + 0x54) = *(u32*)(s + 0x80);
+            *(u32*)(cur + 0x58) = *(u32*)(s + 0x84);
+            *(u32*)(cur + 0x5c) = *(u32*)(s + 0x88);
+            *(u32*)(cur + 0x60) = *(u32*)(s + 0x8c);
+            *(u32*)(cur + 0x64) = *(u32*)(s + 0x90);
+            *(u32*)(cur + 0x68) = *(u32*)(s + 0x94);
+            *(u32*)(cur + 0x6c) = *(u32*)(s + 0x98);
+            *(u32*)(cur + 0x70) = *(u32*)(s + 0x9c);
+        }
+
+        // point-pair count and the static pair array (0x74 = (end-begin)/0xc)
+        {
+            i32 n = (*(i32*)((u8*)b + 0x14) - *(i32*)((u8*)b + 0x10)) / 0xc;
+            i32* ptr = (i32*)((u8*)b + 0x10);
+            i32* dst74 = (i32*)(cur + 0x74);
+            *dst74 = n;
+            tmp = (u8*)b + 0x7c;
+            if (n != 0) {
+                i32 j = 0;
+                u8* o = (u8*)cur + 0x7c;
+                for (i32 i = 0; i < n; ++i) {
+                    *(float*)o = *(float*)(*ptr + j);
+                    *(float*)(o + 4) = *(float*)(*ptr + j + 4);
+                    o += 8;
+                    j += 0xc;
+                }
+                tmp = o;
+            }
+            (void)dst74;
+        }
+
+        // item-group count (+0x78 = (end-begin)>>6)
+        {
+            i32 ngroups = (*(i32*)((u8*)b + 0x28) - *(i32*)((u8*)b + 0x24)) >> 6;
+            *(i32*)(cur + 0x78) = ngroups;
+            u32 gi = 0;
+            u8* out = tmp;
+            if (ngroups != 0) {
+
+            for (;;) {
+                u8* g = (u8*)(*(i32*)((u8*)b + 0x24) + gi * 0x40);
+                i32 na, nb, nc;
+                *(i32*)out = (*(i32*)(g + 8) - *(i32*)(g + 4)) / 0x44;
+                *(i32*)(out + 4) = (*(i32*)(g + 0x1c) - *(i32*)(g + 0x18)) / 0x58;
+                *(i32*)(out + 8) = (*(i32*)(g + 0x30) - *(i32*)(g + 0x2c)) / 0x1c;
+                na = *(i32*)out;
+                nb = *(i32*)(out + 4);
+                nc = *(i32*)(out + 8);
+
+                u8* p = out + 0xc;                        // item array start
+
+                // item headers: 0x44 bytes each, 0x11 dwords copied
+                for (i32 i = 0; i < na; ++i) {
+                    u8* src = (u8*)(*(i32*)(g + 4) + i * 0x44);
+                    u8* d = p + i * 0x44;
+                    *(u32*)(d + 0x00) = *(u32*)(src + 0x04);
+                    *(u32*)(d + 0x04) = *(u32*)(src + 0x08);
+                    *(u32*)(d + 0x08) = *(u32*)(src + 0x0c);
+                    *(u32*)(d + 0x0c) = *(u32*)(src + 0x10);
+                    *(u32*)(d + 0x10) = *(u32*)(src + 0x14);
+                    *(u32*)(d + 0x14) = *(u32*)(src + 0x18);
+                    *(u32*)(d + 0x18) = *(u32*)(src + 0x1c);
+                    *(u32*)(d + 0x1c) = *(u32*)(src + 0x20);
+                    *(u32*)(d + 0x20) = *(u32*)(src + 0x24);
+                    *(u32*)(d + 0x24) = *(u32*)(src + 0x28);
+                    *(u32*)(d + 0x28) = *(u32*)(src + 0x2c);
+                    *(u32*)(d + 0x2c) = *(u32*)(src + 0x30);
+                    *(u32*)(d + 0x30) = *(u32*)(src + 0x34);
+                    *(u32*)(d + 0x34) = *(u32*)(src + 0x38);
+                    *(u32*)(d + 0x38) = *(u32*)(src + 0x3c);
+                    *(u32*)(d + 0x3c) = *(u32*)(src + 0x40);
+                    *(u32*)(d + 0x40) = *(u32*)(src + 0x44);
+                }
+                p += na * 0x44;
+
+                // cone groups: 0x58 bytes each, 0x16 dwords copied
+                for (i32 i = 0; i < nb; ++i) {
+                    u8* src = (u8*)(*(i32*)(g + 0x18) + i * 0x58);
+                    u8* d = p + i * 0x58;
+                    *(u32*)(d + 0x00) = *(u32*)(src + 0x04);
+                    *(u32*)(d + 0x04) = *(u32*)(src + 0x08);
+                    *(u32*)(d + 0x08) = *(u32*)(src + 0x0c);
+                    *(u32*)(d + 0x0c) = *(u32*)(src + 0x10);
+                    *(u32*)(d + 0x10) = *(u32*)(src + 0x14);
+                    *(u32*)(d + 0x14) = *(u32*)(src + 0x18);
+                    *(u32*)(d + 0x18) = *(u32*)(src + 0x1c);
+                    *(u32*)(d + 0x1c) = *(u32*)(src + 0x20);
+                    *(u32*)(d + 0x20) = *(u32*)(src + 0x24);
+                    *(u32*)(d + 0x24) = *(u32*)(src + 0x28);
+                    *(u32*)(d + 0x28) = *(u32*)(src + 0x2c);
+                    *(u32*)(d + 0x2c) = *(u32*)(src + 0x30);
+                    *(u32*)(d + 0x30) = *(u32*)(src + 0x34);
+                    *(u32*)(d + 0x34) = *(u32*)(src + 0x38);
+                    *(u32*)(d + 0x38) = *(u32*)(src + 0x3c);
+                    *(u32*)(d + 0x3c) = *(u32*)(src + 0x40);
+                    *(u32*)(d + 0x40) = *(u32*)(src + 0x44);
+                    *(u32*)(d + 0x44) = *(u32*)(src + 0x48);
+                    *(u32*)(d + 0x48) = *(u32*)(src + 0x4c);
+                    *(u32*)(d + 0x4c) = *(u32*)(src + 0x50);
+                    *(u32*)(d + 0x50) = *(u32*)(src + 0x54);
+                }
+                p += nb * 0x58;
+
+                // weight records: 0x1c bytes each, header at p, 4 dwords after a 2-dword gap
+                for (i32 i = 0; i < nc; ++i) {
+                    u8* src = (u8*)(*(i32*)(g + 0x2c) + i * 0x1c);
+                    u8* d = p + i * 0x1c;
+                    *(u32*)(d + 0x04) = *(u32*)(src + 0x04);
+                    *(u32*)(d + 0x08) = *(u32*)(src + 0x08);
+                    *(u32*)(d + 0x0c) = *(u32*)(src + 0x0c);
+                    *(u32*)(d + 0x10) = *(u32*)(src + 0x10);
+                    *(u32*)(d + 0x14) = *(u32*)(src + 0x14);
+                    *(u32*)(d + 0x18) = *(u32*)(src + 0x18);
+                }
+                p += nc * 0x1c;
+
+                out = p;
+                if (++gi >= (u32)ngroups) break;
+            }
+            tmp = out;
+            }
+        }
+
+        cur = tmp;
+        }
+        if (++bi >= mCount) break;
+    }
+    return;
+}
+
+// The evaluated-argument host used by the Self::Cmd* helpers.  MainArguments is
+// inherited from the real header class, so the anon cArguments needs no members.
+namespace {
+
+// The ArgScript argument block.  MainArguments returns the raw 32-bit argument array.
+struct cArguments : EA::ArgScript::cArguments {
+};
+
+struct Self {
+    u8  pad00[0x04];
+    FloatEval* mEval;        // +0x04
+    u8  pad08[0x04];
+    i32 mOwner;              // +0x0c
+
+    void Cmd3(cArguments* a);                         // 0x009ddca0
+    void Cmd4(cArguments* a);                         // 0x009ddcf0
+    void CmdTable8(cArguments* a);                    // 0x009ddd70
+    void CmdTable16(cArguments* a);                   // 0x009ddf80
+};
+
+// @ 0x009ddca0
+void Self::Cmd3(cArguments* args)
+{
+    char const* const* a = args->MainArguments(3);
+    for (int i = 0; i < 3; ++i) {
+        float* d = (float*)(*(u8**)((u8*)mOwner + 4) + 0x7c) + i;
+        *d = mEval->Eval((i32)a[i]);
+    }
+}
+
+// @ 0x009ddcf0
+void Self::Cmd4(cArguments* args)
+{
+    char const* const* a = args->MainArguments(4);
+    for (int i = 0; i < 4; ++i) {
+        float* d = (float*)(*(u8**)((u8*)mOwner + 4) + 0x24) + i;
+        *d = mEval->Eval((i32)a[i]);
+    }
+}
+
+// @ 0x009ddd70
+void Self::CmdTable8(cArguments* args)
+{
+    struct Rec0 { u8 pad[0x1c]; u8 tbl[0x28]; };
+    struct Rec1 { u8 pad[0x20]; u8 tbl[0x38]; };
+    struct Rec2 { u8 pad[0x14]; u8 tbl[8]; };
+    switch (*(i32*)(*(u8**)((u8*)mOwner + 4) + 0xc4)) {
+    case 0: {
+        char const* const* a = args->MainArguments(6);
+        u8* base = *(u8**)((u8*)mOwner + 4);
+        i32 n = (*(Rec0**)(base + 0xd8) - *(Rec0**)(base + 0xd4));
+        _ReadWriteBarrier();
+        Rec0* rec = *(Rec0**)(base + 0xd4) + (n - 1);
+        for (i32 r = 0; r < 3; ++r) {
+            u8* p = rec->tbl + r * 0x10;
+            for (i32 c = 0; c < 2; ++c) {
+                p[c] = (u8)(i32)mEval->Eval((i32)*a);
+                ++a;
+            }
+        }
+        break;
+    }
+    case 1: {
+        char const* const* a = args->MainArguments(8);
+        u8* base = *(u8**)((u8*)mOwner + 4);
+        i32 bytes = *(u8**)(base + 0xec) - *(u8**)(base + 0xe8);
+        _ReadWriteBarrier();
+        Rec1* arr = *(Rec1**)(base + 0xe8);
+        Rec1* rec = arr + (bytes / 0x58 - 1);
+        for (i32 r = 0; r < 4; ++r) {
+            u8* p = rec->tbl + r * 0x10;
+            for (i32 c = 0; c < 2; ++c) {
+                p[c] = (u8)(i32)mEval->Eval((i32)*a);
+                ++a;
+            }
+        }
+        break;
+    }
+    case 2: {
+        char const* const* a = args->MainArguments(2);
+        u8* base = *(u8**)((u8*)mOwner + 4);
+        i32 n = (*(Rec2**)(base + 0x100) - *(Rec2**)(base + 0xfc));
+        _ReadWriteBarrier();
+        Rec2* rec = *(Rec2**)(base + 0xfc) + (n - 1);
+        for (i32 c = 0; c < 2; ++c) {
+            rec->tbl[c] = (u8)(i32)mEval->Eval((i32)a[c]);
+        }
+        break;
+    }
+    }
+}
+
+// @ 0x009ddf80
+void Self::CmdTable16(cArguments* args)
+{
+    u8*  base = *(u8**)((u8*)mOwner + 4);
+    i32 mode = *(i32*)(base + 0xc4);
+
+    if (mode == 0) {
+        char const* const* a = args->MainArguments(3);
+        u8*  p = base + (*(i32*)(base + 0xd8) - *(i32*)(base + 0xd4)) / 0x44 * 0x44
+                    + *(i32*)(base + 0xd4) - 0x26;
+        for (i32 i = 0; i < 3; ++i) {
+            float f = mEval->Eval((i32)a[i]);
+            *(u16*)(p + i * 0x10) = (u16)(i32)f;
+        }
+    } else if (mode == 1) {
+        char const* const* a = args->MainArguments(4);
+        u8*  p = base + (*(i32*)(base + 0xec) - *(i32*)(base + 0xe8)) / 0x58 * 0x58
+                    + *(i32*)(base + 0xe8) - 0x36;
+        for (i32 i = 0; i < 4; ++i) {
+            float f = mEval->Eval((i32)a[i]);
+            *(u16*)(p + i * 0x10) = (u16)(i32)f;
+        }
+    } else if (mode == 2) {
+        char const* const* a = args->MainArguments(1);
+        u8*  p = base + (*(i32*)(base + 0x100) - *(i32*)(base + 0xfc)) / 0x1c * 0x1c
+                    + *(i32*)(base + 0xfc) - 6;
+        float f = mEval->Eval((i32)a[0]);
+        *(u16*)p = (u16)(i32)f;
+    }
+}
+} // namespace
+
 // @ 0x009de630
 bool GaitChannel::ValidBlocks()
 {
@@ -1590,7 +2492,7 @@ extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 // @ 0x009e0d90
-void GaitBlockCommand::AddGait(cArguments* arg)
+void GaitBlockCommand::AddGait(EA::ArgScript::cArguments* arg)
 {
     switch (hC->current->path.kind) {
     case 0: {
@@ -1621,7 +2523,7 @@ void GaitBlockCommand::AddGait(cArguments* arg)
 }
 
 // @ 0x009e0f80
-void GaitBlockCommand::AddItem(cArguments* arg)
+void GaitBlockCommand::AddItem(EA::ArgScript::cArguments* arg)
 {
     const char* const* a = arg->MainArguments(1);
     hC->current->item.dutyFactor = mParser->ParseFloat(a[0]);
@@ -1841,7 +2743,7 @@ bool nSPCreatureAnim::gait_record::LoadGaitFile(char const* name, nSPCreatureAni
 }
 
 // @ 0x009e1b40
-void GaitBlockCommand::Select(cArguments* arg)
+void GaitBlockCommand::Select(EA::ArgScript::cArguments* arg)
 {
     if (hC->current->gait.a.size() < hC->current->path.maxA) {
         hC->current->path.kind = 0;
@@ -2832,6 +3734,107 @@ GaitStaticTable::GaitStaticTable()
     : count(0)
 {
     ResetDefault();
+}
+
+// ---- walk-table sampler (0x009e56d0) --------------------------------------------------
+// Random linear-congruential state used by the animation sampler.
+struct Rng_s009e56d0 { int a, b, c; };
+// The game's random-bytes request: fills the 4-byte {min,max} delta range.
+struct RandRange_s009e56d0 { int m0; int m1; };
+RandRange_s009e56d0 RandomBytes(RandRange_s009e56d0 r);   // 0x00936050
+int* GameData_AnimItemBegin(void* gameData);              // 0x009ce420
+int* GameData_AnimItemEnd(void* gameData);
+float GameData_AnimSampleRange(void* gameData);           // 0x00c370d0
+int* GetAnimWalkTable(void* gameData);                    // 0x00ff3ba0
+void LCG_SetSeed(Rng_s009e56d0* lcg, uint32 seed);        // 0x00936090
+float LCG_RandomDoubleUniform(Rng_s009e56d0* lcg);        // 0x009360d0
+
+// One frame's worth of sampled gait state: phase/duration pair plus a "started" flag.
+struct GaitState_s009e56d0 { float phase; float duration; int started; };  // 0x0c
+
+// The per-motion walk element list: three vector-of-int slots followed by padding.
+struct MtSlot_s009e56d0 { int* b; int* e; int* cap; int alloc[2]; };  // 0x14
+struct MtRecord_s009e56d0 {           // 0x38
+  MtSlot_s009e56d0 a;                 // +0x00
+  MtSlot_s009e56d0 b;                 // +0x14
+  int pad[4];                         // +0x28
+};
+struct MtTable_s009e56d0 {            // begin/end/cap of 0x38-byte motion records
+  MtRecord_s009e56d0* b;
+  MtRecord_s009e56d0* e;
+  MtRecord_s009e56d0* cap;
+};
+
+// Step-length sample element (0x0c) used by GaitStaticTable::AddElem.
+struct Elem0C_s009e56d0 { float a, b; int c; };
+
+// @ 0x009e56d0
+void* __stdcall GcmdstBuild(void* gameData, const void* src)
+{
+    GaitKeyData in;                       // results built from the sampled walk data
+    MtTable_s009e56d0* recs;              // the per-motion walk table
+    float duration;
+    GaitStaticTable* g;
+
+    in.f4 = 0.8f;
+    in.f8 = 0;
+
+    // size the sampled list to the walk item count, then seed the RNG.
+    in.items.reserve((GameData_AnimItemEnd(gameData) - GameData_AnimItemBegin(gameData)) >> 2);
+    Rng_s009e56d0 rng;
+    RandRange_s009e56d0 seed = RandomBytes(RandRange_s009e56d0());
+    LCG_SetSeed(&rng, seed.m0);
+
+    recs = (MtTable_s009e56d0*)GetAnimWalkTable(gameData);
+    int nMotions = (int)((char*)recs->e - (char*)recs->b) / 0x38;
+    if (nMotions > 0) {
+        MtRecord_s009e56d0* cur = recs->b;
+        do {
+            int count = (int)((char*)cur->a.e - (char*)cur->a.b) / 4;
+            while (count > 0) {
+                float r = LCG_RandomDoubleUniform(&rng) - 0.5f;
+                r = r * GameData_AnimSampleRange(gameData) * 0.8f;
+                GaitState_s009e56d0 st;
+                st.started = 0;
+                st.phase = r - (float)iat_floor(r);
+                duration = GameData_AnimSampleRange(gameData);
+                st.duration = duration;
+                in.items.push_back(*(const GaitFoot*)&st);   // sampled vector grows here
+                count--;
+            }
+            cur = (MtRecord_s009e56d0*)((char*)cur + 0x38);
+        } while (--nMotions);
+    }
+
+    g = (GaitStaticTable*)EAAllocate(0x30, "Anim/grsd", 0, 0, 0, 0);
+    if (g) {
+        g->count = 0;
+        g->v.mpBegin = g->v.mpEnd = g->v.mpCapacity = 0;
+        g->arr.count = 0;
+        g->arr.v.b = g->arr.v.e = g->arr.v.cap = 0;
+        new (&g->arr.v) GaitEntryVec(0, *(const GaitKeyEntry*)0);
+        g->ResetDefault();
+    }
+
+    Elem0C_s009e56d0 elem;
+    elem.a = 0.0f;
+    elem.b = in.f4;
+    elem.c = in.f8;
+    g->AddElem(*(const StepLengthKey*)&elem);
+
+    GaitKeyData built;
+    built.f8 = 0;
+    built.Assign(&in);
+    built.AssignItems(&in);
+    if (g_useGaitPaths) built.AssignGaits(&in);
+
+    GaitKeyEntry e;
+    e.key = 0.0f;
+    e.in = built;
+    g->arr.Insert(&e);
+
+    (void)src;
+    return g;
 }
 
 // ---- declarations for lifted functions moved from match/slices -------------------------

@@ -13,9 +13,9 @@
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bd6870@@YIXPAUIDirty@@@Z  00bd6870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bd6890@@YIXPAUIDirty@@@Z  00bd6890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bd68a0@@YAXXZ  00bd68a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bd6a60@@YIPAXPAD@Z  00bd6a60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bd7010@@YIPAXPAD@Z  00bd7010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?PushCoord@cBuilding@@QAEXI@Z  00bd1ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?WriteTagged@cCelestialBody_s00bd_5ea0@SP@@QAEXPAX@Z  00bd6230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?ReadStarRecordDeque@@YAXPAUSaveReaderView_s00bd16d0@@AAUDeque64_s00bd16d0@@@Z  00bd16d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd0000.cpp  ?Fn_00bd2560@@YIXPAX0PAUcStr8@@@Z  00bd2560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?WriteTextCultureTargetInfo_s00bda590@@YA_NPAUcObjectStream_s00bda190@@PBUcPtrVec_s00bda190@@@Z  00bda590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd0000.cpp  ?FUN_00bdc6f0@@YA_NPAXPAURange6f0@@@Z  00bdc6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -8,10 +8,23 @@
 #include <stddef.h>
 #include "sse_helpers.h"
 #include "cSPMatrix4.h"
+#include <stdlib.h>
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Raster.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include <xmmintrin.h>
+#include <string.h>
+#include <new>
+#include "rw/graphics/ActiveState.h"
+#include "rw/graphics/CompiledState.h"
+#include "SP/cShaderBase.h"
+#include "SP/cTextureInstance.h"
+#include "EA/Allocator/GlobalOperators.h"
+#include "EA/IO/StreamAdapter.h"
+#include "SP/cILayer.h"
+#include "EA/RefCountTemplate.h"
+#include "eastl/memory.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct cViewerOps {  // defined in SPEngine/SPGraphicsViewer.cpp
     void SetViewOffsetArgs(float, float);  // 0x007c4ad0
@@ -833,6 +846,43 @@ float __cdecl FUN_0077eef0(int n, float* arr, float t)
     if (t > 0.0f)
         r = (arr[i + 1] - r) * t + r;
     return (float)r;
+}
+
+// Declarations the functions below use (from _at_00770000.cpp).
+// ---- items of slice s0077c8b0 end
+
+// ---- items of slice s0077f020 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// The shadow-effects adapter preserves the ordinary layer call and forces
+// the shadow rendering flags. The adapter stores a nonowning layer pointer.
+struct ShadowEffectsLayer_s0077f020 : SP::cILayer, EA::RefCountTemplate<int> {
+    SP::cILayer* mLayer; // +0x0c
+    virtual void DrawLayer(unsigned int, unsigned int,
+        SP::cViewer const* const* const, SP::cRenderStats*);
+};
+
+struct Float3 { float x, y, z; };
+
+struct CamThing {
+    char pad[0x180];
+    void FUN_0077ef60(float* v);
+};
+
+// @ 0x0077ef60
+void CamThing::FUN_0077ef60(float* v) {
+    char* th = (char*)this;
+    float f = 1.0f - (*(float*)(th + 0x16c) * v[2] +
+                      *(float*)(th + 0x168) * v[1] +
+                      *(float*)(th + 0x164) * v[0]);
+    if (f > *(float*)(th + 0x20c))
+        *(Float3*)(th + 0x164) = *(Float3*)v;
+    *(Float3*)(th + 0x170) = *(Float3*)v;
+}
+
+// @ 0x0077f020
+void ShadowEffectsLayer_s0077f020::DrawLayer(unsigned int layer, unsigned int flags,
+    SP::cViewer const* const* const viewers, SP::cRenderStats* stats)
+{
+    mLayer->DrawLayer(layer, 0x12, viewers, stats);
 }
 
 // @ 0x0077f040
@@ -1659,6 +1709,38 @@ inline E12* SWE12UCP(const E12* first, const E12* last, E12* result)
     return i.mIterator;
 }
 
+// @ 0x00781b80
+extern "C" E36* Func_00781B80(E36* first, E36* last, E36* dst) throw(...)
+{
+    struct E36Copy : E36 {
+        E36Copy(const E36& s)
+        {
+            p0 = s.p0;
+            v.ConstructRange(s.v);
+            a = s.a;
+            b = s.b;
+            c = s.c;
+        }
+    };
+    while (first != last) {
+        new (dst) E36Copy(*first);
+        first = (E36*)((char*)first + 0x24);
+        dst = (E36*)((char*)dst + 0x24);
+    }
+    return dst;
+}
+
+// @ 0x00781c30
+E36* E36::Construct(void* p0a, E36Part src)
+{
+    p0 = p0a;
+    v.ConstructRange(src.v);
+    a = src.a;
+    b = src.b;
+    c = src.c;
+    return this;
+}
+
 // @ 0x00782270
 Vec12* Vec12::Assign(const Vec12& src)
 {
@@ -1683,6 +1765,21 @@ Vec12* Vec12::Assign(const Vec12& src)
     return this;
 }
 
+// @ 0x00782420
+E36* Func_00782420(E36* first, E36* last, E36* dst)
+{
+    while (first != last) {
+        dst->p0 = first->p0;
+        dst->v.Assign(first->v);
+        dst->a = first->a;
+        dst->b = first->b;
+        dst->c = first->c;
+        first = (E36*)((char*)first + 0x24);
+        dst = (E36*)((char*)dst + 0x24);
+    }
+    return dst;
+}
+
 // @ 0x007824e0
 void cSWsub::FUN_007824e0()
 {
@@ -1695,6 +1792,106 @@ void cSWsub::FUN_007824e0()
     FUN_0077f6a0((char*)this - 8);
     --mE36e;
     mE36e->v.Destroy();
+}
+
+// @ 0x00782540
+void Vec12::push_back(const E12& value)
+{
+    if (end < cap) {
+        new (end++) E12(value);
+    } else {
+        InsertAux(end, value);
+    }
+}
+
+// Declarations the functions below use (from _at_00780000.cpp).
+// the compiler's `eh vector constructor iterator` (??_L@YGXPAXIHP6EX0@Z1@Z), named by its address
+void __stdcall FUN_011e0b85(void* p, unsigned elemSize, int count,
+                            void (*ctor)(void*), void (*dtor)(void*));
+
+void __stdcall EhVecDtorIterator(void* p, unsigned elemSize, int count,
+                                 void (*dtor)(void*));
+
+// @ 0x007825d0
+void cSWsub::FUN_007825d0(void* obj, unsigned flag)
+{
+    unsigned f = flag | 0x11d00;
+    IRefObj* p = (IRefObj*)((void*(__thiscall*)(void*))((void**)(*(void**)obj))[0x13c / 4])(obj);
+    E12 tmp(p, (int)f, (int)f);
+    mVec.push_back(tmp);
+}
+
+// Declarations the functions below use (from _at_00780000.cpp).
+struct Obj10Primary {
+    virtual void p0();
+    virtual void p1();
+};
+
+struct Obj10RefCounted {
+    virtual void r0();
+    virtual void r1();
+    int n8;
+    Obj10RefCounted() : n8(0) {}
+    virtual ~Obj10RefCounted();
+};
+
+struct Obj10 : Obj10Primary, Obj10RefCounted {
+    virtual void d0();
+    virtual void d1();
+    int nc;
+    Obj10(int v) { nc = v; }
+    virtual ~Obj10();
+    static void* operator new(size_t s) { return EastlAllocate(s, "Graphics", 0, 0, 0, 0); }
+};
+
+// @ 0x00782660
+void cSWsub::FUN_00782660(void* obj, unsigned flag)
+{
+    Obj10* p = new Obj10(((int(__thiscall*)(void*))((void**)(*(void**)obj))[0xa0 / 4])(obj));
+    E12 tmp((IRefObj*)p, (int)flag, (int)(flag | 0x40000));
+    mVec.push_back(tmp);
+}
+
+// @ 0x00782740
+void cSWsub::FUN_00782740(void* obj, unsigned flag)
+{
+    E12 tmp((IRefObj*)obj, (int)flag, (int)flag);
+    mVec.push_back(tmp);
+}
+
+// Declarations the functions below use (from _at_00780000.cpp).
+struct Sub14 { void FreeRange(void* a, void* b); };
+
+struct ShadowBase { void Notify(); };
+
+// @ 0x007827c0
+void __fastcall Func_007827C0(int param_1)
+{
+    int* p = *(int**)(param_1 + 0x10);
+    if (p) {
+        *(int*)(param_1 + 0x10) = 0;
+        ((IRefObj*)p)->Release();
+    }
+    ((Sub14*)(param_1 + 0x14))->FreeRange(*(void**)(param_1 + 0x14), *(void**)(param_1 + 0x18));
+    ((ShadowBase*)(param_1 - 8))->Notify();
+}
+
+// @ 0x00782800
+char* __fastcall Func_00782800(char* self, int /*edx*/, char* first, char* last)
+{
+    // eastl vector<36-byte element>::erase(first, last)
+    E36* oldEnd = *(E36**)(self + 4);
+    char* dst = (char*)Func_00782420((E36*)last, oldEnd, (E36*)first);
+    char* end = *(char**)(self + 4);
+    char* it = dst;
+    if (dst < end) {
+        do {
+            ((Vec12*)(it + 4))->Destroy();
+            it += 0x24;
+        } while (it < end);
+    }
+    *(E36**)(self + 4) -= (E36*)last - (E36*)first;
+    return first;
 }
 
 // @ 0x00782860
@@ -1762,6 +1959,21 @@ void __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src)
     }
 }
 
+
+// globals this file uses, with the values the game starts with
+int g_16f966c = 0;  // 0x016f966c
+int g_16f9670 = 0;  // 0x016f9670
+int g_16f967c = 0;  // 0x016f967c
+int g_16f9680 = 0;  // 0x016f9680
+
+// Declarations the functions below use (from s00782860.cpp).
+void  __fastcall FUN_00781b10(Vec12* self, int dummy);
+
+void  __fastcall FUN_00782A60(int p, int dummy, const E36* src);
+
+__declspec(noinline)
+void __fastcall FUN_00782A60(int p, int dummy, const E36* src);
+
 // @ 0x00782b30
 void __fastcall FUN_00782B30(int p)
 {
@@ -1773,13 +1985,7 @@ void __fastcall FUN_00782B30(int p)
     arg.c = *(int*)(p + 0x218);
 
     E36 tmp;
-    FUN_00781c30(&tmp, 0, arg);
-    FUN_00782A60((E36Vec*)(p + 0x28), 0, &tmp);
-    tmp.v.Destroy();
+    FUN_00781c30(&tmp, 0, arg);         // deep-copies arg.v and destroys it
+    FUN_00782A60(p + 0x28, 0, &tmp);
+    FUN_00781b10(&tmp.v, 0);
 }
-
-// globals this file uses, with the values the game starts with
-int g_16f966c = 0;  // 0x016f966c
-int g_16f9670 = 0;  // 0x016f9670
-int g_16f967c = 0;  // 0x016f967c
-int g_16f9680 = 0;  // 0x016f9680

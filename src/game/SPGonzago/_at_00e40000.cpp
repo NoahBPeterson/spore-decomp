@@ -2271,6 +2271,20 @@ code_r0x00e45bff:
     }
 }
 
+struct QueryObject {
+    void* QueryInterface(uint32_t id);
+};
+
+// @ 0x00e45e60
+void* QueryObject::QueryInterface(uint32_t id)
+{
+    if (id == 0xee3f516e)
+        return this;
+    if (id == 0x14e255be)
+        return this;
+    return id == 0x2f009dd0 ? this : 0;
+}
+
 // @ 0x00e45e90
 extern "C" void FUN_00e45e90(int a1, IntVector* out, uint32_t key, int obj) throw(...)
 {
@@ -2922,6 +2936,7 @@ void* SPUIPropertyLayout::FUN_00e471e0()
     mpChildA = 0;
     mpChildB = 0;
     mpChildC = 0;
+    _ReadWriteBarrier();
     mField18 = 0;
     mpOwnerA = 0;
     mpOwnerB = 0;
@@ -2942,6 +2957,7 @@ void* SPUIPropertyLayout::FUN_00e471e0()
     mField70 = 0.0f;
     mField74 = 0.0f;
     mpTextCap = &g_1667bae;
+    _ReadWriteBarrier();
     mpTextBegin = &gEmptyString16;
     mpTextEnd = &gEmptyString16;
     mpOwnerH = 0;
@@ -3999,7 +4015,7 @@ void BlkVec::InsertRange(u32_s00e4_8bb0 n, int atEnd)
     char* curp = *(char**)((char*)this + 0x14);
     char* endp = *(char**)((char*)this + 0x24);
     int bytes = (int)(endp - curp);
-    int slots = (bytes >> 2) + 1;
+    int slots = (int)(reinterpret_cast<int*>(endp) - reinterpret_cast<int*>(curp)) + 1;
     int total = slots + (int)n;
     u32_s00e4_8bb0 capv = *(u32_s00e4_8bb0*)((char*)this + 4);
     int* dst;

@@ -704,48 +704,7 @@ int FUN_c64630(void** vec, void* h, float px, float py, float pz)
         return 0;
     return (int)prev;
 }
-
-// @ 0x00c64880
-void FUN_c64880(void** vec, void* a, void* b)
-{
-    void** begin = (void**)vec[0];
-    void** end = (void**)vec[1];
-    int count = (int)(((char*)end - (char*)begin) >> 2);
-    int ia = 0;
-    if (count > 0) {
-        void** p = begin;
-        for (int i = 0; i < count; ++i, ++p)
-            if (*p == a) {
-                ia = i;
-                break;
-            }
-    }
-    int ib = 0;
-    if (count > 0) {
-        void** p = begin;
-        for (int i = 0; i < count; ++i, ++p)
-            if (*p == b) {
-                ib = i;
-                break;
-            }
-    }
-    void* old = begin[ia];
-    if (b != old) {
-        if (b)
-            ((Ref*)b)->v0();
-        begin[ia] = b;
-        if (old)
-            ((Ref*)old)->v1();
-    }
-    old = begin[ib];
-    if (a != old) {
-        if (a)
-            ((Ref*)a)->v0();
-        begin[ib] = a;
-        if (old)
-            ((Ref*)old)->v1();
-    }
-}
+void FUN_c64880(void** vec, void* a, void* b);
 
 // @ 0x00c64940
 void PathObj::Fn64940(void* h)
@@ -759,3 +718,61 @@ void PathObj::Fn64940(void* h)
     *(int*)((char*)this + 0x1c) = p[1];
     *(int*)((char*)this + 0x20) = p[2];
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c64880: the same code as 0x00c64880, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c64880 {
+struct Item {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+template <typename T>
+struct intrusive_ptr {
+    T* mpObject;
+    intrusive_ptr& operator=(T* p)
+    {
+        if (p != mpObject) {
+            T* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct ItemVector {
+    intrusive_ptr<Item>* mpBegin;
+    intrusive_ptr<Item>* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    intrusive_ptr<Item>& operator[](int n) { return mpBegin[n]; }
+    int IndexOf(Item* p)
+    {
+        ItemVector& items = *this;
+        for (int i = 0; i < items.size(); ++i) {
+            if (items[i].mpObject == p)
+                return i;
+        }
+        return 0;
+    }
+};
+static inline int IndexOf(ItemVector& items, Item* p)
+{
+    for (int i = 0; i < items.size(); ++i) {
+        if (items[i].mpObject == p)
+            return i;
+    }
+    return 0;
+}
+
+// @ 0x00c64880
+void __cdecl SwapItems(ItemVector& items, Item* pFirst, Item* pSecond)
+{
+    const int nFirst = IndexOf(items, pFirst);
+    const int nSecond = IndexOf(items, pSecond);
+    items[nFirst] = pSecond;
+    items[nSecond] = pFirst;
+}
+}  // namespace port_00c64880

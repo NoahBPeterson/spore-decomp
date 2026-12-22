@@ -124,66 +124,91 @@ extern "C" int F_0113f750(int index) throw(...)
     return 0;
 }
 
+struct Packet_0113f780 {
+    int mnField00;
+    int mnSamples : 31;              // +0x04
+    int mbLast : 1;
+    int mpData[6];                   // +0x08
+};
+struct Player_0113f780 {
+    int mPad00[2];
+    volatile unsigned int mnDone;             // +0x08
+    volatile unsigned int mnConsumed;         // +0x0c
+    volatile unsigned int mnRead[6];          // +0x10
+    volatile short mnReadIndex[6];            // +0x28
+    volatile short mnPending[6];              // +0x34
+    volatile short mnPackets;                 // +0x40
+    short mnField42;
+    volatile short mnDoneIndex;               // +0x44
+    short mnField46;
+    volatile int mnQueued;                    // +0x48
+    volatile int mnPlayed;                    // +0x4c
+    int mnCallback;                  // +0x50
+    int mPad54[2];
+    short mnField5c;
+    unsigned char mnChannels;        // +0x5e
+    char mPad5f[0x19];
+    Packet_0113f780 mPackets[1];     // +0x78
+};
+struct Event_0113f780 {
+    short mnType;
+    short mnPlayer;
+    int mpData;
+};
+extern Player_0113f780* gPlayers_0113f780[];        // 0x016e7fcc
+extern volatile int gEventCount_0113f780;                  // 0x016e7cc8
+extern Event_0113f780 gEvents_0113f780[];              // 0x016e7ccc
 // @ 0x0113f780
 int F_0113f780(int index, int ch, int* out1, int* out2)
 {
-    int gcc = (int)A32(0x16e7cc8);
-    int o = (int)((unsigned*)0x16e7fcc)[index];
-    int b6 = 1;
-    int b7 = 1;
-    int i8 = 0;
-    if (o == 0) return 0;
-    if (A8(o + 0x5e) != 0) {
-        unsigned* pu = (unsigned*)(o + 0x10);
-        do {
-            if (*pu <= *(unsigned*)(o + 8)) b6 = 0;
-            i8++;
-            pu++;
-        } while (i8 < (int)A8(o + 0x5e));
+    Player_0113f780* const player = gPlayers_0113f780[index];
+    int done = 1;
+    int consumed = 1;
+    if (!player)
+        return 0;
+    for (int i = 0; i < player->mnChannels; i++) {
+        if (player->mnRead[i] <= player->mnDone)
+            done = 0;
     }
-    if (b6) {
-        short sv = *(short*)(o + 0x44);
-        if (*(int*)(o + 0x50) != 0) {
-            *(unsigned short*)(0x16e7ccc + gcc * 8 + 0) = 1;
-            *(unsigned short*)(0x16e7ccc + gcc * 8 + 2) = (unsigned short)index;
-            *(unsigned*)(0x16e7ccc + gcc * 8 + 4) = *(unsigned*)(sv * 0x20 + o + 0x80);
-            A32(0x16e7cc8) = A32(0x16e7cc8) + 1;
+    if (done) {
+        Packet_0113f780* const finished = &player->mPackets[player->mnDoneIndex];
+        if (player->mnCallback) {
+            Event_0113f780* const event = &gEvents_0113f780[gEventCount_0113f780];
+            event->mnType = 1;
+            event->mnPlayer = (short)index;
+            event->mpData = finished->mpData[0];
+            ++gEventCount_0113f780;
         }
-        *(short*)(o + 0x44) = (short)(*(short*)(o + 0x44) + 1);
-        *(int*)(o + 8) = *(int*)(o + 8) + 1;
-        if (*(short*)(o + 0x40) <= *(short*)(o + 0x44)) {
-            *(unsigned short*)(o + 0x44) = 0;
-        }
+        ++player->mnDoneIndex;
+        ++player->mnDone;
+        if (player->mnDoneIndex >= player->mnPackets)
+            player->mnDoneIndex = 0;
     }
-    if (*(short*)(o + 0x34 + ch * 2) == 0) return 0;
-    int vo = *(short*)(o + 0x28 + ch * 2) * 0x20 + 0x78 + o;
-    *out1 = (*(int*)(vo + 4) * 2) >> 1;
-    *out2 = *(int*)(vo + 4) >> 0x1f;
-    short* ps = (short*)(o + 0x28 + ch * 2);
-    *ps = (short)(*ps + 1);
-    int* pi = (int*)(o + 0x10 + ch * 4);
-    *pi = *pi + 1;
+    if (player->mnPending[ch] == 0)
+        return 0;
+    Packet_0113f780* const packet = &player->mPackets[player->mnReadIndex[ch]];
+    *out1 = packet->mnSamples;
+    *out2 = packet->mbLast;
+    ++player->mnReadIndex[ch];
+    ++player->mnRead[ch];
     int k = 0;
-    unsigned* pu = (unsigned*)(o + 0x10);
-    for (;;) {
-        if (*pu <= *(unsigned*)(o + 0xc)) b7 = 0;
+    do {
+        if (player->mnRead[k] <= player->mnConsumed)
+            consumed = 0;
         k++;
-        pu++;
-        if (!b7) break;
-        if ((int)A8(o + 0x5e) <= k) {
-            *(int*)(o + 0xc) = *(int*)(o + 0xc) + 1;
-            *(int*)(o + 0x48) = *(int*)(o + 0x48) - ((*(int*)(vo + 4) * 2) >> 1);
-            *(int*)(o + 0x4c) = *(int*)(o + 0x4c) + ((*(int*)(vo + 4) * 2) >> 1);
-            break;
-        }
+    } while (consumed == 1 && k < player->mnChannels);
+    if (consumed) {
+        ++player->mnConsumed;
+        player->mnQueued -= packet->mnSamples;
+        player->mnPlayed += packet->mnSamples;
     }
-    if (*(short*)(o + 0x40) <= *(short*)(o + 0x28 + ch * 2)) {
-        *(unsigned short*)(o + 0x28 + ch * 2) = 0;
-    }
-    *(short*)(o + 0x34 + ch * 2) = (short)(*(short*)(o + 0x34 + ch * 2) - 1);
-    int r = *(int*)(vo + 8 + ch * 4);
-    if (r != 0) return r;
-    return -1;
+    if (player->mnReadIndex[ch] >= player->mnPackets)
+        player->mnReadIndex[ch] = 0;
+    --player->mnPending[ch];
+    const int data = packet->mpData[ch];
+    if (data == 0)
+        return -1;
+    return data;
 }
 
 // @ 0x0113f8f0
@@ -200,6 +225,53 @@ void F_0113f8f0(int index, int p2, int p3)
             ++*(int*)(0x16e7cc8);
         }
     }
+    return;
+}
+
+// 0x0113f940: C++ lifted from retail's machine code (vs2005-cpp lift2il); byte-exact.
+extern "C" unsigned char g_016e7cc8[];
+extern "C" unsigned char g_016e7cd0[];
+extern "C" unsigned char g_016e7fcc[];
+
+// @ 0x0113f940
+extern "C" void __cdecl FUN_0113f940(void)
+{
+    int t1001;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1011;
+    int t1012;
+    int t1013;
+    t1001 = (int)((int)0);
+    if ((int)(*(int*)g_016e7cc8) > t1001) {
+        t1003 = (int)((int)g_016e7cd0);
+        do {
+            t1004 = (int)(*(unsigned short*)((char*)(t1003) - 2));
+            t1005 = (int)(*(int*)((char*)((t1004)*4) + (int)g_016e7fcc));
+            if (t1005 != (int)0) {
+                if ((unsigned short)*(unsigned short*)((char*)(t1003) - 4) == (unsigned short)0) {
+                    t1006 = (int)(*(int*)((char*)(t1005) + 88));
+                    t1007 = (int)(*(int*)((char*)(t1005) + 84));
+                    t1008 = (int)(*(int*)((char*)(t1003)));
+                    t1005 = (int)((int (__cdecl*)(int, int, int))(t1007))((int)(t1004), (int)(t1008), (int)(t1006));
+                } else {
+                    t1011 = (int)(*(int*)((char*)(t1005) + 88));
+                    t1012 = (int)(*(int*)((char*)(t1003)));
+                    t1013 = (int)(*(int*)((char*)(t1005) + 80));
+                    t1005 = (int)((int (__cdecl*)(int, int))(t1013))((int)(t1012), (int)(t1011));
+                }
+            }
+            t1001 = (int)(t1001 + (int)1);
+            t1003 = (int)(t1003 + (int)8);
+        } while (t1001 < (int)(*(int*)g_016e7cc8));
+        *(int*)g_016e7cc8 = (int)((int)0);
+        return;
+    }
+    *(int*)g_016e7cc8 = (int)(t1001);
     return;
 }
 

@@ -519,6 +519,75 @@ bool Win32Clipboard_s0092_abb0::WindowProcedure(WString* text)
     return got;
 }
 
+namespace mig_0092abb0 {
+
+typedef void* HWND_s0092abb0;
+typedef unsigned int UINT_s0092abb0;
+
+extern "C" __declspec(dllimport) long __stdcall GetWindowLongA_s0092abb0(void*, int);
+extern "C" __declspec(dllimport) long __stdcall SendMessageA_s0092abb0(void*, unsigned, unsigned, long);
+extern "C" __declspec(dllimport) long __stdcall DefWindowProcA_s0092abb0(void*, unsigned, unsigned, long);
+void operator_delete___s0092abb0(void*);
+extern wchar_t g_empty1600_s0092abb0[];
+
+struct WString_s0092abb0 {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAlloc;
+    WString_s0092abb0() : mpBegin(g_empty1600_s0092abb0), mpEnd(g_empty1600_s0092abb0),
+                          mpCapacity(g_empty1600_s0092abb0 + 1) {}
+    void assign(const wchar_t*, const wchar_t*);
+    unsigned find(const wchar_t*, unsigned);
+};
+struct Win32Clipboard_s0092abb0 {
+    bool mbEnabled;
+    char pad01[3];
+    int  mnGettingText;
+    int  mnSettingText;
+    void* mpPrimary;
+    void* mHWND;
+    void* mNextHWND;
+    unsigned mnLocale;
+    bool WindowProcedure(WString_s0092abb0*);
+};
+extern bool SetClipboardText_s0092abb0(void*, const wchar_t*, int);
+typedef bool (__cdecl* SetClipboardText4_s0092abb0)(void*, const wchar_t*, int, bool);
+
+// @ 0x0092ae80
+long __stdcall FUN_0092ae80_s0092abb0(HWND_s0092abb0 hwnd, UINT_s0092abb0 msg, unsigned wp, long lp)
+{
+    Win32Clipboard_s0092abb0* w = (Win32Clipboard_s0092abb0*)GetWindowLongA_s0092abb0(hwnd, -0x15);
+    if (w != 0 && w->mbEnabled) {
+        if (msg == 0x30d) {
+            void* next = w->mNextHWND;
+            if ((void*)wp == next) {
+                w->mNextHWND = (void*)lp;
+                return 0;
+            }
+            if (next != 0)
+                SendMessageA_s0092abb0(next, 0x30d, wp, lp);
+            return 0;
+        }
+        if (msg == 0x308) {
+            WString_s0092abb0 local;
+            if (w->mpPrimary != 0) {
+                if (w->WindowProcedure(&local)) {
+                    ++w->mnGettingText;
+                    int len = (int)(local.mpEnd - local.mpBegin);
+                    ((SetClipboardText4_s0092abb0)SetClipboardText_s0092abb0)(w->mpPrimary, local.mpBegin, len, true);
+                    --w->mnGettingText;
+                }
+            }
+            if (w->mNextHWND != 0)
+                SendMessageA_s0092abb0(w->mNextHWND, 0x308, wp, lp);
+            if (((int)((char*)local.mpCapacity - (char*)local.mpBegin) & -2) > 2 && local.mpBegin)
+                operator_delete___s0092abb0(local.mpBegin);
+            return 0;
+        }
+    }
+    return DefWindowProcA_s0092abb0(hwnd, msg, wp, lp);
+}
+
+} // namespace mig_0092abb0
+
 extern "C" void __stdcall FUN_0092ae80();   // 0x0092ae80 window procedure
 
 // @ 0x0092afb0

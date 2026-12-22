@@ -5,6 +5,7 @@
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_010ebc80();
 extern "C" char g_13ef094[];   // vtable of hkReferencedObject
+extern "C" char g_014a48f8[];   // vtable of hkPredGskfAgent
 extern "C" char g_14a43a4[];
 extern "C" char g_14a43b4[];
 extern "C" char g_14a4654[];
@@ -1176,7 +1177,7 @@ class hkContactPoint_s010d_f100 { public:
     void setFlipped(const hkContactPoint_s010d_f100& other);
 };
 struct hkProcessCdPoint_s010d_f100 { hkContactPoint_s010d_f100 m_contact; uint32_t m_extra[4]; };  // 0x30 bytes
-class hkMotionState { public:
+class __declspec(align(16)) hkMotionState { public:
     hkTransform_s010d_f100 m_transform;                                                 // +0
     hkVector4_s010d_f100 m_centerOfMass0;                                               // +0x40
     hkVector4_s010d_f100 m_centerOfMass1;                                               // +0x50
@@ -1366,6 +1367,29 @@ struct hkTransformAgent : hkCollisionAgent_s010d_f100 {           // 0x10 bytes
     virtual void processCollision(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkProcessCollisionInput_s010d_f100&, hkProcessCollisionOutput_s010d_f100&);
     virtual void cleanup();
     virtual void updateShapeCollectionFilter(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&);
+    // The child body of a transform shape: made from its parent and the composed motion, then given the child shape.
+    struct hkChildCdBody : hkCdBody_s010d_f100 {
+        hkChildCdBody(const hkCdBody_s010d_f100* parent, const hkMotionState* motion) { m_parent = parent; m_motion = motion; m_shapeKey = m_parent->m_shapeKey; }
+        void setShape(const hkShape_s010d_f100* shape) { m_shape = shape; }
+    };
+    __forceinline hkTransformAgent(const hkCdBody_s010d_f100& transformBody, const hkCdBody_s010d_f100& otherBody, const hkCollisionInput_s010d_f100& input, hkContactMgr* mgr)
+        : hkCollisionAgent_s010d_f100(mgr)
+    {
+        const hkTransformShape* shape = (const hkTransformShape*)transformBody.m_shape;
+        const hkShape_s010d_f100* child = shape->m_childShape;
+        hkMotionState tmpMotion;
+        tmpMotion = *transformBody.m_motion;
+        tmpMotion.m_transform.setMul(transformBody.m_motion->m_transform, shape->m_transform);
+        hkChildCdBody copyBodyA(&transformBody, &tmpMotion);
+        copyBodyA.setShape(child);
+        hkCollisionDispatcher_s010d_f100* dispatcher = input.m_dispatcher;
+        int typeA = copyBodyA.m_shape->getType();
+        int typeB = otherBody.m_shape->getType();
+        const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPredictive : dispatcher->m_agent2Types;
+        uint8_t agentType = table[typeA][typeB];
+        hkAgentCreateFunc_s010d_f100 createFunc = dispatcher->m_agent2Func[agentType].m_createFunc;
+        m_childAgent = createFunc(copyBodyA, otherBody, input, mgr);
+    }
     static hkTransformAgent* __cdecl createTransformAAgent(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkContactMgr*);
     static void __cdecl staticLinearCast(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkLinearCastCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&, hkCdPointCollector_s010d_f100*);
     static void __cdecl staticGetClosestPoints(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&);
@@ -3146,38 +3170,32 @@ void __fastcall FUN_010d0000(hkMultiSphereTriangleAgent* self)
 // @ 0x010d0070
 void* __cdecl FUN_010d0070(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
 {
-    void* mem = ((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
-    hkAgent44* node = (hkAgent44*)mem;
-    const hkCdBody* body = &bodyB;
-    const uint32_t invalid = 0xffffffff;
-    volatile hkAgent44* v = node;
-    v->m_contactMgr = mgr;
-    v->m_size = 0x2c;
-    v->m_flags = 1;
-    v->m_vtable = (void*)0x014a4508;
-    v->m_id1c = invalid;
-    v->m_id20 = invalid;
-    v->m_id24 = invalid;
-    v->m_id28 = invalid;
-    hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache((const hkVector4*)((const char*)body->m_shape + 0x10), *(hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleCache*)node->m_cache);
+    extern char hkAgent44_vtbl_14a4508[];
+    hkAgent44* node = (hkAgent44*)((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
+    node->m_contactMgr = mgr;
+    node->m_size = 0x2c;
+    node->m_flags = 1;
+    node->m_vtable = hkAgent44_vtbl_14a4508;
+    for (int i = 0; i < 8; i++)
+        ((uint16_t*)&node->m_id1c)[i] = 0xffff;
+    hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache((const hkVector4*)((const char*)bodyB.m_shape + 0x10), *(hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleCache*)node->m_cache);
     return node;
 }
 
 // @ 0x010d00d0
 void* __cdecl FUN_010d00d0(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010c_fcf0& input, hkContactMgr* mgr)
 {
-    void* mem = ((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
-    hkAgent44* node = (hkAgent44*)mem;
+    extern char hkAgent44_vtbl_14a4508[];
+    extern char hkAgent44_vtbl_14a453c[];
+    hkAgent44* node = (hkAgent44*)((hkMemory*)g_hkMemoryInstance)->allocate(0x2c, 0x1c);
     node->m_contactMgr = mgr;
     node->m_size = 0x2c;
     node->m_flags = 1;
-    node->m_vtable = (void*)0x014a4508;
-    node->m_id1c = 0xffffffff;
-    node->m_id20 = 0xffffffff;
-    node->m_id24 = 0xffffffff;
-    node->m_id28 = 0xffffffff;
+    node->m_vtable = hkAgent44_vtbl_14a4508;
+    for (int i = 0; i < 8; i++)
+        ((uint16_t*)&node->m_id1c)[i] = 0xffff;
     hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache((const hkVector4*)((const char*)bodyA.m_shape + 0x10), *(hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleCache*)node->m_cache);
-    node->m_vtable = (void*)0x014a453c;
+    node->m_vtable = hkAgent44_vtbl_14a453c;
     return node;
 }
 
@@ -5091,21 +5109,47 @@ void HK_CALL hkBoxBoxAgent_s010d_9470::registerAgent(hkCollisionDispatcher_s010d
 	dispatcher->registerCollisionAgent(funcs, 7, 7);
 }
 
-// 0x010d9ea0: not byte-exact; the byte-exact version is the lifted one in match/slices/s010d9ea0/s010d9ea0.cpp
-hkCollisionAgent_s010d_9470* HK_CALL hkPredGskfAgent_s010d_9470::createPredGskfAgent(const hkCdBody& bodyA, const hkCdBody& bodyB, const hkCollisionInput_s010d_9470& input, hkContactMgr_s010d_9470* mgr)
+// constructor helpers called by the agent factory below (their mangled names do not claim an address)
+struct hkPredGskfAgentCtor_s010d9ea0 { void FUN_010ec660(unsigned int, unsigned int, unsigned int); };  // 0x010ec660
+struct hkGskBaseAgentCtor_s010d9ea0 { int FUN_010ed2a0(unsigned int, unsigned int, unsigned int); };    // 0x010ed2a0
+
+// @ 0x010d9ea0
+extern "C" int __cdecl FUN_010d9ea0(int a4, int a8, int a12, int a16)
 {
-	if (mgr != 0)
-	{
-		hkPredGskfAgentCtor* agent = (hkPredGskfAgentCtor*)hkMemory_s_instance_s010d_9470->allocate(0x80, 0x1c);
-		((hkInt16*)agent)[2] = 0x80;
-		agent->init(bodyA, bodyB, mgr);
-		*(void**)agent = (void*)0x014a48f8;
-		return (hkCollisionAgent_s010d_9470*)agent;
-	}
-	hkGskBaseAgentCtor* agent = (hkGskBaseAgentCtor*)hkMemory_s_instance_s010d_9470->allocate(0x30, 0x1c);
-	((hkInt16*)agent)[2] = 0x30;
-	agent->init(bodyA, bodyB, 0);
-	return (hkCollisionAgent_s010d_9470*)agent;
+    int t1000;
+    int t1003;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1015;
+    int t1018;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    t1000 = (int)hkMemory_s_instance_s010d_9470;
+    t1003 = (int)a16;
+    if (t1003 != (int)0) {
+        t1005 = (int)((hkMemoryAllocator*)t1000)->allocate(128, 28);
+        t1008 = (int)a8;
+        t1009 = (int)a4;
+        t1010 = (int)t1005;
+        t1011 = (int)t1010;
+        *(unsigned short*)((char*)t1010 + 4) = (unsigned short)128;
+        ((hkPredGskfAgentCtor_s010d9ea0*)t1011)->FUN_010ec660((unsigned int)t1009, (unsigned int)t1008, (unsigned int)t1003);
+        *(int*)((char*)t1010) = (int)g_014a48f8;
+        t1015 = (int)t1010;
+        return (int)t1015;
+    }
+    t1018 = (int)((hkMemoryAllocator*)t1000)->allocate(48, 28);
+    t1021 = (int)a8;
+    t1022 = (int)a4;
+    t1023 = (int)t1018;
+    *(unsigned short*)((char*)t1018 + 4) = (unsigned short)48;
+    t1024 = (int)((hkGskBaseAgentCtor_s010d9ea0*)t1023)->FUN_010ed2a0((unsigned int)t1022, (unsigned int)t1021, (unsigned int)0);
+    return (int)t1024;
 }
 
 // @ 0x010d9f10
@@ -5255,6 +5299,25 @@ void __cdecl hkHeightFieldAgentFns::staticGetClosestPoints(const hkCdBody_s010d_
             TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
         }
     }
+}
+
+extern "C" int __cdecl FUN_010dbd30(...);   // 0x010dbd30 (hkHeightFieldAgent_staticLinearCast)
+
+// @ 0x010dc150
+extern "C" void __stdcall FUN_010dc150(int a4, int a8, int a12, int a16, int a20)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    t1000 = (int)((int)(a20));
+    t1001 = (int)((int)(a16));
+    t1002 = (int)((int)(a12));
+    t1003 = (int)((int)(a8));
+    t1004 = (int)((int)(a4));
+    FUN_010dbd30((unsigned int)(t1004), (unsigned int)(t1003), (unsigned int)(t1002), (unsigned int)(t1001), (unsigned int)(t1000));
+    return;
 }
 
 // @ 0x010dc300
@@ -5543,6 +5606,107 @@ void hkConvexListAgent::cleanup()
         hkAgent1nMachine_Destroy(&m_manifold, m_dispatcher, m_contactMgr);
     }
     hkReferencedObject_deletingDtor(1);      // delete this: virtual deleting destructor, flag 1 (vtable slot 0)
+}
+
+// @ 0x010dd1d0
+extern "C" int __fastcall FUN_010dd1d0(char* self, int edx_unused, int a4)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1015;
+    int t1018;
+    t1001 = (int)((int)(self));
+    t1002 = (int)((int)(a4));
+    t1003 = (int)(*(int*)((char*)(t1002)));
+    *(int*)((char*)(t1001)) = (int)(t1003);
+    t1004 = (int)(*(int*)((char*)(t1002) + 12340));
+    *(int*)((char*)(t1001) + 4144) = (int)(t1004);
+    t1005 = (int)(*(int*)((char*)(t1002) + 16));
+    *(int*)((char*)(t1001) + 4112) = (int)(t1005);
+    t1006 = (int)(*(int*)((char*)(t1002) + 20));
+    *(int*)((char*)(t1001) + 4116) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1002) + 24));
+    *(int*)((char*)(t1001) + 4120) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1002) + 28));
+    *(int*)((char*)(t1001) + 4124) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)(t1002) + 32));
+    *(int*)((char*)(t1001) + 4128) = (int)(t1009);
+    t1010 = (int)(*(int*)((char*)(t1002) + 36));
+    *(int*)((char*)(t1001) + 4132) = (int)(t1010);
+    t1011 = (int)(*(int*)((char*)(t1002) + 40));
+    *(int*)((char*)(t1001) + 4136) = (int)(t1011);
+    t1012 = (int)(*(int*)((char*)(t1002) + 44));
+    *(int*)((char*)(t1001) + 4140) = (int)(t1012);
+    t1013 = (int)(*(int*)((char*)(t1002) + 12336));
+    *(int*)((char*)(t1001) + 4148) = (int)(t1013);
+    t1015 = (int)(*(int*)((char*)(t1002) + 12352));
+    if (t1015 != (int)0) {
+        t1018 = (int)(t1001 + (int)4);
+        memcpy((void*)(t1018), (const void*)(t1015), (unsigned int)((int)4104));
+    }
+    return (int)(t1001);
+}
+
+// @ 0x010dd260
+extern "C" int __fastcall FUN_010dd260(char* self, int edx_unused, int a4)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1015;
+    int t1018;
+    t1001 = (int)((int)(self));
+    t1002 = (int)(*(int*)((char*)(t1001)));
+    t1003 = (int)((int)(a4));
+    int& t1003_r = t1003;
+    *(int*)((char*)(t1003_r)) = (int)(t1002);
+    t1004 = (int)(*(int*)((char*)(t1001) + 4144));
+    *(int*)((char*)(t1003_r) + 12340) = (int)(t1004);
+    t1005 = (int)(*(int*)((char*)(t1001) + 4112));
+    *(int*)((char*)(t1003_r) + 16) = (int)(t1005);
+    t1006 = (int)(*(int*)((char*)(t1001) + 4116));
+    *(int*)((char*)(t1003_r) + 20) = (int)(t1006);
+    t1007 = (int)(*(int*)((char*)(t1001) + 4120));
+    *(int*)((char*)(t1003_r) + 24) = (int)(t1007);
+    t1008 = (int)(*(int*)((char*)(t1001) + 4124));
+    *(int*)((char*)(t1003_r) + 28) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)(t1001) + 4128));
+    *(int*)((char*)(t1003_r) + 32) = (int)(t1009);
+    t1010 = (int)(*(int*)((char*)(t1001) + 4132));
+    *(int*)((char*)(t1003_r) + 36) = (int)(t1010);
+    t1011 = (int)(*(int*)((char*)(t1001) + 4136));
+    *(int*)((char*)(t1003_r) + 40) = (int)(t1011);
+    t1012 = (int)(*(int*)((char*)(t1001) + 4140));
+    *(int*)((char*)(t1003_r) + 44) = (int)(t1012);
+    t1013 = (int)(*(int*)((char*)(t1001) + 4148));
+    t1015 = (int)(*(int*)((char*)(t1003_r) + 12352));
+    *(int*)((char*)(t1003_r) + 12336) = (int)(t1013);
+    if (t1015 != (int)0) {
+        t1018 = (int)(t1001 + (int)4);
+        memcpy((void*)(t1015), (const void*)(t1018), (unsigned int)((int)4104));
+    }
+    return (int)(t1001);
 }
 
 // @ 0x010dd300
@@ -5871,27 +6035,7 @@ hkMotionState& hkMotionState::operator=(const hkMotionState& other)
 // @ 0x010df6b0
 hkTransformAgent* __cdecl hkTransformAgent::createTransformAAgent(const hkCdBody_s010d_f100& A, const hkCdBody_s010d_f100& B, const hkCollisionInput_s010d_f100& input, hkContactMgr* mgr)
 {
-    hkTransformAgent* agent = new hkTransformAgent;
-    agent->m_contactMgr = mgr;
-    agent->m_referenceCount = 1;
-    // body A with the child shape and the composed motion (the whole motion state is copied first)
-    const hkTransformShape* shape = (const hkTransformShape*)A.m_shape;
-    const hkShape_s010d_f100* child = shape->m_childShape;
-    hkMotionState tmpMotion;
-    tmpMotion = *A.m_motion;
-    tmpMotion.m_transform.setMul(A.m_motion->m_transform, shape->m_transform);
-    hkCdBody_s010d_f100 childBody;
-    childBody.m_shape = child;
-    childBody.m_shapeKey = A.m_shapeKey;
-    childBody.m_motion = &tmpMotion;
-    childBody.m_parent = &A;
-    hkCollisionDispatcher_s010d_f100* dispatcher = input.m_dispatcher;
-    int typeA = child->getType();
-    int typeB = B.m_shape->getType();
-    const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPredictive : dispatcher->m_agent2Types;
-    uint8_t agentType = table[typeA][typeB];
-    agent->m_childAgent = dispatcher->m_agent2Func[agentType].m_createFunc(childBody, B, input, mgr);
-    return agent;
+    return new hkTransformAgent(A, B, input, mgr);
 }
 
 // @ 0x010df7a0

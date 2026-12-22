@@ -4,7 +4,98 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+// The retail-layout stand-in for SP::cLocomotiveObject (0x00c432e0) has a different
+// member layout than the generated header's class; rename the header's class so the
+// stand-in can carry the name the mangled symbol needs.
+#define cLocomotiveObject cLocomotiveObject_hdr_s00c432e0
 #include "SP/cLocomotiveObject.h"
+#undef cLocomotiveObject
+
+// ---- items for 0x00c432e0 begin (cLocomotiveObject::~cLocomotiveObject) ----
+// Declared here, before headers that derive from SP::cLocomotiveObject, so they see the
+// retail-layout stand-in the destructor at 0x00c432e0 needs.
+void EAFree(void* p);                                        // 0x00f47380
+
+namespace SP {
+
+struct cILocomotion_s00c432e0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+
+struct sp_vector_s00c432e0 {
+    ~sp_vector_s00c432e0()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            EAFree(mpBegin);
+    }
+
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+};
+
+struct FixedBuffer_s00c432e0 {
+    ~FixedBuffer_s00c432e0()
+    {
+        if (mpBegin && mpBegin != mpInlineBuffer)
+            EAFree(mpBegin);
+    }
+
+    void*    mpBegin;
+    void*    mpEnd;
+    void*    mpCapacity;
+    uint32_t mUnknown0c;
+    void*    mpInlineBuffer;                                 // +0x10
+};
+
+struct NeighborVector_s00c432e0 {
+    ~NeighborVector_s00c432e0();                             // 0x00ad92d0
+
+    uint32_t mUnknown00[0x218 / 4];
+};
+
+extern "C" void __fastcall FUN_00c8a420(void* self);        // 0x00c8a420 (defined in SPSpatialObject.cpp, C linkage)
+
+struct cSpatialObject_s00c432e0 {
+    virtual ~cSpatialObject_s00c432e0();
+
+    uint32_t mUnknown04[0xd0 / 4];
+};
+
+__declspec(noinline) cSpatialObject_s00c432e0::~cSpatialObject_s00c432e0()
+{
+    FUN_00c8a420(this);
+}
+
+struct cAStarClient_s00c432e0 {
+    virtual ~cAStarClient_s00c432e0();                       // 0x00ac5430
+
+    void* mQueueEntry;
+};
+
+class cLocomotiveObject : public cSpatialObject_s00c432e0, public cAStarClient_s00c432e0 {
+public:
+    virtual ~cLocomotiveObject();
+    void ClearGoalAndStop();                                 // 0x00c436a0
+
+    sp_vector_s00c432e0      mExternalForces;                // +0x0dc
+    uint32_t                 mUnknown0e8[(0xf0 - 0xe8) / 4];
+    FixedBuffer_s00c432e0    mBuffer0f0;                     // +0x0f0
+    uint32_t                 mUnknown104[(0x1f4 - 0x104) / 4];
+    sp_vector_s00c432e0      mGoalWaypoints;                 // +0x1f4
+    uint32_t                 mUnknown200[(0x278 - 0x200) / 4];
+    NeighborVector_s00c432e0 mNeighbors;                     // +0x278
+    sp_vector_s00c432e0      mSteeringFunctions;             // +0x490
+    uint32_t                 mUnknown49c[(0x4b8 - 0x49c) / 4];
+    sp_vector_s00c432e0      mPathInQueue;                   // +0x4b8
+    uint32_t                 mUnknown4c4[(0x4cc - 0x4c4) / 4];
+    EA::AutoRefCount<cILocomotion_s00c432e0> mpLocomotion;   // +0x4cc
+};
+
+}  // namespace SP
+// ---- items for 0x00c432e0 end
+
 #include <math.h>
 #include <intrin.h>
 #include "SP/cIObjectDatabaseIStream.h"
@@ -1090,6 +1181,76 @@ bool Loco::Within(float a, float b)
     return FUN_00c41ed0((cRoad*)this, a, b) != 0;
 }
 
+// ---- items of slice s00c41f30 begin
+struct Vec3_s00c41f30 { uint32_t x, y, z; };
+struct cMotionController_s00c41f30 {
+    void __thiscall Start(Vec3_s00c41f30* target, void* a, void* b, char flag, int zero);                          // 0x00ac6a10
+    void __thiscall StartTimed(Vec3_s00c41f30* target, float f1, float f2, void* a, void* b, char flag, int zero); // 0x00ac65d0
+};
+cMotionController_s00c41f30* __stdcall MotionControllerFor_00b3d290(void* id, Vec3_s00c41f30* pos);   // 0x00b3d290
+extern "C" char g_1565b54[];                                                                     // 0x01565b54
+
+struct cMoveActor_s00c41f30 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v0a();
+    virtual Vec3_s00c41f30* GetPosition();                                      // +0x2c
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15();
+    virtual char GetMoveFlag();                                                 // +0x58
+    virtual void v17(); virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void v1c(); virtual void v1d(); virtual void v1e(); virtual void v1f(); virtual void v20();
+    virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25();
+    virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v2a();
+    virtual void v2b(); virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
+    virtual void v30();
+    virtual void SetSpeed(float speed, int flag);                               // +0xc4
+
+    void StartA(Vec3_s00c41f30* target, float unused);                          // 0x00c41f30
+    char StartB(Vec3_s00c41f30* target, float f1, float f2);                    // 0x00c41ff0
+};
+#define MF41(T, off) (*(T*)((char*)this + (off)))
+
+// @ 0x00c41f30
+void cMoveActor_s00c41f30::StartA(Vec3_s00c41f30* target, float unused)
+{
+    Vec3_s00c41f30* pos = GetPosition();
+    MF41(uint32_t, 0x1a8) = pos->x;
+    MF41(uint32_t, 0x1ac) = pos->y;
+    MF41(uint32_t, 0x1b0) = pos->z;
+    MF41(uint32_t, 0x1b4) = target->x;
+    MF41(uint32_t, 0x1b8) = target->y;
+    MF41(uint32_t, 0x1bc) = target->z;
+    MF41(float, 0x1c4) = 0.0f;
+    MF41(float, 0x1c0) = 0.0f;
+    MF41(uint32_t, 0x270) = 4;
+    char flag = GetMoveFlag();
+    SetSpeed(0.0f, 0);
+    MotionControllerFor_00b3d290(g_1565b54, GetPosition())->Start(target, (char*)this + 0x4b8, (char*)this + 0xd4, flag, 0);
+}
+
+// @ 0x00c41ff0
+char cMoveActor_s00c41f30::StartB(Vec3_s00c41f30* target, float f1, float f2)
+{
+    Vec3_s00c41f30* pos = GetPosition();
+    MF41(uint32_t, 0x1a8) = pos->x;
+    MF41(uint32_t, 0x1ac) = pos->y;
+    MF41(uint32_t, 0x1b0) = pos->z;
+    MF41(uint32_t, 0x1b4) = target->x;
+    MF41(uint32_t, 0x1b8) = target->y;
+    MF41(uint32_t, 0x1bc) = target->z;
+    MF41(float, 0x1c0) = f1;
+    MF41(float, 0x1c4) = f2;
+    MF41(uint32_t, 0x270) = 4;
+    char flag = GetMoveFlag();
+    SetSpeed(0.0f, 0);
+    MotionControllerFor_00b3d290(g_1565b54, GetPosition())->StartTimed(target, f1, f2, (char*)this + 0x4b8, (char*)this + 0xd4, flag, 0);
+    return 1;
+}
+#undef MF41
+// ---- items of slice s00c41f30 end
+
 // @ 0x00c420f0
 extern "C" float __cdecl FUN_00c420f0(EA::Random::RandomLinearCongruential* r, float a, float b) throw(...)
 {
@@ -1456,6 +1617,135 @@ AutoRefCount<CSpatialObject>* __cdecl RemoveCopyIfNeighbors(AutoRefCount<CSpatia
     }
     return result;
 }
+
+// -- cLocomotiveObject (0x00c432e0) -- its stand-in class is declared near the top of this file.
+namespace SP {
+// @ 0x00c432e0
+cLocomotiveObject::~cLocomotiveObject()
+{
+    mpLocomotion.Reset();
+}
+}  // namespace SP
+
+// ---- items of slice s00c433f0 begin
+struct cSteerState_s00c433f0 {
+    char  pad0[0xc];
+    int   m0c, m10, m14;
+    char  pad18[8];
+    float m20, m24, m28, m2c;
+    int   m30;
+    char  pad34[0x58 - 0x34];
+    char  m58;
+    char  pad59[3];
+    float m5c, m60, m64;
+    int   m68;
+    float m6c, m70, m74, m78;
+    int   m7c;
+    char  pad80[4];
+    int   m84, m88, m8c;
+    cSteerState_s00c433f0* Reset();
+};
+
+// @ 0x00c433f0
+cSteerState_s00c433f0* cSteerState_s00c433f0::Reset()
+{
+    const float k6c = (_ReadWriteBarrier(), g_1470f1c);
+    m0c = 0; m10 = 0; m14 = 0;
+    m20 = g_168e7e4;
+    m24 = g_168e7e8;
+    m28 = g_168e7ec;
+    m2c = g_1485720;
+    m30 = 0;
+    m58 = 0;
+    m5c = 0.0f; m60 = 0.0f; m64 = 0.0f;
+    m6c = k6c;
+    m70 = g_13ec4b4;
+    float k74 = g_146cf2c;
+    m68 = 0;
+    m74 = k74;
+    m78 = 0.0f;
+    m7c = 0;
+    m84 = 0; m88 = 0; m8c = 0;
+    return this;
+}
+// ---- items of slice s00c433f0 end
+
+// ---- items of slice s00c43490 begin
+namespace SP {
+extern "C" float g_13ec4b8;   // 0x013ec4b8 (1e-08f)
+
+class cLocoRetail_s00c43490 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const RequestVec3* GetPosition();                      // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0();
+    virtual void SetDesiredSpeed(float speed);                     // +0xc4
+    virtual void vc8();
+    virtual float GetStandardSpeed(int);                           // +0xcc
+    virtual void vd0(); virtual void vd4(); virtual void vd8();
+    virtual void SetGoal(const LocRequest& goal);                  // +0xdc
+
+    void MoveToPointAtStandardSpeed(const cSPVector3& dest, float stopDistance, float acceptableStop, bool useFacing); // 0x00c43490
+
+    char         mPad04[0x270 - 0x04];
+    unsigned int mMoveStatusFlags;                                 // +0x270
+};
+}  // namespace SP
+
+// @ 0x00c43490
+namespace SP {
+void cLocoRetail_s00c43490::MoveToPointAtStandardSpeed(const cSPVector3& dest, float stopDistance,
+                                                       float acceptableStop, bool useFacing)
+{
+    cLocoRetail_s00c43490* loco = this;
+    const RequestVec3& d = *(const RequestVec3*)&dest;
+    RequestVec3 facing;
+    if (useFacing) {
+        const RequestVec3* pos = loco->GetPosition();
+        float dx = d.x - pos->x;
+        float dy = d.y - pos->y;
+        float dz = d.z - pos->z;
+        float inv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz + g_13ec4b8);
+        facing.x = dx * inv;
+        facing.y = dy * inv;
+        facing.z = dz * inv;
+    } else {
+        facing.x = 0.0f;
+        facing.y = 0.0f;
+        facing.z = 0.0f;
+    }
+    LocRequest goal;
+    goal.mpBegin = 0;
+    goal.mpEnd = 0;
+    goal.mpCapacity = 0;
+    goal.mDst = d;
+    goal.mGoalStopDistance = stopDistance;
+    goal.mWaypointType = 0;
+    goal.mWaypointFlags = 0;
+    goal.mFacing = facing;
+    goal.mType = 1;
+    goal.mAcceptableStopDistance = acceptableStop;
+    goal.mField64 = g_13ec4b4;
+    goal.mPrevDistance = g_146cf2c;
+    goal.mElapsed = 0.0f;
+    goal.mField70 = 0;
+    loco->SetGoal(goal);
+    loco->SetDesiredSpeed(loco->GetStandardSpeed(0));
+    loco->mMoveStatusFlags = 0;
+}
+}  // namespace SP
+// ---- items of slice s00c43490 end
 
 // @ 0x00c436a0
 namespace SP {
@@ -1972,6 +2262,99 @@ void cMarkerOwner::AddMarker(const float* pos, bool front)
     }
 }
 
+// ---- items of slice s00c44760 begin
+// SP::cLocomotiveObject::OnPathCompleted(bool) -- overrides the virtual of the second base at +0xd4, so `this`
+// points at that base.  The stand-ins below keep the retail layout; the copy ctor makes the element copies use x87.
+struct Vector3_s00c44760 {
+    float x, y, z;
+    Vector3_s00c44760() {}
+    Vector3_s00c44760(const Vector3_s00c44760& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Waypoint_s00c44760 { float mFields[15]; };  // 0x3c bytes
+struct WaypointVector_s00c44760 {
+    Waypoint_s00c44760* mpBegin;
+    Waypoint_s00c44760* mpEnd;
+    Waypoint_s00c44760* mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+};
+void EaFree(void* p);             // 0x00f47380 operator delete[]
+inline void* operator new(unsigned int, void* p) { return p; }
+
+struct PathRequest_s00c44760 {    // 0x74 bytes; first word is the waypoint array
+    Waypoint_s00c44760* mpBegin;
+    uint32_t            mRest[28];
+    PathRequest_s00c44760(const WaypointVector_s00c44760& v);   // 0x00c1bad0
+    ~PathRequest_s00c44760() { if (mpBegin && ((int*)mpBegin)[-1] != 0) EaFree(mpBegin); }
+};
+
+class cVector3Vector_s00c44760 {
+public:
+    Vector3_s00c44760* mpBegin;
+    Vector3_s00c44760* mpEnd;
+    Vector3_s00c44760* mpCapacity;
+    void DoInsertValue(Vector3_s00c44760* position, const Vector3_s00c44760& value);  // 0x004b5ad0
+    void push_back(const Vector3_s00c44760& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) Vector3_s00c44760(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+extern cVector3Vector_s00c44760 gVec168e81c_s00c44760;   // 0x0168e81c
+
+struct cSpatialObject_s00c44760 {
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
+    PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25)
+    PV(26) PV(27) PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
+    PV(38) PV(39) PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47) PV(48)
+    char mPad004[0xd0];                                            // +0x004
+};
+struct cAStarClient_s00c44760 {
+    virtual void* AsInterface(uint32_t id);                        // +0x00
+    virtual void OnPathCompleted(bool completed);                  // +0x04
+    void* mQueueEntry;                                             // +0x04
+};
+class cLocomotiveObject_s00c44760 : public cSpatialObject_s00c44760, public cAStarClient_s00c44760 {
+public:
+    enum eMoveStatusFlags { kWaitingForPath = 4, kLastPathFailed = 8 };
+    virtual void SetDesiredSpeed(float speed, bool forced);        // +0xc4
+    PV(50)
+    virtual float GetDesiredSpeed();                               // +0xcc
+    PV(52) PV(53) PV(54)
+    virtual void SetGoal(const PathRequest_s00c44760& goal);       // +0xdc
+    virtual void OnPathCompleted(bool completed);                  // cAStarClient
+
+    char                       mPad0DC[0xcc];    // +0x0dc
+    Vector3_s00c44760          mPrStart;         // +0x1a8
+    Vector3_s00c44760          mPrEnd;           // +0x1b4
+    char                       mPad1C0[0xb0];    // +0x1c0
+    uint32_t                   mMoveStatusFlags; // +0x270
+    char                       mPad274[0x244];   // +0x274
+    WaypointVector_s00c44760   mPathInQueue;     // +0x4b8
+};
+
+// @ 0x00c44760
+void cLocomotiveObject_s00c44760::OnPathCompleted(bool completed)
+{
+    if (completed) {
+        if (mPathInQueue.empty())
+            return;
+
+        mMoveStatusFlags &= ~(uint32_t)kWaitingForPath;
+
+        cLocomotiveObject_s00c44760* object = this;
+        object->SetGoal(PathRequest_s00c44760(mPathInQueue));
+        object->SetDesiredSpeed(GetDesiredSpeed(), true);
+    } else {
+        mMoveStatusFlags = kLastPathFailed;
+
+        gVec168e81c_s00c44760.push_back(mPrStart);
+        gVec168e81c_s00c44760.push_back(mPrEnd);
+    }
+}
+// ---- items of slice s00c44760 end
+
 // @ 0x00c448a0
 extern "C" void __fastcall FUN_00c448a0(char* self, int edx_unused, SP::cIObjectDatabaseOStream* a4)
 {
@@ -2020,3 +2403,176 @@ extern "C" void __fastcall FUN_00c448a0(char* self, int edx_unused, SP::cIObject
 
 // globals this file uses, with the values the game starts with
 float g_HkRealZero = 0.0f;  // 0x01485378
+
+// ---- items of slice s0133a3b0 begin
+namespace Simulator {
+struct Attribute {
+    const char* name;            // 0x00
+    uint32_t id;                 // 0x04
+    uint32_t offset;             // 0x08
+    int field_0C;                // 0x0c  (not initialized by the initializer)
+    int field_10;                // 0x10
+    int field_14;                // 0x14
+    void* pCurrentObject;        // 0x18
+    void* setDefaultFunction;    // 0x1c
+    void* offsetFunction;        // 0x20
+    void* readFunction;          // 0x24
+    void* writeFunction;         // 0x28
+    void* readTextFunction;      // 0x2c
+    void* writeTextFunction;     // 0x30
+    void* validateFunction;      // 0x34
+    void* toXmlFunction;         // 0x38
+};
+}
+extern Simulator::Attribute g_1574258[11];   // 0x01574258
+void __cdecl FUN_00572810_0();
+void __cdecl FUN_00572810_1();
+void __cdecl FUN_00572810_2();
+void __cdecl FUN_00572810_3();
+void __cdecl FUN_00572810_4();
+void __cdecl FUN_00572810_5();
+void __cdecl FUN_00572810_6();
+void __cdecl FUN_00572840_0();
+void __cdecl FUN_0057cde0_0();
+void __cdecl FUN_0057ce00_0();
+void __cdecl FUN_00692ca0();
+void __cdecl FUN_00692fb0_0();
+void __cdecl FUN_00692ff0_0();
+void __cdecl FUN_00693090_0();
+void __cdecl FUN_006930b0_0();
+void __cdecl FUN_006930b0_1();
+void __cdecl FUN_006930b0_2();
+void __cdecl FUN_006930b0_3();
+void __cdecl FUN_006930b0_4();
+void __cdecl FUN_006930b0_5();
+void __cdecl FUN_006930f0_0();
+void __cdecl FUN_006930f0_1();
+void __cdecl FUN_00694ee0_0();
+void __cdecl FUN_00694fa0_0();
+void __cdecl FUN_00694fc0_0();
+void __cdecl FUN_00694fc0_1();
+void __cdecl FUN_00694fc0_2();
+void __cdecl FUN_00694fc0_3();
+void __cdecl FUN_00694fc0_4();
+void __cdecl FUN_00694fc0_5();
+void __cdecl FUN_00695010_0();
+void __cdecl FUN_00695010_1();
+void __cdecl FUN_00ac8750_0();
+void __cdecl FUN_00ac8780_0();
+void __cdecl FUN_00ac88c0_0();
+void __cdecl FUN_00ac88c0_1();
+void __cdecl FUN_00ac88f0_0();
+void __cdecl FUN_00ac88f0_1();
+void __cdecl FUN_00ac88f0_2();
+void __cdecl FUN_00ac88f0_3();
+void __cdecl FUN_00ac88f0_4();
+void __cdecl FUN_00ac88f0_5();
+void __cdecl FUN_00acbb80();
+void __cdecl FUN_00acbba0_0();
+void __cdecl FUN_00acbba0_1();
+void __cdecl FUN_00b1fbf0();
+void __cdecl FUN_00b1fbf0_4();
+void __cdecl FUN_00b1fbf0_6();
+void __cdecl FUN_00b1fbf0_7();
+void __cdecl FUN_00b1fbf0_9();
+void __cdecl FUN_00b6e3a0_0();
+void __cdecl FUN_00b6e3a0_1();
+void __cdecl FUN_00b6f860_0();
+void __cdecl FUN_00bf50f0_0();
+void __cdecl FUN_00c2e4e0_0();
+void __cdecl FUN_00c43790_0();
+void __cdecl FUN_00c6c390_0();
+
+// @ 0x0133a3b0
+void FUN_0133a3b0()
+{
+    { Simulator::Attribute a;
+      a.name = "mDesiredSpeed"; a.id = 0x0241568a;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_0; a.writeFunction = (void*)FUN_00ac88f0_0;
+      a.readTextFunction = (void*)FUN_006930b0_0; a.writeTextFunction = (void*)FUN_00694fc0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.offset = 0x1e0;
+      g_1574258[0] = a; }
+    { Simulator::Attribute a;
+      a.name = "mStandardSpeed"; a.id = 0x0241568c;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_1; a.writeFunction = (void*)FUN_00ac88f0_1;
+      a.readTextFunction = (void*)FUN_006930b0_1; a.writeTextFunction = (void*)FUN_00694fc0_1;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.offset = 0x1e4;
+      g_1574258[1] = a; }
+    { Simulator::Attribute a;
+      a.name = "mTurnRate"; a.id = 0x0241568f;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_2; a.writeFunction = (void*)FUN_00ac88f0_2;
+      a.readTextFunction = (void*)FUN_006930b0_2; a.writeTextFunction = (void*)FUN_00694fc0_2;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.offset = 0x1e8;
+      g_1574258[2] = a; }
+    { Simulator::Attribute a;
+      a.name = "mAngleVelocity"; a.id = 0x037d3df5;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_3; a.writeFunction = (void*)FUN_00ac88f0_3;
+      a.readTextFunction = (void*)FUN_006930b0_3; a.writeTextFunction = (void*)FUN_00694fc0_3;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.offset = 0x1ec;
+      g_1574258[3] = a; }
+    { Simulator::Attribute a;
+      a.name = "mbSelfPowered"; a.id = 0x02415689;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00ac8750_0; a.writeFunction = (void*)FUN_00ac8780_0;
+      a.readTextFunction = (void*)FUN_00693090_0; a.writeTextFunction = (void*)FUN_00694fa0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_4; a.toXmlFunction = (void*)FUN_0057ce00_0;
+      a.offset = 0x268;
+      g_1574258[4] = a; }
+    { Simulator::Attribute a;
+      a.name = "mNeighborCheckRadius"; a.id = 0x02415690;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_4; a.writeFunction = (void*)FUN_00ac88f0_4;
+      a.readTextFunction = (void*)FUN_006930b0_4; a.writeTextFunction = (void*)FUN_00694fc0_4;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.offset = 0x26c;
+      g_1574258[5] = a; }
+    { Simulator::Attribute a;
+      a.name = "mVelocity"; a.id = 0x02415692;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00b6e3a0_0; a.writeFunction = (void*)FUN_00ac88c0_0;
+      a.readTextFunction = (void*)FUN_006930f0_0; a.writeTextFunction = (void*)FUN_00695010_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_6; a.toXmlFunction = (void*)FUN_00acbba0_0;
+      a.offset = 0x1c8;
+      g_1574258[6] = a; }
+    { Simulator::Attribute a;
+      a.name = "mAngularVelocity"; a.id = 0x049489a3;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00b6e3a0_1; a.writeFunction = (void*)FUN_00ac88c0_1;
+      a.readTextFunction = (void*)FUN_006930f0_1; a.writeTextFunction = (void*)FUN_00695010_1;
+      a.validateFunction = (void*)FUN_00b1fbf0_7; a.toXmlFunction = (void*)FUN_00acbba0_1;
+      a.offset = 0x1d4;
+      g_1574258[7] = a; }
+    { Simulator::Attribute a;
+      a.name = "mInTransitTime"; a.id = 0x039a844f;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_5; a.writeFunction = (void*)FUN_00ac88f0_5;
+      a.readTextFunction = (void*)FUN_006930b0_5; a.writeTextFunction = (void*)FUN_00694fc0_5;
+      a.validateFunction = (void*)FUN_00b1fbf0; a.toXmlFunction = (void*)FUN_00acbb80;
+      a.offset = 0x1a0;
+      g_1574258[8] = a; }
+    { Simulator::Attribute a;
+      a.name = "mPlanetCorrection"; a.id = 0x04c919ab;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00572810_6; a.writeFunction = (void*)FUN_00572840_0;
+      a.readTextFunction = (void*)FUN_00692ff0_0; a.writeTextFunction = (void*)FUN_00694ee0_0;
+      a.validateFunction = (void*)FUN_00b1fbf0_9; a.toXmlFunction = (void*)FUN_0057cde0_0;
+      a.offset = 0x1f0;
+      g_1574258[9] = a; }
+    { Simulator::Attribute a;
+      a.name = "mNeighbors"; a.id = 0x02415693;
+      a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)FUN_00692ca0;
+      a.readFunction = (void*)FUN_00bf50f0_0; a.writeFunction = (void*)FUN_00c43790_0;
+      a.readTextFunction = (void*)FUN_00c2e4e0_0; a.writeTextFunction = (void*)FUN_00692fb0_0;
+      a.validateFunction = (void*)FUN_00b6f860_0; a.toXmlFunction = (void*)FUN_00c6c390_0;
+      a.offset = 0x278;
+      g_1574258[10] = a; }
+}
+// ---- items of slice s0133a3b0 end

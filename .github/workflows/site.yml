@@ -30,10 +30,11 @@ jobs:
         with:
           fetch-depth: 0            # the history chart is recomputed from git
           persist-credentials: false
+      # every merged pull request: gh returns the newest ones up to --limit, so a low limit silently drops the oldest credit
       - name: List merged pull requests (for contributor credit)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh pr list --repo "$GITHUB_REPOSITORY" --state merged --limit 1000 --json number,author,mergedAt,mergeCommit,body > "$RUNNER_TEMP/prs.json"
+        run: gh pr list --repo "$GITHUB_REPOSITORY" --state merged --limit 100000 --json number,author,mergedAt,mergeCommit,body > "$RUNNER_TEMP/prs.json"
       # what each merged pull request changed (tools/site/build.py --credit-cache): it never changes once merged, so
       # each build computes only the merges since the last one (all ~500 took four minutes). The file carries a
       # version key and is rebuilt from git when it does not match; a new key per run saves the updated file.

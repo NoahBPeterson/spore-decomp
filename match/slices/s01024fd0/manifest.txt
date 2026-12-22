@@ -1,2 +1,3 @@
 # source symbol va flags
 slices/s01024fd0/s01024fd0.cpp  ?resize@VecSet@@QAEXI@Z  01025750  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01024fd0/s01024fd0.cpp  ?FUN_010255f0@E20Vec@port_00b88430@port_010255f0@@QAEXPAUE20@23@0@Z  010255f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -17,6 +17,8 @@
 #include "EA/Text/LayoutSettings.h"
 #include "EA/Text/TextStyle.h"
 #include "rw/core/arena/Arena.h"
+#include "types.h"
+#include "SPCreatureAnim/GaitRecord.h"
 void operator delete[](void*);  // 0x00f47380
 #pragma intrinsic(_InterlockedExchange)
 
@@ -987,6 +989,88 @@ float FloatRange_s008975c0::Validate()
     return lo - (float)ceil((double)mfHigh);
 }
 
+// Declarations the functions below use (from _at_00897790.cpp).
+typedef wchar_t Char;
+
+typedef unsigned short GlyphId;
+
+// Declarations the functions below use (from _at_00890000.cpp).
+// A value with a paired "dirty" flag: storing a value clears the flag.
+struct ValueFlagPair
+{
+    void* mpValue;      // 0x00
+    void* mpFlag;       // 0x04
+
+    ValueFlagPair* Store(void* pValue);
+    void Assign(void* pValue);
+};
+
+// Three floats at the end of a larger object.
+struct TripleFloat
+{
+    uint8_t mPad[0x3c0];
+    float   mfA;        // 0x3c0
+    float   mfB;        // 0x3c4
+    float   mfC;        // 0x3c8
+
+    void Set(float a, float b, float c);
+};
+
+// @ 0x00897600  store a value and clear the paired flag (returns *this)
+ValueFlagPair* ValueFlagPair::Store(void* pValue)
+{
+    mpValue = pValue;
+    mpFlag  = 0;
+    return this;
+}
+
+// @ 0x00897620  clear the paired flag, then store a non-null value
+void ValueFlagPair::Assign(void* pValue)
+{
+    mpFlag = 0;
+    if (pValue != 0)
+        mpValue = pValue;
+}
+
+// @ 0x00897640  store three floats
+void TripleFloat::Set(float a, float b, float c)
+{
+    mfA = a;
+    mfB = b;
+    mfC = c;
+}
+
+// @ 0x00897790
+unsigned int Typesetter::GetGlyphsForChar(Char const* pChar, unsigned int /*count*/,
+                                          AnalysisInfo const* pAnalysisInfo, GlyphId* pGlyphIdArray,
+                                          unsigned int& glyphIdCount, Char const* pFallbackOptions,
+                                          unsigned int fallbackOptionCount)
+{    Char const* p = pChar;
+    if (*p != (Char)0xfffc) {
+        unsigned int i = 0;
+        unsigned int r = pAnalysisInfo->mpFont->GetGlyphIds(p, 1, pGlyphIdArray,
+                                                            fallbackOptionCount == 0,
+                                                            sizeof(GlyphId));
+        if (r == 0) {
+            p = pFallbackOptions;
+            do {
+                if (i >= fallbackOptionCount)
+                    break;
+                ++i;
+                r = pAnalysisInfo->mpFont->GetGlyphIds(p, 1, pGlyphIdArray,
+                                                       i < fallbackOptionCount,
+                                                       sizeof(GlyphId));
+                p += 1;
+            } while (r == 0);
+        }
+        ++glyphIdCount;
+        return 1;
+    } else {
+        *pGlyphIdArray = 0xffff;
+        ++glyphIdCount;
+        return 1;
+    }}
+
 // @ 0x00897830
 void EA::Text::Typesetter::SetGlyphLayoutInfo(
     EA::Text::GlyphLayoutInfo& info, float penX, EA::Text::GlyphMetrics const& metrics)
@@ -1140,6 +1224,44 @@ void GetMaxFontMetrics(FontSet_s008985b0* fonts, float* a, float* b)
     }
 }
 
+// Declarations the functions below use (from _at_00898d70.cpp).
+typedef unsigned int u32;
+
+struct Rec12 {
+    u32 a, b, c;
+};
+
+struct IdxHolder {
+    virtual void slot0();
+    virtual void slot1();
+    virtual void* Alloc(u32 bytes, int flags, u32 ctx);   // slot 2, +0x08
+};
+
+struct AppendCtx {
+    u32         mPad00[3];       // +0x00 .. +0x0b
+    IdxHolder*  mpAlloc;         // +0x0c
+    u32         mCtx;            // +0x10
+
+    Rec12* Append(int count, Rec12* first, Rec12* last);   // 0x00898d70
+};
+
+extern "C" void __cdecl FUN_00898b80(int*, Rec12* first, Rec12* last, Rec12* dst, int count);
+
+// @ 0x00898d70
+Rec12* AppendCtx::Append(int count, Rec12* first, Rec12* last)
+{
+    Rec12* dst;
+    if (count != 0) {
+        IdxHolder* h = mpAlloc;
+        dst = (Rec12*)h->Alloc((u32)(count * 0xc), 0, mCtx);
+    } else {
+        dst = 0;
+    }
+    const volatile int& countSlot = count;
+    FUN_00898b80(&count, first, last, dst, countSlot);
+    return dst;
+}
+
 // @ 0x00898dc0
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -1275,6 +1397,77 @@ void Str89cbc0::Append(u32_s0089cbc0 n)
     Reset();
 }
 
+namespace EA { namespace Text {
+struct false_type_s0089cc00 { false_type_s0089cc00() {} };
+
+// eastl::vector with its range insert; the out-of-line part is one function per element type:
+// 0x0089aac0 unsigned int, 0x0089ac80 unsigned short, 0x00899fb0 AnalysisInfo, 0x0089a1b0 GlyphInfo,
+// 0x0089a370 GlyphLayoutInfo.
+template <typename T>
+struct InsertVector : public eastl::vector<T, EA::Allocator::EASTLCoreAllocator> {
+    void DoInsertFromIterator(T* position, const T* first, const T* last, false_type_s0089cc00);
+    __forceinline void insert(T* position, const T* first, const T* last)
+    {
+        DoInsertFromIterator(position, first, last, false_type_s0089cc00());
+    }
+    T* begin() { return this->mpBegin; }
+    T* end() { return this->mpEnd; }
+};
+template <typename T>
+inline InsertVector<T>& Insertable(eastl::vector<T, EA::Allocator::EASTLCoreAllocator>& v)
+{
+    return static_cast<InsertVector<T>&>(v);
+}
+template <typename T>
+inline void AppendVector(eastl::vector<T, EA::Allocator::EASTLCoreAllocator>& to,
+                         const eastl::vector<T, EA::Allocator::EASTLCoreAllocator>& from)
+{
+    Insertable(to).insert(to.mpEnd, from.mpBegin, from.mpEnd);
+}
+inline const float& MaxRef(const float& a, const float& b) { return a > b ? a : b; }
+inline const float& MinRef(const float& a, const float& b) { return b > a ? a : b; }
+} }
+
+// @ 0x0089cc00
+void LineLayout::Append(const LineLayout& layout, int components)
+{
+    using namespace EA::Text;
+
+    mLineMetrics.mnLineLength += layout.mLineMetrics.mnLineLength;
+    mLineMetrics.mnVisibleLineLength = 0;
+    mLineMetrics.mfSpace = MaxRef(layout.mLineMetrics.mfSpace, mLineMetrics.mfSpace);
+    mLineMetrics.mfVisibleSpace = MaxRef(layout.mLineMetrics.mfVisibleSpace, mLineMetrics.mfVisibleSpace);
+    mLineMetrics.mfBaseline = MaxRef(layout.mLineMetrics.mfBaseline, mLineMetrics.mfBaseline);
+    mLineMetrics.mfDescent = MinRef(layout.mLineMetrics.mfDescent, mLineMetrics.mfDescent);
+
+    if ((components & kComponentGlyphIndexArray) && (components & kComponentCharArray) &&
+        (components & kComponentGlyphArray)) {
+        const int glyphCount = (int)(mGlyphArray.mpEnd - mGlyphArray.mpBegin);
+        const unsigned int oldCount = mGlyphIndexArray.size();
+        Insertable(mGlyphIndexArray).insert(mGlyphIndexArray.mpEnd, layout.mGlyphIndexArray.mpBegin, layout.mGlyphIndexArray.mpEnd);
+        for (unsigned int *p = mGlyphIndexArray.mpBegin, *pEnd = p + oldCount; p < pEnd; ++p)
+            *p += glyphCount;
+    }
+    if ((components & kComponentCharIndexArray) && (components & kComponentCharArray) &&
+        (components & kComponentGlyphArray)) {
+        const int charCount = (int)(mCharArray.mpEnd - mCharArray.mpBegin);
+        const unsigned int oldCount = mCharIndexArray.size();
+        Insertable(mCharIndexArray).insert(mCharIndexArray.mpEnd, layout.mCharIndexArray.mpBegin, layout.mCharIndexArray.mpEnd);
+        for (unsigned int *p = mCharIndexArray.mpBegin, *pEnd = p + oldCount; p < pEnd; ++p)
+            *p += charCount;
+    }
+    if (components & kComponentCharArray)
+        mCharArray.append(layout.mCharArray.mpBegin, layout.mCharArray.mpEnd);
+    if (components & kComponentCharAnalysis)
+        Insertable(mAnalysisInfoArray).insert(mAnalysisInfoArray.mpEnd, layout.mAnalysisInfoArray.mpBegin, layout.mAnalysisInfoArray.mpEnd);
+    if (components & kComponentGlyphArray)
+        Insertable(mGlyphArray).insert(mGlyphArray.mpEnd, layout.mGlyphArray.mpBegin, layout.mGlyphArray.mpEnd);
+    if (components & kComponentGlyphInfoArray)
+        Insertable(mGlyphInfoArray).insert(mGlyphInfoArray.mpEnd, layout.mGlyphInfoArray.mpBegin, layout.mGlyphInfoArray.mpEnd);
+    if (components & kComponentGlyphLayoutInfoArray)
+        Insertable(mGlyphLayoutInfoArray).insert(mGlyphLayoutInfoArray.mpEnd, layout.mGlyphLayoutInfoArray.mpBegin, layout.mGlyphLayoutInfoArray.mpEnd);
+}
+
 // @ 0x0089cf10
 struct RunInfo_s0089cf10 { unsigned int mWords[4]; };
 extern "C" void copy_705250_s0089cf10(const void* first, const void* last, void* dst);
@@ -1372,6 +1565,76 @@ unsigned int EA::Text::LineLayout::GetTextPositionFromDisplayPosition(
     }
     glyphSide = kGlyphSideBefore;
     return 0;
+}
+
+// Declarations the functions below use (from _at_008980d0.cpp).
+struct Entry_008980d0 {
+    unsigned char mFlags;                       // +0x00 (bit 0x10 = visited)
+    char          pad_01[7];                    // +0x01 .. +0x07
+};
+
+struct Data_008980d0 {
+    char  pad_000[0x004];                       // +0x000
+    short* mpFirst;                             // +0x004
+    short* mpLast;                              // +0x008
+    char  pad_00c[0x018 - 0x00c];               // +0x00c .. +0x017
+    int** mppWords;                             // +0x018 (array of 3 ints)
+    char  pad_01c[0x040 - 0x01c];               // +0x01c .. +0x03f
+    Entry_008980d0* mpEntries;                  // +0x040
+    Entry_008980d0* mpEntriesEnd;               // +0x044
+    char  pad_048[0x07c - 0x048];               // +0x048 .. +0x07b
+    int*  mpIds;                                // +0x07c
+    int*  mpIdsEnd;                             // +0x080
+
+    int* KeyAt(unsigned int i)
+    {
+        int idx;
+        int* const* ids = &mpIds;   // {begin, end}: the size reads end first, the element re-reads begin
+        if (i < (unsigned int)(ids[1] - ids[0]))
+            idx = mpIds[i];
+        else
+            idx = (int)(mpLast - mpFirst);
+        return mppWords[idx * 3];
+    }
+};
+
+struct Holder_008980d0 {
+    Data_008980d0* mpData;                      // +0x000
+    unsigned int   mIndex;                      // +0x004
+
+    bool NextFlagsRun(unsigned int* pStart, unsigned int* pEnd);
+};
+
+// @ 0x008980d0
+bool Holder_008980d0::NextFlagsRun(unsigned int* pStart, unsigned int* pEnd)
+{
+    Data_008980d0* d = mpData;
+    unsigned int i = mIndex;
+    unsigned int n = (unsigned int)(d->mpEntriesEnd - d->mpEntries);
+    while (i < n) {
+        if ((mpData->mpEntries[i].mFlags & 0x10) == 0)
+            break;
+        ++i;
+    }
+    *pStart = i;
+    *pEnd = i;
+    if (i < n) {
+        unsigned int s = *pStart;
+        int* key = mpData->KeyAt(s);
+        do {
+            int* other = mpData->KeyAt(i);
+            if (other != key)
+                break;
+            if ((mpData->mpEntries[i].mFlags & 0x10) != 0)
+                break;
+            ++*pEnd;
+            ++i;
+        } while (i < n);
+        mIndex = i;
+        return true;
+    }
+    mIndex = n;
+    return false;
 }
 
 // @ 0x00898230
@@ -1505,6 +1768,43 @@ S89B010* S89B010::ctor()
     m374 = f;
     memset(&p0, 0, 3 * sizeof(void*));
     return this;
+}
+
+// Declarations the functions below use (from _at_0089a620.cpp).
+struct C_008996d0 { int FUN_008996d0(unsigned int, unsigned int); };
+
+// @ 0x0089a620
+extern "C" int __fastcall FUN_0089a620(char* self, int edx_unused, int a4)
+{
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    t1001 = (int)(*(int*)((char*)((int)(self)) + 4));
+    if ((unsigned int)(t1001) < (unsigned int)*(int*)((char*)((int)(self)) + 8)) {
+        t1002 = (int)(t1001 + (int)16);
+        *(int*)((char*)((int)(self)) + 4) = (int)(t1002);
+        if (t1001 != (int)0) {
+            t1003 = (int)((int)(a4));
+            t1004 = (int)(*(int*)((char*)(t1003)));
+            *(int*)((char*)(t1001)) = (int)(t1004);
+            t1005 = (int)(*(int*)((char*)(t1003) + 4));
+            *(int*)((char*)(t1001) + 4) = (int)(t1005);
+            t1006 = (int)(*(int*)((char*)(t1003) + 8));
+            *(int*)((char*)(t1001) + 8) = (int)(t1006);
+            t1007 = (int)(*(int*)((char*)(t1003) + 12));
+            *(int*)((char*)(t1001) + 12) = (int)(t1007);
+            return (int)(t1001);
+        }
+    } else {
+        t1008 = (int)((int)(a4));
+        t1001 = (int)((C_008996d0*)((int)(self)))->FUN_008996d0((unsigned int)(t1001), (unsigned int)(t1008));
+    }
+    return (int)(t1001);
 }
 
 namespace ns008997f0_g8 {
@@ -2196,6 +2496,60 @@ float S898390::get(int idx)
 }
 } // namespace ns00898390
 
+// Declarations the functions below use (from _at_00898b20.cpp).
+typedef unsigned int u32;
+
+struct RectNode {
+    RectNode* mpRight;                  // +0x00 (a freed node keeps its next-free link here)
+    RectNode* mpLeft;                   // +0x04
+    RectNode* mpParent;                 // +0x08
+    int       mColor;                   // +0x0c
+};
+
+RectNode* __cdecl RBTreeIncrement(RectNode* p);
+
+void __cdecl RBTree_RemoveNode(RectNode* p, void* anchor);
+
+struct RectIter {
+    RectNode* mpNode;
+    RectIter() {}
+    RectIter(RectNode* p) : mpNode(p) {}
+    RectIter(const RectIter& o) : mpNode(o.mpNode) {}
+    RectIter& operator++() {
+        mpNode = RBTreeIncrement(mpNode);
+        return *this;
+    }
+};
+
+struct RectSet {
+    void*     mpAllocator;              // +0x00
+    RectNode  mAnchor;                  // +0x04  sentinel, leftmost at +0x08
+    u32       mnSize;                   // +0x14
+    RectNode* mpFreeList;               // +0x18
+    u32       mPad1c;                   // +0x1c
+    char*     mpNodeBegin;              // +0x20  fixed pool range
+    char*     mpNodeEnd;                // +0x24
+
+    RectIter erase(RectIter position);
+};
+
+// @ 0x00898b20
+RectIter RectSet::erase(RectIter position)
+{
+    const RectIter iErase(position);
+    --mnSize;
+    ++position;
+    RBTree_RemoveNode(iErase.mpNode, &mAnchor);
+    RectNode* p = iErase.mpNode;
+    if ((char*)p >= mpNodeBegin && (char*)p < mpNodeEnd) {
+        p->mpRight = mpFreeList;
+        mpFreeList = p;
+    } else {
+        operator delete(p);
+    }
+    return position;
+}
+
 namespace ns00898ce0 {
 namespace eastl {
 struct fixed_pool_s00898ce0 {
@@ -2250,6 +2604,44 @@ Report_s00898ce0::Report_s00898ce0()
 {
 }
 } // namespace ns00898ce0
+
+// Declarations the functions below use (from _at_00898e10.cpp).
+struct AllocObj {
+    virtual void* f0();                             // +0x00
+    virtual void* f1();                             // +0x04
+    virtual void* allocate(unsigned size, int align, void* tag);   // +0x08
+};
+
+struct UninitIter { void* p; UninitIter(void* q) : p(q) {} };
+
+UninitIter __cdecl FUN_00c04920(void* first, void* last, void* dest, UninitTag tag);
+
+struct Reporter {
+    void* m00;                                      // +0x00
+    void* m04;                                      // +0x04
+    void* m08;                                      // +0x08
+    void* m0c;                                      // +0x0c  allocator object
+    void* m10;                                      // +0x10  allocation tag
+
+    void* Build(int count, void* a, void* b);       // 0x00898e10
+};
+
+// @ 0x00898e10
+void* Reporter::Build(int count, void* a, void* b)
+{    void* buf;
+    if (count != 0)
+    {
+        AllocObj* alloc = (AllocObj*)m0c;
+        void* tag = m10;
+        buf = alloc->allocate((unsigned)(count << 5), 0, tag);
+    }
+    else
+    {
+        buf = 0;
+    }
+    UninitTag tag;
+    FUN_00c04920(a, b, buf, tag);
+    return buf;}
 
 namespace ns00898e60 {
 struct ICoreAllocator_s00898e60 {
@@ -3299,6 +3691,88 @@ void TextVector::DoInsertFromIterator(short* position, const short* first, const
 }
 }  // namespace port_0089ac80_moved
 
+namespace port_0089aac0 {
+typedef unsigned int size_t;
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);
+extern "C" __declspec(dllimport) void* __cdecl memmove(void*, const void*, size_t);
+#pragma function(memcpy)
+struct ICoreAllocator_s0089aac0 {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void* Alloc(size_t nSize, const char* pName, unsigned nFlags) = 0;  // +0x08
+    virtual void Free(void* p, size_t nSize) = 0;                   // +0x0c
+};
+struct Allocator {
+    ICoreAllocator_s0089aac0* mpCoreAllocator;
+    unsigned        mnFlags;
+    void* allocate(size_t n) { return mpCoreAllocator->Alloc(n, 0, mnFlags); }
+    void deallocate(void* p, size_t n) { mpCoreAllocator->Free(p, n); }
+};
+static inline const size_t& Max(const size_t& a, const size_t& b) { return a < b ? b : a; }
+static inline unsigned* Copy(const unsigned* first, const unsigned* last, unsigned* result)
+{
+    return (unsigned*)memcpy(result, first, (size_t)((char*)last - (char*)first)) + (last - first);
+}
+static inline unsigned* CopyBackward(const unsigned* first, const unsigned* last, unsigned* resultEnd)
+{
+    return (unsigned*)memmove(resultEnd - (last - first), first, (size_t)((char*)last - (char*)first));
+}
+// eastl::vector<char16_t, CoreAllocator>
+struct UIntVector {
+    unsigned*    mpBegin;
+    unsigned*    mpEnd;
+    unsigned*    mpCapacity;
+    Allocator mAllocator;               // +0x0c
+    size_t GetNewCapacity(size_t n) const { return (n > 0) ? (2 * n) : 1; }
+    unsigned* DoAllocate(size_t n) { return n ? (unsigned*)mAllocator.allocate(n * sizeof(unsigned)) : 0; }
+    void DoFree(unsigned* p, size_t n)
+    {
+        if (p)
+            mAllocator.deallocate(p, n * sizeof(unsigned));
+    }
+    void DoInsertFromIterator(unsigned* position, const unsigned* first, const unsigned* last, int);
+};
+
+// @ 0x0089aac0
+void UIntVector::DoInsertFromIterator(unsigned* position, const unsigned* first, const unsigned* last, int)
+{
+    if (first != last) {
+        const size_t n = (size_t)(last - first);
+        if (n <= (size_t)(mpCapacity - mpEnd)) {
+            const size_t nExtra = (size_t)(mpEnd - position);
+            unsigned* const pEnd = mpEnd;
+            if (n < nExtra) {
+                Copy(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy(first, last, position);
+            } else {
+                const unsigned* const iTemp = first + nExtra;
+                Copy(iTemp, last, pEnd);
+                mpEnd += n - nExtra;
+                Copy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                CopyBackward(first, iTemp, position + nExtra);
+            }
+        } else {
+            const size_t nPrevious = (size_t)(mpEnd - mpBegin);
+            const size_t nGrow = (nPrevious > 0) ? 2 * nPrevious : 1;
+            const size_t nNeeded = nPrevious + n;
+            const size_t nNew = nGrow > nNeeded ? nGrow : nNeeded;
+            unsigned* const pNew = DoAllocate(nNew);
+            unsigned* pNewEnd = Copy(mpBegin, position, pNew);
+            pNewEnd = Copy(first, last, pNewEnd);
+            pNewEnd = Copy(position, mpEnd, pNewEnd);
+            if (mpBegin)
+                mAllocator.deallocate(mpBegin, (size_t)(mpCapacity - mpBegin) * sizeof(unsigned));
+            mpBegin = pNew;
+            mpEnd = pNewEnd;
+            mpCapacity = pNew + nNew;
+        }
+    }
+}
+}  // namespace port_0089aac0
+
 namespace ns0089ae20 {
 struct Rec16 {
     unsigned int m0;
@@ -3414,6 +3888,74 @@ void Obj0089b080::Clear()
 } // namespace ns0089b080
 
 struct C_0089a5d0_s0089b300 { void FUN_0089a5d0(); };
+
+// Declarations the functions below use (from _at_0089b250.cpp).
+struct C_0089a5d0 { void FUN_0089a5d0(); };
+
+// @ 0x0089b250
+extern "C" int __fastcall FUN_0089b250(char* self, int edx_unused, int a4, int a8, int a12, int a16)
+{
+    int t1004;
+    int t1005;
+    int t1009;
+    unsigned char t1010;
+    unsigned char t1011;
+    int t1012;
+    int t1013;
+    unsigned char t1015;
+    unsigned char t1017;
+    int t2;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1027;
+    t1004 = (int)((int)(self));
+    t1005 = (int)(t1004 + (int)976);
+    ((C_0089a5d0*)(t1005))->FUN_0089a5d0();
+    t1009 = (int)(*(int*)((char*)(t1004) + 980));
+    t1011 = (unsigned char)((unsigned char)(a16));
+    t1010 = (unsigned char)((unsigned char)(a12));
+    t1012 = (int)(t1009 - (int)44);
+    *(int*)((char*)(t1012)) = (int)((int)1);
+    t1013 = (int)(*(int*)((char*)(t1004) + 1036));
+    *(int*)((char*)(t1012) + 4) = (int)(t1013);
+    t1015 = (unsigned char)((int)(t1010) != (int)((int)0));
+    t1017 = (unsigned char)((int)(t1011) != (int)((int)0));
+    t2 = (int)((int)(t1015) + (int)(t1017));
+    t1018 = (int)(t2 + (int)1);
+    *(int*)((char*)(t1012) + 8) = (int)(t1018);
+    t1019 = (int)(*(int*)((char*)(t1004) + 956));
+    *(int*)((char*)(t1012) + 12) = (int)(t1019);
+    t1020 = (int)((int)(a4));
+    *(int*)((char*)(t1012) + 16) = (int)(t1020);
+    t1021 = (int)((int)(a8));
+    t1022 = (int)(*(int*)((char*)(t1021)));
+    *(int*)((char*)(t1012) + 20) = (int)(t1022);
+    t1023 = (int)(*(int*)((char*)(t1021) + 4));
+    *(int*)((char*)(t1012) + 24) = (int)(t1023);
+    t1024 = (int)(*(int*)((char*)(t1021) + 8));
+    *(int*)((char*)(t1012) + 28) = (int)(t1024);
+    t1025 = (int)(*(int*)((char*)(t1021) + 12));
+    *(int*)((char*)(t1012) + 32) = (int)(t1025);
+    t1026 = (int)(*(int*)((char*)(t1021) + 16));
+    *(unsigned char*)((char*)(t1012) + 40) = (unsigned char)(t1010);
+    *(int*)((char*)(t1012) + 36) = (int)(t1026);
+    *(unsigned char*)((char*)(t1012) + 41) = (unsigned char)(t1011);
+    *(int*)((char*)(t1004) + 1032) += (int)1;
+    t1027 = (int)(*(int*)((char*)(t1012) + 8));
+    *(int*)((char*)(t1004) + 1036) += t1027;
+    if ((int)*(int*)((char*)(t1004) + 1044) == (int)2) {
+        *(int*)((char*)(t1004) + 1044) = (int)((int)0);
+    }
+    return (int)(t1026);
+}
+
 // @ 0x0089b300
 extern "C" int __fastcall FUN_0089b300(char* self, int edx_unused)
 {

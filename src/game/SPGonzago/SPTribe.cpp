@@ -650,6 +650,7 @@ public:
     cFileList       mFileList;                           // +0x120
 };
 }
+namespace SP { class cCitizenCreature_s00c8_fd50; }
 namespace SP {
 class cTribe_s00c8_fbb0 {
 public:
@@ -714,7 +715,8 @@ virtual void v09c();
     tVec3* GetCenter(tVec3* pOut);  // 0x00c8fcc0 (SP::cTribe::GetCenter)
     tVec3* GetPoliticalCenter(tVec3* pOut);  // 0x00c8fcf0 (SP::cTribe::GetPoliticalCenter)
     void* GetChieftain();  // 0x00c8fd30 (SP::cTribe::GetChieftain)
-    void  PromoteChieftain(uint32_t civId);  // 0x00c8fd50 (SP::cTribe::PromoteChieftain)
+    void  PromoteChieftain(cCitizenCreature_s00c8_fd50* pCreature);  // 0x00c8fd50 (SP::cTribe::PromoteChieftain)
+    void  FUN_00c00660(cCitizenCreature_s00c8_fd50* pCreature);      // 0x00c00660
     tVec3* GetClosestWater();  // 0x00c8fe20 (SP::cTribe::GetClosestWater)
     void  InitDomesticatedAnimalsHerd(uint32_t speciesId);  // 0x00c8fef0 (SP::cTribe::InitDomesticatedAnimalsHerd)
     void  FUN_00c8fc50(bool flag);
@@ -4507,37 +4509,27 @@ cPointerVector* cPointerVector::Init(int32_t nCount, int32_t nUnused)
 // @ 0x00c8ed90
 cPointerBlockIter* FUN_00c8ed90(cPointerBlockIter* pOut, V4 a, V4 b, V4 c, cCopyTag_s00c8ed90 tag)
 {
-    (void)tag;
-    void** pCurrent = (void**)a.v0;
-    void*  pA3 = (void*)a.v1;
-    void** pEnd = (void**)a.v2;
-    void** ppBlock = (void**)a.v3;
-    void** pStop = (void**)b.v0;
-    void*  pA7 = (void*)b.v1;
-    void*  pA8 = (void*)b.v2;
-    void*  pA9 = (void*)b.v3;
-    void** pBlockCur = (void**)c.v0;
-    void** pBlockBegin = (void**)c.v1;
-    void** pBlockEnd = (void**)c.v2;
-    void** pBlockIt = (void**)c.v3;
-    pOut->mpBegin = pBlockBegin;
-    pOut->mpCur = pBlockCur;
-    pOut->mpEnd = pBlockEnd;
-    pOut->mpBlockIt = pBlockIt;
+    void** begin = (void**)c.v1;
+    void** cur = (void**)c.v0;
+    pOut->mpCur = cur;
+    pOut->mpBegin = begin;
+    pOut->mpEnd = (void**)c.v2;
+    pOut->mpBlockIt = (void**)c.v3;
 
-    while (pCurrent != pStop) {
+    while (a.v0 != b.v0) {
         if (pOut->mpCur != nullptr) {
-            void* pValue = *pCurrent;
+            void* pValue = *(void**)a.v0;
             *pOut->mpCur = pValue;
             if (pValue != nullptr)
                 ((cRefCountedNode*)pValue)->v00();
         }
 
-        ++pCurrent;
-        if (pCurrent == pEnd) {
-            ++ppBlock;
-            pCurrent = (void**)*ppBlock;
-            pEnd = pCurrent + 0x40;
+        a.v0 += sizeof(void*);
+        if (a.v0 == a.v2) {
+            a.v3 += sizeof(void*);
+            a.v1 = *(uint32_t*)a.v3;
+            a.v2 = a.v1 + 64 * sizeof(void*);
+            a.v0 = a.v1;
         }
 
         pOut->mpCur = pOut->mpCur + 1;
@@ -5230,6 +5222,87 @@ void* __thiscall cTribe_s00c8_fbb0::GetChieftain()
     if (pLeader)
         return pLeader->QueryInterface(0x4f176642);
     return 0;
+}
+}  // namespace SP
+
+// stand-ins used only by PromoteChieftain (0xc8fd50); kept local so this file needs no new header
+namespace SP {
+class cLocoPart_s00c8_fd50 {
+public:
+    virtual void l00(); virtual void l04(); virtual void l08(); virtual void l0c();
+    virtual void l10(); virtual void l14(); virtual void l18(); virtual void l1c();
+    virtual void l20(); virtual void l24(); virtual void l28(); virtual void l2c();
+    virtual void l30(); virtual void l34(); virtual void l38(); virtual void l3c();
+    virtual void SetFloat(float value);                  // +0x40
+};
+class cFlagPart_s00c8_fd50 {
+public:
+    virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
+    virtual void f10(); virtual void f14(); virtual void f18(); virtual void f1c();
+    virtual void f20(); virtual void f24(); virtual void f28();
+    virtual void SetFlag(int value);                     // +0x2c
+};
+struct cFlagTarget_s00c8_fd50 {
+    uint8_t pad000[0x5fc];                               // +0x000 .. +0x5fb
+    uint32_t mFlags;                                     // +0x5fc
+};
+class cCitizenCreature_s00c8_fd50 {
+public:
+    virtual void c00(); virtual void c04(); virtual void c08(); virtual void c0c();
+    virtual void c10(); virtual void c14(); virtual void c18(); virtual void c1c();
+    virtual void c20(); virtual void c24(); virtual void c28(); virtual void c2c();
+    virtual void c30(); virtual void c34(); virtual void c38(); virtual void c3c();
+    virtual void c40(); virtual void c44(); virtual void c48(); virtual void c4c();
+    virtual void c50(); virtual void c54(); virtual void c58(); virtual void c5c();
+    virtual void c60(); virtual void c64(); virtual void c68(); virtual void c6c();
+    virtual void c70(); virtual void c74(); virtual void c78(); virtual void c7c();
+    virtual float GetFloat(int arg);                     // +0x80
+
+    uint8_t     pad004[0xbc];                            // +0x004 .. +0x0bf
+    cLocoPart_s00c8_fd50 mLoco;                          // +0x0c0
+    uint8_t     pad0c4[0x4e4];                           // +0x0c4 .. +0x5a7
+    cFlagPart_s00c8_fd50 mFlagPart;                      // +0x5a8
+    uint8_t     pad5ac[0x5a0];                           // +0x5ac .. +0xb4b
+    cFlagTarget_s00c8_fd50* mpFlagTarget;                // +0xb4c
+    uint8_t     padb50[0xe];                             // +0xb50 .. +0xb5d
+    uint8_t     mbB5e;                                   // +0xb5e
+
+    bool IsBaby();                                       // 0x00c0b770
+    void SetSpecializedTool(int tool);                   // 0x00c279a0
+    void FUN_00c26310(int arg);                           // 0x00c26310
+};
+void __fastcall FUN_00c0bbe0(cCitizenCreature_s00c8_fd50* pCreature); // 0x00c0bbe0
+}
+
+// @ 0x00c8fd50
+namespace SP {
+void __thiscall cTribe_s00c8_fbb0::PromoteChieftain(cCitizenCreature_s00c8_fd50* pCreature)
+{
+    if (!pCreature) {
+        // the empty() test goes through the vector object (retail rereads mpEnd for the loop)
+        struct PtrRange { void** b; void** e; };
+        PtrRange* r = (PtrRange*)&mpPointerStackBegin;
+        if (r->b == r->e)
+            return;
+        void** pEnd = mpPointerStackEnd;
+        for (void** it = mpPointerStackBegin; it != pEnd; ++it) {
+            cCitizenCreature_s00c8_fd50* pCandidate = (cCitizenCreature_s00c8_fd50*)*it;
+            if (pCandidate->IsBaby() && !pCandidate->mbB5e) {
+                pCreature = pCandidate;
+                break;
+            }
+        }
+        if (!pCreature)
+            return;
+    }
+    FUN_00c00660(pCreature);
+    pCreature->mLoco.SetFloat(pCreature->GetFloat(0));
+    pCreature->SetSpecializedTool(11);
+    pCreature->mFlagPart.SetFlag(1);
+    FUN_00c0bbe0(pCreature);
+    if (pCreature->mpFlagTarget)
+        pCreature->mpFlagTarget->mFlags |= 0x20;
+    pCreature->FUN_00c26310(-1);
 }
 }  // namespace SP
 
@@ -10036,6 +10109,130 @@ void SP::cTribe_s00c9_afb0::HandleEvent(void* a)
 {
     func54h(a);
     ((TribeObj*)mpTribeD8)->Notify(0xd);
+}
+
+// Declarations the functions below use (from _at_00c90000.cpp).
+struct C_00ac0320 {  // defined in SPGonzago/_at_00ac0000.cpp
+    void* F(unsigned int);  // 0x00ac0320
+};
+
+struct cGameData_s00b1_8460 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* AsInterface(unsigned int) const;  // 0x00b18460
+};
+
+struct C_00bfc380 {  // defined in SPGonzago/SPLinkMissingB.cpp
+    void* F(unsigned int);  // 0x00bfc380
+};
+
+struct cSpatialObject_s00c8_84f0 {  // defined in SPGonzago/SmallFunctions.cpp
+    void* Cast_00c884f0(unsigned int) const;  // 0x00c884f0
+};
+
+struct SimSerializable {
+    virtual void  w00();
+    virtual void  w04();
+    virtual void  w08();
+    virtual void  w0c();
+};
+
+struct cGameData_s00c9_afb0 : RefCounted, SimSerializable {
+    cGameData_s00c9_afb0();                                        // 0x00b18660
+    ~cGameData_s00c9_afb0();                                       // 0x00b184c0
+    bool  IsDestroyed(void* ctx);                       // 0x00bfd0d0
+    bool  Write(void* io);                              // 0x00b18590
+    void  Func80();                                     // 0x00c88510
+    void  TribalEvent(int arg);                         // 0x00c9be90
+    char  mData[0x34 - 8];
+};
+
+struct cInteractionTarget_s00c9_afb0 {
+    virtual void i00();
+    cInteractionTarget_s00c9_afb0();                               // 0x00ac03d0
+    ~cInteractionTarget_s00c9_afb0();                              // 0x00ac0520
+    char  mData[0x14];
+};
+
+struct cCombatant_s00c9_afb0 {
+    virtual void c00();
+    cCombatant_s00c9_afb0();                                       // 0x00bfd4e0
+    ~cCombatant_s00c9_afb0();                                      // 0x00bfcd00
+    float mf04;                                         // +0x004 (abs +0x124)
+    char  mData[0xc0];
+};
+
+template <class T>
+struct RefPtr {
+    T* p;
+    RefPtr() : p(0) {}
+    ~RefPtr() { if (p) ((RefCounted*)p)->Release(); }
+};
+
+struct cGonzagoTimer_s00c9_afb0 {
+    cGonzagoTimer_s00c9_afb0();                                    // 0x00b63890
+    ~cGonzagoTimer_s00c9_afb0();                                   // 0x00b638b0
+    char mData[0x10];
+};
+
+struct cTribeHut_s00c9_afb0 : cGameData_s00c9_afb0, cSpatialObject_s00c9_afb0, cInteractionTarget_s00c9_afb0, cCombatant_s00c9_afb0 {
+    cTribeHut_s00c9_afb0();                                        // 0x00c9bf90
+    virtual ~cTribeHut_s00c9_afb0();                               // 0x00c9c120
+    void* Cast(int type);                               // 0x00c9bdf0
+    void  SetRefCountDelta(char on);                    // 0x00c9bef0
+    void  UpdateEmpireColor();                          // 0x00c9bf30
+
+    void* mpModel1e8;                                   // +0x1e8
+    void* mpModel1ec;                                   // +0x1ec
+    void* mpModel1f0;                                   // +0x1f0
+    void* mpModel1f4;                                   // +0x1f4
+    void* mpModel1f8;                                   // +0x1f8
+    void* mpModel1fc;                                   // +0x1fc
+    void* mpModel200;                                   // +0x200
+    void* mpModel204;                                   // +0x204
+    void* mpModel208;                                   // +0x208
+    void* mpModel20c;                                   // +0x20c
+    void* mpModel210;                                   // +0x210
+    void* mpModel214;                                   // +0x214
+    bool  mFlag218;                                     // +0x218
+    char  mPad219[3];
+    void* mp218;                                        // +0x21c
+    bool  mFlag220;                                     // +0x220
+    bool  mFlag221;                                     // +0x221
+    char  mPad222[2];
+    char  mPad224[4];
+    void* mp228;                                        // +0x228
+    void* mp22c;                                        // +0x22c
+    RefPtr<RefCounted> mpTribe230;                      // +0x230
+    RefPtr<RefCounted> mpHitSphere234;                  // +0x234
+    int   mRef238;                                      // +0x238
+    char  mPad23c[4];
+    cGonzagoTimer_s00c9_afb0 mTimer;                               // +0x240
+};
+
+// Retail hut interface offsets are 0x000, 0x034, 0x108 and 0x120.
+struct TribeHutInterfaceView {
+    cGameData_s00c9_afb0 mGameData;
+    cSpatialObject_s00c9_afb0 mSpatialObject;
+    cInteractionTarget_s00c9_afb0 mInteractionTarget;
+    cCombatant_s00c9_afb0 mCombatant;
+};
+
+// @ 0x00c9bdf0
+void* cTribeHut_s00c9_afb0::Cast(int type)
+{
+    TribeHutInterfaceView* hut = reinterpret_cast<TribeHutInterfaceView*>(this);
+    if (type != 0x00ee02c7) {
+        void* r = ((cGameData_s00b1_8460*)&hut->mGameData)->AsInterface(type);
+        if (r)
+            return r;
+        r = ((C_00bfc380*)&hut->mCombatant)->F(type);
+        if (r)
+            return r;
+        r = ((::C_00ac0320*)&hut->mInteractionTarget)->F(type);
+        if (r)
+            return r;
+        return ((cSpatialObject_s00c8_84f0*)&hut->mSpatialObject)->Cast_00c884f0(type);
+    }
+    return this;
 }
 
 // @ 0x00c9be50

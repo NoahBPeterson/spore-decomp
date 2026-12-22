@@ -1,10 +1,11 @@
 # source  symbol  va  flags
-../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_restore@?A0xd281c965@@YAHXZ  01140870  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_restore@?A0x0f105da2@@YAHXZ  01140870  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  ?F_01140a20@@YAHH@Z  01140a20  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  ?F_01140a00@@YAHH@Z  01140a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_init@?A0x5354375e@@YAHXZ  01140810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_init@?A0xfb6d1ff8@@YAHXZ  01140810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  _F_01140890  01140890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  ?FUN_01140930@@YAXHH@Z  01140930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_highpass@?A0x5354375e@@YAXHH@Z  011409b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_highpass@?A0xfb6d1ff8@@YAXHH@Z  011409b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/sdriver.cpp  ?F_01140a70@@YAHHH@Z  01140a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_stop@?A0x5354375e@@YAHH@Z  01140ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sdriver.cpp  ?SNDPLATFORM_stop@?A0xfb6d1ff8@@YAHH@Z  01140ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/sdriver.cpp  _FUN_01140b70  01140b70  /O2 /MD /Gy /TP /Isrc/game/include

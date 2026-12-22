@@ -4,6 +4,7 @@
 #include <string.h>
 #include <math.h>
 #include <stdio.h>
+#include <new>
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -40,17 +41,6 @@ void FUN_007c3910()
     gTable.m.DoFreeNodes(gTable.m.mpBucketArray, gTable.m.mnBucketCount);
     gTable.m.mnElementCount = 0;
 }
-
-// ---- cViewer camera accessor (0x007c3c90) ----
-struct Camera_s007c3ba0 { char pad[0x70]; float mNearPlane; };
-struct cViewer_s007c3ba0 {
-    char pad[0x170];
-    Camera_s007c3ba0* mCamera;
-    float FUN_007c3c90();
-};
-
-// @ 0x007c3c90
-float cViewer_s007c3ba0::FUN_007c3c90() { return mCamera->mNearPlane; }
 
 // ---- rw arena / resource helpers (0x007c5490 - 0x007c5a40) ----
 struct rwArena {
@@ -223,7 +213,29 @@ void RegFF0001() {
     }
 }
 
-int ResolveFF0002(void*, ResMgr1*);   // 0x007c5760, owned by another slice
+// @ 0x007c5760
+int ResolveFF0002(void* obj, ResMgr1* mgr) {
+    *(void**)((char*)obj + 4) = (void*)&SerializeArray;
+    int a = *(int*)((char*)obj + 8);
+    int result;
+    if (a == -1) {
+        result = 0;
+    } else {
+        ArenaInner* inner = mgr->m_inner;
+        result = inner->m_arena->IdToObject(a);
+    }
+    *(int*)((char*)obj + 8) = result;
+    int b = *(int*)((char*)obj + 0x10);
+    int result2;
+    if (b == -1) {
+        result2 = 0;
+    } else {
+        ArenaInner* inner = mgr->m_inner;
+        result2 = inner->m_arena->IdToObject(b);
+    }
+    *(int*)((char*)obj + 0x10) = result2;
+    return 1;
+}
 
 // @ 0x007c57c0
 void RegFF0002C() {
@@ -592,3 +604,187 @@ bool cConfigManagerS::Unnamed9C0()
     int* p = *(int**)this;
     return *p == 0;
 }
+
+// ---- eastl pair copy helper (0x007cd9d0) ----
+namespace eastl_s007cd9d0 {
+template <typename T1, typename T2> struct Pair { T1 first; T2 second; };
+}
+namespace SP_s007cd9d0 {
+struct PropertyList { virtual void AddRef(); virtual void Release(); };
+}
+namespace EA_s007cd9d0 {
+template <typename T> class AutoRefCount {
+public:
+    T* mpObject;
+    AutoRefCount() : mpObject(0) {}
+    AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+};
+}
+typedef eastl_s007cd9d0::Pair<unsigned __int64, EA_s007cd9d0::AutoRefCount<SP_s007cd9d0::PropertyList> > PropPair_s007cd9d0;
+
+// @ 0x007cd9d0
+PropPair_s007cd9d0* uninitialized_copy_ptr_s007cd9d0(const PropPair_s007cd9d0* first, const PropPair_s007cd9d0* last, PropPair_s007cd9d0* result)
+{
+    for (; first != last; ++first, ++result)
+        ::new ((void*)result) PropPair_s007cd9d0(*first);
+    return result;
+}
+
+// ---- shared allocator hooks and interlocked intrinsics ----
+extern "C" void* __cdecl EAlloc(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line);
+extern "C" void  __cdecl EFree(void* p);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
+
+// ---- DerivedPaint destructor (0x007ced20) ----
+struct IMessagingServer {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10();
+    virtual void Unregister(void* obj, int id, int code);   // 0x2c
+};
+extern "C" IMessagingServer* GetServer();  // 0x00883860
+
+struct PaintSystemBase {
+    virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3();
+    virtual void b4(); virtual void b5(); virtual void b6(); virtual void b7();
+    virtual ~PaintSystemBase() {}
+};
+struct PaintBuf_7ced20 {
+    void* mpData;
+    ~PaintBuf_7ced20() {
+        if (mpData && *(int*)((char*)mpData - 4) != 0)
+            EFree(mpData);
+    }
+};
+struct DerivedPaint : PaintSystemBase {
+    virtual ~DerivedPaint();
+    bool mb4;           // +4
+    char pad5[3];
+    PaintBuf_7ced20 m8; // +8
+    char padC[0x1c - 0xc];
+    int m1c;            // +0x1c
+};
+// @ 0x007ced20
+DerivedPaint::~DerivedPaint()
+{
+    if (mb4) {
+        GetServer()->Unregister(this, m1c, 0xffffd8f1);
+        m1c = 0;
+        mb4 = false;
+    }
+}
+
+// ---- RefHolder::ReleaseObject (0x007ceda0) ----
+struct RefCounted_s007ceda0 {
+    int mUnused0;
+    int mUnused4;
+    volatile long mnRefCount;   // +0x08
+};
+struct RefHolder {
+    int mUnused0;
+    int mUnused4;
+    RefCounted_s007ceda0* mpObject;   // +0x08
+    void ReleaseObject();
+};
+// @ 0x007ceda0
+void RefHolder::ReleaseObject()
+{
+    RefCounted_s007ceda0* object = mpObject;
+    if (object) {
+        volatile long* count = &object->mnRefCount;
+        _InterlockedDecrement(count);
+        if (_InterlockedExchangeAdd(count, 0) < 1)
+            _InterlockedIncrement(count);
+        else
+            _InterlockedExchangeAdd(count, 0);
+    }
+}
+
+// ---- ref-counted pair range helpers (0x007cede0 - 0x007cefd0) ----
+struct PropList {
+    virtual void v0();
+    int m4;
+    volatile long mRefCount;
+    int Release()
+    {
+        _InterlockedDecrement(&mRefCount);
+        if (_InterlockedExchangeAdd(&mRefCount, 0) < 1) {
+            _InterlockedIncrement(&mRefCount);
+            return 1;
+        }
+        return _InterlockedExchangeAdd(&mRefCount, 0);
+    }
+    void AddRef() { _InterlockedIncrement(&mRefCount); }
+};
+struct PropPair {
+    uint64_t first;
+    PropList* pObj;
+};
+inline void ReleaseProp(PropList* p) { p->Release(); }
+inline void AddRefProp(PropList* p) { p->AddRef(); }
+
+// @ 0x007cede0  DestructRange(begin,end,out)
+void* DestructRange_7cede0(PropPair* begin, PropPair* end, char* out)
+{
+    for (; begin != end; begin = (PropPair*)((char*)begin + 0x10)) {
+        PropList* p = begin->pObj;
+        if (p) {
+            _InterlockedDecrement(&p->mRefCount);
+            if (_InterlockedExchangeAdd(&p->mRefCount, 0) < 1) {
+                _InterlockedIncrement(&p->mRefCount);
+            } else {
+                _InterlockedExchangeAdd(&p->mRefCount, 0);
+            }
+        }
+        out += 0x10;
+    }
+    return out;
+}
+
+// @ 0x007cee40  CopyRange(begin,end,dst)
+PropPair* CopyRange_7cee40(PropPair* begin, PropPair* end, PropPair* dst)
+{
+    for (; begin != end; begin = (PropPair*)((char*)begin + 0x10), dst = (PropPair*)((char*)dst + 0x10)) {
+        dst->first = begin->first;
+        PropList* nv = begin->pObj;
+        PropList* ov = dst->pObj;
+        if (nv != ov) {
+            if (nv) AddRefProp(nv);
+            dst->pObj = nv;
+            if (ov) ReleaseProp(ov);
+        }
+    }
+    return dst;
+}
+
+// @ 0x007ceec0  CopyBackward(first,last,dst)
+PropPair* CopyBackward_7ceec0(PropPair* first, PropPair* last, PropPair* dst)
+{
+    while (last != first) {
+        last = (PropPair*)((char*)last - 0x10);
+        dst = (PropPair*)((char*)dst - 0x10);
+        dst->first = last->first;
+        PropList* nv = last->pObj;
+        PropList* ov = dst->pObj;
+        if (nv != ov) {
+            if (nv) AddRefProp(nv);
+            dst->pObj = nv;
+            if (ov) ReleaseProp(ov);
+        }
+    }
+    return dst;
+}
+
+// @ 0x007cef40  ctor for the class holding a vector at +8
+struct HasVt { virtual void d0(); };
+struct VecHolder : HasVt {
+    bool mb4;
+    char pad5[3];
+    void* mBegin;   // +8
+    void* mEnd;     // +0xc
+    void* mCap;     // +0x10
+    VecHolder();
+};
+VecHolder::VecHolder() : mb4(false), mBegin(0), mEnd(0), mCap(0) {}
+

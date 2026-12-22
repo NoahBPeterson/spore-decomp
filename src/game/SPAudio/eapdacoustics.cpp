@@ -5,6 +5,10 @@
 #include "game/types.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
+#include <math.h>
+#include <string.h>
+#include <stdio.h>
+#include <intrin.h>
 namespace EA { namespace Audio { namespace Eapd { bool x_gui_setup(); } } }  // 0x00a4c610
 namespace EA { namespace Audio { namespace Eapd { bool x_coll_all_setup(); } } }  // 0x00a598d0
 namespace EA { namespace Audio { namespace Eapd { bool x_time_setup(); } } }  // 0x00a60470
@@ -174,6 +178,63 @@ bool control_objects_init()
     return ok;
 }
 }}}  // namespace EA::Audio::Eapd
+
+// Declarations the functions below use (from _at_00a50000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+bool  a_play_setup();
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+bool  a_group_setup();
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+bool  a_control_setup();
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a52000
+bool audio_objects_init()
+{
+    bool ok = true;
+    ok &= a_play_setup();
+    ok &= a_group_setup();
+    ok &= a_control_setup();
+    return ok;
+}
+}}}
+
+// Declarations the functions below use (from _at_00a50000.cpp).
+namespace EA {
+namespace Audio {
+namespace Eapd {
+static inline float expf_(float x) { return (float)exp((double)x); }
+}}}
+
+namespace EA {
+namespace Audio {
+namespace Eapd {
+// @ 0x00a52020
+double mtof(float f)
+{
+    if (f <= -1500)
+        return 0;
+    else if (f > 1499) {
+        double r = mtof(1499);
+        return r;
+    }
+    else
+        return expf_(0.0577622650f * f) * 8.17579891564f;
+}
+}}}
 
 // @ 0x00a52570
 namespace EA {

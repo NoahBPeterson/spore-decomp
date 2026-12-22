@@ -573,28 +573,6 @@ RegList::RegList()
 {
 }
 
-// @ 0x006ac7d0
-bool Registry::ClearAll()
-{
-    char& flag = *((char*)this + 8);
-    if (flag) {
-        RegNode** pb = table.buckets;
-        RegNode* n = *pb;
-        if (!n) {
-            do { ++pb; n = *pb; } while (!n);
-        }
-        RegNode* end = table.buckets[table.bucketCount];
-        while (n != end) {
-            OnRegister(false, n->value);
-            n = n->next;
-            if (!n) {
-                do { ++pb; n = *pb; } while (!n);
-            }
-        }
-        flag = 0;
-    }
-    return true;
-}
 
 struct SharedLock_006ac840 {
     RWSpinLock* mpLock;
@@ -615,6 +593,84 @@ static __forceinline bool Find_006ac840(RegTable& t, const uint32_t* key, IObj**
     }
     return false;
 }
+
+// Declarations the functions below use (from s006ac630.cpp).
+namespace port_006ac7d0 {
+struct Node {
+    int   mnData00[3];
+    void* second;                   // +0x0c
+    Node* mpNext;                   // +0x10
+};
+}
+
+namespace port_006ac7d0 {
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    Iterator& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    Node* operator->() const { return mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+}
+
+namespace port_006ac7d0 {
+void __cdecl ReleaseEntry(int nFlags, void* pEntry);
+}
+
+namespace port_006ac7d0 {
+// eastl::hash_map
+struct EntryMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    Iterator begin()
+    {
+        Iterator i(mpBucketArray);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+};
+}
+
+namespace port_006ac7d0 {
+struct Registry {
+    int      mnData00[2];
+    bool     mbActive;              // +0x08
+    EntryMap mEntries;              // +0x0c
+    bool ClearAll();
+};
+}
+
+namespace port_006ac7d0 {
+// @ 0x006ac7d0
+bool Registry::ClearAll()
+{
+    if (mbActive) {
+        for (Iterator it = mEntries.begin(), itEnd = mEntries.end(); it != itEnd; ++it)
+            ReleaseEntry(0, it->second);
+        mbActive = false;
+    }
+    return true;
+}
+}
+
 // @ 0x006ac840
 bool Registry::Lookup(const uint32_t* key, IObj** out)
 {
@@ -1126,6 +1182,12 @@ void RegList::Add(cResourceBase* obj)
             e->count = 0;
         }
     }
+}
+
+// @ 0x006ad580
+void __fastcall FUN_006ad580(RegTableOwner* p, int)
+{
+    p->~RegTableOwner();
 }
 
 // @ 0x006ad590

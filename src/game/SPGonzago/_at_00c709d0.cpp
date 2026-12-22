@@ -138,24 +138,4 @@ struct VPlanet {
 
 struct RandomLCG { uint32_t RandomUint32Uniform(int n); };
 
-// @ 0x00c71160  SP::RemoveArtifact
-extern "C" void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id) throw(...)
-{
-    int count = planet->mpArtifactsEnd - planet->mpArtifactsBegin;
-    _ReadWriteBarrier();
-    int i = 0;
-    if (count > 0) {
-        const uint32_t keyValue = *key;
-        ArtifactEntry* entry = planet->mpArtifactsBegin;
-        do {
-            if (entry->mKey == keyValue && entry->mId == (short)id) {
-                planet->mpArtifactsBegin[i] = planet->mpArtifactsEnd[-1];
-                --planet->mpArtifactsEnd;
-                return;
-            }
-            ++i;
-            ++entry;
-        } while (i < count);
-    }
-}
 

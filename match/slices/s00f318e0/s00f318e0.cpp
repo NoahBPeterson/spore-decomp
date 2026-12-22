@@ -355,17 +355,15 @@ struct DeclareParam {
 struct Params { void push_back(const DeclareParam&); };
 
 // ---------------------------------------------------------------- 0x2cb0 helpers
+// Where a value lies between the two limits of a range, clamped to [0, 1].
 // @ 0x00F31B90
-float __fastcall FUN_00f31b90(Sub* s, float t)
+float FUN_00f31b90(Sub* s, float t)
 {
-    float a = s->f58;
-    float b = s->f5c;
-    if (b <= a)
-        return 1.0f;
-    float r = (t - a) / (b - a);
-    if (r < 0.0f) r = 0.0f;
-    if (r > 1.0f) r = 1.0f;
-    return r;
+    const float a = s->f58;
+    const float b = s->f5c;
+    if (b > a)
+        return SseClamp((t - a) / (b - a), 0.0f, 1.0f);
+    return 1.0f;
 }
 
 // @ 0x00F31D80

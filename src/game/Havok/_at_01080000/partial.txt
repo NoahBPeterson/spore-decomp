@@ -1,1 +1,2 @@
 # va  diff-bytes  reason
+0108fba0  partial  hkStiffSpringChainData::buildJacobian (935 B). LTCG-inlined megafunction: hkBeginConstraints, per-link arm-offset table, hkVector4::setTransformedPos per link, x87 normalization chain, _hk1dLinearBilateralConstraint BuildJacobian and hkEndConstraints. My source keeps the call sequence but does not rebuild the exact arm table.

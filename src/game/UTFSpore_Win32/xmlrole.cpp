@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "prolog_state.h"
+#include "encoding.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern const wchar_t* const g_CDATA_kw[8];      // 0x0154dc1c
@@ -35,11 +37,60 @@ extern void __cdecl S_90c570();                 // 0x0090c570  doctype2
 extern void __cdecl S_90c6b0();                 // 0x0090c6b0  doctype0
 extern void __cdecl S_90e31100();               // 0x00e31100  error (IWinProc::GetPriority)
 extern "C" void __cdecl FUN_0090aff0();         // 0x0090aff0  doctype5 (outside this file)
-extern "C" void __cdecl FUN_0090c1a0();         // 0x0090c1a0  element0 (outside this file)
+extern "C" int __cdecl FUN_0090c1a0(int a4, int a8);   // 0x0090c1a0  element0 (outside this file)
 extern "C" unsigned char g_0143ad68[];          // "ATTLIST" 0x0143ad68
 extern "C" unsigned char g_0143ad78[];          // "DOCTYPE" 0x0143ad78
 extern "C" unsigned char g_0143ad80[];          // "ELEMENT" 0x0143ad80
 extern "C" unsigned char g_0143ad9c[];          // "ENTITY"  0x0143ad9c
+
+// ---- expat xmlrole token / role constants used by the prolog state machine ----
+enum {
+  XML_TOK_NONE = -4, XML_TOK_INVALID = 0, XML_TOK_PI = 11, XML_TOK_XML_DECL = 12,
+  XML_TOK_COMMENT = 13, XML_TOK_BOM = 14, XML_TOK_PROLOG_S = 15, XML_TOK_DECL_OPEN = 16,
+  XML_TOK_DECL_CLOSE = 17, XML_TOK_NAME = 18, XML_TOK_PERCENT = 22,
+  XML_TOK_OPEN_BRACKET = 25, XML_TOK_CLOSE_BRACKET = 26, XML_TOK_LITERAL = 27,
+  XML_TOK_PARAM_ENTITY_REF = 28, XML_TOK_INSTANCE_START = 29,
+  XML_TOK_COND_SECT_OPEN = 33, XML_TOK_COND_SECT_CLOSE = 34,
+};
+enum {
+  XML_ROLE_ERROR = -1, XML_ROLE_NONE = 0,
+  XML_ROLE_XML_DECL, XML_ROLE_INSTANCE_START,
+  XML_ROLE_DOCTYPE_NONE, XML_ROLE_DOCTYPE_NAME, XML_ROLE_DOCTYPE_SYSTEM_ID,
+  XML_ROLE_DOCTYPE_PUBLIC_ID, XML_ROLE_DOCTYPE_INTERNAL_SUBSET, XML_ROLE_DOCTYPE_CLOSE,
+  XML_ROLE_GENERAL_ENTITY_NAME, XML_ROLE_PARAM_ENTITY_NAME,
+  XML_ROLE_ENTITY_NONE, XML_ROLE_ENTITY_VALUE, XML_ROLE_ENTITY_SYSTEM_ID,
+  XML_ROLE_ENTITY_PUBLIC_ID, XML_ROLE_ENTITY_COMPLETE, XML_ROLE_ENTITY_NOTATION_NAME,
+  XML_ROLE_NOTATION_NONE, XML_ROLE_NOTATION_NAME, XML_ROLE_NOTATION_SYSTEM_ID,
+  XML_ROLE_NOTATION_NO_SYSTEM_ID, XML_ROLE_NOTATION_PUBLIC_ID,
+  XML_ROLE_ATTRIBUTE_NAME, XML_ROLE_ATTRIBUTE_TYPE_CDATA, XML_ROLE_ATTRIBUTE_TYPE_ID,
+  XML_ROLE_ATTRIBUTE_TYPE_IDREF, XML_ROLE_ATTRIBUTE_TYPE_IDREFS,
+  XML_ROLE_ATTRIBUTE_TYPE_ENTITY, XML_ROLE_ATTRIBUTE_TYPE_ENTITIES,
+  XML_ROLE_ATTRIBUTE_TYPE_NMTOKEN, XML_ROLE_ATTRIBUTE_TYPE_NMTOKENS,
+  XML_ROLE_ATTRIBUTE_ENUM_VALUE, XML_ROLE_ATTRIBUTE_NOTATION_VALUE,
+  XML_ROLE_ATTLIST_NONE, XML_ROLE_ATTLIST_ELEMENT_NAME,
+  XML_ROLE_IMPLIED_ATTRIBUTE_VALUE, XML_ROLE_REQUIRED_ATTRIBUTE_VALUE,
+  XML_ROLE_DEFAULT_ATTRIBUTE_VALUE, XML_ROLE_FIXED_ATTRIBUTE_VALUE,
+  XML_ROLE_ELEMENT_NONE, XML_ROLE_ELEMENT_NAME,
+  XML_ROLE_CONTENT_ANY, XML_ROLE_CONTENT_EMPTY, XML_ROLE_CONTENT_PCDATA,
+  XML_ROLE_GROUP_OPEN, XML_ROLE_GROUP_CLOSE, XML_ROLE_GROUP_CLOSE_REP,
+  XML_ROLE_GROUP_CLOSE_OPT, XML_ROLE_GROUP_CLOSE_PLUS,
+  XML_ROLE_GROUP_CHOICE, XML_ROLE_GROUP_SEQUENCE,
+  XML_ROLE_CONTENT_ELEMENT, XML_ROLE_CONTENT_ELEMENT_REP,
+  XML_ROLE_CONTENT_ELEMENT_OPT, XML_ROLE_CONTENT_ELEMENT_PLUS,
+  XML_ROLE_PI, XML_ROLE_COMMENT, XML_ROLE_TEXT_DECL, XML_ROLE_IGNORE_SECT,
+  XML_ROLE_INNER_PARAM_ENTITY_REF, XML_ROLE_PARAM_ENTITY_REF,
+};
+
+// expat xmlrole handlers defined elsewhere (address in the comment)
+extern int __cdecl entity3(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);        // 0x0090bc50
+extern int __cdecl condSect0_real(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc); // 0x0090b570
+extern int __cdecl prolog2(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc);        // 0x0090af70
+extern int __cdecl internalSubset(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc); // 0x0090c240
+extern "C" unsigned char g_00e31100[];  // 0x00e31100
+extern "C" unsigned char g_0090b160[];  // 0x0090b160
+extern "C" unsigned char g_0090b7e0[];  // 0x0090b7e0
+extern "C" unsigned char g_0090bfd0[];  // 0x0090bfd0
+extern "C" unsigned char g_0090c5b0[];  // 0x0090c5b0
 
 // expat's XmlNameMatchesAscii macro: enc->nameMatchesAscii is at +0x1c and
 // enc->minBytesPerChar at +0x44 (see the canonical encoding header).
@@ -235,6 +286,45 @@ int __cdecl attlist8(int* p, int tok, int off, void* arg4, int* parser)
     return -1;
 }
 
+// @ 0x0090b400
+extern "C" int __cdecl FUN_0090b400(int a4, int a8)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    t1000 = (int)((int)(a8));
+    if (t1000 != (int)15) {
+        if (t1000 != (int)21) {
+            if (t1000 != (int)36) {
+                t1001 = (int)((int)(a4));
+                if ((int)*(int*)((char*)(t1001) + 16) == (int)0) {
+                    if (t1000 == (int)28) {
+                        t1002 = (int)((int)59);
+                        return (int)(t1002);
+                    }
+                }
+                *(int*)((char*)(t1001)) = (int)((int)g_00e31100);
+                t1003 = (int)(t1000 | (int)(-1));
+                return (int)(t1003);
+            }
+            t1004 = (int)((int)(a4));
+            *(int*)((char*)(t1004)) = (int)((int)g_0090b160);
+            *(int*)((char*)(t1004) + 8) = (int)((int)39);
+            t1005 = (int)((int)46);
+            return (int)(t1005);
+        }
+        t1006 = (int)((int)(a4));
+        *(int*)((char*)(t1006)) = (int)((int)g_0090b7e0);
+    }
+    t1007 = (int)((int)39);
+    return (int)(t1007);
+}
+
 // @ 0x0090b460
 int __cdecl element7(int* p, int tok)
 {
@@ -393,6 +483,19 @@ int __cdecl element6(int* p, int tok)
     return -1;
 }
 
+// @ 0x0090b900
+int __cdecl entity4(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc)
+{
+    switch (tok) {
+    case XML_TOK_PROLOG_S:
+        return XML_ROLE_ENTITY_NONE;
+    case XML_TOK_LITERAL:
+        state->handler = (void(*)())(int (__cdecl*)(int*, int, void*, void*, int*))&entity5;
+        return XML_ROLE_ENTITY_SYSTEM_ID;
+    }
+    return common((int*)state, tok);
+}
+
 // @ 0x0090b940
 int __cdecl entity7(int* p, int tok, void* arg3, void* arg4, int* parser)
 {
@@ -465,6 +568,19 @@ int __cdecl attlist3(int* p, int tok)
     return -1;
 }
 
+// @ 0x0090bb20
+int __cdecl attlist6(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc)
+{
+    switch (tok) {
+    case XML_TOK_PROLOG_S:
+        return XML_ROLE_ATTLIST_NONE;
+    case XML_TOK_NAME:
+        state->handler = (void(*)())&attlist7;
+        return XML_ROLE_ATTRIBUTE_NOTATION_VALUE;
+    }
+    return common((int*)state, tok);
+}
+
 // @ 0x0090bb60
 int __cdecl element3(int* p, int tok)
 {
@@ -487,6 +603,19 @@ int __cdecl element3(int* p, int tok)
         return 0x3b;
     *p = (int)PARSER_ERR;
     return -1;
+}
+
+// @ 0x0090bc10
+int __cdecl entity1(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc)
+{
+    switch (tok) {
+    case XML_TOK_PROLOG_S:
+        return XML_ROLE_ENTITY_NONE;
+    case XML_TOK_NAME:
+        state->handler = (void(*)())&entity7;
+        return XML_ROLE_PARAM_ENTITY_NAME;
+    }
+    return common((int*)state, tok);
 }
 
 // @ 0x0090bc90
@@ -553,6 +682,30 @@ int __cdecl element2(int* p, int tok, int off, void* arg4, int* parser)
         return 0x3b;
     *p = (int)PARSER_ERR;
     return -1;
+}
+
+// @ 0x0090be40
+int __cdecl entity2(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc)
+{
+    switch (tok) {
+    case XML_TOK_PROLOG_S:
+        return XML_ROLE_ENTITY_NONE;
+    case XML_TOK_NAME:
+        if (XmlNameMatchesAscii(enc, ptr, end, "SYSTEM")) {
+            state->handler = (void(*)())&entity4;
+            return XML_ROLE_ENTITY_NONE;
+        }
+        if (XmlNameMatchesAscii(enc, ptr, end, "PUBLIC")) {
+            state->handler = (void(*)())&entity3;
+            return XML_ROLE_ENTITY_NONE;
+        }
+        break;
+    case XML_TOK_LITERAL:
+        state->handler = (void(*)())&declClose;
+        state->role_none = XML_ROLE_ENTITY_NONE;
+        return XML_ROLE_ENTITY_VALUE;
+    }
+    return common((int*)state, tok);
 }
 
 // @ 0x0090bf00
@@ -654,6 +807,41 @@ int __cdecl attlist1(int* p, int tok)
     return -1;
 }
 
+// @ 0x0090c1a0
+extern "C" int __cdecl FUN_0090c1a0(int a4, int a8)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    t1000 = (int)((int)(a8));
+    if (t1000 != (int)15) {
+        if (t1000 != (int)18) {
+            if (t1000 != (int)41) {
+                t1001 = (int)((int)(a4));
+                if ((int)*(int*)((char*)(t1001) + 16) == (int)0) {
+                    if (t1000 == (int)28) {
+                        t1002 = (int)((int)59);
+                        return (int)(t1002);
+                    }
+                }
+                *(int*)((char*)(t1001)) = (int)((int)g_00e31100);
+                t1003 = (int)(t1000 | (int)(-1));
+                return (int)(t1003);
+            }
+        }
+        t1004 = (int)((int)(a4));
+        *(int*)((char*)(t1004)) = (int)((int)g_0090bfd0);
+        t1005 = (int)((int)40);
+        return (int)(t1005);
+    }
+    t1006 = (int)((int)39);
+    return (int)(t1006);
+}
+
 // @ 0x0090c1f0
 int __cdecl attlist0(int* p, int tok)
 {
@@ -744,6 +932,48 @@ extern "C" int __cdecl FUN_0090c240(int a4, int a8, int a12, int a16, int a20)
     }
 }
 
+// @ 0x0090c3d0
+int __cdecl condSect0(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc)
+{
+    switch (tok) {
+    case XML_TOK_COND_SECT_OPEN:
+        state->handler = (void(*)())&condSect0_real;
+        return XML_ROLE_NONE;
+    case XML_TOK_COND_SECT_CLOSE:
+        if (state->includeLevel == 0)
+            break;
+        state->includeLevel -= 1;
+        return XML_ROLE_NONE;
+    case XML_TOK_PROLOG_S:
+        return XML_ROLE_NONE;
+    case XML_TOK_CLOSE_BRACKET:
+        break;
+    case XML_TOK_NONE:
+        if (state->includeLevel)
+            break;
+        return XML_ROLE_NONE;
+    default:
+        return internalSubset(state, tok, ptr, end, enc);
+    }
+    return common((int*)state, tok);
+}
+
+// @ 0x0090c480
+int __cdecl doctype4(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc)
+{
+    switch (tok) {
+    case XML_TOK_PROLOG_S:
+        return XML_ROLE_DOCTYPE_NONE;
+    case XML_TOK_OPEN_BRACKET:
+        state->handler = (void(*)())&internalSubset;
+        return XML_ROLE_DOCTYPE_INTERNAL_SUBSET;
+    case XML_TOK_DECL_CLOSE:
+        state->handler = (void(*)())&prolog2;
+        return XML_ROLE_DOCTYPE_CLOSE;
+    }
+    return common((int*)state, tok);
+}
+
 // @ 0x0090c4e0
 int __cdecl externalSubset(int* state, int tok, const char* ptr, const char* end, int* enc)
 {
@@ -786,6 +1016,41 @@ int __cdecl doctype1(int* state, int tok, const char* ptr, const char* end, int*
         break;
     }
     return common(state, tok);
+}
+
+// @ 0x0090c6b0
+extern "C" int __cdecl FUN_0090c6b0(int a4, int a8)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1005;
+    int t1006;
+    t1000 = (int)((int)(a8));
+    if (t1000 != (int)15) {
+        if (t1000 != (int)18) {
+            if (t1000 != (int)41) {
+                t1001 = (int)((int)(a4));
+                if ((int)*(int*)((char*)(t1001) + 16) == (int)0) {
+                    if (t1000 == (int)28) {
+                        t1002 = (int)((int)59);
+                        return (int)(t1002);
+                    }
+                }
+                *(int*)((char*)(t1001)) = (int)((int)g_00e31100);
+                t1003 = (int)(t1000 | (int)(-1));
+                return (int)(t1003);
+            }
+        }
+        t1004 = (int)((int)(a4));
+        *(int*)((char*)(t1004)) = (int)((int)g_0090c5b0);
+        t1005 = (int)((int)4);
+        return (int)(t1005);
+    }
+    t1006 = (int)((int)3);
+    return (int)(t1006);
 }
 
 // @ 0x0090c700

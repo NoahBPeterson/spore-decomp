@@ -781,13 +781,8 @@ struct SlotVecC { SlotEntry** mpBegin; SlotEntry** mpEnd; SlotEntry** mpCap; Slo
 struct BKey { uint32_t key[2]; uint16_t mode; uint16_t pad; BKey() { key[0] = 0xffffffff; key[1] = 0xffffffff; mode = 0; } };
 struct BVec { float v[4]; BVec(float x, float y, float z, float w) { v[0] = x; v[1] = y; v[2] = z; v[3] = w; } explicit BVec(float f) { v[0] = f; v[1] = f; v[2] = f; v[3] = f; } float& operator[](int i) { return v[i]; } };
 struct BGapC {
-    struct BB : BKey { BVec vec; uint8_t flagA; uint8_t flagB; uint16_t pad2; BB() : vec(DAT_01485720) { flagA = 0; flagB = 0; } } b;
+    struct BB : BKey { BVec vec; uint8_t flagA; uint8_t flagB; uint16_t pad2; BB() : vec(1.0f) { flagA = 0; flagB = 0; } } b;
 };
-// cShaderPreviewB keeps the named globals until its last schedule difference is solved (a literal 1.0f/2.0f is
-// what cShaderPreviewA matched with; unmatched_check cannot pair a literal with retail's pooled address)
-struct TexHashD { uint32_t pad0; void* mpBuckets; uint32_t mnBuckets; uint32_t mnCount; float mfLoad; float mfGrow; uint32_t mnRehash; uint32_t pad1;
-    int* Find(const ResKey* key) { return ((TexHash*)this)->Find(key); }
-    TexHashD() { mfLoad = DAT_01485720; mfGrow = g_two; mnRehash = 0; mnBuckets = 1; mpBuckets = g_emptyBuckets; mnCount = 0; mnRehash = 0; } };
 struct RehashPolicyC { float mfMaxLoadFactor, mfGrowthFactor; uint32_t mnNextResize; RehashPolicyC(float f = 1.0f) : mfMaxLoadFactor(f), mfGrowthFactor(2.0f), mnNextResize(0) {} }; struct TexHashC { uint32_t pad0; void* mpBuckets; uint32_t mnBuckets; uint32_t mnCount; RehashPolicyC rp; uint32_t pad1; int* Find(const ResKey* key) { return ((TexHash*)this)->Find(key); }  TexHashC() : rp() { mnBuckets = 1; mpBuckets = g_emptyBuckets; mnCount = 0; rp.mnNextResize = 0; } };
 struct TexPtrVecC : TexPtrVec { TexPtrVecC() { mpBegin = 0; mpEnd = 0; mpCap = 0; } };
 struct AGapC {
@@ -842,7 +837,7 @@ struct cShaderPreviewB : cRefObjBase, cListenerBase {
     SlotVecC slots;                       // +0x10c
     uint32_t pad118[2];
     BGapC    g;                           // +0x120
-    TexHashD hash;                        // +0x140
+    TexHashC hash;                        // +0x140
     TexPtrVecC texVec;                    // +0x160
     cShaderBase* Base() { return (cShaderBase*)this; }
     void BaseInit() { Base()->BaseInit(); }
@@ -1313,34 +1308,6 @@ inline bool operator!=(const Elem30Iter& a, const Elem30Iter& b) { return a.mIte
 struct Elem30NotTrivialTag {};
 inline void* operator new(unsigned int, Elem30C* p) { return p; }
 
-// @ 0x00770010
-Elem30Iter uninit_copy30(Elem30Iter first, Elem30Iter last, Elem30Iter dest, Elem30NotTrivialTag)
-{
-    Elem30Iter currentDest(dest);
-    for (; first != last; ++first, ++currentDest)
-        ::new (&*currentDest) Elem30C(*first);
-    return currentDest;
-}
-
-// @ 0x00770080
-void fill30(Big30* first, Big30* last, const Big30& value)
-{
-    if (first != last) {
-        unsigned int* p = first->b + 3;
-        do {
-            first->v = value.v;
-            p[-3] = value.b[0];
-            p[-2] = value.b[1];
-            p[-1] = value.b[2];
-            p[0] = value.b[3];
-            p[1] = value.b[4];
-            p[2] = value.b[5];
-            ++first;
-            p += 12;
-        } while (first != last);
-    }
-}
-
 // @ 0x007700e0
 void uninit_fill_n30(Elem30* dest, unsigned int n, const Elem30& value)
 {
@@ -1370,34 +1337,11 @@ JobRecordF::JobRecordF(const JobRecordF& o)
 // @ 0x00770140
 template eastl::generic_iterator<JobRecordF> eastl::uninitialized_copy<JobRecordF>(eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>, eastl::generic_iterator<JobRecordF>);
 
-// @ 0x00770180
-__declspec(noinline) void pop_heap(SortElem* first, SortElem* last, SortCompare compare)
-{
-    const SortElem tempBottom(*(last - 1));
-    *(last - 1) = *first;
-    adjust_heap(first, 0, (int)(last - first) - 1, 0, tempBottom, compare);
-}
+__declspec(noinline) void pop_heap(SortElem* first, SortElem* last, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
-// @ 0x00770240
-__declspec(noinline) void make_heap(SortElem* first, SortElem* last, SortCompare compare)
-{
-    const int heapSize = (int)(last - first);
-    if (heapSize >= 2) {
-        int parentPosition = ((heapSize - 2) >> 1) + 1;
-        do {
-            --parentPosition;
-            adjust_heap(first, parentPosition, heapSize, parentPosition, first[parentPosition],
-                        compare);
-        } while (parentPosition != 0);
-    }
-}
+__declspec(noinline) void make_heap(SortElem* first, SortElem* last, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
-// @ 0x007702c0
-__declspec(noinline) void sort_heap(SortElem* first, SortElem* last, SortCompare compare)
-{
-    for (; (last - first) > 1; --last)
-        pop_heap(first, last, compare);
-}
+__declspec(noinline) void sort_heap(SortElem* first, SortElem* last, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
 // @ 0x00770320
 int Unk770320::Method(int unused, BakeJob* job)
@@ -1670,36 +1614,9 @@ int Unk770320::Method(int unused, BakeJob* job)
     return 1;
 }
 
-// @ 0x00773f60
-SortElem* get_partition(SortElem* first, SortElem* last, SortElem pivotValue, SortCompare compare)
-{
-    for (;; ++first) {
-        while (compare(*first, pivotValue))
-            ++first;
-        --last;
-        while (compare(pivotValue, *last))
-            --last;
-        if (first >= last)
-            return first;
-        const SortElem temp(*first);
-        *first = *last;
-        *last = temp;
-    }
-}
+SortElem* get_partition(SortElem* first, SortElem* last, SortElem pivotValue, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
-// @ 0x00774010
-void partial_sort(SortElem* first, SortElem* middle, SortElem* last, SortCompare compare)
-{
-    make_heap(first, middle, compare);
-    for (SortElem* i = middle; i < last; ++i) {
-        if (compare(*i, *first)) {
-            const SortElem temp(*i);
-            *i = *first;
-            adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
-        }
-    }
-    sort_heap(first, middle, compare);
-}
+void partial_sort(SortElem* first, SortElem* middle, SortElem* last, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
 // @ 0x007740f0
 extern "C" void FUN_007740f0(unsigned int param_1, int* param_2) throw(...)
@@ -1707,43 +1624,7 @@ extern "C" void FUN_007740f0(unsigned int param_1, int* param_2) throw(...)
     ((Unk770320*)&g_1630b68)->Method(param_1, (BakeJob*)param_2);
 }
 
-// @ 0x00774290
-void introsort_loop(SortElem* first, SortElem* last, int depthLimit, SortCompare compare)
-{
-    do {
-        if (((last - first) <= 0x1c) || (depthLimit <= 0)) {
-            if (depthLimit == 0)
-                partial_sort(first, last, last, compare);
-            return;
-        }
-        SortElem* middle = first + (last - first) / 2;
-        SortElem* pivot = first;
-        if (compare(*first, *middle)) {
-            if (compare(*middle, *(last - 1))) {
-                pivot = middle;
-            } else {
-                middle = last - 1;
-                if (compare(*first, *(last - 1)))
-                    pivot = last - 1;
-                else
-                    pivot = first;
-            }
-        } else {
-            if (compare(*first, *(last - 1))) {
-                pivot = first;
-            } else {
-                if (compare(*middle, *(last - 1)))
-                    pivot = last - 1;
-                else
-                    pivot = middle;
-            }
-        }
-        SortElem* cut = get_partition(first, last, *pivot, compare);
-        --depthLimit;
-        introsort_loop(cut, last, depthLimit, compare);
-        last = cut;
-    } while (true);
-}
+void introsort_loop(SortElem* first, SortElem* last, int depthLimit, SortCompare compare);  // moved to SPGraphicsRuntimeModel.cpp
 
 // @ 0x007743b0
 void Vec30::InsertN(Blob30* position, unsigned n, const Blob30& value)
@@ -1755,12 +1636,6 @@ void Vec30::InsertN(Blob30* position, unsigned n, const Blob30& value)
 void VecB0::InsertN(BlobB0* position, unsigned n, const BlobB0& value)
 {
     INSERT_N_BODY(BlobB0)
-}
-
-// @ 0x007747c0
-void VecM34::InsertN(Mat34* position, unsigned n, const Mat34& value)
-{
-    INSERT_N_BODY(Mat34)
 }
 
 // EASTL's depth helper keeps the iterator difference's signed type.
@@ -1853,83 +1728,6 @@ void VecB0::resize(unsigned n)
         MoveB0(last, last, position);
         mpEnd -= (last - position);
     }
-}
-
-// @ 0x00774cc0
-void VecM34::resize(unsigned n)
-{
-    if (n > (unsigned)(mpEnd - mpBegin)) {
-        Mat34 value;
-        InsertN(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
-    } else {
-        ((BoneVector*)this)->erase((Bone*)(mpBegin + n), (Bone*)mpEnd);
-    }
-}
-
-// @ 0x00774f10
-Vec14Fixed::Vec14Fixed(const Elt14* first, const Elt14* last)
-    : Vec14FixedBase(mBuffer)
-{
-    mpBegin = mpEnd = mBuffer;
-    mpCapacity = mpBegin + 16;
-    IterTag_774f10 tag;
-    DoAssignFromIterator(first, last, tag);
-}
-
-// @ 0x007760a0
-extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw(...)
-{
-    RefVec meshes;
-    void* out3 = 0;
-    void* out4 = 0;
-    if (key.inst == 0xffffffff) {
-        ArenaRes* arena = inst->sub_73d160();
-        if (arena) {
-            arena = inst->sub_73d160();
-            key.inst = arena->keyInst;
-            key.type = arena->keyType;
-            key.group = arena->keyGroup;
-            SetKeyKind(&key, 0x61, 0);
-        }
-    }
-    int res = FUN_00775760(inst, &meshes, &out3, &out4, key, arg8);
-    if (res == 0) {
-        MeshObj* obj = (MeshObj*)operator new[](0x140, "Graphics", 0, 0, 0, 0);
-        if (obj) obj = ((MeshObj*)((cCellList*)obj)->Construct());
-        if (obj) obj->AddRef();
-        obj->field134 = 0.0f;
-        BuildMeshListWithBounds(&meshes, obj, -1, 0);
-
-        TransformPose pose;
-        pose.flags = 0;
-        pose.id = 0;
-        pose.qx = g_poseQuatX;
-        pose.qy = g_poseQuatY;
-        pose.qz = g_poseQuatZ;
-        pose.qw = g_realOne;
-        pose.matrix.Assign(*(const Matrix3*)g_bindMatrix);
-
-        Elem7c elem;
-        Elem7c* built = ((Elem7c*)((Val7e20*)&elem)->Ctor((Val7e20*)&pose, (RCObj*)((IRefObj*)out3), (RCObj*)((BuilderOut*)out4)));
-        obj->elems.PushBack(built);
-        elem.Destroy();
-
-        obj->AddRef();
-        *out = obj;
-        obj->Release();
-    }
-    int result = res;
-    if (out4) {
-        BuilderOut* builder = (BuilderOut*)out4;
-        int refs = builder->refs - 1;
-        builder->refs = refs;
-        if (refs == 0) {
-            builder->refs = 1;
-            builder->Destroy(1);
-        }
-    }
-    if (out3) ((IRefObj*)out3)->Release();
-    return result;
 }
 
 // @ 0x007763f0
@@ -3007,6 +2805,32 @@ void FUN_00779710(unsigned reg, unsigned p2, int isVS)
         SETPS(g_pDevice, reg, v, 1);
 }
 
+// ---- items of slice s00779790 ----
+struct Texture_s0077_9790 { char pad[0xc]; unsigned short mWidth, mHeight; };
+struct TexInfo_s0077_9790 { float w, h, invW, invH; };
+extern "C" Texture_s0077_9790* g_16f5c58[8];   // 0x16f5c58: textures bound to the sampler slots
+
+// @ 0x00779790
+void __cdecl FUN_00779790(unsigned startRegister, unsigned count, int bVertex)
+{
+    TexInfo_s0077_9790 info[8];
+    for (unsigned i = 0; i < count; ++i) {
+        Texture_s0077_9790* t = g_16f5c58[i];
+        if (t) {
+            info[i].w = (float)t->mWidth;
+            info[i].h = (float)t->mHeight;
+            info[i].invW = DAT_01485720 / info[i].w;
+            info[i].invH = DAT_01485720 / info[i].h;
+        } else {
+            info[i] = *(TexInfo_s0077_9790*)gFallbackShaderVec4;
+        }
+    }
+    if (bVertex)
+        SETVS(g_pDevice, startRegister, &info[0].w, count);
+    else
+        SETPS(g_pDevice, startRegister, &info[0].w, count);
+}
+
 // @ 0x007799f0
 void rw::graphics::RWShader_SetShConst_projector(unsigned reg, unsigned count, int isVS)
 {
@@ -3198,6 +3022,14 @@ void __cdecl FUN_0077a160(unsigned reg, unsigned count, int isVS)
         }
     }
     UploadTransposed(v, reg, count, isVS);
+}
+
+// @ 0x0077af70
+void __cdecl FUN_0077af70(unsigned reg, unsigned count, int isVS)
+{
+    float n[16];
+    Inverse44(g_M, n);
+    UploadTransposed(n, reg, count, isVS);
 }
 
 // @ 0x0077bc10
@@ -3651,17 +3483,6 @@ struct CamThing {
     void FUN_0077ef60(float* v);
 };
 
-// @ 0x0077ef60
-void CamThing::FUN_0077ef60(float* v) {
-    char* th = (char*)this;
-    float f = 1.0f - (*(float*)(th + 0x16c) * v[2] +
-                      *(float*)(th + 0x168) * v[1] +
-                      *(float*)(th + 0x164) * v[0]);
-    if (f > *(float*)(th + 0x20c))
-        *(Float3*)(th + 0x164) = *(Float3*)v;
-    *(Float3*)(th + 0x170) = *(Float3*)v;
-}
-
 // A 16-byte-stride EASTL vector with inline storage.
 struct Vec4_77d800 {
   char*  begin;    // +0x00
@@ -3763,6 +3584,55 @@ void* Inline40_77e2c0::Ctor(void* a, char* b) {
   this->cap = inl + 0x40;
   ((Vec4_77d800*)this)->Assign((char*)a, b, b);
   return this;
+}
+
+// ---- items of slice s0077e320 ----
+struct ConstBlock_s0077_e320 {
+    char mPad0;
+    unsigned char mCount;     // +0x01 number of vectors in mData
+    char mPad2[0x2e];
+    float mData[4];           // +0x30
+};
+struct DefaultConsts_s0077_e320 {
+    float* mpData;
+    DefaultConsts_s0077_e320(int n, const void* pInit); // 0x0077e260
+    ~DefaultConsts_s0077_e320();                        // 0x013bfda0 (the atexit stub)
+};
+template <class T> inline const T& Min_s0077_e320(const T& a, const T& b) { return (b < a) ? b : a; }
+
+// @ 0x0077e320
+void __cdecl FUN_0077e320(unsigned start, int count, int bVertex)
+{
+    ConstBlock_s0077_e320* blk = (ConstBlock_s0077_e320*)g_179560;   // 0x16f6e0c
+    int have = 0;
+    if (blk) {
+        have = blk->mCount;
+        _ReadWriteBarrier();
+        if (count <= have) {
+            if (bVertex)
+                SETVS(g_pDevice, start, blk->mData, count);
+            else
+                SETPS(g_pDevice, start, blk->mData, count);
+            return;
+        }
+        if (bVertex)
+            SETVS(g_pDevice, start, blk->mData, blk->mCount);
+        else
+            SETPS(g_pDevice, start, blk->mData, blk->mCount);
+        start += blk->mCount;
+    }
+    static DefaultConsts_s0077_e320 sDefaults(16, gFallbackShaderVec4);
+    int remaining = count - have;
+    while (remaining > 0) {
+        int sixteen = 16;
+        int chunk = Min_s0077_e320(remaining, sixteen);
+        if (bVertex)
+            SETVS(g_pDevice, start, sDefaults.mpData, chunk);
+        else
+            SETPS(g_pDevice, start, sDefaults.mpData, chunk);
+        remaining -= chunk;
+        start += chunk;
+    }
 }
 
 // @ 0x0077e4a0  (560 bytes) set up the normalization shader constants and apply them.
@@ -3927,13 +3797,6 @@ void __cdecl FUN_0077e6d0() {
     SetShaderDef(0x255, ShNoOp, ShNoOp, ShNoOp, F777f80);   g_table1631ef0[0x255] = 0x20;
     SetShaderDef(0x256, ShNoOp, ShNoOp, ShNoOp, F77c8b0);
     g_table1631ef0[0x256] = 0x10;
-}
-
-// @ 0x0077f020
-void ShadowEffectsLayer_s0077f020::DrawLayer(unsigned int layer, unsigned int flags,
-    SP::cViewer const* const* const viewers, SP::cRenderStats* stats)
-{
-    mLayer->DrawLayer(layer, 0x12, viewers, stats);
 }
 
 // globals this file uses, with the values the game starts with

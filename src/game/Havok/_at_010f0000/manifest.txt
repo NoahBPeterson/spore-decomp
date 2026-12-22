@@ -19,3 +19,32 @@
 ../src/game/Havok/_at_010f0000.cpp  ?hkLs_areConstraintsSatisfied@@YA?AUhkBool_010f1690@@PAUConstraintContext@@PAUConstraintArray@@HPAUResultArray@@@Z  010f1690  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?hkLs_updateEntityManifolds@mig_s010f0580@@YAXPAUhkEntity@1@W4ConstraintPriority@hkConstraintInstance_s010f0580@1@AAUhkProcessCollisionInput_s010f0580@1@MAAV?$hkFixedArray@E@1@@Z  010f0d60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?collideEntitiesNarrowPhaseDiscrete@hkDiscreteSimulation@mig_s010f1df0@@IAEXPAPAVhkEntity_s010f1df0@2@HABUhkProcessCollisionInput_s010f1df0@2@@Z  010f25d0  /vc71 /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?FUN_010f4e10@mig_s010f43c0@@YGPAGPAG0G@Z  010f4e10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?shiftBroadPhase@hk3AxisSweep@mig_s010f43c0@@UAEXABUhkVector4_s010f43c0@2@AAU32@AAV?$hkArray@PAVhkBroadPhaseHandle_s010f43c0@mig_s010f43c0@@@2@@Z  010f4e70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?remove@hkBpAxis@hk3AxisSweep@mig_s010f43c0@@QAEXHH@Z  010f50f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?FUN_010f5310@hk3AxisSweep@mig_s010f43c0@@QBEHXZ  010f5310  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?getAabbCacheSize@hk3AxisSweep@mig_s010f43c0@@QBEHXZ  010f5320  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?beginOverlapCheckMarker@mig_s010f5340@@YIXPAUhkBpMarker@hk3AxisSweep@1@AAUhkBpNode@31@H1AAV?$hkArray@VhkBroadPhaseHandlePair@mig_s010f5340@@@1@@Z  010f5500  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?endOverlapCheckMarker@mig_s010f5340@@YIXPAUhkBpMarker@hk3AxisSweep@1@AAUhkBpNode@31@H1AAV?$hkArray@VhkBroadPhaseHandlePair@mig_s010f5340@@@1@@Z  010f5590  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?removeBatch@hkBpAxis@hk3AxisSweep@mig_s010f5340@@QAEXPAUhkBpNode@23@HABV?$hkArray@H@3@@Z  010f5620  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?insert@hkBpAxis@hk3AxisSweep@mig_s010f5340@@QAEXPAUhkBpNode@23@HGGAAG1@Z  010f56c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?getAllAabbs@hk3AxisSweep@mig_s010f5340@@UAEXAAV?$hkArray@VhkAabb_s010f5340@mig_s010f5340@@@2@@Z  010f6250  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?getAabb@hk3AxisSweep@mig_s010f5340@@UBEXPAVhkBroadPhaseHandle_s010f5340@2@AAVhkAabb_s010f5340@2@@Z  010f62c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hk3AxisSweep16CreateBroadPhase@mig_s010f9f30@@YAPAVhkBroadPhase@1@ABUhkVector4_s010f9f30@1@0H@Z  010faca0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ??1hk3AxisSweep@mig_s010f9f30@@UAE@XZ  010facd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkAgentNnMachine_GetAgentType  010fb8f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkAgentNnMachine_WarpTimeInAgent  010fba90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkAgentNnTrack_appendCopy  010fbd10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  __hkAgentNnMachine_CreateAgent  010fbdb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  __hkAgentNnMachine_DestroyAgent  010fbf80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkAgentNnMachine_CalcStatistics@mig_s010fc700@@YAXPBUhkAgentNnTrack_s010fc700@1@PAVhkStatisticsCollector@1@@Z  010fce10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?calcNnStatistics@hkAgentMachineUtil@mig_s010fc700@@SAXABUhkAgentNnTrack_s010fc700@2@PAVhkStatisticsCollector@2@@Z  010fceb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?calcNnStatisticsContactMgrsOnly@hkAgentMachineUtil@mig_s010fc700@@SAXABUhkAgentNnTrack_s010fc700@2@PAVhkStatisticsCollector@2@@Z  010fcf90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?removePoint@hkCapsuleTriangleAgent3_s010fc700@mig_s010fc700@@SAXPAUhkAgentEntry_s010fce10@2@PAXG@Z  010fd010  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?commitPotential@hkCapsuleTriangleAgent3_s010fc700@mig_s010fc700@@SAXPAUhkAgentEntry_s010fce10@2@PAXG@Z  010fd040  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?create@hkCapsuleTriangleAgent3_s010fc700@mig_s010fc700@@SAPAXABUhkAgent3Input@2@PAUhkAgentEntry_s010fce10@2@PAX@Z  010fd060  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkPredGskCylinderAgent3_register@mig_s010ff6d0@@YAXPAVhkCollisionDispatcher_s010ff6d0@1@@Z  010ff6d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkPredGskAgent3_removePoint  010ff760  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkPredGskAgent3_commitPotential  010ff7a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkPredGskAgent3_updatePoint  010ff7d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkPredGskAgent3_sepNormal  010ff8c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

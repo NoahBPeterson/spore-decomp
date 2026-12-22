@@ -281,6 +281,145 @@ bool Callback::Cancel()
 }
 }}  // namespace EA::CallbackSystem
 
+// ---- functions between 0x929c60 and 0x929f80 (from slices s00929a70 / s00929e00) ----
+namespace mig_00929a70 {
+
+struct IRefCount_s00929a70 { virtual void AddRef() = 0; virtual void Release() = 0; };
+struct Callback_s00929a70;
+struct CallbackProcessor_s00929a70;
+
+extern CallbackProcessor_s00929a70* g_pProcA_s00929a70;
+extern CallbackProcessor_s00929a70* g_pProcB_s00929a70;
+
+typedef void (__cdecl* CallbackFn_s00929a70)(void*, int, int);
+void CallbackCancel_s00929a70(Callback_s00929a70* cb);
+
+struct CallbackProcessor_s00929a70 { bool Remove(Callback_s00929a70* cb); };
+
+static inline CallbackProcessor_s00929a70* ProcFor_s00929a70(int proc)
+{
+    CallbackProcessor_s00929a70* p = g_pProcA_s00929a70;
+    if (proc == 1)
+        p = g_pProcB_s00929a70;
+    return p;
+}
+
+struct CbObjRef_s00929a70 {
+    IRefCount_s00929a70* mpObject;
+    CbObjRef_s00929a70() : mpObject(0) {}
+    operator IRefCount_s00929a70*() const { return mpObject; }
+    IRefCount_s00929a70* operator->() const { return mpObject; }
+    CbObjRef_s00929a70& operator=(IRefCount_s00929a70* pObject) {
+        if (pObject != mpObject) {
+            IRefCount_s00929a70* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+
+struct Callback_s00929a70 {
+    int mProc; int mTimeType; int mPeriod; int mJitter;
+    CallbackFn_s00929a70 mpFn; void* mpCtx; CbObjRef_s00929a70 mpObj; bool mbActive;
+    virtual ~Callback_s00929a70();
+    bool Set(CallbackFn_s00929a70 fn, void* ctx, IRefCount_s00929a70* obj) {
+        if (fn == 0) {
+            mpFn = (CallbackFn_s00929a70)CallbackCancel_s00929a70;
+            mpCtx = this;
+        } else {
+            mpFn = fn;
+            mpCtx = ctx;
+        }
+        SetObj(obj);
+        return true;
+    }
+    inline void SetObj(IRefCount_s00929a70* obj) { mpObj = obj; }
+    bool Cancel() {
+        if (mbActive) {
+            ProcFor_s00929a70(mProc)->Remove(this);
+            mbActive = false;
+            _ReadWriteBarrier();
+            SetObj(0);
+        }
+        return true;
+    }
+    Callback_s00929a70();
+    Callback_s00929a70(CallbackFn_s00929a70 fn, void* ctx, int period, int jitter,
+                       int proc, int timeType, IRefCount_s00929a70* obj);
+};
+
+// @ 0x00929d10
+void CallbackCancel_s00929a70(Callback_s00929a70* cb)
+{
+    cb->Cancel();
+}
+
+// @ 0x00929d50
+Callback_s00929a70::~Callback_s00929a70()
+{
+    Cancel();
+    if (mpObj)
+        mpObj->Release();
+}
+
+} // namespace mig_00929a70
+
+namespace mig_00929e00 {
+
+struct IRefCount_s00929e00 { virtual void AddRef() = 0; virtual void Release() = 0; };
+struct Callback_s00929e00;
+typedef void (__cdecl* CallbackFn_s00929e00)(void*, int, int);
+void CallbackCancel_s00929e00(Callback_s00929e00* cb);
+
+struct Callback_s00929e00 {
+    int mProc; int mTimeType; int mPeriod; int mJitter;
+    CallbackFn_s00929e00 mpFn; void* mpCtx; IRefCount_s00929e00* mpObj; bool mbActive;
+    virtual ~Callback_s00929e00();
+    void SetObj(IRefCount_s00929e00* obj) {
+        _ReadWriteBarrier();
+        IRefCount_s00929e00* old = mpObj;
+        if (obj != old) {
+            if (obj) obj->AddRef();
+            mpObj = obj;
+            if (old) old->Release();
+        }
+    }
+    void Set(CallbackFn_s00929e00 fn, void* ctx, IRefCount_s00929e00* obj) {
+        if (fn == 0) {
+            mpFn = (CallbackFn_s00929e00)CallbackCancel_s00929e00;
+            mpCtx = this;
+        } else {
+            mpFn = fn;
+            mpCtx = ctx;
+        }
+        SetObj(obj);
+    }
+    Callback_s00929e00();
+};
+
+// @ 0x00929e00
+Callback_s00929e00::Callback_s00929e00()
+    : mProc(2), mTimeType(0), mPeriod(1000), mJitter(500), mpObj(0), mbActive(false)
+{
+    Set(0, 0, 0);
+}
+
+} // namespace mig_00929e00
+
+namespace mig_00929a70 {
+
+// @ 0x00929e70
+Callback_s00929a70::Callback_s00929a70(CallbackFn_s00929a70 fn, void* ctx, int period,
+                                       int jitter, int proc, int timeType, IRefCount_s00929a70* obj)
+    : mProc(proc), mTimeType(timeType), mPeriod(period), mJitter(jitter), mbActive(false)
+{
+    Set(fn, ctx, obj);
+}
+
+} // namespace mig_00929a70
+
 // @ 0x00929f80
 namespace EA { namespace CallbackSystem {
 CallbackProcessor::CallbackProcessor(int* ca, int* cb, EA::Stopwatch_s0092_9a70* sw, bool threaded)

@@ -557,3 +557,189 @@ bool FleeToClosestCity_Init(FleeVehicle* self, int, int, int, int,
 }
 
 }} // namespace SP::VehicleTree
+
+// ---------------------------------------------------------------------------
+// 0x00dcb740: the same code as 0x00dcb740, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00dcb740 {
+struct Vector3 {
+    float x, y, z;
+    Vector3() {}
+    Vector3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    Vector3 operator-(const Vector3& v) const { return Vector3(x - v.x, y - v.y, z - v.z); }
+};
+Vector3 __cdecl Normalize(const Vector3& v);                        // 0x00449c20
+struct Quaternion {
+    float x, y, z, w;
+};
+struct Attackable;
+struct SpatialObject {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual const Vector3& GetPosition() = 0;                       // +0x2c
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void SetOrientation(const Quaternion& q) = 0;           // +0x3c
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual void Slot80() = 0;
+    virtual void Slot84() = 0;
+    virtual void Slot88() = 0;
+    virtual void Slot8c() = 0;
+    virtual void Slot90() = 0;
+    virtual void Slot94() = 0;
+    virtual void Slot98() = 0;
+    virtual void Slot9c() = 0;
+    virtual void Slota0() = 0;
+    virtual void Slota4() = 0;
+    virtual void Slota8() = 0;
+    virtual void Slotac() = 0;
+    virtual void Slotb0() = 0;
+    virtual void Slotb4() = 0;
+    virtual Attackable* Cast(unsigned nType) = 0;                   // +0xb8
+    bool IsStuck();                                                 // 0x00c42e20
+};
+struct Actor {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual int GetOwner() = 0;                                     // +0x4c
+};
+struct Attackable {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual Actor* GetActor() = 0;                                  // +0x0c
+};
+struct AmmoModel {
+    int GetCount();                                                 // 0x01050020
+};
+struct Weapon {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual int GetType() = 0;                                      // +0x10
+    virtual AmmoModel* GetAmmo() = 0;                               // +0x14
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual bool IsReady(Attackable* p) = 0;                        // +0x40
+    virtual bool IsInRange(Attackable* p) = 0;                      // +0x44
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Fire(Attackable* p) = 0;                           // +0x50
+};
+struct Creature : Actor {
+    char mPad04[0x30];
+    char mSpatial[0x4d4];               // +0x34
+    char mWeapon[0x618];                // +0x508
+    int  mnPhase;                       // +0xb20
+    SpatialObject& Spatial() { return *(SpatialObject*)mSpatial; }
+    Weapon& GetWeapon() { return *(Weapon*)mWeapon; }
+    SpatialObject* GetTarget();                                     // 0x00c9fee0
+    void Stop();                                                    // 0x00caa900
+};
+struct WeaponInfo {
+    char  mPad00[0x98];
+    float mfRange;                      // +0x98
+};
+struct WeaponCatalog {
+    WeaponInfo* Find(int nType);                                    // 0x00b25f40
+};
+WeaponCatalog* GetWeaponCatalog();                                  // 0x00b3d300
+struct PlanetModel {
+    Quaternion FindOrientation(const Vector3& vPosition, const Vector3& vDirection);  // 0x00b7f250
+};
+PlanetModel* GetPlanetModel();                                      // 0x00b3d350
+void __cdecl ContinueMove(Creature* pCreature);                     // 0x00dc95b0
+
+// @ 0x00dcb740
+bool __cdecl UpdateAttack(Creature* pCreature)
+{
+    Creature& creature = *pCreature;
+    SpatialObject* const pObject = creature.GetTarget();
+    if (!pObject)
+        return false;
+    Attackable* const pAttackable = pObject->Cast(0x13f94d4);
+    if (!pAttackable)
+        return false;
+    Actor* const pTarget = pAttackable->GetActor();
+    const int nOwner = creature.GetOwner();
+    if (pTarget->GetOwner() == nOwner)
+        return false;
+    Weapon& weapon = creature.GetWeapon();
+    WeaponInfo* const pInfo = GetWeaponCatalog()->Find(weapon.GetType());
+    if (creature.mnPhase == 2) {
+        const float fRange = pInfo->mfRange;
+        if ((float)weapon.GetAmmo()->GetCount() >= fRange) {
+            creature.Stop();
+            return false;
+        }
+    }
+    SpatialObject& spatial = creature.Spatial();
+    if (spatial.IsStuck()) {
+        if (creature.mnPhase == 0) {
+            const Vector3& vFrom = spatial.GetPosition();
+            const Vector3 v = pObject->GetPosition() - vFrom;
+            Vector3 vDelta;
+            vDelta.x = v.x;
+            vDelta.y = v.y;
+            vDelta.z = v.z;
+            const Quaternion q = GetPlanetModel()->FindOrientation(spatial.GetPosition(), Normalize(vDelta));
+            spatial.SetOrientation(q);
+        }
+    } else
+        ContinueMove(&creature);
+    if (weapon.IsInRange(pAttackable) && weapon.IsReady(pAttackable))
+        weapon.Fire(pAttackable);
+    return true;
+}
+}  // namespace port_00dcb740

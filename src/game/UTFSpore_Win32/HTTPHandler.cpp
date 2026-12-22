@@ -619,6 +619,34 @@ D290::D290(int x)
     m1c = 0;
 }
 
+struct RCObj_s008fd2e0 {
+    virtual ~RCObj_s008fd2e0();
+    int rc;
+    void Release()
+    {
+        long n = _InterlockedDecrement((volatile long*)&rc);
+        if (n == 0) {
+            _InterlockedExchange((volatile long*)&rc, 1);
+            delete this;
+        }
+    }
+};
+struct AutoRefD {
+    RCObj_s008fd2e0* mp;
+    ~AutoRefD() { if (mp) mp->Release(); }
+};
+struct D2e0 : BaseA2, BaseB2 {
+    char pad[0x14 - 0xc];
+    AutoRefD m14;   // +0x14
+    AutoRefD m18;   // +0x18
+};
+
+// @ 0x008fd2e0
+void DestroyD2e0(D2e0* p)
+{
+    delete p;
+}
+
 // @ 0x008fd350
 void __cdecl HandlerMsgCb(unsigned a, unsigned b, int id, HMsg* m)
 {

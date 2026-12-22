@@ -30,6 +30,7 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ??0cSPPlayModeAnimation@@QAE@XZ  0062b0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ??1cSPPlayModeAnimation@@QAE@XZ  0062b160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062bec0@PM@@QAEXXZ  0062bec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?BlockOthers@PlayModeCreature@@QAEXXZ  0062ca80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062cb20@@YGPAUPathT@@PBUVec3@@MDM@Z  0062cb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?Init@cSPPlayModeAnimation_s0062_e7e0@@QAEXPAXPAUcSPPlayModeUI_s0062_e7e0@@@Z  0062f2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062f2f0@cSPPlayModeBGMgr@@QAEXXZ  0062f2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -46,3 +47,5 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062b000@@YIXPAX@Z  0062b000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SendButtonEventToBabies@cAppModeEditorBaseT@SP@@QAEXH@Z  00628ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062bdb0@PM@@QAEXXZ  0062bdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  @FUN_0062c7e0@16  0062c7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  @FUN_0062c910@8  0062c910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

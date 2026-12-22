@@ -4,6 +4,9 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" wchar_t g_13f01bc[];
+extern "C" char g_146e248[];   // 0x0146e248 vtbl_Simulator::cMissionEradicate
+extern "C" char g_146e238[];   // 0x0146e238
+extern "C" char g_146e228[];   // 0x0146e228
 
 #include "game/types.h"
 #include "eastl/string.h"
@@ -810,6 +813,33 @@ void cSPMissionEradicate_s00c4_ef00::GetUIShortDescription(void* out)
   } else {
     *(WString*)out = mDesc14c;
   }
+}
+
+struct RefVector_s00c4_f920 { void Destroy(); };        // 0x00ae6970
+struct cSPMission_s00c4_f920 { ~cSPMission_s00c4_f920(); };  // 0x00c47680
+
+struct cMissionEradicate_s00c4_f920 {
+    void* mpVtbl;               // +0x00
+    void* mpVtbl4;              // +0x04
+    char  pad8[0x2c];
+    void* mpVtbl34;             // +0x34
+    char  pad38[0x1e8];
+    RefVector_s00c4_f920 mTargets;   // +0x220
+
+    cMissionEradicate_s00c4_f920* deleting_dtor(unsigned char flags);
+};
+
+// @ 0x00c4f920
+cMissionEradicate_s00c4_f920* cMissionEradicate_s00c4_f920::deleting_dtor(unsigned char flags)
+{
+    mpVtbl = g_146e248;
+    mpVtbl4 = g_146e238;
+    mpVtbl34 = g_146e228;
+    mTargets.Destroy();
+    ((cSPMission_s00c4_f920*)this)->~cSPMission_s00c4_f920();
+    if (flags & 1)
+        operator delete[](this);
+    return this;
 }
 
 // @ 0x00c4f960

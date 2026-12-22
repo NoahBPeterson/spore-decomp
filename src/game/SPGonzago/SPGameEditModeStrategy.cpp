@@ -510,8 +510,7 @@ public:
 extern "C" char FUN_00b931c0(void* selfp, int type, int id)
 {
     int* self = (int*)selfp;
-    if (self == 0)
-        return 0;
+    if (self) {
 
     int nm = (int)SP_NounManager();
     int* slot = (int*)((char*)self + 0x1a4);
@@ -524,31 +523,35 @@ extern "C" char FUN_00b931c0(void* selfp, int type, int id)
         }
     }
 
-    int i = id;
-    if (i == -1)
-        i = *(int*)((char*)self + 0x110);
     int t = type;
     if (t == -1)
         t = *(int*)((char*)self + 0x10c);
 
-    if (t == 0 || i == 0)
-        return 0;
+    int i = id;
+    if (i == -1)
+        i = *(int*)((char*)self + 0x110);
+    if (t && i) {
 
     char* s = (char*)self;
+    char* location = s + 0x1a8;
+    char* orientation = s + 0x1b4;
     if (t == 0x36be27e) {
         int r = ((int)((::Ht64Owner*)(void*)nm)->FUN_00b21000(t, i));
         if (r != 0) {
             ((TCV_ppp)(*(void***)self)[0x24 / 4])((void*)self, (void*)r,
-                                                  s + 0x114, s + 0x1a8);
+                                                  s + 0x114, location);
         }
     } else {
         int r = ((int)((::cGameNounManager_s00b2_30b0*)(void*)nm)->FUN_00b23650(
-                    (void*)(t), (void*)(i), s + 0x114, s + 0x1a8, s + 0x1b4));
+                    (void*)(t), (void*)(i), s + 0x114, location, orientation));
         ((AutoRefCountStub*)(void*)slot)->Assign(r);
         if (r == 0)
             *(u8*)(s + 0x1c4) = 1;
     }
     return 1;
+    }
+    }
+    return 0;
 }
 
 // @ 0x00d1bf10

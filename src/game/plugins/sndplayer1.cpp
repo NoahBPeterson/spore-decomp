@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include "rw/audio/core/PlugIn.h"
 #include "rw/audio/core/PlugInDescRunTime.h"
+#include <math.h>
 #include <string.h>
 #include "rw/audio/core/DecoderRegistry.h"
 #include "rw/audio/core/StreamPool.h"
@@ -1410,12 +1411,10 @@ void __fastcall RegisterBuiltInDecoders(DecoderRegistry_s0112_dca0* self)
 namespace rw { namespace audio { namespace core {
 StreamPool_s0112_dca0* StreamPool_GetInstance(u32 guid)
 {
-    ListDNode_s0112_dca0* node = g_pStreamPoolList;
-    while (node)
-    {
-        if (*(int*)((char*)node - 8) == (int)guid)
-            return (StreamPool_s0112_dca0*)((char*)node - 0x2c);
-        node = node->pnext;
+    for (ListDNode_s0112_dca0* node = g_pStreamPoolList; node; node = node->pnext) {
+        StreamPool_s0112_dca0* pool = (StreamPool_s0112_dca0*)((char*)node - 0x2c);
+        if (pool->mGuid == guid)
+            return pool;
     }
     return 0;
 }
@@ -1423,78 +1422,70 @@ StreamPool_s0112_dca0* StreamPool_GetInstance(u32 guid)
 
 // @ 0x0112dfa0
 namespace rw { namespace audio { namespace core {
+struct StreamSlot_0112dfa0 {
+    double mdTimeStamp;              // +0x00
+    float mfPriority;                // +0x08
+    void (__cdecl* mpStreamLost)(void* context);   // +0x0c
+    void* mpContext;                 // +0x10
+    void* mpStream;                  // +0x14
+    unsigned short mnReferences;     // +0x18
+    bool mbAllocated;                // +0x1a
+    char mPad1b[5];
+};
+struct StreamSlots_0112dfa0 {
+    System_s0112_dca0* mpSystem;
+    StreamSlot_0112dfa0* mpSlots;     // +0x04
+    char mPad08[0x20];
+    unsigned char mnStreams;         // +0x28
+};
 StreamDesc_s0112_dca0* StreamPool_s0112_dca0::AcquireStream(float priority, void* streamLost, int context)
 {
-    StreamPool_s0112_dca0* self = this;
-    u32 n = self->mNumStreams;
-    for (u32 i = 0; i < n; ++i)
-    {
-        StreamDesc_s0112_dca0* s = &self->mpStreamDesc[i];
-        if (s->allocated != 0 && s->pStreamLostContext != 0 &&
-            s->pStreamLostContext == (void*)context)
-        {
-            s->refCount = (u16)(s->refCount + 1);
-            return s;
+    StreamSlots_0112dfa0* const pool = (StreamSlots_0112dfa0*)this;
+    int streams = pool->mnStreams;
+    for (int i = 0; i < streams; i++) {
+        StreamSlot_0112dfa0* const slot = &pool->mpSlots[i];
+        if (slot->mbAllocated && slot->mpContext != 0 && slot->mpContext == (void*)context) {
+            slot->mnReferences++;
+            return (StreamDesc_s0112_dca0*)slot;
         }
     }
-    for (u32 i = 0; i < n; ++i)
-    {
-        StreamDesc_s0112_dca0* s = &self->mpStreamDesc[i];
-        if (s->allocated == 0)
-        {
-            s->allocated = 1;
-            s->refCount = (u16)(s->refCount + 1);
-            s->priority = priority;
-            s->pStreamLostCallback = streamLost;
-            s->pStreamLostContext = (void*)context;
-            s->timeStamp = self->mpSystem->mSystemTime;
-            return s;
+    for (int i = 0; i < streams; i++) {
+        StreamSlot_0112dfa0* const slot = &pool->mpSlots[i];
+        if (!slot->mbAllocated) {
+            slot->mnReferences++;
+            slot->mbAllocated = true;
+            slot->mfPriority = priority;
+            slot->mpStreamLost = (void (__cdecl*)(void*))streamLost;
+            slot->mpContext = (void*)context;
+            slot->mdTimeStamp = pool->mpSystem->mSystemTime;
+            return (StreamDesc_s0112_dca0*)slot;
         }
     }
-    // eviction: lowest priority, ties by lowest timeStamp
-    double bestTime = 1.7976931348623157e+308;
-    StreamDesc_s0112_dca0* best = 0;
-    float bestPri = priority;
-    u32 i = 0;
-    if (n >= 4)
-    {
-        u32 blocks = ((n - 4) >> 2) + 1;
-        StreamDesc_s0112_dca0* p = self->mpStreamDesc;
-        u32 cnt = blocks * 4;
-        (void)p;
-        for (u32 b = 0; b < blocks; ++b)
-        {
-            StreamDesc_s0112_dca0* q = &self->mpStreamDesc[i];
-            for (int k = 0; k < 4; ++k, ++i)
-            {
-                StreamDesc_s0112_dca0* s = &q[k];
-                bool take = false;
-                if (s->priority < bestPri) { take = true; }
-                else if (s->priority == bestPri && s->timeStamp < bestTime) { take = true; }
-                if (take) { bestPri = s->priority; bestTime = s->timeStamp; best = s; }
-            }
+    StreamSlot_0112dfa0* oldest = 0;
+    float lowest = priority;
+    double time = 1.7976931348623157e+308;
+    for (int i = 0; i < streams; i++) {
+        StreamSlot_0112dfa0* const slot = &pool->mpSlots[i];
+        if (slot->mfPriority < lowest) {
+            lowest = slot->mfPriority;
+            time = slot->mdTimeStamp;
+            oldest = slot;
+        } else if (slot->mfPriority == lowest && slot->mdTimeStamp < time) {
+            oldest = slot;
+            time = slot->mdTimeStamp;
         }
-        (void)cnt;
     }
-    for (; i < n; ++i)
-    {
-        StreamDesc_s0112_dca0* s = &self->mpStreamDesc[i];
-        bool take = false;
-        if (s->priority < bestPri) { take = true; }
-        else if (s->priority == bestPri && s->timeStamp < bestTime) { take = true; }
-        if (take) { bestPri = s->priority; bestTime = s->timeStamp; best = s; }
+    if (priority > lowest && lowest < 100.0f) {
+        oldest->mpStreamLost(oldest->mpContext);
+        oldest->mnReferences++;
+        oldest->mbAllocated = true;
+        oldest->mfPriority = priority;
+        oldest->mpStreamLost = (void (__cdecl*)(void*))streamLost;
+        oldest->mpContext = (void*)context;
+        oldest->mdTimeStamp = pool->mpSystem->mSystemTime;
+        return (StreamDesc_s0112_dca0*)oldest;
     }
-    if (!(bestPri < priority) || !(bestPri < 100.0f) || best == 0)
-        return 0;
-    typedef void (*LostCb)(void*);
-    ((LostCb)best->pStreamLostCallback)(best->pStreamLostContext);
-    best->allocated = 1;
-    best->refCount = (u16)(best->refCount + 1);
-    best->priority = priority;
-    best->pStreamLostCallback = streamLost;
-    best->pStreamLostContext = (void*)context;
-    best->timeStamp = self->mpSystem->mSystemTime;
-    return best;
+    return 0;
 }
 }}}  // namespace rw::audio::core
 
@@ -1509,6 +1500,17 @@ void __stdcall StreamPool_ReleaseStream(StreamDesc_s0112_dca0* desc)
     }
 }
 }}}  // namespace rw::audio::core
+
+// ---- items of slice s0113a8b0 end
+
+// @ 0x011376a0
+char __stdcall FUN_011376a0(uint8_t param_1)
+{
+    int v = param_1;
+    if (v != 4 && v != 0)
+        return 1;
+    return 0;
+}
 
 // @ 0x01137aa0
 namespace rw { namespace audio { namespace core {

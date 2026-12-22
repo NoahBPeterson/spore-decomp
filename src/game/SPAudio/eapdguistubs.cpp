@@ -240,7 +240,6 @@ struct TX : t_iemgui {            // 0x48 (slider)
     float mMax;                   // +0x44
 };
 
-extern "C" void FUN_00a61230() throw(...);           // 0x00a61230
 void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv);
 extern "C" void slider_float(TX* x) throw(...);
 void slider_setfloat(TX* x, float v);
@@ -271,7 +270,7 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
     if (x != 0) {
         outlet_new(x, gFloatSymbol);
         x->mMin = 0.0f;
-        x->mMax = g_140d204;
+        x->mMax = 127.0f;
         x->mLoadbangFlag = false;
         x->mSym = sGuiEmptySymbol;
         x->mSymTo = sGuiEmptySymbol;
@@ -286,14 +285,11 @@ void* slider_new(uint32_t s1, uint32_t s2, int argc, t_atom* argv)
             float f = atom_getfloat_at(0x10, argc, (Atom*)argv);
             x->mValue = f;
             if (x->mLoadbangFlag && atom_getint_at(0x12, argc, argv) < 1) {
-                float v;
-                if (sHslider.mHash == s1 || sHsl.mHash == s1)
-                    v = atom_getfloat_at(0, argc, (Atom*)argv);
-                else
-                    v = atom_getfloat_at(1, argc, (Atom*)argv);
+                const bool horizontal = sHslider.mHash == s1 || sHsl.mHash == s1;
+                float v = horizontal ? atom_getfloat_at(0, argc, (Atom*)argv) : atom_getfloat_at(1, argc, (Atom*)argv);
                 float lo = x->mMin;
                 float hi = x->mMax;
-                x->mValue = (hi - lo) * x->mValue / ((v - g_1485720) * g_13ec4d0) + lo;
+                x->mValue = (hi - lo) * x->mValue / ((v - 1.0f) * 100.0f) + lo;
             }
             float a = x->mMin;
             float b = x->mMax;
@@ -336,6 +332,14 @@ void slider_setfloat(TX* x, float v)
             x->mValue = lim;
     }
     slider_float(x);
+}
+
+// @ 0x00a61230
+extern "C" void __cdecl FUN_00a61230(TX* p)
+{
+    if (p->mLoadbangFlag) {
+        slider_float(p);
+    }
 }
 
 // @ 0x00a61250

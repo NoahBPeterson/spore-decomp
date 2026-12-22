@@ -151,19 +151,6 @@ struct DequeIter {
 
 inline bool operator!=(const DequeIter& a, const DequeIter& b) { return a.mpCurrent != b.mpCurrent; }
 
-// @ 0x0042f840
-DequeIter& DequeIter::operator--()
-{
-    if (mpCurrent == mpBegin) {
-        --mpCurrentArrayPtr;
-        mpBegin = *mpCurrentArrayPtr;
-        mpEnd = mpBegin + 4;
-        mpCurrent = mpEnd;
-    }
-    --mpCurrent;
-    return *this;
-}
-
 DequeIter DequeCopyImpl(DequeIter first, DequeIter last, DequeIter result);
 
 #pragma intrinsic(_InterlockedIncrement)

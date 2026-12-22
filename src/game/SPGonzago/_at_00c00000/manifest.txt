@@ -36,3 +36,4 @@
 ../src/game/SPGonzago/_at_00c00000.cpp  ?Test_00c034d0@cPred@@QAEHPAUFruitRec@@@Z  00c034d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c03520@@YGHPAUObjB@@@Z  00c03520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?func3C20@CreatureBase@@QAEHH@Z  00c03c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?Write@CreatureBase@@QAE_NPAX@Z  00c04220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -377,8 +377,743 @@ void MyVector8::resize(unsigned n)
     }
 }
 
-// @ 0x007e1610
-const char* __stdcall FUN_007e1610(int) { return "returns true if the given definition exists"; }
+// ---- items of slice s007ec220 begin (screen filter/length commands, text font commands)
+// @ 0x007ECBB0  cScreenLengthCommand::Execute
+struct ScreenEffect_007ecbb0 { char pad[0x50]; };
+struct ScreenLengthArgs_007ecbb0 {
+  void** MainArguments(int n);       // 0x00838320
+  bool HasFlag(const char* name);    // 0x008380b0
+};
+struct ScreenLengthParser_007ecbb0 {
+  virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
+  virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
+  virtual void _v08(); virtual void _v09(); virtual void _v0a(); virtual void _v0b();
+  virtual void _v0c(); virtual void _v0d(); virtual void _v0e(); virtual void _v0f();
+  virtual void _v10(); virtual void _v11(); virtual void _v12(); virtual void _v13();
+  virtual void _v14(); virtual void _v15(); virtual void _v16(); virtual void _v17();
+  virtual void _v18(); virtual void _v19(); virtual void _v1a(); virtual void _v1b();
+  virtual void _v1c(); virtual void _v1d(); virtual void _v1e(); virtual void _v1f();
+  virtual void _v20(); virtual void _v21(); virtual void _v22(); virtual void _v23();
+  virtual void _v24(); virtual void _v25();
+  virtual float ToFloat(const char* s);  // +0x98 (slot 38)
+};
+struct cScreenLengthCommand {
+  void* vtable;                        // +0x00
+  ScreenLengthParser_007ecbb0* mpParser; // +0x04
+  void* mpField8;                      // +0x08
+  ScreenEffect_007ecbb0* mpFx;         // +0x0c
+  void Execute(EA::ArgScript::cArguments* args);
+};
+void cScreenLengthCommand::Execute(EA::ArgScript::cArguments* args) {
+  ScreenLengthArgs_007ecbb0* a = (ScreenLengthArgs_007ecbb0*)args;
+  void** p = a->MainArguments(1);
+  float f = mpParser->ToFloat((const char*)*p);
+  if (f > 1e-06f)
+    *(float*)((char*)mpFx + 0x48) = 1.0f / f;
+  else
+    *(float*)((char*)mpFx + 0x48) = 0.0f;
+  if (a->HasFlag("sustain"))
+    *(uint32_t*)((char*)mpFx + 0x10) |= 2;
+}
+
+// EA::Text::Font::SetupCommands: registers the ArgScript text commands.
+extern const char* g_cmdname_153fd40;  // "string"
+extern const char* g_cmdname_153fd44;  // "font"
+extern const char* g_cmdname_153fd48;  // "style"
+extern const char* g_cmdname_153fd4c;  // "life"
+extern const char* g_cmdname_153fd50;  // "color"
+extern const char* g_cmdname_153fd54;  // "colour"
+extern const char* g_cmdname_153fd58;  // "color255"
+extern const char* g_cmdname_153fd5c;  // "colour255"
+extern const char* g_cmdname_153fd60;  // "alpha"
+extern const char* g_cmdname_153fd64;  // "alpha255"
+extern const char* g_cmdname_153fd68;  // "size"
+struct cTextCommandBase {
+  cTextCommandBase();                           // 0x0083c800
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+  virtual void AddCommand(const char* name, cTextCommandBase* command);   // +0x18
+  void* mpParser;                               // +0x04
+  int   mRefCount;                              // +0x08
+};
+struct cTextStringCommand : cTextCommandBase { __forceinline cTextStringCommand() {} virtual void v00(); void* mpState; };
+struct cTextFontCommand : cTextCommandBase { __forceinline cTextFontCommand() {} virtual void v00(); void* mpState; };
+struct cTextLifeCommand : cTextCommandBase { __forceinline cTextLifeCommand() {} virtual void v00(); void* mpState; };
+struct cTextColorCommand : cTextCommandBase { __forceinline cTextColorCommand() {} virtual void v00(); void* mpState; };
+struct cTextAlphaCommand : cTextCommandBase { __forceinline cTextAlphaCommand() {} virtual void v00(); void* mpState; };
+struct cTextSizeCommand : cTextCommandBase { __forceinline cTextSizeCommand() {} virtual void v00(); void* mpState; };
+void* operator new(size_t size, const char* name, int flags, int debugFlags, const char* file, int line);   // 0x00f473a0
+void operator delete(void* p, const char* name, int flags, int debugFlags, const char* file, int line);
+struct Font : cTextCommandBase {
+  char  mPad0c[0x30 - 0x0c];
+  void* mState;                                 // +0x30
+  char  mPad34[0x38 - 0x34];
+  char  mUserData[0xc];                         // +0x38
+  void Register(void* parser, char* state);     // 0x0083c780 (the base class's)
+  void SetUserData(void* data);                 // 0x00fd9450
+  void SetupCommands(void* parser, char* state);
+};
+// @ 0x007ECCD0
+void Font::SetupCommands(void* parser, char* state) {
+  mState = state ? state - 0xc : 0;
+  Register(parser, state);
+  SetUserData(mUserData);
+  AddCommand(g_cmdname_153fd40, new ("ArgScript/TextString", 0, 0, 0, 0) cTextStringCommand());
+  AddCommand(g_cmdname_153fd44, new ("ArgScript/TextFont", 0, 0, 0, 0) cTextFontCommand());
+  AddCommand(g_cmdname_153fd48, new ("ArgScript/TextStyle", 0, 0, 0, 0) cTextFontCommand());
+  AddCommand(g_cmdname_153fd4c, new ("ArgScript/TextLife", 0, 0, 0, 0) cTextLifeCommand());
+  AddCommand(g_cmdname_153fd50, new ("ArgScript/TextColor", 0, 0, 0, 0) cTextColorCommand());
+  AddCommand(g_cmdname_153fd58, new ("ArgScript/TextColor255", 0, 0, 0, 0) cTextColorCommand());
+  AddCommand(g_cmdname_153fd54, new ("ArgScript/TextColour", 0, 0, 0, 0) cTextColorCommand());
+  AddCommand(g_cmdname_153fd5c, new ("ArgScript/TextColour255", 0, 0, 0, 0) cTextColorCommand());
+  AddCommand(g_cmdname_153fd60, new ("ArgScript/TextAlpha", 0, 0, 0, 0) cTextAlphaCommand());
+  AddCommand(g_cmdname_153fd64, new ("ArgScript/TextAlpha255", 0, 0, 0, 0) cTextAlphaCommand());
+  AddCommand(g_cmdname_153fd68, new ("ArgScript/TextSize", 0, 0, 0, 0) cTextSizeCommand());
+}
+// ---- items of slice s007ec220 end
+
+// ---- items of slice s007ed1b0 begin (EA::Swarm effect commands / effect object)
+extern "C" void* memcpy(void* d, const void* s, unsigned int n);
+// float vector embedded in an effect description (eastl::vector<float>)
+struct FloatVec_s007ed1b0 {
+  float* mpBegin;      // +0x00
+  float* mpEnd;        // +0x04
+  float* mpCapacity;   // +0x08
+  void erase(float* first, float* last);
+  void push_back(const float& value);
+  void push_back_slow(float* end, const float& value);   // 0x00455660
+  uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+  float& operator[](uint32_t i) { return mpBegin[i]; }
+};
+inline void FloatVec_s007ed1b0::erase(float* first, float* last) {
+  memcpy(first, last, (uint32_t)((char*)mpEnd - (char*)last));
+  mpEnd = mpEnd - (last - first);
+}
+inline void FloatVec_s007ed1b0::push_back(const float& value) {
+  if (mpEnd < mpCapacity) {
+    float* p = mpEnd;
+    mpEnd = p + 1;
+    if (p != 0) *p = value;
+  } else {
+    push_back_slow(mpEnd, value);
+  }
+}
+struct Vec3_s007ed1b0 { float x, y, z; };
+struct Vec3Vec_s007ed1b0 {
+  Vec3_s007ed1b0* mpBegin;     // +0x0
+  Vec3_s007ed1b0* mpEnd;       // +0x4
+  Vec3_s007ed1b0* mpCapacity;  // +0x8
+};
+// description shared by the ArgScript effect commands (0x80 bytes)
+struct EffectDesc {
+  void*    vt;           // +0x00
+  uint32_t f04;          // +0x04
+  uint32_t f08;          // +0x08
+  uint32_t f0c;          // +0x0c
+  uint32_t mFlags;       // +0x10
+  uint32_t f14;          // +0x14
+  uint32_t f18;          // +0x18
+  uint32_t f1c;          // +0x1c
+  uint32_t f20;          // +0x20
+  uint32_t f24;          // +0x24
+  uint32_t f28;          // +0x28
+  uint32_t f2c;          // +0x2c
+  uint32_t f30;          // +0x30
+  uint32_t f34;          // +0x34
+  uint32_t f38;          // +0x38
+  uint32_t f3c;          // +0x3c
+  uint32_t f40;          // +0x40
+  uint32_t f44;          // +0x44
+  uint32_t f48;          // +0x48
+  Vec3Vec_s007ed1b0 mColorVec;  // +0x4c
+  uint32_t f58;          // +0x58
+  uint32_t f5c;          // +0x5c
+  FloatVec_s007ed1b0 mScaleVec; // +0x60
+  uint32_t f6c;          // +0x6c
+  uint32_t f70;          // +0x70
+  FloatVec_s007ed1b0 mParentVec; // +0x74
+  EffectDesc();                           // 0x007EC5E0
+  ~EffectDesc();                          // 0x007EC660
+  EffectDesc(const EffectDesc& x);        // 0x007ED7C0
+  int CopyFrom(const EffectDesc& other);  // 0x007ED740
+};
+// command objects registered by the "effect" script command
+struct string8 {
+  char* mpBegin;      // +0x00
+  char* mpEnd;        // +0x04
+  char* mpCapacity;   // +0x08
+  uint32_t mAllocator; // +0x0c
+  void assign(const char* first, const char* last);   // 0x00454CB0
+};
+struct CommandBaseA_s007ed1b0 {
+  void* mIface;        // +0x04
+  uint32_t f08; uint32_t f0c; uint32_t f10; uint32_t f14;
+  uint32_t f18; uint32_t f1c; uint32_t f20; uint32_t f24; uint32_t f28;
+  virtual void Execute(EA::ArgScript::cArguments* args);
+  CommandBaseA_s007ed1b0();      // 0x0083CDD0
+};
+struct CommandBaseB_s007ed1b0 {
+  uint32_t f04; uint32_t f08; uint32_t f0c;
+  virtual void Execute(EA::ArgScript::cArguments* args);
+  CommandBaseB_s007ed1b0();      // 0x0083C800
+};
+struct EffectsParser {
+  EffectDesc* GetInheritedDescription(char** args, int count, int flag); // 0x00A6F090
+  void RegisterInherited(const char* name, int flag, EffectDesc* desc);  // 0x00A6F9C0
+};
+extern void* g_vtTextEffect;     // 0x014143C8
+extern void* g_vtGroupText;      // 0x01414370
+extern char  g_emptyString;      // 0x01667BAC
+extern char  g_emptyStringEnd;   // 0x01667BAD
+extern void* g_scriptGlobals;    // 0x0153FD3C
+struct U32Init {
+  uint32_t v;
+  U32Init(uint32_t x) : v(x) {}
+};
+struct TextEffectCommand : CommandBaseA_s007ed1b0 {
+  uint32_t f2c;          // +0x2c
+  void* mParser;         // +0x30
+  uint32_t f34;          // +0x34
+  U32Init f38;           // +0x38
+  uint32_t f3c;          // +0x3c
+  EffectDesc mDesc;      // +0x40
+  void* mParserCopy;     // +0xc0
+  uint32_t fC4;          // +0xc4
+  string8 mString;       // +0xc8
+  __forceinline TextEffectCommand() : f38(0x6254f2e) {
+    mString.mpBegin = &g_emptyString;
+    mString.mpEnd = &g_emptyString;
+    mString.mpCapacity = &g_emptyStringEnd;
+  }
+  void EffectCommand(EA::ArgScript::cArguments* args);   // 0x007ED980
+  void SyncInherited(char flag);                         // 0x007EDA60
+};
+struct GroupTextCommand : CommandBaseB_s007ed1b0 {
+  GroupTextCommand() {}
+};
+
+// @ 0x007ED2E0  register the "TextEffect" ArgScript command
+void __cdecl RegisterTextEffect(void* cmdReg, void* effectReg) {
+  typedef void(__thiscall * F0)(void*, void*, void*);
+  TextEffectCommand* effect =
+      new ("ArgScript/TextEffect", 0, 0, 0, 0) TextEffectCommand;
+  ((F0)VSLOT(effectReg, 0x14))(effectReg, g_scriptGlobals, effect);
+  GroupTextCommand* cmd =
+      new ("ArgScript/GroupText", 0, 0, 0, 0) GroupTextCommand;
+  ((F0)VSLOT(cmdReg, 0x18))(cmdReg, g_scriptGlobals, cmd);
+}
+// ---- items of slice s007ed1b0 part 1 end
+
+// ---- items of slice s007ed1b0 part 2 begin
+// retail layout of the effect description that EffectDesc(const EffectDesc&) copies
+struct CloneWString_s007ed1b0 {
+  uint16_t* mpBegin;
+  uint16_t* mpEnd;
+  uint16_t* mpCapacity;
+  void AllocateSelf(int n);   // 0x00429760
+};
+struct CloneVec3Vec_s007ed1b0 {
+  char mData[0x14];
+  CloneVec3Vec_s007ed1b0(const CloneVec3Vec_s007ed1b0& other);   // 0x006F50F0
+};
+struct CloneEvector_s007ed1b0 {
+  void** mpBegin;
+  void** mpEnd;
+  void** mpCapacity;
+  uint32_t mAllocator;
+  uint32_t f10;
+  CloneEvector_s007ed1b0(uint32_t n, const uint32_t& allocator);   // 0x004AA350
+};
+// placement new without the null test a throw() declaration adds
+inline void* operator new(size_t, void* p, int) { return p; }
+inline void operator delete(void*, void*, int) {}
+struct EffectBody_s007ed1b0 {
+  void*        vt;
+  uint32_t     f04;
+  uint32_t     mKind;
+  CloneWString_s007ed1b0 mName;
+  uint32_t     f18;
+  uint32_t     f1c;
+  uint32_t     f20;
+  uint32_t     f24;
+  float        f28;
+  uint32_t     f2c;
+  uint32_t     f30;
+  uint32_t     f34;
+  float        f38;
+  float        f3c;
+  float        f40;
+  CloneVec3Vec_s007ed1b0 mVec3s;
+  CloneEvector_s007ed1b0 mPartsA;
+  CloneEvector_s007ed1b0 mPartsB;
+};
+extern "C" char g_1414388[];   // 0x01414388 effect description vtable
+
+// @ 0x007ED7C0  construct effect from another
+EffectDesc::EffectDesc(const EffectDesc& x)
+{
+  EffectBody_s007ed1b0* self = (EffectBody_s007ed1b0*)this;
+  const EffectBody_s007ed1b0* src = (const EffectBody_s007ed1b0*)&x;
+  self->f04 = 0;
+  self->vt = (void*)g_1414388;
+  self->mKind = src->mKind;
+  self->mName.mpBegin = 0;
+  self->mName.mpEnd = 0;
+  self->mName.mpCapacity = 0;
+  uint32_t n = (uint32_t)(src->mName.mpEnd - src->mName.mpBegin);
+  self->mName.AllocateSelf(n + 1);
+  memcpy(self->mName.mpBegin, src->mName.mpBegin, n * 2);
+  self->mName.mpEnd = self->mName.mpBegin + n;
+  *self->mName.mpEnd = 0;
+  self->f20 = src->f20;
+  self->f24 = src->f24;
+  self->f28 = src->f28;
+  self->f30 = src->f30;
+  self->f34 = src->f34;
+  self->f38 = src->f38;
+  self->f3c = src->f3c;
+  self->f40 = src->f40;
+  new (&self->mVec3s, 0) CloneVec3Vec_s007ed1b0(src->mVec3s);
+  new (&self->mPartsA, 0) CloneEvector_s007ed1b0((uint32_t)(src->mPartsA.mpEnd - src->mPartsA.mpBegin), src->mPartsA.mAllocator);
+  memcpy(self->mPartsA.mpBegin, src->mPartsA.mpBegin, (char*)src->mPartsA.mpEnd - (char*)src->mPartsA.mpBegin);
+  self->mPartsA.mpEnd = self->mPartsA.mpBegin + (src->mPartsA.mpEnd - src->mPartsA.mpBegin);
+  new (&self->mPartsB, 0) CloneEvector_s007ed1b0((uint32_t)(src->mPartsB.mpEnd - src->mPartsB.mpBegin), src->mPartsB.mAllocator);
+  memcpy(self->mPartsB.mpBegin, src->mPartsB.mpBegin, (char*)src->mPartsB.mpEnd - (char*)src->mPartsB.mpBegin);
+  self->mPartsB.mpEnd = self->mPartsB.mpBegin + (src->mPartsB.mpEnd - src->mPartsB.mpBegin);
+}
+
+// @ 0x007ED980  "effect" command execute
+extern "C" size_t __cdecl strlen(const char* s);
+void TextEffectCommand::EffectCommand(EA::ArgScript::cArguments* args) {
+  int count;
+  const char* const* list = args->MainArguments(&count, 1, 3);
+  const char* text = list[0];
+  mString.assign(text, text + strlen(text));
+  mDesc.CopyFrom(EffectDesc());
+  mParserCopy = mParser;
+  if (count > 1) {
+    EffectDesc* inherited =
+        ((EffectsParser*)mParser)->GetInheritedDescription((char**)list, count, 0x2f);
+    if (inherited != 0)
+      mDesc.CopyFrom(*inherited);
+  }
+  typedef void(__thiscall * F0)(void*, void*);
+  ((F0)VSLOT(mIface, 0x8c))(mIface, this);
+}
+
+// @ 0x007EDA60  sync inherited description
+void TextEffectCommand::SyncInherited(char flag) {
+  if (flag == 0) {
+    EffectDesc* cloned = new ("Swarm", 0, 0, 0, 0) EffectDesc(mDesc);
+    ((EffectsParser*)mParser)->RegisterInherited(mString.mpBegin, 0x2f, cloned);
+  }
+}
+
+// @ 0x007EDC40  set member from vcall (3-arg callback ABI: ret 0xc)
+struct VcallHolder {
+  char pad[0x14];
+  void SetFromVcall(void* a, void* b, void* c);
+};
+void VcallHolder::SetFromVcall(void* a, void* b, void* c) {
+  typedef uint32_t(__thiscall * F0)(void*);
+  *(uint32_t*)((char*)this + 0x10) = ((F0)VSLOT(a, 0x20))(a);
+}
+
+// @ 0x007EDC70  set an enable flag
+struct FlagSub_s007ed1b0 {  // object at [this+0x10]
+  void Recv(uint32_t a, uint32_t v);
+};
+struct FlagHolder {
+  char pad[0x10];
+  FlagSub_s007ed1b0* f10;
+  uint8_t f14;
+  uint8_t f15;
+  uint32_t f18;
+  void SetFlag(uint32_t v);
+};
+void FlagHolder::SetFlag(uint32_t v) {
+  f15 = (uint8_t)v;
+  if (f14 != 0) f10->Recv(f18, v);
+}
+
+// @ 0x007EDC90  destructor
+struct EOI0_7edc90 { virtual void i0(); };
+struct EOI1_7edc90 { virtual void i1(); };
+struct EOBase_7edc90 : EOI0_7edc90, EOI1_7edc90 { ~EOBase_7edc90() {} };
+struct EOString_7edc90 { char d[0x14]; ~EOString_7edc90(); };   // 0x6b5240
+struct EORef_7edc90 { virtual void v0(); virtual void Release(); };
+struct EffectObjectView_7edc90 : EOBase_7edc90 {
+  char pad08[0x30 - 8];
+  EOString_7edc90 cString;
+  EORef_7edc90* m44;
+  ~EffectObjectView_7edc90();
+};
+EffectObjectView_7edc90::~EffectObjectView_7edc90() {
+  if (m44)
+    m44->Release();
+}
+
+// @ 0x007EDD10  activate
+namespace SP { struct cString_s006b_47a0_s007edd10 { char d[0x14]; bool Load(uint32_t tableID, uint32_t instanceID, int flags); }; }  // 0x6b54b0
+struct ActivateRes_7edd10 {
+  char pad00[0xc];
+  int m0c;
+  char pad10[0x10];
+  uint64_t mKey;
+};
+struct ActivateObj_7edd10 {
+  char pad00[0xc];
+  ActivateRes_7edd10* mpRes;
+  char pad10[4];
+  bool mbActive;
+  char pad15[0x30 - 0x15];
+  SP::cString_s006b_47a0_s007edd10 mString;
+  void Activate(int);
+};
+void ActivateObj_7edd10::Activate(int) {
+  if (!mbActive) {
+    ActivateRes_7edd10* p = mpRes;
+    mbActive = true;
+    if (p->mKey != 0xffffffffffffffffULL)
+      mString.Load((uint32_t)(p->mKey >> 32), (uint32_t)p->mKey, p->m0c);
+  }
+}
+
+// @ 0x007EDD50  deactivate
+struct DeactSub_s007ed1b0 { void Recv(int a); };
+struct ActiveObject {
+  char pad[0x10];
+  DeactSub_s007ed1b0* f10;
+  uint8_t f14;
+  uint8_t f15;
+  int32_t f18;
+  void Deactivate(int unused);
+};
+void ActiveObject::Deactivate(int unused) {
+  if (f14 != 0) {
+    f14 = 0;
+    if (f18 >= 0) {
+      f10->Recv(f18);
+      f18 = -1;
+    }
+  }
+}
+
+// effect object state used by Update / Init / Handler
+struct EffectObject {
+  void* vt;
+  void* vt2;
+  uint32_t f08;
+  uint32_t f0c;
+  uint32_t f10;
+  uint8_t f14;
+  uint8_t f15;
+  int32_t f18;
+  float f1c;
+  float f20;
+  float f24;
+  float f28;
+  float f2c;
+  char cString[0x14];
+  uint32_t f44;
+  EffectObject* Init(void* p);
+  void Destroy();
+  void Update();
+  bool Handler(int msg, int* obj);
+};
+
+// @ 0x007EDD80  update
+void EffectObject::Update() {
+  int self = (int)(size_t)this;
+  int p = *(int*)(self + 0x44);
+  uint32_t idx;
+  if (p != 0) {
+    idx = *(uint32_t*)(p + 0xc);
+  } else {
+    p = *(int*)(self + 0xc);
+    if ((*(uint32_t*)(p + 0x20) & *(uint32_t*)(p + 0x24)) == 0xffffffff) {
+      idx = *(uint32_t*)(p + 0xc);
+    } else {
+      typedef int (__thiscall * FText)(void*);
+      extern int StringGetText();  // 0x006b55c0
+      idx = (uint32_t)((FText)&StringGetText)((char*)self + 0x30);
+    }
+  }
+  int q = *(int*)(self + 0xc);
+  typedef bool (__thiscall * FAdd)(void*, uint32_t, int, int, float, int*);
+  extern bool FUN_006f1770();  // 0x006f1770
+  bool ok = ((FAdd)&FUN_006f1770)(*(void**)(self + 0x10), idx, *(int*)(q + 0x30),
+                                  *(int*)(q + 0x34), *(float*)(q + 0x28),
+                                  (int*)(self + 0x18));
+  if (ok) {
+    typedef void (__thiscall * FProp)(void*, int, uint8_t);
+    extern void FUN_006e7aa0();  // 0x006e7aa0
+    ((FProp)&FUN_006e7aa0)(*(void**)(self + 0x10), *(int*)(self + 0x18),
+                           *(uint8_t*)(self + 0x15));
+  }
+}
+
+// @ 0x007EDDE0  constructor
+extern void* gEffectVtable;                 // 0x01414618
+extern void* gEffectModifierVtable;         // 0x01414614
+extern float gEffectExtent[3];              // 0x01639c18
+extern void StringCtor();                   // 0x006b5060
+EffectObject* EffectObject::Init(void* p) {
+  EffectObject* self = this;
+  *(void**)self = &gEffectVtable;
+  *(void**)((char*)self + 4) = &gEffectModifierVtable;
+  self->f08 = 0;
+  self->f1c = 1.0f;
+  self->f0c = (uint32_t)(size_t)p;
+  self->f10 = 0;
+  self->f14 = 0;
+  self->f15 = 1;
+  self->f18 = -1;
+  self->f20 = gEffectExtent[0];
+  self->f24 = gEffectExtent[1];
+  self->f28 = gEffectExtent[2];
+  self->f2c = 0.0f;
+  typedef void(__thiscall * FStr)(void*);
+  ((FStr)&StringCtor)((char*)self + 0x30);
+  self->f44 = 0;
+  return self;
+}
+
+// @ 0x007EDEB0  transform update
+struct TransformObj_s007ed1b0 {
+  void Update(char* src, uint8_t* params);
+};
+void TransformObj_s007ed1b0::Update(char* src, uint8_t* params) {
+  char* self = (char*)this;
+  *(uint32_t*)(self + 0x20) = *(uint32_t*)(src + 4);
+  *(uint32_t*)(self + 0x24) = *(uint32_t*)(src + 8);
+  *(uint32_t*)(self + 0x28) = *(uint32_t*)(src + 0xc);
+  if ((*params & 2) != 0) {
+    float m1 = *(float*)(self + 0x24), m2 = *(float*)(self + 0x28), m0 = *(float*)(self + 0x20);
+    *(float*)(self + 0x20) =
+        (*(float*)(params + 0x20) * m1 + *(float*)(params + 0x2c) * m2) +
+        *(float*)(params + 0x14) * m0;
+    *(float*)(self + 0x24) =
+        (*(float*)(params + 0x18) * m0 + *(float*)(params + 0x24) * m1) +
+        *(float*)(params + 0x30) * m2;
+    *(float*)(self + 0x28) =
+        (*(float*)(params + 0x1c) * m0 + *(float*)(params + 0x28) * m1) +
+        *(float*)(params + 0x34) * m2;
+  }
+  float s = *(float*)(params + 0x10);
+  float y = s * *(float*)(self + 0x24);
+  *(float*)(self + 0x24) = y;
+  float z = s * *(float*)(self + 0x28);
+  *(float*)(self + 0x28) = z;
+  float x = *(float*)(self + 0x20) * s;
+  *(float*)(self + 0x20) = x;
+  *(float*)(self + 0x20) = x + *(float*)(params + 4);
+  *(float*)(self + 0x24) = *(float*)(params + 8) + y;
+  *(float*)(self + 0x28) = *(float*)(params + 0xc) + z;
+  if ((*(uint8_t*)(*(int*)(self + 0xc) + 8) & 1) != 0)
+    *(float*)(self + 0x1c) = *(float*)(src + 0x10) * *(float*)(params + 0x10);
+}
+
+// @ 0x007EDFF0  message handler
+bool EffectObject::Handler(int msg, int* obj) {
+  int self = (int)(size_t)this;
+  if (msg == 8) {
+    typedef int* (__thiscall * F0)(void*, int);
+    int* p = ((F0)VSLOT(obj, 0xc))(obj, 0);
+    int* old = *(int**)(self + 0x44);
+    if (p != old) {
+      if (p) ((void(__thiscall*)(void*))VSLOT(p, 0))(p);
+      *(int**)(self + 0x44) = p;
+      if (old) ((void(__thiscall*)(void*))VSLOT(old, 4))(old);
+    }
+    uint32_t eax = *(uint32_t*)(self + 0x18);
+    if ((int)eax >= 0) {
+      typedef void (__thiscall * F1)(void*, int);
+      extern void FUN_006ee940();  // 0x006ee940
+      ((F1)&FUN_006ee940)(*(void**)(self + 0x10), eax);
+      *(int*)(self + 0x18) = -1;
+      Update();
+    }
+  }
+  return false;
+}
+// ---- items of slice s007ed1b0 part 2 end
+
+// ---- items of slice s007ee060 begin
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags,
+                     const char* file, int line);  // 0x00f47410
+namespace EA { namespace IO { void WriteUint32(void* w, void* s, int n, int f); } }
+static void WriteBytes_s007ee060(void* w, void* p, int n) {
+  typedef void(__thiscall *F0)(void*, void*, int);
+  ((F0)VSLOT(w, 0x38))(w, p, n);
+}
+struct Vec3f_s007ee060 { float x, y, z; };
+struct EffectHost_s007ee060 {
+  void Method79b0(int index, float f2, float f3, float f4, float f5, float f6, float f7,
+                  float f8, float f9, float f10, float f11);  // 0x006E79B0
+};
+struct EffectString_s007ee060 {
+  char mData[0x14];
+  const wchar_t* GetText();  // 0x006B55C0
+};
+struct FloatCurve_s007ee060 {
+  float* mpBegin;
+  float* mpEnd;
+  float* mpCapacity;
+  uint32_t mAllocator;
+  uint32_t f10;
+};
+struct Vec3Curve_s007ee060 {
+  Vec3f_s007ee060* mpBegin;
+  Vec3f_s007ee060* mpEnd;
+  Vec3f_s007ee060* mpCapacity;
+  uint32_t mAllocator;
+  uint32_t f10;
+};
+struct EffectDescription_s007ee060 {
+  void* vt;
+  uint32_t f04;
+  uint32_t mFlags;
+  uint32_t f0c;
+  uint32_t f10;
+  uint32_t f14;
+  uint32_t f18;
+  uint32_t f1c;
+  uint32_t mMaskLo;
+  uint32_t mMaskHi;
+  float f28;
+  uint32_t f2c;
+  uint32_t f30;
+  uint32_t f34;
+  float f38;
+  float f3c;
+  float mSpeed;
+  Vec3Curve_s007ee060 mColor;
+  FloatCurve_s007ee060 mAlpha;
+  FloatCurve_s007ee060 mScale;
+};
+struct EffectObject_s007ee060 {
+  EffectObject_s007ee060(void* record);                       // 0x007EE400, ecx = the new object
+  void Prepare();                                             // 0x007EDD80
+  void Update(float dt, int unused1, int unused2);            // 0x007EE060
+  void* vt;
+  uint32_t f04;
+  uint32_t f08;
+  EffectDescription_s007ee060* mpDesc;
+  EffectHost_s007ee060* mpHost;
+  uint32_t f14;
+  int mIndex;
+  float mScale;
+  float mPos[3];
+  float mTime;
+  EffectString_s007ee060 mName;
+  void* mRecord;
+};
+static inline float SampleFloatCurve_s007ee060(const FloatCurve_s007ee060& c, float t) {
+  uint32_t last = (uint32_t)(c.mpEnd - c.mpBegin) - 1;
+  if (last == 0) return c.mpBegin[0];
+  float pos = (float)last * t;
+  int k = (int)pos;
+  float frac = pos - (float)k;
+  if (frac > 0.0f) {
+    float a = c.mpBegin[k];
+    return (c.mpBegin[k + 1] - a) * frac + a;
+  }
+  return c.mpBegin[k];
+}
+
+// @ 0x007EE060  effect update: sample the description's curves at the current time and hand
+// the result to the host; stop (or hold at the end) when the time runs out
+void EffectObject_s007ee060::Update(float dt, int unused1, int unused2) {
+  if (mIndex < 0) {
+    Prepare();
+    if (mIndex < 0) {
+      typedef void(__thiscall * F0)(void*, int);
+      ((F0)VSLOT(this, 0xc))(this, 1);
+      return;
+    }
+  }
+  float scale = mScale;
+  if (mpDesc->mScale.mpBegin != mpDesc->mScale.mpEnd)
+    scale = SampleFloatCurve_s007ee060(mpDesc->mScale, mTime) * scale;
+  if (mRecord == 0 && (mpDesc->mMaskLo & mpDesc->mMaskHi) != 0xffffffff) mName.GetText();
+
+  float r = 1.0f, g = 1.0f, b = 1.0f, a = 1.0f;
+  if (mpDesc->mColor.mpBegin != mpDesc->mColor.mpEnd) {
+    EffectDescription_s007ee060* d = mpDesc;
+    uint32_t last = (uint32_t)(d->mColor.mpEnd - d->mColor.mpBegin) - 1;
+    Vec3f_s007ee060 c;
+    if (last == 0) {
+      c = d->mColor.mpBegin[0];
+    } else {
+      float pos = (float)last * mTime;
+      int k = (int)pos;
+      float frac = pos - (float)k;
+      const Vec3f_s007ee060& s = d->mColor.mpBegin[k];
+      if (frac > 0.0f) {
+        const Vec3f_s007ee060& n = d->mColor.mpBegin[k + 1];
+        c.x = s.x + (n.x - s.x) * frac;
+        c.y = s.y + (n.y - s.y) * frac;
+        c.z = s.z + (n.z - s.z) * frac;
+      } else {
+        c = s;
+      }
+    }
+    r = c.x;
+    g = c.y;
+    b = c.z;
+  }
+  if (mpDesc->mAlpha.mpBegin != mpDesc->mAlpha.mpEnd) a = SampleFloatCurve_s007ee060(mpDesc->mAlpha, mTime);
+
+  mpHost->Method79b0(mIndex, mPos[0], mPos[1], mPos[2], scale, r, g, b, a, mpDesc->f38,
+                     mpDesc->f3c);
+
+  mTime = mpDesc->mSpeed * dt + mTime;
+  if (mTime >= 1.0f) {
+    if ((mpDesc->mFlags >> 1) & 1) {
+      mTime = 1.0f;
+      return;
+    }
+    typedef void(__thiscall * F0)(void*, int);
+    ((F0)VSLOT(this, 0xc))(this, 0);
+  }
+}
+
+// @ 0x007EE3E0  VolumeEffectSetup  allocate + construct a volume-effect object
+void* VolumeEffectSetup(void* record, void* arg, void* param, unsigned int flags) {
+  (void)arg;
+  (void)param;
+  (void)flags;
+  return new ("Swarm", 0, 0u, (const char*)0, 0) EffectObject_s007ee060(record);
+}
+
+// @ 0x007EE450  register the volume-effect factory
+extern void* g_1676498;  // 0x01676498: the factory's resource-creation callback
+extern void* g_167649c;
+extern uint32_t g_16764a8, g_16764ac;
+extern "C" void RegisterVolumeFactory() {
+  g_1676498 = (void*)&VolumeEffectSetup;
+  extern void FUN_007edbc0();
+  g_167649c = (void*)&FUN_007edbc0;
+  g_16764a8 = 1;
+  g_16764ac = 1;
+}
+
+// @ 0x007EE480  write a cVolumeDescription
+extern "C" void WriteVolumeDescription(int iface, int* writer) {
+  WriteBytes_s007ee060(writer, (void*)(iface + 8), 0xc);
+  uint32_t zero = 0;
+  EA::IO::WriteUint32(writer, &zero, 1, 0);
+  EA::IO::WriteUint32(writer, &zero, 2, 0);
+  int p = iface + 0x3c;
+  int n = 8;
+  do {
+    WriteBytes_s007ee060(writer, (void*)(p - 0xc), 0xc);
+    WriteBytes_s007ee060(writer, (void*)p, 0xc);
+    p += 0x18;
+    --n;
+  } while (n != 0);
+}
+// ---- items of slice s007ee060 end
 
 // @ 0x007ef2a0
 void CTrack::Slot0(void* a, void* b, int)
@@ -581,7 +1316,7 @@ void Vec24::insert(char* pos, const char* value)
   if (e == cap) {
     int n = (int)((e - begin) / 0x18);
     n = (n == 0) ? 1 : n * 2;
-    char* nb = (char*)operator new(n * 0x18, "App", 0, 0, 0, 0);
+    char* nb = (char*)operator new(n * 0x18, "App", 0, 0u, 0, 0);
     char* p = (char*)EA::Swarm::UninitCopySurfaceRecs((EA::Swarm::cSurfaceRec*)begin, (EA::Swarm::cSurfaceRec*)pos, (EA::Swarm::cSurfaceRec*)nb);
     if (p) {
       *(void**)(p + 0) = *(void**)(value + 0);

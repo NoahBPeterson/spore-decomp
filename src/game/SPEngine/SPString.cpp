@@ -331,12 +331,61 @@ cString::~cString()
 }
 }  // namespace SP
 
-// @ 0x006b53a0
-void* __cdecl FUN_006b53a0(void* out, wchar_t ch, const void* other)
+// @ 0x006b5310
+namespace SP {
+void cString::set_source_string(wchar_t const* src, bool alloc)
 {
-    // eastl basic_string<wchar_t>::operator+ helper; PARTIAL.
-    g_opaqueGlobalB = ch + (int)(size_t)other;
-    return out;
+    if (mPlaceholderId != 0) {
+        uint32_t id = mPlaceholderId;
+        ((HashMap*)g_placeholderMap)->erase_key(&id);
+        mPlaceholderId = 0;
+    }
+    if (src != 0 && src[0] != 0 && src != sDefaultCStr) {
+        if (!alloc) {
+            mpSourceCStr = (wchar_t*)src;
+        } else {
+            uint32_t* __cdecl FUN_006b50d0(uint32_t);
+            uint32_t id = FUN_006b51a0(src);
+            mPlaceholderId = id;
+            mpSourceCStr = (wchar_t*)*FUN_006b50d0(id);
+        }
+        mbHasTokens = ((cStringManager*)FUN_0067de50())->GetStringDetokenizer()->HasTokens(mpSourceCStr);
+        return;
+    }
+    mbHasTokens = false;
+    mpSourceCStr = sDefaultCStr;
+}
+}  // namespace SP
+
+struct WideString_006b53a0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    struct CtorDoNotInitialize {};
+    WideString_006b53a0(CtorDoNotInitialize, unsigned int n) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        AllocateSelf(n + 1);
+        *mpEnd = 0;
+    }
+    WideString_006b53a0(const WideString_006b53a0& x);
+    ~WideString_006b53a0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    void AllocateSelf(unsigned int n);   // 0x00429760
+    void push_back(wchar_t c);       // 0x004f6510
+    WideString_006b53a0& append(const wchar_t* first, const wchar_t* last);   // 0x00429580
+};
+// @ 0x006b53a0
+WideString_006b53a0 __cdecl FUN_006b53a0(wchar_t c, const WideString_006b53a0& b)
+{
+    WideString_006b53a0 result(WideString_006b53a0::CtorDoNotInitialize(), 1 + b.size());
+    result.push_back(c);
+    result.append(b.mpBegin, b.mpEnd);
+    return result;
 }
 
 // @ 0x006b5430

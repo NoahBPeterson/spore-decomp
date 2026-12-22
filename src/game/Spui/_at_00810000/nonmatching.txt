@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-00812c90 18 complete: PostMouseEdgeMsg; body byte-identical except the `env.payload = 0` store which cl schedules before the inlined memcpy instead of after it (source uses memset to keep the store alive) - [equiv: WEAK, 400 valid inputs, no mismatch] flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

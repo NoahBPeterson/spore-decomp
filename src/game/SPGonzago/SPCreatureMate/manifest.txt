@@ -2,6 +2,7 @@
 ../src/game/SPGonzago/SPCreatureMate.cpp  ?FUN_00d6ca50@@YAXPAXHHHH0HM@Z  00d6ca50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMate.cpp  ?FUN_00d6cab0@@YADPAXHHHH0HM@Z  00d6cab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMate.cpp  ?FUN_00d6cbc0@@YADPAXHHHH0HM@Z  00d6cbc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureMate.cpp  _FUN_00d6cc00  00d6cc00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMate.cpp  ?FUN_00d6cca0@@YADPAXHHHH0HM@Z  00d6cca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMate.cpp  ?FUN_00d6ccd0@@YAXPAXHHHH0HM@Z  00d6ccd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMate.cpp  ?FUN_00d6cdb0@@YADPAXHHHH0HM@Z  00d6cdb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

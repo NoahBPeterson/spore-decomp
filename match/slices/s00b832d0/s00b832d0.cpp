@@ -227,8 +227,6 @@ uint cPlanetModel::FUN_00b83870(int arg)
     }
     return 0;
 }
-
-// @ 0x00b83af0
 // hash-table find: table at +4, bucket count at +8, chain next at +0x20.
 struct HashTableA {
     char pad0[4];
@@ -480,3 +478,53 @@ void ColorVector::DoInsertValue(uint index, uint value, int param4)
             *(int*)(iVar2 + 0x14) = param4;
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00b83af0: the same code as 0x00b83af0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00b83af0 {
+struct Key {
+    unsigned a, b, c;
+    bool operator==(const Key& x) const { return a == x.a && b == x.b && c == x.c; }
+};
+struct Hash {
+    unsigned operator()(const Key& k) const
+    {
+        return k.a * 37 + k.c * 253 + k.b;
+    }
+};
+struct Node {
+    Key   mKey;
+    char  mPad0c[0x14];
+    Node* mpNext;                       // +0x20
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+};
+struct HashTable {
+    int      mnData00;
+    Node**   mpBucketArray;             // +0x04
+    unsigned mnBucketCount;             // +0x08
+    __forceinline Node* DoFindNode(Node* pNode, const Key& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (key == pNode->mKey)
+                return pNode;
+        }
+        return 0;
+    }
+    Iterator find(const Key& key);
+};
+
+// @ 0x00b83af0
+Iterator HashTable::find(const Key& key)
+{
+    const unsigned c = Hash()(key);
+    const unsigned n = c % mnBucketCount;
+    Node* const pNode = DoFindNode(mpBucketArray[n], key);
+    return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray + mnBucketCount);
+}
+}  // namespace port_00b83af0

@@ -114,6 +114,160 @@ void __cdecl cDropShadowDescriptor_SetQuality(int quality, int index)
     g_sQuality[index] = quality;
 }
 
+// declarations the two GlyphVec methods below need (same as in _at_00960000.cpp)
+void operator delete[](void*);  // 0x00f47380
+void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+extern "C" void* FUN_00c033a0(void* a, void* b, void* c);        // 0xc033a0 uninitialized_copy-ish
+extern "C" char kEastlAllocFile[];   // 0x13ebb38 EASTL allocator
+extern "C" void  FUN_00898550(void* a, unsigned n, void* v);     // uninitialized_fill_n
+extern "C" void  FUN_00c04920(void* sret, void* a, void* b, void* c, void* d); // uninitialized_copy
+extern "C" void  FUN_00898520(void* a, void* b, void* v);        // fill
+extern "C" void  FUN_00898f90(void* a, void* b, void* c);        // copy_backward
+
+// Declarations the functions below use (from s0096e3a0.cpp).
+namespace port_0096e540 {
+// minimal EASTL
+template <class T>
+struct evec {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+
+
+    void push_back(const T& v) {
+        if (mpEnd < mpCapacity) {
+            T* p = mpEnd;
+            mpEnd = p + 1;
+            if (p)
+                ::new ((void*)p) T(v);
+        } else {
+            DoPushBack(mpEnd, &v);
+        }
+    }
+};
+}
+
+namespace port_0096e540 {
+struct Big  { uint32_t d[8]; };
+}
+
+namespace port_0096e540 {
+extern void* operator_new(uint32_t size, const char* name, int flags, int align,
+                          const char* file, int line);
+}
+
+namespace port_0096e540 {
+extern void  operator_delete(void* p);
+}
+
+namespace port_0096e540 {
+// 0x0096e540  vector<Big>::insert(position, count, value)
+struct BigVec : evec<Big> {
+    void Insert(Big* position, uint32_t count, const Big* value);  // 0x0096e540
+};
+}
+
+namespace port_0096e540 {
+struct BigIt { Big* mpCurrent; BigIt() : mpCurrent(0) {} };
+}
+
+namespace port_0096e540 {
+struct BigNotTrivial {};
+}
+
+namespace port_0096e540 {
+extern BigIt BigUninitCopyImpl(const Big* first, const Big* last, Big* dest, BigNotTrivial);
+}
+
+namespace port_0096e540 {
+extern Big*  BigUninitCopyPtrImpl(Big* first, Big* last, Big* dest);
+}
+
+namespace port_0096e540 {
+extern void  BigUninitFillN(Big* dest, uint32_t n, const Big* value);
+}
+
+namespace port_0096e540 {
+extern Big*  BigCopyBackward(Big* first, Big* last, Big* dest);
+}
+
+namespace port_0096e540 {
+extern void  BigFill(Big* first, Big* last, const Big* value);
+}
+
+namespace port_0096e540 {
+static __forceinline Big* BigUninitCopy(Big* first, Big* last, Big* dest)
+{
+    BigNotTrivial tag;
+    const BigIt i(BigUninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+}
+
+namespace port_0096e540 {
+static __forceinline Big* BigUninitCopyPtr(Big* first, Big* last, Big* dest) { return BigUninitCopyPtrImpl(first, last, dest); }
+}
+
+namespace port_0096e540 {
+template <class V, class T>
+static __forceinline void BigDoInsertValues(V* self, T* position, uint32_t n, const T* pvalue)
+{
+    if (n <= (uint32_t)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = *pvalue;
+            const uint32_t nExtra = (uint32_t)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                BigUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                BigCopyBackward(position, pEnd - n, pEnd);
+                BigFill(position, position + n, &temp);
+            } else {
+                BigUninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                BigUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                BigFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(self->mpEnd - self->mpBegin);
+        const uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)operator_new(nNewSize * sizeof(T), "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* pNewEnd = BigUninitCopyPtr(self->mpBegin, position, pNewData);
+        BigUninitFillN(pNewEnd, n, pvalue);
+        pNewEnd = BigUninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+            operator_delete(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}
+
+namespace port_0096e540 {
+// @ 0x0096e540
+void BigVec::Insert(Big* position, uint32_t count, const Big* value)
+{
+    BigDoInsertValues(this, position, count, value);
+}
+}
+
+// @ 0x0096e6d0
+void GlyphVec::resize(unsigned n)
+{
+    if (n > size()) {
+        GlyphLayoutInfo tmp;
+        for (int i = 0; i < 8; i++) ((unsigned*)&tmp)[i] = 0;
+        insert((GlyphLayoutInfo*)v[1], n - size(), &tmp);
+        return;
+    }
+    FUN_00899420((void*)((unsigned)v[0] + n * 0x20), (void*)v[1]);
+}
+
 // @ 0x0096e740
 void DropShadowText::draw(int* sink, void* a, void* glyphs, unsigned count, unsigned color, short flag, unsigned char mode)
 {

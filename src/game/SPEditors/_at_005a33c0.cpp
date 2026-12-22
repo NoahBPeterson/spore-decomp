@@ -47,19 +47,6 @@ struct Wrapper {
     void FUN_005a4200(bool flag); // 0x005a4200
 };
 
-// @ 0x005a4200
-void Wrapper::FUN_005a4200(bool flag)
-{
-    if (mpObject) {
-        mpObject->SetFlag(1, flag);
-        if (flag) {
-            if (mpObject->GetObj())
-                mpObject->GetObj()->DoE8(mpObject);
-        }
-    }
-}
-
-
 struct GameInput {
     uint32_t keys[8];                    // +0x00 bitset<8*32>
     uint8_t  pad_020[0x48 - 0x20];

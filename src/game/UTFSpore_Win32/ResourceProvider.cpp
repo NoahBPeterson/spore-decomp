@@ -1729,6 +1729,27 @@ void ResourceProvider::SetFactory(RCObjN* f, bool add)
     }
 }
 
+// @ 0x008ffdf0
+ResourceRequest** UMap::GetOrInsert(unsigned* key)
+{
+    UPair* b = mpBegin;
+    UPair* e = mpEnd;
+    UPair* it = (UPair*)LowerBoundId(b, e, key, *(uint8_t*)&mCompare);
+    if (it == e || *key < it->first) {
+        unsigned k = *key;
+        UPair val;
+        val.first = k;
+        val.second = 0;
+        if (it == e || k >= it->first)
+            it = (UPair*)LowerBoundId(it, e, &val.first, *(uint8_t*)&mCompare);
+        else
+            it = (UPair*)LowerBoundId(b, it, &val.first, *(uint8_t*)&mCompare);
+        if (it == e || k < it->first)
+            it = insert(it, &val);
+    }
+    return &it->second;
+}
+
 // @ 0x008ffe80
 ResourceProvider::ResourceProvider(EA::Allocator::ICoreAllocator* a)
     : mpAllocator(a ? a : GetDefaultAllocatorX()),

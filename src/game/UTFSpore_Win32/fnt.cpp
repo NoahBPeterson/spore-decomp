@@ -194,6 +194,20 @@ void* fnt_SuperRound_Err(TTExecCtx* ctx)
   longjmp(ctx->mJmpBuf, 0x1101);
 }
 
+// @ 0x008abfb0
+extern "C" unsigned int fnt_RoundToDoubleGrid(int unused, int d, int a)
+{
+  (void)unused;
+  unsigned int r;
+  if (d >= 0)
+    r = static_cast<unsigned int>(d + a + 0x10) & 0xffffffe0u;
+  else
+    r = 0u - (static_cast<unsigned int>(0x10 + (a - d)) & 0xffffffe0u);
+  if (static_cast<int>(r ^ static_cast<unsigned int>(d)) < 0 && d != 0)
+    r = 0;
+  return r;
+}
+
 // @ 0x008abfe0
 unsigned int fnt_RoundDownToGrid(int unused, int d, int a)
 {

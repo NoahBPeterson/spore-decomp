@@ -873,6 +873,130 @@ void __stdcall FUN_0105e6d0(cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* 
     }
 }
 
+// Declarations 0x0105eb90 used in its former object file.
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> RwQuaternion;
+namespace SP { extern const float kHalf; }               // 0x01471064
+extern float __cdecl GetVelocityLimit();
+extern const float kVectorEpsilon;         // 0x013ec4b8: 1e-8f
+extern const float kDefaultFeedbackTimerLimit;            // 0x013ebc5c: 25.0f
+extern "C" const float DAT_01485720;                   // 0x01485720: 1.0f
+extern const float kNormalSpeed;           // 0x015b8d8c
+extern const float kBoostSpeed;            // 0x015b8d90
+extern RwVector3* __cdecl TransformVector(RwVector3* out, const RwVector3* v, const RwQuaternion* q);
+extern RwVector3* __cdecl OrthogonalVector(RwVector3* out, const RwVector3* v);
+extern RwVector3* __cdecl RotateTowards(RwVector3* out, const RwVector3* from, const RwVector3* to,
+                                       float maxAngle);
+extern RwQuaternion* __cdecl QuaternionFromFacingAndUp(RwQuaternion* out, const RwVector3* facing,
+                                                     const RwVector3* up);
+struct cStarManager_s0105_e6d0 {
+    void* GetCurrentPlanet();
+};
+extern cStarManager_s0105_e6d0* __cdecl GetStarManager();
+
+// This function's former object used a 4-byte-aligned quaternion in UFOState; the
+// UFOState above carries a 16-byte-aligned __m128 quaternion and so has different
+// member offsets. Keep the original layout here so the function builds the same.
+struct UFOState_0105eb90 {
+    virtual void vf00();
+    virtual void vf01();
+    virtual void vf02();
+    virtual void vf03();
+    virtual void vf04();
+    virtual void vf05();
+    virtual void vf06();
+    virtual void vf07();
+    virtual void vf08();
+    virtual void vf09();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void* GetPlanet();                      // +0x4c
+
+    char mPad04[0x10];
+    SpatialObject* mpSpatialObject;                 // +0x14: points at mSpatial
+    char mPad18[0x1c];
+    SpatialObject mSpatial;                         // +0x34
+    char mPad38[0x718 - 0x38];
+    RwVector3 mDesiredVelocity;                       // +0x718
+    char mPad724[0x730 - 0x724];
+    RwQuaternion mOrientation;                        // +0x730
+    char mPad740[0x74c - 0x740];
+    uchar mIgnoreAvoidance;                         // +0x74c
+    char mPad74d[0x13];
+};
+
+// @ 0x0105eb90
+void __thiscall SP::cUFOLocomotion::FUN_0105eb90(MotionOutput* out)
+{
+    UFOState_0105eb90* ufo = 0;
+    if (out->mpSpatial)
+        ufo = (UFOState_0105eb90*)((char*)out->mpSpatial - offsetof(UFOState_0105eb90, mSpatial));
+
+    RwVector3 local;
+    TransformVector(&local, (const RwVector3*)&kLocalForward, &ufo->mOrientation);
+
+    RwVector3 desired = ufo->mDesiredVelocity;
+    float desiredInv = 1.0f / sqrtf(desired.x * desired.x +
+                                    (desired.y * desired.y + desired.z * desired.z) +
+                                    kVectorEpsilon);
+    desired.x *= desiredInv;
+    desired.y *= desiredInv;
+    desired.z *= desiredInv;
+
+    if (mFacing.x == kOrigin.x && mFacing.y == kOrigin.y && mFacing.z == kOrigin.z) {
+        mFacing = local;
+        float dot = desired.x * local.x + (desired.y * local.y + desired.z * local.z);
+        if (dot < 0.0f) {
+            RwVector3 orthogonal;
+            OrthogonalVector(&orthogonal, &desired);
+            float orthoInv = 1.0f / sqrtf(orthogonal.x * orthogonal.x +
+                                          (orthogonal.y * orthogonal.y +
+                                           orthogonal.z * orthogonal.z) +
+                                          kVectorEpsilon);
+            mFacing.x = orthogonal.x * orthoInv;
+            mFacing.y = orthogonal.y * orthoInv;
+            mFacing.z = orthogonal.z * orthoInv;
+        }
+    }
+
+    float turnAmount = out->mTurnAmount * kHalf;
+    if (turnAmount > DAT_01485720)
+        turnAmount = DAT_01485720;
+
+    RwVector3 rotated;
+    RotateTowards(&rotated, &local, &mFacing, turnAmount);
+    local = rotated;
+
+    RwQuaternion orientation;
+    ::QuaternionFromFacingAndUp(&orientation, &local, &desired);
+    ufo->mSpatial.SetOrientation((const Quaternion*)&orientation);
+
+    float speed = kNormalSpeed;
+    cStarManager_s0105_e6d0* starManager = GetStarManager();
+    void* currentPlanet = starManager->GetCurrentPlanet();
+    if (ufo->GetPlanet() == currentPlanet)
+        speed = kBoostSpeed;
+    speed *= kDefaultFeedbackTimerLimit;
+
+    out->mVelocity.x = local.x * speed;
+    out->mVelocity.y = local.y * speed;
+    out->mVelocity.z = local.z * speed;
+
+    RwVector3* ufoPosition = ufo->mSpatial.GetPosition();
+    float distance = sqrtf(ufoPosition->x * ufoPosition->x +
+                           (ufoPosition->y * ufoPosition->y +
+                            ufoPosition->z * ufoPosition->z));
+    if (GetVelocityLimit() < distance)
+        out->mVelocity = kOrigin;
+}
+
 // @ 0x0105eeb0
 void __thiscall SP::cUFOLocomotion::AvoidSolarObstacles(::cSPSimulatorSpaceGame* sim, UFOState* ufo, Vector3* position)
 {

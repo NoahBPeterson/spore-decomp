@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?SetNoteSounds@cCityMusicViewer@Audio@SP@@QAEX_N@Z  00ea4330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?Update@cCityMusicViewer@Audio@SP@@QAEXXZ  00ea4520  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?UpdatePulseWindows@cCityMusicEditor@@QAEXXZ  00ea4610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ??0cCityMusicViewer@@QAE@XZ  00ea4a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicViewer.cpp  ?SetMusic@Viewer@@QAEXPAUIFace@@@Z  00ea4af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -19,6 +19,8 @@ extern "C" void FUN_00cd44e0();
 #include "SP/GameMode.h"
 #include "SP/SPUISpaceFuncs.h"
 #include "SP/LoadSaveHelp.h"
+#include "EA/UTFWin/Transform.h"
+#include "SP/cSPPieMenu.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "eastl/string.h"
@@ -3423,25 +3425,48 @@ int WeaponClassFromHash(uint32_t hash)
     return 0;
 }
 
+// Declarations the functions below use (from s00c9de50.cpp).
+namespace port_00c9ed80 {
+struct GameMode;
+}
+
+namespace port_00c9ed80 {
+extern GameMode gSpaceMode;
+}
+
+namespace port_00c9ed80 {
+GameMode* GetGameMode();
+}
+
+namespace port_00c9ed80 {
 // @ 0x00c9ed80
-extern "C" int WeaponSlotFromHash(uint32_t hash) throw(...)
+int __cdecl GetToolKind(int nId)
 {
-    switch (hash) {
-    case 0x8f963dcb: case 0x98e03c0d: case 0x441cd3e6: case 0x7d433fad:
-        return 0;
-    case 0xbc1041e6: case 0xc15695da: case 0x2090a11b:
-        // the retail code resolves the game mode here; both outcomes are 0
-        if (SP::GetCurrentGameMode() == 0x1654c10)
-            return 0;
-        return 0;
-    case 0x9ad7d4aa: case 0x1f2a25b6: case 0x449c040f:
+    switch (nId) {
+    case (int)0x9ad7d4aa:
+    case (int)0x1f2a25b6:
+    case (int)0x449c040f:
         return 1;
-    case 0x1a4e0708: case 0xf670aa43: case 0x2a5147a9:
+    case (int)0x1a4e0708:
+    case (int)0xf670aa43:
+    case (int)0x2a5147a9:
         return 2;
-    case 0xc0b74287:
+    case (int)0xc0b74287:
         return 3;
+    case (int)0xbc1041e6:
+    case (int)0xc15695da:
+    case (int)0x2090a11b:
+        if (GetGameMode() == &gSpaceMode)
+            return 0;
+        break;
+    case (int)0x8f963dcb:
+    case (int)0x98e03c0d:
+    case (int)0x441cd3e6:
+    case (int)0x7d433fad:
+        return 0;
     }
     return 0;
+}
 }
 
 // @ 0x00c9ee30
@@ -4213,6 +4238,128 @@ int __thiscall Obj::CreateInteract(int key)
         }
     }
     return result;
+}
+
+// declarations needed by FUN_00ca03a0 (moved from _at_00ca03a0.cpp)
+struct il2c_vc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual int s16(int);
+};
+struct il2c_vc1 {
+    virtual void s0();
+    virtual void s1();
+    virtual int s2(int, int);
+};
+struct il2c_vc2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3(int, int);
+};
+struct il2c_vc3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
+struct il2c_vc4 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16(int, int);
+};
+struct il2c_vc5 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15(int, int);
+};
+
+namespace SP { extern "C" void* ShadowWorld() throw(...); }
+
+// @ 0x00ca03a0
+extern "C" int __fastcall FUN_00ca03a0(char* self, int edx_unused, int a4)
+{
+    int t1004;
+    int t1005;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1019;
+    int t1023;
+    int t1025;
+    int t1031;
+    int t1037;
+    int t1043;
+    int t1049;
+    t1004 = (int)((int)(self));
+    t1005 = (int)((int)0);
+    if ((int)*(int*)((char*)(t1004) + 3328) != t1005) {
+        t1007 = (int)((void*)SP::ShadowWorld());
+        t1010 = (int)((int)(a4));
+        t1011 = (int)(t1007);
+        t1014 = (int)((il2c_vc0*)(t1011))->s16((int)(t1010));
+        if (t1014 == (int)0) {
+            return 0;
+        }
+        t1019 = (int)(*(int*)((char*)(t1004) + 3328));
+        t1023 = (int)((il2c_vc1*)(t1019))->s2((int)(t1010), (int)((int)0));
+        t1005 = (int)(t1023);
+        t1025 = (int)(*(int*)((char*)(t1004) + 3328));
+        ((il2c_vc2*)(t1025))->s3((int)(t1005), (int)((int)1));
+        t1031 = (int)(*(int*)((char*)(t1004) + 3328));
+        ((il2c_vc3*)(t1031))->s6((int)(t1005));
+        t1037 = (int)(*(int*)((char*)(t1004) + 3328));
+        ((il2c_vc4*)(t1037))->s16((int)(t1005), (int)(t1010));
+        t1043 = (int)(*(int*)((char*)(t1004) + 3328));
+        ((il2c_vc5*)(t1043))->s15((int)(t1005), (int)((int)0));
+    }
+    t1049 = (int)(t1005);
+    return (int)(t1049);
 }
 
 // @ 0x00ca0430
@@ -7540,6 +7687,72 @@ void __cdecl FUN_00cab0e0(ISerializer_s00cab0e0* pSerializer, cSlotVector24_s00c
 }
 // ---- items of slice s00caa610 end
 
+// ---- items moved from _at_00ca0000.cpp (slice s00cab210) ----
+namespace EA { namespace IO { struct IStream; } }
+extern "C" bool __cdecl FUN_0093a780(EA::IO::IStream* stream, void* value, int count, int endian);   // 0x0093a780
+
+namespace Simulator {
+
+struct IRecord_s00cab210 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+                           virtual EA::IO::IStream* GetStream(); };   // +0x18
+struct ISerializerReadStream_s00cab210 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool Close();            // +0x1c
+    virtual IRecord_s00cab210* GetRecord();    // +0x20
+};
+
+struct cRefObj16_s00cab210 { virtual void v0(); virtual void AddRef(); virtual void Release(); };   // +4, +8
+
+struct tSlot16_s00cab210 {
+    cRefObj16_s00cab210* mpObj;
+    uint32_t   m4;
+    uint32_t   m8;
+    uint8_t    mc;
+    tSlot16_s00cab210() : mpObj(0) {}
+    tSlot16_s00cab210(const tSlot16_s00cab210& o) : mpObj(o.mpObj) { if (mpObj) mpObj->AddRef(); m4 = o.m4; m8 = o.m8; mc = o.mc; }
+    ~tSlot16_s00cab210() { if (mpObj) mpObj->Release(); }
+};
+
+struct cSlotVector16_s00cab210 {
+    tSlot16_s00cab210* mpBegin;
+    tSlot16_s00cab210* mpEnd;
+    tSlot16_s00cab210* mpCapacity;
+    tSlot16_s00cab210* Erase(tSlot16_s00cab210* pFirst, tSlot16_s00cab210* pLast);    // 0x00ca9cc0
+    void     reserve(unsigned n);                       // 0x00ca7710
+    void     InsertRealloc(tSlot16_s00cab210* pos, const tSlot16_s00cab210* v);   // 0x00ca9d20
+};
+
+struct cVarListSerializer_s00cab210 {
+    char data[0xa14];
+    cVarListSerializer_s00cab210(const void* pObject, const void* pList, unsigned signature);   // 0x00692f90
+    bool Serialize(ISerializerReadStream_s00cab210* s);                                         // 0x00693e10
+};
+
+// @ 0x00cab210
+bool Read_00cab210(ISerializerReadStream_s00cab210* pStream, void* pData)
+{
+    cSlotVector16_s00cab210* v = (cSlotVector16_s00cab210*)pData;
+    v->Erase(v->mpBegin, v->mpEnd);
+    unsigned count = 0;
+    EA::IO::IStream* stream = pStream->GetRecord()->GetStream();
+    FUN_0093a780(stream, &count, 1, 0);
+    v->reserve(count);
+    for (unsigned i = 0; i < count; ++i) {
+        tSlot16_s00cab210 slot;
+        cVarListSerializer_s00cab210 ser(&slot, &g_157ca50, 0x1a80d26);
+        ser.Serialize(pStream);
+        if (v->mpEnd < v->mpCapacity) {
+            tSlot16_s00cab210* p = v->mpEnd++;
+            if (p) new (p) tSlot16_s00cab210(slot);
+        } else {
+            v->InsertRealloc(v->mpEnd, &slot);
+        }
+    }
+    return pStream->Close();
+}
+
+}  // namespace Simulator
+
 // ---- items of slice s00cab550 begin
 struct Vec3_s00cab550 { float x, y, z; };
 struct Vec4_s00cab550 { float x, y, z, w; };
@@ -8869,6 +9082,30 @@ Simulator::cFlyingLocomotion_s00ca_ded0::cFlyingLocomotion_s00ca_ded0()
 {
 }
 
+// ---- items moved from _at_00ca0000.cpp (slice s00caded0) ----
+float SignedAngleTurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, const Vector3_s00cb_02f0& axis);   // 0x006994A0
+extern "C" Vector3_s00cb_02f0 RotateTowards_00b0fd00(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float t) throw(...);   // 0x00B0FD00
+
+// @ 0x00cadf50
+extern "C" Vector3_s00cb_02f0 TurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float turnRate, float dt) throw(...)
+{
+    Vector3_s00cb_02f0 result = to;
+    Vector3_s00cb_02f0 axis = from.Cross(to);
+    axis = axis.Normalized();
+    float angle = fmodf(SignedAngleTurnTowards(from, to, axis), kTwoPI);
+    if (angle > kPI)
+        angle -= kTwoPI;
+    else if (angle < -kPI)
+        angle += kTwoPI;
+    float mag = fabsf(angle);
+    float limit = turnRate * dt;
+    if (limit < mag) {
+        axis = RotateTowards_00b0fd00(from, to, limit / mag);
+        result = axis;
+    }
+    return result;
+}
+
 // ---- items of slice s00cae280 begin
 struct Vector3_s00cae280 {
     float x, y, z;
@@ -9268,6 +9505,144 @@ void cFlyingLocomotion_s00cafe90::UpdateSteering(cCreatureFlyer_s00cafe90* flyer
 }
 // ---- items of slice s00caf650 end
 
+// ---- items of slice s00caf650 begin (bone-state copy helpers)
+// RefCounted (EA/RefCounted.h) and Vector3 (rw/math/fpu/VectorTemplates.h) are header
+// classes: the ref-counted base here is only a vptr and the axis a plain xyz, so both
+// get stand-in names.  The layouts below are the slice's exact byte layouts.
+struct RefCounted_s00cb01e0 {
+    virtual void AddRef();    // vtable +0x00
+    virtual void Release();   // vtable +0x04
+};
+struct SmartPtr_s00cb01e0 {
+    RefCounted_s00cb01e0* mPtr;   // +0x00 (4 bytes)
+};
+struct Vec3_s00cb01e0 { float x, y, z; };
+struct cOrientation {
+    unsigned int mFlags;                    // +0x000
+    char pad04[0x1c];
+    RefCounted_s00cb01e0* mTarget;          // +0x020 (raw pointer, refcounted separately)
+    char pad24[0xcc];
+    float mAngle;                           // +0x0f0
+    Vec3_s00cb01e0 mAxis;                   // +0x0f4
+    cOrientation& operator=(const cOrientation& o);   // 0x00af1910
+};
+struct BoneSet {
+    cOrientation mOrients[8];               // +0x000 (0x100 bytes each)
+    SmartPtr_s00cb01e0 mPtrs[8];            // +0x800
+};
+struct NodeCore {
+    unsigned int mField0;                   // +0x000
+    cOrientation mOrients[8];               // +0x004
+    SmartPtr_s00cb01e0 mPtrs[8];            // +0x804
+    NodeCore* CopyConstruct(const NodeCore& src);   // 0x00cb02a0
+};
+extern "C" void __stdcall CopyCtorIterator(void* dst, const void* src, unsigned int size, int count, void* ctor);
+extern "C" void OrientationCopyCtor();   // 0x00c29ab0
+extern "C" void SmartPtrCopyCtor();      // 0x00ac8980
+static __forceinline void AssignSmartPtr_cb01e0(SmartPtr_s00cb01e0& sp, RefCounted_s00cb01e0* p)
+{
+    if (p != sp.mPtr) {
+        RefCounted_s00cb01e0* old = sp.mPtr;
+        if (p) p->AddRef();
+        sp.mPtr = p;
+        if (old) old->Release();
+    }
+}
+// ---- items of slice s00caf650 end
+
+// ---- items of slice s00caf650 begin (bucket release, port_00cb0130)
+// Object / Model / the hashtable node are header classes; only their vptr / xyz-like byte layouts are used here, so
+// they keep the slice's exact layouts under stand-in names in their own namespace (they must not collide with the
+// global Node / Value above).  The layouts below are the slice's exact byte layouts.
+namespace port_00cb0130 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+void __cdecl operator delete(void* p);                              // 0x00f47380
+struct ObjectRef {
+    Object* mpObject;
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct Model {
+    int mnData[64];
+    ~Model();                                                       // 0x00c2e4e0
+};
+struct Entry {
+    Model     mModels[8];
+    ObjectRef mObjects[8];          // +0x800
+};
+struct Value {
+    int   first;
+    Entry second;                   // +0x04
+};
+struct Node {
+    Value mValue;
+    Node* mpNext;                   // +0x824
+};
+// eastl::hashtable
+struct EntryTable {
+    int      mnHash;
+    Node**   mpBucketArray;         // +0x04
+    unsigned mnBucketCount;         // +0x08
+    int      mnElementCount;        // +0x0c
+    void DoFreeNode(Node* pNode)
+    {
+        pNode->~Node();
+        operator delete(pNode);
+    }
+    void DoFreeNodes(Node** pNodeArray, unsigned n);
+};
+
+}  // namespace port_00cb0130
+
+namespace port_00cb0130 {
+// @ 0x00cb0130
+void EntryTable::DoFreeNodes(Node** pNodeArray, unsigned n)
+{
+    for (unsigned i = 0; i < n; ++i) {
+        Node* pNode = pNodeArray[i];
+        while (pNode) {
+            Node* const pTemp = pNode;
+            pNode = pNode->mpNext;
+            DoFreeNode(pTemp);
+        }
+        pNodeArray[i] = 0;
+    }
+}
+}
+
+// ---- items of slice s00caf650 end
+
+// @ 0x00cb01e0
+void CopyBoneSet(const cOrientation* src, BoneSet* dst)
+{
+    for (int i = 0; i < 8; ++i) {
+        const cOrientation& s = src[i];
+        cOrientation& d = dst->mOrients[i];
+        d = s;
+        d.mAngle = s.mAngle;
+        d.mAxis = s.mAxis;
+        if (s.mFlags)
+            AssignSmartPtr_cb01e0(dst->mPtrs[i], s.mTarget);
+        else
+            AssignSmartPtr_cb01e0(dst->mPtrs[i], 0);
+    }
+}
+
+// @ 0x00cb02a0
+NodeCore* NodeCore::CopyConstruct(const NodeCore& src)
+{
+    mField0 = src.mField0;
+    const cOrientation* s = src.mOrients;
+    cOrientation* d = mOrients;
+    CopyCtorIterator(d, s, 0x100, 8, (void*)&OrientationCopyCtor);
+    CopyCtorIterator(d + 8, s + 8, 4, 8, (void*)&SmartPtrCopyCtor);
+    return this;
+}
+
+// ---- items of slice s00caf650 end
+
 // @ 0x00cb02f0
 void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
 {
@@ -9412,6 +9787,34 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
 }
 #pragma pack(pop)
 
+// @ 0x00cb1110
+InsertResult Ht::DoInsertValue(const Value& value, bool trueType)
+{
+    const unsigned c = value.mKey;
+    unsigned n = c % mBucketCount;
+    Node* const pNode = DoFindNode(mpBuckets[n], value.mKey);
+    InsertResult result;
+    if (pNode == 0) {
+        const RehashResult bRehash = mRehashPolicy.GetRehashRequired(mBucketCount, mSize, 1);
+        Node* const pNodeNew = DoAllocateNode(value);
+        if (bRehash.first) {
+            n = c % bRehash.second;
+            DoRehash(bRehash.second);
+        }
+        pNodeNew->mpNext = mpBuckets[n];
+        mpBuckets[n] = pNodeNew;
+        ++mSize;
+        result.mpNode = pNodeNew;
+        result.mInserted = true;
+        result.mpBucket = mpBuckets + n;
+        return result;
+    }
+    result.mpNode = pNode;
+    result.mInserted = false;
+    result.mpBucket = mpBuckets + n;
+    return result;
+}
+
 // @ 0x00cb1210
 TraceCache* FUN_00cb1210(unsigned key)
 {
@@ -9531,6 +9934,229 @@ struct Creature_s00cb2770 {
     bool  IsOnSurface(const Vec3_s00cb2770* p);             // 0x00c9e940
     float SurfaceHeight(const Vec3_s00cb2770* p);           // 0x00c9ffd0
 };
+
+// moved from _at_00cb0000.cpp: the sweep/path declarations those two functions need.
+namespace rw { namespace math { namespace fpu {
+bool operator!=(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);  // 0x0041dd30
+} } }
+namespace SP { class cIModelWorld; }
+namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
+
+// ---- items of slice s00cb1270 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct cFoodMatState_s00c9_0460 {  // defined in SPGonzago/SmallFunctions.cpp
+    int IsEmpty();  // 0x00c90460
+};
+// Types owned by SweepQueries.cpp (opaque here; only used as pointer parameters).
+struct World;
+struct Block;
+struct cSweepResult_s00af_7c60;
+struct Vec3_s00c289b0;
+float f_00c297d0(Vec3_s00c289b0 const*, Vec3_s00c289b0 const*, Vec3_s00c289b0 const*, Vec3_s00c289b0 const*);  // 0x00c297d0
+using EA::UTFWin::Transform;
+#ifdef AT
+#undef AT
+#endif
+#ifdef VT
+#undef VT
+#endif
+#define AT(T, p, off) (*(T*)((char*)(p) + (off)))
+#define VT(p) (*(void***)(p))
+struct Goal {
+    float* mpPoints;          // +0x00: array of 0x3c-byte records, xyz first
+    char pad04[0x10];
+    Vec3 target;              // +0x14
+    char pad20[0x3c];
+    int mActive;              // +0x5c
+    unsigned Count();         // FUN_00ac15f0
+};
+struct Loco {                 // SP::cLocomotiveObject sub-object (at owner + 0x34)
+    bool IsNearGoal();        // 0xc42e20
+};
+struct Mesh {
+    char pad00[0x40];
+    char data40[0xc];
+    Vec3* mpBegin;            // +0x4c
+    Vec3* mpEnd;              // +0x50
+};
+struct MeshRef {
+};
+struct Obj_s00cb1270 {        // spatial object seen through the entity's component
+    void LocalToWorldTransform(Transform* xf);     // 0xc897e0
+};
+struct Creature {
+};
+struct Flag10c {
+};
+struct Hit { void* first; void* second; };
+struct HitVec {               // fixed-capacity vector of 16 hits
+    Hit* mpBegin;
+    Hit* mpEnd;
+    Hit* mpCapacity;
+    int pad0c;
+    Hit* mpFixed;
+    int pad14;
+    Hit buf[16];
+    HitVec() { mpBegin = buf; mpEnd = buf; mpCapacity = buf + 16; mpFixed = buf; }
+    void erase(Hit* first, Hit* last);             // 0xd018d0
+};
+struct Filter { int a, b, c, d, e; char f, g; };
+struct Ctx {
+    void* self;
+    char sub[0x18];
+    float radius;
+};
+struct SweepOut {
+    int type;
+    void* hitObj;
+    float hitFrac;
+    int hitFlag;
+    char pad10[0x10];
+    int count20;
+    char pad24[0x10];
+    Vec3 hitVec;
+};
+Vec3* __cdecl normalized_safe(Vec3* out, const Vec3* in);
+float __cdecl Dot3(const Vec3* a, const Vec3* b);
+extern "C" float __cdecl f_00c29880(const Vec3* origin, const Vec3* vel, const Vec3* pos, const Vec3* velV, float r) throw(...);
+extern "C" void* __cdecl FUN_00ae6760(void* o) throw(...);
+extern "C" void* __cdecl FUN_00ac80d0_00ac80d0(void* o, unsigned id) throw(...);
+extern "C" void* __cdecl FUN_00f19200(void* o) throw(...);
+extern "C" bool __cdecl FUN_00af5400(SweepOut* out, void* other, const Vec3* origin, const Vec3* pos, const Vec3* seg,
+                          const Vec3* dir, float* t, float one, Transform* xf, void* meshData, float rad,
+                          Vec3* tris, unsigned nTris, float radius, int zero, SweepOut* out2) throw(...);
+// Defined in SweepQueries.cpp with RenderWare vector types and real names.
+bool __cdecl SweepWorld(World* dst, unsigned id, const RwVector3* origin, const RwVector3* center,
+                        const RwVector3* dir, RwVector3* tvec, float scale, float radius, unsigned char flag,
+                        const Block* blk);  // 0x00af17f0
+bool __cdecl SweepSphereVsTerrain(const RwVector3* pos, const RwVector3* dir, float radius, float scale,
+                                  unsigned mask, bool refine, cSweepResult_s00af_7c60* result,
+                                  float* dist);  // 0x00af7c60
+bool __cdecl FUN_00af3e50(const RwVector3* origin, const RwVector3* dir, float t0, float unused,
+                          float minHeight, float waterBias, void* ctx, float* tMax, bool noWaterHit);  // 0x00af3e50
+bool __cdecl FUN_00af4870(const RwVector3* origin, const RwVector3* dir, float t0, float step,
+                          void* ctx, float* tMax);  // 0x00af4870
+bool FUN_00af4870(Vec3 const*, Vec3 const*, float, float, void*, float*);  // 0x00af4870
+typedef void* (__thiscall* FnPtr1)(void*, unsigned);
+typedef Vec3* (__thiscall* FnVec0)(void*);
+typedef float (__thiscall* FnF0)(void*);
+typedef void* (__thiscall* FnP1)(void*, void*);
+typedef void* (__thiscall* FnP0)(void*);
+typedef unsigned (__thiscall* FnU0)(void*);
+typedef int (__thiscall* FnI0)(void*);
+typedef void (__thiscall* FnWorld)(void*, const Vec3*, Vec3*, HitVec*, Filter*, float);
+// ---- items of slice s00cb1270 end
+
+// ---- items of slice s00cb2480 begin (TODO(rewrite): local stubs, replace by canonical classes)
+inline float sqrtf_cb2480(float x) { return (float)sqrt((double)x); }
+struct Waypoint_s00cb2480 {
+    Vec3  pos;        // 0x00
+    float weight;     // 0x0c
+    int   kind;       // 0x10
+    Vec3  v14, v20, v2c;
+    unsigned char flags;   // 0x38 (bit 0 = "tracked" waypoint)
+    char  pad39[3];
+    Waypoint_s00cb2480(const Vec3& p) : pos(p), weight(1.0f), kind(0) { flags = 0; }
+    Waypoint_s00cb2480(const Waypoint_s00cb2480& o);                        // 0x00ac1ff0
+};
+struct WaypointPath {                // creature path (eastl::vector<Waypoint> + extras)
+    Waypoint_s00cb2480* mpBegin;               // +0x00
+    Waypoint_s00cb2480* mpEnd;                 // +0x04
+    Waypoint_s00cb2480* mpCapacity;            // +0x08
+    int       mAlloc;                // +0x0c
+    int       pad10;
+    Waypoint_s00cb2480  cur;                   // +0x14 current waypoint
+    char      pad50[0x20];
+    unsigned  mode;                  // +0x70 (bit 1 = hold)
+    Waypoint_s00cb2480* erase(Waypoint_s00cb2480* first, Waypoint_s00cb2480* last);                    // 0x00ac4570
+    void      InsertRange(Waypoint_s00cb2480* where, Waypoint_s00cb2480* first, Waypoint_s00cb2480* last, float f);   // 0x00b96360
+    void      EraseOne(Waypoint_s00cb2480* where);                                  // 0x00b47520
+};
+struct Hit_s00cb_2480 {
+    char  p00[4];
+    int   f04;                       // +0x04 (cache entry: "has limit")
+    float f08;                       // +0x08 (cache entry: limit)
+    int   f0c;                       // +0x0c (cache entry: kind)
+    char  p10[0x20 - 0x10];
+    unsigned id;                     // +0x20
+    char  p24[0x34 - 0x24];
+    Vec3  normal;                    // +0x34
+    bool  flag;                      // +0x40
+    char  p41[3];
+    float dist;                      // +0x44
+    char  p48[0xf0 - 0x48];
+    float w;                         // +0xf0
+    Vec3  pos;                       // +0xf4
+
+    Hit_s00cb_2480();                           // 0x00af4da0
+    ~Hit_s00cb_2480();                          // 0x00c2e4e0 (just `ret`)
+};
+struct TraceCtx {                    // context handed to SweepTick
+    void* self;
+    Vec3  pos;
+    Vec3  goal;
+    float radius;
+};
+float __cdecl SweepTick(TraceCtx* ctx, const Vec3* origin, const Vec3* dir, float t, Hit_s00cb_2480* out);   // 0x00cb1270
+typedef float (__cdecl* CastFn)(TraceCtx*, const Vec3*, const Vec3*, float, Hit_s00cb_2480*);
+int __cdecl TracePlanetPath(TraceCtx* ctx, const Vec3* initDir, float p3, CastFn cast, const Vec3* start,
+                            const Vec3* end, Hit_s00cb_2480* out, int maxHits, unsigned* state, float* outLen,
+                            const Hit_s00cb_2480* prev, int extra);                 // 0x00af6bf0
+#define PAD(n) virtual void pad##n();
+struct SpatialPart {                 // sub-object at creature + 0x34
+    PAD(0) PAD(1) PAD(2) PAD(3) PAD(4) PAD(5) PAD(6) PAD(7) PAD(8) PAD(9) PAD(10)
+    virtual const Vec3* GetPosition();            // +0x2c
+    PAD(12) PAD(13) PAD(14) PAD(15) PAD(16) PAD(17) PAD(18) PAD(19) PAD(20) PAD(21) PAD(22) PAD(23)
+    PAD(24) PAD(25) PAD(26) PAD(27) PAD(28)
+    virtual float GetRadius();                    // +0x74
+};
+struct Creature_s00cb_2480 {
+    char pad0[0x34];
+    // SpatialPart lives at +0x34 (accessed through a cast below)
+    char pad34[0x2a4 - 0x34];
+    unsigned flags;                               // +0x2a4
+    bool  IsOnSurface(const Vec3* p);             // 0x00c9e940
+    float SurfaceHeight(const Vec3* p);           // 0x00c9ffd0
+};
+class cCacheObjectResult {
+public:
+virtual void p00();
+virtual void p04();
+virtual void p08();
+virtual void p0c();
+virtual void p10();
+virtual void p14();
+virtual void p18();
+virtual void p1c();
+virtual void p20();
+virtual void p24();
+virtual void p28();
+    virtual const Vec3* GetPosition();                 // +0x2c
+};
+class cCacheObject {
+public:
+virtual void p00();
+virtual void p04();
+virtual void p08();
+    virtual cCacheObjectResult* Resolve(unsigned int type);   // +0x0c
+};
+struct CacheHit {                      // 0x100-byte cached trace hit
+    char     pad00[4];
+    int      f04;                      // +0x04
+    float    f08;                      // +0x08
+    int      f0c;                      // +0x0c
+    char     pad10[0x20 - 0x10];
+    unsigned id;                       // +0x20
+    char     pad24[4];
+    Vec3     pos28;                    // +0x28
+    char     pad34[0x40 - 0x34];
+    bool     flag;                     // +0x40
+    char     pad41[0x100 - 0x41];
+};
+struct TraceCache_s00cb_2480 {
+    CacheHit      hits[8];             // +0x000
+    cCacheObject* objects[8];          // +0x800
+};
+// ---- items of slice s00cb2480 end
 
 // @ 0x00cb2770
 unsigned __cdecl UpdatePathAhead_s00cb2770(Creature_s00cb2770* self, const Vec3_s00cb2770* fallbackDir, WaypointPath_s00cb2770* path, char* pBlocked,

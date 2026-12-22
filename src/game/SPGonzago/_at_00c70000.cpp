@@ -7,6 +7,7 @@ extern "C" char g_1473324[];
 extern "C" char g_1473354[];
 
 #include "EA/Allocator/GlobalOperators.h"
+#include "write_container.h"
 #include "game/types.h"
 #include "SP/cCivData.h"
 #include "SP/cCombatant.h"
@@ -539,93 +540,7 @@ void PlanetCls::FUN_00c73ff0()
     }
 }
 
-// @ 0x00c74210
-void PlanetCls::FUN_00c74210(void* key)
-{
-    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    EaMap* m = &node->mMaps[2];
-    if (!FUN_00c741a0(key))
-        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
-    *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
-}
-
-// @ 0x00c74280
-void PlanetCls::FUN_00c74280()
-{
-    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    EaMap* m = &node->mMaps[2];
-
-    void* vec = FUN_00b21340(SP::NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
-                             (void*)0x00ae72d0, (void*)0x00b1e500, (void*)0x018c6de8);
-    int n = (*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) / 4;
-    for (int i = 0; i < n; ++i) {
-        unsigned char* d = (unsigned char*)(*(int*)((char*)vec + 4) + i * 4);
-        ArtifactResObj* obj = (ArtifactResObj*)(d + 0x34);
-        void* key = obj->GetKey(0);
-        void* r = eastl_lower_bound_00ba2e50(m->begin, m->end, key, m->mCmp14);
-        if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
-            r = m->end;
-        if (r == m->end)
-            ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(obj->GetKey(2), 2)))->Notify();
-        *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)(obj->GetKey(0))) = 1;
-    }
-}
-
-// @ 0x00c74470
-void PlanetCls::FUN_00c74470(void* key)
-{
-    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    EaMap* m = &node->mMaps[3];
-    if (!FUN_00c74400(key))
-        ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(key, 2)))->Notify();
-    *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
-}
-
 struct Planet_s00cf_4660 : PlanetCls { bool Known(unsigned* key); };
-// @ 0x00c744e0
-bool Planet_s00cf_4660::Known(unsigned* key)
-{    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    EaMap* __restrict m = &node->mMaps[4];
-    struct Pair {
-        char* first;
-        char* second;
-        Pair(char* f, char* s_) : first(f), second(s_) {}
-    };
-    struct Helper {
-        static Pair equal_range(EaMap* __restrict map, unsigned* keyPtr) {
-            char* it = (char*)LowerBoundId(map->begin, map->end, keyPtr, map->mCmp14);
-            if (it == (char*)map->end || *keyPtr < *(unsigned*)it)
-                return Pair(it, it);
-            return Pair(it, it + 8);
-        }
-    };
-    Pair pairIts = Helper::equal_range(m, key);
-    char* cur = (pairIts.first != pairIts.second) ? pairIts.first : (char*)m->end;
-    if (cur != (char*)m->end)
-        return *(bool*)(cur + 4);
-    return 0;}
-
-// @ 0x00c74650
-void PlanetCls::FUN_00c74650()
-{
-    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    node->mFlagA2 = 1;
-}
 
 // @ 0x00c74880
 void SpatialDerived::FUN_00c74880(int a, float* b)
@@ -734,6 +649,15 @@ void cSpatialObject::SetLocalExtentsAndUpdateModel(int a, float b)
     ((cSO*)this)->SetLocalExtents((float*)a, b);
     ((cRock*)((char*)this - 0x34))->UpdateModel();
 }
+
+// @ 0x00c7d070
+struct H_00c7d070 {
+    void* __thiscall Beg();
+};
+// @ 0x00c7d080
+struct H_00c7d080 {
+    void* __thiscall Beg();
+};
 
 // @ 0x00c7d090
 bool __cdecl FUN_00c7d090(void* p1, int32_t* p2)
@@ -1050,7 +974,6 @@ void QuickSortImpl_c7d940(Ref_c7d940* first, Ref_c7d940* last, int kRecursionCou
         PartialSort_c7d940(first, last, last, compare);
 }
 
-
 // @ 0x00c7da70
 bool cTargetList::HasKey(void* obj)
 {
@@ -1176,88 +1099,4 @@ void cTargetList::Update()
     Vec3_s00c7_d120 pos = ((Vec3_s00c7_d120* (__thiscall*)(void*))((*(void***)sel)[0x2c / 4]))(sel)[0];
     SortVecImpl((void**)m68, (void**)m6c, pos);
     SortVecImpl((void**)m280, (void**)m284, pos);
-}
-
-// @ 0x00c7e160
-bool __stdcall AdvanceIndex(void* p)
-{    int* v = (int*)p;
-    v[3] += 0x54;
-    if (++v[0] >= 4) {
-        v[0] = 0;
-        if (++v[1] >= 4) {
-            v[1] = 0;
-            if (++v[2] >= 6) {
-                v[3] = 0;
-                return false;
-            }
-        }
-    }
-    return true;}
-
-// @ 0x00c7e1a0
-void* cTargetList::Get(int* idx)
-{
-    int n = idx[0] + (idx[1] + idx[2] * 4) * 4;
-    return (char*)this + n * 0x54;
-}
-
-// @ 0x00c7e280
-void CS::FUN_00c7e280(void* a)
-{
-    h.mp4C = a;
-    ((SP::cSPTimer*)h.timer1FF0)->Reset();
-    ((SP::cSPTimer*)h.timer2010)->Reset();
-    cSPTimer_Start_00bc30f0(h.timer2010);
-    void* hTarget = (void*)&h.mp34;
-    void* ms = SP::MessageServer();
-    h.mp38 = ms;
-    h.mp3C = hTarget;
-    h.mp40 = (void*)g_1473354;
-    h.mp44 = (void*)1;
-    h.mp48 = 0;
-    if (ms != 0 && hTarget != 0) {
-        ((void(__thiscall*)(void*, void*, uint32_t))(*(void***)ms)[0x24 / 4])(ms, hTarget, 0x44448ed);
-    }
-}
-
-// @ 0x00c7e2f0
-void CS::FUN_00c7e2f0(char b)
-{
-    h.m2030 = (uint8_t)b;
-    h.m2031 = 0;
-    if (b != 0) cSPTimer_Restart_00bc3130(h.timer2038);
-    else { h.m1FD4 = 0.0f; h.m1FD8 = 0.0f; }
-    if (h.mp4C != 0) {
-        if (!FUN_00c70a70_00(h.mp4C))
-            ((::VPlanet*)h.mp4C)->FUN_00c70aa0(FUN_00c71d30_00(h.mp4C));
-    }
-    ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->f5180((int)(b == 0));
-}
-
-// @ 0x00c7e490
-void __stdcall FUN_00c7e490(int a1, int a2, int p, int a4, char* e)
-{
-    (void)a1; (void)a2; (void)a4;
-    int* pi = (int*)p;
-    int* ei = (int*)e;
-    if (*e != 0) {
-        if (pi[1] == ei[1] && pi[2] == ei[2] && pi[3] == ei[3]) pi[4] = 0;
-        if (pi[5] == ei[1] && pi[6] == ei[2] && pi[7] == ei[3]) pi[8] = 0;
-        if (pi[9] == ei[1] && pi[10] == ei[2] && pi[11] == ei[3]) pi[12] = 0;
-    } else {
-        if (pi[0xd] == ei[1] && pi[0xe] == ei[2] && pi[0xf] == ei[3]) pi[0x10] = 0;
-        if (pi[0x11] == ei[1] && pi[0x12] == ei[2] && pi[0x13] == ei[3]) pi[0x14] = 0;
-    }
-}
-
-// @ 0x00c7e530
-void __stdcall FUN_00c7e530(int a, int b, int p, int d, int* e)
-{
-    (void)a; (void)b; (void)d;
-    if (*(int*)(p + 0x34) == e[0] && *(int*)(p + 0x38) == e[1] && *(int*)(p + 0x3c) == e[2]) {
-        *(int*)(p + 0x34) = e[3]; *(int*)(p + 0x38) = e[4]; *(int*)(p + 0x3c) = e[5];
-    }
-    if (*(int*)(p + 0x44) == e[0] && *(int*)(p + 0x48) == e[1] && *(int*)(p + 0x4c) == e[2]) {
-        *(int*)(p + 0x44) = e[3]; *(int*)(p + 0x48) = e[4]; *(int*)(p + 0x4c) = e[5];
-    }
 }

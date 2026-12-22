@@ -164,15 +164,68 @@ public:
 };
 // ---- items of slice s0107b260 end
 
-// @ 0x01075490
-void cTrading::F1075490()
-{
-    mFlag11C = 0;
-    mStrB4.Load(0x2db6dad3, 0x679ed24, 0);
-    mStrC8.Load(0x2db6dad3, 0x679eac6, 0);
-    mStrDC.Load(0x2db6dad3, 0x679eac5, 0);
-    mStrF0.Load(0xba5c1bf, 0xa0bb7099, 0);
-}
+// ---- items of slice s01077360 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct MsgServer_s01077360 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void Send_18(unsigned int id, int a, int b, int c);
+};
+MsgServer_s01077360* MessageServer_s01077360();
+
+struct Event_s01077360 {
+    char mPad[0x18];
+    unsigned int mTarget;
+};
+
+extern unsigned int gTarget_s01077360;
+
+struct Trading_s01077360 {
+    void Deactivate();
+    void RemoveExistingItem();
+    void SetMidPanel();
+    void Fn1076b00();
+    bool Handle(unsigned int id, Event_s01077360* ev);
+    char mPad[0x111];
+    unsigned char m111;
+};
+
+struct GameTime_s01077360 {
+    void DecPauseGate(unsigned int tag);
+};
+GameTime_s01077360* GameTimeManager_s01077360();
+
+struct InputMgr_s01077360 {
+    char mPad[0x110];
+    int m110;
+};
+InputMgr_s01077360* GameInputManager_s01077360();
+
+struct Planet_s01077360 {
+    char mPad[0x13c];
+    void* m13c;
+};
+Planet_s01077360* GetActivePlanet_s01077360();
+
+struct MissionMgr_s01077360 {
+    void* CreateMissionFromID(unsigned int id, unsigned int a, unsigned int b, unsigned int c);
+};
+MissionMgr_s01077360* GetMissionManager_s01077360();
+
+void* GetPlayerEmpire_s01077360();
+
+struct Star_s01077360 {
+    void* GetCommContext();
+};
+
+struct CommMgr_s01077360 {
+    void OpenDialog(void* a, void* b, void* c, void* d, void* e, void* f);
+};
+CommMgr_s01077360* GetCommManager_s01077360();
+// ---- items of slice s01077360 end
 
 // @ 0x0107bcc0
 cUniverseSimulatorTuning::cUniverseSimulatorTuning()

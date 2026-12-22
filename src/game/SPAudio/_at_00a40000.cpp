@@ -1066,6 +1066,27 @@ extern "C" void pd_defaultlist(t_pd* x, t_symbol s, int argc, t_atom_s00a4_78b0*
 }
 }}}  // namespace EA::Audio::Eapd
 
+struct InstanceManager_s00a48050 {
+    int CreateCanvas_00a655f0(EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv);  // 0x00a655f0
+};
+extern "C" void* pd_newest_016753f4;                                                  // 0x016753f4
+extern "C" int FUN_00a49450(EA::Audio::Eapd::t_symbol s);                             // 0x00a49450 sys_register_loader
+extern "C" InstanceManager_s00a48050* FUN_00a67cd0();                                 // 0x00a67cd0 System::GetInstanceManager
+extern "C" void FUN_00a4a3f0(uint32_t hash, const char* name);                         // 0x00a4a3f0 canvas_setnewfile2
+
+// @ 0x00a48050
+extern "C" void __cdecl FUN_00a48050(void* dummy, EA::Audio::Eapd::t_symbol s, int argc, EA::Audio::Eapd::t_atom* argv)
+{
+    pd_newest_016753f4 = 0;
+    if (FUN_00a49450(s) == 0) {
+        InstanceManager_s00a48050* m = FUN_00a67cd0();
+        int canvas = m->CreateCanvas_00a655f0(s, argc, argv);
+        if (canvas != 0)
+            pd_newest_016753f4 = (void*)canvas;
+        FUN_00a4a3f0(0, 0);
+    }
+}
+
 // @ 0x00a492c0
 namespace EA { namespace Audio { namespace Eapd {
 void clock_setftime(double systime)
@@ -1179,3 +1200,33 @@ void glist_retext(t_glist* x, t_text* y)
     }
 }
 }}}  // namespace EA::Audio::Eapd
+
+struct t_outconnect_s00a4f620 {
+    t_outconnect_s00a4f620* oc_next;    // +0x00
+    void*                    oc_to;     // +0x04
+};
+struct t_outlet_s00a4f620 {
+    char pad[8];
+    t_outconnect_s00a4f620* o_connections;   // +0x08
+};
+struct t_object_s00a4f620 {
+    int pad;
+    t_outlet_s00a4f620* mpOutlet;       // +0x04
+};
+extern "C" int g_167545c;                                            // 0x0167545c gOutletCount
+extern "C" void __cdecl FUN_00a49570(void* to, float f);              // 0x00a49570 outlet_float
+
+// callees shared by 0x00a4f7e0 and 0x00a4f840
+extern "C" void FUN_00a471a0(void*, void*, void*);   // 0x00a471a0 binbuf_add
+extern "C" void FUN_00a4d3e0(void*, void*);          // 0x00a4d3e0 glist_retext
+
+struct t_atom_s00a4f840 { int a_type; int a_w; int a_pad; };
+struct t_binbuf_s00a4f840;
+struct t_glist_s00a4f840;
+struct t_text_s00a4f840 {
+    char pad[8];
+    t_binbuf_s00a4f840* te_binbuf;   // +0x08
+    char pad2[0x24];
+    t_glist_s00a4f840* te_glist;     // +0x30
+};
+

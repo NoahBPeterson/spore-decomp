@@ -1,2 +1,1 @@
 0061bbc0  84  regalloc: 2026-12-19: 22 differing lines left. Earlier: eastl::quick_sort_impl<unsigned*, TimeGreater>: complete; register allocation around median/get_partition (compare kept in esi vs ecx)
-0061c070  208  VectorAssign: complete/non-exact (192 vs 208); equiv UNSUPPORTED (custom register ABI); flags /O2 /MD /Gy /TP /arch:SSE

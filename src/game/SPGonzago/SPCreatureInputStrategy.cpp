@@ -2602,6 +2602,34 @@ void ToggleBuildMode()
     }
 }
 
+// ---- items of slice s00d2eda0 begin
+struct IRefCounted_s00d2eda0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+
+struct TargetHolder_s00d2eda0 {
+    int                     mUnused;   // +0x00
+    IRefCounted_s00d2eda0*  mpTarget;  // +0x04
+
+    void OnMessage(int, unsigned int messageId);
+};
+
+extern "C" void FUN_00d40cc0(IRefCounted_s00d2eda0* target);   // 0x00d40cc0
+
+// @ 0x00d2eda0
+void TargetHolder_s00d2eda0::OnMessage(int, unsigned int messageId)
+{
+    if (messageId == 0x5107b1a)
+        FUN_00d40cc0(mpTarget);
+    if (mpTarget) {
+        IRefCounted_s00d2eda0* target = mpTarget;
+        mpTarget = 0;
+        target->Release();
+    }
+}
+// ---- items of slice s00d2eda0 end
+
 // @ 0x00d2ede0
 u8 FUN_00d2ede0(void* p)
 {
@@ -2820,6 +2848,38 @@ void FUN_00d2f880(IObjRef** arr, int start, int pos, ObjPtr_d2f val, cCmp7 cmp)
     }
     first[pos] = val;
 }
+
+// ---- items of slice s00d2ffa0 begin
+struct IRefCounted_s00d2ffa0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+
+extern "C" void __cdecl operator_delete(void* p);   // 0x00f47380
+
+struct TargetOwner_s00d2ffa0 {
+    int                     mUnused;   // +0x00
+    IRefCounted_s00d2ffa0*  mpTarget;  // +0x04
+
+    ~TargetOwner_s00d2ffa0()
+    {
+        IRefCounted_s00d2ffa0* target = mpTarget;
+        if (target)
+            target->Release();
+    }
+
+    TargetOwner_s00d2ffa0* Destroy(unsigned int flags);
+};
+
+// @ 0x00d2ffa0
+TargetOwner_s00d2ffa0* TargetOwner_s00d2ffa0::Destroy(unsigned int flags)
+{
+    this->~TargetOwner_s00d2ffa0();
+    if (flags & 1)
+        operator_delete(this);
+    return this;
+}
+// ---- items of slice s00d2ffa0 end
 
 // @ 0x00d2ffd0
 int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
@@ -4578,6 +4638,288 @@ void cCreatureModeInputStrategy_s00d3_66c0::InitCursors()
     }
     mbUnk105 = false;
 }
+
+// ---- items of slice s00d36940 begin (SP::cCreatureModeInputStrategy::Init) ----
+extern char gEmptyString[];                           // 0x01667bac shared empty string
+
+// eastl::basic_string<char> stand-in with the exact inlining spellings retail used here.
+namespace eastl {
+inline size_t CharStrlen_s00d3_6940(const char* p) { return strlen(p); }
+
+template <typename T>
+__forceinline T* CharStringUninitializedCopy_s00d3_6940(const T* pSource, const T* pSourceEnd, T* pDestination) {
+  memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource) * sizeof(T));
+  return pDestination + (pSourceEnd - pSource);
+}
+
+class allocator_s00d3_6940 { public:
+  allocator_s00d3_6940() {}
+  void* allocate(size_t n, int flags = 0);            // EA operator new[]
+  void deallocate(void* p, size_t) { operator delete[](p); }
+};
+
+template <typename T, typename Allocator = allocator_s00d3_6940>
+class basic_string_s00d3_6940 {
+ public:
+  typedef T value_type;
+  typedef size_t size_type;
+
+  value_type* mpBegin;
+  value_type* mpEnd;
+  value_type* mpCapacity;
+  Allocator mAllocator;
+
+  // Retail stopped inlining RangeInitialize(const char*) for the last six of the
+  // 36 transition strings and called the out-of-line copy (0x0057cc10) instead.
+  // kDeferred selects that spelling; the ctor stays inlined, so the caller still
+  // zeroes the three pointers itself, exactly as the original does.
+  enum DeferredTag { kDeferred };
+
+  basic_string_s00d3_6940(const value_type* p, const Allocator& alloc = Allocator());
+  basic_string_s00d3_6940(const value_type* p, DeferredTag);
+  ~basic_string_s00d3_6940() { DeallocateSelf(); }
+
+  void RangeInitialize(const value_type* pBegin, const value_type* pEnd);
+  void RangeInitialize(const value_type* pBegin);
+  void RangeInitializeDeferred(const value_type* pBegin);
+  value_type* DoAllocate(size_type n);
+  void DoFree(value_type* p, size_type n);
+  void AllocateSelf();
+  void AllocateSelf(size_type n);
+  void DeallocateSelf();
+};
+
+template <typename T, typename Allocator>
+__forceinline basic_string_s00d3_6940<T, Allocator>::basic_string_s00d3_6940(const value_type* p, const Allocator& alloc)
+    : mpBegin(NULL), mpEnd(NULL), mpCapacity(NULL), mAllocator(alloc) {
+  RangeInitialize(p);
+}
+
+template <typename T, typename Allocator>
+__forceinline basic_string_s00d3_6940<T, Allocator>::basic_string_s00d3_6940(const value_type* p, DeferredTag)
+    : mpBegin(NULL), mpEnd(NULL), mpCapacity(NULL), mAllocator() {
+  RangeInitializeDeferred(p);
+}
+
+// Never inlined: the callers that use kDeferred must emit a real call to the
+// out-of-line RangeInitialize, as the original does.
+template <typename T, typename Allocator>
+__declspec(noinline) void basic_string_s00d3_6940<T, Allocator>::RangeInitializeDeferred(const value_type* pBegin) {
+  RangeInitialize(pBegin);
+}
+
+template <typename T, typename Allocator>
+__forceinline void basic_string_s00d3_6940<T, Allocator>::RangeInitialize(const value_type* pBegin, const value_type* pEnd) {
+  const size_type n = (size_type)(pEnd - pBegin);
+  AllocateSelf((size_type)(n + 1));
+  mpEnd = CharStringUninitializedCopy_s00d3_6940(pBegin, pEnd, mpBegin);
+  *mpEnd = 0;
+}
+
+template <typename T, typename Allocator>
+__forceinline void basic_string_s00d3_6940<T, Allocator>::RangeInitialize(const value_type* pBegin) {
+  RangeInitialize(pBegin, pBegin + CharStrlen_s00d3_6940(pBegin));
+}
+
+template <typename T, typename Allocator>
+inline T* basic_string_s00d3_6940<T, Allocator>::DoAllocate(size_type n) {
+  return (value_type*)mAllocator.allocate(n * sizeof(value_type));
+}
+
+template <typename T, typename Allocator>
+inline void basic_string_s00d3_6940<T, Allocator>::DoFree(value_type* p, size_type n) {
+  if (p)
+    mAllocator.deallocate(p, n * sizeof(value_type));
+}
+
+template <typename T, typename Allocator>
+inline void basic_string_s00d3_6940<T, Allocator>::AllocateSelf() {
+  mpBegin = gEmptyString;
+  mpEnd = mpBegin;
+  mpCapacity = mpBegin + 1;
+}
+
+template <typename T, typename Allocator>
+__forceinline void basic_string_s00d3_6940<T, Allocator>::AllocateSelf(size_type n) {
+  if (n > 1) {
+    mpBegin = DoAllocate(n);
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+  } else
+    AllocateSelf();
+}
+
+template <typename T, typename Allocator>
+inline void basic_string_s00d3_6940<T, Allocator>::DeallocateSelf() {
+  if ((mpCapacity - mpBegin) > 1)
+    DoFree(mpBegin, (size_type)(mpCapacity - mpBegin));
+}
+
+typedef basic_string_s00d3_6940<char> string_s00d3_6940;
+}  // namespace eastl
+typedef eastl::string_s00d3_6940 String_s00d3_6940;
+
+// eastl rbtree-based maps in tGonzagoInputControllerStateMachine (0x1c bytes each)
+struct rbtree_node_base_s00d3_6940 {
+  rbtree_node_base_s00d3_6940* mpNodeRight;
+  rbtree_node_base_s00d3_6940* mpNodeLeft;
+  rbtree_node_base_s00d3_6940* mpNodeParent;
+  char mColor;
+};
+
+struct TransitionMap_s00d3_6940 {
+  uint32_t mCompare;
+  rbtree_node_base_s00d3_6940 mAnchor;
+  uint32_t mnSize;
+  uint32_t mAllocator;
+  void DoNuke(rbtree_node_base_s00d3_6940* pNode);               // 0x00b1b830
+  void reset() {
+    mAnchor.mpNodeRight = &mAnchor;
+    mAnchor.mpNodeLeft = &mAnchor;
+    mAnchor.mpNodeParent = 0;
+    mAnchor.mColor = 0;
+    mnSize = 0;
+  }
+  void clear() {
+    DoNuke(mAnchor.mpNodeParent);
+    reset();
+  }
+};
+
+struct NameMap_s00d3_6940 {
+  uint32_t mCompare;
+  rbtree_node_base_s00d3_6940 mAnchor;
+  uint32_t mnSize;
+  uint32_t mAllocator;
+  void DoNuke(rbtree_node_base_s00d3_6940* pNode);               // 0x00e4b990
+  void reset() {
+    mAnchor.mpNodeRight = &mAnchor;
+    mAnchor.mpNodeLeft = &mAnchor;
+    mAnchor.mpNodeParent = 0;
+    mAnchor.mColor = 0;
+    mnSize = 0;
+  }
+  void clear() {
+    DoNuke(mAnchor.mpNodeParent);
+    reset();
+  }
+};
+
+struct tGonzagoInputControllerStateMachine_s00d3_6940 {
+  TransitionMap_s00d3_6940 stateTransitions;                     // +0x00
+  NameMap_s00d3_6940 names;                                      // +0x1c
+};
+
+namespace EA { namespace ArgScript {
+class cCommandBase_s00d3_6940 {
+ public:
+  cCommandBase_s00d3_6940();                                     // 0x0083c800
+  ~cCommandBase_s00d3_6940();                                    // 0x0083c750
+  virtual void ParseLine(void* line);
+  void* mParser;                                      // +0x04
+  int mRefCount;                                      // +0x08
+  int field_c;                                        // +0x0c
+};
+}}
+
+class cUIStateMachineParser_s00d3_6940 : public EA::ArgScript::cCommandBase_s00d3_6940 {
+ public:
+  cUIStateMachineParser_s00d3_6940(tGonzagoInputControllerStateMachine_s00d3_6940* pMachine);  // 0x00b198d0
+  void SetStateName(int state, const char* name);     // 0x00b1c080
+  void ParseFile(const char* name);                   // 0x00b1b410
+  void AddTransition(int srcState, int eventType, int keyModFlags, int eventParam,
+                     int objectTypeId, int objectFlags, uint32_t messageId, int messageParam,
+                     int dstState, bool isPush, const String_s00d3_6940& comment,
+                     int longMouseMove);              // 0x00b1c8d0
+  tGonzagoInputControllerStateMachine_s00d3_6940* mpMachine;     // +0x10
+};
+
+struct cGameInputManager_s00d3_6940 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void AddUIStateMachine(tGonzagoInputControllerStateMachine_s00d3_6940* pMachine,
+                                 int initialState, int unk);  // +0x20
+};
+
+namespace SP {
+class cCreatureModeInputStrategy_s00d3_6940 {
+ public:
+  void* vptr;                                         // +0x000
+  tGonzagoInputControllerStateMachine_s00d3_6940 mStateMachine;  // +0x004
+  uint8_t pad3c[0x106 - 0x3c];
+  bool mbOneButtonMouse;                              // +0x106
+  void Init(int mouseMode);
+};
+}
+
+// @ 0x00d36940
+// SP::cCreatureModeInputStrategy::Init: clear both maps, name the four
+// states, parse the mode's UI machine file, add 36 transitions, register the machine.
+void SP::cCreatureModeInputStrategy_s00d3_6940::Init(int mouseMode) {
+  mStateMachine.stateTransitions.clear();
+  mStateMachine.names.clear();
+
+  cUIStateMachineParser_s00d3_6940 builder(&mStateMachine);
+  builder.SetStateName(0, "CRGNeutral");
+  builder.SetStateName(1, "CRGFreeCamera");
+  builder.SetStateName(2, "CRGBanContent");
+  builder.SetStateName(3, "CRGInspectContent");
+
+  switch (mouseMode) {
+    case 0:
+      builder.ParseFile("UIMachineCreature");
+      mbOneButtonMouse = true;
+      break;
+    case 1:
+      builder.ParseFile("UIMachineCreatureTwoButton");
+      mbOneButtonMouse = false;
+      break;
+    default:
+      builder.ParseFile("UIMachineCreature");
+      mbOneButtonMouse = true;
+      break;
+  }
+
+  builder.AddTransition(2, 1, 0x3ff, 1000, -1, 0, 0xb332763d, -1, 2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(2, 4, 0x3ff, 0x1b, -1, 0, 0xf3327645, 0, 0, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(2, 6, 0x3ff, -1, -1, 0, 0x0639939b, -1, 2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(2, 1, 0x3ff, 0x3ea, -1, 0, 0x06493c83, 1, 2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(2, 3, 0x3ff, 0x3ea, -1, 0, 0x06493c83, 0, 2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(3, 1, 0x3ff, 1000, -1, 0, 0x062663dc, -1, 3, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(3, 4, 0x3ff, 0x1b, -1, 0, 0x062663dd, 0, 0, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(3, 1, 0x3ff, 0x3ea, -1, 0, 0x06493c83, 1, 3, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(3, 3, 0x3ff, 0x3ea, -1, 0, 0x06493c83, 0, 3, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(0, 10, 0x3ff, 0x21, -1, 0, 0x03c7560d, 0, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x18, -1, 0, 0x035f7b83, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 11, 0x3ff, 0x18, -1, 0, 0x035f7b83, 0, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x15, -1, 0, 0x01c41da1, 0, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x051893ad, -1, 0, 0x051893a3, 0, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x540665ff, -1, 0, 0x940666d2, 0, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x14, -1, 0, 0x50567351, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 1, -1, 0, 0x027c7119, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 2, -1, 0, 0x027c7119, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 3, -1, 0, 0x027c67ea, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 4, -1, 0, 0x027c67ea, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x93cf382f, -1, 0, 0x53c4bde7, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x10, -1, 0, 0x705673e1, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 11, 0x3ff, 0x10, -1, 0, 0x705673e1, 0, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x11, -1, 0, 0x705673e9, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 11, 0x3ff, 0x11, -1, 0, 0x705673e9, 0, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x13, -1, 0, 0x025db76f, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 11, 0x3ff, 0x13, -1, 0, 0x025db76f, 0, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x12, -1, 0, 0x025db76a, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 11, 0x3ff, 0x12, -1, 0, 0x025db76a, 0, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x051cba70, -1, 0, 0x051cbb29, 1, -2, false, String_s00d3_6940(""), 0);
+  builder.AddTransition(-1, 11, 0x3ff, 0x051cba70, -1, 0, 0x051cbb29, 0, -2, false, String_s00d3_6940("", String_s00d3_6940::kDeferred), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x051cba7b, -1, 0, 0x051cbb2d, 1, -2, false, String_s00d3_6940("", String_s00d3_6940::kDeferred), 0);
+  builder.AddTransition(-1, 11, 0x3ff, 0x051cba7b, -1, 0, 0x051cbb2d, 0, -2, false, String_s00d3_6940("", String_s00d3_6940::kDeferred), 0);
+  builder.AddTransition(-1, 10, 0x3ff, 0x16, -1, 0, 0x02c4bfde, 1, -2, false, String_s00d3_6940("", String_s00d3_6940::kDeferred), 0);
+  builder.AddTransition(-1, 11, 0x3ff, 0x16, -1, 0, 0x02c4bfde, 0, -2, false, String_s00d3_6940("", String_s00d3_6940::kDeferred), 0);
+  builder.AddTransition(-1, 10, 0x40, 0xf3ce0149, -1, 0, 0x13cdf6fa, 0, -2, false, String_s00d3_6940("", String_s00d3_6940::kDeferred), 0);
+
+  ((cGameInputManager_s00d3_6940*)GameInputManager())->AddUIStateMachine(&mStateMachine, 0, 0);
+}
+// ---- items of slice s00d36940 end ----
 
 // @ 0x00d377f0
 void cScenarioEditModeInputStrategy::CleanUp()

@@ -282,68 +282,6 @@ extern "C" int __cdecl FUN_011526a0(int param_1, int param_2, char param_3)
 }
 
 // =========================================================================================================
-// 011529d0
-// =========================================================================================================
-// @ 0x011529d0
-int TS::FUN_011529d0(int param_2)
-{
-    int self = (int)this;
-    int iVar3 = *(int*)(param_2 + 0x30010);
-    float* pfVar5 = (float*)(*(unsigned short*)(self + 0x162) + self);
-    unsigned uVar6 = *(unsigned char*)(self + 0x166);
-    if (*(unsigned short*)(self + 0x160) <= (unsigned short)*(unsigned char*)(self + 0x166)) {
-        uVar6 = *(unsigned short*)(self + 0x160);
-    }
-    unsigned local_8 = 0;
-    if (*(char*)(self + 0x21) != 0) {
-        do {
-            int iVar1 = *(int*)(iVar3 + 4) + *(unsigned short*)(iVar3 + 0xe) * local_8 * 4;
-            unsigned uVar8 = 0;
-            float fVar10 = *pfVar5 / (float)*(unsigned char*)(self + 0x166);
-            if (uVar6 > 3) {
-                int iVar9 = ((uVar6 - 4) >> 2) + 1;
-                float* pfVar7 = (float*)(iVar1 + 8);
-                uVar8 = iVar9 * 4;
-                do {
-                    float fVar2 = *pfVar5;
-                    *pfVar5 = fVar2 - fVar10;
-                    pfVar7[-2] = fVar2 - fVar10;
-                    fVar2 = *pfVar5;
-                    *pfVar5 = fVar2 - fVar10;
-                    pfVar7[-1] = fVar2 - fVar10;
-                    fVar2 = *pfVar5;
-                    *pfVar5 = fVar2 - fVar10;
-                    *pfVar7 = fVar2 - fVar10;
-                    fVar2 = *pfVar5;
-                    *pfVar5 = fVar2 - fVar10;
-                    pfVar7[1] = fVar2 - fVar10;
-                    pfVar7 += 4;
-                    iVar9--;
-                } while (iVar9 != 0);
-            }
-            for (; uVar8 < uVar6; uVar8++) {
-                float fVar2 = *pfVar5;
-                *pfVar5 = fVar2 - fVar10;
-                *(float*)(iVar1 + uVar8 * 4) = fVar2 - fVar10;
-            }
-            local_8++;
-            pfVar5++;
-        } while (local_8 < *(unsigned char*)(self + 0x21));
-    }
-    *(char*)(self + 0x166) = *(char*)(self + 0x166) - (char)uVar6;
-    int uVar4 = *(int*)(param_2 + 0x3000c);
-    *(int*)(param_2 + 0x3000c) = *(int*)(param_2 + 0x30010);
-    *(int*)(param_2 + 0x30010) = uVar4;
-    *(unsigned char*)(param_2 + 0x3002c) = *(unsigned char*)(self + 0x21);
-    *(int*)(param_2 + 0x30024) = *(int*)(self + 0x15c);
-    *(unsigned*)(param_2 + 0x30020) = uVar6;
-    if (*(char*)(self + 0x166) == 0) {
-        *(unsigned char*)(self + 0x165) = 0;
-    }
-    return 1;
-}
-
-// =========================================================================================================
 // 01152b50
 // =========================================================================================================
 // @ 0x01152b50
@@ -352,3 +290,83 @@ extern "C" int __cdecl FUN_01152b50(int param_1, int param_2, int param_3, short
     *(short*)(param_1 + 0x160) = param_4;
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x011529d0: the same code as 0x0114bb40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_011529d0 {
+struct OutBuf {
+    uint32_t pad00;
+    float* data;                    // +0x04
+    uint32_t pad08[1];
+    uint16_t pad0c;
+    uint16_t stride;                // +0x0e floats per channel
+};
+struct SampleRate {                 // rate descriptor referenced from AudioCtx::mpRate
+    char  pad00[0x0c];
+    float mScale;                   // +0x0c
+};
+struct AudioCtx {                   // wider view of the BlockCtx object
+    char        pad00[0x30000];
+    double      mTime;              // +0x30000
+    uint32_t    pad30008;
+    OutBuf*     cur;                // +0x3000c
+    OutBuf*     prev;               // +0x30010
+    uint32_t    pad30014;
+    SampleRate* mpRate;             // +0x30018
+    uint32_t    pad3001c;
+    int         mFill;              // +0x30020 samples stored this block
+    float       mStep;              // +0x30024 current block gain
+    float       mScale;             // +0x30028
+    uint8_t     mFlag;              // +0x3002c
+};
+struct MixVoice {
+    char        pad00[0x21];        // +0x0000
+    uint8_t     mChannels;          // +0x0021
+    char        pad22[2];           // +0x0022
+    void*       mpMixBuf;           // +0x0024 256-sample block per channel
+    char        pad28[0xc];         // +0x0028
+    char        mFilter[0x58];      // +0x0034 filter state (0x100 words)
+    uint16_t    mPending;           // +0x008c nonzero when a block is queued
+    char        pad8e;              // +0x008e
+    uint8_t     mReset;             // +0x008f pending filter reset
+    char        pad90[0xcc];        // +0x0090
+    float       mGain;              // +0x015c
+    uint16_t    mCount;             // +0x0160
+    uint16_t    mPhaseRel;          // +0x0162 this-relative offset of the phase array
+    char        pad164;             // +0x0164
+    uint8_t     mFlag165;           // +0x0165
+    uint8_t     mRemaining;         // +0x0166 samples still to ramp out
+    int Advance(AudioCtx* ctx);     // 0x011529d0 (ret 4)
+};
+
+// @ 0x011529d0
+int MixVoice::Advance(AudioCtx* ctx)
+{
+    const uint8_t remaining = mRemaining;
+    float* phase = (float*)((char*)this + mPhaseRel);
+    OutBuf* const output = ctx->prev;
+    const unsigned count = (uint16_t)remaining < mCount ? remaining : mCount;
+    for (unsigned c = 0; c < mChannels; c++)
+    {
+        const float step = phase[c] / (float)mRemaining;
+        float* const row = output->data + output->stride * c;
+        for (unsigned i = 0; i < count; i++)
+        {
+            phase[c] -= step;
+            row[i] = phase[c];
+        }
+    }
+
+    mRemaining -= (uint8_t)count;
+    OutBuf* const swapped = ctx->prev;
+    ctx->prev = ctx->cur;
+    ctx->cur = swapped;
+    ctx->mFlag = mChannels;
+    ctx->mStep = mGain;
+    ctx->mFill = count;
+    if (mRemaining == 0)
+        mFlag165 = 0;
+    return 1;
+}
+}  // namespace port_011529d0

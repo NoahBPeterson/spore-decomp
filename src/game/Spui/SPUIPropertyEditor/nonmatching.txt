@@ -1,9 +1,9 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 0081e070  10  frame: cPropertyUI::UpdateVisible; tmp (Begin/End out-param) gets [esp+0xc] where retail has [esp+0x10] and the `lo` float the reverse, halving none of the code; declaration order / an i
-0081e6c0  979  AutoRefCount temp slots and register allocation differ flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: WEAK]
 0081eb10  172  regalloc: W7 (2026-12-16): the frame is solved (0x18, padding lea esp,[esp]) with a 16-byte string local `struct WStrA : WStr { uint32_t alloc; } s;` (eastl string has the allocator dwo
 0081ed10  704  AutoRefCount temp slots and register allocation differ flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: UNSUPPORTED]
 00824c20  429  cPropertyUI::ClearAll complete (nine member vectors erased via the memmove helper 0x11e0744); original reloads the end pointer after the empty test and keeps the begin pointer in eax wi
 00824e10  0  other: moved from match/slices/s00824c20/s00824c20.cpp
 00824ff0 232 regalloc: cPropertyUI::AddSubWindow complete; 275 vs 276. Residual is one register rotation: c2 holds this in ebx and the start index in ebp, retail holds this in ebp and the count in ebx
 00825110 363 regalloc: cPropertyUI::AddBool complete (toggle button row); 406 vs 415 native, 414 with a /fp:fast override on this file only. Remaining: (1) cl tail-merges the two SetPos calls the orig
+0081e6c0  979  AutoRefCount temp slots and register allocation differ[equiv: WEAK]; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

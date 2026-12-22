@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d2f880@@YAXPAPAUIObjRef@@HHUObjPtr_d2f@@UcCmp7@@@Z  00d2f880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?Destroy@TargetOwner_s00d2ffa0@@QAEPAU1@I@Z  00d2ffa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d30830@@YAHPAX@Z  00d30830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?SetPickPriorities@@YGXH@Z  00d33ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?Sort@SP@@YAXPAUSortRef@1@0USortCompare@1@@Z  00d340d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -10,6 +11,7 @@
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?OnDisplayStrategyModal@@YG_NPAXPAI@Z  00d2eb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?ToggleBanningMode@@YAXXZ  00d2eb70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?ToggleBuildMode@@YAXXZ  00d2ebc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?OnMessage@TargetHolder_s00d2eda0@@QAEXHI@Z  00d2eda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d2ede0@@YAEPAX@Z  00d2ede0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d2ee20@@YGEPAPAX@Z  00d2ee20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?LoadInputTunables@cCreatureInputConfig@SP@@QAEXXZ  00d30990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -27,3 +29,4 @@
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d31980@@YAXPAURef_d31980@@0UCmp_d31980@@@Z  00d31980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d33930@@YAXPAURef_d33930@@0UCmp_d33930@@@Z  00d33930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?IntrosortLoop@SP@@YAXPAUSortRef@1@0HUSortCompare@1@@Z  00d33ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?Init@cCreatureModeInputStrategy_s00d3_6940@SP@@QAEXH@Z  00d36940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

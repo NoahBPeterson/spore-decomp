@@ -904,8 +904,6 @@ public:
 };
 // ---- items of slice s00c8c9d0 end
 
-typedef unsigned short u16;
-
 // @ 0x00c88480
 void Ser::Inc(int a)
 { (void)a; mBC++; }
@@ -934,48 +932,6 @@ void SpatialA::MaybeCall()
 void SpatialA::SetValue(float v)
 { f7c = v; f88 = 0.0f; }
 
-// @ 0x00c885b0
-extern "C" VObj174* FUN_00c885b0(VObj174* pObj, uint32_t* pData) throw(...)
-{
-    EA::IO::IStream* pIo = pObj->v020()->v018();
-    EA::IO::WriteUint32(pIo, pData, 3, 0);
-    pIo = pObj->v020()->v018();
-    EA::IO::WriteUint32(pIo, pData + 3, 3, 0);
-    return pObj;
-}
-
-// @ 0x00c88610
-extern "C" VObj174* FUN_00c88610(VObj174* pObj, int* pData) throw(...)
-{
-    EA::IO::IStream* pIo = pObj->v020()->v018();
-    EA::IO::ReadInt32(pIo, pData, 3, 0);
-    pIo = pObj->v020()->v018();
-    EA::IO::ReadInt32(pIo, pData + 3, 3, 0);
-    return pObj;
-}
-
-// @ 0x00c88670
-void VecThing::Set3(float* v)
-{
-    bool changed = !(x == v[0] && y == v[1] && z == v[2]);
-    memcpy(&x, v, 12);
-    if (changed) {
-        f50 |= 1;
-        b74 = 1;
-    }
-}
-
-// @ 0x00c886d0
-void VecThing::Set4(float* v)
-{
-    bool changed = !(w == v[0] && x2 == v[1] && y2 == v[2] && z2 == v[3]);
-    memcpy(&w, v, 16);
-    if (changed) {
-        f50 |= 1;
-        b74 = 1;
-    }
-}
-
 // @ 0x00c88740
 void cCommunity::func60h(uint32_t a, uint32_t b)
 {
@@ -985,47 +941,6 @@ void cCommunity::func60h(uint32_t a, uint32_t b)
     FUN_00b48770_tc(FUN_00b3d310_sc(p));
 }
 
-// @ 0x00c88790
-void GameData::RemoveOwner(bool b)
-{
-    m6d = b;
-    if (mpA0 && b)
-        ((ObjA0*)mpA0)->v89();
-}
-
-// @ 0x00c887c0
-float GameData::GetValue()
-{
-    if (mp9c)
-        return *(float*)(mp9c + 0x88);
-    return f68;
-}
-
-// @ 0x00c887e0
-int GameData::HasFlag()
-{
-    if (mp9c == 0)
-        return b76;
-    if (*(float*)(mp9c + 0x8c) > 0.0f)
-        return 0;
-    return 1;
-}
-
-// @ 0x00c88810
-void SpatialModel::SetModelKey3(uint32_t* key)
-{    if (m90 == key[0] && m94 == key[1] && m98 == key[2])
-        return;
-    memcpy(&m90, key, 12);
-    ((VObj8c*)this)->v8c(1);}
-
-// @ 0x00c88870
-void SpatialPos::Fn()
-{
-    if (SP::PlanetModel()) {
-        if (x * x + y * y + z * z > 0.001f)
-            ((PlanetCall*)SP::GonzagoPhysics())->v(this);
-    }
-}
 
 // @ 0x00c889c0
 void Effects::StopEffect(int id, int a)
@@ -1083,40 +998,6 @@ void Effects::F30(int id, int* v)
         p += 0x3c;
     } while (p != end);
 }
-
-// @ 0x00c89020
-void cSO::func78h(cSPVector3_s00c8_8e30* out)
-{
-    void* owner = (void*)((void*(__thiscall*)(cSO*))VT(0x30))(this);
-    cSPVector3_s00c8_8e30 v;
-    cSPVector3_s00c8_8e30* r = (cSPVector3_s00c8_8e30*)FUN_0059aed0(&v, (void*)g_1695294, owner);
-    cSPVector3_s00c8_8e30 tmp = *r;
-    if (FUN_0059ab70(&tmp))
-        *out = tmp;
-    else
-        *out = g_vec1695294;
-}
-
-// @ 0x00c890c0
-void cSO::GetCommunityName(cSPVector3_s00c8_8e30* out)
-{
-    void* owner = (void*)((void*(__thiscall*)(cSO*))VT(0x30))(this);
-    cSPVector3_s00c8_8e30 v;
-    cSPVector3_s00c8_8e30* r = (cSPVector3_s00c8_8e30*)FUN_0059aed0(&v, (void*)g_16952a0, owner);
-    cSPVector3_s00c8_8e30 tmp = *r;
-    if (FUN_0059ab70(&tmp))
-        *out = tmp;
-    else
-        *out = g_vec16952a0;
-}
-
-// @ 0x00c8b1a0
-void Simulator::cSpatialObject::sub_b1a0(void* p)
-{ CreateAndStartEffect(p, 0, p); }
-
-// @ 0x00c8b210
-void Simulator::cSpatialObject::sub_b210(void* p)
-{ sub_b1b0(p, 0, p); }
 
 // @ 0x00c8c0f0
 void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)

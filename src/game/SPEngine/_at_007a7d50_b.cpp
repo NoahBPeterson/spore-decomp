@@ -64,19 +64,6 @@ extern "C" void FUN_007a8360();
 
 void FUN_007a8360();
 
-// @ 0x007a8390  
-
-// @ 0x007a8530
-void cTextRenderer::Release()
-{
-    if (this->mInitialized) {
-        this->mInitialized = false;
-        TextRenderWare* r = this->mRenderImpl;
-        *(void**)((char*)r + 0xa380) = 0;
-        *(void**)((char*)r + 0xa37c) = 0;
-    }
-}
-
 namespace EA { namespace Thread {
 class AutoFutex {
 public:

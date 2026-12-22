@@ -469,7 +469,7 @@ extern "C" f32* FUN_0059aed0_s00d2_2f30(void* out, void* basis, void* orient);  
 // ---- items of slice s00d22f30 end
 
 // ---- items of slice s00d247f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kDeg2Rad = 0.017453292f;   // 0x0147a304
+static const float kDeg2Rad = 0.017453292f;   // 0x0147a304 (a pooled literal in retail)
 extern const float kHalfDeg = 0.0034906585f;   // 0x0147a330
 bool g_158275c = true;
 bool g_158275e = true;
@@ -684,8 +684,8 @@ struct cCamView {
     void FUN_00d26bb0();
     void FUN_00d26c90();
     void FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e);
-    void FUN_00d270a0(Vector3* pOut);
-    void FUN_00d271d0(Vector3* pOut);
+    Vector3 FUN_00d270a0();
+    Vector3 FUN_00d271d0();
     void FUN_00d272e0();
 };
 // ---- items of slice s00d26790 end
@@ -2287,6 +2287,13 @@ void SP::cCreatureCamera_s00d2_5ac0::OnMouseMove(float f1, float f2, int i3)
     }
 }
 
+// The camera's offset is an inlined vector subtraction whose result is assigned field by field, and the same statement
+// copies it on to mV13C.
+struct Vec_00d25ca0 : Vector3 {
+    Vec_00d25ca0(float px, float py, float pz) { x = px; y = py; z = pz; }
+};
+static inline Vec_00d25ca0 Sub_00d25ca0(const Vector3& a, const Vector3& b) { return Vec_00d25ca0(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline Vector3& Assign_00d25ca0(Vector3& d, const Vector3& s) { d.x = s.x; d.y = s.y; d.z = s.z; return d; }
 // @ 0x00d25ca0
 void SP::cCreatureCamera_s00d2_5ac0::UpdateCamera(float dt)
 {
@@ -2298,11 +2305,7 @@ void SP::cCreatureCamera_s00d2_5ac0::UpdateCamera(float dt)
     mF174     = zero;
     mFieldEC  = zero;
 
-    mV48.x = mVa0.x - mVb8.x;
-    mV48.y = mVa0.y - mVb8.y;
-    mV48.z = mVa0.z - mVb8.z;
-
-    mV13C = mV48;
+    mV13C = Assign_00d25ca0(mV48, Sub_00d25ca0(mVa0, mVb8));
     mReferenceHeading = mVb8;
     mV60 = mV1D4;
     mV154 = mV1D4;
@@ -2591,6 +2594,164 @@ struct RtThis_s00d26c90 : rw::math::fpu::Matrix33Template<float, 0> {
 void rotateTransform_s00d26c90(void* pIn, float f);             // 0x00d265c0
 void Matrix3FromQuaternion_s00d26c90(void* pOut, const void* q); // 0x0059c190
 
+// ---- moved from slice s00d26790 (camera-follow / lazy-init / pose-apply) ----
+extern const float g_13fdf1c;       // 0x013fdf1c  smoothing-rate scale
+extern const float g_13ec4b8;       // 0x013ec4b8  vector epsilon (1.0f)
+extern const float g_1471064;       // 0x01471064  heading scale (0.5f)
+extern const float g_1582810;       // 0x01582810  rotate-about-axis scale
+extern "C" char g_13eb90c[];        // 0x013eb90c  RefBaseA22 vtable
+extern "C" char g_13eb844[];        // 0x013eb844  MessageBasicRC<5> vtable
+extern "C" char g_147a338[];        // 0x0147a338  19-entry registration table
+extern u32 g_169deb0, g_169deb4, g_169deb8;  // 0x0169deb0/4/8  reference position
+void* FUN_0067dcc0();               // 0x0067dcc0  SP::MessageServer
+void* FUN_00883860();               // 0x00883860  EA::Messaging::GetServer
+void* FUN_00d2e340();               // 0x00d2e340
+void* FUN_00b3d300();               // 0x00b3d300  SP::NounManager
+
+struct MgrE_s00d26790 { void* FUN_00b1fdb0(); };   // 0x00b1fdb0
+
+// vtable dispatch through a member pointer (thiscall)
+struct VtblObj_s00d26790 {
+    void  C0(); void  C1(void*); void  C2(void*, void*); void  C3(void*, void*, void*);
+    void* R0(); void* R1(void*); void* R2(void*, void*); void* R3(void*, void*, void*);
+};
+typedef void  (VtblObj_s00d26790::*PMF2_s00d26790)(void*, void*);
+typedef void  (VtblObj_s00d26790::*PMF3_s00d26790)(void*, void*, void*);
+typedef void* (VtblObj_s00d26790::*PMR0_s00d26790)();
+inline void  VCall2_s00d26790(void* p, u32 o, void* a, void* b)                 { (((VtblObj_s00d26790*)p)->*(*(PMF2_s00d26790*)((u8*)*(void**)p + o)))(a, b); }
+inline void  VCall3_s00d26790(void* p, u32 o, void* a, void* b, void* c)         { (((VtblObj_s00d26790*)p)->*(*(PMF3_s00d26790*)((u8*)*(void**)p + o)))(a, b, c); }
+inline void* VRet0_s00d26790(void* p, u32 o)                                    { return (((VtblObj_s00d26790*)p)->*(*(PMR0_s00d26790*)((u8*)*(void**)p + o)))(); }
+
+struct RtThis_s00d26790 {
+    void FUN_00421cf0();             // 0x00421cf0  SlotMessage::Destruct
+};
+#define RT26790(o) ((RtThis_s00d26790*)(o))
+
+struct DescMsg_s00d26790 {
+    u16   mW00;                      // +0x00
+    u16   mW02;                      // +0x02
+    u32   mP04;                      // +0x04
+    u32   mGap08[3];                 // +0x08 .. +0x14
+    u32   mP14;                      // +0x14
+    float mF18;                      // +0x18
+    u32   mGap1c;                    // +0x1c
+    float mF20;                      // +0x20
+    u8    mTail[0x1c];               // +0x24 .. +0x40
+};
+
+struct Frame_s00d26790 {
+    u8    mGap00[0x0e];
+    u8    mB0e;                      // +0x0e
+    u8    mB0f;                      // +0x0f
+    u8    mB10;                      // +0x10
+    u8    mB11;                      // +0x11
+    float mF14;                      // +0x14
+    u32   mW18;                      // +0x18
+    u32   mW1c;                      // +0x1c
+    u32   mW20;                      // +0x20
+};
+
+// @ 0x00d26790
+void cCamView::FUN_00d26790()
+{
+    // target rate from the +0x2bc flag, clamped upward against +0x17c
+    float m0 = ((mW2bc >> 0x12) & 1) ? mF220 : mF210;
+    float v = (mF17c > m0) ? mF17c : m0;
+    mF17c = v;
+
+    // exponential approach of +0x100 toward v
+    float arg = (mF1c / mF238) * g_13fdf1c;
+    float e = 1.0f - (float)exp(arg);
+    float nv = v + (v - mF100) * e;
+
+    if ((float)fabs(mF100 - nv) < kEpsilon) {
+        void* sys = FUN_0067dcc0();
+        if (sys) {
+            DescMsg_s00d26790 desc;
+            desc.mW00 = 0;
+            desc.mW02 = 0;
+            desc.mP04 = (u32)g_13eb90c;
+            desc.mP14 = (u32)g_13eb844;
+            desc.mF18 = mF214;
+            desc.mF20 = nv;
+            VCall3_s00d26790(sys, 0x14, (void*)0x60e4e46e, &desc, (void*)0);
+            RT26790(&desc)->FUN_00421cf0();
+        }
+    }
+    mF100 = nv;
+
+    // orthonormalise +0x114..+0x11c and derive the heading
+    float nx = mF114.x, ny = mF114.y, nz = mF114.z;
+    float inv = 1.0f / (float)sqrt(nx * nx + ny * ny + nz * nz + g_13ec4b8);
+    nx *= inv; ny *= inv; nz *= inv;
+
+    // +0x174 scaled by 0x1471064
+    mFf8 = mF174;
+    float ang = mF174 * g_1471064;
+    float s = (float)sin(ang), c = (float)cos(ang);
+
+    Vector3 axis;
+    FUN_0059aed0(&axis, &mF38, 0);
+
+    float ax = axis.x, ay = axis.y, az = axis.z;
+    float rx = (nx * c + ay * s);
+    float ry = (ny * c + az * s);
+    float rz = (nz * c + ax * s);
+
+    if (mGap104[0] == 0) {
+        float dx = rx - nx, dy = ry - ny, dz = rz - nz;
+        float linv = 1.0f / (float)sqrt(dx * dx + dy * dy + dz * dz + g_13ec4b8);
+        if (mB298 != 0 && mF100 != 0.0f) {
+            Vector3 p;
+            FUN_00d21d10(&p, &mF108, &mC70, g_1582810);
+            ax = p.x; ay = p.y; az = p.z;
+        } else {
+            ax = dx * linv; ay = dy * linv; az = dz * linv;
+        }
+    }
+
+    mFfc = mF178;
+    float bs = (float)sin(mF178) * nv;
+    float bc = (float)cos(mF178) * nv;
+    mF108.x = mF114.x - ax + bs;
+    mF108.y = mF114.y - ay + bc;
+    mF108.z = mF114.z - az + bs;
+}
+
+// @ 0x00d26bb0
+void cCamView::FUN_00d26bb0()
+{
+    if (mB304 != 0)
+        return;
+    SELF(this)->FUN_00d38840();
+    SELF(this)->FUN_00d247f0();
+    ((MgrE_s00d26790*)FUN_00b3d300())->FUN_00b1fdb0();
+    SELF(this)->FUN_00d21d90();
+    void* d = FUN_00883860();
+    void* p = (u8*)this + 4;
+    mp29c = d;
+    mp2a0 = p;
+    mp2a4 = (void*)g_147a338;
+    mW2a8 = 0x13;
+    mp2ac = 0;
+    if (d && p) {
+        for (u32 i = 0; i < 0x4c; i += 4)
+            VCall2_s00d26790(d, 0x24, p, (void*)(*(const u32*)(g_147a338 + i)));
+    }
+    Frame_s00d26790* q = (Frame_s00d26790*)FUN_00d2e340();
+    if (q) {
+        q->mB0e = 0;
+        q->mB0f = 0;
+        q->mB10 = 0;
+        q->mB11 = 0;
+        q->mF14 = 0.0f;
+        q->mW18 = g_169deb0;
+        q->mW1c = g_169deb4;
+        q->mW20 = g_169deb8;
+    }
+    mB304 = 1;
+}
+
 // @ 0x00d26c90
 void cCamView::FUN_00d26c90()
 {
@@ -2639,47 +2800,83 @@ void cCamView::FUN_00d26c90()
     mB298 = 0;
 }
 
+// @ 0x00d26ed0
+void cCamView::FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e)
+{
+    mF1c8 = *pA;
+    mA48  = *pA;
+    mB60  = *pB;
+    mF154 = *pB;
+    mF1d4 = *pB;
+
+    void* em = ((MgrE_s00d26790*)FUN_00b3d300())->FUN_00b1fdb0();
+    u8* edi = (u8*)em + 0xc0;
+    Vector3 v = *(Vector3*)VRet0_s00d26790(edi, 0x2c);
+    mF1ac = v;
+    mF114 = v;
+
+    Vector4 w = *(Vector4*)VRet0_s00d26790(edi, 0x30);
+    mF1b8 = w;
+    mF1c8 = *(Vector3*)&w;
+
+    SELF(this)->FUN_00d21b10(c, d, e);
+
+    mF174 = 0.0f;
+    mFf8 = 0.0f;
+
+    float cl = d;
+    if (cl < mF208) cl = mF208;
+    if (cl > mF20c) cl = mF20c;
+    mF178 = cl;
+    mFfc = cl;
+    mF17c = mF210;
+    mF100 = mF210;
+    SELF(this)->FUN_00d26c90();
+}
+
+// The rotation of a vector by the camera's matrix, returned by value.
+static inline Vec_00d25ca0 Rotate_00d270a0(const Mat3& m, const Vector3& v)
+{
+    return Vec_00d25ca0(m.r0c0 * v.x + m.r1c0 * v.y + m.r2c0 * v.z,
+                        m.r0c1 * v.x + m.r1c1 * v.y + m.r2c1 * v.z,
+                        m.r0c2 * v.x + m.r1c2 * v.y + m.r2c2 * v.z);
+}
 // @ 0x00d270a0
-void cCamView::FUN_00d270a0(Vector3* pOut)
+Vector3 cCamView::FUN_00d270a0()
 {
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
-    Vector3 t;
-    t.x = gCameraZeroVec.x;
-    t.y = gCameraZeroVec.y;
-    t.z = gCameraZeroVec.z;
-    pOut->x = t.x; pOut->y = t.y; pOut->z = t.z;
-    if (mW260 & 2) {
-        float rx = mMat274.r0c0 * t.x + mMat274.r1c0 * t.y + mMat274.r2c0 * t.z;
-        float ry = mMat274.r0c1 * t.x + mMat274.r1c1 * t.y + mMat274.r2c1 * t.z;
-        float rz = mMat274.r0c2 * t.x + mMat274.r1c2 * t.y + mMat274.r2c2 * t.z;
-        pOut->x = rx; pOut->y = ry; pOut->z = rz;
-    }
-    float s = mF270;
-    pOut->x = s * pOut->x + mF264;
-    pOut->y = s * pOut->y + mF268;
-    pOut->z = pOut->z * s + mF26c;
+    const float x = gCameraZeroVec.x, y = gCameraZeroVec.y, z = gCameraZeroVec.z;
+    Vector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    const Vec_00d25ca0 v(x, y, z);
+    if (mW260 & 2)
+        Assign_00d25ca0(r, Rotate_00d270a0(mMat274, v));
+    r.x = mF270 * r.x + mF264;
+    r.y = mF270 * r.y + mF268;
+    r.z = r.z * mF270 + mF26c;
+    return r;
 }
 
 // @ 0x00d271d0
-void cCamView::FUN_00d271d0(Vector3* pOut)
+Vector3 cCamView::FUN_00d271d0()
 {
     if (mB298 != 0)
         SELF(this)->FUN_00d26c90();
-    float x = gCameraForwardAxis.x;
-    float y = gCameraForwardAxis.y;
-    float z = gCameraForwardAxis.z;
-    pOut->x = x; pOut->y = y; pOut->z = z;
-    if (mW260 & 2) {
-        float rx = mMat274.r0c0 * x + mMat274.r1c0 * y + mMat274.r2c0 * z;
-        float ry = mMat274.r0c1 * x + mMat274.r1c1 * y + mMat274.r2c1 * z;
-        float rz = mMat274.r0c2 * x + mMat274.r1c2 * y + mMat274.r2c2 * z;
-        pOut->x = rx; pOut->y = ry; pOut->z = rz;
-    }
-    const float s = mF270;
-    pOut->x = s * pOut->x;
-    pOut->y = s * pOut->y;
-    pOut->z = pOut->z * s;
+    const float x = gCameraForwardAxis.x, y = gCameraForwardAxis.y, z = gCameraForwardAxis.z;
+    Vector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    const Vec_00d25ca0 v(x, y, z);
+    if (mW260 & 2)
+        Assign_00d25ca0(r, Rotate_00d270a0(mMat274, v));
+    r.x *= mF270;
+    r.y *= mF270;
+    r.z *= mF270;
+    return r;
 }
 
 // @ 0x00d272e0

@@ -1001,33 +1001,50 @@ int EA::ResourceMan::DatabasePackedFile::ShouldRecordBeCompressed(EA::ResourceMa
     return 0;
 }
 
+// Declarations the functions below use (from s008d81d0.cpp).
+namespace port_008d85a0 {
+struct DatabasePackedFile {
+    void*   vtbl;             // 0x000
+    char    pad004[0x37c];    // 0x004
+    void*   field_380;        // 0x380
+    char FUN_008d85a0(char p2, void* p3, char p4); // 0x008d85a0
+};
+}
+
+namespace port_008d85a0 {
 // @ 0x008d85a0
-bool EA::ResourceMan::DatabasePackedFile::Attach(bool attach, EA::ResourceMan::Manager * mgr, bool arg3)
+char DatabasePackedFile::FUN_008d85a0(char p2, void* p3, char p4)
 {
-    bool r = false;
-    if (attach) {
-        EA::ResourceMan::Manager* old = mpManager;
-        if (old != 0 && mgr != old)
-            ((TFb3i)(*(void***)this)[0x44 / 4])(this, 0, (int)old, (int)*(uint32_t*)&arg3);
-        if (mgr == 0)
-            return r;
-        if (arg3) {
-            mpManager = mgr;
-            r = true;
-        } else {
-            r = mgr->RegisterDatabase(1, this, 0);
+    char result = 0;
+    if (p2 != 0) {
+        void* cur = field_380;
+        if (cur != 0 && p3 != cur) {
+            ((void(__thiscall*)(void*, int, void*, char))(*(void***)this)[0x44 / 4])
+                (this, 0, cur, p4);
+        }
+        if (p3 != 0) {
+            if (p4 != 0) {
+                field_380 = p3;
+                result = 1;
+            } else {
+                result = ((bool(__thiscall*)(void*, int, void*, int))(*(void***)p3)[0x50 / 4])
+                    (p3, 1, this, 0);
+            }
         }
     } else {
-        if (mgr != 0 && mgr != mpManager)
+        if (p3 != 0 && p3 != field_380)
             return false;
-        if (arg3) {
-            mpManager = 0;
-            r = true;
+        if (p4 != 0) {
+            field_380 = 0;
+            result = 1;
         } else {
-            r = mpManager->RegisterDatabase(0, this, 0);
+            void* cur = field_380;
+            result = ((bool(__thiscall*)(void*, int, void*, int))(*(void***)cur)[0x50 / 4])
+                (cur, 0, this, 0);
         }
     }
-    return r;
+    return result;
+}
 }
 
 // @ 0x008d8650

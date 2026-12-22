@@ -1453,6 +1453,7 @@ struct Creature {
     Creature* FUN_00bc9b10();
     u32   FUN_00c0ee60();
     void  FUN_00c14750(i32_s00da_7780 a);
+    void  FUN_00c14750(bool a);
     u8    FUN_00c0e0c0(u32 a);
     u32   PlayAnimation(u32 a, i32_s00da_7780 b, i32_s00da_7780 c);
     u32   InterruptAnimation(u32 a, i32_s00da_7780 b, i32_s00da_7780 c);
@@ -2194,9 +2195,7 @@ Vec3* cBundleView_s00c2_3110::GetBundlePosition(Vec3* pOut, int /*nUnused*/)
 {
     if (mbBundleHidden == 0) {
         Vec3* pPosition = mSpatial_8c.GetPosition();
-        pOut->mX = pPosition->mX;
-        pOut->mY = pPosition->mY;
-        pOut->mZ = pPosition->mZ;
+        *pOut = *pPosition;
         float fOffsetY = mfToolTargetY;
         float fOffsetZ = mfToolTargetZ;
         pOut->mX = pOut->mX + mfToolTargetX;
@@ -2210,15 +2209,13 @@ Vec3* cBundleView_s00c2_3110::GetBundlePosition(Vec3* pOut, int /*nUnused*/)
     cCreatureView_s00c2_3110* pCreature = (cCreatureView_s00c2_3110*)((uint8_t*)this - 0x34);
     cCreatureView_s00c2_3110::cSlot* pSlot = pCreature->FUN_00c0fa10(nCombatant, 0);
     if (pSlot != nullptr) {
-        Vec3 orientation[2];
+        float orientation[4];
         ((CreatureBase*)pCreature)->GetBodyPartPositionAndOrientation((Vector3Ops*)pOut, (Quaternion*)orientation, pSlot->mCombatant, true);
         return pOut;
     }
 
     Vec3* pPosition = mSpatial_8c.GetPosition();
-    pOut->mX = pPosition->mX;
-    pOut->mY = pPosition->mY;
-    pOut->mZ = pPosition->mZ;
+    *pOut = *pPosition;
     return pOut;
 }
 
@@ -4347,6 +4344,57 @@ void FUN_00da7c50(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i
     }
 }
 
+// declarations used by the idle-activity functions below (from _at_00da0000.cpp, slice s00da7780)
+struct RandomLCG {
+    u32 RandomUint32Uniform(u32 n);
+};
+struct Obj9cec0 { u8 pad_00[0x28]; i32 mField28; };
+struct S19 { u8 pad0[4]; i32 mField04; u8 mByte08; };
+extern f32 g_scale15;  // 0x014007f4
+extern f32 g_1473c70;
+extern RandomLCG g_MathRandom;
+void* FUN_00c9cec0(void* p);
+
+// @ 0x00da7cc0
+void IdleBlock::PickNewActivity()
+{
+    i32 a = 0;
+    i32 b;
+    if (mpCreature14->FUN_00c0b770() != 0) {
+        b = g_MathRandom.RandomUint32Uniform(3) + 0x2c39001;
+        a = g_MathRandom.RandomUint32Uniform(2) + 2;
+        if (mpCreature14->FUN_00c22a70() != 0) {
+            void* t = mpCreature14->FUN_00c22dc0();
+            if (t != 0) {
+                Obj9cec0* u = (Obj9cec0*)FUN_00c9cec0(t);
+                if (u->mField28 != 0) {
+                    b = u->mField28;
+                    a = 1;
+                }
+            }
+        }
+    } else {
+        b = g_MathRandom.RandomUint32Uniform(5) + 0x2fc3661;
+    }
+    mField00 = 1;
+    mField08 = b;
+    mField0c = a;
+    mpCreature14->PlayAnimation(b, 1, -1);
+    mField10 = (mpCreature14->mObjC0.V_58() != 0) ? g_scale15 : g_1473c70;
+}
+
+// @ 0x00da7d90
+bool FUN_00da7d90(Creature* p, i32, i32, i32, i32, IdleBlock* s)
+{
+    s->mpCreature14 = p;
+    s->mField00 = 0;
+    s->mField04 = -1;
+    s->mField08 = -1;
+    s->mField0c = 0;
+    p->d0c0(6, 1);
+    return 1;
+}
+
 // @ 0x00da7dc0
 void FUN_00da7dc0(Creature* p, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, i32_s00da_7780, IdleBlock* s)
 {
@@ -4367,6 +4415,56 @@ bool FUN_00da7e20(Creature* p, Creature* q)
     if (((cTribe*)((SP::cSPCreatureCitizen*)q)->GetTribe()) == ((cTribe*)((SP::cSPCreatureCitizen*)a)->GetTribe()) && ((SP::cSPCreatureBase*)q)->GetTargetObject() == ((SP::cSPCreatureBase*)a)->GetTargetObject())
         return 1;
     return 0;
+}
+
+// @ 0x00da7e70
+bool FUN_00da7e70(Creature* p, i32, i32, i32, i32, S19* s)
+{
+    if (p->mpAgentOrders->mStimuli.Play(0, 0x10000) == 0)
+        return 0;
+    if (s->mByte08 != 0) {
+        if (p->AnimationFinished(s->mField04) != 0) {
+            p->mpAgentOrders->mStimuli.ClearAll(0, 0x10000);
+            return 0;
+        }
+    } else {
+        if (p->FUN_00c0e0c0(0x2481e14) == 0)
+            p->PlayAnimation(0x2481e14, 1, -1);
+    }
+    return 1;
+}
+
+// @ 0x00da7ef0
+void FUN_00da7ef0(Creature* p)
+{
+    p->FUN_00c14750(0);
+    p->ForceOrdersUpdate();
+}
+
+// @ 0x00da7f10
+void FUN_00da7f10(Creature* p)
+{
+    p->V_84(0, 0, 0);
+    p->FUN_00c14750(0);
+    p->ForceOrdersUpdate();
+}
+
+// @ 0x00da7f40
+void FUN_00da7f40(Creature* p)
+{
+    if (p->mByte_b5e != 0)
+        return;
+    p->d0c0(6, 0);
+    p->V_84(0, 0, 0);
+    p->FUN_00c14750(p->mObjC0.V_f8() == 0);
+    p->ForceOrdersUpdate();
+}
+
+// @ 0x00da7fa0
+bool FUN_00da7fa0(Creature* p)
+{
+    p->mpAgentOrders->mStimuli.ClearAll(0, 0x10);
+    return false;
 }
 
 // @ 0x00da7fc0

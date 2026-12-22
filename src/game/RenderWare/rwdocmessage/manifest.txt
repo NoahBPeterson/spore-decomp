@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/RenderWare/rwdocmessage.cpp  ?f_0120bb70@@YAXPAIIIZZ  0120bb70  /vc71 /O2 /MD /Gy /EHsc /TP

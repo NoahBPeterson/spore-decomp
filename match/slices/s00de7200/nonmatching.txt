@@ -1,2 +1,1 @@
 # va diff-bytes reason
-00de7590  143  complete FindOrInsertKey (flags /O2 /MD /Gy /TP /GS-): find-or-insert on the 3-dword ResourceMan key (ordered a,c,b), insert via 0x00de6900 (out,where,key,where), returns &node->mpValue; every normalized call and argument matches the original, size 135 vs 154. Equiv FAIL is only a fake-pool dword the original leaves uninitialized (it forwards the aliased stack slot value 42e00000 that our cleaner frame zeroes).

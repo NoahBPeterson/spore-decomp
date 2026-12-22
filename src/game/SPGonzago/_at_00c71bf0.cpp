@@ -124,16 +124,6 @@ struct PlanetEmpireIDView_s00c7_1e30 {
     virtual void p40(); virtual void p44(); virtual void p48();
     virtual uint32_t GetEmpireID() const; // slot 19, +0x4c
 };
-// @ 0x00c71e30
-void* CPlanet::FUN_00c71e30()
-{
-    if (mpPlanet != 0 && ((::SimCivObject_c7_s00b8_dab0*)mpPlanet)->GetRecordType() == 5) {
-        return SP::StarManager()->GetEmpireByID(
-            reinterpret_cast<PlanetEmpireIDView_s00c7_1e30*>(&mpGDvptr)->GetEmpireID());
-    }
-    return 0;
-}
-
 struct PlanetSimObject {
     virtual void AddRef();                         // +0x00
     virtual void Release();                        // +0x04
@@ -159,54 +149,6 @@ struct SgFlags_s00c71f00 {
     uint32_t mBits;
     uint32_t Test(uint32_t mask) const { return mBits & mask; }
 };
-
-// @ 0x00c723d0
-void CPlanet::FUN_00c723d0()
-{
-    void* p = mp138;
-    if (p != 0) {
-        void* inner = *(void**)p;
-        ((void(__thiscall*)(void*, void*, int))(*(void***)inner)[0x16c / 4])(inner, p, 0);
-        void** slot = (void**)((char*)mp138 + 0x64);
-        void* q = *slot;
-        if (q != 0) {
-            *slot = 0;
-            ((void(__thiscall*)(void*))(*(void***)q)[1])(q);
-        }
-        p = mp138;
-        if (p != 0) {
-            mp138 = 0;
-            int rc = *(int*)((char*)p + 0x40);
-            if (rc > 1) {
-                *(int*)((char*)p + 0x40) = rc - 1;
-            } else {
-                bool f = (bool)(((*(unsigned*)((char*)p + 4)) >> 31) & 1);
-                void* inner2 = *(void**)p;
-                ((void(__thiscall*)(void*, void*, bool))(*(void***)inner2)[0x170 / 4])(inner2, p, f);
-            }
-        }
-    }
-}
-
-// @ 0x00c72540
-extern "C" uint32_t* FUN_00c72540(uint32_t* begin, uint32_t* end, uint32_t* key) throw(...)
-{
-    int n = (int)((char*)end - (char*)begin) / 0xb0;
-    if (n > 0) {
-        const uint32_t value = *key;
-        do {
-            int half = n >> 1;
-            uint32_t* mid = (uint32_t*)((char*)begin + (size_t)half * 0xb0);
-            if (*mid < value) {
-                begin = (uint32_t*)((char*)mid + 0xb0);
-                n = n - half - 1;
-            } else {
-                n = half;
-            }
-        } while (n > 0);
-    }
-    return begin;
-}
 
 extern SP::cDataSerializerGeneric gPlanetSerializerList; // 0x01578890
 

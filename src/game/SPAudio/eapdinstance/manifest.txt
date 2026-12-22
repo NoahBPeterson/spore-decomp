@@ -37,3 +37,33 @@
 ../src/game/SPAudio/eapdinstance.cpp  ?AddInstance@InstanceManager@Eapd@Audio@EA@@QAEPAVInstance@234@PAX@Z  00a66300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?Rehash16@PatchHashTable@Eapd@Audio@EA@@QAEXI@Z  00a658b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?Rehash20@InstanceHashTable@Eapd@Audio@EA@@QAEXI@Z  00a659e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?FUN_00685a30@@YGXPAD0@Z  00685a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ??0NamePair@@QAE@ABU0@@Z  00685a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?FUN_00685cd0@@YAPADPAD00@Z  00685cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ??1VariantVec@@QAE@XZ  00685ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?FUN_00686080@@YGXPAD0@Z  00686080  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?CopyElems@@YAPAUElem@@PAU1@00@Z  006860e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?CopyBackElems@@YAPAUElem@@PAU1@00@Z  00686150  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?DestroyAll@EapdMapBase@Eapd@Audio@EA@@QAEXPAX@Z  00a63640  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?HasKeyEvent@EapdMapBase@Eapd@Audio@EA@@QAE_NI@Z  00a63680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?HasKeyField@EapdMapBase@Eapd@Audio@EA@@QAE_NIH@Z  00a636b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?Insert28@EapdMapBase@Eapd@Audio@EA@@QAEPAXPAPAXPAXPAID@Z  00a636e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?Insert1c@EapdTree@Eapd@Audio@EA@@QAEPAPAXPAPAXPAUEapdTreeNode@234@PBUEapdValue1c@234@D@Z  00a63770  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?Insert18@EapdTree@Eapd@Audio@EA@@QAEPAPAXPAPAXPAUEapdTreeNode@234@PBUEapdValue18@234@D@Z  00a637f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ??1EapdMapBase@Eapd@Audio@EA@@QAE@XZ  00a63b40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?ClearAll@EapdMapBase@Eapd@Audio@EA@@QAE_NXZ  00a63b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?FindOrInsert28@EapdMapBase@Eapd@Audio@EA@@QAEPAXPAPAXPAI@Z  00a63bf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?Init@EapdMapBase@Eapd@Audio@EA@@QAEPAXPAX000@Z  00a63c30  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ??0EapdAssetManager_00a63c90@Eapd@Audio@EA@@QAE@ABUEapdAllocator_00a63c90@123@@Z  00a63c90  /O2 /MD /Gy /TP /Isrc/game/include /arch:SSE /fp:fast /EHsc /GS-
+../src/game/SPAudio/eapdinstance.cpp  ??1EamView_a63d20@@QAE@XZ  00a63d20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?ReleaseEntryNode@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAEXPAUAssetEntry@234@@Z  00a64280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?FreeSlot@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAEPAXPAX00@Z  00a64390  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?AllocFromPool@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAEPAXPAX@Z  00a64400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?Free@AssetSlot@Eapd@Audio@EA@@QAEXPAX@Z  00a644e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?ThrowHelper@Eapd@Audio@EA@@YAXPAX@Z  00a646d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?SendFloatToAll@Eapd@Audio@EA@@YAHPAX@Z  00a647b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?SendSymbolList@Eapd@Audio@EA@@YAHPAX@Z  00a64870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?GetTwoWords@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAEPAXPIAX@Z  00a649b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?PauseCanvas@Eapd@Audio@EA@@YAHPAX@Z  00a64a10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?MakeFloatHandler2@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAEXE@Z  00a64aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?InsertIfAbsent@CursorTable@@QAEPAUCursorValue@@PBU2@@Z  00a66170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

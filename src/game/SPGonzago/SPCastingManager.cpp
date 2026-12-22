@@ -47,6 +47,7 @@ using eastl::sp_vector_allocator;
 #include "SP/PropertyHelpers.h"
 #include "SP/MathHelpers.h"
 #include "SP/StrWriter.h"
+#include "types.h"
 struct WString_00694c80;
 void FUN_00694c80(WString_00694c80 const*, WString_00694c80*);  // 0x00694c80
 void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
@@ -824,6 +825,275 @@ template QuaternionTemplate<float, 0>* QuaternionFromMatrix33<float, 0>(Quaterni
                                                                           const Matrix33Template<float, 0>*, float);
 } } }  // namespace rw::math::fpu
 
+// Declarations the functions below use (from _at_004c0410_b.cpp).
+// @ 0x4c1920
+              // @ 0x4c1b80
+
+  // @ 0x939950
+
+struct Rec24 { uint32_t key; uint32_t rest[5]; };
+
+struct KeyLess24 {
+    inline bool operator()(const Rec24& a, const uint32_t& b) const { return a.key < b; }
+};
+
+// Declarations the functions below use (from _at_004c0570.cpp).
+struct C_0042bfa0 { void FUN_0042bfa0(unsigned int, unsigned int); };
+
+struct Fr0_004c0570 {
+    int v_l24;
+    int v_l20;
+    int dead0[2];
+    int v_l8;
+};
+
+struct D_004c0570 { int FUN_004c0570(int a4, int a8); };
+
+// @ 0x004c0570
+int D_004c0570::FUN_004c0570(int a4, int a8)
+{
+    Fr0_004c0570 fb;
+    fb.v_l8 = (int)this + 24;
+    *(int*)(char*)(int)this = 0;
+    *(int*)((char*)(int)this + 4) = 0;
+    *(int*)((char*)(int)this + 8) = 0;
+    fb.v_l20 = (int)this + 12;
+    *(int*)((char*)fb.v_l20 + 4) = fb.v_l8;
+    *(int*)((char*)(int)this + 4) = (int)this + 24;
+    *(int*)(char*)(int)this = (int)(int)*(int*)((char*)(int)this + 4);
+    *(int*)((char*)(int)this + 8) = (int)(int)((int)*(int*)(char*)(int)this + 1024);
+    fb.v_l24 = a8;
+    ((C_0042bfa0*)(int)this)->FUN_0042bfa0((unsigned int)a4, (unsigned int)(int)&fb.v_l24);
+    return (int)this;
+}
+
+// @ 0x004c0600
+extern "C" uint32_t* FUN_004c0600(uint32_t* begin, uint32_t* end, uint32_t* key) throw(...) {
+    // eastl::lower_bound over 0x18-byte records keyed by their first dword
+    int d = (int)((Rec24*)end - (Rec24*)begin);
+    while (d > 0) {
+        Rec24* i = (Rec24*)begin;
+        int d2 = d >> 1;
+        KeyLess24 compare;
+        i += d2;
+        if (compare(*i, *key)) {
+            begin = (uint32_t*)++i;
+            d -= d2 + 1;
+        } else {
+            d = d2;
+        }
+    }
+    return begin;
+}
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+struct Fr0_004c0680 {
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    char dead0;
+    unsigned char v_l11;
+    unsigned char v_l10;
+    unsigned char v_l9;
+    int v_l8;
+};
+
+struct S35 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; int m12; int m13; int m14; int m15; int m16; int m17; int m18; int m19; int m20; int m21; int m22; int m23; int m24; int m25; int m26; int m27; int m28; int m29; int m30; int m31; int m32; int m33; int m34; };
+
+struct D_004c0680 { int FUN_004c0680(int a4, int a8); };
+
+// @ 0x004c0680
+int D_004c0680::FUN_004c0680(int a4, int a8)
+{
+    Fr0_004c0680 fb;
+    fb.v_l24 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l10 = (unsigned char)0;
+    fb.v_l9 = (unsigned char)0;
+    fb.v_l11 = (unsigned char)0;
+    fb.v_l20 = a4;
+    fb.v_l16 = a8;
+    for (; fb.v_l16 != fb.v_l24; fb.v_l20 = fb.v_l20 + 140, fb.v_l16 = fb.v_l16 + 140) {
+        *(S35*)fb.v_l20 = *(S35*)fb.v_l16;
+    }
+    fb.v_l8 = fb.v_l20;
+    fb.v_l28 = fb.v_l8;
+    for (; (unsigned int)fb.v_l28 < (unsigned int)*(int*)((char*)(int)this + 4); fb.v_l28 = fb.v_l28 + 140) {
+    }
+    *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4) / 140 * 140);
+    return a4;
+}
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+struct Fr0_004c0730 {
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    char dead0;
+    unsigned char v_l11;
+    unsigned char v_l10;
+    unsigned char v_l9;
+    int v_l8;
+};
+
+struct S14 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; int m12; int m13; };
+
+struct D_004c0730 { int FUN_004c0730(int a4, int a8); };
+
+// @ 0x004c0730
+int D_004c0730::FUN_004c0730(int a4, int a8)
+{
+    Fr0_004c0730 fb;
+    fb.v_l24 = (int)(int)*(int*)((char*)(int)this + 4);
+    fb.v_l10 = (unsigned char)0;
+    fb.v_l9 = (unsigned char)0;
+    fb.v_l11 = (unsigned char)0;
+    fb.v_l20 = a4;
+    fb.v_l16 = a8;
+    for (; fb.v_l16 != fb.v_l24; fb.v_l20 = fb.v_l20 + 56, fb.v_l16 = fb.v_l16 + 56) {
+        *(S14*)fb.v_l20 = *(S14*)fb.v_l16;
+    }
+    fb.v_l8 = fb.v_l20;
+    fb.v_l28 = fb.v_l8;
+    for (; (unsigned int)fb.v_l28 < (unsigned int)*(int*)((char*)(int)this + 4); fb.v_l28 = fb.v_l28 + 56) {
+    }
+    *(int*)((char*)(int)this + 4) = (int)(int)((int)*(int*)((char*)(int)this + 4) - (a8 - a4) / 56 * 56);
+    return a4;
+}
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+extern float g_013f05ac;
+
+// ---- 0x004c07e0: eastl::partial_sort helpers (Elem18 = 0x18-byte sort value) ----
+struct Elem18 { uint32_t a, b, c, d, e, f; };
+
+struct Compare18 {
+    bool operator()(const Elem18& x, const Elem18& y) const { return x.a < y.a; }
+};
+
+void make_heap18(Elem18* first, Elem18* middle, Compare18 compare);
+
+void adjust_heap18(Elem18* first, int topIndex, int size, int valueIndex, Elem18 value, Compare18 compare);
+
+inline void sort_heap18(Elem18* first, Elem18* last, Compare18 compare)
+{
+    for (; (last - first) > 1; --last) {
+        const Elem18 temp(*(last - 1));
+        *(last - 1) = *first;
+        adjust_heap18(first, 0, (int)(last - first) - 1, 0, temp, compare);
+    }
+}
+
+inline void partial_sort18(Elem18* first, Elem18* middle, Elem18* last, Compare18 compare)
+{
+    make_heap18(first, middle, compare);
+    for (Elem18* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const Elem18 temp(*i);
+            *i = *first;
+            adjust_heap18(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    sort_heap18(first, middle, compare);
+}
+
+inline const Elem18& median18(const Elem18& a, const Elem18& b, const Elem18& c, Compare18 compare)
+{
+    if (compare(a, b)) {
+        if (compare(b, c))
+            return b;
+        else if (compare(a, c))
+            return c;
+        else
+            return a;
+    } else if (compare(a, c))
+        return a;
+    else if (compare(b, c))
+        return c;
+    return b;
+}
+
+inline void iter_swap18(Elem18* a, Elem18* b) { Elem18 tmp(*a); *a = *b; *b = tmp; }
+
+inline Elem18* get_partition18(Elem18* first, Elem18* last, const Elem18& pivotValue, Compare18 compare)
+{
+    const Elem18 pivotCopy(pivotValue);
+    for (;; ++first) {
+        while (compare(*first, pivotCopy))
+            ++first;
+        --last;
+        while (compare(pivotCopy, *last))
+            --last;
+        if (first >= last)
+            return first;
+        iter_swap18(first, last);
+    }
+}
+
+inline void FUN_004c1920(Elem18* first, Elem18* last, int kRecursionCount, Compare18 compare)
+{
+    while (((last - first) > 28) && (kRecursionCount > 0)) {
+        Elem18* const position = get_partition18(first, last,
+            median18(*first, *(first + (last - first) / 2), *(last - 1), compare), compare);
+        FUN_004c1920(position, last, --kRecursionCount, compare);
+        last = position;
+    }
+    if (kRecursionCount == 0)
+        partial_sort18(first, last, last, compare);
+}
+
+void FUN_004c1b80(Elem18* first, Elem18* last, Compare18 compare);
+
+template <typename Size>
+inline Size SortLog2(Size n)
+{
+    int i;
+    for (i = 0; n; ++i)
+        n >>= 1;
+    return i;
+}
+
+inline void insertion_sort_simple(Elem18* first, Elem18* last, Compare18 compare)
+{
+    for (Elem18* current = first; current != last; ++current) {
+        Elem18* end(current);
+        Elem18* prev(current);
+        const Elem18 value(*current);
+        for (--prev; compare(value, *prev); --end, --prev)
+            *end = *prev;
+        *end = value;
+    }
+}
+
+namespace eastl {
+struct Elem18 {
+    uint32_t v[6];
+    bool operator<(const Elem18& x) const { return v[0] < x.v[0]; }
+};
+}
+
+namespace eastl {
+struct Compare18 {
+    bool operator()(const Elem18& a, const Elem18& b) const { return a.v[0] < b.v[0]; }
+};
+}
+
+extern float g_01485378;
+
+// @ 0x004c07e0
+void FUN_004c07e0(Elem18* first, Elem18* last, Compare18 compare)
+{
+    if (first != last) {
+        FUN_004c1920(first, last, 2 * SortLog2(last - first) - 2, compare);
+        if ((last - first) > 28) {
+            FUN_004c1b80(first, first + 28, compare);
+            insertion_sort_simple(first + 28, last, compare);
+        } else
+            FUN_004c1b80(first, last, compare);
+    }
+}
+
 // @ 0x004c09e0
 BasicString16* BasicString16::sprintf_va_list(const wchar_t* fmt, char* args)
 {
@@ -868,6 +1138,268 @@ BasicString16* BasicString16::sprintf_va_list(const wchar_t* fmt, char* args)
         *(int*)((char*)(int)this + 4) = (int)(int)((int)((int)*(int*)(char*)(int)this + (v_l8 << 1)) + (v_l12_40 << 1));
     }
     return this;
+}
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+// ---- lifted functions migrated from match/slices (byte-exact unless noted) ----
+// shared callees, named by the address they claim
+extern "C" int __cdecl FUN_0042dee0(...);
+
+extern "C" void __cdecl FUN_00f47380(...);
+
+extern "C" int __cdecl FUN_004c1ce0(...);
+
+extern "C" void __cdecl FUN_004c22a0(...);
+
+extern "C" void __cdecl FUN_004c2320(...);
+
+struct C_0047b950 { void FUN_0047b950(unsigned int); };
+
+struct S35_s004c_0bd0 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; int m12; int m13; int m14; int m15; int m16; int m17; int m18; int m19; int m20; int m21; int m22; int m23; int m24; int m25; int m26; int m27; int m28; int m29; int m30; int m31; int m32; int m33; int m34; };
+
+struct D_004c0bd0 { void FUN_004c0bd0(int a4, int a8, int a12); };
+
+// @ 0x004c0bd0
+void D_004c0bd0::FUN_004c0bd0(int a4, int a8, int a12)
+{
+    int v_l156_32[35];
+    int v_l8;
+    unsigned char v_l219_54;
+    unsigned char v_l218;
+    unsigned char v_l217_19;
+    int v_l216_10;
+    int v_l212_20;
+    int v_l208_12;
+    int v_l204_58;
+    int v_l200_32;
+    int v_l196_16;
+    unsigned char v_l190_33;
+    char dead_0_10;
+    int v_l188_c[2];
+    int v_l180;
+    int v_l176_11;
+    int v_l172_15;
+    int v_l168_14;
+    int v_l164_27;
+    int v_l160;
+    int v_l224;
+    char dead_1_b;
+    int v_l232_10;
+    int v_l228;
+    int v_l244_21;
+    int v_l240_a;
+    unsigned char v_l234;
+    int v_l248;
+    int v_l368;
+    int v_l364_10;
+    int v_l360_17;
+    int dead_5[8];
+    int v_l324_16;
+    int v_l320_10;
+    unsigned char v_l314;
+    char dead_4_36;
+    int dead_3_35[8];
+    int v_l280_13;
+    int v_l276_21;
+    int v_l272_23;
+    int v_l268_a;
+    int v_l264_19;
+    int v_l260_14;
+    int v_l256_14;
+    unsigned char v_l250_82;
+    char dead_2;
+    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 140)) {
+        if ((unsigned int)a8 > (unsigned int)0) {
+            ((C_0047b950*)(int)&v_l156_32)->FUN_0047b950((unsigned int)a12);
+            v_l160 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 140);
+            v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
+            if ((unsigned int)a8 < (unsigned int)v_l160) {
+                v_l216_10 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l212_20 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l208_12 = (int)(int)((int)*(int*)((char*)(int)this + 4) - a8 * 140);
+                v_l196_16 = v_l216_10;
+                v_l200_32 = v_l212_20;
+                v_l204_58 = v_l208_12;
+                FUN_004c22a0((unsigned int)(int)&v_l188_c, (unsigned int)v_l204_58, (unsigned int)v_l200_32, (unsigned int)v_l196_16, (unsigned int)(int)v_l190_33);
+                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 140 + (int)*(int*)((char*)(int)this + 4));
+                v_l218 = (unsigned char)0;
+                v_l217_19 = (unsigned char)0;
+                v_l219_54 = (unsigned char)0;
+                v_l228 = v_l8;
+                v_l224 = v_l8 - a8 * 140;
+                while (v_l224 != a4) {
+                    v_l224 = v_l224 - 140;
+                    v_l228 = v_l228 - 140;
+                    *(S35_s004c_0bd0*)v_l228 = *(S35_s004c_0bd0*)v_l224;
+                }
+                v_l232_10 = a4;
+                for (; v_l232_10 != a8 * 140 + a4; v_l232_10 = v_l232_10 + 140) {
+                    *(S35_s004c_0bd0*)v_l232_10 = *(S35_s004c_0bd0*)(int)&v_l156_32;
+                }
+            } else {
+                v_l244_21 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l240_a = v_l244_21;
+                FUN_004c2320((unsigned int)v_l240_a, (unsigned int)(a8 - v_l160), (unsigned int)(int)&v_l156_32, (unsigned int)(int)v_l234);
+                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l160) * 140 + (int)*(int*)((char*)(int)this + 4));
+                v_l276_21 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l272_23 = v_l8;
+                v_l268_a = a4;
+                v_l256_14 = v_l276_21;
+                v_l260_14 = v_l272_23;
+                v_l264_19 = v_l268_a;
+                FUN_004c22a0((unsigned int)(int)&v_l248, (unsigned int)v_l264_19, (unsigned int)v_l260_14, (unsigned int)v_l256_14, (unsigned int)(int)v_l250_82);
+                *(int*)((char*)(int)this + 4) = (int)(int)(v_l160 * 140 + (int)*(int*)((char*)(int)this + 4));
+                v_l280_13 = a4;
+                for (; v_l280_13 != v_l8; v_l280_13 = v_l280_13 + 140) {
+                    *(S35_s004c_0bd0*)v_l280_13 = *(S35_s004c_0bd0*)(int)&v_l156_32;
+                }
+            }
+        }
+    } else {
+        v_l172_15 = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 140);
+        v_l180 = (int)(int)((unsigned int)v_l172_15 > (unsigned int)0 ? v_l172_15 << 1 : 1);
+        v_l164_27 = (int)(int)((unsigned int)v_l180 > (unsigned int)(v_l172_15 + a8) ? v_l180 : v_l172_15 + a8);
+        v_l176_11 = (int)(int)(v_l164_27 != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l164_27 * 140), (unsigned int)4, (unsigned int)0) : 0);
+        v_l168_14 = (int)(int)FUN_004c1ce0((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l176_11);
+        v_l324_16 = v_l168_14;
+        v_l320_10 = v_l324_16;
+        FUN_004c2320((unsigned int)v_l320_10, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l314);
+        v_l168_14 = (int)(int)FUN_004c1ce0((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(a8 * 140 + v_l168_14));
+        v_l368 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 140);
+        v_l364_10 = (int)(int)*(int*)(char*)(int)this;
+        if (v_l364_10 != 0) {
+            if ((int)*(int*)((char*)v_l364_10 - 4) != 0) {
+                v_l360_17 = v_l364_10;
+                FUN_00f47380((unsigned int)v_l360_17);
+            }
+        }
+        *(int*)(char*)(int)this = v_l176_11;
+        *(int*)((char*)(int)this + 4) = v_l168_14;
+        *(int*)((char*)(int)this + 8) = v_l164_27 * 140 + v_l176_11;
+    }
+    return;
+}
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+extern "C" void __cdecl FUN_00475c60(...);
+
+struct C_0047bb70 { void FUN_0047bb70(unsigned int); };
+
+extern "C" int __cdecl FUN_004c1d80(...);
+
+extern "C" void __cdecl FUN_004c2380(...);
+
+extern "C" void __cdecl FUN_004c2400(...);
+
+struct S14_s004c_1520 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; int m12; int m13; };
+
+struct D_004c1520 { void FUN_004c1520(int a4, int a8, int a12); };
+
+// @ 0x004c1520
+void D_004c1520::FUN_004c1520(int a4, int a8, int a12)
+{
+    int v_l80_c;
+    int v_l76_q;
+    int v_l72_k;
+    int v_l68_t;
+    int v_l64_r[14];
+    int v_l8;
+    int v_l88_12;
+    int v_l84;
+    int v_l112_d;
+    int v_l108_14;
+    int v_l104_a;
+    unsigned char v_l98_107;
+    char dead_0_11;
+    int v_l96[2];
+    unsigned char v_l125_11;
+    int v_l124_c;
+    int v_l120_21;
+    int v_l116;
+    unsigned char v_l127_19;
+    unsigned char v_l126;
+    int v_l136_13;
+    int v_l132;
+    int v_l140;
+    unsigned char v_l238_11;
+    char dead_4_35;
+    int dead_3[8];
+    int v_l204_12;
+    int dead_2_17[12];
+    int v_l152_13;
+    int v_l148_20;
+    unsigned char v_l142;
+    char dead_1;
+    int v_l296_32;
+    int v_l292_a;
+    int v_l288_20;
+    int dead_5_26[9];
+    int v_l248_36;
+    int v_l244;
+    if ((unsigned int)a8 <= (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)((char*)(int)this + 4)) / 56)) {
+        if ((unsigned int)a8 > (unsigned int)0) {
+            ((C_0047bb70*)(int)&v_l64_r)->FUN_0047bb70((unsigned int)a12);
+            v_l68_t = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - a4) / 56);
+            v_l8 = (int)(int)*(int*)((char*)(int)this + 4);
+            if ((unsigned int)a8 < (unsigned int)v_l68_t) {
+                v_l124_c = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l120_21 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l116 = (int)(int)((int)*(int*)((char*)(int)this + 4) - a8 * 56);
+                v_l104_a = v_l124_c;
+                v_l108_14 = v_l120_21;
+                v_l112_d = v_l116;
+                FUN_004c2380((unsigned int)(int)&v_l96, (unsigned int)v_l112_d, (unsigned int)v_l108_14, (unsigned int)v_l104_a, (unsigned int)(int)v_l98_107);
+                *(int*)((char*)(int)this + 4) = (int)(int)(a8 * 56 + (int)*(int*)((char*)(int)this + 4));
+                v_l126 = (unsigned char)0;
+                v_l125_11 = (unsigned char)0;
+                v_l127_19 = (unsigned char)0;
+                v_l136_13 = v_l8;
+                v_l132 = v_l8 - a8 * 56;
+                while (v_l132 != a4) {
+                    v_l132 = v_l132 - 56;
+                    v_l136_13 = v_l136_13 - 56;
+                    *(S14_s004c_1520*)v_l136_13 = *(S14_s004c_1520*)v_l132;
+                }
+                v_l140 = a4;
+                for (; v_l140 != a8 * 56 + a4; v_l140 = v_l140 + 56) {
+                    *(S14_s004c_1520*)v_l140 = *(S14_s004c_1520*)(int)&v_l64_r;
+                }
+            } else {
+                v_l152_13 = (int)(int)*(int*)((char*)(int)this + 4);
+                v_l148_20 = v_l152_13;
+                FUN_004c2400((unsigned int)v_l148_20, (unsigned int)(a8 - v_l68_t), (unsigned int)(int)&v_l64_r, (unsigned int)(int)v_l142);
+                *(int*)((char*)(int)this + 4) = (int)(int)((a8 - v_l68_t) * 56 + (int)*(int*)((char*)(int)this + 4));
+                FUN_00475c60((unsigned int)a4, (unsigned int)v_l8, (unsigned int)(int)*(int*)((char*)(int)this + 4));
+                *(int*)((char*)(int)this + 4) = (int)(int)(v_l68_t * 56 + (int)*(int*)((char*)(int)this + 4));
+                v_l204_12 = a4;
+                for (; v_l204_12 != v_l8; v_l204_12 = v_l204_12 + 56) {
+                    *(S14_s004c_1520*)v_l204_12 = *(S14_s004c_1520*)(int)&v_l64_r;
+                }
+            }
+        }
+    } else {
+        v_l80_c = (int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 56);
+        v_l88_12 = (int)(int)((unsigned int)v_l80_c > (unsigned int)0 ? v_l80_c << 1 : 1);
+        v_l72_k = (int)(int)((unsigned int)v_l88_12 > (unsigned int)(v_l80_c + a8) ? v_l88_12 : v_l80_c + a8);
+        v_l84 = (int)(int)(v_l72_k != 0 ? (int)(int)FUN_0042dee0((unsigned int)((int)this + 12), (unsigned int)(v_l72_k * 56), (unsigned int)4, (unsigned int)0) : 0);
+        v_l76_q = (int)(int)FUN_004c1d80((unsigned int)(int)*(int*)(char*)(int)this, (unsigned int)a4, (unsigned int)v_l84);
+        v_l248_36 = v_l76_q;
+        v_l244 = v_l248_36;
+        FUN_004c2400((unsigned int)v_l244, (unsigned int)a8, (unsigned int)a12, (unsigned int)(int)v_l238_11);
+        v_l76_q = (int)(int)FUN_004c1d80((unsigned int)a4, (unsigned int)(int)*(int*)((char*)(int)this + 4), (unsigned int)(a8 * 56 + v_l76_q));
+        v_l296_32 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 56);
+        v_l292_a = (int)(int)*(int*)(char*)(int)this;
+        if (v_l292_a != 0) {
+            if ((int)*(int*)((char*)v_l292_a - 4) != 0) {
+                v_l288_20 = v_l292_a;
+                FUN_00f47380((unsigned int)v_l288_20);
+            }
+        }
+        *(int*)(char*)(int)this = v_l84;
+        *(int*)((char*)(int)this + 4) = v_l76_q;
+        *(int*)((char*)(int)this + 8) = v_l72_k * 56 + v_l84;
+    }
+    return;
 }
 
 // @ 0x004c1c80
@@ -1000,6 +1532,31 @@ void D_004c2100_s004c_2100::FUN_004c2100(int a4)
         }
     }
     return;
+}
+
+// Declarations the functions below use (from _at_004c0000.cpp).
+namespace eastl {
+void adjust_heap(Elem18* first, int topIndex, int size, int valueIndex, Elem18 value, Compare18 compare);
+}
+
+namespace eastl {
+void adjust_heap(Elem18* first, int topPosition, int heapSize, int position, Elem18 value, Compare18 compare);
+}
+
+namespace eastl {
+// @ 0x004c2460  eastl::make_heap<It,Compare>
+void make_heap(Elem18* first, Elem18* last, Compare18 compare)
+{
+    const int n = (int)(last - first);
+    if (n >= 2) {
+        int parent = ((n - 2) >> 1) + 1;
+        do {
+            --parent;
+            const Elem18 temp(*(first + parent));
+            eastl::adjust_heap(first, parent, n, parent, temp, compare);
+        } while (parent != 0);
+    }
+}
 }
 
 // @ 0x004c26d0

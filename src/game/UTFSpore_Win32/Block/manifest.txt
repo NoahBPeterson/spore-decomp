@@ -1,4 +1,5 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/Block.cpp  ?GetPickBox@Block@Layout@XHTML@EA@@QAEXPAUPickBox@234@@Z  008e7da0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Block.cpp  ??1PickingContext_s008e_8080@Layout@XHTML@EA@@QAE@XZ  008e8620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Block.cpp  ??1StyleState@Style@XHTML@EA@@QAE@XZ  008e8650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Block.cpp  ?Measure@Block_s008e_8080@Layout@XHTML@EA@@UAEXAAVSizingContext_s008e_8080@234@AAVStyleState_s008e_8080@Style@34@@Z  008e8700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

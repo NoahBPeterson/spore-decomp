@@ -1,0 +1,2 @@
+# source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
+slices/s00fe4be0/s00fe4be0.cpp  ?ReadValues@port_00bab620@port_00fe4d60@@YAXPAUSerializer@12@AAUValueMap@12@@Z  00fe4d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast

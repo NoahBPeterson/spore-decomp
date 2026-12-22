@@ -219,10 +219,10 @@ int __fastcall Stream_GetChunk(void* stream);                                   
 // @ 0x0112dca0 -- register every built-in decoder descriptor (ecx = this registry).
 void __fastcall RegisterBuiltInDecoders(DecoderRegistry* self);
 
-// @ 0x0112df80 -- StreamPool::GetInstance: find the pool with the given guid.
+// @ 0x0112df80  (source in src/game/plugins/sndplayer1.cpp) -- StreamPool::GetInstance: find the pool with the given guid.
 StreamPool* StreamPool_GetInstance(u32 guid);
 
-// @ 0x0112dfa0 
+// @ 0x0112dfa0  (source in src/game/plugins/sndplayer1.cpp) StreamPool::AcquireStream.
 
 void __stdcall StreamPool_ReleaseStream(StreamDesc* desc);
 
@@ -298,7 +298,7 @@ void* Voice_ctor(u8 processingStage, int numPlugIns, int plugInDescs, void** out
 // @ 0x0112e980 -- System::Alloc wrapper for the singleton.
 void FUN_0112e980(void* p1, int p2);
 
-// @ 0x0112e9b0 -- submit one packet into the sound player.
+// @ 0x0112e9b0  (source in src/game/cmn/_at_01120000.cpp) submit one packet into the sound player.
 void FUN_0112e9b0(int* s, int param_2, unsigned param_3, int param_4, u8 param_5);
 
 // @ 0x0112eab0 -- pull one chunk from the stream and submit it.

@@ -139,7 +139,7 @@ static inline void DelOther(Frame fp, int off, const char* tag)
 // reconstructed cleanup chains
 // ---------------------------------------------------------------------------
 
-// @ 0x01215e20  (fragments: two destructor thunks, FuncInfo 0x01503d94)
+// @ 0x01215e20 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01215e20(Frame fp)
 {
     CleanPtrAdd<T_4e1bf0>(fp, -0x10, 0x64);
@@ -235,7 +235,7 @@ void Unwind_012161c0(Frame fp)
     Clean<T_4e1bf0>(fp, -0x98);
 }
 
-// @ 0x01216210  (eleven destructor thunks off one object pointer, FuncInfo 0x01504240)
+// @ 0x01216210 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01216210(Frame fp)
 {
     CleanPtr<T_5a2300>(fp, -0x10);
@@ -283,7 +283,7 @@ void Unwind_01216400(Frame fp)
     Del(fp, 0x08, g_tag14133a0);
 }
 
-// @ 0x012166f0  (sixteen destructor thunks off one object pointer, FuncInfo 0x01504648)
+// @ 0x012166f0 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_012166f0(Frame fp)
 {
     CleanPtr<T_a16a20>(fp, -0x10);
@@ -304,7 +304,7 @@ void Unwind_012166f0(Frame fp)
     CleanPtrAdd<T_67e0f0>(fp, -0x10, 0x15c);
 }
 
-// @ 0x01216810  (nine destructor thunks off one object pointer, FuncInfo 0x01504754)
+// @ 0x01216810 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01216810(Frame fp)
 {
     CleanPtr<T_a16a20>(fp, -0x10);
@@ -537,7 +537,7 @@ void Unwind_01217240_handler()
     Handler_FuncInfo(0x01504ff8);
 }
 
-// @ 0x01217330  (clears bit 0 of the global at 0x0163a2ac; first funclet of the block whose handler record 0x015050ac follows it)
+// @ 0x01217330 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01217330(Frame)
 {
     *g_pEhFlags0163a2ac &= ~1u;

@@ -1602,10 +1602,10 @@ void hkPoolMemory_s0107::deallocateChunk(void* p, int nbytes, int cl)
 	m_lock.enter();
 	if (p != 0)
 	{
-		if (nbytes < 0x2001)
+		if (nbytes <= 0x2000)
 		{
 			int row;
-			if (nbytes < 0x201)
+			if (nbytes <= 0x200)
 				row = (int)m_sizeToRow[nbytes];
 			else
 				row = m_bigSizeToRow[(nbytes - 1) >> 10];

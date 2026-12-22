@@ -333,6 +333,99 @@ static __forceinline Font* CallFontServerGetFont(FontServer* pFontServer, const 
     return reinterpret_cast<FontServerVtbl*>(pFontServer)->GetFont(pTextStyle, fontSelection, maxCount, (wchar_t)a4, (Script)a5, a6 != 0);
 }
 
+struct Seg_s008880e0 {
+    short* mpData;
+    unsigned mCount;
+};
+
+struct SegCursor_s008880e0 {
+    Seg_s008880e0* mpBegin;   // 0x00
+    Seg_s008880e0* mpEnd;     // 0x04
+    Seg_s008880e0* mpCur;     // 0x08
+    short*         mpPtr;     // 0x0c
+    unsigned       mBase;     // 0x10
+    unsigned       mTotal;    // 0x14
+    unsigned       mRemain;   // 0x18
+
+    void Seek(unsigned offset);
+};
+
+// @ 0x008880e0
+void SegCursor_s008880e0::Seek(unsigned offset)
+{
+    Seg_s008880e0* end = mpEnd;
+    unsigned base = mBase;
+    unsigned pos = offset + base;
+    mpCur = mpBegin;
+    while (mpCur < end) {
+        unsigned n = mpCur->mCount;
+        if (pos < n) {
+            unsigned remain = pos - base;
+            if (remain < mTotal - base) {
+                mpPtr = mpCur->mpData + pos;
+                mRemain = remain;
+                return;
+            }
+            break;
+        }
+        mpCur++;
+        pos -= n;
+    }
+    mpCur = end - 1;
+    mpPtr = mpCur->mpData + mpCur->mCount;
+    mRemain = mTotal - base;
+}
+
+struct Segment_s00888160 {
+    unsigned short* mpBegin;
+    unsigned mCount;
+    unsigned short* End() const { unsigned short* b = mpBegin; unsigned n = mCount; return b + n; }
+};
+
+struct SegIter_s00888160 {
+    Segment_s00888160* mpSegBegin;   // +0
+    Segment_s00888160* mpSegEnd;     // +4
+    Segment_s00888160* mpSeg;        // +8
+    unsigned short*    mpCur;        // +0xc
+    unsigned           mBias;        // +0x10
+    unsigned           mLimit;       // +0x14
+    unsigned           mIndex;       // +0x18
+
+    SegIter_s00888160& Advance();
+};
+
+// @ 0x00888160
+SegIter_s00888160& SegIter_s00888160::Advance()
+{
+    unsigned limit = mLimit;
+    unsigned index = mIndex;
+    if (index < limit) {
+        mpCur += 1;
+        Segment_s00888160* seg = mpSeg;
+        unsigned short* cur = mpCur;
+        if (cur >= seg->End()) {
+            Segment_s00888160* segEnd = mpSegEnd;
+            seg += 1;
+            mpSeg = seg;
+            for (Segment_s00888160* it = seg; it < segEnd && it->mCount == 0;) {
+                it += 1;
+                mpSeg = it;
+            }
+            if (mpSeg < segEnd) {
+                mpCur = mpSeg->mpBegin;
+            } else {
+                mIndex = limit - mBias;
+                seg = segEnd - 1;
+                mpSeg = seg;
+                mpCur = seg->End();
+                return *this;
+            }
+        }
+        mIndex = index + 1;
+    }
+    return *this;
+}
+
 // @ 0x0088f420
 TextRunIterator& TextRunIterator::Decrement()
 {
@@ -448,6 +541,85 @@ int MeasureNextSegment(TextRunIterator* pIterator, Char* pLastChar)
     }
 
     return nLength;
+}
+
+// @ 0x0088f6a0
+uint32_t __stdcall PlaceGlyphs_s0088f6a0(const GlyphRunInfo* pGlyphRuns, uint32_t nGlyphRunCount,
+                                       const uint32_t* pGlyphIndexArray, const GlyphAttributes* pGlyphAttributes,
+                                       uint32_t, float penX, float penY,
+                                       GlyphAttributes* pGlyphAttributesOut)
+{
+    GlyphAttributes* pOut = pGlyphAttributesOut;
+    uint32_t nRuns = nGlyphRunCount;
+
+    if (nRuns)
+    {
+        float fPenX = penX;
+
+        do
+        {
+            const uint32_t nCharBegin = pGlyphRuns->mnCharBegin;
+            const uint32_t nCharLast = pGlyphRuns->mnCharEnd;
+
+            const GlyphAttributes* pGlyph = pGlyphAttributes + pGlyphIndexArray[nCharBegin];
+            const GlyphAttributes* const pGlyphEnd =
+                pGlyphAttributes + pGlyphIndexArray[nCharBegin + nCharLast];
+
+            while (pGlyph < pGlyphEnd)
+            {
+                pOut->mpFont    = pGlyph->mpFont;
+                pOut->mfPenX    = fPenX;
+                pOut->mfPenY    = penY;
+                pOut->mfX1      = pGlyph->mfX1 + fPenX;
+                pOut->mfY1      = pGlyph->mfY1 + penY;
+                pOut->mfX2      = pGlyph->mfX2 + fPenX;
+                pOut->mfY2      = pGlyph->mfY2 + penY;
+                pOut->mfAdvance = pGlyph->mfAdvance;
+                pOut->mGLA      = pGlyph->mGLA;
+                pOut->mGlyphId  = pGlyph->mGlyphId;
+
+                ++pOut;
+                fPenX = pGlyph->mfAdvance + fPenX;
+                ++pGlyph;
+            }
+
+            ++pGlyphRuns;
+        } while (--nRuns);
+    }
+
+    return (uint32_t)(pOut - pGlyphAttributesOut);
+}
+
+// @ 0x0088f820
+extern "C" int __cdecl FUN_0088f820(int a4, int a8, int a12)
+{
+    int t1000;
+    int t1001;
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    t1000 = (int)((int)(a8));
+    t1001 = (int)((int)(a4));
+    if ((unsigned int)(t1000) > (unsigned int)0) {
+        t1002 = (int)((int)(a12));
+        do {
+            if (t1001 != (int)0) {
+                t1004 = (int)(*(int*)((char*)(t1002)));
+                *(int*)((char*)(t1001)) = (int)(t1004);
+                t1005 = (int)(*(int*)((char*)(t1002) + 4));
+                *(int*)((char*)(t1001) + 4) = (int)(t1005);
+                t1006 = (int)(*(int*)((char*)(t1002) + 8));
+                *(int*)((char*)(t1001) + 8) = (int)(t1006);
+                t1007 = (int)(*(int*)((char*)(t1002) + 12));
+                *(int*)((char*)(t1001) + 12) = (int)(t1007);
+            }
+            t1000 = (int)(t1000 - (int)1);
+            t1001 = (int)(t1001 + (int)16);
+        } while ((unsigned int)(t1000) > (unsigned int)0);
+    }
+    return (int)(t1001);
 }
 
 // @ 0x0088f860
@@ -658,6 +830,78 @@ void FontSelection::DoNukeSubtree(Node* pNode)
         }
 
         pNode = pNodeLeft;
+    }
+}
+
+class RunInfoVector {
+public:
+    RunInfo* mpBegin;      // +0x00
+    RunInfo* mpEnd;        // +0x04
+    RunInfo* mpCapacity;   // +0x08
+
+    void DoInsertValues(RunInfo* pos, uint32_t n, const RunInfo& value); // 0x0088fe00
+};
+
+struct InsertIter16 { RunInfo* mpCurrent; InsertIter16() : mpCurrent(0) {} };
+struct InsertTag16 {};
+
+extern "C" {
+InsertIter16 InsertUninitCopy(const RunInfo* first, const RunInfo* last, RunInfo* dest, InsertTag16);  // 0x007f1890
+void InsertUninitFillN(RunInfo* dest, unsigned n, const RunInfo* value, InsertTag16);                 // 0x0088f820
+void FreeRawBlock(void*);                                                                              // 0x00f47380
+RunInfo* CopyRunInfo(RunInfo* first, RunInfo* last, RunInfo* result);                                 // 0x00c7ea30
+void FillRunInfo(RunInfo* first, RunInfo* last, const RunInfo* pValue);                               // 0x00898580
+void CopyBackwardRunInfo(RunInfo* first, RunInfo* last, RunInfo* result);                             // 0x00edba80
+char g_13ebb38[];                                                                                      // 0x013ebb38
+}
+
+static __forceinline RunInfo* UninitCopyTail(RunInfo* first, RunInfo* last, RunInfo* dest)
+{
+    InsertTag16 tag;
+    const InsertIter16 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline RunInfo* CopyTail(RunInfo* first, RunInfo* last, RunInfo* dest) { return (RunInfo*)CopyRunInfo(first, last, dest); }
+static __forceinline void UninitFillTail(RunInfo* dest, unsigned n, const RunInfo* value)
+{
+    InsertTag16 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+
+// @ 0x0088fe00
+void RunInfoVector::DoInsertValues(RunInfo* position, uint32_t n, const RunInfo& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const RunInfo temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            RunInfo* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackwardRunInfo(position, pEnd - n, pEnd);
+                FillRunInfo(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillRunInfo(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        RunInfo* const pNewData = nNewSize ? (RunInfo*)operator new[](nNewSize * sizeof(RunInfo), "EASTL", 0, 0, g_13ebb38, 0xd1) : 0;
+        RunInfo* pNewEnd = CopyTail(mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = CopyTail(position, mpEnd, pNewEnd + n);
+        if (mpBegin && ((const int*)mpBegin)[-1] != 0)
+            FreeRawBlock(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 

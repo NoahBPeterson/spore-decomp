@@ -11,6 +11,7 @@
 #include "cSPVector3.h"
 #include <new>
 #include <math.h>
+#include "sse_helpers.h"
 void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -358,34 +359,21 @@ void cHeightRanges::Build(cTerrainMapU16* map, int faceIdx, int x0, int y0, int 
     Merge(3, faceIdx, x0, y0, x1, y1);
 }
 
+struct Point_00f92ff0
+{
+    float x;
+    float y;
+    Point_00f92ff0(float ax, float ay) : x(ax), y(ay) {}
+};
 // @ 0x00f92ff0
 void cHeightRanges::Set(cTerrainMapU16* map, int faceIdx, const float* v)
 {
-    float f1 = 0.0f;
-    if (0.0f <= v[1]) f1 = v[1];
-    if (1.0f <= f1) f1 = 1.0f;
-
-    float f0 = 0.0f;
-    if (0.0f <= v[0]) f0 = v[0];
-    if (1.0f <= f0) f0 = 1.0f;
-
-    float f3 = 0.0f;
-    if (0.0f <= v[3]) f3 = v[3];
-    if (1.0f <= f3) f3 = 1.0f;
-
-    float f2 = 0.0f;
-    if (0.0f <= v[2]) f2 = v[2];
-    if (1.0f <= f2) f2 = 1.0f;
-
-    int i1 = static_cast<int>(f0 * 16.0f);
-    if (f0 * 16.0f < static_cast<float>(i1)) --i1;
-    int i2 = static_cast<int>(f1 * 16.0f);
-    if (f1 * 16.0f < static_cast<float>(i2)) --i2;
-    int i3 = static_cast<int>(f2 * 16.0f);
-    if (static_cast<float>(i3) < f2 * 16.0f) ++i3;
-    int i4 = static_cast<int>(f3 * 16.0f);
-    if (static_cast<float>(i4) < f3 * 16.0f) ++i4;
-
+    const Point_00f92ff0 lo(SseClamp01(v[0]), SseClamp01(v[1]));
+    const Point_00f92ff0 hi(SseClamp01(v[2]), SseClamp01(v[3]));
+    const int i1 = SseFloorToInt(lo.x * 16.0f);
+    const int i2 = SseFloorToInt(lo.y * 16.0f);
+    const int i3 = SseCeilToInt(hi.x * 16.0f);
+    const int i4 = SseCeilToInt(hi.y * 16.0f);
     Build(map, faceIdx, i1, i2, i3, i4);
 }
 }  // namespace SP

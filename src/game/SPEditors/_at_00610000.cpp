@@ -95,6 +95,7 @@ extern "C" void F_93c440(void* dst, const wchar_t* first, int last);  // cdecl, 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ICoreAllocator;
 void* operator new(unsigned int size, int alignment, const char* name, ICoreAllocator* pAllocator);
+inline void* operator new(unsigned int, void* p) { return p; }  // placement new (as in slice s00613240)
 namespace eastl {
 template <typename T>
 inline const T& min_alt(const T& a, const T& b) { return b < a ? b : a; }
@@ -768,6 +769,849 @@ class cPollinatorJobHost {
 }
 }
 // ---- items of slice s0061fbd0 end
+
+// ---- functions migrated from slice s00612270 ----
+namespace mig_00612270 {
+inline void* operator new(unsigned int, void* p) { return p; }
+
+namespace EA {
+struct Variant_s0061_2270 {
+    char mData[16];
+    uint16_t mFlags;
+    uint16_t mTypeId;
+    Variant_s0061_2270& operator=(const Variant_s0061_2270& x);  // 0x00542b80
+    void Destruct(int);                                          // 0x0093db80
+    Variant_s0061_2270() : mFlags(0), mTypeId(0) {}
+    Variant_s0061_2270(const Variant_s0061_2270& x) : mFlags(0), mTypeId(0) { *this = x; }
+    ~Variant_s0061_2270() { if (mFlags & 4) Destruct(0); }
+};
+}  // namespace EA
+
+namespace eastl {
+template <class T1, class T2> struct pair {
+    T1 first;
+    T2 second;
+    pair() : second() {}
+    pair(const pair& x) : first(x.first), second(x.second) {}
+    pair& operator=(const pair& x) { first = x.first; second = x.second; return *this; }
+};
+class fixed_vector_allocator_s0061_2270 { public:
+    const char* mpName;
+    void* mpPoolBegin;
+    void deallocate(void* p);
+    void* allocate(size_t n);
+};
+}  // namespace eastl
+
+typedef eastl::pair<uint32_t, EA::Variant_s0061_2270> PropPair;
+
+// Intrusive-refcounted object with AddRef in slot 0 and Release in slot 1.
+struct IRefObj {
+    virtual int AddRef();
+    virtual int Release();
+};
+
+// 16-byte element: two words and an intrusive pointer at +8 (padding word at +0xc).
+struct Elem16 {
+    uint32_t a;
+    uint32_t b;
+    IRefObj* p;
+    uint32_t pad;
+    Elem16(const Elem16& x) : a(x.a), b(x.b), p(x.p) {
+        if (p) p->AddRef();
+    }
+    ~Elem16() {
+        IRefObj* const pObj = p;
+        if (pObj) pObj->Release();
+    }
+};
+
+struct Elem16Vector {
+    Elem16* mpBegin;
+    Elem16* mpEnd;
+    Elem16* erase(Elem16* first, Elem16* last);
+};
+// the copy this erase calls (symbols/ names 0x006df2d0 CopyElem16; retail calls this twin)
+Elem16* __cdecl FUN_007c7e10(Elem16* first, Elem16* last, Elem16* dest);
+
+// @ 0x00612a20: resource factory GetSupportedTypes for property lists.
+struct cPropertyListFactory {
+    virtual int GetSupportedTypes(uint32_t* pTypes, uint32_t count) const;
+};
+// @ 0x00612a20
+int cPropertyListFactory::GetSupportedTypes(uint32_t* pTypes, uint32_t count) const {
+    if (pTypes) {
+        if (count < 1) return 0;
+        pTypes[0] = 0xfd60f0c1;
+    }
+    return 1;
+}
+
+struct RefCountBase {
+    virtual ~RefCountBase() {}
+    volatile long mRefCount;
+    RefCountBase() { _InterlockedExchange(&mRefCount, 0); }
+};
+struct PropertyBagBase : public RefCountBase {
+    uint32_t pad8, padC, pad10, pad14;
+    uint32_t mField18;
+    PropertyBagBase(uint32_t a) : pad8(0), padC(0), pad10(0), pad14(0), mField18(a) {}
+};
+struct cPropertyBag : public PropertyBagBase {
+    struct Field1C { uint32_t v; Field1C(uint32_t x) : v(x) {} } mField1C;  // +0x1c
+    PropPair* mpBegin;       // +0x20
+    PropPair* mpEnd;         // +0x24
+    PropPair* mpCapacity;    // +0x28
+    uint32_t mAllocName;     // +0x2c
+    void* mpPoolBegin;       // +0x30
+    char pad34[4];
+    char mFixedBuffer[0xf0]; // +0x38
+    cPropertyBag(uint32_t a, uint32_t b);  // 0x00612f00
+    virtual ~cPropertyBag() {}
+};
+
+struct KeyEntry {
+    uint64_t key;
+    IRefObj* pObject;  // +8
+    uint32_t pad;
+};
+struct cAuthManager_s0061_2270 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual bool IsLoggedIn();  // +0x24
+};
+cAuthManager_s0061_2270* GetAuthManager();  // 0x00607a60
+const KeyEntry* __cdecl FindKey(const KeyEntry* first, const KeyEntry* last, const uint64_t* pKey, bool bFlag);  // 0x007c8160
+
+namespace SP {
+struct cPollinator_s0061_2270 {
+    virtual void v0();
+    virtual bool HandleMessage(uint32_t id, void* msg);
+    void FUN_006103d0(uint32_t lo, uint32_t hi);   // 0x006103d0
+};
+cPollinator_s0061_2270* GetPollinator();  // 0x0067cb30
+}  // namespace SP
+
+struct cPollinatorLookup {
+    char pad[0x88];
+    const KeyEntry* mpBegin;   // +0x88
+    const KeyEntry* mpEnd;     // +0x8c
+    char pad2[0x0c];
+    bool mbFlag;               // +0x9c
+    bool Lookup(uint64_t key, IRefObj** ppOut, bool bTouch);  // 0x00612f50
+};
+}  // namespace mig_00612270
+
+// ---- functions migrated from slice s00613240 ----
+namespace mig_00613240 {
+inline void* operator new(unsigned int, void* p) { return p; }
+void* operator new(size_t, const char*, int, int, const char*, int);   // 0x00926020
+void operator delete(void* p);
+void* __cdecl EASTL_allocator_allocate(uint32_t size, const char* name, int flags, int debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl EASTL_allocator_deallocate(void* p);                                                                                  // 0x00f47380
+
+namespace EA {
+struct Variant_s0061_3240 {
+    char mData[16];
+    uint16_t mFlags;
+    uint16_t mTypeId;
+    Variant_s0061_3240& Assign(const Variant_s0061_3240& x);  // 0x00542b80
+    void Destruct(int);                                        // 0x0093db80
+    Variant_s0061_3240() : mFlags(0), mTypeId(0) {}
+    Variant_s0061_3240(const Variant_s0061_3240& x) : mFlags(0), mTypeId(0) { Assign(x); }
+    ~Variant_s0061_3240() { if (mFlags & 4) Destruct(0); }
+};
+namespace Messaging {
+void RemoveHandler(void* a, void* b, void* c, void* d, void* e);  // 0x00571db0
+}
+}  // namespace EA
+
+namespace eastl {
+template <class T1, class T2> struct pair {
+    T1 first;
+    T2 second;
+    pair() : second() {}
+    pair(const T1& a, const T2& b) : first(a), second(b) {}
+    pair(const pair& x) : first(x.first), second(x.second) {}
+    pair& operator=(const pair& x) { first = x.first; second.Assign(x.second); return *this; }
+};
+class fixed_vector_allocator_s0061_3240 { public:
+    const char* mpName;
+    void* mpPoolBegin;
+    void deallocate(void* p) { if (p != mpPoolBegin) EASTL_allocator_deallocate(p); }
+    void* allocate(size_t n) {
+        return EASTL_allocator_allocate(n, "Editor", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    }
+};
+struct MapCompare {};  // empty comparator (1 byte member)
+}  // namespace eastl
+
+typedef eastl::pair<uint32_t, EA::Variant_s0061_3240> PropPair;
+
+struct IRefObj {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct Elem16 {  // pair<uint64, intrusive_ptr<IRefObj>> (16 bytes)
+    uint32_t a;
+    uint32_t b;
+    IRefObj* p;
+    uint32_t pad;
+    Elem16(const uint64_t& key, IRefObj* ptr) : a(((const uint32_t*)&key)[0]), b(((const uint32_t*)&key)[1]), p(ptr) {}
+    Elem16(const Elem16& x) : a(x.a), b(x.b), p(x.p) {
+        if (p) p->AddRef();
+    }
+    Elem16& operator=(const Elem16& x) {
+        a = x.a;
+        b = x.b;
+        IRefObj* const pNew = *(IRefObj* const volatile*)&x.p;
+        IRefObj* const pTemp = p;
+        if (pNew != pTemp) {
+            if (pNew) pNew->AddRef();
+            p = pNew;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    ~Elem16() {
+        IRefObj* const pObj = p;
+        if (pObj) pObj->Release();
+    }
+};
+
+// External helpers (other slices).
+PropPair* __cdecl UninitializedCopy(const PropPair*, const PropPair*, PropPair*);   // 0x00612d50
+PropPair* __cdecl DestructRange(PropPair*, PropPair*, PropPair*);                    // 0x00612a90
+PropPair* __cdecl CopyPairs(const PropPair*, const PropPair*, PropPair*);            // 0x00612b20
+PropPair* __cdecl CopyBackward(PropPair*, PropPair*, PropPair*);                     // 0x00612b60
+const PropPair* __cdecl LowerBound(const PropPair*, const PropPair*, const uint32_t&, eastl::MapCompare);  // 0x00612db0
+Elem16* __cdecl UninitializedCopyElem16(const Elem16*, const Elem16*, Elem16*);      // 0x00612ad0
+Elem16* __cdecl DestructElem16Range(Elem16*, Elem16*, Elem16*);                      // 0x007cddf0
+Elem16* __cdecl CopyBackwardRefPairs(Elem16*, Elem16*, Elem16*);                      // 0x007cde80
+Elem16* __cdecl CopyElem16(Elem16*, Elem16*, Elem16*);                               // 0x007c7e10
+const Elem16* __cdecl LowerBoundKey64(const Elem16* first, const Elem16* last, const uint64_t* value, eastl::MapCompare);  // 0x007c8160
+const uint32_t* __cdecl LowerBoundSet(const uint32_t* first, const uint32_t* last, const uint32_t* value, eastl::MapCompare);  // 0x00555a20
+
+inline PropPair* RelocatePairs(PropPair* first, PropPair* last, PropPair* dest) {
+    PropPair* const pEnd = UninitializedCopy(first, last, dest);
+    DestructRange(first, last, dest);
+    return pEnd;
+}
+inline Elem16* RelocateElem16(Elem16* first, Elem16* last, Elem16* dest) {
+    Elem16* const pEnd = UninitializedCopyElem16(first, last, dest);
+    DestructElem16Range(first, last, dest);
+    return pEnd;
+}
+
+namespace eastl {
+struct PropVector {
+    PropPair* mpBegin;
+    PropPair* mpEnd;
+    PropPair* mpCapacity;
+    fixed_vector_allocator_s0061_3240 mAllocator;
+
+    PropPair* DoAllocate(size_t n) { return n ? (PropPair*)mAllocator.allocate(n * sizeof(PropPair)) : 0; }
+    void DoInsertValue(PropPair* position, const PropPair& value);   // 0x00613240
+    PropPair* insert(PropPair* position, const PropPair& value);     // 0x00613920
+    void DestructRangeV(PropPair* first, PropPair* last);            // 0x00685a30
+    void reserve(size_t n);                                          // 0x00613020 (other slice)
+    PropPair* erase(PropPair* first, PropPair* last) {
+        PropPair* const pNewEnd = CopyPairs(last, mpEnd, first);
+        DestructRangeV(pNewEnd, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+};
+}  // namespace eastl
+
+// Elem16 vectors (vector<pair<uint64, intrusive_ptr>> with fixed storage allocator).
+struct Elem16Vector {
+    Elem16* mpBegin;
+    Elem16* mpEnd;
+    Elem16* mpCapacity;
+    eastl::fixed_vector_allocator_s0061_3240 mAllocator;
+    eastl::MapCompare mCompare;  // +0x14
+
+    Elem16Vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~Elem16Vector();
+    Elem16* DoAllocate(size_t n) { return n ? (Elem16*)mAllocator.allocate(n * sizeof(Elem16)) : 0; }
+    void DoInsertValue(Elem16* position, const Elem16& value);       // 0x006133b0
+    Elem16* insert(Elem16* position, const Elem16& value);           // 0x006139a0
+    Elem16* insertHint(Elem16* hint, const Elem16& value);           // 0x00613bf0
+    Elem16* end() { return mpEnd; }
+    eastl::pair<Elem16*, Elem16*> equal_range(const uint64_t& key) {
+        Elem16* const it = (Elem16*)LowerBoundKey64(mpBegin, mpEnd, &key, mCompare);
+        if (it == mpEnd || key < *(const uint64_t*)it)
+            return eastl::pair<Elem16*, Elem16*>(it, it);
+        return eastl::pair<Elem16*, Elem16*>(it, it + 1);
+    }
+    Elem16* find(const uint64_t& key) {
+        const eastl::pair<Elem16*, Elem16*> pairIts(equal_range(key));
+        if (pairIts.first != pairIts.second)
+            return pairIts.first;
+        return mpEnd;
+    }
+    Elem16* erase_at_00613b10(Elem16* position) {
+        extern Elem16* CopyElem16_007c7e10(Elem16* first, Elem16* last, Elem16* out); // 0x007c7e10
+        if (position + 1 < mpEnd) CopyElem16_007c7e10(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->~Elem16();
+        return position;
+    }
+    size_t erase(const uint64_t& key);                                // 0x00613b10
+    Elem16* eraseRange(Elem16* first, Elem16* last);                  // 0x006130e0
+    IRefObj** FindOrInsert(const uint64_t& key);                     // 0x00613dd0
+};
+
+// Property bag: vptr, refcount, fixed-storage vector_map<uint32, Variant> at +0x20.
+struct RefCountBase {
+    virtual int AddRef();
+    virtual int Release();
+    virtual ~RefCountBase() {}
+    volatile long mRefCount;
+    RefCountBase() { _InterlockedExchange(&mRefCount, 0); }
+};
+struct PropertyBagBase : public RefCountBase {
+    uint32_t pad8, padC, pad10, pad14;
+    uint64_t mId;
+    PropertyBagBase(uint64_t id) : pad8(0), padC(0), pad10(0), pad14(0), mId(id) {}
+};
+
+struct PropMap {
+    eastl::PropVector mVec;      // +0x00
+    char pad14[4];
+    char mBuffer[0xf0];          // +0x18
+    eastl::MapCompare mCompare;  // +0x108
+
+    PropMap() {
+        mVec.mpBegin = mVec.mpEnd = (PropPair*)(mVec.mAllocator.mpPoolBegin = mBuffer);
+        mVec.mpCapacity = (PropPair*)((char*)mVec.mpBegin + 0xf0);
+    }
+    EA::Variant_s0061_3240& operator[](const uint32_t& key);             // 0x00613d20
+    PropPair* insertHint(PropPair* hint, const PropPair& value);          // 0x00613b90
+    ~PropMap() {
+        mVec.DestructRangeV(mVec.mpBegin, mVec.mpEnd);
+        if (mVec.mpBegin && mVec.mpBegin != mVec.mAllocator.mpPoolBegin) EASTL_allocator_deallocate(mVec.mpBegin);
+    }
+    const PropPair* find(const uint32_t& key) const {
+        const PropPair* const itEnd = mVec.mpEnd;
+        const PropPair* it = LowerBound(mVec.mpBegin, itEnd, key, mCompare);
+        if (it != itEnd && !(key < it->first)) return it;
+        return itEnd;
+    }
+};
+
+struct cPropertyBag : public PropertyBagBase {
+    PropMap mMap;  // +0x20
+    char pad12c[4];
+    cPropertyBag();  // 0x00613530
+};
+
+
+struct IStreamLike;
+struct cPropertyListFactory {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual bool ReadResource(IStreamLike* pStream, cPropertyBag* pBag, int unused, uint32_t typeId);  // +0x24
+    bool CreateResource(IStreamLike* pStream, cPropertyBag** ppOut, int unused, uint32_t typeId);
+};
+
+// Message-listener set: handler handle at +4, vector_set<uint32,5> at +0x1c (fixed), Elem16 vector at +0x88.
+struct MsgHandle {
+    void* a; void* b; void* c; void* d; void* e;
+    MsgHandle() : a(0), b(0), c(0), d(0), e(0) {}
+    ~MsgHandle() { Reset(); }
+    void Reset() {
+        if (a) {
+            void* const pa = a;
+            a = 0;
+            EA::Messaging::RemoveHandler(pa, b, c, d, e);
+        }
+    }
+};
+struct FixedUIntSet {
+    uint32_t* mpBegin;   // +0x1c
+    uint32_t* mpEnd;     // +0x20
+    uint32_t* mpCapacity;// +0x24
+    const char* mpName;  // +0x28
+    void* mpPoolBegin;   // +0x2c
+    char pad[4];         // +0x30
+    uint32_t mBuffer[20];// +0x34
+    eastl::MapCompare mCompare;  // +0x84
+
+    FixedUIntSet() {
+        mpBegin = mpEnd = (uint32_t*)(mpPoolBegin = mBuffer);
+        mpCapacity = mpBegin + 20;
+    }
+    void DoInsertValue(uint32_t* position, const uint32_t& value);  // 0x0060a600
+    const uint32_t* end() const { return mpEnd; }
+    eastl::pair<const uint32_t*, const uint32_t*> equal_range(const uint32_t& key) const {
+        const uint32_t* const it = LowerBoundSet(mpBegin, mpEnd, &key, mCompare);
+        if (it == mpEnd || key < *it)
+            return eastl::pair<const uint32_t*, const uint32_t*>(it, it);
+        return eastl::pair<const uint32_t*, const uint32_t*>(it, it + 1);
+    }
+    const uint32_t* find(const uint32_t& key) const {
+        const eastl::pair<const uint32_t*, const uint32_t*> pairIts(equal_range(key));
+        if (pairIts.first != pairIts.second)
+            return pairIts.first;
+        return mpEnd;
+    }
+    bool contains(uint32_t key) const { return find(key) != end(); }
+    __forceinline void insert(const uint32_t& key) {
+        const uint32_t* it = LowerBoundSet(mpBegin, mpEnd, &key, mCompare);
+        if (it != mpEnd && !(key < *it))
+            return;
+        insertAt((uint32_t*)it, key);
+    }
+    __forceinline void insertAt(uint32_t* position, const uint32_t& value) {
+        if (position == mpEnd && mpEnd != mpCapacity) {
+            uint32_t* const p = mpEnd++;
+            if (p) *p = value;
+        } else {
+            DoInsertValue(position, value);
+        }
+    }
+    void erase(uint32_t* pFirst, uint32_t* pLast) {
+        memcpy(pFirst, pLast, (size_t)((char*)mpEnd - (char*)pLast));
+        mpEnd -= (pLast - pFirst);
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    ~FixedUIntSet() {
+        if (mpBegin && mpBegin != mpPoolBegin) EASTL_allocator_deallocate(mpBegin);
+    }
+};
+
+struct Elem16VectorD {
+    Elem16* mpBegin;
+    Elem16* mpEnd;
+    ~Elem16VectorD();  // 0x00612d10
+};
+inline Elem16Vector::~Elem16Vector() { ((Elem16VectorD*)this)->~Elem16VectorD(); }
+
+struct cMessageBase { virtual ~cMessageBase() {} };
+struct cEntry {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15();
+    virtual void Method16(void* pKey);  // +0x40
+};
+struct cManager {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual bool Query(void* pKey, IRefObj** ppOut);       // +0x14
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16();
+    virtual void SetDefault(IRefObj* pObj, uint32_t flags, uint32_t id);  // +0x44
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
+    virtual struct cEntry* Lookup(void* pKey);             // +0x58
+    virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
+    virtual void Apply(IRefObj* pObj, int flag);           // +0x6c
+};
+cManager* GetManager();  // 0x0067dcd0
+struct IRefObj3 { virtual void v0(); virtual int AddRef(); virtual int Release(); };
+extern IRefObj3* g_pDefaultObject;  // 0x015f4ccc
+
+struct cListenerSet : public cMessageBase {
+    MsgHandle mHandle;       // +4
+    uint32_t mField18;
+    FixedUIntSet mSet;       // +0x1c
+    Elem16Vector mListeners; // +0x88
+
+    cListenerSet();                               // 0x00613790
+    void DestroyBody();                           // 0x006137e0
+    void Shutdown();                              // 0x00613a10
+    bool HandleMessage(char* pMsg);               // 0x00613c60
+    bool contains(uint32_t key);                  // 0x00613860
+    void insertKey(uint32_t key);                 // 0x00613ab0
+};
+
+// SP::cPollinator lookup by resource key (resolves the server id through the asset directory).
+struct ResourceKey { uint32_t instanceID, typeID, groupID; };
+struct cAssetMetadata_s0061_3240 {
+    virtual int AddRef();
+    virtual int Release();
+    const uint32_t* GetServerId();  // 0x005507a0
+};
+bool GetAssetMetadata(const ResourceKey& key, cAssetMetadata_s0061_3240** ppMetadata);  // 0x00552450
+struct cPollinatorLookup {
+    bool Lookup(uint64_t key, IRefObj** ppOut, bool bTouch);  // 0x00612f50
+    bool LookupByKey(const ResourceKey* pKey, IRefObj** ppOut, bool bTouch);
+};
+struct MetaRef {
+    cAssetMetadata_s0061_3240* mpObject;
+    MetaRef() : mpObject(0) {}
+    ~MetaRef() { if (mpObject) mpObject->Release(); }
+};
+}  // namespace mig_00613240
+
+// ---- functions migrated from slice s00614050 ----
+namespace mig_00614050 {
+typedef unsigned int size_type;
+typedef unsigned __int64 u64;
+
+inline void* operator new(unsigned int, void* p) { return p; }
+void* operator new(unsigned size, const char* name, int a, int b, int c, int d);   // 0x00926020
+void* PollNew(unsigned size, const char* name, int a, int b, int c, int d);        // 0x00f473a0
+void EASTL_free(void* p);                                                          // 0x00f47380
+
+struct ResourceKey { uint32_t instanceID, typeID, groupID; };
+
+struct IRefCounted {
+    virtual int AddRef();
+    virtual int Release();
+    virtual int slot8();
+    virtual void* Cast(uint32_t typeID);
+};
+
+template <typename T> struct RefPtrNI {
+    T* p;
+    RefPtrNI() : p(0) {}
+    __declspec(noinline) RefPtrNI& operator=(T* o) {
+        if (o != p) {
+            T* t = p;
+            if (o) o->AddRef();
+            p = o;
+            if (t) t->Release();
+        }
+        return *this;
+    }
+};
+template <typename T> struct RefPtr {
+    T* p;
+    RefPtr() : p(0) {}
+    RefPtr(T* o) : p(o) { if (p) p->AddRef(); }
+    __declspec(noinline) RefPtr& operator=(const RefPtrNI<T>& x) { return operator=(x.p); }
+    ~RefPtr() { if (p) p->Release(); }
+    __forceinline RefPtr& operator=(T* o) {
+        if (o != p) {
+            T* t = p;
+            if (o) o->AddRef();
+            p = o;
+            if (t) t->Release();
+        }
+        return *this;
+    }
+};
+
+struct IKeyFilter;
+template <typename T> struct KeyVec { T* mpBegin; T* mpEnd; T* mpCapacity; };
+struct IResourceManager {
+    virtual ~IResourceManager();
+    virtual bool Initialize();
+    virtual bool Dispose();
+    virtual bool GetResource(const ResourceKey* key, RefPtr<IRefCounted>* dst, void* a, void* b, void* c, void* d);  // 0x0c
+    virtual bool GetResourceAsync();
+    virtual bool GetLoadedResource(const ResourceKey* key, RefPtr<IRefCounted>* dst);                                 // 0x14
+    virtual bool ReloadResource();
+    virtual bool GetPrivateResource();
+    virtual bool WriteResource(IRefCounted* res, void* data, void* db, void* factory, void* name);                    // 0x20
+    virtual void SetTypeMapping();
+    virtual int GetRecordTypesFromResourceType();
+    virtual int GetTypeMapping();
+    virtual int FindRecord();
+    virtual int GetResourceKeyList();
+    virtual int GetRecordKeyList(KeyVec<ResourceKey>* dst, IKeyFilter* filter, void* dbs);                            // 0x38
+    virtual int GetRecordKeyList2();
+    virtual bool RegisterChangeNotification();
+    virtual bool RegisterFactory(bool add, struct IFactory_s0061_4050* factory, int arg);                            // 0x44
+    virtual int FindFactory();
+    virtual int GetFactoryList();
+    virtual bool RegisterDatabase();
+    virtual bool IsDatabaseRegistered();
+    virtual int FindDatabase();
+    virtual int GetDatabaseList();
+    virtual void DoDatabaseChanged();
+    virtual bool RegisterCache();
+    virtual int FindCache();
+    virtual bool CacheResource(IRefCounted* res, bool flag);                                                          // 0x6c
+};
+IResourceManager* GetManager();   // 0x0067dcd0 (EA::ResourceMan::GetManager)
+
+struct IKeyFilter { virtual bool Accept(const ResourceKey*); };
+extern void* kFilterBaseVtbl[];   // 0x013eb394
+struct TypeKeyFilter : IKeyFilter {
+    uint32_t mnType;
+    TypeKeyFilter(uint32_t t) : mnType(t) {}
+};
+
+struct cAssetDirectory_s0061_4050 {
+    char pad[0];
+    bool GetLocalKey(u64 id, ResourceKey* out);                 // 0x0054e460
+    bool HasAsset(u64 id);                                      // 0x0054e740
+    bool GetServerId(const ResourceKey* key, u64* out, bool b); // 0x0054e530
+};
+struct cPollinator_s0061_4050 {
+    char pad[0x58];
+    cAssetDirectory_s0061_4050* mpAssetDirectory;
+};
+cPollinator_s0061_4050* GetPollinator();   // 0x0067cb30
+
+struct cPollenAssetData {
+    char mData[0x130 - 0x20];
+    void SetData(uint32_t a, uint32_t b, void* c);   // 0x00613140
+};
+struct cPollenAsset : IRefCounted {
+    int mnRef;                      // +4
+    ResourceKey mKey;               // +8
+    int pad14;
+    u64 mId;                        // +0x18
+    u64 GetId() const { return mId; }
+    cPollenAssetData mData;         // +0x20
+    cPollenAsset(u64 id);           // 0x00612f00
+    static void* operator new(size_t n, const char* name, int a, int b, int c, int d);   // 0x00f473a0
+};
+void* GetSaveArea(uint32_t id);    // SP::GetSaveArea 0x006b1f90
+inline void* cPollenAsset::operator new(size_t n, const char* name, int a, int b, int c, int d)
+{
+    return PollNew((unsigned)n, name, a, b, c, d);
+}
+
+struct AssetEntry {
+    u64 key;
+    RefPtr<cPollenAsset> value;
+    int pad;
+};
+struct AssetMap {
+    AssetEntry* mpBegin;
+    AssetEntry* mpEnd;
+    char pad[0x14 - 8];
+    bool mbFlag;                                   // +0x14
+    RefPtr<cPollenAsset>* operator_index(const u64& key);   // 0x00613dd0
+    AssetEntry* find(const u64& key);
+};
+AssetEntry* lower_bound_asset(AssetEntry* b, AssetEntry* e, const u64* key, bool flag);   // 0x007c8160
+struct AssetRange { AssetEntry* first; AssetEntry* second; };
+inline AssetEntry* AssetMap::find(const u64& key) {
+    AssetRange r;
+    AssetEntry* const itEnd = mpEnd;
+    AssetEntry* it = lower_bound_asset(mpBegin, itEnd, &key, mbFlag);
+    if (it != itEnd && !(key < it->key)) {
+        r.first = it;
+        r.second = it + 1;
+    } else {
+        r.first = it;
+        r.second = it;
+    }
+    return (r.first != r.second) ? r.first : itEnd;
+}
+
+struct IMessageServer {
+    virtual int slot00(); virtual int slot04(); virtual int slot08(); virtual int slot0c();
+    virtual int slot10();
+    virtual bool PostMessage(uint32_t id, void* data, int flag);   // 0x14
+    virtual int slot18(); virtual int slot1c(); virtual int slot20();
+    virtual bool AddListener(void* listener, uint32_t id);          // 0x24
+};
+IMessageServer* GetMessageServer();   // SP::MessageServer 0x0067dcc0
+
+struct IMsgObj {
+    virtual int slot00(); virtual int slot04(); virtual int slot08(); virtual int slot0c();
+    virtual uint32_t GetTypeID();   // 0x10
+};
+
+struct cAssetCache {
+    void* vtbl;                     // +0
+    IMessageServer* mpServer;       // +4
+    cAssetCache* mpSelf;            // +8
+    const uint32_t* mpMessages;     // +0xc
+    int mnMessages;                 // +0x10
+    int mnZero;                     // +0x14
+    cPollinator_s0061_4050* mpPollinator;      // +0x18
+    char pad1c[0x88 - 0x1c];
+    AssetMap mMap;                  // +0x88
+
+    void LoadAll();                                      // 0x00614050
+    bool RemoveAsset(u64 id);                            // 0x006144c0
+    bool Fn613c60(cPollenAsset* a);                      // 0x00613c60
+    void Fn613ab0(uint32_t a);                           // 0x00613ab0
+    void Init(cPollinator_s0061_4050* pollinator);       // 0x006145d0
+    bool HandleMessage(uint32_t id, void* msg);          // 0x006146c0
+};
+
+struct IRecord {
+    virtual int slot00(); virtual int slot04(); virtual int slot08(); virtual int slot0c();
+    virtual const ResourceKey* GetKey();    // 0x10
+    virtual int slot14();
+    virtual uint32_t GetSize();             // 0x18
+};
+struct IFactory_s0061_4050 { virtual void slot0(); virtual int AddRef(); virtual int Release(); };
+extern RefPtr<IFactory_s0061_4050> gPFRecordReadFactory;   // 0x015f4ccc
+struct RecordReadBase : IFactory_s0061_4050 {
+    volatile long mnRef;
+    RecordReadBase() { _InterlockedExchange(&mnRef, 0); }
+    virtual void slot0();
+    virtual int AddRef();
+    virtual int Release();
+};
+struct PFRecordRead_s0061_4050 : RecordReadBase {
+    PFRecordRead_s0061_4050() {}
+    virtual void slot0();
+    virtual int AddRef();
+    virtual int Release();
+};
+extern uint32_t kPollenMessages;   // 0x013fc0bc (2 entries)
+
+// @ 0x006145d0
+void cAssetCache::Init(cPollinator_s0061_4050* pollinator)
+{
+    mpPollinator = pollinator;
+    IResourceManager* mgr = GetManager();
+    if (mgr) {
+        PFRecordRead_s0061_4050* f = new ("Pollinator", 0, 0, 0, 0) PFRecordRead_s0061_4050();
+        gPFRecordReadFactory = f;
+        mgr->RegisterFactory(true, gPFRecordReadFactory.p, 0);
+    }
+    IMessageServer* ms = GetMessageServer();
+    mpServer = ms;
+    mpSelf = this;
+    mpMessages = &kPollenMessages;
+    mnMessages = 2;
+    mnZero = 0;
+    if (ms) {
+        uint32_t i = 0;
+        do {
+            ms->AddListener(this, *(uint32_t*)((char*)&kPollenMessages + i));
+            i += 4;
+        } while (i < 8);
+    }
+    Fn613ab0(0x366a930d);
+    LoadAll();
+}
+
+struct sAssetIdMsg { char pad0[8]; uint32_t a; char pad1[4]; uint32_t b; char pad2[4]; uint32_t c; };
+struct sListMsg { int kind; IMsgObj* obj; };
+struct sListObj {
+    char pad0[0xc]; int count;
+    char pad1[0x1c - 0x10]; const char* idText;
+    char pad2[0xe8 - 0x20]; bool ready;
+};
+struct sListOwner { char pad[8]; struct Holder { char pad[0x60]; } holder; };
+struct sAssetRecord { char pad[0x10]; uint32_t lo; uint32_t hi; };
+struct sAssetList {
+    int Count();   // 0x00612a50
+    sAssetRecord* mpFirst;
+};
+struct sReply { bool ok; uint32_t pad; uint32_t lo, hi; };
+
+extern "C" __declspec(dllimport) int __cdecl sscanf(const char*, const char*, ...);
+
+// @ 0x006146c0
+bool cAssetCache::HandleMessage(uint32_t id, void* msg)
+{
+    switch (id) {
+    case 0x1dd7bda9: {
+        sListMsg* m = (sListMsg*)msg;
+        bool b = m->kind == 1;
+        IMsgObj* mo = m->obj;
+        if (mo && mo->GetTypeID() == 0x86080586) {
+            sListObj* o = (sListObj*)m->obj;
+            if (o->count == 3 && o->ready) {
+                u64 v;
+                if (sscanf(o->idText, "%I64u", &v)) {
+                    uint32_t lo = (uint32_t)v;
+                    sReply r;
+                    if (b) {
+                        uint32_t hi = (uint32_t)(v >> 32);
+                        sAssetList* l = (sAssetList*)(*(char**)((char*)o + 8) + 0x60);
+                        if (l->Count() == 1 && l->mpFirst->lo == lo && l->mpFirst->hi == hi) {
+                            r.ok = true;
+                            r.lo = lo;
+                            r.hi = hi;
+                            GetMessageServer()->PostMessage(0x9818ab6c, &r, 0);
+                            return false;
+                        }
+                    }
+                    r.ok = false;
+                    r.lo = lo;
+                    r.hi = (uint32_t)(v >> 32);
+                    GetMessageServer()->PostMessage(0x9818ab6c, &r, 0);
+                }
+            }
+        }
+        break;
+    }
+    case 0x4249453: {
+        sAssetIdMsg* m = (sAssetIdMsg*)msg;
+        ResourceKey key = { m->c, m->a, m->b };
+        u64 sid = (u64)-1;
+        if (GetPollinator()->mpAssetDirectory->GetServerId(&key, &sid, true))
+            RemoveAsset(sid);
+        break;
+    }
+    }
+    return false;
+}
+}  // namespace mig_00614050
+
+// ---- functions migrated from slice s00614f20 ----
+namespace mig_00614f20 {
+struct ResourceKey { uint32_t instanceID, typeID, groupID; };
+
+struct IResourceManager {
+    virtual ~IResourceManager();
+    virtual bool Initialize();
+    virtual bool Dispose();
+    virtual bool GetResource();
+    virtual bool GetResourceAsync();
+    virtual bool GetLoadedResource();
+    virtual bool ReloadResource();
+    virtual bool GetPrivateResource();
+    virtual bool WriteResource(void* res, void* data, void* db, void* factory, void* name);   // 0x20
+    virtual void SetTypeMapping();
+    virtual int GetRecordTypesFromResourceType();
+    virtual int GetTypeMapping();
+    virtual int FindRecord();
+    virtual int GetResourceKeyList();
+    virtual int GetRecordKeyList();
+    virtual int GetRecordKeyList2();
+    virtual bool RegisterChangeNotification();
+    virtual bool RegisterFactory();
+    virtual int FindFactory();
+    virtual int GetFactoryList();
+    virtual bool RegisterDatabase();
+    virtual bool IsDatabaseRegistered();
+    virtual void* FindDatabase(const ResourceKey* name);                  // 0x58
+    virtual int GetDatabaseList();
+    virtual void DoDatabaseChanged();
+    virtual bool RegisterCache();
+    virtual int FindCache();
+    virtual bool CacheResource(void* res, bool flag);                     // 0x6c
+};
+IResourceManager* GetManager();    // 0x0067dcd0 (EA::ResourceMan::GetManager)
+
+struct cSaveListener { void Notify(int a); };   // 0x0068f9b0
+struct cResourceSaveRequest {
+    char pad[0xc];
+    void* mpResource;      // +0xc
+    void* mpDatabase;      // +0x10
+    ResourceKey mKey;      // +0x14
+    bool Save(cSaveListener* l);   // 0x00615870
+};
+
+// @ 0x00615870
+bool cResourceSaveRequest::Save(cSaveListener* l)
+{
+    bool r = GetManager()->WriteResource(mpResource, 0, mpDatabase, 0, &mKey);
+    l->Notify(0);
+    return r;
+}
+
+// a holder whose pointee has a secondary subobject at +4
+struct SubIface { virtual int slot0(); virtual int ReleaseSub(); };
+struct SubOwner { void* vtbl; SubIface sub; };
+struct cSubHolder {
+    SubOwner* mp;
+    void ReleaseStream();                 // 0x00615bb0
+};
+// @ 0x00615bb0
+void cSubHolder::ReleaseStream()
+{
+    if (mp) mp->sub.ReleaseSub();
+}
+}  // namespace mig_00614f20
 
 // @ 0x0061df60
 namespace SP { namespace Pollen {

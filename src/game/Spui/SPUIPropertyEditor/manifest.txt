@@ -30,3 +30,4 @@
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?ReloadPropResource@cPropertyUI@SP@@QAEXXZ  0081e230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?PopulatePropsGrid@cPropertyUI@SP@@QAEXI@Z  0081ebe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?ProcessToggleButton81@PUI81@@QAEXPAVIWindow@UTFWin@EA@@@Z  0081f020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?FindPropertyUIWindow@PUI@@QAEPAPAXPAPAXH@Z  0081df10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

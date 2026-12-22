@@ -1,0 +1,7 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_006a0000.cpp  ?FUN_006ab6c0@@YA_NPAXPB_W1PAI@Z  006ab6c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006a0000.cpp  ?FUN_006abc90@@YAHPAXPB_WPAUWStrVector@@@Z  006abc90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006a0000.cpp  ?FUN_006abdf0@@YIHPAPAX@Z  006abdf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006a0000.cpp  ?FUN_006abe00@@YIXPAPAX@Z  006abe00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006a0000.cpp  ?AllocateChunk@FixedAlloc@@QAEPAXIH@Z  006abe50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006a0000.cpp  ?FUN_006abed0@@YAXXZ  006abed0  /O2 /MD /Gy /TP /Isrc/game/include

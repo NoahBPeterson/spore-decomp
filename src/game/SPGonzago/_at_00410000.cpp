@@ -7,6 +7,7 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "SP/StrWriter.h"
+#include <stdarg.h>
 void operator delete[](void*);  // 0x00f47380
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
@@ -294,6 +295,323 @@ struct TripleVec {
     void PushBackDefault();
 };
 // ---- items of slice s0041f940 end
+
+// ---- functions moved from match/slices/s004103c0/s004103c0.cpp ----
+void __cdecl EASTL_allocator_deallocate(void* p);  // 0x00f47380
+struct BakeJobBaseDtor_s00410d40 {
+    int x;
+    BakeJobBaseDtor_s00410d40* dtor();                       // 0x00410d70
+    BakeJobBaseDtor_s00410d40* scalarDeletingDtor(unsigned flags);
+};
+
+// @ 0x00410d40
+BakeJobBaseDtor_s00410d40* BakeJobBaseDtor_s00410d40::scalarDeletingDtor(unsigned flags)
+{
+    dtor();
+    if (flags & 1)
+        EASTL_allocator_deallocate(this);
+    return this;
+}
+
+// ---- functions moved from match/slices/s0041dd90/s0041dd90.cpp ----
+bool __cdecl PtrEqual(const void* a, const void* b);                     // 0x00423250
+void __cdecl CopyRange(void* a, void* b, void* c);                       // 0x00423320
+void __cdecl FreeBlock(void* p);                                         // EASTL_allocator_deallocate, 0x00f47380
+void* __cdecl AllocBlock(void* allocator, uint32_t size, uint32_t align, uint32_t offset); // 0x0042dee0
+void __cdecl CopyFloats3(void* first, void* last, void* dest);           // 0x0050f8b0
+
+struct Vector3_s0041ddb0 {
+    float x, y, z;
+    Vector3_s0041ddb0() {}
+    Vector3_s0041ddb0(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3_s0041ddb0(const Vector3_s0041ddb0& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3_s0041ddb0& operator=(const Vector3_s0041ddb0& o) { x = o.x; y = o.y; z = o.z; return *this; }
+};
+
+struct WStr_s0041dfc0 {
+    const wchar_t* mBegin;
+    const wchar_t* mEnd;
+    uint32_t mCap;
+    WStr_s0041dfc0(const wchar_t* s, int unused);
+    void Assign(const wchar_t* b, const wchar_t* e);        // 0x00423820
+    int rfind(wchar_t c, uint32_t pos);
+    void AppendVPrintf(const wchar_t* fmt, va_list args);   // 0x004234b0
+};
+const wchar_t* __cdecl FindLast(const wchar_t* end, const wchar_t* begin, wchar_t c);     // 0x00423890
+
+// Stack-frame filler: the original frames reserve slots for locals of inlined helpers whose
+// code was optimized away even at /Od; an unused local in an inlined helper reproduces them.
+template <int N> inline void ScratchSlots_s0041dd90() { uint32_t slots[N]; }
+
+struct Counted_s0041e640 { void Release(); };               // 0x0040f360
+
+// Transform: 0x38-byte element
+struct Transform_s0041e090 {
+    uint32_t f[14];
+    Transform_s0041e090();                                  // 0x00409930
+    Transform_s0041e090(const Transform_s0041e090&) throw();   // 0x0040ce80
+    Transform_s0041e090& operator=(const Transform_s0041e090&);  // 0x00537dc0
+};
+
+Transform_s0041e090* __cdecl UninitCopy(const Transform_s0041e090* first, const Transform_s0041e090* last, Transform_s0041e090* dest);   // 0x0042e510
+
+struct TransformVec_s0041e090 {
+    Transform_s0041e090* mBegin;
+    Transform_s0041e090* mEnd;
+    Transform_s0041e090* mCap;
+    Transform_s0041e090* DoAllocateAndCopy(uint32_t n, const Transform_s0041e090* first, const Transform_s0041e090* last);   // 0x0042e4b0
+    void DoInsertValue(Transform_s0041e090* pos, const Transform_s0041e090& v);      // 0x00423960
+    void DoInsertFill(Transform_s0041e090* pos, uint32_t n, const Transform_s0041e090& v);   // 0x004298f0
+    void erase(Transform_s0041e090* first, Transform_s0041e090* last);               // 0x004238c0
+    void Free();                                                 // 0x00427440
+
+    static void DoFree(Transform_s0041e090* p, uint32_t n)
+    {
+        if (p) {
+            if (((int*)p)[-1]) {
+                void* q = p;
+                FreeBlock(q);
+            }
+        }
+    }
+    static Transform_s0041e090* DoCopy(const Transform_s0041e090* first, const Transform_s0041e090* last, Transform_s0041e090* dest)
+    {
+        bool b0 = false, b1 = false, b2 = false;
+        Transform_s0041e090* d = dest;
+        const Transform_s0041e090* f = first;
+        for (; f != last; ++f, ++d)
+            *d = *f;
+        return d;
+    }
+
+    void clearDtors();
+    void resize(uint32_t n);
+    void insertN(Transform_s0041e090* pos, uint32_t n, const Transform_s0041e090& v) { DoInsertFill(pos, n, v); }
+    void push_back(const Transform_s0041e090& v);
+};
+
+// @ 0x0041e090
+void TransformVec_s0041e090::clearDtors()
+{
+    for (Transform_s0041e090* p = mBegin; p < mEnd; ++p) { }
+    { uint32_t u[3]; }
+    Free();
+}
+
+// ---- byte-exact lift moved from match/slices/s0041e0d0/s0041e0d0.cpp ----
+struct C_0042e4b0 { int FUN_0042e4b0(unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_0042e510(...);
+struct C_00537dc0 { void FUN_00537dc0(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+
+struct D_0041e0d0 { int FUN_0041e0d0(int a4); };
+
+// @ 0x0041e0d0
+int D_0041e0d0::FUN_0041e0d0(int a4)
+{
+    int v_l64_r;
+    int v_l60_g;
+    int v_l56_j;
+    int dead_0_15[9];
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l70_i;
+    unsigned char v_l69_k;
+    int v_l68;
+    int v_l76_r;
+    unsigned char v_l71;
+    int v_l84_m;
+    int v_l80;
+    int v_l92_c;
+    int v_l88;
+    int v_l152_13;
+    int v_l148_20;
+    unsigned char v_l143_10;
+    unsigned char v_l142;
+    unsigned char v_l141_33;
+    int dead_1[12];
+    int v_l168_20;
+    int v_l164_60;
+    int v_l160_c;
+    int v_l156;
+    if (a4 != (int)this) {
+        v_l8 = (int)(int)((int)((int)*(int*)((char*)a4 + 4) - (int)*(int*)(char*)a4) / 56);
+        if ((unsigned int)v_l8 > (unsigned int)(int)((int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 56)) {
+            v_l12_40 = (int)((C_0042e4b0*)(int)this)->FUN_0042e4b0((unsigned int)v_l8, (unsigned int)(int)*(int*)(char*)a4, (unsigned int)(int)*(int*)((char*)a4 + 4));
+            v_l56_j = (int)(int)*(int*)(char*)(int)this;
+            for (; (unsigned int)v_l56_j < (unsigned int)*(int*)((char*)(int)this + 4); v_l56_j = v_l56_j + 56) {
+            }
+            v_l68 = (int)(int)((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) / 56);
+            v_l64_r = (int)(int)*(int*)(char*)(int)this;
+            if (v_l64_r != 0) {
+                if ((int)*(int*)((char*)v_l64_r - 4) != 0) {
+                    v_l60_g = v_l64_r;
+                    FUN_00f47380((unsigned int)v_l60_g);
+                }
+            }
+            *(int*)(char*)(int)this = v_l12_40;
+            *(int*)((char*)(int)this + 8) = (int)(int)(v_l8 * 56 + (int)*(int*)(char*)(int)this);
+        } else {
+            if ((unsigned int)v_l8 > (unsigned int)(int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 56)) {
+                v_l92_c = (int)(int)*(int*)(char*)(int)this;
+                v_l88 = (int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 56) * 56) + (int)*(int*)(char*)a4);
+                v_l84_m = (int)(int)*(int*)(char*)a4;
+                v_l70_i = (unsigned char)0;
+                v_l69_k = (unsigned char)0;
+                v_l71 = (unsigned char)0;
+                v_l80 = v_l92_c;
+                v_l76_r = v_l84_m;
+                for (; v_l76_r != v_l88; v_l80 = v_l80 + 56, v_l76_r = v_l76_r + 56) {
+                    ((C_00537dc0*)v_l80)->FUN_00537dc0((unsigned int)v_l76_r);
+                }
+                FUN_0042e510((unsigned int)(int)((int)((int)((int)((int)*(int*)((char*)(int)this + 4) - (int)*(int*)(char*)(int)this) / 56) * 56) + (int)*(int*)(char*)a4), (unsigned int)(int)*(int*)((char*)a4 + 4), (unsigned int)(int)*(int*)((char*)(int)this + 4));
+            } else {
+                v_l164_60 = (int)(int)*(int*)(char*)(int)this;
+                v_l160_c = (int)(int)*(int*)((char*)a4 + 4);
+                v_l156 = (int)(int)*(int*)(char*)a4;
+                v_l142 = (unsigned char)0;
+                v_l141_33 = (unsigned char)0;
+                v_l143_10 = (unsigned char)0;
+                v_l152_13 = v_l164_60;
+                v_l148_20 = v_l156;
+                for (; v_l148_20 != v_l160_c; v_l152_13 = v_l152_13 + 56, v_l148_20 = v_l148_20 + 56) {
+                    ((C_00537dc0*)v_l152_13)->FUN_00537dc0((unsigned int)v_l148_20);
+                }
+                v_l16_i = v_l152_13;
+                v_l168_20 = v_l16_i;
+                for (; (unsigned int)v_l168_20 < (unsigned int)*(int*)((char*)(int)this + 4); v_l168_20 = v_l168_20 + 56) {
+                }
+            }
+        }
+        *(int*)((char*)(int)this + 4) = (int)(int)(v_l8 * 56 + (int)*(int*)(char*)(int)this);
+    }
+    return (int)this;
+}
+
+// @ 0x0041e3b0
+void TransformVec_s0041e090::resize(uint32_t n)
+{
+    if (n > (uint32_t)(mEnd - mBegin)) {
+        ScratchSlots_s0041dd90<11>();
+        insertN(mEnd, n - (mEnd - mBegin), Transform_s0041e090());
+        ScratchSlots_s0041dd90<6>();
+    } else
+        erase(mBegin + n, mEnd);
+}
+
+// @ 0x0041e460
+void TransformVec_s0041e090::push_back(const Transform_s0041e090& v)
+{
+    if (mEnd < mCap) {
+        ::new(mEnd++) Transform_s0041e090(v);
+        ScratchSlots_s0041dd90<14>();
+    } else {
+        DoInsertValue(mEnd, v);
+    }
+}
+
+// Reserve for a vector of 12-byte elements (allocator at +0xc).
+struct Vec3Vec_s0041e4d0 {
+    Vector3_s0041ddb0* mBegin;
+    Vector3_s0041ddb0* mEnd;
+    Vector3_s0041ddb0* mCap;
+    uint32_t mAlloc;
+
+    Vector3_s0041ddb0* DoAllocate(uint32_t n)
+    {
+        return n ? (Vector3_s0041ddb0*)AllocBlock(&mAlloc, n * sizeof(Vector3_s0041ddb0), 4, 0) : 0;
+    }
+    static void DoFree(Vector3_s0041ddb0* p, uint32_t n)
+    {
+        if (p) {
+            if (((int*)p)[-1]) {
+                void* q = p;
+                FreeBlock(q);
+            }
+        }
+    }
+    void reserve(uint32_t n);
+};
+
+// @ 0x0041e4d0
+void Vec3Vec_s0041e4d0::reserve(uint32_t n)
+{
+    if (n > (uint32_t)(mCap - mBegin)) {
+        Vector3_s0041ddb0* newBegin = DoAllocate(n);
+        CopyFloats3(mBegin, mEnd, newBegin);
+        { uint32_t pad[8]; }
+        DoFree(mBegin, mCap - mBegin);
+        uint32_t prevSize = mEnd - mBegin;
+        mBegin = newBegin;
+        mEnd = newBegin + prevSize;
+        mCap = mBegin + n;
+    }
+}
+
+// Vector of bytes: destructor.
+struct ByteVec_s0041e5d0 {
+    uint8_t* mBegin;
+    uint8_t* mEnd;
+    uint8_t* mCap;
+    static void DoFree(uint8_t* p, uint32_t n)
+    {
+        if (((int*)p)[-1]) {
+            void* q = p;
+            FreeBlock(q);
+        }
+    }
+    ~ByteVec_s0041e5d0();
+};
+
+// @ 0x0041e5d0
+ByteVec_s0041e5d0::~ByteVec_s0041e5d0()
+{
+    for (uint8_t* p = mBegin; p < mEnd; ++p) { }
+    if (mBegin)
+        DoFree(mBegin, mCap - mBegin);
+}
+
+// Vector of intrusive pointers to refcounted objects.
+struct IPtr_s0041e640 {
+    Counted_s0041e640* p;
+    IPtr_s0041e640() : p(0) {}
+    ~IPtr_s0041e640() { if (p) p->Release(); }
+};
+
+struct IPtrVec_s0041e640 {
+    IPtr_s0041e640* mBegin;
+    IPtr_s0041e640* mEnd;
+    IPtr_s0041e640* mCap;
+    void Free();                                    // 0x00425990
+    static void DestroyRange(IPtr_s0041e640* first, IPtr_s0041e640* last) { for (; first < last; ++first) first->~IPtr_s0041e640(); }
+    void DoInsertValue(IPtr_s0041e640* pos, const IPtr_s0041e640& v) throw();   // 0x00423c40
+    ~IPtrVec_s0041e640();
+    void push_back();
+};
+
+// @ 0x0041e640
+IPtrVec_s0041e640::~IPtrVec_s0041e640()
+{
+    ScratchSlots_s0041dd90<2>();
+    DestroyRange(mBegin, mEnd);
+    ScratchSlots_s0041dd90<3>();
+    Free();
+}
+
+// @ 0x0041e6a0
+void IPtrVec_s0041e640::push_back()
+{
+    ScratchSlots_s0041dd90<2>();
+    if (mEnd < mCap) {
+        IPtr_s0041e640* p = mEnd;
+        mEnd += 1;
+        ::new((void*)p) Counted_s0041e640*(0);
+    } else {
+        IPtr_s0041e640 tmp;
+        DoInsertValue(mEnd, tmp);
+    }
+}
 
 // @ 0x0041eae0
 RefVector::RefVector(const RefVector& o)

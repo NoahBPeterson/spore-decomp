@@ -20,3 +20,6 @@
 ../src/game/SPEngine/_at_006b0000.cpp  ?SetB@MatOwner@@QAEXHH@Z  006ba840  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  _FUN_006bae50  006bae50  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ??0LogManager@@QAE@PAX@Z  006badd0  /O2 /MD /Gy /TP /EHsc /Isrc/game/include /GS-
+../src/game/SPEngine/_at_006b0000.cpp  ?FUN_006bbb60@@YAXPAXPAPAX@Z  006bbb60  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  ??0FileListMsg@@QAE@PAUDropSource@@@Z  006bbc90  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  ?Destroy@FileListMsg@@QAEPAU1@D@Z  006bbd80  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include

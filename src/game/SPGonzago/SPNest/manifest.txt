@@ -30,6 +30,7 @@
 ../src/game/SPGonzago/SPNest.cpp  ?LoadModel@@YI_NPAX0PAVcIModelWorld@SP@@@Z  00c6b410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?SpawnAnimalsIfUnderfilled@cHerd_s00c6_a550@SP@@QAEXXZ  00c6b540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?FindWateringHole@cHerd_s00c6_a550@SP@@QAEXXZ  00c6b5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?FUN_00c6bd10@@YAPAPAXPAPAX0P6ADPAX@Z@Z  00c6bd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?FUN_00c6bd60@@YIXPAX@Z  00c6bd60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?GetWateringHolePosition@cHerd_s00c6_b660@SP@@QAEPAUVec3@2@XZ  00c6bdc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  _FUN_00c6ce30  00c6ce30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -42,3 +43,10 @@
 ../src/game/SPGonzago/SPNest.cpp  ??$WriteTypedValue@U?$ValueType@$$BY01M@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPAY01$$CBMPB_W@Z  00c6bf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ??$WriteVector@U?$List@U?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$BY02$$CBI@0@@Z  00c6c4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ??$WriteVector@U?$List@U?$Unwritten@U?$Record@$03@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$Range@$$CBU?$Record@$03@ContainerWriter@@@0@@Z  00c6c630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?GetFieldValues@cEgg_m69a70@mig_c69a70@@QAEHAAV?$vector@UcField@SP@@Usp_vector_allocator@eastl@@@eastl@@@Z  00c69a70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?ReadCombat@cSimObject_69420@mig_c69420@@QAEDPAX@Z  00c69af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?WriteAsText@cNest_be0@mig_c69be0@@QAEHPAX@Z  00c69be0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?ReadSimple@cSimObject_69420@mig_c69420@@QAEDPAX@Z  00c69d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?Validate@cSpeciesObject_69420@mig_c69420@@QAEDXZ  00c69ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?FUN_00c6ab90@mig_c6ab90@@YIXPADH@Z  00c6ab90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ??1cHerd_s00c6_b660@SP@@QAE@XZ  00c6bde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

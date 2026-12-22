@@ -41,7 +41,7 @@ struct RasterHdr {
 #define FORMAT_DXT1 0x31545844
 #define FORMAT_DXT3 0x33545844
 #define FORMAT_DXT5 0x35545844
-void __cdecl InitViewportDesc(void* out, void* data, int width, int height, int depth, int fmt);  // 0x007C5A40
+void __cdecl InitViewportDesc(void* out, void* data, int width, int height, int depth);  // 0x007C5A40
 int  __cdecl WriteImageFile(const char* path, void* desc);                               // 0x007C5F00
 struct D3DSurf;
 struct D3DTex;
@@ -253,19 +253,22 @@ void FUN_007b2320(unsigned char* dst, int x, int y, int dstPitch, int /*unused*/
 }
 
 // @ 0x007b2380
-void __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data)
+bool __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data)
 {
     RasterFace* r = (RasterFace*)data;
     if (r->m_unk08 == 0)
-        return;
+        return false;
 
     unsigned fourcc = *(unsigned*)r->m_format;
     unsigned width  = r->m_width;
     unsigned height = r->m_height;
     unsigned depth  = r->m_depth;
 
-    if (fourcc == FORMAT_DXT1 || fourcc == FORMAT_DXT3 || fourcc == FORMAT_DXT5)
+    switch (fourcc) {
+    case FORMAT_DXT1: case FORMAT_DXT3: case FORMAT_DXT5:
         depth = 0x20;
+        break;
+    }
 
     if (r->m_flags & 0x1000) {
         unsigned pitch = width * 4;
@@ -274,20 +277,11 @@ void __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data)
 
         if (depth == 0x20) {
             dst = operator new[](rows * pitch * 4, "Graphics", 0, 0, 0, 0);
-            if (rows != 0) {
-                unsigned char* p = (unsigned char*)dst + 2;
-                unsigned char* rowStart = p;
-                unsigned nrows = rows;
-                do {
-                    unsigned npix = width;
-                    while (npix != 0) {
-                        p[-2] = 0x7f; p[-1] = 0x7f; p[0] = 0x7f; p[1] = 0xff;
-                        p += 4;
-                        npix--;
-                    }
-                    p = rowStart + width * 0x10;
-                    rowStart = p;
-                } while (--nrows != 0);
+            for (unsigned y = 0; y < rows; ++y) {
+                for (unsigned x = 0; x < pitch; ++x) {
+                    unsigned char* q = (unsigned char*)dst + (y * pitch + x) * 4;
+                    q[0] = 0x7f; q[1] = 0x7f; q[2] = 0x7f; q[3] = 0xff;
+                }
             }
             for (int i = 0; i < 6; ++i) {
                 r->m_face = (unsigned char)i;
@@ -300,14 +294,9 @@ void __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data)
             }
         } else if (depth == 8) {
             dst = operator new[](rows * pitch, "Graphics", 0, 0, 0, 0);
-            unsigned char* p = (unsigned char*)dst;
-            if (rows != 0) {
-                unsigned nrows = rows;
-                do {
-                    if (width != 0)
-                        operator_new__(p, 0x7f, (int)pitch);
-                    p += pitch;
-                } while (--nrows != 0);
+            for (unsigned y = 0; y < rows; ++y) {
+                if (pitch > 0)
+                    operator_new__((unsigned char*)dst + y * pitch, 0x7f, (int)pitch);
             }
             for (int i = 0; i < 6; ++i) {
                 r->m_face = (unsigned char)i;
@@ -320,19 +309,19 @@ void __cdecl SaveTga7b2380(const char* name, rw::graphics::Raster* data)
             }
         }
 
-        unsigned char desc[0x14];
-        InitViewportDesc(desc, dst, (int)pitch, (int)rows, (int)depth, 0);
-        desc[2] = (unsigned char)((depth == 8) + 2);
-        WriteImageFile(name, desc);
+        struct ViewportDescBuf { unsigned char b0, b1, kind, b3; int w[7]; } desc;
+        InitViewportDesc(&desc, dst, (int)pitch, (int)rows, (int)depth);
+        desc.kind = (unsigned char)((depth == 8) + 2);
+        bool ok = WriteImageFile(name, &desc) == 0;
         operator delete[](dst);
-        return;
+        return ok;
     }
 
     void* src = FUN_007b1f40((RasterHdr*)r);
-    unsigned char desc[0x14];
-    InitViewportDesc(desc, src, (int)width, (int)height, (int)depth, 0);
-    desc[2] = (unsigned char)((depth == 8) + 2);
-    WriteImageFile(name, desc);
+    struct ViewportDescBuf { unsigned char b0, b1, kind, b3; int w[7]; } desc;
+    InitViewportDesc(&desc, src, (int)width, (int)height, (int)depth);
+    desc.kind = (unsigned char)((depth == 8) + 2);
+    bool ok = WriteImageFile(name, &desc) == 0;
     operator delete[](src);
-    return;
+    return ok;
 }

@@ -314,34 +314,6 @@ typedef bool  (__thiscall *PFN_Test)(void*);            // vtable +0x48/+0x58
 typedef float (__thiscall *PFN_Float)(void*);           // vtable +0x74
 struct TransformObj { void FUN_00c897e0(void* xf); };  // 0x00c897e0 LocalToWorld
 struct Xf { void FUN_004ff6d0(Vector3f* p); };             // 0x004ff6d0 BackTransform
-bool FUN_00d99ff0(void* obj, uint flags);
-static bool scanVisitor(void* p, uint flags);
-static Vector3f boundsCentre(void* obj)
-{
-    Vector3f  scratch;
-    float* b = (float*)((PFN_Bounds)(*(void***)obj)[0x6c / 4])(obj, &scratch);
-    Vector3f  c;
-    c.x = (b[0] + b[3]) * DAT_01471064;
-    c.y = (b[1] + b[4]) * DAT_01471064;
-    c.z = (b[2] + b[5]) * DAT_01471064;
-    return c;
-}
-static bool scanVisitor(void* p, uint flags)
-{
-    char* o = (char*)p;
-    if (*(int*)(o + 0x64) == 0) return false;
-    void* q = *(void**)(o + 0x90);
-    if (q != 0 && *(int*)((char*)q + 8) == 0x2e81370) return false;
-    void* inner = *(void**)(o + 0x64);
-    if (inner != 0) {
-        void* got = ((PFN_Find)(*(void***)inner)[0x0c / 4])(inner, 0x1186577);
-        if (got != 0) {
-            if (FUN_00d99ff0(got, flags)) return false;
-            return true;
-        }
-    }
-    return false;
-}
 struct IObj {
 virtual void d00();
 virtual void d04();
@@ -1241,118 +1213,7 @@ float FUN_00d90a60(cSPCreatureCitizen_s00d9_0640* p)
 }
 }  // namespace SP
 
-// @ 0x00d90b20
-namespace SP {
-bool FUN_00d90b20(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t a4, void* a5, BehaviorStateOut* pOut)
-{
-    pOut->mf04 = 0.0f;
-    pOut->mf0C = 10.0f;
-    pOut->mf14 = 1.5f;
-    pOut->m00 = 0;
-    pOut->m08 = 0;
-    pOut->m10 = 0;
-    pOut->m18 = 0;
-    if (p->mf5E0 <= 1.5258789e-05f) {
-        SP::GonzagoPhysics()->FUN_00b45410(&p->mLoco);
-        void** vtable = *(void***)p;
-        _ReadWriteBarrier();
-        ((void (__thiscall*)(cSPCreatureCitizen_s00d9_0640*))vtable[0x8c / 4])(p);
-        pOut->mf0C = 10.0f;
-        pOut->mf14 = 1.5f;
-        pOut->m18 = 0;
-    }
-    return true;
-}
-}  // namespace SP
-
-// @ 0x00d90bb0
-namespace SP {
-float FUN_00d90bb0(cSPCreatureCitizen_s00d9_0640* p, void* a2, void* a3, uint32_t a4, void* pStimuli, char* pOut)
-{
-    int a = p->mpB4C->mStimuli.Play(0, 0x80);
-    int v = FUN_00d99a10(a);
-    if (v != 0) {
-        cGameObject* pObj = (cGameObject*)FUN_00d998f0(v);
-        if (pObj != 0) {
-            cGameObject* pChild = (cGameObject*)pObj->GetChild0c();
-            if (pChild->GetType20() != (int)0x02a034cd) {
-                if (pStimuli != 0)
-                    ((nSPBehaviorTree::behavior_stimuli_s00d9_0640*)pStimuli)->GetAny();
-                ((StimulusSlot*)pStimuli)->mpTarget = pObj;
-                *pOut = 1;
-                return 1.0f;
-            }
-        }
-    } else {
-        p->mpB4C->mStimuli.ClearAll(0, 0x80);
-    }
-    return 0.0f;
-}
-}  // namespace SP
-
-// @ 0x00d90c40
-namespace SP {
-void FUN_00d90c40(cSPCreatureCitizen_s00d9_0640* p)
-{
-    p->mpFB8->mnA30 -= 1;
-}
-}  // namespace SP
-
-// @ 0x00d90c60
-namespace SP {
-char FUN_00d90c60(cSPCreatureCitizen_s00d9_0640* p)
-{
-    return !p->mLoco.IsNearGoal();
-}
-}  // namespace SP
-
-// @ 0x00d90c80
-namespace SP {
-float FUN_00d90c80(void* a1, void* a2, void* a3, uint32_t flags)
-{
-    if ((flags & 1) == 0 && (flags & 0x1000) != 0)
-        return 0.0f;
-    return 1.0f;
-}
-}  // namespace SP
-
-// @ 0x00d90ca0
-namespace SP {
-void FUN_00d90ca0(cSPCreatureCitizen_s00d9_0640* p)
-{
-    p->mnFC0 = 3;
-    p->FUN_00c0d0c0(2, 0);
-    p->mpFB8->mnA28 -= 1;
-}
-}  // namespace SP
-
-// @ 0x00d90cd0
-namespace SP {
-void FUN_00d90cd0(cSPCreatureCitizen_s00d9_0640* p)
-{
-    p->SetSprinting(0);
-}
-}  // namespace SP
-
-// @ 0x00d99470
-cSPCreatureBase* ExtinguishTarget(cSPCreatureBase* pCreature)
-{
-    if (pCreature != 0 && !pCreature->mB5e && pCreature->mB135 &&
-        !pCreature->IsUnavailable()) {
-        if (CastCreature(pCreature, 0x18eb45e) == 0 || (pCreature->mB58 & 4) == 0)
-            return pCreature;
-    }
-    return 0;
-}
-
-// @ 0x00d994c0
-cSPCreatureBase* FireTarget(cSPCreatureBase* pCreature)
-{
-    if (pCreature != 0 && pCreature->GetTypeID() == 0x18eb4b7 && !pCreature->mB5e &&
-        pCreature->mB135 && !pCreature->IsUnavailable())
-        return pCreature;
-    return 0;
-}
+extern "C" float g_1470f1c;   // 2.0f
 
 // @ 0x00d99550
 int32_t IsAnimRunning(cAnimState* pState)
@@ -1449,478 +1310,6 @@ void AssignStimulus(const sStimulusRecord* pSrc, sStimulusAssignment* pDst)
     pDst->mf24 = pSrc->mf24;
 }
 
-// @ 0x00d99a10
-cSPCreatureBase* GetStimulusCreature(cStimulusContext* pContext)
-{
-    if (pContext != 0) {
-        cStimulusSource* pSource = pContext->mpSource;
-        if (pSource != 0) {
-            cSPCreatureBase* pCreature = pSource->FindObject(0x13f94d4);
-            if (pCreature != 0) {
-                cCreatureStatus* pStatus = pCreature->GetStatus();
-                if (pStatus->mIsAlive && !pCreature->GetOwner()->IsUnavailable())
-                    return pCreature;
-            }
-        }
-    }
-    return 0;
-}
-
-// @ 0x00d99a60
-float DistanceBetweenBodies(const Vector3* pA, float fRadiusA, const Vector3* pB, float fRadiusB, bool bClamp)
-{
-    Vector3 d;
-    d.x = pA->x - pB->x;
-    d.y = pA->y - pB->y;
-    d.z = pA->z - pB->z;
-
-    float fDist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) - (fRadiusA + fRadiusB);
-    if (bClamp)
-        return SseMaxZero(fDist);
-    return fDist;
-}
-
-// @ 0x00d99ac0
-float ComputeBodyDistance(cSpatialObject* pA, cSpatialObject* pB, uint32_t nFlag)
-{
-    if ((pA->mFlags50 & 0x1000) == 0 && (pB->mFlags50 & 0x1000) == 0) {
-        float fRadiusB = pB->GetRadius((const Vector3*)nFlag);
-        Vector3* pPosB = pB->GetPosition(fRadiusB);
-        float fRadiusA = pA->GetRadius(pPosB);
-        Vector3* pPosA = pA->GetPosition(fRadiusA);
-        return DistanceBetweenBodies(pPosA, fRadiusA, pPosB, fRadiusB, (bool)nFlag);
-    }
-
-    Vector3* pPosA = pA->GetPosition(0.0f);
-    float fScale = 1.0f / sqrtf(pPosA->x * pPosA->x + pPosA->y * pPosA->y + pPosA->z * pPosA->z);
-    Vector3* pPosB = pB->GetPosition(fScale);
-    float fDot = ((pPosB->y - pPosA->y) * (pPosA->y * fScale) +
-                  (pPosB->z - pPosA->z) * (pPosA->z * fScale)) +
-                 (pPosB->x - pPosA->x) * (pPosA->x * fScale);
-    pPosB = pB->GetPosition(fScale);
-    float fRadiusA = pA->GetRadius((const Vector3*)0);
-    float fRadiusB = pB->GetRadius((const Vector3*)0);
-    float fDz = pPosA->z - (pPosB->z - (pPosA->z * fScale) * fDot);
-    float fDy = pPosA->y - (pPosB->y - (pPosA->y * fScale) * fDot);
-    float fDx = pPosA->x - (pPosB->x - (pPosA->x * fScale) * fDot);
-    float fDist = sqrtf(fDx * fDx + (fDy * fDy + fDz * fDz)) - (fRadiusA + fRadiusB);
-    if (nFlag != 0 && fDist < 0.0f)
-        fDist = 0.0f;
-    return fDist;
-}
-
-// @ 0x00d99cd0
-float RecursiveSurfaceProbe(const Vector3* pFrom, const Vector3* pDir, float fLow, float fHigh)
-{
-    if (fHigh - fLow <= 2.0f)
-        return fLow;
-    float fMid = (fHigh - fLow) * 0.5f + fLow;
-    cPlanetModel* pPlanet = PlanetModel_s00d9_90a0();
-    Vector3 pt;
-    pt.x = pFrom->x + pDir->x * fMid;
-    pt.y = pFrom->y + pDir->y * fMid;
-    pt.z = pFrom->z + pDir->z * fMid;
-    pt = pPlanet->DirectionToSurfacePosition(pt);
-    float fWater = pPlanet->GetWaterHeight();
-    if (pt.z * pt.z + pt.y * pt.y + pt.x * pt.x > fWater * fWater)
-        return RecursiveSurfaceProbe(pFrom, pDir, fMid, fHigh);
-    return RecursiveSurfaceProbe(pFrom, pDir, fLow, fMid);
-}
-
-// @ 0x00d99e20
-void ProjectToSurface(const Vector3* pFrom, Vector3* pTo)
-{
-    if (pFrom->x == pTo->x && pFrom->y == pTo->y && pFrom->z == pTo->z)
-        return;
-    cPlanetModel* pPlanet = PlanetModel_s00d9_90a0();
-    float fWater = pPlanet->GetWaterHeight();
-    float fWaterSq = fWater * fWater;
-    if (pFrom->y * pFrom->y + pFrom->z * pFrom->z + pFrom->x * pFrom->x <= fWaterSq) {
-        *pTo = pPlanet->SnapToSurface(*pTo);
-        return;
-    }
-    if (fWaterSq <= pTo->z * pTo->z + pTo->y * pTo->y + pTo->x * pTo->x)
-        return;
-    Vector3 dir;
-    dir.x = pTo->x - pFrom->x;
-    dir.y = pTo->y - pFrom->y;
-    dir.z = pTo->z - pFrom->z;
-    float fLen = sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-    float fInv = 1.0f / fLen;
-    dir.x = dir.x * fInv;
-    dir.y = dir.y * fInv;
-    dir.z = dir.z * fInv;
-    float fHit = RecursiveSurfaceProbe(pFrom, &dir, 0.0f, fLen);
-    pTo->z = dir.z * fHit + pFrom->z;
-    pTo->x = pFrom->x + dir.x * fHit;
-    pTo->y = pFrom->y + dir.y * fHit;
-}
-
-// @ 0x00d99ff0
-bool FUN_00d99ff0(void* obj, uint flags)
-{
-    void* p;
-    int   tag;
-    if (obj == 0) goto fail;
-    p = ((PFN_Find)(*(void***)obj)[0xb8 / 4])(obj, 0x17f243b);
-    if (p == 0) goto fail;
-    tag = ((PFN_Tag)(*(void***)p)[0x20 / 4])(p);
-
-    if (tag > 0x2c9cc91) {
-        if (tag > 0x3ed8573) {
-            if (tag == 0x52aa6122) return true;
-            goto fail;
-        }
-        if (tag == 0x3ed8573) return true;
-        if (tag == 0x2e72cae) return true;
-        if (tag != 0x3a2511e) goto fail;
-        {
-            void* r = FUN_00ac80d0(p, tag);
-            if (*(int*)((char*)r + 0x108) == 0) goto fail;
-        }
-        return true;
-    }
-    if (tag == 0x2c9cc91) return true;
-    if (tag > 0x18c88e4) {
-        if (tag == 0x18eb45e || tag == 0x18eb4b7) {
-            if ((flags & 1) == 0) return true;
-            {
-                char* c = (char*)CastCreature(obj);
-                if (c[0x137] == 0) return true;
-                if (c[0xb5e] != 0) return true;
-                void* vt = (char*)c + 0xc0;
-                char* r = ((C41Obj*)vt)->Method();
-                if (*(int*)(r + 0x5c) == 0) return false;
-                if (((PFN_Query)(*(void***)vt)[0xf8 / 4])(vt)) return true;
-            }
-            return false;
-        }
-        goto fail;
-    }
-    if (tag == 0x18c88e4) {
-        void* r = FUN_00ac80d0(p, tag);
-        int v = *(int*)((char*)r + 0x228);
-        if (v == 0x5b9a06e) return false;
-        if (v != 0x5d97f762) return true;
-        return false;
-    }
-    if (tag == 0x18c431c) return true;
-    if (tag == 0x18c84a9) return true;
-    goto fail;
-
-fail:
-    return *(uint8_t*)((char*)obj + 0x71) == 0;
-}
-
-// @ 0x00d9a110
-bool FUN_00d9a110(void* ea, void* param)
-{
-    float* pmax = (float*)ea;
-    float* pf = *(float**)param;
-    int    n = (int)(*(int*)((char*)param + 4) - (int)pf) / 12;
-    float* other = *(float**)ea;
-    int    i;
-    if (n <= 0) return false;
-    for (i = 0; i < n; ++i) {
-        if (pf[0] != other[0]) return true;
-        if (pf[1] != other[1]) return true;
-        if (pf[2] != other[2]) return true;
-        pf += 3;
-        other += 3;
-    }
-    (void)pmax;
-    return false;
-}
-
-// @ 0x00d9a190
-int FUN_00d9a190(void* ecxObj, float* eaxPt)
-{
-    float* pf = *(float**)ecxObj;
-    int    n = (*(int*)((char*)ecxObj + 4) - (int)pf) / 12;
-    float  dx = pf[0] - eaxPt[0];
-    float  dy = pf[1] - eaxPt[1];
-    float  dz = pf[2] - eaxPt[2];
-    float  best = dx * dx + dy * dy + dz * dz;
-    best = (float)sqrt(best);
-    int    bi = 0;
-    int    i;
-    if (n <= 1) return bi;
-    for (i = 1; i < n; ++i) {
-        float* q = pf + i * 3;
-        float ax = q[0] - eaxPt[0];
-        float ay = q[1] - eaxPt[1];
-        float az = q[2] - eaxPt[2];
-        float d = ax * ax + ay * ay + az * az;
-        d = (float)sqrt(d);
-        if (d < best) {
-            bi = i;
-            best = d;
-        }
-    }
-    return bi;
-}
-
-// @ 0x00d9a290
-void FUN_00d9a290(int a1, void* a2, void* a3, int* a4)
-{
-    int noun;
-    int off;
-    char* rec;
-    int v;
-    if (a2 == 0) return;
-    if (a1 == 0) return;
-    *a4 = a1;
-    noun = (int)((DB*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3e8a0(*(int*)a2);
-    off = a1 * 0x4e0;
-    rec = (char*)(*(int*)(noun + 0x70) + off);
-    v = *(int*)(rec + 0x4b8);
-    if (!((v == 6) || (v == 4) || (rec[0x4c8] != 0))) return;
-    if (!FUN_00d9a110((void*)(*(int*)((char*)a2 + 0x28) + a1 * 0x34 - 0x18),
-                      (void*)(*(int*)((char*)a2 + 0x28) + a1 * 0x34 + 0x1c))) return;
-    a4[1] = FUN_00d9a190((char*)a2 + 0x28 + a1 * 0x34 + 0x1c, (float*)a3);
-    {
-        int noun2 = (int)((DB*)*(void**)((char*)DAT_016c7aa4 + 0x74))->FUN_00f3e8a0(*(int*)a2);
-        if (*(int*)(*(int*)(noun2 + 0x70) + off - 0x28) == 6 &&
-            *(int*)(rec + 0x4b8) == 4) {
-            a4[3] = *(int*)a3;
-            a4[4] = *(int*)((char*)a3 + 4);
-            a4[5] = *(int*)((char*)a3 + 8);
-        }
-    }
-}
-
-// @ 0x00d9a360
-bool FUN_00d9a360(Vec3* io, Vec3* out)
-{
-    AvatarObj* avatar = (AvatarObj*)((NounMgr*)SP_NounManager())->GetAvatar();
-    void* app = (void*)SP::App();
-    void* viewer = ((PFN_NoArg)(*(void***)app)[0x50 / 4])(app);
-    viewer = ((PFN_NoArg)(*(void***)viewer)[0x1c / 4])(viewer);
-    if (viewer == 0 || avatar == 0) return false;
-
-    ((Viewer*)viewer)->GetCameraLocationInfo(0, 0, 0, io);
-
-    ICamInfo* cam = avatar->mCam;
-    Vec3* pos = cam->GetPos();
-    float dx = pos->x - io->x;
-    float dy = pos->y - io->y;
-    float dz = pos->z - io->z;
-    float* fwd = (float*)cam->GetForward();
-
-    Vec3 tmp;
-    float* r = (float*)FUN_0059aed0(&tmp, &DAT_0169f2f4, (void*)fwd);
-    (void)r;
-    float nx = r[0], ny = r[1], nz = r[2];
-    float d = nz * dz + nx * dx + ny * dy;
-    out->x = dx - d * nx;
-    out->y = dy - ny * d;
-    out->z = dz - nz * d;
-    return true;
-}
-
-// @ 0x00d9a4a0
-Vector3f* FUN_00d9a4a0(Vector3f* out, void* a2, void* obj)
-{
-    // Reference point = half-extent centre of the object's bounds (slot 0x6c).
-    char* o = (char*)obj;
-    Vector3f  c = boundsCentre(o);
-    *out = c;
-
-    // Selection/action-circle pass: when the object is not already selected, ask the
-    // action circle (a2+0xc0) whether the point should be pulled to its surface.
-    bool reprojected = false;
-    if ((*(uint8_t*)(o + 0x50) & 0x10) == 0) {
-        char* circle = (char*)a2 + 0xc0;
-        bool ok = ((PFN_Test)(*(void***)circle)[0x58 / 4])(circle);
-        if (!ok) ok = ((PFN_Test)(*(void***)o)[0x48 / 4])(o);
-        if (!ok) ok = ((PFN_Test)(*(void***)circle)[0x48 / 4])(circle);
-        if (ok) {
-            Vector3f  ref;
-            Vector3f* rb = (Vector3f*)((PFN_Bounds)(*(void***)circle)[0x6c / 4])(circle, &ref);
-            ref.x = out->x;
-            ref.y = out->y;
-            ref.z = (rb->z + *(float*)((char*)rb + 8)) * DAT_01471064;
-            c = boundsCentre(o);
-            void* q = FUN_00b3d240(o, &ref, &c, out);
-            reprojected = ((Query*)q)->Run();
-        }
-    }
-
-    // Projected path: build the object->world transform, back-transform both the
-    // circle centre and the current point, then clip against the circle plane.
-    if (((PFN_Test)(*(void***)o)[0x48 / 4])(o) && !reprojected) {
-        float xf[0x20];
-        // transform header: rotation rows at +0x18, translation at +0x04,
-        // uniform scale at +0x4c (the original fills these from .rdata).
-        for (int i = 0; i < 0x20; i++) xf[i] = 0.0f;
-        ((float*)xf)[0x04] = 0.0f;
-        ((float*)xf)[0x05] = DAT_0169f2a4;
-        ((float*)xf)[0x06] = DAT_0169f2a8;
-        ((float*)xf)[0x07] = DAT_0169f2ac;
-        ((float*)xf)[0x08] = 1.0f;
-        ((Matrix33*)&xf[0x18])->Assign(DAT_0169f300);
-        ((TransformObj*)o)->FUN_00c897e0(xf);
-
-        cSPBoundingBox* u = ((PFN_BoundingBox)(*(void***)o)[0x68 / 4])(o);
-        Vector3f  p1 = boundsCentre((char*)a2 + 0xc0);
-        ((Xf*)xf)->FUN_004ff6d0(&p1);
-        ((Xf*)xf)->FUN_004ff6d0(out);
-
-        float t = 0.0f;
-        if (SP::LineIntersectsBox(p1, *out, *u, &t)) {
-            out->x = (out->x - p1.x) * t + p1.x;
-            out->y = (out->y - p1.y) * t + p1.y;
-            out->z = (out->z - p1.z) * t + p1.z;
-            if (((int*)xf)[0] & 2) {
-                float x = out->x, y = out->y, z = out->z;
-                out->x = ((float*)xf)[0x14] * z + ((float*)xf)[0x11] * y + ((float*)xf)[0x0e] * x;
-                out->y = ((float*)xf)[0x15] * z + ((float*)xf)[0x12] * y + ((float*)xf)[0x0f] * x;
-                out->z = ((float*)xf)[0x16] * z + ((float*)xf)[0x13] * y + ((float*)xf)[0x10] * x;
-            }
-            float s = ((float*)xf)[0x13];
-            out->x = s * out->x + ((float*)xf)[0x01];
-            out->y = s * out->y + ((float*)xf)[0x02];
-            out->z = s * out->z + ((float*)xf)[0x03];
-            return out;
-        }
-
-        // No clipping result: push the point out to the object radius along the
-        // normalized direction from the circle centre.
-        float r = ((PFN_Float)(*(void***)o)[0x74 / 4])(o);
-        Vector3f  centre = boundsCentre((char*)a2 + 0xc0);
-        Vector3f  d;
-        d.x = centre.x - out->x;
-        d.y = centre.y - out->y;
-        d.z = centre.z - out->z;
-        Vector3f  tmp;
-        Vector3f* n = SP::normalized_safe(&tmp, &d);
-        out->x = out->x + n->x * r;
-        out->y = out->y + n->y * r;
-        out->z = out->z + n->z * r;
-    }
-    return out;
-}
-
-// @ 0x00d9a9c0
-bool FUN_00d9a9c0(void* a1, void* a2)
-{
-    char* p = (char*)a1;
-    if (*(int*)(p + 0x64) != 0) {
-        void* inner = *(void* volatile*)(p + 0x64);
-        if (inner != 0) {
-            void* got = ((IObj*)inner)->Find(0x17f243b);
-            if (got != 0) {
-                if (((IObj2*)got)->Query()) return false;
-                if (a2 == got) return false;
-            }
-        }
-        void* q = *(void**)(p + 0x90);
-        if (q != 0 && *(int*)((char*)q + 8) == 0x2e81370) return false;
-    }
-    return true;
-}
-
-// @ 0x00d9aa20
-void FUN_00d9aa20(void* self)
-{
-    char*  s      = (char*)self;
-    float  tag    = *(float*)(s + 0x0c);
-    float  radius = *(float*)(s + 0x10);
-    Vec3*  centre = (Vec3*)(s + 0x14);
-    bool   torus  = *(uint8_t*)(s + 0x28) != 0;
-
-    // Nearby-object list produced by the scan context, and the sorted candidate
-    // vector produced by the query helper.  Both are EASTL vectors in the original.
-    PointerVec nearList;
-    nearList.begin = 0;
-    nearList.end   = 0;
-    nearList.cap   = 0;
-    void*  candStore[64];
-    void** candBegin = candStore;
-    void** candEnd   = candStore;
-
-    // The obstacle manager lists the nearby obstacles within `tag` of the centre.
-    SP::ObstacleManager()->Query(centre, &nearList, 0x1f, tag, 0, 0);
-
-    void* sorter = FUN_00b3d240();
-    // The query fills the sorted candidate vector using the interaction predicate
-    // as its acceptance callback.
-    ((PFN_Sort)(*(void***)sorter)[0x48 / 4])(sorter, 0, centre, tag,
-                                             &candBegin, 0, scanVisitor, 0);
-
-    float m[16];
-    FUN_0059c190(m, s + 0x2c);
-    PM* pm = (PM*)FUN_00b3d350();
-    float water = pm->FUN_00b7e390();
-    float waterSq = water * water;
-
-    int n = 0;
-    for (char* rec = (char*)FUN_00af9ff0(s, 0, 0); rec != 0;
-         rec = (char*)FUN_00af9ff0(s, 0, n)) {
-        n++;
-        if (rec[0] != 0) continue;
-
-        ScanRec* r = (ScanRec*)rec;
-        float px = r->mX, py = r->mY, pz = r->mZ;
-
-        if (torus) {
-            // rotate the local offset by the quaternion matrix and add the origin
-            float tx = centre->x + (m[6] * pz + m[3] * py + m[0] * px);
-            float ty = centre->y + (m[7] * pz + m[4] * py + m[1] * px);
-            float tz = centre->z + (m[8] * pz + m[5] * py + m[2] * px);
-            Vec3  tmp;
-            float* q = (float*)FUN_00b815a0(pm, 0, &tmp, &tx);
-            px = q[0]; py = q[1]; pz = q[2];
-        }
-
-        if (!(waterSq < px * px + py * py + pz * pz)) {
-            FUN_00afa070(rec, 0, 1);
-            continue;
-        }
-
-        // first pass: nearby objects (bounds position + radius)
-        for (int* it = nearList.begin; it != nearList.end; ++it) {
-            ScanObj* o = (ScanObj*)*it;
-            float rad = o->mRadius + radius;
-            float dx = px - o->mX, dy = py - o->mY, dz = pz - o->mZ;
-            if (dx * dx + dy * dy + dz * dz < rad * rad)
-                FUN_00afa070(rec, 0, 1);
-        }
-
-        // second pass: verb entries from the sorted list, with their own radius
-        for (void** it = candBegin; it != candEnd; ++it) {
-            ScanObj* o = (ScanObj*)*it;
-            float v = ((PFN_Radius)(*(void***)o)[0x74 / 4])(o);
-            float lim = v - radius;
-            if (!(0.1f <= lim)) lim = 0.1f;
-            float* q;
-            if (o->mLocal) q = ((PFN_Point)(*(void***)o)[0x2c / 4])(o);
-            else {
-                Vec3 tmp;
-                q = (float*)FUN_00b81630(pm, 0, &tmp,
-                                         ((PFN_Point)(*(void***)o)[0x2c / 4])(o));
-            }
-            float dx = px - q[0], dy = py - q[1], dz = pz - q[2];
-            if (dx * dx + dy * dy + dz * dz < (lim + radius) * (lim + radius))
-                FUN_00afa070(rec, 0, 2);
-        }
-    }
-
-    // release the sorted candidates
-    for (void** it = candBegin; it != candEnd; ++it) {
-        void* o = *it;
-        if (o != 0) ((PFN_Release)(*(void***)o)[0xc0 / 4])(o);
-    }
-}
-
-// @ 0x00d9ae60
-float FUN_00d9ae60(char* self)
-{
-    void* r = ((Playable*)(*(char**)(self + 0xb4c) + 8))->Play(0, 0x80);
-    if (r == 0 && *(int*)(*(char**)(self + 0xb4c) + 0x1d8) != 0x5218bb3) return 1.0f;
-    return 0.0f;
-}
-
 // @ 0x00d9afe0
 void FUN_00d9afe0(Creature* self)
 {
@@ -1929,180 +1318,82 @@ void FUN_00d9afe0(Creature* self)
     ((SetTargetFn)(*(void***)self)[0x84 / 4])(self, 0, 0, 0);
 }
 
-// @ 0x00d9b0d0
-void SocialValues::StartFillLeft(float rate, float d)
-{
-    float r = rate / mTotal;
-    ((cSPUISocialRainbow*)mpWidget)->StartFill(1, 1, 0.0f, 0.0f, r, 0xff7bcc76, 1);
-    mHandle1 = *(int*)&d;
-}
-
-// @ 0x00d9b2d0
-bool FUN_00d9b2d0(BehaviorMgr* mgr, int* pair)
-{
-    Creature* c0 = *(Creature**)pair;
-    int dummy;
-    if (c0->GetTribe() == (dummy = 0, mgr->At()->GetTribe()))
-        return pair[1] == mgr->mKey1a8;
-    return false;
-}
-
-// @ 0x00d9b320
-float FUN_00d9b320(Creature* self, int a, int b, int c, int d, void* stimuli, char* outFlag)
-{
-    AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0, 0x200);
-    if (h != 0) {
-        int f = FUN_00d998d0((int)h, 0x4ffcdeda);
-        if (f != 0) {
-            void* __restrict pSub = &self->mSub34;
-            void* v = FUN_00b3d2b0(f, pSub);
-            ((void (__thiscall*)(void*))FUN_00ac7de0)(v);
-            void* p = (void*)d;
-            if (p) ((void (__thiscall*)(void*))GetAny_00d997e0)(p);
-            *(int*)((char*)p + 8) = f;
-            *(int*)((char*)p + 0x18) = h->mState;
-            *(char*)stimuli = 1;
-            return 1.0f;
-        }
-    }
-    (void)a;(void)b;(void)c;(void)outFlag;
-    return 0.0f;
-}
-
-// @ 0x00d9b3a0
-bool FUN_00d9b3a0(Creature* self)
-{
-    AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0x8000000, 0);
-    if (h == 0) { FUN_00da6270(self, 0x14); return false; }
-    int r = FUN_00d99500(FUN_00d999d0((int)h));
-    if (r == 0) { FUN_00da6270(self, 0x14); return false; }
-    int blk[2];
-    blk[0] = (int)self; blk[1] = r;
-    BehaviorMgr* mgr = FUN_00bc9b00();
-    AnimHandle* node = mgr->FindNode(0x668e405, (void*)&FUN_00d9b2d0, blk);
-    if (node == 0) {
-        node = mgr->AddOrder(0x668e405, 0x20, 0x18eb4b7, kWildAnimalSocial);
-        *(void**)((char*)node + 0x224) = (void*)0xdb4a20;
-        *(int*)((char*)node + 0x1a4) = 0;
-        *(int*)((char*)node + 0x1ac) = 0;
-        *(int*)((char*)node + 0x1a8) = r;
-    }
-    mgr->SetNode(node, self, 0, 0);
-    return true;
-}
-
-// @ 0x00d9b480
-bool FUN_00d9b480(Creature* a, Creature* b)
-{
-    BehaviorTreeData* ta = a->mpBehaviorTreeData;
-    BehaviorTreeData* tb = b->mpBehaviorTreeData;
-    GoalTableEntry* ga = &ta->mGoalTable;
-    GoalTableEntry* gb = &tb->mGoalTable;
-    if (ga->mKey != 0x546e8804 || gb->mKey != 0x546e8804) return false;
-    int ia = ga->mIndex;
-    int ib = gb->mIndex;
-    int va = *(int*)((char*)ga - 0x6c + ia * 0xac);
-    int vb = *(int*)((char*)gb - 0x6c + ib * 0xac);
-    return va < vb;
-}
-
-// @ 0x00d9b4e0
-int FUN_00d9b4e0(Creature** a, Creature** b)
-{
-    Creature* ca = *a;
-    Creature* cb = *b;
-    _ReadWriteBarrier();
-    float fa = ca->mX;
-    float fb = cb->mX;
-    if (fb > fa) return -1;
-    if (fa > fb) return 1;
-    return 0;
-}
-
-// @ 0x00d9b510
-void FUN_00d9b510(Creature* self, int a, int b, int c2, int d, void* flag)
-{
-    if (self->IsLeader() && *(char*)((char*)flag + 8) == 0) {
-        int* ms = (int*)SP::MessageServer();
-        typedef void (__thiscall *MsgFn)(int*, uint, int, int);
-        ((MsgFn)(*(void***)ms)[0x14 / 4])(ms, 0x445f729, 0, 0);
-    }
-    self->mpBehaviorTreeData->mStimuli.ClearAll(0x800000, 0);
-    (void)a;(void)b;(void)c2;(void)d;
-}
-
-// @ 0x00d9b560
-bool FUN_00d9b560(Creature* self, int a, int b, int c2, int d, void* flag)
-{
-    if (self->IsAnimFinished(*(void**)((char*)flag + 4))) {
-        if (self->IsLeader()) {
-            *(char*)((char*)flag + 8) = 1;
-            int* ms = (int*)SP::MessageServer();
-            typedef void (__thiscall *MsgFn)(int*, uint, int, int);
-            ((MsgFn)(*(void***)ms)[0x14 / 4])(ms, 0x445f729, 0, 0);
-        }
-        return false;
-    }
-    return true;
-}
-
-// @ 0x00d9b5b0
-bool FUN_00d9b5b0(int a, int b, int c, int d, int e, int* out, int* in)
-{
-    out[0] = in[6];
-    out[1] = in[7];
-    long long v;
-    if (in[8] != 0) v = 1i64 << in[8];
-    else v = 0;
-    *(long long*)(out + 6) = v;
-    struct Triple { int a, b, c; };
-    *(Triple*)(out + 2) = *(Triple*)(in + 3);
-    out[5] = 0;
-    (void)a;(void)b;(void)c;(void)d;(void)e;
-    return true;
-}
-
-struct DrainTimerMemory {
-    uint32_t pad0[6];
-    unsigned __int64 mStimuliToClear;                     // +0x18
+// ---- moved from slice s00d9c5a0 ----
+struct Vec3_s00d9c5a0 { float x, y, z; };
+struct Creature_s00d9c5a0;
+struct Locomotion_s00d9c5a0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const Vec3_s00d9c5a0* GetPosition();   // slot 0xb (+0x2c)
+};
+struct Member_s00d9c5a0 {
+    char mActive;
+    char pad[3];
+    Creature_s00d9c5a0* mpCreature;   // +4
+    int pad8;
+};
+struct TreeBlock_s00d9c5a0 {
+    char pad[0x18];
+    unsigned int mCount;   // +0x18
+    char pad2[0x20 - 0x1c];
+    Member_s00d9c5a0 mMembers[1];   // +0x20 (stride 0xc)
+    char pad3[0x1ac - 0x2c];
+    int mField1ac;
+};
+struct OrderQueue_s00d9c5a0 {
+    void* Play(unsigned int lo, unsigned int hi);   // 0x00bc96a0
+};
+struct StimOwner_s00d9c5a0 {
+    char pad[8];
+    OrderQueue_s00d9c5a0 mQueue;
+    char pad2[0x600 - 8 - 1];
+    TreeBlock_s00d9c5a0* mpBlock;   // +0x600
+};
+struct Creature_s00d9c5a0 {
+    char pad[0xc0];
+    Locomotion_s00d9c5a0* mpLoco;   // +0xc0 (object with a vtable at its start)
+    char pad2[0xb4c - 0xc4];
+    StimOwner_s00d9c5a0* mpStim;   // +0xb4c
 };
 
-// @ 0x00d9b610
-void FUN_00d9b610(Creature* self, int a, int b, int c2, int d, DrainTimerMemory* p)
+// @ 0x00d9c5a0
+float __cdecl FUN_00d9c5a0(Creature_s00d9c5a0* pCreature)
 {
-    typedef bool (__thiscall *LocoFn)(void*);
-    void* loco = (void*)((char*)self + 0xc0);
-    bool r = ((LocoFn)(*(void***)loco)[0xf8 / 4])(loco);
-    self->FUN_00c14750(!r);
-    unsigned __int64 stimuli = p->mStimuliToClear;
-    if (stimuli != 0) {
-        self->mpBehaviorTreeData->mStimuli.ClearAll(stimuli);
+    void* pRecord = pCreature->mpStim->mQueue.Play(0x8000000, 0);
+    if (pRecord) {
+        Creature_s00d9c5a0* pTarget = (Creature_s00d9c5a0*)FUN_00d99500(FUN_00d999d0((int)pRecord));
+        if (!pTarget) {
+            FUN_00da6270((Creature*)pCreature, 0x14);
+        } else {
+            TreeBlock_s00d9c5a0* pBlock = pCreature->mpStim->mpBlock;
+            if (pBlock && pBlock->mField1ac == 0) {
+                const Vec3_s00d9c5a0* pTargetPos = ((Locomotion_s00d9c5a0*)&pTarget->mpLoco)->GetPosition();
+                const Vec3_s00d9c5a0* pPos = ((Locomotion_s00d9c5a0*)&pCreature->mpLoco)->GetPosition();
+                float dx = pPos->x - pTargetPos->x;
+                float dy = pPos->y - pTargetPos->y;
+                float dz = pPos->z - pTargetPos->z;
+                float myDist = dx * dx + dy * dy;
+                myDist += dz * dz;
+                for (unsigned int i = 0; i < pBlock->mCount; ++i) {
+                    Member_s00d9c5a0* pMember = &pBlock->mMembers[i];
+                    if (pMember->mActive) {
+                        Creature_s00d9c5a0* pMem = pMember->mpCreature;
+                        if (pMem == pCreature)
+                            continue;
+                        const Vec3_s00d9c5a0* pOther = ((Locomotion_s00d9c5a0*)&pMem->mpLoco)->GetPosition();
+                        float ox = pOther->x - pTargetPos->x;
+                        float oy = pOther->y - pTargetPos->y;
+                        float oz = pOther->z - pTargetPos->z;
+                        if (myDist > ox * ox + oy * oy + oz * oz)
+                            return 0.0f;
+                    }
+                }
+                return 1.0f;
+            }
+        }
     }
-    (void)a;(void)b;(void)c2;(void)d;
-}
-
-// @ 0x00d9b660
-bool FUN_00d9b660(Creature* self)
-{
-    AnimHandle* h = self->mpBehaviorTreeData->mStimuli.Play(0x1000, 0);
-    if (h == 0) { FUN_00da6270(self, 0x15); return false; }
-    int r = FUN_00d994c0(FUN_00d999d0((int)h));
-    if (r == 0) { FUN_00da6270(self, 0x15); return false; }
-    int blk[2];
-    blk[0] = (int)self; blk[1] = r;
-    BehaviorMgr* mgr = FUN_00bc9b00();
-    AnimHandle* node = mgr->FindNode(0x156bb1c6, (void*)&FUN_00d9b2d0, blk);
-    if (node == 0) {
-        node = mgr->AddOrder(0x156bb1c6, 0x20, 0x18eb4b7, kGiftInField);
-        *(void**)((char*)node + 0x224) = (void*)0xdb4a20;
-        *(int*)((char*)node + 0x1a4) = 0;
-        *(int*)((char*)node + 0x1ac) = 0;
-        *(int*)((char*)node + 0x1a8) = r;
-        *(int*)((char*)node + 0x1b0) = 0;
-    }
-    mgr->SetNode(node, self, 0, 0);
-    mgr->Activate(1, 2, self, g_fltMax, 0, 0);
-    return true;
+    return 0.0f;
 }
 
 // @ 0x00d9c6f0
@@ -2183,6 +1474,87 @@ void __cdecl FUN_00d9c960(cSPCreatureBase_s00d9_bee0* c)
     c->FUN_84(0, 0, 0);
 }
 
+// ---- moved from slice s00d9cb50 ----
+struct Vec3_s00d9cb50 { float x, y, z; };
+struct Locomotion_s00d9cb50 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual const Vec3_s00d9cb50* GetPosition();   // slot 0xb (+0x2c)
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13();
+    virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void v1c();
+    virtual float GetSpeed();   // slot 0x1d (+0x74)
+};
+struct OrderQueue_s00d9cb50 {
+    void* Play(unsigned int lo, unsigned int hi);   // 0x00bc96a0
+    void ClearAll(unsigned int lo, unsigned int hi);   // 0x00bc98f0
+};
+struct StimOwner_s00d9cb50 {
+    char pad[8];
+    OrderQueue_s00d9cb50 mQueue;
+};
+struct Creature_s00d9cb50 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual unsigned int GetType();   // slot 8 (+0x20)
+    char pad[0xc0 - 4];
+    Locomotion_s00d9cb50* mpLoco;   // +0xc0 (object with a vtable at its start)
+    char pad2[0xb4c - 0xc4];
+    StimOwner_s00d9cb50* mpStim;   // +0xb4c
+};
+struct Result_s00d9cb50 {
+    void* GetAny();   // 0x00d997e0
+    char pad[8];
+    Creature_s00d9cb50* mpTarget;   // +8
+    char pad2[0x18 - 0xc];
+    int mField18;
+    int mField1c;
+    int mField20;
+};
+extern "C" float g_14853bc;
+
+// @ 0x00d9cb50
+float __cdecl FUN_00d9cb50(Creature_s00d9cb50* pCreature, int, int, int, Result_s00d9cb50* pResult, char* pFound)
+{
+    void* pRecord = pCreature->mpStim->mQueue.Play(0x10000, 0);
+    if (pRecord) {
+    Creature_s00d9cb50* pTarget = (Creature_s00d9cb50*)FUN_00d994c0(FUN_00d999d0((int)pRecord));
+    if (!pTarget) {
+        if (pCreature->GetType() == 0x18eb4b7) {
+            Creature_s00d9cb50* pSelf = pCreature->GetType() == 0x18eb4b7 ? pCreature : 0;
+            FUN_00da6270((Creature*)pSelf, 0x1a);
+            return 0.0f;
+        }
+        pCreature->mpStim->mQueue.ClearAll(0x10000, 0);
+        return 0.0f;
+    }
+    const Vec3_s00d9cb50* pPos = ((Locomotion_s00d9cb50*)&pCreature->mpLoco)->GetPosition();
+    const Vec3_s00d9cb50* pTargetPos = ((Locomotion_s00d9cb50*)&pTarget->mpLoco)->GetPosition();
+    Vec3_s00d9cb50 d;
+    d.x = pTargetPos->x - pPos->x;
+    d.y = pTargetPos->y - pPos->y;
+    d.z = pTargetPos->z - pPos->z;
+    float reach = ((Locomotion_s00d9cb50*)&pCreature->mpLoco)->GetSpeed() * 2.0f + g_14853bc;
+    float s = d.x * d.x;
+    s += d.y * d.y;
+    s += d.z * d.z;
+    if (s > reach * reach) {
+        if (pResult)
+            pResult->GetAny();
+        pResult->mpTarget = pTarget;
+        pResult->mField18 = 0x1e;
+        pResult->mField1c = 2;
+        pResult->mField20 = 0x190;
+        *pFound = 1;
+        return 1.0f;
+    }
+    }
+    return 0.0f;
+}
+
 // @ 0x00d9ccc0
 void cScaleHelper::FUN_00d9ccc0(float a, float b)
 {
@@ -2252,414 +1624,6 @@ void S::FUN_00d9cd90()
   FUN_00d9ccc0(f4 * *(float*)0x01581304 + local_c, f3 * *(float*)(self + 0x4c));
 }
 
-// @ 0x00d9d0e0
-char __cdecl FUN_00d9d0e0(void* p)
-{
-  char* e = (char*)p;
-  int a = *(int*)(e + 0xb4c);
-  int b = *(int*)((char*)a + 0x600);
-  char c = ((char(__thiscall*)(void*))FUN_00a75010)((void*)b);
-  return c == 0;
-}
-
-// @ 0x00d9d100
-void S::FUN_00d9d100(void* creature, int target)
-{
-  char* self = (char*)this;
-  char* t = (char*)target;
-  float pos[3];
-  float* p = (float*)(*(int*)(t + 0xf4) + 0x3c);
-  pos[0] = p[0];
-  pos[1] = p[1];
-  pos[2] = p[2];
-  int slot = ((int (__thiscall*)(void*, void*))FUN_00afa5d0)((void*)(t + 0x178), pos);
-  *(int*)(self + 0xc) = slot;
-  if (slot == -1) return;
-  void* slotObj = ((void* (__thiscall*)(void*, int))FUN_00af9ff0)((void*)(t + 0x178), slot);
-  ((void (__thiscall*)(void*, void*))FUN_00afa030)(slotObj, creature);
-  float nf[3];
-  nf[0] = -*(float*)(t + 0x1c);
-  nf[1] = -*(float*)(t + 0x20);
-  nf[2] = -*(float*)(t + 0x24);
-  ((void (__thiscall*)(void*, int, void*, void*, float, float))FUN_00c1c5c0)(creature, 2, (void*)((char*)slotObj + 0xc), nf, 2.0f, 1.0f);
-  void* r = ((void* (__thiscall*)(void*))FUN_00c41ec0)((char*)creature + 0xc0);
-  *(unsigned*)((char*)r + 0x70) |= 2;
-}
-
-// @ 0x00d9d1e0
-char S::FUN_00d9d1e0(void* creature, int a2, int a3, int a4, int a5, unsigned* st)
-{
-  char* self = (char*)st;
-  unsigned state = st[5];
-  if (state > 3) return 1;
-  switch (state) {
-    case 0: {
-      if (*(float*)(self + 8) != *(float*)0x0169f32c ||
-          *(float*)(self + 0xc) != *(float*)0x0169f330 ||
-          *(float*)(self + 0x10) != *(float*)0x0169f334) {
-        char* cb = (char*)creature + 0xc0;
-        float* p = (float*)VCall0(cb, 0x2c);
-        Vector3f d;
-        d.x = *(float*)(self + 8) - p[0];
-        d.y = *(float*)(self + 0xc) - p[1];
-        d.z = *(float*)(self + 0x10) - p[2];
-        Vector3f nbuf;
-        Vector3f* n = SP::normalized_safe(&nbuf, &d);
-        float* q = (float*)VCall0(cb, 0x2c);
-        ((void (__thiscall*)(void*, int, void*, void*, float, float))FUN_00c1c5c0)(creature, 2, q, n, 1.0f, 2.0f);
-        st[5] = 1;
-        return 1;
-      }
-      break;
-    }
-    case 1: {
-      char near = ((char (__thiscall*)(void*))FUN_00c42e20)((char*)creature + 0xc0);
-      if (near == 0 && (*(unsigned char*)((char*)creature + 0x330) & 1) == 0) return 1;
-      break;
-    }
-    case 2: {
-      ((void (__thiscall*)(void*, int, int, int))FUN_00c12310)(creature, *st, -1, 0);
-      st[5] = 3;
-      return 1;
-    }
-    case 3: {
-      char fin = ((char (__thiscall*)(void*, int))FUN_00c123f0)(creature, 0);
-      if (fin == 0) return 1;
-      unsigned* ctr = st + 1;
-      *ctr = *ctr - 1;
-      if (*ctr == 0) return 0;
-      break;
-    }
-    default: return 1;
-  }
-  st[5] = 2;
-  return 1;
-}
-
-// @ 0x00d9d420
-float FUN_00d9d420(cSPCreatureBase_s00d9_bee0* pCreature)
-{
-    void* pRecord = pCreature->mpTree_b4c->mStimuli_08.Play(0x1000, 0);
-    if (pRecord) {
-        cSPCreatureBase_s00d9_bee0* pTarget = (cSPCreatureBase_s00d9_bee0*)FUN_00d994c0(FUN_00d999d0((int)pRecord));
-        if (!pTarget) {
-            FUN_00da6270((Creature*)pCreature, 0x15);
-        } else {
-            cMemoryBlock* pBlock = pCreature->mpTree_b4c->mpBlock_600;
-            if (pBlock && pBlock->mpOwner == 0 && pBlock->mField_1b0 == 0) {
-                const Vec3* pTargetPos = pTarget->mLoco_c0.GetPosition();
-                const Vec3* pPos = pCreature->mLoco_c0.GetPosition();
-                float dx = pPos->x - pTargetPos->x;
-                float dy = pPos->y - pTargetPos->y;
-                float dz = pPos->z - pTargetPos->z;
-                float myDist = dx * dx + dy * dy;
-                myDist += dz * dz;
-                for (unsigned int i = 0; i < pBlock->mCount; ++i) {
-                    cMemoryBlockSlot* pMember = &pBlock->mSlots_20[i];
-                    if (pMember->mbUsed) {
-                        cSPCreatureBase_s00d9_bee0* pMem = (cSPCreatureBase_s00d9_bee0*)pMember->mpObject;
-                        if (pMem == pCreature)
-                            continue;
-                        const Vec3* pOther = pMem->mLoco_c0.GetPosition();
-                        float ox = pOther->x - pTargetPos->x;
-                        float oy = pOther->y - pTargetPos->y;
-                        float oz = pOther->z - pTargetPos->z;
-                        if (myDist > ox * ox + oy * oy + oz * oz)
-                            return 0.0f;
-                    }
-                }
-                return 1.0f;
-            }
-        }
-    }
-    return 0.0f;
-}
-
-// @ 0x00d9d570
-void __cdecl FUN_00d9d570(void* owner)
-{
-  char* self = (char*)owner;
-  int arr = *(int*)(*(int*)(self + 0xb4c) + 0x600);
-  if (arr != 0 && *(int*)(arr + 0x1ac) == (int)self) *(int*)(arr + 0x1ac) = 0;
-  FUN_00bcb430(*(void**)(self + 0xb4c));
-}
-
-// @ 0x00d9d5b0
-char FUN_00d9d5b0(cSPCreatureBase_s00d9_bee0* self, CONJURE_FOOD_out* block)
-{
-    void* h = self->mpTree_b4c->mStimuli_08.Play(0x1000, 0);
-    if (h == 0) { FUN_00da6270((Creature*)self, 0x15); return 0; }
-    int x = FUN_00d994c0(FUN_00d999d0((int)h));
-    if (x == 0) { FUN_00da6270((Creature*)self, 0x15); return 0; }
-    self->FUN_84((void*)(x + 0x5a8), 1, 2);
-    cMemoryBlock* mb = self->mpTree_b4c->mpBlock_600;
-    mb->mpOwner = self;
-    for (u32 i = 0; i < mb->mCount; ++i) {
-        cMemoryBlockSlot* s = &mb->mSlots_20[i];
-        if (s->mbUsed) {
-            cSPCreatureBase_s00d9_bee0* other = (cSPCreatureBase_s00d9_bee0*)s->mpObject;
-            if (other != self) {
-                cBehaviorTree* t = other->mpTree_b4c;
-                t->PopFront();
-                t->mStimuli_08.ClearAll(0x1d3fbffa, 0x8124080);
-            }
-        }
-    }
-    cCombatTarget* ct = (cCombatTarget*)self->mCombatPart_34.FUN_00cee330();
-    if (ct == 0) {
-        block->mAnimHandle = self->PlayAnimation(0x2c39200, 1, self->mStealthTime_fc8);
-        block->mState = 1;
-        block->mField_08 = 0;
-        return 1;
-    }
-    if (ct->mType_12c != 5) {
-        u32 mask = self->mStealthTime_fc8;
-        void* slot = self->FindSlotByCombatant((int)((u8*)ct + 0x34), 0);
-        if (slot != 0) mask = *(u32*)slot;
-        block->mAnimHandle = self->PlayAnimation(0x4ffb325, 1, (int)mask);
-        block->mState = 0;
-        block->mField_08 = 0;
-        return 1;
-    }
-    cSPCreatureBase_s00d9_bee0* tgt = self->GetTargetAsCreature();
-    const Vec3* pt = tgt->mLoco_c0.GetPosition();
-    const Vec3* ps = self->mLoco_c0.GetPosition();
-    float d0 = pt->x - ps->x;
-    float d1 = pt->y - ps->y;
-    float d2 = pt->z - ps->z;
-    float inv = 1.0f / ((d2 * d2 + (d1 * d1 + d0 * d0)) + g_13ec4b8);
-    Vec3 nf;
-    nf.x = inv * d0;
-    nf.y = inv * d1;
-    nf.z = inv * d2;
-    cSPCreatureBase_s00d9_bee0* tgt2 = self->GetTargetAsCreature();
-    float r2 = tgt2->mLoco_c0.GetRadius();
-    float r1 = self->mLoco_c0.GetRadius();
-    float spd = (r1 + r2) + g_1485720;
-    FUN_00c1c5c0(self, 2, (void*)pt, &nf, spd, spd);
-    block->mState = 2;
-    block->mField_08 = 0;
-    return 1;
-}
-
-// @ 0x00d9d800
-void __cdecl FUN_00d9d800(void* owner)
-{
-  char* self = (char*)owner;
-  int arr = *(int*)(*(int*)(self + 0xb4c) + 0x600);
-  if (arr != 0 && *(int**)(arr + 0x1ac) == (int*)self) *(int*)(arr + 0x1ac) = 0;
-  ((void (__thiscall*)(void*, int, int, int))VFn(self, 0x84))(self, 0, 0, 0);
-}
-
-// @ 0x00d9d840
-struct SlotNode_00d9d840 { unsigned flags; char pad[0x210 - 4]; };   // one 0x210-byte record of the table
-int S::FUN_00d9d840(int index)
-{
-    for (;;)
-    {
-        bool stop = (((SlotNode_00d9d840*)*(char**)this)[index].flags >> 0x1e) & 1;
-        if (stop)
-            return 0x3fffffff;
-        ++index;
-        bool empty = (((SlotNode_00d9d840*)*(char**)this)[index].flags >> 0x1f) & 1;
-        if (!empty)
-            return index;
-    }
-}
-
-// @ 0x00d9d890
-void S::FUN_00d9d890(int* first, int* last)
-{
-  for (; first < last; first += 0x84) {
-    bool flag = (((unsigned)*first) >> 31) & 1;
-    if (!flag) {
-      void* obj = (void*)(first + 1);
-      (*(void (__thiscall***)(void*, int))obj)[0](obj, 0);
-    }
-  }
-}
-
-// @ 0x00d9d8d0
-void __cdecl FUN_00d9d8d0(int* out, int* src, int* end, int* dst)
-{
-  Elem20* s = (Elem20*)src;
-  Elem20* e = (Elem20*)end;
-  Elem20* d = (Elem20*)dst;
-  *out = (int)d;
-  if (s != e) {
-    do {
-      if (d != 0) {
-        d->a = s->a;
-        for (int k = 0; k < 7; ++k) d->f[k] = s->f[k];
-      }
-      ++s;
-      ++d;
-    } while (s != e);
-    *out = (int)d;
-  }
-}
-
-// @ 0x00d9d940
-void __cdecl FUN_00d9d940(void* dst, unsigned n, void* src)
-{  struct Inner {
-    float f0, f1, f2, f3, f4, f5, f6;
-    Inner& operator=(const Inner& o) {
-      f0 = o.f0; f1 = o.f1; f2 = o.f2; f3 = o.f3;
-      f4 = o.f4; f5 = o.f5; f6 = o.f6;
-      return *this;
-    }
-  };
-  struct S {
-    int a;
-    Inner rest;
-    S& operator=(const S& o) {
-      a = o.a;
-      rest = o.rest;
-      return *this;
-    }
-  };
-  S* d = (S*)dst;
-  const S* s = (const S*)src;
-  while (n > 0) {
-    if (d != 0)
-      *d = *s;
-    --n;
-    ++d;
-  }
-}
-
-// the 32-byte heap element: an id, two vectors whose copy ctor is memberwise (retail copies the by-value
-// argument field by field with movss, but assigns elements with rep movsd), and a float; promote_heap is 0x00d9b950
-struct Vec3_d9d9a0 { float x, y, z; Vec3_d9d9a0(const Vec3_d9d9a0& v) : x(v.x), y(v.y), z(v.z) {} };
-struct HeapVal_d9d9a0 { int a; Vec3_d9d9a0 p; Vec3_d9d9a0 q; float w; };
-typedef bool (__cdecl* HeapCmp_d9d9a0)(const HeapVal_d9d9a0*, const HeapVal_d9d9a0*);
-void __cdecl PromoteHeap_d9d9a0(HeapVal_d9d9a0* first, int topPosition, int position, HeapVal_d9d9a0 value, HeapCmp_d9d9a0 compare); // 0x00d9b950
-// @ 0x00d9d9a0
-void __cdecl FUN_00d9d9a0(HeapVal_d9d9a0* arr, int a, int n, int i, HeapVal_d9d9a0 v, HeapCmp_d9d9a0 cmp)
-{
-  char* base = (char*)arr;
-  int child = i * 2 + 2;
-  if (child < n) {
-    do {
-      if (cmp(arr + child, arr + (child - 1))) --child;
-      *(Elem20*)(base + i * 0x20) = *(Elem20*)(base + child * 0x20);
-      i = child;
-      child = i * 2 + 2;
-    } while (child < n);
-  }
-  if (child == n) {
-    *(Elem20*)(base + i * 0x20) = *(Elem20*)(base + (child - 1) * 0x20);
-    i = child - 1;
-  }
-  PromoteHeap_d9d9a0(arr, a, i, v, cmp);
-}
-
-// @ 0x00d9da80
-// eastl::adjust_heap over HeapNode* with the distance comparator
-void __cdecl FUN_00d9da80(HeapNode_d9da80** first, int top, int n, int i,
-                          HeapNode_d9da80* value, HeapCmp_d9da80 cmp)
-{
-  int child = i * 2 + 2;
-  for (; child < n; child = i * 2 + 2) {
-    if (((char (__thiscall*)(void*, HeapBase1_d9da80*, HeapBase1_d9da80*))FUN_00ac0730)(
-            &cmp, first[child], first[child - 1]))
-      --child;
-    first[i] = first[child];
-    i = child;
-  }
-  if (child == n) {
-    first[i] = first[child - 1];
-    i = child - 1;
-  }
-  FUN_00d9b9b0(first, top, i, value, cmp);
-}
-
-// @ 0x00d9db30
-void __cdecl FUN_00d9db30(void* src, void* end, void* dst)
-{
-  char* s = (char*)src;
-  char* e = (char*)end;
-  char* d = (char*)dst;
-  while (s != e) {
-    if (d) {
-      int a = *(int*)s;
-      *(int*)d = a;
-      float* sf = (float*)(s + 4);
-      float* df = (float*)(d + 4);
-      df[0] = sf[0]; df[1] = sf[1]; df[2] = sf[2]; df[3] = sf[3];
-      df[4] = sf[4]; df[5] = sf[5]; df[6] = sf[6];
-    }
-    s += 0x20;
-    d += 0x20;
-  }
-}
-
-extern "C" int  FUN_00d9c020();        // 0x00d9c020 CalculateGroupContribution (thiscall via cast)
-extern "C" void FUN_00c0b970();        // 0x00c0b970
-// @ 0x00d9dba0
-char __cdecl FUN_00d9dba0(cSPCreatureBase_s00d9_bee0* self, int, int, int, int, CONJURE_FOOD_out* blk)
-{
-    int zero = 0;
-    if (blk != 0) blk->mAnimHandle = (void*)zero;
-    float scale = g_1485720;
-    blk->mField_08 = zero;
-    blk->mField_0c = -1;
-    blk->mf18 = scale;
-    int h = (int)self->mpTree_b4c->mStimuli_08.Play(0x10000, 0);
-    if (h != 0) {
-        cSPCreatureBase_s00d9_bee0* nw = (cSPCreatureBase_s00d9_bee0*)ExtinguishTarget((cSPCreatureBase*)FUN_00d999d0((int)h));
-        int old = (int)blk->mAnimHandle;
-        if ((int)nw != old) {
-            if (nw != 0) nw->AddRef();
-            blk->mAnimHandle = (void*)nw;
-            if (old != 0) ((IRefCount*)old)->Release();
-        }
-        int cur = (int)blk->mAnimHandle;
-        if (cur != 0) {
-            self->FUN_84((void*)(cur + 0x5a8), 1, 2);
-            ((int (__thiscall*)(void*, void*))FUN_00d9c020)(blk, self);
-            blk->mState = zero;
-            self->mpTree_b4c->mStimuli_08.ClearAll(0x10000, 0);
-            ((void (__thiscall*)(void*, float))FUN_00c0b970)(self, 0.0f);
-            self->mFlags_b58 |= 0x20;
-            return 1;
-        }
-    }
-    return 0;
-}
-
-// @ 0x00d9dc80
-void __cdecl FUN_00d9dc80(cSPCreatureBase_s00d9_bee0* self, int a, int b, int c, int d, void* block)
-{
-  char* blk = (char*)block;
-  bool busy = ((self->mFlags_b58 >> 9) & 1) != 0;
-  if (!busy)
-    self->FUN_84(0, 0, 0);
-  self->mpTree_b4c->mStimuli_08.ClearAll(0x10000000, 0);
-  ((void (__thiscall*)(void*))FUN_00c0ba10)(self);
-  self->mFlags_b58 &= 0xffffffdfu;
-  if (blk != 0) {
-    int* q = *(int**)(blk + 4);
-    if (q != 0) {
-      ((void (__thiscall*)(int*))((void**)(*q))[1])(q);
-    }
-  }
-  (void)a;(void)b;(void)c;(void)d;
-}
-
-// @ 0x00d9e420
-void FinishBehaviorTask(cSimCreature* pCreature, void* pA, void* pB, void* pC, void* pD, cBehaviorCallback* pCallback)
-{
-    pCreature->mpBehaviorTree->mStimuli.ClearAll(0, 0x200);
-    void* pManager = BehaviorManager(pCreature);
-    ((cEpisodeObject*)pManager)->GetRecord();
-    if (pCallback == nullptr)
-        return;
-    cBehaviorHandler* pHandler = (cBehaviorHandler*)pCallback->mpHandler;
-    if (pHandler != nullptr)
-        pHandler->Method04();
-}
-
 // @ 0x00d9ea30
 char StartFindTargetBehavior(cSimCreature* pCreature, void* pA, void* pB, void* pC, void* pD, cFoundTarget* pFound)
 {
@@ -2701,3 +1665,4 @@ void CancelBehaviorTask(cSimCreature* pCreature, void* pA, void* pB, void* pC, v
     if (pCallback != nullptr && pCallback->mpTarget != nullptr)
         ((cBehaviorHandler*)pCallback->mpTarget)->Method04();
 }
+

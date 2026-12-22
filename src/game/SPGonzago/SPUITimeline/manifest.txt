@@ -1,5 +1,9 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPUITimeline.cpp  ?GetGameModeHash@@YAIXZ  00e36c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?UpdateA@cUITimedTooltip@@QAE_NXZ  00e36cd0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?UpdateB@cUITimedTooltip@@QAE_NXZ  00e36d30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?UpdateC@cUITimedTooltip@@QAE_NXZ  00e36d80  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?ResetState@cUITimedTooltip@@QAEXXZ  00e36de0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?GetGameModeIndex@@YAII@Z  00e36f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?GetSlot@cUITimedTooltip@@QAEPAUcTooltipSlot@@H@Z  00e36fb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?SetEditorState@@YAXXZ  00e36fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -52,3 +56,6 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37840@cSPUITimeline@SP@@QAEXPAUIWindow@@MMMMMMMM@Z  00e37840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?GetAnimVec2@EntryPanel_s00e3_f970@@QAEPAUVec2_s00e3_f970@@PAU2@PAUIObj_s00e3_f970@@@Z  00e40010  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?GetAnimVec4@EntryPanel_s00e3_f970@@QAEPAUVec4_s00e3_f970@@PAU2@PAUIObj_s00e3_f970@@@Z  00e40080  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e3c000@cUIManager@@QAEXXZ  00e3c000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?UpdateMarkerTexts@cSPUITimeline@@QAEXXZ  00e3caa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?SetKeyString@cSPUITradeItemInfo@@QAEXPAUResourceKey@@PAUstring16@@H@Z  00e3ce60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

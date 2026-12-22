@@ -53,3 +53,14 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_0089b300@8  0089b300  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ??4RunVec@ns0089d2b0@@QAEAAU01@ABU01@@Z  0089d2b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?AssignFrom@Obj_0089d300@@QAEPAU1@PBU1@@Z  0089d300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?DoInsertFromIterator@UIntVector@port_0089aac0@@QAEXPAIPBI1H@Z  0089aac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Append@LineLayout@Text@EA@@QAEXABV123@H@Z  0089cc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetGlyphsForChar@Typesetter@Text@EA@@QAEIPB_WIPBUAnalysisInfo@23@PAGAAI0I@Z  00897790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Build@Reporter@@QAEPAXHPAX0@Z  00898e10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_0089b250@24  0089b250  /O2 /MD /Gy /GS- /GR- /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?erase@RectSet@@QAE?AURectIter@@U2@@Z  00898b20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?NextFlagsRun@Holder_008980d0@@QAE_NPAI0@Z  008980d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_0089a620@12  0089a620  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Store@ValueFlagPair@@QAEPAU1@PAX@Z  00897600  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Set@TripleFloat@@QAEXMMM@Z  00897640  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Append@AppendCtx@@QAEPAURec12@@HPAU2@0@Z  00898d70  /O2 /MD /Gy /TP /Isrc/game/include

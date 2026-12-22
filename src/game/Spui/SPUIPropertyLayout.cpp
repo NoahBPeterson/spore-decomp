@@ -15,6 +15,7 @@ extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x00
 #include <intrin.h>
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWin/Message.h"
 #include "Spui/SPUIHelpers.h"
@@ -217,26 +218,6 @@ typedef UIObj IWindow;
 
 extern void (*g_TimerFunc)(unsigned __int64*);   // 0x013cc2b8 (QueryPerformanceCounter)
 extern "C" float kDefaultFloatValue;                 // 0x015d1168 (default "value" variant)
-struct Stopwatch {
-  unsigned mStartLo;          // +0x0
-  unsigned mStartHi;          // +0x4
-  unsigned mAccLo;            // +0x8
-  unsigned mAccHi;            // +0xc
-  int mMode;                  // +0x10 (1 == rdtsc)
-  float mUnitsPerSecond;      // +0x14
-  Stopwatch(int units, bool b);    // 0x0093a560 (callee pops)
-  __int64 GetElapsedTimeFloat();   // 0x0093a3a0
-  void Reset();
-};
-inline void Stopwatch::Reset() {
-  unsigned __int64 t;
-  if (mMode == 1) t = __rdtsc();
-  else g_TimerFunc(&t);
-  mStartLo = (unsigned)t;
-  mStartHi = (unsigned)(t >> 32);
-  mAccLo = 0;
-  mAccHi = 0;
-}
 static void* VarData(const Variant* v) {
   if (v->mFlags & 0x30) return *(void**)(void*)v;
   return v->mTypeId ? (void*)v : 0;
@@ -252,12 +233,11 @@ struct EString {
 };
 extern "C" const EStringView* FUN_006bb660() throw(...);                  // 0x006bb660
 extern "C" unsigned* FUN_0068a2e0() throw(...);                          // 0x0068a2e0
-struct IRefThing { virtual int AddRef(); virtual int Release(); };
 struct Elem {
   unsigned int first;      // +0x00
-  void* mpObject;          // +0x04
+  EA::COM::IUnknown32* mpObject; // +0x04
   Variant mVariant;        // +0x08
-  int mLast;               // +0x1c
+  int mFlags;              // +0x1c
   Elem(const Elem& o);
   Elem& operator=(const Elem& o);
 };
@@ -292,7 +272,7 @@ struct CPL : WinProcBase, RefCountBase {
   bool mbInitialized;         // +0x44
   int mRootWinId;             // +0x48
   float mInterval;            // +0x4c
-  Stopwatch mStopwatch;       // +0x50
+  EA::Stopwatch mStopwatch;   // +0x50
   float mTime;                // +0x68
   float mOffsetX;             // +0x6c
   float mOffsetY;             // +0x70
@@ -313,17 +293,18 @@ struct CPL : WinProcBase, RefCountBase {
 };
 inline Elem& Elem::operator=(const Elem& o) {
   first = o.first;
-  void* old = mpObject;
-  void* nw = o.mpObject;
-  if (nw != old) {
-    if (nw) ((IRefThing*)nw)->AddRef();
-    mpObject = nw;
-    if (old) ((IRefThing*)old)->Release();
+  EA::COM::IUnknown32* oldOwner = mpObject;
+  EA::COM::IUnknown32* newOwner = o.mpObject;
+  if (newOwner != oldOwner) {
+    if (newOwner) newOwner->AddRef();
+    mpObject = newOwner;
+    if (oldOwner) oldOwner->Release();
   }
   mVariant = o.mVariant;
-  mLast = o.mLast;
+  mFlags = o.mFlags;
   return *this;
 }
+
 Elem* ElemCopy(Elem* first, Elem* last, Elem* dst);  // 0x00828560 (defined below; used by a stub's inline body)
 inline void ElemVec::clear() {
   Elem* first = mpBegin;
@@ -402,43 +383,14 @@ class cEntryMap {
 extern "C" MapNode* Fd01210(MapNode* first, MapNode* last, unsigned* key, bool flag) throw(...);   // 0x00d01210
 // ---- items of slice s00828c30 end
 
-// ---- items of slice s008284a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct IRefObj_s0082_84a0 {
-    virtual int AddRef();
-    virtual int Release();
-};
-struct RefPtr_s0082_84a0 {
-    IRefObj_s0082_84a0* mpObject;
+struct PropertyEntry {
+  unsigned int mWindowId;
+  EA::AutoRefCount<EA::COM::IUnknown32> mpOwner;
+  Variant mValue;
+  int mFlags;
 
-    RefPtr_s0082_84a0& operator=(const RefPtr_s0082_84a0& ip) { return operator=(ip.mpObject); }
-
-    RefPtr_s0082_84a0& operator=(IRefObj_s0082_84a0* pObject)
-    {
-        if (pObject != mpObject) {
-            IRefObj_s0082_84a0* const pTemp = mpObject;
-            if (pObject)
-                pObject->AddRef();
-            mpObject = pObject;
-            if (pTemp)
-                pTemp->Release();
-        }
-        return *this;
-    }
+  PropertyEntry& operator=(const PropertyEntry& source);
 };
-struct String_s0082_84a0 {
-    char pad00[0x14];
-
-    String_s0082_84a0& operator=(const String_s0082_84a0& x);  // 0x00542b80
-};
-struct Record_s0082_84a0 {
-    int mId;                       // +0x00
-    RefPtr_s0082_84a0 mpObject;    // +0x04
-    String_s0082_84a0 mName;       // +0x08
-    int mValue;                    // +0x1c
-
-    Record_s0082_84a0& operator=(const Record_s0082_84a0& x);
-};
-// ---- items of slice s008284a0 end
 
 // @ 0x00828070
 unsigned int cSPUIPropertyLayout::GetEventMask() const
@@ -447,9 +399,9 @@ unsigned int cSPUIPropertyLayout::GetEventMask() const
 }
 
 // @ 0x00828080
-bool cSPUIPropertyLayout::DoMessage(EA::UTFWin::IWindow* a, const EA::UTFWin::Message& b)
+bool cSPUIPropertyLayout::DoMessage(EA::UTFWin::IWindow*, const EA::UTFWin::Message& message)
 {
-  if (b.mType == 0xc) {
+  if (message.mType == EA::UTFWin::Message::kTypeTick) {
     if (mTimeSinceLastUpdate > mAutoUpdateIntervalSeconds) {
       Update();
     }
@@ -478,9 +430,10 @@ EA::UTFWin::IWindow * cSPUIPropertyLayout::GetRootWindow()
 
 // @ 0x00828110
 void cSPUIPropertyLayout::ForceVisibleLocation()
-{  IWindow* w = (IWindow*)mLayout.FindWindowByID(mRootWinId, 1);
+{
+  EA::UTFWin::IWindow* w = mLayout.FindWindowByID(mRootWinId, 1);
   if (w) {
-    if (w->Get10()) {
+    if (w->GetParent()) {
       if (((WinMgr*)SP::WindowManager())->GetMain()) {
         QObj* q = ((WinMgr*)SP::WindowManager())->GetMain();
         UIRectangleF* r = q->GetRect();
@@ -500,7 +453,7 @@ void cSPUIPropertyLayout::ForceVisibleLocation()
         float y = R.a.y;
         if (pfx > r->r) x = (R.a.x - mOffsetX * 2.0f) - (R.b.x - R.a.x);
         if (pfy > r->b) y = (R.a.y - mOffsetY * 2.0f) - (R.b.y - R.a.y);
-        w->SetPos(x, y);
+        w->SetPhysicalPosition(x, y);
       }
     }
   }
@@ -514,12 +467,13 @@ bool cSPUIPropertyLayout::Init()
     EA::ResourceMan::Key k(mResInstanceId, 0x510a95b, mResGroupId);
     mbInitialized = mLayout.Init(k, false, 0x5b598fa);
     if (mbInitialized) {
-      IWindow* w = (IWindow*)mLayout.FindWindowByID(mRootWinId, 1);
+      EA::UTFWin::IWindow* w = mLayout.FindWindowByID(mRootWinId, 1);
       if (!w) {
         const eastl::vector<EA::COM::IUnknown32*, eastl::sp_vector_allocator>& objs = mLayout.GetObjects();
         int n = (int)objs.size();
         for (int i = 0; i < n; ++i) {
-          IWindow* c = (IWindow*)objs.mpBegin[i]->AsInterface((EA::COM::InterfaceId)0xeeee8218);
+          EA::UTFWin::IWindow* c = static_cast<EA::UTFWin::IWindow*>(
+              objs.mpBegin[i]->AsInterface((EA::COM::InterfaceId)0xeeee8218));
           if (c) {
             mRootWinId = c->GetId();
             w = c;
@@ -528,7 +482,7 @@ bool cSPUIPropertyLayout::Init()
         }
       }
       mbInitialized = (w != 0);
-      if (w) w->Attach(this);
+      if (w) w->AddProc(this);
     }
   }
   return mbInitialized;
@@ -537,7 +491,7 @@ bool cSPUIPropertyLayout::Init()
 // @ 0x00828350
 Elem* ElemDestroyRange(Elem* first, Elem* last, Elem* dst) {
   struct LocalAutoRef {
-    IRefThing* p;
+    EA::COM::IUnknown32* p;
     void Destroy() {
       if (p) p->Release();
     }
@@ -564,17 +518,18 @@ void cSPUIPropertyLayout::SetPositionAndOffset(float x, float y, float offX, flo
 {
   mOffsetX = offX;
   mOffsetY = offY;
-  IWindow* w = (IWindow*)mLayout.FindWindowByID(mRootWinId, 1);
+  EA::UTFWin::IWindow* w = mLayout.FindWindowByID(mRootWinId, 1);
   if (w) {
-    ((void(__thiscall*)(void*, float, float))(*(void***)w)[0x70 / 4])(w, x + offX, y + offY);
+    w->SetPhysicalPosition(x + offX, y + offY);
     ForceVisibleLocation();
   }
 }
 
 // @ 0x00828410
 void ElemVec::DoDestroyValues(Elem* first, Elem* last)
-{  struct LocalAutoRef {
-    IRefThing* p;
+{
+  struct LocalAutoRef {
+    EA::COM::IUnknown32* p;
     void Destroy() {
       if (p) p->Release();
     }
@@ -590,39 +545,53 @@ void ElemVec::DoDestroyValues(Elem* first, Elem* last)
   for (; first < last; ++first) {
     ((LocalVariant*)&first->mVariant)->Destroy();
     ((LocalAutoRef*)&first->mpObject)->Destroy();
-  }}
+  }
+}
 
-// 0x00828450: not byte-exact; the byte-exact version is the lifted one in match/slices/s00828450/s00828450.cpp
+// @ 0x00828450
+extern "C" Elem* __fastcall FUN_00828450(Elem* destination, int, const Elem& source)
+{
+  destination->first = source.first;
+  EA::COM::IUnknown32* owner = source.mpObject;
+  destination->mpObject = owner;
+  if (owner) owner->AddRef();
+  Variant* value = &destination->mVariant;
+  value->mFlags = 0;
+  const Variant* sourceValue = &source.mVariant;
+  value->mTypeId = 0;
+  *value = *sourceValue;
+  destination->mFlags = source.mFlags;
+  return destination;
+}
+
 Elem::Elem(const Elem& o)
-: first(o.first), mpObject(o.mpObject) {
-  if (mpObject) ((IRefThing*)mpObject)->AddRef();
-  mVariant = o.mVariant;
-  mLast = o.mLast;
+: first(o.first), mpObject(o.mpObject), mVariant(o.mVariant), mFlags(o.mFlags) {
+  if (mpObject) mpObject->AddRef();
 }
 
 // @ 0x008284a0
-Record_s0082_84a0& Record_s0082_84a0::operator=(const Record_s0082_84a0& x)
+PropertyEntry& PropertyEntry::operator=(const PropertyEntry& source)
 {
-    mId = x.mId;
-    mpObject = x.mpObject;
-    mName = x.mName;
-    mValue = x.mValue;
-    return *this;
+  mWindowId = source.mWindowId;
+  mpOwner = source.mpOwner;
+  mValue = source.mValue;
+  mFlags = source.mFlags;
+  return *this;
 }
 
 // @ 0x008284f0
 Elem* ElemMoveStart(Elem* first, Elem* last, Elem* dst)
 {
   if (first != last) {
-    // The copy loop keeps cursors at the source mLast and destination mVariant.mTypeId.
+    // The copy loop keeps cursors at the source flags and destination Variant type.
     const char* src = (const char*)first + 0x1c;
     char* pos = (char*)dst + 0x1a;
     do {
       if (dst) {
         dst->first = first->first;
-        void* obj = *(void* const*)(src - 0x18);
-        *(void**)(pos - 0x16) = obj;
-        if (obj) ((IRefThing*)obj)->AddRef();
+        EA::COM::IUnknown32* owner = *(EA::COM::IUnknown32* const*)(src - 0x18);
+        *(EA::COM::IUnknown32**)(pos - 0x16) = owner;
+        if (owner) owner->AddRef();
         Variant* value = (Variant*)(pos - 0x12);
         value->mFlags = 0;
         value->mTypeId = 0;
@@ -640,19 +609,19 @@ Elem* ElemMoveStart(Elem* first, Elem* last, Elem* dst)
 
 // The element as eastl::pair<const uint, Value> for the copy loop: the value part assigns as one sub-object.
 struct ElemValueV {
-  void* mpObject;          // +0x04 (AutoRefCount)
+  EA::COM::IUnknown32* mpObject; // +0x04 (AutoRefCount)
   Variant mVariant;        // +0x08
-  int mLast;               // +0x1c
+  int mFlags;              // +0x1c
   ElemValueV& operator=(const ElemValueV& o) {
-    void* nw = o.mpObject;
-    void* old = mpObject;
+    EA::COM::IUnknown32* nw = o.mpObject;
+    EA::COM::IUnknown32* old = mpObject;
     if (nw != old) {
-      if (nw) ((IRefThing*)nw)->AddRef();
+      if (nw) nw->AddRef();
       mpObject = nw;
-      if (old) ((IRefThing*)old)->Release();
+      if (old) old->Release();
     }
     mVariant = o.mVariant;
-    mLast = o.mLast;
+    mFlags = o.mFlags;
     return *this;
   }
 };
@@ -685,7 +654,8 @@ CPL::~CPL()
 
 // @ 0x008286d0
 CPL::CPL()
-: mKey24(-1), mKey28(-1), mbInitialized(false), mRootWinId(0), mInterval(1.0f), mStopwatch(5, false) {
+: mKey24(-1), mKey28(-1), mbInitialized(false), mRootWinId(0), mInterval(1.0f),
+  mStopwatch(EA::Stopwatch::kUnitsSeconds, false) {
   mTime = 1.0e30f;
   mbFlag = true;
 }
@@ -694,8 +664,8 @@ CPL::CPL()
 void CPL::func20h()
 {
   for (Elem* it = mProperties.mpBegin; it != mProperties.mpEnd; ++it) {
-    if ((it->mLast & 5) == 0) continue;
-    it->mLast &= ~4;
+    if ((it->mFlags & 5) == 0) continue;
+    it->mFlags &= ~4;
     Variant tmp;
     Variant* src = &it->mVariant;
     if (it->mVariant.mTypeId == 0x1d00) {
@@ -718,7 +688,7 @@ void CPL::func20h()
       float val = *(const float*)pv;
       if (conv.mFlags & 4) conv.Destruct(0);
       IWindow* bar = (IWindow*)w->Cast(0x10edf11);
-      if ((it->mLast & 2) && bar) {
+      if ((it->mFlags & 2) && bar) {
         float c = val;
         if (c > 100.0f) c = 100.0f;
         else if (c < 0.0f) c = 0.0f;
@@ -743,9 +713,13 @@ void CPL::func20h()
       w->Set80(*(const unsigned*)pv);
     }
   }
-  Stopwatch& sw = mStopwatch;
-  sw.Reset();
-  mTime = (float)sw.GetElapsedTimeFloat() * sw.mUnitsPerSecond;
+  EA::Stopwatch& stopwatch = mStopwatch;
+  unsigned __int64 startTime;
+  if (stopwatch.mnUnits == EA::Stopwatch::kUnitsCPUCycles) startTime = __rdtsc();
+  else g_TimerFunc(&startTime);
+  stopwatch.mnStartTime = startTime;
+  stopwatch.mnTotalElapsedTime = 0;
+  mTime = (float)stopwatch.GetElapsedTimeCycles() * stopwatch.mfStopwatchCyclesToUnitsCoefficient;
 }
 
 // @ 0x00828a50

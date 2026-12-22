@@ -810,28 +810,7 @@ bool FUN_00d7cd80(cCreatureBase* pCreature, int32_t nArg2, int32_t nArg3, int32_
         *phAnim = (uint32_t)pCreature->PlayAnimation(0x7c7a9f7, 0, -1);
     return true;
 }
-
-// ---------------------------------------------------------------------------
-// 0x00d7cdd0  nest upgrade state selection
-// ---------------------------------------------------------------------------
-// @ 0x00d7cdd0
-void FUN_00d7cdd0(cCreatureBase* pCreature, uint32_t* pState)
-{
-    if (pCreature->Flag388()) {
-        pState[1] = 2;
-        *pState = (uint32_t)pCreature->InterruptAnimation(0x7c7a30d, -1, 0);
-        return;
-    }
-
-    if (!pCreature->FUN_00c0b770()) {
-        pState[1] = 0;
-        *pState = (uint32_t)pCreature->InterruptAnimation(0x7c7a30c, -1, 0);
-        return;
-    }
-
-    pState[1] = 1;
-    *pState = (uint32_t)pCreature->InterruptAnimation(0x7c7a30b, -1, 0);
-}
+void FUN_00d7cdd0(cCreatureBase* pCreature, uint32_t* pState);
 
 // ---------------------------------------------------------------------------
 // 0x00d7ce70  clear nest stimuli
@@ -1050,3 +1029,40 @@ void FUN_00d7d2c0(cCreatureBase* pCreature, void* pTool)
             ((cToolController*)g_pGameState->mpField078)->OnToolExit(pTool, pFakePart);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 0x00d7cdd0: the same code as 0x00d7cdd0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00d7cdd0 {
+struct Choice {
+    int mnAnimation;
+    int mnKind;                         // +0x04
+};
+struct Creature {
+    bool IsCarried();                                               // 0x00c0c0e0
+    bool IsBaby();                                                  // 0x00c0b770
+    int  Interrupt(unsigned nId, int a, int b);                     // 0x00c12310
+};
+static __forceinline void Play(Creature* p, Choice* pChoice, int nKind, unsigned nId)
+{
+    pChoice->mnKind = nKind;
+    pChoice->mnAnimation = p->Interrupt(nId, -1, 0);
+}
+
+// @ 0x00d7cdd0
+void __cdecl ChooseIdle(Creature* pCreature, Choice* pChoice)
+{
+    unsigned nId;
+    if (pCreature->IsCarried()) {
+        pChoice->mnKind = 2;
+        nId = 0x7c7a30d;
+    } else if (!pCreature->IsBaby()) {
+        pChoice->mnKind = 0;
+        nId = 0x7c7a30c;
+    } else {
+        pChoice->mnKind = 1;
+        nId = 0x7c7a30b;
+    }
+    pChoice->mnAnimation = pCreature->Interrupt(nId, -1, 0);
+}
+}  // namespace port_00d7cdd0

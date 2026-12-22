@@ -1,4 +1,13 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/_at_00880000.cpp  ?HashWordBreakString@RT2@@YAIPB_WII@Z  008881e0  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00880000.cpp  ?GetNextParagraphBreak@ParagraphBreakIterator@Text@EA@@QAEIXZ  008883a0  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include
-../src/game/UTFSpore_Win32/_at_00880000.cpp  ?InitWordBreakDictionary@Text@EA@@YAXXZ  00888480  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00880000/s00888860.cpp  ?DestroyStringSpan@RT@@YAPAV?$basic_string@_WV?$CoreAllocatorAdapter@VICoreAllocator@Allocator@EA@@@Allocator@EA@@@eastl@@PAV23@00@Z  00888860  /O2 /MT /GS- /GR- /TP /arch:SSE /Isrc/game/UTFSpore_Win32/_at_00880000/inc /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00880000.cpp  ?HashWordBreakString@RT2@@YAIPB_WII@Z  008881e0  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
+../src/game/UTFSpore_Win32/_at_00880000.cpp  ?GetNextCharBreak@CharacterBreakIterator@Text@EA@@QAEIXZ  00888240  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
+../src/game/UTFSpore_Win32/_at_00880000.cpp  ?GetNextParagraphBreak@ParagraphBreakIterator@Text@EA@@QAEIXZ  008883a0  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
+../src/game/UTFSpore_Win32/_at_00880000.cpp  ?InitWordBreakDictionary@Text@EA@@YAXXZ  00888480  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
+../src/game/UTFSpore_Win32/_at_00880000.cpp  ?FUN_00889fd0@Obj89fd0@@QAEHXZ  00889fd0  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
+../src/game/UTFSpore_Win32/_at_00880000.cpp  @FUN_0088a2b0@12  0088a2b0  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
+../src/game/UTFSpore_Win32/_at_00880000.cpp  @FUN_0088a330@24  0088a330  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
+../src/game/UTFSpore_Win32/_at_00880000.cpp  @FUN_0088a420@40  0088a420  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
+../src/game/UTFSpore_Win32/_at_00880000.cpp  ??8FontDescription_s0088b500@RT@@QBE_NABU01@@Z  0088b500  /O2 /MD /GS- /GR- /TP /arch:SSE2 /fp:fast /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
+../src/game/UTFSpore_Win32/_at_00880000.cpp  ??1Font_s0088b560@RT@@UAE@XZ  0088b560  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc
+../src/game/UTFSpore_Win32/_at_00880000.cpp  ?GetFileName@Path@IO@EA@@YAPA_WPB_W0@Z  0088b870  /O2 /MD /GS- /GR- /TP /arch:SSE /Iscratch_s00880170_inc /Isrc/game/include /Isrc/game/UTFSpore_Win32/_at_00880000/inc

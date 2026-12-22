@@ -5,3 +5,4 @@ slices/s01044360/s01044360.cpp  ?UpdateDesiredCamera@cStarMap@SP@@QAEXXZ  01044b
 slices/s01044360/s01044360.cpp  ?SetNodeFlag@cStarMap@SP@@QAEXHD@Z  01044d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01044360/s01044360.cpp  ?SetNodeFlag2@cStarMap@SP@@QAEXHD@Z  01044db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s01044360/s01044360.cpp  ?AllocSharedRef@SP@@YGPAUSharedRefBlock@1@PBUSharedRefSrc@1@@Z  010450b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s01044360/s01044360.cpp  ?DoReallocPtrArray@DequeBase@StreamDeque@Pollen@SP@4port_01044f80@@QAEXIW4Side@23445@@Z  01044f80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -630,6 +630,15 @@ virtual void m65(void* p);
 virtual void m66(void* p);
 virtual void m67();
 };
+struct Msg_s0082_9bc0 {
+  ObjT1* mSrc;       // +0x00
+  ObjT1* mDst;       // +0x04
+  unsigned mType;    // +0x08
+  int mArg1;         // +0x0c
+  int mArg2;         // +0x10
+  int mArg3;         // +0x14
+  union { int mArg4; ObjT1* mArg4p; };   // +0x18
+};
 struct ObjT2 {
 virtual void m0();
 virtual void m1();
@@ -814,6 +823,19 @@ struct SPUILayout : ObjT2 {
 };
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 typedef ObjT1 Win;
+struct Node { Node* pNext; uint32_t e; uint32_t f; };
+struct Cursor {
+  char pad0[4];
+  uint32_t mLo;    // +4
+  uint32_t mHi;    // +8
+  uint32_t mA;     // +0xc
+  uint32_t mB;     // +0x10
+  char pad14[0xc];
+  Node* mpNode;    // +0x20
+  void Other(uint32_t v);
+  void Set(uint32_t v);
+  void Next();
+};
 struct SFV {
   volatile ObjT1* vtbl0;      // +0x00
   volatile ObjT1* vtbl1;      // +0x04
@@ -841,7 +863,7 @@ struct SFV {
   bool CreateFromName(const unsigned short* name, bool a, bool b);
   void Shutdown();
   void Update(bool force);
-  bool OnMessage(Win* pSender, Msg* pMsg);
+  bool OnMessage(Win* pSender, Msg_s0082_9bc0* pMsg);
 };
 // ---- items of slice s00829bc0 end
 
@@ -1054,216 +1076,27 @@ extern "C" void __cdecl EndRender(RenderContext* ctx, cWrap* w) throw(...)
   ((RenderCtx*)ctx)->End2D();
 }
 
-// @ 0x00829080
-Rect* cPropLayout::GetRect(Rect* out)
-{
-  Rect tmp;
-  Rect* p;
-  if (m10) {
-    m10->GetRect(out);
-    return out;
-  }
-  IWin* w = m28.p;
-  if (w) p = w->GetArea();
-  else p = &tmp;
-  *out = *p;
-  return out;
+// @ 0x0082aa50
+void Cursor::Set(uint32_t v) {
+  if (v > mLo && v < mHi) { mA = v; mB = v; return; }
+  Other(v);
 }
 
-// @ 0x008290e0
-void C25c::Do(int arg)
-{
-  if (m10) {
-    ((void(__thiscall*)(void*, int))(*(void***)m10)[2])(m10, arg);
-  } else {
-    void* o = m28;
-    if (o) ((void(__thiscall*)(void*, int))(*(void***)o)[0x6c / 4])(o, arg);
-  }
-}
-
-struct RefIter_00829110 {
-  IRef** mp;
-  RefIter_00829110(IRef** p) : mp(p) {}
-  RefIter_00829110(const RefIter_00829110& o) : mp(o.mp) {}
-};
-
-// @ 0x00829110
-extern "C" RefIter_00829110 __cdecl UninitCopyRefs_00829110(RefIter_00829110 first, RefIter_00829110 last, RefIter_00829110 dest) throw(...)
-{  RefIter_00829110 res(dest.mp);
-  for (; first.mp != last.mp; ++first.mp, ++res.mp) {
-    if (res.mp) {
-      IRef* p = *first.mp;
-      *res.mp = p;
-      if (p) p->AddRef();
-    }
-  }
-  return res;}
-
-// @ 0x008294c0
-void cPropLayout::SetRect2(const Rect* in, bool flag)
-{
-  Rect R;
-  if (m30.p) {
-    Pt o1;
-    m30.p->ToScreen(&o1, *(const Pt*)&in->l);
-    Pt o2;
-    m28.p->GetParent()->ToLocal(&o2, o1);
-    if (flag) {
-      GetRect(&R);
-      R = Rect(o2.x, o2.y, (R.r - R.l) + o2.x, (in->b - in->t) + o2.y);
-    } else {
-      R = Rect(o2.x, o2.y, (in->r - in->l) + o2.x, (in->b - in->t) + o2.y);
-    }
-  } else {
-    if (!flag) {
-      if (m10) {
-        m10->SetRect(in);
-        return;
-      }
-      if (m28.p) m28.p->SetArea(in);
-      return;
-    }
-    GetRect(&R);
-    R = Rect(in->l, in->t, (R.r - R.l) + in->l, in->b);
-  }
-  if (m10) {
-    m10->SetRect(&R);
+// @ 0x0082aa70
+void Cursor::Next() {
+  Node* p = mpNode;
+  if (!p) return;
+  uint32_t e = p->e, f = p->f;
+  mpNode = p->pNext;
+  if (e > mLo && e < mHi) {
+    // Preserve the intermediate boundary update before replacing it.
+    *(volatile uint32_t*)&mB = e;
+    mB = f;
+    mA = e;
     return;
   }
-  if (m28.p) m28.p->SetArea(&R);
-}
-
-// @ 0x00829690
-Rect* cPropLayout::GetRectLocal(Rect* out)
-{
-  if (m30.p) {
-    Rect r;
-    GetRect(&r);
-    Pt o1;
-    m28.p->GetParent()->ToScreen(&o1, TL(r));
-    Pt o2;
-    IWin* const& w30 = m30.p;
-    w30->ToLocal(&o2, o1);
-    out->l = o2.x;
-    out->t = o2.y;
-    out->r = (r.r - r.l) + o2.x;
-    out->b = (r.b - r.t) + o2.y;
-    return out;
-  }
-  GetRect(out);
-  return out;
-}
-
-// @ 0x00829770
-cPropLayout::cPropLayout()
-: mBusy(false), mMoved(false), mPending(false), mOffset(0.0f), m10(0) {}
-
-// @ 0x00829a70
-// cPropLayout scalar deleting destructor (implicit): emitted with the vtable by cPropLayout::cPropLayout above
-
-// @ 0x00829ad0 ??4PropRefVec@@QAEAAV0@ABV0@@Z
-PropRefVec& PropRefVec::operator=(const PropRefVec& x)
-{
-    typedef VectorCopy::Iterator<IRef*> CopyResult;
-    extern CopyResult __cdecl UninitializedCopy_00829110(IRef**, IRef**, IRef**, VectorCopy::Tag); // 0x00829110
-
-    if (&x != this) {
-        const unsigned n = x.mpEnd - x.mpBegin;
-        if (n > unsigned(mpCap - mpBegin)) {
-            IRef** data = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
-            DoDestroy(mpBegin, mpEnd);
-            if (VectorCopy::ownsStorage(mpBegin))
-                operator delete[](mpBegin);
-            mpBegin = data;
-            mpCap = data + n;
-        } else if (n > unsigned(mpEnd - mpBegin)) {
-            CopyRefsRange(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
-            IRef** dest = mpEnd;
-            IRef** last = x.mpEnd;
-            IRef** first = x.mpBegin + (mpEnd - mpBegin);
-            _ReadWriteBarrier();
-            UninitializedCopy_00829110(first, last, dest, VectorCopy::Tag());
-        } else {
-            IRef** tail = CopyRefsRange(x.mpBegin, x.mpEnd, mpBegin);
-            DoDestroy(tail, mpEnd);
-        }
-        mpEnd = mpBegin + n;
-    }
-    return *this;
-}
-
-// @ 0x00829bc0
-void Handler::Func1(ObjT1* a, uint32_t b, ObjT1* c, uint32_t d)
-{
-  mPtr28 = a;
-  mVec.Fun(b);
-  mPtr2c = c;
-  m10 = d;
-}
-
-// @ 0x00829c50
-void Handler::Func2(ObjT1* a, ObjT1* b, ObjT1* c, uint32_t d)
-{
-  mPtr28 = a;
-  mVec.erase(mVec.mpBegin, mVec.mpEnd);
-  mVec.push_back(b);
-  mPtr2c = c;
-  m10 = d;
-}
-
-// @ 0x00829d30
-void Handler::Reset()
-{
-  if (mPtr30.mpObject) {
-    ObjT1* pObj = (ObjT1*)mPtr28.mpObject->m4();
-    if (pObj != mPtr30.mpObject) {
-      pObj->m55(mPtr28.mpObject);
-      mPtr30.mpObject->m54(mPtr28.mpObject);
-      mPtr30 = (ObjT1*)0;
-    }
-  }
-  m10 = 0;
-  mPtr28 = (ObjT1*)0;
-  mVec.erase(mVec.mpBegin, mVec.mpEnd);
-  mPtr2c = (ObjT1*)0;
-  mPtr30 = (ObjT1*)0;
-}
-
-// @ 0x00829dd0
-cSPUIRotateEffect_::cSPUIRotateEffect_()
-: mRotStartAngle(0.0f) {
-}
-
-// @ 0x00829f30
-void cSPUIRotateEffect_::UpdateTransform(int unused, Mat* pMat, float t)
-{
-  int n = 0;
-  int axis = (int)pMat;
-  if (fabs(mRotAxisX) > kRotEps) { axis = 0; n = 1; }
-  if (fabs(mRotAxisY) > kRotEps) { axis = 1; ++n; }
-  if (fabs(mRotAxisZ) > kRotEps) { axis = 2; ++n; }
-  if (n > 1) axis = 3;
-  if (n <= 0) return;
-  float a = (mRotAngle * t + mRotStartAngle) * kDeg2Rad;
-  switch (axis) {
-    case 0: ((Mat4*)pMat)->RotateX(a); return;
-    case 1: ((Mat4*)pMat)->RotateY(a); return;
-    case 2: ((Mat4*)pMat)->RotateZ(a); return;
-    case 3: ((::CM*)pMat)->SetRotationAtLeast2((float*)&(*(Vector3*)&mRotAxisX), a); return;
-  }
-}
-
-// @ 0x0082a0d0
-void SFV::Destroy()
-{
-  if (m20.mpObject) m20.mpObject->m1();
-  if (m1c.mpObject) m1c.mpObject->m1();
-  if (m18.mpObject) m18.mpObject->m1();
-  if (m14.mpObject) m14.mpObject->m1();
-  if (m10.mpObject) m10.mpObject->m1();
-  if (mLayout) ((ObjT2*)mLayout)->m2();
-  vtbl1 = (ObjT1*)&g_sfvBase1Vtbl;
-  vtbl0 = (ObjT1*)&g_sfvBase0Vtbl;
+  Other(e);
+  mB = f;
 }
 
 // @ 0x0082dae0
@@ -1346,10 +1179,4 @@ float LayerWinProc::GetFloat(unsigned i)
 {
   if (i < 0x10) return mFloats[i];
   return 0.0f;
-}
-
-// @ 0x0082e3f0
-float* LayerWinProc::FloatAt(int i)
-{
-  return &mFloats[i];
 }

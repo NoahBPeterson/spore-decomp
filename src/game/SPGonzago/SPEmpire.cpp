@@ -161,6 +161,8 @@ struct FloatVector {  // defined in SPBake/_at_004b0000.cpp
 };
 struct FeedList {  // defined in SPEditors/SPUIFeedList.cpp
     void FUN_00662920(bool);  // 0x00662920
+    void* FUN_00662a20(unsigned int);  // 0x00662a20
+    void FUN_00662c10(void*);  // 0x00662c10
 };
 struct WorldMapStorage {  // defined in Spui/SPUILayout.cpp
     void DoNukeSubtree(eastl::rbtree_node_base*);  // 0x009a9600
@@ -336,7 +338,8 @@ struct cEmpire {
     float    mPosX;                      // +0xc4
     float    mPosY;                      // +0xc8
     float    mPosZ;                      // +0xcc
-    uint8_t  padd0[0xd8 - 0xd0];
+    void*    mpFeedList;                 // +0xd0
+    void*    mpSelected;                 // +0xd4
     int32_t  mWeaponryLevel;             // +0xd8
     uint8_t  paddc[0xe0 - 0xdc];
     float    mBgFighterDPS;              // +0xe0
@@ -2839,63 +2842,125 @@ void EVec::Resize_34710(uint32_t n, void* value)
     ((MC*)this)->f_00e25bd0((char*)mBegin + n * 4, mEnd);
 }
 
-// @ 0x00c34830
-SP::cEmpire_s00c3_3ab0::cEmpire_s00c3_3ab0()
-{
-    mpVtbl = g_1444434;
-    mpVtbl2 = g_13ef094;
-    mnRefCount = 0;
-    mIdentity.Construct();
-    mpVtbl = g_146b768;
-    mpVtbl2 = g_146b764;
-    mIdentity.mpVtbl = g_146b748;
+// The empire as a real class: an interface, the counted base (vtable 0x013ef094) and the identity as bases; the name,
+// the vectors, the keys, the culture set, the timer and the adventure list are members that construct themselves.
+struct EmpIface_00c34830 { virtual void a0(); };
+struct EmpRefCount_00c34830 {
+    virtual void c0();
+    int mnRefCount;                    // +0x08
+    EmpRefCount_00c34830() : mnRefCount(0) {}
+};
+struct EmpIdentity_00c34830 {
+    virtual void i0();
+    uint32_t mIDColorID;               // +0x10
+    uint8_t mRest[0x28];
+    EmpIdentity_00c34830();                  // 0x00b6f280
+};
+struct EmpWString_00c34830 {                // 0x14 bytes
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator[2];
+    void RangeInitialize(const wchar_t* p);   // 0x00579a90
+    EmpWString_00c34830(const wchar_t* p)
     {
-        MC* s = (MC*)mEmpireName;
-        *(void**)((char*)mEmpireName + 0) = 0;
-        *(void**)((char*)mEmpireName + 4) = 0;
-        *(void**)((char*)mEmpireName + 8) = 0;
-        ((cWString*)s)->RangeInitialize((const wchar_t*)g_13eb8fc);
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(p);
     }
-    mFlags = 0;
-    mTrait = 0;
-    mArchetype = 0x11;
-    mEnemies.mBegin = 0; mEnemies.mEnd = 0; mEnemies.mCapacity = 0;
-    mAllies.mBegin = 0;  mAllies.mEnd = 0;  mAllies.mCapacity = 0;
-    mPoliticalID = 0xffffffffu;
-    mStars.mBegin = 0; mStars.mEnd = 0; mStars.mCapacity = 0;
-    mNextStarTowardsHome.mBegin = 0; mNextStarTowardsHome.mEnd = 0; mNextStarTowardsHome.mCapacity = 0;
-    mHomeStar = 0xffffffffu;
-    mHomePlanet = 0xffffffffu;
-    mUFOKey.instanceID = 0; mUFOKey.typeID = 0; mUFOKey.groupID = 0;
-    mCaptainKey.instanceID = 0; mCaptainKey.typeID = 0; mCaptainKey.groupID = 0;
-    mEmpireMoney = 0;
-    mTravelDistance = 3;
-    mFieldD8 = 0xffffffff;
-    float fNone = g_13eb1bc;
-    mFieldDC = fNone;
-    mFieldE0 = fNone;
-    mFieldE4 = fNone;
-    mFieldE8 = fNone;
-    mFieldEC = fNone;
-    mFieldF0.mBegin = 0; mFieldF0.mEnd = 0; mFieldF0.mCapacity = 0;
-    mpCityMusic = 0;
-    ((MC*)mCultureSet)->f_00bf2c60();
-    ((MC*)mDemandForTribute)->f_00b63890();
-    mAdventureList.mpNext = &mAdventureList;
-    mAdventureList.mpPrev = &mAdventureList;
+};
+struct EmpVector_00c34830 {                 // 0x14 bytes
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    uint32_t mAllocator[2];
+    EmpVector_00c34830() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct EmpFloatVector_00c34830 {            // 0x14 bytes
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    uint32_t mAllocator[2];
+    EmpFloatVector_00c34830() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void DoInsertValues(float* position, unsigned int n, const float* value);   // 0x004b0a10
+    float* erase(float* first, float* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void resize(unsigned int n, const float& value)
+    {
+        const unsigned int nSize = (unsigned int)(mpEnd - mpBegin);
+        if (n > nSize)
+            DoInsertValues(mpEnd, n - nSize, &value);
+        else
+            erase(mpBegin + n, mpEnd);
+    }
+};
+struct EmpKey_00c34830 {
+    uint32_t instanceID, typeID, groupID;
+    EmpKey_00c34830() : instanceID(0), typeID(0), groupID(0) {}
+};
+struct EmpCultureSet_00c34830 {
+    uint8_t mData[0x20];
+    EmpCultureSet_00c34830();                // 0x00bf2c60
+};
+struct EmpTimer_00c34830 {
+    uint8_t mData[0x20];
+    EmpTimer_00c34830();                     // 0x00b63890
+};
+struct EmpList_00c34830 {
+    EmpList_00c34830* mpNext;
+    EmpList_00c34830* mpPrev;
+    EmpList_00c34830() { mpNext = this; mpPrev = this; }
+};
+struct EmpFlags_00c34830 {
+    uint32_t mValue;
+    EmpFlags_00c34830() : mValue(0) {}
+};
+struct Empire_00c34830 : EmpIface_00c34830, EmpRefCount_00c34830, EmpIdentity_00c34830 {
+    EmpWString_00c34830 mEmpireName;         // +0x3c
+    EmpFlags_00c34830 mFlags;                // +0x50
+    uint32_t mTrait;                   // +0x54
+    uint32_t mArchetype;               // +0x58
+    EmpVector_00c34830 mEnemies;             // +0x5c
+    EmpVector_00c34830 mAllies;              // +0x70
+    int mPoliticalID;                 // +0x84
+    EmpVector_00c34830 mStars;               // +0x88
+    EmpVector_00c34830 mNextStarTowardsHome; // +0x9c
+    int mHomeStar;                    // +0xb0
+    int mHomePlanet;                  // +0xb4
+    EmpKey_00c34830 mUFOKey;                 // +0xb8
+    EmpKey_00c34830 mCaptainKey;             // +0xc4
+    uint32_t mEmpireMoney;             // +0xd0
+    uint8_t mTravelDistance;           // +0xd4
+    int mFieldD8;                     // +0xd8
+    float mFieldDC;                    // +0xdc
+    float mFieldE0;
+    float mFieldE4;
+    float mFieldE8;
+    float mFieldEC;
+    EmpFloatVector_00c34830 mFieldF0;        // +0xf0, kept at twelve values of -1
+    void* mpCityMusic;                 // +0x104
+    EmpCultureSet_00c34830 mCultureSet;      // +0x108
+    EmpTimer_00c34830 mDemandForTribute;     // +0x128
+    EmpList_00c34830 mAdventureList;         // +0x148
+    Empire_00c34830();
+    virtual void a0();
+    virtual void c0();
+    virtual void i0();
+};
 
-    uint32_t sz = (uint32_t)(((char*)mFieldF0.mEnd - (char*)mFieldF0.mBegin) >> 2);
-    float v = fNone;
-    if (sz < 0xc) {
-        ((FloatVector*)&mFieldF0)->DoInsertValues((float*)mFieldF0.mEnd, (int)(0xc - sz), (float const*)&v);
-    } else {
-        // eastl::vector::erase(begin + 12, end)
-        char* first = (char*)mFieldF0.mBegin + 0x30;
-        char* last = (char*)mFieldF0.mEnd;
-        memcpy(first, last, (char*)mFieldF0.mEnd - last);
-        mFieldF0.mEnd = (char*)mFieldF0.mEnd - ((last - first) >> 2) * 4;
-    }
-    mIdentity.mIDColorID = 0x53dbcf2;
+// @ 0x00c34830
+Empire_00c34830::Empire_00c34830()
+    : mEmpireName((const wchar_t*)g_13eb8fc), mTrait(0), mArchetype(0x11), mPoliticalID(-1), mHomeStar(-1),
+      mHomePlanet(-1), mEmpireMoney(0), mTravelDistance(3), mFieldD8(-1), mFieldDC(-1.0f), mFieldE0(-1.0f),
+      mFieldE4(-1.0f), mFieldE8(-1.0f), mFieldEC(-1.0f), mpCityMusic(0)
+{
+    mFieldF0.resize(12, -1.0f);
+    mIDColorID = 0x53dbcf2;
 }
 
 // @ 0x00c349e0
@@ -3310,6 +3375,94 @@ bool cEmpireC::Ret_01065360(int id, void* ev)
         return true;
     }
     return BaseHandler_00e18600(id, ev);
+}
+
+// ---- declarations needed by the functions below (moved from _at_01060000.cpp)
+void memcpy_11e0744(void*, const void*, unsigned int);  // 0x011e0744
+struct S_00664600 {  // defined in SPEditors/SmallFunctions.cpp
+    int Count() const;  // 0x00664600
+};
+struct FeedItem;
+struct cSPUIFeedListCategory_s0106_55a0 {  // defined in SPEditors/SPUIFeedListCategory.cpp
+    FeedItem* FUN_00664610(unsigned int);  // 0x00664610
+};
+struct CFeed {  // defined in SPEditors/SPUIFeedListItem.cpp
+    void Reserve(int, int);  // 0x00666630
+};
+
+// @ 0x01065510
+void cString12::Swap_01065510(cString12* other)
+{
+    if (&mFlag0c == &other->mFlag0c)
+    {
+        void* a = mpBegin; mpBegin = other->mpBegin; other->mpBegin = a;
+        _ReadWriteBarrier();
+        void* b = mpEnd;
+        _ReadWriteBarrier();
+        mpEnd   = other->mpEnd;   other->mpEnd   = b;
+        _ReadWriteBarrier();
+        void* c = mpCap;   mpCap   = other->mpCap;   other->mpCap   = c;
+        return;
+    }
+
+    cString12 tmp;
+    tmp.mpBegin = 0;
+    tmp.mpEnd = 0;
+    tmp.mpCap = 0;
+    tmp.Assign_01064d80(mpBegin, mpEnd);
+    if (other != this)
+        Assign2_010652d0(other->mpBegin, other->mpEnd);
+    if (&tmp != other)
+        other->Assign2_010652d0(tmp.mpBegin, tmp.mpEnd);
+}
+
+// @ 0x010655a0
+void cEmpire::PopulateFeed_010655a0()
+{
+    ((FeedList*)mpFeedList)->FUN_00662920(1);
+    void* list = ((FeedList*)mpFeedList)->FUN_00662a20(0);
+    if (list == 0)
+        return;
+
+    SP::SpaceTrading();
+    unsigned count = ((S_00664600*)mpFeedList)->Count();
+    for (unsigned i = 0; i < count; ++i)
+    {
+        CFeedItem* item = (CFeedItem*)((cSPUIFeedListCategory_s0106_55a0*)mpFeedList)->FUN_00664610(i);
+        ((CFeed*)item)->Reserve(0, 0);
+    }
+    if (mpSelected != 0)
+        ((FeedList*)mpFeedList)->FUN_00662c10(mpSelected);
+}
+
+// @ 0x01065860
+void cString12::Resize_01065860(uint32_t n)
+{
+    if (n != 0xffffffffu)
+    {
+        char* src = (char*)mpBegin;
+        unsigned have = (unsigned)(((int)mpEnd - (int)src) >> 1);
+        if (n > have)
+        {
+            char* dst = (char*)(have * 2);
+            memcpy_11e0744(0, src, (unsigned)(int)dst);
+            *(uint16_t*)dst = 0;
+            mpEnd = dst;
+            mpBegin = 0;
+            mpCap = (void*)(n * 2);
+            return;
+        }
+    }
+    unsigned have = (unsigned)(((int)mpEnd - (int)mpBegin) >> 1);
+    if (n < have)
+        Reserve_01065270(n);
+
+    cString12 tmp;
+    tmp.mpBegin = 0;
+    tmp.mpEnd = 0;
+    tmp.mpCap = 0;
+    tmp.Assign_01064d80(mpBegin, mpEnd);
+    Swap_01065510(&tmp);
 }
 
 // @ 0x01065900

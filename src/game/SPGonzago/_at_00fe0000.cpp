@@ -1163,14 +1163,9 @@ void CBr::f76d0(int p)
 void* CBr::f7b80()
 {
     void* mem = operator new[](0x9c, DAT_013ebc58, 0, 0, 0, 0);
-    void* obj = 0;
-    if (mem != 0) {
-        obj = ((Fns*)mem)->g5a9080();
-        if (obj != 0)
-            ((NewObj*)obj)->n04();
-    } else {
-        obj = 0;
-    }
+    void* obj = mem ? ((Fns*)mem)->g5a9080() : 0;
+    if (obj != 0)
+        ((NewObj*)obj)->n04();
 
     unsigned* e = (unsigned*)((Fns*)SP::GetPlayerEmpire())->c30f90();
     unsigned* od = (unsigned*)obj;
@@ -1179,11 +1174,11 @@ void* CBr::f7b80()
     od[6] = e[2];
     od[3] = 0xa56567f7u;
 
-    void* r = *(void**)((char*)obj + 0x94);
+    NewObj** slot = (NewObj**)((char*)obj + 0x94);
+    NewObj* r = *slot;
     if (r != 0) {
-        *(void**)((char*)obj + 0x94) = 0;
-        void** vt = *(void***)r;
-        ((void(*)(void))vt[1])();
+        *slot = 0;
+        r->n04();
     }
     od[9]  = DAT_015da7c4;
     od[10] = DAT_015da7c8;
@@ -1596,22 +1591,6 @@ void* __fastcall FUN_00feb050(VtableHolder* self)
     self->mpVtable = (void*)g_14948a4;
     self->mpField4 = 0;
     return self;
-}
-
-// @ 0x00fef810
-void* FUN_00fef810(cReqElem* a, cReqElem* b, cReqElem* d)
-{
-    while (b != a) {
-        b = (cReqElem*)((u8*)b - 0x38);
-        d = (cReqElem*)((u8*)d - 0x38);
-        d->mField_00 = b->mField_00;
-        d->mField_04 = b->mField_04;
-        d->mVec_08.FUN_0050d4e0(&b->mVec_08);
-        d->mVec_1c.FUN_0050d4e0(&b->mVec_1c);
-        d->mField_30 = b->mField_30;
-        d->mField_34 = b->mField_34;
-    }
-    return d;
 }
 
 // @ 0x00fefcd0

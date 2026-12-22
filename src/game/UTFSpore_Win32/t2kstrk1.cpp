@@ -1219,6 +1219,70 @@ InputStream* GetGlyphStream(T2KSFont* font, int glyphIndex, int* len)
     return stream;
 }
 
+// ---- declarations needed by the preferred-mapping table functions (0x008cb6b0, 0x008cb790)
+typedef struct MappingTable {
+    tsiMemObject_s008c_aba0* mem;   // +0x00
+    uint32 version;      // +0x04
+    int32 count;         // +0x08
+    uint16 field0c;      // +0x0c
+    uint16 field0e;      // +0x0e
+    uint16* keys;        // +0x10
+    uint16* values;      // +0x14
+} MappingTable;
+extern "C" int32 ReadInt32(InputStream* in);                                     // 0x008cc0f0
+extern "C" int16 ReadInt16(InputStream* in);                                     // 0x008cc190
+
+// @ 0x008cb6b0
+// T2K is C (the slice compiles /TC), so the definition keeps C linkage: manifest symbol _FUN_008cb6b0.
+extern "C" MappingTable* FUN_008cb6b0(tsiMemObject_s008c_aba0* mem, InputStream* in)
+{
+    int n = 0;
+    MappingTable* t = 0;
+    uint32 version = ReadInt32(in);
+    int i;
+    if (version - 0x10000 <= 0xffff) {
+        t = (MappingTable*)tsi_AllocMem(mem, 0x18);
+        t->mem = mem;
+        t->version = version;
+        n = ReadInt32(in);
+        t->count = n;
+        t->keys = (uint16*)tsi_AllocMem(mem, n * 4);
+        t->values = t->keys + n;
+        t->field0c = ReadInt16(in);
+        t->field0e = ReadInt16(in);
+        for (i = 0; i < n; i++)
+            t->keys[i] = ReadInt16(in);
+        for (i = 0; i < n; i++)
+            t->values[i] = ReadInt16(in);
+    }
+    t->field0c = (uint16)(t->field0c << 3);
+    for (i = 0; i < n; i++)
+        t->values[i] = (uint16)(t->values[i] << 3);
+    return t;
+}
+
+// @ 0x008cb790
+// T2K is C (the slice compiles /TC), so the definition keeps C linkage: manifest symbol _FUN_008cb790.
+extern "C" uint16 FUN_008cb790(MappingTable* t, uint16 code)
+{
+    uint16 def = t->field0c;
+    int lo = 0;
+    int hi = t->count - 1;
+    do {
+        int mid = (hi + lo) >> 1;
+        uint16 v = t->keys[mid];
+        if (code > v) {
+            lo = mid + 1;
+        } else if (code >= v) {
+            def = t->values[mid];
+            break;
+        } else {
+            hi = mid - 1;
+        }
+    } while (hi >= lo);
+    return def;
+}
+
 // @ 0x008cb7f0
 GlyphClass* BuildGlyphT2KS(T2KSFont* font, GlyphClass* g, int glyphIndex, uint16* advanceOut, int16* upemOut,
                            int arg6, int depth)

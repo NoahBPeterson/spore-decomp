@@ -842,9 +842,9 @@ struct TimerVec
 
     // 0x00bf51d0 erase [first, last)
     GonzagoTimer* eraseRange(GonzagoTimer* first, GonzagoTimer* last);
-    // 0x00bf5220 insert <count> copies of value at pos
+    // 0x00bf5220 inserts <count> copies of value at pos
     void insertN(GonzagoTimer* pos, unsigned count, GonzagoTimer* value);
-    // 0x00bf5420 insert one copy of value at pos
+    // 0x00bf5420 inserts one copy of value at pos
     void insertOne(GonzagoTimer* pos, const GonzagoTimer* value);
 };
 struct PtrVecAt
@@ -2220,6 +2220,47 @@ void CStub::FUN_00bf0b70(RefObj* p)
     m2d8.Restart();
 }
 
+// ---- moved from match/slices/s00bf1bc0/s00bf1bc0.cpp ----
+struct cStreamPos_s00bf1bc0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void* GetRaw(); /* +0x18 */
+};
+struct cArchiveOps_s00bf1bc0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void EndItem();                              // +0x1c
+    virtual cStreamPos_s00bf1bc0* GetStream();           // +0x20
+};
+struct RBNode_s00bf1bc0 { RBNode_s00bf1bc0* left; RBNode_s00bf1bc0* right; RBNode_s00bf1bc0* parent; int color; };
+struct RBNodeKV_s00bf1bc0 : RBNode_s00bf1bc0 { unsigned int key; char value[1]; };
+struct cKeyedTree_s00bf1bc0 {
+    int pad0;
+    RBNode_s00bf1bc0 mAnchor;      // +0x04
+    unsigned int mCount;           // +0x14
+};
+extern "C" bool __cdecl FUN_0093aa70(void* stream, unsigned int* pValue, int count, int flag); // 0x0093aa70 EA::IO::WriteUint32
+extern "C" void __cdecl FUN_00ae2e40(cArchiveOps_s00bf1bc0* ar, void* value); // 0x00ae2e40
+extern "C" RBNode_s00bf1bc0* __cdecl FUN_00921580(RBNode_s00bf1bc0* n); // 0x00921580 RBTreeIncrement
+static inline void WriteUint32_s00bf1bc0(cStreamPos_s00bf1bc0* s, unsigned int value)
+{
+    unsigned int v = value;
+    void* raw = s->GetRaw();
+    FUN_0093aa70(raw, &v, 1, 0);
+}
+
+// @ 0x00bf1bc0
+extern "C" void __cdecl FUN_00bf1bc0(cArchiveOps_s00bf1bc0* ar, cKeyedTree_s00bf1bc0* tree)
+{
+    WriteUint32_s00bf1bc0(ar->GetStream(), tree->mCount);
+    for (RBNode_s00bf1bc0* it = tree->mAnchor.right; it != &tree->mAnchor; it = FUN_00921580(it)) {
+        WriteUint32_s00bf1bc0(ar->GetStream(), ((RBNodeKV_s00bf1bc0*)it)->key);
+        ar->EndItem();
+        FUN_00ae2e40(ar, ((RBNodeKV_s00bf1bc0*)it)->value);
+        ar->EndItem();
+    }
+    ar->EndItem();
+}
+
 // @ 0x00bf1d90
 void** StarTreeOps::MapInsert4(void** outIt, void* anchor, int* value, char hint)
 {
@@ -2524,6 +2565,29 @@ bool CallSlot1cForEach(void* arg, void* map)
             (*(void(__thiscall**)(void*, void*))((char*)*(int*)obj + 0x1c))(obj, arg);
     }
     return true;
+}
+
+// @ 0x00bf27a0
+void** StarTreeOps::MapInsertPtrFloat(void** outIt, void* anchor, int* value, char hint)
+{
+    int side = 0;
+    if (hint == 0 && anchor != (char*)this + 4 && *(unsigned*)value >= *(unsigned*)((char*)anchor + 0x10))
+        side = 1;
+
+    void* node = EAAllocate(0x18, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    int* slot = (int*)((char*)node + 0x10);
+    if (slot != 0)
+    {
+        *slot = value[0];
+        if (value[0] != 0)
+            (*(void(__fastcall**)(void*))((char*)*(int*)value[0]))((void*)value[0]);
+        slot[1] = value[1];
+    }
+    RBTreeInsert(node, anchor, (char*)this + 4, side);
+    ++*(int*)((char*)this + 0x14);
+    *outIt = node;
+    return outIt;
 }
 
 // @ 0x00bf2840
@@ -4238,6 +4302,89 @@ bool CityEventSub::OnEvent(int eventId, void* data)
     return true;
 }
 
+struct il2c_vc0_s00bf5be0 {
+    virtual void s0();
+    virtual int s1();
+};
+
+extern "C" unsigned char g_0168c514[];
+struct C_00ae9390_s00bf5be0 { int FUN_00ae9390(); };
+struct C_00b3d4a0_s00bf5be0 { int FUN_00b3d4a0(); };
+struct C_00bd9bf0_s00bf5be0 { int FUN_00bd9bf0(); };
+struct C_00be5be0_s00bf5be0 { int FUN_00be5be0(unsigned int, unsigned int); };
+struct C_00bf0f90_s00bf5be0 { int FUN_00bf0f90(); };
+struct C_00bf49e0_s00bf5be0 { int FUN_00bf49e0(unsigned int); };
+
+// @ 0x00bf5be0
+extern "C" bool __fastcall FUN_00bf5be0(char* self, int edx_unused, int a4, int a8)
+{
+    int t1000;
+    int t1003;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1011;
+    bool t1016;
+    int t1018;
+    int t1021;
+    int t1024;
+    bool t1028;
+    int t1030;
+    int t1031;
+    bool t1034;
+    t1000 = (int)((int)(a4));
+    t1003 = (int)((int)(self));
+    if (t1000 != (int)27271582) {
+        if (t1000 != (int)34343068) {
+            if (t1000 == (int)106057615) {
+                t1004 = (int)(*(int*)((char*)(t1003) + 1132));
+                if (t1004 != (int)0) {
+                    t1000 = (int)((C_00bd9bf0_s00bf5be0*)(t1004))->FUN_00bd9bf0();
+                    t1007 = (int)(t1003 + (int)(-56));
+                    if (t1000 == t1007) {
+                        if ((unsigned char)*(unsigned char*)((char*)(t1003) + 81) != (unsigned char)0) {
+                            t1000 = (int)(*(int*)((char*)(t1003) + 1136));
+                            if (t1000 != (int)(-1)) {
+                                t1008 = (int)(*(int*)((char*)(t1003) + 1132));
+                                t1000 = (int)((C_00be5be0_s00bf5be0*)(t1008))->FUN_00be5be0((unsigned int)(t1000), (unsigned int)((int)g_0168c514));
+                            }
+                        }
+                    }
+                }
+                t1011 = (int)(*(int*)((char*)(t1003) + 1132));
+                *(int*)((char*)(t1003) + 1132) = (int)((int)0);
+                if (t1011 != (int)0) {
+                    t1000 = (int)((il2c_vc0_s00bf5be0*)(t1011))->s1();
+                }
+                *(int*)((char*)(t1003) + 1136) = (int)((int)(-1));
+                t1016 = true;
+                return (bool)(t1016);
+            }
+        } else {
+            t1018 = (int)((C_00b3d4a0_s00bf5be0*)((int)(self)))->FUN_00b3d4a0();
+            t1021 = (int)(t1018);
+            t1000 = (int)((C_00ae9390_s00bf5be0*)(t1021))->FUN_00ae9390();
+            if ((unsigned char)(t1000) == (unsigned char)0) {
+                t1024 = (int)(t1003 + (int)(-56));
+                ((C_00bf0f90_s00bf5be0*)(t1024))->FUN_00bf0f90();
+                t1028 = true;
+                return (bool)(t1028);
+            }
+        }
+    } else {
+        t1030 = (int)((int)(a8));
+        t1000 = (int)(*(int*)((char*)(t1030) + 16));
+        if (t1000 != (int)0) {
+            if ((int)*(int*)((char*)(t1030) + 8) == (int)4) {
+                t1031 = (int)(t1003 + (int)(-56));
+                t1000 = (int)((C_00bf49e0_s00bf5be0*)(t1031))->FUN_00bf49e0((unsigned int)(t1000));
+            }
+        }
+    }
+    t1034 = true;
+    return (bool)(t1034);
+}
+
 // @ 0x00bf5cb0
 void TribeAI::Update()
 {
@@ -5352,6 +5499,373 @@ void cCivilization_s00bf8a70::UseSuperweapon(int type, Vec3* pos)
     }
 }
 
+// ---- ConstraintVector_s00bf8dd0 (EASTL vector of FunctionalMatch constraints): insert, find-or-insert, resize
+typedef unsigned char uchar;
+struct Constraint_s00bf8dd0;
+struct ConstraintTail {
+    Constraint_s00bf8dd0* mBegin;
+    Constraint_s00bf8dd0* mEnd;
+    Constraint_s00bf8dd0* mCapacity;
+    uchar mAllocator[8];
+    void DoDestroyValues(Constraint_s00bf8dd0* first, Constraint_s00bf8dd0* last); // 0x004e39a0
+};
+struct Constraint_s00bf8dd0 {
+    Constraint_s00bf8dd0* FUN_00558960(uint a, int b, int c);  // 0x00558960 Constraint_s00bf8dd0::Constraint_s00bf8dd0(int,int,int)
+    void FUN_00606880(const Constraint_s00bf8dd0* src);        // 0x00606880 copy constructor
+    void FUN_006066f0();                             // 0x006066f0 destructor
+    union {
+        uchar m[0x24]; // Existing unconverted helpers retain their byte view.
+        struct {
+            uint mParameter;
+            uint mType;
+            union { int mIntVal[2]; float mFloatVal[2]; };
+            ConstraintTail mTail;
+        };
+    };
+};
+
+// EASTL vector<Constraint_s00bf8dd0, sp_vector_allocator> header (begin/end/capacity).
+struct ConstraintVector_s00bf8dd0 {
+    Constraint_s00bf8dd0* mBegin;   // +0x00
+    Constraint_s00bf8dd0* mEnd;     // +0x04
+    Constraint_s00bf8dd0* mCap;     // +0x08
+    void insert(Constraint_s00bf8dd0* pos, uint count, const Constraint_s00bf8dd0* value);  // 0x00bf8dd0
+    void erase(Constraint_s00bf8dd0* first, Constraint_s00bf8dd0* last);            // 0x00565b50
+    void resize(uint count);                                            // 0x00bf9250
+    void FUN_004e39d0(Constraint_s00bf8dd0* pos, const Constraint_s00bf8dd0* value);        // 0x004e39d0 DoInsertValue
+};
+Constraint_s00bf8dd0* __fastcall ConstructDefaultConstraint(Constraint_s00bf8dd0*);                             // 0x005587f0  Constraint_s00bf8dd0::Constraint_s00bf8dd0()
+// The same 0x24-byte record with the member types its inlined copy constructor shows: four words, then a vector.
+struct InsertConstraintTail { uint m[5]; InsertConstraintTail(const InsertConstraintTail& o); };   // copy constructor 0x004e38d0
+struct InsertConstraint {
+    uint mParameter, mType;
+    struct Value { uint a, b; } mValue;
+    InsertConstraintTail mTail;
+    InsertConstraint(const InsertConstraint& o)
+        : mParameter(o.mParameter), mType(o.mType), mValue(o.mValue), mTail(o.mTail) {}
+    ~InsertConstraint() throw();   // 0x006066f0
+};
+void* InsertAlloc(uint size, const char* name, int flags, uint debugFlags, const char* file, int line);   // 0x00f473a0
+struct InsertConstraintVector { InsertConstraint* mpBegin; InsertConstraint* mpEnd; InsertConstraint* mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterCon { InsertConstraint* mpCurrent; InsertIterCon() : mpCurrent(0) {} };
+struct InsertTagCon {};
+InsertIterCon InsertUninitCopy(const InsertConstraint* first, const InsertConstraint* last, InsertConstraint* dest, InsertTagCon) throw();   // 0x004e4ad0
+void InsertUninitFillN(InsertConstraint* dest, unsigned n, const InsertConstraint* value, InsertTagCon) throw();   // 0x004e4700
+void InsertCopyBackward(InsertConstraint* first, InsertConstraint* last, InsertConstraint* destEnd) throw();   // 0x004e4f60
+void InsertFill(InsertConstraint* first, InsertConstraint* last, const InsertConstraint* value) throw();   // 0x00bf6e80
+InsertConstraint* InsertUninitMove(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest) throw();   // 0x004e4b90
+void InsertDestroyMoved(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest) throw();   // 0x00606730
+static __forceinline InsertConstraint* UninitCopyTail(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest)
+{
+    InsertTagCon tag;
+    const InsertIterCon i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertConstraint* dest, unsigned n, const InsertConstraint* value)
+{
+    InsertTagCon tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertConstraint* UninitMoveTail(InsertConstraint* first, InsertConstraint* last, InsertConstraint* dest)
+{
+    InsertConstraint* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+
+static __forceinline void InsertConstraints(InsertConstraintVector* v, InsertConstraint* position, unsigned n, const InsertConstraint& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertConstraint temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertConstraint* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertConstraint* const pNewData = nNewSize ? (InsertConstraint*)InsertAlloc(nNewSize * sizeof(InsertConstraint), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertConstraint* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            operator_delete__(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00bf8dd0 ?insert@ConstraintVector_s00bf8dd0@@QAEXPAUConstraint_s00bf8dd0@@IPBU2@@Z
+void ConstraintVector_s00bf8dd0::insert(Constraint_s00bf8dd0* pos, uint count, const Constraint_s00bf8dd0* value)
+{
+    InsertConstraints((InsertConstraintVector*)this, (InsertConstraint*)pos, count, *(const InsertConstraint*)value);
+}
+
+
+struct il2c_fr0_s00bf8ff0 {
+    int v_l128[5];
+    int v_l108[4];
+    int v_l92[5];
+    int v_l72[9];
+    int v_l36[9];
+};
+struct il2c_vc0_s00bf8ff0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9(int, int, int);
+};
+struct il2c_vc1_s00bf8ff0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9(int, int, int);
+};
+
+struct C_004e39a0_s00bf8ff0 { void FUN_004e39a0(unsigned int, unsigned int); };
+struct C_004e39d0_s00bf8ff0 { void FUN_004e39d0(unsigned int, unsigned int); };
+struct C_00558960_s00bf8ff0 { int FUN_00558960(unsigned int, unsigned int, unsigned int); };
+struct C_006066f0_s00bf8ff0 { void FUN_006066f0(); };
+struct C_00606880_s00bf8ff0 { void FUN_00606880(unsigned int); };
+extern "C" int __cdecl FUN_0067cb40(...);
+extern "C" void __cdecl FUN_00f47380(...);
+
+// @ 0x00bf8ff0
+extern "C" void __stdcall FUN_00bf8ff0(int a4, int a8, int a12)
+{
+    int t1003;
+    int t1007;
+    int t1009;
+    int t1010;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1022;
+    int t1026;
+    int t1030;
+    int t1031;
+    int t1034;
+    int t1035;
+    int t1039;
+    int t1043;
+    int t1047;
+    int t1051;
+    int t1052;
+    int t1055;
+    int t1056;
+    int t1060;
+    int t1064;
+    int t1065;
+    int t1066;
+    int t1070;
+    int t1076;
+    int t1077;
+    int t1081;
+    int t1082;
+    int t1083;
+    int t1085;
+    int t1086;
+    int t1087;
+    int t1091;
+    int t1095;
+    int t1096;
+    int t1099;
+    int t1101;
+    int t1105;
+    int t1109;
+    int t1110;
+    int t1111;
+    int t1115;
+    int t1121;
+    int t1122;
+    int t1126;
+    int t1128;
+    int t1129;
+    il2c_fr0_s00bf8ff0 fr0;
+    (*(int*)&fr0.v_l128[0]) = (int)((int)0);
+    (*(int*)&fr0.v_l128[1]) = (int)((int)0);
+    (*(int*)&fr0.v_l128[2]) = (int)((int)0);
+    t1003 = (int)FUN_0067cb40();
+    t1007 = (int)(t1003);
+    if ((int)(a8) != (int)546349339) {
+        if ((int)(a8) != (int)(-1139785242)) {
+            if ((int)(a8) == (int)(-1051290150)) {
+                t1009 = (int)((int)&fr0.v_l72);
+                t1010 = (int)((C_00558960_s00bf8ff0*)(t1009))->FUN_00558960((unsigned int)((int)97087472), (unsigned int)((int)0), (unsigned int)((int)97088238));
+                t1013 = (int)(*(int*)((char*)((int)(a4)) + 4));
+                do {
+                    if ((unsigned int)(t1013) < (unsigned int)*(int*)((char*)((int)(a4)) + 8)) {
+                        t1014 = (int)(t1013 + (int)36);
+                        *(int*)((char*)((int)(a4)) + 4) = (int)(t1014);
+                        if (t1013 != (int)0) {
+                            ((C_00606880_s00bf8ff0*)(t1013))->FUN_00606880((unsigned int)(t1010));
+                            t1018 = (int)((int)&fr0.v_l72);
+                            ((C_006066f0_s00bf8ff0*)(t1018))->FUN_006066f0();
+                            break;
+                        }
+                    } else {
+                        t1022 = (int)((int)(a4));
+                        ((C_004e39d0_s00bf8ff0*)(t1022))->FUN_004e39d0((unsigned int)(t1013), (unsigned int)(t1010));
+                    }
+                    t1026 = (int)((int)&fr0.v_l72);
+                    ((C_006066f0_s00bf8ff0*)(t1026))->FUN_006066f0();
+                } while (0);
+            }
+        } else {
+            t1030 = (int)((int)&fr0.v_l36);
+            t1031 = (int)((C_00558960_s00bf8ff0*)(t1030))->FUN_00558960((unsigned int)((int)97087472), (unsigned int)((int)0), (unsigned int)((int)97088234));
+            t1034 = (int)(*(int*)((char*)((int)(a4)) + 4));
+            do {
+                if ((unsigned int)(t1034) < (unsigned int)*(int*)((char*)((int)(a4)) + 8)) {
+                    t1035 = (int)(t1034 + (int)36);
+                    *(int*)((char*)((int)(a4)) + 4) = (int)(t1035);
+                    if (t1034 != (int)0) {
+                        ((C_00606880_s00bf8ff0*)(t1034))->FUN_00606880((unsigned int)(t1031));
+                        t1039 = (int)((int)&fr0.v_l36);
+                        ((C_006066f0_s00bf8ff0*)(t1039))->FUN_006066f0();
+                        break;
+                    }
+                } else {
+                    t1043 = (int)((int)(a4));
+                    ((C_004e39d0_s00bf8ff0*)(t1043))->FUN_004e39d0((unsigned int)(t1034), (unsigned int)(t1031));
+                }
+                t1047 = (int)((int)&fr0.v_l36);
+                ((C_006066f0_s00bf8ff0*)(t1047))->FUN_006066f0();
+            } while (0);
+        }
+    } else {
+        t1051 = (int)((int)&fr0.v_l108);
+        t1052 = (int)((C_00558960_s00bf8ff0*)(t1051))->FUN_00558960((unsigned int)((int)97087472), (unsigned int)((int)0), (unsigned int)((int)97088241));
+        t1055 = (int)(*(int*)((char*)((int)(a4)) + 4));
+        if ((unsigned int)(t1055) < (unsigned int)*(int*)((char*)((int)(a4)) + 8)) {
+            t1056 = (int)(t1055 + (int)36);
+            *(int*)((char*)((int)(a4)) + 4) = (int)(t1056);
+            if (t1055 != (int)0) {
+                ((C_00606880_s00bf8ff0*)(t1055))->FUN_00606880((unsigned int)(t1052));
+            }
+        } else {
+            t1060 = (int)((int)(a4));
+            ((C_004e39d0_s00bf8ff0*)(t1060))->FUN_004e39d0((unsigned int)(t1055), (unsigned int)(t1052));
+        }
+        t1064 = (int)((*(int*)&fr0.v_l92[1]));
+        t1065 = (int)((*(int*)&fr0.v_l92[0]));
+        t1066 = (int)((int)&fr0.v_l92);
+        ((C_004e39a0_s00bf8ff0*)(t1066))->FUN_004e39a0((unsigned int)(t1065), (unsigned int)(t1064));
+        t1070 = (int)((*(int*)&fr0.v_l92[0]));
+        if (t1070 != (int)0) {
+            if ((int)*(int*)((char*)(t1070) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1070));
+            }
+        }
+    }
+    t1076 = (int)((int)&fr0.v_l128);
+    t1077 = (int)(t1007);
+    ((il2c_vc0_s00bf8ff0*)(t1077))->s9((int)(t1076), (int)((int)1), (int)((int)(a4)));
+    t1081 = (int)((*(int*)&fr0.v_l128[0]));
+    do {
+        if (t1081 == (*(int*)&fr0.v_l128[1])) {
+            *(int*)((char*)((int)(a4)) + 4) += (int)(-36);
+            t1082 = (int)(*(volatile int*)((char*)((int)(a4)) + 4));
+            t1083 = (int)(*(int*)((char*)(t1082) + 16));
+            t1085 = (int)(t1082 + (int)16);
+            t1086 = (int)(*(int*)((char*)(t1085) + 4));
+            t1087 = (int)(t1085);
+            ((C_004e39a0_s00bf8ff0*)(t1087))->FUN_004e39a0((unsigned int)(t1083), (unsigned int)(t1086));
+            t1091 = (int)(*(int*)((char*)(t1085)));
+            if (t1091 != (int)0) {
+                if ((int)*(int*)((char*)(t1091) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1091));
+                }
+            }
+            t1095 = (int)((int)&fr0.v_l108);
+            t1096 = (int)((C_00558960_s00bf8ff0*)(t1095))->FUN_00558960((unsigned int)((int)48012574), (unsigned int)((int)0), (unsigned int)((int)(-1885979189)));
+            t1099 = (int)(*(int*)((char*)((int)(a4)) + 4));
+            if ((unsigned int)(t1099) < (unsigned int)*(int*)((char*)((int)(a4)) + 8)) {
+                t1101 = (int)(t1099 + (int)36);
+                *(int*)((char*)((int)(a4)) + 4) = (int)(t1101);
+                if (t1099 != (int)0) {
+                    ((C_00606880_s00bf8ff0*)(t1099))->FUN_00606880((unsigned int)(t1096));
+                }
+            } else {
+                t1105 = (int)((int)(a4));
+                ((C_004e39d0_s00bf8ff0*)(t1105))->FUN_004e39d0((unsigned int)(t1099), (unsigned int)(t1096));
+            }
+            t1109 = (int)((*(int*)&fr0.v_l92[1]));
+            t1110 = (int)((*(int*)&fr0.v_l92[0]));
+            t1111 = (int)((int)&fr0.v_l92);
+            ((C_004e39a0_s00bf8ff0*)(t1111))->FUN_004e39a0((unsigned int)(t1110), (unsigned int)(t1109));
+            t1115 = (int)((*(int*)&fr0.v_l92[0]));
+            if (t1115 != (int)0) {
+                if ((int)*(int*)((char*)(t1115) - 4) != (int)0) {
+                    FUN_00f47380((unsigned int)(t1115));
+                }
+            }
+            t1121 = (int)((int)&fr0.v_l128);
+            t1122 = (int)(t1007);
+            ((il2c_vc1_s00bf8ff0*)(t1122))->s9((int)(t1121), (int)((int)1), (int)((int)(a4)));
+            t1081 = (int)((*(int*)&fr0.v_l128[0]));
+            if (t1081 == (*(int*)&fr0.v_l128[1])) {
+                break;
+            }
+        }
+        t1126 = (int)(*(int*)((char*)(t1081)));
+        *(int*)((char*)((int)(a12))) = (int)(t1126);
+        t1128 = (int)(*(int*)((char*)(t1081) + 4));
+        *(int*)((char*)((int)(a12)) + 4) = (int)(t1128);
+        t1129 = (int)(*(int*)((char*)(t1081) + 8));
+        *(int*)((char*)((int)(a12)) + 8) = (int)(t1129);
+    } while (0);
+    if (t1081 != (int)0) {
+        if ((int)*(int*)((char*)(t1081) - 4) != (int)0) {
+            FUN_00f47380((unsigned int)(t1081));
+        }
+    }
+    return;
+}
+
+// @ 0x00bf9250 ?resize@ConstraintVector_s00bf8dd0@@QAEXI@Z
+void ConstraintVector_s00bf8dd0::resize(uint count)
+{
+    if (count > static_cast<uint>(mEnd - mBegin)) {
+        Constraint_s00bf8dd0 value;
+        const Constraint_s00bf8dd0* initialized = ConstructDefaultConstraint(&value);
+        insert(mEnd, count - static_cast<uint>(mEnd - mBegin), initialized);
+        value.mTail.DoDestroyValues(value.mTail.mBegin, value.mTail.mEnd);
+        if (value.mTail.mBegin && reinterpret_cast<int*>(value.mTail.mBegin)[-1])
+            operator_delete__(value.mTail.mBegin);
+    } else {
+        erase(mBegin + count, mEnd);
+    }
+}
+
 // helper types for the byte-exact functions from slice s00bf9300
 struct Tri_s00bf9300;
 struct ConstraintVector_s00bf9300;
@@ -5528,529 +6042,6 @@ Bits3_s00bf9300* CivHelper_s00bf9300::FUN_00bf9700(int v)
 
     BuildConstraints(v);
     return FUN_00bf3cb0(&v);
-}
-
-// @ 0x00bf9790
-void Civ_s00bf9300::FUN_00bf9790()
-{
-    Bits3_s00bf9300* p = mHelper.FUN_00bf9700(0x4e3f7777);
-    if (p->a == 0 && p->b == 0 && p->c == 0)
-        mHelper.BuildConstraints(0x4e3f7777);
-
-    p = mHelper.FUN_00bf9700(0x47c10953);
-    if (p->a == 0 && p->b == 0 && p->c == 0)
-        mHelper.BuildConstraints(0x47c10953);
-
-    p = mHelper.FUN_00bf9700(0x72c49181);
-    if (p->a == 0 && p->b == 0 && p->c == 0)
-        mHelper.BuildConstraints(0x72c49181);
-}
-
-// stand-ins for 0x00bf9820 (slice s00bf9300: pick a UFO and target city)
-extern "C" void FUN_00ae5ea0();  // 0x00ae5ea0
-struct Vec3_s00bf9820 {
-    float x, y, z;
-    bool operator==(const Vec3_s00bf9820& o) const { return x == o.x && y == o.y && z == o.z; }
-};
-class cSpatial_s00bf9820 {
-public:
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10();
-    virtual const Vec3_s00bf9820* GetPosition();          // +0x2c
-};
-class cUFO_s00bf9820 {
-public:
-    virtual void AddRef(); virtual void Release();
-    char pad4[0x34 - 4];
-    cSpatial_s00bf9820 mSpatial;                          // +0x34
-    int FUN_00bfdf80();                                   // 0x00bfdf80
-};
-class cPlanetModel_s00bf9820 {
-public:
-    int GetContinent(const Vec3_s00bf9820* pos);          // 0x00b88590
-    float DistanceBetweenPoints(const Vec3_s00bf9820* a, const Vec3_s00bf9820* b); // 0x00b81470
-    float FUN_00b7e4d0();                                 // 0x00b7e4d0
-};
-cPlanetModel_s00bf9820* PlanetModel_s00bf9820();         // 0x00b3d350
-class cCity_s00bf9820 {
-public:
-    char pad0[0x120];
-    cSpatial_s00bf9820 mSpatial;                          // +0x120
-    int GetVehicleSpecialty();                            // 0x00bd81d0
-    int FUN_00bd8210();                                   // 0x00bd8210
-    const Vec3_s00bf9820* FUN_00fa0e00();                 // 0x00fa0e00
-    char FUN_00bdb930(int spec, int flag);                // 0x00bdb930
-    void FUN_00bddda0(int spec, int flag, Bits3_s00bf9300 pos, int mode); // 0x00bddda0
-};
-class cSPTimer_s00bf9820 {
-public:
-    unsigned long long GetElapsedTime();                  // 0x00bc3190
-    void Restart();                                       // 0x00bc3130
-};
-struct GameDataVector_s00bf9820 { uint32_t pad0; void** mpBegin; void** mpEnd; void** mpCap; };
-struct PtrVector_s00bf9820 { void** mpBegin; void** mpEnd; };
-class cGameNounManager_s00bf9820 {
-public:
-    GameDataVector_s00bf9820* GetGameDataVector(void* a, void* b, void* c, void* d, uint32_t type); // 0x00b21340
-    class Civ_s00bf9820* GetPlayerCivilization();          // 0x00b25fb0
-    PtrVector_s00bf9820* FUN_00b25ca0();                  // 0x00b25ca0
-    void* GetCurrentTerrainSphere();                      // 0x00f67d90
-};
-cGameNounManager_s00bf9820* NounManager_s00bf9820();      // 0x00b3d300
-class cSPTerrainSphere_s00bf9820 {
-public:
-    int FUN_00c75420();                                   // 0x00c75420
-};
-extern "C" int FUN_00c9e6d0(int spec, int flag);
-extern Vec3_s00bf9820 g_invalidPos;                       // 0x0168c514
-extern float g_radiusScale;                               // 0x0156f89c
-class Civ_s00bf9820 {
-public:
-    char pad0[0x6c];
-    CivHelper_s00bf9300 mHelper;                          // +0x6c
-    char pad6c[0x89 - 0x6c - sizeof(CivHelper_s00bf9300)];
-    bool mFlag89;                                         // +0x89
-    bool mFlag8a;                                         // +0x8a
-    char pad8b[0x93 - 0x8b];
-    bool mFlag93;                                         // +0x93
-    char pad94[0x98 - 0x94];
-    float mBudget;                                        // +0x98
-    cCity_s00bf9820** mCitiesBegin;                       // +0x9c
-    cCity_s00bf9820** mCitiesEnd;                         // +0xa0
-    char pada4[0x1c8 - 0xa4];
-    cSPTimer_s00bf9820 mTimer;                            // +0x1c8
-    char pad1c9[0x298 - 0x1c8 - 1];
-    int mLevel;                                           // +0x298
-    char pad29c[0x468 - 0x29c];
-    cUFO_s00bf9820* mTargetUFO;                           // +0x468
-    char pad46c[0x4ac - 0x46c];
-    float mBonusA;                                        // +0x4ac
-    float mBonusB;                                        // +0x4b0
-
-    void FUN_00bf9820();                                  // 0x00bf9820
-    int FUN_00bf7150();                                   // 0x00bf7150
-    char FUN_00bf00a0(int continent, int flag);           // 0x00bf00a0
-    char FUN_00beff90(const Vec3_s00bf9820* pos, int flag); // 0x00beff90
-    int FUN_00bf0c60(int spec, int continent, int flag, int zero); // 0x00bf0c60
-    float FUN_00bf2170(int spec, int flag);               // 0x00bf2170
-    int SpaceTelemetry_Add(int spec);                     // 0x00bf2100
-    void SpendMoney(float amount);                        // 0x00bef710
-};
-
-// @ 0x00bf9820
-void Civ_s00bf9820::FUN_00bf9820()
-{
-    if (!(((char*)mCitiesEnd - (char*)mCitiesBegin) & 0xfffffffc))
-        return;
-    cCity_s00bf9820* capital = *mCitiesBegin;
-    if (!capital)
-        return;
-
-    Civ_s00bf9820* player = NounManager_s00bf9820()->GetPlayerCivilization();
-    if (player)
-    {
-        cSPTerrainSphere_s00bf9820* sphere = (cSPTerrainSphere_s00bf9820*)NounManager_s00bf9820()->GetCurrentTerrainSphere();
-        if (sphere->FUN_00c75420() <= 0)
-        {
-            int a = player->FUN_00bf7150();
-            if (a <= FUN_00bf7150())
-            {
-                if (mTargetUFO)
-                {
-                    cUFO_s00bf9820* old = mTargetUFO;
-                    mTargetUFO = 0;
-                    old->Release();
-                }
-                mTimer.Restart();
-                return;
-            }
-        }
-    }
-
-    if (!mTargetUFO || !mTargetUFO->FUN_00bfdf80())
-    {
-        if (!mFlag93)
-        {
-            if (mTimer.GetElapsedTime() <= 10000)
-                return;
-        }
-    }
-
-    mFlag93 = false;
-    cUFO_s00bf9820* best = 0;
-    float bestScore = 0.0f;
-    GameDataVector_s00bf9820* ufos = NounManager_s00bf9820()->GetGameDataVector(
-        (void*)FUN_00cd7d10, (void*)FUN_00d3d420, (void*)FUN_00ae5ea0, (void*)FUN_00b1e500, 0x403df5c);
-    void** it = ufos->mpBegin;
-    void** end = ufos->mpEnd;
-    for (; it != end; ++it)
-    {
-        cUFO_s00bf9820* u = (cUFO_s00bf9820*)*it;
-        if (u->FUN_00bfdf80())
-            continue;
-        bool candidate = false;
-        if (mLevel >= 1)
-        {
-            if (FUN_00bf00a0(PlanetModel_s00bf9820()->GetContinent(u->mSpatial.GetPosition()), -1))
-                candidate = true;
-        }
-        if (!candidate)
-        {
-            if (mLevel < 2)
-                continue;
-            if (!FUN_00beff90(u->mSpatial.GetPosition(), -1))
-                continue;
-        }
-        int count = 0;
-        PtrVector_s00bf9820* civs = NounManager_s00bf9820()->FUN_00b25ca0();
-        void** cit = civs->mpBegin;
-        void** cend = civs->mpEnd;
-        if (cit != cend)
-        {
-            for (; cit != cend; ++cit)
-            {
-                Civ_s00bf9820* other = (Civ_s00bf9820*)*cit;
-                if (other != this && other->mTargetUFO == u)
-                {
-                    if (other->mFlag8a)
-                        count += 1;
-                    else
-                        count += 2;
-                }
-            }
-            if (count >= 3)
-                continue;
-        }
-        float w = 100.0f;
-        if (u == mTargetUFO)
-            w = 200.0f;
-        const Vec3_s00bf9820* uPos = u->mSpatial.GetPosition();
-        const Vec3_s00bf9820* capPos = capital->mSpatial.GetPosition();
-        float dist = PlanetModel_s00bf9820()->DistanceBetweenPoints(capPos, uPos);
-        float radius = PlanetModel_s00bf9820()->FUN_00b7e4d0();
-        float score = (((2.0f - dist / (radius * g_radiusScale)) * w) * 8.0f) / (count + 1);
-        if (score > bestScore)
-        {
-            best = u;
-            bestScore = score;
-        }
-    }
-
-    if (best)
-    {
-        int nCities = (int)(mCitiesEnd - mCitiesBegin);
-        cCity_s00bf9820* bestCity = 0;
-        bestScore = 0.0f;
-        for (int i = 0; i < nCities; ++i)
-        {
-            cCity_s00bf9820* city = mCitiesBegin[i];
-            bool ok = false;
-            if (mLevel >= 1)
-            {
-                if (city->FUN_00bd8210() == PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition()))
-                    ok = true;
-            }
-            if (!ok)
-            {
-                if (mLevel < 2)
-                    continue;
-                const Vec3_s00bf9820* p = city->FUN_00fa0e00();
-                if (*p == g_invalidPos)
-                    continue;
-                int cu = PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition());
-                if (PlanetModel_s00bf9820()->GetContinent(city->FUN_00fa0e00()) != cu)
-                    continue;
-            }
-            const Vec3_s00bf9820* uPos = best->mSpatial.GetPosition();
-            const Vec3_s00bf9820* cPos = city->mSpatial.GetPosition();
-            float dist = PlanetModel_s00bf9820()->DistanceBetweenPoints(cPos, uPos);
-            float radius = PlanetModel_s00bf9820()->FUN_00b7e4d0();
-            float score = (2.0f - dist / (radius * g_radiusScale)) * 100.0f;
-            if (score > bestScore)
-            {
-                bestCity = city;
-                bestScore = score;
-            }
-        }
-
-        if (bestCity)
-        {
-            int flag;
-            bool go = false;
-            if (mLevel >= 2)
-            {
-                const Vec3_s00bf9820* p = bestCity->FUN_00fa0e00();
-                if (!(*p == g_invalidPos))
-                {
-                    int cu = PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition());
-                    if (PlanetModel_s00bf9820()->GetContinent(bestCity->FUN_00fa0e00()) == cu)
-                    {
-                        flag = 1;
-                        go = true;
-                    }
-                }
-            }
-            if (!go)
-            {
-                if (mLevel >= 1)
-                {
-                    int cu = PlanetModel_s00bf9820()->GetContinent(best->mSpatial.GetPosition());
-                    if (bestCity->FUN_00bd8210() == cu)
-                    {
-                        flag = 0;
-                        go = true;
-                    }
-                }
-            }
-            if (go)
-            {
-                const Vec3_s00bf9820* pos = best->mSpatial.GetPosition();
-                int cont = PlanetModel_s00bf9820()->GetContinent(pos);
-                if (!FUN_00bf0c60(bestCity->GetVehicleSpecialty(), cont, flag, 0))
-                {
-                    if (bestCity->FUN_00bdb930(bestCity->GetVehicleSpecialty(), flag))
-                    {
-                        float price = FUN_00bf2170(bestCity->GetVehicleSpecialty(), flag);
-                        float budget = mBudget;
-                        if (!mFlag89)
-                            budget = (mBonusA + budget) + mBonusB;
-                        if (price <= budget)
-                        {
-                            if (SpaceTelemetry_Add(bestCity->GetVehicleSpecialty()) > 0)
-                            {
-                                Bits3_s00bf9300* bits = mHelper.FUN_00bf9700(FUN_00c9e6d0(bestCity->GetVehicleSpecialty(), flag));
-                                bool special = SP::GetCurrentGameMode() == 0x1654c05;
-                                bestCity->FUN_00bddda0(bestCity->GetVehicleSpecialty(), flag, *bits, special);
-                                SpendMoney(price);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    cUFO_s00bf9820* old = mTargetUFO;
-    if (best != old)
-    {
-        if (best)
-            best->AddRef();
-        mTargetUFO = best;
-        if (old)
-            old->Release();
-    }
-    mTimer.Restart();
-}
-
-// @ 0x00bfb020
-void Game::Tick()
-{
-    Entity_s00bf_b020* u;
-    Entity_s00bf_b020** end = mUfoEnd;
-    Entity_s00bf_b020** it = mUfoBegin;
-    if (mpTargetCity) {
-        for (; it != end; ++it) {
-            u = *it;
-            if (u && u->mState == 2 && u->GetInter()->type == 0xb) {
-                if (u->GetInter()->target == mpTargetCity)
-                    goto checkTimer;
-            }
-        }
-        for (it = mUfoBegin, end = mUfoEnd; it != end; ++it) {
-            u = *it;
-            if (u && u->mState == 2 && u->CanTargetCity(mpTargetCity) && u->GetInter()->type != 0xb) {
-                int n = (int)(mCitiesEnd - mCitiesBegin) * 600 + 0x578;
-                float nf = (float)n;
-                if ((mpTargetCity->FUN_00bfdea0() + 1.0f) * 0.5f * nf <= GetMoney()) {
-                    u->Order(mpTargetCity, 0xb, 0);
-                    break;
-                }
-            }
-        }
-    } else {
-        for (; it != end; ++it) {
-            u = *it;
-            if (u && u->mState == 2 && u->GetInter()->type == 0xb)
-                u->Order(0, 0, 0);
-        }
-    }
-
-checkTimer:
-    if (mTimer.GetElapsedTime() > 60000ull) {
-        if (SpaceTelemetry_Add(2) > 0) {
-            PlanetMdl_s00bf_b020* pm = PlanetModel_s00bf_b020();
-            Entity_s00bf_b020* best = 0;
-            int bestScore = 0;
-            Entity_s00bf_b020** cit = mCitiesBegin;
-            Entity_s00bf_b020** cend = mCitiesEnd;
-            for (; cit != cend; ++cit) {
-                Entity_s00bf_b020* city = *cit;
-                if (city->GetVehicleSpecialty() == 2) {
-                    int score = sMathRandom_s00bf_b020.RandomUint32Uniform(100);
-                    PairVec_s00bf_b020* emp = NounManager_s00bf_b020()->GetEmpires();
-                    Game** e = emp->begin;
-                    Game** eEnd = emp->end;
-                    for (; e != eEnd; ++e) {
-                        Game* g = *e;
-                        if (g != this) {
-                            Entity_s00bf_b020** c = g->mCitiesBegin;
-                            Entity_s00bf_b020** ce = g->mCitiesEnd;
-                            for (; c != ce; ++c) {
-                                if (*c != city && (*c)->FUN_00bd9260(city))
-                                    score += 10;
-                            }
-                        }
-                    }
-                    if (score > bestScore) {
-                        best = city;
-                        bestScore = score;
-                    }
-                }
-            }
-            if (best) {
-                int same = 0;
-                int contin = 0;
-                int total = 0;
-                PairVec_s00bf_b020* emp = NounManager_s00bf_b020()->GetEmpires();
-                Game** eit = emp->begin;
-                Game** eend = emp->end;
-                for (; eit != eend; ++eit) {
-                    Game* g = *eit;
-                    if (g == this)
-                        continue;
-                    Entity_s00bf_b020** c = g->mCitiesBegin;
-                    Entity_s00bf_b020** ce = g->mCitiesEnd;
-                    for (; c != ce; ++c) {
-                        Entity_s00bf_b020* c2 = *c;
-                        if (c2->FUN_00bd9260(best) || g_Rel.FUN_00ceee30(c2, this) == 1.0f) {
-                            if (c2->FUN_00bd8210() == best->FUN_00bd8210())
-                                ++same;
-                            Vec3* p1 = c2->FUN_00fa0e00();
-                            if (p1->x != g_ZeroVec.x || p1->y != g_ZeroVec.y || p1->z != g_ZeroVec.z) {
-                                Vec3* p2 = best->FUN_00fa0e00();
-                                if (p2->x != g_ZeroVec.x || p2->y != g_ZeroVec.y || p2->z != g_ZeroVec.z) {
-                                    int k1 = pm->GetContinent(c2->FUN_00fa0e00());
-                                    int k2 = pm->GetContinent(best->FUN_00fa0e00());
-                                    if (k1 == k2)
-                                        ++contin;
-                                }
-                            }
-                            ++total;
-                        }
-                    }
-                }
-                if (total > 0 && best->FUN_00bdb930(2, 2)) {
-                    float cost = FUN_00bf2170(2, 2);
-                    if (mBudget < cost)
-                        goto restart;
-                    Buy(best, 2, cost);
-                } else if (contin > same && best->FUN_00bdb930(2, 1)) {
-                    float cost = FUN_00bf2170(2, 1);
-                    if (mBudget < cost)
-                        goto restart;
-                    Buy(best, 1, cost);
-                } else if (same > 0 && best->FUN_00bdb930(2, 0)) {
-                    float cost = FUN_00bf2170(2, 0);
-                    if (mBudget < cost)
-                        goto restart;
-                    Buy(best, 0, cost);
-                }
-            }
-        }
-restart:
-        mTimer.Restart();
-    }
-
-    // Idle UFOs: pick a (own city, rival city) pair to attack.
-    {
-        Entity_s00bf_b020** ue = mUfoEnd;
-        for (Entity_s00bf_b020** ui = mUfoBegin; ui != ue; ++ui) {
-            u = *ui;
-            if (u && u->mState == 2 && u->GetInter()->type == 0) {
-                Entity_s00bf_b020* bestA = 0;
-                Entity_s00bf_b020* bestB = 0;
-                int bestScore = 0;
-                Entity_s00bf_b020** cit = mCitiesBegin;
-                Entity_s00bf_b020** cend = mCitiesEnd;
-                for (; cit != cend; ++cit) {
-                    Entity_s00bf_b020* city = *cit;
-                    if (u->CanTarget(city)) {
-                        PairVec_s00bf_b020* emp = NounManager_s00bf_b020()->GetEmpires();
-                        Game** eit = emp->begin;
-                        Game** eend = emp->end;
-                        for (; eit != eend; ++eit) {
-                            Game* g = *eit;
-                            if (g == this)
-                                continue;
-                            Entity_s00bf_b020** c = g->mCitiesBegin;
-                            Entity_s00bf_b020** ce = g->mCitiesEnd;
-                            for (; c != ce; ++c) {
-                                Entity_s00bf_b020* c2 = *c;
-                                if (u->CanTarget(c2)) {
-                                    if (c2->FUN_00bd9260(city) || g_Rel.FUN_00ceee30(c2, this) == 1.0f) {
-                                        int score = sMathRandom_s00bf_b020.RandomUint32Uniform(100);
-                                        if (c2->FUN_00bd9260(city))
-                                            score += 10;
-                                        if (score > bestScore) {
-                                            bestA = city;
-                                            bestB = c2;
-                                            bestScore = score;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if (bestA && bestB) {
-                    if (bestB->FUN_00bd9260(bestA))
-                        u->Order(bestB, 5, 0);
-                    else
-                        u->Order(bestB, 9, 0);
-                }
-            }
-        }
-    }
-
-    // Still-idle UFOs: fly toward the nearest own city when it is far away.
-    {
-        Entity_s00bf_b020** ue = mUfoEnd;
-        for (Entity_s00bf_b020** ui = mUfoBegin; ui != ue; ++ui) {
-            u = *ui;
-            if (u && u->mState == 2 && u->GetInter()->type == 0) {
-                int n = (int)(mCitiesEnd - mCitiesBegin);
-                Entity_s00bf_b020* bestC = 0;
-                float bestScore = 0.0f;
-                for (int i = 0; i < n; ++i) {
-                    Entity_s00bf_b020* c = mCitiesBegin[i];
-                    if (u->CanTarget(c)) {
-                        Vec3* pu = u->pos34.GetPos();
-                        Vec3* pc = c->pos120.GetPos();
-                        float d = PlanetModel_s00bf_b020()->DistanceBetweenPoints(pc, pu);
-                        float score = (2.0f - d / (PlanetModel_s00bf_b020()->GetRadius() * kRadiusScale)) * 100.0f;
-                        if (score > bestScore) {
-                            bestC = c;
-                            bestScore = score;
-                        }
-                    }
-                }
-                if (bestC) {
-                    Vec3* pc = bestC->pos120.GetPos();
-                    Vec3* pu = u->pos34.GetPos();
-                    float dx = pu->x - pc->x;
-                    float dy = pu->y - pc->y;
-                    float dz = pu->z - pc->z;
-                    float dist = (float)sqrt((dz * dz + dy * dy) + dx * dx);
-                    if (120.0f < dist) {
-                        Vec3 pt;
-                        bestC->GetPoint(&pt, u->mId);
-                        u->MoveTo(pt, 0);
-                    }
-                }
-            }
-        }
-    }
 }
 
 // @ 0x00bfb930
@@ -6378,6 +6369,33 @@ void GameData_s00bf_cc80::SetDefinitionID()
     RandomLCG_s00bf_cc80* rng = &gRandomLCG;
     int n = (int)((char*)mDefs.end - (char*)mDefs.begin) / 12;
     rng->RandomUint32Uniform(n);
+}
+
+extern "C" unsigned char g_01601760[];
+struct C_00a68fb0_s00bfd800 { int FUN_00a68fb0(unsigned int); };
+struct C_00bfd610_s00bfd800 { void FUN_00bfd610(); };
+
+// @ 0x00bfd800
+extern "C" void __fastcall FUN_00bfd800(char* self, int edx_unused)
+{
+    int t1002;
+    int t1003;
+    int t1007;
+    int t1008;
+    int t1015;
+    int t1016;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 88));
+    int& t1003_r = t1003;
+    if (t1003_r == (int)*(int*)((char*)(t1002) + 92) || (unsigned char)*(unsigned char*)((char*)(t1002) + 108) != (unsigned char)0) {
+        ((C_00bfd610_s00bfd800*)((int)(self)))->FUN_00bfd610();
+    }
+    t1007 = (int)(*(int*)((char*)(t1002) + 92));
+    t1008 = (int)(t1007 - (int)*(int*)((char*)(t1002) + 88));
+    t1015 = (int)(t1008 / (int)12);
+    t1016 = (int)((int)g_01601760);
+    ((C_00a68fb0_s00bfd800*)(t1016))->FUN_00a68fb0((unsigned int)(t1015));
+    return;
 }
 
 // @ 0x00bfd840
@@ -6917,6 +6935,46 @@ void cCommunity_s00bf_d9f0::SpawnAt(float* pos)
     void* r = ((void*(__thiscall*)(void*))(((void**)*(void**)this)[0x2c / 4]))(this);
     ((C_THISCALL*)obj)->FUN_00c3f160(r);
   }
+}
+
+// @ 0x00bfea10
+struct ModelInst1dc {
+  void* mParent;                   // +0x00
+  unsigned mFlagsLow : 31;         // +0x04
+  unsigned mBit31 : 1;
+  char pad08[0x40 - 0x08];
+  int mRefCount;                   // +0x40
+};
+
+void cCommunity_s00bf_d9f0::Teardown() {
+  char* s = (char*)this;
+  RefObj* a = *(RefObj**)(s + 0x2c);
+  if (a) { *(void**)(s + 0x2c) = 0; a->Release(); }
+  void* d = *(void**)(s + 0x1d8);
+  if (d) {
+    ((C_THISCALL*)d)->FUN_00c3f2d0(0);
+    void* p1d8 = *(void**)(s + 0x1d8); ((C_THISCALL*)SP::NounManager())->FUN_00b225d0(p1d8);
+    RefObj* x = *(RefObj**)(s + 0x1d8);
+    *(void**)(s + 0x1d8) = 0;
+    if (x) x->Release();
+  }
+  ModelInst1dc* y = *(ModelInst1dc**)(s + 0x1dc);
+  *(void**)(s + 0x1dc) = 0;
+  if (y) {
+    int rc = y->mRefCount;
+    if (rc > 1) {
+      y->mRefCount = rc - 1;
+    } else {
+      void* parent = y->mParent;
+      ((void(__thiscall*)(void*, ModelInst1dc*, bool))(((void**)*(void**)parent)[0x170 / 4]))(parent, y, (bool)y->mBit31);
+    }
+  }
+  ((cCommunity_s00bf_d9f0*)(s + 0x230))->ReleaseTable();
+  RefObj* z = *(RefObj**)(s + 0x1e0);
+  if (z) { *(void**)(s + 0x1e0) = 0; z->Release(); }
+  ((void(__thiscall*)(void*))(((void**)*(void**)(s + 0x34))[0xa4 / 4]))(s + 0x34);
+  ((C_THISCALL*)(s + 0x108))->FUN_00bfc720();
+  ((C_THISCALL*)(s + 0x34))->FUN_00c8b2e0();
 }
 
 // @ 0x00bfeb00

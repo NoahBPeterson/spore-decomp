@@ -6,3 +6,4 @@ slices/s00c8ec60/s00c8ec60.cpp  ?FUN_00c8f3a0@cTribe@@QAEHXZ  00c8f3a0  /O2 /Ob2
 slices/s00c8ec60/s00c8ec60.cpp  ?GetToolOfType@cTribe@@QAEPAVcTool@@H@Z  00c8f6e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00c8ec60/s00c8ec60.cpp  ?FUN_00c8f730@cTribe@@QAE_NH@Z  00c8f730  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00c8ec60/s00c8ec60.cpp  ?FUN_00c8fb50@cTribe@@QAEXXZ  00c8fb50  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+slices/s00c8ec60/s00c8ec60.cpp  ??$find@U?$DequeIterator@PAUTribe@port_00c8ecb0@@@port_00c8ecb0@@PAUTribe@2@@port_00c8ecb0@@YA?AU?$DequeIterator@PAUTribe@port_00c8ecb0@@@0@U10@0ABQAUTribe@0@@Z  00c8ecb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

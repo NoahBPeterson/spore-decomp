@@ -254,7 +254,6 @@ extern "C" bool FUN_00f293f0(void*, void*) throw(...);
 // @ 0x00f268b0  (defined in MoreSmallFunctions.cpp as extern "C" FUN_00f268b0)
 extern "C" bool FUN_00f268b0(void*, void*) throw(...);
 extern char s_f25b60;               // 0x00f25b60
-// @ 0x00f28880  (defined in SPPlanetSim.cpp as extern "C" fn28880, declared above)
 extern char s_ac88f0;               // 0x00ac88f0
 extern char s_6930b0;               // 0x006930b0
 extern char s_694fc0;               // 0x00694fc0
@@ -376,11 +375,12 @@ bool u2_p14_00ae5700(void*, const char*, int);
 bool u2_p8_00ae5720(void*, const char*, int);
 bool u2_p22_00b1fbf0(void*, const char*, int);
 bool u2_p13_00c41b00(void*, const char*, int);
-// @ 0x00c6c4e0  defined in SPNest.cpp as an explicit instantiation of ContainerWriter::WriteVector
+// 0x00c6c4e0 is defined in SPNest.cpp as an explicit instantiation of ContainerWriter::WriteVector
 #include "write_container.h"
 namespace ContainerWriter {
 template<> bool WriteVector<List<TypedValue<KeyType> > >(Writer*, const char*, const List<TypedValue<KeyType> >::Vector*);
 }
+// @ 0x00f28880  (defined in SPPlanetSim.cpp as extern "C" fn28880)
 extern "C" bool fn28880(void*, const char*, int) throw(...);
 bool u2_p3_00f29410(void*, const char*, int);
 bool u2_p5_00f297a0(void*, const char*, int);
@@ -444,7 +444,6 @@ extern "C" bool fn26ef0(void*, void*) throw(...);
 extern "C" bool fn27010(void*, void*) throw(...);
 extern "C" bool fn27200(void*, void*) throw(...);
 bool wr_p25_00f27290(void*, void*);
-// @ 0x00f27ec0  (defined in MoreSmallFunctions.cpp as extern "C" FUN_00f27ec0)
 extern "C" bool FUN_00f27ec0(void*, void*) throw(...);
 extern "C" bool fn27ee0(void*, void*) throw(...);
 extern "C" bool fn28ce0(void*, void*) throw(...);
@@ -1030,6 +1029,73 @@ void init_15afd38()
     PropertyDesc* dst = (PropertyDesc*)0x15afd38;
     for (int i = 0; i < 9; ++i)
         dst[i] = desc[i];
+}
+
+// ---- dynamic initializers that register a named tweak and store its id (slices s0138df30, s0138e430, s0138e480, s0138e4d0) ----
+extern "C" unsigned int g_016c882c;            // 0x016c882c
+extern "C" unsigned int g_016c8830;            // 0x016c8830
+extern "C" char g_0148d518[];                  // 0x0148d518, the tweak's name string
+extern "C" unsigned char g_015b0534[];         // 0x015b0534
+extern "C" unsigned char g_016c8948[];         // 0x016c8948
+extern "C" unsigned char g_016c894c[];         // 0x016c894c
+extern "C" unsigned char g_016c8950[];         // 0x016c8950
+extern "C" unsigned char g_016c8954[];         // 0x016c8954
+extern "C" void g_013c9820();                  // 0x013c9820, the atexit callback
+extern "C" char g_0148d534[];                  // 0x0148d534, the tweak's name string
+extern "C" unsigned char g_016c8958[];         // 0x016c8958
+extern "C" unsigned char g_016c895c[];         // 0x016c895c
+extern "C" unsigned char g_016c8960[];         // 0x016c8960
+extern "C" unsigned char g_016c8964[];         // 0x016c8964
+extern "C" void g_013c9830();                  // 0x013c9830, the atexit callback
+extern "C" char g_0148d550[];                  // 0x0148d550, the tweak's name string
+extern "C" unsigned char g_016c8968[];         // 0x016c8968
+extern "C" unsigned char g_016c896c[];         // 0x016c896c
+extern "C" unsigned char g_016c8970[];         // 0x016c8970
+extern "C" unsigned char g_016c8974[];         // 0x016c8974
+extern "C" void g_013c9840();                  // 0x013c9840, the atexit callback
+
+// @ 0x0138df30
+void FUN_0138df30() { g_016c882c = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
+// @ 0x0138df50
+void FUN_0138df50() { g_016c8830 = EA::Hash::FNV1_String8("editor_sym_unsnap", 0x811c9dc5, 1); }
+
+// @ 0x0138e430
+extern "C" void __cdecl FUN_0138e430(void)
+{
+    int hash = (int)EA::Hash::FNV1_String8(g_0148d518, 0x811c9dc5, 1);
+    *(int*)g_016c894c = hash;
+    int head = *(int*)g_015b0534;
+    *(int*)g_016c8950 = head;
+    *(int*)g_015b0534 = (int)g_016c8948;
+    *(int*)g_016c8948 = (int)g_01481da0;
+    *(int*)g_016c8954 = 1;
+    atexit(g_013c9820);
+}
+
+// @ 0x0138e480
+extern "C" void __cdecl FUN_0138e480(void)
+{
+    int hash = (int)EA::Hash::FNV1_String8(g_0148d534, 0x811c9dc5, 1);
+    *(int*)g_016c895c = hash;
+    int head = *(int*)g_015b0534;
+    *(int*)g_016c8960 = head;
+    *(int*)g_015b0534 = (int)g_016c8958;
+    *(int*)g_016c8958 = (int)g_01481da0;
+    *(int*)g_016c8964 = 3;
+    atexit(g_013c9830);
+}
+
+// @ 0x0138e4d0
+extern "C" void __cdecl FUN_0138e4d0(void)
+{
+    int hash = (int)EA::Hash::FNV1_String8(g_0148d550, 0x811c9dc5, 1);
+    *(int*)g_016c896c = hash;
+    int head = *(int*)g_015b0534;
+    *(int*)g_016c8970 = head;
+    *(int*)g_015b0534 = (int)g_016c8968;
+    *(int*)g_016c8968 = (int)g_01481da0;
+    *(int*)g_016c8974 = 7;
+    atexit(g_013c9840);
 }
 
 // @ 0x0138e640

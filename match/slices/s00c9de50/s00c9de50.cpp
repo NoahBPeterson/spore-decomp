@@ -794,27 +794,6 @@ int WeaponClassFromHash(uint32_t hash)
     return 0;
 }
 
-// @ 0x00c9ed80
-int WeaponSlotFromHash(uint32_t hash)
-{
-    switch (hash) {
-    case 0x8f963dcb: case 0x98e03c0d: case 0x441cd3e6: case 0x7d433fad:
-        return 0;
-    case 0xbc1041e6: case 0xc15695da: case 0x2090a11b:
-        // the retail code resolves the game mode here; both outcomes are 0
-        if (GetCurrentGameMode() == &gModeTen)
-            return 0;
-        return 0;
-    case 0x9ad7d4aa: case 0x1f2a25b6: case 0x449c040f:
-        return 1;
-    case 0x1a4e0708: case 0xf670aa43: case 0x2a5147a9:
-        return 2;
-    case 0xc0b74287:
-        return 3;
-    }
-    return 0;
-}
-
 // @ 0x00c9ee30
 void cVehicle::SetTimer(int v)
 {
@@ -856,3 +835,41 @@ bool cVehicle::IsFlying()
     }
     return false;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00c9ed80: the same code as 0x00c9ed80, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00c9ed80 {
+struct GameMode;
+extern GameMode gSpaceMode;                                         // 0x01654c10
+GameMode* GetGameMode();                                            // 0x00b5b800
+
+// @ 0x00c9ed80
+int __cdecl GetToolKind(int nId)
+{
+    switch (nId) {
+    case (int)0x9ad7d4aa:
+    case (int)0x1f2a25b6:
+    case (int)0x449c040f:
+        return 1;
+    case (int)0x1a4e0708:
+    case (int)0xf670aa43:
+    case (int)0x2a5147a9:
+        return 2;
+    case (int)0xc0b74287:
+        return 3;
+    case (int)0xbc1041e6:
+    case (int)0xc15695da:
+    case (int)0x2090a11b:
+        if (GetGameMode() == &gSpaceMode)
+            return 0;
+        break;
+    case (int)0x8f963dcb:
+    case (int)0x98e03c0d:
+    case (int)0x441cd3e6:
+    case (int)0x7d433fad:
+        return 0;
+    }
+    return 0;
+}
+}  // namespace port_00c9ed80

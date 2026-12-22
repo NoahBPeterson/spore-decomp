@@ -1,1 +1,14 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
+00b0c610 284 find/create keeps the 0x19a8-byte record search and the reader scratch object in a different block shape (234 bytes vs 284); equiv UNSUPPORTED (unresolved references LowerBoundRecords, cPlanetObjectReader ctor/Initialize/dtor)
+00b0c730 1151 streaming loader is 416 bytes against 1151 - the per-record reader/insert sequence is modelled but the record copy/teardown inline sequences are not recovered; equiv UNSUPPORTED (unresolved references ReleaseAll, ReadFrom, Initialize, LowerBoundRecords, reader dtor)
+00b0cbb0 616 message handler differs in the spawn loop and the property lookups around the record fill (580 bytes vs 616); equiv UNSUPPORTED (unresolved references GetPropertyAsUInt, cPropertyRef dtor)
+00b0ceb0 0 migrate: equivalent in slices/s00b0c190/s00b0c190.cpp, not yet in src/game; NextRun now reads the unified cKeySlotList::mpSlots with a cast, so the old proof does not apply
+00b0cef0 0 other: moved from match/slices/s00b0c190/s00b0c190.cpp
+00b0d050 0 other: moved from match/slices/s00b0d050/s00b0d050.cpp
+00b0d380 378 difftest UNSUPPORTED (0/400 valid inputs, read faults); complete slot-range and job-list scan with inline target predicate, but the fixture cannot construct live profile/agent vtables (size 349 vs 378)
+00b0d8d0 242 schedule: cSkinner::Construct; complete (all vftables, the agent vector, the job sentinel, the three slot lists, the 6-argument LockedAlloc stopwatch and the QPC/rdtsc stamp), difftest PASS (338 valid inputs, 88.9% coverage) with 244 vs 242 bytes. The vtable store and the field stores that follow it come out in a different order than retail (instruction selection is the same, the constant pushes and the +0x.. stores are permuted), and no statement order in the source moves them. c2force `order` directives were applied and others refused; the forced build is still 244 vs 242, so the difference is not a c2 scheduling choice alone.
+00b0d9f0 0 other: moved from match/slices/s00b0d2a0/s00b0d2a0.cpp
+00b0db30 289 difftest UNSUPPORTED (unresolved @AutoRefAssign@8/_op_new6); same registration path with the +0x6c kind stamp, imports unresolved (size 278 vs 289)
+00b0dc60 353 difftest WEAK (311 valid inputs, 21.1% coverage; needs live agent vtables); slot drain loop and per-agent step pump complete, but the filter-range field layout and agent call shapes are approximations (size 328 vs 353)
+00b0e1d0 0 other: moved from match/slices/s00b0d2a0/s00b0d2a0.cpp
+00b0e490 206 difftest WEAK (337 valid inputs, 42.1% coverage; needs live object vtables); complete free-run acquire plus default-slot growth, but the refcount call sequence and free-head update are scheduled differently (size 171 vs 206)

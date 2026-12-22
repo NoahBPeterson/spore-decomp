@@ -21,6 +21,8 @@
 #include <new>
 #include <intrin.h>
 #include <wchar.h>
+#include "SP/cLocalInputState.h"
+#include <string.h>
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
 };
@@ -413,6 +415,66 @@ static inline void FillInfo_00692880(SP::cDataSerializerGeneric* p, SP::cDataSer
   info->mDataSize = 0;
   info->mId = p->mId;
   info->mpBinderContext = p->mpBinderContext;
+}
+
+// Declarations the functions below use (from _at_00690000.cpp).
+__declspec(noinline) void* FUN_00920090();
+
+// Vtable slot lookup: VFN(obj, byteOffset) yields the function pointer at that slot.
+#define VFN(o, off) (*(void***)(o))[(off) / 4]
+
+// Local stand-ins for classes whose canonical headers do not exist yet (TODO: replace with the real classes).
+struct cSerializerStatus {
+    char mPad00[0x24];
+    int mCount;             // +0x24
+    int mReady;             // +0x28
+    bool IsReady() const;
+};
+
+struct cSerializerDispatcher {
+    typedef void* (*GetContextFn)(void* self);
+    typedef unsigned int (*CallbackFn)(void* a, void* b, void* ctx);
+
+    char mPad00[0x20];
+    GetContextFn mpGetContext;  // +0x20
+    char mPad24[0x14];
+    CallbackFn mpCallback;      // +0x38
+    unsigned char Dispatch(void* a, void* b);
+};
+
+struct cSerializerLazy {
+    char mPad00[8];
+    void* mpContext;        // +0x08
+    bool mbDone;            // +0x0c
+    bool Resolve();
+};
+
+// @ 0x00692800
+bool cSerializerStatus::IsReady() const
+{ return mCount != 0 && mReady != 0; }
+
+// @ 0x00692820
+unsigned char cSerializerDispatcher::Dispatch(void* a, void* b)
+{
+    if (mpCallback != 0 && mpGetContext != 0) {
+        void* ctx = mpGetContext(this);
+        return (unsigned char)mpCallback(a, b, ctx);
+    }
+    return 0;
+}
+
+// @ 0x00692850
+bool cSerializerLazy::Resolve()
+{
+    if (!mbDone) {
+        void* p = (void*)FUN_00920090();
+        if (p) {
+            void* q = (void*)FUN_00920090();
+            bool r = ((bool(__thiscall*)(void*, cSerializerLazy*, void*))VFN(q, 4))(q, this, mpContext);
+            mbDone = r;
+        }
+    }
+    return mbDone;
 }
 
 // @ 0x00692880

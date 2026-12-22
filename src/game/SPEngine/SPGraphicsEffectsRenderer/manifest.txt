@@ -9,6 +9,8 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?TailVirtual@ShaderHost@@QAEXXZ  006e6c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?FUN_006e6d40@@YAXPAUHeapEntry_6e6d40@@HHU1@@Z  006e6d40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?FillSix@FillBBox@@QAEXXZ  006e6d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  _Normalize3  006e6df0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  _MaxVector3  006e6e30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AbsArray9@@YAXPBMPAM@Z  006e6e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7880@Host3@@QAEXH@Z  006e7880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?SetFlag@Host3@@QAEXHE@Z  006e7aa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -87,3 +89,10 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?CreateResource@cEffectsResources@@QAE_NIIPAPAUModel98@@@Z  006f1c40  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Initialise@PreviewHost_006e7450@@QAE_NE@Z  006e7450  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?RenderMainEffectsLayer@cEffectsRendererLayer@@QAEXIIHH@Z  006f13a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?ContainsKey@EffectsRenderer@port_006f1770@@QAEHI@Z  006f2000  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Alloc10@port_006f1770@@YGPAUNode10_s006f20a0@1@PAU21@@Z  006f20a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?FindOrInsert@HtTableB@port_006f1770@@QAEPAPAUResSub@2@PBUKey8@2@@Z  006f20f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?FreeBucketList@port_006f1770@@YGXPAPAUHashNode@1@I@Z  006f2270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?HandleMessage2@ShaderHost_s006e6810@@QAEDHH@Z  006e6810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Set@Obj6e6b_s006e6b00@@QAEXHHHHH@Z  006e6b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  @FUN_006e73d0@16  006e73d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

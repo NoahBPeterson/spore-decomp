@@ -1,8 +1,12 @@
+#include <math.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "rw/graphics/Raster.h"
 #include "RwRGBARealTag.h"
+#include <xmmintrin.h>
+#include <intrin.h>
+#include <string.h>
 
 // unnamed retail callees and globals (address in the comment)
 void* operator new[](unsigned int size, char const* name, int a, unsigned int b, char const* c, int d); // 0x00f473a0
@@ -74,6 +78,54 @@ D2 __cdecl FUN_007612c0(int n)
     D2 d;
     d.v[0] = E8(n * 4 + 0x24, 4);
     return d;
+}
+
+// Declarations the functions below use (from _at_00760000.cpp).
+struct E8x { int a, b; E8x() {} E8x(int x, int y) : a(x), b(y) {} ~E8x(); };
+
+struct D3 { E8x v[4]; };
+
+struct E8_s0076 { int a, b; E8_s0076() {} E8_s0076(int x, int y) : a(x), b(y) {} ~E8_s0076() {} };
+
+// @ 0x00761300
+D3 __cdecl FUN_00761300()
+{
+    D3 d;
+    *(E8_s0076*)&d.v[0] = E8_s0076(0x40, 0x10);
+    return d;
+}
+
+// Declarations the functions below use (from _at_00760000.cpp).
+struct D4_s0076 { E8_s0076 v[4]; };
+
+// @ 0x00761340
+D4_s0076 __cdecl FUN_00761340()
+{
+    D4_s0076 d;
+    d.v[0] = E8_s0076(0xa0, 0x10);
+    return d;
+}
+
+// Declarations the functions below use (from _at_00760000.cpp).
+namespace SP {
+struct Alloc16c8b44_s0076_1dc0 {
+    void* allocate(int a, int b, int c, int d, int e, int f, int g, int h);      // 0x00928a30
+};
+}
+
+extern SP::Alloc16c8b44_s0076_1dc0* g_alloc_s0076_1dc0;
+
+// 0x761380
+void* __cdecl FUN_011f3c40(void* p);
+
+// @ 0x00761380
+unsigned int __cdecl FUN_00761380()
+{
+    D4_s0076 d = FUN_00761340();
+    int local[4];
+    local[0] = (int)g_alloc_s0076_1dc0->allocate(d.v[0].a, d.v[0].b, 0, 0, 0, 0, 0, 0);
+    local[1] = 0; local[2] = 0; local[3] = 0;
+    return (unsigned int)FUN_011f3c40(local);
 }
 
 // @ 0x00761420
@@ -279,6 +331,240 @@ void* __cdecl FUN_00761c00()
     opnew3(buf, 0, 0x100);
     ((Raster*)r)->D3D9GetStreamedMipLevelSize(buf, 0);
     return r;
+}
+
+// Declarations the functions below use (from _at_00760000.cpp).
+struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
+    void Release(int);  // 0x009276c0
+};
+
+// ---- items of slice s00760ea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct Alloc16c8b44 {
+    void* allocate(int a, int b, int c, int d, int e, int f, int g, int h); // @ 0x928a30
+    __declspec(noalias) void Free(void* p);                                // @ 0x9276c0
+};
+
+extern Alloc16c8b44* g_alloc;
+
+// ---- items of slice s00760ea0 end
+
+// unnamed retail callees and globals that name local stubs (address in the comment)
+extern Alloc16c8b44* g_alloc;
+
+// @ 0x00761cc0
+void __stdcall FUN_00761cc0(void** arr)
+{
+    unsigned int i = 0;
+    do {
+        void* p = arr[i];
+        if (p)
+            ((::MemPool*)g_alloc)->Release((int)(p));
+        i++;
+    } while (i < 4);
+}
+
+// Declarations the functions below use (from _at_00760000.cpp).
+extern "C" bool FUN_006ddcc0(int, int, int, int) throw(...);
+
+extern "C" void* __cdecl FUN_011f1120();
+
+extern "C" void* __cdecl FUN_006ddd10(int a, void* b);
+
+extern "C" unsigned int __cdecl SP_ColorRGBAToU32(int a);
+
+extern unsigned int g_16fa38c, g_16f9200, g_1485720b;
+
+extern float g_16077c4, g_16077c8, g_13eb1bcb;
+
+extern float g_neg1;
+
+extern float g_two;
+
+extern float g_one;
+
+// @ 0x00761f90
+void __cdecl FUN_00761f90(int a, unsigned int color, int chunk)
+{
+    unsigned int saved = g_16f9200;
+    g_16fa38c |= 2;
+    g_16f9200 = 3;
+    int i1 = (int)FUN_011f1120();
+    unsigned short w = *(unsigned short*)(*(int*)(i1 + 0x40) + 0xc);
+    int i2 = (int)FUN_011f1120();
+    unsigned short h = *(unsigned short*)(*(int*)(i2 + 0x40) + 0xe);
+    unsigned int rgba = SP_ColorRGBAToU32(color);
+    (void)a;
+    float* out = 0;
+    char b[4];
+    if (FUN_006ddcc0(2, 4, (int)&out, (int)b)) {
+        float fw = (float)w;
+        float fh = (float)h;
+        float fc;
+        *(unsigned int*)&fc = rgba;
+        float dx = (g_16077c4 * g_two) / fw;
+        float dy = (g_16077c8 * g_two) / fh;
+        out[0]  = g_neg1 - dx;   out[1]  = 0.0f;      out[2]  = g_neg1 - dy;
+        out[4]  = 0.0f;          out[5]  = g_one;      out[6]  = g_one - dx;
+        out[7]  = 0.0f;          out[8]  = g_neg1 - dy;
+        out[0xc] = g_one - dx;   out[0xd] = 0.0f;      out[0xe] = g_one - dy;
+        out[0x12] = g_neg1 - dx; out[0x13] = 0.0f;     out[0x14] = g_one - dy;
+        out[0x10] = g_one;       out[0x11] = 0.0f;     out[0x16] = 0.0f;
+        out[0x17] = 0.0f;        out[10]  = g_one;     out[0xb]  = g_one;
+        out[3]  = fc;            out[9]   = fc;
+        out[0xf] = fc;           out[0x15] = fc;
+        FUN_006ddd10(3, (void*)chunk);
+    }
+    g_16fa38c |= 2;
+    g_16f9200 = saved;
+}
+
+// Declarations the functions below use (from _at_00760000.cpp).
+namespace SP {
+struct RefCountedAt8 {
+    virtual void v0();
+    virtual void v1();
+};
+}
+
+struct O62A0 {
+    virtual void o62A0Slot() = 0;
+    ~O62A0() {}
+};
+
+struct O62I {
+    virtual void o62ISlot() = 0;
+    int f8;                                  // +0x08
+    O62I() : f8(0) {}
+    ~O62I() {}
+};
+
+struct O62Desc {                             // 0x38 bytes at +0x0c
+    int a[6];
+    E8x v[4];                                // +0x24 (E8x has an out-of-line destructor, 0x00c2e4e0)
+};
+
+struct O62Ref {
+    SP::RefCountedAt8* p;
+    O62Ref(SP::RefCountedAt8* r) : p(r) { if (p) p->v0(); }
+    ~O62Ref() { if (p) p->v1(); }
+};
+
+struct Obj62250 : O62A0, O62I {
+    O62Desc d;                               // +0x0c
+    O62Ref ref;                              // +0x44
+    int state;                               // +0x48
+    Obj62250(const int* src, SP::RefCountedAt8* r);   // 0x762250
+    ~Obj62250();                                      // 0x7622e0
+    void o62A0Slot() {}
+    void o62ISlot() {}
+};
+
+// @ 0x00762250
+Obj62250::Obj62250(const int* src, SP::RefCountedAt8* r)
+: d(*(const O62Desc*)src), ref(r), state(-1)
+{
+}
+
+// Declarations the functions below use (from _at_00760000.cpp).
+// ---- items of slice s00761dc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" void* __cdecl FUN_011fb220(void* p);
+
+// @ 0x007622e0
+Obj62250::~Obj62250()
+{
+    SP::RefCountedAt8* held = ref.p;
+    if (held == 0) {
+        void* p = (void*)d.a[1];
+        FUN_011fb220(p);
+        ((::MemPool*)g_alloc_s0076_1dc0)->Release((int)(p));
+    }
+}
+
+// Declarations the functions below use (from _at_00760000.cpp).
+struct Map2380 {
+    char pad0[0x10];
+    void* base;                  // +0x10
+    char pad14[0x34];
+    int cached;                  // +0x48
+    int find();                  // @ 0x762380
+};
+
+// @ 0x00762380
+int Map2380::find()
+{
+    if (cached < 0) {
+        void* b = base;
+        int n = *(int*)(*(int*)((char*)b + 0x3c) + 8);
+        unsigned int* a = *(unsigned int**)((char*)b + 0x34);
+        unsigned int local = 0;
+        unsigned int* pl = &local;
+        if (n > 0) {
+            int remaining = n;
+            do {
+                unsigned int* p;
+                if (*pl < a[0]) p = &a[0]; else p = pl;
+                *pl = *p;
+                if (*pl < a[1]) p = &a[1]; else p = pl;
+                *pl = *p;
+                if (*pl < a[2]) p = &a[2]; else p = pl;
+                *pl = *p;
+                a += 4;
+            } while (--remaining != 0);
+        }
+        cached = (int)(*pl + 1);
+    }
+    return cached;
+}
+
+// Declarations the functions below use (from _at_00760000.cpp).
+extern void* __cdecl FUN_011fa2d0(void* out, int one);
+
+D3 __cdecl FUN_00761300(int);
+
+// By-value float triple: retail copies it with plain dword moves, one load/store pair at a time.
+struct LightVec3_7623 { float x, y, z; };
+
+// @ 0x007623f0
+extern "C" int __cdecl FUN_007623f0(LightVec3_7623 pos, LightVec3_7623 dir) throw(...)
+{
+    D3 d3 = FUN_00761300(0);
+    int local[4];
+    local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
+    local[1] = 0; local[2] = 0; local[3] = 0;
+    int o = (int)FUN_011fa2d0(local, 0);
+    // {x, y, z, x} packed as one 16-byte store at +0x20.
+    __m128 packed;
+    packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);
+    _mm_store_ps((float*)(o + 0x20), packed);
+    *(LightVec3_7623*)(o + 0x10) = dir;
+    return o;
+}
+
+// Declarations the functions below use (from _at_00760000.cpp).
+extern float g_1538fe8b, g_140de58b;
+
+// @ 0x007624c0
+extern "C" int __cdecl FUN_007624c0(LightVec3_7623 pos, LightVec3_7623 dir, float p7) throw(...)
+{
+    D3 d3 = FUN_00761300(1);
+    int local[4];
+    local[0] = (int)g_alloc_s0076_1dc0->allocate(d3.v[0].a, d3.v[0].b, 0, 0, 0, 0, 0, 0);
+    local[1] = 0; local[2] = 0; local[3] = 0;
+    int o = (int)FUN_011fa2d0(local, 1);
+    // {x, y, z, x} packed as one 16-byte store at +0x30.
+    __m128 packed;
+    packed = _mm_set_ps(pos.x, pos.z, pos.y, pos.x);
+    _mm_store_ps((float*)(o + 0x30), packed);
+    LightVec3_7623* __restrict direction = (LightVec3_7623*)(o + 0x10);
+    *direction = dir;
+    if (p7 > g_1538fe8b) {
+        *(float*)(o + 4) = p7;
+        *(float*)(o + 8) = 1.0f / p7;
+    } else {
+        *(float*)(o + 4) = 0.0f;
+        *(float*)(o + 8) = g_140de58b;
+    }
+    return o;
 }
 
 // @ 0x007625d0

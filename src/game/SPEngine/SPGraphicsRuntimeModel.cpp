@@ -447,8 +447,106 @@ extern "C" void __cdecl HelperFC90(int a1, int a2, int a3, int count, int a5, in
     }
 }
 
+// Declarations the functions below use (from _at_00760000.cpp).
+// 0x6fdc0 / 0x6fef0 heaps and index builder
+struct SortElem { int f0, f1, f2, f3, f4; };
+
+typedef bool (__cdecl *SortCompare)(const SortElem&, const SortElem&);
+
+void promote_heap_s0076fdc0(SortElem* first, int topPosition, int position, SortElem value, SortCompare compare);
+
+struct Item8 { int a, b; };
+
+struct Vec8 { Item8* begin; Item8* end; };
+
+struct Rec8c { int count; int* data; unsigned short field8; unsigned short stride; int field0c; int count2; char pad[0x8c - 0x14]; };
+
+struct Mgr8c { char pad[0x1c]; Rec8c* begin; Rec8c* end; };
+
+extern unsigned int g_maskTable[];
+
+// @ 0x0076fdc0
+Item8* __cdecl buildIndex(Mgr8c* mgr, Vec8* vec) {
+    const int n = (int)(mgr->end - mgr->begin);
+    const int numItems = (int)(vec->end - vec->begin);
+    int local_c = 0;
+    int off = 0;
+    Item8* result = 0;
+    if (n <= 0)
+        return (Item8*)(unsigned)((int)((char*)mgr->end - (char*)mgr->begin) * 0xea0ea0eb);
+    Item8* items = vec->begin;
+    do {
+        Rec8c* r = (Rec8c*)((char*)mgr->begin + off);
+        if (r->data == 0) {
+            const int cnt = r->count2;
+            if (cnt > 0) {
+                int i = 0;
+                do {
+                    if (i < numItems && items[i].a == -1) {
+                        items[i].a = local_c;
+                        items[i].b = i;
+                    }
+                    ++i;
+                } while (i < cnt);
+                result = (Item8*)(void*)i;
+            }
+        } else {
+            const int cnt = r->count;
+            int j = 0;
+            if (cnt > 0) {
+                do {
+                    int val = *(int*)((char*)r->data + r->stride * j);
+                    val &= (int)g_maskTable[r->field8];
+                    result = &items[val];
+                    if (val < numItems && items[val].a == -1) {
+                        items[val].a = local_c;
+                        items[val].b = j;
+                    }
+                    ++j;
+                } while (j < cnt);
+            }
+        }
+        off += 0x8c;
+        ++local_c;
+    } while (local_c < n);
+    return result;
+}
+
+// @ 0x0076fef0
+extern "C" void __cdecl adjust_heap(SortElem* first, int topPosition, int heapSize, int position, SortElem value,
+                                   SortCompare compare)
+{
+    int childPosition = (2 * position) + 2;
+    for (; childPosition < heapSize; childPosition = (2 * childPosition) + 2) {
+        if (compare(first[childPosition], first[childPosition - 1]))
+            --childPosition;
+        first[position] = first[childPosition];
+        position = childPosition;
+    }
+    if (childPosition == heapSize) {
+        first[position] = first[childPosition - 1];
+        position = childPosition - 1;
+    }
+    promote_heap_s0076fdc0(first, topPosition, position, value, compare);
+}
+
 // @ 0x0076ffd0
 #include <new>
+#include <math.h>
+#include "rw/math/fpu/VectorTemplates.h"
+#include "rw/graphics/Raster.h"
+#include <stdlib.h>
+#include <string.h>
+#include "rw/graphics/IndexBuffer.h"
+#include "rw/graphics/VertexBuffer.h"
+#include "SP/cGraphicsResourceFactory.h"
+#include "EA/Messaging/IHandlerRC.h"
+#include "SP/cViewer.h"
+#include "SP/cRenderTargetRectID.h"
+#include "SP/MathHelpers.h"
+#include "SP/cJob.h"
+#include "SP/cIApp.h"
+#include "eastl/memory.h"
 struct Pair8 {
     int a, b;
 };
@@ -468,12 +566,289 @@ extern "C" Pair8Iter copy8(Pair8Iter first, Pair8Iter last, Pair8Iter dest) thro
     return cur;
 }
 
+// Declarations the functions below use (from _at_00770000.cpp).
+// ---- items of slice s0077f020 end
+
+// The element as the copy loop sees it: a 16-byte vector and two 3-float vectors (0x30 with alignment).
+struct Vec4_30 {
+    __m128 m;
+    Vec4_30(const Vec4_30& o) : m(o.m) {}
+};
+
+struct Vec3_30 {
+    float x, y, z;
+    Vec3_30(const Vec3_30& o) : x(o.x), y(o.y), z(o.z) {}
+};
+
+struct Elem30C {
+    Vec4_30 v;
+    Vec3_30 a, b;
+    Elem30C(const Elem30C& o) : v(o.v), a(o.a), b(o.b) {}
+};
+
+// eastl::generic_iterator<Elem30C*> (by value; returned through a hidden pointer)
+struct Elem30Iter {
+    Elem30C* mIterator;
+    explicit Elem30Iter(Elem30C* p) : mIterator(p) {}
+    Elem30Iter(const Elem30Iter& x) : mIterator(x.mIterator) {}
+    Elem30C& operator*() const { return *mIterator; }
+    Elem30Iter& operator++() { ++mIterator; return *this; }
+};
+
+inline bool operator!=(const Elem30Iter& a, const Elem30Iter& b) { return a.mIterator != b.mIterator; }
+
+struct Elem30NotTrivialTag {};
+
+inline void* operator new(unsigned int, Elem30C* p) { return p; }
+
+// @ 0x00770010
+Elem30Iter uninit_copy30(Elem30Iter first, Elem30Iter last, Elem30Iter dest, Elem30NotTrivialTag)
+{
+    Elem30Iter currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) Elem30C(*first);
+    return currentDest;
+}
+
+// Declarations the functions below use (from _at_00770000.cpp).
+struct Big30 {
+    __m128 v;
+    unsigned int b[8];
+};
+
+// @ 0x00770080
+void fill30(Big30* first, Big30* last, const Big30& value)
+{
+    if (first != last) {
+        unsigned int* p = first->b + 3;
+        do {
+            first->v = value.v;
+            p[-3] = value.b[0];
+            p[-2] = value.b[1];
+            p[-1] = value.b[2];
+            p[0] = value.b[3];
+            p[1] = value.b[4];
+            p[2] = value.b[5];
+            ++first;
+            p += 12;
+        } while (first != last);
+    }
+}
+
+// @ 0x00770180
+__declspec(noinline) void pop_heap(SortElem* first, SortElem* last, SortCompare compare)
+{
+    const SortElem tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    adjust_heap(first, 0, (int)(last - first) - 1, 0, tempBottom, compare);
+}
+
+// @ 0x00770240
+__declspec(noinline) void make_heap(SortElem* first, SortElem* last, SortCompare compare)
+{
+    const int heapSize = (int)(last - first);
+    if (heapSize >= 2) {
+        int parentPosition = ((heapSize - 2) >> 1) + 1;
+        do {
+            --parentPosition;
+            adjust_heap(first, parentPosition, heapSize, parentPosition, first[parentPosition],
+                        compare);
+        } while (parentPosition != 0);
+    }
+}
+
+// @ 0x007702c0
+__declspec(noinline) void sort_heap(SortElem* first, SortElem* last, SortCompare compare)
+{
+    for (; (last - first) > 1; --last)
+        pop_heap(first, last, compare);
+}
+
+// @ 0x00773f60
+SortElem* get_partition(SortElem* first, SortElem* last, SortElem pivotValue, SortCompare compare)
+{
+    for (;; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        const SortElem temp(*first);
+        *first = *last;
+        *last = temp;
+    }
+}
+
+// @ 0x00774010
+void partial_sort(SortElem* first, SortElem* middle, SortElem* last, SortCompare compare)
+{
+    make_heap(first, middle, compare);
+    for (SortElem* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const SortElem temp(*i);
+            *i = *first;
+            adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    sort_heap(first, middle, compare);
+}
+
 // @ 0x00774110
 void FUN_00774110(int* param_1, unsigned param_2, int* param_3)
 {
     (void)param_1;
     (void)param_2;
     (void)param_3;
+}
+
+// @ 0x00774290
+void introsort_loop(SortElem* first, SortElem* last, int depthLimit, SortCompare compare)
+{
+    do {
+        if (((last - first) <= 0x1c) || (depthLimit <= 0)) {
+            if (depthLimit == 0)
+                partial_sort(first, last, last, compare);
+            return;
+        }
+        SortElem* middle = first + (last - first) / 2;
+        SortElem* pivot = first;
+        if (compare(*first, *middle)) {
+            if (compare(*middle, *(last - 1))) {
+                pivot = middle;
+            } else {
+                middle = last - 1;
+                if (compare(*first, *(last - 1)))
+                    pivot = last - 1;
+                else
+                    pivot = first;
+            }
+        } else {
+            if (compare(*first, *(last - 1))) {
+                pivot = first;
+            } else {
+                if (compare(*middle, *(last - 1)))
+                    pivot = last - 1;
+                else
+                    pivot = middle;
+            }
+        }
+        SortElem* cut = get_partition(first, last, *pivot, compare);
+        --depthLimit;
+        introsort_loop(cut, last, depthLimit, compare);
+        last = cut;
+    } while (true);
+}
+
+// Declarations the functions below use (from _at_00770000.cpp).
+struct Mat34 {
+    float m[12];
+};
+
+struct VecM34 {
+    Mat34* mpBegin;             // +0
+    Mat34* mpEnd;               // +4
+    Mat34* mpCapacity;          // +8
+    void InsertN(Mat34* position, unsigned n, const Mat34& value);     // 0x007747C0
+    void resize(unsigned n);
+};
+
+#define INSERT_N_BODY(T)                                                   \
+    T* begin = mpBegin;                                                        \
+    T* end = mpEnd;                                                            \
+    unsigned size = (unsigned)(end - begin);                                   \
+    unsigned index = (unsigned)(position - begin);                             \
+    unsigned after;                                                            \
+    unsigned i;                                                                \
+    if (n > (unsigned)(mpCapacity - end)) {                                    \
+        /* EASTL grows to max(2 * size, size + n). */                          \
+        unsigned newCapacity = size + n;                                       \
+        unsigned grown = size * 2;                                             \
+        if (grown == 0)                                                        \
+            grown = 1;                                                         \
+        if (newCapacity < grown)                                               \
+            newCapacity = grown;                                               \
+        T* newBuf = (T*)malloc(newCapacity * sizeof(T));                       \
+        if (index)                                                             \
+            memcpy(newBuf, begin, index * sizeof(T));                          \
+        for (i = 0; i < n; ++i)                                                \
+            memcpy(newBuf + index + i, &value, sizeof(T));                     \
+        after = size - index;                                                  \
+        if (after)                                                             \
+            memcpy(newBuf + index + n, begin + index, after * sizeof(T));      \
+        if (begin)                                                             \
+            free(begin);                                                       \
+        mpBegin = newBuf;                                                      \
+        mpEnd = newBuf + size + n;                                             \
+        mpCapacity = newBuf + newCapacity;                                     \
+    } else {                                                                   \
+        after = size - index;                                                  \
+        if (after)                                                             \
+            memmove(position + n, position, after * sizeof(T));                \
+        for (unsigned i = 0; i < n; ++i)                                       \
+            memcpy(position + i, &value, sizeof(T));                           \
+        mpEnd = end + n;                                                       \
+    }
+
+// @ 0x007747c0
+void VecM34::InsertN(Mat34* position, unsigned n, const Mat34& value)
+{
+    INSERT_N_BODY(Mat34)
+}
+
+// Declarations the functions below use (from _at_00770000.cpp).
+struct Bone;
+
+struct BoneVector {  // defined in SPCreatureAnim/creature_mesh_spore.cpp
+    Bone* erase(Bone*, Bone*);  // 0x009c69f0
+};
+
+// @ 0x00774cc0
+void VecM34::resize(unsigned n)
+{
+    if (n > (unsigned)(mpEnd - mpBegin)) {
+        Mat34 value;
+        InsertN(mpEnd, n - (unsigned)(mpEnd - mpBegin), value);
+    } else {
+        ((BoneVector*)this)->erase((Bone*)(mpBegin + n), (Bone*)mpEnd);
+    }
+}
+
+// Declarations the functions below use (from _at_00770000.cpp).
+struct Elt14 {
+    int m[5];
+};
+
+struct IterTag_774f10 {};
+
+struct Vec14FixedBase {
+    Elt14* mpBegin;             // +0x00
+    Elt14* mpEnd;               // +0x04
+    Elt14* mpCapacity;          // +0x08
+    void* mUnkC;                // +0x0c
+    Elt14* mpFixed;             // +0x10
+    int mUnk14;                 // +0x14
+    Vec14FixedBase(Elt14* fixedBuf) : mpFixed(fixedBuf) {}
+    ~Vec14FixedBase();
+    Elt14* Alloc14Range(unsigned n, const Elt14* first, const Elt14* last);   // 0x00774980
+};
+
+struct Vec14Fixed : Vec14FixedBase {
+    Elt14 mBuffer[16];          // +0x18
+    Vec14Fixed* assign(const Elt14* first, const Elt14* last, const Elt14* endHint);
+    void DoAssignFromIterator(const Elt14* first, const Elt14* last, IterTag_774f10);
+    Vec14Fixed(const Elt14* first, const Elt14* last);
+};
+
+// @ 0x00774f10
+Vec14Fixed::Vec14Fixed(const Elt14* first, const Elt14* last)
+    : Vec14FixedBase(mBuffer)
+{
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = mpBegin + 16;
+    IterTag_774f10 tag;
+    DoAssignFromIterator(first, last, tag);
 }
 
 // @ 0x00774f80
@@ -752,6 +1127,132 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
     sub->AddRef();
     *out3 = sub;
     return 0;
+}
+
+// Declarations the functions below use (from _at_00770000.cpp).
+struct Val7e20 {  // defined in SPEngine/SPGraphicsMorphModel.cpp
+    Val7e20* Ctor(Val7e20*, RCObj*, RCObj*);  // 0x00757e20
+};
+
+struct cCellList {  // defined in SPEngine/_at_00700000.cpp
+    cCellList* Construct();  // 0x007004d0
+};
+
+// ---- items of slice s00773f60 end
+
+// ---- items of slice s00775760 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern const float g_poseQuatX;
+
+extern const float g_poseQuatY;
+
+extern const float g_poseQuatZ;
+
+extern const float g_realOne;
+
+extern const float g_bindMatrix[];
+
+extern "C" void BuildMeshListWithBounds(RefVec* meshes, void* obj, int a, int b) throw(...);
+
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3;
+
+struct TransformPose {
+    short flags;                                              // +0x00
+    short id;                                                 // +0x02
+    float qx, qy, qz, qw;                                     // +0x04..+0x13
+    Matrix3 matrix;                                           // +0x14
+};
+
+struct BuilderOut;
+
+struct Elem7c {
+    void Destroy();                                           // 0x0041f2d0
+    char bytes[0x7c];
+};
+
+struct ElemVec {
+    Elem7c* begin; Elem7c* end; Elem7c* cap;
+    void PushBack(Elem7c* elem);                              // 0x0041f650
+};
+
+struct MeshObj {
+    virtual void AddRef();                                    // slot 0
+    virtual void Release();                                   // slot 1
+    char pad04[0x104];                                        // +0x004
+    ElemVec elems;                                            // +0x108
+    char pad114[0x20];                                        // +0x114
+    float field134;                                           // +0x134
+    char pad138[8];                                           // +0x138
+};
+
+struct BuilderOut {
+    virtual void Destroy(int arg);                            // slot 0
+    int refs;                                                 // +0x04
+};
+
+extern float gPi;
+
+extern float g_1632e28;
+
+extern float g_1632e2c;
+
+extern float g_1632e30;
+
+extern float g_1632e34;
+
+// @ 0x007760a0
+extern "C" int FUN_007760a0(Inst* inst, void** out, ResKey3 key, int arg8) throw(...)
+{
+    RefVec meshes;
+    void* out3 = 0;
+    void* out4 = 0;
+    if (key.inst == 0xffffffff) {
+        ArenaRes* arena = inst->sub_73d160();
+        if (arena) {
+            arena = inst->sub_73d160();
+            key.inst = arena->keyInst;
+            key.type = arena->keyType;
+            key.group = arena->keyGroup;
+            SetKeyKind(&key, 0x61, 0);
+        }
+    }
+    int res = FUN_00775760(inst, &meshes, &out3, &out4, key, arg8);
+    if (res == 0) {
+        MeshObj* obj = (MeshObj*)operator new[](0x140, "Graphics", 0, 0, 0, 0);
+        if (obj) obj = ((MeshObj*)((cCellList*)obj)->Construct());
+        if (obj) obj->AddRef();
+        obj->field134 = 0.0f;
+        BuildMeshListWithBounds(&meshes, obj, -1, 0);
+
+        TransformPose pose;
+        pose.flags = 0;
+        pose.id = 0;
+        pose.qx = g_poseQuatX;
+        pose.qy = g_poseQuatY;
+        pose.qz = g_poseQuatZ;
+        pose.qw = g_realOne;
+        pose.matrix.Assign(*(const Matrix3*)g_bindMatrix);
+
+        Elem7c elem;
+        Elem7c* built = ((Elem7c*)((Val7e20*)&elem)->Ctor((Val7e20*)&pose, (RCObj*)((IRefObj*)out3), (RCObj*)((BuilderOut*)out4)));
+        obj->elems.PushBack(built);
+        elem.Destroy();
+
+        obj->AddRef();
+        *out = obj;
+        obj->Release();
+    }
+    int result = res;
+    if (out4) {
+        BuilderOut* builder = (BuilderOut*)out4;
+        int refs = builder->refs - 1;
+        builder->refs = refs;
+        if (refs == 0) {
+            builder->refs = 1;
+            builder->Destroy(1);
+        }
+    }
+    if (out3) ((IRefObj*)out3)->Release();
+    return result;
 }
 
 // @ 0x00776320

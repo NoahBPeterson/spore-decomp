@@ -1,14 +1,13 @@
 # source  symbol  va  flags
-../src/game/SPEditors/_at_00570000.cpp  _FUN_00570400  00570400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00570000.cpp  ?Init@Big@@QAEPAU1@XZ  00570870  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00570000.cpp  ?IntersectWeights@@YA_NPBUcFeatureVector_s0057_09b0__g7@@PBUWeightVector@@@Z  00571530  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00570000.cpp  ??MKey12@@QBE_NABU0@@Z  005715d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00570000.cpp  ??8Key12@@QBE_NABU0@@Z  00571610  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00570000.cpp  ?begin@cFeatureVector@@QAEPAUKey12@@XZ  005716c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00570000.cpp  ?end@cFeatureVector@@QAEPAUKey12@@XZ  005716e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ?ResetResourceType@cFeatureVector@@QAEXXZ  00571700  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00570000.cpp  ?clear@cFeatureVector@@QAEXXZ  00571680  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ??0cFeatureVector@@QAE@XZ  00571640  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00570000.cpp  ?Op1@cTraitQuery@@QAEMPAUcFeatureVector@@0@Z  00570c40  /Od /Ob1 /Oi /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00570000.cpp  ?Op2@cTraitQuery@@QAEMPAUcFeatureVector@@0@Z  00570e50  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/_at_00570000.cpp  ?Op3@cTraitQuery@@QAEMPAUcFeatureVector@@0@Z  00571100  /Od /Ob1 /Oi /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ?RandomUint32@@YAII@Z  00571ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ?Clear@Variant_s00571ee0@@QAEXXZ  00571ee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ?WriteBool@@YAPAUIStream@@PAU1@_N@Z  00571f10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ??6@YAAAUISerializer_s00571f40@@AAU0@ABI@Z  00571f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ?ResetUIIfReady@@YAXXZ  00572550  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ??0AtomicRefPtr_s005725b0@@QAE@PAUAtomicRefCounted_s005725b0@@@Z  005725b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ?PickHover@cAppModeEditorBase_s00576550@SP@@QAEIABUVector3_s00576550@2@@Z  00576550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ??0?$basic_string_s00576750@DVallocator_s00576750@eastl@@@eastl@@QAE@ABVallocator_s00576750@1@@Z  00576750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00570000.cpp  ??0?$basic_string_s00576750@_WVallocator_s00576750@eastl@@@eastl@@QAE@ABVallocator_s00576750@1@@Z  00576770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

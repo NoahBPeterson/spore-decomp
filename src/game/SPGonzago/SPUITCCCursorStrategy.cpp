@@ -728,6 +728,38 @@ cSwatchStripService::~cSwatchStripService()
         mpWindow->Release();
 }
 
+struct cSPUIRolloverCivRelationship {
+    void ShowRelationshipRollover(int32_t a, int32_t b, int32_t c);   // 0x00e2d6a0
+};
+struct ViewRecord {                                         // at cAssetView+0x34
+    uint32_t m00;
+    uint32_t m04;
+    uint32_t m08;
+};
+struct cRefHolder {
+    uint32_t Release();                                     // 0x0066bf70
+};
+struct cAssetView {
+    char     mPad00[0x18];
+    cSPUIRolloverCivRelationship* mpRollover;               // +0x18
+    char     mPad1c[0x0c];
+    cRefHolder* mpHolder;                                   // +0x28
+    char     mPad2c[0x08];
+    ViewRecord mRecord;                                     // +0x34
+    char     mPad40[0x0a];
+    bool     mbRecordValid;                                 // +0x4a
+
+    void RefreshRecord(uint32_t flags);                     // 0x00e34da0
+    void RefreshSwatch();                                   // 0x00e34af0
+    void ShowRelationship(int32_t a, int32_t b, bool show);  // 0x00e35290
+};
+
+// @ 0x00e35290
+void cAssetView::ShowRelationship(int32_t a, int32_t b, bool show)
+{
+    mpRollover->ShowRelationshipRollover(a, b, show == 0);
+}
+
 // @ 0x00e352c0
 void __fastcall FUN_00e352c0(PauseOwner* self)
 {

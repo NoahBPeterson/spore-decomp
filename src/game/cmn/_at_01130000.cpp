@@ -245,7 +245,7 @@ struct PktCursor {
     char pad10[0x14 - 0x10];
     short chans;    // +0x14
 
-    void Decode3(int srcs, int maxCount);
+    int Decode3(int srcs, int maxCount);
 };
 struct PktCursor2 {
     char pad0[0x0c];
@@ -253,7 +253,7 @@ struct PktCursor2 {
     char pad10[0x14 - 0x10];
     short chans;    // +0x14
 
-    void Decode2(int srcs, int maxCount);
+    int Decode2(int srcs, int maxCount);
 };
 // ---- items of slice s0113ec90 end
 
@@ -408,32 +408,38 @@ int Mp3Player_parseHeader(unsigned char* data, void* vself)
     return player->mField18;
 }}}}  // namespace rw::audio::core
 
-// @ 0x01130d90
 // Locate the next MPEG/RIFF/ID3 sync word in [data, data+len-4); returns 0 if none.
 namespace rw { namespace audio { namespace core {
+unsigned Mp3Player_findSync(unsigned char* data, int len);
+}}}  // namespace rw::audio::core
+
+namespace rw {
+namespace audio {
+namespace core {
+// @ 0x01130d90
 unsigned Mp3Player_findSync(unsigned char* data, int len)
 {
     unsigned char* end = data + len - 4;
-    unsigned char found = 0;
-    if (data < end) {
-        unsigned h = ((unsigned)data[0] << 24) | ((unsigned)data[1] << 16) |
-                     ((unsigned)data[2] << 8) | (unsigned)data[3];
-        for (data = data + 4; data < end; ++data) {
-            if (((h & 0xffffff00) == 0x54414700) ||
-                ((h & 0xffffff00) == 0x49443300) ||
-                (h == 0x52494646) ||
-                (((h & 0xffe00000) == 0xffe00000) && ((h & 0xf000) != 0xf000) &&
-                 ((h & 0xc00) != 0xc00) && (h != 0))) {
+    bool found = false;
+    if (data < end)
+    {
+        unsigned h = (((((data[0] << 8) | data[1]) << 8) | data[2]) << 8) | data[3];
+        data += 4;
+        while (!found && data < end)
+        {
+            if ((h & 0xffffff00) == 0x54414700 || (h & 0xffffff00) == 0x49443300 || h == 0x52494646 ||
+                ((h & 0xffe00000) == 0xffe00000 && (h & 0xf000) != 0xf000 && (h & 0xc00) != 0xc00 && h != 0))
+            {
                 data -= 4;
-                found = 1;
-                break;
+                found = true;
             }
-            h = (h << 8) | *data;
+            else
+                h = (h << 8) | *data++;
         }
     }
-    return (unsigned)(-(int)found) & (unsigned)data;
+    return found ? (unsigned)data : 0;
 }
-}}}  // namespace rw::audio::core
+}}}
 
 // @ 0x01131b70
 namespace rw { namespace audio { namespace core {
@@ -704,62 +710,63 @@ int __cdecl SNDSTRMI_create(char* key, int numTracks, int a3, SNDSTREAMSTATE* st
 	return -9;
 }
 
+struct RequestStream_01132e70 {
+    int QueueFile(const char* name, __int64 offset, void* callback, int user);   // 0x011e69d0
+    int QueueMem(const void* data, int size, void* callback, int user);          // 0x011e6aa0
+};
+struct StreamLock_01132e70 {
+    StreamLock_01132e70() { FUN_01133450(); }
+    ~StreamLock_01132e70() { FUN_01133460(); }
+};
+struct Line_01132e70 {
+    int mPad00[2];
+    int mnRequest;                   // +0x08
+    int mnId;                        // +0x0c
+    int mPad10[4];
+    volatile int mnUser;             // +0x20
+};
+struct Stream_01132e70 {
+    int mnRequest;         // +0x00
+    RequestStream_01132e70* mpStream;       // +0x04
+    int mPad08[2];
+    volatile int mnPosition;         // +0x10
+    char mPad14[0x100];
+    int mLines[3];                   // +0x114
+    int mFreeLines[2];               // +0x120
+    int mnFreeLines;                 // +0x128
+};
 // @ 0x01132e70
 int __cdecl SNDSTRMI_queue(uint32_t id, int a2, int a3, int a4, int a5)
 {
-	if ((*(uint8_t*)&g_16e7c1c) == 0)
-		return -10;
-	FUN_01133450();
-
-	if ((int)(uint32_t)g_numStreams <= (int)id || (int)id < 0)
-	{
-		FUN_01133460();
-		return -8;
-	}
-	SNDSTREAMSTATE* st = g_streamStates[id];
-	if (st == 0)
-	{
-		FUN_01133460();
-		return -8;
-	}
-	if (st->m_128 == 0)
-	{
-		FUN_01133460();
-		return -13;
-	}
-
-	if (a5 == 0)
-	{
-		st->m_stream = ((RwStream*)st->m_handle)->QueueFile(a3, a4, a4 >> 31,
-		                                                   (void*)&SNDSTRMI_parsedata, 0);
-	}
-	else if (a5 == 1)
-	{
-		st->m_stream = ((RwStream*)st->m_handle)->QueueMem(a3, a4, (void*)&SNDSTRMI_parsedata, 0);
-	}
-	else
-	{
-		st->m_stream = a4;
-	}
-
-	if (st->m_stream == 0)
-	{
-		FUN_01133460();
-		return -1;
-	}
-
-	int node = FUN_01141200(st->m_list120);
-	SNDMEMI_alloc((void*)node, 0x28);
-	FUN_011411d0(st->m_list114, (void*)node);
-	*(int*)(node + 8) = st->m_stream;
-	st->m_position += 0x100;
-	if (st->m_position < 0)
-		st->m_position = 0;
-	*(uint32_t*)(node + 0xc) = (uint32_t)st->m_position | id;
-	*(int*)(node + 0x20) = a2;
-	int r = *(int*)(node + 0xc);
-	FUN_01133460();
-	return r;
+    if ((*(uint8_t*)&g_16e7c1c) == 0)
+        return -10;
+    StreamLock_01132e70 lock;
+    const int index = (int)id;
+    Stream_01132e70* stream = 0;
+    if (index < g_numStreams && index >= 0)
+        stream = (Stream_01132e70*)g_streamStates[index];
+    if (!stream)
+        return -8;
+    if (stream->mnFreeLines == 0)
+        return -13;
+    if (a5 == 0)
+        stream->mnRequest = stream->mpStream->QueueFile((const char*)a3, a4, (void*)&SNDSTRMI_parsedata, 0);
+    else if (a5 == 1)
+        stream->mnRequest = stream->mpStream->QueueMem((const void*)a3, a4, (void*)&SNDSTRMI_parsedata, 0);
+    else
+        stream->mnRequest = a4;
+    if (stream->mnRequest == 0)
+        return -1;
+    Line_01132e70* const line = (Line_01132e70*)FUN_01141200(stream->mFreeLines);
+    SNDMEMI_alloc((void*)line, 0x28);
+    FUN_011411d0(stream->mLines, (void*)line);
+    line->mnRequest = stream->mnRequest;
+    stream->mnPosition += 0x100;
+    if (stream->mnPosition < 0)
+        stream->mnPosition = 0;
+    line->mnId = stream->mnPosition | index;
+    line->mnUser = a2;
+    return line->mnId;
 }
 
 // @ 0x01132f90
@@ -795,12 +802,6 @@ int __cdecl FUN_01133020(int a, int b)
 {
 	int t = g_numChannels + (a * 5 + 0x41) * 2;
 	return F_0113f1c0(b) + t * 4;
-}
-
-// @ 0x011330e0
-bool __cdecl FUN_011330e0(void)
-{
-	return (*(uint8_t*)&g_16e7c1c) == 1;
 }
 
 // @ 0x01133250
@@ -933,90 +934,112 @@ void __cdecl FUN_011332c0(void)
     }
 }
 
+struct Line_01133470 {
+    int mPad00[4];
+    volatile int mnFrameRate;        // +0x10
+    volatile unsigned int mnPlayed;           // +0x14
+    volatile unsigned int mnLength;           // +0x18
+    volatile unsigned int mnRemaining;        // +0x1c
+    volatile int mnHoldTime;         // +0x20
+    bool mbStarted;                  // +0x24
+};
+struct Stream_01133470 {
+    int mPad00[6];
+    unsigned short mnSampleRate;     // +0x18
+    unsigned short mnField1a;
+    unsigned short mnNextSampleRate; // +0x1c
+    char mPad1e[0xf6];
+    Line_01133470* mpFirstLine;              // +0x114
+};
 // @ 0x01133470
 int __cdecl FUN_01133470(uint32_t id, int* out)
 {
-	out[0] = 0;
-	out[1] = 0;
-	out[2] = 0;
-	out[3] = 0;
-	if ((*(uint8_t*)&g_16e7c1c) == 0)
-		return -10;
-	if ((int)id < 0)
-		return -8;
-
-	int a = SndStream_getState(id & 0xff);
-	if (a == 0)
-		return -8;
-
-	int b = FUN_01141270(id);
-	if (b == 0)
-	{
-		out[0] = 3;
-		return 0;
-	}
-	if (*(char*)(b + 0x24) == 0)
-	{
-		out[0] = 0;
-		return 0;
-	}
-
-	uint16_t sr;
-	if (*(int*)(a + 0x114) == b)
-	{
-		out[0] = 2;
-		sr = *(uint16_t*)(a + 0x18);
-	}
-	else
-	{
-		out[0] = 1;
-		sr = *(uint16_t*)(a + 0x1c);
-	}
-
-	// Retail keeps the rate in the x87 stack (no rounding to float), rounds each product to float, then converts
-	// with cvtss2si (round to nearest), not a truncating cast.
-	double rate = 1000.0f / (float)(int)sr;
-	out[1] = SseRoundToInt((float)((double)(float)(uint32_t)*(int*)(b + 0x14) * rate));
-	out[2] = SseRoundToInt((float)((double)(float)(uint32_t)(*(int*)(b + 0x18) - *(int*)(b + 0x14)) * rate));
-	out[3] = SseRoundToInt((float)((double)(float)(uint32_t)*(int*)(b + 0x1c) * rate));
-	return 0;
+    out[0] = 0;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0;
+    if ((*(uint8_t*)&g_16e7c1c) == 0)
+        return -10;
+    if ((int)id < 0)
+        return -8;
+    const Stream_01133470* const stream = (const Stream_01133470*)SndStream_getState(id & 0xff);
+    if (stream == 0)
+        return -8;
+    const Line_01133470* const line = (const Line_01133470*)FUN_01141270(id);
+    if (line != 0) {
+        if (!line->mbStarted) {
+            out[0] = 0;
+            return 0;
+        }
+        int sampleRate;
+        if (stream->mpFirstLine == line) {
+            out[0] = 2;
+            sampleRate = stream->mnSampleRate;
+        } else {
+            out[0] = 1;
+            sampleRate = stream->mnNextSampleRate;
+        }
+        const float rate = 1000.0f / sampleRate;
+        out[1] = SseRoundToInt((float)(line->mnPlayed * rate));
+        out[2] = SseRoundToInt((float)((line->mnLength - line->mnPlayed) * rate));
+        out[3] = SseRoundToInt((float)(line->mnRemaining * rate));
+    } else {
+        out[0] = 3;
+    }
+    return 0;
 }
 
 // @ 0x011335a0
+struct StreamPosition_011335a0 {
+    int mnTotal;
+    int mnLine;                      // +0x04
+    uint32_t mnMilliseconds;         // +0x08
+};
+struct StreamLine_011335a0 {
+    char mPad00[0x0c];
+    int mnId;                        // +0x0c
+    volatile uint32_t mnBytesPerSecond;   // +0x10
+};
+struct StreamInfo_011335a0 {
+    int mnField00;
+    RwStream* mpStream;              // +0x04
+    int mnField08;
+    int mnPlayer;                    // +0x0c
+    char mPad10[8];
+    uint16_t mnSampleRate;           // +0x18
+    char mPad1a[0xfa];
+    StreamLine_011335a0* mpFirstLine;       // +0x114
+    int mnField118;
+    int mnLines;                     // +0x11c
+};
 int __cdecl FUN_011335a0(int id, int* out)
 {
-	out[2] = 0;
-	out[1] = 0;
-	out[0] = 0;
-	if ((*(uint8_t*)&g_16e7c1c) == 0)
-		return -10;
-
-	int a = SndStream_getState(id);
-	if (a == 0)
-		return -8;
-
-	int v = *(int*)(a + 0x11c);
-	out[0] = v;
-	if (v == 0)
-		return 0;
-	out[1] = *(int*)(*(int*)(a + 0x114) + 0xc);
-	if (*(short*)(a + 0x18) == 0)
-		return 0;
-
-	uint32_t q = (uint32_t)(F_0113f720(*(int*)(a + 0xc)) * 1000) / (uint32_t)*(uint16_t*)(a + 0x18);
-	out[2] = q;
-	if (q == 0)
-	{
-		int c = FUN_01141270(out[1]);
-		if (*(int*)(c + 0x10) != 0)
-		{
-			uint32_t m = (uint32_t)((RwStream*)*(int*)(a + 4))->FUN_011e6bf0();
-			if (m > 0x3d0900)
-				m = 0x3d0900;
-			out[2] = (int)((m * 1000) / *(uint32_t*)(c + 0x10));
-		}
-	}
-	return 0;
+    StreamPosition_011335a0* const position = (StreamPosition_011335a0*)out;
+    position->mnMilliseconds = 0;
+    position->mnLine = 0;
+    position->mnTotal = 0;
+    if (*(uint8_t*)&g_16e7c1c == 0)
+        return -10;
+    const StreamInfo_011335a0* const stream = (const StreamInfo_011335a0*)SndStream_getState(id);
+    if (stream == 0)
+        return -8;
+    position->mnTotal = stream->mnLines;
+    if (position->mnTotal != 0) {
+        position->mnLine = stream->mpFirstLine->mnId;
+        if (stream->mnSampleRate != 0) {
+            position->mnMilliseconds = (uint32_t)(F_0113f720(stream->mnPlayer) * 1000) / stream->mnSampleRate;
+            if (position->mnMilliseconds == 0) {
+                const StreamLine_011335a0* const line = (const StreamLine_011335a0*)FUN_01141270(position->mnLine);
+                if (line->mnBytesPerSecond != 0) {
+                    uint32_t bytes = (uint32_t)stream->mpStream->FUN_011e6bf0();
+                    if (bytes > 4000000)
+                        bytes = 4000000;
+                    position->mnMilliseconds = bytes * 1000 / line->mnBytesPerSecond;
+                }
+            }
+        }
+    }
+    return 0;
 }
 
 // a voice's place in the active-voice list
@@ -1368,54 +1391,62 @@ extern "C" int F_0113f250(int index, int* desc, short* param3, char* param4) thr
     }
 }
 
+struct Cursor_0113fa70 {
+    int mnField00;
+    const unsigned char* mpSource;        // +0x04
+    unsigned short* mpDestination;        // +0x08
+    int mnSamples;                        // +0x0c
+    int mnField10;
+    short mnChannels;                     // +0x14
+};
 // @ 0x0113fa70
-void PktCursor::Decode3(int srcs, int maxCount)
+int PktCursor::Decode3(int srcs, int maxCount)
 {
-    if (count == 0) return;
-    if (maxCount >= count) maxCount = count;
-    int i = 0;
-    if (maxCount > 0) {
-        do {
-            short c = 0;
-            if (chans > 0) {
-                do {
-                    unsigned short* d = (unsigned short*)(*(int*)(srcs + c * 4) + i * 2);
-                    *(unsigned short**)((char*)this + 8) = d;
-                    unsigned char* s = *(unsigned char**)((char*)this + 4);
-                    *d = (unsigned short)((s[2] << 8) | s[1]);
-                    *(int*)((char*)this + 4) = (int)s + 3;
-                    c++;
-                } while (c < chans);
-            }
-            i++;
-        } while (i < maxCount);
+    Cursor_0113fa70* const self = (Cursor_0113fa70*)this;
+    unsigned short** const destinations = (unsigned short**)srcs;
+    const int available = self->mnSamples;
+    if (available == 0)
+        return 0;
+    const int samples = maxCount < available ? maxCount : available;
+    for (int i = 0; i < samples; i++) {
+        for (short c = 0; c < self->mnChannels; c++) {
+            self->mpDestination = destinations[c] + i;
+            const unsigned char* const source = self->mpSource;
+            *self->mpDestination = (unsigned short)((source[2] << 8) | source[1]);
+            self->mpSource += 3;
+        }
     }
-    count -= maxCount;
+    self->mnSamples -= samples;
+    return samples;
 }
 
+struct Cursor_0113fb20 {
+    int mnField00;
+    const unsigned char* mpSource;        // +0x04
+    unsigned short* mpDestination;        // +0x08
+    int mnSamples;                        // +0x0c
+    int mnField10;
+    short mnChannels;                     // +0x14
+};
 // @ 0x0113fb20
-void PktCursor2::Decode2(int srcs, int maxCount)
+int PktCursor2::Decode2(int srcs, int maxCount)
 {
-    if (count == 0) return;
-    if (maxCount >= count) maxCount = count;
-    int i = 0;
-    if (maxCount > 0) {
-        do {
-            short c = 0;
-            if (chans > 0) {
-                do {
-                    unsigned short* d = (unsigned short*)(*(int*)(srcs + c * 4) + i * 2);
-                    *(unsigned short**)((char*)this + 8) = d;
-                    unsigned short s = **(unsigned short**)((char*)this + 4);
-                    *d = s;
-                    *(int*)((char*)this + 4) = *(int*)((char*)this + 4) + 2;
-                    c++;
-                } while (c < chans);
-            }
-            i++;
-        } while (i < maxCount);
+    Cursor_0113fb20* const self = (Cursor_0113fb20*)this;
+    unsigned short** const destinations = (unsigned short**)srcs;
+    const int available = self->mnSamples;
+    if (available == 0)
+        return 0;
+    const int samples = maxCount < available ? maxCount : available;
+    for (int i = 0; i < samples; i++) {
+        for (short c = 0; c < self->mnChannels; c++) {
+            self->mpDestination = destinations[c] + i;
+            const unsigned char* const source = self->mpSource;
+            *self->mpDestination = *(const unsigned short*)source;
+            self->mpSource += 2;
+        }
     }
-    count -= maxCount;
+    self->mnSamples -= samples;
+    return samples;
 }
 
 // @ 0x0113fba0

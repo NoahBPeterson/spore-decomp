@@ -131,17 +131,5 @@ class cHerd
 
 }  // namespace SP
 
-// @ 0x00c6bd10
-void** __cdecl FUN_00c6bd10(void** first, void** last, char (__cdecl* pred)(void*))
-{
-    for (; first != last; ++first) {
-        if (pred(*first))
-            break;
-    }
-    if (first != last)
-        return SP::FUN_00c6ae70(first + 1, last, first, pred);
-    return first;
-}
-
 void** __fastcall FUN_00c6bd60(void* self);
 

@@ -1086,24 +1086,87 @@ void cSpaceInventoryItem::Duplicate(cSpaceInventoryItem** pDst)
     *pDst = pNew;
 }
 
-// @ 0x00c878d0
-extern "C" void CreateMultiDeliveryObject(const ResourceKey& key, cSpaceInventoryItem** pDst) throw(...)
-{
-    cSpaceInventoryItem* pItem = new ("Simulator/cSpaceInventoryItem", 0, 0, 0, 0) cSpaceInventoryItem;
-    if (pItem == 0) {
-        *pDst = 0;
-        return;
+// Declarations the functions below use (from s00c86aa0.cpp).
+namespace port_00c878d0 {
+struct Image_s00c8_78d0 {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+}
+
+namespace port_00c878d0 {
+struct ImagePtr {
+    Image_s00c8_78d0* mpObject;
+    ImagePtr() : mpObject(0) {}
+    ~ImagePtr()
+    {
+        if (mpObject)
+            mpObject->Release();
     }
-    pItem->mItemType = kItemMultiDeliveryObject;
-    pItem->SetItemID(key);
-    VObj174* pPropList = 0;
-    VObj174* pPropertyManager = SP_PropertyManager();
-    if (pPropList) { VObj174* pOld = pPropList; pPropList = 0; pOld->Release(); }
-    pPropertyManager->v02c(key.mInstanceID, 0x37d494e, &pPropList);
-    pItem->SetPropList((cPropertyList*)pPropList);
-    pItem->AddRef();
-    if (pPropList) pPropList->Release();
-    *pDst = pItem;
+    Image_s00c8_78d0** AsParameter()
+    {
+        if (mpObject) {
+            Image_s00c8_78d0* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+};
+}
+
+namespace port_00c878d0 {
+struct ImageManager {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual bool Find(unsigned nId, unsigned nType, Image_s00c8_78d0** ppImage) = 0;  // +0x2c
+};
+}
+
+namespace port_00c878d0 {
+ImageManager* GetImageManager();
+}
+
+namespace port_00c878d0 {
+struct Item {
+    virtual void Slot00();
+    virtual void Initialize();                                      // +0x04
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void SetId(const unsigned& nId);                         // +0x14
+    char mPad04[0x10];
+    int  mnKind;                        // +0x14
+    char mPad18[0x64];
+    Item();                                                         // 0x00c87660
+    void SetImage(Image_s00c8_78d0* p);                                        // 0x00c877f0
+};
+}
+
+namespace port_00c878d0 {
+// @ 0x00c878d0
+void __cdecl CreateItem(Item** ppItem, unsigned nId)
+{
+    Item* const pItem = new ("Simulator/cSpaceInventoryItem", 0, 0, 0, 0) Item;
+    if (pItem) {
+        pItem->mnKind = 5;
+        pItem->SetId(nId);
+        ImagePtr image;
+        GetImageManager()->Find(nId, 0x37d494e, image.AsParameter());
+        pItem->SetImage(image.mpObject);
+        pItem->Initialize();
+    }
+    *ppItem = pItem;
+}
 }
 
 // @ 0x00c879a0
@@ -1154,6 +1217,50 @@ cSpaceInventory::cSpaceInventory()
 cSpaceInventory_s00c8_7be0::~cSpaceInventory_s00c8_7be0()
 {
 }
+
+// ---- items of slice s00c448a0 (stand-ins for WriteEntryList)
+struct cWriteStream_s00c87c00 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06();
+    virtual void* EndList();                                     // +0x1c
+    virtual void* GetArchive();                                  // +0x20
+    virtual void v09(); virtual void v0a();
+    virtual void WritePointer(void* p);                          // +0x2c
+};
+struct cArchive_s00c87c00 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void* GetStream();                // +0x18
+};
+struct cWriteSub_s00c87c00 {
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual void* GetWritable(int id);                           // +0xc
+};
+struct cHolderEntry_s00c87c00 { char pad[0xc]; cWriteSub_s00c87c00 mSub; };
+struct cEntryList_s00c87c00 { cHolderEntry_s00c87c00** mpBegin; cHolderEntry_s00c87c00** mpEnd; };
+#define STREAM_IO_00c87c00(st) ((void*)((cArchive_s00c87c00*)(st)->GetArchive())->GetStream())
+
+// ?WriteEntryList@@YAPAXAAUcWriteStream@@AAUcEntryList@@@Z
+// @ 0x00c87c00
+void* __cdecl WriteEntryList(cWriteStream_s00c87c00& stref, cEntryList_s00c87c00& list)
+{
+    cWriteStream_s00c87c00* st = &stref;
+    u32 n = (u32)(list.mpEnd - list.mpBegin);
+    void* w = STREAM_IO_00c87c00(st);
+    EA::IO::WriteUint32(w, &n, 1, 0);
+    cHolderEntry_s00c87c00** it = list.mpBegin;
+    cHolderEntry_s00c87c00** end = list.mpEnd;
+    for (; it != end; ++it) {
+        cHolderEntry_s00c87c00* e = *it;
+        void* arg = 0;
+        if (e)
+            arg = e->mSub.GetWritable(0x179c807);
+        st->WritePointer(arg);
+    }
+    return st->EndList();
+}
+
+// @ 0x00c87c80  compiler-generated scalar deleting destructor ??_GcSpaceInventory@@UAEPAXI@Z
+// Emitted with the virtual destructor above: the file's manifest row names this object.
 
 // @ 0x00c87cc0
 bool cSpaceInventory_s00c8_7be0::func40h()

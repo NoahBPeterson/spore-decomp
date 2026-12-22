@@ -79,6 +79,10 @@ struct AudioProcessContext {
     f32   mfResampleGain;             // +0x30028
     u8    mbChannelCount;             // +0x3002C
 };
+struct AudioFormat {
+    char pad0[0x0C];
+    f32  mfSampleRate; // +0x0C
+};
 struct PeakingIir2 {
     char pad0[0x21];
     u8   mbChannelCount;    // +0x21
@@ -163,6 +167,74 @@ void FUN_0113ad10(uint8_t* p, int param_2)
     }
     if (param_2 != 0)
         W(p, 0xc) = (uint32_t)(p + param_2);
+}
+
+// Declarations the functions below use (from _at_01130000.cpp).
+// unnamed retail callees and globals (address in the comment)
+static const float g_one = 1.0f;
+
+namespace rw {
+namespace audio {
+namespace core {
+class PlugIn_s0112_ce20 { public:
+    PlugIn_s0112_ce20* Initialize_SndPlayer1();   // 0x0112dbb0
+};
+}}}
+
+extern float g_015bc9e4;
+
+extern float g_negmask;
+
+extern float g_015bc9e8;
+
+extern float g_015bc9ec;
+
+extern float g_015bcd9c;
+
+extern float g_015bcda0;
+
+extern uint8_t g_vtbl_014b7ee0[];
+
+void     FUN_0113ae50(uint8_t* p);
+
+void FUN_0113ae50(uint8_t* p);
+
+// The audio system as this plug-in sees it: its timer manager is the sub-object at +0x60.
+struct SndPlayerSystem_0113aeb0 {
+    uint8_t pad0[0x60];
+    Ctx     mTimerManager;                          // +0x60
+};
+
+// @ 0x0113aeb0
+bool FUN_0113aeb0(uint8_t* p)
+{
+    if (p != 0) {
+        P(p, 0) = g_vtbl_014b7ee0;
+        ((rw::audio::core::PlugIn_s0112_ce20*)(p + 0x34))->Initialize_SndPlayer1();
+    }
+    F(p, 0x28) = 0.0f;
+    W(p, 0xc) = (uint32_t)(p + 0x28);
+    F(p, 0x30) = 1.0f;
+    B(p, 0x57) = 2;
+    B(p, 0x58) = 0;
+    B(p, 0x59) = 0;
+    W(p, 0x4c) = 0;
+    W(p, 0x50) = 0;
+    SndPlayerSystem_0113aeb0* sys = (SndPlayerSystem_0113aeb0*)P(p, 4);
+    bool r = sys->mTimerManager.AddTimer((char*)p + 0x34, (void*)&FUN_0113ae50, p, "SndPlayer", 1, 1);
+    if (r)
+        return false;
+    B(p, 0x59) = 1;
+    return true;
+}
+
+// @ 0x0113afc0
+uint32_t FUN_0113afc0(uint32_t* p)
+{
+    uint32_t v = 0;
+    if (*p != 0)
+        v = (uint32_t)F((uint8_t*)*p, 4);
+    return v * 0x50 + 0x138;
 }
 
 // @ 0x0113b060
@@ -251,6 +323,73 @@ void PeakingIir2::CalculateFilterCoefficients(f32 omega, f32 gain, f32 q)
     mfB0 = (1.0f + (A * sOver2Q)) * k;
     mfB1 = k * (c * -2.0f);
     mfB2 = (1.0f - (A * sOver2Q)) * k;
+}
+
+__declspec(noinline) void __fastcall ClearIirState(f32* state, int /*edx*/);
+void __fastcall Iir2Filter(f32* state, int /*edx*/, f32* dst, f32* src, const f32* coef);
+
+// @ 0x0114ef10
+int __cdecl PeakingIir2Process(PeakingIir2* self, AudioProcessContext* ctx)
+{
+    const f32 KF_TWO_PI = 6.2831855f;
+    const f32 KF_OMEGA_HI = 3.1384511f;
+    const f32 KF_OMEGA_LO = 0.003141593f;
+    const f32 KF_Q_MIN = 0.2f;
+    const f32 KF_Q_MAX = 20.0f;
+
+    // The coefficient builder (0x114ee60) uses xmm6/xmm5 as scratch, so omega has to live in
+    // memory across that call (the original spills it to a frame slot and keeps it in xmm7).
+    volatile f32 omega = (self->mfCutoffFreq / ((AudioFormat*)ctx->mpFormat)->mfSampleRate) * KF_TWO_PI;
+    if (omega < KF_OMEGA_LO)
+        omega = KF_OMEGA_LO;
+    if (omega > KF_OMEGA_HI)
+        omega = KF_OMEGA_HI;
+
+    const f32 gain = self->mfGain;
+
+    if (gain == 1.0f)
+    {
+        if (self->mbActive == 1)
+        {
+            for (u32 ch = 0; ch < self->mbChannelCount; ++ch)
+                ClearIirState(self->mState[ch], 0);
+            self->mbActive = 0;
+        }
+        self->mfLastGain = self->mfGain;
+        self->mfLastOmega = omega;
+        self->mfLastQ = self->mfQ;
+        return 1;
+    }
+
+    if (!self->mbActive)
+        self->mbActive = 1;
+
+    if (self->mfQ < KF_Q_MIN)
+        self->mfQ = KF_Q_MIN;
+    else if (self->mfQ > KF_Q_MAX)
+        self->mfQ = KF_Q_MAX;
+
+    if (omega != self->mfLastOmega || gain != self->mfLastGain || self->mfQ != self->mfLastQ)
+    {
+        self->CalculateFilterCoefficients(omega, gain, self->mfQ);
+        self->mfLastOmega = omega;
+        self->mfLastGain = self->mfGain;
+        self->mfLastQ = self->mfQ;
+    }
+
+    AudioChannelBuffer* src = ctx->mpSrcBuffer;
+    AudioChannelBuffer* dst = ctx->mpDstBuffer;
+    for (u32 ch = 0; ch < self->mbChannelCount; ++ch)
+        Iir2Filter(self->mState[ch], 0,
+                   dst->mpSamples + dst->muStride * ch,
+                   src->mpSamples + src->muStride * ch,
+                   &self->mfA1);
+
+    AudioChannelBuffer* dst2 = ctx->mpDstBuffer;
+    AudioChannelBuffer* src2 = ctx->mpSrcBuffer;
+    ctx->mpSrcBuffer = dst2;
+    ctx->mpDstBuffer = src2;
+    return 1;
 }
 
 // @ 0x0114f100

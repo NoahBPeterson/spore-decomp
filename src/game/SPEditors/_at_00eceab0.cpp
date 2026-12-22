@@ -31,8 +31,8 @@ struct SwatchRecvUI {
     void M_00ecefc0(int, int);
     void M_00ecf910(int, int);
     void FUN_00ecf000_fn();
-    void Notify(int);        // @ 0x00ece140  (thiscall, ret 4)
-    void Refresh();          // @ 0x00ecf000  (thiscall, no args)
+    void Notify(int);        // 0x00ece140  (thiscall, ret 4)
+    void Refresh();          // 0x00ecf000  (thiscall, no args)
 };
 
 inline void* operator new(unsigned, void* p) { return p; }
@@ -46,17 +46,6 @@ static inline void SetWinFlag_00ecf6d0(char* base, unsigned id, bool flag)
     if (*(char*)(base + 0x79) == 0) {
         int* w = (int*)((LayoutQuery*)*(void**)(base + 0x50))->FindWindowByID(id, true);
         if (w) C2B(w, 0x7c, 1, flag);
-    }
-}
-
-// @ 0x00ecf910
-void SwatchRecvUI::M_00ecf910(int param_2, int param_3)
-{
-    if (mbHidden == 0) {
-        cSPUILayout* layout = mpLayout;
-        int* w = (int*)layout->FindWindowByID((unsigned)param_2, true);
-        if (w)
-            C2(w, 0x7c, 1, param_3);
     }
 }
 

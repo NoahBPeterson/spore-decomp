@@ -207,9 +207,12 @@ struct uninitialized_move_impl {
 };
 }
 namespace eastl {
+// @ 0x004d10b0
+// @ 0x004d1130
 template struct uninitialized_move_impl<false, FixedVecEntry*, FixedVecEntry*>;
 }
 namespace eastl {
+// @ 0x004d11a0
 template KeyVec4Entry* uninitialized_move_impl<false, KeyVec4Entry*, KeyVec4Entry*>::do_move_start(KeyVec4Entry*, KeyVec4Entry*, KeyVec4Entry*);
 }
 namespace eastl {
@@ -1645,6 +1648,8 @@ namespace eastl {
 template class hashtable_s004e_01d0<uint32_t, PartLayout, hash_s004e_01d0<uint32_t>, fixed_hashtable_allocator>;
 }
 namespace eastl {
+// @ 0x004e0400
+// @ 0x004e0700
 template class hash_map_s004e_01d0<uint32_t, PartLayout, hash_s004e_01d0<uint32_t>, fixed_hashtable_allocator>;
 }
 namespace eastl {
@@ -5572,6 +5577,48 @@ void* SpeciesProfile::GetVariantC(void* p)
     Update(p, b);
     result = b ? (char*)this + 0x9b0 : (char*)this + 0x8e0;
     return result;
+}
+
+// Declarations the functions below use (from _at_004d9030.cpp).
+struct Ctx_004d9030;
+
+struct Tracker_004d9030 {
+    bool HasRelevantPoints(Ctx_004d9030* ctx);       // 0x004d8f10
+    bool HasRelevantPoints2(Ctx_004d9030* ctx);
+};
+
+// Declarations the functions below use (from _at_004d9010.cpp).
+struct Ctx_004d9010;
+
+struct Tracker_004d9010 {
+    bool HasRelevantPoints(Ctx_004d9010* ctx);       // 0x004d8ee0
+    bool HasRelevantPoints2(Ctx_004d9010* ctx);
+};
+
+// @ 0x004d9010
+bool Tracker_004d9010::HasRelevantPoints2(Ctx_004d9010* ctx)
+{
+    return HasRelevantPoints(ctx);
+}
+
+// @ 0x004d9030
+bool Tracker_004d9030::HasRelevantPoints2(Ctx_004d9030* ctx)
+{
+    return HasRelevantPoints(ctx);
+}
+
+// Declarations the functions below use (from _at_004d9050.cpp).
+struct Ctx_004d9050;
+
+struct Tracker_004d9050 {
+    bool HasRelevantPoints(Ctx_004d9050* ctx);       // 0x004d8f90
+    bool HasRelevantPoints2(Ctx_004d9050* ctx);
+};
+
+// @ 0x004d9050
+bool Tracker_004d9050::HasRelevantPoints2(Ctx_004d9050* ctx)
+{
+    return HasRelevantPoints(ctx);
 }
 
 // @ 0x004d90a0

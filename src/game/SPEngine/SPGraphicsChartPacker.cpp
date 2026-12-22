@@ -14,7 +14,7 @@ struct VectorPtr {  // defined in SPBake/SPEditorSpeciesManager.cpp
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
-void operator delete[](void*);  // 0x00f47380
+void operator delete[](void*) throw();  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void FUN_006de530(int, int, int, int);  // 0x006de530
 void FUN_006de4e0(int, int, int, int);  // 0x006de4e0
@@ -129,7 +129,8 @@ struct RefCountObj {
 
 struct RefPtr {
     RefCountObj* mpObject;              // +0x0
-    RefPtr& operator=(const RefPtr& x) {
+    RefPtr& AssignRefPtr(const RefPtr* x);
+    __forceinline RefPtr& operator=(const RefPtr& x) {
         RefCountObj* src = x.mpObject;
         RefCountObj* old = mpObject;
         if (src != old) {
@@ -139,10 +140,10 @@ struct RefPtr {
             if (old) {
                 volatile long* p = (volatile long*)&old->mnRefCount;
                 long n = _InterlockedDecrement(p);
-                if (n == 0) {
-                    _InterlockedExchange(p, 1);
-                    old->Delete(1);
-                }
+                if (n != 0)
+                    return *this;
+                _InterlockedExchange(p, 1);
+                old->Delete(1);
             }
         }
         return *this;
@@ -357,6 +358,52 @@ void InsertionSortSimpleKeyLT(int* first, int* last)
     }
 }
 
+// @ 0x006de4e0
+void FUN_006de4e0(int param_1, int param_2, int param_3, int param_4)
+{    for (int iVar2 = (param_3 - 1) >> 1; param_3 > param_2; iVar2 = (param_3 - 1) >> 1)
+    {
+        int iVar1 = *(int*)(param_1 + iVar2 * 4);
+        if (*(uint32_t*)(iVar1 + 4) <= *(uint32_t*)(param_4 + 4))
+            break;
+        *(int*)(param_1 + param_3 * 4) = iVar1;
+        param_3 = iVar2;
+    }
+    *(int*)(param_1 + param_3 * 4) = param_4;}
+
+// @ 0x006de530
+void FUN_006de530(int param_1, int param_2, int param_3, int param_4)
+{    for (int iVar2 = (param_3 - 1) >> 1; param_3 > param_2; iVar2 = (param_3 - 1) >> 1)
+    {
+        int iVar1 = *(int*)(param_1 + iVar2 * 4);
+        if (*(uint32_t*)(iVar1 + 4) >= *(uint32_t*)(param_4 + 4))
+            break;
+        *(int*)(param_1 + param_3 * 4) = iVar1;
+        param_3 = iVar2;
+    }
+    *(int*)(param_1 + param_3 * 4) = param_4;}
+
+// @ 0x006de580
+// The heap hole-fill for 0x34-byte records; the caller's typed arguments are the base, top, hole, value and comparator.
+extern "C" void FUN_006de580(SP::cClusterRect_s006d_eee0* first, int top, int pos, SP::cClusterRect_s006d_eee0 value, ClusterAreaLess compare) throw(...)
+{
+    uint32_t* args = (uint32_t*)&value;
+    while (top < pos)
+    {
+        int iVar1 = (pos + -1) >> 1;
+        int iVar2 = iVar1 * 0x34;
+        if (*(uint32_t*)(iVar2 + 8 + (char*)first) <= args[2])
+            break;
+        uint32_t* pu4 = (uint32_t*)(iVar2 + (char*)first);
+        uint32_t* pu5 = (uint32_t*)(pos * 0x34 + (char*)first);
+        for (int i = 0xd; pos = iVar1, i != 0; --i)
+            *pu5++ = *pu4++;
+    }
+    uint32_t* pu4 = args;
+    uint32_t* pu5 = (uint32_t*)(pos * 0x34 + (char*)first);
+    for (int i = 0xd; i != 0; --i)
+        *pu5++ = *pu4++;
+}
+
 // @ 0x006de5e0
 bool ImagePacker::BestFit(Cluster* cluster)
 {
@@ -441,8 +488,34 @@ bool ImagePacker::BestFit2(Cluster* cluster)
     return allFit;
 }
 
+struct Rec13
+{
+    int a, b;               // +0, +4
+    float c;                // +8
+    int d;                  // +c
+    float e, f, g, h, i, j, k;   // +10..+28
+    int l;                  // +2c
+    float m;                // +30
+    Rec13& operator=(const Rec13& src);   // 0x006de7f0
+};
 // @ 0x006de7f0
-// Note: SP::cClusterRect_s006d_eee0::operator= is compiler-generated trivially, matching 0x006de7f0.
+Rec13& Rec13::operator=(const Rec13& src)   // @ 0x006de7f0
+{
+    a = src.a;
+    b = src.b;
+    c = src.c;
+    d = src.d;
+    e = src.e;
+    f = src.f;
+    g = src.g;
+    h = src.h;
+    i = src.i;
+    j = src.j;
+    k = src.k;
+    l = src.l;
+    m = src.m;
+    return *this;
+}
 
 // Uninitialized copy of 16-byte chart elements (0x006de850), EASTL style
 struct ChartRef {
@@ -548,6 +621,26 @@ extern "C" void AdjustHeapCR_Body(SP::cClusterRect_s006d_eee0* first, int top, i
     FUN_006de580(first, top, hole, value, compare);
 }
 
+// The make-heap push of a 0x34-byte record calls the heap adjuster at 0x006dea60 with its raw five-argument shape.
+extern "C" void FUN_006dea60(int param_1, int param_2, int param_3, int param_4, Rec13 record) throw(...);  // 0x006dea60
+
+// @ 0x006deb70
+void FUN_006deb70(uint32_t* param_1, int param_2, uint32_t param_3) // @ 0x006deb70
+{
+    uint32_t* old = (uint32_t*)(param_2 - 0x34);
+    Rec13 record;
+    uint32_t* rd = (uint32_t*)&record;
+    for (int i = 0xd; i != 0; --i)
+        *rd++ = *old++;
+    old = (uint32_t*)(param_2 - 0x34);
+    uint32_t* pu15 = param_1;
+    uint32_t* pu16 = old;
+    for (int i = 0xd; i != 0; --i)
+        *pu16++ = *pu15++;
+    FUN_006dea60((int)param_1, 0, ((param_2 - (int)param_1) / 0x34) - 1, 0, record);
+    (void)param_3;
+}
+
 // @ 0x006dec60
 void ChartSet::ScaleCluster(Cluster* cluster, float factor)
 {
@@ -629,6 +722,12 @@ void MakeHeapCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0*
     }
 }
 
+// @ 0x006df280
+RefPtr& RefPtr::AssignRefPtr(const RefPtr* x)
+{
+    return (*this = *x), *this;
+}
+
 // @ 0x006df2d0
 Elem16* CopyElem16(Elem16* first, Elem16* last, Elem16* dest)
 {
@@ -640,6 +739,32 @@ Elem16* CopyElem16(Elem16* first, Elem16* last, Elem16* dest)
         } while (first != last);
     }
     return dest;
+}
+
+// Destruction view of Elem16Vector (0x006df3b0, Elem16Vector::Destroy): the storage base frees the block unless it
+// is the inline buffer; the derived destructor releases each element's ref.
+struct Elem16VecStorage_6df3b0 {
+    Elem16* mpBegin;    // +0x00
+    Elem16* mpEnd;      // +0x04
+    Elem16* mpCapacity; // +0x08
+    void*   mpPad;      // +0x0c
+    void*   mpInline;   // +0x10
+    ~Elem16VecStorage_6df3b0() { if (mpBegin && mpBegin != (Elem16*)mpInline) operator delete[](mpBegin); }
+};
+struct RefCountObjRelease_6df3b0 { virtual void v0(); virtual void Release(); };
+struct Elem16VecView_6df3b0 : Elem16VecStorage_6df3b0 {
+    ~Elem16VecView_6df3b0();
+};
+
+// @ 0x006df3b0
+Elem16VecView_6df3b0::~Elem16VecView_6df3b0()
+{
+    Elem16* end = mpEnd;
+    for (Elem16* p = mpBegin; p < end; ++p) {
+        RefCountObjRelease_6df3b0* o = (RefCountObjRelease_6df3b0*)p->ref.mpObject;
+        if (o)
+            o->Release();
+    }
 }
 
 // @ 0x006df340
@@ -948,58 +1073,167 @@ void QuickSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0
     }
 }
 
-// @ 0x006dfd90
-void Elem16Vector::Elem16VecInsert(int position, uint n, Elem16* value)
+// Declarations the functions below use (from s006deee0.cpp).
+namespace port_006dfd90 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+}
+
+namespace port_006dfd90 {
+void __cdecl Deallocate(void* p);
+}
+
+namespace port_006dfd90 {
+extern const char kAllocatorName[];
+}
+
+namespace port_006dfd90 {
+extern const char kAllocatorFile[];
+}
+
+namespace port_006dfd90 {
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+}
+
+namespace port_006dfd90 {
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x);
+};
+}
+
+namespace port_006dfd90 {
+struct Element {
+    int       m00;
+    int       m04;
+    short     m08;
+    short     m0a;
+    ObjectPtr mObject;
+};
+}
+
+namespace port_006dfd90 {
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+}
+
+namespace port_006dfd90 {
+struct NotTrivial {};
+}
+
+namespace port_006dfd90 {
+__declspec(noinline) ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+}
+
+namespace port_006dfd90 {
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+}
+
+namespace port_006dfd90 {
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+}
+
+namespace port_006dfd90 {
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+}
+
+namespace port_006dfd90 {
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+}
+
+namespace port_006dfd90 {
+void Fill(Element* first, Element* last, const Element* value);
+}
+
+namespace port_006dfd90 {
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
 {
-    int* self = (int*)this;
-    uint space = (uint)((*(Elem16**)(self + 2) - *(Elem16**)(self + 1)) >> 4);
-    if (space < n) {
-        int size = (*(int*)(self + 1) - *self) >> 4;
-        uint newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        uint want = size + n;
-        if (want < newCap)
-            want = newCap;
-        Elem16* pNew = 0;
-        if (want != 0)
-            pNew = (Elem16*)operator new[](want << 4, "Graphics", 0, 0,
-                                     "eastl/allocator.h", 0xd1);
-        Elem16* newEnd = CopyElem16((Elem16*)*self, (Elem16*)position, pNew);
-        Elem16Fill(newEnd, newEnd + n, value);
-        newEnd += n;
-        CopyElem16((Elem16*)position, *(Elem16**)(self + 1), newEnd);
-        if (*self && *self != *(int*)(self + 4))
-            operator delete[]((void*)*self);
-        *(int*)(self + 1) = (int)(pNew + size + n);
-        *self = (int)pNew;
-        *(int*)(self + 2) = (int)(pNew + want);
-    } else if (n != 0) {
-        Elem16 local = *value;
-        if (local.ref.mpObject)
-            local.ref.mpObject->AddRef();
-        int end = *(int*)(self + 1);
-        uint tail = (uint)((end - position) >> 4);
-        if (n < tail) {
-            Elem16* src = (Elem16*)(end - (n << 4));
-            Elem16MoveBack((Elem16*)src, (Elem16*)end, (void*)end, (void*)end, (Elem16*)0);
-            CopyBackwardElem16((Elem16*)position, src, (Elem16*)end);
-            *(int*)(self + 1) += n << 4;
-            for (uint i = 0; i < n; ++i)
-                *((Elem16*)position + i) = *value;
-        } else {
-            Elem16* pEnd = (Elem16*)end;
-            Elem16Fill(pEnd, pEnd + (n - tail), value);
-            *(int*)(self + 1) += (n - tail) << 4;
-            Elem16* src = (Elem16*)(*(int*)(self + 1) - (n << 4));
-            CopyElem16((Elem16*)position, src, (Elem16*)end);
-            *(int*)(self + 1) += tail << 4;
-            for (uint i = 0; i < tail; ++i)
-                *((Elem16*)position + i) = *value;
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+}
+
+namespace port_006dfd90 {
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+}
+
+namespace port_006dfd90 {
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+}
+
+namespace port_006dfd90 {
+// eastl::fixed_vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    Element* mpPoolBegin;   // +0x10
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+}
+
+namespace port_006dfd90 {
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
         }
-        if (local.ref.mpObject)
-            local.ref.mpObject->Release();
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPoolBegin)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
+}
+}
+
+namespace port_006dfd90 {
+// @ 0x006dfd90
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
 }
 
 // @ 0x006dffc0

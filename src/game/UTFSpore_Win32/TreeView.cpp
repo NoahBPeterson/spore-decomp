@@ -700,6 +700,110 @@ static __forceinline void DestroyIntrusiveList(eastl::intrusive_list_node* ancho
     anchor->mpPrev = anchor;
 }
 
+struct Obj {
+    int   M53C0(void* p);
+    bool  M53D0();
+    bool  M5460(int v);
+    int   M5490();
+    void  M54B0(int v);
+    bool  M54E0();
+    void  M55B0();
+    bool  M55F0(void* ev);
+    bool  M5660(void* p);
+    void  M5690();
+    void  M56C0();
+    float M56E0();
+    bool  M5710(float v);
+    void  M58E0();
+    bool  M5990();
+    bool  M59E0(void* obj, int a2, int a3, int a4);
+    bool  M5A60(void* ctx);
+    bool  M5BD0(void* out, int, int);
+};
+
+// @ 0x007f5bd0
+bool Obj::M5BD0(void* out, int, int)
+{
+    *(float*)out = *(float*)((char*)this + 0xc);
+    *(float*)((char*)out + 4) = *(float*)((char*)this + 0x10);
+    return true;
+}
+
+struct AnimatedIconWinBase0 { virtual void v0(); };
+struct AnimatedIconWinBase4 { virtual void v4(); };
+struct AnimatedIconWindowBase : AnimatedIconWinBase0, AnimatedIconWinBase4 {
+    char pad[0x204];
+    AnimatedIconWindowBase();          // 0x00962a10
+};
+struct AnimatedIconSeqBase {
+    virtual void vseq();
+    AnimatedIconSeqBase() {}
+};
+struct AnimatedIconTimeBase {
+    virtual void vtime();
+    AnimatedIconTimeBase() {}
+};
+struct AnimatedIconPtr {
+    void* mpObject;
+    AnimatedIconPtr() : mpObject(0) {}
+};
+struct AnimatedIconStopwatch {
+    char pad[0x18];
+    AnimatedIconStopwatch(int units, bool start);   // 0x0093a560
+};
+struct AnimatedIconSequencer {
+    char pad[0x60];
+    AnimatedIconSequencer();                        // 0x00804e20
+};
+
+class cSPUIAnimatedIconWin : public AnimatedIconWindowBase,
+                             public AnimatedIconSeqBase,
+                             public AnimatedIconTimeBase {
+public:
+    float                 mfScale;          // +0x214
+    int                   m218;             // +0x218
+    int                   m21c;             // +0x21c
+    int                   m220;             // +0x220
+    int                   m224;             // +0x224
+    int                   mnCurrentFrame;   // +0x228
+    bool                  mbSequenceActive; // +0x22c
+    int                   mnFrameCount;     // +0x230
+    int                   mnFrameWidth;     // +0x234
+    int                   mnFrameHeight;    // +0x238
+    int                   mnColumns;        // +0x23c
+    int                   mnRows;           // +0x240
+    int                   m244;             // +0x244
+    AnimatedIconPtr       mpIcon;           // +0x248
+    int                   m24c;             // +0x24c
+    AnimatedIconStopwatch mStopwatch;       // +0x250
+    AnimatedIconSequencer mSequencer;       // +0x268
+
+    virtual void v0();
+    virtual void v4();
+    virtual void vseq();
+    virtual void vtime();
+
+    cSPUIAnimatedIconWin();
+};
+
+// @ 0x007f5c20
+cSPUIAnimatedIconWin::cSPUIAnimatedIconWin()
+    : mfScale(1.0f)
+    , m218(0)
+    , m21c(0)
+    , m220(1)
+    , mnCurrentFrame(1)
+    , mbSequenceActive(false)
+    , mnFrameCount(0)
+    , mnFrameWidth(0)
+    , mnFrameHeight(0)
+    , mnColumns(1)
+    , mnRows(0)
+    , mpIcon()
+    , mStopwatch(4, false)
+    , mSequencer()
+{}
+
 // @ 0x007f5d00
 void AnimatedIconWin::UpdateSpriteLayout()
 {
@@ -1765,6 +1869,31 @@ void EA::UTFWinControls::TreeNode::Attach(WinTreeView* tree)
     while (it != end) {
         it->Attach(pTreeView);
         ++it;
+    }
+}
+
+// Local stand-in used only by TreeNode::Reset (0x00991230); kept from _at_00991230.cpp.
+struct Link {
+    Link* mpNext;
+    Link* mpPrev;
+};
+struct TreeNode {
+    char pad[0xc];
+    Link mLink;         // +0x0c
+    int m14;            // +0x14
+    int m18;
+    Link mChildren;     // +0x1c
+    void Reset();
+    static TreeNode* FromLink(Link* l) { return l ? (TreeNode*)((char*)l - 0xc) : 0; }
+};
+
+// @ 0x00991230
+void TreeNode::Reset()
+{
+    m14 = 0;
+    TreeNode* end = FromLink(&mChildren);
+    for (TreeNode* n = FromLink(mChildren.mpNext); n != end; n = FromLink(n->mLink.mpNext)) {
+        n->Reset();
     }
 }
 

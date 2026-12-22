@@ -1,0 +1,1 @@
+01133c90  403  regalloc: complete; 16 bytes left: retail tests the first block pointer in ecx and only then moves it to edi (pushing edi after the early exit), ours loads it straight into edi and pushes edi in the prologue.

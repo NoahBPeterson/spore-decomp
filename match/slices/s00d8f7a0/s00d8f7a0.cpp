@@ -578,3 +578,149 @@ i32 Creature_GrowlTargetInRange(cSPCreatureBase* pSelf, float range)
 }
 
 }  // namespace SP
+
+// ---------------------------------------------------------------------------
+// 0x00d8f930: the same code as 0x00d8f930, for the type used here.
+// ---------------------------------------------------------------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00d8f930 {
+struct Vector3 {
+    float x, y, z;
+};
+extern Vector3 gvNone;                                              // 0x0169f03c
+struct Target {
+    int mnData[5];
+};
+struct TargetVector {
+    Target*     mpBegin;
+    Target*     mpEnd;
+    Target*     mpCapacity;
+    const char* mpName;
+    int         mnFlags;
+    TargetVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    Target* erase(Target* first, Target* last);                     // 0x00e25bd0
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct AttackState {
+    int          mnPhase;
+    int          mnAnim;                // +0x04
+    float        mfStart;               // +0x08
+    float        mfSpeed;
+    float        mfData10;
+    int          mnData14;
+    int          mnEffect;              // +0x18
+    bool         mbPlayer;              // +0x1c
+    int          mnDamage;              // +0x20
+    TargetVector mTargets;              // +0x24
+    double       mfTotal;               // +0x38
+    int          mnData40;
+    TargetVector mHit;                  // +0x44
+    int          mnData58;
+    TargetVector mMissed;               // +0x5c
+    Vector3      mvPoint;               // +0x70
+};
+inline void* operator new(unsigned, void* p) { return p; }
+struct PropertyList {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+struct ListPtr {
+    PropertyList* mpObject;
+    ListPtr() : mpObject(0) {}
+    ListPtr(const ListPtr& x) : mpObject(x.mpObject)
+    {
+        if (mpObject)
+            mpObject->AddRef();
+    }
+    ~ListPtr()
+    {
+        if (mpObject)
+            mpObject->Release();
+    }
+    operator PropertyList*() const { return mpObject; }
+};
+struct GameMode {
+    char    mPad00[0xb4];
+    ListPtr mpProperties;               // +0xb4
+};
+extern GameMode* gpMode;                                            // 0x0169e294
+int __cdecl GetInt(PropertyList* pList, unsigned nId, int nDefault);        // 0x004e1c30
+float __cdecl GetFloat(PropertyList* pList, unsigned nId, float fDefault);  // 0x004e1c70
+struct Skeleton;
+struct IdVector {
+    int* mpBegin;
+    int* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    int& operator[](int n) { return mpBegin[n]; }
+    int& at(int n) { return mpBegin[n]; }
+    int& front() { return *mpBegin; }
+    int* begin() { return mpBegin; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+struct AnimationSet {
+    IdVector* Find(Skeleton* pSkeleton);                            // 0x004d9030
+};
+struct Creature;
+struct EffectList {
+    int Start(int nKind, int nMode, Creature* pCreature, float fTime, void* pTarget, int n);  // 0x00bca810
+};
+struct Tribe;
+struct Creature {
+    char          mPad00[0xb20];
+    AnimationSet* mpAnimations;         // +0xb20
+    char          mPadb24[0x24];
+    EffectList*   mpEffects;            // +0xb48
+    int           mnDatab4c[2];
+    Skeleton*     mpSkeleton;           // +0xb54
+    unsigned      mnFlags;              // +0xb58
+    bool IsPlayer() const { return (mnFlags >> 9) & 1; }
+    bool HasAnimation() const { return !mpAnimations->Find(mpSkeleton)->empty(); }
+    int GetAnimation() const { return *mpAnimations->Find(mpSkeleton)->begin(); }
+    bool HasAnimations() const { return mpSkeleton && mpAnimations; }
+    IdVector& GetIds() const { return *mpAnimations->Find(mpSkeleton); }
+    Tribe* GetTribe();                                              // 0x00c0bbd0
+};
+struct Game {
+    Creature* GetPlayer();                                          // 0x00b1fdb0
+};
+Game* GetGame();                                                    // 0x00b3d300
+float GetTime();                                                    // 0x00c0e480
+struct Advisor {
+    void Show(unsigned nId, int n);                                 // 0x00d39670
+};
+Advisor* GetAdvisor();                                              // 0x00d38840
+
+// @ 0x00d8f930
+bool __cdecl StartAttack(Creature& creature, int, int, int nFlags, int nMode, AttackState* pState)
+{
+    new (pState) AttackState;
+    pState->mnAnim = -1;
+    if (creature.mpSkeleton && creature.mpAnimations && !creature.GetIds().empty()) {
+        Skeleton* const pSkeleton = creature.mpSkeleton;
+        pState->mnAnim = *creature.mpAnimations->Find(pSkeleton)->begin();
+    }
+    if (pState->mnAnim == -1)
+        return false;
+    PropertyList* const pList = (gpMode ? gpMode->mpProperties : (const ListPtr&)ListPtr()).mpObject;
+    pState->mnDamage = GetInt(pList, 0x2a829109, 3);
+    pState->mnData40 = GetInt(pList, 0xd1a03cb4, 3);
+    pState->mnData58 = GetInt(pList, 0x2713641e, 3);
+    pState->mfSpeed = GetFloat(pList, 0xad752a1a, 4.0f);
+    pState->mnEffect = creature.mpEffects->Start(0, 1, &creature, 0.0f, 0, 0);
+    pState->mnData14 = 0;
+    pState->mfStart = GetTime();
+    pState->mfData10 = 0.0f;
+    pState->mnPhase = 0;
+    pState->mTargets.clear();
+    pState->mHit.clear();
+    pState->mMissed.clear();
+    pState->mfTotal = 0.0;
+    pState->mvPoint = gvNone;
+    pState->mbPlayer = false;
+    if ((GetGame()->GetPlayer() && GetGame()->GetPlayer()->GetTribe() == creature.GetTribe()) || nMode == 1)
+        pState->mbPlayer = true;
+    if ((nFlags & 8) && creature.IsPlayer())
+        GetAdvisor()->Show(0x472d925, 0);
+    return true;
+}
+}  // namespace port_00d8f930

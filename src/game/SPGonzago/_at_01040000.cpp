@@ -642,6 +642,249 @@ cSpaceTuningInit* __thiscall cSpaceTuningInit::FUN_01040730()
     return this;
 }
 
+// ---- items of slice s010414c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct VtblTable { void* mSlots[0x100]; };
+typedef void* (__thiscall *VfnP)(void*);
+typedef int   (__thiscall *VfnI)(void*);
+typedef void  (__thiscall *VfnV)(void*);
+typedef void  (__thiscall *VfnVUI)(void*, void*, uint32_t);
+typedef bool  (__thiscall *VfnBU)(void*, uint32_t);
+
+struct Vec3f { float x, y, z; };
+struct Color4f { float r, g, b, a; };
+struct Civilization;
+
+struct MinimapWin {
+    void RemoveIcon(void* icon, int a, int b);
+    void AddIcon(void* owner, void* data, int a, int b);
+};
+
+// 0x24-byte icon record handed to cSPUIMinimapWin::AddIcon
+struct MinimapIconData {
+    uint32_t mColor;      // +0x00
+    Vec3f    mPos;        // +0x04
+    uint32_t mType;       // +0x10
+    void*    mpRef;       // +0x14
+    float    mF18;        // +0x18
+    uint32_t mField1C;    // +0x1c
+    uint32_t mField20;    // +0x20
+};
+
+// minimal cSpatialObject sub-object: GetPosition is vtable slot 0x2c
+struct SpatialSub { VtblTable* mpVtbl; };
+inline const Vec3f* GetSpatialPosition(SpatialSub* s)
+{
+    return (const Vec3f*)((VfnP)s->mpVtbl->mSlots[0x2c / 4])(s);
+}
+
+// generic ref-counted object: slot 0 = AddRef, slot 1 = Release
+inline void RefAdd(void* o) { ((VfnV)(*(void***)o)[0])(o); }
+inline void RefRelease(void* o) { ((VfnV)(*(void***)o)[1])(o); }
+
+// source object shared by the minimap-icon callbacks
+struct MinimapSource {
+    uint8_t  mPad00[0x34];
+    SpatialSub mSpatial34;          // +0x034 (CreateMinimapIcon)
+    uint8_t  mPad38[0x120 - 0x38];
+    SpatialSub mSpatial120;         // +0x120 (city / planet icon)
+    uint8_t  mPad124[0x234 - 0x124];
+    void*    mpField234;            // +0x234 (colour holder)
+    uint8_t  mPad238[0x608 - 0x238];
+    uint32_t mField608;             // +0x608
+
+    Civilization* GetCivilization();   // 0x00bd9bf0 (cCity)
+};
+
+extern const float g_minusOne;      // 0x013eb1bc  -1.0f
+extern const float g_byteScale;     // 0x013f2100  255.0f
+extern const float g_one;           // 0x01485720  1.0f
+extern const float g_channelR;      // 0x01572b54
+extern const float g_channelG;      // 0x01572b58
+extern const float g_channelB;      // 0x01572b5c
+
+// ---- external game helpers -------------------------------------------------
+void  __cdecl RemoveHandler(void* h, void* self, void* cb, uint32_t msg, uint32_t ud); // 0x00571db0
+void* __cdecl FUN_00b6f0c0(void* arg);                                                 // 0x00b6f0c0
+
+struct StarMgr {
+    int FUN_00885c90();
+};
+struct CivPart {
+    uint32_t FUN_00b6f310();
+};
+struct Civilization {
+    VtblTable* mpVtbl;
+};
+inline int GetCivilizationID(Civilization* civ)
+{
+    return ((VfnI)civ->mpVtbl->mSlots[0x4c / 4])(civ);
+}
+
+extern const uint32_t g_ShaderMsgIds[]; // 0x01499ca8
+
+struct AutoHandler_s0104_1414c0 {
+    void*       mHandler;          // +0x00
+    void*       mSelf;             // +0x04
+    const void* mCallback;         // +0x08
+    uint32_t    mMsg;              // +0x0c
+    uint32_t    mUserData;         // +0x10
+
+    void Remove() {
+        if (mHandler != 0) {
+            void* handler = mHandler;
+            mHandler = 0;
+            RemoveHandler(handler, mSelf, (void*)mCallback, mMsg, mUserData);
+        }
+    }
+
+    void Set(void* server, void* self, const void* cb, uint32_t msg, uint32_t ud) {
+        mHandler = server;
+        mSelf = self;
+        mCallback = cb;
+        mMsg = msg;
+        mUserData = ud;
+        if (mHandler != 0 && mSelf != 0)
+            ((VfnVUI)(*(void***)mHandler)[0x24 / 4])(mHandler, mSelf, 0xf62def);
+    }
+};
+
+// message handler wrapper for the shader-data registration callbacks
+struct ShaderMsgHandler {
+    uint32_t mPad00;               // +0x00
+    AutoHandler_s0104_1414c0 mAuto;  // +0x04
+    uint8_t  mPad18[0x18];         // +0x18 mInfos (owned by RegisterShaderDataInfo)
+
+    bool OnMessage(int msg, void* obj);   // 0x01041b90
+};
+
+// 0x01041bc0 re-registers the handler; the original keeps the explicit non-null self test.
+void __fastcall ShaderMsgHandler_Init(ShaderMsgHandler* self);
+void __fastcall RegisterShaderDataInfo(void* mgr);   // 0x010414c0
+
+extern const float g_1499ce8;   // 0x01499ce8  1.52587890625e-05f
+
+// The retail module runs fast math (no fnstcw/fldcw guard around the divide).
+#pragma float_control(precise, off)
+
+struct SimplePropertyList {
+    bool GetDescription(uint32_t id) const;
+};
+extern SimplePropertyList* g_spAppProperties;   // 0x015fd918
+
+static void AssignIconRef(MinimapIconData& data, void* src)
+{
+    void* old = data.mpRef;
+    if (src != old) {
+        RefAdd(src);
+        data.mpRef = src;
+        if (old != 0)
+            RefRelease(old);
+    }
+}
+// ---- items of slice s010414c0 end
+
+// @ 0x01041bc0
+void __fastcall ShaderMsgHandler_Init(ShaderMsgHandler* self)
+{
+    self->mAuto.Remove();
+    self->mAuto.Set(SP::MessageServer(), self, g_ShaderMsgIds, 1, 0);
+    RegisterShaderDataInfo(self);
+}
+
+// @ 0x01041c30
+void __cdecl FUN_01041c30(void* icon, MinimapWin* win)
+{
+    if (icon != 0 && win != 0)
+        win->RemoveIcon(icon, 1, 0);
+}
+
+// @ 0x01041cd0
+float __cdecl FUN_01041cd0(float a, float b, float c)
+{
+    return (c - a) / ((b - a) + g_1499ce8);
+}
+
+#pragma float_control(precise, on)
+
+// @ 0x01041cf0
+void __cdecl FUN_01041cf0()
+{
+    g_spAppProperties->GetDescription(0x23ba1fb);
+}
+
+// @ 0x01041d10
+void __cdecl FUN_01041d10()
+{
+    g_spAppProperties->GetDescription(0x23ba1fc);
+}
+
+// @ 0x01041d50
+void __cdecl FUN_01041d50(MinimapSource* src, MinimapWin* win)
+{
+    if (src == 0 || win == 0)
+        return;
+
+    MinimapIconData data;
+    data.mColor = 0;
+    data.mPos.x = 0.0f;
+    data.mPos.y = 0.0f;
+    data.mPos.z = g_minusOne;
+    data.mpRef = 0;
+    data.mF18 = 0.0f;
+    data.mField1C = 0;
+    data.mField20 = 0;
+    data.mType = 1;
+
+    data.mPos = *GetSpatialPosition(&src->mSpatial120);
+
+    Civilization* civ = src->GetCivilization();
+    int currentID = ((StarMgr*)SP::StarManager())->FUN_00885c90();
+    if (GetCivilizationID(civ) == currentID) {
+        uint32_t r = (uint32_t)(int)(g_channelR * g_byteScale) | 0xffffff00u;
+        uint32_t g = (uint32_t)(int)(g_channelG * g_byteScale) & 0xff;
+        uint32_t b = (uint32_t)(int)(g_channelB * g_byteScale) & 0xff;
+        data.mColor = (r << 8 | g) << 8 | b;
+    } else {
+        data.mColor = ((CivPart*)((uint8_t*)src->GetCivilization() + 0x3c))->FUN_00b6f310();
+    }
+
+    AssignIconRef(data, src);
+    win->AddIcon(src, &data, 0, 0);
+    if (data.mpRef != 0)
+        RefRelease(data.mpRef);
+}
+
+// @ 0x01041f00
+void __cdecl FUN_01041f00(MinimapSource* src, MinimapWin* win)
+{
+    if (src == 0 || win == 0)
+        return;
+
+    MinimapIconData data;
+    data.mColor = 0;
+    data.mPos.x = 0.0f;
+    data.mPos.y = 0.0f;
+    data.mPos.z = g_minusOne;
+    data.mpRef = 0;
+    data.mF18 = 0.0f;
+    data.mField1C = 0;
+    data.mField20 = 0;
+    data.mType = 2;
+
+    data.mPos = *GetSpatialPosition(&src->mSpatial120);
+
+    const float* color = (const float*)FUN_00b6f0c0(src->mpField234);
+    uint32_t r = (uint32_t)(int)(color[0] * g_byteScale) | 0xffffff00u;
+    uint32_t g = (uint32_t)(int)(color[1] * g_byteScale) & 0xff;
+    uint32_t b = (uint32_t)(int)(color[2] * g_byteScale) & 0xff;
+    data.mColor = (r << 8 | g) << 8 | b;
+
+    AssignIconRef(data, src);
+    win->AddIcon(src, &data, 0, 0);
+    if (data.mpRef != 0)
+        RefRelease(data.mpRef);
+}
+
 // @ 0x01044360
 namespace SP {
 bool __cdecl FUN_01044360()
@@ -718,33 +961,6 @@ const wchar_t* cSpaceTokenTranslator::FUN_01049f50(int index)
 	if (index < mTerraformingLevelString.Size())
 		return mTerraformingLevelString.mpBegin[index].GetText();
 	return kEmptyString16;
-}
-
-// @ 0x0104a020
-cSpaceTokenTranslator::cSpaceTokenTranslator()
-: mpPlanet(0), mpStar(0), mpItem(0), mpMission(0), mpEmpire(0),
-	  mpSpeciesProfile(0), mpBuilding(0), mpVehicle(0), mpUFO(0), mpGenericName(0),
-	  mField3C(0), mField40(0.0f), mField48(0)
-{
-	((civroll::cStringVec*)&mTechLevelString)->Index(7);
-	for (int i = 0; i < 7; ++i)
-		mTechLevelString.mpBegin[i].Load(0x2db6dad3, kTechLevelStringIds[i], 0);
-
-	((civroll::cStringVec*)&mTerraformingLevelString)->Index(4);
-	for (int i = 0; i < mTerraformingLevelString.Size(); ++i)
-		mTerraformingLevelString.mpBegin[i].Load(0x2db6dad3, kTerraformingLevelStringIds[i], 0);
-
-	((civroll::cStringVec*)&mAnimalTypeString)->Index(4);
-	for (uint32_t i = 0; i < 4; ++i)
-		mAnimalTypeString.mpBegin[i].Load(0x2db6dad3, kAnimalTypeStringIds[i], 0);
-
-	((civroll::cStringVec*)&mPlantTypeString)->Index(3);
-	for (uint32_t i = 0; i < 3; ++i)
-		mPlantTypeString.mpBegin[i].Load(0x2db6dad3, kPlantTypeStringIds[i], 0);
-
-	uint32_t tableId = EA::Hash::FNV1_String8("ui_space", 0x811c9dc5u, 1);
-	mMoneyFormatString.Load(tableId, kMoneyFormatInstanceId, 0);
-	mUiSpaceName.Load(0x2db6dad3, kUiSpaceNameInstanceId, 0);
 }
 
 extern char gTerraformTuning[];

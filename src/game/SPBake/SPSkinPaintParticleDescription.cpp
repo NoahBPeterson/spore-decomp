@@ -459,6 +459,164 @@ struct C_004cd3c0 { void FUN_004cd3c0(unsigned int); };                     // 0
 struct Fr0_0053bc90 { int* v_l44; int dead0[7]; int v_l12; int v_l8; };
 #pragma pack(pop)
 
+// ---- Byte-exact lifts moved here from match/slices (s00539f90 .. s0053d230) ----
+// Machine-shaped stand-ins keep the slices' spelling so the lifted code compiles to retail's bytes.
+// g_01667bac (0x01667bac) is the same byte block the file declares above as gEmptyString.
+extern "C" unsigned char g_01667bac[];                                       // 0x01667bac
+extern "C" unsigned char g_013f25d0[];                                       // 0x013f25d0
+extern "C" unsigned char g_013f3394[];                                       // 0x013f3394
+extern "C" unsigned char g_01485378[];                                       // 0x01485378
+extern "C" unsigned char g_01485720[];                                       // 0x01485720
+extern "C" unsigned char g_013f2424[];                                       // 0x013f2424
+extern "C" unsigned char g_013f2b7c[];                                       // 0x013f2b7c
+extern "C" unsigned char g_013f2ba4[];                                       // 0x013f2ba4
+extern "C" unsigned char g_013f2bcc[];                                       // 0x013f2bcc
+extern "C" unsigned char g_013f2be4[];                                       // 0x013f2be4
+extern "C" unsigned char g_013f2bec[];                                       // 0x013f2bec
+extern "C" unsigned char g_013f2bf4[];                                       // 0x013f2bf4
+extern "C" unsigned char g_013f2bfc[];                                       // 0x013f2bfc
+extern "C" unsigned char g_013f2c04[];                                       // 0x013f2c04
+extern "C" unsigned char g_013f2c34[];                                       // 0x013f2c34
+extern "C" unsigned char g_013f2c58[];                                       // 0x013f2c58
+extern "C" unsigned char g_013f2c8c[];                                       // 0x013f2c8c
+extern "C" unsigned char g_013f2e78[];                                       // 0x013f2e78
+extern "C" unsigned char g_013f33b8[];                                       // 0x013f33b8
+extern "C" unsigned char g_013f33d0[];                                       // 0x013f33d0
+extern "C" unsigned char g_013f33e8[];                                       // 0x013f33e8
+extern "C" unsigned char g_013f340c[];                                       // 0x013f340c
+
+struct C_0083cdd0 { void FUN_0083cdd0(); };                                 // 0x0083cdd0
+struct C_0053b160 { int FUN_0053b160(unsigned int); };                       // 0x0053b160
+struct C_00a6f9c0 { void FUN_00a6f9c0(unsigned int, unsigned int, unsigned int); }; // 0x00a6f9c0
+struct C_004afc80 { void FUN_004afc80(unsigned int); };                     // 0x004afc80
+struct C_0053b520 { void FUN_0053b520(unsigned int); };                     // 0x0053b520
+struct C_0053b8a0 { void FUN_0053b8a0(unsigned int); };                     // 0x0053b8a0
+struct C_0053b1f0 { void FUN_0053b1f0(); };                                 // 0x0053b1f0
+struct C_0053cca0 { void FUN_0053cca0(); };                                 // 0x0053cca0
+
+extern "C" void __cdecl FUN_0093a6c0(...);                                   // 0x0093a6c0
+extern "C" void __cdecl FUN_0093a700(...);                                   // 0x0093a700
+extern "C" void __cdecl FUN_0093a780(...);                                   // 0x0093a780
+extern "C" int __cdecl FUN_0093a9a0(...);                                    // 0x0093a9a0
+extern "C" void __cdecl FUN_0093a9d0(...);                                   // 0x0093a9d0
+extern "C" void __cdecl FUN_0093aa70(...);                                   // 0x0093aa70
+extern "C" void __cdecl FUN_0053bd00(...);                                   // 0x0053bd00
+extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream*, int);                   // 0x0053bc90
+
+template <class T> __forceinline T il2c_k(T v) { return v; }
+
+struct D_00539f90 { int FUN_00539f90(); };                                  // 0x00539f90
+struct D_0053a1a0 { void FUN_0053a1a0(int a4); };                           // 0x0053a1a0
+struct D_0053a530 { void FUN_0053a530(); };                                 // 0x0053a530
+
+struct il2c_vc0_s53acc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(int, int); };
+struct il2c_vc1_s53acc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(int, int); };
+struct il2c_vc2_s53acc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(int, int); };
+struct il2c_vc3_s53acc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(int, int); };
+
+struct il2c_vc0_s53aea0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(int, int); };
+struct il2c_vc1_s53aea0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(int, int); };
+struct il2c_vc2_s53aea0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(int, int); };
+struct il2c_vc3_s53aea0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(int, int); };
+
+struct il2c_vc0_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc1_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc2_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc3_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc4_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc5_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc6_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
+struct il2c_vc7_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual int s6(int, int); };
+
+#pragma pack(push, 1)
+struct Fr0_00539f90 { int v_l20; int v_l16; int v_l12; int dead0[1]; };
+struct Fr0_0053a1a0 { int dead0[1]; int v_l12; int v_l8; };
+struct Fr0_0053a530 { int v_l20; int v_l16; int v_l12; int v_l8; };
+struct Fr0_0053acc0 { int dead0[3]; };
+struct Fr0_0053a930 {
+    float v_l124;
+    int v_l120;
+    int v_l116;
+    unsigned char v_l112;
+    unsigned char v_l111;
+    unsigned char v_l110;
+    unsigned char v_l109;
+    unsigned char v_l108;
+    unsigned char v_l107;
+    unsigned char v_l106;
+    unsigned char v_l105;
+    float v_l104;
+    float v_l100;
+    float v_l96;
+    float v_l92;
+    float v_l88;
+    float v_l84;
+    float v_l80;
+    float v_l76;
+    int v_l72;
+    int v_l68;
+    unsigned short v_l64;
+    unsigned short v_l62;
+    unsigned char v_l60;
+    unsigned char v_l59;
+    unsigned char v_l58;
+    unsigned char v_l57;
+    float v_l56;
+    float v_l52;
+    float v_l48;
+    float v_l44;
+    float v_l40;
+    float v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_0053a930 { float v_l128; };
+struct Fr0_0053aea0 {
+    unsigned char v_l100;
+    unsigned char v_l99;
+    unsigned char v_l98;
+    unsigned char v_l97;
+    int v_l96;
+    int v_l92;
+    float v_l88;
+    float v_l84;
+    float v_l80;
+    float v_l76;
+    float v_l72;
+    float v_l68;
+    float v_l64;
+    float v_l60;
+    float v_l56;
+    float v_l52;
+    unsigned char v_l48;
+    unsigned char v_l47;
+    unsigned char v_l46;
+    unsigned char v_l45;
+    unsigned char v_l44;
+    unsigned char v_l43;
+    unsigned char v_l42;
+    unsigned char v_l41;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int dead0[5];
+};
+struct Fr1_0053aea0 { char dead0; char dead1; unsigned char v_l102; unsigned char v_l101; };
+struct Fr0_0053b930 {
+    int v_l68; int v_l64; int v_l60; int v_l56; int v_l52; int v_l48; int v_l44; int v_l40;
+    int v_l36; int v_l32; int v_l28; int v_l24; int v_l20; int v_l16; int v_l12; int v_l8;
+};
+struct Fr1_0053b930 { int v_l72; };
+struct Fr0_0053d230 { int v_l20; int v_l16; int v_l12; int v_l8; };
+struct S5_s53d230 { int m0; int m1; int m2; int m3; int m4; };
+#pragma pack(pop)
+
 // @ 0x00538200
 Desc538_s538200* CreateDesc538_s538200(void* stream, void* name)
 {
@@ -837,6 +995,28 @@ cSPSkinPaintParticleEffectBlockCommand::cSPSkinPaintParticleEffectBlockCommand()
     mpDesc = 0;
 }
 
+// @ 0x00539f90
+int D_00539f90::FUN_00539f90()
+{
+    Fr0_00539f90 fb;
+    ((C_0083cdd0*)(int)this)->FUN_0083cdd0();
+    *(int*)(char*)(int)this = (int)g_013f25d0;
+    *(int*)(char*)(int)this = (int)g_013f25d0;
+    fb.v_l12 = (int)this + 52;
+    *(int*)(char*)fb.v_l12 = 46754855;
+    *(int*)(char*)(int)this = (int)g_013f3394;
+    fb.v_l16 = (int)this + 56;
+    *(int*)(char*)fb.v_l16 = 0;
+    *(int*)((char*)fb.v_l16 + 4) = 0;
+    *(int*)((char*)fb.v_l16 + 8) = 0;
+    *(int*)(char*)fb.v_l16 = (int)g_01667bac;
+    *(int*)((char*)fb.v_l16 + 4) = (int)(int)*(int*)(char*)fb.v_l16;
+    *(int*)((char*)fb.v_l16 + 8) = (int)(int)((int)*(int*)(char*)fb.v_l16 + 1);
+    fb.v_l20 = (int)this + 72;
+    *(int*)(char*)fb.v_l20 = 0;
+    return (int)this;
+}
+
 #pragma intrinsic(strlen)
 
 static inline void AssignString(StringStorage& dst, const char* p)
@@ -878,6 +1058,19 @@ void cSPSkinPaintParticleEffectBlockCommand::SetChild(int b)
     if (b == 0)
         mState->AddComponentDescription(0x26, mpDesc.mpObject);
     mpDesc = 0;
+}
+
+// @ 0x0053a1a0
+void D_0053a1a0::FUN_0053a1a0(int a4)
+{
+    Fr0_0053a1a0 fb;
+    if ((int)(unsigned char)a4 == 0) {
+        fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 72);
+        fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 56);
+        ((C_00a6f9c0*)(int)*(int*)((char*)(int)this + 48))->FUN_00a6f9c0((unsigned int)fb.v_l12, (unsigned int)38, (unsigned int)fb.v_l8);
+    }
+    ((C_0053b160*)((int)this + 72))->FUN_0053b160((unsigned int)0);
+    return;
 }
 
 // @ 0x0053a220
@@ -963,6 +1156,44 @@ void nSPSkinner::cPaintBrushDescription::Initialize()
     mBumpBlend = 0;
 }
 
+// @ 0x0053a530
+void D_0053a530::FUN_0053a530()
+{
+    Fr0_0053a530 fb;
+    *(int*)((char*)(int)this + 28) = 0;
+    *(int*)((char*)(int)this + 24) = -1;
+    *(int*)((char*)(int)this + 104) = 0;
+    *(unsigned char*)((char*)(int)this + 45) = (unsigned char)0;
+    fb.v_l8 = (int)this + 48;
+    *(float*)(char*)fb.v_l8 = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l8 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l8 + 8) = (float)*(float*)g_01485378;
+    *(unsigned char*)((char*)(int)this + 46) = (unsigned char)0;
+    fb.v_l12 = (int)this + 60;
+    *(float*)(char*)fb.v_l12 = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l12 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l12 + 8) = (float)*(float*)g_01485378;
+    *(unsigned char*)((char*)(int)this + 47) = (unsigned char)0;
+    fb.v_l16 = (int)this + 72;
+    *(float*)(char*)fb.v_l16 = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l16 + 4) = (float)*(float*)g_01485720;
+    *(float*)((char*)fb.v_l16 + 8) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 84) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 92) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 88) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 100) = (float)*(float*)g_01485378;
+    *(float*)((char*)(int)this + 96) = (float)*(float*)g_01485378;
+    fb.v_l20 = (int)this + 32;
+    *(float*)(char*)fb.v_l20 = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l20 + 4) = (float)*(float*)g_01485378;
+    *(float*)((char*)fb.v_l20 + 8) = (float)*(float*)g_01485720;
+    *(unsigned char*)((char*)(int)this + 44) = (unsigned char)255;
+    *(unsigned char*)((char*)(int)this + 168) = (unsigned char)0;
+    *(unsigned char*)((char*)(int)this + 169) = (unsigned char)0;
+    *(unsigned char*)((char*)(int)this + 170) = (unsigned char)0;
+    return;
+}
+
 // 0x0053a6d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053a6d0/s0053a6d0.cpp
 EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEvalList* list)
 {
@@ -996,6 +1227,54 @@ EA::IO::IStream* ReadEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEval
     for (int i = 0; i < count; ++i)
         EA::IO::ReadInt32(stream, (int*)&list->mCurveData.mpBegin[i], 1, 0);
     return stream;
+}
+
+// @ 0x0053a6d0
+extern "C" int __cdecl FUN_0053a6d0(int a4, int a8)
+{
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int dead_0[15];
+    int v_l112;
+    int dead_1[5];
+    FUN_0093a780((unsigned int)a4, (unsigned int)(int)&v_l8, (unsigned int)1, (unsigned int)0);
+    ((C_0053b520*)a8)->FUN_0053b520((unsigned int)v_l8);
+    v_l12_40 = 0;
+    for (; (unsigned int)v_l12_40 < (unsigned int)v_l8; v_l12_40 = v_l12_40 + 1) {
+        v_l16_i = (int)(int)((v_l12_40 << 4) + (int)*(int*)(char*)a8);
+        FUN_0093a780((unsigned int)a4, (unsigned int)((il2c_k(0) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
+        FUN_0093a780((unsigned int)a4, (unsigned int)((il2c_k(1) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
+        FUN_0093a780((unsigned int)a4, (unsigned int)((il2c_k(2) << 2) + v_l16_i), (unsigned int)1, (unsigned int)0);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l16_i + 12), (unsigned int)1);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l16_i + 13), (unsigned int)1);
+        FUN_0093a700((unsigned int)a4, (unsigned int)(v_l16_i + 14), (unsigned int)1, (unsigned int)0);
+    }
+    FUN_0093a780((unsigned int)a4, (unsigned int)(int)&v_l8, (unsigned int)1, (unsigned int)0);
+    ((C_0053b8a0*)(a8 + 20))->FUN_0053b8a0((unsigned int)v_l8);
+    v_l20_q = 0;
+    for (; (unsigned int)v_l20_q < (unsigned int)v_l8; v_l20_q = v_l20_q + 1) {
+        v_l24 = (int)(int)(v_l20_q * 20 + (int)*(int*)((char*)a8 + 20));
+        FUN_0093a780((unsigned int)a4, (unsigned int)v_l24, (unsigned int)1, (unsigned int)0);
+        FUN_0093a780((unsigned int)a4, (unsigned int)(v_l24 + 4), (unsigned int)1, (unsigned int)0);
+        FUN_0093a780((unsigned int)a4, (unsigned int)(v_l24 + 8), (unsigned int)1, (unsigned int)0);
+        FUN_0093a780((unsigned int)a4, (unsigned int)(v_l24 + 12), (unsigned int)1, (unsigned int)0);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 16), (unsigned int)1);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 17), (unsigned int)1);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 18), (unsigned int)1);
+        FUN_0093a6c0((unsigned int)a4, (unsigned int)(v_l24 + 19), (unsigned int)1);
+    }
+    FUN_0093a780((unsigned int)a4, (unsigned int)(int)&v_l8, (unsigned int)1, (unsigned int)0);
+    ((C_004afc80*)(a8 + 40))->FUN_004afc80((unsigned int)v_l8);
+    v_l28_g = 0;
+    for (; (unsigned int)v_l28_g < (unsigned int)v_l8; v_l28_g = v_l28_g + 1) {
+        v_l112 = (int)(int)((int)*(int*)((char*)a8 + 40) + (v_l28_g << 2));
+        FUN_0093a780((unsigned int)a4, (unsigned int)v_l112, (unsigned int)1, (unsigned int)0);
+    }
+    return a4;
 }
 
 // 0x0053a930: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053a930/s0053a930.cpp
@@ -1032,6 +1311,81 @@ EA::IO::IStream* WriteEvalList(EA::IO::IStream* stream, nSPSkinner::cPaintVarEva
     return stream;
 }
 
+// @ 0x0053a930
+extern "C" int __cdecl FUN_0053a930(int a4, int a8)
+{
+    Fr0_0053a930 fb;
+    Fr1_0053a930 fa;
+    fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)a8 + 4) - (int)*(int*)(char*)a8) >> 4);
+    fb.v_l32 = fb.v_l8;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l32, (unsigned int)1, (unsigned int)0);
+    fb.v_l12 = 0;
+    for (; (unsigned int)fb.v_l12 < (unsigned int)fb.v_l8; fb.v_l12 = fb.v_l12 + 1) {
+        fb.v_l16 = (int)(int)((fb.v_l12 << 4) + (int)*(int*)(char*)a8);
+        fb.v_l40 = *(float*)((char*)fb.v_l16 + (il2c_k(0) << 2));
+        fb.v_l36 = (float)fb.v_l40;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l36, (unsigned int)1, (unsigned int)0);
+        fb.v_l48 = *(float*)((char*)fb.v_l16 + (il2c_k(1) << 2));
+        fb.v_l44 = (float)fb.v_l48;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l44, (unsigned int)1, (unsigned int)0);
+        fb.v_l56 = *(float*)((char*)fb.v_l16 + (il2c_k(2) << 2));
+        fb.v_l52 = (float)fb.v_l56;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l52, (unsigned int)1, (unsigned int)0);
+        fb.v_l58 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l16 + 12);
+        fb.v_l57 = (unsigned char)(unsigned char)fb.v_l58;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l57, (unsigned int)1);
+        fb.v_l60 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l16 + 13);
+        fb.v_l59 = (unsigned char)(unsigned char)fb.v_l60;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l59, (unsigned int)1);
+        fb.v_l64 = (unsigned short)(unsigned short)*(unsigned short*)((char*)fb.v_l16 + 14);
+        fb.v_l62 = (unsigned short)(unsigned short)fb.v_l64;
+        FUN_0093a9d0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l62, (unsigned int)1, (unsigned int)0);
+    }
+    fb.v_l68 = a8 + 20;
+    fb.v_l8 = (int)(int)((int)(int)((int)*(int*)((char*)fb.v_l68 + 4) - (int)*(int*)(char*)fb.v_l68) / 20);
+    fb.v_l72 = fb.v_l8;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l72, (unsigned int)1, (unsigned int)0);
+    fb.v_l20 = 0;
+    for (; (unsigned int)fb.v_l20 < (unsigned int)fb.v_l8; fb.v_l20 = fb.v_l20 + 1) {
+        fb.v_l24 = (int)(int)(fb.v_l20 * 20 + (int)*(int*)((char*)a8 + 20));
+        fb.v_l80 = *(float*)(char*)fb.v_l24;
+        fb.v_l76 = (float)fb.v_l80;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l76, (unsigned int)1, (unsigned int)0);
+        fb.v_l88 = *(float*)((char*)fb.v_l24 + 4);
+        fb.v_l84 = (float)fb.v_l88;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l84, (unsigned int)1, (unsigned int)0);
+        fb.v_l96 = *(float*)((char*)fb.v_l24 + 8);
+        fb.v_l92 = (float)fb.v_l96;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l92, (unsigned int)1, (unsigned int)0);
+        fb.v_l104 = *(float*)((char*)fb.v_l24 + 12);
+        fb.v_l100 = (float)fb.v_l104;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l100, (unsigned int)1, (unsigned int)0);
+        fb.v_l106 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 16);
+        fb.v_l105 = (unsigned char)(unsigned char)fb.v_l106;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l105, (unsigned int)1);
+        fb.v_l108 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 17);
+        fb.v_l107 = (unsigned char)(unsigned char)fb.v_l108;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l107, (unsigned int)1);
+        fb.v_l110 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 18);
+        fb.v_l109 = (unsigned char)(unsigned char)fb.v_l110;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l109, (unsigned int)1);
+        fb.v_l112 = (unsigned char)(unsigned char)*(unsigned char*)((char*)fb.v_l24 + 19);
+        fb.v_l111 = (unsigned char)(unsigned char)fb.v_l112;
+        FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l111, (unsigned int)1);
+    }
+    fb.v_l116 = a8 + 40;
+    fb.v_l8 = (int)(int)((int)((int)*(int*)((char*)fb.v_l116 + 4) - (int)*(int*)(char*)fb.v_l116) >> 2);
+    fb.v_l120 = fb.v_l8;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l120, (unsigned int)1, (unsigned int)0);
+    fb.v_l28 = 0;
+    for (; (unsigned int)fb.v_l28 < (unsigned int)fb.v_l8; fb.v_l28 = fb.v_l28 + 1) {
+        fa.v_l128 = *(float*)((char*)(int)*(int*)((char*)a8 + 40) + fb.v_l28 * 4);
+        fb.v_l124 = (float)fa.v_l128;
+        FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l124, (unsigned int)1, (unsigned int)0);
+    }
+    return a4;
+}
+
 // 0x0053acc0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053acc0/s0053acc0_lifted.cpp
 void ReadParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescription* desc)
 {
@@ -1058,6 +1412,34 @@ void ReadParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescri
     EA::IO::ReadBytes(stream, &desc->mBumpBlend, 1);
 }
 
+// @ 0x0053acc0
+extern "C" void __cdecl FUN_0053acc0(int a4, int a8, int a12)
+{
+    Fr0_0053acc0 fb;
+    FUN_0053bc90((EA::IO::IStream*)a4, (int)(a12 + 12));
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 32), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 36), (unsigned int)1, (unsigned int)0);
+    ((il2c_vc0_s53acc0*)a4)->s12(a12 + 40, 12);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 52), (unsigned int)1);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 53), (unsigned int)1);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 54), (unsigned int)1);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 55), (unsigned int)1);
+    ((il2c_vc1_s53acc0*)a4)->s12(a12 + 56, 12);
+    ((il2c_vc2_s53acc0*)a4)->s12(a12 + 68, 12);
+    ((il2c_vc3_s53acc0*)a4)->s12(a12 + 80, 12);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 92), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 96), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 100), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 104), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 108), (unsigned int)1, (unsigned int)0);
+    FUN_0093a780((unsigned int)a4, (unsigned int)(a12 + 112), (unsigned int)1, (unsigned int)0);
+    FUN_0053a6d0((unsigned int)a4, (unsigned int)(a12 + 116));
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 176), (unsigned int)1);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 177), (unsigned int)1);
+    FUN_0093a6c0((unsigned int)a4, (unsigned int)(a12 + 178), (unsigned int)1);
+    return;
+}
+
 // 0x0053aea0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053aea0/s0053aea0.cpp
 void WriteParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescription* desc)
 {
@@ -1082,6 +1464,65 @@ void WriteParticleDescription(EA::IO::IStream* stream, cSPSkinPaintParticleDescr
     EA::IO::StreamWrite(stream, &desc->mDiffuseBlend, 1);
     EA::IO::StreamWrite(stream, &desc->mSpecularBlend, 1);
     EA::IO::StreamWrite(stream, &desc->mBumpBlend, 1);
+}
+
+// @ 0x0053aea0
+extern "C" void __cdecl FUN_0053aea0(int a4, int a8)
+{
+    Fr0_0053aea0 fb;
+    Fr1_0053aea0 fa;
+    FUN_0053bd00((unsigned int)a4, (unsigned int)(a8 + 12));
+    fb.v_l32 = (int)(int)*(int*)((char*)a8 + 32);
+    fb.v_l28 = fb.v_l32;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l28, (unsigned int)1, (unsigned int)0);
+    fb.v_l40 = (int)(int)*(int*)((char*)a8 + 36);
+    fb.v_l36 = fb.v_l40;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l36, (unsigned int)1, (unsigned int)0);
+    ((il2c_vc0_s53aea0*)a4)->s14(a8 + 40, 12);
+    fb.v_l42 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 52);
+    fb.v_l41 = (unsigned char)(unsigned char)fb.v_l42;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l41, (unsigned int)1);
+    fb.v_l44 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 53);
+    fb.v_l43 = (unsigned char)(unsigned char)fb.v_l44;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l43, (unsigned int)1);
+    fb.v_l46 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 54);
+    fb.v_l45 = (unsigned char)(unsigned char)fb.v_l46;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l45, (unsigned int)1);
+    fb.v_l48 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 55);
+    fb.v_l47 = (unsigned char)(unsigned char)fb.v_l48;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l47, (unsigned int)1);
+    ((il2c_vc1_s53aea0*)a4)->s14(a8 + 56, 12);
+    ((il2c_vc2_s53aea0*)a4)->s14(a8 + 68, 12);
+    ((il2c_vc3_s53aea0*)a4)->s14(a8 + 80, 12);
+    fb.v_l56 = *(float*)((char*)a8 + 92);
+    fb.v_l52 = (float)fb.v_l56;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l52, (unsigned int)1, (unsigned int)0);
+    fb.v_l64 = *(float*)((char*)a8 + 96);
+    fb.v_l60 = (float)fb.v_l64;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l60, (unsigned int)1, (unsigned int)0);
+    fb.v_l72 = *(float*)((char*)a8 + 100);
+    fb.v_l68 = (float)fb.v_l72;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l68, (unsigned int)1, (unsigned int)0);
+    fb.v_l80 = *(float*)((char*)a8 + 104);
+    fb.v_l76 = (float)fb.v_l80;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l76, (unsigned int)1, (unsigned int)0);
+    fb.v_l88 = *(float*)((char*)a8 + 108);
+    fb.v_l84 = (float)fb.v_l88;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l84, (unsigned int)1, (unsigned int)0);
+    fb.v_l96 = (int)(int)*(int*)((char*)a8 + 112);
+    fb.v_l92 = fb.v_l96;
+    FUN_0093aa70((unsigned int)a4, (unsigned int)(int)&fb.v_l92, (unsigned int)1, (unsigned int)0);
+    FUN_0053a930((unsigned int)a4, (unsigned int)(a8 + 116));
+    fb.v_l98 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 176);
+    fb.v_l97 = (unsigned char)(unsigned char)fb.v_l98;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l97, (unsigned int)1);
+    fb.v_l100 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 177);
+    fb.v_l99 = (unsigned char)(unsigned char)fb.v_l100;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fb.v_l99, (unsigned int)1);
+    fa.v_l102 = (unsigned char)(unsigned char)*(unsigned char*)((char*)a8 + 178);
+    fa.v_l101 = (unsigned char)(unsigned char)fa.v_l102;
+    FUN_0093a9a0((unsigned int)a4, (unsigned int)(int)(int)&fa.v_l101, (unsigned int)1);
+    return;
 }
 
 // @ 0x0053b160
@@ -1387,6 +1828,102 @@ void RegisterPaintEvalCommands(EA::ArgScript::cIBlockCommand* cmds)
     cmds->RegisterCommand("comparePosition", cmpPos->AsCommand());
 }
 
+// @ 0x0053b930
+extern "C" void __cdecl FUN_0053b930(int a4)
+{
+    Fr0_0053b930 fb;
+    Fr1_0053b930 fa;
+    fb.v_l8 = 0;
+    for (; fb.v_l8 < 19; fb.v_l8 = fb.v_l8 + 1) {
+        fb.v_l12 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+        if (fb.v_l12 != 0) {
+            ((C_0053b1f0*)fb.v_l12)->FUN_0053b1f0();
+            *(int*)(char*)fb.v_l12 = (int)g_013f2424;
+            *(int*)(char*)fb.v_l12 = (int)g_013f340c;
+            *(int*)((char*)fb.v_l12 + 16) = fb.v_l8;
+            fb.v_l44 = fb.v_l12;
+        } else {
+            fb.v_l44 = 0;
+        }
+        ((il2c_vc0_s53b930*)a4)->s6((int)(int)*(int*)((char*)(fb.v_l8 * 4) + (int)g_013f2e78), fb.v_l44);
+    }
+    fb.v_l16 = (int)(int)FUN_00f473a0((unsigned int)52, (unsigned int)(int)g_013f2c58, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l16 != 0) {
+        ((C_0053cca0*)fb.v_l16)->FUN_0053cca0();
+        *(int*)(char*)fb.v_l16 = (int)g_013f2c34;
+        *(int*)(char*)fb.v_l16 = (int)g_013f33e8;
+        fb.v_l48 = fb.v_l16;
+    } else {
+        fb.v_l48 = 0;
+    }
+    ((il2c_vc1_s53b930*)a4)->s6((int)g_013f2c04, fb.v_l48);
+    fb.v_l20 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l20 != 0) {
+        ((C_0053b1f0*)fb.v_l20)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l20 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l20 = (int)g_013f340c;
+        *(int*)((char*)fb.v_l20 + 16) = 2;
+        fb.v_l52 = fb.v_l20;
+    } else {
+        fb.v_l52 = 0;
+    }
+    ((il2c_vc2_s53b930*)a4)->s6((int)g_013f2bfc, fb.v_l52);
+    fb.v_l24 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l24 != 0) {
+        ((C_0053b1f0*)fb.v_l24)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l24 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l24 = (int)g_013f340c;
+        *(int*)((char*)fb.v_l24 + 16) = 7;
+        fb.v_l56 = fb.v_l24;
+    } else {
+        fb.v_l56 = 0;
+    }
+    ((il2c_vc3_s53b930*)a4)->s6((int)g_013f2bf4, fb.v_l56);
+    fb.v_l28 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l28 != 0) {
+        ((C_0053b1f0*)fb.v_l28)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l28 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l28 = (int)g_013f340c;
+        *(int*)((char*)fb.v_l28 + 16) = 8;
+        fb.v_l60 = fb.v_l28;
+    } else {
+        fb.v_l60 = 0;
+    }
+    ((il2c_vc4_s53b930*)a4)->s6((int)g_013f2bec, fb.v_l60);
+    fb.v_l32 = (int)(int)FUN_00f473a0((unsigned int)20, (unsigned int)(int)g_013f2c8c, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l32 != 0) {
+        ((C_0053b1f0*)fb.v_l32)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l32 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l32 = (int)g_013f340c;
+        *(int*)((char*)fb.v_l32 + 16) = 9;
+        fb.v_l64 = fb.v_l32;
+    } else {
+        fb.v_l64 = 0;
+    }
+    ((il2c_vc5_s53b930*)a4)->s6((int)g_013f2be4, fb.v_l64);
+    fb.v_l36 = (int)(int)FUN_00f473a0((unsigned int)16, (unsigned int)(int)g_013f2bcc, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l36 != 0) {
+        ((C_0053b1f0*)fb.v_l36)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l36 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l36 = (int)g_013f33d0;
+        fb.v_l68 = fb.v_l36;
+    } else {
+        fb.v_l68 = 0;
+    }
+    ((il2c_vc6_s53b930*)a4)->s6((int)g_013f2ba4, fb.v_l68);
+    fb.v_l40 = (int)(int)FUN_00f473a0((unsigned int)16, (unsigned int)(int)g_013f2bcc, (unsigned int)0, (unsigned int)0, (unsigned int)0, (unsigned int)0);
+    if (fb.v_l40 != 0) {
+        ((C_0053b1f0*)fb.v_l40)->FUN_0053b1f0();
+        *(int*)(char*)fb.v_l40 = (int)g_013f2424;
+        *(int*)(char*)fb.v_l40 = (int)g_013f33b8;
+        fa.v_l72 = fb.v_l40;
+    } else {
+        fa.v_l72 = 0;
+    }
+    ((il2c_vc7_s53b930*)a4)->s6((int)g_013f2b7c, fa.v_l72);
+    return;
+}
+
 // @ 0x0053bc90
 extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream* a4, int a8)
 {
@@ -1431,6 +1968,506 @@ extern "C" EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<
     }
     return stream;
 }
+
+namespace ns53b930 {
+void* operator new[](size_t, const char*, int, unsigned, const char*, int);
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, size_t);
+struct cSPVector3_s53x {
+    float x, y, z;
+    cSPVector3_s53x() {}
+    cSPVector3_s53x(float a, float b, float c) : x(a), y(b), z(c) {}
+    float& operator[](int i) { return (&x)[i]; }
+    void Assign(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
+};
+namespace EA { namespace IO { struct IStream_s53x {}; } }
+bool ReadInt32(EA::IO::IStream_s53x*, int32_t*, size_t, int);
+bool WriteUInt32(EA::IO::IStream_s53x*, const uint32_t*, size_t, int);
+namespace EA { namespace ArgScript {
+class cIParser_s53x { public:
+#define PV(n) virtual void pv##n();
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
+    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
+    PV(30) PV(31) PV(32) PV(33) PV(34)
+    virtual void PushBlock(void* cmd);
+    PV(36) PV(37)
+    virtual float GetFloat(const char*);
+    PV(39) PV(40) PV(41)
+    virtual cSPVector3_s53x* GetVector(cSPVector3_s53x* out, const char*);
+#undef PV
+};
+class cArguments_s53x { public:
+    const char** MainArguments(size_t* pCount, int min, int max);
+    const char** MainArguments(int count);
+    const char** OptionArguments(const char* name, int count);
+    bool HasFlag(const char* flag);
+    bool HasArgument(const char* name);
+    const char* operator[](int i);
+};
+class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
+class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
+} }
+namespace EA { namespace Swarm { class cPaintCompat { public: virtual void v0(); virtual void v1(); }; } }
+template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
+void RegisterPaintVar(EA::ArgScript::cCommandBase_s53x* a, const char* name, void* cmd);
+void* PaintCompatCtor(void*);
+void* PaintVarModifierCtor(void*);
+void* EASTL_allocator_allocate(size_t, const char*, int, unsigned, const char*, int);
+void VecResize(void* vec, unsigned n);
+float FUN_00532f80(float* v);
+void FUN_0041dba0(float* v, float* s);
+float FUN_0053c480(const float* a, const float* b);
+extern const char* kInheritNames[];
+extern const char* kPaintVarNames[];
+extern float kDefaultColor[3];
+extern float kAxis[3];
+struct PaintModifier {
+    cSPVector3_s53x mVec;
+    uint8_t mModType;
+    uint8_t mVarModIdx;
+    uint16_t mDataIdx;
+};
+struct PaintEntry {
+    float mRangeMin;
+    float mRangeMax;
+    float mValueMin;
+    float mValueMax;
+    uint8_t mVariable;
+    uint8_t mVarModIdx;
+    uint8_t mApplyMode;
+    uint8_t mEdgeMode;
+};
+template <typename T> struct sp_vector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+    void push_back(const T& value);
+    void resize(uint32_t n, const T& value);
+};
+struct cPaintVarEvalList_s53x {
+    sp_vector<PaintModifier> mModifiers;
+    sp_vector<PaintEntry> mEntries;
+    sp_vector<float> mCurveData;
+    void FUN_00537130(const PaintModifier& modifier);
+};
+struct cPaintParticleState {
+    uint8_t pad0[0x4c];
+    int mCurrentModifier;
+    cPaintVarEvalList_s53x* mpEvalList;
+};
+struct cCommandTBase {
+    void* mpVtbl;
+    EA::ArgScript::cIParser_s53x* mParser;
+    int mRefCount;
+    cPaintParticleState* mState;
+    int mVarNum;
+};
+struct cBlockCommandTBase {
+    void* mpVtbl;
+    EA::ArgScript::cIParser_s53x* mParser;
+    int mRefCount;
+    void* mChildState;
+    uint32_t mCommands[8];
+    cPaintParticleState* mState;
+};
+struct PaintVarCommand : cCommandTBase {
+    void Execute(EA::ArgScript::cArguments_s53x& args);
+    void ExecuteOldStyle(EA::ArgScript::cArguments_s53x* args, const char** argv, int count);
+};
+struct PaintVarModifierCommand : cBlockCommandTBase {
+    void Execute(EA::ArgScript::cArguments_s53x& args);
+};
+struct PaintAddVar2Command : cCommandTBase {
+    void Execute(EA::ArgScript::cArguments_s53x& args);
+};
+// @ 0x0053bd80
+void PaintVarCommand::Execute(EA::ArgScript::cArguments_s53x& args)
+{
+    ScratchSlots<22>();
+    int count;
+    const char** argv = args.MainArguments((size_t*)&count, 0, 100);
+    int modifier = mState->mCurrentModifier;
+    if (modifier == 0xff) {
+        if (_strnicmp(args[0], "vary", 4) == 0 || count > 1 ||
+            args.HasArgument("offset") || args.HasArgument("vary") ||
+            args.HasArgument("scaleNorm") || args.HasArgument("scalePos")) {
+            ExecuteOldStyle(&args, argv, count);
+            return;
+        }
+    }
+    cPaintVarEvalList_s53x* list = mState->mpEvalList;
+    PaintEntry entry;
+    entry.mRangeMin = 0.0f;
+    entry.mRangeMax = 1.0f;
+    entry.mValueMin = 0.0f;
+    entry.mValueMax = 1.0f;
+    entry.mVariable = (uint8_t)mVarNum;
+    entry.mVarModIdx = (uint8_t)modifier;
+    entry.mApplyMode = 0;
+    entry.mEdgeMode = 0;
+    if (args.HasArgument("add"))
+        entry.mApplyMode = 1;
+    else if (args.HasArgument("mult"))
+        entry.mApplyMode = 2;
+    else if (args.HasArgument("div"))
+        entry.mApplyMode = 3;
+    if (modifier == 0xff) {
+        if (count == 1 ||
+            (argv = args.OptionArguments("set", 1)) != 0 ||
+            (argv = args.OptionArguments("add", 1)) != 0 ||
+            (argv = args.OptionArguments("mult", 1)) != 0 ||
+            (argv = args.OptionArguments("div", 1)) != 0) {
+            entry.mValueMin = mParser->GetFloat(argv[0]);
+        } else {
+            do { } while (0);
+        }
+        args.HasFlag("set");
+        args.HasFlag("add");
+        args.HasFlag("mult");
+        args.HasFlag("div");
+    } else {
+        if ((argv = args.OptionArguments("range", 2)) != 0) {
+            entry.mRangeMin = mParser->GetFloat(argv[0]);
+            entry.mRangeMax = mParser->GetFloat(argv[1]);
+        } else {
+            do { } while (0);
+        }
+        if ((argv = args.OptionArguments("set", 2)) != 0 ||
+            (argv = args.OptionArguments("mult", 2)) != 0 ||
+            (argv = args.OptionArguments("add", 2)) != 0 ||
+            (argv = args.OptionArguments("div", 2)) != 0) {
+            entry.mValueMin = mParser->GetFloat(argv[0]);
+            entry.mValueMax = mParser->GetFloat(argv[1]);
+        } else {
+            do { } while (0);
+        }
+        if (args.HasFlag("open"))
+            entry.mEdgeMode = 1;
+        else if (args.HasFlag("clamp"))
+            entry.mEdgeMode = 2;
+        else if (args.HasFlag("wrap"))
+            entry.mEdgeMode = 3;
+        else if (args.HasFlag("mirror"))
+            entry.mEdgeMode = 4;
+        else if (args.HasFlag("clamp2"))
+            entry.mEdgeMode = 5;
+        else if (args.HasFlag("wrap2"))
+            entry.mEdgeMode = 6;
+        else if (args.HasFlag("mirror2"))
+            entry.mEdgeMode = 7;
+    }
+    list->mEntries.push_back(entry);
+}
+// @ 0x0053c190
+void PaintVarModifierCommand::Execute(EA::ArgScript::cArguments_s53x& args)
+{
+    PaintModifier modifier;
+    cPaintVarEvalList_s53x* mod = mState->mpEvalList;
+    modifier.mVec.x = kDefaultColor[0];
+    modifier.mVec.y = kDefaultColor[1];
+    modifier.mVec.z = kDefaultColor[2];
+    modifier.mModType = 0xe;
+    modifier.mVarModIdx = 0x13;
+    modifier.mDataIdx = 0;
+    int count = 0;
+    const char** argv = args.MainArguments((size_t*)&count, 1, 4);
+    if (mState->mCurrentModifier != 0xff) {
+        do { } while (0);
+    }
+    for (int i = 0; i < modifier.mModType; ++i) {
+        if (i != 0xd) {
+            if (_stricmp(argv[0], kPaintVarNames[i]) == 0) {
+                modifier.mModType = (uint8_t)i;
+            }
+        } else {
+            for (int j = 0; j < modifier.mVarModIdx; ++j) {
+                if (_stricmp(argv[0], kInheritNames[j]) == 0) {
+                    modifier.mModType = (uint8_t)i;
+                    modifier.mVarModIdx = (uint8_t)j;
+                }
+            }
+        }
+    }
+    switch (modifier.mModType) {
+    case 1: case 6: case 7: case 8: case 9: case 10: case 11: case 12: {
+        if (count > 1) {
+            do { } while (0);
+        }
+        break;
+    }
+    case 0:
+    case 0xd: {
+        if (count > 1) {
+            do { } while (0);
+        }
+        modifier.mVec[0] = 0.0f;
+        if ((argv = args.OptionArguments("scale", 1)) != 0)
+            modifier.mVec[1] = mParser->GetFloat(argv[0]);
+        else
+            modifier.mVec[1] = 1.0f;
+        break;
+    }
+    case 2:
+    case 3:
+    case 4:
+    case 5: {
+        if (count < 2) {
+            do { } while (0);
+        } else if (count > 2) {
+            do { } while (0);
+        }
+        cSPVector3_s53x vec;
+        float s;
+        float t;
+        modifier.mVec.Assign(*mParser->GetVector(&vec, argv[1]));
+        ScratchSlots<2>();
+        if (modifier.mModType != 4) {
+            s = 1.0f / (FUN_00532f80(&modifier.mVec.x) + 1.0e-8f);
+            FUN_0041dba0(&modifier.mVec.x, &s);
+        }
+        if (modifier.mModType == 3) {
+            t = 1.0f / (FUN_0053c480(&modifier.mVec.x, kAxis) + 1.0e-8f);
+            FUN_0041dba0(&modifier.mVec.x, &t);
+        }
+        break;
+    }
+    default: {
+        do { } while (0);
+        break;
+    }
+    }
+    mod->FUN_00537130(modifier);
+    mState->mCurrentModifier = (int)mod->mModifiers.size() - 1;
+    mParser->PushBlock(this);
+}
+// @ 0x0053c480
+extern "C" float __cdecl FUN_0053c480(int a4, int a8)
+{
+    return (float)((float)((float)((float)*(float*)((char*)a4 + (il2c_k(0) << 2)) * (float)*(float*)((char*)a8 + (il2c_k(0) << 2))) + (float)((float)*(float*)((char*)a4 + (il2c_k(1) << 2)) * (float)*(float*)((char*)a8 + (il2c_k(1) << 2)))) + (float)((float)*(float*)((char*)a4 + (il2c_k(2) << 2)) * (float)*(float*)((char*)a8 + (il2c_k(2) << 2))));
+}
+struct PaintResetModifierCmd : cBlockCommandTBase {
+    void PaintResetModifier(void* unused);
+};
+// @ 0x0053c4e0
+void PaintResetModifierCmd::PaintResetModifier(void*)
+{
+    mState->mCurrentModifier = 0xff;
+}
+struct V3c_53c500 {
+    float x, y, z;
+    V3c_53c500(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
+};
+// @ 0x0053c500
+void PaintAddVar2Command::Execute(EA::ArgScript::cArguments_s53x& args)
+{
+    const char** h = args.MainArguments(3);
+    V3c_53c500 p = *mParser->GetVector(&cSPVector3_s53x(), h[0]);
+    float w = mParser->GetFloat(h[1]);
+    float x = mParser->GetFloat(h[2]);
+    cPaintVarEvalList_s53x* n = mState->mpEvalList;
+    if ((n->mModifiers.size() > 0 && n->mModifiers[0].mModType < 0xfd) ||
+        (n->mModifiers.size() > 1 && n->mModifiers[1].mModType < 0xfe))
+        do { return; } while (0);
+    if (n->mModifiers.size() < 2) {
+        PaintModifier def;
+        def.mVec.x = kDefaultColor[0];
+        def.mVec.y = kDefaultColor[1];
+        def.mVec.z = kDefaultColor[2];
+        def.mModType = 0xff;
+        def.mVarModIdx = 0;
+        def.mDataIdx = 0;
+        n->mModifiers.resize(2, def);
+    }
+    PaintModifier s;
+    s.mVec.x = p.x;
+    s.mVec.y = p.y;
+    s.mVec.z = p.z;
+    s.mModType = 0xfd;
+    s.mVarModIdx = 2;
+    ScratchSlots<6>();
+    s.mDataIdx = (uint16_t)n->mCurveData.size();
+    n->mModifiers[0] = s;
+    n->mCurveData.push_back(w);
+    n->mCurveData.push_back(x);
+    ScratchSlots<4>();
+}
+} // namespace ns53b930
+
+namespace ns53c6f0 {
+extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);
+extern "C" void* __cdecl memmove(void*, const void*, size_t);
+void* operator new[](size_t); void operator delete(void*); void operator delete[](void*);
+struct cSPVector3_s53x {
+    float x, y, z;
+    cSPVector3_s53x() {}
+    cSPVector3_s53x(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
+    cSPVector3_s53x& operator=(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    float& operator[](uint32_t i) { return (&x)[i]; }
+};
+namespace EA { namespace ArgScript {
+class cIParser_s53x { public:
+#define PV(n) virtual void pv##n();
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
+    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
+    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
+    virtual float GetFloat(const char*);
+    PV(39) PV(40) PV(41)
+    virtual cSPVector3_s53x GetVector(const char*);
+#undef PV
+};
+class cArguments_s53x { public:
+    const char** MainArguments(int count);
+    const char** OptionArguments(const char* name, int count);
+    const char** OptionArguments(const char* name, int* pCount, int min, int max);
+    bool HasFlag(const char* flag);
+    const char* operator[](int i);
+};
+class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
+class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
+} }
+struct Entry16 {
+    float x, y, z;
+    uint8_t mByteC;
+    uint8_t mByteD;
+    uint16_t mWord;
+    float& operator[](int i) { return (&x)[i]; }
+};
+struct Entry20 {
+    float m[4];
+    uint8_t mA, mB, mC, mD;
+};
+struct Allocator { void* mpPool; void* mpReserved; };
+template <typename T>
+struct SimpleVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    Allocator mAllocator;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+    void resize(uint32_t n, const T& value);
+    void push_back(const T& value);
+    void insert(T* position, uint32_t n, const T& value);
+};
+struct EntryVec {
+    SimpleVector<Entry16> mEntries;
+    SimpleVector<Entry20> mMods;
+    SimpleVector<float> mFloats;
+};
+class cPaintVarCommand : public EA::ArgScript::cCommandBase_s53x {
+public:
+    void* mpState;
+    uint8_t mSlot;
+};
+class cPaintCopyVar : public cPaintVarCommand {
+public:
+    void Execute(EA::ArgScript::cArguments_s53x& args);
+};
+class cPaintAddVary : public cPaintVarCommand {
+public:
+    void Execute(EA::ArgScript::cArguments_s53x& args, const char** argv, int count);
+};
+extern float kDefaultColor[3];
+extern float _HK_REAL_ZERO;
+extern float _HK_REAL_ONE;
+inline EntryVec* PaintState(cPaintVarCommand* self)
+{
+    return *(EntryVec**)((char*)*(void**)((char*)self + 0xc) + 0x50);
+}
+static inline void PadSlots2_53c6f0() { uint32_t unused[2]; }
+static inline void PadSlots6_53c6f0() { uint32_t unused[6]; }
+// @ 0x0053c6f0
+void cPaintCopyVar::Execute(EA::ArgScript::cArguments_s53x& args)
+{
+    const char** a = args.MainArguments(2);
+    cSPVector3_s53x q;
+    cSPVector3_s53x p;
+    q = mParser->GetVector(a[0]);
+    p = mParser->GetVector(a[1]);
+    EntryVec* n = PaintState(this);
+    if ((n->mEntries.size() > 0 && n->mEntries[0].mByteC < 0xfd) ||
+        (n->mEntries.size() > 1 && n->mEntries[1].mByteC < 0xfe))
+        do { return; } while (0);
+    if (n->mEntries.size() < 2) {
+        Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
+        n->mEntries.resize(2, def);
+    }
+    Entry16 s;
+    s.x = q.x;
+    s.y = q.y;
+    s.z = q.z;
+    s.mByteC = 0xfe;
+    s.mByteD = 3;
+    PadSlots2_53c6f0();
+    s.mWord = (uint16_t)n->mFloats.size();
+    n->mEntries[1] = s;
+    n->mFloats.push_back(p[0]);
+    n->mFloats.push_back(p[1]);
+    n->mFloats.push_back(p[2]);
+    PadSlots6_53c6f0();
+}
+// @ 0x0053c930
+void cPaintAddVary::Execute(EA::ArgScript::cArguments_s53x& args, const char** argv, int count)
+{
+    EntryVec* p = PaintState(this);
+    if ((p->mEntries.size() > 0 && p->mEntries[0].mByteC < 0xfd) ||
+        (p->mEntries.size() > 1 && p->mEntries[1].mByteC < 0xfe))
+        do { return; } while (0);
+    if (p->mEntries.size() < 2) {
+        Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
+        p->mEntries.resize(2, def);
+    }
+    Entry16 a;
+    a.x = kDefaultColor[0];
+    a.y = kDefaultColor[1];
+    a.z = kDefaultColor[2];
+    a.mByteC = 0xff;
+    a.mByteD = (uint8_t)count;
+    PadSlots2_53c6f0();
+    a.mWord = (uint16_t)p->mFloats.size();
+    PadSlots6_53c6f0();
+    for (int i = 0; i < count; ++i) {
+        float f = mParser->GetFloat(argv[i]);
+        p->mFloats.push_back(f);
+    }
+    argv = args.OptionArguments("vary", 1);
+    if (argv)
+        a[0] = mParser->GetFloat(argv[0]);
+    argv = args.OptionArguments("offset", &count, 1, 2);
+    if (argv) {
+        a[1] = mParser->GetFloat(argv[0]);
+        a[2] = (count == 2) ? mParser->GetFloat(argv[1]) : a[1];
+    }
+    int w = (int)p->mEntries.size();
+    p->mEntries.push_back(a);
+    Entry20 h;
+    h.m[0] = _HK_REAL_ZERO;
+    h.m[1] = _HK_REAL_ZERO;
+    h.m[2] = _HK_REAL_ZERO;
+    h.m[3] = _HK_REAL_ZERO;
+    h.mA = mSlot;
+    h.mB = (uint8_t)w;
+    h.mC = 2;
+    h.mD = 0;
+    if (args.HasFlag("add"))
+        h.mC = 1;
+    if (args.HasFlag("scaleNorm")) {
+        if (!(p->mEntries.size() >= 1 && p->mEntries[0].mByteC == 0xfd))
+            do { } while (0);
+        h.m[0] = _HK_REAL_ONE;
+    }
+    if (args.HasFlag("scalePos")) {
+        if (!(p->mEntries.size() >= 2 && p->mEntries[1].mByteC == 0xfe))
+            do { } while (0);
+        h.m[1] = _HK_REAL_ONE;
+    }
+    p->mMods.push_back(h);
+}
+} // namespace ns53c6f0
 
 // @ 0x0053cca0
 EA::ArgScript::PaintVarModifier::PaintVarModifier()
@@ -1578,4 +2615,22 @@ void* UninitFillEntries(PaintEvalEntry* dst, int n, const PaintEvalEntry* value,
         ++d;
     }
     return result;
+}
+
+// @ 0x0053d230
+extern "C" void __cdecl FUN_0053d230(int a4, int a8, int a12)
+{
+    Fr0_0053d230 fb;
+    fb.v_l8 = a4;
+    for (; (unsigned int)a8 > (unsigned int)0; *(int*)&a8 = a8 - 1, fb.v_l8 = fb.v_l8 + 20) {
+        fb.v_l16 = fb.v_l8;
+        fb.v_l12 = fb.v_l16;
+        if (fb.v_l12 != 0) {
+            *(S5_s53d230*)fb.v_l12 = *(S5_s53d230*)a12;
+            fb.v_l20 = fb.v_l12;
+        } else {
+            fb.v_l20 = 0;
+        }
+    }
+    return;
 }

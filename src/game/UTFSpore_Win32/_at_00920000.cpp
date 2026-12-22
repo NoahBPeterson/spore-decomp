@@ -1160,7 +1160,7 @@ struct Thread_s00922500 {
 unsigned GetThreadTime();                   // 0x0094d340
 void ThreadSleep(unsigned*);                 // 0x00921df0
 extern "C" __declspec(dllimport) int __stdcall ResumeThread(void*); // kernel32
-extern "C" unsigned long __cdecl _beginthreadex(void*, unsigned,
+extern "C" __declspec(dllimport) unsigned long __cdecl _beginthreadex(void*, unsigned,
     unsigned (__stdcall*)(void*), void*, unsigned, unsigned*);
 unsigned __stdcall EAThreadEntryPlain(void*);   // 0x00922e30
 unsigned __stdcall EAThreadEntryWrapped(void*); // 0x009230a0
@@ -1609,7 +1609,7 @@ unsigned __stdcall EAThreadEntryPlain(void* arg)
 // @ 0x00922f30
 void* Thread_s00922500::Start(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper)
 {
-    EAThreadDynamicData_s00922500* pOld = mpData;
+    EAThreadDynamicData_s00922500* const pOld = mpData;
     if (pOld != 0 && _InterlockedDecrement(&pOld->mnRefCount) == 0)
         FUN_00922da0(pOld);
     EAThreadDynamicData_s00922500* p = EAThreadDynamicData_s00922500::Alloc();
@@ -1621,49 +1621,50 @@ void* Thread_s00922500::Start(void* fn, void* arg, const ThreadParameters_s00922
         p->mpBeginThreadUserWrapper = 0;
         _InterlockedExchange(&p->mnRefCount, 0);
     }
+    else
+        p = 0;
     mpData = p;
-    _InterlockedExchangeAdd(&p->mnRefCount, 1);
-    _InterlockedExchangeAdd(&mpData->mnRefCount, 1);
-    p->mhThread = 0;
-    p->mpStartContext0 = fn;
-    p->mpStartContext1 = arg;
-    p->mpBeginThreadUserWrapper = wrapper;
-    unsigned stackSize = (params != 0) ? params->mnStackSize2 : 0;
-    mpData->mhThread = (void*)_beginthreadex(0, stackSize, EAThreadEntryPlain, mpData, 4,
+    _InterlockedIncrement(&mpData->mnRefCount);
+    _InterlockedIncrement(&mpData->mnRefCount);
+    mpData->mhThread = 0;
+    mpData->mpStartContext0 = fn;
+    mpData->mpStartContext1 = arg;
+    mpData->mpBeginThreadUserWrapper = wrapper;
+    mpData->mhThread = (void*)_beginthreadex(0, params != 0 ? params->mnStackSize2 : 0, EAThreadEntryPlain, mpData, 4,
                                              (unsigned*)&mpData->mnThreadId);
     if (mpData->mhThread != 0) {
         if (params != 0)
             SetName(params->mpName);
         mpData->mpStartContext2 = mpData->mhThread;
-        int proc = 0;
-        bool haveProcessor = false;
-        if (params != 0) {
-            if (params->mnPriority != 0)
-                SetPriority(params->mnPriority);
+        int proc;
+        if (params != 0 && params->mnPriority != 0)
+            SetPriority(params->mnPriority);
+        if (params != 0 && params->mnProcessor >= 0) {
             proc = params->mnProcessor;
-            if (proc >= 0) {
-                if (proc == _InterlockedExchangeAdd(&g_016688a0, 0))
-                    _InterlockedExchangeAdd(&g_016688a0, 1);
-                haveProcessor = true;
-            }
-        }
-        if (!haveProcessor) {
+            if (proc == _InterlockedExchangeAdd(&g_016688a0, 0))
+                _InterlockedIncrement(&g_016688a0);
+        } else {
             proc = (int)g_0154df60;
             if (proc < 0)
-                proc = _InterlockedExchangeAdd(&g_016688a0, 1) + 1;
+                proc = _InterlockedIncrement(&g_016688a0);
         }
         SetIdealProcessor(proc);
         ResumeThread(mpData->mhThread);
         return mpData->mhThread;
     }
-    if (_InterlockedDecrement(&mpData->mnRefCount) == 0)
-        FUN_00922da0(mpData);
-    if (_InterlockedDecrement(&mpData->mnRefCount) == 0)
-        FUN_00922da0(mpData);
+    {
+        EAThreadDynamicData_s00922500* const d = mpData;
+        if (_InterlockedDecrement(&d->mnRefCount) == 0)
+            FUN_00922da0(d);
+    }
+    {
+        EAThreadDynamicData_s00922500* const d = mpData;
+        if (_InterlockedDecrement(&d->mnRefCount) == 0)
+            FUN_00922da0(d);
+    }
     mpData = 0;
     return 0;
 }
-
 // @ 0x009230a0
 unsigned __stdcall EAThreadEntryWrapped(void* arg)
 {
@@ -1771,3 +1772,2437 @@ void FUN_00923330(void** p)
         operator_delete_f47380(p);
     }
 }
+
+// ============================================================ migrated from slices s00925770, s00925770_context, s00926410
+// Win32 shapes/functions used by the migrated helpers (windows.h cannot be included here: this
+// file already declares ResumeThread/QueueUserAPC/GetSystemInfo with its own signatures).
+typedef unsigned long DWORD;
+typedef void* HANDLE;
+typedef unsigned int SIZE_T;
+struct CRITICAL_SECTION {
+    void*         lpDebugInfo;
+    long          LockCount;
+    long          RecursionCount;
+    void*         OwningThread;
+    void*         LockSemaphore;
+    unsigned long SpinCount;
+};
+typedef CRITICAL_SECTION* LPCRITICAL_SECTION;
+extern "C" __declspec(dllimport) int    __stdcall InitializeCriticalSectionAndSpinCount(LPCRITICAL_SECTION, DWORD);
+extern "C" __declspec(dllimport) void   __stdcall EnterCriticalSection(LPCRITICAL_SECTION);
+extern "C" __declspec(dllimport) void   __stdcall LeaveCriticalSection(LPCRITICAL_SECTION);
+extern "C" __declspec(dllimport) void   __stdcall DeleteCriticalSection(LPCRITICAL_SECTION);
+extern "C" __declspec(dllimport) void*  __stdcall GetProcessHeap();
+extern "C" __declspec(dllimport) void*  __stdcall HeapAlloc(void*, DWORD, unsigned int);
+extern "C" __declspec(dllimport) int    __stdcall HeapFree(void*, DWORD, void*);
+extern "C" __declspec(dllimport) void*  __stdcall VirtualAlloc(void*, unsigned int, DWORD, DWORD);
+extern "C" __declspec(dllimport) int    __stdcall VirtualFree(void*, unsigned int, DWORD);
+
+// addresses retail relocates here, named so the build relocates them too
+extern "C" char g_13ec47c[];
+extern "C" char g_1401b70[];
+extern "C" char g_1403934[];
+extern "C" char g_143e0e4[];
+extern "C" char g_143e0f4[];
+extern "C" char g_143e114[];
+extern "C" char g_143e12c[];
+extern "C" void* g_016c8b44;
+extern unsigned g_1668eb4;
+extern void* g_1668eb0;
+extern unsigned g_1668ebc;
+extern void* g_1668eb8;
+
+// unnamed retail callees (address in the comment)
+extern "C" void* __cdecl eanew(int, int, int, const char*, int, int, int, int); // 0x00f473a0-ish EA new
+extern void* __fastcall ctor_00925b00(void*);                      // 0x00925b00
+void __cdecl eastl_delete(void*);                                  // 0x00f47380
+extern "C" void FUN_00928de0(void*, void*);                        // 0x00928de0
+extern "C" void FUN_00928dd0();                                    // 0x00928dd0
+extern "C" void FUN_011e0744(void*, const char*, unsigned);        // 0x011e0744
+extern "C" char DAT_013ec47c;                                      // 0x013ec47c
+
+#include "EA/Allocator/ICoreAllocator.h"
+#include "EA/Allocator/ContextCoreAllocator.h"
+
+// @ 0x00925bf0
+void* EA::Allocator::ContextCoreAllocator::allocate2(unsigned size, unsigned* allocatedSize, void* context)
+{
+    ICoreAllocator* allocator = static_cast<ContextCoreAllocator*>(context)->mpAllocator;
+    typedef void* (__thiscall* AllocationFunction)(ICoreAllocator*, unsigned, const char*, unsigned);
+    AllocationFunction allocate = (AllocationFunction)(*(void***)allocator)[2];
+    void* result = allocate(allocator, size, 0, 0);
+    if (allocatedSize)
+        *allocatedSize = result ? size : 0;
+    return result;
+}
+
+namespace EA { namespace Trace {
+
+// small callee stand-ins used by the allocator wrappers below
+struct F9289f0 { void m(int, int, int, int, const char*, int); };           // 0x009289f0
+struct F928a30 { void m(int, int, int, int, int, int, const char*, int); }; // 0x00928a30
+struct F9276c0 { void m(int); };                                            // 0x009276c0
+struct F9289e0 { void m(); };                                               // 0x009289e0
+
+struct CriticalSectionState {
+    CRITICAL_SECTION mCriticalSection;
+    int mRecursionCount;
+};
+
+// @ 0x00925BC0
+extern void* __fastcall ctor_00925b00_decl(void*);
+void* CreateHelperTablePtr() {
+    int* p = (int*)eanew(0x14, 4, 0, "OSGlobal", 0, 0, 0, 0);
+    if (p) return ctor_00925b00(p);
+    return 0;
+}
+
+// @ 0x00925C20
+void FUN_00925c20(unsigned a1, int a2) {
+    void* obj = *(void**)(a2 + 4);
+    void** vt = *(void***)obj;
+    ((void (__thiscall*)(void*, unsigned, int))vt[3])(obj, a1, 0);
+}
+
+// @ 0x00925c40
+struct C25c40 { void* f0; void* f4; void F(int p1, int p2, int p3); };
+void C25c40::F(int p1, int p2, int p3) {
+    ((F9289f0 *)f4)->m(p1, p3, 0, p2,
+        "..\\..\\UTFKernel\\MemoryMan\\source\\CoreAllocatorGeneral.cpp", 0x2a);
+}
+
+// @ 0x00925c70
+struct C25c70 { void* f0; void* f4; void F(int p1, int p2, int p3, int p4, int p5); };
+void C25c70::F(int p1, int p2, int p3, int p4, int p5) {
+    ((F928a30 *)f4)->m(p1, p4, p5, p3, 0, p2,
+        "..\\..\\UTFKernel\\MemoryMan\\source\\CoreAllocatorGeneral.cpp", 0x31);
+}
+
+// @ 0x00925ca0
+struct C25ca0 { void* f0; void* f4; void F(int p1, int p2); };
+void C25ca0::F(int p1, int p2) {
+    (void)p2;
+    ((F9276c0 *)f4)->m(p1);
+}
+
+// @ 0x00925cf0
+struct C25cf0 { void* vt; void* f4; char f8; void* fC; void* f10; void F(); };
+void C25cf0::F() {
+    vt = (void *)g_143e0e4;
+    if (f8 != 0) {
+        if (fC != 0) {
+            ((void (__cdecl *)(void *, void *, void *))fC)(this, f4, f10);
+            vt = (void *)g_1403934;
+            return;
+        }
+        void *p = f4;
+        if (p) {
+            ((F9289e0 *)p)->m();
+            eastl_delete(p);
+        }
+    }
+    vt = (void *)g_1403934;
+}
+
+// @ 0x00925d60
+struct C25d60 { void* vt; void* f4; void* f8; void* fC; void F(); };
+void C25d60::F() {
+    void *p = fC;
+    vt = (void *)g_143e0f4;
+    while (p != 0) {
+        fC = *(void **)p;
+        ((void (__thiscall *)(void *, void *, int))(*(void ***)f4)[3])(f4, p, 0);
+        p = fC;
+    }
+    f8 = 0;
+    fC = 0;
+    vt = (void *)g_1403934;
+}
+
+// @ 0x00925DA0
+struct C25da0 { void F(unsigned a2, unsigned a3, unsigned a4); };
+void C25da0::F(unsigned a2, unsigned a3, unsigned a4) {
+    ((void (__thiscall*)(void*, unsigned, unsigned, unsigned, int, int))(*(void***)this)[1])(
+        this, a2, a3, a4, 0, 0);
+}
+
+// @ 0x00925dc0
+struct C25dc0 {
+    void* vt; void* f4; void* f8; void* fC; unsigned f10; unsigned f14; int f18;
+    void *F(unsigned size, int p3, int p4, int p5, int p6);
+};
+void *C25dc0::F(unsigned size, int p3, int p4, int p5, int p6) {
+    if (size > f14) {
+        if (f14 == 0)
+            f14 = size;
+        else
+            return 0;
+    }
+    if (f8 == 0) {
+        void *r = ((void *(__thiscall *)(void *, unsigned, int, int, int, int))(*(void ***)f4)[1])
+            (f4, (f18 + 1) * (int)size, p3, p4, p5, p6);
+        *(void **)r = fC;
+        fC = r;
+        unsigned i = 0;
+        r = (char *)r + size;
+        while (i < (unsigned)f18) {
+            *(void **)r = f8;
+            f8 = r;
+            ++i;
+            r = (char *)r + size;
+        }
+    }
+    void *p = f8;
+    ++f10;
+    f8 = *(void **)p;
+    return p;
+}
+
+// @ 0x00925E40
+struct C25e40 { int w[5]; void F(int* p, int unused); };
+void C25e40::F(int* p, int unused) {
+    (void)unused;
+    int old = w[2];
+    w[2] = (int)p;
+    *p = old;
+    --w[4];
+}
+
+// @ 0x00925e70
+struct C25e70 {
+    void* vt; void* f4; void* f8; void* fC; unsigned f10; unsigned f14; int f18; int f1c;
+    void *F(unsigned size, int p3, int p4, int p5, int p6);
+};
+void *C25e70::F(unsigned size, int p3, int p4, int p5, int p6) {
+    if (size <= f14)
+        return ((C25dc0 *)this)->F(size, p3, p4, p5, p6);
+    ++f1c;
+    return ((void *(__thiscall *)(void *, unsigned, int, int, int, int))(*(void ***)f4)[1])
+        (f4, size, p3, p4, p5, p6);
+}
+
+// @ 0x00925eb0
+struct C25eb0 {
+    void* vt; void* f4; void* f8; void* fC; unsigned f10; unsigned f14; int f18; int f1c;
+    void F(void *p, unsigned n);
+};
+void C25eb0::F(void *p, unsigned n) {
+    unsigned u = f14;
+    if (n <= u) {
+        void *q = fC;
+        int span = f18 * (int)u;
+        if (q != 0) {
+            for (;;) {
+                char *lo = (char *)q + u * 4;
+                if (p >= (void *)lo) {
+                    char *hi = lo + span * 4;
+                    if (p < (void *)hi) break;
+                }
+                q = *(void **)q;
+                if (q == 0) return;
+            }
+            void *old = f8;
+            f8 = p;
+            *(void **)p = old;
+            --f10;
+        }
+        return;
+    }
+    --f1c;
+    ((void (__thiscall *)(void *, void *, unsigned))(*(void ***)f4)[3])(f4, p, n);
+}
+
+// @ 0x00926080
+void *FUN_00926080(SIZE_T size) {
+    if ((g_1668eb4 & 1) == 0) {
+        g_1668eb4 = g_1668eb4 | 1;
+        g_1668eb0 = GetProcessHeap();
+    }
+    return HeapAlloc((HANDLE)g_1668eb0, 0, size);
+}
+
+// @ 0x009260c0
+void FUN_009260c0(void *p) {
+    if ((g_1668ebc & 1) == 0) {
+        g_1668ebc = g_1668ebc | 1;
+        g_1668eb8 = GetProcessHeap();
+    }
+    HeapFree((HANDLE)g_1668eb8, 0, p);
+}
+
+// @ 0x00926100
+void* FUN_00926100(void* p) {
+    void* result = 0;
+    if (p) {
+        CriticalSectionState* state = (CriticalSectionState*)p;
+        state->mRecursionCount = 0;
+        InitializeCriticalSectionAndSpinCount(&state->mCriticalSection, 10);
+        result = p;
+    }
+    return result;
+}
+
+// @ 0x00926120
+int FUN_00926120(void* p) {
+    EnterCriticalSection((CRITICAL_SECTION*)p);
+    ++*(int*)((char*)p + 0x18);
+    return *(int*)((char*)p + 0x18);
+}
+
+// @ 0x00926140
+int FUN_00926140(void* p) {
+    --*(int*)((char*)p + 0x18);
+    int n = *(int*)((char*)p + 0x18);
+    LeaveCriticalSection((CRITICAL_SECTION*)p);
+    return n;
+}
+
+// @ 0x00926340
+void FUN_00926340(void* p) { DeleteCriticalSection((CRITICAL_SECTION*)p); }
+
+void  FUN_00926160(unsigned size);                 // 0x00926160  allocator wrapper (EA alloc)
+void  FUN_00f47410(void* p);                       // 0x00f47410  allocator lockup (EA free)
+void *FUN_00926080(SIZE_T size);                   // 0x00926080
+void  FUN_009260c0(void *p);                       // 0x009260c0
+
+// A chained hash table with its own lock section, a pluggable alloc/free pair and an optional
+// case-insensitive byte-key compare.  Member names follow the offsets the original uses.
+struct C26190 {
+    void*    mpLock;              // 0x00
+    int      mPad04;              // 0x04
+    char     mCS[0x20];           // 0x08  CRITICAL_SECTION
+    void*  (*mpAlloc)(unsigned);  // 0x28
+    void   (*mpFree)(void*);      // 0x2c
+    void*    mpNode0;             // 0x30
+    void*    mpNodes;             // 0x34
+    void**   mpBuckets;           // 0x38
+    unsigned mBlockSize;          // 0x3c
+    unsigned mBytesUsed;          // 0x40
+    unsigned mBucketCount;        // 0x44
+    unsigned mElementCount;       // 0x48
+    char     mCaseSensitive;      // 0x4c
+    char     mFlag;               // 0x4d
+    struct Node { Node* mpNext; unsigned mHash; void* mpValue; };
+    int     Hash(const char* s);
+    bool    Equal(const char* a, const char* b, unsigned len);
+    void*   Find(unsigned hash);
+    C26190* Init(unsigned size, unsigned bucketCount, char caseSensitive, char flag, char useHeap);
+};
+
+// @ 0x00926160
+void FUN_00926160(unsigned size) {
+    ((F9289f0*)g_016c8b44)->m(size, 0, 0, (int)g_143e114, (const char*)g_143e12c, 0x9a);
+}
+
+// FNV-1 hash of a byte key, optionally folded to lower case.
+// @ 0x00926190
+int C26190::Hash(const char* s) {    unsigned h = 0x811c9dc5u;
+    if (mCaseSensitive) {
+        while (int c = *s) {
+            ++s;
+            h = (h * 0x1000193u) ^ (unsigned)c;
+        }
+    } else {
+        while (int c = *s) {
+            ++s;
+            unsigned d = (unsigned)(c - 'A');
+            if (d < 26u) c = d + 'a';
+            h = (h * 0x1000193u) ^ (unsigned)c;
+        }
+    }
+    return (int)h;
+}
+
+// Key equality: the length must match, then bytes (or case-folded bytes) must be equal.
+static __forceinline int ToLower_9261f0(int c) {
+    unsigned d = (unsigned)(c - 'A');
+    if (d < 26u) return d + 'a';
+    return c;
+}
+// @ 0x009261f0
+bool C26190::Equal(const char* a, const char* b, unsigned len) {
+    unsigned n = 0;
+    if (b[n] != 0) {
+        do {
+            ++n;
+        } while (b[n] != 0);
+    }
+    if (len != n) return false;
+    if (mCaseSensitive) return memcmp(a, b, len) == 0;
+    for (unsigned i = 0; i < len; ++i) {
+        if (ToLower_9261f0(a[i]) != ToLower_9261f0(b[i])) return false;
+    }
+    return true;
+}
+
+// Walk the chain for the bucket the hash falls in and return the stored value.
+// @ 0x00926300
+void* C26190::Find(unsigned hash) {
+    Node* n = (Node*)mpBuckets[hash % mBucketCount];
+    while (n != 0) {
+        if (hash == n->mHash) return n->mpValue;
+        n = n->mpNext;
+    }
+    return (void*)g_13ec47c;
+}
+
+// Allocate the first node block, split the bucket array out of it and zero the buckets.
+// @ 0x00926350
+C26190* C26190::Init(unsigned size, unsigned bucketCount, char caseSensitive, char flag, char useHeap) {
+    mBlockSize = size;
+    mpLock = 0;
+    mElementCount = 0;
+    mBucketCount = bucketCount;
+    mCaseSensitive = caseSensitive;
+    mFlag = flag;
+    if (useHeap) {
+        mpAlloc = (void* (*)(unsigned))&FUN_00926080;
+        mpFree = &FUN_009260c0;
+    } else {
+        mpAlloc = (void* (*)(unsigned))&FUN_00926160;
+        mpFree = &FUN_00f47410;
+    }
+    void* lock = mCS;
+    if (lock) {
+        CriticalSectionState* state = (CriticalSectionState*)lock;
+        state->mRecursionCount = 0;
+        InitializeCriticalSectionAndSpinCount(&state->mCriticalSection, 10);
+    } else {
+        lock = 0;
+    }
+    mpLock = lock;
+    void* nodes = mpAlloc(mBlockSize);
+    mpNodes = nodes;
+    mpNode0 = nodes;
+    *(int*)nodes = 0;
+    mBytesUsed = 4;
+    mpBuckets = (void**)((int*)mpNodes + 1);
+    memset(mpBuckets, 0, mBucketCount * 4);
+    mBytesUsed += mBucketCount * 4;
+    return this;
+}
+
+}} // namespace EA::Trace
+
+// ============================================================ migrated from slice s00926410
+namespace EA { namespace Allocator {
+
+typedef unsigned int uint32;
+
+// @ 0x00926410
+void __fastcall FUN_00926410(void* self)
+{
+    void* p = *(void**)((char*)self + 0x30);
+    while (p != 0) {
+        *(void**)((char*)self + 0x30) = *(void**)p;
+        (*(void(__cdecl**)(void*))((char*)self + 0x2c))(p);
+        p = *(void**)((char*)self + 0x30);
+    }
+    *(int*)((char*)self + 0x34) = 0;
+    *(int*)((char*)self + 0x30) = 0;
+    void* cs = *(void**)self;
+    if (cs != 0) {
+        DeleteCriticalSection((LPCRITICAL_SECTION)cs);
+        *(void**)self = 0;
+    }
+}
+
+// @ 0x009265b0
+bool __fastcall FUN_009265b0(void* self)
+{
+    while (*(void**)((char*)self + 0x0c) != 0) {
+        void* q = *(void**)((char*)self + 0x0c);
+        *(void**)((char*)self + 0x0c) = *(void**)q;
+        ((void(__cdecl*)(void*, void*))(*(void**)((char*)self + 0x18)))
+            (q, *(void**)((char*)self + 0x1c));
+    }
+    *(int*)((char*)self + 0x10) = 0;
+    return true;
+}
+
+// @ 0x00926790
+int FUN_00926790(int p)
+{
+    return p + 8;
+}
+
+// @ 0x009267a0
+uint32 FUN_009267a0(int p)
+{
+    uint32 a = (uint32)(p + 0xb);
+    if (a > 0x10)
+        return a & 0xfffffff8;
+    return 0x10;
+}
+
+// @ 0x009267c0
+int FUN_009267c0(int* p)
+{
+    return (int)p - *p;
+}
+
+// @ 0x009267e0
+uint32 __fastcall FUN_009267e0(int p)
+{
+    return *(uint32*)(p + 4) & 1;
+}
+
+// @ 0x009267f0
+int FUN_009267f0(uint32 v)
+{
+    if (v >> 6 <= 0x20)
+        return (v >> 6) + 0x38;
+    if (v >> 9 <= 0x14)
+        return (v >> 9) + 0x5b;
+    if (v >> 0xc <= 0xa)
+        return (v >> 0xc) + 0x6e;
+    if (v >> 0xf <= 4)
+        return (v >> 0xf) + 0x77;
+    if (v >> 0x12 <= 2)
+        return (v >> 0x12) + 0x7c;
+    return 0x7e;
+}
+
+// interned-string pool
+extern "C" uint32 __stdcall FUN_00926190(const char* s);    // 0x00926190
+extern "C" void   FUN_011e0744(void* dst, const char* s, uint32 count);       // 0x011e0744
+extern "C" char   DAT_013ec47c;                                                // 0x013ec47c
+extern "C" void*  FUN_006abeb0(uint32 size);                                  // 0x006abeb0
+
+struct StrNode {
+    StrNode* mpNext;   // +0x00
+    uint32   mHash;    // +0x04
+    void*    mpStr;    // +0x08 (points at +0x0c)
+};
+
+struct StringPool {
+    void*     mpLock;        // +0x00 (LPCRITICAL_SECTION)
+    char      pad04[0x34 - 0x04];
+    void*     mpBlocks;      // +0x34
+    StrNode** mpBuckets;     // +0x38
+    uint32    mCapacity;     // +0x3c
+    uint32    mUsed;         // +0x40
+    uint32    mBucketCount;  // +0x44
+    uint32    mCount;        // +0x48
+    char      pad4c[0x4d - 0x4c];
+    char      mCanGrow;      // +0x4d
+
+    bool  Equals(const char* a, const char* b, uint32 n);   // 0x009261f0
+    void* Intern(const char* s);                            // 0x00926460
+};
+
+// @ 0x00926460
+void* StringPool::Intern(const char* s)
+{
+    if (s == 0)
+        return 0;
+    if (s[0] == '\0')
+        return &DAT_013ec47c;
+    uint32 hash = FUN_00926190(s);
+    uint32 len = 0;
+    do {
+        ++len;
+    } while (s[len] != '\0');
+    void* lock = mpLock;
+    if (lock != 0) {
+        EnterCriticalSection((LPCRITICAL_SECTION)lock);
+        ((uint32*)lock)[6] += 1;
+    }
+    StrNode** slot = &mpBuckets[hash % mBucketCount];
+    StrNode* node = *slot;
+    StrNode* found = 0;
+    while (node != 0) {
+        if (hash == node->mHash && Equals(s, (const char*)node->mpStr, len)) {
+            found = node;
+            break;
+        }
+        node = node->mpNext;
+    }
+    if (found == 0) {
+        uint32 need = (len + 0x10) & 0xfffffffc;
+        if (mUsed + need > mCapacity) {
+            if (mCanGrow == 0) {
+                if (lock != 0) {
+                    ((uint32*)lock)[6] -= 1;
+                    LeaveCriticalSection((LPCRITICAL_SECTION)lock);
+                }
+                return &DAT_013ec47c;
+            }
+            void* block = FUN_006abeb0(mCapacity);
+            *(uint32*)block = 0;
+            *(uint32*)mpBlocks = (uint32)block;
+            mpBlocks = block;
+            mUsed = 4;
+        }
+        mCount += 1;
+        StrNode* p = (StrNode*)((char*)mpBlocks + mUsed);
+        mUsed += need;
+        p->mHash = hash;
+        char* str = (char*)p + 0xc;
+        p->mpStr = str;
+        FUN_011e0744(str, s, len + 1);
+        p->mpNext = *slot;
+        *slot = p;
+        found = p;
+    }
+    void* result = (void*)found->mpStr;
+    if (lock != 0) {
+        ((uint32*)lock)[6] -= 1;
+        LeaveCriticalSection((LPCRITICAL_SECTION)lock);
+    }
+    return result;
+}
+
+}} // namespace EA::Allocator
+
+// =============================================================================
+// Phase-1 migration from match/slices.  Each block keeps the slice's
+// `// @ 0x...` marker.  A block declares only its own local stand-ins (suffixed
+// with _s<address>) and its own external callees so it cannot collide with a
+// generated header or with the file above.
+// =============================================================================
+
+namespace mig_009272c0 {
+
+typedef unsigned int uint32_s009272c0;
+typedef unsigned char uint8_s009272c0;
+
+void __stdcall EnterCriticalSectionLocal(void*);
+void __stdcall LeaveCriticalSectionLocal(void*);
+void* __stdcall VirtualAllocLocal(void*, unsigned, unsigned, unsigned);
+void* __cdecl operatorNewLocal(unsigned, const char*, int, int, const char*, int);
+void* __cdecl operatorNewRawLocal(void*, int, unsigned);
+void* __cdecl fun_00926100(void*);
+void  __cdecl fun_00926120(void*);
+void  __cdecl fun_00926140(void*);
+void  __cdecl fun_00926340(void*);
+void* __cdecl fun_00926790(void*);
+void* __cdecl fun_009267c0(void*);
+void* __cdecl fun_009267d0();
+int   __cdecl fun_009267e0();
+void  __cdecl fun_00926840(void*, int);
+void* __cdecl fun_00926c20(void*, unsigned, int);
+void  __cdecl fun_00926a10(void*);
+void  __cdecl fun_00926a60(void*, int);
+void  __cdecl fun_00926fd0(void*, int);
+extern void* g_1668ec0_s009272c0;
+
+struct CriSec_s009272c0 {
+    uint8_s009272c0 pad[0x18];
+    int ref;                      // +0x18
+};
+
+struct cLocalLightInfo_s009272c0 {
+    uint8_s009272c0 pad[0x4e4];
+    CriSec_s009272c0* mCS;        // +0x4e4
+    void Sub(int);                // 0x00926fd0
+    void Release(int param);      // 0x009276c0
+};
+
+// @ 0x009276c0
+void cLocalLightInfo_s009272c0::Release(int param)
+{
+    if (param != 0) {
+        CriSec_s009272c0* cs = mCS;
+        if (cs != 0) {
+            EnterCriticalSectionLocal(cs);
+            cs->ref++;
+        }
+        Sub(param);
+        if (cs != 0) {
+            cs->ref--;
+            LeaveCriticalSectionLocal(cs);
+        }
+    }
+}
+
+struct MemPool_s009272c0 {
+    uint8_s009272c0 m[0x510];
+    MemPool_s009272c0* Init(int, int, int, int, int, int);    // 0x00927860
+    void* Alloc(unsigned);                                   // 0x009272c0
+    void ShrinkHeap();                                       // 0x00927700
+    bool Dispose();                                          // 0x00927a50
+    bool LazyInit(int, int, int, int, int, int);             // 0x009274d0
+    void* BigAlloc(uint32_s009272c0);                        // 0x00926f10
+    void* SysAlloc(uint32_s009272c0);                        // 0x009272c0 helper
+};
+
+#define F32_9272(o) (*(uint32_s009272c0*)((char*)this + (o)))
+
+// @ 0x00927860
+MemPool_s009272c0* MemPool_s009272c0::Init(int a, int b, int c, int d, int e, int f)
+{
+    *(uint8_s009272c0*)((char*)this + 0x000) = 0;
+    F32_9272(0x004) = 0;
+    F32_9272(0x008) = 0; F32_9272(0x00c) = 0; F32_9272(0x010) = 0; F32_9272(0x014) = 0;
+    F32_9272(0x018) = 0; F32_9272(0x01c) = 0; F32_9272(0x020) = 0; F32_9272(0x024) = 0;
+    F32_9272(0x028) = 0; F32_9272(0x02c) = 0;
+    operatorNewRawLocal((char*)this + 0x30, 0, 0x400);
+    F32_9272(0x430) = 0; F32_9272(0x434) = 0; F32_9272(0x438) = 0; F32_9272(0x43c) = 0;
+    F32_9272(0x440) = 0; F32_9272(0x444) = 0;
+    F32_9272(0x448) = 0; F32_9272(0x44c) = 0; F32_9272(0x450) = 0; F32_9272(0x454) = 0;
+    F32_9272(0x458) = 0; F32_9272(0x45c) = 0; F32_9272(0x460) = 0; F32_9272(0x464) = 0;
+    F32_9272(0x468) = 0;
+    *(uint8_s009272c0*)((char*)this + 0x46c) = 0;
+    *(uint8_s009272c0*)((char*)this + 0x46d) = 1;
+    F32_9272(0x470) = 0;
+    *(uint8_s009272c0*)((char*)this + 0x474) = 9;
+    *(uint8_s009272c0*)((char*)this + 0x475) = 10;
+    F32_9272(0x478) = 0; F32_9272(0x47c) = 0; F32_9272(0x480) = 0;
+    *(uint8_s009272c0*)((char*)this + 0x484) = 0;
+    F32_9272(0x488) = 0; F32_9272(0x48c) = 0; F32_9272(0x490) = 0; F32_9272(0x494) = 0;
+    *(uint8_s009272c0*)((char*)this + 0x498) = 0;
+    F32_9272(0x49c) = 0; F32_9272(0x4a0) = 0; F32_9272(0x4a4) = 0; F32_9272(0x4a8) = 0;
+    F32_9272(0x4ac) = 0; F32_9272(0x4b0) = 0;
+    F32_9272(0x4b4) = 0x100;
+    F32_9272(0x4c8) = 0; F32_9272(0x4cc) = 0; F32_9272(0x4d0) = 0;
+    F32_9272(0x4d4) = 0x1000;
+    F32_9272(0x4d8) = 0x1000000;
+    F32_9272(0x4dc) = 0x400000;
+    *(uint8_s009272c0*)((char*)this + 0x4e0) = 0;
+    F32_9272(0x4e4) = 0;
+    F32_9272(0x4e8) = 0; F32_9272(0x4ec) = 0; F32_9272(0x4f0) = 0; F32_9272(0x4f4) = 0;
+    F32_9272(0x4f8) = 0; F32_9272(0x4fc) = 0; F32_9272(0x500) = 0; F32_9272(0x504) = 0;
+    F32_9272(0x508) = 0;
+    *(uint8_s009272c0*)((char*)this + 0x50c) = 0;
+    F32_9272(0x4b8) = (uint32_s009272c0)(void*)&fun_00926790;
+    F32_9272(0x4bc) = (uint32_s009272c0)this;
+    F32_9272(0x4c0) = (uint32_s009272c0)(void*)&fun_00926fd0;
+    F32_9272(0x4c4) = (uint32_s009272c0)this;
+    LazyInit(a, b, c, d, e, f);
+    return this;
+}
+
+// @ 0x00927700
+void MemPool_s009272c0::ShrinkHeap()
+{
+    uint32_s009272c0 hdr = F32_9272(0x004);
+    if (hdr != 0) {
+        uint32_s009272c0** slot = (uint32_s009272c0**)((char*)this + 8);
+        uint32_s009272c0** last = (uint32_s009272c0**)((char*)this + (hdr >> 3) * 4);
+        do {
+            uint32_s009272c0* chunk = (uint32_s009272c0*)*slot;
+            if (chunk != 0) {
+                *slot = 0;
+                uint32_s009272c0* next;
+                do {
+                    chunk[1] &= 0x7ffffffb;
+                    next = (uint32_s009272c0*)chunk[3];
+                    uint32_s009272c0 sz = chunk[1] & 0x7ffffff8;
+                    uint32_s009272c0* fwd = (uint32_s009272c0*)((char*)chunk + sz);
+                    uint32_s009272c0 fsz = *(uint32_s009272c0*)((char*)fwd + 4) & 0x7ffffff8;
+                    if ((chunk[1] & 1) == 0) {
+                        uint32_s009272c0 psz = *chunk;
+                        sz += psz;
+                        chunk = (uint32_s009272c0*)((char*)chunk - psz);
+                        chunk[1] = sz | 1;
+                        *fwd = sz;
+                        *(uint32_s009272c0*)(chunk[2] + 0xc) = chunk[3];
+                        *(uint32_s009272c0*)(chunk[3] + 8) = chunk[2];
+                    }
+                    if ((*(uint8_s009272c0*)((char*)fwd + 4 + fsz) & 1) != 0) {
+                        fwd[1] &= 0xfffffffe;
+                        *fwd = sz;
+                    } else {
+                        *(uint32_s009272c0*)(fwd[2] + 0xc) = fwd[3];
+                        *(uint32_s009272c0*)(fwd[3] + 8) = fwd[2];
+                        sz += fsz;
+                        chunk[1] = sz | 1;
+                        *(uint32_s009272c0*)((char*)chunk + sz) = sz;
+                    }
+                    if (chunk == *(uint32_s009272c0**)((char*)this + 0x440) ||
+                        fwd   == *(uint32_s009272c0**)((char*)this + 0x440)) {
+                        *(uint32_s009272c0**)((char*)this + 0x440) = chunk;
+                        chunk[3] = (uint32_s009272c0)chunk;
+                        chunk[2] = (uint32_s009272c0)chunk;
+                        chunk[1] = sz | 1;
+                        *(uint32_s009272c0*)((char*)chunk + sz) = sz;
+                        if (*(uint8_s009272c0*)((char*)this + 0x46c) == 0) {
+                            uint32_s009272c0* t = *(uint32_s009272c0**)((char*)this + 0x440);
+                            *(uint32_s009272c0*)((char*)this + 0x468) =
+                                ((*(uint32_s009272c0*)((char*)t + 4) >> 1) & 0x3ffffffc) + (uint32_s009272c0)t;
+                        }
+                    } else {
+                        uint32_s009272c0* bin = (uint32_s009272c0*)((char*)this + 0x30);
+                        uint32_s009272c0 tail = bin[3];
+                        chunk[2] = (uint32_s009272c0)bin;
+                        chunk[3] = tail;
+                        bin[3] = (uint32_s009272c0)chunk;
+                        *(uint32_s009272c0*)(tail + 8) = (uint32_s009272c0)chunk;
+                    }
+                    chunk = next;
+                } while (next != 0);
+            }
+        } while (slot++ != last);
+        F32_9272(0x004) &= 0xfffffffe;
+        return;
+    }
+    LazyInit(0, 0, 1, 0, 0, 0);
+}
+
+// @ 0x00927a50
+bool MemPool_s009272c0::Dispose()
+{
+    if (*(uint8_s009272c0*)((char*)this + 0x50c) == 1) {
+        *(uint8_s009272c0*)((char*)this + 0x50c) = 0;
+        for (void** p = (void**)g_1668ec0_s009272c0; p != 0; p = (void**)p[2])
+            ((void(__cdecl*)(void*, int, void*))p[0])(this, 0, p[1]);
+    }
+    if (F32_9272(0x4e4) != 0)
+        fun_00926120((void*)F32_9272(0x4e4));
+    if (*(uint8_s009272c0*)this != 0) {
+        *(uint8_s009272c0*)this = 0;
+        if (fun_009267e0() != 0)
+            ShrinkHeap();
+        while (F32_9272(0x4a8) != (uint32_s009272c0)((char*)this + 0x49c)) {
+            void* v = fun_00926790(fun_009267c0((void*)F32_9272(0x4a8)));
+            fun_00926fd0(v, 0);
+        }
+        while (F32_9272(0x464) != (uint32_s009272c0)((char*)this + 0x448)) {
+            void* v = (void*)F32_9272(0x464);
+            fun_00926a10(v);
+            fun_00926a60(v, 1);
+        }
+        F32_9272(0x440) = (uint32_s009272c0)fun_009267d0();
+        F32_9272(0x468) = 0;
+        *(uint8_s009272c0*)((char*)this + 0x46c) = 0;
+    }
+    if (F32_9272(0x4e4) != 0) {
+        void* v = (void*)F32_9272(0x4e4);
+        F32_9272(0x4e4) = 0;
+        fun_00926140(v);
+        fun_00926340(v);
+    }
+    return true;
+}
+
+} // namespace mig_009272c0
+
+namespace mig_00927be0 {
+
+typedef unsigned int uint32_s00927be0;
+typedef unsigned char uint8_s00927be0;
+
+extern "C" __declspec(dllimport) void __stdcall EnterCriticalSectionLocal(void*);
+extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSectionLocal(void*);
+void* __cdecl memcpyLocal(void*, const void*, unsigned);
+uint32_s00927be0 __cdecl fun_009267a0(uint32_s00927be0);
+uint32_s00927be0 __cdecl fun_009267f0(uint32_s00927be0);
+
+struct CriSec_s00927be0 {
+    uint8_s00927be0 pad[0x18];
+    int ref;
+};
+
+struct Chunk_s00927be0 {
+    uint32_s00927be0 prevSize;
+    uint32_s00927be0 size;
+    Chunk_s00927be0* fd;
+    Chunk_s00927be0* bk;
+};
+#define CHUNK_SIZE_927be0(p) ((p)->size & 0x7ffffff8)
+
+static inline bool FenceOK_s00927be0(uint32_s00927be0 fence, uint32_s00927be0 rev,
+                                     Chunk_s00927be0* p, uint32_s00927be0 sz)
+{
+    if (fence == 0)
+        return true;
+    if (rev == 0)
+        return (uint32_s00927be0)p < fence;
+    return fence <= sz + (uint32_s00927be0)p;
+}
+
+struct cSPMemPool_s00927be0 {
+    uint8_s00927be0  pad00[4];
+    uint32_s00927be0 maxFast;
+    uint8_s00927be0  pad08[0x430 - 8];
+    uint32_s00927be0 binMap[4];
+    Chunk_s00927be0* top;
+    Chunk_s00927be0* lastRemainder;
+    uint8_s00927be0  pad448[0x468 - 0x448];
+    uint32_s00927be0 fence;
+    uint8_s00927be0  fenceDisabled;
+    uint8_s00927be0  sysAllocEnabled;
+    uint8_s00927be0  pad46e[0x478 - 0x46e];
+    uint32_s00927be0 freeGuard;
+    uint8_s00927be0  pad47c[0x488 - 0x47c];
+    int              mmapCount;
+    uint8_s00927be0  pad48c[4];
+    int              mmapMaxAllowed;
+    uint32_s00927be0 mmapThreshold;
+    uint8_s00927be0  pad498[0x4ac - 0x498];
+    bool (__cdecl* failFn)(cSPMemPool_s00927be0*, uint32_s00927be0, uint32_s00927be0, void*);
+    void*            failCtx;
+    uint32_s00927be0 maxFailCount;
+    uint8_s00927be0  pad4b8[0x4e4 - 0x4b8];
+    CriSec_s00927be0* mCS;
+
+    Chunk_s00927be0* Bin(uint32_s00927be0 i) { return (Chunk_s00927be0*)((char*)this + 0x28 + i * 8); }
+
+    __declspec(noinline) void* AllocCore(uint32_s00927be0 size, uint32_s00927be0 flags);
+    __declspec(noinline) void* AlignedAllocCore(uint32_s00927be0 nBytes, uint32_s00927be0 alignment, uint32_s00927be0 offset, uint32_s00927be0 flags);
+    __declspec(noinline) void* ReallocCore(void* p, int sz, int a3);
+
+    Chunk_s00927be0* SplitChunk(Chunk_s00927be0* p, int size, uint32_s00927be0 nb, uint32_s00927be0 align, uint32_s00927be0 offset, char flag);
+    void SetTop(Chunk_s00927be0* p, uint32_s00927be0 size);
+    void Free(void* mem);
+    void Shrink();
+    void PlaceInBin(Chunk_s00927be0* p, uint32_s00927be0 sz, int z);
+    void* BigAlloc(uint32_s00927be0 size);
+    Chunk_s00927be0* SysAlloc(uint32_s00927be0 size);
+
+    __declspec(noinline) void* LockedAlloc(int a1, int a2, int a3, int a4, int a5, int a6);
+    __declspec(noinline) void* LockedAligned(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8);
+    __declspec(noinline) void* LockedRealloc(int a1, int a2, int a3);
+};
+
+extern cSPMemPool_s00927be0* g_pool_s00927be0;
+
+// @ 0x00928a30
+void* cSPMemPool_s00927be0::LockedAligned(int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8)
+{
+    CriSec_s00927be0* cs = mCS;
+    if (cs != 0) {
+        EnterCriticalSectionLocal(cs);
+        cs->ref++;
+    }
+    void* r = AlignedAllocCore((uint32_s00927be0)a1, (uint32_s00927be0)a2, (uint32_s00927be0)a3, (uint32_s00927be0)a4);
+    if (cs != 0) {
+        cs->ref--;
+        LeaveCriticalSectionLocal(cs);
+    }
+    return r;
+}
+
+// @ 0x00928a80
+void* cSPMemPool_s00927be0::LockedRealloc(int a1, int a2, int a3)
+{
+    CriSec_s00927be0* cs = mCS;
+    if (cs != 0) {
+        EnterCriticalSectionLocal(cs);
+        cs->ref++;
+    }
+    void* r = ReallocCore((void*)a1, a2, a3);
+    if (cs != 0) {
+        cs->ref--;
+        LeaveCriticalSectionLocal(cs);
+    }
+    return r;
+}
+
+// @ 0x00928ad0
+void* __cdecl Pool_AllocGlobal_s00927be0(unsigned size, unsigned* out)
+{
+    void* r = (void*)g_pool_s00927be0->LockedAlloc((int)size, 0, 0, 0, 0, 0);
+    if (out != 0)
+        *out = r ? size : 0;
+    return r;
+}
+
+// @ 0x00927be0  pool malloc core
+void* cSPMemPool_s00927be0::AllocCore(uint32_s00927be0 req, uint32_s00927be0 flags)
+{
+    uint32_s00927be0 idx = 0;
+    uint32_s00927be0 retries = 0;
+    void* result = 0;
+    uint32_s00927be0 nb;
+
+    if (flags & 8)
+        return BigAlloc(req);
+    nb = fun_009267a0(req);
+    for (;;) {
+        uint32_s00927be0 rev = flags & 1;
+        uint32_s00927be0 noBins = flags & 0x200;
+        if (noBins == 0) {
+            if (nb <= maxFast && rev == 0) {
+                Chunk_s00927be0** fb = (Chunk_s00927be0**)((char*)this + (nb >> 3) * 4);
+                Chunk_s00927be0* p = *fb;
+                if (p != 0) {
+                    p->size &= 0x7ffffffb;
+                    *fb = p->bk;
+                    return &p->fd;
+                }
+            }
+            if (nb < 0x200) {
+                idx = nb >> 3;
+                Chunk_s00927be0* bin = Bin(idx);
+                Chunk_s00927be0* p = bin->fd;
+                if (p != bin) {
+                    bool ok = true;
+                    if (fence != 0) {
+                        if (rev == 0)
+                            ok = (uint32_s00927be0)p < fence;
+                        else
+                            ok = (uint32_s00927be0)p + nb >= fence;
+                    }
+                    if (ok) {
+                        *(uint32_s00927be0*)((char*)p + 4 + nb) |= 1;
+                        p->fd->bk = p->bk;
+                        p->bk->fd = p->fd;
+                        return &p->fd;
+                    }
+                }
+            } else {
+                if ((nb >> 6) <= 0x20)
+                    idx = (nb >> 6) + 0x38;
+                else if ((nb >> 9) <= 0x14)
+                    idx = (nb >> 9) + 0x5b;
+                else if ((nb >> 12) <= 10)
+                    idx = (nb >> 12) + 0x6e;
+                else if ((nb >> 15) <= 4)
+                    idx = (nb >> 15) + 0x77;
+                else if ((nb >> 18) <= 2)
+                    idx = (nb >> 18) + 0x7c;
+                else
+                    idx = 0x7e;
+                if (maxFast & 1)
+                    Shrink();
+            }
+        }
+        for (;;) {
+            if (noBins == 0) {
+                Chunk_s00927be0* unsorted = Bin(1);
+                Chunk_s00927be0* p = unsorted->fd;
+                while (p != unsorted) {
+                    uint32_s00927be0 fnc = fence;
+                    Chunk_s00927be0* nx = p->fd;
+                    uint32_s00927be0 sz = CHUNK_SIZE_927be0(p);
+                    bool ok = FenceOK_s00927be0(fnc, rev, p, sz);
+                    if (nb < 0x200 && p == lastRemainder && nx == unsorted && nb + 0x10 < sz && ok) {
+                        void* ret = &p->fd;
+                        p->fd->bk = p->bk;
+                        p->bk->fd = p->fd;
+                        uint32_s00927be0 rem = sz - nb;
+                        if (rem > 0xf) {
+                            Chunk_s00927be0* ub = unsorted->bk;
+                            Chunk_s00927be0* r = (Chunk_s00927be0*)((char*)p + nb);
+                            r->bk = ub;
+                            r->fd = unsorted;
+                            unsorted->bk = r;
+                            ub->fd = r;
+                            lastRemainder = r;
+                            p->size = nb | 1;
+                            r->size = rem | 1;
+                            ((Chunk_s00927be0*)((char*)r + rem))->prevSize = rem;
+                            return ret;
+                        }
+                        *(uint32_s00927be0*)((char*)p + 4 + sz) |= 1;
+                        return ret;
+                    }
+                    unsorted->fd = nx;
+                    nx->bk = unsorted;
+                    if (sz == nb && ok) {
+                        *(uint32_s00927be0*)((char*)p + 4 + sz) |= 1;
+                        return &p->fd;
+                    }
+                    PlaceInBin(p, sz, 0);
+                    p = unsorted->fd;
+                }
+                if (nb >= 0x200) {
+                    Chunk_s00927be0* bin = Bin(idx);
+                    for (Chunk_s00927be0* q = bin->fd; q != bin; q = q->fd) {
+                        uint32_s00927be0 sz = CHUNK_SIZE_927be0(q);
+                        if (nb <= sz) {
+                            uint32_s00927be0 fnc = fence;
+                            bool take = false;
+                            if (fnc == 0)
+                                take = true;
+                            else if (rev == 0)
+                                take = (uint32_s00927be0)q < fnc;
+                            else
+                                take = fnc <= sz + (uint32_s00927be0)q;
+                            if (take) {
+                                void* ret = &q->fd;
+                                q->fd->bk = q->bk;
+                                q->bk->fd = q->fd;
+                                uint32_s00927be0 rem = sz - nb;
+                                if (rem > 0xf) {
+                                    Chunk_s00927be0* ub = unsorted->bk;
+                                    Chunk_s00927be0* r = (Chunk_s00927be0*)((char*)q + nb);
+                                    r->fd = unsorted;
+                                    r->bk = ub;
+                                    unsorted->bk = r;
+                                    ub->fd = r;
+                                    q->size = nb | 1;
+                                    r->size = rem | 1;
+                                    ((Chunk_s00927be0*)((char*)r + rem))->prevSize = rem;
+                                    return ret;
+                                }
+                                *(uint32_s00927be0*)((char*)q + 4 + sz) |= 1;
+                                return ret;
+                            }
+                        }
+                    }
+                }
+                idx++;
+                Chunk_s00927be0* bin = Bin(idx);
+                uint32_s00927be0 word = (int)idx >> 5;
+                uint32_s00927be0 map = binMap[word];
+                uint32_s00927be0 bit = 1u << (idx & 0x1f);
+                bool noMoreBins = false;
+                while (!noMoreBins) {
+                    if (map < bit || bit == 0) {
+                        uint32_s00927be0* mp = &binMap[word];
+                        for (;;) {
+                            word++;
+                            mp++;
+                            if (word > 3) {
+                                noMoreBins = true;
+                                break;
+                            }
+                            map = *mp;
+                            if (map != 0)
+                                break;
+                        }
+                        if (noMoreBins)
+                            break;
+                        bin = (Chunk_s00927be0*)((char*)this + 0x28 + word * 0x100);
+                        bit = 1;
+                    }
+                    while ((map & bit) == 0) {
+                        bin = (Chunk_s00927be0*)((char*)bin + 8);
+                        bit = bit * 2;
+                    }
+                    Chunk_s00927be0* q = bin->fd;
+                    if (q == bin) {
+                        map &= ~bit;
+                        bin = (Chunk_s00927be0*)((char*)bin + 8);
+                        binMap[word] = map;
+                        bit = bit * 2;
+                        continue;
+                    }
+                    uint32_s00927be0 sz = q->size;
+                    uint32_s00927be0 fnc = fence;
+                    for (;;) {
+                        sz &= 0x7ffffff8;
+                        if (fnc == 0 || FenceOK_s00927be0(fnc, rev, q, sz)) {
+                            if (q == bin) {
+                                bin = (Chunk_s00927be0*)((char*)bin + 8);
+                                bit = bit * 2;
+                                break;
+                            }
+                            void* ret = &q->fd;
+                            q->fd->bk = q->bk;
+                            q->bk->fd = q->fd;
+                            uint32_s00927be0 rem = sz - nb;
+                            if (rem > 0xf) {
+                                Chunk_s00927be0* ub = unsorted->bk;
+                                Chunk_s00927be0* r = (Chunk_s00927be0*)((char*)q + nb);
+                                r->fd = unsorted;
+                                r->bk = ub;
+                                unsorted->bk = r;
+                                ub->fd = r;
+                                if (nb < 0x200)
+                                    lastRemainder = r;
+                                q->size = nb | 1;
+                                r->size = rem | 1;
+                                ((Chunk_s00927be0*)((char*)r + rem))->prevSize = rem;
+                                return ret;
+                            }
+                            *(uint32_s00927be0*)((char*)q + 4 + sz) |= 1;
+                            return ret;
+                        }
+                        q = q->fd;
+                        sz = q->size;
+                        if (q == bin) {
+                            bin = (Chunk_s00927be0*)((char*)bin + 8);
+                            bit = bit * 2;
+                            break;
+                        }
+                    }
+                }
+            }
+            {
+                Chunk_s00927be0* t = top;
+                uint32_s00927be0 tsz = CHUNK_SIZE_927be0(t);
+                if (nb + 0x10 <= tsz) {
+                    Chunk_s00927be0* rem;
+                    Chunk_s00927be0* ret;
+                    uint32_s00927be0 remSz;
+                    if (rev == 0) {
+                        remSz = tsz - nb;
+                        rem = (Chunk_s00927be0*)((char*)t + nb);
+                        t->size = nb | 1;
+                        rem->size = remSz | 1;
+                        ret = t;
+                    } else {
+                        ret = (Chunk_s00927be0*)((char*)t - nb + tsz);
+                        rem = t;
+                        if (((uint32_s00927be0)ret & 7) == 0) {
+                            remSz = tsz - nb;
+                            ret->size = nb;
+                            *(uint32_s00927be0*)((char*)ret + 4 + nb) |= 1;
+                            ((Chunk_s00927be0*)((char*)ret + nb))->prevSize = nb;
+                        } else {
+                            ret = (Chunk_s00927be0*)((uint32_s00927be0)ret & 0xfffffff8);
+                            remSz = (uint32_s00927be0)ret - (uint32_s00927be0)t;
+                            uint32_s00927be0 rsz = tsz - remSz;
+                            ret->size = rsz;
+                            *(uint32_s00927be0*)((char*)ret + 4 + rsz) |= 1;
+                            ((Chunk_s00927be0*)((char*)ret + rsz))->prevSize = rsz;
+                        }
+                    }
+                    top = rem;
+                    rem->bk = rem;
+                    rem->fd = rem;
+                    rem->size = remSz | 1;
+                    ((Chunk_s00927be0*)((char*)rem + remSz))->prevSize = remSz;
+                    if (fenceDisabled == 0)
+                        fence = (uint32_s00927be0)top + ((top->size >> 1) & 0x3ffffffc);
+                    return (char*)ret + 8;
+                }
+            }
+            if ((maxFast & 1) == 0)
+                break;
+            Shrink();
+            idx = nb >> 3;
+        }
+        if (noBins == 0) {
+            if (sysAllocEnabled != 0 && nb >= mmapThreshold && mmapCount < mmapMaxAllowed) {
+                result = BigAlloc(req);
+                if (result != 0)
+                    return result;
+            }
+            if ((flags & 0x40000000) == 0 && fenceDisabled == 0) {
+                if (rev == 0)
+                    flags |= 0x40000001;
+                else
+                    flags = (flags & 0xfffffffc) | 0x40000000;
+                idx = 0;
+                retries = 0;
+                result = 0;
+                if (flags & 8)
+                    return BigAlloc(req);
+            } else {
+                if (sysAllocEnabled != 0) {
+                    Chunk_s00927be0* c = SysAlloc(nb);
+                    if (c != 0) {
+                        *(uint32_s00927be0*)((char*)c + CHUNK_SIZE_927be0(c) + 4) |= 1;
+                        result = (char*)c + 8;
+                    }
+                }
+                if (result != 0)
+                    return result;
+                if (failFn == 0)
+                    return 0;
+                retries++;
+                if (retries >= maxFailCount)
+                    return 0;
+                int depth = mCS->ref;
+                int n = depth;
+                if (n > 0) {
+                    do {
+                        mCS->ref--;
+                        LeaveCriticalSectionLocal(mCS);
+                        n--;
+                    } while (n != 0);
+                }
+                bool okc = failFn(this, req, req + 0x40, failCtx);
+                if (depth > 0) {
+                    do {
+                        CriSec_s00927be0* cs = mCS;
+                        EnterCriticalSectionLocal(cs);
+                        cs->ref++;
+                        depth--;
+                    } while (depth != 0);
+                }
+                if (!okc)
+                    return 0;
+            }
+        } else {
+            flags &= 0xfffffdff;
+        }
+    }
+}
+
+// @ 0x009282e0  pool aligned-alloc core
+void* cSPMemPool_s00927be0::AlignedAllocCore(uint32_s00927be0 nBytes, uint32_s00927be0 alignment, uint32_s00927be0 offset, uint32_s00927be0 flags)
+{
+    if (alignment <= 8 && offset == 0 && (flags & 0x400) == 0)
+        return AllocCore(nBytes, flags);
+
+    uint32_s00927be0 align = alignment;
+    if (align < 0x10)
+        align = 0x10;
+    if ((align & (align - 1)) != 0) {
+        uint32_s00927be0 a = align - 1;
+        a |= a >> 1;
+        a |= a >> 2;
+        a |= a >> 4;
+        a |= a >> 8;
+        align = (a >> 16 | a) + 1;
+    }
+    if ((offset & 7) != 0)
+        offset = (offset + 7) & 0xfffffff8u;
+
+    uint32_s00927be0 nb = nBytes + 0xb;
+    if (nb <= 0x10)
+        nb = 0x10;
+    else
+        nb &= 0xfffffff8u;
+    uint32_s00927be0 rev = flags & 1;
+
+    if ((flags & 4) != 0 && (flags & 2) != 0) {
+        uint32_s00927be0 minChunk = 0;
+        uint32_s00927be0 maxChunk = 0;
+        uint32_s00927be0 idx = (nb < 0x200) ? (nb >> 3) : fun_009267f0(nb);
+        Chunk_s00927be0* unsorted = Bin(1);
+        for (Chunk_s00927be0* q = unsorted->bk; q != unsorted; q = q->bk) {
+            uint32_s00927be0 sz = q->size & 0x7ffffff8;
+            if (nb <= sz) {
+                uint32_s00927be0 cand = (((uint32_s00927be0)q + align + 7 + offset) & (uint32_s00927be0)(-(int)align)) - offset - 8;
+                if (cand + nb <= (uint32_s00927be0)q + sz && cand != 0) {
+                    if ((uint32_s00927be0)q < (uint32_s00927be0)top - 0x1400000 &&
+                        (minChunk == 0 || (uint32_s00927be0)q < minChunk))
+                        minChunk = (uint32_s00927be0)q;
+                    if ((uint32_s00927be0)top <= (uint32_s00927be0)q && maxChunk < (uint32_s00927be0)q)
+                        maxChunk = (uint32_s00927be0)q;
+                }
+            }
+        }
+        for (uint32_s00927be0 i = idx; i < 0x80; i++) {
+            Chunk_s00927be0* bin = Bin(i);
+            for (Chunk_s00927be0* q = bin->bk; q != bin; q = q->bk) {
+                uint32_s00927be0 sz = q->size & 0x7ffffff8;
+                if (nb <= sz) {
+                    uint32_s00927be0 cand = (((uint32_s00927be0)q + align + 7 + offset) & (uint32_s00927be0)(-(int)align)) - offset - 8;
+                    if (cand + nb <= (uint32_s00927be0)q + sz && cand != 0) {
+                        if ((uint32_s00927be0)q < (uint32_s00927be0)top - 0x1400000 &&
+                            (minChunk == 0 || (uint32_s00927be0)q < minChunk))
+                            minChunk = (uint32_s00927be0)q;
+                        if ((uint32_s00927be0)top <= (uint32_s00927be0)q && maxChunk < (uint32_s00927be0)q)
+                            maxChunk = (uint32_s00927be0)q;
+                    }
+                }
+            }
+        }
+        if (maxChunk != 0 && rev != 0) {
+            Chunk_s00927be0* q = (Chunk_s00927be0*)maxChunk;
+            return (char*)SplitChunk(q, (int)(q->size & 0x7ffffff8), nb, align, offset, 1) + 8;
+        }
+        Chunk_s00927be0* t = top;
+        uint32_s00927be0 tsz = t->size & 0x7ffffff8;
+        if (tsz > 0x1400000)
+            flags &= 0xfffffeffu;
+        if (minChunk != 0 && (rev == 0 || (flags & 0x100) != 0)) {
+            Chunk_s00927be0* q = (Chunk_s00927be0*)minChunk;
+            return (char*)SplitChunk(q, (int)(q->size & 0x7ffffff8), nb, align, offset, 0) + 8;
+        }
+        if ((flags & 0x100) == 0 && tsz >= nb + align + 0x10 + offset && (flags & 1) != 0) {
+            uint32_s00927be0 delta = (((uint32_s00927be0)t + tsz - nb + offset + 8) & (uint32_s00927be0)(-(int)align)) - offset - 8;
+            delta -= (uint32_s00927be0)t;
+            uint32_s00927be0 rem = tsz - delta;
+            Chunk_s00927be0* ret = (Chunk_s00927be0*)((char*)t + delta);
+            ret->size = rem;
+            *(uint32_s00927be0*)((char*)ret + rem + 4) |= 1;
+            *(uint32_s00927be0*)((char*)ret + rem) = rem;
+            top = t;
+            SetTop(t, delta);
+            return (char*)ret + 8;
+        }
+    }
+    void* p = AllocCore(nb + align + 0x10 + offset, flags);
+    if (p == 0)
+        return 0;
+    Chunk_s00927be0* q = (Chunk_s00927be0*)((char*)p - 8);
+    if (((uint32_s00927be0)p + offset) % align != 0) {
+        q = (Chunk_s00927be0*)(((((uint32_s00927be0)p + align + offset - 1) & (uint32_s00927be0)(-(int)align)) - offset) - 8);
+        Chunk_s00927be0* base = (Chunk_s00927be0*)((char*)p - 8);
+        if ((uint32_s00927be0)((char*)q - (char*)base) < 0x10)
+            q = (Chunk_s00927be0*)((char*)q + align);
+        uint32_s00927be0 delta = (uint32_s00927be0)q - (uint32_s00927be0)base;
+        uint32_s00927be0 newsize = (base->size & 0x7ffffff8) - delta;
+        if ((base->size & 2) != 0) {
+            q->prevSize = base->prevSize + delta;
+            q->size = newsize | 2;
+            *(uint32_s00927be0*)((char*)q + newsize) = newsize;
+            return (char*)q + 8;
+        }
+        q->size = newsize | 1;
+        *(uint32_s00927be0*)((char*)q + newsize + 4) |= 1;
+        *(uint32_s00927be0*)((char*)q + newsize) = newsize;
+        base->size = (base->size & 0x80000007) | delta;
+        q->prevSize = delta;
+        uint32_s00927be0 saved = freeGuard;
+        freeGuard = 0;
+        Free((char*)base + 8);
+        freeGuard = saved;
+    }
+    uint32_s00927be0 qsize = q->size;
+    if ((qsize & 2) != 0)
+        return (char*)q + 8;
+    qsize &= 0x7ffffff8;
+    if (qsize <= nb + 0x10)
+        return (char*)q + 8;
+    uint32_s00927be0 rem = qsize - nb;
+    Chunk_s00927be0* tail = (Chunk_s00927be0*)((char*)q + nb);
+    tail->size = rem | 1;
+    q->size = (q->size & 0x80000007) | nb;
+    Chunk_s00927be0* nx = (Chunk_s00927be0*)((char*)tail + rem);
+    uint32_s00927be0 nxSize = nx->size & 0x7ffffff8;
+    if ((*(uint8_s00927be0*)((char*)nx + nxSize + 4) & 1) != 0) {
+        uint32_s00927be0 saved = freeGuard;
+        freeGuard = 0;
+        Free((char*)tail + 8);
+        freeGuard = saved;
+        return (char*)q + 8;
+    }
+    nx->fd->bk = nx->bk;
+    nx->bk->fd = nx->fd;
+    uint32_s00927be0 total = rem + nxSize;
+    tail->size = total | 1;
+    *(uint32_s00927be0*)((char*)tail + total) = total;
+    if (tail == top || nx == top) {
+        top = tail;
+        SetTop(tail, total);
+    } else {
+        Chunk_s00927be0* unsorted = Bin(1);
+        Chunk_s00927be0* bk = unsorted->bk;
+        tail->fd = unsorted;
+        tail->bk = bk;
+        unsorted->bk = tail;
+        bk->fd = tail;
+    }
+    return (char*)q + 8;
+}
+
+// @ 0x00928730  pool realloc core
+void* cSPMemPool_s00927be0::ReallocCore(void* p, int sz, int a3)
+{
+    if (p == 0)
+        return AllocCore((uint32_s00927be0)sz, (uint32_s00927be0)a3);
+    uint32_s00927be0 nb = (uint32_s00927be0)sz + 0xb;
+    if (nb <= 0x10)
+        nb = 0x10;
+    else
+        nb &= 0xfffffff8u;
+    Chunk_s00927be0* c = (Chunk_s00927be0*)((char*)p - 8);
+    uint32_s00927be0 head = c->size;
+    uint32_s00927be0 csize = head & 0x7ffffff8;
+    if ((head & 2) != 0) {
+        if (nb + 4 <= csize)
+            return p;
+        void* np = AllocCore(nb - 7, (uint32_s00927be0)a3);
+        if (np == 0)
+            return 0;
+        uint32_s00927be0 saved = freeGuard;
+        freeGuard = 0;
+        memcpyLocal(np, p, csize - 8);
+        Free(p);
+        freeGuard = saved;
+        return np;
+    }
+    uint32_s00927be0 total = 0;
+    if (nb <= csize) {
+        total = csize;
+    } else {
+        Chunk_s00927be0* nx = (Chunk_s00927be0*)((char*)c + csize);
+        if (nx == top) {
+            uint32_s00927be0 nsz = nx->size & 0x7ffffff8;
+            if (csize + nsz >= nb + 0x10) {
+                c->size = (head & 0x80000007) | nb;
+                Chunk_s00927be0* nt = (Chunk_s00927be0*)((char*)c + nb);
+                top = nt;
+                SetTop(nt, csize + nsz - nb);
+                return p;
+            }
+        }
+        if (nx != top) {
+            uint32_s00927be0 nsz = nx->size & 0x7ffffff8;
+            if ((*(uint32_s00927be0*)((char*)nx + nsz + 4) & 1) == 0) {
+                if (nsz + csize >= nb) {
+                    nx->fd->bk = nx->bk;
+                    nx->bk->fd = nx->fd;
+                    total = csize + nsz;
+                }
+            }
+        }
+        if (total == 0) {
+            void* np = AllocCore(nb - 7, (uint32_s00927be0)a3);
+            if (np == 0)
+                return 0;
+            Chunk_s00927be0* nc = (Chunk_s00927be0*)((char*)np - 8);
+            if (nc == nx) {
+                total = csize + (nc->size & 0x7ffffff8);
+            } else {
+                uint32_s00927be0 copySize = csize - 4;
+                uint32_s00927be0 saved = freeGuard;
+                freeGuard = 0;
+                if (copySize > 0x20) {
+                    memcpyLocal(np, p, copySize);
+                } else {
+                    uint32_s00927be0* d = (uint32_s00927be0*)np;
+                    const uint32_s00927be0* s = (const uint32_s00927be0*)p;
+                    switch (copySize >> 2) {
+                    case 8: *d++ = *s++;
+                    case 7: *d++ = *s++;
+                    case 6: *d++ = *s++;
+                    case 5: *d++ = *s++;
+                    case 4: *d++ = *s++;
+                    case 3: *d++ = *s++;
+                    case 2: *d++ = *s++;
+                    case 1: *d = *s;
+                    default: break;
+                    }
+                }
+                Free(p);
+                freeGuard = saved;
+                return np;
+            }
+        }
+    }
+    uint32_s00927be0 remaining = total - nb;
+    if (remaining < 0x10) {
+        c->size = (c->size & 0x80000007) | total;
+        *(uint32_s00927be0*)((char*)c + total + 4) |= 1;
+        return p;
+    }
+    c->size = (c->size & 0x80000007) | nb;
+    Chunk_s00927be0* tail = (Chunk_s00927be0*)((char*)c + nb);
+    tail->size = remaining | 1;
+    *(uint32_s00927be0*)((char*)tail + remaining + 4) |= 1;
+    *(uint32_s00927be0*)((char*)tail + remaining) = remaining;
+    uint32_s00927be0 saved = freeGuard;
+    freeGuard = 0;
+    Free((char*)tail + 8);
+    freeGuard = saved;
+    return p;
+}
+
+} // namespace mig_00927be0
+
+namespace mig_00928dd0 {
+
+// @ 0x00928dd0
+void __cdecl FUN_00928dd0_mig()
+{
+    __debugbreak();
+}
+
+} // namespace mig_00928dd0
+
+namespace mig_00929000 {
+
+struct il2c_vc0_s00929000 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13();
+};
+struct il2c_vc1_s00929000 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6();
+};
+struct il2c_vc2_s00929000 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct C_00928f00_s00929000 { void FUN_00928f00(unsigned int, unsigned int, unsigned int); };
+int __cdecl FUN_00931fd0_mig(...);
+
+// @ 0x00929000  lifted from the byte-exact slice
+bool __fastcall FUN_00929000_mig(char* self, int edx_unused)
+{
+    (void)edx_unused;
+    int t1002 = (int)self;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    int t1005 = t1003;
+    int t1006 = t1005 - *(int*)((char*)t1002);
+    int t1007 = t1006 >> 2;
+    unsigned char t1 = *(unsigned char*)((char*)t1002 + 1076) & 2;
+    if (t1 == 0) {
+        *(int*)((char*)t1002 + 1092) = -807534586;
+        return false;
+    }
+    if ((unsigned int)t1007 <= 1) {
+        *(int*)((char*)t1002 + 1092) = -807534579;
+        return false;
+    }
+    int t1014 = *(int*)((char*)t1003 - 4);
+    ((il2c_vc0_s00929000*)t1014)->s13();
+    int t1020 = *(int*)((char*)t1002 + 4);
+    int t1021 = *(int*)((char*)t1020 - 4);
+    ((il2c_vc1_s00929000*)t1021)->s6();
+    int t1027 = *(int*)((char*)t1002 + 4);
+    int t1028 = *(int*)((char*)t1027 - 4);
+    ((il2c_vc2_s00929000*)t1028)->s2();
+    *(int*)((char*)t1002 + 4) += -4;
+    int t1034 = t1007 - 1;
+    int v_l520[130];
+    int t1035 = (int)&v_l520;
+    int t1036 = t1002;
+    ((C_00928f00_s00929000*)t1036)->FUN_00928f00((unsigned int)t1035, 260, (unsigned int)t1034);
+    int t1040 = (int)&v_l520;
+    FUN_00931fd0_mig((unsigned int)t1040);
+    return true;
+}
+
+} // namespace mig_00929000
+
+namespace mig_00928b00 {
+
+typedef unsigned int uint32_s00928b00;
+typedef unsigned char u8_s00928b00;
+typedef unsigned int u32_s00928b00;
+typedef unsigned __int64 u64_s00928b00;
+
+struct Bookmark_s00928b00;
+struct SystemInfo_s00928b00 {
+    unsigned short wProcessorArchitecture;
+    unsigned short wReserved;
+    unsigned long  dwPageSize;
+    void*          lpMinimumApplicationAddress;
+    void*          lpMaximumApplicationAddress;
+    unsigned long  dwActiveProcessorMask;
+    unsigned long  dwNumberOfProcessors;
+    unsigned long  dwProcessorType;
+    unsigned long  dwAllocationGranularity;
+    unsigned short wProcessorLevel;
+    unsigned short wProcessorRevision;
+};
+struct Block_s00928b00 {
+    Block_s00928b00* mpPrevBlock;
+    char* mpEnd;
+    char mData[4];
+};
+typedef void* (__cdecl *CoreAllocFn_s00928b00)(uint32_s00928b00 size, uint32_s00928b00* pActualSize, void* context);
+typedef void  (__cdecl *CoreFreeFn_s00928b00)(void* p, void* context);
+void* __cdecl SP_Pool_AllocGlobal_mig(uint32_s00928b00 size, uint32_s00928b00* pActual, void* ctx);
+void  operator_delete__f47410_mig(void* p, void* ctx);
+void  operator_delete___mig(void* p);
+void  EA_Text_ConvertEncoding_mig(const wchar_t* src, int enc, int dstEnc, void* dst, uint32_s00928b00* pLen, int a6);
+
+struct StackAllocator_s00928b00 {
+    uint32_s00928b00 mnDefaultBlockSize;
+    Block_s00928b00* mpCurrentBlock;
+    char* mpCurrentBlockEnd;
+    char* mpCurrentObjectBegin;
+    char* mpCurrentObjectEnd;
+    CoreAllocFn_s00928b00 mpCoreAllocationFunction;
+    CoreFreeFn_s00928b00 mpCoreFreeFunction;
+    void* mpCoreFunctionContext;
+    Bookmark_s00928b00* mpTopBookmark;
+
+    void Init(Block_s00928b00* pBlock, uint32_s00928b00 blockSize, CoreAllocFn_s00928b00 alloc, CoreFreeFn_s00928b00 free, void* ctx);
+    bool AllocateNewBlock(uint32_s00928b00 size);
+    int  MallocAligned(int size, int align, int offset, char flag);
+    void Reset(void* p);
+};
+
+extern "C" void* __cdecl EASTL_memmove_mig(void* dst, const void* src, unsigned int n);
+void* operator_new_mig(size_t size, const char* name, int, int, int, int);
+
+char EA_File_Exists_mig(const wchar_t* name);
+void EA_File_Remove_mig(const wchar_t* name);
+uint32_s00928b00 EA_File_GetSize_mig(const wchar_t* name);
+int  EA_Snprintf16_mig(wchar_t* dst, unsigned n, const wchar_t* fmt, ...);
+void* EA_FileStream_Ctor_mig(void* self, const wchar_t* name);
+void FUN_00997b10_mig(void* p);
+void FUN_00a80dd0_mig(void** pos, void** val);
+void __fastcall FUN_00928dc0_mig(StackAllocator_s00928b00* self);
+
+struct BigFile_s00928b00 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    u8_s00928b00 mPad0C[8];
+    int mnIndex;
+    u32_s00928b00 mnOffset;
+    wchar_t mName[0x104];
+    wchar_t mBase[0x104];
+    void* mpExt;
+    u8_s00928b00 mPad430[4];
+    u32_s00928b00 mnFlags;
+    u32_s00928b00 mPad438[1];
+    u32_s00928b00 mnArg0;
+    u32_s00928b00 mnArg1;
+    u32_s00928b00 mnLastError;
+
+    void FUN_00928e20();
+    void FUN_00928f00(wchar_t* dst, unsigned n, int index);
+    void FUN_00928f80(const wchar_t* name);
+    bool FUN_009290c0();
+    void FUN_009290a0();
+    int  FUN_00929100(void* buf, unsigned n);
+    int  FUN_00929220(const wchar_t* name);
+    char FUN_00929290();
+    char FUN_00929310();
+    void FUN_00929450();
+    char FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b00 a3, u32_s00928b00 a4);
+    char FUN_009297a0(unsigned lo, int hi);
+    char FUN_00929900(unsigned lo, int hi, int whence);
+    __int64 FUN_00928fc0();
+    char FUN_00929000();
+};
+
+// @ 0x00928de0
+void FUN_00928de0_mig(const char* s)
+{
+    if (s != 0)
+        OutputDebugStringA(s);
+}
+
+// @ 0x00928df0
+uint32_s00928b00 FUN_00928df0_mig()
+{
+    SystemInfo_s00928b00 si;
+    GetSystemInfo(&si);
+    return si.dwPageSize;
+}
+
+// @ 0x00928e20
+void __thiscall BigFile_s00928b00::FUN_00928e20()
+{
+    wchar_t*& ext = (wchar_t*&)mpExt;
+    if (wcslen(mName) > 0xff)
+        mName[0] = 0;
+    if (mName[0] != 0) {
+        wcscpy(mBase, mName);
+        for (ext = mBase + wcslen(mBase) - 1; ext >= mBase; --ext) {
+            if (*ext == L'\\' || *ext == L'/' || *ext == L'.')
+                break;
+        }
+        if (ext >= mBase && *ext == L'.') {
+            *ext = 0;
+            ++ext;
+            return;
+        }
+        ext = 0;
+    }
+}
+
+// @ 0x00928f00
+void __thiscall BigFile_s00928b00::FUN_00928f00(wchar_t* dst, unsigned n, int index)
+{
+    if (index == 0) {
+        wcsncpy(dst, mName, n);
+        return;
+    }
+    if (mpExt != 0) {
+        EA_Snprintf16_mig(dst, n, L"%ls.%03d.%ls", mBase, index, (const wchar_t*)mpExt);
+        return;
+    }
+    EA_Snprintf16_mig(dst, n, L"%ls.%03d", mName, index);
+}
+
+// @ 0x00928f80
+void BigFile_s00928b00::FUN_00928f80(const wchar_t* name)
+{
+    char* p = (char*)this;
+    if (*(int*)p == *(int*)(p + 4) && name != 0) {
+        wcsncpy((wchar_t*)(p + 0x1c), name, 0x104);
+        *(unsigned short*)(p + 0x222) = 0;
+        FUN_00928e20();
+    }
+}
+
+// @ 0x009290a0
+void __thiscall BigFile_s00928b00::FUN_009290a0()
+{
+    void* obj = mpBegin[mnIndex];
+    u32_s00928b00 off = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)obj + 0x24))(obj, 0);
+    mnOffset = off;
+}
+
+// @ 0x00929100
+int __thiscall BigFile_s00928b00::FUN_00929100(void* buf, unsigned n)
+{
+    if (mpBegin != mpEnd) {
+        int written = 0;
+        for (;;) {
+            if (!(n > 0x40000000u || mnOffset + n > 0x40000000u))
+                break;
+            u32_s00928b00 room = 0x40000000u - mnOffset;
+            if (room != 0) {
+                void* obj = mpBegin[mnIndex];
+                u32_s00928b00 got = (*(u32_s00928b00(__thiscall**)(void*, void*, u32_s00928b00))((char*)*(void**)obj + 0x30))(obj, buf, room);
+                if (got == 0xffffffffu) {
+                    void* o = mpBegin[mnIndex];
+                    mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)o + 0x14))(o);
+                    mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)mpBegin[mnIndex] + 0x24))(mpBegin[mnIndex], 0);
+                    return -1;
+                }
+                mnOffset += got;
+                written += got;
+                n -= got;
+                buf = (char*)buf + got;
+                if (got < room)
+                    return written;
+            }
+            if (&mpBegin[mnIndex + 1] == mpEnd)
+                return written;
+            mnIndex += 1;
+            mnOffset = 0;
+            void* o = mpBegin[mnIndex];
+            (*(void(__thiscall**)(void*, int, int))((char*)*(void**)o + 0x28))(o, 0, 0);
+        }
+        void* obj = mpBegin[mnIndex];
+        int got = (*(int(__thiscall**)(void*, void*, unsigned))((char*)*(void**)obj + 0x30))(obj, buf, n);
+        if (got == -1) {
+            void* o = mpBegin[mnIndex];
+            mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)o + 0x14))(o);
+            mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)mpBegin[mnIndex] + 0x24))(mpBegin[mnIndex], 0);
+        } else {
+            mnOffset += got;
+            return got + written;
+        }
+        return -1;
+    }
+    return -1;
+}
+
+// @ 0x00929220
+int BigFile_s00928b00::FUN_00929220(const wchar_t* name)
+{
+    char* p = (char*)this;
+    *(int*)(p + 0) = 0;
+    *(int*)(p + 4) = 0;
+    *(int*)(p + 8) = 0;
+    *(int*)(p + 0x430) = 0;
+    *(int*)(p + 0x434) = 0;
+    *(int*)(p + 0x438) = 0;
+    *(int*)(p + 0x43c) = 0;
+    *(int*)(p + 0x440) = 0;
+    *(int*)(p + 0x444) = 0;
+    if (name != 0) {
+        uint32_s00928b00 n = 0x104;
+        EA_Text_ConvertEncoding_mig(name, -1, 8, (char*)this + 0x1c, &n, 0x10);
+        *(unsigned short*)(p + 0x222) = 0;
+        FUN_00928e20();
+    }
+    return (int)this;
+}
+
+// @ 0x00929310
+char __thiscall BigFile_s00928b00::FUN_00929310()
+{
+    u32_s00928b00 n = (u32_s00928b00)(mpEnd - mpBegin);
+    if (n == 0) {
+        mnLastError = 0xfffffffe;
+        return 0;
+    }
+    if (n > 0x3e6) {
+        mnLastError = 0xcfde0009;
+        return 0;
+    }
+    if ((mnFlags & 2) == 0) {
+        mnLastError = 0xcfde0006;
+        return 0;
+    }
+    wchar_t buf[0x104];
+    FUN_00928f00(buf, 0x104, (int)n);
+    void* fs = operator_new_mig(0x22c, "BigFileStream", 0, 0, 0, 0);
+    if (fs) fs = EA_FileStream_Ctor_mig(fs, buf);
+    if (mpEnd < mpCapacity) {
+        void** slot = mpEnd;
+        mpEnd = slot + 1;
+        if (slot) *slot = fs;
+    } else {
+        FUN_00a80dd0_mig(mpEnd, &fs);
+    }
+    void* obj = mpEnd[-1];
+    (*(void(__thiscall**)(void*))((char*)*(void**)obj + 4))(obj);
+    void* obj2 = mpEnd[-1];
+    char ok = (*(char(__thiscall**)(void*, u32_s00928b00, int, u32_s00928b00, u32_s00928b00))((char*)*(void**)obj2 + 0x4c))(
+        obj2, mnFlags, 2, mnArg0, mnArg1);
+    if (!ok) {
+        void* obj3 = mpEnd[-1];
+        mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)obj3 + 0x14))(obj3);
+        void* obj4 = mpEnd[-1];
+        (*(void(__thiscall**)(void*))((char*)*(void**)obj4 + 8))(obj4);
+        mpEnd -= 1;
+        return 0;
+    }
+    return 1;
+}
+
+// @ 0x00929450
+void BigFile_s00928b00::FUN_00929450()
+{
+    FUN_00929290();
+    char* p = *(char**)this;
+    if (p != 0 && *(int*)(p - 4) != 0)
+        operator_delete___mig(p);
+}
+
+// @ 0x00929470
+char __thiscall BigFile_s00928b00::FUN_00929470(void* flagsArg, unsigned mode, u32_s00928b00 a3, u32_s00928b00 a4)
+{
+    u32_s00928b00 flags = (u32_s00928b00)flagsArg;
+    if (mpBegin == mpEnd && flags != 0) {
+        if (mode == 6)
+            mode = ((flags & 2) != 0) + 3;
+        if (mName[0] == 0) {
+            mnLastError = 0xcfde0003;
+            return 0;
+        }
+        wchar_t* s = mName;
+        do { } while (*s++ != 0);
+        if ((u32_s00928b00)(s - (mName + 1)) >= 0xff) {
+            mnLastError = 0xcfde0003;
+            return 0;
+        }
+        u32_s00928b00 count = 1;
+        if (EA_File_Exists_mig(mName)) {
+            wchar_t tmp[0x104];
+            u32_s00928b00 idx = 1;
+            do {
+                FUN_00928f00(tmp, 0x104, idx);
+                if (!EA_File_Exists_mig(tmp))
+                    break;
+                count = count + 1;
+                if (EA_File_GetSize_mig(tmp) != 0x40000000u)
+                    break;
+                idx = idx + 1;
+            } while (idx < 0x3e7);
+            if (mode == 1) {
+                mnLastError = 0xcfde000a;
+                return 0;
+            }
+        } else if (mode == 3 || mode == 5) {
+            mnLastError = 0xcfde0004;
+            return 0;
+        }
+        void* fs = operator_new_mig(0x22c, "BigFileStream", 0, 0, 0, 0);
+        if (fs) fs = EA_FileStream_Ctor_mig(fs, mName);
+        if (mpEnd < mpCapacity) {
+            void** slot = mpEnd;
+            mpEnd = slot + 1;
+            if (slot) *slot = fs;
+        } else {
+            FUN_00a80dd0_mig(mpEnd, &fs);
+        }
+        void* obj = mpEnd[-1];
+        (*(void(__thiscall**)(void*))((char*)*(void**)obj + 4))(obj);
+        void* obj2 = mpEnd[-1];
+        char ok = (*(char(__thiscall**)(void*, u32_s00928b00, u32_s00928b00, u32_s00928b00, u32_s00928b00))((char*)*(void**)obj2 + 0x4c))(
+            obj2, flags, mode, a3, a4);
+        if (!ok) {
+            void* obj3 = mpEnd[-1];
+            mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)obj3 + 0x14))(obj3);
+            FUN_00929290();
+            return 0;
+        }
+        if (mode == 2 || mode == 5) {
+            wchar_t tmp[0x104];
+            for (u32_s00928b00 i = 1; i < count; i = i + 1) {
+                FUN_00928f00(tmp, 0x104, i);
+                EA_File_Remove_mig(tmp);
+            }
+        } else {
+            wchar_t tmp[0x104];
+            for (u32_s00928b00 i = 1; i < count; i = i + 1) {
+                FUN_00928f00(tmp, 0x104, i);
+                void* nf = operator_new_mig(0x22c, "BigFileStream", 0, 0, 0, 0);
+                if (nf) nf = EA_FileStream_Ctor_mig(nf, tmp);
+                FUN_00997b10_mig(&nf);
+                void* obj4 = mpEnd[-1];
+                (*(void(__thiscall**)(void*))((char*)*(void**)obj4 + 4))(obj4);
+                void* obj5 = mpEnd[-1];
+                char ok2 = (*(char(__thiscall**)(void*, u32_s00928b00, u32_s00928b00, u32_s00928b00, u32_s00928b00))((char*)*(void**)obj5 + 0x4c))(
+                    obj5, flags, 3, a3, a4);
+                if (!ok2) {
+                    void* obj6 = mpEnd[-1];
+                    mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)obj6 + 0x14))(obj6);
+                    FUN_00929290();
+                    return 0;
+                }
+            }
+        }
+        mnFlags = flags;
+        mPad438[0] = mode;
+        mnArg0 = a3;
+        mnArg1 = a4;
+        mnLastError = 0;
+        mnIndex = 0;
+        mnOffset = 0;
+    }
+    return (char)(mpBegin != mpEnd);
+}
+
+// @ 0x009297a0
+char __thiscall BigFile_s00928b00::FUN_009297a0(unsigned lo, int hi)
+{
+    if (mpBegin == mpEnd)
+        return 0;
+    u32_s00928b00 want;
+    u32_s00928b00 wantOff;
+    if (lo == 0 && hi == 0) {
+        want = 1;
+        wantOff = 0;
+    } else {
+        u32_s00928b00 a = lo + 0x3fffffff;
+        u32_s00928b00 b = (u32_s00928b00)hi + (lo > 0xc0000000u ? 1u : 0u);
+        want = (a >> 0x1e) | (b * 4);
+        wantOff = ((lo - 1) & 0x3fffffff) + 1;
+    }
+    u32_s00928b00 n = (u32_s00928b00)(mpEnd - mpBegin);
+    if (want < n) {
+        u32_s00928b00 u = n;
+        do {
+            u32_s00928b00 prev = u;
+            if (!FUN_00929000()) {
+                void* o = mpBegin[mnIndex];
+                mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)o + 0x24))(o, 0);
+                return 0;
+            }
+            u = prev - 1;
+        } while (want < u);
+        if (u <= (u32_s00928b00)mnIndex) {
+            mnIndex = (int)(u - 1);
+            mnOffset = 0x40000000;
+        }
+    } else {
+        while (n < want) {
+            void* o = mpBegin[n - 1];
+            char ok = (*(char(__thiscall**)(void*, u32_s00928b00))((char*)*(void**)o + 0x20))(o, 0x40000000);
+            if (!ok) {
+                void* o2 = mpBegin[n - 1];
+                mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)o2 + 0x14))(o2);
+                FUN_009290a0();
+                return 0;
+            }
+            if (!FUN_00929310()) {
+                FUN_009290a0();
+                return 0;
+            }
+            n = n + 1;
+        }
+    }
+    {
+        void* o = mpBegin[n - 1];
+        if ((*(char(__thiscall**)(void*, u32_s00928b00))((char*)*(void**)o + 0x20))(o, wantOff)) {
+            if (wantOff < mnOffset)
+                mnOffset = wantOff;
+            void* o2 = mpBegin[mnIndex];
+            mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)o2 + 0x24))(o2, 0);
+            return 1;
+        }
+        void* o3 = mpBegin[n - 1];
+        mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)o3 + 0x14))(o3);
+        void* o4 = mpBegin[mnIndex];
+        mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)o4 + 0x24))(o4, 0);
+    }
+    return 0;
+}
+
+// @ 0x00929900
+char __thiscall BigFile_s00928b00::FUN_00929900(unsigned lo, int hi, int whence)
+{
+    if (mpBegin == mpEnd)
+        return 0;
+    unsigned __int64 base = (unsigned __int64)((u32_s00928b00)(mpEnd - mpBegin) - 1) * 0x40000000u;
+    base += (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)mpEnd[-1] + 0x1c))(mpEnd[-1]);
+    unsigned __int64 arg = (unsigned __int64)lo | ((unsigned __int64)(u32_s00928b00)hi << 32);
+    unsigned __int64 target;
+    if (whence == 0) {
+        target = arg;
+    } else if (whence == 2) {
+        target = base + arg;
+    } else {
+        unsigned __int64 curPos = 0;
+        if (mpBegin != mpEnd)
+            curPos = (unsigned __int64)(u32_s00928b00)mnIndex * 0x40000000u + mnOffset;
+        target = curPos + arg;
+    }
+    u32_s00928b00 want;
+    u32_s00928b00 wantOff;
+    if ((__int64)target < 0 || target == 0) {
+        want = 0; wantOff = 0;
+    } else {
+        unsigned __int64 m = target - 1;
+        want = (u32_s00928b00)(m >> 0x1e);
+        wantOff = (u32_s00928b00)(m & 0x3fffffff) + 1;
+    }
+    bool failed = false;
+    while (want >= (u32_s00928b00)(mpEnd - mpBegin)) {
+        u32_s00928b00 idx = (u32_s00928b00)(mpEnd - mpBegin) - 1;
+        mnIndex = (int)idx;
+        void* o = mpBegin[idx];
+        if (!(*(char(__thiscall**)(void*, u32_s00928b00, int))((char*)*(void**)o + 0x28))(o, 0x40000000, 0)) {
+            failed = true;
+            break;
+        }
+        void* o2 = mpBegin[mnIndex];
+        if (!(*(char(__thiscall**)(void*, int, int))((char*)*(void**)o2 + 0x38))(o2, 0, 0)) {
+            failed = true;
+            break;
+        }
+        FUN_00929310();
+    }
+    if (!failed) {
+        mnIndex = (int)want;
+        mnOffset = wantOff;
+        void* o = mpBegin[want];
+        if ((*(char(__thiscall**)(void*, u32_s00928b00, int))((char*)*(void**)o + 0x28))(o, wantOff, 0))
+            return 1;
+    }
+    void* of = mpBegin[mnIndex];
+    mnLastError = (*(u32_s00928b00(__thiscall**)(void*))((char*)*(void**)of + 0x14))(of);
+    void* of2 = mpBegin[mnIndex];
+    mnOffset = (*(u32_s00928b00(__thiscall**)(void*, int))((char*)*(void**)of2 + 0x24))(of2, 0);
+    return 0;
+}
+
+} // namespace mig_00928b00
+
+namespace mig_00929a70 {
+
+struct IRefCount_s00929a70 { virtual void AddRef() = 0; virtual void Release() = 0; };
+struct Callback_s00929a70;
+struct CallbackProcessor_s00929a70;
+
+extern CallbackProcessor_s00929a70* g_pProcA_s00929a70;
+extern CallbackProcessor_s00929a70* g_pProcB_s00929a70;
+
+typedef void (__cdecl* CallbackFn_s00929a70)(void*, int, int);
+void CallbackCancel_s00929a70(Callback_s00929a70* cb);
+
+struct CallbackProcessor_s00929a70 { bool Remove(Callback_s00929a70* cb); };
+
+static inline CallbackProcessor_s00929a70* ProcFor_s00929a70(int proc)
+{
+    CallbackProcessor_s00929a70* p = g_pProcA_s00929a70;
+    if (proc == 1)
+        p = g_pProcB_s00929a70;
+    return p;
+}
+
+struct CbObjRef_s00929a70 {
+    IRefCount_s00929a70* mpObject;
+    CbObjRef_s00929a70() : mpObject(0) {}
+    operator IRefCount_s00929a70*() const { return mpObject; }
+    IRefCount_s00929a70* operator->() const { return mpObject; }
+    CbObjRef_s00929a70& operator=(IRefCount_s00929a70* pObject) {
+        if (pObject != mpObject) {
+            IRefCount_s00929a70* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+
+struct Callback_s00929a70 {
+    int mProc; int mTimeType; int mPeriod; int mJitter;
+    CallbackFn_s00929a70 mpFn; void* mpCtx; CbObjRef_s00929a70 mpObj; bool mbActive;
+    virtual ~Callback_s00929a70();
+    bool Set(CallbackFn_s00929a70 fn, void* ctx, IRefCount_s00929a70* obj) {
+        if (fn == 0) {
+            mpFn = (CallbackFn_s00929a70)CallbackCancel_s00929a70;
+            mpCtx = this;
+        } else {
+            mpFn = fn;
+            mpCtx = ctx;
+        }
+        SetObj(obj);
+        return true;
+    }
+    inline void SetObj(IRefCount_s00929a70* obj) { mpObj = obj; }
+    bool Cancel() {
+        if (mbActive) {
+            ProcFor_s00929a70(mProc)->Remove(this);
+            mbActive = false;
+            _ReadWriteBarrier();
+            SetObj(0);
+        }
+        return true;
+    }
+    Callback_s00929a70();
+    Callback_s00929a70(CallbackFn_s00929a70 fn, void* ctx, int period, int jitter,
+                       int proc, int timeType, IRefCount_s00929a70* obj);
+};
+
+} // namespace mig_00929a70
+
+namespace mig_00929e00 {
+
+struct IRefCount_s00929e00 { virtual void AddRef() = 0; virtual void Release() = 0; };
+struct Callback_s00929e00;
+typedef void (__cdecl* CallbackFn_s00929e00)(void*, int, int);
+void CallbackCancel_s00929e00(Callback_s00929e00* cb);
+
+struct Callback_s00929e00 {
+    int mProc; int mTimeType; int mPeriod; int mJitter;
+    CallbackFn_s00929e00 mpFn; void* mpCtx; IRefCount_s00929e00* mpObj; bool mbActive;
+    virtual ~Callback_s00929e00();
+    void SetObj(IRefCount_s00929e00* obj) {
+        _ReadWriteBarrier();
+        IRefCount_s00929e00* old = mpObj;
+        if (obj != old) {
+            if (obj) obj->AddRef();
+            mpObj = obj;
+            if (old) old->Release();
+        }
+    }
+    void Set(CallbackFn_s00929e00 fn, void* ctx, IRefCount_s00929e00* obj) {
+        if (fn == 0) {
+            mpFn = (CallbackFn_s00929e00)CallbackCancel_s00929e00;
+            mpCtx = this;
+        } else {
+            mpFn = fn;
+            mpCtx = ctx;
+        }
+        SetObj(obj);
+    }
+    Callback_s00929e00();
+};
+
+} // namespace mig_00929e00
+
+namespace mig_0092abb0 {
+
+typedef void* HWND_s0092abb0;
+typedef void* HMODULE_s0092abb0;
+typedef void* FARPROC_s0092abb0;
+typedef unsigned int UINT_s0092abb0;
+typedef unsigned long DWORD_s0092abb0;
+typedef int BOOL_s0092abb0;
+
+extern "C" __declspec(dllimport) long __stdcall GetWindowLongA_s0092abb0(void*, int);
+extern "C" __declspec(dllimport) long __stdcall SendMessageA_s0092abb0(void*, unsigned, unsigned, long);
+extern "C" __declspec(dllimport) long __stdcall DefWindowProcA_s0092abb0(void*, unsigned, unsigned, long);
+extern "C" __declspec(dllimport) HMODULE_s0092abb0 __stdcall GetModuleHandleW_s0092abb0(const wchar_t*);
+extern "C" __declspec(dllimport) FARPROC_s0092abb0 __stdcall GetProcAddress_s0092abb0(HMODULE_s0092abb0, const char*);
+extern "C" int __cdecl _wcsicmp_s0092abb0(const wchar_t*, const wchar_t*);
+extern "C" bool __cdecl FUN_006ab760_s0092abb0(void*, const wchar_t*);
+extern "C" wchar_t* __cdecl StrIStrW_s0092abb0(const wchar_t*, const wchar_t*);
+void operator_delete___s0092abb0(void*);
+extern wchar_t g_empty1600_s0092abb0[];
+
+struct WString_s0092abb0 {
+    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; void* mAlloc;
+    WString_s0092abb0() : mpBegin(g_empty1600_s0092abb0), mpEnd(g_empty1600_s0092abb0),
+                          mpCapacity(g_empty1600_s0092abb0 + 1) {}
+    void assign(const wchar_t*, const wchar_t*);
+    unsigned find(const wchar_t*, unsigned);
+};
+struct WStringVec_s0092abb0 {
+    WString_s0092abb0* mpBegin; WString_s0092abb0* mpEnd; WString_s0092abb0* mpCapacity;
+    unsigned mAllocator[2];
+    WStringVec_s0092abb0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct CommandLine_s0092abb0 {
+    virtual ~CommandLine_s0092abb0();
+    WStringVec_s0092abb0 mStringArray;
+    WString_s0092abb0 msCommandLine;
+    WString_s0092abb0 msOther;
+    WString_s0092abb0* at(unsigned);
+    unsigned FindArgument(const wchar_t*, bool, bool, WString_s0092abb0*, int);
+    CommandLine_s0092abb0();
+};
+struct Win32Clipboard_s0092abb0 {
+    bool mbEnabled;
+    char pad01[3];
+    int  mnGettingText;
+    int  mnSettingText;
+    void* mpPrimary;
+    void* mHWND;
+    void* mNextHWND;
+    unsigned mnLocale;
+    bool WindowProcedure(WString_s0092abb0*);
+};
+bool SetClipboardText_s0092abb0(void*, const wchar_t*, int);
+typedef bool (__cdecl* SetClipboardText4_s0092abb0)(void*, const wchar_t*, int, bool);
+
+// The slice defines SetClipboardText at 0x92acb0 in this same translation unit,
+// so the call below is intra-object (no relocation). Keep the definition here;
+// a real implementation would forward to ClipboardData16's ctor and the pool.
+volatile int g_clipboardStub_s0092abb0 = 0;
+__declspec(noinline) bool SetClipboardText_s0092abb0(void* clipboard, const wchar_t* s, int len)
+{
+    return g_clipboardStub_s0092abb0 != 0 && clipboard != 0 && s != 0 && len > 0;
+}
+
+// @ 0x0092b1b0
+WString_s0092abb0* CommandLine_s0092abb0::at(unsigned i)
+{
+    int n = (int)(mStringArray.mpEnd - mStringArray.mpBegin);
+    if (i < (unsigned)n)
+        return (WString_s0092abb0*)((char*)mStringArray.mpBegin + (i << 4));
+    return &msOther;
+}
+
+// @ 0x0092b1d0
+CommandLine_s0092abb0::CommandLine_s0092abb0() : mStringArray() {}
+
+// @ 0x0092b200
+unsigned CommandLine_s0092abb0::FindArgument(const wchar_t* arg, bool exact, bool sub,
+                                             WString_s0092abb0* out, int start)
+{
+    unsigned result = 0xffffffff;
+    if (start < 0)
+        start = 0;
+    unsigned count = (unsigned)((char*)mStringArray.mpEnd - (char*)mStringArray.mpBegin) >> 4;
+    if ((unsigned)start < count) {
+        for (; (unsigned)start < count; ++start) {
+            WString_s0092abb0* cur = (WString_s0092abb0*)((char*)mStringArray.mpBegin + (start << 4));
+            if (sub) {
+                if (exact) {
+                    if (FUN_006ab760_s0092abb0(cur, arg)) { result = (unsigned)start; break; }
+                } else if (cur->find(arg, 0) != (unsigned)-1) {
+                    result = (unsigned)start; break;
+                }
+            } else {
+                if (exact) {
+                    if (_wcsicmp_s0092abb0(cur->mpBegin, arg) == 0) { result = (unsigned)start; break; }
+                } else if (StrIStrW_s0092abb0(cur->mpBegin, arg) != 0) {
+                    result = (unsigned)start; break;
+                }
+            }
+        }
+    }
+    if (out != 0)
+        *out = (result == 0xffffffff) ? msOther : *((WString_s0092abb0*)((char*)mStringArray.mpBegin + (result << 4)));
+    return result;
+}
+
+} // namespace mig_0092abb0
+
+namespace mig_0092f220 {
+
+extern "C" __declspec(dllimport) int __stdcall SetEvent_s0092f220(void*);
+extern "C" __declspec(dllimport) int __stdcall CloseHandle_s0092f220(void*);
+extern "C" char g_threadName_s0092f220[];
+
+struct ThreadRef_s0092f220 {
+    int  WaitStatus(int);
+    void Notify(char*, int);
+};
+struct FileWatcher_s0092f220 {
+    char mPad0[0x21c];
+    void* m_hEvent;
+    ThreadRef_s0092f220 m_thread;
+    char mPad1[0x23c - 0x221];
+    bool  m_bRunning;
+    bool Stop();
+    short* Reset0();
+};
+
+// @ 0x0092fcc0
+short* FileWatcher_s0092f220::Reset0()
+{
+    *(short*)this = 0;
+    return (short*)this;
+}
+
+} // namespace mig_0092f220
+
+namespace mig_0092d3e0 {
+
+static int is_space_s0092d3e0(int c)
+{
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
+}
+
+// @ 0x0092dc50
+long double __cdecl FUN_0092dc50_s0092d3e0(const char* nptr, const char** endptr)
+{
+    const char* s = nptr;
+    char sign = '+';
+    int c = is_space_s0092d3e0((int)(unsigned char)*s);
+    while (c != 0) { ++s; c = is_space_s0092d3e0((int)(unsigned char)*s); }
+    int d = (int)(signed char)*s;
+    ++s;
+    if (d == '-' || d == '+') { sign = (char)d; d = (int)(signed char)*s; ++s; }
+    long double value = 0.0;
+    while ((unsigned int)(d - 0x30) < 10) {
+        value = value * 10.0 + (long double)(d - 0x30);
+        d = (int)(signed char)*s; ++s;
+    }
+    if (d == '.') {
+        long double frac = 1.0;
+        d = (int)(signed char)*s; ++s;
+        if ((unsigned int)(d - 0x30) < 10) {
+            do {
+                frac = frac * 0.1;
+                value = (long double)(d - 0x30) * frac + value;
+                d = (int)(signed char)*s; ++s;
+            } while ((unsigned int)(d - 0x30) < 10);
+        }
+    }
+    if (d == 'e' || d == 'E') {
+        int ec = (int)(signed char)*s;
+        unsigned int exp = 0;
+        int esign = '+';
+        ++s;
+        if (ec == '-' || ec == '+') { esign = (char)ec; ec = (int)(signed char)*s; ++s; }
+        while ((unsigned int)(ec - 0x30) < 10) {
+            exp = (unsigned int)(ec - 0x30) + exp * 10;
+            ec = (int)(signed char)*s; ++s;
+        }
+        unsigned int e = exp;
+        long double factor = 1.0, base = 10.0;
+        if ((int)exp < 0) e = (unsigned int)-(int)exp;
+        for (;;) {
+            if ((e & 1) != 0) factor = factor * base;
+            if ((e >> 1) == 0) break;
+            base = base * base;
+            e = e >> 1;
+        }
+        if ((int)exp < 0) factor = 1.0 / factor;
+        if (esign == '-') value = value * (1.0 / factor);
+        else value = value * factor;
+    }
+    if (endptr) *endptr = s - 1;
+    if (sign == '-') value = -value;
+    return value;
+}
+
+// @ 0x0092ddc0
+long double __cdecl FUN_0092ddc0_s0092d3e0(const wchar_t* nptr, const wchar_t** endptr)
+{
+    const wchar_t* s = nptr;
+    unsigned short sign = L'+';
+    int c = is_space_s0092d3e0((int)*s);
+    while (c != 0) { ++s; c = is_space_s0092d3e0((int)*s); }
+    unsigned int d = (unsigned int)*s;
+    ++s;
+    if (d == L'-' || d == L'+') { sign = (unsigned short)d; d = (unsigned int)*s; ++s; }
+    long double value = 0.0;
+    while (d - 0x30 < 10) {
+        value = value * 10.0 + (long double)(int)(d - 0x30);
+        d = (unsigned int)*s; ++s;
+    }
+    if (d == L'.') {
+        long double frac = 1.0;
+        d = (unsigned int)*s; ++s;
+        if (d - 0x30 < 10) {
+            do {
+                frac = frac * 0.1;
+                value = (long double)(int)(d - 0x30) * frac + value;
+                d = (unsigned int)*s; ++s;
+            } while (d - 0x30 < 10);
+        }
+    }
+    if (d == L'e' || d == L'E') {
+        unsigned int ec = (unsigned int)*s;
+        unsigned int exp = 0;
+        unsigned short esign = L'+';
+        ++s;
+        if (ec == L'-' || ec == L'+') { esign = (unsigned short)ec; ec = (unsigned int)*s; ++s; }
+        while (ec - 0x30 < 10) {
+            exp = (ec - 0x30) + exp * 10;
+            ec = (unsigned int)*s; ++s;
+        }
+        unsigned int e = exp;
+        long double factor = 1.0, base = 10.0;
+        if ((int)exp < 0) e = (unsigned int)-(int)exp;
+        for (;;) {
+            if ((e & 1) != 0) factor = factor * base;
+            if ((e >> 1) == 0) break;
+            base = base * base;
+            e = e >> 1;
+        }
+        if ((int)exp < 0) factor = 1.0 / factor;
+        if (esign == L'-') value = value * (1.0 / factor);
+        else value = value * factor;
+    }
+    if (endptr) *endptr = s - 1;
+    if (sign == L'-') value = -value;
+    return value;
+}
+
+} // namespace mig_0092d3e0
+
+// MIG-END-5

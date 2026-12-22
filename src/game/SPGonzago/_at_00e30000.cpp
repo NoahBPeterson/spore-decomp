@@ -10,6 +10,7 @@ extern "C" char g_13f6b3c[];
 #include "Spui/SPUIHelpers.h"
 #include <intrin.h>
 #include <math.h>
+#include <string.h>
 #include "EA/Variant.h"
 #include "cSPUIAnimator.h"
 #include "cSPUILayout.h"
@@ -1492,10 +1493,8 @@ void Vec1c::push_back_default()
     if (p < cap) {
         end = p + 1;
         _ReadWriteBarrier();
-        if (p) {
-            uint32_t* t = (uint32_t*)p;
-            t[0] = 0; t[1] = 0; t[2] = 0; t[3] = 0; t[4] = 0; t[5] = 0; t[6] = 0;
-        }
+        if (p)
+            memset(p, 0, sizeof(Elem1c));
         return;
     }
     struct Storage { uint32_t a, b, c, d, e, f, g; } tmp = {};
@@ -1733,32 +1732,6 @@ void CardView::add(uint32_t a, uint32_t b)
         return;
     }
     ((TC*)vec)->f_e63d60(end, &local);}
-
-// @ 0x00e31b30
-void F0e31b30(void* unused, unsigned int* raw, EA::Variant* out)
-{
-    char* base;
-    if ((raw[4] & 0x30) != 0)
-        base = (char*)*raw;
-    else
-        base = (*(unsigned short*)((char*)raw + 0x12) != 0) ? (char*)raw : 0;
-    *out = *(float*)(base + 0x94);
-}
-
-// @ 0x00e31b70
-bool F0e31b70(void* unused, unsigned int* raw, int v)
-{
-    unsigned int base;
-    if ((raw[4] & 0x30) != 0)
-        base = *raw;
-    else
-        base = (*(unsigned short*)((char*)raw + 0x12) != 0) ? (unsigned int)raw : 0;
-    if (v == 0)
-        *(char*)(base + 0x9c) = 0;
-    else if (v == 1)
-        *(char*)(base + 0x9c) = 1;
-    return true;
-}
 
 // @ 0x00e33d40
 void __stdcall SetSporepediaLargeAssetValue(void* pValue)
@@ -2072,12 +2045,6 @@ bool cToolButton::SetTool(uint32_t toolId, uint32_t data)
 void AssetSwatchUpdate(void* pWidget)
 {
     (void)pWidget;
-}
-
-// @ 0x00e35290
-void cAssetView::ShowRelationship(int32_t a, int32_t b, bool show)
-{
-    mpRollover->ShowRelationshipRollover(a, b, show == 0);
 }
 
 // @ 0x00e36150
@@ -2484,44 +2451,6 @@ bool cUITimedTooltip::Init(const uint32_t& nKey, uint32_t nId, uint32_t nWidth, 
     m_pLayout->SetReloadCallback(ReloadTooltip, this);
     ReloadTooltip(this, m_pLayout, true);
     return m_pLayout != nullptr;
-}
-
-// @ 0x00e36cd0
-bool cUITimedTooltip::UpdateA()
-{    EA::Stopwatch_s00e3_6150& sw = m_sw418;
-    bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold430
-        && ((cSPUIAnimator*)m_pAnimator458)->Empty();
-    if (result) {
-        ((EA::Stopwatch*)&sw)->Stop();
-    }
-    return result;
-}
-
-// @ 0x00e36d30
-bool cUITimedTooltip::UpdateB()
-{    EA::Stopwatch_s00e3_6150& sw = m_sw3f8;
-    bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold410;
-    if (result) {
-        ((EA::Stopwatch*)&sw)->Stop();
-    }
-    return result;
-}
-
-// @ 0x00e36d80
-bool cUITimedTooltip::UpdateC()
-{    EA::Stopwatch_s00e3_6150& sw = m_sw438;
-    bool result = (double)sw.GetElapsedTimeFloat() * sw.m_fRate > m_fThreshold450;
-    if (result) {
-        ((EA::Stopwatch*)&sw)->Stop();
-    }
-    return result;
-}
-
-// @ 0x00e36de0
-void cUITimedTooltip::ResetState()
-{
-    m_nMode3f0 = 9;
-    m_bFlag454 = false;
 }
 
 // @ 0x00e39ec0

@@ -399,6 +399,13 @@ cSPSkinPaintDistributeDescription::cSPSkinPaintDistributeDescription()
 {
 }
 
+// @ 0x0052eb40
+// (compiler-generated destructor; emitted out of line for the explicit call below)
+void DestroyDistributeDescription(cSPSkinPaintDistributeDescription* d)
+{
+    d->~cSPSkinPaintDistributeDescription();
+}
+
 // @ 0x0052ec00
 // (compiler-generated destructor of the retail vptr base; forced out of line the same way)
 #pragma auto_inline(off)

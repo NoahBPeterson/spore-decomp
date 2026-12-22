@@ -447,17 +447,36 @@ void SerializeHelper::ParseValue()
   // Full recursive-descent serializer not reconstructed.
 }
 
+// Declarations the functions below use (from s0082acb0.cpp).
+namespace port_0082afe0 {
+struct TypeNameEntry {
+    const wchar_t* name;
+    unsigned short value;
+};
+}
+
+namespace port_0082afe0 {
+extern TypeNameEntry gTypeNameTable[];
+}
+
+namespace port_0082afe0 {
 // @ 0x0082afe0
-int __stdcall LookupCode(const unsigned short* key)
+unsigned short __stdcall LookupTypeName(const wchar_t* key)
 {
-  int lo = 0, hi = 0x16;
-  while (lo < hi) {
-    int mid = (lo + hi) / 2;
-    const unsigned short* name = *(const unsigned short**)(g_strTable + mid * 8);
-    if (CmpW(key, name) == 0) return *(const unsigned short*)(g_strTable + mid * 8 + 4);
-    if (CmpW(key, name) < 0) hi = mid; else lo = mid + 1;
-  }
-  return 0;
+    int lo = 0;
+    int hi = 0x16;
+    do {
+        const int mid = (hi + lo) / 2;
+        const int c = wcscmp(key, gTypeNameTable[mid].name);
+        if (c == 0)
+            return gTypeNameTable[mid].value;
+        if (c < 0)
+            hi = mid;
+        else
+            lo = mid + 1;
+    } while (lo < hi);
+    return 0;
+}
 }
 
 // @ 0x0082b060

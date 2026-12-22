@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
+#include <intrin.h>
 
 // ---- items of slice s01140b70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct SndVoice;
@@ -156,8 +157,11 @@ int SNDVOICEI_alloc(int count, int priority, int* handle, int first, int last)
 }
 }  // namespace 
 
+// ===========================================================================
+//  SNDVOICEI_free  0x01141020
+// ===========================================================================
 // @ 0x01141020
-void SNDVOICEI_free(int index)
+extern "C" int SNDVOICEI_free(int index)
 {
     SndVoice* v = &g_voices[index];
     uint8_t b = v->b24;
@@ -170,7 +174,7 @@ void SNDVOICEI_free(int index)
         v->b24 = 0;
         v->b25 = 0;
         v->counter = g_tick;
-        return;
+        return (index * 0x84) & 0xffffff00;
     }
 
     if (g_voiceCount > 0) {
@@ -198,11 +202,11 @@ void SNDVOICEI_free(int index)
             o->b24 = 0;
             o->b25 = 0;
             o->counter = g_tick;
-            return;
+            return other * 0x84;
         }
         if (o->flag69 == 1 && index == other) {
             o->flag69 = 2;
-            return;
+            return other * 0x84;
         }
     }
 
@@ -210,4 +214,5 @@ void SNDVOICEI_free(int index)
     v->b24 = 0;
     v->b25 = 0;
     v->counter = g_tick;
+    return g_tick;
 }

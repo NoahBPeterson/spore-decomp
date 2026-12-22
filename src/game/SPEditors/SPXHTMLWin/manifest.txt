@@ -9,6 +9,7 @@
 ../src/game/SPEditors/SPXHTMLWin.cpp  ??1cXHTMLWin@Pollen@SP@@UAE@XZ  00623280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?Load@cSPHoverTitle@Pollen@SP@@QAEXXZ  006239c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?OnKeyDown@cXHTMLWin@Pollen@SP@@QAE_NHHH@Z  00623ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPXHTMLWin.cpp  _FUN_00623f40  00623f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ??1cSPHoverTitle@Pollen@SP@@UAE@XZ  00623af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?ReleaseRef@RefCounted@Pollen@SP@@QAEHXZ  00623070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?OnMessage@cPopupTimer@@QAE_NPAXPAUSMessage@@@Z  00623f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -19,3 +20,4 @@
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?Layout@cSPHoverTitle@Pollen@SP@@QAEXXZ  00623830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?FocusNextControl@cXHTMLWin@Pollen@SP@@QAE_NXZ  006233f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPXHTMLWin.cpp  ?GetFormControlValue@cXHTMLWin_s0062_3f90@@QAEXPAUFormControl@@PAUWString@@@Z  006248d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPXHTMLWin.cpp  ?CreateFormControl@cXHTMLWin_s0062_3f90@@QAEXPAUFormControl@@@Z  00624080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
