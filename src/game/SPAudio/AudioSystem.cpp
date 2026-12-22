@@ -3861,7 +3861,18 @@ struct TexObj : Obj_s00a2_90b0 {
 // Counted pointer to a texture object.
 struct TextureRef_s00a2_90b0 {
     TexObj* mpObject;
+    TextureRef_s00a2_90b0() : mpObject(0) {}
     TextureRef_s00a2_90b0(TexObj* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    __declspec(noinline) TextureRef_s00a2_90b0& operator=(Obj_s00a2_90b0* p)   // 0x00b5f950
+    {
+        if (p != mpObject) {
+            Obj_s00a2_90b0* const old = mpObject;
+            if (p) p->AddRef();
+            mpObject = (TexObj*)p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
     TextureRef_s00a2_90b0(const TextureRef_s00a2_90b0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~TextureRef_s00a2_90b0() { if (mpObject) mpObject->Release(); }
 };
@@ -3876,7 +3887,9 @@ struct TextureMap_s00a2_90b0 {
         iterator() {}
         iterator(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
         explicit iterator(node_type** b) : mpNode(*b), mpBucket(b) {}
-        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {} };
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+        void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+        void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; } };
     friend bool operator==(const iterator& a, const iterator& b) { return a.mpNode == b.mpNode; }
     friend bool operator!=(const iterator& a, const iterator& b) { return a.mpNode != b.mpNode; }
     struct insert_return_type { iterator first; bool second;
@@ -3886,6 +3899,7 @@ struct TextureMap_s00a2_90b0 {
         RehashRequired GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const; };   // 0x00921440
     int mFunctors; node_type** mpBucketArray; unsigned mnBucketCount; unsigned mnElementCount;
     TextureMapRehashPolicy mRehashPolicy;
+    iterator begin() { iterator i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
     iterator end() { return iterator(mpBucketArray + mnBucketCount); }
     __forceinline node_type* DoFindNode(node_type* pNode, const Key12& k) const {
         for (; pNode; pNode = pNode->mpNext)
@@ -8808,69 +8822,64 @@ unsigned Sys_s00a2_90b0::PopIdB()
     return id;
 }
 
+// Scoped holders of the two objects made while a texture is loaded: the database record and the resource.
+struct DbInfoRef_00a29450 {
+    DbInfo* mpObject;
+    DbInfoRef_00a29450() : mpObject(0) {}
+    ~DbInfoRef_00a29450() { if (mpObject) mpObject->i2(); }
+};
+struct ResourceRef_00a29450 {
+    Obj_s00a2_90b0* mpObject;
+    ResourceRef_00a29450() : mpObject(0) {}
+    ~ResourceRef_00a29450() { if (mpObject) mpObject->Release(); }
+};
+
 // @ 0x00a29450
 bool Sys_s00a2_90b0::GetTexture(Key12* key, void** out)
 {
     if (mCacheSizeLimit != 0) {
-        HIter_s00a2_90b0 it;
-        mActiveTable.findKey12(&it, key);
-        if (it.node != mActiveTable.mpBuckets[mActiveTable.mnBuckets]) {
-            TexObj* obj = ((TexNode_s00a2_90b0*)it.node)->value;
-            obj->time = SystemTime();
+        TextureMap_s00a2_90b0* const active = (TextureMap_s00a2_90b0*)&mActiveTable;
+        const TextureMap_s00a2_90b0::iterator it = active->find(*key);
+        if (it.mpNode != active->end().mpNode) {
+            TexObj* const found = it.mpNode->mValue.second.mpObject;
+            found->time = SystemTime();
             if (out) {
-                ((Sys_s00a2_8120*)this)->AddTextureRef((Key4_s00a2_8120*)((Key4_s00a2_8120*)key));
-                obj->AddRef();
-                *out = obj;
+                AddTextureRef(key);
+                found->AddRef();
+                *out = found;
             }
-            mCountHit += 1;
+            ++mCountHit;
             return true;
         }
     }
-    mCountMiss += 1;
-    TexObj* obj = 0;
-    void* created = 0;
-    DbObj* db = (DbObj*)FindDatabase(key);
+    ++mCountMiss;
+    TextureRef_s00a2_90b0 obj;
+    DbObj* const db = (DbObj*)FindDatabase(key);
     if (db) {
-        void* info = 0;
+        DbInfoRef_00a29450 info;
         if (db->Create(key, &info, 1, 6, 1, 0)) {
-            if (mpFactoryB->Create(info, &created, 0, key->b)) {
-                obj = (TexObj*)created;
-                obj->AddRef();
-                obj->key = *key;
+            ResourceRef_00a29450 created;
+            if (mpFactoryB->Create(info.mpObject, &created, 0, key->b)) {
+                obj = created.mpObject;
+                obj.mpObject->key = *key;
             }
+            info.mpObject->i9();
         }
-        if (info)
-            ((DbInfo*)info)->i9();
-        if (created)
-            ((Obj_s00a2_90b0*)created)->Release();
-        if (info)
-            ((DbInfo*)info)->i2();
     }
-    if (!obj)
+    if (!obj.mpObject)
         return false;
-    obj->time = SystemTime();
+    obj.mpObject->time = SystemTime();
     if (mCacheSizeLimit != 0) {
-        mCurrentBytes += obj->size;
-        Key16 pair;
-        pair.a = key->a;
-        pair.b = key->b;
-        pair.c = key->c;
-        pair.d = (unsigned)obj;
-        obj->AddRef();
-        InsertRes_s00a2_90b0 out2;
-        Tag tag;
-        tag.b = false;
-        mActiveTable.InsertPair16(&out2, &pair, tag);
-        obj->Release();
-        mLRUIterNode = (TexNode_s00a2_90b0*)mActiveTable.mpBuckets[mActiveTable.mnBuckets];
-        mLRUIterBucket = (TexNode_s00a2_90b0**)&mActiveTable.mpBuckets[mActiveTable.mnBuckets];
+        const int size = obj.mpObject->size;
+        mCurrentBytes += size;
+        ((TextureMap_s00a2_90b0*)&mActiveTable)->insert(TextureMap_s00a2_90b0::value_type(*key, obj));
+        *(TextureMap_s00a2_90b0::iterator*)&mLRUIterNode = ((TextureMap_s00a2_90b0*)&mActiveTable)->end();
     }
     if (out) {
-        ((Sys_s00a2_8120*)this)->AddTextureRef((Key4_s00a2_8120*)((Key4_s00a2_8120*)key));
-        obj->AddRef();
-        *out = obj;
+        AddTextureRef(key);
+        obj.mpObject->AddRef();
+        *out = obj.mpObject;
     }
-    obj->Release();
     return true;
 }
 
