@@ -319,14 +319,15 @@ extern "C" float g_0145464c;                                             // 0x01
 extern "C" float g_01477fc0;                                             // 0x01477fc0
 extern "C" float g_01485720;                                             // 0x01485720 (1.0f)
 extern "C" void* pd_new_00a49390(t_class* cls);                          // 0x00a49390
-t_symbol* atom_getsymbol_at(t_symbol* out, int idx, int argc, t_atom* argv); // 0x00a46950
-t_symbol* GetGroupSymbol(t_symbol* out);                                 // 0x00a635d0
+t_symret  atom_getsymbol_at(int idx, int argc, t_atom* argv);             // 0x00a46950
+t_symret  GetGroupSymbol();                                              // 0x00a635d0
 int       sys_nearestfontsize(int font);                                 // 0x00a4d280
 struct InstanceManager { unsigned AddInstance(unsigned x); };           // 0x00a66300
 InstanceManager* FUN_00a67cd0();                                        // 0x00a67cd0
-extern int       gNewArgc;                                               // 0x0167547c
-extern t_atom*   gNewArgv;                                               // 0x01675480
-extern int       gDollarZero;                                            // 0x01554284
+// only this file uses them (file-static in Pure Data)
+static int       gNewArgc;                                               // 0x0167547c
+static t_atom*   gNewArgv;                                               // 0x01675480
+static int       gDollarZero = 1000;                                     // 0x01554284
 extern int       gDefaultFont;                                           // 0x016754e0
 extern "C" char  g_01454610[];                                           // 0x01454610 "Untitled"
 extern "C" char  g_01454630[];                                           // 0x01454630 "EAPd/t_canvasenvironment"
@@ -1085,99 +1086,96 @@ struct t_glflags_a4b8c0 {
     unsigned               : 22;
 };
 
+struct t_objtype { unsigned te_type : 2; };      // the type bits of t_text (+0x1c)
+
+struct t_canvasenvironment {
+    t_symbol ce_dir;          // +0x00
+    int      ce_argc;         // +0x08
+    t_atom*  ce_argv;         // +0x0c
+    int      ce_dollarzero;   // +0x10
+};
+
 // @ 0x00a4b8c0
 int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* argv)
 {
-    (void)kind; (void)s_hash; (void)s_name;
     t_glist* x = (t_glist*)pd_new_00a49390(gpCanvasClass);
-    if (x == 0)
-        return 0;
-    t_glist* owner = (t_glist*)FUN_00a671f0((unsigned)gHashXSymbolU, (unsigned)gSymbolArg2, gpCanvasClass);
-    t_symbol s;
-    s.mHash = gEmptySymbol;
-    s.mpName = (const char*)gGfxstubDataA0;
-    int vis = 0;
-    int named = 0;
-    int width = 450, height = 300;
-    int xloc = 0, yloc = 0;
-    int font = owner ? *(int*)((char*)owner + 0x6c) : gDefaultFont;
-    if (argc == 5) {
-        xloc = atom_getint_at(0, argc, argv);
-        yloc = atom_getint_at(1, 5, argv);
-        width = atom_getint_at(2, 5, argv);
-        height = atom_getint_at(3, 5, argv);
-        font = atom_getint_at(4, 5, argv);
-    } else if (argc == 6) {
-        xloc = atom_getint_at(0, argc, argv);
-        yloc = atom_getint_at(1, 6, argv);
-        width = atom_getint_at(2, 6, argv);
-        height = atom_getint_at(3, 6, argv);
-        s = *atom_getsymbol_at(&s, 4, 6, argv);
-        vis = atom_getint_at(5, 6, argv);
-        named = 1;
-    }
-    *(uint32_t*)((char*)&x->gl_obj + 0x1c) = (*(uint32_t*)((char*)&x->gl_obj + 0x1c) & ~2u) | 1u;
-    x->gl_owner = owner;
-    t_symbol chosenName = (s.mHash == gEmptySymbol) ? gDefaultCanvasName : s;
-    x->gl_nameHash = chosenName.mHash;
-    x->gl_name = chosenName.mpName;
-    unsigned inst;
-    if (owner == 0) {
-        x->gl_nextwin = gpCanvasList;
-        gpCanvasList = x;
-        inst = FUN_00a67cd0()->AddInstance((unsigned)(uintptr_t)x);
-    } else {
-        inst = (unsigned)x->gl_instance;
-    }
-    x->gl_instance = (void*)inst;
-    if (!named) {
-        t_canvasenv* env = (t_canvasenv*)getbytes(0x14, g_01454630);
-        x->gl_env = env;
-        t_symbol* g = (t_symbol*)GetGroupSymbol(&s);
-        *(uint32_t*)((char*)env + 0) = g->mHash;
-        *(uint32_t*)((char*)env + 4) = (uint32_t)g->mpName;
-        if (gEmptySymbol == *(uint32_t*)((char*)env + 0)) {
-            *(uint32_t*)((char*)env + 0) = x->gl_nameHash;
-            *(uint32_t*)((char*)env + 4) = (uint32_t)x->gl_name;
+    if (x) {
+        t_glist* owner = (t_glist*)FUN_00a671f0((unsigned)gHashXSymbolU, (unsigned)gSymbolArg2, gpCanvasClass);
+        t_symbol s = *(const t_symbol*)&gEmptySymbol;
+        int vis = 0, width = 450, height = 300;
+        int xloc = 0, yloc = 0;
+        int font = owner ? *(int*)&owner->gl_x6c : gDefaultFont;
+        bool bNamed = false;
+
+        if (argc == 5) {             // a window: x, y, width, height, font
+            xloc = atom_getint_at(0, argc, argv);
+            yloc = atom_getint_at(1, 5, argv);
+            width = atom_getint_at(2, 5, argv);
+            height = atom_getint_at(3, 5, argv);
+            font = atom_getint_at(4, 5, argv);
+        } else if (argc == 6) {      // a subwindow: x, y, width, height, name, visible
+            xloc = atom_getint_at(0, argc, argv);
+            yloc = atom_getint_at(1, 6, argv);
+            width = atom_getint_at(2, 6, argv);
+            height = atom_getint_at(3, 6, argv);
+            s = atom_getsymbol_at(4, 6, argv);
+            vis = atom_getint_at(5, 6, argv);
+            bNamed = true;
         }
-        *(uint32_t*)((char*)env + 8) = (uint32_t)gNewArgc;
-        *(void**)((char*)env + 0xc) = getbytes(gNewArgc * 12, g_0145461c);
-        memcpy(*(void**)((char*)env + 0xc), gNewArgv, gNewArgc * 12);
-        *(int*)((char*)env + 0x10) = gDollarZero++;
-        gNewArgc = 0;
-        gNewArgv = 0;
-        vis = font;
-    } else {
-        x->gl_env = 0;
-    }
-    if (yloc < 0) yloc = 0;
-    if (xloc < 0) xloc = 0;
-    x->gl_x1 = 0.0f;
-    x->gl_y1 = 0.0f;
-    x->gl_x2 = g_01485720;
-    x->gl_y2 = g_01485720;
-    canvas_setbounds(x, xloc, yloc, xloc + width, yloc + height);
-    if (strcmp(x->gl_name, gNameDefault) != 0) {
-        pd_bind(x, canvas_makebindsym(*(const t_symbol*)&x->gl_nameHash));
-    }
-    t_glflags_a4b8c0* flags = (t_glflags_a4b8c0*)&x->gl_flags;
-    flags->gl_loading = 1;
-    flags->gl_goprect = 0;
-    if (vis != 0 && owner != 0) {
-        t_glist* e = owner;
-        while (e->gl_env == 0) {
-            e = e->gl_owner;
-            if (e == 0)
-                break;
+        ((t_objtype*)((char*)x + 0x1c))->te_type = 1;      // T_OBJECT
+        x->gl_owner = owner;
+        *(t_symbol*)&x->gl_nameHash = (s.mHash != gEmptySymbol) ? s : gDefaultCanvasName;
+        if (!owner) {
+            x->gl_nextwin = gpCanvasList;
+            gpCanvasList = x;
+            InstanceManager* pManager = FUN_00a67cd0();
+            x->gl_instance = (void*)pManager->AddInstance((unsigned)x);
+        } else
+            x->gl_instance = owner->gl_instance;
+
+        // a file (or an abstraction) gets its own environment: directory, arguments and $0
+        if (!bNamed) {
+            t_canvasenvironment* env = (t_canvasenvironment*)getbytes(sizeof(t_canvasenvironment), "EAPd/t_canvasenvironment");
+            x->gl_env = (t_canvasenv*)env;
+            env->ce_dir = GetGroupSymbol();
+            if (gEmptySymbol == env->ce_dir.mHash)
+                env->ce_dir = *(const t_symbol*)&x->gl_nameHash;
+            env->ce_argc = gNewArgc;
+            env->ce_argv = (t_atom*)getbytes(gNewArgc * sizeof(t_atom), "EAPd/t_canvas_atoms");
+            memcpy(env->ce_argv, gNewArgv, env->ce_argc * sizeof(t_atom));
+            env->ce_dollarzero = gDollarZero++;
+            gNewArgc = 0;
+            gNewArgv = 0;
+        } else
+            x->gl_env = 0;
+
+        if (yloc < 0)
+            yloc = 0;
+        if (xloc < 0)
+            xloc = 0;
+        x->gl_x1 = 0;
+        x->gl_y1 = 0;
+        x->gl_x2 = 1;
+        x->gl_y2 = 1;
+        canvas_setbounds(x, xloc, yloc, xloc + width, yloc + height);
+        if (strcmp(x->gl_name, "Pd"))
+            pd_bind(x, canvas_makebindsym(*(const t_symbol*)&x->gl_nameHash));
+        ((t_glflags_a4b8c0*)&x->gl_flags)->gl_loading = 1;
+        ((t_glflags_a4b8c0*)&x->gl_flags)->gl_goprect = 0;
+        // a subpatch of an abstraction inside another patch starts hidden
+        if (vis) {
+            const t_glist* z = owner;
+            while (z && !z->gl_env)
+                z = z->gl_owner;
+            if (z && z->gl_owner)
+                vis = 0;
         }
-        if (e != 0 && e->gl_owner != 0)
-            vis = 0;
+        ((t_glflags_a4b8c0*)&x->gl_flags)->gl_willvis = vis;
+        ((t_glflags_a4b8c0*)&x->gl_flags)->gl_edit = !strncmp(x->gl_name, "Untitled", 8);
+        *(int*)&x->gl_x6c = sys_nearestfontsize(font);
+        pd_pushsym_00a49490(x);
     }
-    flags->gl_willvis = vis;
-    flags->gl_edit = (strncmp(x->gl_name, g_01454610, 8) == 0);
-    *(int*)((char*)x + 0x6c) = sys_nearestfontsize(font);
-    pd_pushsym_00a49490(x);
-    return (int)(uintptr_t)x;
+    return (int)x;
 }
 
 struct t_atom_a4bc40 { int a_type; uint32_t a_w; uint32_t a_pad; };
