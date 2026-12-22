@@ -194,9 +194,17 @@ extern const double kInitialInverseRateCurveTime = -1.0;      // 0x01454410
 typedef void (__cdecl* ParticleFormatHook)(void* self, void* arg, void* out);
 
 namespace EA { namespace Swarm {
-// The effect description a cFastParticlesEffect is built from.  Its members are read through byte offsets below because
-// its layout is not written down yet (owned by a separate class).
-class cFastParticlesDescription : public cDescription {};
+// The effect description a cFastParticlesEffect is built from.  Only the members FUN_00a943a0 reads are written down
+// (offsets from its retail code); the other functions below still read theirs through byte offsets.
+class cFastParticlesDescription : public cDescription {
+public:
+    unsigned char mUnk008[0x40];                                       // 0x008
+    cBoundingBox mEmissionVolume;                                      // 0x048
+    unsigned char mUnk060[0x14];                                       // 0x060
+    float mRateCurveTime;                                              // 0x074
+    unsigned char mUnk078[8];                                          // 0x078
+    eastl::vector<float, eastl::sp_vector_allocator> mSizeCurve;       // 0x080
+};
 // Descriptor flag bit (word at +0x8), tested by Start (bits 2 and 10).
 static inline bool DescFlagSet(const cFastParticlesDescription* desc, unsigned bit)
 {
@@ -2067,39 +2075,28 @@ bool cFastParticlesEffect::SetFloatParams(int type, const float* values, int cou
     return 0;
 }
 
-// @ 0x00a943a0
-int cFastParticlesEffect::FUN_00a943a0()
+// The larger of two values, by reference (the shape of eastl::max).
+static inline const float& MaxRef(const float& a, const float& b) { return a < b ? b : a; }
+// Inlined box assignment: retail copies the max corner first.
+static inline void AssignBox(cBoundingBox& box, const cBoundingBox& from)
 {
-    cFastParticlesDescription* o = mDesc;
-    float* pf = (float*)((char*)o + 0x74);
-    float eps = g_13f11c8;
-    float local = eps;
-    if (!(*(float*)((char*)o + 0x74) > eps)) {
-        pf = &local;
-    }
-    mInverseRateCurveTime = 1.0 / (double)*pf;
+    box.mMax = from.mMax;
+    box.mMin = from.mMin;
+}
 
-    *(i32*)&mEmissionVolume.mMax.x = *(i32*)((char*)o + 0x54);
-    *(i32*)&mEmissionVolume.mMax.y = *(i32*)((char*)o + 0x58);
-    *(i32*)&mEmissionVolume.mMax.z = *(i32*)((char*)o + 0x5c);
-    *(i32*)&mEmissionVolume.mMin.x = *(i32*)((char*)o + 0x48);
-    *(i32*)&mEmissionVolume.mMin.y = *(i32*)((char*)o + 0x4c);
-    *(i32*)&mEmissionVolume.mMin.z = *(i32*)((char*)o + 0x50);
+// @ 0x00a943a0
+void cFastParticlesEffect::FUN_00a943a0()
+{
+    mInverseRateCurveTime = 1.0 / MaxRef(1e-06f, mDesc->mRateCurveTime);
 
-    cFastParticlesDescription* s = mDesc;
-    mMaxParticleSize = **(float**)((char*)s + 0x80);
-    unsigned cnt = (unsigned)((*(int*)((char*)s + 0x84) - *(int*)((char*)s + 0x80)) >> 2);
-    unsigned i = 1;
-    if (cnt > i) {
-        do {
-            float v = (*(float**)((char*)s + 0x80))[i];
-            if (v > mMaxParticleSize) {
-                mMaxParticleSize = v;
-            }
-            i++;
-        } while (i < (unsigned)((*(int*)((char*)s + 0x84) - *(int*)((char*)s + 0x80)) >> 2));
+    AssignBox(mEmissionVolume, mDesc->mEmissionVolume);
+
+    mMaxParticleSize = mDesc->mSizeCurve[0];
+    for (unsigned i = 1; i < mDesc->mSizeCurve.size(); ++i) {
+        if (mDesc->mSizeCurve[i] > mMaxParticleSize) {
+            mMaxParticleSize = mDesc->mSizeCurve[i];
+        }
     }
-    return cnt;
 }
 
 struct Vector3_00a94470 {

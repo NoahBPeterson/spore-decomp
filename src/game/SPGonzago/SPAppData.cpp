@@ -147,7 +147,12 @@ bool FUN_00e4a910(int type);                                                 // 
 bool FUN_00e4a960(int type);                                                 // 0x00e4a960
 extern "C" int FUN_00e82420(int handle, int flags) throw(...);                                     // 0x00e82420
 int64_t FUN_00932130(const wchar_t* pPath, int type);                        // 0x00932130
-wchar_t* wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
+extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t* pDst, const wchar_t* pSrc, uint32_t n);
+template <uint32_t N> inline void CopyString(wchar_t (&dst)[N], const wchar_t* pSrc)
+{
+    wcsncpy(dst, pSrc, N - 1);
+    dst[N - 1] = 0;
+}
 int wcsncmp(const wchar_t* pA, const wchar_t* pB, uint32_t n);
 using EA::IO::FileStream;
 void* DirectoryFindFirst(const wchar_t* pPath, const wchar_t* pMask, int a, int b); // 0x0092e730
@@ -155,6 +160,7 @@ struct string16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
+    uint32_t mAllocator;
     string16() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     ~string16()
     {
@@ -396,7 +402,7 @@ struct sFileInfoData {
     uint32_t mTime;           // +0x600
 };
 struct FilePath {
-    char pad[0x180];
+    char pad[0x410];
     FilePath(const wchar_t* pPath);                                              // 0x00930f60
 };
 struct cResManager {
@@ -490,7 +496,6 @@ char* strchr_(const char* s, int c);             // 0x011e0f2c
 void  FUN_00e82280(void);                        // 0x00e82280
 void  FUN_00e82490(void);                        // 0x00e82490
 void* ZoneObjectNew(int size, const char* name, int a, int b, int c, int d); // 0x00926020
-void  FUN_00e4b390(void* h);                     // 0x00e4b390  SP::sFileInfo
 void* FUN_00b1c220(void);                        // 0x00b1c220  map<string,int>::operator[]
 struct cLightCtx {                                       // ecx = g_lightCtx (0x016c8b44)
     void* LockedAlloc(int n, int a, int b, int c, int d, int e); // 0x009289f0
@@ -599,9 +604,12 @@ struct StreamBuffer {
     void dtor(void);                         // 0x0093b5a0
 };
 uint ReadLine(void* sb, char* buf, uint n);  // 0x0093a8b0
-void* FindFirst(const void* dir, const u16* pat, uint a, uint b);  // 0x0092e730
 void* FindNext(void* h, uint a);                                   // 0x0092e8e0
-int   wcscmp_(const u16* a, const u16* b);
+struct sFindData {            // the record DirectoryFindFirst returns
+    wchar_t mName[0x104];     // +0x000
+    bool    mbIsDirectory;    // +0x208
+    wchar_t mDirectory[0x104];// +0x20a
+};
 struct FieldDefArg {
     uint  mPad_00[3];
     uint  mFieldOff_0c;       // +0x0c  element size / field offset
@@ -1239,17 +1247,13 @@ MapNode_s00e4_b280** MapTree_s00e4_b280::Insert(MapNode_s00e4_b280** ppOut, MapN
 }
 
 // @ 0x00e4b390
-extern "C" void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB) throw(...)
+static __declspec(noinline) void SP_sFileInfo(sFileInfoData* pInfo, const wchar_t* pA, const wchar_t* pB)
 {
     string16 path;
     path.sprintf(L"%s%s", pA, pB);
-    wcsncpy(pInfo->mName, pA, 0xff);
-    pInfo->mName[0xff] = 0;
-    wcsncpy(pInfo->mType, pB, 0xff);
-    pInfo->mType[0xff] = 0;
-    FilePath filePath(path.c_str());
-    wcsncpy(pInfo->mExt, ((EA::IO::FilePath_s0093_0180*)&filePath)->GetExtension(), 0xff);
-    pInfo->mExt[0xff] = 0;
+    CopyString(pInfo->mName, pA);
+    CopyString(pInfo->mType, pB);
+    CopyString(pInfo->mExt, ((EA::IO::FilePath_s0093_0180*)&(const FilePath&)FilePath(path.c_str()))->GetExtension());
     pInfo->mTime = (uint32_t)FUN_00932130(path.c_str(), 2);
 }
 
@@ -1299,10 +1303,9 @@ void SP_sFileChange(const wchar_t* pPath, uint32_t p2, uint32_t p3, uint32_t p4,
     if (pMem) {
         pMsg = new (pMem) cFileChangeMessage_s00e4_b5f0;
     }
-    (void)p2;
     (void)p3;
     (void)p4;
-    SP_sFileInfo(&pMsg->mInfo, pPath, pPath);
+    SP_sFileInfo(&pMsg->mInfo, (const wchar_t*)p2, pPath);
     pMsg->mFlags = p5;
     IMessageServer_s00e4_b5f0* pServer = (IMessageServer_s00e4_b5f0*)SP::MessageServer();
     pServer->Send(0x4a4e97f, pMsg, 0, 0);
@@ -1780,24 +1783,23 @@ char SP_sIsUpToDate(void* obj)
 }
 
 // @ 0x00e4c440
-void SP_sCellResourceCompileAll(const char* dir, void* arg)
+void SP_sCellResourceCompileAll(const wchar_t* pDir, void* pArg)
 {
-    void* h = FindFirst(dir, (const u16*)L"*.cel", 0, 0);
-    if (h == 0) return;
-    char more = 1;
-    while (more) {
-        if (*(u8*)((char*)h + 0x208) == 0) {
-            u16 ext[0x102];
-            FUN_00e4b390(h);
-            if (wcscmp_((const u16*)((char*)h + 0x20a), (const u16*)L".cel") == 0) {
-                if (!SP_sIsUpToDate(h)) {
-                    SP_sAppDataCompile(arg, (char*)h + 8);
-                }
+    sFindData* pFind = (sFindData*)DirectoryFindFirst(pDir, L"*.cel", 0, 0);
+    bool bMore = true;
+    while (pFind && bMore) {
+        if (!pFind->mbIsDirectory) {
+            sFileInfoData info;
+            SP_sFileInfo(&info, pFind->mDirectory, pFind->mName);
+            if (wcscmp(info.mExt, L".cel") == 0) {
+                if (!SP_sIsUpToDate(&info))
+                    SP_sAppDataCompile(pArg, &info);
             }
         }
-        more = FindNext(h, 0) != 0;
+        bMore = FindNext(pFind, 0) != 0;
     }
-    EntryFindFinish((EntryFindData*)h);
+    if (pFind)
+        EntryFindFinish((EntryFindData*)pFind);
 }
 
 // @ 0x00e4c520

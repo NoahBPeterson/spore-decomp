@@ -892,21 +892,14 @@ void fnt_IUP(TTExecCtx* c)
 {
   TTZone* zp0 = c->mZp0;
   TTZone* zp1 = c->mZp1;
-  int k = c->mRefPt;
-  int baseY = zp0->mOrgX[k];
-  int baseX = zp0->mOrgY[k];
-  int reps = c->mRepeat;
-  if (reps < 0) {
-    c->mRepeat = 0;
-    return;
-  }
-  do {
-    c->mStack -= 1;
-    int p = *c->mStack;
-    int d = c->mProjFn(c, zp1->mOrgX[p] - baseY, zp1->mOrgY[p] - baseX);
+  int baseX = zp0->mOrgX[c->mRefPt];
+  int baseY = zp0->mOrgY[c->mRefPt];
+  while (c->mRepeat >= 0) {
+    int p = popInt(c);
+    int d = c->mProjFn(c, zp1->mOrgX[p] - baseX, zp1->mOrgY[p] - baseY);
     c->mMoveFn(c, zp1, p, -d);
-    reps--;
-  } while (reps >= 0);
+    c->mRepeat--;
+  }
   c->mRepeat = 0;
 }
 

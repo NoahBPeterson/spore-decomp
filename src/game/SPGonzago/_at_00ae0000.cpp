@@ -73,9 +73,6 @@ extern unsigned long g_hkThreadMemoryTls;       // 0x016E4174
 extern void* g_locoListenerVtbl;              // 0x0145C160
 extern void* g_locoListenerVtblDestroyed;     // 0x013F8990
 static const float g_kLocoSoftFactor = 30.0f;         // 0x014853BC
-extern "C" const float k1488874;           // 0x01488874 = 0.1f
-extern "C" const float DAT_01485720;                // 0x01485720 = 1.0f
-extern const float g_kLocoNegOne;             // 0x013EB1BC = -1.0f
 extern const float g_kLocoTwoHundred;         // 0x01567258 = 200.0f
 #pragma pack(push, 8)
 #pragma pack(pop)
@@ -191,11 +188,11 @@ public:
     float m80, m84, m88, m8c;   // +0x80
     float m90, m94, m98;        // +0x90
     hkArrayUint m9c;            // +0x9c
-    uint32_t ma8;               // +0xa8
-    uint32_t mac;               // +0xac
+    float ma8;                  // +0xa8
+    float mac;                  // +0xac
     uint32_t mb0, mb4;          // +0xb0
 
-    void Construct();                                             // 0x00AF9B50
+    cEntityListener();                                            // 0x00AF9B50
     void Destroy();                                               // 0x00AF9CA0
     void AddId(unsigned int id);                                  // 0x00AF9AC0
     void RemoveId(unsigned int id);                               // 0x00AF9B00
@@ -225,7 +222,19 @@ public:
         hkContactPointEvent* m_data;                        // +0x0c
         int m_size;                                         // +0x10
         int m_capacityAndFlags;                             // +0x14
+        Array() : m_data(0), m_size(0), m_capacityAndFlags((int)0x80000000) {}
+        int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
+        void reserve(int n)
+        {
+            if (getCapacity() < n)
+                hkArrayUtil::_reserveExactly(this, n, sizeof(hkContactPointEvent));
+        }
     };
+    cHavokLocomotiveCollisionListener()
+        : m_vtbl(&g_locoListenerVtbl), m_field04(0), m_field08(0), m_owner(0), m_field1c(false), m_field20(0.1f)
+    {
+        m_arr.reserve(8);
+    }
     void* m_vtbl;                                       // +0x00
     int m_field04;                                      // +0x04
     int m_field08;                                      // +0x08
@@ -242,6 +251,12 @@ public:
 };
 }
 namespace SP {
+// Union-friendly view of the hkVector4 members of the locomotive controller.
+struct cLocoVector4 {
+    float x, y, z, w;
+    void setZero4() { x = y = z = w = 0.0f; }
+    void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+};
 class cHavokLocomotiveController {
 public:
     char m_enabled;                                     // +0x00
@@ -249,11 +264,15 @@ public:
     char pad02[2];
     float m_field04;                                    // +0x04
     char pad08[8];
-    float m_field10;                                    // +0x10
-    float m_field14;                                    // +0x14
-    hkRigidBody_s00ae_f610* m_body0;                               // +0x18
-    bool m_field1c;                                     // +0x1c
-    char pad1d[3];
+    union {
+        cLocoVector4 m_vec10;                           // +0x10
+        struct {
+            float m_field10;                            // +0x10
+            float m_field14;                            // +0x14
+            hkRigidBody_s00ae_f610* m_body0;            // +0x18
+            bool m_field1c;                             // +0x1c
+        };
+    };
     float m_field20;                                    // +0x20
     float m_field24;                                    // +0x24
     char m_field28;                                     // +0x28
@@ -262,10 +281,7 @@ public:
     float m_field30;                                    // +0x30
     char m_field34;                                     // +0x34
     char pad35[11];
-    float m_field40;                                    // +0x40
-    float m_field44;                                    // +0x44
-    float m_field48;                                    // +0x48
-    float m_field4c;                                    // +0x4c
+    cLocoVector4 m_vec40;                               // +0x40
     hkWorld_s00ae_f610* m_world;                                   // +0x50
     hkRigidBody_s00ae_f610* m_body;                                // +0x54
     cHavokLocomotiveCollisionListener m_listener;       // +0x58
@@ -3748,40 +3764,19 @@ void* SP::cHavokLocomotiveCollisionListener::FUN_00aefb30(unsigned int flags)
 // @ 0x00aefb80
 SP::cHavokLocomotiveController::cHavokLocomotiveController(hkRigidBody_s00ae_f610* body)
 {
-    float soft = k1488874;
-    m_listener.m_vtbl = &g_locoListenerVtbl;
-    m_listener.m_field04 = 0;
-    m_listener.m_field08 = 0;
-    m_listener.m_arr.m_data = 0;
-    m_listener.m_arr.m_size = 0;
-    m_listener.m_arr.m_capacityAndFlags = (int)0x80000000;
-    m_listener.m_owner = 0;
-    m_listener.m_field1c = false;
-    m_listener.m_field20 = soft;
-    if ((m_listener.m_arr.m_capacityAndFlags & 0x3fffffff) < 8)
-        hkArrayUtil::_reserveExactly(&m_listener.m_arr, 8, 0x30);
-    m_entityListener.Construct();
-
     m_field04 = 0.0f;
     m_enabled = 0;
     m_hasContacts = 0;
-    m_field1c = false;
-    m_body0 = 0;
-    m_field14 = 0.0f;
-    m_field10 = 0.0f;
+    m_vec10.setZero4();
     m_field34 = 0;
-    m_field30 = soft;
+    m_field30 = 0.1f;
     *(char*)&m_field20 = 0;
     m_field24 = g_kLocoTwoHundred;
     m_field28 = 1;
     m_field2c = 0;
-    m_field04 = 0.0f;
-    m_field40 = 0.0f;
-    m_field44 = 0.0f;
-    m_field48 = 0.0f;
-    m_field4c = DAT_01485720;
-    m_entityListener.ma8 = *(uint32_t*)&DAT_01485720;
-    m_entityListener.mac = *(uint32_t*)&g_kLocoNegOne;
+    m_vec40.set(0.0f, 0.0f, 0.0f, 1.0f);
+    m_entityListener.ma8 = 1.0f;
+    m_entityListener.mac = -1.0f;
     m_world = 0;
     m_listener.m_owner = this;
     m_body = body;

@@ -5615,28 +5615,46 @@ char cPanelHandler24::HandleMessage(u32 msg, void *arg)
     return 0;
 }
 
+// views for RefreshFromMissionList: the manager's mission vector and the thiscall helpers it uses
+struct MissionVec_e184d0 {
+    void **mpBegin;
+    void **mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void *operator[](int i) const { return mpBegin[i]; }
+};
+struct cMissionManager_e184d0 {
+    MissionVec_e184d0 &GetMissionList();                 // 0x00fedd50
+    bool  IsMissionShown(void *mission, u32 b);          // 0x00febe50
+    void *GetTrackedMission();                           // 0x00febc70
+};
+struct cMission_e184d0 {
+    u8 pad[0x17c];
+    cMission_e184d0 *mpRootMission;                      // +0x17c
+    cMission_e184d0 *GetRootMission() { if (mpRootMission) return mpRootMission; return this; }
+};
+struct cMissionCardOwner_e184d0 {
+    bool HasMissionCard(void *mission);                  // 0x00e15cd0
+};
+
 // @ 0x00e184d0
 void cUIMissionCardPanel_s00e1_7c10::RefreshFromMissionList()
 {
     if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
         return;
     }
-    void *list = ((void *(__thiscall *)(void *))FUN_00fedd50)(SP::GetMissionManager());
-    int n = (int)(*(void ***)((u8 *)list + 4) - *(void ***)list);
-    for (int i = 0; i < n; i++) {
-        void *m = (*(void ***)list)[i];
+    MissionVec_e184d0 &list = ((cMissionManager_e184d0 *)SP::GetMissionManager())->GetMissionList();
+    for (int i = 0, n = list.size(); i < n; i++) {
+        cMission_e184d0 *m = (cMission_e184d0 *)list[i];
         if (m == 0) {
             continue;
         }
-        void *mission = *(void **)((u8 *)m + 0x17c);
-        if (mission == 0) {
-            mission = m;
-        }
-        if (((bool (__thiscall *)(void *, void *))FUN_00e15cd0)(this, mission)) {
+        void *mission = m->GetRootMission();
+        if (((cMissionCardOwner_e184d0 *)this)->HasMissionCard(mission)) {
             continue;
         }
-        if ((mission != 0 && ((bool (__thiscall *)(void *, void *, u32))FUN_00febe50)(SP::GetMissionManager(), mission, 0))
-            || ((void *(__thiscall *)(void *))FUN_00febc70)(SP::GetMissionManager()) == mission) {
+        if (mission != 0 && ((cMissionManager_e184d0 *)SP::GetMissionManager())->IsMissionShown(mission, 0)) {
+            SetupMissionCard(mission, 0, 1, 0);
+        } else if (((cMissionManager_e184d0 *)SP::GetMissionManager())->GetTrackedMission() == mission) {
             SetupMissionCard(mission, 0, 1, 0);
         }
     }

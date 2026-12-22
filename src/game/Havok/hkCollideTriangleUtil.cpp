@@ -318,34 +318,24 @@ int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4& p1,
 // @ 0x01105c30
 int hkCollideTriangleUtil_s0110_5630::closestPointLineSeg(const hkVector4& point, const hkVector4& lineStart, const hkVector4& lineEnd, ClosestPointLineSegResult& result)
 {
-	__declspec(align(16)) hkVector4 diff, dir;
-	diff.x = point.x - lineStart.x;
-	diff.y = point.y - lineStart.y;
-	diff.z = point.z - lineStart.z;
-	diff.w = point.w - lineStart.w;
-	dir.x = lineEnd.x - lineStart.x;
-	dir.y = lineEnd.y - lineStart.y;
-	dir.z = lineEnd.z - lineStart.z;
-	dir.w = lineEnd.w - lineStart.w;
-	hkReal u = dir.x*diff.x + (dir.y*diff.y + dir.z*diff.z);
-	hkReal v = dir.x*dir.x + (dir.y*dir.y + dir.z*dir.z);
+	hkVector4 diff; diff.setSub4(point, lineStart);
+	__declspec(align(16)) hkVector4 dir; dir.setSub4(lineEnd, lineStart);
+	const hkReal u = diff.x*dir.x + diff.y*dir.y + diff.z*dir.z;
+	const hkReal v = dir.lengthSquared3();
 	if (u <= 0.0f) {
 		result.m_point = lineStart;
 		return 8;
 	}
 	if (u >= v) {
-		result.m_point.x = dir.x + lineStart.x;
-		result.m_point.y = dir.y + lineStart.y;
-		result.m_point.z = dir.z + lineStart.z;
-		result.m_point.w = dir.w + lineStart.w;
+		result.m_point.setAdd4(dir, lineStart);
 		return 4;
 	}
-	u = u / v;
-	result.m_point = lineStart;
-	result.m_point.x += dir.x*u;
-	result.m_point.y += dir.y*u;
-	result.m_point.z += dir.z*u;
-	result.m_point.w += dir.w*u;
+	const hkReal t = u / v;
+	result.m_point.x = lineStart.x;
+	result.m_point.y = lineStart.y;
+	result.m_point.z = lineStart.z;
+	result.m_point.w = lineStart.w;
+	result.m_point.setAddMul4(result.m_point, dir, t);
 	return 0;
 }
 

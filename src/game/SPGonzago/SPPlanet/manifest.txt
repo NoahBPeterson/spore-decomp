@@ -180,3 +180,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c74470@PlanetCls@@QAEXPAX@Z  00c74470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Known@Planet_s00cf_4660@@QAE_NPAI@Z  00c744e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c74650@PlanetCls@@QAEXXZ  00c74650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?F06810@EffectOwner@@QAE_NI@Z  00b06810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

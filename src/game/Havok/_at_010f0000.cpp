@@ -5492,31 +5492,31 @@ void hk3AxisSweep::reQuerySingleObject(hkBroadPhaseHandle_s010f5340* object, hkA
 	const int numNodes = m_nodes.getSize();
 	hkLocalBuffer<hkUint32> bitFieldBuffer((numNodes >> 5) + 8);
 	hkUint32* bitField = bitFieldBuffer.begin();
+	const hkUint32* p = bitFieldBuffer.begin();
 	const hkBpNode& node = m_nodes[object->m_id];
-	setBitsBasedOnXInterval(numNodes, m_axis[0].m_endPoints[node.min_x].m_value, node, BpInt(object->m_id), bitField);
+	const int id = object->m_id;
+	setBitsBasedOnXInterval(numNodes, m_axis[0].m_endPoints[node.min_x].m_value, node, id, bitField);
+	const hkBpNode* nodes = m_nodes.begin();
+	const hkUint32* bitEnd = bitField + (m_nodes.getSize() >> 5) + 1;
+	for (; p < bitEnd; nodes += 32, p++)
 	{
-		const hkUint32* bitEnd = bitField + (m_nodes.getSize() >> 5) + 1;
-		const hkBpNode* nodes = m_nodes.begin();
-		for (const hkUint32* p = bitField; p < bitEnd; p++, nodes += 32)
+		const hkBpNode* n = nodes;
+		for (hkUint32 bits = *p; bits != 0; )
 		{
-			const hkBpNode* n = nodes;
-			for (hkUint32 bits = *p; bits != 0; )
+			if ((bits & 0xff) == 0)
 			{
-				if ((bits & 0xff) == 0)
+				n += 8;
+				bits >>= 8;
+			}
+			else
+			{
+				if (bits & 1)
 				{
-					n += 8;
-					bits >>= 8;
+					if (!n->yzDisjoint(node) && !n->isMarker())
+						pairsOut.pushBack(hkBroadPhaseHandlePair(object, n->m_handle));
 				}
-				else
-				{
-					if (bits & 1)
-					{
-						if (!node.yzDisjoint(*n) && !n->isMarker())
-							pairsOut.pushBack(hkBroadPhaseHandlePair(object, n->m_handle));
-					}
-					n++;
-					bits >>= 1;
-				}
+				n++;
+				bits >>= 1;
 			}
 		}
 	}

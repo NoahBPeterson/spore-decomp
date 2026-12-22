@@ -86,3 +86,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?F_009b4ba0@@YAXPAXPBXH@Z  009b4ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b78c0@@YIDHHHHH@Z  009b78c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ??0creature_body_static_data_s009b_3e40@nSPCreatureAnim@@QAE@XZ  009b3cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?CopyWiggles@@YAPAUcreature_body_wiggle_static_data@nSPCreatureAnim@@PAU12@00@Z  009b43f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

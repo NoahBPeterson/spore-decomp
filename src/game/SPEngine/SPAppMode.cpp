@@ -137,6 +137,9 @@ struct Str16 {
     char* mpEnd;                        // +0x04
     char* mpCapacity;                   // +0x08
     int   mAlloc;                       // +0x0c
+
+    bool empty() const { return mpBegin == mpEnd; }
+    const char* c_str() const { return mpBegin; }
 };
 
 namespace SP {
@@ -410,15 +413,11 @@ unsigned SP::cApp::AppModeID()
 // @ 0x007d8360
 bool SP::cApp::SetAppModeByName(const char* name)
 {
-    int n = AppModeCount();
-    SP::cAppModeInfo* p = mAppModesBegin;
-    for (int i = 0; i < n; ++i, ++p) {
-        if (p->mName.mpBegin != p->mName.mpEnd) {
-            if (_stricmp(p->mName.mpBegin, name) == 0) {
-                void** vt = mIAppVtbl;
-                reinterpret_cast<void(__thiscall*)(void*, int)>(vt[0x40 / 4])(this, i);
-                return true;
-            }
+    const int n = AppModeCount();
+    for (int i = 0; i < n; ++i) {
+        if (!mAppModesBegin[i].mName.empty() && _stricmp(mAppModesBegin[i].mName.c_str(), name) == 0) {
+            reinterpret_cast<IAppMethods*>(this)->SetAppModeByIndex(i);
+            return true;
         }
     }
     return false;

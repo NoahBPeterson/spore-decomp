@@ -931,6 +931,7 @@ void EA::Input::InputMan_s008d_1b30::GetControllerDeviceInfo(unsigned idx, Devic
 // @ 0x008d24e0
 bool EA::Input::InputMan_s008d_1b30::UpdateControl(EA::Input::Controller_s008d_1b30* c, int idx, float v, char bNormalized, unsigned dt)
 {
+    bool bResult = false;
     if (!bNormalized)
         v = v * 3.0518e-05f - 1.0f;
     float av = fabsf(v);
@@ -939,15 +940,16 @@ bool EA::Input::InputMan_s008d_1b30::UpdateControl(EA::Input::Controller_s008d_1
     c->mState[idx] = v;
     if (mfBinaryThreshold > av) {
         unsigned short cnt = c->mRepeatCount[idx];
-        if (cnt != 0)
-            cnt = (cnt == 0xffff) ? 0 : 0xffff;
-        c->mRepeatCount[idx] = cnt;
-        return false;
-    }    if (dt > 200 && c->mRepeatCount[idx] < 0xfffd) {
-        c->mRepeatCount[idx] = c->mRepeatCount[idx] + 1;
-        return true;
+        if (cnt != 0 && cnt != 0xffff)
+            c->mRepeatCount[idx] = 0xffff;
+        else
+            c->mRepeatCount[idx] = 0;
     }
-    return false;
+    else if (dt > 200 && c->mRepeatCount[idx] < 0xfffd) {
+        ++c->mRepeatCount[idx];
+        bResult = true;
+    }
+    return bResult;
 }
 
 // @ 0x008d2590

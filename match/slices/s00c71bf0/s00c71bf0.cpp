@@ -23,6 +23,11 @@ struct CtorScratch { float f0, f1, f2, f3, f4, f5, f6, f7, f8; };
 struct Mat3 { float f0,f1,f2,f3,f4,f5,f6,f7,f8;     void Matrix3_Assign_0041cb40(void* src);
 };
 struct Vec3 { float x,y,z; };
+// cSPVector3 as a return value: the user-declared copy constructor makes it travel through a hidden result pointer.
+struct Vec3Value : Vec3 {
+    Vec3Value(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3Value(const Vec3Value& o) { x = o.x; y = o.y; z = o.z; }
+};
 struct Quat4 { float x,y,z,w; };
 // cSPTransform: retail has the flags pair + translation + scale BELOW the 9-float
 // rotation (the Matrix33 ctor is given &mRotation == base+0x14) and is 0x38 bytes.
@@ -32,7 +37,11 @@ struct SPTransform {
     Vec3     mTranslation;  // +0x04  (x,y,z)
     float    mScale;        // +0x10
     Mat3     mRotation;     // +0x14  (9 floats, ends at +0x37)
-    void* cSPTransform_BackTransformPoint_004ff6d0(void* p);
+    void cSPTransform_BackTransformPoint_004ff6d0(void* p);
+
+    void SetRotation(const Mat3& m)    { mRotation = m; ++mModCount; mFlags |= 2; }
+    void SetScale(float s)             { mScale = s; ++mModCount; }
+    void SetTranslation(const Vec3& t) { mTranslation = t; mFlags |= 4; ++mModCount; }
 };
 
 namespace SP { struct cDataSerializerGeneric; }
@@ -152,7 +161,7 @@ struct CPlanet {
     char pad_1b9[0x1bc - 0x1b9];
     uint32_t mField1BC;            // +0x1bc
 
-    void FUN_00c71bf0(void* out);
+    Vec3Value FUN_00c71bf0();
     float FUN_00c71d30();
     void  FUN_00c71da0(float f);
     void* FUN_00c71e30();
@@ -249,48 +258,59 @@ struct CityDataT {
 
 // ================================================================ definitions
 
+// Matrix33 copy constructor (0x0041cb40, an inline header function in retail, so the compiler sees that it keeps no pointer).
+__declspec(noinline) void Mat3::Matrix3_Assign_0041cb40(void* src)
+{
+    const Mat3& m = *(const Mat3*)src;
+    f0 = m.f0; f1 = m.f1; f2 = m.f2;
+    f3 = m.f3; f4 = m.f4; f5 = m.f5;
+    f6 = m.f6; f7 = m.f7; f8 = m.f8;
+}
+// cSPTransform::BackTransformPoint (0x004ff6d0), also an inline header function in retail: world space -> local space.
+__declspec(noinline) void SPTransform::cSPTransform_BackTransformPoint_004ff6d0(void* p)
+{
+    Vec3& v = *(Vec3*)p;
+    v.x -= mTranslation.x;
+    v.y -= mTranslation.y;
+    v.z -= mTranslation.z;
+    if (mScale != 1.0f) {
+        float inv = 1.0f / mScale;
+        v.x *= inv;
+        v.y *= inv;
+        v.z *= inv;
+    }
+    if (mFlags & 2) {
+        const Mat3& r = mRotation;
+        float x = r.f0 * v.x + r.f1 * v.y + r.f2 * v.z;
+        float y = r.f3 * v.x + r.f4 * v.y + r.f5 * v.z;
+        float z = r.f6 * v.x + r.f7 * v.y + r.f8 * v.z;
+        v.x = x;
+        v.y = y;
+        v.z = z;
+    }
+}
+
 // @ 0x00c71bf0
-void CPlanet::FUN_00c71bf0(void* out)
+Vec3Value CPlanet::FUN_00c71bf0()
 {
     void* active = cSPLivingUniverse_GetActivePlanet_01021260();
-    if (active == this) {
-        *(float*)((char*)out + 0) = g_01693efc;
-        *(float*)((char*)out + 4) = g_01693f00;
-        *(float*)((char*)out + 8) = g_01693f04;
-        return;
-    }
+    if (active == this)
+        return Vec3Value(g_01693efc, g_01693f00, g_01693f04);
 
     Mat3 scratch;
     SPTransform tr;
     tr.mFlags = 0;
     tr.mModCount = 0;
-    ((Mat3*)(&tr.mRotation))->Matrix3_Assign_0041cb40(&g_dummyMat_016944bc);
+    tr.mRotation.Matrix3_Assign_0041cb40(&g_dummyMat_016944bc);
 
     void* q = ((void*(__thiscall*)(void*))(*(void***)active)[0x30 / 4])(active);
-    float* m = Matrix3FromQuaternion_0059c190(&scratch, q);
+    tr.SetRotation(*(const Mat3*)Matrix3FromQuaternion_0059c190(&scratch, q));
+    tr.SetScale(g_01578c18);
+    tr.SetTranslation(*((const Vec3*(__thiscall*)(void*))(*(void***)active)[0x2c / 4])(active));
 
-    uint16_t flags = tr.mFlags;
-    uint16_t mcount = tr.mModCount;
-    memcpy(&tr.mRotation, m, sizeof(Mat3));
-
-    tr.mScale = g_01578c18;
-    float* tv = ((float*(__thiscall*)(void*))(*(void***)active)[0x2c / 4])(active);
-    tr.mTranslation.x = tv[0];
-    tr.mTranslation.y = tv[1];
-    tr.mTranslation.z = tv[2];
-    tr.mFlags = flags | 6;
-    tr.mModCount = mcount + 3;
-
-    Vec3 pt;
-    float* mv = ((float*(__thiscall*)(void*))(*(void***)this)[0x2c / 4])(this);
-    pt.x = mv[0];
-    pt.y = mv[1];
-    pt.z = mv[2];
-    ((SPTransform*)(&tr))->cSPTransform_BackTransformPoint_004ff6d0(&pt);
-
-    *(float*)((char*)out + 0) = pt.x;
-    *(float*)((char*)out + 4) = pt.y;
-    *(float*)((char*)out + 8) = pt.z;
+    Vec3Value pt = *((const Vec3Value*(__thiscall*)(void*))(*(void***)this)[0x2c / 4])(this);
+    tr.cSPTransform_BackTransformPoint_004ff6d0(&pt);
+    return pt;
 }
 
 // @ 0x00c71d30

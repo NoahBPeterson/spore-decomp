@@ -1259,7 +1259,20 @@ struct cSPTransform_s00fa_9d20 {
     float mTx, mTy, mTz, mScale;
     Matrix3I mRot;
 };
-struct Rect { float l, t, r, b; };
+struct Rect {
+    float l, t, r, b;
+    bool IsEmpty() const { return l == r || t == b; }
+    void Set(float left, float top, float right, float bottom) { l = left; t = top; r = right; b = bottom; }
+    static void KeepMin(float& value, float other) { value = other > value ? value : other; }
+    static void KeepMax(float& value, float other) { value = value > other ? value : other; }
+    void Merge(float left, float top, float right, float bottom)
+    {
+        KeepMin(l, left);
+        KeepMin(t, top);
+        KeepMax(r, right);
+        KeepMax(b, bottom);
+    }
+};
 struct Property_s00fa_9d20 {
     void* mpData;
     uint32_t pad04[3];
@@ -2141,7 +2154,7 @@ struct cTerrainSphere_s00f9_77c0 {
     float    m360;                                           // +0x360
     float    m364;                                           // +0x364
     uint8_t  pad368[0x434 - 0x368];
-    float    mFaceBox[6][4];                                 // +0x434
+    Rect     mFaceBox[6];                                    // +0x434
     uint8_t  pad494[0x8e4 - (0x434 + 6 * 16)];
     cViewer_s00f9_77c0* mpViewer;                                       // +0x8e4
     uint8_t  pad8e8[0x92c - 0x8e8];
@@ -5859,27 +5872,10 @@ void cTerrainSphere_s00f9_77c0::DrawAtmoQuads(uint32_t a, uint32_t b)
 // @ 0x00f98620
 void cTerrainSphere_s00f9_77c0::MergeFaceBox(int face, float l, float t, float r, float b)
 {
-    float* p = mFaceBox[face];
-    if (p[0] == p[2] || p[1] == p[3]) {
-        p[0] = l;
-        p[1] = t;
-        p[2] = r;
-        p[3] = b;
-    } else {
-        float v, w;
-        v = p[0]; w = l;
-        if (!(w > v)) v = w;
-        p[0] = v;
-        v = p[1]; w = t;
-        if (!(w > v)) v = w;
-        p[1] = v;
-        v = p[2]; w = r;
-        if (!(v > w)) v = w;
-        p[2] = v;
-        v = p[3]; w = b;
-        if (!(v > w)) v = w;
-        p[3] = v;
-    }
+    if (mFaceBox[face].IsEmpty())
+        mFaceBox[face].Set(l, t, r, b);
+    else
+        mFaceBox[face].Merge(l, t, r, b);
 }
 
 // @ 0x00f986f0
