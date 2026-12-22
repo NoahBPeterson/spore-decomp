@@ -40,3 +40,4 @@
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SHPIX@@YAXPAUTTExecCtx@@@Z  008adbe0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SCFS@@YAXPAUTTExecCtx@@@Z  008ae0b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_ChangeCvt@@YAXPAUTTExecCtx@@HHH@Z  008ac460  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_IUP@@YAXPAUTTExecCtx@@@Z  008ade50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -230,8 +230,7 @@ extern "C" const ResourceKey kNoPlanetKey;                  // 0x01693170
 typedef unsigned char  uint8;
 struct Mission {
     // Functions defined by this slice.
-    void  FUN_00c61390(int arg);
-    void  FUN_00c61450(int msg, int arg);
+    void  FUN_00c61390(bool arg);
     void  FUN_00c61550();
     void  FUN_00c61570();
     void* FUN_00c61bb0();
@@ -256,7 +255,7 @@ struct Mission {
     void* FUN_0970b30() { return ((SP::cSPMission*)this)->SP::cSPMission::GetTargetPlanet(); } // 0x970b30
     void* FUN_00b21340(int a, int b, int c, int d, int e);
     void  FUN_00ba95a0(void* src);
-    void  FUN_00bdc4a0(int arg);
+    void  FUN_00bdc4a0(bool arg);
     void  FUN_00c46160();
     void  FUN_00c46590();
     void  FUN_00c47d80();
@@ -586,7 +585,7 @@ extern void* FUN_00b1e500;
 void operator delete[](void*);  // 0x00f47380
 
 // @ 0x00c61390
-void Mission::FUN_00c61390(int arg)
+void Mission::FUN_00c61390(bool arg)
 {
     void* planet = this->FUN_0970b30();
     void* active = FUN_01021260();
@@ -614,50 +613,37 @@ void Mission::FUN_00c61390(int arg)
         operator delete[](begin);
 }
 
+// The terraform mission on the canonical base: HandleMessage sits in the handler vtable of the second base, so it
+// is entered with `this` 0x34 bytes into the mission.
+class cTerraformMission_s00c61450 : public SP::cSPMission {
+public:
+    int mTerraformState;                                    // +0x1f0
+    virtual bool HandleMessage(unsigned int msg, void* arg);
+};
+
 // @ 0x00c61450
-void Mission::FUN_00c61450(int msg, int arg)
+bool cTerraformMission_s00c61450::HandleMessage(unsigned int msg, void* arg)
 {
-    bool onCancel = false;
-    bool onUpdate = false;
     switch (msg) {
     case 0x248975f:
-        if (*(int*)((char*)this + 0x44) == (int)0xd85005e9) {
-            if (*(int*)((char*)this + 0x1bc) == 0)
-                ((Mission*)((char*)this - 0x34))->FUN_00c46160();
-            onUpdate = true;
+        if (mMissionID == 0xd85005e9 && mTerraformState == 0)
+            ((Mission*)this)->FUN_00c46160();
+        // fall through
+    case 0x43f2583:
+        // vtable +0xf8
+        if (mMissionID == 0xd85005e9 && FUN_01021260() == (void*)GetTargetPlanet() && !IsFulfilled()) {
+            TriggerUIUpdate();
+            ((Mission*)this)->FUN_00c61390(mTerraformState == 3);
         }
         break;
     case 0x2489766:
     case 0x248976a:
     case 0x490d429:
-        onCancel = true;
-        break;
-    case 0x43f2583:
-        onUpdate = true;
-        break;
-    default:
+        if (mMissionID == 0xd85005e9 && !IsFulfilled())
+            TriggerUIUpdate();
         break;
     }
-
-    if (onCancel) {
-        if (*(int*)((char*)this + 0x44) == (int)0xd85005e9) {
-            Mission* p = (Mission*)((char*)this - 0x34);
-            if (VTC(p, 0xf8) == 0)
-                p->FUN_00c47d80();
-        }
-    } else if (onUpdate) {
-        if (*(int*)((char*)this + 0x44) == (int)0xd85005e9) {
-            Mission* p = (Mission*)((char*)this - 0x34);
-            void* planet = p->FUN_0970b30();
-            if (FUN_01021260() == planet) {
-                if (VTC(p, 0xf8) == 0) {
-                    p->FUN_00c47d80();
-                    p->FUN_00c61390(*(int*)((char*)this + 0x1bc) == 3);
-                }
-            }
-        }
-    }
-    this->FUN_00c4a6b0(msg, arg);
+    return SP::cSPMission::HandleMessage(msg, arg);
 }
 
 // @ 0x00c61550

@@ -6254,6 +6254,14 @@ static __forceinline GateVec GateNorm(GateVec3 v)
     float inv = 1.0f / (float)sqrt((double)sum);
     return GateVec(v.x * inv, v.y * inv, v.z * inv);
 }
+static __forceinline bool GateEq(const GateVec3& a, const GateVec3& b)
+{
+    return a.x == b.x && a.y == b.y && a.z == b.z;
+}
+static __forceinline const cSPVector3& GateAt(const SpVector_s00be_b6d0& v, int i)
+{
+    return *(v.mpBegin + i);
+}
 template <class T> static __forceinline T* GateLoad(T* const& m) { return m ? m : (T*)0; }
 
 // @ 0x00bec1c0
@@ -6270,26 +6278,13 @@ cSPVector3 cCityWalls::GetInnerGatePosition(int idx)
 // @ 0x00bec2d0
 cSPVector3 cCityWalls::GetGatePosition(int idx)
 {
-    cSPVector3* slot = (cSPVector3*)field_198.mpBegin + idx;
-    cSPVector3* c = CitySub()->v2c();
-    cSPVector3 out;
-    if (slot->x == c->x && slot->y == c->y && slot->z == c->z) {
-        cSPVector3* c2 = CitySub()->v2c();
-        out.x = c2->x;
-        out.y = c2->y;
-        out.z = c2->z;
-        return out;
-    }
-    cSPVector3* c3 = CitySub()->v2c();
-    float dx = slot->x - c3->x;
-    float dy = slot->y - c3->y;
-    float dz = slot->z - c3->z;
-    float inv = 1.0f / (float)sqrt((double)(dx * dx + (dz * dz + dy * dy)));
-    float s = mOuterRadius;
-    out.x = c3->x + dx * inv * s;
-    out.y = c3->y + dy * inv * s;
-    out.z = c3->z + dz * inv * s;
-    return out;
+    if (GateEq(GateAt(field_198, idx), *CitySub()->v2c())) return *CitySub()->v2c();
+    ISub34* city = &GateLoad(mpCity)->mSub;
+    const cSPVector3* slot = field_198.mpBegin + idx;
+    const cSPVector3 d = GateSub(*slot, *city->v2c());
+    const cSPVector3 unit = GateNorm(d);
+    const GateVec off = GateMulV(unit, mOuterRadius);
+    return GateAdd(*CitySub()->v2c(), off);
 }
 
 // @ 0x00d577b0

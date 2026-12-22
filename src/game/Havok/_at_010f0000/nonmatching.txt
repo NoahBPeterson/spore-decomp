@@ -18,7 +18,6 @@
 010f4c60  0  COMPLETE hk3AxisSweep::updateNodesAfterDelete (shift every node endpoint past the deleted node range); x87/register scheduling differs flags: /vc71 /O2 /MD /Gy /TP
 010f5150  0  COMPLETE hk3AxisSweep::setBitsBasedOnXInterval (clear the bitfield, marker head start, toggle all open endpoints); schedule/frame differs flags: /vc71 /O2 /MD /Gy /TP
 010f5340  0  schedule: complete hk3AxisSweep::getAabbFromNode; x87 spill schedule and the temp slots differ; flags /vc71 /O2 /MD /Gy /TP
-010f5760  0  schedule: complete hk3AxisSweep::reQuerySingleObject; only the order of the two subtractions in the y/z overlap test differs; flags /vc71 /O2 /MD /Gy /TP
 010f58e0  0  complete hk3AxisSweep::addObject; our inlined convert+clamp block is shorter than the original; flags /vc71 /O2 /MD /Gy /TP
 010f5e80  0  complete hk3AxisSweep::removeObject; frame and register allocation differ; flags /vc71 /O2 /MD /Gy /TP
 010f7bf0  0  complete hk3AxisSweep::castRay (prebuilt-Havok toolset, x87 schedule); not byte-exact with cl 15; flags /O2 /MD /Gy /TP

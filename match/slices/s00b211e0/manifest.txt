@@ -1,0 +1,1 @@
+slices/s00b211e0/s00b211e0.cpp  ?CountNounsByType@cGameNounManager@SP@@QAEXAAUCountMap@eastl@@0@Z  00b211e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

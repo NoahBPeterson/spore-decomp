@@ -4,3 +4,4 @@ slices/s01204d00/s01204d00.cpp  ?FUN_012056a0@@YAXHH@Z  012056a0  /vc71 /O2 /MD 
 slices/s01204d00/s01204d00.cpp  ?BuildSegment@OrientedBox@@QAEHHHPAUFeatureOut@@@Z  012059b0  /vc71 /O2 /MD /Gy /TP
 slices/s01204d00/s01204d00.cpp  ?FUN_01205820@@YAXPAM00@Z  01205820  /vc71 /O2 /MD /Gy /TP /arch:SSE
 slices/s01204d00/s01204d00.cpp  ?FUN_01205740@@YAHHH@Z  01205740  /vc71 /O2 /MD /Gy /TP
+slices/s01204d00/s01204d00.cpp  _FUN_012055f0  012055f0  /vc71 /O2 /MD /Gy /TP /arch:SSE

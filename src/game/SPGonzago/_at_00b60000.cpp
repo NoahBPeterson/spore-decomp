@@ -1110,7 +1110,7 @@ bool  __cdecl FUN_00b69cf0(void* c, float* p2, float* p3);                      
 bool  __cdecl FUN_00b67ef0(void* c, float* p2, float* p3);                         // 0x00b67ef0
 static void FUN_00b686a0(int* p);                                                  // 0x00b686a0
 void  __cdecl FUN_00b693b0(IV* provider, void* target, float width, float alpha);                            // 0x00b693b0
-void  __cdecl FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, int b2, int b3);    // 0x00b6a720
+static void FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, int b2, int b3);    // 0x00b6a720
 void  __cdecl SetNumberString(int value, int hi, wchar_t* buf, int count);         // 0x00881ae0
 int   __cdecl WStr_Format(wchar_t* buf, const wchar_t* fmt, ...);                  // 0x0041e050
 void  __cdecl SetTooltipText(IV* win, const wchar_t* text, int a, int b);          // 0x00806de0
@@ -5451,35 +5451,29 @@ Vec3 FUN_00b677e0(Obj* o)
 int FUN_00b67b90(Obj* o)
 {
 	void* p = o != 0 ? o->vt->query(o, 0x13f94d4) : 0;
-
 	switch (o->vt->type(o))
 	{
-	case 0x436f315:
 	case 0x116d858:
 	case 0xb033b403:
 	case 0xd0036e08:
 	case 0xee02c7:
-	case 0x137e8e0:
 	case 0x1a55e4d:
-	case 0xff10521:
-	case 0x4e3faaf:
-	case 0x70704db:
+	case 0x137e8e0:
 	case 0xecade42:
-	case 0x1007ae63:
+	case 0x4e3faaf:
+	case 0x436f315:
+	case 0x70704db:
 	case 0x4f176642:
-		{
-			float f = *(float*)((char*)p + 0x38);
-			int n = _mm_cvtss_si32(_mm_set_ss(f));
-			if ((float)n < f)
-				n++;
-			return n;
-		}
+	case 0xff10521:
+	case 0x1007ae63:
+		return SseCeilToInt(*(float*)((char*)p + 0x38));
 	case 0xee9b2232:
-		return 0;
 	case 0x1b92b27:
+	// retail's compare for this case was dropped (same code as the default), so only its position above 0x4f176642 is
+	// known; the value is the one FUN_00b685e0 uses
+	case 0x4f396a66:
 		return 0;
-	default:
-		return 0;
+	default: return 0;
 	}
 }
 
@@ -6181,11 +6175,15 @@ extern "C" int __cdecl sFindOrCreateUI(int* param_1, int param_2, float param_3)
     return (int)rec;
 }
 
+float __cdecl FUN_005a6e00(float value);   // 0x005a6e00 clamp to [0, 1], the out-of-line copy
+static __forceinline const float& LargerOf(const float& a, const float& b) { return a > b ? a : b; }
+
 // @ 0x00b69010
-bool FUN_00b69010(float target, float dt, Obj_s00b6_8720* self)
+static __declspec(noinline) bool FUN_00b69010(float target, float dt, Obj_s00b6_8720* self)
 {
-    // damage-glow decay (inline clamp at 0x00b6904a)
-    self->m44 = Clamp01Inline(self->m44 - gManager->mGlowDecay * dt);
+    // damage-glow decay
+    self->m44 -= gManager->mGlowDecay * dt;
+    self->m44 = SseClamp01(self->m44);
 
     self->m20 = target;
     if (target > self->m1c) {
@@ -6197,71 +6195,68 @@ bool FUN_00b69010(float target, float dt, Obj_s00b6_8720* self)
 
     if (self->m40 > 0.0f) {
         self->m40 -= dt;
-        return self->m38 > 0.0f;
-    }
-
-    // flash still growing
-    if (self->m38 < 1.0f) {
-        if (self->m1c != target) {
-            self->m38 = Clamp01Inline(self->m38 + gManager->mRefillRate * dt);
-            if (self->m44 > self->m38)
-                self->m38 = self->m44;
+    } else if (self->m38 < 1.0f && self->m1c != target) {
+        // the layout is still fading in
+        self->m38 += gManager->mRefillRate * dt;
+        self->m38 = SseClamp01(self->m38);
+        self->m38 = LargerOf(self->m44, self->m38);
+    } else if (target > self->m1c) {
+        // bar below target: ramp the chase value down, then the bar up
+        if (self->m24 > 0.0f) {
+            self->m24 -= gManager->mRefillRate * dt;
+            self->m24 = SseClamp01(self->m24);
         }
-        return self->m38 > 0.0f;
-    }
-
-    // bar below target: ramp the chase value down, then the bar up
-    if (target > self->m1c) {
-        if (self->m24 > 0.0f)
-            self->m24 = Clamp01Inline(self->m24 - gManager->mRefillRate * dt);
         if (self->m2c < 1.0f) {
-            self->m2c = Clamp01Inline(self->m2c + gManager->mRefillRate * dt);
+            self->m2c += gManager->mRefillRate * dt;
+            self->m2c = SseClamp01(self->m2c);
         } else {
             self->m1c += gManager->mDrainRate * dt;
             if (self->m1c >= self->m20)
                 self->m1c = self->m20;
         }
-        return self->m38 > 0.0f;
-    }
-
-    // bar above target: drain the cooldown, then chase or snap
-    if (target < self->m1c) {
+    } else if (target < self->m1c) {
+        // bar above target: drain the cooldown, then chase or snap
         bool cooldownWasZero = true;
         if (self->m2c > 0.0f) {
-            self->m2c = Clamp01Inline(self->m2c - gManager->mRefillRate * dt);
+            self->m2c -= gManager->mRefillRate * dt;
+            self->m2c = FUN_005a6e00(self->m2c);
             cooldownWasZero = false;
         }
         if (self->m24 < 1.0f && self->m28 > self->m1c) {
-            self->m24 = Clamp01Inline(self->m24 + gManager->mRefillRate * dt);
-            return self->m38 > 0.0f;
+            self->m24 += gManager->mRefillRate * dt;
+            self->m24 = FUN_005a6e00(self->m24);
+        } else {
+            self->m24 = 1.0f;
+            if (cooldownWasZero) {
+                self->m1c -= gManager->mDrainRate * dt;
+                if (self->m1c <= self->m20)
+                    self->m1c = self->m20;
+            }
         }
-        self->m24 = 1.0f;
-        if (cooldownWasZero) {
-            self->m1c -= gManager->mDrainRate * dt;
-            if (self->m1c < self->m20)
-                self->m1c = self->m20;
+    } else if (self->m1c == target) {
+        // bar at target
+        if (self->m24 > 0.0f && self->m28 > self->m1c) {
+            self->m24 -= dt;
+            self->m24 = FUN_005a6e00(self->m24);
+        } else {
+            self->m28 = target;
+            self->m30 = target;
+            if (self->m3c > 0.0f) {
+                if (self->m38 < 1.0f) {
+                    self->m38 += gManager->mRefillRate * dt;
+                    self->m38 = FUN_005a6e00(self->m38);
+                } else {
+                    self->m3c -= dt;
+                }
+            } else {
+                self->m38 -= gManager->mRefillRate * dt;
+                self->m38 = LargerOf(self->m44, self->m38);
+            }
         }
-        return self->m38 > 0.0f;
     }
-
-    // bar at target
-    if (self->m24 > 0.0f && self->m28 > self->m1c) {
-        self->m24 = Clamp01Inline(self->m24 - dt);
-        return self->m38 > 0.0f;
-    }
-    self->m28 = target;
-    self->m30 = target;
-    if (self->m3c > 0.0f) {
-        if (self->m38 < 1.0f)
-            self->m38 = Clamp01Inline(self->m38 + gManager->mRefillRate * dt);
-        else
-            self->m3c -= dt;
-    } else {
-        self->m38 -= gManager->mRefillRate * dt;
-        if (self->m44 > self->m38)
-            self->m38 = self->m44;
-    }
-    return self->m38 > 0.0f;
+    if (self->m38 <= 0.0f)
+        return false;
+    return true;
 }
 
 // @ 0x00b693b0
@@ -6763,7 +6758,7 @@ Glyph_s00b6a700* __fastcall FUN_00b6a700(Glyph_s00b6a700* p)
 }
 
 // @ 0x00b6a720
-void FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, int b2, int b3)
+static __declspec(noinline) void FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, int b2, int b3)
 {
     IV* w54 = l->p54;
     float x = pair[0];
@@ -6956,18 +6951,47 @@ void FUN_00b6adf0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* n
         FUN_00b6a720(e, (const float*)pos, flag, (int)name, &v, b, d);
 }
 
+// the "3 / 10" caption: a wide eastl string that starts at the shared empty string
+struct LabelText : eastl::string16 {
+    __forceinline LabelText()
+    {
+        mpBegin = &gEmptyString16;
+        mpEnd = &gEmptyString16;
+        mpCapacity = &gEmptyString16 + 1;
+    }
+    __forceinline ~LabelText()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct LabelColor : Vec3 {
+    __forceinline LabelColor(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    __forceinline LabelColor(const LabelColor& v) { x = v.x; y = v.y; z = v.z; }
+};
+// FUN_00b6a970 as retail inlines it into the other label updates
+static __forceinline bool UpdateLabel(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, LabelColor col, int a, int b, float dt)
+{
+    if (!FUN_00b69010(x, dt, (Obj_s00b6_8720*)e)) {
+        FUN_00b686a0((int*)e->mpObj0);
+        return false;
+    }
+    FUN_00b6a720(e, (const float*)pos, flag, (int)name, &col, a, b);
+    return true;
+}
+
 // @ 0x00b6b0a0
 void FUN_00b6b0a0(Label* e, int flag, const Vec2* pos, float x, const wchar_t* name, const Vec3& v, int a, int b, int c, float dt)
 {
-    wchar_t buf[128];
-    WStr_Format(buf, L"%d / %d", b, c);
-    ((void(__thiscall*)(IV*, const wchar_t*))VT(e->pA8, 0x80))(e->pA8, buf);
-    if (SP::GetCurrentGameMode() == SP::kTribeMode && e->mpObj)
-        ((void(__thiscall*)(Obj_s00b6_a420*))VT(e->mpObj, 0x20))(e->mpObj);
-    if (!FUN_00b69010(x, dt, (Obj_s00b6_8720*)e))
-        FUN_00b686a0((int*)e->mpObj0);
-    else
-        FUN_00b6a720(e, (const float*)pos, flag, (int)name, &v, a, 0);
+    LabelText text;
+    text.sprintf(L"%d / %d", b, c);
+    ((void(__thiscall*)(IV*, const wchar_t*))VT(e->pA8, 0x80))(e->pA8, text.c_str());
+    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
+        Obj_s00b6_a420* o = (Obj_s00b6_a420*)e->mpObj;
+        if (o)
+            ((void(__thiscall*)(Obj_s00b6_a420*))VT(o, 0x20))(o);
+    }
+    UpdateLabel(e, flag, pos, x, name, v, a, 0, dt);
 }
 
 // @ 0x00b6b1a0
@@ -7682,7 +7706,7 @@ struct TooltipMgr_s00b6ca10 {
     ~TooltipMgr_s00b6ca10();                                  // 0x00c2e4e0
 };
 void operator delete(void* p);                                // 0x00f47380
-extern TooltipMgr_s00b6ca10* s_pTooltip_s00b6ca10;
+extern TooltipMgr_s00b6ca10* s_pTooltip_01687348;
 struct IUIElem_s00b6ca10 { uint8_t pad0[0x3c]; float f3c; float f40; };
 
 // @ 0x00b6ca10
@@ -7896,23 +7920,23 @@ void __cdecl FUN_00b6d060(cTool_s00b6ca10* P, uint32_t param2, int param3, float
 // @ 0x00b6d190
 void __cdecl FUN_00b6d190(void)
 {
-    if (!s_pTooltip_s00b6ca10) return;
+    if (!s_pTooltip_01687348) return;
     RefreshUITooltips();
-    s_pTooltip_s00b6ca10->F00b720e0();
-    TooltipMgr_s00b6ca10* p = s_pTooltip_s00b6ca10;
+    s_pTooltip_01687348->F00b720e0();
+    TooltipMgr_s00b6ca10* p = s_pTooltip_01687348;
     delete p;
-    s_pTooltip_s00b6ca10 = 0;
+    s_pTooltip_01687348 = 0;
 }
 
 // @ 0x00b6d1d0
 void __cdecl FUN_00b6d1d0(uint32_t param1)
 {
-    CTimer_s00b6ca10* timer = &s_pTooltip_s00b6ca10->timer;
+    CTimer_s00b6ca10* timer = &s_pTooltip_01687348->timer;
     __int64 elapsed = timer->GetElapsedTimeFloat();
     if ((float)elapsed * timer->mRate <= 25.0f) {
-        int key = s_pTooltip_s00b6ca10->F00e31100();
-        for (void* it = s_pTooltip_s00b6ca10->F00b72230(&key); it;
-             it = s_pTooltip_s00b6ca10->F00b72230(&key)) {
+        int key = s_pTooltip_01687348->F00e31100();
+        for (void* it = s_pTooltip_01687348->F00b72230(&key); it;
+             it = s_pTooltip_01687348->F00b72230(&key)) {
             ItEntry_s00b6ca10* entry = (ItEntry_s00b6ca10*)it;
             IObjB2_s00b6ca10* b = entry->p4;
             IObjData_s00b6ca10* o = b ? (IObjData_s00b6ca10*)b->Slot0c() : 0;
@@ -7921,8 +7945,8 @@ void __cdecl FUN_00b6d1d0(uint32_t param1)
                 int a = FUN_00b67c70_s00b6ca10(u);
                 IUIElem_s00b6ca10* ui = (IUIElem_s00b6ca10*)FUN_00b68aa0_s00b6ca10(u, a, 0.0f);
                 if (ui) {
-                    ui->f40 = s_pTooltip_s00b6ca10->f1c;
-                    ui->f3c = s_pTooltip_s00b6ca10->f20;
+                    ui->f40 = s_pTooltip_01687348->f1c;
+                    ui->f3c = s_pTooltip_01687348->f20;
                 }
             }
         }
@@ -7946,8 +7970,8 @@ void __cdecl FUN_00b6d1d0(uint32_t param1)
                 int x = FUN_00b67c70_s00b6ca10(b);
                 IUIElem_s00b6ca10* ui = (IUIElem_s00b6ca10*)FUN_00b68aa0_s00b6ca10(b, x, 0.0f);
                 if (ui) {
-                    ui->f40 = s_pTooltip_s00b6ca10->f1c;
-                    ui->f3c = s_pTooltip_s00b6ca10->f20;
+                    ui->f40 = s_pTooltip_01687348->f1c;
+                    ui->f3c = s_pTooltip_01687348->f20;
                 }
                 count++;
             }

@@ -5905,11 +5905,23 @@ bool __cdecl RegisterCreatureModeModule()
 }
 
 // @ 0x00d3a830
+inline CachedObject*& WorldCached() { return GetModeWorld()->mpCached; }
+inline ResourceFactory*& WorldFactory() { return GetModeWorld()->mpFactory; }
+template <class T> inline void** ResetForOutput(T*& ref)
+{
+    T* old = ref;
+    if (old != 0)
+    {
+        ref = 0;
+        old->Release();
+    }
+    return (void**)&ref;
+}
+// @ 0x00d3a830
 void StopModeResources()
 {
-    cModeWorldSingleton* world = GetModeWorld();
-    if (world->mpCached != 0)
-        world->mpCached->Stop(1);
+    if (WorldCached() != 0)
+        WorldCached()->Stop(1);
 
     cAvatar_s00d3_a830* av = (cAvatar_s00d3_a830*)SP::NounManager()->GetAvatar();
     if (((cAvatarExtra*)av->mpExtra_b20)->mnFlag618 == 0)
@@ -5917,37 +5929,16 @@ void StopModeResources()
         cCreatureModeStrategy_s00d3_a830* self = spInstance_cCreatureModeStrategy;
         if (self->mpTexturePreload == 0)
         {
-            ResourceFactory* factory = GetModeWorld()->mpFactory;
-            cTexturePreload* old = self->mpTexturePreload;
-            if (old != 0)
-            {
-                self->mpTexturePreload = 0;
-                old->Release();
-            }
-            if (factory->Get(0xa096a243, 0, (void**)&self->mpTexturePreload))
+            if (WorldFactory()->Get(0xa096a243, 0, ResetForOutput(self->mpTexturePreload)))
                 self->mpTexturePreload->Set(0);
         }
-        ResourceFactory* factory = GetModeWorld()->mpFactory;
-        CachedObject* cached = GetModeWorld()->mpCached;
-        if (cached != 0)
-        {
-            GetModeWorld()->mpCached = 0;
-            cached->Release();
-        }
-        factory->Get(0x84665696, 0, (void**)&GetModeWorld()->mpCached);
+        WorldFactory()->Get(0x84665696, 0, ResetForOutput(WorldCached()));
     }
     else
     {
-        ResourceFactory* factory = GetModeWorld()->mpFactory;
-        CachedObject* cached = GetModeWorld()->mpCached;
-        if (cached != 0)
-        {
-            GetModeWorld()->mpCached = 0;
-            cached->Release();
-        }
-        factory->Get(0x4cab5702, 0, (void**)&GetModeWorld()->mpCached);
+        WorldFactory()->Get(0x4cab5702, 0, ResetForOutput(WorldCached()));
     }
-    GetModeWorld()->mpCached->Set(0);
+    WorldCached()->Set(0);
 }
 
 // @ 0x00d3a960

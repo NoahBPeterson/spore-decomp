@@ -508,9 +508,7 @@ void FUN_00e54270(char skipPreload) {
 void FUN_00e540b0(void* a, void* b, int mode) {
   UIWindow* wa = (UIWindow*)a;
   UIWindow* wb = (UIWindow*)b;
-  float rectLeft[4];
-  float rectCentre[4];
-  float rectRight[4];
+  struct UIRect { float x1, y1, x2, y2; UIRect(float a, float b, float c, float d) : x1(a), y1(b), x2(c), y2(d) {} operator const float*() const { return &x1; } };
   wa->GetArea();
   wb->GetArea();
   float* rb = wb->GetArea();
@@ -521,28 +519,17 @@ void FUN_00e540b0(void* a, void* b, int mode) {
   float delta = (rb2[2] - rb2[0]) - widthBefore;
   switch (mode) {
     case 0: {
-      rectRight[0] = ra[0];
-      rectRight[1] = ra[1];
-      rectRight[2] = ra[2] + delta;
-      rectRight[3] = ra[3];
-      wa->SetArea(rectRight);
+      wa->SetArea(UIRect(ra[0], ra[1], ra[2] + delta, ra[3]));
       break;
     }
     case 1: {
       float half = delta * 0.5f;
-      rectCentre[0] = ra[0] - half;
-      rectCentre[1] = ra[1];
-      rectCentre[2] = ra[2] + half;
-      rectCentre[3] = ra[3];
-      wa->SetArea(rectCentre);
+      wa->SetArea(UIRect(ra[0] - half, ra[1], ra[2] + half, ra[3]));
+      wb->SetPosition(rb2[0] - half, rb2[1]);
       break;
     }
     case 2: {
-      rectLeft[0] = ra[0] - delta;
-      rectLeft[1] = ra[1];
-      rectLeft[2] = ra[2];
-      rectLeft[3] = ra[3];
-      wa->SetArea(rectLeft);
+      wa->SetArea(UIRect(ra[0] - delta, ra[1], ra[2], ra[3]));
       wb->SetPosition(rb2[0] - delta, rb2[1]);
       break;
     }

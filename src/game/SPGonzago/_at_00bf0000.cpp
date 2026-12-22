@@ -727,7 +727,9 @@ public:
     int* mpRoot;                    // 0x04
     int* mpNil;                     // 0x08
     int* mpHead;                    // 0x0c
-    uint8_t mPad10[0x08];           // 0x10
+    uint8_t mColor;                 // 0x10
+    uint8_t mPad11[0x03];
+    int mnSize;                     // 0x14
     int mCount;                     // 0x18
 
     Vec3_s00bf_4170* FindOrInsert(const int* pKey);   // 0x00bf5050
@@ -3693,30 +3695,24 @@ void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf
     *pSlot = value;
 }
 
+extern "C" const int g_146923c[5];    // 0x0146923c the city-specialty model-type keys
+extern "C" const int g_1469250[13];   // 0x01469250 the vehicle model-type keys
+
 // @ 0x00bf4a90
 void cVector3Map::Reset()
 {
-    cVector3Map* pMap = this;
-    pMap->mpRoot = nullptr;
-    pMap->mpHead = (int*)&pMap->mpRoot;
-    pMap->mpNil = (int*)&pMap->mpRoot;
-    pMap->mPad10[0] = 0;
-    pMap->mCount = 0;
+    ((Eng*)this)->NukeSubtree(mpHead);
+    mpRoot = (int*)&mpRoot;
+    mpNil = (int*)&mpRoot;
+    mpHead = nullptr;
+    mColor = 0;
+    mnSize = 0;
 
-    for (uint32_t nKey = 0; nKey < 5; ++nKey) {
-        Vec3_s00bf_4170 zero;
-        zero.mX = 0.0f;
-        zero.mY = 0.0f;
-        zero.mZ = 0.0f;
-        SetModelTypeKey(pMap, 0, (int*)nKey, &zero);
-    }
-    for (uint32_t nKey = 5; nKey < 18; ++nKey) {
-        Vec3_s00bf_4170 zero;
-        zero.mX = 0.0f;
-        zero.mY = 0.0f;
-        zero.mZ = 0.0f;
-        SetModelTypeKey(pMap, 0, (int*)nKey, &zero);
-    }
+    const EA::ResourceMan::Key zero;
+    for (int i = 0; i < 5; ++i)
+        *(EA::ResourceMan::Key*)FUN_00bf3cb0(&g_146923c[i]) = zero;
+    for (int i = 0; i < 13; ++i)
+        *(EA::ResourceMan::Key*)FUN_00bf3cb0(&g_1469250[i]) = zero;
 }
 
 // @ 0x00bf4e50

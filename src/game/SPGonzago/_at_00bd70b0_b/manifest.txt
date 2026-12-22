@@ -3,3 +3,4 @@
 ../src/game/SPGonzago/_at_00bd70b0_b.cpp  @FUN_00bd7f30_00bd7e20@4  00bd7f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd70b0_b.cpp  ?FUN_00bd7fc0@Sim@@QAE_NH@Z  00bd7fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bd70b0_b.cpp  ?V_bd8110@Ext@@QAEHXZ  00bd8110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bd70b0_b.cpp  ?FUN_00bd75f0@Sim@@QAEXPAUIMessageNoun@@@Z  00bd75f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

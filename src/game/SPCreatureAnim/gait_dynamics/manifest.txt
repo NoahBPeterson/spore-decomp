@@ -118,3 +118,4 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  _FUN_009db0b0  009db0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  _FUN_009db140  009db140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?A3f0@Anim_s009d_a640@@QAEXPAXH@Z  009db3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?BuildStops@GaitStyleBlender@nSPCreatureAnim@@QAEXHPAX00PAH@Z  009d24c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -95,3 +95,4 @@
 
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?PostAction@cTriggerMgr@Ns00ae08b0@@QAEXHHH@Z  00ae09b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00ae0a80@cTriggerMgr@Ns00ae08b0@@QAEXHH@Z  00ae0a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ??0cHavokLocomotiveController@SP@@QAE@PAVhkRigidBody_s00ae_f610@@@Z  00aefb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -74,3 +74,4 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff290@CommodityNode@@QAEXH@Z  00bff290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff6e0@CommodityNode@@QAEXH@Z  00bff6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff750@CommodityNode@@QAEXXZ  00bff750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?Reset@cVector3Map@@QAEXXZ  00bf4a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

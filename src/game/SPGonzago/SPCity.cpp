@@ -426,7 +426,9 @@ struct cCityRegion38
 {
     u8   pad000[0x100 - 0x38];
     IObj mObj100;                                       // +0x100 embedded interface
-    u8   pad104[0x1d4 - 0x104];
+    u8   pad104[0x120 - 0x104];
+    IObj mObj120;                                       // +0x120 embedded spatial object
+    u8   pad124[0x1d4 - 0x124];
 
     CSlot38* AsSlot38() { return (CSlot38*)(void*)this; }
 };
@@ -7427,22 +7429,110 @@ void __fastcall FUN_00bd8fe0(cCity* ecx_this, void* edx, void* a, void* b)
     }
 }
 
-// @ 0x00bd9060
-void __fastcall FUN_00bd9060(cCity* ecx_this, void* edx, IObj* other)
+// The pieces of the wall object, the civilization, the city's spatial object and the live simulator's effect
+// interface that 0x00bd9060 uses.
+struct cWalls_s00bd_9060
 {
-    ecx_this->b2e3 = 0;
-    FUN_00bebdd0(ecx_this->mp324, 0, (char*)other + 0xc4);
-    cTriggerMgr* tm = (cTriggerMgr*)FUN_00b3d4d0();
-    if (tm->mMode2c != 1 && tm->mMode2c != 2) {
-        void* r = FUN_00b3d480(ecx_this);
-        (void)r;
-        char g = FUN_00ac8d60(ecx_this, 0, other);
-        if (g == 0) {
-            return;
-        }
+    void SetColor(const Vector3* color);                 // 0x00bebdd0
+};
+struct cCiv_s00bd_9060
+{
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual u32 GetEffectArg();                          // +0x4c
+    u8      pad004[0xc4 - 0x04];
+    Vector3 mColor;                                      // +0xc4
+};
+struct cSpatial_s00bd_9060
+{
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual const Vector3& GetPosition();                // +0x2c
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual Vector3 GetDirection();                      // +0x5c, returned through the hidden pointer
+};
+struct cEffects_s00bd_9060
+{
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void Emit(u32 id, const Vector3& pos, const Vector3& dir, u32 arg, int n, float scale);   // +0x5c
+};
+cEffects_s00bd_9060* __cdecl GetEffects_s00bd_9060();    // 0x00b3d240
+
+// @ 0x00bd9060
+void cCity::TriggerSomething(IObj* other)
+{
+    cCiv_s00bd_9060* civ = (cCiv_s00bd_9060*)other;
+    b2e3 = 0;
+    ((cWalls_s00bd_9060*)mp324)->SetColor(&civ->mColor);
+    int mode = ((cTriggerMgr*)FUN_00b3d4d0())->mMode2c;
+    if (mode != 1 && mode != 2 && !GameTimeQuery()->IsPlayer(this)) {
+        return;
     }
-    IObj* p = (IObj*)(*(void*(__fastcall**)(cCity*, int))(*(int*)ecx_this + 0x6c))(ecx_this, 0);
-    (*(void(__fastcall**)(IObj*, int))(*(int*)p + 0x6c))(p, 0);
+    u32 id;
+    if (((IObj*)((IObj*)this)->Slot6c())->Slot6c() == 0 || ((IObj*)((IObj*)this)->Slot6c())->Slot6c() == 2) {
+        id = 0x5f4e0b2;
+    } else {
+        id = 0x5f4e0a8;
+    }
+    GetEffects_s00bd_9060()->Emit(id, ((cSpatial_s00bd_9060*)&mRegion38.mObj120)->GetPosition(), ((cSpatial_s00bd_9060*)&mRegion38.mObj120)->GetDirection(), civ->GetEffectArg(), -1, 1.0f);
 }
 
 // @ 0x00bd9140

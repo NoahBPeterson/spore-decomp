@@ -851,28 +851,40 @@ void cViewerOps::BuildProjectionMatrix(cSPMatrix4& projection) const
 __declspec(noinline) void SP::cViewer::UpdateTransforms()
 { _ReadWriteBarrier(); }
 
+// Four-component vector arithmetic on the rows of a cSPMatrix4 (retail inlines all of it).
+typedef rw::math::fpu::Vector4Template<float, 0> Vec4Base;
+static __forceinline void Scale4(cSPVector4& r, const Vec4Base& a, float s)
+{ r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; }
+static __forceinline void Add4(cSPVector4& r, const Vec4Base& a, const Vec4Base& b)
+{ r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; r.w = a.w + b.w; }
+static __forceinline cSPVector4 Sum4(const Vec4Base& a, const Vec4Base& b)
+{ return cSPVector4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+static __forceinline cSPVector4 Scaled4(const Vec4Base& a, float s)
+{ return cSPVector4(a.x * s, a.y * s, a.z * s, a.w * s); }
+static __forceinline cSPVector4 PerspectiveDivide(const Vec4Base& a)
+{ return Scaled4(a, 1.0f / a.w); }
+
 // @ 0x007c4510 ?GetWorldLineFromScreenCoords@cViewer@SP@@QBE_NMMPAUcSPVector3@@0@Z
 __declspec(noinline) bool SP::cViewer::GetWorldLineFromScreenCoords(
         float screenX, float screenY, cSPVector3* nearPoint, cSPVector3* farPoint) const
 {
     const Camera* camera = mCamera;
-    const float clipX = (screenX - static_cast<unsigned short>(camera->m_viewport.X)) * 2.0f
-        / static_cast<unsigned short>(camera->m_viewport.Width) - 1.0f;
-    const float clipY = 1.0f - (screenY - static_cast<unsigned short>(camera->m_viewport.Y)) * 2.0f
-        / static_cast<unsigned short>(camera->m_viewport.Height);
+    const cSPVector4 clip((screenX - static_cast<unsigned short>(camera->m_viewport.X)) * 2.0f
+            / static_cast<unsigned short>(camera->m_viewport.Width) - 1.0f,
+        1.0f - (screenY - static_cast<unsigned short>(camera->m_viewport.Y)) * 2.0f
+            / static_cast<unsigned short>(camera->m_viewport.Height), 0.0f, 1.0f);
 
     const cSPMatrix4& matrix = mClipToWorldTransform;
-    const float x = matrix.wAxis.x + (matrix.xAxis.x * clipX + matrix.yAxis.x * clipY);
-    const float y = matrix.wAxis.y + (matrix.xAxis.y * clipX + matrix.yAxis.y * clipY);
-    const float z = matrix.wAxis.z + (matrix.xAxis.z * clipX + matrix.yAxis.z * clipY);
-    const float w = matrix.wAxis.w + (matrix.xAxis.w * clipX + matrix.yAxis.w * clipY);
-    const float farW = 1.0f / (matrix.zAxis.w + w);
-    const float nearW = 1.0f / w;
-    const cSPVector3 nearResult(nearW * x, y * nearW, z * nearW);
-    const cSPVector3 farResult(farW * (matrix.zAxis.x + x),
-                               (matrix.zAxis.y + y) * farW, (matrix.zAxis.z + z) * farW);
-    *nearPoint = nearResult;
-    *farPoint = farResult;
+    cSPVector4 yPart, xPart, nearClip;
+    Scale4(yPart, matrix.yAxis, clip.y);
+    Scale4(xPart, matrix.xAxis, clip.x);
+    Add4(xPart, xPart, yPart);
+    Add4(nearClip, matrix.wAxis, xPart);
+    const cSPVector4 farClip = Sum4(nearClip, matrix.zAxis);
+    const cSPVector4 nearResult = PerspectiveDivide(nearClip);
+    const cSPVector4 farResult = PerspectiveDivide(farClip);
+    *nearPoint = reinterpret_cast<const cSPVector3&>(nearResult);
+    *farPoint = reinterpret_cast<const cSPVector3&>(farResult);
     return true;
 }
 
@@ -882,6 +894,14 @@ bool SP::cViewer::GetWorldLineFromCursor(cSPVector3* nearPoint, cSPVector3* farP
     const cScreenInfo& screen = Renderer()->GetScreenInfo();
     return GetWorldLineFromScreenCoords(static_cast<float>(screen.mCursorX),
                                         static_cast<float>(screen.mCursorY), nearPoint, farPoint);
+}
+
+// Unit vector of v; takes and returns the vector by value (retail inlines it).
+static __forceinline cSPVector3 Normalize(cSPVector3 v)
+{
+    const float reciprocalLength = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
+    v.x *= reciprocalLength; v.y *= reciprocalLength; v.z *= reciprocalLength;
+    return v;
 }
 
 // @ 0x007c4730 ?GetWorldRayFromScreenCoords@cViewer@SP@@QBE_NMMPAUcSPVector3@@0@Z
@@ -897,23 +917,14 @@ __declspec(noinline) bool SP::cViewer::GetWorldRayFromScreenCoords(
     memcpy(origin, &mCameraToWorldTransform.wAxis, sizeof(*origin));
 
     const cSPMatrix4& matrix = mClipToWorldTransform;
-    const float x = (matrix.yAxis.x * clipY + matrix.xAxis.x * clipX) + matrix.wAxis.x + matrix.zAxis.x;
-    const float y = (matrix.yAxis.y * clipY + matrix.xAxis.y * clipX) + matrix.wAxis.y + matrix.zAxis.y;
-    const float z = (matrix.yAxis.z * clipY + matrix.xAxis.z * clipX) + matrix.wAxis.z + matrix.zAxis.z;
-    const float w = (matrix.yAxis.w * clipY + matrix.xAxis.w * clipX) + matrix.wAxis.w + matrix.zAxis.w;
-    const float reciprocalW = 1.0f / w;
-    const float deltaZ = z * reciprocalW - origin->z;
-    const float deltaY = y * reciprocalW - origin->y;
-    const float deltaX = x * reciprocalW - origin->x;
-
-    // The deltas are rounded to float before the squared length is accumulated in x87.
-    const double dx = deltaX;
-    const double dy = deltaY;
-    const double dz = deltaZ;
-    const float reciprocalLength = static_cast<float>(1.0 / sqrt((dz * dz + dy * dy) + dx * dx + g_13ec4b8));
-    direction->x = reciprocalLength * deltaX;
-    direction->y = deltaY * reciprocalLength;
-    direction->z = deltaZ * reciprocalLength;
+    cSPVector4 clip((matrix.yAxis.x * clipY + matrix.xAxis.x * clipX) + matrix.wAxis.x + matrix.zAxis.x,
+        (matrix.yAxis.y * clipY + matrix.xAxis.y * clipX) + matrix.wAxis.y + matrix.zAxis.y,
+        (matrix.yAxis.z * clipY + matrix.xAxis.z * clipX) + matrix.wAxis.z + matrix.zAxis.z,
+        (matrix.yAxis.w * clipY + matrix.xAxis.w * clipX) + matrix.wAxis.w + matrix.zAxis.w);
+    const float reciprocalW = 1.0f / clip.w;
+    const cSPVector3 point(clip.x * reciprocalW, clip.y * reciprocalW, clip.z * reciprocalW);
+    const cSPVector3 delta(point.x - origin->x, point.y - origin->y, point.z - origin->z);
+    *direction = Normalize(delta);
     return true;
 }
 

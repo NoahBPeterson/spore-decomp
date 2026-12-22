@@ -149,3 +149,4 @@
 ../src/game/SPGonzago/SPCity.cpp  _FUN_00bdc800@8  00bdc800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?RemoveSlotAgent@cAgentAction@@QAEXPAUcNoun@@@Z  00be34a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdd120@SelfB_s00bdd120@@QAEXMH@Z  00bdd120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?TriggerSomething@cCity@@QAEXPAUIObj@@@Z  00bd9060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

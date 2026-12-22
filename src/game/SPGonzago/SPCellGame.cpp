@@ -228,6 +228,8 @@ extern "C" double __cdecl FUN_00e55770(int);
 extern "C" double __cdecl FUN_00e513d0(int, int, float, int, int);
 extern "C" int    __cdecl SP_sGetSourceLevel();
 extern "C" double __cdecl FUN_01041cd0(int, float, float);
+float __cdecl FUN_01041cd0(float a, float b, float c);              // 0x01041cd0 where c lies between a and b, 0..1
+struct CurveKey { float x, y; };                                    // key of the curve 0x00e56700 reads
 namespace SP { void   __cdecl sSetPause(int, int); }
 extern "C" float  __cdecl sqrtf(float);
 extern "C" float g_1485720;      // DAT_01485720
@@ -1114,8 +1116,14 @@ struct PtrVec_s00e6_6980 {
 struct ObjVec_s00e6_6980 {
     void FUN_00e65180(void* first, void* last);   // 0x00e65180 vector erase (thiscall, ret 8)
 };
-struct KeyMap4 {                       // ring buffer at obj + 0x10
+struct KeyMap4 {                       // cell id -> cell id, sorted, at obj + 0x10
     int* Index(void* key);             // 0x00e65840 (operator[], thiscall, ret 4)
+    KeyPair* insertAt(KeyPair* pos, const KeyPair* val);   // 0x00d59f00 (thiscall, ret 8)
+    KeyPair* mpBegin;
+    KeyPair* mpEnd;
+    KeyPair* mpCapacity;
+    char     pad0c[0x2018 - 0xc];
+    KeyPairCompare mCompare;           // +0x2018
 };
 extern "C" void  FUN_00e66f30(int a, int b, void* pos, float p4, float p5, float p6,
                               float p7, float p8);
@@ -2741,11 +2749,10 @@ void  FUN_00e51ee0(int a, float b, int c, int d, int e, int f, int g, int h,
 void  FUN_00e528d0(void (*fp)(void));                              // 0x00e528d0
 void  FUN_00e59200(void* p);                                       // 0x00e59200
 int   FUN_00e87260(int group, void* pos, float radius, int* out, int max, int mask); // 0x00e87260
-namespace SP { void  sDropPieces(void* cell, void* a, void* b, float t); }         // 0x00e77ac0 sDropPieces
 void  FUN_00e5d7b0(int p);                                         // 0x00e5d7b0
 bool  FUN_00e7b280(void* m, float t);                              // forward (used by 0xe7b470)
 int   FUN_00e7b8a0(void* p, float a, float b);
-void  FUN_00e7b7c0(void* list, void* x, void* pos, float t);       // forward
+static void FUN_00e7b7c0(void* list, void* x, void* pos, float t); // forward
 // ---- items of slice s00e7b0a0 end
 
 // ---- items of slice s00e7ce10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3669,32 +3676,34 @@ void FUN_00e560d0(int self, float* v)
 // @ 0x00e56200
 double FUN_00e56200(int self)
 {
-    int k = *(int*)(self + 0x1b0);
-    if (0x11 < k && (k < 0x15 || k == 0x30)) {
+    switch (*(int*)(self + 0x1b0)) {
+    case 0x12: case 0x13: case 0x14: case 0x30: {
+        void* anim = 0;
         if (*(int*)(self + 0x248) != 0 && *(int*)(self + 0xfc) != 0) {
-            int cell = (int)gspCellGfx_s00e6_cbd0->mEffects.Get(*(int*)(self + 0x248));
-            if (*(int*)(cell + 0x24) != 0) {
-                float out;
-                if (SP::GetAnimationDeformData(*(void**)(cell + 0x24), 0x98c942b4, &out) == false) {
-                    void* ref;
-                    FUN_00743b50(&ref);
-                    int o = (int)SP::GlobalsGet(&ref);
-                    float f = *(float*)(o + 0x108);
-                    FUN_00e82130(&ref);
-                    return (double)f;
-                }
-                *(float*)(self + 0x1c0) = out * 100.0f;
-                return (double)(out * 100.0f);
-            }
+            cObjectPool* pool = &gspCellGfx_s00e6_cbd0->mEffects;
+            anim = *(void**)((int)pool->Get(*(int*)(self + 0x248)) + 0x24);
         }
-        void* ref;
-        FUN_00743b50(&ref);
-        int o = (int)SP::GlobalsGet(&ref);
-        float f = *(float*)(o + 0x108);
-        FUN_00e82130(&ref);
-        return (double)f;
+        if (!anim) {
+            void* ref;
+            FUN_00743b50(&ref);
+            float f = *(float*)((int)SP::GlobalsGet(&ref) + 0x108);
+            FUN_00e82130(&ref);
+            return f;
+        }
+        float out;
+        if (!SP::GetAnimationDeformData(anim, 0x98c942b4, &out)) {
+            void* ref;
+            FUN_00743b50(&ref);
+            float f = *(float*)((int)SP::GlobalsGet(&ref) + 0x108);
+            FUN_00e82130(&ref);
+            return f;
+        }
+        float r = out * 100.0f;
+        *(float*)(self + 0x1c0) = r;
+        return r;
     }
-    return (double)*(float*)(self + 0x1c0);
+    }
+    return *(float*)(self + 0x1c0);
 }
 
 // @ 0x00e56300
@@ -3807,25 +3816,19 @@ void FUN_00e566e0()
 }
 
 // @ 0x00e56700
-double FUN_00e56700(int data, int count, float t)
+double FUN_00e56700(const CurveKey* keys, int count, float t)
 {
-    if (0 < count - 1) {
-        int i = 0;
-        do {
-            float hi = *(float*)(data + 8 + i * 8);
-            if (t < hi) {
-                float lo = *(float*)(data + 4 + i * 8);
-                float v2 = *(float*)(data + 0xc + i * 8);
-                float u = FUN_01041cd0(*(int*)(data + i * 8), hi, t);
-                float cl = 0.0f;
-                if (0.0f <= u) cl = u;
-                if (1.0f <= cl) cl = 1.0f;
-                return ((double)v2 - (double)lo) * (double)cl + (double)lo;
-            }
-            ++i;
-        } while (i < count - 1);
+    for (int i = 0; i < count - 1; i++) {
+        float x0 = keys[i].x;
+        float x1 = keys[i + 1].x;
+        if (t < x1) {
+            float y0 = keys[i].y;
+            float y1 = keys[i + 1].y;
+            float u = SseClamp01(FUN_01041cd0(x0, x1, t));
+            return (y1 - y0) * u + y0;
+        }
     }
-    return (double)*(float*)(data + -4 + count * 8);
+    return keys[count - 1].y;
 }
 
 // @ 0x00e567c0
@@ -8182,32 +8185,39 @@ void FUN_00e71520(char* cell, int param2, int* param3)
 }
 
 // @ 0x00e71c00
-void FUN_00e71c00(int param1, int param2, int param3, int param4)
+void FUN_00e71c00(int param1, int param2, float param3)
 {
-    char local[0x18];
-    FUN_00e67cb0((int)param1, (float*)local);
+    float local[5];
+    FUN_00e67cb0(param1, local);
 
-    int* pi = (int*)(param2 + 0xe0);
-    int mode = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
-    if (mode == 0) {
-        int* slot = (int*)(param2 + 0x248);
-        if (*slot != -1) pi = slot;
-    } else if (mode == 2) {
-        int* slot = (int*)(param2 + 0x194);
-        if (*slot != -1) pi = slot;
+    int* pi;
+    switch (*(int*)(*(int*)(gCellGame + 0x5190) + 0x7c)) {
+    case 0:
+        pi = (int*)(param2 + 0x248);
+        if (*pi != -1) break;
+        pi = (int*)(param2 + 0xe0);
+        break;
+    case 1:
+        pi = (int*)(param2 + 0xe0);
+        break;
+    case 2:
+        pi = (int*)(param2 + 0x194);
+        if (*pi != -1) break;
+    default:
+        pi = (int*)(param2 + 0xe0);
+        break;
     }
-    {
-        int iVar1 = pi[0x10];
-        int avatar = *(int*)(gCellGame + 0x411c);
-        int uVar4 = FUN_00e67c40((int)param1, (int)param2);
-        void* c = ((cObjectPool*)(gCellGame + 0x1c))->Get(avatar);
-        float v[3];
-        v[0] = *(float*)((char*)c + 0x4c);
-        v[1] = *(float*)((char*)c + 0x50);
-        v[2] = *(float*)((char*)c + 0x54);
-        FUN_00e56f80((void*)param1, v);
-        FUN_00e6eec0(param3, uVar4, *(float*)&iVar1, *(float*)&param4, 0.0f);
-    }
+    float range = *(float*)(pi + 0x10);
+    int avatar = *(int*)(gCellGame + 0x411c);
+    int uVar4 = FUN_00e67c40(param1, param2);
+    cObjectPool* pool = (cObjectPool*)(gCellGame + 0x1c);
+    const float* p = (const float*)((char*)pool->Get(avatar) + 0x4c);
+    float v[3];
+    v[0] = p[0];
+    v[1] = p[1];
+    v[2] = p[2];
+    FUN_00e56f80((void*)param1, v);
+    StepCell((Cell_s00e6_e8c0*)param1, param3, local[0], range, uVar4, 0);
 }
 
 // @ 0x00e72060
@@ -10333,24 +10343,115 @@ void FUN_00e7b630(void* self, void* other)
     }
 }
 
+namespace SP {
+bool   CreateEffectSafe(EA::Swarm::cIEffectsWorld* world, uint32 id, int flags, EA::Swarm::cIVisualEffect** ppEffect);   // 0x00628450
+Vector3* sRandomDirection2(Vector3* out);                                   // 0x00e5cae0
+Vector3* Vector3_Normalize(Vector3* out, const Vector3* v);                 // 0x00436ce0
+
+// 0x00e61b90: start an effect at a position, turned towards a target when there is one
+__declspec(noinline) static void sPlayEffect(int bBackground, const uint32* pEffectID, const Vector3* pPos, const Vector3* pTarget)
+{
+    EA::Swarm::cIVisualEffect* pEffect = 0;
+    CreateEffectSafe(*(EA::Swarm::cIEffectsWorld**)(bBackground == 0 ? gspCellGfx + 0x161c8 : gspCellGfx + 0x161bc), *pEffectID, 0, &pEffect);
+    if (pPos) {
+        Vector3 dir, tmp;
+        float dx, dy, dz;
+        if (pTarget && (dx = pTarget->x - pPos->x, dy = pTarget->y - pPos->y, dz = pTarget->z - pPos->z,
+                        dz * dz + dx * dx + dy * dy > gMinPos)) {
+            dir.x = dx; dir.y = dy; dir.z = dz;
+            dir = *Vector3_Normalize(&tmp, &dir);
+        } else {
+            dir = *sRandomDirection2(&tmp);
+        }
+        cSPTransform xf;
+        xf.SetTranslation(*(const cSPVector3*)pPos);
+        dir.x = -dir.x; dir.y = -dir.y; dir.z = -dir.z;
+        float rot[9];
+        xf.SetRotation(*(const cSPMatrix3*)Matrix3FromFacingAndUp(rot, &dir.x, gUp_015a7c40));
+        pEffect->SetSourceTransform(*(const EA::Swarm::cTransform*)&xf);
+    }
+    pEffect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+    if (pTarget)
+        pEffect->SetVectorParams(EA::Swarm::cIVisualEffect::kParamAttractorLocation, pTarget, 1);
+    if (pEffect)
+        pEffect->Release();
+}
+
+KeyPair* FUN_005701b0(KeyPair* begin, KeyPair* end, const int* pKey, KeyPairCompare compare);   // 0x005701b0 lower_bound, unsigned keys
+
+// 0x00e77ac0: drop the cell's loot, push every piece away from a position and note it in the list
+__declspec(noinline) static void sDropPieces(void* cell, KeyMap4* list, int loot, const Vector3* pos, float t)
+{
+    int level = I(cell, 0x358);
+    if (level == 0)
+        return;
+    --level;
+    int lo = 0, hi = 0x13;
+    const int* pLevel = level < 0 ? &lo : &level;
+    if (*pLevel > 0x13) pLevel = &hi;
+    int count = 0;
+    int pieces[0x200];
+    ::sDropLoot(I(cell, 0x108), (char*)cell + 0xfc, I(cell, 0x35c), &F(cell, 0x4c), F(cell, 0x58), *pLevel,
+              loot, *(int*)&t, pieces, &count);
+    float inv = 1.0f / t;
+    for (int i = 0; i < count; i++) {
+        cObjectPool* pool = (cObjectPool*)(gCellGame + 0x1c);
+        void* piece = pool->Get(pieces[i]);
+        float dx = F(piece, 0x4c) - pos->x;
+        float dy = F(piece, 0x50) - pos->y;
+        float dz = F(piece, 0x54) - pos->z;
+        float dist = (float)sqrt((double)(dy * dy + dz * dz + dx * dx));
+        float f = 1.0f / (dist * dist + gMinPos);
+        F(piece, 0x1c4) += f * dx * inv * 10.0f;
+        F(piece, 0x1c8) += f * dy * inv * 10.0f;
+        F(piece, 0x1cc) += f * dz * inv * 10.0f;
+
+        int key = pieces[i];
+        KeyPair* end = list->mpEnd;
+        KeyPair* it = FUN_005701b0(list->mpBegin, end, &key, list->mCompare);
+        if (it == end || (uint32)key < (uint32)it->mKey) {
+            KeyPair value;
+            value.mKey = key;
+            value.mValue = 0;
+            if (it == end || (uint32)key >= (uint32)it->mKey)
+                it = FUN_005701b0(it, end, &value.mKey, list->mCompare);
+            else
+                it = FUN_005701b0(list->mpBegin, it, &value.mKey, list->mCompare);
+            if (it == end || (uint32)key < (uint32)it->mKey) {
+                int index = it - list->mpBegin;
+                if (it == end && end != list->mpCapacity) {
+                    list->mpEnd = end + 1;
+                    *end = value;
+                } else {
+                    list->insertAt(it, &value);
+                }
+                it = list->mpBegin + index;
+            }
+        }
+        it->mValue = pieces[i];
+    }
+}
+}  // namespace SP
+
 // @ 0x00e7b7c0
-void FUN_00e7b7c0(void* list, void* x, void* pos, float t)
+__declspec(noinline) static void FUN_00e7b7c0(void* list, void* x, void* pos, float t)
 {
     int* r = ((KeyMap4*)list)->Index(x);
     *r = I(x, 0);
     if (I(x, 0) == I(gCellGame, 0x516c))
         return;
     if (I(x, 0xfc) != 0) {
-        SP::sDropPieces(x, pos, FUN_00e4cce0_s00e7_b0a0(7), t);
+        int loot = (int)FUN_00e4cce0_s00e7_b0a0(7);
+        SP::sDropPieces(x, (KeyMap4*)list, loot, (const Vector3*)pos, t);
     } else {
-        char buf[0x18];
-        FUN_00743b50(buf);
-        void* def = FUN_00e4cc40(I(x, 0x108), buf);
-        SP::sDropPieces(x, pos, P(def, 0xd8), t);
-        FUN_00e82130(buf);
+        void* ref;
+        FUN_00743b50(&ref);
+        void* def = FUN_00e4cc40(I(x, 0x108), &ref);
+        SP::sDropPieces(x, (KeyMap4*)list, I(def, 0xd8), (const Vector3*)pos, t);
+        FUN_00e82130(&ref);
     }
-    int key = 0xf620401c;
-    SP::sPlayEffect(I(x, 0x35c) != gspCellGame->midPlayerCell, 0, (char*)x + 0x4c, &key);
+    uint32 key = 0xf620401c;
+    SP::sPlayEffect(I(x, 0x35c) != gspCellGame->midPlayerCell, &key, (const Vector3*)((char*)x + 0x4c), 0);
     FUN_00e780a0(I(x, 0), 1, t, 0);
 }
 

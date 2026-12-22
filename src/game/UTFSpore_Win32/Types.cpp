@@ -46,13 +46,21 @@ extern "C" CM* __cdecl Inv3(CM* out, const float* in, float* det);       // 0x00
 // ---- items of slice s0095df60 end
 
 // @ 0x0095e040
+// Determinant of the upper 3x3 of a matrix stored in rows of four floats. The
+// declaration order of the elements decides the load and spill order.
 float FUN_0095e040(const float* m)
 {
-    return (((((m[2] * m[4]) * m[9] +
-              ((m[1] * m[6]) * m[8] + (m[0] * m[5]) * m[10])) -
-             (m[0] * m[6]) * m[9]) -
-            (m[1] * m[10]) * m[4]) -
-           m[2] * (m[5] * m[8]));
+    float m21 = m[9];
+    float m10 = m[4];
+    float m02 = m[2];
+    float m20 = m[8];
+    float m12 = m[6];
+    float m01 = m[1];
+    float m22 = m[10];
+    float m11 = m[5];
+    float m00 = m[0];
+    return m00*m11*m22 + m01*m12*m20 + m02*m10*m21
+         - m00*m12*m21 - m01*m10*m22 - m02*m11*m20;
 }
 
 // @ 0x0095e0b0
