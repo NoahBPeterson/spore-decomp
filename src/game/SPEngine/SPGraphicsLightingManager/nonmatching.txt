@@ -5,7 +5,6 @@
 00706170 1354 complete EnvLW::UpdateEnvLightSample (SSE/x87 mix, 10 calls, same call/vtable sequence); Query vtable call fixed to (float* scratch, const Vec3f* pos) returning float* (original reads the returned pointer from eax); register allocation, frame size and clamp/dir-pointer scheduling differ; slice/hybrid equiv WEAK 156 valid, 96.8% coverage, no mismatch; replay faults in the original at 0x706550 (null Query result) and ours reproduces the same null read at its relocated eip, so replay reports status differs by design flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00706dd0 110 regalloc: LightCfg constructor (0x144 bytes); riseScale/setScale and m88 now read the retail constant at 0x0140c6e4 (kDefaultRiseSetScale, no literal); xmm register assignment and the xorps/movss order of the +0x114..0x13c stores differ; behaviour same
 00707270 258 cLightingWorld::RemoveLightFromList: complete reconstruction; list-array element moves and index bookkeeping differ in schedule
-00707590 7 SlotVec28::ReleaseDestroy: complete; same slot-state accumulator register difference
 00708810 192 cLightingWorld::AddLocalSample: complete; 8-float entry copy and id-vector push diverge
 007094c0 1363 regalloc: ApplyConfig; every float constant retail loads from memory (0x01488874, 0x01485720, 0x01485ac0, 0x013eb1bc, sign mask 0x013eb8b0) is now read from its address; call sequence identical, register allocation and spill schedule differ
 0070a560 33 cLightingWorld::SetLightingState: complete; zero-register materialisation and store ordering differ

@@ -8,7 +8,7 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  _copy_backward_705220  00705220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?get@W5920@@QAEPAHXZ  00705920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?copy@Big5b50@@QAEPAU1@PBU1@@Z  00705b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??4S11@@QAEAAU0@ABU0@@Z  00705bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??0cLightingInfoInternal@SP@@QAE@ABU01@@Z  00705bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??4S7@@QAEAAU0@ABU0@@Z  00705c00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  _fill_705e90  00705e90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  _fill_705ec0  00705ec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -25,8 +25,8 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?DoNukeSubtree@Rbtree@@QAEXPAUNukeNode@@0@Z  00707690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?CopyBackVec4@@YAPAUVector4@@PAU1@00@Z  007076f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Free@Buf28@@QAEXXZ  00707720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?GetLocalShaderData@cLightingWorld@@QAEXPAX@Z  00707740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?ReleaseLocalCache@cLightingWorld_s0070_8100@@QAEXPAX@Z  00707790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?ReleaseLocalLightSample@cRetailLightingWorld@@QAEXPAUcLightingInfoInternal@SP@@@Z  00707740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?ReleaseEnvEntry@cRetailLightingWorld@@QAEXPAUcLightingInfoInternal@SP@@@Z  00707790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?DestroyEntry@SlotVecC4@@QAEXI@Z  00707ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?PopDestroy@Deque38@@QAEXXZ  00707f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??0SampleVec_70a0d0@@QAE@H@Z  0070a0d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -79,3 +79,7 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?create@SlotVecEnv@@QAEIABUcEnvLightingCacheEntry@SP@@@Z  0070c090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?create@SlotVecCell@@QAEIABUcLocalLightingCacheEntry@SP@@@Z  0070c200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Create@LWLocalLights@@QAEIABUcLocalLightInfo@SP@@@Z  0070cce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?UpdateLightingInfo@cRetailLightingWorld@@UAEXMABUcSPVector3@@PAUcLightingInfo@SP@@@Z  0070cab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?AcquireEnvEntry@cRetailLightingWorld@@QAEXPAUcLightingInfoInternal@SP@@H@Z  0070c4b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Release@SlotVec28@@QAEXI@Z  00707540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?ReleaseDestroy@SlotVec28@@QAEXI@Z  00707590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
