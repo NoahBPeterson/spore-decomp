@@ -231,6 +231,7 @@ struct SoundIterator {
     SoundNode** mpBucket;
     SoundIterator() {}
     SoundIterator(SoundNode* n, SoundNode** b) : mpNode(n), mpBucket(b) {}
+    SoundIterator(const SoundIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
     SoundNode* operator->() const { return mpNode; }
 };
 }
@@ -243,9 +244,9 @@ struct SoundMap {                      // 0x20 bytes
     u32          mnBucketCount;        // +0x08
     u32          mnElementCount;       // +0x0c
     char         mAllocator[0x10];     // +0x10
-    SoundIterator find(const u32& key) const;  // 0x00db4780
+    __declspec(noalias) SoundIterator find(const u32& key) const;  // 0x00db4780
     SoundNode* end_node() const { return mpBucketArray[mnBucketCount]; }
-    SoundIterator erase(SoundIterator it);     // 0x00b4f930
+    __declspec(noalias) SoundIterator erase(SoundIterator it);     // 0x00b4f930
     void insert(SoundIterator* sret, const void* value, u32 flag);  // 0x00ad9370
     void DoFreeNodes(SoundNode** bucketArray, u32 bucketCount);  // 0x007611f0
 };
@@ -768,24 +769,33 @@ bool Group_s00a1_3fc0::Shutdown()
     return true;
 }
 
+namespace SP { namespace Audio {
+// Gives a sound handle back to the audio system
+static __forceinline void ReleaseSound(u32 id)
+{
+    void* const sys = GetSystemAT();
+    if (sys)
+        ((Fn1u) VT(sys, 0x2c))(sys, id);
+}
+} }
+
 // @ 0x00ea99a0
 namespace SP { namespace Audio {
 void cMixModeManager_s00ea_8f90::RemoveSound(u32 id, bool flag)
 {
     SoundIterator it = mSounds.find(id);
-    if (mSounds.end_node() == it.mpNode)
-        return;
-    if (--it.mpNode->refCount != 0)
-        return;
-    if (flag) {
-        PostSoundMessage((int) it.mpNode->instanceId, 1);
-        void* sys = GetSystemAT();
-        if (sys != 0)
-            ((Fn1u) VT(sys, 0x2c))(sys, it.mpNode->instanceId);
-        mSounds.erase(it);
-    } else {
-        it.mpNode->fSecsSinceStop = 0.0f;
-        PauseSound(it.mpNode->instanceId, 1);
+    SoundNode* const node = it.mpNode;
+    if (mSounds.end_node() != node) {
+        if (--node->refCount == 0) {
+            if (flag) {
+                PostSoundMessage(node->instanceId, 1);
+                ReleaseSound(node->instanceId);
+                mSounds.erase(it);
+            } else {
+                node->fSecsSinceStop = 0;
+                PauseSound(node->instanceId, 1);
+            }
+        }
     }
 }
 }}  // namespace SP::Audio

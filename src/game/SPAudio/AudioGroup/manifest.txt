@@ -4,3 +4,4 @@
 ../src/game/SPAudio/AudioGroup.cpp  ?HasProperty@Group@@QAE_NI@Z  00a13800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioGroup.cpp  ?Unsubscribe@Group@@QAE_NPAX@Z  00a13b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioGroup.cpp  ?AllocNode@PHTable@@QAEPAUPHNode@@PBUNodePair@@@Z  00a135c0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioGroup.cpp  ?RemoveSound@cMixModeManager_s00ea_8f90@Audio@SP@@QAEXI_N@Z  00ea99a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
