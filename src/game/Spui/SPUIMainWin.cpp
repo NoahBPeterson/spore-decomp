@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <intrin.h>
 #include <new>
+#include <stddef.h>
 #include "EA/AutoRefCount.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cArgumentSpec.h"
@@ -56,7 +57,7 @@ extern "C" float sMouseXScale = 1.0f;                                           
 extern "C" float sMouseYScale = 1.0f;                                              // 0x015451ec
 extern cDirectPropertyList* sAppProperties;                                 // 0x015fd918
 extern uint32_t sMessageIdPause;                                            // 0x01545188
-uint32_t sShowPauseScreenFlag = 1;                                       // 0x01545198
+bool sbShowPauseScreen = true;                                            // 0x01545198
 extern uint32_t sCaptureUICheatId;                                          // 0x0154519c
 uint8_t sIsZhCnLocale = 0;                                               // 0x0164d211
 
@@ -321,6 +322,12 @@ struct MainWinSerializableBase {
     void ConstructWindowBase();                                             // 0x00962a10
 };
 
+// The EA::Messaging::IHandler part of cSPUIMainWin.
+struct MainWinMessageHandler {
+    void* mpVtbl;                                                           // +0x00 (at +0x214 of SPUIMainWin)
+    bool HandleMessage(uint32_t messageId, void* pMessage);                 // 0x00814e40
+};
+
 struct MainWinWindowSub {
     const MainWinWindowVtbl* vtbl;                                          // +0x00 (at +0x04 of SPUIMainWin)
     void SetAreaBase(const RectT<float>& area);                             // 0x0095fe40
@@ -341,7 +348,7 @@ struct SPUIMainWin : MainWinSerializableBase, MainWinWindowSub {
     uint8_t mbFlag222;                                                      // +0x222
     uint8_t mbFlag223;                                                      // +0x223
     Stopwatch mStopwatch;                                                   // +0x228 (0x18 bytes)
-    void* mpSlot240;                                                        // +0x240
+    uint32_t mPropertiesModificationCount;                                  // +0x240
     cSPUILayout* mpTitleScreen;                                             // +0x244
     void* mpSlot248[6];                                                     // +0x248..+0x25f
     EA::UTFWin::WindowMgr* mpWindowMgr;                                     // +0x260
@@ -392,7 +399,6 @@ struct SPUIMainWin : MainWinSerializableBase, MainWinWindowSub {
     __declspec(noinline) void MovieToggle();                                // 0x008145d0
     __declspec(noinline) bool SaveReadme(int mode);                         // 0x008148b0
     bool KeyHandler2(int a, int key, int mod);                              // 0x00814d50
-    void HandleMessage(unsigned id, int* msg);                              // 0x00814e40
     void RemoveElem(WindowListener* target);                                // 0x00815310
     void AddElem(WindowListener* elem);                                     // 0x00815370
     void CloseAll();                                                        // 0x008153e0
@@ -1733,7 +1739,7 @@ SPUIMainWin* MainWin_Ctor(SPUIMainWin* self)
     self->mbFlag222 = 0;
     self->mbFlag223 = 1;
     new (&self->mStopwatch) Stopwatch(5, false);
-    self->mpSlot240 = 0;
+    self->mPropertiesModificationCount = 0;
     self->mpTitleScreen = 0;
     for (int i = 0; i < 6; ++i) self->mpSlot248[i] = 0;
     self->mpWindowMgr = 0;
@@ -1797,9 +1803,67 @@ static inline bool GetPropertyAsInt(const SP::cPropertyList* pList, uint32_t id,
     return false;
 }
 
-struct SnapshotName : eastl::string8 {
-    SnapshotName() { mpBegin = gEmptyString; mpEnd = gEmptyString; mpCapacity = gEmptyString + 1; }
-    ~SnapshotName() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+extern "C" void* __cdecl memmove(void*, const void*, size_t);
+template <>
+__declspec(noinline) inline eastl::string8& eastl::string8::append(const char* pBegin, const char* pEnd)  // 0x00455d60
+{
+    if (pBegin != pEnd) {
+        const int nOld = mpEnd - mpBegin;
+        const int n = pEnd - pBegin;
+        const int nCapacity = (mpCapacity - mpBegin) - 1;
+        if (nOld + n > nCapacity) {
+            const int nDoubled = nCapacity > 8 ? 2 * nCapacity : 8;
+            const int nLength = (nDoubled < nOld + n ? nOld + n : nDoubled) + 1;
+            char* pNew = static_cast<char*>(operator new(nLength, "EASTL", 0, 0, "allocator.h", 0xd1));
+            memmove(pNew, mpBegin, nOld);
+            memmove(pNew + nOld, pBegin, n);
+            pNew[nOld + n] = 0;
+            if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin);
+            mpBegin = pNew;
+            mpEnd = pNew + nOld + n;
+            mpCapacity = pNew + nLength;
+        } else {
+            memmove(mpEnd + 1, pBegin + 1, n - 1);
+            mpEnd[n] = 0;
+            *mpEnd = *pBegin;
+            mpEnd += n;
+        }
+    }
+    return *this;
+}
+
+template <>
+__declspec(noinline) inline char* eastl::string8::erase(char* pBegin, char* pEnd)            // 0x0045f080
+{
+    if (pBegin != pEnd) {
+        memmove(pBegin, pEnd, (mpEnd - pEnd) + 1);
+        mpEnd -= pEnd - pBegin;
+    }
+    return pBegin;
+}
+
+template <>
+__declspec(noinline) inline void eastl::string8::assign(const char* pBegin, const char* pEnd)  // 0x00454cb0
+{
+    const int n = pEnd - pBegin;
+    if (n <= mpEnd - mpBegin) {
+        memmove(mpBegin, pBegin, n);
+        erase(mpBegin + n, mpEnd);
+    } else {
+        memmove(mpBegin, pBegin, mpEnd - mpBegin);
+        append(pBegin + (mpEnd - mpBegin), pEnd);
+    }
+}
+
+struct String8 : eastl::string8 {
+    String8() { mpBegin = gEmptyString; mpEnd = gEmptyString; mpCapacity = gEmptyString + 1; }
+    ~String8() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+    String8& operator=(const eastl::string8& other)
+    {
+        if (&other != this)
+            assign(other.mpBegin, other.mpEnd);
+        return *this;
+    }
 };
 
 // @ 0x008143a0
@@ -1824,7 +1888,7 @@ void SPUIMainWin::OnKeyDown()
     if (pSaveArea && pSaveArea->GetDatabaseType() == 0x34728492)
         pDirectory = pSaveArea->GetLocation();
 
-    SnapshotName pictureName;
+    String8 pictureName;
     if (mpStringMgr) {
         SP::cString text;
         static_cast<IStringMgr*>(mpStringMgr)->UpdateTimeText();
@@ -1938,10 +2002,179 @@ bool SPUIMainWin::KeyHandler2(int a, int key, int mod)
     return false;
 }
 
+extern "C" __declspec(dllimport) unsigned long __cdecl strtoul(const char* s, char** end, int base); // 0x013cc4f8
+
+#define CONTAINING_RECORD(address, type, field) \
+    reinterpret_cast<type*>(reinterpret_cast<char*>(address) - offsetof(type, field))
+
+struct ICommandArguments {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual int GetCount();                                                 // slot 4 (+0x10)
+    virtual void v05(); virtual void v06();
+    virtual const EA::Variant& GetArgument(int index);                      // slot 7 (+0x1c)
+};
+
+struct ICommandResult {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a();
+    virtual void SetResult(int result);                                     // slot 11 (+0x2c)
+};
+
+struct ICommandMessage {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual ICommandArguments* GetArguments();                              // slot 4 (+0x10)
+    virtual ICommandResult* GetResult();                                    // slot 5 (+0x14)
+};
+
+struct PropertyListMessage {
+    uint32_t mHeader[4];                                                    // +0x00
+    uint32_t mGroupId;                                                      // +0x10
+    uint32_t mReserved;                                                     // +0x14
+    uint32_t mInstanceId;                                                   // +0x18
+};
+
+struct DeviceMessage {
+    uint32_t mId;                                                           // +0x00
+    void* mpCanvas;                                                         // +0x04
+    union {
+        const RawInputMessage* mpInput;                                     // +0x08
+        const uint32_t* mpChangeFlags;                                      // +0x08
+    };
+};
+
+struct ButtonEvent {
+    EA::UTFWin::IWindow* mSrc;                                              // +0x00
+    EA::UTFWin::IWindow* mDst;                                              // +0x04
+    uint32_t mType;                                                         // +0x08
+    uint32_t mCommandId;                                                    // +0x0c
+    uint32_t mParentCommandId;                                              // +0x10
+    uint32_t mIsPressed;                                                    // +0x14
+};
+
+struct VariantString8 : EA::Variant {
+    VariantString8(const EA::Variant& value);                               // 0x0060d9c0
+};
+
 // @ 0x00814e40
-void SPUIMainWin::HandleMessage(unsigned id, int* msg)
+bool MainWinMessageHandler::HandleMessage(uint32_t messageId, void* pMessage)
 {
-    (void)id; (void)msg;
+    switch (messageId) {
+    case 0xf62def: {
+        const PropertyListMessage* pList = static_cast<const PropertyListMessage*>(pMessage);
+        if (pList->mInstanceId == 0 && pList->mGroupId == 0
+            && CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mPropertiesModificationCount != sAppProperties->GetModificationCount()) {
+            sInitDropShadowQuality();
+            CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mPropertiesModificationCount = sAppProperties->GetModificationCount();
+        }
+        break;
+    }
+    case 0x1ee1001: {
+        const RawInputMessage* pInput = static_cast<const DeviceMessage*>(pMessage)->mpInput;
+        if (pInput->mType == 5) {
+            if (pInput->mKeyOrButton == 1000)
+                CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbLmbDown = pInput->mKeyFlags;
+            else if (pInput->mKeyOrButton == 1001)
+                CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbMmbDown = pInput->mKeyFlags;
+            else if (pInput->mKeyOrButton == 1002)
+                CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbRmbDown = pInput->mKeyFlags;
+        }
+        UIInputMessage msg;
+        if (CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpWindowMgr && CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->BuildMouseMsg(pInput, &msg)) {
+            if (CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpCursor && msg.mType == EA::UTFWin::Message::kTypeMouseMove) {
+                cSPUICursorManager* pCursor = reinterpret_cast<cSPUICursorManager*>(CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpCursor);
+                pCursor->mpVtable->OnMouseMove(pCursor, msg.mMouseX, msg.mMouseY);
+            }
+            CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpWindowMgr->ProcessInputMessage(reinterpret_cast<const EA::UTFWin::Message&>(msg));
+        }
+        break;
+    }
+    case 0x1ee1002:
+        GetManager_00957f30()->SetFocus(1, 0);
+        break;
+    case 0x1ee1010:
+    case 0x1ee1011:
+        if (CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbRouteInput) {
+            CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->ApplyToFocus(0);
+            if (CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbFlag223)
+                CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->ApplyToFocus(1);
+        }
+        break;
+    case 0x1ee1006:
+        CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbRouteInput = 1;
+        CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->ApplyToFocus(CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbFlag223);
+        break;
+    case 0x1ee1007:
+        CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbRouteInput = 0;
+        CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->ApplyToFocus(0);
+        break;
+    case 0x1ee1003: {
+        const uint32_t& changeFlags = *static_cast<const DeviceMessage*>(pMessage)->mpChangeFlags;
+        if (!(changeFlags & 0x24) && (!(changeFlags & 2) || (changeFlags & 0x10)))
+            break;
+    }
+    case 0x1ee100d:
+        CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->UpdateMouseScale();
+        break;
+    case 0x2703c9b: {
+        ICommandMessage* pCommand = static_cast<ICommandMessage*>(pMessage);
+        ICommandResult* pResult = pCommand->GetResult();
+        ICommandArguments* pArguments = pCommand->GetArguments();
+        if (pArguments->GetCount() == 1) {
+            String8 inStr;
+            inStr = *VariantString8(pArguments->GetArgument(0)).GetString8();
+            const uint32_t id = strtoul(inStr.c_str(), 0, 0);
+            if (EA::UTFWin::WindowMgr* pWindowManager = SP_WindowManager()) {
+                if (EA::UTFWin::IWindow* pRoot = pWindowManager->GetMainWindow()) {
+                    if (EA::UTFWin::IWindow* pButton = static_cast<EA::UTFWin::IWindow*>(pRoot->GetChildAs(id, static_cast<EA::COM::InterfaceId>(0x8ed27e7a), true))) {
+                        const uint32_t parentCommandId = pButton->GetParent()->GetCommandId();
+                        ButtonEvent winMsg;
+                        winMsg.mType = 0x287259f6;
+                        winMsg.mCommandId = parentCommandId;
+                        if (!parentCommandId)
+                            winMsg.mCommandId = id;
+                        winMsg.mParentCommandId = parentCommandId;
+                        winMsg.mIsPressed = (static_cast<uint32_t>(pButton->GetState()) >> 2) & 1;
+                        pButton->GetParent()->Notify(reinterpret_cast<const EA::UTFWin::Message&>(winMsg));
+                        pResult->SetResult(0);
+                        return true;
+                    }
+                }
+            }
+        }
+        pResult->SetResult(2);
+        return true;
+    }
+    case 0x61205e6:
+        if (CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbMouseEntered) {
+            CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbMouseEntered = 0;
+            EA::UTFWin::IWindow* pWindow = reinterpret_cast<EA::UTFWin::IWindow*>(&CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->vtbl);
+            if (pWindow->GetManager()) {
+                IWindowMgrSub* pManager = reinterpret_cast<IWindowMgrSub*>(pWindow->GetManager());
+                pManager->ClearMouseFocus(0, 0);
+            }
+        }
+        break;
+    case 0x546bbb8: {
+        const bool bPaused = pMessage != 0;
+        if (sbShowPauseScreen && !sAppProperties->BoolProp(0x387d0a9)
+            && (sAppProperties->BoolProp(0x387d0a8) || !bPaused) && CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpMsgBox) {
+            EA::UTFWin::IWindow* pPauseWindow = CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpMsgBox->FindWindowByID(0xffffffff, true);
+            if (pPauseWindow) {
+                pPauseWindow->GetParent()->ChildToFront(pPauseWindow);
+                pPauseWindow->SetFlag(1, bPaused);
+            }
+        }
+        break;
+    }
+    case 0x366b9aa:
+        CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpTitleScreen->Shutdown(false);
+        if (cSPUILayout* pTitleScreen = CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpTitleScreen) {
+            CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpTitleScreen = 0;
+            pTitleScreen->Release();
+        }
+        return true;
+    }
+    return false;
 }
 
 // @ 0x00815310
@@ -2390,7 +2623,7 @@ bool SPUIMainWin::Init()
             static_cast<RawInitObj*>(static_cast<void*>(c))->CtorCmdBase();
             *reinterpret_cast<uint32_t*>(c) = reinterpret_cast<uint32_t>(sVtblUIPauseCmd);
             static_cast<RawInitObj*>(static_cast<void*>(c + 0x10))->CtorArgSpec(1);
-            ConstructArgSpec(reinterpret_cast<EA::ArgScript::cArgumentSpec*>(c + 0x10), "Show pause screen", "<bool>", &sShowPauseScreenFlag, "show or hide", 0);
+            ConstructArgSpec(reinterpret_cast<EA::ArgScript::cArgumentSpec*>(c + 0x10), "Show pause screen", "<bool>", &sbShowPauseScreen, "show or hide", 0);
         }
     }
     SP_CheatManager();
