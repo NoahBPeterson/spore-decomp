@@ -2829,7 +2829,10 @@ namespace SP {
 namespace Pollen {
 struct FeedReverseIterator {
   FeedDescription* mpCurrent;
+  explicit FeedReverseIterator(FeedDescription* pCurrent) : mpCurrent(pCurrent) {}
   FeedReverseIterator(const FeedReverseIterator& other) : mpCurrent(other.mpCurrent) {}
+  int operator-(const FeedReverseIterator& other) const { return other.mpCurrent - mpCurrent; }
+  FeedReverseIterator operator+(int n) const { return FeedReverseIterator(mpCurrent - n); }
 };
 struct FeedCopyIterator {
   FeedDescription* mpCurrent;
@@ -2844,10 +2847,17 @@ inline FeedCopyIterator UninitializedCopyFeeds(FeedReverseIterator first, FeedRe
   NontrivialFeedCopyTag tag;
   return UninitializedCopyFeeds(first, last, destination, tag);
 }
+FeedDescription* CopyFeedRange(FeedReverseIterator first, FeedReverseIterator last, FeedDescription* destination);  // 0x00619650
+inline FeedDescription* CopyFeeds(FeedReverseIterator first, FeedReverseIterator last, FeedDescription* destination)
+{
+  return CopyFeedRange(first, last, destination);
+}
 struct FeedDescriptionVector {
   FeedDescription* mpBegin;
   FeedDescription* mpEnd;
   FeedDescription* mpCapacity;
+  void DoDestroyValues(FeedDescription* first, FeedDescription* last);  // 0x0060e910
+  void DoAssign(FeedReverseIterator first, FeedReverseIterator last, NontrivialFeedCopyTag);  // 0x0061c610
   unsigned mAllocator[2];
   FeedDescription* AllocateAndCopy(unsigned count, FeedReverseIterator first, FeedReverseIterator last);
 };
@@ -3207,7 +3217,6 @@ struct FDVec {
   FeedDescription_s0061_c350* AllocCopy(unsigned n, FeedDescription_s0061_c350* a, FeedDescription_s0061_c350* b);           // 0x61c220
   void DestructRange(FeedDescription_s0061_c350* newEnd, FeedDescription_s0061_c350* oldEnd);                      // 0x60e910
   // third argument: the iterator-tag slot (ignored, but it makes both ret 0xc)
-  void AssignBackward(FeedDescription_s0061_c350* last, FeedDescription_s0061_c350* first, int tag);
   void Assign(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, int tag);
 };
 }
@@ -6113,32 +6122,27 @@ cGetAssetFeedTransaction_s0061_c350::cGetAssetFeedTransaction_s0061_c350(const F
 }}  // namespace SP::Pollen
 
 // @ 0x0061c610
-namespace SP { namespace Pollen {
-void FDVec::AssignBackward(FeedDescription_s0061_c350* last, FeedDescription_s0061_c350* first, int)
+void SP::Pollen::FeedDescriptionVector::DoAssign(FeedReverseIterator first, FeedReverseIterator last, NontrivialFeedCopyTag)
 {
-  unsigned n = (unsigned)(last - first);
+  const unsigned n = (unsigned)(last - first);
   if (n > (unsigned)(mpCapacity - mpBegin)) {
-    FeedDescription_s0061_c350* nb = AllocCopyBackward(n, last, first);
-    DestroyAndFree(this);
-    mpBegin = nb;
-    mpEnd = nb + n;
-    mpCapacity = nb + n;
-    return;
+    FeedDescription* const pNewData = AllocateAndCopy(n, first, last);
+    FeedDescription* const pOldEnd = mpEnd;
+    for (FeedDescription* p = mpBegin; p < pOldEnd; ++p) p->~FeedDescription();
+    if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewData + n;
+    mpCapacity = mpEnd;
+  } else if (n <= (unsigned)(mpEnd - mpBegin)) {
+    FeedDescription* const pNewEnd = CopyFeeds(first, last, mpBegin);
+    DoDestroyValues(pNewEnd, mpEnd);
+    mpEnd = pNewEnd;
+  } else {
+    const FeedReverseIterator position = first + (mpEnd - mpBegin);
+    CopyFeeds(first, position, mpBegin);
+    mpEnd = UninitializedCopyFeeds(position, last, mpEnd).mpCurrent;
   }
-  unsigned sz = (unsigned)(mpEnd - mpBegin);
-  if (n <= sz) {
-    FeedDescription_s0061_c350* ne = CopyBackward(last, first, mpBegin);
-    DestructRange(ne, mpEnd);
-    mpEnd = ne;
-    return;
-  }
-  FeedDescription_s0061_c350* mid = last - sz;
-  CopyBackward(last, mid, mpBegin);
-  FeedDescription_s0061_c350* res;
-  UninitializedCopyBackward(&res, mid, first, mpEnd, first);
-  mpEnd = res;
 }
-}}  // namespace SP::Pollen
 
 // @ 0x0061c760
 namespace SP { namespace Pollen {
