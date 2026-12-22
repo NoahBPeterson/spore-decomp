@@ -9437,18 +9437,171 @@ hkBoolE970 hkWheelConstraintDataE970::isValid() const
     return result;
 }
 
+// Shared Havok stand-ins (used by 0x0108eb30, 0x0108f420 and 0x0108f950).
+struct hkTransformF950;
+struct hkRotationF950;
+__declspec(align(16)) struct hkVector4F950 {
+    float x, y, z, w;
+    __forceinline void addTranslation(const hkVector4F950& t) { x = x + t.x; y = y + t.y; z = z + t.z; w = t.w; }
+    void setTransformedPos(const hkTransformF950& t, const hkVector4F950& p); // 0x01081360
+    void setRotatedDir(const hkRotationF950& r, const hkVector4F950& v);      // 0x010814a0
+    void setRotatedInverseDir(const hkRotationF950& r, const hkVector4F950& v); // 0x01081440
+    void setMul(const hkVector4F950& a, const hkVector4F950& b);              // 0x01082210
+    void normalize();                                                         // 0x010821a0
+};
+struct hkMatrix3F950 { hkVector4F950 m_col[3]; };
+struct hkRotationF950 : hkMatrix3F950 {
+    void set(const hkVector4F950& q);                                         // 0x010824a0
+};
+struct hkTransformF950 { hkRotationF950 m_rotation; hkVector4F950 m_translation; };
+struct hkConstraintQueryInF950 {
+    float m_substepDeltaTime, m_substepInvDeltaTime, m_frameDeltaTime, m_frameInvDeltaTime;
+    float m_virtualMassFactor, m_rhsFactor, m_dampingFactor, m_frictionRhsFactor;
+    void* m_accumulatorBufferRoot; void* m_jacobianBufferRoot;
+    void* m_bodyA; void* m_bodyB;
+    hkTransformF950* m_transformA; hkTransformF950* m_transformB;
+    float m_tau, m_damping;
+    void* m_constraintInstance; void* m_constraintRuntime;
+};
+struct hkConstraintQueryOutF950 { void* m_jacobians; void* m_jacobianSchemas; };
+struct hk1dLinearBilateralConstraintInfoF950 {
+    hkVector4F950 m_pivotA, m_pivotB, m_constrainedDofW; };
+struct hk1dAngularBilateralConstraintInfoF950 {
+    hkVector4F950 m_zeroErrorAxisAinW, m_constrainedDofW, m_perpZeroErrorAxisBinW; };
+struct hk1dLinearLimitInfoF950 {
+    hkVector4F950 m_pivotA, m_pivotB, m_constrainedDofW; float m_min, m_max; };
+extern const hkVector4F950 g_identityBasis_015b9b20;
+struct hkSolverResultsF950 { float m_impulseApplied, m_internalSolverData; };
+extern "C" void hkBeginConstraints(const hkConstraintQueryInF950&, hkConstraintQueryOutF950&,
+        hkSolverResultsF950*, int);
+extern "C" void hk1dAngularBilateralConstraintBuildJacobian(const hk1dAngularBilateralConstraintInfoF950&,
+        const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
+extern "C" void hk1dLinearBilateralConstraintBuildJacobian(const hk1dLinearBilateralConstraintInfoF950&,
+        const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
+extern "C" void hk1dLinearLimitBuildJacobian(const hk1dLinearLimitInfoF950&,
+        const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
+extern "C" void hk1dLinearBilateralConstraintUserTauBuildJacobian(const hk1dLinearLimitInfoF950&,
+        const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
+extern "C" void _hkReplacePreviousRhs(float, const hkConstraintQueryInF950&, hkConstraintQueryOutF950&, int);
+static __forceinline void setRotatedDirF950(hkVector4F950& d, const hkRotationF950& r, const hkVector4F950& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    d.x = (vz * r.m_col[2].x + vy * r.m_col[1].x) + vx * r.m_col[0].x;
+    d.y = (vz * r.m_col[2].y + vy * r.m_col[1].y) + vx * r.m_col[0].y;
+    d.z = (vz * r.m_col[2].z + vy * r.m_col[1].z) + vx * r.m_col[0].z;
+    d.w = 0.0f;
+}
+static __forceinline void Copy4F950(hkVector4F950& out, const hkVector4F950& in)
+{ out.x = in.x; out.y = in.y; out.z = in.z; out.w = in.w; }
+static __forceinline void Sub4F950(hkVector4F950& out, const hkVector4F950& a, const hkVector4F950& b)
+{ out.x = a.x - b.x; out.y = a.y - b.y; out.z = a.z - b.z; out.w = a.w - b.w; }
+static __forceinline float NormalizeWithLengthF950(hkVector4F950& v)
+{
+    float lengthSquared = v.z * v.z;
+    lengthSquared += v.y * v.y;
+    lengthSquared += v.x * v.x;
+    const float length = sqrtf(lengthSquared);
+    const float inverse = 1.0f / length;
+    v.x = v.x * inverse; v.y = v.y * inverse; v.z = v.z * inverse; v.w = v.w * inverse;
+    return length;
+}
+
 // @ 0x0108eb30
-struct hkWheelConstraintDataEb30 {
-    float m_pad04[7]; float m_ref[8]; float m_axisA[4], m_axisB[4], m_axisC[4], m_axisD[4], m_vecE[4];
-    float m_min, m_max; char m_pad98[4];
+struct hkConstraintDataEb30 {
+    virtual ~hkConstraintDataEb30();
+    int m_memSizeAndFlags_userData[2];
+};
+struct hkWheelBasisAEb30 { hkVector4F950 m_pivot, m_axle; };
+struct hkWheelBasisBEb30 {
+    hkVector4F950 m_pivot, m_steeringAxis, m_perpToSteeringAxis,
+                  m_suspensionAxis, m_perpToSuspensionAxis, m_referenceAxle;
+};
+struct hkWheelConstraintDataEb30 : hkConstraintDataEb30 {
+    hkWheelBasisAEb30 m_basisA;
+    hkWheelBasisBEb30 m_basisB;
+    float m_suspensionMinLimit, m_suspensionMaxLimit, m_suspensionStrength, m_suspensionDamping;
     virtual void buildJacobian(void* in, void* out);
 };
-extern void hkWheelBeginConstraintsEb30(void*, void*);
-extern void hkWheelEndConstraintsEb30(void*, void*);
 void hkWheelConstraintDataEb30::buildJacobian(void* in, void* out)
 {
-    hkWheelBeginConstraintsEb30(in, out);
-    hkWheelEndConstraintsEb30(in, out);
+    const hkConstraintQueryInF950& qin = *(const hkConstraintQueryInF950*)in;
+    hkConstraintQueryOutF950& qout = *(hkConstraintQueryOutF950*)out;
+    hkBeginConstraints(qin, qout, (hkSolverResultsF950*)qin.m_constraintRuntime, 8);
+
+    const hkTransformF950& tA = *qin.m_transformA;
+    hkVector4F950 pivotAW;
+    setRotatedDirF950(pivotAW, tA.m_rotation, m_basisA.m_pivot);
+    pivotAW.addTranslation(tA.m_translation);
+    hkVector4F950 axleAW;
+    setRotatedDirF950(axleAW, tA.m_rotation, m_basisA.m_axle);
+
+    const hkTransformF950& tB = *qin.m_transformB;
+    hkVector4F950 pivotBW;
+    setRotatedDirF950(pivotBW, tB.m_rotation, m_basisB.m_pivot);
+    pivotBW.addTranslation(tB.m_translation);
+    hkVector4F950 steerBW;
+    setRotatedDirF950(steerBW, tB.m_rotation, m_basisB.m_steeringAxis);
+    hkVector4F950 perpSteerBW;
+    setRotatedDirF950(perpSteerBW, tB.m_rotation, m_basisB.m_perpToSteeringAxis);
+    hkVector4F950 suspBW;
+    setRotatedDirF950(suspBW, tB.m_rotation, m_basisB.m_suspensionAxis);
+    hkVector4F950 perpSuspBW;
+    setRotatedDirF950(perpSuspBW, tB.m_rotation, m_basisB.m_perpToSuspensionAxis);
+
+    {
+        hk1dAngularBilateralConstraintInfoF950 ang;
+        ang.m_zeroErrorAxisAinW = axleAW;
+        ang.m_constrainedDofW.x = axleAW.y * steerBW.z - axleAW.z * steerBW.y;
+        ang.m_constrainedDofW.y = axleAW.z * steerBW.x - axleAW.x * steerBW.z;
+        ang.m_constrainedDofW.z = axleAW.x * steerBW.y - axleAW.y * steerBW.x;
+        ang.m_constrainedDofW.w = 0.0f;
+        ang.m_perpZeroErrorAxisBinW = steerBW;
+        hk1dAngularBilateralConstraintBuildJacobian(ang, qin, qout);
+        ang.m_constrainedDofW.x = -steerBW.x;
+        ang.m_constrainedDofW.y = -steerBW.y;
+        ang.m_constrainedDofW.z = -steerBW.z;
+        ang.m_constrainedDofW.w = 0.0f;
+        ang.m_perpZeroErrorAxisBinW = perpSteerBW;
+        hk1dAngularBilateralConstraintBuildJacobian(ang, qin, qout);
+    }
+
+    {
+        hk1dLinearBilateralConstraintInfoF950 lin;
+        lin.m_pivotA = pivotAW;
+        const double t = ((pivotAW.x - pivotBW.x) * suspBW.x + (pivotAW.z - pivotBW.z) * suspBW.z) +
+            (pivotAW.y - pivotBW.y) * suspBW.y;
+        lin.m_pivotB.x = (float)(suspBW.x * t + pivotBW.x);
+        lin.m_pivotB.y = (float)(suspBW.y * t + pivotBW.y);
+        lin.m_pivotB.z = (float)(suspBW.z * t + pivotBW.z);
+        lin.m_pivotB.w = (float)(t * 0.0f + pivotBW.w);
+        lin.m_constrainedDofW = perpSuspBW;
+        hk1dLinearBilateralConstraintBuildJacobian(lin, qin, qout);
+        const hkVector4F950 d = lin.m_constrainedDofW;
+        lin.m_constrainedDofW.x = d.z * suspBW.y - d.y * suspBW.z;
+        lin.m_constrainedDofW.y = suspBW.z * d.x - d.z * suspBW.x;
+        lin.m_constrainedDofW.z = d.y * suspBW.x - suspBW.y * d.x;
+        lin.m_constrainedDofW.w = 0.0f;
+        hk1dLinearBilateralConstraintBuildJacobian(lin, qin, qout);
+    }
+
+    {
+        hk1dLinearLimitInfoF950 lim;
+        lim.m_pivotA = pivotAW;
+        lim.m_pivotB = pivotBW;
+        lim.m_constrainedDofW = suspBW;
+        lim.m_min = m_suspensionMinLimit;
+        lim.m_max = m_suspensionMaxLimit;
+        hk1dLinearLimitBuildJacobian(lim, qin, qout);
+    }
+    {
+        hk1dLinearLimitInfoF950 spr;
+        spr.m_pivotA = pivotAW;
+        spr.m_pivotB = pivotBW;
+        spr.m_constrainedDofW = suspBW;
+        spr.m_min = m_suspensionStrength;
+        spr.m_max = m_suspensionDamping;
+        hk1dLinearBilateralConstraintUserTauBuildJacobian(spr, qin, qout);
+    }
 }
 
 extern "C" unsigned char g_014a1838_f3e0[];
@@ -9485,45 +9638,167 @@ void FUN_0108f400(S_0108f400_f400* p)
 }
 
 // @ 0x0108f420
-struct hkStabilizedBoxMotionF420 {
-    void* m_vptr; uint8_t m_body[0x200];
-    void applyAccumulator(void* stepInfo, void* prevAcc);
+typedef hkVector4F950 hkQuaternionF420;
+struct hkSweptTransformF420 {
+    hkVector4F950 m_centerOfMass0, m_centerOfMass1;
+    hkQuaternionF420 m_rotation0, m_rotation1;
+    hkVector4F950 m_centerOfMassLocal;
+};
+struct hkMotionStateF420 {
+    hkTransformF950 m_transform;              // +0x00
+    hkSweptTransformF420 m_sweptTransform;    // +0x40
+    hkVector4F950 m_deltaAngle;               // +0x90
+    float m_objectRadius, m_maxLinearVelocity, m_maxAngularVelocity;  // +0xa0..+0xa8
+    unsigned short m_deactivationClass, m_deactivationCounter;        // +0xac,+0xae
+};
+struct hkStepInfoF420 { float m_startTime, m_endTime, m_deltaTime, m_invDeltaTime; };
+struct hkVelocityAccumulatorF420 {
+    unsigned char m_type, m_pad01[3];
+    short m_deactivationClass;
+    unsigned char m_pad06[6], m_flag0c, m_pad0d[3];
+    hkVector4F950 m_linearVelocity, m_angularVelocity, m_deltaPosition,
+                  m_linearVelocity2, m_angularVelocity2, m_deltaPosition2;
+    unsigned int m_pad70[4];
+    hkVector4F950 m_centerOfMass;
+};
+struct hkReferencedMotionF420 {
+    virtual ~hkReferencedMotionF420();
+    short m_memSizeAndFlags, m_referenceCount;
+};
+struct hkMotionF420 : hkReferencedMotionF420 {
+    virtual int getType() const;
+    virtual void step(const hkStepInfoF420&);
+    virtual void applyForcesAndStep(const hkStepInfoF420&, const hkVector4F950&);
+    virtual hkVelocityAccumulatorF420* applyForcesAndBuildAccumulator(const hkStepInfoF420&, hkVelocityAccumulatorF420*);
+    virtual const hkVelocityAccumulatorF420* applyAccumulator(const hkStepInfoF420&, const hkVelocityAccumulatorF420*);
+    int m_solverData;    // +0x08
+};
+struct hkRigidMotionF420 : hkMotionF420 {
+    hkMotionStateF420 m_motionState;          // +0x10
+    float m_massInv, m_particleMinInertiaDiagInv, m_linearDamping, m_angularDamping;  // +0xc0..+0xcc
+    hkVector4F950 m_linearVelocity, m_angularVelocity;                                 // +0xd0,+0xe0
+};
+struct hkBoxMotionF420 : hkRigidMotionF420 {
+    hkVector4F950 m_inertiaAndMassInv;        // +0xf0
+};
+struct hkStabilizedBoxMotionF420 : hkBoxMotionF420 {
+    const hkVelocityAccumulatorF420* applyAccumulator(void* stepInfo, void* prevAcc);
 };
 extern void hkSphereMotion_applyAccumulator_f420(void*, void*, void*);
-void hkStabilizedBoxMotionF420::applyAccumulator(void* stepInfo, void* prevAcc)
+const hkVelocityAccumulatorF420* hkStabilizedBoxMotionF420::applyAccumulator(void* stepInfo, void* prevAcc)
 {
-    hkSphereMotion_applyAccumulator_f420(this, stepInfo, prevAcc);
+    const hkStepInfoF420& stepInfoRef = *(const hkStepInfoF420*)stepInfo;
+    const hkVelocityAccumulatorF420* acc = (const hkVelocityAccumulatorF420*)prevAcc;
+
+    m_linearVelocity = acc->m_linearVelocity2;
+    setRotatedDirF950(m_angularVelocity, m_motionState.m_transform.m_rotation, acc->m_angularVelocity2);
+
+    m_motionState.m_deactivationCounter = (unsigned short)acc->m_deactivationClass;
+
+    hkVector4F950 bodyAngular;
+    bodyAngular.setRotatedInverseDir(m_motionState.m_transform.m_rotation, m_angularVelocity);
+
+    float invIx = 1.0f / m_inertiaAndMassInv.x;
+    float invIy = 1.0f / m_inertiaAndMassInv.y;
+    float invIz = 1.0f / m_inertiaAndMassInv.z;
+    bodyAngular.x = bodyAngular.x * invIx;
+    bodyAngular.y = bodyAngular.y * invIy;
+    bodyAngular.z = bodyAngular.z * invIz;
+    bodyAngular.w = bodyAngular.w * 0.0f;
+
+    hkVector4F950 worldMomentum;
+    worldMomentum.setRotatedDir(m_motionState.m_transform.m_rotation, bodyAngular);
+
+    m_motionState.m_sweptTransform.m_centerOfMass0 = m_motionState.m_sweptTransform.m_centerOfMass1;
+    m_motionState.m_sweptTransform.m_centerOfMass0.w = stepInfoRef.m_startTime;
+
+    float lx = m_linearVelocity.x;
+    float ly = m_linearVelocity.y;
+    float lz = m_linearVelocity.z;
+    float linearVelocitySq = (lx * lx + ly * ly) + lz * lz;
+    if (m_motionState.m_maxLinearVelocity * m_motionState.m_maxLinearVelocity < linearVelocitySq) {
+        float s = m_motionState.m_maxLinearVelocity / sqrtf(linearVelocitySq);
+        m_linearVelocity.x = s * m_linearVelocity.x;
+        m_linearVelocity.y = s * m_linearVelocity.y;
+        m_linearVelocity.z = s * m_linearVelocity.z;
+        m_linearVelocity.w = s * m_linearVelocity.w;
+    }
+
+    float dt = stepInfoRef.m_deltaTime;
+    m_motionState.m_sweptTransform.m_centerOfMass1.x = dt * m_linearVelocity.x + m_motionState.m_sweptTransform.m_centerOfMass1.x;
+    m_motionState.m_sweptTransform.m_centerOfMass1.y = dt * m_linearVelocity.y + m_motionState.m_sweptTransform.m_centerOfMass1.y;
+    m_motionState.m_sweptTransform.m_centerOfMass1.z = dt * m_linearVelocity.z + m_motionState.m_sweptTransform.m_centerOfMass1.z;
+    m_motionState.m_sweptTransform.m_centerOfMass1.w = dt * m_linearVelocity.w + m_motionState.m_sweptTransform.m_centerOfMass1.w;
+    m_motionState.m_sweptTransform.m_centerOfMass1.w = stepInfoRef.m_invDeltaTime;
+
+    hkQuaternionF420 rotation = m_motionState.m_sweptTransform.m_rotation1;
+    m_motionState.m_sweptTransform.m_rotation0 = rotation;
+
+    float halfDt = dt * 0.5f;
+    hkQuaternionF420 delta;
+    delta.x = halfDt * m_angularVelocity.x;
+    delta.y = halfDt * m_angularVelocity.y;
+    delta.z = halfDt * m_angularVelocity.z;
+
+    float angleSq = (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z) * 0.4052847f;
+
+    float maxAngle = m_motionState.m_maxAngularVelocity * dt;
+    if (maxAngle > 0.9f)
+        maxAngle = 0.9f;
+    float maxAngleSq = maxAngle * maxAngle;
+    if (angleSq > maxAngleSq) {
+        float s = maxAngle / sqrtf(angleSq);
+        m_angularVelocity.x = s * m_angularVelocity.x;
+        m_angularVelocity.y = s * m_angularVelocity.y;
+        m_angularVelocity.z = s * m_angularVelocity.z;
+        m_angularVelocity.w = s * m_angularVelocity.w;
+        delta.x = s * delta.x;
+        delta.y = s * delta.y;
+        delta.z = s * delta.z;
+        angleSq = maxAngleSq;
+    }
+
+    delta.w = ((1.0f - angleSq * 0.822948f) - (angleSq * angleSq) * 0.130529f)
+            - ((angleSq * angleSq) * angleSq) * 0.044408f;
+
+    rotation.setMul(delta, rotation);
+    rotation.normalize();
+
+    m_motionState.m_deltaAngle.x = delta.x + delta.x;
+    m_motionState.m_deltaAngle.y = delta.y + delta.y;
+    m_motionState.m_deltaAngle.z = delta.z + delta.z;
+    m_motionState.m_deltaAngle.w = delta.w + delta.w;
+    m_motionState.m_deltaAngle.w = sqrtf(angleSq) * 3.1415927f;
+
+    m_motionState.m_sweptTransform.m_rotation1 = rotation;
+    m_motionState.m_transform.m_rotation.set(m_motionState.m_sweptTransform.m_rotation1);
+
+    hkVector4F950 rotatedLocal;
+    setRotatedDirF950(rotatedLocal, m_motionState.m_transform.m_rotation, m_motionState.m_sweptTransform.m_centerOfMassLocal);
+    m_motionState.m_transform.m_translation.x = m_motionState.m_sweptTransform.m_centerOfMass1.x - rotatedLocal.x;
+    m_motionState.m_transform.m_translation.y = m_motionState.m_sweptTransform.m_centerOfMass1.y - rotatedLocal.y;
+    m_motionState.m_transform.m_translation.z = m_motionState.m_sweptTransform.m_centerOfMass1.z - rotatedLocal.z;
+    m_motionState.m_transform.m_translation.w = m_motionState.m_sweptTransform.m_centerOfMass1.w;
+
+    m_linearVelocity = acc->m_linearVelocity;
+
+    hkVector4F950 tmp;
+    tmp.setRotatedInverseDir(m_motionState.m_transform.m_rotation, worldMomentum);
+    tmp.x = tmp.x * m_inertiaAndMassInv.x;
+    tmp.y = tmp.y * m_inertiaAndMassInv.y;
+    tmp.z = tmp.z * m_inertiaAndMassInv.z;
+    tmp.w = tmp.w * m_inertiaAndMassInv.w;
+    m_angularVelocity.setRotatedDir(m_motionState.m_transform.m_rotation, tmp);
+
+    return (const hkVelocityAccumulatorF420*)&acc->m_centerOfMass;
 }
 
-struct hkVector4F950 { float x, y, z, w; };
-struct hkTransformF950 { hkVector4F950 m_rot[3], m_trans; };
-struct hkConstraintQueryInF950 {
-    uint8_t m_pad[0x10]; hkTransformF950* m_transformA; hkTransformF950* m_transformB;
-    void* m_constraintRuntime; void* m_constraintInstance; float m_rhsFactor, m_virtMassFactor; };
-struct hkConstraintQueryOutF950 { uint8_t m_pad[0x20]; void* m_jacobians; void* m_jacobianSchemas; };
-struct hk1dLinearBilateralConstraintInfoF950 {
-    hkVector4F950 m_pivotA, m_pivotB, m_constrainedDofW; };
-extern const hkVector4F950 g_identityBasis_015b9b20_f950;
-extern "C" void _hkBeginConstraintsF950(const hkConstraintQueryInF950&, hkConstraintQueryOutF950&, void*, int);
-extern "C" void hk1dLinearBilateralConstraintBuildJacobianF950(const hk1dLinearBilateralConstraintInfoF950&,
-        const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
-extern "C" void _hkReplacePreviousRhsF950(float, const hkConstraintQueryInF950&, hkConstraintQueryOutF950&, int);
-static __forceinline void Copy4F950(hkVector4F950& out, const hkVector4F950& in)
-{ out.x = in.x; out.y = in.y; out.z = in.z; out.w = in.w; }
-static __forceinline void Sub4F950(hkVector4F950& out, const hkVector4F950& a, const hkVector4F950& b)
-{ out.x = a.x - b.x; out.y = a.y - b.y; out.z = a.z - b.z; out.w = a.w - b.w; }
-static __forceinline float NormalizeWithLengthF950(hkVector4F950& v)
-{
-    float lengthSquared = v.z * v.z;
-    lengthSquared += v.y * v.y;
-    lengthSquared += v.x * v.x;
-    const float length = sqrtf(lengthSquared);
-    const float inverse = 1.0f / length;
-    v.x *= inverse; v.y *= inverse; v.z *= inverse; v.w *= inverse;
-    return length;
-}
-struct hkStiffSpringConstraintDataF950 {
-    void* m_vptr; uint32_t m_pad[1]; float m_springLength;
+struct hkConstraintDataF950 {
+    virtual ~hkConstraintDataF950();
+    int m_memSizeAndFlags_userData[2];
+};
+struct hkStiffSpringConstraintDataF950 : hkConstraintDataF950 {
+    float m_springLength;
     hkVector4F950 m_pivotInA, m_pivotInB;
     virtual void buildJacobian(const hkConstraintQueryInF950&, hkConstraintQueryOutF950&);
 };
@@ -9531,17 +9806,24 @@ struct hkStiffSpringConstraintDataF950 {
 // @ 0x0108f950
 void hkStiffSpringConstraintDataF950::buildJacobian(const hkConstraintQueryInF950& in, hkConstraintQueryOutF950& out)
 {
-    _hkBeginConstraintsF950(in, out, in.m_constraintRuntime, 8);
+    hkBeginConstraints(in, out, (hkSolverResultsF950*)in.m_constraintRuntime, 8);
     hk1dLinearBilateralConstraintInfoF950 lin;
-    lin.m_pivotA = *(const hkVector4F950*)((const char*)in.m_transformA + 0x30);
-    lin.m_pivotB = *(const hkVector4F950*)((const char*)in.m_transformB + 0x30);
+    lin.m_pivotA.setTransformedPos(*in.m_transformA, m_pivotInA);
+    lin.m_pivotB.setTransformedPos(*in.m_transformB, m_pivotInB);
     hkVector4F950 direction;
     Sub4F950(direction, lin.m_pivotA, lin.m_pivotB);
     float length = NormalizeWithLengthF950(direction);
-    if (length > 0.0f) Copy4F950(lin.m_constrainedDofW, direction);
-    else { Copy4F950(lin.m_constrainedDofW, g_identityBasis_015b9b20_f950); length = 0.0f; }
-    hk1dLinearBilateralConstraintBuildJacobianF950(lin, in, out);
-    _hkReplacePreviousRhsF950(m_springLength - length, in, out, 1);
+    if (length > 0.0f)
+    {
+        Copy4F950(lin.m_constrainedDofW, direction);
+    }
+    else
+    {
+        Copy4F950(lin.m_constrainedDofW, g_identityBasis_015b9b20);
+        length = 0.0f;
+    }
+    hk1dLinearBilateralConstraintBuildJacobian(lin, in, out);
+    _hkReplacePreviousRhs(m_springLength - length, in, out, 1);
 }
 
 struct hkConstraintInfoFaa0 { int m_numSolverResults, m_sizeOfSchema, m_sizeOfRuntime, m_numSolverResults2; };

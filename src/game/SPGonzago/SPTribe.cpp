@@ -2121,6 +2121,103 @@ struct DequeIter2 {
     void* mpLast;        // +0x0c
     DequeIter2& operator+=(int n);     // 0x7a9a80
 };
+extern "C" long __cdecl _InterlockedExchangeAdd(long volatile*, long);
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange)
+namespace port_00c95660 {
+struct Allocator_s00c95660 { char pad; };
+struct RefCounted_s00c95660 {
+    virtual void Delete(unsigned char flags);
+    void AddRef() { _InterlockedExchangeAdd((volatile long*)((char*)this + 4), 1); }
+    void Release() {
+        if (_InterlockedExchangeAdd((volatile long*)((char*)this + 4), -1) == 1) {
+            _InterlockedExchange((volatile long*)((char*)this + 4), 1);
+            Delete(1);
+        }
+    }
+};
+struct TransactionPtr {
+    RefCounted_s00c95660* mpObject;
+    TransactionPtr() : mpObject(0) {}
+    TransactionPtr(const TransactionPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~TransactionPtr() { if (mpObject) mpObject->Release(); }
+    TransactionPtr& operator=(const TransactionPtr& x) {
+        RefCounted_s00c95660* const pNew = x.mpObject;
+        if (pNew != mpObject) {
+            RefCounted_s00c95660* const pOld = mpObject;
+            if (pNew) pNew->AddRef();
+            mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+extern "C" void FUN_007a9a80();   // 0x007a9a80 DequeIterator::operator+=
+extern "C" void FUN_00c92b70();   // 0x00c92b70 deque::pop_front
+extern "C" void FUN_00abf980();   // 0x00abf980 deque::pop_back
+template <class T, int kSubarraySize = 64>
+struct DequeIterator_s0060_ea40 {
+    T* mpCurrent;
+    T* mpBegin;
+    T* mpEnd;
+    T** mpCurrentArrayPtr;
+    DequeIterator_s0060_ea40() {}
+    DequeIterator_s0060_ea40(const DequeIterator_s0060_ea40& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    void SetSubarray(T** p) {
+        mpCurrentArrayPtr = p;
+        mpBegin = *p;
+        mpEnd = mpBegin + kSubarraySize;
+    }
+    DequeIterator_s0060_ea40& operator++() {
+        if (++mpCurrent == mpEnd) {
+            SetSubarray(mpCurrentArrayPtr + 1);
+            mpCurrent = mpBegin;
+        }
+        return *this;
+    }
+    DequeIterator_s0060_ea40& operator--() {
+        if (mpCurrent == mpBegin) {
+            SetSubarray(mpCurrentArrayPtr - 1);
+            mpCurrent = mpEnd;
+        }
+        --mpCurrent;
+        return *this;
+    }
+    DequeIterator_s0060_ea40& operator+=(int n) {
+        return *((DequeIterator_s0060_ea40*(__thiscall*)(DequeIterator_s0060_ea40*, int))FUN_007a9a80)(this, n);
+    }
+    DequeIterator_s0060_ea40 operator+(int n) const { return DequeIterator_s0060_ea40(*this).operator+=(n); }
+    int operator-(const DequeIterator_s0060_ea40& x) const {
+        return kSubarraySize * ((int)(mpCurrentArrayPtr - x.mpCurrentArrayPtr) - 1)
+             + (int)(mpCurrent - mpBegin) + (int)(x.mpEnd - x.mpCurrent);
+    }
+    struct NoRelocTag { NoRelocTag() {} };
+    DequeIterator_s0060_ea40 copy(const DequeIterator_s0060_ea40& first, const DequeIterator_s0060_ea40& last, NoRelocTag);           // 0x00c94e50
+    void copy_backward(const DequeIterator_s0060_ea40& first, const DequeIterator_s0060_ea40& last, NoRelocTag);                      // 0x00bff1b0
+};
+template <class T>
+inline bool operator==(const DequeIterator_s0060_ea40<T>& a, const DequeIterator_s0060_ea40<T>& b) { return a.mpCurrent == b.mpCurrent; }
+template <class T>
+inline bool operator!=(const DequeIterator_s0060_ea40<T>& a, const DequeIterator_s0060_ea40<T>& b) { return a.mpCurrent != b.mpCurrent; }
+template <class T, int kSubarraySize = 64>
+struct deque {
+    typedef DequeIterator_s0060_ea40<T, kSubarraySize> iterator;
+    T** mpPtrArray;
+    uint32_t mnPtrArraySize;
+    iterator mItBegin;
+    iterator mItEnd;
+    Allocator_s00c95660 mAllocator;
+    enum Side { kSideFront, kSideBack };
+    void DoReallocPtrArray(uint32_t nAdditionalCapacity, Side allocationSide);
+    void erase(iterator first, iterator last);
+    void PushSlow(const T& value, bool bFront);
+    uint32_t size() const { return (uint32_t)(mItEnd - mItBegin); }
+    void pop_front() { ((void(__thiscall*)(deque*))FUN_00c92b70)(this); }
+    void pop_back() { ((void(__thiscall*)(deque*))FUN_00abf980)(this); }
+    iterator erase(iterator position);
+};
+}  // namespace port_00c95660
+
 struct cTextureAsyncQueueEntry_s00c9_47d0 { uint32_t mData[4]; };     // 16 bytes
 struct cTextureAsyncQueue {
     uint32_t pad00[2];
@@ -2133,8 +2230,7 @@ struct cTextureAsyncQueue {
     cTextureAsyncQueueEntry_s00c9_47d0** mpFreeBlock;   // +0x20
     cTextureAsyncQueueEntry_s00c9_47d0** mpLastBlock;   // +0x24
 
-    cTextureAsyncQueueEntry_s00c9_47d0* Insert(DequeIter2* pResult, DequeIter2 pos,
-                                    const cTextureAsyncQueueEntry_s00c9_47d0& value);   // 0xc95660
+    port_00c95660::deque<port_00c95660::TransactionPtr, 64>::iterator Insert(port_00c95660::deque<port_00c95660::TransactionPtr, 64>::iterator position);   // 0xc95660
 };
 void __cdecl DequeInsertFront(cTextureAsyncQueueEntry_s00c9_47d0* pos, const cTextureAsyncQueueEntry_s00c9_47d0* value,
                               cTextureAsyncQueueEntry_s00c9_47d0* first);      // 0xbff1b0
@@ -4463,29 +4559,36 @@ void* FUN_00c8ec60(void** pBegin, void** pEnd, void** ppObject)
     return pBegin;
 }
 
-// @ 0x00c8ecb0
-void** FUN_00c8ecb0(void** pOut, void** pCurrent, void** pBegin, void** pEnd, void** pBlockIt, void** pStop, void* pA7, void* pA8, void* pUnused9, void** ppValue)
-{
-    if (pCurrent != pStop) {
-        do {
-            if (*pCurrent == *ppValue)
-                break;
-
-            ++pCurrent;
-            if (pCurrent == pEnd) {
-                ++pBlockIt;
-                pCurrent = (void**)*pBlockIt;
-                pEnd = pCurrent + 0x40;
-                pBegin = pCurrent;
-            }
-        } while (pCurrent != pStop);
+namespace port_00c8ecb0 {
+template <typename T>
+struct DequeIter_s00c8ecb0 {
+    T*  mpCurrent;
+    T*  mpBegin;
+    T*  mpEnd;
+    T** mpCurrentArrayPtr;
+    DequeIter_s00c8ecb0(const DequeIter_s00c8ecb0& x) : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
+    DequeIter_s00c8ecb0() {}
+    T& operator*() const { return *mpCurrent; }
+    bool operator!=(const DequeIter_s00c8ecb0& x) const { return !(mpCurrent == x.mpCurrent); }
+    DequeIter_s00c8ecb0& operator++()
+    {
+        if (++mpCurrent == mpEnd) {
+            mpBegin = *++mpCurrentArrayPtr;
+            mpEnd = mpBegin + 64;
+            mpCurrent = mpBegin;
+        }
+        return *this;
     }
+};
+struct Tribe_s00c8ecb0;
+}  // namespace port_00c8ecb0
 
-    pOut[2] = pEnd;
-    pOut[3] = pBlockIt;
-    pOut[0] = pCurrent;
-    pOut[1] = pBegin;
-    return pOut;
+// @ 0x00c8ecb0
+port_00c8ecb0::DequeIter_s00c8ecb0<port_00c8ecb0::Tribe_s00c8ecb0*> FUN_00c8ecb0(port_00c8ecb0::DequeIter_s00c8ecb0<port_00c8ecb0::Tribe_s00c8ecb0*> first, port_00c8ecb0::DequeIter_s00c8ecb0<port_00c8ecb0::Tribe_s00c8ecb0*> last, port_00c8ecb0::Tribe_s00c8ecb0* const& value)
+{
+    while ((first != last) && !(*first == value))
+        ++first;
+    return first;
 }
 
 // @ 0x00c8ed30
@@ -5859,7 +5962,13 @@ void *SP::cTribeToolView::ChooseNewHutModel(void)
     SP::AutoRefCount<cMWModel_s00c9_1a40> found;
     found.mPtr = 0;
     cPropertyManager_s00c9_1a40 *pm = (cPropertyManager_s00c9_1a40 *)PropertyManager_s00c9_1a40();
-    found = 0;
+    // Clearing the queried model pointer releases it inline through vtable slot 4
+    // (cRefCounted::Release); the out-of-line AutoRefCount::operator= specialization
+    // below belongs to a different function and must not be used here.
+    if (found.mPtr != 0) {
+        found.mPtr->Release();
+        found.mPtr = 0;
+    }
     if (pm->Query(0xc42e83f6, 0x2be764e2, &found)) {
         eastl::vector_s00c9_1a40<SP::AutoRefCount<cMWModel_s00c9_1a40>, eastl::sp_vector_allocator_s00c9_1a40> list;
         u32 count = 0;
@@ -5867,12 +5976,18 @@ void *SP::cTribeToolView::ChooseNewHutModel(void)
             i32 index = GetModeVariant() - 1;
             if (index < (i32)count) {
                 SP::AutoRefCount<cMWModel_s00c9_1a40> chosen = list.mBegin[index];
-                found = 0;
+                if (found.mPtr != 0) {
+                    found.mPtr->Release();
+                    found.mPtr = 0;
+                }
                 return chosen.mPtr;
             }
         }
     }
-    found = 0;
+    if (found.mPtr != 0) {
+        found.mPtr->Release();
+        found.mPtr = 0;
+    }
     return 0;
 }
 
@@ -6157,30 +6272,30 @@ int** __cdecl FUN_00c92c70(int** first, int** last, int** out, int** blockptr)
     return out;
 }
 
+namespace port_00c92ce0 {
+struct Segment_s00c92ce0 {
+    bool    mbFlag;
+    Vector3 mStart;                 // +0x04
+    Vector3 mEnd;                   // +0x10
+};
+template <typename T>
+struct GenericIter_s00c92ce0 {
+    T* mIterator;
+    explicit GenericIter_s00c92ce0(T* const& p) : mIterator(p) {}
+    T& operator*() const { return *mIterator; }
+    GenericIter_s00c92ce0& operator++() { ++mIterator; return *this; }
+};
+template <typename T>
+inline bool operator!=(const GenericIter_s00c92ce0<T>& a, const GenericIter_s00c92ce0<T>& b) { return a.mIterator != b.mIterator; }
+}  // namespace port_00c92ce0
+
 // @ 0x00c92ce0
-void* __cdecl FUN_00c92ce0(void* out, void* first, void* last, void* dst, void* extra)
+port_00c92ce0::GenericIter_s00c92ce0<port_00c92ce0::Segment_s00c92ce0> __cdecl FUN_00c92ce0(port_00c92ce0::GenericIter_s00c92ce0<port_00c92ce0::Segment_s00c92ce0> first, port_00c92ce0::GenericIter_s00c92ce0<port_00c92ce0::Segment_s00c92ce0> last, port_00c92ce0::GenericIter_s00c92ce0<port_00c92ce0::Segment_s00c92ce0> result)
 {
-    Rec1c* d = (Rec1c*)dst;
-    Rec1c* f = (Rec1c*)first;
-    Rec1c* l = (Rec1c*)last;
-    *(void**)out = dst;
-    if (f != l) {
-        do {
-            if (d != 0) {
-                d->b0  = f->b0;
-                d->f4  = f->f4;
-                d->f8  = f->f8;
-                d->fc  = f->fc;
-                d->f10 = f->f10;
-                d->f14 = f->f14;
-                d->f18 = f->f18;
-            }
-            f = (Rec1c*)((char*)f + 0x1c);
-            d = (Rec1c*)((char*)d + 0x1c);
-        } while (f != l);
-        *(void**)out = d;
-    }
-    return out;
+    port_00c92ce0::GenericIter_s00c92ce0<port_00c92ce0::Segment_s00c92ce0> currentDest(result);
+    for (; first != last; ++first, ++currentDest)
+        new ((void*)&*currentDest) port_00c92ce0::Segment_s00c92ce0(*first);
+    return currentDest;
 }
 
 // @ 0x00c92d50
@@ -7020,6 +7135,7 @@ void __thiscall cTribe_s00c9_47d0::SquirtFishingSplash(float radius)
     ShowFishingString(radius, &pos);
 }
 
+// ---------------------------------------------------------------------------
 // @ 0x00c94c30
 template <> SpVector<cSPVector3>& SpVector<cSPVector3>::operator=(const SpVector<cSPVector3>& x)
 {
@@ -7191,45 +7307,24 @@ template <> void SpVector<cTribeChatArea_s00c9_47d0>::resize(unsigned n)
 }
 
 // @ 0x00c95660
-cTextureAsyncQueueEntry_s00c9_47d0* __thiscall cTextureAsyncQueue::Insert(DequeIter2* pResult, DequeIter2 pos, const cTextureAsyncQueueEntry_s00c9_47d0& value)
+port_00c95660::deque<port_00c95660::TransactionPtr, 64>::iterator __thiscall cTextureAsyncQueue::Insert(port_00c95660::deque<port_00c95660::TransactionPtr, 64>::iterator position)
 {
-    if (pos.mpCurrent == pos.mpLast) {
-        // the iterator sits past the end of its block: move to the start of the next one
-        pos.mpBlock = *(void**)pos.mpBlock;
-        pos.mpFirst = pos.mpBlock;
-        pos.mpCurrent = pos.mpBlock;
-        pos.mpLast = (char*)pos.mpBlock + 0x100;
+    typedef port_00c95660::deque<port_00c95660::TransactionPtr, 64> Deque;
+    Deque* const pDeque = reinterpret_cast<Deque*>(this);
+    int i;
+    {
+        Deque::iterator itNext(position);
+        ++itNext;
+        i = (int)(position - pDeque->mItBegin);
+        if (i < (int)(pDeque->size() / 2)) {
+            itNext.copy_backward(pDeque->mItBegin, position, Deque::iterator::NoRelocTag());
+            pDeque->pop_front();
+        } else {
+            position.copy(itNext, pDeque->mItEnd, Deque::iterator::NoRelocTag());
+            pDeque->pop_back();
+        }
     }
-
-    const int index = ((int)((char*)mpBlocks - (char*)mpBlockEnd) >> 2) * 0x40
-                    + ((int)((char*)mpEnd - (char*)mpBegin) >> 2) - 0x40
-                    + ((int)((char*)pos.mpCurrent - (char*)pos.mpBlock) >> 2);
-
-    const int lastIndex = ((int)((char*)mpLastBlock - (char*)mpBlockEnd) >> 2) * 0x40
-                        + ((int)((char*)mpBlockBegin - (char*)mpBlocks) >> 2)
-                        + ((int)((char*)mpEnd - (char*)mpBegin) >> 2);
-
-    if (index < lastIndex / 2) {
-        DequeInsertFront((cTextureAsyncQueueEntry_s00c9_47d0*)pos.mpCurrent, &value, mpBegin);
-        DequeOnInsertFront();
-    } else {
-        cTextureAsyncQueueEntry_s00c9_47d0 first = *mpBegin;
-        DequeInsertBack((cTextureAsyncQueueEntry_s00c9_47d0*)pos.mpCurrent, &value, mpEnd);
-        DequeOnInsertBack();
-        (void)first;
-    }
-
-    DequeIter2 result;
-    result.mpBlock = mpBegin;
-    result.mpFirst = mpCapacity;
-    result.mpCurrent = mpEnd;
-    result.mpLast = mpBlocks;
-    result += index;
-    pResult->mpBlock = result.mpBlock;
-    pResult->mpCurrent = result.mpCurrent;
-    pResult->mpFirst = result.mpFirst;
-    pResult->mpLast = result.mpLast;
-    return (cTextureAsyncQueueEntry_s00c9_47d0*)pResult;
+    return pDeque->mItBegin + i;
 }
 
 // @ 0x00c95780
@@ -7345,33 +7440,84 @@ void SP::cTribe_s00c9_5980::SetupChatAreas()
     }
 }
 
+namespace port_00c95cc0 {
+struct RefObject {
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05();
+    virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41();
+    virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46();
+    virtual void AddRef();          // +0xbc
+    virtual void Release();         // +0xc0
+};
+struct SharedData { virtual void Method0(); char mData[0xbc]; };
+struct SharedObject : SharedData, RefObject {};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(RefObject* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    bool operator==(const RefObject* object) const { return mpObject == object; }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+struct ObjectVector {
+    ObjectPtr* mpBegin;
+    ObjectPtr* mpEnd;
+    ObjectPtr* mpCapacity;
+    ObjectPtr* begin() { return mpBegin; }
+    ObjectPtr* end() { return mpEnd; }
+    void DoInsertValue(ObjectPtr* position, const ObjectPtr& value);     // 0x00bab900
+    void push_back(const ObjectPtr& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) ObjectPtr(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct ObjectOwner {
+    char         pad000[0x354];
+    ObjectVector mObjects;          // +0x354
+    void AddObject(SharedObject* object);
+};
+
+template <typename Iterator, typename T>
+static inline Iterator Find(Iterator first, Iterator last, const T& value)
+{
+    while (first != last && !(*first == value))
+        ++first;
+    return first;
+}
+}  // namespace port_00c95cc0
+
 // @ 0x00c95cc0
 void SP::cTribe_s00c9_5980::AddChatArea_5cc0(void* pObj)
 {
-    void** begin = (void**)mChatAreaHandles_354.mpBegin;
-    void** end   = (void**)mChatAreaHandles_354.mpEnd;
-    void** it = begin;
-    for (; it != end; ++it) {
-        void* want = pObj ? (void*)((uchar*)pObj + 0xc0) : 0;
-        if (*it == want) break;
-    }
-    if (it != end) return;
-
-    void* val = pObj ? (void*)((uchar*)pObj + 0xc0) : 0;
-    if (val) ((void(__thiscall*)(void*))vc(val, 0xbc))(val);
-
-    void** slot = (void**)mChatAreaHandles_354.mpEnd;
-    if (slot < (void**)mChatAreaHandles_354.mpCapacity) {
-        mChatAreaHandles_354.mpEnd = (uchar*)slot + 4;
+    port_00c95cc0::ObjectOwner* const pOwner = reinterpret_cast<port_00c95cc0::ObjectOwner*>(this);
+    port_00c95cc0::SharedObject* const object = reinterpret_cast<port_00c95cc0::SharedObject*>(pObj);
+    port_00c95cc0::ObjectPtr* const it = port_00c95cc0::Find(pOwner->mObjects.begin(), pOwner->mObjects.end(), object);
+    if (pOwner->mObjects.end() != it)
+        return;
+    port_00c95cc0::RefObject* counted = object;
+    port_00c95cc0::ObjectVector& objects = pOwner->mObjects;
+    port_00c95cc0::RefObject* pointer = counted;
+    if (counted)
+        counted->AddRef();
+    if (objects.mpEnd < objects.mpCapacity) {
+        port_00c95cc0::ObjectPtr* const slot = objects.mpEnd++;
         if (slot) {
-            *slot = val;
-            if (!val) return;
-            ((void(__thiscall*)(void*))vc(val, 0xbc))(val);
+            slot->mpObject = counted;
+            if (counted)
+                counted->AddRef();
         }
     } else {
-        FUN_00bab900(slot, &val);
+        objects.DoInsertValue(objects.mpEnd, reinterpret_cast<const port_00c95cc0::ObjectPtr&>(pointer));
+        counted = pointer;
     }
-    if (val) ((void(__thiscall*)(void*))vc(val, 0xc0))(val);
+    if (counted)
+        counted->Release();
 }
 
 // @ 0x00c95d70

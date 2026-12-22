@@ -2022,13 +2022,32 @@ extern "C" Mat33* FUN_00453b20(Mat33* out, const V3_s00e0_cea0* axis, float angl
 extern "C" V3_s00e0_cea0* FUN_00e0cea0(V3_s00e0_cea0* out, void* source, const V2_s00e0_cea0* range, const V3_s00e0_cea0* pos, const V3_s00e0_cea0* dir, float param);
 
 // 0x00e0d100: DrawIcon helpers and globals
-extern "C" void* GetApp();                                 // 0x0067dd10
-struct CAppModeTag_s00e0_d100 { void* GetModeTag(); };
-extern "C" void HideWindowIcon(void* window);
-extern "C" void SetWindowQuad(void* window, const float* q);
-extern "C" void SetWindowScale(void* window, float scale);
-extern const uint32_t g_minimapModeRotating;               // 0x01654c10
-extern float g_iconRadius, g_iconRadiusAlt, g_iconAngleOffset, g_iconScale;  // 0x015a4be8/ec/fc/e4
+struct IAppModeTag_s00e0_d100 {
+    virtual void a00();
+    virtual void a04();
+    virtual void a08();
+    virtual void a0c();
+    virtual void a10();
+    virtual void a14();
+    virtual void a18();
+    virtual void a1c();
+    virtual void a20();
+    virtual void a24();
+    virtual void a28();
+    virtual void a2c();
+    virtual void a30();
+    virtual void a34();
+    virtual void* GetModeTag();                             // +0x38
+};
+extern "C" IAppModeTag_s00e0_d100* GetApp();                // 0x0067dd10
+extern "C" void HideWindowIcon(void* pWindow);                           // 0x00806fc0
+extern "C" void SetWindowQuad(void* pWindow, const float* pQuad);        // 0x00808230
+extern "C" void SetWindowScale(void* pWindow, float scale);              // 0x00808210
+extern const uint32_t g_minimapModeRotating;                             // 0x01654c10
+extern float    g_iconRadius;                                            // 0x015a4be8
+extern float    g_iconRadiusAlt;                                         // 0x015a4bec
+extern float    g_iconAngleOffset;                                       // 0x015a4bfc
+extern float    g_iconScale;                                             // 0x015a4be4
 
 // 0x00e0b990: RefreshEffects
 typedef unsigned long long u64_b990;
@@ -2145,17 +2164,24 @@ void __fastcall FUN_00e0abe0(cPaletteGrid* ecx_this, void* edx, float a, float b
     double sph = atan2((double)c, sqrt((double)a * (double)a + (double)b * (double)b));
     float fv = (float)sph;
 
-    if (d != 0) {
+    if (d != 0 || fv < ecx_this->m998) {
         ecx_this->m998 = fv;
-        ecx_this->m990 = fa;
-        ecx_this->m9A0 = fa;
-        ecx_this->m994 = fa;
-        return;
+        if (d != 0) {
+            ecx_this->m990 = fa;
+            ecx_this->m9A0 = fa;
+            ecx_this->m994 = fa;
+            return;
+        }
     }
-    if (fv < ecx_this->m998)
-        ecx_this->m998 = fv;
-    if (fv > ecx_this->m99C)
+    if (fv > ecx_this->m99C) {
         ecx_this->m99C = fv;
+        if (d != 0) {
+            ecx_this->m990 = fa;
+            ecx_this->m9A0 = fa;
+            ecx_this->m994 = fa;
+            return;
+        }
+    }
     if (fabs(ang - (double)ecx_this->m9A0) > (double)g_15a4c00) {
         if (ecx_this->m9A0 > fa)
             fa = g_16a2024 + fa;
@@ -3520,7 +3546,7 @@ void cMinimapOverlay::DrawIcon(void* pWindow, float angle, void* pOwner)
     if (angle == 0.0f) {
         HideWindowIcon(pWindow);
     } else {
-        void* pMode = ((CAppModeTag_s00e0_d100*)GetApp())->GetModeTag();
+        void* pMode = GetApp()->GetModeTag();
         ((cSPUIMinimapWin*)this)->ComputeIconPositionFromMinimapCoords((float*)pOwner, mpIcon, 0);
         mWindow.sec(mpIcon);
         const float* pQuad = mpIcon->s38();

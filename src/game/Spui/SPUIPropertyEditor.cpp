@@ -2716,6 +2716,7 @@ static __forceinline void VecPushBack(eastl::vector<T, eastl::sp_vector_allocato
 extern "C" void* __cdecl memmove_nd_011e0744(void* dst, const void* src, unsigned n);
 extern const char g_015a5d0e[];                  // label command string 0x015a5d0e
 extern const float g_013f1cac;                   // label height 0x013f1cac
+extern const float g_01419dd4;                   // row advance 0x01419dd4 (kRowAdvance)
 extern const char g_01419dd8[];                  // "UI/UI/SubWindow" 0x01419dd8
 EA::UTFWinControls::IWinText* __cdecl CreateDefaultText81(int a, unsigned b);  // 0x00989130
 void* __cdecl AllocWindow81(unsigned size, int align, const char* name, void* alloc);  // 0x009512d0
@@ -2729,26 +2730,28 @@ struct PUI81c : SP::cPropertyUI {
 };
 
 template <typename T>
-static inline void ClearVec81(T& vec)
+static inline void ClearVecRange81(OwningSpVector<T>& v)
 {
-  if (vec.mpBegin != vec.mpEnd) {
-    memmove_nd_011e0744(vec.mpBegin, vec.mpEnd, 0);
-    vec.mpEnd = vec.mpBegin;
+  T** b = v.mpBegin;
+  T** e = v.mpEnd;
+  if (b != e) {
+    memmove_nd_011e0744(b, e, (char*)v.mpEnd - (char*)e);
+    v.mpEnd -= (e - b);
   }
 }
 
 // @ 0x00824c20
 void PropertyUIDestroy::ClearControlVectors()
 {
-  ClearVec81(mButton);
-  ClearVec81(mToggleButton);
-  ClearVec81(mComboBox);
-  ClearVec81(mSpinner);
-  ClearVec81(mSlider);
-  ClearVec81(mText);
-  ClearVec81(mTextEdit);
-  ClearVec81(mGrid);
-  ClearVec81(mSubWindow);
+  ClearVecRange81(mButton);
+  ClearVecRange81(mToggleButton);
+  ClearVecRange81(mComboBox);
+  ClearVecRange81(mSpinner);
+  ClearVecRange81(mSlider);
+  ClearVecRange81(mText);
+  ClearVecRange81(mTextEdit);
+  ClearVecRange81(mGrid);
+  ClearVecRange81(mSubWindow);
 }
 
 // @ 0x00824e10
@@ -2758,16 +2761,19 @@ void PUI81c::AddLabel81(const char* text)
   unsigned int idx = tv.empty() ? 0u : static_cast<unsigned int>(tv.mpEnd - tv.mpBegin);
   ScopedRef<EA::UTFWinControls::IWinText> t(CreateDefaultText81(-1, 0xacbf4564));
   EA::RectT<float> r = {0.0f, 0.0f, kEditW, g_013f1cac};
-  AsWindow(t->AsIWindow())->SetCommandId(reinterpret_cast<uintptr_t>(g_015a5d0e));
+  AsWindow(t->AsIWindow())->SetTextStyle(static_cast<unsigned int>(reinterpret_cast<uintptr_t>(g_015a5d0e)));
   AsWindow(t->AsIWindow())->SetArea(r);
-  t->SetTextColor(0xffbac1b3);
-  AsWindow(t->AsIWindow())->SetId(static_cast<unsigned int>(-1));
-  TempString16 out16 = ConvertToString16Temp81(text, -1);
-  AsWindow(t->AsIWindow())->SetText(out16.c_str());
+  AsWindow(t->AsIWindow())->SetFillColor(0xffbac1b3u);
+  AsWindow(t->AsIWindow())->SetShadeColor(static_cast<unsigned int>(-1));
+  {
+    UTFWinWindow* tw = AsWindow(t->AsIWindow());
+    TempString16 out16 = ConvertToString16Temp81(text, -1);
+    tw->SetText(out16.c_str());
+  }
   AsWindow(t->AsIWindow())->Invalidate();
-  t->AutoSize(false);
+  t->AutoSize(true);
   AsWindow(t->AsIWindow())->SetPosition(mCurrentX, mCurrentY);
-  mCurrentX += kRowAdvance;
+  mCurrentX += g_01419dd4;
   VecPushBack(tv, t.mpObject);
   static_cast<UTFWinWindow*>(mHolderWindow.mpObject)->ChildAdd(AsWindow(tv[idx]->AsIWindow()));
 }

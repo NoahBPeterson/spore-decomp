@@ -1386,7 +1386,7 @@ VSLOT(d4);
     uint CallVd8() { return vsD8(); }
     bool Flag388() { return ::Flag388(this); }
 };
-static inline Vec3f RotateOffset(const Quat& q, const Vec3f& v)
+__forceinline Vec3f RotateOffset(const Quat& q, const Vec3f& v)
 {
     float xx = q.x * q.x;
     float yy = q.y * q.y;
@@ -4133,6 +4133,7 @@ extern "C" void __cdecl FUN_00c06160(P*, P*, P) throw(...);                     
 void __cdecl FUN_00c04960(P*, int, int, int, P, P);            // 0x00c04960
 E32* __cdecl FUN_00c033a0(E32*, E32*, E32*);                   // 0x00c033a0
 void  __cdecl FUN_00d7ca90(void*);                             // 0x00d7ca90
+void  __cdecl FUN_00ac4190(int);                               // 0x00ac4190 D4060::ctor
 void* __cdecl FUN_00f3c0e0(void*);                             // 0x00f3c0e0
 void  __cdecl FUN_00d9a290(void*, void*, void*);               // 0x00d9a290
 struct BaseCtor   { void __thiscall ctor(); };                 // 0x00c1f8d0
@@ -6150,21 +6151,17 @@ extern ResourceKey_s0133_29c0 g_ScenarioOverridesKey;   // 0x01572038
 // @ 0x00bc96a0
 void* Stimuli::Find(uint a, uint b)
 {
-    if (((mMask0 & a) | (mMask1 & b)) != 0)
+    if (((mMask0 & a) | (mMask1 & b)) == 0)
+        return 0;
+    for (uint i = 0; i < 8; ++i)
     {
-        uint i = 0;
-        Stimulus* s = &slot[0];
-        do
+        Stimulus* s = &slot[i];
+        if ((s->id & a) | (s->mask & b))
         {
-            if ((s->id & a) | (s->mask & b))
-            {
-                if (g_0168b550)
-                    g_0168b550(s);
-                return s;
-            }
-            ++i;
-            ++s;
-        } while (i < 8);
+            if (g_0168b550)
+                g_0168b550(s);
+            return s;
+        }
     }
     return 0;
 }
@@ -6325,9 +6322,9 @@ void __thiscall CCAnimal::Ctor()
     this->m_1024 = 0;
     this->m_1028 = 0;
     for (int i = 0; i < 0x28; i += 4) *(uint32_t*)(self + 0x1034 + i) = 0;
-    ((M*)(self + 0x1034))->FUN_00ac4190(0);
+    FUN_00ac4190(0);
     for (int i = 0; i < 0x28; i += 4) *(uint32_t*)(self + 0x1060 + i) = 0;
-    ((M*)(self + 0x1060))->FUN_00ac4190(0);
+    FUN_00ac4190(0);
     this->m_108c = (uint32_t)(self + 0x10a4);
     this->m_1090 = (uint32_t)(self + 0x10a4);
     this->m_1094 = (uint32_t)(self + 0x1124);
@@ -6396,32 +6393,38 @@ void** __thiscall VErase::erase(void** first, void** last)
 // @ 0x00c06c30
 void __thiscall V32::insert(E32* pos, E32* val)
 {
-    E32* end = mpEnd;
-    if (end != mpCapacity) {
-        if (pos <= val && val < end) val = val + 1;
-        *end = *(end - 1);
-        E32* q = end - 1;
-        E32* d = end;
-        while (q != pos) { --q; --d; *d = *q; }
-        *pos = *val;
-        mpEnd = end + 1;
+    if (mpEnd != mpCapacity) {
+        const E32* pValue = val;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd != 0)
+            *mpEnd = mpEnd[-1];
+        E32* src = mpEnd - 1;
+        E32* dest = mpEnd;
+        while (src != pos) {
+            --src;
+            --dest;
+            *dest = *src;
+        }
+        *pos = *pValue;
+        ++mpEnd;
         return;
     }
-    int n = (int)(end - mpBegin);
-    int cap = (n <= 0) ? 1 : n * 2;
-    E32* buf = 0;
-    if (cap != 0) {
-        buf = (E32*)operator new[](cap << 5, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    }
-    E32* r = FUN_00c033a0(mpBegin, pos, buf);
-    if (r) *r = *val;
-    E32* r2 = FUN_00c033a0(pos, mpEnd, r + 1);
-    E32* old = mpBegin;
-    if (old != 0 && *(int*)((char*)old - 4) != 0) operator delete[](old);
-    mpEnd = r2;
-    mpBegin = buf;
-    mpCapacity = (E32*)((char*)buf + (cap << 5));
+    const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+    const unsigned nNewSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+    E32* const pNewData = nNewSize != 0 ? (E32*)operator new[](nNewSize * sizeof(E32), "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    E32* const pOldBegin = mpBegin;
+    E32* pNewEnd = FUN_00c033a0(pOldBegin, pos, pNewData);
+    if (pNewEnd != 0)
+        *pNewEnd = *val;
+    E32* const pOldEnd = mpEnd;
+    pNewEnd = FUN_00c033a0(pos, pOldEnd, pNewEnd + 1);
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        operator delete[](mpBegin);
+    mpEnd = pNewEnd;
+    mpBegin = pNewData;
+    mpCapacity = pNewData + nNewSize;
 }
 
 // @ 0x00c06d60
@@ -8502,21 +8505,25 @@ void CreatureBundleOwnerView::OnAddItem(CreatureBundleView* bundle)
 }
 
 // @ 0x00c0d3a0
+extern float g_13f9428;   // milliseconds to seconds (0x013f9428)
+struct Creature_s00c0_d3a0 { char pad000[0xb4c]; void* mpBehavior; };
+void __cdecl RunBehaviorTree(double time, void* root, void* creature, void* state, unsigned arg5e8, unsigned arg5fc);  // 0x00bc86e0
+
 void __cdecl FUN_00c0d3a0(int creature)
 {
-    if (*(void**)(creature + 0xb4c) != 0 && **(int**)(creature + 0xb4c) != 0) {
-        if (SP::GonzagoSystem() != 0) {
-            if (SP::GameTimeManager() != 0) {
-                void* g = SP::GameTimeManager();
-                unsigned long long u = (unsigned long long)((F_b316c0*)g)->f();
-                void* pu = *(void**)(creature + 0xb4c);
-                double d = 0.0;
-                if ((long long)u < 0) d = (double)(long long)u; else d = (double)u;
-                Grid_ResetEntry(d * 0.001f, pu, (void*)creature, (char*)pu + 0x1d0,
-                             *(int*)((char*)pu + 0x5e8), *(int*)((char*)pu + 0x5fc));
-            }
-        }
-    }
+    Creature_s00c0_d3a0* pCreature = (Creature_s00c0_d3a0*)creature;
+    void* tree = pCreature->mpBehavior;
+    if (!tree || *(void**)tree == 0)
+        return;
+    if (!SP::GonzagoSystem())
+        return;
+    if (!SP::GameTimeManager())
+        return;
+    const unsigned long long now = (unsigned long long)((F_b316c0*)SP::GameTimeManager())->f();
+    const double time = (double)now;
+    tree = pCreature->mpBehavior;
+    RunBehaviorTree(time * g_13f9428, *(void**)tree, pCreature, (char*)tree + 0x1d0,
+                    *(unsigned*)((char*)tree + 0x5e8), *(unsigned*)((char*)tree + 0x5fc));
 }
 
 // @ 0x00c0d440
@@ -12807,26 +12814,27 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
 
     vTarget = SP::kNoDirection;
 
-    bool bFoundTarget = false;
+    do {
     if (mbLookAtEnabled)
     {
         if (mpNounManager)
         {
             cSPCreatureBase_s00c1_7de0* pFound = mpNounManager->FindCreature(0xce9f6639);
-            if (pFound && pFound->mpAnimTarget)
+            if (pFound)
             {
-                if (pFound->mbHasPartFlag)
-                    SetLookAt(pFound, ((cSPCreatureBase_s00c1_7350*)pFound->mpAnimTarget)->GetBodyPartIndex(1, 0));
-                else
-                    SetLookAt(pFound, ((cSPCreatureBase_s00c1_7350*)pFound->mpAnimTarget)->GetBodyPartIndex(2, 0));
-                bFoundTarget = true;
+                if (pFound->mpAnimTarget)
+                {
+                    if (pFound->mbHasPartFlag)
+                        SetLookAt(pFound, ((cSPCreatureBase_s00c1_7350*)pFound->mpAnimTarget)->GetBodyPartIndex(1, 0));
+                    else
+                        SetLookAt(pFound, ((cSPCreatureBase_s00c1_7350*)pFound->mpAnimTarget)->GetBodyPartIndex(2, 0));
+                    break;
+                }
             }
         }
     }
 
-    if (!bFoundTarget)
-    {
-        if (mLocomotion.IsFacingValid())
+    if (mLocomotion.IsFacingValid())
         {
             if ((mFlags & 0x200) != 0)
             {
@@ -12904,7 +12912,7 @@ void __declspec(noinline) cSPCreatureBase_s00c1_7de0::LookAtUpdate(float fBlend)
                 }
             }
         }
-    }
+    } while (0);
     switch (mpAnimTarget->mState)
     {
     case 0:
@@ -13396,29 +13404,33 @@ bool cSPCreatureBase_s00c1_8b40::TryJumpToTarget(const Vec3f* a1, const Vec3f* a
 // @ 0x00c196a0
 uint32 cSPCreatureBase_s00c1_8b40::FUN_00c196a0(uint32 index, bool a2, bool a3)
 {
-    uint32* mask = a2 ? mRechargingAbilityBits : mInUseAbilityBits;
-    if (index < 0x58) {
-        bool inUse = (mask[index >> 5] & (1u << (index & 0x1f))) != 0;
-        if (inUse)
-            return 0xffffffffu;
-    }
-    if (mCurrentAttackIdx != 0xffffffffu)
-        return 0xffffffffu;
-    if (index >= GetAbilityCount())
-        return 0xffffffffu;
-    AbilityState* st = &mpAbilityStates[index];
-    Ability_s00c1_8b40* ab = GetAbility(index);
-    if (st->chargeLevel < 1.0f)
-        return 0xffffffffu;
-    if (index < 0x58)
-        mask[index >> 5] |= 1u << (index & 0x1f);
-    if (a2 || a3) {
-        st->chargeLevel = 0.0f;
-        ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave(ab->mCost);
-    }
-    st->applied = false;
-    mpAnimCreature->mField170 = 0;
-    return index;
+    uint32 result = 0xffffffffu;
+    do {
+        uint32* mask = a2 ? mRechargingAbilityBits : mInUseAbilityBits;
+        if (index < 0x58) {
+            bool inUse = (mask[index >> 5] & (1u << (index & 0x1f))) != 0;
+            if (inUse)
+                break;
+        }
+        if (mCurrentAttackIdx != 0xffffffffu)
+            break;
+        if (index >= GetAbilityCount())
+            break;
+        AbilityState* st = &mpAbilityStates[index];
+        Ability_s00c1_8b40* ab = GetAbility(index);
+        if (st->chargeLevel < 1.0f)
+            break;
+        if (index < 0x58)
+            mask[index >> 5] |= 1u << (index & 0x1f);
+        if (a2 || a3) {
+            st->chargeLevel = 0.0f;
+            ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave(ab->mCost);
+        }
+        st->applied = false;
+        mpAnimCreature->mField170 = 0;
+        result = index;
+    } while (0);
+    return result;
 }
 
 // @ 0x00c197a0
@@ -14637,7 +14649,7 @@ uint cSPCreatureBase_s00c1_d640::FUN_00c1d640(const char* name, int mode, uint i
                 if (p)
                     *p = id;
             } else {
-                ((SpUIntVector*)&mSoundIds)->DoInsertValue(mSoundIds.mpEnd, id);
+                mSoundIds.DoInsertValue(mSoundIds.mpEnd, id);
             }
         }
     }
@@ -15203,96 +15215,78 @@ void cCurvePointVector::PushBackDefault()
     }
 }
 
+extern const char kVectorFile[];   // 0x013ebb38
+extern const char kVectorName[];   // 0x013f09b4
 class cUIntVector_s00c1_f580 {
 public:
     uint* mpBegin;    // +0x00
     uint* mpEnd;      // +0x04
     uint* mpCapacity; // +0x08
-    uint* mpFixed;    // +0x10
+    uint  mnAllocator;// +0x0c
+    uint* mpPoolBegin;// +0x10
+
+    static uint* DoAllocate(unsigned n) { return n ? (uint*)operator new[](n * sizeof(uint), kVectorName, 0, 0, kVectorFile, 0xd1) : 0; }
+    void DoFree(uint* p) { if (p && p != mpPoolBegin) operator delete[](p); }
+    static unsigned GetNewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
 
     void insert(void* position, const uint* first, const uint* last, uint); // 0x00c1f6d0
 };
 
+static inline uint* UninitializedCopy(uint* pFirst, uint* pLast, uint* pDest)
+{
+    return (uint*)memcpy(pDest, pFirst, (unsigned)((char*)pLast - (char*)pFirst)) + (pLast - pFirst);
+}
+static inline uint* CopyBackward(uint* pFirst, uint* pLast, uint* pDestEnd)
+{
+    uint* pDest = pDestEnd - (pLast - pFirst);
+    memmove((void*)pDest, (const void*)pFirst, (size_t)(unsigned)((char*)pLast - (char*)pFirst));
+    return pDest;
+}
+static inline uint* CopyNewItems(const uint* pFirst, const uint* pLast, uint* pDest)
+{
+    while (pFirst != pLast)
+        *pDest++ = *pFirst++;
+    return pDest;
+}
+
 // @ 0x00c1f6d0
 void cUIntVector_s00c1_f580::insert(void* position, const uint* first, const uint* last, uint)
 {
-    if (first == last) {
-        return;
-    }
-
-    uint* pEnd = mpEnd;
-    const uint count = (uint)(last - first);
-
-    if (count <= (uint)(mpCapacity - pEnd)) {
-        // The run fits inside the existing block.
-        const uint after = (uint)(pEnd - (uint*)position);
-
-        if (after <= count) {
-            // The run reaches past the old end: the input tail moves into the
-            // free room, then the old tail slides up behind it.
-            FUN_00bc4030((unsigned int const*)((uint*)first + after), (unsigned int const*)last, (unsigned int*)pEnd);
-            mpEnd = pEnd + (count - after);
-
-            memmove((void*)mpEnd, (const void*)position, (size_t)((char*)pEnd - (char*)position));
-            mpEnd = mpEnd + after;
-
-            FUN_00c16090((uint*)first, (uint*)first + after,
-                         (uint*)position + after);
-        } else {
-            // The run fits entirely behind "position": shift the tail right
-            // by "count" elements and drop the run into the gap.
-            uint* pShift = pEnd - count;
-            memcpy(pEnd, pShift, (uint)((char*)pEnd - (char*)pShift));
-            mpEnd = pEnd + count;
-
-            memmove((void*)((char*)pEnd - ((char*)pShift - (char*)position)),
-                    (const void*)position, (size_t)((char*)pShift - (char*)position));
-
-            FUN_00bc4030((unsigned int const*)((uint*)first), (unsigned int const*)((uint*)last), (unsigned int*)position);
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - (uint*)position);
+            uint* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                CopyBackward((uint*)position, pEnd - n, pEnd);
+                FUN_00bc4030((unsigned int const*)first, (unsigned int const*)last, (uint*)position);
+            }
+            else {
+                const uint* middle = first;
+                middle += nExtra;
+                FUN_00bc4030((unsigned int const*)middle, (unsigned int const*)last, mpEnd);
+                mpEnd += n - nExtra;
+                UninitializedCopy((uint*)position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FUN_00c16090((uint*)first, (uint*)middle, (uint*)position + nExtra);
+            }
         }
-        return;
+        else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = GetNewCapacity(nOldSize);
+            const unsigned nNewSize = nGrowSize > (nOldSize + n) ? nGrowSize : (nOldSize + n);
+            uint* const pNewData = DoAllocate(nNewSize);
+            uint* pNewEnd = UninitializedCopy(mpBegin, (uint*)position, pNewData);
+            pNewEnd = CopyNewItems(first, last, pNewEnd);
+            pNewEnd = UninitializedCopy((uint*)position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
     }
-
-    // Grow: allocate a fresh block, splice the three pieces in, then free the
-    // old block unless it is the in-place buffer.
-    const uint size = (uint)(pEnd - mpBegin);
-    uint newCapacity = size * 2;
-    if (size == 0) {
-        newCapacity = 1;
-    }
-    uint needed = size + count;
-    if (needed < newCapacity) {
-        needed = newCapacity;
-    }
-
-    uint* pNew = 0;
-    if (needed != 0) {
-        pNew = (uint*)operator new[](
-            needed * 4, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
-            "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-    }
-
-    const uint headBytes = (uint)((char*)position - (char*)mpBegin);
-    memcpy(pNew, mpBegin, headBytes);
-    uint* pDst = (uint*)((char*)pNew + headBytes);
-
-    for (const uint* src = first; src != last; ++src) {
-        *pDst++ = *src;
-    }
-
-    const uint tailBytes = (uint)((char*)pEnd - (char*)position);
-    memcpy(pDst, position, tailBytes);
-    uint* pNewEnd = (uint*)((char*)pDst + tailBytes);
-
-    if (mpBegin != 0 && mpBegin != mpFixed) {
-        operator delete[](mpBegin);
-    }
-
-    mpEnd      = pNewEnd;
-    mpBegin    = pNew;
-    mpCapacity = (uint*)((char*)pNew + needed * 4);
 }
 
 // @ 0x00c1f8d0

@@ -2247,8 +2247,8 @@ void __cdecl FUN_00b74d60(int* base, int i, int n, int idx, int value,
                           PosV3 pos);                                       // 0xb74d60
 char* __cdecl FUN_00b73780(char* first, char* last, char* dst);            // 0xb73780
 char* __cdecl FUN_00b739f0(char* first, char* last, char* dst);            // 0xb739f0
-void __cdecl FUN_00b73890(void** out, char* first, char* last, char* dst,
-                          char* at);                                       // 0xb73890
+void __cdecl FUN_00b73890(void** out, char* first, char* last, char* dst); // 0xb73890
+                          
 void __cdecl FUN_00b738e0(char* dst, unsigned n, const void* src);         // 0xb738e0
 void __cdecl FUN_00cc8b50(void* first, void* last, void* dst);             // 0xcc8b50
 void __cdecl FUN_00edba80(void* first, void* last, void* dst);             // 0xedba80
@@ -4859,55 +4859,45 @@ void f_00b75c60(ObstaclePoint* a, ObstaclePoint* b, ObstaclePoint* buf, CmpV3 cm
 // @ 0x00b75dc0
 void E16Vector::Insert(char* at, unsigned n, const void* value)
 {
-    char* mEnd = mpEnd;
-    char* mCapEnd = mpCapEnd;
-    char* mBegin = mpBegin;
-
-    unsigned avail = (unsigned)(mCapEnd - mEnd) >> 4;
-    if (n > avail) {
-        unsigned n0 = (unsigned)(mEnd - mBegin) >> 4;
-        unsigned cap2 = n0 != 0 ? n0 * 2 : 1;
-        unsigned size = (n0 + n < cap2) ? cap2 : (n0 + n);
-        char* nb = size != 0
-            ? (char*)EAAllocate(size * 0x10, "Simulator", 0, 0, g_13ebb38, 0xd1)
-            : 0;
-        char* mid = FUN_00b739f0(mBegin, at, nb);
-        FUN_00b738e0(mid, n, value);
-        char* dst = FUN_00b739f0(at, mEnd, mid + n * 0x10);
-        if (mBegin != 0 && *(int*)(mBegin - 4) != 0)
-            operator delete(mBegin);
-        mpEnd = dst;
-        mpBegin = nb;
-        mpCapEnd = nb + size * 0x10;
-        return;
-    }
-
-    if (n == 0)
-        return;
-
-    E16 local;
-    local.x = *(float*)value;
-    local.y = *(float*)((char*)value + 4);
-    local.z = *(float*)((char*)value + 8);
-    local.c = *(char*)((char*)value + 0xc);
-
-    unsigned elemsAfter = (unsigned)(mEnd - at) >> 4;
-
-    if (n < elemsAfter) {
-        char* dst = mEnd - n * 0x10;
-        FUN_00b73890((void**)&value, dst, mEnd, mEnd, at);
-        mpEnd = mEnd + n * 0x10;
-        FUN_00edba80(at, dst, mEnd + n * 0x10);
-        FUN_00898580(at, at + n * 0x10, &local);
+    if (n <= ((unsigned)(mpCapEnd - mpEnd) >> 4)) {
+        if (n > 0) {
+            E16 temp;
+            temp.x = *(float*)value;
+            temp.y = *(float*)((char*)value + 4);
+            temp.z = *(float*)((char*)value + 8);
+            temp.c = *(char*)((char*)value + 0xc);
+            const unsigned nExtra = (unsigned)(mpEnd - at) >> 4;
+            char* const pEnd = mpEnd;
+            if (n < nExtra) {
+                char* out;
+                FUN_00b73890((void**)&out, pEnd - n * 0x10, pEnd, pEnd);
+                mpEnd += n;
+                FUN_00edba80(at, pEnd - n * 0x10, pEnd);
+                FUN_00898580(at, at + n * 0x10, &temp);
+            } else {
+                FUN_00b738e0(pEnd, n - nExtra, &temp);
+                mpEnd += n - nExtra;
+                char* out;
+                FUN_00b73890((void**)&out, at, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FUN_00898580(at, pEnd, &temp);
+            }
+        }
     } else {
-        char* oldEnd = mEnd;
-        FUN_00b738e0(mEnd, n - elemsAfter, &local);
-        mpEnd = mEnd + (n - elemsAfter) * 0x10;
-        FUN_00b73890((void**)&at, at, oldEnd, mEnd + (n - elemsAfter) * 0x10,
-                      at);
-        mpEnd = mEnd
-            + (n - elemsAfter) * 0x10 + elemsAfter * 0x10;
-        FUN_00898580(at, oldEnd, &local);
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin) >> 4;
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        char* const pNewData = nNewSize != 0
+            ? (char*)EAAllocate(nNewSize * 0x10, "Simulator", 0, 0, g_13ebb38, 0xd1)
+            : 0;
+        char* pNewEnd = FUN_00b739f0(mpBegin, at, pNewData);
+        FUN_00b738e0(pNewEnd, n, value);
+        pNewEnd = FUN_00b739f0(at, mpEnd, pNewEnd + n * 0x10);
+        if (mpBegin && *(int*)(mpBegin - 4) != 0)
+            operator delete(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapEnd = pNewData + nNewSize * 0x10;
     }
 }
 
@@ -5284,33 +5274,85 @@ void __fastcall FUN_00b76d20(char* self, int, float* p, float a3, int a4, char a
     ((C76530*)vv)->Push(local);
 }
 
-// @ 0x00b76e00
-void __fastcall FUN_00b76e00(char* self, int, float k1, float k2)
-{
-    int ht = (int)(self + 0x49e0);
-    int** buckets = *(int***)(self + 0x49e4);
-    int nb = *(int*)(self + 0x49e8);
-    int* node = *buckets;
-    int** bp = buckets;
-    if (!node) { ++bp; while (!*bp) ++bp; node = *bp; }
-    if (node != buckets[nb]) {
-        do {
-            void* o = (void*)*node;
-            ((C74f80*)self)->Notify(o, *(float*)((char*)node + 4), k2);
-            int local = *(int*)((char*)o + 0x24);
-            RefVal** p = FUN_00b76460((MR*)ht, 0, (const int&)local);
-            RefVal* old = (RefVal*)*p;
-            if ((void*)o != (void*)old) {
-                ((RefVal*)o)->AddRef();
-                *p = (RefVal*)o;
-                if (old) old->Release();
-            }
-            node = *(int**)((char*)node + 8);
-            if (!node) { ++bp; while (!*bp) ++bp; node = *bp; }
-        } while (node != buckets[nb]);
+namespace mig_b76e00 {
+struct Item {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    int      mnData04[8];
+    unsigned mnId;
+};
+struct ItemRef {
+    Item* mpObject;
+    ItemRef& operator=(Item* p)
+    {
+        if (p != mpObject) {
+            Item* const pOld = mpObject;
+            p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+        return *this;
     }
-    ((C75c00*)ht)->DoFreeNodes(buckets, nb);
-    *(int*)(self + 0x49ec) = 0;
+};
+struct ItemMap { __declspec(noalias) ItemRef& operator[](const unsigned& key); };  // 0x00b76460
+struct Node { Item* first; float second; Node* mpNext; };
+struct Iterator {
+    Node* mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    Iterator& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    Node* operator->() const { return mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+struct PendingMap {
+    int      mnHash;
+    Node**   mpBucketArray;
+    unsigned mnBucketCount;
+    unsigned mnElementCount;
+    Iterator begin()
+    {
+        Iterator i(mpBucketArray);
+        if (!i.mpNode) i.increment_bucket();
+        return i;
+    }
+    Iterator end() { return Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    void DoFreeNodes(Node** p, unsigned n);     // 0x00a1b6c0
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+};
+struct Network {
+    char       pad[0x49e0];
+    PendingMap mPending;
+    void Apply(Item* pItem, float fValue, float fTime);   // 0x00b74f80
+    void CommitPending(ItemMap& items, float fTime);
+};
+}
+// @ 0x00b76e00
+void __fastcall FUN_00b76e00(char* self, int items, float k1, float k2)
+{
+    mig_b76e00::Network* net = (mig_b76e00::Network*)self;
+    mig_b76e00::ItemMap& itemMap = *(mig_b76e00::ItemMap*)items;
+    for (mig_b76e00::Iterator it = net->mPending.begin(); it != net->mPending.end(); ++it) {
+        mig_b76e00::Item* const pItem = it->first;
+        net->Apply(pItem, it->second, k2);
+        const unsigned nId = pItem->mnId;
+        itemMap[nId] = pItem;
+    }
+    net->mPending.clear();
 }
 
 // @ 0x00b76f10
@@ -5623,9 +5665,9 @@ void Spawner::ClearTable(HashTable* pTable, u32 keyLo, u32 keyHi)
     range.last         = last;
 
     if (keyLo | keyHi) {
-        HtResult found;
-        pTable->Find(&found, &keyLo);
-        range.first = found.it;
+        HtRange found;
+        pTable->Find((HtResult*)&found, &keyLo);
+        range = found;
     }
 
     for (HtIter it = range.first; it.node != range.last.node; ) {
