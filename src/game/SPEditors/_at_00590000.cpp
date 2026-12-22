@@ -1438,15 +1438,29 @@ bool cSPEditorAppEconomy59e360::CanAfford(int type, int amount)
 bool cSPEditorAppEconomy59e360::CanAffordBlock(cSPEditorBlock59e360* block)
 {
     int multiplier = 2;
-    if (((block->mFlags >> 7) & 1) != 0)
+    // The cast through signed char keeps the bit test as retail writes it (a 32-bit load, `shr eax, 7`,
+    // `test al, 1`): without it cl folds the test to `test byte ptr [mFlags], 0x80`.
+    if (((signed char)(block->mFlags >> 7) & 1) != 0)
         multiplier = 1;
-    if (CanAfford(0, block->mCost) &&
-        CanAfford(1, block->mCost1 * multiplier) &&
-        CanAfford(2, block->mCost2 * multiplier) &&
-        CanAfford(4, CeilToInt((float)multiplier * block->mComplexity))) {
-        if (block->mCost3Type == 2 || CanAfford(3, multiplier))
-            return CanAfford(5, multiplier) != 0;
-    }
+
+    int cost = block->mCost;
+    if (!CanAfford(0, cost))
+        return false;
+
+    int cost1 = block->mCost1 * multiplier;
+    if (!CanAfford(1, cost1))
+        return false;
+
+    int cost2 = block->mCost2 * multiplier;
+    if (!CanAfford(2, cost2))
+        return false;
+
+    int complexity = CeilToInt(multiplier * block->mComplexity);
+    if (!CanAfford(4, complexity))
+        return false;
+
+    if (block->mCost3Type == 2 || CanAfford(3, multiplier))
+        return CanAfford(5, multiplier) ? true : false;
     return false;
 }
 

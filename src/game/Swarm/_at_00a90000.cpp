@@ -3911,15 +3911,21 @@ void cTimedState::Advance(float dt)
 // @ 0x00a9ae50
 void __cdecl FUN_00a9ae50(const float* m, float* v)
 {
-    const float x = v[0];
-    const float y = v[1];
+    // Declared z, y, x: cl numbers locals by first reference, and that order puts z in xmm0 and x in xmm6.
     const float z = v[2];
-
-    const float w = 1.0f / (((m[3] * x + m[7] * y) + m[11] * z) + m[15]);
-
-    v[0] = w * (((m[4] * y + m[8] * z) + m[0] * x) + m[12]);
-    v[1] = w * (((m[1] * x + m[5] * y) + m[9] * z) + m[13]);
-    v[2] = w * (((m[2] * x + m[6] * y) + m[10] * z) + m[14]);
+    const float y = v[1];
+    const float x = v[0];
+    const float rx = ((m[4] * y + m[8] * z) + m[0] * x) + m[12];
+    const float ry = ((m[1] * x + m[5] * y) + m[9] * z) + m[13];
+    const float rz = ((m[2] * x + m[6] * y) + m[10] * z) + m[14];
+    const float rw = ((m[3] * x + m[7] * y) + m[11] * z) + m[15];
+    const float invW = 1.0f / rw;
+    // Keeps the four sums where they are written: with nothing between them and the products, cl folds each
+    // single-use sum into its product and issues the chains in another order.
+    __assume(rw != 0.0f);
+    v[0] = rx * invW;
+    v[1] = ry * invW;
+    v[2] = rz * invW;
 }
 
 // @ 0x00a9af40
