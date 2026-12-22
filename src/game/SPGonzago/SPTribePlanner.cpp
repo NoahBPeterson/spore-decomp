@@ -4402,11 +4402,13 @@ void TribePlanner_s00ce6260::Attach(Tribe_s00ce6260* tribe, bool bSkipPlans)
         mGroups.FUN_00ce5ff0();
         mGroups.FUN_00ce60c0(12);
         TribeData_s00ce6260* data = FUN_00c8ea70(*(uint32_t*)((char*)mpTribe + 0x550));
-        for (int g = 0; g < 12; ++g) {
+        GroupEntry_s00ce6260* pGroup = g_15810f0;
+        int n = 12;
+        while (n--) {
             uint32_t* ids;
             int count;
-            if (GetPropertyAsUint32Array_00ce6260(data->mpProperties, g_15810f0[g].mKey, &count, &ids) && count > 0) {
-                PlannerStepVector_s00ce6260* steps = mGroups.FUN_00ce6170(&g_15810f0[g]);
+            if (GetPropertyAsUint32Array_00ce6260(data->mpProperties, pGroup->mKey, &count, &ids) && count > 0) {
+                PlannerStepVector_s00ce6260* steps = mGroups.FUN_00ce6170(pGroup);
                 steps->FUN_00ce4f90(count);
                 for (int i = 0; i < count; ++i) {
                     PlanConfig_s00ce6260* cfg = FUN_00ce2d20(ids[i]);
@@ -4422,6 +4424,7 @@ void TribePlanner_s00ce6260::Attach(Tribe_s00ce6260* tribe, bool bSkipPlans)
                     }
                 }
             }
+        	++pGroup;
         }
     }
 }

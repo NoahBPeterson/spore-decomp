@@ -20,6 +20,11 @@ static IntPair* AdjacentFind(IntPair* first, IntPair* last)
     return last;
 }
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+
+static __forceinline bool Differs(int a, int b) { return a != b; }
+
 // @ 0x00593ba0
 IntPair* __cdecl FUN_00593ba0(IntPair* first, IntPair* last)
 {
@@ -27,8 +32,18 @@ IntPair* __cdecl FUN_00593ba0(IntPair* first, IntPair* last)
     if (first != last) {
         IntPair* dest = first;
         for (++first; first != last; ++first) {
-            if (!(*dest == *first))
-                *++dest = *first;
+            int x = ((const volatile int*)first)[0];
+            int k = ((const int*)dest)[0];
+            int y = ((const volatile int*)first)[1];
+            if (k == x) {
+                k = ((const int*)dest)[1];
+                _ReadWriteBarrier();
+                if (k == y)
+                    continue;
+            }
+            ++dest;
+            ((int*)dest)[0] = x;
+            ((int*)dest)[1] = y;
         }
         return ++dest;
     }

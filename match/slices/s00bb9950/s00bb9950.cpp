@@ -607,37 +607,25 @@ bool cStarRecord::UpdateSETI()
         return (mFlags >> 13) & 1;
 
     bool ok = true;
-    if ((mFlags & 0x30) != 0)
-        goto setflag;
-
-    if (!FUN_00c8b520(mType))
-        goto setflag;
-
-    if (mEmpireID == (uint32_t)(uintptr_t)FUN_01021090())
-        goto setflag;
-
-    {
-        uint32_t result = 0;
-        IPropertyManager* pm = (IPropertyManager*)SP_PropertyManager();
-        void* holder = 0;
-        pm->GetProperty(*(uint32_t*)0x1689fe0, 0x30608f0b, &holder);
-        if (holder != 0) {
+    if ((mFlags & 0x30) == 0 && FUN_00c8b520(mType) && mEmpireID != (uint32_t)(uintptr_t)FUN_01021090()) {
+        TsPropRef list;
+        IPropertyManager* const pm = (IPropertyManager*)SP_PropertyManager();
+        list.Reset();
+        pm->GetProperty(*(uint32_t*)0x1689fe0, 0x30608f0b, &list.mpObject);
+        if (list.mpObject != 0) {
             float v = 0.0f;
             uint32_t hash = (mTechLevel == 5) ? 0x5b07986u : 0x5b07984u;
-            ((void(__cdecl*)(void*, uint32_t, float*))0x40cf10)(holder, hash, &v);
+            ((void(__cdecl*)(void*, uint32_t, float*))0x40cf10)(list.mpObject, hash, &v);
             double r = gRandom.NextF();
             if (!((double)v <= r)) {
                 mFlags |= 0x4000;
                 ok = false;
             }
-            ((void(__thiscall*)(void*))(*(uint32_t**)holder)[1])(holder);
-            if (!ok)
-                return (mFlags >> 13) & 1;
         }
     }
 
-setflag:
-    mFlags |= 0x2000;
+    if (ok)
+        mFlags |= 0x2000;
     return (mFlags >> 13) & 1;
 }
 

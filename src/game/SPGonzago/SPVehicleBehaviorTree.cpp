@@ -5350,7 +5350,7 @@ struct cQueryable_s00dc9430 {
     virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
     virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39();
     virtual void V40(); virtual void V41(); virtual void V42(); virtual void V43();
-    virtual void V44(); virtual void V45(); virtual void V46();
+    virtual void V44(); virtual void V45();
     virtual cVehicle_s00dc9430* QueryInterface(const void* pTypeId);   // slot 0xb8
 };
 struct cVehicle_s00dc9430 {
@@ -5367,6 +5367,22 @@ struct cVehicle_s00dc9430 {
 bool FUN_00dc8f30_s00dc9430(cVehicle_s00dc9430* pVeh, void* pOut);
 struct cVehicleList_s00dc9430 { cQueryable_s00dc9430** mpBegin; cQueryable_s00dc9430** mpEnd; };
 
+struct Delta_s00dc9430 {
+    float x, y, z;
+    Delta_s00dc9430() {}
+    Delta_s00dc9430(float a, float b, float c) : x(a), y(b), z(c) {}
+    Delta_s00dc9430(const Delta_s00dc9430& o) : x(o.x), y(o.y), z(o.z) {}
+};
+
+inline Delta_s00dc9430 SubCopy_s00dc9430(const Vec3_s00dc9430& a, const Vec3_s00dc9430& b)
+{
+    Delta_s00dc9430 r(a.x, a.y, a.z);
+    r.x -= b.x;
+    r.y -= b.y;
+    r.z -= b.z;
+    return r;
+}
+
 // @ 0x00dc9430
 void AttemptRepark(cVehicle_s00dc9430* pVeh)
 {
@@ -5378,6 +5394,7 @@ void AttemptRepark(cVehicle_s00dc9430* pVeh)
     }
 
     Vec3_s00dc9430 pos;
+    Vec3_s00dc9430 wander;
     if (FUN_00dc8f30_s00dc9430(pVeh, &pos))
     {
         pTimer->Stop();
@@ -5390,11 +5407,12 @@ void AttemptRepark(cVehicle_s00dc9430* pVeh)
     pTimer->Restart();
     if (pVeh->mFlags & 2)
     {
-        pVeh->GetWanderPoint(pos);
+        pVeh->GetWanderPoint(wander);
         cTransform_s00dc9430* pXform = &pVeh->mTransform;
         cVehicleList_s00dc9430* pList = (cVehicleList_s00dc9430*)pXform->GetPositionTable();
+        cQueryable_s00dc9430** it = pList->mpBegin;
         cQueryable_s00dc9430** pEnd = pList->mpEnd;
-        for (cQueryable_s00dc9430** it = pList->mpBegin; it != pEnd; ++it)
+        for (; it != pEnd; ++it)
         {
             cQueryable_s00dc9430* pObj = *it;
             if (!pObj)
@@ -5404,8 +5422,11 @@ void AttemptRepark(cVehicle_s00dc9430* pVeh)
                 continue;
             cTransform_s00dc9430* pOtherXform = &pOther->mTransform;
             const Vec3_s00dc9430* pPos = pOtherXform->GetPosition();
-            Vec3_s00dc9430 d = *pPos - pos;
-            float dist = sqrtf(d.z * d.z + d.y * d.y + d.x * d.x);
+            Delta_s00dc9430 d = SubCopy_s00dc9430(*pPos, wander);
+            float sq = d.z * d.z;
+            sq += d.y * d.y;
+            sq += d.x * d.x;
+            volatile float dist = sqrtf(sq);
             float r = pOtherXform->GetRadius();
             if (pXform->GetRadius() + r > dist)
                 pOther->PlaySomething();
