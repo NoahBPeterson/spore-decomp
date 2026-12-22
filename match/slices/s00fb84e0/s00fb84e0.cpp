@@ -24,21 +24,9 @@ struct ColorRGB {
     ColorRGB() {}
     ColorRGB(float rr, float gg, float bb) : r(rr), g(gg), b(bb) {}
     ColorRGB(const ColorRGB& o) : r(o.r), g(o.g), b(o.b) {}
+    ColorRGB& operator=(const ColorRGB& o) { r = o.r; g = o.g; b = o.b; return *this; }
 };
 struct Vec3 { float x, y, z; };
-
-// SSE clamp helper (the original's inline EA math, maxss/minss).
-__forceinline float Clamp01(float v)
-{
-    float hi = 1.0f;
-    __asm {
-        xorps xmm0, xmm0
-        maxss xmm0, v
-        minss xmm0, hi
-        movss v, xmm0
-    }
-    return v;
-}
 
 void __cdecl RGBToHSL(ColorRGB c, float* h, float* s, float* l);    // 0x67ff30
 
@@ -53,7 +41,8 @@ void __cdecl CopySubBuffer(void* buf, int);                         // 0xfb8410
 void __cdecl ResampleTiles(int buf, int);                           // 0xfb84e0
 
 // Colour-space helpers (platform library).
-float* __cdecl HSLToRGB(float* out, float h, float s, float l);     // 0x67fe30
+ColorRGB __cdecl HSLToRGB(float h, float s, float l);               // 0x67fe30
+float* __cdecl HSLToRGB(float* out, float h, float s, float l);     // the same function, hidden result pointer spelled out
 
 // Property bag access (0x41ea70) and texture lock / unlock (0x11ef750 / 0x11ef880);
 // both callees clean their own stack arguments.
@@ -66,6 +55,9 @@ struct TexDevice {
 void* __cdecl FUN_0067dd60();                                       // 0x67dd60
 
 // ---- in-slice cross references ----------------------------------------------
+ColorRGB ScaleHSL(ColorRGB c, float sS, float sL);                  // 0xfb8fc0
+ColorRGB ScaleHSLDiv(ColorRGB c, float dS, float dL, bool flag);    // 0xfb90b0
+// the same two with the hidden result pointer spelled out, as the stop accessors below call them
 float* ScaleHSL(float* out, ColorRGB c, float sS, float sL);        // 0xfb8fc0
 float* ScaleHSLDiv(float* out, ColorRGB c, float dS, float dL,
                    char flag);                                      // 0xfb90b0
@@ -345,34 +337,26 @@ void PlanetColor::SampleColor(float* out, float t)
 // =============================================================== HSL helpers
 
 // @ 0x00fb8fc0
-float* ScaleHSL(float* out, ColorRGB c, float sS, float sL)
+ColorRGB ScaleHSL(ColorRGB c, float sS, float sL)
 {
-    float H, L, S;
-    RGBToHSL(c, &H, &S, &L);
-    ColorRGB tmp;
-    float* t = HSLToRGB((float*)&tmp, H, Clamp01(S * sS), Clamp01(L * sL));
-    out[0] = t[0];
-    out[1] = t[1];
-    out[2] = t[2];
+    float h, s, l;
+    RGBToHSL(c, &h, &s, &l);
+    ColorRGB out;
+    out = HSLToRGB(h, SseClamp01(s * sS), SseClamp01(l * sL));
     return out;
 }
 
 // @ 0x00fb90b0
-float* ScaleHSLDiv(float* out, ColorRGB c, float dS, float dL, char flag)
+ColorRGB ScaleHSLDiv(ColorRGB c, float dS, float dL, bool flag)
 {
-    if (flag != 0) {
-        float H, S, L;
-        RGBToHSL(c, &H, &S, &L);
-        ColorRGB tmp;
-        float* t = HSLToRGB((float*)&tmp, H, Clamp01(S / dS), Clamp01(L / dL));
-        out[0] = t[0];
-        out[1] = t[1];
-        out[2] = t[2];
-        return out;
+    ColorRGB out;
+    if (flag) {
+        float h, s, l;
+        RGBToHSL(c, &h, &s, &l);
+        out = HSLToRGB(h, SseClamp01(s / dS), SseClamp01(l / dL));
+    } else {
+        out = c;
     }
-    out[0] = c.r;
-    out[1] = c.g;
-    out[2] = c.b;
     return out;
 }
 

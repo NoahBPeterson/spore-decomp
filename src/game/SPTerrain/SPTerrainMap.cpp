@@ -597,7 +597,6 @@ static inline cCubeImage* MapAsCubeImage(cTerrainMapSet* set, SP::tMapType slot)
 }
 
 struct AtlasSampler {
-    double Sample(float v);
     float SampleFloat(float v);                                     // 0x00fb9e70
 };
 
@@ -742,7 +741,7 @@ struct CCubeQuery {
     Vec4f* DirToTerrainColor(Vec4f* out, const Vec4f* dir);   // 0x00f713e0
     Vec4f* GetColorA(Vec4f* out, const Vec4f* unused);        // 0x00f715d0
     Vec4f  GetColorB(const Vec4f* unused);                    // 0x00f71610
-    Vec4f* GetScaledColor(Vec4f* out, const Vec4f* unused);   // 0x00f716b0
+    Vec4f  GetScaledColor(const Vec4f* dir);                  // 0x00f716b0
 };
 
 // ---- Height / normal surface sampler helpers (0x00f73260) ----
@@ -1012,13 +1011,6 @@ void  Matrix33Assign(void* out, const void* src);         // 0x0041cb40
 void  GetCameraLocationInfo(void* viewer, Vector4* out, int, int, int); // 0x007c3d30
 void  GetCameraDirInfo(void* viewer, Vector4* out);            // 0x00fb8db0
 float SqrtF(float f);         // 0x006be790 (linker-resolved CRT sqrt helper)
-struct IEff {
-    void** mpVtbl;
-};
-inline void*  EffGet(void* mgr, unsigned int key, void* p) { return ((void*(*)(void*,unsigned int,void*))(((void**)mgr)[0x8c/4]))(mgr, key, p); }
-inline void   EffAddRef(IEff* e)                           { ((void(*)(IEff*))(e->mpVtbl[0]))(e); }
-inline void   EffRelease(IEff* e)                          { ((void(*)(IEff*))(e->mpVtbl[1]))(e); }
-inline float  EffCall20(IEff* e, const Vector4* dir)            { return ((float(*)(IEff*,const Vector4*))(e->mpVtbl[0x20/4]))(e, dir); }
 extern "C" char g_13ef094[];    // 0x013ef094 (terrain-map base vtable)
 class cTerrainProbe {
 public:
@@ -1488,10 +1480,13 @@ float cTerrainEffectMapNormal::GetRatio(const float* dir)
     if (height == 0 || normal == 0)
         return 0.0f;
 
-    float k  = mpMapSet->mMaxHeight;
-    float hi = (mpMapSet->mBeachHeight + mpMapSet->mWaterHeight) * k;
-    float lo = mpMapSet->mWaterHeight * k;
-    float b  = mpMapSet->mMinCliffGradient;
+    cTerrainMapSet* set = mpMapSet;
+    float k  = set->mMaxHeight;
+    _ReadWriteBarrier();
+    float hi = (set->mBeachHeight + set->mWaterHeight) * set->mMaxHeight;
+    _ReadWriteBarrier();
+    float lo = set->mWaterHeight * set->mMaxHeight;
+    float b  = set->mMinCliffGradient;
 
     cCubeMapCoord r;
     DirPtrToCube(dir, &r);
@@ -1597,19 +1592,21 @@ float CubeOwner::Test32(const float* p)
 float CubeOwner::Slope16(const float* p)
 {
     cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
-    if (height == NULL)
-        return 0.0f;
+    if (height != NULL) {
+        _ReadWriteBarrier();
+        cTerrainMapSet* set = mpMapSet;
+        float f1 = set->mMaxHeight;
+        _ReadWriteBarrier();
+        float hi = set->mWaterHeight * set->mMaxHeight;
 
-    float maxHeight = mpMapSet->mMaxHeight;
-    float hi = mpMapSet->mWaterHeight * maxHeight;
+        cCubeMapCoord uv;
+        DirPtrToCube(p, &uv);
 
-    cCubeMapCoord uv;
-    DirPtrToCube(p, &uv);
-
-    float r = height->GetFloat(&uv);
-    if (hi <= r * maxHeight)
-        return 0.0f;
-    return (hi - r * maxHeight) / (hi + maxHeight);
+        float h = height->GetFloat(&uv) * f1;
+        if (hi > h)
+            return (hi - h) / (hi + f1);
+    }
+    return 0.0f;
 }
 
 // @ 0x00f70250
@@ -1660,17 +1657,20 @@ int CubeOwner::CountSubs()
 float CubeOwner::SampleImage(const float* p)
 {
     cCubeImage* control = MapAsCubeImage(mpMapSet, SP::kMapControl);
-    if (control == NULL)
-        return 0.0f;
+    if (control != NULL) {
+        cCubeMapCoord uv;
+        DirPtrToCube(p, &uv);
 
-    cCubeMapCoord uv;
-    DirPtrToCube(p, &uv);
-
-    float r = control->SampleBilinear(&uv);
-    double v = mpAtlas->Sample(r);
-    if (v < 0.05)
-        return 0.0f;
-    return 1.0f;
+        float r = control->SampleBilinear(&uv);
+        float v = mpAtlas->SampleFloat(r);
+        float res;
+        if (0.05f > v)
+            res = 0.0f;
+        else
+            res = 1.0f;
+        return res;
+    }
+    return 0.0f;
 }
 
 // @ 0x00f70660
@@ -1957,25 +1957,62 @@ int QueryScaleA()
     return 0;
 }
 
+// The effects manager's lookup at slot +0x8c.
+struct IEffectManager_s00f7_16b0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0C();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1C();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2C();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3C();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4C();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5C();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6C();
+    virtual void Slot70();
+    virtual void Slot74();
+    virtual void Slot78();
+    virtual void Slot7C();
+    virtual void Slot80();
+    virtual void Slot84();
+    virtual void Slot88();
+    virtual IEffect* FindEffect(unsigned int key, int flags);   // +0x8c
+};
 // @ 0x00f716b0
-Vector4* CCubeQuery::GetScaledColor(Vector4* out, const Vector4* unused)
+Vector4 CCubeQuery::GetScaledColor(const Vector4* dir)
 {
-    IEff* eff = (IEff*)EffGet(SP::EffectsManager(), 0x107ae878, 0);
+    IEffect* eff = reinterpret_cast<IEffectManager_s00f7_16b0*>(SP::EffectsManager())->FindEffect(0x107ae878, 0);
     if (eff)
-        EffAddRef(eff);
+        eff->AddRef();
     float s = 1.0f;
-    if (eff) {
-        s = EffCall20(eff, unused);
-        if (eff)
-            EffRelease(eff);
-    }
-    const float* p = (const float*)((char*)mpTerrain + 0x59c);
-    out->x = p[0] * s;
-    out->y = p[1] * s;
-    out->z = p[2] * s;
-    out->w = s;
     if (eff)
-        EffRelease(eff);
+        s = eff->EvalAt(&dir->x);
+    const TerrainBody& b = mpTerrain->body;
+    Vector4 out;
+    out.x = b.colorB_r * s;
+    out.y = b.colorB_g * s;
+    out.z = b.colorB_b * s;
+    out.w = s;
+    if (eff)
+        eff->Release();
     return out;
 }
 

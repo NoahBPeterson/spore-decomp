@@ -1,1 +1,0 @@
-00537390  521  Vec16::insertOne(pos, v): shift the [pos, mpEnd) tail up one 16-byte slot then raw-copy v into *pos, reallocating via EASTL_Allocate when at capacity; the grow path and raw-copy tail differ from retail. flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv WEAK (28 valid, 47.0% cov)

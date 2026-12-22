@@ -503,7 +503,6 @@ struct cAnimatingCreature_s00a0_3da0
 	void FUN_00a04ca0(unsigned char value);  // 0x00a04ca0 (cAnimatingCreature::FUN_00a04ca0)
 	void FUN_00a04cc0(unsigned char value);  // 0x00a04cc0 (cAnimatingCreature::FUN_00a04cc0)
 };
-extern "C" float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out) throw(...);              // 0x00a04590
 struct BlendCall_s00a0_4630 { static __declspec(noalias) float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out); };
 void FUN_00a04630(cAnimatingCreature_s00a0_3da0* self, unsigned char param2, unsigned char param3);  // 0x00a04630
 #define g_softStateDirty      (*(uint32_t*)0x16f9528)
@@ -5626,29 +5625,31 @@ void cAnimatingCreature_s00a0_3da0::FUN_00a04550(int index, const float* value)
 	dst[2] = value[2];
 }
 
+// The four blend weights, built whole for each mode and assigned to the caller's vector.
+struct BlendVector_s00a0_4590 {
+    float x, y, z, w;
+    BlendVector_s00a0_4590() {}
+    BlendVector_s00a0_4590(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
 // @ 0x00a04590
-extern "C" float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out) throw(...)
+void FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, BlendVector_s00a0_4590* out)
 {
-	int mode = self->m_mode54;
-	if (mode == 4)
-		mode = self->m_mode50;
-	if (mode == 0)
-	{
-		out[0] = 1.0f; out[1] = 0.0f; out[2] = 0.0f; out[3] = 1.0f;
-	}
-	else if (mode == 1)
-	{
-		out[0] = 1.0f; out[1] = 0.0f; out[2] = 1.0f; out[3] = 1.0f;
-	}
-	else if (mode == 2)
-	{
-		out[0] = 0.0f; out[1] = 0.0f; out[2] = 1.0f; out[3] = 1.0f;
-	}
-	else
-	{
-		return (float*)(size_t)(mode - 2);
-	}
-	return out;
+    int mode = self->m_mode54;
+    if (mode == 4)
+        mode = self->m_mode50;
+    switch (mode) {
+    case 0:
+        *out = BlendVector_s00a0_4590(1.0f, 0.0f, 0.0f, 1.0f);
+        break;
+    case 1:
+        *out = BlendVector_s00a0_4590(1.0f, 0.0f, 1.0f, 1.0f);
+        break;
+    case 2:
+        *out = BlendVector_s00a0_4590(0.0f, 0.0f, 1.0f, 1.0f);
+        break;
+    default:
+        return;
+    }
 }
 
 // @ 0x00a04630

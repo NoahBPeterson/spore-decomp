@@ -72,7 +72,8 @@ struct CPointerVector {
 struct CStepCycleVector {
     SStepCycles* mpBegin; SStepCycles* mpEnd; SStepCycles* mpCap;
     void Init() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
-    void insert_n(SStepCycles* pos, unsigned int count, const SStepCycles* value);  // 0x00a6aaa0
+    // noalias: retail's build saw this body, so it knew `value` is not kept and reused the temporary's slot in Resize
+    __declspec(noalias) void insert_n(SStepCycles* pos, unsigned int count, const SStepCycles* value);  // 0x00a6aaa0
     void erase(SStepCycles* first, SStepCycles* last) {
         SStepCycles* end = mpEnd;
         TerraVectorInsert(first, last, (uint32_t)((char*)end - (char*)last));

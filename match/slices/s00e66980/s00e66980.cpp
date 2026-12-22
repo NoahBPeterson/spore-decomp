@@ -87,7 +87,7 @@ extern "C" void* FUN_00e4ce40(void* out);                         // 0x00e4ce40 
 extern "C" void  __fastcall FUN_00743b50(void* self);             // 0x00743b50 (ecx init)
 extern "C" void  __fastcall FUN_00e82130(void* self);             // 0x00e82130 (ecx release)
 extern "C" void* FUN_00e58c50(void* h);                           // 0x00e58c50 follow handle -> object
-extern "C" int   FUN_00e66e50(int a, int b);
+extern "C" int   FUN_00e66e50(u32 a, u32 b);
 extern "C" int   FUN_00e66dd0(int a, int b);
 extern "C" void  FUN_00e66f30(int a, int b, void* pos, float p4, float p5, float p6,
                               float p7, float p8);
@@ -207,20 +207,142 @@ int FUN_00e66dd0(int a, int b)
 }
 
 // ------------------------------------------------------------------ 0x00e66e50
-// Look up the cell-pair record for (a,b); return the record iff it matches, else erase it.
-// @ 0x00e66e50
-int FUN_00e66e50(int a, int b)
+// Look up the cell-pair record for (a,b): return the record when it still belongs to that pair, else drop the
+// stale key.  The same code as 0x00b4bae0 (src/game/SPGonzago/_at_00b40000.cpp) for the cell game's pair map.
+// The search templates are local copies of src/game/include/eastl/vector_map_search.h, because this slice
+// builds without that include path.
+namespace s00e6_6e50 {
+template <typename T> struct less { bool operator()(const T& a, const T& b) const { return a < b; } };
+template <typename K, typename V> struct pair { K first; V second; };
+template <typename K, typename Value, typename C>
+struct map_value_compare {
+    C c;
+    bool operator()(const K& a, const K& b) const { return c(a, b); }
+    bool operator()(const K& a, const Value& b) const { return c(a, b.first); }
+    bool operator()(const Value& a, const K& b) const { return c(a.first, b); }
+    bool operator()(const Value& a, const Value& b) const { return c(a.first, b.first); }
+};
+template <typename Iterator, typename T, typename Compare>
+Iterator lower_bound(Iterator first, Iterator last, const T& value, Compare compare) {
+    int d = (int)(last - first);
+    while (d > 0) {
+        Iterator i = first;
+        int d2 = d >> 1;
+        i += d2;
+        if (compare(*i, value)) {
+            first = ++i;
+            d -= d2 + 1;
+        } else {
+            d = d2;
+        }
+    }
+    return first;
+}
+// The position of key in the sorted range [first, last), or last when it is missing (vector_map::find).
+template <typename Iterator, typename K, typename Compare>
+Iterator find_sorted(Iterator first, Iterator last, const K& key, const Compare& compare) {
+    pair<Iterator, Iterator> range;
+    const Iterator itLower(lower_bound(first, last, key, compare));
+    if ((itLower == last) || compare(key, *itLower)) {
+        range.first = itLower;
+        range.second = itLower;
+    } else {
+        Iterator itUpper(itLower);
+        range.first = itLower;
+        range.second = ++itUpper;
+    }
+    return (range.first != range.second) ? range.first : last;
+}
+// Key of an unordered pair of cell indices: the smaller one in the high half.
+struct PairKey {
+    u16 mLow;      // +0x00
+    u16 mHigh;     // +0x02
+    PairKey(u32 a, u32 b)
+    {
+        if (a < b) { mHigh = (u16)a; mLow = (u16)b; }
+        else       { mHigh = (u16)b; mLow = (u16)a; }
+    }
+    operator int() const { return *(const int*)this; }
+};
+struct cPairRecord {               // contact of two cells, kept in the record pool at gspCellGame + 0xc4
+    u32 mReserved00;   // +0x00
+    u32 mIndexA;       // +0x04
+    u32 mIndexB;       // +0x08
+};
+struct RecordPool {
+    char  mState[0x1c];                 // +0x00
+    void* Get(u32 handle);              // 0x00b721d0
+};
+struct PairVec {                       // fixed-capacity vector_map<int, int>
+    typedef pair<int, int> Entry;
+    typedef map_value_compare<int, Entry, less<int> > Compare;
+
+    Entry* begin;              // +0x00
+    Entry* end;                // +0x04
+    char   pad08[0x4018 - 8];  // +0x08  capacity pointer, allocator and the inline buffer
+    Compare mCompare;          // +0x4018
+    char   pad4019[3];         // +0x4019
+    Entry* find(const int& key) { return find_sorted(begin, end, key, mCompare); }
+    int    remove(const int& key);        // 0x00e64fc0
+    int&   FindOrInsert(const int& key);  // 0x00e65730
+    Entry* InsertAt(Entry* position, const Entry& value);  // 0x00e650c0
+};
+// The bodies of the two members FUN_00e66e50 calls.  They are not this slice's functions (0x00e64fc0 is matched in
+// src/game/SPGonzago/SPCellGame.cpp, 0x00e65730 in match/slices/s00e64a00); they are repeated here because the
+// original file had them above FUN_00e66e50, and cl stores `key` right before the search call only when it can see
+// both bodies (with declarations alone the store is issued three instructions early).
+static __forceinline void CopyPairs(PairVec::Entry* first, PairVec::Entry* last, PairVec::Entry* result)
 {
-    int key = MakeKey(a, b);
-    KeyMap* map = (KeyMap*)(gspCellGame + 0xe0);
-    KPair* e = (KPair*)FUN_00b41ea0(map->mpBegin, map->mpEnd, &key, map->mbFlag);
-    if (e == map->mpEnd || key < e->key) e = map->mpEnd;
-    if (e != map->mpEnd) {
-        int* slot = ((KeyMap*)(gspCellGame + 0xe0))->operatorIndex((KPair*)&key);
-        char* obj = (char*)((Pool*)(gspCellGame + 0xc4))->GetSafe(*slot);
-        if (obj != 0 && *(int*)(obj + 4) == a && *(int*)(obj + 8) == b)
-            return (int)obj;
-        ((KeyMap*)(gspCellGame + 0xe0))->erase((KPair*)&key);
+    while (first != last)
+        *result++ = *first++;
+}
+int PairVec::remove(const int& key)
+{
+    Entry* it = find(key);
+    if (it != end) {
+        if (it + 1 < end)
+            CopyPairs(it + 1, end, it);
+        --end;
+        return 1;
+    }
+    return 0;
+}
+int& PairVec::FindOrInsert(const int& key)
+{
+    Entry* const itEnd = end;
+    Entry* it = lower_bound(begin, itEnd, key, mCompare);
+    if (it == itEnd || key < it->first) {
+        Entry value;
+        value.first = key;
+        value.second = 0;
+        it = InsertAt(it, value);
+    }
+    return it->second;
+}
+struct CellGame {
+    char       pad00[0xc4];    // +0x00
+    RecordPool mRecords;       // +0xc4  collision-record pool
+    PairVec    mPairs;         // +0xe0  pair key -> record handle
+};
+}  // namespace s00e6_6e50
+extern s00e6_6e50::CellGame* gspCellGame_s00e6_6e50;   // 0x016b3c04 (gspCellGame, typed)
+// @ 0x00e66e50
+int FUN_00e66e50(u32 a, u32 b)
+{
+    using namespace s00e6_6e50;
+    int key = PairKey(a, b);
+    PairVec::Entry* it = gspCellGame_s00e6_6e50->mPairs.find(key);
+    if (it != gspCellGame_s00e6_6e50->mPairs.end) {
+        int id = gspCellGame_s00e6_6e50->mPairs.FindOrInsert(key);
+        RecordPool* pool = &gspCellGame_s00e6_6e50->mRecords;
+        cPairRecord* record = (cPairRecord*)pool->Get(id);
+        if (record == 0) {
+            gspCellGame_s00e6_6e50->mPairs.remove(key);
+        } else {
+            if (record->mIndexA == a && record->mIndexB == b)
+                return (int)record;
+            gspCellGame_s00e6_6e50->mPairs.remove(key);
+        }
     }
     return 0;
 }
