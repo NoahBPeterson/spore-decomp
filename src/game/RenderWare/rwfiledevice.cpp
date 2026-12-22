@@ -142,6 +142,10 @@ struct RequestChain
 	RequestChain() : m_head(0), m_tail(0), m_count(0) {}
 	~RequestChain() throw()
 	{
+		Clear();
+	}
+	__forceinline void Clear()
+	{
 		for (RequestLink* link = m_head; link;)
 		{
 			RequestLink* const next = link->m_next;
@@ -154,6 +158,26 @@ struct RequestChain
 		m_head = 0;
 		m_count = 0;
 	}
+};
+// The allocator's free request: zero-initialised, then the object to free is set.
+struct RwFsFreeRequest_11e5d30 {
+    void* mpObject;
+    u32   mArg1;
+    u32   mArg2;
+    u32   mArg3;
+};
+
+struct RwFsAllocator_11e5d30 {
+    virtual void v00();
+    virtual void v04();
+    virtual void Free(RwFsFreeRequest_11e5d30* request);   // +0x08
+    void FreeObject(void* object)
+    {
+        RwFsFreeRequest_11e5d30 request;
+        memset(&request, 0, sizeof(request));
+        request.mpObject = object;
+        Free(&request);
+    }
 };
 // The object at +0x120: releasing it goes through the third virtual function.
 struct StreamContext { virtual void v00(); virtual void v04(); virtual void Release() throw(); };
@@ -186,6 +210,29 @@ struct StreamSubObject {
     StreamSubObject(void* context, unsigned int flags);
     ~StreamSubObject() throw();
     static void* operator new(unsigned int size) { return StreamImpl_new(size); }
+    static __forceinline void operator delete(void* object)
+    {
+        ((RwFsAllocator_11e5d30*)g_rwFsAllocator)->FreeObject(object);
+    }
+};
+
+// The file system root: the devices it owns hang off the chain at +0.
+struct FileSystemRoot
+{
+    RequestChain m_devices;           // +0x00
+    int          m_0c;
+    void*        m_10;
+    void* volatile m_buffer14;          // +0x14
+    int          m_18;
+    int          m_1c;
+    void* volatile m_buffer20;          // +0x20
+    void*        m_24;
+    __forceinline void Destroy()
+    {
+        m_10 = 0;
+        m_24 = 0;
+        m_devices.Clear();
+    }
 };
 
 struct FileStreamList {
@@ -266,67 +313,26 @@ void __stdcall rw_stream_push(void* allocator, void* flags)
 }
 
 // ===========================================================================
-// 0x011e5a10 -- filesys_init: query the allocator for the two path buffers,
-// allocate the 0x130-byte NullFileDriver stream, then enumerate drive roots.
+// 0x011e5a10 -- filesys_init (name kept from the symbol table; retail is the teardown):
+// free the two buffers, unlink and delete every device, then clear the root.
 // ===========================================================================
 // @ 0x011e5a10
 void __fastcall filesys_init(void* self)
 {
-    void* impl = (void*)ld32(self, 0x20);
-    struct { void* p; u32 n; u32 a; u32 b; } req;
-    req.p = impl;
-    req.n = 4;
-    req.a = 0;
-    req.b = 1;
-    u32* alloc = (u32*)g_rwFsAllocator;
-    void* out = 0;
-    ((void(*)(void*, void*, u32))(*(void***)alloc)[1])(&out, &req, 0);
-    st32(self, 0x14, ld32(&out, 0));
-
-    u32 bytes = ld32(self, 0x1c) << 3;
-    struct { u32 n; u32 a; u32 b; u32 c; } req2;
-    req2.n = 4;
-    req2.a = 0;
-    req2.b = 1;
-    req2.c = 0;
-    out = (void*)bytes;
-    ((void(*)(void*, void*, u32))(*(void***)alloc)[1])(&out, &req2, 0);
-    st32(self, 0x20, ld32(&out, 0));
-
-    u32 nDrive = FUN_011ebd30();
-    void* drv = StreamImpl_new(0x130);
-    drv = drv ? (void*)0 : 0;
-    (void)drv;
-    // (the real code constructs a NullFileDriver here; kept as a plain alloc + link)
-    void* node = StreamImpl_new(0x130);
-    void* stream = (void*)g_rwFsStream;
-    void* tail = (void*)ld32(stream, 4);
-    node = (void*)ld32(&node, 0);        // default ctor returns `this`
-    st32(stream, 4, (u32)node);
-    st32(stream, 8, ld32(stream, 8) + 1);
-    if (tail == 0)
-        st32(stream, 0, (u32)node);
-    else
-        st32(tail, 0, (u32)node);
-    st32(self, 0x10, (u32)node);
-
-    for (u32 i = 0; (i32)i < (i32)nDrive; i++) {
-        void* dn = StreamImpl_new(0x130);
-        dn = (void*)ld32(&dn, 0);
-        void* s2 = (void*)g_rwFsStream;
-        void* t2 = (void*)ld32(s2, 4);
-        st32(dn, 0, 0);
-        st32(s2, 4, (u32)dn);
-        st32(s2, 8, ld32(s2, 8) + 1);
-        if (t2 == 0)
-            st32(s2, 0, (u32)dn);
-        else
-            st32(t2, 0, (u32)dn);
+    FileSystemRoot* root = (FileSystemRoot*)self;
+    ((RwFsAllocator_11e5d30*)g_rwFsAllocator)->FreeObject(root->m_buffer20);
+    void* buffer = root->m_buffer14;
+    root->m_buffer20 = 0;
+    ((RwFsAllocator_11e5d30*)g_rwFsAllocator)->FreeObject(buffer);
+    root->m_buffer14 = 0;
+    StreamSubObject* device = (StreamSubObject*)root->m_devices.m_head;
+    while (device)
+    {
+        if (((RequestList*)g_rwFsStream)->unlink(device, 0))
+            delete device;
+        device = (StreamSubObject*)root->m_devices.m_head;
     }
-
-    char cwd[0x200];
-    cwd[0] = 0;
-    ArenaPathHolder_Split(cwd);
+    root->Destroy();
 }
 
 // ===========================================================================
@@ -395,28 +401,6 @@ void __fastcall filesys_reset(void* self)
     cwd[0] = 0;
     ArenaPathHolder_Split(cwd);
 }
-
-// Declarations the functions below use (from _at_011e0000.cpp).
-// The allocator's free request: zero-initialised, then the object to free is set.
-struct RwFsFreeRequest_11e5d30 {
-    void* mpObject;
-    u32   mArg1;
-    u32   mArg2;
-    u32   mArg3;
-};
-
-struct RwFsAllocator_11e5d30 {
-    virtual void v00();
-    virtual void v04();
-    virtual void Free(RwFsFreeRequest_11e5d30* request);   // +0x08
-    void FreeObject(void* object)
-    {
-        RwFsFreeRequest_11e5d30 request;
-        memset(&request, 0, sizeof(request));
-        request.mpObject = object;
-        Free(&request);
-    }
-};
 
 // @ 0x011e5cd0
 void* filesys_create(void* desc)

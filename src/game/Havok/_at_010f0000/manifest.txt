@@ -48,3 +48,5 @@
 ../src/game/Havok/_at_010f0000.cpp  _hkPredGskAgent3_commitPotential  010ff7a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  _hkPredGskAgent3_updatePoint  010ff7d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  _hkPredGskAgent3_sepNormal  010ff8c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  _hkLs_sortSchemasOfFixedEntitiesFirst  010f0610  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkLs_areVelocitiesOk@mig_s010f0580@@YAHMABUhkConstraintSchemaInfo@1@PBMHABUhkProcessCollisionInput_s010f0580@1@@Z  010f0e90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

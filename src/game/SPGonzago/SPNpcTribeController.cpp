@@ -23,6 +23,7 @@ extern "C" char gSig2[];  // 0x0156ad88
 #include "SP/cRelationshipManager.h"
 #include "SP/GonzagoAccessor.h"
 #include "SP/cSPTimer.h"
+#include "EA/AutoRefCount.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { struct cSpeciesArchetype_s004d_f2d0; }
 struct Vertex3D;
@@ -178,7 +179,7 @@ public:
 };
 struct cEventTimerValue
 {
-    cKeyRef       mKey;                   // +0x00
+    EA::AutoRefCount<cIRefCounted> mKey;  // +0x00
     uint32_t      mPad04;                 // +0x04
     cGonzagoTimer mTimer;                 // +0x08
 
@@ -191,7 +192,7 @@ struct cEventTimerValue
         return *this;
     }
 
-    cFeedbackEvent* Event() { return (cFeedbackEvent*)mKey.mpRef; }
+    cFeedbackEvent* Event() { return (cFeedbackEvent*)mKey.mpObject; }
 };
 struct cTimerNode : public cTreeNode
 {
@@ -205,6 +206,9 @@ struct cTimerInsertResult
 {
     cTimerNode* mpNode;                   // +0x00
     bool        mbInserted;               // +0x04
+};
+struct cInsertTag
+{
 };
 class cTimerMap
 {
@@ -228,7 +232,7 @@ public:
     void find(cTimerNode** ppOut, cFeedbackEvent** ppKey); // 0x00e5c780
     void InsertNode(cTreeNode** ppOut, int nZero,
                     cEventTimerValue* pValue, int nFlag);  // 0x00cc5c70
-    void Insert(cTimerInsertResult* pOut, cEventTimerValue* pValue, bool bHint);   // 0x00cc57c0 (ret 12)
+    void Insert(cTimerInsertResult* pOut, cEventTimerValue* pValue, cInsertTag tag);   // 0x00cc57c0 (ret 12)
     void reset();
     ~cTimerMap() { NukeSubtree((cTimerNode*)mpNodeParent); }
 };
@@ -1543,27 +1547,34 @@ void __declspec(noinline) __cdecl cCreatureTimerMap::Read(cSerializer* pSerializ
     pMap->NukeSubtree((cTimerNode*)pMap->mpNodeParent);
     pMap->reset();
 
-    EA::IO::IStream_s00cc_4fa0* pStream = pSerializer->GetOwner()->GetStream();
     uint32_t nCount = 0;
+    EA::IO::IStream_s00cc_4fa0* pStream = pSerializer->GetOwner()->GetStream();
     EA_IO_ReadInt32(pStream, &nCount, 1, 0);
 
     for (uint32_t i = 0; i < nCount; ++i)
     {
+        EA::AutoRefCount<cFeedbackEvent> pEvent;
         cGonzagoTimer timer;
-        cFeedbackEvent* pEvent = 0;
-        pSerializer->ReadObject(0xce9f6639, &pEvent, 0);
+        pSerializer->ReadObject(0xce9f6639, &pEvent.AsOutParam(), 0);
         pSerializer->BeginEntry();
         timer.Read(pSerializer);
         pSerializer->BeginEntry();
 
-        cKeyRef key(pEvent);
-        cEventTimerValue value(&key.mpRef, timer);
         cTimerInsertResult result;
-        pMap->Insert(&result, &value, false);
+        {
+            cEventTimerValue value((cIRefCounted**)&pEvent.mpObject, timer);
+            pMap->Insert(&result, &value, cInsertTag());
+        }
         if (!result.mbInserted)
-            result.mpNode->mValue.mTimer = timer;
-        if (pEvent)
-            pEvent->Release();
+        {
+            cTimerNode* node = result.mpNode;
+            node->mValue.mTimer.mElapsedTime.mLow = timer.mElapsedTime.mLow;
+            node->mValue.mTimer.mElapsedTime.mHigh = timer.mElapsedTime.mHigh;
+            node->mValue.mTimer.mBaseTime.mLow = timer.mBaseTime.mLow;
+            node->mValue.mTimer.mBaseTime.mHigh = timer.mBaseTime.mHigh;
+            node->mValue.mTimer.mRunning = timer.mRunning;
+            node->mValue.mTimer.mpfnGetMillisecondTime = timer.mpfnGetMillisecondTime;
+        }
     }
     pSerializer->BeginEntry();
 }
@@ -1577,7 +1588,7 @@ __declspec(noinline) cGonzagoTimer& cCreatureTimerMap::operator[](cIRefCounted**
     while (pNode)
     {
         cTimerNode* pTimerNode = (cTimerNode*)pNode;
-        if ((uint32_t)pTimerNode->mValue.mKey.mpRef < (uint32_t)*ppKey)
+        if ((uint32_t)pTimerNode->mValue.mKey.mpObject < (uint32_t)*ppKey)
         {
             pNode = pNode->mpNodeRight;
         }
@@ -1589,7 +1600,7 @@ __declspec(noinline) cGonzagoTimer& cCreatureTimerMap::operator[](cIRefCounted**
     }
 
     if (pParent == pAnchor
-        || (uint32_t)*ppKey < (uint32_t)((cTimerNode*)pParent)->mValue.mKey.mpRef)
+        || (uint32_t)*ppKey < (uint32_t)((cTimerNode*)pParent)->mValue.mKey.mpObject)
     {
         cGonzagoTimer timer;
         cEventTimerValue value(ppKey, timer);

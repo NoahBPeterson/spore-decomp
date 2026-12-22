@@ -5933,15 +5933,45 @@ void Migrated_00ecf320() {}
 // ---------------------------------------------------------------- s00ec5e80 (migrated bodies)
 extern "C" char g_13eb844[];
 extern "C" char g_13eb90c[];
+extern "C" char g_15abc28[];
 void* __cdecl FUN_00607a60();                               // 0x00607a60 SP::Pollen::AuthManager
 void* __cdecl FUN_0067dcd0();                               // 0x0067dcd0 EA::ResourceMan::GetManager
 
 struct RefObj_s00ec5e80 {
     void* mpVtbl;   // +0x00
 };
+// The retail code calls the statically linked CRT memmove (same one VecCopy uses below).
+namespace crt_s00ec8d20 { extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n); }
+
+// eastl vector of RmKey (begin, end, capacity), this in ecx.
+struct KeyVec_s00ec5e80 {
+    RmKey_s00ec5e80* begin;
+    RmKey_s00ec5e80* end;
+    RmKey_s00ec5e80* cap;
+    RmKey_s00ec5e80* erase(RmKey_s00ec5e80* first, RmKey_s00ec5e80* last);   // 0x0050f740
+    void clear() { erase(begin, end); }
+};
+// eastl vector of 8-byte elements (begin, end, capacity).
+struct BufElement_s00ec5e80 {
+    u32 mLow;
+    u32 mHigh;
+};
+struct BufVector_s00ec5e80 {
+    BufElement_s00ec5e80* mpBegin;
+    BufElement_s00ec5e80* mpEnd;
+    BufElement_s00ec5e80* mpCapacity;
+    __forceinline BufElement_s00ec5e80* erase(BufElement_s00ec5e80* first, BufElement_s00ec5e80* last)
+    {
+        crt_s00ec8d20::memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
 struct cTestScript {
     char    pad00[0x8];
     void*   mpMsg;        // +0x08
+    char    pad0c[4];
     void*   mpWStr;       // +0x10
     u8      mbCard;       // +0x14
     u8      pad15[0x18 - 0x15];
@@ -5949,12 +5979,22 @@ struct cTestScript {
     int     mMode;        // +0x1c
     char    pad20[0x48 - 0x20];
     int     mState;       // +0x48
-    void*   mpKeysBegin;  // +0x4c
-    void*   mpKeysEnd;    // +0x50
-    char    pad54[0x60 - 0x54];
-    void*   mpBufBegin;   // +0x60
-    void*   mpBufEnd;     // +0x64
-    char    pad68[0x78 - 0x68];
+    union {
+        struct {
+            void* mpKeysBegin;  // +0x4c
+            void* mpKeysEnd;    // +0x50
+        };
+        KeyVec_s00ec5e80 mKeys;
+    };
+    char    pad58[0x60 - 0x58];
+    union {
+        struct {
+            void* mpBufBegin;   // +0x60
+            void* mpBufEnd;     // +0x64
+        };
+        BufVector_s00ec5e80 mBuf;
+    };
+    char    pad6c[0x78 - 0x6c];
     u32     mPerfLo;      // +0x78
     u32     mPerfHi;      // +0x7c
     u32     mPerfFlag0;   // +0x80
@@ -5973,6 +6013,11 @@ struct cTestScript {
     u8   OnCard(int id);                     // 0x00ec6820
     u8   OnCardId(void* p);                  // 0x00ec68d0
     void FUN_00ec4f70(int a, int b);          // 0x00ec4f70
+    void M_00ec5b10();                        // 0x00ec5b10
+    void M_00ec5c70();                        // 0x00ec5c70
+    void M_00ec5160();                        // 0x00ec5160
+    char M_00ec46c0();                        // 0x00ec46c0
+    void M_00ec4750();                        // 0x00ec4750
     void KillSeti();
     void OnReset();                          // 0x00ec51f0
     void OnTick(int msg, void* args);        // 0x00ec56b0
@@ -7699,7 +7744,7 @@ u8    __cdecl FUN_00f2c330(void* a, void* b);
 
 void* __cdecl FUN_004f6b70(void* a, void* b);
 
-void* __cdecl FUN_004f6830(void* a, void* b, void* c);
+void* __cdecl FUN_004f6830(void* a, void* b);
 
 void  __cdecl FUN_00ec5160();
 
@@ -7853,120 +7898,188 @@ u8 cTestScript::HandleMessage(int msg, void* args)
 // =======================================================================
 // 0x00ec5e80 - 965 bytes: the cTestScript state-machine driver
 // =======================================================================
+// The object held in mpAuth (this in ecx): fills or checks the key lists.
+struct AuthKeys_s00ec5e80 {
+    void* GetKeys(void* out, int n);                    // 0x00f2b4f0
+    void* GetBufs(void* out, int n);                    // 0x00f2b690
+    void* Resolve(void* in, void* out);                 // 0x00f2c070
+    u8    Check(int a, void* keys);                     // 0x00f2c330
+};
+// EA::ResourceMan manager (0x0067dcd0), vtable slot 3
+struct ResMgr_s00ec5e80 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual u8 Contains(RmKey* key, int a, int b, int c, int d, int e);   // +0x0c
+};
+// message server (0x0067dcc0), vtable slot 5
+struct MsgServer_s00ec5e80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void Post(u32 id, void* data, int flag);    // +0x14
+};
+u8 __cdecl FUN_00660650(void* begin, void* end, void* key);   // 0x00660650
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
+// EA::StdC::Stopwatch (the one at +0x78), Restart (0x00571e80) inlined
+struct StopwatchInl_s00ec5e80 {
+    unsigned long long mnStartTime;
+    unsigned long long mnTotalElapsed;
+    int                mnUnits;
+    __forceinline void Restart()
+    {
+        unsigned long long t;
+        if (mnUnits == 1)
+            t = __rdtsc();
+        else
+            QueryPerformanceCounter((long long*)&t);
+        mnStartTime = t;
+        mnTotalElapsed = 0;
+    }
+};
+
 // @ 0x00ec5e80
 void cTestScript::Dispatch()
 {
     for (;;) {
         if (mState > 5) return;
-        switch (mState) {
-        case 0:
-            break;
-        case 1:
-            FUN_00f2b4f0(&mpKeysBegin, 2);
-            if (mpKeysBegin != mpKeysEnd) {
-                FUN_00ec5b10();
+        int state = mState;
+        if (state == 0) {
+        } else if (state == 1) {
+            ((AuthKeys_s00ec5e80*)mpAuth)->GetKeys(&mKeys, 2);
+            if (mKeys.begin != mKeys.end) {
+                M_00ec5b10();
                 return;
             }
-            break;
-        case 2:
-            FUN_00f2b690(&mpBufBegin, 0x100);
-            if (mpBufBegin != mpBufEnd) {
-                ((Pollinator*)FUN_0067cb30())->PostEatFeed(&mpBufBegin);
+        } else if (state == 2) {
+            ((AuthKeys_s00ec5e80*)mpAuth)->GetBufs(&mBuf, 0x100);
+            if (mBuf.mpBegin != mBuf.mpEnd) {
+                ((Pollinator*)FUN_0067cb30())->PostEatFeed(&mBuf);
                 return;
             }
-            break;
-        case 3:
-            if (mpBufBegin != mpBufEnd) {
-                FUN_00ec5c70();
+        } else if (state == 3) {
+            if (mBuf.mpBegin != mBuf.mpEnd) {
+                M_00ec5c70();
                 return;
             }
-            break;
-        case 4: {
+        } else if (state == 4) {
             if (mpAuth == 0) return;
-            KeyVec vec;
-            vec.begin = 0;
-            vec.end   = 0;
-            vec.cap   = 0;
-            bool   haveKeys = false;
-            if (((char*)mpBufEnd - (char*)mpBufBegin) >> 3 != 0) {
-                int n = 0;
-                do {
-                    RmKey k;
-                    k.mType = 0; k.mGroup = 0; k.mInstance = 0;
-                    AssetDirectory* dir = (AssetDirectory*)((u32*)FUN_0067cb30())[0x58 / 4];
-                    if (!dir->GetLocalKey(((u32*)mpBufBegin)[n * 2], ((u32*)mpBufBegin)[n * 2 + 1], &k)) {
+            bool haveKeys = false;
+            KeyVec_s00ec5e80 uniq;
+            uniq.begin = 0; uniq.end = 0; uniq.cap = 0;
+            KeyVec found;
+            found.begin = 0; found.end = 0; found.cap = 0;
+            for (u32 n = 0; n < (u32)(mBuf.mpEnd - mBuf.mpBegin); n++) {
+                RmKey k;
+                k.mType = 0; k.mGroup = 0; k.mInstance = 0;
+                AssetDirectory* dir = (AssetDirectory*)((u32*)FUN_0067cb30())[0x58 / 4];
+                if (!dir->GetLocalKey(mBuf.mpBegin[n].mLow, mBuf.mpBegin[n].mHigh, &k)) {
+                    FUN_00ec4f70(1, 0);
+                    if (found.begin && ((u32*)found.begin)[-1]) FUN_00f47380(found.begin);
+                    if (uniq.begin && ((u32*)uniq.begin)[-1]) FUN_00f47380(uniq.begin);
+                    return;
+                }
+                if (found.end < found.cap) {
+                    RmKey* d = found.end;
+                    found.end = d + 1;
+                    if (d) *d = k;
+                } else {
+                    found.DoInsertValue(found.end, &k);
+                }
+            }
+            if (found.begin != found.end) {
+                ((AuthKeys_s00ec5e80*)mpAuth)->Resolve(&found, &uniq);
+                haveKeys = true;
+            }
+            if (((AuthKeys_s00ec5e80*)mpAuth)->Check(0, &uniq) || haveKeys) {
+                M_00ec46c0();
+                mKeys.clear();
+                ((AuthKeys_s00ec5e80*)mpAuth)->GetKeys(&mKeys, 2);
+                FUN_004f6b70(uniq.begin, uniq.end);
+                uniq.erase((RmKey_s00ec5e80*)FUN_004f6830(uniq.begin, uniq.end), uniq.end);
+            }
+            if (mKeys.begin != mKeys.end) {
+                M_00ec4750();
+                for (u32 i = 0; i < (u32)(mKeys.end - mKeys.begin); i++) {
+                    RmKey_s00ec5e80* key = mKeys.begin + i;
+                    if (!((ResMgr_s00ec5e80*)FUN_0067dcd0())->Contains((RmKey*)key, 0, 0, 0, 0, 0)) {
                         FUN_00ec4f70(1, 0);
-                        if (vec.begin && ((u32*)vec.begin)[-1]) FUN_00f47380(vec.begin);
-                        if (vec.end && ((u32*)vec.end)[-1]) FUN_00f47380(vec.end);
+                        if (found.begin && ((u32*)found.begin)[-1]) FUN_00f47380(found.begin);
+                        if (uniq.begin && ((u32*)uniq.begin)[-1]) FUN_00f47380(uniq.begin);
                         return;
                     }
-                    if (vec.end < vec.cap) {
-                        RmKey* d = vec.end;
-                        vec.end = d + 1;
-                        if (d) *d = k;
-                    } else {
-                        vec.DoInsertValue(vec.end, &k);
-                    }
-                    n++;
-                } while ((u32)(((char*)mpBufEnd - (char*)mpBufBegin) >> 3) > (u32)n);
-                haveKeys = vec.end != vec.cap;
-                if (haveKeys) FUN_00f2c070(&vec.begin, &vec.end);
+                    if (FUN_00660650(uniq.begin, uniq.end, key))
+                        ((MsgServer_s00ec5e80*)FUN_0067dcc0())->Post(0x611a3f72, key, 0);
+                    else
+                        ((MsgServer_s00ec5e80*)FUN_0067dcc0())->Post(0x2ba2010, key, 0);
+                }
+                ((StopwatchInl_s00ec5e80*)&mPerfLo)->Restart();
+            } else {
+                ((MsgServer_s00ec5e80*)FUN_0067dcc0())->Post(0x2ba2010, (char*)mpAuth + 8, 0);
             }
-            if (FUN_00f2c330(0, mpKeysBegin) || haveKeys) {
-                FUN_00ec46c0();
-                FUN_00f2b4f0(&mpKeysBegin, 2);
-                FUN_004f6b70(vec.begin, vec.end);
-                FUN_004f6830(vec.begin, vec.end, vec.end);
-            }
-            if (mpKeysBegin != mpKeysEnd) {
-                void* ms = FUN_0067dcc0();
-                (void)ms;
-                return;
-            }
-            break;
-        }
-        case 5:
-            FUN_00ec5160();
-            break;
+            if (found.begin && ((u32*)found.begin)[-1]) FUN_00f47380(found.begin);
+            if (uniq.begin && ((u32*)uniq.begin)[-1]) FUN_00f47380(uniq.begin);
+            return;
+        } else if (state == 5) {
+            M_00ec5160();
         }
         if (++mState > 5) return;
     }
 }
 
+struct IRefCounted_ec66a0 {
+    virtual void AddRef();      // +0x00
+    virtual void Release();     // +0x04
+};
+struct IAuthManager_ec66a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual u8 IsOffline();     // +0x24
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual u8 IsAvailable();   // +0x58
+};
+
+// a string and the text it is to receive
+struct TextSetter_ec66a0 {
+    void* mpString;
+    void* mpText;
+    TextSetter_ec66a0(void* pString, void* pText) : mpString(pString), mpText(pText) {}
+    void Apply() { FUN_00809db0(mpString, mpText); }
+};
+
 // @ 0x00ec66a0
 u8 cTestScript::OnAuth(RefObj_s00ec5e80* auth)
 {
     FUN_00ec4f70(1, 0);
-    if (auth == 0) return 0;
-    RefObj_s00ec5e80* old = mpAuth;
-    if (auth != old) {
-        ((void(__thiscall*)(RefObj_s00ec5e80*))((void**)auth->mpVtbl)[0 / 4])(auth);
-        mpAuth = auth;
-        if (old != 0) {
-            ((void(__thiscall*)(RefObj_s00ec5e80*))((void**)old->mpVtbl)[4 / 4])(old);
+    if (auth != 0) {
+        IRefCounted_ec66a0* old = (IRefCounted_ec66a0*)mpAuth;
+        if ((IRefCounted_ec66a0*)auth != old) {
+            ((IRefCounted_ec66a0*)auth)->AddRef();
+            mpAuth = auth;
+            if (old != 0)
+                old->Release();
         }
-    }
-    void* mgr = FUN_00607a60();
-    if (((u8(__thiscall*)(void*))((void**)((RefObj_s00ec5e80*)mgr)->mpVtbl)[0x58 / 4])(mgr)) {
-        if (!((u8(__thiscall*)(void*))((void**)((RefObj_s00ec5e80*)mgr)->mpVtbl)[0x24 / 4])(mgr)) {
+        IAuthManager_ec66a0* mgr = (IAuthManager_ec66a0*)FUN_00607a60();
+        if (mgr->IsAvailable() && !mgr->IsOffline()) {
             mMode = 2;
             mState = 0;
-            FUN_00f2b4f0(&mpKeysBegin, 2);
-            FUN_00f2b690(&mpBufBegin, 0x100);
+            mKeys.clear();
+            mBuf.clear();
             Dispatch();
             return 1;
         }
+        IRefCounted_ec66a0* held = (IRefCounted_ec66a0*)mpAuth;
+        if (held != 0) {
+            mpAuth = 0;
+            held->Release();
+        }
+        mMode = 0;
+        mKeys.clear();
+        mBuf.clear();
+        TextSetter_ec66a0 text(&mpWStr, (void*)g_15abc28);
+        mCallout = 9;
+        text.Apply();
+        return 0;
     }
-    if (mpAuth != 0) {
-        RefObj_s00ec5e80* tmp = mpAuth;
-        mpAuth = 0;
-        ((void(__thiscall*)(RefObj_s00ec5e80*))((void**)tmp->mpVtbl)[4 / 4])(tmp);
-    }
-    mMode = 0;
-    FUN_00f2b4f0(&mpKeysBegin, 2);
-    FUN_00f2b690(&mpBufBegin, 0x100);
-    mCallout = 9;
-    FUN_00809db0(&mpWStr, (void*)0x15abc28);
     return 0;
 }
 typedef void* (__thiscall *FV_1_ec6e00)(void*);

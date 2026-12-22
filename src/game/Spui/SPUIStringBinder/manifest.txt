@@ -4,3 +4,4 @@
 ../src/game/Spui/SPUIStringBinder.cpp  ?f_803730@@YAXPAX0@Z  00803730  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUIStringBinder.cpp  ?f_803750@@YAXPAX0@Z  00803750  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUIStringBinder.cpp  @FUN_00803b70@12  00803b70  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?Transition@DragDropCaptureWin@@QAEXHPAUDragCallback@@@Z  00803790  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include

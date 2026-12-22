@@ -1,4 +1,1 @@
 # va  diff-bytes  reason
-00ac7ab0  543  complete; citizen order/spawn loop; the noun helpers (cee370/cee380/cee820/c35b20/CreateNoun) are __thiscall members of the CThisThunk stub and the createNoun tail is __stdcall ret 0xc with a float amount; vcall/register schedule differs; difftest 0 mismatches (WEAK, coverage under the 60% bar); flags /O2 /MD /Gy /EHsc /TP /arch:SSE
-00ac7d10  243  complete; recursive float order fill; FUN_00c35b40 is a __thiscall member of CTimeNode and the successor probe runs on the `list` argument (not `this`); difftest PASS 453/600 valid 83.6%; flags /O2 /MD /Gy /EHsc /TP /arch:SSE
-00ac8b60  209 approximate; tribe order roulette, float-compare schedule differs (361 vs 367 bytes); difftest FAIL 5/7, fault at 00c24563

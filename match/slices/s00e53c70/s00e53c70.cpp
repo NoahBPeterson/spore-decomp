@@ -9,7 +9,7 @@ extern "C" char g_16b4178[];
 #include <math.h>
 #include <xmmintrin.h>
 
-struct cGuard18 { void* p; cGuard18(); ~cGuard18(); };
+struct RefGuard18 { void* p; RefGuard18(); void Release(); };   // ctor 0x743b50, Release 0x00e82130 (both thiscall)
 
 extern "C" {
   void   __cdecl FUN_00e82690(int id, float v);
@@ -77,8 +77,6 @@ struct cCellGrid18 {
 
 // The scoped helper object at 0x743b50/0xe82130 (stack object) and the float
 // object returned by 0xe4ce40 (its field at +0x68 feeds the camera offset).
-struct cGuard18b { void* p; };
-struct GuardOps { void Ctor(); void Dtor(); };   // 0x743b50 / 0xe82130 (thiscall)
 
 // The global cViewer at 0x016b42b8 (methods thiscall; float arg on the stack).
 struct cViewer18 {
@@ -93,7 +91,6 @@ extern "C" void* FUN_0067dd40();                // 0x67dd40  render service
 extern "C" void  FUN_01043580(void* out, void* pos, void* target, void* scratch);  // 0x1043580 view matrix
 extern const float kF1483bcc;                   // 0x1483bcc
 extern const float kF145c12c;                   // 0x145c12c
-extern float g_15a7c40, g_15a7c44, g_15a7c48;   // 0x15a7c40..48
 extern cViewer18 g_16b42b8;                     // 0x16b42b8 cViewer global
 extern void* g_winSlots[0x40];                  // 0x16b4178 window table
 extern unsigned char g_winUsed[0x40];           // 0x16b4278 slot-used flags
@@ -104,12 +101,12 @@ struct cFocusRef18 {
   float mField68;           // +0x68
 };
 
+struct Vec3f { float x, y, z; };
+
 // Cell object whose medal/UI flags the two helpers below write (layout from usage).
 struct cCell18 {
   char  pad0[0x4c];
-  float mCenterX;            // +0x4c  box centre copied to the UI state
-  float mCenterY;            // +0x50
-  float mCenterZ;            // +0x54
+  Vec3f mCenter;             // +0x4c  box centre copied to the UI state
   char  pad1[0x16c - 0x58];
   unsigned char mbFlag16c;   // +0x16c
   char  pad2[0x178 - 0x16d];
@@ -146,9 +143,7 @@ struct cCellUI18 {
   char  pad3[0xe4 - 0x9c];
   unsigned char mbActive;    // +0xe4
   char  pad4[0xe8 - 0xe5];
-  float mCenterX;            // +0xe8
-  float mCenterY;            // +0xec
-  float mCenterZ;            // +0xf0
+  Vec3f mCenter;             // +0xe8
   float mRadius;             // +0xf4
 };
 
@@ -174,9 +169,9 @@ bool FUN_00e53c70(float f) {
   if (f > 0.0f) c->mMedalState = 0x44;
   cCellUI18* ui = (cCellUI18*)g_16b3c0c;
   ui->mbActive = 1;
-  ui->mCenterX = c->mCenterX;
-  ui->mCenterY = c->mCenterY;
-  ui->mCenterZ = c->mCenterZ;
+  ui->mCenter.x = c->mCenter.x;
+  ui->mCenter.y = c->mCenter.y;
+  ui->mCenter.z = c->mCenter.z;
   ui->mRadius = 3.0f;
   mgr->mbMissionStarted = 1;
   return true;
@@ -256,6 +251,21 @@ void FUN_00e53f70() {
   FUN_00e11e073e(g_winUsed, 0, sizeof(g_winUsed));
 }
 
+struct AxisBox { Vec3f mMin, mMax; };
+struct BoxPoint : Vec3f
+{
+  BoxPoint() {}
+  BoxPoint(float a, float b, float c) { x = a; y = b; z = c; }
+};
+struct BoxCopy : Vec3f
+{
+  BoxCopy() {}
+  BoxCopy(const Vec3f& v) { x = v.x; y = v.y; z = v.z; }
+};
+static __forceinline BoxPoint BoxSub(const Vec3f& a, const Vec3f& b) { return BoxPoint(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline BoxPoint BoxAdd(const Vec3f& a, const Vec3f& b) { return BoxPoint(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline BoxPoint BoxMul(const Vec3f& v, const float& s) { return BoxPoint(v.x * s, v.y * s, v.z * s); }
+
 // @ 0x00e53e30  closest-point on 3D box -- x87 division, SSE midpoint/clamp
 void FUN_00e53e30(float* out, float* box, float* ext) {
   float ax = (box[3] - box[0]) / ext[0];
@@ -329,7 +339,6 @@ struct UIPreload {                      // cTexturePreload-like (vtable: AddRef,
 };
 struct UIGrid { char pad[0x1c]; void Init(int a, int b); void Remove(void* e); void Destroy(); };  // 0x00b72080 / 0xb72260 / 0xb720e0
 
-struct Vec3f { float x, y, z; };
 struct CellCtl {
   char pad00[0x48];
   Vec3f v48, v54, v60, v6c, v78;
@@ -580,28 +589,24 @@ void FUN_00e548d0() {
   g_pCell->mGrid.Destroy();
 }
 
-// @ 0x00e549b0  build cell view matrix from the focused object and apply to the viewer
+// build cell view matrix from the focused object and apply to the viewer
+extern Vec3f g_15a7c34[];                        // 0x15a7c34 (up vector), [1] = 0x15a7c40 view offset direction
+// @ 0x00e549b0
 void FUN_00e549b0() {
-  cGuard18 guard;
+  RefGuard18 guard;
   cFocusRef18* u = (cFocusRef18*)FUN_00e4ce40((void*)&guard);
   float fz = u->mField68;
-  ((GuardOps*)&guard)->Dtor();
-  float sx = g_pCell->v48.x + g_pCell->v6c.x;
-  float sy = g_pCell->v48.y + g_pCell->v6c.y;
-  float sz = g_pCell->v48.z + g_pCell->v6c.z;
-  float pos[3];
-  pos[0] = sx + g_15a7c40 * fz;
-  pos[1] = sy + g_15a7c44 * fz;
-  pos[2] = sz + g_15a7c48 * fz;
+  guard.Release();
+  const BoxCopy pos = BoxAdd(BoxAdd(g_pCell->v48, g_pCell->v6c), BoxMul(g_15a7c34[1], fz));
   float view[16];
-  FUN_01043580(pos, &g_pCell->v48, (void*)0x15a7c34, view);
+  FUN_01043580((void*)&pos, &g_pCell->v48, (void*)g_15a7c34, view);
   g_16b42b8.SetViewAngle(kF1483bcc);
   g_16b42b8.SetNearClip(1.0f);
   g_16b42b8.SetFarClip(kF145c12c);
   g_16b42b8.SetCameraToWorld(view);
 }
 
-// @ 0x00e54ab0  set raster/clear and issue two rendering passes (stdcall, 4 args)
+// Helper types: the objects FUN_00e54ab0 calls through (slot numbers from the retail vtable offsets)
 struct RenderParams18 {
   unsigned pad0;      // +0x00
   unsigned x;         // +0x04
@@ -614,12 +619,68 @@ struct RenderArg18 {
   unsigned y;         // +0x08
   unsigned z;         // +0x0c
 };
+struct RenderPass18 {
+  virtual void Slot0();
+  virtual void Slot1();
+  virtual void Slot2();
+  virtual void Draw(void* target, int type, RenderArg18* arg, void* extra);   // +0xc
+};
+struct VtblPad40 {
+  virtual void Slot0();
+  virtual void Slot1();
+  virtual void Slot2();
+  virtual void Slot3();
+  virtual void Slot4();
+  virtual void Slot5();
+  virtual void Slot6();
+  virtual void Slot7();
+  virtual void Slot8();
+  virtual void Slot9();
+  virtual void Slot10();
+  virtual void Slot11();
+  virtual void Slot12();
+  virtual void Slot13();
+  virtual void Slot14();
+  virtual void Slot15();
+  virtual void Slot16();
+  virtual void Slot17();
+  virtual void Slot18();
+  virtual void Slot19();
+  virtual void Slot20();
+  virtual void Slot21();
+  virtual void Slot22();
+  virtual void Slot23();
+  virtual void Slot24();
+  virtual void Slot25();
+  virtual void Slot26();
+  virtual void Slot27();
+  virtual void Slot28();
+  virtual void Slot29();
+  virtual void Slot30();
+  virtual void Slot31();
+  virtual void Slot32();
+  virtual void Slot33();
+  virtual void Slot34();
+  virtual void Slot35();
+  virtual void Slot36();
+  virtual void Slot37();
+  virtual void Slot38();
+  virtual void Slot39();
+};
+struct RenderProvider18 : VtblPad40 {
+  virtual RenderPass18* GetPass();   // +0xa0
+};
+struct RenderService18 : VtblPad40 {
+  virtual void Slot40();
+  virtual void Slot41();
+  virtual void SetRect(int a, void* rect, int b);   // +0xa8
+};
 // @ 0x00e54ab0
 void __stdcall FUN_00e54ab0(void* a, void* b, RenderParams18* c, void* d) {
   (void)b;
   unsigned local14[2] = { 0xffffffffu, 0xffffffffu };
-  void* s = FUN_0067dd40();
-  (*(void(__thiscall**)(void*, int, void*, int))((char*)Vt(s) + 0xa8))(s, 0, local14, 0);
+  RenderService18* s = (RenderService18*)FUN_0067dd40();
+  s->SetRect(0, local14, 0);
   g_16b42b8.SetRaster(local14, 1);
   g_16b42b8.Clear(7);
   RenderArg18 ra;
@@ -627,10 +688,6 @@ void __stdcall FUN_00e54ab0(void* a, void* b, RenderParams18* c, void* d) {
   ra.x = c->x;
   ra.y = c->y;
   ra.z = c->z;
-  void* o = g_pCellGfx->mRenderObj;
-  void* r = (*(void*(__thiscall**)(void*))((char*)Vt(o) + 0xa0))(o);
-  (*(void(__thiscall**)(void*, void*, int, void*, void*))((char*)Vt(r) + 0xc))(r, a, 3, &ra, d);
-  o = g_pCellGfx->mRenderObj;
-  r = (*(void*(__thiscall**)(void*))((char*)Vt(o) + 0xa0))(o);
-  (*(void(__thiscall**)(void*, void*, int, void*, void*))((char*)Vt(r) + 0xc))(r, a, 0x12, &ra, d);
+  ((RenderProvider18*)g_pCellGfx->mRenderObj)->GetPass()->Draw(a, 3, &ra, d);
+  ((RenderProvider18*)g_pCellGfx->mRenderObj)->GetPass()->Draw(a, 0x12, &ra, d);
 }
