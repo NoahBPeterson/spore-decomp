@@ -353,16 +353,24 @@ void __fastcall Obj::Update()
     {
         if (visible)
         {
-            if (index < 0)
-                index = 0;
-            else if (index > 10)
-                index = 10;
-            void* layout = f20;
-            IWinText* ref = 0;
-            ((AutoRefWinText*)&ref)->Assign(FUN_008061c0(layout, index + 0x7d21870));
-            if (ref)
+            if (index >= 0)
             {
-                IWinText* text = ref;
+                if (index > 10)
+                    index = 10;
+            }
+            else
+            {
+                index = 0;
+            }
+            IWinText* __restrict text;
+            {
+                void* layout = f20;
+                IWinText* ref = 0;
+                ((AutoRefWinText*)&ref)->Assign(FUN_008061c0(layout, index + 0x7d21870));
+                text = ref;
+            }
+            if (text)
+            {
                 FUN_008068d0(f114, text, 0);
                 ((Wnd*)f110)->ShowE(1, 1);
                 text->Release();
