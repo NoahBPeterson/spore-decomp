@@ -943,7 +943,7 @@ struct VObj {
 };
 
 struct SubObj {
-    int FUN_00ade060(void* p);
+    SubObj* FUN_00ade060(void* p);
     int FUN_00ad9010(void* p);
 };
 struct QueryResult {
@@ -1025,90 +1025,156 @@ void __fastcall FUN_00ae08b0(void* self_)
     *(void**)self = (void*)g_13eb938;
 }
 
+struct QueueEntry_ae0a80
+{
+    int id;
+    int value;
+};
+
+struct QueueIter_ae0a80
+{
+    QueueEntry_ae0a80* mpCurrent;
+    QueueEntry_ae0a80* mpBegin;
+    QueueEntry_ae0a80* mpEnd;
+    QueueEntry_ae0a80** mpCurrentArrayPtr;
+    QueueIter_ae0a80() {}
+    QueueIter_ae0a80(const QueueIter_ae0a80& other)
+    {
+        mpCurrent = other.mpCurrent;
+        mpBegin = other.mpBegin;
+        mpEnd = other.mpEnd;
+        mpCurrentArrayPtr = other.mpCurrentArrayPtr;
+    }
+    bool operator==(const QueueIter_ae0a80& other) const
+    {
+        return mpCurrent == other.mpCurrent;
+    }
+    void Decrement()
+    {
+        if (mpCurrent == mpBegin)
+        {
+            --mpCurrentArrayPtr;
+            mpBegin = *mpCurrentArrayPtr;
+            mpEnd = mpBegin + 32;
+            mpCurrent = mpEnd;
+        }
+        --mpCurrent;
+    }
+};
+
+struct TaskQueue_ae0a80
+{
+    QueueIter_ae0a80 mBegin;                // +0x118 of the owner
+    QueueIter_ae0a80 mEnd;                  // +0x128
+    bool empty() const
+    {
+        return mBegin == mEnd;
+    }
+    QueueEntry_ae0a80& back()
+    {
+        QueueIter_ae0a80 it = mEnd;
+        it.Decrement();
+        return *it.mpCurrent;
+    }
+};
+
+struct RefHolder_ae0a80
+{
+    VObj* mpObject;
+    RefHolder_ae0a80(VObj* p)
+    {
+        mpObject = p;
+        if (mpObject)
+            mpObject->v000();
+    }
+    RefHolder_ae0a80(const RefHolder_ae0a80& other)
+    {
+        mpObject = other.mpObject;
+        if (mpObject)
+            mpObject->v000();
+    }
+};
+
+struct RefVector_ae0a80
+{
+    RefHolder_ae0a80* mpBegin;
+    RefHolder_ae0a80* mpEnd;
+    RefHolder_ae0a80* mpCapacity;
+    void DoInsertValue(RefHolder_ae0a80* position, const RefHolder_ae0a80& value);   // 0x00aea5d0
+    void push_back(const RefHolder_ae0a80& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) RefHolder_ae0a80(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+
+struct ActionList_ae0a80
+{
+    char pad_000[0x30];
+    RefVector_ae0a80 actions;                                   // +0x30
+};
+
 // @ 0x00ae09b0
 void cTriggerMgr::PostAction(int a1, int a2, int a3)
 {
     if (a3 == 0) {
-        if ((int)f118 != (int)f128) {
-            int e = (int)f128;
-            int d = (int)f12c;
-            int c = (int)f134;
-            if (e == d)
-                e = *(int*)((char*)(size_t)c - 4) + 0x100;
-            a3 = *(int*)((char*)(size_t)e - 8);
-        } else {
+        TaskQueue_ae0a80* queue = (TaskQueue_ae0a80*)&f118;
+        if (!queue->empty())
+            a3 = queue->back().id;
+        else
             a3 = (int)f148;
-        }
     }
 
     VObj* obj = FUN_00adb250(0x4474369, a3);
     if (obj == 0) {
         void* mem = operator_new(0x58, "Simulator/cObjectContext", 0, 0, 0, 0);
-        if (mem == 0)
-            obj = 0;
-        else
-            obj = (VObj*)cObjectContext_ctor(mem);
+        obj = mem ? (VObj*)cObjectContext_ctor(mem) : 0;
         FUN_00adc890(0x4474369, obj, a3);
         if (obj == 0)
             return;
     }
 
     QueryResult* r = (QueryResult*)obj->v00c(0x446e39c);
-    if (r != 0) {
-        int t = r->sub.FUN_00ade060(&a1);
-        ((SubObj*)t)->FUN_00ad9010((void*)a2);
-    }
+    if (r != 0)
+        r->sub.FUN_00ade060(&a1)->FUN_00ad9010((void*)a2);
 }
 
 // @ 0x00ae0a80
 void cTriggerMgr::FUN_00ae0a80(int a1, int a2)
 {
     if (a2 == 0) {
-        if (f118 == f128) {
+        TaskQueue_ae0a80* queue = (TaskQueue_ae0a80*)&f118;
+        if (!queue->empty())
+            a2 = queue->back().id;
+        else
             a2 = (int)f148;
-        } else {
-            int e = (int)f128;
-            if (e == (int)f12c)
-                e = *(int*)((char*)f134 - 4) + 0x100;
-            a2 = *(int*)((char*)(size_t)e - 8);
-        }
     }
 
     VObj* obj = FUN_00adb250(0x4474369, a2);
     if (obj == 0) {
-        obj = (VObj*)operator_new(0x58, "Simulator/cObjectContext", 0, 0, 0, 0);
-        if (obj) {
-            cObjectContext_ctor(obj);
-        } else {
-            obj = 0;
-        }
+        void* mem = operator_new(0x58, "Simulator/cObjectContext", 0, 0, 0, 0);
+        obj = mem ? (VObj*)cObjectContext_ctor(mem) : 0;
         FUN_00adc890(0x4474369, obj, a2);
         if (obj == 0)
             return;
     }
 
-    VObj* list = (VObj*)obj->v00c(0x446e39c);
+    ActionList_ae0a80* list = (ActionList_ae0a80*)obj->v00c(0x446e39c);
     if (list == 0)
         return;
 
     VObj* p = (VObj*)a1;
-    if (p != 0)
-        p->v000();
-
-    int* v = (int*)((char*)list + 0x30);
-    int* end = (int*)*(int*)((char*)list + 0x34);
-    if (end < *(int**)((char*)list + 0x38)) {
-        *(int**)((char*)list + 0x34) = end + 1;
-        if (end != 0) {
-            *end = (int)p;
-            if (p != 0)
-                p->v000();
-        }
-    } else {
-        ((ObjPtrVec*)v)->DoInsertValue((void**)end, (void*&)p);
+    RefHolder_ae0a80 ref(p);
+    RefVector_ae0a80& v = list->actions;
+    if (v.mpEnd < v.mpCapacity)
+        new (v.mpEnd++) RefHolder_ae0a80(p);
+    else {
+        v.DoInsertValue(v.mpEnd, ref);
+        p = ref.mpObject;
     }
-
-    if (p != 0)
+    if (p)
         p->v004();
 }
 

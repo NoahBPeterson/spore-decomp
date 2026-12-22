@@ -730,9 +730,28 @@ extern "C" void  __cdecl op_del_array(void* p);
 extern "C" void* __cdecl memcpy_(void* dst, const void* src, unsigned size);
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(long long* out);
 
+struct RefObj {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct RefPtr {
+    RefObj* mpObj;
+    RefPtr(RefObj* object) : mpObj(object) { if (mpObj) mpObj->AddRef(); }
+    RefPtr(const RefPtr& other) : mpObj(other.mpObj) { if (mpObj) mpObj->AddRef(); }
+    ~RefPtr() { if (mpObj) mpObj->Release(); }
+};
 struct KeySlot {
-    u32   mBits;
-    void* mpObj;
+    union {
+        u32 mBits;   // +0x00: bits 31/30 = link flags, low 30 = index
+        struct {
+            u32 mNext : 30;
+            u32 mTail : 1;
+            u32 mFree : 1;
+        };
+    };
+    void* mpObj;   // +0x04
+    KeySlot& SetTail(bool b) { mTail = b; return *this; }
+    KeySlot& SetFree(bool b) { mFree = b; return *this; }
 };
 struct SlotListStub {
     u32 NextRun(u32 idx);                   // 0x00b0ceb0
@@ -750,12 +769,74 @@ struct TransferObject { virtual void AddRef(); virtual void Release(); virtual v
 struct TransferOutput { virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03(); virtual void slot04(); virtual void slot05(); virtual void* GetStream(); };
 struct TransferWriter { virtual void slot00(); virtual void slot01(); virtual void slot02(); virtual void slot03(); virtual void slot04(); virtual void slot05(); virtual void slot06(); virtual void EndWrite(); virtual TransferOutput* GetOutput(); virtual void slot24(); virtual void slot28(); virtual void WriteObject(void* object); };
 struct TransferVec { TransferObject** mpBegin; TransferObject** mpEnd; };
+struct Agent;
+
+struct SlotVector {
+    u8 mData[0x3c];
+};
+
+struct IsAgentActive {
+    Agent* mpAgent;
+    bool   mFlag;
+};
+
+struct AgentFilterRange {
+    int v0, v1, v2, v3, v4, v5;
+    AgentFilterRange(SlotVector* slots, IsAgentActive* predicate);   // 0x00abf010
+    void advance();                                                  // 0x00abeb20
+};
+
+struct BlockList {                              // blocks of 0x80 KeySlots
+    KeySlot** mpBegin;                          // +0x00
+    KeySlot** mpEnd;                            // +0x04
+    u8        mPad08[0x0c];                     // +0x08
+    u32       mnTail;                           // +0x14
+    u32       mnActive;                         // +0x18
+};
+
+struct Agent : RefObj {
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual int GetKind();                      // 0x1c
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual bool Matches(u32 key, int flag);    // 0x30
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void SetSource(Agent* source);      // 0x40
+    virtual void StepRange(AgentFilterRange range);                 // 0x44
+    virtual void v48();
+    virtual void SetFlags(u32 flags);           // 0x4c
+    virtual void StepActive(AgentFilterRange* range, BlockList* blocks, u32 cur);   // 0x50
+
+    u8        mPad04[8];                        // +0x04
+    BlockList mBlocks;                          // +0x0c
+    u8        mPad28[4];                        // +0x28
+    SlotVector mSlotVec;                        // +0x2c
+    u32       mKind;                            // +0x68
+    u32       mLinkKind;                        // +0x6c
+    u32       mf70;                             // +0x70
+
+    __forceinline u32 GetActiveValue()
+    {
+        if (mBlocks.mnActive != 0x3fffffffu)
+            return (u32)mBlocks.mpBegin[mBlocks.mnActive >> 7][mBlocks.mnActive & 0x7f].mpObj;
+        return 0;
+    }
+};
+
 struct cSkinner {
     void* mpVftable; u8 mPad04[0x1c]; void* mpStopwatch; void* mpAgentBegin; void* mpAgentEnd; void* mpAgentCap;
     u8 mPad30[0x08]; RenderJobList mJobs; u8 mPad40[0x04]; SlotArray mSlotsA; u8 mPad4c[0x0c]; u32 mnSlotsAFree;
     u32 mnSlotsALast; SlotArray mSlotsB; u8 mPad68[0x0c]; u32 mnSlotsBFree; u32 mnSlotsBLast; SlotArray mSlotsC;
     u8 mPad84[0x0c]; u32 mnSlotsCFree; u32 mnSlotsCLast; u32 mf98; u32 mf9c; u8 mbA0;
-    void* Construct(); void Destroy(); void* FindMatchingSlot(void* profile, u32 arg3, u32 arg4, u32 arg5);
+    void* Construct(); void Destroy(); void* FindMatchingSlot(Agent* profile, u32 arg3, u32 arg4, u32 arg5);
     void* CreateAgentLink(void* a1, void* a2, u32 a3, u32 a4);
     void* CreateAgentLinkFlag(void* a1, void* a2, u32 a3, u32 a4);
     void ResetSlots(); bool RemoveAgent(void* agent); bool AddAgent(void* agent);
@@ -916,41 +997,46 @@ void* cSkinner::Construct()
     return this;
 }
 // @ 0x00b0d380
-void* cSkinner::FindMatchingSlot(void* profile, u32 arg3, u32 arg4, u32 arg5)
+void* cSkinner::FindMatchingSlot(Agent* profile, u32 arg3, u32 arg4, u32 arg5)
 {
     KeySlot* p;
-    if (mnSlotsAFree < 0x3fffffffu) p = mSlotsA.mpBegin + mnSlotsAFree; else p = mSlotsA.mpEnd;
+    if (mnSlotsAFree < 0x3fffffffu)
+        p = mSlotsA.mpBegin + mnSlotsAFree;
+    else
+        p = mSlotsA.mpEnd;
+
     KeySlot* endp = mSlotsA.mpEnd;
-    for (;;) {
-        if (p == endp) {
-            ListNode* node = (ListNode*)((char*)this + 0x38); ListNode* it = (ListNode*)*(void**)((char*)this + 0x38);
-            for (;;) {
-                if (it == node) return 0;
-                void* item = it->mpObj;
-                int a = ((int(__fastcall*)(void*))(*(void***)profile)[0x1c / 4])(profile);
-                int b = ((int(__fastcall*)(void*))(*(void***)item)[0x1c / 4])(item);
-                if (a == b && *(u32*)((char*)profile + 0x68) == arg5 && ((char(__fastcall*)(void*, u32, int))(*(void***)item)[0x30 / 4])(item, arg3, 0) != 0 && *(u32*)((char*)item + 0x70) != 0) {
-                    if (arg4 == 0) return item;
-                    u32 cur = *(u32*)((char*)item + 0x24); u32 val;
-                    if (cur == 0x3fffffffu) val = 0;
-                    else { void* block = *(void**)((char*)(*(void**)((char*)item + 0x0c)) + (cur >> 7) * 4); val = *(u32*)((char*)block + 4 + (cur & 0x7f) * 8); }
-                    if (val == arg4) return item;
-                }
-                it = it->mpNext;
-            }
+    while (endp != p) {
+        Agent* item = (Agent*)p->mpObj;
+        if (profile->GetKind() == item->GetKind() && profile->mKind == arg5 && item->Matches(arg3, 0) && item->mf70 != 0) {
+            if (arg4 == 0)
+                return item;
+            if (item->GetActiveValue() == arg4)
+                return item;
         }
-        void* item = p->mpObj;
-        int a = ((int(__fastcall*)(void*))(*(void***)profile)[0x1c / 4])(profile);
-        int b = ((int(__fastcall*)(void*))(*(void***)item)[0x1c / 4])(item);
-        if (a == b && *(u32*)((char*)profile + 0x68) == arg5 && ((char(__fastcall*)(void*, u32, int))(*(void***)item)[0x30 / 4])(item, arg3, 0) != 0 && *(u32*)((char*)item + 0x70) != 0) {
-            if (arg4 == 0) return item;
-            u32 cur = *(u32*)((char*)item + 0x24); u32 val;
-            if (cur == 0x3fffffffu) val = 0;
-            else { void* block = *(void**)((char*)(*(void**)((char*)item + 0x0c)) + (cur >> 7) * 4); val = *(u32*)((char*)block + 4 + (cur & 0x7f) * 8); }
-            if (val == arg4) return item;
-        }
-        do { u32 bits = p->mBits; p = p + 1; if (((bits >> 30) & 1) != 0) break; } while ((int)p->mBits < 0);
+        do {
+            KeySlot* cur = p;
+            ++p;
+            if ((bool)((cur->mBits >> 30) & 1))
+                break;
+        } while ((bool)((p->mBits >> 31) & 1));
     }
+
+    ListNode* node = (ListNode*)&mJobs;
+    ListNode* it = (ListNode*)mJobs.mpNext;
+    if (it == node)
+        return 0;
+    do {
+        Agent* item = (Agent*)it->mpObj;
+        if (profile->GetKind() == item->GetKind() && profile->mKind == arg5 && item->Matches(arg3, 0) && item->mf70 != 0) {
+            if (arg4 == 0)
+                return item;
+            if (item->GetActiveValue() == arg4)
+                return item;
+        }
+        it = it->mpNext;
+    } while (it != node);
+    return 0;
 }
 // @ 0x00b0d9f0
 void* cSkinner::CreateAgentLink(void* a1, void* a2, u32 a3, u32 a4)
@@ -1102,20 +1188,24 @@ bool ObjectOwner::AddObject(RefObject* object)
 // @ 0x00b0e490
 u32 SlotVec::Acquire(void** value)
 {
-    SlotVec* self = this;
-    u32 idx = self->mnLastReleased;
-    if (idx == 0x3fffffffu) {
-        void* obj = *value; if (obj != 0) ((void(__fastcall*)(void*))(*(void***)obj)[0])(obj);
-        idx = (u32)(self->mpEnd - self->mpBegin); self->PushDefault();
-        if (idx != 0) { KeySlot* last = self->mpBegin + idx - 1; last->mBits &= 0xbfffffffu; }
-        KeySlot* slot = self->mpBegin + idx; slot->mBits |= 0x40000000u; slot->mBits &= 0x7fffffffu; slot->mpObj = obj;
-        if (obj != 0) ((void(__fastcall*)(void*))(*(void***)obj)[0])(obj);
-        if (obj != 0) ((void(__fastcall*)(void*))(*(void***)obj)[1])(obj);
+    u32 idx = mnLastReleased;
+    if (idx != 0x3fffffffu) {
+        mnLastReleased = mpBegin[idx].mNext;
+        mpBegin[idx].SetFree(false);
+        new (&mpBegin[idx].mpObj) RefPtr(*(RefObj**)value);
     } else {
-        KeySlot* slot = self->mpBegin + idx; self->mnLastReleased = slot->mBits & 0x3fffffffu; slot->mBits &= 0x7fffffffu;
-        void* obj = *value; slot->mpObj = obj; if (obj != 0) ((void(__fastcall*)(void*))(*(void***)obj)[0])(obj);
+        const RefPtr tmp(*(RefObj**)value);
+        idx = (u32)(mpEnd - mpBegin);
+        PushDefault();
+        if (idx != 0)
+            mpBegin[idx - 1].SetTail(false);
+        mpBegin[idx].SetTail(true);
+        mpBegin[idx].SetFree(false);
+        new (&mpBegin[idx].mpObj) RefPtr(tmp);
     }
-    if (idx < self->mnFreeHead) self->mnFreeHead = idx; return idx;
+    if (mnFreeHead > idx)
+        mnFreeHead = idx;
+    return idx;
 }
 
 // ---------------------------------------------------------------------------

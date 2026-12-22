@@ -1,0 +1,1 @@
+slices/s00d63370/s00d63370.cpp  ?BabyStayNearLeader_Tick@@YA_NPAVBabyCreature@@HHIHPAUBabyState@@@Z  00d63370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

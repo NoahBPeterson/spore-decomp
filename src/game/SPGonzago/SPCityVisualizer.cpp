@@ -2637,6 +2637,12 @@ void FUN_00ac8a80(int self, int idx)
     }
 }
 
+static __forceinline bool TribeValueBelowLimit(void* self)
+{
+    void* tribe = ((CitizenCall*)self)->GetTribe();
+    return ((TribeCall*)tribe)->FUN_00c91c80() < 100.0f;
+}
+
 // @ 0x00ac8b60
 void __stdcall FUN_00ac8b60(void* self)
 {
@@ -2661,21 +2667,18 @@ void __stdcall FUN_00ac8b60(void* self)
         DAT_0167a38c++;
         return;
     }
-    if (((DAT_0167a370 + DAT_0167a36c) + DAT_0167a368) + DAT_0167a364 <= f) {
-        if (f < (((DAT_0167a374 + DAT_0167a370) + DAT_0167a36c) + DAT_0167a368) + DAT_0167a364) {
-            ((CitizenCall*)self)->FUN_00c0ba10();
-            ((CitizenCall*)self)->GiveOrder(0xb, 0, 0);
-            DAT_0167a38c++;
-            return;
-        }
-    } else {
-        void* tribe = ((CitizenCall*)self)->GetTribe();
-        if (((TribeCall*)tribe)->FUN_00c91c80() < 100.0f) {
+    if (f < ((DAT_0167a370 + DAT_0167a36c) + DAT_0167a368) + DAT_0167a364) {
+        if (TribeValueBelowLimit(self)) {
             ((CitizenCall*)self)->FUN_00c0ba10();
             ((CitizenCall*)self)->GiveOrder(1, 0, 0);
             DAT_0167a38c++;
-            return;
         }
+        return;
+    }
+    if (f < (((DAT_0167a374 + DAT_0167a370) + DAT_0167a36c) + DAT_0167a368) + DAT_0167a364) {
+        ((CitizenCall*)self)->FUN_00c0ba10();
+        ((CitizenCall*)self)->GiveOrder(0xb, 0, 0);
+        DAT_0167a38c++;
     }
 }
 
@@ -4604,6 +4607,10 @@ virtual void v8c();
     virtual void v90();
     virtual void v94(void* arg);                  // 0x94
 };
+struct GateCityObj {
+    uint8_t pad_000[0x120];
+    ISub34  mSub;                // 0x120
+};
 struct cCityWalls {
     void*    vtbl_a;             // 0x000
     void*    vtbl_b;             // 0x004
@@ -4622,14 +4629,14 @@ struct cCityWalls {
     float    mInnerRadius;       // 0x258
     float    mOuterRadius;       // 0x25c
     float    field_260;          // 0x260
-    uint32_t field_264;          // 0x264  cCity*
+    GateCityObj* mpCity;         // 0x264  cCity*
     uint8_t  pad_268[0x344 - 0x268];
     uint32_t mStyle;             // 0x344
     uint8_t  pad_348[0x354 - 0x348];
     uint32_t field_354;          // 0x354
 
     ISub34* Sub() const { return (ISub34*)sub34; }
-    ISub34* CitySub() const { return (ISub34*)(field_264 + 0x120); }
+    ISub34* CitySub() const { return &mpCity->mSub; }
 
     void    FUN_00bec060();                       // 0x00bec060
     uint32_t PointInsideWall(const cSPVector3& p);            // 0x00bec0f0
@@ -6220,22 +6227,44 @@ int SP::cActionCircle::ReservedSlotCount() const
   return (int)(mSlots.mpEnd - mSlots.mpBegin) - count;
 }
 
+// Vector helpers: results are built by a constructor that assigns in its body, and the
+// callers copy them into cSPVector3 locals through its user-written copy constructor.
+typedef rw::math::fpu::Vector3Template<float, 0> GateVec3;
+struct GateVec : GateVec3 {
+    GateVec() {}
+    GateVec(float a, float b, float c) { x = a; y = b; z = c; }
+};
+static __forceinline GateVec GateSub(const GateVec3& a, const GateVec3& b)
+{
+    return GateVec(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline GateVec GateAdd(const GateVec3& a, const GateVec3& b)
+{
+    return GateVec(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static __forceinline GateVec GateMulV(const GateVec3& v, float s)
+{
+    return GateVec(v.x * s, v.y * s, v.z * s);
+}
+static __forceinline GateVec GateNorm(GateVec3 v)
+{
+    float sum = v.y * v.y;
+    sum += v.z * v.z;
+    sum += v.x * v.x;
+    float inv = 1.0f / (float)sqrt((double)sum);
+    return GateVec(v.x * inv, v.y * inv, v.z * inv);
+}
+template <class T> static __forceinline T* GateLoad(T* const& m) { return m ? m : (T*)0; }
+
 // @ 0x00bec1c0
 cSPVector3 cCityWalls::GetInnerGatePosition(int idx)
 {
-    cSPVector3* slot = (cSPVector3*)field_198.mpBegin + idx;
-    cSPVector3* c = CitySub()->v2c();
-    float dx = slot->x - c->x;
-    float dy = slot->y - c->y;
-    float dz = slot->z - c->z;
-    float inv = 1.0f / (float)sqrt((double)(dx * dx + (dz * dz + dy * dy)));
-    float s = mInnerRadius;
-    cSPVector3* c2 = CitySub()->v2c();
-    cSPVector3 out;
-    out.x = c2->x + dx * inv * s;
-    out.y = c2->y + dy * inv * s;
-    out.z = c2->z + dz * inv * s;
-    return out;
+    ISub34* city = &GateLoad(mpCity)->mSub;
+    const cSPVector3* slot = field_198.mpBegin + idx;
+    const cSPVector3 d = GateSub(*slot, *city->v2c());
+    const cSPVector3 unit = GateNorm(d);
+    const GateVec off = GateMulV(unit, mInnerRadius);
+    return GateAdd(*CitySub()->v2c(), off);
 }
 
 // @ 0x00bec2d0
