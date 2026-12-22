@@ -415,16 +415,18 @@ typedef RefVector<cSPMission_s0101_37b0> RunningEventList;
 struct UniverseAction;
 struct GrobWarAttackEvent {
     virtual void f();
-    int mTimeSinceLastRaidInMSec;                             // +0x04
+    unsigned int mTimeSinceLastRaidInMSec;                    // +0x04
+    float GetEventFrequency(unsigned __int64 elapsedTimeMs);  // 0x01011030
     int TryCreateMission(UniverseAction& action, RunningEventList& missions);  // 0x01014220
     float mFreqGrobExtremelyAware;                            // +0x08
     float mFreqGrobVeryAware;                                 // +0x0c
     float mFreqGrobAware;                                     // +0x10
-    int mMinTimeBetweenAttacksMSec;                           // +0x14
+    unsigned int mMinTimeBetweenAttacksMSec;                  // +0x14
     bool Init();                                              // 0x0100e150
 };
 struct GrobTeaseRaidEvent {
     virtual void f();
+    int TryCreateMission(UniverseAction& action, RunningEventList& missions);  // 0x010143d0
     unsigned __int64 mTimeSinceLastRaidMSec;                  // +0x08
     float GetEventFrequency(unsigned __int64 deltaMs);        // 0x0100e270
 };
@@ -482,6 +484,7 @@ struct BiosphereCollapseEvent {
     int TryCreateMission(IPlanetMission* pMission, int param);   // 0x0100e690
 };
 struct GenericDisaster {
+    int TryCreateMission(UniverseAction& action, RunningEventList& missions);  // 0x01010650
     float GetEventFrequency(unsigned __int64 deltaMs);        // 0x0100e430
 };
 struct NounCompare {
@@ -602,8 +605,7 @@ struct cStarManager_s0101_37b0 {
 };
 struct cStarTable {
   u8      mPad_00[0x18];                 // 0x00
-  StarVec mStars_18;                     // 0x18
-  u8      mPad_28[4];                    // 0x28
+  PlanetRecordVector mPlanets_18;        // 0x18
   PlanetRecordVector mPlanets_2c;        // 0x2c
   u8      mPad_40[0x14];                 // 0x40
   PlanetRecordVector mPlanets_54;        // 0x54
@@ -672,10 +674,6 @@ struct UniverseEvent {
 struct UniverseEventEntry {              // an event and the actions it chooses from
   UniverseEvent* mpEvent;                // 0x00
   eastl::vector<UniverseAction*, eastl::sp_vector_allocator> mActions;  // 0x04
-};
-struct cMissionIface {                   // the mission face passed to the raids
-  virtual u32 v00();                     // 0x00
-  virtual u32 v04(u32 id, u32 param);    // 0x04
 };
 struct cSPMission_s0101_37b0 {
   virtual void  AddRef();                // 0x00
@@ -747,18 +745,10 @@ struct cSimulatorUniverse_s0101_37b0 {
   bool StartEventForCheat(u32 eventID);                                // 0x01013d20
   void UpdateEmpireAlliancesAndWars(cEmpire* empire, float dt);  // 0x010134d0
 };
-struct GrobTeaseRaidEvent_s0101_37b0 {
-  u8   mPad_00[8];                       // 0x00
-  s32  mTimerLo_08;                      // 0x08
-  s32  mTimerHi_0c;                      // 0x0c
-  u32  TryCreateMission(cMissionIface* iface, u32 param); // 0x010143d0
-};
 u64   __cdecl GameTimeGet();                           // 0x00b316c0
 cEmpire* __cdecl GetPlayerEmpire();                    // SP::cSPLivingUniverse
 cStarManager_s0101_37b0* __cdecl StarManager();                   // 0x00b3d2a0
 void  __cdecl FUN_010129c0(U32Vec* out);               // 0x010129c0
-void  __cdecl FUN_01024df0(u32* first, u32* last, void* cmp);   // 0x01024df0
-extern "C" void  __cdecl UninitCopyRefs_00829110(U32Vec* out, u32* a, u32* b, u32* c, void* d) throw(...);
 void  __cdecl FUN_010144c0(void* self, cStarRefVec* refs);       // 0x010144c0
 void  __cdecl FUN_01012d70(void* a, void* b, Vector3 pos);          // 0x01012d70
 static MapNode* LowerBoundKey(MapNode* node, MapNode* end, u32 key)
@@ -850,13 +840,9 @@ public:
     tUniversePair* mpCapacity;                           // +0x08
 };
 }
-void __cdecl FUN_010146c0();  // 0x010146c0 (defined below; used by a stub's inline body)
-void __cdecl FUN_01014870();  // 0x01014870 (defined below; used by a stub's inline body)
 namespace SP {
 class cSimulatorUniverse_s0101_46c0 {
 public:
-    void FUN_010146c0();
-    void FUN_01014870();
     void UpdateGrobShock(int32_t a1, int32_t a2);  // 0x01014a00 (SP::cSimulatorUniverse::UpdateGrobShock)
     void AdjustAwareness();  // 0x01014a80 (SP::cSimulatorUniverse::AdjustAwareness)
     void FUN_01015130();
@@ -2162,9 +2148,36 @@ int PirateRaidEvent::TryCreateMission(UniverseAction& action, RunningEventList& 
     return 0;
 }
 
+// a planet in the scene; its record is the entry in the star map
+struct ActivePlanet {
+    char mPad00[0x13c];                                       // +0x000
+    SP::cPlanetRecord* mpPlanetRecord;                        // +0x13c
+    bool PlanetFlagTest(int flag) const;                      // 0x00c71400
+};
+ActivePlanet* GetActivePlanet();                              // 0x01021260
+enum { kPlanetFlagGenericPressureTarget = 3 };
+struct ActivePlanetRef {                                      // EA::AutoRefCount<SP::cPlanet>
+    ActivePlanet* mpObject;
+    ActivePlanetRef() : mpObject(0) {}
+    ~ActivePlanetRef() { if (mpObject) PlanetRelease_s0100_fb00(mpObject); }
+};
+
 // @ 0x01010650
-void FUN_01010650(void)
-{}
+int GenericDisaster::TryCreateMission(UniverseAction& action, RunningEventList& missions)
+{
+    const PlanetRecordVector* const planets = &((cSpaceGame*)SpaceGameGet())->mpStars_30->mPlanets_2c;
+    SP::cPlanetRecord* const pPlanetRecord =
+        !planets->empty() ? planets->mpBegin[g_random.RandomUint32Uniform(planets->size())].mpObject : 0;
+    ActivePlanet* const pActivePlanet = GetActivePlanet();
+    if (pPlanetRecord && pActivePlanet && pPlanetRecord != pActivePlanet->mpPlanetRecord
+        && g_16dc798->FUN_0100fb00(pPlanetRecord)) {
+        ActivePlanetRef tempPlanet;
+        ((cStarManager_s00ba_8830*)SP::StarManager())->GetOrActivatePlanet(pPlanetRecord, (void**)&tempPlanet.mpObject);
+        if (!tempPlanet.mpObject->PlanetFlagTest(kPlanetFlagGenericPressureTarget))
+            return action.Start(pPlanetRecord, missions);
+    }
+    return 0;
+}
 
 // @ 0x01010720
 void __stdcall FUN_01010720(int a, int b)
@@ -2358,9 +2371,39 @@ void FUN_01010f70(tGrobShockData* a, tGrobShockData* b)
     *b = temporary;
 }
 
+// the declaration the event classes use; retail did not see the body of 0x0100d500 here (ProbabilityFromRatio above)
+float ProbabilityFromElapsedTime(float elapsedSeconds, float timeToHalf);   // 0x0100d500
+struct UniverseRelationships {
+    bool IsAtWar(unsigned int empireA, unsigned int empireB) const;   // 0x00d01f20
+};
+enum { kAware = 1, kVeryAware = 2, kExtremelyAware = 3 };     // what GetRewardTier returns
+
 // @ 0x01011030
-void FUN_01011030(void)
-{}
+float GrobWarAttackEvent::GetEventFrequency(unsigned __int64 elapsedTimeMs)
+{
+    mTimeSinceLastRaidInMSec += elapsedTimeMs;
+    SP::GetPlayerEmpire();
+    if (((UniverseRelationships*)SP::RelationshipManager())->IsAtWar(((C_00885c90*)SP::StarManager())->Get(),
+                                                                     SP::GetPlayerEmpireID())) {
+        SpaceGameGet();
+        cRewardTierOwner* const universe = (cRewardTierOwner*)g_16dc798;
+        float frequency = 0.0f;
+        switch (universe->GetRewardTier(((C_00885c90*)SP::StarManager())->Get())) {
+        case kAware:
+            frequency = mFreqGrobAware;
+            break;
+        case kVeryAware:
+            frequency = mFreqGrobVeryAware;
+            break;
+        case kExtremelyAware:
+            frequency = mFreqGrobExtremelyAware;
+            break;
+        }
+        if (frequency > 0.0f && mMinTimeBetweenAttacksMSec < mTimeSinceLastRaidInMSec)
+            return ProbabilityFromElapsedTime(elapsedTimeMs * 0.001f, frequency);
+    }
+    return 0.0f;
+}
 
 // @ 0x01011120
 int ArtifactEvent::TryCreateMission(UniverseAction& action, RunningEventList& missions)
@@ -3343,39 +3386,33 @@ int GrobWarAttackEvent::TryCreateMission(UniverseAction& action, RunningEventLis
     return 0;
 }
 
+struct PlanetRecordStorage {
+    __declspec(noalias) void Destroy();                       // 0x00ae6970
+};
+// the same copy with the destructor retail calls out of line here
+struct PlanetRecordList : PlanetRecordBuffer {
+    __forceinline PlanetRecordList(const PlanetRecordVector& x) : PlanetRecordBuffer(x.size(), &x.mAllocatorSlot)
+    {
+        mpEnd = UninitializedCopyPlanets(x.mpBegin, x.mpEnd, mpBegin);
+    }
+    ~PlanetRecordList() { ((PlanetRecordStorage*)this)->Destroy(); }
+};
+
 // @ 0x010143d0
-u32 GrobTeaseRaidEvent_s0101_37b0::TryCreateMission(cMissionIface* iface, u32 param)
+int GrobTeaseRaidEvent::TryCreateMission(UniverseAction& action, RunningEventList& missions)
 {
-  mTimerLo_08 = 0;
-  mTimerHi_0c = 0;
+    mTimeSinceLastRaidMSec = 0;
+    PlanetRecordList planets(((cSpaceGame*)SpaceGameGet())->mpStars_30->mPlanets_18);
+    SortPlanets_01024df0(planets.mpBegin, planets.mpEnd, CompareProtectorDistances);
 
-  cStarTable* stars = ((cSpaceGame*)SpaceGameGet())->mpStars_30;
-  U32Vec src;
-  src.mpBegin = 0;
-  src.mpEnd = 0;
-  src.mpCap = 0;
-  ((::V_00b93c60*)&src)->init((s32)(stars->mStars_18.mpEnd - stars->mStars_18.mpBegin),
-                   (int)(&stars->mStars_18.mpAlloc));
-
-  U32Vec out;
-  out.mpBegin = 0;
-  out.mpEnd = 0;
-  out.mpCap = 0;
-  UninitCopyRefs_00829110(&out, stars->mStars_18.mpBegin, stars->mStars_18.mpEnd,
-               src.mpBegin, iface);
-  FUN_01024df0(src.mpBegin, out.mpBegin, (void*)&CompareProtectorDistances);
-
-  s32 n = (s32)(out.mpBegin - src.mpBegin);
-  u32 result = 0;
-  if (n != 0) {
-    s32 k = n < 3 ? n : 3;
-    s32 idx = ((EA::Random::RandomLinearCongruential*)(s32)((RandomLinearCongruential_s0101_37b0*)0x1601760))->RandomUint32Uniform(k);
-    u32 candidate = src.mpBegin[idx];
-    if (candidate != 0 && g_16dc798->FUN_0100fb00((void*)candidate))
-      result = iface->v04(candidate, param);
-  }
-  ((C_00ae6970*)&out)->Run();
-  return result;
+    const int planetCount = planets.mpEnd - planets.mpBegin;
+    if (planetCount != 0) {
+        SP::cPlanetRecord* const pVictimPlanetRecord =
+            planets.mpBegin[g_random.RandomUint32Uniform(std::min(3, planetCount))].mpObject;
+        if (pVictimPlanetRecord && g_16dc798->FUN_0100fb00(pVictimPlanetRecord))
+            return action.Start(pVictimPlanetRecord, missions);
+    }
+    return 0;
 }
 
 // @ 0x010144c0
@@ -3444,14 +3481,82 @@ int PirateRaidPlunder::Start(SP::cPlanetRecord* pPlanetRecord, RunningEventList&
   return 0;
 }
 
-// @ 0x010146c0
-void __cdecl FUN_010146c0()
+typedef RefVector<SP::cPlanetRecord> PlanetRefVector;
+struct PlanetPosition {
+    float x, y, z;
+    PlanetPosition(const PlanetPosition& o) : x(o.x), y(o.y), z(o.z) {}
+};
+bool IsBiosphereTarget(SP::cPlanetRecord* pPlanetRecord);     // 0x00c4bc00
+struct PlanetVectorInsert {
+    // eastl::vector::DoInsertFromIterator
+    __declspec(noalias)
+    void Insert(EA::AutoRefCount<SP::cPlanetRecord>* position, const EA::AutoRefCount<SP::cPlanetRecord>* first,
+                const EA::AutoRefCount<SP::cPlanetRecord>* last, NotTriviallyCopyable);   // 0x01012030
+};
+// eastl::quick_sort with the distance to a point (`anonymous namespace'::BioProtectorSort)
+void SortPlanetsByDistance(EA::AutoRefCount<SP::cPlanetRecord>* first, EA::AutoRefCount<SP::cPlanetRecord>* last,
+                           PlanetPosition distanceToTarget);  // 0x01012e50
+static inline void SortPlanetsAround(EA::AutoRefCount<SP::cPlanetRecord>* first, EA::AutoRefCount<SP::cPlanetRecord>* last,
+                                     Vector3 center)
 {
+    SortPlanetsByDistance(first, last, *(const PlanetPosition*)&center);
 }
 
-// @ 0x01014870
-void __cdecl FUN_01014870()
+// @ 0x010146c0
+void GetSortedBioSpherePlanetList(PlanetRefVector& planets)
 {
+    PlanetRecordCopy candidates(((cSpaceGame*)SpaceGameGet())->mpStars_30->mPlanets_2c);
+    EA::AutoRefCount<SP::cPlanetRecord>* const position = candidates.mpEnd;
+    const PlanetRecordVector& others = ((cSpaceGame*)SpaceGameGet())->mpStars_30->mPlanets_18;
+    ((PlanetVectorInsert*)&candidates)->Insert(position, others.mpBegin, others.mpEnd, NotTriviallyCopyable());
+
+    SP::LivingUniverse();
+    SP::cSPLivingUniverse::GetPlayerHomePlanet();
+    for (EA::AutoRefCount<SP::cPlanetRecord>* it = candidates.mpBegin; it != candidates.mpEnd; ++it) {
+        SP::cPlanetRecord* const pPlanetRecord = it->mpObject;
+        if (IsBiosphereTarget(pPlanetRecord))
+            planets.push_back(EA::AutoRefCount<SP::cPlanetRecord>(pPlanetRecord));
+    }
+
+    const int planetCount = planets.mpEnd - planets.mpBegin;
+    if (planetCount > 0) {
+        // nearest first, seen from the star of a random planet in the list
+        cNounBase* const target = (cNounBase*)planets.mpBegin[g_random.RandomUint32Uniform(planetCount)].mpObject;
+        SortPlanetsAround(planets.mpBegin, planets.mpEnd, *target->BioProtectorSort()->GetCities());
+    }
+}
+
+struct BiosphereCollapse : UniverseAction {
+    virtual int Start(SP::cPlanetRecord* pPlanetRecord, RunningEventList& missions);   // 0x01014870
+};
+int GetBiospherePlanetCount(int playerBuildingCount);         // 0x00c4bf80 (SP::cSPMissionBiosphere::GetPlanetCount)
+
+// @ 0x01014870
+int BiosphereCollapse::Start(SP::cPlanetRecord*, RunningEventList& missions)
+{
+    PlanetRefVector planets;
+    GetSortedBioSpherePlanetList(planets);
+    if (planets.mpBegin != planets.mpEnd) {
+        const int available = planets.mpEnd - planets.mpBegin;
+        const int wanted = std::min(5, GetBiospherePlanetCount(SumOfOtherCivValues()));
+        const int planetCount = std::min(available, wanted);
+        for (int i = 0; i < planetCount; ++i) {
+            SP::cPlanetRecord* const target = planets.mpBegin[i].mpObject;
+            SP::cGameNounManager* const star = (SP::cGameNounManager*)((cNounBase*)target)->BioProtectorSort();
+            cEmpire* const pEmpire =
+                (cEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((u32)star->GetAvatar());
+            if (pEmpire) {
+                cSPMission_s0101_37b0* const mission =
+                    ((cSPMissionManager_s0101_37b0*)SP::GetMissionManager())->CreateMissionFromID(0x311cc10f, target, pEmpire, 0);
+                if (mission) {
+                    ((SP::cSPMission_s00c4_6ab0*)mission)->FUN_00c47180((unsigned int)target);
+                    ((SP::cSPMission*)mission)->Accept();
+                    missions.push_back(EA::AutoRefCount<cSPMission_s0101_37b0>(mission));
+                }
+            }
+        }
+    }
+    return missions.mpEnd - missions.mpBegin;
 }
 
 // @ 0x01014a00
@@ -3639,9 +3744,52 @@ SP::tUniversePair* __thiscall SP::cUniversePairVector::Insert(SP::tUniversePair*
     return mpBegin + n;
 }
 
-// @ 0x01015410
-void __cdecl UniverseEventMapIndex()
+// eastl::vector_map<UniverseEvent*, vector<UniverseAction*>>: a sorted vector of pairs
+struct UniverseEventMap : SP::cUniversePairVector {
+    unsigned int mAllocator[2];                          // +0x0c
+    unsigned char mCompare;                              // +0x14 eastl::less, an empty object
+    SP::tUniverseActionVector& operator[](void* const& event);   // 0x01015410
+    __forceinline SP::tUniversePair* InsertAt(SP::tUniversePair* position, const SP::tUniversePair& value);
+};
+// eastl::lower_bound; the key is the first member of both the pairs and the value
+SP::tUniversePair* UniversePairLowerBound(SP::tUniversePair* first, SP::tUniversePair* last, const void* value,
+                                          unsigned char compare);   // 0x00612db0
+extern "C" void* __cdecl MemMoveRange(void* pDest, const void* pSrc, uint32_t nBytes);  // 0x011e0744
+struct UniversePairValue {
+    void* mpEvent;                                       // +0x00
+    PlanetRecordBuffer mActions;                         // +0x04
+    __forceinline UniversePairValue(void* event, const unsigned int* allocator) : mpEvent(event), mActions(0, allocator)
+    {
+        mActions.mpEnd = (EA::AutoRefCount<SP::cPlanetRecord>*)MemMoveRange(mActions.mpBegin, 0, 0);
+    }
+    __forceinline ~UniversePairValue()
+    {
+        if (mActions.mpBegin && ((int*)mActions.mpBegin)[-1])
+            operator delete[](mActions.mpBegin);
+    }
+};
+
+__forceinline SP::tUniversePair* UniverseEventMap::InsertAt(SP::tUniversePair* position, const SP::tUniversePair& value)
 {
+    SP::tUniversePair* const last = mpEnd;
+    SP::tUniversePair* const lower = (position != last && value.mpEvent < position->mpEvent)
+        ? UniversePairLowerBound(mpBegin, position, &value, mCompare)
+        : UniversePairLowerBound(position, last, &value, mCompare);
+    if (lower == last || value.mpEvent < lower->mpEvent)
+        return Insert(lower, value);
+    return lower;
+}
+
+// @ 0x01015410
+SP::tUniverseActionVector& UniverseEventMap::operator[](void* const& event)
+{
+    SP::tUniversePair* it = UniversePairLowerBound(mpBegin, mpEnd, &event, mCompare);
+    if (it == mpEnd || event < it->mpEvent) {
+        unsigned int allocator[2];
+        const UniversePairValue value(event, allocator);
+        it = InsertAt(it, *(const SP::tUniversePair*)&value);
+    }
+    return it->mActions;
 }
 
 struct UniverseAction_s0101_54f0;
