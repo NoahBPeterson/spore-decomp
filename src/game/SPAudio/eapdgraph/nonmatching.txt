@@ -2,4 +2,3 @@
 00a4d4d0 2 xmax/maxp update store order
 00a4d6a0 2 xmax/maxp update store order
 00a4de50 139 x and y swap callee-saved regs (edi/ebx)
-00a4e390 242 graph_vis: the structure is right (GL_ISGRAPH early-out to g_text_widgetbehavior[5], "graph%lx" tag, vis==0 erase/eraseiofor/delete path, vis!=0 diamond polygon in white or gray, canvas_showtext -> rtext_draw, glist_drawiofor), but the original keeps the graph object in EDI and the glist in ESI while cl assigns the opposite registers, and the two register choices shift every operand and both drawn-tag strings; 394 vs 430 bytes.  difftest WEAK (210 valid inputs, 9.6% coverage). flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
