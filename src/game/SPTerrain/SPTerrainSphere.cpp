@@ -9051,46 +9051,88 @@ void InitRTTSphere()
     g_viewerObj.SetQuad(v);
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00fa0560 {
+    unsigned int mData[12];
+    MessageData_00fa0560() { mData[10] = 0; }
+};
+struct AtomicInt_00fa0560 {
+    volatile long mnValue;
+    AtomicInt_00fa0560(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00fa0560 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00fa0560 mnRefCount;   // +0x04
+    MessageInterface_00fa0560() : mnRefCount(0) {}
+};
+struct SlotMessage_00fa0560 : MessageData_00fa0560, MessageInterface_00fa0560 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00fa0560() : mField38(0) {}
+    virtual void Slot0();
+};
+inline void* operator new(size_t, SlotMessage_00fa0560* where) { return where; }
+struct MessagePtr_00fa0560 {
+    SlotMessage_00fa0560* p;
+    MessagePtr_00fa0560(SlotMessage_00fa0560* x) : p(x) { if (p) p->AddRef(); }
+    ~MessagePtr_00fa0560() { if (p) p->Release(); }
+    SlotMessage_00fa0560* operator->() const { return p; }
+};
+// The request handed to the job system (0x2c bytes).
+struct JobRequest_00fa0560 {
+    int mKind;                  // +0x00
+    int mField04;               // +0x04
+    bool mFlag08;               // +0x08
+    int mField0c;               // +0x0c
+    int mField10;               // +0x10
+    int mEventKind;             // +0x14
+    SlotMessage_00fa0560* mpMessage;  // +0x18
+    int mField1c;               // +0x1c
+    int mField20;               // +0x20
+    int mField24;               // +0x24
+    int mField28;               // +0x28
+};
+// The geometry handler: slot +0x10 returns the id the request is filed under.
+struct Handler_00fa0560 {
+    virtual void h00(); virtual void h04(); virtual void h08(); virtual void h0c();
+    virtual unsigned GetId();   // +0x10
+};
+struct JobSink_00fa0560 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74();
+    virtual int Post(unsigned id, int zero, void* request);   // +0x78
+};
+
 // @ 0x00fa0560
 void GeomMsgOwner::AddGeometryChangeMessage(int a2, int a3)
 {
     if (!mpHandler)
         return;
-    MsgObj* p = (MsgObj*)EAAllocate(0x40, "Terrain/Sphere/kMessageTerrainGeometryChange", 0, 0, 0, 0);
-    if (p) {
-        p->mpVtbl30 = 0;
-        p->mpVtbl = (MsgVtbl*)0x013eb90c;
-        _InterlockedExchange((volatile long*)&p->mRef, 0);
-        p->mpVtbl = (MsgVtbl*)0x013eb844;
-        p->f38 = 0;
-        p->mpVtbl->mAddRef(p);
-    } else {
-        p = 0;
-    }
-    p->mpVtbl30 = (MsgVtbl*)0x0182c582;
-    p->f08 = a2;
-    p->f10 = a3;
-
-    GeomChangeMsg msg;
-    msg.mKind = 1;
-    msg.mReserved04 = 0;
-    msg.mReserved0c = 0;
-    msg.mReserved10 = 0;
-    msg.mFlag08 = false;
-    msg.mReserved1c = 0;
-    msg.mReserved20 = 0;
-    msg.mReserved24 = 0;
-    msg.mReserved28 = 0;
-    msg.mReserved2c = 0;
-    msg.mEventKind = 0x03d5bf9a;
-    msg.mpMessage = p;
-
+    void* const memory = EAAllocate(0x40, "Terrain/Sphere/kMessageTerrainGeometryChange", 0, 0, 0, 0);
+    MessagePtr_00fa0560 message(memory ? new ((SlotMessage_00fa0560*)memory) SlotMessage_00fa0560() : 0);
+    message->mData[10] = 0x0182c582;
+    message->mData[0] = a2;
+    message->mData[2] = a3;
+    JobRequest_00fa0560 request;
+    request.mKind = 1;
+    request.mField04 = 0;
+    request.mField0c = 0;
+    request.mField10 = 0;
+    request.mField1c = 0;
+    request.mField20 = 0;
+    request.mField24 = 0;
+    request.mField28 = 0;
+    request.mFlag08 = false;
+    request.mpMessage = message.p;
+    request.mEventKind = 0x03d5bf9a;
     ((GeomHandlerOps*)mpHandler)->FUN_00f99f20(this, a3, a2, &mChangeState);
-    msg.mpHandler = mpHandler;
-    msg.mpApp = (AppObj*)FUN_0067dd50_s00f9_fef0();
-    unsigned id = msg.mpHandler->mpVtbl->mSend(msg.mpHandler, 0, &msg);
-    mMsgId = msg.mpApp->mpVtbl->mRegisterId(msg.mpApp, id);
-    p->mpVtbl->mRelease(p);
+    Handler_00fa0560* const handler = (Handler_00fa0560*)mpHandler;
+    mMsgId = ((JobSink_00fa0560*)FUN_0067dd50_s00f9_fef0())->Post(handler->GetId(), 0, &request);
 }
 
 // @ 0x00fa0670
