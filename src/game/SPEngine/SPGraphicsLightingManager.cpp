@@ -2702,50 +2702,57 @@ void cLightingWorld::RemoveLightFromList(uint32_t id, int index, int* list)
     entry->mCells.mpBegin[index].mIndex = -1;
 }
 
+// Declarations the functions below use (from s007070d0.cpp).
+void __cdecl AddSphereLighting(float x, float y, float z, float w, int count, int base,
+                               int dst);
+
 // @ 0x00707370
 void cLightingWorld::UpdateLocalLightSample(int* info)
 {
-    char** localCacheBlocks = *reinterpret_cast<char***>(reinterpret_cast<char*>(this) + 0x608);
-    float* sampleData = reinterpret_cast<float*>(localCacheBlocks[static_cast<uint32_t>(info[9]) >> 7] + 0x10 + (info[9] & 0x7f) * 0x1e0);
-    float* srcData;
-    if (info[10] < 0) {
-        srcData = reinterpret_cast<float*>(reinterpret_cast<char*>(this) + 0x260);
-    } else {
-        char** envCacheBlocks = *reinterpret_cast<char***>(reinterpret_cast<char*>(this) + 0x594);
-        srcData = reinterpret_cast<float*>(envCacheBlocks[static_cast<uint32_t>(info[10]) >> 7] + 0x10 + (info[10] & 0x7f) * 0x1f0);
-    }
+    float* pfVar1 = (float*)(*(int*)(*(int*)((char*)this + 0x608) + ((uint32_t)info[9] >> 7) * 4)
+                             + 0x10 + (info[9] & 0x7f) * 0x1e0);
+    float* pSrc;
+    if (info[10] < 0)
+        pSrc = (float*)((char*)this + 0x260);
+    else
+        pSrc = (float*)(*(int*)(*(int*)((char*)this + 0x594) + ((uint32_t)info[10] >> 7) * 4)
+                        + 0x10 + (info[10] & 0x7f) * 0x1f0);
     for (int k = 0; k < 0x70; ++k)
-        sampleData[k] = srcData[k];
-    reinterpret_cast<uint8_t*>(sampleData)[1] = *reinterpret_cast<uint8_t*>(reinterpret_cast<char*>(this) + 0x38);
-    float radiusScale = *reinterpret_cast<char*>(reinterpret_cast<char*>(this) + 0x424) != 0 ? sampleData[0xb] : 1.0f;
-    float radius = *reinterpret_cast<float*>(&info[7]) * radiusScale;
-    if (0.0f < radius) {
-        int globalBegin = *reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5d4);
-        int globalEnd = *reinterpret_cast<int*>(reinterpret_cast<char*>(this) + 0x5d8);
-        if (globalBegin != globalEnd) {
-            Vector4 spherePos;
-            spherePos.f[0] = *reinterpret_cast<float*>(&info[3]);
-            spherePos.f[1] = *reinterpret_cast<float*>(&info[4]);
-            spherePos.f[2] = *reinterpret_cast<float*>(&info[5]);
-            spherePos.f[3] = radius;
-            AddSphereLighting(reinterpret_cast<Vector4*>(sampleData + 3), reinterpret_cast<void*>(globalBegin),
-                              (globalEnd - globalBegin) >> 5, spherePos);
+        pfVar1[k] = pSrc[k];
+    *((uint8_t*)pfVar1 + 1) = *(uint8_t*)((char*)this + 0x38);
+    float fVar7;
+    if (*(char*)((char*)this + 0x424) != 0)
+        fVar7 = pfVar1[0xb];
+    else
+        fVar7 = 1.0f;
+    fVar7 = *(float*)&info[7] * fVar7;
+    if (0.0f < fVar7) {
+        int uVar3 = *(int*)((char*)this + 0x5d4);
+        if (uVar3 != *(int*)((char*)this + 0x5d8)) {
+            Vector4 val;
+            val.f[0] = *(float*)&info[3];
+            val.f[1] = *(float*)&info[4];
+            val.f[2] = *(float*)&info[5];
+            val.f[3] = fVar7;
+            AddSphereLighting(val.f[0], val.f[1], val.f[2], val.f[3],
+                              (*(int*)((char*)this + 0x5d8) - uVar3) >> 5, uVar3,
+                              (int)(pfVar1 + 0xc));
         }
-        int cellIdx = info[8];
-        if (cellIdx >= 0) {
-            char** cellBlocks = *reinterpret_cast<char***>(reinterpret_cast<char*>(this) + 0x63c);
-            int* cellRange = reinterpret_cast<int*>(cellBlocks[static_cast<uint32_t>(cellIdx) >> 7] + 4 + (cellIdx & 0x7f) * 0x38);
-            int cellBegin = cellRange[0];
-            Vector4 spherePos;
-            spherePos.f[0] = *reinterpret_cast<float*>(&info[3]);
-            spherePos.f[1] = *reinterpret_cast<float*>(&info[4]);
-            spherePos.f[2] = *reinterpret_cast<float*>(&info[5]);
-            spherePos.f[3] = radius;
-            AddSphereLighting(reinterpret_cast<Vector4*>(sampleData + 3), reinterpret_cast<void*>(cellBegin),
-                              (cellRange[1] - cellBegin) >> 5, spherePos);
+        int li = info[8];
+        if (li >= 0) {
+            int* piVar2 = (int*)(*(int*)(*(int*)((char*)this + 0x63c) + ((uint32_t)li >> 7) * 4)
+                                 + 4 + (li & 0x7f) * 0x38);
+            int base = piVar2[0];
+            Vector4 val;
+            val.f[0] = *(float*)&info[3];
+            val.f[1] = *(float*)&info[4];
+            val.f[2] = *(float*)&info[5];
+            val.f[3] = fVar7;
+            AddSphereLighting(val.f[0], val.f[1], val.f[2], val.f[3],
+                              (piVar2[1] - base) >> 5, base, (int)(pfVar1 + 0xc));
         }
     }
-    *info = reinterpret_cast<int>(sampleData);
+    *info = (int)pfVar1;
 }
 
 // @ 0x007074e0

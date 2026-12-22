@@ -844,13 +844,39 @@ void SP::cHierGrid::LineQueryFlat(const cSPVector3& p0, const cSPVector3& p1, fl
 }
 
 void __fastcall FUN_007075e0(void* self, int, int unused);   // 0x007075e0 SlotDeque::DestroyAll
+
+// Declarations the functions below use (from s00701a00.cpp).
+namespace port_00702500 {
+void __cdecl Deallocate(void* p) throw();
+}
+
+namespace port_00702500 {
+struct AllElements {};
+}
+
+namespace port_00702500 {
+struct VectorStorage {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    ~VectorStorage() { if (mpBegin != 0) Deallocate(mpBegin); }
+};
+}
+
+namespace port_00702500 {
+struct OwnedVector : VectorStorage {
+    void DestroyElements(AllElements tag);      // 0x007075e0
+    ~OwnedVector();
+};
+}
+
+namespace port_00702500 {
 // @ 0x00702500
-void __fastcall ListDestroyWithEh(void** p)
+OwnedVector::~OwnedVector()
 {
-    EhLocalGuard local;
-    FUN_007075e0(p, 0, (int)p);   // SlotDeque::DestroyAll, this in ecx
-    if (*p)
-        operator delete(*p);
+    AllElements tag;
+    DestroyElements(tag);
+}
 }
 
 // @ 0x00702550

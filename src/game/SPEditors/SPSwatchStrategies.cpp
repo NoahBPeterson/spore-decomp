@@ -7482,8 +7482,6 @@ bool SwatchMsgTarget_s00eceab0::FUN_00ecf0f0(int param_2, int param_3)
     return false;
 }
 
-// @ 0x00ecf150
-void Migrated_00ecf150() {}
 
 // @ 0x00ecf320
 extern "C" char g_13ffd30[];                              // 0x013ffd30 "UI/TextZoomName"
@@ -7503,6 +7501,64 @@ struct TextZoomName_s00ecf320 {                           // UI::TextZoomName
 struct SwatchMsgHandler {
     void FUN_00ecf320(int a, int b, int c, int d);
 };
+
+// Declarations the functions below use (from s00eceab0.cpp).
+// distinct vtable data addresses used by the cSPScenarioSwatchEditItemUI ctor
+extern char vtbl_13fa72c[];
+
+extern char vtbl_13fa768[];
+
+extern char vtbl_13fa750[];
+
+extern char vtbl_1489838[];
+
+extern char vtbl_1489824[];
+
+extern char vtbl_14897f4[];
+
+extern char vtbl_14897d8[];
+
+extern char vtbl_14899e0[];
+
+extern char vtbl_14897d0[];
+
+extern char vtbl_1489750[];
+
+extern char vtbl_1489738[];
+
+// ctor helpers for the two members at +0x80 (thiscall, ret 8)
+struct MemberCtor560 { void ctor(int a, int b); };
+
+struct MemberCtor480 { void ctor(int a, int b); };
+
+struct SwatchItemBase { void ctor(); };
+
+// ============================================================ 0x00ecf150 (ctor)
+// @ 0x00ecf150
+int* __fastcall FUN_00ecf150(int* param_1)
+{
+    ((SwatchItemBase*)param_1)->ctor();
+    volatile int* vp = (volatile int*)param_1;
+    vp[0x1c] = (int)vtbl_13fa72c;
+    vp[0x1b] = (int)vtbl_13fa768;
+    vp[0x1c] = (int)vtbl_13fa750;
+    vp[0x1d] = 0;
+    param_1[0] = (int)vtbl_1489838;
+    param_1[2] = (int)vtbl_1489824;
+    param_1[9] = (int)vtbl_14897f4;
+    param_1[0xc] = (int)vtbl_14897d8;
+    param_1[0xd] = (int)vtbl_14899e0;
+    param_1[0x11] = (int)vtbl_14897d0;
+    param_1[0x1b] = (int)vtbl_1489750;
+    param_1[0x1c] = (int)vtbl_1489738;
+    *((char*)param_1 + 0x78) = 0;
+    *((char*)param_1 + 0x79) = 0;
+    param_1[0x1f] = 0;
+    ((MemberCtor560*)((char*)param_1 + 0x80))->ctor(4, 0);
+    ((MemberCtor480*)((char*)param_1 + 0x80))->ctor(0, 0);
+    return param_1;
+}
+
 void SwatchMsgHandler::FUN_00ecf320(int a, int b, int c, int d)
 {
     char* self = (char*)this;

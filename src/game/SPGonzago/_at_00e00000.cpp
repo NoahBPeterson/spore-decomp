@@ -326,29 +326,6 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetProgress(float value, int mode)
     mpProgressBarC0->Update(value, mode);
 }
 
-// @ 0x00e09ca0
-int32_t cGrid::CellStart(int32_t row, int32_t col)
-{
-    if (mRowBegin == mRowEnd) {
-        return mData[mStride * row + col];
-    }
-    int32_t sum = 0;
-    int32_t extra = 0;
-    uint32_t twice = 0;
-    if (row >= 2) {
-        uint32_t n = ((uint32_t)(row - 2) >> 1) + 1;
-        sum = mRowBegin[row] * (int32_t)n;
-        twice = n + n;
-    }
-    if (twice < row) {
-        extra = mRowBegin[row];
-    }
-    int32_t index = sum;
-    index += sum;
-    index += extra;
-    index += col;
-    return mData[index];
-}
 
 // ---- items of slice s00e09d10 begin (lifted by a tool; nonmatching)
 extern "C" void __cdecl FUN_00f62def(...);
@@ -556,6 +533,46 @@ struct C_00810000 { void FUN_00810000(); };
 struct C_00811fe0 { int FUN_00811fe0(); };
 struct C_008120d0 { int FUN_008120d0(unsigned int, unsigned int, unsigned int); };
 struct C_01077ae0 { int FUN_01077ae0(unsigned int); };
+
+// Declarations the functions below use (from s00e094f0.cpp).
+namespace port_00e09ca0 {
+struct Cell;
+}
+
+namespace port_00e09ca0 {
+struct IntVector {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    bool empty() const { return mpBegin == mpEnd; }
+    int operator[](unsigned n) const { return mpBegin[n]; }
+};
+}
+
+namespace port_00e09ca0 {
+struct Grid {
+    char      mPad00[0x18];
+    Cell**    mpCells;                  // +0x18
+    char      mPad1c[0x10];
+    int       mnWidth;                  // +0x2c
+    IntVector mWidths;                  // +0x30
+    Cell* GetCell(int nRow, unsigned nColumn);
+};
+}
+
+namespace port_00e09ca0 {
+// @ 0x00e09ca0
+Cell* Grid::GetCell(int nRow, unsigned nColumn)
+{
+    if (mWidths.empty())
+        return mpCells[mnWidth * nRow + nColumn];
+    unsigned nIndex = 0;
+    for (unsigned i = 0; i < nRow; ++i)
+        nIndex += mWidths[nRow];
+    return mpCells[nColumn + nIndex];
+}
+}
+
 // ---- items of slice s00e09d10 end
 
 // @ 0x00e09d10

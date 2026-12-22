@@ -5576,21 +5576,6 @@ void* __cdecl   FUN_0067cb30();                          // 0x0067cb30
 void* __cdecl   FUN_00ac80d0(void* a, uint32_t type);    // 0x00ac80d0
 bool  __cdecl   GetServerId_s00d3a5a0(void* pAsset, void* pKey, uint32_t* a, uint32_t* b); // 0x00c0f8f0
 
-// @ 0x00d3a5a0
-bool __stdcall EvaluateCreatureEvent(uint32_t nEvent, int32_t* pData)
-{
-    if (*pData == 0)
-        return false;
-    void* pAvatar = (void*)FUN_00d39670();
-    if ((void*)*pData != pAvatar)
-        return false;
-    void* pStrategy = (void*)gStrategy;
-    if (nEvent == 0xd3353630) {
-        AddStat_s00d3a5a0(pStrategy, 7, 0);
-        return false;
-    }
-    return false;
-}
 
 // ---- stand-ins for 0x00d3a710 (slice s00d39800) ----
 class cProperty_s00d3a710 {
@@ -5628,6 +5613,99 @@ public:
     virtual bool v2c(int32_t nA, int32_t nB, void** ppOut); // +0x2c
 };
 void* __cdecl PropertyManager_s00d3a710();         // 0x0067de30
+
+// Declarations the functions below use (from s00d39800.cpp).
+void*   __cdecl NounManager();
+
+void*   __fastcall GetAvatar(void* pManager);
+
+extern void*    g_pModeInstance;
+
+// ---------------------------------------------------------------------------------------------
+// shared noun/creature view for the collision + telemetry routines
+// ---------------------------------------------------------------------------------------------
+class cNoun_s00d3_a5a0 {
+public:
+    virtual void     v00();                         // +0x00
+    virtual void     v04();                         // +0x04
+    virtual void     v08();                         // +0x08
+    virtual void     v0c();                         // +0x0c
+    virtual void     v10();                         // +0x10
+    virtual void     v14();                         // +0x14
+    virtual void     v18();                         // +0x18
+    virtual void     v1c();                         // +0x1c
+    virtual uint32_t GetType();                     // +0x20
+};
+
+static uint32_t NounType(void* pNoun)
+{
+    return ((cNoun_s00d3_a5a0*)pNoun)->GetType();
+}
+
+// ---------------------------------------------------------------------------------------------
+// 0x00d3a5a0 - creature-mode telemetry event evaluation
+// ---------------------------------------------------------------------------------------------
+void*  __fastcall FUN_00c04590(void* pNoun);
+
+void*  __fastcall FUN_00c0bc00_2(void* pThis, void* pOut, void* pZero);
+
+void*  __fastcall FUN_00c0bc00_3(void* pThis, void* pA, void* pB, void* pC);
+
+void*  __cdecl FUN_00e39710(uint32_t nKey, void* p);
+
+bool   __fastcall GetServerId(void* pAsset, void* pKey, void* pOut, int32_t nZero);
+
+void* __fastcall AddStat(void* pStrategy, int32_t nA, int32_t nB);
+
+// @ 0x00d3a5a0
+bool __stdcall EvaluateCreatureEvent(uint32_t nEvent, int32_t* pData)
+{
+    if (*pData == 0)
+        return false;
+    if ((void*)*pData != GetAvatar(NounManager()))
+        return false;
+
+    void* pStrategy = g_pModeInstance;
+
+    if (nEvent == 0xd335362c) {
+        void* pB = (void*)pData[1];
+        if (pB == 0 || NounType(pB) != 0x18eb45e)
+            return false;
+        if (FUN_00c04590(pB) == 0)
+            return false;
+        FUN_00c04590(pB);
+        void* pStat = AddStat(pStrategy, 2, 2);
+        void* pMgr = FUN_0067cb30();
+        void* pAsset = *(void**)((char*)pMgr + 0x58);
+        if (pAsset == 0)
+            return false;
+        uint32_t nOut0 = 0xffffffff;
+        uint32_t nOut1 = 0xffffffff;
+        void* pKey = FUN_00c0bc00_2(pB, &nOut0, 0);
+        if (GetServerId(pAsset, pKey, &nOut0, 0)
+            && (nOut0 & nOut1) != 0xffffffff) {
+            *(uint32_t*)((char*)*(void**)((char*)pStat + 0xc) + 0x2c) = nOut1;
+            *(uint32_t*)((char*)*(void**)((char*)pStat + 0xc) + 0x30) = nOut0;
+        }
+        return false;
+    }
+
+    if (nEvent == 0xd3353630) {
+        AddStat(pStrategy, 7, 0);
+        return false;
+    }
+
+    if (nEvent == 0xd3353639) {
+        void* pAvatar = GetAvatar(NounManager());
+        if (pAvatar == 0)
+            return false;
+        uint32_t a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0;
+        void* pKey = FUN_00c0bc00_3(pAvatar, &a, &b, &c);
+        FUN_00e39710(0x6d231de6, pKey);
+        return false;
+    }
+    return false;
+}
 
 // @ 0x00d3a710
 int32_t __stdcall ResolveCreatureModeStrategy(int32_t nA, int32_t nB)

@@ -4574,30 +4574,6 @@ void InsertionSortByDistance_Node(cNode** pFirst, cNode** pLast, float refX, flo
         *pSlot = pValue;
     }}
 
-// @ 0x00b00a80
-void InsertionSortByDistance_Node_FromRange(cNode** pFirst, cNode** pLast, float refX, float refY, float refZ)
-{
-    for (; pFirst != pLast; ++pFirst) {
-        cNode* pValue = *pFirst;
-        float dx1 = refX - pValue->mX;
-        float dy1 = refY - pValue->mY;
-        float dz1 = refZ - pValue->mZ;
-        cNode** pSlot = pFirst;
-        cNode** pWrite = pFirst;
-        for (;;) {
-            --pSlot;
-            cNode* pPrev = *pSlot;
-            float dx2 = refX - pPrev->mX;
-            float dy2 = refY - pPrev->mY;
-            float dz2 = refZ - pPrev->mZ;
-            if (dx2 * dx2 + dy2 * dy2 + dz2 * dz2 <= dx1 * dx1 + dy1 * dy1 + dz1 * dz1)
-                break;
-            *pWrite = pPrev;
-            --pWrite;
-        }
-        *pWrite = pValue;
-    }
-}
 
 // squared distance from a reference point; retail evaluates it again at each comparison
 template <class T>
@@ -4711,34 +4687,40 @@ void HeapInsertPositioned(cPositionedObject** ppHeap, int nRoot, int nIndex, cPo
     ppHeap[nIndex] = pValue;
 }
 
+// Declarations the functions below use (from s00b00520.cpp).
+namespace port_00b015c0 {
+namespace SP {
+namespace EA {
+namespace Swarm {
+struct Op {
+    char  pad[0x10];
+    float x, y, z;                           // +0x10, +0x14, +0x18
+};
+}}}}
+
+namespace port_00b015c0 {
+namespace SP {
+namespace EA {
+namespace Swarm {
 // @ 0x00b015c0
-void HeapInsertNode(cNode** ppHeap, int nRoot, int nIndex, cNode* pValue, float refX, float refY, float refZ)
+void FUN_00b015c0(Op** first, int top, int pos, Op* value, float x, float y, float z)
 {
-    if (nIndex <= nRoot) {
-        ppHeap[nIndex] = pValue;
-        return;
+    int parent = (pos - 1) >> 1;
+    if (pos > top) {
+        float dx = x - value->x, dy = y - value->y, dz = z - value->z;
+        float dv = (dz * dz + dy * dy) + dx * dx;
+        for (; pos > top; parent = (pos - 1) >> 1) {
+            Op* pv = first[parent];
+            float ex = x - pv->x, ey = y - pv->y, ez = z - pv->z;
+            if (!(dv > (ey * ey + ex * ex) + ez * ez))
+                break;
+            first[pos] = pv;
+            pos = parent;
+        }
     }
-
-    float vx = refX - pValue->mX;
-    float vy = refY - pValue->mY;
-    float vz = refZ - pValue->mZ;
-    float distValue = vx * vx + vy * vy + vz * vz;
-
-    for (;;) {
-        int nParent = (nIndex - 1) >> 1;
-        cNode* pParent = ppHeap[nParent];
-        float px = refX - pParent->mX;
-        float py = refY - pParent->mY;
-        float pz = refZ - pParent->mZ;
-        if (distValue <= px * px + py * py + pz * pz)
-            break;
-        ppHeap[nIndex] = pParent;
-        nIndex = nParent;
-        if (nParent <= nRoot)
-            break;
-    }
-    ppHeap[nIndex] = pValue;
+    first[pos] = value;
 }
+}}}}
 
 // @ 0x00b01690
 void FUN_00b01690(void** arr, int root, int hole, const f32* key, f32 kx, f32 ky, f32 kz)
@@ -12098,6 +12080,49 @@ void InitTreeSpawnerAttributes()
 }
 #undef ADD3
 }  // namespace Simulator
+
+// Declarations the functions below use (from s00b00520.cpp).
+namespace port_00b00a80 {
+struct Vec3 { float x, y, z; };
+}
+
+namespace port_00b00a80 {
+struct PositionedObject {
+    char pad00[0x10];
+    Vec3 mPosition;             // +0x10
+};
+}
+
+namespace port_00b00a80 {
+// orders objects by their squared distance from a reference point held by value
+struct NearerTo {
+    Vec3 mPoint;
+    bool operator()(const PositionedObject* a, const PositionedObject* b) const
+    {
+        const Vec3& pa = a->mPosition;
+        const Vec3& pb = b->mPosition;
+        const float ax = mPoint.x - pa.x, ay = mPoint.y - pa.y, az = mPoint.z - pa.z;
+        const float bx = mPoint.x - pb.x, by = mPoint.y - pb.y, bz = mPoint.z - pb.z;
+        return az * az + (ax * ax + ay * ay) < bx * bx + by * by + bz * bz;
+    }
+};
+}
+
+namespace port_00b00a80 {
+// @ 0x00b00a80
+void InsertionSortSimple(PositionedObject** first, PositionedObject** last, NearerTo compare)
+{
+    // eastl::insertion_sort_simple (unguarded)
+    for (PositionedObject** current = first; current != last; ++current) {
+        PositionedObject** end = current;
+        PositionedObject** prev = current;
+        PositionedObject* const temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
+}
+}
 
 // the copies of eastl::sort and its helpers that retail compiled for these two orders
 

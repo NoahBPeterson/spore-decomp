@@ -1589,24 +1589,86 @@ cDistributeSample** UninitCopyDistributeSamples(cDistributeSample** out, const c
 }
 }}  // namespace EA::Swarm
 
-// @ 0x00a89f70
 namespace EA { namespace Swarm {
-cDistributeSample* CopyDistributeSamplesUninit(const cDistributeSample* first,
-                                               const cDistributeSample* last, cDistributeSample* dst)
-{
-    cDistributeSample* result = dst;
-    if (first != last) {
-        do {
-            if (dst != 0)
-                ::new (dst) cDistributeSample(*first);
-            ++first;
-            ++dst;
-        } while (first != last);
-        result = dst;
-    }
-    return result;
-}
 }}  // namespace EA::Swarm
+
+// Declarations the functions below use (from s00a89de0.cpp).
+struct Matrix3 { float m[9]; };
+
+namespace port_00a89f70 {
+struct CopyTransform;
+}
+
+inline void* operator new(unsigned int, port_00a89f70::CopyTransform* p) { return p; }
+
+namespace port_00a89f70 {
+struct cSPTransform_s00a8_9f70 {                  // 0x4c bytes
+    short   a;                         // +0x00
+    short   b;                         // +0x02
+    float   x, y, z, w;                // +0x04
+    Matrix3 mat;                       // +0x14
+    float   s;                         // +0x38
+    float   pos[3];                    // +0x3c
+    int     index;                     // +0x48
+    cSPTransform_s00a8_9f70() {}                              // trivial default (fields written by callers)
+    cSPTransform_s00a8_9f70& operator=(const cSPTransform_s00a8_9f70&);
+};
+}
+
+namespace port_00a89f70 {
+struct CopyVector3 {
+    float x, y, z;
+    CopyVector3(const CopyVector3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+}
+
+namespace port_00a89f70 {
+struct CopyRow3 {
+    float x, y, z;
+    CopyRow3() {}
+    CopyRow3(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+}
+
+namespace port_00a89f70 {
+struct CopyMatrix3 {
+    CopyRow3 r[3];
+    CopyMatrix3(const CopyMatrix3& o) { Set(o.r[0], o.r[1], o.r[2]); }
+    void Set(const CopyRow3& a, const CopyRow3& b, const CopyRow3& c)
+    {
+        r[0] = CopyRow3(a.x, a.y, a.z);
+        r[1] = CopyRow3(b.x, b.y, b.z);
+        r[2] = CopyRow3(c.x, c.y, c.z);
+    }
+};
+}
+
+namespace port_00a89f70 {
+struct CopyTransform {
+    short mFlags;
+    short mModificationCount;
+    CopyVector3 mTranslation;
+    float mScale;
+    CopyMatrix3 mRotation;
+    float mExtra;                      // +0x38
+    CopyVector3 mPosition;             // +0x3c
+    int mIndex;                        // +0x48
+    __forceinline CopyTransform(const CopyTransform& o)
+        : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mTranslation(o.mTranslation), mScale(o.mScale),
+          mRotation(o.mRotation), mExtra(o.mExtra),
+          mPosition(o.mPosition), mIndex(o.mIndex) {}
+};
+}
+
+namespace port_00a89f70 {
+// @ 0x00a89f70
+cSPTransform_s00a8_9f70* __cdecl CopyTransforms(const cSPTransform_s00a8_9f70* first, const cSPTransform_s00a8_9f70* last, cSPTransform_s00a8_9f70* dst)
+{
+    for (; first != last; ++first, ++dst)
+        ::new ((CopyTransform*)dst) CopyTransform(*(const CopyTransform*)first);
+    return dst;
+}
+}
 
 // @ 0x00a8a0a0
 namespace EA { namespace Swarm {

@@ -1219,59 +1219,144 @@ cTotemPole::~cTotemPole()
 {
 }
 
-// @ 0x00c8d940
-void tAnalysisVector::Insert(tAnalysisInfo* pPosition, uint32_t nCount, const tAnalysisInfo& value)
-{
-    if ((uint32_t)(mpCapacity - mpEnd) < nCount)
-    {
-        uint32_t nOld = (uint32_t)((uint8_t*)mpEnd - (uint8_t*)mpBegin) / sizeof(tAnalysisInfo);
-        uint32_t nCapacity = nOld * 2;
-        if (nOld == 0)
-            nCapacity = 1;
-        uint32_t nNeeded = nOld + nCount;
-        if (nCapacity < nNeeded)
-            nCapacity = nNeeded;
-        tAnalysisInfo* pNew = 0;
-        if (nCapacity != 0)
-            pNew = (tAnalysisInfo*)operator new[](nCapacity * sizeof(tAnalysisInfo), g_simulatorName_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
-        void* pMid = CopyVec3Range((Vec3*)mpBegin, (Vec3*)pPosition, (Vec3*)((uint32_t)pNew));
-        CopyVec12((tAnalysisInfo*)pMid, (int32_t)nCount, &value);
-        uint32_t nBytes = nCount * sizeof(tAnalysisInfo);
-        void* pEnd = CopyVec3Range((Vec3*)pPosition, (Vec3*)mpEnd, (Vec3*)((uint32_t)((uint8_t*)pMid + nBytes)));
-        if (mpBegin != 0 && ((int32_t*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-        mpBegin = pNew;
-        mpEnd = (tAnalysisInfo*)pEnd;
-        mpCapacity = (tAnalysisInfo*)((uint8_t*)pNew + nCapacity * sizeof(tAnalysisInfo));
-        return;
-    }
-    if (nCount == 0)
-        return;
+// Declarations the functions below use (from s00c8c9d0.cpp).
+namespace port_00c8d940 {
+extern "C" char g_13ebb38[];
+}
 
-    tAnalysisInfo copy = value;
-    uint32_t nElements = (uint32_t)(mpEnd - pPosition);
-    if (nCount < nElements)
-    {
-        uint32_t nBytes = nCount * sizeof(tAnalysisInfo);
-        tAnalysisInfo* pMoveFrom = (tAnalysisInfo*)((uint8_t*)mpEnd - nBytes);
-        void* pOut = 0;
-        FUN_00951740(&pOut, pMoveFrom, mpEnd, mpEnd, pPosition);
-        mpEnd = (tAnalysisInfo*)((uint8_t*)mpEnd + nBytes);
-        tAnalysisInfo* pNew = (tAnalysisInfo*)pOut;
-        FUN_00abced0(pNew, (tAnalysisInfo*)((uint8_t*)mpEnd - nBytes), mpEnd);
-        FUN_00a177f0(pNew, (tAnalysisInfo*)((uint8_t*)pNew + nBytes), &copy);
+namespace port_00c8d940 {
+void* __cdecl ea_allocate(unsigned size, const char* file, int a, int b, int tag, int line);
+}
+
+namespace port_00c8d940 {
+void  __cdecl sp_free(void* p);
+}
+
+namespace port_00c8d940 {
+struct V3 { float x, y, z; };
+}
+
+namespace port_00c8d940 {
+// eastl::vector<Vector3> with an inline buffer; the buffer pointer lives at +0x10 and is compared
+// against mpBegin before every free (that is the `?? 0 && ?? != mInline` test in every helper).
+struct V12
+{
+    V3*   mBegin;                    // +0x00
+    V3*   mEnd;                      // +0x04
+    V3*   mCap;                      // +0x08
+    int   m01C;                      // +0x0c
+    void* mInline;                   // +0x10
+
+    void  insert_n(V3* pos, unsigned n, const V3& v);
+};
+}
+
+namespace port_00c8d940 {
+// 0x00c8d940  vector<Vector3>::insert_n(pos, n, value)
+struct InsertVec3 {
+    float x, y, z;
+    InsertVec3(const InsertVec3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+}
+
+namespace port_00c8d940 {
+struct InsertVec3Vector { InsertVec3 *mBegin, *mEnd, *mCap; int m0c; InsertVec3* mInline; };
+}
+
+namespace port_00c8d940 {
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and both
+// helpers take the "is not trivial" tag by value.
+struct InsertIterV3 { InsertVec3* mpCurrent; InsertIterV3() : mpCurrent(0) {} };
+}
+
+namespace port_00c8d940 {
+struct InsertTagV3 {};
+}
+
+namespace port_00c8d940 {
+InsertIterV3 InsertUninitCopy(const InsertVec3* first, const InsertVec3* last, InsertVec3* dest, InsertTagV3);
+}
+
+namespace port_00c8d940 {
+void InsertUninitFillN(InsertVec3* dest, unsigned n, const InsertVec3* value);
+}
+
+namespace port_00c8d940 {
+void InsertCopyBackward(InsertVec3* first, InsertVec3* last, InsertVec3* destEnd);
+}
+
+namespace port_00c8d940 {
+void InsertFill(InsertVec3* first, InsertVec3* last, const InsertVec3* value);
+}
+
+namespace port_00c8d940 {
+InsertVec3* InsertUninitMove(InsertVec3* first, InsertVec3* last, InsertVec3* dest);
+}
+
+namespace port_00c8d940 {
+static __forceinline InsertVec3* UninitCopyTail(InsertVec3* first, InsertVec3* last, InsertVec3* dest)
+{
+    InsertTagV3 tag;
+    const InsertIterV3 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+}
+
+namespace port_00c8d940 {
+static __forceinline void UninitFillTail(InsertVec3* dest, unsigned n, const InsertVec3* value)
+{
+    InsertUninitFillN(dest, n, value);
+}
+}
+
+namespace port_00c8d940 {
+static __forceinline InsertVec3* UninitMoveTail(InsertVec3* first, InsertVec3* last, InsertVec3* dest) { return InsertUninitMove(first, last, dest); }
+}
+
+namespace port_00c8d940 {
+static __forceinline void InsertVectors(InsertVec3Vector* v, InsertVec3* position, unsigned n, const InsertVec3& value)
+{
+    if (n <= (unsigned)(v->mCap - v->mEnd)) {
+        if (n > 0) {
+            const InsertVec3 temp = value;
+            const unsigned nExtra = (unsigned)(v->mEnd - position);
+            InsertVec3* const pEnd = v->mEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mEnd);
+                v->mEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mEnd - v->mBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertVec3* const pNewData = nNewSize ? (InsertVec3*)ea_allocate(nNewSize * sizeof(InsertVec3), "Simulator", 0, 0, (int)g_13ebb38, 0xd1) : 0;
+        InsertVec3* pNewEnd = UninitMoveTail(v->mBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mEnd, pNewEnd + n);
+        if (v->mBegin && *(int*)((char*)v->mBegin - 4) != 0)
+            sp_free(v->mBegin);
+        v->mBegin = pNewData;
+        v->mEnd = pNewEnd;
+        v->mCap = pNewData + nNewSize;
     }
-    else
-    {
-        uint32_t nExtra = nCount - nElements;
-        CopyVec12(mpEnd, (int32_t)nExtra, &copy);
-        tAnalysisInfo* pOldEnd = mpEnd;
-        mpEnd = (tAnalysisInfo*)((uint8_t*)mpEnd + nExtra * sizeof(tAnalysisInfo));
-        void* pOut = 0;
-        FUN_00951740(&pOut, pPosition, pOldEnd, mpEnd, pPosition);
-        mpEnd = (tAnalysisInfo*)((uint8_t*)mpEnd + nElements * sizeof(tAnalysisInfo));
-        FUN_00a177f0(pPosition, pOldEnd, &copy);
-    }
+}
+}
+
+namespace port_00c8d940 {
+// @ 0x00c8d940
+void V12::insert_n(V3* position, unsigned n, const V3& value)
+{
+    InsertVectors((InsertVec3Vector*)this, (InsertVec3*)position, n, *(const InsertVec3*)&value);
+}
 }
 
 // @ 0x00c8db30

@@ -798,65 +798,6 @@ public:
 };
 
 
-// ============================================================ interpolator
-// 011fe2c0 -- rewind by `delta` frames; wraps below 0 and hands the positive remainder to the
-// forward advance, then re-positions every track's key pointers (searched downwards).
-// @ 0x011fe2c0
-int Interpolator_s011fe2c0::AdvanceBack(float delta)
-{
-    float step = m_rate * delta;
-    if (step > 0.0f)
-    {
-        float cur = m_cur;
-        Controller* c = m_ctrl;
-        float len = c->m_duration;
-        u32 n = m_tracks;
-        float f = cur - step;
-        m_done = 0;
-        if (f < 0.0f)
-        {
-            do
-                f += len;
-            while (f < 0.0f);
-            float over = f - cur;
-            if (over > 0.0f)
-                return Advance2(over);
-        }
-        m_cur = f;
-        KeySlot* slot = (KeySlot*)m_keys;
-        if ((c->m_flags & 1) != 0)
-        {
-            while (n != 0)
-            {
-                --n;
-                u8* k = (u8*)c->KeyOf(n);
-                u32 stride = *(u32*)(k + 4);
-                u8* e = (u8*)(slot->m_pos + stride - 0xc);
-                while (m_cur < *(float*)e)
-                    e += *(u32*)(e + 8);
-                slot->m_pos = (u32)e - stride + 0xc;
-                slot->m_end = (u32)e + (*(u32*)(e + 4) - stride) + 0xc;
-                ++slot;
-            }
-        }
-        else if (n != 0)
-        {
-            do
-            {
-                --n;
-                u8* k = (u8*)c->KeyOf(n);
-                u32 stride = *(u32*)(k + 4);
-                u8* e = (u8*)(slot->m_pos + stride - 4);
-                while (m_cur < *(float*)e)
-                    e -= stride;
-                slot->m_pos = (u32)e - stride + 4;
-                slot->m_end = slot->m_pos + stride;
-                ++slot;
-            } while (n != 0);
-        }
-    }
-    return 1;
-}
 
 // 011fe3f0 -- emit every track for the current frame (once per frame).
 // @ 0x011fe3f0
@@ -1007,6 +948,103 @@ int Interpolator_s011fe2c0::Fixup(Interpolator_s011fe2c0* self, FrameTable* tabl
 
 
 }} // namespace rw::oldanimation
+
+// Declarations the functions below use (from s011fe2c0.cpp).
+namespace rw {
+namespace oldanimation {
+class Interpolator_s011f_e2c0
+{
+public:
+    static MemoryDescriptor GetResourceDescriptor(u32 size, BlendCounts desc, int hasData);   // 0x011fe550
+    static int  Fixup(Interpolator_s011f_e2c0* self, FrameTable* table);                     // 0x011fe680
+
+    int   AdvanceBack(float delta);     // 0x011fe2c0 rewind by delta frames
+    void  EmitCurrent();                // 0x011fe3f0 emit every track for the current frame
+    float GetInvDuration();             // 0x011fe510 frames -> normalised time
+    void  SetPlaybackRate(float rate);  // 0x011fe520
+    int   Seek(float frame);            // 0x011fe600
+    u32   GetResourceSize();            // 0x011fe650
+    int   Advance2(float dt);           // 0x011fe180 forward advance (slice s011fd3a0)
+
+    KeyMap*     m_map;      // +0x00
+    void*       m_vtable;   // +0x04
+    void*       m_dest;     // +0x08 destination buffer
+    u32         m_format;   // +0x0c track format
+    u32         m_stride;   // +0x10 destination stride
+    u32         m_tracks;   // +0x14 track count
+    u32         m_done;     // +0x18 keys already emitted for this frame
+    Controller* m_ctrl;     // +0x1c
+    float       m_cur;      // +0x20 current frame
+    float       m_rate;     // +0x24 playback rate
+    u32*        m_keys;     // +0x28 per-track key pointers
+    void*       m_emit;     // +0x2c key emitter
+    void*       m_emitFmt;  // +0x30 format emitter
+    u32         m_handle;   // +0x34 frame-table handle
+};
+}}
+
+namespace rw {
+namespace oldanimation {
+// ============================================================ interpolator
+// 011fe2c0 -- rewind by `delta` frames; wraps below 0 and hands the positive remainder to the
+// forward advance, then re-positions every track's key pointers (searched downwards).
+// @ 0x011fe2c0
+int Interpolator_s011f_e2c0::AdvanceBack(float delta)
+{
+    float step = m_rate * delta;
+    if (step > 0.0f)
+    {
+        float cur = m_cur;
+        Controller* c = m_ctrl;
+        float len = c->m_duration;
+        u32 n = m_tracks;
+        float f = cur - step;
+        m_done = 0;
+        if (f < 0.0f)
+        {
+            do
+                f += len;
+            while (f < 0.0f);
+            float over = f - cur;
+            if (over > 0.0f)
+                return Advance2(over);
+        }
+        m_cur = f;
+        KeySlot* slot = (KeySlot*)m_keys;
+        if ((c->m_flags & 1) != 0)
+        {
+            while (n != 0)
+            {
+                --n;
+                u8* k = (u8*)c->KeyOf(n);
+                u32 stride = *(u32*)(k + 4);
+                u8* e = (u8*)(slot->m_pos + stride - 0xc);
+                while (m_cur < *(float*)e)
+                    e += *(u32*)(e + 8);
+                slot->m_pos = (u32)e - stride + 0xc;
+                slot->m_end = (u32)e + (*(u32*)(e + 4) - stride) + 0xc;
+                ++slot;
+            }
+        }
+        else if (n != 0)
+        {
+            do
+            {
+                --n;
+                u8* k = (u8*)c->KeyOf(n);
+                u32 stride = *(u32*)(k + 4);
+                u8* e = (u8*)(slot->m_pos + stride - 4);
+                while (m_cur < *(float*)e)
+                    e -= stride;
+                slot->m_pos = (u32)e - stride + 4;
+                slot->m_end = slot->m_pos + stride;
+                ++slot;
+            } while (n != 0);
+        }
+    }
+    return 1;
+}
+}}
 
 // Keyed object of the global registry.
 struct RegObj

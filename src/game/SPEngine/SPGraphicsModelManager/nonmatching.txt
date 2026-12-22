@@ -6,7 +6,6 @@
 00745050 29 SelectMesh: branch block ordering of the 0x9c/0xac selection differs [equiv: UNSUPPORTED (0/1200 valid inputs)]
 00745140 210 FillColor: switch jump-table/block layout differs [equiv: WEAK (92.6% cov)]
 007456a0 73 slot assign: value-copy/flag branch layout differs [equiv: PASS equiv]
-007458d0 163 deque init: chunk allocation loop register schedule differs [equiv: UNSUPPORTED (unresolved EA_New)]
 00745f90 181 0x94-byte render/cull record ctor shape differs
 007460b0 352 FilterModelFrustum register allocation differs
 00746b90 233 cModelWorld::ShutdownModel shape/order differs
@@ -45,3 +44,4 @@
 00753880 69 complete behaviourally (cLoadQueue ctor: m0=0, EH-vector-construct 8 cLoadingModel array entries, zero the 10-dword deque, DequeInit(0), m2b0=0); same EH frame and CRT iterator call, differ in the order cl schedules the m0 store and in the deque-zero base register. flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 [equiv: UNSUPPORTED (element ctor/dtor symbols not resolvable)]
 0074f130 100 regalloc: 101/100 bytes with the whole erase written out in the body (`node->mpValue->Notify(); --mListeners.mnSize; RBTreeIncrement(node); RBTreeErase(node, &mListeners.mAnchor); IListenerV* p = ((MapNode*)node)->mpValue; if (p) p->Release(); EASTL_allocator_deallocate(node);`). The remaining difference is that c2 cannot keep both the map (`this + 0xc`) and the node in registers: retail keeps `esi` = node and `edi` = `this + 0xc`, so the size counter is `dec [edi+0x14]`, `&mAnchor` is `[edi+4]` and the node's cached-value slot is `[esi+0x14]`; c2 here spills `this` (`dec [esi+0x20]`) and pushes the node to reach the `mpValue` slot again (`lea ebx,[edi+0x14]`), which costs the `push ebp`/`pop ebp`. Writing `mListeners.erase(it)` (the container member) gives the 104-byte variant with retail's `add edi,4` shape but two extra stores of the node from the stack; c2force derives `reg this/it esi, t160 edi` but the cached value re-read after the calls (`t191 esi`) is REFUSED (ebx kept, local5 holds it); on this body it instead pushes four scratch picks (eax/edx) around the calls, which keep the ebp frame, so no directive set reaches retail.
 00752620 1756 complete cModelWorld::Update (group xforms, per-model grid/lighting/anim/effects/lights/listeners/fade, highlight pulse+curve, preload compaction); flags /O2 /MD /Gy /TP /arch:SSE /fp:
+007458d0  0  other: restored from match/slices/s00744ad0/s00744ad0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

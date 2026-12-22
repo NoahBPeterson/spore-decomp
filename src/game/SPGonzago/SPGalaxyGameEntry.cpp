@@ -8888,36 +8888,74 @@ char __fastcall FUN_00dddca0(cGUIHandler* self)
     return 1;
 }
 
-// @ 0x00dddd20
-char VecUpdate(void* self, void* prop)
-{
-    void* out = 0;
-    if (!((Obj2*)prop)->getProp(*(uint32_t*)((char*)self + 4), 0, &out)) {
-        return 0;
-    }
-    PropVal* pv = (PropVal*)out;
-    Vector3 v;
-    uint16_t t = pv->type12;
-    if (t == 0x31 || t == 0x10) {
-        if ((pv->flags10 & 0x30) != 0) {
-            v.x = *(float*)pv;
-            v.y = *(float*)((char*)pv + 4);
-            v.z = *(float*)((char*)pv + 8);
-        } else {
-            return 0;
+// Declarations the functions below use (from s00dddd20.cpp).
+namespace port_00dddd20 {
+struct Vector3_s00dd_dd20 {
+    float x, y, z;
+    Vector3_s00dd_dd20() {}
+    Vector3_s00dd_dd20(const Vector3_s00dd_dd20& v) : x(v.x), y(v.y), z(v.z) {}
+};
+}
+
+namespace port_00dddd20 {
+struct Property {
+    const void*    mpData;            // +0x00
+    int            m04[3];
+    unsigned short mnFlags;           // +0x10
+    unsigned short mnType;            // +0x12
+    const Vector3_s00dd_dd20* Convert() const;   // 0x006bb5e0
+    const Vector3_s00dd_dd20* GetVector3() const
+    {
+        if (mnType == 0x31 || mnType == 0x10) {
+            if (mnFlags & 0x30)
+                return (const Vector3_s00dd_dd20*)mpData;
+            return mnType ? (const Vector3_s00dd_dd20*)this : 0;
         }
-    } else {
-        DefaultVector3();
+        return Convert();
     }
-    if (*(float*)((char*)self + 0xc) != v.x ||
-        *(float*)((char*)self + 0x10) != v.y ||
-        *(float*)((char*)self + 0x14) != v.z) {
-        *(float*)((char*)self + 0xc) = v.x;
-        *(float*)((char*)self + 0x10) = v.y;
-        *(float*)((char*)self + 0x14) = v.z;
-        return 1;
+};
+}
+
+namespace port_00dddd20 {
+struct PropertyList {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual bool GetProperty(unsigned id, Property*& property);   // +0x24
+};
+}
+
+namespace port_00dddd20 {
+struct Vector3Binding {
+    int      m00;
+    unsigned mnPropertyId;            // +0x04
+    int      m08;
+    Vector3_s00dd_dd20  mValue;                  // +0x0c
+    bool Refresh(PropertyList* list);
+};
+}
+
+namespace port_00dddd20 {
+// Reads the property again; returns true if its value changed.
+// @ 0x00dddd20
+bool Vector3Binding::Refresh(PropertyList* list)
+{
+    Property* property;
+    if (list->GetProperty(mnPropertyId, property)) {
+        const Vector3_s00dd_dd20 value = *property->GetVector3();
+        if (mValue.x != value.x || mValue.y != value.y || mValue.z != value.z) {
+            mValue = value;
+            return true;
+        }
     }
-    return 0;
+    return false;
+}
 }
 
 // @ 0x00ddddf0
@@ -21036,35 +21074,6 @@ Vec27e0& Vec27e0::sub_dff790(const Vec27e0& x)
     return *this;
 }
 
-// @ 0x00dff8e0
-Vec27e8& Vec27e8::sub_dff8e0(const Vec27e8& x)
-{
-    if (&x != this) {
-        unsigned n = (unsigned)(((char*)x.end - (char*)x.begin) / 0x27e8);
-        if ((unsigned)(((char*)cap - (char*)begin) / 0x27e8) < n) {
-            void* p = sub_dff5f0(n, x.begin, x.end);
-            sub_dfe910(begin, end);
-            if (begin != 0)
-                sub_f47380(begin);
-            begin = p;
-            end = (char*)p + n * 0x27e8;
-            cap = (char*)p + n * 0x27e8;
-            return *this;
-        }
-        unsigned cur = (unsigned)(((char*)end - (char*)begin) / 0x27e8);
-        if (cur < n) {
-            FUN_00dff2f0(x.begin, (char*)x.begin + cur * 0x27e8, begin);
-            void* slot = x.end;
-            sub_dff4e0(&slot, (char*)x.begin + cur * 0x27e8, x.end, end, x.end);
-            end = (char*)begin + n * 0x27e8;
-        } else {
-            void* dstEnd = FUN_00dff2f0(x.begin, x.end, begin);
-            sub_dfe910(dstEnd, end);
-            end = (char*)begin + n * 0x27e8;
-        }
-    }
-    return *this;
-}
 
 // 0x00dffa30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00dffa30/s00dffa30.cpp
 PropBaseA22& PropBaseA22::sub_dffa30(const PropBaseA22& x)
@@ -21214,6 +21223,116 @@ struct C_00dff650 { void FUN_00dff650(unsigned int); };
 struct C_00dff790 { void FUN_00dff790(unsigned int); };
 struct C_00dff8e0 { void FUN_00dff8e0(unsigned int); };
 struct C_00eae540 { void FUN_00eae540(unsigned int); };
+
+// Declarations the functions below use (from s00dff790.cpp).
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+extern "C" void* __cdecl FUN_00dff2f0(void* src, void* srcEnd, void* dst) throw(...);
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+extern "C" void* __cdecl FUN_00dff4e0(void** slot, void* src, void* srcEnd, void* dst, void* extra) throw(...);
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+struct Vec27e8 {
+    void* begin; void* end; void* cap; u8 pad[0x08];
+    void* sub_dff5f0(unsigned n, void* first, void* last);
+    void  sub_dfe910(void* first, void* last);
+    Vec27e8& sub_dff8e0(const Vec27e8& x);
+};
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+// eastl::vector<T>::operator=, written once for the element types that use it. CALLS names each type's out-of-line parts.
+struct EastlEmptyTag { EastlEmptyTag() {} };
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+template <class P> struct EastlIter {      // eastl::generic_iterator
+    P mIterator;
+    explicit EastlIter(P p) : mIterator(p) {}
+};
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+template <class T, class CALLS> struct EastlVectorAssign {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    typedef EastlIter<T*>(__cdecl* UninitializedCopyFn)(EastlIter<const T*>, EastlIter<const T*>, EastlIter<T*>, EastlEmptyTag);
+
+    static T* UninitializedCopyPtr(const T* first, const T* last, T* dest)
+    {
+        const EastlIter<T*> i(((UninitializedCopyFn)CALLS::UninitializedCopy())(
+            EastlIter<const T*>(first), EastlIter<const T*>(last), EastlIter<T*>(dest), EastlEmptyTag()));
+        return i.mIterator;
+    }
+    __forceinline EastlVectorAssign& operator=(const EastlVectorAssign& x)
+    {
+        if (&x != this) {
+            const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                T* const pNewData = CALLS::Realloc(this, n, x.mpBegin, x.mpEnd);
+                CALLS::DestroyValues(this, mpBegin, mpEnd);
+                if (mpBegin)
+                    CALLS::Free(mpBegin);
+                mpBegin = pNewData;
+                mpCapacity = mpBegin + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                CALLS::Copy(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+                UninitializedCopyPtr(x.mpBegin + (mpEnd - mpBegin), x.mpEnd, mpEnd);
+            } else {
+                T* const pNewEnd = CALLS::Copy(x.mpBegin, x.mpEnd, mpBegin);
+                CALLS::DestroyValues(this, pNewEnd, mpEnd);
+            }
+            mpEnd = mpBegin + n;
+        }
+        return *this;
+    }
+};
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+struct Element_00dff8e0 { unsigned char mData[0x27e8]; };
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+struct Calls_00dff8e0 {
+    static __forceinline Element_00dff8e0* Realloc(void* v, unsigned n, const Element_00dff8e0* first, const Element_00dff8e0* last) { return (Element_00dff8e0*)((Vec27e8*)v)->sub_dff5f0(n, (void*)first, (void*)last); }
+    static __forceinline void DestroyValues(void* v, Element_00dff8e0* first, Element_00dff8e0* last) { ((Vec27e8*)v)->sub_dfe910(first, last); }
+    static __forceinline void Free(Element_00dff8e0* p) { sub_f47380(p); }
+    static __forceinline Element_00dff8e0* Copy(const Element_00dff8e0* first, const Element_00dff8e0* last, Element_00dff8e0* dest) { return (Element_00dff8e0*)FUN_00dff2f0((void*)first, (void*)last, dest); }
+    static __forceinline void* UninitializedCopy() { return (void*)FUN_00dff4e0; }
+};
+}}}
+
+namespace port_00dff8e0 {
+namespace SP {
+namespace Pollen {
+// @ 0x00dff8e0
+Vec27e8& Vec27e8::sub_dff8e0(const Vec27e8& x)
+{
+    typedef EastlVectorAssign<Element_00dff8e0, Calls_00dff8e0> Vector;
+    *(Vector*)this = (const Vector&)x;
+    return *this;
+}
+}}}
 
 // @ 0x00dffa30
 extern "C" int __fastcall FUN_00dffa30(char* self, int edx_unused, int a4)

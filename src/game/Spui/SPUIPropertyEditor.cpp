@@ -38,6 +38,7 @@
 #include <stdlib.h>
 #include <stddef.h>
 #include <wchar.h>
+#include <intrin.h>
 namespace EA { namespace Messaging { class Server; } }
 namespace SP {
 EA::Messaging::Server* MessageServer();  // 0x0067dcc0
@@ -1109,41 +1110,121 @@ void SP::cPropertyUI::ReloadPropResource()
   VC081(void, m, 8);
 }
 
+// Declarations the functions below use (from s0081e070.cpp).
+struct IW {
+  virtual void AddRef();   // +0x0
+  virtual void Release();   // +0x4
+  virtual void s8();
+  virtual IW* QI(uint32_t iid);   // +0xc
+  virtual IW* Slot4();   // +0x10
+  virtual void s14(); virtual void s18();
+  virtual uint32_t GetID();   // +0x1c
+  virtual uint32_t GetFlags();   // +0x20
+  virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30();
+  virtual void s34();
+  virtual int GetN();   // +0x38
+  virtual void SetN(int a, int b);   // +0x3c
+  virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c();
+  virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+  virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c();
+  virtual void s70();
+  virtual void S74(int a, int b, int c);   // +0x74
+  virtual void s78();
+  virtual void S7c(int a, int b);   // +0x7c
+  virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c();
+  virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c();
+  virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac();
+  virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual void sbc();
+  virtual void sc0(); virtual void sc4(); virtual void sc8();
+  virtual char** Begin(void* t);   // +0xcc
+  virtual char** End(void* t);   // +0xd0
+  virtual void sd4(); virtual void sd8(); virtual void sdc(); virtual void se0();
+  virtual void se4(); virtual void se8(); virtual void sec(); virtual void sf0();
+  virtual void sf4(); virtual void sf8(); virtual void sfc(); virtual void s100();
+  virtual void AddProc(void* p);   // +0x104
+};
+
+struct ARC {                                  // EA::AutoRefCount<IW>
+  IW* p;
+  ARC() { p = 0; }
+  ~ARC() { if (p) p->Release(); }
+  ARC& operator=(IW* n) {
+    IW* old = p;
+    if (n != old) {
+      if (n) n->AddRef();
+      p = n;
+      if (old) old->Release();
+    }
+    return *this;
+  }
+  ARC& operator=(const ARC& o) { return *this = o.p; }
+  IW** Out() { if (p) { IW* t = p; p = 0; t->Release(); } return &p; }   // release and hand out the slot
+};
+
+struct Layout { bool __thiscall Init(const void* a, void* b, bool c, uint32_t d); };
+
+struct cPropertyUI_s0081_e6c0 {
+  char pad0[0xc];
+  uint32_t mCurrentGroupID;                   // +0xc
+  uint32_t mCurrentInstanceID;                // +0x10
+  char pad14[0x2c - 0x14];
+  float mScrollRatio;                         // +0x2c
+  float mScrollHeight;                        // +0x30
+  char pad34[0x44 - 0x34];
+  Layout mLayout;                             // +0x44
+  char pad45[0x5c - 0x45];
+  ARC mScrollbar;                             // +0x5c
+  ARC mTitleText;                             // +0x60
+  ARC mHolderWindow;                          // +0x64  window whose children are the property rows
+  ARC mScrollWin;                             // +0x68
+  ARC mSpacerWin;                             // +0x6c
+  char pad70[0x128 - 0x70];
+  ARC mGroupsGrid;                            // +0x128
+  ARC mPropsGrid;                             // +0x12c
+
+  void UpdateVisible();                       // 0x0081e070
+  void ReloadPropResource();                  // 0x0081e230
+  bool Init(const void* a, void* b);          // 0x0081e6c0
+  void PopulateGroupsGrid();                  // 0x0081eb10
+  void PopulatePropsGrid(const void* x);      // 0x0081ebe0
+  void ModifyBool(IW* w, bool multi);         // 0x0081ed10
+  void ProcessToggleButton(IW* w);            // 0x0081f020
+  ARC FindPropertyUIWindow(uint32_t id);      // 0x0081df10
+};
+
+// ===========================================================================
+// 0081e6c0  cPropertyUI_s0081_e6c0::Init -- loads the layout, finds the child windows and caches them
+//   (complete; register allocation and spill slots differ)
+// ===========================================================================
 // @ 0x0081e6c0
-bool PUI81::InitLayout81(const wchar_t* a, int b)
-{
+bool cPropertyUI_s0081_e6c0::Init(const void* a, void* b) {
   bool ok = mLayout.Init(a, b, true, 0x5b598fa);
   if (!ok) return ok;
-  ARC81 root;
-  {
-    IW81** out = root.Out();
-    ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x153a7a9);
-  }
-  IW81* rw = root.p;
+  ARC root = FindPropertyUIWindow(0x153a7a9);
+  IW* rw = root.p;
   if (!rw) return false;
   rw->AddProc(this);
   rw->S7c(1, 0);
-  ARC81 wnd;
-  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x153a7c9); }
-  mScrollbar = reinterpret_cast<EA::UTFWinControls::IWinScrollbar*>(wnd.p ? wnd.p->QI(0x6f0b8ac9) : 0);
-  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x154feb2); }
-  mTitleText = reinterpret_cast<EA::UTFWinControls::IWinText*>(wnd.p ? wnd.p->QI(0x6f0b8ac9) : 0);
-  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x154fec5); }
-  mGroupsGrid = reinterpret_cast<EA::UTFWinControls::IWinGrid*>(wnd.p ? wnd.p->QI(0xaf1ee902) : 0);
-  reinterpret_cast<IW81*>(mGroupsGrid.mpObject)->S74(1, 1, 1);
-  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x154fed1); }
-  mPropsGrid = reinterpret_cast<EA::UTFWinControls::IWinGrid*>(wnd.p ? wnd.p->QI(0xaf1ee902) : 0);
-  reinterpret_cast<IW81*>(mPropsGrid.mpObject)->S74(1, 1, 1);
-  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x15b42aa); }
-  mHolderWindow = reinterpret_cast<EA::UTFWin::IWindow*>(wnd.p ? wnd.p : 0);
-  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x15a490f); }
-  IW81* scrollWin = wnd.p ? wnd.p->QI(0x2ef0c885) : 0;
-  float h = (float)scrollWin->GetN();
+  ARC wnd;
+  wnd = FindPropertyUIWindow(0x153a7c9);
+  mScrollbar = wnd.p ? wnd.p->QI(0x6f0b8ac9) : 0;
+  wnd = FindPropertyUIWindow(0x154feb2);
+  mTitleText = wnd.p ? wnd.p->QI(0x6f0b8ac9) : 0;
+  wnd = FindPropertyUIWindow(0x154fec5);
+  mGroupsGrid = wnd.p ? wnd.p->QI(0xaf1ee902) : 0;
+  mGroupsGrid.p->S74(1, 1, 1);
+  wnd = FindPropertyUIWindow(0x154fed1);
+  mPropsGrid = wnd.p ? wnd.p->QI(0xaf1ee902) : 0;
+  mPropsGrid.p->S74(1, 1, 1);
+  mHolderWindow = FindPropertyUIWindow(0x15b42aa);
+  wnd = FindPropertyUIWindow(0x15a490f);
+  mScrollWin = wnd.p ? wnd.p->QI(0x2ef0c885) : 0;
+  float h = (float)mScrollWin.p->GetN();
   mScrollHeight = h;
-  scrollWin->SetN(Round81(h / mScrollRatio), 1);
-  { IW81** out = wnd.Out(); ((void(__thiscall*)(PUI81*, IW81**, unsigned))VT81(this, 0xc))(this, out, 0x15b569f); }
-  IW81* spacer = wnd.p ? wnd.p->QI(0xf15f4bd) : 0;
-  spacer->Slot4()->S7c(1, 0);
+  mScrollWin.p->SetN(SseRoundToInt(h / mScrollRatio), 1);
+  wnd = FindPropertyUIWindow(0x15b569f);
+  mSpacerWin = wnd.p ? wnd.p->QI(0xf15f4bd) : 0;
+  mSpacerWin.p->Slot4()->S7c(1, 0);
   return true;
 }
 

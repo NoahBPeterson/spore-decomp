@@ -6001,8 +6001,20 @@ unsigned int Lerp(unsigned int c1, unsigned int c2, float t)
 }
 }  // namespace EA::UTFWin::Color
 
+// Declarations the functions below use (from s00b181d0.cpp).
+struct cCreatureBase {
+  bool Test();  // 0x00c0c0e0
+};
+
 // @ 0x00b18760
-bool IsCreatureObject() { return false; }
+bool IsCreatureObject(IObj* o) {
+  if (o) {
+    IPawn* p = o->Query(0xd0036e08);
+    if (p)
+      return ((cCreatureBase*)p)->Test();
+  }
+  return false;
+}
 
 // @ 0x00b188b0
 u8 KindIsActive(IObj* o)
@@ -6418,43 +6430,73 @@ void __stdcall fn_bbc870(int* out, int n, int code, void* rec)
     *dst = *(const Key3*)&g_dw168a488;
 }
 
+// Declarations the functions below use (from s00bbb9d0.cpp).
+namespace port_00bbc950 {
+struct ResourceKey { int mInstanceID, mTypeID, mGroupID; };
+}
+
+namespace port_00bbc950 {
+extern ResourceKey gEmptyKey;
+}
+
+namespace port_00bbc950 {
+struct SpeciesProfile {
+    char     pad000[0x608];
+    unsigned mnVariantCount;                            // +0x608
+};
+}
+
+namespace port_00bbc950 {
+struct SpeciesManager {
+    SpeciesProfile* GetProfile(const ResourceKey* key); // 0x004df550
+};
+}
+
+namespace port_00bbc950 {
+SpeciesManager* __cdecl GetSpeciesManager();
+}
+
+namespace port_00bbc950 {
+struct PlanetRecord {
+    char         pad000[0xd0];
+    ResourceKey* mpProfilesBegin;                       // +0xd0
+    ResourceKey* mpProfilesEnd;                         // +0xd4
+};
+}
+
+namespace port_00bbc950 {
+PlanetRecord* __cdecl GetActivePlanet();
+}
+
+namespace port_00bbc950 {
+struct PlanetPanel {
+    ResourceKey GetProfileKey(int index, int slot, PlanetRecord* planet);
+};
+}
+
+namespace port_00bbc950 {
+// The key of the profile shown in the given slot (two per index), counting only profiles without variants.
 // @ 0x00bbc950
-void __stdcall fn_bbc950(int* out, int a, int b, void* rec)
+ResourceKey PlanetPanel::GetProfileKey(int index, int slot, PlanetRecord* planet)
 {
-    int idx = 0;
-    int found = 0;
-
-    PlanetRecord* r = (PlanetRecord*)rec;
-    if (r == 0)
-        r = GetActivePlanetRecord();
-
-    GetSetting9_s00bb_b9d0();
-
-    int count = (int)((r->mProfilesEnd - r->mProfilesBegin) / 0xc);
-    int target = a * 2 - 1 + b;
-    int off = 0;
-    if (count > 0) {
-        do {
-            SpeciesProfile* prof = (SpeciesProfile*)GetSpeciesProfile(r->mProfilesBegin + off);
-            if (prof != 0) {
-                if (prof->field_608 == 0)
-                    ++found;
-                if (found == target) {
-                    int* src = (int*)(r->mProfilesBegin + off);
-                    out[0] = src[0];
-                    out[1] = src[1];
-                    out[2] = src[2];
-                    return;
-                }
-            }
-            ++idx;
-            off += 0xc;
-        } while (idx < count);
+    PlanetRecord* record = planet;
+    if (planet == 0)
+        record = GetActivePlanet();
+    int count = 0;
+    SpeciesManager* manager = GetSpeciesManager();
+    const int n = record->mpProfilesEnd - record->mpProfilesBegin;
+    for (int i = 0; i < n; i++) {
+        const ResourceKey* key = record->mpProfilesBegin + i;
+        SpeciesProfile* profile = manager->GetProfile(key);
+        if (profile != 0) {
+            if (!(profile->mnVariantCount > 0))
+                count++;
+            if (count == index * 2 + slot - 1)
+                return *key;
+        }
     }
-
-    out[0] = g_dw168a488;
-    out[1] = g_dw168a48c;
-    out[2] = g_dw168a490;
+    return gEmptyKey;
+}
 }
 
 // @ 0x00bbca30

@@ -1969,52 +1969,6 @@ CmdObjC::CmdObjC() {
         "<collisionsEnabled:bool>", &mFlag, "enables/disables collisions", 0);
 }
 
-// @ 0x00ad6740
-void CmdObjP::Execute(void* args) {
-    char* self = (char*)this;
-    *(char**)(self + 0xd8) = 0; mFlag = 1;
-    mSpec.ParseThrowing(*(int*)&args, mParser);
-    char* info = (char*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
-    if (info == 0) { info = 0; }
-    else {
-        *(void**)(info + 4) = (void*)&vtbl_RefCountBase;
-        *(int*)(info + 8) = 0;
-        *(void**)info = (void*)&vtbl_FlagInfo;
-        *(void**)(info + 4) = (void*)&vtbl_RefCountV;
-        *(int*)(info + 0xc) = 0; *(byte*)(info + 0x10) = 1;
-        ((FlagInfo*)info)->v0();
-    }
-    info = info;
-    *(int*)(info + 0xc) = (int)FNV1_String8(*(const char**)(self + 0xd8), 0x811c9dc5, 1);
-    *(byte*)(info + 0x10) = mFlag;
-    BehaviorMessage* msg;
-    BehaviorMessage* mt = (BehaviorMessage*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
-    if (mt == 0) { msg = 0; }
-    else {
-        mt->mTag = 0; *(void**)mt = (void*)&vtbl_BehaviorMessage;
-        _InterlockedExchange((long volatile*)((char*)mt + 4), 0);
-        *(void**)mt = (void*)&vtbl_BehaviorMessageB; msg = mt; msg->mKind = 0; msg->v1();
-    }
-    msg->mTag = 0x4470a41;
-    EditorRes* res = 0;
-    EditorRes* rt = (EditorRes*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
-    if (rt != 0) { res = FUN_00ad7c30(rt); if (res) res->v0(); }
-    void* old = res->mPayload;
-    if (info != old) {
-        (*(void(__thiscall**)(void*))(*(void**)info))(info);
-        res->mPayload = info;
-        if (old) (*(void(__thiscall**)(void*))((char*)*(void**)old + 4))(old);
-    }
-    res->mCallback = (void*)&FUN_00ad2880_s00ad0000;
-    void* sub = (char*)res + 8;
-    if ((*(byte*)((char*)msg + 0x38) & 1) && msg->mRef) {
-        (*(void(__thiscall**)(void*))((char*)*(void**)msg->mRef + 4))((void*)msg->mRef);
-    }
-    *(int*)((char*)msg + 8) = (int)sub;
-    if (sub) (*(void(__thiscall**)(void*))(*(void**)sub))(sub);
-    *(int*)((char*)msg + 0x38) |= 1;
-    ((cAppState*)mpAppState)->AddMessage(0, 0, 0);
-}
 
 // @ 0x00ad68e0
 CmdObjP::CmdObjP() {
@@ -2239,7 +2193,6 @@ ActorInfo::ActorInfo()
 // @ 0x00ad5ec0
 // @ 0x00ad5fa0
 // @ 0x00ad63e0
-// @ 0x00ad6740
 // @ 0x00ad6960
 // @ 0x00ad6b00
 // @ 0x00ad6bc0
@@ -2662,6 +2615,196 @@ rw::math::fpu::Vector3Template<float, 0> RotateVector(const cSPVector3_s00ad3f70
 }
 
 void* EAAllocate(unsigned int size, const char* tag, int a, int b, int c, int d);
+
+// Declarations the functions below use (from s00ad5ac0.cpp).
+unsigned __cdecl FNV1_String8(const char* s, unsigned seed, int x);
+
+extern char vtbl_RefCountV[];
+
+extern char vtbl_FlagInfo[];
+
+extern char vtbl_BehaviorMessage[];
+
+extern char vtbl_BehaviorMessageB[];
+
+extern char vtbl_RefCountBase[];
+
+// ------------------------------------------------------------------ base classes
+struct cICommand_s00ad_6740 {
+    virtual void Execute(void* args);
+    virtual void Description();
+    virtual void OnRegister();
+    virtual int  AddRef();
+    virtual int  Release();
+};
+
+struct CmdBase : cICommand_s00ad_6740 {
+    void* mParser;    // +0x04
+    int   mRefCount;  // +0x08
+    CmdBase();        // 0x0083c800
+};
+
+struct ArgumentSpec {
+    char     pad00[0x70];
+    unsigned mOptionFlags;                        // +0x70  one bit per option that was given
+    char     pad74[0xc8 - 0x74];
+    bool HasOption(int n) const { return (mOptionFlags >> n) & 1; }
+    void Init(bool respectHelp);                  // 0x0083a9f0
+    void ParseThrowing(int argc, void* p);        // 0x0083b9d0
+    int  ConstructSpec(const char* name, ...);    // 0x0083bcd0
+};
+
+struct cArguments;
+
+struct RefObj;
+
+struct cAppState {
+    void AddMessage(cArguments* a, RefObj* b, char c);  // 0x007e4190
+};
+
+// EditorRes (0x14 bytes, ctor 0xad7c30)
+struct EditorRes {
+    virtual int v0(); virtual int v1();
+    void* mSub4;      // +0x04
+    void* mSub8;      // +0x08
+    void* mPayload;   // +0x0c
+    void* mCallback;  // +0x10
+};
+
+extern "C" void FUN_00ad2880();
+
+EditorRes* __fastcall FUN_00ad7c30(EditorRes* p);
+
+struct CmdObjP : CmdBase {
+    void* mpAppState;  // +0x0c
+    ArgumentSpec mSpec;// +0x10
+    char* mObject;     // +0xd8
+    byte  mFlag;       // +0xdc
+    CmdObjP();
+    void Execute(void* args);
+};
+
+template <class T> struct AutoRefCount {
+    T* mpObject;
+    AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    AutoRefCount& operator=(T* p)
+    {
+        T* const pOld = mpObject;
+        if (p != pOld) {
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+    T* operator->() const { return mpObject; }
+};
+
+struct ActionInfo {                                               // Editor::cEditorResource + reference count
+    virtual int AddRef();
+    virtual int Release();
+    void*    mpRefCountVtbl;                                      // +0x04
+    int      mnRefCount;                                          // +0x08
+    unsigned mActor;                                              // +0x0c
+};
+
+struct RefCountedPart {
+    virtual int AddRef();
+    virtual int Release();
+};
+
+struct ActionData {                                               // 0x14 bytes, ctor 0x00ad7c30
+    void* mpVtbl;                                                 // +0x00
+    void* mField04;                                               // +0x04
+    RefCountedPart mRefCounted;                                   // +0x08
+    AutoRefCount<ActionInfo> mpInfo;                              // +0x0c
+    void* mpUpdate;                                               // +0x10
+    int AddRef() { return mRefCounted.AddRef(); }
+    int Release() { return mRefCounted.Release(); }
+};
+
+struct ActionMessage {                                            // 0x40 bytes
+    virtual int v0();
+    virtual int AddRef();
+    virtual int Release();
+    long            mnRefCount;                                   // +0x04
+    RefCountedPart* mpData;                                       // +0x08
+    char            mPad0c[0x30 - 0x0c];
+    unsigned        mID;                                          // +0x30
+    char            mPad34[4];
+    unsigned        mRefMask;                                     // +0x38  which arguments hold a reference
+    void SetData(RefCountedPart* p)
+    {
+        if ((mRefMask & 1) && mpData) mpData->Release();
+        mpData = p;
+        if (p) p->AddRef();
+        mRefMask |= 1;
+    }
+};
+
+static __forceinline ActionMessage* NewActionMessage()
+{
+    ActionMessage* p = (ActionMessage*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
+    if (p != 0) {
+    p->mID = 0;
+    *(void* volatile*)p = (void*)&vtbl_BehaviorMessage;
+    _InterlockedExchange(&p->mnRefCount, 0);
+    *(void**)p = (void*)&vtbl_BehaviorMessageB;
+    p->mRefMask = 0;
+    return p;
+    }
+    return 0;
+}
+
+static __forceinline ActionData* NewActionData()
+{
+    ActionData* p = (ActionData*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
+    return p ? (ActionData*)FUN_00ad7c30((EditorRes*)p) : 0;
+}
+
+struct FlagActionInfo : ActionInfo {                              // 0x14 bytes
+    byte     mbFlag;                                              // +0x10
+};
+
+static __forceinline FlagActionInfo* NewFlagInfo()
+{
+    FlagActionInfo* p = (FlagActionInfo*)EAAllocate(0x14, "Simulator", 0, 0, 0, 0);
+    if (p != 0) {
+        *(void* volatile*)((char*)p + 4) = (void*)&vtbl_RefCountBase;
+        p->mnRefCount = 0;
+        *(void**)p = (void*)&vtbl_FlagInfo;
+        p->mpRefCountVtbl = (void*)&vtbl_RefCountV;
+        p->mActor = 0;
+        p->mbFlag = true;
+        return p;
+    }
+    return 0;
+}
+
+static inline unsigned HashName(const char* s) { return FNV1_String8(s, 0x811c9dc5, 1); }
+
+namespace s00ad5ac0 {
+// @ 0x00ad6740
+void CmdObjP::Execute(void* args)
+{
+    mObject = 0;
+    mFlag = true;
+    mSpec.ParseThrowing((int)args, mParser);
+
+    AutoRefCount<FlagActionInfo> info(NewFlagInfo());
+    info->mActor = HashName(mObject);
+    info->mbFlag = mFlag;
+
+    AutoRefCount<ActionMessage> message(NewActionMessage());
+    message->mID = 0x4470a41;
+    AutoRefCount<ActionData> data(NewActionData());
+    data->mpInfo = info.mpObject;
+    data->mpUpdate = (void*)&FUN_00ad2880;
+    message->SetData(&data->mRefCounted);
+    ((cAppState*)mpAppState)->AddMessage((cArguments*)args, (RefObj*)message.mpObject, 0);
+}
+}
 
 namespace SP {
 enum eGameMode { kGameModeDummy };
@@ -6811,6 +6954,63 @@ void cGameState::FadeFromBlack()
 }
 } // namespace s00adccb0
 
+// Declarations the functions below use (from s00addb50.cpp).
+// ------------------------------------------------------------------ thiscall vtable thunks
+typedef void  (__thiscall *TC_v0)(void*);
+
+#define VFN(obj, off, T) ((T)(*(void***)(obj))[((off) >> 2)])
+
+// ---- eastl hashtable (bucket array at +4, count at +8) --------------------------
+struct Iter { void* node; void* bucket; };
+
+struct HTbl {                                              // eastl hashtable
+    char pad0[4];                                          // +0
+    unsigned int* arr;                                     // +4  bucket array
+    unsigned int  count;                                   // +8  bucket count
+    Iter* Find(Iter* out, const void* key);                // 0xad91a0
+    void* findKey(void* out, const void* key);             // 0xad9310
+    void  DoFreeNodes(unsigned int* arr, unsigned int count);  // 0xadb680
+    Iter* erase(Iter* out, Iter pos);                      // 0xadc970
+    Iter* eraseA(Iter* out, Iter pos);                     // 0xadc9f0
+};
+
+namespace s00addb50 {
+// @ 0x00adde00
+void __fastcall FUN_00adde00(void* self, int, unsigned int param_2)
+{
+    HTbl* h = (HTbl*)((char*)self + 0x5c);
+    unsigned int* arr = *(unsigned int**)((char*)self + 0x60);
+    unsigned int* bucket = arr;
+    unsigned int node = *bucket;
+    while (node == 0) {
+        bucket = bucket + 1;
+        node = *bucket;
+    }
+    unsigned int end = h->arr[h->count];
+    while (node != end) {
+        unsigned int obj = *(unsigned int*)(node + 4);
+        unsigned int id = *(unsigned int*)(obj + 4);
+        if (id != 0 && id != param_2) {
+            node = *(unsigned int*)(node + 8);
+            while (node == 0) {
+                unsigned int* np = bucket + 1;
+                bucket = bucket + 1;
+                node = *np;
+            }
+        } else {
+            VFN((void*)obj, 0x10, TC_v0)((void*)obj);
+            Iter pos;
+            pos.node = (void*)node;
+            pos.bucket = bucket;
+            Iter out;
+            h->erase(&out, pos);
+            node = (unsigned int)out.node;
+            bucket = (unsigned int*)out.bucket;
+        }
+    }
+}
+}
+
 // ============================================================================
 // s00addb50: EA Simulator ArgScript / config-manager cluster. Stand-ins
 // cArguments / Vector3 / Quaternion carry _s00addb50 tags (real header classes);
@@ -7193,43 +7393,6 @@ extern "C" void __fastcall FUN_00addd90(char* self, int edx_unused)
 }
 } // namespace lift_addd90
 
-// ================================================================================
-// 0x00adde00 -- erase entries matching one id
-// ================================================================================
-// @ 0x00adde00
-void __fastcall FUN_00adde00(void* self, int /*edx*/, unsigned int param_2)
-{
-    HTbl* h = (HTbl*)((char*)self + 0x5c);
-    unsigned int* arr = *(unsigned int**)((char*)self + 0x60);
-    unsigned int* bucket = arr;
-    unsigned int node = *bucket;
-    while (node == 0) {
-        bucket = bucket + 1;
-        node = *bucket;
-    }
-    unsigned int end = h->arr[h->count];
-    while (node != end) {
-        unsigned int obj = *(unsigned int*)(node + 4);
-        unsigned int id = *(unsigned int*)(obj + 4);
-        if (id != 0 && id != param_2) {
-            node = *(unsigned int*)(node + 8);
-            while (node == 0) {
-                unsigned int* np = bucket + 1;
-                bucket = bucket + 1;
-                node = *np;
-            }
-        } else {
-            VFN((void*)obj, 0x10, TC_v0)((void*)obj);
-            Iter pos;
-            pos.node = (void*)node;
-            pos.bucket = bucket;
-            Iter out;
-            h->erase(&out, pos);
-            node = (unsigned int)out.node;
-            bucket = (unsigned int*)out.bucket;
-        }
-    }
-}
 
 // ================================================================================
 // 0x00adde90 -- cStringContext lookup / insert

@@ -615,17 +615,6 @@ SPSegment_s01201080::SPSegment_s01201080(const __m128 &a, const __m128 &b)
     }
 }
 
-// this->v20 = normalize(cross(this->v10, b))
-// @ 0x01201810
-void SegVolume::SetCross(const __m128 *b)
-{
-    char *base = (char *)m;
-    __m128 c = Cross_sv(*(const __m128 *)(base + 0x10), *b);
-    *(__m128 *)(base + 0x20) = c;
-    __m128 len2 = Dot3_sv(*(const __m128 *)(base + 0x20), *(__m128 *)(base + 0x20));
-    if (Get0_sv(len2) > 1.1920929e-07f)
-        *(__m128 *)(base + 0x20) = _mm_mul_ps(*(__m128 *)(base + 0x20), Rsqrt2_sv(Splat_sv(Get0_sv(len2))));
-}
 
 // The original negates the direction per element by subtracting it from a zero vector it keeps
 // in a stack slot; the equivalent source below is the shape that compiles to it.
@@ -1045,30 +1034,6 @@ static __forceinline __m128 RotatePoint3_tv(const __m128 *m, const float *p)
                       _mm_mul_ps(m[2], _mm_set_ps1(p[2])));
 }
 
-// Recompute the (untransformed) face normal from the three vertices when the dirty bit is set,
-// then hand the normal to the caller, optionally rotated by the 3x3 part of `xf`.
-// @ 0x01202020
-void TriangleVolume_s01202020::GetWorldNormal(__m128 *normal, const void *xf) const
-{
-    char *base = (char *)m;
-    if (*(unsigned char *)(base + 0x5c) & 2)
-    {
-        __m128 v0 = *(__m128 *)(base + 0x00);
-        __m128 e1 = _mm_sub_ps(*(__m128 *)(base + 0x10), v0);
-        __m128 e2 = _mm_sub_ps(*(__m128 *)(base + 0x20), v0);
-        *(__m128 *)(base + 0x30) = Cross_tv(e1, e2);
-        float len2 = Get0_tv(Dot3_tv(*(__m128 *)(base + 0x30), *(__m128 *)(base + 0x30)));
-        if (len2 > 1.1754944e-38f)
-        {
-            __m128 s = Rsqrt2_tv(Splat_tv(len2));
-            *(__m128 *)(base + 0x30) = _mm_mul_ps(*(__m128 *)(base + 0x30), s);
-        }
-        *(unsigned int *)(base + 0x5c) &= ~2u;
-    }
-    *normal = *(__m128 *)(base + 0x30);
-    if (xf)
-        *normal = RotatePoint3_tv((const __m128 *)xf, (const float *)normal);
-}
 
 // The three vertices, transformed by the full 4x4 affine `xf` when one is given.
 // @ 0x01202160
@@ -1957,46 +1922,6 @@ void* m01204180(int* p, int a2, int a3)
     return 0;
 }
 
-// @ 0x012041a0
-void Tree::m012041a0()
-{
-    char* t = (char*)this;
-    int cur = *(int*)(t + 0x250) - 1;
-    *(int*)(t + 0x250) = cur;
-    int* entry = (int*)(t + (cur + 5) * 0x10);
-    int nodeIdx = entry[1];
-    float lo = *(float*)(entry + 2);
-    float hi = *(float*)(entry + 3);
-    char* node = (char*)(*(int*)*(int*)t + nodeIdx * 0x20);
-    int idx = *(int*)(node + 4);
-    __m128 v1 = *(const __m128*)(t + 0x10);
-    __m128 v2 = *(const __m128*)(t + 0x40);
-    __m128 v3 = *(const __m128*)(t + 0x30);
-    float f = Get_kd(v3, idx);
-    float arr[4];
-    arr[0] = (*(float*)(node + 0x18) + Get_kd(v2, idx) - Get_kd(v1, idx)) * f;
-    arr[1] = (*(float*)(node + 0x1c) - Get_kd(v2, idx) - Get_kd(v1, idx)) * f;
-    arr[2] = Get_kd(v3, 2);
-    arr[3] = Get_kd(v3, 3);
-    int e = f > 0.0f ? 1 : 0;
-    if (hi > arr[e]) {
-        entry[0] = *(int*)(node + 8 + e * 8);
-        entry[1] = *(int*)(node + 0xc + e * 8);
-        int i = *(int*)(t + 0x250);
-        *(float*)(t + i * 0x10 + 0x58) = lo > arr[e] ? lo : arr[e];
-        *(float*)(t + i * 0x10 + 0x5c) = hi;
-        *(int*)(t + 0x250) = i + 1;
-    }
-    int e2 = e == 0 ? 1 : 0;
-    if (arr[e2] > lo) {
-        int i = *(int*)(t + 0x250);
-        *(int*)(t + (i + 5) * 0x10) = *(int*)(node + 8 + e2 * 8);
-        *(int*)(t + (i + 5) * 0x10 + 4) = *(int*)(node + 0xc + e2 * 8);
-        *(float*)(t + i * 0x10 + 0x58) = lo;
-        *(float*)(t + i * 0x10 + 0x5c) = hi < arr[e2] ? hi : arr[e2];
-        *(int*)(t + 0x250) = i + 1;
-    }
-}
 
 // @ 0x01204380
 int Tree::m01204380(unsigned* out)
@@ -2108,6 +2033,48 @@ static __forceinline float Get(__m128 v, int i)
     a.v = v;
     return a.f[i];
 }
+
+// @ 0x012041a0
+void Tree::m012041a0()
+{
+    char* t = (char*)this;
+    int cur = *(int*)(t + 0x250) - 1;
+    *(int*)(t + 0x250) = cur;
+    int* entry = (int*)(t + (cur + 5) * 0x10);
+    int nodeIdx = entry[1];
+    float lo = *(float*)(entry + 2);
+    float hi = *(float*)(entry + 3);
+    char* node = (char*)(*(int*)*(int*)t + nodeIdx * 0x20);
+    int idx = *(int*)(node + 4);
+    __m128 v1 = *(const __m128*)(t + 0x10);
+    __m128 v2 = *(const __m128*)(t + 0x40);
+    __m128 v3 = *(const __m128*)(t + 0x30);
+    float f = Get(v3, idx);
+    float arr[4];
+    arr[0] = (*(float*)(node + 0x18) + Get(v2, idx) - Get(v1, idx)) * f;
+    arr[1] = (*(float*)(node + 0x1c) - Get(v2, idx) - Get(v1, idx)) * f;
+    arr[2] = Get(v3, 2);
+    arr[3] = Get(v3, 3);
+    int e = f > 0.0f ? 1 : 0;
+    if (hi > arr[e]) {
+        entry[0] = *(int*)(node + 8 + e * 8);
+        entry[1] = *(int*)(node + 0xc + e * 8);
+        int i = *(int*)(t + 0x250);
+        *(float*)(t + i * 0x10 + 0x58) = lo > arr[e] ? lo : arr[e];
+        *(float*)(t + i * 0x10 + 0x5c) = hi;
+        *(int*)(t + 0x250) = i + 1;
+    }
+    int e2 = e == 0 ? 1 : 0;
+    if (arr[e2] > lo) {
+        int i = *(int*)(t + 0x250);
+        *(int*)(t + (i + 5) * 0x10) = *(int*)(node + 8 + e2 * 8);
+        *(int*)(t + (i + 5) * 0x10 + 4) = *(int*)(node + 0xc + e2 * 8);
+        *(float*)(t + i * 0x10 + 0x58) = lo;
+        *(float*)(t + i * 0x10 + 0x5c) = hi < arr[e2] ? hi : arr[e2];
+        *(int*)(t + 0x250) = i + 1;
+    }
+}
+
 static __forceinline __m128 Splat(float f) { return _mm_set_ps1(f); }
 static __forceinline __m128 Abs(__m128 v)  { return _mm_max_ps(_mm_mul_ps(Splat(-1.0f), v), v); }
 
@@ -2269,30 +2236,6 @@ int AABB::GetInterval(float* p2, float* p3, const float* a4)
     return 0;
 }
 
-// @ 0x01204c60
-void* Tree::m01204c60(void* a1, const float* a2, const float* a3)
-{
-    char* t = (char*)this;
-    *(void**)t = a1;
-    ((AABB*)(t + 0x10))->BuildSwept2(a2, a3, (const float*)((char*)a1 + 0x10));
-    *(float*)(t + 0x58) = 0.0f;
-    *(float*)(t + 0x5c) = 1.0f;
-    *(int*)(t + 0x254) = 0;
-    *(int*)(t + 0x258) = 0;
-    if (((AABB*)(t + 0x10))->GetInterval((float*)(t + 0x58), (float*)(t + 0x5c),
-                                         (const float*)((char*)a1 + 0x10)) != 0) {
-        if (*(unsigned*)((char*)a1 + 4) > 0) {
-            *(int*)(t + 0x54) = 0;
-            *(int*)(t + 0x50) = -1;
-            *(int*)(t + 0x250) = 1;
-            return this;
-        }
-        *(int*)(t + 0x254) = *(int*)((char*)a1 + 8);
-        *(int*)(t + 0x258) = 0;
-    }
-    *(int*)(t + 0x250) = 0;
-    return this;
-}
 
 // ---------------------------------------------------------------------------------------------
 // Capsule volume (0x01205c00 .. 0x01205f30), RenderWare 4 collision.
@@ -2408,6 +2351,31 @@ struct CapsuleQuery {
     void* mFunc98;                  // +0x98
     void* mFunc9c;                  // +0x9c
 };
+
+// @ 0x01204c60
+void* Tree::m01204c60(void* a1, const float* a2, const float* a3)
+{
+    char* t = (char*)this;
+    *(void**)t = a1;
+    ((AABB*)(t + 0x10))->BuildSwept2(a2, a3, (const float*)((char*)a1 + 0x10));
+    *(float*)(t + 0x58) = 0.0f;
+    *(float*)(t + 0x5c) = 1.0f;
+    *(int*)(t + 0x254) = 0;
+    *(int*)(t + 0x258) = 0;
+    if (((AABB*)(t + 0x10))->GetInterval((float*)(t + 0x58), (float*)(t + 0x5c),
+                                         (const float*)((char*)a1 + 0x10)) != 0) {
+        if (*(unsigned*)((char*)a1 + 4) > 0) {
+            *(int*)(t + 0x54) = 0;
+            *(int*)(t + 0x50) = -1;
+            *(int*)(t + 0x250) = 1;
+            return this;
+        }
+        *(int*)(t + 0x254) = *(int*)((char*)a1 + 8);
+        *(int*)(t + 0x258) = 0;
+    }
+    *(int*)(t + 0x250) = 0;
+    return this;
+}
 
 // @ 0x01205c00
 // The splats of a vector in memory: retail reloads the vector for each component.
@@ -3016,6 +2984,77 @@ static __forceinline float Get0(__m128 v)
     Vec4Access a;
     a.v = v;
     return a.f[0];
+}
+
+// Declarations the functions below use (from s01201080.cpp).
+// two Newton-Raphson steps of rsqrt
+static __forceinline __m128 Rsqrt2(__m128 x)
+{
+    __m128 half = Splat(0.5f);
+    __m128 one = Splat(1.0f);
+    __m128 r = _mm_rsqrt_ps(x);
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    r = _mm_add_ps(r, _mm_mul_ps(_mm_sub_ps(one, _mm_mul_ps(x, _mm_mul_ps(r, r))), _mm_mul_ps(r, half)));
+    return r;
+}
+
+// Declarations the functions below use (from s01202020.cpp).
+// the 3x3 (no translation) variant
+static __forceinline __m128 RotatePoint3(const __m128 *m, const float *p)
+{
+    return _mm_add_ps(_mm_add_ps(_mm_mul_ps(m[0], _mm_set_ps1(p[0])),
+                                 _mm_mul_ps(m[1], _mm_set_ps1(p[1]))),
+                      _mm_mul_ps(m[2], _mm_set_ps1(p[2])));
+}
+
+// The triangle volume.  +0x00/+0x10/+0x20 vertices, +0x30 normal, +0x40 type word, +0x44 word,
+// +0x50 radius, +0x5c flags (bit 1 = normal dirty).
+class TriangleVolume_s0120_1810 {
+public:
+    unsigned char m[0x60];
+    void m01201980(int idx);                                                          // 0x01201980
+    void GetWorldNormal(__m128 *normal, const void *xf) const;                        // 0x01202020
+    void GetWorldVertices(__m128 *v0, __m128 *v1, __m128 *v2, const void *xf) const;  // 0x01202160
+    int  GetAABB(const void *xf, int unused, AABB *out) const;                        // 0x012022b0
+};
+
+// ==========================================================================================
+// 0x01202020 -- TriangleVolume_s0120_1810::GetWorldNormal
+// Recompute the (untransformed) face normal from the three vertices when the dirty bit is set,
+// then hand the normal to the caller, optionally rotated by the 3x3 part of `xf`.
+
+// @ 0x01202020
+void TriangleVolume_s0120_1810::GetWorldNormal(__m128 *normal, const void *xf) const
+{
+    char *base = (char *)m;
+    if (*(unsigned char *)(base + 0x5c) & 2)
+    {
+        __m128 v0 = *(__m128 *)(base + 0x00);
+        __m128 e1 = _mm_sub_ps(*(__m128 *)(base + 0x10), v0);
+        __m128 e2 = _mm_sub_ps(*(__m128 *)(base + 0x20), v0);
+        *(__m128 *)(base + 0x30) = Cross(e1, e2);
+        float len2 = Get0(Dot3(*(__m128 *)(base + 0x30), *(__m128 *)(base + 0x30)));
+        if (len2 > 1.1754944e-38f)
+        {
+            __m128 s = Rsqrt2(Splat(len2));
+            *(__m128 *)(base + 0x30) = _mm_mul_ps(*(__m128 *)(base + 0x30), s);
+        }
+        *(unsigned int *)(base + 0x5c) &= ~2u;
+    }
+    *normal = *(__m128 *)(base + 0x30);
+    if (xf)
+        *normal = RotatePoint3((const __m128 *)xf, (const float *)normal);
+}
+
+// @ 0x01201810
+void SegVolume::SetCross(const __m128 *b)
+{
+    char *base = (char *)m;
+    __m128 c = Cross(*(const __m128 *)(base + 0x10), *b);
+    *(__m128 *)(base + 0x20) = c;
+    __m128 len2 = Dot3(*(const __m128 *)(base + 0x20), *(__m128 *)(base + 0x20));
+    if (Get0(len2) > 1.1920929e-07f)
+        *(__m128 *)(base + 0x20) = _mm_mul_ps(*(__m128 *)(base + 0x20), Rsqrt2(Splat(Get0(len2))));
 }
 
 static __forceinline __m128 Dot3_bx(__m128 a, __m128 b)
@@ -5964,4 +6003,3 @@ void FUN_0120e110(Frame fp)
     Del(fp, -0x10, g_tag_1409548);
     Clean<T_7a9610>(fp, 0xc);
 }
-

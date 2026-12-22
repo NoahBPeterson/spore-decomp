@@ -8044,70 +8044,357 @@ bool EA::UTFWinControls::WinGrid::SetDefaultTextColorByRows(unsigned int index, 
     return SetDefaultTextColorByColumns(index, start, count, color);
 }
 
+// Declarations the functions below use (from s00976f90.cpp).
+namespace port_00977d10 {
+struct RBNode { RBNode* right; RBNode* left; RBNode* parent; int color; };
+}
+
+namespace port_00977d10 {
+struct RBTree { int alloc; RBNode anchor; int size; };
+}
+
+namespace port_00977d10 {
+struct KeyNode { RBNode b; int f10; };
+}
+
+namespace port_00977d10 {
+// ---- cell data ----
+struct CellFormat {
+    unsigned int nTextStyle;
+    unsigned int nColor[8];
+    unsigned char  nWrapping, nHAlignment, nVAlignment, pad;
+    unsigned int nBorder;
+    unsigned int nBorderColor;
+    CellFormat()
+        : nTextStyle(0), nWrapping(0xff), nHAlignment(0), nVAlignment(0), nBorder(0), nBorderColor(0)
+    {
+        nColor[0] = 0; nColor[1] = 0; nColor[2] = 0; nColor[3] = 0;
+        nColor[6] = 0; nColor[7] = 0; nColor[4] = 0; nColor[5] = 0;
+    }
+};
+}
+
+namespace port_00977d10 {
+struct CellFormatExtra : CellFormat {
+    float nSizeDefault;
+    float nSizeCachedActual;
+    CellFormatExtra() : nSizeDefault(-1.0f), nSizeCachedActual(-1.0f) {}
+};
+}
+
+namespace port_00977d10 {
+struct SparseMatrixFmt {          // SparseMatrix<CellFormatExtra>
+    int pad[12];
+    bool Set(int a, int b, const CellFormatExtra* v, int flag);                 // 0x976dd0
+};
+}
+
+namespace port_00977d10 {
+struct SparseMatrixCells {        // SparseMatrix<CellData*>
+    int pad[12];
+};
+}
+
+namespace port_00977d10 {
+static inline KeyNode* LowerBoundKey(RBTree* t, int key)
+{
+    KeyNode* pRangeEnd = (KeyNode*)&t->anchor;
+    KeyNode* pCurrent = (KeyNode*)t->anchor.parent;
+    while (pCurrent) {
+        if (!(pCurrent->f10 < key)) { pRangeEnd = pCurrent; pCurrent = (KeyNode*)pCurrent->b.left; }
+        else                        pCurrent = (KeyNode*)pCurrent->b.right;
+    }
+    return pRangeEnd;
+}
+}
+
+namespace port_00977d10 {
+static inline KeyNode* FindKey(RBTree* t, int key)
+{
+    KeyNode* it = LowerBoundKey(t, key);
+    return (it == (KeyNode*)&t->anchor || key < it->f10) ? (KeyNode*)&t->anchor : it;
+}
+}
+
+namespace port_00977d10 {
+struct FmtOuter { RBNode b; int f10; int pad14; RBTree inner; };
+}
+
+namespace port_00977d10 {
+struct FmtInner { RBNode b; int f10; int pad14; CellFormatExtra v; };
+}
+
+namespace port_00977d10 {
+struct WinGridView {
+    void* vptr;                                  // +0
+    unsigned int pad04[(0xb4 - 4) / 4];
+    SparseMatrixFmt   mColFormats;               // +0xb4
+    SparseMatrixFmt   mRowFormats;               // +0xe4
+    SparseMatrixCells mCells;                    // +0x114
+    CellFormat        mDefaultFormat;            // +0x144
+
+    bool SetColumnWidth(int start, int count, float width);                        // 0x977d10
+};
+}
+
+namespace port_00977ab0 {
+struct RBNode { RBNode* right; RBNode* left; RBNode* parent; int color; };
+}
+
+namespace port_00977ab0 {
+struct RBTree { int alloc; RBNode anchor; int size; };
+}
+
+namespace port_00977ab0 {
+struct KeyNode { RBNode b; int f10; };
+}
+
+namespace port_00977ab0 {
+// ---- cell data ----
+struct CellFormat {
+    unsigned int nTextStyle;
+    unsigned int nColor[8];
+    unsigned char  nWrapping, nHAlignment, nVAlignment, pad;
+    unsigned int nBorder;
+    unsigned int nBorderColor;
+    CellFormat()
+        : nTextStyle(0), nWrapping(0xff), nHAlignment(0), nVAlignment(0), nBorder(0), nBorderColor(0)
+    {
+        nColor[0] = 0; nColor[1] = 0; nColor[2] = 0; nColor[3] = 0;
+        nColor[6] = 0; nColor[7] = 0; nColor[4] = 0; nColor[5] = 0;
+    }
+};
+}
+
+namespace port_00977ab0 {
+struct CellFormatExtra : CellFormat {
+    float nSizeDefault;
+    float nSizeCachedActual;
+    CellFormatExtra() : nSizeDefault(-1.0f), nSizeCachedActual(-1.0f) {}
+};
+}
+
+namespace port_00977ab0 {
+struct SparseMatrixFmt {          // SparseMatrix<CellFormatExtra>
+    int pad[12];
+    bool Set(int a, int b, const CellFormatExtra* v, int flag);                 // 0x976dd0
+};
+}
+
+namespace port_00977ab0 {
+struct SparseMatrixCells {        // SparseMatrix<CellData*>
+    int pad[12];
+};
+}
+
+namespace port_00977ab0 {
+static inline KeyNode* LowerBoundKey(RBTree* t, int key)
+{
+    KeyNode* pRangeEnd = (KeyNode*)&t->anchor;
+    KeyNode* pCurrent = (KeyNode*)t->anchor.parent;
+    while (pCurrent) {
+        if (!(pCurrent->f10 < key)) { pRangeEnd = pCurrent; pCurrent = (KeyNode*)pCurrent->b.left; }
+        else                        pCurrent = (KeyNode*)pCurrent->b.right;
+    }
+    return pRangeEnd;
+}
+}
+
+namespace port_00977ab0 {
+static inline KeyNode* FindKey(RBTree* t, int key)
+{
+    KeyNode* it = LowerBoundKey(t, key);
+    return (it == (KeyNode*)&t->anchor || key < it->f10) ? (KeyNode*)&t->anchor : it;
+}
+}
+
+namespace port_00977ab0 {
+struct FmtOuter { RBNode b; int f10; int pad14; RBTree inner; };
+}
+
+namespace port_00977ab0 {
+struct FmtInner { RBNode b; int f10; int pad14; CellFormatExtra v; };
+}
+
+namespace port_00977ab0 {
+struct WinGridView {
+    void* vptr;                                  // +0
+    unsigned int pad04[(0xb4 - 4) / 4];
+    SparseMatrixFmt   mColFormats;               // +0xb4
+    SparseMatrixFmt   mRowFormats;               // +0xe4
+    SparseMatrixCells mCells;                    // +0x114
+    CellFormat        mDefaultFormat;            // +0x144
+
+    bool SetDefaultAlignmentByColumns(int start, int count, unsigned char horizontal, unsigned char vertical);
+};
+}
+
+namespace port_00977be0 {
+struct RBNode { RBNode* right; RBNode* left; RBNode* parent; int color; };
+}
+
+namespace port_00977be0 {
+struct RBTree { int alloc; RBNode anchor; int size; };
+}
+
+namespace port_00977be0 {
+struct KeyNode { RBNode b; int f10; };
+}
+
+namespace port_00977be0 {
+// ---- cell data ----
+struct CellFormat {
+    unsigned int nTextStyle;
+    unsigned int nColor[8];
+    unsigned char  nWrapping, nHAlignment, nVAlignment, pad;
+    unsigned int nBorder;
+    unsigned int nBorderColor;
+    CellFormat()
+        : nTextStyle(0), nWrapping(0xff), nHAlignment(0), nVAlignment(0), nBorder(0), nBorderColor(0)
+    {
+        nColor[0] = 0; nColor[1] = 0; nColor[2] = 0; nColor[3] = 0;
+        nColor[6] = 0; nColor[7] = 0; nColor[4] = 0; nColor[5] = 0;
+    }
+};
+}
+
+namespace port_00977be0 {
+struct CellFormatExtra : CellFormat {
+    float nSizeDefault;
+    float nSizeCachedActual;
+    CellFormatExtra() : nSizeDefault(-1.0f), nSizeCachedActual(-1.0f) {}
+};
+}
+
+namespace port_00977be0 {
+struct SparseMatrixFmt {          // SparseMatrix<CellFormatExtra>
+    int pad[12];
+    bool Set(int a, int b, const CellFormatExtra* v, int flag);                 // 0x976dd0
+};
+}
+
+namespace port_00977be0 {
+struct SparseMatrixCells {        // SparseMatrix<CellData*>
+    int pad[12];
+};
+}
+
+namespace port_00977be0 {
+static inline KeyNode* LowerBoundKey(RBTree* t, int key)
+{
+    KeyNode* pRangeEnd = (KeyNode*)&t->anchor;
+    KeyNode* pCurrent = (KeyNode*)t->anchor.parent;
+    while (pCurrent) {
+        if (!(pCurrent->f10 < key)) { pRangeEnd = pCurrent; pCurrent = (KeyNode*)pCurrent->b.left; }
+        else                        pCurrent = (KeyNode*)pCurrent->b.right;
+    }
+    return pRangeEnd;
+}
+}
+
+namespace port_00977be0 {
+static inline KeyNode* FindKey(RBTree* t, int key)
+{
+    KeyNode* it = LowerBoundKey(t, key);
+    return (it == (KeyNode*)&t->anchor || key < it->f10) ? (KeyNode*)&t->anchor : it;
+}
+}
+
+namespace port_00977be0 {
+struct FmtOuter { RBNode b; int f10; int pad14; RBTree inner; };
+}
+
+namespace port_00977be0 {
+struct FmtInner { RBNode b; int f10; int pad14; CellFormatExtra v; };
+}
+
+namespace port_00977be0 {
+struct WinGridView {
+    void* vptr;                                  // +0
+    unsigned int pad04[(0xb4 - 4) / 4];
+    SparseMatrixFmt   mColFormats;               // +0xb4
+    SparseMatrixFmt   mRowFormats;               // +0xe4
+    SparseMatrixCells mCells;                    // +0x114
+    CellFormat        mDefaultFormat;            // +0x144
+
+    bool SetDefaultAlignmentByRows(int start, int count, unsigned char horizontal, unsigned char vertical);
+};
+}
+
+namespace port_00977ab0 {
 // @ 0x00977ab0
-bool EA::UTFWinControls::WinGrid::SetDefaultAlignmentByColumns(int index, int start, int count, int value)
+bool WinGridView::SetDefaultAlignmentByColumns(int start, int count, unsigned char horizontal, unsigned char vertical)
 {
-    return SetDefaultTextColorByColumns(index, start, count, value);
-}
-
-// @ 0x00977be0
-bool EA::UTFWinControls::WinGrid::SetDefaultAlignmentByRows(int index, int start, int count, int value)
-{
-    return SetDefaultTextColorByColumns(index, start, count, value);
-}
-
-// @ 0x00977d10
-bool WinGrid_s0097_6f90::SetColumnWidth(int start, int count, float width)
-{
-    if (width < 0.0f)
-        width = 0.0f;
-
     bool ok = true;
-    int end = start + count;
-    for (int col = start; col < end; ++col) {
-        FmtTree_s0097_6f90* fmt = &mFmtRow;
-
-        byte* rn = B(fmt->anchor.parent);
-        RBN_s0097_6f90* cand = &fmt->anchor;
-        while (rn) {
-            if (((RowNode_s0097_6f90*)rn)->key < 0) {
-                rn = *(byte**)rn;
-            } else {
-                cand = (RBN_s0097_6f90*)rn;
-                rn = *(byte**)(rn + 4);
-            }
-        }
-        if (cand == &fmt->anchor || ((RowNode_s0097_6f90*)cand)->key > 0)
-            cand = &fmt->anchor;
-
-        if (cand != &fmt->anchor) {
-            RowNode_s0097_6f90* rnode = (RowNode_s0097_6f90*)cand;
-            byte* in = B(((TreeHdr_s0097_6f90*)rnode->row)->anchor.parent);
-            RBN_s0097_6f90* icand = (RBN_s0097_6f90*)(rnode->row + 4);
-            while (in) {
-                if (((ColNode_s0097_6f90*)in)->key < col) {
-                    in = *(byte**)in;
-                } else {
-                    icand = (RBN_s0097_6f90*)in;
-                    in = *(byte**)(in + 4);
-                }
-            }
-            if (icand == (RBN_s0097_6f90*)(rnode->row + 0x1c) || col < ((ColNode_s0097_6f90*)icand)->key)
-                icand = (RBN_s0097_6f90*)(rnode->row + 0x1c);
-
-            if (icand != (RBN_s0097_6f90*)(rnode->row + 0x1c)) {
-                *(float*)((byte*)icand + 0x48) = width;
+    for (int i = start; i < start + count; i++) {
+        RBTree* t = (RBTree*)&mColFormats;
+        FmtOuter* outer = (FmtOuter*)FindKey(t, 0);
+        if (outer != (FmtOuter*)&t->anchor) {
+            FmtInner* in = (FmtInner*)FindKey(&outer->inner, i);
+            if (in != (FmtInner*)&outer->inner.anchor) {
+                in->v.nHAlignment = horizontal;
+                in->v.nVAlignment = vertical;
                 continue;
             }
         }
-
-        FmtExtra v;
-        for (int i = 0; i < 0xe; ++i) v.f[i] = 0;
-        *(float*)((byte*)&v + 0x2c) = width;
-        if (!fmt->InsertCellFmt(col, 0, &v, 0))
+        CellFormatExtra tmp;
+        tmp.nHAlignment = horizontal;
+        tmp.nVAlignment = vertical;
+        if (!mColFormats.Set(i, 0, &tmp, 0))
             ok = false;
     }
     return ok;
+}
+}
+
+namespace port_00977be0 {
+// @ 0x00977be0
+bool WinGridView::SetDefaultAlignmentByRows(int start, int count, unsigned char horizontal, unsigned char vertical)
+{
+    bool ok = true;
+    for (int i = start; i < start + count; i++) {
+        RBTree* t = (RBTree*)&mRowFormats;
+        FmtOuter* outer = (FmtOuter*)FindKey(t, i);
+        if (outer != (FmtOuter*)&t->anchor) {
+            FmtInner* in = (FmtInner*)FindKey(&outer->inner, 0);
+            if (in != (FmtInner*)&outer->inner.anchor) {
+                in->v.nHAlignment = horizontal;
+                in->v.nVAlignment = vertical;
+                continue;
+            }
+        }
+        CellFormatExtra tmp;
+        tmp.nHAlignment = horizontal;
+        tmp.nVAlignment = vertical;
+        if (!mRowFormats.Set(0, i, &tmp, 0))
+            ok = false;
+    }
+    return ok;
+}
+}
+
+namespace port_00977d10 {
+// @ 0x00977d10
+bool WinGridView::SetColumnWidth(int start, int count, float width)
+{
+    bool ok = true;
+    if (width < 0.0f) width = 0.0f;
+    for (int column = start; column < start + count; column++) {
+        RBTree* t = (RBTree*)&mColFormats;
+        FmtOuter* outer = (FmtOuter*)FindKey(t, 0);
+        if (outer != (FmtOuter*)&t->anchor) {
+            FmtInner* in = (FmtInner*)FindKey(&outer->inner, column);
+            if (in != (FmtInner*)&outer->inner.anchor) {
+                in->v.nSizeDefault = width;
+                continue;
+            }
+        }
+        CellFormatExtra tmp;
+        tmp.nSizeDefault = width;
+        if (!mColFormats.Set(column, 0, &tmp, 0)) ok = false;
+    }
+    return ok;
+}
 }
 
 // @ 0x00977e50

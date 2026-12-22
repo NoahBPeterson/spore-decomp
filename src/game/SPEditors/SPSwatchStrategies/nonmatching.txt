@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00ecf0f0  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
-00ecf150  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
 00ecf800  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
 00ecf940  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
 00ecfb40  0  migrate: byte-exact in match/slices/s00ecfb40/s00ecfb40.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
@@ -25,3 +24,4 @@
 00ece4d0  498  complete; 594-byte message dispatcher rebuilt (named MsgArgs payload, slot-0x14 sink calls, slot 0/4 release calls); equiv UNSUPPORTED (only 0/400 inputs valid (discards: fake-arity=397, fault(read)=3))
 005f7490  61  frame: complete cSPAnimatedSwatch::Update; the model flag writes now match (the flag word is written through a volatile union alias `mVolatileFlags`, giving the original's `and dword ptr
 00ed0ce0 632  large event dispatcher (838 B): case bodies and register scheduling differ [equiv: WEAK 398 valid 15.1% coverage]
+00ecf150   22  complete; cSPScenarioSwatchEditItemUI ctor (thiscall, returns this in eax); calls base ctor 0xece990, writes three distinct vtables to +0x70/+0x6c/+0x70, then the full vtable/flag set and the two +0x80 member ctors (0x93a560, 0x93a480); only the scheduling of xor ebx/push ebx/lea edi relative to the vptr stores differs (14 candidate shapes tried); equiv UNSUPPORTED: 3 unresolved reference(s): ?ctor@SwatchItemBase@@QAEXXZ, ?ctor@MemberCtor560@@QAEXHH@Z, ?ctor@MemberCtor480@@QAEXHH@Z; flags: /O2 /MD /Gy /EHsc /TP

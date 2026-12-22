@@ -3329,19 +3329,164 @@ void EA::ArgScript::cSetV4Command::ExecuteBody(cArguments* pArgs)
     mFullParser->SetVariableNoSubstitution(pArg[0], buf);
 }
 
-// @ 0x00846a50
-bool cDefineCommand::ParseMacroLine(const cString8* pName)
+// Declarations the functions below use (from s00846280.cpp).
+namespace port_00846280 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+}
+
+namespace port_00846280 {
+void __cdecl Deallocate(void* p) throw();
+}
+
+namespace port_00846280 {
+extern const char kAllocatorName[];
+}
+
+namespace port_00846280 {
+extern const char kAllocatorFile[];
+}
+
+namespace port_00846280 {
+extern char gEmptyString[2];
+}
+
+namespace port_00846280 {
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
 {
-    eastl::cVector<char>& text = mpMacro.mpObject->mMacroText;
-    unsigned nLength = static_cast<unsigned>(text.mpEnd - text.mpBegin);
-    cString8 lower(*pName);
-    for (char* p = lower.mpBegin; p != lower.mpEnd; ++p) {
-        if (*p >= 'A' && *p <= 'Z')
-            *p = static_cast<char>(*p + 0x20);
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+}
+
+namespace port_00846280 {
+// eastl::string
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String() { mpBegin = gEmptyString; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+    String(const String& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
     }
-    eastl::AppendRange(text.mpEnd, text.mpEnd, lower.mpBegin, lower.mpEnd);
-    eastl::CharVecInsert(&mpMacro.mpObject->mMacroText, text.mpEnd, nLength, lower.mpBegin, lower.mpEnd);
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    String& assign(const char* pBegin, const char* pEnd);       // 0x00454cb0
+    __forceinline String& operator=(const char* p) { return assign(p, p + strlen(p)); }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+}
+
+namespace port_00846a50 {
+struct Offset {
+    unsigned mnOffset;
+    int      mnOwner;
+    static void* operator new(unsigned, void* p) { return p; }
+    Offset(unsigned nOffset, int nOwner) : mnOffset(nOffset), mnOwner(nOwner) {}
+};
+}
+
+namespace port_00846a50 {
+// eastl::vector<Offset>
+struct OffsetVector {
+    Offset* mpBegin;
+    Offset* mpEnd;
+    Offset* mpCapacity;
+    int     mnAllocator[2];
+    void DoInsertValue(Offset* position, const Offset& value);      // 0x008448f0
+    void push_back(const Offset& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) Offset(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+}
+
+namespace port_00846a50 {
+struct Tag { Tag() {} };
+}
+
+namespace port_00846a50 {
+// eastl::vector<char>
+struct CharVector {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator[2];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsert(char* position, const char* pFirst, const char* pLast, Tag tag);                          // 0x00844ac0
+    void insert(char* position, const char* pFirst, const char* pLast)
+    {
+        DoInsert(position, pFirst, pLast, Tag());
+    }
+};
+}
+
+namespace port_00846a50 {
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    const char* c_str() const { return mpBegin; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+}
+
+namespace port_00846a50 {
+struct Owner { int mnData00[0x3c]; int mnCurrent; };
+}
+
+namespace port_00846a50 {
+struct StringTable {
+    int          mnData00[0x16];
+    CharVector   mText;             // +0x58
+    OffsetVector mOffsets;          // +0x6c
+};
+}
+
+namespace port_00846a50 {
+struct StringCommand {
+    int          mnData00[3];
+    Owner*       mpOwner;           // +0x0c
+    StringTable* mpTable;           // +0x10
+    bool AddString(const String& text);
+};
+}
+
+namespace port_00846a50 {
+// @ 0x00846a50
+bool StringCommand::AddString(const String& text)
+{
+    const char* const pText = text.c_str();
+    StringTable* const pTable = mpTable;
+    pTable->mOffsets.push_back(Offset(pTable->mText.size(), mpOwner->mnCurrent));
+    mpTable->mText.insert(mpTable->mText.mpEnd, pText, pText + text.size() + 1);
     return true;
+}
 }
 
 // @ 0x00846b00

@@ -2068,33 +2068,102 @@ extern "C" void __cdecl pairInsertionSort(Pair* first, Pair* last) throw(...) //
     }
 }
 
-// @ 0x00e1e7d0
-extern "C" void __cdecl pairMakeHeap(Pair* first, Pair* last) throw(...) // 0x00e1e7d0
-{
-    if (first == last)
-        return;
-    for (Pair* i = first + 1; i != last; ++i) {
-        uint32_t key = i->mKey;
-        uint8_t flag = i->mFlag;
-        RefObj* obj = i->mpObj;
-        if (obj)
-            obj->AddRef();
-        Pair* hole = i;
-        while (hole != first && key < hole[-1].mKey) {
-            hole->mKey = hole[-1].mKey;
-            hole->mFlag = hole[-1].mFlag;
-            assignObj(hole->mpObj, hole[-1].mpObj);
-            --hole;
-        }
-        hole->mKey = key;
-        hole->mFlag = flag;
-        assignObj(hole->mpObj, obj);
-        if (obj)
-            obj->Release();
-    }
-}
 
 void __cdecl pairSiftDown(Pair* base, int, int len, int hole, uint32_t key, uint8_t flag, RefObj* obj, int); // 0x00e1e8c0, the old view for the callers
+
+// Declarations the functions below use (from s00e1df10.cpp).
+namespace port_00e1e7d0 {
+struct Object {
+    virtual void Slot00() = 0;
+    virtual void AddRef() = 0;                                      // +0x04
+    virtual void Release() = 0;                                     // +0x08
+};
+}
+
+namespace port_00e1e7d0 {
+// eastl::intrusive_ptr
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr(Object* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(Object* p)
+    {
+        if (p != mpObject) {
+            Object* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    ObjectPtr& operator=(const ObjectPtr& x) { return operator=(x.mpObject); }
+};
+}
+
+namespace port_00e1e7d0 {
+struct Entry {
+    unsigned  mnKey;
+    bool      mbFlag;               // +0x04
+    ObjectPtr mObject;              // +0x08
+    bool operator<(const Entry& x) const { return mnKey < x.mnKey; }
+};
+}
+
+namespace port_00e1e450 {
+struct Object {
+    virtual void Slot00() = 0;
+    virtual int AddRef() = 0;                                       // +0x04
+    virtual int Release() = 0;                                      // +0x08
+};
+}
+
+namespace port_00e1e450 {
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+    ObjectRef& operator=(const ObjectRef& x)
+    {
+        Object* const pNew = x.mpObject;
+        Object* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+}
+
+namespace port_00e1e450 {
+struct Entry {
+    int       mnKey;
+    bool      mbFlag;
+    ObjectRef mObject;              // +0x08
+};
+}
+
+namespace port_00e1e7d0 {
+// @ 0x00e1e7d0
+void __cdecl insertion_sort_simple(Entry* first, Entry* last)
+{
+    for (Entry* current = first; current != last; ++current) {
+        Entry* end = current;
+        Entry* prev = current;
+        const Entry value(*current);
+        for (--prev; value < *prev; --end, --prev)
+            *end = *prev;
+        *end = value;
+    }
+}
+}
+
 // @ 0x00e1e8c0
 void __cdecl FUN_00e1e8c0(HeapElem* first, int topPosition, int heapSize, int position, HeapElem value, HeapKeyLess compare)
 {

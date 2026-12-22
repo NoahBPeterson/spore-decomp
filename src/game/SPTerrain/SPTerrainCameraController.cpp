@@ -6,6 +6,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include <math.h>
 #include <intrin.h>
+#include <xmmintrin.h>
 struct cSPVector3;
 namespace SP {
 struct cTerrainMapSet {  // defined in SPTerrain/SPTerrainMapSet.cpp
@@ -470,37 +471,38 @@ void SP::cTerrainCameraController::SetFloats5(float a, float b, float c, float d
   m288 = e;
 }
 
-// @ 0x00b0f770
-void SP::cTerrainCameraController::ClampSpread()
-{
-  float a = m154, b = m15c, c = m28c;
-  float mn = a < b ? a : b;
-  if (c < mn) mn = c;
-  float K = g_kClamp;
-  if (mn > K) {
-    m154 -= K;
-    m15c -= K;
-    m150 -= K;
-    m158 -= K;
-    m28c -= K;
-    return;
-  }
-  float mx = a > b ? a : b;
-  if (c > mx) mx = c;
-  if (mx < -K) {
-    m154 += K;
-    m15c += K;
-    m150 += K;
-    m158 += K;
-    m28c += K;
-  }
-}
 
 // @ 0x00b0f880
 #include "sse_helpers.h"
 struct Pad6c_s00b0f880 { unsigned char pad[0x6c]; };
 struct Base6c_s00b0f880 { float x, y, z; };
 struct Deriv6c_s00b0f880 : Pad6c_s00b0f880, Base6c_s00b0f880 {};
+
+// @ 0x00b0f770
+void SP::cTerrainCameraController::ClampSpread()
+{
+  float* p = (m154 > m15c) ? &m15c : &m154;
+  if (*p > m28c) p = &m28c;
+  float K = g_kClamp;
+  if (*p > K) {
+    m154 -= K;
+    m15c -= K;
+    m150 -= K;
+    m158 -= K;
+    m28c -= K;
+  } else {
+    float* q = (m15c > m154) ? &m15c : &m154;
+    if (m28c > *q) q = &m28c;
+    if (*q < -K) {
+      m154 += K;
+      m15c += K;
+      m150 += K;
+      m158 += K;
+      m28c += K;
+    }
+  }
+}
+
 float SP::cTerrainCameraController::InterpByAngle()
 {
   __assume(this != 0);

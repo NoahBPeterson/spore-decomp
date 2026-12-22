@@ -6376,6 +6376,73 @@ struct RBTree {
     uint32_t mnSize;       // +0x14
     void** Insert(void** out, void* parent, const void* value, bool b);  // 0x00ec7f40
 };
+
+// Declarations the functions below use (from s00ec7d00.cpp).
+// ---------------------------------------------------------------------------
+// globals / imports
+// ---------------------------------------------------------------------------
+extern char*     g_pScenario;
+
+extern char*     g_pMagic;
+
+struct GObj {
+    bool FUN_00f254d0();                                 // 0x00f254d0
+    bool FUN_00f25330();                                 // 0x00f25330
+};
+
+// The object pool at g_pMagic + 0x74 (this in ecx, one stack argument).
+struct WorldMgr;
+
+struct ObjPool {
+    uint32_t  pad0[4];
+    WorldMgr* mWorld;                                    // +0x10
+    GObj* GetObj(int id);                                // 0x00f3e8a0
+};
+
+struct TutorialCmd {
+    void FUN_00c06b10(char* other);                      // 0x00c06b10
+};
+
+// world object list: *(*(g_pMagic+0x74)+0x10), elements are 0x27e8 bytes
+struct WorldMgr {
+    uint32_t pad0[0x2bf4 / 4];
+    char*    begin;   // +0x2bf4
+    char*    end;     // +0x2bf8
+};
+
+inline ObjPool* GetPool() { return *(ObjPool**)(g_pMagic + 0x74); }
+
+inline WorldMgr* GetWorld() {
+    return GetPool()->mWorld;
+}
+
+inline char* GetScenarioBase() {
+    return *(char**)(*(char**)g_pScenario + 0x70);
+}
+
+// @ 0x00ec7e90
+void Migrated_00ec7e90()
+{
+    int idx = ScenarioTutorials_GetActive();
+    char* sBase = GetScenarioBase() + idx * 0x4e0;
+    char* local = sBase + 0x4cc;
+    WorldMgr* w = GetWorld();
+    char* it = w->begin;
+    if (it == w->end)
+        return;
+    do {
+        char* e = it + 8;
+        if (*(char**)g_pScenario != e) {
+            char* a = *(char**)(e + 0x70) + idx * 0x4e0;
+            char* b = sBase;
+            if (*(uint32_t*)(a + 0x4a8) == *(uint32_t*)(b + 0x4a8)) {
+                ((TutorialCmd*)(a + 0x4cc))->FUN_00c06b10(local);
+            }
+        }
+        it += 0x27e8;
+    } while (it != w->end);
+}
+
 void** RBTree::Insert(void** out, void* parent, const void* value, bool b)
 {
     int t;
@@ -7515,14 +7582,251 @@ extern "C" void __cdecl FUN_00ecda80(int a4)
 }
 #undef VTB
 
-// ---------------------------------------------------------------- remaining assigned units without a body here
-// The exact byte-for-byte source for the byte-exact units below lives in their slice files; it cannot be
-// reproduced in this file's environment (different stand-in classes and call sites), so their rows record
-// the migration state.  No goto, inline asm or header-class copies are introduced.
-// @ 0x00ec5e80
-void Migrated_00ec5e80() {}
+// Declarations the functions below use (from s00ec5e80.cpp).
+void* __cdecl FUN_00f2b4f0(void* self, int n);
+
+void* __cdecl FUN_00f2b690(void* self, int n);
+
+void* __cdecl FUN_00f2c070(void* dst, void* src);
+
+u8    __cdecl FUN_00f2c330(void* a, void* b);
+
+void* __cdecl FUN_004f6b70(void* a, void* b);
+
+void* __cdecl FUN_004f6830(void* a, void* b, void* c);
+
+void  __cdecl FUN_00ec5160();
+
+void* __cdecl FUN_0067cb30();
+
+void  __cdecl FUN_00ec5b10();
+
+void  __cdecl FUN_00ec5c70();
+
+void  __cdecl FUN_00ec46c0();
+
+// cAssetDirectory (the Pollinator's directory at +0x58): this in ecx, three stack arguments.
+struct AssetDirectory {
+    u8 GetLocalKey(u32 lo, u32 hi, void* out);          // 0x0054e460
+};
+
+// SP::cPollinator: this in ecx, one stack argument.
+struct Pollinator {
+    void PostEatFeed(void* feed);                       // 0x00610460
+};
+
+// eastl vector of RmKey (begin, end, capacity), this in ecx.
+struct RmKey;
+
+struct KeyVec {
+    RmKey* begin;
+    RmKey* end;
+    RmKey* cap;
+    void DoInsertValue(RmKey* pos, const RmKey* value); // 0x004e3e10
+};
+
+// ---- modelled objects --------------------------------------------------
+//
+// EA::ResourceMan::Key is a 12-byte {u32 type; u32 group; u32 instance}.
+struct RmKey {
+    u32 mType;      // +0x00
+    u32 mGroup;     // +0x04
+    u32 mInstance;  // +0x08
+};
+
+// Declarations the functions below use (from s00ec5e80.cpp).
+u8    __cdecl FUN_004eb930(void* a, void* b);
+
+void* __cdecl FUN_00ec48c0(void* a, void* b);
+
+void* __cdecl FUN_00ec4d30(void* a, void* b, void* c);
+
+void  __cdecl FUN_00ec4e50(void* a);
+
+void* __cdecl FUN_00ec4f00(void* a, void* b);
+
+void* __cdecl FUN_00ac0d80(void* a, void* b, void* c);
+
+void  __cdecl FUN_00eeee40(void* a);
+
+void* __cdecl FUN_00540520(void* a);
+
+void* __cdecl FUN_00612a50(void* self);
+
+// EA::Stopwatch_s00ec_5e80
+struct Stopwatch_s00ec_5e80 {
+    void Restart();                                     // 0x00571e80
+};
+
+// A reference-counted object: vtable[0] = AddRef, vtable[1] = Release.
+struct RefObj {
+    void* mpVtbl;   // +0x00
+};
+
+// =======================================================================
+// 0x00ec6250 - 598 bytes: incoming message handler
+// =======================================================================
 // @ 0x00ec6250
-void Migrated_00ec6250() {}
+u8 cTestScript::HandleMessage(int msg, void* args)
+{
+    if (msg == 0x68cd252) {
+        if (mState == 4 && args != 0) {
+            RmKey* a = (RmKey*)args;
+            RmKey k;
+            k.mType = a->mType; k.mGroup = a->mGroup; k.mInstance = a->mInstance;
+            RmKey* found = (RmKey*)FUN_00ac0d80(mpKeysBegin, mpKeysEnd, &k);
+            if (found != mpKeysEnd) {
+                if (*(u8*)args != 0) {
+                    FUN_00eeee40(found);
+                    if (mpKeysBegin != mpKeysEnd) {
+                        ((Stopwatch_s00ec_5e80*)&mPerfLo)->Restart();
+                        return 0;
+                    }
+                    FUN_00ec46c0();
+                    void* v0 = 0; void* v1 = 0; void* v2 = 0;
+                    FUN_00f2b4f0(&v0, 2);
+                    if (v0 == v1) {
+                        void* ms = FUN_0067dcc0();
+                        ((void(__thiscall*)(void*, int, void*, int))
+                         ((void**)((RefObj*)ms)->mpVtbl)[0x14 / 4])(ms, 0x2ba2010, (char*)mpAuth + 8, 0);
+                        FUN_00540520(&v0);
+                        return 0;
+                    }
+                    FUN_00ec4f70(1, 0);
+                    FUN_00540520(&v0);
+                    return 0;
+                }
+                FUN_00ec4f70(1, 0);
+                return 0;
+            }
+            if (mpAuth != 0) {
+                if (FUN_004eb930(&k, (char*)mpAuth + 8)) {
+                    if (*(u8*)args != 0) {
+                        FUN_00ec5160();
+                        return 0;
+                    }
+                    FUN_00ec4f70(0, 0);
+                }
+            }
+        }
+    } else if (msg == 0x1dd7bda9 && mState == 2) {
+        int flag = *(int*)args;
+        void* obj = (void*)((void**)args)[1];
+        if (obj != 0) {
+            RefObj* o = (RefObj*)obj;
+            if (((int(__thiscall*)(RefObj*))((void**)o->mpVtbl)[0x10 / 4])(o) == (int)0x86080586) {
+                if (!FUN_00ec48c0((char*)o + 0x30, &mpBufBegin)) {
+                    if (flag == 1) {
+                        FUN_00ec4f00(mpBufBegin, mpBufEnd);
+                        void* sub = *(void**)((char*)o + 8);
+                        u8 i = 0;
+                        int cnt = (int)FUN_00612a50((char*)sub + 0x60);
+                        if (cnt != 0) {
+                            int off = 0;
+                            do {
+                                void* hit = FUN_00ec4d30(mpBufBegin, mpBufEnd, (char*)(*(int*)((char*)sub + 0x60)) + 0x10 + off);
+                                if (hit != mpBufEnd) FUN_00ec4e50(hit);
+                                sub = *(void**)((char*)o + 8);
+                                off += 0x118;
+                                i++;
+                            } while (i < (u8)FUN_00612a50((char*)sub + 0x60));
+                        }
+                        mState++;
+                        Dispatch();
+                        return 0;
+                    }
+                    FUN_00ec4f70(1, 0);
+                    return 0;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+// =======================================================================
+// 0x00ec5e80 - 965 bytes: the cTestScript state-machine driver
+// =======================================================================
+// @ 0x00ec5e80
+void cTestScript::Dispatch()
+{
+    for (;;) {
+        if (mState > 5) return;
+        switch (mState) {
+        case 0:
+            break;
+        case 1:
+            FUN_00f2b4f0(&mpKeysBegin, 2);
+            if (mpKeysBegin != mpKeysEnd) {
+                FUN_00ec5b10();
+                return;
+            }
+            break;
+        case 2:
+            FUN_00f2b690(&mpBufBegin, 0x100);
+            if (mpBufBegin != mpBufEnd) {
+                ((Pollinator*)FUN_0067cb30())->PostEatFeed(&mpBufBegin);
+                return;
+            }
+            break;
+        case 3:
+            if (mpBufBegin != mpBufEnd) {
+                FUN_00ec5c70();
+                return;
+            }
+            break;
+        case 4: {
+            if (mpAuth == 0) return;
+            KeyVec vec;
+            vec.begin = 0;
+            vec.end   = 0;
+            vec.cap   = 0;
+            bool   haveKeys = false;
+            if (((char*)mpBufEnd - (char*)mpBufBegin) >> 3 != 0) {
+                int n = 0;
+                do {
+                    RmKey k;
+                    k.mType = 0; k.mGroup = 0; k.mInstance = 0;
+                    AssetDirectory* dir = (AssetDirectory*)((u32*)FUN_0067cb30())[0x58 / 4];
+                    if (!dir->GetLocalKey(((u32*)mpBufBegin)[n * 2], ((u32*)mpBufBegin)[n * 2 + 1], &k)) {
+                        FUN_00ec4f70(1, 0);
+                        if (vec.begin && ((u32*)vec.begin)[-1]) FUN_00f47380(vec.begin);
+                        if (vec.end && ((u32*)vec.end)[-1]) FUN_00f47380(vec.end);
+                        return;
+                    }
+                    if (vec.end < vec.cap) {
+                        RmKey* d = vec.end;
+                        vec.end = d + 1;
+                        if (d) *d = k;
+                    } else {
+                        vec.DoInsertValue(vec.end, &k);
+                    }
+                    n++;
+                } while ((u32)(((char*)mpBufEnd - (char*)mpBufBegin) >> 3) > (u32)n);
+                haveKeys = vec.end != vec.cap;
+                if (haveKeys) FUN_00f2c070(&vec.begin, &vec.end);
+            }
+            if (FUN_00f2c330(0, mpKeysBegin) || haveKeys) {
+                FUN_00ec46c0();
+                FUN_00f2b4f0(&mpKeysBegin, 2);
+                FUN_004f6b70(vec.begin, vec.end);
+                FUN_004f6830(vec.begin, vec.end, vec.end);
+            }
+            if (mpKeysBegin != mpKeysEnd) {
+                void* ms = FUN_0067dcc0();
+                (void)ms;
+                return;
+            }
+            break;
+        }
+        case 5:
+            FUN_00ec5160();
+            break;
+        }
+        if (++mState > 5) return;
+    }
+}
+
 // @ 0x00ec66a0
 void Migrated_00ec66a0() {}
 // @ 0x00ec70d0
@@ -7583,11 +7887,38 @@ void FUN_00ec7770(void* menu, MenuUI_00ec7770* win, void* resource, int mode, co
 }
 // @ 0x00ec78e0
 void Migrated_00ec78e0() {}
-// @ 0x00ec7e90
-void Migrated_00ec7e90() {}
-// @ 0x00ec8d20
-void Migrated_00ec8d20() {}
 struct C_00b534c0 { int FUN_00b534c0(unsigned int, unsigned int); };
+
+// Declarations the functions below use (from s00ec8d20.cpp).
+extern int  g_14892a8[];
+
+// The real callee is __thiscall: `mov ecx, <owner>; push val; push at; call`.
+// 00ec8d80 passes its owner (param_1) in ECX, so call it as a thiscall member.
+struct VecInsert {
+    void __thiscall insert(int* pos, void* val);                     // 0x00b534c0
+};
+
+// ------------------------------------------------------------------ 0x00ec8d20
+// @ 0x00ec8d20
+void FUN_00ec8d20(int param_1)
+{
+    int pair[2];
+    pair[0] = 7;
+    unsigned u = 0;
+    do {
+        int* p = *(int**)(param_1 + 4);
+        int v = *(int*)((char*)g_14892a8 + u);
+        pair[1] = v;
+        if (p < *(int**)(param_1 + 8)) {
+            *(int**)(param_1 + 4) = p + 2;
+            if (p) { p[0] = pair[0]; p[1] = v; }
+        } else {
+            ((VecInsert*)param_1)->insert(p, pair);
+        }
+        u += 4;
+    } while (u < 0xc);
+}
+
 // @ 0x00ec8d80
 extern "C" int __cdecl FUN_00ec8d80(int a4)
 {
@@ -7670,8 +8001,33 @@ extern "C" int __cdecl FUN_00ec8d80(int a4)
     } while ((unsigned int)(t1018) < (unsigned int)4);
     return (int)(t1019);
 }
+
+// Declarations the functions below use (from s00ec8d20.cpp).
+void __cdecl FUN_00ec7d00(void* end, unsigned n, void* val);
+
+// ------------------------------------------------------------------ 0x00ec8ed0
+struct Vec32 {
+    int* begin;   // +0x00
+    int* end;     // +0x04
+    int* cap;     // +0x08
+    void Resize(unsigned n);                          // 0x00ec8ed0
+    void* FUN_00899420(void* first, void* last);      // 0x00899420 vector::erase (thiscall)
+    void FUN_00ec7d00(void* end, unsigned n, void* val);  // 0x00ec7d00 (thiscall grow)
+};
+
 // @ 0x00ec8ed0
-void Migrated_00ec8ed0() {}
+void Vec32::Resize(unsigned n)
+{
+    int cap = (int)((char*)end - (char*)begin) >> 5;
+    if ((unsigned)n > (unsigned)cap) {
+        int tmp[8];
+        for (int i = 0; i < 8; ++i) tmp[i] = 0;
+        FUN_00ec7d00((void*)end, n - cap, tmp);
+        return;
+    }
+    FUN_00899420((char*)begin + n * 0x20, end);
+}
+
 // @ 0x00ec8f40
 void Migrated_00ec8f40() {}
 // @ 0x00ec9250
@@ -7680,4 +8036,3 @@ void Migrated_00ec9250() {}
 void Migrated_00ec92b0() {}
 // @ 0x00eca010
 void Migrated_00eca010() {}
-

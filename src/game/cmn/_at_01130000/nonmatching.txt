@@ -1,7 +1,7 @@
 # va  diff-bytes  reason
-01130d90 162 complete; LTCG-free but cl 13.10 schedules the BE32 build and sync loop differently; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (400/400, 100% coverage)
 01131b70 400 complete; LTCG + jump-table tag dispatch; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest WEAK (400 valid, 28.2% coverage, no mismatch)
 01131e00 189 complete; LTCG; (flags /vc71 /O2 /MD /Gy /TP /arch:SSE); difftest PASS (383/400, 95.3% coverage)
 01132b80 662 complete SNDSTRMI_create: full stream-creation path (slot scan, SNDMEMI_alloc, two FUN_01141190 lists, per-track FUN_011411a0, FUN_0113f1d0 stream open, alignment, FUN_011e7910 buffer, key/channel init, parse-chunk install, purge, return slot); /GL register allocation across the many calls cannot be reproduced single-object; flags /vc71 /O2 /MD /Gy /TP; equiv WEAK 400/400 valid 2.7% cov.
 0113f250 810 SNDPKTPLAY_start (build voice graph, submit packet) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv WEAK (400 valid, 3.4% coverage)
 0113fca0 74 F_0113fca0 (decoder object init) complete. flags /vc71 /O2 /MD /Gy /TP /arch:SSE; equiv PASS (400 valid, 100% coverage)
+01130d90  0  other: restored from match/slices/s01130c50/s01130c50.cpp; flags: /O2 /MD /Gy /TP /arch:SSE

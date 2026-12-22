@@ -4966,6 +4966,76 @@ extern "C" void __fastcall FUN_00f4f000(char* value, int unused, float x, float 
 }
 } // namespace ns_f4f000
 
+// Declarations the functions below use (from s00f4fe50.cpp).
+// ---------------------------------------------------------------------------------------------
+// Support types
+// ---------------------------------------------------------------------------------------------
+
+struct cVec3 {
+    float x;
+    float y;
+    float z;
+
+    cVec3() {}                  // empty user-provided ctor: guards the function-local static below
+};
+
+// Four-float vector: rows of the transform, and its two derived vectors.
+struct cVec4 {
+    float x;
+    float y;
+    float z;
+    float w;
+
+    inline void Set(float ax, float ay, float az, float aw) {
+        w = aw; x = ax; y = ay; z = az;
+    }
+};
+
+// 4x4 transform: two byte flags, two floats, the row-major matrix (four cVec4 rows), then
+// two derived four-float vectors.
+struct cMat4 {
+    unsigned char mb00;                   // +0x00
+    unsigned char mb01;                   // +0x01
+    unsigned char mPad02[2];              // +0x02
+    float mf04;                           // +0x04
+    float mf08;                           // +0x08
+    cVec4 mRows[4];                       // +0x0c  rows 0..3
+    cVec4 mQ;                             // +0x4c
+    cVec4 mS;                             // +0x5c
+
+    void   SetColumns(cVec4 v);           // 0x00f4fe50
+    void   SetRow(const float* src, char flag);   // 0x00f4ff00
+    cVec3* GetDirection(cVec3* out);      // 0x00f501d0
+};
+
+// ---------------------------------------------------------------------------------------------
+// Implementations
+// ---------------------------------------------------------------------------------------------
+
+// @ 0x00f4fe50
+void cMat4::SetColumns(cVec4 v)
+{
+    const float zero = 0.0f;
+
+    // All four rows get the same (a, b, c, d) vector.
+    mRows[3] = v;
+    mRows[2] = v;
+    mRows[1] = v;
+    mRows[0] = v;
+
+    mb00 = 0;
+    mb01 = 0;
+    mf08 = zero;
+    mf04 = zero;
+
+    mQ.x = v.x * zero;
+    mQ.y = v.y * zero;
+    mQ.z = v.z * zero;
+    mQ.w = v.w * zero;
+
+    mS = mQ;
+}
+
 namespace ns_f4fe50 {
 extern "C" char g_13eb394[]; extern "C" char g_13eb938[]; extern "C" char g_13ef094[];
 extern "C" char g_148e7f8[]; extern "C" char g_148e7fc[]; extern "C" char g_148e810[];
@@ -4979,28 +5049,6 @@ struct cMat4_s00f4fe50 {
     cVec4_s00f4fe50 mRows[4], mQ, mS;
     void SetColumns(cVec4_s00f4fe50); void SetRow(const float*, char);
 };
-// @ 0x00f4fe50
-void cMat4_s00f4fe50::SetColumns(cVec4_s00f4fe50 v)
-{
-    const float zero = 0.0f;
-    mRows[3] = v; mRows[2] = v; mRows[1] = v; mRows[0] = v;
-    mb00 = 0; mb01 = 0; mf08 = zero; mf04 = zero;
-    mQ.x = v.x * zero; mQ.y = v.y * zero; mQ.z = v.z * zero; mQ.w = v.w * zero;
-    mS = mQ;
-}
-// @ 0x00f4ff00
-void cMat4_s00f4fe50::SetRow(const float* src, char flag)
-{
-    if (flag != 0) {
-        const float zero = 0.0f;
-        mRows[3] = *(const cVec4_s00f4fe50*)src; mRows[2] = *(const cVec4_s00f4fe50*)src;
-        mRows[1] = *(const cVec4_s00f4fe50*)src; mRows[0] = *(const cVec4_s00f4fe50*)src;
-        mQ.Set(src[0]*zero, src[1]*zero, src[2]*zero, src[3]*zero);
-        mS = mQ; mb00 = 0; mb01 = 0; return;
-    }
-    if (src[0]==mRows[3].x && src[1]==mRows[3].y && src[2]==mRows[3].z && src[3]==mRows[3].w) return;
-    mRows[0] = mRows[1]; mRows[3] = *(const cVec4_s00f4fe50*)src; mb00 = 1;
-}
 } // namespace ns_f4fe50
 
 // @ 0x00f4b110
@@ -5118,4 +5166,35 @@ namespace SP { SP::cTerrainSphere* ActiveTerrainSphere(); }
 SP::cTerrainSphere* SP::ActiveTerrainSphere()
 {
     return gActiveTerrainSphere;
+}
+
+// @ 0x00f4ff00
+void cMat4::SetRow(const float* src, char flag)
+{
+    if (flag != 0) {
+        const float zero = 0.0f;
+
+        // Replicate the source vector into every row of the matrix (top row last).
+        mRows[3] = *(const cVec4*)src;
+        mRows[2] = *(const cVec4*)src;
+        mRows[1] = *(const cVec4*)src;
+        mRows[0] = *(const cVec4*)src;
+
+        mQ.Set(src[0] * zero, src[1] * zero, src[2] * zero, src[3] * zero);
+
+        mS = mQ;
+
+        mb00 = 0;
+        mb01 = 0;
+        return;
+    }
+
+    // Flag clear: only rebase when the source vector differs from the last row.
+    if (src[0] == mRows[3].x && src[1] == mRows[3].y &&
+        src[2] == mRows[3].z && src[3] == mRows[3].w)
+        return;
+
+    mRows[0] = mRows[1];
+    mRows[3] = *(const cVec4*)src;
+    mb00 = 1;
 }

@@ -779,39 +779,104 @@ void ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const eastl::str
 }
 }}  // namespace EA::ResourceMan
 
-// @ 0x008d68c0
 namespace EA { namespace ResourceMan {
-bool HoleSetInsertRemove(HoleSet* pThis, HoleSetEntry* pEntry, bool bAdd)
-{
-    uint32_t nCountBefore = pThis->mMap.mnCount;
+}}  // namespace EA::ResourceMan
 
-    if (pEntry != 0)
+// Declarations the functions below use (from s008d62f0.cpp).
+namespace port_008d68c0 {
+struct IObject { virtual void v00(); };
+}
+
+namespace port_008d68c0 {
+struct RefCounted_s008d_68c0 { virtual int AddRef(); virtual int Release(); };
+}
+
+namespace port_008d68c0 {
+struct Object : IObject, RefCounted_s008d_68c0 {};
+}
+
+namespace port_008d68c0 {
+struct Node {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    char  mColor;
+};
+}
+
+namespace port_008d68c0 {
+struct Iterator {
+    Node* mpNode;
+    Iterator() {}
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    bool operator==(const Iterator& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const Iterator& x) const { return mpNode != x.mpNode; }
+};
+}
+
+namespace port_008d68c0 {
+struct InsertTag {};
+}
+
+namespace port_008d68c0 {
+struct InsertResult { Iterator first; bool second; };
+}
+
+namespace port_008d68c0 {
+// eastl::set<Object*>
+struct ObjectSet {
+    int      mnCompare;
+    Node     mAnchor;               // +0x04
+    unsigned mnSize;                // +0x14
+    int      mnAllocator;
+    Iterator end() { return Iterator(&mAnchor); }
+    unsigned size() const { return mnSize; }
+    Iterator find(Object* const& pObject);                          // 0x00e5c780
+    InsertResult insert(Object* const& pObject, InsertTag tag);     // 0x00a17a70
+    Iterator erase(Iterator position);                              // 0x008dae70
+    Node* FindNode(Object* const& pObject)
     {
-        void* pNodePtr = 0;
-        pThis->mMap.HoleFind(&pNodePtr, pEntry);
-        RBNode* pNode = static_cast<RBNode*>(pNodePtr);
+        const Iterator it(find(pObject));
+        return it.mpNode;
+    }
+    Iterator Find(Object* const& pObject) { return find(pObject); }
+    void Insert(Object* const& pObject)
+    {
+        const InsertResult result(insert(pObject, InsertTag()));
+    }
+};
+}
 
-        if (!bAdd)
-        {
-            if (pNode != &pThis->mMap.mAnchor)
-            {
-                {
-                    void* pEraseOut;
-                    ((HoleSet_s008d_a140*)&pThis->mMap)->Erase(&pEraseOut, pNode);
-                }
-                pEntry->Release();
+namespace port_008d68c0 {
+struct ObjectOwner {
+    int       mnData00[0x111];
+    ObjectSet mObjects;             // +0x444
+    bool SetListed(Object* pObject, bool bListed);
+};
+}
+
+namespace port_008d68c0 {
+// @ 0x008d68c0
+bool ObjectOwner::SetListed(Object* pObject, bool bListed)
+{
+    const unsigned nOldSize = mObjects.size();
+    if (pObject) {
+        Object* const pItem = pObject;
+        const Iterator it(mObjects.FindNode(pObject));
+        if (bListed) {
+            if (it == mObjects.end()) {
+                pItem->AddRef();
+                mObjects.insert(pObject, InsertTag());
             }
         }
-        else if (pNode == &pThis->mMap.mAnchor)
-        {
-            pEntry->AddRef();
-            HoleInsert(&pThis->mMap, &pNodePtr, pEntry);
+        else if (it != mObjects.end()) {
+            mObjects.erase(it);
+            pItem->Release();
         }
     }
-
-    return nCountBefore != pThis->mMap.mnCount;
+    return nOldSize != mObjects.size();
 }
-}}  // namespace EA::ResourceMan
+}
 
 // @ 0x008d6970
 namespace EA { namespace ResourceMan {

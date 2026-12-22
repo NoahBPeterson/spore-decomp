@@ -347,6 +347,36 @@ inline void SetExternalArena(ArenaSection_s011e4a20* section, uint32 i, uint32 i
     section->arenas[i] = arena;
 }
 
+uint32 __cdecl rw_ArenaSectionAtoms_serialize(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena);
+
+// Declarations the functions below use (from s011e4a20.cpp).
+struct ArenaSection_s011e_5610;
+
+// Common head of every section: the type (an id in the file, a pointer once fixed up), an entry
+// count and the entries (an offset from the section in the file, a pointer once fixed up).
+struct ArenaSection_s011e_5610 {
+    union {
+        uint32        typeId;
+        ArenaTypeReg* type;
+    };                              // +0x00
+    uint32 count;                   // +0x04
+    union {
+        uint32         dataOffset;
+        uint32*        ids;         // external arenas: arena ids
+        ArenaTypeReg** types;       // types
+        ArenaSection_s011e_5610** sections;    // manifest
+        uint32*        sectionOffsets;
+        void*          object;      // atoms: the atom table
+    };                              // +0x08
+    ArenaObject* arenas[1];         // +0x0c  external arenas: one per id
+};
+
+inline void SetExternalArena(ArenaSection_s011e_5610* section, uint32 i, uint32 id, ArenaObject* arena)
+{
+    section->ids[i] = id;
+    section->arenas[i] = arena;
+}
+
 // @ 0x011e5610
 uint32 __cdecl rw_ArenaSectionAtoms_serialize(ArenaSection_s011e4a20* section, Arena_s011e4a20* arena)
 {

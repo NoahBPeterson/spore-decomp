@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
 00831810  1281 cSPUIStdDrawable::Draw: complete (6-pass layer draw + drop-shadow raster); needs /O2 /MD /Gy /TP /arch:SSE /fp:fast without /EHsc; pass-array/loop schedule differs
-00831ef0  0  other: moved from match/slices/s00831810/s00831810.cpp
+00831ef0  0  other: restored from match/slices/s00831810/s00831810.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

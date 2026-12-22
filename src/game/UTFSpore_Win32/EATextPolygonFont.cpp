@@ -742,59 +742,6 @@ struct PolygonFont_00892f60 : Base_00892f60 {
 
     PolygonFont_00892f60(void* a);
 };
-// ---- items of slice s00892f60 end
-
-// @ 0x00892f60
-PolygonFont_00892f60::PolygonFont_00892f60(void* a) : Base_00892f60(a)
-{
-    vtbl = g_142eb18;
-    mb48 = 0;
-    mf8c = 0.0f;
-    mf94 = g_13f0e84;
-    m90 = 0;
-    m9c = 0;
-    ma0 = 0;
-    ma4 = 0;
-    ma8 = 0;
-    mf98 = g_1485720;
-    mfac = g_1485720;
-    mfb0 = g_1485720;
-    mb8 = 0xff000000;
-    mb4 = (unsigned)-1;
-    mbc = (unsigned)-1;
-    ms4c = 0;
-    mc0 = 0;
-
-    mMapA.mfLoadFactor = g_1485720;
-    mMapA.mfGrowthFactor = g_1470f1c;
-    mMapA.mpAllocator = mpAllocator;
-    mMapA.mnAllocFlags = 0;
-    mMapA.mnElementCount = 0;
-    mMapA.mnRehashThreshold = 0;
-    mMapA.mnBucketCount = 1;
-    mMapA.mpBucketArray = g_154df28;
-
-    mMapB.mfLoadFactor = g_1485720;
-    mMapB.mfGrowthFactor = g_1470f1c;
-    mMapB.mpAllocator = mpAllocator;
-    mMapB.mnAllocFlags = 0;
-    mMapB.mnElementCount = 0;
-    mMapB.mnRehashThreshold = 0;
-    mMapB.mnBucketCount = 1;
-    mMapB.mpBucketArray = g_154df28;
-
-    mList.mpPrev = 0;
-    ListNode_00892f60* p = &mList;
-    p->mA = 0;
-    p->mB = 0;
-    m190 = 0;
-    mpListAlloc = mpAllocator;
-    mList.mA = 0;
-    mList.mBFlag = 0;
-    m188 = 0;
-    mList.mpPrev = p;
-    p->mpNext = p;
-}
 
 // ---- items of slice s008930c0 begin
 struct ICoreAllocator_s008930c0 {
@@ -865,6 +812,60 @@ struct PolygonFont_s008930c0 : Font_s008930c0 {
     void Clear();                                        // 0x00892ac0
     virtual ~PolygonFont_s008930c0();
 };
+
+// @ 0x00892f60
+PolygonFont_00892f60::PolygonFont_00892f60(void* a)
+: Base_00892f60(a)
+{
+    vtbl = g_142eb18;
+    mb48 = 0;
+    mf8c = 0.0f;
+    mf94 = g_13f0e84;
+    m90 = 0;
+    m9c = 0;
+    ma0 = 0;
+    ma4 = 0;
+    ma8 = 0;
+    mf98 = g_1485720;
+    mfac = g_1485720;
+    mfb0 = g_1485720;
+    mb8 = 0xff000000;
+    mb4 = (unsigned)-1;
+    mbc = (unsigned)-1;
+    ms4c = 0;
+    mc0 = 0;
+
+    mMapA.mfLoadFactor = g_1485720;
+    mMapA.mfGrowthFactor = g_1470f1c;
+    mMapA.mpAllocator = mpAllocator;
+    mMapA.mnAllocFlags = 0;
+    mMapA.mnElementCount = 0;
+    mMapA.mnRehashThreshold = 0;
+    mMapA.mnBucketCount = 1;
+    mMapA.mpBucketArray = g_154df28;
+
+    mMapB.mfLoadFactor = g_1485720;
+    mMapB.mfGrowthFactor = g_1470f1c;
+    mMapB.mpAllocator = mpAllocator;
+    mMapB.mnAllocFlags = 0;
+    mMapB.mnElementCount = 0;
+    mMapB.mnRehashThreshold = 0;
+    mMapB.mnBucketCount = 1;
+    mMapB.mpBucketArray = g_154df28;
+
+    mList.mpPrev = 0;
+    ListNode_00892f60* p = &mList;
+    p->mA = 0;
+    p->mB = 0;
+    m190 = 0;
+    mpListAlloc = mpAllocator;
+    mList.mA = 0;
+    mList.mBFlag = 0;
+    m188 = 0;
+    mList.mpPrev = p;
+    p->mpNext = p;
+}
+
 // ---- items of slice s008930c0 end
 
 // @ 0x008930c0
