@@ -492,41 +492,156 @@ extern "C" bool LoadArithmeticaFile_007f2240(void* arg1, void* arg2) throw(...)
   return false;
 }
 
+extern char gEmptyString_007f2340[];   // 0x01667bac (eastl::gEmptyString16)
+// eastl::string8, with the constructor from a character array inline.
+struct TokenName {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    static void* operator new(size_t, void* place) { return place; }
+    static void operator delete(void*, void*) {}
+    __forceinline TokenName(const char* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(text, text + strlen(text)); }
+    TokenName(const TokenName& other) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(other.mpBegin, other.mpEnd); }
+    TokenName& operator=(const TokenName& other)
+    {
+        if (&other != this) {
+            TokenName copy(other);
+            char* const begin = mpBegin;
+            char* const end = mpEnd;
+            char* const capacity = mpCapacity;
+            mpBegin = copy.mpBegin;
+            mpEnd = copy.mpEnd;
+            mpCapacity = copy.mpCapacity;
+            copy.mpBegin = begin;
+            copy.mpEnd = end;
+            copy.mpCapacity = capacity;
+        }
+        return *this;
+    }
+    __forceinline ~TokenName()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned count)
+    {
+        if (count > 1) {
+            mpBegin = (char*)EastlAlloc(count);
+            mpCapacity = mpBegin + count;
+        } else {
+            mpBegin = gEmptyString_007f2340;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    static __forceinline char* CopyText(const char* first, const char* last, char* result)
+    {
+        memcpy(result, first, (unsigned)(last - first));
+        return result + (last - first);
+    }
+    __forceinline void RangeInitialize(const char* first, const char* last)
+    {
+        const unsigned length = (unsigned)(last - first);
+        AllocateSelf(length + 1);
+        mpEnd = CopyText(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+};
+inline bool operator==(const TokenName& a, const char* b) { return strcmp(a.mpBegin, b) == 0; }
+struct TokenNames {
+    TokenName* mpBegin;
+    TokenName* mpEnd;
+    TokenName* mpCapacity;
+    int mAllocator[2];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    TokenName& operator[](unsigned i) { return mpBegin[i]; }
+    // The bodies of these two are here so that the compiler knows they do not keep the address of `value`.
+    __declspec(noinline) void DoInsertValue(TokenName* position, const TokenName& value)
+    {
+        if (mpEnd != mpCapacity) {
+            const TokenName* source = &value;
+            if (source >= position && source < mpEnd)
+                ++source;
+            new (mpEnd) TokenName(*(mpEnd - 1));
+            for (TokenName* p = mpEnd - 1; p != position; --p)
+                *p = *(p - 1);
+            *position = *source;
+            ++mpEnd;
+        } else {
+            const unsigned count = size();
+            const unsigned capacity = count ? count * 2 : 1;
+            TokenName* const data = (TokenName*)EastlAlloc(capacity * sizeof(TokenName));
+            TokenName* end = data;
+            for (TokenName* p = mpBegin; p != position; ++p, ++end)
+                new (end) TokenName(*p);
+            new (end) TokenName(value);
+            ++end;
+            for (TokenName* p = position; p != mpEnd; ++p, ++end)
+                new (end) TokenName(*p);
+            for (TokenName* p = mpBegin; p != mpEnd; ++p)
+                p->~TokenName();
+            EastlFree(mpBegin);
+            mpBegin = data;
+            mpEnd = end;
+            mpCapacity = data + capacity;
+        }
+    }
+    __declspec(noinline) void push_back(const TokenName& value)   // 0x00553cc0
+    {
+        if (mpEnd < mpCapacity) {
+            new (mpEnd) TokenName(value);
+            ++mpEnd;
+        } else
+            DoInsertValue(mpEnd, value);
+    }
+};
+template <typename T> struct TokenValues {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsertValues(T* position, unsigned count, const T& value);   // 0x004b0a10
+    static T* Copy(const T* first, const T* last, T* result)
+    {
+        return (T*)memcpy(result, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+    }
+    static void Destroy(T* first, T* last)
+    {
+        for (; first < last; ++first)
+            first->~T();
+    }
+    T* erase(T* first, T* last)
+    {
+        Copy(last, mpEnd, first);
+        mpEnd -= last - first;
+        return first;
+    }
+    void resize(unsigned count)
+    {
+        if (count > size())
+            DoInsertValues(mpEnd, count - size(), T());
+        else
+            erase(mpBegin + count, mpEnd);
+    }
+};
+struct TokenTable {
+    int mData[6];
+    TokenNames mNames;               // +0x18
+    TokenValues<float> mVariables;   // +0x2c
+};
+
 // @ 0x007f2340
 unsigned VarMap::GetTokenIndex(const char* name)
 {
-  unsigned count = (unsigned)(((char*)mNames.e - (char*)mNames.b) >> 4);
-  for (unsigned i = 0; i < count; i++) {
-    const char* s = mNames.b[i].begin;
-    if (s && strcmp(s, name) == 0)
-      return i;
-  }
-  unsigned len = (unsigned)strlen(name);
-  char* buf;
-  if (len + 1 > 1)
-    buf = (char*)operator new[]((int)(len + 1), (const char*)0x13ebc58, 0, 0, (const char*)0x13ebb38, 0xd1);
-  else
-    buf = (char*)0x1667bac;                        // eastl::gEmptyString16
-  memcpy(buf, name, len);                          // the original copies even a zero-length name
-  buf[len] = 0;
-  EString tmp;
-  tmp.begin = buf;
-  tmp.end   = buf + len;
-  tmp.cap   = buf + len + 1;
-  tmp.alloc = 0;
-  mNames.sub_553cc0(tmp);
-  if ((unsigned)(tmp.cap - tmp.begin) > 1 && tmp.begin)
-    operator delete[](tmp.begin);
-
-  unsigned nc = (unsigned)(((char*)mNames.e - (char*)mNames.b) >> 4);
-  unsigned vn = (unsigned)(mVariables.e - mVariables.b);
-  if (nc > vn) {
-    float zero = 0.0f;
-    ((FloatVector*)&mVariables)->DoInsertValues(mVariables.e, (int)(nc - vn), &zero);
-  } else {
-    mVariables.e = mVariables.b + nc;
-  }
-  return nc - 1;
+    TokenTable& self = *(TokenTable*)this;
+    for (unsigned i = 0; i < self.mNames.size(); ++i) {
+        if (self.mNames[i] == name)
+            return i;
+    }
+    self.mNames.push_back(TokenName(name));
+    self.mVariables.resize(self.mNames.size());
+    return self.mNames.size() - 1;
 }
 
 // @ 0x007f2500
