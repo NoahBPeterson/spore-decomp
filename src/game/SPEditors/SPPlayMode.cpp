@@ -1572,17 +1572,12 @@ void cSPPlayMode_s0062_9c50::Init(void* editorBase, uint8_t flag)
   }
 
   mSubModeId3664 = 0x3e96904;
-  mSubModes[0] = 0;
-  mSubModes[1] = 0;
-  mSubModes[2] = 0;
-  mSubModes[3] = 0;
+  for (int i = 0; i < 4; ++i) mSubModes[i] = 0;
   mFlag4c = 0;
   mAnimIds[0] = 0x44eec00;
   mAnimIds[1] = 0x44eecd8;
   mAnimIds[2] = 0x44eecf0;
-  mBabyAnimIds[0] = 0;
-  mBabyAnimIds[1] = 0;
-  mBabyAnimIds[2] = 0;
+  for (int i = 0; i < 3; ++i) mBabyAnimIds[i] = 0;
 
   mEditorParam98 = mEditor->mParam84;
   mSubModeUI = mpUI;
@@ -1592,8 +1587,9 @@ void cSPPlayMode_s0062_9c50::Init(void* editorBase, uint8_t flag)
   mSubModeEditor1ec = mEditor;
   mEditor11b4 = mEditor;
   mAnimator.Init(mEditor, mpUI);
-  mSubModes[1] = &mSubModeSlot1;
-  mSubModeSlot1.Init(&mEditorParam98);
+  cSubModeInit_s0062_9c50* subMode = &mSubModeSlot1;
+  mSubModes[1] = subMode;
+  subMode->Init(&mEditorParam98);
   ((SP::cPreloadOwner*)this)->EnsurePreload();
 }
 

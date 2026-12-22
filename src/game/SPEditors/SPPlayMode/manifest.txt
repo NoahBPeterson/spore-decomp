@@ -49,3 +49,4 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?FUN_0062bdb0@PM@@QAEXXZ  0062bdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  @FUN_0062c7e0@16  0062c7e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  @FUN_0062c910@8  0062c910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?Init@cSPPlayMode_s0062_9c50@@QAEXPAXE@Z  0062a3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
