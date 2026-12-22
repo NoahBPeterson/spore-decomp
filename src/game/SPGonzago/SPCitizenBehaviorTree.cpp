@@ -916,9 +916,12 @@ public:
     int32_t m_nState;                                // +0x1d8
     uint32_t m_nAttackerPoliticalID;                 // +0x1dc
 };
+struct cNavigationGoal;
 class cSpatial {
 public:
     bool IsNearGoal();                               // 0x00c42e20
+    cNavigationGoal* GetGoal();                      // 0x00c41ec0
+    void RemoveSteeringFunction(void* pFunction);    // 0x00c42140
     PV8 PV2 PV_s00d9_5c40                                       // +0x00 .. +0x28
     virtual cVector3* GetPosition();                 // +0x2c
     PV2                                              // +0x30 .. +0x34
@@ -938,6 +941,7 @@ public:
     bool AnimationFinished(uint32_t nAnim);          // 0x00c123f0
     void InterruptAnimation(uint32_t nAnim, int32_t nBlend, int32_t nFlags);  // 0x00c12310
     void SetSprinting(bool bSprint);                 // 0x00c1ad10
+    void MoveToPointAtSpeed(uint32_t nMode, const cVector3* pPoint, float fSpeed, float fTurn);  // 0x00c1c1d0
     void MoveToPointAndFacingAtSpeed(uint32_t nMode, const cVector3* pPoint,
                                      const cVector3* pFacing, float fSpeed,
                                      float fTurn);   // 0x00c1c5c0
@@ -3979,8 +3983,17 @@ bool __cdecl FUN_00d95510(Creature_s00d95510* pCreature, int, int, int, int, Ref
 
 // ---- items of slice s00d95c40 (gate/extinguish hooks) begin
 // stand-ins shared by GateCitizen_Tick and ExtinguishBuilding_Activate
+class cCityWalls {
+  public:
+    cSPVector3 GetOuterGatePosition(int32_t nGate);        // 0x00bec2d0
+    cSPVector3 GetInnerGatePosition(int32_t nGate);        // 0x00bec1c0
+    uint8_t m_pad000[0x34];                                // +0x00
+    cSpatial m_spatial;                                    // +0x34
+};
 class cCity_s00d95c40 {
   public:
+    PV16 PV8 PV2 PV_s00d9_5c40                             // +0x00 .. +0x68
+    virtual cCityWalls* GetWalls();                        // +0x6c
     void* GetMembers();                                    // 0x00c8e810 (cTribe::GetMembers)
     cBuildingState* GetBuildingState(int32_t nIndex);      // 0x00bd8d60
     SP::cCity::tCultureTargetInfo* GetCultureTarget(int32_t nIndex);  // 0x00bd9e80
@@ -4802,14 +4815,73 @@ bool SimFeedback_Activate(CitizenCreature* c, int a2, int a3, uint8_t flags, int
 }
 }}  // namespace SP::CitizenTree
 
+struct cNavigationWaypoint {
+    cSPVector3 m_vDestination;                             // +0x00
+    float m_fStopDistance;                                 // +0x0c
+    int32_t m_nType;                                       // +0x10
+    cSPVector3 m_v1;                                       // +0x14
+    cSPVector3 m_v2;                                       // +0x20
+    cSPVector3 m_v3;                                       // +0x2c
+    uint8_t m_nFlags;                                      // +0x38
+    cNavigationWaypoint(const cSPVector3& vDestination) : m_vDestination(vDestination), m_fStopDistance(1.0f), m_nType(0), m_nFlags(0) {}
+    cNavigationWaypoint(const cNavigationWaypoint& other)
+        : m_vDestination(other.m_vDestination), m_fStopDistance(other.m_fStopDistance), m_nType(other.m_nType),
+          m_v1(other.m_v1), m_v2(other.m_v2), m_v3(other.m_v3), m_nFlags(other.m_nFlags) {}
+};
+struct cNavigationPath {                                   // eastl::vector<tNavigationWaypoint>
+    __declspec(noalias) void DoInsertValue(cNavigationWaypoint* pPosition, const cNavigationWaypoint& waypoint);  // 0x00ac45e0
+    void push_back(const cNavigationWaypoint& waypoint)
+    {
+        if (m_pEnd < m_pCapacity)
+            ::new (m_pEnd++) cNavigationWaypoint(waypoint);
+        else
+            DoInsertValue(m_pEnd, waypoint);
+    }
+    cNavigationWaypoint* m_pBegin;                         // +0x00
+    cNavigationWaypoint* m_pEnd;                           // +0x04
+    cNavigationWaypoint* m_pCapacity;                      // +0x08
+    uint32_t m_allocator[2];                               // +0x0c
+};
+struct cNavigationGoal {
+    cNavigationPath m_path;                                // +0x00
+};
+void BuildingAvoid();                                      // 0x00b3e5e0
+static inline float Distance(const cSPVector3& a, const cSPVector3& b)
+{
+    float fX = a.x - b.x;
+    float fY = a.y - b.y;
+    float fZ = a.z - b.z;
+    return sqrtf(fX * fX + fY * fY + fZ * fZ);
+}
+
 // @ 0x00d97420
 void FUN_00d97420()
 {
 }
 
 // @ 0x00d97720
-void EnterCity_Activate()
+bool __cdecl EnterCity_Activate(void* pAgent, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, void* pBlock, void* pDBlock)
 {
+    cGateCitizen* pCitizen = (cGateCitizen*)pAgent;
+    cCityWalls* pWalls = ((cCity_s00d95c40*)pCitizen->GetCity())->GetWalls();
+    cSPVector3 vCitizenPos = *(cSPVector3*)pCitizen->m_spatial.GetPosition();
+    cSPVector3 vBestPos = *(cSPVector3*)pWalls->m_spatial.GetPosition();
+    cSPVector3 vBestInnerPos = vBestPos;
+    float fBestDistance = g147c0f4;
+    for (int32_t nGate = 0; nGate < 6; ++nGate) {
+        cSPVector3 vGatePos = pWalls->GetOuterGatePosition(nGate);
+        float fDistance = Distance(vCitizenPos, vGatePos);
+        if (fBestDistance > fDistance) {
+            fBestDistance = fDistance;
+            vBestPos = vGatePos;
+            vBestInnerPos = pWalls->GetInnerGatePosition(nGate);
+        }
+    }
+    pCitizen->MoveToPointAtSpeed(2, (cVector3*)&vBestPos, 1.0f, 2.0f);
+    pCitizen->m_spatial.GetGoal()->m_path.push_back(cNavigationWaypoint(vBestInnerPos));
+    pCitizen->m_spatial.RemoveSteeringFunction((void*)&BuildingAvoid);
+    pCitizen->InterruptAnimation(0x02481db0, -1, 0);
+    return true;
 }
 
 // @ 0x00d979b0
