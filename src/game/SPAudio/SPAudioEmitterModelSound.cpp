@@ -29,7 +29,7 @@ struct IAudioEmitter {
     virtual bool Init() = 0;                                      // +0x08
     virtual void Slot0C() = 0;                                    // +0x0c
     virtual bool Bind() = 0;                                      // +0x10
-    virtual bool Start(uint32_t a, uint32_t b) = 0;               // +0x14
+    virtual bool Start(double time) = 0;                          // +0x14
     virtual void Stop() = 0;                                      // +0x18
     virtual void SetPaused(char b) = 0;                           // +0x1c
     virtual void Slot20() = 0;                                    // +0x20
@@ -137,6 +137,7 @@ struct LerpChannel {
     float desired;
     float current;
     float rate;
+    void Reset(float f) { desired = current = f; rate = 0; }
 };
 
 void __cdecl opDelete(void* p) throw();  // 0xf47380 operator delete
@@ -170,11 +171,16 @@ class EmitterModelSoundView;
 
 struct EmBase4 {
     virtual void f0();
+    // the slots of IAudioEmitter, as far as the view overrides them here
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0C() = 0;
+    virtual bool Slot10() = 0;                                     // +0x10
+    virtual bool Start(double time) = 0;                           // +0x14
     __forceinline EmitterModelSoundView* Owner();
     bool Init();                                                  // 0xa37f20
     bool Shutdown();                                              // 0xa37fe0
     bool SetPaused(char b);                                       // 0xa38030
-    bool Start(uint32_t a, uint32_t b);                           // 0xa38080
     bool Stop();                                                  // 0xa381d0
     void SetFlags(uint32_t v);                                    // 0xa38290
     void SetConfiguration(IAudioConfig* cfg);                     // 0xa382c0
@@ -212,6 +218,7 @@ public:
     EmitterModelSoundView();               // 0xa38c70
     virtual ~EmitterModelSoundView();      // 0xa38b30
     void Tick(uint32_t a, float dt);       // 0xa384d0 (this is the view itself, not EmBase4)
+    virtual bool Start(double time);       // 0xa38080
     virtual void e0();
     virtual void f0();
 };
@@ -313,44 +320,43 @@ bool EmBase4::SetPaused(char b)
 }
 }}  // namespace SP::Audio
 
+namespace SP { namespace Audio {
+// Has the audio system call Tick, and notes that it does
+static __forceinline void StartTicking(EmitterModelSoundView* p)
+{
+    IAudioSystem* const at = GetSystemAT();
+    if (at) {
+        at->RegisterTickable(p);
+        p->mStateFlags |= 2;
+    }
+}
+} }
+
 // @ 0x00a38080
 namespace SP { namespace Audio {
-bool EmBase4::Start(uint32_t a, uint32_t b)
+bool EmitterModelSoundView::Start(double time)
 {
-    EmitterModelSoundView* self = Owner();
-    if (static_cast<uint8_t>(self->mStateFlags) & 0x40) {
-        char r = 1;
-        if (self->mEmitter1.p) r = self->mEmitter1.p->Start(a, b);
-        if (self->mEmitter2.p) {
-            if (self->mEmitter2.p->Start(a, b) && r) return true;
-            r = 0;
-        }
-        return r != 0;
+    if ((uint8_t)mStateFlags & 0x40) {
+        bool bStarted = true;
+        if (mEmitter1.p)
+            bStarted = mEmitter1.p->Start(time);
+        if (mEmitter2.p)
+            bStarted = mEmitter2.p->Start(time) && bStarted;
+        return bStarted;
     }
-    self->mStateFlags |= 0x40;
-    IAudioSystem* at = GetSystemAT();
-    if (at) {
-        at->RegisterTickable(self);
-        self->mStateFlags |= 2;
-    }
-    self->e0();
-    self->mLerp1A.desired = 0.0f;
-    self->mLerp1A.current = 0.0f;
-    self->mLerp1A.rate = 0.0f;
-    self->mLerp1B.desired = 0.0f;
-    self->mLerp1B.current = 0.0f;
-    self->mLerp1B.rate = 0.0f;
-    self->mLerp2A.desired = 0.0f;
-    self->mLerp2A.current = 0.0f;
-    self->mLerp2A.rate = 0.0f;
-    self->mLerp2B.desired = 0.0f;
-    self->mLerp2B.current = 0.0f;
-    self->mLerp2B.rate = 0.0f;
-    float c = gDefaultGain;
-    self->SetGain(c, c);
-
-    if (self->mEmitter1.p && !self->mEmitter1.p->Start(a, b)) return false;
-    if (self->mEmitter2.p && !self->mEmitter2.p->Start(a, b)) return false;
+    mStateFlags |= 0x40;
+    StartTicking(this);
+    e0();
+    mLerp1A.Reset(0);
+    mLerp1B.Reset(0);
+    mLerp2A.Reset(0);
+    mLerp2B.Reset(0);
+    const float f = 1000000.0f;
+    SetGain(f, f);
+    if (mEmitter1.p && !mEmitter1.p->Start(time))
+        return false;
+    if (mEmitter2.p && !mEmitter2.p->Start(time))
+        return false;
     return true;
 }
 }}  // namespace SP::Audio
