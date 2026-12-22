@@ -1,2 +1,5 @@
 01581f8c gEmpiresToDecayPendingMemberDesc
 01581f50 gRelationshipsMemberDesc
+0169cc68 gSpaceDecayPassMS
+0169cc6c gCivDecayPassMS
+0169cc70 gTribeDecayPassMS

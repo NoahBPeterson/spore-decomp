@@ -1,0 +1,16 @@
+{
+  "SP::cSPEditorSpine": {
+    "remove": [
+      "mTemp_HK_CONTACT_LINEAR_ERROR_RECOVERY_VELOCITY",
+      "mTemp_HK_CONTACT_EXPONENTIAL_ERROR_RECOVERY_VELOCITY"
+    ],
+    "decl_overrides": [
+      {
+        "decl": "hkConvexShape * CreateVertebraShape(hkVector4 const &, hkVector4 const &)",
+        "replace": "hkConvexShape * CreateVertebraShape(float)",
+        "evidence": "retail 0x005cd9a0 is thiscall with one float argument (ret 4): it derives the half extents and the center offset from the vertebra scale itself"
+      }
+    ],
+    "evidence": "retail members sit 8 bytes below the re-laid development layout: mpHavokWorld is read at +0x14 (0x005cdae0), the wall box takes its friction from +0x60 (0x005cdbf0: mSpineFrictionConstant), the capsule size uses +0x70 (0x005cd9a0: mSpineVertebraHavokPaddingFactor) and +0x11c (mVertebraHalfWidth), mFirstVertebra is at +0xe8 and the two routes at +0x120 and +0x124 (0x005d1780, 0x005d19e0). So 8 bytes are missing before mpHavokWorld. That they are the two mTemp_HK_CONTACT_* tuning floats is inferred from their names (temporary) and size, not proved: the members before +0x14 are not checked"
+  }
+}
