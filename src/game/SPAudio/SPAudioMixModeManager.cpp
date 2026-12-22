@@ -250,6 +250,25 @@ struct SoundIterator {
     SoundNode* operator->() const { return mpNode; }
 };
 
+struct SoundData {
+    uint32_t instanceId;
+    uint32_t refCount;
+    float fSecsSinceStop;
+};
+
+struct SoundPair {
+    uint32_t first;
+    SoundData second;
+    SoundPair(const uint32_t& k, const SoundData& d) : first(k), second(d) {}
+};
+
+struct FalseTag {};                             // eastl false_type
+
+struct SoundInsertResult {
+    SoundIterator first;
+    bool second;
+};
+
 struct SoundMap {
     uint32_t    mPolicy;
     SoundNode** mpBucketArray;
@@ -257,9 +276,9 @@ struct SoundMap {
     uint32_t    mnElementCount;
     uint8_t     mAllocator[0x10];
 
-    SoundIterator find(const uint32_t& key) const;  // 0x00db4780
+    __declspec(noalias) SoundIterator find(const uint32_t& key) const;  // 0x00db4780
     SoundNode* end_node() const { return mpBucketArray[mnBucketCount]; }
-    void insert(SoundIterator* sret, const void* value, uint32_t flag);  // 0x00ad9370
+    SoundInsertResult insert(const SoundPair& value, FalseTag);  // 0x00ad9370
     void DoFreeNodes(SoundNode** bucketArray, uint32_t bucketCount); // 0x007611f0
 };
 
@@ -416,29 +435,36 @@ extern "C" bool __cdecl PauseSound(uint32_t id, int flag) throw(...);  // 0x00a3
 void RecordEvent2(uint32_t a, uint32_t b);                             // 0x00435ed0
 typedef uint32_t (__thiscall *Fnu0)(void*);
 
+namespace SP { namespace Audio {
+struct SoundSystem {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual uint32_t NewSound();                // +0x24
+};
+
+static __forceinline uint32_t NewSound()
+{
+    void* const sys = GetSystemAT();
+    return sys ? ((SoundSystem*)sys)->NewSound() : 0;
+}
+} }
+
 // @ 0x00ea9b00
 namespace SP { namespace Audio {
 void cMixModeManagerImpl::RegisterSound(uint32_t id)
 {
     SoundIterator it = mSounds.find(id);
-    if (it.mpNode != mSounds.end_node()) {
-        if (++it.mpNode->refCount == 1)
-            PauseSound(it.mpNode->instanceId, 0);
+    SoundNode* const node = it.mpNode;
+    if (mSounds.end_node() != node) {
+        if (++node->refCount == 1)
+            PauseSound(node->instanceId, 0);
         return;
     }
-
-    void* sys = GetSystemAT();
-    uint32_t handle = 0;
-    if (sys != 0)
-        handle = ((Fnu0) VTableSlot(sys, 0x24))(sys);
-    RecordEvent2(id, handle);
-
-    SoundNode value;
-    value.key = id;
-    value.instanceId = handle;
-    value.refCount = 1;
-    SoundIterator out;
-    mSounds.insert(&out, &value, id & 0xffffff00u);
+    SoundData data;
+    data.refCount = 1;
+    data.instanceId = NewSound();
+    RecordEvent2(id, data.instanceId);
+    mSounds.insert(SoundPair(id, data), FalseTag());
 }
 }} // namespace SP::Audio
 
