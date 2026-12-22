@@ -1608,9 +1608,15 @@ struct cTransactionResultMessage {
     int mResultCode;        // +0x10
     void* mpResponse;       // +0x14
 };
+// what HandleTransactionResult posts once a transaction has its result
+struct cTransactionDoneMessage {
+    uint32_t mbHandled;
+    AutoRefCount<cITransaction> mpTransaction;
+    cTransactionDoneMessage(bool bHandled, cITransaction* pTransaction) : mbHandled(bHandled), mpTransaction(pTransaction) {}
+};
 struct IAuthSub {
     PV_s0061_1860
-    virtual bool IsRecoverable(void* pRequest, int);  // +0x4
+    virtual bool IsRecoverable(int, void* pRequest);  // +0x4
 };
 struct IAuthManager {
     PV8
@@ -3060,9 +3066,9 @@ namespace SP {
 void cPollinator_s0061_1860::HandleTransactionResult(cTransactionResultMessage* pResult)
 {
     AutoRefCount<cTransactionResultMessage> result(pResult);
-    ActiveNode* const pNode = mActiveTransactions.find(pResult->mJobId).mpNode;
-    if (pNode != mActiveTransactions.end()) {
-        cPollinator::cActiveTransaction& active = pNode->mValue;
+    ActiveIter itActive = mActiveTransactions.find(pResult->mJobId);
+    if (itActive.mpNode != mActiveTransactions.end()) {
+        cPollinator::cActiveTransaction& active = itActive.mpNode->mValue;
         const uint32_t id = active.mpTransaction.mpObject->TypeID();
         bool bRetried = false;
         if (pResult->mResultCode == 10 && id != 0x3c88992) {
@@ -3072,24 +3078,23 @@ void cPollinator_s0061_1860::HandleTransactionResult(cTransactionResultMessage* 
                 mbShutdownInProgress = false;
                 pAuth->OnAuthFailed(1);
             } else if (pAuth) {
-                if (pAuth->GetSub()->IsRecoverable(active.mpRequest.mpObject, 0)) bRetried = ((SP::cPollinator*)this)->RetryTransaction(active);
+                if (pAuth->GetSub()->IsRecoverable(0, active.mpRequest)) bRetried = ((SP::cPollinator*)this)->RetryTransaction(active);
             }
         }
         if (!bRetried) {
-            if (void* const pBodyStream = ((RetailRequest_s0061_0070*)active.mpRequest.mpObject)->mpRequestBodyStream) {
-                ((EA::IO::IStream*)pBodyStream)->Close();
-            }
-            const bool bHandled = active.mpTransaction.mpObject->HandleResult(
-                pResult->mResultCode, (EA::Internet::HTTPResponse*)pResult->mpResponse, (Pollen::cTransactionQueue&)mTransactionQueue);
+            if (EA::IO::IStream* const pBodyStream = ((RetailRequest_s0061_0070*)active.mpRequest.get())->mpRequestBodyStream)
+                pBodyStream->Close();
+            EA::Internet::HTTPResponse* const pResponse = (EA::Internet::HTTPResponse*)pResult->mpResponse;
+            const uint32_t bHandled = active.mpTransaction.mpObject->HandleResult(
+                pResult->mResultCode, pResponse, (Pollen::cTransactionQueue&)mTransactionQueue);
             const UIntPair status = { id, bHandled };
-            UIntPair* const pStatus = mFeedStatus.insert(status).first;
-            pStatus->second = (pStatus->second != 0 && bHandled) ? 1 : 0;
+            uint32_t& bStatus = mFeedStatus.insert(status).first->second;
+            bStatus = bStatus && bHandled;
             switch (id) {
                 case 0x165fea3: {
                     cTransaction_165fea3* const pTransaction = (cTransaction_165fea3*)active.mpTransaction.mpObject;
-                    const uint64_t nextId = pTransaction->mAssetID;
-                    mnNextAssetID = nextId;
-                    if (((uint32_t)nextId & (uint32_t)(nextId >> 32)) != 0xffffffffu) {
+                    mnNextAssetID = pTransaction->mAssetID;
+                    if (mnNextAssetID != (uint64_t)-1) {
                         mPollinateRequests.erase(&pTransaction->mKey);
                         NextIDReady();
                     }
@@ -3131,13 +3136,10 @@ void cPollinator_s0061_1860::HandleTransactionResult(cTransactionResultMessage* 
                     break;
                 }
             }
-            struct { uint32_t mbHandled; cITransaction* mpTransaction; } message;
-            message.mbHandled = bHandled;
-            AutoRefCount<cITransaction> transaction(active.mpTransaction.mpObject);
-            message.mpTransaction = transaction.mpObject;
+            cTransactionDoneMessage message(bHandled != 0, active.mpTransaction.mpObject);
             SP::MessageServer()->MessageSend(0x1dd7bda9, &message, 0);
         }
-        mActiveTransactions.erase(pNode);
+        mActiveTransactions.erase(itActive);
     }
 }
 }  // namespace SP
