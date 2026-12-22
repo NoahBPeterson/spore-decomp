@@ -756,40 +756,27 @@ void __cdecl FUN_00d85540(cSPCreatureBase* pCreature)
 // ---------------------------------------------------------------------------------------------
 bool __cdecl FUN_00d856e0(cSPCreatureBase* pCreature)
 {
+    cSPCreatureBase& creature = *pCreature;
     cSPCreatureBase* pAvatar = (cSPCreatureBase*)((cGameNounManager*)NounManager())->GetAvatar();
+    Loco_s00d8_50a0& loco = LocoOf_s00d8_50a0(&creature);
+    const Vec3_s00d8_50a0& here = loco.GetPosition();
+    const Vec3_s00d8_50a0& there = LocoOf_s00d8_50a0(pAvatar).GetPosition();
+    Vec3_s00d8_50a0 delta;
+    Subtract_s00d8_50a0(delta, there, here);
 
-    Vector3* pA = pCreature->mLoco.v2c();
-    Vector3* pB = pAvatar->mLoco.v2c();
+    Vec3_s00d8_50a0 dir = delta;
+    const float length = delta.Length();
+    if (length > g_kTiny)
+        dir = delta * (1.0f / length);
 
-    float fDx = pB->x - pA->x;
-    float fDy = pB->y - pA->y;
-    float fDz = pB->z - pA->z;
-
-    float fLen = sqrtf(fDx * fDx + fDy * fDy + fDz * fDz);
-    Vector3 vDir;
-    vDir.x = fDx; vDir.y = fDy; vDir.z = fDz;
-    if (fLen > g_kTiny)
+    if (length > 30.0f && !loco.IsMoving())
     {
-        float fInv = g_kOne / fLen;
-        vDir.x = fDx * fInv;
-        vDir.y = fDy * fInv;
-        vDir.z = fDz * fInv;
-    }
-
-    if (fLen > g_kThirty && !pCreature->mLoco.v48())
-    {
-        pCreature->v8c();
-        pCreature->vc8(0);
+        creature.v8c();
+        creature.vc8(0);
         return true;
     }
 
-    Vector3* pPos = pCreature->mLoco.v2c();
-    Vector3 vOut;
-    vOut.x = pPos->x - vDir.x * g_kTwenty;
-    vOut.y = pPos->y - vDir.y * g_kTwenty;
-    vOut.z = pPos->z - vDir.z * g_kTwenty;
-
-    pCreature->MoveToPointAtSpeed(2, &vOut, g_kOne, g_kTwo);
+    MoveTo_s00d8_50a0(creature, loco.GetPosition() - dir * 20.0f);
     return true;
 }
 
