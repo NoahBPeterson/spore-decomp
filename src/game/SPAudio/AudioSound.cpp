@@ -3002,27 +3002,25 @@ void RetailAudioSound::SubscribeToGroupsFromSymbolImpl(const char* symbol)
 }
 
 // @ 0x00a1f2b0
-void RetailAudioSound::UnsubscribeFromGroupsFromSymbolImpl(const char* str)
+void RetailAudioSound::UnsubscribeFromGroupsFromSymbolImpl(const char* symbol)
 {
-    if (str == 0 || *str == 0)
+    if (symbol == 0 || *symbol == 0)
         return;
-
-    const char* p = str;
-    while (!isalnum(*p))
-        ++p;
-    while (*p != 0) {
-        const char* q = p;
-        while (isalnum(*q))
-            ++q;
+    while (!isalnum(*symbol))
+        ++symbol;
+    while (*symbol != 0) {
+        const char* end = symbol;
+        while (isalnum(*end))
+            ++end;
         uint32_t hash = 0x811c9dc5;
-        for (; p < q; ++p)
-            hash = hash * 0x1000193 ^ (uint32_t)tolower((unsigned char)*p);
+        while (symbol < end) {
+            const unsigned char c = *symbol++;
+            hash = hash * 0x1000193 ^ (uint32_t)tolower(c);
+        }
         mGroups.push_back(hash);
-        IRetailAudioMixable* mixable = this;
-        IRetailAudioSystem* sys = GetSystemAT();
-        sys->UnsubscribeFromGroup(hash, mixable);
-        while (*p != 0 && !isalnum(*p))
-            ++p;
+        GetSystemAT()->UnsubscribeFromGroup(hash, this);
+        while (*symbol != 0 && !isalnum(*symbol))
+            ++symbol;
     }
 }
 
