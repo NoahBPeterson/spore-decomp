@@ -4,3 +4,4 @@ slices/s00a9b480/s00a9b480.cpp  ?SetParam@Group_s00a9_b480@@QAE_NHPBIH@Z  00a9bd
 slices/s00a9b480/s00a9b480.cpp  ?Update@cSwarmTrail@port_00a9b8d0@@QAEXPAX0@Z  00a9b8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 slices/s00a9b480/s00a9b480.cpp  ?SetTransforms@cSwarmEffectBase@port_00a9bb80@@QAEXABUcSwarmTransform@2@0@Z  00a9bb80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00a9b480/s00a9b480.cpp  ?UpdateParticleCheap@cMetaParticlesEffect@port_00a9b780@@QAE_NPAUcMetaParticle@2@M@Z  00a9b780  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00a9b480/s00a9b480.cpp  ?UpdateBasis@cMetaParticlesEffect@port_00a9b480@@QAEXPBM@Z  00a9b480  /O2 /MD /Gy /TP /arch:SSE /fp:fast
