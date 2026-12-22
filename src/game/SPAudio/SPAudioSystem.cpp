@@ -914,8 +914,10 @@ struct AudioMessage {
     uint32_t mReserved8c;
 
     AudioMessage(uint32_t id);  // 0x00a227a0
+    ~AudioMessage();
 };
 typedef char sizeof_check_AudioMessage[(sizeof(AudioMessage) == 0x90) ? 1 : -1];
+extern "C" char g_13eb918[];   // BaseA2 vtable, used for the message's unwind restore
 
 struct Holder {
     uint8_t mReserved[0x5c];
@@ -2613,18 +2615,17 @@ bool cAudioSystem::ShutdownSystem()
 
     if (mSystem.mpMsgServer) {
         Server* pServer = mSystem.mpMsgServer;
-        typedef void (__cdecl *RemoveHandlerFn)(Server*, EA::Messaging::IHandler*, const unsigned int*, unsigned int, int);
-        ((RemoveHandlerFn)0x00571db0)(pServer, mSystem.mpMsgHandler,
-                                      mSystem.mpMsgIDs,
-                                      mSystem.mnMsgIDCount,
-                                      mSystem.mnMsgPriority);
+        Msg_RemoveHandler((int)pServer, (int)mSystem.mpMsgHandler, (int)mSystem.mpMsgIDs,
+                          (int)mSystem.mnMsgIDCount, mSystem.mnMsgPriority);
         mSystem.mpMsgServer = 0;
     }
 
     if (mSystem.mpCache) {
         ((cListener_s00a3_af80*)mSystem.mpCache)->Shutdown();
-        mSystem.mpCache->Release();
+        AudioCache* pOldCache = mSystem.mpCache;
         mSystem.mpCache = 0;
+        if (pOldCache)
+            pOldCache->Release();
     }
 
     CheatManager* pCheats = GetCheatManager();
@@ -2639,10 +2640,10 @@ bool cAudioSystem::ShutdownSystem()
         mSystem.mpMixModeManager = 0;
     }
 
-    if (mSystem.mpGroupHandle) {
-        mSystem.mpGroupHandle->Release();
-        mSystem.mpGroupHandle = 0;
-    }
+    IVirtualRelease* pOldGroup = mSystem.mpGroupHandle;
+    mSystem.mpGroupHandle = 0;
+    if (pOldGroup)
+        pOldGroup->Release();
 
     mSystem.mPlaying.clear();
 
@@ -2742,21 +2743,38 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
     return true;
 }
 
+// The dispatcher gets the +0x004 handler subobject in ECX and reads these
+// fields at displacements from it (not from the engine base).  A local view
+// keeps those same displacements without a second definition of a header class.
+struct HandlerMessageView {
+    void*   mpVtbl;                                   // +0x00
+    uint8_t mReserved04[0x93 - 0x04];                 // +0x04
+    uint8_t mb93;                                     // +0x93
+    uint8_t mb94;                                     // +0x94
+    uint8_t mReserved95[0x15bc14 - 0x95];             // +0x95
+    void*   mpVtbl15bc14;                             // +0x15bc14
+    uint8_t mReserved15bc18[0x15bc3d - 0x15bc18];     // +0x15bc18
+    uint8_t mbFlag15bc3d;                             // +0x15bc3d
+    uint8_t mReserved15bc3e[0x15bc70 - 0x15bc3e];     // +0x15bc3e
+    void*   mp15bc70;                                 // +0x15bc70
+};
+
 // @ 0x00a44bb0
 bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
 {
     cAudioSystem* pSys = Owner();
+    HandlerMessageView* pView = (HandlerMessageView*)this;
     switch (msgId) {
     case 0x1ee1006:
     case 0x1ee100e:
-        if (pSys->mSystem.mbShowMic)
-            pSys->mb98 = 0;
+        if (pView->mbFlag15bc3d)
+            pView->mb94 = 0;
         break;
     case 0x1ee1007:
     case 0x1ee1008:
     case 0x1ee100f:
-        if (pSys->mSystem.mbShowMic)
-            pSys->mb98 = 1;
+        if (pView->mbFlag15bc3d)
+            pView->mb94 = 1;
         break;
     case 0xf62ade: {
         AudioMessage msg(0x2b0c259);
@@ -2766,14 +2784,14 @@ bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
         msg.mnHasFlags |= 7;
         Server* srv = EA_Messaging_GetServer();
         srv->MessageSend(0x2b0c259, &msg, 0);
-        if (pSys->mSystem.mpMixModeManager.mpObject)
-            ((IHandler6*)pSys->mSystem.mpMixModeManager.mpObject)->OnLocaleChanged();
+        if (pView->mp15bc70)
+            ((IHandler6*)pView->mp15bc70)->OnLocaleChanged();
         pSys->V38(0x436201e);
         pSys->V40(0x4362059, msg.mnValue08);
         pSys->V40(0x4362049, msg.mnValue10);
         pSys->V40(0x3475385, msg.mnValue18);
         pSys->V58();
-        msg.mpVtbl = (void*)0x013eb918;
+        msg.mpVtbl = (void*)g_13eb918;
         break;
     }
     case 0x279a5da:
@@ -2782,28 +2800,34 @@ bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
         pSys->V40(0x433911b, 1);
         pSys->V58();
         break;
-    case 0x279a67c:
-        pSys->SetCurrentContext((void*)2);
+    case 0x279a67c: {
+        union { void (cAudioSystem::*pmf)(void*); void (__thiscall *pf)(void*, void*); } u;
+        u.pmf = &cAudioSystem::SetCurrentContext;
+        u.pf((void*)this, (void*)2);
         break;
-    case 0x279a680:
-        pSys->SetCurrentContext((void*)3);
+    }
+    case 0x279a680: {
+        union { void (cAudioSystem::*pmf)(void*); void (__thiscall *pf)(void*, void*); } u;
+        u.pmf = &cAudioSystem::SetCurrentContext;
+        u.pf((void*)this, (void*)3);
         break;
+    }
     case 0x44edd9a:
-        if (pSys->mSystem.mbShowMic)
-            pSys->mb97 = 1;
+        if (pView->mbFlag15bc3d)
+            pView->mb93 = 1;
         break;
     case 0x44edd9c:
-        if (pSys->mSystem.mbShowMic)
-            pSys->mb97 = 0;
+        if (pView->mbFlag15bc3d)
+            pView->mb93 = 0;
         break;
     case 0x6e0aae1: {
         typedef void (__thiscall *V04Fn)(void*);
         (*(V04Fn*)(*(char**)pSys + 4))(pSys);
-        uint32_t commandLine[0x38 / 4];     // an EA::CommandLine (0x38 bytes)
-        void* p = EA_CommandLine_ctor(commandLine);
+        char tmp[0x34];                     // an EA::CommandLine
+        void* p = EA_CommandLine_ctor(tmp);
         typedef void (__thiscall *InitFn)(void*, int);
-        (*(InitFn*)(*(char**)&pSys->mSystem + 4))(&pSys->mSystem, (int)p);
-        EA_CommandLine_dtor(commandLine);
+        (*(InitFn*)(*(char**)&pView->mpVtbl15bc14 + 4))(&pView->mpVtbl15bc14, (int)p);
+        EA_CommandLine_dtor(tmp);
         Server* srv = (Server*)SP_MessageServer();
         srv->MessageSend(0x578f803, 0, 0);
         break;

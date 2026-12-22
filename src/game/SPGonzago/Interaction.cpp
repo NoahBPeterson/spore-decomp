@@ -775,7 +775,11 @@ void cInteraction_s00ab_e110::RemoveAgent(AgentFilterRange range)
 bool cInteraction_s00ab_e110::HasAgent(cInteractionAgent* agent)
 {
   SlotVector* v = &mAgentList;
-  SlotIter it = v->begin();
+  u32 i = v->mBeginIndex;
+  if (i >= kSlotEmpty) i = v->endIndex();
+  SlotIter it;
+  it.mpOwner = v;
+  it.mIndex = i;
   SlotIter last = v->end();
   if ((u32)v + it.mIndex != (u32)v + last.mIndex) {
     do {
@@ -790,7 +794,11 @@ bool cInteraction_s00ab_e110::HasAgent(cInteractionAgent* agent)
 bool cInteraction_s00ab_e110::HasTarget(cInteractionTarget* target)
 {
   SlotVector* v = &mTargetList;
-  SlotIter it = v->begin();
+  u32 i = v->mBeginIndex;
+  if (i >= kSlotEmpty) i = v->endIndex();
+  SlotIter it;
+  it.mpOwner = v;
+  it.mIndex = i;
   SlotIter last = v->end();
   if ((u32)v + it.mIndex != (u32)v + last.mIndex) {
     do {

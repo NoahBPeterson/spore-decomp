@@ -208,11 +208,20 @@ void __cdecl uninit_fill_n_curves(cAnimationCurve* first, uint32_t n, const cAni
 cAnimationCurve* __cdecl copy_backward_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* destEnd); // 0x00aa1e60
 void __cdecl fill_curves(cAnimationCurve* first, cAnimationCurve* last, const cAnimationCurve* value);             // 0x00aa1e10
 extern "C" cAnimationCurve** __cdecl FUN_00aa1d30(cAnimationCurve** destSlot, cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest, cAnimationCurve* extra) throw(...); // 0x00aa1d30
-inline cAnimationCurve* uninitialized_move_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest)
+struct UninitIter_s00aa1f40 { cAnimationCurve* mpCurrent; UninitIter_s00aa1f40() : mpCurrent(0) {} };
+struct NotTrivial_s00aa1f40 {};
+UninitIter_s00aa1f40 __cdecl UninitializedCopyImpl_s00aa1f40(const cAnimationCurve* first, const cAnimationCurve* last, cAnimationCurve* dest, NotTrivial_s00aa1f40 tag); // 0x00aa1d30
+static __forceinline cAnimationCurve* uninitialized_copy_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest)
 {
-    cAnimationCurve* d = uninit_copy_curves(first, last, dest);
+    NotTrivial_s00aa1f40 tag;
+    const UninitIter_s00aa1f40 it(UninitializedCopyImpl_s00aa1f40(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline cAnimationCurve* uninitialized_move_curves(cAnimationCurve* first, cAnimationCurve* last, cAnimationCurve* dest)
+{
+    cAnimationCurve* const pResult = uninit_copy_curves(first, last, dest);
     FUN_00aa1bf0(first, last, dest);
-    return d;
+    return pResult;
 }
 struct IOStream {
 virtual void s00();
@@ -838,6 +847,55 @@ void cMetaParticlesEffect_s00aa0ed0::SetDescription(cMetaParticlesDescription_s0
     RebindWorld(mWorld->GetWorld());
 }
 
+static inline bool TestBit_s00aa1610(uint32_t flags, int n) { return (flags >> n) & 1; }
+static __forceinline Vector3 Scaled_s00aa1610(const Vector3& v, const float& s)
+{
+    Vector3 r;
+    r.x = s * v.x;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline void Add_s00aa1610(Vector3& v, const Vector3& a)
+{
+    const float x = v.x + a.x, y = v.y + a.y, z = v.z + a.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+static __forceinline Vector3 ScaledByValue_s00aa1610(const Vector3& v, float s)
+{
+    Vector3 r;
+    r.x = s * v.x;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline float RotRow_s00aa1610(const float* m, const float& x, const float& y, const float& z)
+{
+    return m[2] * z + m[1] * y + x * m[0];
+}
+static __forceinline Vector3 Rotated_s00aa1610(const cTransform_s00aa0ed0& t, const Vector3& v)
+{
+    Vector3 r;
+    r.x = RotRow_s00aa1610(&t.mRotation[0], v.x, v.y, v.z);
+    r.y = RotRow_s00aa1610(&t.mRotation[3], v.x, v.y, v.z);
+    r.z = RotRow_s00aa1610(&t.mRotation[6], v.x, v.y, v.z);
+    return r;
+}
+static __forceinline void ToLocalDirection_s00aa1610(const cTransform_s00aa0ed0& t, Vector3& v)
+{
+    if (t.mScale != 1.0f) {
+        const float inv = 1.0f / t.mScale;
+        v.x *= inv;
+        v.y *= inv;
+        v.z *= inv;
+    }
+    if (t.mFlags & 2)
+        v = Rotated_s00aa1610(t, v);
+}
+static __forceinline float Lerp_s00aa1610(const Vector2& range, float t) { return (range.y - range.x) * t + range.x; }
+
 // @ 0x00aa1610
 void cMetaParticlesEffect_s00aa0ed0::ApplyEffect(float dt, float lerp, cEffectParams_s00aa0ed0* params)
 {
@@ -845,113 +903,103 @@ void cMetaParticlesEffect_s00aa0ed0::ApplyEffect(float dt, float lerp, cEffectPa
         dt += mDesc->mPrerollTime;
         mPreroll = false;
     }
-    if (((mDesc->mFlags >> 31) & 1) && !mDelayedStopActive) {
-        float maxDt = (float)((1.0 - mParticleSystemTime) * (double)mDesc->mRateCurveTime - g_13eb960);
-        if (maxDt > 0.0f) {
-            if (dt > maxDt)
-                dt = maxDt;
-        } else {
-            dt = 0.0f;
-        }
-    }
-    mOverallTime = (double)dt + mOverallTime;
 
-    mCurrentEmitScale = ((mLODEmitScale.y - mLODEmitScale.x) * lerp + mLODEmitScale.x) * mParamEmitScale;
-    mCurrentSizeScale = ((mLODSizeScale.y - mLODSizeScale.x) * lerp + mLODSizeScale.x) * mParamSizeScale;
-    mCurrentAlphaScale = ((mLODAlphaScale.y - mLODAlphaScale.x) * lerp + mLODAlphaScale.x) * mParamAlphaScale;
+    if (mDesc->Flag(31) && !mDelayedStopActive) {
+        const float maxDt = (float)((1.0 - mParticleSystemTime) * mDesc->mRateCurveTime - g_13eb960);
+        if (maxDt <= 0.0f)
+            dt = 0.0f;
+        else if (dt > maxDt)
+            dt = maxDt;
+    }
+    mOverallTime += dt;
+
+    mCurrentEmitScale = Lerp_s00aa1610(mLODEmitScale, lerp) * mParamEmitScale;
+    mCurrentSizeScale = Lerp_s00aa1610(mLODSizeScale, lerp) * mParamSizeScale;
+    mCurrentAlphaScale = Lerp_s00aa1610(mLODAlphaScale, lerp) * mParamAlphaScale;
     mCurrentColorScale = mParamColorScale;
 
-    if ((mDesc->mFlags >> 24) & 1) {
+    if (mDesc->Flag(24)) {
         mAttractorLocation = mDesc->mAttractorOrigin;
         mSourceTransform.TransformVector(&mAttractorLocation);
-        mAttractorIntensity = g_1485720;
+        mAttractorIntensity = 1.0f;
     }
-    float ambient = mDesc->mAmbientScale;
-    mDirectionalForcesSum.x = ambient * mGlobalParams->mAmbient.x;
-    mDirectionalForcesSum.y = mGlobalParams->mAmbient.y * ambient;
-    mDirectionalForcesSum.z = mGlobalParams->mAmbient.z * ambient;
-    float wind = mDesc->mWindStrength;
-    mDirectionalForcesSum.x = wind * mGlobalParams->mWind.x + mDirectionalForcesSum.x;
-    mDirectionalForcesSum.y = mGlobalParams->mWind.y * wind + mDirectionalForcesSum.y;
-    mDirectionalForcesSum.z = mGlobalParams->mWind.z * wind + mDirectionalForcesSum.z;
-    if (mRigidTransform.mScale != g_1485720) {
-        float inv = g_1485720 / mRigidTransform.mScale;
-        mDirectionalForcesSum.x *= inv;
-        mDirectionalForcesSum.y *= inv;
-        mDirectionalForcesSum.z *= inv;
-    }
-    if (mRigidTransform.mFlags & 2) {
-        float x = mDirectionalForcesSum.x;
-        float y = mDirectionalForcesSum.y;
-        float z = mDirectionalForcesSum.z;
-        mDirectionalForcesSum.x = mRigidTransform.mRotation[0] * x + (mRigidTransform.mRotation[1] * y + mRigidTransform.mRotation[2] * z);
-        mDirectionalForcesSum.y = mRigidTransform.mRotation[3] * x + (mRigidTransform.mRotation[4] * y + mRigidTransform.mRotation[5] * z);
-        mDirectionalForcesSum.z = mRigidTransform.mRotation[6] * x + (mRigidTransform.mRotation[7] * y + mRigidTransform.mRotation[8] * z);
-    }
-    mDirectionalForcesSum.x += mDesc->mGlobalForcesSum.x;
-    mDirectionalForcesSum.y += mDesc->mGlobalForcesSum.y;
-    mDirectionalForcesSum.z += mDesc->mGlobalForcesSum.z;
-    if ((mDesc->mFlags >> 19) & 1) {
-        for (int i = 0; i < 2; ++i)
+
+    mDirectionalForcesSum = Scaled_s00aa1610(mGlobalParams->mAmbient, mDesc->mAmbientScale);
+    Vector3& sum = mDirectionalForcesSum;
+    const Vector3 w = ScaledByValue_s00aa1610(mGlobalParams->mWind, mDesc->mWindStrength);
+    sum.x += w.x;
+    sum.y += w.y;
+    sum.z += w.z;
+    ToLocalDirection_s00aa1610(mRigidTransform, mDirectionalForcesSum);
+    Add_s00aa1610(mDirectionalForcesSum, mDesc->mGlobalForcesSum);
+
+    if (mDesc->Flag(19)) {
+        for (int i = 0; i < 2; i++)
             mRandomWalkStates[i].AccumulateForce(&mDirectionalForcesSum);
     }
+
     if (mSurfaceStateDataBegin != mSurfaceStateDataEnd && !mSurfaceStateDataValid) {
         for (cSurfaceRec_s00aa0ed0* rec = mSurfaceRecsBegin; rec != mSurfaceRecsEnd; ++rec)
             rec->mpHandler->sh8(rec->mpArg, &mSourceTransform, &mRigidTransform, mSurfaceStateDataBegin + rec->mOffset);
         mSurfaceStateDataValid = true;
     }
-    cMetaParticle_s00aa0ed0* p = mParticles.mpNext;
-    while (p != &mParticles) {
+
+    cMetaParticle_s00aa0ed0* it = mParticles.mpNext;
+    while (it != &mParticles) {
+        cMetaParticle_s00aa0ed0* const p = it;
         if (UpdateParticle(p, dt)) {
-            p = p->mpNext;
+            it = it->mpNext;
         } else {
-            cMetaParticle_s00aa0ed0* next = p->mpNext;
-            p->mpPrev->mpNext = p->mpNext;
-            p->mpNext->mpPrev = p->mpPrev;
-            p->mpNext = 0;
-            p->mpPrev = 0;
+            cMetaParticle_s00aa0ed0* const prev = it->mpPrev;
+            cMetaParticle_s00aa0ed0* const next = it->mpNext;
+            prev->mpNext = next;
+            next->mpPrev = prev;
+            it->mpNext = 0;
+            it->mpPrev = 0;
+            it = next;
             FreeParticle(p);
             --mParticleCount;
-            p = next;
         }
     }
+
     if (!mDelayedStopActive && !mSuppressEmission) {
-        float local = dt;
+        float emitTime = dt;
         bool waiting = false;
         if (mRetriggerTime > 0.0f) {
-            local = mRetriggerTime - dt;
-            mRetriggerTime = local;
-            if (local > 0.0f)
+            mRetriggerTime -= dt;
+            if (mRetriggerTime > 0.0f)
                 waiting = true;
             else
-                local = -local;
+                emitTime = -mRetriggerTime;
         }
         if (!waiting) {
-            float preroll = mDesc->mPrerollTime;
-            if (preroll > g_13eb960) {
-                preroll -= g_13eb960;
-                if (local > preroll)
-                    local = preroll;
+            if (mDesc->mPrerollTime > g_13eb960) {
+                const float limit = mDesc->mPrerollTime - g_13eb960;
+                if (emitTime > limit)
+                    emitTime = limit;
             }
-            if ((mDesc->mFlags >> 1) & 1)
-                EmitBurst(local);
-            else if (mDesc->mFlags & 1)
-                EmitRate(local);
+            const uint32_t flags = mDesc->mFlags;
+            if (TestBit_s00aa1610(flags, 1))
+                EmitBurst(emitTime);
+            else if (TestBit_s00aa1610(flags, 0))
+                EmitRate(emitTime);
             else
-                EmitDefault(local);
+                EmitDefault(emitTime);
         }
     }
+
     UpdateParticles(dt, lerp, params);
     FinishParticles();
+
     if (mDelayedStopActive && mParticleCount == 0 && mSpawnedEffectsBegin == mSpawnedEffectsEnd) {
         mIsRunning = false;
         if (mChainSystem != 0)
             mChainSystem->Stop(0);
-        return;
+    } else {
+        if (mDesc->Flag(19))
+            UpdateAge(dt);
+        params->mParticleCount += mParticleCount;
     }
-    if ((mDesc->mFlags >> 19) & 1)
-        UpdateAge(dt);
-    params->mParticleCount += mParticleCount;
 }
 
 // @ 0x00aa1c70
@@ -1011,32 +1059,33 @@ void cAnimationCurveVector::DoInsertValues(cAnimationCurve* position, uint32_t n
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
         if (n > 0) {
-            const cAnimationCurve temp(value);
+            const cAnimationCurve temp = value;
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
             cAnimationCurve* const pEnd = mpEnd;
             if (n < nExtra) {
-                cAnimationCurve* newEnd;
-                FUN_00aa1d30(&newEnd, mpEnd - n, mpEnd, mpEnd, position);
+                uninitialized_copy_curves(pEnd - n, pEnd, pEnd);
                 mpEnd += n;
                 copy_backward_curves(position, pEnd - n, pEnd);
                 fill_curves(position, position + n, &temp);
             } else {
-                uninit_fill_n_curves(mpEnd, n - nExtra, &temp);
+                uninit_fill_n_curves(pEnd, n - nExtra, &temp);
                 mpEnd += n - nExtra;
-                uninit_copy_curves(position, pEnd, mpEnd);
+                uninitialized_copy_curves(position, pEnd, mpEnd);
                 mpEnd += nExtra;
                 fill_curves(position, pEnd, &temp);
             }
+            if (temp.mCurve.mpBegin != 0 && *(int*)((char*)temp.mCurve.mpBegin - 4) != 0)
+                operator delete[](temp.mCurve.mpBegin);
         }
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (nPrevSize * 2) : 1;
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        cAnimationCurve* const pNewData = (cAnimationCurve*)operator new[](nNewSize * 0x28, g_eastlName, 0, 0, kEastlAllocFile, 0xd1);
+        cAnimationCurve* const pNewData = nNewSize ? (cAnimationCurve*)operator new[](nNewSize * sizeof(cAnimationCurve), g_eastlName, 0, 0, kEastlAllocFile, 0xd1) : 0;
         cAnimationCurve* pNewEnd = uninitialized_move_curves(mpBegin, position, pNewData);
         uninit_fill_n_curves(pNewEnd, n, &value);
         pNewEnd = uninitialized_move_curves(position, mpEnd, pNewEnd + n);
-        if (mpBegin != 0 && *(int*)((char*)mpBegin - 4) != 0)
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
@@ -1473,14 +1522,14 @@ extern float g_01471064;   // 0x1471064   0.5f
 extern float g_01485720;   // 0x1485720   1.0f
 extern float g_01485378;   // 0x1485378   0.0f
 extern float g_01565620;   // 0x1565620   large sentinel
-extern void __cdecl FUN_00a7f5a0(int a, int b, int c, int d, float e, int f, int g, int h, int i, int j, int k); // 0x00a7f5a0
+extern "C" void __cdecl FUN_00a7f5a0(void* a1, void* a2, void* a3, int a4, float a5, void* a6, void* a7, void* a8, bool a9, void* a10, int a11); // 0x00a7f5a0
 struct KeyDesc_s00aa83b0;
 struct Vec3_s00aa83b0 { float x, y, z; };
 extern void __cdecl FUN_00a81a20(Vec3_s00aa83b0* v, void* out);        // 0x00a81a20
 extern void __cdecl FUN_00a6c7a0(int a, int b, int* count, void** outPtr, int* outCount); // 0x00a6c7a0
 extern void __cdecl FUN_007cdbe0(void* a, void* b);                    // 0x007cdbe0
 extern float __cdecl FUN_007cdb90(void* a);                            // 0x007cdb90
-extern void* __cdecl EA_Swarm_SnapParticleToPath(int a, int b, int c, Vec3_s00aa83b0* d, Vec3_s00aa83b0* e, int f); // 0x00a79f60
+extern void* __cdecl EA_Swarm_SnapParticleToPath(void* a, float b, void* c, const void* d, const void* e, void* f); // 0x00a79f60
 struct cRWState_s00aa83b0 {
     void Init(const KeyDesc_s00aa83b0* key, const Vec3_s00aa83b0* vec, bool flag);  // 0x00a79430
 };
@@ -1526,23 +1575,26 @@ bool __cdecl StepParticleBallistic(BallisticParticle_s00aa83b0* o, float dt, cha
     return 1;
 }
 
+struct Vec3_s00aa84c0 { float x, y, z; };
+struct CopyT_s00aa84c0 : Vec3_s00aa84c0 { CopyT_s00aa84c0() {} CopyT_s00aa84c0(const Vec3_s00aa84c0& v) { x = v.x; y = v.y; z = v.z; } };
+struct VecT_s00aa84c0 : Vec3_s00aa84c0 { VecT_s00aa84c0() {} VecT_s00aa84c0(float a, float b, float c) { x = a; y = b; z = c; } };
+static __forceinline VecT_s00aa84c0 Add_s00aa84c0(const float* a, const float* b) { return VecT_s00aa84c0(a[0] + b[0], a[1] + b[1], a[2] + b[2]); }
+static __forceinline VecT_s00aa84c0 Scl_s00aa84c0(const Vec3_s00aa84c0& a, const float& s) { return VecT_s00aa84c0(a.x * s, a.y * s, a.z * s); }
+static __forceinline VecT_s00aa84c0 Mul_s00aa84c0(const Vec3_s00aa84c0& a, const float& s) { return VecT_s00aa84c0(s * a.x, s * a.y, s * a.z); }
+
 // @ 0x00aa84c0
-void __cdecl FUN_00aa84c0(int param_1, int param_2, int param_3, int param_4)
+void __cdecl FUN_00aa84c0(void* a1, float t, void* a3, void* a4)
 {
-    int iVar1 = param_4 + 0x214;
-    if (*(int*)(param_4 + 0x214) == *(int*)(param_4 + 0x218))
-        iVar1 = param_3 + 0x25c;
-    int a1 = (param_1 == 0) ? 0 : param_1 + 8;
-    float size = *(float*)(param_3 + 0x44);
-    Vec3_s00aa83b0 vecA;
-    vecA.x = (*(float*)(param_3 + 0x4c) + *(float*)(param_3 + 0x58)) * 0.5f;
-    vecA.y = (*(float*)(param_3 + 0x5c) + *(float*)(param_3 + 0x50)) * 0.5f;
-    vecA.z = (*(float*)(param_3 + 0x60) + *(float*)(param_3 + 0x54)) * 0.5f;
-    Vec3_s00aa83b0 vecB;
-    vecB.x = size * ((*(float*)(param_3 + 0x38) + *(float*)(param_3 + 0x2c)) * 0.5f);
-    vecB.y = size * ((*(float*)(param_3 + 0x3c) + *(float*)(param_3 + 0x30)) * 0.5f);
-    vecB.z = size * ((*(float*)(param_3 + 0x40) + *(float*)(param_3 + 0x34)) * 0.5f);
-    EA_Swarm_SnapParticleToPath(a1, param_2, iVar1, &vecA, &vecB, param_4 + 200);
+    char* src = (char*)a3;
+    char* own = (char*)a4;
+    void* list = own + 0x214;
+    if (*(int*)(own + 0x214) == *(int*)(own + 0x218))
+        list = src + 0x25c;
+    void* p = a1 ? (void*)((char*)a1 + 8) : 0;
+    const CopyT_s00aa84c0 c = Scl_s00aa84c0(Add_s00aa84c0((float*)(src + 0x38), (float*)(src + 0x2c)), 0.5f);
+    const CopyT_s00aa84c0 pos = Mul_s00aa84c0(c, *(float*)(src + 0x44));
+    const CopyT_s00aa84c0 off = Scl_s00aa84c0(Add_s00aa84c0((float*)(src + 0x4c), (float*)(src + 0x58)), 0.5f);
+    EA_Swarm_SnapParticleToPath(p, t, list, &off, &pos, own + 0xc8);
 }
 
 // @ 0x00aa85c0
@@ -1819,38 +1871,73 @@ void HandleObj_s00aa83b0::FUN_00aa8840(HandleReference_s00aa83b0* value)
     cur->dirty = true;
 }
 
+struct FloatValue_s00aa88c0 {
+    float v;
+    FloatValue_s00aa88c0() {}
+    FloatValue_s00aa88c0(float a) { v = a; }
+};
+struct FloatCurve_s00aa88c0 {
+    const float* mBegin;
+    const float* mEnd;
+    bool empty() const { return mBegin == mEnd; }
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+};
+struct cSwarmParams_s00aa88c0 {
+    char mPad000[8];
+    float mTime;                 // 0x08
+    float mDuration;             // 0x0c
+    char mPad010[0x28 - 0x10];
+    float mScale;                // 0x28
+};
+struct cSwarmEmitterInfo_s00aa88c0 {
+    char       mPad000[0x88];
+    FloatCurve_s00aa88c0 mCurve; // 0x88
+};
+static __forceinline float Between_s00aa88c0(const float& a, const float& b, float t) { return (b - a) * t + a; }
+static __forceinline float SampleFloatCurve_s00aa88c0(const FloatCurve_s00aa88c0& curve, FloatValue_s00aa88c0 t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return *curve.mBegin;
+    const float place = (float)last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return Between_s00aa88c0(curve.mBegin[index], curve.mBegin[index + 1], fraction);
+    return curve.mBegin[index];
+}
+static __forceinline int LoadValue_s00aa88c0(const int& member) { return member ? member : 0; }
+
 // @ 0x00aa88c0
 struct SwarmEmitter_s00aa83b0 {
-    void __thiscall FUN_00aa88c0(int param_2, int param_3);   // 0x00aa88c0
+    void*  m_vtbl;                       // 0x00
+    char   m_pad04[0x16 - 0x04];
+    unsigned char m_16;                  // 0x16
+    char   m_pad17[0x24 - 0x17];
+    void*  m_owner;                      // 0x24
+    void*  m_28;                         // 0x28
+    void*  m_2c;                         // 0x2c
+    char   m_pad30[0x100 - 0x30];
+    char   m_100[0x10];                  // 0x100
+    float  m_110;                        // 0x110
+    char   m_pad114[0x198 - 0x114];
+    float  m_198;                        // 0x198
+    char   m_pad19c[0x1e4 - 0x19c];
+    char   m_1e4[0x18];                  // 0x1e4
+    int    m_1fc;                        // 0x1fc
+    void __thiscall FUN_00aa88c0(void* p, void* arg);   // 0x00aa88c0
 };
-void SwarmEmitter_s00aa83b0::FUN_00aa88c0(int param_2, int param_3)
+void SwarmEmitter_s00aa83b0::FUN_00aa88c0(void* p, void* arg)
 {
-    char* self = (char*)this;
-    int iVar1 = *(int*)(self + 0x24);
-    float* pfVar2 = *(float**)(iVar1 + 0x88);
-    float fVar6 = *(float*)(self + 0x198) * *(float*)(param_2 + 0x28);
-    if (pfVar2 != *(float**)(iVar1 + 0x8c)) {
-        volatile float ratio = *(float*)(param_2 + 8) / *(float*)(param_2 + 0xc);
-        int iVar3 = (int)((*(int*)(iVar1 + 0x8c) - (int)pfVar2) >> 2) - 1;
-        float fVar4;
-        if (iVar3 == 0) {
-            fVar4 = *pfVar2;
-        } else {
-            float fVar5 = (float)(unsigned)iVar3;
-            fVar5 = fVar5 * ratio;
-            iVar3 = (int)fVar5;
-            int iv = *(int*)(iVar1 + 0x88);
-            fVar5 = fVar5 - (float)iVar3;
-            fVar4 = *(float*)(iv + iVar3 * 4);
-            if (fVar5 > g_01485378)
-                fVar4 = (*(float*)(iv + 4 + iVar3 * 4) - fVar4) * fVar5 + fVar4;
-        }
-        fVar6 = fVar4 * fVar6;
-    }
-    FUN_00a7f5a0(*(int*)(self + 0x28), *(int*)(self + 0x2c), (int)(self + 0x1e4),
-                 *(int*)(self + 0x1fc), *(float*)(self + 0x110) * fVar6, param_3,
-                 param_2 + 0x10, param_2 + 0x1c, *(char*)(self + 0x16) == 0,
-                 (int)(self + 0x100), 0);
+    const cSwarmEmitterInfo_s00aa88c0* info = (const cSwarmEmitterInfo_s00aa88c0*)m_owner;
+    const cSwarmParams_s00aa88c0* q = (const cSwarmParams_s00aa88c0*)p;
+    float v = m_198 * q->mScale;
+    if (!info->mCurve.empty())
+        v = v * SampleFloatCurve_s00aa88c0(info->mCurve, FloatValue_s00aa88c0(q->mTime / q->mDuration));
+    const FloatValue_s00aa88c0 scale(m_110);
+    FUN_00a7f5a0(m_28, m_2c, m_1e4, LoadValue_s00aa88c0(m_1fc), scale.v * v, arg,
+                 (char*)p + 0x10, (char*)p + 0x1c, m_16 == 0,
+                 m_100, 0);
 }
 
 // @ 0x00aa89d0

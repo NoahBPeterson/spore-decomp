@@ -3783,6 +3783,7 @@ struct PtrVector_s00ff9390 {
     T* mpCapacity;
     int size() const { return (int)(mpEnd - mpBegin); }
     T& operator[](int i) { return mpBegin[i]; }
+    void FUN_004558a0(T* position, const T& value);   // 0x004558a0 SPVector::DoInsertValue
 };
 struct cGameNoun_s00ff9390 {
     virtual void v0();
@@ -4157,12 +4158,11 @@ static inline int CategoryCount_s00ff95a0(cCategoryObj_s00ff95a0* obj)
 {
     return obj->m340.size() + obj->m354.size();
 }
-void FUN_004558a0_s00ff95a0(int* position, const int& value);        // 0x004558a0
 
 // @ 0x00ff95a0
 void FUN_00ff95a0()
 {
-    cGameNounManager_s00ff9390* nouns = NounManager_s00ff9390();
+    cGameNounManager_s00ff9390* nouns = (cGameNounManager_s00ff9390*)SP::NounManager();
     PtrVector_s00ff9390<cGameNoun_s00ff9390*>* others = &nouns->GetGameDataVector(GameData_b21080, GameData_d3d420,
                                                                GameData_b236c0, GameData_b1e500,
                                                                0x18c816a)->mData;
@@ -4199,7 +4199,7 @@ void FUN_00ff95a0()
                     if (end != 0)
                         *end = total;
                 } else {
-                    FUN_004558a0_s00ff95a0(end, total);
+                    totals.FUN_004558a0(end, total);
                 }
             }
             i++;

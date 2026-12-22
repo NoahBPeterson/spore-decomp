@@ -3759,9 +3759,11 @@ struct CvgRec {                                        // 0x1c-byte timeline rec
 struct CvgVec {                                        // begin/end of the 0x1c-stride vector
     CvgRec* mpBegin;                                   // +0x00
     CvgRec* mpEnd;                                     // +0x04
-    void InsertRange(CvgRec* first, CvgRec* last);     // 0x00cdb190
+    CvgRec* erase(CvgRec* first, CvgRec* last);        // 0x00cdb190
+    void clear() { erase(mpBegin, mpEnd); }
     void Append();                                     // 0x00cdb430
 };
+struct PtrVec_s00cd_c8b0;
 struct CvgObj {
     void**   mpVtbl;                                   // +0x000
     char     mPad04[0x300];                            // +0x004
@@ -3772,6 +3774,7 @@ struct CvgObj {
     uint32_t mB38;                                     // +0xb38
     uint32_t mB3c;                                     // +0xb3c
     uint32_t mB40;                                     // +0xb40
+    void CvgObj_AppendTransitionTargets(CvgObj* pCreature, const PtrVec_s00cd_c8b0& creatures);
 };
 struct PtrVec_s00cd_c8b0 {
     void** mpBegin;                                    // +0x00
@@ -3779,7 +3782,7 @@ struct PtrVec_s00cd_c8b0 {
 };
 void* __fastcall FUN_00c0c1a0(CvgObj* o);                                                // 0x00c0c1a0
 typedef float (__fastcall* CvgSlot80)(CvgObj* o, int unused, int arg);
-static void cvg_swap(CvgRec* r, CvgObj* o)
+static inline void cvg_swap(CvgRec* r, CvgObj* o)
 {
     uint32_t t0 = r->mX;
     r->mX = o->mB38;
@@ -9583,28 +9586,116 @@ int __fastcall FUN_00cdcb10(char* self, int edx_unused)
 }
 }  // namespace ns_00cdcb10
 
-// @ 0x00cdce40
-void __fastcall CvgObj_AppendTransitionTargets(CvgObj* self, int unused, PtrVec_s00cd_c8b0* list)
+// ---- verbatim port of the 0x00cdce40 original from slice s00cdc8b0 ----
+namespace port_00cdce40 {
+static inline void Swap(unsigned short*& a, unsigned short*& b)
 {
-    CvgVec* vec = &self->mTargets;
-    vec->InsertRange(vec->mpBegin, vec->mpEnd);
-    vec->Append();
-    CvgRec* rec = vec->mpEnd - 1;
-    cvg_swap(rec, self);
-    rec->mHandle = FUN_00c0c1a0(self);
-    rec->mId = self->mB20;
+    unsigned short* const temp = a;
+    a = b;
+    b = temp;
+}
+// eastl::basic_string<char16_t>
+struct String16 {
+    unsigned short* mpBegin;
+    unsigned short* mpEnd;
+    unsigned short* mpCapacity;
+    int             mnAllocator;
+    void swap(String16& x)
+    {
+        Swap(mpBegin, x.mpBegin);
+        Swap(mpEnd, x.mpEnd);
+        Swap(mpCapacity, x.mpCapacity);
+    }
+};
+struct Target {
+    String16 mName;
+    float    mfValue;               // +0x10
+    int      mnKey;                 // +0x14
+    int      mnOwner;               // +0x18
+};
+// eastl::vector
+struct TargetVector {
+    Target* mpBegin;
+    Target* mpEnd;
+    Target* mpCapacity;
+    Target* erase(Target* first, Target* last);                     // 0x00cdb190
+    void    push_back();                                            // 0x00cdb430
+    void    clear() { erase(mpBegin, mpEnd); }
+    Target& back() { return mpEnd[-1]; }
+};
+struct Creature {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void Slot68() = 0;
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void Slot7c() = 0;
+    virtual float GetValue(int n) = 0;                              // +0x80
+    int      mnData004[711];
+    int      mnOwner;               // +0xb20
+    int      mnDatab24[5];
+    String16 mName;                 // +0xb38
+    int GetKey();                                                   // 0x00c0c1a0
+};
+struct CreatureVector {
+    Creature** mpBegin;
+    Creature** mpEnd;
+    unsigned  size() const { return (unsigned)(mpEnd - mpBegin); }
+    Creature* operator[](unsigned n) const { return mpBegin[n]; }
+};
+struct Strategy {
+    int          mnData000[193];
+    TargetVector mTargets;          // +0x304
+    void SetTargets(Creature* pCreature, const CreatureVector& creatures);
+};
 
-    int count = (int)(list->mpEnd - list->mpBegin);
-    for (int i = 0; i < count; ++i) {
-        CvgObj* o = (CvgObj*)list->mpBegin[i];
-        vec->Append();
-        CvgRec* e = vec->mpEnd - 1;
-        cvg_swap(e, o);
-        e->mHandle = FUN_00c0c1a0(o);
-        e->mId = o->mB20;
-        e->mF10 = ((CvgSlot80)o->mpVtbl[0x20])(o, 0, 0);
+// @ 0x00cdce40
+void Strategy::SetTargets(Creature* pCreature, const CreatureVector& creatures)
+{
+    mTargets.clear();
+    mTargets.push_back();
+    Target& target = mTargets.back();
+    target.mName.swap(pCreature->mName);
+    target.mnKey = pCreature->GetKey();
+    target.mnOwner = pCreature->mnOwner;
+    const unsigned nCreatures = creatures.size();
+    for (unsigned i = 0; i < nCreatures; ++i) {
+        Creature* const pOther = creatures[i];
+        mTargets.push_back();
+        Target& target = mTargets.back();
+        target.mName.swap(pOther->mName);
+        target.mnKey = pOther->GetKey();
+        target.mnOwner = pOther->mnOwner;
+        target.mfValue = pOther->GetValue(0);
     }
 }
+}  // namespace port_00cdce40
 
 // ---- moved from slice s00cdcf70 (tool-lifted, non-matching); stand-ins kept in their own namespace.
 // The comma-separated virtual declarations preserve the exact vtable slot indices the lifter used.

@@ -4469,41 +4469,90 @@ void cTerrainTool::DragUpdate(float dt)
 
 namespace ns_f41dc0 {
 
-struct Action { int mType, mParam1, mParam2, mParam3, mFlags, mState; char pad[0x188-0x18]; };
-struct ActionBudget { int mBudget; };
+struct Action {
+    int32_t mType;                 // +0x000
+    int32_t mParam1;               // +0x004
+    int32_t mParam2;               // +0x008
+    int32_t mParam3;               // +0x00c
+    char    pad10[0x14 - 0x10];    // +0x010
+    uint32_t mFlags;               // +0x014
+    char    pad18[0x184 - 0x18];   // +0x018
+    int32_t mState;                // +0x184
+};
+struct ActionBudget { int32_t mUnused0; int32_t mBudget; };
 struct EvalObj { bool FUN_00f25ed0(); };
 struct EvalObjHolder { EvalObj* mEntries[1]; };
-struct ScenarioManager { int mCount238; char* mSpanBegin178; char* mSpanEnd17c; };
+struct Tutorial;
+struct ScenarioManager {
+    char     pad00[0x178];          // +0x000
+    int32_t  mSpanBegin178;         // +0x178
+    int32_t  mSpanEnd17c;           // +0x17c
+    char     pad180[0x238 - 0x180]; // +0x180
+    int32_t  mCount238;             // +0x238
+    Tutorial* mTutorialBegin;       // +0x23c
+    Tutorial* mTutorialEnd;         // +0x240
+    char     pad244[0x2bf4 - 0x244];// +0x244
+    void*    mRecordBegin;          // +0x2bf4
+    void*    mRecordEnd;            // +0x2bf8
+    char     pad2bfc[0x2c08 - 0x2bfc]; // +0x2bfc
+    uint8_t  mRecordFlag;           // +0x2c08
+};
 struct PosseSim { int FUN_00d52df0(); };
-struct Tutorial { Action* mActionBegin; Action* mActionEnd; };
-struct ActionExtra { int mExcluded, mCost; };
+struct Tutorial {
+    char    pad00[0x84];           // +0x000
+    Action* mActionBegin;          // +0x084
+    Action* mActionEnd;            // +0x088
+    char    pad8c[0x534 - 0x8c];    // +0x08c
+};
+struct ActionExtra {
+    uint8_t mExcluded;             // +0x000
+    char    pad01[3];
+    int32_t mCost;                 // +0x004
+    char    pad08[0x1ac - 0x08];   // +0x008
+};
 struct ActionExtraTable { ActionExtra mEntries[1]; };
-struct ActionRecord { int mKey, mObject; };
-struct ActionInfoHolder { struct { int mFlag; } mEntries[1]; };
-struct CostEntry { int mKey, mValue; };
+struct ActionInfoEntry {
+    uint16_t pad00;                // +0x000
+    uint8_t  mFlag;                // +0x002
+    char     pad03[0x4e0 - 0x003]; // +0x003
+};
+struct ActionInfoHolder {
+    char pad00[0x70];              // +0x000
+    ActionInfoEntry* mEntries;     // +0x070
+};
+struct ActionRecord {
+    int32_t mKey;                  // +0x000
+    int32_t mPad04;                // +0x004
+    void*   mObject;               // +0x008
+    char    pad0c[0x27e8 - 0x0c];  // +0x00c
+};
+struct CostEntry { int32_t mKey, mValue; };
 static int CostFind(const CostEntry* e, int n, int key) {
     int lo = 0, hi = n;
     while (lo < hi) { int mid = (lo + hi) >> 1; if (e[mid].mKey < key) lo = mid + 1; else hi = mid; }
     return (lo < n && e[lo].mKey == key) ? e[lo].mValue : 0;
 }
+#define COST_MAP_CAPACITY 128
 static void CostAdd(CostEntry* e, int* n, int key, int add) {
     int lo = 0, hi = *n;
     while (lo < hi) { int mid = (lo + hi) >> 1; if (e[mid].mKey < key) lo = mid + 1; else hi = mid; }
     if (lo < *n && e[lo].mKey == key) { e[lo].mValue += add; return; }
+    if (*n >= COST_MAP_CAPACITY) return;
     for (int i = *n; i > lo; --i) e[i] = e[i-1];
     e[lo].mKey = key; e[lo].mValue = add; ++*n;
 }
-extern "C" int  FUN_00f416b0(int, Action*, int, void*, int, int, char*, int);
-extern "C" char FUN_00f404d0(int, int);
 extern "C" char FUN_00f3b370(int);
-extern "C" void* FUN_00f3e8a0();
-extern "C" void* FUN_00f3be60(int);
 extern "C" void* FUN_00ed29b0(void*, void*, int*, unsigned char);
 extern "C" void* FUN_00d539d0();
 extern "C" int  FUN_00d52df0();
 struct ScenarioObj {
-    void* mpManager;
-    void* CallE8a0(int p) { return FUN_00f3e8a0(); }
+    char  pad00[0x10];              // +0x000
+    void* mpManager;                // +0x010
+    void* CallE8a0(int param);                          // 0x00f3e8a0
+    int  FUN_00f416b0(int idx, Action* a, int param, void* extra,
+                      int zero1, int zero2, char* out, int flag); // 0x00f416b0
+    char FUN_00f404d0(int param, int idx);              // 0x00f404d0
+    Tutorial* FUN_00f3be60(int idx);                    // 0x00f3be60
     bool f_41dc0(Action* a, int idx, void* p);
     bool f_420d0(int idx, Action* fixed, int n, int* out, void* p);
     bool Eval427c0();
@@ -4514,78 +4563,132 @@ struct ScenarioObj {
 bool ScenarioObj::f_41dc0(Action* a, int idx, void* pv)
 {
     ActionBudget* p = (ActionBudget*)pv;
-    char out = 0;
-    bool result = true, bVar1 = false;
+    char out = 0;                       // FUN_00f416b0 output
+    bool result = true;                 // local_6
+    bool bVar1 = false;                 // mParam1 == mParam2 for the first-probe group
+    bool bOther = false;                // local_13
     int limit = a->mParam3 - (p != 0 ? p->mBudget : 0);
-    a->mState = -1;
-    if ((unsigned)(a->mType - 1) > 0xa) return result;
     int n1;
+
+    a->mState = -1;
+
+    if ((unsigned)(a->mType - 1) > 0xa)
+        return result;
+
     switch (a->mType) {
-    case 6: case 9: case 10:
-        n1 = FUN_00f416b0(idx, a, a->mParam2, p, 0, 0, &out, 1);
-        if (n1 < limit) {
-            bool skip = false;
-            if (n1 == 0 && out != 0 && a->mState == -1 && p != 0 && FUN_00f3b370(a->mType)) {
-                if (FUN_00f404d0(a->mParam2, idx) == 0) {
-                    EvalObj* o = (EvalObj*)CallE8a0(a->mParam2);
-                    skip = (o != 0 && o->FUN_00f25ed0());
-                }
-            }
-            if (!skip) { result = false; a->mState = 0x11; }
-        } else {
-            if (p == 0) {
-                if (a->mParam3 != 0) break;
-            } else n1 = a->mParam3;
-            if (n1 == 0) { result = false; a->mState = 0x14; }
-        }
-        if (a->mParam1 == a->mParam2) bVar1 = true;
-        break;
-    default: break;
-    }
-    int n2 = FUN_00f416b0(idx, a, a->mParam1, p, 0, 0, &out, 1);
-    if (n2 < limit) {
-        if (result) {
-            bool skip = false;
-            if (n2 == 0 && out != 0 && a->mState == -1 && p != 0 && FUN_00f3b370(a->mType)) {
-                if (FUN_00f404d0(a->mParam1, idx) == 0) {
-                    EvalObj* o = (EvalObj*)CallE8a0(a->mParam1);
-                    skip = (o != 0 && o->FUN_00f25ed0());
-                }
-            }
-            if (!skip) { result = false; if (a->mState == -1) a->mState = 0x11; }
-        }
-    } else if (p == 0) {
-        if (a->mParam3 == 0) {
-            if (n2 == 0) {
-                if (result) {
-                    result = false;
-                    if (a->mState == -1) {
-                        EvalObj* o = (EvalObj*)CallE8a0(a->mParam1);
-                        a->mState = (o != 0 && o->FUN_00f25ed0()) ? 0x15 : 0x14;
+    case 6:
+    case 9:
+    case 10:
+        do {
+            n1 = FUN_00f416b0(idx, a, a->mParam2, p, 0, 0, &out, 1);
+            if (n1 < limit) {
+                if (n1 == 0 && out != 0 && a->mState == -1 && p != 0 &&
+                    FUN_00f3b370(a->mType)) {
+                    int param = a->mParam2;
+                    if (FUN_00f404d0(param, idx) == 0) {
+                        EvalObj* o = (EvalObj*)CallE8a0(param);
+                        if (o != 0 && o->FUN_00f25ed0())
+                            break;  // skip result=false for this probe
                     }
                 }
+                result = false;
+                a->mState = 0x11;
             } else {
-                EvalObj* o = (EvalObj*)CallE8a0(a->mParam1);
-                if (o != 0 && o->FUN_00f25ed0() && result) { result = false; if (a->mState == -1) a->mState = 0x15; }
+                if (p == 0) {
+                    if (a->mParam3 != 0)
+                        break;  // skip this probe's fallback
+                } else {
+                    n1 = a->mParam3;
+                }
+                if (n1 == 0) {
+                    result = false;
+                    a->mState = 0x14;
+                }
             }
-        }
-    } else if (a->mParam3 == 0) {
-        if (result) {
-            result = false;
-            if (a->mState == -1) {
-                EvalObj* o = (EvalObj*)CallE8a0(a->mParam1);
-                a->mState = (o != 0 && o->FUN_00f25ed0()) ? 0x15 : 0x14;
-            }
-        }
+        } while (0);
+        // after_first:
+        if (a->mParam1 == a->mParam2)
+            bVar1 = true;
+        break;
+    default:
+        break;
     }
-    if (bVar1 && n2 < 2 && result) { result = false; a->mState = 0x13; }
+
+    int n2 = FUN_00f416b0(idx, a, a->mParam1, p, 0, 0, &out, 1);
+    do {
+        if (n2 < limit) {
+            if (result) {
+                if (n2 == 0 && out != 0 && a->mState == -1 && p != 0 &&
+                    FUN_00f3b370(a->mType)) {
+                    int param = a->mParam1;
+                    if (FUN_00f404d0(param, idx) == 0) {
+                        EvalObj* o = (EvalObj*)CallE8a0(param);
+                        if (o != 0 && o->FUN_00f25ed0())
+                            break;  // leave the remaining branches
+                    }
+                }
+                result = false;
+                if (a->mState == -1)
+                    a->mState = 0x11;
+            }
+        } else if (p == 0) {
+            if (a->mParam3 == 0) {
+                if (n2 == 0) {
+                    if (result) {
+                        result = false;
+                        if (a->mState == -1) {
+                            EvalObj* o = (EvalObj*)CallE8a0(a->mParam1);
+                            if (o != 0 && o->FUN_00f25ed0())
+                                a->mState = 0x15;
+                            else
+                                a->mState = 0x14;
+                        }
+                    }
+                } else {
+                    EvalObj* o = (EvalObj*)CallE8a0(a->mParam1);
+                    if (o != 0 && o->FUN_00f25ed0() && result) {
+                        result = false;
+                        if (a->mState == -1)
+                            a->mState = 0x15;
+                    }
+                }
+            }
+        } else if (a->mParam3 == 0) {
+            if (result) {
+                result = false;
+                if (a->mState == -1) {
+                    EvalObj* o = (EvalObj*)CallE8a0(a->mParam1);
+                    if (o != 0 && o->FUN_00f25ed0())
+                        a->mState = 0x15;
+                    else
+                        a->mState = 0x14;
+                }
+            }
+        }
+    } while (0);
+    // done:
+    if (bVar1 && n2 < 2 && result) {
+        result = false;
+        a->mState = 0x13;
+    }
     if (a->mType == 5) {
         ScenarioManager* mgr = (ScenarioManager*)mpManager;
-        int value = mgr->mCount238, other;
-        if (p == 0) other = (int)((mgr->mSpanEnd17c - mgr->mSpanBegin178) / 0x38);
-        else other = ((PosseSim*)FUN_00d539d0())->FUN_00d52df0();
-        if (value - other < limit && result) { result = false; a->mState = 0x16; }
+        int value;
+        int other;
+        if (p == 0) {
+            value = mgr->mCount238;
+            other = (mgr->mSpanEnd17c - mgr->mSpanBegin178) / 0x38;
+        } else {
+            value = mgr->mCount238;
+            PosseSim* sim = (PosseSim*)FUN_00d539d0();
+            other = sim->FUN_00d52df0();
+        }
+        if (value - other < limit && result) {
+            result = false;
+            a->mState = 0x16;
+        }
     }
+    (void)bOther;
     return result;
 }
 
@@ -4593,105 +4696,240 @@ bool ScenarioObj::f_41dc0(Action* a, int idx, void* pv)
 bool ScenarioObj::f_420d0(int idx, Action* fixed, int n, int* out, void* pv)
 {
     ActionExtraTable* extraTable = (ActionExtraTable*)pv;
-    bool local_39 = false, local_3a = false;
+    bool local_39 = false;
+    bool local_3a = false;
     char local_3b = 0;
     Tutorial* tutorial = (Tutorial*)FUN_00f3be60(idx);
     int count = (int)(tutorial->mActionEnd - tutorial->mActionBegin);
-    if (count <= n) count = n + 1;
-    if (out != 0) *out = -1;
-    CostEntry costs[128]; int costCount = 0;
+    if (count <= n)
+        count = n + 1;
+    if (out != 0)
+        *out = -1;
+
+    CostEntry costs[COST_MAP_CAPACITY];
+    int costCount = 0;
+
     for (int pass = 0; pass < 2; ++pass) {
         for (int i = 0; i < count; ++i) {
-            Action* a = (fixed == 0 || n != i) ? &tutorial->mActionBegin[i] : fixed;
+            Action* a;
+            if (fixed == 0 || n != i)
+                a = &tutorial->mActionBegin[i];
+            else
+                a = fixed;
+
             bool active;
-            if (a->mType == 3) active = true;
-            else if (a->mType == 7 || a->mType == 6 || a->mType == 10 || a->mType == 9) active = false;
-            else continue;
-            if (pass != (active ? 0 : 1)) continue;
+            if (a->mType == 3)
+                active = true;
+            else if (a->mType == 7 || a->mType == 6 ||
+                     a->mType == 10 || a->mType == 9)
+                active = false;
+            else
+                continue;
+
+            if (pass != (active ? 0 : 1))
+                continue;
+
             ActionExtra* extra = 0;
-            if (extraTable != 0) { extra = &extraTable->mEntries[i]; if (extra->mExcluded != 0) continue; }
+            if (extraTable != 0) {
+                extra = &extraTable->mEntries[i];
+                if (extra->mExcluded != 0)
+                    continue;
+            }
+
             if (a->mParam1 != -1) {
                 int cost1 = FUN_00f416b0(idx, a, a->mParam1, extra, 0, 0, &local_3b, 0);
+
                 ScenarioManager* mgr = (ScenarioManager*)mpManager;
-                ActionRecord* recEnd = 0;
-                ActionRecord* rec = (ActionRecord*)FUN_00ed29b0(mgr, recEnd, &a->mParam1, 0);
-                void* found = (rec == 0) ? 0 : (void*)&rec->mObject;
-                if (pass == 0 && local_3b != 0 && extraTable != 0 && a->mType != 4 && a->mType != 5 && a->mType != 0xb) {
+                ActionRecord* recEnd = (ActionRecord*)mgr->mRecordEnd;
+                ActionRecord* rec = (ActionRecord*)FUN_00ed29b0(
+                    mgr->mRecordBegin, mgr->mRecordEnd, &a->mParam1, mgr->mRecordFlag);
+                if (rec == recEnd || a->mParam1 < rec->mKey)
+                    rec = recEnd;
+                void* found = (rec == recEnd) ? 0 : (void*)&rec->mObject;
+
+                if (pass == 0 && local_3b != 0 && extraTable != 0 &&
+                    a->mType != 4 && a->mType != 5 && a->mType != 0xb) {
                     ActionInfoHolder* holder = (ActionInfoHolder*)CallE8a0(a->mParam1);
-                    bool noFlag = (holder == 0) || (holder->mEntries[idx].mFlag == 0);
-                    if (noFlag && (found == 0 || ((EvalObj*)found)->FUN_00f25ed0())) cost1 = 0x7fffffff;
+                    bool noFlag = (holder == 0) ||
+                                  (holder->mEntries[idx].mFlag == 0);
+                    if (noFlag &&
+                        (found == 0 || ((EvalObj*)found)->FUN_00f25ed0()))
+                        cost1 = 0x7fffffff;
                 }
+
                 int value1 = CostFind(costs, costCount, a->mParam1);
-                int limit1 = a->mParam3; if (limit1 == 0) limit1 = cost1;
-                if (extraTable != 0) limit1 -= extra->mCost;
+
+                int limit1 = a->mParam3;
+                if (limit1 == 0)
+                    limit1 = cost1;
+                if (extraTable != 0)
+                    limit1 -= extra->mCost;
+
                 if (cost1 - value1 < limit1 && value1 > 0) {
                     local_39 = true;
                     if (fixed == 0 || a == fixed) {
-                        a->mFlags |= 1; if (a->mState == -1) a->mState = 0x18;
-                        if (a == fixed) local_3a = true;
-                        if (out != 0 && *out == -1) *out = i;
+                        a->mFlags |= 1;
+                        if (a->mState == -1)
+                            a->mState = 0x18;
+                        if (a == fixed)
+                            local_3a = true;
+                        if (out != 0 && *out == -1)
+                            *out = i;
                     }
                 }
-                if (pass == 0) CostAdd(costs, &costCount, a->mParam1, limit1);
+                if (pass == 0)
+                    CostAdd(costs, &costCount, a->mParam1, limit1);
             }
-            if ((a->mType == 9 || a->mType == 6 || a->mType == 10) && a->mParam2 != -1) {
+
+            if ((a->mType == 9 || a->mType == 6 || a->mType == 10) &&
+                a->mParam2 != -1) {
                 int cost2 = FUN_00f416b0(idx, a, a->mParam2, extra, 0, 0, &local_3b, 0);
                 EvalObj* obj = (EvalObj*)CallE8a0(a->mParam2);
-                if (cost2 == 0 && local_3b != 0 && extraTable != 0 && a->mType != 4 && a->mType != 5 && a->mType != 0xb &&
-                    FUN_00f404d0(a->mParam2, idx) == 0 && (obj == 0 || obj->FUN_00f25ed0())) cost2 = 0x7fffffff;
+
+                if (cost2 == 0 && local_3b != 0 && extraTable != 0 &&
+                    a->mType != 4 && a->mType != 5 && a->mType != 0xb &&
+                    FUN_00f404d0(a->mParam2, idx) == 0 &&
+                    (obj == 0 || obj->FUN_00f25ed0()))
+                    cost2 = 0x7fffffff;
+
                 int value2 = CostFind(costs, costCount, a->mParam2);
-                int limit2 = a->mParam3; if (limit2 == 0) limit2 = cost2;
-                if (extraTable != 0) limit2 -= extra->mCost;
+
+                int limit2 = a->mParam3;
+                if (limit2 == 0)
+                    limit2 = cost2;
+                if (extraTable != 0)
+                    limit2 -= extra->mCost;
+
                 if (cost2 - value2 < limit2 && value2 > 0) {
                     local_39 = true;
                     if (fixed == 0 || a == fixed) {
-                        a->mFlags |= 1; if (a->mState == -1) a->mState = 0x18;
-                        if (out != 0 && *out == -1) *out = i;
+                        a->mFlags |= 1;
+                        if (a->mState == -1)
+                            a->mState = 0x18;
+                        if (a == fixed)
+                            local_3a = true;
+                        if (out != 0 && *out == -1)
+                            *out = i;
                     }
                 }
-                if (pass == 0) CostAdd(costs, &costCount, a->mParam2, limit2);
+                if (pass == 0)
+                    CostAdd(costs, &costCount, a->mParam2, limit2);
             }
         }
     }
-    (void)local_3a;
-    return local_39;
+
+    return fixed != 0 ? local_3a : local_39;
 }
 
 extern "C" void FUN_00f41bb0(void*, void*, void*);
 extern "C" void* g_16c7aa4;
+extern "C" int  FUN_00efc520();
+extern "C" void FUN_00efc8c0(int);
+struct Obj6c0200 { void* FUN_006c0200(); };
+struct ObjEE3020 { void FUN_00ee3020(); };
+struct ScenarioGlobals {
+    char pad00[0x14];
+    Obj6c0200* mpField14;
+};
+static int TutorialCount(void* manager)
+{
+    ScenarioManager* mgr = (ScenarioManager*)manager;
+    return (int)(mgr->mTutorialEnd - mgr->mTutorialBegin);
+}
 
 // @ 0x00f427c0
 bool ScenarioObj::Eval427c0()
 {
-    Tutorial* t = (Tutorial*)FUN_00f3be60(0);
-    if (t == 0) return false;
-    int n = (int)(t->mActionEnd - t->mActionBegin);
-    int out = -1;
-    for (int i = 0; i < n; ++i) {
-        Action* a = &t->mActionBegin[i];
-        if (a->mFlags & 2) continue;
-        if (f_41dc0(a, i, 0)) continue;
-        bool dup = false;
-        for (int j = 0; j < i; ++j) {
-            Action* b = &t->mActionBegin[j];
-            if (b->mParam1 == a->mParam1 && b->mParam2 == a->mParam2) { dup = true; break; }
-        }
-        if (dup) { a->mFlags |= 1; if (a->mState == -1) a->mState = 0x17; }
+    char result = 1;
+    int saved = FUN_00efc520();
+    int idx = 0;
+    int count = TutorialCount(mpManager);
+
+    if (count > 0) {
+        int off = 0;
+        do {
+            FUN_00efc8c0(idx);
+
+            Tutorial* tutorial = 0;
+            if (idx >= 0) {
+                ScenarioManager* mgr = (ScenarioManager*)mpManager;
+                int n = (int)(mgr->mTutorialEnd - mgr->mTutorialBegin);
+                if (idx < n)
+                    tutorial = (Tutorial*)((char*)mgr->mTutorialBegin + off);
+            }
+            if (tutorial == 0)
+                break;
+
+            int actionCount = (int)(tutorial->mActionEnd - tutorial->mActionBegin);
+            unsigned actionOffset = 0;
+            unsigned j = 0;
+            if (actionCount != 0) {
+                do {
+                    do {
+                        Action* a = (Action*)((char*)tutorial->mActionBegin + actionOffset);
+                        if (f_41dc0(a, idx, 0) == 0) {
+                            // set the flag below
+                        } else {
+                            bool matched = false;
+                            for (unsigned k = 0; k < j; ++k) {
+                                Action* prev = &tutorial->mActionBegin[k];
+                                if (a->mType != prev->mType)
+                                    continue;
+                                if (a->mParam1 == prev->mParam1) {
+                                    if ((a->mType != 9 && a->mType != 6 && a->mType != 10) ||
+                                        (a->mParam2 == prev->mParam2 && a->mParam2 != -1)) {
+                                        matched = true;
+                                        break;
+                                    }
+                                } else if ((a->mType == 9 || a->mType == 6 || a->mType == 10) &&
+                                           a->mParam1 == prev->mParam2 &&
+                                           a->mParam2 == prev->mParam1) {
+                                    matched = true;
+                                    break;
+                                }
+                            }
+                            if (matched) {
+                                a->mState = 0x17;
+                                // fall through to lab_set
+                            } else {
+                                a->mFlags &= ~1u;
+                                break;  // skip setting the flag
+                            }
+                        }
+                        // lab_set:
+                        a->mFlags |= 1;
+                        result = 0;
+                    } while (0);
+                    // lab_next:
+                    actionOffset += 0x188;
+                    ++j;
+                } while (j < (unsigned)actionCount);
+            }
+
+            if (f_420d0(idx, 0, -1, 0, 0) != 0)
+                result = 0;
+
+            off += 0x534;
+            ++idx;
+        } while (idx < TutorialCount(mpManager));
     }
-    f_420d0(0, 0, -1, &out, 0);
-    Call41820(0);
-    void* root = g_16c7aa4;
-    if (root != 0) FUN_00f41bb0(this, 0, root);
-    return out >= 0;
+
+    FUN_00efc8c0(saved);
+
+    ScenarioGlobals* globals = (ScenarioGlobals*)g_16c7aa4;
+    void* refreshed = globals->mpField14->FUN_006c0200();
+    ((ObjEE3020*)refreshed)->FUN_00ee3020();
+
+    return result;
 }
 
 } // namespace ns_f41dc0
 
 namespace ns_f42a50b {
 
-void* __cdecl eastl_alloc(size_t size, const char* name, int a, int b, const char* file, int line);
+void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, const char* file, int line);
 void  __cdecl eastl_free(void* p);
-struct FmTriple { int32_t m00, m04, m08; };
+struct FmTriple { int32_t m00, m04, m08; void* FUN_00f3b5e0(int32_t* key, float f); };
 struct FmQuad { int32_t m00, m04, m08, m0C; };
 struct FmStr { void* mpBegin; void* mpEnd; void* mpCapacity; void Destroy(void*, void*); };
 struct FmEntry {
@@ -4713,7 +4951,6 @@ static void fm_push(FmEntryVec* v, int32_t a, int32_t b, int32_t c) {
 extern "C" bool FUN_004bbe20(void*, int32_t);
 extern "C" void FUN_00eef810(void*, int32_t, int32_t, int32_t);
 extern "C" void* FUN_0067cb40();
-extern "C" void* FUN_00401090();
 extern "C" void* FUN_00b3d300();
 extern "C" void FUN_00f3c1d0(const void*, void*, void*, void*);
 extern "C" void FUN_00f42670(void*, int, void*);
@@ -4726,7 +4963,13 @@ struct FmObj544 {
     char pad000[0x544]; int32_t m544; char pad548[0x57C-0x548]; int32_t m57C;
     char pad580[0x59C-0x580]; float f59C; char pad5A0[0x5AC-0x5A0]; float f5AC, f5B0;
 };
-struct FmCode { int32_t m00; void Ctor(); void Dtor(); };
+struct FmObj401090 { FmObj544* FUN_004df550(const void* key); };
+extern "C" FmObj401090* FUN_00401090();
+struct FmSub5A8 { void BFC470(uint32_t v); };
+struct FmAvatar { char pad00[0x5A8]; FmSub5A8 m5A8; };
+struct FmNounMgr { void* B1FDB0(); };
+struct FmCode { int32_t m00; void FUN_00f28b30(); void FUN_00f280f0(); };
+struct FmApplyTarget { void FUN_00f42670(int32_t n, FmCode* code); };
 struct ActionDesc { char pad00[4]; uint32_t m04; };
 struct Action {
     uint8_t b000, b001, b002; char pad003[1]; int32_t m004; char pad008[0x170-0x008]; int32_t m170;
@@ -4752,60 +4995,99 @@ extern "C" void* FUN_0067dcd0();
 // @ 0x00f42a50
 void __cdecl f_42a50(Action* self, const ActionDesc* desc)
 {
-    self->f484 = 0.0f; self->m4A8 = self->m4AC = self->m4B0 = self->m4B4 = self->m4B8 = 1; self->m4A4 = -1;
-    self->b001 = 0; self->b002 = 0;
+    self->f484 = 0.0f;
+    self->m4A8 = 1;
+    self->m4AC = 1;
+    self->m4B0 = 1;
+    self->m4B4 = 1;
+    self->m4B8 = 1;
+    self->m4A4 = -1;
+    self->b001 = 0;
+    self->b002 = 0;
+
     FUN_00f3c1d0(desc, &self->p49C, &self->p498, &self->p4A0);
-    FmCode code; code.Ctor(); code.m00 = 2;
+
+    FmCode code;
+    code.FUN_00f28b30();
+    code.m00 = 2;
+
     switch (desc->m04) {
     case 0x2399be55: {
-        self->b001 = 1; self->f48C = g_148d33c;
-        void* obj = FUN_0067de30(); void* sub = 0; void* arr = 0; int32_t count = 0;
+        self->b001 = 1;
+        self->f48C = g_148d33c;
+        void* obj = FUN_0067de30();
+        void* sub = 0;
+        void* arr = 0;
+        int32_t count = 0;
         ((void(__thiscall*)(void*, uint32_t, void*, void**))(*((char**)*(void**)obj + 11)))(obj, 0x2980610e, g_15b052c, &sub);
-        if (sub) {
+        if (sub != 0) {
             FUN_006a08b0(sub, 0xf69d44ec, &arr, &count);
-            if (arr && count > 0) self->f48C = ((float*)arr)[count-1];
+            if (arr != 0 && count > 0)
+                self->f48C = ((float*)arr)[count - 1];
             fm_release(sub);
         }
         break;
     }
     case 0x2b978c46: {
-        FmObj544* o = (FmObj544*)((void*(*)() )FUN_00401090)();
-        if (o) {
-            o = (FmObj544*)((FmObj544*(__thiscall*)(void*, const void*))(*((char**)*(void**)o + 0)))(o, desc);
-            if (o) {
-                if (o->f5AC > o->f5B0) self->m4AC = 0;
-                else if (o->f5B0 > o->f5AC) self->m4AC = 5;
-                else self->m4AC = 4;
-                float t = o->f59C;
-                if (t >= (float)g_16c8974) self->f484 = g_16c89a4;
-                else if (t >= (float)g_16c8964) self->f484 = g_16c8994;
-                else if (t >= (float)g_16c8954) self->f484 = g_16c8984;
-                self->f490 = (float)o->m544; self->m4B8 = 3;
-                uint32_t k = (uint32_t)o->m57C;
-                bool hit = (k == 0x372e2c04 || k == 0x9ea3031a || k == 0xccc35c46 || k == 0x4178b8e8 || k == 0x65672ade);
-                code.m00 = hit ? 0 : 1;
-            }
+        FmObj544* o = FUN_00401090()->FUN_004df550(desc);
+        if (o != 0) {
+            if (o->f5AC > o->f5B0)
+                self->m4AC = 0;
+            else if (o->f5B0 > o->f5AC)
+                self->m4AC = 5;
+            else
+                self->m4AC = 4;
+
+            float t = o->f59C;
+            if (t >= (float)g_16c8974)
+                self->f484 = g_16c89a4;
+            else if (t >= (float)g_16c8964)
+                self->f484 = g_16c8994;
+            else if (t >= (float)g_16c8954)
+                self->f484 = g_16c8984;
+
+            self->f490 = (float)o->m544;
+            self->m4B8 = 3;
+
+            uint32_t k = (uint32_t)o->m57C;
+            bool hit = (k == 0x372e2c04 || k == 0x9ea3031a || k == 0xccc35c46 ||
+                        k == 0x4178b8e8 || k == 0x65672ade);
+            code.m00 = hit ? 0 : 1;
         }
         break;
     }
-    case 0x24682294: case 0x476a98c7: {
+    case 0x24682294:
+    case 0x476a98c7: {
         self->m4AC = 3;
-        void* obj = FUN_0067dcd0(); void* out = 0;
+        void* obj = FUN_0067dcd0();
+        void* out = 0;
         bool ok = ((bool(__thiscall*)(void*, void*, void**, int, int, int, int))(*((char**)*(void**)obj + 3)))(obj, (void*)desc, &out, 0, 0, 0, 0);
-        if (ok && out) {
+        if (ok && out != 0) {
             void* r = ((void*(__thiscall*)(void*, uint32_t))(*((char**)*(void**)out + 3)))(out, 0x3c609f8);
             int32_t k = *(int32_t*)((char*)r + 0x18);
-            if (k == 0xbc1041e6 || k == 0x8f963dcb || k == 0x9ad7d4aa || k == 0xc15695da ||
-                k == 0xf670aa43 || k == 0x1f2a25b6 || k == 0x2a5147a9 || k == 0x7d433fad) self->f484 = g_16c8994;
-            else if (k == 0x1a4e0708 || k == 0x98e03c0d || k == 0x441cd3e6 || k == 0x2090a11b || k == 0x449c040f) self->f484 = g_16c89a4;
+            switch (k) {
+            case 0xbc1041e6: case 0x8f963dcb: case 0x9ad7d4aa: case 0xc15695da:
+            case 0xf670aa43: case 0x1f2a25b6: case 0x2a5147a9: case 0x7d433fad:
+                self->f484 = g_16c8994;
+                break;
+            case 0x1a4e0708: case 0x98e03c0d: case 0x441cd3e6: case 0x2090a11b:
+            case 0x449c040f:
+                self->f484 = g_16c89a4;
+                break;
+            default:
+                break;
+            }
         }
-        fm_release(out); break;
+        fm_release(out);
+        break;
     }
-    default: break;
+    default:
+        break;
     }
-    FUN_00f42670((char*)&self->m170 + 0x4, 5, &code);
-    FUN_00f42670(&self->m004, 5, &code);
-    code.Dtor();
+
+    ((FmApplyTarget*)&self->m170)->FUN_00f42670(5, &code);
+    ((FmApplyTarget*)&self->m004)->FUN_00f42670(5, &code);
+    code.FUN_00f280f0();
 }
 
 // @ 0x00f43010
@@ -4850,23 +5132,94 @@ bool __cdecl f_43200(FmTriple* out, void* a, int32_t b)
 // @ 0x00f43420
 FmRecord* FmBuilder::Build(const FmTriple& a, const FmQuad& b)
 {
-    if (mp8C) {
-        mp8C->m04 = a.m00; mp8C->m08 = a.m04; mp8C->m0C = a.m08;
-        mp8C->m10 = b.m00; mp8C->m14 = b.m04; mp8C->m18 = b.m08; mp8C->m1C = b.m0C;
-        FUN_00f3da90(this, mp8C, 1); return mp8C;
+    if (mp8C != 0) {
+        mp8C->m04 = a.m00;
+        mp8C->m08 = a.m04;
+        mp8C->m0C = a.m08;
+        mp8C->m10 = b.m00;
+        mp8C->m14 = b.m04;
+        mp8C->m18 = b.m08;
+        mp8C->m1C = b.m0C;
+        FUN_00f3da90(this, mp8C, 1);
+        return mp8C;
     }
+
     FmCtx* ctx = mp10;
-    ctx->m150 = a.m00; ctx->m154 = a.m04; ctx->m158 = a.m08;
-    ctx->m15C = b.m00; ctx->m160 = b.m04; ctx->m164 = b.m08; ctx->m168 = b.m0C;
-    FmRecord* rec = (FmRecord*)eastl_alloc(0x234, (const char*)0x148d340, 0, 0, (const char*)0, 0);
-    if (rec) rec = rec->FUN_00f2aac0();
+    ctx->m150 = a.m00;
+    ctx->m154 = a.m04;
+    ctx->m158 = a.m08;
+    ctx->m15C = b.m00;
+    ctx->m160 = b.m04;
+    ctx->m164 = b.m08;
+    ctx->m168 = b.m0C;
+
+    FmRecord* rec = (FmRecord*)FUN_00f473a0(0x234, (const char*)0x148d340, 0, 0, (const char*)0, 0);
+    if (rec != 0)
+        rec = rec->FUN_00f2aac0();
     mp8C = rec;
-    rec->m00 = -2; rec->m04 = ctx->m150; rec->m08 = ctx->m154; rec->m0C = ctx->m158;
-    rec->m10 = ctx->m15C; rec->m14 = ctx->m160; rec->m18 = ctx->m164; rec->m1C = ctx->m168;
+
+    rec->m00 = -2;
+    rec->m04 = ctx->m150;
+    rec->m08 = ctx->m154;
+    rec->m0C = ctx->m158;
+    rec->m10 = ctx->m15C;
+    rec->m14 = ctx->m160;
+    rec->m18 = ctx->m164;
+    rec->m1C = ctx->m168;
     rec->f20 = ctx->f16C;
-    FUN_00f3fa20(rec, ctx->m170);
-    FUN_00f3da90(this, rec, 1);
-    return rec;
+
+    bool build = false;
+    if (ctx->m130 == 0) {
+        build = true;
+    } else {
+        void* o = FUN_0067dcd0();
+        bool ok = ((bool(__thiscall*)(void*, int32_t*, int, int, int, int, int))(*((char**)*(void**)o + 3)))(o, &ctx->m130, 0, 0, 0, 0, 0);
+        if (!ok)
+            build = true;
+    }
+    if (build) {
+        FmTriple t = f_43010();
+        ctx->m130 = t.m00;
+        ctx->m134 = t.m04;
+        ctx->m138 = t.m08;
+    }
+
+    FUN_00f3fa20(&ctx->m130, 0);
+    FUN_00f3da90(this, mp8C, 0);
+
+    {
+        uint32_t flag = ctx->m174;
+        void* nm = FUN_00b3d300();
+        void* avatar = ((FmNounMgr*)nm)->B1FDB0();
+        ((FmAvatar*)avatar)->m5A8.BFC470(flag);
+    }
+
+    int32_t total = (int32_t)((ctx->m17C - ctx->m178) / 0x38);
+    if (total > 0) {
+        int32_t left = (int32_t)((m12C - m128) / 0xC);
+        for (int32_t i = 0; i < total; ++i) {
+            char* e = (char*)ctx->m178 + i * 0x38;
+            FmTriple t;
+            t.m00 = *(int32_t*)(e + 0);
+            t.m04 = *(int32_t*)(e + 4);
+            t.m08 = *(int32_t*)(e + 8);
+            if (*(int32_t*)(e + 0x20) == 0 && left > 0) {
+                int32_t n = (int32_t)((m12C - m128) / 0xC);
+                char* s = (char*)m128 + (n - left) * 0xC;
+                t.m00 = *(int32_t*)(s + 0);
+                t.m04 = *(int32_t*)(s + 4);
+                t.m08 = *(int32_t*)(s + 8);
+                --left;
+            }
+            void* q = t.FUN_00f3b5e0(&rec->m04, rec->f20);
+            if (q != 0) {
+                void* r = ((void*(__thiscall*)(void*, uint32_t))(*((char**)*(void**)q + 3)))(q, 0x13f94d4);
+                if (r != 0)
+                    ((FmSub5A8*)r)->BFC470(ctx->m174);
+            }
+        }
+    }
+    return mp8C;
 }
 
 

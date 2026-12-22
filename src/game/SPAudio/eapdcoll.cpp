@@ -52,6 +52,9 @@ struct CollNode {
 struct Pair {
     CollNode*  node;
     CollNode** bucket;
+    Pair() {}
+    Pair(CollNode* n, CollNode** b) : node(n), bucket(b) {}
+    explicit Pair(CollNode** b) : node(*b), bucket(b) {}
 };
 
 struct InsResult {
@@ -213,7 +216,7 @@ struct CollRecv {
     void Add(Atom key, unsigned count, void* data);               // 0xa58ba0
     void EraseKey(Atom key);                                      // 0xa586d0
     bool LookupKey(uint32_t a0, uint32_t a1, uint32_t a2, int* outA, int* outB); // 0xa57b60
-    bool LookupIndex(uint32_t a0, uint32_t a1, uint32_t a2, int idx, void* out); // 0xa57be0
+    bool LookupIndex(Atom key, int idx, void* out); // 0xa57be0
 };
 
 struct CollLess {
@@ -298,21 +301,25 @@ bool x_coll_setup();
 namespace EA { namespace Audio { namespace Eapd {
 bool CollPool::Init(int count, void* a, void* b)
 {
+    bool ok = false;
     if (mBuf) {
         Free(mBuf);
         mBuf = 0;
     }
-    unsigned n = (unsigned)((float)count * 1.3333334f);
+    unsigned n = (unsigned)((float)(unsigned)count * 1.3333334f);
+    mSize = n;
     if (n < 3)
         mSize = 3;
     else
         mSize = FUN_00921340(n) + 1;
     if (mSize * 4 == 0x20)
-        return reinterpret_cast<FixedPool*>(this)->Init(0x20, count + 1, a, b);
-    if (!reinterpret_cast<FixedPool*>(this)->Init(0x20, count, a, b))
-        return false;
-    mBuf = Alloc(mSize * 4);
-    return mBuf != 0;
+        ok = reinterpret_cast<FixedPool*>(this)->Init(0x20, count + 1, a, b);
+    else if (reinterpret_cast<FixedPool*>(this)->Init(0x20, count, a, b)) {
+        void* buf = Alloc(mSize * 4);
+        mBuf = buf;
+        ok = (buf != 0);
+    }
+    return ok;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -340,17 +347,12 @@ void CollList::SpliceNodes(CollIter a, CollList* b, CollIter c, CollIter d)
 namespace EA { namespace Audio { namespace Eapd {
 Pair* CollTable::Lookup(Pair* out, CollNode* key)
 {
-    unsigned h = HashOf(key);
-    unsigned b = h % mBucketCount;
-    CollNode** bp = mBuckets + b;
-    CollNode* n = Find(*bp, key, h);
-    if (n) {
-        out->node = n;
-        out->bucket = bp;
-    } else {
-        out->node = mBuckets[mBucketCount];
-        out->bucket = mBuckets + mBucketCount;
-    }
+    const unsigned c = HashOf(key);
+    CollNode** const buckets = mBuckets;
+    const unsigned count = mBucketCount;
+    const unsigned n = c % count;
+    CollNode* const pNode = Find(buckets[n], key, c);
+    *out = pNode ? Pair(pNode, buckets + n) : Pair(buckets + count);
     return out;
 }
 }}}  // namespace EA::Audio::Eapd
@@ -477,26 +479,37 @@ bool CollLess::Less(CollNode* a, CollNode* b)
         x = a;
         y = b;
     }
-    Atom lhs;
-    Atom rhs;
+    int keyType, keyA, keyB;
+    int keyType2, keyA2, keyB2;
     if (index < 1) {
-        lhs = y->mKey;
-        rhs = x->mKey;
+        keyType  = y->mKey.mType;
+        keyA     = y->mKey.mValue;
+        keyB     = y->mKey.mSym;
+        keyType2 = x->mKey.mType;
+        keyA2    = x->mKey.mValue;
+        keyB2    = x->mKey.mSym;
     } else {
-        lhs.mType = 0; lhs.mValue = 0; lhs.mSym = 0;
-        recv->LookupIndex(y->mKey.mType, y->mKey.mValue, y->mKey.mSym, index, &lhs);
-        rhs.mType = 0; rhs.mValue = 0; rhs.mSym = 0;
-        recv->LookupIndex(x->mKey.mType, x->mKey.mValue, x->mKey.mSym, index, &rhs);
+        keyType = 0; keyA = 0; keyB = 0;
+        Atom ky;
+        ky.mType = y->mKey.mType;
+        ky.mValue = y->mKey.mValue;
+        ky.mSym = y->mKey.mSym;
+        recv->LookupIndex(ky, index, &keyType);
+        keyType2 = 0; keyA2 = 0; keyB2 = 0;
+        Atom kx;
+        kx.mType = x->mKey.mType;
+        kx.mValue = x->mKey.mValue;
+        kx.mSym = x->mKey.mSym;
+        recv->LookupIndex(kx, index, &keyType2);
     }
-    if (lhs.mType != rhs.mType || lhs.mType == 0)
-        return rhs.mType < lhs.mType;
-    if (lhs.mType == 1) {
-        return lhs.mFloat < rhs.mFloat;
-    }
-    if (lhs.mType != 2)
+    if (keyType != keyType2 || keyType == 0)
+        return keyType2 < keyType;
+    if (keyType == 1)
+        return *(float*)&keyA < *(float*)&keyA2;
+    if (keyType != 2)
         return false;
-    const char* s = reinterpret_cast<const char*>(lhs.mSym);
-    const char* t = reinterpret_cast<const char*>(rhs.mSym);
+    const char* s = reinterpret_cast<const char*>(keyB);
+    const char* t = reinterpret_cast<const char*>(keyB2);
     for (;;) {
         unsigned char c1 = static_cast<unsigned char>(*s);
         unsigned char c2 = static_cast<unsigned char>(*t);

@@ -4682,6 +4682,16 @@ void __cdecl IntroSortLoop_ab80(Elem12_ab80* first, Elem12_ab80* last, int depth
 }  // namespace mig_42ab80
 
 // ---- uninitialized move of IdPtrVec elements: exact slice source -----------------------------
+// Global IdPtrVecBase mirrors the slice's global class so the constructor call resolves to the
+// same retail symbol (??0IdPtrVecBase@@QAE@ABU0@@Z == 0x0042ad20) as the slice does.
+struct IdPtrVecBase {
+    mig_42ab80::Pair_ab80* mBegin;
+    mig_42ab80::Pair_ab80* mEnd;
+    mig_42ab80::Pair_ab80* mCapacity;
+    mig_42ab80::Allocator_ab80 mAllocator;
+    IdPtrVecBase(const IdPtrVecBase& o) throw();
+    void Dtor() throw();
+};
 namespace mig_s0042adf0 {
 inline void* operator new(unsigned int, void* p) { return p; }
 struct Allocator { const char* mpName; };
@@ -4693,18 +4703,12 @@ struct Tag {};
 struct TagB { char c; TagB() : c(0) {} };
 struct Tag3c { char x, y, z; };
 struct Pair { uint32_t a, b; };
-struct IdPtrVecBase
-{
-    Pair* mBegin; Pair* mEnd; Pair* mCapacity; Allocator mAllocator;
-    IdPtrVecBase(const IdPtrVecBase& o);   // FUN_0042ad20
-    void Dtor();                           // IdPtrVec_dtor (0x00421190)
-};
 struct IdPtrVecFlag { uint8_t value; };
-struct IdPtrVec : IdPtrVecBase
+struct IdPtrVec : ::IdPtrVecBase
 {
     uint32_t pad;
     IdPtrVecFlag flag;
-    IdPtrVec(const IdPtrVec& o) : IdPtrVecBase(o), flag(o.flag) {}
+    IdPtrVec(const IdPtrVec& o) throw() : IdPtrVecBase(o), flag(o.flag) {}
 };
 gi<Pair> __cdecl UninitCopyPairs(gi<const Pair> a, gi<const Pair> b, gi<Pair> c, Tag t);   // FUN_0042ec30
 inline void DestroyElem(IdPtrVec* p, int flags)

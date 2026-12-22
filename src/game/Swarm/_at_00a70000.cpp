@@ -393,13 +393,23 @@ struct MaterialParam {          // 0x18 bytes
     uint8_t  mPad13;
     uint32_t mPad14;
 };
-struct DefaultCopyTag {};
-struct GenIter { MaterialParam* p; };
+struct GenIter { MaterialParam* p; GenIter() : p(0) {} };
+struct NotTrivial {};
+GenIter        UninitCopyImpl(MaterialParam* first, MaterialParam* last, MaterialParam* dest, NotTrivial tag); // 0x00720d70
+static __forceinline MaterialParam* UninitCopy(MaterialParam* first, MaterialParam* last, MaterialParam* dest)
+{
+    NotTrivial tag;
+    const GenIter it(UninitCopyImpl(first, last, dest, tag));
+    return it.p;
+}
 extern "C" MaterialParam* Obj15_20200(MaterialParam* first, MaterialParam* last, MaterialParam* dest) throw(...);      // 0x00720200
-GenIter*       UninitCopyGen(GenIter* out, MaterialParam* first, MaterialParam* last, MaterialParam* dest); // 0x00720d70
 MaterialParam* CopyBackward(MaterialParam* first, MaterialParam* last, MaterialParam* destEnd); // 0x00cc8b50
-void           UninitFillN(MaterialParam* dest, uint32_t n, const MaterialParam* v);            // 0x00714910
-void           UninitFillN(MaterialParam* dest, uint32_t n, const MaterialParam* v, DefaultCopyTag t);
+void           UninitFillImpl(MaterialParam* dest, uint32_t n, const MaterialParam* v, NotTrivial tag); // 0x00714910
+static __forceinline void UninitFillN(MaterialParam* dest, uint32_t n, const MaterialParam* v)
+{
+    NotTrivial tag;
+    UninitFillImpl(dest, n, v, tag);
+}
 struct ParamVec {
     MaterialParam* mpBegin;
     MaterialParam* mpEnd;
@@ -954,39 +964,36 @@ void ReadMaterialParam(IStream* s, MaterialParam* o)
 // @ 0x00a787f0
 void ParamVec::insert(MaterialParam* position, uint32_t n, const MaterialParam& value)
 {
-    if (n > (uint32_t)(mpCapacity - mpEnd)) {
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const MaterialParam temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            MaterialParam* const pEnd = mpEnd;
+            if (n < nExtra) {
+                UninitCopy(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Copy24((unsigned int*)position, (unsigned int*)(position + n), (unsigned int const*)&temp);
+            } else {
+                UninitFillN(pEnd, n - nExtra, &temp);
+                mpEnd += n - nExtra;
+                UninitCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                Copy24((unsigned int*)position, (unsigned int*)pEnd, (unsigned int const*)&temp);
+            }
+        }
+    } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        uint32_t nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
-        uint32_t nNewSize = nPrevSize + n;
-        if (nGrowSize > nNewSize) nNewSize = nGrowSize;
-        MaterialParam* pNewData = 0;
-        if (nNewSize)
-            pNewData = (MaterialParam*)operator new(nNewSize * sizeof(MaterialParam), "EASTL", 0, 0, kEastlAllocFile, 0xd1);
+        const uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        MaterialParam* pNewData = nNewSize ? (MaterialParam*)operator new(nNewSize * sizeof(MaterialParam), "EASTL", 0, 0, kEastlAllocFile, 0xd1) : 0;
         MaterialParam* pNewEnd = Obj15_20200(mpBegin, position, pNewData);
-        UninitFillN(pNewEnd, n, &value, DefaultCopyTag());
+        UninitFillN(pNewEnd, n, &value);
         pNewEnd = Obj15_20200(position, mpEnd, pNewEnd + n);
         if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
-    } else if (n != 0) {
-        const MaterialParam temp = value;
-        MaterialParam* const pOldEnd = mpEnd;
-        const uint32_t nExtra = (uint32_t)(pOldEnd - position);
-        if (n < nExtra) {
-            GenIter tmp;
-            UninitCopyGen(&tmp, pOldEnd - n, pOldEnd, pOldEnd);
-            mpEnd += n;
-            CopyBackward(position, pOldEnd - n, pOldEnd);
-            Copy24((unsigned int*)position, (unsigned int*)(position + n), (unsigned int const*)&temp);
-        } else {
-            UninitFillN(pOldEnd, n - nExtra, &temp);
-            mpEnd += n - nExtra;
-            GenIter tmp;
-            UninitCopyGen(&tmp, position, pOldEnd, mpEnd);
-            mpEnd += nExtra;
-            Copy24((unsigned int*)position, (unsigned int*)pOldEnd, (unsigned int const*)&temp);
-        }
     }
 }
 
@@ -2149,8 +2156,7 @@ SurfaceSpec_s00a7d540* SurfaceSpec_s00a7d540::SwapAssign(const SurfaceSpec_s00a7
 }
 
 // ---- items of slice s00a7d5e0 begin
-extern const float g_1485720_s00a7d8a0;  // 0x01485720 (1.0f)
-extern const float g_13f11c8_s00a7d8a0;  // 0x013f11c8 (1e-6f)
+extern float g_1485720;  // 0x01485720 (1.0f)
 extern const float g_16776f8_s00a7d8a0[9];  // 0x016776f8 (unit rotation matrix)
 
 struct RefTarget_s00a7d5e0 {
@@ -2213,7 +2219,7 @@ RefElement_s00a7d5e0* __cdecl CopyRefElementsBackward(const RefElement_s00a7d5e0
 }
 
 // @ 0x00a7d6b0
-void cTransform_RotateVector(cTransform* self, Vector3* v)
+void __fastcall cTransform_RotateVector(cTransform* self, int edx_unused, Vector3* v)
 {
     if (!(self->mFlags & 2))
         return;
@@ -2235,6 +2241,7 @@ struct Vector3_s00a7d8a0 {
     float x, y, z;
     Vector3_s00a7d8a0() {}
     Vector3_s00a7d8a0(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    Vector3_s00a7d8a0(const Vector3_s00a7d8a0& o) : x(o.x), y(o.y), z(o.z) {}
 };
 // stand-in for the game's cSPTransform (PDB size 0x38); local name avoids the header class
 struct cSPTransform_s00a7d8a0 {
@@ -2243,7 +2250,7 @@ struct cSPTransform_s00a7d8a0 {
     Vector3_s00a7d8a0 mTranslation;
     float mScale;
     struct { Vector3_s00a7d8a0 xAxis, yAxis, zAxis; } mRotation;
-    void TransformInversePoint(Vector3_s00a7d8a0*) {}
+    void TransformInversePoint(Vector3_s00a7d8a0* p); // 0x007cda70
 };
 struct QuadSource_s00a7d8a0 { Vector3_s00a7d8a0 corner, u, v; };
 struct QuadOwner_s00a7d8a0 { uint8_t pad[0x40]; QuadSource_s00a7d8a0* mpQuad; };
@@ -2297,7 +2304,7 @@ bool __stdcall ProjectPoint(float offset, void* unused1, Vector3_s00a7d8a0* pPoi
     cSPTransform_s00a7d8a0* xf = &pPlane->mTransform;
     Vector3_s00a7d8a0 p = *pPoint;
 
-    if (xf->mScale != g_1485720_s00a7d8a0 || (xf->mFlags & 6) != 0) {
+    if (xf->mScale != g_1485720 || (xf->mFlags & 6) != 0) {
         if (xf->mFlags & 2) {
             Vector3_s00a7d8a0 r;
             r.x = xf->mRotation.yAxis.x * p.y + xf->mRotation.zAxis.x * p.z + xf->mRotation.xAxis.x * p.x;
@@ -2311,13 +2318,13 @@ bool __stdcall ProjectPoint(float offset, void* unused1, Vector3_s00a7d8a0* pPoi
 
     Vector3_s00a7d8a0 rel(p.x - pPlane->mOrigin.x,
                          p.y - pPlane->mOrigin.y,
-                         p.z - pPlane->mOrigin.z + g_13f11c8_s00a7d8a0);
+                         p.z - pPlane->mOrigin.z + g_13f11c8);
     float dist = sqrtf(rel.x * rel.x + rel.y * rel.y + rel.z * rel.z);
     float d = pPlane->mD + offset;
     if (d <= dist)
         return false;
 
-    float inv = g_1485720_s00a7d8a0 / dist;
+    float inv = g_1485720 / dist;
     Vector3_s00a7d8a0 n = Scale_d8a0(rel, inv);
     Vector3_s00a7d8a0 projected = Add_d8a0(pPlane->mOrigin, Scale_d8a0(n, d));
     xf->TransformInversePoint(&projected);
@@ -2347,10 +2354,10 @@ extern "C" void __cdecl FUN_0093a780(void*, void*, int, int); // 0x0093a780
 extern "C" void __cdecl FUN_0093a800(void*, void*, int, int); // 0x0093a800
 extern "C" void __cdecl FUN_007ed920(void*, void*);           // 0x007ed920
 extern "C" void* __cdecl FUN_00539440(void*, void*);          // 0x00539440
-extern float DAT_0167764c_s00a7f2e0;      // 0x0167764c
-extern float DAT_01677650_s00a7f2e0;      // 0x01677650
-extern float DAT_01677654_s00a7f2e0;      // 0x01677654
-extern const float DAT_016776f8_s00a7f2e0[9];  // 0x016776f8
+extern float DAT_0167764c;      // 0x0167764c
+extern float DAT_01677650;      // 0x01677650
+extern float DAT_01677654;      // 0x01677654
+extern const float DAT_016776f8[9];  // 0x016776f8
 extern unsigned int DAT_01564c98_s00a7fc10;   // 0x01564c98
 
 struct ElemOps_s00a7f2e0 {
@@ -2384,6 +2391,11 @@ struct IObjA_s00a7f470 {
     virtual void v10(); virtual void v14(void*); virtual void v18(void*); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(void*);
+};
+// Matrix33::Assign (thiscall) at 0x0041cb40
+struct Matrix33_s00a7f470 {
+    float m[9];
+    void FUN_0041cb40(const void* rhs);  // 0x0041cb40
 };
 struct Cfg_s00a7f470 {
     unsigned short flags;  // +0x00
@@ -2529,14 +2541,13 @@ void __cdecl FUN_00a7f470(int A1, int A2, IFactory_s00a7f470* A3, void* A4p, int
         obj->v00();
 
         Cfg_s00a7f470 cfg;
-        cfg.f4    = DAT_0167764c_s00a7f2e0;
-        cfg.f8    = DAT_01677650_s00a7f2e0;
+        cfg.f4    = DAT_0167764c;
+        cfg.f8    = DAT_01677650;
         cfg.count = 0;
-        cfg.fc    = DAT_01677654_s00a7f2e0;
+        cfg.fc    = DAT_01677654;
         cfg.flags = 0;
         cfg.f14   = DAT_01485720;
-        for (int i = 0; i < 9; ++i)
-            cfg.mat[i] = DAT_016776f8_s00a7f2e0[i];
+        ((Matrix33_s00a7f470*)cfg.mat)->FUN_0041cb40(DAT_016776f8);
 
         cfg.flags = (unsigned short)(cfg.flags | 4);
         cfg.count = (unsigned short)(cfg.count + 1);
@@ -2662,8 +2673,8 @@ char __cdecl FUN_00a7f8d0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int
                             param_7, param_8, vec, iVar5, iVar3);
                         if (cVar2 != 0) {
                             float fVar8 = *(float*)(p->par + 0x1c);
-                            if (fVar8 != DAT_01485378 &&
-                                (fVar8 == DAT_01485720 ||
+                            if (fVar8 != 0.0f &&
+                                (fVar8 == 1.0f ||
                                  ((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() <= fVar8)) {
                                 if (-1 < *(int*)(p->par + 0x3c))
                                     FUN_00a7f470(param_1, *(int*)(p->par + 0x3c), (IFactory_s00a7f470*)param_2,
@@ -2676,8 +2687,8 @@ char __cdecl FUN_00a7f8d0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int
 
                             float fSlide = param_9[2] * vec[2] + param_9[1] * vec[1] + *param_9 * vec[0];
                             float fStack_10 = vec[2] * fSlide;
-                            float fVar10 = *(float*)(p->par + 0x10) + DAT_01485720;
-                            float fVar9 = DAT_01485720 - *(float*)(p->par + 0x14);
+                            float fVar10 = *(float*)(p->par + 0x10) + 1.0f;
+                            float fVar9 = 1.0f - *(float*)(p->par + 0x14);
                             param_9[0] = param_9[0] - ((vec[0] * fSlide) * fVar10 + (*param_9 - vec[0] * fSlide) * fVar9);
                             param_9[1] = param_9[1] - ((vec[1] * fSlide) * fVar10 + (param_9[1] - vec[1] * fSlide) * fVar9);
                             param_9[2] = param_9[2] - (fStack_10 * fVar10 + (param_9[2] - fStack_10) * fVar9);
@@ -2690,7 +2701,7 @@ char __cdecl FUN_00a7f8d0(int param_1, int param_2, ElemVec_s00a7f2e0* pvec, int
                 char cVar2 = ((IObjB_s00a7f5a0*)p->obj)->v10(param_8, param_8, vec, param_10, iVar5, iVar3);
                 if (cVar2 != 0) {
                     float fVar8 = -((param_9[2] * vec[2] + param_9[1] * vec[1]) + *param_9 * vec[0]);
-                    if (DAT_01485378 < fVar8) {
+                    if (0.0f < fVar8) {
                         param_9[0] = param_9[0] + vec[0] * fVar8;
                         param_9[1] = param_9[1] + vec[1] * fVar8;
                         param_9[2] = param_9[2] + vec[2] * fVar8;

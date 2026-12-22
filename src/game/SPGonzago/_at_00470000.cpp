@@ -943,9 +943,9 @@ E64_s00476a40* Vec64_s00476a40::erase(E64_s00476a40* first, E64_s00476a40* last)
 {
     E64_s00476a40* newEnd = first;
     for (E64_s00476a40* q = last; q != mpEnd; ++q, ++newEnd)
-        newEnd->Ctor(q);
-    for (E64_s00476a40* r = newEnd; r < mpEnd; ++r) {
-    }
+        *newEnd = *q;
+    for (E64_s00476a40* r = newEnd; r < mpEnd; ++r)
+        r->~E64_s00476a40();
     mpEnd -= (last - first);
     return first;
 }

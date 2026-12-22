@@ -2850,8 +2850,9 @@ bool UpdateParticle(cParticle* particle, float dt, const cParticlesDescription* 
                 effect->mSourceTransform.InverseTransformPoint(p);
             if (effect->mEmitMap->PointInMap(p)) {
                 float height = effect->mEmitMap->Height(p);
-                Vector2 range(effect->mEmissionVolume.mMin.z, effect->mEmissionVolume.mMax.z);
-                height += (float)FUN_007cdb90(range);
+                struct RangePair { float lo, hi; RangePair(float a, float b) : lo(a), hi(b) {} };
+                RangePair range(effect->mEmissionVolume.mMin.z, effect->mEmissionVolume.mMax.z);
+                height += (float)FUN_007cdb90(*(const Vector2*)&range);
                 p.z = height;
                 if (effect->mEmitMapInWorldSpace)
                     effect->mRigidTransform.InverseTransformPoint(p);

@@ -342,8 +342,8 @@ struct cTerrainCamera {
     u8   mbFlag17;  // +0x17
 };
 struct cPlanetModel_s00ce_90c0 {
-    char pad00[0x64];
-    int  mContinentFlags;  // +0x64
+    char  pad00[0x64];
+    u8*   mpContinentIsWater;  // +0x64: byte flags per continent
     void* __thiscall GetContinent(void* key);   // 0x00b88590
 };
 struct CVehicleIcon_ce94 {
@@ -1931,34 +1931,76 @@ int Simulator::cCityDisplayStrategy::HandleMessage(int msgID, void* msg)
     return 1;
 }
 
+// The retail 0x00ce8d00 call is the CityDisplay's SetVehicleMenu: thiscall, with the display in ECX.
+struct CityDisplayMenu_s00ce9b70 {
+    void SetVehicleMenu(void* pItem, void* pVehicle);  // 0x00ce8d00
+};
+
+// The slice's eastl::map vehicle lookup, rebuilt on this file's real map/node types.
+struct VehicleRef_s00ce9b70 {
+    void* mpObject;
+    VehicleRef_s00ce9b70(void* p) : mpObject(p) { if (mpObject) ((IRefCounted*)mpObject)->AddRef(); }
+    ~VehicleRef_s00ce9b70() { if (mpObject) ((IRefCounted*)mpObject)->Release(); }
+};
+struct NodeBase_s00ce9b70 {
+    NodeBase_s00ce9b70* mpNodeRight;
+    NodeBase_s00ce9b70* mpNodeLeft;
+    NodeBase_s00ce9b70* mpNodeParent;
+    char mColor;
+};
+struct Node_s00ce9b70 : NodeBase_s00ce9b70 {
+    void* first;      // +0x10
+    int   second;     // +0x14
+};
+struct Iterator_s00ce9b70 {
+    Node_s00ce9b70* mpNode;
+    explicit Iterator_s00ce9b70(NodeBase_s00ce9b70* p) : mpNode((Node_s00ce9b70*)p) {}
+    Node_s00ce9b70* operator->() const { return mpNode; }
+    bool operator==(const Iterator_s00ce9b70& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const Iterator_s00ce9b70& x) const { return mpNode != x.mpNode; }
+};
+struct VehicleMap_s00ce9b70 {
+    int               mnCompare;
+    NodeBase_s00ce9b70 mAnchor;      // +0x04
+    int               mnSize;
+    int               mnAllocator;
+    Iterator_s00ce9b70 begin() { return Iterator_s00ce9b70(mAnchor.mpNodeLeft); }
+    Iterator_s00ce9b70 end() { return Iterator_s00ce9b70(&mAnchor); }
+    Iterator_s00ce9b70 lower_bound(const VehicleRef_s00ce9b70& key) {
+        NodeBase_s00ce9b70* pCurrent = mAnchor.mpNodeParent;
+        NodeBase_s00ce9b70* pRangeEnd = &mAnchor;
+        while (pCurrent) {
+            if (!(((Node_s00ce9b70*)pCurrent)->first < key.mpObject)) {
+                pRangeEnd = pCurrent;
+                pCurrent = pCurrent->mpNodeLeft;
+            } else {
+                pCurrent = pCurrent->mpNodeRight;
+            }
+        }
+        return Iterator_s00ce9b70(pRangeEnd);
+    }
+    Iterator_s00ce9b70 find(const VehicleRef_s00ce9b70& key) {
+        const Iterator_s00ce9b70 itLower(lower_bound(key));
+        if (itLower == end() || key.mpObject < itLower->first)
+            return end();
+        return itLower;
+    }
+};
+
 // @ 0x00ce9b70
 void Simulator::cCityDisplayStrategy::SelectVehicle(void* vehicle, int bSetEnabled, int bEnabled)
 {
-    int i;
-    for (i = 0; i < 4; i++) {
-        eastl::rbtree_node_base* anchor = &mVehiclePosseMaps[i].mAnchor;
-        RefPtr::AddRef(vehicle);
-        VehiclePosseMap::Node* parent = (VehiclePosseMap::Node*)anchor->mpNodeParent;
-        VehiclePosseMap::Node* best = (VehiclePosseMap::Node*)anchor;
-        while (parent != 0) {
-            if (parent->mValue.first < vehicle) {
-                parent = (VehiclePosseMap::Node*)parent->mpNodeLeft;
-            } else {
-                best = parent;
-                parent = (VehiclePosseMap::Node*)parent->mpNodeRight;
-            }
-        }
-        VehiclePosseMap::Node* found = (best != (void*)anchor && best->mValue.first <= vehicle) ? best : (VehiclePosseMap::Node*)anchor;
-        RefPtr::Release(vehicle);
-        if (found != (void*)anchor) {
-            void* key = found->mValue.second;
-            void* item = ((::cSPUIPosse_s00e2_4700*)mPosses[i])->FindItem((int)(key));
-            if (item != 0) {
-                if (bSetEnabled != 0) {
-                    ((CIcon*)item)->SetEnabled((u8)bEnabled);
-                }
-                SetVehicleTask((cGameData*)item, (cGameData*)vehicle);
-                FUN_00ce8d00(item, vehicle, 0);
+    const u8 bSet = (u8)bSetEnabled;
+    for (int i = 0; i < 4; ++i) {
+        const Iterator_s00ce9b70 it = ((VehicleMap_s00ce9b70*)&mVehiclePosseMaps[i])->find(vehicle);
+        if (it != ((VehicleMap_s00ce9b70*)&mVehiclePosseMaps[i])->end()) {
+            const int nId = it->second;
+            void* const pItem = ((::cSPUIPosse_s00e2_4700*)mPosses[i])->FindItem(nId);
+            if (pItem) {
+                if (bSet)
+                    ((CIcon*)pItem)->SetEnabled((u8)bEnabled);
+                SetVehicleTask((cGameData*)pItem, (cGameData*)vehicle);
+                ((CityDisplayMenu_s00ce9b70*)this)->SetVehicleMenu(pItem, vehicle);
             }
             return;
         }
@@ -1997,31 +2039,25 @@ void Simulator::cCityDisplayStrategy::RefreshVehicleIcons(cGameData* vehicle)
 void Simulator::cCityDisplayStrategy::UpdateVehicleContinent(cGameData* vehicle)
 {
     cPlanetModel_s00ce_90c0* pm = (cPlanetModel_s00ce_90c0*)SP::PlanetModel();
-    if (pm == 0) return;
-    void* cont = pm->GetContinent(vehicle);
-    u8 flag = *(u8*)((char*)cont + pm->mContinentFlags);
+    if (pm) {
+    int nContinent = (int)pm->GetContinent(vehicle);
+    const u8 bWater = pm->mpContinentIsWater[nContinent];
 
-    int idx;
-    for (idx = 0; idx < 4; idx++) {
-        cSPUIPosse* posse = mPosses[idx];
-        if (posse == 0) continue;
-        eastl::rbtree_node_base* anchor = &mVehiclePosseMaps[idx].mAnchor;
-        VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)anchor->mpNodeLeft;
-        for (; node != (void*)anchor; node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node)) {
+    for (int i = 0; i < 4; ++i) {
+        if (mPosses[i] == 0) continue;
+        VehiclePosseMap::Node* node = (VehiclePosseMap::Node*)mVehiclePosseMaps[i].mAnchor.mpNodeLeft;
+        while (node != (void*)&mVehiclePosseMaps[i].mAnchor) {
             cGameData* other = (cGameData*)node->mValue.first;
-            void* item = ((::cSPUIPosse_s00e2_4700*)posse)->FindItem((int)(node->mValue.second));
-            if (other == 0 || item == 0) continue;
-            u32 u = other->mContinent;
-            if (u != 2) {
-                if (u != (flag == 0)) continue;
-                if (u != 2) {
-                    void* kb = ((void*(__thiscall*)(void*))(*(void**)(*(char**)other + 0x2c)))((char*)other + 0x34);
-                    void* cc = pm->GetContinent(kb);
-                    if (cc != cont) continue;
+            void* item = ((::cSPUIPosse_s00e2_4700*)mPosses[i])->FindItem((int)(node->mValue.second));
+            if (other != 0 && item != 0) {
+                if (other->mContinent == 2 || other->mContinent == (int)(bWater ? 0 : 1)) {
+                    if (other->mContinent == 2 || (int)pm->GetContinent(((void*(__thiscall*)(void*))(*(void**)(*(char**)other + 0x2c)))((char*)other + 0x34)) == nContinent)
+                        ((void(__thiscall*)(void*, int))(*(void**)(*(char**)item + 0xb8)))(item, 2);
                 }
             }
-            ((void(__thiscall*)(void*, int))(*(void**)(*(char**)item + 0xb8)))(item, 2);
+            node = (VehiclePosseMap::Node*)RBTreeIncrement((RBNode*)node);
         }
+    }
     }
 }
 
@@ -2670,53 +2706,61 @@ Simulator::cCityDisplayStrategy* Simulator::cCityDisplayStrategy::Ctor(Simulator
 
 // The header's VehiclePosseMap has the retail anchor/node layout but does not declare the two
 // out-of-line tree operations these functions call (0x00ceb2b0 find-or-insert, 0x00ceab60 insert).
-namespace {
 struct VehiclePosseMap_s00ceb2b0 : Simulator::VehiclePosseMap {
     typedef Simulator::VehiclePosseMap::Node Node;
+    typedef EA::AutoRefCount<IRefCounted> Key;
     struct ValueType {
-        EA::AutoRefCount<IRefCounted> first;
-        EA::COM::IUnknown32* second;
+        Key first;
+        int second;
+        ValueType(const Key& a, const int& b) : first(a), second(b) {}
     };
     struct Iter {
         Node* n;
-        explicit Iter(Node* p) : n(p) {}
+        Iter(Node* p) : n(p) {}
         Iter(const Iter& o) : n(o.n) {}
+        ValueType* operator->() const { return (ValueType*)&n->mValue; }
+        bool operator==(const Iter& x) const { return n == x.n; }
     };
-    struct TT { char c; };
+    struct TT { char c; TT(bool b) : c((char)b) {} };
 
     Iter Insert(Iter pos, const ValueType& v, TT tag);                           // 0x00ceab60
-    EA::COM::IUnknown32*& FindOrInsert(const EA::AutoRefCount<IRefCounted>& key);  // 0x00ceb2b0
+    int& FindOrInsert(const EA::AutoRefCount<IRefCounted>& key);  // 0x00ceb2b0
     void** FindOrInsert(void* key);                                              // 0x00ceb2b0, the void* ABI callers use
+
+    static const Key& KeyOf(const Node* pNode) { return *(const Key*)&pNode->mValue; }
+    static bool IsLess(const Key& a, const Key& b) { return a.mpObject < b.mpObject; }
+    Iter end() { return Iter((Node*)&mAnchor); }
+    __forceinline Iter lower_bound(const Key& key) {
+        Node* pCurrent = (Node*)mAnchor.mpNodeParent;
+        Node* pRangeEnd = (Node*)&mAnchor;
+        while (pCurrent) {
+            if (!IsLess(KeyOf(pCurrent), key)) {
+                pRangeEnd = pCurrent;
+                pCurrent = (Node*)pCurrent->mpNodeLeft;
+            } else {
+                pCurrent = (Node*)pCurrent->mpNodeRight;
+            }
+        }
+        return Iter(pRangeEnd);
+    }
+    __forceinline Iter insert(Iter pos, const ValueType& v) {
+        return Insert(pos, v, TT(false));
+    }
 };
 struct cSPUIPosseItemCiv_s00ceb430 { void* ctor(void* pNoun); };  // 0x00e25950
 struct AutoRefSlot_s00ceb430 { void Assign(void* p); };           // 0x00b5f950 AutoRefCount::operator=
 struct CStub_s00ceb430 { float* GetColor(float* pOut); };         // 0x00c9f650
-}  // namespace
 
 extern "C" char g_1476a7c[];       // 0x01476a7c "UI/PosseItem"
 extern "C" const float g_13f2100;  // 0x013f2100 255.0f, the colour-channel scale
 
 // @ 0x00ceb2b0
-EA::COM::IUnknown32*& VehiclePosseMap_s00ceb2b0::FindOrInsert(const EA::AutoRefCount<IRefCounted>& key)
+int& VehiclePosseMap_s00ceb2b0::FindOrInsert(const EA::AutoRefCount<IRefCounted>& key)
 {
-    Node* pAnchor = (Node*)&mAnchor;
-    Node* pBound = pAnchor;
-    Node* pNode = (Node*)mAnchor.mpNodeParent;
-    while (pNode != 0) {
-        if (!((uint32_t)pNode->mValue.first < (uint32_t)key.mpObject)) {
-            pBound = pNode;
-            pNode = (Node*)pNode->mpNodeLeft;
-        } else {
-            pNode = (Node*)pNode->mpNodeRight;
-        }
-    }
-    if (pBound == pAnchor || (uint32_t)key.mpObject < (uint32_t)pBound->mValue.first) {
-        ValueType v = { key, 0 };
-        TT tag;
-        tag.c = 0;
-        pBound = Insert(Iter(pBound), v, tag).n;
-    }
-    return pBound->mValue.second;
+    Iter it(lower_bound(key));
+    if (it.n == end().n || IsLess(key, it->first))
+        it = insert(it, ValueType(key, 0));
+    return it->second;
 }
 
 // @ 0x00ceb430

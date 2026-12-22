@@ -3566,16 +3566,20 @@ void EntryVec::grow(unsigned a2, unsigned a3)
         return;
     }
     int count = (p[1] - p[0]) / 0x50;
-    int buf = 0;
+    int buf;
     int cap;
-    if (count == 0) {
-        cap = 1;
+    do {
+        if (count != 0) {
+            cap = count * 2;
+            if (cap == 0) {
+                buf = 0;
+                break;
+            }
+        } else {
+            cap = 1;
+        }
         buf = (int)FUN_00f473a0(cap * 0x50, "Simulator", 0, 0, ALLOC_FILE_S00EBB4C0, 0xd1);
-    } else {
-        cap = count * 2;
-        if (cap != 0)
-            buf = (int)FUN_00f473a0(cap * 0x50, "Simulator", 0, 0, ALLOC_FILE_S00EBB4C0, 0xd1);
-    }
+    } while (0);
     {
         int dst = FUN_00ebbdf0(p[0], (int)a2, buf);
         FUN_00ebb860(p[0], (int)a2, buf);

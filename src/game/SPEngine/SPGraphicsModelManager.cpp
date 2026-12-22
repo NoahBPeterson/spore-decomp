@@ -1450,19 +1450,25 @@ struct LoadJob {
     uint32_t count;        // +0x4c (overlaps refs end; see original)
     bool Step(cJobW* cj);
 };
-struct E14V { float x, y, z, w; };
-struct E14 {
-    int a; E14V v;
-    E14(const E14& o) {
-        a = o.a;
-        unsigned sign = (unsigned)o.a >> 31;
-        if ((sign & 1) == 0) {
-            E14V* d = &v;
-            if (d) { d->x = o.v.x; d->y = o.v.y; d->z = o.v.z; d->w = o.v.w; }
-        }
-    }
-    E14& operator=(const E14& o);   // 0x7456a0
+struct E14V {
+    float a, b, c, d;
+    static void* operator new(unsigned, void* p) { return p; }
+    E14V(const E14V& x) : a(x.a), b(x.b), c(x.c), d(x.d) {}
 };
+struct E14 {
+    unsigned a;
+    float v[4];
+    bool IsEmpty() const { return ((a >> 31) & 1) != 0; }
+    E14(const E14& x);
+    E14& operator=(const E14& o);   // 0x7456a0
+    static void* operator new(unsigned, void* p) { return p; }
+};
+inline E14::E14(const E14& x)
+{
+    a = x.a;
+    if (!x.IsEmpty())
+        new (v) E14V(*(const E14V*)x.v);
+}
 E14* __cdecl copy_backward14(E14* first, E14* last, E14* dest);          // 0x745f40
 E14* __cdecl uninit_copy14(E14* first, E14* last, E14* dest);            // 0x745bb0
 void* __cdecl operator_new_dbg(unsigned size, const char* name, int a, int b, const char* file, int line);
@@ -2048,6 +2054,12 @@ struct Elem1C {
 Elem1C* ext_copy_range(Elem1C* first, Elem1C* last, Elem1C* dest);        // 0x00743d90 (returns end of dest)
 void ext_copy_range_tail(Elem1C* first, Elem1C* last, Elem1C* dest);      // 0x00745f00
 Elem1C* ext_copy_backward(Elem1C* first, Elem1C* last, Elem1C* dest);     // 0x00748470
+static __forceinline Elem1C* uninit_move1C(Elem1C* first, Elem1C* last, Elem1C* dest)
+{
+    Elem1C* const result = ext_copy_range(first, last, dest);
+    ext_copy_range_tail(first, last, dest);
+    return result;
+}
 struct VecElem1C {
     Elem1C* mpBegin;
     Elem1C* mpEnd;
@@ -2615,7 +2627,7 @@ class cMWObject_s0075_1560 {
 namespace SP {
 struct cModelInfo_s0075_1560 {
   cMWObject_s0075_1560* mObject;
-  cSPTransform_s0075_1560 mLocalTransform;
+  cSPTransform mLocalTransform;
 };
 }
 namespace SP {
@@ -2942,6 +2954,8 @@ struct VecBaseMw {
 struct Model47Mw {
     void Collect(void* range, void* cmp);   // 0x0073bd60
 };
+extern "C" void  SortWithCmp_mw(void* range, void* cmp);  // 0x0073bd60 (stable-sort the collected range)
+extern "C" void  FinishBackgroundLoad_mw(void* self, void* entry);  // 0x00751560
 extern "C" int   FlagsNotBit0(void* a, void* b) throw(...);                            // 0x00743910
 extern "C" void* AllocIntro_mw();                                     // 0x0067dd60
 void __fastcall FinishBackgroundLoad_00751560(void* self, int, void* entry);     // 0x00751560
@@ -4603,6 +4617,7 @@ extern "C" void PromotePairLt(Pair8* first, int topPosition, int heapSize, int p
 }
 
 // @ 0x00745f90
+void Matrix3Assign_0041cb40(void* dst, const void* src); // 0x0041cb40
 DrawRecord* DrawRecord_Ctor(DrawRecord* self, void* owner)
 {
     self->mOwner = owner;
@@ -4613,7 +4628,7 @@ DrawRecord* DrawRecord_Ctor(DrawRecord* self, void* owner)
     self->mPos.y = g_f162eb10;
     self->mPos.z = g_f162eb14;
     self->mScale = g_f1485720;
-    Matrix3_Assign(self->mRotation, &g_m162ec4c);
+    Matrix3Assign_0041cb40(self->mRotation, &g_f162ec38);
     self->mR0 = 0;
     self->mR1 = 0;
     self->mR2 = 0;
@@ -7442,33 +7457,45 @@ void Vec18::push_back(const E18* v)
     }
 }
 
+static unsigned e14NewCapacity(unsigned n) { return n > 0 ? 2 * n : 1; }
+static E14* e14Allocate(unsigned n)
+{
+    return n ? (E14*)operator new(n * sizeof(E14), port_007458d0::sz_name_13eb8a4, 0, 0, port_007458d0::sz_file_13ebb38, 0xd1) : 0;
+}
+static void e14Free(E14* p) { if (p) operator delete[](p); }
+static inline void e14MoveCommit(E14*, E14*, E14*) {}
+static inline E14* e14Move(E14* first, E14* last, E14* dest)
+{
+    E14* const pResult = uninit_copy14(first, last, dest);
+    e14MoveCommit(first, last, dest);
+    return pResult;
+}
+
 // @ 0x0074ce20
-void VecE14::DoInsertValue(E14* pos, const E14& value)
+void VecE14::DoInsertValue(E14* position, const E14& value)
 {
     if (mEnd != mCap) {
-        const E14* pv = &value;
-        if (pv >= pos && pv < mEnd)
-            ++pv;
-        ::new (mEnd) E14(*(mEnd - 1));
-        copy_backward14(pos, mEnd - 1, mEnd);
-        *pos = *pv;
+        const E14* pValue = &value;
+        if (pValue >= position && pValue < mEnd)
+            ++pValue;
+        new (mEnd) E14(*(mEnd - 1));
+        copy_backward14(position, mEnd - 1, mEnd);
+        *position = *pValue;
         ++mEnd;
-        return;
     }
-    int nPrev = (int)(mEnd - mBegin);
-    int nNew;
-    if (nPrev) nNew = nPrev * 2; else nNew = 1;
-    const int* pNew = &nNew; (void)pNew;
-    E14* newBegin = nNew ? (E14*)operator_new_dbg(nNew * sizeof(E14), "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    E14* newPos = uninit_copy14(mBegin, pos, newBegin);
-    ::new (newPos) E14(value);
-    E14* newEnd = uninit_copy14(pos, mEnd, newPos + 1);
-    if (mBegin)
-        operator_delete_arr(mBegin);
-    mBegin = newBegin;
-    mEnd = newEnd;
-    mCap = newBegin + nNew;
+    else {
+        const unsigned nOldSize = (unsigned)(mEnd - mBegin);
+        const unsigned nNewSize = e14NewCapacity(nOldSize);
+        E14* const pNewData = e14Allocate(nNewSize);
+        E14* pNewEnd = e14Move(mBegin, position, pNewData);
+        E14* const pNewItem = pNewEnd;
+        new (pNewItem) E14(value);
+        pNewEnd = e14Move(position, mEnd, ++pNewEnd);
+        e14Free(mBegin);
+        mBegin = pNewData;
+        mEnd = pNewEnd;
+        mCap = pNewData + nNewSize;
+    }
 }
 
 // @ 0x0074d190
@@ -7995,10 +8022,15 @@ cFeedbackEvent*& CompactMapUU::Subscript(const uint32_t& key)
             pCurrent = pCurrent->mpNodeRight;
         }
     }
-    RbIterU itLowerBound(pRangeEnd);
-    if ((itLowerBound.mpNode == pEnd) || (key < itLowerBound.mpNode->mKey))
-        itLowerBound = Insert(itLowerBound, PairUU(key, AutoRefFE()), TrueTag());
-    return itLowerBound.mpNode->mValue;
+    if ((pRangeEnd == pEnd) || (key < pRangeEnd->mKey)) {
+        AutoRefFE tmp;
+        PairUU v(key, tmp);
+        RbIterU r = Insert(RbIterU(pRangeEnd), v, TrueTag());
+        __assume(v.second.mp == 0);
+        __assume(tmp.mp == 0);
+        pRangeEnd = r.mpNode;
+    }
+    return *(cFeedbackEvent**)((char*)pRangeEnd + 0x14);
 }
 
 // @ 0x0074f3a0
@@ -8027,19 +8059,22 @@ void VecElem1C::DoInsertValue(Elem1C* position, const Elem1C& value)
         *position = *pValue;
         ++mpEnd;
     } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nNewSize = nPrevSize ? 2 * nPrevSize : 1;
-        Elem1C* const pNewData = nNewSize ? (Elem1C*)operator new(nNewSize * sizeof(Elem1C), "Graphics", 0, 0, kEastlAllocFile, 0xd1) : 0;
-        Elem1C* pNewEnd = ext_copy_range(mpBegin, position, pNewData);
-        ext_copy_range_tail(mpBegin, position, pNewData);
+        const uint32_t nPreviousSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Elem1C* pNewData;
+        if (nNewSize) {
+            const uint32_t nBytes = nNewSize * sizeof(Elem1C);
+            pNewData = (Elem1C*)operator new(nBytes, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Elem1C* pNewEnd = uninit_move1C(mpBegin, position, pNewData);
         ::new (pNewEnd) Elem1C(value);
-        ++pNewEnd;
-        pNewEnd = ext_copy_range(position, mpEnd, pNewEnd);
-        ext_copy_range_tail(position, mpEnd, pNewEnd);
+        pNewEnd = uninit_move1C(position, mpEnd, pNewEnd + 1);
         if (mpBegin && mpBegin != mpPoolBegin)
             operator delete[](mpBegin);
-        mpEnd = pNewEnd;
         mpBegin = pNewData;
+        mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;
     }
 }
@@ -8051,9 +8086,10 @@ void VecModelInfo::DoInsertValues(ModelInfo* position, uint32_t n, const ModelIn
         if (n > 0) {
             const ModelInfo temp = value;
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            ModelInfo* const pEnd = mpEnd;
             if (n < nExtra) {
                 ModelInfo* pDummy;
-                ext_mi_copy_ex(&pDummy, mpEnd - n, mpEnd, mpEnd, mpEnd - n);
+                ext_mi_copy_ex(&pDummy, pEnd - n, pEnd, pEnd, pEnd - n);
                 ModelInfo* const pOldEnd = mpEnd;
                 mpEnd += n;
                 ext_mi_copy_backward(position, pOldEnd - n, pOldEnd);
@@ -8061,20 +8097,18 @@ void VecModelInfo::DoInsertValues(ModelInfo* position, uint32_t n, const ModelIn
                     *p = temp;
             } else {
                 ModelInfo* pDummy;
-                ext_mi_fill_n(mpEnd, n - nExtra, &temp, n - nExtra);
+                ext_mi_fill_n(pEnd, n - nExtra, &temp, n - nExtra);
                 mpEnd += n - nExtra;
-                ext_mi_copy_ex(&pDummy, position, mpEnd - (n - nExtra), mpEnd, (ModelInfo*)(n - nExtra));
+                ext_mi_copy_ex(&pDummy, position, pEnd, mpEnd, pEnd);
                 mpEnd += nExtra;
-                for (ModelInfo* p = position; p != mpEnd - n; ++p)
+                for (ModelInfo* p = position; p != pEnd; ++p)
                     *p = temp;
             }
         }
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = nPrevSize ? 2 * nPrevSize : 1;
-        uint32_t nNewSize = nPrevSize + n;
-        if (nGrowSize > nNewSize)
-            nNewSize = nGrowSize;
+        const uint32_t nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
         ModelInfo* const pNewData = nNewSize ? (ModelInfo*)operator new(nNewSize * sizeof(ModelInfo), "Graphics", 0, 0, kEastlAllocFile, 0xd1) : 0;
         ModelInfo* pNewEnd = ext_mi_copy(mpBegin, position, pNewData);
         ext_mi_fill_n(pNewEnd, n, &value, nNewSize);
@@ -8590,22 +8624,44 @@ void cModelWorld_UpdateHighlightProps(void* self)
 
 // @ 0x00751d00
 namespace SP {
+// cIModelWorld: Release/DestroyModel is vtable slot 0x170/4 of the model world interface.
+struct IModelWorld_s00751d00 {
+    virtual void v000(); virtual void v001(); virtual void v002(); virtual void v003();
+    virtual void v004(); virtual void v005(); virtual void v006(); virtual void v007();
+    virtual void v008(); virtual void v009(); virtual void v00a(); virtual void v00b();
+    virtual void v00c(); virtual void v00d(); virtual void v00e(); virtual void v00f();
+    virtual void v010(); virtual void v011(); virtual void v012(); virtual void v013();
+    virtual void v014(); virtual void v015(); virtual void v016(); virtual void v017();
+    virtual void v018(); virtual void v019(); virtual void v01a(); virtual void v01b();
+    virtual void v01c(); virtual void v01d(); virtual void v01e(); virtual void v01f();
+    virtual void v020(); virtual void v021(); virtual void v022(); virtual void v023();
+    virtual void v024(); virtual void v025(); virtual void v026(); virtual void v027();
+    virtual void v028(); virtual void v029(); virtual void v02a(); virtual void v02b();
+    virtual void v02c(); virtual void v02d(); virtual void v02e(); virtual void v02f();
+    virtual void v030(); virtual void v031(); virtual void v032(); virtual void v033();
+    virtual void v034(); virtual void v035(); virtual void v036(); virtual void v037();
+    virtual void v038(); virtual void v039(); virtual void v03a(); virtual void v03b();
+    virtual void v03c(); virtual void v03d(); virtual void v03e(); virtual void v03f();
+    virtual void v040(); virtual void v041(); virtual void v042(); virtual void v043();
+    virtual void v044(); virtual void v045(); virtual void v046(); virtual void v047();
+    virtual void v048(); virtual void v049(); virtual void v04a(); virtual void v04b();
+    virtual void v04c(); virtual void v04d(); virtual void v04e(); virtual void v04f();
+    virtual void v050(); virtual void v051(); virtual void v052(); virtual void v053();
+    virtual void v054(); virtual void v055(); virtual void v056(); virtual void v057();
+    virtual void v058(); virtual void v059(); virtual void v05a(); virtual void v05b();
+    virtual void DestroyModel(cMWObject_s0075_1560* m, bool flag);  // +0x170
+};
 void MWGroupDtorStub::F()
 {
   cMWGroupInternal_s0075_1560* self = (cMWGroupInternal_s0075_1560*)this;
-  int bytes = (int)((char*)self->mGroup.mObjectsEnd - (char*)self->mGroup.mObjectsBegin);
-  int count = bytes / 0x3c;
-  for (int i = 0; i < count; ++i) {
+  const int n = (int)(self->mGroup.mObjectsEnd - self->mGroup.mObjectsBegin);
+  for (int i = 0; i < n; ++i) {
     cMWObject_s0075_1560* o = self->mGroup.mObjectsBegin[i].mObject;
     if (o) {
-      if (o->mRefCount < 2) {
-        typedef void(__thiscall *ReleaseFn)(void*, void*, int);
-        void* world = o->mWorld;
-        void** vtbl = *(void***)world;
-        ((ReleaseFn)vtbl[0x170 / 4])(world, o, (o->mFlags >> 31) & 1);
-      } else {
+      if (o->mRefCount > 1)
         o->mRefCount = o->mRefCount - 1;
-      }
+      else
+        ((IModelWorld_s00751d00*)o->mWorld)->DestroyModel(o, ((o->mFlags >> 31) & 1) != 0);
     }
   }
   self->mGroup.erase(self->mGroup.mObjectsBegin, self->mGroup.mObjectsEnd);
@@ -9180,7 +9236,7 @@ void __fastcall FUN_00753270(void* self, int, LoadEntry_mw* entry)
       void* endRec = CopyRefPtrRange(scratch, scratch, vec);
       ((VecBase*)scratch)->DestroyRange((void**)endRec, (void**)scratch);
       // Sorting the collected range with the model comparator.
-      ((Model47Mw*)*list)->Collect(&scratch[0], (void*)FlagsNotBit0);
+      SortWithCmp_mw(&scratch[0], (void*)FlagsNotBit0);
 
       void** p   = (void**)scratch[0];
       void** end = (void**)scratch[1];
@@ -9200,7 +9256,7 @@ void __fastcall FUN_00753270(void* self, int, LoadEntry_mw* entry)
       }
     }
 
-    FinishBackgroundLoad_00751560(self, 0, entry);
+    FinishBackgroundLoad_mw(self, entry);
     ((VecBase*)scratch)->DestroyRange((void**)scratch[0], (void**)scratch[1]);
     if (scratch[0] != 0 && ((int*)scratch[0])[-1] != 0)
       operator_delete__(scratch[0]);

@@ -2319,6 +2319,8 @@ struct basic_string_s0061_a650 {
     RangeInitialize(pBegin, pEnd);
   }
   struct CtorSprintf {};
+  struct CtorZero {};
+  basic_string_s0061_a650(CtorZero) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   basic_string_s0061_a650(CtorSprintf, const T* pFormat, ...);  // 0x00472f50 (char)
   basic_string_s0061_a650& sprintf(const T* pFormat, ...);       // 0x00472fe0 (char)
   // (out of line at 0x0057cb10 elsewhere; this TU inlines it with AllocateSelf expanded)
@@ -2473,7 +2475,7 @@ class cGetAssetFeedTransactionEx_s0061_a650 : public cFeedTransactionBase_s0061_
  public:
   uint64_t mId;        // +0xf0
   string8_s0061_a650 mExtra;      // +0xf8
-  cGetAssetFeedTransactionEx_s0061_a650(uint32_t lo, uint32_t hi);
+  cGetAssetFeedTransactionEx_s0061_a650(uint64_t nId);
 };
 }
 }
@@ -5232,16 +5234,31 @@ cGetAssetFeedTransaction_s0061_a650::cGetAssetFeedTransaction_s0061_a650(uint32_
 }
 }}  // namespace SP::Pollen
 
+namespace SP { namespace Pollen {
+extern "C" char g_13ec47c[];  // 0x013ec47c (shared empty string)
+struct Str8_s0061_a8b0 {
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  int mAllocator;
+  struct CtorSprintf {};
+  Str8_s0061_a8b0(CtorSprintf, const char* pFormat, ...);  // 0x00472f50
+  Str8_s0061_a8b0& assign(const char* pBegin, const char* pEnd);  // 0x00454cb0
+  Str8_s0061_a8b0& operator=(const char* p) { return assign(p, p + strlen(p)); }
+  ~Str8_s0061_a8b0() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin)
+      operator delete[](mpBegin);  // 0x00f47380
+  }
+};
+}}  // namespace SP::Pollen
+
 // @ 0x0061a8b0
 namespace SP { namespace Pollen {
-cGetAssetFeedTransactionEx_s0061_a650::cGetAssetFeedTransactionEx_s0061_a650(uint32_t lo, uint32_t hi)
-: cFeedTransactionBase_s0061_a650(3, (const char*)0x013ec47c, 0), mId((uint64_t)lo | ((uint64_t)hi << 32)) {
+cGetAssetFeedTransactionEx_s0061_a650::cGetAssetFeedTransactionEx_s0061_a650(uint64_t nId)
+: cFeedTransactionBase_s0061_a650(3, g_13ec47c, 0), mId(nId), mExtra(eastl::basic_string_s0061_a650<char>::CtorZero()) {
   ((VtblPtr_s0061_a650*)this)->vptr = vtGetAssetFeedTransactionEx_s0061_a650;
-  mExtra.mpBegin = 0;
-  mExtra.mpEnd = 0;
-  mExtra.mpCapacity = 0;
-  string8_s0061_a650 tmp(eastl::basic_string_s0061_a650<char>::CtorSprintf(), "%I64u", lo, hi);
-  mStringParam.assign(tmp.mpBegin, tmp.mpEnd);
+  Str8_s0061_a8b0 tmp(Str8_s0061_a8b0::CtorSprintf(), "%I64u", (uint32_t)nId, (uint32_t)(nId >> 32));
+  ((Str8_s0061_a8b0*)&mStringParam)->operator=(tmp.mpBegin);
   mFlag = 1;
 }
 }}  // namespace SP::Pollen

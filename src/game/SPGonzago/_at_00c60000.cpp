@@ -1130,10 +1130,13 @@ extern "C" void* __cdecl F7ec550(void* first, void* last, void* result);   // 0x
 extern "C" void  __cdecl F6a4100(void* dst, unsigned n, const void* src);  // 0x006a4100 CopyVec12
 extern "C" void  __cdecl Fabced0(void* first, void* last, void* result);   // 0x00abced0 copy_backward
 extern "C" void  __cdecl Fa177f0(void* first, void* last, const void* v);  // 0x00a177f0 fill
-extern "C" void  __cdecl F4797a0(const void* value, void* a, void* b, void* c, void* pos);  // 0x004797a0
+struct InsertIterV3 { void* mpCurrent; InsertIterV3() : mpCurrent(0) {} };
+struct InsertTagV3 {};
+extern "C" InsertIterV3 __cdecl F4797a0(const void* first, const void* last, void* dest, InsertTagV3);  // 0x004797a0
 extern "C" void* __cdecl Ff473a0(int size, const char* name, int flags, int align,
                                  const char* file, int line);              // 0x00f473a0 operator new
 extern "C" void  __cdecl Ff47380(void* p);                                 // 0x00f47380 operator delete
+extern "C" char g_13ebb38[];                                               // 0x013ebb38 EASTL allocator name tag
 extern "C" void  __cdecl F6782c0(void* first, void* last, void* result);   // 0x006782c0 do_copy
 extern "C" char  __cdecl Fc64400(void* a, void* b);                        // 0x00c64400 ComparePairDist
 #pragma intrinsic(sqrt)
@@ -1143,7 +1146,7 @@ struct cGameNounManager_s00c6_7560__g7 {
 cGameNounManager_s00c6_7560__g7* __cdecl NounManager_s00c6_7560__g7();                                   // 0x00b3d300
 #define ALLOC_FILE \
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-struct Vec12 { float x, y, z; };
+struct Vec12 { float x, y, z; Vec12() {} Vec12(const Vec12& o) : x(o.x), y(o.y), z(o.z) {} };
 struct Vec12Vector {
     Vec12*   mpBegin;        // +0x00
     Vec12*   mpEnd;          // +0x04
@@ -1864,8 +1867,7 @@ void Mission::FUN_00c62250(int msg, int arg)
             void* p = ((Mission*)SP::StarManager())->FUN_00ba6dc0((int)v2);
             if (p != 0) {
                 void* av = ((Mission*)p)->FUN_00b8de30();
-                SP::cGameNounManager* pNounMgr = (SP::cGameNounManager*)av;
-                av = pNounMgr->GetAvatar();
+                av = ((SP::cGameNounManager*)av)->GetAvatar();
                 int pid = (int)SP::GetPlayerEmpireID();
                 ok = (av != (void*)pid);
             }
@@ -1876,23 +1878,30 @@ void Mission::FUN_00c62250(int msg, int arg)
             else
                 *(uint8*)((char*)this + 0x1c8) = 1;
         }
-        bool update = false;
+        bool doUpdate = false;
         switch (*(int*)((char*)this + 0x1c4)) {
         case 0x2a99c94f:
-            update = *(uint8*)((char*)this + 0x1c8) != 0;
+            if (*(uint8*)((char*)this + 0x1c8))
+                doUpdate = true;
             break;
         case 0x8f063c70:
-            update = *(uint8*)((char*)this + 0x1c8) || *(uint8*)((char*)this + 0x1c9);
+            if (*(uint8*)((char*)this + 0x1c8) || *(uint8*)((char*)this + 0x1c9))
+                doUpdate = true;
             break;
         case 0x31e0a061:
-            update = *(uint8*)((char*)this + 0x1c9) != 0;
+            if (*(uint8*)((char*)this + 0x1c9))
+                doUpdate = true;
             break;
         case 0x52f6f862:
-            update = *(uint8*)((char*)this + 0x1c8) && *(uint8*)((char*)this + 0x1c9);
+            if (*(uint8*)((char*)this + 0x1c8) && *(uint8*)((char*)this + 0x1c9))
+                doUpdate = true;
             break;
         }
-        if (update)
+        if (doUpdate) {
             ((Mission*)((char*)this - 0x34))->FUN_00c62100();
+            this->FUN_00c4a6b0(msg, arg);
+            return;
+        }
     }
     this->FUN_00c4a6b0(msg, arg);
 }
@@ -2633,46 +2642,51 @@ int FUN_c64630(void** vec, void* h, PathPos pos)
     return (int)prev;
 }
 
+namespace port_00c64880 {
+struct Item {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+template <typename T>
+struct intrusive_ptr {
+    T* mpObject;
+    intrusive_ptr& operator=(T* p)
+    {
+        if (p != mpObject) {
+            T* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct ItemVector {
+    intrusive_ptr<Item>* mpBegin;
+    intrusive_ptr<Item>* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    intrusive_ptr<Item>& operator[](int n) { return mpBegin[n]; }
+};
+static inline int IndexOf(ItemVector& items, Item* p)
+{
+    for (int i = 0; i < items.size(); ++i) {
+        if (items[i].mpObject == p)
+            return i;
+    }
+    return 0;
+}
+}  // namespace port_00c64880
+
 // @ 0x00c64880
 void FUN_c64880(void** vec, void* a, void* b)
 {
-    void** begin = (void**)vec[0];
-    void** end = (void**)vec[1];
-    int count = (int)(((char*)end - (char*)begin) >> 2);
-    int ia = 0;
-    if (count > 0) {
-        void** p = begin;
-        for (int i = 0; i < count; ++i, ++p)
-            if (*p == a) {
-                ia = i;
-                break;
-            }
-    }
-    int ib = 0;
-    if (count > 0) {
-        void** p = begin;
-        for (int i = 0; i < count; ++i, ++p)
-            if (*p == b) {
-                ib = i;
-                break;
-            }
-    }
-    void* old = begin[ia];
-    if (b != old) {
-        if (b)
-            ((Ref*)b)->v0();
-        begin[ia] = b;
-        if (old)
-            ((Ref*)old)->v1();
-    }
-    void* old2 = begin[ib];
-    if (a != old2) {
-        if (a)
-            ((Ref*)a)->v0();
-        begin[ib] = a;
-        if (old2)
-            ((Ref*)old2)->v1();
-    }
+    port_00c64880::ItemVector& items = *(port_00c64880::ItemVector*)vec;
+    const int nFirst = port_00c64880::IndexOf(items, (port_00c64880::Item*)a);
+    const int nSecond = port_00c64880::IndexOf(items, (port_00c64880::Item*)b);
+    items[nFirst] = (port_00c64880::Item*)b;
+    items[nSecond] = (port_00c64880::Item*)a;
 }
 
 // @ 0x00c64940
@@ -3027,8 +3041,7 @@ void cMover2_s00c65610::Apply()
 {
     float t = MF(float, 0x1b0) * MF(float, 0x1a8) + MF(float, 0x1ac);
     Vector3 tmp;
-    Quaternion q = MF(Quaternion, 0x198);
-    Vector3& axis = *(Vector3*)Vec4Transform(&tmp, &gReferenceUp, &q);
+    Vector3& axis = *(Vector3*)Vec4Transform(&tmp, &gReferenceUp, &MF(Quaternion, 0x198));
     Vector3 d;
     d.y = axis.y * t;
     d.x = t * axis.x;
@@ -3662,37 +3675,29 @@ void Vec12Vector::Insert(Vec12* pos, unsigned n, const Vec12& value)
         if (n > 0) {
             Vec12 saved = value;
             unsigned elems = (unsigned)(mpEnd - pos);
+            Vec12* oldEnd = mpEnd;
             if (n < elems) {
-                Vec12* oldEnd = mpEnd;
                 Vec12* p = oldEnd - n;
-                F4797a0(&value, p, oldEnd, oldEnd, pos);
+                InsertTagV3 tag;
+                InsertIterV3 it(F4797a0(p, oldEnd, oldEnd, tag));
                 mpEnd += n;
                 Fabced0(pos, p, oldEnd);
                 Fa177f0(pos, pos + n, &saved);
-                return;
+            } else {
+                unsigned extra = n - elems;
+                F6a4100(oldEnd, extra, &saved);
+                mpEnd += extra;
+                InsertTagV3 tag;
+                InsertIterV3 it(F4797a0(pos, oldEnd, mpEnd, tag));
+                mpEnd += elems;
+                Fa177f0(pos, oldEnd, &saved);
             }
-            unsigned extra = n - elems;
-            Vec12* oldEnd = mpEnd;
-            F6a4100(mpEnd, extra, &saved);
-            mpEnd += extra;
-            F4797a0(pos, pos, oldEnd, mpEnd, pos);
-            mpEnd += elems;
-            Fa177f0(pos, oldEnd, &saved);
         }
     } else {
         unsigned size = (unsigned)(mpEnd - mpBegin);
-        unsigned newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        unsigned need = size + n;
-        if (newCap > need)
-            need = newCap;
-
-        Vec12* pNew;
-        if (need == 0)
-            pNew = 0;
-        else
-            pNew = (Vec12*)Ff473a0((int)(need * 0xc), "Simulator", 0, 0, ALLOC_FILE, 0xd1);
+        unsigned newCap = size > 0 ? size * 2 : 1;
+        unsigned need = newCap > size + n ? newCap : size + n;
+        Vec12* pNew = need != 0 ? (Vec12*)Ff473a0((int)(need * 0xc), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
 
         Vec12* newPos = (Vec12*)F7ec550(mpBegin, pos, pNew);
         F6a4100(newPos, n, &value);

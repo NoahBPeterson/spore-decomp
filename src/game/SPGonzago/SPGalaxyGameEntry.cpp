@@ -3407,8 +3407,8 @@ extern const float DAT_01485720;   // 0x01485720
 extern const float DAT_01486110;   // 0x01486110
 extern const float DAT_014853e0;   // 0x014853e0
 extern const float DAT_01471064;   // 0x01471064
-float DAT_016a16a4 = 0.0f;         // 0x016a16a4
-float DAT_016a16a8 = 0.0f;         // 0x016a16a8
+extern float DAT_016a16a4;         // 0x016a16a4
+extern float DAT_016a16a8;         // 0x016a16a8
 extern const float DAT_016a0e98;   // 0x016a0e98
 extern const float DAT_016a0ea8;   // 0x016a0ea8
 extern const float DAT_016a0eb8;   // 0x016a0eb8
@@ -12401,40 +12401,85 @@ cPollenEntry* cEntryVector::MoveTail(cPollenEntry* first, cPollenEntry* last)
     return first;
 }
 
+namespace port_00de97f0 {
+void FUN_f47380(void* p);   // 0x00f47380 operator delete[]
+extern void* __cdecl operator_new(int, const char*, int, int, const char*, int);
+struct InsertElem {
+    char m[0xbc];
+    InsertElem(const InsertElem& o);
+    ~InsertElem();
+};
+struct InsertElemVec {
+    InsertElem *mpBegin, *mpEnd, *mpCapacity;
+    void insert(InsertElem* position, unsigned n, const InsertElem& value);
+};
+struct InsertIterAnim { InsertElem* mpCurrent; InsertIterAnim() : mpCurrent(0) {} };
+struct InsertTagAnim {};
+InsertIterAnim InsertUninitCopy(const InsertElem* first, const InsertElem* last, InsertElem* dest, InsertTagAnim);
+void InsertUninitFillN(InsertElem* dest, unsigned n, const InsertElem* value);
+void InsertCopyBackward(InsertElem* first, InsertElem* last, InsertElem* destEnd);
+void InsertFill(InsertElem* first, InsertElem* last, const InsertElem* value);
+InsertElem* InsertUninitMove(InsertElem* first, InsertElem* last, InsertElem* dest);
+void InsertDestroyMoved(InsertElem* first, InsertElem* last, InsertElem* dest);
+static __forceinline InsertElem* UninitCopyTail(InsertElem* first, InsertElem* last, InsertElem* dest)
+{
+    InsertTagAnim tag;
+    const InsertIterAnim i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertElem* dest, unsigned n, const InsertElem* value)
+{
+    InsertUninitFillN(dest, n, value);
+}
+static __forceinline InsertElem* UninitMoveTail(InsertElem* first, InsertElem* last, InsertElem* dest)
+{
+    InsertElem* const result = InsertUninitMove(first, last, dest);
+    InsertDestroyMoved(first, last, dest);
+    return result;
+}
+static __forceinline void InsertElems(InsertElemVec* v, InsertElem* position, unsigned n, const InsertElem& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem* const pNewData = nNewSize ? (InsertElem*)operator_new((int)(nNewSize * sizeof(InsertElem)), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertElem* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00de97f0
+
 // @ 0x00de97f0
 void cEntryVector::insert(cPollenEntry* position, unsigned int count, const cPollenEntry& value)
 {
-    if (count == 0)
-        return;
-
-    const unsigned int index = (unsigned int)(position - mpBegin);
-    const unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
-
-    if (count > (unsigned int)(mpCapacity - mpEnd)) {
-        unsigned int grow = oldSize * 2;
-        if (oldSize == 0)
-            grow = 1;
-        const unsigned int newSize = grow > oldSize + count ? grow : oldSize + count;
-        cPollenEntry* newData = newSize
-            ? (cPollenEntry*)MessageAllocate(newSize * sizeof(cPollenEntry),
-                                             (const char*)0x013f09b4, 0, 0,
-                                             (const char*)0x013ebb38, 0xd1)
-            : 0;
-        if (oldSize)
-            memmove(newData, mpBegin, oldSize * sizeof(cPollenEntry));
-        if (mpBegin != 0 && *((unsigned int*)mpBegin - 1) != 0)
-            MessageFree(mpBegin);
-        mpBegin = newData;
-        mpEnd = newData + oldSize;
-        mpCapacity = newData + newSize;
-    }
-
-    position = mpBegin + index;
-    memmove(position + count, position,
-            (unsigned int)(mpEnd - position) * sizeof(cPollenEntry));
-    for (unsigned int i = 0; i < count; ++i)
-        position[i] = value;
-    mpEnd += count;
+    port_00de97f0::InsertElems((port_00de97f0::InsertElemVec*)this,
+                               (port_00de97f0::InsertElem*)position, count,
+                               (const port_00de97f0::InsertElem&)value);
 }
 
 // @ 0x00de9a00
@@ -16107,41 +16152,52 @@ void StateMachine::SetLevel(int level)
 // @ 0x00df32d0
 void StateMachine::Init(int flowId)
 {
-    int mode = this->mEntry->mA4;
-    if (mode == 0) {
-        int want = (flowId == 0x6775e23 || flowId == 0x6775e20) ? 1 : 0;
+    const int nMode = this->mEntry->mA4;
+    if (nMode == 0) {
+        int nWanted = 0;
+        if (flowId == 0x6775e23 || flowId == 0x6775e20)
+            nWanted = 1;
         do {
             ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->PickRandomCreature();
-        } while (this->FnEE890(&this->mEntry->m4c) != want);
+        } while (this->FnEE890(&this->mEntry->m4c) != nWanted);
         ((SP::cGalaxyGameEntryUIStateMachine_s00df_1e70*)this)->SelectNextState();
         return;
     }
 
-    bool herbivore = (this->m81 != 0) && (mode == 1);
-
-    int sel = 0;
-    Hashtable_s00df_2d80* table = 0;
+    Hashtable_s00df_2d80* pSlot = 0;
+    int nRow = 0;
+    int nColumn = 0;
+    const bool bSecond = this->m81 != 0 && nMode == 1;
     switch (flowId) {
     case 0x6775e1f:
     case 0x6775e22:
-        sel = 1;
-        table = herbivore ? &this->mHash[4] : &this->mHash[1];
+        nRow = 1;
+        pSlot = &this->mHash[1];
+        if (bSecond)
+            pSlot = &this->mHash[4];
         break;
     case 0x6775e20:
     case 0x6775e23:
-        sel = 0;
-        table = herbivore ? &this->mHash[5] : &this->mHash[2];
+        nRow = 0;
+        pSlot = &this->mHash[2];
+        if (bSecond)
+            pSlot = &this->mHash[5];
         break;
     case 0x6775e21:
-        sel = 2;
-        table = herbivore ? &this->mHash[6] : &this->mHash[3];
+        nRow = 2;
+        pSlot = &this->mHash[3];
+        if (bSecond)
+            pSlot = &this->mHash[6];
         break;
     }
-
-    int row = (mode == 1) ? 1 : (mode == 2) ? 2 : 0;
-    unsigned panelId = kGUI_PanelIDs_s00df_2d80->mPanelIds[sel + 3 * row];
+    switch (nMode) {
+    case 0: nColumn = 0; break;
+    case 1: nColumn = 1; break;
+    case 2: nColumn = 2; break;
+    }
+    const int nValue = kGUI_PanelIDs_s00df_2d80->mPanelIds[nColumn * 3 + nRow];
     this->m5e8 = 0x54045ce;
-    ((SP::GalaxyUI*)this)->FUN_00deef20(this->mEntry->mA8, table, panelId);
+    ((SP::GalaxyUI*)this)->FUN_00deef20(this->mEntry->mA8, pSlot, nValue);
 }
 
 // @ 0x00df3a70
@@ -16976,6 +17032,8 @@ extern "C" float* FUN_00df5f50(float* out, const float* r) throw(...)
     return out;
 }
 
+extern "C" void __cdecl De3c70_External(void* p, float* a, float* b);   // 0x00de3c70
+
 // @ 0x00df6040
 void cDownloadDialog::FUN_00df6040()
 {
@@ -16985,13 +17043,13 @@ void cDownloadDialog::FUN_00df6040()
         for (int i = 0; i < n; i++) {
             char* e = base + i * 0xbc;
             float a, b;
-            FUN_00de3c70(e + 0x80, &a, &b);
+            De3c70_External(e + 0x80, &a, &b);
             ((IWinNode*)this)->v64(a, b);
         }
     }
     float z[3] = { 0.0f, 0.0f, 0.0f };
     float a, b;
-    FUN_00de3c70(z, &a, &b);
+    De3c70_External(z, &a, &b);
     if (fabsf(DAT_016a16a8 - a) > DAT_01486110)
         DAT_016a16a8 = a;
     if (fabsf(DAT_016a16a4 - b) > DAT_01486110)
@@ -17692,11 +17750,35 @@ void __cdecl SetGameToEnter()
 {
 }
 
+struct LimitStopwatch_s00df8730 : Stopwatch_s00df_8730 {
+    uint64_t mnEndTime;
+    void SetTimeLimit(uint32_t nLimit, bool bStartImmediately);
+    bool IsTimeUp() const
+    {
+        uint64_t t;
+        QueryPerformanceCounter(&t);
+        return (int64_t)(mnEndTime - t) < 0;
+    }
+};
+struct RandomLC_s00df8730 {
+    uint32_t RandomUint32Uniform(uint32_t nLimit);          // 0x00a68fb0
+    double RandomDoubleUniform();                           // 0x009360d0
+    double RandomDoubleUniform(double limit)
+    {
+        double r = RandomDoubleUniform() * limit;
+        if (r >= limit)
+            return limit;
+        if (r < 0.0)
+            return 0.0;
+        return r;
+    }
+};
+
 // @ 0x00df8730
 void cGalaxyGameEntryScreen_s00df_8730::Update(float dt)
 {
-    if (((::Swarm*)GalaxyStarLinks())->GetLinkCount(1) < 5
-        && g_SPRandom.RandomDoubleUniform(g_fLinkChance) <= 1.0)
+    if (GalaxyStarLinks()->GetLinkCount(1) < 5
+        && ((RandomLC_s00df8730*)&g_SPRandom)->RandomDoubleUniform(g_fLinkChance) <= 1.0)
     {
         if (g_SPRandom.RandomUint32Uniform(5) < 3) {
             uint32_t a = g_SPRandom.RandomUint32Uniform(mGames.size());
@@ -17724,13 +17806,13 @@ void cGalaxyGameEntryScreen_s00df_8730::Update(float dt)
         }
     }
 
-    if (g_pGalaxyGameEntryUI->mb1f0 && ((Swarm*)GalaxyStarLinks())->FUN_00dda380() < 15)
+    if (g_pGalaxyGameEntryUI->mb1f0 && GalaxyStarLinks()->GetPulseCount() < 15)
         GalaxyStarLinks()->AddPulse();
 
-    IWindow_s00df_8730* w = ((IWindow_s00df_8730*)((cSPUILayout*)&g_pGalaxyGameEntryUI->mLayout)->FindWindowByID(0x615a5ff, true));
+    IWindow_s00df_8730* w = g_pGalaxyGameEntryUI->mLayout.FindWindowByID(0x615a5ff, true);
     if (w)
         w->SetFlag(1, g_pGalaxyGameEntryUI->mfc == 0);
-    ((GlobalUI*)g_pGalaxyGameEntryUI->mpGlobalUI)->SetVisibility(g_pGalaxyGameEntryUI->mfc == 0);
+    g_pGalaxyGameEntryUI->mpGlobalUI->SetVisibility(g_pGalaxyGameEntryUI->mfc == 0);
     g_pGalaxyGameEntryUI->Refresh();
 
     if (g_pGalaxyGameEntryUI->mf8)
@@ -17751,18 +17833,20 @@ void cGalaxyGameEntryScreen_s00df_8730::Update(float dt)
 
     if (g_pGalaxyGameEntryUI->mfc) {
         UpdateRollover();
-        ((GlobalUI*)g_pGalaxyGameEntryUI->mpGlobalUI)->SetVisibility(false);
+        g_pGalaxyGameEntryUI->mpGlobalUI->SetVisibility(false);
     } else if (!g_pGalaxyGameEntryUI->mb1f0) {
-        ((GlobalUI*)g_pGalaxyGameEntryUI->mpGlobalUI)->SetVisibility(true);
+        g_pGalaxyGameEntryUI->mpGlobalUI->SetVisibility(true);
     }
 
     if (mNoticeTimer.IsRunning() && mNoticeTimer.GetElapsedTimeFloat() > g_fNoticeTime) {
-        ((EA::Stopwatch*)&mNoticeTimer)->Stop();
+        mNoticeTimer.Stop();
         mNoticeTimer.Reset();
     }
 
     if (g_pGalaxyGameEntryUI->mb271) {
-        if (!mHighlightTimer.IsRunning() || mHighlightTimer.IsTimeUp()) {
+        if (!((LimitStopwatch_s00df8730*)&mHighlightTimer)->IsRunning()
+            || ((LimitStopwatch_s00df8730*)&mHighlightTimer)->IsTimeUp())
+        {
             if (!mHighlightEffects.empty())
                 mHighlightEffects.back()->Stop(0);
 
@@ -17823,10 +17907,10 @@ void cGalaxyGameEntryScreen_s00df_8730::Update(float dt)
     }
 
     if (mHintTimer.IsRunning() && mHintTimer.GetElapsedTimeFloat() > 1000.0f) {
-        IWindow_s00df_8730* hint = ((IWindow_s00df_8730*)((cSPUILayout*)&g_pGalaxyGameEntryUI->mLayout)->FindWindowByID(0x806aa00, true));
+        IWindow_s00df_8730* hint = g_pGalaxyGameEntryUI->mLayout.FindWindowByID(0x806aa00, true);
         if (hint)
             hint->SetFlag(1, true);
-        ((EA::Stopwatch*)&mHintTimer)->Stop();
+        mHintTimer.Stop();
         mHintTimer.Reset();
     }
 }
@@ -19624,26 +19708,50 @@ void Big::Update2(int arg)
   }
 }
 
+extern "C" bool __cdecl IsValidCharacter(wchar_t c);                        // 0x004f56f0
+
+struct String_s00dfc500 {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int      mnAllocator;
+  String_s00dfc500()
+  {
+    mpBegin = &gEmptyA_1667bac;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + 1;
+  }
+  ~String_s00dfc500()
+  {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin)
+      EA_Free(mpBegin);
+  }
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  const wchar_t& operator[](unsigned n) const { return mpBegin[n]; }
+  void assign(const wchar_t* pBegin, const wchar_t* pEnd);   // 0x00423650
+  void push_back(wchar_t c);                                 // 0x004f6510
+  String_s00dfc500& operator=(const String_s00dfc500& x)
+  {
+    if (&x != this)
+      assign(x.mpBegin, x.mpEnd);
+    return *this;
+  }
+};
+
 // @ 0x00dfc500
 char Big::Check()
 {
-  WString_s00df_b5b0 tmp;
-  tmp.begin = &gEmptyA_1667bac;
-  tmp.end   = &gEmptyA_1667bac;
-  tmp.cap   = &gEmptyB_1667bae;
-  char res = 0;
-  WString_s00df_b5b0* src = &mDisplayText;
-  int n = (int)((char*)src->end - (char*)src->begin) >> 1;
-  if (n != 0) {
-    for (int i = 0; i < n; ++i) {
-      wchar_t c = src->begin[i];
-      if (!FUN_00f56f0(c)) res = 1;
-      else ((wstring*)&tmp)->push_back(c);
-    }
-    if (res && &tmp != src) ((eastl::basic_string<wchar_t, eastl::allocator>*)src)->assign((wchar_t const*)((wchar_t const*)((wchar_t const*)tmp.begin)), (wchar_t const*)((wchar_t const*)((wchar_t const*)tmp.end)));
+  bool bResult = false;
+  String_s00dfc500 text;
+  for (unsigned i = 0; i < ((String_s00dfc500*)&mDisplayText)->size(); ++i) {
+    if (!IsValidCharacter((*(String_s00dfc500*)&mDisplayText)[i]))
+      bResult = true;
+    else
+      text.push_back((*(String_s00dfc500*)&mDisplayText)[i]);
   }
-  if ((char*)tmp.cap - (char*)tmp.begin > 2 && tmp.begin) EA_Free(tmp.begin);
-  return res;
+  if (bResult)
+    *(String_s00dfc500*)&mDisplayText = text;
+  return bResult;
 }
 
 // @ 0x00dfc5b0

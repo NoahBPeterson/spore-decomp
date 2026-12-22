@@ -2828,7 +2828,7 @@ u8 __cdecl FUN_00d93670(cObj* a1, void* a2, void* a3, void* a4, void* a5, u8* a6
     f32 dx = sub->m1d0 - s->x;
     f32 dy = sub->m1d4 - s->y;
     f32 dz = sub->m1d8 - s->z;
-    f32 inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + g13ec4b8);
+    f32 inv = _mm_cvtss_f32(_mm_rcp_ss(_mm_sqrt_ss(_mm_set_ss(dx * dx + dy * dy + dz * dz + g13ec4b8))));
     f32 nx = inv * dx;
     f32 ny = inv * dy;
     f32 nz = inv * dz;
@@ -3510,30 +3510,27 @@ void* FindNearestObj(void** vec, const Vector3* p, bool (*pred)(void*))
 namespace SP { namespace CitizenTree {
 void* FindNearestObjCitizen(void** vec, const Vector3* p, bool (*pred)(void*))
 {
-    void** begin = (void**)vec[0];
-    void** end = (void**)vec[1];
     void* best = 0;
     float bestD = FLT_MAX;
-    if (begin == end)
-        return 0;
-    do
+    void** begin = (void**)vec[0];
+    void** end = (void**)vec[1];
+    for (; begin != end; ++begin)
     {
         Citizen* o = (Citizen*)*begin;
         if (pred(o ? &o->mCombatant : 0))
         {
             const Vector3* op = ((ObjView*)o)->mSpatial_34.GetPosition();
-            float dx = op->x - p->x;
             float dy = op->y - p->y;
+            float dx = op->x - p->x;
             float dz = op->z - p->z;
-            float d = (dx * dx + dz * dz) + dy * dy;
+            float d = (dx * dx + dy * dy) + dz * dz;
             if (d < bestD)
             {
-                bestD = d;
                 best = o;
+                bestD = d;
             }
         }
-        ++begin;
-    } while (begin != end);
+    }
     return best;
 }
 }}  // namespace SP::CitizenTree

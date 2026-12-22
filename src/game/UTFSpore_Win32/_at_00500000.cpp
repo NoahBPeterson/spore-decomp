@@ -2725,22 +2725,6 @@ extern "C" void __fastcall BBoxQueryWrapper_s0050bff0(char* self, float* out)
     InterpB_s0050bd90(self, p, 0);
 }
 
-extern "C" void __fastcall TriInterp3_s0050c230(float*, float*, float*, float*);
-
-// @ 0x0050c230
-extern "C" void __fastcall BBoxInterp_s0050c230(char* self, float* out)
-{
-    float f44 = 3.402823466e+38f;
-    unsigned int count = *(unsigned int*)(self + 0x48);
-    if (count) f44 = *(float*)(self + 0x4c);
-    for (int i = 0; i < 3; ++i) {
-        float w[4] = { 0, 0, 0, 0 };
-        TriInterp3_s0050c230(w, (float*)(self + 0x50), (float*)(self + 0x4c), w);
-        out[i] = w[0];
-    }
-    (void)f44;
-}
-
 // Declarations the functions below use (from s0050bc80.cpp).
 // thiscall helpers: ecx carries the base pointer, stack args are callee-popped.
 struct Thiscall {
@@ -2749,6 +2733,41 @@ struct Thiscall {
     void Reset409c00();                   // 0x00409c00
     char IsReady();                       // 0x00526430
 };
+
+float* __cdecl TriInterp3_s0050c230(float* out, float* w, float* v);   // 0x0041de40
+float* __cdecl VecAdd_s0050c230(float* out, float* a, float* b);       // 0x0041dc10
+
+// @ 0x0050c230
+float* __fastcall BBoxInterp_s0050c230(char* self, int unused, float* out, int tri,
+                                       float* outBox, uint32_t* count, int* out2)
+{
+    *(float*)(self + 0x44) = 3.4028234663852886e+38f;
+    ((Thiscall*)self)->BuildSomethingC(*(int*)self, tri);
+    if (outBox != 0)
+        *outBox = *(float*)(self + 0x44);
+    if (count != 0)
+        *count = *(uint32_t*)(self + 0x48) / 3;
+    if (out2 != 0) {
+        out2[0] = *(int*)(self + 0x4c);
+        out2[1] = *(int*)(self + 0x50);
+    }
+    int i = *(int*)(self + 0x48);
+    int* table = *(int**)(self + 0xc);
+    char* base = *(char**)(self + 8);
+    float w1 = *(float*)(self + 0x4c);
+    float w2 = *(float*)(self + 0x50);
+    float w0 = (1.0f - w1) - w2;
+    float t1[3], t2[3], t3[3], t4[3], t5[3];
+    float* r = (float*)VecAdd_s0050c230(t5,
+                     VecAdd_s0050c230(t4,
+                         TriInterp3_s0050c230(t3, &w0, (float*)(base + table[i + 0] * 0xc)),
+                         TriInterp3_s0050c230(t2, &w1, (float*)(base + table[i + 1] * 0xc))),
+                     TriInterp3_s0050c230(t1, &w2, (float*)(base + table[i + 2] * 0xc)));
+    out[0] = r[0];
+    out[1] = r[1];
+    out[2] = r[2];
+    return out;
+}
 
 // ---------------------------------------------------------------------------
 // @ 0x0050c3b0  (ensure normals)
@@ -2776,10 +2795,27 @@ int __fastcall EnsureNormals(char* self)
     return (int)(self + 0x14c);
 }
 
+float* __cdecl TriInterp3_s0050c490(float* out, float* w, float* v);   // 0x0041de40
+float* __cdecl VecAdd_s0050c490(float* out, float* a, float* b);       // 0x0041dc10
+
 // @ 0x0050c490
-extern "C" void __fastcall InterpA_s0050c490(float* out, const float* a, const float* b, const float* c)
+float* __fastcall InterpA_s0050c490(char* self, int unused, float* out, int tri, float u, float v)
 {
-    for (int i = 0; i < 3; ++i) out[i] = a[i] + b[i] + c[i];
+    char* base = *(char**)(self + 8);
+    int* idx = (int*)(*(int*)(self + 0x58) + tri * 0xc);
+    float w1 = u;
+    float w2 = v;
+    float w0 = (1.0f - u) - v;
+    float t1[3], t2[3], t3[3], t4[3], t5[3];
+    float* r = (float*)VecAdd_s0050c490(t5,
+                     VecAdd_s0050c490(t4,
+                         TriInterp3_s0050c490(t3, &w0, (float*)(base + idx[0] * 0xc)),
+                         TriInterp3_s0050c490(t2, &w1, (float*)(base + idx[1] * 0xc))),
+                     TriInterp3_s0050c490(t1, &w2, (float*)(base + idx[2] * 0xc)));
+    out[0] = r[0];
+    out[1] = r[1];
+    out[2] = r[2];
+    return out;
 }
 
 // ---- verbatim byte-exact reconstructions (from match/slices) ----

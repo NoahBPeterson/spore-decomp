@@ -10,8 +10,6 @@
 0108a3f0 1007 hkGenericConstraintData::buildJacobianInternal: complete - the whole scheme command walker (all 26 command cases, the six-argument scheme-handler calls, modifier vtbl dispatch at slots 1/2, hkReplacePreviousRhs RHS patch, strength/rhsFactor commands); 1248 vs 1416 B, x87 switch dispatch and register allocation differ; equiv WEAK (320 valid inputs, 0 mismatches, 52.4% coverage < 60%) flags: /vc71 /O2 /MD /Gy /TP
 0108aec0 492 hkLimitedHingeConstraintData::setInBodySpace: complete - pivot/axle copies, four hkVector4 normalize passes (all four components), referenceA store, perpToAxle1 cross product with .w=0, referenceB store; 618 vs 654 B, x87 normalize scheduling and register allocation differ; equiv FAIL (return-value register eax differs - dead leftover; the fp status low half matches) flags: /vc71 /O2 /MD /Gy /TP
 0108b150 399 hkLimitedHingeConstraintData::isValid: complete - the six dot/length validity tests (perpToAxle2.perpToAxle1, perp2FreeAxis.axle, |perpToAxle1|, |perp2FreeAxis|, axle basis, pivot span) and the angle-span check; 507 vs 404 B, x87 comparison and branch layout differ; equiv WEAK (400 valid inputs, 0 mismatches, 37.5% coverage < 60%) flags: /vc71 /O2 /MD /Gy /TP
-01080db0 3 migrate: byte-exact in match/slices/s01080450/s01080450.cpp, not yet in src/game: getAlignment calls getNumMembers/getMember in-line when their definitions share this TU (135 vs 138 bytes); the slice had them in a separate TU. Out-of-line shims get within 3 bytes but register allocation still differs.
-01080e70 4 migrate: byte-exact in match/slices/s01080450/s01080450.cpp, not yet in src/game: setInverse is 111 vs 115 bytes; hkRotation::setTranspose is defined in this TU so it must be marked noinline to stay an out-of-line call, but the translation/add sequence still differs by 4 bytes.
 01080830 0 other: moved from match/slices/s01080450/s01080450.cpp
 01080c30 0 other: moved from match/slices/s01080450/s01080450.cpp
 01080ef0 461 regalloc: (2026-12-19) 134 diff lines left. Earlier: setMul: volatile destination reads force the real x87 translation adds and the float rounding at the destination (and keep &A in eax); equiv PASS 400/100%
@@ -23,41 +21,20 @@
 01081c30 0 other: moved from match/slices/s010813d0/s010813d0.cpp
 01081db0 0 other: moved from match/slices/s010813d0/s010813d0.cpp
 01081f20 0 other: moved from match/slices/s010813d0/s010813d0.cpp
-01088500 37 havok-equivalent; equiv PASS (400 valid, 100% cov)
 01088570 750 havok-equivalent; equiv PASS (400 valid, 100% cov)
 0108b2f0 1543 complete (flags /O2 /MD /Gy /TP /fp:fast): all 7 calls in original order; 1635 vs 1763 B; older-cl x87 scheduling differs. difftest --ulp 1 PASS 400 valid inputs, 100.0% coverage; the default raw-memory compare still flags input 74 only, a 1-ULP pool solver value (0x4e7b00b0: orig 0x0000007f vs ours 0x0000007e), traced to the x87 product grouping in the pivot transform
 0108bba0 729 ?buildJacobian@hkBallSocketChainData@@...; 787-byte chain solver; reconstruction keeps every call (hkBeginConstraints, stabilized ball-socket row builder, hkConstraintBuildJacobianAndSetData) and the pivot transforms but cl13 picks a different loop/register/stack layout throughout
-0108c140 0 havok-equivalent
-0108c430 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in collector/dispatcher types
-0108c4c0 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in collector/dispatcher types
 0108c550 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in hkBool type
-0108c590 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in listener types
-0108c620 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in array constants
-0108c670 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in statistics collector
 0108c700 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in flat views
-0108c750 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in phantom classes
-0108c790 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in phantom classes
-0108c7e0 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in array copy
-0108c950 0 other: moved from match/slices/s0108c140/s0108c140.cpp
-0108c9d0 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: compiler-generated scalar deleting destructor
-0108ca40 0 regalloc: (2026-12-19) 54 diff lines at best; retail keeps both scale factors in integer registers with memory homes. The old source misses two zeroed members (the jacobian size and the solver result count). Earlier: havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (399 valid, 100% cov)
 0108cb20 0 other: moved from match/slices/s0108c140/s0108c140.cpp
-0108cbb0 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in constraint info types
 0108cbe0 0 schedule: (2026-12-19) 13 diff lines left, size exact: one mov/fld order and the fld/fmul operand order for x and y. Prover UNKNOWN (angr times out, DDEC does not support flds, peak 15 GB). Earlier: havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (400 valid, 100% cov)
 0108ccc0 0 schedule: (2026-12-19) same shape and same 13 diff lines as 0x0108cbe0. Not proved: its twin 0x0108cbe0 is UNKNOWN. Earlier: havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv PASS (400 valid, 100% cov)
-0108cdb0 0 havok-equivalent
-0108cf90 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in rigid body layout
 0108d040 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in contact data layout
-0108d070 0 migrate: byte-exact in match/slices/s0108c140/s0108c140.cpp, not yet byte-exact in src/game: stand-in contact manager layout
 0108d0b0 265 havok-equivalent flags /vc71 /O2 /MD /Gy /TP; equiv WEAK (192 valid, 100% cov, no mismatches); chk 255 vs 265 (219 diff): x87 fistp emulated with integer ops so xmm0 stays untouched; schedule/size differ
 0108d1c0 605 havok-equivalent
 0108d420 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 0108d590 700 havok-equivalent
 0108d900 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
-0108da50 0 migrate: byte-exact in match/slices/s0108d0b0/s0108d0b0.cpp, not yet in src/game: missing member-destructor calls ~hkConstraintInstance and ~hkSimpleContactConstraintData (ours 79 bytes, retail 88)
-0108de70 0 migrate: byte-exact in match/slices/s0108d0b0/s0108d0b0.cpp, not yet in src/game: remove-swap-last/hkBool call sequence differs (ours 109 bytes, retail 104)
-0108e550 0 other: moved from match/slices/s0108e080/s0108e080.cpp
-0108e680 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 0108eb30 1500 complete (flags /vc71 /O2 /MD /Gy /TP /fp:fast): all 7 calls in original order, same callees/conventions; x87 scheduling and frame differ
 0108f420 1014 complete: faithful transcription; equiv FAIL on one special-float input only (orig x87 indefinite NaN vs 0 in m_angularVelocity.xyz)
 0108ffc0 145 complete: stabilised sphere integration; residual half-dt factor and __fastcall helper overhead; equiv FAIL only in saturated huge-magnitude turn-clamp regime
@@ -69,10 +46,33 @@
 0108db50 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 0108dbb0 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 0108dd40 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
-0108dfe0 0 other: moved from match/slices/s0108d0b0/s0108d0b0.cpp
 01087050 0 havok-equivalent; equiv UNSUPPORTED: 0/1200 inputs valid (original also takes extents in ESI, a custom register, so the emulated write faults); ECX receiver fixed
 010869e0 0 havok-equivalent
 01082210  0  other: not byte-exact in match/slices/s010813d0/s010813d0.cpp either: 207 bytes against retail's 241
 010878b0 472 havok-equivalent; equiv WEAK (185 valid, 92% cov, no mismatch)
 010880e0 157 havok-equivalent; equiv PASS (400 valid, 100% cov); proved equivalent in match/slices/s010878b0 (proof not moved); also see match/slices/s010880e0: schedule: cl hoists the -500/500/1.0 constant loads to the top, retail interleaves them with the stores in source order
 010840e0  2296  complete (Havok 3.1 hkWorld::hkWorld: members, op queue, version warning, solver + 6 deactivation classes, broad phase + listeners, dispatcher/filter/collision input, contact-mgr factories, 9-way simulation switch, critical sections, quality info, islands, fixed rigid body, border, maintenance mgr; 67/67 calls in original order, all pushed sizes/memory classes/ids identical; 3168 vs 3088 B); prebuilt-Havok toolset (calls _ftol2, keeps x87 temps unspilled), flags /O2 /MD /Gy /TP /GS- /fp:fast
+01080db0  0  other: restored from match/slices/s01080450/s01080450.cpp; flags: /vc71 /O2 /MD /Gy /TP
+01080e70  0  other: restored from match/slices/s01080450/s01080450.cpp; flags: /vc71 /O2 /MD /Gy /TP
+01088500 37 havok-equivalent; equiv PASS (400 valid, 100% cov); flags: /vc71 /O2 /MD /Gy /TP
+0108c140 0 havok-equivalent; flags: /vc71 /O2 /MD /Gy /TP
+0108c430  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108c4c0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108c590  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108c620  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108c670  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108c750  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108c790  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108c7e0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108c950  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108c9d0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108ca40 0 regalloc: (2026-12-19) 54 diff lines at best; retail keeps both scale factors in integer registers with memory homes. The old source misses two zeroed members (the jacobian size and the solver result count). Earlier: havok-equivalentequiv PASS (399 valid, 100% cov); flags: /vc71 /O2 /MD /Gy /TP
+0108cbb0  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108cdb0 0 havok-equivalent; flags: /vc71 /O2 /MD /Gy /TP
+0108cf90  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108d070  0  other: restored from match/slices/s0108c140/s0108c140.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108da50  0  other: restored from match/slices/s0108d0b0/s0108d0b0.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108de70  0  other: restored from match/slices/s0108d0b0/s0108d0b0.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108dfe0  0  other: restored from match/slices/s0108dfe0/s0108dfe0.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108e550  0  other: restored from match/slices/s0108e550/s0108e550.cpp; flags: /vc71 /O2 /MD /Gy /TP
+0108e680  609  hkPhantom::updateBroadPhase -- functional reconstruction: deferred broad-phase notification when the world is already updating (0x8c depth counter + 0x90 queued word), otherwise lock / dispatcher query into two thread-memory scratch arrays / merge collidables / compact the overlap list / unlock / leave-broad-phase / free the scratch.  The world-side entry points are declared extern (they live in other slices), and the thread-memory stack-array carve is spelled out.  Emits a 94-instruction body against the original's 77.  Equivalence UNSUPPORTED (calls into world internals that are not reconstructed).; flags: /vc71 /O2 /MD /Gy /TP

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-0068a7a0 72 AdjustParameterCount: add loop through vtable +0x24 with a Variant local (inline dtor), shrink loop via RBTreeDecrement/Increment/Erase; original holds two separate copies of the map anchor in ebx/ebp, which spills n to the stack [equiv: WEAK 98 valid inputs, 68.7% coverage]
 0068a9e0 193 regalloc: GetCommandIDFromCommandString: the vector<WStr> local, ParseCmd and the vtable+0x34 dispatch are reproduced (252 vs 267 bytes, all instructions present but displaced). Retail builds the vector through `lea ecx,[<str param slot>]` and then keeps the `const WStr&` in edi for the whole walk over the parsed tokens; our cl reloads the parameter slot out of the frame after the vector ctor call and re-reads mpBegin/mpEnd on each iteration. Tried: a `const WStr* pStr = &str;` alias (same reload), copying the argument into a named local, declaring the vector before/after the alias, and a `WStr` by-value parameter (a copy in the prologue, worse). c2force reg directives name the str slot but the joins it needs are refused as overlap. difftest WEAK 183 valid inputs, 96.6% coverage. flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068aae0 120 RegisterCommandGenerator: refcount, set-find/insert and info loop present, EH states/temporaries differ
 0068ad90 290 ExecuteCommand: variant type selection, locale path and cleanup present, scheduling/regalloc differ throughout
@@ -10,3 +9,4 @@
 006899d0 101 cMessageCommandDispatcher::ExecuteCommand: register allocation (original keeps const 2 in edi and 0 in esi, load/store scheduling of the AutoRefCount swaps); equiv: WEAK (400 valid, 11%
 0068a040  0  other: restored from match/slices/s00689ee0/s00689ee0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 0068abb0  0  other: restored from match/slices/s00689ee0/s00689ee0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
+0068a7a0  0  other: restored from match/slices/s00689ee0/s00689ee0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

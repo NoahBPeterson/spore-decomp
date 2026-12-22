@@ -3257,8 +3257,11 @@ struct cString8_s00d16620 {
     char* mpBegin;                               // 0x00
     char* mpEnd;                                 // 0x04
     char* mpCapacity;                            // 0x08
+    void* mAllocator;                            // 0x0c
+    ~cString8_s00d16620() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator_delete__(mpBegin); }
+    const char* c_str() const { return mpBegin; }
 };
-extern "C" cString8_s00d16620* __cdecl ConvertToString8_s00d16620(cString8_s00d16620* out, const void* pItem);  // 0x0093c570
+extern "C" cString8_s00d16620 __cdecl ConvertToString8_s00d16620(const void* pItem);  // 0x0093c570
 extern "C" int __cdecl ParseTypeEnum_s00d16620(const char* name) throw();  // 0x00d14600
 
 // ---- HotloadLevelEditorProp (from slice s00d160c0/hotload.cpp) ----
@@ -3648,42 +3651,30 @@ void Selection::RemoveDead()
 // @ 0x00d16620
 char FUN_00d16620(uint32_t markerType, int* out)
 {
-    bool result = false;
-    const uint32_t hash = HashStringForMarkerDefs(g_01479b30);
-
-    cPropertyListForMarkerDefs* pBase = 0;
-    if (SP_PropertyManagerForMarkerDefs()->GetPropertyList(hash, &pBase)) {
-        cMarkerEditorProperty_s00d16620* pProp = (cMarkerEditorProperty_s00d16620*)pBase;
-        if (pProp->HasMarkerTypes(markerType)) {
-            unsigned char* items = (unsigned char*)pProp->GetItems(markerType);
-            if (items != 0) {
-                unsigned short flags = *(unsigned short*)(items + 0x10) & 0x30;
-                int count;
-                if (flags == 0)
-                    count = (*(unsigned short*)(items + 0x12) != 0) ? 1 : 0;
-                else
-                    count = *(int*)(items + 8);
-
-                if (count <= 0x60) {
-                    unsigned char* data = (flags != 0) ? *(unsigned char**)items : items;
-                    if (count > 0 && data != 0) {
-                        int n = 0;
-                        for (int i = 0; i < count; i += 3, data += 0x30) {
-                            cString8_s00d16620 s;
-                            cString8_s00d16620* ps = ConvertToString8_s00d16620(&s, data + 0x10);
-                            out[n] = ParseTypeEnum_s00d16620(ps->mpBegin);
-                            if (ps->mpCapacity - ps->mpBegin > 1 && ps->mpBegin != 0)
-                                operator_delete__(ps->mpBegin);
-                            ++n;
-                        }
-                    }
-                    result = true;
-                }
-            }
+    AutoRefCountForMarkerDefs<cPropertyListForMarkerDefs> props;
+    cIPropertyManagerForMarkerDefs* manager = SP_PropertyManagerForMarkerDefs();
+    cPropertyListForMarkerDefs** ppList = props.AsPPTypeParam();
+    uint32_t key = HashStringForMarkerDefs(g_01479b30);
+    if (manager->GetPropertyList(key, ppList) &&
+        ((cMarkerEditorProperty_s00d16620*)props.mpObject)->HasMarkerTypes(markerType))
+    {
+        Property* prop = (Property*)((cMarkerEditorProperty_s00d16620*)props.mpObject)->GetItems(markerType);
+        uint32_t count;
+        if ((prop->mnFlags & 0x30) != 0)
+            count = prop->mnItemCount;
+        else if (prop->mnType != 0)
+            count = 1;
+        else
+            count = 0;
+        if (count <= 0x60)
+        {
+            eastl::string16_s00d1_a2b0* items = (eastl::string16_s00d1_a2b0*)prop->GetValue();
+            for (uint32_t i = 0; i < count; i += 3)
+                out[i / 3] = ParseTypeEnum_s00d16620(ConvertToString8_s00d16620(&items[i + 1]).c_str());
+            return true;
         }
-        pBase->Release();
     }
-    return result;
+    return false;
 }
 
 // Closest attempt. `p += 0x18` is retail's `add esi, 0x18`. The two stack
@@ -4429,12 +4420,27 @@ struct string16_s00d18860 {
     wchar_t* mpBegin;                            // +0x00
     wchar_t* mpEnd;                              // +0x04
     wchar_t* mpCapacity;                         // +0x08
+    allocatorForHeap mAllocator;                 // +0x0c
 
     string16_s00d18860() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~string16_s00d18860() { DeallocateSelf(); }
+    void DoFree(wchar_t* p, unsigned int n) {
+        if (p)
+            mAllocator.deallocate(p, n * sizeof(wchar_t));
+    }
+    void DeallocateSelf() {
+        if ((mpCapacity - mpBegin) > 1)
+            DoFree(mpBegin, (unsigned int)(mpCapacity - mpBegin));
+    }
     const wchar_t* c_str() const { return mpBegin; }
     int size() const { return (int)(mpEnd - mpBegin); }
     string16_s00d18860 substr(int pos, int count) const;              // 0x00453d20
-    string16_s00d18860& assign(const string16_s00d18860& x);          // 0x00423650
+    void assign(const wchar_t* pBegin, const wchar_t* pEnd);          // 0x00423650
+    string16_s00d18860& assign(const string16_s00d18860& x) {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
     int find(wchar_t c, int start) const;                              // 0x008364c0
 };
 }
@@ -4483,7 +4489,7 @@ struct cGameEditInputStrategy_s00d18860 {
     bool GetSaveFileName(eastl::string16_s00d18860* pOutName, bool bAppendExtension);    // 0x00d18b40
 };
 
-wchar_t* WStr_Format_s00d18860(wchar_t* pDestination, const wchar_t* pFormat, ...);  // 0x0041e050
+wchar_t* WStr_Format(wchar_t* pDestination, const wchar_t* pFormat, ...);  // 0x0041e050
 
 // @ 0x00d18860
 void cGameEditInputStrategy_s00d18860::SetButtonHighlight(IWindow_s00d18860* pButton)
@@ -4550,7 +4556,7 @@ void cGameEditInputStrategy_s00d18860::SetButtonHighlight(IWindow_s00d18860* pBu
 // @ 0x00d18b40
 bool cGameEditInputStrategy_s00d18860::GetSaveFileName(eastl::string16_s00d18860* pOutName, bool bAppendExtension)
 {
-    IWinTextEdit_s00d18860* pEdit = mLevelNameTextEdit;
+    IWinTextEdit_s00d18860* pEdit = *(IWinTextEdit_s00d18860**)((char*)this + 0x78);
     if (!pEdit->IsVisible())
         return false;
 
@@ -4580,7 +4586,7 @@ bool cGameEditInputStrategy_s00d18860::GetSaveFileName(eastl::string16_s00d18860
 
     if (bAppendExtension)
     {
-        WStr_Format_s00d18860(pOutName->mpBegin, L"%s.lvl", stem.mpBegin);
+        WStr_Format(pOutName->mpBegin, L"%s.lvl", stem.mpBegin);
         pEdit->SetText(pOutName->mpBegin, 0);
     }
     else

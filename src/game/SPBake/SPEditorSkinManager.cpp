@@ -71,6 +71,16 @@ bool Vector3_NotEqual(const cSPVector3& a, const cSPVector3& b);  // 0x0041dd30
 extern "C" bool NotEqual(const cSPMatrix3& a, const cSPMatrix3& b) throw(...);  // 0x0041dd90
 bool CollectPartsRec(cSPEditorBlock* block, void* parts);         // 0x0048ccf0
 
+// The four cSPEditorSkinPart methods below are "dev only" in the generated header, so it
+// carries no retail address for them. This derived class carries the slice's names and
+// retail addresses for the calls, as RasterSkinPart does for SetModel.
+struct SkinPartRetailTargets : public cSPEditorSkinPart {
+    void SetDefaultMaterial(unsigned int id);                                     // 0x004cd020
+    void Update(eastl::vector<cSPEditorBlock*, eastl::sp_vector_allocator>& blocks, bool forceHighQuality); // 0x004cc540
+    bool NeedsHighQualityPass();                                                  // 0x004cc760
+    void ResetHighQualityTimer();                                                 // 0x004cc6f0
+};
+
 // Retail cSPEditorBlock has mPosition (+0x48), mOrientation (+0x60), mUniformScale (+0x1d8),
 // mSocketConnector (+0x33c), and mFlags (+0xdc8) shifted relative to SP/cSPEditorBlock.h.
 template <uint32_t N>
@@ -696,51 +706,49 @@ void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditor
         counts.Init(static_cast<int>(mLimbSkins.size()), &countInit);
 
         for (uint32_t i = 0; i < blockCount; i++) {
-            RetailEditorBlock* block = AsRetailBlock(blockList[i]);
-            if (!block->IsValid())
+            cSPEditorBlock* block = blockList[i];
+            RetailEditorBlock* rblock = AsRetailBlock(block);
+            if (!rblock->IsValid())
                 continue;
 
-            if (block->HasAnyBlockFlag()) {
+            if (rblock->HasAnyBlockFlag()) {
                 uint8_t flag = 0;
-                if (block->mFlags.test(10))
-                    flag = block->mFlags.test(9) ? 1 : 0;
+                if (rblock->mFlags.test(10))
+                    flag = rblock->mFlags.test(9) ? 1 : 0;
                 anyFlag |= flag;
-                uint32_t rawPtr = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(blockList[i]));
-                blocks.push_back(rawPtr);
+                blocks.push_back((uint32_t&)block);
                 continue;
             }
 
-            if (block->mSocketConnector != 0)
+            if (rblock->mSocketConnector != 0)
                 continue;
-            if (!block->mFlags.test(11))
+            if (!rblock->mFlags.test(11))
                 continue;
-            if (!block->mFlags.test(10))
+            if (!rblock->mFlags.test(10))
                 continue;
 
             int found = -1;
             int freeSlot = -1;
             int skinCount = static_cast<int>(mLimbSkins.size());
             for (int j = 0; found == -1 && j < skinCount; j++) {
-                if (mLimbSkins[j].first == blockList[i])
+                if (mLimbSkins[j].first == block)
                     found = j;
                 else if (mLimbSkins[j].first == 0)
                     freeSlot = j;
             }
 
             if (found == -1) {
-                LimbSkinVector* limbVec = reinterpret_cast<LimbSkinVector*>(&mLimbSkins);
                 if (freeSlot == -1) {
                     freeSlot = skinCount;
-                    limbVec->PushBack5fc0(LimbSkinEntry(0, SkinPartRef(0)));
+                    reinterpret_cast<LimbSkinVector*>(&mLimbSkins)->PushBack5fc0(LimbSkinEntry(0, SkinPartRef(0)));
                     EA::AutoRefCount<cSPEditorSkinPart>& newSkin = mLimbSkins.mpEnd[-1].second;
-                    AsSkinPartRef(newSkin).Assign5d80(
-                        AsRetailSkinPart(new (kEditorAllocName, 0, 0, 0, 0) cSPEditorSkinPart));
-                    newSkin->SetDefaultMaterial(mDefaultMaterial);
+                    newSkin = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorSkinPart;
+                    static_cast<SkinPartRetailTargets*>(newSkin.mpObject)->SetDefaultMaterial(mDefaultMaterial);
                     newSkin->Init(static_cast<uint32_t>(freeSlot) - 0x70020768, 0xefeb80ec, true);
                     newSkin->UpdateSceneObject(mSceneObjectModelWorld);
                     newSkin->SetVisibility(false);
                 }
-                mLimbSkins[freeSlot].first = blockList[i];
+                mLimbSkins[freeSlot].first = block;
                 mLimbSkins[freeSlot].second->SetVisibility(true);
                 found = freeSlot;
             }
@@ -750,22 +758,20 @@ void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditor
             AllocTag partAlloc;
             BlockSet64 parts(partAlloc);
             ((B_004c5e70*)&parts)->FUN_004c5e70();
-            uint32_t rawBlock = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(blockList[i]));
-            parts.push_back(rawBlock);
-            if (CollectPartsRec(blockList[i], &parts) ||
-                mLimbSkins[found].second->NeedsHighQualityPass()) {
-                mLimbSkins[found].second->Update(
+            parts.push_back((uint32_t&)block);
+            if (CollectPartsRec(block, &parts) ||
+                static_cast<SkinPartRetailTargets*>(mLimbSkins[found].second.mpObject)->NeedsHighQualityPass())
+                static_cast<SkinPartRetailTargets*>(mLimbSkins[found].second.mpObject)->Update(
                     *reinterpret_cast<eastl::vector<cSPEditorBlock*, eastl::sp_vector_allocator>*>(&parts),
                     false);
-            }
         }
 
         if (anyFlag)
-            mCompleteSkin->ResetHighQualityTimer();
-        if (mCompleteSkin->NeedsHighQualityPass() || mModel->mSkinNeedsUpdating || paintAll)
+            static_cast<SkinPartRetailTargets*>(mCompleteSkin.mpObject)->ResetHighQualityTimer();
+        if (static_cast<SkinPartRetailTargets*>(mCompleteSkin.mpObject)->NeedsHighQualityPass() || mModel->mSkinNeedsUpdating || paintAll)
             anyFlag = 1;
         if (anyFlag) {
-            mCompleteSkin->Update(
+            static_cast<SkinPartRetailTargets*>(mCompleteSkin.mpObject)->Update(
                 *reinterpret_cast<eastl::vector<cSPEditorBlock*, eastl::sp_vector_allocator>*>(&blocks),
                 paintAll);
             mCompleteSkin->UpdateSceneObject(mSceneObjectModelWorld);

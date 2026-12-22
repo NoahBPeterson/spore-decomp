@@ -16,6 +16,7 @@ extern "C" char paVtbl0, paVtbl1, paVtbl2, paBaseVtbl0, paBaseVtbl1, paBaseVtbl2
 extern "C" float g_aggDefault;     // 0x01552ba0
 #include <intrin.h>
 #include <string.h>
+#include <new>
 #include "EA/Allocator/FixedAllocatorBase.h"
 void operator delete[](void*);  // 0x00f47380
 struct RCObj;
@@ -464,56 +465,77 @@ S106Obj::~S106Obj()
 {
 }
 
+// ---- element-vector insert at 0x00a36ad0 (same code as 0x00b84e90) ----
+namespace port_a36ad0 {
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Element {
+    RefObject* mpObject;
+    Element(const Element& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Element() { if (mpObject) mpObject->Release(); }
+    Element& operator=(const Element& x)
+    {
+        RefObject* const pNew = x.mpObject;
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    Element* mpPoolBegin;   // +0x10
+};
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+static __forceinline Element* Relocate(Element* first, Element* last, Element* dest)
+{
+    return (Element*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+}  // namespace port_a36ad0
+
 // @ 0x00a36ad0
 void S106::vecInsert(void** pos, void** value)
 {
-    char* self = (char*)this;
-    int* begin = *(int**)(self + 0);
-    int* end = *(int**)(self + 4);
-    int* cap = *(int**)(self + 8);
-    if (end != cap) {
-        int* src = (int*)value;
-        if ((int*)pos <= src && src < end) src = src + 1;
-        int* dest = end;
-        if (dest) {
-            int v = *(int*)(end - 1);
-            *dest = v;
-            if (v) ((void(__thiscall*)(void*))VFN((void*)v, 0))((void*)v);
+    using namespace port_a36ad0;
+    ElementVector* vec = (ElementVector*)this;
+    Element* position = (Element*)pos;
+    const Element& v = *(Element*)value;
+    if (vec->mpEnd != vec->mpCapacity) {
+        const Element* pValue = &v;
+        if (pValue >= position && pValue < vec->mpEnd)
+            ++pValue;
+        ::new ((void*)vec->mpEnd) Element(*(vec->mpEnd - 1));
+        FUN_00ac97a0((RCObj**)position, (RCObj**)(vec->mpEnd - 1), (RCObj**)vec->mpEnd);
+        *position = *pValue;
+        ++vec->mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(vec->mpEnd - vec->mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)operator new[](nBytes, c_013f2150, 0, 0, kEastlAllocFile, 0xd1);
+        } else {
+            pNewData = 0;
         }
-        FUN_00ac97a0((RCObj**)pos, (RCObj**)(end - 1), (RCObj**)end);
-        int* nv = *(int**)src;
-        int* ov = *(int**)pos;
-        if (nv != ov) {
-            if (nv) ((void(__thiscall*)(void*))VFN((void*)nv, 0))((void*)nv);
-            *(int**)pos = nv;
-            if (ov) ((void(__thiscall*)(void*))VFN((void*)ov, 4))((void*)ov);
-        }
-        *(int**)(self + 4) = end + 1;
-        return;
+        Element* pNewEnd = Relocate(vec->mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(v);
+        ++pNewEnd;
+        pNewEnd = Relocate(position, vec->mpEnd, pNewEnd);
+        if (vec->mpBegin && vec->mpBegin != vec->mpPoolBegin)
+            operator delete[](vec->mpBegin);
+        vec->mpBegin = pNewData;
+        vec->mpEnd = pNewEnd;
+        vec->mpCapacity = pNewData + nNewSize;
     }
-
-    int count = (int)(end - begin);
-    int newcap;
-    if (count <= 0) newcap = 1;
-    else newcap = count * 2;
-    int* buf = 0;
-    if (newcap != 0)
-        buf = (int*)operator new[]((u32)(newcap * 4), c_013f2150, 0, 0, kEastlAllocFile, 0xd1);
-    int before = (int)((char*)pos - (char*)begin);
-    void* r1 = VecDoInsertValue(buf, begin, before);
-    int* mid = (int*)((char*)r1 + before);
-    if (mid) {
-        int v = *(int*)value;
-        *mid = v;
-        if (v) ((void(__thiscall*)(void*))VFN((void*)v, 0))((void*)v);
-    }
-    int after = (int)((char*)end - (char*)pos);
-    void* r2 = VecDoInsertValue((char*)mid + 4, pos, after);
-    int* newend = (int*)((char*)r2 + after);
-    if (begin && begin != *(int**)(self + 0x10)) operator delete[](begin);
-    *(int**)(self + 4) = newend;
-    *(int**)(self + 0) = buf;
-    *(int**)(self + 8) = (int*)((char*)buf + newcap * 4);
 }
 
 // @ 0x00a36c80

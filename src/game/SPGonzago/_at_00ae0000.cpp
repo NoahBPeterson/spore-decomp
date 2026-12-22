@@ -2052,7 +2052,10 @@ struct tMarker_s00ae3ed0 {
     int mId; float mPosition[3]; void* mpEffect; void* mpOrientation; void* mpArgument;
     int mUnk1c; float mSurface[4]; int mStyle; int mUnk34; int mUnk38;
 };
-struct ImageRef_s00ae3ed0 { void* mpPtr; void Assign(void* src); };
+struct ImageRef_s00ae3ed0 {
+    void* mpPtr;
+    void Assign(void* src);  // 0x00576650
+};
 struct Vec3f_s00ae3ed0 { float v[3]; };
 struct tMarkerNode_s00ae3ed0 {
     int mId; Vec3f_s00ae3ed0 mPosition; int mUnk10; void* mpUnk14; void* mpUnk18;
@@ -2082,15 +2085,19 @@ struct cGameplayMarkerView_s00ae3ed0 {
     bool HandleSimulationUpdate(unsigned int a1, unsigned int a2, unsigned int a3);
 };
 struct Quaternion_s00ae3ed0 { float x, y, z, w; };
-struct Matrix33T_s00ae3ed0 { float m[9]; void Assign(const void* src); };
+struct Matrix33T_s00ae3ed0 { float m[9]; void Assign(const void* src);  // 0x0041cb40
+};
 struct XformMsg_s00ae3ed0 {
     unsigned short mStatus; short mField2; float mPosition[3]; float mField10;
-    Matrix33T_s00ae3ed0 mMatrix; void Init();
+    Matrix33T_s00ae3ed0 mMatrix; XformMsg_s00ae3ed0* Init();  // 0x00434040
 };
 struct IEffect_s00ae3ed0 {
     virtual void f0(); virtual void Release(); virtual void SetFlag0(int); virtual void fc();
     virtual void f10(); virtual void f14(); virtual void SetTransform(XformMsg_s00ae3ed0*);
     virtual void f1c(); virtual void SetPosition(XformMsg_s00ae3ed0*);
+    virtual void f24(); virtual void f28(); virtual void f2c(); virtual void f30();
+    virtual void f34(); virtual void f38(); virtual void f3c(); virtual void f40();
+    virtual void SetParam(int, float*, int);    // +0x44
 };
 struct IImageSource_s00ae3ed0 {
     virtual void f0(); virtual void f4(); virtual void f8(); virtual void fc();
@@ -2103,27 +2110,52 @@ struct IManager_s00ae3ed0 {
     virtual void f20(); virtual void f24(); virtual void f28();
     virtual bool GetEntry(unsigned int key, int a, void* value);
 };
-struct PlanetModel_s00ae3ed0 {
-    float* BuildSurfaceOrientation(void* out, float* position, void* from);
-    float* DirectionToSurfacePosition(void* out, float* position);
+struct PlanetModel {
+    float* BuildSurfaceOrientation(void* out, float* position, void* from);  // 0x00b7f250
+    float* DirectionToSurfacePosition(void* out, float* position);  // 0x00b815a0
 };
 extern "C" void* __cdecl EAAllocate_s00ae3ed0(unsigned int size, const char* tag, int a, int b,
                                                const char* file, int line);
-IManager_s00ae3ed0* PropertyManager_s00ae3ed0();
-IManager_s00ae3ed0* EffectsManager_s00ae3ed0();
-IImageSource_s00ae3ed0* GetImageSrc_s00ae3ed0();
-PlanetModel_s00ae3ed0* PlanetModel_s00ae3ed0();
-void* BlendImages_s00ae3ed0(unsigned int imageId);
-void* CombineImages_s00ae3ed0(void* a, void* b);
-float* Matrix3FromQuaternion_s00ae3ed0(Matrix33T_s00ae3ed0* dst, Quaternion_s00ae3ed0* q);
-float* QuaternionToMatrixSP_s00ae3ed0(Matrix33T_s00ae3ed0* dst, Quaternion_s00ae3ed0* q);
+IManager_s00ae3ed0* PropertyManager();   // 0x0067de30
+IManager_s00ae3ed0* EffectsManager();    // 0x0067ddd0
+IImageSource_s00ae3ed0* GetImageSrc();   // 0x0067dd60
+PlanetModel* PlanetModel();    // 0x00b3d350
+void* BlendImages(unsigned int imageId);  // 0x00bef920
+void* CombineImages(void* a, void* b);    // 0x00bebc90
+float* Matrix3FromQuaternion_s00ae3ed0(Matrix33T_s00ae3ed0* dst, Quaternion_s00ae3ed0* q);  // 0x0059c190
+float* QuaternionToMatrixSP(Matrix33T_s00ae3ed0* dst, Quaternion_s00ae3ed0* q);    // 0x004a9b40
+// The style object a marker keeps at +0x30: a flag at +0x40, a colour id at +0x44.
+struct tMarkerStyle_s00ae3ed0 {
+    unsigned char mPad0[0x40];
+    bool mNoEffect;                // +0x40
+    unsigned char mPad41[3];
+    unsigned int mColorId;         // +0x44
+};
+// A property value: type word at +0x12; GetUInt returns a pointer to the value.
+struct PropValue_s00ae3ed0 {
+    unsigned char mPad0[0x12];
+    unsigned short mType;          // +0x12
+    unsigned int* GetUInt();       // 0x0041ea00
+};
+struct IPropList_s00ae3ed0 {
+    virtual void f0();
+    virtual void Release();
+    virtual void f8(); virtual void fc(); virtual void f10(); virtual void f14();
+    virtual void f18(); virtual void f1c(); virtual void f20();
+    virtual bool GetProperty(unsigned int key, PropValue_s00ae3ed0** out);  // +0x24
+};
+void* Fun00bd8750(void* dst, void* src);   // 0x00bd8750
+float* GetSurfacePosition(unsigned int id);   // 0x00b6f0c0
+int GetRecorderState();   // 0x00435e90
+void Start3dSoundByName(unsigned int name, int state, float x, float y, float z);  // 0x00571f80
+extern unsigned int* sTestSystem;  // 0x015fd928
 extern float g_ZeroVector_s00ae3ed0[3];
 extern float g_One_s00ae3ed0;
 extern Matrix33T_s00ae3ed0 g_IdentityMatrix_s00ae3ed0;
 extern float g_NodeConsts_s00ae3ed0[4];
 extern float g_IdQ0_s00ae3ed0, g_IdQ1_s00ae3ed0, g_IdQ2_s00ae3ed0;
 
-static void IntrusiveRelease_s00ae3ed0(void* p) {
+static void IntrusiveRelease(void* p) {
     if (p == 0) return;
     volatile long* c = (volatile long*)((char*)p + 8);
     _InterlockedExchangeAdd(c, -1);
@@ -2197,7 +2229,7 @@ tMarkerNode_s00ae3ed0* tMarkerNode_s00ae3ed0::AssignMarkerNode(tMarkerNode_s00ae
     mUnk3c = src->mUnk3c; mFlag40 = src->mFlag40;
     for (int i = 0; i < 4; i++) mUnk44[i] = src->mUnk44[i];
     for (int i = 0; i < 3; i++) mUnk54[i] = src->mUnk54[i];
-    mEffect.mpPtr = src->mEffect.mpPtr;
+    mEffect.Assign(src->mEffect.mpPtr);
     return this;
 }
 
@@ -2207,7 +2239,7 @@ tMarkerNode_s00ae3ed0* DestroyMarkerNodeRange_s00ae3ed0(tMarkerNode_s00ae3ed0* f
                                                         tMarkerNode_s00ae3ed0* out) {
     if (first == last) return out;
     do {
-        IntrusiveRelease_s00ae3ed0(first->mEffect.mpPtr);
+        IntrusiveRelease(first->mEffect.mpPtr);
         if (first->mpModel != 0) ((IEffect_s00ae3ed0*)first->mpModel)->Release();
         first++; out++;
     } while (first != last);
@@ -2229,14 +2261,18 @@ void cGameplayMarkerView_s00ae3ed0::RemoveMarker() {
     }
     if (bestIndex == -1) return;
     tMarkerNode_s00ae3ed0* marker = mpArrayBegin + bestIndex;
+    ImageRef_s00ae3ed0 tmp;
+    tmp.mpPtr = 0;
     if (marker->mEffect.mpPtr != 0) return;
     if (marker->mUnk54[0] == 0) return;
-    void* img = GetImageSrc_s00ae3ed0()->GetImage((unsigned int)marker->mUnk54[0],
-                                                   (unsigned int)marker->mUnk54[1],
-                                                   (unsigned int)marker->mUnk54[2], 0);
-    if (img != 0) {
-        marker->mEffect.mpPtr = img;
-        IntrusiveRelease_s00ae3ed0(img);
+    IImageSource_s00ae3ed0* src = GetImageSrc();
+    void* img = src->GetImage((unsigned int)marker->mUnk54[0],
+                              (unsigned int)marker->mUnk54[1],
+                              (unsigned int)marker->mUnk54[2], 0);
+    tmp.Assign(img);
+    if (tmp.mpPtr != 0) {
+        marker->mEffect.Assign(tmp.mpPtr);
+        IntrusiveRelease(tmp.mpPtr);
     }
 }
 
@@ -2270,7 +2306,7 @@ void cGameplayMarkerView_s00ae3ed0::UpdateMarkerTransform(unsigned int id, float
 
 // @ 0x00ae4810
 void __stdcall StartEffect_s00ae3ed0(float* position, float* quaternion) {
-    IManager_s00ae3ed0* mgr = EffectsManager_s00ae3ed0();
+    IManager_s00ae3ed0* mgr = EffectsManager();
     void* effect = 0;
     if (mgr->GetEntry(0x8e31aec8, 0, &effect)) {
         XformMsg_s00ae3ed0 msg;
@@ -2279,7 +2315,7 @@ void __stdcall StartEffect_s00ae3ed0(float* position, float* quaternion) {
         msg.mMatrix.Assign(&g_IdentityMatrix_s00ae3ed0);
         for (int i = 0; i < 3; i++) msg.mPosition[i] = position[i];
         msg.mStatus |= 4; msg.mField2++;
-        QuaternionToMatrixSP_s00ae3ed0(&msg.mMatrix, (Quaternion_s00ae3ed0*)quaternion);
+        QuaternionToMatrixSP(&msg.mMatrix, (Quaternion_s00ae3ed0*)quaternion);
         msg.mStatus |= 2; msg.mField2++;
         ((IEffect_s00ae3ed0*)effect)->SetTransform(&msg);
         ((IEffect_s00ae3ed0*)effect)->SetFlag0(0);
@@ -2290,8 +2326,17 @@ void __stdcall StartEffect_s00ae3ed0(float* position, float* quaternion) {
 // @ 0x00ae4930
 void __stdcall FreeMarkerNodeRange_s00ae3ed0(tMarkerNode_s00ae3ed0* first, tMarkerNode_s00ae3ed0* last) {
     while ((unsigned int)first < (unsigned int)last) {
-        IntrusiveRelease_s00ae3ed0(first->mEffect.mpPtr);
-        if (first->mpModel != 0) ((IEffect_s00ae3ed0*)first->mpModel)->Release();
+        void* effect = first->mEffect.mpPtr;
+        if (effect != 0) {
+            volatile long* count = (volatile long*)((char*)effect + 8);
+            _InterlockedDecrement(count);
+            if (_InterlockedExchangeAdd(count, 0) < 1)
+                _InterlockedIncrement(count);
+            else
+                _InterlockedExchangeAdd(count, 0);
+        }
+        IEffect_s00ae3ed0* model = (IEffect_s00ae3ed0*)first->mpModel;
+        if (model != 0) model->Release();
         first++;
     }
 }
@@ -2307,20 +2352,87 @@ tMarker_s00ae3ed0* cGameplayMarkerView_s00ae3ed0::AddMarker(int a1, unsigned int
     head->mpPrev->mpNext = (tMarkerList_s00ae3ed0*)node;
     head->mpPrev = (tMarkerList_s00ae3ed0*)node;
     tMarker_s00ae3ed0* rec = (tMarker_s00ae3ed0*)((char*)mListHead.mpPrev + 8);
-    for (int i = 0; i < 3; i++) rec->mPosition[i] = position[i];
+    rec->mPosition[0] = position[0];
+    rec->mPosition[1] = position[1];
+    rec->mPosition[2] = position[2];
     rec->mpArgument = key;
     rec->mpOrientation = (void*)kind;
     rec->mUnk1c = a1;
     rec->mId = (int)id;
     if (pQuat == 0) {
-        float scratch[3]; float tmp[12];
-        float* q = PlanetModel_s00ae3ed0()->BuildSurfaceOrientation(tmp, position, scratch);
-        for (int i = 0; i < 4; i++) rec->mSurface[i] = q[i];
+        float scratch[3];
+        float tmp[12];
+        float* q = PlanetModel()->BuildSurfaceOrientation(tmp, position, Fun00bd8750(scratch, position));
+        rec->mSurface[0] = q[0];
+        rec->mSurface[1] = q[1];
+        rec->mSurface[2] = q[2];
+        rec->mSurface[3] = q[3];
     } else {
-        for (int i = 0; i < 4; i++) rec->mSurface[i] = pQuat[i];
+        rec->mSurface[0] = pQuat[0];
+        rec->mSurface[1] = pQuat[1];
+        rec->mSurface[2] = pQuat[2];
+        rec->mSurface[3] = pQuat[3];
     }
     rec->mStyle = (int)pStyle;
-    (void)bSilent;
+
+    unsigned int sel = 0;
+    switch ((unsigned int)kind) {
+        case 0: sel = 0x4fe5f63; break;
+        case 1: sel = 0x4fe5f6a; break;
+        case 2: sel = 0x4fe5f70; break;
+        case 3: sel = 0x4fe5f75; break;
+    }
+    IPropList_s00ae3ed0* props = 0;
+    IManager_s00ae3ed0* pm = PropertyManager();
+    if (pm->GetEntry((unsigned int)key, 0x2e4b4cc, &props)) {
+        PropValue_s00ae3ed0* value = 0;
+        if (sel != 0 && props != 0 && props->GetProperty(sel, &value) && value->mType == 10) {
+            unsigned int effectKey = *value->GetUInt();
+            tMarkerStyle_s00ae3ed0* style = (tMarkerStyle_s00ae3ed0*)pStyle;
+            if ((pStyle == 0 || !style->mNoEffect) &&
+                (sTestSystem == 0 || *(unsigned int*)((char*)sTestSystem + 0x70) == (unsigned int)((char*)sTestSystem + 0x70))) {
+                IManager_s00ae3ed0* mgr = EffectsManager();
+                IEffect_s00ae3ed0** slot = (IEffect_s00ae3ed0**)&rec->mpEffect;
+                if (*slot != 0) {
+                    IEffect_s00ae3ed0* old = *slot;
+                    *slot = 0;
+                    old->Release();
+                }
+                if (mgr->GetEntry(effectKey, 0, slot)) {
+                    XformMsg_s00ae3ed0 msg;
+                    msg.Init();
+                    msg.mPosition[0] = position[0];
+                    msg.mPosition[1] = position[1];
+                    msg.mPosition[2] = position[2];
+                    msg.mStatus |= 4;
+                    msg.mField2++;
+                    Matrix33T_s00ae3ed0 tmpm;
+                    msg.mMatrix = *(Matrix33T_s00ae3ed0*)QuaternionToMatrixSP(&tmpm, (Quaternion_s00ae3ed0*)rec->mSurface);
+                    msg.mStatus |= 2;
+                    msg.mField2++;
+                    (*slot)->SetTransform(&msg);
+                    if (pStyle != 0) {
+                        float* c = GetSurfacePosition(style->mColorId);
+                        float color[3];
+                        color[0] = c[0];
+                        color[1] = c[1];
+                        color[2] = c[2];
+                        (*slot)->SetParam(5, color, 3);
+                    }
+                    (*slot)->SetFlag0(0);
+                    if (!bSilent)
+                        Start3dSoundByName(0xc697a2e5, GetRecorderState(), position[0], position[1], position[1]);
+                }
+            }
+        }
+        float scratch[3];
+        float* p = PlanetModel()->DirectionToSurfacePosition(scratch, rec->mPosition);
+        rec->mPosition[0] = p[0];
+        rec->mPosition[1] = p[1];
+        rec->mPosition[2] = p[2];
+    }
+    if (props != 0)
+        props->Release();
     return rec;
 }
 
@@ -2357,9 +2469,26 @@ bool cGameplayMarkerView_s00ae3ed0::HandleSimulationUpdate(unsigned int arg1, un
         }
     }
     tMarkerNode_s00ae3ed0* rec = mpArrayBegin + sel;
-    void* imgA = BlendImages_s00ae3ed0((unsigned int)rec->mUnk28);
-    void* imgB = CombineImages_s00ae3ed0(imgA, (void*)rec->mUnk34);
-    (void)imgB;
+    void* imgA = BlendImages((unsigned int)rec->mUnk28);
+    void* imgB = CombineImages(imgA, (void*)rec->mUnk34);
+    bool flag25 = rec->mFlag25;
+    bool flag31 = rec->mFlag31;
+    unsigned int sel2 = flag25 ? (flag31 ? 2u : 0u) : (flag31 ? 3u : 1u);
+    const void* key = 0;
+    switch (sel2) {
+        case 0: key = (const void*)0x4fe5f63; break;
+        case 1: key = (const void*)0x4fe5f6a; break;
+        case 2: key = (const void*)0x4fe5f70; break;
+        case 3: key = (const void*)0x4fe5f75; break;
+    }
+    IManager_s00ae3ed0* pm = PropertyManager();
+    void* prop = 0;
+    if (pm->GetEntry(0x2e4b4cc, (int)imgB, &prop)) {
+        if (key != 0 && prop != 0) {
+            void* out = 0;
+            pm->GetEntry(0x40828100, (int)prop, &out);
+        }
+    }
     return true;
 }
 
@@ -2622,7 +2751,7 @@ tMarker* cGameplayMarkerView::AddMarkerSimple(int a0, unsigned int id,
 // ---- slice s00ae4fd0: SimSingleton teardown and ContainerWriter instantiations ----
 namespace Ns00ae4fd0 {
 
-void __cdecl operator_delete___s00ae4fd0(void*);
+void __cdecl operator_delete__(void*);  // 0x00f47380
 void* __cdecl SporeMemcpy_s00ae4fd0(void*, const void*, unsigned);
 void* __cdecl FUN_00ae4590_s00ae4fd0(void*, void*, void*);
 void* __cdecl FUN_00b3d2c0_s00ae4fd0(int, int);
@@ -2633,7 +2762,7 @@ void* __cdecl FUN_00c420d0_s00ae4fd0();
 void  __cdecl EA_ReadInt32_s00ae4fd0(void*, void*, unsigned, unsigned);
 int   __cdecl FUN_00ae3390_s00ae4fd0(void*);
 void  __cdecl FUN_00b5b6f0_s00ae4fd0(void*);
-void  __cdecl FUN_00b5b690_s00ae4fd0(void*);
+void  __cdecl FUN_00b5b690(void*);   // 0x00b5b690
 void* __cdecl SP_NounManager_s00ae4fd0();
 extern "C" float g_fCombatRange_s00ae4fd0;
 extern "C" float g_f167a614_s00ae4fd0;
@@ -2664,12 +2793,17 @@ struct Entry_s00ae4fd0 {
 struct Cvls_s00ae4fd0 { void Construct(void* data, void* tag, unsigned id); };
 struct CvlsStream_s00ae4fd0 { char Serialize(void* obj); };
 
-struct PtrVec_s00ae4fd0 { char* b; char* e; char* cap; void DestroyRange(char*, char*); void AE5B70(unsigned); void AE5D60(unsigned, void*); };
+struct PtrVec_s00ae4fd0 {
+    char* b; char* e; char* cap;
+    void DestroyRange(char*, char*);  // 0x00ae4930
+    void AE5B70(unsigned); void AE5D60(unsigned, void*);
+};
 struct SimNode_s00ae4fd0 {
     SimNode_s00ae4fd0* mpNext; SimNode_s00ae4fd0* mpPrev; char mData[0x10];
     void* mpObj; int mx1c; int mx20; void (*mpfn)(void*);
 };
-struct SimList_s00ae4fd0 { SimNode_s00ae4fd0* mpNext; SimNode_s00ae4fd0* mpPrev; void AE4990(); };
+struct SimList_s00ae4fd0 { SimNode_s00ae4fd0* mpNext; SimNode_s00ae4fd0* mpPrev; void AE4990();  // 0x00ae4990
+};
 struct EString16_s00ae4fd0 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCap; };
 struct OpaqueObj_s00ae4fd0 {
     void F_00bd8bd0(); void F_00beb5c0(); void F_00c01e20(int);
@@ -2679,7 +2813,8 @@ struct TC_s00ae4fd0 {
     void* GetCivilization(); void F_00be5700(void*); int F_00b8dab0();
     char F_00c0c0e0(); char F_00bfcc40(int);
     int  F_00bfc600(); void F_00b225d0(void*);
-    void F_00b63890(); void F_00b638b0(); void F_00bc30f0();
+    void F_00b63890(); void F_00b638b0();  // 0x00b638b0
+    void F_00bc30f0();
 };
 struct SimSingleton_s00ae4fd0 {
     void* mpVtblA; void* mx04; void* mpVtblB; int mx0c;
@@ -2698,31 +2833,38 @@ struct SimSingleton_s00ae4fd0 {
     SimSingleton_s00ae4fd0();
     void AE3660(void*, void*, void*);
 };
-extern "C" void* g_pSimSingleton_s00ae4fd0;
-extern char vtbl_145ba98_s00ae4fd0, vtbl_145ba74_s00ae4fd0;
-extern char vtbl_145b9ec_s00ae4fd0, vtbl_145b9c8_s00ae4fd0;
-extern char vtbl_13ec458_s00ae4fd0, vtbl_13eb938_s00ae4fd0;
+extern "C" void* g_pSimSingleton;  // 0x0167a60c
+extern char vtbl_145ba98;  // 0x0145ba98
+extern char vtbl_145ba74;  // 0x0145ba74
+extern char vtbl_145b9ec;  // 0x0145b9ec
+extern char vtbl_145b9c8;  // 0x0145b9c8
+extern char vtbl_13ec458;  // 0x013ec458
+extern char vtbl_13eb938;  // 0x013eb938
 
 
 // @ 0x00ae5740
 void SimSingleton_s00ae4fd0::Destroy()
 {
-    mpVtblA = &vtbl_145ba98_s00ae4fd0;
-    mpVtblB = &vtbl_145ba74_s00ae4fd0;
+    mpVtblA = &vtbl_145ba98;
+    mpVtblB = &vtbl_145ba74;
     _ReadWriteBarrier();
     char* b = (char*)mStr.mpBegin;
     if (((int)((char*)mStr.mpCap - b & 0xfffffffe) > 2) && b != 0)
-        operator_delete___s00ae4fd0(b);
+        operator_delete__(b);
+    ((TC_s00ae4fd0*)mTimer78)->F_00b638b0();
+    ((TC_s00ae4fd0*)mTimer58)->F_00b638b0();
+    ((TC_s00ae4fd0*)mTimer38)->F_00b638b0();
     mList.AE4990();
     mVec.DestroyRange(mVec.b, mVec.e);
     if (mVec.b != 0 && *(int*)(mVec.b - 4) != 0)
-        operator_delete___s00ae4fd0(mVec.b);
-    mpVtblA = &vtbl_145b9ec_s00ae4fd0;
-    mpVtblB = &vtbl_145b9c8_s00ae4fd0;
-    if (g_pSimSingleton_s00ae4fd0 == this)
-        g_pSimSingleton_s00ae4fd0 = 0;
-    *(void* volatile*)&mpVtblA = &vtbl_13ec458_s00ae4fd0;
-    *(void* volatile*)&mpVtblB = &vtbl_13eb938_s00ae4fd0;
+        operator_delete__(mVec.b);
+    mpVtblA = &vtbl_145b9ec;
+    mpVtblB = &vtbl_145b9c8;
+    FUN_00b5b690(this);
+    if (g_pSimSingleton == this)
+        g_pSimSingleton = 0;
+    *(void* volatile*)&mpVtblA = &vtbl_13ec458;
+    *(void* volatile*)&mpVtblB = &vtbl_13eb938;
 }
 
 // @ 0x00ae5840
@@ -2731,7 +2873,7 @@ void SimSingleton_s00ae4fd0::SetIsEnabled(OpaqueObj_s00ae4fd0* p1, void* p2, voi
     AE3660(p1, p2, p3);
     p1->F_00bd8bd0();
     p1->F_00beb5c0();
-    if (SP_GetCurrentGameMode_s00ae4fd0() == (void*)g_pSimSingleton_s00ae4fd0 ||
+    if (SP_GetCurrentGameMode_s00ae4fd0() == (void*)&g_x1654c04_s00ae4fd0 ||
         ((TC_s00ae4fd0*)SP_GetActivePlanetRecord_s00ae4fd0())->F_00b8dab0() != 5)
         RemoveInactiveEntries(p1);
     p1->F_00c01e20(0);
@@ -2761,7 +2903,7 @@ void SimSingleton_s00ae4fd0::RemoveDeadEntries()
             void** dobj = (void**)dead->mpObj;
             if (dobj != 0)
                 ((PFn0v_s00ae4fd0)(*(void**)((char*)*(void**)dobj + 0x04)))(dobj);
-            operator_delete___s00ae4fd0(dead);
+            operator_delete__(dead);
             n = next;
         } else {
             n = n->mpNext;
@@ -2773,12 +2915,12 @@ void SimSingleton_s00ae4fd0::RemoveDeadEntries()
 SimSingleton_s00ae4fd0::SimSingleton_s00ae4fd0()
 {
     B5B6C0();
-    mpVtblA = &vtbl_145b9ec_s00ae4fd0;
-    mpVtblB = &vtbl_145b9c8_s00ae4fd0;
-    g_pSimSingleton_s00ae4fd0 = this;
+    mpVtblA = &vtbl_145b9ec;
+    mpVtblB = &vtbl_145b9c8;
+    g_pSimSingleton = this;
     FUN_00b5b6f0_s00ae4fd0(this);
-    mpVtblA = &vtbl_145ba98_s00ae4fd0;
-    mpVtblB = &vtbl_145ba74_s00ae4fd0;
+    mpVtblA = &vtbl_145ba98;
+    mpVtblB = &vtbl_145ba74;
     mc10 = 0;
     mVec.b = 0;
     mVec.e = 0;
@@ -2845,7 +2987,7 @@ void SimSingleton_s00ae4fd0::ResetAll()
             n = n->mpNext;
             if (o != 0)
                 ((PFn0v_s00ae4fd0)VSlot_s00ae4fd0(o, 0x04))(o);
-            operator_delete___s00ae4fd0(cur);
+            operator_delete__(cur);
         }
         head->mpPrev = head;
         head->mpNext = head;
@@ -6468,6 +6610,7 @@ struct CCity { void* FUN_00bd9bf0(); };
 struct CNounMgr { void* FUN_00b25fb0(); };
 struct CPlanet { void FUN_00c74550(int* id); };
 void* SP_NounManager();
+void* FUN_00b3d300();
 void* FUN_01021260();
 int vt0_i(void* p, int slot) { return ((int (__thiscall *)(void*))(*(void***)p)[slot])(p); }
 
@@ -6480,6 +6623,11 @@ struct PtrVec {
 };
 extern "C" void eastl_move_backward(void* position, void* last, void* dest);
 extern "C" void* eastl_uninit_copy(void* dest, const void* first, u32 nbytes);
+struct CEventLog { void RemoveEvent(int id, int a); };
+struct CStarMap  { void RemoveVisual(int id, int a); };
+CEventLog* FUN_00b3d3e0(int id, int a);   // SP_EventLog
+CStarMap*  FUN_01046fc0(int id, int b);   // GetStarMapFromId
+
 struct SpaceTool {
   char pad00[0x20];
   void* mp20;
@@ -6487,7 +6635,12 @@ struct SpaceTool {
   char pad30[0x10];
   char mHash[0x20];
   u8 mb60;
+  bool FUN_00aea3d0(void* e);   // CheckEntry
+  void RemoveMatching(int a, int b, int c);
   void RemoveByPtr(void* p);
+  void Advance(int a, int b);
+  void RemoveByPtrAndUpdate(void* p);
+  void RemoveByKey(int key);
   void OnShutdown0();
   void Cleanup();
   void* AddEntry(int a1, int a2, int a3, int a4, void* a5, int a6, int a7);
@@ -6730,9 +6883,118 @@ extern "C" void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int 
 }
 
 // @ 0x00aea720
+void SpaceTool::RemoveMatching(int p2, int p3, int p4) {
+  void** it = mVec.mpBegin;
+  if (it == mVec.mpEnd)
+    return;
+  void** next = it + 1;
+  do {
+    void* e = *it;
+    if (e != 0 && EI(e, 0xc) == 0 &&
+        (p2 == -1 || EI(e, 0x18) == p2) &&
+        (p3 == -1 || EI(e, 0x34) == p3) &&
+        (p4 == 0 || (int)E(e, 0x40) == p4) &&
+        mp20 != e) {
+      if (*(u8*)((char*)e + 0x30) != 0) {
+        int ev = EI(e, 0x14);
+        FUN_00b3d3e0(ev, 0)->RemoveEvent(EI(e, 0x14), 0);
+        FUN_01046fc0(EI(e, 0x10), 1)->RemoveVisual(EI(e, 0x10), 1);
+      }
+      if (next < mVec.mpEnd)
+        eastl_copy_impl(next, mVec.mpEnd, it);
+      mVec.mpEnd--;
+      relref(*mVec.mpEnd);
+    } else {
+      it++;
+      next++;
+    }
+  } while (it != mVec.mpEnd);
+}
+
 // @ 0x00aea8e0
+void SpaceTool::Advance(int param, int a2) {
+  if (mVec.mpBegin == mVec.mpEnd) {
+    mb60 = 0;
+    return;
+  }
+  void** it = mVec.mpBegin;
+  void** next = it + 1;
+  do {
+    void* e = *it;
+    bool removed = false;
+    if (EI(e, 0x48) != 0 && (EI(e, 0x4c) += param, (u32)EI(e, 0x4c) > (u32)EI(e, 0x48))) {
+      if (next < mVec.mpEnd)
+        eastl_copy_impl(next, mVec.mpEnd, it);
+      mVec.mpEnd--;
+      relref(*mVec.mpEnd);
+      removed = true;
+    }
+    if (*(u8*)((char*)e + 0x30) == 0 || !FUN_00aea3d0(e)) {
+      if (!removed) {
+        it++;
+        next++;
+      }
+    } else {
+      int ev = EI(e, 0x14);
+      FUN_00b3d3e0(ev, 0)->RemoveEvent(EI(e, 0x14), 0);
+      FUN_01046fc0(EI(e, 0x10), 1)->RemoveVisual(EI(e, 0x10), 1);
+      void* ts = ((CTerrainEditor*)FUN_00b3d300())->GetCurrentTerrainSphere();
+      ((CTerrainSphere*)ts)->FUN_00c77bf0(0x57f6a86);
+      if (next < mVec.mpEnd)
+        eastl_copy_impl(next, mVec.mpEnd, it);
+      mVec.mpEnd--;
+      relref(*mVec.mpEnd);
+    }
+  } while (it != mVec.mpEnd);
+  mb60 = 0;
+}
+
 // @ 0x00aea9e0
+void SpaceTool::RemoveByPtrAndUpdate(void* p) {
+  if (!p)
+    return;
+  void** it = mVec.mpBegin;
+  void** end = mVec.mpEnd;
+  while (it != end && *it != p)
+    it++;
+  if (it == end)
+    return;
+  void* e = *it;
+  int ev = EI(e, 0x14);
+  FUN_00b3d3e0(ev, 0)->RemoveEvent(EI(e, 0x14), 0);
+  FUN_01046fc0(EI(e, 0x10), 1)->RemoveVisual(EI(e, 0x10), 1);
+  if (it + 1 < mVec.mpEnd)
+    eastl_copy_impl(it + 1, mVec.mpEnd, it);
+  mVec.mpEnd--;
+  relref(*mVec.mpEnd);
+  void* ts = ((CTerrainEditor*)FUN_00b3d300())->GetCurrentTerrainSphere();
+  ((CTerrainSphere*)ts)->FUN_00c77bf0(0x57f6a86);
+}
+
 // @ 0x00aeab40
+void SpaceTool::RemoveByKey(int key) {
+  void** it = mVec.mpBegin;
+  if (it == mVec.mpEnd)
+    return;
+  void** next = it + 1;
+  do {
+    void* e = *it;
+    if (*(u8*)((char*)e + 0x30) != 0 && EI(e, 0x34) == key) {
+      int ev = EI(e, 0x14);
+      FUN_00b3d3e0(ev, 0)->RemoveEvent(EI(e, 0x14), 0);
+      FUN_01046fc0(EI(e, 0x10), 1)->RemoveVisual(EI(e, 0x10), 1);
+      if (next < mVec.mpEnd)
+        eastl_copy_impl(next, mVec.mpEnd, it);
+      mVec.mpEnd--;
+      relref(*mVec.mpEnd);
+      void* ts = ((CTerrainEditor*)FUN_00b3d300())->GetCurrentTerrainSphere();
+      ((CTerrainSphere*)ts)->FUN_00c77bf0(0x57f6a86);
+    } else {
+      it++;
+      next++;
+    }
+  } while (it != mVec.mpEnd);
+}
 
 // @ 0x00aeae10
 E12* Vec12::erase(E12* first, E12* last) {

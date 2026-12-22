@@ -5585,11 +5585,11 @@ bool cTerrainSphere_s00f9_77c0::QuadDetailTest(const ViewFrame* frame, const flo
 bool cTerrainSphere_s00f9_77c0::AreRastersReady()
 {
     void** p = &GetViewFrame()->mStreams[0];
-    for (int i = 0; i < 14; ++i) {
-        uint32_t s = (uint32_t)p[i];
-        if (s && !(*(uint8_t*)(s + 4) & 1))
-            return false;
-    }
+#define R(i) do { uint32_t s = (uint32_t)p[i]; \
+        if (s && !(*(uint8_t*)(s + 4) & 1)) return false; } while (0)
+    R(0); R(1); R(2); R(3); R(4); R(5); R(6); R(7); R(8); R(9);
+    R(10); R(11); R(12); R(13);
+#undef R
     return true;
 }
 
@@ -5597,14 +5597,14 @@ bool cTerrainSphere_s00f9_77c0::AreRastersReady()
 void cTerrainSphere_s00f9_77c0::ReleaseRasters()
 {
     char* b = (char*)GetViewFrame() + 0x2f4;
-    for (int i = 0; i < 14; ++i) {
-        void* s = *(void**)(b + i * 4);
-        if (s) {
-            void* mgr = FUN_0067dd60();
-            void** vt = *(void***)mgr;
-            ((void (__thiscall*)(void*, uint32_t))vt[0x34 / 4])(mgr, (uint32_t)s);
-        }
-    }
+#define R(i) do { if (*(void**)(b + i * 4)) { \
+        void* mgr = FUN_0067dd60(); \
+        void** vt = *(void***)mgr; \
+        ((void (__thiscall*)(void*, uint32_t))vt[0x34 / 4])(mgr, (uint32_t)*(void**)(b + i * 4)); \
+    } } while (0)
+    R(0); R(1); R(2); R(3); R(4); R(5); R(6); R(7); R(8); R(9);
+    R(10); R(11); R(12); R(13);
+#undef R
 }
 
 // @ 0x00f97e60
@@ -6284,6 +6284,7 @@ struct cTerrainSphere {
     Rect mRects[24]; uint8_t mFlag4F4, mPad4f5[0x894 - 0x4f5];
     cJob* mpJob894; uint8_t mPad898[0x8a4 - 0x898]; int mJobId8a4;
     uint8_t mPad8a8[0x8d8 - 0x8a8]; IRefObj32* mpP8d8; IRefObj32* mpP8dc; IRefObj32* mpP8e0;
+    void FUN_00f99ba0(int face);
 };
 
 } // namespace s00f99680
@@ -6414,19 +6415,22 @@ void __fastcall FUN_00f99ac0_moved(void* self_, int face, const float* rect)
 }
 
 // @ 0x00f99ba0
-void __fastcall FUN_00f99ba0_moved(void* self_, int face)
+void s00f99680::cTerrainSphere::FUN_00f99ba0(int face)
 {
-    namespace ns = s00f99680;
-    ns::cTerrainSphere* self = (ns::cTerrainSphere*)self_;
     if (face < 0) {
-        ns::Rect* base = (ns::Rect*)((char*)self - 6 * self->mFaceBase * 0x10 + 0x3d4);
+        Rect* base = (Rect*)((char*)this - 6 * mFaceBase * 0x10 + 0x3d4);
         for (int k = 0; k < 6; k++) {
-            base[k].left = 0.0f; base[k].top = 0.0f;
-            base[k].right = kOne; base[k].bottom = kOne;
+            base[k].left   = 0.0f;
+            base[k].top    = 0.0f;
+            base[k].right  = kOne;
+            base[k].bottom = kOne;
         }
     } else {
-        ns::Rect& r = self->mRects[6 + face - 6 * self->mFaceBase];
-        r.left = 0.0f; r.top = 0.0f; r.right = kOne; r.bottom = kOne;
+        Rect& r = mRects[6 + face - 6 * mFaceBase];
+        r.left   = 0.0f;
+        r.top    = 0.0f;
+        r.right  = kOne;
+        r.bottom = kOne;
     }
 }
 
@@ -6990,6 +6994,15 @@ s00f9ee90::SphereBlock* s00f9ee90::SphereBlock::Init()
     m64 = z;
     return this;
 }
+namespace EA { namespace Swarm {
+struct cSurfaceDecalManager {
+    virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0c() = 0;
+    void SetSurface(void* surface, void* transform);   // 0x00a81310
+    cSurfaceDecalManager* DerivedCtor();               // 0x00a80ee0
+    void FUN_00a80200(void* a);                        // 0x00a80200
+};
+} }
+using EA::Swarm::cSurfaceDecalManager;
 // @ 0x00f9f9f0
 void __fastcall FUN_00f9f9f0_moved(void* self_)
 {
@@ -6997,26 +7010,38 @@ void __fastcall FUN_00f9f9f0_moved(void* self_)
         void* mpVtbl; void* mpVtbl4; int m08; float m0c, m10, m14; void* m18;
     };
     struct IEffectsManager {
-        virtual void v00() {} virtual void v01() {} virtual void v02() {} virtual void v03() {}
-        virtual void v04() {} virtual void v05() {} virtual void v06() {} virtual void v07() {}
-        virtual void v08() {} virtual void v09() {} virtual void v10() {} virtual void v11() {}
-        virtual void v12() {} virtual void v13() {} virtual void v14() {} virtual void v15() {}
-        virtual void v16() {} virtual void v17() {} virtual void v18() {} virtual void v19() {}
-        virtual void v20(void*, int) {}                    // +0x50
-        virtual void v21() {} virtual void v22() {} virtual void v23() {}
-        virtual void v24() {} virtual void v25() {} virtual void v26() {}
-        virtual void v27() {} virtual void v28() {} virtual void v29() {}
+        virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
+        virtual void v10() {} virtual void v14() {} virtual void v18() {} virtual void* v1c() { return 0; }
+        virtual void v20(void*, int) {}                    // +0x20
+        virtual void v24() {} virtual void v28() {} virtual void v2c() {} virtual void v30() {}
+        virtual void v34() {} virtual void v38() {} virtual void v3c() {} virtual void v40() {}
+        virtual void v44() {} virtual void v48() {} virtual void v4c() {} virtual void v50() {}
+        virtual void v54() {} virtual void v58() {} virtual void v5c() {} virtual void v60() {}
+        virtual void v64() {} virtual void v68() {} virtual void v6c() {} virtual void v70() {}
+        virtual void v74() {}
         virtual void SetEffect(uint32_t, int, void*) {}     // +0x78
         virtual void* GetEffect(uint32_t, int) { return 0; }// +0x7c
     };
-    struct AppObj { void* v50() { return 0; } };
-    struct Render30Obj { void* v1c() { return 0; } };
-    struct DecalMgr {
-        virtual void v00() {} virtual void v04() {} virtual void v08() {} virtual void v0c() {}
-        DecalMgr* DerivedCtor() { return this; }
-        void SetSurface(void*, int) {}
-        void FUN_00a80200(void*) {}
+    struct AppObj {
+        virtual void* v00() { return 0; } virtual void* v04() { return 0; }
+        virtual void* v08() { return 0; } virtual void* v0c() { return 0; }
+        virtual void* v10() { return 0; } virtual void* v14() { return 0; }
+        virtual void* v18() { return 0; } virtual void* v1c() { return 0; }
+        virtual void* v20() { return 0; } virtual void* v24() { return 0; }
+        virtual void* v28() { return 0; } virtual void* v2c() { return 0; }
+        virtual void* v30() { return 0; } virtual void* v34() { return 0; }
+        virtual void* v38() { return 0; } virtual void* v3c() { return 0; }
+        virtual void* v40() { return 0; } virtual void* v44() { return 0; }
+        virtual void* v48() { return 0; } virtual void* v4c() { return 0; }
+        virtual void* v50() { return 0; }                    // +0x50
     };
+    struct Render30Obj {
+        virtual void* v00() { return 0; } virtual void* v04() { return 0; }
+        virtual void* v08() { return 0; } virtual void* v0c() { return 0; }
+        virtual void* v10() { return 0; } virtual void* v14() { return 0; }
+        virtual void* v18() { return 0; } virtual void* v1c() { return 0; } // +0x1c
+    };
+    typedef EA::Swarm::cSurfaceDecalManager DecalMgr;
     extern void* __cdecl SP_EffectsManager();
     extern void* __cdecl SP_App();
     extern void __cdecl FUN_00f717b0(void*, void*, void*);
@@ -7032,8 +7057,8 @@ void __fastcall FUN_00f9f9f0_moved(void* self_)
     float h1 = *(float*)(planet + 0x38);
     float h2 = *(float*)(planet + 0x3c) * h1;
     float t = *(float*)((char*)*(void**)(self + 0x20c) + 8) * G_1471064;
-    void* ref = *(void**)(planet + 0x40);
-    void* map1 = *(void**)(planet + 0x44);
+    void* ref = *(void**)(planet + 0x08);
+    void* map1 = *(void**)(planet + 0x0c);
 
     EventModifier* m0 = (EventModifier*)EA_Allocate(0x1c, "Terrain/Sphere/cTerrainEffectSurfaceHeight", 0, 0, 0, 0);
     if (m0) {
@@ -7054,9 +7079,8 @@ void __fastcall FUN_00f9f9f0_moved(void* self_)
     }
     em->SetEffect(0x2e892929u, 0, m1);
 
-    struct CGmeRefCount2 { void* Construct(float, float, float, void*, void*) { return this; } };
     void* m2 = EA_Allocate(0x20, "Terrain/Sphere/cTerrainEffectSurfaceHeightAndNormal", 0, 0, 0, 0);
-    void* m2c = m2 ? ((CGmeRefCount2*)m2)->Construct(t, h1, -h1, ref, map1) : 0;
+    void* m2c = m2 ? (((CGmeRefCount2*)m2)->Construct(t, h1, -h1, (IRefCounted2*)ref, (IRefCounted2*)map1), m2) : 0;
     em->SetEffect(0x2e89292bu, 0, m2c);
 
     EventModifier* s0 = (EventModifier*)EA_Allocate(0x10, "Terrain/Sphere/cTerrainEffectSurfaceSphere", 0, 0, 0, 0);
@@ -7078,41 +7102,46 @@ void __fastcall FUN_00f9f9f0_moved(void* self_)
     em->SetEffect(0x4fe7337u, 0, s2);
 
     AppObj* app = (AppObj*)SP_App();
-    void* p = ((Render30Obj*)app->v50())->v1c();
+    Render30Obj* r30 = (Render30Obj*)app->v50();
+    void* p = r30->v1c();
     FUN_00f717b0(*(void**)(self + 0x2c), *(void**)(self + 0x20c), p);
     em->v20((void*)*(int*)(self + 0x924), -1);
 
-    DecalMgr* decal = (DecalMgr*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastTerrain", 0, 0, 0, 0);
-    if (decal) decal = decal->DerivedCtor();
-    if (decal) decal->v08();
+    cSurfaceDecalManager* decalMem = (cSurfaceDecalManager*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastTerrain", 0, 0, 0, 0);
+    cSurfaceDecalManager* decal = decalMem ? decalMem->DerivedCtor() : 0;
+    if (decal)
+        decal->v08();
     decal->v00();
     decal->SetSurface(em->GetEffect(0x2e892928u, 0), 0);
-    decal->FUN_00a80200((void*)(*(void***)em)[7]);      // em->v1c()
+    decal->FUN_00a80200(em->v1c());
     em->v20(decal, 6);
 
-    DecalMgr* decal2 = (DecalMgr*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastAndWaterTerrain", 0, 0, 0, 0);
-    if (decal2) decal2 = decal2->DerivedCtor();
+    cSurfaceDecalManager* decal2Mem = (cSurfaceDecalManager*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastAndWaterTerrain", 0, 0, 0, 0);
+    cSurfaceDecalManager* decal2 = decal2Mem ? decal2Mem->DerivedCtor() : 0;
     if (decal2 != decal) {
-        if (decal2) decal2->v08();
-        if (decal) decal->v0c();
+        if (decal2)
+            decal2->v08();
+        decal->v0c();
         decal = decal2;
     }
     decal->v00();
     decal->SetSurface(em->GetEffect(0x2e892929u, 0), 0);
-    decal->FUN_00a80200((void*)(*(void***)em)[7]);
+    decal->FUN_00a80200(em->v1c());
     em->v20(decal, 7);
 
-    DecalMgr* decal3 = (DecalMgr*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastWater", 0, 0, 0, 0);
-    if (decal3) decal3 = decal3->DerivedCtor();
-    DecalMgr* decal4 = decal;
+    cSurfaceDecalManager* decal3Mem = (cSurfaceDecalManager*)EA_Allocate(0xb8, "Terrain/Sphere/cSurfaceDecalManager/DecalTypeFastWater", 0, 0, 0, 0);
+    cSurfaceDecalManager* decal3 = decal3Mem ? decal3Mem->DerivedCtor() : 0;
+    cSurfaceDecalManager* decal4 = decal;
     if (decal3 != decal) {
-        if (decal3) decal3->v08();
+        if (decal3)
+            decal3->v08();
         decal4 = decal3;
-        if (decal) decal->v0c();
+        if (decal)
+            decal->v0c();
     }
     decal4->v00();
     decal4->SetSurface(em->GetEffect(0x2e89292au, 0), 0);
-    decal4->FUN_00a80200((void*)(*(void***)em)[7]);
+    decal4->FUN_00a80200(em->v1c());
     em->v20(decal4, 8);
 
     FUN_006f24a0(G_16c9f50, self + 0xc);
@@ -7377,9 +7406,9 @@ bool cTerrainSphere141::FUN_00f9abc0(float* dir)
     float u, v;
     uint32_t face;
     if (az < ax || az < ay) {
-        if (ax < ay) {
-            u = (z / y + kOne) * 0.5f;
-            v = (x / ay + kOne) * 0.5f;
+        if (ay < ax) {
+            u = (y / x + kOne) * 0.5f;
+            v = (z / ax + kOne) * 0.5f;
             face = 2;
             if (x < 0.0f)
                 face = 3;
@@ -9853,7 +9882,7 @@ struct Transform {
     enum { kFlagRotation = 2 };
     int16_t mnFlags, mnTransformCount;
     Vector3 mOffset; float mfScale; Matrix3 mRotation;
-    Vector3 TransformPoint(const Vector3& p) const
+    __forceinline Vector3 TransformPoint(const Vector3& p) const
     {
         Vector3 r = p;
         if (mnFlags & kFlagRotation) r = p * mRotation;
@@ -9883,12 +9912,18 @@ public:
     void DoInsertValue(T* position, const T& value);
 };
 struct Property { void* mpData; uint32_t pad04[3]; uint16_t mnFlags, mnType; void* GetStorage() { return (mnFlags & 0x30) ? mpData : this; } bool* GetBool(); };
-struct PropertyList { virtual void pv0(); virtual bool GetProperty(uint32_t id, Property*& result); };
-struct cViewer_s00fa2a20 { void GetCameraLocationInfo(Vector3*, Vector3*, Vector3*, Vector3*); uint32_t pad00[0xc0 / 4]; uint32_t mFrustumData[1]; };
-typedef cViewer_s00fa2a20 cViewer;
-struct cFrustumCull { void Set(const void* p); };
+#define PVCAT2(a, b) a##b
+#define PVCAT(a, b) PVCAT2(a, b)
+#define PV virtual void PVCAT(pv_, __COUNTER__)() {}
+#define PV2 PV PV
+#define PV4 PV2 PV2
+#define PV8 PV4 PV4
+#define PV16 PV8 PV8
+#define PV32 PV16 PV16
+struct PropertyList { PV8 PV virtual bool GetProperty(uint32_t id, Property*& result); };
+struct cFrustumCull { void FUN_006ffe00(const void* p); };
 struct RenderStatistics;
-struct ILayer { virtual void pv0(), pv1(); virtual void DrawLayer(int flags, int layerIndex, cViewer** ppViewers, RenderStatistics& stats); };
+struct ILayer { PV2 PV virtual void DrawLayer(int flags, int layerIndex, cViewer** ppViewers, RenderStatistics& stats); };
 struct cModel {
     uint32_t pad00, mFlags; Transform mTransform; bitset<64> mRenderGroups;
     uint32_t pad4c[(0x70 - 0x4c) / 4]; Vector3 mBoundsMin, mBoundsMax; uint32_t pad88[2]; PropertyList* mpPropList;
@@ -9897,20 +9932,30 @@ struct cModel {
 struct FilterSettings { uint32_t a, b, c, d, e; bool f, g; FilterSettings() : a(0), b(0), c(0), d(0), e(0), f(false), g(false) {} };
 typedef fixed_vector<cModel*, 16> ModelVector;
 struct IModelWorld {
-    virtual void pv00(); virtual bool FindModelsInFrustum(const cFrustumCull&, ModelVector&, FilterSettings&);
-    virtual void pv44(); virtual void GetRenderGroups(bitset<64>&, bitset<64>&, int); virtual void SetRenderGroups(const bitset<64>&, const bitset<64>&, int);
+    PV16
+    virtual bool FindModelsInFrustum(const cFrustumCull&, ModelVector&, FilterSettings&);
+    PV32 PV16 PV4 PV2
+    virtual void SetRenderGroups(const bitset<64>&, const bitset<64>&, int);
+    virtual void GetRenderGroups(bitset<64>&, bitset<64>&, int);
+    PV4 PV
     virtual bool GetActive(); virtual ILayer* AsLayer();
 };
-IModelWorld* ModelManager();
-struct cRenderer_s00fa2a20 { void FlushTargets(int n); };
+struct IModelManager_s00fa2a20 {
+    virtual void pv0() {} virtual void pv1() {} virtual void pv2() {} virtual void pv3() {}
+    virtual void pv4() {} virtual void pv5() {} virtual void pv6() {} virtual void pv7() {}
+    virtual void pv8() {} virtual void pv9() {}
+    virtual uint32_t GetRenderGroupIndex(uint32_t groupID, const char* pName) { return 0; }
+};
+IModelManager_s00fa2a20* ModelManager();
+struct cRenderer_s00fa2a20 { void FUN_007c3c50(int n); };
 typedef cRenderer_s00fa2a20 cRenderer;
-extern cRenderer_s00fa2a20 sRenderer;
+extern cRenderer_s00fa2a20 g_16ca0d8;
 struct cTerrainMapSet {
     uint32_t pad00[0x34 / 4]; float mRadius, mMaxHeight, mWaterHeight, mWaterDelta;
     float GetHeightAt(const Vector3& pos);
 };
-extern float sRefractionHeightRange, sRefractionConeLow, sRefractionConeHigh, sRefractionDepthStart, sRefractionDepthEnd, sRefractionDepthMargin, sRefractionMarginBias;
-extern bool sRefractionNoMargin, sRefractionUseOrigin, sRefractionSkipConeTest, sRefractionSkipDepthTest;
+extern float g_15b14e0, g_15b14dc, g_15b14d8, g_15b14d4, g_15b14d0, g_15b14cc, g_16ca5a8;
+extern bool g_16ca5ac, g_16ca5ad, g_16ca5ae, g_16ca5a6;
 struct RefractionEntry { IModelWorld* mpWorld; int mPass; cModel* mpModel; };
 inline bool IsBoolPropertySet(PropertyList* pList, uint32_t id)
 { Property* pProp; return pList->GetProperty(id, pProp) && pProp->mnType == 1 && *(bool*)pProp->GetStorage(); }
@@ -9930,27 +9975,26 @@ struct Sphere {
     uint32_t pad30[(0x8b0 - 0x30) / 4]; pair<IModelWorld*>* mRefractionWorldsBegin; pair<IModelWorld*>* mRefractionWorldsEnd;
     uint32_t pad8b8[3]; pair<ILayer*>* mRefractionLayersBegin; pair<ILayer*>* mRefractionLayersEnd;
     uint32_t pad8cc[(0x92c - 0x8cc) / 4]; cFrustumCull mRefractionFrustum;
-    void RefractionMapRender(cViewer* pViewer, RenderStatistics& stats);
+    void RefractionMapRender(::SP::cViewer* pViewer, RenderStatistics& stats);
 };
 
 } // namespace s00fa2a20
 
 // @ 0x00fa2a20
-void s00fa2a20::Sphere::RefractionMapRender(cViewer* pViewer, RenderStatistics& stats)
+void s00fa2a20::Sphere::RefractionMapRender(::SP::cViewer* pViewer, RenderStatistics& stats)
 {
     namespace ns = s00fa2a20;
-    uint32_t group = 0xb77980e9; // Terrain_UnderwaterGroup index (looked up by ModelManager at runtime)
-    ns::ModelManager();
+    uint32_t group = ns::ModelManager()->GetRenderGroupIndex(0xb77980e9, "Terrain_UnderwaterGroup");
 
     ns::Vector3 unusedPos;
-    pViewer->GetCameraLocationInfo(&unusedPos, 0, 0, 0);
+    pViewer->GetCameraLocationInfo((cSPVector3*)&unusedPos, 0, 0, 0);
     ns::cTerrainMapSet* pMaps = mpTerrainMapSet;
     float waterRadius = (pMaps->mWaterDelta + pMaps->mWaterHeight) * pMaps->mMaxHeight + pMaps->mRadius;
     ns::FilterSettings filter;
-    mRefractionFrustum.Set(pViewer->mFrustumData);
+    mRefractionFrustum.FUN_006ffe00((char*)pViewer + 0xc0);
 
     ns::Vector3 camPos, camDir, camUp, camRight;
-    pViewer->GetCameraLocationInfo(&camPos, &camDir, &camUp, &camRight);
+    pViewer->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, (cSPVector3*)&camUp, (cSPVector3*)&camRight);
     ns::Vector3 camUpOnSphere = camPos.NormalizedSafe();
 
     ns::fixed_vector<ns::RefractionEntry, 16> separate;
@@ -9978,11 +10022,11 @@ void s00fa2a20::Sphere::RefractionMapRender(cViewer* pViewer, RenderStatistics& 
             float radius = extent.Length();
             ns::Vector3 nearest = toCamera.NormalizedSafe() * radius + center;
             float facing = nearest.NormalizedSafe().Dot(camUpOnSphere);
-            float height = (camPos.Length() - pMaps->mRadius) / ns::sRefractionHeightRange;
+            float height = (camPos.Length() - pMaps->mRadius) / ns::g_15b14e0;
             if (height > 1.0f) height = 1.0f;
             else if (0.0f > height) height = 0.0f;
-            float cone = (ns::sRefractionConeHigh - ns::sRefractionConeLow) * (1.0f - height) + ns::sRefractionConeLow;
-            if (cone > facing && !ns::sRefractionSkipConeTest) continue;
+            float cone = (ns::g_15b14d8 - ns::g_15b14dc) * (1.0f - height) + ns::g_15b14dc;
+            if (cone > facing && !ns::g_16ca5ae) continue;
             if (pModel->mpPropList && ns::HasBoolProperty(pModel->mpPropList, 0x4e5f251c)) {
                 ns::AddRefractionModel(separate, pWorld, pass, pModel, group);
                 continue;
@@ -9990,18 +10034,23 @@ void s00fa2a20::Sphere::RefractionMapRender(cViewer* pViewer, RenderStatistics& 
             {
                 ns::Vector3 bottom = pModel->mTransform.TransformPoint(ns::Vector3(0.0f, 0.0f,
                     (pModel->mBoundsMin.z + pModel->mBoundsMax.z) * 0.5f - (pModel->mBoundsMax.z - pModel->mBoundsMin.z)));
-                if (ns::sRefractionUseOrigin) bottom = pModel->mTransform.mOffset;
+                if (ns::g_16ca5ad)
+                {
+                    ns::Vector3 origin = pModel->mTransform.mOffset;
+                    bottom = origin;
+                }
                 float bottomRadius = bottom.Length();
                 float depth = waterRadius - pMaps->GetHeightAt(pModel->mTransform.mOffset);
                 if (0.0f > depth) depth = 0.0f;
-                float depthFactor = ns::Saturate((depth - ns::sRefractionDepthStart) / (ns::sRefractionDepthStart - ns::sRefractionDepthEnd));
+                float depthFactor = ns::Saturate((depth - ns::g_15b14d4) / (ns::g_15b14d4 - ns::g_15b14d0));
                 float margin = 0.0f;
-                if (!ns::sRefractionNoMargin) margin = ns::sRefractionDepthMargin * depthFactor + ns::sRefractionMarginBias;
-                if (!(waterRadius > margin + bottomRadius) && !ns::sRefractionSkipDepthTest) continue;
+                if (!ns::g_16ca5ac) margin = ns::g_15b14cc * depthFactor + ns::g_16ca5a8;
+                if (!(waterRadius > margin + bottomRadius) && !ns::g_16ca5a6) continue;
             }
             ns::AddRefractionModel(separate, pWorld, pass, pModel, group);
         }
-        ns::bitset<64> groups1, groups2;
+        ns::bitset<64> groups1;
+        ns::bitset<64> groups2;
         pWorld->GetRenderGroups(groups1, groups2, pass);
         groups1.set(group);
         pWorld->SetRenderGroups(groups1, groups2, pass);
@@ -10013,8 +10062,9 @@ void s00fa2a20::Sphere::RefractionMapRender(cViewer* pViewer, RenderStatistics& 
 
     if (separate.size() != 0) {
         ns::IModelWorld* pCurrentWorld = 0;
-        ns::bitset<64> groups1, groups2;
-        ns::sRenderer.FlushTargets(6);
+        ns::bitset<64> groups1;
+        ns::bitset<64> groups2;
+        ns::g_16ca0d8.FUN_007c3c50(6);
         int currentPass = 0;
         for (int k = 0; k < (int)separate.size(); k++) separate[k].mpModel->mRenderGroups.set(group);
         for (ns::RefractionEntry* it = separate.begin(); it != separate.end(); ++it) {

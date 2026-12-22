@@ -4176,7 +4176,7 @@ struct Herd {
     void* GetPosition();          // 0x00c6acc0
 };
 struct TimeOfDay {
-    int Get(void* pPosition);     // 0x00bc2b80
+    int Get();                    // 0x00bc2b80
 };
 TimeOfDay* __cdecl FUN_00bc30b0_s00d8_e8d0();       // 0x00bc30b0
 struct WEMap_s00d8_e8d0 {
@@ -9376,22 +9376,17 @@ bool FUN_00d7cd80(cCreatureBase* pCreature, int32_t nArg2, int32_t nArg3, int32_
 // @ 0x00d7cdd0
 void FUN_00d7cdd0(cCreatureBase* pCreature, uint32_t* pState)
 {
+    int32_t nId;
     if (pCreature->Flag388()) {
-        int32_t nId = 0x7c7a30d;
         pState[1] = 2;
-        *pState = (uint32_t)pCreature->InterruptAnimation(nId, -1, 0);
-        return;
-    }
-
-    if (!pCreature->FUN_00c0b770()) {
-        int32_t nId = 0x7c7a30c;
+        nId = 0x7c7a30d;
+    } else if (!pCreature->FUN_00c0b770()) {
         pState[1] = 0;
-        *pState = (uint32_t)pCreature->InterruptAnimation(nId, -1, 0);
-        return;
+        nId = 0x7c7a30c;
+    } else {
+        pState[1] = 1;
+        nId = 0x7c7a30b;
     }
-
-    int32_t nId = 0x7c7a30b;
-    pState[1] = 1;
     *pState = (uint32_t)pCreature->InterruptAnimation(nId, -1, 0);
 }
 
@@ -10038,25 +10033,16 @@ float FUN_00d7df80(cCreature_s00d7df80* self, int, int, int, behavior_stimuli_s0
 
 // @ 0x00d7e090
 namespace SP {
-float __cdecl FUN_00d7e090(cCreatureBase_s00d7_d370* pCreature, int* pContext)
+bool __cdecl FUN_00d7e090(cCreatureBase_s00d7_d370* pCreature)
 {
-    if (!pCreature || pCreature->mbDead)
-        return 0.0f;
-    cCreatureBase_s00d7_d370* pTarget = pCreature->mpHolder;
-    if (!pTarget || pTarget == pCreature)
-        return 0.0f;
-    if (pCreature->mId == pTarget->mId)
-        return 0.0f;
-
-    Vector3* pSelf = pCreature->mLocation.v2c();
-    Vector3* pOther = pTarget->mLocation.v2c();
-    float dx = pSelf->x - pOther->x;
-    float dy = pSelf->y - pOther->y;
-    float dz = pSelf->z - pOther->z;
-    float radius = pCreature->mLocation.v74();
-    if (dx * dx + dy * dy + dz * dz < radius * radius)
-        return 1.0f;
-    return 0.0f;
+    const Vector3* pPosition = (const Vector3*)pCreature;
+    const Vector3* pAvatar = ((cCreatureBase_s00d7_d370*)NounManager()->GetAvatar())->mLocation.v2c();
+    float dx = pAvatar->x - pPosition->x;
+    float dy = pAvatar->y - pPosition->y;
+    float dz = pAvatar->z - pPosition->z;
+    if (dz * dz + dy * dy + dx * dx < g_PosseMaxFollowDist * g_PosseMaxFollowDist)
+        return true;
+    return false;
 }
 }  // namespace SP
 
@@ -12129,6 +12115,42 @@ bool __cdecl Tick_AnimEvent(CRef h, void* a2, void* a3, void* a4, void* a5, S2* 
 }
 
 // ---------------------------------------------------------------------------------------------------
+template <class T> struct Ref {
+    T* mpObject;
+    T* get() const { return mpObject; }
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+
+#define PV(n) virtual void pv##n();
+struct Vec3_00d83a60 : Vec3 {
+    Vec3_00d83a60() {}
+    Vec3_00d83a60(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+inline Vec3_00d83a60 operator+(const Vec3& a, const Vec3& b) { return Vec3_00d83a60(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vec3_00d83a60 operator-(const Vec3& a, const Vec3& b) { return Vec3_00d83a60(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vec3_00d83a60 operator*(const Vec3& a, float f) { return Vec3_00d83a60(a.x * f, a.y * f, a.z * f); }
+struct BoundingBox {
+    Vec3 lower, upper;
+    Vec3_00d83a60 GetCenter() const { return (lower + upper) * 0.5f; }
+};
+// Virtual view of a spatial object (the same vtable Loco has).
+struct SpatialView {
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+    virtual const Vec3* GetPosition();                     // +0x2c
+    PV(12) PV(13) PV(14) PV(15) PV(16)
+    virtual void SetTransform(const Vec3* position, const void* orientation);   // +0x44
+    PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25)
+    virtual void  pv26();                                  // +0x68
+    virtual const BoundingBox* GetBoundingBox(BoundingBox* out);   // +0x6c
+    PV(28) PV(29) PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39) PV(40) PV(41) PV(42) PV(43)
+    PV(44) PV(45) PV(46) PV(47) PV(48) PV(49) PV(50) PV(51) PV(52) PV(53) PV(54) PV(55) PV(56) PV(57) PV(58)
+    virtual void StopMoving();                             // +0xec
+};
+#undef PV
+
+// ---------------------------------------------------------------------------------------------------
 struct S3 {
     int state;                // +0x00
     float timer;              // +0x04
@@ -12145,80 +12167,68 @@ struct S3 {
 // @ 0x00d83c30
 bool __cdecl Tick_Approach(Creature* c, void* a2, void* a3, void* a4, void* a5, S3* st, float dt)
 {
+    BoundingBox bounds0;
+    BoundingBox bounds1;
     IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
-    if (r == 0) return false;
-    Creature* g = st->tgt;
-    if (g == 0) return false;
-    if (st->tgtObj == 0) return false;
-    if (r->kind != 6) return false;
-
-    float lim = 20.0f;
-    bool bb = (AT(unsigned, g, 0xb58) >> 9) & 1;
-    if (GetCurrentGameMode() == 0x1654c10) {
-        lim = 5.0f;
-        bb = false;
-    }
-    if (st->timer > lim && st->state != 2) {
-        if (bb) {
-            st->state = 3;
-        } else {
-            void* x = AT(void*, g, 0xb4c);
-            if (x != 0 && AT(int, x, 0x1d8) != 0x39f8e85)
+    if (r != 0 && st->tgt != 0 && st->tgtObj != 0 && r->kind == 6) {
+        bool bb = (AT(unsigned, st->tgt, 0xb58) >> 9) & 1;
+        float lim = 20.0f;
+        if (GetCurrentGameMode() == 0x1654c10) {
+            lim = 5.0f;
+            bb = false;
+        }
+        if (st->timer > lim && st->state != 2) {
+            if (bb) {
                 st->state = 3;
-        }
-    }
-    int s = st->state;
-    st->timer = st->timer + dt;
-
-    switch (s) {
-    case 0: {
-        if (c->FUN_00c0f8f0((int)st->tgtObj) == -1) {
-            st->state = 3;
-            return false;
-        }
-        Loco* loco = &c->loco;
-        if (!loco->IsNearGoal())
-            return true;
-        ((FnV0)VT(loco)[59])(loco);
-        Loco* tl = &st->tgt->loco;
-        ((FnP0)VT(loco)[11])(loco);
-        ((FnP0)VT(tl)[11])(tl);
-        ((FnP0)VT(loco)[26])(loco);
-        float box[6];
-        float* bx = (float*)((void* (__thiscall*)(void*, float*))VT(&st->tgt->loco)[27])(&st->tgt->loco, box);
-        Vec3 center;
-        center.x = (bx[0] + bx[3]) * 0.5f;
-        center.y = (bx[4] + bx[1]) * 0.5f;
-        center.z = (bx[5] + bx[2]) * 0.5f;
-        unsigned id = st->flag ? 0x4f7caa9 : 0x39e4c65;
-        st->handle = c->PlayAnimationWithTarget(id, &center, st->arg);
-        st->state = 1;
-        return true;
-    }
-    case 1: {
-        if (c->FUN_00c0f8f0((int)st->tgtObj) == -1)
-            st->state = 2;
-        else if (st->timer2 > 15.0f)
-            st->state = 3;
-        if (c->AnimationFinished2(st->handle)) {
-            unsigned id = st->flag ? 0x4f7caaa : 0x39e4c68;
-            if (!c->FUN_00c0e0c0(id)) {
-                float box[6];
-                float* bx = (float*)((void* (__thiscall*)(void*, float*))VT(&st->tgt->loco)[27])(&st->tgt->loco, box);
-                Vec3 center;
-                center.x = (bx[3] + bx[0]) * 0.5f;
-                center.y = (bx[4] + bx[1]) * 0.5f;
-                center.z = (bx[5] + bx[2]) * 0.5f;
-                st->handle = c->PlayAnimationWithTarget(id, &center, st->arg);
+            } else {
+                void* x = AT(void*, st->tgt, 0xb4c);
+                if (x != 0 && AT(int, x, 0x1d8) != 0x39f8e85)
+                    st->state = 3;
             }
         }
-        st->timer2 = st->timer2 + dt;
+        st->timer += dt;
+
+        switch (st->state) {
+        case 0: {
+            if (c->FUN_00c0f8f0((int)st->tgtObj) == -1) {
+                st->state = 3;
+                return false;
+            }
+            SpatialView* loco = (SpatialView*)&c->loco;
+            if (c->loco.IsNearGoal()) {
+                loco->StopMoving();
+                SpatialView* target = (SpatialView*)&st->tgt->loco;
+                loco->GetPosition();
+                target->GetPosition();
+                loco->pv26();
+                Vec3_00d83a60 center = ((SpatialView*)&st->tgt->loco)->GetBoundingBox(&bounds0)->GetCenter();
+                st->handle = c->PlayAnimationWithTarget(st->flag ? 0x4f7caa9 : 0x39e4c65, &center, st->arg);
+                st->state = 1;
+            }
+            break;
+        }
+        case 1: {
+            if (c->FUN_00c0f8f0((int)st->tgtObj) == -1)
+                st->state = 2;
+            else if (st->timer2 > 15.0f)
+                st->state = 3;
+            if (c->AnimationFinished2(st->handle) && !c->FUN_00c0e0c0(st->flag ? 0x4f7caaa : 0x39e4c68)) {
+                const BoundingBox& box = *((SpatialView*)&st->tgt->loco)->GetBoundingBox(&bounds1);
+                Vec3_00d83a60 center = (box.upper + box.lower) * 0.5f;
+                st->handle = c->PlayAnimationWithTarget(st->flag ? 0x4f7caaa : 0x39e4c68, &center, st->arg);
+            }
+            float& t2 = st->timer2;
+            t2 += dt;
+            break;
+        }
+        case 2:
+            return false;
+        case 3:
+            return false;
+        default:
+            return false;
+        }
         return true;
-    }
-    case 2:
-        return false;
-    case 3:
-        return false;
     }
     return false;
 }
@@ -12227,86 +12237,83 @@ bool __cdecl Tick_Approach(Creature* c, void* a2, void* a3, void* a4, void* a5, 
 // @ 0x00d83f10
 bool __cdecl Tick_Interact(Creature* c, void* a2, void* a3, void* a4, void* a5, S3* st, float dt)
 {
+    BoundingBox bounds0;
     IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
-    if (r == 0) return false;
-    if (st->tgt == 0) return false;
-    if (st->tgtObj == 0) return false;
-    if (r->kind != 6) return false;
+    if (r != 0 && st->tgt != 0 && st->tgtObj != 0 && r->kind == 6) {
+        st->timer = st->timer + dt;
 
-    int s = st->state;
-    st->timer = st->timer + dt;
-
-    switch (s) {
-    case 0: {
-        if (c->FUN_00c0f8f0((int)st->tgtObj) == -1) {
-            st->state = 3;
+        switch (st->state) {
+        case 0: {
+            if (c->FUN_00c0f8f0((int)st->tgtObj) == -1) {
+                st->state = 3;
+                return false;
+            }
+            SpatialView* loco = (SpatialView*)&c->loco;
+            if (c->loco.IsNearGoal()) {
+                loco->StopMoving();
+                SpatialView* target = (SpatialView*)st->tgt;
+                loco->GetPosition();
+                target->GetPosition();
+                loco->pv26();
+                const BoundingBox& box = *((SpatialView*)st->tgt)->GetBoundingBox(&bounds0);
+                Vec3_00d83a60 center = (box.upper + box.lower) * 0.5f;
+                st->handle = c->PlayAnimationWithTarget(st->flag ? 0x4f7caa9 : 0x39e4c65, &center, st->arg);
+                st->state = 1;
+                Obj1* p = FUN_00cb4610(&st->tgt);
+                if (p) p->FUN_00bcda90();
+                Obj1* q = FUN_00bd8440(&st->tgt);
+                if (q) q->FUN_00ca04a0();
+            }
+            break;
+        }
+        case 1: {
+            if (c->AnimationFinished2(st->handle)) {
+                void* item = FUN_00ad2670(&st->tgtObj);
+                Obj1* building = FUN_00cb4610(&st->tgt);
+                Obj1* vehicle = FUN_00bd8440(&st->tgt);
+                if (building) {
+                    c->FUN_00c15d50(st->tgtObj, 1, 0);
+                    if (((Sub120*)((char*)building + 0x120))->FUN_00bfc480()) {
+                        if (GetCurrentGameMode() == 0x1654c10)
+                            ((GameAsset*)AT(void*, g_Game, 0x78))->FUN_00f1aff0(building, item);
+                        NounManager()->FUN_00b225d0(item);
+                        st->state = 2;
+                    } else {
+                        building->FUN_00bcf490((unsigned)item);
+                        st->state = 2;
+                    }
+                } else if (vehicle) {
+                    c->FUN_00c15d50(st->tgtObj, 1, 0);
+                    if (vehicle->FUN_00c9ef20()) {
+                        NounManager()->FUN_00b225d0(item);
+                    } else {
+                        vehicle->FUN_00ca4320((unsigned)item);
+                    }
+                    st->state = 2;
+                } else {
+                    st->state = 3;
+                }
+            }
+            float& t2 = st->timer2;
+            t2 += dt;
+            break;
+        }
+        case 2:
+            return false;
+        case 3:
+            return false;
+        default:
             return false;
         }
-        Loco* loco = &c->loco;
-        if (!loco->IsNearGoal())
-            return true;
-        ((FnV0)VT(loco)[59])(loco);
-        ((FnP0)VT(loco)[11])(loco);
-        Creature* t = st->tgt;
-        ((FnP0)VT(t)[11])(t);
-        ((FnP0)VT(loco)[26])(loco);
-        float box[6];
-        float* bx = (float*)((void* (__thiscall*)(void*, float*))VT(st->tgt)[27])(st->tgt, box);
-        Vec3 center;
-        center.x = bx[0] + bx[3];
-        center.y = bx[4] + bx[1];
-        center.z = bx[5] + bx[2];
-        unsigned id = st->flag ? 0x4f7caa9 : 0x39e4c65;
-        center.x *= 0.5f;
-        center.y *= 0.5f;
-        center.z *= 0.5f;
-        st->handle = c->PlayAnimationWithTarget(id, &center, st->arg);
-        st->state = 1;
-        Obj1* p = FUN_00cb4610(&st->tgt);
-        if (p) p->FUN_00bcda90();
-        Obj1* q = FUN_00bd8440(&st->tgt);
-        if (q) q->FUN_00ca04a0();
         return true;
-    }
-    case 1: {
-        if (c->AnimationFinished2(st->handle)) {
-            void* v = FUN_00ad2670(&st->tgtObj);
-            Obj1* r1 = FUN_00cb4610(&st->tgt);
-            Obj1* r2 = FUN_00bd8440(&st->tgt);
-            if (r1) {
-                c->FUN_00c15d50(st->tgtObj, 1, 0);
-                if (((Sub120*)((char*)r1 + 0x120))->FUN_00bfc480()) {
-                    if (GetCurrentGameMode() == 0x1654c10)
-                        ((GameAsset*)AT(void*, g_Game, 0x78))->FUN_00f1aff0(r1, v);
-                    NounManager()->FUN_00b225d0(v);
-                    st->state = 2;
-                } else {
-                    r1->FUN_00bcf490((unsigned)v);
-                    st->state = 2;
-                }
-            } else if (r2 != 0) {
-                c->FUN_00c15d50(st->tgtObj, 1, 0);
-                if (r2->FUN_00c9ef20()) {
-                    NounManager()->FUN_00b225d0(v);
-                    st->state = 2;
-                } else {
-                    r2->FUN_00ca4320((unsigned)v);
-                    st->state = 2;
-                }
-            } else {
-                st->state = 3;
-            }
-        }
-        st->timer2 = st->timer2 + dt;
-        return true;
-    }
-    case 2:
-        return false;
-    case 3:
-        return false;
     }
     return false;
 }
+
+// ---------------------------------------------------------------------------------------------------
+struct CopyT : Vec3 { CopyT() {} CopyT(const Vec3& v) { x = v.x; y = v.y; z = v.z; } };
+struct VecT : Vec3 { VecT() {} VecT(float a, float b, float c) { x = a; y = b; z = c; } };
+static __forceinline VecT Sub(const Vec3& a, const Vec3& b) { return VecT(a.x - b.x, a.y - b.y, a.z - b.z); }
 
 // ---------------------------------------------------------------------------------------------------
 struct S5 {
@@ -12326,104 +12333,81 @@ struct S5 {
 bool __cdecl Tick_Chase(Creature* c, void* a2, void* a3, void* a4, void* a5, S5* st, float dt)
 {
     IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x40000);
-    if (r == 0) return false;
-    Creature* g = st->tgt;
-    if (g == 0) return false;
-    if (st->tgtObj == 0) return false;
-    if (r->kind != 7) return false;
-
-    float tm = st->timer;
-    if (tm > 0.0f && st->state != 2) {
-        void* x = AT(void*, g, 0xb4c);
-        if (x != 0 && AT(int, x, 0x1d8) != 0x39f6486)
-            st->state = 3;
-    }
-    int s = st->state;
-    st->timer = tm + dt;
-
-    switch (s) {
-    case 0: {
-        Loco* loco = &c->loco;
-        if (loco->IsNearGoal()) {
-            unsigned id = st->flag ? 0x4f7caf0 : 0x39e4c77;
-            st->handle = c->PlayAnimationWithTarget2(id, st->tgtObj, -1, -1);
-            st->state = 1;
-            return true;
+    if (r != 0 && st->tgt != 0 && st->tgtObj != 0 && r->kind == 7) {
+        if (st->timer > 0.0f && st->state != 2) {
+            void* x = AT(void*, st->tgt, 0xb4c);
+            if (x != 0 && AT(int, x, 0x1d8) != 0x39f6486)
+                st->state = 3;
         }
-        Vec3* p = (Vec3*)((FnP0)VT(st->tgtObj)[11])(st->tgtObj);
-        Vec3 tmp;
-        Vec3* d = PlanetModel()->DirectionToSurfacePosition(&tmp, p);
-        st->pt = *d;
-        Creature* tg = st->tgt;
-        Loco* tl = &tg->loco;
-        float r1 = ((FnF0)VT(loco)[29])(loco) * 0.3f;
-        float r2 = ((FnF0)VT(loco)[29])(loco) + r1;
-        float rr = ((FnF0)VT(tl)[29])(tl) + r2;
-        Vec3* me = (Vec3*)((FnP0)VT(loco)[11])(loco);
-        Vec3 diff;
-        diff.x = st->pt.x - me->x;
-        diff.y = st->pt.y - me->y;
-        diff.z = st->pt.z - me->z;
-        Vec3 nrm;
-        c->MoveToPointAndFacingAtSpeed(2, &st->pt, normalized_safe(&nrm, &diff), rr, 2.0f);
-        return true;
-    }
-    case 1: {
-        unsigned id = st->flag ? 0x4f7caf0 : 0x39e4c77;
-        bool ev = c->WaitForAnimEventOrEnd(g_Handle1590c38, &c, id, 0, 1);
-        if (st->done == 0) {
-            if (ev || c->AnimationFinished2(st->handle)) {
-                if (st->tgt->FUN_00c15d50(st->tgtObj, 0, 0)) {
-                    if (c->FUN_00c159c0(st->tgtObj, 0, 1))
-                        st->done = 1;
-                }
+        st->timer += dt;
+
+        switch (st->state) {
+        case 0: {
+            Loco* loco = &c->loco;
+            if (loco->IsNearGoal()) {
+                st->handle = c->PlayAnimationWithTarget2(st->flag ? 0x4f7caf0 : 0x39e4c77, st->tgtObj, -1, -1);
+                st->state = 1;
+                return true;
+            } else {
+                Vec3 surface;
+                st->pt = *PlanetModel()->DirectionToSurfacePosition(&surface, (Vec3*)((FnP0)VT(st->tgtObj)[11])(st->tgtObj));
+                Loco* target = &st->tgt->loco;
+                float reach = ((FnF0)VT(loco)[29])(loco) * 0.3f;
+                reach = ((FnF0)VT(loco)[29])(loco) + reach;
+                reach = ((FnF0)VT(target)[29])(target) + reach;
+                Vec3* me = (Vec3*)((FnP0)VT(loco)[11])(loco);
+                Vec3 facing;
+                const CopyT diff = Sub(st->pt, *me);
+                c->MoveToPointAndFacingAtSpeed(2, &st->pt, normalized_safe(&facing, &diff), reach, 2.0f);
             }
-        }
-        if (st->done != 0) {
-            st->state = 2;
             return true;
         }
-        if (c->AnimationFinished2(st->handle))
-            st->state = 3;
-        return true;
-    }
-    case 2: {
-        if (!c->AnimationFinished2(st->handle))
+        case 1: {
+            int eventData;
+            bool ev = c->WaitForAnimEventOrEnd(g_Handle1590c38, &eventData, st->flag ? 0x4f7caf0 : 0x39e4c77, 0, 1);
+            if (st->done == 0) {
+                if ((ev || c->AnimationFinished2(st->handle)) && st->tgt->FUN_00c15d50(st->tgtObj, 0, 0) &&
+                    c->FUN_00c159c0(st->tgtObj, 0, 1))
+                    st->done = 1;
+            }
+            if (st->done != 0)
+                st->state = 2;
+            else if (c->AnimationFinished2(st->handle))
+                st->state = 3;
             return true;
-        if ((AT(unsigned, c, 0xb58) >> 9) & 1)
-            return false;
-        void* v = FUN_00ad2670(&st->tgtObj);
-        void* o = FUN_00ac80d0(v, 0x2c9cc91);
-        if (o != 0) {
-            bool k = c->FUN_00c0b7a0();
-            if (k) {
-                c->mpBehavior->FUN_00bc97f0(1, 0, 60.0f, o);
+        }
+        case 2: {
+            if (!c->AnimationFinished2(st->handle))
+                return true;
+            if (!TestBit(AT(unsigned, c, 0xb58), 9)) {
+                void* item = FUN_00ad2670(&st->tgtObj);
+                void* food = FUN_00ac80d0(item, 0x2c9cc91);
+                if (food != 0) {
+                    if (c->FUN_00c0b7a0()) {
+                        c->mpBehavior->FUN_00bc97f0(1, 0, 60.0f, food);
+                        break;
+                    }
+                } else if (((FnU0)VT(item)[8])(item) != 0x2a8fb3f) {
+                    if (((FnU0)VT(item)[8])(item) != 0x3a2511e)
+                        return false;
+                    void* part = FUN_00ac80d0(item, 0x3a2511e);
+                    if (part == 0)
+                        return false;
+                    if (AT(int, part, 0x110) == 3) {
+                        IdleNode* n = c->mpBehavior->FUN_00bc97f0(0, 0x40000, 60.0f, 0);
+                        if (n != 0)
+                            n->kind = 1;
+                        return false;
+                    }
+                }
+                c->mpBehavior->FUN_00bc97f0(0, 0x8000, 60.0f, 0);
                 return false;
             }
-            c->mpBehavior->FUN_00bc97f0(0, 0x8000, 60.0f, 0);
             return false;
         }
-        if (((FnU0)VT(v)[8])(v) == 0x2a8fb3f) {
-            c->mpBehavior->FUN_00bc97f0(0, 0x8000, 60.0f, 0);
+        case 3:
             return false;
         }
-        unsigned t = ((FnU0)VT(v)[8])(v);
-        if (t != 0x3a2511e)
-            return false;
-        void* o2 = FUN_00ac80d0(v, t);
-        if (o2 == 0)
-            return false;
-        if (AT(int, o2, 0x110) != 3) {
-            c->mpBehavior->FUN_00bc97f0(0, 0x8000, 60.0f, 0);
-            return false;
-        }
-        IdleNode* n = c->mpBehavior->FUN_00bc97f0(0, 0x40000, 60.0f, 0);
-        if (n != 0)
-            n->kind = 1;
-        return false;
-    }
-    case 3:
-        return false;
     }
     return false;
 }
@@ -12465,103 +12449,100 @@ bool __cdecl Tick_Stealth(Creature* c)
 }
 
 // ---------------------------------------------------------------------------------------------------
+struct Quat { float x, y, z, w; };
+extern const float g_One;                                   // 0x1485720
+static __forceinline float Distance(const Vec3& v)
+{
+    return (float)sqrt((double)(v.x * v.x + v.z * v.z + v.y * v.y));
+}
+static __forceinline VecT Neg(const Vec3& v) { return VecT(-v.x, -v.y, -v.z); }
+static __forceinline VecT Mul(const Vec3& v, float s) { return VecT(v.x * s, v.y * s, v.z * s); }
+static __forceinline VecT Add(const Vec3& a, const Vec3& b) { return VecT(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline VecT Cross(const Vec3& a, const Vec3& b)
+{
+    return VecT(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline void StoreF(Vec3& c, const Vec3& v) { c.x = v.x; c.y = v.y; c.z = v.z; }
+static __forceinline void StoreR(Vec3& c, const Vec3& v) { c.z = v.z; c.y = v.y; c.x = v.x; }
+static __forceinline float Diff(Vec3& d, const Vec3& a, const Vec3& b)
+{
+    const CopyT t = Sub(a, b);
+    d.x = t.x;
+    d.y = t.y;
+    d.z = t.z;
+    return Distance(d);
+}
 // @ 0x00d84610
 bool __cdecl Tick_Wander(Creature* c)
 {
     Manager* m = FUN_00b3d4d0();
     int sv = m->f2c;
-    Loco* loco = &c->loco;
-    bool run = true;
-    void* locoArg = c ? (void*)&c->loco : 0;
-    if (!m->FUN_00adb360(locoArg)) {
+    if (!m->FUN_00adb360(c ? (void*)&c->loco : 0)) {
         IdleNode* r = c->mpBehavior->PlayIdleAnimation(0, 0x2000000);
         Planet* pm = PlanetModel();
         if (r != 0 && c->FUN_00c04590() != 0 && pm != 0) {
             float rad = *(float*)&r->kind;
-            Vec3 tgt = r->pt;
+            Vec3 tgt;
+            tgt.x = r->pt.x;
+            tgt.y = r->pt.y;
+            tgt.z = r->pt.z;
             bool hasPt = r->hasPt != 0;
-            Vec3* me = ((MC*)c->FUN_00c04590())->FUN_00c6acc0();
-            float dx = me->x - tgt.x;
-            float dz = me->z - tgt.z;
-            float dy = me->y - tgt.y;
-            float dist = (float)sqrt((double)(dx * dx + dz * dz + dy * dy));
+            const Vec3* me = ((MC*)c->FUN_00c04590())->FUN_00c6acc0();
+            Vec3 dir;
+            float dist = Diff(dir, *me, tgt);
             if (dist > rad) {
                 if (hasPt) {
-                    char out[0x10];
-                    void* P = pm->BuildSurfaceOrientation(out, me);
-                    ((FnV2)VT(loco)[17])(loco, (void*)me, P);
-                    ((FnV0)VT(loco)[59])(loco);
+                    Quat orientation;
+                    ((SpatialView*)&c->loco)->SetTransform(me, pm->BuildSurfaceOrientation(&orientation, me));
+                    ((SpatialView*)&c->loco)->StopMoving();
                 } else {
                     c->MoveToPointAtSpeed(2, me, 1.0f, 2.0f);
                 }
             } else {
-                if (!(1.52587890625e-05f < dist)) {
-                    Vec3* p = (Vec3*)((FnP0)VT(loco)[11])(loco);
-                    dx = p->x - tgt.x;
-                    dz = p->z - tgt.z;
-                    dy = p->y - tgt.y;
-                    dist = (float)sqrt((double)(dx * dx + dz * dz + dy * dy));
-                }
-                float inv = 1.0f / (dist + 9.99999993922529e-09f);
-                Vec3 dir;
-                dir.y = dy * inv;
-                dir.z = dz * inv;
-                dir.x = inv * dx;
-                Vec3 cand = g_DefaultPoint;
-                int i = 0;
-                for (;;) {
+                if (dist <= 1.52587890625e-05f)
+                    dist = Diff(dir, *((SpatialView*)&c->loco)->GetPosition(), tgt);
+                const float inv = g_One / (dist + 9.99999993922529e-09f);
+                StoreF(dir, Mul(dir, inv));
+                Vec3 cand;
+                cand.x = g_DefaultPoint.x;
+                cand.y = g_DefaultPoint.y;
+                cand.z = g_DefaultPoint.z;
+                int i;
+                for (i = 0; i < 4; ++i) {
                     switch (i) {
                     case 0:
-                        cand.x = dir.x * rad + tgt.x;
-                        cand.y = dir.y * rad + tgt.y;
-                        cand.z = dir.z * rad + tgt.z;
+                        StoreF(cand, Add(Mul(dir, rad), tgt));
                         break;
                     case 1:
-                        cand.x = -dir.x * rad + tgt.x;
-                        cand.y = -dir.y * rad + tgt.y;
-                        cand.z = -dir.z * rad + tgt.z;
+                        StoreF(cand, Add(Mul(Neg(dir), rad), tgt));
                         break;
-                    case 2: {
-                        float cx = dir.y * tgt.z - dir.z * tgt.y;
-                        float cy = dir.z * tgt.x - tgt.z * dir.x;
-                        float cz = tgt.y * dir.x - dir.y * tgt.x;
-                        cand.x = cx * rad + tgt.x;
-                        cand.y = cy * rad + tgt.y;
-                        cand.z = cz * rad + tgt.z;
+                    case 2:
+                        StoreR(cand, Add(Mul(Cross(dir, tgt), rad), tgt));
                         break;
-                    }
-                    case 3: {
-                        float cx = dir.y * tgt.z - dir.z * tgt.y;
-                        float cy = dir.z * tgt.x - tgt.z * dir.x;
-                        float cz = tgt.y * dir.x - dir.y * tgt.x;
-                        cand.x = -cx * rad + tgt.x;
-                        cand.y = -cy * rad + tgt.y;
-                        cand.z = -cz * rad + tgt.z;
+                    case 3:
+                        StoreR(cand, Add(Mul(Neg(Cross(dir, tgt)), rad), tgt));
                         break;
-                    }
                     }
                     if (!pm->FUN_00b7e3e0(&cand))
                         break;
-                    Vec3 out2;
-                    if (pm->FUN_00b88770(&cand, 10.0f, &out2, 1.0f, 0, 0)) {
-                        cand = out2;
-                        break;
+                    {
+                        Vec3 hit;
+                        if (pm->FUN_00b88770(&cand, 10.0f, &hit, 1.0f, 0, 0)) {
+                            cand = hit;
+                            break;
+                        }
                     }
-                    if (++i >= 4)
-                        break;
                 }
-                if (i >= 4) {
-                    Vec3* p = (Vec3*)((FnP0)VT(loco)[11])(loco);
-                    cand = *p;
+                if (i >= 4)
+                    cand = *((SpatialView*)&c->loco)->GetPosition();
+                {
+                    Vec3 surface;
+                    cand = *pm->DirectionToSurfacePosition(&surface, &cand);
                 }
-                Vec3 tmp;
-                Vec3* d = pm->DirectionToSurfacePosition(&tmp, &cand);
-                cand = *d;
                 if (hasPt) {
-                    char out[0x10];
-                    void* P = pm->BuildSurfaceOrientation(out, &cand);
-                    ((FnV2)VT(loco)[17])(loco, &cand, P);
-                    ((FnV0)VT(loco)[59])(loco);
+                    Quat orientation;
+                    ((SpatialView*)&c->loco)->SetTransform(&cand, pm->BuildSurfaceOrientation(&orientation, &cand));
+                    ((SpatialView*)&c->loco)->StopMoving();
                 } else {
                     c->MoveToPointAtSpeed(2, &cand, 1.0f, 2.0f);
                 }
@@ -12573,15 +12554,15 @@ bool __cdecl Tick_Wander(Creature* c)
     bool two = sv == 2;
     if (GetCurrentGameMode() == 0x1654c10) {
         if (!two && sv != 1)
-            return false;
+            return 0;
     } else if (!two) {
-        return false;
+        return 0;
     }
     if (m->b28 != 0)
-        return false;
-    if (m->b29 != 0 && ((AT(unsigned, c, 0xb58) >> 9) & 1))
-        return false;
-    return true;
+        return 0;
+    if (m->b29 != 0 && TestBit(AT(unsigned, c, 0xb58), 9))
+        return 0;
+    return 1;
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -17040,16 +17021,22 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(cCreature_s00d8_e8d0* c, u32 a2, u32 
 // @ 0x00d8f560
 float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, BehaviorStimuli* bs, u8* out)
 {
+    void* __cdecl FUN_00bc9b00(u32 id, void* fn, void* arg);
+    void  __cdecl FUN_00b3d4e0(void* a, int b);
+    void* __cdecl FUN_00bc7610(void* a, int b);
+    void* __cdecl FUN_00bc30b0(void* a);
+
     if (c->mbF90 == 0 || (flags & 0x40000) != 0)
         return 0.0f;
 
     const u32 kId = 0x564c368;
-    int node = FUN_00bc9b00_s00d8_e8d0()->FindNode(kId, (void*)0x00d7b310, c);
+    void* mgr = FUN_00bc9b00(kId, (void*)0x00d7b310, c);
+    int node = ((OrderManager*)mgr)->FindNode(kId, (void*)0x00d7b310, c);
     if (node != 0) {
         if (bs != 0)
             bs->GetAny();
         *out = 1;
-        bs->mnStimulusID = node;
+        bs->mnStimulusID = (u32)node;
         return 1.0f;
     }
 
@@ -17057,10 +17044,12 @@ float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, B
     if (r <= 0.25) {
         CreatureContext* ctx = c->Get();
         void* set = (void*)(((ctx->mn15C != 7) ? 0u : 0x26u) + 0x564c4afu);
-        int* vec = (int*)FUN_00b3d4e0_s00d8_e8d0()->FUN_00bc7610(set, 0);
+        FUN_00b3d4e0(set, 0);
+        int* vec = (int*)FUN_00bc7610(set, 0);
         if (vec[0] != vec[1]) {
             void* pos = ctx->GetPosition();
-            int height = FUN_00bc30b0_s00d8_e8d0()->Get(pos);
+            void* tod = FUN_00bc30b0(pos);
+            int height = ((TimeOfDay*)tod)->Get();
             u32 hi = *(u32*)((char*)ctx + 0x44);
             u32 lo = *(u32*)((char*)ctx + 0x40);
             u32 mask = c->FUN_c0b7a0() ? 1u : 0u;
@@ -17084,7 +17073,7 @@ float __cdecl FUN_00d8f560(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 flags, B
             }
 
             if (cand.mpBegin != cand.mpEnd) {
-                u32 cnt = (cand.mpEnd - cand.mpBegin);
+                u32 cnt = (u32)(cand.mpEnd - cand.mpBegin);
                 u32 pick = ((RandomLCG*)0x01601760)->UniformU32(cnt);
                 void* chosen = (void*)cand.mpBegin[pick];
                 if (bs != 0)

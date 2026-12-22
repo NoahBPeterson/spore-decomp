@@ -1116,15 +1116,19 @@ void* cFeedbackTree::FUN_00e191a0(void* out, void* key, void* flag)
             x = less ? *(void**)((char*)y + 4) : *(void**)y;
         } while (x);
     }
-    bool atRoot = less && y == mRoot;
     void* j = y;
-    if (less && !atRoot)
-        j = RBTreeDecrement((RBNode*)y);
-    if (!atRoot && *(unsigned*)key <= *(unsigned*)((char*)j + 0x10)) {
-        *(void**)out = j;
-        *((char*)out + 4) = 0;
-        return out;
-    }
+    do {
+        if (less) {
+            if (y == mRoot)
+                break;
+            j = RBTreeDecrement((RBNode*)y);
+        }
+        if (*(unsigned*)key <= *(unsigned*)((char*)j + 0x10)) {
+            *(void**)out = j;
+            *((char*)out + 4) = 0;
+            return out;
+        }
+    } while (0);
     *(void**)out = FUN_00e18d40(y, (int*)key, 0).mpNode;
     *((char*)out + 4) = 1;
     return out;
@@ -1917,37 +1921,32 @@ Pair* __cdecl pairAssignBackward(Pair* first, Pair* last, Pair* out) // 0x00e1e3
 // @ 0x00e1e450
 void __cdecl pairSwap(Pair* a, Pair* b) // 0x00e1e450
 {
-    uint32_t tmpKey = a->mKey;
-    uint8_t tmpFlag = a->mFlag;
-    RefObj* tmpObj = a->mpObj;
-    if (tmpObj)
-        tmpObj->AddRef();
-
-    a->mKey = b->mKey;
-    a->mFlag = b->mFlag;
-    RefObj* oldA = a->mpObj;
-    RefObj* newA = b->mpObj;
-    if (newA != oldA) {
-        if (newA)
-            newA->AddRef();
-        a->mpObj = newA;
-        if (oldA)
-            oldA->Release();
-    }
-
-    b->mKey = tmpKey;
-    b->mFlag = tmpFlag;
-    RefObj* oldB = b->mpObj;
-    if (tmpObj != oldB) {
-        if (tmpObj)
-            tmpObj->AddRef();
-        b->mpObj = tmpObj;
-        if (oldB)
-            oldB->Release();
-    }
-
-    if (tmpObj)
-        tmpObj->Release();
+    struct ObjRef {
+        RefObj* mpObject;
+        ObjRef(const ObjRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+        ~ObjRef() { if (mpObject) mpObject->Release(); }
+        ObjRef& operator=(const ObjRef& x)
+        {
+            RefObj* const pNew = x.mpObject;
+            RefObj* const pOld = mpObject;
+            if (pNew != pOld) {
+                if (pNew) pNew->AddRef();
+                mpObject = pNew;
+                if (pOld) pOld->Release();
+            }
+            return *this;
+        }
+    };
+    struct Elem {
+        uint32_t mKey;
+        uint8_t  mFlag;
+        ObjRef   mObj;
+    };
+    Elem& ea = *(Elem*)a;
+    Elem& eb = *(Elem*)b;
+    const Elem temp(ea);
+    ea = eb;
+    eb = temp;
 }
 
 // @ 0x00e1e500
@@ -2647,71 +2646,76 @@ void* __fastcall FUN_00e1f700(void* self, int, Pair* a, Pair* b)
     return a;
 }
 
+namespace port_00e1f780 {
+struct RefObject {
+    virtual void Method0();
+    virtual void AddRef();              // +0x04
+    virtual void Release();             // +0x08
+};
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x)
+    {
+        RefObject* const pNew = x.mpObject;
+        RefObject* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+struct Element {
+    int   mnId;         // +0x00
+    bool  mbFlag;       // +0x04
+    ObjectPtr mObject;  // +0x08
+};
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+};
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
+{
+    Element* const result = (Element*)pairCopyConstruct((Pair*)first, (Pair*)last, (Pair*)dest);
+    FUN_00e1e290((Pair*)first, (Pair*)last, (Pair*)dest);
+    return result;
+}
+}
+
 // @ 0x00e1f780
 void __fastcall FUN_00e1f780(void* self, int, Pair* pos, Pair* val)
 {
-    Pair* begin = *(Pair**)((char*)self);
-    Pair* end = *(Pair**)((char*)self + 4);
-    Pair* cap = *(Pair**)((char*)self + 8);
-    if (end != cap) {
-        if (pos <= val && val < end)
-            ++val;
-        if (end) {
-            end->mKey = end[-1].mKey;
-            end->mFlag = end[-1].mFlag;
-            RefObj* r = end[-1].mpObj;
-            end->mpObj = r;
-            if (r)
-                r->AddRef();
-        }
-        pairAssignBackward(pos, end - 1, end);
-        pos->mKey = val->mKey;
-        pos->mFlag = val->mFlag;
-        RefObj* rn = val->mpObj;
-        RefObj* ro = pos->mpObj;
-        if (rn != ro) {
-            if (rn)
-                rn->AddRef();
-            pos->mpObj = rn;
-            if (ro)
-                ro->Release();
-        }
-        *(Pair**)((char*)self + 4) = end + 1;
-        return;
-    }
-
-    int count = (int)(end - begin);
-    int newcap;
-    Pair* mem;
-    if (count == 0) {
-        newcap = 1;
+    using namespace port_00e1f780;
+    ElementVector* v = (ElementVector*)self;
+    Element* position = (Element*)pos;
+    const Element* value = (const Element*)val;
+    if (v->mpEnd != v->mpCapacity) {
+        const Element* pValue = value;
+        if (pValue >= position && pValue < v->mpEnd)
+            ++pValue;
+        ::new ((void*)v->mpEnd) Element(*(v->mpEnd - 1));
+        pairAssignBackward((Pair*)position, (Pair*)(v->mpEnd - 1), (Pair*)v->mpEnd);
+        *position = *pValue;
+        ++v->mpEnd;
     } else {
-        newcap = count * 2;
-    }
-    mem = 0;
-    if (newcap != 0) {
-        mem = (Pair*)operator new[](newcap * 0xc, "Simulator", 0, 0,
+        const unsigned nPreviousSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)operator new[](
+            nNewSize * sizeof(Element), "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-    }
-    {
-        Pair* mid = pairCopyConstruct(begin, pos, mem);
-        FUN_00e1e290(begin, pos, mem);
-        if (mid) {
-            mid->mKey = val->mKey;
-            mid->mFlag = val->mFlag;
-            RefObj* r = val->mpObj;
-            mid->mpObj = r;
-            if (r)
-                r->AddRef();
-        }
-        Pair* tailEnd = pairCopyConstruct(pos, end, mid + 1);
-        FUN_00e1e290(pos, end, mid + 1);
-        if (begin && *(int*)((char*)begin - 4) != 0)
-            operator delete[](begin);
-        *(Pair**)((char*)self + 4) = tailEnd;
-        *(Pair**)((char*)self) = mem;
-        *(Pair**)((char*)self + 8) = mem + newcap;
+            0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(v->mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(*value);
+        pNewEnd = UninitializedMove(position, v->mpEnd, pNewEnd + 1);
+        if (v->mpBegin && ((int*)v->mpBegin)[-1])
+            operator delete[](v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
     }
 }
 

@@ -9,11 +9,12 @@ typedef int            int32_t;
 typedef unsigned __int64 uint64_t;
 typedef __int64        int64_t;
 
+
 // Placement allocation functions must be declared at global scope for a
 // new-expression to find them (class scope, then global scope is searched).
 void* operator new(size_t, const char*, int, int, const char*, int);
 void* operator new(size_t, const char*, int, unsigned int, const char*, int);
-void* operator new(size_t, void*);
+inline void* operator new(size_t, void* p) throw() { return p; }
 
 // @ 0x00b26750
 const char* __stdcall FUN_00b26750(int) { return "cSavedGameHeader"; }
@@ -1637,7 +1638,7 @@ namespace s00b29820 {
 
 void* operator new(size_t, const char*, int, unsigned, const char*, int);
 void  operator delete[](void*);
-inline void* operator new(size_t, void* p) { return p; }
+inline void* operator new(size_t, void* p) throw() { return p; }
 
 struct wstringO;
 struct wstring {
@@ -2215,7 +2216,7 @@ namespace s00b2a8d0 {
 
 void* operator new(size_t, const char*, int, unsigned, const char*, int);  // 0x00f473a0
 void  operator delete[](void*);                                            // 0x00f47380
-inline void* operator new(size_t, void* p) { return p; }
+inline void* operator new(size_t, void* p) throw() { return p; }
 
 struct IRefCounted_s00b2a8d0 {
     virtual void AddRef();
@@ -2299,9 +2300,24 @@ struct cNounList_s00b2a8d0 {
     void RemoveNouns(bool bOnlyUnmarked);
 };
 
-struct ObjectIterator_s00b2a8d0 { void* mpNode; ObjectIterator_s00b2a8d0(void* n) : mpNode(n) {} };
-ObjectIterator_s00b2a8d0 FindMatchingObject(ObjectIterator_s00b2a8d0, ObjectIterator_s00b2a8d0, uint32_t, uint32_t);
-struct ObjectMap_s00b2a8d0 { struct { void* mpNodeLeft; void* mpNodeRight; void* mpParent; } mAnchor; };
+struct ObjectNodeBase_s00b2a8d0 {
+    ObjectNodeBase_s00b2a8d0* mpNodeRight;
+    ObjectNodeBase_s00b2a8d0* mpNodeLeft;
+    ObjectNodeBase_s00b2a8d0* mpNodeParent;
+    uint8_t mColor;
+    uint8_t mPad[3];
+};
+struct ObjectIterator_s00b2a8d0 {
+    ObjectNodeBase_s00b2a8d0* mpNode;
+    explicit ObjectIterator_s00b2a8d0(ObjectNodeBase_s00b2a8d0* node) : mpNode(node) {}
+    ObjectIterator_s00b2a8d0(const ObjectIterator_s00b2a8d0& other) : mpNode(other.mpNode) {}
+};
+ObjectIterator_s00b2a8d0 FindMatchingObject(ObjectIterator_s00b2a8d0, ObjectIterator_s00b2a8d0, uint32_t, uint32_t); // 0x00b2a880
+struct ObjectMap_s00b2a8d0 {
+    uint32_t mComparePad;                 // rb_base<C>: 1 byte + 3 padding
+    ObjectNodeBase_s00b2a8d0 mAnchor;      // +0x4
+    uint32_t mnSize;                       // +0x14
+};
 struct HashTableIterator_s00b2a8d0 { void* mpNode; void** mpBucket; };
 struct input_iterator_tag_s00b2a8d0 {};
 int IteratorDistanceImpl(HashTableIterator_s00b2a8d0, HashTableIterator_s00b2a8d0, input_iterator_tag_s00b2a8d0);
@@ -2745,12 +2761,17 @@ struct DistributionRecord_s00b2b8a0 {
 };
 struct SgElement24_s00b2b8a0 {
     virtual void vf0();
-    SgElement24_s00b2b8a0(const SgElement24_s00b2b8a0& o) throw();
+    SgElement24_s00b2b8a0(const SgElement24_s00b2b8a0& o) throw();  // 0x00b2a460
     int m4, m8, mC;
     float f10, f14, f18;
     int m1c, m20;
 };
 SgElement24_s00b2b8a0* FUN_00b2a400_s00b2b8a0(SgElement24_s00b2b8a0* first, SgElement24_s00b2b8a0* last, SgElement24_s00b2b8a0* dst);
+
+// helpers used by the vector::insert paths in this region
+extern "C" void* __cdecl EastlNew(unsigned size, const char* name, int a, int b, const char* file, int line);  // 0x00f473a0
+extern "C" void  __cdecl FUN_00affd00(char* first, char* last, char* dst);                                      // 0x00affd00
+#define ALLOC_H "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
 
 struct S_s00b2b8a0 {
     int f0, f4, f8;
@@ -3088,7 +3109,7 @@ void S_s00b2b8a0::FUN_00b2c300(void* pos_, void* val_)
     if (v >= pos && v < end)
       v += 1;
     new (end) SgElement24_s00b2b8a0(end[-1]);
-    FUN_00b2a400_s00b2b8a0(pos, end - 1, *pEnd);
+    s00b29820::FUN_00b2a400((s00b29820::SgElement24*)pos, (s00b29820::SgElement24*)(end - 1), (s00b29820::SgElement24*)*pEnd);
     pos->m4 = v->m4;
     pos->m8 = v->m8;
     pos->mC = v->mC;
@@ -3097,10 +3118,33 @@ void S_s00b2b8a0::FUN_00b2c300(void* pos_, void* val_)
     pos->f18 = v->f18;
     pos->m1c = v->m1c;
     pos->m20 = v->m20;
-  } else {
-    new (end) SgElement24_s00b2b8a0(*val);
+    *pEnd += 1;
+    return;
   }
-  *pEnd = end + 1;
+  SgElement24_s00b2b8a0* begin = *(SgElement24_s00b2b8a0**)this;
+  int cnt = (int)(end - begin);
+  int newCap;
+  if (cnt != 0)
+    newCap = cnt * 2;
+  else
+    newCap = 1;
+  SgElement24_s00b2b8a0* nb = 0;
+  if (newCap != 0)
+    nb = (SgElement24_s00b2b8a0*)EastlNew(newCap * 0x24, "Simulator", 0, 0, ALLOC_H, 0xd1);
+  char* p = (char*)ConstructTiles((const cDistributeTile_s00b2a8d0*)begin,
+                                  (const cDistributeTile_s00b2a8d0*)pos,
+                                  (cDistributeTile_s00b2a8d0*)nb);
+  FUN_00affd00((char*)begin, (char*)pos, (char*)nb);
+  if (p) new (p) SgElement24_s00b2b8a0(*val);
+  char* q = (char*)ConstructTiles((const cDistributeTile_s00b2a8d0*)pos,
+                                  (const cDistributeTile_s00b2a8d0*)*pEnd,
+                                  (cDistributeTile_s00b2a8d0*)(p + 0x24));
+  FUN_00affd00((char*)pos, (char*)*pEnd, p + 0x24);
+  if (begin && *((int*)begin - 1) != 0)
+    EastlDelete(begin);
+  *pEnd = (SgElement24_s00b2b8a0*)q;
+  *(SgElement24_s00b2b8a0**)this = nb;
+  *(SgElement24_s00b2b8a0**)((char*)this + 8) = nb + newCap;
 }
 
 void IterSwap_b2c470(DistRef_s00b2a8d0* a, DistRef_s00b2a8d0* b);  // 0x00b2af00 (SwapRefs)
@@ -3581,16 +3625,13 @@ void S::FUN_00b2d250(char* pos, char* value) {
   char* begin = *(char**)(base + 0);
   int n = (int)((end - begin) / 0x18);
   int newcap;
-  char* buf;
-  if (n == 0) {
+  char* buf = 0;
+  if (n == 0)
     newcap = 1;
-    buf = (char*)EastlNew(newcap * 0x18, "Simulator", 0, 0, ALLOC_H, 0xd1);
-  } else {
+  else
     newcap = n * 2;
-    buf = 0;
-    if (newcap != 0)
-      buf = (char*)EastlNew(newcap * 0x18, "Simulator", 0, 0, ALLOC_H, 0xd1);
-  }
+  if (newcap != 0)
+    buf = (char*)EastlNew(newcap * 0x18, "Simulator", 0, 0, ALLOC_H, 0xd1);
   char* p1 = (char*)FUN_00b2b7c0(begin, pos, buf);
   FUN_00b2acd0(begin, pos, buf);
   if (p1) ((E*)p1)->aff0(value);

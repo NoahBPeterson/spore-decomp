@@ -213,7 +213,8 @@ namespace SP { class cIModelWorld; }
 bool FUN_010423d0();  // 0x010423d0
 using SP::cSPSimulatorSpaceGame;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-using rw::math::vpu::Quaternion;
+struct Quaternion_s0100_77e0 { float x, y, z, w; };
+typedef Quaternion_s0100_77e0 Quaternion;
 #pragma warning(disable: 4100)
 
 // ---- items of slice s00bb9950 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -724,7 +725,7 @@ virtual void v30();
 virtual void v34();
     virtual void SetPosition(const Vector3* pPos);     // +0x38
     virtual void v3c();
-    virtual void FUN_00c37ed0(float tolerance);       // +0x40  retail vtable entry slot 16
+    virtual void Notify();                            // +0x40  retail vtable entry slot 16
 virtual void v44();
 virtual void v48();
 virtual void v4c();
@@ -864,7 +865,7 @@ public:
     char              mPad00[0x14];
     cSpaceUI*         mpSpaceUI;      // +0x14
     char              mPad18[0x48 - 0x18];
-    Quaternion        mOrbitSeed48;   // +0x48  orbit-phase seed for the solar->galaxy chase
+    char              mOrbitSeed48[0x10];  // +0x48  orbit-phase seed (plain 4-byte-aligned storage)
     char              mPad58[0x78 - 0x58];
     cSPGameDataUFO_s0100_77e0**  mUFOsBegin;     // +0x78
     cSPGameDataUFO_s0100_77e0**  mUFOsEnd;       // +0x7c
@@ -2015,7 +2016,7 @@ bool cPlanetRecord_s00bb9950::HasPlanetObjectFlag_09Tech2()
 
 // Declarations the functions below use (from _at_00bb0000.cpp).
 namespace n00bb9950 {
-void* SP_PropertyManager();
+void* SP_PropertyManager();                // 0x0067de30 SP::PropertyManager()
 }
 
 namespace n00bb9950 {
@@ -2084,15 +2085,17 @@ uint32_t StarRecord_GetTerrainScript(uint32_t key)
 
 // Declarations the functions below use (from _at_00bb0000.cpp).
 namespace n00bb9950 {
-void* SP_NounManager();
+void* SP_NounManager();                    // 0x00b3d300 SP::NounManager()
 }
 
 namespace n00bb9950 {
-struct RndSource { double NextF(); };
+struct RndSource {
+    double NextF();                        // 0x009360d0 thiscall
+};
 }
 
 namespace n00bb9950 {
-extern RndSource gRandom;
+extern RndSource gRandom;                  // 0x01601760
 }
 
 namespace n00bb9950 {
@@ -2127,8 +2130,9 @@ bool cPlanetRecord_s00bb9950::ProtectFromBio()
                 }
             }
         }
-        ((void(__thiscall*)(void*))(*(uint32_t**)holder)[1])(holder);
     }
+    if (holder != 0)
+        ((void(__thiscall*)(void*))(*(uint32_t**)holder)[1])(holder);
     return (mFlags >> 14) & 1;
 }
 }
@@ -4606,8 +4610,8 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToPlanet()
 {
     cSPSimulatorSpaceGame_s0100_77e0* self = this;
     cSPSimulatorSpaceGame_s0100_77e0* sim = GetUFOSimulator_s0100_77e0();
-    ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)sim)->FUN_00ffe3a0(0);
-    cSPGameDataUFO_s0100_77e0* player = ((cSPGameDataUFO_s0100_77e0*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
+    sim->BeginChase(0);
+    cSPGameDataUFO_s0100_77e0* player = sim->GetPlayerInventory();
     const Vector3* playerPos = player->mSpatial.GetPosition();
 
     float upInv = (float)(1.0 / sqrt((double)playerPos->x * (double)playerPos->x
@@ -4618,7 +4622,7 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToPlanet()
     up.y = playerPos->y * upInv;
     up.z = playerPos->z * upInv;
 
-    cSPUIMinimapWin* win = ((cSPUIMinimapWin*)((::MinimapHost_s0106_7e60*)self->mpSpaceUI)->GetPanel());
+    cSPUIMinimapWin* win = self->mpSpaceUI->GetMinimap();
 
     cSPGameDataUFO_s0100_77e0** cur = self->mUFOsBegin;
     for (;;) {
@@ -4661,7 +4665,7 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToPlanet()
         dest.x = temp.x * tempInv * kDist1000;
         dest.y = temp.y * tempInv * kDist1000;
         dest.z = temp.z * tempInv * kDist1000;
-        ((UFO*)ufo)->func3dae0((float*)&dest);
+        ufo->FlyTowards(&dest);
 
         Vector3 facing;
         facing.x = -n.x;
@@ -4682,13 +4686,13 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromPlanetToSolar()
     const Vector3* planetPos = GetActivePlanet()->GetPosition();
 
     cSPSimulatorSpaceGame_s0100_77e0* sim = GetUFOSimulator_s0100_77e0();
-    ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)sim)->FUN_00ffe3a0(1);
-    cSPGameDataUFO_s0100_77e0* player = ((cSPGameDataUFO_s0100_77e0*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
+    sim->BeginChase(1);
+    cSPGameDataUFO_s0100_77e0* player = sim->GetPlayerInventory();
 
     Vector3 playerPos;
     player->mSpatial.GetPositionOut(&playerPos);
 
-    cSPUIMinimapWin* win = ((cSPUIMinimapWin*)((::MinimapHost_s0106_7e60*)self->mpSpaceUI)->GetPanel());
+    cSPUIMinimapWin* win = self->mpSpaceUI->GetMinimap();
 
     cSPGameDataUFO_s0100_77e0** cur = self->mUFOsBegin;
     for (;;) {
@@ -4730,12 +4734,12 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromPlanetToSolar()
         }
 
         ufo->SetDestination(planetPos);
-        ((::cSPGameDataUFO*)ufo)->PopToDestination();
+        ufo->PopToDestination();
 
         Quaternion q;
         QuaternionFromFacingAndUp(&q, &playerPos, &kZAxis);
         ufo->mOrientation = q;
-        ufo->mSpatial.FUN_00c37ed0(g_1495390);
+        ufo->mSpatial.Notify();
         ufo->OnContextChange(1);
         win->RemoveIcon(ufo, 1, 0);
     }
@@ -4748,8 +4752,8 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToGalaxy()
     Vector3* cityPos = GetCurrentStar()->GetCities();
 
     cSPSimulatorSpaceGame_s0100_77e0* sim = GetUFOSimulator_s0100_77e0();
-    ((SP::cSPSimulatorPlayerUFO_s00ff_e130*)sim)->FUN_00ffe3a0(2);
-    cSPGameDataUFO_s0100_77e0* player = ((cSPGameDataUFO_s0100_77e0*)((SP::cSPSimulatorSpaceGame*)sim)->GetPlayerInventory());
+    sim->BeginChase(2);
+    cSPGameDataUFO_s0100_77e0* player = sim->GetPlayerInventory();
 
     Vector3 playerPos;
     player->mSpatial.GetPositionOut(&playerPos);
@@ -4761,8 +4765,8 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToGalaxy()
         cSPGameDataUFO_s0100_77e0** nxt = cur + 1;
         cSPGameDataUFO_s0100_77e0* ufo = *cur;
         if (ufo->IsDestroyed()) {
-            if (cur + 1 < self->mUFOsEnd)
-                CopyImpl(nxt, self->mUFOsEnd, cur);
+            for (cSPGameDataUFO_s0100_77e0** d = cur, ** s = nxt; s != self->mUFOsEnd; ++s)
+                *d++ = *s;
             self->mUFOsEnd -= 1;
             cSPGameDataUFO_s0100_77e0* tail = *self->mUFOsEnd;
             if (tail)
@@ -4772,7 +4776,7 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToGalaxy()
         ++cur;
 
         ufo->SetDestination(cityPos);
-        ((::cSPGameDataUFO*)ufo)->PopToDestination();
+        ufo->PopToDestination();
         ufo->SetDestinationOffset(&kChaseOffset);
 
         Vector3 d2;
@@ -4782,11 +4786,9 @@ void cSPSimulatorSpaceGame_s0100_77e0::ChaseFromSolarToGalaxy()
         ufo->SetDestination(&d2);
 
         Quaternion q;
-        const cSpatialObject* spatial = &ufo->mSpatial;
-        Quaternion* pq = QuaternionFromFacingAndUp(&q, &playerPos, &kZAxis);
-        float tolerance = g_1495390;
-        ufo->mOrientation = *pq;
-        ufo->mSpatial.FUN_00c37ed0(tolerance);
+        QuaternionFromFacingAndUp(&q, &playerPos, &kZAxis);
+        ufo->mOrientation = q;
+        ufo->mSpatial.Notify();
         ufo->OnContextChange(2);
     }
 }
@@ -5727,40 +5729,49 @@ struct cSPSimulatorSpaceGame_s0100_9820 {
     void* mpSubC0;        // +0xc0
     void DestroyNPC_UFOs(char, char, int);   // 0x01009470
 };
-struct cSPSimPlanetHighLOD_s0100_9820 { void FUN_00ffa2c0(); };   // 0x00ffa2c0
-struct cSimulatorUniverse_s0100_9820 { void FUN_01015130(); };    // 0x01015130
-struct cSPUISpaceTrading_s0100_9820 { void Fn10762D0(); };        // 0x010762d0
-struct cSPUISpace_s0100_9820 { void Shutdown(); };                // 0x01071570
-struct cSPMissionManager_s0100_9820 { void ShutdownForGame(); };  // 0x00fef5d0
-struct cSPSimulatorWalkAround_s0100_9820 { void ShutdownForGame(); };  // 0x010168c0
-struct Class12_s0100_9820 { void FUN_00d12fc0(); };               // 0x00d12fc0
-struct cCachedEventData_s0100_9820 { void Shutdown(); };          // 0x00fe71c0
-struct Fn01001110_s0100_9820 { void FUN_01001110(); };            // 0x01001110
-void* __cdecl FUN_00b3d330_s0100_9820();                          // 0x00b3d330 SimTicker
+namespace SP {
+struct cSPSimPlanetHighLOD_s00ff_a2c0 { void FUN_00ffa2c0(); };    // 0x00ffa2c0
+struct cSimulatorUniverse_s0101_46c0 { void FUN_01015130(); };     // 0x01015130
+struct cSPUISpace_s0107_0ba0 { void Shutdown(); };                 // 0x01071570
+}
+struct cSPUISpaceTrading { void Fn10762D0(); };                    // 0x010762d0
+struct cSPMissionManager_s00fe_f140 { void ShutdownForGame(); };   // 0x00fef5d0
+struct cSPSimulatorWalkAround {
+    void ShutdownForGame();                    // 0x010168c0
+};
+struct Class12 { void FUN_00d12fc0(); };                          // 0x00d12fc0
+struct cCachedEventData {
+    void SetEvent(int bits, int value);         // 0x00FE5430
+    void Shutdown();                           // 0x00FE71C0
+};
+struct Fn01001110 { void FUN_01001110(); };                       // 0x01001110
+void* __cdecl FUN_00b3d330();                                     // 0x00b3d330 SimTicker
 
-static inline void TickerCall_s0100_9820(void* arg)
+static __forceinline void TickerCall(void* arg)
 {
-    void* t = FUN_00b3d330_s0100_9820();
+    void* t = FUN_00b3d330();
     ((void (__thiscall*)(void*, void*))(*(void***)t)[0x54 / 4])(t, arg);
 }
-static inline void VRelease_s0100_9820(void* p, int slot)
+static __forceinline void VRelease(void* p, int slot)
 {
     ((void (__thiscall*)(void*))(*(void***)p)[slot])(p);
 }
-static __forceinline void PostSim_s0100_9820()
+extern "C" char g_145f924[];                                          // 0x0145f924  "Simulator/SimSingleton"
+static __forceinline void PostSim()
 {
     if (g_167a690 == 0) {
-        void* mem = FUN_00f473a0(0x40, (const char*)0x145f924, 0, 0, 0, 0);
+        void* mem = FUN_00f473a0(0x40, g_145f924, 0, 0, 0, 0);
         g_167a690 = mem ? new (mem) cCitySimulator : 0;
     }
-    g_167a690->PostMsg();
-    TickerCall_s0100_9820(g_167a690);
+    cCitySimulator* sim = g_167a690;
+    sim->PostMsg();
+    TickerCall(sim);
 }
 
 // @ 0x01009820
 void __fastcall SimSpaceGame_Shutdown(cSPSimulatorSpaceGame_s0100_9820* self)
 {
-    TickerCall_s0100_9820(self);
+    TickerCall(self);
 
     if (self->mpMsgHandler58 != 0) {
         void* h = self->mpMsgHandler58;
@@ -5770,94 +5781,94 @@ void __fastcall SimSpaceGame_Shutdown(cSPSimulatorSpaceGame_s0100_9820* self)
     if (self->mpObj28 != 0) {
         void* p = self->mpObj28;
         self->mpObj28 = 0;
-        VRelease_s0100_9820(p, 1);
+        VRelease(p, 1);
     }
     if (self->mpInv_40 != 0) {
         void* p = self->mpInv_40;
         self->mpInv_40 = 0;
-        VRelease_s0100_9820(p, 1);
+        VRelease(p, 1);
     }
     if (self->mpEditorResult != 0) {
-        ((cSPSimPlanetHighLOD_s0100_9820*)self->mpEditorResult)->FUN_00ffa2c0();
+        ((SP::cSPSimPlanetHighLOD_s00ff_a2c0*)self->mpEditorResult)->FUN_00ffa2c0();
         if (self->mpEditorResult != 0) {
             void* p = self->mpEditorResult;
             self->mpEditorResult = 0;
-            VRelease_s0100_9820(p, 2);
+            VRelease(p, 2);
         }
     }
     if (self->mpSubC0 != 0) {
-        ((cSimulatorUniverse_s0100_9820*)self->mpSubC0)->FUN_01015130();
+        ((SP::cSimulatorUniverse_s0101_46c0*)self->mpSubC0)->FUN_01015130();
         if (self->mpSubC0 != 0) {
             void* p = self->mpSubC0;
             self->mpSubC0 = 0;
-            VRelease_s0100_9820(p, 2);
+            VRelease(p, 2);
         }
     }
     if (self->mpSubB8 != 0) {
-        ((cSPMissionManager_s0100_9820*)self->mpSubB8)->ShutdownForGame();
+        ((cSPMissionManager_s00fe_f140*)self->mpSubB8)->ShutdownForGame();
         if (self->mpSubB8 != 0) {
             void* p = self->mpSubB8;
             self->mpSubB8 = 0;
-            VRelease_s0100_9820(p, 2);
+            VRelease(p, 2);
         }
     }
     if (self->mpSubBC != 0) {
-        ((cSPSimulatorWalkAround_s0100_9820*)self->mpSubBC)->ShutdownForGame();
+        ((cSPSimulatorWalkAround*)self->mpSubBC)->ShutdownForGame();
         if (self->mpSubBC != 0) {
             void* p = self->mpSubBC;
             self->mpSubBC = 0;
-            VRelease_s0100_9820(p, 2);
+            VRelease(p, 2);
         }
     }
     if (self->mpObj20 != 0) {
-        ((Class12_s0100_9820*)self->mpObj20)->FUN_00d12fc0();
+        ((Class12*)self->mpObj20)->FUN_00d12fc0();
         if (self->mpObj20 != 0) {
             void* p = self->mpObj20;
             self->mpObj20 = 0;
-            VRelease_s0100_9820(p, 3);
+            VRelease(p, 3);
         }
     }
-    ((cCachedEventData_s0100_9820*)self->mpObj30)->Shutdown();
+    ((cCachedEventData*)self->mpObj30)->Shutdown();
     self->DestroyNPC_UFOs(0, 0, 1);
     if (self->mpSubB4 != 0) {
-        ((Fn01001110_s0100_9820*)self->mpSubB4)->FUN_01001110();
+        ((Fn01001110*)self->mpSubB4)->FUN_01001110();
         if (self->mpSubB4 != 0) {
             void* p = self->mpSubB4;
             self->mpSubB4 = 0;
-            VRelease_s0100_9820(p, 2);
+            VRelease(p, 2);
         }
     }
     if (self->mpSub70 != 0) {
-        void* t = FUN_00b3d330_s0100_9820();
+        void* t = FUN_00b3d330();
         ((void (__thiscall*)(void*, void*))(*(void***)t)[0x54 / 4])(t, self->mpSub70);
         if (self->mpSub70 != 0) {
             void* p = self->mpSub70;
             self->mpSub70 = 0;
-            VRelease_s0100_9820(p, 2);
+            VRelease(p, 2);
         }
     }
-    PostSim_s0100_9820();
+    PostSim();
     if (self->mpObj18 != 0) {
-        ((cSPUISpaceTrading_s0100_9820*)self->mpObj18)->Fn10762D0();
+        ((cSPUISpaceTrading*)self->mpObj18)->Fn10762D0();
         if (self->mpObj18 != 0) {
             void* p = self->mpObj18;
             self->mpObj18 = 0;
-            VRelease_s0100_9820(p, 1);
+            VRelease(p, 1);
         }
     }
     if (self->mpSpaceUI != 0) {
-        ((cSPUISpace_s0100_9820*)self->mpSpaceUI)->Shutdown();
+        ((SP::cSPUISpace_s0107_0ba0*)self->mpSpaceUI)->Shutdown();
         if (self->mpSpaceUI != 0) {
             void* p = self->mpSpaceUI;
             self->mpSpaceUI = 0;
-            VRelease_s0100_9820(p, 1);
+            VRelease(p, 1);
         }
     }
     if (self->mpObj44 != 0) {
         void* p = self->mpObj44;
         if (p != 0) {
             self->mpObj44 = 0;
-            VRelease_s0100_9820(p, 2);
+            VRelease(p, 2);
         }
     }
 }
@@ -7000,9 +7011,6 @@ struct cSPSimPlanetHighLOD {
     void OnCVGTransition();                     // 0x00FF6190
     void MakeUFOVisible();                      // 0x00FF6200
     void ShowUFOForTransition();                // 0x00FF60D0
-};
-struct cCachedEventData {
-    void SetEvent(int bits, int value);         // 0x00FE5430
 };
 struct cSPSimulatorPlayerUFO {
     int IsBusy0();                              // 0x00BDDD10

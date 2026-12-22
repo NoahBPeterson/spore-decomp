@@ -1750,27 +1750,28 @@ void SM::FUN_00bb23e0() {
             bool b = true;
             if (item->FUN_00bb9ae0() > 1) b = false;
             if (item->FUN_00b1fdb0() != -1) b = false;
-            bool doErase = ((int)item == *(int*)((char*)this + 0x148) || !b ||
-                FUN_00bb21b0(item, g_156c51c) == 0);
-            if (!doErase) {
+            if ((int)item != *(int*)((char*)this + 0x148) && b &&
+                FUN_00bb21b0(item, g_156c51c) != 0) {
                 if (*(char*)((char*)item + 0xac) != 0) {
                     int* q = item->FUN_00bba790();
                     if (((q[1] - q[0]) & 0xfffffffc) != 0x14) b = false;
                     int t = item->FUN_00bbaa60(0);
-                    if (FUN_00bbc670(FUN_00b3d430(t)) != 3) doErase = true;
+                    if (FUN_00bbc670(FUN_00b3d430(t)) == 3 && b) {
+                        p++;
+                        next++;
+                        continue;
+                    }
+                } else {
+                    p++;
+                    next++;
+                    continue;
                 }
-                if (!b) doErase = true;
             }
-            if (doErase) {
-                if (next < (int*)*(int*)((char*)this + 0xe0))
-                    FUN_006782c0(next, (void*)*(int*)((char*)this + 0xe0), p);
-                *(int*)((char*)this + 0xe0) -= 4;
-                int last = *(int*)*(int*)((char*)this + 0xe0);
-                if (last) ((IRef*)last)->Release();
-            } else {
-                p++;
-                next++;
-            }
+            if (next < (int*)*(int*)((char*)this + 0xe0))
+                FUN_006782c0(next, (void*)*(int*)((char*)this + 0xe0), p);
+            *(int*)((char*)this + 0xe0) -= 4;
+            int last = *(int*)*(int*)((char*)this + 0xe0);
+            if (last) ((IRef*)last)->Release();
         } while (p != (int*)*(int*)((char*)this + 0xe0));
     }
 }
@@ -7042,33 +7043,26 @@ void StarGridResolveEq1(uint32_t* self, int slot, int index, char doCmp)
 {
     uint32_t count = self[8];
     uint32_t* all = (uint32_t*)self[9 + slot];
-    int* a = (int*)(self[5] + index * 16);
-    uint32_t* e = all + count * 2;
-    uint32_t* list = all + (int)(short)*(uint16_t*)((char*)a + 8 + slot * 2) * 2;
-
-    for (uint32_t* p = list + 2; p < e; p += 2, list += 2) {
-        if (!(*(float*)(p + 1) < *(float*)(list + 1)))
+    uint32_t* end = all + count * 2;
+    int* h = (int*)(self[5] + index * 16);
+    uint32_t* e = all + *(short*)((char*)h + 8 + slot * 2) * 2;
+    uint32_t* p = e + 2;
+    for (; p < end; p += 2, e += 2) {
+        if (!(*(float*)(e + 1) > *(float*)(p + 1)))
             return;
-
-        uint16_t tag = *(uint16_t*)p;
-        if (tag != 0xfffeu) {
-            int* other = (int*)(self[5] + (int)(short)*(uint16_t*)((char*)p + 2) * 16);
-            if (tag == 1) {
-                if (doCmp && StarGridSlotCmp0(self, slot, a, other))
-                    StarIndex_Remove(0, a, other, (StarIndex*)self);
-                *(uint16_t*)((char*)other + 0xc + slot * 2) =
-                    *(uint16_t*)((char*)other + 0xc + slot * 2) - 1;
+        if ((short)*(uint16_t*)p != -2) {
+            int* other = (int*)(self[5] + *(short*)((char*)p + 2) * 16);
+            if (*(uint16_t*)p == 1) {
+                if (doCmp && StarGridSlotCmp0(self, slot, h, other))
+                    FUN_00bbb060((StarIndex*)self, h, other);
+                --*(short*)((char*)other + 0xc + slot * 2);
             } else {
-                *(uint16_t*)((char*)other + 8 + slot * 2) =
-                    *(uint16_t*)((char*)other + 8 + slot * 2) - 1;
+                --*(short*)((char*)other + 8 + slot * 2);
             }
         }
-
-        *(uint16_t*)((char*)a + 8 + slot * 2) =
-            *(uint16_t*)((char*)a + 8 + slot * 2) + 1;
-
-        uint32_t t0 = list[0], t1 = list[1];
-        list[0] = p[0]; list[1] = p[1];
+        ++*(short*)((char*)h + 8 + slot * 2);
+        uint32_t t0 = e[0], t1 = e[1];
+        e[0] = p[0]; e[1] = p[1];
         p[0] = t0; p[1] = t1;
     }
 }
@@ -7295,13 +7289,17 @@ void StarGridCreatePass(const int* self, int slot, int index, char doCmp)
     }
 }
 
+static __forceinline const float* bbLoadP(const float* const& m) { return m ? m : (const float*)0; }
+static __forceinline const short* bbLoadS(const short* const& m) { return m ? m : (const short*)0; }
+static __forceinline int bbLoadI(const int& m) { return m ? m : 0; }
+
 // @ 0x00bbbe60
 void StarGridInsertMeasure(const int* self, int index, const float* pa, const float* pb)
 {
     const int* s = self;
-    const short* rec = (const short*)(s[5] + index * 0x10);
+    const short* rec = (const short*)(bbLoadI(s[5]) + index * 0x10);
 
-    if ((*(const uint16_t*)((const char*)rec + 0x0c) & 0x8000u) != 0) {
+    if ((*(const uint16_t*)((const char*)bbLoadS(rec) + 0x0c) & 0x8000u) != 0) {
         *(float*)(s[12] + 4 + ((int)*(const short*)((const char*)rec + 0x08) & 0x7fff) * 8)
             = pa[0];
         *(float*)(s[12] + 4 + ((int)*(const short*)((const char*)rec + 0x0c) & 0x7fff) * 8)
@@ -7311,27 +7309,29 @@ void StarGridInsertMeasure(const int* self, int index, const float* pa, const fl
         *(float*)(s[13] + 4 + ((int)*(const short*)((const char*)rec + 0x0e) & 0x7fff) * 8)
             = pb[1];
     } else {
-        const short* pk = (const short*)((const char*)rec + 0x0c);
+        const short* pk = (const short*)((const char*)bbLoadS(rec) + 0x0c);
+        const float* qa = pa;
+        const float* qb = bbLoadP(pb);
         const int* const* listBase = (const int* const*)(s + 9);
         for (int k = 0; k < 2; ++k, ++listBase, ++pk) {
             const char* list = (const char*)*listBase;
             float* e0 = (float*)(list + pk[-2] * 8);
             float* e1 = (float*)(list + pk[0] * 8);
 
-            if (pa[k] < e0[1]) {
-                e0[1] = pa[k];
+            if (qa[k] < e0[1]) {
+                e0[1] = qa[k];
                 StarGridSiftDownEq1((void*)self, k, index, 0);
             }
-            if (pb[k] > e1[1]) {
-                e1[1] = pb[k];
+            if (qb[k] > e1[1]) {
+                e1[1] = qb[k];
                 StarGridSiftUpEq0((void*)self, k, index, 0);
             }
-            if (pa[k] > e0[1]) {
-                e0[1] = pa[k];
+            if (qa[k] > e0[1]) {
+                e0[1] = qa[k];
                 StarGridResolveEq1((void*)self, k, index, 0);
             }
-            if (pb[k] < e1[1]) {
-                e1[1] = pb[k];
+            if (qb[k] < e1[1]) {
+                e1[1] = qb[k];
                 StarGridResolveEq0((void*)self, k, index, 0);
             }
         }

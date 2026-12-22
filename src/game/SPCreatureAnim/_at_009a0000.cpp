@@ -803,7 +803,10 @@ bool __stdcall FUN_009a1c60(Gen* g, void* p2) {
         int z = 0;
         v->insert(v->mpEnd, n - cur, &z);
       } else {
-        v->erase(v->mpBegin + n, v->mpEnd);
+        int* first = v->mpBegin + n;
+        int* last = v->mpEnd;
+        memcpy(first, last, (char*)v->mpEnd - (char*)last);
+        v->mpEnd = v->mpEnd - (last - first);
       }
       if (n == 0) {
         g->mNumEntries = g->mNumEntries - 1;

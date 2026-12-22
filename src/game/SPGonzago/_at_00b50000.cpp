@@ -731,7 +731,22 @@ struct HT {
     int    f00;          // +0
     void** buckets;      // +4
     int    bucketCount;  // +8
-    EIt find(const uint& k) const;
+    __declspec(noinline) EIt find(const uint& k) const   // 0x00645ed0
+    {
+        const unsigned n = (unsigned)k % (unsigned)bucketCount;
+        void* pNode = buckets[n];
+        while (pNode && *(unsigned*)pNode != k)
+            pNode = *(void**)((char*)pNode + 8);
+        EIt it;
+        if (pNode) {
+            it.node = pNode;
+            it.pad = buckets + n;
+        } else {
+            it.node = buckets[bucketCount];
+            it.pad = buckets + bucketCount;
+        }
+        return it;
+    }
 };
 struct hkBool_s00b5_37f0 { char b; };
 struct CObj {
@@ -794,7 +809,7 @@ virtual void* m44();
     void   d3d0(const void*);
     void   d530(const void*, int);
     void   d7e0(const void*);
-    int    d2e0();
+    int    d2e0();                                // 0xaef2e0
     void   d570(const void*);
     void   d8ae0();
     int    GetOwner();
@@ -1859,21 +1874,49 @@ int* g_1686a20 = 0;   // vector capacity
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);  // 0x011e0744 memmove
 extern "C" int g_1686a24;                                                  // vector allocator 0x01686a24
 struct SPVector_00b96600 { void FUN_00b96600(void* pos, const void* key); };  // 0x00B96600
-struct EastlIntVector
+static inline int* Copy_s00b5b730(const int* pFirst, const int* pLast, int* pDest)
+{
+    return (int*)FUN_011e0744(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+struct Allocator_s00b5b730 { int mnData[2]; };
+struct VectorBase_s00b5b730
 {
     int* mpBegin;      // +0x00
     int* mpEnd;        // +0x04
     int* mpCapacity;   // +0x08
+    Allocator_s00b5b730 mAllocator;  // +0x0c
 
-    EastlIntVector(int count, void* allocator);   // 0x00b93c60
-    void resize(int size);                        // 0x00b98ea0
-    void swap(EastlIntVector* other);             // 0x00ebf480
+    VectorBase_s00b5b730(unsigned n, const Allocator_s00b5b730& allocator);  // 0x00b93c60
+    ~VectorBase_s00b5b730() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
 };
-struct EastlBlockHeader { int mOwner; };
-static inline int eastl_block_owner(void* p)
+struct EastlIntVector : VectorBase_s00b5b730
 {
-    return ((EastlBlockHeader*)p)[-1].mOwner;
-}
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    EastlIntVector(const EastlIntVector& x)
+        : VectorBase_s00b5b730(x.size(), *(const Allocator_s00b5b730*)&g_1686a24)
+    {
+        mpEnd = Copy_s00b5b730(x.mpBegin, x.mpEnd, mpBegin);
+    }
+    EastlIntVector(unsigned count, void* allocator);  // 0x00b93c60
+    void resize(unsigned n);                          // 0x00b98ea0
+    void swap(EastlIntVector& x);                     // 0x00ebf480
+    int* erase(int* first, int* last)
+    {
+        Copy_s00b5b730(last, mpEnd, first);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    __forceinline void set_capacity(unsigned n)
+    {
+        if (n == 0xffffffff || n <= (unsigned)size()) {
+            if (n < (unsigned)size())
+                resize(n);
+            EastlIntVector temp(*this);
+            swap(temp);
+        }
+    }
+};
 // ---- items of slice s00b5b540 end
 
 // ---- items of slice s00b52690 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2586,8 +2629,8 @@ IterS* TblS::erase(IterS* out, NodeS* node, NodeS** bucket)
     NodeS* nx = node->next;
     out->bucket = bucket;
     out->node = nx;
-    while (!nx) {
-        out->bucket += 1;
+    while (nx == 0) {
+        ++out->bucket;
         nx = *out->bucket;
         out->node = nx;
     }
@@ -2595,22 +2638,19 @@ IterS* TblS::erase(IterS* out, NodeS* node, NodeS** bucket)
     if (cur == node) {
         *bucket = cur->next;
     } else {
-        NodeS* prev = cur;
-        cur = cur->next;
-        while (cur != node) {
-            prev = cur;
-            cur = cur->next;
+        NodeS* next = cur->next;
+        while (next != node) {
+            cur = next;
+            next = cur->next;
         }
-        prev->next = cur->next;
+        cur->next = next->next;
     }
     if (node != inlineNode) {
         if (node >= poolBegin && node < poolEnd) {
             *(NodeS**)node = freeList;
             freeList = node;
-            --count;
-            return out;
-        }
-        ::operator delete(node);
+        } else
+            operator delete[](node);
     }
     --count;
     return out;
@@ -2619,34 +2659,34 @@ IterS* TblS::erase(IterS* out, NodeS* node, NodeS** bucket)
 // @ 0x00b51780
 RangeOut* TblA::equal_range(RangeOut* out, const u32* key)
 {
-    u32 c3 = key[2];
-    u32 code = key[0] ^ c3;
+    const u32* __restrict rk = key;
+    u32 code = rk[0] ^ rk[2];
     u32 idx = code % bucketCount;
-    NodeA** b = &buckets[idx];
-    NodeA* n = DoFindNode(buckets[idx], key, code);
-    if (n) {
-        out->first = n;
-        NodeA* e = n->next;
-        while (e && key[0] == e->key[0] && key[1] == e->key[1] && c3 == e->key[2])
-            e = e->next;
-        NodeA** pb = b;
-        if (!e) {
-            pb = b + 1;
-            while (!*pb)
-                ++pb;
-            e = *pb;
+    NodeA** bucket = &buckets[idx];
+    NodeA* node = DoFindNode(*bucket, key, code);
+    if (node != 0) {
+        u32* p = (u32*)node->next;
+        while (p != 0 && rk[0] == p[0] && rk[1] == p[1] && rk[2] == p[2])
+            p = (u32*)((NodeA*)p)->next;
+        NodeA** slot = bucket;
+        if (p == 0) {
+            slot = bucket + 1;
+            while (*slot == 0)
+                ++slot;
+            p = (u32*)*slot;
         }
-        out->last = e;
-        out->firstBucket = b;
-        out->lastBucket = pb;
+        out->first = node;
+        out->firstBucket = bucket;
+        out->last = (NodeA*)p;
+        ((volatile int*)out)[3] = (int)slot;
         return out;
     }
-    NodeA** endb = &buckets[bucketCount];
-    NodeA* endn = *endb;
-    out->first = endn;
-    out->firstBucket = endb;
-    out->last = endn;
-    out->lastBucket = endb;
+    NodeA** endBucket = &buckets[bucketCount];
+    NodeA* endNode = *endBucket;
+    out->first = endNode;
+    out->firstBucket = endBucket;
+    ((volatile int*)out)[2] = (int)endNode;
+    ((volatile int*)out)[3] = (int)endBucket;
     return out;
 }
 
@@ -3671,15 +3711,17 @@ extern "C" void FUN_00b537f0(CObj* p, int a2, char a3, char a4)
 // @ 0x00b53940
 extern "C" int FUN_00b53940(void* p)
 {
-    if (p != 0 && ((CObj*)p)->m46(0x116dd1b) != 0) {
-        EIt it = HT_167ed58.find((uint)p);
+    if (p != 0 && ((CObj*)p)->m46(0x0116dd1b) != 0) {
+        void* pKey = p;
+        const EIt it = HT_167ed58.find((uint)pKey);
         if (it.node != HT_167ed58.buckets[HT_167ed58.bucketCount]) {
-            int v = *(int*)((char*)it.node + 4);
-            if (v != 0)
-                return ((CObj*)v)->d2e0();
+            int* pSecond = (int*)((char*)it.node + 4);
+            if (*pSecond != 0)
+                return ((CObj*)*pSecond)->d2e0();
         }
     } else {
-        EIt it = HT_16801a8.find((uint)p);
+        void* pKey = p;
+        const EIt it = HT_16801a8.find((uint)pKey);
         if (it.node != HT_16801a8.buckets[HT_16801a8.bucketCount])
             return *(int*)((char*)it.node + 4);
     }
@@ -6327,25 +6369,10 @@ void FUN_00b5b6f0(int v)
 // @ 0x00b5b730
 void FUN_00b5b730(void)
 {
-    EastlIntVector& v = *(EastlIntVector*)&g_1686a18;
-
-    // erase(begin, end): nothing to move, then reset the end pointer
-    int* pEnd = v.mpEnd;
-    int n = v.mpBegin - pEnd;
-    FUN_011e0744(v.mpBegin, pEnd, 0);
-    v.mpEnd = v.mpEnd + n;
-    if ((unsigned)(v.mpEnd - v.mpBegin) > 0)
-        v.resize(0);
-
-    // rebuild the (now empty) vector through a copy, then swap the stale
-    // buffer into the temporary so releasing it frees the old allocation
-    EastlIntVector tmp((int)(v.mpEnd - v.mpBegin), &g_1686a24);
-    int nBytes = (int)((char*)v.mpEnd - (char*)v.mpBegin);
-    tmp.mpEnd = (int*)FUN_011e0744(tmp.mpBegin, v.mpBegin, (unsigned)nBytes)
-              + (v.mpEnd - v.mpBegin);
-    v.swap(&tmp);
-    if (tmp.mpBegin && eastl_block_owner(tmp.mpBegin))
-        operator delete[](tmp.mpBegin);
+#define g_Items (*(EastlIntVector*)&g_1686a18)
+    g_Items.clear();
+    g_Items.set_capacity(0);
+#undef g_Items
 }
 
 // globals this file uses, with the values the game starts with

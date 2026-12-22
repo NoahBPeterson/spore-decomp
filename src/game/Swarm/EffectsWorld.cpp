@@ -120,6 +120,12 @@ struct IntVecOps : public eastl::VectorBase<int, eastl::sp_vector_allocator> {
 
 struct IntVecView : public eastl::vector<int, eastl::sp_vector_allocator> {
     void CtorGrow(int count, const void* alloc);                                // 0x4aa350
+    void CopyFrom(const eastl::vector<int, eastl::sp_vector_allocator>& other)
+    {
+        CtorGrow(static_cast<int>(other.mpEnd - other.mpBegin), &other.mAllocatorSlot);
+        unsigned int bytes = (char*)other.mpEnd - (char*)other.mpBegin;
+        mpEnd = (int*)memmove_nd(mpBegin, other.mpBegin, bytes) + ((int)bytes >> 2);
+    }
 };
 
 struct UIntVecOps : public eastl::vector<unsigned int, eastl::sp_vector_allocator> {
@@ -130,6 +136,12 @@ struct UIntVecOps : public eastl::vector<unsigned int, eastl::sp_vector_allocato
 
 struct FloatVecOps : public eastl::vector<float, eastl::sp_vector_allocator> {
     void CtorGrow(int count, const void* alloc);                                // 0x4aa350
+    void CopyFrom(const eastl::vector<float, eastl::sp_vector_allocator>& other)
+    {
+        CtorGrow(static_cast<int>(other.mpEnd - other.mpBegin), &other.mAllocatorSlot);
+        unsigned int bytes = (char*)other.mpEnd - (char*)other.mpBegin;
+        mpEnd = (float*)memmove_nd(mpBegin, other.mpBegin, bytes) + ((int)bytes >> 2);
+    }
 };
 
 struct cEffectParamsOps : public cEffectParams {
@@ -864,28 +876,17 @@ void cEffectsWorld::SetRenderer(GmeRefCount* renderer)
 }
 
 // @ 0x00a70df0
-cEffectParams::cEffectParams(const cEffectParams& src)
+cEffectParams* cEffectParamsOps::Clone(const cEffectParams* src)
 {
-    memcpy(mFloatParams, src.mFloatParams, sizeof(mFloatParams));
-    {
-        int count = src.mFloatParamStorage.mpEnd - src.mFloatParamStorage.mpBegin;
-        static_cast<FloatVecOps&>(mFloatParamStorage).CtorGrow(count, &src.mFloatParamStorage.mAllocatorSlot);
-        memmove_nd(mFloatParamStorage.mpBegin, src.mFloatParamStorage.mpBegin,
-                   (src.mFloatParamStorage.mpEnd - src.mFloatParamStorage.mpBegin) * sizeof(float));
-        mFloatParamStorage.mpEnd = mFloatParamStorage.mpBegin + count;
-    }
-    memcpy(mIntParams, src.mIntParams, sizeof(mIntParams));
-    {
-        int count = src.mIntParamStorage.mpEnd - src.mIntParamStorage.mpBegin;
-        static_cast<IntVecView&>(mIntParamStorage).CtorGrow(count, &src.mIntParamStorage.mAllocatorSlot);
-        memmove_nd(mIntParamStorage.mpBegin, src.mIntParamStorage.mpBegin,
-                   (src.mIntParamStorage.mpEnd - src.mIntParamStorage.mpBegin) * sizeof(int));
-        mIntParamStorage.mpEnd = mIntParamStorage.mpBegin + count;
-    }
+    memcpy(mFloatParams, src->mFloatParams, sizeof(mFloatParams));
+    static_cast<FloatVecOps&>(mFloatParamStorage).CopyFrom(src->mFloatParamStorage);
+    memcpy(mIntParams, src->mIntParams, sizeof(mIntParams));
+    static_cast<IntVecView&>(mIntParamStorage).CopyFrom(src->mIntParamStorage);
     {
         RefPtr* (__thiscall RefPtr::*pAssign)(void**) = &RefPtr::assign;
-        ehvec_ctor(mUnknownParams, src.mUnknownParams, sizeof(mUnknownParams[0]), 9, *(void**)&pAssign);
+        ehvec_ctor(mUnknownParams, src->mUnknownParams, sizeof(mUnknownParams[0]), 9, *(void**)&pAssign);
     }
+    return this;
 }
 
 // @ 0x00a70ec0
@@ -1101,15 +1102,20 @@ cVisualEffect* cEffectsWorld::CreateInternalEffectByIndex(unsigned int name, int
     }
 
     cVisualEffect* const effect = NewVisualEffect();
-    static_cast<cIComponent*>(effect)->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), 0);
+    effect->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), 0);
     effect->mFlags |= 0x40;
     if (params != 0) {
         void* const mem = ::operator new(sizeof(cEffectParams), "Swarm/EffectParams", 0, 0, 0, 0);
-        effect->mParams = mem ? ::new(mem) cEffectParams(*params) : 0;
+        cEffectParams* copy = 0;
+        if (mem != 0)
+            copy = static_cast<cEffectParamsOps*>(mem)->Clone(params);
+        effect->mParams = copy;
     }
     effect->mDescID = resolved;
     if (resolved >= 0) {
-        effect->SetDescription(&mManager->mpTables[resolved >> 24]->mpRecords[resolved & 0xffffff]);
+        int idx = resolved;
+        EffectDescTable* desc = mManager->mpTables[idx >> 24];
+        effect->SetDescription(&desc->mpRecords[idx & 0xffffff]);
     }
     return effect;
 }

@@ -1894,69 +1894,103 @@ char* __fastcall Func_00782800(char* self, int /*edx*/, char* first, char* last)
     return first;
 }
 
+struct DetailSlice_00782860 {
+    int mData[5];
+    DetailSlice_00782860(const DetailSlice_00782860& x);             // 0x00781a60
+    ~DetailSlice_00782860();                                          // 0x00781b10
+    DetailSlice_00782860& operator=(const DetailSlice_00782860& x);   // 0x00782270
+};
+struct ElementSlice_00782860 {
+    int    m00;
+    DetailSlice_00782860 mDetail;         // +0x04
+    int    m18;
+    bool   mbFlag;
+    int    m20;
+};
+struct ElementVectorSlice_00782860 {
+    ElementSlice_00782860* mpBegin;
+    ElementSlice_00782860* mpEnd;
+    ElementSlice_00782860* mpCapacity;
+};
+ElementSlice_00782860* UninitializedMoveStartSlice_00782860(ElementSlice_00782860* first, ElementSlice_00782860* last, ElementSlice_00782860* dest);  // 0x00781b80
+void UninitializedMoveCommitSlice_00782860(ElementSlice_00782860* first, ElementSlice_00782860* last, ElementSlice_00782860* dest);  // 0x00781cb0
+ElementSlice_00782860* CopyBackwardSlice_00782860(ElementSlice_00782860* first, ElementSlice_00782860* last, ElementSlice_00782860* resultEnd);  // 0x00782470
+static __forceinline ElementSlice_00782860* UninitializedMoveSlice_00782860(ElementSlice_00782860* first, ElementSlice_00782860* last, ElementSlice_00782860* dest)
+{
+    ElementSlice_00782860* const result = UninitializedMoveStartSlice_00782860(first, last, dest);
+    UninitializedMoveCommitSlice_00782860(first, last, dest);
+    return result;
+}
+
 // @ 0x00782860
 void __fastcall FUN_00782860(E36Vec* vec, int dummy, const E36* pos, const E36* value)
 {
-    E36* end = vec->end;
-    if (end != vec->cap) {
-        if (pos <= value && value < end)
-            value = value + 1;
-        E36 tmp;
-        tmp.p0 = end[-1].p0;
-        FUN_00781a60(&tmp.v, 0, &end[-1].v);
-        tmp.a = end[-1].a;
-        tmp.b = end[-1].b;
-        tmp.c = end[-1].c;
-        Func_00782470((E36*)pos, end - 1, end);
-        E36* dst = (E36*)pos;
-        dst->p0 = value->p0;
-        FUN_00782270(&dst->v, 0, &value->v);
-        dst->a = value->a;
-        dst->b = value->b;
-        dst->c = value->c;
-        vec->end = end + 1;
-        return;
+    void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+    void __cdecl Deallocate(void* p);  // 0x00f47380
+    ElementVectorSlice_00782860* pVec = (ElementVectorSlice_00782860*)vec;
+    ElementSlice_00782860* position = (ElementSlice_00782860*)pos;
+    if (pVec->mpEnd != pVec->mpCapacity) {
+        const ElementSlice_00782860* pValue = (const ElementSlice_00782860*)value;
+        if (pValue >= position && pValue < pVec->mpEnd)
+            ++pValue;
+        ::new ((void*)pVec->mpEnd) ElementSlice_00782860(*(pVec->mpEnd - 1));
+        CopyBackwardSlice_00782860(position, pVec->mpEnd - 1, pVec->mpEnd);
+        *position = *pValue;
+        ++pVec->mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(pVec->mpEnd - pVec->mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        ElementSlice_00782860* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(ElementSlice_00782860);
+            pNewData = (ElementSlice_00782860*)Allocate(nBytes, "Graphics", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        ElementSlice_00782860* pNewEnd = UninitializedMoveSlice_00782860(pVec->mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) ElementSlice_00782860(*(const ElementSlice_00782860*)value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMoveSlice_00782860(position, pVec->mpEnd, pNewEnd);
+        if (pVec->mpBegin && ((int*)pVec->mpBegin)[-1])
+            Deallocate(pVec->mpBegin);
+        pVec->mpBegin = pNewData;
+        pVec->mpEnd = pNewEnd;
+        pVec->mpCapacity = pNewData + nNewSize;
     }
-    int count = (int)(end - vec->begin);
-    int cap = count ? count * 2 : 1;
-    int alloc = cap * sizeof(E36);
-    E36* buf = (E36*)EastlAllocate(alloc, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    E36* e1 = Func_00781B80(vec->begin, (E36*)pos, buf);
-    Func_00781CB0(vec->begin, (E36*)pos, buf);
-    if (e1) {
-        e1->p0 = value->p0;
-        FUN_00781a60(&e1->v, 0, &value->v);
-        e1->a = value->a;
-        e1->b = value->b;
-        e1->c = value->c;
-    }
-    E36* oldEnd = vec->end;
-    E36* e2 = Func_00781B80((E36*)pos, oldEnd, e1 + 1);
-    Func_00781CB0((E36*)pos, oldEnd, e1 + 1);
-    if (vec->begin && ((int*)vec->begin)[-1] != 0)
-        EastlDeallocate(vec->begin, 0);
-    vec->end = e2;
-    vec->begin = buf;
-    vec->cap = buf + cap;
 }
+
+struct E36VecMember_00782a60 {
+    E36* begin;
+    E36* end;
+    E36* cap;
+    void DoInsertValue(E36* position, const E36& value);   // 0x00782860
+};
 
 // @ 0x00782a60
 void __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src)
 {
-    E36* end = vec->end;
-    if (end < vec->cap) {
-        vec->end = end + 1;
-        if (end) {
-            end->p0 = src->p0;
-            FUN_00781a60(&end->v, 0, &src->v);
-            end->a = src->a;
-            end->b = src->b;
-            end->c = src->c;
+    struct E36Entry {
+        void* p0;
+        Vec12 v;
+        uint32_t m10[2];
+        int  a;
+        bool b;
+        int  c;
+        E36Entry(const E36Entry& s) {
+            p0 = s.p0;
+            v.ConstructRange(s.v);
+            a = s.a;
+            b = s.b;
+            c = s.c;
         }
-    } else {
-        FUN_00782860(vec, 0, end, src);
-    }
+        ~E36Entry() { v.Destroy(); }
+    };
+    E36* end = vec->end;
+    if (end < vec->cap)
+        ::new ((void*)vec->end++) E36Entry(*(const E36Entry*)src);
+    else
+        ((E36VecMember_00782a60*)vec)->DoInsertValue(end, *src);
 }
 
 

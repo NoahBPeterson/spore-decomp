@@ -5,7 +5,10 @@
 #include "types.h"
 #include <math.h>
 #include <string.h>
+#include <intrin.h>
 #include "EA/Allocator/FixedAllocatorBase.h"
+#include "EA/Random/RandomLinearCongruential.h"
+#include "sse_helpers.h"
 
 // ---------------------------------------------------------------------------------------------
 // slice s00f4fe50 -- 4x4 transform helpers and cContainer teardown
@@ -26,7 +29,9 @@ struct cVec4 {
     float x, y, z, w;
     void Set(float ax, float ay, float az, float aw) { w = aw; x = ax; y = ay; z = az; }
 };
-struct cViewTarget { void Project(cVec3* out, const cVec3* dir); };
+struct cViewTarget {
+    void Project(cVec3* out, const cVec3* dir);   // 0x00f98800  thiscall, callee pops 8
+};
 
 struct cSub {
     void* mpData;
@@ -57,8 +62,8 @@ struct cContainer {
     void Destroy();
 };
 
-extern cVec3 g_scratchDirection;
-extern int   g_scratchDirectionInit;
+extern cVec3 g_scratchDirection;          // 0x016c91b4
+extern int   g_scratchDirectionInit;      // 0x016c91c0
 inline cVec3& ScratchDirection() {
     if (!(g_scratchDirectionInit & 1)) g_scratchDirectionInit |= 1;
     return g_scratchDirection;
@@ -85,16 +90,32 @@ void cContainer::Destroy()
 cVec3* cMat4::GetDirection(cVec3* out)
 {
     void* target = FUN_00f48aa0();
-    cVec3& d = ScratchDirection();
-    const float scale = mRows[1].w;
-    d.x = mQ.z * scale;
-    d.y = mQ.w * scale;
-    d.z = mS.x * scale;
     if (target != 0) {
+        cVec3& d = ScratchDirection();
+        const float scale = mRows[1].w;
+        cVec3 v;
+        v.x = mQ.z * scale;
+        v.y = mQ.w * scale;
+        v.z = mS.x * scale;
+        d.x = v.x;
+        d.y = v.y;
+        d.z = v.z;
         ((cViewTarget*)target)->Project(out, &d);
         return out;
     }
-    out->x = d.x; out->y = d.y; out->z = d.z;
+
+    cVec3& d = ScratchDirection();
+    const float scale = mRows[1].w;
+    cVec3 v;
+    v.x = mQ.z * scale;
+    v.y = mQ.w * scale;
+    v.z = mS.x * scale;
+    d.x = v.x;
+    d.y = v.y;
+    d.z = v.z;
+    out->x = d.x;
+    out->y = d.y;
+    out->z = d.z;
     return out;
 }
 
@@ -105,13 +126,356 @@ cVec3* cMat4::GetDirection(cVec3* out)
 // ---------------------------------------------------------------------------------------------
 namespace s00f502b0 {
 
-// @ 0x00f502b0
-void FUN_00f502b0(float* out, const float* a, const float* b, float t)
+struct cSPVector3_s00f502b0
 {
-    for (int i = 0; i < 3; ++i)
-        out[i] = a[i] + (b[i] - a[i]) * t;
+    float x, y, z;
+    cSPVector3_s00f502b0() {}
+    cSPVector3_s00f502b0(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+
+    float SquaredLength() const { return x * x + y * y + z * z; }
+    cSPVector3_s00f502b0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    bool operator==(const cSPVector3_s00f502b0& b) const { return x == b.x && y == b.y && z == b.z; }
+    float Dot(const cSPVector3_s00f502b0& b) const { return x * b.x + y * b.y + z * b.z; }
+    // same sum as Dot, accumulated statement by statement so cl /fp:fast keeps the x-first order of the original
+    float DotXYZ(const cSPVector3_s00f502b0& b) const { float d = x * b.x; d += y * b.y; d += z * b.z; return d; }
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+    static cSPVector3_s00f502b0 ZERO;   // 0x016C9058
+};
+static inline cSPVector3_s00f502b0 operator-(const cSPVector3_s00f502b0& a, const cSPVector3_s00f502b0& b) { cSPVector3_s00f502b0 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static inline cSPVector3_s00f502b0 operator*(const cSPVector3_s00f502b0& a, float s) { cSPVector3_s00f502b0 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+static inline cSPVector3_s00f502b0 operator/(const cSPVector3_s00f502b0& a, float s) { cSPVector3_s00f502b0 r; r.x = a.x / s; r.y = a.y / s; r.z = a.z / s; return r; }
+
+struct cSPQuaternion_s00f502b0
+{
+    float x, y, z, w;
+    cSPQuaternion_s00f502b0() {}
+    cSPQuaternion_s00f502b0(float _x, float _y, float _z, float _w) : x(_x), y(_y), z(_z), w(_w) {}
+
+    float SquaredLength() const { return x * x + y * y + z * z + w * w; }
+    cSPQuaternion_s00f502b0& operator*=(float s) { x *= s; y *= s; z *= s; w *= s; return *this; }
+    float Dot(const cSPQuaternion_s00f502b0& b) const { return x * b.x + y * b.y + z * b.z + w * b.w; }
+    // same sum as Dot, accumulated statement by statement so cl /fp:fast keeps the x-first order of the original
+    float DotXYZW(const cSPQuaternion_s00f502b0& b) const { float d = x * b.x; d += y * b.y; d += z * b.z; d += w * b.w; return d; }
+    float Length() const { return sqrtf(x * x + y * y + z * z + w * w); }
+    static cSPQuaternion_s00f502b0 ZERO;   // 0x016C9064 (name guessed: all four components zero)
+};
+static inline cSPQuaternion_s00f502b0 operator-(const cSPQuaternion_s00f502b0& a) { cSPQuaternion_s00f502b0 r; r.x = -a.x; r.y = -a.y; r.z = -a.z; r.w = -a.w; return r; }
+static inline cSPQuaternion_s00f502b0 operator-(const cSPQuaternion_s00f502b0& a, const cSPQuaternion_s00f502b0& b) { cSPQuaternion_s00f502b0 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; r.w = a.w - b.w; return r; }
+static inline cSPQuaternion_s00f502b0 operator*(const cSPQuaternion_s00f502b0& a, float s) { cSPQuaternion_s00f502b0 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; return r; }
+static inline cSPQuaternion_s00f502b0 operator/(const cSPQuaternion_s00f502b0& a, float s) { cSPQuaternion_s00f502b0 r; r.x = a.x / s; r.y = a.y / s; r.z = a.z / s; r.w = a.w / s; return r; }
+
+static inline cSPVector3_s00f502b0 Normalize(const cSPVector3_s00f502b0& v)
+{
+    // The original computes 1/sqrt on the x87 and rounds it to float once (it moves to SSE through memory);
+    // volatile keeps cl from multiplying with the unrounded x87 value under /fp:fast.
+    volatile float inv = (float)(1.0 / sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z));
+    return cSPVector3_s00f502b0(inv * v.x, v.y * inv, v.z * inv);
+}
+static inline cSPQuaternion_s00f502b0 Normalize(const cSPQuaternion_s00f502b0& q)
+{
+    volatile float inv = (float)(1.0 / sqrt((double)q.x * q.x + (double)q.y * q.y + (double)q.z * q.z + (double)q.w * q.w));
+    return cSPQuaternion_s00f502b0(inv * q.x, inv * q.y, inv * q.z, inv * q.w);
 }
 
+namespace eastl {
+template <class T> inline const T& max(const T& a, const T& b) { return (a < b) ? b : a; }
+}
+
+namespace SP {
+// SplineInterpolation<T> instances, declared as plain overloads (same calls) so each can carry its address.
+float SplineInterpolation(const float&, const float&, const float&, const float&, float, float);   // 0x00B0FC40
+cSPVector3_s00f502b0 SplineInterpolation(const cSPVector3_s00f502b0&, const cSPVector3_s00f502b0&, const cSPVector3_s00f502b0&, const cSPVector3_s00f502b0&, float, float);   // 0x00B10E50
+cSPQuaternion_s00f502b0 SplineInterpolation(const cSPQuaternion_s00f502b0&, const cSPQuaternion_s00f502b0&, const cSPQuaternion_s00f502b0&, const cSPQuaternion_s00f502b0&, float, float);   // 0x00B11160
+
+template <class T> class cHermiteSplineInterpolation_s00f502b0
+{ public:
+    uint32_t mData[15];   // times / points / slopes vectors (retail size 0x3c)
+    T Evaluate(float t);   // 0x0069A5F0 (float); cSPVector3 0x0069A9A0 and cSPQuaternion 0x0069AEE0 resolve by their symbols names
+};
+
+class cTerrainMapSet_s00f502b0 {
+public:
+    float GetHeightAt(const cSPVector3_s00f502b0& pos);   // 0x00F927C0
+};
+class cPlanetModel_s00f502b0 { public: virtual void v0(); virtual void v1(); virtual void v2(); virtual cTerrainMapSet_s00f502b0* GetTerrain(); };   // +0xc
+cPlanetModel_s00f502b0* GetActivePlanetModel();   // 0x00F48AA0 (returns the global at 0x016C8EBC)
+
+float CameraApproach(float current, float target, float factor);   // 0x00F4EF40
+
+extern float kYawInterpolationTime;   // 0x015B0A80 (= 0.2f; name guessed)
+extern float kRestingDamping;         // 0x015B0A7C (= 0.95f; name guessed)
+
+class cGameCameraController_s00f502b0
+{
+public:
+    template <class T> class cInterpolationData
+    { public:
+        bool targetChanged;    // +0
+        bool targetMoving;     // +1
+        float currentTime;     // +4
+        float targetTime;      // +8
+        T start;
+        T current;
+        T end;
+        T target;
+        T velocity;
+        T targetVelocity;
+
+        void UpdateTarget(float time)
+        {
+            targetTime = time;
+            targetVelocity *= 0.0f;
+            end = target;
+            currentTime = 0.0f;
+            targetChanged = false;
+        }
+    };
+
+protected:
+    void FUN_00f502b0(float deltaTime);     // 0x00F502B0
+    float CalculateAnchorInterpolationTime();      // 0x00F4F480
+public:
+
+    uint32_t mBase[4];                                          // cICameraController + RefCountTemplate
+    bool mDoEdgeScroll, mMouseScrollIsActive, mCivScroll, mStopCameraTarget, mUIZoomIn, mUIZoomOut, mUIRotateR, mUIRotateL;   // +0x10
+    cInterpolationData<float> mCameraAnchorRadius;              // +0x18
+    cInterpolationData<cSPVector3_s00f502b0> mCameraAnchorDirection;      // +0x3c
+    cInterpolationData<cSPQuaternion_s00f502b0> mCameraAnchorOrientation; // +0x90
+    cInterpolationData<float> mCameraDistance;                  // +0xfc
+    cInterpolationData<float> mCameraPitch;                     // +0x120
+    cInterpolationData<float> mCameraYaw;                       // +0x144
+    bool mBallisticMotion;                                      // +0x168
+    bool mAltZoomMode;                                          // +0x169
+    cHermiteSplineInterpolation_s00f502b0<float> mDistanceSpline;         // +0x16c
+    cHermiteSplineInterpolation_s00f502b0<float> mPitchSpline;            // +0x1a8
+    cHermiteSplineInterpolation_s00f502b0<cSPVector3_s00f502b0> mDirectionSpline;   // +0x1e4
+    cHermiteSplineInterpolation_s00f502b0<cSPQuaternion_s00f502b0> mOrientationSpline;   // +0x220
+    float mLastDeltaTime;                                       // +0x25c
+    float mLastZoomEffort;                                      // +0x260
+    float mTargetCameraPreRotateX;                              // +0x264
+    float mTargetCameraPreRotateZ;                              // +0x268
+    float mCurrentCameraPreRotateX;                             // +0x26c
+    float mCurrentCameraPreRotateZ;                             // +0x270
+    float mCurrentCameraHeightAboveWater;                       // +0x274
+    float mAnchorInterpolationTime;                             // +0x278
+    float mOrientationInterpolationTime;                        // +0x27c
+    float mThetaInterpolationTime;                              // +0x280
+    float mPhiInterpolationTime;                                // +0x284
+    float mDistanceInterpolationTime;                           // +0x288
+};
+
+// @ 0x00f502b0
+void cGameCameraController_s00f502b0::FUN_00f502b0(float deltaTime)
+{
+    // 1 - 2^(-dt / halfLife)
+    float rotateFactor = 1.0f - expf(deltaTime / mOrientationInterpolationTime * -0.30103f);
+    float distanceFactor = 1.0f - expf(deltaTime / mDistanceInterpolationTime * -0.30103f);
+    mCurrentCameraPreRotateX = CameraApproach(mCurrentCameraPreRotateX, mTargetCameraPreRotateX, rotateFactor);
+    mCurrentCameraPreRotateZ = CameraApproach(mCurrentCameraPreRotateZ, mTargetCameraPreRotateZ, rotateFactor);
+
+    float time = -1.0f;
+    if (!mBallisticMotion)
+    {
+        if (mCameraAnchorDirection.targetChanged)
+        {
+            time = CalculateAnchorInterpolationTime();
+            mCameraAnchorDirection.UpdateTarget(time);
+            if (mCameraAnchorDirection.targetVelocity == cSPVector3_s00f502b0::ZERO)
+                mCameraAnchorDirection.targetTime = time;
+            mCameraAnchorDirection.targetMoving = false;
+            mCameraAnchorRadius.targetMoving = false;
+            mCameraAnchorOrientation.targetMoving = false;
+        }
+        if (mCameraDistance.targetChanged)
+        {
+            if (time < 0.0f)
+                time = CalculateAnchorInterpolationTime();
+            mCameraDistance.UpdateTarget(time);
+            mCameraDistance.targetVelocity = 0.0f;
+        }
+        if (mCameraPitch.targetChanged)
+        {
+            if (time < 0.0f)
+                time = CalculateAnchorInterpolationTime();
+            mCameraPitch.UpdateTarget(time);
+            mCameraPitch.targetVelocity = 0.0f;
+        }
+        if (mCameraYaw.targetChanged)
+            mCameraYaw.UpdateTarget(kYawInterpolationTime);
+        if (mCameraAnchorRadius.targetChanged)
+        {
+            if (time < 0.0f)
+                time = CalculateAnchorInterpolationTime();
+            mCameraAnchorRadius.UpdateTarget(time);
+        }
+        if (mCameraAnchorOrientation.targetChanged)
+        {
+            if (time < 0.0f)
+                time = CalculateAnchorInterpolationTime();
+            mCameraAnchorOrientation.UpdateTarget(time);
+        }
+    }
+
+    bool ballisticDone = true;
+
+    // Anchor direction: a unit vector; its velocity keeps only the tangential part.
+    if (mCameraAnchorDirection.targetTime > mCameraAnchorDirection.currentTime)
+    {
+        mCameraAnchorDirection.currentTime += deltaTime;
+        cSPVector3_s00f502b0 prev = mCameraAnchorDirection.current;
+        if (mBallisticMotion)
+        {
+            mCameraAnchorDirection.current = mDirectionSpline.Evaluate(mCameraAnchorDirection.currentTime);
+            ballisticDone = false;
+        }
+        else
+        {
+            float damping = (mCameraAnchorDirection.targetMoving || mCameraAnchorDirection.targetVelocity.Dot(mCameraAnchorDirection.targetVelocity) > 1.5258789e-05f) ? 1.0f : kRestingDamping;
+            float remaining = (mCameraAnchorDirection.targetTime - mCameraAnchorDirection.currentTime) * damping;
+            mCameraAnchorDirection.current = SplineInterpolation(mCameraAnchorDirection.current, mCameraAnchorDirection.velocity,
+                mCameraAnchorDirection.end, mCameraAnchorDirection.targetVelocity, eastl::max(deltaTime, remaining), deltaTime);
+        }
+        mCameraAnchorDirection.current = Normalize(mCameraAnchorDirection.current);
+        mCameraAnchorDirection.velocity = (mCameraAnchorDirection.current - prev) / deltaTime;
+        mCameraAnchorDirection.velocity = mCameraAnchorDirection.velocity - mCameraAnchorDirection.current * mCameraAnchorDirection.current.DotXYZ(mCameraAnchorDirection.velocity);
+    }
+    else
+    {
+        mCameraAnchorDirection.velocity = cSPVector3_s00f502b0::ZERO;
+        mCameraAnchorDirection.targetVelocity = cSPVector3_s00f502b0::ZERO;
+    }
+
+    // Anchor orientation: shortest arc, renormalized, tangential velocity.
+    if (mCameraAnchorOrientation.targetTime > mCameraAnchorOrientation.currentTime)
+    {
+        mCameraAnchorOrientation.currentTime += deltaTime;
+        cSPQuaternion_s00f502b0 prev = mCameraAnchorOrientation.current;
+        if (mBallisticMotion)
+        {
+            mCameraAnchorOrientation.current = mOrientationSpline.Evaluate(mCameraAnchorOrientation.currentTime);
+            ballisticDone = false;
+        }
+        else
+        {
+            if (mCameraAnchorOrientation.end.w * mCameraAnchorOrientation.current.w + mCameraAnchorOrientation.end.z * mCameraAnchorOrientation.current.z
+                + mCameraAnchorOrientation.end.y * mCameraAnchorOrientation.current.y + mCameraAnchorOrientation.end.x * mCameraAnchorOrientation.current.x < 0.0f)
+                mCameraAnchorOrientation.end = -mCameraAnchorOrientation.end;
+            float damping = (mCameraAnchorOrientation.targetMoving || mCameraAnchorOrientation.targetVelocity.Dot(mCameraAnchorOrientation.targetVelocity) > 1.5258789e-05f) ? 1.0f : kRestingDamping;
+            float remaining = (mCameraAnchorOrientation.targetTime - mCameraAnchorOrientation.currentTime) * damping;
+            mCameraAnchorOrientation.current = SplineInterpolation(mCameraAnchorOrientation.current, mCameraAnchorOrientation.velocity,
+                mCameraAnchorOrientation.end, mCameraAnchorOrientation.targetVelocity, eastl::max(deltaTime, remaining), deltaTime);
+        }
+        mCameraAnchorOrientation.current = Normalize(mCameraAnchorOrientation.current);
+        mCameraAnchorOrientation.velocity = (mCameraAnchorOrientation.current - prev) / deltaTime;
+        mCameraAnchorOrientation.velocity = mCameraAnchorOrientation.velocity - mCameraAnchorOrientation.current * mCameraAnchorOrientation.current.DotXYZW(mCameraAnchorOrientation.velocity);
+    }
+    else
+    {
+        mCameraAnchorOrientation.velocity = cSPQuaternion_s00f502b0::ZERO;
+        mCameraAnchorOrientation.targetVelocity = cSPQuaternion_s00f502b0::ZERO;
+    }
+
+    // Camera distance: eases toward the target when idle.
+    if (mCameraDistance.targetTime > mCameraDistance.currentTime)
+    {
+        mCameraDistance.currentTime += deltaTime;
+        float prev = mCameraDistance.current;
+        if (mBallisticMotion)
+        {
+            mCameraDistance.current = mDistanceSpline.Evaluate(mCameraDistance.currentTime);
+            ballisticDone = false;
+        }
+        else
+        {
+            float damping = (mCameraDistance.targetMoving || fabsf(mCameraDistance.targetVelocity) > 1.5258789e-05f) ? 1.0f : kRestingDamping;
+            float remaining = (mCameraDistance.targetTime - mCameraDistance.currentTime) * damping;
+            mCameraDistance.current = SplineInterpolation(mCameraDistance.current, mCameraDistance.velocity,
+                mCameraDistance.end, mCameraDistance.targetVelocity, eastl::max(deltaTime, remaining), deltaTime);
+        }
+        mCameraDistance.velocity = (mCameraDistance.current - prev) / deltaTime;
+    }
+    else
+    {
+        float end = mCameraDistance.end;
+        mCameraDistance.velocity = 0.0f;
+        mCameraDistance.targetVelocity = 0.0f;
+        float current = mCameraDistance.current;
+        if (fabsf(end - current) > 1.5258789e-05f)
+            mCameraDistance.current = (end - current) * distanceFactor + current;
+        else
+            mCameraDistance.current = end;
+    }
+
+    // Camera pitch.
+    if (mCameraPitch.targetTime > mCameraPitch.currentTime)
+    {
+        mCameraPitch.currentTime += deltaTime;
+        float prev = mCameraPitch.current;
+        if (mBallisticMotion)
+        {
+            mCameraPitch.current = mPitchSpline.Evaluate(mCameraPitch.currentTime);
+            ballisticDone = false;
+        }
+        else
+        {
+            float damping = (mCameraPitch.targetMoving || fabsf(mCameraPitch.targetVelocity) > 1.5258789e-05f) ? 1.0f : kRestingDamping;
+            float remaining = (mCameraPitch.targetTime - mCameraPitch.currentTime) * damping;
+            mCameraPitch.current = SplineInterpolation(mCameraPitch.current, mCameraPitch.velocity,
+                mCameraPitch.end, mCameraPitch.targetVelocity, eastl::max(deltaTime, remaining), deltaTime);
+        }
+        mCameraPitch.velocity = (mCameraPitch.current - prev) / deltaTime;
+    }
+    else
+    {
+        mCameraPitch.velocity = 0.0f;
+        mCameraPitch.targetVelocity = 0.0f;
+    }
+
+    // Camera yaw (never ballistic).
+    if (mCameraYaw.targetTime > mCameraYaw.currentTime)
+    {
+        mCameraYaw.currentTime += deltaTime;
+        float prev = mCameraYaw.current;
+        float damping = (mCameraYaw.targetMoving || fabsf(mCameraYaw.targetVelocity) > 1.5258789e-05f) ? 1.0f : kRestingDamping;
+        float remaining = (mCameraYaw.targetTime - mCameraYaw.currentTime) * damping;
+        mCameraYaw.current = SplineInterpolation(mCameraYaw.current, mCameraYaw.velocity,
+            mCameraYaw.end, mCameraYaw.targetVelocity, eastl::max(deltaTime, remaining), deltaTime);
+        mCameraYaw.velocity = (mCameraYaw.current - prev) / deltaTime;
+    }
+    else
+    {
+        mCameraYaw.velocity = 0.0f;
+        mCameraYaw.targetVelocity = 0.0f;
+    }
+
+    // Anchor radius: the end radius is kept above the terrain under the anchor.
+    if (mCameraAnchorRadius.targetTime > mCameraAnchorRadius.currentTime)
+    {
+        float end = mCameraAnchorRadius.end;
+        if (!mBallisticMotion)
+        {
+            float ground = GetActivePlanetModel()->GetTerrain()->GetHeightAt(mCameraAnchorDirection.current);
+            end = eastl::max(ground, end);
+        }
+        float prev = mCameraAnchorRadius.current;
+        mCameraAnchorRadius.currentTime = deltaTime + mCameraAnchorRadius.currentTime;
+        float remaining = mCameraAnchorRadius.targetTime - mCameraAnchorRadius.currentTime;
+        mCameraAnchorRadius.current = SplineInterpolation(mCameraAnchorRadius.current, mCameraAnchorRadius.velocity,
+            end, mCameraAnchorRadius.targetVelocity, eastl::max(deltaTime, remaining), deltaTime);
+        mCameraAnchorRadius.velocity = (mCameraAnchorRadius.current - prev) / deltaTime;
+    }
+    else
+    {
+        mCameraAnchorRadius.velocity = 0.0f;
+        mCameraAnchorRadius.targetVelocity = 0.0f;
+    }
+
+    mLastDeltaTime = deltaTime;
+    if (ballisticDone)
+        mBallisticMotion = false;
+}
+
+} // namespace SP
 } // namespace s00f502b0
 
 // ---------------------------------------------------------------------------------------------
@@ -119,17 +483,217 @@ void FUN_00f502b0(float* out, const float* a, const float* b, float t)
 // ---------------------------------------------------------------------------------------------
 namespace s00f51150 {
 
-struct IRefCount_s00f51150 { virtual void AddRef(); virtual void Release(); };
+struct F1 { float f; };
+
+extern "C" F1 g_13eb1bc, g_1486110, g_1488874, g_1447a28, g_1473c70, g_145cff4, g_145cff0,
+           g_145cfec, g_1447a08, g_13ec4d0, g_16c9058, g_16c905c, g_16c9060,
+           g_1485720, g_13f0620, g_1485ac0, g_147b9f0, g_142eae0, g_145cfe8;
+
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Vec4 {
+    float x, y, z, w;
+    Vec4() {}
+    Vec4(const Vec4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+
+extern "C" Vec3 g_15b0aac;   // 0x015b0aac
+extern "C" Vec4 g_15b0ab8;   // 0x015b0ab8
+
+extern "C" char g_13eb384[], g_13ef094[], g_148e810[], g_148e7fc[], g_148e7f8[], g_16c9174[];
+struct VCtor3 { void FUN_00f4f5a0(Vec3 v); };     // 0x00f4f5a0
+struct VCtor4 { void FUN_00f4fe50(Vec4 v); };     // 0x00f4fe50
+struct MCtor  { void FUN_0041cb40(void* src); };  // rw::math::fpu::Matrix33Template<float,0>::Matrix33Template 0x0041cb40
+
+struct IRefCount_s00f51150 { virtual void AddRef(); };
+struct C00f51150Stub { void* FUN_00f51150(void* param_2); };
+
+extern "C" void __fastcall FUN_00697960(void* self);   // 0x00697960  SP::cLocalInputState
 
 // @ 0x00f51150
-void FUN_00f51150(void* self, void* arg)
+void* C00f51150Stub::FUN_00f51150(void* param_2)
 {
-    unsigned char* p = (unsigned char*)self;
-    *(void**)(p + 0x000) = 0;
-    *(void**)(p + 0x30c) = arg;
-    if (arg != 0) ((IRefCount_s00f51150*)arg)->AddRef();
-    *(float*)(p + 0x310) = 1.0f;
-    *(float*)(p + 0x314) = 1.0f;
+    char* self = (char*)this;
+    float k260 = g_13eb1bc.f;
+    float zero = 0.0F;
+    float k274 = g_1486110.f;
+    float f, g;
+
+    // --- inlined base constructor: GB1 / GameRefCount vtable slots ---
+    *(volatile int*)(self + 4) = (int)g_13eb384;
+    *(volatile int*)(self + 8) = (int)g_13ef094;
+    *(int*)(self + 0xc) = 0;
+    // --- derived vtable ---
+    *(int*)(self + 0) = (int)g_148e810;
+    *(int*)(self + 4) = (int)g_148e7fc;
+    *(int*)(self + 8) = (int)g_148e7f8;
+    *(unsigned char*)(self + 0x10) = 1;
+    *(unsigned char*)(self + 0x11) = 0;
+    *(unsigned char*)(self + 0x12) = 0;
+    *(unsigned char*)(self + 0x13) = 0;
+    *(unsigned char*)(self + 0x14) = 0;
+    *(unsigned char*)(self + 0x15) = 0;
+    *(unsigned char*)(self + 0x16) = 0;
+    *(unsigned char*)(self + 0x168) = 0;
+    *(unsigned char*)(self + 0x169) = 0;
+    *(int*)(self + 0x16c) = 0;
+    *(int*)(self + 0x170) = 0;
+    *(int*)(self + 0x174) = 0;
+
+    *(int*)(self + 0x180) = 0;
+    *(int*)(self + 0x184) = 0;
+    *(int*)(self + 0x188) = 0;
+    *(int*)(self + 0x194) = 0;
+    *(int*)(self + 0x198) = 0;
+    *(int*)(self + 0x19c) = 0;
+    *(int*)(self + 0x1a8) = 0;
+    *(int*)(self + 0x1ac) = 0;
+    *(int*)(self + 0x1b0) = 0;
+    *(int*)(self + 0x1bc) = 0;
+    *(int*)(self + 0x1c0) = 0;
+    *(int*)(self + 0x1c4) = 0;
+    *(int*)(self + 0x1d0) = 0;
+    *(int*)(self + 0x1d4) = 0;
+    *(int*)(self + 0x1d8) = 0;
+    *(int*)(self + 0x1e4) = 0;
+    *(int*)(self + 0x1e8) = 0;
+    *(int*)(self + 0x1ec) = 0;
+    *(int*)(self + 0x1f8) = 0;
+    *(int*)(self + 0x1fc) = 0;
+    *(int*)(self + 0x200) = 0;
+    *(int*)(self + 0x20c) = 0;
+    *(int*)(self + 0x210) = 0;
+    *(int*)(self + 0x214) = 0;
+    *(int*)(self + 0x220) = 0;
+    *(int*)(self + 0x224) = 0;
+    *(int*)(self + 0x228) = 0;
+    *(int*)(self + 0x234) = 0;
+    *(int*)(self + 0x238) = 0;
+    *(int*)(self + 0x23c) = 0;
+    *(int*)(self + 0x248) = 0;
+    *(int*)(self + 0x24c) = 0;
+    *(int*)(self + 0x250) = 0;
+
+    *(float*)(self + 0x25c) = zero;
+    *(float*)(self + 0x260) = k260;
+
+    f = g_1488874.f;
+    *(float*)(self + 0x278) = f;
+    *(float*)(self + 0x27c) = f;
+    *(float*)(self + 0x280) = f;
+    *(float*)(self + 0x284) = f;
+    *(float*)(self + 0x288) = f;
+
+    *(float*)(self + 0x290) = g_1447a28.f;
+    *(float*)(self + 0x294) = g_1473c70.f;
+    *(float*)(self + 0x298) = g_145cff4.f;
+    *(float*)(self + 0x29c) = g_145cff0.f;
+
+    f = g_145cfec.f;
+    *(float*)(self + 0x264) = zero;
+    *(float*)(self + 0x268) = zero;
+    *(float*)(self + 0x26c) = zero;
+    *(float*)(self + 0x270) = zero;
+    *(float*)(self + 0x274) = k274;
+    *(float*)(self + 0x28c) = zero;
+    *(float*)(self + 0x2ac) = zero;
+
+    g = g_1447a08.f;
+    *(float*)(self + 0x2a0) = f;
+    f = g_13ec4d0.f;
+    *(float*)(self + 0x2b0) = g;
+    *(float*)(self + 0x2a4) = f;
+    *(float*)(self + 0x2a8) = f;
+    *(float*)(self + 0x2b4) = k274;
+
+    *(unsigned short*)(self + 0x2cc) = 0;
+    *(unsigned short*)(self + 0x2ce) = 0;
+    *(float*)(self + 0x2d0) = g_16c9058.f;
+    *(float*)(self + 0x2d4) = g_16c905c.f;
+    *(float*)(self + 0x2d8) = g_16c9060.f;
+    *(float*)(self + 0x2dc) = g_1485720.f;
+
+    ((MCtor*)(self + 0x2e0))->FUN_0041cb40((void*)g_16c9174);
+
+    *(unsigned char*)(self + 0x304) = 1;
+    *(int*)(self + 0x308) = 0;
+    *(void**)(self + 0x30c) = param_2;
+    if (param_2 != 0) {
+        ((IRefCount_s00f51150*)param_2)->AddRef();
+    }
+
+    *(float*)(self + 0x310) = g_1485720.f;
+    *(float*)(self + 0x314) = g_13f0620.f;
+    *(unsigned char*)(self + 0x318) = 0;
+    *(unsigned char*)(self + 0x319) = 0;
+    *(unsigned char*)(self + 0x31a) = 0;
+
+    FUN_00697960(self + 0x31c);
+
+    f = g_1485ac0.f;
+    g = g_1473c70.f;
+    *(float*)(self + 0x368) = f;
+    *(float*)(self + 0x374) = f;
+    *(float*)(self + 0x378) = g_147b9f0.f;
+    *(float*)(self + 0x36c) = g;
+    *(float*)(self + 0x37c) = g_142eae0.f;
+    *(float*)(self + 0x370) = g_1485720.f;
+    *(unsigned char*)(self + 0x364) = 1;
+    *(unsigned char*)(self + 0x365) = 1;
+    *(int*)(self + 0x380) = 0x3e9;
+
+    *(unsigned char*)(self + 0x18) = 0;
+    *(unsigned char*)(self + 0x19) = 0;
+    *(float*)(self + 0x20) = zero;
+    *(float*)(self + 0x1c) = zero;
+    *(float*)(self + 0x30) = zero;
+    *(float*)(self + 0x2c) = zero;
+    *(float*)(self + 0x28) = zero;
+    *(float*)(self + 0x24) = zero;
+    *(float*)(self + 0x34) = zero;
+    *(float*)(self + 0x38) = zero;
+
+    ((VCtor3*)(self + 0x3c))->FUN_00f4f5a0(g_15b0aac);
+    ((VCtor4*)(self + 0x90))->FUN_00f4fe50(g_15b0ab8);
+
+    f = g_1485720.f;
+    *(float*)(self + 0x114) = f;
+    *(float*)(self + 0x110) = f;
+    *(float*)(self + 0x10c) = f;
+    *(float*)(self + 0x108) = f;
+
+    f = g_145cfe8.f;
+    *(unsigned char*)(self + 0xfc) = 0;
+    *(unsigned char*)(self + 0xfd) = 0;
+    *(float*)(self + 0x104) = zero;
+    *(float*)(self + 0x100) = zero;
+    *(float*)(self + 0x118) = zero;
+    *(float*)(self + 0x11c) = zero;
+    *(unsigned char*)(self + 0x120) = 0;
+    *(unsigned char*)(self + 0x121) = 0;
+    *(float*)(self + 0x128) = zero;
+    *(float*)(self + 0x124) = zero;
+    *(float*)(self + 0x138) = f;
+    *(float*)(self + 0x134) = f;
+    *(float*)(self + 0x130) = f;
+    *(float*)(self + 0x12c) = f;
+    *(float*)(self + 0x13c) = zero;
+    *(float*)(self + 0x140) = zero;
+    *(unsigned char*)(self + 0x144) = 0;
+    *(unsigned char*)(self + 0x145) = 0;
+    *(float*)(self + 0x14c) = zero;
+    *(float*)(self + 0x148) = zero;
+    *(float*)(self + 0x15c) = zero;
+    *(float*)(self + 0x158) = zero;
+    *(float*)(self + 0x154) = zero;
+    *(float*)(self + 0x150) = zero;
+    *(float*)(self + 0x160) = zero;
+    *(float*)(self + 0x164) = zero;
+
+    return self;
 }
 
 } // namespace s00f51150
@@ -143,6 +707,7 @@ typedef unsigned int u32;
 struct EmitColourEntry { const char* m_name; void* m_value; };
 extern EmitColourEntry g_mapEmitColour[];
 struct cLocalInputState_s00f523a0 { u32 OnMouseWheel(int a, float b, float c, int d); };
+struct cViewer_s00f523a0;
 struct cGameCameraController {
     char pad00[0x12];
     char m_12;
@@ -158,24 +723,295 @@ struct cGameCameraController {
     cLocalInputState_s00f523a0 m_input;
     u32 MoveCamera(float a, float b, float c, float d);
     bool FUN_00f52af0(int a, float b, float c, int d);
+    void FUN_00f526c0(int ms, cViewer_s00f523a0* viewer);   // 0x00f526c0
+    void FUN_00f4fb80(float dt);                            // 0x00f4fb80
+    void FUN_00f502b0(float dt);                            // 0x00f502b0
+    void FUN_00f4fb00();                                    // 0x00f4fb00
+};
+
+// ---- transform-update support (from the s00f523a0 slice) ----
+struct Vec3f_s00f523a0 { float x, y, z; };
+struct Matrix33_s00f523a0 { float m[9]; };
+
+struct cTransform_s00f523a0 {
+    unsigned short mFlags;              // +0x00
+    unsigned short mModificationCount;  // +0x02
+    Vec3f_s00f523a0 mTranslation;       // +0x04
+    float mScale;                       // +0x10
+    Matrix33_s00f523a0 mRotation;       // +0x14
+};
+
+struct cSPTransform_s00f523a0 {
+    unsigned short mFlags;              // +0x00
+    unsigned short mModificationCount;  // +0x02
+    Vec3f_s00f523a0 mTranslation;       // +0x04
+    float mScale;                       // +0x10
+    Matrix33_s00f523a0 mRotation;       // +0x14
+};
+
+struct cQuaternion_s00f523a0 { float x, y, z, w; };
+
+extern float DAT_016c9058, DAT_016c905c, DAT_016c9060;
+extern float DAT_016c91a4, DAT_016c91a8, DAT_016c91ac;
+extern float DAT_016c9170;
+extern float DAT_016c91b4, DAT_016c91b8, DAT_016c91bc;
+extern unsigned DAT_016c91c0;
+extern Matrix33_s00f523a0 DAT_016c9174;
+
+void Matrix3_Assign(Matrix33_s00f523a0* dst, const Matrix33_s00f523a0* src);
+void Matrix3FromQuaternion(Matrix33_s00f523a0* dst, const cQuaternion_s00f523a0* q);
+void ComposeTransforms(cTransform_s00f523a0* t);
+void XForm2_PreRotateX(cTransform_s00f523a0* t, float angle);
+void XForm2_PreRotateY(cTransform_s00f523a0* t, float angle);
+void cXform_PreRotateX(cTransform_s00f523a0* t, float angle);
+void EA_Swarm_cTransform_PreRotateY(cTransform_s00f523a0* t, float angle);
+void cSPTransformOps_Assign(cSPTransform_s00f523a0* dst, const void* src);
+
+// ---- zoom-message support (from the s00f526c0 slice) ----
+struct cTerrainMapSet_s00f523a0;
+struct cTerrainSphere_s00f523a0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual cTerrainMapSet_s00f523a0* GetMapSet(float* position);   // vtable +0x0c
+};
+struct cTerrainMapSet_s00f523a0 {
+    float GetHeightAt();   // 0x00f927c0
+};
+cTerrainSphere_s00f523a0* __cdecl GetActiveTerrainSphere();           // 0x00f48aa0
+float __fastcall FUN_00f987f0(cTerrainSphere_s00f523a0* sphere, int unused);   // 0x00f987f0 (this in ecx)
+void __cdecl FUN_006f32e0(int, float);                                // 0x006f32e0
+
+namespace SP {
+struct cMessageServer_s00f523a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void Send(unsigned key, void* message, int flags);   // vtable +0x14
+};
+cMessageServer_s00f523a0* MessageServer();                            // 0x0067dcc0
+}
+
+struct cViewer_s00f523a0 {
+    void SetBasis(void* xform);      // 0x007c4d00
+    void FUN_007c4ba0(float v);      // 0x007c4ba0
+    void FUN_007c4bc0(float v);      // 0x007c4bc0
+};
+
+extern float g_13f9428;   // 0x013f9428  0.001f
+extern float g_1488874;   // 0x01488874  0.1f
+extern float g_1485378;   // 0x01485378  0.0f
+extern float g_13fec70;   // 0x013fec70  zoom message limit
+extern char g_13eb90c[];  // 0x013eb90c  RefBase vtable
+extern char g_13eb844[];  // 0x013eb844  zoom message vtable
+
+struct SlotMessage_s00f523a0 {
+    void* vtbl;
+    long  mRef;
+    float mZoom;            // +0x08
+    unsigned pad0c;
+    float mLimit;           // +0x10
+    char  pad14[0x30 - 0x14];
+    unsigned m30;           // +0x30
+    unsigned pad34;
+    unsigned m38;           // +0x38
+    void Destruct();        // 0x00421cf0
 };
 
 // @ 0x00f523a0
-void FUN_00f523a0(cGameCameraController* self)
+void __fastcall FUN_00f523a0(int param_1)
 {
-    self->m_114 = 1.0f;
-    if (self->m_294 <= 1.0f) {
-        self->m_2a0 = self->m_294;
-        self->m_12 = 1;
+    cTransform_s00f523a0   local_a8;
+    cSPTransform_s00f523a0 local_38;
+    Matrix33_s00f523a0     local_5c;
+    Matrix33_s00f523a0     local_24;
+    float        local_6c, local_68, local_64;
+    unsigned     local_60;
+    unsigned short local_70, local_6e;
+
+    local_a8.mTranslation.x = DAT_016c9058;
+    local_a8.mTranslation.y = DAT_016c905c;
+    local_a8.mModificationCount = 0;
+    local_a8.mTranslation.z = DAT_016c9060;
+    local_a8.mFlags = 0;
+    local_a8.mScale = 1.0f;
+    Matrix3_Assign(&local_a8.mRotation, &DAT_016c9174);
+
+    local_a8.mFlags |= 4;
+    local_a8.mModificationCount++;
+
+    float f = -*(float*)(param_1 + 0x10c);
+    local_a8.mTranslation.x += DAT_016c91a4 * f;
+    local_a8.mTranslation.y += DAT_016c91a8 * f;
+    local_a8.mTranslation.z += DAT_016c91ac * f;
+
+    XForm2_PreRotateX(&local_a8, *(float*)(param_1 + 0x130));
+    XForm2_PreRotateY(&local_a8, *(float*)(param_1 + 0x154));
+
+    if (*(float*)(param_1 + 0xb8) <= 1.0f && *(float*)(param_1 + 0xb8) != 1.0f) {
+        local_6c = DAT_016c9058;
+        local_68 = DAT_016c905c;
+        local_70 = 0;
+        local_6e = 0;
+        local_64 = DAT_016c9060;
+        local_60 = 0x3f800000;
+        Matrix3_Assign(&local_5c, &DAT_016c9174);
+        Matrix3FromQuaternion(&local_38.mRotation, (const cQuaternion_s00f523a0*)(param_1 + 0xac));
+        for (int i = 0; i < 9; ++i)
+            local_5c.m[i] = local_38.mRotation.m[i];
+        local_70 |= 2;
+        local_38.mTranslation.x = local_6c;
+        local_6e++;
+        local_38.mTranslation.y = local_68;
+        local_38.mTranslation.z = local_64;
+        local_38.mScale = *(float*)&local_60;
+        local_38.mFlags = local_70;
+        local_38.mModificationCount = local_6e;
+        Matrix3_Assign(&local_24, &local_5c);
+        ComposeTransforms(&local_a8);
+        cSPTransformOps_Assign((cSPTransform_s00f523a0*)&local_a8, &local_38);
     }
+
+    if ((DAT_016c91c0 & 1) == 0) DAT_016c91c0 |= 1;
+
+    DAT_016c91b4 = *(float*)(param_1 + 0x28);
+    local_a8.mFlags |= 4;
+    local_a8.mModificationCount++;
+    DAT_016c91b8 = *(float*)(param_1 + 0x58) * DAT_016c91b4;
+    DAT_016c91bc = *(float*)(param_1 + 0x5c) * DAT_016c91b4;
+    DAT_016c91b4 = DAT_016c91b4 * *(float*)(param_1 + 0x54);
+    local_a8.mTranslation.x += DAT_016c91b4;
+    local_a8.mTranslation.y += DAT_016c91b8;
+    local_a8.mTranslation.z += DAT_016c91bc;
+
+    cXform_PreRotateX(&local_a8, *(float*)(param_1 + 0x26c));
+    EA_Swarm_cTransform_PreRotateY(&local_a8, *(float*)(param_1 + 0x270));
+    cSPTransformOps_Assign((cSPTransform_s00f523a0*)(param_1 + 0x2cc), &local_a8);
+    *(unsigned char*)(param_1 + 0x304) = 0;
 }
 
 // @ 0x00f526c0
-void FUN_00f526c0(cGameCameraController* self, float zoom)
+void cGameCameraController::FUN_00f526c0(int ms, cViewer_s00f523a0* viewer)
 {
-    if (zoom < 0.1f) zoom = 0.1f;
-    self->m_2a0 = zoom;
-    FUN_00f523a0(self);
+    char* base = (char*)this;
+
+    float dt = (float)(unsigned)ms * g_13f9428;
+    float cap = g_1488874;
+    const float* sel0 = &dt;
+    if (!(g_1488874 > dt)) sel0 = &cap;
+    dt = *sel0;
+
+    FUN_00f4fb80(dt);
+
+    float fVar10 = DAT_016c9170;
+    float* pfVar7 = (float*)(base + 0x154);
+    float* pfVar1 = (float*)(base + 0x28c);
+    float* pfVar4 = (float*)(base + 0x15c);
+    float* pfVar8 = pfVar4;
+    if (*pfVar7 < *pfVar4 || *pfVar7 == *pfVar4) pfVar8 = pfVar7;
+    if (*pfVar1 <= *pfVar8 && *pfVar8 != *pfVar1) pfVar8 = pfVar1;
+    if (*pfVar8 <= DAT_016c9170) {
+        pfVar8 = pfVar4;
+        if (*pfVar4 < *pfVar7 || *pfVar4 == *pfVar7) pfVar8 = pfVar7;
+        if (*pfVar8 <= *pfVar1 && *pfVar1 != *pfVar8) pfVar8 = pfVar1;
+        if (*pfVar8 <= -DAT_016c9170 && -DAT_016c9170 != *pfVar8) {
+            *pfVar7 += DAT_016c9170;
+            *pfVar4 += fVar10;
+            *pfVar1 += fVar10;
+        }
+    }
+    else {
+        *pfVar7 -= DAT_016c9170;
+        *pfVar4 -= fVar10;
+        *pfVar1 -= fVar10;
+    }
+
+    if (g_1485378 < dt) FUN_00f502b0(dt);
+
+    cTerrainSphere_s00f523a0* sphere = GetActiveTerrainSphere();
+    if (sphere != 0) {
+        float a = *(float*)(base + 0x2d0);
+        float b = *(float*)(base + 0x2d4);
+        float c = *(float*)(base + 0x2d8);
+        float len = (float)sqrt((double)(a * a + b * b + c * c));
+        float h = FUN_00f987f0(sphere, 0);
+        *(float*)(base + 0x274) = len - h;
+        FUN_006f32e0(*(int*)(base + 0x30c), len - h);
+    }
+
+    FUN_00f523a0((int)this);
+
+    if (*(char*)(base + 0x365) != 0)
+        (**(void (__thiscall**)(void*, float))(*(int*)this + 0x58))(this, dt);
+
+    if (*(char*)(base + 0x31a) != 0) {
+        *(char*)(base + 0x31a) = 0;
+        FUN_00f4fb00();
+    }
+
+    if (sphere != 0) {
+        float pos[3];
+        pos[0] = *(float*)(base + 0x2d0);
+        pos[1] = *(float*)(base + 0x2d4);
+        pos[2] = *(float*)(base + 0x2d8);
+        float hv = sphere->GetMapSet(pos)->GetHeightAt();
+        float hz = FUN_00f987f0(sphere, 0);
+        float* sel = &hz;
+        if (hz <= hv) sel = &hv;
+        float radius = *(float*)(base + 0x2b4) + *sel;
+        float len = (float)sqrt((double)(pos[0] * pos[0] + (pos[1] * pos[1] + pos[2] * pos[2])));
+        if (len < radius) {
+            *(unsigned short*)(base + 0x2cc) |= 4;
+            *(short*)(base + 0x2ce) += 1;
+            float inv = 1.0f / len;
+            *(float*)(base + 0x2d0) = (inv * pos[0]) * radius;
+            *(float*)(base + 0x2d4) = (pos[1] * inv) * radius;
+            *(float*)(base + 0x2d8) = (pos[2] * inv) * radius;
+            float d = radius - len;
+            if (*(float*)(base + 0x20) <= *(float*)(base + 0x1c)) {
+                d = *(float*)(base + 0x30) + d;
+                *(float*)(base + 0x30) = d;
+                *(float*)(base + 0x2c) = d;
+                *(float*)(base + 0x28) = d;
+                *(float*)(base + 0x24) = d;
+                *(float*)(base + 0x34) = d * g_1485378;
+                *(float*)(base + 0x38) = d * g_1485378;
+                *(char*)(base + 0x18) = 0;
+                *(char*)(base + 0x19) = 0;
+            }
+            else {
+                int n = (*(int*)(base + 0x184) - *(int*)(base + 0x180)) >> 2;
+                for (int i = 0; i < n; ++i) {
+                    float* e = (float*)(*(int*)(base + 0x180) + i * 4);
+                    *e = d + *e;
+                }
+                *(float*)(base + 0x28) = *(float*)(base + 0x28) + d;
+                *(float*)(base + 0x2c) = *(float*)(base + 0x2c) + d;
+                *(float*)(base + 0x30) = *(float*)(base + 0x30) + d;
+                float zero = 0.0f;
+                float* pfD = (float*)(base + 0x34);
+                float* sel2 = pfD;
+                if (*pfD <= 0.0f) sel2 = &zero;
+                *pfD = *sel2;
+            }
+        }
+    }
+
+    viewer->SetBasis(base + 0x2cc);
+    viewer->FUN_007c4ba0(*(float*)(base + 0x310));
+    viewer->FUN_007c4bc0(*(float*)(base + 0x314));
+
+    SP::cMessageServer_s00f523a0* server = SP::MessageServer();
+    if (server != 0) {
+        SlotMessage_s00f523a0 msg;
+        msg.m38 = 0;
+        msg.vtbl = g_13eb90c;
+        _InterlockedExchange(&msg.mRef, 0);
+        msg.m30 = 0;
+        msg.mZoom = *(float*)(base + 0x10c);
+        msg.mLimit = g_13fec70;
+        msg.vtbl = g_13eb844;
+        server->Send(0x60e4e46e, &msg, 0);
+        msg.Destruct();
+    }
 }
 
 // @ 0x00f52af0
@@ -210,7 +1046,71 @@ template <class T> struct SimpleVector {
 }
 
 struct CloudAdvance { float a, b; char* data; };
-struct cCloudCmdState { void* mOwner; char mEnabled; void Process(int mode, int argc, char** argv); void SetEnabled(char e); };
+
+struct CmdSink3;
+struct CmdSink2;
+
+struct CmdSink {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(unsigned char a, void* b);              // +0x10
+    virtual CmdSink3* v5();                                 // +0x14
+    virtual char v6(void* a, void* b, void* c);             // +0x18
+    virtual void v7(int a);                                 // +0x1c
+    virtual void v8();                                      // +0x20
+    virtual void v9(int a, int b);                          // +0x24
+    virtual void v10();                                     // +0x28
+    virtual char v11(void* a, void* b, void* c);            // +0x2c
+    virtual void v12(int a);                                // +0x30
+    virtual void v13();                                     // +0x34
+    virtual void v14(int a, int b);                         // +0x38
+};
+
+struct CmdSink2 {
+    virtual void q0(); virtual void q1(); virtual void q2(); virtual void q3(); virtual void q4();
+    virtual CmdSink3* q5();                                 // +0x14
+};
+
+struct CmdSink3 {
+    virtual void r0(); virtual void r1(); virtual void r2(); virtual void r3();
+    virtual void r4(); virtual void r5(); virtual void r6(); virtual void r7(); virtual void r8();
+    virtual char r9(int a, int b, int c);                   // +0x24
+};
+
+struct CmdOwner {
+    virtual void o0(); virtual void o1(); virtual void o2(); virtual void o3();
+    virtual void o4(); virtual void o5(); virtual void o6(); virtual void o7();
+    virtual CmdSink*  o8();                                 // +0x20
+    virtual void o9(); virtual void o10(); virtual void o11();
+    virtual CmdSink2* o12();                                // +0x30
+};
+
+struct cCloudCmdState {
+    char     pad00[0xc];
+    uint8_t  b0c;                   // +0x0c
+    char     pad0d;
+    uint8_t  b0e;                   // +0x0e
+    char     pad0f[0x1c - 0x0f];
+    char*    p1c;                   // +0x1c
+    char     pad20[0x28 - 0x20];
+    CmdOwner* mOwner;               // +0x28
+    char     pad2c[0xcc - 0x2c];
+    uint32_t fcc, fd0, fd4;         // +0xcc, +0xd0, +0xd4
+    char     padD8[0x138 - 0xd8];
+    uint32_t f138, f13c, f140;      // +0x138, +0x13c, +0x140
+    char     pad144[0x180 - 0x144];
+    int      i180;                  // +0x180
+    char     pad184[0x1d8 - 0x184];
+    int      i1d8;                  // +0x1d8
+    int      i1dc;                  // +0x1dc
+    char     pad1e0[0x230 - 0x1e0];
+    int      i230;                  // +0x230
+    int      i234;                  // +0x234
+    char     b238[4];               // +0x238
+    uint8_t  b23c;                  // +0x23c
+
+    bool Process(int mode, int* args, int argc);    // 0x00f58240
+    void SetEnabled(char e);
+};
 
 struct CloudAdvance_s00f58120 {
     char  pad00[0x08];
@@ -246,12 +1146,86 @@ bool __cdecl AdvanceCloud(CloudAdvance_s00f58120* o, float dt, char* p3, char* p
 }
 
 // @ 0x00f58240
-void cCloudCmdState::Process(int mode, int argc, char** argv)
+bool cCloudCmdState::Process(int mode, int* args, int argc)
 {
-    if (argc <= 0 || argv == 0) return;
-    if (mode == 0) { mEnabled = 1; }
-    else if (mode == 1) { mEnabled = 0; }
-    else if (mode == 2) { mEnabled = (char)argc; }
+    if (mode == 0) {
+        if (argc > 1 && args[1] != (int)(uint8_t)p1c[0x129])
+            return 1;
+        int v = args[0];
+        if (i1d8 == v && i1dc == (v >> 31))
+            return 1;
+        i1d8 = v;
+        i1dc = v >> 31;
+        if (i230 < 0)
+            return 1;
+
+        CmdSink* p = mOwner->o8();
+        p->v12(i230);
+
+        uint32_t local[8];
+        memcpy(local, p1c + 0x108, 0x20);
+        ((uint8_t*)local)[8] = 9;
+        if (((uint8_t*)local)[9] == 0x0f) {
+            CmdSink2* q = mOwner->o12();
+            CmdSink3* r = q->q5();
+            ((uint8_t*)local)[8] = (uint8_t)r->r9((int)local[6], (int)local[7], 9);
+        }
+
+        char* arg = ((char*)this - 8) ? ((char*)this - 4) : 0;
+        if (p->v11(arg, local, &i230)) {
+            b23c = ((uint8_t*)local)[8];
+            p->v4(b23c, b238);
+            if (!b0c)
+                return 1;
+            if (!b0e)
+                return 1;
+            p->v14(i230, 1);
+            return 1;
+        }
+        i230 = -1;
+        return 1;
+    }
+    if (mode == 1) {
+        if (argc > 1 && args[1] != (int)(uint8_t)p1c[0x129])
+            return 1;
+        int v = args[0];
+        if (i1d8 == v && i1dc == (v >> 31))
+            return 1;
+        i1d8 = v;
+        i1dc = v >> 31;
+        if (i234 < 0)
+            return 1;
+
+        CmdSink* p = mOwner->o8();
+        p->v7(i234);
+
+        uint32_t local[8];
+        memcpy(local, p1c + 0x108, 0x20);
+        ((uint8_t*)local)[8] = 0;
+        if (((uint8_t*)local)[9] == 0x0f) {
+            CmdSink2* q = mOwner->o12();
+            CmdSink3* r = q->q5();
+            ((uint8_t*)local)[8] = (uint8_t)r->r9((int)local[0], (int)local[1], 0);
+        }
+
+        if (p->v6((char*)this - 8, local, &i234)) {
+            b23c = ((uint8_t*)local)[8];
+            p->v4(b23c, b238);
+            if (!b0c)
+                return 1;
+            if (!b0e)
+                return 1;
+            p->v9(i234, 1);
+            return 1;
+        }
+        i234 = -1;
+        return 1;
+    }
+    if (mode == 2) {
+        i180 = args[0];
+        return 1;
+    }
+    return 0;
 }
 
 struct CmdSink3_s00f58520;
@@ -474,14 +1448,26 @@ void cSwarmField::Generate(void* out)
     m_14c = (unsigned short)(m_14c + 1);
 }
 
+struct VecT_s00f585b0 : Vec3 { VecT_s00f585b0() {} VecT_s00f585b0(float a, float b, float c) { x = a; y = b; z = c; } };
+struct CopyT_s00f585b0 : Vec3 { CopyT_s00f585b0() {} CopyT_s00f585b0(const Vec3& v) { x = v.x; y = v.y; z = v.z; } };
+static __forceinline VecT_s00f585b0 Add(const float* a, const float* b) { return VecT_s00f585b0(a[0] + b[0], a[1] + b[1], a[2] + b[2]); }
+static __forceinline VecT_s00f585b0 Scl(const Vec3& a, const float& s) { return VecT_s00f585b0(a.x * s, a.y * s, a.z * s); }
+static __forceinline VecT_s00f585b0 Mul(const Vec3& a, const float& s) { return VecT_s00f585b0(s * a.x, s * a.y, s * a.z); }
+extern "C" void __cdecl FUN_00a79f60(void* a1, float a2, void* a3, const void* a4, const void* a5, void* a6);
+
 // @ 0x00f58640
-void FUN_00f58640(float* out, float dx, float dy, float* src, const void* owner)
+void __cdecl FUN_00f58640(void* a1, float t, void* a3, void* a4)
 {
-    const float half = 0.5f;
-    out[0] = src[0] + dx * half;
-    out[1] = src[1] + dy * half;
-    out[2] = src[2] * half;
-    (void)owner;
+    char* src = (char*)a3;
+    char* own = (char*)a4;
+    void* list = own + 0x21c;
+    if (*(int*)(own + 0x21c) == *(int*)(own + 0x220))
+        list = src + 0x254;
+    void* p = a1 ? (void*)((char*)a1 + 8) : 0;
+    const CopyT_s00f585b0 c = Scl(Add((float*)(src + 0x34), (float*)(src + 0x28)), 0.5f);
+    const CopyT_s00f585b0 pos = Mul(c, *(float*)(src + 0x40));
+    const CopyT_s00f585b0 off = Scl(Add((float*)(src + 0x48), (float*)(src + 0x54)), 0.5f);
+    FUN_00a79f60(p, t, list, &off, &pos, own + 0xd0);
 }
 
 // @ 0x00f58740
@@ -647,23 +1633,241 @@ void cSwarmField::SetObject(void* obj)
     *((byte*)(char*)m_228 + 0x234) = 1;
 }
 
+static __forceinline float Between(const float& a, const float& b, float t) { return (b - a) * t + a; }
+struct FloatValue_s00f585b0 {
+    float v;
+    FloatValue_s00f585b0() {}
+    FloatValue_s00f585b0(float a) { v = a; }
+};
+struct FloatCurve_s00f585b0 {
+    const float* mBegin;
+    const float* mEnd;
+    bool empty() const { return mBegin == mEnd; }
+    unsigned int size() const { return (unsigned int)(mEnd - mBegin); }
+};
+struct cSwarmFieldInfo_s00f585b0 {
+    char mPad000[0x84];
+    FloatCurve_s00f585b0 mCurve;             // 0x84
+};
+static __forceinline float SampleFloatCurve(const FloatCurve_s00f585b0& curve, FloatValue_s00f585b0 t)
+{
+    const unsigned int last = curve.size() - 1;
+    if (last == 0)
+        return *curve.mBegin;
+    const float place = (float)last * t.v;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return Between(curve.mBegin[index], curve.mBegin[index + 1], fraction);
+    return curve.mBegin[index];
+}
+struct cSwarmParams_s00f585b0 {
+    char mPad000[8];
+    float mTime;                 // 0x08
+    float mDuration;             // 0x0c
+    char mPad010[0x28 - 0x10];
+    float mScale;                // 0x28
+};
+// A member read through a null-checked accessor: the value is loaded into a register of its own.
+static __forceinline int LoadValue(const int& member) { return member ? member : 0; }
+extern "C" void __cdecl FUN_00a7f5a0(void* a1, void* a2, void* a3, int a4,
+                                     float a5, void* a6, void* a7, void* a8,
+                                     bool a9, void* a10, int a11);
+
 // @ 0x00f58a60
 void cSwarmField::Update(void* p, void* arg)
 {
-    (void)p; (void)arg;
+    const cSwarmFieldInfo_s00f585b0* info = (const cSwarmFieldInfo_s00f585b0*)m_owner;
+    const cSwarmParams_s00f585b0* q = (const cSwarmParams_s00f585b0*)p;
+    float v = m_19c * q->mScale;
+    if (!info->mCurve.empty())
+        v = v * SampleFloatCurve(info->mCurve, FloatValue_s00f585b0(q->mTime / q->mDuration));
+    const FloatValue_s00f585b0 scale(m_118);
+    FUN_00a7f5a0(m_2c, m_30, m_1ec, LoadValue(m_204), scale.v * v, arg,
+                 (char*)p + 0x10, (char*)p + 0x1c, m_16 == 0,
+                 (char*)this + 0x108, 0);
+}
+
+struct Matrix33_s00f585b0 { float m[9]; };
+struct cSwarmTransform_s00f585b0 {
+    unsigned short mFlags;                  // 0x00
+    unsigned short mRevision;               // 0x02
+    Vec3           mOffset;                 // 0x04
+    float          mScale;                  // 0x10
+    Matrix33_s00f585b0 mRotation;           // 0x14
+    void SetRotation(const Matrix33_s00f585b0& rotation)
+    {
+        mFlags |= 2;
+        ++mRevision;
+        mRotation = rotation;
+    }
+};
+static __forceinline Vec3 Rotate(const Matrix33_s00f585b0& r, const Vec3& v)
+{
+    Vec3 out;
+    out.x = (r.m[2] * v.z + r.m[1] * v.y) + r.m[0] * v.x;
+    out.y = (r.m[5] * v.z + r.m[4] * v.y) + r.m[3] * v.x;
+    out.z = (r.m[8] * v.z + r.m[7] * v.y) + r.m[6] * v.x;
+    return out;
+}
+static __forceinline void Divide(Vec3& v, float d)
+{
+    const float s = 1.0f / d;
+    float* a = &v.x;
+    a[0] *= s;
+    a[1] *= s;
+    a[2] *= s;
+}
+static __forceinline void ToLocal(const cSwarmTransform_s00f585b0& t, Vec3& v)
+{
+    v.x -= t.mOffset.x;
+    v.y -= t.mOffset.y;
+    v.z -= t.mOffset.z;
+    if (t.mScale != 1.0f)
+        Divide(v, t.mScale);
+    if (t.mFlags & 2)
+        v = Rotate(t.mRotation, v);
+}
+static __forceinline float Length(const Vec3& v)
+{
+    return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
 }
 
 // @ 0x00f58b70
-void cSwarmField::SetPoint(float* p) { (void)p; }
+void cSwarmField::SetPoint(float* p)
+{
+    Vec3 q;
+    q.x = p[0];
+    q.y = p[1];
+    q.z = p[2];
+    ToLocal(*(const cSwarmTransform_s00f585b0*)&m_108, q);
+    ToLocal(*(const cSwarmTransform_s00f585b0*)&m_d0, q);
+
+    const char* info = (const char*)m_owner;
+    const float radius = (*(const float*)(info + 0x10) + *(const float*)(info + 0xc)) * 0.5f;
+    const float s = radius * radius * 0.5f;
+    Vec3 drift;
+    drift.x = m_6c;
+    drift.y = m_70;
+    drift.z = m_74;
+    Vec3 v;
+    v.x = q.x - drift.x * s;
+    v.y = q.y - drift.y * s;
+    v.z = q.z - drift.z * s;
+
+    const float len = Length(v);
+    if (len > 0.0f)
+        Divide(v, len);
+
+    Matrix33_s00f585b0 basis;
+    FUN_00a81a20(&v.x, basis.m);
+    ((cSwarmTransform_s00f585b0*)&m_d0)->SetRotation(basis);
+    info = (const char*)m_owner;
+    m_168 = (1.0f / radius) / ((*(const float*)(info + 0x44) + *(const float*)(info + 0x40)) * 0.5f) * len;
+}
+
+struct cSwarmCurves_s00f585b0 {                        // the second argument: the effect's description
+    char mPad000[0x180];
+    const Vec3* mColorBegin;                // 0x180
+    const Vec3* mColorEnd;                  // 0x184
+    char mPad188[0x194 - 0x188];
+    const float* mSizeBegin;                // 0x194
+    const float* mSizeEnd;                  // 0x198
+};
+struct cSwarmWarpState_s00f585b0 {                     // the first argument
+    char mPad000[0xd4];
+    Vec3 mOrigin;                            // 0x0d4
+    char mPad0e0[0xf0 - 0xe0];
+    Vec3 mAxis;                              // 0x0f0, 0x0f4, 0x0f8
+    char mPad0fc[0x1c8 - 0xfc];
+    Vec3 mBoxMin;                            // 0x1c8
+    Vec3 mBoxMax;                            // 0x1d4
+};
+static __forceinline Vec3 Sub(const Vec3& a, const Vec3& b)
+{
+    Vec3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vec3 Mul(const Vec3& a, const Vec3& b)
+{
+    Vec3 r;
+    r.x = a.x * b.x;
+    r.y = a.y * b.y;
+    r.z = a.z * b.z;
+    return r;
+}
+static __forceinline Vec3 Add(const Vec3& a, const Vec3& b)
+{
+    Vec3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline Vec3 Div(const Vec3& a, const Vec3& b)
+{
+    Vec3 r = a;
+    r.x /= b.x;
+    r.y /= b.y;
+    r.z /= b.z;
+    return r;
+}
+static __forceinline Vec3 Between(const Vec3& a, const Vec3& b, float t)
+{
+    Vec3 r;
+    r.x = a.x + (b.x - a.x) * t;
+    r.y = a.y + (b.y - a.y) * t;
+    r.z = a.z + (b.z - a.z) * t;
+    return r;
+}
+template <class T> static __forceinline T SampleCurve(const T* const& begin, const T* const& end, float t)
+{
+    const unsigned int last = (unsigned int)(end - begin) - 1;
+    if (last == 0)
+        return *begin;
+    const float place = (float)last * t;
+    const int index = (int)place;
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return Between(begin[index], begin[index + 1], fraction);
+    return begin[index];
+}
+static __forceinline CopyT_s00f585b0 SampleColor(const Vec3* const& begin, const Vec3* const& end, float t)
+{
+    const unsigned int last = (unsigned int)(end - begin) - 1;
+    if (last == 0)
+        return CopyT_s00f585b0(*begin);
+    const float place = (float)last * t;
+    const int index = (int)place;
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return CopyT_s00f585b0(Between(begin[index], begin[index + 1], fraction));
+    return CopyT_s00f585b0(begin[index]);
+}
 
 // @ 0x00f58ed0
-void WarpPoint(void* state, const void* unused, Vec3* pt, Vec3* mul)
+void __cdecl FUN_00f58ed0(void* st, float* unused, Vec3* pt, Vec3* mul)
 {
-    (void)unused;
-    if (state == 0 || pt == 0 || mul == 0) return;
-    pt->x *= mul->x;
-    pt->y *= mul->y;
-    pt->z *= mul->z;
+    const cSwarmWarpState_s00f585b0* state = (const cSwarmWarpState_s00f585b0*)st;
+    const cSwarmCurves_s00f585b0* curves = (const cSwarmCurves_s00f585b0*)unused;
+
+    Vec3 v = Div(Sub(Sub(*pt, state->mOrigin), state->mBoxMin), Sub(state->mBoxMax, state->mBoxMin));
+    v.x -= (float)SseFloorToInt(v.x);
+    v.y -= (float)SseFloorToInt(v.y);
+    v.z -= (float)SseFloorToInt(v.z);
+
+    const float u = (((v.z - 0.5f) * state->mAxis.z + (v.y - 0.5f) * state->mAxis.y) + (v.x - 0.5f) * state->mAxis.x) + 0.5f;
+    const float t = SseSaturate(u, 1.0f);
+
+    if (curves->mColorBegin != curves->mColorEnd)
+        *mul = Mul(*mul, SampleColor(curves->mColorBegin, curves->mColorEnd, t));
+    if (curves->mSizeBegin != curves->mSizeEnd)
+        mul->x = SampleCurve(curves->mSizeBegin, curves->mSizeEnd, t) * mul->x;
+
+    *pt = Add(Add(state->mBoxMin, Mul(Sub(state->mBoxMax, state->mBoxMin), v)), state->mOrigin);
 }
 
 } // namespace s00f585b0
@@ -671,38 +1875,422 @@ void WarpPoint(void* state, const void* unused, Vec3* pt, Vec3* mul)
 // ---------------------------------------------------------------------------------------------
 // slice s00f59370 -- particle force-map steps
 // ---------------------------------------------------------------------------------------------
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+
 namespace s00f59370 {
 
-struct Vec3 { float x, y, z; };
+struct Vec3 { float x, y, z; Vec3() {} Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {} Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {} };
 struct cTransform_s00f59370 { Vec3 mTranslation; float mScale; };
+struct cSPTransformOps_s00f59370 {
+    unsigned short mFlags;                  // 0x00, bit 1: has rotation
+    unsigned short mPad;                    // 0x02
+    Vec3 mTranslation;                      // 0x04
+    float mScale;                           // 0x10
+    float mRotation[3][3];                  // 0x14, row vectors
+    cSPTransformOps_s00f59370* Assign(const void* src);       // 0x00537dc0
+    void InverseTransformPoint(Vec3* v) const;                // 0x007cda70
+    void InverseRotateVector(Vec3* v) const;                  // 0x00a7ca50
+    void TransformDirection(Vec3* v) const;                   // 0x007cdee0
+};
+struct cParticlesOwner_s00f59370 {
+    void Release(void* block);              // 0x00f58b70
+};
+struct cParticlesForceStep_s00f59370 {
+    char mPad00[0xa0];
+    float mAccA0X;                  // 0xa0
+    float mAccA0Y;                  // 0xa4
+    float mAccA0Z;                  // 0xa8
+    float mAccAcX;                  // 0xac
+    float mAccAcY;                  // 0xb0
+    float mAccAcZ;                  // 0xb4
+    Vec3 mVelocity;                 // 0xb8
+    cSPTransformOps_s00f59370 mXformA;      // 0xc4
+    cSPTransformOps_s00f59370 mXformB;      // 0xfc
+    char mPad138[0x1e0 - 0x138];
+    void* mPtr1e0;
+    char mPad1e4[0x1f8 - 0x1e4];
+    unsigned char mFlag1f8;         // 0x1f8
+    void FUN_00f59370(const void* a, const void* b);       // 0x00f59370
+};
+extern "C" const float g_noDirection;       // 0x015b0c34
 
 // @ 0x00f59370
-void FUN_00f59370(void* self, const cTransform_s00f59370* a, const cTransform_s00f59370* b)
+void cParticlesForceStep_s00f59370::FUN_00f59370(const void* a, const void* b)
 {
-    Vec3* v = (Vec3*)self;
-    v->x = a->mTranslation.x;
-    v->y = a->mTranslation.y;
-    v->z = a->mTranslation.z;
-    (void)b;
+    mXformA.Assign(a);
+    mXformB.Assign(b);
+    if (mPtr1e0)
+        ((cParticlesOwner_s00f59370*)((char*)this - 8))->Release(mPtr1e0);
+    mFlag1f8 = 0;
+
+    Vec3 prev = mVelocity;
+    mVelocity = mXformA.mTranslation;
+
+    if (mXformB.mFlags & 2)
+    {
+        float x = mVelocity.x;
+        float y = mVelocity.y;
+        float z = mVelocity.z;
+        const float (&R)[3][3] = mXformB.mRotation;
+        mVelocity.x = (R[1][0] * y + R[2][0] * z) + R[0][0] * x;
+        mVelocity.y = (R[0][1] * x + R[1][1] * y) + R[2][1] * z;
+        mVelocity.z = (R[0][2] * x + R[1][2] * y) + R[2][2] * z;
+    }
+
+    float s = mXformB.mScale;
+    mVelocity.z = mVelocity.z * s;
+    mVelocity.y = s * mVelocity.y;
+    mVelocity.x = s * mVelocity.x;
+    mVelocity.x = mXformB.mTranslation.x + mVelocity.x;
+    mVelocity.y = mXformB.mTranslation.y + mVelocity.y;
+    mVelocity.z = mXformB.mTranslation.z + mVelocity.z;
+
+    float noDir = g_noDirection;
+    if (mAccA0X == noDir)
+        return;
+    float dx = mVelocity.x - prev.x;
+    float dy = mVelocity.y - prev.y;
+    float dz = mVelocity.z - prev.z;
+    if (mAccA0X == noDir || mAccA0X == -noDir)
+        return;
+    mAccA0X = mAccA0X + dx;
+    mAccA0Y = dy + mAccA0Y;
+    mAccA0Z = dz + mAccA0Z;
+    mAccAcX = mAccAcX + dx;
+    mAccAcY = dy + mAccAcY;
+    mAccAcZ = dz + mAccAcZ;
 }
 
+struct cRigidTransform_s00f59370 {
+    unsigned short mFlags;                  // 0x00, bit 1: has rotation
+    unsigned short mPad;                    // 0x02
+    Vec3 mTranslation;                      // 0x04
+    float mScale;                           // 0x10
+    float mRotation[3][3];                  // 0x14, row vectors
+    void TransformDirection(Vec3* v) const;          // 0x007cdee0
+    void InverseTransformPoint(Vec3* v) const;       // 0x007cda70
+    void InverseTransformVector(Vec3* v) const;      // 0x00a78e90
+    void InverseRotateVector(Vec3* v) const;         // 0x00a7ca50
+};
+struct IEffectMap_s00f59370 {
+    virtual int  AddRef() = 0;
+    virtual int  Release() = 0;
+    virtual void Start() = 0;
+    virtual void Finish() = 0;
+    virtual int  ModificationCount() = 0;
+    virtual void GetBounds(void* out) = 0;
+    virtual bool PointInMap(const Vec3& position) = 0;
+    virtual bool InWorldSpace() = 0;
+    virtual float Height(const Vec3& position) = 0;
+    virtual Vec3 Normal(const Vec3& position) = 0;
+    virtual Vec3 Velocity(const Vec3& position) = 0;
+};
+struct cParticlesDescription_s00f59370 {
+    unsigned int mPad0[2];                  // 0x00
+    unsigned int mFlags;                    // 0x08
+    char mPad0c[0x1bc - 0x0c];
+    float mMapBounce;                       // 0x1bc
+    float mMapRepulseHeight;                // 0x1c0
+    float mMapRepulseStrength;              // 0x1c4
+    float mMapRepulseScoutDistance;         // 0x1c8
+    float mMapRepulseDistance;              // 0x1cc
+    float mMapRepulseKillHeight;            // 0x1d0
+    float mProbabilityDeath;                // 0x1d4
+};
+struct cParticle_s00f59370 {
+    char mPad0[0x10];
+    Vec3 mPosition;                 // 0x10
+    Vec3 mVelocity;                 // 0x1c
+    char mPad28[0x48 - 0x28];
+    Vec3 mTrail[5];                 // 0x48
+    unsigned char mTrailCount;      // 0x84
+};
+struct cParticlesEffect_s00f59370 {
+    char mPad0[0x24];
+    cParticlesDescription_s00f59370* mDesc;         // 0x24
+    char mPad28[0x108 - 0x28];
+    cRigidTransform_s00f59370 mRigidTransform;       // 0x108
+    char mPad140[0x1a4 - 0x140];
+    float mCurrentMapForceScale;                    // 0x1a4
+    char mPad1a8[0x1b8 - 0x1a8];
+    IEffectMap_s00f59370* mForceMap;                // 0x1b8
+    char mPad1bc[0x1c4 - 0x1bc];
+    bool mForceMapInWorldSpace;                     // 0x1c4
+    bool ApplyForceMap(cParticle_s00f59370* particle, float dt);       // 0x00f595e0
+};
+
 // @ 0x00f595e0
-bool ApplyForceMap(void* particle, const cTransform_s00f59370* trans, float dt)
+bool cParticlesEffect_s00f59370::ApplyForceMap(cParticle_s00f59370* particle, float dt)
 {
-    Vec3* v = (Vec3*)particle;
-    if (trans == 0) return false;
-    v->x += trans->mTranslation.x * dt;
-    v->y += trans->mTranslation.y * dt;
-    v->z += trans->mTranslation.z * dt;
+    Vec3 P(particle->mPosition.x, particle->mPosition.y, particle->mPosition.z);
+    Vec3 rot;
+
+    if (mForceMapInWorldSpace)
+    {
+        if (mRigidTransform.mFlags & 2)
+        {
+            const float (&Rm)[3][3] = mRigidTransform.mRotation;
+            rot.x = (Rm[2][0] * P.z + Rm[1][0] * P.y) + Rm[0][0] * P.x;
+            rot.y = (Rm[0][1] * P.x + Rm[2][1] * P.z) + Rm[1][1] * P.y;
+            rot.z = (Rm[0][2] * P.x + Rm[2][2] * P.z) + Rm[1][2] * P.y;
+            P = rot;
+        }
+        float s = mRigidTransform.mScale;
+        P.x = mRigidTransform.mTranslation.x + s * P.x;
+        P.y = mRigidTransform.mTranslation.y + P.y * s;
+        P.z = mRigidTransform.mTranslation.z + P.z * s;
+    }
+
+    if (!mForceMap->PointInMap(P))
+        return ((mDesc->mFlags >> 17) & 1) == 0;
+
+    Vec3 oldPos(particle->mPosition.x, particle->mPosition.y, particle->mPosition.z);
+    unsigned int flags = mDesc->mFlags;
+
+    if ((flags >> 15) & 1)
+    {
+        Vec3 v = mForceMap->Velocity(P);
+        if (mForceMapInWorldSpace)
+            mRigidTransform.InverseTransformVector(&v);
+        float k = mDesc->mMapRepulseStrength;
+        float s = mCurrentMapForceScale;
+        particle->mVelocity.x = s * (k * v.x);
+        particle->mVelocity.y = (v.y * k) * s;
+        particle->mVelocity.z = (v.z * k) * s;
+    }
+    else if ((flags >> 16) & 1)
+    {
+        Vec3 v = mForceMap->Velocity(P);
+        if (mForceMapInWorldSpace)
+            mRigidTransform.InverseTransformVector(&v);
+        float s = mCurrentMapForceScale;
+        particle->mVelocity.x = particle->mVelocity.x + (s * v.x) * dt;
+        particle->mVelocity.y = (v.y * s) * dt + particle->mVelocity.y;
+        particle->mVelocity.z = (v.z * s) * dt + particle->mVelocity.z;
+    }
+    else if ((flags >> 14) & 1)
+    {
+        float scout = mDesc->mMapRepulseScoutDistance;
+        float vx = particle->mVelocity.x;
+        float vy = particle->mVelocity.y;
+        float vz = particle->mVelocity.z;
+        float len = sqrtf(vx * vx + vz * vz + vy * vy);
+        Vec3 d;
+        if (len > 10.0f)
+        {
+            float inv = 1.0f / len;
+            d.x = inv * (scout * vx);
+            d.y = inv * (scout * vy);
+            d.z = inv * (scout * vz);
+        }
+        else
+        {
+            d.x = (scout * vx) * 0.1f;
+            d.y = (scout * vy) * 0.1f;
+            d.z = (scout * vz) * 0.1f;
+        }
+        if (mForceMapInWorldSpace)
+            mRigidTransform.TransformDirection(&d);
+        Vec3 Q(d.x + P.x, d.y + P.y, d.z + P.z);
+        if (mForceMap->PointInMap(Q))
+        {
+            float h = mForceMap->Height(Q);
+            float dist = Q.z - h;
+            if (mDesc->mMapRepulseKillHeight > dist)
+                return false;
+            if (mDesc->mMapRepulseHeight > dist)
+            {
+                Vec3 n = mForceMap->Normal(Q);
+                if (mForceMapInWorldSpace)
+                    mRigidTransform.InverseRotateVector(&n);
+                float t = mDesc->mMapRepulseHeight - dist;
+                t = t * t;
+                float nx = n.x * t;
+                float ny = n.y * t;
+                float nz = n.z * t;
+                float k = (mDesc->mMapRepulseStrength * mCurrentMapForceScale) * dt;
+                particle->mVelocity.x = particle->mVelocity.x + nx * k;
+                particle->mVelocity.y = ny * k + particle->mVelocity.y;
+                particle->mVelocity.z = (mDesc->mMapRepulseDistance * nz) * k + particle->mVelocity.z;
+            }
+        }
+    }
+    else if (mDesc->mMapBounce == 0.0f)
+    {
+        float h = mForceMap->Height(P);
+        if (((mDesc->mFlags >> 18) & 1) || h > P.z)
+        {
+            particle->mPosition.x = P.x;
+            particle->mPosition.y = P.y;
+            particle->mPosition.z = h;
+            Vec3 n = mForceMap->Normal(P);
+            if (mForceMapInWorldSpace)
+            {
+                mRigidTransform.InverseTransformPoint(&particle->mPosition);
+                mRigidTransform.InverseRotateVector(&n);
+            }
+            float vx = particle->mVelocity.x;
+            float vy = particle->mVelocity.y;
+            float vz = particle->mVelocity.z;
+            float d = -((vz * n.z + vy * n.y) + vx * n.x);
+            if (d > 0.0f)
+            {
+                particle->mVelocity.x = n.x * d + vx;
+                particle->mVelocity.y = n.y * d + vy;
+                particle->mVelocity.z = n.z * d + vz;
+            }
+        }
+    }
+    else
+    {
+        float h = mForceMap->Height(P);
+        if (h > P.z)
+        {
+            float death = mDesc->mProbabilityDeath;
+            if (death != 0.0f)
+            {
+                if (death == 1.0f)
+                    return false;
+                if (SP::sMathRandom.RandomDoubleUniform() <= mDesc->mProbabilityDeath)
+                    return false;
+            }
+            particle->mPosition.x = P.x;
+            particle->mPosition.y = P.y;
+            particle->mPosition.z = h;
+            Vec3 n = mForceMap->Normal(P);
+            if (mForceMapInWorldSpace)
+            {
+                mRigidTransform.InverseTransformPoint(&particle->mPosition);
+                mRigidTransform.InverseRotateVector(&n);
+            }
+            float vx = particle->mVelocity.x;
+            float vy = particle->mVelocity.y;
+            float vz = particle->mVelocity.z;
+            float e = ((n.z * vz + n.y * vy) + n.x * vx) * (mDesc->mMapBounce + 1.0f);
+            particle->mVelocity.x = vx - n.x * e;
+            particle->mVelocity.y = vy - n.y * e;
+            particle->mVelocity.z = vz - n.z * e;
+        }
+    }
+
+    int idx = particle->mTrailCount;
+    const Vec3& last = particle->mTrail[idx];
+    float dx = oldPos.x - last.x;
+    float dy = oldPos.y - last.y;
+    float dz = oldPos.z - last.z;
+    if (sqrtf((dz * dz + dy * dy) + dx * dx) >= 0.005f)
+    {
+        int n = idx + 1;
+        if (n >= 5)
+        {
+            particle->mTrail[0] = particle->mTrail[1];
+            particle->mTrail[1] = particle->mTrail[2];
+            particle->mTrail[2] = particle->mTrail[3];
+            particle->mTrail[3] = particle->mTrail[4];
+            particle->mTrail[particle->mTrailCount] = P;
+            return true;
+        }
+        particle->mTrail[n] = P;
+        particle->mTrailCount = (unsigned char)n;
+    }
     return true;
 }
 
-// @ 0x00f59e40
-bool PlaceOnSurface(void* particle, const cTransform_s00f59370* trans)
+struct Vector2_s00f59e40 { float x, y; };
+extern "C" float __cdecl RandomInRange(const Vector2_s00f59e40& range);     // 0x004df2d0
+
+struct cParticlesForceEval_s00f59e40
 {
-    Vec3* v = (Vec3*)particle;
-    if (trans == 0 || v == 0) return false;
-    v->z = trans->mTranslation.z;
+    char mPad00[0x24];                              // 0x00
+    cParticlesDescription_s00f59370* mDesc;         // 0x24
+    char mPad28[0xd0 - 0x28];                       // 0x28
+    cSPTransformOps_s00f59370 mXformA;              // 0xd0
+    cSPTransformOps_s00f59370 mXformB;              // 0x108
+    char mPad140[0x18c - 0x140];                    // 0x140
+    float mMinHeight;                               // 0x18c
+    float mMaxHeight;                               // 0x190
+    char mPad194[0x1bc - 0x194];                    // 0x194
+    IEffectMap_s00f59370* mForceMap;                // 0x1bc
+    char mPad1c0[0x1c5 - 0x1c0];                    // 0x1c0
+    bool mForceMapInWorldSpace;                     // 0x1c5
+    char mPad1c6[0x1d0 - 0x1c6];                    // 0x1c6
+    float mRangeMin;                                // 0x1d0
+    char mPad1d4[0x1dc - 0x1d4];                    // 0x1d4
+    float mRangeMax;                                // 0x1dc
+
+    bool PlaceOnSurface(cParticle_s00f59370* particle);       // 0x00f59e40
+};
+
+// @ 0x00f59e40
+bool cParticlesForceEval_s00f59e40::PlaceOnSurface(cParticle_s00f59370* particle)
+{
+    Vec3 p(particle->mPosition.x, particle->mPosition.y, particle->mPosition.z);
+
+    if (mForceMapInWorldSpace)
+    {
+        if (mXformA.mFlags & 2)
+        {
+            float x = p.x;
+            float y = p.y;
+            float z = p.z;
+            const float (&R)[3][3] = mXformA.mRotation;
+            p.x = (R[1][0] * y + R[2][0] * z) + R[0][0] * x;
+            p.y = (R[0][1] * x + R[1][1] * y) + R[2][1] * z;
+            p.z = (R[0][2] * x + R[1][2] * y) + R[2][2] * z;
+        }
+        float s = mXformA.mScale;
+        Vec3 q(mXformA.mTranslation.x + s * p.x,
+               mXformA.mTranslation.y + s * p.y,
+               mXformA.mTranslation.z + s * p.z);
+        if (mXformB.mFlags & 2)
+        {
+            float x = q.x;
+            float y = q.y;
+            float z = q.z;
+            const float (&R)[3][3] = mXformB.mRotation;
+            q.x = (R[1][0] * y + R[2][0] * z) + R[0][0] * x;
+            q.y = (R[0][1] * x + R[1][1] * y) + R[2][1] * z;
+            q.z = (R[0][2] * x + R[1][2] * y) + R[2][2] * z;
+        }
+        float s2 = mXformB.mScale;
+        p.x = mXformB.mTranslation.x + s2 * q.x;
+        p.y = mXformB.mTranslation.y + s2 * q.y;
+        p.z = mXformB.mTranslation.z + s2 * q.z;
+    }
+
+    if (!mForceMap || !mForceMap->PointInMap(p))
+        return false;
+
+    float h = mForceMap->Height(p);
+    p.z = h;
+    unsigned int flags = mDesc->mFlags;
+    if ((flags >> 6) & 1)
+    {
+        if (mMinHeight > h)
+            return false;
+        if (h > mMaxHeight)
+            return false;
+    }
+    else if ((flags >> 7) & 1)
+    {
+        if (!(h > SP::sMathRandom.RandomDoubleUniform()))
+            return false;
+    }
+    if ((mDesc->mFlags >> 5) & 1)
+    {
+        Vector2_s00f59e40 range;
+        range.x = mRangeMin;
+        range.y = mRangeMax;
+        p.z = h + RandomInRange(range);
+    }
+    if (mForceMapInWorldSpace)
+    {
+        mXformB.InverseTransformPoint(&p);
+        mXformA.InverseTransformPoint(&p);
+    }
+    particle->mPosition.x = p.x;
+    particle->mPosition.y = p.y;
+    particle->mPosition.z = p.z;
     return true;
 }
 
@@ -730,16 +2318,152 @@ void** __cdecl FUN_00f5a1c0()
 // ---------------------------------------------------------------------------------------------
 // slice s00f5a200 -- effect/draw parameter builder
 // ---------------------------------------------------------------------------------------------
+struct VecXform { void Apply(float* v); };     // 0x00a7d6b0 (SP::cSPTransform::RotateVector)
+
 namespace s00f5a200 {
 
+static float g_a0;   // DAT_016c94a0
+static float g_a4;   // DAT_016c94a4
+static float g_a8;   // DAT_016c94a8
+static float g_ac;   // DAT_016c94ac
+static float g_b0;   // DAT_016c94b0
+static float g_b4;   // DAT_016c94b4
+static float g_b8;   // DAT_016c94b8
+static float g_bc;   // DAT_016c94bc
+static float g_c0;   // DAT_016c94c0
+
+struct DrawParams_s00f5a200 {
+    float v0, v1, v2;
+    float v3, v4, v5;
+    float colorR, colorG, colorB, colorA;
+    uint8_t flag28;
+    uint8_t pad29[3];
+    float invW, invH;
+    int   wMinus1, hMinus1;
+    int   log2W;
+    uint8_t alpha40;
+};
+
+struct EffectObject_s00f5a200 {
+    char pad0[0x28];
+    float x0, y0, z0;
+    float x1, y1, z1;
+    char pad40[0x12c - 0x40];
+    uint8_t mode;
+};
+
+extern "C" void BuildDrawParams(int param_1, EffectObject_s00f5a200* p, DrawParams_s00f5a200* out);   // 0x00f5a200
+
 // @ 0x00f5a200
-void BuildDrawParameters(void* out, const void* in, int mode)
-{
-    if (out == 0 || in == 0) return;
-    char* p = (char*)out;
-    const char* q = (const char*)in;
-    for (int i = 0; i < 0x100; ++i) p[i] = q[i];
-    *(int*)(p + 0x34) = mode ? mode - 1 : 0;
+extern "C" void BuildDrawParams(int param_1, EffectObject_s00f5a200* p, DrawParams_s00f5a200* out) {
+    char* c = (char*)p;
+    float* o = (float*)out;
+
+    switch (p->mode) {
+    case 1:
+    case 5: {
+        float c[3];
+        c[0] = (p->x1 + p->x0) * 0.5f;
+        c[1] = (p->y1 + p->y0) * 0.5f;
+        c[2] = (p->z1 + p->z0) * 0.5f;
+        if (p->mode == 1) {
+            ((VecXform*)((char*)param_1 + 0xd0))->Apply(c);
+            ((VecXform*)((char*)param_1 + 0x108))->Apply(c);
+        }
+        float d = c[1] * g_a8 - c[2] * g_a4;
+        float e = c[2] * g_a0 - c[0] * g_a8;
+        float f = c[0] * g_a4 - c[1] * g_a0;
+        float len = (float)sqrt((double)(f * f + e * e + d * d));
+        if (len <= 0.0001f) {
+            out->v0 = g_ac; out->v1 = g_b0; out->v2 = g_b4;
+            out->v3 = g_b8; out->v4 = g_bc;
+            len = g_c0;
+        } else {
+            float inv = 1.0f / len;
+            float nx = inv * d;
+            float ny = e * inv;
+            o[0] = nx;
+            float nz = f * inv;
+            o[1] = ny;
+            o[2] = nz;
+            float bx = o[2] * g_a4 - o[1] * g_a8;
+            float by = o[0] * g_a8 - o[2] * g_a0;
+            float bz = o[1] * g_a0 - o[0] * g_a4;
+            o[3] = bx;
+            o[4] = by;
+            len = bz;
+        }
+        o[5] = len;
+        if (p->mode == 5) {
+            ((VecXform*)((char*)param_1 + 0xd0))->Apply(o);
+            ((VecXform*)((char*)param_1 + 0xd0))->Apply(o + 3);
+            ((VecXform*)((char*)param_1 + 0x108))->Apply(o);
+            ((VecXform*)((char*)param_1 + 0x108))->Apply(o + 3);
+        }
+        break;
+    }
+    case 6: {
+        float* b = o + 3;
+        b[0] = g_a0; b[1] = g_a4; b[2] = g_a8;
+        ((VecXform*)((char*)param_1 + 0xd0))->Apply(b);
+        ((VecXform*)((char*)param_1 + 0x108))->Apply(b);
+        float* pa = *(float**)((char*)param_1 + 0x34);
+        o[0] = pa[0x68 / 4]; o[1] = pa[0x6c / 4]; o[2] = pa[0x70 / 4];
+        float fy = o[1], fx = o[0];
+        o[0] = o[5] * fy - o[4] * o[2];
+        o[1] = b[0] * o[2] - o[5] * fx;
+        o[2] = o[4] * fx - b[0] * fy;
+        float inv = 1.0f / ((float)sqrt((double)(o[0] * o[0] + o[1] * o[1] + o[2] * o[2])) + 0.1f);
+        o[0] *= inv; o[1] *= inv; o[2] *= inv;
+        break;
+    }
+    case 7: {
+        float* pd = *(float**)((char*)param_1 + 0x34);
+        o[3] = pd[0xf4 / 4]; o[4] = pd[0xf8 / 4]; o[5] = pd[0xfc / 4];
+        float* pa = *(float**)((char*)param_1 + 0x34);
+        o[0] = pa[0x68 / 4]; o[1] = pa[0x6c / 4]; o[2] = pa[0x70 / 4];
+        float fy = o[1], fx = o[0];
+        o[0] = o[5] * fy - o[4] * o[2];
+        o[1] = o[3] * o[2] - o[5] * fx;
+        o[2] = o[4] * fx - o[3] * fy;
+        float inv = 1.0f / ((float)sqrt((double)(o[0] * o[0] + o[1] * o[1] + o[2] * o[2])) + 0.1f);
+        o[0] *= inv; o[1] *= inv; o[2] *= inv;
+        break;
+    }
+    default: {
+        float* pf = *(float**)((char*)param_1 + 0x34);
+        o[0] = pf[0x5c / 4]; o[1] = pf[0x60 / 4]; o[2] = pf[100 / 4];
+        pf = *(float**)((char*)param_1 + 0x34);
+        o[3] = pf[0x74 / 4]; o[4] = pf[0x78 / 4]; o[5] = pf[0x7c / 4];
+        break;
+    }
+    }
+
+    if (c[0x178] != 0 || c[0x17a] != 0) {
+        o[6] = (float)(uint8_t)c[0x179] * 0.003921569f;
+        o[7] = (float)(uint8_t)c[0x178] * 0.0627451f;
+        o[8] = (float)(uint8_t)c[0x17b] * 0.003921569f;
+        o[9] = (float)(uint8_t)c[0x17a] * 0.0627451f;
+        ((uint8_t*)o)[0x40] = (uint8_t)c[0x17c];
+    }
+
+    uint8_t flag = ((uint8_t)c[0x12a] < 2 && (uint8_t)c[0x12b] < 2) ? 0 : 1;
+    ((uint8_t*)o)[0x28] = flag;
+    o[0x0b] = 1.0f / (float)(uint8_t)c[0x12a];
+    o[0x0c] = 1.0f / (float)(uint8_t)c[0x12b];
+    out->wMinus1 = (int)(uint8_t)c[0x12a] - 1;
+    out->hMinus1 = (int)(uint8_t)c[0x12b] - 1;
+    out->log2W = 0;
+
+    uint32_t n = (uint8_t)c[0x12a];
+    if (n > 1) {
+        int log2 = 0;
+        do {
+            n >>= 1;
+            ++log2;
+        } while (n > 1);
+        out->log2W = log2;
+    }
 }
 
 } // namespace s00f5a200
@@ -747,15 +2471,434 @@ void BuildDrawParameters(void* out, const void* in, int mode)
 // ---------------------------------------------------------------------------------------------
 // slice s00f5bba0 -- EA::Swarm quad streamer
 // ---------------------------------------------------------------------------------------------
+// Support types for 0x00f5bba0, following slice s00f5bba0 (older cParticlesEffect.obj layout).
+// Names that a generated header already defines (Vector3, cTransform, cGlobalParams,
+// cITextureParticleRenderer) carry a _s00f5bba0 suffix here; their byte layout is unchanged.
+typedef unsigned char u8_s00f5bba0;
+
+struct Vector3_s00f5bba0 { float x, y, z; };
+struct Matrix33_s00f5bba0 { float m[3][3]; };
+struct Matrix44_s00f5bba0 { float m[4][4]; };
+
+template <typename T>
+struct SPVector_s00f5bba0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+};
+
+struct cWiggle_s00f5bba0 { float mTimeRate; Vector3_s00f5bba0 mRateDir; Vector3_s00f5bba0 mWiggleDir; };
+
+struct cParticle_s00f5bba0 {
+    cParticle_s00f5bba0* mpNext;
+    cParticle_s00f5bba0* mpPrev;
+    float mAge;
+    float mLife;
+    Vector3_s00f5bba0 mPosition;
+    Vector3_s00f5bba0 mVelocity;
+    float mOverallSize;
+    float mOverallAspect;
+    float mOverallRotation;
+    float mOverallAlpha;
+    Vector3_s00f5bba0 mOverallColor;
+    u8_s00f5bba0 mFrame;
+    u8_s00f5bba0 mUnused[3];
+};
+
+struct cTransform_s00f5bba0 {
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3_s00f5bba0 mTranslation;
+    float mScale;
+    Matrix33_s00f5bba0 mRotation;
+};
+
+struct cGlobalParams_s00f5bba0 {
+    uint32_t pad[0x1c / 4];
+    Matrix44_s00f5bba0 mProjectionMatrix;
+};
+
+struct cParticlesDescription_s00f5bba0 {
+    void* vftable;
+    uint32_t pad004;
+    uint32_t mFlags;
+    uint32_t pad00c[(0x78 - 0x0c) / 4];
+    float mRateCurveTime;
+    uint32_t pad07c[(0x84 - 0x7c) / 4];
+    SPVector_s00f5bba0<float> mSizeCurve;
+    float mSizeVary;
+    SPVector_s00f5bba0<float> mAspectCurve;
+    float mAspectVary;
+    SPVector_s00f5bba0<float> mRotationCurve;
+    float mRotationVary;
+    float mRotationOffset;
+    SPVector_s00f5bba0<Vector3_s00f5bba0> mColorCurve;
+    Vector3_s00f5bba0 mColorVary;
+    SPVector_s00f5bba0<float> mAlphaCurve;
+    uint32_t pad104[(0x15c - 0x104) / 4];
+    float mVelocityStretch;
+    float mScrewRate;
+    SPVector_s00f5bba0<cWiggle_s00f5bba0> mWiggles;
+    u8_s00f5bba0 mScreenBloomAlphaRate;
+    u8_s00f5bba0 mScreenBloomAlphaBase;
+    u8_s00f5bba0 mScreenBloomSizeRate;
+    u8_s00f5bba0 mScreenBloomSizeBase;
+
+    enum { kFlagScrewCylindrical = 29, kFlagLoopBox = 30 };
+    bool IsSet(int bit) const { return ((mFlags >> bit) & 1) != 0; }
+};
+
+class cITextureParticleRenderer_s00f5bba0 {
+public:
+    virtual int GetBuffer(int count, u8_s00f5bba0** buffer, int* stride) = 0;
+    virtual void GetVertexAndIndexBuffer() = 0;
+    virtual void ReleaseAndDrawBuffer() = 0;
+};
+
+class cParticlesEffect_s00f5bba0 {
+public:
+    uint32_t pad000[0x18 / 4];
+    cParticle_s00f5bba0* mParticlesFirst;
+    cParticle_s00f5bba0* mParticlesLast;
+    int mParticleCount;
+    cParticlesDescription_s00f5bba0* mDesc;
+    uint32_t pad028[(0x34 - 0x28) / 4];
+    cGlobalParams_s00f5bba0* mGlobalParams;
+    uint32_t pad038[2];
+    double mOverallTime;
+    uint32_t pad048[(0xd0 - 0x48) / 4];
+    cTransform_s00f5bba0 mSourceTransform;
+    cTransform_s00f5bba0 mRigidTransform;
+    uint32_t pad140[(0x19c - 0x140) / 4];
+    float mCurrentSizeScale;
+    float mCurrentAlphaScale;
+    float mCurrentMapForceScale;
+    Vector3_s00f5bba0 mCurrentColorScale;
+};
+
+struct SinCosEntry_s00f5bba0 { float s, c; };
+extern SinCosEntry_s00f5bba0 gSinCosTable[16];   // 0x01677840
+extern float gSinCosInvStep;                     // 0x016c940c
+extern float gSinCosStep;                        // 0x016c9408
+extern float gDegToRad;                          // 0x016c949c
+
+extern void WigglePoint(float time, const SPVector_s00f5bba0<cWiggle_s00f5bba0>& wiggles,
+                        const Vector3_s00f5bba0& origin, Vector3_s00f5bba0& point);          // 0x00a9aff0
+extern void ApplyLoopBox(cParticlesEffect_s00f5bba0* effect, cParticlesDescription_s00f5bba0* desc,
+                         Vector3_s00f5bba0* pos, Vector3_s00f5bba0* color, float* alpha);      // 0x00f58ed0
+
+struct StreamerInfo_s00f5bba0 {
+    Vector3_s00f5bba0 mAxis0;
+    Vector3_s00f5bba0 mAxis1;
+    float mBloomAlphaBase;
+    float mBloomAlphaRate;
+    float mBloomSizeBase;
+    float mBloomSizeRate;
+    uint32_t mPad28[6];
+    u8_s00f5bba0 mBloomInverted;
+    u8_s00f5bba0 mPad41[7];
+};
+
+extern void StreamerSetup(cParticlesEffect_s00f5bba0* effect, cParticlesDescription_s00f5bba0* desc,
+                          StreamerInfo_s00f5bba0* info);                                       // 0x00f5a200
+
+static __forceinline float Min_s00f5bba0(float a, float b)
+{ return _mm_cvtss_f32(_mm_min_ss(_mm_set_ss(a), _mm_set_ss(b))); }
+static __forceinline float Max_s00f5bba0(float a, float b)
+{ return _mm_cvtss_f32(_mm_max_ss(_mm_set_ss(a), _mm_set_ss(b))); }
+static __forceinline float Clamp_s00f5bba0(float v, float lo, float hi)
+{ return Min_s00f5bba0(Max_s00f5bba0(lo, v), hi); }
+static __forceinline int FloatToInt_s00f5bba0(float v)
+{ return _mm_cvt_ss2si(_mm_set_ss(v)); }
+static __forceinline int FloorToInt_s00f5bba0(float v)
+{
+    int i = FloatToInt_s00f5bba0(v);
+    if (v < (float)i) i = i - 1;
+    return i;
+}
+static __forceinline const float& MaxRef_s00f5bba0(const float& a, const float& b)
+{ return (a < b) ? b : a; }
+static __forceinline const float& MinRef_s00f5bba0(const float& a, const float& b)
+{ return (b < a) ? b : a; }
+
+static __forceinline void FastSinCos_s00f5bba0(float angle, float& s, float& c)
+{
+    float k = angle * gSinCosInvStep + 12582912.0f;
+    uint32_t bits = *(uint32_t*)&k;
+    uint32_t idx = bits & 0xf;
+    float r = angle - (float)(int)(bits - 0x4b400000) * gSinCosStep;
+    float s0 = gSinCosTable[idx].s;
+    float c0 = gSinCosTable[idx].c;
+    s = (c0 - s0 * r * 0.5f) * r + s0;
+    c = c0 - (c0 * r * 0.5f + s0) * r;
+}
+
+static __forceinline float SampleCurve_s00f5bba0(const float* curve, unsigned int last, float t)
+{
+    if (last == 0) return curve[0];
+    float f = (float)last * t;
+    int i = (int)f;
+    float frac = f - (float)i;
+    if (frac > 0.0f) return (curve[i + 1] - curve[i]) * frac + curve[i];
+    return curve[i];
+}
+
+static __forceinline Vector3_s00f5bba0 SampleCurve_s00f5bba0(const Vector3_s00f5bba0* curve,
+                                                              unsigned int last, float t)
+{
+    Vector3_s00f5bba0 v;
+    if (last == 0) {
+        v = curve[0];
+    } else {
+        float f = (float)last * t;
+        int i = (int)f;
+        float frac = f - (float)i;
+        const Vector3_s00f5bba0& a = curve[i];
+        if (frac > 0.0f) {
+            const Vector3_s00f5bba0& b = curve[i + 1];
+            v.x = a.x + (b.x - a.x) * frac;
+            v.y = a.y + (b.y - a.y) * frac;
+            v.z = a.z + (b.z - a.z) * frac;
+        } else {
+            v = a;
+        }
+    }
+    return v;
+}
+
+static __forceinline Vector3_s00f5bba0 Rotate_s00f5bba0(const Vector3_s00f5bba0& v,
+                                                        const Matrix33_s00f5bba0& m)
+{
+    Vector3_s00f5bba0 r;
+    r.x = m.m[2][0] * v.z + m.m[1][0] * v.y + m.m[0][0] * v.x;
+    r.y = m.m[2][1] * v.z + m.m[1][1] * v.y + m.m[0][1] * v.x;
+    r.z = m.m[2][2] * v.z + m.m[1][2] * v.y + m.m[0][2] * v.x;
+    return r;
+}
+
+static __forceinline u8_s00f5bba0 ColorToByte_s00f5bba0(float v)
+{ return (u8_s00f5bba0)FloatToInt_s00f5bba0(Min_s00f5bba0(Max_s00f5bba0(0.0f, v) * 255.0f, 255.0f)); }
+
+struct CurveLimits_s00f5bba0 {
+    unsigned int color;
+    unsigned int alpha;
+    unsigned int size;
+    unsigned int rotation;
+};
+
+struct QuadParticle_s00f5bba0 {
+    Vector3_s00f5bba0 pos;
+    float t;
+    Vector3_s00f5bba0 axis;
+    float size;
+    uint32_t color;
+};
+
+static __forceinline void ComputeQuadParticle_s00f5bba0(cParticlesEffect_s00f5bba0* effect,
+                                                        cParticlesDescription_s00f5bba0* desc,
+                                                        const StreamerInfo_s00f5bba0& info,
+                                                        const CurveLimits_s00f5bba0& lim,
+                                                        const cParticle_s00f5bba0* particle,
+                                                        QuadParticle_s00f5bba0& q)
+{
+    const float t = particle->mAge / particle->mLife;
+
+    float size = particle->mOverallSize * effect->mCurrentSizeScale
+               * SampleCurve_s00f5bba0(desc->mSizeCurve.mpBegin, lim.size, t);
+    float rotation = particle->mOverallRotation * SampleCurve_s00f5bba0(desc->mRotationCurve.mpBegin, lim.rotation, t)
+                   + desc->mRotationOffset;
+
+    Vector3_s00f5bba0 c = SampleCurve_s00f5bba0(desc->mColorCurve.mpBegin, lim.color, t);
+    Vector3_s00f5bba0 color;
+    color.x = particle->mOverallColor.x * c.x * effect->mCurrentColorScale.x;
+    color.y = particle->mOverallColor.y * c.y * effect->mCurrentColorScale.y;
+    color.z = particle->mOverallColor.z * c.z * effect->mCurrentColorScale.z;
+
+    float alpha = particle->mOverallAlpha * SampleCurve_s00f5bba0(desc->mAlphaCurve.mpBegin, lim.alpha, t)
+                * effect->mCurrentAlphaScale;
+
+    Vector3_s00f5bba0 pos = particle->mPosition;
+
+    const float screwRate = desc->mScrewRate;
+    if (screwRate != 0.0f) {
+        const Vector3_s00f5bba0& origin = effect->mSourceTransform.mTranslation;
+        float dx = pos.x - origin.x;
+        float dy = pos.y - origin.y;
+        float dz = pos.z - origin.z;
+        float s, cs;
+        if (desc->IsSet(cParticlesDescription_s00f5bba0::kFlagScrewCylindrical)) {
+            float angle = sqrtf(dx * dx + dy * dy) * screwRate;
+            FastSinCos_s00f5bba0(angle, s, cs);
+        } else {
+            FastSinCos_s00f5bba0(dz * screwRate, s, cs);
+        }
+        pos.x = dx * cs - dy * s + origin.x;
+        pos.y = dy * cs + dx * s + origin.y;
+    }
+
+    if (desc->mWiggles.mpBegin != desc->mWiggles.mpEnd)
+        WigglePoint((float)(desc->mRateCurveTime * effect->mOverallTime), desc->mWiggles,
+                    effect->mSourceTransform.mTranslation, pos);
+
+    if (desc->IsSet(cParticlesDescription_s00f5bba0::kFlagLoopBox))
+        ApplyLoopBox(effect, desc, &pos, &color, &alpha);
+
+    const cTransform_s00f5bba0& rigid = effect->mRigidTransform;
+    if (rigid.mFlags & 2)
+        pos = Rotate_s00f5bba0(pos, rigid.mRotation);
+    const float scale = rigid.mScale;
+    pos.x = rigid.mTranslation.x + pos.x * scale;
+    pos.y = rigid.mTranslation.y + pos.y * scale;
+    pos.z = rigid.mTranslation.z + pos.z * scale;
+    size = size * scale;
+
+    if (desc->mScreenBloomAlphaRate || desc->mScreenBloomSizeRate) {
+        const Matrix44_s00f5bba0& m = effect->mGlobalParams->mProjectionMatrix;
+        float sw = m.m[2][3] * pos.z + m.m[1][3] * pos.y + m.m[0][3] * pos.x + m.m[3][3];
+        float invW = 1.0f / sw;
+        float sy = m.m[2][0] * pos.z + m.m[1][0] * pos.y + m.m[0][0] * pos.x + m.m[3][0];
+        float sx = m.m[2][1] * pos.z + m.m[1][1] * pos.y + m.m[0][1] * pos.x + m.m[3][1];
+        sy = invW * sy;
+        sx = invW * sx;
+        float ay = fabsf(sy);
+        float ax = fabsf(sx);
+        float d = 1.0f - MaxRef_s00f5bba0(ay, ax);
+        float sizeFactor;
+        if (d > 0.0f) {
+            float one = 1.0f;
+            float a;
+            if (info.mBloomInverted == 0)
+                a = info.mBloomAlphaRate * d + info.mBloomAlphaBase;
+            else
+                a = (1.0f - d) * info.mBloomAlphaRate + info.mBloomAlphaBase;
+            alpha = alpha * MinRef_s00f5bba0(a, one);
+            float one2 = 1.0f;
+            float b = info.mBloomSizeRate * d + info.mBloomSizeBase;
+            sizeFactor = MinRef_s00f5bba0(b, one2);
+        } else {
+            alpha = info.mBloomAlphaBase * alpha;
+            sizeFactor = info.mBloomSizeBase;
+        }
+        size = sizeFactor * size;
+    }
+
+    u8_s00f5bba0 r = ColorToByte_s00f5bba0(color.x);
+    u8_s00f5bba0 g = ColorToByte_s00f5bba0(color.y);
+    u8_s00f5bba0 b = ColorToByte_s00f5bba0(color.z);
+    u8_s00f5bba0 a = ColorToByte_s00f5bba0(alpha);
+    q.color = ((((uint32_t)a << 8 | r) << 8 | g) << 8) | b;
+
+    Vector3_s00f5bba0 axis0 = info.mAxis0;
+    Vector3_s00f5bba0 axis1 = info.mAxis1;
+    if (desc->mVelocityStretch != 0.0f) {
+        Vector3_s00f5bba0 vel = particle->mVelocity;
+        if (rigid.mFlags & 2)
+            vel = Rotate_s00f5bba0(vel, rigid.mRotation);
+        float v1 = vel.x * info.mAxis1.x + (vel.z * info.mAxis1.z + vel.y * info.mAxis1.y);
+        float v0 = vel.x * info.mAxis0.x + (vel.y * info.mAxis0.y + vel.z * info.mAxis0.z);
+        float len = sqrtf(v0 * v0 + v1 * v1);
+        if (len > 1e-6f) {
+            float inv = 1.0f / len;
+            float cs = inv * v0;
+            float sn = inv * v1;
+            axis1.x = info.mAxis1.x * sn + info.mAxis0.x * cs;
+            axis1.y = info.mAxis1.y * sn + info.mAxis0.y * cs;
+            axis1.z = info.mAxis1.z * sn + info.mAxis0.z * cs;
+            axis0.x = info.mAxis0.x * sn - info.mAxis1.x * cs;
+            axis0.y = info.mAxis0.y * sn - info.mAxis1.y * cs;
+            axis0.z = info.mAxis0.z * sn - info.mAxis1.z * cs;
+            if (len > desc->mVelocityStretch) {
+                float stretch = len / desc->mVelocityStretch;
+                axis1.x = axis1.x * stretch;
+                axis1.y = axis1.y * stretch;
+                axis1.z = axis1.z * stretch;
+            }
+        }
+    }
+
+    if (fabsf(rotation) > 1e-6f) {
+        float s, cs;
+        FastSinCos_s00f5bba0(gDegToRad * rotation, s, cs);
+        axis1.x = axis1.x * cs - axis0.x * s;
+        axis1.y = axis1.y * cs - axis0.y * s;
+        axis1.z = axis1.z * cs - axis0.z * s;
+    }
+
+    q.pos = pos;
+    q.t = t;
+    q.axis = axis1;
+    q.size = size;
+}
+
+struct V4F_s00f5bba0 { float x, y, z, w; };
+struct T2F_s00f5bba0 { float u, v; };
+
 namespace s00f5bba0 {
 
 // @ 0x00f5bba0
-void StreamQuads(void* out, const void* src, int count)
+void Stream_Quad_V4F_N4F_C4B_T2F_Old(cParticlesEffect_s00f5bba0* effect,
+                                     cITextureParticleRenderer_s00f5bba0* renderer,
+                                     u8_s00f5bba0* offsets)
 {
-    if (out == 0 || src == 0) return;
-    char* d = (char*)out;
-    const char* s = (const char*)src;
-    for (int i = 0; i < count; ++i) d[i] = s[i];
+    cParticlesDescription_s00f5bba0* desc = effect->mDesc;
+    StreamerInfo_s00f5bba0 info;
+    StreamerSetup(effect, desc, &info);
+
+    cParticle_s00f5bba0* particle = effect->mParticlesFirst;
+    CurveLimits_s00f5bba0 lim;
+    lim.color    = desc->mColorCurve.size() - 1;
+    lim.alpha    = desc->mAlphaCurve.size() - 1;
+    lim.size     = desc->mSizeCurve.size() - 1;
+    lim.rotation = desc->mRotationCurve.size() - 1;
+
+    int remaining = effect->mParticleCount;
+    while (remaining > 0) {
+        u8_s00f5bba0* buffer;
+        int stride;
+        int count = renderer->GetBuffer(remaining, &buffer, &stride);
+        remaining -= count;
+
+        for (; count > 0; count--) {
+            QuadParticle_s00f5bba0 q;
+            ComputeQuadParticle_s00f5bba0(effect, desc, info, lim, particle, q);
+
+            u8_s00f5bba0* p = buffer + offsets[0];
+            for (int i = 0; i < 4; i++) {
+                V4F_s00f5bba0& v = *(V4F_s00f5bba0*)p;
+                v.x = q.pos.x;
+                v.y = q.pos.y;
+                v.z = q.pos.z;
+                v.w = q.t;
+                p += stride;
+            }
+            p = buffer + offsets[1];
+            for (int i = 0; i < 4; i++) {
+                V4F_s00f5bba0& v = *(V4F_s00f5bba0*)p;
+                v.x = q.axis.x * q.size;
+                v.y = q.axis.y * q.size;
+                v.z = q.axis.z * q.size;
+                v.w = q.size;
+                p += stride;
+            }
+            p = buffer + offsets[2];
+            for (int i = 0; i < 4; i++) {
+                *(uint32_t*)p = q.color;
+                p += stride;
+            }
+            p = buffer + offsets[3];
+            ((T2F_s00f5bba0*)p)->u = 0.0f; ((T2F_s00f5bba0*)p)->v = 0.0f; p += stride;
+            ((T2F_s00f5bba0*)p)->u = 1.0f; ((T2F_s00f5bba0*)p)->v = 0.0f; p += stride;
+            ((T2F_s00f5bba0*)p)->u = 1.0f; ((T2F_s00f5bba0*)p)->v = 1.0f; p += stride;
+            ((T2F_s00f5bba0*)p)->u = 0.0f; ((T2F_s00f5bba0*)p)->v = 1.0f;
+
+            buffer += stride * 4;
+            particle = particle->mpNext;
+        }
+        renderer->ReleaseAndDrawBuffer();
+    }
 }
 
 } // namespace s00f5bba0
@@ -763,18 +2906,309 @@ void StreamQuads(void* out, const void* src, int count)
 // ---------------------------------------------------------------------------------------------
 // slice s00f5ccf0 -- height/edge evaluation
 // ---------------------------------------------------------------------------------------------
+// Support types for 0x00f5ccf0. They use the slice's exact global names and scope so the call to
+// BuildDrawParams gets the same mangled relocation. Vector3 is renamed (its real definition lives in
+// a generated header which we must not copy) but keeps the same 12-byte layout.
+template <class T> struct Vec_s00f5ccf0 { T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator; };
+struct Vec3_s00f5ccf0 { float x, y, z; };
+
+struct Particle_s00f5ccf0 {
+    Particle_s00f5ccf0* mpNext;
+    uint32_t pad04;
+    float mAge;
+    float mLifetime;
+    float mPos[3];
+    uint32_t pad1c[3];
+    float mSize;
+    uint32_t pad2c;
+    float mRotation;
+    float mAlpha;
+    float mColor[3];
+    uint8_t mCorner;
+};
+
+struct EffectDescription_s00f5ccf0 {
+    char pad00[0x84];
+    Vec_s00f5ccf0<float> mSizeCurve;
+    uint32_t pad94[2];
+    Vec_s00f5ccf0<float> mUnusedCurve;
+    uint32_t padac[2];
+    Vec_s00f5ccf0<float> mRotationCurve;
+    uint32_t padc4[2];
+    float mRotationOffset;
+    Vec_s00f5ccf0<Vec3_s00f5ccf0> mColorCurve;
+    uint32_t pade0[4];
+    Vec_s00f5ccf0<float> mAlphaCurve;
+    char pad100[0x178 - 0x100];
+    bool mScreenEdgeFade;
+};
+
+struct DrawParams_s00f5ccf0 {
+    Vec3_s00f5ccf0 axis0;
+    Vec3_s00f5ccf0 axis1;
+    float edgeAlphaBase, edgeAlphaSlope;
+    float edgeSizeBase, edgeSizeSlope;
+    uint32_t flag28;
+    float tileInvW, tileInvH, tileMaxU, tileMaxV, tileLog2W;
+    bool invertEdgeFade;
+};
+
+struct ViewMatrixOwner_s00f5ccf0 { char pad[0x1c]; float m[4][4]; };
+
+struct EmitterContext_s00f5ccf0 {
+    char pad00[0x18];
+    Particle_s00f5ccf0* mpParticles;
+    uint32_t pad1c;
+    int mParticleCount;
+    EffectDescription_s00f5ccf0* mpCurrent;
+    EffectDescription_s00f5ccf0* mpNext;
+    uint32_t pad2c[2];
+    ViewMatrixOwner_s00f5ccf0* mpCamera;
+    float mCrossFade;
+    char pad3c[0x108 - 0x3c];
+    uint32_t mFlags;
+    float mOrigin[3];
+    float mScale;
+    float mRotation[3][3];
+    char pad140[0x19c - 0x140];
+    float mSizeScale;
+    float mAlphaScale;
+    uint32_t pad1a4;
+    float mColorScale[3];
+};
+
+struct VertexWriter_s00f5ccf0 {
+    virtual int Lock(int count, char** ppData, int* pStride);
+    virtual void v1();
+    virtual void Unlock();
+};
+struct VertexFormat_s00f5ccf0 { uint8_t posOffset, dirOffset, colorOffset, cornerOffset; };
+
+// The slice declares BuildDrawParams with these exact parameter type names: forward declare them so
+// the compiler emits the same mangled call relocation. (VC++ 2008 has no C++11 `using X = Y;`.)
+struct EmitterContext;
+struct EffectDescription;
+struct DrawParams;
+void BuildDrawParams(EmitterContext* ctx, EffectDescription* desc, DrawParams* out);   // 0x00F5A200
+
+typedef EmitterContext_s00f5ccf0 EmitterContextLocal;
+typedef EffectDescription_s00f5ccf0 EffectDescriptionLocal;
+typedef DrawParams_s00f5ccf0 DrawParamsLocal;
+
+static float g_angleScale;           // 0x016C949C
+static float g_sinCosTableScale;     // 0x016C940C
+static float g_sinCosTableStep;      // 0x016C9408
+static float g_sinCosTable[16][2];   // 0x01677840
+
 namespace s00f5ccf0 {
 
-// @ 0x00f5ccf0
-float EvaluateCurve(const float* samples, int count, float u)
+template <class T> static uint32_t SegmentCount_s00f5ccf0(const Vec_s00f5ccf0<T>& v)
+{ return (uint32_t)((int)(v.mpEnd - v.mpBegin) - 1); }
+
+static float SampleCurve_s00f5ccf0(const Vec_s00f5ccf0<float>& v, uint32_t n, float t)
 {
-    if (samples == 0 || count <= 0) return 0.0f;
-    float x = u * (float)(count - 1);
-    int i = (int)x;
-    if (i < 0) i = 0;
-    if (i >= count - 1) i = count - 2;
-    float f = x - (float)i;
-    return samples[i] + (samples[i + 1] - samples[i]) * f;
+    if (n == 0) return v.mpBegin[0];
+    float f = (float)n * t;
+    int i = (int)f;
+    float frac = f - (float)i;
+    if (frac > 0.0f) return (v.mpBegin[i + 1] - v.mpBegin[i]) * frac + v.mpBegin[i];
+    return v.mpBegin[i];
+}
+
+static Vec3_s00f5ccf0 SampleCurve_s00f5ccf0(const Vec_s00f5ccf0<Vec3_s00f5ccf0>& v, uint32_t n, float t)
+{
+    if (n == 0) return v.mpBegin[0];
+    float f = (float)n * t;
+    int i = (int)f;
+    float frac = f - (float)i;
+    const Vec3_s00f5ccf0* p = &v.mpBegin[i];
+    if (frac > 0.0f) {
+        Vec3_s00f5ccf0 r;
+        r.x = (p[1].x - p[0].x) * frac + p[0].x;
+        r.y = p[0].y + (p[1].y - p[0].y) * frac;
+        r.y = p[0].y + (p[1].y - p[0].y) * frac;
+        r.z = p[0].z + (p[1].z - p[0].z) * frac;
+        return r;
+    }
+    return *p;
+}
+
+static inline float MaxF_s00f5ccf0(float a, float b) { return (a > b) ? a : b; }
+static inline float MinF_s00f5ccf0(float a, float b) { return (a < b) ? a : b; }
+static inline int RoundToInt_s00f5ccf0(float f) { return _mm_cvtss_si32(_mm_set_ss(f)); }
+static inline uint8_t ToByte_s00f5ccf0(float c)
+{ return (uint8_t)RoundToInt_s00f5ccf0(MinF_s00f5ccf0(MaxF_s00f5ccf0(0.0f, c) * 255.0f, 255.0f)); }
+static inline void Store4_s00f5ccf0(char* p, float a, float b, float c, float d)
+{ float* f = (float*)p; f[0] = a; f[1] = b; f[2] = c; f[3] = d; }
+
+// @ 0x00f5ccf0
+void WriteParticleQuads(EmitterContextLocal* ctx, VertexWriter_s00f5ccf0* writer,
+                        const VertexFormat_s00f5ccf0* format)
+{
+    EffectDescriptionLocal* cur = ctx->mpCurrent;
+    EffectDescriptionLocal* next = ctx->mpNext;
+    DrawParamsLocal dp;
+    BuildDrawParams((EmitterContext*)ctx, (EffectDescription*)cur, (DrawParams*)&dp);
+
+    const uint32_t nColorA = SegmentCount_s00f5ccf0(cur->mColorCurve);
+    const uint32_t nAlphaA = SegmentCount_s00f5ccf0(cur->mAlphaCurve);
+    const uint32_t nSizeA = SegmentCount_s00f5ccf0(cur->mSizeCurve);
+    const uint32_t nUnusedA = SegmentCount_s00f5ccf0(cur->mUnusedCurve);
+    const uint32_t nRotA = SegmentCount_s00f5ccf0(cur->mRotationCurve);
+    const float crossFade = ctx->mCrossFade;
+    Particle_s00f5ccf0* p = ctx->mpParticles;
+    const uint32_t nColorB = SegmentCount_s00f5ccf0(next->mColorCurve);
+    const uint32_t nAlphaB = SegmentCount_s00f5ccf0(next->mAlphaCurve);
+    const uint32_t nSizeB = SegmentCount_s00f5ccf0(next->mSizeCurve);
+    const uint32_t nUnusedB = SegmentCount_s00f5ccf0(next->mUnusedCurve);
+    const float wNext = crossFade * 0.5f;
+
+    int remaining = ctx->mParticleCount;
+    while (remaining > 0)
+    {
+        char* data;
+        int stride;
+        int n = writer->Lock(remaining, &data, &stride);
+        remaining -= n;
+        if (n > 0)
+        {
+            const float wCur = 1.0f - wNext;
+            do
+            {
+                const float t = p->mAge / p->mLifetime;
+                (void)SampleCurve_s00f5ccf0(cur->mUnusedCurve, nUnusedA, t);
+                (void)SampleCurve_s00f5ccf0(next->mUnusedCurve, nUnusedB, t);
+
+                float sizeA = ctx->mSizeScale * SampleCurve_s00f5ccf0(cur->mSizeCurve, nSizeA, t) * p->mSize;
+                float size = ctx->mSizeScale * SampleCurve_s00f5ccf0(next->mSizeCurve, nSizeB, t) * p->mSize * wNext + wCur * sizeA;
+
+                float angle = p->mRotation * SampleCurve_s00f5ccf0(cur->mRotationCurve, nRotA, t) + cur->mRotationOffset;
+
+                Vec3_s00f5ccf0 ca = SampleCurve_s00f5ccf0(cur->mColorCurve, nColorA, t);
+                float rA = p->mColor[0] * ca.x * ctx->mColorScale[0];
+                float gA = ctx->mColorScale[1] * (p->mColor[1] * ca.y);
+                float bA = ctx->mColorScale[2] * (p->mColor[2] * ca.z);
+                Vec3_s00f5ccf0 cb = SampleCurve_s00f5ccf0(next->mColorCurve, nColorB, t);
+                float rB = p->mColor[0] * cb.x * ctx->mColorScale[0];
+                float gB = ctx->mColorScale[1] * (p->mColor[1] * cb.y);
+                float bB = ctx->mColorScale[2] * (p->mColor[2] * cb.z);
+                float red = rB * wNext + rA * wCur;
+                float green = gB * wNext + gA * wCur;
+                float blue = bB * wNext + bA * wCur;
+
+                float alphaA = SampleCurve_s00f5ccf0(cur->mAlphaCurve, nAlphaA, t) * p->mAlpha * ctx->mAlphaScale;
+                float alphaB = SampleCurve_s00f5ccf0(next->mAlphaCurve, nAlphaB, t) * p->mAlpha * ctx->mAlphaScale;
+                float alpha = alphaB * wNext + wCur * alphaA;
+
+                float x = p->mPos[0];
+                float y = p->mPos[1];
+                float z = p->mPos[2];
+                if (ctx->mFlags & 2)
+                {
+                    float tx = ctx->mRotation[2][0] * z + ctx->mRotation[1][0] * y + x * ctx->mRotation[0][0];
+                    float ty = ctx->mRotation[0][1] * x + ctx->mRotation[2][1] * z + ctx->mRotation[1][1] * y;
+                    float tz = ctx->mRotation[0][2] * x + ctx->mRotation[2][2] * z + ctx->mRotation[1][2] * y;
+                    x = tx; y = ty; z = tz;
+                }
+                const float scale = ctx->mScale;
+                float quadSize = scale * size;
+                const float px = ctx->mOrigin[0] + x * scale;
+                const float py = ctx->mOrigin[1] + y * scale;
+                const float pz = ctx->mOrigin[2] + z * scale;
+
+                if (cur->mScreenEdgeFade)
+                {
+                    const float (*m)[4] = ctx->mpCamera->m;
+                    float sx0 = m[2][0] * pz + m[1][0] * py + m[0][0] * px + m[3][0];
+                    float sy0 = m[0][1] * px + m[2][1] * pz + m[1][1] * py + m[3][1];
+                    float w = m[0][3] * px + m[2][3] * pz + m[1][3] * py + m[3][3];
+                    float invW = 1.0f / w;
+                    float sy = invW * sy0;
+                    float sx = invW * sx0;
+                    float ay = fabsf(sy);
+                    float ax = fabsf(sx);
+                    float edge = 1.0f - ((ay > ax) ? ay : ax);
+                    float sizeFade;
+                    if (edge > 0.0f)
+                    {
+                        float a;
+                        if (dp.invertEdgeFade)
+                            a = (1.0f - edge) * dp.edgeAlphaSlope + dp.edgeAlphaBase;
+                        else
+                            a = dp.edgeAlphaSlope * edge + dp.edgeAlphaBase;
+                        alpha = ((1.0f > a) ? a : 1.0f) * alpha;
+                        float s = dp.edgeSizeSlope * edge + dp.edgeSizeBase;
+                        sizeFade = (1.0f > s) ? s : 1.0f;
+                    }
+                    else
+                    {
+                        alpha = dp.edgeAlphaBase * alpha;
+                        sizeFade = dp.edgeSizeBase;
+                    }
+                    quadSize = sizeFade * quadSize;
+                }
+
+                const uint8_t r8 = ToByte_s00f5ccf0(red);
+                const uint8_t g8 = ToByte_s00f5ccf0(green);
+                const uint8_t b8 = ToByte_s00f5ccf0(blue);
+                const uint8_t a8 = ToByte_s00f5ccf0(alpha);
+                const uint32_t color = ((((uint32_t)a8 << 8 | r8) << 8 | g8) << 8) | b8;
+
+                float dx = dp.axis1.x;
+                float dy = dp.axis1.y;
+                float dz = dp.axis1.z;
+                if (fabsf(angle) > 9.99999997e-07f)
+                {
+                    float a = angle * g_angleScale;
+                    float k = a * g_sinCosTableScale + 12582912.0f;
+                    int kBits = *(int*)&k;
+                    int idx = kBits & 0xf;
+                    float s0 = g_sinCosTable[idx][0];
+                    float r = a - (float)(kBits - 0x4b400000) * g_sinCosTableStep;
+                    float c0 = g_sinCosTable[idx][1];
+                    float sinA = (c0 - r * s0 * 0.5f) * r + s0;
+                    float cosA = c0 - (r * c0 * 0.5f + s0) * r;
+                    dx = dp.axis1.x * cosA - dp.axis0.x * sinA;
+                    dy = dp.axis1.y * cosA - dp.axis0.y * sinA;
+                    dz = dp.axis1.z * cosA - dp.axis0.z * sinA;
+                }
+
+                const uint32_t corner = (uint32_t)p->mCorner << 24;
+                char* vPos = data + format->posOffset;
+                char* vDir = data + format->dirOffset;
+                char* vColor = data + format->colorOffset;
+                char* vCorner = data + format->cornerOffset;
+                Store4_s00f5ccf0(vPos, px, py, pz, t);
+                Store4_s00f5ccf0(vDir, dx * quadSize, dy * quadSize, dz * quadSize, quadSize);
+                *(uint32_t*)vColor = color;
+                *(uint32_t*)vCorner = corner;
+                vPos += stride; vDir += stride; vColor += stride; vCorner += stride;
+                Store4_s00f5ccf0(vPos, px, py, pz, t);
+                Store4_s00f5ccf0(vDir, dx * quadSize, dy * quadSize, dz * quadSize, quadSize);
+                *(uint32_t*)vColor = color;
+                *(uint32_t*)vCorner = corner | 0xff0000;
+                vPos += stride; vDir += stride; vColor += stride; vCorner += stride;
+                Store4_s00f5ccf0(vPos, px, py, pz, t);
+                Store4_s00f5ccf0(vDir, dx * quadSize, dy * quadSize, dz * quadSize, quadSize);
+                *(uint32_t*)vColor = color;
+                *(uint32_t*)vCorner = corner | 0xffff00;
+                vPos += stride; vDir += stride; vColor += stride; vCorner += stride;
+                Store4_s00f5ccf0(vPos, px, py, pz, t);
+                Store4_s00f5ccf0(vDir, dx * quadSize, dy * quadSize, dz * quadSize, quadSize);
+                *(uint32_t*)vColor = color;
+                *(uint32_t*)vCorner = corner | 0xff00;
+                data += stride * 4;
+                p = p->mpNext;
+            } while (--n != 0);
+        }
+        writer->Unlock();
+    }
+
+    if (crossFade >= 2.0f)
+    {
+        ctx->mpCurrent = ctx->mpNext;
+        ctx->mCrossFade = 0.0f;
+    }
 }
 
 } // namespace s00f5ccf0
@@ -782,18 +3216,321 @@ float EvaluateCurve(const float* samples, int count, float u)
 // ---------------------------------------------------------------------------------------------
 // slice s00f5dbb0 -- single-description height evaluator
 // ---------------------------------------------------------------------------------------------
+// Support types for 0x00f5dbb0, following slice s00f5dbb0 (single description + cube-map height).
+// Names a generated header already defines carry a _s00f5dbb0 suffix; their byte layout is unchanged.
+template <class T> struct Vec_s00f5dbb0 { T* mpBegin; T* mpEnd; T* mpCapacity; uint32_t mAllocator; };
+struct Vec3_s00f5dbb0 { float x, y, z; };
+
+template <class T> static uint32_t SegmentCount_s00f5dbb0(const Vec_s00f5dbb0<T>& v)
+{ return (uint32_t)((int)(v.mpEnd - v.mpBegin) - 1); }
+
+static float SampleCurve_s00f5dbb0(const Vec_s00f5dbb0<float>& v, uint32_t n, float t)
+{
+    if (n == 0) return v.mpBegin[0];
+    float f = (float)n * t;
+    int i = (int)f;
+    float frac = f - (float)i;
+    if (frac > 0.0f) return (v.mpBegin[i + 1] - v.mpBegin[i]) * frac + v.mpBegin[i];
+    return v.mpBegin[i];
+}
+
+static Vec3_s00f5dbb0 SampleCurve_s00f5dbb0(const Vec_s00f5dbb0<Vec3_s00f5dbb0>& v, uint32_t n, float t)
+{
+    if (n == 0) return v.mpBegin[0];
+    float f = (float)n * t;
+    int i = (int)f;
+    float frac = f - (float)i;
+    const Vec3_s00f5dbb0* p = &v.mpBegin[i];
+    if (frac > 0.0f) {
+        Vec3_s00f5dbb0 r;
+        r.x = (p[1].x - p[0].x) * frac + p[0].x;
+        r.y = p[0].y + (p[1].y - p[0].y) * frac;
+        r.z = p[0].z + (p[1].z - p[0].z) * frac;
+        return r;
+    }
+    return *p;
+}
+
+static inline float MaxF_s00f5dbb0(float a, float b) { return (a > b) ? a : b; }
+static inline float MinF_s00f5dbb0(float a, float b) { return (a < b) ? a : b; }
+static inline int RoundToInt_s00f5dbb0(float f) { return _mm_cvtss_si32(_mm_set_ss(f)); }
+static inline uint8_t ToByte_s00f5dbb0(float c)
+{ return (uint8_t)RoundToInt_s00f5dbb0(MinF_s00f5dbb0(MaxF_s00f5dbb0(0.0f, c) * 255.0f, 255.0f)); }
+static inline const float& MaxRef_s00f5dbb0(const float& a, const float& b) { return (a > b) ? a : b; }
+static inline const float& MinRef_s00f5dbb0(const float& a, const float& b) { return (b > a) ? a : b; }
+
+static float g_angleScale_s00f5dbb0;         // 0x016C949C
+static float g_sinCosTableScale_s00f5dbb0;   // 0x016C940C
+static float g_sinCosTableStep_s00f5dbb0;    // 0x016C9408
+static float g_sinCosTable_s00f5dbb0[16][2]; // 0x01677840
+
+struct Particle_s00f5dbb0 {
+    Particle_s00f5dbb0* mpNext;
+    uint32_t pad04;
+    float mAge;
+    float mLifetime;
+    float mPos[3];
+    uint32_t pad1c[3];
+    float mSize;
+    uint32_t pad2c;
+    float mRotation;
+    float mAlpha;
+    float mColor[3];
+    uint8_t mCorner;
+};
+
+struct EffectDescription_s00f5dbb0 {
+    char pad00[0x84];
+    Vec_s00f5dbb0<float> mSizeCurve;
+    uint32_t pad94[2];
+    Vec_s00f5dbb0<float> mUnusedCurve;
+    uint32_t padac[2];
+    Vec_s00f5dbb0<float> mRotationCurve;
+    uint32_t padc4[2];
+    float mRotationOffset;
+    Vec_s00f5dbb0<Vec3_s00f5dbb0> mColorCurve;
+    uint32_t pade0[4];
+    Vec_s00f5dbb0<float> mAlphaCurve;
+    char pad100[0x178 - 0x100];
+    bool mScreenEdgeFade;
+};
+
+struct DrawParams_s00f5dbb0 {
+    Vec3_s00f5dbb0 axis0;
+    Vec3_s00f5dbb0 axis1;
+    float edgeAlphaBase, edgeAlphaSlope;
+    float edgeSizeBase, edgeSizeSlope;
+    uint32_t flag28;
+    float tileInvW, tileInvH, tileMaxU, tileMaxV, tileLog2W;
+    bool invertEdgeFade;
+};
+
+struct ViewMatrixOwner_s00f5dbb0 { char pad[0x1c]; float m[4][4]; };
+struct HeightCubeMap_s00f5dbb0 { char pad[0x10]; const uint16_t* mpData; };
+
+struct EmitterContext_s00f5dbb0 {
+    char pad00[0x18];
+    Particle_s00f5dbb0* mpParticles;
+    uint32_t pad1c;
+    int mParticleCount;
+    EffectDescription_s00f5dbb0* mpCurrent;
+    uint32_t pad28[3];
+    ViewMatrixOwner_s00f5dbb0* mpCamera;
+    char pad38[0x108 - 0x38];
+    uint32_t mFlags;
+    float mOrigin[3];
+    float mScale;
+    float mRotation[3][3];
+    char pad140[0x19c - 0x140];
+    float mSizeScale;
+    float mAlphaScale;
+    uint32_t pad1a4;
+    float mColorScale[3];
+    HeightCubeMap_s00f5dbb0* mpHeightMap;
+};
+
+struct ScreenPoint_s00f5dbb0 { float x, y; };
+static inline ScreenPoint_s00f5dbb0 ProjectToScreen_s00f5dbb0(const float m[4][4], float px, float py, float pz)
+{
+    float sx0 = m[2][0] * pz + m[1][0] * py + m[0][0] * px + m[3][0];
+    float sy0 = m[2][1] * pz + m[1][1] * py + m[0][1] * px + m[3][1];
+    float w = m[2][3] * pz + m[1][3] * py + m[0][3] * px + m[3][3];
+    float invW = 1.0f / w;
+    ScreenPoint_s00f5dbb0 r;
+    r.x = invW * sx0;
+    r.y = invW * sy0;
+    return r;
+}
+
+struct VertexWriter_s00f5dbb0 {
+    virtual int Lock(int count, char** ppData, int* pStride);
+    virtual void v1();
+    virtual void Unlock();
+};
+struct VertexFormat_s00f5dbb0 { uint8_t posOffset, dirOffset, colorOffset, cornerOffset; };
+
+struct EmitterContext;
+struct EffectDescription;
+struct DrawParams;
+void BuildDrawParams(EmitterContext* ctx, EffectDescription* desc, DrawParams* out);   // 0x00F5A200
+
+typedef EmitterContext_s00f5dbb0 EmitterContextLocal_s00f5dbb0;
+typedef EffectDescription_s00f5dbb0 EffectDescriptionLocal_s00f5dbb0;
+typedef DrawParams_s00f5dbb0 DrawParamsLocal_s00f5dbb0;
+
+static inline void Store4_s00f5dbb0(char* p, float a, float b, float c, float d)
+{ float* f = (float*)p; f[0] = a; f[1] = b; f[2] = c; f[3] = d; }
+
+static inline int CubeTexel_s00f5dbb0(float ratio)
+{ return (int)((ratio + 1.0f) * 256.0f); }
+
 namespace s00f5dbb0 {
 
 // @ 0x00f5dbb0
-float EvaluateHeight(const float* samples, int count, float u)
+void WriteParticleQuadsHeight(EmitterContextLocal_s00f5dbb0* ctx, VertexWriter_s00f5dbb0* writer,
+                              const VertexFormat_s00f5dbb0* format)
 {
-    if (samples == 0 || count <= 0) return 0.0f;
-    float x = u * (float)(count - 1);
-    int i = (int)x;
-    if (i < 0) i = 0;
-    if (i >= count - 1) i = count - 2;
-    float f = x - (float)i;
-    return samples[i] + (samples[i + 1] - samples[i]) * f;
+    const uint16_t* heights = ctx->mpHeightMap->mpData;
+    EffectDescriptionLocal_s00f5dbb0* desc = ctx->mpCurrent;
+    DrawParamsLocal_s00f5dbb0 dp;
+    BuildDrawParams((EmitterContext*)ctx, (EffectDescription*)desc, (DrawParams*)&dp);
+
+    Particle_s00f5dbb0* p = ctx->mpParticles;
+    const uint32_t nAlpha = SegmentCount_s00f5dbb0(desc->mAlphaCurve);
+    const uint32_t nSize = SegmentCount_s00f5dbb0(desc->mSizeCurve);
+    const uint32_t nUnused = SegmentCount_s00f5dbb0(desc->mUnusedCurve);
+    const uint32_t nRot = SegmentCount_s00f5dbb0(desc->mRotationCurve);
+    const uint32_t nColor = SegmentCount_s00f5dbb0(desc->mColorCurve);
+
+    int remaining = ctx->mParticleCount;
+    while (remaining > 0)
+    {
+        char* data;
+        int stride;
+        int n = writer->Lock(remaining, &data, &stride);
+        remaining -= n;
+        if (n > 0)
+        {
+            do
+            {
+                const float t = p->mAge / p->mLifetime;
+                (void)SampleCurve_s00f5dbb0(desc->mUnusedCurve, nUnused, t);
+
+                float size = p->mSize * ctx->mSizeScale * SampleCurve_s00f5dbb0(desc->mSizeCurve, nSize, t);
+                float angle = p->mRotation * SampleCurve_s00f5dbb0(desc->mRotationCurve, nRot, t) + desc->mRotationOffset;
+
+                Vec3_s00f5dbb0 c = SampleCurve_s00f5dbb0(desc->mColorCurve, nColor, t);
+                float red = ctx->mColorScale[0] * (p->mColor[0] * c.x);
+                float green = p->mColor[1] * c.y * ctx->mColorScale[1];
+                float blue = p->mColor[2] * c.z * ctx->mColorScale[2];
+
+                float alpha = p->mAlpha * ctx->mAlphaScale * SampleCurve_s00f5dbb0(desc->mAlphaCurve, nAlpha, t);
+
+                float x = p->mPos[0];
+                float y = p->mPos[1];
+                float z = p->mPos[2];
+                if (ctx->mFlags & 2)
+                {
+                    float tx = ctx->mRotation[2][0] * z + ctx->mRotation[1][0] * y + x * ctx->mRotation[0][0];
+                    float ty = ctx->mRotation[2][1] * z + ctx->mRotation[1][1] * y + ctx->mRotation[0][1] * x;
+                    float tz = ctx->mRotation[2][2] * z + ctx->mRotation[1][2] * y + ctx->mRotation[0][2] * x;
+                    x = tx; y = ty; z = tz;
+                }
+                const float px = ctx->mOrigin[0] + ctx->mScale * x;
+                const float py = ctx->mOrigin[1] + ctx->mScale * y;
+                const float pz = ctx->mOrigin[2] + ctx->mScale * z;
+                float quadSize = ctx->mScale * size;
+
+                if (desc->mScreenEdgeFade)
+                {
+                    const ScreenPoint_s00f5dbb0 sp = ProjectToScreen_s00f5dbb0(ctx->mpCamera->m, px, py, pz);
+                    float sx = sp.x;
+                    float sy = sp.y;
+                    float ay = fabsf(sy);
+                    float ax = fabsf(sx);
+                    float edge = 1.0f - MaxRef_s00f5dbb0(ay, ax);
+                    if (edge > 0.0f)
+                    {
+                        float a;
+                        if (dp.invertEdgeFade)
+                            a = (1.0f - edge) * dp.edgeAlphaSlope + dp.edgeAlphaBase;
+                        else
+                            a = dp.edgeAlphaSlope * edge + dp.edgeAlphaBase;
+                        alpha = MinRef_s00f5dbb0(a, 1.0f) * alpha;
+                        float s = dp.edgeSizeSlope * edge + dp.edgeSizeBase;
+                        quadSize = MinRef_s00f5dbb0(s, 1.0f) * quadSize;
+                    }
+                    else
+                    {
+                        alpha = dp.edgeAlphaBase * alpha;
+                        quadSize = dp.edgeSizeBase * quadSize;
+                    }
+                }
+
+                const uint8_t r8 = ToByte_s00f5dbb0(red);
+                const uint8_t g8 = ToByte_s00f5dbb0(green);
+                const uint8_t b8 = ToByte_s00f5dbb0(blue);
+                const uint8_t a8 = ToByte_s00f5dbb0(alpha);
+                const uint32_t color = ((((uint32_t)a8 << 8 | r8) << 8 | g8) << 8) | b8;
+
+                float dx = dp.axis1.x;
+                float dy = dp.axis1.y;
+                float dz = dp.axis1.z;
+                if (fabsf(angle) > 9.99999997e-07f)
+                {
+                    float a = g_angleScale_s00f5dbb0 * angle;
+                    float k = a * g_sinCosTableScale_s00f5dbb0 + 12582912.0f;
+                    int kBits = *(int*)&k;
+                    int idx = kBits & 0xf;
+                    float s0 = g_sinCosTable_s00f5dbb0[idx][0];
+                    float r = a - (float)(kBits - 0x4b400000) * g_sinCosTableStep_s00f5dbb0;
+                    float c0 = g_sinCosTable_s00f5dbb0[idx][1];
+                    float sinA = (c0 - r * s0 * 0.5f) * r + s0;
+                    float cosA = c0 - (r * c0 * 0.5f + s0) * r;
+                    dx = dp.axis1.x * cosA - dp.axis0.x * sinA;
+                    dy = dp.axis1.y * cosA - dp.axis0.y * sinA;
+                    dz = dp.axis1.z * cosA - dp.axis0.z * sinA;
+                }
+                dx = dx * quadSize;
+                dy = dy * quadSize;
+                dz = dz * quadSize;
+
+                const float ax = fabsf(px);
+                const float ay = fabsf(py);
+                const float az = fabsf(pz);
+                int u, v, face;
+                if (az >= ax && az >= ay)
+                {
+                    u = CubeTexel_s00f5dbb0(px / pz);
+                    v = CubeTexel_s00f5dbb0(py / az);
+                    face = (pz < 0.0f) ? 1 : 0;
+                }
+                else if (ay >= ax)
+                {
+                    u = CubeTexel_s00f5dbb0(pz / py);
+                    v = CubeTexel_s00f5dbb0(px / ay);
+                    face = (py < 0.0f) ? 5 : 4;
+                }
+                else
+                {
+                    u = CubeTexel_s00f5dbb0(py / px);
+                    v = CubeTexel_s00f5dbb0(pz / ax);
+                    face = (px < 0.0f) ? 3 : 2;
+                }
+                if (u == 512) u = 511;
+                if (v == 512) v = 511;
+                const float height = (float)((int)heights[(face * 512 + v) * 512 + u] - 0x8000) * 0.0030517578125f;
+
+                const uint32_t corner = (uint32_t)p->mCorner << 24;
+                char* vPos = data + format->posOffset;
+                char* vDir = data + format->dirOffset;
+                char* vColor = data + format->colorOffset;
+                char* vCorner = data + format->cornerOffset;
+                Store4_s00f5dbb0(vPos, px, py, pz, height);
+                Store4_s00f5dbb0(vDir, dx, dy, dz, quadSize);
+                *(uint32_t*)vColor = color;
+                *(uint32_t*)vCorner = corner;
+                vPos += stride; vDir += stride; vColor += stride; vCorner += stride;
+                Store4_s00f5dbb0(vPos, px, py, pz, height);
+                Store4_s00f5dbb0(vDir, dx, dy, dz, quadSize);
+                *(uint32_t*)vColor = color;
+                *(uint32_t*)vCorner = corner | 0xff0000;
+                vPos += stride; vDir += stride; vColor += stride; vCorner += stride;
+                Store4_s00f5dbb0(vPos, px, py, pz, height);
+                Store4_s00f5dbb0(vDir, dx, dy, dz, quadSize);
+                *(uint32_t*)vColor = color;
+                *(uint32_t*)vCorner = corner | 0xffff00;
+                vPos += stride; vDir += stride; vColor += stride; vCorner += stride;
+                Store4_s00f5dbb0(vPos, px, py, pz, height);
+                Store4_s00f5dbb0(vDir, dx, dy, dz, quadSize);
+                *(uint32_t*)vColor = color;
+                *(uint32_t*)vCorner = corner | 0xff00;
+                data += stride * 4;
+                p = p->mpNext;
+            } while (--n != 0);
+        }
+        writer->Unlock();
+    }
 }
 
 } // namespace s00f5dbb0
@@ -801,39 +3538,116 @@ float EvaluateHeight(const float* samples, int count, float u)
 // ---------------------------------------------------------------------------------------------
 // slice s00f5e910 -- particle initialisation / motion
 // ---------------------------------------------------------------------------------------------
+// Support types for 0x00f5e910. They use the exact names and scope of the slice's EA::Swarm types so
+// the compiler emits the same call relocations. Vector3 is only forward declared: its real definition
+// lives in a generated header under src/game/include, which we must not copy.
+namespace EA { namespace Swarm {
+
+struct Vector3;
+
+struct cParticleBase_s00f5e910_local { float mAge, mLife; float mPosition[3], mVelocity[3]; };
+struct cParticle {
+    void* mpNext; void* mpPrev;
+    cParticleBase_s00f5e910_local mBase;
+    float mSize, mAspectRatio, mRotation, mAlpha;
+    float mColor[3];
+    uint8_t mFrame; uint8_t mUnused[3];
+};
+struct cParticlesDescription {
+    uint32_t mPad0[2]; uint32_t mFlags;
+    uint8_t mPad0c[0x158 - 0x0c];
+    float mField158;
+    uint8_t mPad15c[0x238 - 0x15c];
+    void* mImpulseTable;
+};
+struct cParticleUpdateParams {
+    uint8_t mPad00[0x6c];
+    float mImpulse[3];
+    uint8_t mPad78[0x1c];
+    float mTarget[3];
+    float mFieldA0;
+    uint8_t mPadA4[0x114];
+    uint32_t mField1b8;
+};
+
+bool ApplyDirectedImpulse(const void* table, const Vector3* direction, float scale, Vector3* out); // 0x00a79500
+bool FUN_00f58a60(cParticle* particle, const Vector3* previousPosition);                            // 0x00f58a60
+bool ApplyForceMap(cParticle* particle, float dt);                                                  // 0x00f595e0
+
+}} // namespace EA::Swarm
+
+using namespace EA::Swarm;
+
 namespace s00f5e910 {
 
-struct cParticle { float age, life, x, y, z, vx, vy, vz; };
+struct cParticleStub { float age, life, x, y, z, vx, vy, vz; };
 struct cParticlesEffect {
     void* mpDescription;
     void InitParticleQuadTables(bool b);
-    void FUN_00f5eb80(cParticle* p, float t);
-    void FUN_00f5f6a0(cParticle* p);
+    void FUN_00f5eb80(cParticleStub* p, float t);
+    void FUN_00f5f6a0(cParticleStub* p);
 };
 
 extern "C" void* g_016c9478;
 
-// @ 0x00f5e910
-void UpdateParticleMotion(cParticle* p, float dt)
-{
-    if (p == 0) return;
-    p->age += dt;
-    if (p->age > p->life) return;
-    p->x += p->vx * dt;
-    p->y += p->vy * dt;
-    p->z += p->vz * dt;
-}
-
-// @ 0x00f5ebf0
-void InitParticle(cParticlesEffect* self, cParticle* p)
-{
-    if (self == 0 || p == 0) return;
-    p->age = 0.0f;
-    p->life = 1.0f;
-    p->x = p->y = p->z = 0.0f;
-}
-
 } // namespace s00f5e910
+
+// @ 0x00f5e910
+bool UpdateParticleMotion(cParticle* particle, float dt,
+                          cParticlesDescription* desc, cParticleUpdateParams* params)
+{
+    float age = particle->mBase.mAge + dt;
+    particle->mBase.mAge = age;
+    if (particle->mBase.mLife <= age)
+        return false;
+
+    for (;;) {
+        float step;
+        if (dt > 0.06666667f)
+            step = 0.06666667f;
+        else
+            step = dt;
+
+    float oldPosition[3];
+    oldPosition[0] = particle->mBase.mPosition[0];
+    oldPosition[1] = particle->mBase.mPosition[1];
+    oldPosition[2] = particle->mBase.mPosition[2];
+    particle->mBase.mPosition[0] = oldPosition[0] + particle->mBase.mVelocity[0] * step;
+    particle->mBase.mPosition[1] = oldPosition[1] + particle->mBase.mVelocity[1] * step;
+    particle->mBase.mPosition[2] = oldPosition[2] + particle->mBase.mVelocity[2] * step;
+
+        float impulse[3];
+        impulse[0] = params->mImpulse[0];
+        impulse[1] = params->mImpulse[1];
+        impulse[2] = params->mImpulse[2];
+        if (((desc->mFlags >> 23) & 1) != 0) {
+            float direction[3];
+            direction[0] = params->mTarget[0] - particle->mBase.mPosition[0];
+            direction[1] = params->mTarget[1] - particle->mBase.mPosition[1];
+            direction[2] = params->mTarget[2] - particle->mBase.mPosition[2];
+            if (!ApplyDirectedImpulse(desc->mImpulseTable, (const Vector3*)direction,
+                                      params->mFieldA0, (Vector3*)impulse))
+                return false;
+        }
+
+        particle->mBase.mVelocity[0] += impulse[0] * step;
+        particle->mBase.mVelocity[1] += impulse[1] * step;
+        particle->mBase.mVelocity[2] += impulse[2] * step;
+        float damping = 1.0f - desc->mField158 * step;
+        particle->mBase.mVelocity[0] *= damping;
+        particle->mBase.mVelocity[1] *= damping;
+        particle->mBase.mVelocity[2] *= damping;
+
+        if (((desc->mFlags >> 12) & 1) != 0 && !FUN_00f58a60(particle, (const Vector3*)oldPosition))
+            return false;
+        if (params->mField1b8 != 0 && !ApplyForceMap(particle, step))
+            return false;
+
+        dt -= step;
+        if (dt <= 0.0f)
+            return true;
+    }
+}
 
 // ---------------------------------------------------------------------------------------------
 // slice s00f5e910 (full layouts) -- EA::Swarm particle quad tables, effect advance and particle release
@@ -1159,6 +3973,160 @@ bool ApplyForceMap(cParticle* particle, float dt);  // 0x00f595e0 (name guessed)
 bool UpdateParticleMotion(cParticle* particle, float dt, cParticlesDescription* desc,
                           cParticleUpdateParams* params);   // 0x00f5e910
 
+// @ 0x00f5ebf0
+bool cParticlesEffect::InitParticle(cParticle* particle)
+{
+    particle->mBase.mAge = 0.0f;
+    particle->mBase.mLife = (float)RandomRange(mDesc->mLife);
+
+    particle->mFrame = mFrameStart;
+    if (mDesc->mFrameRandom > 0)
+    {
+        if (mDesc->mFrameStride > 0)
+            particle->mFrame += (uint8_t)(sRandom.RandomUint32Uniform(mDesc->mFrameRandom) * mDesc->mFrameStride);
+        else
+            particle->mFrame += (uint8_t)sRandom.RandomUint32Uniform(mDesc->mFrameRandom);
+    }
+
+    bool onPath = false;
+    float speed;
+    do
+    {
+        if (TestBit(mDesc->mFlags, 31))
+        {
+            const cPathPoints* path = &mPathPoints;
+            if (mPathPoints.mpBegin == mPathPoints.mpEnd)
+                path = &mDesc->mPathPoints;
+            if (PlaceParticleOnPath(&particle->mBase, path))
+            {
+                onPath = true;
+                break;
+            }
+        }
+
+        if (mDesc->mTorusWidth >= 0.0f)
+            particle->mBase.mPosition = RandomPointInTorus(mEmissionVolume, mDesc->mTorusWidth);
+        else if (TestBit(mDesc->mFlags, 4))
+            particle->mBase.mPosition = RandomPointInEllipsoid(mEmissionVolume);
+        else
+            particle->mBase.mPosition = RandomPointInBox(mEmissionVolume);
+
+        if ((mDesc->mFlags & kSurfaceEmitFlags) != 0 && !PlaceParticleOnSurface(particle))
+            return false;
+
+        particle->mBase.mVelocity = RandomPointInBox(mDesc->mEmitDirection);
+        speed = RandomInRange(Vector2_s00f5e910(mDesc->mEmitSpeed)) * mEmitVelocityScale;
+        {
+            Vector3_s00f5e910& vel = particle->mBase.mVelocity;
+            float lengthSq = vel.SquaredLength();
+            if (lengthSq > 0.0f)
+                vel *= speed / sqrtf(lengthSq);
+        }
+        {
+            float radial = mDesc->mRadialForce;
+            if (radial != 0.0f)
+            {
+                Vector3_s00f5e910 d = particle->mBase.mPosition - mDesc->mRadialForceLocation;
+                float lengthSq = d.SquaredLength();
+                if (lengthSq > 0.0f)
+                    particle->mBase.mVelocity += d * (radial / sqrtf(lengthSq));
+            }
+        }
+    } while (0);
+
+    particle->mSize = (float)(RandomVary(mDesc->mSizeVary) * mCurrentSizeScale);
+    particle->mAspectRatio = (float)RandomVary(mDesc->mAspectRatioVary);
+    particle->mAlpha = (float)RandomVary(mDesc->mAlphaVary);
+    particle->mColor.x = (float)RandomVary(mDesc->mColorVary[0]);
+    particle->mColor.y = (float)RandomVary(mDesc->mColorVary[1]);
+    particle->mColor.z = (float)RandomVary(mDesc->mColorVary[2]);
+
+    if (mEmitColorMap)
+    {
+        Vector3_s00f5e910 p = particle->mBase.mPosition;
+        if (mEmitColorMapInWorldSpace)
+        {
+            mSourceTransform.Transform(p);
+            mRigidTransform.Transform(p);
+        }
+        if (mEmitColorMap->PointInMap(p))
+        {
+            ColorRGBA c = mEmitColorMap->ColorAlpha(p);
+            particle->mAlpha = particle->mAlpha * c.a;
+            particle->mColor = Vector3_s00f5e910(particle->mColor.x * c.r, c.g * particle->mColor.y,
+                                       c.b * particle->mColor.z);
+        }
+    }
+
+    {
+        float rotationVary = mDesc->mRotationVary;
+        if (rotationVary > 0.0f)
+            particle->mRotation = RandomSymmetric(rotationVary);
+        else
+            particle->mRotation = 1.0f;
+    }
+
+    Vector3_s00f5e910& pos = particle->mBase.mPosition;
+    if (mSourceTransform.mFlags & 2)
+        pos = mSourceTransform.Rotate(pos);
+    {
+        float s = mSourceTransform.mScale;
+        pos.x = s * pos.x;
+        pos.y = s * pos.y;
+        pos.z = s * pos.z;
+    }
+    pos.x = mSourceTransform.mTranslation.x + pos.x;
+    pos.y = mSourceTransform.mTranslation.y + pos.y;
+    pos.z = mSourceTransform.mTranslation.z + pos.z;
+    if (mSourceTransform.mFlags & 2)
+        particle->mBase.mVelocity = mSourceTransform.Rotate(particle->mBase.mVelocity);
+
+    if (!onPath && TestBit(mDesc->mFlags, 3))
+    {
+        const cGlobalParams_s00f5e910* gp = mGlobalParams;
+        const Vector3_s00f5e910& v = particle->mBase.mVelocity;
+        float up = v.x * gp->mCameraUp.x + v.z * gp->mCameraUp.z + v.y * gp->mCameraUp.y;
+        float right = v.x * gp->mCameraRight.x + v.z * gp->mCameraRight.z + v.y * gp->mCameraRight.y;
+        float invSpeed = 1.0f / speed;
+        float screen = sqrtf(right * right + up * up) / mDesc->mStretchScale;
+        float size0 = *mDesc->mSizeCurve;
+        pos.x = v.x * 0.5f * screen * size0 * invSpeed + pos.x;
+        pos.y = pos.y + v.y * 0.5f * screen * size0 * invSpeed;
+        pos.z = pos.z + v.z * 0.5f * screen * size0 * invSpeed;
+    }
+
+    if (mHaveSurfacePin)
+    {
+        uint8_t* stateData = mSurfaceStateData;
+        for (cSurfaceRec_s00f5e910* rec = mSurfaceRecsBegin; rec != mSurfaceRecsEnd; ++rec)
+        {
+            if ((rec->mpInfo->mFlags & kSurfacePinFlags) == 0)
+                continue;
+            void* state = rec->mHasStateData ? stateData + rec->mStateDataOffset : 0;
+            Vector3_s00f5e910 normal;
+            if (rec->mpSurface->FindClosestSurfacePoint(pos, pos, &normal, 0, state, 0))
+            {
+                float offset = rec->mpInfo->mPinOffset;
+                if (offset != 0.0f)
+                {
+                    pos.x = pos.x + normal.x * offset;
+                    pos.y = normal.y * offset + pos.y;
+                    pos.z = normal.z * offset + pos.z;
+                }
+                break;
+            }
+        }
+    }
+
+    particle->mPrevPosition = pos;
+    particle->mForces[0] = Vector3_s00f5e910(0.0f, 0.0f, 0.0f);
+    particle->mForces[1] = Vector3_s00f5e910(0.0f, 0.0f, 0.0f);
+    particle->mForces[2] = Vector3_s00f5e910(0.0f, 0.0f, 0.0f);
+    particle->mForces[3] = Vector3_s00f5e910(0.0f, 0.0f, 0.0f);
+    particle->mCollided = false;
+    return true;
+}
+
 // @ 0x00f5eb30
 void InitParticleQuadTables(bool init)
 {
@@ -1290,22 +4258,216 @@ extern "C" int __fastcall FUN_00f5f770(char* self, int edx_unused, int a4)
 } // namespace s00f5f770
 
 // ---------------------------------------------------------------------------------------------
-// slice s00f5f7e0 -- direction normalisation / transform
+// slice s00f5f7e0 -- particle-to-vertex writer (another copy of 0x00aaf700 with other member offsets)
 // ---------------------------------------------------------------------------------------------
 namespace s00f5f7e0 {
 
-struct Vec3_s00f5f7e0 { float x, y, z; };
+struct Vector3_s00f5f7e0 {
+    float x, y, z;
+    Vector3_s00f5f7e0() {}
+    Vector3_s00f5f7e0(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vector3_s00f5f7e0(const Vector3_s00f5f7e0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Matrix3_s00f5f7e0 {
+    Vector3_s00f5f7e0 row[3];
+    Matrix3_s00f5f7e0() {}
+    Matrix3_s00f5f7e0(const Matrix3_s00f5f7e0& o) { row[0] = o.row[0]; row[1] = o.row[1]; row[2] = o.row[2]; }
+};
+struct RawMatrix3_s00f5f7e0 { float f[9]; };
+struct OutRow_s00f5f7e0 { Vector3_s00f5f7e0 v; float w; };
+
+extern Matrix3_s00f5f7e0 g_Identity3;       // 0x016c9440
+extern float g_RadiansScale;                // 0x016c949c
+
+struct cTransform_s00f5f7e0 {               // 0x38
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3_s00f5f7e0 mTranslation;
+    float mScale;
+    Matrix3_s00f5f7e0 mRotation;
+    void RotateZ(float angle);                         // 0x007d1ac0
+    void PostTransformBy(const cTransform_s00f5f7e0& parent);    // 0x00a8a140
+};
+
+void __cdecl BuildBasisMode2(const Vector3_s00f5f7e0* dir, Matrix3_s00f5f7e0* out);   // 0x00a81a20
+void __cdecl BuildBasisMode3(const Vector3_s00f5f7e0* dir, Matrix3_s00f5f7e0* out);   // 0x00a818f0
+void __cdecl BuildBasisMode4(const Vector3_s00f5f7e0* dir, Matrix3_s00f5f7e0* out);   // 0x00a81b80
+
+struct FloatVec_s00f5f7e0 { float* mpBegin; float* mpEnd; float* mpCap; };
+struct Vec3Vec_s00f5f7e0 { Vector3_s00f5f7e0* mpBegin; Vector3_s00f5f7e0* mpEnd; Vector3_s00f5f7e0* mpCap; };
+
+struct Particle_s00f5f7e0 {
+    Particle_s00f5f7e0* mpNext;      // +0x00
+    uint32_t pad04;
+    float mAge;            // +0x08
+    float mLifetime;       // +0x0c
+    Vector3_s00f5f7e0 mPos;          // +0x10
+    Vector3_s00f5f7e0 mDir;          // +0x1c
+    float mSize;           // +0x28
+    uint32_t pad2c;
+    float mSpin;           // +0x30
+    float mAlpha;          // +0x34
+    float mColorMul[3];    // +0x38
+};
+
+struct EmitterInfo_s00f5f7e0 {
+    uint32_t pad0[33];
+    FloatVec_s00f5f7e0 mScaleCurve;      // +0x84
+    uint32_t pad90[9];
+    FloatVec_s00f5f7e0 mSpinCurve;       // +0xb4
+    uint32_t padc0[3];
+    float mSpinBase;                     // +0xcc
+    Vec3Vec_s00f5f7e0 mColorCurve;       // +0xd0
+    uint32_t paddc[5];
+    FloatVec_s00f5f7e0 mAlphaCurve;      // +0xf0
+    uint32_t padfc[12];
+    uint8_t mOrientMode;                 // +0x12c
+};
+
+struct IVertexStream_s00f5f7e0 {
+    virtual int Acquire(int count, char** ppBuf, int* pStride);  // +0
+    virtual void Commit();                                       // +4
+};
+
+inline float EvalCurve(const FloatVec_s00f5f7e0& v, uint32_t n, float t)
+{
+    if (n == 0)
+        return v.mpBegin[0];
+    int i = (int)((float)n * t);
+    float frac = (float)n * t - (float)i;
+    if (frac > 0.0f) {
+        float a = v.mpBegin[i];
+        return (v.mpBegin[i + 1] - a) * frac + a;
+    }
+    return v.mpBegin[i];
+}
+
+inline Vector3_s00f5f7e0 operator-(const Vector3_s00f5f7e0& a, const Vector3_s00f5f7e0& b)
+{
+    Vector3_s00f5f7e0 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r;
+}
+inline Vector3_s00f5f7e0 operator*(const Vector3_s00f5f7e0& a, float s)
+{
+    Vector3_s00f5f7e0 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r;
+}
+inline Vector3_s00f5f7e0 operator+(const Vector3_s00f5f7e0& a, const Vector3_s00f5f7e0& b)
+{
+    Vector3_s00f5f7e0 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r;
+}
+
+inline Vector3_s00f5f7e0 EvalColorCurve(const Vec3Vec_s00f5f7e0& v, uint32_t n, float t)
+{
+    if (n == 0)
+        return v.mpBegin[0];
+    int i = (int)((float)n * t);
+    float frac = (float)n * t - (float)i;
+    if (frac > 0.0f) {
+        Vector3_s00f5f7e0 d = v.mpBegin[i + 1] - v.mpBegin[i];
+        return v.mpBegin[i] + d * frac;
+    }
+    return v.mpBegin[i];
+}
+
+struct cSwarmWriterB_s00f5f7e0 {
+    uint32_t pad0[5];
+    Particle_s00f5f7e0* mpHead;          // +0x14
+    uint32_t pad18;
+    int mRemaining;                      // +0x1c
+    EmitterInfo_s00f5f7e0* mpInfo;       // +0x20
+    uint32_t pad24[56];
+    cTransform_s00f5f7e0 mWorld;         // +0x104
+    uint32_t pad13c[3];
+    uint16_t mFrame;                     // +0x148
+    uint16_t pad14a;
+    uint32_t pad14c[19];
+    float mSizeMul;                      // +0x198
+    float mAlphaMul;                     // +0x19c
+    uint32_t pad1a0;
+    float mColorMul[3];                  // +0x1a4
+    uint32_t pad1b0[35];
+    uint8_t mColorOffset;                // +0x23c (matrix record offset)
+    uint8_t mAlphaOffset;                // +0x23d
+    void Write(IVertexStream_s00f5f7e0* pStream);
+};
 
 // @ 0x00f5f7e0
-void FUN_00f5f7e0(Vec3_s00f5f7e0* out, const Vec3_s00f5f7e0* dir)
+void cSwarmWriterB_s00f5f7e0::Write(IVertexStream_s00f5f7e0* pStream)
 {
-    if (out == 0 || dir == 0) return;
-    float len = sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z);
-    if (len > 0.0f) {
-        out->x = dir->x / len;
-        out->y = dir->y / len;
-        out->z = dir->z / len;
+    EmitterInfo_s00f5f7e0* info = mpInfo;
+    Particle_s00f5f7e0* p = mpHead;
+    uint32_t nColor = (uint32_t)(info->mColorCurve.mpEnd - info->mColorCurve.mpBegin) - 1;
+    uint32_t offColor = mAlphaOffset;
+    uint32_t nScale = (uint32_t)(info->mScaleCurve.mpEnd - info->mScaleCurve.mpBegin) - 1;
+    uint32_t offMatrix = mColorOffset;
+    int remaining = mRemaining;
+    uint32_t nAlpha = (uint32_t)(info->mAlphaCurve.mpEnd - info->mAlphaCurve.mpBegin) - 1;
+    char* buf;
+    int stride;
+    while (remaining > 0) {
+        int n = pStream->Acquire(remaining, &buf, &stride);
+        remaining -= n;
+        if (n > 0) {
+            do {
+                float t = p->mAge / p->mLifetime;
+                cTransform_s00f5f7e0 xf;
+                xf.mTranslation = Vector3_s00f5f7e0(p->mPos);
+                Vector3_s00f5f7e0 c = EvalColorCurve(mpInfo->mColorCurve, nColor, t);
+                Vector3_s00f5f7e0 col;
+                col.x = mColorMul[0] * (p->mColorMul[0] * c.x);
+                col.y = (p->mColorMul[1] * c.y) * mColorMul[1];
+                col.z = (p->mColorMul[2] * c.z) * mColorMul[2];
+                float alpha = (p->mAlpha * mAlphaMul) * EvalCurve(mpInfo->mAlphaCurve, nAlpha, t);
+                float scale = EvalCurve(mpInfo->mScaleCurve, nScale, t);
+                xf.mRotation.row[0] = Vector3_s00f5f7e0(g_Identity3.row[0]);
+                xf.mRotation.row[1] = Vector3_s00f5f7e0(g_Identity3.row[1]);
+                xf.mRotation.row[2] = Vector3_s00f5f7e0(g_Identity3.row[2]);
+                xf.mModificationCount = 2;
+                xf.mFlags = 4;
+                scale = (p->mSize * mSizeMul) * scale;
+                xf.mScale = scale;
+                uint8_t mode = mpInfo->mOrientMode;
+                if (mode >= 2 && mode <= 4) {
+                    Vector3_s00f5f7e0 dir(p->mDir);
+                    Matrix3_s00f5f7e0 m;
+                    m.row[0] = Vector3_s00f5f7e0(g_Identity3.row[0]);
+                    m.row[1] = Vector3_s00f5f7e0(g_Identity3.row[1]);
+                    m.row[2] = Vector3_s00f5f7e0(g_Identity3.row[2]);
+                    float len = (float)sqrt((dir.z * dir.z + dir.y * dir.y) + dir.x * dir.x);
+                    if (0.0f < len) {
+                        float inv = 1.0f / len;
+                        dir.x = inv * dir.x;
+                        dir.y = dir.y * inv;
+                        dir.z = dir.z * inv;
+                    }
+                    switch (mpInfo->mOrientMode) {
+                    case 2: BuildBasisMode2(&dir, &m); break;
+                    case 3: BuildBasisMode3(&dir, &m); break;
+                    case 4: BuildBasisMode4(&dir, &m); break;
+                    }
+                    *(RawMatrix3_s00f5f7e0*)&xf.mRotation = *(RawMatrix3_s00f5f7e0*)&m;
+                    xf.mFlags = 6;
+                    xf.mModificationCount = 3;
+                }
+                float rot = EvalCurve(mpInfo->mSpinCurve,
+                                      (uint32_t)(mpInfo->mSpinCurve.mpEnd - mpInfo->mSpinCurve.mpBegin) - 1, t);
+                xf.RotateZ((p->mSpin * rot + mpInfo->mSpinBase) * g_RadiansScale);
+                xf.PostTransformBy(mWorld);
+                float s = xf.mScale;
+                OutRow_s00f5f7e0* d = (OutRow_s00f5f7e0*)(buf + offMatrix);
+                d[0].v = xf.mRotation.row[0] * s;
+                d[1].v = xf.mRotation.row[1] * s;
+                d[2].v = xf.mRotation.row[2] * s;
+                d[3].v = xf.mTranslation;
+                OutRow_s00f5f7e0* e = (OutRow_s00f5f7e0*)(buf + offColor);
+                e->v = col;
+                e->w = alpha;
+                buf += stride;
+                p = p->mpNext;
+            } while (--n != 0);
+        }
+        pStream->Commit();
     }
+    ++mFrame;
 }
 
 } // namespace s00f5f7e0

@@ -700,8 +700,7 @@ struct RBNode_s00d4_d5c0 {
 };
 struct RBTree_s00d4_d5c0 {
     u32     m_gap0;        // +0x00
-    RBNode_s00d4_d5c0  mAnchor;       // +0x04
-    u32     mCount;        // +0x18 (overlays mAnchor.mValue)
+    RBNode_s00d4_d5c0  mAnchor;       // +0x04 (0x18 bytes; the tree is 0x1c total)
 
     void  insertUnique_00d4b4f0(RBNode_s00d4_d5c0** out, RBNode_s00d4_d5c0* hint, void* value, int isInsert); // 0x00d4b4f0
 };
@@ -782,6 +781,78 @@ struct cSPDramaManager_s00d4_d5c0 {
     void*  mpStalkerNPC;          // +0x4c (AutoRefCount)
     RBTree_s00d4_d5c0 mDramaEvents;          // +0x50
     u32    mActiveDramaEventMask; // +0x6c
+
+    __forceinline cDramaEventInstanceData_s00d4_d5c0* FindActiveAll(u32 nType)
+    {
+        RBNode_s00d4_d5c0* range[2];
+        ((RBTree*)&mDramaEvents)->equal_range((RBNode**)range, &nType);
+        RBNode_s00d4_d5c0* n = range[0];
+        while (n != range[1]) {
+            cDramaEventInstanceData_s00d4_d5c0* const pEvent = (cDramaEventInstanceData_s00d4_d5c0*)n->mValue;
+            if (pEvent->mbActive)
+                return pEvent;
+            n = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)n);
+        }
+        return 0;
+    }
+    __forceinline void UpdateFlagAll(u32 nType)
+    {
+        const bool bActive = FindActiveAll(nType) != 0;
+        const u32 nFlag = gDramaEventToBitArray[nType];
+        if (bActive)
+            mActiveDramaEventMask |= nFlag;
+        else
+            mActiveDramaEventMask &= ~nFlag;
+    }
+    __forceinline void ConsumeAll(cDramaEventInstanceData_s00d4_d5c0* pEvent)
+    {
+        if (pEvent->mbActive) {
+            pEvent->mbActive = 0;
+            void** vt = (void**)pEvent->m_vtbl;
+            ((RefFn)vt[0x34 / 4])(pEvent);
+            UpdateFlagAll(pEvent->mType);
+        }
+    }
+
+    __forceinline cDramaEventInstanceData_s00d4_d5c0* FindActiveOne(u32 nType)
+    {
+        RBTree_s00d4_d5c0* tree = &mDramaEvents;
+        RBNode_s00d4_d5c0* hi = &tree->mAnchor;
+        for (RBNode_s00d4_d5c0* b = tree->mAnchor.mpNodeParent; b != 0; ) {
+            if (b->mKey < nType) b = b->mpNodeLeft;
+            else { hi = b; b = b->mpNodeRight; }
+        }
+        RBNode_s00d4_d5c0* lo = &tree->mAnchor;
+        for (RBNode_s00d4_d5c0* a = tree->mAnchor.mpNodeParent; a != 0; ) {
+            if (nType < a->mKey) { lo = a; a = a->mpNodeRight; }
+            else                a = a->mpNodeLeft;
+        }
+        for (RBNode_s00d4_d5c0* p = hi; p != lo; p = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)p)) {
+            cDramaEventInstanceData_s00d4_d5c0* const v = (cDramaEventInstanceData_s00d4_d5c0*)p->mValue;
+            if (v->mbActive)
+                return v;
+        }
+        return 0;
+    }
+    __forceinline void UpdateFlagOne(u32 nType)
+    {
+        const bool bActive = FindActiveOne(nType) != 0;
+        const u32 nFlag = gDramaEventToBitArray[nType];
+        if (bActive)
+            mActiveDramaEventMask |= nFlag;
+        else
+            mActiveDramaEventMask &= ~nFlag;
+    }
+    __forceinline void ConsumeOne(cDramaEventInstanceData_s00d4_d5c0* pEvent)
+    {
+        if (!pEvent->mbActive)
+            return;
+        pEvent->mbActive = 0;
+        void** vt = (void**)pEvent->m_vtbl;
+        ((RefFn)vt[0x34 / 4])(pEvent);
+        const u32 nType = pEvent->mType;
+        UpdateFlagOne(nType);
+    }
 
     void ConsumeDramaEvents(u32 eventType);    // 0x00d4d5c0
     void ConsumeAllDramaEvents();              // 0x00d4d6c0
@@ -1334,7 +1405,7 @@ virtual void v28();
 namespace SP {
 struct cPlanetModel_s00d4_f2e0 {
     cSPVector3       MakeRandomWorldPosition(const cSPVector3& pos, float minD, float maxD);  // 0x00b81780
-    Quaternion BuildSurfaceOrientation(const cSPVector3& pos);                          // 0x00b7f190
+    rw::math::fpu::QuaternionTemplate<float, 0> BuildSurfaceOrientation(const cSPVector3& pos);  // 0x00b7f190
 };
 }
 // ---- items of slice s00d4f2e0 end
@@ -2628,79 +2699,16 @@ void cSPDramaManager_s00d4_d5c0::ConsumeDramaEvents(u32 eventType)
 {
     RBNode_s00d4_d5c0* range[2];
     ((RBTree*)&mDramaEvents)->equal_range((RBNode**)range, &eventType);
-
-    RBNode_s00d4_d5c0* n = range[0];
-    if (range[0] != range[1]) {
-        do {
-            cDramaEventInstanceData_s00d4_d5c0* ev = (cDramaEventInstanceData_s00d4_d5c0*)n->mValue;
-            if (ev->mbActive) {
-                void** vt = (void**)ev->m_vtbl;
-                ((RefFn)vt[0x34 / 4])(ev);
-                ev->mbActive = 0;
-
-                u32 type = ev->mType;
-                RBNode_s00d4_d5c0* lo = &mDramaEvents.mAnchor;
-                for (RBNode_s00d4_d5c0* a = mDramaEvents.mAnchor.mpNodeParent; a != 0; ) {
-                    if (type < a->mKey) { lo = a; a = a->mpNodeRight; }
-                    else a = a->mpNodeLeft;
-                }
-                RBNode_s00d4_d5c0* hi = &mDramaEvents.mAnchor;
-                for (RBNode_s00d4_d5c0* b = mDramaEvents.mAnchor.mpNodeParent; b != 0; ) {
-                    if (b->mKey < type) b = b->mpNodeLeft;
-                    else { hi = b; b = b->mpNodeRight; }
-                }
-                cDramaEventInstanceData_s00d4_d5c0* found = 0;
-                for (RBNode_s00d4_d5c0* p = hi; p != lo; p = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)p)) {
-                    cDramaEventInstanceData_s00d4_d5c0* v = (cDramaEventInstanceData_s00d4_d5c0*)p->mValue;
-                    if (v->mbActive) { found = v; break; }
-                }
-
-                u32 bit = gDramaEventToBitArray[type];
-                if (found) mActiveDramaEventMask |= bit;
-                else       mActiveDramaEventMask &= ~bit;
-            }
-            n = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)n);
-        } while (n != range[1]);
-    }
+    for (RBNode_s00d4_d5c0* n = range[0]; n != range[1]; n = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)n))
+        ConsumeOne((cDramaEventInstanceData_s00d4_d5c0*)n->mValue);
 }
 
 // @ 0x00d4d6c0
 void cSPDramaManager_s00d4_d5c0::ConsumeAllDramaEvents()
 {
     RBNode_s00d4_d5c0* end = &mDramaEvents.mAnchor;
-    RBNode_s00d4_d5c0* n = mDramaEvents.mAnchor.mpNodeRight;
-    if (n != end) {
-        do {
-            cDramaEventInstanceData_s00d4_d5c0* ev = (cDramaEventInstanceData_s00d4_d5c0*)n->mValue;
-            if (ev->mbActive) {
-                void** vt = (void**)ev->m_vtbl;
-                ((RefFn)vt[0x34 / 4])(ev);
-                ev->mbActive = 0;
-
-                u32 type = ev->mType;
-                RBNode_s00d4_d5c0* lo = &mDramaEvents.mAnchor;
-                for (RBNode_s00d4_d5c0* a = mDramaEvents.mAnchor.mpNodeParent; a != 0; ) {
-                    if (type < a->mKey) { lo = a; a = a->mpNodeRight; }
-                    else a = a->mpNodeLeft;
-                }
-                RBNode_s00d4_d5c0* hi = &mDramaEvents.mAnchor;
-                for (RBNode_s00d4_d5c0* b = mDramaEvents.mAnchor.mpNodeParent; b != 0; ) {
-                    if (b->mKey < type) b = b->mpNodeLeft;
-                    else { hi = b; b = b->mpNodeRight; }
-                }
-                cDramaEventInstanceData_s00d4_d5c0* found = 0;
-                for (RBNode_s00d4_d5c0* p = hi; p != lo; p = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)p)) {
-                    cDramaEventInstanceData_s00d4_d5c0* v = (cDramaEventInstanceData_s00d4_d5c0*)p->mValue;
-                    if (v->mbActive) { found = v; break; }
-                }
-
-                u32 bit = gDramaEventToBitArray[type];
-                if (found) mActiveDramaEventMask |= bit;
-                else       mActiveDramaEventMask &= ~bit;
-            }
-            n = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)n);
-        } while (n != end);
-    }
+    for (RBNode_s00d4_d5c0* n = mDramaEvents.mAnchor.mpNodeRight; n != end; n = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)n))
+        ConsumeAll((cDramaEventInstanceData_s00d4_d5c0*)n->mValue);
 }
 
 // @ 0x00d4d790
@@ -3153,7 +3161,8 @@ void cSPDramaManager_s00d4_d5c0::Shutdown()
         do {
             cDramaEventInstanceData_s00d4_d5c0* ev = (cDramaEventInstanceData_s00d4_d5c0*)n->mValue;
             if (ev->mbActive) {
-                ((RefFn)((void**)ev->m_vtbl)[0x34 / 4])(ev);
+                void** vt = (void**)ev->m_vtbl;
+                ((RefFn)vt[0x34 / 4])(ev);
                 ev->mbActive = 0;
 
                 u32 type = ev->mType;
@@ -3503,7 +3512,7 @@ extern "C" void* __stdcall FUN_00d50040(u32 effectKey, const cSPVector3& pos, fl
         cSPVector3 p = pos;
         p = ((SP::cPlanetModel_s00d4_f2e0*)SP::PlanetModel())->MakeRandomWorldPosition(p, 0.0f, maxDist);
 
-        Quaternion quat = ((SP::cPlanetModel_s00d4_f2e0*)SP::PlanetModel())->BuildSurfaceOrientation(p);
+        rw::math::fpu::QuaternionTemplate<float, 0> quat = ((SP::cPlanetModel_s00d4_f2e0*)SP::PlanetModel())->BuildSurfaceOrientation(p);
 
         Matrix3 mat;
 
@@ -3522,7 +3531,7 @@ extern "C" void* __stdcall FUN_00d50040(u32 effectKey, const cSPVector3& pos, fl
         t.mPos = p;
         t.mFlags |= 4;
         t.mRevision++;
-        Matrix3FromQuaternion((Matrix33T&)mat, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&quat);
+        Matrix3FromQuaternion((Matrix33T&)mat, quat);
         t.mBasis = mat;
         t.mRevision++;
         t.mFlags |= 2;

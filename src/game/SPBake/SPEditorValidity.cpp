@@ -154,7 +154,7 @@ struct EntryG4f {                            // one 0x1d8-byte model entry (SP::
     char padD4[0x1d8 - 0xd4];
     EntryG4f(const EntryG4f& src);           // 0x004721e0
 };
-struct EntryVecG4f { EntryG4f* mBegin; EntryG4f* mEnd; EntryG4f& operator[](int i) { return mBegin[i]; } };
+struct EntryVecG4f { EntryG4f* mBegin; EntryG4f* mEnd; EntryG4f& operator[](int i) { return mBegin[i]; } int size() const { return (int)((const char*)mEnd - (const char*)mBegin) / (int)sizeof(EntryG4f); } };
 struct ModelG4f {
     char pad00[0x18];
     uint32_t mTypeId;                        // +0x18
@@ -3648,43 +3648,39 @@ extern "C" bool FUN_004f31c0(ModelG4f* model, Flags128* flags) throw(...)
         flags->set(19, false);
     return true;
 
-    EntryVecG4f* vec = &model->mEntries;
+    EntryVecG4f* pv = &model->mEntries;
     int i = 0;
-    int n = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
+    int n = pv->size();
     for (; i < n; i++) {
-        IRef* props = (IRef*)GetLimbOwnerG4f()->GetPartProps(vec->mBegin[i].mKeyB, vec->mBegin[i].mKeyA);
-        if (!props) {
-            if (flags)
-                flags->set(19, false);
+        PropertyList_s004e_e9b0* pl = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[i].mKeyB, (uint32_t)(*pv)[i].mKeyA);
+        if (!pl) {
+            if (flags) flags->set(19, false);
             return false;
         }
-        bool grasper = false;
         bool foot = false;
-        GetBoolProperty(props, 0x4a33896u, &foot);
-        GetBoolProperty(props, 0x4a3386du, &grasper);
-        if (grasper || foot) {
-            BBoxG4f bb1;
-            bb1.Reset();
-            BBoxG4f bb2;
-            bb2.Reset();
-            uint32_t mirror = (uint32_t)vec->mBegin[i].mGroupIndex;
-            if (mirror < (uint32_t)n) {
-                IRef* props2 = (IRef*)GetLimbOwnerG4f()->GetPartProps(vec->mBegin[mirror].mKeyB, vec->mBegin[mirror].mKeyA);
-                if (!props2) {
-                    if (flags)
-                        flags->set(19, false);
-                    return false;
-                }
-                FUN_004f2d40(&vec->mBegin[mirror], props2, &bb2, 0);
-                FUN_004f2d40(&vec->mBegin[i], props, &bb1, 0);
-                bb1.Scale(g_13f108c);
-                bb2.Scale(g_13f108c);
-                if (((cSPBoundingBox&)bb2).Intersects((cSPBoundingBox const&)bb1)) {
-                    if (flags)
-                        flags->set(19, true);
-                    return false;
-                }
-            }
+        bool grasper = false;
+        GetBoolProperty(pl, 0x4a33896u, foot);
+        GetBoolProperty(pl, 0x4a3386du, grasper);
+        if (!foot && !grasper)
+            continue;
+        BBoxG4f bb1, bb2;
+        bb1.Reset();
+        bb2.Reset();
+        uint32_t idx = (uint32_t)(*pv)[i].mGroupIndex;
+        if (idx >= (uint32_t)n)
+            continue;
+        PropertyList_s004e_e9b0* pl2 = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[idx].mKeyB, (uint32_t)(*pv)[idx].mKeyA);
+        if (!pl2) {
+            if (flags) flags->set(19, false);
+            return false;
+        }
+        FUN_004f2d40(&(*pv)[idx], (IRef*)pl2, &bb2, 0);
+        FUN_004f2d40(&(*pv)[i], (IRef*)pl, &bb1, 0);
+        bb1.Scale(1.2f);
+        bb2.Scale(1.2f);
+        if (bb2.Intersects(bb1)) {
+            if (flags) flags->set(19, true);
+            return false;
         }
     }
     return true;
@@ -3699,49 +3695,45 @@ extern "C" bool FUN_004f3650(ModelG4f* model, Flags128* flags) throw(...)
         flags->set(13, false);
     return true;
 
-    EntryVecG4f* vec = &model->mEntries;
+    EntryVecG4f* pv = &model->mEntries;
     int i = 0;
-    int n = (int)(((char*)vec->mEnd - (char*)vec->mBegin) / 0x1d8);
+    int n = pv->size();
     for (; i < n; i++) {
-        IRef* props = (IRef*)GetLimbOwnerG4f()->GetPartProps(vec->mBegin[i].mKeyB, vec->mBegin[i].mKeyA);
-        if (!props) {
-            if (flags)
-                flags->set(13, false);
+        PropertyList_s004e_e9b0* pl = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[i].mKeyB, (uint32_t)(*pv)[i].mKeyA);
+        if (!pl) {
+            if (flags) flags->set(13, false);
             return false;
         }
         bool canBeParentless = true;
-        GetBoolProperty(props, 0x8e31d974u, &canBeParentless);
-        if (!canBeParentless) {
-            BBoxG4f bb1;
-            bb1.Reset();
-            BBoxG4f bb2;
-            bb2.Reset();
-            uint32_t parent = (uint32_t)vec->mBegin[i].mParent;
-            if (parent < (uint32_t)n) {
-                IRef* props2 = (IRef*)GetLimbOwnerG4f()->GetPartProps(vec->mBegin[parent].mKeyB, vec->mBegin[parent].mKeyA);
-                if (!props2) {
-                    if (flags)
-                        flags->set(13, false);
-                    return false;
-                }
-                FUN_004f2d40(&vec->mBegin[parent], props2, &bb2, &vec->mBegin[i]);
-                int child = -1;
-                for (int j = 0; j < n; j++) {
-                    if (vec->mBegin[j].mParent == i) {
-                        child = j;
-                        break;
-                    }
-                }
-                EntryG4f* childBlock = (child != -1) ? &vec->mBegin[child] : 0;
-                FUN_004f2d40(&vec->mBegin[i], props, &bb1, childBlock);
-                bb1.Scale(g_13f108c);
-                bb2.Scale(g_13f108c);
-                if (!((cSPBoundingBox&)bb2).Intersects((cSPBoundingBox const&)bb1)) {
-                    if (flags)
-                        flags->set(13, true);
-                    return false;
-                }
+        GetBoolProperty(pl, 0x8e31d974u, canBeParentless);
+        if (canBeParentless)
+            continue;
+        BBoxG4f bb1, bb2;
+        bb1.Reset();
+        bb2.Reset();
+        uint32_t idx = (uint32_t)(*pv)[i].mParent;
+        if (idx >= (uint32_t)n)
+            continue;
+        PropertyList_s004e_e9b0* pl2 = FUN_00401010()->GetPropertyList((uint32_t)(*pv)[idx].mKeyB, (uint32_t)(*pv)[idx].mKeyA);
+        if (!pl2) {
+            if (flags) flags->set(13, false);
+            return false;
+        }
+        FUN_004f2d40(&(*pv)[idx], (IRef*)pl2, &bb2, &(*pv)[i]);
+        int parent = -1;
+        for (int j = 0; j < n; j++) {
+            if ((uint32_t)(*pv)[j].mParent == (uint32_t)i) {
+                parent = j;
+                break;
             }
+        }
+        EntryG4f* parentBlock = (parent != -1) ? &(*pv)[parent] : 0;
+        FUN_004f2d40(&(*pv)[i], (IRef*)pl, &bb1, parentBlock);
+        bb1.Scale(1.2f);
+        bb2.Scale(1.2f);
+        if (!bb2.Intersects(bb1)) {
+            if (flags) flags->set(13, true);
+            return false;
         }
     }
     return true;

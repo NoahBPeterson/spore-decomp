@@ -9,7 +9,6 @@ extern "C" char g_13f5b98[];
 #include <intrin.h>
 #include <string.h>
 #include "game/types.h"
-#include <new>
 #include "EA/Random/RandomLinearCongruential.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
@@ -2923,7 +2922,7 @@ struct SlotVec { char* b; char* e; char* cap; SlotVec* init(unsigned n, unsigned
 struct RefVec_s00a6_a2f0 {
     RefObject_s00a6_a2f0** b; RefObject_s00a6_a2f0** e; RefObject_s00a6_a2f0** cap;
     void DestroyRange(RefObject_s00a6_a2f0** first, RefObject_s00a6_a2f0** last);
-    void insert(RefObject_s00a6_a2f0** pos, RefObject_s00a6_a2f0** value);
+    void insert(RefObject_s00a6_a2f0** pos, RefObject_s00a6_a2f0** value);  // 0x00a69f90
     void insert_n(RefObject_s00a6_a2f0** pos, unsigned n, RefObject_s00a6_a2f0** value);
     void resize(unsigned n);
 };
@@ -3066,17 +3065,18 @@ Vec12& Vec12::assign(const Vec12& src)
 }
 
 // 0x00a6a810: self-contained port namespace from the slice.
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
 namespace port_00a6a810 {
-void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
 extern const char kAllocatorName[];
 extern const char kAllocatorFile[];
 struct RehashResult2 { bool mbRehash; unsigned mnBucketCount; };
 struct RehashPolicy2 {
     float mfMaxLoadFactor; float mfGrowthFactor; unsigned mnNextResize;
-    RehashResult2 GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const;
+    RehashResult2 GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const;  // 0x00921440
 };
 struct String8 { const char* mpBegin; const char* mpEnd; const char* mpCapacity; int mAllocator; };
-bool __cdecl IsEqual(const String8& a, const String8& b);
+bool __cdecl IsEqual(const String8& a, const String8& b);             // 0x00554fb0
 struct HashValue { String8 mKey; int mData[1]; HashValue(const HashValue& x); };
 static inline unsigned HashKey(const String8& key)
 {
@@ -3316,10 +3316,11 @@ int ListOwner20::InsertAt(int idx, RefObject_s00a6_a2f0* value)
 {
     RefVec_s00a6_a2f0* v = (RefVec_s00a6_a2f0*)(mpList + idx * 0x14);
     int n = (int)(v->e - v->b);
+    RefObject_s00a6_a2f0* local = value;
     if (value != 0)
         ++value->mnRefCount;
-    if (v->e < v->cap) {
-        RefObject_s00a6_a2f0** e = v->e;
+    RefObject_s00a6_a2f0** e = v->e;
+    if (e < v->cap) {
         v->e = e + 1;
         if (e != 0) {
             *e = value;
@@ -3327,11 +3328,11 @@ int ListOwner20::InsertAt(int idx, RefObject_s00a6_a2f0* value)
                 ++value->mnRefCount;
         }
     } else {
-        v->insert(v->e, &value);
+        v->insert(e, &local);
+        value = local;
     }
     if (value != 0) {
-        int rc = value->mnRefCount + -1;
-        value->mnRefCount = rc;
+        int rc = value->mnRefCount-- - 1;
         if (rc == 0) {
             value->mnRefCount = 1;
             value->Release(1);

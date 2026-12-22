@@ -5,8 +5,6 @@
 #include <string.h>
 #include <stdlib.h>
 #include <crtdefs.h>
-#undef _CRT_ALIGN
-#define _CRT_ALIGN(x)
 #include <intrin.h>
 #include <mmintrin.h>
 #include <xmmintrin.h>
@@ -726,10 +724,13 @@ short* vp6_filter_row_sse2_b(short* m, short* h, short* out)
     return m;
 }
 
+
 // 8-byte constant xored into the packed DC row (0x015b3bb0).
 extern "C" unsigned __int64 g_15b3bb0;
 
 // @ 0x00fd28e0
+// Called through the dispatch table at 0x016d9690 as (unused, dst, src, stride): packs eight rows of 16-bit
+// values to signed bytes, xors them with the constant and stores them at dst, stride bytes apart.
 void vp6_store_row_dc(void* unused, unsigned char* dst, __m128i* src, int stride)
 {
     __m128i mask = _mm_loadl_epi64((const __m128i*)&g_15b3bb0);
@@ -745,6 +746,8 @@ void vp6_store_row_dc(void* unused, unsigned char* dst, __m128i* src, int stride
 }
 
 // @ 0x00fd2920
+// Called through the dispatch table at 0x016d9584 as (unused, dst, pred, residual, stride): adds eight rows of
+// 16-bit residuals to the predicted bytes with saturation and stores them at dst.
 void vp6_add_rows_8(void* unused, unsigned char* dst, unsigned char* pred, short* add, int stride)
 {
     __m128i zero = _mm_setzero_si128();

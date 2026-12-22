@@ -4,6 +4,7 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" char g_13f6b3c[];
+extern "C" const char kEastlAllocFile[];   // 0x013ebb38
 
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -377,14 +378,68 @@ struct Card {
     void*  p14;
     void*  p18;
 };
+struct Step { float mfLeft; float mfRate; };
+static inline const float& min_(const float& a, const float& b) { return b < a ? b : a; }
+struct StepVector {
+    Step* mpBegin;
+    Step* mpEnd;
+    Step* mpCapacity;
+    Step* begin() { return mpBegin; }
+    Step* end() { return mpEnd; }
+    static Step* copy(Step* first, Step* last, Step* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    Step* erase(Step* position)
+    {
+        if (position + 1 < mpEnd)
+            copy(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
+    }
+};
+struct CardWindow {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual void Slot28() = 0;
+    virtual void Slot2c() = 0;
+    virtual void Slot30() = 0;
+    virtual void Slot34() = 0;
+    virtual void Slot38() = 0;
+    virtual void Slot3c() = 0;
+    virtual void Slot40() = 0;
+    virtual void Slot44() = 0;
+    virtual void Slot48() = 0;
+    virtual void Slot4c() = 0;
+    virtual void Slot50() = 0;
+    virtual void Slot54() = 0;
+    virtual void Slot58() = 0;
+    virtual void Slot5c() = 0;
+    virtual void Slot60() = 0;
+    virtual void Slot64() = 0;
+    virtual void SetLocation(float fX, float fY) = 0;                // +0x68
+    virtual void Slot6c() = 0;
+    virtual void Slot70() = 0;
+    virtual void Slot74() = 0;
+    virtual void Slot78() = 0;
+    virtual void SetFlag(int nFlag, int bValue) = 0;                 // +0x7c
+};
 struct CardView {
     void** vt0;      // +0x00
     void** vt1;      // +0x04
     void*  p08;      // +0x08
     void*  p0c;      // +0x0c
-    void*  vecBegin; // +0x10
-    void*  vecEnd;   // +0x14
-    void*  vecCap;   // +0x18
+    StepVector mSteps; // +0x10
     void*  p1c;      // +0x1c
     void*  buf20;    // +0x20
     char   pad[0x68 - 0x24];
@@ -1350,30 +1405,37 @@ void Vec1c::insert_(Elem1c* pos, const Elem1c* val)
 {
     if (end != cap) {
         const Elem1c* v = val;
-        if ((char*)v >= (char*)pos && (char*)v < (char*)end)
-            v = v + 1;
-        if (end) *end = end[-1];
-        for (Elem1c* p = end - 1; p != pos; --p)
-            p[0] = p[-1];
+        if (v >= pos && v < end)
+            ++v;
+        if (end != 0)
+            *end = end[-1];
+        Elem1c* src = end - 1;
+        Elem1c* dest = end;
+        while (src != pos) {
+            --src;
+            --dest;
+            *dest = *src;
+        }
         *pos = *v;
         ++end;
         return;
     }
-    Elem1c* oldBegin = begin;
-    unsigned count = (unsigned)(end - begin);
-    unsigned ncap = count ? count * 2 : 1;
-    Elem1c* nb = 0;
-    if (ncap)
-        nb = (Elem1c*)operator new[](ncap * sizeof(Elem1c), (char const*)("Simulator"), 0, 0, (char const*)0x13ebb38, 0xd1);
-    Elem1c* at = (Elem1c*)FUN_00847ff0(oldBegin, pos, nb);
-    if (at != 0)
-        *at = *val;                                  // slot for the new element
-    Elem1c* ne = (Elem1c*)FUN_00847ff0(end, pos, nb + 1);
-    if (begin && ((AllocHeader*)begin)[-1].mRefCount)
+    const unsigned nPreviousSize = (unsigned)(end - begin);
+    const unsigned nNewSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+    Elem1c* const pNewData = nNewSize != 0
+        ? (Elem1c*)operator new[](nNewSize * sizeof(Elem1c), (char const*)("Simulator"), 0, 0, kEastlAllocFile, 0xd1)
+        : 0;
+    Elem1c* const pOldBegin = begin;
+    Elem1c* pNewEnd = (Elem1c*)FUN_00847ff0(pOldBegin, pos, pNewData);
+    if (pNewEnd != 0)
+        *pNewEnd = *val;
+    Elem1c* const pOldEnd = end;
+    pNewEnd = (Elem1c*)FUN_00847ff0(pos, pOldEnd, pNewEnd + 1);
+    if (begin != 0 && ((AllocHeader*)begin)[-1].mRefCount)
         operator delete[](begin);
-    end = ne;
-    begin = nb;
-    cap = nb + ncap;
+    end = pNewEnd;
+    begin = pNewData;
+    cap = pNewData + nNewSize;
 }
 
 // @ 0x00e308d0
@@ -1642,57 +1704,37 @@ void MgrCard::AddOrUpdate(int a, void* p, unsigned c, uint8_t flag, int e)
 void CardView::update(float dt)
 {
     if (b7c) {
-        float v = f68 - dt * 0.4f;
-        f68 = v;
-        if (v <= 0.0f) {
+        f68 -= dt * 0.4f;
+        if (f68 <= 0.0f) {
             b7c = 0;
             f68 = 0.0f;
         }
         if (f68 <= 0.0f) {
-            void* p = a94;
-            ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x7c / 4])(p, 1, 0);
+            ((CardWindow*)a94)->SetFlag(1, 0);
             return;
         }
-    } else {
-        if (f68 >= 1.0f) {
-            void* p = a88; ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x7c / 4])(p, 1, 1);
-            p = a90;       ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x7c / 4])(p, 1, 1);
-            p = a98;       ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x7c / 4])(p, 1, 1);
-            return;
-        }
-        float* e = (float*)vecEnd;
-        float* p = (float*)vecBegin;
-        for (; p != e; p += 2) {
-            float* q = p + 2;
-            float t = p[1] * dt;
-            float* src = &t;
-            if (*p <= t) src = p;
-            float val = *src;
-            f68 = val + f68;
-            float d = *p - val;
-            *p = d;
-            if (d <= 0.0f) {
-                uint32_t* endv = (uint32_t*)vecEnd;
-                uint32_t* s = (uint32_t*)q;
-                if (s < endv) {
-                    uint32_t* dst = (uint32_t*)p;
-                    do {
-                        dst[0] = s[0];
-                        dst[1] = s[1];
-                        s += 2;
-                        dst += 2;
-                    } while (s != endv);
-                }
-                vecEnd = (char*)vecEnd - 8;
-            }
-        }
-        if (f68 <= 0.0f)
-            return;
+        ((CardWindow*)a94)->SetFlag(1, 1);
     }
-    void* p = a94;
-    ((void(__thiscall*)(void*, int, int))(*(void***)p)[0x7c / 4])(p, 1, 1);
-    ((void(__thiscall*)(void*, float, float))(*(void***)p)[0x68 / 4])(
-        p, (*(float*)((char*)this + 0x74) - *(float*)((char*)this + 0x6c)) * f68,
+    else {
+        if (f68 >= 1.0f) {
+            ((CardWindow*)a88)->SetFlag(1, 1);
+            ((CardWindow*)a90)->SetFlag(1, 1);
+            ((CardWindow*)a98)->SetFlag(1, 1);
+            return;
+        }
+        for (Step* i = mSteps.begin(), *iEnd = mSteps.end(); i != iEnd; ++i) {
+            const float f = min_(i->mfLeft, i->mfRate * dt);
+            f68 += f;
+            i->mfLeft -= f;
+            if (i->mfLeft <= 0.0f)
+                mSteps.erase(i);
+        }
+        if (!(f68 > 0.0f))
+            return;
+        ((CardWindow*)a94)->SetFlag(1, 1);
+    }
+    ((CardWindow*)a94)->SetLocation(
+        (*(float*)((char*)this + 0x74) - *(float*)((char*)this + 0x6c)) * f68,
         *(float*)((char*)this + 0x78) - *(float*)((char*)this + 0x70));
 }
 

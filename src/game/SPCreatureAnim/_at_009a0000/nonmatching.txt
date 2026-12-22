@@ -5,7 +5,6 @@
 009a1770  0  migrate: byte-exact row ?resize@Vec8b@@QAEXI@Z lives in slices/s009a0d60/s009a0d60.cpp; moved as Vec8b_s009a1770 to avoid the DUPLICATE with SPGraphicsLightingManager.cpp, not re-verified
 009a17d0  0  other: moved from match/slices/s009a0d60/s009a0d60.cpp
 009a1a60  0  migrate: byte-exact row ?GenerateVariantsS@?A0x lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
-009a1c60  272  per-key variant lists: entry pointer induction var and spill layout; difftest PASS with --ignore-abi (the checker's "ecx read at entry" is the lea ecx,[ecx] alignment nop at 009a1c7d; declaration is right): 375 valid / 1000 inputs, 73.7% coverage; equiv still UNSUPPORTED (ecx false positive from alignment nop; not fixable by declaration)
 009a3680  0  migrate: byte-exact row ?FUN_009a3680@@YA_NHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a36f0  0  migrate: byte-exact row ?FUN_009a36f0@@YAXPAHHHHHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a3760  0  migrate: byte-exact row ?f@S9a3760@@QAEPAHPAHPAI@Z lives in slices/s009a2c90/s009a2c90.cpp; moved as RbNode9a2c90/RbTree9a2c90 to avoid a name clash with s009a9600's templates, not re-verified
@@ -38,3 +37,4 @@
 009ae7e0  n/a  large /O2 terrain/spatial update (5566 B) using a static-helper register convention (context in EDI); all branches/callees reproduced but code size/schedule differ, so chk.py cannot size-match it flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 009afda0  0  other: moved from match/slices/s009afda0/s009afda0.cpp (none status in the slice; source kept verbatim)
 009afe90  0  other: moved from match/slices/s009afda0/s009afda0.cpp (none status in the slice; source kept verbatim)
+009a1c60  272  per-key variant lists: entry pointer induction var and spill layout; difftest PASS with --ignore-abi (the checker's "ecx read at entry" is the lea ecx,[ecx] alignment nop at 009a1c7d; declaration is right): 375 valid / 1000 inputs, 73.7% coverage; equiv still UNSUPPORTED (ecx false positive from alignment nop; not fixable by declaration); flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

@@ -47,6 +47,7 @@ extern "C" float g_kEpsilon;   // 0x014666c0
 #include "SP/cLocomotiveObject.h"
 #include "SP/cHierGrid.h"
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
 #include "EA/Variant.h"
@@ -378,7 +379,7 @@ void FUN_00bc0000(void* planet);
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00bc0740 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern const float kDefaultFloatValue_s00bc0740;   // 0x015d9c6c
+extern const float kDefaultFloatValue;   // 0x015d9c6c
 struct Vector3_s00bc0740 {
     float x, y, z;
     Vector3_s00bc0740() {}
@@ -393,7 +394,7 @@ struct Property_s00bc0740 {
     void* mpData; uint32_t pad04[3]; uint16_t mnFlags; uint16_t mnType;
     uint16_t GetType() const { return mnType; }
     void* GetValuePtr() { if (mnFlags & 0x30) return mpData; else if (mnType != 0) return this; return 0; }
-    float* GetValueFloat() { if (mnType == 13 || mnType == 0x10) return (float*)GetValuePtr(); return (float*)&kDefaultFloatValue_s00bc0740; }
+    float* GetValueFloat() { if (mnType == 13 || mnType == 0x10) return (float*)GetValuePtr(); return (float*)&kDefaultFloatValue; }
 };
 struct cPropertyList_s00bc0740 {
     virtual int AddRef(); virtual int Release();
@@ -519,7 +520,7 @@ struct cCoverageOwner_s00bc0740 {
     void Refresh(int flags);   // 0x00b2a750
 };
 cCoverageOwner_s00bc0740* CoverageOwner_s00bc0740();   // 0x00b3d3b0
-bool MarkDisc_s00bc0740(const Vector3_s00bc0740& center, float radius, cCoverageMap_s00bc0740* map);   // 0x00bbd2a0
+bool MarkDisc(const Vector3_s00bc0740& center, float radius, cCoverageMap_s00bc0740* map);   // 0x00bbd2a0
 
 namespace eastl_s00bc0740 {
 struct true_type {};
@@ -575,16 +576,16 @@ static __forceinline int CubeMapTexel_s00bc0740(const Vector3_s00bc0740& p)
     float ax = fabsf(x), ay = fabsf(y), az = fabsf(z);
     int u, v, face;
     if (az >= ax && az >= ay) {
-        u = (int)((x / z + 1.0f) * 64.0f);
-        v = (int)((y / az + 1.0f) * 64.0f);
+        u = SseTruncToInt((x / z + 1.0f) * 64.0f);
+        v = SseTruncToInt((y / az + 1.0f) * 64.0f);
         if (z >= 0.0f) face = 0; else face = 1;
     } else if (ay >= ax) {
-        u = (int)((z / y + 1.0f) * 64.0f);
-        v = (int)((x / ay + 1.0f) * 64.0f);
+        u = SseTruncToInt((z / y + 1.0f) * 64.0f);
+        v = SseTruncToInt((x / ay + 1.0f) * 64.0f);
         if (y >= 0.0f) face = 4; else face = 5;
     } else {
-        u = (int)((y / x + 1.0f) * 64.0f);
-        v = (int)((z / ax + 1.0f) * 64.0f);
+        u = SseTruncToInt((y / x + 1.0f) * 64.0f);
+        v = SseTruncToInt((z / ax + 1.0f) * 64.0f);
         face = (x >= 0.0f) ? 2 : 3;
     }
     if (u == 128) u = 127;
@@ -964,7 +965,15 @@ struct Elem98 {
     void __thiscall assign(const Elem98* src);              // FUN_00bc3f50
 };
 struct A12 : rw::audio::core::PlugInConfig { };
-void __cdecl FUN_00512050(A12** out, A12* first, A12* last, A12* dst, const A12* src);   // retail passes the caller's `first` as the unused 5th argument
+struct A12It { A12* mpCurrent; A12It() : mpCurrent(0) {} };
+struct NotTrivial12 {};
+A12It __cdecl UninitCopy12(const A12* first, const A12* last, A12* dst, NotTrivial12);   // 0x00512050
+static __forceinline A12* uninitCopy12(A12* first, A12* last, A12* dst)
+{
+    NotTrivial12 tag;
+    const A12It i(UninitCopy12(first, last, dst, tag));
+    return i.mpCurrent;
+}
 A12* __cdecl copy_backward12(A12* first, A12* last, A12* destEnd);   // 0x00abced0
 A12* __cdecl copy12(const A12* first, const A12* last, A12* dst);    // 0x00b84c80
 struct VecA12 {
@@ -976,6 +985,10 @@ struct VecU32 {
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap;
     void __thiscall insert(uint32_t* pos, const uint32_t* first, const uint32_t* last, int tag);
 };
+static __forceinline uint32_t* uninitCopyU32(const uint32_t* first, const uint32_t* last, uint32_t* dest)
+{
+    return (uint32_t*)memcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
 template <int N> struct FV {
     void** mpBegin; void** mpEnd; void** mpCap; uint32_t a, b, ovf; void* buf[N];
     FV() { ovf = 0; void** p = buf; mpBegin = p; mpEnd = p; mpCap = p + N; }
@@ -1016,6 +1029,15 @@ struct fixed_vector {
     }
 };
 struct Elem98_s00bc_4730 : fixed_vector<Quad16, 8> {
+    Elem98_s00bc_4730() {}
+    Elem98_s00bc_4730(const Elem98_s00bc_4730& x)
+    {
+        mpBegin = mBuffer;
+        mAllocator[2] = 0;
+        mpEnd = mBuffer;
+        mpCapacity = mBuffer + 8;
+        assign(x);
+    }
     void assign(const Elem98_s00bc_4730& other);                        // 0x00bc3f50
 };
 Elem98_s00bc_4730* __stdcall ElemVecAllocN(unsigned n, const Elem98_s00bc_4730* first, const Elem98_s00bc_4730* last);   // 0x00bc4d90
@@ -1029,6 +1051,27 @@ extern "C" Elem98_s00bc_4730* __cdecl FUN_00bc4590(Elem98_s00bc_4730* first, Ele
 struct ElemVecOps : fixed_vector<Elem98_s00bc_4730, 8> {
     void destroyRange(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last);   // 0x00bc3f10
 };
+struct Elem98It { Elem98_s00bc_4730* mpCurrent; Elem98It() : mpCurrent(0) {} };
+struct NotTrivial98 {};
+Elem98It __cdecl Elem98UninitCopyImpl(const Elem98_s00bc_4730* first, const Elem98_s00bc_4730* last, Elem98_s00bc_4730* dest, NotTrivial98);   // 0x00bc4370
+static __forceinline Elem98_s00bc_4730* elem98UninitCopy(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* dest)
+{
+    NotTrivial98 tag;
+    const Elem98It i(Elem98UninitCopyImpl(first, last, dest, tag));
+    return i.mpCurrent;
+}
+void __cdecl Elem98UninitFillNImpl(Elem98_s00bc_4730* dest, unsigned n, const Elem98_s00bc_4730* value, NotTrivial98);   // 0x00bc4280
+static __forceinline void elem98UninitFillN(Elem98_s00bc_4730* dest, unsigned n, const Elem98_s00bc_4730* value)
+{
+    NotTrivial98 tag;
+    Elem98UninitFillNImpl(dest, n, value, tag);
+}
+static __forceinline Elem98_s00bc_4730* elem98UninitMovePtr(Elem98_s00bc_4730* first, Elem98_s00bc_4730* last, Elem98_s00bc_4730* dest)
+{
+    Elem98_s00bc_4730* const pResult = ElemVecCopyConstruct(first, last, dest);
+    ElemVecFreeN(first, last, dest);
+    return pResult;
+}
 struct fixed_string32 {
     char* mpBegin;
     char* mpEnd;
@@ -1808,6 +1851,7 @@ void __fastcall cHierGrid_ctor(void* p);                                     // 
 void __fastcall cHierGrid_Shutdown(void* p);                                 // 0x00704060
 struct Rec_s00bc_74d0 {
     unsigned flags;   // 0x00
+    bool IsEmpty() const { return (flags >> 31) & 1; }
     int   f04;        // 0x04
     int   f08;        // 0x08
     float f0c;        // 0x0c
@@ -1966,17 +2010,16 @@ struct cHierGrid_s00bc_8400 {
 };
 #pragma pack(pop)
 struct GridMask {
-    unsigned m00, m04, m08, m0c;
+    union { unsigned __int64 mRequired; struct { unsigned m00, m04; }; };
+    union { unsigned __int64 mMask; struct { unsigned m08, m0c; }; };
     char     m10;
     char     m11[3];
     unsigned m14;
-    unsigned m18;
-    unsigned m1c;
+    union { unsigned __int64 mAny; struct { unsigned m18, m1c; }; };
     char     m20;
     char     m21[3];
     unsigned m24;
-    unsigned m28;
-    unsigned m2c;
+    union { unsigned __int64 mNone; struct { unsigned m28, m2c; }; };
 
     bool FitsMask(unsigned m1, unsigned m2);
 };
@@ -2592,11 +2635,13 @@ struct QuadVec {                // lives at editor +0x5e8
     void SetArraySize(unsigned count);                                          // 0x00bcb5f0
     void DoInsertN(Quad16_s00bc_b0b0* pos, unsigned n, const Quad16_s00bc_b0b0* value);               // 0x00bcacf0
 };
+#pragma pack(push, 4)
 struct SelEntry {
     uint8_t mUsed;              // +0x00
     uint32_t mA;                // +0x04
     uint32_t mB;                // +0x08
 };
+#pragma pack(pop)
 struct SelItem {
     void** vptr;                // +0x00
     uint32_t m04;               // +0x04
@@ -3017,18 +3062,18 @@ void cPlanetCoverage_s00bc0740::Update(bool reset)
     if (SP::GetCurrentGameMode() == 0x1654c10)
         return;
 
-    cCoverageMap_s00bc0740* map = CoverageOwner_s00bc0740()->mpMap;
+    cCoverageMap_s00bc0740* map = ((cCoverageOwner_s00bc0740*)(void*)SP::GamePlantManager())->mpMap;
     bool changed = false;
     if (reset)
         map->Clear(0x80, 0);
-    cPlanet_s00bc0740* planet = PlanetModel_s00bc0740()->mpPlanet;
+    cPlanet_s00bc0740* planet = ((cPlanetModel_s00bc0740*)SP::PlanetModel())->mpPlanet;
 
     if (SP::GetCurrentGameMode() != 0x1654c02)
     {
         if (reset)
             mRasterizedPaths.clear();
 
-        float step = PlanetModel_s00bc0740()->GetRadius() * (1.0f / 128.0f);
+        float step = ((cPlanetModel_s00bc0740*)SP::PlanetModel())->GetRadius() * (1.0f / 128.0f);
         uint8_t* cells = map->mpCells;
         int pathCount = planet->GetPathCount();
         for (int i = 0; i < pathCount; i++)
@@ -3079,7 +3124,7 @@ void cPlanetCoverage_s00bc0740::Update(bool reset)
     }
 
     {
-        cGameNounManager_s00bc0740* nouns = NounManager_s00bc0740();
+        cGameNounManager_s00bc0740* nouns = (cGameNounManager_s00bc0740*)SP::NounManager();
         GameDataVector_s00bc0740* objects = nouns->GetGameDataVector(
             FUN_00cd7d10, FUN_00d3d420, FUN_00acdff0, FUN_00b1e500, (uint32_t)&kGameDataTypeA_s00bc0740);
         for (void** it = objects->mpBegin, **end = objects->mpEnd; it != end; ++it)
@@ -3091,20 +3136,20 @@ void cPlanetCoverage_s00bc0740::Update(bool reset)
                 float extra;
                 if (!(model && GetFloatOutOfLine_s00bc0740(model->mpPropList.get(), 0x5d52e51, extra)))
                     extra = 48.0f;
-                changed |= MarkDisc_s00bc0740(obj->GetPosition(), obj->mSpatial.GetBoundingRadius() + extra, map);
+                changed |= MarkDisc(obj->GetPosition(), obj->mSpatial.GetBoundingRadius() + extra, map);
             }
         }
     }
 
     {
-        cGameNounManager_s00bc0740* nouns = NounManager_s00bc0740();
+        cGameNounManager_s00bc0740* nouns = (cGameNounManager_s00bc0740*)SP::NounManager();
         GameDataVector_s00bc0740* objects = nouns->GetGameDataVector(
             FUN_00cd7d10, FUN_00d3d420, FUN_00accbb0, FUN_00b1e500, (uint32_t)&kGameDataTypeB_s00bc0740);
         void** end = objects->mpEnd;
         for (void** it = objects->mpBegin; it != end; ++it)
         {
             cGameObjectB_s00bc0740* obj = (cGameObjectB_s00bc0740*)*it;
-            changed |= MarkDisc_s00bc0740(obj->mSpatial.GetPosition(),
+            changed |= MarkDisc(obj->mSpatial.GetPosition(),
                 max_alt_s00bc0740(GetFloatDefault_s00bc0740(obj->mpPropList, 0x49b71de, 1.0f), 1.0f), map);
             cGameObjectB_s00bc0740::Attachment* attachment = obj->GetAttachment();
             if (attachment)
@@ -3116,14 +3161,14 @@ void cPlanetCoverage_s00bc0740::Update(bool reset)
                     float scale = max_alt_s00bc0740(GetFloatDefault_s00bc0740(
                         ((model && model->mpPropList.get()) ? model->mpPropList : PropertyListPtr_s00bc0740()).get(),
                         0x49b71de, 1.0f), 1.0f);
-                    changed |= MarkDisc_s00bc0740(spatial->GetPosition(), scale, map);
+                    changed |= MarkDisc(spatial->GetPosition(), scale, map);
                 }
             }
         }
     }
 
     {
-        cGameNounManager_s00bc0740* nouns = NounManager_s00bc0740();
+        cGameNounManager_s00bc0740* nouns = (cGameNounManager_s00bc0740*)SP::NounManager();
         GameDataVector_s00bc0740* objects = nouns->GetGameDataVector(
             FUN_00cd7d10, FUN_00d3d420, FUN_00bbf9b0, FUN_00b1e500, 0x52aa6122);
         void** end = objects->mpEnd;
@@ -3134,7 +3179,7 @@ void cPlanetCoverage_s00bc0740::Update(bool reset)
             float scale = max_alt_s00bc0740(GetFloatDefault_s00bc0740(
                 ((model && model->mpPropList.get()) ? model->mpPropList : PropertyListPtr_s00bc0740()).get(),
                 0x49b71de, 1.0f), 1.0f);
-            changed |= MarkDisc_s00bc0740(spatial->GetPosition(), scale, map);
+            changed |= MarkDisc(spatial->GetPosition(), scale, map);
         }
     }
 
@@ -3145,11 +3190,11 @@ void cPlanetCoverage_s00bc0740::Update(bool reset)
         cPlanetObject_s00bc0740* obj = planetObjects[i];
         float scale;
         if (obj && GetFloat_s00bc0740(obj->mpPropList, 0x49b71de, scale))
-            changed |= MarkDisc_s00bc0740(obj->mPosition, max_alt_s00bc0740(scale, 1.0f), map);
+            changed |= MarkDisc(obj->mPosition, max_alt_s00bc0740(scale, 1.0f), map);
     }
 
     for (eastl_s00bc0740::hashtable_iterator_disc it = mDiscs.begin(), end = mDiscs.end(); it != end; ++it)
-        changed |= MarkDisc_s00bc0740(it->second.mCenter, it->second.mRadius, map);
+        changed |= MarkDisc(it->second.mCenter, it->second.mRadius, map);
 
     if (changed)
         CoverageOwner_s00bc0740()->Refresh(0xf);
@@ -3193,7 +3238,7 @@ int cPlanetCoverage_s00bc0740::UseTool(cPlanet_s00bc0740* planet)
     if (planet == SP::cSPLivingUniverse_s00bc0740::GetActivePlanet() &&
         SP::cSPLivingUniverse_s00bc0740::GetUniverseContext() == 0)
     {
-        cGameNounManager_s00bc0740* nouns = NounManager_s00bc0740();
+        cGameNounManager_s00bc0740* nouns = (cGameNounManager_s00bc0740*)SP::NounManager();
         void* gameData = nouns->GetPlanetGameData();
         vec.Append(gameData);
         SortRecordsA_s00bc0740(vec.mpBegin, vec.mpEnd, CompareStarA_s00bc0740);
@@ -4238,40 +4283,43 @@ uint32_t* __cdecl FUN_00bc4030(const uint32_t* first, const uint32_t* last, uint
 // @ 0x00bc40a0
 void __thiscall VecA12::insert(A12* pos, const A12* first, const A12* last, int tag)
 {
-    if (first == last) return;
-    unsigned n = last - first;
-    A12* out;
-    if (n <= (unsigned)(mpCap - mpEnd)) {
-        A12* end = mpEnd;
-        unsigned tail = end - pos;
-        if (n < tail) {
-            A12* mid = end - n;
-            FUN_00512050(&out, mid, end, end, first);
-            mpEnd += n;
-            copy_backward12(pos, mid, end);
-            copy12(first, last, pos);
-            return;
+    if (first != last) {
+        unsigned n = last - first;
+        if (n <= (unsigned)(mpCap - mpEnd)) {
+            unsigned tail = (unsigned)(mpEnd - pos);
+            A12* end = mpEnd;
+            if (n < tail) {
+                A12* mid = end - n;
+                uninitCopy12(mid, end, end);
+                mpEnd += n;
+                copy_backward12(pos, mid, end);
+                copy12(first, last, pos);
+            }
+            else {
+                const A12* split = first + tail;
+                uninitCopy12((A12*)split, (A12*)last, end);
+                mpEnd += n - tail;
+                uninitCopy12(pos, end, mpEnd);
+                mpEnd += tail;
+                copy_backward12((A12*)first, (A12*)split, pos + tail);
+            }
         }
-        const A12* split = first + tail;
-        FUN_00512050(&out, (A12*)split, (A12*)last, end, first);
-        mpEnd += n - tail;
-        FUN_00512050(&out, pos, end, mpEnd, first);
-        mpEnd += tail;
-        copy_backward12((A12*)first, (A12*)split, pos + tail);
-        return;
+        else {
+            unsigned sz = mpEnd - mpBegin;
+            unsigned grow = sz > 0 ? sz * 2 : 1;
+            unsigned cap = grow > n + sz ? grow : n + sz;
+            A12* nb = cap ? (A12*)operator new[](cap * 12, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
+            A12* pNewEnd = (A12*)CopyPlugInConfigs(mpBegin, pos, nb);
+            pNewEnd = uninitCopy12((A12*)first, (A12*)last, pNewEnd);
+            pNewEnd = (A12*)CopyPlugInConfigs(pos, mpEnd, pNewEnd);
+            A12* ne = pNewEnd;
+            if (mpBegin && ((int*)mpBegin)[-1] != 0)
+                operator delete[](mpBegin);
+            mpBegin = nb;
+            mpEnd = ne;
+            mpCap = nb + cap;
+        }
     }
-    unsigned sz = mpEnd - mpBegin;
-    unsigned cap = sz * 2;
-    if (sz == 0) cap = 1;
-    if (cap <= n + sz) cap = n + sz;
-    A12* nb = cap ? (A12*)operator new[](cap * 12, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
-    A12* p = (A12*)CopyPlugInConfigs(mpBegin, pos, nb);
-    FUN_00512050(&out, (A12*)first, (A12*)last, p, first);
-    A12* ne = (A12*)CopyPlugInConfigs(pos, mpEnd, out);
-    freeBuf(mpBegin);
-    mpBegin = nb;
-    mpEnd = ne;
-    mpCap = nb + cap;
 }
 
 // @ 0x00bc4280
@@ -4335,45 +4383,48 @@ extern "C" Elem98** __cdecl FUN_00bc4370(Elem98** out, Elem98CIter first, Elem98
     return out;
 }
 
+extern const char kVectorFile[];   // 0x013ebb38
+extern const char kVectorName[];   // 0x013f09b4
+
 // @ 0x00bc43d0
 void __thiscall VecU32::insert(uint32_t* pos, const uint32_t* first, const uint32_t* last, int tag)
 {
-    if (first == last) return;
-    unsigned n = last - first;
-    if (n <= (unsigned)(mpCap - mpEnd)) {
-        uint32_t* end = mpEnd;
-        unsigned tail = end - pos;
-        if (n < tail) {
-            uint32_t* mid = end - n;
-            memcpy(end, mid, (char*)end - (char*)mid);
-            mpEnd += n;
-            memmove(end - (mid - pos), pos, (char*)mid - (char*)pos);
-            FUN_00bc4030(first, last, pos);
-            return;
+    if (first != last) {
+        unsigned n = last - first;
+        if (n <= (unsigned)(mpCap - mpEnd)) {
+            unsigned tail = (unsigned)(mpEnd - pos);
+            uint32_t* end = mpEnd;
+            if (n < tail) {
+                uint32_t* mid = end - n;
+                memcpy(end, mid, (char*)end - (char*)mid);
+                mpEnd += n;
+                memmove(end - (mid - pos), pos, (char*)mid - (char*)pos);
+                FUN_00bc4030(first, last, pos);
+            }
+            else {
+                const uint32_t* middle = first + tail;
+                FUN_00bc4030(middle, last, end);
+                mpEnd += n - tail;
+                memcpy(mpEnd, pos, tail * 4);
+                mpEnd += tail;
+                FUN_00c16090(first, middle, pos + tail);
+            }
         }
-        FUN_00bc4030(first + tail, last, end);
-        mpEnd += n - tail;
-        memcpy(mpEnd, pos, tail * 4);
-        mpEnd += tail;
-        FUN_00c16090(first, first + tail, pos + tail);
-        return;
+        else {
+            unsigned sz = mpEnd - mpBegin;
+            unsigned grow = sz > 0 ? sz * 2 : 1;
+            unsigned cap = grow > n + sz ? grow : n + sz;
+            uint32_t* nb = cap ? (uint32_t*)operator new[](cap * 4, kVectorName, 0, 0, kVectorFile, 0xd1) : 0;
+            uint32_t* pNewEnd = uninitCopyU32(mpBegin, pos, nb);
+            do { *pNewEnd = *first; ++first; ++pNewEnd; } while (first != last);
+            pNewEnd = uninitCopyU32(pos, mpEnd, pNewEnd);
+            uint32_t* ne = pNewEnd;
+            freeBuf(mpBegin);
+            mpBegin = nb;
+            mpEnd = ne;
+            mpCap = nb + cap;
+        }
     }
-    unsigned sz = mpEnd - mpBegin;
-    unsigned cap = sz * 2;
-    if (sz == 0) cap = 1;
-    if (cap <= n + sz) cap = n + sz;
-    uint32_t* nb = cap ? (uint32_t*)operator new[](cap * 4, kSimulator, 0, 0, kAllocFile, 0xd1) : 0;
-    unsigned head = (char*)pos - (char*)mpBegin;
-    uint32_t* p = (uint32_t*)memcpy(nb, mpBegin, head);
-    uint32_t* d = p + (head >> 2);
-    do { *d = *first; ++first; ++d; } while (first != last);
-    unsigned rest = (char*)mpEnd - (char*)pos;
-    uint32_t* q = (uint32_t*)memcpy(d, pos, rest);
-    uint32_t* ne = q + (rest >> 2);
-    freeBuf(mpBegin);
-    mpEnd = ne;
-    mpBegin = nb;
-    mpCap = nb + cap;
 }
 
 // @ 0x00bc4630
@@ -4550,16 +4601,32 @@ void Reg_s00bc_4730::resetAll()
 // @ 0x00bc4df0
 void ElemVec::insert(Elem98_s00bc_4730* pos, unsigned n, const Elem98_s00bc_4730* val)
 {
-    if (n == 0)
-        return;
-    if (n > capacity() - size()) {
-        unsigned oldSize = size();
-        unsigned len = oldSize + n;
-        unsigned cap = oldSize * 2;
-        if (oldSize == 0)
-            cap = 1;
-        if (cap < len)
-            cap = len;
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            Elem98_s00bc_4730 tmp(*val);
+            unsigned tailCount = (unsigned)(mpEnd - pos);
+            Elem98_s00bc_4730* end = mpEnd;
+            if (n < tailCount) {
+                Elem98_s00bc_4730* first = end - n;
+                elem98UninitCopy(first, end, end);
+                mpEnd = end + n;
+                FUN_00bc4060(pos, first, end);
+                FUN_00bc4590(pos, pos + n, &tmp);
+            }
+            else {
+                elem98UninitFillN(end, n - tailCount, &tmp);
+                mpEnd = end + (n - tailCount);
+                elem98UninitCopy(pos, end, mpEnd);
+                mpEnd = mpEnd + tailCount;
+                FUN_00bc4590(pos, end, &tmp);
+            }
+            freeBuf(tmp.mpBegin);
+        }
+    }
+    else {
+        unsigned oldSize = (unsigned)(mpEnd - mpBegin);
+        unsigned grow = oldSize > 0 ? oldSize * 2 : 1;
+        unsigned cap = grow > oldSize + n ? grow : oldSize + n;
         Elem98_s00bc_4730* newBuf;
         if (cap != 0)
             newBuf = (Elem98_s00bc_4730*)operator new[](cap * 0x98, kSimulator, 0, 0, kAllocFile, 0xd1);
@@ -4567,39 +4634,15 @@ void ElemVec::insert(Elem98_s00bc_4730* pos, unsigned n, const Elem98_s00bc_4730
             newBuf = 0;
         Elem98_s00bc_4730* mid = ElemVecCopyConstruct(mpBegin, pos, newBuf);
         ElemVecFreeN(mpBegin, pos, newBuf);
-        ElemVecFillN(mid, n, val);
+        elem98UninitFillN(mid, n, val);
         Elem98_s00bc_4730* after = mid + n;
         Elem98_s00bc_4730* tail = ElemVecCopyConstruct(pos, mpEnd, after);
         ElemVecFreeN(pos, mpEnd, after);
         freeBuf(mpBegin);
-        mpEnd = tail;
         mpBegin = newBuf;
+        mpEnd = tail;
         mpCapacity = newBuf + cap;
-        return;
     }
-
-    Elem98_s00bc_4730 tmp;
-    tmp.init();
-    tmp.assign(*val);
-    unsigned tailCount = (unsigned)(mpEnd - pos);
-    if (n < tailCount) {
-        Elem98_s00bc_4730* oldEnd = mpEnd;
-        Elem98_s00bc_4730* first = oldEnd - n;
-        void* sret;
-        ElemVecInsertCopy(&sret, first, oldEnd, oldEnd);
-        mpEnd = oldEnd + n;
-        FUN_00bc4060(pos, first, oldEnd);
-        FUN_00bc4590(pos, pos + n, &tmp);
-    } else {
-        ElemVecFillN(mpEnd, n - tailCount, &tmp);
-        mpEnd = mpEnd + (n - tailCount);
-        Elem98_s00bc_4730* mid = mpEnd - (n - tailCount);
-        void* sret;
-        ElemVecInsertCopy(&sret, pos, mid, mpEnd);
-        mpEnd = mpEnd + tailCount;
-        FUN_00bc4590(pos, mid, &tmp);
-    }
-    freeBuf(tmp.mpBegin);
 }
 
 // @ 0x00bc5040
@@ -5739,29 +5782,21 @@ void __stdcall FUN_00bc78d0(Rec_s00bc_74d0* first, Rec_s00bc_74d0* last)
 // @ 0x00bc7920
 Rec_s00bc_74d0* Rec_s00bc_74d0::FUN_00bc7920(Rec_s00bc_74d0* src)
 {
-    if ((int)src->flags < 0 && (int)flags >= 0) {
-        if (p28 != 0) {
-            p28->Release();
-        }
-        if (p24 != 0) {
+    if (src->IsEmpty() && !IsEmpty()) {
+        if (p24)
             p24->Release();
-            flags = src->flags;
-            return this;
-        }
+        if (p28)
+            p28->Release();
     }
-    else if ((int)src->flags >= 0) {
-        if ((int)flags < 0) {
-            if (this != (Rec_s00bc_74d0*)0xfffffffc) {
-                ((Rec_s00bc_74d0*)((char*)this + 4))->FUN_00bc7850((Rec_s00bc_74d0*)((char*)src + 4));
-                flags = src->flags;
-                return this;
-            }
+    else if (!src->IsEmpty()) {
+        if (IsEmpty()) {
+            ((Rec_s00bc_74d0*)((char*)this + 4))->FUN_00bc7850((Rec_s00bc_74d0*)((char*)src + 4));
         }
         else {
             ((Rec_s00bc_74d0*)((char*)this + 4))->FUN_00bc76d0((Rec_s00bc_74d0*)((char*)src + 4));
         }
     }
-    flags = src->flags;
+    *(unsigned*)this = *(const unsigned*)&src->flags;
     return this;
 }
 
@@ -6357,21 +6392,11 @@ extern "C" void __cdecl Grid_ResetEntry(double when, char* p1, char* p2, char* p
 // @ 0x00bc8750
 bool __thiscall GridMask::FitsMask(unsigned m1, unsigned m2)
 {
-    unsigned a = m08 & m1;
-    unsigned d = m0c & m2;
-    if (a != m00 || d != m04)
-        return false;
-    if (m10 != 0) {
-        if (((m18 & m1) | (m1c & m2)) == 0)
-            return false;
-    }
-    if (m20 != 0) {
-        unsigned c = m28;
-        unsigned e = m2c;
-        if ((c & m1) == c && (e & m2) == e)
-            return false;
-    }
-    return true;
+    const unsigned __int64 nFlags = *(const unsigned __int64*)&m1;
+    const bool bResult = (nFlags & mMask) == mRequired
+        && (!m10 || (nFlags & mAny) != 0)
+        && (!m20 || (nFlags & mNone) != mNone);
+    return bResult;
 }
 
 template <class T> inline void SwapRef_s00bc87b0(T& a, T& b) { T t = a; a = b; b = t; }
@@ -8191,7 +8216,6 @@ void cAgentOrderManager::ReleaseQueueObject(char* obj, u32 idx)
     if (*(u32*)(obj + 0x10) > 1 && idx == *(u32*)(obj + 0x14)) {
         char found = 0;
         u32 i = 0;
-        bool settled = false;
         if (count != 0) {
             char* e = obj + 0x20;
             do {
@@ -8199,13 +8223,13 @@ void cAgentOrderManager::ReleaseQueueObject(char* obj, u32 idx)
                     int (*cb)(char*, u32) = *(int(**)(char*, u32))(obj + 0x228);
                     if (cb == 0) {
                         *(u32*)(obj + 0x14) = i;
-                        settled = true;
+                        found = 1;
                         break;
                     }
                     int r = cb(obj, *(u32*)(e + 4));
                     if (r == 0) {
                         *(u32*)(obj + 0x14) = i;
-                        settled = true;
+                        found = 1;
                         break;
                     }
                     if (r == 1) {
@@ -8216,11 +8240,8 @@ void cAgentOrderManager::ReleaseQueueObject(char* obj, u32 idx)
                 ++i;
                 e += 0xc;
             } while (i < *(u32*)(obj + 0x18));
-            if (found) {
-                settled = true;
-            }
         }
-        if (!settled) {
+        if (!found) {
             obj[0x1c] = 1;
         }
     }
@@ -8347,20 +8368,22 @@ void cVarListEditor::SetSelection(SelItem* item, int a, int b, void* c)
     unsigned i = 0;
     if (item->mCount > 0) {
         SelEntry* e = item->mEntries;
-        while (i < item->mCount) {
+        bool found = false;
+        do {
             if (!e->mUsed) {
                 e->mA = (uint32_t)a;
                 e->mUsed = 1;
                 e->mB = (uint32_t)b;
                 item->mUsedCount++;
+                found = true;
                 break;
             }
             i++;
             e++;
-        }
+        } while (i < item->mCount);
+        if (!found)
+            i = 0;
     }
-    if (i >= item->mCount)
-        i = 0;
     mIndex = (int)i;
     _ReadWriteBarrier();
     SelItem* old = mpSelected;

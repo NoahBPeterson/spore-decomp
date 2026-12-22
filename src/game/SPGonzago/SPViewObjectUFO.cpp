@@ -2037,17 +2037,7 @@ struct Vector3List {
     Vector3_s00e9_bb40* mpCapacity;
     Vector3List() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~Vector3List() { FreeVectorStorage(mpBegin); }
-    void push_back(const Vector3_s00e9_bb40& value)                 // 0x004739d0
-    {
-        if (mpEnd < mpCapacity) {
-            Vector3_s00e9_bb40* p = mpEnd;
-            mpEnd = p + 1;
-            if (p) *p = value;
-        } else {
-            DoInsertValue(mpEnd, value);
-        }
-    }
-    void DoInsertValue(Vector3_s00e9_bb40* pos, const Vector3_s00e9_bb40& value); // 0x0059fb10
+    void push_back(const Vector3_s00e9_bb40& value);                // 0x004739d0
 };
 }
 namespace SP {
@@ -3532,7 +3522,7 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
         (NounFilterFn)&CreateGameDataVector, Fn_00d3d420, (bool (__cdecl*)(cPropertyObject_s00e9_bb40*))&FUN_00ad4930,
         FUN_00b1e500, 0x2dd8c42);
     int count = (int)(nouns->mpEnd - nouns->mpBegin);
-    Vector3List positions;
+    SpVector<Vector3_s00e9_bb40> positions;
     for (int i = 0; i < count; ++i) {
         cPropertyObject_s00e9_bb40* noun = nouns->mpBegin[i];
         if (FUN_00e991b0((cPropertyObject*)noun))
@@ -3540,7 +3530,7 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
     }
     if (positions.mpBegin == positions.mpEnd)
         return false;
-    *out = CentroidOf(positions, param);
+    *(Vector3*)out = FUN_00c4bdc0((const Vec3Range_s00c4_bdc0*)&positions, (const Vector3*)(size_t)param);
     return true;
 }
 }  // namespace SP
@@ -3549,43 +3539,37 @@ bool GetAbductedNounsCenter(int param, Vector3_s00e9_bb40* out)
 namespace SP {
 bool GetMissionObjectCenter(int param, Vector3_s00e9_bb40* out)
 {
-    bool bResult = false;
     cMission* mission = (cMission*)((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x7bdbb97d);
-    bool bActive = false;
-    if (mission) {
-        cSPMission_s00e9_bb40* context = (cSPMission_s00e9_bb40*)mission->M00c(0x422227e);
-        if (context) {
-            bActive = ((SP::cSPMission*)context)->IsActive();
-            if (bActive && context->M0f8())
-                bActive = false;
-            if (bActive && GetUniverseContext_s00e9_bb40() != 0)
-                bActive = false;
-            if (bActive) {
-                void* planetRecord = GetActivePlanetRecord();
-                if (planetRecord != (void*)(size_t)((Mission*)context)->FUN_00c5f3d0()
-                    || ((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e21)) {
-                    if (planetRecord != (void*)(size_t)((cSPMission_s00c5_f3b0*)context)->FUN_00c5f3b0()
-                        || ((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e1f))
-                        bActive = false;
-                }
-            }
-            if (bActive) {
-                NounObjectVector* objects = ((::SP::cGameNounManager_s00e9_bb40*)SP::NounManager())->FUN_00c5fd60();
-                int count = (int)(objects->mpEnd - objects->mpBegin);
-                Vector3List positions;
-                for (int i = 0; i < count; ++i) {
-                    cGameDataObject* object = objects->mpBegin[i];
-                    if (object != 0 && (object->mTypeID == 0x611a05e || object->mTypeID == 0x611a05f))
-                        positions.push_back(*object->mLoco.GetPosition());
-                }
-                if (positions.mpBegin != positions.mpEnd) {
-                    *out = CentroidOf(positions, param);
-                    bResult = true;
-                }
-            }
-        }
+    if (!mission)
+        return false;
+    cSPMission_s00e9_bb40* context = (cSPMission_s00e9_bb40*)mission->M00c(0x422227e);
+    if (!context)
+        return false;
+    if (!((SP::cSPMission*)context)->IsActive())
+        return false;
+    if (context->v61())
+        return false;
+    if (GetUniverseContext_s00e9_bb40())
+        return false;
+    void* planetRecord = GetActivePlanetRecord();
+    if (planetRecord != (void*)(size_t)((Mission*)context)->FUN_00c5f3d0()
+        || ((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e21)) {
+        if (planetRecord != (void*)(size_t)((cSPMission_s00c5_f3b0*)context)->FUN_00c5f3b0()
+            || ((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0x4922e1f))
+            return false;
     }
-    return bResult;
+    NounObjectVector* objects = ((::SP::cGameNounManager_s00e9_bb40*)SP::NounManager())->FUN_00c5fd60();
+    int count = (int)(objects->mpEnd - objects->mpBegin);
+    Vector3List positions;
+    for (int i = 0; i < count; ++i) {
+        cGameDataObject* object = objects->mpBegin[i];
+        if (object != 0 && (object->mTypeID == 0x611a05e || object->mTypeID == 0x611a05f))
+            positions.push_back(*object->mLoco.GetPosition());
+    }
+    if (positions.mpBegin == positions.mpEnd)
+        return false;
+    *(Vector3*)out = FUN_00c4bdc0((const Vec3Range_s00c4_bdc0*)&positions, (const Vector3*)(size_t)param);
+    return true;
 }
 }
 

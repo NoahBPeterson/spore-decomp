@@ -2744,12 +2744,9 @@ Boid_s00dd_be40* Swarm_s00dd_be40::FUN_00ddc4a0()
 // @ 0x00ddc6d0
 void Swarm_s00dd_be40::FUN_00ddc6d0(uint32_t ticks)
 {
-    // ticks * 0.001, clamped to 0.2, goes to the timer as its step.
-    float secs = ticks * 0.001;
     float cap = 0.2f;
-    float step = secs;
-    if (step > cap)
-        step = cap;
+    float secs = ticks * 0.001;
+    float& step = (secs <= cap) ? secs : cap;      // min(secs, cap), taken by reference
     mpTimer->SetStep(step, 0);
 
     if ((g_scanInit & 1) == 0)

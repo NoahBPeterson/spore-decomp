@@ -1493,6 +1493,7 @@ struct HIter {
     void* node;
     void** bucket;
     HIter() {}
+    explicit HIter(void** b) : node(*b), bucket(b) {}
     HIter(const HIter& o) : node(o.node), bucket(o.bucket) {}
 };
 struct HT1 {  // key -> node table at +0x1277b4
@@ -1514,10 +1515,11 @@ struct HT2 {  // table at +0x157440
     char pad[4];
     void** mpBuckets;
     unsigned mnBuckets;
-    HIter find(const unsigned& key);        // 0x00645ed0
+    __declspec(noalias) HIter find(const unsigned& key);        // 0x00645ed0
     HIter Insert(const Pair2& p);           // 0x00a27630
-    HIter erase(HIter it);                  // 0x00d2c9f0
+    __declspec(noalias) HIter erase(HIter it);                  // 0x00d2c9f0
     void* End() { return mpBuckets[mnBuckets]; }
+    HIter end() { return HIter(mpBuckets + mnBuckets); }
 };
 struct HT4 {  // table at +0x404 (unsigned -> int)
     char pad[4];
@@ -2988,13 +2990,37 @@ struct AbilityList : OwnerBase {
     OwnedVec v;             // +8
     AbilityList();
 };
-struct HIter_s00a2_6e10 { void* node; void** bucket; };
+struct HIter_s00a2_6e10 {
+    void* node; void** bucket;
+    HIter_s00a2_6e10() {}
+    HIter_s00a2_6e10(const HIter_s00a2_6e10& x) : node(x.node), bucket(x.bucket) {}
+};
 struct StyleTable_s00a2_6e10 {
     char pad0[4];
     void** mpBuckets;       // +4
     uint32_t mnBuckets;     // +8
     void find(HIter_s00a2_6e10* out, const uint32_t* key) const;       // 0x00645ed0
     HIter_s00a2_6e10 erase(HIter_s00a2_6e10 it);                                  // 0x00d2c9f0
+    HIter_s00a2_6e10 begin()
+    {
+        HIter_s00a2_6e10 i;
+        i.node = *mpBuckets;
+        i.bucket = mpBuckets;
+        if (!i.node) {
+            ++i.bucket;
+            while (!*i.bucket)
+                ++i.bucket;
+            i.node = *i.bucket;
+        }
+        return i;
+    }
+    HIter_s00a2_6e10 end()
+    {
+        HIter_s00a2_6e10 i;
+        i.node = mpBuckets[mnBuckets];
+        i.bucket = mpBuckets + mnBuckets;
+        return i;
+    }
 };
 struct StyleNode { uint32_t key; RefObj* value; };
 struct StyleMgr {
@@ -3091,6 +3117,13 @@ struct RcPtr {                                              // AutoRefCount<T>
 };
 extern "C" RcPtr* FUN_00ac97a0(RcPtr* first, RcPtr* last, RcPtr* destEnd) throw(...);     // 0x00ac97a0 (cdecl)
 void* memcpy_11e0744(void* dst, const void* src, size_t n);           // 0x011e0744 (memcpy)
+extern "C" void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+extern "C" void  __cdecl Deallocate(void* p);                          // 0x00f47380
+static const char kArgScriptName[] = "ArgScript";
+static __forceinline RcPtr* RelocateRcPtr(RcPtr* first, RcPtr* last, RcPtr* dest)
+{
+    return (RcPtr*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
 struct RcVector {
     RcPtr* mpBegin;
     RcPtr* mpEnd;
@@ -3403,10 +3436,14 @@ virtual void b1();
 virtual void b2();
     virtual void PropF(int type, float value, int extra);     // slot 3 (+0xc)
 };
+struct Snd_s00a2_8120;
+struct PlayLink_s00a29000 {
+    PlayLink_s00a29000* mpNext;
+    PlayLink_s00a29000* mpPrev;
+};
 struct Snd_s00a2_8120 : SndA, SndB {
     char pad_[0x10 - 8];
-    Snd_s00a2_8120* listNext;                                            // +0x10
-    Snd_s00a2_8120* listPrev;                                            // +0x14
+    PlayLink_s00a29000 mLink;                                            // +0x10
 };
 struct Command : EA::Audio::Command {
     bool   GetUint32(unsigned hash, unsigned* out);           // 0x00a0fab0
@@ -3544,6 +3581,8 @@ struct BitGetter_a28d70 {
     unsigned       mBitPosition;
     unsigned GetBits(unsigned n);                                        // 0x00a10ef0
 };
+void*   PoolAlloc(void* pool, int cb);                                   // 0x00a10ef0
+void    T4Insert3(U32Table* t, HIter_s00a2_8120* it, const void* pair, int tag);    // 0x00a26ce0
 struct SoundStartRecord;
 struct Sys_s00a2_8120 {
 virtual void vs0();
@@ -6198,50 +6237,48 @@ float System::GetPosDist(float* p)
 // @ 0x00a233b0
 void System::MuteAll(bool bMute, bool bParam)
 {
-    if (mbMuted != bMute) {
-        // Walk the intrusive list anchored at &listNext (link parked at +0x10).
-        u8* head = (u8*)listNext;
-        u8* anchor = (u8*)&listNext;
-        u8* it = head ? head - 0x10 : 0;
-        u8* end = anchor - 0x10;
-        while (it != end) {
-            bool bFlag = false;
-            void* obj = vc<void*>(it, 0x30);
-            bool ok = vc<bool>(obj, 0x24, (u32)0x9d554d95, &bFlag);
-            if (ok && bFlag)
-                vc<void>(it, 0x1c, bMute, 0, 0, 1);
-            u8* nxt = *(u8**)(it + 0x10);
-            it = nxt ? nxt - 0x10 : 0;
-        }
+    if (mbMuted == bMute)
+        return;
 
-        void* container = vc<void*>(this, 0x17c, (u32)0xf1cc1687);
-        if (container) {
-            mbMuted = bMute;
-            void* vcp = (u8*)container + 0x10;
-            void* plugin = ((VoiceContainer*)vcp)->FindPlugin(0x47614630);
-            if (plugin) {
-                MuteParams params;
-                params.fMute = bMute ? 0.0f : DAT_01485720;
-                params.fParam = bParam ? 0.0f : s400;
-                params.d0 = 0.0;
-                params.f3 = 0.0f;
-                if (g_16e61a8)
-                    g_16e61a8->Lock();
-                ((PluginIface*)plugin)->Call112ccc0(0, &params);
-                if (g_16e61a8)
-                    g_16e61a8->Unlock();
-            } else {
-                void* plugin2 = ((VoiceContainer*)vcp)->FindPlugin(0x44616330);
-                if (plugin2) {
-                    if (g_16e61a8)
-                        g_16e61a8->Lock();
-                    ((PluginIface*)plugin2)->Call112ccc0(bMute ? 5 : 3, 0);
-                    if (g_16e61a8)
-                        g_16e61a8->Unlock();
-                }
-            }
-        }
+    // Walk the intrusive list anchored at &listNext (link parked at +0x10).
+    u8* head = (u8*)listNext;
+    u8* anchor = (u8*)&listNext;
+    u8* it = head ? head - 0x10 : 0;
+    u8* end = anchor ? anchor - 0x10 : 0;
+    while (it != end) {
+        bool bFlag = false;
+        void* obj = vc<void*>(it, 0x30);
+        if (vc<bool>(obj, 0x24, (u32)0x9d554d95, &bFlag) && bFlag)
+            vc<void>(it, 0x1c, bMute, 0, 0.0f, (void*)1);
+        u8* nxt = *(u8**)(it + 0x10);
+        it = nxt ? nxt - 0x10 : 0;
     }
+
+    void* container = vc<void*>(this, 0x17c, (u32)0xf1cc1687);
+    if (!container)
+        return;
+    mbMuted = bMute;
+    void* vcp = (u8*)container + 0x10;
+    void* plugin = ((VoiceContainer*)vcp)->FindPlugin(0x47614630);
+    if (plugin) {
+        MuteParams params;
+        params.d0 = 0.0;
+        params.fParam = bParam ? 0.0f : s400;
+        params.fMute = bMute ? 0.0f : DAT_01485720;
+        params.f3 = 0.0f;
+        if (g_16e61a8)
+            sub_112c600();
+        ((PluginIface*)plugin)->Call112ccc0(0, &params);
+    } else {
+        void* plugin2 = ((VoiceContainer*)vcp)->FindPlugin(0x44616330);
+        if (!plugin2)
+            return;
+        if (g_16e61a8)
+            sub_112c600();
+        ((PluginIface*)plugin2)->Call112ccc0(bMute ? 5 : 3, 0);
+    }
+    if (g_16e61a8)
+        sub_112c620();
 }
 
 // @ 0x00a23830
@@ -6651,13 +6688,8 @@ long long __thiscall RDD::FindAndCall5(void* id)
 {
     ScopedTimer timer((float*)((char*)this + 0x5c));
     void* p = FindById(id);
-    int r = 0;
-    if (p) {
-        void* q = vc<void*>(p, 0x18);
-        if (q)
-            r = vc<int>(q, 0x24, 0);
-    }
-    return (long long)r;
+    return (p != 0 && vc<void*>(p, 0x18) != 0)
+        ? vc<int>(vc<void*>(p, 0x18), 0x24, 0) : 0;
 }
 
 // @ 0x00a24e10
@@ -7651,24 +7683,13 @@ bool StyleMgr::Remove(uint32_t key)
 // @ 0x00a273d0
 void StyleMgr::RemoveAll()
 {
-    StyleMgr* self = this;
-    void** bucket = self->mStyles.mpBuckets;
-    void* node = *bucket;
-    if (!node) {
-        bucket++;
-        node = *bucket;
-        while (!node) { bucket++; node = *bucket; }
-        node = *bucket;
-    }
-    void* end = self->mStyles.mpBuckets[self->mStyles.mnBuckets];
-    while (node != end) {
-        void* obj = ((StyleNode*)node)->value;
-        ((VFn1)VSLOT(self, 0x170))(self, obj);
-        ((VFnB)VSLOT(obj, 0x24))(obj);
-        HIter_s00a2_6e10 it; it.node = node; it.bucket = bucket;
-        HIter_s00a2_6e10 nx = self->mStyles.erase(it);
-        bucket = nx.bucket;
-        node = nx.node;
+    HIter_s00a2_6e10 it = mStyles.begin();
+    const HIter_s00a2_6e10 itEnd = mStyles.end();
+    while (it.node != itEnd.node) {
+        RefObj* const pSound = ((StyleNode*)it.node)->value;
+        ((VFn1)VSLOT(this, 0x170))(this, pSound);
+        ((VFnB)VSLOT(pSound, 0x24))(pSound);
+        it = mStyles.erase(it);
     }
 }
 
@@ -7771,24 +7792,31 @@ void RcVector::DoInsertValue(RcPtr* pos, const RcPtr* value)
 {
     if (mpEnd != mpCap) {
         const RcPtr* pv = value;
-        if (pv >= pos && pv < mpEnd) ++pv;
-        ::new (mpEnd) RcPtr(*(mpEnd - 1));
+        if (pv >= pos && pv < mpEnd)
+            ++pv;
+        ::new ((void*)mpEnd) RcPtr(*(mpEnd - 1));
         FUN_00ac97a0(pos, mpEnd - 1, mpEnd);
         *pos = *pv;
         ++mpEnd;
     } else {
-        size_t nPrev = mpEnd - mpBegin;
-        size_t nNew = nPrev ? nPrev * 2 : 1;
-        RcPtr* pNew = nNew ? (RcPtr*)operator new[](nNew * sizeof(RcPtr), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
-        size_t nBefore = (char*)pos - (char*)mpBegin;
-        RcPtr* pNewPos = (RcPtr*)memcpy_11e0744(pNew, mpBegin, nBefore) + nBefore / sizeof(RcPtr);
-        ::new (pNewPos) RcPtr(*value);
-        size_t nAfter = (char*)mpEnd - (char*)pos;
-        RcPtr* pNewEnd = (RcPtr*)memcpy_11e0744(pNewPos + 1, pos, nAfter) + nAfter / sizeof(RcPtr);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete(mpBegin);
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        RcPtr* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(RcPtr);
+            pNewData = (RcPtr*)Allocate(nBytes, kArgScriptName, 0, 0, EASTL_FILE, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        RcPtr* pNewEnd = RelocateRcPtr(mpBegin, pos, pNewData);
+        ::new ((void*)pNewEnd) RcPtr(*value);
+        ++pNewEnd;
+        pNewEnd = RelocateRcPtr(pos, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
         mpEnd = pNewEnd;
-        mpBegin = pNew;
-        mpCap = pNew + nNew;
+        mpCap = pNewData + nNewSize;
     }
 }
 
@@ -8340,16 +8368,17 @@ int Sys_s00a2_8120::GetCounterPlaylist(unsigned key)
     void* owner = 0;
     int result = -1;
     if (GetPlaylistOwner2(&k, &owner)) {
-        BitGetter_a28d70 bits;
-        bits.mpBitBuffer = *(unsigned char**)((char*)owner + 0x14);
-        bits.mBitPosition = 0;
-        bits.GetBits(4);
-        result = (int)bits.GetBits(4);
+        short* p = (short*)((char*)owner + 0x14);
+        void* p1 = &p[1];
+        p1 = PoolAlloc(&p1, 4);
+        void* p2 = 0;
+        p2 = PoolAlloc(&p1, 4);
+        result = (int)p2;
         Key4_s00a2_8120 pair;
-        pair.a = key;
-        pair.b = (unsigned)result;
+        pair.a = (unsigned)p1;
+        pair.b = (unsigned)p2;
         HIter_s00a2_8120 it2;
-        mCounterMap.T4Insert3(&it2, &pair, 0);
+        T4Insert3(&mCounterMap, &it2, &pair, 0);
     }
     if (owner)
         ((SndA*)owner)->Release();
@@ -8405,28 +8434,33 @@ bool Sys_s00a2_8120::TrackPlayingKey(Snd_s00a2_8120* obj)
 }
 
 // @ 0x00a29000
+static inline void UnlinkPlayingKey(PlayLink_s00a29000& link)
+{
+    PlayLink_s00a29000* const pNext = link.mpNext;
+    if (pNext) {
+        PlayLink_s00a29000* const pPrev = link.mpPrev;
+        if (pPrev) {
+            pPrev->mpNext = pNext;
+            pNext->mpPrev = pPrev;
+            link.mpNext = 0;
+            link.mpPrev = 0;
+        }
+    }
+}
 bool Sys_s00a2_8120::UntrackPlayingKey(Snd_s00a2_8120* obj)
 {
     if (!obj)
         return false;
-    unsigned k = obj->GetKey();
-    U32Table* map = &mKeyMap;
-    HIter_s00a2_8120 it;
-    map->find(&it, &k);
-    if (it.node == map->mpBuckets[map->mnBuckets])
+    HT2* const map = (HT2*)&mKeyMap;
+    const HIter it = map->find(obj->GetKey());
+    const HIter itEnd = map->end();
+    if (it.node == itEnd.node)
         return false;
-    UnregisterKey((char*)obj + 4);
-    map->erase(&it, it);
-    if (obj->listNext) {
-        if (obj->listPrev) {
-            obj->listPrev->listNext = obj->listNext;
-            obj->listNext->listPrev = obj->listPrev;
-            obj->listNext = 0;
-            obj->listPrev = 0;
-        }
-    }
-    obj->listNext = 0;
-    obj->listPrev = 0;
+    ((bool (__thiscall*)(void*, void*))VSLOT(this, 0x170))(this, (char*)obj + 4);
+    map->erase(it);
+    UnlinkPlayingKey(obj->mLink);
+    obj->mLink.mpNext = 0;
+    obj->mLink.mpPrev = 0;
     obj->Release();
     return true;
 }

@@ -78,6 +78,22 @@ struct cDispatchObject {
         return ((char (__thiscall*)(void*))mpMethods->mSlots[nSlot >> 2])(this);
     }
 };
+// The terrain-cursor destructor reaches the same dispatch table with __cdecl slots
+// (the convention used by the original slice of this function), unlike the thiscall
+// slots used by the other functions in this file.
+struct cDispatchObjectCDecl {
+    cMethodTable* mpMethods;                    // 0x00
+
+    void* Call(int nSlot) {
+        return ((void* (*)(void*))mpMethods->mSlots[nSlot >> 2])(this);
+    }
+    void* Call(int nSlot, void* pArg1) {
+        return ((void* (*)(void*, void*))mpMethods->mSlots[nSlot >> 2])(this, pArg1);
+    }
+    void* Call(int nSlot, uint32_t nArg1) {
+        return ((void* (*)(void*, uint32_t))mpMethods->mSlots[nSlot >> 2])(this, nArg1);
+    }
+};
 class cSpatialObject {
 public:
     void* mpMethods;                            // 0x00
@@ -244,12 +260,12 @@ cGameTerrainCursorView::~cGameTerrainCursorView()
     Frame* pFrame = mpFrame;
     mpVtbl = vtbl_gameTerrainCursorView;
     if (pFrame != nullptr) {
-        ((cDispatchObject*)pFrame)->Call(0x16c, (void*)0);
+        ((cDispatchObjectCDecl*)pFrame)->Call(0x16c, (void*)0);
         pFrame = mpFrame;
         if (pFrame != nullptr) {
             mpFrame = nullptr;
             if (pFrame->mnRefCount < 2) {
-                ((cDispatchObject*)pFrame)->Call(0x170, (uint32_t)(pFrame->mFlags >> 31));
+                ((cDispatchObjectCDecl*)pFrame)->Call(0x170, (uint32_t)(pFrame->mFlags >> 31));
             } else {
                 pFrame->mnRefCount = pFrame->mnRefCount - 1;
             }
@@ -257,28 +273,28 @@ cGameTerrainCursorView::~cGameTerrainCursorView()
     }
 
     if (mpFrame != nullptr) {
-        cSPUILayoutManager* pLayout = GetLayoutManager();
+        cSPUILayoutManager* pLayout = (cSPUILayoutManager*)GetLayoutManager();
         void* pWindow = pLayout->GetWorldMainWindow(0x5b598fa);
         if (pWindow != nullptr)
-            ((cDispatchObject*)pWindow)->Call(0xe0, (uint32_t)(intptr_t)mpFrame);
+            ((cDispatchObjectCDecl*)pWindow)->Call(0xe0, (uint32_t)(intptr_t)mpFrame);
         if (mpFrame != nullptr) {
             Frame* pOld = mpFrame;
             mpFrame = nullptr;
-            ((cDispatchObject*)pOld)->Call(0x04);
+            ((cDispatchObjectCDecl*)pOld)->Call(0x04);
         }
     }
     if (mpFrame != nullptr)
-        ((cDispatchObject*)mpFrame)->Call(0x04);
+        ((cDispatchObjectCDecl*)mpFrame)->Call(0x04);
 
     pFrame = mpFrame;
     if (pFrame != nullptr) {
         if (pFrame->mnRefCount < 2)
-            ((cDispatchObject*)pFrame)->Call(0x170, (uint32_t)(pFrame->mFlags >> 31));
+            ((cDispatchObjectCDecl*)pFrame)->Call(0x170, (uint32_t)(pFrame->mFlags >> 31));
         else
             pFrame->mnRefCount = pFrame->mnRefCount - 1;
     }
     if (mpAnimated != nullptr)
-        ((cDispatchObject*)mpAnimated)->Call(0x04);
+        ((cDispatchObjectCDecl*)mpAnimated)->Call(0x04);
 }
 
 // @ 0x00e8d880

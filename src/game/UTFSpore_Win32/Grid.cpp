@@ -6260,19 +6260,22 @@ int SparseMatrix::GetCellsInRange(int a, int b, int c, int d, int* out)
 // @ 0x00973c30
 Iter* SparseMatrix::FindByValue(Iter* ret, int value)
 {
-    for (OutNode* n = Begin(); n != End(); n = (OutNode*)RBTreeIncrement(&n->b)) {
-        InNode* end = (InNode*)&n->inner.anchor;
-        for (InNode* in = (InNode*)n->inner.anchor.left; in != end; in = (InNode*)RBTreeIncrement(&in->b)) {
-            if (in->f14 == value) {
+    OutNode* itRow = Begin();
+    OutNode* itRowEnd = End();
+    for (; itRow != itRowEnd; itRow = (OutNode*)RBTreeIncrement(&itRow->b)) {
+        RBTree& cells = itRow->inner;
+        for (InNode* it = (InNode*)cells.anchor.left, *itEnd = (InNode*)&cells.anchor; it != itEnd; it = (InNode*)RBTreeIncrement(&it->b)) {
+            int& cell = it->f14;
+            if (cell == value) {
                 ret->mat = this;
-                ret->node = n;
-                ret->cur = &in->f14;
+                ret->node = itRow;
+                ret->cur = &cell;
                 return ret;
             }
         }
     }
     ret->mat = this;
-    ret->node = End();
+    ret->node = itRowEnd;
     ret->cur = 0;
     return ret;
 }
@@ -7185,25 +7188,40 @@ bool EA::UTFWinControls::WinGrid_s0097_4c60::DisposeOfCellData(int col, int row,
     return true;
 }
 
-// @ 0x00975e00
-int* MergeSelection(int* pFirst1, int* pLast1, int* pFirst2, int* pLast2, int* pOut, int (*pLess)(int, int), const int** ppTable, bool bSwap)
+extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned n);
+
+struct Table_s00975e00 { const void** mpItems; };
+struct Compare_s00975e00 {
+    int (*mpFunction)(const void*, const void*);
+    const Table_s00975e00* mpTable;
+    bool mbForward;
+    bool operator()(int a, int b) const
+    {
+        if (mbForward)
+            return mpFunction(mpTable->mpItems[a], mpTable->mpItems[b]) < 0;
+        return mpFunction(mpTable->mpItems[b], mpTable->mpItems[a]) < 0;
+    }
+};
+static inline int* Copy_s00975e00(const int* pFirst, const int* pLast, int* pDest)
 {
-    while (pFirst1 != pLast1 && pFirst2 != pLast2) {
-        const int* pTable = *ppTable;
-        int a = pTable[*pFirst2];
-        int b = pTable[*pFirst1];
-        int r = bSwap ? pLess(a, b) : pLess(a, b);
-        if (r < 0) {
-            *pOut = *pFirst2;
-            ++pFirst2;
+    return (int*)memmove(pDest, pFirst, (unsigned)((const char*)pLast - (const char*)pFirst)) + (pLast - pFirst);
+}
+
+// @ 0x00975e00
+int* __cdecl MergeSelection(int* first1, int* last1, int* first2, int* last2, int* result, const Compare_s00975e00 compare)
+{
+    while ((first1 != last1) && (first2 != last2)) {
+        if (compare(*first2, *first1)) {
+            *result = *first2;
+            ++first2;
         }
         else {
-            *pOut = *pFirst1;
-            ++pFirst1;
+            *result = *first1;
+            ++first1;
         }
-        ++pOut;
+        ++result;
     }
-    return pOut;
+    return Copy_s00975e00(first2, last2, Copy_s00975e00(first1, last1, result));
 }
 
 // @ 0x00975ea0

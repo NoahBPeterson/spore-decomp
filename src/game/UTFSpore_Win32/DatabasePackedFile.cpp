@@ -2933,46 +2933,29 @@ int PFIndexModifiable_s008d_aff0::GetFiles(void* vec, void* filter)
     return n;
 }
 
+extern "C" char g_140a248[];        // 0x0140a248 allocation name
+struct CompareOffset_008dbdb0 {};
+extern "C" void __cdecl sort_008dbdb0(HTNode** first, HTNode** last, CompareOffset_008dbdb0 cmp); // 0x006bf870
 // @ 0x008dbdb0
 unsigned PFIndexModifiable_s008d_aff0::GetAllFiles(int a2, unsigned a3, int a4, void* vec)
 {
+    (void)a2;
     (void)a4;
-    HTNode** big = (HTNode**)((void* (__thiscall*)(void*, unsigned, const char*, int))
-                              (*(void***)mpAllocator)[8 / 4])(
-        mpAllocator, mItemsMap.mnElementCount * 4, (const char*)0x140a248, 0);
-    HTNode** pb = mItemsMap.mpBucketArray;
-    HTNode* p = *pb;
-    if (p == 0) {
-        ++pb;
-        while (*pb == 0) ++pb;
-        p = *pb;
-    }
-    HTNode* end = mItemsMap.mpBucketArray[mItemsMap.mnBucketCount];
-    HTNode** out = big;
-    while (p != end) {
-        *out++ = p;
-        p = p->mpNext;
-        while (p == 0) { ++pb; p = *pb; }
-    }
-    a3 &= 0xffffff00;
-    FUN_008dbba0(big, (char*)big + a2 * 4, (void*)a3);
-    for (HTNode** q = big; q < out; ++q) {
-        char* w = *(char**)((char*)vec + 4);
-        HTNode* v = *q;
-        if (w < *(char**)((char*)vec + 8)) {
-            *(char**)((char*)vec + 4) = w + 0xc;
-            if (w != 0) {
-                *(unsigned*)(w + 0) = *(unsigned*)((char*)v + 0x00);
-                *(unsigned*)(w + 4) = *(unsigned*)((char*)v + 0x04);
-                *(unsigned*)(w + 8) = *(unsigned*)((char*)v + 0x08);
-            }
-        } else {
-            Vector_DoInsertValue(vec, 0, w, v);
-        }
-    }
+    const unsigned nCount = mItemsMap.mnElementCount;
+    HTNode** const pSorted = (HTNode**)((void* (__thiscall*)(void*, unsigned, const char*, int))
+                                        (*(void***)mpAllocator)[8 / 4])(
+        mpAllocator, nCount * sizeof(HTNode*), g_140a248, 0);
+    HTNode** pSortedEnd = pSorted;
+    for (FileIter_008dbcf0 it = static_cast<FileTable_008dbcf0&>(mItemsMap).begin(),
+                           itEnd = static_cast<FileTable_008dbcf0&>(mItemsMap).end();
+         it != itEnd; ++it)
+        *pSortedEnd++ = it.mpNode;
+    sort_008dbdb0(pSorted, pSorted + nCount, CompareOffset_008dbdb0());
+    for (HTNode** p = pSorted; p < pSortedEnd; ++p)
+        static_cast<FileKeys_008dbcf0*>(vec)->push_back(*(const FileKey_008dbcf0*)*p);
     ((void (__thiscall*)(void*, void*, unsigned))(((void**)(*(void**)mpAllocator))[0xc / 4]))(
-        mpAllocator, big, 0);
-    return a3;
+        mpAllocator, pSorted, 0);
+    return nCount;
 }
 
 // @ 0x008dbeb0

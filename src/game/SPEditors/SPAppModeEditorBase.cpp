@@ -3871,10 +3871,27 @@ template <class T> void fill_ool(T* first, T* last, const T& v);               /
 }
 namespace eastl {
 template <class T> void copy_backward_ool(T* first, T* last, T* resultEnd);    // 0x005C1DC0
-extern "C" void __cdecl FUN_005c1dc0(RefElem* first, RefElem* last, RefElem* resultEnd); // 0x005C1DC0
-extern "C" void __cdecl FUN_00657f20(RefElem* first, RefElem* last, const RefElem& v);   // 0x00657F20
-#define copy_backward_ool FUN_005c1dc0
-#define fill_ool FUN_00657f20
+struct AgentTagF220 {};
+struct AgentIterF220 { RefElem* mpCurrent; AgentIterF220() : mpCurrent(0) {} };
+extern "C" AgentIterF220 __cdecl FUN_01022c60(const RefElem* first, const RefElem* last, RefElem* dest, AgentTagF220 tag);   // 0x01022C60
+extern "C" void __cdecl FUN_005c1dc0(RefElem* first, RefElem* last, RefElem* destEnd);   // 0x005C1DC0
+extern "C" void __cdecl FUN_00657f20(RefElem* first, RefElem* last, const RefElem* value);   // 0x00657F20
+extern "C" void __cdecl FUN_005769d0(RefElem* dest, unsigned n, const RefElem* value, AgentTagF220 tag);   // 0x005769D0
+static __forceinline RefElem* AgentCopyTailF220(RefElem* first, RefElem* last, RefElem* dest)
+{
+    AgentTagF220 tag;
+    const AgentIterF220 i(FUN_01022c60(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void AgentFillTailF220(RefElem* dest, unsigned n, const RefElem* value)
+{
+    AgentTagF220 tag;
+    FUN_005769d0(dest, n, value, tag);
+}
+static __forceinline RefElem* AgentRelocateF220(RefElem* first, RefElem* last, RefElem* dest)
+{
+    return (RefElem*)MoveMem(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
 }
 struct Block;
 struct EditorUI {
@@ -14216,26 +14233,27 @@ template <> void vector_s0057_e480<RefElem>::DoInsertValues(RefElem* position, u
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
             RefElem* const pEnd = mpEnd;
             if (n < nExtra) {
-                uninitialized_copy_ptr(mpEnd - n, mpEnd, mpEnd);
+                AgentCopyTailF220(pEnd - n, pEnd, pEnd);
                 mpEnd += n;
-                copy_backward_ool(position, pEnd - n, pEnd);
-                fill_ool(position, position + n, temp);
+                FUN_005c1dc0(position, pEnd - n, pEnd);
+                FUN_00657f20(position, position + n, &temp);
             } else {
-                uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
+                AgentFillTailF220(pEnd, n - nExtra, &temp);
                 mpEnd += n - nExtra;
-                uninitialized_copy_ptr(position, pEnd, mpEnd);
+                AgentCopyTailF220(position, pEnd, mpEnd);
                 mpEnd += nExtra;
-                fill_ool(position, pEnd, temp);
+                FUN_00657f20(position, pEnd, &temp);
             }
         }
     } else {
         const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = GetNewCapacity(nPrevSize);
-        const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
+        const uint32_t nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : (nPrevSize + n);
         RefElem* const pNewData = DoAllocate(nNewSize);
-        RefElem* pNewEnd = (RefElem*)MoveMem(pNewData, mpBegin, (uint32_t)((char*)position - (char*)mpBegin)) + (position - mpBegin);
-        uninitialized_fill_n_ptr(pNewEnd, n, value);
-        pNewEnd = (RefElem*)MoveMem(pNewEnd + n, position, (uint32_t)((char*)mpEnd - (char*)position)) + (mpEnd - position);
+        RefElem* pNewEnd = AgentRelocateF220(mpBegin, position, pNewData);
+        AgentFillTailF220(pNewEnd, n, &value);
+        pNewEnd += n;
+        pNewEnd = AgentRelocateF220(position, mpEnd, pNewEnd);
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;

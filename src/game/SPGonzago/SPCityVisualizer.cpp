@@ -4194,58 +4194,45 @@ int __thiscall CityVisualizer_s00ad0510::Ad0510(void* owner, const Vec3_s00ad051
 }
 
 // @ 0x00ad0590
+extern "C" char g_145a164[]; // 0x0145a164: Property vtable
 void __fastcall FUN_00ad0590(ElemVec* self, int, Elem20* pos, Elem20* val)
 {
-    Elem20* last = self->end;
-    if (last != self->cap) {
-        if (pos <= val && val < last)
-            ++val;
-        if (last) {
-            last->key       = last[-1].key;
-            last->list.vt   = (void*)0x0145a164;
-            last->list.b8   = last[-1].list.b8;
-            last->list.b9   = last[-1].list.b9;
-            FUN_00aca9d0(&last->list.vec, 0, &last[-1].list.vec);
-        }
-        FUN_00accf20((int)pos, (int)(last - 1), (int)last);
-        pos->key     = val->key;
-        pos->list.b8 = val->list.b8;
-        pos->list.b9 = val->list.b9;
-        FUN_00acbd90(&pos->list.vec, 0, &val->list.vec);
-        self->end = last + 1;
-        return;
-    }
-
-    int n = (int)(last - self->begin);
-    int newcap;
-    if (n == 0)
-        newcap = 1;
-    else
-        newcap = n * 2;
-
-    Elem20* buf = 0;
-    if (newcap) {
-        buf = (Elem20*)EASTL_allocator_allocate((uint)newcap * 0x20, "Simulator", 0, 0,
-                                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                    0xd1);
-    }
-
-    Elem20* mid = FUN_00acbb20(self->begin, pos, buf);
-    FUN_00aca2f0(self->begin, pos, buf);
-    if (mid) {
+    Elem20* const mpEnd = self->end;
+    if (mpEnd != self->cap) {
+        const Elem20* pValue = val;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        mpEnd->key       = mpEnd[-1].key;
+        mpEnd->list.vt   = (void*)g_145a164;
+        mpEnd->list.b8   = mpEnd[-1].list.b8;
+        mpEnd->list.b9   = mpEnd[-1].list.b9;
+        mpEnd->list.vec.FUN_00aca9d0(&mpEnd[-1].list.vec);
+        FUN_00accf20((int)(mpEnd - 1), (int)pos, (int)mpEnd);
+        pos->key     = pValue->key;
+        pos->list.b8 = pValue->list.b8;
+        pos->list.b9 = pValue->list.b9;
+        FUN_00acbd90(&pos->list.vec, 0, &pValue->list.vec);
+        ++self->end;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - self->begin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Elem20* const buf = nNewSize ? (Elem20*)EA_ALLOC(nNewSize * 0x20) : 0;
+        Elem20* mid = FUN_00acbb20(self->begin, pos, buf);
+        FUN_00aca2f0(self->begin, pos, buf);
         mid->key     = val->key;
-        mid->list.vt = (void*)0x0145a164;
+        mid->list.vt = (void*)g_145a164;
         mid->list.b8 = val->list.b8;
         mid->list.b9 = val->list.b9;
         FUN_00aca9d0(&mid->list.vec, 0, &val->list.vec);
+        ++mid;
+        mid = FUN_00acbb20(pos, mpEnd, mid);
+        FUN_00aca2f0(pos, mpEnd, mid);
+        if (self->begin)
+            EA_FREE(self->begin);
+        self->begin = buf;
+        self->end   = mid;
+        self->cap   = buf + nNewSize;
     }
-    Elem20* newEnd = FUN_00acbb20(pos, last, mid + 1);
-    FUN_00aca2f0(pos, last, mid + 1);
-    if (self->begin)
-        EASTL_allocator_deallocate(self->begin);
-    self->end   = newEnd;
-    self->begin = buf;
-    self->cap   = buf + newcap;
 }
 
 // @ 0x00ad0710
@@ -7486,12 +7473,15 @@ extern "C" int __fastcall FUN_00d596a0_lift(char* self, int edx_unused, int a4, 
 CVec* __fastcall FUN_00d59750(CVec* self, void* edx, void* src)
 {
     (void)edx;
-    int* s = (int*)src;
-    int count = (int)((char*)(uintptr_t)s[1] - (char*)(uintptr_t)s[0]) / 0xc;
-    FUN_00d59280(self, 0, count, (char*)src + 0xc);
-    void* out;
-    FUN_00951740(&out, (void*)(uintptr_t)s[0], (void*)(uintptr_t)s[1],
-                 (void*)self->mpBegin, src);
+    void** s = (void**)src;
+    const unsigned count = (unsigned)(((char*)s[1] - (char*)s[0]) / 0xc);
+    ((C_00d59280*)self)->FUN_00d59280((unsigned)count, (unsigned)((char*)src + 0xc));
+    char* out;
+    Vector3* first = *(Vector3**)src;
+    Vector3* last = ((Vector3**)src)[1];
+    void* arg5 = *(void* volatile*)&out;
+    FUN_00951740(&out, first, last,
+                 (void*)self->mpBegin, arg5);
     self->mpEnd = (void**)out;
     return self;
 }
@@ -8651,23 +8641,18 @@ char cCityVisualizer::FUN_00d5c470(void* a, void* b)
 void cCityVisualizer::FUN_00d5c580(void* citizen)
 {
     ((Entity*)citizen)->SetCurrentToolEffect(0, -1);
-    int n = (int)(mElemEnd - mElemBegin);
-    if (n <= 0) return;
-    int off = 0;
-    do {
-        Elem28* e = (Elem28*)((char*)mElemBegin + off);
-        void** it = e->mVec.mBegin;
-        void** end = e->mVec.mEnd;
-        while (it != end) {
-            if (*it == citizen) break;
+    const int nSquads = (int)(mElemEnd - mElemBegin);
+    for (int i = 0; i < nSquads; ++i) {
+        Elem28& squad = mElemBegin[i];
+        SPVec& units = squad.mVec;
+        void** it = units.mBegin;
+        while (it != units.mEnd && *it != citizen)
             ++it;
+        if (it != units.mEnd) {
+            FUN_00b3d4e0()->FUN_00bc52a0(squad.mId, citizen);
+            FUN_00d5aae0(&units, &citizen, &citizen);
         }
-        if (it != end) {
-            FUN_00b3d4e0()->FUN_00bc52a0(e->mId, citizen);
-            FUN_00d5aae0(&e->mVec, &citizen, citizen);
-        }
-        off += 0x1c;
-    } while (--n != 0);
+    }
 }
 
 // @ 0x00d5c620

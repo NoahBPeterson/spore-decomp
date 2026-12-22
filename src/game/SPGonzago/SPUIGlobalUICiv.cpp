@@ -868,7 +868,8 @@ struct cCivIndexMap {
     uint8_t mbAnchorColor;          // +0x10
     uint8_t mnPad11[0x03];          // +0x11
     uint32_t mnSize;                // +0x14
-    void find(const uint32_t& key, sCivIndexNode** ppResult);   // 0x00e5c780 ret 8
+    struct Iterator { sCivIndexNode* mpNode; };
+    Iterator FUN_00e5c780(const uint32_t& key);   // 0x00e5c780
 };
 void RBTreeErase(sCivIndexNode* pAnchor, sCivIndexNode* pNode);       // 0x00921880
 class cMessage {
@@ -1018,7 +1019,7 @@ public:
         Node* mpNode;                            // +0x00
     };
 
-    Iterator Find(cCivilization_s00e0_6220* const& pCiv);              // 0x00e5c780
+    __declspec(noalias) Iterator Find(cCivilization_s00e0_6220* const& pCiv);   // 0x00e5c780
     uint32_t& GetCounter(cCivilization_s00e0_6220* const& pCiv);       // 0x00badea0
 
     void* m_pAllocator;                          // +0x00
@@ -1544,6 +1545,22 @@ namespace ContainerWriter {
 template bool WriteVector<List<TypedValue<String16Type> > >(Writer*, const char*, const List<TypedValue<String16Type> >::Vector*);
 }  // namespace ContainerWriter
 
+struct StreamForBab620;
+struct RecordForBab620 {
+    virtual void pv00(); virtual void pv04(); virtual void pv08();
+    virtual void pv0c(); virtual void pv10(); virtual void pv14();
+    virtual StreamForBab620* GetStream();                        // +0x18
+};
+extern "C" bool __cdecl ReadUint32ForBab620(StreamForBab620* pStream, u32* pValue, int nCount, int nEndian); // 0x0093a780
+static __forceinline void ReadValueForBab620(SerializerVT* pSerializer, u32& nValue)
+{
+    StreamForBab620* const pStream = ((RecordForBab620*)pSerializer->v20())->GetStream();
+    ReadUint32ForBab620(pStream, &nValue, 1, 0);
+}
+struct PairForBab620 { u32 first, second; PairForBab620(u32 a, u32 b) : first(a), second(b) {} };
+struct InsertResultForBab620 { void* mpNode; bool mbInserted; };
+struct MapForBab620 { InsertResultForBab620 FUN_00579bd0(const PairForBab620& value, int tag); };
+
 // @ 0x00bab620
 extern "C" void FUN_00bab620(SerializerVT* ser, void* tree) throw(...)
 {
@@ -1557,27 +1574,17 @@ extern "C" void FUN_00bab620(SerializerVT* ser, void* tree) throw(...)
     *(u32*)((char*)t + 0x14) = 0;
 
     u32 count = 0;
-    {
-        void* a = ser->v20();
-        ((SerReaderVT*)a)->r18(&count, 1, 0);
-    }
+    ReadValueForBab620(ser, count);
     for (u32 i = 0; i < count; i++) {
-        u32 key = 0, val = 0;
-        {
-            void* a = ser->v20();
-            ((SerReaderVT*)a)->r18(&key, 1, 0);
-        }
+        u32 key, val;
+        ReadValueForBab620(ser, key);
         ser->v1c();
-        {
-            void* a = ser->v20();
-            ((SerReaderVT*)a)->r18(&val, 1, 0);
-        }
+        ReadValueForBab620(ser, val);
         ser->v1c();
-        u32 kv[2];
-        kv[0] = key;
-        kv[1] = val;
-        FUN_00579bd0(&tree, kv, 0);
-        *(u32*)((char*)tree + 0x14) = val;
+        PairForBab620 value(key, val);
+        InsertResultForBab620 result = ((MapForBab620*)tree)->FUN_00579bd0(value, 0);
+        if (!result.mbInserted)
+            *(u32*)((char*)result.mpNode + 0x14) = val;
     }
     ser->v1c();
 }
@@ -3495,8 +3502,9 @@ void cSPUIGlobalUICiv_s00e0_43c0::RemovePanel()
 // @ 0x00e052d0
 void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
 {
-    sCivIndexNode* pNode;
-    mCivToIndex.find((const uint32_t&)pCiv, &pNode);
+    cCivIndexMap* pMap = &mCivToIndex;
+    cCivIndexMap::Iterator itNode = pMap->FUN_00e5c780((const uint32_t&)pCiv);
+    sCivIndexNode* pNode = itNode.mpNode;
     sCivIndexNode* pAnchor = (sCivIndexNode*)&mCivToIndex.mpAnchorLeft;
     if (pNode != pAnchor) {
         uint32_t nIndex = pNode->mnValue;
@@ -3507,9 +3515,9 @@ void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
             *ppObject = 0;
             pObject->Release();
         }
-        --mCivToIndex.mnSize;
+        --pMap->mnSize;
         RBTreeIncrement((RBNode*)pNode);
-        RBTreeErase(pAnchor, pNode);
+        RBTreeErase(pNode, pAnchor);
         operator delete[](pNode);
     }
 
@@ -3517,13 +3525,14 @@ void cSPUIGlobalUICiv::RemoveCivFeedback(cCivilization_s00e0_52d0* pCiv)
     cCivilization_s00e0_52d0* pPlayer = ((cCivilization_s00e0_52d0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
     sCivilizationList* pCivs = ((cGameNounManager_s00e0_52d0*)SP::NounManager())->GetCivilizationList();
     cCivilization_s00e0_52d0** it = pCivs->mpBegin;
-    while (it != pCivs->mpEnd && !bHasOther) {
+    cCivilization_s00e0_52d0** pEnd = pCivs->mpEnd;
+    while (it != pEnd && !bHasOther) {
         cCivilization_s00e0_52d0* pIter = *it;
         if (pIter != pPlayer && pIter != pCiv && !pIter->mbHidden)
             bHasOther = true;
         ++it;
     }
-    mbMinimapVisible = mbMinimapVisible && bHasOther;
+    mbMinimapVisible = (mbMinimapVisible && bHasOther) ? 1 : 0;
     ((cSPUIGlobalUICiv_s00e0_43c0*)this)->SetMinimapStateFromButton(0);
 }
 
@@ -4054,18 +4063,17 @@ void cSPUIGlobalUICiv_s00e0_6220::InitCommRelPanels()
 // @ 0x00e06630
 void cSPUIGlobalUICiv_s00e0_6220::AssignFreeCommRelPanel(cCivilization_s00e0_6220* pCiv)
 {
-    if (mCivToIndex.Find(pCiv).mpNode != &mCivToIndex.m_stHeader)
-        return;
+    if (mCivToIndex.Find(pCiv).mpNode == &mCivToIndex.m_stHeader) {
+        uint32_t nIndex = 0;
+        while (nIndex < 4 && m_commRelPanels[nIndex].m_bActive)
+            ++nIndex;
 
-    uint32_t nIndex = 0;
-    while (nIndex < 4 && m_commRelPanels[nIndex].m_bActive)
-        ++nIndex;
+        AssignCommRelPanel(nIndex, pCiv);
+        pCiv->m_nPanelIndex = nIndex;
 
-    AssignCommRelPanel(nIndex, pCiv);
-    pCiv->m_nPanelIndex = nIndex;
-
-    if (nIndex != 0)
-        return;
-    m_bFlag88 = true;
-    ((cSPUIGlobalUICiv_s00e0_43c0*)this)->SetMinimapStateFromButton(0);
+        if (nIndex == 0) {
+            m_bFlag88 = true;
+            ((cSPUIGlobalUICiv_s00e0_43c0*)this)->SetMinimapStateFromButton(0);
+        }
+    }
 }

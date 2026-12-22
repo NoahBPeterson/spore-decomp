@@ -1252,21 +1252,26 @@ void FUN_00799110(int mode, float weight, const cSPVector3* srcA, const cSPVecto
         blended.z = srcB->z * weight + srcA->z * invWeight;
         cSPVector3 normalized;
         Vector3_Normalize(&normalized, &blended);
-        *dst = normalized;
-        return;
+        srcB = &normalized;
+        break;
     }
     case 3:
-        *dst = (weight <= 0.5f) ? *srcA : *srcB;
-        return;
-    case 4:
-        *dst = *srcA;
-        return;
-    case 5:
+        if (weight <= 0.5f) {
+            *dst = *srcA;
+            return;
+        }
         *dst = *srcB;
         return;
+    case 4:
+        srcB = srcA;
+        break;
+    case 5:
+        break;
     default:
         return;
     }
+    *dst = *srcB;
+    return;
 }
 
 struct Iter00799290 {
@@ -1394,7 +1399,11 @@ void FUN_007994d0(int mode, float weight, const Vec2* srcA, const Vec2* srcB, Ve
         return;
     }
     case 3:
-        *dst = (weight <= 0.5f) ? *srcA : *srcB;
+        if (weight <= 0.5f) {
+            *dst = *srcA;
+            return;
+        }
+        *dst = *srcB;
         return;
     case 4:
         *dst = *srcA;
@@ -1691,12 +1700,16 @@ static __forceinline void FreeDebugBlock(void *block)
 // @ 0x0079ac70
 void SplitInner::destroy()
 {
-    SplitInner *const self = this;
+    // Retail homes the incoming `this` in a stack slot (push ecx) and reloads it into ecx just before
+    // returning (pop ecx). A volatile `self` forces the same home-slot store, and the read into
+    // `savedThis` forces the same trailing register load, without inline assembly.
+    SplitInner *volatile self = this;
     FUN_01023030(mBufferBegin, mBufferEnd);
     FreeDebugBlock(mBufferBegin);
     FreeDebugBlock(mList);
     ReleaseShared(mOwner);
-    (void)self;
+    SplitInner *const savedThis = self;
+    (void)savedThis;
 }
 
 struct SplitElem8Vector {
@@ -2693,7 +2706,7 @@ void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, 
             ((cVecU16*)dst)->push_back(FetchIndex16_s0079_d190(ib, i));
             ((cVecU16*)dst)->push_back(FetchIndex16_s0079_d190(ib, i + 1));
             ((cVecU16*)dst)->push_back(FetchIndex16_s0079_d190(ib, i + 2));
-            break;
+            continue;
         }
         case 3: {
             int baseA = ctxAbove->VertexCount();
@@ -2770,15 +2783,21 @@ void SplitPlane2::SplitTriangles(SplitModel_s0079_d190* model, SplitRange* rng, 
             quad->AddIndex((uint16_t)base);
             quad->AddIndex((uint16_t)(base + 2));
             quad->AddIndex((uint16_t)(base + 3));
-            break;
+            continue;
         }
         default:
-            break;
+            continue;
         }
         if (whole) {
-            whole->push_back(FetchIndex16_s0079_d190(ib, i));
-            whole->push_back(FetchIndex16_s0079_d190(ib, i + 1));
-            whole->push_back(FetchIndex16_s0079_d190(ib, i + 2));
+            if (whole == above) {
+                above->push_back(FetchIndex16_s0079_d190(ib, i));
+                above->push_back(FetchIndex16_s0079_d190(ib, i + 1));
+                above->push_back(FetchIndex16_s0079_d190(ib, i + 2));
+            } else {
+                below->push_back(FetchIndex16_s0079_d190(ib, i));
+                below->push_back(FetchIndex16_s0079_d190(ib, i + 1));
+                below->push_back(FetchIndex16_s0079_d190(ib, i + 2));
+            }
         }
     }
 }
@@ -4061,46 +4080,8 @@ void Elem14Vector::Resize(unsigned n)
 // @ 0x007a0110
 void Tc::m_007a0110(void* pos, int n, void* value)
 {
-    Elem14Vec* v = (Elem14Vec*)this;
-    Elem14* p = (Elem14*)pos;
-    Elem14* end = v->mpEnd;
-    if ((uint)(v->mpCapacity - end) < (uint)n) {
-        Elem14* begin = v->mpBegin;
-        int size = (int)(end - begin);
-        uint cap = (size == 0) ? 1u : (uint)size * 2;
-        uint grow = (uint)size + (uint)n;
-        uint newCap = grow < cap ? cap : grow;
-        Elem14* nb = 0;
-        if (newCap != 0)
-            nb = (Elem14*)operator_new(newCap * sizeof(Elem14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-        uint preBytes = (uint)((char*)p - (char*)begin);
-        Elem14* dst = (Elem14*)FUN_011e0744(nb, begin, preBytes) + (preBytes / sizeof(Elem14));
-        UninitFillRecs((int)dst, n, (int)value, (int)p);
-        uint tailBytes = (uint)((char*)end - (char*)p);
-        Elem14* moved = (Elem14*)FUN_011e0744(dst + n, p, tailBytes);
-        if (spNeedsDelete(begin)) operator delete[](begin);
-        v->mpBegin = nb;
-        v->mpEnd = moved + (tailBytes / sizeof(Elem14));
-        v->mpCapacity = nb + newCap;
-    } else if (n != 0) {
-        Elem14 tmp;
-        ((Tc*)&tmp)->m_0079b150((int)value);
-        uint tail = (uint)(end - p);
-        uint num = (uint)n;
-        if (num < tail) {
-            Elem14* hole = end - num;
-            UninitCopyRecs2((int)&value, (int)hole, (int)end, (int)end, (int)p);
-            v->mpEnd = end + num;
-            FUN_0079b470((int)p, (int)hole, (int)end);
-            FUN_0079fcc0((int)p, (int)(p + num), (int)&tmp);
-        } else {
-            UninitFillRecs((int)end, (int)(num - tail), (int)&tmp, (int)p);
-            v->mpEnd = end + (num - tail);
-            UninitCopyRecs2((int)&p, (int)p, (int)end, (int)v->mpEnd, (int)p);
-            v->mpEnd = v->mpEnd + tail;
-            FUN_0079fcc0((int)p, (int)end, (int)&tmp);
-        }
-    }
+    port_007a0110::InsertValues14((port_007a0110::InsertVec14*)this, (port_007a0110::InsertBuffer14*)pos, n,
+                                  *(const port_007a0110::InsertBuffer14*)value);
 }
 
 // @ 0x007a0360
@@ -4402,48 +4383,85 @@ void ElementVector::DoInsertValue(Element* position, const Element& value)
 }
 }
 
-// @ 0x007a07b0
-void VecV20::Insert(V20* position, unsigned n, const V20* pValue)
+// ---- helpers for 0x007a07b0 (the InsertBuffer14 destructor is out of line here) ----
+namespace port_007a07b0 {
+extern "C" void* __cdecl FUN_00f473a0(unsigned size, const char* name, int, int, const char* file, int line);
+extern "C" void  __cdecl FUN_00f47380(void* p);
+extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
+extern const char g_Tag[];
+extern const char g_File[];
+struct InsertBuffer14 {
+    int *mpBegin, *mpEnd, *mpCapacity;
+    int mAllocator[2];
+    InsertBuffer14(const InsertBuffer14& o);
+    ~InsertBuffer14();
+};
+struct InsertVec14 { InsertBuffer14 *mpBegin, *mpEnd, *mpCapacity; };
+struct InsertIter14 { InsertBuffer14* mpCurrent; InsertIter14() : mpCurrent(0) {} };
+struct InsertTag14 {};
+InsertIter14 InsertUninitCopy(const InsertBuffer14* first, const InsertBuffer14* last, InsertBuffer14* dest, InsertTag14);
+void InsertUninitFillN(InsertBuffer14* dest, unsigned n, const InsertBuffer14* value, InsertTag14);
+void InsertCopyBackward(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* destEnd);
+void InsertFill(InsertBuffer14* first, InsertBuffer14* last, const InsertBuffer14* value);
+static __forceinline InsertBuffer14* InsertUninitMove(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest)
 {
-    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+    return (InsertBuffer14*)memcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertBuffer14* UninitCopyTail(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest)
+{
+    InsertTag14 tag;
+    const InsertIter14 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(InsertBuffer14* dest, unsigned n, const InsertBuffer14* value)
+{
+    InsertTag14 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline InsertBuffer14* UninitMoveTail(InsertBuffer14* first, InsertBuffer14* last, InsertBuffer14* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues14(InsertVec14* v, InsertBuffer14* position, unsigned n, const InsertBuffer14& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
         if (n > 0) {
-            const V20 temp(*pValue);
-            const unsigned nExtra = (unsigned)(mpEnd - position);
-            V20* pOldEnd = mpEnd;
+            const InsertBuffer14 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertBuffer14* const pEnd = v->mpEnd;
             if (n < nExtra) {
-                UninitMove((V20**)&pValue, pOldEnd - n, pOldEnd, pOldEnd, position);
-                mpEnd += n;
-                MoveBackward(position, pOldEnd - n, pOldEnd);
-                FillRange(position, position + n, &temp);
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
             } else {
-                UninitFillN(pOldEnd, n - nExtra, &temp);
-                mpEnd += n - nExtra;
-                UninitMove(&position, position, pOldEnd, mpEnd, position);
-                mpEnd += nExtra;
-                FillRange(position, pOldEnd, &temp);
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
             }
         }
     } else {
-        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-        unsigned nNewCap = nPrevSize ? nPrevSize * 2 : 1;
-        if (nNewCap < nPrevSize + n) nNewCap = nPrevSize + n;
-        V20* pNewData = 0;
-        if (nNewCap)
-            pNewData = (V20*)operator new(nNewCap * sizeof(V20), "Graphics", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        unsigned nHead = (unsigned)((char*)position - (char*)mpBegin);
-        V20* pNew = (V20*)MOVE(pNewData, mpBegin, nHead);
-        V20* pFill = pNew + nHead / sizeof(V20);
-        UninitFillN(pFill, n, pValue);
-        unsigned nTail = (unsigned)((char*)mpEnd - (char*)position);
-        V20* pTail = (V20*)MOVE(pFill + n, position, nTail);
-        V20* pEnd = pTail + nTail / sizeof(V20);
-        if (mpBegin && ((int*)mpBegin)[-1])
-            operator delete[](mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pEnd;
-        mpCapacity = pNewData + nNewCap;
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertBuffer14* const pNewData = nNewSize ? (InsertBuffer14*)FUN_00f473a0(nNewSize * sizeof(InsertBuffer14), g_Tag, 0, 0, g_File, 0xd1) : 0;
+        InsertBuffer14* pNewEnd = UninitMoveTail(v->mpBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd += n;
+        pNewEnd = UninitMoveTail(position, v->mpEnd, pNewEnd);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            FUN_00f47380(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
     }
+}
+}
+
+// @ 0x007a07b0
+void VecV20::Insert(V20* position, unsigned n, const V20* pValue)
+{
+    port_007a07b0::InsertValues14((port_007a07b0::InsertVec14*)this, (port_007a07b0::InsertBuffer14*)position, n,
+                                  *(const port_007a07b0::InsertBuffer14*)pValue);
 }
 
 // @ 0x007a09f0

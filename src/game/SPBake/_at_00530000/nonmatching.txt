@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00533dc0  2499  complete; /Od name-hash slot order and 16-byte aligned frame differ; flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /EHsc [equiv: WEAK 304 valid, 27.8% cov]
 0053e1d0  451  paint-key init: complete, equivalence PASS (400 valid inputs, 100.0% coverage, 0 mismatches); 367 bytes differ -- the /Od frame/slot map (this slot at -0x20 vs -0xc) and the inlined per-channel bit helper. flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 0053eba0  250  point -> packed color: complete, equivalence PASS (389 valid inputs, 81.9% coverage, 0 mismatches); /Od local-slot layout differs (147 vs 250 bytes). flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 0053eaa0  0  other: moved from match/slices/s0053e120/s0053e120.cpp
@@ -9,3 +8,4 @@
 0053f4e0  608  vector bake prelude: complete, equivalence WEAK (12 valid inputs, 32.6% coverage, 0 mismatches; most generated inputs fault inside the pool/imports). The two resize calls are thiscall specialisations: 0x473810 gets ecx = ev+0x1c with the count from the ev+8 pair, 0x4cd3c0 gets ecx = ev+0x6c with the count from the ev+0x58 pair. The evaluator's combine/interp/blend entries are direct calls (0x4f9250/0x4fc100/0x4fbcc0), not virtual dispatch. flags /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 0053f960  1156 complete; /Od frame/slot layout differs (ours 678 vs 1230 bytes). Wrong calling conventions fixed (0x50e850/0x509850/0x53f300/0x4098a0/0x4739d0 are __thiscall; the blend branches call evaluator->Lerp 0x4fc100, not FUN_0041de40) and the return is bool (orig only sets al). equiv: WEAK (208 valid, 23.0% cov, no mismatch) -- most fuzz inputs fault on the map/entry pointers so the long cache-miss path is rarely reached.
 0053fe30  464  complete; /Od slot layout + modifier flush schedule differs
+00533dc0  2499  complete; /Od name-hash slot order and 16-byte aligned frame differ[equiv: WEAK 304 valid, 27.8% cov]; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /EHsc

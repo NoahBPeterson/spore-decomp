@@ -42,6 +42,10 @@ struct StratMapErase {  // defined in SPGonzago/SPMissionManagerBase.cpp
     int Erase(unsigned int*);  // 0x00b6faa0
 };
 bool FUN_006ab760(void*, wchar_t const*);  // 0x006ab760
+struct RetailWindow;  // defined in UTFSpore_Win32/manager2.cpp
+struct RetailWindowMgr {  // defined in UTFSpore_Win32/manager2.cpp
+  void LinkTickable(RetailWindow* w);  // 0x009592a0
+};
 
 #pragma intrinsic(_InterlockedExchangeAdd)
 #pragma intrinsic(_InterlockedDecrement)
@@ -1261,20 +1265,28 @@ bool WindowLayout::GetClipArea(EA::RectT<float>& out)
     return false;
   bool hasClip = (clipFlag != 0);
   if (hasClip) {
+    float f7 = mPhysicalArea.mRight;
+    float f9 = mPhysicalArea.mBottom;
+    float f10 = mPhysicalArea.mLeft;
+    float f8 = mPhysicalArea.mTop;
     out.mLeft = 0.0f;
     out.mTop = 0.0f;
-    out.mRight = mPhysicalArea.mRight - mPhysicalArea.mLeft;
-    out.mBottom = mPhysicalArea.mBottom - mPhysicalArea.mTop;
+    out.mRight = f7 - f10;
+    out.mBottom = f9 - f8;
   }
   if ((mStateBits0 & 2) != 0) {
+    float f7 = mPhysicalArea.mRight;
+    float f9 = mPhysicalArea.mLeft;
+    float f10 = mPhysicalArea.mBottom;
+    float f8 = mPhysicalArea.mTop;
     float pt[3];
     float tmp[3];
     pt[0] = -((mPhysicalArea.mRight - mPhysicalArea.mLeft) * 0.5f);
     pt[1] = -((mPhysicalArea.mBottom - mPhysicalArea.mTop) * 0.5f);
     pt[2] = 0.0f;
     float* pf = mLocalXform.TransformPoint3(tmp, pt);
-    pt[0] = pf[0] + (mPhysicalArea.mRight + mPhysicalArea.mLeft) * 0.5f;
-    pt[1] = pf[1] + (mPhysicalArea.mBottom + mPhysicalArea.mTop) * 0.5f;
+    pt[0] = pf[0] + (f7 + f9) * 0.5f;
+    pt[1] = pf[1] + (f10 + f8) * 0.5f;
     pt[2] = pf[2];
     for (WindowLayout* anc = mpWinParent; anc != 0; anc = anc->mpWinParent) {
       if ((anc->mFlags & 0x400) != 0) {
@@ -1299,17 +1311,23 @@ bool WindowLayout::GetClipArea(EA::RectT<float>& out)
           out.mTop = top;
           if (out.mRight < right) right = out.mRight;
           out.mRight = right;
-          if (bottom <= out.mBottom) out.mBottom = bottom;
+          float t = out.mBottom;
+          if (bottom <= out.mBottom) t = bottom;
+          out.mBottom = t;
         }
         hasClip = true;
       }
       if ((anc->mStateBits0 & 2) == 0)
         return hasClip;
-      pt[0] -= (anc->mPhysicalArea.mRight - anc->mPhysicalArea.mLeft) * 0.5f;
-      pt[1] -= (anc->mPhysicalArea.mBottom - anc->mPhysicalArea.mTop) * 0.5f;
+      float f7b = anc->mPhysicalArea.mRight;
+      float f9b = anc->mPhysicalArea.mLeft;
+      float f10b = anc->mPhysicalArea.mBottom;
+      float f8b = anc->mPhysicalArea.mTop;
+      pt[0] = pt[0] - (anc->mPhysicalArea.mRight - anc->mPhysicalArea.mLeft) * 0.5f;
+      pt[1] = pt[1] - (anc->mPhysicalArea.mBottom - anc->mPhysicalArea.mTop) * 0.5f;
       pf = anc->mLocalXform.TransformPoint3(tmp, pt);
-      pt[0] = pf[0] + (anc->mPhysicalArea.mRight + anc->mPhysicalArea.mLeft) * 0.5f;
-      pt[1] = pf[1] + (anc->mPhysicalArea.mBottom + anc->mPhysicalArea.mTop) * 0.5f;
+      pt[0] = pf[0] + (f7b + f9b) * 0.5f;
+      pt[1] = pf[1] + (f10b + f8b) * 0.5f;
       pt[2] = pf[2];
     }
   }
@@ -1622,12 +1640,14 @@ void WindowLayout::SetFlag(unsigned int flag, bool on)
   if (newFlags == oldFlags)
     return;
   mFlags = newFlags;
-  switch (flag) {
-    case 8:
-      if ((mStateBits1 & 1) == 0 && mpWinMgr != 0)
-        mpWinMgr->UpdateWindowTickState(AsCanonicalWindow());
-      break;
-    case 1:
+  bool updateAncestors = false;
+  if (flag < 9) {
+    if (flag == 8) {
+      if ((mStateBits1 & 1) == 0) {
+        if (mpWinMgr != 0)
+          reinterpret_cast<RetailWindowMgr*>(mpWinMgr)->LinkTickable(reinterpret_cast<RetailWindow*>(&AsCanonicalWindow()));
+      }
+    } else if (flag == 1) {
       if ((mStateBits0 & 4) == 0) {
         UpdateChildClipFlags();
         if (!on)
@@ -1636,25 +1656,24 @@ void WindowLayout::SetFlag(unsigned int flag, bool on)
         if (mpWinMgr != 0)
           mpWinMgr->InvalidateDisplayListOrdering();
       }
-      break;
-    case 2:
+    } else if (flag == 2) {
       if (!on)
         RemoveChildFocus();
-      UpdateAncestorFlags();
-      InvalidateRecursive();
-      break;
-    case 0x400:
-      UpdateAncestorFlags();
-      InvalidateRecursive();
-      break;
-    default:
-      break;
+      updateAncestors = true;
+    }
+  } else if (flag == 0x400) {
+    updateAncestors = true;
+  }
+  if (updateAncestors) {
+    UpdateAncestorFlags();
+    InvalidateRecursive();
   }
   if (mpWinMgr != 0) {
-    EA::UTFWin::Message msg(EA::UTFWin::Message::kTypeStateChange);
-    msg.mArgs[0] = 1;
+    WindowStateChangeMessage msg(1);
+    msg.mArgs[1] = oldFlags;
+    msg.mArgs[2] = newFlags;
     EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
-    mpWinMgr->SendMsg(self, self, msg, false);
+    mpWinMgr->SendMsg(self, self, reinterpret_cast<EA::UTFWin::Message&>(msg), false);
   }
 }
 

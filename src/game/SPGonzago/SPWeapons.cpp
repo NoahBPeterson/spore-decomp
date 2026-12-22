@@ -362,7 +362,7 @@ struct COps {
     void  FUN_00b184c0();                             // 0x00b184c0 SP::cGameData::~cGameData
 };
 void* __cdecl FUN_00b7e560(void*);                    // 0x00b7e560 SP::RandomDirection3
-inline void* __stdcall FUN_00b3d350(void* a, void* b, void* c) { (void)a; (void)b; (void)c; return ::SP::PlanetModel(); }  // 0x00b3d350 SP::PlanetModel
+void* __stdcall FUN_00b3d350(void*, void*, void*);    // 0x00b3d350 SP::PlanetModel
 inline void* __cdecl FUN_00b3d240(u32 a, f32 b, void* c, u32 d) { (void)a; (void)b; (void)c; (void)d; return ::SP::GameViewManager(); }  // 0x00b3d240
 void* __cdecl FUN_00ae3370(void*);                    // 0x00ae3370
 void* __cdecl FUN_00bcd430(void*);                    // 0x00bcd430
@@ -8678,44 +8678,90 @@ void cDefaultToolProjectile::Explode(int nKind, void* pHit)
     }
 }
 
+// Local stand-ins for the retail creature query (slice s00cc22c0).
+void __cdecl FUN_00ad48b0();                  // 0x00ad48b0 ReadObject (noun filter callback)
+extern int gGameDataTag;                      // 0x018ebadc creature noun-query tag
+struct Flags_s00cc_22c0 {
+    int Test(int nFlag, int nMode);           // 0x00bc96a0
+};
+struct State_s00cc_22c0 {
+    int mnData00[2];
+    Flags_s00cc_22c0 mFlags;                  // +0x08
+};
+struct SpatialObject_s00cc_22c0 {
+    virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0;
+    virtual void v0c() = 0; virtual void v10() = 0; virtual void v14() = 0;
+    virtual void v18() = 0; virtual void v1c() = 0; virtual void v20() = 0;
+    virtual void v24() = 0; virtual void v28() = 0;
+    virtual const Vec3_s00cc_22c0& GetPosition() = 0;   // slot 0x2c
+};
+struct Creature_s00cc_22c0 {
+    char mPad000[0x34];
+    char mSpatial[0x694];                     // +0x34
+    State_s00cc_22c0* mpState;                // +0x6c8
+    char mPad6cc[0x48];
+    int mnStage;                              // +0x714
+    SpatialObject_s00cc_22c0& Spatial() { return *(SpatialObject_s00cc_22c0*)mSpatial; }
+    bool IsHidden(int nMode);                 // 0x00c38990
+};
+struct CreatureVector_s00cc_22c0 {
+    Creature_s00cc_22c0** mpBegin;
+    Creature_s00cc_22c0** mpEnd;
+    Creature_s00cc_22c0** mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Creature_s00cc_22c0* const& operator[](unsigned n) const { return mpBegin[n]; }
+};
+struct CreatureData_s00cc_22c0 {
+    int mnData00;
+    CreatureVector_s00cc_22c0 mCreatures;     // +0x04
+};
+struct GameData_s00cc_22c0 {
+    CreatureData_s00cc_22c0* GetData(void (*pCreate)(), void (*pDestroy)(),
+                                     void (*pRead)(), void (*pWrite)(), int* pType);  // 0x00b21340
+};
+static inline CreatureData_s00cc_22c0* GetCreatures_s00cc_22c0()
+{
+    GameData_s00cc_22c0* const pData = (GameData_s00cc_22c0*)NounManager_s00cc_15b0();
+    return pData->GetData(FUN_00cd7d10, FUN_00d3d420, FUN_00ad48b0, FUN_00b1e500,
+                          &gGameDataTag);
+}
+static inline float SquaredDistance_s00cc_22c0(const Vec3_s00cc_22c0& a, const Vec3_s00cc_22c0& b)
+{
+    const float dx = a.mX - b.mX;
+    const float dy = a.mY - b.mY;
+    const float dz = a.mZ - b.mZ;
+    return dx * dx + dy * dy + dz * dz;
+}
+
 // @ 0x00cc26a0
 int FindNearestCreature(float fX, float fY, float fZ, bool bGround, bool bAir)
 {
-    cGameNounManager_s00cc_22c0* pNouns = NounManager_s00cc_22c0();
-    uint8_t* pVector = (uint8_t*)pNouns->GetGameDataVector(nullptr, nullptr, nullptr, nullptr,
-                                                          (const void*)&gGameModeTribe);
-    int nCount = (*(int*)(pVector + 8) - *(int*)(pVector + 4)) >> 2;
-
-    int pBest = 0;
-    float fBestDistance = 0.0f;
-    for (int i = 0; i < nCount; ++i) {
-        int pCreature = *(int*)(*(int*)(pVector + 4) + i * 4);
-        int nKind = *(int*)((uint8_t*)pCreature + 0x714);
-        if (IsCinematicMode(1))
+    const CreatureVector_s00cc_22c0& creatures = GetCreatures_s00cc_22c0()->mCreatures;
+    const Vec3_s00cc_22c0 vPosition = { fX, fY, fZ };
+    Creature_s00cc_22c0* pBest = 0;
+    float fBest = 0.0f;
+    const int n = (int)creatures.size();
+    for (int i = 0; i < n; ++i) {
+        Creature_s00cc_22c0* const pCreature = creatures[i];
+        const int nStage = pCreature->mnStage;
+        Creature_s00cc_22c0* pFound = 0;
+        if (pCreature->IsHidden(1))
             continue;
-        void* pAnimated = *(void**)((uint8_t*)pCreature + 0x6c8);
-        if (pAnimated != nullptr && ((cSPCreatureBase*)((uint8_t*)pAnimated + 8))->PlayIdleAnimation(8, 0))
+        if (pCreature->mpState && pCreature->mpState->mFlags.Test(8, 0))
             continue;
-
-        int pCandidate = 0;
-        if (bAir && (nKind == 2 || nKind == 4 || nKind == 5))
-            pCandidate = pCreature;
-        if (bGround && (nKind == 0 || nKind == 3))
-            pCandidate = pCreature;
-
-        if (pCandidate != 0) {
-            Vec3_s00cc_22c0* pPosition = (Vec3_s00cc_22c0*)(*(void* (__thiscall*)(void*))(**(uint32_t**)((uint8_t*)pCandidate + 0x34) + 0x2c))
-                                     ((uint8_t*)pCandidate + 0x34);
-            float fDistance = (fZ - pPosition->mZ) * (fZ - pPosition->mZ) +
-                              (fY - pPosition->mY) * (fY - pPosition->mY) +
-                              (fX - pPosition->mX) * (fX - pPosition->mX);
-            if (pBest == 0 || fDistance < fBestDistance) {
-                pBest = pCandidate;
-                fBestDistance = fDistance;
+        if (bAir && (nStage == 2 || nStage == 4 || nStage == 5))
+            pFound = pCreature;
+        if (bGround && (nStage == 0 || nStage == 3))
+            pFound = pCreature;
+        if (pFound) {
+            const float f = SquaredDistance_s00cc_22c0(vPosition, pFound->Spatial().GetPosition());
+            if (pBest == 0 || f < fBest) {
+                pBest = pFound;
+                fBest = f;
             }
         }
     }
-    return pBest;
+    return (int)pBest;
 }
 
 // @ 0x00cc27f0

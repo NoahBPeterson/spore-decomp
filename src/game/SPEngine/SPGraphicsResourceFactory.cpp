@@ -201,6 +201,7 @@ void __cdecl FUN_0041f2d0(void* p);
 void* __cdecl FUN_0093b530(int a, int b, void* c);
 void* __cdecl Node8F4d0();                                                        // 0x0068f4d0
 char __cdecl FUN_00769d80v(void* a, void* b, void* c, void* d);
+void __cdecl FUN_0076a3f0();                                                      // 0x0076a3f0 job callback
 char __cdecl FUN_007655f0b(void* a, void* b, void* c);
 bool __fastcall ArmDecodeB(void* self, int, int);
 char __cdecl FUN_0076a940v(void* a, void* b, void* c, void* d, void* e);
@@ -713,6 +714,7 @@ struct JobRef {
     JobRef() : p(0) {}
     ~JobRef() { if (p) ((SP::cJob*)p)->Release(); }
     void Reset() { if (p) { JobView* t = p; p = 0; ((SP::cJob*)t)->Release(); } }
+    JobView** Out() { if (p) { JobView* o = p; p = 0; ((SP::cJob*)o)->Release(); } return &p; }
 };
 struct JobMgrView {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -3160,7 +3162,6 @@ struct Elem7c {
     void* mAllocator;               // +0x00
     char  mBody[0x78];              // +0x04
 };
-
 // @ 0x00767350
 void V7c::Insert(char* pos, uint32_t n, const char* value)
 {
@@ -3181,22 +3182,21 @@ void V7c::Insert(char* pos, uint32_t n, const char* value)
         FUN_00757f70(pos, e, p + n * 0x7c);
         if (b && *(int*)(b - 4) != 0)
             operator delete[](b);
-        e = ne;
         b = nb;
+        e = ne;
         c = nb + need * 0x7c;
         return;
     }
     if (n == 0)
         return;
     ((::CopyTarget*)&tmp)->Assign((CopyTarget const*)((const Elem7c*)value));
+    uint32_t right = (uint32_t)((e - pos) / 0x7c);
     char* end = e;
-    uint32_t right = (uint32_t)((end - pos) / 0x7c);
     if (n < right) {
-        char* edge = end - n * 0x7c;
         char scratch[0x7c];
-        FUN_00754ff0(scratch, edge, end, end, tmp.mAllocator);
+        FUN_00754ff0(scratch, end - n * 0x7c, end, end, tmp.mAllocator);
         e = end + n * 0x7c;
-        FUN_00757fb0(pos, edge, end);
+        FUN_00757fb0(pos, end - n * 0x7c, end);
         FUN_007664b0(pos, pos + n * 0x7c, &tmp);
     } else {
         char scratch[0x7c];
@@ -3951,17 +3951,17 @@ bool FactoryResourceReader::ReadResource(ResourceStreamSource* source, EA::Resou
 // @ 0x0076a400
 bool __fastcall CreateRequestJob(void* self, int, void* out)
 {
-    void* n = Node8F4d0();
-    SP::cJob* local = 0;
-    if (!((bool(__thiscall**)(void*, SP::cJob**))*(void***)n)[4](n, &local))
+    JobRef job;
+    JobMgrView* mgr = GetJobManager();
+    if (!mgr->CreateJob((JobRef*)job.Out()))
         return false;
-    char* lp = (char*)local;
-    *(void**)(lp) = (void*)0;
-    *(void**)(lp + 4) = self;
-    *(int*)(lp + 0x18) = 1;
-    FUN_0068f9b0(self);
-    local->Resume();
-    *(void**)out = lp;
+    ((SP::cJob*)job.p)->mpCallback = FUN_0076a3f0;
+    ((SP::cJob*)job.p)->mpCallbackData = self;
+    ((SP::cJob*)job.p)->mThreadAffinity = 1;
+    ((SP::cJob*)job.p)->SetResult(self);
+    ((SP::cJob*)job.p)->Resume();
+    *(SP::cJob**)out = (SP::cJob*)job.p;
+    job.p = 0;
     return true;
 }
 

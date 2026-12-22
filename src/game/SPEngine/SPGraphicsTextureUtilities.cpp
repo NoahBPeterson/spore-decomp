@@ -163,7 +163,7 @@ public:
 // DXT / Surface helpers
 class Span {
 public:
-    Span* Init(int x, int y, int dx, int dy, int extra);        // @ 0x007ae920
+    __declspec(noinline) Span* Init(int x, int y, int dx, int dy, int extra);        // @ 0x007ae920
     int mX, mY, mXEnd, mYEnd, mExtra, mM1, mM2;
     uint8_t mFlag;
 };
@@ -463,11 +463,34 @@ void** __cdecl ApplyCopyLoop8ee0(void** out, void** first, void** last, void** d
 struct T20 {
     int a, b, c, d, e, f, g;
     char h;
+    T20() {}
+    T20(const T20& o) : a(o.a), b(o.b), c(o.c), d(o.d), e(o.e), f(o.f), g(o.g), h(o.h) {}
     T20& operator=(const T20& o) { a=o.a; b=o.b; c=o.c; d=o.d; e=o.e; f=o.f; g=o.g; h=o.h; return *this; }
 };
+struct T20It { T20* mpCurrent; T20It() : mpCurrent(0) {} };
+struct T20Tag {};
+extern "C" T20It T20UninitCopyImpl(const T20* first, const T20* last, T20* dest, T20Tag);   // 0x0076de20
+extern "C" void T20UninitFillNImpl(T20* dest, unsigned n, const T20* value, T20Tag);        // 0x007af670
+static __forceinline T20* T20UninitCopy(T20* first, T20* last, T20* dest)
+{
+    T20Tag tag;
+    const T20It it(T20UninitCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void T20UninitFillN(T20* dest, unsigned n, const T20* value)
+{
+    T20Tag tag;
+    T20UninitFillNImpl(dest, n, value, tag);
+}
 struct UVec {
     unsigned* b; unsigned* e; unsigned* c;
     void DoInsertValue(unsigned* pos, const unsigned& v);       // @ 0x004558a0
+    void reserve(unsigned n);                                    // @ 0x004e0880
+    void push_back(const unsigned& v) {
+        unsigned* p = e;
+        if (p < c) { e = p + 1; if (p) *p = v; }
+        else DoInsertValue(p, v);
+    }
     void push_val(unsigned v) {
         unsigned* p = e;
         if (p < c) { e = p + 1; if (p) *p = v; }
@@ -895,7 +918,7 @@ uint32_t MapPixelRedBlue(uint32_t pixel, const uint32_t* colors)
 }
 
 // Expand a 565 endpoint to 888 with the low bits replicated (used by the block mapper).
-static inline uint32_t Expand565_s007ad810(uint32_t c)
+static __forceinline uint32_t Expand565_s007ad810(uint32_t c)
 {
     uint8_t r5 = (uint8_t)((c >> 11) << 3);
     uint32_t r = (c >> 13 & 7) | r5 | 0xffffff00u;
@@ -924,7 +947,7 @@ extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const u
     }
     if (n < 0x100) {
         map[1 + n] = key;
-        map[0] = (uint32_t)(n + 1);
+        map[0]++;
     }
     __declspec(align(8)) uint32_t colors[2];
     colors[0] = Expand565_s007ad810(c1);
@@ -2084,43 +2107,38 @@ void C20::grow(T20* pos, const T20& v)
 // @ 0x007b0be0
 void C20::InsertN(T20* pos, unsigned n, const T20* v)
 {
-    unsigned n0 = n;
-    T20* e = end;
-    if (n0 <= (unsigned)(cap - e)) {
-        if (n0 > 0) {
-            T20 tmp;
-            unsigned after = (unsigned)(e - pos);
-            T20* e2 = end;
-            tmp = *v;
-            if (n0 < after) {
-                T20* src = e2 - n0;
-                UninitCopyPageRecords(&pos, src, e2, e2, pos);
-                end += n0;
-                MoveNodes2(pos, src, e2);
-                CopyEndpointRange((Endpoint*)pos, (Endpoint*)(pos + n0), (Endpoint const*)&tmp);
+    if (n <= (unsigned)(cap - end)) {
+        if (n > 0) {
+            const T20 tmp = *v;
+            const unsigned after = (unsigned)(end - pos);
+            T20* const e2 = end;
+            if (n < after) {
+                T20UninitCopy(e2 - n, e2, e2);
+                end += n;
+                MoveNodes2(pos, e2 - n, e2);
+                CopyEndpointRange((Endpoint*)pos, (Endpoint*)(pos + n), (Endpoint const*)&tmp);
             } else {
-                FillEndpointRange((Endpoint*)e2, n0 - after, (const Endpoint*)&tmp);
-                end += n0 - after;
-                UninitCopyPageRecords(&pos, pos, e2, end, pos);
+                T20UninitFillN(e2, n - after, &tmp);
+                end += n - after;
+                T20UninitCopy(pos, e2, end);
                 end += after;
                 CopyEndpointRange((Endpoint*)pos, (Endpoint*)e2, (Endpoint const*)&tmp);
             }
         }
     } else {
-        unsigned cnt = (unsigned)(e - begin);
-        unsigned nc = cnt ? cnt * 2 : 1;
-        n = cnt + n0;
-        if (n < nc) n = nc;
-        T20* p = n ? (T20*)operator new[](n << 5, "Graphics", 0, 0,
+        const unsigned nPreviousSize = (unsigned)(end - begin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T20* const p = nNewSize ? (T20*)operator new[](nNewSize * sizeof(T20), "Graphics", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
         T20* q = (T20*)MoveNodes(begin, pos, p);
-        FillEndpointRange((Endpoint*)q, n0, (const Endpoint*)v);
-        T20* ne = (T20*)MoveNodes(pos, end, q + n0);
+        T20UninitFillN(q, n, v);
+        T20* ne = (T20*)MoveNodes(pos, end, q + n);
         if (begin && ((int*)begin)[-1])
             EASTLFree(begin);
         begin = p;
         end = ne;
-        cap = p + n;
+        cap = p + nNewSize;
     }
 }
 
@@ -2167,8 +2185,8 @@ void C20::Reap(int idx)
         if (begin[idx].h) return;
         begin[p].f = -1;
         begin[p].g = -1;
-        fv.push_val(a);
-        fv.push_val((unsigned)idx);
+        fv.push_back(a);
+        fv.push_back(idx);
         p = begin[p].e;
     }
 }
@@ -2449,6 +2467,19 @@ struct PreloadVector_007b19c0 {
         else
             DoInsertValue(mpEnd, value);
     }
+    void push_back(PreloadTexture_007b19c0* raw, const PreloadTexturePtr_007b19c0& v)
+    {
+        if (mpEnd < mpCapacity) {
+            PreloadTexturePtr_007b19c0* d = mpEnd;
+            mpEnd = d + 1;
+            if (d) {
+                d->mpObject = raw;
+                raw->AddRef();
+            }
+        } else {
+            DoInsertValue(mpEnd, v);
+        }
+    }
     void pop_back()
     {
         --mpEnd;
@@ -2477,9 +2508,10 @@ bool TexPreload::MoveReady()
 // @ 0x007b1af0
 void TexPreload::Push(SP::cTextureInstance* raw)
 {
-    if (raw) {
-        RefPtr<SP::cTextureInstance> t(raw);
-        mQueue.push_back(raw, t);
+    PreloadTexture_007b19c0* const object = (PreloadTexture_007b19c0*)raw;
+    if (object) {
+        PreloadTexturePtr_007b19c0 t(object);
+        ((Preloader_007b19c0*)this)->mQueue.push_back(object, t);
     }
 }
 

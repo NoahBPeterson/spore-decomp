@@ -1554,7 +1554,7 @@ bool cPaintRenderJob::RenderInternal()
 {
     cPaintMaterial* mat = GetPaintSystem()->mpMaterial.get();
     cPaintList* list = mPaintList;
-    if (mBatchIdx < 0 || static_cast<uint32_t>(mBatchIdx) >= list->mBatches.size())
+    if (!((unsigned)mBatchIdx < (unsigned)list->mBatches.size()))
         return true;
 
     if (mStage == 0) {
@@ -1570,17 +1570,20 @@ bool cPaintRenderJob::RenderInternal()
             p++;
         }
         mVBBatches = p - (list->mBatches.begin() + mBatchIdx);
-        int first = list->mBatches[mBatchIdx].mFirstVertex;
+        int first = list->mBatches.begin()[mBatchIdx].mFirstVertex;
         mVBStart = first & ~1;
         mVBCount = (first & 1) + total;
 
         VertexBuffer* vb = mat->mVtxBuf;
-        unsigned int count = mVBCount;
+        int count = mVBCount;
         if (count == 0)
             count = vb->m_numVertices;
         unsigned char stride = vb->m_desc->m_stride;
         void* dst = vb->D3D9Lock(6, vb->m_base * stride, stride * count);
-        if (dst) {
+        VertexBuffer* locked = 0;
+        if (dst)
+            locked = vb;
+        if (locked) {
             mLockFailCount = 0;
             FastMemCopy(dst, list->mVertices.mpBegin + mVBStart, mVBCount * sizeof(cPaintList::Vertex));
             mat->mVtxBuf->Unlock();
@@ -1615,7 +1618,11 @@ bool cPaintRenderJob::RenderInternal()
         }
 
         int st = mStage - 1;
-        cRTTBuffer* buf = (st == 0) ? mat->mComponents[0] : mat->mComponents[1];
+        cRTTBuffer* buf;
+        if (st == 0)
+            buf = mat->mComponents[0];
+        else
+            buf = mat->mComponents[1];
         buf->BeginDraw();
         if (st == 0)
             buf->WriteMask(true, true, true, false);
@@ -1628,7 +1635,7 @@ bool cPaintRenderJob::RenderInternal()
 
         SP::cTextureInstance* defTex = GetTextureManager()->GetTexture(0xbd77bb98, 0, 0);
         if (defTex)
-            defTex->AddRef();
+            _InterlockedExchangeAdd((volatile long*)&defTex->mRefCount, 1);
 
         cPaintList::Batch* cur = list->mBatches.begin() + mBatchIdx;
         cPaintList::Batch* end = cur + mVBBatches;
@@ -1674,7 +1681,12 @@ bool cPaintRenderJob::RenderInternal()
                     case 5: buf->material = 0x059c333a; break;
                     default: buf->material = 0x408e6ca6;
                     }
-                    RTTSetParam(buf, 0, 1.0f, 0.0f, 0.0f, 0.0f);
+                    {
+                        cSPVector4 v(1.0f, 0.0f, 0.0f, 0.0f);
+                        if (buf->maxparam <= 0)
+                            buf->maxparam = 1;
+                        buf->params[0] = v;
+                    }
                 }
             } else if (st == 2) {
                 if (cur->mBrush[1])
@@ -1699,7 +1711,12 @@ bool cPaintRenderJob::RenderInternal()
                     case 5: buf->material = 0x059c333a; break;
                     default: buf->material = 0x408e6ca6;
                     }
-                    RTTSetParam(buf, 0, 0.0f, 0.0f, 1.0f, 0.0f);
+                    {
+                        cSPVector4 v(0.0f, 0.0f, 1.0f, 0.0f);
+                        if (buf->maxparam <= 0)
+                            buf->maxparam = 1;
+                        buf->params[0] = v;
+                    }
                 }
             } else if (st == 3 && cur->mIdentityPass != 0) {
                 if (cur->mBrush[0])
@@ -1754,7 +1771,8 @@ bool cPaintRenderJob::RenderInternal()
                     g_vertexDescriptor = vd2;
                     ApplyVertexDescriptor(g_vertexDescriptor);
                 }
-                g_shader->mApplyFn(0);
+                void (__cdecl* fn)(int) = g_shader->mApplyFn;
+                fn(0);
                 g_softStateUpdated = 0;
                 if (verts != 0 && verts <= mat->mVtxBuf->m_numVertices)
                     dev->DrawPrimitive(4, firstVert, verts / 3);
@@ -1772,7 +1790,7 @@ bool cPaintRenderJob::RenderInternal()
     if (mStage > 4) {
         mStage = 0;
         mBatchIdx = mBatchIdx + mVBBatches;
-        if (static_cast<uint32_t>(mBatchIdx) == list->mBatches.size())
+        if (mBatchIdx == list->mBatches.size())
             return true;
     }
     return false;

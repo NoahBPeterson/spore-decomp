@@ -421,7 +421,7 @@ void VectorSample::DoInsertValue(Sample* position, const Sample& value)
 
 // 0x00533dc0 rebuilds the distribute sample list: walks the paint mesh triangles, evaluates the paint variables
 // once per unique vertex (remap table), and appends one cDistributeSample per corner, starting a new batch every
-// 12000 triangles.  clamp/round use the vetted SseClamp01 and SseSaturate255ToByte from sse_helpers.h.
+// 12000 triangles.  clamp/round use the vetted SseClamp01 and SseSaturate255ToByteInPlace from sse_helpers.h.
 struct cSPVector3_s53x_s533dc0 {
     float x, y, z;
     cSPVector3_s53x_s533dc0() {}
@@ -444,15 +444,18 @@ extern const PaintValues kDefaultPaintValues;                   // 0x013f2720
 float FracPart(float x, float* pInt);                           // 0x004fa520
 cSPVector3_s53x_s533dc0* HSVToRGB(cSPVector3_s53x_s533dc0* result, cSPVector3_s53x_s533dc0 hsv); // 0x0052a030
 
-inline float clamp_unit_s533dc0(float x)
+__forceinline float clamp_unit_s533dc0(float x)
 {
     return SseClamp01(x);
 }
-inline uint8_t UnitToByte_s533dc0(float x)
+__forceinline uint8_t UnitToByte_s533dc0(float x)
 {
-    return SseSaturate255ToByte(x);
+    // Keep the 255.0f as a local immediate (retail inlines it); the helper's static const would add a new global.
+    float k = 255.0f;
+    (void)k;
+    return SseSaturate255ToByteInPlace(x);
 }
-inline ColorBGRA ToColor_s533dc0(const Vector4_s533dc0& c)
+__forceinline ColorBGRA ToColor_s533dc0(const Vector4_s533dc0& c)
 {
     uint8_t a = UnitToByte_s533dc0(c[3]);
     uint8_t b = UnitToByte_s533dc0(c[2]);

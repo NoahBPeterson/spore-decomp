@@ -4842,15 +4842,15 @@ void SP::cSPSpaceTrading_s0103_eff0::AddCommodityToInventory(const ResourceKey* 
     item->SetItemID(*id);
     item->mItemCount = count;
 
-    // the property list lives in a frame slot the manager fills (retail keeps it at [esp+0x7c]) and is released
-    // on both exits
-    struct PropListSlot {
-        PropertyList_s0103_eff0* mpList;
-        PropListSlot() : mpList(0) {}
-        ~PropListSlot() { if (mpList) mpList->Release(); }
-    } propList;
-    PropertyManager_s0103_eff0()->v2c(item->GetItemInstanceID(), 0x34d97fa, &propList.mpList);
-    item->SetPropertyList(propList.mpList);
+    PropertyList_s0103_eff0* pPropList = 0;
+    IPropertyManager* pPropMgr = PropertyManager_s0103_eff0();
+    if (pPropList) {
+        PropertyList_s0103_eff0* pOld = pPropList;
+        pPropList = 0;
+        pOld->Release();
+    }
+    pPropMgr->v2c(item->GetItemInstanceID(), 0x34d97fa, &pPropList);
+    item->SetPropertyList(pPropList);
 
     SpaceGameGet_s0103_eff0()->GetPlayerInventory()->AddItem((cSpaceInventoryItem_s0103_eff0*)item, 0, true);
 
@@ -4881,6 +4881,8 @@ void SP::cSPSpaceTrading_s0103_eff0::AddCommodityToInventory(const ResourceKey* 
     }
 
     item->AddRef();
+    if (pPropList)
+        pPropList->Release();
 }
 
 // @ 0x0103fe90

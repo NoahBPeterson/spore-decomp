@@ -1318,11 +1318,15 @@ bool cSpaceInventory_s00c8_7be0::TakeFromInventory(uint32_t index, AutoRefCount<
 {
     if (index >= (uint32_t)(mInventoryItems.mpEnd - mInventoryItems.mpBegin))
         return false;
-    cSpaceInventoryItem_s00c8_7be0* pItem = *(mInventoryItems.mpBegin + index);
+    cSpaceInventoryItem_s00c8_7be0* pItem = mInventoryItems.mpBegin[index];
     if (pItem->mItemType == 2 && amount != -1) {
-        cSpaceInventoryItem_s00c8_7be0* pTool = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
-        cSpaceInventoryItem_s00c8_7be0* pOutItem = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pOut->mpObject)->Cast(0x707459f0);
-        if ((pTool && ((ToolMethods*)pTool)->ToolCheck()) || pOut) {
+        cSpaceInventoryItem_s00c8_7be0* pTool = 0;
+        if (pItem)
+            pTool = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pItem)->Cast(0x707459f0);
+        cSpaceInventoryItem_s00c8_7be0* pOutItem = 0;
+        if (pOut->mpObject)
+            pOutItem = (cSpaceInventoryItem_s00c8_7be0*)static_cast<cItemSerializable*>(pOut->mpObject)->Cast(0x707459f0);
+        if (((ToolMethods*)pTool)->ToolCheck()) {
             int n = ((ToolMethods*)pTool)->ToolCount();
             if (n >= amount)
                 ((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->FUN_0104cc00(amount);
@@ -1331,7 +1335,33 @@ bool cSpaceInventory_s00c8_7be0::TakeFromInventory(uint32_t index, AutoRefCount<
             return true;
         }
     }
-    return false;
+    pItem = mInventoryItems.mpBegin[index];
+    if (!pItem->mbIsUnique && amount != -1 && pItem->mItemCount != (uint32_t)amount) {
+        if ((int)pItem->mItemCount > amount) {
+            pItem->Duplicate(pOut->Reset());
+            pOut->mpObject->mItemCount = amount;
+            mInventoryItems.mpBegin[index]->mItemCount -= amount;
+            return true;
+        }
+        return false;
+    }
+    cSpaceInventoryItem_s00c8_7be0* pOld = pOut->mpObject;
+    if (pItem != pOld) {
+        if (pItem) pItem->AddRef();
+        pOut->mpObject = pItem;
+        if (pOld) pOld->Release();
+    }
+    pOut->mpObject->mpCargoSlot = 0;
+    {
+        cSpaceInventoryItem_s00c8_7be0** p = mInventoryItems.mpBegin + index;
+        if (p + 1 < mInventoryItems.mpEnd)
+            VecDoCopy(p + 1, mInventoryItems.mpEnd, p);
+        mInventoryItems.mpEnd--;
+        cSpaceInventoryItem_s00c8_7be0* pLast = *mInventoryItems.mpEnd;
+        if (pLast)
+            pLast->Release();
+    }
+    return true;
 }
 
 // @ 0x00c88060

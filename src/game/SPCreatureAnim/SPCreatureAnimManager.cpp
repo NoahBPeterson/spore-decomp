@@ -8141,93 +8141,98 @@ void MapB::Destroy(MapNodeB* n)
 // @ 0x00a098d0
 Pair* Tree::insertOrFind(Pair* out, void* hint, uint* key, int unused)
 {
-    TreeNode* root = (TreeNode*)anchor;
-    Pair local;
-    if (hint == (void*)root || hint == (void*)((char*)this + 4)) {
-        if (count != 0
-            && root->key1 <= key[1]
-            && (root->key1 < key[1] || root->key0 < key[0])) {
-            insertAt((void**)out, root, key, 0);
-            return out;
+    if (hint != anchor && hint != (void*)((char*)this + 4)) {
+        TreeNode* const itNext = (TreeNode*)RBTreeIncrement(hint);
+        const bool bPositionLessThanValue =
+            *(const unsigned __int64*)&((const TreeNode*)hint)->key0 < *(const unsigned __int64*)key;
+        if (bPositionLessThanValue) {
+            const bool bValueLessThanNext =
+                *(const unsigned __int64*)key < *(const unsigned __int64*)&itNext->key0;
+            if (bValueLessThanNext) {
+                if (((const TreeNode*)hint)->left != 0) {
+                    insertAt((void**)out, itNext, key, 1);
+                    return out;
+                }
+                insertAt((void**)out, hint, key, 0);
+                return out;
+            }
         }
-        insertHint(&local, key, (void*)0);
+        Pair local;
+        *(unsigned char*)&unused = 0;
+        insertHint(&local, key, (void*)unused);
         out->node = local.node;
         return out;
     }
-
-    TreeNode* h = (TreeNode*)hint;
-    TreeNode* inc = (TreeNode*)RBTreeIncrement(hint);
-    uint k0 = key[0];
-    uint k1 = key[1];
-    if (h->key1 <= k1 && (h->key1 < k1 || h->key0 < k0)
-        && k1 <= inc->key1 && (k1 < inc->key1 || k0 < inc->key0)) {
-        if (h->left != 0)
-            insertAt((void**)out, inc, key, 1);
-        else
-            insertAt((void**)out, hint, key, 0);
+    if (count != 0 && *(const unsigned __int64*)&((const TreeNode*)anchor)->key0 < *(const unsigned __int64*)key) {
+        insertAt((void**)out, anchor, key, 0);
         return out;
     }
-
-    insertHint(&local, key, (void*)0);
+    Pair local;
+    *(unsigned char*)&unused = 0;
+    insertHint(&local, key, (void*)unused);
     out->node = local.node;
     return out;
 }
 
+namespace port_00a099e0_fix {
+struct V3 { float x, y, z; };
+struct Vec { V3 *mBegin, *mEnd, *mCap; int m0c; V3* mInline; };
+struct IterV3 { V3* mpCurrent; IterV3() : mpCurrent(0) {} };
+struct TagV3 {};
+IterV3 InsertUninitCopy(const V3* first, const V3* last, V3* dest, TagV3 tag);   // 0x00898b80
+void InsertUninitFillN(V3* dest, unsigned n, const V3* value);                   // 0x006e5760
+void InsertCopyBackward(V3* first, V3* last, V3* destEnd);                       // 0x00abced0
+void InsertFill(V3* first, V3* last, const V3* value);                           // 0x00a177f0
+V3* InsertUninitMove(V3* first, V3* last, V3* dest);                             // 0x00a11310
+static __forceinline V3* UninitCopyTail(V3* first, V3* last, V3* dest)
+{
+    TagV3 tag;
+    const IterV3 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(V3* dest, unsigned n, const V3* value) { InsertUninitFillN(dest, n, value); }
+static __forceinline V3* UninitMoveTail(V3* first, V3* last, V3* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertVectors(Vec* v, V3* position, unsigned n, const V3& value)
+{
+    if (n <= (unsigned)(v->mCap - v->mEnd)) {
+        if (n > 0) {
+            const V3 temp = value;
+            const unsigned nExtra = (unsigned)(v->mEnd - position);
+            V3* const pEnd = v->mEnd;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->mEnd += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->mEnd += n - nExtra;
+                UninitCopyTail(position, pEnd, v->mEnd);
+                v->mEnd += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mEnd - v->mBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        V3* const pNewData = nNewSize ? (V3*)operator new[](nNewSize * sizeof(V3), EASTL_TAG, 0, 0, (char const*)((int)g_allocFile_13ebb38), 0xd1) : 0;
+        V3* pNewEnd = UninitMoveTail(v->mBegin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->mEnd, pNewEnd + n);
+        if (v->mBegin && v->mBegin != v->mInline)
+            operator delete[](v->mBegin);
+        v->mBegin = pNewData;
+        v->mEnd = pNewEnd;
+        v->mCap = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00a099e0_fix
+
 // @ 0x00a099e0
 void SL71::v099e0(void* pos, unsigned count, void* val)
 {
-    char* self = (char*)this;
-    char* begin = *(char**)self;
-    char* end   = *(char**)(self + 4);
-    unsigned room = (unsigned)((*(char**)(self + 8) - end) / 0xc);
-    if (room < count)
-    {
-        unsigned size = (unsigned)((end - begin) / 0xc);
-        unsigned newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        unsigned need = size + count;
-        if (need < newCap)
-            need = newCap;
-        char* buf;
-        if (need == 0)
-            buf = 0;
-        else
-            buf = (char*)operator new[](need * 0xc, EASTL_TAG, 0, 0, ALLOC_FILE, 0xd1);
-        char* p1 = (char*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)begin, (rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig*)buf);
-        FillFloat3N((Float3*)p1, count, (Float3 const*)val);
-        char* p2 = (char*)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig const*)end, (rw::audio::core::PlugInConfig*)(p1 + count * 0xc));
-        char* old = begin;
-        if (old != 0 && old != *(char**)(self + 0x10))
-            operator delete[](old);
-        *(char**)self = buf;
-        *(char**)(self + 4) = p2;
-        *(char**)(self + 8) = buf + need * 0xc;
-    }
-    else if (count != 0)
-    {
-        struct FillValue { unsigned x, y, z; };
-        FillValue local;
-        local.x = ((unsigned*)val)[0];
-        local.y = ((unsigned*)val)[1];
-        local.z = ((unsigned*)val)[2];
-        unsigned avail = (unsigned)((end - (char*)pos) / 0xc);
-        if (count < avail)
-        {
-            char* src = end - count * 0xc;
-            FUN_00898b80(&val, src, end, end, pos);
-            *(char**)(self + 4) = end + count * 0xc;
-            FUN_00abced0(pos, src, end);
-            FUN_00a177f0(pos, (char*)pos + count * 0xc, &local);
-            return;
-        }
-        unsigned extra = count - avail;
-        FillFloat3N((Float3*)end, extra, (Float3 const*)&local);
-        *(char**)(self + 4) = end + extra * 0xc;
-        FUN_00898b80(&pos, pos, end, *(char**)(self + 4), pos);
-        *(char**)(self + 4) = *(char**)(self + 4) + avail * 0xc;
-        FUN_00a177f0((char*)pos, end, &local);
-    }
+    port_00a099e0_fix::InsertVectors((port_00a099e0_fix::Vec*)this, (port_00a099e0_fix::V3*)pos, count, *(const port_00a099e0_fix::V3*)val);
 }
 
 // @ 0x00a09cf0
@@ -8849,14 +8854,14 @@ void* SL71::v0ab90(void* a2)
     ((RBTreeHead*)this)->FindRaw((void**)&a2, p);
     unsigned* r = (unsigned*)a2;
     if (r == (unsigned*)((char*)this + 4) ||
-        (p[1] <= r[5] && (p[1] < r[5] || *p < r[4])))
+        *(unsigned __int64*)p < *(const unsigned __int64*)&r[4])
     {
         struct KeyPair { unsigned a, b, c, d; } key;
         key.a = p[0];
         key.b = p[1];
         key.c = 0;
-        void* masked = (void*)((size_t)r & 0xffffff00);
-        ((Tree*)this)->insertOrFind((Pair*)&a2, r, (uint*)&key, (int)masked);
+        *(unsigned char*)&key.d = 0;
+        ((Tree*)this)->insertOrFind((Pair*)&a2, r, (uint*)&key, (int)key.d);
         r = (unsigned*)a2;
     }
     return (char*)r + 0x18;
@@ -9438,62 +9443,56 @@ Rec_s00a0_bcf0* ItemVec_s00a0_bcf0::DoInsertValue(Rec_s00a0_bcf0* position, cons
 // @ 0x00a0be60
 void ItemVec_s00a0_bcf0::DoInsertValues(Rec_s00a0_bcf0* position, uint n, const Rec_s00a0_bcf0& value)
 {
+    if (n <= (uint)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            Rec_s00a0_bcf0 temp;
+            temp.CopyConstruct(&value);
+            Rec_s00a0_bcf0* const pEnd = mpEnd;
+            const uint nExtra = (uint)(pEnd - position);
+            CursorRec out;
+            if (n < nExtra) {
+                FUN_00a09560(&out, pEnd - n, pEnd, pEnd);
+                mpEnd = mpEnd + n;
+                FUN_00a096e0(position, pEnd - n, pEnd);
+                FUN_00a095a0(position, position + n, &temp);
+            } else {
+                FUN_00a09cc0(pEnd, n - nExtra, temp);
+                mpEnd = mpEnd + (n - nExtra);
+                FUN_00a09560(&out, position, pEnd, mpEnd);
+                mpEnd = mpEnd + nExtra;
+                FUN_00a095a0(position, pEnd, &temp);
+            }
+            if (((int)((char*)temp.s.cap - (char*)temp.s.begin) & 0xfffffffe) > 2 && temp.s.begin)
+                operator delete[](temp.s.begin);
+        }
+        return;
+    }
+
     uint size = (uint)(mpEnd - mpBegin);
-    if (n > size) {
-        uint newCap = (uint)(mpEnd - mpBegin) * 2;
-        if (size == 0)
-            newCap = 1;
-        uint need = size + n;
-        if (newCap > need)
-            need = newCap;
-        Rec_s00a0_bcf0* pNew;
-        if (need == 0)
-            pNew = 0;
-        else
-            pNew = (Rec_s00a0_bcf0*)operator new[](need * 0x1c, "EASTL", 0, 0, kEastlFile, 0xd1);
-        Rec_s00a0_bcf0* begin = mpBegin;
-        Rec_s00a0_bcf0* pos = FUN_00a095f0(begin, position, pNew);
-        FUN_00a09630(begin, position, pNew);
-        FUN_00a09cc0(pos, n, value);
-        Rec_s00a0_bcf0* mid = pos + n;
-        Rec_s00a0_bcf0* oldEnd = mpEnd;
-        Rec_s00a0_bcf0* newEnd = FUN_00a095f0(position, oldEnd, mid);
-        FUN_00a09630(position, oldEnd, mid);
-        begin = mpBegin;
-        if (begin != 0 && ((int*)begin)[-1] != 0)
-            operator delete[](begin);
-        mpEnd = newEnd;
-        mpBegin = pNew;
-        mpCapacity = pNew + need;
-        return;
-    }
-    if (n == 0)
-        return;
-
-    CursorRec buf;
-    FUN_00a09560(&buf, (Rec_s00a0_bcf0*)&value, (Rec_s00a0_bcf0*)((char*)&value + 0x1c), 0);
-
-    Rec_s00a0_bcf0* end = mpEnd;
-    uint have = (uint)(end - position);
-    Rec_s00a0_bcf0* src;
-    if (n < have) {
-        // Shift the tail right, then overwrite the gap with `value`.
-        src = end - n;
-        FUN_00a09560(&buf, src, end, end);
-        mpEnd = mpEnd + n;
-        FUN_00a096e0(position, src, end);
-        src = position + n;
-    } else {
-        FUN_00a09cc0(end, n - have, buf.p ? *buf.p : value);
-        Rec_s00a0_bcf0* oldEnd = mpEnd;
-        mpEnd = mpEnd + (n - have);
-        FUN_00a09560(&buf, position, oldEnd, (Rec_s00a0_bcf0*)mpEnd);
-        mpEnd = mpEnd + have;
-        src = position;
-    }
-    FUN_00a095a0(position, src, (const Rec_s00a0_bcf0*)&value);
-    if (buf.p != 0 && ((int*)buf.p)[-1] != 0)
-        operator delete[](buf.p);
+    uint newCap = size * 2;
+    if (size == 0)
+        newCap = 1;
+    uint need = size + n;
+    if (newCap > need)
+        need = newCap;
+    Rec_s00a0_bcf0* pNew;
+    if (need == 0)
+        pNew = 0;
+    else
+        pNew = (Rec_s00a0_bcf0*)operator new[](need * 0x1c, g_eastlName_13f2150, 0, 0, (char const*)((int)g_allocFile_13ebb38), 0xd1);
+    Rec_s00a0_bcf0* begin = mpBegin;
+    Rec_s00a0_bcf0* pos = FUN_00a095f0(begin, position, pNew);
+    FUN_00a09630(begin, position, pNew);
+    FUN_00a09cc0(pos, n, value);
+    Rec_s00a0_bcf0* mid = pos + n;
+    Rec_s00a0_bcf0* oldEnd = mpEnd;
+    Rec_s00a0_bcf0* newEnd = FUN_00a095f0(position, oldEnd, mid);
+    FUN_00a09630(position, oldEnd, mid);
+    if (begin != 0 && ((int*)begin)[-1] != 0)
+        operator delete[](begin);
+    mpEnd = newEnd;
+    mpBegin = pNew;
+    mpCapacity = pNew + need;
 }
 
 // @ 0x00a0c090
@@ -9630,6 +9629,8 @@ void AnimFbOwner::c670(uint32_t id, uint32_t* outIndex)
     FUN_00a0c270(this, id, outIndex);
 }
 
+extern "C" const bool kDefaultBoolValue;   // 0x015d115d
+
 // @ 0x00a0c690
 void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
 {
@@ -9637,7 +9638,7 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
         return;
 
     dt *= *PropOf(mpManager->mpProperties, 0xf29f5604).GetValueFloat(&kDefaultFloatValue);
-    gAnimFlagB04 = *PropOf(mpManager->mpProperties, 0xf113323d).GetValueBool(&gDefaultBoolValue);
+    gAnimFlagB04 = *PropOf(mpManager->mpProperties, 0xf113323d).GetValueBool(&kDefaultBoolValue);
     gAnimIntB6C = *PropOf(mpManager->mpProperties, 0xcbb76b7a).GetValueInt32();
     float lod2Size = *PropOf(mpManager->mpProperties, 0xa22260b1).GetValueFloat(&kAnimDefaultFloatValue);
     CreatureSizeCompare sizeCompare(*PropOf(mpManager->mpProperties, 0x18c01e40).GetValueFloat(&kAnimDefaultFloatValue));
@@ -10010,39 +10011,43 @@ void AnimTree::nukeSubtree(AnimNode_s00a0_d2d0* n)
     }
 }
 
+static __forceinline KF* MovePtrInline_00a0da40(KF* first, KF* last, KF* dest)
+{
+    KF* const result = (KF*)FUN_00a0af70(first, last, dest);
+    FUN_00a0a580(first, last, dest);
+    return result;
+}
+
 // @ 0x00a0da40
 void KVec::insertAt(KF* pos, uint count, const KF& value)
 {
-    uint n = (uint)(end - begin);
     if ((uint)(cap - end) >= count) {
         if (count != 0) {
             KF tmp;
             tmp.b.CopyConstruct(&value.b);
             tmp.prob = value.prob;
-            float p = value.prob;
-            uint tail = (uint)((KF*)end - pos);
+            uint tail = (uint)(end - pos);
             if (count < tail) {
                 KF* bail = end - count;
                 void* out;
                 FUN_00a0c090(&out, bail, end, end, end);
-                end = (KF*)((char*)end + count * 0x18);
+                end += count;
                 ReverseCopySubs((Sub_s00a0_bcf0*)pos, (Sub_s00a0_bcf0*)bail, (Sub_s00a0_bcf0*)out);
-                FUN_00a0d850(pos, (KF*)((char*)pos + count * 0x18), &tmp);
+                FUN_00a0d850(pos, pos + count, &tmp);
             } else {
                 saFillClips((saClip*)end, count - tail, (saClip const*)&tmp);
-                end = (KF*)((char*)end + (count - tail) * 0x18);
+                end += count - tail;
                 void* out;
                 FUN_00a0c090(&out, pos, (void*)(end), end, end);
-                end = (KF*)((char*)end + tail * 0x18);
+                end += tail;
                 FUN_00a0d850(pos, (KF*)end, &tmp);
             }
             FUN_00a09810((void*)tmp.b.w[0], (void*)tmp.b.w[1]);
-            (void)p;
         }
         return;
     }
 
-    uint old = (uint)((char*)end - (char*)begin) / 0x18;
+    uint old = (uint)(end - begin);
     uint want = old * 2;
     if (old == 0)
         want = 1;
@@ -10053,21 +10058,17 @@ void KVec::insertAt(KF* pos, uint count, const KF& value)
     if (need == 0)
         nb = 0;
     else
-        nb = (KF*)operator new[](need * 0x18, "EASTL", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-    KF* m1 = (KF*)FUN_00a0af70(begin, pos, nb);
-    FUN_00a0a580(begin, pos, nb);
+        nb = (KF*)operator new[](need * 0x18, g_eastlName_13f2150, 0, 0, (char const*)((int)g_allocFile_13ebb38), 0xd1);
+    KF* m1 = MovePtrInline_00a0da40(begin, pos, nb);
     saFillClips((saClip*)m1, count, (saClip const*)&value);
-    KF* m2 = (KF*)((char*)m1 + count * 0x18);
+    KF* m2 = m1 + count;
     KF* e1 = end;
-    KF* m3 = (KF*)FUN_00a0af70(pos, e1, m2);
-    FUN_00a0a580(pos, e1, m2);
+    KF* m3 = MovePtrInline_00a0da40(pos, e1, m2);
     if (begin != 0 && *(int*)((char*)begin - 4) != 0)
         operator delete[](begin);
     begin = nb;
     end = m3;
-    cap = (KF*)((char*)nb + need * 0x18);
+    cap = nb + need;
 }
 
 // @ 0x00a0dd90

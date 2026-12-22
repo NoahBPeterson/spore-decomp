@@ -3950,6 +3950,13 @@ struct Callback_s00929e00 {
 
 } // namespace mig_00929e00
 
+wchar_t* __cdecl StrIStrW(const wchar_t*, const wchar_t*);
+
+struct WString {
+    void assign(const wchar_t*, const wchar_t*);
+    unsigned find(const wchar_t*, unsigned);
+};
+
 namespace mig_0092abb0 {
 
 typedef void* HWND_s0092abb0;
@@ -3964,9 +3971,8 @@ extern "C" __declspec(dllimport) long __stdcall SendMessageA_s0092abb0(void*, un
 extern "C" __declspec(dllimport) long __stdcall DefWindowProcA_s0092abb0(void*, unsigned, unsigned, long);
 extern "C" __declspec(dllimport) HMODULE_s0092abb0 __stdcall GetModuleHandleW_s0092abb0(const wchar_t*);
 extern "C" __declspec(dllimport) FARPROC_s0092abb0 __stdcall GetProcAddress_s0092abb0(HMODULE_s0092abb0, const char*);
-extern "C" int __cdecl _wcsicmp_s0092abb0(const wchar_t*, const wchar_t*);
-extern "C" bool __cdecl FUN_006ab760_s0092abb0(void*, const wchar_t*);
-extern "C" wchar_t* __cdecl StrIStrW_s0092abb0(const wchar_t*, const wchar_t*);
+extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
+bool __cdecl FUN_006ab760(void*, const wchar_t*);
 void operator_delete___s0092abb0(void*);
 extern wchar_t g_empty1600_s0092abb0[];
 
@@ -4039,21 +4045,30 @@ unsigned CommandLine_s0092abb0::FindArgument(const wchar_t* arg, bool exact, boo
             WString_s0092abb0* cur = (WString_s0092abb0*)((char*)mStringArray.mpBegin + (start << 4));
             if (sub) {
                 if (exact) {
-                    if (FUN_006ab760_s0092abb0(cur, arg)) { result = (unsigned)start; break; }
-                } else if (cur->find(arg, 0) != (unsigned)-1) {
+                    if (FUN_006ab760(cur, arg)) { result = (unsigned)start; break; }
+                } else if (((WString*)cur)->find(arg, 0) != (unsigned)-1) {
                     result = (unsigned)start; break;
                 }
             } else {
                 if (exact) {
-                    if (_wcsicmp_s0092abb0(cur->mpBegin, arg) == 0) { result = (unsigned)start; break; }
-                } else if (StrIStrW_s0092abb0(cur->mpBegin, arg) != 0) {
+                    if (_wcsicmp(cur->mpBegin, arg) == 0) { result = (unsigned)start; break; }
+                } else if (StrIStrW(cur->mpBegin, arg) != 0) {
                     result = (unsigned)start; break;
                 }
             }
         }
     }
-    if (out != 0)
-        *out = (result == 0xffffffff) ? msOther : *((WString_s0092abb0*)((char*)mStringArray.mpBegin + (result << 4)));
+    if (out != 0) {
+        if (result == 0xffffffff) {
+            if (out->mpBegin != out->mpEnd) {
+                *out->mpBegin = 0;
+                out->mpEnd = out->mpBegin;
+            }
+        } else {
+            WString_s0092abb0* src = (WString_s0092abb0*)((char*)mStringArray.mpBegin + (result << 4));
+            ((WString*)out)->assign(src->mpBegin, src->mpEnd);
+        }
+    }
     return result;
 }
 
@@ -4090,6 +4105,9 @@ short* FileWatcher_s0092f220::Reset0()
 
 namespace mig_0092d3e0 {
 
+extern "C" __declspec(dllimport) int __cdecl isspace(int);
+extern "C" __declspec(dllimport) int __cdecl iswctype(unsigned short, int);
+
 static int is_space_s0092d3e0(int c)
 {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
@@ -4100,8 +4118,8 @@ long double __cdecl FUN_0092dc50_s0092d3e0(const char* nptr, const char** endptr
 {
     const char* s = nptr;
     char sign = '+';
-    int c = is_space_s0092d3e0((int)(unsigned char)*s);
-    while (c != 0) { ++s; c = is_space_s0092d3e0((int)(unsigned char)*s); }
+    int c = isspace((int)(unsigned char)*s);
+    while (c != 0) { ++s; c = isspace((int)(unsigned char)*s); }
     int d = (int)(signed char)*s;
     ++s;
     if (d == '-' || d == '+') { sign = (char)d; d = (int)(signed char)*s; ++s; }
@@ -4110,10 +4128,11 @@ long double __cdecl FUN_0092dc50_s0092d3e0(const char* nptr, const char** endptr
         value = value * 10.0 + (long double)(d - 0x30);
         d = (int)(signed char)*s; ++s;
     }
+    long double scale = 1.0;
     if (d == '.') {
-        long double frac = 1.0;
         d = (int)(signed char)*s; ++s;
         if ((unsigned int)(d - 0x30) < 10) {
+            long double frac = scale;
             do {
                 frac = frac * 0.1;
                 value = (long double)(d - 0x30) * frac + value;
@@ -4154,8 +4173,8 @@ long double __cdecl FUN_0092ddc0_s0092d3e0(const wchar_t* nptr, const wchar_t** 
 {
     const wchar_t* s = nptr;
     unsigned short sign = L'+';
-    int c = is_space_s0092d3e0((int)*s);
-    while (c != 0) { ++s; c = is_space_s0092d3e0((int)*s); }
+    int c = iswctype(*s, 8);
+    while (c != 0) { ++s; c = iswctype(*s, 8); }
     unsigned int d = (unsigned int)*s;
     ++s;
     if (d == L'-' || d == L'+') { sign = (unsigned short)d; d = (unsigned int)*s; ++s; }
@@ -4164,14 +4183,18 @@ long double __cdecl FUN_0092ddc0_s0092d3e0(const wchar_t* nptr, const wchar_t** 
         value = value * 10.0 + (long double)(int)(d - 0x30);
         d = (unsigned int)*s; ++s;
     }
+    long double scale = 1.0;
     if (d == L'.') {
-        long double frac = 1.0;
-        d = (unsigned int)*s; ++s;
+        d = (unsigned int)*s;
+        ++s;
         if (d - 0x30 < 10) {
+            long double frac = scale;
             do {
                 frac = frac * 0.1;
+                d = (unsigned int)*s;
+                ++s;
                 value = (long double)(int)(d - 0x30) * frac + value;
-                d = (unsigned int)*s; ++s;
+                d = (unsigned int)*s;
             } while (d - 0x30 < 10);
         }
     }

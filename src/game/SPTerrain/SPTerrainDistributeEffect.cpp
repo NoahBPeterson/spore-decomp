@@ -44,7 +44,6 @@ struct Vec3_s00f64290 {
     float x, y, z;
     Vec3_s00f64290() {}
     Vec3_s00f64290(const Vec3_s00f64290& o) : x(o.x), y(o.y), z(o.z) {}
-    Vec3_s00f64290& operator=(const Vec3_s00f64290& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 typedef Vec3_s00f64290 Vector3;
 inline Vector3 operator*(const Vector3& v, float s) { Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
@@ -89,9 +88,24 @@ template <class T> class AutoRefCount_s00f65070 { public:
 };
 }
 
+// EA::Swarm::cResourceOverride / cResourceOverridesParam, handed to
+// cIVisualEffect::SetUnknownParam(kParamResourceOverrides). 0x00a7a960.
+namespace EA { namespace Swarm {
+struct cResourceOverride_s00f64290 { uint64_t mID; uint32_t mSet; uint32_t mPad; };
+struct cUnknownBase_s00f64290 : public COM::IUnknown32_s00f65070,
+                                public RefCountTemplate_s00f65070<int> {
+};
+struct cResourceOverridesParam : public cUnknownBase_s00f64290 {
+    int mNumOverrides;                           // +0x0c
+    cResourceOverride_s00f64290 mOverrides[45];  // +0x10
+    static cResourceOverridesParam* Create(int count);   // 0x00a7a960
+};
+}}
+
 namespace SP {
 
 using EA::AutoRefCount_s00f65070;
+using EA::Swarm::cResourceOverridesParam;
 namespace COM = EA::COM;
 typedef EA::COM::IUnknown32_s00f65070 IUnknown32_s;
 template <class T> class AutoRefCount : public EA::AutoRefCount_s00f65070<T> {
@@ -336,10 +350,11 @@ extern "C" cIVisualEffect_s* __stdcall CreateVisualEffect(int, int, int); // 0x0
 
 // ---------------------------------------------------------------- the distance grid
 class cDistGrid { public:
+    cDistGrid();                      // 0x00f660d0 (out of line, with the retail layout)
     ~cDistGrid();
     void Init(cLevelInfo* level, int collectionIndex);
     void SetTerrainMapSet(void* mapset);
-    void SetDistributeInfo(cTerrainDistributeInfo_s* info);
+    void SetDistributeInfo(cTerrainDistributeInfo_s* info);   // 0x00f641f0
     void ReleaseSlots();
     void SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effect, const cCell& cell,
                      int level, int face, int x, int y);
@@ -423,14 +438,29 @@ struct cTerrainDistributeEffect_s00f64270 {
 struct cEffectsManager { int mVtbl; };
 cEffectsManager* __cdecl EffectsManager();
 struct cTerrainSphere { public:
-    virtual void* GetTerrainMapSet() = 0;
-    virtual cTerrainDistributeInfo_s* GetDistributeInfo() = 0;
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* GetTerrainMapSet() = 0;                    // +0x0c (slot 3)
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24();
+    virtual cTerrainDistributeInfo_s* GetDistributeInfo() = 0; // +0x28 (slot 10)
 };
-cTerrainSphere* __cdecl SP_GetActiveTerrainSphere();
+cTerrainSphere* __cdecl SP_GetActiveTerrainSphere();        // 0x00f48aa0
 class cResourceManager { public: virtual void m00(); virtual void* GetResource(const cResourceKey*, void**, int, int, int, int, int, int); };
-cResourceManager* __cdecl ResourceMan_GetManager();
+cResourceManager* __cdecl ResourceMan_GetManager();         // 0x0067dcd0
 class cEffectResource { public: virtual int AddRef() = 0; virtual int Release() = 0; };
-class cEffectParamsHost { public: virtual cEffectParams_s00f65070* GetGlobalParams(); };
+class cEffectParamsHost { public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual cEffectParams_s00f65070* GetGlobalParams();    // slot 40 (+0xa0)
+};
 
 }  // namespace SP
 using namespace SP;
@@ -671,31 +701,52 @@ void cDistGrid::SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effec
 
         if (info.mResourceType >= 0) {
         if (info.mResourceType == kNumResourceTypes) {
+            AutoRefCount<cResourceOverridesParam> overrides(
+                cResourceOverridesParam::Create(kNumResourceTypes));
+            overrides->mOverrides[0].mSet = info.mOverrideSet;
+            overrides->mOverrides[0].mID = typeInfo.mResourceIDs[0];
+            overrides->mOverrides[1].mSet = info.mOverrideSet + 1;
+            overrides->mOverrides[1].mID = typeInfo.mResourceIDs[1];
+            overrides->mOverrides[2].mSet = info.mOverrideSet + 2;
+            overrides->mOverrides[2].mID = typeInfo.mResourceIDs[2];
+            overrides->mOverrides[3].mSet = info.mOverrideSet + 3;
+            overrides->mOverrides[3].mID = typeInfo.mResourceIDs[3];
+            overrides->mOverrides[4].mSet = info.mOverrideSet + 4;
+            overrides->mOverrides[4].mID = typeInfo.mResourceIDs[4];
+
+            int set = info.mOverrideSet;
             float heights[12];
             heights[0] = typeInfo.mMinEmitMap;
             heights[1] = typeInfo.mMaxEmitMap;
-            heights[2] = (float)info.mOverrideSet;
+            heights[2] = (float)set;
             heights[3] = typeInfo.mMinEmitMap;
             heights[4] = typeInfo.mMaxEmitMap;
-            heights[5] = (float)(info.mOverrideSet + 1);
+            heights[5] = (float)(set + 1);
             heights[6] = typeInfo.mMinEmitMap;
             heights[7] = typeInfo.mMaxEmitMap;
-            heights[8] = (float)(info.mOverrideSet + 2);
+            heights[8] = (float)(set + 2);
             heights[9] = typeInfo.mMinEmitMap;
             heights[10] = typeInfo.mMaxEmitMap;
-            heights[11] = (float)(info.mOverrideSet + 3);
+            heights[11] = (float)(set + 3);
             float sizes[4];
             sizes[0] = typeInfo.mSpriteScale;
-            sizes[1] = (float)(info.mOverrideSet + 2);
+            sizes[1] = (float)(set + 2);
             sizes[2] = typeInfo.mSpriteScale;
-            sizes[3] = (float)(info.mOverrideSet + 3);
+            sizes[3] = (float)(set + 3);
+            effect->SetUnknownParam(cIVisualEffect_s::kParamResourceOverrides, overrides);
             effect->SetFloatParams(cIVisualEffect_s::kParamHeightRange, heights, 12);
             effect->SetFloatParams(cIVisualEffect_s::kParamDistributeSizeScale, sizes, 4);
         } else {
+            AutoRefCount<cResourceOverridesParam> overrides(
+                cResourceOverridesParam::Create(1));
+            overrides->mOverrides[0].mSet = info.mOverrideSet;
+            overrides->mOverrides[0].mID = typeInfo.mResourceIDs[info.mResourceType];
+
             float heights[3];
             heights[0] = typeInfo.mMinEmitMap;
             heights[1] = typeInfo.mMaxEmitMap;
             heights[2] = (float)info.mOverrideSet;
+            effect->SetUnknownParam(cIVisualEffect_s::kParamResourceOverrides, overrides);
             effect->SetFloatParams(cIVisualEffect_s::kParamHeightRange, heights, 3);
             if (info.mResourceType >= 2) {
                 float sizes[2];
@@ -731,12 +782,23 @@ void cDistGrid::SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effec
         { { 0, 72 }, { 0, 73 } }, { { 0, 82 }, { 0, 83 } }, { { 0, 92 }, { 0, 93 } },
     };
 
+    AutoRefCount<cResourceOverridesParam> overrides(
+        cResourceOverridesParam::Create(kNumDistTypes * kNumResourceTypes));
+    for (int i = 0; i < kNumDistTypes; i++) {
+        for (int j = 0; j < kNumResourceTypes; j++)
+            overrides->mOverrides[i * kNumResourceTypes + j].mSet = (i + 1) * 10 + j;
+    }
+
     int type = 0;
     for (int row = 0; row < 3; row++) {
         int slot = row;
         for (int i = 0; i < 3; i++, type++) {
             if (cell.mTypeMask & (1 << type)) {
                 const cTerrainDistributeInfo_s::cTypeInfo& typeInfo = mDistInfo->mTypeInfo[type];
+                for (int j = 0; j < kNumResourceTypes; j++) {
+                    overrides->mOverrides[slot * kNumResourceTypes + j].mID = typeInfo.mResourceIDs[j];
+                    overrides->mOverrides[slot * kNumResourceTypes + j].mSet = (slot + 1) * 10 + j;
+                }
                 sizes[slot][0][0] = typeInfo.mSpriteScale;
                 sizes[slot][1][0] = typeInfo.mSpriteScale;
                 for (int j = 0; j < 4; j++) {
@@ -748,6 +810,7 @@ void cDistGrid::SetupEffect(const cCellEffectInfo& info, cIVisualEffect_s* effec
         }
     }
 
+    effect->SetUnknownParam(cIVisualEffect_s::kParamResourceOverrides, overrides);
     effect->SetFloatParams(cIVisualEffect_s::kParamHeightRange, &heights[0][0][0], 9 * 4 * 3);
     effect->SetFloatParams(cIVisualEffect_s::kParamDistributeSizeScale, &sizes[0][0][0], 9 * 2 * 2);
 }
@@ -1213,13 +1276,13 @@ void cTerrainDistributeEffect::Init(cEffectParamsHost* host, int a, int b)
     const cTerrainDistributeInfo_s::cTypeInfo* typeInfo = info->mTypeInfo;
     for (int row = 0; row < 9; row++, typeInfo++) {
         for (int i = 0; i < 5; i++) {
-            uint64_t id = typeInfo->mResourceIDs[i];
-            if (((uint32_t)id & (uint32_t)(id >> 32)) == 0xffffffff)
+            const cResourceID& id = *(const cResourceID*)&typeInfo->mResourceIDs[i];
+            if ((id.mLow & id.mHigh) == 0xffffffff)
                 continue;
             cResourceKey key;
-            key.mLow = (uint32_t)id;
+            key.mLow = id.mLow;
             key.mSet = (i < 2) ? 0x2f4e681c : 0x00e6bce5;
-            key.mHigh = (uint32_t)(id >> 32);
+            key.mHigh = id.mHigh;
             if (resource) {
                 resource = 0;
                 resource->Release();

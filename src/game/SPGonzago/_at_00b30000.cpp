@@ -3782,6 +3782,8 @@ static LayerNode_s00b37210* NodeFromLink_s00b37210(Link_s00b37210* l)
 {
     return l ? (LayerNode_s00b37210*)((char*)l - 4) : 0;
 }
+extern "C" void* g_167ea3c;   // 0x0167ea3c  layer factory map: root
+extern "C" void* g_167ea40;   // 0x0167ea40  layer factory map: end
 extern "C" unsigned char g_167ea50;       // 0x0167ea50
 void* __cdecl mapLowerBound(void* map, void* end, unsigned int* key, unsigned char flag); // 0x00d01260
 void* __cdecl rbIncrement(void* node);    // 0x00921580
@@ -3870,8 +3872,8 @@ void cEditorLayer::AddObject(void* argp)
 
     arg->Key();
     uint key = arg->Key();
-    void* it = mapLowerBound((void*)0x0167ea3c, (void*)0x0167ea40, &key, g_167ea50);
-    if (it == (void*)0x0167ea40)
+    void* it = mapLowerBound(g_167ea3c, g_167ea40, &key, g_167ea50);
+    if (it == g_167ea40)
         return;
     if (key < *(uint*)it)
         return;

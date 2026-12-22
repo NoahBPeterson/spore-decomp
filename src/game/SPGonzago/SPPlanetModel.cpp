@@ -2301,7 +2301,7 @@ S18** FUN_00b7f5c0(S18** out, const S18* first, const S18* last, S18* dst)
     if (first != last) {
         do {
             if (dst) {
-                dst->a = first->a; dst->v = first->v;
+                dst->a = first->a; dst->v.x = first->v.x; dst->v.y = first->v.y; dst->v.z = first->v.z;
                 dst->e = first->e; dst->f = first->f; dst->g = first->g;
             }
             first++;
@@ -2347,24 +2347,6 @@ S24a* FUN_00b7f710(const S24a* first, const S24a* last, S24a* dst)
     return dst;
 }
 
-// @ 0x00b7f780
-void FUN_00b7f780(S24b** out, const S24b* first, const S24b* last, S24b* dst)
-{
-    *out = dst;
-    if (first != last) {
-        do {
-            if (dst) {
-                dst->a = first->a; dst->b = first->b; dst->c = first->c; dst->d = first->d;
-                dst->e = first->e; dst->f = first->f; dst->g = first->g; dst->h = first->h;
-                dst->i = first->i;
-            }
-            first++;
-            dst++;
-        } while (first != last);
-        *out = dst;
-    }
-}
-
 struct V3_00b7f800 {
     float x, y, z;
     V3_00b7f800(const V3_00b7f800& o) : x(o.x), y(o.y), z(o.z) {}
@@ -2375,6 +2357,40 @@ struct S24b_00b7f800 {
     int g;
     float h, i;
 };
+
+namespace port_00b7f780 { struct Face28V; }
+inline void* operator new(unsigned int, port_00b7f780::Face28V* p) { return p; }
+namespace port_00b7f780 {
+struct V3 {
+    float x, y, z;
+    V3(const V3& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct Face28V {
+    V3 mSumAreaPoint;
+    V3 mSumAreaNormal;
+    int mIndex;
+    float mArea;
+    float mWeight;
+};
+struct Face28Iter {
+    Face28V* mIterator;
+    explicit Face28Iter(Face28V* p) : mIterator(p) {}
+    Face28Iter(const Face28Iter& x) : mIterator(x.mIterator) {}
+    Face28V& operator*() const { return *mIterator; }
+    Face28Iter& operator++() { ++mIterator; return *this; }
+};
+inline bool operator!=(const Face28Iter& a, const Face28Iter& b) { return a.mIterator != b.mIterator; }
+struct Face28NotTrivialTag {};
+}  // namespace port_00b7f780
+
+// @ 0x00b7f780
+port_00b7f780::Face28Iter FUN_00b7f780(port_00b7f780::Face28Iter first, port_00b7f780::Face28Iter last, port_00b7f780::Face28Iter dst, port_00b7f780::Face28NotTrivialTag)
+{
+    port_00b7f780::Face28Iter currentDest(dst);
+    for (; first != last; ++first, ++currentDest)
+        ::new (&*currentDest) port_00b7f780::Face28V(*first);
+    return currentDest;
+}
 
 // @ 0x00b7f800
 void FUN_00b7f800(S24b* dst, unsigned count, const S24b* src)
@@ -3444,52 +3460,88 @@ Vertex2DVec& Vertex2DVec::Assign(const Vertex2DVec& src)
     return VectorCopy::assign(*this, src, &Vertex2DVec::ReallocAssign, CopyVertices, ConstructVertices, operator_delete_array);
 }
 
+namespace port_00b85710_local {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+struct Element {
+    float m00, m04, m08, m0c, m10, m14;
+    int   m18;
+    float m1c, m20;
+    Element(const Element& x) : m00(x.m00), m04(x.m04), m08(x.m08), m0c(x.m0c), m10(x.m10), m14(x.m14), m18(x.m18), m1c(x.m1c), m20(x.m20) {}
+};
+struct ElementIterator { Element* mpCurrent; ElementIterator() : mpCurrent(0) {} };
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);   // 0x00b7f780
+Element* UninitializedCopyPtrImpl(Element* first, Element* last, Element* dest);                               // 0x00b7f8b0
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);                      // 0x00b7f800
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);                                        // 0x00b85090
+void Fill(Element* first, Element* last, const Element* value);                                                // 0x00b7f6a0
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedCopyPtr(Element* first, Element* last, Element* dest)
+{
+    return UninitializedCopyPtrImpl(first, last, dest);
+}
+struct ElementVector {
+    Element* mpBegin;
+    Element* mpEnd;
+    Element* mpCapacity;
+    int      mAllocator;
+    Element* mpPoolBegin;
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        T* pNewEnd = UninitializedCopyPtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPoolBegin)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00b85710_local
+
 // @ 0x00b85710
 void Vertex3DVec::InsertFillN(Vertex3D *pos, u32 n, const Vertex3D *pVal)
 {
-    u32 capCount = (u32)(mpCap - mpEnd);
-    if (n > capCount) {
-        u32 size = (u32)(mpEnd - mpBegin);
-        u32 newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        u32 need = size + n;
-        if (need > newCap)
-            newCap = need;
-        Vertex3D *pNew;
-        if (newCap == 0)
-            pNew = 0;
-        else
-            pNew = (Vertex3D *)operator_new(newCap * 0x24, "Simulator", 0, 0, (int)0x013ebb38, 0xd1);
-        Vertex3D *pMid = (Vertex3D *)FUN_00b7f8b0(mpBegin, pos, pNew);
-        FUN_00b7f800(pMid, (void *)n, (void *)pVal, pos);
-        Vertex3D *pNewEnd = (Vertex3D *)FUN_00b7f8b0(pos, mpEnd, pMid + n);
-        if (BlockIsOurs(mpBegin))
-            operator_delete_array(mpBegin);
-        mpBegin = pNew;
-        mpEnd = pNewEnd;
-        mpCap = pNew + newCap;
-        return;
-    }
-    if (n != 0) {
-        Vertex3D value = *pVal;
-        Vertex3D *pOldEnd = mpEnd;
-        u32 tailCount = (u32)(pOldEnd - pos);
-        if (n < tailCount) {
-            Vertex3D *pSplit = pOldEnd - n;
-            FUN_00b7f780((void *)&pVal, pSplit, pOldEnd, pOldEnd, pOldEnd);
-            mpEnd = mpEnd + n;
-            FUN_00b85090(pos, pSplit, pOldEnd);
-            FUN_00b7f6a0(pos, pos + n, &value);
-            return;
-        }
-        u32 fillNew = n - tailCount;
-        FUN_00b7f800(pOldEnd, (void *)fillNew, &value, pos);
-        mpEnd = mpEnd + fillNew;
-        FUN_00b7f780((void *)&pos, pos, pOldEnd, mpEnd, pos);
-        mpEnd = mpEnd + tailCount;
-        FUN_00b7f6a0(pos, pOldEnd, &value);
-    }
+    port_00b85710_local::DoInsertValues((port_00b85710_local::ElementVector*)this,
+                                        (port_00b85710_local::Element*)pos, n,
+                                        *(const port_00b85710_local::Element*)pVal);
 }
 
 // @ 0x00b85930
@@ -3759,57 +3811,82 @@ void *ByteVec::AssignFrom(const ByteVec *pSrc)
     return this;
 }
 
+namespace port_00b860d0_local {
+void* __cdecl AllocateWords(u32 n, const char* pFile, int a, int b, const char* pAlloc, int line);  // 0x00f473a0
+#define ALLOC_FILE_00b860d0 \
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+template<class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template<class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+extern "C" __declspec(dllimport) void* __cdecl ImportedMemmove(void* dest, const void* src, unsigned int n);
+template<class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)ImportedMemmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template<class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+static __forceinline void FillWords(u8* first, u8* last, const u8& value)
+{
+    memset(first, (u8)value, (unsigned)(last - first));
+}
+template<class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCap - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)AllocateWords((int)(nNewSize * sizeof(T)), "Simulator", 0, 0, ALLOC_FILE_00b860d0, 0xd1) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && ((const int*)self->mpBegin)[-1] != 0)
+            operator_delete__(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCap = pNewData + nNewSize;
+    }
+}
+struct Vec1 { u8* mpBegin; u8* mpEnd; u8* mpCap; };
+}  // namespace port_00b860d0_local
+
 // @ 0x00b860d0
 void *ByteVec::InsertFill(u8 *pos, u32 n, const u8 *pVal)
 {
-    u32 cap = (u32)(mpCap - mpEnd);
-    if (n > cap) {
-        u32 size = (u32)(mpEnd - mpBegin);
-        u32 newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        u32 need = size + n;
-        if (need > newCap)
-            newCap = need;
-        u8 *pNew;
-        if (newCap == 0)
-            pNew = 0;
-        else
-            pNew = (u8 *)operator_new(newCap, "Simulator", 0, 0, (int)g_13ebb38, 0xd1);
-        u32 headBytes = (u32)(pos - mpBegin);
-        u8 *pMid = (u8 *)memcpy(pNew, mpBegin, headBytes) + headBytes;
-        u8 value = *pVal;
-        if (n != 0)
-            memset(pMid, value, n);
-        u32 tailBytes = (u32)(mpEnd - pos);
-        u8 *pNewEnd = (u8 *)memcpy(pMid + n, pos, tailBytes) + tailBytes;
-        if (BlockIsOurs(mpBegin))
-            operator_delete_array(mpBegin);
-        mpBegin = pNew;
-        mpEnd = pNewEnd;
-        mpCap = pNew + newCap;
-        return this;
-    }
-    if (n != 0) {
-        u8 value = *pVal;
-        u8 *pOldEnd = mpEnd;
-        u32 tailBytes = (u32)(mpEnd - pos);
-        if (tailBytes <= n) {
-            u32 fillNew = n - tailBytes;
-            if (fillNew != 0)
-                memset(mpEnd, value, fillNew);
-            mpEnd += fillNew;
-            memcpy(mpEnd, pos, (u32)(pOldEnd - pos));
-            mpEnd += (u32)(pOldEnd - pos);
-            memset(pos, value, (u32)(pOldEnd - pos));
-            return this;
-        }
-        u8 *pSrc = mpEnd - n;
-        memcpy(mpEnd, pSrc, (u32)(mpEnd - pSrc));
-        mpEnd += n;
-        memmove(pos + n, pos, (u32)(pSrc - pos));
-        memset(pos, value, n);
-    }
+    port_00b860d0_local::InsertWords((port_00b860d0_local::Vec1*)this, pos, n, *pVal);
     return this;
 }
 
@@ -4068,38 +4145,61 @@ void cPlanetModel_s00b8_7dc0::Refresh()
 }
 }  // namespace SP
 
+namespace port_00b88430 {
+struct InsertE20 {
+    u32 m[5];
+    InsertE20(const InsertE20& o);              // 0x00473460
+    InsertE20& operator=(const InsertE20& o);   // 0x00473500
+};
+InsertE20* InsertMoveBackward(InsertE20* first, InsertE20* last, InsertE20* destEnd);  // 0x00b85980
+struct InsertE20Vec { InsertE20* mpBegin; InsertE20* mpEnd; InsertE20* mpCap; };
+static __forceinline InsertE20* CopyE20(const InsertE20* first, const InsertE20* last, InsertE20* dest)
+{
+    return (InsertE20*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline InsertE20* UninitCopyE20(const InsertE20* first, const InsertE20* last, InsertE20* dest)
+{
+    InsertE20* const result = CopyE20(first, last, dest);
+    return result;
+}
+static __forceinline void InsertOne(InsertE20Vec* vec, InsertE20* position, const InsertE20* value)
+{
+    if (vec->mpEnd != vec->mpCap) {
+        const InsertE20* v = value;
+        if (v >= position && v < vec->mpEnd)
+            v = v + 1;
+        if (vec->mpEnd)
+            new (vec->mpEnd) InsertE20(*(vec->mpEnd - 1));
+        InsertMoveBackward(position, vec->mpEnd - 1, vec->mpEnd);
+        *position = *v;
+        ++vec->mpEnd;
+    } else {
+        u32 count = (u32)(vec->mpEnd - vec->mpBegin);
+        u32 newCapacity = count ? count * 2 : 1;
+        InsertE20* buffer = newCapacity
+            ? (InsertE20*)FUN_00f473a0(newCapacity * sizeof(InsertE20), "Simulator", 0, 0, g_13ebb38, 0xd1)
+            : 0;
+        InsertE20* pNewEnd = UninitCopyE20(vec->mpBegin, position, buffer);
+        if (pNewEnd)
+            new (pNewEnd) InsertE20(*value);
+        ++pNewEnd;
+        pNewEnd = UninitCopyE20(position, vec->mpEnd, pNewEnd);
+        if (vec->mpBegin && ((int*)vec->mpBegin)[-1] != 0)
+            FUN_00f47380(vec->mpBegin);
+        vec->mpBegin = buffer;
+        vec->mpEnd = pNewEnd;
+        vec->mpCap = buffer + newCapacity;
+    }
+}
+}  // namespace port_00b88430
+
 // @ 0x00b88430
 namespace SP {
 void Vector20::insert(Element20* pos, const Element20* value)
 {
-  if (mpEnd != mpCapacity) {
-    const Element20* v = value;
-    if (v >= pos && v < mpEnd)
-      v = v + 1;
-    if (mpEnd)
-      new (mpEnd) Element20(*(mpEnd - 1));
-    FUN_00b85980(pos, mpEnd - 1, mpEnd);
-    *pos = *v;
-    ++mpEnd;
-  } else {
-    unsigned int count = (unsigned int)(mpEnd - mpBegin);
-    unsigned int newCapacity = count ? count * 2 : 1;
-    Element20* buffer = newCapacity
-        ? (Element20*)operator new[](newCapacity * sizeof(Element20),
-            (const char*)0x13f09b4, 0, 0, (const char*)0x13ebb38, 0xd1)
-        : 0;
-    unsigned int prefixBytes = (unsigned int)((char*)pos - (char*)mpBegin);
-    Element20* newPos = (Element20*)MemMove(buffer, mpBegin, prefixBytes) + (pos - mpBegin);
-    if (newPos)
-      new (newPos) Element20(*value);
-    unsigned int suffixBytes = (unsigned int)((char*)mpEnd - (char*)pos);
-    Element20* newEnd = (Element20*)MemMove(newPos + 1, pos, suffixBytes) + (mpEnd - pos);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0)
-      operator_delete__(mpBegin);
-    mpBegin = buffer;
-    mpEnd = newEnd;
-    mpCapacity = buffer + newCapacity;
-  }
+    port_00b88430::InsertOne((port_00b88430::InsertE20Vec*)this,
+                             (port_00b88430::InsertE20*)pos,
+                             (const port_00b88430::InsertE20*)value);
 }
 }  // namespace SP
 
