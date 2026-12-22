@@ -4,12 +4,13 @@
 #define GAME_SP_SUBMODEPARAMS_T_H
 #include "game/types.h"
 #include "game/typedefs.h"
+#include "eastl/bitset.h"
 
 namespace SP { class cIModelWorld; class cSPPlayMode; class cSPPlayModeAnimation; class cSPPlayModeUI; }
 
 namespace SP {
 
-// dev size 0x1c -> retail size 0x1c (re-laid from the PDB, unverified in retail)
+// dev size 0x1c -> retail size 0x28 (override)
 #pragma pack(push, 4)
 struct SubModeParams_t {
  public:
@@ -17,15 +18,15 @@ struct SubModeParams_t {
 
  public:  // data (retail offsets)
   SP::cIModelWorld* modelWorld;                                // 0x000 relaid
-  unsigned char envInclude[0x4] /* eastl::bitset<32>: no hand template for eastl::bitset */; // 0x004 relaid
-  unsigned char shadowInclude[0x4] /* eastl::bitset<32>: no hand template for eastl::bitset */; // 0x008 relaid
-  unsigned char renderInclude[0x4] /* eastl::bitset<32>: no hand template for eastl::bitset */; // 0x00c relaid
-  SP::cSPPlayModeUI* mUI;                                      // 0x010 relaid
-  SP::cSPPlayModeAnimation* anim;                              // 0x014 relaid
-  SP::cSPPlayMode* playMode;                                   // 0x018 relaid
+  eastl::bitset<64> envInclude;                                // 0x004 retail
+  eastl::bitset<64> shadowInclude;                             // 0x00c retail
+  eastl::bitset<64> renderInclude;                             // 0x014 retail
+  SP::cSPPlayModeUI* mUI;                                      // 0x01c retail
+  SP::cSPPlayModeAnimation* anim;                              // 0x020 retail
+  SP::cSPPlayMode* playMode;                                   // 0x024 retail
 };
 #pragma pack(pop)
-// sizeof(SubModeParams_t) expected 0x1c (unverified)
+// sizeof(SubModeParams_t) expected 0x28
 
 }  // namespace SP
 

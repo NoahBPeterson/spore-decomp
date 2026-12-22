@@ -51,3 +51,4 @@
 ../src/game/SPEditors/SPPlayMode.cpp  @FUN_0062c910@8  0062c910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?Init@cSPPlayMode_s0062_9c50@@QAEXPAXE@Z  0062a3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetBabySitState@cSPPlayMode_s0062_9c50@@QAEXI@Z  0062aa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ??0cSPPlayMode@SP@@QAE@XZ  0062b1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

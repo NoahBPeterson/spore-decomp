@@ -41,6 +41,10 @@
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/RefCountVTemplate.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "SP/EditorBaseViews.h"
+#include "SP/cPropertyList.h"
+#include "SP/cSPCasual_Path.h"
 struct cSPVector3_s0059_c4c0;
 namespace SP { class cAnimatingCreature_s0059_c4c0; }
 namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
@@ -347,6 +351,8 @@ struct BabyVec {
 struct Flagged { uint32_t pad; uint32_t flags; };
 struct CreatureMgr {
 };
+struct cCreatureCameraBase_s0062_6db0 { void GetCurrentCameraPosition(float* position); };   // 0x00626db0
+namespace SP { struct cAppModeEditorBase_s0058_2fe0 { bool RunSkinPaintOnEditorModel(int a, void* b); }; }   // 0x00582fe0
 struct Editor {
   uint32_t pad0[0x21];
   void* mParam84;              // +0x84
@@ -359,7 +365,10 @@ struct Editor {
   BabyVec babies;              // +0x36c
   void FUN_00574110(uint32_t id, int a, float b, float c);
   void FUN_005dbbb0(int v);
+  cCreatureCameraBase_s0062_6db0* GetPlayModeCamera();      // 0x00572400
+  void SetCreatureGroups(eastl::bitset<64>& env, eastl::bitset<64>& render, eastl::bitset<64>& shadow);   // 0x00572450
 };
+static inline Editor* RetailEditor(SP::cAppModeEditorBase* editor) { return (Editor*)editor; }
 struct SubMode { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
   virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
   virtual bool HandleButton(uint32_t id); };   // +0x2c
@@ -1810,17 +1819,6 @@ cSPPlayModeAnimation::~cSPPlayModeAnimation()
   } while (--n >= 0);
 }
 
-// @ 0x0062b1c0
-void __fastcall cSPPlayMode_ctor(void* self)
-{
-  (void)self;
-}
-
-// @ 0x0062b3a0
-void __fastcall cSPPlayMode_dtor(void* self)
-{
-  (void)self;
-}
 
 // ---- HandleMessage (0x0062b5c0): the IHandler sub-object of cSPPlayMode (this + 8) -------------------------
 extern const wchar_t kFmt_013f5c04[];     // 0x013f5c04
@@ -1836,6 +1834,121 @@ static inline void InitWStr(eastl::string16& s) {
 static inline void DestroyWStr(eastl::string16& s) {
   if (((s.mpCapacity - s.mpBegin) > 1) && s.mpBegin) operator delete[](s.mpBegin);
 }
+// ---- helpers of the SP::cSPPlayMode members below (constructor, destructor, collision creatures)
+// The inline members of the engine vector that the canonical eastl::vector only declares or lacks.
+template <class T> struct SPVectorOps : eastl::vector<T, eastl::sp_vector_allocator> {
+  __declspec(noalias) void DoInsertValue(T* position, const T& value);     // 0x005c8480 (smart pointers), 0x004558a0 (unsigned int)
+  void DoDestroyValues(T* first, T* last);             // 0x005f3680
+  void push_back(const T& value) {
+    if (this->mpEnd < this->mpCapacity)
+      ::new (this->mpEnd++) T(value);
+    else
+      DoInsertValue(this->mpEnd, value);
+  }
+  void insert(T* position, const T& value) {
+    if (position == this->mpEnd && this->mpEnd != this->mpCapacity)
+      ::new (this->mpEnd++) T(value);
+    else
+      DoInsertValue(position, value);
+  }
+  void DoFree() {
+    if (this->mpBegin && ((int*)this->mpBegin)[-1])
+      operator delete[](this->mpBegin);
+  }
+};
+template <class T> inline SPVectorOps<T>& Ops(eastl::vector<T, eastl::sp_vector_allocator>& v)
+{
+  return static_cast<SPVectorOps<T>&>(v);
+}
+template <class T> inline eastl::vector<T, eastl::sp_vector_allocator> EmptyVector()
+{
+  eastl::vector<T, eastl::sp_vector_allocator> v;
+  v.mpBegin = 0;
+  v.mpEnd = 0;
+  v.mpCapacity = 0;
+  return v;
+}
+typedef EA::AutoRefCount<SP::cMWModel> MWModelRef;
+struct ModelWorldView {              // SP::cIModelWorld, whose header stops short of this slot
+  PV16 PV16 PV16 PV16 PV16 PV8 PV4
+  virtual void DestroyModel(SP::cMWModel* model, bool inGroup);   // +0x170
+};
+namespace EA {
+template <> inline AutoRefCount<SP::cMWModel>::~AutoRefCount()
+{
+  if (mpObject) {
+    const int count = mpObject->mRefCount;
+    if (count > 1)
+      mpObject->mRefCount = count - 1;
+    else
+      ((ModelWorldView*)mpObject->mWorld)->DestroyModel(mpObject, (*(uint32_t*)mpObject->mFlags >> 31) & 1);
+  }
+}
+namespace Messaging {
+inline IHandler::IHandler() {}
+inline IHandler::~IHandler() {}
+}
+}
+namespace eastl {
+template <> inline vector<unsigned int, sp_vector_allocator>::~vector() { Ops(*this).DoFree(); }
+template <> inline vector<hkRigidBody*, sp_vector_allocator>::~vector() { Ops(*this).DoFree(); }
+template <> inline vector<MWModelRef, sp_vector_allocator>::~vector()
+{
+  Ops(*this).DoDestroyValues(mpBegin, mpEnd);
+  Ops(*this).DoFree();
+}
+}
+inline SP::SubModeParams_t::SubModeParams_t() {}
+
+// The two 260-string tables are ordinary member arrays in the original: cl
+// inlines the array constructor and unrolls it by five.  It only unrolls a loop
+// that reads memory, hence the end pointers set from mpBegin, as EASTL does.
+struct TableString16 : eastl::string16 {
+  __forceinline TableString16()
+  {
+    mpBegin = gEmptyWStr_01667bac;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + 1;
+  }
+};
+struct StringTable {
+  TableString16 mStrings[260];
+  __forceinline StringTable() {}
+};
+static __forceinline void InitStringTable(eastl::string16* s)
+{
+  ((StringTable*)s)->StringTable::StringTable();
+}
+
+// @ 0x0062b1c0
+SP::cSPPlayMode::cSPPlayMode()
+: RefCountVTemplate<int>(0),
+  mOverrideDefaultCursor(false),
+  mBabyPhotoMode(false),
+  mModelLoading(EmptyVector<unsigned int>()),
+  mPlayModeCreatures(EmptyVector< ::EA::AutoRefCount<cSPPlayMode_Creature> >()),
+  mTransitionScale(1.0f),
+  mFlowerList(EmptyVector<MWModelRef>()),
+  mStickList(EmptyVector<MWModelRef>()),
+  mHavokRigidBodyList(EmptyVector<hkRigidBody*>()),
+  mHavokRigidBodyList_Creatures(EmptyVector<hkRigidBody*>()),
+  mCurrentNumberOfBabies(0),
+  mAnimationTrayTimer( ::EA::Stopwatch::kUnitsSeconds, false),
+  mbCapturingGIF(false),
+  mbRetail370a(false)
+{
+  InitStringTable(mStringTableA);
+  InitStringTable(mStringTableB);
+  memset(mBabyPhotoModes, 0, sizeof(mBabyPhotoModes));
+}
+
+// @ 0x0062b3a0
+void __fastcall cSPPlayMode_dtor(void* self)
+{
+  (void)self;
+}
+
+
 extern "C" eastl::string16* __cdecl FUN_0093c5a0(eastl::string16* out, const char* src, int len);   // 0x0093c5a0 EA::ConvertToString16
 namespace SP {
 struct cDirectPropertyList_s006a_22a0 {
