@@ -24,3 +24,4 @@
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ??1TerrainStateMgrLayout@@QAE@XZ  00fbe4f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?HeightToRatio@TerrainStateMgrLayout@@QAEOM@Z  00fbd8b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetPointA@TerrainStateMgrLayout@@QAEXURampPoint@@@Z  00fbd6e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetPointB@TerrainStateMgrLayout@@QAEXURampPoint@@@Z  00fbd7b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

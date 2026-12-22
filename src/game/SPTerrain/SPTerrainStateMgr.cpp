@@ -1155,7 +1155,7 @@ struct TerrainStateMgrLayout {
     void ReleaseAuxObjects();                               // 0x00fbd650
     void SetRampEnabled(bool enabled);                      // 0x00fbd6b0
     void SetPointA(RampPoint p);                            // 0x00fbd6e0
-    void SetPointB(float x, float y, float z);              // 0x00fbd7b0
+    void SetPointB(RampPoint p);                            // 0x00fbd7b0
     void SetExtent(float u, float v);                       // 0x00fbd880
     __declspec(noinline) float10 HeightToRatio(float height); // 0x00fbd8b0
     __declspec(noinline) float10 RatioToHeight(float ratio);  // 0x00fbd9d0
@@ -2365,13 +2365,12 @@ void TerrainStateMgrLayout::SetPointA(RampPoint p)
 }
 
 // @ 0x00fbd7b0
-void TerrainStateMgrLayout::SetPointB(float x, float y, float z)
+void TerrainStateMgrLayout::SetPointB(RampPoint p)
 {
-    Vec3 v;
-    TransformRampColor(&v, x, y, z, mStateParms.mOutputParms.mRampWeights[2], mStateParms.mOutputParms.mRampWeights[8]);
-    if ((mStateParms.mOutputParms.mPtB.x != v.x || mStateParms.mOutputParms.mPtB.y != v.y || mStateParms.mOutputParms.mPtB.z != v.z) &&
+    p = TransformRampPoint(p, mStateParms.mOutputParms.mRampWeights[2], mStateParms.mOutputParms.mRampWeights[8]);
+    if ((mStateParms.mOutputParms.mPtB.x != p.x || mStateParms.mOutputParms.mPtB.y != p.y || mStateParms.mOutputParms.mPtB.z != p.z) &&
         mStateParms.mOutputParms.mRampEnabled) {
-        mStateParms.mOutputParms.mPtB = v;
+        mStateParms.mOutputParms.mPtB = p;
         ExportRampTexture();
         mpTerrainSphere->DirtyEx();
     }
