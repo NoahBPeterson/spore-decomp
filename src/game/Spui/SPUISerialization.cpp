@@ -1375,70 +1375,60 @@ bool cSPUIDeserializeHelper::ProcessStream()
 }
 
 // @ 0x0082d480
-cSPUISerializeHelper::Prop* cSPUISerializeHelper::ParseProp(EA::XML::Token* tok)
+cSPUISerializeHelper::Prop* cSPUISerializeHelper::ParseProp(EA::XML::Token* t)
 {
-    if (tok->mToken == 1 && wcscmp(tok->msTokenName, L"prop") == 0) {
-    const wchar_t* propId = FindAttr(tok, L"propid");
-    const wchar_t* type = FindAttr(tok, L"type");
-    const wchar_t* count = FindAttr(tok, L"count");
-    if (propId == 0 || type == 0)
-        return 0;
-    if (_wcsicmp(propId, L"Comment") == 0)
-        return &g_CommentProp;
-
-    Prop* prop = NewProp();
-    prop->propID = wcstoul(propId, 0, 0);
-    prop->dataType = LookupDataType(type);
-    unsigned n = count ? wcstoul(count, 0, 0) : 1;
-    prop->numValues = (uint16_t)n;
-    prop->values = NewArrayValue((uint16_t)n);
-
-    EA::XML::Token* child = tok->mpNext;
-    int depth = tok->mnDepth;
-    if (child == 0 || child->mnDepth <= depth) {
-        // no child elements: the value is inline (at most one)
-        if (prop->numValues > 1)
+    if (t->mToken == 1 && wcscmp(t->msTokenName, L"prop") == 0) {
+        const wchar_t* propid = FindAttr(t, L"propid");
+        const wchar_t* type = FindAttr(t, L"type");
+        const wchar_t* count = FindAttr(t, L"count");
+        if (!propid || !type)
             return 0;
-        if (prop->numValues != 0 && !ParseValue(*prop->values, type, tok))
-            return 0;
-    } else {
-        int found = 0;
-        int offset = 0;
-        for (; child; child = child->mpNext) {
-            if (child->mnDepth <= depth)
-                break;
-            if (child->mnDepth != depth + 1 || child->mToken != 1)
-                continue;
-            if (found >= (int)prop->numValues)
-                return 0;
-            const wchar_t* name = child->msTokenName;
-            bool failed;
-            if (wcscmp(name, L"value") == 0) {
-                failed = !ParseValue(*(Value*)((char*)prop->values + offset), type, child);
-            } else if (wcscmp(name, L"object") == 0) {
-                ((Value*)((char*)prop->values + offset))->object = ParseObject(child);
-                failed = ((Value*)((char*)prop->values + offset))->object == 0;
-            } else if (wcscmp(name, L"struct") == 0) {
-                ((Value*)((char*)prop->values + offset))->structprops = ParseProps(child);
-                failed = ((Value*)((char*)prop->values + offset))->structprops == 0;
-            } else {
-                return 0;
+        if (_wcsicmp(propid, L"Comment") == 0)
+            return &g_CommentProp;
+
+        Prop* prop = NewProp();
+        prop->propID = wcstoul(propid, 0, 0);
+        prop->dataType = LookupDataType(type);
+        const uint32_t numValues = count ? wcstoul(count, 0, 0) : 1;
+        prop->numValues = (uint16_t)numValues;
+        prop->values = NewArrayValue((uint16_t)numValues);
+
+        if (t->mpNext && t->mpNext->mnDepth > t->mnDepth) {
+            int idx = 0;
+            const int origDepth = t->mnDepth;
+            for (t = t->mpNext; t && t->mnDepth > origDepth; t = t->mpNext) {
+                if (t->mnDepth != origDepth + 1 || t->mToken != 1)
+                    continue;
+                if (idx >= prop->numValues)
+                    return 0;
+                if (wcscmp(t->msTokenName, L"value") == 0) {
+                    if (!ParseValue(prop->values[idx], type, t))
+                        return 0;
+                } else if (wcscmp(t->msTokenName, L"object") == 0) {
+                    prop->values[idx].object = ParseObject(t);
+                    if (!prop->values[idx].object)
+                        return 0;
+                } else if (wcscmp(t->msTokenName, L"struct") == 0) {
+                    prop->values[idx].structprops = ParseProps(t);
+                    if (!prop->values[idx].structprops)
+                        return 0;
+                } else {
+                    return 0;
+                }
+                ++idx;
             }
-            if (failed)
+            if (idx != prop->numValues)
                 return 0;
-            ++found;
-            offset += 0x20;
+        } else {
+            if (prop->numValues > 1)
+                return 0;
+            if (prop->numValues && !ParseValue(*prop->values, type, t))
+                return 0;
         }
-        if (found != (int)prop->numValues)
-            return 0;
-    }
 
-    // register every value of the property
-    for (int i = 0, n2 = prop->numValues; i < n2; ++i) {
-        Value* v = (Value*)((char*)prop->values + i * 0x20);
-        mAllValues.push_back(v);
-    }
-    return prop;
+        for (int i = 0, numValues = prop->numValues; i < numValues; ++i)
+            mAllValues.push_back(&prop->values[i]);
+        return prop;
     }
     return 0;
 }

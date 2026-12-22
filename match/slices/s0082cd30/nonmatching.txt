@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0082cd30 1663 ProcessStream: complete (header, bindings, hit masks, objects, property blocks, trailer); frame layout/register allocation and exit-path merging differ
-0082d480 291 ParseProp: complete; this/token register assignment (ebx/edi swapped) and spill order differ; difftest WEAK (7.8% coverage: random tokens rarely name <prop>; fixed '// @' markers on the class declarations that made the checker pick ParseObject)
