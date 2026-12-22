@@ -10026,16 +10026,18 @@ void cSPUISpace_s0106_da70::FUN_0106e680(uint32_t id)
 {
     EaHashNode** pBucket = mHash25c.mpBuckets;
     EaHashNode*  pNode = *pBucket;
-    EaHashNode*  pEnd = mHash25c.mpBuckets[mHash25c.mnBuckets];
+
 
     if (pNode == 0) {
-        do
-            ++pBucket;
-        while (*pBucket == 0);
+        if (*++pBucket == pNode) {
+            do { ++pBucket; } while (!*pBucket);
+        }
         pNode = *pBucket;
     }
 
-    while (pNode != pEnd) {
+    struct Iterator { EaHashNode* node; EaHashNode** bucket; };
+    Iterator end = { mHash25c.mpBuckets[mHash25c.mnBuckets], mHash25c.mpBuckets + mHash25c.mnBuckets };
+    while (pNode != end.node) {
         IWindow* pWindow = (IWindow*)pNode->mpValue;
 
         if (pWindow->v38(id)) {
@@ -10050,10 +10052,9 @@ void cSPUISpace_s0106_da70::FUN_0106e680(uint32_t id)
 
         pNode = pNode->mpNext;
         if (pNode == 0) {
-            do
-                ++pBucket;
-            while (*pBucket == 0);
-            pNode = *pBucket;
+            do {
+                pNode = *++pBucket;
+            } while (!pNode);
         }
     }
 }

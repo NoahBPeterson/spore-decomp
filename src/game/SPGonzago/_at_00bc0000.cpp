@@ -7397,8 +7397,8 @@ void cAgentOrderManager::Tick(float dt)
     if (live == 0) {
         return;
     }
-    char* slot = (char*)this + 0x38;
     u32 i = 0;
+    char* slot = (char*)this + 0x38;
     do {
         if (i >= 8) {
             return;
@@ -7408,14 +7408,13 @@ void cAgentOrderManager::Tick(float dt)
             float v = *(float*)(slot - 0x0c) - dt;
             live &= ~bit;
             *(float*)(slot - 0x0c) = v;
-            if (!(0.0f <= v)) {
-                DeactivateSlot((int)(*(u16*)(slot - 0x18) | (i << 16)));
-            } else {
+            bool expired = 0.0f > v;
+            if (!expired) {
                 bool (*cb)(void*, float) = *(bool(**)(void*, float))(slot);
-                if (cb != 0 && !cb(slot - 0x38, dt)) {
-                    DeactivateSlot((int)(*(u16*)(slot - 0x18) | (i << 16)));
-                }
+                expired = cb && !cb(slot - 0x38, dt);
             }
+            if (expired)
+                DeactivateSlot((int)(*(u16*)(slot - 0x18) | (i << 16)));
         }
         ++i;
         slot += 0x44;

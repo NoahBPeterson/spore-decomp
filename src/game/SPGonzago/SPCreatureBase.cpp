@@ -13412,18 +13412,16 @@ uint32 cSPCreatureBase_s00c1_8b40::FUN_00c196a0(uint32 index, bool a2, bool a3)
     uint32 result = 0xffffffffu;
     do {
         uint32* mask = a2 ? mRechargingAbilityBits : mInUseAbilityBits;
-        if (index < 0x58) {
-            bool inUse = (mask[index >> 5] & (1u << (index & 0x1f))) != 0;
-            if (inUse)
-                break;
-        }
+        bool inUse = index < 0x58 && (mask[index >> 5] & (1u << (index & 0x1f))) != 0;
+        if (inUse)
+            break;
         if (mCurrentAttackIdx != 0xffffffffu)
             break;
         if (index >= GetAbilityCount())
             break;
         AbilityState* st = &mpAbilityStates[index];
         Ability_s00c1_8b40* ab = GetAbility(index);
-        if (st->chargeLevel < 1.0f)
+        if (!(st->chargeLevel >= 1.0f))
             break;
         if (index < 0x58)
             mask[index >> 5] |= 1u << (index & 0x1f);
@@ -13441,11 +13439,11 @@ uint32 cSPCreatureBase_s00c1_8b40::FUN_00c196a0(uint32 index, bool a2, bool a3)
 // @ 0x00c197a0
 void cSPCreatureBase_s00c1_8b40::FUN_00c197a0(uint32 index)
 {
-    if (index >= 0x58)
-        return;
+    if (index >= 0x58) return;
     uint32 word = index >> 5;
     uint32 bit = 1u << (index & 0x1f);
     bool inUse = (mInUseAbilityBits[word] & bit) != 0;
+    _ReadWriteBarrier();
     if (inUse) {
         if (index < GetAbilityCount()) {
             mInUseAbilityBits[word] &= ~bit;
