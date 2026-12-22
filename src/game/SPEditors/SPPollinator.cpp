@@ -15,6 +15,8 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cJobResultMessage.h"
 #include "SP/cPollinator.h"
+#include "EA/Internet/HTTPClient.h"
+#include "EA/Internet/HTTPRequest.h"
 #include "SP/cPollinatorCheat.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
@@ -1610,9 +1612,9 @@ struct cTransactionResultMessage {
 };
 // what HandleTransactionResult posts once a transaction has its result
 struct cTransactionDoneMessage {
-    uint32_t mbHandled;
+    int mResult;  // 0 or 1 as the transaction handled its response, -1 when it built no request
     AutoRefCount<cITransaction> mpTransaction;
-    cTransactionDoneMessage(bool bHandled, cITransaction* pTransaction) : mbHandled(bHandled), mpTransaction(pTransaction) {}
+    cTransactionDoneMessage(int nResult, cITransaction* pTransaction) : mResult(nResult), mpTransaction(pTransaction) {}
 };
 struct IAuthSub {
     PV_s0061_1860
@@ -2771,10 +2773,15 @@ void RbTreeNukeSubtree(RbTree* self, RbNode* node)
 void cPollinatorInit(void* self)
 { (void)self; }
 
+struct HTTPRequestHeaders_00610140 {
+    bool AddHeaderEntry(int field, const eastl::basic_string<char, eastl::allocator>& value);  // 0x00944d50
+};
 // Retail's HTTPRequest is 0xd98 bytes; the generated header lays it out at 0xec, so its two stream members
 // are not at the retail offsets this function reads.
 struct RetailRequest_s0061_0070 {
-    char mPad[0xd8c];
+    char mPad[0x2f4];
+    HTTPRequestHeaders_00610140 mRequestHeaders;  // +0x2f4
+    char mPad2f5[0xd8c - 0x2f5];
     EA::IO::IStream* mpRequestBodyStream;   // +0xd8c
     EA::IO::IStream* mpResponseBodyStream;  // +0xd90
 };
@@ -2803,9 +2810,84 @@ bool SP::cPollinator::RetryTransaction(cActiveTransaction& entry)
     return true;
 }
 
+// EA::COM::RefCountTemplate<AtomicInt>: the shared header declares these two without a body
+namespace EA { namespace COM {
+template <typename Counter> inline int RefCountTemplate<Counter>::AddRef()
+{
+    return _InterlockedIncrement((volatile long*)&mRefCount.mValue);
+}
+template <typename Counter> inline int RefCountTemplate<Counter>::Release()
+{
+    const long n = _InterlockedDecrement((volatile long*)&mRefCount.mValue);
+    if (n == 0) {
+        _InterlockedExchange((volatile long*)&mRefCount.mValue, 1);
+        delete this;
+    }
+    return n;
+}
+} }  // namespace EA::COM
+inline bool SP::Pollen::cTransactionQueue::Empty() const { return mQueue.mItBegin.mpCurrent == mQueue.mItEnd.mpCurrent; }
+inline cITransaction* SP::Pollen::cTransactionQueue::NextTransaction() { return *mQueue.mItBegin.mpCurrent; }
+inline SP::cPollinator::cActiveTransaction::cActiveTransaction(cITransaction* pTransaction, EA::Internet::HTTPRequest* pRequest)
+    : mpTransaction(pTransaction), mpRequest(pRequest), mRetries(0) {}
+inline SP::cPollinator::cActiveTransaction::cActiveTransaction(const cActiveTransaction& x)
+    : mpTransaction(x.mpTransaction), mpRequest(x.mpRequest), mRetries(x.mRetries) {}
+inline SP::cPollinator::cActiveTransaction::~cActiveTransaction() {}
+// the value type of cPollinator::mActiveTransactions, and the unique-key insert of its tree
+struct ActiveTransactionPair {
+    const uint32_t first;
+    SP::cPollinator::cActiveTransaction second;
+    ActiveTransactionPair(const uint32_t& jobId, const SP::cPollinator::cActiveTransaction& transaction) : first(jobId), second(transaction) {}
+};
+struct UniqueKeysTag { bool mValue; UniqueKeysTag() : mValue(false) {} };
+struct ActiveInsertResult { ActiveNode* first; bool second; ActiveInsertResult(const ActiveInsertResult& x) : first(x.first), second(x.second) {} };
+struct ActiveTransactionTree {
+    __declspec(noalias) ActiveInsertResult DoInsertValue(const ActiveTransactionPair& value, UniqueKeysTag tag);  // 0x0060f260
+    ActiveInsertResult insert(const ActiveTransactionPair& value) { return DoInsertValue(value, UniqueKeysTag()); }
+};
+enum { kHTTPHeaderAcceptLanguage = 0xb };
+// message 0x068cd252: an asset finished uploading
+struct AssetPollinatedMessage {
+    bool mbSuccess;
+    EA::ResourceMan::Key mKey;
+};
+
 // @ 0x00610140
 void SP::cPollinator::ProcessTransactionQueue()
-{}
+{
+    if (!mTransactionQueue.Empty()) {
+        if (mActiveTransactions.size() >= mnActiveLowWater) return;
+        while (!mTransactionQueue.Empty()) {
+            if (mActiveTransactions.size() >= mnActiveHighWater) break;
+            cITransaction* const pTransaction = mTransactionQueue.NextTransaction();
+            EA::AutoRefCount<EA::Internet::HTTPRequest> pNewMessage;
+            if (pTransaction->ConstructRequest(&pNewMessage.mpObject)) {
+                ((RetailRequest_s0061_0070*)pNewMessage.mpObject)->mRequestHeaders.AddHeaderEntry(kHTTPHeaderAcceptLanguage, mAcceptLanguage);
+                const uint32_t nJobId = mpHTTPClient->AddNewJob(pNewMessage, 0, false, ((ITransactionTimeout*)pTransaction)->GetTimeoutSeconds());
+                if (nJobId != 0)
+                    ((ActiveTransactionTree&)mActiveTransactions).insert(ActiveTransactionPair(nJobId, cActiveTransaction(pTransaction, pNewMessage)));
+            } else {
+                if (pTransaction->TypeID() == 0x165fea3) {
+                    cTransaction_165fea3* const pUpload = (cTransaction_165fea3*)pTransaction;
+                    mnNextAssetID = pUpload->mAssetID;
+                    ((KeySet&)mPollinateRequests).erase(&pUpload->mKey);
+                    ((cPollinatorReal*)this)->NextIDReady();
+                    AssetPollinatedMessage pollinated;
+                    pollinated.mbSuccess = false;
+                    pollinated.mKey = pUpload->mKey;
+                    ((EA::Messaging::Server*)GetMessagingServer())->MessageSend(0x68cd252, &pollinated, 0);
+                }
+                cTransactionDoneMessage done(-1, pTransaction);
+                SP::MessageServer()->MessageSend(0x1dd7bda9, &done, 0);
+            }
+            ((deque<TransactionPtr>&)mTransactionQueue).pop_front();
+        }
+        mbQueueActive = true;
+    } else if (mActiveTransactions.size() == 0) {
+        if (mbQueueActive) SP::MessageServer()->MessageSend(0x269c832, 0, 0);
+        mbQueueActive = false;
+    }
+}
 
 // @ 0x006103d0
 namespace SP {
