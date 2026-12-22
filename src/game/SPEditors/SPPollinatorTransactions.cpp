@@ -1404,23 +1404,35 @@ extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 }
 namespace SP {
 namespace Pollen {
+// A counted pointer member: assignment takes the new reference before it drops the old one.
+struct CountedPtr_00618670 {
+  IRefObj* mp;
+  void operator=(IRefObj* p) {
+    if (p != mp) {
+      IRefObj* const pOld = mp;
+      if (p) p->AddRef();
+      mp = p;
+      if (pOld) pOld->Release();
+    }
+  }
+};
 struct UploadRequest {  // retail HTTPRequest, size 0xd98, ctor 0x009442e0
   virtual ~UploadRequest();
   long mRefCount;  // +4
   uint32_t pad[0x2f4 / 4 - 2];
   uint32_t mHeaders[1];  // +0x2f4
   uint32_t pad2[(0xd8c - 0x2f8) / 4];
-  IRefObj* mpBody;         // +0xd8c
-  IRefObj* mpAsync;        // +0xd90
+  CountedPtr_00618670 mpBody;   // +0xd8c
+  CountedPtr_00618670 mpAsync;  // +0xd90
   uint32_t mCallbackVtbl;  // +0xd94
   UploadRequest();
   void SetMethod(int m);               // 0x009438c0
   void SetURL(const char* url);        // 0x00942f70
   void AddHeader(int id, const char* v);  // 0x00944db0 (on mHeaders)
-  void AddRef() { _InterlockedExchangeAdd(&mRefCount, 1); }
+  void AddRef() { _InterlockedIncrement(&mRefCount); }
   void Release() {
-    long n = _InterlockedExchangeAdd(&mRefCount, -1);
-    if (--n == 0) {
+    const long n = _InterlockedDecrement(&mRefCount);
+    if (n == 0) {
       _InterlockedExchange(&mRefCount, 1);
       delete this;
     }
@@ -4571,26 +4583,13 @@ bool cUploadTransactionRetail::ConstructRequest(void** ppRequest)
 {
   if (mpStream) {
     string8_s0061_8150 url;
-    MapLookup((unsigned)&gMsgUploadFailed, (String8*)&url);
+    MapLookup(0x5ffeebf, (String8*)&url);
     Ref<UploadRequest> req(new ("Pollinator", 0, 0, 0, 0) UploadRequest());
     req->SetMethod(4);
     req->SetURL(url.mpBegin);
     Obj8* o = new ("Pollinator", 0, 0, 0, 0) Obj8();
-    IRefObj* oldAsync = req->mpAsync;
-    if (o != oldAsync) {
-      if (o) o->AddRef();
-      IRefObj* old = oldAsync;
-      req->mpAsync = o;
-      if (old) old->Release();
-    }
-    IStreamLike* pStream = mpStream;
-    IRefObj* oldBody = req->mpBody;
-    if (pStream != oldBody) {
-      if (pStream) pStream->AddRef();
-      IRefObj* old = oldBody;
-      req->mpBody = pStream;
-      if (old) old->Release();
-    }
+    req->mpAsync = o;
+    req->mpBody = mpStream;
     int n = mpStream->GetSize();
     if (n != -1) {
       uint32_t buf[16];
@@ -4598,7 +4597,7 @@ bool cUploadTransactionRetail::ConstructRequest(void** ppRequest)
       ((HeaderMap*)req->mHeaders)->Add(0x26, (char*)buf);
       ((HeaderMap*)req->mHeaders)->Add(0x2a, "text/xml");
       req->AddRef();
-      req->mCallbackVtbl = 0x015206f0;
+      req->mCallbackVtbl = (uint32_t)kVtbl15206f0;
       *ppRequest = req.mpObject;
       return true;
     }
