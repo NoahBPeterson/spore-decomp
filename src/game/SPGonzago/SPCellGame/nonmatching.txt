@@ -4,7 +4,7 @@
 00e54d10 8 layer tail-jump; complete. difftest: UNSUPPORTED (0/400 valid)
 00e558c0 631 fluid-sample + reflect force: complete; x87 sqrt/SSE shuffle schedule differs
 00e55c40 569 fluid-sample force (wide): complete; operand/eval order and helper-arg slots differ
-00e55f60 268 fluid-sample push-out force: complete; x87 sqrt/pick schedule differs
+00e55f60 268 fluid-sample push-out force: complete; x87 sqrt/pick schedule differs flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e560d0 210 apply impulse to fluid cell + accumulate: complete; index/loop register allocation differs
 00e56200 152 cell "population" getter (x100): complete; fld/fstp value forwarding schedule differs
 00e56300 149 cell "growth" getter (x20): complete; fld/fstp value forwarding schedule differs

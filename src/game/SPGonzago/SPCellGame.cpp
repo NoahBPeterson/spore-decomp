@@ -3620,23 +3620,26 @@ void FUN_00e55c40(float* p1, float* p2, float* p3, float* p4, float p5, float p6
     out[2] = (ez - c2) * p9;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> ParticleVector;
+inline ParticleVector ParticleScaled(const ParticleVector& v, const float& s) { ParticleVector r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+inline ParticleVector ParticleSum(const ParticleVector& a, const ParticleVector& b) { ParticleVector r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+inline float ParticleLengthSquared(const ParticleVector& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline float ParticleLength(const ParticleVector& v) { return (float)sqrt(ParticleLengthSquared(v)); }
+inline const float& ParticleMin(const float& a, const float& b) { return b < a ? b : a; }
+inline ParticleVector ParticleDifference(const ParticleVector& a, const ParticleVector& b) { ParticleVector r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+inline cSPVector3 ParticleNormalized(cSPVector3 v) { return cSPVector3(ParticleScaled(v, 1.0f / (float)sqrt(ParticleLengthSquared(v) + 1e-08f))); }
 // @ 0x00e55f60
 void FUN_00e55f60(float* p1, float* p2, float* p3, float p4, int p5, float* out)
 {
     if (p4 == 0.0f) {
-        out[0] = g_16b3c28_s00e5_58c0; out[1] = gCellWorldCenter.y; out[2] = gCellWorldCenter.z;
+        *(cSPVector3*)out = *(const cSPVector3*)&g_16b3c28_s00e5_58c0;
         return;
     }
-    float dy = p3[1] - p1[1], dz = p3[2] - p1[2], dx = p3[0] - p1[0];
-    float d2 = (dy * dy + dz * dz) + dx * dx;
-    float inv = 1.0f / sqrtf(d2 + 1e-08f);
-    float dlen = sqrtf(d2);
-    float m = (p4 <= dlen) ? p4 : dlen;
-    float ux = m * (inv * dx), uy = m * (dy * inv), uz = m * (inv * dz);
-    float* vp = SP_FluidParticlesSampleVelocity(0, (void*)(*(int*)(g_CellGame + 0x4108)), p1);
-    out[0] = (vp[0] + ux) - p2[0];
-    out[1] = (vp[1] + uy) - p2[1];
-    out[2] = (vp[2] + uz) - p2[2];
+    const cSPVector3 difference(ParticleDifference(*(const cSPVector3*)p3, *(const cSPVector3*)p1));
+    const cSPVector3 direction(ParticleNormalized(difference));
+    const cSPVector3 push(ParticleScaled(direction, ParticleMin(p4, ParticleLength(difference))));
+    cSPVector3 velocity;
+    *(cSPVector3*)out = cSPVector3(ParticleDifference(ParticleSum(*(const cSPVector3*)SP_FluidParticlesSampleVelocity(&velocity.x, (void*)(*(int*)(g_CellGame + 0x4108)), p1), push), *(const cSPVector3*)p2));
 }
 
 // @ 0x00e560d0
