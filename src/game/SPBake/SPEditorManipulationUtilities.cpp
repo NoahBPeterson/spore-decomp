@@ -8258,23 +8258,57 @@ int CountModelParts(cSPEditorModel_s0048ca10* model)
 }
 } }
 
+// The child list and the flags as CollectPartsRec reads them: counted pointers read through operator[] and the
+// conversion, and a flag test that keeps the word in a local.
+struct BlockRef_s0048_ccf0 {
+    SP::cSPEditorBlock_s0048_c0f0* mpObject;
+    operator SP::cSPEditorBlock_s0048_c0f0*() const { return mpObject; }
+};
+struct BlockRefVec_s0048_ccf0 {
+    BlockRef_s0048_ccf0* mpBegin;
+    BlockRef_s0048_ccf0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    BlockRef_s0048_ccf0& operator[](int i) { return *(mpBegin + i); }
+};
+
+struct Flags_s0048_ccf0 {
+    uint32_t mWord[2];
+    bool test(uint32_t i) const {
+        uint32_t w;
+        bool r;
+        if (i < 60) {
+            w = mWord[i >> 5];
+            r = (w & (1u << (i % 32))) != 0;
+        } else {
+            r = false;
+        }
+        return r;
+    }
+};
+#define FLAGS(b) (*(Flags_s0048_ccf0*)&(b)->mFlags)
+
 // @ 0x0048ccf0
+// Collects the block's children that have flags 11 and 10 set and pass the 0x0044c030 test, and their
+// children in turn; returns whether the block or any collected child has flag 9.
 namespace SP {
 bool CollectPartsRec(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPEditorBlock_s0048_c0f0*>& out)
 {
-    bool found = block->mFlags.test(9);
-    for (int i = 0, n = block->mSymmetricBlocks.size(); i < n; i++) {
-        cSPEditorBlock_s0048_c0f0* sb = block->mSymmetricBlocks[i];
-        if (sb->mFlags.test(0xb) && sb->mFlags.test(0xa) && sb->F_44c030()) {
+    BlockRefVec_s0048_ccf0* children = (BlockRefVec_s0048_ccf0*)&block->mSymmetricBlocks;
+    int n = children->size();
+    bool result = FLAGS(block).test(9);
+    for (int i = 0; i < n; i++) {
+        cSPEditorBlock_s0048_c0f0* sb = (*children)[i];
+        if (FLAGS(sb).test(0xb) && FLAGS(sb).test(0xa) && sb->F_44c030()) {
             out.push_back(sb);
+            ScratchSlots<2>();      // retail keeps two spare stack slots here, as if the inline body of push_back was declined
             bool r = CollectPartsRec(sb, out);
-            if (found || r) found = true;
-            else found = sb->mFlags.test(9);
+            result = result || r || FLAGS(sb).test(9);
         }
     }
-    return found;
+    return result;
 }
 }  // namespace SP
+#undef FLAGS
 
 // ---- items of slice s0048cf00 (lifted byte-exact) begin
 extern "C" unsigned char g_013ef4c0[];
