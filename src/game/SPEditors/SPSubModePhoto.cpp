@@ -46,6 +46,7 @@ extern const unsigned int kPhotoModeMessageIds[13] = {
 #include "SP/cIJobManager.h"
 #include "SP/cJob.h"
 #include "SP/cTextureInstance.h"
+#include "rw/graphics/Raster.h"
 namespace SP {
 struct cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
     void AutoTest(unsigned int, int);  // 0x00676e90
@@ -1483,17 +1484,6 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
 void cXX::FUN_00640ee0()
 {}
 
-namespace rw { namespace graphics {
-class Raster {
-public:
-    int mFormat;               // +0x00
-    char mPad04[8];
-    unsigned short mWidth;     // +0x0c
-    unsigned short mHeight;    // +0x0e
-    unsigned char mDepth;      // +0x10
-    int Extract(void* pBuffer, unsigned int nSize, unsigned int nLevel);  // 0x011f0440
-};
-} }
 namespace SP {
 cIJobManager* GetJobManager();             // 0x0068f4d0
 bool WriteJobCallback(cJob&, void* pSubMode);  // 0x00640f90
@@ -1517,11 +1507,11 @@ void SP::cSPPlayModeSubModePhoto::WriteImageAsync()
     if (!(pTexture->mFlags & cTextureInstance::kFlagLoaded))
         ((cPhotoAssetManager*)GetPhotoAssets())->StallUntilLoaded(pAsset);
     rw::graphics::Raster* const pRaster = pTexture->mRaster;
-    const unsigned int imageWidth = pRaster->mWidth;
-    const unsigned int imageHeight = pRaster->mHeight;
-    const unsigned int bpp = pRaster->mDepth;
+    const unsigned int imageWidth = pRaster->GetWidth();
+    const unsigned int imageHeight = pRaster->GetHeight();
+    const unsigned int bpp = pRaster->GetDepth();
     const unsigned int size = bpp * imageHeight * imageWidth >> 3;
-    const int format = pRaster->mFormat;
+    const rw::graphics::Raster::Format format = pRaster->m_format;
     unsigned char* const pixelBuf = new ("Editor", 0, 0, 0, 0) unsigned char[size];
     if (pRaster->Extract(pixelBuf, size, 0)) {
         pInfo->mPhoto = photo;
@@ -1529,7 +1519,7 @@ void SP::cSPPlayModeSubModePhoto::WriteImageAsync()
         pInfo->mWidth = imageWidth;
         pInfo->mHeight = imageHeight;
         pInfo->mBPP = bpp;
-        pInfo->mAlpha = format == 0x15;  // D3DFMT_A8R8G8B8
+        pInfo->mAlpha = format == rw::graphics::Raster::FORMAT_A8R8G8B8;
         pInfo->mPixelBuf = pixelBuf;
         cIJobManager* const pJobManager = GetJobManager();
         EA::AutoRefCount<cJob> writeJob;
