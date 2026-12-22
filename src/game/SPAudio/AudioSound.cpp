@@ -3008,33 +3008,76 @@ void RetailAudioSound::UnsubscribeFromGroupsFromSymbolImpl(const char* str)
     }
 }
 
-// @ 0x00a1f3e0
-void CopyOnWriteVec::swap(CopyOnWriteVec* other)
-{
-    CopyOnWriteVec* self = this;
-    uint32_t* a = self->mpBegin;
-    uint32_t* b = other->mpBegin;
-    bool aShared = (a == 0) || (((int*)a)[-1] != 0);
-    bool bShared = (b == 0) || (((int*)b)[-1] != 0);
-    if (aShared && bShared) {
-        self->mpBegin = b;
-        other->mpBegin = a;
-        uint32_t* tmp = self->mpEnd; self->mpEnd = other->mpEnd; other->mpEnd = tmp;
-        tmp = self->mpCapacity; self->mpCapacity = other->mpCapacity; other->mpCapacity = tmp;
-        return;
-    }
+void* __cdecl operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 
-    CopyOnWriteVec temp;
-    int bytes = (int)((char*)self->mpEnd - (char*)self->mpBegin);
-    AssignCopyOnWriteVec(&temp, 0, (uint32_t)bytes >> 2, &self->mpCapacity + 1);
-    uint32_t* tempBegin = temp.mpBegin;
-    int bytes2 = (int)((char*)self->mpEnd - (char*)self->mpBegin);
-    uint32_t* copied = (uint32_t*)MemCopyBytes(tempBegin, self->mpBegin, (uint32_t)bytes2);
-    temp.mpEnd = copied + (bytes2 >> 2);
-    AssignSoundCellVec(self, 0, other);
-    AssignSoundCellVec(other, 0, &temp);
-    if (temp.mpBegin != 0 && ((int*)temp.mpBegin)[-1] != 0)
-        operator delete[](temp.mpBegin);
+// The routed sounds' vector as swap sees it: storage it does not own (zero in front of it) is copied, not exchanged.
+struct SwapAllocator_00a1f3e0 { uint32_t mWords[2]; };
+struct SwapVectorBase_00a1f3e0 {
+    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity; SwapAllocator_00a1f3e0 mAllocator;
+    __declspec(noinline) SwapVectorBase_00a1f3e0(unsigned n, const SwapAllocator_00a1f3e0& allocator)   // 0x00a69430
+    {
+        if (n)
+            mpBegin = (uint32_t*)operator new[](n * 4, "EASTL", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        else
+            mpBegin = 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+    }
+    ~SwapVectorBase_00a1f3e0() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+};
+struct SwapVector_00a1f3e0 : SwapVectorBase_00a1f3e0 {
+    SwapVector_00a1f3e0(const SwapVector_00a1f3e0& x) : SwapVectorBase_00a1f3e0(x.size(), x.mAllocator)
+    {
+        const int n = (char*)x.mpEnd - (char*)x.mpBegin;
+        mpEnd = (uint32_t*)memcpy(mpBegin, x.mpBegin, n) + (n >> 2);
+    }
+    ~SwapVector_00a1f3e0() {  }
+    unsigned size() const { return mpEnd - mpBegin; }
+    uint32_t* DoRealloc(unsigned n, const uint32_t* first, const uint32_t* last);  // 0x00957b60
+    __declspec(noinline) SwapVector_00a1f3e0& operator=(const SwapVector_00a1f3e0& x)   // 0x00a1e520
+    {
+        if (&x != this) {
+            const unsigned n = x.mpEnd - x.mpBegin;
+            if (n > (unsigned)(mpCapacity - mpBegin)) {
+                uint32_t* const p = DoRealloc(n, x.mpBegin, x.mpEnd);
+                if (mpBegin && mpBegin[-1])
+                    operator delete[](mpBegin);
+                mpBegin = p;
+                mpEnd = p + n;
+                mpCapacity = p + n;
+            } else if (n > (unsigned)(mpEnd - mpBegin)) {
+                memcpy(mpBegin, x.mpBegin, (mpEnd - mpBegin) * 4);
+                const uint32_t* const rest = x.mpBegin + (mpEnd - mpBegin);
+                memcpy(mpEnd, rest, (char*)x.mpEnd - (char*)rest);
+                mpEnd = mpBegin + n;
+            } else {
+                memcpy(mpBegin, x.mpBegin, (char*)x.mpEnd - (char*)x.mpBegin);
+                mpEnd = mpBegin + n;
+            }
+        }
+        return *this;
+    }
+    bool IsFixed() const { return mpBegin && !mpBegin[-1]; }
+    bool IsOwned() const { return !mpBegin || mpBegin[-1] != 0; }
+};
+
+template <class T> inline void std_swap(T& a, T& b) { T temp(a); a = b; b = temp; }
+
+// @ 0x00a1f3e0
+void CopyOnWriteVec::swap(CopyOnWriteVec* other_)
+{
+    SwapVector_00a1f3e0& self = *(SwapVector_00a1f3e0*)this;
+    SwapVector_00a1f3e0& other = *(SwapVector_00a1f3e0*)other_;
+    if ((self.mpBegin && !self.mpBegin[-1]) || (other.mpBegin && !other.mpBegin[-1])) {
+        SwapVector_00a1f3e0 temp(self);
+        self = other;
+        other = temp;
+    } else {
+        std_swap(self.mpBegin, other.mpBegin);
+        std_swap(self.mpEnd, other.mpEnd);
+        std_swap(self.mpCapacity, other.mpCapacity);
+    }
 }
 
 // @ 0x00a1f4d0
