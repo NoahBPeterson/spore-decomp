@@ -767,6 +767,8 @@ struct SimB {
     int  FUN_00bc3db0(void* id);                           // 0x00bc3db0 (ret 4)
     void FUN_00bc52a0(void* id, void* arg);                // 0x00bc52a0 (ret 8)
     char FUN_00bc4900(void* id, void* a, void* b);         // 0x00bc4900 (ret 0xc)
+    void FUN_00bc5040(uint nVignetteID);                   // 0x00bc5040 (StopVignette)
+    uint FUN_00bc64a0(uint nVignetteID, uint nGroupID, const Vector3* pCenter, const Vector3* pFacing);   // 0x00bc64a0 (StartVignette)
 };
 SimB* __cdecl FUN_00b3d4e0();                              // 0x00b3d4e0
 struct RefCount {
@@ -893,6 +895,42 @@ template <class T> struct CityVector {                     // eastl::vector with
     T* FUN_00b05b40(T* position, const T& value);          // 0x00b05b40 insert
 };
 typedef CityVector<CitizenRef> CitizenVector;
+struct ActorVector : CitizenVector {
+    ActorVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~ActorVector();
+};
+struct VignetteInstance {                                  // SP::cCityVisualizer::tVignetteInfo
+    uint mId;                                              // +0x00
+    bool mbCaptureEvent;                                   // +0x04
+    bool mbProtestEvent;                                   // +0x05
+    bool mbSpecialVignette;                                // +0x06
+    ActorVector mActors;                                   // +0x08
+    VignetteInstance() {}
+};
+struct VignetteInstanceVector {
+    VignetteInstance* mpBegin;                             // +0x00
+    VignetteInstance* mpEnd;                               // +0x04
+    VignetteInstance* mpCapacity;                          // +0x08
+    u32 mAllocator[2];                                     // +0x0c
+    int size() const { return (int)(mpEnd - mpBegin); }
+    VignetteInstance& operator[](int i) { return mpBegin[i]; }
+    VignetteInstance& back() { return *(mpEnd - 1); }
+    __forceinline void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) VignetteInstance();
+        else
+            FUN_00d5e5c0(mpEnd, VignetteInstance());
+    }
+    __declspec(noalias) void FUN_00d5e5c0(VignetteInstance* position, const VignetteInstance& value);   // 0x00d5e5c0 DoInsertValue
+};
+struct VignetteSlot {                                      // SP::cActionCircle::tSlot
+    bool mOccupied;                                        // +0x00
+    void* mpReservingNoun;                                 // +0x04
+    uint mReservingId;                                     // +0x08
+    Vector3 mPos;                                          // +0x0c
+    void FUN_00afa070(uint nId);                           // 0x00afa070 (Reserve)
+};
 struct cCityVisualizer {
     u8    pad_00[0x0c];
     cActionCircle mCircle0c;                               // +0x0c  (ends +0x70)
@@ -902,7 +940,11 @@ struct cCityVisualizer {
     cActionCircle mCircle234;                              // +0x234 (ends +0x298)
     cActionCircle mCircle298;                              // +0x298 (ends +0x2fc)
     cActionCircle mCircle2fc;                              // +0x2fc
-    u8    pad_360[0xa64 - 0x360];
+    u8    pad_360[0xa40 - 0x360];
+    bool  mProtestVignetteStarted;                         // +0xa40
+    u8    pad_a41[0xa50 - 0xa41];
+    bool  mbSpecialVignetteInProgress;                     // +0xa50
+    u8    pad_a51[0xa64 - 0xa51];
     union {
         struct {
             void** mCitizenBegin;                          // +0xa64
@@ -920,10 +962,16 @@ struct cCityVisualizer {
     u8    mFlagAf4;                                        // +0xaf4
     u8    mFlagAf5;                                        // +0xaf5
     u8    pad_af6[0xbbc - 0xaf6];
-    Elem28* mElemBegin;                                    // +0xbbc
-    Elem28* mElemEnd;                                      // +0xbc0
-    u8    pad_bc4[0xbd0 - 0xbc4];
+    union {
+        struct {
+            Elem28* mElemBegin;                            // +0xbbc
+            Elem28* mElemEnd;                              // +0xbc0
+        };
+        VignetteInstanceVector mVignetteInstances;         // the same vector, typed
+    };
     int   mCountBd0;                                       // +0xbd0
+    u8    pad_bd4[0xc24 - 0xbd4];
+    VignetteSlot* mpVignetteSlots;                         // +0xc24 (mVignetteCircle.mSlots)
     // methods
     char  FUN_00d5c470(void* a, void* b);
     void  FUN_00d5c580(void* citizen);
@@ -934,7 +982,9 @@ struct cCityVisualizer {
     void  UpdateAnimals();                                 // 0x00d58ea0
     void  AddNearbySentient(CCitizen* pSentient);          // 0x00d5ccf0
     void  FUN_00d590b0(int nReaction, const Vector3* pPoint, float fRadius);   // 0x00d590b0 (QuickReaction)
+    void  StartSpecialVignette(uint vignette_id, CCitizen* pSpecialActor);     // 0x00d5f4d0
     // external member callees
+    void  FUN_00d57f80(VignetteInstance* pInstance);       // 0x00d57f80 (StopVignetteInstance)
     void  FUN_00d57940(void* p);                           // 0x00d57940 (ret 4)
     void  FUN_00d58c50(void* p);                           // 0x00d58c50 (ret 4)
     void  FUN_00d5b9f0();                                  // 0x00d5b9f0 (ret 0)
@@ -9575,11 +9625,62 @@ void FUN_00d5ef80_stub()
 {
 }
 
-// @ 0x00d5f4d0
-// SP::cCityVisualizer::StartSpecialVignette - no source: large vector/float vignette-setup
-// algorithm not reproduced. See partial.txt.
-void FUN_00d5f4d0_stub()
+__forceinline ActorVector::~ActorVector()
 {
+    for (CitizenRef* it = mpBegin; it < mpEnd; ++it)
+        it->~CitizenRef();
+    if (mpBegin && ((uint*)mpBegin)[-1] != 0)
+        operator delete[](mpBegin);
+}
+static inline cSPVector3 Difference(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static inline Vector3 Normalized(const Vector3& v)
+{
+    float fLengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
+    float fLength = sqrtf(fLengthSquared + kTrailNormalizeEpsilon);
+    float fInverseLength = 1.0f / fLength;
+    return cSPVector3(v.x * fInverseLength, v.y * fInverseLength, v.z * fInverseLength);
+}
+static inline VignetteSlot& GetCenterSlot(cCityVisualizer* pVisualizer) { return pVisualizer->mpVignetteSlots[0]; }
+static inline void AddActor(ActorVector& actors, const CitizenRef& actor) { actors.push_back(actor); }
+static inline void TagActors(cCityVisualizer* pVisualizer, Vector3* pCenter, int nCount) { pVisualizer->FUN_00d5c620(pCenter, nCount); }
+// @ 0x00d5f4d0
+void cCityVisualizer::StartSpecialVignette(uint vignette_id, CCitizen* pSpecialActor)
+{
+    SimB* pVM = FUN_00b3d4e0();
+    VignetteSlot* pSlot = &GetCenterSlot(this);
+    if (pSlot->mOccupied) {
+        uint id = pSlot->mReservingId;
+        for (int i = 0; i < mVignetteInstances.size(); ++i) {
+            if (mVignetteInstances[i].mId == id) {
+                VignetteInstance& instance = mVignetteInstances[i];
+                FUN_00d57f80(&instance);
+                if (instance.mbProtestEvent)
+                    mProtestVignetteStarted = false;
+                FUN_00b3d4e0()->FUN_00bc5040(instance.mId);
+            }
+        }
+    }
+
+    Vector3 center = pSlot->mPos;
+    Vector3 facing = Normalized(Difference(mCity->GetPoliticalCenter(), center));
+    uint id = pVM->FUN_00bc64a0(vignette_id, 0xa080e6cd, &center, &facing);
+    pSlot->FUN_00afa070(id);
+    mbSpecialVignetteInProgress = true;
+
+    mVignetteInstances.push_back();
+    VignetteInstance& info = mVignetteInstances.back();
+    info.mId = id;
+    info.mbProtestEvent = false;
+    info.mbCaptureEvent = false;
+    info.mbSpecialVignette = true;
+    if (pSpecialActor) {
+        pVM->FUN_00bc4900((void*)id, pSpecialActor, 0);
+        AddActor(info.mActors, pSpecialActor);
+    }
+    TagActors(this, &center, pVM->FUN_00bc3db0((void*)id));
 }
 
 // @ 0x00d5fb60
