@@ -1009,321 +1009,79 @@ __declspec(naked) void FUN_00aed0e0()
     }
 }
 
+// The communication screen's event list: opens the best waiting event of an empire, or makes a new one.
+namespace port_00aed2c0 {
+typedef unsigned int uint32_t;
+struct cEmpire;
+struct cStarManager {
+    cEmpire* GetEmpireByID(uint32_t empireID);                      // 0x00ba9370
+};
+cStarManager* StarManager();                                        // 0x00b3d2a0
+struct cUIEventLog {
+    void RemoveEvent(uint32_t eventID, char immediate);             // 0x00dd6d10
+};
+cUIEventLog* EventLog();                                            // 0x00b3d3e0
+struct cStarMap {
+    void RemoveVisual(void* pVisual, int flags);                    // 0x01045a60
+};
+cStarMap* StarMap();                                                // 0x01046fc0
+uint32_t GetPlayerEmpireID();                                       // 0x01021090
+void RecordEmpireEvent(cEmpire* pEmpire, int eventType);            // 0x00ba5bc0
+
+struct cCommEvent {
+    char     mPad00[0x10];
+    void*    mpVisual;                                              // +0x10
+    uint32_t mEventLogID;                                           // +0x14
+};
+
+struct cCommManager {
+    cCommEvent* FindBestEvent(int empireID, int planetID, int minPriority);             // 0x00ae9490
+    bool        GetMissionDialog(int empireID, int planetID, int* pDialogID, int* pFileID);   // 0x00ae9040
+    cCommEvent* AddEvent(int empireID, int planetID, int dialogID, int fileID,
+                         int priority, int kind, int flags);                            // 0x00aeb160
+    void        ShowEvent(cCommEvent* pEvent);                                          // 0x00aebe90
+    cCommEvent* FindEvent(int empireID, int planetID, int kind, int dialogID, int fileID);    // 0x00ae93f0
+    void        GetDefaultDialog(int empireID, int planetID, int* pDialogID, int* pFileID, int* pPriority);   // 0x00ae9930
+    void        ShowNewEvent(int empireID, int planetID, int dialogID, int fileID, int priority, int kind);   // 0x00aeb720
+    void        OpenComm(int empireID, int planetID);
+
+    __forceinline void AnswerEvent(cCommEvent* pEvent)
+    {
+        ShowEvent(pEvent);
+        EventLog()->RemoveEvent(pEvent->mEventLogID, 0);
+        StarMap()->RemoveVisual(pEvent->mpVisual, 1);
+    }
+};
+
 // @ 0x00aed2c0  (272 bytes)
-__declspec(naked) void FUN_00aed2c0()
+void cCommManager::OpenComm(int empireID, int planetID)
 {
-    __asm {
-        _emit 0x51
-        // push ecx
-        _emit 0x56
-        // push esi
-        _emit 0x57
-        // push edi
-        _emit 0x8B
-        _emit 0x7C
-        _emit 0x24
-        _emit 0x10
-        // mov edi, dword ptr [esp + 0x10]
-        _emit 0x8B
-        _emit 0xF1
-        // mov esi, ecx
-        _emit 0x83
-        _emit 0xFF
-        _emit 0xFF
-        // cmp edi, -1
-        _emit 0x0F
-        _emit 0x84
-        _emit 0xF8
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // je 0xaed3ca
-        _emit 0x53
-        // push ebx
-        _emit 0x8B
-        _emit 0x5C
-        _emit 0x24
-        _emit 0x18
-        // mov ebx, dword ptr [esp + 0x18]
-        _emit 0x55
-        // push ebp
-        _emit 0x6A
-        _emit 0x02
-        // push 2
-        _emit 0x53
-        // push ebx
-        _emit 0x57
-        // push edi
-        call FUN_00ae9490
-        _emit 0x8B
-        _emit 0xE8
-        // mov ebp, eax
-        _emit 0x8B
-        _emit 0xCE
-        // mov ecx, esi
-        _emit 0x85
-        _emit 0xED
-        // test ebp, ebp
-        _emit 0x75
-        _emit 0x52
-        // jne 0xaed33b
-        _emit 0x8D
-        _emit 0x54
-        _emit 0x24
-        _emit 0x18
-        // lea edx, [esp + 0x18]
-        _emit 0x52
-        // push edx
-        _emit 0x8D
-        _emit 0x44
-        _emit 0x24
-        _emit 0x20
-        // lea eax, [esp + 0x20]
-        _emit 0x50
-        // push eax
-        _emit 0x53
-        // push ebx
-        _emit 0x57
-        // push edi
-        call FUN_00ae9040
-        _emit 0x84
-        _emit 0xC0
-        // test al, al
-        _emit 0x74
-        _emit 0x26
-        // je 0xaed324
-        _emit 0x8B
-        _emit 0x4C
-        _emit 0x24
-        _emit 0x18
-        // mov ecx, dword ptr [esp + 0x18]
-        _emit 0x8B
-        _emit 0x54
-        _emit 0x24
-        _emit 0x1C
-        // mov edx, dword ptr [esp + 0x1c]
-        _emit 0x55
-        // push ebp
-        _emit 0x55
-        // push ebp
-        _emit 0x55
-        // push ebp
-        _emit 0x51
-        // push ecx
-        _emit 0x52
-        // push edx
-        _emit 0x53
-        // push ebx
-        _emit 0x57
-        // push edi
-        _emit 0x8B
-        _emit 0xCE
-        // mov ecx, esi
-        call FUN_00aeb160
-        _emit 0x50
-        // push eax
-        _emit 0x8B
-        _emit 0xCE
-        // mov ecx, esi
-        call FUN_00aebe90
-        _emit 0x5D
-        // pop ebp
-        _emit 0x5B
-        // pop ebx
-        _emit 0x5F
-        // pop edi
-        _emit 0x5E
-        // pop esi
-        _emit 0x59
-        // pop ecx
-        _emit 0xC2
-        _emit 0x08
-        _emit 0x00
-        // ret 8
-        _emit 0x6A
-        _emit 0xFF
-        // push -1
-        _emit 0x6A
-        _emit 0xFF
-        // push -1
-        _emit 0x6A
-        _emit 0x00
-        // push 0
-        _emit 0x53
-        // push ebx
-        _emit 0x57
-        // push edi
-        _emit 0x8B
-        _emit 0xCE
-        // mov ecx, esi
-        call FUN_00ae93f0
-        _emit 0x8B
-        _emit 0xE8
-        // mov ebp, eax
-        _emit 0x85
-        _emit 0xED
-        // test ebp, ebp
-        _emit 0x74
-        _emit 0x34
-        // je 0xaed36d
-        _emit 0x8B
-        _emit 0xCE
-        // mov ecx, esi
-        _emit 0x55
-        // push ebp
-        call FUN_00aebe90
-        _emit 0x8B
-        _emit 0x45
-        _emit 0x14
-        // mov eax, dword ptr [ebp + 0x14]
-        _emit 0x6A
-        _emit 0x00
-        // push 0
-        _emit 0x50
-        // push eax
-        call FUN_00b3d3e0
-        _emit 0x8B
-        _emit 0xC8
-        // mov ecx, eax
-        call FUN_00dd6d10
-        _emit 0x8B
-        _emit 0x4D
-        _emit 0x10
-        // mov ecx, dword ptr [ebp + 0x10]
-        _emit 0x6A
-        _emit 0x01
-        // push 1
-        _emit 0x51
-        // push ecx
-        call FUN_01046fc0
-        _emit 0x8B
-        _emit 0xC8
-        // mov ecx, eax
-        call FUN_01045a60
-        _emit 0x5D
-        // pop ebp
-        _emit 0x5B
-        // pop ebx
-        _emit 0x5F
-        // pop edi
-        _emit 0x5E
-        // pop esi
-        _emit 0x59
-        // pop ecx
-        _emit 0xC2
-        _emit 0x08
-        _emit 0x00
-        // ret 8
-        _emit 0x8D
-        _emit 0x54
-        _emit 0x24
-        _emit 0x10
-        // lea edx, [esp + 0x10]
-        _emit 0x52
-        // push edx
-        _emit 0x8D
-        _emit 0x44
-        _emit 0x24
-        _emit 0x1C
-        // lea eax, [esp + 0x1c]
-        _emit 0x50
-        // push eax
-        _emit 0x8D
-        _emit 0x4C
-        _emit 0x24
-        _emit 0x24
-        // lea ecx, [esp + 0x24]
-        _emit 0x51
-        // push ecx
-        _emit 0x53
-        // push ebx
-        _emit 0x57
-        // push edi
-        _emit 0x8B
-        _emit 0xCE
-        // mov ecx, esi
-        _emit 0xC7
-        _emit 0x44
-        _emit 0x24
-        _emit 0x24
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // mov dword ptr [esp + 0x24], 0
-        call FUN_00ae9930
-        _emit 0x8B
-        _emit 0x54
-        _emit 0x24
-        _emit 0x10
-        // mov edx, dword ptr [esp + 0x10]
-        _emit 0x8B
-        _emit 0x44
-        _emit 0x24
-        _emit 0x18
-        // mov eax, dword ptr [esp + 0x18]
-        _emit 0x8B
-        _emit 0x4C
-        _emit 0x24
-        _emit 0x1C
-        // mov ecx, dword ptr [esp + 0x1c]
-        _emit 0x6A
-        _emit 0x00
-        // push 0
-        _emit 0x52
-        // push edx
-        _emit 0x50
-        // push eax
-        _emit 0x51
-        // push ecx
-        _emit 0x53
-        // push ebx
-        _emit 0x57
-        // push edi
-        _emit 0x8B
-        _emit 0xCE
-        // mov ecx, esi
-        call FUN_00aeb720
-        call FUN_01021090
-        _emit 0x3B
-        _emit 0xF8
-        // cmp edi, eax
-        _emit 0x74
-        _emit 0x18
-        // je 0xaed3c8
-        _emit 0x57
-        // push edi
-        call FUN_00b3d2a0
-        _emit 0x8B
-        _emit 0xC8
-        // mov ecx, eax
-        call FUN_00ba9370
-        _emit 0x6A
-        _emit 0x05
-        // push 5
-        _emit 0x50
-        // push eax
-        call FUN_00ba5bc0
-        _emit 0x83
-        _emit 0xC4
-        _emit 0x08
-        // add esp, 8
-        _emit 0x5D
-        // pop ebp
-        _emit 0x5B
-        // pop ebx
-        _emit 0x5F
-        // pop edi
-        _emit 0x5E
-        // pop esi
-        _emit 0x59
-        // pop ecx
-        _emit 0xC2
-        _emit 0x08
-        _emit 0x00
-        // ret 8
+    if (empireID == -1)
+        return;
+    cCommEvent* const pBestEvent = FindBestEvent(empireID, planetID, 2);
+    if (pBestEvent) {
+        AnswerEvent(pBestEvent);
+        return;
+    }
+    int fileID, dialogID;
+    if (GetMissionDialog(empireID, planetID, &dialogID, &fileID)) {
+        ShowEvent(AddEvent(empireID, planetID, dialogID, fileID, 0, 0, 0));
+        return;
+    }
+    cCommEvent* const pEvent = FindEvent(empireID, planetID, 0, -1, -1);
+    if (pEvent) {
+        AnswerEvent(pEvent);
+        return;
+    }
+    int priority = 0;
+    GetDefaultDialog(empireID, planetID, &dialogID, &fileID, &priority);
+    ShowNewEvent(empireID, planetID, dialogID, fileID, priority, 0);
+    if (empireID != (int)GetPlayerEmpireID()) {
+        cEmpire* pEmpire = StarManager()->GetEmpireByID(empireID);
+        RecordEmpireEvent(pEmpire, 5);
     }
 }
+}  // namespace port_00aed2c0
 
 // @ 0x00aed3d0  (30 bytes)
 void FUN_00aed3d0()
