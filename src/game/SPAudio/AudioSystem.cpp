@@ -6857,9 +6857,14 @@ void AudioSys::CallAll(int a, float b, int c)
     PIt it(*mPrims.mBuckets, mPrims.mBuckets);
     if (it.node == 0) it.IncrBucket();
     PIt end(mPrims.end(), 0);
-    while (it.node != end.node) {
-        it.node->val->Update(a, b, c);
-        it.Incr();
+    if (it.node != end.node) {
+        // Load the first argument before the last to preserve retail's register order.
+        const int firstArg = static_cast<const volatile int&>(a);
+        const int lastArg = c;
+        do {
+            it.node->val->Update(firstArg, b, lastArg);
+            it.Incr();
+        } while (it.node != end.node);
     }
 }
 
