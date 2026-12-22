@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-0082ec70  749 queue-flush batch builder: complete + faithful, but /O2 instruction scheduling / register allocation differs throughout (x87 float, frame layout); [equiv: WEAK] (390 valid, 0 mismatch, 12.7% coverage)
 0082f410  215 cSPUIShaderProxy ctor body: fixed_vector_map init + inline fixed_wstring buffer/cap + assign(g_defaultMat) + 16 unrolled parameter clears. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equiv PASS (400 valid, 100% cov) after treating g_defaultMat as the pointer stored at 0x1547250 (not an array at that address); mirrored in src/game/Spui/SPUIShader.cpp
 0082f760  199 Init2DSystem: global vector fill + FixedAllocator init schedule differs; equiv: UNSUPPORTED (all inputs fault(write))

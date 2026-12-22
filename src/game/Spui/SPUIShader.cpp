@@ -15,6 +15,7 @@
 #include "cSPVector4.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "SP/Accessor.h"
+#include "sse_helpers.h"
 int* FUN_00c7ea30(int*, int*, int*);  // 0x00c7ea30
 struct D_004548d0 {  // defined in SPBake/_at_004548d0.cpp
     void FUN_004548d0(int);  // 0x004548d0
@@ -739,125 +740,286 @@ LayerIdWinProc* __fastcall LayerWinProcCtor(LayerIdWinProc* p)
     return p;
 }
 
+// Adds one item's primitives to the 2D shader's batch, flushing whenever the state, texture or scissor changes.
+namespace port_0082ec70 {
+struct Matrix { float m[16]; };
+struct Vec2 { float x, y; };
+struct Vec4 {
+    float x, y, z, w;
+    void Set(float fX, float fY, float fZ, float fW) { x = fX; y = fY; z = fZ; w = fW; }
+};
+struct RectF { float mLeft, mTop, mRight, mBottom; };
+struct IntRect {
+    int mLeft, mTop, mRight, mBottom;
+    IntRect() {}
+    IntRect(int nLeft, int nTop, int nRight, int nBottom) : mLeft(nLeft), mTop(nTop), mRight(nRight), mBottom(nBottom) {}
+    IntRect& operator=(const IntRect& other)
+    {
+        mLeft = other.mLeft;
+        mTop = other.mTop;
+        mRight = other.mRight;
+        mBottom = other.mBottom;
+        return *this;
+    }
+};
+bool operator!=(const IntRect& a, const IntRect& b);         // 0x0082e4f0
+
+struct cDrawItem {
+    const Matrix* mpTransform;                               // +0x00
+    uint32_t      mColor;                                    // +0x04, 0xAARRGGBB
+    RectF         mClip;                                     // +0x08
+    float         mPad18[4];
+    Vec2          mOffset;                                   // +0x28
+    float         mPad30;
+    Vec2          mScale;                                    // +0x34
+};
+struct IDevice {
+    virtual void __stdcall v00();
+    virtual void __stdcall v04();
+    virtual void __stdcall v08();
+    virtual void __stdcall v0c();
+    virtual void __stdcall v10();
+    virtual void __stdcall v14();
+    virtual void __stdcall v18();
+    virtual void __stdcall v1c();
+    virtual void __stdcall v20();
+    virtual void __stdcall v24();
+    virtual void __stdcall v28();
+    virtual void __stdcall v2c();
+    virtual void __stdcall v30();
+    virtual void __stdcall v34();
+    virtual void __stdcall v38();
+    virtual void __stdcall v3c();
+    virtual void __stdcall v40();
+    virtual void __stdcall v44();
+    virtual void __stdcall v48();
+    virtual void __stdcall v4c();
+    virtual void __stdcall v50();
+    virtual void __stdcall v54();
+    virtual void __stdcall v58();
+    virtual void __stdcall v5c();
+    virtual void __stdcall v60();
+    virtual void __stdcall v64();
+    virtual void __stdcall v68();
+    virtual void __stdcall v6c();
+    virtual void __stdcall v70();
+    virtual void __stdcall v74();
+    virtual void __stdcall v78();
+    virtual void __stdcall v7c();
+    virtual void __stdcall v80();
+    virtual void __stdcall v84();
+    virtual void __stdcall v88();
+    virtual void __stdcall v8c();
+    virtual void __stdcall v90();
+    virtual void __stdcall v94();
+    virtual void __stdcall v98();
+    virtual void __stdcall v9c();
+    virtual void __stdcall va0();
+    virtual void __stdcall va4();
+    virtual void __stdcall va8();
+    virtual void __stdcall vac();
+    virtual void __stdcall vb0();
+    virtual void __stdcall vb4();
+    virtual void __stdcall vb8();
+    virtual void __stdcall vbc();
+    virtual void __stdcall vc0();
+    virtual void __stdcall vc4();
+    virtual void __stdcall vc8();
+    virtual void __stdcall vcc();
+    virtual void __stdcall vd0();
+    virtual void __stdcall vd4();
+    virtual void __stdcall vd8();
+    virtual void __stdcall vdc();
+    virtual void __stdcall ve0();
+    virtual void __stdcall ve4();
+    virtual void __stdcall ve8();
+    virtual void __stdcall vec();
+    virtual void __stdcall vf0();
+    virtual void __stdcall vf4();
+    virtual void __stdcall vf8();
+    virtual void __stdcall vfc();
+    virtual void __stdcall v100();
+    virtual void __stdcall v104();
+    virtual void __stdcall v108();
+    virtual void __stdcall v10c();
+    virtual void __stdcall v110();
+    virtual void __stdcall v114();
+    virtual void __stdcall v118();
+    virtual void __stdcall v11c();
+    virtual void __stdcall v120();
+    virtual void __stdcall v124();
+    virtual void __stdcall v128();
+    virtual int __stdcall SetScissorRect(const IntRect* pRect);
+};
+struct cAllocEntry { void* mpTexture; uint8_t mFlags; };
+struct cResource { cAllocEntry* GetEntry(); };               // 0x007f54d0
+struct cHolder {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual cResource* Cast(uint32_t uTypeId);
+    void* mpTexture;                                         // +0x04
+};
+struct cTextureManager {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void Load(cAllocEntry* pEntry);
+};
+cTextureManager* TextureManager();                           // 0x0067dd60
+
+struct cTextureRef {
+    int      mPad00;
+    cHolder* mpHolder;                                       // +0x04
+    __forceinline void* GetTexture() const
+    {
+        cHolder* pHolder = mpHolder;
+        if (!pHolder)
+            return 0;
+        void* pTexture = pHolder->mpTexture;
+        if (!pTexture) {
+            cResource* pResource = pHolder->Cast(0x0147d84e);
+            if (pResource) {
+                cAllocEntry* pEntry = pResource->GetEntry();
+                if (!(pEntry->mFlags & 1))
+                    TextureManager()->Load(pEntry);
+                pTexture = pEntry->mpTexture;
+            }
+        }
+        return pTexture;
+    }
+};
+struct cPrimitive {
+    int          mId;                                        // +0x00
+    int          mVertexCount;                               // +0x04
+    uint32_t     mFlags;                                     // +0x08
+    int          mPad0c;
+    cTextureRef* mpTexture;                                  // +0x10
+};
+struct cPrimitiveIterator {
+    int        mPad00;
+    const int* mpCur;                                        // +0x04
+    const int* mpEnd;                                        // +0x08
+    int        mPad0c[5];
+    explicit cPrimitiveIterator(const void* pList);          // 0x00951dc0
+    bool GetNext(cPrimitive& primitive, bool bAppend);       // 0x009528d0
+    bool AtEnd() const { return mpCur == mpEnd; }
+};
+struct cLayer { int GetId(); };                              // 0x00a1ad10
+cLayer* CurrentLayer();                                      // 0x0067cad0
+struct cProxy { char mPad[0x178]; int mLayerId; };
+struct cBatch { Vec4 mColor; Matrix mTransform; Vec4 mClip; };
+
+struct cShader2D {
+    bool       mbActive;                                     // +0x000
+    uint32_t   mCount;                                       // +0x004
+    int        mVertexCount;                                 // +0x008
+    uint32_t   mFlags;                                       // +0x00c
+    void*      mpTexture;                                    // +0x010
+    uint32_t   mKeys[64];                                    // +0x014
+    cPrimitive mPrimitives[64];                              // +0x114
+    int        mBatchCount;                                  // +0x614
+    cBatch     mBatches[16];                                 // +0x618
+    IntRect    mClip;                                        // +0xc18
+    char       mPadc28[0x40];
+    cProxy*    mpProxy;                                      // +0xc68
+    void Flush();                                            // 0x0082e890
+    void Process(const cDrawItem* pItem, const void* pList);
+};
+
 // @ 0x0082ec70
-void SPUIShader2D::Process(void* itemv, uint32_t arg)
+void cShader2D::Process(const cDrawItem* pItem, const void* pList)
 {
-    QueueItem* item = (QueueItem*)itemv;
-    if (!flag0)
+    if (!mbActive)
         return;
-
-    int saved = proxy->mLayerId;
-    SPRenderer2* r = Canvas_0067cad0();
-    if (saved != ((SP::cCityData*)r)->GetSize())
+    const int nLayer = mpProxy->mLayerId;
+    if (nLayer != CurrentLayer()->GetId())
         return;
-
-    int q[4];
-    IterData it;
-    IterCopy range;
-
-    if (countB >= 0x10)
+    if (mBatchCount >= 16)
         Flush();
 
     if (g_bRender3D) {
-        q[0] = ToInt(item->f2);
-        q[1] = ToInt(item->f3);
-        q[2] = ToInt(item->f4);
-        q[3] = ToInt(item->f5);
-        if (RectNotEqual(mClipRect, q)) {
+        const IntRect clip(SseTruncToInt(pItem->mClip.mLeft), SseTruncToInt(pItem->mClip.mTop),
+                           SseTruncToInt(pItem->mClip.mRight), SseTruncToInt(pItem->mClip.mBottom));
+        if (mClip != clip) {
             Flush();
-            mClipRect[0] = q[0];
-            mClipRect[1] = q[1];
-            mClipRect[2] = q[2];
-            mClipRect[3] = q[3];
-            ((DevFn2)g_d3dDevice->mpVtbl[0x12c / 4])(g_d3dDevice, q);
+            mClip = clip;
+            ((IDevice*)g_d3dDevice)->SetScissorRect(&clip);
         }
     }
 
-    range.Set((int*)arg);
-    bool changed = false;
-    if (range.begin != range.end) {
-        do {
-            if (!((SkinBuilder*)&range)->FUN_009528d0((SkinOut*)&it, (uint8_t)(count > 0))) {
+    cPrimitiveIterator it(pList);
+    bool bBatched = false;
+    cPrimitive primitive;
+    while (!it.AtEnd()) {
+        if (!it.GetNext(primitive, mCount > 0)) {
+            Flush();
+            bBatched = false;
+        } else {
+            const uint32_t uFlags = primitive.mFlags;
+            uint32_t uKey = 0;
+            if (((mFlags ^ uFlags) & 2) && mCount) {
                 Flush();
-                changed = false;
-                continue;
+                bBatched = false;
             }
-            uint32_t param = 0;
-            if (((flagsC ^ it.u2c) & 2) != 0) {
-                if (count != 0) {
-                    Flush();
-                    changed = false;
-                }
-            }
-            if (count != 0 && mEntries[0].id != it.id) {
+            if (mCount && mPrimitives[0].mId != primitive.mId) {
                 Flush();
-                changed = false;
+                bBatched = false;
             }
-            if (it.p24) {
-                PropValueHolder* a = it.p24->mpHolder;
-                if (a) {
-                    int v = a->mValue;
-                    if (v == 0) {
-                        typedef int (__thiscall* FnStr)(PropValueHolder*, const char*);
-                        v = ((FnStr)a->mpVtbl[0xc / 4])(a, "itorButtonBounceDuration");
-                        if (v) {
-                            AllocEntry* alloc = ((PropValueHolder*)v)->GetAllocEntry();
-                            if ((alloc->mFlags & 1) == 0) {
-                                void* resolver = GetPropResolver();
-                                void** vt = *(void***)resolver;
-                                ((void (__thiscall*)(void*, AllocEntry*))vt[0x34 / 4])(resolver, alloc);
-                            }
-                            v = alloc->mValue;
-                        }
+            if (primitive.mpTexture) {
+                void* pTexture = primitive.mpTexture->GetTexture();
+                if (pTexture) {
+                    if (mpTexture && mpTexture != pTexture) {
+                        Flush();
+                        bBatched = false;
                     }
-                    if (v) {
-                        if (field10 && field10 != (void*)v) {
-                            Flush();
-                            changed = false;
-                        }
-                        if (field10 && ((flagsC ^ it.u2c) & 1) != 0 && count != 0) {
-                            Flush();
-                            changed = false;
-                        }
-                        field10 = (void*)v;
-                        param = 0xff;
+                    if (mpTexture && ((mFlags ^ uFlags) & 1) && mCount > 0) {
+                        Flush();
+                        bBatched = false;
                     }
+                    mpTexture = pTexture;
+                    uKey = 0xff;
                 }
             }
-            flagsC |= it.u2c;
-            if (!changed) {
-                int idx = countB;
-                countB = idx + 1;
-                float* dst = mBatches[idx].mData;
-                memcpy(dst + 4, item->pData, 0x40);
-                const float k = 0.003921569f;
-                dst[2] = (float)item->b4 * k;
-                dst[0] = (float)item->b6 * k;
-                dst[1] = (float)item->b5 * k;
-                dst[3] = (float)item->b7 * k;
-                if (!g_bRender3D) {
-                    dst[0x14] = item->f2 * item->f13 + item->f10;
-                    dst[0x15] = item->f5 * item->f14 + item->f11;
-                    dst[0x16] = item->f4 * item->f13 + item->f10;
-                    dst[0x17] = item->f3 * item->f14 + item->f11;
-                } else {
-                    dst[0x14] = -10000.0f;
-                    dst[0x15] = -10000.0f;
-                    dst[0x16] = 10000.0f;
-                    dst[0x17] = 10000.0f;
-                }
-                changed = true;
+            mFlags |= uFlags;
+
+            if (!bBatched) {
+                cBatch& batch = mBatches[mBatchCount++];
+                batch.mTransform = *pItem->mpTransform;
+                const float fScale = 1.0f / 255.0f;
+                batch.mColor.Set(((pItem->mColor & 0x00ff0000u) >> 16) * fScale, ((pItem->mColor & 0x0000ff00u) >> 8) * fScale,
+                                 (pItem->mColor & 0x000000ffu) * fScale, ((pItem->mColor & 0xff000000u) >> 24) * fScale);
+                if (g_bRender3D)
+                    batch.mClip.Set(-10000.0f, -10000.0f, 10000.0f, 10000.0f);
+                else
+                    batch.mClip.Set(pItem->mClip.mLeft * pItem->mScale.x + pItem->mOffset.x,
+                                    pItem->mClip.mBottom * pItem->mScale.y + pItem->mOffset.y,
+                                    pItem->mClip.mRight * pItem->mScale.x + pItem->mOffset.x,
+                                    pItem->mClip.mTop * pItem->mScale.y + pItem->mOffset.y);
+                bBatched = true;
             }
-            field8 += it.acc;
-            arr14[count] = (uint32_t)((countB - 1) * 0x600) | param;
-            mEntries[count] = it;
-            if ((uint32_t)++count >= 0x40) {
+
+            mVertexCount += primitive.mVertexCount;
+            mKeys[mCount] = ((mBatchCount - 1) * 0x600) | uKey;
+            mPrimitives[mCount] = primitive;
+            if (++mCount >= 64) {
                 Flush();
-                changed = false;
+                bBatched = false;
             }
-        } while (range.begin != range.end);
+        }
     }
 }
+}  // namespace port_0082ec70
 
 // @ 0x0082f020
 void SPUIShader2D::Cleanup()
