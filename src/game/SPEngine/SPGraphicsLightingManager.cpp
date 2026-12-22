@@ -1383,6 +1383,24 @@ struct LWLocalLights : SlotDequeCore<SP::cLocalLightInfo> {
     void destroy(unsigned idx) { ((SlotVecC4*)this)->DestroyEntry(idx); }   // 0x00707ed0
     ~LWLocalLights() { ((HDeque*)this)->Dtor(); }
 };
+struct LWLightingInfoIterator : ConfigDequeIterator {   // the same iterator, with the steps back() needs
+    __forceinline LWLightingInfoIterator(const ConfigDequeIterator& x) {
+        mpCurrent = x.mpCurrent;
+        mpBegin = x.mpBegin;
+        mpEnd = x.mpEnd;
+        mpCurrentArrayPtr = x.mpCurrentArrayPtr;
+    }
+    __forceinline LWLightingInfoIterator& operator--() {
+        if (mpCurrent == mpBegin) {
+            --mpCurrentArrayPtr;
+            mpBegin = *mpCurrentArrayPtr;
+            mpEnd = (CfgRec*)((char*)mpBegin + 0xb0);
+            mpCurrent = mpEnd;
+        }
+        --mpCurrent;
+        return *this;
+    }
+};
 struct LWLightingInfoEntries : CfgPool {
     unsigned mAlloc;   // +0x28
     void InitEmpty() {
@@ -1396,13 +1414,9 @@ struct LWLightingInfoEntries : CfgPool {
         else
             push(reinterpret_cast<const CfgRec*>(&info));
     }
-    SP::cLightingInfoInternal& back() {
-        ConfigDequeIterator it(mItEnd);
-        if (it.mpCurrent == it.mpBegin) {
-            it.SetSubarray(it.mpCurrentArrayPtr - 1);
-            it.mpCurrent = it.mpEnd;
-        }
-        --it.mpCurrent;
+    __forceinline SP::cLightingInfoInternal& back() {
+        LWLightingInfoIterator it(mItEnd);
+        --it;
         return reinterpret_cast<SP::cLightingInfoInternal&>(*it.mpCurrent);
     }
     ~LWLightingInfoEntries() { ((H44c*)this)->Free(); }
@@ -1524,10 +1538,12 @@ struct LWRefCountBase {
     int mRefCount;
 };
 inline SP::cLightingInfoInternal::cLightingInfoInternal()
-    : mPosition(0.0f, 0.0f, 0.0f), mRadius(0.0f), mFade(1.0f), mLocalCellID(-1), mLocalCacheID(-1), mEnvCacheID(-1)
+    : mPosition(0.0f, 0.0f, 0.0f), mRadius(0.0f), mFade(1.0f)
 {
-    mpNext = 0;
-    mpPrev = 0;
+    mpNext = mpPrev = 0;
+    mLocalCellID = -1;
+    mLocalCacheID = -1;
+    mEnvCacheID = -1;
 }
 inline SP::cLightingInfoInternal::~cLightingInfoInternal() {}
 inline rw::math::vpu::Vector4::Vector4() {}
@@ -4549,37 +4565,38 @@ SP::cLightingInfo* cRetailLightingWorld::CreateLightingInfo(float r, const cSPVe
         if (!FUN_0059ab70(&p))
             return &mGlobalLightingInfo;
         SP::cLightingInfoInternal* result;
-    if (!mFreeLightingInfoEntries.empty()) {
-        result = mFreeLightingInfoEntries.back();
-        *result = SP::cLightingInfoInternal();
-        mFreeLightingInfoEntries.pop_back();
-    } else {
-        mLightingInfoEntries.push_back(SP::cLightingInfoInternal());
-        result = &mLightingInfoEntries.back();
-    }
 
-    const float fade = LightFade(p, r);
-    result->mPosition = p;
-    result->mRadius = r;
-    result->mFade = fade;
-    result->mShaderData = &mGlobalShaderDataLightingInfo;
-    if (mAtmosphereLightingEnabled && p.x * p.x + p.y * p.y + p.z * p.z >= kDefaultRiseSetScale)
-        AcquireEnvEntry(result, FUN_007052e0((float*)&p, fade));
-
-    if (mNumLocalLights != 0) {
-        const int gridIndex = LocalGridIndex(p, fade);
-        if (gridIndex >= 0) {
-            const int cellID = mLocalLightGrid.mpBegin[gridIndex];
-            if (cellID >= 0) {
-                result->mLocalCellID = cellID;
-                PushBackSample((eastl::intrusive_list_node&)mLocalLightCells.Get(cellID)->mSamples, *result);
-            }
+        if (!mFreeLightingInfoEntries.empty()) {
+            result = mFreeLightingInfoEntries.back();
+            *result = SP::cLightingInfoInternal();
+            mFreeLightingInfoEntries.pop_back();
+        } else {
+            mLightingInfoEntries.push_back(SP::cLightingInfoInternal());
+            result = &mLightingInfoEntries.back();
         }
-        if (!mGlobalLights.mLightArray.empty() || result->mLocalCellID >= 0)
-            CreateLocalLightSample(result);
-    }
-    if (result->mLocalCellID < 0)
-        mGlobalSamples.push_back(*result);
+
+        const float fade = LightFade(p, r);
+        result->mPosition = p;
+        result->mRadius = r;
+        result->mFade = fade;
+        result->mShaderData = &mGlobalShaderDataLightingInfo;
+        if (mAtmosphereLightingEnabled && p.x * p.x + p.y * p.y + p.z * p.z >= kDefaultRiseSetScale)
+            AcquireEnvEntry(result, FUN_007052e0((float*)&p, fade));
+
+        if (mNumLocalLights != 0) {
+            const int gridIndex = LocalGridIndex(p, fade);
+            if (gridIndex >= 0) {
+                const int cellID = mLocalLightGrid.mpBegin[gridIndex];
+                if (cellID >= 0) {
+                    result->mLocalCellID = cellID;
+                    PushBackSample((eastl::intrusive_list_node&)mLocalLightCells.Get(cellID)->mSamples, *result);
+                }
+            }
+            if (!mGlobalLights.mLightArray.empty() || result->mLocalCellID >= 0)
+                CreateLocalLightSample(result);
+        }
+        if (result->mLocalCellID < 0)
+            mGlobalSamples.push_back(*result);
         return result;
     }
     return &mGlobalLightingInfo;
