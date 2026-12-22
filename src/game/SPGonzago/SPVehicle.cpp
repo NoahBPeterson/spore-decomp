@@ -379,6 +379,27 @@ struct cHitSphere {
     void SetSphere(const cSPVector3& position, float radius);   // 0x00c3f160
 };
 }
+struct VehicleIdEntry { uint32_t id; uint32_t a; uint32_t b; };   // 12 bytes, an EA::ResourceMan::Key
+extern VehicleIdEntry gVehicleIdTableA[12];   // 0x0169a118 weapon tool ids of the adventure mode
+extern VehicleIdEntry gVehicleIdTableB[16];   // 0x0169a1a8 weapon tool ids of the civilization mode
+extern EA::ResourceMan::Key kToolBribe;       // 0x01699ce0
+extern const int kAdventureWeaponByLocomotionTable[];             // 0x01474934 weapon index by locomotion and power, adventure mode
+extern "C" const int kWeaponByLocomotionTable[];   // 0x01474968 weapon index by locomotion and power
+extern float kMinPowerForWeapon[4];           // 0x0157d288
+// SP::cSPSpaceToolData as a vehicle weapon: the fields a vehicle sets on it.
+struct WeaponTool {
+    virtual void v00();
+    virtual int AddRef();                                    // +0x04
+    virtual int Release();                                   // +0x08
+    char pad04[0x140];
+    float mDamageMultiplier;  // +0x144
+    float mRangeMultiplier;  // +0x148
+    float mProjectileScale;  // +0x14c
+    bool mbGroundToGround;  // +0x150
+};
+struct WeaponToolManager {
+    bool CreateToolFromToolID(const EA::ResourceMan::Key& id, WeaponTool** ppTool);   // 0x0104e340
+};
 struct VStub {
     void FUN_00c3f160(void* a, float f) {                    // 0x00c3f160 ret 8
         ((cHitSphere*)this)->SetSphere(*(const cSPVector3*)a, f);
@@ -399,8 +420,8 @@ struct VehicleFields : VObjStub {  // the vehicle object as these functions see 
     u32 mStance;  // +0xb24
     char padb28[0x34];
     VObjStub* mpB5c;  // +0xb5c
-    RefStub* mpExtraTool;  // +0xb60
-    char padb64[4];
+    EA::AutoRefCount<WeaponTool> mpWeapon;  // +0xb60
+    EA::AutoRefCount<WeaponTool> mpAuxWeapon;  // +0xb64
     void** mpB68;  // +0xb68
     char padb6c[0x10];
     IResIface* mpB7c;  // +0xb7c
@@ -409,9 +430,10 @@ struct VehicleFields : VObjStub {  // the vehicle object as these functions see 
     float mVecC3c[3];  // +0xc3c
     float mFC48;  // +0xc48
     float mFC4c;  // +0xc4c
-    char padc50[0xc];
+    float mPowerStat;  // +0xc50
+    char padc54[0x8];
     float mFC5c;  // +0xc5c
-    char padc60[0x4];
+    float mRangeMultiplier;  // +0xc60
     char padc64[0x14];
     int mIC78;  // +0xc78
     int mIC7c;  // +0xc7c
@@ -455,6 +477,8 @@ struct CStub_s00c9_ef20 : VehicleFields {
     void FUN_00c9f2d0(int a);
     // ---- 00c9f330
     float FUN_00c9f330();
+    // ---- 00ca2ae0
+    void CreateDefaultTool();
     // ---- 00c9f380
     float FUN_00c9f380();
     // ---- 00c9f3d0
@@ -5108,9 +5132,50 @@ void cVehicle_s00ca_2210::FUN_00ca28a0(void* p)
 }
 
 // @ 0x00ca2ae0
-void SP::cVehicle::CreateDefaultTool()
+void CStub_s00c9_ef20::CreateDefaultTool()
 {
-    /* tool selection (large); not reconstructed */
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
+        int power = 0;
+        for (int i = 1; i < 4; ++i) {
+            if (mPowerStat >= kMinPowerForWeapon[i])
+                power = i;
+        }
+        ((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(
+            (const EA::ResourceMan::Key&)gVehicleIdTableA[kAdventureWeaponByLocomotionTable[mMode * 4 + power]], mpWeapon.AsPPTypeParam());
+        mpWeapon->mDamageMultiplier = FUN_00c9f330();
+        mpWeapon->mRangeMultiplier = mRangeMultiplier;
+        mpWeapon->mProjectileScale = mPowerStat;
+        mpWeapon->mbGroundToGround = mMode != 2;
+    } else if (mModeB == 0) {
+        int power = 0;
+        for (int i = 1; i < 4; ++i) {
+            if (mPowerStat >= kMinPowerForWeapon[i])
+                power = i;
+        }
+        ((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(
+            (const EA::ResourceMan::Key&)gVehicleIdTableB[kWeaponByLocomotionTable[mMode * 4 + power]], mpWeapon.AsPPTypeParam());
+        mpWeapon->mDamageMultiplier = FUN_00c9f330();
+        mpWeapon->mRangeMultiplier = mRangeMultiplier;
+        mpWeapon->mProjectileScale = mPowerStat;
+        mpWeapon->mbGroundToGround = mMode != 2;
+        if (mMode != 2) {
+            EA::ResourceMan::Key id(0xc15384f4, 0, 0);
+            ((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(id, mpAuxWeapon.AsPPTypeParam());
+            mpAuxWeapon->mDamageMultiplier = FUN_00c9f330();
+            mpAuxWeapon->mRangeMultiplier = mRangeMultiplier;
+            mpAuxWeapon->mProjectileScale = mPowerStat;
+            mpAuxWeapon->mbGroundToGround = false;
+        }
+    } else if (mModeB == 1) {
+        EA::ResourceMan::Key kCultureTool1(0x5a7c0045, 0, 0);
+        ((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(kCultureTool1, mpWeapon.AsPPTypeParam());
+        mpWeapon->mDamageMultiplier = FUN_00c9f330();
+        mpWeapon->mRangeMultiplier = mRangeMultiplier;
+        mpWeapon->mProjectileScale = mPowerStat;
+        mpWeapon->mbGroundToGround = mMode != 2;
+    } else if (mModeB == 2) {
+        ((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(kToolBribe, mpWeapon.AsPPTypeParam());
+    }
 }
 
 // @ 0x00ca2e80
@@ -7408,7 +7473,7 @@ extern "C" {
     void  FUN_00b5b800_s00caa980();                         // 0x00b5b800
     extern u8_s00caa610 DAT_01654c10_s00caa980;             // 0x01654c10
     extern float DAT_0157c708_s00caa980;                    // 0x0157c708
-    extern const u32_s00caa610 kWeaponTable_s00caa980[];    // 0x01474968
+    extern const int kWeaponByLocomotionTable[];    // 0x01474968
     extern const u32_s00caa610 kWeaponParts_s00caa980[];    // 0x0169a1a8
 }
 inline char HasProp_s00caa980(void* pl, u32_s00caa610 key, Property** out) {
@@ -7538,10 +7603,10 @@ void __fastcall ReadWeaponsFromPropList_s00caa980(cVehicle_s00caa610* this_)
                 bool matched = false;
                 for (int row = 0; row < 3 && !matched; ++row) {
                     for (int col = 0; col < 4; ++col) {
-                        const u32_s00caa610* rec = &kWeaponParts_s00caa980[kWeaponTable_s00caa980[row * 4 + col] * 3];
+                        const u32_s00caa610* rec = &kWeaponParts_s00caa980[kWeaponByLocomotionTable[row * 4 + col] * 3];
                         if (rec[0] == weaponID && rec[1] == 0 && rec[2] == 0) {
                             if (row != (int)faction) {
-                                const u32_s00caa610* src = &kWeaponParts_s00caa980[kWeaponTable_s00caa980[faction * 4 + col] * 3];
+                                const u32_s00caa610* src = &kWeaponParts_s00caa980[kWeaponByLocomotionTable[faction * 4 + col] * 3];
                                 parts[0] = src[0]; parts[1] = src[1]; parts[2] = src[2];
                             }
                             matched = true;
@@ -7550,7 +7615,7 @@ void __fastcall ReadWeaponsFromPropList_s00caa980(cVehicle_s00caa610* this_)
                     }
                 }
                 if (!matched) {
-                    const u32_s00caa610* src = &kWeaponParts_s00caa980[kWeaponTable_s00caa980[faction * 4] * 3];
+                    const u32_s00caa610* src = &kWeaponParts_s00caa980[kWeaponByLocomotionTable[faction * 4] * 3];
                     parts[0] = src[0]; parts[1] = src[1]; parts[2] = src[2];
                 }
             }
@@ -11169,8 +11234,6 @@ void InitPathFollowingLocomotionAttributes()
 }
 }
 
-struct VehicleIdEntry { uint32_t id; uint32_t a; uint32_t b; };   // 12 bytes
-extern VehicleIdEntry gVehicleIdTableA[12];   // 0x0169a118
 
 // @ 0x013579e0
 // Static initialiser: 12 ids, each with two zeroed words.
