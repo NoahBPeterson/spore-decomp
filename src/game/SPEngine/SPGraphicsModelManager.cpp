@@ -8743,10 +8743,27 @@ static inline void GetFloatProperty(SP::cPropertyList* propList, unsigned int id
 }
 
 // @ 0x00751b30
-namespace SP {
-void cModelWorld_UpdateHighlightProps(void* self)
-{ (void)self; }
-}  // namespace SP
+void SP::cModelWorld::UpdateHighlightProps()
+{
+    if (!mHighlightProps)
+        SP::PropertyManager()->GetPropertyList(0x823d6818, 0x40200100, mHighlightProps.AsPPTypeParam());
+    if (mHighlightProps) {
+        GetUint32Property(mHighlightProps, 0x40c44a05, mHighlightLengthMS);
+        GetFloatProperty(mHighlightProps, 0x298c3112, mHightlightFreq);
+        GetFloatProperty(mHighlightProps, 0x59d61047, mHoldAmplitude);
+        GetFloatProperty(mHighlightProps, 0x8c0d0f88, mFlashAmplitude);
+    }
+
+    float* vals;
+    int count;
+    if (SP::GetPropertyAsFloatArray(mHighlightProps, 0x4c08536, &count, &vals)) {
+        static_cast<HighlightCurveVector&>(mHighlightCurve).resize(count);
+        memcpy(mHighlightCurve.begin(), vals, count * sizeof(float));
+    } else {
+        static_cast<HighlightCurveVector&>(mHighlightCurve).clear();
+    }
+    GetFloatProperty(mHighlightProps, 0x4c08537, mHighlightLife);
+}
 
 // @ 0x00751d00
 namespace SP {
