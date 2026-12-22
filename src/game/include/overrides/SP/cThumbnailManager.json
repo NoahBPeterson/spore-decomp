@@ -61,5 +61,31 @@
       "void SetBlurParams(cSPVector2 const &, cSPVector2 const &, cSPVector2 const &, cSPVector2 const &, float); // 0x007b2820"
     ],
     "evidence": "retail cThumbnailManager::InitPostProcessEffect (0x007ba350, byte-exact) allocates 0xe4 (228) bytes for cJobPostFilter at 0x007ba3b7 (dev 0xac + 56 bytes = 0xe4) and calls SetBlurParams (0x007b2820), which writes 14 floats at +0xac..+0xe0"
+  },
+  "SP::cThumbnailManager::cAmbOccJob": {
+    "insert": [
+      {
+        "after": "mAOSplatterViewer",
+        "name": "mRetailMatrix014",
+        "type": "float[16]",
+        "size": 64,
+        "desc": "arr:float:16"
+      },
+      {
+        "after": "mRetailMatrix014",
+        "name": "mRetailMatrix054",
+        "type": "float[16]",
+        "size": 64,
+        "desc": "arr:float:16"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "void DrawAOMeshes(SP::cViewer *, SP::cRenderTargetRectID const &)",
+        "replace": "void DrawAOMeshes(SP::cViewer *, SP::cRenderTargetRectID const &, SP::cRenderStats *)",
+        "evidence": "retail 0x007b3820 returns with `ret 0xc`; its third argument goes to every mesh draw call 0x0072ace0 as the render statistics"
+      }
+    ],
+    "evidence": "retail DrawLayer 0x007b6730 (byte-exact) copies two 64-byte matrices into this+0x14 and this+0x54 between the two viewers and the two rectangles at +0x94/+0x9c; Init 0x007bf9c0 (byte-exact) writes +0xc0, +0xc4, +0xc8 and +0xd8 and DrawAOMeshes 0x007b3820 walks the mesh vector at +0xac: every dev member from mAOShadowMapRectID on sits 0x80 higher"
   }
 }

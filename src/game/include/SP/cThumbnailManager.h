@@ -58,7 +58,7 @@ class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::M
   class cPaletteThumbnailJob;
   class cTimelineImage;
   class cTimelineJob;
-  // dev size 0x58 -> retail size 0x5c (re-laid from the PDB, unverified in retail)
+  // dev size 0x58 -> retail size 0xdc (re-laid from the PDB, unverified in retail)
   class cAmbOccJob : public SP::cILayer /* +0x0 */, public EA::RefCountVTemplate<int> /* +0x4 */ {
    public:
     // vtable retail address unknown ({for `SP::cILayer'} (retail vtable not located)): 5 retail slots, 5 dev slots
@@ -76,23 +76,25 @@ class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::M
 
     void Shutdown();                                                       // dev only
     cAmbOccJob();                                                          // dev only
-    void DrawAOMeshes(SP::cViewer *, SP::cRenderTargetRectID const &);     // dev only
+    void DrawAOMeshes(SP::cViewer *, SP::cRenderTargetRectID const &, SP::cRenderStats *); // 0x007b3820
     void Init(SP::cILayer *, SP::cIModelWorld *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> const &, SP::cViewer *, SP::cViewer *, SP::cRenderTargetRectID const &, SP::cRenderTargetRectID const &, unsigned int, bool); // dev only
 
    public:  // data (retail offsets)
     SP::cViewer* mAOShadowMapViewer;                             // 0x00c relaid
     SP::cViewer* mAOSplatterViewer;                              // 0x010 relaid
-    SP::cRenderTargetRectID mAOShadowMapRectID;                  // 0x014 relaid
-    SP::cRenderTargetRectID mAOSplatterRectID;                   // 0x01c relaid
-    EA::AutoRefCount<SP::cILayer> mShadowLayer;                  // 0x024 relaid
-    EA::AutoRefCount<SP::cIModelWorld> mModelWorld;              // 0x028 relaid
-    eastl::vector<EA::AutoRefCount<SP::cMeshData>,eastl::sp_vector_allocator> mMeshes; // 0x02c relaid
-    unsigned int mAOPassIndex;                                   // 0x040 (dev 0x03c) relaid
-    bool mInitialized;                                           // 0x044 (dev 0x040) relaid
-    SP::cShaderDataEditorShadows mAOShadowShaderData;            // 0x048 (dev 0x044) relaid
-    bool mStreamToRW;                                            // 0x058 (dev 0x054) relaid
+    float mRetailMatrix014[16];                                  // 0x014 retail-only
+    float mRetailMatrix054[16];                                  // 0x054 retail-only
+    SP::cRenderTargetRectID mAOShadowMapRectID;                  // 0x094 (dev 0x014) relaid
+    SP::cRenderTargetRectID mAOSplatterRectID;                   // 0x09c (dev 0x01c) relaid
+    EA::AutoRefCount<SP::cILayer> mShadowLayer;                  // 0x0a4 (dev 0x024) relaid
+    EA::AutoRefCount<SP::cIModelWorld> mModelWorld;              // 0x0a8 (dev 0x028) relaid
+    eastl::vector<EA::AutoRefCount<SP::cMeshData>,eastl::sp_vector_allocator> mMeshes; // 0x0ac (dev 0x02c) relaid
+    unsigned int mAOPassIndex;                                   // 0x0c0 (dev 0x03c) relaid
+    bool mInitialized;                                           // 0x0c4 (dev 0x040) relaid
+    SP::cShaderDataEditorShadows mAOShadowShaderData;            // 0x0c8 (dev 0x044) relaid
+    bool mStreamToRW;                                            // 0x0d8 (dev 0x054) relaid
   };
-  // sizeof(cAmbOccJob) expected 0x5c (unverified)
+  // sizeof(cAmbOccJob) expected 0xdc (unverified)
 
   // dev size 0xa8 -> retail size 0xac (14 members exact-backed, 2 conflicts, 0 retail-only, 5 unverified)
   // evidence: view s007bced0 is the evidence: 14 of 14 shared members agree with the re-laid offsets, 4 byte-exact users, shifts [0], declared size 0xe4

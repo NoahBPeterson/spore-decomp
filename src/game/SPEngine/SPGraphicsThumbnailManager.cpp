@@ -4451,9 +4451,67 @@ void partial_007b3630(void*)
 void partial_007b3760(void*)
 {}
 
+struct IdentityRows {
+    __m128 xAxis, yAxis, zAxis, wAxis;
+    IdentityRows& operator=(const IdentityRows& o) { xAxis = o.xAxis; yAxis = o.yAxis; zAxis = o.zAxis; wAxis = o.wAxis; return *this; }
+    void SetIdentity()
+    {
+        xAxis = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);
+        yAxis = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
+        zAxis = _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f);
+        wAxis = _mm_setzero_ps();
+    }
+};
+
+// Render-state setters: depth test on is D3DCMP_LESSEQUAL (4), off is D3DCMP_ALWAYS (8).
+static __forceinline void SetZTest(bool enable)
+{
+    g_renderStateDirty |= 0x10000;
+    if (enable)
+        g_activeBlendModeAO = 4;
+    else
+        g_activeBlendModeAO = 8;
+}
+static __forceinline void SetZWrite(unsigned int enable)
+{
+    g_renderStateDirty |= 0x80;
+    g_activeTexStageAO = enable;
+}
+
 // @ 0x007b3820
-void partial_007b3820(void*)
-{}
+void SP::cThumbnailManager::cAmbOccJob::DrawAOMeshes(SP::cViewer* pViewer, const SP::cRenderTargetRectID& rectID, SP::cRenderStats* pStats)
+{
+    if (mMeshes.mpBegin == mMeshes.mpEnd)
+        return;
+
+    g_softStateDirty |= 1;
+    g_transformType = 4;
+    g_currentTransform = g_transformBuffer;
+    IdentityRows identity;
+    identity.SetIdentity();
+    reinterpret_cast<IdentityRows&>(g_transformBuffer) = identity;
+
+    const int blendMode = GetBlendMode();
+    SetBlendMode(0x10002);
+    const unsigned int zWrite = g_activeTexStageAO;
+    const unsigned int zTest = g_activeBlendModeAO == 4;
+    SetZTest(false);
+    SetZWrite(0);
+
+    PushNullShaderData();
+    SP::RenderViewer* const viewer = reinterpret_cast<SP::RenderViewer*>(pViewer);
+    viewer->SetRaster(const_cast<SP::cRenderTargetRectID*>(&rectID), true);
+    if (viewer->Update()) {
+        viewer->Clear(7);
+        for (unsigned int i = 0; i < mMeshes.size(); ++i)
+            StreamMeshToRw(mMeshes.mpBegin[i].mpObject, pStats, 0, 0, 0, 0);
+        viewer->FlushEnd();
+    }
+    FUN_00777c10();
+    SetBlendMode(blendMode);
+    SetZTest(zTest != 0);
+    SetZWrite(zWrite);
+}
 
 // @ 0x007b39d0
 void W39d0::f()
