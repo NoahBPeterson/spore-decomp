@@ -759,11 +759,6 @@ struct cTxDownload {
     cAssetMetadataLite* mpMetadata;       // +0x20
     bool HandleResult(int err, void* a, void* b);   // 0x00616ed0
 };
-struct cFeedDoc {                         // SP::Feed::AtomDocument: entries of 0x118 bytes at +0x60..+0x64
-    char pad[0x60];
-    char* mpEntriesBegin;
-    char* mpEntriesEnd;
-};
 struct IRecordLite {
 virtual int s0();
 virtual int s1();
@@ -789,21 +784,7 @@ virtual int s11();
 virtual int s12();
     virtual bool OpenRecord(const ResourceKey_s0061_6360* key, IRel2** pOut, int access, int createMode, int a, int b);   // +0x34
 };
-struct cHttpRequestRef {                  // EA::AutoRefCount<HTTPRequest> wrapper (out-of-line helpers)
-    char* mp;
-    void** GetAddressOf();                // 0x0060d240
-    void Release();                       // 0x0060d210
-};
 bool __cdecl CreateHTTPGetRequest(const char* url, void* stream, void** ppOut);   // 0x00944450
-struct cTxThumbnail {
-    void** vtbl; int mnRef; char pad8[4];
-    cFeedDoc* mpFeed;                     // +0xc
-    unsigned mnEntryIndex;                // +0x10
-    ResourceKey_s0061_6360 mAssetKey;                // +0x14 (instance, ?, group)
-    int pad20;
-    IRel2* mpRecord;                      // +0x24
-    bool ConstructRequest(char** ppOut);   // 0x00617010
-};
 // ---- items of slice s00616360 end
 
 // ---- items of slice s00617130 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1534,7 +1515,9 @@ struct AtomEntry {  // 0x118 bytes
   int64_t mKey;  // +0x30
   uint32_t pad1[(0x8c - 0x38) / 4];
   ImageURLMap mImageURLs;  // +0x8c
-  uint32_t pad3[(0xb8 - 0xa4) / 4];
+  uint32_t pad3[(0xa8 - 0xa4) / 4];
+  const char* mThumbnailURL;  // +0xa8
+  uint32_t pad4[(0xb8 - 0xac) / 4];
   const char* mURL;  // +0xb8
   uint32_t pad2[(0x118 - 0xbc) / 4];
   void Destruct();  // 0x00546f80
@@ -4288,42 +4271,6 @@ bool cTxDownload::HandleResult(int err, void* a, void* b)
     }
     return false;}
 
-// @ 0x00617010
-bool cTxThumbnail::ConstructRequest(char** ppOut)
-{
-    cFeedDoc* feed = mpFeed;
-    if (feed) {
-        int count = (int)(feed->mpEntriesEnd - feed->mpEntriesBegin) / 0x118;
-        if (mnEntryIndex <= (unsigned)count) {
-            char* entry = feed->mpEntriesBegin + mnEntryIndex * 0x118;
-            ResourceKey_s0061_6360 key = mAssetKey;
-            key.typeID = 0x2f7d0004;
-            IDatabase* db = (IDatabase*)SP_GetSaveArea(0x11ac19d);
-            if (db) {
-                IRel2** pRecord = &mpRecord;
-                if (*pRecord) {
-                    IRel2* old = *pRecord;
-                    *pRecord = 0;
-                    old->ReleaseSlot2();
-                }
-                if (db->OpenRecord(&key, pRecord, 2, 2, 0, 0)) {
-                    IRecordLite* rec = (IRecordLite*)*pRecord;
-                    const char* url = *(const char**)(entry + 0xa8);
-                    cHttpRequestRef req;
-                    req.mp = 0;
-                    if (CreateHTTPGetRequest(url, rec->GetStream(), req.GetAddressOf())) {
-                        *(int*)(req.mp + 0xd94) = 0x15206f0;
-                        _InterlockedExchangeAdd((volatile long*)(req.mp + 4), 1);
-                        *ppOut = req.mp;
-                    }
-                    req.Release();
-                    return true;
-                }
-            }
-        }
-    }
-    return false;
-}
 
 // support for cFeedAssetTx::HandleResult (0x00617130)
 struct cFeedDocRef_s0061_7130 {  // feed owner: id at +0x18, timed-record table at +0x60
@@ -5880,6 +5827,13 @@ namespace SP { namespace Pollen {
 struct ImageRecordPtr {
   IRecordLite* mpObject;
   IRel2** AsPPTypeParam();  // 0x00c463d0
+  void Reset() {
+    IRel2* const record = (IRel2*)mpObject;
+    if (record) {
+      mpObject = 0;
+      record->ReleaseSlot2();
+    }
+  }
 };
 // Downloads one of the extra pictures of a feed entry into the asset's PNG record.
 class cGetFeedEntryImageTransaction : public cITransaction_s0061_96c0 {
@@ -5923,6 +5877,47 @@ bool cGetFeedEntryImageTransaction::ConstructRequest(EA::Internet::HTTPRequest_s
   return false;
 }
 }}  // namespace SP::Pollen
+
+namespace SP { namespace Pollen {
+// Downloads the thumbnail of a feed entry into the asset's PNG record.
+class cGetFeedEntryThumbnailTransactionRetail : public cITransaction_s0061_96c0 {
+ public:
+  uint32_t mReserved;                 // +0x8 (a word the generated class does not have)
+  AtomDocument* mpFeed;               // +0xc
+  uint32_t mnEntryIndex;              // +0x10
+  ResourceKey_s0061_6360 mAssetKey;   // +0x14
+  void* mpMetadata;                   // +0x20
+  ImageRecordPtr mpRecord;            // +0x24
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x00617010
+};
+}}  // namespace SP::Pollen
+
+// @ 0x00617010
+bool SP::Pollen::cGetFeedEntryThumbnailTransactionRetail::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+{
+  AtomDocument* const feed = mpFeed;
+  if (feed && mnEntryIndex <= Entries_00618f60(feed).size()) {
+    AtomEntry& feedEntry = Entries_00618f60(feed)[mnEntryIndex];
+    ResourceKey_s0061_6360 thumbnailKey = mAssetKey;
+    thumbnailKey.typeID = 0x2f7d0004;
+    IDatabase* const database = (IDatabase*)SP_GetSaveArea(0x11ac19d);
+    if (database) {
+      mpRecord.Reset();
+      if (database->OpenRecord(&thumbnailKey, (IRel2**)&mpRecord.mpObject, 2, 2, 0, 0)) {
+        IRecordLite* const record = mpRecord.mpObject;
+        const char* const url = feedEntry.mThumbnailURL;
+        HTTPRequestHolder pHTTPRequest;
+        if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url, record->GetStream(), pHTTPRequest.AsPPTypeParam())) {
+          pHTTPRequest.mpObject->mpCallbacks = (const void*)kResponseCallbacks;
+          pHTTPRequest.mpObject->AddRef();
+          *ppRequest = pHTTPRequest.mpObject;
+        }
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 // @ 0x0061bf50
 namespace SP { namespace Pollen {

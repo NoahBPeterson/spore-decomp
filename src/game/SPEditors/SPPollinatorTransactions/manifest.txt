@@ -85,3 +85,4 @@
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cTelemetryUploadTransaction@Pollen@SP@@UAE_NPAPAVHTTPRequest@Internet@EA@@@Z  0061b0e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cYouTubeVideoUploadTransaction@Pollen@SP@@UAE_NIPAVHTTPResponse@Internet@EA@@AAVcTransactionQueue@23@@Z  0061b9a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cYouTubeAuthenticationTransaction@Pollen@SP@@UAE_NIPAVHTTPResponse@Internet@EA@@AAVcTransactionQueue@23@@Z  0061b3b0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?ConstructRequest@cGetFeedEntryThumbnailTransactionRetail@Pollen@SP@@QAE_NPAPAVHTTPRequest_s0061_96c0@Internet@EA@@@Z  00617010  /O2 /MD /Gy /TP /Isrc/game/include
