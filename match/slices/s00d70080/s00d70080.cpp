@@ -256,48 +256,109 @@ float FUN_00d705b0(cSPCreatureBase* self);                                    //
 void  FUN_00d70b10(float dt, cSPCreatureBase* self, EatCtx* ctx);             // 0x00d70b10
 bool  FUN_00d70ed0(cSPCreatureBase* self, int, int, int, int, EatState* st, TargetHolder* holder);  // 0x00d70ed0
 
-// ==================================================================================
-// @ 0xd70080
-Vec3* SP::WARN_AVATAR_memory_block::FindAnimTargetPosition(Vec3* out, cSPCreatureBase* self)
+struct Vec3_s00d7_0080 {
+    float x, y, z;
+    Vec3_s00d7_0080() {}
+    Vec3_s00d7_0080(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00d7_0080(const Vec3_s00d7_0080& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00d7_0080& operator=(const Vec3_s00d7_0080& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    Vec3_s00d7_0080& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00d7_0080 operator+(const Vec3_s00d7_0080& o) const { return Vec3_s00d7_0080(x + o.x, y + o.y, z + o.z); }
+    Vec3_s00d7_0080 operator-(const Vec3_s00d7_0080& o) const { return Vec3_s00d7_0080(x - o.x, y - o.y, z - o.z); }
+    Vec3_s00d7_0080 operator*(float s) const { return Vec3_s00d7_0080(x * s, y * s, z * s); }
+};
+static inline Vec3_s00d7_0080 Normalize_s00d7_0080(Vec3_s00d7_0080 v)
 {
-    (void)this;
-    cSPCreatureBase* avatar = NounManager()->GetAvatar();
-    Vec3* ap = avatar->mLoco.GetPosition();
-    out->x = ap->x;
-    out->y = ap->y;
-    out->z = ap->z;
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    const float length = (float)sqrt(square + 1.0e-8f);
+    const float inverse = 1.0f / length;
+    return Vec3_s00d7_0080(v) *= inverse;
+}
+struct Quaternion_s00d7_0080 {
+    float x, y, z, w;
+};
+struct Locomotion_s00d7_0080 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00d7_0080& GetPosition();                            // +0x2c
+    virtual const Quaternion_s00d7_0080& GetOrientation();              // +0x30
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual Vec3_s00d7_0080 GetDirection();                                  // +0x5c
+};
+struct CreatureHead_s00d7_0080 {
+    virtual void Slot00();
+    char pad004[0xc0 - 4];
+};
+struct Creature_s00d7_0080 : CreatureHead_s00d7_0080, Locomotion_s00d7_0080 {           // the locomotion is at +0xc0
+};
+struct GameNounManager_s00d7_0080 {
+    Creature_s00d7_0080* GetAvatar();                                   // 0x00b1fdb0
+};
+GameNounManager_s00d7_0080* NounManager_s00d7_0080();                           // 0x00b3d300
+Vec3_s00d7_0080 Rotate_s00d7_0080(const Vec3_s00d7_0080& v, const Quaternion_s00d7_0080& rotation);  // 0x0059aed0
+extern const Vec3_s00d7_0080 kRight_s00d7_0080;                                      // 0x0169ee04
+static inline float Dot_s00d7_0080(const Vec3_s00d7_0080& a, Vec3_s00d7_0080 b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static inline Vec3_s00d7_0080 Direction_s00d7_0080(const Vec3_s00d7_0080& a, const Vec3_s00d7_0080& b)
+{
+    Vec3_s00d7_0080 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+struct WarnAvatarState_s00d7_0080 {                                  // WARN_AVATAR_memory_block
+    Vec3_s00d7_0080 FindAnimTargetPosition(Creature_s00d7_0080* pCreature);
+};
+Vec3_s00d7_0080* RotateTo_s00d7_0080(Vec3_s00d7_0080* pResult, const Vec3_s00d7_0080& v, const Quaternion_s00d7_0080& rotation);  // 0x0059aed0
+static inline void Set_s00d7_0080(Vec3_s00d7_0080& out, const Vec3_s00d7_0080& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
 
-    Vec3* sp = self->mLoco.GetPosition();
-    Vec3* ap2 = avatar->mLoco.GetPosition();
-    float dy = ap2->y - sp->y;
-    float dz = ap2->z - sp->z;
-    float dx = ap2->x - sp->x;
-    float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + kEps_13ec4b8);
-    float nx = dx * inv, ny = dy * inv, nz = dz * inv;
-
-    Vec3 face;
-    Vec3* fp = self->mLoco.GetDirection(&face);
-    float dot = fp->x * nx + fp->y * ny + fp->z * nz;
-    if (dot < 0.0f) {
-        void* x = self->mLoco.Slot30();
-        Vec3 tmp;
-        Vec3* v = FUN_0059aed0(&tmp, gBasis_169ee04, x);
-        float vx = v->x * kFive;
-        float vy = v->y * kFive;
-        float vz = v->z * kFive;
-        float dot2 = v->x * fp->x + v->y * fp->y + v->z * fp->z;
-        Vec3* p = self->mLoco.GetPosition();
-        if (dot2 > kZero) {
-            out->x = p->x + vx;
-            out->y = p->y + vy;
-            out->z = p->z + vz;
-        } else {
-            out->x = p->x - vx;
-            out->y = p->y - vy;
-            out->z = p->z - vz;
-        }
+// @ 0x00d70080
+// The place beside the creature that the avatar is told to step to: the avatar's own position, or five units to the
+// creature's side when the avatar stands behind it.
+Vec3_s00d7_0080 WarnAvatarState_s00d7_0080::FindAnimTargetPosition(Creature_s00d7_0080* pCreature)
+{
+    Creature_s00d7_0080* pAvatar = NounManager_s00d7_0080()->GetAvatar();
+    Vec3_s00d7_0080 position = pAvatar->GetPosition();
+    Vec3_s00d7_0080 direction = Direction_s00d7_0080(pAvatar->GetPosition(), pCreature->GetPosition());
+    direction = Normalize_s00d7_0080(direction);
+    if (Dot_s00d7_0080(pCreature->GetDirection(), direction) < 0.0f) {
+        Vec3_s00d7_0080 rotated;
+        const Vec3_s00d7_0080 right = *RotateTo_s00d7_0080(&rotated, kRight_s00d7_0080, pCreature->GetOrientation());
+        const float side = Dot_s00d7_0080(right, direction);
+        if (side > 0.0f)
+            Set_s00d7_0080(position, pCreature->GetPosition() + right * 5.0f);
+        else
+            Set_s00d7_0080(position, pCreature->GetPosition() - right * 5.0f);
     }
-    return out;
+    return position;
 }
 
 // ==================================================================================
