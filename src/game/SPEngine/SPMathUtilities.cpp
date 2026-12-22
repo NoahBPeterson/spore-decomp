@@ -352,57 +352,15 @@ __declspec(noinline) RwVector3* FindOrthoVector(RwVector3* out, const RwVector3&
 namespace SP {
 void OrthonormalizeMatrix(RwMatrix33& m)
 {
-  double inv = 1.0 / (sqrt((double)m.yAxis.x * m.yAxis.x + (double)m.yAxis.y * m.yAxis.y + (double)m.yAxis.z * m.yAxis.z) + 1e-8);
-  volatile float t3 = (float)((double)m.yAxis.x * inv);
-  volatile float t4 = (float)((double)m.yAxis.y * inv);
-  volatile float t5 = (float)((double)m.yAxis.z * inv);
-  m.yAxis.x = t3;
-  m.yAxis.y = t4;
-  m.yAxis.z = t5;
-  volatile float p1 = m.yAxis.z * m.zAxis.z;
-  volatile float p2 = m.yAxis.y * m.zAxis.y;
-  volatile float p3 = m.yAxis.x * m.zAxis.x;
-  volatile float s12 = p1 + p2;
-  volatile float d = s12 + p3;
-  volatile float q3 = m.yAxis.x * d;
-  volatile float q4 = m.yAxis.y * d;
-  volatile float q5 = m.yAxis.z * d;
-  m.zAxis.x = m.zAxis.x - q3;
-  m.zAxis.y = m.zAxis.y - q4;
-  m.zAxis.z = m.zAxis.z - q5;
-  double inv2 = 1.0 / (sqrt((double)m.zAxis.x * m.zAxis.x + (double)m.zAxis.y * m.zAxis.y + (double)m.zAxis.z * m.zAxis.z) + 1e-8);
-  m.zAxis.x = (float)((double)m.zAxis.x * inv2);
-  m.zAxis.y = (float)((double)m.zAxis.y * inv2);
-  m.zAxis.z = (float)((double)m.zAxis.z * inv2);
-  volatile float u0 = m.zAxis.z * m.yAxis.y;
-  volatile float v0 = m.zAxis.y * m.yAxis.z;
-  m.xAxis.x = u0 - v0;
-  volatile float u1 = m.zAxis.x * m.yAxis.z;
-  volatile float v1 = m.yAxis.x * m.zAxis.z;
-  m.xAxis.y = u1 - v1;
-  volatile float u2 = m.yAxis.x * m.zAxis.y;
-  volatile float v2 = m.zAxis.x * m.yAxis.y;
-  m.xAxis.z = u2 - v2;
-  volatile float s0 = m.xAxis.x * m.xAxis.x;
-  volatile float s1 = m.xAxis.y * m.xAxis.y;
-  volatile float s2 = m.xAxis.z * m.xAxis.z;
-  volatile float t01 = s0 + s1;
-  volatile float len = t01 + s2;
-  if (len < 0.95f) {
-    RwVector3 tmp;
-    RwVector3* r = FindOrthoVector(&tmp, m.yAxis);
-    m.zAxis.x = r->x;
-    m.zAxis.y = r->y;
-    m.zAxis.z = r->z;
-    volatile float w0 = m.zAxis.z * m.yAxis.y;
-    volatile float w1 = m.zAxis.y * m.yAxis.z;
-    m.xAxis.x = w0 - w1;
-    volatile float w2 = m.zAxis.x * m.yAxis.z;
-    volatile float w3 = m.yAxis.x * m.zAxis.z;
-    m.xAxis.y = w2 - w3;
-    volatile float w4 = m.yAxis.x * m.zAxis.y;
-    volatile float w5 = m.zAxis.x * m.yAxis.y;
-    m.xAxis.z = w4 - w5;
+  NormalizeInPlace(m.yAxis);
+  m.zAxis -= m.yAxis * Dot(m.yAxis, m.zAxis);
+  NormalizeInPlace(m.zAxis);
+  m.xAxis = Cross(m.yAxis, m.zAxis);
+  if (LengthSquared(m.xAxis) < 0.95f) {
+    // yAxis and zAxis were (nearly) parallel
+    cSPVector3 ortho;
+    m.zAxis = *FindOrthoVector(&ortho, m.yAxis);
+    m.xAxis = Cross(m.yAxis, m.zAxis);
   }
 }
 }  // namespace SP
