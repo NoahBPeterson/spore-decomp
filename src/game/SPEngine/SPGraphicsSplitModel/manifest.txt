@@ -54,3 +54,4 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FinishGroup@SplitCtx@@QAEXXZ  0079b5d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Flush@SplitOuter@@QAEXHHHHH@Z  0079b630  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?ReleaseAndClear@@YAXPAURefVec@@@Z  0079f7b0  /O2 /MD /Gy /EHsc /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_0079fd20@@YA?AUIndexedRefs@@ABUCountedRefs_0079fd20@@@Z  0079fd20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

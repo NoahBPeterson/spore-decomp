@@ -3954,35 +3954,114 @@ void Elem14Vec::InsertN(void* posv, unsigned n, void* valv)
 }
 }
 
-// @ 0x0079fd20
-extern "C" void FUN_0079fd20(VecBase* v, VecBase* src) throw(...)
-{
-    v->mpBegin = 0; v->mpEnd = 0; v->mpCapacity = 0;
-    SplitRefObject** srcBegin = (SplitRefObject**)src->mpBegin;
-    SplitRefObject** srcEnd = (SplitRefObject**)src->mpEnd;
-    uint n = (uint)(srcEnd - srcBegin);
-    for (uint i = 0; i < n; i++) {
-        SplitRefObject* p = srcBegin[i];
-        if (p != 0) _InterlockedIncrement(&p->mnRefCount);
-        RefIndexPair* end = (RefIndexPair*)v->mpEnd;
-        if (end < (RefIndexPair*)v->mpCapacity) {
-            v->mpEnd = end + 1;
-            if (end != 0) {
-                end->mPtr = p;
-                if (p != 0) _InterlockedIncrement(&p->mnRefCount);
-                end->mIndex = (int)i;
-            }
-        } else {
-            ((Tc*)0)->m_0079f4e0((int)v->mpEnd, (int)&p);
+// A counted object, and a reference to one with its index in the source list.
+struct AtomicCount_0079fd20 {
+    volatile long mnValue;
+    long Increment() { return _InterlockedIncrement(&mnValue); }
+    long Decrement() { return _InterlockedDecrement(&mnValue); }
+    void Set(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct CountedObject_0079fd20 {
+    virtual ~CountedObject_0079fd20();
+    AtomicCount_0079fd20 mnRefCount;   // +0x04
+    void AddRef() { mnRefCount.Increment(); }
+    void Release()
+    {
+        const long count = mnRefCount.Decrement();
+        if (count != 0)
+            return;
+        mnRefCount.Set(1);
+        delete this;
+    }
+};
+struct CountedRef_0079fd20 {
+    CountedObject_0079fd20* mpObject;
+    CountedRef_0079fd20(CountedObject_0079fd20* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    CountedRef_0079fd20(const CountedRef_0079fd20& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~CountedRef_0079fd20() { if (mpObject) mpObject->Release(); }
+    CountedRef_0079fd20& operator=(const CountedRef_0079fd20& other)
+    {
+        CountedObject_0079fd20* const object = other.mpObject;
+        if (object != mpObject) {
+            CountedObject_0079fd20* const old = mpObject;
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
         }
-        if (p != 0) {
-            long old = _InterlockedDecrement(&p->mnRefCount);
-            if (old == 0) {
-                _InterlockedExchange(&p->mnRefCount, 1);
-                p->Destroy(1);
-            }
+        return *this;
+    }
+};
+struct IndexedRef {
+    CountedRef_0079fd20 mpObject;
+    int mIndex;
+    IndexedRef(const CountedRef_0079fd20& object, int index) : mpObject(object), mIndex(index) {}
+    static void* operator new(size_t, void* place) { return place; }
+    static void operator delete(void*, void*) {}
+};
+struct CountedRefs_0079fd20 {
+    CountedRef_0079fd20* mpBegin;
+    CountedRef_0079fd20* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const CountedRef_0079fd20& operator[](unsigned i) const { return mpBegin[i]; }
+};
+struct IndexedRefs {
+    IndexedRef* mpBegin;
+    IndexedRef* mpEnd;
+    IndexedRef* mpCapacity;
+    int mAllocator[2];
+    IndexedRefs() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    IndexedRefs(const IndexedRefs& other);
+    ~IndexedRefs();
+    void push_back(const IndexedRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) IndexedRef(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    // The body is here so that the compiler knows it does not keep the address of `value`.
+    __declspec(noinline) void DoInsertValue(IndexedRef* position, const IndexedRef& value)   // 0x0079f4e0
+    {
+        if (mpEnd != mpCapacity) {
+            const IndexedRef* source = &value;
+            if (source >= position && source < mpEnd)
+                ++source;
+            new (mpEnd) IndexedRef(*(mpEnd - 1));
+            for (IndexedRef* p = mpEnd - 1; p != position; --p)
+                *p = *(p - 1);
+            *position = *source;
+            ++mpEnd;
+        } else {
+            const unsigned count = (unsigned)(mpEnd - mpBegin);
+            const unsigned capacity = count ? count * 2 : 1;
+            IndexedRef* const data = (IndexedRef*)FUN_00f473a0(capacity * sizeof(IndexedRef), "Graphics", 0, 0, ALLOC_PATH, 0xd1);
+            IndexedRef* end = data;
+            for (IndexedRef* p = mpBegin; p != position; ++p, ++end)
+                new (end) IndexedRef(*p);
+            new (end) IndexedRef(value);
+            ++end;
+            for (IndexedRef* p = position; p != mpEnd; ++p, ++end)
+                new (end) IndexedRef(*p);
+            for (IndexedRef* p = mpBegin; p != mpEnd; ++p)
+                p->~IndexedRef();
+            operator delete[](mpBegin);
+            mpBegin = data;
+            mpEnd = end;
+            mpCapacity = data + capacity;
         }
     }
+};
+
+// @ 0x0079fd20
+IndexedRefs FUN_0079fd20(const CountedRefs_0079fd20& source)
+{
+    IndexedRefs result;
+    const unsigned count = source.size();
+    for (unsigned i = 0; i < count; ++i)
+        result.push_back(IndexedRef(source[i], i));
+    return result;
 }
 
 // @ 0x0079fe20
