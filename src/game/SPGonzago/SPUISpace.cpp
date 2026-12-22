@@ -7270,11 +7270,16 @@ bool CmdDeleteCargo::OnState1()
         pItem = pc;
         if (old) ((IRefCounted*)old)->Release();
     }
-    if (!pItem) { state = 2; return true; }
-    if (!FUN_00809db0(this, (void*)0x15b9268)) { state = 2; return true; }
-    state = 1;
-    int two = 2;
-    return state == two;
+    extern const char g_15b9268[];
+    if (pItem) {
+        if (FUN_00809db0(this, g_15b9268))
+            state = 1;
+        else
+            state = 2;
+        return state == 2;
+    }
+    state = 2;
+    return true;
 }
 
 // @ 0x01066520
