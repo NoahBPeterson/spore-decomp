@@ -4819,6 +4819,7 @@ public:
 
     void DestroyAnimatedCreature(eAnimatedCreatureType type, bool destroyLatestBabyOnly, uint32_t babyID);   // 0x00582d70
     void UpdateAnimatedCreature(bool active);                    // 0x0057e340
+    void SetAnimCaptureOn(uint32_t on);                          // 0x00583c50
 
     bool RunSkinPaintOnEditorModel(int kind, void* pExisting);
 
@@ -4961,17 +4962,57 @@ public:
 };
 }
 namespace SP {
-struct UndoVector {
-    void* mpBegin;      // +0x00
-    void* mpEnd;        // +0x04
-    void* mpCapacity;   // +0x08
-    uint32_t mPad0c;    // +0x0c
-    uint32_t mPad10;    // +0x10
-    void erase(void* first, void* last);
-    void FUN_005e77e0(uint32_t n);    // 0x005e77e0
-    void PushBackState(void* end, void* src);   // 0x005c8480
-    void PushBackSave(void* end, void* src);    // 0x006650c0
+// eastl::vector<EA::AutoRefCount<T>>.  DoInsertValue keeps its body here: a caller only keeps a smart pointer it
+// pushes in a register when the compiler has seen that DoInsertValue does not hold on to the reference.
+template <class T> struct UndoVector {
+    typedef EA::AutoRefCount<T> value_type;
+    value_type* mpBegin;      // +0x00
+    value_type* mpEnd;        // +0x04
+    value_type* mpCapacity;   // +0x08
+    uint32_t mAllocator[2];   // +0x0c
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    value_type& back() { return *(mpEnd - 1); }
+    void push_back(const value_type& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) value_type(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    void erase(value_type* first, value_type* last);
+    void resize(uint32_t n);                                              // 0x00584160 (states), 0x005e77e0 (resources)
+    void DoInsertValue(value_type* position, const value_type& value);    // 0x005c8480 (states), 0x006650c0 (resources)
 };
+template <class T> void UndoVector<T>::DoInsertValue(value_type* position, const value_type& value)
+{
+    if (mpEnd != mpCapacity) {
+        const value_type* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) value_type(*(mpEnd - 1));
+        for (value_type* p = mpEnd - 1; p != position; --p)
+            *p = *(p - 1);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t prevSize = size();
+        const uint32_t newSize = prevSize ? 2 * prevSize : 1;
+        value_type* const pNewData = (value_type*)operator new(newSize * sizeof(value_type), "Editor", 0, 0, 0, 0);
+        value_type* pNewEnd = pNewData;
+        for (value_type* p = mpBegin; p != position; ++p, ++pNewEnd)
+            ::new ((void*)pNewEnd) value_type(*p);
+        ::new ((void*)pNewEnd) value_type(value);
+        ++pNewEnd;
+        for (value_type* p = position; p != mpEnd; ++p, ++pNewEnd)
+            ::new ((void*)pNewEnd) value_type(*p);
+        for (value_type* p = mpBegin; p != mpEnd; ++p)
+            p->~value_type();
+        operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + newSize;
+    }
+}
 }
 namespace SP {
 struct cImageRef {
@@ -5001,7 +5042,7 @@ namespace SP {
 struct cEditorBox { float mMin[3]; float mMax[3]; };   // retail cSPBoundingBox
 struct cEditorModelStub {
     virtual void v0();
-    virtual void* GetResourceKey();    // +4
+    virtual const wchar_t* GetName();    // +4
     char pad8[0x58 - 8];
     uint32_t mNameHash;         // +0x58
     cEditorBox GetBoundingBox(bool selectableOnly);             // 0x004ad550
@@ -5051,8 +5092,28 @@ struct cBitVec_s0058_5d40 {
     void DoFillInsert(uint8_t* pos, uint32_t n, const uint8_t& value);   // 0x005151b0
 };
 struct cPartMask_s0058_5d40 { uint32_t mBits[4]; };
-struct cStateRef_s0058_5d40 { virtual void v0(); virtual void AddRef(); virtual void Release(); };   // +4, +8
-struct cSaveRef_s0058_5d40 { virtual void AddRef(); virtual void Release(); };                    // +0, +4
+// cAppModeEditorBase::cSPEditorLocalState
+struct cStateRef_s0058_5d40 : EA::RefCountVTemplate<int> {
+    int mBudget;                                 // +0x08
+    int mState;                                  // +0x0c
+    uint32_t mThemeID;                           // +0x10
+    bool mIsPainted;                             // +0x14
+    bool mIsModelDirty;                          // +0x15
+    EA::ResourceMan::Key mPaintLikeThisKey;      // +0x18
+    uint32_t mPaintLikeThisGroupId;              // +0x24
+    uint32_t mPaintLikeThisItemId;               // +0x28
+    cStateRef_s0058_5d40()
+        : EA::RefCountVTemplate<int>(0), mBudget(0), mState(0), mThemeID(0), mIsPainted(false), mIsModelDirty(false),
+          mPaintLikeThisGroupId(0), mPaintLikeThisItemId(0) {}
+    virtual ~cStateRef_s0058_5d40();
+};
+// cEditorResource
+struct cSaveRef_s0058_5d40 {
+    virtual int AddRef();
+    virtual int Release();
+    char pad4[0xac - 4];
+    cSaveRef_s0058_5d40();                       // 0x004b9c70
+};
 }
 namespace SP {
 class cAppModeEditorBase_s0058_5d40;
@@ -5064,7 +5125,7 @@ namespace SP {
 class cAppModeEditorBase_s0058_5d40 {
 public:
     char pad0[0x48];
-    uint32_t mPartMask[4];               // +0x48
+    cPartMask_s0058_5d40 mPartMask;      // +0x48 (mModelValidity)
     char pad58[0x78 - 0x58];
     cSPEditorUI_s0058_5d40* mDevUI;                 // +0x78
     char pad7c[0x84 - 0x7c];
@@ -5080,8 +5141,8 @@ public:
     cSkinFactoryStub* mTextureFactory;   // +0x154
     char pad158[0x15c - 0x158];
     uint32_t mUndoStateRef;              // +0x15c
-    UndoVector mUndoLocalStateList;      // +0x160
-    UndoVector mUndoList;                // +0x174
+    UndoVector<cStateRef_s0058_5d40> mUndoLocalStateList;   // +0x160
+    UndoVector<cSaveRef_s0058_5d40> mUndoList;              // +0x174
     int mUndosLeft;                      // +0x188
     char pad18c[0x1a4 - 0x18c];
     int mAnimCaptureState;               // +0x1a4
@@ -5147,7 +5208,7 @@ public:
     cBitVec_s0058_5d40 mSlotBits[6];     // +0x508
 
     void InitializeUndoList();                              // 0x00586690
-    __declspec(noinline) void FUN_00586410(char a, void* b); // 0x00586410
+    void AddModelToUndoList(bool stopAnimCapture, cStateRef_s0058_5d40* pLocalState);   // 0x00586410
     void FUN_00586700();                                    // 0x00586700
     uint8_t FUN_00586800(void* a);                          // 0x00586800
     void FUN_00586960();                                    // 0x00586960
@@ -5160,9 +5221,9 @@ public:
     void FUN_00580700(cPedestalModel* m, void* world, int size, uint32_t grp, uint32_t id, cImageRef* img);
     void RunSkinPaintOnEditorModel(int a, int b);           // 0x00582fe0
     void SaveSomething();                                   // 0x00577650
-    void GetState(void* state);                             // 0x00574080
-    cPartMask_s0058_5d40* BuildPartMask(cPartMask_s0058_5d40* out, void* a, void* b, int c);   // 0x0057ac00
-    void FUN_0057e340(int a);                               // 0x0057e340
+    void GetLocalState(cStateRef_s0058_5d40* pLocalState);  // 0x00574080
+    cPartMask_s0058_5d40 CalculateModelValidity(cSaveRef_s0058_5d40* pResource, const wchar_t* pName, bool bSave);   // 0x0057ac00
+    void UpdateAnimatedCreature(bool active);               // 0x0057e340
     void FUN_00585c10();
     void FUN_00573f70(char a);                              // 0x00573f70
 };
@@ -16920,22 +16981,62 @@ void cAppModeEditorBase_s0058_5d40::ContinueSaveInProgress()
 
 
 // @ 0x00586410
-void SP::cAppModeEditorBase_s0058_5d40::FUN_00586410(char a, void* b)
+void SP::cAppModeEditorBase_s0058_5d40::AddModelToUndoList(bool stopAnimCapture, cStateRef_s0058_5d40* pLocalState)
 {
-    (void)a;
-    (void)b;
-    mUndoLocalStateList.erase(mUndoLocalStateList.mpBegin, mUndoLocalStateList.mpEnd);
-    mUndoList.erase(mUndoList.mpBegin, mUndoList.mpEnd);
+    if (mUndosLeft < (int)mUndoList.size()) {
+        mUndoList.resize(mUndosLeft);
+        mUndoLocalStateList.resize(mUndosLeft);
+    }
+    if (mUndosLeft > 0)
+        mb4b3 = true;
+
+    EA::AutoRefCount<cStateRef_s0058_5d40> localState;
+    if (pLocalState)
+        localState = pLocalState;
+    else {
+        localState = new ("Editor", 0, 0, 0, 0) cStateRef_s0058_5d40;
+        GetLocalState(localState);
+    }
+    mUndoLocalStateList.push_back(localState);
+
+    EA::AutoRefCount<cSaveRef_s0058_5d40> resource(new ("Editor", 0, 0, 0, 0) cSaveRef_s0058_5d40);
+    mEditorSaveModel->SaveResource(resource);
+    mUndoList.push_back(resource);
+
+    ++mUndosLeft;
+    if (mDevUI) {
+        mDevUI->EnableRedoButton(false);
+        mDevUI->EnableUndoButton(mUndosLeft > 1);
+    }
+    mEditorSaveModel->FUN_004adfc0(0);
+    if (stopAnimCapture)   // through the other view: 0x00583c50 is still an empty stub on this one, and cl drops the call
+        ((cAppModeEditorBase_s0058_2fe0*)this)->SetAnimCaptureOn(0);
+
+    if (mEditorMode == 0) {
+        if (mPaletteUILoaded && mCreatureId) {
+            if (mb385)
+                UpdateAnimatedCreature(false);
+            ((cSPEditorAnimatedCreatureManager_s0058_2fe0*)mPaletteUILoaded)->DestroyCreature(mCreatureId);
+            mCreatureId = 0;
+        }
+        mb39a = true;
+    }
+
+    cEditorModelStub* pModel = mEditorSaveModel;
+    cSaveRef_s0058_5d40* pLatest = mUndoList.back();
+    const wchar_t* pName = pModel->GetName();
+    mPartMask = CalculateModelValidity(pLatest, pName, true);
+    mDevUI->UpdateUIBasedOnModelSaveability();
 }
 
 // @ 0x00586690
 void SP::cAppModeEditorBase_s0058_5d40::InitializeUndoList()
 {
     mUndosLeft = 0;
-    SP::UndoVector& undo = mUndoList;
+    SP::UndoVector<cSaveRef_s0058_5d40>& undo = mUndoList;
     undo.erase(undo.mpBegin, undo.mpEnd);
     mUndoLocalStateList.erase(mUndoLocalStateList.mpBegin, mUndoLocalStateList.mpEnd);
-    FUN_00586410(0, 0);
+    AddModelToUndoList(false, 0);
     ((SP::cSPEditorUI*)mDevUI)->EnableUndoButton(0);
     ((SP::cSPEditorUI*)mDevUI)->EnableRedoButton(0);
     *(bool*)((char*)this + 0x4b3) = 0;
@@ -17080,7 +17181,7 @@ void SP::cAppModeEditorBase_s0058_5d40::FUN_00586960()
     mpHandleObj = 0;
     if (mpSpine != 0)
         ((SP::cSpine75*)mpSpine)->SetFlag(0, 1);
-    FUN_00586410(1, 0);
+    AddModelToUndoList(true, 0);
 }
 
 // @ 0x00586b00
@@ -21752,7 +21853,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
             if (region >= 0 && region <= 2) {
                 mEditorModel->SetRegionColor(region, color);
                 mbModelPainted = true;
-                ((SP::cAppModeEditorBase_s0058_5d40*)this)->FUN_00586410(false, false);
+                ((SP::cAppModeEditorBase_s0058_5d40*)this)->AddModelToUndoList(false, 0);
                 cSPEditorModel_s0059_1fa0* model = mEditorModel;
                 if (!(mSaveSkinManager && ((SP::cSPEditorSkinManager*)mSaveSkinManager)->IsSkinPaintRunning()) && model && mSkinManager)
                     ((Ed*)mSkinManager)->Update5200((SkinDesc*)model);
@@ -21775,7 +21876,7 @@ bool cAppModeEditorBase_s0059_1fa0::HandleMessage(uint32_t messageID, void* pMes
                 mCurrentPaintTheme->WriteToProp(mEditorModel, region);
                 mbModelPainted = true;
             }
-            ((SP::cAppModeEditorBase_s0058_5d40*)this)->FUN_00586410(true, false);
+            ((SP::cAppModeEditorBase_s0058_5d40*)this)->AddModelToUndoList(true, 0);
         }
         PlayEditorSound(0x1d6253c0, 0x717e837a, color.y * 2.0f + color.x + color.z * 4.0f, 0);
         PlayUISound(0x2570ae6d);

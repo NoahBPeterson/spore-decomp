@@ -166,3 +166,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?DestroyAnimatedCreature@cAppModeEditorBase_s0058_2fe0@SP@@QAEXW4eAnimatedCreatureType@12@_NI@Z  00582d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnMouseWheel@cAppModeEditorBase_s0058_5330@@QAE_NHMMI_N@Z  005858f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandleAnimatedEvent@cAppModeEditorBase_s0058_5330@@QAE_NPAVcSPEditorAnimatedEventInfo@SP@@@Z  00585330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?AddModelToUndoList@cAppModeEditorBase_s0058_5d40@SP@@QAEX_NPAUcStateRef_s0058_5d40@2@@Z  00586410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
