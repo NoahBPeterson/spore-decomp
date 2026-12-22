@@ -59,11 +59,11 @@ void* RET_NOT_REACHED_V(int suppressed_and_therefore_unmangled);
 
 extern "C" void __cdecl operator_delete_inline(void* p, const char* tag);   // 0x00f4740d
 
-// @ 0x01210090
+// @ 0x01210090 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01210090() {}
-// @ 0x01210110
+// @ 0x01210110 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01210110() {}
-// @ 0x01210190
+// @ 0x01210190 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01210190() {}
 // @ 0x01210230
 void __cdecl FUN_01210230() {}
@@ -499,7 +499,7 @@ void Unwind_012144d0(Frame fp)
     ((T_7a9610*)((char*)fp + 0x0c))->d();
 }
 
-// @ 0x01214580
+// @ 0x01214580 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01214580(Frame fp)
 {
     ((T_576620*)((char*)fp + 8))->d();
@@ -708,7 +708,7 @@ void Unwind_01215020(Frame fp)
     ((T_69d350*)((char*)fp - 0x50))->d();
 }
 
-// @ 0x012150f0
+// @ 0x012150f0 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_012150f0(Frame fp)
 {
     ((T_a16a20*)((char*)fp + 0x00))->d();
@@ -1001,7 +1001,7 @@ void Unwind_01215b60(Frame fp)
     Del(fp, 0x08, "ArgScript/GameModelSplit");
 }
 
-// @ 0x01215e20  (fragments: two destructor thunks, FuncInfo 0x01503d94)
+// @ 0x01215e20 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01215e20(Frame fp)
 {
     CleanPtrAdd<T_4e1bf0>(fp, -0x10, 0x64);
@@ -1096,7 +1096,7 @@ void Unwind_012161c0(Frame fp)
     Clean<T_4e1bf0>(fp, -0x98);
 }
 
-// @ 0x01216210  (eleven destructor thunks off one object pointer, FuncInfo 0x01504240)
+// @ 0x01216210 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01216210(Frame fp)
 {
     CleanPtr<T_5a2300>(fp, -0x10);
@@ -1144,7 +1144,7 @@ void Unwind_01216400(Frame fp)
     Del(fp, 0x08, g_tag14133a0);
 }
 
-// @ 0x012166f0  (sixteen destructor thunks off one object pointer, FuncInfo 0x01504648)
+// @ 0x012166f0 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_012166f0(Frame fp)
 {
     CleanPtr<T_a16a20>(fp, -0x10);
@@ -1165,7 +1165,7 @@ void Unwind_012166f0(Frame fp)
     CleanPtrAdd<T_67e0f0>(fp, -0x10, 0x15c);
 }
 
-// @ 0x01216810  (nine destructor thunks off one object pointer, FuncInfo 0x01504754)
+// @ 0x01216810 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01216810(Frame fp)
 {
     CleanPtr<T_a16a20>(fp, -0x10);
@@ -1391,7 +1391,7 @@ void Unwind_01217240_handler()
     Handler_FuncInfo(0x01504ff8);
 }
 
-// @ 0x01217330  (clears bit 0 of the global at 0x0163a2ac; first funclet of the block whose handler record follows it)
+// @ 0x01217330 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01217330(Frame)
 {
     *g_pEhFlags0163a2ac &= ~1u;
@@ -1440,25 +1440,25 @@ void Unwind_01217570(Frame fp)
 
 // @ 0x01217850
 void __cdecl FUN_01217850() {}
-// @ 0x01217b10
+// @ 0x01217b10 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217b10() {}
-// @ 0x01217c10
+// @ 0x01217c10 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217c10() {}
 // @ 0x01217d50
 void __cdecl FUN_01217d50() {}
-// @ 0x01217df0
+// @ 0x01217df0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217df0() {}
-// @ 0x01217e80
+// @ 0x01217e80 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217e80() {}
 // @ 0x01217f70
 void __cdecl FUN_01217f70() {}
 // @ 0x01217fa0
 void __cdecl FUN_01217fa0() {}
-// @ 0x012181a0
+// @ 0x012181a0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_012181a0() {}
 // @ 0x01218200
 void __cdecl FUN_01218200() {}
-// @ 0x01218290
+// @ 0x01218290 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01218290() {}
 // @ 0x01218370
 void __cdecl FUN_01218370() {}
@@ -1484,7 +1484,7 @@ void __cdecl FUN_01218a20() {}
 void __cdecl FUN_01218b60() {}
 // @ 0x01218c10
 void __cdecl FUN_01218c10() {}
-// @ 0x01218c40
+// @ 0x01218c40 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01218c40() {}
 // @ 0x01218ce0
 void __cdecl FUN_01218ce0() {}
@@ -1500,19 +1500,19 @@ void __cdecl FUN_01218ea0() {}
 void __cdecl FUN_01218f10() {}
 // @ 0x01218f70
 void __cdecl FUN_01218f70() {}
-// @ 0x01219280
+// @ 0x01219280 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219280() {}
 // @ 0x01219620
 void __cdecl FUN_01219620() {}
 // @ 0x01219660
 void __cdecl FUN_01219660() {}
-// @ 0x01219770
+// @ 0x01219770 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219770() {}
-// @ 0x012197e0
+// @ 0x012197e0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_012197e0() {}
-// @ 0x01219860
+// @ 0x01219860 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219860() {}
-// @ 0x01219910
+// @ 0x01219910 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219910() {}
 // @ 0x01219950
 void __cdecl FUN_01219950() {}
@@ -1524,13 +1524,13 @@ void __cdecl FUN_01219b50() {}
 void __cdecl FUN_01219bf0() {}
 // @ 0x01219c70
 void __cdecl FUN_01219c70() {}
-// @ 0x01219cf0
+// @ 0x01219cf0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219cf0() {}
 // @ 0x01219d10
 void __cdecl FUN_01219d10() {}
 // the global flag word cleared by 0x01219d80
 extern "C" uint32_t* const g_pEhFlags0166f3a8 = (uint32_t*)0x0166f3a8;   // 0x0166f3a8
-// @ 0x01219d80  (static-init guard reset; the following __ehhandler stub shares the
+// @ 0x01219d80 (source in match/slices/s01213b70/s01213b70.cpp)
 // analysis function boundary, so the 24-byte function cannot be reproduced standalone)
 void __cdecl FUN_01219d80()
 {
@@ -1540,7 +1540,7 @@ void __cdecl FUN_01219d80()
 void __cdecl FUN_01219e00() {}
 // @ 0x01219f10
 void __cdecl FUN_01219f10() {}
-// @ 0x01219fa0
+// @ 0x01219fa0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219fa0() {}
 // @ 0x0121a090
 void __cdecl FUN_0121a090() {}
@@ -1548,29 +1548,29 @@ void __cdecl FUN_0121a090() {}
 void __cdecl FUN_0121a180() {}
 // @ 0x0121a210
 void __cdecl FUN_0121a210() {}
-// @ 0x0121a290
+// @ 0x0121a290 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a290() {}
 // @ 0x0121a2d0
 void __cdecl FUN_0121a2d0() {}
 // @ 0x0121a310
 void __cdecl FUN_0121a310() {}
-// @ 0x0121a350
+// @ 0x0121a350 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a350() {}
 // @ 0x0121a390
 void __cdecl FUN_0121a390() {}
 // @ 0x0121a3d0
 void __cdecl FUN_0121a3d0() {}
-// @ 0x0121a450
+// @ 0x0121a450 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a450() {}
 // @ 0x0121a470
 void __cdecl FUN_0121a470() {}
 // @ 0x0121a4b0
 void __cdecl FUN_0121a4b0() {}
-// @ 0x0121a520
+// @ 0x0121a520 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a520() {}
-// @ 0x0121a600
+// @ 0x0121a600 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a600() {}
-// @ 0x0121a620
+// @ 0x0121a620 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a620() {}
 // @ 0x0121a680
 void __cdecl FUN_0121a680() {}

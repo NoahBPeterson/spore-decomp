@@ -40,19 +40,19 @@ extern "C" int atexit(void (__cdecl*)());
 
 // @ 0x01218f70
 void __cdecl FUN_01218f70() {}
-// @ 0x01219280
+// @ 0x01219280 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219280() {}
 // @ 0x01219620
 void __cdecl FUN_01219620() {}
 // @ 0x01219660
 void __cdecl FUN_01219660() {}
-// @ 0x01219770
+// @ 0x01219770 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219770() {}
-// @ 0x012197e0
+// @ 0x012197e0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_012197e0() {}
-// @ 0x01219860
+// @ 0x01219860 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219860() {}
-// @ 0x01219910
+// @ 0x01219910 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219910() {}
 // @ 0x01219950
 void __cdecl FUN_01219950() {}
@@ -64,7 +64,7 @@ void __cdecl FUN_01219b50() {}
 void __cdecl FUN_01219bf0() {}
 // @ 0x01219c70
 void __cdecl FUN_01219c70() {}
-// @ 0x01219cf0
+// @ 0x01219cf0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219cf0() {}
 // @ 0x01219d10
 void __cdecl FUN_01219d10() {}
@@ -72,7 +72,7 @@ void __cdecl FUN_01219d10() {}
 void __cdecl FUN_01219e00() {}
 // @ 0x01219f10
 void __cdecl FUN_01219f10() {}
-// @ 0x01219fa0
+// @ 0x01219fa0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219fa0() {}
 // @ 0x0121a090
 void __cdecl FUN_0121a090() {}
@@ -80,29 +80,29 @@ void __cdecl FUN_0121a090() {}
 void __cdecl FUN_0121a180() {}
 // @ 0x0121a210
 void __cdecl FUN_0121a210() {}
-// @ 0x0121a290
+// @ 0x0121a290 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a290() {}
 // @ 0x0121a2d0
 void __cdecl FUN_0121a2d0() {}
 // @ 0x0121a310
 void __cdecl FUN_0121a310() {}
-// @ 0x0121a350
+// @ 0x0121a350 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a350() {}
 // @ 0x0121a390
 void __cdecl FUN_0121a390() {}
 // @ 0x0121a3d0
 void __cdecl FUN_0121a3d0() {}
-// @ 0x0121a450
+// @ 0x0121a450 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a450() {}
 // @ 0x0121a470
 void __cdecl FUN_0121a470() {}
 // @ 0x0121a4b0
 void __cdecl FUN_0121a4b0() {}
-// @ 0x0121a520
+// @ 0x0121a520 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a520() {}
-// @ 0x0121a600
+// @ 0x0121a600 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a600() {}
-// @ 0x0121a620
+// @ 0x0121a620 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a620() {}
 // @ 0x0121a680
 void __cdecl FUN_0121a680() {}
@@ -111,7 +111,7 @@ void __cdecl FUN_0121a680() {}
 // Unwind + __ehhandler fragment (partial; see partial.txt)
 // ---------------------------------------------------------------------------
 
-// @ 0x01219d80  (static-init guard reset; the following __ehhandler stub shares the
+// @ 0x01219d80 (source in match/slices/s01213b70/s01213b70.cpp)
 // analysis function boundary, so the 24-byte function cannot be reproduced standalone)
 void __cdecl FUN_01219d80()
 {
