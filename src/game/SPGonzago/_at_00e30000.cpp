@@ -10,6 +10,7 @@ extern "C" char g_13f6b3c[];
 #include "Spui/SPUIHelpers.h"
 #include <intrin.h>
 #include <math.h>
+#include <string.h>
 #include "EA/Variant.h"
 #include "cSPUIAnimator.h"
 #include "cSPUILayout.h"
@@ -1492,10 +1493,8 @@ void Vec1c::push_back_default()
     if (p < cap) {
         end = p + 1;
         _ReadWriteBarrier();
-        if (p) {
-            uint32_t* t = (uint32_t*)p;
-            t[0] = 0; t[1] = 0; t[2] = 0; t[3] = 0; t[4] = 0; t[5] = 0; t[6] = 0;
-        }
+        if (p)
+            memset(p, 0, sizeof(Elem1c));
         return;
     }
     struct Storage { uint32_t a, b, c, d, e, f, g; } tmp = {};

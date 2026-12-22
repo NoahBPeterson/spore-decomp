@@ -4,4 +4,3 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?Assign@cSocialBandEntry@@QAEPAU1@ABU1@@Z  00da5550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?create@cSocialBandPool_s00da_5900@@QAEIABUcSocialBand_s00da_5900@@@Z  00da5900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?assign@IntV@@QAEXPBH0H@Z  00da1e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FindSocialBandGroup@@YA_NPAUcSPCreatureBase_s00d9_ec20@@PBH@Z  00d9f0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

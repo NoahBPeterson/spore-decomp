@@ -864,8 +864,9 @@ void** PUI::FindPropertyUIWindow(void** out, int id)
 {
   void** __restrict o = out;
   const eastl::vector<EA::COM::IUnknown32*, eastl::sp_vector_allocator>& objs = mLayout.GetObjects();
+  int i = 0;
   int n = objs.mpEnd - objs.mpBegin;
-  for (int i = 0; i < n; i++) {
+  for (; i < n; i++) {
     {
       EA::COM::IUnknown32* obj = objs.mpBegin[i];
       UTFWinWindow* w;

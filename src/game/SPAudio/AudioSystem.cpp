@@ -3437,7 +3437,11 @@ struct HIter_s00a2_8120 {
     HIter_s00a2_8120(const HIter_s00a2_8120& x) : node(x.node), bucket(x.bucket) {}
 };
 struct Voice;
-struct InsertRes_s00a2_8120;
+struct TextureInsertResult {
+    HIter_s00a2_8120 position;
+    bool inserted;
+};
+struct TextureUniqueTag {};
 struct U32Table {
     char     pad0[4];
     void**   mpBuckets;      // +4
@@ -3449,11 +3453,11 @@ struct U32Table {
     void  T4Insert3(HIter_s00a2_8120* it, const void* pair, int tag);    // 0x00a26ce0
     void  PairInsert(HIter_s00a2_8120* it, const void* pair, int tag);   // 0x00a136f0
     HIter_s00a2_8120* PairErase(HIter_s00a2_8120* out, void* node, void** bucket);   // 0x00a27660
-    InsertRes_s00a2_8120* KInsert(InsertRes_s00a2_8120* out, const void* pair, int tag);   // 0x00a26e10
+    HIter_s00a2_8120 FUN_00833840(const Key4_s00a2_8120& key);
+    TextureInsertResult FUN_00a26e10(const Key4_s00a2_8120& entry, TextureUniqueTag tag);
     Voice** RefMapFindOrInsert(const void* key);                         // 0x00a27530
 };
 void  T4Find(U32Table* t, HIter_s00a2_8120* out, const void* key);                // 0x00a23ef0
-struct InsertRes_s00a2_8120 { void* node; void** bucket; };
 struct ENode_s00a2_8120 { unsigned pad[3]; void* owner; ENode_s00a2_8120* next; void* prev; };
 struct KeyNode { unsigned pad[1]; void* value; };
 struct Voice {
@@ -3875,6 +3879,11 @@ struct HTable_s00a2_90b0 {
     HIter_s00a2_90b0* erase(HIter_s00a2_90b0* out, HIter_s00a2_90b0 it);    // 0x00d2c9f0 (returns the iterator through out)
     HIter_s00a2_90b0* eraseNode(HIter_s00a2_90b0 node, HIter_s00a2_90b0* out);                       // 0x00a27660
     void  FreeBuckets(HNode** buckets, unsigned count);             // 0x00a24480
+    InsertRes_s00a2_90b0 FUN_00a26be0(const unsigned& key, MapTrueType);
+    InsertRes_s00a2_90b0 InsertId(const unsigned& key)
+    {
+        return FUN_00a26be0(key, MapTrueType());
+    }
     void  InsertKey(InsertRes_s00a2_90b0* out, const unsigned* key, Tag t);    // 0x00a26be0
     void  InsertPair(InsertRes_s00a2_90b0* out, const void* pair, Tag t);      // 0x00a26ce0
     void  InsertPair16(InsertRes_s00a2_90b0* out, const void* pair, Tag t);    // 0x00a26b00
@@ -3893,6 +3902,14 @@ struct IdRing_s00a2_90b0 {
     unsigned* mBegin;       // +0xfbc
     unsigned* mEnd;         // +0xfc0
     int       mSize;        // +0xfc4
+    bool empty() const { return mBegin == mEnd; }
+    unsigned& front() { return *mBegin; }
+    void pop_front()
+    {
+        if (++mBegin == cEnd)
+            mBegin = cBegin;
+        --mSize;
+    }
 };
 struct PooledTable {
     HTable_s00a2_90b0 table;                       // +0x0000
@@ -6840,9 +6857,14 @@ void AudioSys::CallAll(int a, float b, int c)
     PIt it(*mPrims.mBuckets, mPrims.mBuckets);
     if (it.node == 0) it.IncrBucket();
     PIt end(mPrims.end(), 0);
-    while (it.node != end.node) {
-        it.node->val->Update(a, b, c);
-        it.Incr();
+    if (it.node != end.node) {
+        // Load the first argument before the last to preserve retail's register order.
+        const int firstArg = static_cast<const volatile int&>(a);
+        const int lastArg = c;
+        do {
+            it.node->val->Update(firstArg, b, lastArg);
+            it.Incr();
+        } while (it.node != end.node);
     }
 }
 
@@ -8094,20 +8116,18 @@ void Sys_s00a2_8120::MaintainLRU()
 // @ 0x00a28a20
 void Sys_s00a2_8120::AddTextureRef(Key4_s00a2_8120* key)
 {
-    U32Table* map = &mTexTable;
-    HIter_s00a2_8120 it;
-    map->find(&it, key);
-    if (it.node != map->mpBuckets[map->mnBuckets]) {
-        ++((unsigned*)map->mpBuckets[map->mnBuckets])[3];
-        return;
+    U32Table& table = mTexTable;
+    Key4_s00a2_8120* found;
+    {
+        const HIter_s00a2_8120 it = table.FUN_00833840(*key);
+        found = static_cast<Key4_s00a2_8120*>(it.node);
     }
-    InsertRes_s00a2_8120 res;
-    Key4_s00a2_8120 pair;
-    pair.a = key->a;
-    pair.b = key->b;
-    pair.c = key->c;
-    pair.d = 0;
-    map->KInsert(&res, &pair, 0);
+    if (found == table.mpBuckets[table.mnBuckets]) {
+        const Key4_s00a2_8120 value = {key->a, key->b, key->c, 1};
+        table.FUN_00a26e10(value, TextureUniqueTag());
+    } else {
+        ++found->d;
+    }
 }
 
 // @ 0x00a28aa0
@@ -8454,19 +8474,12 @@ void Sys_s00a2_90b0::ClearClearTable()
 // @ 0x00a292d0
 unsigned Sys_s00a2_90b0::PopIdA()
 {
-    IdRing_s00a2_90b0* r = &mPoolA.ring;
-    if (r->mBegin == r->mEnd)
+    if (mPoolA.ring.empty())
         return 0;
-    unsigned v = *r->mBegin;
-    r->mBegin += 1;
-    if (r->mBegin == r->cEnd)
-        r->mBegin = r->cBegin;
-    r->mSize -= 1;
-    InsertRes_s00a2_90b0 out;
-    Tag tag;
-    tag.b = false;
-    mPoolA.table.InsertKey(&out, &v, tag);
-    return v;
+    const unsigned id = mPoolA.ring.front();
+    mPoolA.ring.pop_front();
+    mPoolA.table.InsertId(id);
+    return id;
 }
 
 // @ 0x00a29340
@@ -8492,19 +8505,12 @@ unsigned Sys_s00a2_90b0::PopIdC()
 // @ 0x00a293e0
 unsigned Sys_s00a2_90b0::PopIdB()
 {
-    IdRing_s00a2_90b0* r = &mPoolB.ring;
-    if (r->mBegin == r->mEnd)
+    if (mPoolB.ring.empty())
         return 0;
-    unsigned v = *r->mBegin;
-    r->mBegin += 1;
-    if (r->mBegin == r->cEnd)
-        r->mBegin = r->cBegin;
-    r->mSize -= 1;
-    InsertRes_s00a2_90b0 out;
-    Tag tag;
-    tag.b = false;
-    mPoolB.table.InsertKey(&out, &v, tag);
-    return v;
+    const unsigned id = mPoolB.ring.front();
+    mPoolB.ring.pop_front();
+    mPoolB.table.InsertId(id);
+    return id;
 }
 
 // @ 0x00a29450

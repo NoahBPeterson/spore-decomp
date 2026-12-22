@@ -63,3 +63,4 @@
 ../src/game/Havok/_at_01110000.cpp  ?nodeCount@MoppQuery_s0111_f260@@QAEHXZ  0111fa90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?ctor@MoppQuery_s0111_f260@@QAEPAU1@XZ  0111fbd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01110000.cpp  ?splitBuckets@MoppQuery_s0111_f260@@QAEXPAPAUMoppPrimRec_s0111_f260@@00000PAUMoppBucketState_s0111_f260@@@Z  0111fc30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01110000.cpp  ?snapBounds@MoppChunk_s0111_c7f0@@QAEXXZ  0111ce00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -7024,7 +7024,7 @@ CmdObj* CmdObj::Ctor()
     BaseCtor();
     *(void**)this = (void*)g_149c230;
     m08 = 0;
-    mLayout = 0;
+    static_cast<void* volatile&>(mLayout) = 0;
     void* p = operator new[](0x18u, (const char*)g_13f6b3c, 0, 0, 0, 0);
     void* layout = p ? ((LayoutAlloc*)p)->Ctor() : 0;
     void* old = mLayout;
@@ -7037,7 +7037,7 @@ CmdObj* CmdObj::Ctor()
         ((LayoutObj*)mLayout)->Shutdown(1);
         if (mLayout) {
             void* o = mLayout;
-            mLayout = 0;
+            static_cast<void* volatile&>(mLayout) = 0;
             ((IRefCounted*)o)->Release();
         }
         return this;

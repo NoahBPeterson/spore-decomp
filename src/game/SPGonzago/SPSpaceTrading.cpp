@@ -2355,8 +2355,11 @@ bool SP::cSPSpaceTrading::IsToolAvailableForTrading(uint32_t toolKey, uint32_t, 
         cPropertyManager_s0103_93a0* pManager = PropertyManager_s0103_93a0();
         pManager->GetProperty(mToolKeys.mpBegin[i].instance, 0x34d97fa, (void**)ppProperty);
         uint32_t itemToolKey = 0;
-        if (GetPropertyAsKeyInstance(*ppProperty, 0x35d5cb4, &itemToolKey) && toolKey == itemToolKey)
-            return true;
+        if (GetPropertyAsKeyInstance(*ppProperty, 0x35d5cb4, &itemToolKey)) {
+            const volatile uint32_t& returnedKey = itemToolKey;
+            if (returnedKey == toolKey)
+                return true;
+        }
     }
     *ppProperty = 0;
     return false;

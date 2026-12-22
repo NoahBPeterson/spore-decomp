@@ -120,3 +120,4 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?IsActive@FadeController@@QAEEXZ  004340c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?IsPlaying@FadeController@@QAEEXZ  00434100  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?DoInsertValues@BlkVector_0106ebb0@@QAEXPAUBlk28@@IABU2@@Z  0106ebb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?Ctor@CmdObj@@QAEPAU1@XZ  01066880  /O2 /MD /Gy /TP /Isrc/game/include

@@ -1649,7 +1649,7 @@ struct cSteerState_s00c433f0 {
 // @ 0x00c433f0
 cSteerState_s00c433f0* cSteerState_s00c433f0::Reset()
 {
-    float k6c = g_1470f1c;
+    const float k6c = (_ReadWriteBarrier(), g_1470f1c);
     m0c = 0; m10 = 0; m14 = 0;
     m20 = g_168e7e4;
     m24 = g_168e7e8;

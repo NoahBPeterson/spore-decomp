@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00d9f0a0  122  SP::FindSocialBandGroup: approximate; 141 vs 132 B - equiv FAIL (mis-called Fbc9b50 with the wrong protocol; faults) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
 00d9f2c0  609  SP::SOCIAL_BAND_REACT_Tick: stub only; 11 vs 616 B - the full behaviour tick is not reconstructed

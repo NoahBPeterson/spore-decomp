@@ -7070,6 +7070,7 @@ extern "C" void FUN_00b3f260(Elem3c** out, Elem3c* first, Elem3c* last, Elem3c* 
 Quaternion* cSpatialProxy::GetQuaternion(Quaternion* out)
 {
     int state = mState;
+    Quaternion converted;
     Quaternion* q;
     switch (state)
     {
@@ -7088,22 +7089,25 @@ Quaternion* cSpatialProxy::GetQuaternion(Quaternion* out)
     case 2:
     {
         cSPTransform_s00b3_ef30* m = mpSpatialObject->GetTransform();
-        Quaternion local;
-        q = &QuaternionFromMatrix33(local, m->mRot, 0.0f);
+        q = &QuaternionFromMatrix33(converted, m->mRot, 0.0f);
         break;
     }
     default:
-        out->x = gIdentityQuaternion[0];
-        out->y = gIdentityQuaternion[1];
-        out->z = gIdentityQuaternion[2];
-        out->w = gIdentityQuaternion[3];
-        return out;
+    {
+        Quaternion* const result = static_cast<Quaternion* const volatile&>(out);
+        result->x = gIdentityQuaternion[0];
+        result->y = gIdentityQuaternion[1];
+        result->z = gIdentityQuaternion[2];
+        result->w = gIdentityQuaternion[3];
+        return result;
     }
-    out->x = q->x;
-    out->y = q->y;
-    out->z = q->z;
-    out->w = q->w;
-    return out;
+    }
+    Quaternion* const result = static_cast<Quaternion* const volatile&>(out);
+    result->x = q->x;
+    result->y = q->y;
+    result->z = q->z;
+    result->w = q->w;
+    return result;
 }
 
 // @ 0x00b3f3a0

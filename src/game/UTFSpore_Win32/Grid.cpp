@@ -6973,9 +6973,10 @@ bool EA::UTFWinControls::SparseMatrix_s0097_4c60::GetMinMaxUsedColForRow(int row
     ((EA::UTFWinControls::TreeHdr*)this)->Find(&pNode, &row);
     if (pNode != (EA::UTFWinControls::RBN*)((char*)this + 4)) {
         EA::UTFWinControls::CellRecord* pRec = *(EA::UTFWinControls::CellRecord**)((char*)pNode + 0x20);
+        EA::UTFWinControls::CellRbtNode* pLast = ::RBTreeDecrement(
+            (EA::UTFWinControls::CellRbtNode*)((char*)pNode + 0x1c));
         *pMin = pRec->mUnknown14;
-        *pMax = *(int*)((char*)::RBTreeDecrement(
-            (EA::UTFWinControls::CellRbtNode*)((char*)pNode + 0x1c)) + 0x14);
+        *pMax = *(int*)((char*)pLast + 0x14);
         bFound = true;
     }
     return bFound;

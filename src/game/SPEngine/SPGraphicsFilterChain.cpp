@@ -2394,7 +2394,8 @@ void cFilterChain::RemoveAt(int idx) {
 
 // @ 0x006f9250
 void cFilterChain::AddFilterChain(int a, int* b) {
-    mLoaded = 0;
+    uint8_t* const loaded = &mLoaded;
+    *loaded = 0;
     int n = (int)(mDescEnd - mDescBegin) - 1;
     short idxA = -1;
     bool flagB = false;

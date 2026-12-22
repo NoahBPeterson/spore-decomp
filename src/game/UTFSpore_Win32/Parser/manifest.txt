@@ -120,3 +120,4 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  ?FUN_00842b40@@YGPBDH@Z  00842b40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ??1cIfCommand@?A0x4aba2774@@UAE@XZ  00842b70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?FUN_00844850@@YGPBDH@Z  00844850  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ??0cParser@ArgScript@EA@@QAE@XZ  00847490  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

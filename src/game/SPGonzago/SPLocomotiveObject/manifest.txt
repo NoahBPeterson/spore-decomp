@@ -27,3 +27,4 @@
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  @FUN_00c448a0@12  00c448a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?OnPathCompleted@cLocomotiveObject_s00c44760@@UAEX_N@Z  00c44760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?FUN_0133a3b0@@YAXXZ  0133a3b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?Reset@cSteerState_s00c433f0@@QAEPAU1@XZ  00c433f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
