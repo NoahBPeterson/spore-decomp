@@ -77,6 +77,22 @@ using SP::cPropertyList;
 struct BoundingBoxVariant {  // EA::Variant::operator<cSPBoundingBox const>, defined in SPEditors/SmallFunctions3.cpp
     cSPBoundingBox* GetValueBBox();  // 0x005f2320
 };
+namespace SP { extern const cSPVector3 kSPZero3; extern const cSPMatrix3 kSPIdentity3; }
+// Retail does not inline this one, but knows it only reads its argument.
+inline cSPMatrix3::cSPMatrix3(const rw::math::fpu::Matrix33Template<float, 0>& m)
+{
+  xAxis = rw::math::fpu::Vector3Value(m.xAxis);
+  yAxis = rw::math::fpu::Vector3Value(m.yAxis);
+  zAxis = rw::math::fpu::Vector3Value(m.zAxis);
+}
+inline cSPBoundingBox& cSPBoundingBox::operator=(const cSPBoundingBox& other)
+{
+  mMax = other.mMax;
+  mMin = other.mMin;
+  return *this;
+}
+inline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0), mTranslation(SP::kSPZero3), mScale(1.0f), mRotation(static_cast<const RealMat33&>(SP::kSPIdentity3)) {}
 struct RefObj;
 struct S_005c6710 {  // defined in SPEditors/SmallFunctions.cpp
     void f();  // 0x005c6710
@@ -134,7 +150,9 @@ struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000
     void ResetRollover();  // 0x005ed6c0
 }; }
 struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
+    void PreRotateBy(const cSPMatrix3&);  // 0x006ba870
     void PreRotateY(float);  // 0x006baa70
+    void ComposeTransforms(const cSPTransform&);  // 0x0040ccb0
 };
 namespace SP { extern "C" bool GetPropertyAsVector3(SP::cPropertyList const*, unsigned int, cSPVector3*) throw(...); }  // 0x006a1110
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
@@ -1760,8 +1778,8 @@ inline rw::math::fpu::Vector3Template<float, 0> Negate(const rw::math::fpu::Vect
 }
 inline void SetTransformTranslation(cSPTransform& transform, const cSPVector3& translation) {
   transform.mFlags |= cSPTransform::kHasTranslation;
-  transform.mModificationCount++;
   transform.mTranslation = translation;
+  transform.mModificationCount++;
 }
 }
 namespace SP {
@@ -1958,7 +1976,8 @@ namespace SP {
 class cModelWorld_s005f_5080 {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
-  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24)
+  PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23)
+  virtual const ::cSPBoundingBox& GetBoundingBox(cMWModel* model);  // +0x60
   virtual int GetEffectCount(class cMWModel_s005f_5080* model);  // +0x64
   PV(26) PV(27)
   virtual void StartEffect(cMWModel_s005f_5080* model, uint32_t effectID, int a, float b, int index);  // +0x70
@@ -2178,11 +2197,10 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   uint32_t pad100;
   RefVec mAdditionalModels;                   // +0x104
   uint32_t pad110[2];
-  AutoRefCount_s005f_5080<cMWModel_s005f_5080> mModel;          // +0x118
-  RefVec mStaticEffects;                   // +0x11c
-  uint32_t pad128[2];
-  RefVec mStaticEffectsTransforms;                   // +0x130
-  uint32_t pad13c[3];
+  EA::AutoRefCount<cMWModel> mModel;       // +0x118
+  ::eastl::vector<EA::AutoRefCount<SP::cMWModel>, ::eastl::sp_vector_allocator> mStaticEffects;  // +0x11c
+  ::eastl::vector<cSPTransform, ::eastl::sp_vector_allocator> mStaticEffectsTransforms;  // +0x130
+  uint32_t pad144;
   KeyVec mAdditionalModelKeys;                      // +0x148
   uint32_t pad154[3];
   bool mHasBeenFramed;                    // +0x160
@@ -2269,7 +2287,10 @@ struct ModelRef_s005f_5080 {  // EA::AutoRefCount<SP::cMWModel>
 };
 // SP::cAnimatingCreature at its retail layout, 0x18 bytes longer before mCurrentModel than the header has it.
 struct AnimatingCreature_s005f_5080 {
-  char mAnimationState[0x180];
+  int mFlags;
+  cSPVector3 mPosition;           // +0x04
+  rw::math::fpu::QuaternionTemplate<float, 0> mOrientation;  // +0x10
+  char mAnimationState[0x160];    // +0x20
   SP::cMWModel* mCurrentModel;  // +0x180
 };
 struct CreatureRef_s005f_5080 {  // EA::AutoRefCount<SP::cAnimatingCreature>
@@ -2286,7 +2307,16 @@ struct PropertyListRef_s005f_5080 {  // EA::AutoRefCount<SP::cPropertyList>
 namespace SP {
 bool GetPropertyAsKey(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* key);  // 0x006a1250
 cIEditorBaker* EditorBaker();  // 0x00401010
+extern const cSPMatrix3 kSPIdentity3;  // 0x015f1e14
 }
+rw::math::fpu::QuaternionTemplate<float, 0>* Matrix33ToQuaternion(rw::math::fpu::QuaternionTemplate<float, 0>* result, const cSPMatrix3& matrix);  // 0x0046d660
+struct ModelBounds_s005f_5080 : cSPBoundingBox {
+  ModelBounds_s005f_5080()  // 0x00576b40, the cSPBoundingBox constructor: retail inlines it in FrameModel, not in RotateModel
+  {
+    mMin = cSPVector3(FLT_MAX, FLT_MAX, FLT_MAX);
+    mMax = cSPVector3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+  }
+};
 // ---- items of slice s005f5080 end
 
 // ---- items of slice s005f4310 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4928,9 +4958,7 @@ void cSPSwatch_s005f_36d0::FrameModel()
   if (((cMWModel*)mModel.mpObject)->mPropertyList && ((cMWModel*)mModel.mpObject)->mPropertyList->HasProperty(0x1cbb2f62)) {
     bbox = ::cSPBoundingBox(*((BoundingBoxVariant&)((cMWModel*)mModel.mpObject)->mPropertyList->GetProperty(0x1cbb2f62)).GetValueBBox());
   } else {
-    const ::cSPBoundingBox& modelBBox = modelWorld->GetBoundingBox(mModel);
-    bbox.mMax = modelBBox.mMax;
-    bbox.mMin = modelBBox.mMin;
+    bbox = modelWorld->GetBoundingBox(mModel);
   }
 
   const bool hasCreature = mpImageLayers != 0;
@@ -5459,7 +5487,51 @@ void FUN_005f5080()
 // @ 0x005f55e0
 namespace SP {
 void cSPSwatch_s005f_5080::RotateModel()
-{ /* partial: the 775-byte rotation of the model's transforms is not reconstructed */ }
+{
+  if (!mModel || mUseEditorCameraController)
+    return;
+
+  cModelWorld_s005f_5080* const modelWorld = (cModelWorld_s005f_5080*)mModel->mWorld;
+  cSPTransform xform;
+  if (!mpImageLayers) {
+    ModelBounds_s005f_5080 bbox;
+    if (mModel->mPropertyList && mModel->mPropertyList->HasProperty(0x1cbb2f62)) {
+      (::cSPBoundingBox&)bbox = ::cSPBoundingBox(*((BoundingBoxVariant&)mModel->mPropertyList->GetProperty(0x1cbb2f62)).GetValueBBox());
+    } else {
+      (::cSPBoundingBox&)bbox = modelWorld->GetBoundingBox(mModel);
+    }
+    cSPVector3 newPosition = Negate(cSPVector3((bbox.mMin.x + bbox.mMax.x) * 0.5f, (bbox.mMin.y + bbox.mMax.y) * 0.5f,
+                                               (bbox.mMin.z + bbox.mMax.z) * 0.5f));
+    SetTransformTranslation(xform, newPosition);
+  }
+  ((XForm2*)&xform)->PreRotateBy(*(const cSPMatrix3*)mSwatchRotation);
+  ((XForm2*)&xform)->PreRotateY(mIsModelBaked && !mpImageLayers ? mActualAngle + DAT_0151c568 : mActualAngle);
+
+  {
+    cSPMatrix3 newRotation(static_cast<const RealMat33&>(xform.mRotation));
+    cSPVector3 newPosition;
+    newPosition = xform.mTranslation;
+    AnimatingCreature_s005f_5080* const creature = (AnimatingCreature_s005f_5080*)mpImageLayers;
+    if (creature) {
+      rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+      creature->mOrientation = *Matrix33ToQuaternion(&orientation, newRotation);
+    } else {
+      SetTransformRotation(mModel->mTransform, newRotation);
+      SetTransformTranslation(mModel->mTransform, newPosition);
+    }
+  }
+
+  if (!mStaticEffects.empty()) {
+    const int numEffects = mStaticEffects.size();
+    for (int i = 0; i < numEffects; i++) {
+      cMWModel* const effect = mStaticEffects[i];
+      cSPTransform effectTransform;
+      const cSPTransform& offset = mStaticEffectsTransforms[i];
+      effect->mTransform = mModel->mTransform;
+      ((XForm2*)&effect->mTransform)->ComposeTransforms(offset);
+    }
+  }
+}
 }  // namespace SP
 
 // @ 0x005f58f0
@@ -5655,9 +5727,9 @@ void cSPSwatch_s005f_5080::LoadModel(EA::ResourceMan::Key& modelKey)
 namespace SP {
 void cSPSwatch_s005f_5080::ShutDownModel()
 {
-  mModel = (cMWModel_s005f_5080*)0;
-  mStaticEffects.clear();
-  mStaticEffectsTransforms.clear();
+  (AutoRefCount_s005f_5080<cMWModel_s005f_5080>&)mModel = (cMWModel_s005f_5080*)0;
+  ((RefVec&)mStaticEffects).clear();
+  ((RefVec&)mStaticEffectsTransforms).clear();
   mAdditionalModels.clear();
   mAdditionalModelKeys.clear();
   cImageLayers_s005f_5080* effect = mpImageLayers;
