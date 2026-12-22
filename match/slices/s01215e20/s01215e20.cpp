@@ -304,7 +304,7 @@ void Unwind_012166f0(Frame fp)
     CleanPtrAdd<T_67e0f0>(fp, -0x10, 0x15c);
 }
 
-// @ 0x01216810  (nine destructor thunks off one object pointer, FuncInfo 0x01504754)
+// @ 0x01216810 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01216810(Frame fp)
 {
     CleanPtr<T_a16a20>(fp, -0x10);

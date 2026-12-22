@@ -59,11 +59,11 @@ void* RET_NOT_REACHED_V(int suppressed_and_therefore_unmangled);
 
 extern "C" void __cdecl operator_delete_inline(void* p, const char* tag);   // 0x00f4740d
 
-// @ 0x01210090
+// @ 0x01210090 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01210090() {}
-// @ 0x01210110
+// @ 0x01210110 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01210110() {}
-// @ 0x01210190
+// @ 0x01210190 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01210190() {}
 // @ 0x01210230
 void __cdecl FUN_01210230() {}
@@ -1165,7 +1165,7 @@ void Unwind_012166f0(Frame fp)
     CleanPtrAdd<T_67e0f0>(fp, -0x10, 0x15c);
 }
 
-// @ 0x01216810  (nine destructor thunks off one object pointer, FuncInfo 0x01504754)
+// @ 0x01216810 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01216810(Frame fp)
 {
     CleanPtr<T_a16a20>(fp, -0x10);
@@ -1448,7 +1448,7 @@ void __cdecl FUN_01217c10() {}
 void __cdecl FUN_01217d50() {}
 // @ 0x01217df0
 void __cdecl FUN_01217df0() {}
-// @ 0x01217e80
+// @ 0x01217e80 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217e80() {}
 // @ 0x01217f70
 void __cdecl FUN_01217f70() {}
@@ -1570,7 +1570,7 @@ void __cdecl FUN_0121a4b0() {}
 void __cdecl FUN_0121a520() {}
 // @ 0x0121a600 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a600() {}
-// @ 0x0121a620
+// @ 0x0121a620 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a620() {}
 // @ 0x0121a680
 void __cdecl FUN_0121a680() {}

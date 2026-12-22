@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-007993a0 10 schedule: cSplitInstance constructor has the retail 164-byte size. A barrier after mFlags initialization reduces the residual to the two word stores at +4/+6 in reversed order; signed field types and member-address bindings remain to check.
+007993a0 10 complete cSplitInstance constructor; first three zero-stores scheduled differently
 0079a800 0 regalloc: R49 (2026-11-17): inline element copy loop lacks retail induction-variable merge and register roles; needs /GS-; only baseline built, lever from 0x0079a8f0/0x0079a9d0 | Earlier no
 0079f4e0 0 other: moved from match/slices/s0079e950/s0079e950.cpp
 00799110 276 complete equivalence PASS; case-body register schedule differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
