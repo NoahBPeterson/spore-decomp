@@ -210,6 +210,7 @@ cTreeQuery*  FUN_00b3d440(float* pos, float radius,
 cTreeQuery*  FUN_00b3d440_8(void* a, void* b, void* c, void* d,
                             void* e, void* f, void* g, void* h);
 cPlanetModel* PlanetModel(float* out, float* in);            // 0x00b3d350
+cPlanetModel* PlanetModel();
 cPlanetModel* PlanetModel3(float* out, float* in, float d);  // 0x00b3d350
 double       GetPropFloat(IWin* mgr, uint32_t id, float def); // 0x004e1c70
 
@@ -543,32 +544,35 @@ uint32_t SP_NearestFruitIndex(cGameObject* a1, cGameObject* a2)
     return index;
 }
 
+struct Vec3_s00d7_5870 {
+    float x, y, z;
+    Vec3_s00d7_5870(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00d7_5870(const Vec3_s00d7_5870& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00d7_5870& operator+=(const Vec3_s00d7_5870& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    Vec3_s00d7_5870& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00d7_5870 operator*(float s) const { return Vec3_s00d7_5870(*this) *= s; }
+};
+static inline Vec3_s00d7_5870 Normalize_s00d7_5870(const Vec3_s00d7_5870& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00d7_5870(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct Planet_s00d7_5870 {
+    Vec3_s00d7_5870 GetSurfacePosition(const Vec3_s00d7_5870& direction);   // 0x00b815a0
+};
+
 // @ 0x00d75870
 uint32_t SP_CanReachFruit(cGameObject* a1, cGameObject* a2)
 {
-    Vector3 base;
-    cPlanetModel* pm = PlanetModel((float*)&base, (float*)&a2->mPos10);
-    pm->DirectionToSurfacePosition((float*)&base, (float*)&a2->mPos10);
+    const Vec3_s00d7_5870 base = ((Planet_s00d7_5870*)PlanetModel())->GetSurfacePosition(*(const Vec3_s00d7_5870*)&a2->mPos10);
+    const float height = (float)a2->GetFruitHeight();
+    Vec3_s00d7_5870 target(base);
+    target += Normalize_s00d7_5870(base) * height;
 
-    float h = (float)a2->GetFruitHeight();
-
-    float inv = (float)(1.0 / sqrt((double)base.x * base.x + (double)base.y * base.y
-                                 + (double)base.z * base.z + kSqrtEps));
-
-    Vector3 target;
-    target.x = (inv * base.x) * h + base.x;
-    target.y = (base.y * inv) * h + base.y;
-    target.z = (inv * base.z) * h + base.z;
-
-    cAnimObj* o = (cAnimObj*)a1->mLoco_c0.pv26();
-    int kind = (a1->mB20->mField590 == kZeroF) ? 2 : 0xb;
-
-    if ((o->mHigh_14 - o->mLow_08) * kTwoB < h)
-    {
-        if (!a1->FUN_00c1ac70((float*)&target, kind, -1, 0, 0, kTwo))
-            return 0;
-    }
-    return 1;
+    cAnimObj* pBounds = (cAnimObj*)a1->mLoco_c0.pv26();
+    const float size = (pBounds->mHigh_14 - pBounds->mLow_08) * 2.0f;
+    const int kind = a1->mB20->mField590 != 0.0f ? 11 : 2;
+    return size >= height || a1->FUN_00c1ac70((float*)&target, kind, -1, 0, 0, 2.0f);
 }
 
 // @ 0x00d759a0
