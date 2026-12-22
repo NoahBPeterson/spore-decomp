@@ -236,7 +236,7 @@ struct LoaderVtbl {
 };
 
 void SetPauseGameFlag(int id, void* obj, int v); // 0x00777ae0
-extern "C" void* Renderer_0067dd50() throw(...);                        // 0x0067dd50
+namespace SP { cIRenderer* Renderer(); }                              // 0x0067dd50
 void ThreadSleep(uint32_t* ms);                  // 0x00921df0 EA::Thread::ThreadSleep
 
 HHOOK gSuppressAppSwitchHook;   // 0x16393a4
@@ -1271,7 +1271,7 @@ void cAppSystem::LoaderCommandHandler()
     mGameInfo.mPaused = (mPauseCount > 0) ? 1.0f : 0.0f;
     mGameInfo.mActive = mCanvas->v44() ? 1.0f : 0.0f;
     SetPauseGameFlag(0x248, &mGameInfo, 0);
-    LoaderVtbl* p = (LoaderVtbl*)Renderer_0067dd50();
+    LoaderVtbl* p = (LoaderVtbl*)SP::Renderer();
     if (p)
         p->vf15(0);
 }
@@ -1886,7 +1886,7 @@ extern "C" __declspec(dllimport) int __cdecl swscanf(const wchar_t* s, const wch
 bool cAppSystem::Configure(CommandLine* cmd)
 {
     mCanvas->SetVisible(false);
-    SP::cIRenderer* renderer = (SP::cIRenderer*)Renderer_0067dd50();
+    SP::cIRenderer* renderer = SP::Renderer();
     if (renderer && !renderer->Start(640, 480, false, 0)) {
         ReportFatal("Could not create the Graphics Device.\nDirect X is unavailable.", 0x3ea, 2, 0);
         return false;
@@ -2689,7 +2689,7 @@ void cAppSystem::Update(uint32_t elapsedMS)
             mToggleFullscreen = false;
             mToggleDisplay = false;
         } else if (mToggleFullscreen || mToggleDisplay) {
-            SP::cIRenderer* renderer = (SP::cIRenderer*)Renderer_0067dd50();
+            SP::cIRenderer* renderer = SP::Renderer();
             int display = -1;
             bool fullscreen = renderer->GetScreenInfo().mFullScreen;
             if (mToggleFullscreen)
@@ -2698,9 +2698,9 @@ void cAppSystem::Update(uint32_t elapsedMS)
                 const int numDisplays = renderer->GetNumDisplays();
                 display = (renderer->GetDisplay() + 1) % numDisplays;
             }
-            ((SP::cIRenderer*)Renderer_0067dd50())->Flip(fullscreen, -1, -1, display);
+            SP::Renderer()->Flip(fullscreen, -1, -1, display);
             const cDisplayInfo& screen =
-                (const cDisplayInfo&)((SP::cIRenderer*)Renderer_0067dd50())->GetScreenInfo();
+                (const cDisplayInfo&)SP::Renderer()->GetScreenInfo();
             mMainViewer->SetAspectRatio((float)screen.mWidth / (float)screen.mHeight * screen.mPixelAspect);
             mToggleFullscreen = false;
             mToggleDisplay = false;
@@ -2778,7 +2778,7 @@ void cAppSystem::Update(uint32_t elapsedMS)
         const bool left = IsMouseButtonDown(1000);
         const bool middle = IsMouseButtonDown(1002);
         const bool right = IsMouseButtonDown(1001);
-        const SP::cScreenInfo& screen = ((SP::cIRenderer*)Renderer_0067dd50())->GetScreenInfo();
+        const SP::cScreenInfo& screen = SP::Renderer()->GetScreenInfo();
         if (IEffectsRenderer* renderer = EffectsRenderer()) {
             if (mMainWindowIsInFocus)
                 renderer->SetMouseState(screen.mCursorX, screen.mCursorY, left, middle, right);
@@ -2986,7 +2986,7 @@ bool cAppSystem::InitGraphics(CommandLine* cmd, const char* materials)
     mMainViewer = new("App", 0, 0, 0, 0) SP::cViewer();
     mMainViewer->Init(false);
     mMainViewer->mTileRender = false;
-    const cDisplayInfo& screen = (const cDisplayInfo&)((SP::cIRenderer*)Renderer_0067dd50())->GetScreenInfo();
+    const cDisplayInfo& screen = (const cDisplayInfo&)SP::Renderer()->GetScreenInfo();
     float aspect = (float)screen.mWidth / (float)screen.mHeight;
     mMainViewer->SetAspectRatio(screen.mPixelAspect * aspect);
     mApp->Init();
@@ -3020,7 +3020,7 @@ bool cAppSystem::InitGraphics(CommandLine* cmd, const char* materials)
     CreateEffectCommand(mEffectsManager);
     CreateEffectsManagerCommand(mEffectsManager);
 
-    if (SP::cIRenderer* sceneRenderer = (SP::cIRenderer*)Renderer_0067dd50())
+    if (SP::cIRenderer* sceneRenderer = SP::Renderer())
         sceneRenderer->SetViewer(SP::kMainViewer, mApp->MainViewer());
 
     EA::Messaging::IHandlerRC* handler = this;
