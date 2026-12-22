@@ -2341,6 +2341,14 @@ struct AudioListener_00a43d30 {
                 server->AddHandler((EA::Messaging::IHandler*)handler, messages[i]);
         }
     }
+    void Clear()
+    {
+        if (mpServer) {
+            Server* const server = mpServer;
+            mpServer = 0;
+            Msg_RemoveHandler((int)server, (int)mpHandler, (int)mpMessages, (int)mnCount, mnPriority);
+        }
+    }
 };
 struct AudioEngine_00a43d30 : AudioEngineBase_00a43d30, AudioEngineHandler_00a43d30, AudioEngineSystem_00a43d30, AudioEngineModel_00a43d30 {
     AudioListener_00a43d30 mListener;   // +0x15bc20
@@ -2610,22 +2618,17 @@ SoundMap::iterator SoundMap::erase(iterator i)
 // @ 0x00a44440
 bool cAudioSystem::ShutdownSystem()
 {
-    if (GetModelManager())
-        GetModelManager()->ClearListener(&mSystem.mpVtblMWHandler);
-
-    if (mSystem.mpMsgServer) {
-        Server* pServer = mSystem.mpMsgServer;
-        Msg_RemoveHandler((int)pServer, (int)mSystem.mpMsgHandler, (int)mSystem.mpMsgIDs,
-                          (int)mSystem.mnMsgIDCount, mSystem.mnMsgPriority);
-        mSystem.mpMsgServer = 0;
+    AudioEngine_00a43d30* const engine = (AudioEngine_00a43d30*)this;
+    if (GetModelManager()) {
+        AudioEngineModel_00a43d30* const model = engine;
+        GetModelManager()->ClearListener(model);
     }
 
-    if (mSystem.mpCache) {
-        ((cListener_s00a3_af80*)mSystem.mpCache)->Shutdown();
-        AudioCache* pOldCache = mSystem.mpCache;
-        mSystem.mpCache = 0;
-        if (pOldCache)
-            pOldCache->Release();
+    engine->mListener.Clear();
+
+    if (engine->mpCache) {
+        ((cListener_s00a3_af80*)engine->mpCache)->Shutdown();
+        SetReference_00a43d30(engine->mpCache, (AudioCache_00a43d30*)0);
     }
 
     CheatManager* pCheats = GetCheatManager();
@@ -2635,23 +2638,16 @@ bool cAudioSystem::ShutdownSystem()
         pCheats->Execute(gpCheatUsermusic);
     }
 
-    if (mSystem.mpMixModeManager.mpObject) {
-        mSystem.mpMixModeManager.mpObject->v0c();
+    if (mSystem.mpMixModeManager) {
+        mSystem.mpMixModeManager->v0c();
         mSystem.mpMixModeManager = 0;
     }
-
-    IVirtualRelease* pOldGroup = mSystem.mpGroupHandle;
-    mSystem.mpGroupHandle = 0;
-    if (pOldGroup)
-        pOldGroup->Release();
-
+    SetReference_00a43d30(mSystem.mpGroupHandle, (IVirtualRelease*)0);
     mSystem.mPlaying.clear();
 
     ((Sys*)this)->Shutdown();
 
-    if (gpAudioSystem)
-        gpAudioSystem->mHandler.Release();
-    gpAudioSystem = 0;
+    SetAudioEngine_00a43d30(0);
     return true;
 }
 
