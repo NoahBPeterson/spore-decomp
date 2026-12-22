@@ -16,6 +16,7 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 #include "cSPUILayout.h"
 #include "SP/cString.h"
 #include "EA/UTFWin/IWinProc.h"
+#include "EA/UTFWin/Message.h"
 #include "Spui/SPUIHelpers.h"
 struct ObjT1;
 struct cHud_s00a9_8020 {  // defined in Swarm/SmallFunctions.cpp
@@ -165,12 +166,12 @@ struct AudioAT {
 
 struct WindowManager {
     virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03();
-    virtual void w04(int a, void* b, void* c, int d); // 0x10
+    virtual bool SendMsg(IWindow* pSrc, IWindow* pDst, const EA::UTFWin::Message& m, bool bImmediate); // 0x10
     virtual void w05(); virtual void w06(); virtual void w07(); virtual void w08();
     virtual void w09(); virtual void w10(); virtual void w11(); virtual void w12();
     virtual void w13(); virtual void w14(); virtual void w15(); virtual void w16();
     virtual void w17();
-    virtual void* w18(int v);                         // 0x48
+    virtual IWindow* GetFocus(int category);          // 0x48
 };
 struct D4Obj {
 };
@@ -182,8 +183,7 @@ extern "C" void* __cdecl FUN_005c2570(void* p) throw(...);                      
 void  __stdcall FUN_00662b00(void* p);                        // 0x00662b00
 // bases per SP/cSPUIFeedListCategory.h: EA::Messaging::IHandlerRC (+0), EA::UTFWin::IWinProc (+4)
 struct IHandlerRC_s0066_3e50 { virtual void v00(); };
-struct IWinProc_s0066_3e50 { virtual void v00(); };
-struct cSPUIFeedListCategory : IHandlerRC_s0066_3e50, IWinProc_s0066_3e50 {
+struct cSPUIFeedListCategory : IHandlerRC_s0066_3e50, EA::UTFWin::IWinProc {
     char      pad08[0x8];     // +0x08 RefCountVTemplate<int>
     bool      m10;            // +0x10
     char      pad11[3];
@@ -197,10 +197,10 @@ struct cSPUIFeedListCategory : IHandlerRC_s0066_3e50, IWinProc_s0066_3e50 {
     float     m5c;            // +0x5c
     void*     m60;            // +0x60
     cSPUILayout* m64;         // +0x64
-    char      pad68[4];
+    IWindow*  m68;            // +0x68
     void*     m6c;            // +0x6c
     IWindow*  m70;            // +0x70
-    IWindow*  m74;            // +0x74
+    EA::AutoRefCount<IWindow> m74;   // +0x74
     IWindow*  m78;            // +0x78
     IWindow*  m7c;            // +0x7c
     IWindow*  m80;            // +0x80
@@ -214,10 +214,11 @@ struct cSPUIFeedListCategory : IHandlerRC_s0066_3e50, IWinProc_s0066_3e50 {
     char      pad9d[0x1f];
     void*     mbc;            // +0xbc
     uint32_t  mc0, mc4, mc8, mcc;   // +0xc0..0xcc
-    char      padD0[4];
+    bool      mD0;            // +0xd0
+    char      padD1[3];
     void*     md4;            // +0xd4
 
-    bool FUN_00663be0(void* win, void* msg);   // 0x00663be0 DoMessage(IWindow*, const Message&)
+    virtual bool DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::Message& m);   // 0x00663be0
     void Shutdown();
     void FUN_00663ef0(int param);
     void FUN_00664390(float a, float b, float c, float d);
@@ -456,54 +457,61 @@ bool __stdcall FUN_00663b80(int a, int b)
 
 
 // @ 0x00663be0
-bool cSPUIFeedListCategory::FUN_00663be0(void* win, void* msg)
+bool cSPUIFeedListCategory::DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::Message& m)
 {
-    int type = *(int*)((char*)msg + 8);
-    if (type == 0x1b) {
-        if (*(int*)((char*)msg + 0xc) != 1) return false;
-        if (mcc) return false;
-        void* q = *(void**)((char*)msg + 0x18);
-        if (!Contains((UIWindowInterface*)m70, (UIWindowInterface*)q)) return false;
-        bool b1 = IsMouseButtonDown(0x3e8);
-        bool b2 = IsMouseButtonDown(0x3ea);
-        bool b3 = IsMouseButtonDown(0x3e9);
-        if (b1 || b2 || b3) return false;
-        mcc = 1;
-        return false;
+    const int* const args = reinterpret_cast<const int*>(m.mArgs);
+    switch (m.mType) {
+    case 0x1b:
+        if (args[0] == 1 && !mD0) {
+            UIWindowInterface* const pNewFocus = (UIWindowInterface*)args[3];
+            if (Contains((UIWindowInterface*)m74.get(), pNewFocus)) {
+                bool b1 = IsMouseButtonDown(0x3e8);
+                bool b2 = IsMouseButtonDown(0x3ea);
+                bool b3 = IsMouseButtonDown(0x3e9);
+                if (!b1 && !b2 && !b3)
+                    mD0 = true;
+            }
+        }
+        break;
+    case EA::UTFWin::Message::kTypeMouseWheel:
+        if ((IWindow*)m.mDst == m7c || (IWindow*)m.mDst == m80 || (IWindow*)m.mDst == m84)
+            ((WindowManager*)SP::WindowManager())->SendMsg(m70, m68, m, false);
+        break;
+    case 0x1c:
+        if (args[0] == 1 && mD0) {
+            IWindow* pFocus = ((WindowManager*)SP::WindowManager())->GetFocus(1);
+            UIWindowInterface* const pOldFocus = (UIWindowInterface*)args[3];
+            if (Contains((UIWindowInterface*)m74.get(), pOldFocus) &&
+                !Contains((UIWindowInterface*)m74.get(), (UIWindowInterface*)pFocus))
+                mD0 = false;
+        }
+        break;
+    case 0x287259f6:
+        switch (args[0]) {
+        case SP::cSPUIFeedListCategory::kBtnExpandHeader: {
+            m9c = !m9c;
+            AudioAT* pAudio = (AudioAT*)GetSystemAT();
+            unsigned int time = pAudio ? pAudio->Slot20() : 0;
+            RecordEvent2(m9c ? 0x17d58cfa : 0xea0588f8, time);
+            if (m80)
+                ((IWindow*)FUN_005c2570(&m80))->SetStateFlag(4, m9c);
+            break;
+        }
+        case SP::cSPUIFeedListCategory::kBtnExpand: {
+            m9c = !m9c;
+            AudioAT* pAudio = (AudioAT*)GetSystemAT();
+            unsigned int time = pAudio ? pAudio->Slot20() : 0;
+            RecordEvent2(m9c ? 0x17d58cfa : 0xea0588f8, time);
+            break;
+        }
+        default:
+            return false;
+        }
+        if (m60)
+            ((FeedNotify*)m60)->FUN_00662b00(this);
+        return true;
     }
-    if (type == 9) {
-        uint32_t v = *(uint32_t*)((char*)msg + 4);
-        if (v != (uint32_t)m78 && v != (uint32_t)m7c && v != (uint32_t)m80) return false;
-        WindowManager* wm = (WindowManager*)SP::WindowManager();
-        wm->w04((int)m6c, m64, msg, 0);
-        return false;
-    }
-    if (type == 0x1c) {
-        if (*(int*)((char*)msg + 0xc) != 1) return false;
-        if (!mcc) return false;
-        WindowManager* wm = (WindowManager*)SP::WindowManager();
-        void* r = wm->w18(1);
-        void* q = *(void**)((char*)msg + 0x18);
-        if (!Contains((UIWindowInterface*)m70, (UIWindowInterface*)q)) return false;
-        if (Contains((UIWindowInterface*)m70, (UIWindowInterface*)r)) return false;
-        mcc = 0;
-        return false;
-    }
-    if (type != 0x287259f6) return false;
-    int sub = *(int*)((char*)msg + 0xc);
-    if (sub != (int)0xb3c6efc2 && sub != (int)0xb48e2560) return false;
-    bool nv = (m98 == 0);
-    m98 = nv;
-    void* at = GetSystemAT();
-    uint32_t r = at ? ((AudioAT*)at)->Slot20() : 0;
-    uint32_t id = nv ? 0xea0588f8u : 0x2dd00402u + 0xea0588f8u;
-    RecordEvent2(id, r);
-    if (m7c) {
-        IWindow* b = (IWindow*)FUN_005c2570(&m7c);
-        b->SetStateFlag(4, nv);
-    }
-    if (m5c) FUN_00662b00((char*)this - 4);
-    return true;
+    return false;
 }
 
 
@@ -517,7 +525,7 @@ void cSPUIFeedListCategory::Shutdown()
         if (p) { md4 = 0; ((cSPUILayout*)p)->Release(); }
     }
     if (m70) {
-        m70->AttachProc(static_cast<IWinProc_s0066_3e50*>(this));
+        m70->AttachProc(static_cast<EA::UTFWin::IWinProc*>(this));
     }
     if (m64) {
         m64->Shutdown(true);
@@ -1157,10 +1165,10 @@ void ReloadCallback(CFull* self, void* layout, char reload)
     for (int i = 0; i < n; i++)
       ((CFeed*)((void**)v->begin)[i])->Teardown();
     v->erase(v->begin, v->end);
-    if (self->m7c) ((IWindow*)self->m7c)->AttachProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
-    if (self->m74) ((IWindow*)self->m74)->AttachProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
-    if (self->m80) ((IWindow*)self->m80)->AttachProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
-    if (self->m84) ((IWindow*)self->m80)->AttachProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
+    if (self->m7c) ((IWindow*)self->m7c)->AttachProc(static_cast<EA::UTFWin::IWinProc*>((cSPUIFeedListCategory*)self));
+    if (self->m74) ((IWindow*)self->m74)->AttachProc(static_cast<EA::UTFWin::IWinProc*>((cSPUIFeedListCategory*)self));
+    if (self->m80) ((IWindow*)self->m80)->AttachProc(static_cast<EA::UTFWin::IWinProc*>((cSPUIFeedListCategory*)self));
+    if (self->m84) ((IWindow*)self->m80)->AttachProc(static_cast<EA::UTFWin::IWinProc*>((cSPUIFeedListCategory*)self));
     if (self->md4) {
       ((Handler*)self->md4)->Reset();
       ((EA::AutoRefCount<Dlg>*)&self->md4)->Reset();
@@ -1195,17 +1203,17 @@ void ReloadCallback(CFull* self, void* layout, char reload)
     WindowAreaVec4* r = ComputeWindowArea(&out, (UIWindowInterface*)self->m74);
     *(UIRectangleF*)&self->m38 = *(UIRectangleF*)r;
     *(UIRectangleF*)&self->m48 = *(UIRectangleF*)&self->m38;
-    ((UIWindowInterface*)self->m74)->AddWinProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
+    ((UIWindowInterface*)self->m74)->AddWinProc(static_cast<EA::UTFWin::IWinProc*>((cSPUIFeedListCategory*)self));
   }
   if (self->m7c)
-    ((UIWindowInterface*)self->m7c)->AddWinProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
+    ((UIWindowInterface*)self->m7c)->AddWinProc(static_cast<EA::UTFWin::IWinProc*>((cSPUIFeedListCategory*)self));
   if (self->m80) {
     WindowAreaVec4* a = ((UIWindowInterface*)self->m80)->GetRealArea();
     self->m58 = a->w - a->y;
-    ((UIWindowInterface*)self->m80)->AddWinProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
+    ((UIWindowInterface*)self->m80)->AddWinProc(static_cast<EA::UTFWin::IWinProc*>((cSPUIFeedListCategory*)self));
   }
   if (self->m84)
-    ((UIWindowInterface*)self->m84)->AddWinProc(static_cast<IWinProc_s0066_3e50*>((cSPUIFeedListCategory*)self));
+    ((UIWindowInterface*)self->m84)->AddWinProc(static_cast<EA::UTFWin::IWinProc*>((cSPUIFeedListCategory*)self));
   cPropLayout* d = new("UI", 0, 0, 0, 0) cPropLayout();
   *(EA::AutoRefCount<Dlg>*)&self->md4 = (Dlg*)d;
   ((::Handler*)self->md4)->Func2((ObjT1*)(self->m74), (ObjT1*)(self->m78), (ObjT1*)(self->m6c), (unsigned int)static_cast<EA::RefCountVTemplate<int>*>((SP::cSPUIFeedListCategory*)self));
