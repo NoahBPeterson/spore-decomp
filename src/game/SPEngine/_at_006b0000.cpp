@@ -1101,30 +1101,44 @@ void XForm2::PreRotateX(float angle)
     count = (uint16_t)(count + 1);
 }
 
+struct Vec3_006baa70 {
+    float x, y, z;
+    Vec3_006baa70() {}
+    Vec3_006baa70(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3_006baa70& operator=(const Vec3_006baa70& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    Vec3_006baa70(const Vec3_006baa70& o) : x(o.x), y(o.y), z(o.z) {}
+};
+// An identity transform with the layout of XForm2: no flags, the zero offset, scale one, the identity rotation.
+struct Transform_006baa70 {
+    uint16_t flags;
+    uint16_t count;
+    Vec3_006baa70 offset;
+    float scale;
+    Matrix3 rot;
+    Transform_006baa70() { flags = 0; count = 0; offset = (*(const Vec3_006baa70*)&DAT_016062b8_s006b_a2f0); scale = 1.0f; ((rw::math::fpu::Matrix33Template<float, 0>*)&rot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&DAT_016063f8_s006b_a2f0); }
+};
+inline Vec3_006baa70 Rotate_006baa70(const Matrix3& mat, const Vec3_006baa70& v)
+{
+    Vec3_006baa70 r;
+    r.x = mat.m[6] * v.z + mat.m[3] * v.y + mat.m[0] * v.x;
+    r.y = mat.m[7] * v.z + mat.m[4] * v.y + mat.m[1] * v.x;
+    r.z = mat.m[8] * v.z + mat.m[5] * v.y + mat.m[2] * v.x;
+    return r;
+}
 // @ 0x006baa70
 void XForm2::PreRotateY(float angle)
 {
-    cTransform t;
-    t.tx = 0.0f;
-    t.ty = DAT_016062b8_s006b_a2f0;
-    t.tz = DAT_016062bc_s006b_a2f0;
-    t.flags = (uint16_t)DAT_016062c0_s006b_a2f0;
-    t.modCount = (uint16_t)(DAT_016062c0_s006b_a2f0 >> 16);
-    t.scale = DAT_01485720;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&t.rot)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&DAT_016063f8_s006b_a2f0)));
-    ((cSPTransform*)&t)->PreRotateY(angle);
-
-    if ((flags & 2) == 0) {
-        rot = t.rot;
-        flags = (uint16_t)(flags | 2);
+    Transform_006baa70 t;
+    ((cSPTransform*)(void*)&t)->PreRotateY(angle);
+    uint16_t f = flags;
+    if (f & 2) {
+        FUN_006ba620_ext(&rot, t.rot.m);
     } else {
-        FUN_006ba620(&rot, (float*)&t.rot);
+        rot = t.rot;
+        flags = (uint16_t)(f | 2);
     }
-
-    float a = m4, b = m8, c = mc;
-    m4 = ((a * t.rot.m[0] + b * t.rot.m[3]) + c * t.rot.m[6]);
-    m8 = ((a * t.rot.m[1] + c * t.rot.m[7]) + b * t.rot.m[4]);
-    mc = ((a * t.rot.m[2] + c * t.rot.m[8]) + b * t.rot.m[5]);
+    Vec3_006baa70& position = *(Vec3_006baa70*)&m4;
+    position = Rotate_006baa70(t.rot, position);
     count = (uint16_t)(count + 1);
 }
 
