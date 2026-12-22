@@ -7650,11 +7650,11 @@ void SP::cSPUISpace_s0106_6a40::FUN_01066dd0()
 void SP::cSPUISpace_s0106_6a40::ShowForTutorial(int param)
 {
     float off = 0.0f;
-    int   id  = param;
-    int   vis = param;
+    int id;
     switch (param) {
-    case 0: id = 0x30aa150; off = gF_13f9c6c; vis = 1; break;
-    case 1: id = 0x30aa150; off = gF_13ec4d0; vis = 0; break;
+    case 0: off = gF_13f9c6c; id = 0x30aa150; *(unsigned char*)&param = 1; break;
+    case 1: off = gF_13ec4d0; id = 0x30aa150; *(unsigned char*)&param = 0; break;
+    default: id = *(volatile int*)&param; break;
     }
     void* w = mpGlobal->FindWindowByID(id);
     if (w != 0)
@@ -7662,11 +7662,13 @@ void SP::cSPUISpace_s0106_6a40::ShowForTutorial(int param)
     float* r = (float*)((VFP)(*(void***)w)[0x34 / 4])(w);
     float pos[4];
     pos[0] = r[0];
-    pos[1] = r[1] + off;
+    pos[1] = r[1];
     pos[2] = r[2];
-    pos[3] = r[3] + off;
+    pos[3] = r[3];
+    pos[1] += off;
+    pos[3] += off;
     ((VFMP)(*(void***)w)[0x60 / 4])(w, pos);
-    mpGlobal->SetVisibility(vis);
+    mpGlobal->SetVisibility(param);
     ((VF0)(*(void***)w)[1])(w);
 }
 
