@@ -5346,70 +5346,70 @@ bool cAppModeSpace_s00fd_cd40::Init(void* arg)
     return true;
 }
 
-// @ 0x00fdda10
-namespace s00fdda10 {
-struct cVector_s00fdda10 { void** begin; void** end; };
-struct Str16_s00fdda10 { uint32_t a, b, c; void RangeInitialize(const char* text); };
-struct cDet0_s00fdda10 { uint8_t pad00[0x2c]; uint32_t m2c; };
-struct cSelf_s00fdda10 {
-    void* FUN_00f67d90();
-    bool  FUN_00c772c0(void* arg);
-    int   FUN_01030e10();
-    int   FUN_00970b30i();
-    bool  FUN_00c44c80();
-    bool  FUN_0100a7c0m(Str16_s00fdda10& name, int arg, int c);
-    void  FUN_00ad79d0(void* a, void* b);
-    void  FUN_00ae09b0(int a, void* b, int c);
-    void  FUN_00ad7ad0();
+namespace fdda10ns {
+struct cVectorV { void** begin; void** end; };
+struct Str16S {                                                // eastl string object, 16 bytes
+    uint32_t a, b, c, d;
+    void RangeInitialize(const char* s);                       // 0x0057cc10
+};
+struct cDet0D { uint32_t pad0[11]; uint32_t m2c; };            // +0x2c mode state
+struct cSelfC
+{
+    void*     FUN_00f67d90();                       // 0x00f67d90
+    bool      FUN_00c772c0(void* a);                // 0x00c772c0
+    void*     FUN_00ae09b0(int a, void* b, int c);  // 0x00ae09b0
+    bool      FUN_00c44c80();                       // 0x00c44c80
+    int       FUN_01030e10();                       // 0x01030e10
+    int       FUN_00970b30i();                      // 0x00970b30 (integer form)
 };
 void* FUN_00b3d4d0();
 void* FUN_00b3d300();
 void* FUN_01002bd0();
-void* FUN_00e98ac0(void* e);
+void* FUN_00e98ac0(void* a);
+
+// An eastl string made from a name, as the simulator takes it.
+struct TargetNameS
+{
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    __forceinline TargetNameS(const char* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { ((Str16S*)this)->RangeInitialize(text); }
+    TargetNameS(const TargetNameS& other);
+};
+struct TargetSimulatorS { bool FUN_0100a7c0(TargetNameS name, int a, int b); }; // 0x0100a7c0
+struct TargetPointS { float x, y, z; };
+struct TargetTurnS { float x, y, z, w; };
+struct TargetEventS
+{
+    int mData[12];
+    TargetEventS(const TargetPointS& point, const TargetTurnS& turn); // 0x00ad79d0
+    ~TargetEventS();                                                 // 0x00ad7ad0
+};
+static __forceinline void* AsTarget(void* object) { return object ? ((::V0c*)object)->Query(0x2f9998c) : 0; }
 }
 
-void FUN_00fdda10(s00fdda10::cVector_s00fdda10* list, int id1, int id2, void* arg4, void* arg5)
+// @ 0x00fdda10
+void FUN_00fdda10(fdda10ns::cVectorV* list, int id1, int id2, void* arg4, void* arg5)
 {
-    using namespace s00fdda10;
+    using namespace fdda10ns;
 
-    void* st = FUN_00b3d4d0();
-    uint32_t mode = ((cDet0_s00fdda10*)st)->m2c;
+    const uint32_t mode = ((cDet0D*)FUN_00b3d4d0())->m2c;
     if (mode == 1 || mode == 2)
         return;
-
-    void* nm = ((cSelf_s00fdda10*)FUN_00b3d300())->FUN_00f67d90();
-    if (((cSelf_s00fdda10*)nm)->FUN_00c772c0(arg5))
+    if (((cSelfC*)((cSelfC*)FUN_00b3d300())->FUN_00f67d90())->FUN_00c772c0(arg5))
         return;
 
-    uint32_t* it = (uint32_t*)list->begin;
-    uint32_t* endp = (uint32_t*)list->end;
-    while (it != endp) {
-        void* e = (void*)*it;
-        if (((cSelf_s00fdda10*)e)->FUN_01030e10() == id1 &&
-            ((cSelf_s00fdda10*)e)->FUN_00970b30i() == id2 &&
-            ((cSelf_s00fdda10*)e)->FUN_00c44c80()) {
-            Str16_s00fdda10 name;
-            name.a = 0; name.b = 0; name.c = 0;
-            name.RangeInitialize((const char*)arg4);
-            if (((cSelf_s00fdda10*)FUN_01002bd0())->FUN_0100a7c0m(name, (int)(intptr_t)arg5, 0)) {
-                bool keep = false;
-                if (e != 0 && ((V0c*)e)->Query(0x2f9998c) != 0)
-                    keep = true;
-                else if (FUN_00e98ac0(e) != 0)
-                    keep = true;
-                if (keep) {
-                    uint32_t pos[4];
-                    FUN_00fdb0c0(&pos[0]);
-                    uint32_t pa = 0, pb = 0, pc = 0;
-                    ((cSelf_s00fdda10*)&pc)->FUN_00ad79d0(&pa, &pb);
-                    uint32_t buf[4];
-                    buf[0] = 0; buf[1] = 0;
-                    ((cSelf_s00fdda10*)FUN_00b3d4d0())->FUN_00ae09b0(0x9eb74bbc, &buf[0], 0);
-                    ((cSelf_s00fdda10*)&buf[0])->FUN_00ad7ad0();
-                }
-            }
+    for (void** it = list->begin; it != list->end; ++it)
+    {
+        void* const object = *it;
+        if (((cSelfC*)object)->FUN_01030e10() == id1 && ((cSelfC*)object)->FUN_00970b30i() == id2 && ((cSelfC*)object)->FUN_00c44c80() &&
+            ((TargetSimulatorS*)FUN_01002bd0())->FUN_0100a7c0(TargetNameS((const char*)arg4), (int)arg5, 0) &&
+            (AsTarget(object) || FUN_00e98ac0(object)))
+        {
+            TargetPointS point;
+            FUN_00fdb0c0((uint32_t*)&point);
+            TargetTurnS turn;
+            TargetEventS event(point, turn);
+            ((cSelfC*)FUN_00b3d4d0())->FUN_00ae09b0(0x9eb74bbc, &event, 0);
         }
-        ++it;
     }
 }
 

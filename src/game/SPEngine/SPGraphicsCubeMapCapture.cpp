@@ -235,13 +235,15 @@ struct IEffectsManager {                              // SP::EffectsManager()
     virtual void SetTime(float a, float b);           // +0x40 (slot 16)
 };
 struct IRenderTarget {                                // pOut[i]
+    void SetViewMatrix(const float* m);               // 0x007c4d20
     void SetViewportRect(int x, int y, int w, int h); // 0x007c5310 (cViewer_SetViewportRect)
+    void Clear(const float* rgba);                    // 0x007c3c20
 };
 struct cViewer_s006e_4210 {                                      // stack object; only the transform is used
     float m[16];
     float* UpdateTransforms(const float* p);          // 0x006e3000 (returns this)
 };
-float* Matrix44Multiply(float* out, const float* lhs, const float* rhs);   // 0x006e3f70 (cdecl, returns out)
+__declspec(noinline) float* Matrix44Multiply(float* out, const float* lhs, const float* rhs);   // 0x006e3f70 (cdecl, returns out)
 IEffectsManager* EffectsManager();                    // 0x0067ddd0 (SP::EffectsManager)
 template <class T> struct Ref_s006e_4210 {                       // intrusive smart pointer (AddRef on construct)
     T* p;
@@ -547,6 +549,7 @@ float* Matrix44Multiply(float* out, const float* lhs, const float* rhs)
     return out;
 }
 
+#pragma intrinsic(memcpy)
 // @ 0x006e4210
 void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned short size, int arg5, int arg6, bool flip, int arg8)
 {
@@ -661,10 +664,10 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
         memcpy(M, pM, 64);
 
         IRenderTarget* pTarget = (IRenderTarget*)pOut[face];
-        ((cViewerOps*)pTarget)->SetCameraToWorldFromBasis(M);
+        pTarget->SetViewMatrix(M);
         pTarget->SetViewportRect(0, 0, pInfo->width, pInfo->height);
         float clear[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-        ((SP::cViewer*)pTarget)->SetClearColor((*(cSPColorRGBA const*)(clear)));
+        pTarget->Clear(clear);
 
         Ref_s006e_4210<CaptureMsgA> msgA(new("Graphics", 0, 0, 0, 0) CaptureMsgA);
         msgA->mTarget = (unsigned)pOut[face];
@@ -704,6 +707,7 @@ void SP::CaptureCubeMap(int* pOut, float* pPosition, float* pRotation, unsigned 
         pQueue->Submit(cmd.p, 0, &item);
     }
 }
+#pragma function(memcpy)
 
 // @ 0x006e51b0
 extern "C" void SP_SHFromCubeMap(CubeFace* tex, int size, char dump, const char* name, int extra, float x, float y, float z) throw(...)

@@ -48,6 +48,8 @@ inline void* operator new(unsigned int, void* p) { return p; }
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // EASTL form
 extern "C" int __cdecl Sprintf16(wchar_t* buf, const wchar_t* fmt, ...) throw(...);   // 0x009399c0
+extern char gEmptyString[];   // 0x1667bac (shared empty-string sentinel)
+#pragma intrinsic(strlen)
 struct str8 {
     char* mpBegin;
     char* mpEnd;
@@ -103,10 +105,7 @@ __forceinline void wstr16::RangeInitialize(const wchar_t* pBegin, const wchar_t*
     *mpEnd = 0;
 }
 __forceinline str8::str8(const char* s) {
-    const char* e = s;
-    while (*e++)
-        ;
-    const char* end = s + (e - (s + 1));
+    const char* end = s + strlen(s);
     unsigned n = end - s;
     unsigned cap = n + 1;
     char* b;
@@ -115,8 +114,8 @@ __forceinline str8::str8(const char* s) {
         b = (char*)operator new(cap, "EASTL", 0, 0, kEastlFile, 0xd1);
         c = b + cap;
     } else {
-        b = (char*)0x1667bac;
-        c = (char*)0x1667bad;
+        b = gEmptyString;
+        c = b + 1;
     }
     mpBegin = b;
     mpEnd = b;
@@ -299,6 +298,7 @@ struct HashTable {                  // object at INetFileCache+0x34
     } mRehashPolicy;                // +0x10
     void DoRehash(unsigned n);                      // 0x947f50
     Iter* Find(Iter* out, const str8* key);         // 0x9486e0
+    Iter end() const { return Iter(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
     struct Tag1 { Tag1() {} };
     struct Tag2 { Tag2() {} };
     Iter FindAs(const char* const& key, Tag1, Tag2);   // 0x948300 (find_as<const char*>)
@@ -613,7 +613,7 @@ bool __cdecl StrEqualC(const str8* a, const char* b)
     return eastl::operator==(*(const eastl::basic_string<char>*)a, b);
 }
 
-// ---- helpers for RemoveUnusedCachedFiles @ 0x00948b30 (slice s00947d50) ----
+// ---- helpers for RemoveUnusedCachedFiles (VA 0x00948b30, slice s00947d50) ----
 struct DirEntry_s00948b30 {
     int      pad0;
     wchar_t* nameBegin;     // +4
@@ -634,6 +634,7 @@ struct DirEntryDeque_s00948b30 {          // 0x30 bytes
     void*      mpAllocator;     // +0x28
     int        pad2c;
     void DoInit(unsigned n);    // 0x005f8840 eastl::DequeBase::DoInit
+    ~DirEntryDeque_s00948b30(); // 0x5f96c0
 };
 struct DirFinder_s00948b30 {
     int a, b, c, d;
@@ -956,12 +957,10 @@ Pair::Pair(const Pair& o)
 namespace EA { namespace Internet {
 bool INetFileCache_s0094_7d50::IsEntryValid(const char* key)
 {
-    str8 tmp(key);
-    Iter it;
-    mDataMap.Find(&it, &tmp);
-    if (it.mpNode == mDataMap.mpBucketArray[mDataMap.mnBucketCount])
-        return false;
-    return (unsigned)GetTime64() < it.mpNode->second.mnTimeTimeout;
+    const Iter_s0094_8de0 it = ((INetFileCache_s0094_8de0*)this)->mDataMap.find(*(const String*)&str8(key));
+    if (it.mpNode != ((INetFileCache_s0094_8de0*)this)->mDataMap.end().mpNode)
+        return (unsigned)GetTime64() < it.mpNode->mValue.second.mnTimeTimeout;
+    return false;
 }
 }}  // namespace EA::Internet
 

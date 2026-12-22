@@ -587,7 +587,123 @@ char __fastcall FUN_006aee60(void* self, int, SP::cJob* job)
     return r;
 }
 
-struct AsyncMap_6af150 {
+// eastl map vocabulary for 0x006af080, with the signatures the original template instantiates.
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace mig_006af080 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct ResourceKey { unsigned mnInstance, mnType, mnGroup; };
+static inline bool KeyLess(const ResourceKey& x, const ResourceKey& y)
+{
+    if (x.mnInstance != y.mnInstance) return x.mnInstance < y.mnInstance;
+    if (x.mnGroup != y.mnGroup) return x.mnGroup < y.mnGroup;
+    return x.mnType < y.mnType;
+}
+struct Object { virtual int AddRef(); virtual int Release(); };
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr(Object* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+struct Pair {
+    ResourceKey first;
+    ObjectPtr second;
+    Pair(const ResourceKey& a, const ObjectPtr& b) : first(a), second(b) {}
+};
+struct Node { Node* mpNodeRight; Node* mpNodeLeft; Node* mpNodeParent; char mColor; };
+struct ValueNode : Node { Pair mValue; };
+struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+};
+struct Map {
+    int mCompare;
+    Node mAnchor;
+    unsigned mnSize;
+    int mAllocator;
+    static bool IsLess(const ResourceKey& a, const ResourceKey& b) { return KeyLess(a, b); }
+    static const ResourceKey& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator lower_bound(const ResourceKey& key);                              // 0xc7f560
+    Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag); // 0x006aec60
+    Node* DoInsertValue(const Pair& value);
+    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
+    __forceinline Iterator insert(Iterator position, const Pair& value)
+    {
+        return DoInsertValue(position, value, InsertTag(false));
+    }
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
+Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+__declspec(noinline) Iterator Map::lower_bound(const ResourceKey& key)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!IsLess(Key(pCurrent), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+__declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& value, InsertTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        Node* const pNext = RBTreeIncrement(position.mpNode);
+        if (IsLess(Key(position.mpNode), value.first) && IsLess(value.first, Key(pNext))) {
+            if (position.mpNode->mpNodeRight)
+                return Iterator(DoInsertValueImpl(pNext, value, true));
+            return Iterator(DoInsertValueImpl(position.mpNode, value, false));
+        }
+        return Iterator(DoInsertValue(value));
+    }
+    if (mnSize && IsLess(Key(mAnchor.mpNodeRight), value.first))
+        return Iterator(DoInsertValueImpl(mAnchor.mpNodeRight, value, false));
+    return Iterator(DoInsertValue(value));
+}
+__declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft)
+{
+    const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
+    ValueNode* const pNodeNew = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    if (&pNodeNew->mValue)
+        new (&pNodeNew->mValue) Pair(value);
+    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    ++mnSize;
+    return pNodeNew;
+}
+__declspec(noinline) Node* Map::DoInsertValue(const Pair& value)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pLowerBound = &mAnchor;
+    bool  bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = IsLess(value.first, Key(pCurrent));
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+    }
+    Node* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound == mAnchor.mpNodeLeft)
+            return DoInsertValueImpl(pLowerBound, value, false);
+        pLowerBound = RBTreeDecrement(pLowerBound);
+    }
+    if (IsLess(Key(pLowerBound), value.first))
+        return DoInsertValueImpl(pParent, value, false);
+    return pLowerBound;
+}
+}  // namespace mig_006af080
+
+struct AsyncMap_6af150 : mig_006af080::Map {
     void** FindOrEmplace(AsyncKey* key);     // 0x006af080
 };
 
@@ -595,18 +711,12 @@ struct AsyncMap_6af150 {
 // @ 0x006af080
 void** AsyncMap_6af150::FindOrEmplace(AsyncKey* key)
 {
-    void* self = this;
-    AsyncNode* it;
-    F_c7f560(self, 0, &it, key);
-    AsyncNode* node = it;
-    if (it == (AsyncNode*)((char*)self + 4) ||
-        KeyLess3(key->k0, key->k1, key->k2, it->k0, it->k1, it->k2)) {
-        AsyncValue kv;
-        kv.key = *key;
-        kv.obj = 0;
-        FUN_006aec60(self, 0, &node, it, (AsyncKey*)&kv, (int)((unsigned)it & 0xFFFFFF00u));
-    }
-    return (void**)((char*)node + 0x1c);
+    using namespace mig_006af080;
+    const ResourceKey& k = *(const ResourceKey*)key;
+    Iterator it(this->lower_bound(k));
+    if (it.mpNode == this->end().mpNode || Map::IsLess(k, it->first))
+        it = this->insert(it, Pair(k, ObjectPtr()));
+    return (void**)&it->second;
 }
 
 // 006af150  cAsyncResourceManager::AllocateRequest

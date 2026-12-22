@@ -550,103 +550,151 @@ template <> void SPVector<uint8_t>::insert(uint8_t* pos, const uint8_t& val)
 
 // @ 0x006b6f80
 namespace SP {
-template <> void SPVector<uint16_t>::insert(uint16_t* pos, uint32_t n, const uint16_t& val)
+namespace port_6f80 {
+template <class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
 {
-    if ((uint32_t)(mpCapacity - mpEnd) >= n) {
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template <class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+template <class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template <class T>
+static __forceinline void FillWords(T* first, T* last, const T& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+template <class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+template <class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
         if (n > 0) {
-            const uint16_t temp = val;
-            uint16_t* const pEndOld = mpEnd;
-            const uint32_t nElementsAfter = pEndOld - pos;
-            if (n < nElementsAfter) {
-                uint16_t* pMoved = pEndOld - n;
-                memcpy(mpEnd, pMoved, (char*)pEndOld - (char*)pMoved);
-                mpEnd += n;
-                memmove(pEndOld - (pMoved - pos), pos, (char*)pMoved - (char*)pos);
-                for (uint16_t* p = pos; p != pos + n; ++p)
-                    *p = temp;
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
             } else {
-                uint32_t nExtra = n - nElementsAfter;
-                uint16_t* p;
-                if (nExtra) {
-                    for (p = pEndOld; p != pEndOld + nExtra; ++p)
-                        *p = temp;
-                }
-                mpEnd += nExtra;
-                memcpy(mpEnd, pos, (char*)pEndOld - (char*)pos);
-                mpEnd += nElementsAfter;
-                for (p = pos; p != pEndOld; ++p)
-                    *p = temp;
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
             }
         }
     } else {
-        uint32_t nPrev = mpEnd - mpBegin;
-        uint32_t nGrow = nPrev ? nPrev * 2 : 1;
-        uint32_t nNew = nPrev + n;
-        if (nNew < nGrow)
-            nNew = nGrow;
-        uint16_t* pNew = nNew ? (uint16_t*)EASTL_ALLOC(nNew * 2) : 0;
-        uint32_t nBefore = (char*)pos - (char*)mpBegin;
-        uint16_t* p = (uint16_t*)((char*)memcpy(pNew, mpBegin, nBefore) + (((int)nBefore >> 1) * 2));
-        uint16_t v = val;
-        for (uint32_t i = 0; i < n; ++i)
-            p[i] = v;
-        uint32_t nAfter = (char*)mpEnd - (char*)pos;
-        uint16_t* pEndNew = (uint16_t*)((char*)memcpy(p + n, pos, nAfter) + (((int)nAfter >> 1) * 2));
-        Free(mpBegin);
-        mpBegin = pNew;
-        mpEnd = pEndNew;
-        mpCapacity = pNew + nNew;
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)EASTL_ALLOC((int)(nNewSize * sizeof(T))) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && ((const int*)self->mpBegin)[-1] != 0)
+            Vec::Free(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
+}
+}  // namespace port_6f80
+template <> void SPVector<uint16_t>::insert(uint16_t* pos, uint32_t n, const uint16_t& val)
+{
+    port_6f80::InsertWords(this, pos, n, val);
 }
 }  // namespace SP
 
 // @ 0x006b7180
 namespace SP {
-template <> void SPVector<uint8_t>::insert(uint8_t* pos, uint32_t n, const uint8_t& val)
+namespace port_7180 {
+template <class T>
+static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
 {
-    if ((uint32_t)(mpCapacity - mpEnd) >= n) {
+    return (T*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+template <class T>
+static __forceinline T* UninitCopyWords(const T* first, const T* last, T* dest)
+{
+    T* const result = CopyWords(first, last, dest);
+    return result;
+}
+template <class T>
+static __forceinline T* CopyWordsBackward(const T* first, const T* last, T* destEnd)
+{
+    return (T*)memmove(destEnd - (last - first), first, (int)((const char*)last - (const char*)first));
+}
+template <class T>
+static __forceinline void FillWordsN(T* first, unsigned n, const T& value)
+{
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+static __forceinline void FillWords(uint8_t* first, uint8_t* last, const uint8_t& value)
+{
+    memset(first, (uint8_t)value, (unsigned)(last - first));
+}
+template <class Vec, class T>
+static __forceinline void InsertWords(Vec* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
         if (n > 0) {
-            const uint8_t temp = val;
-            uint8_t* const pEndOld = mpEnd;
-            const uint32_t nElementsAfter = pEndOld - pos;
-            if (n < nElementsAfter) {
-                uint8_t* pMoved = pEndOld - n;
-                memcpy(mpEnd, pMoved, pEndOld - pMoved);
-                mpEnd += n;
-                memmove(pEndOld - (pMoved - pos), pos, pMoved - pos);
-                memset(pos, temp, n);
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
             } else {
-                uint32_t nExtra = n - nElementsAfter;
-                if (nExtra)
-                    memset(pEndOld, temp, nExtra);
-                mpEnd += nExtra;
-                memcpy(mpEnd, pos, pEndOld - pos);
-                mpEnd += nElementsAfter;
-                memset(pos, temp, pEndOld - pos);
+                FillWordsN(pEnd, n - nExtra, temp);
+                self->mpEnd += n - nExtra;
+                CopyWords(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
             }
         }
     } else {
-        uint32_t nPrev = mpEnd - mpBegin;
-        uint32_t nGrow = nPrev ? nPrev * 2 : 1;
-        uint32_t nNew = nPrev + n;
-        if (nNew < nGrow)
-            nNew = nGrow;
-        uint8_t* pNew = nNew ? (uint8_t*)EASTL_ALLOC(nNew) : 0;
-        uint32_t nBefore = pos - mpBegin;
-        uint8_t* p = (uint8_t*)memcpy(pNew, mpBegin, nBefore) + nBefore;
-        uint8_t v = val;
-        // The original /O2 build reuses the val-pointer stack slot for the byte fill value and reloads the
-        // full 32-bit slot for memset (only the low byte matters to memset). Reproduce that exact argument.
-        uint32_t mval = ((uint32_t)&val & 0xFFFFFF00u) | v;
-        if (n)
-            memset(p, mval, n);
-        uint32_t nAfter = mpEnd - pos;
-        uint8_t* pEndNew = (uint8_t*)memcpy(p + n, pos, nAfter) + nAfter;
-        Free(mpBegin);
-        mpBegin = pNew;
-        mpEnd = pEndNew;
-        mpCapacity = pNew + nNew;
+        const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)EASTL_ALLOC((int)(nNewSize * sizeof(T))) : 0;
+        T* pNewEnd = UninitCopyWords(self->mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && ((const int*)self->mpBegin)[-1] != 0)
+            Vec::Free(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
+}
+}  // namespace port_7180
+template <> void SPVector<uint8_t>::insert(uint8_t* pos, uint32_t n, const uint8_t& val)
+{
+    port_7180::InsertWords(this, pos, n, val);
 }
 }  // namespace SP
 
@@ -845,14 +893,32 @@ int StrncpyUTF8ToUTF16(char*, unsigned int, const wchar_t*, int);   // 0x0093cf1
 } }
 // ---- items of slice s006b7880 end
 
+extern "C" void __cdecl gFreeArray_6b7880(void*);                              // 0x00f47380
+extern "C" void* __cdecl gMemcpyThunk_6b7880(void*, const void*, unsigned);    // 0x011e0744
+namespace SP {
+struct ByteVec_s006b7880 : SPVector<uint8_t> {
+    ByteVec_s006b7880() { mpBegin = mpEnd = mpCapacity = 0; }
+    ~ByteVec_s006b7880() { if (mpBegin && ((int*)mpBegin)[-1] != 0) gFreeArray_6b7880(mpBegin); }
+    void resize(unsigned n) {
+        unsigned sz = (unsigned)(mpEnd - mpBegin);
+        if (sz < n) {
+            insert(mpEnd, n - sz, 0);
+        } else {
+            uint8_t* first = mpBegin + n;
+            gMemcpyThunk_6b7880(first, mpEnd, 0);
+            mpEnd = first;
+        }
+    }
+};
+}
+
 // @ 0x006b7880
 bool __stdcall WriteResource(SP::StringTable* table, SP::Stream_s006b7880* stream, uint32_t a, uint32_t typeId)
 {
     bool ok = false;
     if (typeId == 0x2fac0b6u) {
         SP::Writer_s006b7880* w = stream->GetWriter();
-        SP::SPVector<uint8_t> buf;
-        buf.mpBegin = buf.mpEnd = buf.mpCapacity = 0;
+        SP::ByteVec_s006b7880 buf;
         buf.reserve(0x400);
         int eolLen = (int)strlen(g_crlf);
         char b[28];
@@ -864,23 +930,22 @@ bool __stdcall WriteResource(SP::StringTable* table, SP::Stream_s006b7880* strea
         b[24] = 'C'; b[25] = 'D'; b[26] = 'E'; b[27] = 'F';
         char* bom = b; char* esc = b + 8; char* px = b + 10; char* hex = b + 12;
         w->Write(bom, 3);
-        SP::IdOffset* end = table->mMap.mpEnd;
-        for (SP::IdOffset* e = table->mMap.mpBegin; e != end; ) {
-            SP::IdOffset* cur = e;
-            ++e;
-            uint32_t id = cur->id;
-            bom[0] = hex[id >> 28];
-            bom[1] = hex[(id >> 24) & 0xf];
-            bom[2] = hex[(id >> 20) & 0xf];
-            bom[3] = hex[(id >> 16) & 0xf];
-            bom[4] = hex[(id >> 12) & 0xf];
-            bom[5] = hex[(id >> 8) & 0xf];
-            bom[6] = hex[(id >> 4) & 0xf];
-            bom[7] = hex[id & 0xf];
+        uint32_t* end = (uint32_t*)table->mMap.mpEnd;
+        for (uint32_t* e = (uint32_t*)table->mMap.mpBegin; e != end; ) {
+            uint32_t* cur = e;
+            e += 2;
+            bom[0] = hex[*cur >> 28];
+            bom[1] = hex[(*cur >> 24) & 0xf];
+            bom[2] = hex[(*cur >> 20) & 0xf];
+            bom[3] = hex[(*cur >> 16) & 0xf];
+            bom[4] = hex[(*cur >> 12) & 0xf];
+            bom[5] = hex[(*cur >> 8) & 0xf];
+            bom[6] = hex[(*cur >> 4) & 0xf];
+            bom[7] = hex[*cur & 0xf];
             w->Write(px, 2);
             w->Write(bom, 8);
             w->Write(g_crlf, eolLen);
-            const wchar_t* str = (const wchar_t*)(table->mChars.mpBegin + cur->offset);
+            const wchar_t* str = (const wchar_t*)(table->mChars.mpBegin + cur[1]);
             int n = (int)wcslen(str);
             buf.resize((unsigned)((n * 3 + 3) * 2));
             int size = (int)(buf.mpEnd - buf.mpBegin);

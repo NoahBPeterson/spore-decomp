@@ -132,21 +132,22 @@ const void* DisassemblerX86::Dasm(const void* start, const void* end, EA::Dasm::
         data.mInstructionAddress = address;
     else
         data.mInstructionAddress = (u32)s;
-    sprintf(data.mAddress, g_s_fmt08x, (u32)data.mInstructionAddress);
+    char* text = data.mAddress;
+    char* dst = text + 0x11;
+    sprintf(text, g_s_fmt08x, (void*)(u32)data.mInstructionAddress);
     if (g_fnInit != 0) {
-        char scratch[0x80];
-        u32 n = ((u32 (__cdecl*)(const u8*, int, u32, u32, char*))g_fnDisasm)(
-                    s, (int)(e - s), (u32)data.mInstructionAddress, 0, scratch);
+        u32 n = ((u32 (__cdecl*)(const u8*, int, u32, char*))g_fnDisasm)(
+                    s, (int)(e - s), (u32)data.mInstructionAddress, text + 0x10);
         if (n != 0) {
-            ((void (__cdecl*)(char*, char*, u32, u32))g_fnFormatInsn)(scratch, data.mOperation, 0x20, 2);
+            ((void (__cdecl*)(char*, char*, u32, u32))g_fnFormatInsn)(dst, text + 0x11, 0x20, 2);
             return s + n;
         }
-        sprintf(data.mOperation, g_s_invalid, *s);
+        sprintf(dst, g_s_invalid, *s);
         data.mInstructionFlags |= 1;
         data.mOperands[0] = 0;
         return s + 1;
     }
-    sprintf(data.mOperation, g_s_nodll);
+    sprintf(dst, g_s_nodll);
     data.mInstructionFlags |= 1;
     data.mOperands[0] = 0;
     return end;

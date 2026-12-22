@@ -373,27 +373,28 @@ int cCameraManager::ControllerIDByIndex(int idx)
     return 0;
 }
 
-// @ 0x007c64e0
+extern "C" void __cdecl FUN_00f47380(void*);   // operator delete 0x00f47380
 struct WStr16_s007c64e0 {
     wchar_t* b;
     wchar_t* e;
     wchar_t* c;
     int alloc;
     ~WStr16_s007c64e0() {
-        if ((((char*)c - (char*)b) & ~1) > 2 && b) operator delete[](b);
+        if ((((char*)c - (char*)b) & ~1) > 2 && b) FUN_00f47380(b);
     }
 };
-extern "C" void __cdecl ConvertToString16_s007c64e0(WStr16_s007c64e0* out, const char* s, int len);   // 0x0093c5a0
-extern "C" int __cdecl EqualWStr16_s007c64e0(const WStr16_s007c64e0* a, const WStr16_s007c64e0* b);   // 0x0087d9a0
+extern "C" void __cdecl FUN_0093c5a0(WStr16_s007c64e0* out, const char* s, int len);   // EA::ConvertToString16 0x0093c5a0
+extern "C" int  __cdecl FUN_0087d9a0(const WStr16_s007c64e0* a, const WStr16_s007c64e0* b);   // eastl operator== (wstring) 0x0087d9a0
+// @ 0x007c64e0
 int cCameraManager::ControllerIDByName(void* name)
 {
     WStr16_s007c64e0 name16;
-    ConvertToString16_s007c64e0(&name16, (const char*)name, -1);
+    FUN_0093c5a0(&name16, (const char*)name, -1);
     int found = 0;
-    WStr16_s007c64e0* begin = (WStr16_s007c64e0*)mNamesBegin;
-    int count = (int)((WStr16_s007c64e0*)mNamesEnd - begin);
+    SP::cCameraManager* self = (SP::cCameraManager*)this;
+    int count = (int)((WStr16_s007c64e0*)self->mControllerNames.mpEnd - (WStr16_s007c64e0*)self->mControllerNames.mpBegin);
     for (int i = 0; i < count; i++) {
-        if (EqualWStr16_s007c64e0(&name16, begin + i) & 0xff) {
+        if (FUN_0087d9a0(&name16, ((WStr16_s007c64e0*)self->mControllerNames.mpBegin) + i) & 0xff) {
             found = i;
             break;
         }

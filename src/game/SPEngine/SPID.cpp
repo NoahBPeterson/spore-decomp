@@ -971,56 +971,57 @@ char* GetExplicitIdStartA(char* first, char* last, uint8 flag3, uint8 flag4)
 }
 
 // @ 0x0068c9e0
+extern const char s_013ebc58[];  // EASTL allocator name (kStringName)
+extern const char s_013ebb38[];  // EASTL allocator file (kStringFile)
 void PackStr::Insert(char* pos, const char* first, const char* last)
 {
     // eastl::string::insert(pos, first, last), inlined body (SSO or heap buffer).
-    const unsigned n = (unsigned)(last - first);
-    if (n == 0)
-        return;
-    const unsigned size = (unsigned)(mpEnd - mpBegin);
-    const unsigned cap = (unsigned)(mpCapacity - mpBegin);
-    const bool roomInBuffer = (n + 1) <= (cap - size);
-    const bool overlap = !(last <= mpBegin || pos > mpEnd);
-    if (roomInBuffer && !overlap) {
-        const unsigned tail = (unsigned)(mpEnd - pos);
-        if (n <= tail) {
-            memmove(mpEnd + 1, mpEnd - n + 1, n);
-            mpEnd += n;
-            memmove(pos + n, pos, (tail - n) + 1);
-        } else {
-            const char* front = first + (tail + 1);
-            memmove(mpEnd + 1, front, (unsigned)(last - front));
-            mpEnd += n - tail;
-            memmove(mpEnd, pos, (tail + 1));
-            mpEnd += tail;
+    const int n = (int)(last - first);
+    if (n) {
+        const bool bCapacityIsSufficient = (mpCapacity - mpEnd) >= (n + 1);
+        const bool bSourceIsFromSelf = (last >= mpBegin) && (first <= mpEnd);
+        if (bCapacityIsSufficient && !bSourceIsFromSelf) {
+            const int nAfter = (int)(mpEnd - pos);
+            char* const pOldEnd = mpEnd;
+            if (nAfter >= n) {
+                memmove(mpEnd + 1, (mpEnd - n) + 1, n);
+                mpEnd += n;
+                memmove(pos + n, pos, (nAfter - n) + 1);
+                memcpy(pos, first, n);
+            }
+            else {
+                const char* const pMiddle = first + (nAfter + 1);
+                memmove(mpEnd + 1, pMiddle, (unsigned)(last - pMiddle));
+                mpEnd += n - nAfter;
+                memmove(mpEnd, pos, (unsigned)(pOldEnd - pos) + 1);
+                mpEnd += nAfter;
+                memcpy(pos, first, (unsigned)(pMiddle - first));
+            }
         }
-        return;
+        else {
+            const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nOldCapacity = (unsigned)((mpCapacity - mpBegin) - 1);
+            unsigned nLength;
+            if (bCapacityIsSufficient)
+                nLength = nOldSize + n + 1;
+            else
+                nLength = eastl::max_alt((nOldCapacity > 8 ? 2 * nOldCapacity : 8), nOldSize + n) + 1;
+            char* const pNewBegin = (char*)operator new[](nLength, s_013ebc58, 0, 0, s_013ebb38, 0xd1);
+            char* pNewEnd = pNewBegin;
+            memcpy(pNewEnd, mpBegin, (unsigned)(pos - mpBegin));
+            pNewEnd += pos - mpBegin;
+            memcpy(pNewEnd, first, (unsigned)(last - first));
+            pNewEnd += last - first;
+            memcpy(pNewEnd, pos, (unsigned)(mpEnd - pos));
+            pNewEnd += mpEnd - pos;
+            *pNewEnd = 0;
+            if ((mpCapacity - mpBegin) > 1 && mpBegin)
+                operator delete[](mpBegin);
+            mpBegin = pNewBegin;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewBegin + nLength;
+        }
     }
-    unsigned newCap;
-    if (roomInBuffer) {
-        newCap = size + n + (1 - 0);
-    } else {
-        const unsigned need = size + n;
-        const unsigned grow = (size > 8) ? size * 2 : 8;
-        newCap = (need > grow ? need : grow) + 1;
-    }
-    char* dst = (char*)operator new[](newCap, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\"
-                                          "SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\"
-                                          "EASTL/allocator.h",
-                                  0, 0, 0, 0xd1);
-    const char* oldBegin = mpBegin;
-    const unsigned head = (unsigned)(pos - oldBegin);
-    memmove(dst, oldBegin, head);
-    char* mid = dst + head;
-    memmove(mid, first, n);
-    memmove(mid + n, pos, size - head);
-    mid[size - head + n] = 0;
-    const char* newEnd = mid + (size - head) + n;
-    if ((unsigned)(mpCapacity - oldBegin) > 1 && oldBegin != 0)
-        operator delete[]((void*)oldBegin);
-    mpBegin = dst;
-    mpEnd = (char*)newEnd;
-    mpCapacity = dst + newCap;
 }
 
 // @ 0x0068cd40  byte-exact lift of PackStr::InsertCStr (calls PackStr::Insert at 0x0068c9e0)

@@ -115,6 +115,9 @@ struct TelemetryItemList {
   TelemetryItemListNode* mpPrev;  // +0x4
   uint32_t mnSize;                // +0x8
   TelemetryItemList() {
+    mpNext = 0;
+    mpPrev = 0;
+    _ReadWriteBarrier();
     mpNext = (TelemetryItemListNode*)this;
     mpPrev = (TelemetryItemListNode*)this;
   }
@@ -174,7 +177,7 @@ struct TelemetryItemMap {
   void DoFreeNodes(TelemetryItemMapNode** bucketArray, uint32_t n);  // 0x007eb950
   uint32_t erase(const uint32_t& key);                               // 0x007eb9e0
   void find(TelemetryItemMapFindResult* out, const uint32_t* key);   // 0x00db4780
-  void insert(TelemetryItemMapInsertResult* out, const uint32_t* key, const void* value);  // 0x007ebaa0
+  void insert(TelemetryItemMapInsertResult* out, uint32_t key, const void* value);  // 0x007ebaa0
   __declspec(noinline) TelemetryItemList* operator[](const uint32_t& key);  // 0x007ebfd0
 };  // size 0x20
 
@@ -780,16 +783,13 @@ SP::TelemetryDataVecCopyView::TelemetryDataVecCopyView(const TelemetryDataVecCop
 // @ 0x007eb3b0
 int* SP::IntVecBase::copyDown(int* dst, int* src)
 {
-  int* e = mpEnd;
-  int* d = dst;
-  int* s = src;
-  while (s != e) {
-    *d = *s;
-    ++d;
-    ++s;
-  }
-  long moved = (long)((char*)src - (char*)dst) >> 2;
-  mpEnd = mpEnd - moved;
+  int* const end = mpEnd;
+  int* dest = dst;
+  for (int* s = src; s != end; ++s, ++dest)
+    *dest = *s;
+  for (; dest != end; ++dest)
+    ;
+  mpEnd -= src - dst;
   return dst;
 }
 
@@ -1149,11 +1149,12 @@ SP::TelemetryItemList* SP::TelemetryItemMap::operator[](const uint32_t& key)
 {
   TelemetryItemMapFindResult found;
   find(&found, &key);
-  if (found.mpNode != mpBucketArray[mnBucketCount]) return &found.mpNode->mList;
-  TelemetryItemMapInsertPair pair;
-  pair.mKey = key;
+  TelemetryItemMapFindResult end = { mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount };
+  if (found.mpNode != end.mpNode) return &found.mpNode->mList;
+  TelemetryItemList empty;
+  TelemetryItemMapInsertPair pair = { key, empty };
   TelemetryItemMapInsertResult res;
-  insert(&res, &pair.mKey, &key);
+  insert(&res, pair.mKey, &pair);
   return &res.mpNode->mList;
 }
 

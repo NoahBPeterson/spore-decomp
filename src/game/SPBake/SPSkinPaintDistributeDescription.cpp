@@ -399,7 +399,7 @@ cSPSkinPaintDistributeDescription::cSPSkinPaintDistributeDescription()
 {
 }
 
-// @ 0x0052eb40
+// @ 0x0052eb40 ??1cSPSkinPaintDistributeDescription@@UAE@XZ
 // (compiler-generated destructor; emitted out of line for the explicit call below)
 void DestroyDistributeDescription(cSPSkinPaintDistributeDescription* d)
 {

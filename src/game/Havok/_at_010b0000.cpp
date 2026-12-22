@@ -205,6 +205,45 @@ static __forceinline float jacLinearRow2(const float* A, const float* B, const f
             ((A[5] - B[5]) * M[0xd] + (B[9] * M[0x15] + A[9] * M[0x11]))) +
            ((A[4] - B[4]) * M[0xc] + (B[8] * M[0x14] + A[8] * M[0x10]));
 }
+// The Havok prebuilt library's hkVector4 is 16-byte aligned (the header's copy, re-laid for a different module, is not).
+// The UpdateLuDecomposition matrix helpers need that alignment, so use aligned stand-ins that mirror the slice here.
+class __declspec(align(16)) hkVector4_s010b_17a0 {
+public:
+    hkReal x, y, z, w;
+    HK_FORCE_INLINE hkReal& operator()(int i) { return (&x)[i]; }
+    HK_FORCE_INLINE const hkReal& operator()(int i) const { return (&x)[i]; }
+    HK_FORCE_INLINE hkVector4_s010b_17a0& operator=(const hkVector4_s010b_17a0& o) {
+        x = o.x; y = o.y; z = o.z; w = o.w; return *this;
+    }
+};
+class hkMatrix3_s010b_17a0 {
+public:
+    hkVector4_s010b_17a0 m_col0;
+    hkVector4_s010b_17a0 m_col1;
+    hkVector4_s010b_17a0 m_col2;
+    HK_FORCE_INLINE hkMatrix3_s010b_17a0& operator=(const hkMatrix3_s010b_17a0& o) {
+        m_col0 = o.m_col0; m_col1 = o.m_col1; m_col2 = o.m_col2; return *this;
+    }
+};
+class hkMatrix6_s010b_17a0 {
+public:
+    hkMatrix3_s010b_17a0 m_m[2][2];   // [row][column]
+    HK_FORCE_INLINE void setZero() {
+        hkVector4_s010b_17a0 z;
+        z.x = 0; z.y = 0; z.z = 0; z.w = 0;
+        m_m[0][0].m_col0 = z; m_m[0][0].m_col1 = z; m_m[0][0].m_col2 = z;
+        m_m[0][1].m_col0 = z; m_m[0][1].m_col1 = z; m_m[0][1].m_col2 = z;
+        m_m[1][0].m_col0 = z; m_m[1][0].m_col1 = z; m_m[1][0].m_col2 = z;
+        m_m[1][1].m_col0 = z; m_m[1][1].m_col1 = z; m_m[1][1].m_col2 = z;
+    }
+};
+struct hkPoweredChainConstraintMatrices_s010b_17a0 {
+    hkMatrix6_s010b_17a0 m_m0;
+    hkMatrix6_s010b_17a0 m_m1;
+    hkMatrix6_s010b_17a0 m_m2;     // +0x180
+    hkMatrix6_s010b_17a0 m_m3;
+    hkMatrix6_s010b_17a0 m_m4;     // +0x300
+};
 // ---- items of slice s010b17a0 end
 
 // ---- items of slice s010b22a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -787,7 +826,7 @@ static inline float clampMotor(float impulse, hkJacobianMotorSchema& s)
 // @ 0x010b0b50
 extern "C" void hkPoweredChain_BuildConstraintMatrixAndLuDecomposition( int numConstraints, const hkPoweredChainCfm* cfm, hkPoweredChainMotorInfo* motorInfos, const hkp1Lin2AngJacobian* linJacs, const hkp2AngJacobian* angJacs, const int* accumulatorOffsets, const char* accumulatorsBase, hkPoweredChainConstraintMatrices* matrices)
 {
-    hkMatrix6 prevOffDiagonal;
+    __declspec(align(16)) hkMatrix6 prevOffDiagonal;
     prevOffDiagonal.setZero();
     hkMatrix6* prevOffDiagonalPtr = &prevOffDiagonal;
 
@@ -866,20 +905,21 @@ extern "C" void hkPoweredChain_UpdateLuDecomposition(
     int constraintIndex, int numConstraints, hkPoweredChainMotorInfo_s010b_3b20* motorInfos,
     hkPoweredChainConstraintMatrices_s010b_3b20* matricesIn)
 {
-    // the 0x3c0-byte constraint blocks and 0x4c-byte motor infos have the same layout in every slice's stand-in
-    hkPoweredChainConstraintMatrices* matrices = (hkPoweredChainConstraintMatrices*)matricesIn;
-    hkPoweredChainMotorInfo* motors = (hkPoweredChainMotorInfo*)motorInfos;
+    hkPoweredChainConstraintMatrices_s010b_17a0* matrices =
+        (hkPoweredChainConstraintMatrices_s010b_17a0*)matricesIn;
+    hkPoweredChainMotorInfo_s010b_17a0* motorInfos17 = (hkPoweredChainMotorInfo_s010b_17a0*)motorInfos;
+
     int start = constraintIndex - 1;
     if (start < 0)
         start = 0;
 
-    hkMatrix6 prevOffDiagonal;
-    hkMatrix6* prevOffDiagonalPtr;
+    hkMatrix6_s010b_17a0 prevOffDiagonal;
+    hkMatrix6_s010b_17a0* prevOffDiagonalPtr;
     if (start == 0) {
         prevOffDiagonal.setZero();
         prevOffDiagonalPtr = &prevOffDiagonal;
     } else {
-        const hkMatrix6& src = matrices[start - 1].m_m4;
+        const hkMatrix6_s010b_17a0& src = matrices[start - 1].m_m4;
         prevOffDiagonal.m_m[0][0] = src.m_m[0][0];
         prevOffDiagonal.m_m[0][1] = src.m_m[0][1];
         prevOffDiagonal.m_m[1][0] = src.m_m[1][0];
@@ -891,7 +931,9 @@ extern "C" void hkPoweredChain_UpdateLuDecomposition(
         hkBool_s010b_0b50 notLast;
         notLast.m_bool = (i != numConstraints - 1) ? 1 : 0;
         hkPoweredChain_ComputeConstraintMatrixLuDecomposition_ForOneRow(
-            notLast, &matrices[i], &motors[i], &prevOffDiagonal, &prevOffDiagonalPtr);
+            notLast, (hkPoweredChainConstraintMatrices*)&matrices[i],
+            (hkPoweredChainMotorInfo*)&motorInfos17[i],
+            (hkMatrix6*)&prevOffDiagonal, (hkMatrix6**)&prevOffDiagonalPtr);
     }
 }
 

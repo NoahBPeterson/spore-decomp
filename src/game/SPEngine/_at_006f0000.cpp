@@ -1561,6 +1561,51 @@ void __fastcall Dtor2f70(cEffectsResources_s006f2f70* this_)
 }
 
 // @ 0x006f3030
+struct IRefCounted_s006f3030 {
+    virtual void Destroy(int flags);   // +0x00
+    virtual void Release();            // +0x04
+};
+struct cEffectsResources_s006f3030 {
+    void*  mpVtbl;                     // +0x00
+    char   pad04[0x40];                // +0x04
+    void*  mpSecA;                     // +0x44
+    long   mRefCount;                  // +0x48
+    void*  mpSecB;                     // +0x4c
+    char   pad50[0x0c];                // +0x50
+    IRefCounted_s006f3030* mp5c;       // +0x5c
+    void*  mp60;                       // +0x60
+    char   pad64[0x10];                // +0x64
+    void*  mp74;                       // +0x74
+    char   pad78[0x10];                // +0x78
+    HtTable_s006f2fb0 mTableC;         // +0x88
+    char   pad98[0x10];                // +0x98
+    HtTable_s006f2fb0 mTableD;         // +0xa8
+};
+extern void* g_derivedVtable[];   // 0x0140b638
+extern void* g_secVtableA[];      // 0x0140b630
+extern void* g_secVtableB[];      // 0x0140b62c
+void __fastcall Dtor3030(cEffectsResources_s006f3030* this_)
+{
+    this_->mpVtbl = g_derivedVtable;
+    this_->mpSecA = g_secVtableA;
+    this_->mpSecB = g_secVtableB;
+    FreeChainsB(this_->mTableD.mBuckets, this_->mTableD.mBucketCount);
+    this_->mTableD.mElementCount = 0;
+    if (this_->mTableD.mBucketCount > 1)
+        EASTL_allocator_deallocate(this_->mTableD.mBuckets);
+    FreeChainsC(this_->mTableC.mBuckets, this_->mTableC.mBucketCount);
+    this_->mTableC.mElementCount = 0;
+    if (this_->mTableC.mBucketCount > 1)
+        EASTL_allocator_deallocate(this_->mTableC.mBuckets);
+    if (this_->mp74 && *(int*)((char*)this_->mp74 - 4) != 0)
+        EASTL_allocator_deallocate(this_->mp74);
+    if (this_->mp60 && *(int*)((char*)this_->mp60 - 4) != 0)
+        EASTL_allocator_deallocate(this_->mp60);
+    if (this_->mp5c)
+        this_->mp5c->Release();
+    this_->mpSecA = g_abilityVtable;
+    BaseDtor2f70(this_);
+}
 
 // @ 0x006f2fb0
 cResourcesBase_s006f2fb0::cResourcesBase_s006f2fb0()
@@ -1976,7 +2021,7 @@ void cGraphicsHash::Resize(unsigned int newSize)
 }
 
 // @ 0x006f4a10
-void __fastcall FUN_006f4a10(char* self, int /*edx unused*/, float* point, int extra, char enabled)
+void __fastcall FUN_006f4a10(char* self, float* point, int extra, char enabled)
 {
     if (enabled) {
         CamVec pos;

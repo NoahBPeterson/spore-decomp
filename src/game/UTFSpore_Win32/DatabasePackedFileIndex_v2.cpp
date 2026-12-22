@@ -661,20 +661,27 @@ HoleNode** HoleTree::Insert(HoleNode** result, HoleNode* hint, const HoleRec* va
 
 // Local view of the hole table used by the best-fit search: a running extent,
 // then the rbtree (comparator, node base anchor, node count, allocator).
+struct HoleAnchor_6bfc50 {
+    HoleNode* mpNodeRight;   // +0x00
+    HoleNode* mpNodeLeft;    // +0x04
+    HoleNode* mpNodeParent;  // +0x08
+    uint32    mColor;        // +0x0c
+};
 struct HoleTable_s006bfc50 {
-    uint64 mTotal;         // +0x00 running extent (low = size, high = offset)
-    char   mCompare[4];    // +0x08 tree comparator
-    char   mAnchor[0x10];  // +0x0c rbtree node base (right, left, parent, color)
-    uint32 mnSize;         // +0x1c tree node count
-    char   m20[8];         // +0x20 allocator + padding
+    uint64 mTotal;                 // +0x00 running extent (low = size, high = offset)
+    uint32 mCompare;               // +0x08 tree comparator
+    HoleAnchor_6bfc50 mAnchor;     // +0x0c rbtree node base (right, left, parent, color)
+    uint32 mnSize;                 // +0x1c tree node count
+    char   m20[8];                 // +0x20 allocator + padding
 };
 
 // @ 0x006bfc50
 int64_t PFHoleTable::FUN_006bfc50(uint32 a, uint32 b)
 {
+    union Pair64 { uint64 q; uint32 d[2]; };
     HoleTable_s006bfc50* const self = (HoleTable_s006bfc50*)this;
     HoleNode* const pAnchor = (HoleNode*)&self->mAnchor;
-    HoleNode* pNode = pAnchor->left;              // begin()
+    HoleNode* pNode = (HoleNode*)self->mAnchor.mpNodeLeft;  // begin()
     HoleNode* pBest = pAnchor;
     uint32 bestLo = 0xffffffff;
     uint32 bestHi = 0xffffffff;
@@ -704,7 +711,7 @@ int64_t PFHoleTable::FUN_006bfc50(uint32 a, uint32 b)
             const uint32 tailLo  = holeLo - a;
             const uint32 tailHi  = holeHi - b - (holeLo < a ? 1 : 0);
 
-            HoleNode* const pNext = (HoleNode*)RBTreeIncrement((RBNode*)pBest);
+            HoleNode* pNext = (HoleNode*)RBTreeIncrement((RBNode*)pBest);
             --self->mnSize;
             RBTreeIncrement((RBNode*)pBest);
             sub_921880(pBest, pAnchor);
@@ -712,14 +719,19 @@ int64_t PFHoleTable::FUN_006bfc50(uint32 a, uint32 b)
 
             if (tailLo != 0 || tailHi != 0) {
                 HoleRec v;
-                v.startLo = newLo;
-                v.startHi = newHi;
-                v.sizeLo  = tailLo;
-                v.sizeHi  = tailHi;
+                Pair64 off;
+                off.d[0] = newLo;
+                off.d[1] = newHi;
+                *(uint64*)&v = off.q;
+                v.sizeLo = tailLo;
+                v.sizeHi = tailHi;
                 HoleNode* outIter;
                 ((HoleTree*)((char*)this + 8))->DoInsertValueHint(&outIter, pNext, &v, HoleInsertUniqueTag());
             }
-            return ((uint64)startHi << 32) | startLo;
+            Pair64 start;
+            start.d[0] = startLo;
+            start.d[1] = startHi;
+            return (int64_t)start.q;
         }
     }
 
@@ -727,8 +739,14 @@ int64_t PFHoleTable::FUN_006bfc50(uint32 a, uint32 b)
     const uint32 oldHi = (uint32)(self->mTotal >> 32);
     const uint32 newLo = oldLo + a;
     const uint32 newHi = oldHi + b + (newLo < oldLo ? 1 : 0);
-    self->mTotal = ((uint64)newHi << 32) | newLo;
-    return ((uint64)oldHi << 32) | oldLo;
+    Pair64 total;
+    total.d[0] = newLo;
+    total.d[1] = newHi;
+    self->mTotal = total.q;
+    Pair64 old;
+    old.d[0] = oldLo;
+    old.d[1] = oldHi;
+    return (int64_t)old.q;
 }
 
 // @ 0x006bfda0
@@ -736,55 +754,55 @@ void HoleTable::FUN_006bfda0(u32 a, u32 b, u32 c, u32 d)
 {
     char* base = data;
     char* set = base + 8;
-    HoleRange start = { a, b };
-    HoleRange size  = { c, d };
+    HoleNode* anchor = (HoleNode*)(set + 4);     // end(): the tree's header node
+    HoleRec rec = { a, b, c, d };
     HoleNode* root;
-    ((RBTreeHead*)set)->FindRaw((void**)&root, (unsigned int*)&start);
-    if (root != *(HoleNode**)(set + 4)) {
+    ((RBTreeHead*)set)->FindRaw((void**)&root, (unsigned int*)&rec);
+    if (root != *(HoleNode**)(base + 0x10)) {    // not begin(): a hole may end where this one starts
         HoleNode* prev = (HoleNode*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)root);
         u32 endLo = prev->rec.startLo + prev->rec.sizeLo;
         u32 endHi = prev->rec.startHi + prev->rec.sizeHi
                   + (endLo < prev->rec.startLo ? 1 : 0);
-        if (endLo == start.lo && endHi == start.hi) {
-            u32 nLo = prev->rec.sizeLo + size.lo;
-            u32 nHi = prev->rec.sizeHi + size.hi + (nLo < prev->rec.sizeLo ? 1 : 0);
-            start.lo = prev->rec.startLo;
-            start.hi = prev->rec.startHi;
-            size.lo = nLo;
-            size.hi = nHi;
-            (*(int*)(set + 0x0c))--;
+        if (endLo == a && endHi == b) {
+            u32 nLo = prev->rec.sizeLo + c;
+            u32 nHi = prev->rec.sizeHi + d + (nLo < prev->rec.sizeLo ? 1 : 0);
+            rec.startLo = prev->rec.startLo;
+            rec.startHi = prev->rec.startHi;
+            rec.sizeLo = nLo;
+            rec.sizeHi = nHi;
+            (*(int*)(set + 0x14))--;
             RBTreeIncrement((RBNode*)prev);
             sub_921880(prev, set + 4);
             operator delete[](prev);
         }
     }
-    if (root == *(HoleNode**)(set + 4)) {
+    if (root == anchor) {
         u32 extLo = *(u32*)(base + 0);
-        if (start.lo + size.lo == extLo &&
-            start.hi + size.hi + (start.lo + size.lo < start.lo ? 1 : 0) == *(u32*)(base + 4)) {
-            *(u32*)(base + 0) = extLo - size.lo;
-            *(u32*)(base + 4) -= size.hi + (extLo < size.lo ? 1 : 0);
+        u32 extHi = *(u32*)(base + 4);
+        u32 tailLo = a + c;
+        u32 tailHi = b + d + (tailLo < a ? 1 : 0);
+        if (tailLo == extLo && tailHi == extHi) {
+            *(u32*)(base + 0) = extLo - c;
+            *(u32*)(base + 4) = extHi - d - (extLo < c ? 1 : 0);
             return;
         }
     } else {
-        u32 eLo = root->rec.startLo + root->rec.sizeLo;
-        u32 eHi = root->rec.startHi + root->rec.sizeHi + (eLo < root->rec.startLo ? 1 : 0);
-        if (start.lo + size.lo == eLo &&
-            start.hi + size.hi + (start.lo + size.lo < start.lo ? 1 : 0) == eHi) {
-            u32 carry = (start.lo + root->rec.startLo < start.lo) ? 1 : 0;
-            start.lo = start.lo + root->rec.startLo;
-            start.hi = start.hi + root->rec.startHi + carry;
-            size.lo = root->rec.sizeLo;
-            size.hi = root->rec.sizeHi;
+        u32 eLo = rec.sizeLo + rec.startLo;
+        u32 eHi = rec.sizeHi + rec.startHi + (eLo < rec.sizeLo ? 1 : 0);
+        if (eLo == root->rec.startLo && eHi == root->rec.startHi) {
+            u32 nLo = rec.sizeLo + root->rec.sizeLo;
+            rec.sizeHi = rec.sizeHi + root->rec.sizeHi + (nLo < rec.sizeLo ? 1 : 0);
+            rec.sizeLo = nLo;
             HoleNode* nxt = (HoleNode*)RBTreeIncrement((RBNode*)root);
-            (*(int*)(set + 0x0c))--;
+            (*(int*)(set + 0x14))--;
             RBTreeIncrement((RBNode*)root);
             sub_921880(root, set + 4);
             operator delete[](root);
             root = nxt;
         }
     }
-    ((RBSet*)set)->DoInsertValue(&size, root, &start, size.lo & 0xffffff00u);
+    HoleNode* out;
+    ((RBSet*)set)->DoInsertValue(&out, root, &rec, c & 0xffffff00u);
 }
 
 // @ 0x006bff10

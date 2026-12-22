@@ -356,18 +356,15 @@ int EA::Messaging::Server::Lock(bool lock)
 // @ 0x00883b00
 MessageDequeIter& MessageDequeIter::advanceBy(int n)
 {
-    unsigned int u = (unsigned int)((int)(this->mpCurrent - this->mpBegin) + n);
-    if (u < 8) {
-        this->mpCurrent = this->mpCurrent + n;
-        return *this;
+    const int subarrayPosition = (int)((this->mpCurrent - this->mpBegin) + n);
+    if ((unsigned)subarrayPosition < 8u) {
+        this->mpCurrent += n;
     }
-    int d = (int)(u + 0x1000000);
-    int idx = ((d + ((d >> 31) & 7)) >> 3) - 0x200000;
-    this->mpCurrentArrayPtr = this->mpCurrentArrayPtr + idx;
-    Message* base = *this->mpCurrentArrayPtr;
-    this->mpBegin = base;
-    this->mpEnd = base + 8;
-    this->mpCurrent = base + (int)(u - (unsigned)(idx * 8));
+    else {
+        const int subarrayIndex = (((16777216 + subarrayPosition) / 8)) - (16777216 / 8);
+        this->SetSubarray(this->mpCurrentArrayPtr + subarrayIndex);
+        this->mpCurrent = this->mpBegin + (subarrayPosition - (subarrayIndex * 8));
+    }
     return *this;
 }
 

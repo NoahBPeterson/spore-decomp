@@ -1512,14 +1512,18 @@ __declspec(noinline) void BuildMetricsEtc(T1Class* t)
     int v;
     char* p;
 
+    __declspec(noinline) int16 ATOI_s008b6a20(const uint8*);
+    __declspec(noinline) int16 GetGlyphYMax(GlyphClass*);
+    __declspec(noinline) int16 GetGlyphYMin(GlyphClass*);
+
     t->mReservedD0 = 0;
-    t->numMasters = tsi_T1GetFixedArray(t, "/WeightVector", 0x10, t->weights);
-    *reinterpret_cast<int*>(reinterpret_cast<char*>(t) + 0x14c) = tsi_T1GetArray(t, "/BlueValues", 0xe, t->blueValues);
+    t->numMasters = tsi_T1GetFixedArray(t, "/WeightVector", 0x10, &t->mReservedD4);
+    *reinterpret_cast<int*>(reinterpret_cast<char*>(t) + 0x14c) = tsi_T1GetArray(t, "/BlueValues", 0xe, &t->weights[15]);
 
     s = 1;
     p = tsi_T1Find(t, "/BlueFuzz ", 0, t->limit);
     if (p != 0)
-        s = static_cast<int16>(ATOI(reinterpret_cast<const uint8*>(p)));
+        s = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
     t->mReserved150[0] = s;
 
     v = 0xb35;
@@ -1531,7 +1535,7 @@ __declspec(noinline) void BuildMetricsEtc(T1Class* t)
     s = 7;
     p = tsi_T1Find(t, "/BlueShift ", 0, t->limit);
     if (p != 0)
-        s = static_cast<int16>(ATOI(reinterpret_cast<const uint8*>(p)));
+        s = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
     t->mReserved150[1] = s;
 
     t->mReserved18c = tsi_T1GetArray(t, "/StemSnapH", 0xc, t->stemSnapH);
@@ -1540,44 +1544,44 @@ __declspec(noinline) void BuildMetricsEtc(T1Class* t)
     s = 0;
     p = tsi_T1Find(t, "/StdHW ", 0, t->limit);
     if (p != 0)
-        s = static_cast<int16>(ATOI(reinterpret_cast<const uint8*>(p)));
+        s = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
     t->mReserved1c0[1] = s;
 
     s = 0;
     p = tsi_T1Find(t, "/StdVW ", 0, t->limit);
     if (p != 0)
-        s = static_cast<int16>(ATOI(reinterpret_cast<const uint8*>(p)));
+        s = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
     t->mReserved1c0[2] = s;
 
     v = 0x3e8;
     p = tsi_T1Find(t, "/em ", 0, t->limit);
     if (p != 0)
-        v = ATOI(reinterpret_cast<const uint8*>(p));
+        v = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
     t->mReserved1e0[0] = v;
     t->mReserved1e0[1] = 0;
 
     v = 0x7fff;
     p = tsi_T1Find(t, "/ascent ", 0, t->limit);
     if (p != 0)
-        v = ATOI(reinterpret_cast<const uint8*>(p));
+        v = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
     t->mReserved1e0[2] = v;
 
     v = -0x7fff;
     p = tsi_T1Find(t, "/descent ", 0, t->limit);
     if (p != 0)
-        v = ATOI(reinterpret_cast<const uint8*>(p));
+        v = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
     t->mReserved1e0[3] = -v;
 
     v = 0;
     p = tsi_T1Find(t, "/UnderlinePosition ", 0, t->limit);
     if (p != 0)
-        v = ATOI(reinterpret_cast<const uint8*>(p));
+        v = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
     t->mReserved1e0[7] = v;
 
     v = 0;
     p = tsi_T1Find(t, "/UnderlineThickness ", 0, t->limit);
     if (p != 0)
-        v = ATOI(reinterpret_cast<const uint8*>(p));
+        v = ATOI_s008b6a20(reinterpret_cast<const uint8*>(p));
     t->mReserved1e0[8] = v;
 
     GetT1FontMatrix(t);
@@ -1748,7 +1752,9 @@ void ParseT1CharStrings(T1Class* t)
     t->encoding = encoding;
 
     uint8 first = *encoding;
-    uint8 decimal = (first >= '0' && first <= '9') ? 1 : 0;
+    uint8 decimal = 0;
+    if ((first >= '0') & (first <= '9'))
+        decimal = 1;
     uint8 encodingKind = 0;
     if (!decimal) {
         if (first == 'S')
@@ -1764,17 +1770,15 @@ void ParseT1CharStrings(T1Class* t)
     }
     t->limit = (int32)(charStrings - base);
 
-    int16 count = (int16)ATOI(charStrings);
+    int16 count = (int16)ATOI_s008b6a20(charStrings);
     t->numGlyphs = count;
     int glyphCount = (uint16)count;
-    uint32 encodingCount = decimal ? (uint16)ATOI(t->encoding) : 0x100;
+    uint32 encodingCount = decimal ? (uint16)ATOI_s008b6a20(t->encoding) : 0x100;
 
     t->glyphMap = static_cast<int16*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 2));
     t->adobeCodes = static_cast<int16*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 2));
     t->charStringOffsets = static_cast<uint32*>(tsi_AllocMem(t->mem, (uint32)glyphCount * 4));
-    int* csTableRaw = New_hashClass((int)t->mem, glyphCount, (int)reinterpret_cast<void*>(T1stringsAreEqual), (int)t);
-    T1CharStrings* csTable = reinterpret_cast<T1CharStrings*>(csTableRaw);
-    t->hashClass = reinterpret_cast<T1Hash*>(csTable);
+    t->hashClass = reinterpret_cast<T1Hash*>(New_hashClass((int)t->mem, glyphCount, (int)reinterpret_cast<void*>(T1stringsAreEqual), (int)t));
 
     for (int i = 0; i < glyphCount; ++i) {
         t->glyphMap[i] = -1;
@@ -1785,9 +1789,9 @@ void ParseT1CharStrings(T1Class* t)
     t->field218 = 0;
     t->field21a = 0x00ff;
     t->field214 = 0;
-    if (csTable) {
-        csTable->capacity = encodingCount;
-        csTable->count = 0;
+    if (t->hashClass) {
+        reinterpret_cast<T1CharStrings*>(t->hashClass)->capacity = encodingCount;
+        reinterpret_cast<T1CharStrings*>(t->hashClass)->count = 0;
     }
 
     uint8* limit = base + size;
@@ -1809,16 +1813,14 @@ void ParseT1CharStrings(T1Class* t)
         }
 
         uint8 nameBuf[64];
-        for (int i = 0; i < nameLen; ++i) {
+        for (int i = 0; i < nameLen; ++i)
             nameBuf[i] = name[i];
-            _ReadWriteBarrier();
-        }
         nameBuf[nameLen] = 0;
 
         uint8* num = q;
         while (num < limit && (*num == ' ' || *num == '\t' || *num == '\r' || *num == '\n'))
             ++num;
-        int dataLen = ATOI(num);
+        int dataLen = ATOI_s008b6a20(num);
 
         uint8* rd = num;
         while (rd + 1 < limit &&
@@ -1841,8 +1843,8 @@ void ParseT1CharStrings(T1Class* t)
         t->adobeCodes[glyph] = (int16)code;
         t->glyphMap[glyph] = (int16)glyph;
 
-        if (csTable)
-            put_hashClass(csTable, (uint32)(name - base), (uint16)glyph, (uint16)dataLen);
+        if (t->hashClass)
+            put_hashClass(reinterpret_cast<T1CharStrings*>(t->hashClass), (uint32)(name - base), (uint16)glyph, (uint16)dataLen);
 
         data += (uint16)dataLen;
         p = data;

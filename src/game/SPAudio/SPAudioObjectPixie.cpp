@@ -811,41 +811,48 @@ PixieSlot* CopyBackwardPixieSlot(PixieSlot* first, PixieSlot* last, PixieSlot* d
     return dst;
 }
 
+static __forceinline PixieSlot* UninitializedMovePixieSlots(PixieSlot* first, PixieSlot* last, PixieSlot* dest)
+{
+    PixieSlot* const result = (PixieSlot*)UninitCopyPixieSlots(first, last, dest);
+    DestroyPixieSlotRangeCount(reinterpret_cast<uint32_t*>(first), reinterpret_cast<uint32_t*>(last), reinterpret_cast<int>(dest));
+    return result;
+}
+
 // @ 0x00a3e280
 void VecPixieSlot::DoInsertValue(PixieSlot* pos, const PixieSlot& value)
 {
-    PixieSlot* end = mpEnd;
-    if (end != mpCapacity) {
+    if (mpEnd != mpCapacity) {
         const PixieSlot* v = &value;
-        if (pos <= v && v < end) v += 1;
-        if (end) new (end) PixieSlot(*(end - 1));
-        CopyBackwardPixieSlot(pos, end - 1, end);
+        if (v >= pos && v < mpEnd)
+            ++v;
+        ::new ((void*)mpEnd) PixieSlot(*(mpEnd - 1));
+        CopyBackwardPixieSlot(pos, mpEnd - 1, mpEnd);
         pos->mItems.AssignItems(&v->mItems);
         pos->mNumber = v->mNumber;
-        if (&pos->mName != &v->mName)
-            ((BasicString*)&pos->mName)->assign(v->mName.mpBegin, v->mName.mpEnd);
-        mpEnd = end + 1;
-        return;
-    }
-    int cnt = static_cast<int>(end - mpBegin);
-    int newSize = cnt == 0 ? 1 : cnt * 2;
-    PixieSlot* nd;
-    if (newSize == 0) {
-        nd = 0;
+        const TeString* srcName = &v->mName;
+        TeString* dstName = &pos->mName;
+        if (srcName != dstName)
+            ((BasicString*)dstName)->assign(srcName->mpBegin, srcName->mpEnd);
+        ++mpEnd;
     } else {
-        nd = static_cast<PixieSlot*>(operator new[](newSize * 0x28, kEastlTag, 0, 0, (char const*)(reinterpret_cast<int>(kEastlFile)), 0xd1));
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        PixieSlot* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(PixieSlot);
+            pNewData = (PixieSlot*)operator new[](nBytes, kEastlTag, 0, 0, (char const*)(reinterpret_cast<int>(kEastlFile)), 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        PixieSlot* pNewEnd = UninitializedMovePixieSlots(mpBegin, pos, pNewData);
+        ::new ((void*)pNewEnd) PixieSlot(value);
+        pNewEnd = UninitializedMovePixieSlots(pos, mpEnd, pNewEnd + 1);
+        if (mpBegin && reinterpret_cast<int*>(mpBegin)[-1])
+            operator delete(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    PixieSlot* pe = static_cast<PixieSlot*>(UninitCopyPixieSlots(mpBegin, pos, nd));
-    DestroyPixieSlotRangeCount(reinterpret_cast<uint32_t*>(mpBegin), reinterpret_cast<uint32_t*>(pos), reinterpret_cast<int>(nd));
-    if (pe) new (pe) PixieSlot(value);
-    PixieSlot* ne = static_cast<PixieSlot*>(UninitCopyPixieSlots(pos, mpEnd, pe + 1));
-    DestroyPixieSlotRangeCount(reinterpret_cast<uint32_t*>(pos), reinterpret_cast<uint32_t*>(mpEnd), reinterpret_cast<int>(pe + 1));
-    PixieSlot* ob = mpBegin;
-    if (ob != 0 && reinterpret_cast<int*>(ob)[-1] != 0)
-        operator delete(ob);
-    mpEnd = ne;
-    mpBegin = nd;
-    mpCapacity = nd + newSize;
 }
 
 // @ 0x00a3e4c0

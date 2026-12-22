@@ -475,45 +475,44 @@ void __cdecl WriteVSFragments(void* stream)
 // @ 0x006fe600
 __declspec(noinline) void Vec130::Insert(char* pos, unsigned n, void* value)
 {
-    if (n > (unsigned)((cap - end) / 0x130)) {
-        unsigned count = (unsigned)((end - begin) / 0x130);
-        unsigned newCap = count != 0 ? count * 2 : 1;
-        unsigned total = count + n;
-        if (newCap > total)
-            total = newCap;
-        char* p = 0;
-        if (total != 0)
-            p = (char*)EASTL_allocator_allocate(total * 0x130, "Graphics", 0, 0, &gEastlAllocator, 0xd1);
-        char* mid = CopyBlock130Range(begin, pos, p);
-        FillNBlock130(mid, n, value);
-        char* newEnd = CopyBlock130Range(pos, end, mid + n * 0x130);
-        char* old = begin;
-        if (old != 0 && ((int*)old)[-1] != 0)
-            EASTL_allocator_deallocate(old);
-        begin = p;
-        end = newEnd;
-        cap = p + total * 0x130;
-    } else if (n != 0) {
-        char temp[0x130];
-        memcpy(temp, value, 0x130);
-        char* oldEnd = end;
-        unsigned count = (unsigned)((oldEnd - pos) / 0x130);
-        if (n < count) {
-            char* dst = oldEnd - n * 0x130;
-            char* scratch;
-            UninitCopyBlock130(&scratch, dst, oldEnd, oldEnd, (unsigned)dst);
-            end = oldEnd + n * 0x130;
-            MoveBlock130Forward(pos, dst, oldEnd);
-            FillBlock130(pos, pos + n * 0x130, temp);
-        } else {
-            unsigned extra = n - count;
-            FillNBlock130(oldEnd, extra, temp);
-            end = oldEnd + extra * 0x130;
-            char* scratch;
-            UninitCopyBlock130(&scratch, pos, oldEnd, end, extra);
-            end += count * 0x130;
-            FillBlock130(pos, oldEnd, temp);
+    Block130* const position = (Block130*)pos;
+    if (n <= (unsigned)((Block130*)cap - (Block130*)end)) {
+        if (n > 0) {
+            const Block130 temp = *(const Block130*)value;
+            const unsigned nExtra = (unsigned)((Block130*)end - (Block130*)pos);
+            Block130* const pEnd = (Block130*)end;
+            if (n < nExtra) {
+                char* scratch;
+                UninitCopyBlock130(&scratch, (char*)(pEnd - n), (char*)pEnd, (char*)pEnd,
+                                   (unsigned)(pEnd - n));
+                end = (char*)((Block130*)end + n);
+                MoveBlock130Forward((char*)position, (char*)(pEnd - n), (char*)pEnd);
+                FillBlock130((char*)position, (char*)(position + n), (void*)&temp);
+            } else {
+                FillNBlock130((char*)pEnd, n - nExtra, (void*)&temp);
+                end = (char*)((Block130*)end + (n - nExtra));
+                char* scratch;
+                UninitCopyBlock130(&scratch, (char*)position, (char*)pEnd, end, n - nExtra);
+                end = (char*)((Block130*)end + nExtra);
+                FillBlock130((char*)position, (char*)pEnd, (void*)&temp);
+            }
         }
+    } else {
+        const unsigned nPreviousSize = (unsigned)((Block130*)end - (Block130*)begin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        Block130* const pNewData = nNewSize
+            ? (Block130*)EASTL_allocator_allocate(nNewSize * sizeof(Block130), "Graphics", 0, 0,
+                                              &gEastlAllocator, 0xd1)
+            : 0;
+        Block130* pNewEnd = (Block130*)CopyBlock130Range(begin, (char*)position, (char*)pNewData);
+        FillNBlock130((char*)pNewEnd, n, value);
+        pNewEnd = (Block130*)CopyBlock130Range((char*)position, end, (char*)(pNewEnd + n));
+        if (begin && ((int*)begin)[-1] != 0)
+            EASTL_allocator_deallocate(begin);
+        begin = (char*)pNewData;
+        end = (char*)pNewEnd;
+        cap = (char*)(pNewData + nNewSize);
     }
 }
 
@@ -598,14 +597,18 @@ char* AddFragmentDeclarations(char* buf, int idx, int* reg)
 {
     cVertexFragmentInfo* fi = &gFragInfoTable[idx];
     if (fi->vec.mpBegin != fi->vec.mpEnd) {
-        int count = (int)(fi->vec.mpEnd - fi->vec.mpBegin);
-        for (int i = 0; i < count; ++i) {
-            FragElem* e = &fi->vec.mpBegin[i];
-            if (!HasVertexParamName(e)) {
-                AppendVsParam((int)e, *reg);
-                buf += sprintf(buf, "extern uniform %s : register(c%d);\n", e->mpBegin, *reg);
-                *reg += e->mField14;
-            }
+        int count = (int)((char*)fi->vec.mpEnd - (char*)fi->vec.mpBegin) / 0x1c;
+        if (count > 0) {
+            int off = 0;
+            do {
+                FragElem* e = (FragElem*)((char*)fi->vec.mpBegin + off);
+                if (!HasVertexParamName(e)) {
+                    AppendVsParam((int)e, *reg);
+                    buf += sprintf(buf, "extern uniform %s : register(c%d);\n", e->mpBegin, *reg);
+                    *reg += e->mField14;
+                }
+                off += 0x1c;
+            } while (--count);
         }
     }
     if (fi->uni.begin != fi->uni.end)
@@ -625,8 +628,8 @@ __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2)
 {
     const char* key = (const char*)a2;
     VsRecord* records = (VsRecord*)gVsRecordsBegin;
-    int count = (int)((gVsRecordsEnd - gVsRecordsBegin) / sizeof(VsRecord));
-    int idx = BinaryFindPixelShader(key, records, (unsigned)count);
+    int count = (int)((gVsRecordsEnd - gVsRecordsBegin) / 0x130);
+    int idx = BinaryFindPixelShader(key, gVsRecordsBegin, (unsigned)count);
     if (idx < 0) {
         if (gMaxVsCount != 0 && (int)gMaxVsCount <= count) {
             int victim = 0;
@@ -639,21 +642,21 @@ __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2)
                 ((void(__stdcall*)(void*))(*(void***)slot->mpShader)[2])(slot->mpShader);
                 slot->mpShader = 0;
             }
-            memmove(slot, slot + 1, (size_t)((count - victim - 1) * sizeof(VsRecord)));
-            gVsRecordsEnd -= sizeof(VsRecord);
-            count = (int)((gVsRecordsEnd - gVsRecordsBegin) / sizeof(VsRecord));
-            idx = BinaryFindPixelShader(key, records, (unsigned)count);
+            memmove(slot, (char*)slot + 0x130, (size_t)((count - victim - 1) * 0x130));
+            gVsRecordsEnd -= 0x130;
+            count = (int)((gVsRecordsEnd - gVsRecordsBegin) / 0x130);
+            idx = BinaryFindPixelShader(key, gVsRecordsBegin, (unsigned)count);
         }
         idx = -1 - idx;
         PixelFrag_PushBack();
-        records = (VsRecord*)gVsRecordsBegin;   // the push may have reallocated the vector
         if (idx < count)
-            memmove(&records[idx + 1], &records[idx], (size_t)((count - idx) * sizeof(VsRecord)));
-        VsRecord* rec = &records[idx];
-        gSelectedVsRecord = rec;
-        ZeroFillMem(rec, 0, sizeof(VsRecord));
+            memmove(gVsRecordsBegin + idx * 0x130 + 0x130, gVsRecordsBegin + idx * 0x130,
+                    (size_t)((count - idx) * 0x130));
+        gSelectedVsRecord = gVsRecordsBegin + idx * 0x130;
+        ZeroFillMem(gSelectedVsRecord, 0, 0x130);
         if (gVsDebugDump != 0)
-            DumpVsSource((int)a1, (int)a2, rec);
+            ((void(__cdecl*)(int, int))DumpVsSource)((int)a1, (int)a2);
+        VsRecord* rec = (VsRecord*)gSelectedVsRecord;
         rec->mLastUsedFrame = gCurrentFrameId;
         memcpy(rec->mBlob, a2, 0x20);
         int n1 = (int)(gVsParamElemEnd - gVsParamElemBegin);
@@ -664,8 +667,8 @@ __declspec(noinline) int __cdecl FindOrCreateVertexShader(void* a1, void* a2)
             rec->mShaderFlags |= (int)rec->mpElems[i]->mField18;
         return (int)rec->mpShader;
     }
-    VsRecord* rec = &records[idx];
-    gSelectedVsRecord = rec;
+    gSelectedVsRecord = gVsRecordsBegin + idx * 0x130;
+    VsRecord* rec = (VsRecord*)gSelectedVsRecord;
     rec->mLastUsedFrame = gCurrentFrameId;
     return (int)rec->mpShader;
 }
@@ -850,10 +853,11 @@ void __cdecl ReadVSFragments(void* io)
     buf.mpBegin = 0;
     buf.mpEnd = 0;
     buf.mpCap = 0;
-    unsigned n = (unsigned)((gVsRecordsEnd - gVsRecordsBegin) / sizeof(VsRecord));
+    unsigned n = (unsigned)((gVsRecordsEnd - gVsRecordsBegin) / 0x130);
     if ((int)n > 0) {
-        VsRecord* r = (VsRecord*)gVsRecordsBegin;
+        unsigned off = 0;
         do {
+            VsRecord* r = (VsRecord*)(gVsRecordsBegin + off);
             EA_ReadBlock(io, r->mBlob, 0x20);
             unsigned sz;
             EA_ReadUint32(io, &sz, 1, 0);
@@ -863,26 +867,33 @@ void __cdecl ReadVSFragments(void* io)
                 EA_ReadBlock(io, buf.mpBegin, (int)sz);
                 void* dev = gD3DDevice;
                 void** vtbl = *(void***)dev;
-                ((void(__stdcall*)(void*, void*, void**))vtbl[0x16c / 4])
+                ((void(__cdecl*)(void*, void*, void**))vtbl[0x16c / 4])
                     (dev, buf.mpBegin, &r->mpShader);
             }
             EA_ReadUint32(io, &r->mCount, 1, 0);
             {
-                FragElem* e = (FragElem*)gFragAllocator.AllocateAligned((unsigned)r->mCount * sizeof(FragElem));
+                char* base = (char*)gFragAllocator.AllocateAligned((unsigned)r->mCount * 0x1c);
                 int cnt = r->mCount;
-                FragElem** slot = r->mpElems;
-                for (int i = 0; i < cnt; ++i, ++slot, ++e) {
-                    EA_ReadUint16(io, &e->mField10, 1, 0);
-                    EA_ReadUint16(io, &e->mField12, 1, 0);
-                    EA_ReadUint16(io, &e->mField14, 1, 0);
-                    EA_ReadUint16(io, &e->mField16, 1, 0);
-                    EA_ReadUint32(io, &e->mField18, 1, 0);
-                    *slot = e;
+                if (cnt > 0) {
+                    int i = 0;
+                    FragElem* e = (FragElem*)base;
+                    FragElem** slot = r->mpElems;
+                    do {
+                        EA_ReadUint16(io, &e->mField10, 1, 0);
+                        EA_ReadUint16(io, &e->mField12, 1, 0);
+                        EA_ReadUint16(io, &e->mField14, 1, 0);
+                        EA_ReadUint16(io, &e->mField16, 1, 0);
+                        EA_ReadUint32(io, &e->mField18, 1, 0);
+                        *slot = e;
+                        ++slot;
+                        ++e;
+                        ++i;
+                    } while (i < cnt);
                 }
             }
             EA_ReadUint32(io, r->mRegIndices, r->mCount, 0);
             EA_ReadUint32(io, &r->mShaderFlags, 1, 0);
-            ++r;
+            off += 0x130;
         } while (--n != 0);
     }
 }

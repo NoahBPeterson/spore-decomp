@@ -232,7 +232,7 @@ void* __cdecl AssignCopyRef(void* first, void* last, void* dst);
 void* __cdecl AssignMoveRef(void* out, void* first, void* last, void* dst, void* end);
 void __fastcall DestroyRange0(void* self, int, void* first, void* last);
 void __fastcall HashtableFind10(void* self, int, void* out, const uint32_t* key);
-void __fastcall HashtableInsert10(void* self, int, void* out, const void* value, const void* key);
+void __fastcall HashtableInsert10(void* self, int, void* out, const void* value, const void* key);  // 0x0070f5a0
 
 typedef void* (__thiscall *HashFindFn)(void* ht, void* out, const int32_t* key);
 typedef void* (__thiscall *MapIndexFn)(void* map, const int32_t* key);
@@ -500,14 +500,106 @@ struct VecSp {
     uint32_t mAllocator[2];
     void push_back();
 };
+namespace R711070 {
+struct Object {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef() : mpObject(0) {}
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ObjectRef& operator=(const ObjectRef& x);
+    ~ObjectRef()
+    {
+        Object* const p = mpObject;
+        if (p)
+            p->Release();
+    }
+};
+ObjectRef* __cdecl UninitializedCopy(ObjectRef* pFirst, ObjectRef* pLast, ObjectRef* pDest);       // 0x0070fa60
+void __cdecl UninitializedFillN(ObjectRef* pFirst, unsigned n, const ObjectRef& value);            // 0x0070fae0
+void __cdecl MoveUpAndFill(ObjectRef* pFirst, ObjectRef* pLast, unsigned n, const ObjectRef& value);
+}
+namespace R7110f0 {
+struct Object {
+    virtual void AddRef() = 0;
+    virtual void Release() = 0;
+};
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef() : mpObject(0) {}
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ObjectRef& operator=(const ObjectRef& x);
+    ~ObjectRef()
+    {
+        Object* const p = mpObject;
+        if (p)
+            p->Release();
+    }
+};
+ObjectRef* __cdecl UninitializedCopy(ObjectRef* pFirst, ObjectRef* pLast, ObjectRef* pDest);       // 0x0070fab0
+void __cdecl UninitializedFillN(ObjectRef* pFirst, unsigned n, const ObjectRef& value);            // 0x0070fb20
+void __cdecl MoveUpAndFill(ObjectRef* pFirst, ObjectRef* pLast, unsigned n, const ObjectRef& value);
+}
 struct VecResizeA {
-    void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
-    int32_t size() const { return (int32_t)((char*)mpEnd - (char*)mpBegin) >> 2; }
+    R711070::ObjectRef* mpBegin;
+    R711070::ObjectRef* mpEnd;
+    R711070::ObjectRef* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void Grow(R711070::ObjectRef* position, unsigned n, const R711070::ObjectRef* pValue);
+    __declspec(noinline) void DoInsertValues(R711070::ObjectRef* position, unsigned n, const R711070::ObjectRef& value)   // 0x0070fb00
+    {
+        const R711070::ObjectRef temp(value);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            if (n < nExtra) {
+                MoveUpAndFill(position, mpEnd, n, temp);
+                mpEnd += n;
+            }
+            else {
+                UninitializedFillN(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, mpEnd, mpEnd);
+                mpEnd += nExtra;
+            }
+        }
+        else {
+            Grow(position, n, &temp);
+        }
+    }
+    R711070::ObjectRef* erase(R711070::ObjectRef* first, R711070::ObjectRef* last);   // 0x0070fa60
+    void insert(R711070::ObjectRef* position, unsigned n, const R711070::ObjectRef& value) { DoInsertValues(position, n, value); }
     void resize(uint32_t n);
 };
 struct VecResizeB {
-    void* mpBegin; void* mpEnd; void* mpCapacity; uint32_t mAllocator[2];
-    int32_t size() const { return (int32_t)((char*)mpEnd - (char*)mpBegin) >> 2; }
+    R7110f0::ObjectRef* mpBegin;
+    R7110f0::ObjectRef* mpEnd;
+    R7110f0::ObjectRef* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void Grow(R7110f0::ObjectRef* position, unsigned n, const R7110f0::ObjectRef* pValue);
+    __declspec(noinline) void DoInsertValues(R7110f0::ObjectRef* position, unsigned n, const R7110f0::ObjectRef& value)   // 0x0070fd50
+    {
+        const R7110f0::ObjectRef temp(value);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            if (n < nExtra) {
+                MoveUpAndFill(position, mpEnd, n, temp);
+                mpEnd += n;
+            }
+            else {
+                UninitializedFillN(mpEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                UninitializedCopy(position, mpEnd, mpEnd);
+                mpEnd += nExtra;
+            }
+        }
+        else {
+            Grow(position, n, &temp);
+        }
+    }
+    R7110f0::ObjectRef* erase(R7110f0::ObjectRef* first, R7110f0::ObjectRef* last);   // 0x0070fab0
+    void insert(R7110f0::ObjectRef* position, unsigned n, const R7110f0::ObjectRef& value) { DoInsertValues(position, n, value); }
     void resize(uint32_t n);
 };
 struct VecIns {
@@ -531,14 +623,111 @@ struct VecAsn {
     VecAsnRef* DoRealloc(uint32_t n, const VecAsnRef* first, const VecAsnRef* last);   // 0x00710190
     void DoDestroyValues(VecAsnRef* first, VecAsnRef* last);                          // 0x0070f520
 };
-struct Tex4 { uint32_t mValue; ~Tex4(); };
+// slice-shaped eastl::hash_map iterator / value helpers (MapA, MapB)
+struct ObjA { void AddRef(); void Release(); };                     // Release 0x006e57a0
+struct ObjB { void AddRef(); void Release(); };                     // Release 0x006fd300
+struct Tex4 {
+    ObjA* mpObject;
+    Tex4() : mpObject(0) {}
+    Tex4(const Tex4& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Tex4() { if (mpObject) mpObject->Release(); }
+};
+struct Mat4 {
+    ObjB* mpObject;
+    Mat4() : mpObject(0) {}
+    Mat4(const Mat4& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Mat4() { if (mpObject) mpObject->Release(); }
+};
+namespace A7101f0 {
+struct Object {
+    void AddRef();
+    void Release();                                                 // 0x006e57a0
+};
+typedef Tex4 ObjectRef;
+struct Node;
+struct Value {
+    unsigned first;
+    ObjectRef second;                // +0x04
+    Value(const unsigned& key, const ObjectRef& object) : first(key), second(object) {}
+};
+struct Node : Value { Node* mpNext; };
+struct Iterator {
+    Node* mpNode;
+    Node** mpBucket;
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+struct InsertResult {
+    Iterator first;
+    bool second;
+};
+struct TrueType_s007101f0 {};
+}
+namespace A7102b0 {
+struct Object {
+    void AddRef();
+    void Release();                                                 // 0x006fd300
+};
+typedef Mat4 ObjectRef;
+struct Node;
+struct Value {
+    unsigned first;
+    ObjectRef second;                // +0x04
+    Value(const unsigned& key, const ObjectRef& object) : first(key), second(object) {}
+};
+struct Node : Value { Node* mpNext; };
+struct Iterator {
+    Node* mpNode;
+    Node** mpBucket;
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+struct InsertResult {
+    Iterator first;
+    bool second;
+};
+struct TrueType_s007101f0 {};
+}
 struct MapA {
-    uint32_t mFirst; uint32_t* mpBucketArray; uint32_t mnBucketCount; uint32_t mCount; uint8_t mEnd[8];
+    int mnHash;
+    A7101f0::Node** mpBucketArray;
+    int mnBucketCount;
+    __declspec(noinline) A7101f0::Iterator find(const unsigned& key)            // 0x00645ed0
+    {
+        const unsigned n = key % (unsigned)mnBucketCount;
+        A7101f0::Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? A7101f0::Iterator(pNode, mpBucketArray + n)
+                     : A7101f0::Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    A7101f0::InsertResult DoInsertValue(const A7101f0::Value& value, A7101f0::TrueType_s007101f0); // 0x0070f5a0
+    A7101f0::InsertResult insert(const A7101f0::Value& value) { return DoInsertValue(value, A7101f0::TrueType_s007101f0()); }
+    A7101f0::Iterator end() { return A7101f0::Iterator(mpBucketArray + mnBucketCount); }
     Tex4& operator[](const uint32_t& key);
 };
-struct Mat4 { uint32_t mValue; ~Mat4(); };
 struct MapB {
-    uint32_t mFirst; uint32_t* mpBucketArray; uint32_t mnBucketCount; uint32_t mCount; uint8_t mEnd[8];
+    int mnHash;
+    A7102b0::Node** mpBucketArray;
+    int mnBucketCount;
+    __declspec(noinline) A7102b0::Iterator find(const unsigned& key)            // 0x00645ed0
+    {
+        const unsigned n = key % (unsigned)mnBucketCount;
+        A7102b0::Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? A7102b0::Iterator(pNode, mpBucketArray + n)
+                     : A7102b0::Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    A7102b0::InsertResult DoInsertValue(const A7102b0::Value& value, A7102b0::TrueType_s007101f0); // 0x0070f5a0
+    A7102b0::InsertResult insert(const A7102b0::Value& value) { return DoInsertValue(value, A7102b0::TrueType_s007101f0()); }
+    A7102b0::Iterator end() { return A7102b0::Iterator(mpBucketArray + mnBucketCount); }
     Mat4& operator[](const uint32_t& key);
 };
 
@@ -2307,35 +2496,19 @@ void __fastcall VecAtom_Insert(VecARef* self, int, void** pos, unsigned n, void*
 // @ 0x007101f0
 Tex4& MapA::operator[](const uint32_t& key)
 {
-    // The original reuses the find-iterator buffer as the insert value (it.first/it.second).
-    void* it[2];
-    HashtableFind10(this, 0, it, &key);
-    if (it[0] != (void*)*(uint32_t*)((char*)mpBucketArray + mnBucketCount * 4)) {
-        return *(Tex4*)((char*)it[0] + 4);
-    }
-    uint32_t* value = (uint32_t*)it;
-    value[0] = key;
-    value[1] = 0;
-    uint8_t out[12];
-    HashtableInsert10(this, 0, out, value, (const void*)&key);
-    return *(Tex4*)(*(uint32_t*)out + 4);
+    const A7101f0::Iterator it = find(key);
+    if (it != end())
+        return it->second;
+    return insert(A7101f0::Value(key, Tex4())).first->second;
 }
 
 // @ 0x007102b0
 Mat4& MapB::operator[](const uint32_t& key)
 {
-    // The original reuses the find-iterator buffer as the insert value (it.first/it.second).
-    void* it[2];
-    HashtableFind10(this, 0, it, &key);
-    if (it[0] != (void*)*(uint32_t*)((char*)mpBucketArray + mnBucketCount * 4)) {
-        return *(Mat4*)((char*)it[0] + 4);
-    }
-    uint32_t* value = (uint32_t*)it;
-    value[0] = key;
-    value[1] = 0;
-    uint8_t out[12];
-    HashtableInsert10(this, 0, out, value, (const void*)&key);
-    return *(Mat4*)(*(uint32_t*)out + 4);
+    const A7102b0::Iterator it = find(key);
+    if (it != end())
+        return it->second;
+    return insert(A7102b0::Value(key, Mat4())).first->second;
 }
 
 // @ 0x007103e0
@@ -2503,25 +2676,19 @@ bool SP::cMaterialManager::WriteMaterials(EA::ResourceMan::Database * out)
 // @ 0x00711070
 void VecResizeA::resize(uint32_t n)
 {
-    if (n > (uint32_t)size()) {
-        typedef int32_t value_type;
-        value_type value = 0;
-        VecA_Insert(this, 0, mpEnd, n - (uint32_t)size(), &value);
-    } else {
-        VecA_Shrink(this, 0, (char*)mpBegin + n * 4, mpEnd);
-    }
+    if (n > size())
+        insert(mpEnd, n - size(), R711070::ObjectRef());
+    else
+        erase(mpBegin + n, mpEnd);
 }
 
 // @ 0x007110f0
 void VecResizeB::resize(uint32_t n)
 {
-    if (n > (uint32_t)size()) {
-        typedef int32_t value_type;
-        value_type value = 0;
-        VecB_Insert(this, 0, mpEnd, n - (uint32_t)size(), &value);
-    } else {
-        VecB_Shrink(this, 0, (char*)mpBegin + n * 4, mpEnd);
-    }
+    if (n > size())
+        insert(mpEnd, n - size(), R7110f0::ObjectRef());
+    else
+        erase(mpBegin + n, mpEnd);
 }
 
 // @ 0x00711170

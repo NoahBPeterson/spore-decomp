@@ -1474,6 +1474,7 @@ class cImportExportView {
     UpdateThumb::Key3_s005f_b430 mCurImage;                        // +0xf8
     eastl::string16_s005f_b430 mPaths[8];             // +0x104 .. +0x184
 
+    bool GetFolderForType(uint32_t typeID, UpdateThumb::WideString* out);   // 0x005f9230
     bool ImportFromFolder(const Key_s005f_b430& key, void* pArg);         // 0x005fafb0
     bool WriteAssetDataToImage(void* pAssetMetadata, void* pImage, int flags);  // 0x005f9920
 
@@ -3242,11 +3243,21 @@ bool SP::Thumbnail::cImportExport_s005f_a8d0::CreateExportThumb(void* pModel, vo
 
 // @ 0x005face0
 namespace eastl {
+// The original spells the wide-string comparison out (memcmp intrinsic) inside a noinline helper; defining it here
+// gives the hashtable's key comparison the same body and the same call shape as the slice's version.
+#pragma intrinsic(memcmp)
+__declspec(noinline) bool __cdecl operator==(const basic_string_s005f_a8d0<wchar_t>& a, const basic_string_s005f_a8d0<wchar_t>& b)
+{
+  return (a.mpEnd - a.mpBegin) == (b.mpEnd - b.mpBegin) &&
+         memcmp(a.mpBegin, b.mpBegin, (unsigned)(a.mpEnd - a.mpBegin) * sizeof(wchar_t)) == 0;
+}
+
 template <typename V, typename K, typename H, typename E> uint32_t hashtable_s005f_a8d0<V, K, H, E>::erase(const K& k)
 {
-  const uint32_t n = mHash(k) % mnBucketCount;
+  const unsigned c = mHash(k);
+  const unsigned n = c % mnBucketCount;
+  const unsigned nElementCountSaved = mnElementCount;
   node_type** pBucketArray = mpBucketArray + n;
-  const uint32_t nElementCountSaved = mnElementCount;
   while (*pBucketArray && !(k == (*pBucketArray)->mValue.first)) pBucketArray = &(*pBucketArray)->mpNext;
   while (*pBucketArray && (k == (*pBucketArray)->mValue.first)) {
     node_type* const pNode = *pBucketArray;
@@ -3335,8 +3346,6 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
     unsigned char embed = 0;      // +0x34 low byte, mEmbed55 copied once the coder is open
     UpdateThumb::WideString name;              // +0x44 the folder path returned by GetFolderForType
 
-    bool failed = false;   // a step after the name buffer was set up did not work: report 0
-
     if (!UpdateThumb::GetManager_s005f_b430()->Find(*key, (void**)&refCell, 0, 0, 0, 0))
     {
         if (refCell)
@@ -3344,15 +3353,17 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
         return 0;
     }
 
-    do {
+    {
         Key_s005f_b430 keyMeta;
         keyMeta.instanceID = key->instanceID;
         keyMeta.typeID = 0x30bdee3;
         keyMeta.groupID = key->groupID;
         if (!UpdateThumb::GetManager_s005f_b430()->Find(keyMeta, (void**)&refSub, 0, 0, 0, 0))
         {
+            // FAIL_SUB
             if (refSub)
                 refSub->Release();
+            // FAIL_CELL
             if (refCell)
                 refCell->Release();
             return 0;
@@ -3365,13 +3376,23 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
         }
 
         name.AllocateSelf();
-        FUN_005f9230((char*)this, 0, (int)key->typeID, (int)&name);
+        ((cImportExportView*)this)->GetFolderForType(key->typeID, &name);
 
         eastl::pair_s005f_b430<eastl::KeyNameMap_s005f_b430::iterator, eastl::KeyNameMap_s005f_b430::iterator> range;
         self->mKeyToNameMap.equal_range(&range, *key);
-        if (range.first.mpNode == range.second.mpNode) {
-            failed = true;
-            break;
+        if (range.first.mpNode == range.second.mpNode)
+        {
+            // FAIL_ASSET_SUB_CELL
+            name.DeallocateSelf();
+            if (refAsset)
+                refAsset->Release();
+            // FAIL_SUB
+            if (refSub)
+                refSub->Release();
+            // FAIL_CELL
+            if (refCell)
+                refCell->Release();
+            return 0;
         }
 
         self->mCurImage.instanceID = (uint32_t)-1;
@@ -3384,9 +3405,19 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
             keyImage.typeID = 0x2f7d0004;
             keyImage.groupID = key->groupID;
             UpdateThumb::ResourceObject* resource = UpdateThumb::GetManager_s005f_b430()->GetResource(keyImage);
-            if (!resource) {
-                failed = true;
-                break;
+            if (!resource)
+            {
+                // FAIL_ASSET_SUB_CELL
+                name.DeallocateSelf();
+                if (refAsset)
+                    refAsset->Release();
+                // FAIL_SUB
+                if (refSub)
+                    refSub->Release();
+                // FAIL_CELL
+                if (refCell)
+                    refCell->Release();
+                return 0;
             }
 
             void* cellInfo = 0;
@@ -3404,30 +3435,48 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
             if (!result) {
                 if (refImage)
                     refImage->Release();
-                failed = true;
-                break;
+                // FAIL_ASSET_SUB_CELL
+                name.DeallocateSelf();
+                if (refAsset)
+                    refAsset->Release();
+                // FAIL_SUB
+                if (refSub)
+                    refSub->Release();
+                // FAIL_CELL
+                if (refCell)
+                    refCell->Release();
+                return 0;
             }
         }
 
         if (refImage)
             refImage->Release();
 
-        if (!self->WriteAssetDataToImage(refAsset, refCell, embed)) {
-            failed = true;
-            break;
+        if (!self->WriteAssetDataToImage(refAsset, refCell, embed))
+        {
+            // FAIL_ASSET
+            name.DeallocateSelf();
+            if (refAsset)
+                refAsset->Release();
+            // FAIL_SUB
+            if (refSub)
+                refSub->Release();
+            // FAIL_CELL
+            if (refCell)
+                refCell->Release();
+            return 0;
         }
 
         {
             eastl::KeyNameMap_s005f_b430::iterator it = range.first;
             do {
-                {
-                    EA::IO::FileStream fs((const wchar_t*)((char*)it.mpNode->mValue.second.mpBegin));
-                    fs.AddRef();
-                    if (fs.Open(2, 2, 1, 0)) {
-                        result = (unsigned char)self->Coder()->Serialize(&fs, 0);
-                        fs.Close();
-                    }
+                EA::IO::FileStream fs((const wchar_t*)((char*)it.mpNode->mValue.second.mpBegin));
+                fs.AddRef();
+                if (fs.Open(2, 2, 1, 0)) {
+                    result = (unsigned char)self->Coder()->Serialize(&fs, 0);
+                    fs.Close();
                 }
+                fs.~FileStream();
                 ++it;
             } while (it.mpNode != range.second.mpNode);
         }
@@ -3462,7 +3511,7 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
                     ((UpdateThumb::ImageObject*)slot.mp)->Release();
             }
         }
-    } while (0);
+    }
 
     name.DeallocateSelf();
     if (refAsset)
@@ -3471,7 +3520,7 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
         refSub->Release();
     if (refCell)
         refCell->Release();
-    return failed ? 0 : result;
+    return result;
 }
 
 // @ 0x005fb900

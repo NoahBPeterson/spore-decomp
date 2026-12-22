@@ -335,27 +335,8 @@ extern "C" bool Locale_ParseFormat(wchar_t* s, FormatField* fields, int* pCount,
 // @ 0x0087d9a0
 extern "C" int Locale_MakeLocaleAvailable(const LocView* a, const LocView* b) throw(...)
 {
-    const int* pa = (const int*)a->mpBegin;
-    const int* pb = (const int*)b->mpBegin;
-    int n = (int)(a->mpEnd - a->mpBegin);
-    if (n != (int)(b->mpEnd - b->mpBegin))
-        return 0;
-    unsigned bytes = (unsigned)n * 2;
-    while (bytes > 3) {
-        if (*pa != *pb) return 0;
-        bytes -= 4;
-        ++pa;
-        ++pb;
-    }
-    if (bytes == 0) return 1;
-    const char* ca = (const char*)pa;
-    const char* cb = (const char*)pb;
-    if (ca[0] != cb[0]) return 0;
-    if (bytes <= 1) return 1;
-    if (ca[1] != cb[1]) return 0;
-    if (bytes <= 2) return 1;
-    if (ca[2] != cb[2]) return 0;
-    return 1;
+    return (unsigned)(a->mpEnd - a->mpBegin) == (unsigned)(b->mpEnd - b->mpBegin) &&
+           memcmp(a->mpBegin, b->mpBegin, (unsigned)(a->mpEnd - a->mpBegin) * sizeof(wchar_t)) == 0;
 }
 
 // ---- helpers / stand-ins for the migrated locale routines below ----

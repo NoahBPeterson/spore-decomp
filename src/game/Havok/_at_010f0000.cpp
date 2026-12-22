@@ -4846,7 +4846,6 @@ void hk3AxisSweep::hkBpAxis::mergeBatch(hkBpNode* nodes, int split, int numNew, 
 
     if (b < bEnd)
     {
-        bool copyOnlyA = false;
         for (; a < aEnd; a++)
         {
             while (b->m_value < a->m_value)
@@ -4856,25 +4855,19 @@ void hk3AxisSweep::hkBpAxis::mergeBatch(hkBpNode* nodes, int split, int numNew, 
                 *(BpInt*)((char*)&nodes[o->m_nodeIndex] + s_memberOffsets[(o->m_value & 1) + axis2]) = BpInt(index);
                 b++;
                 o++;
-                if (b >= bEnd) { copyOnlyA = true; break; }
+                if (b >= bEnd)
+                    break;
             }
-            if (copyOnlyA) break;
+            if (b >= bEnd)
+                break;
             *o = *a;
             const int index = (int)(o - base);
             *(BpInt*)((char*)&nodes[o->m_nodeIndex] + s_memberOffsets[(o->m_value & 1) + axis2]) = BpInt(index);
             o++;
         }
-        if (copyOnlyA)
-        {
-            for (; a < aEnd; a++, o++)
-            {
-                *o = *a;
-                const int index = (int)(o - base);
-                *(BpInt*)((char*)&nodes[o->m_nodeIndex] + s_memberOffsets[(o->m_value & 1) + axis2]) = BpInt(index);
-            }
-        }
     }
-    else
+
+    if (b >= bEnd)
     {
         for (; a < aEnd; a++, o++)
         {

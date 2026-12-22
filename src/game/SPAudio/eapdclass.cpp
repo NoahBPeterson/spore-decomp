@@ -856,7 +856,7 @@ bool mess_init()
     gListSym3.mHash = s_.mHash;
     gListSym3.mpName = s_.mpName;
     t_symbol tmp;
-    t_symbol* s1 = gensym(&tmp, "objectmaker");
+    t_symbol* s1 = gensym(&tmp, "list");
     int types[7];
     types[0] = 0; types[1] = 0; types[2] = 0; types[3] = 0;
     types[4] = 0; types[5] = 0; types[6] = 0;
@@ -864,7 +864,7 @@ bool mess_init()
     pd_objectmaker = c1;
     char ok = (char)(c1 != 0);
     t_symbol tmp2;
-    t_symbol* s2 = gensym(&tmp2, "canvasmaker");
+    t_symbol* s2 = gensym(&tmp2, "object");
     types[0] = 0; types[1] = 0; types[2] = 0; types[3] = 0;
     types[4] = 0; types[5] = 0; types[6] = 0;
     t_class* c2 = class_new(*s2, 0, 0, 4, 0, types);
@@ -872,7 +872,10 @@ bool mess_init()
     ok &= (char)(c2 != 0);
     pd_bind(&gpCanvasMaker, gObjectSym);
     char al = 0;
-    if (pd_objectmaker != 0 && (void*)FUN_00a48050 != 0) {
+    // The slice guards this with (void*)0x00a48050 != 0.  FUN_00a48050 is a
+    // linked function, so that test is a compile-time constant and retail
+    // emits no comparison for it; only the objectmaker null check remains.
+    if (pd_objectmaker != 0) {
         pd_objectmaker->c_anymethod = (t_messgimme)FUN_00a48050;
         al = 1;
     }

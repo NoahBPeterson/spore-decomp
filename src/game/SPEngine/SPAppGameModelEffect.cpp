@@ -1228,14 +1228,16 @@ struct AnimIter {                                     // eastl::generic_iterator
 };
 struct AnimFalseType {};                              // eastl::integral_constant<bool, false>
 AnimIter __cdecl AnimUninitCopyIter(AnimIter first, AnimIter last, AnimIter dest, AnimFalseType);   // 0x898b80
-inline AnimIter AnimUninitCopyWrap(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* dest) {   // eastl::uninitialized_copy
-    const AnimIter f(first), l(last), d(dest);
-    return AnimUninitCopyIter(f, l, d, AnimFalseType());
+inline cAnimationInfo* AnimUninitCopyWrap(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* dest) {   // eastl::uninitialized_copy
+    AnimFalseType tag;
+    const AnimIter i(AnimUninitCopyIter(AnimIter(first), AnimIter(last), AnimIter(dest), tag));
+    return i.mpNode;
 }
 cAnimationInfo* __cdecl AnimUninitCopy(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* dest);   // 0xa11310
 void __cdecl AnimCopyBackward(cAnimationInfo* first, cAnimationInfo* last, cAnimationInfo* destEnd);          // 0xabced0
 void __cdecl AnimFill(cAnimationInfo* first, cAnimationInfo* last, const cAnimationInfo* v);                  // 0xa177f0
 extern "C" void __cdecl FillFloat3N(cAnimationInfo* dest, unsigned n, const cAnimationInfo* v) throw(...);                      // 0x6e5760
+extern "C" char g_13ebb38[];                          // 0x013ebb38 EASTL allocator.h path
 struct AnimVec {                                      // eastl::vector<cAnimationInfo, sp_vector_allocator>
     cAnimationInfo* mpBegin;
     cAnimationInfo* mpEnd;
@@ -1249,15 +1251,14 @@ void AnimVec::DoInsertValues(cAnimationInfo* position, unsigned n, const cAnimat
     if (n <= (unsigned)(mpCapacity - mpEnd)) {
         if (n > 0) {
             const cAnimationInfo temp = *value;
-            unsigned nExtra = (unsigned)(mpEnd - position);
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            cAnimationInfo* const pOldEnd = mpEnd;
             if (n < nExtra) {
-                cAnimationInfo* pOldEnd = mpEnd;
                 AnimUninitCopyWrap(pOldEnd - n, pOldEnd, pOldEnd);
                 mpEnd += n;
                 AnimCopyBackward(position, pOldEnd - n, pOldEnd);
                 AnimFill(position, position + n, &temp);
             } else {
-                cAnimationInfo* pOldEnd = mpEnd;
                 FillFloat3N(pOldEnd, n - nExtra, &temp);
                 mpEnd += n - nExtra;
                 AnimUninitCopyWrap(position, pOldEnd, mpEnd);
@@ -1269,7 +1270,7 @@ void AnimVec::DoInsertValues(cAnimationInfo* position, unsigned n, const cAnimat
         unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
         unsigned nGrow = nPrevSize ? nPrevSize * 2 : 1;
         unsigned nNewSize = nGrow > nPrevSize + n ? nGrow : nPrevSize + n;
-        cAnimationInfo* pNewData = nNewSize ? (cAnimationInfo*)operator new(nNewSize * sizeof(cAnimationInfo), "App", 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
+        cAnimationInfo* pNewData = nNewSize ? (cAnimationInfo*)operator new(nNewSize * sizeof(cAnimationInfo), "App", 0, 0, g_13ebb38, 0xd1) : 0;
         cAnimationInfo* pNewEnd = AnimUninitCopy(mpBegin, position, pNewData);
         FillFloat3N(pNewEnd, n, value);
         pNewEnd = AnimUninitCopy(position, mpEnd, pNewEnd + n);
@@ -1339,20 +1340,20 @@ void CtrlVec::DoInsertValue(cSplitController* position, const cSplitController& 
 {
     if (mpEnd != mpCapacity) {
         const cSplitController* pValue = &value;
-        cSplitController* p = position;
-        if (p <= pValue && pValue < mpEnd) ++pValue;
-        new (mpEnd) cSplitController(*(mpEnd - 1));
-        CopyBackwardsTransforms((cSplitControllerElem const*)p, (cSplitControllerElem const*)(mpEnd - 1), (cSplitControllerElem*)mpEnd);
-        *p = *pValue;
+        if (pValue >= position && pValue < mpEnd) ++pValue;
+        ::new ((void*)mpEnd) cSplitController(*(mpEnd - 1));
+        CopyBackwardsTransforms((cSplitControllerElem const*)position, (cSplitControllerElem const*)(mpEnd - 1), (cSplitControllerElem*)mpEnd);
+        *position = *pValue;
         ++mpEnd;
     } else {
-        unsigned nPrev = (unsigned)(mpEnd - mpBegin);
-        unsigned nNew = nPrev ? nPrev * 2 : 1;
-        cSplitController* pNew = nNew ? (cSplitController*)operator new(nNew * sizeof(cSplitController), ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
-        cSplitController* pNewPos = CtrlRelocate(mpBegin, position, pNew);
-        if (pNewPos) new (pNewPos) cSplitController(value);
-        cSplitController* pNewEnd = CtrlRelocate(position, mpEnd, pNewPos + 1);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+        const unsigned nPrev = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNew = nPrev ? nPrev * 2 : 1;
+        cSplitController* const pNew = nNew ? (cSplitController*)operator new(nNew * sizeof(cSplitController), ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
+        cSplitController* pNewEnd = CtrlRelocate(mpBegin, position, pNew);
+        ::new ((void*)pNewEnd) cSplitController(value);
+        ++pNewEnd;
+        pNewEnd = CtrlRelocate(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
         mpBegin = pNew;
         mpEnd = pNewEnd;
         mpCapacity = pNew + nNew;

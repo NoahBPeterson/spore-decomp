@@ -52,10 +52,12 @@ struct WStr_s00688fa0 {
     wchar_t* mpCapacity;
     void*    mAllocator;
 
-    WStr_s00688fa0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    // mpCapacity is owned by the library routines (AllocateSelf/Assign/AssignCStr) that initialise every
+    // instance below; retail never writes it in these two functions, so do not materialise a +8 store here.
+    WStr_s00688fa0() : mpBegin(0), mpEnd(0) {}
     ~WStr_s00688fa0()
     {
-        if (mpCapacity - mpBegin > 1 && mpBegin)
+        if (mpEnd - mpBegin > 1 && mpBegin)
             FreeHeap(mpBegin);
     }
     void AllocateSelf(unsigned n);                       // 0x00429760
@@ -64,11 +66,11 @@ struct WStr_s00688fa0 {
     void Assign(const wchar_t* b, const wchar_t* e);     // 0x00423650
 };
 
-static WStr_s00688fa0* ConcatW_s00688fa0(WStr_s00688fa0* out, const WStr_s00688fa0* a, const WStr_s00688fa0* b)
+WStr_s00688fa0* ConcatW_s00688f00(WStr_s00688fa0* out, const WStr_s00688fa0* a, const WStr_s00688fa0* b)
 {
     out->mpBegin = 0;
     out->mpEnd = 0;
-    out->mpCapacity = 0;
+    // AllocateSelf (0x00429760) sets mpCapacity; retail does not write the +8 field in these callers.
     unsigned n = ((unsigned)((char*)a->mpEnd - (char*)a->mpBegin) >> 1) +
                  ((unsigned)((char*)b->mpEnd - (char*)b->mpBegin) >> 1) + 1;
     out->AllocateSelf(n);
@@ -91,6 +93,7 @@ extern "C" const char gAllocTag013f09b4[];   // 0x013f09b4
 extern "C" const wchar_t kPathSuffix[];      // 0x01403204
 
 void* operator new(unsigned size, const char* area, int a, int b, int c, int d);  // 0x00f473a0
+void operator delete(void* p, const char* area, int a, int b, int c, int d);
 
 struct DbFile_s00688fa0 {                    // 0x008d9f80 ctor, 0x388 bytes, second base at +4
     void* vtbl0;
@@ -122,7 +125,7 @@ void* CommitJob(const wchar_t* path)
 
     {
         WStr_s00688fa0 tmp;
-        WStr_s00688fa0* r = ConcatW_s00688fa0(&tmp, &s3, &s1);
+        WStr_s00688fa0* r = ConcatW_s00688f00(&tmp, &s3, &s1);
         if (r != &s3)
             s3.Assign(r->mpBegin, r->mpEnd);
     }
@@ -163,7 +166,7 @@ void JobCommitFile(const wchar_t* a, const wchar_t* b)
     WStr_s00688fa0 out;
     {
         WStr_s00688fa0 tmp;
-        WStr_s00688fa0* r = ConcatW_s00688fa0(&tmp, &cache, &ext);
+        WStr_s00688fa0* r = ConcatW_s00688f00(&tmp, &cache, &ext);
         if (r != &ext)
             ext.Assign(r->mpBegin, r->mpEnd);
     }
@@ -171,7 +174,7 @@ void JobCommitFile(const wchar_t* a, const wchar_t* b)
         WStr_s00688fa0 suffix;
         suffix.AssignCStr(kPathSuffix);
         WStr_s00688fa0 name;
-        ConcatW_s00688fa0(&name, &ext, &suffix);
+        ConcatW_s00688f00(&name, &ext, &suffix);
         if (IsValidPathPtr(ext.mpBegin))
             TransferPath(ext.mpBegin, name.mpBegin, 1);
         TransferPath(out.mpBegin, ext.mpBegin, 1);

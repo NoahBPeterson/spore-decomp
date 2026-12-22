@@ -783,16 +783,16 @@ static void wt_reset_s00d04750(WorldTree* t)
     WorldNodeBase_s00d04750* a = &t->mAnchor;
     a->mpRight = a; a->mpLeft = a; a->mpParent = 0; a->mColor = 0; t->mnSize = 0;
 }
-void __fastcall FUN_00d03b10_s00d04750(WorldTree* self, uint32_t scratch, WorldNodeBase_s00d04750* node); // 0x00d03b10
-void __fastcall FUN_009a9600_s00d04750(WorldTree* self, uint32_t scratch, WorldNodeBase_s00d04750* node); // 0x009a9600
+void __fastcall FUN_00d03b10(WorldTree* self, uint32_t scratch, WorldNodeBase_s00d04750* node); // 0x00d03b10
+void __fastcall FUN_009a9600(WorldTree* self, uint32_t scratch, WorldNodeBase_s00d04750* node); // 0x009a9600
 static void wt_clear_outer_s00d04750(WorldTree* t)
 {
-    FUN_00d03b10_s00d04750(t, 0, t->mAnchor.mpParent);
+    FUN_00d03b10(t, 0, t->mAnchor.mpParent);
     wt_reset_s00d04750(t);
 }
 static void wt_clear_nested_s00d04750(WorldTree* t)
 {
-    FUN_009a9600_s00d04750(t, 0, t->mAnchor.mpParent);
+    FUN_009a9600(t, 0, t->mAnchor.mpParent);
     wt_reset_s00d04750(t);
 }
 void FUN_0093a780_s00d04750(void* reader, uint32_t* dst, int count, int zero); // 0x0093a780
@@ -862,7 +862,7 @@ struct RelCalc_s00d0_0ee0 {
     int GetRelLevel(uint32_t a, uint32_t b, int flag);            // 0x00d00a70
 };
 cGameNounManager* NounManager_s00d0_0ee0();                      // 0x00b3d300
-void __cdecl WriteFloatMap(ISerializer* ser, RelTree* t);        // 0x00d01110
+__declspec(noinline) void __cdecl WriteFloatMap(ISerializer* ser, RelTree* t);        // 0x00d01110
 
 // helpers for RelTree::InsertImpl / Insert (made visible here so InsertHint compiles like its slice)
 struct RelNode_s00d0_12a0 { RBNode h; RelValue v; };
@@ -974,7 +974,7 @@ void FUN_0011e0744_s00d0_53e0(void* begin, void* end, int val);           // 0x0
 void __fastcall FUN_00d018d0_s00d0_53e0(void* self, uint32_t scratch, void* begin, void* end); // 0x00d018d0
 void __fastcall FUN_00530c80_s00d0_53e0(void* self, uint32_t scratch, void* begin, void* end); // 0x00530c80
 void __fastcall FUN_00d0c930_s00d0_53e0(RTree_s00d04750* self, uint32_t scratch, WorldNodeBase_s00d04750* root); // 0x00d0c930
-extern "C" RTree_s00d04750* gClassTree_s00d0_53e0;       // 0x01581f30
+extern "C" RTree_s00d04750 gClassTree_s00d0_53e0;        // 0x01581f30
 static uint32_t* trim_word_end_s00d0_53e0(uint32_t* begin, uint32_t* end)
 {
     int32_t bytes = (int32_t)((uint8_t*)end - (uint8_t*)begin);
@@ -1359,26 +1359,27 @@ RBNode** RelTree::find(RBNode** out, const uint32_t* key)
     return out;
 }
 
-// @ 0x00d01110
-static void PutU32_s00d0_1110(ISerializer* ser, uint32_t value)
+inline void PutU32_s00d0_1110(ISerializer* ser, uint32_t value)
 {
     IStream* st = ser->GetStream();
     uint32_t tmp = value;
     void* raw = st->GetRaw();
     WriteUint32(raw, &tmp, 1, 0);
 }
-static void PutF32_s00d0_1110(ISerializer* ser, float value)
+inline void PutF32_s00d0_1110(ISerializer* ser, float value)
 {
     IStream* st = ser->GetStream();
     float tmp = value;
     void* raw = st->GetRaw();
     WriteUint32(raw, (uint32_t*)&tmp, 1, 0);
 }
+
+// @ 0x00d01110
 void __cdecl WriteFloatMap(ISerializer* ser, RelTree* t)
 {
     PutU32_s00d0_1110(ser, t->size);
     RBNode* end = &t->anchor;
-    for (RBNode* it = t->anchor.left; it != end; it = RBTreeIncrement(it)) {
+    for (RBNode* it = t->anchor.left; it != end; it = (RBNode*)RBTreeIncrement(it)) {
         PutU32_s00d0_1110(ser, *(uint32_t*)((char*)it + 0x10));
         ser->EndRecord();
         PutF32_s00d0_1110(ser, *(float*)((char*)it + 0x14));
@@ -2587,7 +2588,7 @@ void* Vec20::FUN_00d055d0(Pair* key)
         if (q == mpEnd || k < q->mKey)
             q = FUN_00d05380(q, (Pair*)&tmp);
 
-        wt_clear_nested_s00d04750((WorldTree*)&tmp.mSub);
+        wt_clear_outer_s00d04750((WorldTree*)&tmp.mSub);
         return (void*)((char*)q + 4);
     }
     return (void*)((char*)p + 4);
@@ -2642,7 +2643,7 @@ void __fastcall FUN_00d04d10(cSPUILayoutManager_s00d04750* self)
     self->mpVt0C = (void*)0x1478e18;
 
     wt_clear_outer_s00d04750(&self->mWorlds);
-    FUN_009a9600_s00d04750((WorldTree*)&self->mClassTree, 0,
+    FUN_009a9600((WorldTree*)&self->mClassTree, 0,
                  self->mClassTree.mAnchor.mpParent);
 
     if (self->mpVecCC)
@@ -2662,7 +2663,7 @@ void __fastcall FUN_00d04d10(cSPUILayoutManager_s00d04750* self)
     if (self->mpBits48)
         operator_delete_array(self->mpBits48);
 
-    FUN_00d03b10_s00d04750(&self->mWorlds, 0, self->mWorlds.mAnchor.mpParent);
+    FUN_00d03b10(&self->mWorlds, 0, self->mWorlds.mAnchor.mpParent);
 
     self->mpVt0C = (void*)0x13eb938;
     self->mpVt08 = (void*)0x13eb394;
@@ -2767,8 +2768,8 @@ void __fastcall FUN_00d053e0_s00d0_53e0(cSPUILayoutManager_s00d04750* self)
 
     wt_clear_nested_s00d04750((WorldTree*)&self->mClassTree);
 
-    FUN_00d0c930_s00d0_53e0(gClassTree_s00d0_53e0, 0, gClassTree_s00d0_53e0->mAnchor.mpParent);
-    wt_reset_s00d04750((WorldTree*)gClassTree_s00d0_53e0);
+    FUN_00d0c930_s00d0_53e0(&gClassTree_s00d0_53e0, 0, gClassTree_s00d0_53e0.mAnchor.mpParent);
+    wt_reset_s00d04750((WorldTree*)&gClassTree_s00d0_53e0);
 
     uint32_t* bvBegin = gRelationshipEvents.mpBegin;
     uint32_t* bvEnd   = gRelationshipEvents.mpEnd;

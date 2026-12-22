@@ -3559,46 +3559,48 @@ void* Elem1C_write_vector2(void* stream, Elem1CVec* vec)
 // @ 0x00a99410
 void Elem1CVec::insert(Elem1C* pos, unsigned int n, const Elem1C* v)
 {
-    unsigned int capLeft = (unsigned int)(((char*)mpCapacity - (char*)mpEnd) / 0x1c);
-    if (capLeft < n) {
-        unsigned int oldN = (unsigned int)(((char*)mpEnd - (char*)mpBegin) / 0x1c);
-        unsigned int newCap = oldN * 2;
-        if (oldN == 0) newCap = 1;
-        unsigned int want = oldN + n;
-        if (newCap <= want) newCap = want;
-        Elem1C* mem = newCap ? (Elem1C*)EAAllocate(newCap * 0x1c, "EASTL", 0, 0, (int)kEastlAllocFile, 0xd1) : 0;
-        Elem1C* q = Elem1C_copy_range(mpBegin, pos, mem);
-        Elem1C_fill(q, n, v);
-        Elem1C* r = Elem1C_copy_range(pos, mpEnd, q + n);
+    // retail passes an extra NotTrivial-style tag word at each Elem1C_ctor_range call
+    typedef Elem1C* (*CtorRange5)(Elem1C**, Elem1C*, Elem1C*, Elem1C*, int);
+    if (n <= (unsigned int)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            Elem1C tmp;
+            tmp.w[0] = v->w[0];
+            tmp.w[1] = v->w[1];
+            tmp.w[2] = v->w[2];
+            tmp.w[3] = v->w[3];
+            tmp.w[4] = v->w[4];
+            tmp.w[5] = v->w[5];
+            tmp.w[6] = v->w[6];
+            Elem1C* slot;
+            const unsigned int nExtra = (unsigned int)(mpEnd - pos);
+            Elem1C* const pEnd = mpEnd;
+            if (n < nExtra) {
+                ((CtorRange5)Elem1C_ctor_range)(&slot, pEnd - n, pEnd, pEnd, (int)pos);
+                mpEnd += n;
+                FUN_006fd250(pos, pEnd - n, pEnd);
+                FUN_006fd140(pos, pos + n, &tmp);
+            } else {
+                Elem1C_fill(pEnd, n - nExtra, &tmp);
+                mpEnd += n - nExtra;
+                ((CtorRange5)Elem1C_ctor_range)(&slot, pos, pEnd, mpEnd, (int)pos);
+                mpEnd += nExtra;
+                FUN_006fd140(pos, pEnd, &tmp);
+            }
+        }
+    } else {
+        const unsigned int nPreviousSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned int nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        Elem1C* const pNewData = nNewSize ? (Elem1C*)EAAllocate(nNewSize * 0x1c, "EASTL", 0, 0, (int)kEastlAllocFile, 0xd1) : 0;
+        Elem1C* pNewEnd = Elem1C_copy_range(mpBegin, pos, pNewData);
+        Elem1C_fill(pNewEnd, n, v);
+        pNewEnd = Elem1C_copy_range(pos, mpEnd, pNewEnd + n);
         if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
             operator_delete(mpBegin);
-        mpBegin = mem;
-        mpEnd = r;
-        mpCapacity = mem + newCap;
-        return;
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    if (n == 0) return;
-
-    Elem1C tmp = *v;
-    Elem1C* slot;
-    Elem1C* oldEnd = mpEnd;
-    unsigned int after = (unsigned int)(((char*)oldEnd - (char*)pos) / 0x1c);
-
-    if (n < after) {
-        Elem1C* last = oldEnd - n;
-        Elem1C_ctor_range(&slot, last, oldEnd, oldEnd);
-        mpEnd += n;
-        FUN_006fd250(pos, last, oldEnd);
-        FUN_006fd140(pos, pos + n, &tmp);
-        return;
-    }
-
-    Elem1C_fill(oldEnd, n - after, &tmp);
-    mpEnd += n - after;
-    Elem1C_ctor_range(&slot, pos, oldEnd, mpEnd);
-    mpEnd += after;
-    FUN_006fd140(pos, oldEnd, &tmp);
 }
 
 // @ 0x00a99640

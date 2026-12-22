@@ -101,9 +101,9 @@ struct VecElem
 };
 extern "C" void* __cdecl CopyRange_006c2b10(void* first, void* last, void* dst) throw(...);
 void __cdecl FUN_0047d3f0(void* first, void* last, void* dst);
-void __cdecl eastl_allocator_deallocate(void* p);
+void __cdecl eastl_allocator_deallocate(void* p);   // 0x00f47380
 void* __cdecl eastl_allocator_allocate(uint32_t size, const char* tag, int a, int b,
-                                       const char* file, int line);
+                                       const char* file, int line);   // 0x00f473a0
 struct HandleVec
 {
     uint32_t mWords[5];
@@ -684,43 +684,14 @@ template bool Project<Planar<PlaneXZ>, ShortBones2, FloatWeights<4> >(
 
 }  // namespace VertexProjection
 
-// @ 0x006d35a0
-bool Bake_6d35a0(float* out, int count, ElemTable* table, BakeEntry* entries, StreamDesc* pos, float* axis, ScaleInfo* scaleInfo, int index, int handleIndex, int param10)
-{
-    Elem32* base = table->mBegin;
-    Handle hA = base[index].handle;
-    Handle hB;
-    if (handleIndex >= 0)
-        hB.Assign(&base[handleIndex].handle);
-    if (count != 0)
-    {
-        float axisDir[3] = { 1.0f, 0.0f, 0.0f };
-        float white[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
-        float* o = out;
-        BakeEntry* e = entries;        int n = count;
-        do
-        {
-            uint32_t u[4];
-            uint16_t* s = (uint16_t*)(hA.b + hA.d * e->fc);
-            u[0] = s[0] / 3; u[1] = s[1] / 3; u[2] = s[2] / 3; u[3] = s[3] / 3;
-            float color[4];
-            float* c = (float*)(hB.b + hB.d * e->f8);
-            color[0] = c[0]; color[1] = c[1]; color[2] = c[2]; color[3] = c[3];
-            float* ps = (float*)(pos->base + pos->stride * e->f0);
-            float p3[3];
-            p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-            float res[3];
-            float scratch[3];
-            FUN_006c4200((float*)res, (float*)scratch, (float const*)p3, (float const*)axisDir, (float const*)color, (int const*)u, param10);
-            float scale = scaleInfo->scale;
-            o[0] = (res[0] * axis[0] + axis[2]) * scale;
-            o[1] = (1.0f - (res[1] * axis[1] + axis[3])) * scale;
-            o += 2;
-            e += 1;
-        } while (--n);
-    }
-    return true;
-}
+namespace VertexProjection {
+
+// @ 0x006d35a0 ??$Project@U?$Planar@UPlaneXZ@VertexProjection@@@VertexProjection@@U?$Bones4@G@2@U?$FloatWeights@$03@2@@VertexProjection@@YA_NPAUVector2@0@IPBUMesh@0@PBUVertexIndices@0@PBUStream@0@PBU?$Planar@UPlaneXZ@VertexProjection@@@0@PBUTextureInfo@0@HH3@Z
+template bool Project<Planar<PlaneXZ>, ShortBones4, FloatWeights<4> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXZ>*, const TextureInfo*, int, int,
+    const Stream*);
+
+}  // namespace VertexProjection
 
 // ---- texture-coordinate projections of skinned vertices (cont.) ----
 namespace VertexProjection {
@@ -880,56 +851,63 @@ template bool Project<Disc, ShortBones4, FloatWeights<4> >(
 // @ 0x006d95e0 ??A?$Map@HH@MapIndex@@QAEAAHABH@Z
 template int& MapIndex::Map<int, int>::operator[](const int&);
 
-// @ 0x006d9660
-void HandleVec::Insert(uint32_t position, uint32_t value)
+namespace port_006d9660 {
+
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    char mData[0x10];
+    Element(const Element& x);
+    Element& operator=(const Element& x);
+    ~Element();
+};
+Element* UninitializedMoveStart(Element* first, Element* last, Element* dest);  // 0x006c2b10
+Element* UninitializedMoveCommit(Element* first, Element* last, Element* dest); // 0x0047d3f0
+Element* CopyBackward(Element* first, Element* last, Element* resultEnd);       // 0x006df340
+static __forceinline Element* UninitializedMove(Element* first, Element* last, Element* dest)
 {
-    uint32_t* self = mWords;
-    uint32_t end = self[1];
-    if (end != self[2])
-    {
-        if (position <= value && value < end)
-            value += 0x10;
-        if (end != 0)
-            ((Rec16*)(uint32_t)end)->CopyFrom((Rec16 const*)((end - 0x10)));
-        CopyBackwardElem16((Elem16*)position, (Elem16*)((self[1] - 0x10)), (Elem16*)self[1]);
-        ((Handle*)(uint32_t)position)->Assign((Handle const*)value);
-        self[1] = self[1] + 0x10;
-        return;
-    }
-
-    int count = (int)(end - self[0]) >> 4;
-    void* newBlock;
-    if (count == 0)
-    {
-        count = 1;
-    }
-    else
-    {
-        count *= 2;
-    }
-    if (count == 0)
-        newBlock = 0;
-    else
-        newBlock = eastl_allocator_allocate(count << 4, "Graphics", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-
-    uint32_t begin = self[0];
-    void* mid = CopyRange_006c2b10((void*)begin, (void*)position, newBlock);
-    FUN_0047d3f0((void*)begin, (void*)position, newBlock);
-    if (mid != 0)
-        ((Rec16*)mid)->CopyFrom((Rec16 const*)value);
-
-    uint32_t oldEnd = self[1];
-    void* newEnd = CopyRange_006c2b10((void*)position, (void*)oldEnd, (char*)mid + 0x10);
-    FUN_0047d3f0((void*)position, (void*)oldEnd, (char*)mid + 0x10);
-
-    uint32_t begin2 = self[0];
-    if (begin2 != 0 && begin2 != self[4])
-        eastl_allocator_deallocate((void*)begin2);
-    self[0] = (uint32_t)newBlock;
-    self[1] = (uint32_t)newEnd;
-    self[2] = (uint32_t)newBlock + (count << 4);
+    Element* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
 }
+struct ElementVector {
+    Element* mpBegin;
+    Element* mpEnd;
+    Element* mpCapacity;
+    int mAllocatorName;
+    Element* mpPoolBegin;
+    void DoInsertValue(Element* position, const Element& value);
+};
+
+// @ 0x006d9660
+void ElementVector::DoInsertValue(Element* position, const Element& value)
+{
+    if (mpEnd != mpCapacity) {
+        const Element* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* const pNewData = nNewSize ? (Element*)Allocate(nNewSize * sizeof(Element), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        Element* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) Element(value);
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+}  // namespace port_006d9660
 
 // ---- moved from slices s006da360 and s006db1d0 (per-attribute bake dispatch) ----
 // The tails keep each step in single precision, exactly as the retail scalar SSE code does.
@@ -1412,17 +1390,21 @@ bool BakeType5(Vector2* outArg, int count, Mesh_s006d_bed0* tableArg, BakeVertex
         if (!(w2 >= 1 && w2 <= 4))
             type = (w2 == 10) ? 4 : 1;
     }
+    bool result;
     switch (type)
     {
-        case 1: return FUN_006da150(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 2: return FUN_006da1a0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
-        case 3: return FUN_006da1f0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+        case 1: result = FUN_006da150(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
+        case 2: result = FUN_006da1a0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
+        case 3: result = FUN_006da1f0(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA); break;
         case 4:
             if (type == 10)
-                return FUN_006da240();
-            return FUN_006da290(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+                result = FUN_006da240();
+            else
+                result = FUN_006da290(out, count, table, entries, pos, axis, scaleInfo, idxPos, idxCol, &hA);
+            break;
         default: return false;
     }
+    return result;
 }
 // ---- end moved functions ----
 

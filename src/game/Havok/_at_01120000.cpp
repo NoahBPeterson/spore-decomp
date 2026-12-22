@@ -709,6 +709,9 @@ struct hkCollideTriangleUtil
     static void calcBarycentricCoordinates(const hkVector4_s0112& p, const hkVector4_s0112& a,
                                            const hkVector4_s0112& b, const hkVector4_s0112& c, float* out);
 };
+extern const hkVector4_s0112 g_hkZeroVector;   // 0x016E42D0
+void FUN_01105630(const hkVector4_s0112& p, const hkVector4_s0112& a,
+                  const hkVector4_s0112& b, const hkVector4_s0112& c, float* out);
 extern const hkVector4_s0112 g_hkZero15;
 struct hkWingedEdge;
 struct hkConvexShape
@@ -809,10 +812,10 @@ int hkConvexPenetrationUtil::evolve(hkGskOut& out, int& status)
             if (prev > 2) { status = 3; return 1; }
             --*m_num;
             state = 3;
-            continue;
+            break;
         case 3:
+            W = m_w;
             {
-                W = m_w;
                 float ax = W[0].x - W[1].x, ay = W[0].y - W[1].y, az = W[0].z - W[1].z;
                 float bx = W[1].x - W[2].x, by = W[1].y - W[2].y, bz = W[1].z - W[2].z;
                 n.w = 0.0f;
@@ -824,17 +827,71 @@ int hkConvexPenetrationUtil::evolve(hkGskOut& out, int& status)
                 float nl2 = n.x * n.x + n.y * n.y + n.z * n.z;
                 if (nl2 == 0.0f)
                 {
-                    if (prev >= 2) { state = 6; continue; }
+                    if (prev >= 2)
+                    {
+                        float d[4];
+                        out.m_dist = 0.0f;
+                        W = m_w;
+                        d[0] = W[0].x - W[1].x;
+                        d[1] = W[0].y - W[1].y;
+                        d[2] = W[0].z - W[1].z;
+                        d[3] = W[0].w - W[1].w;
+                        float a0 = fabsf(d[0]);
+                        float a1 = fabsf(d[1]);
+                        int i = 0, j = 1, k = 2;
+                        float mn = a0;
+                        if (a1 < a0) { i = 1; j = 0; mn = a1; }
+                        if (fabsf(d[2]) < mn) { k = i; i = 2; }
+                        float* o = &out.m_normal.x;
+                        o[i] = 0.0f;
+                        o[3] = 0.0f;
+                        o[j] = d[k];
+                        o[k] = -d[j];
+                        float il = sqrtInverse(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]);
+                        o[0] *= il; o[1] *= il; o[2] *= il; o[3] *= il;
+                        W = m_w;
+                        const hkVector4_s0112* A = m_a;
+                        float s = (fabsf(W[0].z) + fabsf(W[0].y)) + fabsf(W[0].x);
+                        float t = s / ((s + s) + 1.1920929e-07f);
+                        float u = 1.0f - t;
+                        out.m_point.x = u * A[0].x + t * A[1].x;
+                        out.m_point.y = u * A[0].y + t * A[1].y;
+                        out.m_point.z = u * A[0].z + t * A[1].z;
+                        out.m_point.w = u * A[0].w + t * A[1].w;
+                        out.m_half = 0.5f;
+                        status = 0;
+                        return 1;
+                    }
                     --*m_num;
                     state = 2;
-                    continue;
+                    break;
                 }
                 prev = 3;
                 float il = sqrtInverse(nl2);
                 n.x *= il; n.y *= il; n.z *= il; n.w *= il;
-                state = 5;
-                continue;
             }
+            findBestProjection(n, *m_w, vtx, dist);
+            if (dist < m_bestDist)
+            {
+                out.m_normal = n;
+                out.m_dist = 0.0f;
+                const hkVector4_s0112* Wv = m_w;
+                FUN_01105630(g_hkZeroVector, Wv[0], Wv[1], Wv[2], bary);
+                const hkVector4_s0112* A = m_a;
+                out.m_point.x = bary[0] * A[0].x + bary[1] * A[1].x + bary[2] * A[2].x;
+                out.m_point.y = bary[0] * A[0].y + bary[1] * A[1].y + bary[2] * A[2].y;
+                out.m_point.z = bary[0] * A[0].z + bary[1] * A[1].z + bary[2] * A[2].z;
+                out.m_point.w = bary[0] * A[0].w + bary[1] * A[1].w + bary[2] * A[2].w;
+                out.m_half = 0.5f;
+                status = 0;
+                return 1;
+            }
+            m_w[*m_num] = vtx.m_w;
+            m_a[*m_num] = vtx.m_a;
+            m_b[*m_num] = vtx.m_b;
+            ++*m_num;
+            state = 4;
+            break;
         case 2:
             {
                 W = m_w;
@@ -847,13 +904,13 @@ int hkConvexPenetrationUtil::evolve(hkGskOut& out, int& status)
                     prev = 2;
                     case2To3();
                     state = 3;
-                    continue;
+                    break;
                 }
             }
             if (prev > 0) { status = 3; return 1; }
             --*m_num;
             state = 1;
-            continue;
+            break;
         case 1:
             {
                 W = m_w;
@@ -863,78 +920,18 @@ int hkConvexPenetrationUtil::evolve(hkGskOut& out, int& status)
                     prev = 1;
                     case1To2();
                     state = 2;
-                    continue;
+                    break;
                 }
             }
             if (prev >= 0) { status = 3; return 1; }
             --*m_num;
             state = 0;
-            continue;
+            break;
         case 0:
             if (case0To1(out)) { status = 0; return 1; }
             prev = 0;
             state = 1;
-            continue;
-        case 5:
-            findBestProjection(n, *m_w, vtx, dist);
-            if (dist < m_bestDist)
-            {
-                out.m_normal = n;
-                out.m_dist = 0.0f;
-                const hkVector4_s0112* Wv = m_w;
-                hkCollideTriangleUtil::calcBarycentricCoordinates(g_hkZero15, Wv[0], Wv[1], Wv[2], bary);
-                const hkVector4_s0112* A = m_a;
-                out.m_point.x = bary[0] * A[0].x + bary[1] * A[1].x + bary[2] * A[2].x;
-                out.m_point.y = bary[0] * A[0].y + bary[1] * A[1].y + bary[2] * A[2].y;
-                out.m_point.z = bary[0] * A[0].z + bary[1] * A[1].z + bary[2] * A[2].z;
-                out.m_point.w = bary[0] * A[0].w + bary[1] * A[1].w + bary[2] * A[2].w;
-                state = 7;
-                continue;
-            }
-            m_w[*m_num] = vtx.m_w;
-            m_a[*m_num] = vtx.m_a;
-            m_b[*m_num] = vtx.m_b;
-            ++*m_num;
-            state = 4;
-            continue;
-        case 6:
-            {
-                float d[4];
-                out.m_dist = 0.0f;
-                W = m_w;
-                d[0] = W[0].x - W[1].x;
-                d[1] = W[0].y - W[1].y;
-                d[2] = W[0].z - W[1].z;
-                d[3] = W[0].w - W[1].w;
-                float a0 = fabsf(d[0]);
-                float a1 = fabsf(d[1]);
-                int i = 0, j = 1, k = 2;
-                float mn = a0;
-                if (a1 < a0) { i = 1; j = 0; mn = a1; }
-                if (fabsf(d[2]) < mn) { k = i; i = 2; }
-                float* o = &out.m_normal.x;
-                o[i] = 0.0f;
-                o[3] = 0.0f;
-                o[j] = d[k];
-                o[k] = -d[j];
-                float il = sqrtInverse(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]);
-                o[0] *= il; o[1] *= il; o[2] *= il; o[3] *= il;
-                W = m_w;
-                const hkVector4_s0112* A = m_a;
-                float s = (fabsf(W[0].z) + fabsf(W[0].y)) + fabsf(W[0].x);
-                float t = s / ((s + s) + 1.1920929e-07f);
-                float u = 1.0f - t;
-                out.m_point.x = u * A[0].x + t * A[1].x;
-                out.m_point.y = u * A[0].y + t * A[1].y;
-                out.m_point.z = u * A[0].z + t * A[1].z;
-                out.m_point.w = u * A[0].w + t * A[1].w;
-            }
-            state = 7;
-            continue;
-        case 7:
-            out.m_half = 0.5f;
-            status = 0;
-            return 1;
+            break;
         }
     }
 }
@@ -1282,30 +1279,29 @@ public:
 void HkDepthHelper::computeDepth(HkDepthHelper* obj, const hkVector4_s0112& plane,
                                  const hkTransform_s0112& xform, HkDepthOut& out)
 {
-    out.m_normal = plane;
+    out.m_normal.x = plane.x;
+    out.m_normal.y = plane.y;
+    out.m_normal.z = plane.z;
+    out.m_normal.w = plane.w;
 
-    hkVector4_s0112 neg;
-    neg.x = -plane.x; neg.y = -plane.y; neg.z = -plane.z; neg.w = -plane.w;
-    transform(neg, &out.m_point0);
+    __declspec(align(16)) hkVector4_s0112 negDir;
+    negDir.x = -plane.x; negDir.y = -plane.y; negDir.z = -plane.z; negDir.w = -plane.w;
+    transform(negDir, &out.m_point0);
 
-    hkVector4_s0112 h;
-    h.x = plane.x * xform.m_col0.x + plane.y * xform.m_col0.y + plane.z * xform.m_col0.z;
-    h.y = plane.x * xform.m_col1.x + plane.y * xform.m_col1.y + plane.z * xform.m_col1.z;
-    h.z = plane.x * xform.m_col2.x + plane.y * xform.m_col2.y + plane.z * xform.m_col2.z;
-    h.w = 0.0f;
-    obj->transform(h, &out.m_point1);
+    __declspec(align(16)) hkVector4_s0112 dirB;
+    dirB.x = plane.x * xform.m_col0.x + plane.z * xform.m_col0.z + plane.y * xform.m_col0.y;
+    dirB.y = plane.x * xform.m_col1.x + plane.z * xform.m_col1.z + plane.y * xform.m_col1.y;
+    dirB.z = plane.x * xform.m_col2.x + plane.z * xform.m_col2.z + plane.y * xform.m_col2.y;
+    dirB.w = 0.0f;
+    obj->transform(dirB, &out.m_point1);
 
-    hkVector4_s0112 t;
-    t.x = out.m_point1.x * xform.m_col0.x + out.m_point1.y * xform.m_col1.x
-        + out.m_point1.z * xform.m_col2.x + xform.m_col3.x;
-    t.y = out.m_point1.x * xform.m_col0.y + out.m_point1.y * xform.m_col1.y
-        + out.m_point1.z * xform.m_col2.y + xform.m_col3.y;
-    t.z = out.m_point1.x * xform.m_col0.z + out.m_point1.y * xform.m_col1.z
-        + out.m_point1.z * xform.m_col2.z + xform.m_col3.z;
+    const float bx = out.m_point1.x, by = out.m_point1.y, bz = out.m_point1.z;
+    const float wx = by * xform.m_col1.x + bz * xform.m_col2.x + bx * xform.m_col0.x + xform.m_col3.x;
+    const float wy = by * xform.m_col1.y + bz * xform.m_col2.y + bx * xform.m_col0.y + xform.m_col3.y;
+    const float wz = by * xform.m_col1.z + bz * xform.m_col2.z + bx * xform.m_col0.z + xform.m_col3.z;
 
-    out.m_depth = (out.m_point0.x - t.x) * out.m_normal.x
-                + ((out.m_point0.y - t.y) * out.m_normal.y
-                +  (out.m_point0.z - t.z) * out.m_normal.z);
+    out.m_normal.w = (out.m_point0.z - wz) * out.m_normal.z + (out.m_point0.y - wy) * out.m_normal.y +
+                     (out.m_point0.x - wx) * out.m_normal.x;
 }
 } // namespace s01120f40
 
@@ -1908,12 +1904,12 @@ struct __declspec(align(16)) hkSample_s0112 {
         return *this;
     }
 };
-extern const hkVector4_s0112 g_sampleDirs_s0112[3];   // 0x015B9B20
+extern const hkVector4_s0112 g_sampleDirs[3];   // 0x015B9B20: (1,0,0,0) (0,1,0,0) (0,0,1,0)
 
-static void evaluate(const hkConvexShape_s0112* shapeA, const hkConvexShape_s0112* shapeB,
+static __declspec(noinline) void FUN_01123710(const hkConvexShape_s0112* shapeA, const hkConvexShape_s0112* shapeB,
                      const hkTransform_s0112* BtoA, const hkVector4_s0112& dir, hkSample_s0112& out)
 {
-    out.m_normal = dir;
+    out.m_normal.x = dir.x; out.m_normal.y = dir.y; out.m_normal.z = dir.z; out.m_normal.w = dir.w;
     __declspec(align(16)) hkVector4_s0112 negDir;
     negDir.x = -dir.x; negDir.y = -dir.y; negDir.z = -dir.z; negDir.w = -dir.w;
     shapeA->getSupportingVertex(negDir, (void*)&out.m_pointA);
@@ -1948,13 +1944,13 @@ void _hkCvxCvxDistByHeuristicSampling(const hkConvexShape_s0112* shapeA, const h
 {
     hkSample_s0112 best, cur;
     best.m_normal.w = -HK_REAL_MAX;
-    for (const hkVector4_s0112* d = g_sampleDirs_s0112; d < g_sampleDirs_s0112 + 3; ++d)
+    for (const hkVector4_s0112* d = g_sampleDirs; d < g_sampleDirs + 3; ++d)
     {
         __declspec(align(16)) hkVector4_s0112 dir = *d;
-        evaluate(shapeA, shapeB, BtoA, dir, cur);
+        FUN_01123710(shapeA, shapeB, BtoA, dir, cur);
         if (cur.m_normal.w > best.m_normal.w) best = cur;
         dir.x = -dir.x; dir.y = -dir.y; dir.z = -dir.z; dir.w = -dir.w;
-        evaluate(shapeA, shapeB, BtoA, dir, cur);
+        FUN_01123710(shapeA, shapeB, BtoA, dir, cur);
         if (cur.m_normal.w > best.m_normal.w) best = cur;
     }
     hkReal scale = 1.0f;
@@ -1962,7 +1958,7 @@ void _hkCvxCvxDistByHeuristicSampling(const hkConvexShape_s0112* shapeA, const h
     {
         scale = scale * 0.99f;
         __declspec(align(16)) hkVector4_s0112 n = best.m_normal;
-        const hkReal ax = (hkReal)fabs(n.x), ay = (hkReal)fabs(n.y), az = (hkReal)fabs(n.z);
+        const hkReal ax = fabsf(n.x), ay = fabsf(n.y), az = fabsf(n.z);
         int i0 = 0, i1 = 1, i2 = 2;
         hkReal m = ax;
         if (ay < ax) { i0 = 1; i1 = 0; m = ay; }
@@ -1972,8 +1968,8 @@ void _hkCvxCvxDistByHeuristicSampling(const hkConvexShape_s0112* shapeA, const h
         float* tp = &t.x;
         tp[i0] = 0.0f; tp[3] = 0.0f; tp[i1] = np[i2]; tp[i2] = -np[i1];
         hkReal len2 = t.x * t.x + t.z * t.z + t.y * t.y;
-        hkReal inv = (len2 == 0.0f) ? 0.0f : (hkReal)(1.0 / (double)len2);
-        if (inv != 0.0f) inv = (hkReal)sqrt((double)len2), inv = (hkReal)(1.0 / (double)inv);
+        hkReal inv;
+        if (len2 == 0.0f) inv = 0.0f; else inv = 1.0f / (hkReal)sqrt((double)len2);
         mul4(t, inv);
         __declspec(align(16)) hkVector4_s0112 s;
         s.x = t.z * n.y - t.y * n.z;
@@ -1988,22 +1984,22 @@ void _hkCvxCvxDistByHeuristicSampling(const hkConvexShape_s0112* shapeA, const h
         c3.x = n.x + s.x; c3.y = s.y + n.y; c3.z = s.z + n.z; c3.w = s.w + n.w;
         c4.x = n.x - s.x; c4.y = n.y - s.y; c4.z = n.z - s.z; c4.w = n.w - s.w;
         hkReal l2 = c1.x * c1.x + c1.z * c1.z + c1.y * c1.y;
-        hkReal inv2 = (l2 == 0.0f) ? 0.0f : (hkReal)sqrt((double)l2);
-        if (inv2 != 0.0f) inv2 = (hkReal)(1.0 / (double)inv2);
+        hkReal inv2;
+        if (l2 == 0.0f) inv2 = 0.0f; else inv2 = 1.0f / (hkReal)sqrt((double)l2);
         mul4(c1, inv2); mul4(c2, inv2); mul4(c3, inv2); mul4(c4, inv2);
-        evaluate(shapeA, shapeB, BtoA, c1, cur);
+        FUN_01123710(shapeA, shapeB, BtoA, c1, cur);
         if (cur.m_normal.w > best.m_normal.w) best = cur;
         else
         {
-            evaluate(shapeA, shapeB, BtoA, c2, cur);
+            FUN_01123710(shapeA, shapeB, BtoA, c2, cur);
             if (cur.m_normal.w > best.m_normal.w) best = cur;
             else
             {
-                evaluate(shapeA, shapeB, BtoA, c3, cur);
+                FUN_01123710(shapeA, shapeB, BtoA, c3, cur);
                 if (cur.m_normal.w > best.m_normal.w) best = cur;
                 else
                 {
-                    evaluate(shapeA, shapeB, BtoA, c4, cur);
+                    FUN_01123710(shapeA, shapeB, BtoA, c4, cur);
                     if (cur.m_normal.w > best.m_normal.w) best = cur;
                     else scale = scale * 0.5f;
                 }

@@ -196,16 +196,22 @@ struct StateBuilder
                        BoolVec* v, int k);      // FUN_00b1c8d0
     ~StateBuilder();                  // 0x0083c750 EA::ArgScript::cCommandBase::~cCommandBase
 };
+struct Entry_s0107_c4b0
+{
+    uint32_t id;
+    uint32_t z;
+    uint32_t w;
+};
 struct EntryVec
 {
-    Entry* b;
-    Entry* e;
-    Entry* cap;
-    void DoInsertValue(Entry* pos, const Entry* v);   // FUN_00b535d0
+    Entry_s0107_c4b0* b;
+    Entry_s0107_c4b0* e;
+    Entry_s0107_c4b0* cap;
+    void DoInsertValue(Entry_s0107_c4b0* pos, const Entry_s0107_c4b0* v);   // FUN_00b535d0
     void Push(uint32_t id)
     {
-        Entry t = { id, 0, 100 };
-        if (e < cap) { Entry* p = e; e = e + 1; if (p) *p = t; }
+        Entry_s0107_c4b0 t = { id, 0, 100 };
+        if (e < cap) { Entry_s0107_c4b0* p = e; e = e + 1; if (p) *p = t; }
         else DoInsertValue(e, &t);
     }
 };

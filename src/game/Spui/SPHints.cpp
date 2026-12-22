@@ -34,6 +34,7 @@ using SP::cString;
 extern "C" {
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
 void* __cdecl DoInsertValueVec(int*, void*, unsigned int); // 0x011e0744
+void* __cdecl FUN_11e0744_memcpy(void*, const void*, unsigned int); // 0x011e0744 (memcpy thunk, direct call)
 void __cdecl CopyHintRefs(void*, void*, void*); // 0x00a690d0
 }
 
@@ -47,6 +48,8 @@ char kKillAllHintsName[] = "killallhints";     // 0x01401520 "killallhints"
 extern wchar_t kEmptyWideRep[];      // 0x01667bac
 extern "C" char g_13eb938[];         // 0x013eb938
 extern "C" char g_13ec458[];         // 0x013ec458
+extern "C" char g_13eb430[];         // 0x013eb430 allocation debug tag
+extern "C" char g_13ebb38[];         // 0x013ebb38 allocation debug file
 extern "C" void _ReadWriteBarrier(void);  // compiler intrinsic
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -405,9 +408,9 @@ struct cHintManager {
 };
 
 struct Vec16 {
-  char* begin;
-  char* end;
-  char* cap;
+  wchar_t* begin;
+  wchar_t* end;
+  wchar_t* cap;
   char* insert(char* pos, unsigned short v); // 0x0067b030
 };
 
@@ -513,37 +516,41 @@ bool cUIHints::CheckConditions(cHint* pHint) {
   return false;
 }
 
+template <class T> static inline const T& MaxAlt(const T& a, const T& b) { return a < b ? b : a; }
+static inline wchar_t* UninitializedCopy_67b030(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pDest) {
+  FUN_11e0744_memcpy(pDest, pFirst, static_cast<unsigned>(pLast - pFirst) * sizeof(wchar_t));
+  return pDest + (pLast - pFirst);
+}
+
 // @ 0x0067b030
 char* Vec16::insert(char* pos, unsigned short v) {
-  char* next = end + 2;
-  if (next < cap) {
-    *reinterpret_cast<unsigned short*>(next) = 0;
-    memmove(pos + 2, pos, static_cast<unsigned>(end - pos));
-    *reinterpret_cast<unsigned short*>(pos) = v;
-    end += 2;
-    return pos;
+  wchar_t* const position = reinterpret_cast<wchar_t*>(pos);
+  wchar_t* pNewPosition = position;
+  if ((end + 1) < cap) {
+    *(end + 1) = 0;
+    memmove(position + 1, position, static_cast<unsigned>(end - position) * sizeof(wchar_t));
+    *position = static_cast<wchar_t>(v);
+    ++end;
   }
-  unsigned cnt = static_cast<unsigned>((cap - begin) >> 1) - 1;
-  unsigned used = static_cast<unsigned>((end - begin) >> 1) + 1;
-  unsigned want = cnt > 8 ? cnt * 2 : 8;
-  unsigned capNew = (want > used ? want : used) + 1;
-  char* mem = reinterpret_cast<char*>((int*)operator new[](
-      capNew * 2, "Editor", 0, 0,
-      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-      0xd1));
-  DoInsertValueVec(reinterpret_cast<int*>(mem), begin, static_cast<unsigned>(pos - begin));
-  char* p = mem + (pos - begin);
-  *reinterpret_cast<unsigned short*>(p) = v;
-  DoInsertValueVec(reinterpret_cast<int*>(p + 2), pos, static_cast<unsigned>(end - pos));
-  char* newEnd = p + 2 + (end - pos);
-  *reinterpret_cast<unsigned short*>(newEnd) = 0;
-  if (begin && static_cast<int>((cap - begin) & 0xfffffffe) > 2) {
-    operator delete[](begin);
+  else {
+    const unsigned nOldSize = static_cast<unsigned>(end - begin);
+    const unsigned nOldCapacity = static_cast<unsigned>((cap - begin) - 1);
+    const unsigned nNewCapacity = nOldCapacity > 8 ? nOldCapacity * 2 : 8;
+    const unsigned nLength = MaxAlt(nNewCapacity, nOldSize + 1) + 1;
+    wchar_t* const pNewBegin = reinterpret_cast<wchar_t*>(
+        new (g_13eb430, 0, 0, g_13ebb38, 0xd1) char[nLength * sizeof(wchar_t)]);
+    wchar_t* pNewEnd = pNewBegin;
+    pNewEnd = UninitializedCopy_67b030(begin, position, pNewEnd);
+    pNewPosition = pNewEnd;
+    *pNewEnd = static_cast<wchar_t>(v);
+    pNewEnd = UninitializedCopy_67b030(position, end, ++pNewEnd);
+    *pNewEnd = 0;
+    if ((cap - begin) > 1 && begin) operator delete[](begin);
+    begin = pNewBegin;
+    end = pNewEnd;
+    cap = pNewBegin + nLength;
   }
-  begin = mem;
-  end = newEnd;
-  cap = mem + capNew * 2;
-  return p;
+  return reinterpret_cast<char*>(pNewPosition);
 }
 
 struct HintCount_0067b150 {
@@ -678,57 +685,93 @@ void cHintManager::dtor() {
   self->vt0 = g_13ec458;
 }
 
-// @ 0x0067b370
-void VecRef::insert(int* pos, int** value) {
-  if (end != cap) {
-    int** src = value;
-    if (reinterpret_cast<int*>(src) >= pos && reinterpret_cast<int*>(src) < end) {
-      ++src;
+// EASTL ref-counted element and vector view used by the 0x0067b370 insert.
+struct CountedRef_67b370 {
+  virtual void Destroy(int flag);   // vtable slot 0
+  volatile int mnRefCount;          // +0x04
+};
+struct CountedRefVec_67b370 {
+  CountedRef_67b370** mpBegin;
+  CountedRef_67b370** mpEnd;
+  CountedRef_67b370** mpCapacity;
+};
+CountedRef_67b370** CopyBackwardCounted_67b370(
+    CountedRef_67b370** first, CountedRef_67b370** last, CountedRef_67b370** destEnd); // 0x00a690d0
+void* __cdecl operator_new_67b370(size_t n, const char* pName, int flags, int debugFlags,
+                                  const char* pFile, int line); // 0x00f473a0
+void __cdecl operator_delete_67b370(void* p); // 0x00f47380
+static __forceinline void ReleaseRef_67b370(CountedRef_67b370* o) {
+  int n = (o->mnRefCount += -1);
+  if (n == 0) {
+    o->mnRefCount = 1;
+    _ReadWriteBarrier();
+    o->Destroy(1);
+  }
+}
+static __forceinline void InsertCounted_67b370(
+    CountedRefVec_67b370* v, CountedRef_67b370** pos, CountedRef_67b370** val) {
+  if (v->mpEnd != v->mpCapacity) {
+    CountedRef_67b370** pVal = val;
+    if (val >= pos && val < v->mpEnd)
+      pVal = val + 1;
+    if (v->mpEnd) {
+      CountedRef_67b370* t = v->mpEnd[-1];
+      *v->mpEnd = t;
+      if (t)
+        t->mnRefCount += 1;
     }
-    if (end) {
-      int v = end[-1];
-      *end = v;
-      if (v) (*reinterpret_cast<int*>(v + 4))++;
-    }
-    CopyHintRefs(pos, end - 1, end);
-    int nv = reinterpret_cast<int>(*src);
-    int ov = *pos;
-    if (nv != ov) {
-      if (nv) (*reinterpret_cast<int*>(nv + 4))++;
+    CopyBackwardCounted_67b370(pos, v->mpEnd - 1, v->mpEnd);
+    CountedRef_67b370* nv = *pVal;
+    CountedRef_67b370* old = *pos;
+    if (nv != old) {
+      if (nv)
+        nv->mnRefCount += 1;
       *pos = nv;
-      if (ov) {
-        int rc = (*reinterpret_cast<int*>(ov + 4)) - 1;
-        *reinterpret_cast<int*>(ov + 4) = rc;
-        if (rc == 0) {
-          *reinterpret_cast<int*>(ov + 4) = 1;
-          reinterpret_cast<void (__thiscall*)(void*, int)>(
-              (*reinterpret_cast<void***>(ov))[0])(reinterpret_cast<void*>(ov), 1);
-        }
-      }
+      if (old)
+        ReleaseRef_67b370(old);
     }
-    end += 1;
+    v->mpEnd += 1;
     return;
   }
-  unsigned n = static_cast<unsigned>(end - begin);
-  unsigned capNew = n ? n * 2 : 1;
-  int* mem = capNew ? (int*)operator new[](
-      capNew * 4, "Editor", 0, 0,
-      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-      0xd1) : 0;
-  int* p = static_cast<int*>(DoInsertValueVec(
-      mem, begin, static_cast<unsigned>(reinterpret_cast<char*>(pos) - reinterpret_cast<char*>(begin))))
-      + (pos - begin);
-  if (p) {
-    int v = reinterpret_cast<int>(*value);
-    *p = v;
-    if (v) (*reinterpret_cast<int*>(v + 4))++;
+  unsigned cnt = static_cast<unsigned>(v->mpEnd - v->mpBegin);
+  unsigned newCap;
+  if (cnt > 0) {
+    newCap = cnt * 2;
+  } else {
+    newCap = 1;
   }
-  unsigned tail = static_cast<unsigned>(reinterpret_cast<char*>(end) - reinterpret_cast<char*>(pos));
-  int* newEnd = static_cast<int*>(DoInsertValueVec(p + 1, pos, tail)) + (tail >> 2);
-  if (begin && begin[-1] != 0) operator delete[](begin);
-  begin = mem;
-  end = newEnd;
-  cap = mem + capNew;
+  CountedRef_67b370** nb;
+  if (newCap)
+    nb = static_cast<CountedRef_67b370**>(
+        operator_new_67b370(newCap * 4, g_13eb430, 0, 0, g_13ebb38, 0xd1));
+  else
+    nb = 0;
+  int bytes = static_cast<int>(reinterpret_cast<char*>(pos) - reinterpret_cast<char*>(v->mpBegin));
+  CountedRef_67b370** p = static_cast<CountedRef_67b370**>(
+      FUN_11e0744_memcpy(nb, v->mpBegin, bytes));
+  p = p + (bytes >> 2);
+  if (p) {
+    CountedRef_67b370* t = *val;
+    *p = t;
+    if (t)
+      t->mnRefCount += 1;
+  }
+  int bytes2 = static_cast<int>(reinterpret_cast<char*>(v->mpEnd) - reinterpret_cast<char*>(pos));
+  CountedRef_67b370** q = static_cast<CountedRef_67b370**>(
+      FUN_11e0744_memcpy(p + 1, pos, bytes2));
+  CountedRef_67b370** ne = q + (bytes2 >> 2);
+  if (v->mpBegin && reinterpret_cast<int*>(v->mpBegin)[-1] != 0)
+    operator_delete_67b370(v->mpBegin);
+  v->mpBegin = nb;
+  v->mpEnd = ne;
+  v->mpCapacity = nb + newCap;
+}
+
+// @ 0x0067b370
+void VecRef::insert(int* pos, int** value) {
+  InsertCounted_67b370(reinterpret_cast<CountedRefVec_67b370*>(this),
+                       reinterpret_cast<CountedRef_67b370**>(pos),
+                       reinterpret_cast<CountedRef_67b370**>(value));
 }
 
 // @ 0x0067b4c0

@@ -761,43 +761,76 @@ void VecInt::DoInsertValues(int* position, unsigned n, const int* value)
     }
 }
 
-// @ 0x0071ea40
-void VecFC::DoInsertValues(cFaceCluster* position, unsigned n, const cFaceCluster* value)
+// 0x0071ea40 works on 20-byte elements (five ints); the slice calls this Element.
+struct FCell_s0071ea40 { int mData[5]; };
+struct FVec_s0071ea40 {
+    FCell_s0071ea40* mpBegin;
+    FCell_s0071ea40* mpEnd;
+    FCell_s0071ea40* mpCapacity;
+};
+struct FCIterator_s0071ea40 { FCell_s0071ea40* mpCurrent; };
+struct FCNotTrivial_s0071ea40 {};
+FCIterator_s0071ea40 FCUninitCopyImpl(const FCell_s0071ea40* first, const FCell_s0071ea40* last, FCell_s0071ea40* dest, FCNotTrivial_s0071ea40); // 0x008f05f0
+FCell_s0071ea40* FCUninitCopyPtrImpl(FCell_s0071ea40* first, FCell_s0071ea40* last, FCell_s0071ea40* dest);                                  // 0x00951bb0
+void FCUninitFillNImpl(FCell_s0071ea40* dest, unsigned n, const FCell_s0071ea40* value, FCNotTrivial_s0071ea40);                            // 0x008f0640
+FCell_s0071ea40* FCCopyBackward(FCell_s0071ea40* first, FCell_s0071ea40* last, FCell_s0071ea40* destEnd);                                   // 0x00c50ad0
+void FCFill(FCell_s0071ea40* first, FCell_s0071ea40* last, const FCell_s0071ea40* value);                                                    // 0x00f96e70
+static __forceinline FCell_s0071ea40* FCUninitCopy(FCell_s0071ea40* first, FCell_s0071ea40* last, FCell_s0071ea40* dest)
 {
-    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+    FCNotTrivial_s0071ea40 tag;
+    const FCIterator_s0071ea40 it(FCUninitCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void FCUninitFillN(FCell_s0071ea40* dest, unsigned n, const FCell_s0071ea40* value)
+{
+    FCNotTrivial_s0071ea40 tag;
+    FCUninitFillNImpl(dest, n, value, tag);
+}
+static __forceinline FCell_s0071ea40* FCUninitCopyPtr(FCell_s0071ea40* first, FCell_s0071ea40* last, FCell_s0071ea40* dest)
+{
+    return FCUninitCopyPtrImpl(first, last, dest);
+}
+template <class V, class T>
+static __forceinline void DoInsertValuesFC(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
         if (n > 0) {
-            const cFaceCluster temp = *value;
-            cFaceCluster* oldEnd = mpEnd;
-            const unsigned nExtra = (unsigned)(oldEnd - position);
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
             if (n < nExtra) {
-                cFaceCluster* r;
-                UninitCopyFC(&r, oldEnd - n, oldEnd, oldEnd, position);
-                mpEnd += n;
-                FUN_00c50ad0((Rec20*)position, (Rec20*)(oldEnd - n), (Rec20*)oldEnd);
-                FUN_00f96e70(position, position + n, &temp);
+                FCUninitCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                FCCopyBackward(position, pEnd - n, pEnd);
+                FCFill(position, position + n, &temp);
             } else {
-                UninitFillNFC(oldEnd, n - nExtra, &temp, position);
-                mpEnd += n - nExtra;
-                cFaceCluster* r;
-                UninitCopyFC(&r, position, oldEnd, mpEnd, position);
-                mpEnd += nExtra;
-                FUN_00f96e70(position, oldEnd, &temp);
+                FCUninitFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                FCUninitCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                FCFill(position, pEnd, &temp);
             }
         }
     } else {
-        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-        const unsigned nGrowSize = nPrevSize ? 2 * nPrevSize : 1;
-        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        cFaceCluster* const pNewData = nNewSize ? (cFaceCluster*)NEW_ARRAY_BYTES(nNewSize * sizeof(cFaceCluster)) : 0;
-        cFaceCluster* pNewEnd = uninitialized_copy_Rec20(mpBegin, position, pNewData);
-        UninitFillNFC(pNewEnd, n, value, position);
-        pNewEnd = uninitialized_copy_Rec20(position, mpEnd, pNewEnd + n);
-        if (mpBegin && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)NEW_ARRAY_BYTES(nNewSize * sizeof(T)) : 0;
+        T* pNewEnd = FCUninitCopyPtr(self->mpBegin, position, pNewData);
+        FCUninitFillN(pNewEnd, n, &value);
+        pNewEnd = FCUninitCopyPtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
+}
+
+// @ 0x0071ea40
+void VecFC::DoInsertValues(cFaceCluster* position, unsigned n, const cFaceCluster* value)
+{
+    DoInsertValuesFC((FVec_s0071ea40*)this, (FCell_s0071ea40*)position, n, *(const FCell_s0071ea40*)value);
 }
 
 // @ 0x0071ec20

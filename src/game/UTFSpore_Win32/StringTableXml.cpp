@@ -23,6 +23,7 @@ void operator delete[](void*);  // 0x00f47380
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 using EA::ResourceMan::Key;
 #pragma intrinsic(_InterlockedExchange)
+extern "C" char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h path
 
 // ---- items of slice s00999110 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -233,64 +234,64 @@ bool FactoryStringTableXml2::CreateResource(void* src, void** out, const wchar_t
   return false;
 }
 
+namespace insert_n_00999dd0 {
+static __forceinline void** CopyWords(void** first, void** last, void** dest) {
+  return (void**)FUN_011e0744(dest, first, (uint)((char*)last - (char*)first)) + (last - first);
+}
+static __forceinline void** UninitCopyWords(void** first, void** last, void** dest) {
+  void** const result = CopyWords(first, last, dest);
+  return result;
+}
+static __forceinline void** CopyWordsBackward(void** first, void** last, void** destEnd) {
+  return (void**)memmove(destEnd - (last - first), first, (uint)((char*)last - (char*)first));
+}
+static __forceinline void FillWords(void** first, void** last, void* const& value) {
+  for (; first != last; ++first)
+    *first = value;
+}
+static __forceinline void FillWordsN(void** first, uint n, void* const& value) {
+  void* const temp = value;
+  for (; n > 0; --n, ++first)
+    *first = temp;
+}
+}  // namespace insert_n_00999dd0
+
 // @ 0x00999dd0
 void SpVec::insert_n(void** position, uint n, void** value)
 {
-  if ((uint)(c - e) >= n) {
+  void* const& val = *value;
+  if (n <= (uint)(c - e)) {
     if (n > 0) {
-      void* temp = *value;
-      void** oldEnd = e;
-      uint nExtra = (uint)(oldEnd - position);
+      void* const temp = val;
+      const uint nExtra = (uint)(e - position);
+      void** const pEnd = e;
       if (n < nExtra) {
-        void** first = oldEnd - n;
-        FUN_011e0744(oldEnd, first, (uint)((char*)oldEnd - (char*)first));
-        e = e + n;
-        memmove((char*)oldEnd - ((char*)first - (char*)position), position, (uint)((char*)first - (char*)position));
-        void** stop = position + n;
-        if (position != stop) {
-          do { *position++ = temp; } while (position != stop);
-        }
+        insert_n_00999dd0::CopyWords(pEnd - n, pEnd, pEnd);
+        e += n;
+        insert_n_00999dd0::CopyWordsBackward(position, pEnd - n, pEnd);
+        insert_n_00999dd0::FillWords(position, position + n, temp);
       } else {
-        uint k = n - nExtra;
-        void** q = oldEnd;
-        for (uint i = k; i != 0; i--)
-          *q++ = temp;
-        e = e + k;
-        FUN_011e0744(e, position, (uint)((char*)oldEnd - (char*)position));
-        e = e + nExtra;
-        if (position != oldEnd) {
-          do { *position++ = temp; } while (position != oldEnd);
-        }
+        insert_n_00999dd0::FillWordsN(pEnd, n - nExtra, temp);
+        e += n - nExtra;
+        insert_n_00999dd0::CopyWords(position, pEnd, e);
+        e += nExtra;
+        insert_n_00999dd0::FillWords(position, pEnd, temp);
       }
     }
   } else {
-    uint oldSize = (uint)(e - b);
-    uint grow = oldSize * 2;
-    if (oldSize == 0)
-      grow = 1;
-    uint newCap = oldSize + n;
-    if (newCap < grow)
-      newCap = grow;
-    void** nb = 0;
-    if (newCap != 0)
-      nb = (void**)operator new[](newCap * 4, "EASTL", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    uint pre = (uint)((char*)position - (char*)b);
-    void** d = (void**)FUN_011e0744(nb, b, pre);
-    d = (void**)((char*)d + (pre >> 2) * 4);
-    void* temp = *value;
-    void** f = d;
-    for (uint i = n; i != 0; i--)
-      *f++ = temp;
-    d = d + n;
-    uint post = (uint)((char*)e - (char*)position);
-    void** r = (void**)FUN_011e0744(d, position, post);
-    void** newEnd = (void**)((char*)r + (post >> 2) * 4);
-    if (b != 0 && ((int*)b)[-1] != 0)
+    const uint nPrevSize = (uint)(e - b);
+    const uint nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+    const uint nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+    void** const pNewData = nNewSize ? (void**)operator new[](nNewSize * sizeof(void*), "EASTL", 0, 0, g_13ebb38, 0xd1) : 0;
+    void** pNewEnd = insert_n_00999dd0::UninitCopyWords(b, position, pNewData);
+    insert_n_00999dd0::FillWordsN(pNewEnd, n, val);
+    pNewEnd += n;
+    pNewEnd = insert_n_00999dd0::UninitCopyWords(position, e, pNewEnd);
+    if (b && ((int*)b)[-1] != 0)
       operator delete[](b);
-    b = nb;
-    e = newEnd;
-    c = nb + newCap;
+    b = pNewData;
+    e = pNewEnd;
+    c = pNewData + nNewSize;
   }
 }
 

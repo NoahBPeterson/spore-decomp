@@ -233,55 +233,70 @@ void FloatVec::insert(float* pos, const float& value)
     mpCap = (float*)((char*)dst + newcap * 4);
 }
 
+// Helpers for 0x00a1a2f0: EASTL's out-of-line vector builtins, declared with their
+// original signatures and tags so the call sites compile as in the slice.
+namespace port_a1a2f0 {
+struct NotTrivial {};
+struct RcdIt { ResponseCurveData* mpCurrent; RcdIt() : mpCurrent(0) {} };
+extern RcdIt UninitializedCopyImpl(const ResponseCurveData* first, const ResponseCurveData* last, ResponseCurveData* dest, NotTrivial tag);  // 0x008f05f0
+extern ResponseCurveData* UninitializedCopyPtrImpl(ResponseCurveData* first, ResponseCurveData* last, ResponseCurveData* dest);            // 0x00951bb0
+extern void UninitializedFillNImpl(ResponseCurveData* dest, unsigned n, const ResponseCurveData* value, NotTrivial tag);                  // 0x008f0640
+extern ResponseCurveData* CopyBackward(ResponseCurveData* first, ResponseCurveData* last, ResponseCurveData* destEnd);                    // 0x00c50ad0
+extern void Fill(ResponseCurveData* first, ResponseCurveData* last, const ResponseCurveData* value);                                      // 0x00f96e70
+static __forceinline ResponseCurveData* UninitializedCopy(ResponseCurveData* first, ResponseCurveData* last, ResponseCurveData* dest)
+{
+    NotTrivial tag;
+    const RcdIt it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(ResponseCurveData* dest, unsigned n, const ResponseCurveData* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline ResponseCurveData* UninitializedCopyPtr(ResponseCurveData* first, ResponseCurveData* last, ResponseCurveData* dest)
+{
+    return UninitializedCopyPtrImpl(first, last, dest);
+}
+}
+
 // @ 0x00a1a2f0
 void RcdVec::insertN(int pos, unsigned count, const ResponseCurveData& value)
 {
-    char* p = (char*)pos;
-    unsigned cap = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x14);
-    if (cap < count) {
-        unsigned oldn = (unsigned)(((char*)mpEnd - (char*)mpBegin) / 0x14);
-        unsigned newcap = oldn * 2;
-        if (oldn == 0) newcap = 1;
-        unsigned total = oldn + count;
-        if (total < newcap) total = newcap;
-        char* dst = (total == 0) ? 0
-                   : (char*)operator new[]((int)(total * 0x14), "EASTL", 0, 0, kAllocFile, 0xd1);
-        char* mid = (char*)f_00951bb0(mpBegin, p, dst);
-        XL::FillTableColumns((XL::TableColumn*)mid, count, (const XL::TableColumn*)&value);
-        char* newend = (char*)f_00951bb0(p, mpEnd, (char*)mid + count * 0x14);
-        char* old = (char*)mpBegin;
-        if (old != 0 && old != (char*)mpFixed) operator delete[](old);
-        mpBegin = (ResponseCurveData*)dst;
-        mpEnd = (ResponseCurveData*)newend;
-        mpCap = (ResponseCurveData*)(dst + total * 0x14);
-        return;
+    using namespace port_a1a2f0;
+    ResponseCurveData* position = (ResponseCurveData*)pos;
+    if (count <= (unsigned)(mpCap - mpEnd)) {
+        if (count > 0) {
+            const ResponseCurveData temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            ResponseCurveData* const pEnd = mpEnd;
+            if (count < nExtra) {
+                UninitializedCopy(pEnd - count, pEnd, pEnd);
+                mpEnd += count;
+                CopyBackward(position, pEnd - count, pEnd);
+                Fill(position, position + count, &temp);
+            } else {
+                UninitializedFillN(pEnd, count - nExtra, &temp);
+                mpEnd += count - nExtra;
+                UninitializedCopy(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + count ? nGrowSize : nPreviousSize + count;
+        ResponseCurveData* const pNewData = nNewSize
+            ? (ResponseCurveData*)operator new[](nNewSize * 0x14, "EASTL", 0, 0, kAllocFile, 0xd1) : 0;
+        ResponseCurveData* pNewEnd = UninitializedCopyPtr(mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, count, &value);
+        pNewEnd = UninitializedCopyPtr(position, mpEnd, pNewEnd + count);
+        if (mpBegin && mpBegin != (ResponseCurveData*)mpFixed) operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCap = pNewData + nNewSize;
     }
-    if (count == 0) return;
-
-    ResponseCurveData tmp = value;
-    char* end = (char*)mpEnd;
-    unsigned existing = (unsigned)(((char*)end - p) / 0x14);
-    if (count < existing) {
-        unsigned bytes = count * 0x14;
-        char* src = end - count * 0x14;
-        XL::CopyTableColumns(XL::GenericIterator<const XL::TableColumn>((const XL::TableColumn*)&tmp),
-                             XL::GenericIterator<const XL::TableColumn>((const XL::TableColumn*)src),
-                             XL::GenericIterator<XL::TableColumn>((XL::TableColumn*)end),
-                             XL::FalseType());
-        mpEnd = (ResponseCurveData*)((char*)mpEnd + bytes);
-        FUN_00c50ad0(p, src, end);
-        FUN_00f96e70((E20*)p, (E20*)(p + bytes), (E20 const*)&tmp);
-        return;
-    }
-    unsigned tail = count - existing;
-    XL::FillTableColumns((XL::TableColumn*)end, tail, (const XL::TableColumn*)&tmp);
-    mpEnd = (ResponseCurveData*)((char*)mpEnd + tail * 0x14);
-    XL::CopyTableColumns(XL::GenericIterator<const XL::TableColumn>((const XL::TableColumn*)p),
-                         XL::GenericIterator<const XL::TableColumn>((const XL::TableColumn*)p),
-                         XL::GenericIterator<XL::TableColumn>((XL::TableColumn*)end),
-                         XL::FalseType());
-    mpEnd = (ResponseCurveData*)((char*)mpEnd + existing * 0x14);
-    FUN_00f96e70((E20*)p, (E20*)end, (E20 const*)&tmp);
 }
 
 // @ 0x00a1a4d0

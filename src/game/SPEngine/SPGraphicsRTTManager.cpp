@@ -431,14 +431,19 @@ struct MsgSrv {
     virtual void Send(RTTListener_s0076f210* base, int id, int val);  // +0x2c
 };
 
+struct RTTPageRecDump {
+    char pad00[0x28];
+    uint16_t mType; uint16_t mWidth; uint16_t mHeight; uint16_t mAllocs;
+    char pad36[6];
+};
 struct RTTPageHolder {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
     virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
     virtual void s12(); virtual void s13(); virtual void s14();
     virtual void Release();  // +0x3c
-    PageInfo* mBegin;  // +0x18
-    PageInfo* mEnd;    // +0x1c
+    RTTPageRecDump* mBegin;  // +0x18
+    RTTPageRecDump* mEnd;    // +0x1c
 };
 
 struct cRTTCheat : cCommandBase {
@@ -997,8 +1002,8 @@ void cRTTCheat::Execute(cArguments* args)
     mSpec.Parse(args, mParser);
     if (mSpec.mFlags & 1) {
         RTTPageHolder* pages = (RTTPageHolder*)mManager;
-        unsigned count = (unsigned)(pages->mEnd - pages->mBegin);
-        count &= 0xffff;
+        unsigned count = (unsigned)((pages->mEnd - pages->mBegin) / 0x3c);
+        count = (unsigned short)count;
         EA::ArgScript::Output(mParser, "%d render target pages allocated:\n", count);
 
         int total = 0;
@@ -1022,15 +1027,15 @@ void cRTTCheat::Execute(cArguments* args)
                 1, 1, (size + 0x3ff) >> 10);
         }
         for (int i = 0; i < (int)count; ++i) {
-            PageInfo* rec = pages->mBegin + i;
-            int size = RasterFormatSize(rec->mA, rec->mB, rec->mC);
+            RTTPageRecDump* rec = pages->mBegin + i;
+            int size = RasterFormatSize(rec->mWidth, rec->mHeight, rec->mType);
             total += size;
-            if (rec->mRefCount == 0)
+            if (rec->mAllocs == 0)
                 freed += size;
             unsigned char used = ((FlagHolder*)rec)->IsSet();
             EA::ArgScript::Output(mParser,
                 " DebugName: %hs, page %d, %d x %d, type %d, allocs %d, used %d, size %d K\n",
-                0, i, (int)rec->mA, (int)rec->mB, (int)rec->mC, (int)rec->mRefCount,
+                0, i, (int)rec->mWidth, (int)rec->mHeight, (int)rec->mType, (int)rec->mAllocs,
                 (int)used, (size + 0x3ff) >> 10);
         }
         EA::ArgScript::Output(mParser, "Total RTT pages: %1.1f MB freed: %1.1f MB\n",

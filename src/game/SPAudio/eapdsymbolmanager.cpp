@@ -77,6 +77,17 @@ struct HashNode {
 struct HashIter {
     HashNode*  mpNode;
     HashNode** mpBucket;
+    HashIter() {}
+    explicit HashIter(HashNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    HashIter(HashNode* pNode, HashNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    HashIter(const HashIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
     void Advance();                           // 0x009a69d0
     HashIter& operator++() {
         mpNode = mpNode->mpNext;
@@ -92,6 +103,8 @@ struct HashIter {
 struct HashRange {
     HashIter first;
     HashIter second;
+    HashRange() {}
+    HashRange(const HashIter& a, const HashIter& b) : first(a), second(b) {}
 };
 
 class EapdHashTable {
@@ -99,14 +112,18 @@ public:
     uint32_t   mFunctors;                     // +0x00
     HashNode** mpBucketArray;                 // +0x04
     uint32_t   mnBucketCount;                 // +0x08
+    static unsigned Hash(const uint32& k) { return k; }
+    static HashNode* DoFindNode(HashNode* pNode, const uint32& k, unsigned)
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (k == pNode->mKey)
+                return pNode;
+        }
+        return 0;
+    }
     HashRange  equal_range(const uint32& key);
     HashIter   begin();                       // 0x00594410
-    HashIter   end() {
-        HashIter r;
-        r.mpNode = mpBucketArray[mnBucketCount];
-        r.mpBucket = &mpBucketArray[mnBucketCount];
-        return r;
-    }
+    HashIter   end() { return HashIter(mpBucketArray + mnBucketCount); }
 };
 
 struct CppRandom {
@@ -466,47 +483,21 @@ static inline unsigned long GetCreatureEventCondition4CC(const nSPCreatureAnim::
 // @ 0x009a6dd0
 HashRange EapdHashTable::equal_range(const uint32& key)
 {
-    HashNode** const buckets = mpBucketArray;
-    HashNode** const bucket = &buckets[key % mnBucketCount];
-    HashNode* node = *bucket;
-    while (node != 0) {
-        if (key == node->mKey)
-            break;
-        node = node->mpNext;
-    }
-
-    HashRange result;
-    if (node == 0) {
-        _ReadWriteBarrier();
-        HashNode** const endBucket = &this->mpBucketArray[this->mnBucketCount];
-        HashNode* const endNode = *endBucket;
-        result.first.mpNode = endNode;
-        result.first.mpBucket = endBucket;
-        result.second.mpNode = endNode;
-        result.second.mpBucket = endBucket;
-        return result;
-    }
-
-    HashNode* next = node->mpNext;
-    while (next != 0 && key == next->mKey)
-        next = next->mpNext;
-
-    HashNode** nextBucket = bucket;
-    if (next == 0) {
-        nextBucket = bucket + 1;
-        if (*nextBucket == 0) {
-            do
-                ++nextBucket;
-            while (*nextBucket == 0);
+    const unsigned c = Hash(key);
+    HashNode** const pHead = mpBucketArray + c % (unsigned)mnBucketCount;
+    HashNode* const pNode = DoFindNode(*pHead, key, c);
+    if (pNode) {
+        HashNode* p = pNode->mpNext;
+        for (; p; p = p->mpNext) {
+            if (!(key == p->mKey))
+                break;
         }
-        next = *nextBucket;
+        HashIter last(p, pHead);
+        if (!last.mpNode)
+            last.increment_bucket();
+        return HashRange(HashIter(pNode, pHead), last);
     }
-
-    result.first.mpNode = node;
-    result.first.mpBucket = bucket;
-    result.second.mpNode = next;
-    result.second.mpBucket = nextBucket;
-    return result;
+    return HashRange(end(), end());
 }
 
 // @ 0x009a6e60

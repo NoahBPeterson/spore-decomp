@@ -951,43 +951,88 @@ FootTypeBaseCtor_a39930::FootTypeBaseCtor_a39930(const char* name)
 : cEventModifierPrimitive_s00a3_8e40(name) {}
 }}  // namespace SP::Audio
 
+namespace SP { namespace Audio {
+extern "C" char g_13ebb38[];   // 0x013ebb38 EASTL allocator.h file name
+extern "C" char g_13f2150[];   // 0x013f2150 "EASTL" allocator name
+
+static __forceinline cEventModifierPrimitive_s00a3_8e40** CopyWords(
+    cEventModifierPrimitive_s00a3_8e40* const* first,
+    cEventModifierPrimitive_s00a3_8e40* const* last,
+    cEventModifierPrimitive_s00a3_8e40** const dest)
+{
+    return (cEventModifierPrimitive_s00a3_8e40**)memcpy(dest, first, (int)((char*)last - (char*)first)) + (last - first);
+}
+static __forceinline cEventModifierPrimitive_s00a3_8e40** UninitCopyWords(
+    cEventModifierPrimitive_s00a3_8e40* const* first,
+    cEventModifierPrimitive_s00a3_8e40* const* last,
+    cEventModifierPrimitive_s00a3_8e40** const dest)
+{
+    cEventModifierPrimitive_s00a3_8e40** const result = CopyWords(first, last, dest);
+    return result;
+}
+static __forceinline cEventModifierPrimitive_s00a3_8e40** CopyWordsBackward(
+    cEventModifierPrimitive_s00a3_8e40* const* first,
+    cEventModifierPrimitive_s00a3_8e40* const* last,
+    cEventModifierPrimitive_s00a3_8e40** const destEnd)
+{
+    return (cEventModifierPrimitive_s00a3_8e40**)memmove(destEnd - (last - first), first, (int)((char*)last - (char*)first));
+}
+static __forceinline void FillWords(
+    cEventModifierPrimitive_s00a3_8e40** first,
+    cEventModifierPrimitive_s00a3_8e40** last,
+    cEventModifierPrimitive_s00a3_8e40* const& value)
+{
+    for (; first != last; ++first)
+        *first = value;
+}
+static __forceinline void FillWordsN(
+    cEventModifierPrimitive_s00a3_8e40** first,
+    unsigned n,
+    cEventModifierPrimitive_s00a3_8e40* const& value)
+{
+    cEventModifierPrimitive_s00a3_8e40* const temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+}}  // namespace SP::Audio
+
 // @ 0x00a39a40
 namespace SP { namespace Audio {
 void PrimVector::DoInsertValue(cEventModifierPrimitive_s00a3_8e40** position, unsigned n, cEventModifierPrimitive_s00a3_8e40** value)
 {
-    if (n > (unsigned)(mpCapacity - mpEnd)) {
-        unsigned oldSize = (unsigned)(mpEnd - mpBegin);
-        unsigned newCap = oldSize ? oldSize * 2 : 1;
-        unsigned need = oldSize + n;
-        unsigned alloc = need > newCap ? need : newCap;
-        cEventModifierPrimitive_s00a3_8e40** nd = (cEventModifierPrimitive_s00a3_8e40**)
-            operator new(alloc * 4, "EASTL", 0, 0, kEastlFile, 0xd1);
-        unsigned pb = (unsigned)(position - mpBegin);
-        memcpy(nd, mpBegin, pb * 4);
-        cEventModifierPrimitive_s00a3_8e40* v = *value;
-        for (unsigned i = 0; i < n; i++) nd[pb + i] = v;
-        memcpy(nd + pb + n, position, (unsigned)(mpEnd - position) * 4);
-        if (mpBegin) operator delete[](mpBegin);
-        mpBegin = nd;
-        mpEnd = nd + oldSize + n;
-        mpCapacity = nd + alloc;
-        return;
-    }
-    if (n == 0) return;
-    cEventModifierPrimitive_s00a3_8e40* v = *value;
-    unsigned after = (unsigned)(mpEnd - position);
-    if (n < after) {
-        memcpy(mpEnd, mpEnd - n, n * 4);
-        mpEnd += n;
-        memmove(position + n, position, (after - n) * 4);
-        for (unsigned i = 0; i < n; i++) position[i] = v;
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            cEventModifierPrimitive_s00a3_8e40* const temp = *value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            cEventModifierPrimitive_s00a3_8e40** const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyWords(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyWordsBackward(position, pEnd - n, pEnd);
+                FillWords(position, position + n, temp);
+            } else {
+                FillWordsN(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyWords(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillWords(position, pEnd, temp);
+            }
+        }
     } else {
-        unsigned extra = n - after;
-        for (unsigned i = 0; i < extra; i++) mpEnd[i] = v;
-        mpEnd += extra;
-        memcpy(mpEnd, position, after * 4);
-        mpEnd += after;
-        for (unsigned i = 0; i < after; i++) position[i] = v;
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        cEventModifierPrimitive_s00a3_8e40** const pNewData = nNewSize ? (cEventModifierPrimitive_s00a3_8e40**)
+            operator new(nNewSize * 4, g_13f2150, 0, 0, g_13ebb38, 0xd1) : 0;
+        cEventModifierPrimitive_s00a3_8e40** pNewEnd = UninitCopyWords(mpBegin, position, pNewData);
+        FillWordsN(pNewEnd, n, *value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWords(position, mpEnd, pNewEnd);
+        if (mpBegin)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 }}  // namespace SP::Audio

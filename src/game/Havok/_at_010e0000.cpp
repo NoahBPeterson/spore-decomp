@@ -2332,7 +2332,7 @@ void hkBvTreeAgent::linearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s
 	HK_TIMER_COMMAND("StNarrowPhase");
 
 	const hkShapeCollection* container = static_cast<const hkBvTreeShape*>(bodyB.m_shape)->m_shapeCollection;
-	hkShapeBuffer shapeBuffer;
+	__declspec(align(16)) hkShapeBuffer shapeBuffer;
 
 	hkBvAgentEntryInfo* entry = m_collisionPartners.m_data;
 	hkBvAgentEntryInfo* entryEnd = entry + m_collisionPartners.m_size;
@@ -2358,7 +2358,7 @@ void hkBvTreeAgent::getClosestPoints(const hkCdBody_s010e0000& bodyA, const hkCd
 	HK_TIMER_COMMAND("StNarrowPhase");
 
 	const hkShapeCollection* container = static_cast<const hkBvTreeShape*>(bodyB.m_shape)->m_shapeCollection;
-	hkShapeBuffer shapeBuffer;
+	__declspec(align(16)) hkShapeBuffer shapeBuffer;
 
 	hkBvAgentEntryInfo* entry = m_collisionPartners.m_data;
 	hkBvAgentEntryInfo* entryEnd = entry + m_collisionPartners.m_size;
@@ -2384,7 +2384,7 @@ void hkBvTreeAgent::getPenetrations(const hkCdBody_s010e0000& bodyA, const hkCdB
 	HK_TIMER_COMMAND("StNarrowPhase");
 
 	const hkShapeCollection* container = static_cast<const hkBvTreeShape*>(bodyB.m_shape)->m_shapeCollection;
-	hkShapeBuffer shapeBuffer;
+	__declspec(align(16)) hkShapeBuffer shapeBuffer;
 
 	hkBvAgentEntryInfo* entry = m_collisionPartners.m_data;
 	hkBvAgentEntryInfo* entryEnd = entry + m_collisionPartners.m_size;
@@ -2415,7 +2415,9 @@ template void hkSymmetricAgent<hkMoppAgent>::processCollision(const hkCdBody_s01
 hkCollisionAgent* hkBvTreeAgent::createBvTreeShapeAgent(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&,
                                                         hkContactMgr* mgr)
 {
-	return new hkSymmetricAgent<hkMoppAgent>(mgr);
+	// The binary builds the hkSymmetricAgent<hkMoppAgent> here with its constructor inlined: the vtable
+	// (0x014A4E0C) and every member are written straight into the freshly allocated chunk, the vtable last.
+	return new hkSymmetricAgent<hkMoppAgent>(mgr, hkBvTreeAgent::InlineInit());
 }
 
 // @ 0x010e54b0

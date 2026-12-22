@@ -3135,7 +3135,10 @@ void __cdecl ApplyConstraintRotation(Body* bone, const Quat* target, const Vec3*
     float limit = bone->turnLimit;
     Quat* cur = &bone->quat;
     if (!(limit > 0.0f)) {
-        *cur = *target;
+        cur->x = target->x;
+        cur->y = target->y;
+        cur->z = target->z;
+        cur->w = target->w;
         return;
     }
 
@@ -3154,7 +3157,10 @@ void __cdecl ApplyConstraintRotation(Body* bone, const Quat* target, const Vec3*
         step = (len2 * limit) * 999.99994f;
 
     if (step <= 1e-05f) {
-        *cur = *target;
+        cur->x = target->x;
+        cur->y = target->y;
+        cur->z = target->z;
+        cur->w = target->w;
         return;
     }
 
@@ -3170,8 +3176,12 @@ void __cdecl ApplyConstraintRotation(Body* bone, const Quat* target, const Vec3*
     float ux = len * (cx * inv);
     float uz = (cz * inv) * len;
     float uy = (cy * inv) * len;
-    float n = sqrtf((uy * uy + (uz * uz + ux * ux)) + w * w);
-    Quat r = { ux, uy, uz, w };
+    float n = (float)sqrt((uy * uy + (uz * uz + ux * ux)) + w * w);
+    Quat r;
+    r.x = ux;
+    r.y = uy;
+    r.z = uz;
+    r.w = w;
     if (n != 0.0f) {
         float k = 1.0f / n;
         r.w = k * w;
@@ -3218,8 +3228,8 @@ void __cdecl ApplyConstraintRotation(Body* bone, const Quat* target, const Vec3*
         Quat q3 = q2;
         QuaternionVectorTransform(&c, &q2, tangent);
         float half = ((float)angle * step) * 0.5f;
-        float sn = sinf(half);
-        float cs = cosf(half);
+        float sn = (float)sin((double)half);
+        float cs = (float)cos((double)half);
         c.x = c.x * sn;
         c.y = c.y * sn;
         c.z = c.z * sn;
@@ -3229,7 +3239,10 @@ void __cdecl ApplyConstraintRotation(Body* bone, const Quat* target, const Vec3*
         cur->w = ((cs * q3.w - c.x * q3.x) - c.y * q3.y) - c.z * q3.z;
         return;
     }
-    *cur = *target;
+    cur->x = tx;
+    cur->y = target->y;
+    cur->z = target->z;
+    cur->w = target->w;
 }
 
 #include <math.h>
@@ -4613,23 +4626,25 @@ void __thiscall IKContext::Update(Body* p)
 }
 
 // @ 0x009f2970
-void __thiscall IKContext::WriteParticles(BodyStatic** ppBody)
+static void __stdcall IKContext_WriteParticles(IKContext* self, BodyStatic** ppBody)
 {
     uint32_t const count = (*ppBody)->num_children;
     for (uint32_t i = 0; i < count; ++i)
-        this->UpdateBone(&this->creature->bodies[(*ppBody)->first_child_bidx + i]);
+        self->UpdateBone(&self->creature->bodies[(*ppBody)->first_child_bidx + i]);
 
-    int n = (int)(this->creature->splineCtxEnd - this->creature->splineCtxBegin);
+    int n = (int)(self->creature->splineCtxEnd - self->creature->splineCtxBegin);
     if (n != 0) {
         int idx = 0;
         do {
-            SplineCtx* ctx = this->creature->splineCtxBegin + idx;   // re-read: the callee may grow the array
+            SplineCtx* ctx = self->creature->splineCtxBegin + idx;   // re-read: the callee may grow the array
             if (ctx->flags & 1)
-                ReconstructSpineSpline((ScaleOwner*)this, ctx);
+                ReconstructSpineSpline((ScaleOwner*)self, ctx);
             ++idx;
         } while (--n != 0);
     }
 }
+
+void __thiscall IKContext::WriteParticles(BodyStatic** ppBody) { IKContext_WriteParticles(this, ppBody); }
 
 // @ 0x009f2a00
 void __stdcall IKSolveParticles(IKContext* ctx, Body* root)

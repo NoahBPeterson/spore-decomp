@@ -1357,11 +1357,13 @@ void cSPBadgeManager_s00fe_5a20::UnlockBadge(uint32 badge)
 }
 
 // @ 0x00fe6210
+extern "C" void** MapFind(void* tree, void** out, const uint32* key);
+extern "C" int TestRequirement(uint32 id);
 long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
 {
     uint32 key = id;
     void* slot = 0;
-    void** found = mBadges.Find(&slot, &key);
+    void** found = MapFind((void*)&mBadges, &slot, &key);
     ReqVec* reqs = (*found != (void*)&mBadges.anchor) ? (ReqVec*)((uint32*)*found)[5] : 0;
 
     ReqVec* replReqs = 0;
@@ -1369,7 +1371,7 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
     if (replacement != 0) {
         uint32 key2 = (uint32)replacement;
         void* slot2 = 0;
-        void** found2 = mBadges.Find(&slot2, &key2);
+        void** found2 = MapFind((void*)&mBadges, &slot2, &key2);
         if (*found2 != (void*)&mBadges.anchor)
             replReqs = (ReqVec*)((uint32*)*found2)[5];
     }
@@ -1378,15 +1380,14 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
     int data = 0;
     EnumRequirements(reqs, 0x2cc641b, &count, &data);
     float total = 0.0f;
-    char* pReq = (char*)data;
-    for (int i = 0; i < count; ++i, pReq += 0xc) {
-        uint32 reqId = *(uint32*)pReq;
+    for (int i = 0; i < count; ++i) {
+        uint32 reqId = (uint32)((int*)data)[i * 3];
         int have = reqs ? reqs->Amount(reqId) : 0;
         int repl = replReqs ? replReqs->Amount(reqId) : 0;
         if (have <= 0)
             continue;
         if (mode == 0) {
-            int test = ((SP::cSPBadgeManager*)this)->TestRequirement(reqId);
+            int test = TestRequirement(reqId);
             int span = have - repl;
             if (span == 0)
                 span = 1;
@@ -1396,7 +1397,7 @@ long double cSPBadgeManager_s00fe_5a20::GetProgressScore(uint32 id, int mode)
             else
                 total += 1.0f;
         } else if (mode == 1) {
-            int test = ((SP::cSPBadgeManager*)this)->TestRequirement(reqId);
+            int test = TestRequirement(reqId);
             int amount = (test <= have) ? test : have;
             total += (float)((amount < 0) ? 0 : amount);
         } else if (mode == 2) {

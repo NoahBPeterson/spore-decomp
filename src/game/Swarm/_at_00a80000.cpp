@@ -979,47 +979,42 @@ void ReadDescRec(IOStream* s, void* v)
 // @ 0x00a84a80
 void DescRecVec::Insert(char* pos, u32 n, const Rec84* value)
 {
-    u32 capLeft = (u32)((mpCapacity - mpEnd) / 0x84);
-    if (capLeft < n) {
-        char* begin = mpBegin;
-        char* end = mpEnd;
-        u32 have = (u32)((end - begin) / 0x84);
-        u32 want = have * 2;
-        if (want == 0) want = 1;
-        u32 total = have + n;
-        if (total >= want) want = total;
-        char* mem = want ? (char*)operator new[](want * 0x84, "EASTL", 0, 0, kEastlAllocFile, 0xd1) : 0;
-        void* first = FUN_00a6e9a0(begin, pos, mem);
-        FUN_00a6e460(begin, pos, mem);
-        FUN_00a847f0(first, n, value);
-        void* mid = FUN_00a6e9a0(pos, end, (char*)first + n * 0x84);
-        FUN_00a6e460(pos, end, (char*)first + n * 0x84);
-        if (begin && ((int*)begin)[-1] != 0) operator delete(begin);
-        mpBegin = mem;
-        mpEnd = (char*)mid;
-        mpCapacity = mem + want * 0x84;
-        return;
-    }
-    if (n != 0) {
-        Rec84 tmp(*value);
-        char* slot;
-        char* end = mpEnd;
-        u32 after = (u32)((end - pos) / 0x84);
-        char* inserted;
-        if (n < after) {
-            char* last = end - n * 0x84;
-            FUN_00a6a9c0(&slot, last, end, end, slot);
-            mpEnd += n * 0x84;
-            FUN_00a6eab0(pos, last, end);
-            inserted = pos + n * 0x84;
-        } else {
-            FUN_00a847f0(end, n - after, &tmp);
-            mpEnd += (n - after) * 0x84;
-            FUN_00a6a9c0(&slot, pos, end, mpEnd, slot);
-            mpEnd += after * 0x84;
-            inserted = end;
+    Rec84* position = (Rec84*)pos;
+    if (n <= (u32)((Rec84*)mpCapacity - (Rec84*)mpEnd)) {
+        if (n > 0) {
+            Rec84 temp(*value);
+            const u32 nExtra = (u32)((Rec84*)mpEnd - position);
+            Rec84* const pEnd = (Rec84*)mpEnd;
+            char* slot;
+            if (n < nExtra) {
+                Rec84* last = pEnd - n;
+                FUN_00a6a9c0(&slot, last, pEnd, pEnd, slot);
+                mpEnd = (char*)((Rec84*)mpEnd + n);
+                FUN_00a6eab0(position, last, pEnd);
+                FUN_00a84820(position, position + n, &temp);
+            } else {
+                FUN_00a847f0(pEnd, n - nExtra, &temp);
+                mpEnd = (char*)((Rec84*)mpEnd + (n - nExtra));
+                FUN_00a6a9c0(&slot, position, pEnd, (Rec84*)mpEnd, slot);
+                mpEnd = (char*)((Rec84*)mpEnd + nExtra);
+                FUN_00a84820(position, pEnd, &temp);
+            }
         }
-        FUN_00a84820(pos, inserted, &tmp);
+    } else {
+        const u32 nPrevSize = (u32)((Rec84*)mpEnd - (Rec84*)mpBegin);
+        const u32 nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const u32 nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        Rec84* pNewData = nNewSize ? (Rec84*)operator new[](nNewSize * sizeof(Rec84), "EASTL", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        Rec84* pNewEnd = (Rec84*)FUN_00a6e9a0((Rec84*)mpBegin, position, pNewData);
+        FUN_00a6e460((Rec84*)mpBegin, position, pNewData);
+        FUN_00a847f0(pNewEnd, n, value);
+        Rec84* const pMidDest = pNewEnd + n;
+        pNewEnd = (Rec84*)FUN_00a6e9a0(position, (Rec84*)mpEnd, pMidDest);
+        FUN_00a6e460(position, (Rec84*)mpEnd, pMidDest);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+        mpBegin = (char*)pNewData;
+        mpEnd = (char*)pNewEnd;
+        mpCapacity = (char*)(pNewData + nNewSize);
     }
 }
 

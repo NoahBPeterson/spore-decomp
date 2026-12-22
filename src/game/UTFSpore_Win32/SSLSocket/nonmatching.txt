@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
 009500c0 202 SSLSocketBIOControl: complete (switch cmd 1/8/9/0xb/0xc/0x68/0x69); regalloc/jump-table layout differ; difftest WEAK (395 valid, 48.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS-
 00950870 77 StreamSSLSocket::StreamSSLSocket (ctor): complete (base ctor, 4 vtables, fields +0x8c..0x9c, inline name buffer); regalloc differ; difftest PASS (400 valid, 100% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS-
-00950a20  112  StreamSSLSocket::SaveClientSession: complete (if session: find+release stored session, SSL_set_session); control flow/regalloc differ; difftest WEAK (311 valid, 20.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS-
+00950a20  0  other: restored from match/slices/s0094fb80/s0094fb80.cpp; flags: /O2 /MD /Gy /TP /GS-

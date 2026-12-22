@@ -2889,32 +2889,28 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
     bool inGameS;
     char flagS;
     int idxS;
+    do {
     switch (obj->GetTypeID()) {
     case 0x18c88e4: {
         cObjB* ob = FUN_00bd8460(obj);
         if (SP::GetCurrentGameMode() == 0x1654c10 && FUN_00f0a690(obj)) return 0x12;
-        if (ob->mF38 != 0xf) return NotHandled(pHandled);
-        // falls through into the shared interaction lookup
+        if (ob->mF38 != 0xf) continue;
+        // falls through into the first interaction-lookup copy
     }
-    case 0x70703b3:
-    case 0x18c6de8:
+    case 0x70703b3: {
         inGameS = SP::GetCurrentGameMode() == 0x1654c10;
         if (inGameS && FUN_00f0a690(obj)) return 0x12;
         flagS = 0;
         idxS = inGameS ? ((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a320((Avatar_s00f1_9e70*)avatar, obj, &flagS) : ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
-        if (idxS == -1) {
-            cSPCreatureBase* cr = FUN_00ae6740(obj);
-            if (cr->FUN_00bfc480()) return NotHandled(pHandled);
-            if (((int)((SP::cSPCreatureBase*)avatar)->GetTargetObject()) != (int)cr) return 7;
-            return (IsHUDHidden() != 0 ? 3 : 0) + 0xe;
-        }
-        if (IsHUDHidden() == 0 || flagS) {
-            if (avatar->mpB4C->mState == 0x39f6486) return NotHandled(pHandled);
-            if (inGameS && !((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a440(idxS, obj)) return NotHandled(pHandled);
-            return 0xc;
-        }
-        if (inGameS && !((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a640(idxS)) return NotHandled(pHandled);
-        return 0xd;
+        break;
+    }
+    case 0x18c6de8: {
+        inGameS = SP::GetCurrentGameMode() == 0x1654c10;
+        if (inGameS && FUN_00f0a690(obj)) return 0x12;
+        flagS = 0;
+        idxS = inGameS ? ((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a320((Avatar_s00f1_9e70*)avatar, obj, &flagS) : ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
+        break;
+    }
     case 0x18eb45e: {
         cSPCreatureBase* c = (cSPCreatureBase*)FUN_00ac80d0_00ac80d0(obj, 0x18eb45e);
         cSPCreatureBase* tgt = ((cSPCreatureBase*)((Simulator_cCreatureBase*)avatar)->GetTargetAsCreature());
@@ -2989,8 +2985,8 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             if (((Goal*)SP::SpeciesRelationshipManager())->Resolve((void const*)(o->mpF4->mA4 + 0x504), 0, 0) != 6) return 0x15;
         }
         int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
-        if (idx == -1) return NotHandled(pHandled);
-        if (FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) != 0) return NotHandled(pHandled);
+        if (idx == -1) continue;
+        if (FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) != 0) continue;
         return 0x16;
     }
     case 0x2a8fb3f:
@@ -3000,7 +2996,7 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
             return ((::Simulator_cCreatureBase*)avatar)->FindByCombatant((int)(o)) != -1 ? 0x18 : 0;
         }
         if (SP::GetCurrentGameMode() == 0x1654c10 && FUN_00f0a690(obj)) return 0x12;
-        if (o->mF70 == 0) return NotHandled(pHandled);
+        if (o->mF70 == 0) continue;
         if (avatar->FUN_00c13c60((int)o, 0, SP::GetCurrentGameMode() != 0x1654c10)) {
             if (((Simulator_cCreatureBase*)avatar)->FindFirstEmpty() == -1) {
                 int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
@@ -3010,13 +3006,13 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
         }
         cObjC* t = FUN_00c0c3c0(o);
         if (t && t->mF110 == 2) return 0x1a;
-        return NotHandled(pHandled);
+        continue;
     }
     case 0x2c9cc91: {
         cObjClick2c9cc91* o = (cObjClick2c9cc91*)FUN_00ac80d0_00ac80d0(obj, 0x2c9cc91);
-        if (o->mA4 == 0) return NotHandled(pHandled);
+        if (o->mA4 == 0) continue;
         int st = o->mState;
-        if (st == 4) return NotHandled(pHandled);
+        if (st == 4) continue;
         if (st == 0) {
             int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
             if (idx != -1 && FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) == 0) return 0x16;
@@ -3025,19 +3021,34 @@ int __cdecl ClassifyTarget(ObjHdr* obj, uint8_t* pHandled)
     }
     case 0x52aa6122: {
         cObjSp34* o = obj->GetTypeID() == 0x52aa6122 ? (cObjSp34*)obj : 0;
-        if (((cSimulatorObject_s00c6_aa30*)o)->GetSpeciesProfile() != avatar->mB20) return NotHandled(pHandled);
+        if (((cSimulatorObject_s00c6_aa30*)o)->GetSpeciesProfile() != avatar->mB20) continue;
         if (!o->mSp34.VSlot58()) {
             if (!((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)NounManager())->GetCurrentTerrainSphere())->HasFlag(0x514a219)) return 0x14;
         }
         int idx = ((Simulator_cCreatureBase*)avatar)->FindFirstValid();
-        if (idx == -1) return NotHandled(pHandled);
-        if (FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) != 0) return NotHandled(pHandled);
+        if (idx == -1) continue;
+        if (FUN_00d2ec30(((int)((::Simulator_cCreatureBase*)avatar)->GetAt(idx))) != 0) continue;
         return 0x13;
     }
     default:
-        break;
+        continue;
     }
-    return NotHandled(pHandled);
+    if (idxS == -1) {
+        cSPCreatureBase* cr = FUN_00ae6740(obj);
+        if (cr->FUN_00bfc480()) continue;
+        if (((int)((SP::cSPCreatureBase*)avatar)->GetTargetObject()) != (int)cr) return 7;
+        return (IsHUDHidden() != 0 ? 3 : 0) + 0xe;
+    }
+    if (IsHUDHidden() == 0 || flagS) {
+        if (avatar->mpB4C->mState == 0x39f6486) continue;
+        if (inGameS && !((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a440(idxS, obj)) continue;
+        return 0xc;
+    }
+    if (inGameS && !((Simulator::cScenarioPlayMode_s00f1_9e70*)gInteraction->mpState)->FUN_00f1a640(idxS)) continue;
+    return 0xd;
+    } while (0);
+    *pHandled = 0;
+    return 0;
 }
 
 // @ 0x00d30830

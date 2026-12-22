@@ -798,8 +798,10 @@ bool __fastcall Sub_8028e0(void* self)
 
 // ---- items of slice s00804640 / s008038d0 begin
 struct Variant_s008038d0 { char d[0x10]; void Destruct(int); };
+extern "C" char g_1417718[];   // 0x01417718 sequencer section vftable
 struct Sec {
     void** vtable;            // +0x00
+    Sec() { vtable = (void**)g_1417718; }
     float mTime;              // +0x04
     float mFrameTime;         // +0x08
     float mDuration;          // +0x0c
@@ -817,7 +819,10 @@ struct Sec {
     void* mpFS;               // +0x3c
     void* mpVisitor;          // +0x40
     Variant_s008038d0 mContext; // +0x44
-    int mFlags2;              // +0x54
+    union {
+        int mFlags2;          // +0x54
+        struct { short mFlags2Lo; short mFlags2Hi; };
+    };
 
     int  Get0x1c();
     bool Advance(int, char);
@@ -1111,7 +1116,7 @@ bool Sec::Advance(int dt, char force) {
     return true;
 }
 
-struct RefBase_s00804920 {
+struct __declspec(novtable) RefBase_s00804920 {
     virtual void Ref00();   // +0x00 vptr
     int mRefCount;          // +0x04
     RefBase_s00804920() : mRefCount(0) {}
@@ -1131,7 +1136,8 @@ cSPUIFrameSequencer_s00804920::cSPUIFrameSequencer_s00804920() {
     mCurrentLoop = 0;  // abs +0x3c
     mpFS = 0;          // abs +0x44
     mpVisitor = 0;     // abs +0x48
-    mFlags2 = 0;       // abs +0x5c (both halves)
+    mFlags2Lo = 0;     // abs +0x5c
+    mFlags2Hi = 0;     // abs +0x5e
     SetSequence(0);
 }
 // ---- items of slice s00804920 end

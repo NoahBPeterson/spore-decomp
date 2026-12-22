@@ -92,6 +92,7 @@ struct Lay {
 };
 
 static inline cWindowManager* WinMgr() { return (cWindowManager*)SP::WindowManager(); } // 0x0067caa0
+cWindowManager* __cdecl WindowManager();                                                // 0x0067caa0
 static inline EA::Stopwatch* WheelTimer(Stopwatch* p) { return (EA::Stopwatch*)p; }      // 0x0093a5e0
 
 // ---- items of slice s00ea28f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -355,7 +356,7 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
     mInitialPitch_94 = pitch[0];
     mfInitialDuration_98 = pitch[1];
 
-    WinMgr()->ShowWindow58(1, Lay(mpLayout_14).FindWindowByID(0x41918a2, 1));
+    ::WindowManager()->ShowWindow58(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
     if (msg->mParam_18 != 1000)
       return handled;
 
@@ -377,7 +378,7 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
         || mpMusic_10->mCells_1cc.mpBegin_00[note].mBits != mDragCell_a0.mBits)
       mpMusic_10->AddUndoState();
     mMovingNoteId_8c = 0;
-    WinMgr()->ShowWindow5c(1, Lay(mpLayout_14).FindWindowByID(0x41918a2, 1));
+    ::WindowManager()->ShowWindow5c(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
     if (mInitialNote_90) {
       SetSoundProperty(1);
       mInitialNote_90 = 0;
@@ -437,7 +438,7 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
     LoopMelody();
     mpMusic_10->AddUndoState();
     mMovingNoteId_8c = 0;
-    WinMgr()->ShowWindow5c(1, Lay(mpLayout_14).FindWindowByID(0x41918a2, 1));
+    ::WindowManager()->ShowWindow5c(1, mpLayout_14->FindWindowByID(0x41918a2, 1));
     if (mInitialNote_90) {
       SetSoundProperty(1);
       mInitialNote_90 = 0;
@@ -450,7 +451,7 @@ bool cCityMusicNoteEditor::DoMessage(s32 eventId, Msg* msg)
     cUILayout* sender = msg->mpSender_04;
     if (sender->GetID() != 0x4506b88)
       return handled;
-    WinMgr()->SetTimerValue(0, msg->mParam_18);
+    ::WindowManager()->SetTimerValue(0, msg->mParam_18);
     return handled;
   }
   }

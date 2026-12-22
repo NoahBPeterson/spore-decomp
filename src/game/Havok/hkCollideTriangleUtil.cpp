@@ -301,33 +301,51 @@ int hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(const hkVector4& p1,
 	}
 
 	result.m_closestPoint = p1;
-	result.m_closestPoint.addMul4(s, d1);
+	result.m_closestPoint.x += d1.x*s;
+	result.m_closestPoint.y += d1.y*s;
+	result.m_closestPoint.z += d1.z*s;
+	result.m_closestPoint.w += d1.w*s;
 	result.m_direction = p2;
-	result.m_direction.addMul4(t, d2);
+	result.m_direction.x += d2.x*t;
+	result.m_direction.y += d2.y*t;
+	result.m_direction.z += d2.z*t;
+	result.m_direction.w += d2.w*t;
 	result.m_direction.setSub4(result.m_closestPoint, result.m_direction);
-	result.m_distanceSquared = result.m_direction.lengthSquared3();
+	result.m_distanceSquared = result.m_direction.x*result.m_direction.x + (result.m_direction.y*result.m_direction.y + result.m_direction.z*result.m_direction.z);
 	return status;
 }
 
 // @ 0x01105c30
 int hkCollideTriangleUtil_s0110_5630::closestPointLineSeg(const hkVector4& point, const hkVector4& lineStart, const hkVector4& lineEnd, ClosestPointLineSegResult& result)
 {
-	hkVector4 diff, dir;
-	diff.setSub4(point, lineStart);
-	dir.setSub4(lineEnd, lineStart);
-	hkReal u = dir.dot3(diff);
-	hkReal v = dir.lengthSquared3();
+	__declspec(align(16)) hkVector4 diff, dir;
+	diff.x = point.x - lineStart.x;
+	diff.y = point.y - lineStart.y;
+	diff.z = point.z - lineStart.z;
+	diff.w = point.w - lineStart.w;
+	dir.x = lineEnd.x - lineStart.x;
+	dir.y = lineEnd.y - lineStart.y;
+	dir.z = lineEnd.z - lineStart.z;
+	dir.w = lineEnd.w - lineStart.w;
+	hkReal u = dir.x*diff.x + (dir.y*diff.y + dir.z*diff.z);
+	hkReal v = dir.x*dir.x + (dir.y*dir.y + dir.z*dir.z);
 	if (u <= 0.0f) {
 		result.m_point = lineStart;
 		return 8;
 	}
 	if (u >= v) {
-		result.m_point.setAdd4(dir, lineStart);
+		result.m_point.x = dir.x + lineStart.x;
+		result.m_point.y = dir.y + lineStart.y;
+		result.m_point.z = dir.z + lineStart.z;
+		result.m_point.w = dir.w + lineStart.w;
 		return 4;
 	}
 	u = u / v;
 	result.m_point = lineStart;
-	result.m_point.addMul4(u, dir);
+	result.m_point.x += dir.x*u;
+	result.m_point.y += dir.y*u;
+	result.m_point.z += dir.z*u;
+	result.m_point.w += dir.w*u;
 	return 0;
 }
 
@@ -352,7 +370,7 @@ void hkCollideTriangleUtil_s0110_5630::setupClosestPointTriangleCache(const hkVe
 // @ 0x01105e90
 void hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(const hkVector4* triangle, PointTriangleDistanceCache& cache)
 {
-	hkVector4 f, g, h;
+	__declspec(align(16)) hkVector4 f, g, h;
 	f.setSub4(triangle[2], triangle[1]);
 	g.setSub4(triangle[0], triangle[2]);
 	h.setSub4(triangle[1], triangle[0]);
@@ -364,9 +382,9 @@ void hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(const hkV
 	hkReal hh = h.lengthSquared3();
 	if (hh == 0.0f) cache.m_invLen2 = 0.0f; else cache.m_invLen2 = 1.0f / sqrtf(hh);
 
-	hkVector4 cross;
+	__declspec(align(16)) hkVector4 cross;
 	cross.setCross(f, g);
-	hkReal len = cross.length3();
+	hkReal len = sqrtf(cross.x*cross.x + (cross.y*cross.y + cross.z*cross.z));
 	cache.m_invTriNormal = 1.0f / len;
 	cache.m_triNormalLen = len;
 }
@@ -375,9 +393,9 @@ void hkCollideTriangleUtil_s0110_5630::setupPointTriangleDistanceCache(const hkV
 hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleStatus HK_CALL hkCollideTriangleUtil_s0110_5630::closestPointTriangle(const hkVector4& position, const hkVector4* tri, const ClosestPointTriangleCache& cache, ClosestPointTriangleResult& result)
 {
 	// Edge 1 (v1->v2), edge 2 (v2->v0) and the point relative to v1.
-	hkVector4 toV1;
+	__declspec(align(16)) hkVector4 toV1;
 	toV1.setSub4(tri[1], position);
-	hkVector4 u, v;
+	__declspec(align(16)) hkVector4 u, v;
 	u.setSub4(tri[0], tri[1]);
 	v.setSub4(tri[2], tri[1]);
 
@@ -400,7 +418,7 @@ hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleStatus HK_CALL hkCollideTr
 		const hkReal nx = v.y*u.z - v.z*u.y;
 		const hkReal ny = v.z*u.x - v.x*u.z;
 		const hkReal nz = v.x*u.y - v.y*u.x;
-		hkVector4 n;
+		__declspec(align(16)) hkVector4 n;
 		n.x = nx * cache.m_invTriNormal;
 		n.y = ny * cache.m_invTriNormal;
 		n.z = nz * cache.m_invTriNormal;
@@ -423,18 +441,18 @@ hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleStatus HK_CALL hkCollideTr
 	const int idx = (int)g_triRegionVertex[region];
 	if (idx >= 0) {
 		// The point is closest to one of the three vertices: the result is one of the two edges at it.
-		ClosestPointLineSegResult r0, r1;
+		__declspec(align(16)) ClosestPointLineSegResult r0, r1;
 		const hkVector4& va = tri[idx];
 		const hkVector4& vb = tri[(int)g_triEdgeOther[idx]];
 		const hkVector4& vc = tri[(int)g_triEdgeStart[idx]];
 		closestPointLineSeg(position, va, vb, r0);
 		closestPointLineSeg(position, vc, va, r1);
 
-		hkVector4 d0, d1;
+		__declspec(align(16)) hkVector4 d0, d1;
 		d0.setSub4(position, r0.m_point);
 		d1.setSub4(position, r1.m_point);
-		const hkReal l0 = d0.lengthSquared3();
-		const hkReal l1 = d1.lengthSquared3();
+		const hkReal l0 = d0.x*d0.x + (d0.y*d0.y + d0.z*d0.z);
+		const hkReal l1 = d1.x*d1.x + (d1.y*d1.y + d1.z*d1.z);
 		if (l0 < l1) {
 			const hkReal inv = 1.0f / sqrtf(l0);
 			result.m_hitDirection.x = d0.x * inv;
@@ -455,10 +473,10 @@ hkCollideTriangleUtil_s0110_5630::ClosestPointTriangleStatus HK_CALL hkCollideTr
 	}
 
 	// Closest to one of the three edges.
-	ClosestPointLineSegResult r;
+	__declspec(align(16)) ClosestPointLineSegResult r;
 	closestPointLineSeg(position, tri[(int)g_triVertexEdgeStart[idx]], tri[(int)g_triVertexEdgeEnd[idx]], r);
 	result.m_hitDirection.setSub4(position, r.m_point);
-	result.m_distance = result.m_hitDirection.length3();
+	result.m_distance = sqrtf(result.m_hitDirection.x*result.m_hitDirection.x + (result.m_hitDirection.y*result.m_hitDirection.y + result.m_hitDirection.z*result.m_hitDirection.z));
 	const hkReal inv = 1.0f / result.m_distance;
 	result.m_hitDirection.x = result.m_hitDirection.x * inv;
 	result.m_hitDirection.y = result.m_hitDirection.y * inv;

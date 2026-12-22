@@ -1234,7 +1234,7 @@ bool GetOrnamentModelKey(cSpatialObject_s00e8_f0b0* obj, ModelKey* out)
     {
         out->mName = 0xc5c2d389;
         out->mKind = 0xf37c24e6;
-        void* h = VC0(void*, obj, 0x30);
+        void* h = (void*)VC0(void*, obj, 0x30);
         void* r = (void*)FUN_00ac8730(h);
         if (r == 0)
             return true;

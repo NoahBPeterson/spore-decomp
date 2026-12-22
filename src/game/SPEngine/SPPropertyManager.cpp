@@ -839,6 +839,7 @@ struct IDInsRes {
     IDInsRes() {}
     IDInsRes(void* n, void** b, bool i) { node = n; bucket = b; inserted = i; }
 };
+struct NameIdIter { void* node; void** bucket; };
 struct FalseTag { uint8_t v; FalseTag() : v(0) {} };
 struct NameIDPair { String8Local first; int second; };
 struct NameIDNode {
@@ -854,7 +855,7 @@ struct MapNameToID {
     uint32_t mnElementCount;   // +0xc
     PrimeRehashPolicy mPolicy; // +0x10
     uint32_t mAlloc;           // +0x1c
-    void  find(IDInsRes* out, const String8Local* key);                        // 0x007e2ea0
+    NameIdIter find(const String8Local* key);                                  // 0x007e2ea0
     void* makeDefault(const String8Local* key, String8Local* out, int flag);   // 0x006a3f40
     IDInsRes insertDefault(const NameIDPair& value, FalseTag flag); // 0x006a5c50
     NameIDNode* DoAllocateNode(const NameIDPair& value);                       // 0x006a4850
@@ -1816,16 +1817,35 @@ IDInsRes MapNameToID::insertDefault(const NameIDPair& value, FalseTag)
     return IDInsRes(node, pBucket, false);
 }
 
+// The fill value is a temporary 16-byte basic_string: empty buffer, capacity
+// one past it.  Its destructor is a compile-time no-op, but the temporary still
+// carries the exception-cleanup state retail emits around the fill call.
+// These live at namespace scope so the destructor's outlined DtorFree may stay
+// declared-only, as retail's LTCG build sees it.
+namespace filln_6a5e10 {
+struct WStrFillTmp_6a5e10 {
+    char*    mpBegin;
+    char*    mpEnd;
+    char*    mpEndCap;
+    uint32_t mAllocator;
+    WStrFillTmp_6a5e10()
+    {
+        mpBegin = eastl::gEmptyString.mEmpty8;
+        mpEnd = eastl::gEmptyString.mEmpty8;
+        mpEndCap = eastl::gEmptyString.mEmpty8 + 1;
+    }
+    ~WStrFillTmp_6a5e10() { if (sizeof(String8Local) != 0x10) DtorFree(); }
+    void DtorFree();  // 0x00530670 (eastl::basic_string<char>::~basic_string)
+};
+struct WStrFalse_6a5e10 { WStrFalse_6a5e10() {} };
+void __cdecl WStrFillN_6a5e10(void* first, unsigned n, const WStrFillTmp_6a5e10& value, WStrFalse_6a5e10 tag);  // 0x00555b40
+}  // namespace filln_6a5e10
+
 // @ 0x006a5e10
 Vec10s* Vec10s::Init(unsigned n, const void* value)
 {
     Alloc(n, value);
-    uint32_t tmp[4];
-    tmp[0] = 0x01667bac;
-    tmp[1] = 0x01667bac;
-    tmp[2] = 0x01667bad;
-    tmp[3] = 0;
-    UninitFillN16(begin, n, tmp, value);
+    filln_6a5e10::WStrFillN_6a5e10(begin, n, filln_6a5e10::WStrFillTmp_6a5e10(), filln_6a5e10::WStrFalse_6a5e10());
     end = (char*)begin + n * 0x10;
     return this;
 }
@@ -2442,18 +2462,38 @@ void SP::cPropertyManager::PreloadPropertyLists()
     }
 }
 
+// value_type(key, int()): retail builds the inserted pair with the out-of-line
+// pair constructor, and frees the copied key with an inline string destructor.
+// The layout is eastl::pair<const string,int>: 16-byte string followed by int.
+// Namespace scope keeps the declared-only constructor legal (as in retail's build).
+namespace valuepair_6a8340 {
+struct ValuePair_6a8340 {
+    char*    mpBegin;
+    char*    mpEnd;
+    char*    mpCapacity;
+    uint32_t mAllocator;
+    int      second;
+    ValuePair_6a8340(const String8Local& k, const int& v);   // 0x006a3f40
+    ~ValuePair_6a8340()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+}  // namespace valuepair_6a8340
+
 // @ 0x006a8340 ??AMapNameToID@@QAEAAHABUString8Local@@@Z
 int& MapNameToID::operator[](const String8Local& key)
 {
-    IDInsRes iter;
-    find(&iter, &key);
-    if (iter.node != mpBucketArray[mnBucketCount])
-        return static_cast<NameIDNode*>(iter.node)->second;
+    const NameIdIter it = find(&key);
+    void** pEnd = mpBucketArray + mnBucketCount;
+    void* endv = *pEnd;
+    if (it.node != endv)
+        return static_cast<NameIDNode*>(it.node)->second;
 
-    String8Local temp;
-    const NameIDPair* v = static_cast<const NameIDPair*>(makeDefault(&key, &temp, 0));
-    iter = insertDefault(*v, FalseTag());
-    return static_cast<NameIDNode*>(iter.node)->second;
+    valuepair_6a8340::ValuePair_6a8340 value(key, int());
+    const IDInsRes res = insertDefault(*(const NameIDPair*)&value, FalseTag());
+    return static_cast<NameIDNode*>(res.node)->second;
 }
 
 // @ 0x006a8410 ??AMapIDToName@@QAEPAUString8Local@@ABI@Z

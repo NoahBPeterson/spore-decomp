@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00664960  32   eastl::promote_heap<AutoRefCount,AlphabeticalFeedSort>; comparator inlining/register order differs; equiv: FAIL (5/5 valid inputs mismatched)
+00664960  0  other: restored from match/slices/s00663be0/s00663be0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS-

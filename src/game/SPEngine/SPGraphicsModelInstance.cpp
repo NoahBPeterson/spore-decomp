@@ -2817,37 +2817,40 @@ int SP::cModelInstanceRetail::GetDeformationHandles(cDeformHandle* dst, int maxC
 // @ 0x0073d6b0
 int SP::cModelInstanceRetail::GetPoseTransforms(cMDBoneTransform* dst, bool original)
 {
-    if (mResourceInfo.b.mpBegin == mResourceInfo.b.mpEnd)
+    if (mResourceInfo.b.mAlloc[0] == mResourceInfo.b.mAlloc[1])
         return 0;
-    cPoseOwner** materials = (cPoseOwner**)mResourceInfo.b.mpBegin;
+    cPoseOwner** materials = (cPoseOwner**)mResourceInfo.b.mAlloc[0];
     if (!materials[2] || !materials[2]->mpSkin || !materials[2]->mpSkin->mpMatrices)
         return 0;
 
     cMatrix44 uninit;
     cMatrix44 singular = uninit;
-    unsigned int numBones = materials[2]->mpSkin->mnBones;
-    for (unsigned int boneIdx = 0; boneIdx < numBones; ++boneIdx) {
-        cMatrix44 mat = materials[2]->mpSkin->mpMatrices[boneIdx];
+    for (unsigned int i = 0; i < materials[2]->mpSkin->mnBones; ++i) {
+        cMatrix44 mat = materials[2]->mpSkin->mpMatrices[i];
         if (!original) {
-            cMatrix44 inv;
-            if (AffineInverse(inv, (const float*)&mat))
-                mat = inv;
+            cMatrix44 computed;
+            if (AffineInverse(computed, (const float*)&mat))
+                mat = computed;
             else
                 mat = singular;
         }
-        cSPVector4* rows = &dst[boneIdx].m0;
-        for (int col = 0; col < 3; ++col) {
-            rows[col].x = GetLane(mat.r[0], col);
-            rows[col].y = GetLane(mat.r[1], col);
-            rows[col].z = GetLane(mat.r[2], col);
-            rows[col].w = GetLane(mat.r[3], col);
+        for (int c = 0; c < 3; ++c) {
+            cVec4 row;
+            row.x = GetLane(mat.r[0], c);
+            row.y = GetLane(mat.r[1], c);
+            row.z = GetLane(mat.r[2], c);
+            row.w = GetLane(mat.r[3], c);
+            ((cVec4*)&dst[i].m0)[c] = row;
         }
     }
-    return numBones;
+    return materials[2]->mpSkin->mnBones;
 }
 
-struct cHullDb { void** mVt; };
+struct cHullDb { char mPad0[0x20]; void** mpVtbl2; };
 struct cHullRes { cHullDb* GetAllocator(); }; // 0x007f54d0
+struct cHullResForPick {
+    cHullDb* GetAllocator();       // 0x007f54d0 (thiscall)
+};
 struct cMatHolder { uint32_t mPad; EmbeddedState* mpState; };
 struct cGameModelMeshEntry {
     uint16_t mPad0[0x38];
@@ -2857,6 +2860,7 @@ struct cGameModelMeshEntry {
     int mArg;
 };
 
+cPickContext* __cdecl AllocPickCtx(void*, int, int); // 0x012016d0
 // @ 0x0073e080
 bool SP::cModelInstanceRetail::PickLineWithHit(const float* pLine, const float* pDir, cTransformData* pTransform, float* pOut)
 {
@@ -2869,15 +2873,13 @@ bool SP::cModelInstanceRetail::PickLineWithHit(const float* pLine, const float* 
     if (pTransform->mScale != kOne) {
         pTransform->BackTransformPoint(&origin);
         pTransform->BackTransformPoint(&dir);
-        xf.t.x = 0.0f; xf.t.y = 0.0f; xf.t.z = 0.0f; xf.t.w = 0.0f;
-        xf.r0.x = kOne; xf.r0.y = 0.0f; xf.r0.z = 0.0f; xf.r0.w = 0.0f;
-        xf.r1.x = 0.0f; xf.r1.y = kOne; xf.r1.z = 0.0f; xf.r1.w = 0.0f;
-        xf.r2.x = 0.0f; xf.r2.y = 0.0f; xf.r2.z = kOne; xf.r2.w = 0.0f;
+        _mm_store_ps((float*)&xf.t, _mm_setzero_ps());
+        _mm_store_ps((float*)&xf.r2, _mm_set_ps(0.0f, kOne, 0.0f, 0.0f));
+        _mm_store_ps((float*)&xf.r1, _mm_set_ps(0.0f, 0.0f, kOne, 0.0f));
+        _mm_store_ps((float*)&xf.r0, _mm_set_ps(0.0f, 0.0f, 0.0f, kOne));
     } else {
         float s = pTransform->mScale;
-        xf.t.x = pTransform->mTranslation.x;
-        xf.t.y = pTransform->mTranslation.y;
-        xf.t.z = pTransform->mTranslation.z;
+        *(cVec3POD*)&xf.t = pTransform->mTranslation;
         xf.r0.x = pTransform->mRotation[0] * s; xf.r0.y = pTransform->mRotation[1] * s; xf.r0.z = pTransform->mRotation[2] * s;
         xf.r1.x = pTransform->mRotation[3] * s; xf.r1.y = pTransform->mRotation[4] * s; xf.r1.z = pTransform->mRotation[5] * s;
         xf.r2.x = pTransform->mRotation[6] * s; xf.r2.y = pTransform->mRotation[7] * s; xf.r2.z = pTransform->mRotation[8] * s;
@@ -2885,13 +2887,10 @@ bool SP::cModelInstanceRetail::PickLineWithHit(const float* pLine, const float* 
 
     cPickContext* ctx = g_pPickCtx;
     if (ctx == 0) {
-        char arr[32];
-        char tmp[16];
-        int r = AllocPickDesc4(arr, 4, 4);
-        CombinePickDesc(tmp, r);
-        ehvec_dtor(arr, 8, 4, (void (__thiscall*)(void*))Elem8Dtor);
-        typedef cPickContext* (__cdecl* AllocPickCtxFn)(void*, int, int);
-        ctx = ((AllocPickCtxFn)0x012016d0)(tmp, 4, 4);
+        rw::BaseResources<4> desc;
+        rw::BaseResourceDescriptors<4> tmp = AllocPickDesc4V(4, 4);
+        PickCombine_540(&desc, tmp);
+        ctx = AllocPickCtx(&desc, 4, 4);
         g_pPickCtx = ctx;
     }
     uint32_t scratch[25];
@@ -2904,9 +2903,9 @@ bool SP::cModelInstanceRetail::PickLineWithHit(const float* pLine, const float* 
     do {
         ctx->mnHits = 0;
         ctx->mE8 = 0;
-        cHullDb* db = ((cHullRes*)mHull.p)->GetAllocator();
+        cHullDb* db = ((cHullResForPick*)mHull.p)->GetAllocator();
         typedef int (__thiscall *TraverseFn)(cHullDb*, cPickContext*, cM4*);
-        int r = ((TraverseFn)(*(void***)((char*)db + 0x20))[5])(db, ctx, &xf);
+        int r = ((TraverseFn)db->mpVtbl2[5])(db, ctx, &xf);
         ctx = g_pPickCtx;
         n = ctx->mnHits;
         miss = (r == 0);
@@ -3997,45 +3996,44 @@ void cPair8Vector::DoInsertValues(cIntPair* position, uint32_t n, const cIntPair
     }
 }
 
+// uninitialized-copy helper used by the insert-range grow path (slice spelling: plain pointer return)
+cIntPair* __cdecl InsertRangeUninitCopyPtr(cIntPair* first, cIntPair* last, cIntPair* dest);
 // @ 0x00740cc0
 void cPair8Vector::DoInsertRange(cIntPair* pos, cIntPair* first, cIntPair* last, int tag)
 {
     (void)tag;
-    if (first == last) return;
-    uint32_t n = (uint32_t)(last - first);
-    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
-        cIntPair* oldEnd = mpEnd;
-        uint32_t after = (uint32_t)(oldEnd - pos);
-        if (n < after) {
-            cIntPair* mid = oldEnd - n;
-            cIntPair* t;
-            H_move8(&t, mid, oldEnd, oldEnd, mid);
-            mpEnd += n;
-            copy_backward8(pos, mid, oldEnd);
-            H_copy8b(first, last, pos);
+    if (first != last) {
+        uint32_t n = (uint32_t)(last - first);
+        if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+            uint32_t nExtra = (uint32_t)(mpEnd - pos);
+            cIntPair* pEnd = mpEnd;
+            if (n < nExtra) {
+                P8UMP(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                copy_backward8(pos, pEnd - n, pEnd);
+                H_copy8b(first, last, pos);
+            } else {
+                cIntPair* iTemp = first + nExtra;
+                P8UMP(iTemp, last, pEnd);
+                mpEnd += n - nExtra;
+                P8UMP(pos, pEnd, mpEnd);
+                mpEnd += nExtra;
+                copy_backward8(first, iTemp, pos + nExtra);
+            }
         } else {
-            cIntPair* mid = first + after;
-            H_uninit_copy8(mid, last, oldEnd);
-            mpEnd += n - after;
-            cIntPair* t;
-            H_move8(&t, pos, oldEnd, mpEnd, (void*)after);
-            mpEnd += after;
-            DoFreeNodes(first, mid, pos);
+            uint32_t nPreviousSize = (uint32_t)(mpEnd - mpBegin);
+            uint32_t nGrowSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+            uint32_t nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+            cIntPair* pNewData = nNewSize ? (cIntPair*)EASTL_allocator_allocate(nNewSize * 8, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1) : 0;
+            cIntPair* pNewEnd = InsertRangeUninitCopyPtr(mpBegin, pos, pNewData);
+            pNewEnd = P8UMP(first, last, pNewEnd);
+            pNewEnd = InsertRangeUninitCopyPtr(pos, mpEnd, pNewEnd);
+            if (mpBegin && ((int*)mpBegin)[-1])
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
         }
-    } else {
-        uint32_t prev = (uint32_t)(mpEnd - mpBegin);
-        uint32_t grow = prev > 0 ? prev * 2 : 1;
-        uint32_t newCap = prev + n;
-        if (!(newCap > grow)) newCap = grow;
-        cIntPair* nd = 0;
-        if (newCap) nd = (cIntPair*)operator new(newCap * 8, "Graphics", 0, 0, kEastlAllocatorFile, 0xd1);
-        cIntPair* np = H_uninit_copy8(mpBegin, pos, nd);
-        cIntPair* nq = H_uninit_copy8(first, last, np);
-        cIntPair* ne = H_uninit_copy8(pos, mpEnd, nq);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
-        mpBegin = nd;
-        mpEnd = ne;
-        mpCapacity = nd + newCap;
     }
 }
 
@@ -4289,14 +4287,16 @@ void SP::cModelInstanceRetail::ConstructFromModelInfo(void* srcVoid)
 {
     cSrcModelAnim* src = (cSrcModelAnim*)srcVoid;
     SetRC(mResource.p, (cIRefCount*)src);
-    mBoundingBox.mMin = cVec3(*(float*)&src->i11c, *(float*)&src->i120, *(float*)&src->i124);
-    mBoundingBox.mMax = cVec3(*(float*)&src->i128, *(float*)&src->i12c, *(float*)&src->i130);
+    *(int*)&mBoundingBox.mMax.x = src->i128;
+    *(int*)&mBoundingBox.mMax.y = src->i12c;
+    *(int*)&mBoundingBox.mMax.z = src->i130;
+    *(int*)&mBoundingBox.mMin.x = src->i11c;
+    *(int*)&mBoundingBox.mMin.y = src->i120;
+    *(int*)&mBoundingBox.mMin.z = src->i124;
     mBoundingRadius = src->f134;
     if (src->o138) {
-        cObjEC* ec = (cObjEC*)mDynamicDraw.p;
-        SetRC(ec, (cObjEC*)src->o138->Get());
-        mDynamicDraw.p = ec;
-        ec->Apply(&mResourceInfo.c);
+        SetRC((cObjEC*&)mDynamicDraw.p, (cObjEC*)src->o138->Get());
+        ((cObjEC*)mDynamicDraw.p)->Apply((char*)this + 0x30);
     }
     ((cRefVecAssign*)&mResourceInfo.refs)->Assign(&src->rv_f4);
     if (src->v18 != src->v1c) {
@@ -4354,14 +4354,16 @@ void SP::cModelAnimData::ConstructFromGameModelResource(char* srcPtr)
     char* mb = src->mMeshEntriesBegin;
     char* me = src->mMeshEntriesEnd;
     cAnimGroupInfo e;
-    if (mb != me && !(mFlags8 & 1)) {
+    uint32_t flags;
+    if (mb != me && !((flags = mFlags8) & 1)) {
         int sum = 0;
-        int n = (int)((me - mb) / 0x7c);
-        if ((uint32_t)n > 1)
-            mFlags8 |= 2;
-        for (int i = 0; i < n; ++i) {
-            cGameModelMeshEntry* m = (cGameModelMeshEntry*)(src->mMeshEntriesBegin + i * 0x7c);
-            if (!m->mArena) {
+        if ((uint32_t)((src->mMeshEntriesEnd - src->mMeshEntriesBegin) / 0x7c) > 1)
+            mFlags8 = flags | 2;
+        int n = (int)((src->mMeshEntriesEnd - src->mMeshEntriesBegin) / 0x7c);
+        for (int off = 0; n > 0; n--, off += 0x7c) {
+            cGameModelMeshEntry* m = (cGameModelMeshEntry*)(src->mMeshEntriesBegin + off);
+            cIRefCount* arena = m->mArena;
+            if (!arena) {
                 e.mBindingIdx = -1;
                 e.mBoneCount = (char)m->mBoneCount;
                 e.mBoneOffset = (short)sum;
@@ -4370,9 +4372,9 @@ void SP::cModelAnimData::ConstructFromGameModelResource(char* srcPtr)
                 e.mAnimOffset = 0;
                 mAnimGroups.push_back(e);
             } else {
-                AddAnimationsFromArena(m->mArena, m->mArg, m->mPad0, m->mPad0 + 0x1c);
+                AddAnimationsFromArena(arena, m->mArg, (uint16_t*)m->mPad0, m->mPad0 + 0x1c);
             }
-            sum += mAnimGroups.mpEnd[-1].mBoneCount;
+            sum += *(char*)((char*)mAnimGroups.mpEnd - 7);
         }
         return;
     }
@@ -4721,7 +4723,7 @@ bool cModelSet::SampleU(uint32_t* out, int a, int b, int c, int d)
     return false;
 }
 
-// @ 0x00741b10 — SP::cModelInstance::AddAnimationsFromArena.
+// SP::cModelInstance::AddAnimationsFromArena.
 namespace SP {
 
 struct Obj_s741b10;
@@ -4912,6 +4914,7 @@ static __forceinline Blender_s741b10* MakeBlender_s741b10(cModelInstance_s741b10
     return bl;
 }
 
+// @ 0x00741b10
 void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int param_3, uint16_t* param_4,
                                              uint16_t* param_5)
 {
@@ -5149,7 +5152,7 @@ void RefHolderC::Release()
     }
 }
 
-// @ 0x00740160 — binding-set destructor: release each interpolator through the
+// binding-set destructor: release each interpolator through the
 // shared pool, then the member vectors free their buffers.
 inline void BindFreeBuf_s740160(int* b) { if (b && b[-1] != 0) operator_delete__(b); }
 struct BindPodVec_s740160 {
@@ -5177,9 +5180,13 @@ struct BindPool_s740160 {
     void Free(BindElem_s740160* e); // 0x009276c0
 };
 extern BindPool_s740160* gBindPool_s740160;               // 0x016c8b44
-struct BindingSet_s740160 {
+struct BindingBase_s740160 {
     virtual void v0();
     int f4;
+    BindingBase_s740160() { f4 = 0; }
+    virtual ~BindingBase_s740160() {}
+};
+struct BindingSet_s740160 : BindingBase_s740160 {
     uint32_t mFlags; int f0c, f10;                         // +8
     BindPodVec_s740160 pv14;
     BindRefVec_s740160 rv28;
@@ -5190,8 +5197,12 @@ struct BindingSet_s740160 {
     int pad8c;
     int f90, f94;
     BindSmartPtr_s740160 p98;
+    BindingSet_s740160();
     ~BindingSet_s740160();
+    virtual void v0();
 };
+BindingSet_s740160::BindingSet_s740160() : mFlags(0), f0c(0), f10(0), f90(0), f94(0) {}
+// @ 0x00740160
 BindingSet_s740160::~BindingSet_s740160()
 {
     int i = 0;

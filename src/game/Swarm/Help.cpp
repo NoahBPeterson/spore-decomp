@@ -57,6 +57,13 @@ struct string {
 struct string_tmp : string {
     ~string_tmp();                                             // 0x00530670
 };
+template <class T>
+struct Vector16_s00a73110 {
+    T* mpBegin; T* mpEnd; T* mpCapacity; unsigned int mAlloc;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T* data() { return mpBegin; }
+    T& operator[](int i) { return mpBegin[i]; }
+};
 struct IntVector {                 // eastl::vector<int, sp_vector_allocator>, owned buffer
     int* mpBegin;
     int* mpEnd;
@@ -161,7 +168,7 @@ struct EffectPtr {
         }
     }
 };
-struct EffectVector : vector<EffectPtr> {
+struct EffectVector : Vector16_s00a73110<EffectPtr> {
 };
 struct cIEffectWorld {
     virtual void v00();
@@ -293,15 +300,15 @@ struct cEffectCheat {
     unsigned int pad128[4];                        // +0x128 mColour
     StringVector mOverrideNames;                   // +0x138
     unsigned int pad148;
-    vector<int> mOverrideSets;                     // +0x14c
+    Vector16_s00a73110<int> mOverrideSets;         // +0x14c
     unsigned int pad15c;
-    vector<float> mOverrideRanges;                 // +0x160
+    Vector16_s00a73110<float> mOverrideRanges;     // +0x160
     unsigned int pad170;
     int mFloatParam;                               // +0x174
-    vector<float> mFloatParams;                    // +0x178
+    Vector16_s00a73110<float> mFloatParams;        // +0x178
     unsigned int pad188;
     int mIntParam;                                 // +0x18c
-    vector<int> mIntParams;                        // +0x190
+    Vector16_s00a73110<int> mIntParams;            // +0x190
 
     bool Flag(int bit) const { return ((mArgSpec.mFlags >> bit) & 1) != 0; }
     void ParseLine(const EA::ArgScript::cArguments& args);
@@ -952,6 +959,20 @@ void IntVector::resize(unsigned int n)
     }
 }
 
+// Stand-in for the inline eastl::vector::clear() of the slice (the real header class declares erase out of line).
+struct VectorClear_s00a73110 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    unsigned int mAlloc;
+    void* erase(void* first, void* last) {
+        memmove(first, last, (unsigned)((char*)mpEnd - (char*)last));
+        mpEnd = (char*)mpEnd - ((char*)last - (char*)first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+
 // @ 0x00a73110
 void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
 {
@@ -963,9 +984,9 @@ void cEffectCheat::ParseLine(const EA::ArgScript::cArguments& args)
     mWorldName = 0;
     mOverrideSet = -1;
     mOverrideNames.clear();
-    mOverrideSets.mpEnd = mOverrideSets.mpBegin;
-    mFloatParams.mpEnd = mFloatParams.mpBegin;
-    mIntParams.mpEnd = mIntParams.mpBegin;
+    ((VectorClear_s00a73110*)&mOverrideSets)->clear();
+    ((VectorClear_s00a73110*)&mFloatParams)->clear();
+    ((VectorClear_s00a73110*)&mIntParams)->clear();
 
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)&args, mpFormatParser);
 

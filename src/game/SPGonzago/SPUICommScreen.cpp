@@ -706,6 +706,45 @@ public:
     unsigned char mPad00[0x224];
     cUIWindowFinder* mpFinder224;                            // +0x224
 };
+
+// ---- message dispatch used by SendSlotMessage (slice s00dd30d0) ----
+class cMsgServer_s00dd_30d0 {
+public:
+    virtual void v00();                                          // +0x00
+    virtual void v04();                                          // +0x04
+    virtual void v08();                                          // +0x08
+    virtual void v0c();                                          // +0x0c
+    virtual void v10();                                          // +0x10
+    virtual void vf14(unsigned int id, const void* msg, int flags);   // +0x14
+};
+
+class IMessageRC_s00dd_30d0 {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    void Dummy();
+};
+
+struct MsgData_s00dd_30d0 { unsigned int mValue; unsigned int mPad04; };
+
+class MsgBasicRC5_s00dd_30d0 : public IMessageRC_s00dd_30d0 {
+public:
+    MsgBasicRC5_s00dd_30d0() : mRefCount(0), mId(0) {}
+
+    volatile int  mRefCount;                                 // +0x04
+    MsgData_s00dd_30d0 mData[5];                             // +0x08
+    unsigned int  mId;                                       // +0x30
+    unsigned int  mPad34;                                    // +0x34
+    unsigned int  mRCFlags;                                  // +0x38
+    unsigned int  mPad3c;                                    // +0x3c
+
+    void Destruct();                                         // 0x00421cf0
+};
+
+cMsgServer_s00dd_30d0* GetMessagingServer();                 // 0x00883860
+
 class ITracerBase {
 public:
     virtual ~ITracerBase() {}
@@ -2175,6 +2214,17 @@ void cSPUICommScreen_s00dd_30d0::SetCityInfoForWindow(cCity* city)
             FUN_00dd2240(last, mpCity);
         }
     }
+}
+
+__forceinline void cSPUICommScreen_s00dd_30d0::SendSlotMessage(unsigned int id, void* value)
+{
+    MsgBasicRC5_s00dd_30d0 msg;
+    msg.mId = id;
+    msg.mData[0].mValue = (unsigned int)value;
+    msg.mRCFlags = 0;
+    msg.mData[1].mValue = 0xffffffff;
+    GetMessagingServer()->vf14(msg.mId, &msg, 0);
+    msg.Destruct();
 }
 
 // @ 0x00dd3a00

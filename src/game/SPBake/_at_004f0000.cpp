@@ -1477,7 +1477,11 @@ void SphereFields::Accumulate(const Vector3* pos, float* pScalar, Vector3* pVec,
 bool FieldGrid::MarchToSurface(float radius, Vector3* pPoint, Vector3* pStart, Matrix33* pOut)
 {
     const float kEps = 1e-10f;
-    Vector3 cur = pStart ? *pStart : *pPoint;
+    Vector3 cur;
+    const Vector3* pSrc = pStart ? pStart : pPoint;
+    cur.x = pSrc->x;
+    cur.y = pSrc->y;
+    cur.z = pSrc->z;
     float step = radius;
     float stepSq = radius * radius;
     for (int iter = 0; iter < 0x28; ++iter) {
@@ -1517,7 +1521,10 @@ Vector3* MulMatVec(Vector3* out, const float* m, const float* v)
 // @ 0x004fc100
 Vector3* RayField::Bisect(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo, float* pT)
 {
-    Vector3 base = *pFrom;
+    Vector3 base;
+    base.x = pFrom->x;
+    base.y = pFrom->y;
+    base.z = pFrom->z;
     Vector3 dir;
     SubV(&dir, pTo, pFrom);
     float limit = *(float*)((char*)this + 0x0c) * 0.1f;
@@ -1525,7 +1532,10 @@ Vector3* RayField::Bisect(Vector3* pOut, const Vector3* pFrom, const Vector3* pT
     float bound = (limit < *pBound || limit == *pBound) ? limit : *pBound;
     float lo = 0.0f;
     float hi = 1.0f;
-    Vector3 pos = *pFrom;
+    Vector3 pos;
+    pos.x = pFrom->x;
+    pos.y = pFrom->y;
+    pos.z = pFrom->z;
     float t = 0.0f;
     int guard = 0x14;
     float value;
@@ -1535,7 +1545,9 @@ Vector3* RayField::Bisect(Vector3* pOut, const Vector3* pFrom, const Vector3* pT
         MulScalarV(&off, &dir, &t);
         Vector3 p;
         AddV(&p, &base, &off);
-        pos = p;
+        pos.x = p.x;
+        pos.y = p.y;
+        pos.z = p.z;
         typedef void (__thiscall *Fn)(void*, const Vector3*, float*);
         Fn fn = *(Fn*)((char*)this + 8);
         fn(this, &pos, &value);
@@ -1546,7 +1558,9 @@ Vector3* RayField::Bisect(Vector3* pOut, const Vector3* pFrom, const Vector3* pT
     } while (bound < AbsFloat(value) && (--guard > 0));
     if (pT)
         *pT = t;
-    *pOut = pos;
+    pOut->x = pos.x;
+    pOut->y = pos.y;
+    pOut->z = pos.z;
     return pOut;
 }
 

@@ -70,6 +70,12 @@ struct Point2 {
   float y;
 };
 
+struct RectF {
+  float mLeft, mTop, mRight, mBottom;
+  float Width() const { return mRight - mLeft; }
+  float Height() const { return mBottom - mTop; }
+};
+
 // Local Draw2D view for virtual slots that are undeclarable in Draw2D.h (FillQuad / Blt).
 struct Draw2DOps {
   virtual void v0();
@@ -366,6 +372,7 @@ using EA::UTFWin::DrawableInterface;
 using EA::UTFWin::Image;
 using EA::UTFWin::MultiHeapObject;
 using EA::UTFWin::Point2;
+using EA::UTFWin::RectF;
 using EA::UTFWin::RenderContext;
 using EA::UTFWin::WindowBase;
 using EA::UTFWin::WindowInterface;
@@ -700,18 +707,18 @@ void WinButton::EmbeddedCalcSize(char multiline)
 // @ 0x009653f0
 void WinButton::Refresh()
 {
-    float width = mArea.mRight - mArea.mLeft;
-    float height = mArea.mBottom - mArea.mTop;
-
     mDrawableRect.mLeft = 0.0f;
     mDrawableRect.mTop = 0.0f;
-    mDrawableRect.mRight = width;
-    mDrawableRect.mBottom = height;
+    mDrawableRect.mRight = ((const RectF*)&mArea)->Width();
+    mDrawableRect.mBottom = ((const RectF*)&mArea)->Height();
 
     mCaptionRect.mLeft = 0.0f;
     mCaptionRect.mTop = 0.0f;
-    mCaptionRect.mRight = width;
-    mCaptionRect.mBottom = height;
+    mCaptionRect.mRight = ((const RectF*)&mArea)->Width();
+    mCaptionRect.mBottom = ((const RectF*)&mArea)->Height();
+
+    float width = ((const RectF*)&mArea)->Width();
+    float height = ((const RectF*)&mArea)->Height();
 
     if ((mButtonFlags & (kBtnFlagFixedWidth | kBtnFlagFixedHeight)) != 0) {
         Point2 size;

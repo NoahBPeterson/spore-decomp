@@ -759,7 +759,7 @@ UIWindowInterface* sModalWin = 0;                                       // 0x016
 
 UIRectangleF* __cdecl GetWindowArea(UIRectangleF* out, UIWindowInterface* w);                  // 0x00805ef0
 void __cdecl GetBoundingScreenRect(UIRectangleF* out, UIWindowInterface* w, int a);     // 0x00808d20
-void __cdecl UpdateMouseFocus(int a);                               // 0x00804f50
+__declspec(noinline) void __cdecl UpdateMouseFocus(int a);         // 0x00804f50
 bool __cdecl Contains(UIWindowInterface* a, UIWindowInterface* b);                            // 0x00805150
 
 struct cPropStyle {
@@ -2701,6 +2701,7 @@ extern "C" cButtonWin* CreateImageButton(const Key* key, int type, void* unused)
     cButtonWin* result = 0;
     if (d != 0) {
         reinterpret_cast<IUnknown32*>(&d->mVt2)->AddRef();
+        reinterpret_cast<IImageDrawable*>(d)->SetImage(static_cast<EA::UTFWin::Image*>(img));
         ButtonDrawDispatch* disp = reinterpret_cast<ButtonDrawDispatch*>(d);
         disp->SetImage(img, 0);
         void* wa = GetDefaultAllocator_009512c0();

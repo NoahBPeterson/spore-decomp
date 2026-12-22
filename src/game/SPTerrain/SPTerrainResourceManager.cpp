@@ -594,10 +594,11 @@ extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResou
 {
     SP::SetEffectSeed(seed);
 
-    Key vecBuf[24];
-    Key* vbeg = vecBuf;
-    Key* vend = vecBuf;
-    Key* vcap = vecBuf + 24;
+    unsigned int vecBuf[24 * 3];
+    Key* vbeg = (Key*)vecBuf;
+    Key* vend = (Key*)vecBuf;
+    Key* vcap = (Key*)vecBuf + 24;
+    Key* vpool = (Key*)vecBuf;
     for (unsigned int propId = 0x40cf84e; propId < 0x40cf858; ++propId) {
         unsigned int count = 0, ptr = 0;
         if ((unsigned char)PropertyList_GetKeyArray(props, (int)propId, &count, &ptr)) {
@@ -616,9 +617,9 @@ extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResou
     }
 
     if (vbeg != vend) {
-        Key extra[24];
-        Key* ebeg = extra;
-        Key* eend = extra;
+        unsigned int extra[24 * 3];
+        Key* ebeg = (Key*)extra;
+        Key* eend = (Key*)extra;
         unsigned int count = 0, ptr = 0;
         if ((unsigned char)PropertyList_GetKeyArray(props, 0x3abb0af, &count, &ptr)) {
             PropertyRefresh(&count, &ptr);
@@ -628,11 +629,17 @@ extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResou
         }
         SpVector12_Insert(self->mVec, 0, (int)ebeg, (int)eend, 0, 0);
         EA::Variant var;
+        var.mPointer.mpData = 0;
+        var.mPointer.mElementSize = 0;
+        var.mPointer.mElementCount = 0;
+        *(unsigned int*)((char*)&var + 0xc) = 0;
+        var.mFlags = 0;
+        var.mTypeId = 0;
         Variant_Construct(&var, 0x20, 0x98, ebeg, 0xc, (unsigned int)(eend - ebeg));
         props->SetProperty(0x3abb0af, var);
         if (var.mFlags & EA::Variant::kfDestruct)
             Variant_Destruct(&var, 0);
-        if (ebeg && ebeg != extra + 24)
+        if (ebeg && ebeg != (Key*)extra + 24)
             operator delete[](ebeg);
     }
 
@@ -644,6 +651,7 @@ extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResou
         var.mPointer.mpData = (void*)src->mInstance;
         var.mPointer.mElementSize = src->mType;
         var.mPointer.mElementCount = src->mGroup;
+        *(unsigned int*)((char*)&var + 0xc) = 0;
         var.mTypeId = 0x31;
         var.mFlags = EA::Variant::kfInvariant;
         props->SetProperty(0x3a23f99, var);
@@ -652,7 +660,7 @@ extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResou
         props->RemoveProperty(0x40d6a39);
     }
 
-    if (vbeg && vbeg != vecBuf)
+    if (vbeg && vbeg != (Key*)vecBuf)
         operator delete[](vbeg);
 }
 

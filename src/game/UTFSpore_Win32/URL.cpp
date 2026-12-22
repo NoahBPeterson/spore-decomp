@@ -152,7 +152,28 @@ struct Str {
 
     unsigned int find(const char* s, unsigned int pos) const;   // 0x00841d00
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
-    void assign(const char* first, const char* last);           // 0x00454cb0
+    void clear() { if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; } }
+    const char* data() const { return mpBegin; }
+    static const char* ScanChar(const char* first, const char* last, char c) {
+        while ((first != last) && !(*first == c)) ++first;
+        return first;
+    }
+    unsigned int find(char c, unsigned int position = 0) const {
+        if (position < size()) {
+            const char* const p = ScanChar(mpBegin + position, mpEnd, c);
+            if (p != mpEnd)
+                return (unsigned int)(p - mpBegin);
+        }
+        return 0xffffffffu;
+    }
+    Str& operator=(const Str& x) {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    Str& FUN_00454cb0(const char* first, const char* last);     // 0x00454cb0
+    Str& assign(const char* first, const char* last) { return FUN_00454cb0(first, last); }
+    Str& assign(const char* p, unsigned n) { return assign(p, p + n); }
     Str& assign(int n, char c);                                 // 0x0094acc0 (defined here)
     void append(const char* first, const char* last);           // 0x00455d60
     void resize(int n, char c);                                 // 0x0047bf30
@@ -738,28 +759,21 @@ bool URL::ParseURLHTTP(Str& param)
 // @ 0x0094b510
 bool URL::ParseURLFTP(Str& param)
 {
-    Str* c5 = &msComponent[kPath];
-    Str* c6 = &msComponent[kParms];
-    if (c5->mpBegin != c5->mpEnd) { *c5->mpBegin = 0; c5->mpEnd = c5->mpBegin; }
-    if (c6->mpBegin != c6->mpEnd) { *c6->mpBegin = 0; c6->mpEnd = c6->mpBegin; }
-    if (msComponent[kQuery].mpBegin != msComponent[kQuery].mpEnd) { *msComponent[kQuery].mpBegin = 0; msComponent[kQuery].mpEnd = msComponent[kQuery].mpBegin; }
-    if (msComponent[kFrag].mpBegin != msComponent[kFrag].mpEnd) { *msComponent[kFrag].mpBegin = 0; msComponent[kFrag].mpEnd = msComponent[kFrag].mpBegin; }
-
-    if (param.mpBegin == param.mpEnd) {
+    msComponent[kPath].clear();
+    msComponent[kParms].clear();
+    msComponent[kQuery].clear();
+    msComponent[kFrag].clear();
+    if (!param.size())
         param.assign(1, '/');
-    } else {
-    {
-        unsigned int sz = (unsigned int)(param.mpEnd - param.mpBegin);
-        unsigned int semi = FindChar(&param, ';');
-        if (semi < sz) {
-            c5->assign(param.mpBegin, param.mpBegin + semi);
-            c6->assign(param.mpBegin + semi, param.mpEnd);
-        } else if (&param != c5) {
-            c5->assign(param.mpBegin, param.mpEnd);
-        }
+    else {
+        const unsigned int n = param.find(';');
+        if (n < param.size()) {
+            msComponent[kPath].assign(param.data(), n);
+            msComponent[kParms].assign(param.data() + n, param.size() - n);
+        } else
+            msComponent[kPath] = param;
     }
-    }
-    if (param.mpBegin != param.mpEnd) { *param.mpBegin = 0; param.mpEnd = param.mpBegin; }
+    param.clear();
     return true;
 }
 

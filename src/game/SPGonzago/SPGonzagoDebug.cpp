@@ -274,18 +274,36 @@ extern "C" void __cdecl FUN_00abced0(Vec3* first, Vec3* last, Vec3* destEnd);   
 extern "C" void __cdecl FUN_00a177f0(Vec3* first, Vec3* last, const Vec3* value);                  // 0x00a177f0 fill
 
 // @ 0x007ec7f0
+#pragma warning(disable:4716)
 uint32_t Vec3VecFull::Vec3Insert(Vec3* position, uint32_t n, Vec3* value)
 {
   // retail divides the byte distance as signed ptrdiff_t by 12 (the 0x2aaaaaab magic)
   uint32_t nFree = (uint32_t)(((char*)mpCapacity - (char*)mpEnd) / 0xc);
-  if (n > nFree) {
+  if (n <= nFree) {
+    if (n > 0) {
+      Vec3 temp;
+      temp.x = value->x; temp.y = value->y; temp.z = value->z;
+      uint32_t nAfter = (uint32_t)(((char*)mpEnd - (char*)position) / 0xc);
+      Vec3* oldEnd = mpEnd;
+      Vec3* res;
+      if (n < nAfter) {
+        Vec3* split = oldEnd - n;
+        FUN_00951740(&res, split, oldEnd, oldEnd, position);
+        mpEnd += n;
+        FUN_00abced0(position, split, oldEnd);
+        FUN_00a177f0(position, position + n, &temp);
+      } else {
+        CopyVec12(oldEnd, n - nAfter, &temp);
+        mpEnd += n - nAfter;
+        FUN_00951740(&res, position, oldEnd, mpEnd, position);
+        mpEnd += nAfter;
+        FUN_00a177f0(position, oldEnd, &temp);
+      }
+    }
+  } else {
     uint32_t nCount = (uint32_t)(((char*)mpEnd - (char*)mpBegin) / 0xc);
-    uint32_t nNewCap = nCount * 2;
-    if (nCount == 0)
-      nNewCap = 1;
-    uint32_t nNeed = nCount + n;
-    if (nNewCap > nNeed)
-      nNeed = nNewCap;
+    uint32_t nNewCap = nCount > 0 ? nCount * 2 : 1;
+    uint32_t nNeed = nNewCap > nCount + n ? nNewCap : nCount + n;
     Vec3* data = nNeed ? (Vec3*)operator new[](nNeed * 0xc, DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
     Vec3* mid = CopyVec3Range(mpBegin, position, data);
     CopyVec12(mid, n, value);
@@ -295,28 +313,9 @@ uint32_t Vec3VecFull::Vec3Insert(Vec3* position, uint32_t n, Vec3* value)
     mpBegin = data;
     mpEnd = tail;
     mpCapacity = data + nNeed;
-  } else if (n != 0) {
-    Vec3 tmp;
-    tmp.x = value->x; tmp.y = value->y; tmp.z = value->z;
-    uint32_t nAfter = (uint32_t)(((char*)mpEnd - (char*)position) / 0xc);
-    Vec3* oldEnd = mpEnd;
-    Vec3* res;
-    if (n < nAfter) {
-      Vec3* split = oldEnd - n;
-      FUN_00951740(&res, split, oldEnd, oldEnd, position);
-      mpEnd += n;
-      FUN_00abced0(position, split, oldEnd);
-      FUN_00a177f0(position, position + n, &tmp);
-    } else {
-      CopyVec12(oldEnd, n - nAfter, &tmp);
-      mpEnd += n - nAfter;
-      FUN_00951740(&res, position, oldEnd, mpEnd, position);
-      mpEnd += nAfter;
-      FUN_00a177f0(position, oldEnd, &tmp);
-    }
   }
-  return nFree;   // retail leaves eax unset here; callers ignore it
 }
+#pragma warning(default:4716)
 
 // @ 0x007ec9e0
 void GroupModelCommand::Execute(void* args)

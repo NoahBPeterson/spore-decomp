@@ -1,3 +1,3 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-0082dae0 109 map<uint, 16-byte record>::operator[]: complete; value_type temporary zero-store scheduling and callee-saved register choice differ; difftest PASS (operator[] wrapped as XmlIdMap::Index with __forceinline operator[]; per-map DoInsertValue annotated 0x0082cac0 via CRTP) flags: /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /GS-
 
+0082dae0  0  other: restored from match/slices/s0082cd30/s0082cd30.cpp; flags: /O2 /MD /Gy /TP

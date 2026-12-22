@@ -936,7 +936,7 @@ void SP::cCombatant::PartialRepair(float amount)
         void* a = AsGameData();
         void* b = ((GetAccessor)(*(void***)a)[0x13])(a);            // +0x4c
         void* c = AsGameData();
-        if (TrikeCheck((VtObj*)b, 0) && FUN_00b673c0(c)) {
+        if (((VtObj*)b)->TrikeCheck(0) && FUN_00b673c0(c)) {
             float f = FUN_00b685e0((Obj*)c);
             FUN_00b69930(c, f);
         }

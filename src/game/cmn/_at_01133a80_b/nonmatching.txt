@@ -1,1 +1,2 @@
-01133c90  403  regalloc: complete; 16 bytes left: retail tests the first block pointer in ecx and only then moves it to edi (pushing edi after the early exit), ours loads it straight into edi and pushes edi in the prologue.
+
+01133c90 262 complete FUN_01133c90: shrink - release fully-used node blocks back to the allocatorequiv WEAK 360/400 valid 15.5% cov.; flags: /vc71 /O2 /MD /Gy /TP /arch:SSE

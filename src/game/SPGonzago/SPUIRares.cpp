@@ -218,6 +218,11 @@ void __fastcall FUN_010646f0(void* self, void* /*edx*/)
   ((cUIMissionCardPanel*)p)->ShutdownA();
 }
 
+void* __cdecl FUN_008105b0();                 // 0x008105b0 cSPUILayout::FindWindowByID
+u8    __cdecl FUN_0082a140();                 // 0x0082a140 SFV::Create
+float __cdecl FUN_0082a4e0(void* self);       // 0x0082a4e0 SFV::GetScrollOffset
+void  __cdecl FUN_00663860();                 // 0x00663860 cSPUIFeedList::FUN_00663860
+
 // @ 0x01064760
 void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void* a4, void* a5)
 {
@@ -226,10 +231,14 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
   *(u8*)(p + 0x40) = 0;
   *(u32*)(p + 0x44) = 0;
 
-  float rect[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+  u32 local_10 = 0;
+  float local_c = 0.0f;
+  u32 local_8 = 0;
+  (void)local_c; (void)local_8;
 
-  void* w = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x5f00928, true);
-  ((bool(__fastcall*)(void*, void*, void*, const EA::ResourceMan::Key*))FUN_00e0a4c0)((cPaletteGrid*)(p + 0x48), 0, w, (const EA::ResourceMan::Key*)rect);
+  void* w = ((void* (__thiscall*)(void*, u32, int, void*))FUN_008105b0)(
+      *(void**)(p + 0x18), 0x5f00928, 1, &local_10);
+  ((void(__thiscall*)(void*, void*))FUN_00e0a4c0)((cPaletteGrid*)(p + 0x48), w);
 
   char* sfv = (char*)operator new[](0x48, "UI/cSPUIScrollFrameVertical", 0, 0, 0, 0);
   sfv = sfv ? (char*)((CSfv*)sfv)->Construct() : 0;
@@ -240,8 +249,9 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
     if (oldS != 0) (*(void(__thiscall**)(char*))(*(void***)oldS + 1))(oldS);
   }
 
-  (*(SFV**)(p + 0xb8))->Create(0xaef7d6ba, true, 0);
-  void* win = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x51a37b9, true);
+  ((u8 (__thiscall*)(void*, u32, int, int))FUN_0082a140)(*(void**)(p + 0xb8), 0xaef7d6ba, 1, 0);
+  void* win = ((void* (__thiscall*)(void*, u32, int, void*))FUN_008105b0)(
+      *(void**)(p + 0x18), 0x51a37b9, 1, &local_10);
   char* wc = (char*)win;
   if (wc != 0) {
     (*(void(__thiscall**)(char*))(*(void***)wc + 0))(wc);
@@ -251,13 +261,12 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
     char* sub = (char*)(*(void* (__thiscall**)(char*))(*(void***)wc + 0x10 / 4))(wc);
     (*(void(__thiscall**)(char*, char*))(*(void***)sub + 0xd8 / 4))(sub, own);
     float* r = (float*)(*(void* (__thiscall**)(char*))(*(void***)wc + 0x38 / 4))(wc);
-    rect[0] = r[0];
-    rect[1] = r[1];
-    rect[2] = r[2];
-    rect[3] = r[3];
-    float off = (*(SFV**)(p + 0xb8))->GetScrollOffset();
-    rect[2] += off;
-    (*(void(__thiscall**)(char*, void*))(*(void***)own + 0x6c / 4))(own, rect);
+    local_10 = *(u32*)&r[0];
+    local_c = r[2];
+    local_8 = *(u32*)&r[3];
+    float off = FUN_0082a4e0(*(void**)(p + 0xb8));
+    local_c += off;
+    (*(void(__thiscall**)(char*, void*))(*(void***)own + 0x6c / 4))(own, &local_10);
     (*(void(__thiscall**)(char*, char*))(*(void***)sub + 0xdc / 4))(sub, wc);
     (*(void(__thiscall**)(char*, char*))(*(void***)(char*)a2 + 0xd8 / 4))((char*)a2, wc);
     (*(void(__thiscall**)(char*, int, int))(*(void***)wc + 0x70 / 4))(wc, 0, 0);
@@ -274,8 +283,10 @@ void __fastcall FUN_01064760(void* self, void* /*edx*/, void* a2, void* a3, void
   }
 
   char* fl2 = *(char**)(p + 0xd0);
-  void* ww = (*(cSPUILayout**)(p + 0x18))->FindWindowByID(0x5f00660, true);
-  ((cSPUIFeedList*)fl2)->ReloadCallback(ww, 0xee896903, 0, 0);
+  void* ww = ((void* (__thiscall*)(void*, u32, int, void*))FUN_008105b0)(
+      *(void**)(p + 0x18), 0x5f00660, 1, &local_10);
+  ((void(__thiscall*)(void*, u32, int, int))FUN_00663860)(fl2, 0xee896903, 1, 0);
+  (void)ww;
   ((cSPUIFeedList*)fl2)->FUN_00663350(0);
   ((FeedList*)fl2)->FUN_00662920(0);
   if (wc != 0) {

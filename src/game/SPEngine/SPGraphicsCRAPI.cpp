@@ -107,67 +107,87 @@ void Hist3d(WuData* self, int* wt, int* mr, int* mg, int* mb, float* weights)
 // @ 0x006e1260
 void MomentPass(int* wt, int* mr, int* mg, int* mb, float* weights)
 {
-    int stridePlane = 0x1081; // 65 * 65
-    int strideRow = 0x41;     // 65
-    for (int r = 1; r <= 0x40; ++r) {
-        float areaW[66];
-        int areaWt[66];
-        int areaR[66];
-        int areaG[66];
-        int areaB[66];
-        for (int i = 0; i <= 0x40; ++i) {
-            areaW[i] = 0.0f;
-            areaWt[i] = 0;
-            areaG[i] = 0;
-            areaR[i] = 0;
-            areaB[i] = 0;
-        }
-        int baseCurr = r * stridePlane + strideRow + 1;
-        int basePrev = (r - 1) * stridePlane + strideRow + 1;
-        for (int g = 1; g <= 0x40; ++g) {
-            int lineWt = 0;
-            int lineR = 0;
-            int lineG = 0;
-            int lineB = 0;
-            float lineW = 0.0f;
-            for (int b = 1; b <= 0x40; ++b) {
-                int idx = baseCurr + (b - 1);
-                int prevIdx = basePrev + (b - 1);
-                lineWt += wt[idx];
-                lineR += mr[idx];
-                lineG += mg[idx];
-                lineB += mb[idx];
-                lineW += weights[idx];
-
-                areaWt[b] += lineWt;
-                areaR[b] += lineR;
-                areaG[b] += lineG;
-                areaB[b] += lineB;
-                areaW[b] += lineW;
-
-                wt[idx] = wt[prevIdx] + areaWt[b];
-                mr[idx] = mr[prevIdx] + areaR[b];
-                mg[idx] = mg[prevIdx] + areaG[b];
-                mb[idx] = mb[prevIdx] + areaB[b];
-                weights[idx] = weights[prevIdx] + areaW[b];
-            }
-            baseCurr += strideRow;
-            basePrev += strideRow;
-        }
-    }
+    int* local_568 = (int*)((int)mg + 0x430c);
+    int* local_570 = (int*)((int)mr + 0x108);
+    int outer = 0x40;
+    do {
+        float local_110[67];
+        int local_530[66];
+        int local_428[66];
+        int local_320[66];
+        int local_218[66];
+        for (int i = 0; i < 0x41; ++i) local_110[i] = 0.0f;
+        for (int i = 0; i < 0x41; ++i) local_530[i] = 0;
+        for (int i = 0; i < 0x41; ++i) local_218[i] = 0;
+        for (int i = 0; i < 0x41; ++i) local_428[i] = 0;
+        for (int i = 0; i < 0x41; ++i) local_320[i] = 0;
+        int mid = 0x40;
+        int* piVar2 = local_568;
+        int* piVar5 = local_570;
+        do {
+            int iVar4 = 0;
+            int iVar9 = 0;
+            int iVar7 = 0;
+            int local_574 = 0;
+            int local_56c = 0;
+            float fVar11 = 0.0f;
+            int inner = 0x40;
+            int* piVar3 = piVar2;
+            int* piVar6 = piVar5;
+            do {
+                iVar7 = iVar7 + *(int*)((int)piVar3 + ((int)wt - (int)mg));
+                local_56c = local_56c + piVar6[0x1081];
+                local_574 = local_574 + *piVar3;
+                iVar9 = iVar9 + *(int*)((int)piVar3 + ((int)mb - (int)mg));
+                int* dst = (int*)((int)local_320 + iVar4 + 4);
+                *dst = *dst + iVar9;
+                float fVar10 = *(float*)((int)piVar3 + ((int)weights - (int)mg));
+                dst = (int*)((int)local_218 + iVar4 + 4);
+                *dst = *dst + local_56c;
+                dst = (int*)((int)local_530 + iVar4 + 4);
+                *dst = *dst + iVar7;
+                dst = (int*)((int)local_428 + iVar4 + 4);
+                *dst = *dst + local_574;
+                fVar11 = fVar10 + fVar11;
+                *(int*)((int)piVar3 + ((int)wt - (int)mg)) =
+                    *(int*)(((int)wt - (int)mr) + (int)piVar6) + *(int*)((int)local_530 + iVar4 + 4);
+                piVar6[0x1081] = *piVar6 + *(int*)((int)local_218 + iVar4 + 4);
+                float fv = *(float*)((int)local_110 + iVar4 + 4);
+                *piVar3 = *(int*)(((int)mg - (int)mr) + (int)piVar6) + *(int*)((int)local_428 + iVar4 + 4);
+                fv = fv + fVar11;
+                *(int*)((int)piVar3 + ((int)mb - (int)mg)) =
+                    *(int*)(((int)mb - (int)mr) + (int)piVar6) + *(int*)((int)local_320 + iVar4 + 4);
+                *(float*)((int)piVar3 + ((int)weights - (int)mg)) =
+                    *(float*)(((int)weights - (int)mr) + (int)piVar6) + fv;
+                *(float*)((int)local_110 + iVar4 + 4) = fv;
+                piVar3 = piVar3 + 1;
+                piVar6 = piVar6 + 1;
+                iVar4 = iVar4 + 4;
+                inner = inner - 1;
+            } while (inner != 0);
+            piVar2 = piVar2 + 0x41;
+            piVar5 = piVar5 + 0x41;
+            mid = mid - 1;
+        } while (mid != 0);
+        local_570 = local_570 + 0x1081;
+        local_568 = local_568 + 0x1081;
+        outer = outer - 1;
+    } while (outer != 0);
 }
 
 // @ 0x006e1480
 int BoxMoments(const WuBox* box, const int* array)
 {
-    int b0 = box->b0;
     int b1 = box->b1;
-    int r1g1 = WuIndex(box->r1, box->g1, 0);
-    int r1g0 = WuIndex(box->r1, box->g0, 0);
-    int r0g1 = WuIndex(box->r0, box->g1, 0);
-    int r0g0 = WuIndex(box->r0, box->g0, 0);
-    return array[r1g1 + b1] - array[r1g1 + b0] - array[r1g0 + b1] + array[r1g0 + b0]
-         - array[r0g1 + b1] + array[r0g1 + b0] + array[r0g0 + b1] - array[r0g0 + b0];
+    int b0 = box->b0;
+    int r1g1 = (box->g1 + box->r1 * 0x41) * 0x41;
+    int r1g0 = (box->r1 * 0x41 + box->g0) * 0x41;
+    int r0g1 = (box->r0 * 0x41 + box->g1) * 0x41;
+    int r0g0 = (box->r0 * 0x41 + box->g0) * 0x41;
+    return ((((*(int*)((int)array + (b0 + r0g1) * 4) - *(int*)((int)array + (r0g0 + b0) * 4))
+              - *(int*)((int)array + (r0g1 + b1) * 4)) - *(int*)((int)array + (r1g0 + b1) * 4))
+             - *(int*)((int)array + (b0 + r1g1) * 4)) + *(int*)((int)array + (r0g0 + b1) * 4)
+           + *(int*)((int)array + (r1g0 + b0) * 4) + *(int*)((int)array + (b1 + r1g1) * 4);
 }
 
 // @ 0x006e1520
@@ -589,62 +609,80 @@ int CRAPI_diffuseerror(unsigned char* src, const unsigned char* pal, int x, int 
 // @ 0x006e22d0
 unsigned char CRAPI_getcolour(unsigned int color, int n, const unsigned char* pal, unsigned int hint)
 {
-    int weightedSq[512];
-    int sq[512];
+    int local_1000[512];
+    int local_800[512];
     unsigned int best = 1000000;
-    unsigned char a = (unsigned char)(color >> 0x18);
-    unsigned int r, b;
-    unsigned char g;
+    unsigned char bVar1 = (unsigned char)(color >> 0x18);
+    unsigned int uVar8;
+    unsigned char local_1013;
+    unsigned int uVar2;
     if ((hint & 1) == 0) {
-        r = color >> 0x10;
-        g = (unsigned char)(color >> 8);
-        b = color;
+        uVar8 = color >> 0x10;
+        local_1013 = (unsigned char)(color >> 8);
+        uVar2 = color;
     } else {
         int k = (color >> 0x19) + 0x80;
-        r = ((color >> 0x10 & 0xff) * k + 0x80) / 0xff;
-        g = (unsigned char)(((color >> 8 & 0xff) * k + 0x80) / 0xff);
-        b = ((color & 0xff) * k + 0x80) / 0xff;
+        uVar8 = ((color >> 0x10 & 0xff) * k + 0x80) / 0xff;
+        local_1013 = (unsigned char)(((color >> 8 & 0xff) * k + 0x80) / 0xff);
+        uVar2 = ((color & 0xff) * k + 0x80) / 0xff;
     }
-
-    for (int i = 0; i < 0x200; ++i) {
-        int v = i - 0x100;
-        sq[i] = v * v;
-        weightedSq[i] = (i < 0x100) ? (v * v) : (v * v * 10);
-    }
-
+    int v = -0x100;
+    int* pi = local_800;
+    int c = 0x200;
+    do {
+        *pi = v * v;
+        v = v + 1;
+        pi = pi + 1;
+        c = c - 1;
+    } while (c != 0);
+    pi = local_1000;
+    v = -0x100;
+    do {
+        *pi = (v + 0x100 < 0x100) ? v * v : v * v * 10;
+        pi = pi + 1;
+        v = v + 1;
+    } while (v + 0x100 < 0x200);
     zero_mem(gColorCacheIndex, -1, 0x8000);
     zero_mem(gColorCacheKey, -1, 0x8000);
-
-    unsigned int hash = (((color >> 8 & 0xff) * 0x21 + (color >> 0x10 & 0xff)) * 0x21 +
-                         (color & 0xff) * 0xc61 + 0xf85 + (color >> 0x18)) & 0x1fff;
-    if (gColorCacheKey[hash] != color || gColorCacheIndex[hash] < 0) {
-        const unsigned char* bestEntry = pal;
-        signed char alphaShift;
-        if ((hint & 1) == 0) alphaShift = 0;
-        else if (a == 0) alphaShift = 4;
-        else if (a < 0x11 || (0x6f < a && a < 0x91) || 0xef < a) alphaShift = 2;
-        else alphaShift = 1;
-
-        const unsigned char* curEntry = pal;
-        for (int i = 0; i < n; ++i) {
-            const unsigned char* entry = pal + i * 4;
-            const int* lut = (n < 3) ? weightedSq : sq;
-            unsigned int dist = (lut[((unsigned int)a - entry[3]) + 0x100] << alphaShift)
-                              + lut[((r & 0xff) - entry[2]) + 0x100]
-                              + lut[((b & 0xff) - entry[0]) + 0x100]
-                              + lut[((unsigned int)g - entry[1]) + 0x100];
-            if (dist < best) {
-                bestEntry = entry;
-                best = dist;
-                if (dist == 0) {
-                    curEntry = bestEntry;
-                    break;
+    unsigned int uVar5 = ((color >> 8 & 0xff) * 0x21 + (color >> 0x10 & 0xff)) * 0x21 +
+                         (color & 0xff) * 0xc61 + 0xf85 + (color >> 0x18) & 0x1fff;
+    if (*(unsigned int*)&gColorCacheKey[uVar5] != color || gColorCacheIndex[uVar5] < 0) {
+        const unsigned char* local_100c = pal;
+        signed char sVar11;
+        if ((hint & 1) == 0) sVar11 = 0;
+        else if (bVar1 == 0) sVar11 = 4;
+        else if ((bVar1 < 0x11) || ((0x6f < bVar1 && bVar1 < 0x91) || (0xef < bVar1))) sVar11 = 2;
+        else sVar11 = 1;
+        int local_1010 = 0;
+        const unsigned char* pbVar10 = pal;
+        if (0 < n) {
+            const unsigned char* pbVar7 = pal + 1;
+            do {
+                pbVar10 = pbVar7 - 1;
+                unsigned int uVar3;
+                if (n < 3) {
+                    uVar3 = (local_1000[((unsigned int)bVar1 - (unsigned int)pbVar7[2]) + 0x100] << sVar11) +
+                            local_1000[((uVar8 & 0xff) - (unsigned int)pbVar7[1]) + 0x100] +
+                            local_1000[((uVar2 & 0xff) - (unsigned int)*pbVar10) + 0x100] +
+                            local_1000[((unsigned int)local_1013 - (unsigned int)*pbVar7) + 0x100];
+                } else {
+                    uVar3 = (local_800[((unsigned int)bVar1 - (unsigned int)pbVar7[2]) + 0x100] << sVar11) +
+                            local_800[((uVar8 & 0xff) - (unsigned int)pbVar7[1]) + 0x100] +
+                            local_800[((uVar2 & 0xff) - (unsigned int)*pbVar10) + 0x100] +
+                            local_800[((unsigned int)local_1013 - (unsigned int)*pbVar7) + 0x100];
                 }
-            }
-            curEntry = bestEntry;
+                if (uVar3 < best) {
+                    local_100c = pbVar10;
+                    best = uVar3;
+                    if (uVar3 == 0) break;
+                }
+                local_1010 = local_1010 + 1;
+                pbVar7 = pbVar7 + 4;
+                pbVar10 = local_100c;
+            } while (local_1010 < n);
         }
-        gColorCacheKey[hash] = color;
-        gColorCacheIndex[hash] = (int)(curEntry - pal) >> 2;
+        *(unsigned int*)&gColorCacheKey[uVar5] = color;
+        gColorCacheIndex[uVar5] = (int)pbVar10 - (int)pal >> 2;
     }
     return 0;
 }
@@ -653,89 +691,116 @@ unsigned char CRAPI_getcolour(unsigned int color, int n, const unsigned char* pa
 void __stdcall CRAPI_remap(unsigned char* dst, const CRAPIRemapCtx* ctx, int dstStride, unsigned char* src, int srcStride,
                  int wide, const WuInvPal* invPal, int diffuse, unsigned int count, unsigned int rows)
 {
-    bool alphaBlend = ctx->alphaBlend > 0;
-    unsigned char* table = (unsigned char*)galloc(0x400);
-    if (alphaBlend) {
-        const unsigned char* srcPal = (const unsigned char*)ctx->palette;
-        unsigned char* out = table;
-        for (int k = 0; k < 0x40; ++k) {
-            for (int j = 0; j < 4; ++j) {
-                unsigned char alpha = srcPal[3];
-                unsigned int scale = (alpha >> 1) + 0x80;
-                out[3] = alpha;
-                out[2] = (unsigned char)((scale * srcPal[2] + 0x80) / 0xff);
-                out[1] = (unsigned char)((scale * srcPal[1] + 0x80) / 0xff);
-                out[0] = (unsigned char)((scale * srcPal[0] + 0x80) / 0xff);
-                out += 4;
-                srcPal += 4;
-            }
-        }
+    int ctxv = (int)ctx;
+    int iVar2 = (int)invPal;
+    bool bVar1 = 0 < *(int*)(ctxv + 0x438);
+    int table = (int)galloc(0x400);
+    if (bVar1) {
+        const unsigned char* pb = (const unsigned char*)(ctxv + 0x2b);
+        unsigned char* out = (unsigned char*)(table + 2);
+        int k = 0x40;
+        do {
+            out[1] = *pb;
+            *out = (char)((((*pb >> 1) + 0x80) * (unsigned int)pb[-1] + 0x80) / 0xff);
+            out[-1] = (char)((((*pb >> 1) + 0x80) * (unsigned int)pb[-2] + 0x80) / 0xff);
+            out[-2] = (char)((((*pb >> 1) + 0x80) * (unsigned int)pb[-3] + 0x80) / 0xff);
+            out[5] = pb[4];
+            out[4] = (char)((((pb[4] >> 1) + 0x80) * (unsigned int)pb[3] + 0x80) / 0xff);
+            out[3] = (char)((((pb[4] >> 1) + 0x80) * (unsigned int)pb[2] + 0x80) / 0xff);
+            out[2] = (char)((((pb[4] >> 1) + 0x80) * (unsigned int)pb[1] + 0x80) / 0xff);
+            out[9] = pb[8];
+            out[8] = (char)((((pb[8] >> 1) + 0x80) * (unsigned int)pb[7] + 0x80) / 0xff);
+            out[7] = (char)((((pb[8] >> 1) + 0x80) * (unsigned int)pb[6] + 0x80) / 0xff);
+            out[6] = (char)((((pb[8] >> 1) + 0x80) * (unsigned int)pb[5] + 0x80) / 0xff);
+            out[0xd] = pb[0xc];
+            out[0xc] = (char)((((pb[0xc] >> 1) + 0x80) * (unsigned int)pb[0xb] + 0x80) / 0xff);
+            out[0xb] = (char)((((pb[0xc] >> 1) + 0x80) * (unsigned int)pb[10] + 0x80) / 0xff);
+            out[10] = (char)((((pb[0xc] >> 1) + 0x80) * (unsigned int)pb[9] + 0x80) / 0xff);
+            out = out + 0x10;
+            pb = pb + 0x10;
+            k = k - 1;
+        } while (k != 0);
     } else {
-        const unsigned char* srcPal = (const unsigned char*)ctx->palette;
-        unsigned char* out = table;
-        for (int k = 0; k < 0x100; ++k) {
-            out[3] = srcPal[3];
-            out[2] = srcPal[2];
-            out[1] = srcPal[1];
-            out[0] = srcPal[0];
-            srcPal += 4;
-            out += 4;
-        }
+        unsigned char* out = (unsigned char*)(table + 2);
+        const unsigned char* in = (const unsigned char*)(ctxv + 0x2a);
+        int k = 0x100;
+        do {
+            out[1] = in[1];
+            *out = *in;
+            out[-1] = in[-1];
+            out[-2] = in[-2];
+            in = in + 4;
+            out = out + 4;
+            k = k - 1;
+        } while (k != 0);
     }
-
-    if (invPal == 0)
+    if ((int)invPal == 0)
         zero_mem(gColorCacheIndex, -1, 0x8000);
     if (diffuse < 0 || 3 < diffuse)
         diffuse = 1;
-
-    for (unsigned int row = 0; row < rows; ++row) {
-        if (wide < 9) {
-            for (unsigned int i = 0; i < count; ++i) {
-                unsigned char col;
-                if (invPal == 0) {
-                    col = CRAPI_getcolour(ctx->palette[src[i]], ctx->numColors, table, alphaBlend);
-                } else {
-                    unsigned int shiftR = (1 << (invPal->bits[1] & 0x1f));
-                    unsigned int shiftG = (1 << (invPal->bits[2] & 0x1f));
-                    unsigned int idx = (src[i * 1 + 2] >> (8 - invPal->bits[1] & 0x1f)) * shiftR * shiftR
-                                     + (src[i * 1 + 1] >> (8 - invPal->bits[2] & 0x1f)) * shiftG
-                                     + (src[i * 1 + 0] >> (8 - invPal->bits[3] & 0x1f));
-                    col = invPal->data[idx];
+    unsigned int row = 0;
+    if (rows != 0) {
+        do {
+            if (wide < 9) {
+                if (count != 0) {
+                    unsigned int cnt = count;
+                    unsigned char* p = src;
+                    do {
+                        unsigned char col;
+                        if ((int)invPal == 0) {
+                            col = CRAPI_getcolour(*(unsigned int*)(ctxv + 0x28 + (unsigned int)*p * 4),
+                                                  *(int*)(ctxv + 0x24), (unsigned char*)table, bVar1);
+                        } else {
+                            col = *(unsigned char*)((unsigned int)(p[2] >> (8U - *(char*)(iVar2 + 9) & 0x1f)) *
+                                                    (1 << (*(unsigned char*)(iVar2 + 9) & 0x1f)) *
+                                                    (1 << (*(unsigned char*)(iVar2 + 9) & 0x1f)) + 0x10 +
+                                                    (unsigned int)(p[1] >> (8 - *(unsigned char*)(iVar2 + 10) & 0x1f)) *
+                                                    (1 << (*(unsigned char*)(iVar2 + 10) & 0x1f)) + iVar2 +
+                                                    (unsigned int)(*p >> (8U - *(char*)(iVar2 + 0xb) & 0x1f)));
+                        }
+                        p[(int)dst - (int)src] = col;
+                        p = p + 1;
+                        cnt = cnt - 1;
+                    } while (cnt != 0);
                 }
-                dst[i] = col;
+            } else {
+                unsigned int col2 = 0;
+                unsigned char* p = dst;
+                unsigned char* q = src;
+                if (count != 0) {
+                    do {
+                        unsigned char col;
+                        if ((int)invPal == 0) {
+                            col = CRAPI_getcolour(*(unsigned int*)q, *(int*)(ctxv + 0x24), (unsigned char*)table, bVar1);
+                        } else {
+                            if (0xf9 < q[3]) {
+                                col = *(unsigned char*)((unsigned int)(q[2] >> (8U - *(char*)(iVar2 + 9) & 0x1f)) *
+                                                        (1 << (*(unsigned char*)(iVar2 + 9) & 0x1f)) *
+                                                        (1 << (*(unsigned char*)(iVar2 + 9) & 0x1f)) + 0x10 +
+                                                        (unsigned int)(q[1] >> (8 - *(unsigned char*)(iVar2 + 10) & 0x1f)) *
+                                                        (1 << (*(unsigned char*)(iVar2 + 10) & 0x1f)) + iVar2 +
+                                                        (unsigned int)(*q >> (8U - *(char*)(iVar2 + 0xb) & 0x1f)));
+                            } else {
+                                col = 0xff;
+                            }
+                        }
+                        *p = col;
+                        if (diffuse != 0)
+                            CRAPI_diffuseerror(q, (const unsigned char*)(ctxv + 0x28 + (unsigned int)*p * 4), col2, row,
+                                               count, rows, srcStride, (const CRAPIDitherMap*)gDitherErrorMaps[diffuse]);
+                        col2 = col2 + 1;
+                        p = p + 1;
+                        q = q + 4;
+                    } while (col2 < count);
+                }
             }
-        } else {
-            unsigned char* p = dst;
-            unsigned char* q = src;
-            for (unsigned int colIdx = 0; colIdx < count; ++colIdx) {
-                unsigned char col;
-                if (invPal == 0) {
-                    col = CRAPI_getcolour(*(unsigned int*)q, ctx->numColors, table, alphaBlend);
-                } else if (q[3] > 0xf9) {
-                    unsigned int shiftR = (1 << (invPal->bits[1] & 0x1f));
-                    unsigned int shiftG = (1 << (invPal->bits[2] & 0x1f));
-                    unsigned int idx = (q[2] >> (8 - invPal->bits[1] & 0x1f)) * shiftR * shiftR
-                                     + (q[1] >> (8 - invPal->bits[2] & 0x1f)) * shiftG
-                                     + (q[0] >> (8 - invPal->bits[3] & 0x1f));
-                    col = invPal->data[idx];
-                } else {
-                    col = 0xff;
-                }
-                *p = col;
-                if (diffuse != 0) {
-                    CRAPI_diffuseerror(q, (const unsigned char*)&ctx->palette[*p], colIdx, row,
-                                       count, rows, srcStride, (const CRAPIDitherMap*)gDitherErrorMaps[diffuse]);
-                }
-                p += 1;
-                q += 4;
-            }
-        }
-        dst += dstStride;
-        src += srcStride;
+            dst = dst + dstStride;
+            src = src + srcStride;
+            row = row + 1;
+        } while (row < rows);
     }
-
     if (table != 0)
-        gfree(table);
+        gfree((void*)table);
 }
 
 // globals this file uses, with the values the game starts with

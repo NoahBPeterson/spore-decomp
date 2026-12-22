@@ -385,6 +385,8 @@ void* RetailEditorHandle::GetZeroVector(void* out)
 namespace SP {
 void RetailEditorHandle::SetState(int state, bool animate)
 {
+#define ANIM(pAnimator, model, prop, value, time) \
+    ((void(__thiscall*)(void*, ModelAutoRef<RetailMWModel>, int, float, float, int))(*reinterpret_cast<void***>(pAnimator))[6])((pAnimator), (model), (prop), (value), (time), 1)
     if (state != mCurrentState && mCurrentState == 1) {
         if (GetModel())
             ((Model*)GetModel())->SetFlag(true);
@@ -399,11 +401,11 @@ void RetailEditorHandle::SetState(int state, bool animate)
     time = (state == 1) ? mFadeOutTime : mFadeInTime;
 
     if (GetModel()) {
-        float oldAlpha = GetStateTime(mCurrentState, 0.0f, false);
-        float newAlpha = GetStateTime(state, 0.0f, false);
+        float oldAlpha = ((float(__thiscall*)(RetailEditorHandle*, int))(*reinterpret_cast<void***>(this))[0xe])(this, mCurrentState);
+        float newAlpha = ((float(__thiscall*)(RetailEditorHandle*, int))(*reinterpret_cast<void***>(this))[0xe])(this, state);
         if (oldAlpha != newAlpha) {
             if (animate)
-                StartHandleAnim(animator, mModel, 4, newAlpha, time);
+                ANIM(animator, mModel, 4, newAlpha, time);
             else
                 GetModel()->mAlpha = newAlpha;
         }
@@ -412,9 +414,9 @@ void RetailEditorHandle::SetState(int state, bool animate)
         GetHandleColor(&newColor, state);
         if (Vector3_NotEqual(&oldColor, &newColor)) {
             if (animate) {
-                StartHandleAnim(animator, mModel, 1, newColor.x, time);
-                StartHandleAnim(animator, mModel, 2, newColor.y, time);
-                StartHandleAnim(animator, mModel, 3, newColor.z, time);
+                ANIM(animator, mModel, 1, newColor.x, time);
+                ANIM(animator, mModel, 2, newColor.y, time);
+                ANIM(animator, mModel, 3, newColor.z, time);
             } else {
                 Vector3F& dst = GetModel()->mColor;
                 dst = newColor;
@@ -427,7 +429,7 @@ void RetailEditorHandle::SetState(int state, bool animate)
         float newAlpha = GetOverdrawAlpha(state);
         if (oldAlpha != newAlpha) {
             if (animate)
-                StartHandleAnim(animator, mOverdrawModel, 4, newAlpha, time);
+                ANIM(animator, mOverdrawModel, 4, newAlpha, time);
             else
                 GetOverdrawModel()->mAlpha = newAlpha;
         }
@@ -436,9 +438,9 @@ void RetailEditorHandle::SetState(int state, bool animate)
         GetOverdrawColor(&newColor, state);
         if (Vector3_NotEqual(&oldColor, &newColor)) {
             if (animate) {
-                StartHandleAnim(animator, mOverdrawModel, 1, newColor.x, time);
-                StartHandleAnim(animator, mOverdrawModel, 2, newColor.y, time);
-                StartHandleAnim(animator, mOverdrawModel, 3, newColor.z, time);
+                ANIM(animator, mOverdrawModel, 1, newColor.x, time);
+                ANIM(animator, mOverdrawModel, 2, newColor.y, time);
+                ANIM(animator, mOverdrawModel, 3, newColor.z, time);
             } else {
                 Vector3F& dst = GetOverdrawModel()->mColor;
                 dst = newColor;
@@ -446,6 +448,7 @@ void RetailEditorHandle::SetState(int state, bool animate)
         }
     }
     mCurrentState = state;
+#undef ANIM
 }
 }  // namespace SP
 

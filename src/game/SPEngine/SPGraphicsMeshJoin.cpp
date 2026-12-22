@@ -3870,6 +3870,11 @@ struct Key {
     u32_s0072_f830 mInstance; u32_s0072_f830 mType; u32_s0072_f830 mGroup;
     Key(u32_s0072_f830 instance, u32_s0072_f830 type, u32_s0072_f830 group) : mInstance(instance), mType(type), mGroup(group) {}
 };
+struct Key64 {
+    u32_s0072_f830 mInstance; u32_s0072_f830 mType; u32_s0072_f830 mGroup;
+    Key64(unsigned __int64 instance, u32_s0072_f830 type, u32_s0072_f830 group)
+        : mInstance((u32_s0072_f830)instance), mType(type), mGroup(group) {}
+};
 }
 namespace resfac {
 struct IRefObj {
@@ -3940,7 +3945,7 @@ virtual void r04();
 virtual void r08();
 virtual void r0c();
 virtual void r10();
-    virtual bool GetResource(const Key& key, void* outRef);   // +0x14
+    virtual bool GetResource(const Key64& key, void* outRef);   // +0x14
 };
 }
 
@@ -4034,10 +4039,10 @@ extern "C" void __cdecl FUN_0072fff0(resfac::ResDesc* desc, resfac::RV<palette::
 {
     using namespace resfac;
 
-    Key key(desc->mInstance, 0x1c135da, desc->mGroup);
-    RefPtr<CEditorRes> resource;
+    Key64 key((unsigned __int64)desc->mInstance, 0x1c135da, desc->mGroup);
+    EA::AutoRefCount<CEditorRes> resource;
 
-    if (!((ResourceManager*)SP::ResourceManager())->GetResource(key, &resource)) {
+    if (!((ResourceManager*)SP::ResourceManager())->GetResource(key, resource.AsPPTypeParam())) {
         resource = new("Graphics", 0, 0, 0, 0) CEditorRes();
         FUN_0072f9b0(desc, &resource->mParts);
         desc->mInstance = key.mInstance;

@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 0072f9b0 1274 Complete: same 23 calls/vcalls in order, 1539 vs 1592 B; stack layout of the two section vectors, the 12 matrix-row temps and EH states differ (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-)
-0072fff0 313 Complete: 445 vs 544 B, same calls (GetResource/CEditorRes/FUN_0072f9b0/FUN_006acfe0/SetCachingType + PartHolder push_back in order); desc held in esi vs ebp, the new-CEditorRes scratch slot and EH state stores are scheduled differently (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-; equiv UNSUPPORTED 0/400 valid, pointer-soup read faults)
 00720290 393 MeshAdj::AddTri: logic complete; huge /O2 scheduling/register diff vs a differently-sized symbol (likely inlined-helper driven)
 00720590 107 HashVec: complete; FNV hash loop and constant handling differ (addss register reuse) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00720620 94 cHeap::HeapifyDown: complete; pointer-count subtraction and comiss branch direction differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
@@ -50,3 +49,4 @@
 00732360  0  other: moved from slices/s00731620/s00731620.cpp
 00730d10  4482  COMPLETE translation (float-normal sibling of 0x00730240); not byte-exact: x87/SSE normalisation leaves 1-2 ulp on the intended p3<=4 path, and fuzzed p3>4 reads past the retail 6-slot
 00731620  3793  COMPLETE translation (float-weight vertex blend, sibling of 0x00730d10); retail SSE build (/O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast) matches behaviour, layout 3062 vs 2113 bytes.
+0072fff0  458  Complete: 445 vs 544 B, same calls (GetResource/CEditorRes/FUN_0072f9b0/FUN_006acfe0/SetCachingType + PartHolder push_back in order); desc held in esi vs ebp, the new-CEditorRes scratch slot and EH state stores are scheduled differentlyequiv UNSUPPORTED 0/400 valid, pointer-soup read faults); flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-

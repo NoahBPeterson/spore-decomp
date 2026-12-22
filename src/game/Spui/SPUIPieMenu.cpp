@@ -701,6 +701,7 @@ bool cSPUIPieMenu::ContainsWindow(PieWindow* win)
     return result;
 }
 
+#pragma float_control(precise, off, push)
 // @ 0x008183a0
 void __stdcall DrawPieRay(IPieDraw* dr, const float* p2, const float* p3, int c1, int c2, float width, EA::COM::IUnknown32* tex)
 {
@@ -731,6 +732,7 @@ void __stdcall DrawPieRay(IPieDraw* dr, const float* p2, const float* p3, int c1
     }
     dr->FillTriGrad(p2, c1, &pts[2], c2, &pts[0], c2);
 }
+#pragma float_control(pop)
 
 #pragma float_control(precise, off, push)
 // @ 0x00818500

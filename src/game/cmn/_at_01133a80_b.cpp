@@ -27,6 +27,110 @@ public:
 // @ 0x01133c30  
 
 // @ 0x01133c90  shrink: release fully-used blocks
+extern void* g_sys;                        // 0x016e61a8  rw::audio::core::System
+bool __fastcall FUN_01133c90(rw::audio::core::Collection* c)
+{
+	typedef rw::audio::core::Collection::ItemNode ItemNode;
+	typedef rw::audio::core::Collection::NodeBlockHeader NodeBlockHeader;
+	typedef rw::audio::core::Collection::ItemHandle ItemHandle;
+
+	NodeBlockHeader* blk = (NodeBlockHeader*)c->mNodeBlocks.phead;
+	bool r = false;
+	if (blk != 0 && blk->node.pnext != 0 && blk->size <= c->mCapacity - c->mSize)
+	{
+		int i = 0;
+		ItemNode* n = (ItemNode*)((char*)blk + 8);
+		ItemNode* start = n;
+		if (blk->size > 0)
+		{
+			for (;;)
+			{
+				if (n->pHandle == 0)
+				{
+					if (n == (ItemNode*)c->mFree.phead)
+						c->mFree.phead = n->node.pnext;
+					if (n->node.pprev != 0)
+						n->node.pprev->pnext = n->node.pnext;
+					if (n->node.pnext != 0)
+						n->node.pnext->pprev = n->node.pprev;
+				}
+				i++;
+				n = (ItemNode*)((char*)n + 0xc);
+				if (i >= blk->size)
+					break;
+			}
+		}
+		int local4 = 0;
+		if (blk->size > 0)
+		{
+			do
+			{
+				ItemNode* p = (ItemNode*)start->pHandle;
+				if (p != 0)
+				{
+					ItemNode* q = (ItemNode*)p->node.pnext;
+					p->node.pnext = 0;
+					q->pHandle = 0;
+					if (q == (ItemNode*)c->mUsed.phead)
+						c->mUsed.phead = q->node.pnext;
+					if (q->node.pprev != 0)
+						q->node.pprev->pnext = q->node.pnext;
+					if (q->node.pnext != 0)
+						q->node.pnext->pprev = q->node.pprev;
+					q->node.pnext = c->mFree.phead;
+					q->node.pprev = 0;
+					if (c->mFree.phead != 0)
+						c->mFree.phead->pprev = &q->node;
+					c->mFree.phead = &q->node;
+					c->mSize--;
+					if (start == (ItemNode*)c->mFree.phead)
+						c->mFree.phead = start->node.pnext;
+					if (start->node.pprev != 0)
+						start->node.pprev->pnext = start->node.pnext;
+					if (start->node.pnext != 0)
+						start->node.pnext->pprev = start->node.pprev;
+					bool grewFree = false;
+					if (c->mFree.phead == 0)
+					{
+						if ((char)c->AddCapacity(c->mSize + 1) != 0)
+							grewFree = true;
+					}
+					if (!grewFree)
+					{
+						ItemNode* f = (ItemNode*)c->mFree.phead;
+						if (f != 0)
+						{
+							c->mFree.phead = f->node.pnext;
+							if (c->mFree.phead != 0)
+								c->mFree.phead->pprev = 0;
+						}
+						f->pHandle = (ItemHandle*)p;
+						p->node.pnext = &f->node;
+						f->node.pnext = c->mUsed.phead;
+						f->node.pprev = 0;
+						if (c->mUsed.phead != 0)
+							c->mUsed.phead->pprev = &f->node;
+						c->mUsed.phead = &f->node;
+						c->mSize++;
+					}
+				}
+				local4++;
+				start = (ItemNode*)((char*)start + 0xc);
+			} while (local4 < blk->size);
+		}
+		if (c->mNodeBlocks.phead != 0)
+		{
+			c->mNodeBlocks.phead = blk->node.pnext;
+			if (c->mNodeBlocks.phead == 0)
+				c->mNodeBlocks.ptail = 0;
+			c->mNodeBlocks.entries--;
+		}
+		c->mCapacity -= blk->size;
+		((System*)g_sys)->Free(blk, 0);
+		r = 1;
+	}
+	return r;
+}
 
 // the list operations Collection::Clear is made of (inlined in retail)
 namespace rw { namespace audio { namespace core {

@@ -197,6 +197,7 @@ struct tAtomVec {
     tAtomVec(const tAtomVec& s);                           // 0x00a3d5b0 (vector<_atom> copy ctor)
     void CopyCtor(const tAtomVec& s);                      // 0x00a3d5b0 (vector<_atom> copy ctor)
     void Assign(const tAtomVec& s);                        // 0x00a6a6a0 (vector<_atom>::operator=)
+    tAtomVec& operator=(const tAtomVec& s) { Assign(s); return *this; }
     _atom* back() { return mpEnd - 1; }
     void PushBackDefault() {
         _atom* e = mpEnd;
@@ -225,6 +226,7 @@ struct VecTItem {
     tItem* back() { return mpEnd - 1; }
     void DestroyItems(tItem* first, tItem* last) throw();  // 0x00bdc770 (destroy range<tItem>)
     void Assign(const VecTItem& s);                        // 0x00a3e130 (vector<tItem>::operator=)
+    VecTItem& operator=(const VecTItem& s) { Assign(s); return *this; }
     void DoInsertAtom(tItem* pos, const tItem* value);     // 0x00a3f880
     void PushBackDefault();                                // 0x00a3fb00
     VecTItem() {}
@@ -431,56 +433,38 @@ Track::~Track() throw()
 {
 }
 
+static __forceinline tItem* UninitMoveItems(tItem* first, tItem* last, tItem* dest)
+{
+    tItem* const result = UninitCopyItems(first, last, dest);
+    FUN_00bda890(first, last, dest);
+    return result;
+}
+
 // @ 0x00a3f880
 void VecTItem::DoInsertAtom(tItem* pos, const tItem* value)
 {
-    tItem* end = mpEnd;
-    if (end != mpCapacity) {
+    if (mpEnd != mpCapacity) {
         const tItem* v = value;
-        if (pos <= v && v < end) v += 1;
-        if (end) {
-            tItem* prev = end - 1;
-            end->a = prev->a;
-            end->b = prev->b;
-            end->c = prev->c;
-            end->v.CopyCtor(prev->v);
-        }
+        if (v >= pos && v < mpEnd)
+            ++v;
+        ::new (mpEnd) tItem(*(mpEnd - 1));
         CopyBackwardItems(pos, mpEnd - 1, mpEnd);
-        tItem* d = pos;
-        d->a = v->a;
-        d->b = v->b;
-        d->c = v->c;
-        d->v.Assign(v->v);
-        mpEnd = mpEnd + 1;
-        return;
-    }
-    int n = mpEnd - mpBegin;
-    tItem* nd;
-    if (n == 0) {
-        n = 1;
-        nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
+        *pos = *v;
+        ++mpEnd;
     } else {
-        n = n * 2;
-        if (n == 0) nd = 0;
-        else nd = static_cast<tItem*>(operator new[](n * sizeof(tItem), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        tItem* const pNewData = nNewSize ? static_cast<tItem*>(operator new[](nNewSize * sizeof(tItem), kEastlTag, 0, 0, kEastlAllocFile, 0xd1)) : 0;
+        tItem* pNewEnd = UninitMoveItems(mpBegin, pos, pNewData);
+        ::new (pNewEnd) tItem(*value);
+        ++pNewEnd;
+        pNewEnd = UninitMoveItems(pos, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    tItem* p = mpBegin;
-    tItem* endp = UninitCopyItems(p, pos, nd);
-    FUN_00bda890(p, pos, nd);
-    if (endp) {
-        endp->a = value->a;
-        endp->b = value->b;
-        endp->c = value->c;
-        endp->v.CopyCtor(value->v);
-    }
-    tItem* save = mpEnd;
-    tItem* ni = UninitCopyItems(pos, save, endp + 1);
-    FUN_00bda890(pos, save, endp + 1);
-    tItem* ob = mpBegin;
-    if (ob != 0 && ((int*)ob)[-1] != 0) operator delete(ob);
-    mpBegin = nd;
-    mpEnd = ni;
-    mpCapacity = nd + n;
 }
 
 // VecTE's copy constructor as eastl writes it: VectorBase(n, allocator) inline, then
@@ -633,44 +617,43 @@ void FUN_00a3fdc0(Holder_00a3fdc0* p) {
     Fun_00a49650(p->f28, 0x34);
 }
 
+static __forceinline TrackEntry* UninitMoveTrackEntries(TrackEntry* first, TrackEntry* last, TrackEntry* dest)
+{
+    TrackEntry* const result = UninitCopyTrackEntries(first, last, dest);
+    DestroyTrackEntryRange(first, last, reinterpret_cast<int>(dest));
+    return result;
+}
+
 // @ 0x00a3fde0
 void VecTE::DoInsertValue(TrackEntry* pos, const TrackEntry& value)
 {
-    TrackEntry* end = mpEnd;
-    if (end != mpCapacity) {
+    if (mpEnd != mpCapacity) {
         const TrackEntry* v = &value;
-        if (pos <= v && v < end) v += 1;
-        if (end)
-            ::new (end) TrackEntry(*(end - 1));
-        CopyBackwardTrackEntries(pos, end - 1, end);
-        if (v != pos)
-            ((BasicString*)&pos->mName)->assign(v->mName.mpBegin, v->mName.mpEnd);
-        pos->mItems.Assign(v->mItems);
-        mpEnd = end + 1;
-        return;
-    }
-    int n = mpEnd - mpBegin;
-    TrackEntry* nd;
-    if (n == 0) {
-        n = 1;
-        nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
+        if (v >= pos && v < mpEnd)
+            ++v;
+        ::new (mpEnd) TrackEntry(*(mpEnd - 1));
+        CopyBackwardTrackEntries(pos, mpEnd - 1, mpEnd);
+        *pos = *v;
+        ++mpEnd;
     } else {
-        n = n * 2;
-        if (n == 0) nd = 0;
-        else nd = static_cast<TrackEntry*>(operator new[](n * sizeof(TrackEntry), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        TrackEntry* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(TrackEntry);
+            pNewData = static_cast<TrackEntry*>(operator new[](nBytes, kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
+        } else {
+            pNewData = 0;
+        }
+        TrackEntry* pNewEnd = UninitMoveTrackEntries(mpBegin, pos, pNewData);
+        ::new (pNewEnd) TrackEntry(value);
+        pNewEnd = UninitMoveTrackEntries(pos, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    TrackEntry* oldBegin = mpBegin;
-    TrackEntry* endp = UninitCopyTrackEntries(oldBegin, pos, nd);
-    DestroyTrackEntryRange(oldBegin, pos, reinterpret_cast<int>(nd));
-    if (endp)
-        ::new (endp) TrackEntry(value);
-    TrackEntry* oldEnd = mpEnd;
-    TrackEntry* ni = UninitCopyTrackEntries(pos, oldEnd, endp + 1);
-    DestroyTrackEntryRange(pos, oldEnd, reinterpret_cast<int>(endp + 1));
-    if (oldBegin != 0 && ((int*)oldBegin)[-1] != 0) operator delete(oldBegin);
-    mpEnd = ni;
-    mpBegin = nd;
-    mpCapacity = nd + n;
 }
 
 // @ 0x00a3ffa0
@@ -759,45 +742,43 @@ Track* CopyBackwardTracks(Track* first, Track* last, Track* dst)
     return dst;
 }
 
+static __forceinline Track* UninitMoveTracks(Track* first, Track* last, Track* dest)
+{
+    Track* const result = UninitCopyTracks(first, last, dest);
+    FUN_00a3f840(first, last, reinterpret_cast<int>(dest));
+    return result;
+}
+
 // @ 0x00a40230
 void VecTrack::DoInsertValue(Track* pos, const Track& value)
 {
-    Track* end = mpEnd;
-    if (end != mpCapacity) {
+    if (mpEnd != mpCapacity) {
         const Track* v = &value;
-        if (pos <= v && v < end) v += 1;
-        if (end)
-            ::new (end) Track(*(end - 1));
-        CopyBackwardTracks(pos, end - 1, end);
-        if (v != pos)
-            ((BasicString*)&pos->mName)->assign(v->mName.mpBegin, v->mName.mpEnd);
-        pos->mShufflers = v->mShufflers;
-        pos->mRythms = v->mRythms;
-        mpEnd = end + 1;
-        return;
-    }
-    int n = mpEnd - mpBegin;
-    Track* nd;
-    if (n == 0) {
-        n = 1;
-        nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
+        if (v >= pos && v < mpEnd)
+            ++v;
+        ::new (mpEnd) Track(*(mpEnd - 1));
+        CopyBackwardTracks(pos, mpEnd - 1, mpEnd);
+        *pos = *v;
+        ++mpEnd;
     } else {
-        n = n * 2;
-        if (n == 0) nd = 0;
-        else nd = static_cast<Track*>(operator new[](n * sizeof(Track), kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Track* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Track);
+            pNewData = static_cast<Track*>(operator new[](nBytes, kEastlTag, 0, 0, kEastlAllocFile, 0xd1));
+        } else {
+            pNewData = 0;
+        }
+        Track* pNewEnd = UninitMoveTracks(mpBegin, pos, pNewData);
+        ::new (pNewEnd) Track(value);
+        pNewEnd = UninitMoveTracks(pos, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    Track* oldBegin = mpBegin;
-    Track* endp = UninitCopyTracks(oldBegin, pos, nd);
-    FUN_00a3f840(oldBegin, pos, reinterpret_cast<int>(nd));
-    if (endp)
-        ::new (endp) Track(value);
-    Track* oldEnd = mpEnd;
-    Track* ni = UninitCopyTracks(pos, oldEnd, endp + 1);
-    FUN_00a3f840(pos, oldEnd, reinterpret_cast<int>(endp + 1));
-    if (oldBegin != 0 && ((int*)oldBegin)[-1] != 0) operator delete(oldBegin);
-    mpEnd = ni;
-    mpBegin = nd;
-    mpCapacity = nd + n;
 }
 
 // @ 0x00a40410

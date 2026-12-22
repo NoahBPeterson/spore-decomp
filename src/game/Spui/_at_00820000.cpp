@@ -882,7 +882,7 @@ template<class K, class V> struct RbNode : RbNodeBase {
 };
 template<class K, class V> struct RbPair {
     K first; V second;
-    RbPair(const K& k, const V& v) : first(k), second() { (void)v; }
+    RbPair(const K& k, const V& v) : first(k), second(v) {}
     struct InitializeKey {};
     RbPair(const K& k, InitializeKey) : first(k) {}
 };
@@ -1101,7 +1101,13 @@ void Cursor::Next() {
 
 // @ 0x0082dae0
 Slot16& XmlIdMap::Index(const uint32_t& key)
-{ return (*this)[key]; }
+{
+    RbIterBase itLower(lower_bound(key));
+    if (itLower.mpNode == end().mpNode || key < static_cast<node_type*>(itLower.mpNode)->first) {
+        itLower = insert(itLower, value_type(key, Slot16()));
+    }
+    return static_cast<node_type*>(itLower.mpNode)->second;
+}
 
 // @ 0x0082db80
 int& ObjectBindingMap::Index(SerObject* const& key)

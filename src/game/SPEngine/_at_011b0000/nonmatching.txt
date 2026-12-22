@@ -9,3 +9,5 @@
 011bbf10  0  migrate: byte-exact in slices/s011bb2b0/conf_lib.cpp (_NCONF_get_string), not yet byte-exact in src/game: the C++ version builds with /TP in this translation unit, not with the slice's /TC and scratch OpenSSL headers
 011bbf70  0  migrate: byte-exact in slices/s011bb2b0/conf_lib.cpp (_CONF_get_section), not yet byte-exact in src/game: the C++ version builds with /TP in this translation unit, not with the slice's /TC and scratch OpenSSL headers
 011bbfe0  0  migrate: byte-exact in slices/s011bb2b0/conf_lib.cpp (_CONF_get_string), not yet byte-exact in src/game: the C++ version builds with /TP in this translation unit, not with the slice's /TC and scratch OpenSSL headers
+01180d50  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
+011835c0  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP

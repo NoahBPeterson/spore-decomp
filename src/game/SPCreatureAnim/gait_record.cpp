@@ -2372,13 +2372,28 @@ template <> GaitVec<GaitBndKey>& GaitVec<GaitBndKey>::operator=(const GaitVec<Ga
     return *this;
 }
 
+namespace {
+
+static inline GaitFoot* CopyGaitFootRange(const GaitFoot* pFirst, const GaitFoot* pLast, GaitFoot* pDest)
+{
+    for (; pFirst != pLast; ++pDest, ++pFirst)
+        *pDest = *pFirst;
+    return pDest;
+}
+
+static inline void DestroyGaitFootRange(GaitFoot* pFirst, GaitFoot* pLast)
+{
+    for (; pFirst < pLast; ++pFirst)
+        pFirst->~GaitFoot();
+}
+
+}  // namespace
+
 // @ 0x009e0480
 template <> GaitFoot* GaitVec<GaitFoot>::erase(GaitFoot* first, GaitFoot* last)
 {
-    GaitFoot* end = mpEnd;
-    GaitFoot* dst = first;
-    for (GaitFoot* src = last; src != end; ++src, ++dst)
-        *dst = *src;
+    GaitFoot* const position = CopyGaitFootRange(last, mpEnd, first);
+    DestroyGaitFootRange(position, mpEnd);
     mpEnd -= (last - first);
     return first;
 }
@@ -3423,32 +3438,25 @@ GaitKeyEntry* GaitEntryVec::insert(GaitKeyEntry* pos, const GaitKeyEntry& value)
 // @ 0x009e4a00
 void GaitKeyArray::Insert(const GaitKeyEntry* val)
 {
-    unsigned n = count;
-    unsigned i = 0;
-    if (n != 0) {
-        GaitKeyEntry* p = v.b;
-        do {
-            if (p->key >= val->key) break;
-            i++;
-            p++;
-        } while (i < n);
+    unsigned i;
+    for (i = 0; i < count; ++i) {
+        if (v.b[i].key >= val->key)
+            break;
     }
-    if (i < n) {
+    if (i < count && v.b[i].key == val->key) {
         GaitKeyEntry* p = v.b + i;
-        float key = val->key;
-        if (p->key == key) {
-            p->key = key;
-            const GaitKeyData* src = &val->in;
-            if (&p->in != src) {
-                p->in.Assign(src);
-                p->in.AssignItems(src);
-                if (g_useGaitPaths != 0) p->in.AssignGaits(src);
-            }
-            return;
+        p->key = val->key;
+        const GaitKeyData* src = &val->in;
+        if (&p->in != src) {
+            p->in.Assign(src);
+            p->in.AssignItems(src);
+            if (g_useGaitPaths != 0)
+                p->in.AssignGaits(src);
         }
+    } else {
+        v.insert(v.b + i, *val);
+        ++count;
     }
-    v.insert(v.b + i, *val);
-    count++;
 }
 
 // @ 0x009e4aa0
@@ -4358,14 +4366,14 @@ void Vec0CS_s9dfc40::DoInsertValue(Elem0CS_s9dfc40* position, const Elem0CS_s9df
 }
 }  // namespace
 
+// Stand-ins whose declared operator= maps to the retail out-of-line vector assignment routines
+// (0x009dfda0 / 0x009dfec0 / 0x009dffe0).  Declared, never defined here, so the calls stay out of line.
+struct Vec44 { char pad[0x44]; Vec44& operator=(const Vec44& o); };
+struct Vec58 { char pad[0x58]; Vec58& operator=(const Vec58& o); };
+
 // ---- moved from match/slices/s009e0d90/s009e0d90.cpp ------------------------------------
 namespace {
-struct Gait_s9e0d90 {
-    int id;
-    uint32 pad[0x0f];
-};
-void GaitRangeHelper(void* a, void* b, void* c);  // 0x009de7d0
-Gait_s9e0d90* UninitCopyGait(const Gait_s9e0d90* first, const Gait_s9e0d90* last, Gait_s9e0d90* result);  // 0x009e1690
+typedef GaitPath Gait_s9e0d90;
 struct VecGait_s9e0d90 {
     Gait_s9e0d90* b; Gait_s9e0d90* e; Gait_s9e0d90* cap; int alloc[2];
     void realloc_insert(Gait_s9e0d90* pos, const Gait_s9e0d90& value);
@@ -4380,9 +4388,13 @@ void VecGait_s9e0d90::realloc_insert(Gait_s9e0d90* pos, const Gait_s9e0d90& valu
             ++pv;
         if (e)
             ::new((void*)e) Gait_s9e0d90(*(e - 1));
-        GaitRangeHelper(pos, e - 1, e);
-        if (pos != pv)
-            *pos = *pv;
+        DestroyGaitPathRangeAdvance(pos, e - 1, e);
+        if (pos != pv) {
+            pos->id = pv->id;
+            *((Vec44*)&pos->a) = *((const Vec44*)&pv->a);
+            *((Vec58*)&pos->b) = *((const Vec58*)&pv->b);
+            *((Vec1C*)&pos->c) = *((const Vec1C*)&pv->c);
+        }
         ++e;
         return;
     }

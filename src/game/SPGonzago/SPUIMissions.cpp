@@ -3788,6 +3788,15 @@ void CardLayout::HideButtons()
 // @ 0x00e14a30
 bool SP::cUIMissionCardPanel::OnEvent(int bUnused, EventMsg* pMsg)
 {
+    struct PanelVtbl_00e14a30 {
+        void* mSlots[0x20 / 4];
+        void (__thiscall* Expand)(void* pThis);
+        void (__thiscall* Collapse)(void* pThis);
+    };
+    struct PanelView_00e14a30 {
+        PanelVtbl_00e14a30* mpVtbl;
+    };
+
     uint32_t type = pMsg->mType;
 
     if (type < 0x1d) {
@@ -3799,7 +3808,7 @@ bool SP::cUIMissionCardPanel::OnEvent(int bUnused, EventMsg* pMsg)
             return false;
         }
         if (type == 0xc) {
-            Collapse();
+            ((PanelView_00e14a30*)this)->mpVtbl->Collapse(this);
             return false;
         }
         if (type == 0x1b && pMsg->mSubType == 1 &&
@@ -3822,7 +3831,7 @@ bool SP::cUIMissionCardPanel::OnEvent(int bUnused, EventMsg* pMsg)
     if (pMsg->mSubType == 0x5235aa8) {
         GetRecorderState();
         mCardSpacing = mCardSpacing;
-        Expand();
+        ((PanelView_00e14a30*)this)->mpVtbl->Expand(this);
         return true;
     }
     return false;

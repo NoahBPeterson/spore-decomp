@@ -234,7 +234,10 @@ static __forceinline void i_stereo_k_values(float k[2][kLines], unsigned int is_
 // ---- items of slice s011666d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" const float kImdctWindows[4][36];  // 0x014d7370
 extern "C" void* __cdecl memset(void* pDst, int nValue, unsigned int nBytes);
-void HELPER_Imdct12X1(float* pOut, float* pIn);
+// Retail passes the two pointers in registers (out in EAX, in on the stack); __fastcall puts
+// them in ECX/EDX at the call sites, which reproduces the register-argument shape far better
+// than a cdecl push of both pointers.
+void __fastcall HELPER_Imdct12X1(float* pOut, float* pIn);
 extern void* (*const g_pfnAudioAlloc)(unsigned int nBytes);
 struct BandState
 {
@@ -3046,18 +3049,18 @@ static __declspec(noinline) void HELPER_Imdct36X1(const float* win, float* out, 
 }
 }}}  // namespace rw::audio::core
 
+namespace {
+// One group of four lanes (SSE register).
+typedef __m128 F4;
+__forceinline F4 operator+(const F4& a, const F4& b) { return _mm_add_ps(a, b); }
+__forceinline F4 operator-(const F4& a, const F4& b) { return _mm_sub_ps(a, b); }
+__forceinline F4 operator*(const F4& a, float c) { return _mm_mul_ps(a, _mm_set1_ps(c)); }
+}  // namespace
+
 // @ 0x0116efb0
 namespace rw { namespace audio { namespace core {
 void HELPER_Imdct36X4Implementation(float* param_1, float* param_2, float* param_3)
 {
-    struct F4 {
-        __m128 v;
-        F4() {}
-        F4(__m128 x) : v(x) {}
-        F4 operator+(const F4& b) const { return _mm_add_ps(v, b.v); }
-        F4 operator-(const F4& b) const { return _mm_sub_ps(v, b.v); }
-        F4 operator*(float c) const { return _mm_mul_ps(v, _mm_set1_ps(c)); }
-    };
     if ((((unsigned int)param_1 | (unsigned int)param_2 | (unsigned int)param_3) & 0xf) == 0) {
         F4* P = (F4*)param_1;
 #define V(f) P[(f) >> 2]
@@ -3194,14 +3197,6 @@ void HELPER_Imdct36X4Implementation(float* param_1, float* param_2, float* param
         HELPER_Imdct36X1(param_3, param_2 + k, param_1 + k);
 }
 }}}  // namespace rw::audio::core
-
-namespace {
-// One group of four lanes (SSE register).
-typedef __m128 F4;
-__forceinline F4 operator+(const F4& a, const F4& b) { return _mm_add_ps(a, b); }
-__forceinline F4 operator-(const F4& a, const F4& b) { return _mm_sub_ps(a, b); }
-__forceinline F4 operator*(const F4& a, float c) { return _mm_mul_ps(a, _mm_set1_ps(c)); }
-}  // namespace
 
 namespace rw { namespace audio { namespace core {
 // 0x0116f960: overlap-add of four interleaved lanes.

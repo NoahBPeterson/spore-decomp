@@ -129,6 +129,7 @@ struct TranslatorVector {
     __declspec(noinline) intrusive_ptr* erase(intrusive_ptr* pos);   // 0x006b5990
     intrusive_ptr* erase(intrusive_ptr* first, intrusive_ptr* last);   // 0x005c2170
     void push_back(const intrusive_ptr& v);                            // 0x006b5f80
+    void clear() { erase(mpBegin, mpEnd); }
     void DoInsertValue(intrusive_ptr* pos, const intrusive_ptr* pValue);
 };
 }
@@ -474,9 +475,8 @@ void App::TranslatorVector::push_back(const intrusive_ptr& v)
 // @ 0x006b6000
 void App::cStringDetokenizer::func18h()
 {
-    mTranslators.erase(mTranslators.mpBegin, mTranslators.mpEnd);
-    intrusive_ptr self(this);
-    mTranslators.push_back(self);
+    mTranslators.clear();
+    mTranslators.push_back(this);
 }
 
 // @ 0x006b6080

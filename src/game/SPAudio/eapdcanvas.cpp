@@ -16,6 +16,11 @@ namespace EA { namespace Audio { namespace Eapd { struct t_text; } } }
 namespace EA { namespace Audio { namespace Eapd { void canvas_objfor(EA::Audio::Eapd::t_glist*, EA::Audio::Eapd::t_text*, int, EA::Audio::Eapd::t_atom*); } } }  // 0x00a4f590
 struct Atom;
 float atom_getfloat_at(int, int, Atom*);  // 0x00a468f0
+// Slice-spelled inlined string helpers (the slice calls these; retail's bytes match the calls, not CRT intrinsics).
+int   strlen_i(const char* s);
+char* strcpy_i(char* d, const char* s);
+char* strcat_i(char* d, const char* s);
+extern "C" void pd_unbind_sym(void* obj, uint32_t sel_a, const char* sel_b);  // 0x00a671b0
 
 namespace EA {
 namespace Audio {
@@ -144,9 +149,9 @@ struct t_glist {
 };
 
 struct t_atom {
-    int   a_type;
-    float a_w;
-    void* a_w2;
+    int      a_type;
+    uint32_t a_w;
+    void*    a_w2;
 };
 
 struct t_editor {
@@ -308,8 +313,8 @@ extern "C" void* pd_new_00a49390(t_class* cls);                          // 0x00
 t_symbol* atom_getsymbol_at(t_symbol* out, int idx, int argc, t_atom* argv); // 0x00a46950
 t_symbol* GetGroupSymbol(t_symbol* out);                                 // 0x00a635d0
 int       sys_nearestfontsize(int font);                                 // 0x00a4d280
-struct InstanceManager_a4bc40 { unsigned AddInstance(unsigned x); };    // 0x00a66300
-InstanceManager_a4bc40* FUN_00a67cd0_a4bc40();                          // 0x00a67cd0
+struct InstanceManager { unsigned AddInstance(unsigned x); };           // 0x00a66300
+InstanceManager* FUN_00a67cd0();                                        // 0x00a67cd0
 extern int       gNewArgc;                                               // 0x0167547c
 extern t_atom*   gNewArgv;                                               // 0x01675480
 extern int       gDollarZero;                                            // 0x01554284
@@ -555,17 +560,17 @@ void canvas_reflecttitle(t_glist* g)
         buf[0] = 0;
     } else {
         int n = name->ce_argc;
-        strcpy(buf, g_014544bc);
+        strcpy_i(buf, g_014544bc);
         int i;
         for (i = 0; i < n; i++) {
-            if (strlen(buf) > 0x1ef)
+            if (strlen_i(buf) > 0x1ef)
                 break;
             if (i != 0)
-                strcat(buf, g_013ed024);
+                strcat_i(buf, g_013ed024);
             atom_string((const t_atom*)((char*)name->ce_argv + i * 0xc),
-                        buf + strlen(buf), 500);
+                        buf + strlen_i(buf), 500);
         }
-        strcat(buf, g_0141c5ac);
+        strcat_i(buf, g_0141c5ac);
     }
     t_glist* c2 = g;
     while (c2->gl_env == 0)
@@ -777,7 +782,7 @@ void canvas_rename(t_glist* g, uint32_t name_a, uint32_t name_b, uint32_t a4, ui
     if (strcmp(g->gl_name, gNameDefault) != 0) {
         t_symbol tmp;
         t_symbol* s = (t_symbol*)canvas_makebindsym(&tmp, (void*)g->gl_nameHash, g->gl_name);
-        sys_gui("windows map .x%lx %s\n", (unsigned)g, s->mHash);
+        pd_unbind_sym(g, s->mHash, (const char*)s->mpName);
     }
     g->gl_nameHash = name_a;
     g->gl_name = (const char*)name_b;
@@ -1084,6 +1089,21 @@ void canvas_relocate(t_glist* x, t_symbol canvasgeom, t_symbol topgeom)
         canvas_setbounds(x, txpix, typix, txpix + cw, typix + ch);
 }
 
+// The canvas flag word at +0x78, viewed as the bitfields the original assigns.
+struct t_glflags_a4b8c0 {
+    unsigned gl_havewindow : 1;
+    unsigned gl_mapped     : 1;
+    unsigned gl_dirty      : 1;
+    unsigned gl_loading    : 1;
+    unsigned gl_willvis    : 1;
+    unsigned gl_edit       : 1;
+    unsigned gl_isdeleting : 1;
+    unsigned gl_goprect    : 1;
+    unsigned gl_isgraph    : 1;
+    unsigned gl_hidetext   : 1;
+    unsigned               : 22;
+};
+
 // @ 0x00a4b8c0
 int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* argv)
 {
@@ -1091,7 +1111,7 @@ int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* a
     t_glist* x = (t_glist*)pd_new_00a49390(gpCanvasClass);
     if (x == 0)
         return 0;
-    t_glist* owner = (t_glist*)FUN_00a671f0((unsigned)gSymbolArg2, (unsigned)gpCanvasClassU, gpCanvasClass);
+    t_glist* owner = (t_glist*)FUN_00a671f0((unsigned)gHashXSymbolU, (unsigned)gSymbolArg2, gpCanvasClass);
     t_symbol s;
     s.mHash = gEmptySymbol;
     s.mpName = (const char*)gGfxstubDataA0;
@@ -1117,13 +1137,14 @@ int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* a
     }
     *(uint32_t*)((char*)&x->gl_obj + 0x1c) = (*(uint32_t*)((char*)&x->gl_obj + 0x1c) & ~2u) | 1u;
     x->gl_owner = owner;
-    x->gl_nameHash = (s.mHash == gEmptySymbol) ? gDefaultCanvasName.mHash : s.mHash;
-    x->gl_name = (s.mHash == gEmptySymbol) ? gDefaultCanvasName.mpName : s.mpName;
+    t_symbol chosenName = (s.mHash == gEmptySymbol) ? gDefaultCanvasName : s;
+    x->gl_nameHash = chosenName.mHash;
+    x->gl_name = chosenName.mpName;
     unsigned inst;
     if (owner == 0) {
         x->gl_nextwin = gpCanvasList;
         gpCanvasList = x;
-        inst = FUN_00a67cd0_a4bc40()->AddInstance((unsigned)(uintptr_t)x);
+        inst = FUN_00a67cd0()->AddInstance((unsigned)(uintptr_t)x);
     } else {
         inst = (unsigned)x->gl_instance;
     }
@@ -1139,7 +1160,7 @@ int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* a
             *(uint32_t*)((char*)env + 4) = (uint32_t)x->gl_name;
         }
         *(uint32_t*)((char*)env + 8) = (uint32_t)gNewArgc;
-        *(uint32_t*)((char*)env + 0xc) = (uint32_t)gNewArgv;
+        *(void**)((char*)env + 0xc) = getbytes(gNewArgc * 12, g_0145461c);
         memcpy(*(void**)((char*)env + 0xc), gNewArgv, gNewArgc * 12);
         *(int*)((char*)env + 0x10) = gDollarZero++;
         gNewArgc = 0;
@@ -1160,8 +1181,9 @@ int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* a
         t_symbol* b = (t_symbol*)canvas_makebindsym(&tmp, (void*)x->gl_nameHash, x->gl_name);
         pd_bind(x, b->mHash, (void*)b->mpName);
     }
-    *(uint8_t*)((char*)x + 0x78) |= 8;
-    *(uint8_t*)((char*)x + 0x78) &= ~0x80;
+    t_glflags_a4b8c0* flags = (t_glflags_a4b8c0*)&x->gl_flags;
+    flags->gl_loading = 1;
+    flags->gl_goprect = 0;
     if (vis != 0 && owner != 0) {
         t_glist* e = owner;
         while (e->gl_env == 0) {
@@ -1172,8 +1194,8 @@ int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* a
         if (e != 0 && e->gl_owner != 0)
             vis = 0;
     }
-    *(uint8_t*)((char*)x + 0x78) &= ~0x20;
-    *(uint8_t*)((char*)x + 0x78) |= (strncmp(x->gl_name, g_01454610, 8) == 0) ? 0x20 : 0;
+    flags->gl_willvis = vis;
+    flags->gl_edit = (strncmp(x->gl_name, g_01454610, 8) == 0);
     *(int*)((char*)x + 0x6c) = sys_nearestfontsize(font);
     pd_pushsym_00a49490(x);
     return (int)(uintptr_t)x;

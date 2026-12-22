@@ -1,6 +1,6 @@
 # va  diff-bytes  reason
 01105630  - flags: /vc71 /O2 /MD /Gy /EHsc /TP
-01105940  - flags: /vc71 /O2 /MD /Gy /EHsc /TP
-01105c30  - flags: /vc71 /O2 /MD /Gy /EHsc /TP
-01105e90  - flags: /vc71 /O2 /MD /Gy /EHsc /TP
-01106010  - flags: /vc71 /O2 /MD /Gy /EHsc /TP
+01105940  0  other: the body follows the slice version, no note on what still differs; flags: /vc71 /O2 /MD /Gy /EHsc /TP
+01105c30  0  other: the body follows the slice version, no note on what still differs; flags: /vc71 /O2 /MD /Gy /EHsc /TP
+01105e90  0  other: the body follows the slice version, no note on what still differs; flags: /vc71 /O2 /MD /Gy /EHsc /TP
+01106010  0  other: the body follows the slice version, no note on what still differs; flags: /vc71 /O2 /MD /Gy /EHsc /TP

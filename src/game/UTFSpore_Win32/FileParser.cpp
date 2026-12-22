@@ -581,9 +581,16 @@ struct SpecString {
         *mpEnd = 0;
     }
     void RangeInitialize(unsigned n); // 0x00475ab0
+    SpecString& assign(const char* pBegin, const char* pEnd); // 0x00454cb0
     __forceinline SpecString(const SpecString& x) : mpBegin(0), mpEnd(0), mpCapacity(0)
     {
         RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    SpecString& operator=(const SpecString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
     }
     ~SpecString();
 };
@@ -617,6 +624,7 @@ struct InputSpec {
     SpecString mName;   // +0x00
     uint16 mTag;               // +0x10
     __forceinline InputSpec(const InputSpec& x) : mName(x.mName), mTag(x.mTag) {}
+    ~InputSpec();
 };
 inline void* operator new(unsigned int, InputSpec* p) { return p; }
 inline void operator delete(void*, InputSpec*) {}
@@ -820,39 +828,82 @@ int __fastcall HashmapFileNotifyLookup(int* self, int, int key)
     return m->insert(FileNotifyHashNode((const void*)key, (FileNotifyRefPtr*)&zero)).first.node + 0x10;
 }
 
+// The insertion element mirrors the slice's `Element`: a name string and a 16-bit tag,
+// with an out-of-line copy constructor and destructor.  That makes each placement-new
+// site a potentially-throwing construction whose cleanup the compiler must unwind, so
+// it emits the same C++ EH scope (scopetable and funclets) the retail compiler emitted.
+struct VectorSpecName {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    VectorSpecName& assign(const char* pBegin, const char* pEnd); // 0x00454cb0
+    VectorSpecName& operator=(const VectorSpecName& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+};
+struct VectorSpecElem {
+    VectorSpecName mName;    // +0x00
+    unsigned short mTag;     // +0x10
+    VectorSpecElem(const VectorSpecElem& x);
+    ~VectorSpecElem();
+};
+void* __cdecl VectorAllocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
+void __cdecl VectorDeallocate(void* p);                        // 0x00f47380
+VectorSpecElem* VectorMoveStart(VectorSpecElem* first, VectorSpecElem* last, VectorSpecElem* dest);   // 0x0083fbc0
+VectorSpecElem* VectorMoveCommit(VectorSpecElem* first, VectorSpecElem* last, VectorSpecElem* dest);  // 0x009fc390
+VectorSpecElem* VectorCopyBackward(VectorSpecElem* first, VectorSpecElem* last, VectorSpecElem* resultEnd); // 0x0083fd20
+static __forceinline VectorSpecElem* VectorMove(VectorSpecElem* first, VectorSpecElem* last, VectorSpecElem* dest)
+{
+    VectorSpecElem* const result = VectorMoveStart(first, last, dest);
+    VectorMoveCommit(first, last, dest);
+    return result;
+}
+struct VectorSpecVec {
+    VectorSpecElem* mpBegin;     // +0x00
+    VectorSpecElem* mpEnd;       // +0x04
+    VectorSpecElem* mpCapacity;  // +0x08
+};
+inline void* operator new(unsigned int, void* p) { return p; }
+inline void operator delete(void*, void*) {}
+
 // @ 0x0083fff0
 #pragma warning(disable: 4530)
 void* __fastcall VectorSpecInsert(int* self, int, void* pos, void* val)
 {
-    char* end = (char*)self[1];
-    if (end != (char*)self[2]) {
-        char* value = (char*)val;
-        if ((char*)pos <= value && value < end)
-            value += 0x14;
-        InputFileSpecCopy((void**)end, 0, (void**)(end - 0x14));
-        CopyBackwardSpecsRev((int*)pos, (int*)(end - 0x14), (int*)end);
-        if (value != (char*)pos)
-            ((eastl::string8*)pos)->assign(((eastl::string8*)value)->mpBegin,
-                                           ((eastl::string8*)value)->mpEnd);
-        *(uint16*)((char*)pos + 0x10) = *(uint16*)(value + 0x10);
-        self[1] += 0x14;
-        return pos;
+    VectorSpecVec* const v = (VectorSpecVec*)self;
+    VectorSpecElem* const position = (VectorSpecElem*)pos;
+    const VectorSpecElem& value = *(const VectorSpecElem*)val;
+    if (v->mpEnd != v->mpCapacity) {
+        const VectorSpecElem* pValue = &value;
+        if (pValue >= position && pValue < v->mpEnd)
+            ++pValue;
+        ::new ((void*)v->mpEnd) VectorSpecElem(*(v->mpEnd - 1));
+        VectorCopyBackward(position, v->mpEnd - 1, v->mpEnd);
+        *position = *pValue;
+        ++v->mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        VectorSpecElem* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(VectorSpecElem);
+            pNewData = (VectorSpecElem*)VectorAllocate(nBytes, g_allocName, 0, 0, g_allocFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        VectorSpecElem* pNewEnd = VectorMove(v->mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) VectorSpecElem(value);
+        pNewEnd = VectorMove(position, v->mpEnd, pNewEnd + 1);
+        if (v->mpBegin && ((int*)v->mpBegin)[-1])
+            VectorDeallocate(v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
     }
-    int nPrevSize = (int)(end - (char*)self[0]) / 0x14;
-    int nNewSize = nPrevSize ? nPrevSize * 2 : 1;
-    char* pNewData = nNewSize
-        ? (char*)operator new[](nNewSize * 0x14, g_allocName, 0, 0, g_allocFile, 0xd1) : 0;
-    int* pNewEnd = UninitCopySpecs((int*)self[0], (int*)pos, (int*)pNewData);
-    FUN_009fc390((int*)self[0], (int*)pos);
-    InputFileSpecCopy((void**)pNewEnd, 0, (void**)val);
-    int* pNewEnd2 = pNewEnd + 5;
-    pNewEnd = UninitCopySpecs((int*)pos, (int*)self[1], pNewEnd2);
-    FUN_009fc390((int*)pos, (int*)self[1]);
-    if (self[0] && *(int*)((char*)self[0] - 4))
-        operator delete[]((void*)self[0]);
-    self[1] = (int)pNewEnd;
-    self[0] = (int)pNewData;
-    self[2] = (int)(pNewData + nNewSize * 0x14);
     return pos;
 }
 

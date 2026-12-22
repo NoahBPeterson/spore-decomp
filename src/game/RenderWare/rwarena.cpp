@@ -606,7 +606,7 @@ void RwHashMap::EraseAt(RwHashIterator it)
         if (pEntry->mnKey == 0xffffffffu)
             break;
         unsigned int nCount = mnCount;
-        unsigned int nHome = rw_HashUInt(pEntry->mnKey, g_rwHashSeed) % nCount;
+        unsigned int nHome = FUN_011e4540(pEntry->mnKey, g_rwHashSeed) % nCount;
         RwHashIterator next = it;
         ++next;
         if (next.mnIndex <= cur.mnIndex)

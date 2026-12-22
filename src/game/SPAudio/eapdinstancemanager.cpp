@@ -46,6 +46,7 @@ public:
 struct HashNode { uint32_t mKey; void* mValue; HashNode* mpNext; };
 struct HashIter { HashNode* mpNode; HashNode** mpBucket; HashNode* mpEnd; };
 struct HashFind { HashNode* mpNode; HashNode** mpBucket; };
+namespace port_00a66070 { struct Value; struct InsertResult; struct TrueType_s00a66070; }
 class Hashtable {
 public:
     uint32_t   mFunctors;                 // +0x00
@@ -63,7 +64,7 @@ public:
     HashIter  erase(HashIter it);                                     // 0xa66cc0
     void      Rehash(uint32_t n);                                     // 0xa66b40
     HashFind* Find(HashFind* out, const uint32_t* key);               // 0x00a3b2c0
-    HashFind* PatchInsert(HashFind* out, void* value, bool flag);     // 0x00a65bb0
+    port_00a66070::InsertResult PatchInsert(const port_00a66070::Value& value, port_00a66070::TrueType_s00a66070 flag);  // 0x00a65bb0
     void*     InsertParam(uint32_t* key);                             // 0x00a66070
 };
 class InstanceManager {
@@ -128,20 +129,47 @@ bool InstanceManager::FlushAll()
     return true;
 }
 
+namespace port_00a66070 {
+struct Param {
+    int mnA;
+    int mnB;
+    int mnC;
+    int mnD;
+    Param()
+    {
+        mnB = 0;
+        mnA = 0;
+    }
+};
+struct Node;
+struct Value {
+    unsigned first;
+    Param    second;                // +0x04
+    Value(const unsigned& key, const Param& param) : first(key), second(param) {}
+};
+struct Node : Value { Node* mpNext; };
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode = 0, Node** pBucket = 0) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+struct InsertResult {
+    Iterator first;
+    bool     second;
+};
+struct TrueType_s00a66070 {};
+}  // namespace port_00a66070
+
 // @ 0x00a66070
 void* Hashtable::InsertParam(uint32_t* key)
 {
     HashFind it;
     Find(&it, key);
-    if (it.mpNode == mpBucketArray[mnBucketCount]) {
-        uint32_t local[6];
-        local[0] = *key;
-        local[1] = 0;
-        local[2] = 0;
-        local[3] = 0;
-        local[4] = 0;
-        local[5] = 0;
-        PatchInsert(&it, local, false);
-    }
-    return (char*)it.mpNode + 4;
+    if (it.mpNode != mpBucketArray[mnBucketCount])
+        return &((HashNode*)it.mpNode)->mValue;
+    port_00a66070::InsertResult result =
+        PatchInsert(port_00a66070::Value(*key, port_00a66070::Param()), port_00a66070::TrueType_s00a66070());
+    return &((HashNode*)result.first.mpNode)->mValue;
 }

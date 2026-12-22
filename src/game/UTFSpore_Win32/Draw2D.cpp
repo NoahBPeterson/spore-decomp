@@ -6,6 +6,7 @@
 extern "C" char g_13eb938[];
 extern "C" char g_1440448[];
 extern "C" char g_14404ac[];
+extern "C" char g_14404bc[];   // EA allocator name "UTFWin/Renderable2D"
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
@@ -535,7 +536,7 @@ extern "C" void* uninitialized_copy_Rec20(const void* first, const void* last, v
 extern "C" void* FUN_00952790(const void* first, const void* last, void* dest) throw(...);       // 0x00952790  (0x28)
 extern "C" void* FUN_009527c0(void** out, const void* first, const void* last, void* dest, const void* p5) throw(...); // 0x009527c0
 void* fill_rec40(void* dst, uint32_t n, const void* value);              // 0x009529a0  (0x28)
-extern "C" void  FUN_00fb3210(void* dst, const void* src, uint32_t n) throw(...);           // 0x00fb3210
+extern "C" void* FUN_00fb3210(const void* first, const void* last, void* dest) throw(...);  // 0x00fb3210
 // 0x008f05f0 is EA::XHTML::Layout::CopyTableColumns (a C++ function, not extern "C").
 // Declare its exact signature so this file references the definer's decorated name.
 namespace EA { namespace XHTML { namespace Layout {
@@ -1795,34 +1796,42 @@ void ResourceHolder::Destroy()
 
 // @ 0x00952860
 namespace EA { namespace UTFWin {
+struct Renderable2DInit_s0095_2390 {
+  void* mVtable;                    // +0x0  (retail vtable g_14404ac)
+  void* mpPartsBegin;               // +0x4
+  void* mpPartsEnd;                 // +0x8
+  void* mpVertsBegin;               // +0xc
+  void* mpVertsEnd;                 // +0x10
+  void* mpSpansBegin;               // +0x14
+  void* mpSpansEnd;                 // +0x18
+  void* mpGlyphsBegin;              // +0x1c
+  void* mpGlyphsEnd;                // +0x20
+  void* mpMemoryBuffer;             // +0x24
+  volatile long mRefCount;          // +0x28
+
+  Renderable2DInit_s0095_2390()
+    : mVtable((void*)g_14404ac), mpPartsBegin(0), mpPartsEnd(0),
+      mpVertsBegin(0), mpVertsEnd(0), mpSpansBegin(0), mpSpansEnd(0),
+      mpGlyphsBegin(0), mpGlyphsEnd(0), mpMemoryBuffer(0)
+  {
+    _InterlockedExchange(&mRefCount, 0);
+  }
+};
+
 Renderable2D* Renderable2DPool::AcquireRenderable()
 {
-  Renderable2D** pEnd = mpEnd;
-  if (mpBegin == pEnd) {
-    Renderable2D* p = (Renderable2D*)operator new[](0x2c, "UTFWin/Renderable2D", 0, 0, 0, 0);
-    Renderable2D* r = 0;
-    if (p) {
-      *(void**)p = (void*)g_14404ac;
-      p->mpPartsBegin = 0;
-      p->mpPartsEnd = 0;
-      p->mpVertsBegin = 0;
-      p->mpVertsEnd = 0;
-      p->mpSpansBegin = 0;
-      p->mpSpansEnd = 0;
-      p->mpGlyphsBegin = 0;
-      p->mpGlyphsEnd = 0;
-      p->mpMemoryBuffer = 0;
-      _InterlockedExchange(&p->mRefCount, 0);
-      r = p;
-    }
-    r->AddRef();
-    ++mCount;
-    return r;
+  Renderable2D* pRenderable;
+  if (mpBegin == mpEnd) {
+    Renderable2D* p = (Renderable2D*)operator new[](0x2c, g_14404bc, 0, 0, 0, 0);
+    ::new (p) Renderable2DInit_s0095_2390;
+    pRenderable = p;
+    pRenderable->AddRef();
+  } else {
+    pRenderable = *(mpEnd - 1);
+    --mpEnd;
   }
-  Renderable2D* p = *(pEnd - 1);
   ++mCount;
-  mpEnd = pEnd - 1;
-  return p;
+  return pRenderable;
 }
 }}  // namespace EA::UTFWin
 
@@ -1879,6 +1888,7 @@ namespace EA { namespace UTFWin {
 // 0x008f05f0 returns a GenericIterator (one pointer) in EAX; adapt the raw
 // pointer arguments of this slice to the definer's typed signature.
 static inline void* CopyTableColumnsCall(const void* first, const void* last, void* dst) {
+  EA::XHTML::Layout::FalseType tag;
   return EA::XHTML::Layout::CopyTableColumns(
       EA::XHTML::Layout::GenericIterator<const EA::XHTML::Layout::TableColumn>(
           (const EA::XHTML::Layout::TableColumn*)first),
@@ -1886,7 +1896,7 @@ static inline void* CopyTableColumnsCall(const void* first, const void* last, vo
           (const EA::XHTML::Layout::TableColumn*)last),
       EA::XHTML::Layout::GenericIterator<EA::XHTML::Layout::TableColumn>(
           (EA::XHTML::Layout::TableColumn*)dst),
-      EA::XHTML::Layout::FalseType()).mIterator;
+      tag).mIterator;
 }
 }}  // namespace EA::UTFWin
 
@@ -1894,102 +1904,90 @@ static inline void* CopyTableColumnsCall(const void* first, const void* last, vo
 namespace EA { namespace UTFWin {
 void Vertex2DVector_s0095_2390::DoInsertFromIterator(Vertex2D* position, const Vertex2D* first, const Vertex2D* last, int /*tag*/)
 {
-  if (first == last) return;
-
-  const uint32_t n = (uint32_t)(last - first);
-  const uint32_t available = (uint32_t)(mpCapacity - mpEnd);
-  if (n > available) {
-    // grow
-    uint32_t oldCapacity = (uint32_t)(mpEnd - mpBegin);
-    uint32_t newCapacity = oldCapacity * 2;
-    if (oldCapacity == 0) newCapacity = 1;
-    if (newCapacity < n + oldCapacity) newCapacity = n + oldCapacity;
-    Vertex2D* pNew = newCapacity
-                         ? (Vertex2D*)operator new[](
-                               newCapacity * 0x14, "EASTL", 0, 0,
-                               "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
-                               "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                               0xd1)
-                         : 0;
-    Vertex2D* p1 = (Vertex2D*)uninitialized_copy_Rec20(mpBegin, position, pNew);
-    p1 = (Vertex2D*)CopyTableColumnsCall(first, last, p1);
-    Vertex2D* p2 = (Vertex2D*)uninitialized_copy_Rec20(position, mpEnd, p1);
-    if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
-    mpBegin = pNew;
-    mpEnd = p2;
-    mpCapacity = pNew + newCapacity;
-    return;
+  if (first != last) {
+    const uint32_t n = (uint32_t)(last - first);
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+      const uint32_t nExtra = (uint32_t)(mpEnd - position);
+      Vertex2D* const pEnd = mpEnd;
+      if (n < nExtra) {
+        CopyTableColumnsCall(pEnd - n, pEnd, pEnd);
+        mpEnd += n;
+        FUN_00c50ad0((Rec20*)position, (Rec20*)(pEnd - n), (Rec20*)pEnd);
+        copy_Rec20(first, last, position);
+      } else {
+        const Vertex2D* iTemp = first + nExtra;
+        CopyTableColumnsCall(iTemp, last, pEnd);
+        mpEnd += n - nExtra;
+        CopyTableColumnsCall(position, pEnd, mpEnd);
+        mpEnd += nExtra;
+        FUN_00c50ad0((Rec20*)first, (Rec20*)iTemp, (Rec20*)(position + nExtra));
+      }
+    } else {
+      const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+      const uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+      const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+      Vertex2D* const pNewData = nNewSize
+                                     ? (Vertex2D*)operator new[](
+                                           nNewSize * 0x14, "EASTL", 0, 0,
+                                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
+                                           "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                                           0xd1)
+                                     : 0;
+      Vertex2D* pNewEnd = (Vertex2D*)uninitialized_copy_Rec20(mpBegin, position, pNewData);
+      pNewEnd = (Vertex2D*)CopyTableColumnsCall(first, last, pNewEnd);
+      pNewEnd = (Vertex2D*)uninitialized_copy_Rec20(position, mpEnd, pNewEnd);
+      if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
+      mpBegin = pNewData;
+      mpEnd = pNewEnd;
+      mpCapacity = pNewData + nNewSize;
+    }
   }
-
-  const uint32_t elemsAfter = (uint32_t)(mpEnd - position);
-  if (n < elemsAfter) {
-    Vertex2D* pEnd = mpEnd;
-    Vertex2D* pShifted = pEnd - n;
-    void* out = 0;
-    FUN_009527c0(&out, pShifted, pEnd, pEnd, position);
-    mpEnd += n;
-    FUN_00fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x14);
-    FUN_00c50ad0((Rec20*)pEnd, (Rec20*)pEnd, (Rec20*)pShifted);
-    out = CopyTableColumnsCall(first, last, position);
-    return;
-  }
-
-  Vertex2D* pEnd = mpEnd;
-  void* out = 0;
-  FUN_009527c0(&out, pEnd, pEnd, pEnd, position);
-  mpEnd += (uint32_t)(pEnd - position);
-  out = CopyTableColumnsCall(first, last, pEnd);
-  mpEnd += n;
-  FUN_00c50ad0((Rec20*)first, (Rec20*)last, (Rec20*)position);
 }
 }}  // namespace EA::UTFWin
 
 // @ 0x00952d10
 void Vec40Vector::DoInsertValues(Rec40_s0095_2390* position, uint32_t n, const Rec40_s0095_2390& value)
 {
-  if (n > (uint32_t)(mpCapacity - mpEnd)) {
-    uint32_t oldCapacity = (uint32_t)(mpEnd - mpBegin);
-    uint32_t newCapacity = oldCapacity * 2;
-    if (oldCapacity == 0) newCapacity = 1;
-    if (newCapacity < oldCapacity + n) newCapacity = oldCapacity + n;
-    Rec40_s0095_2390* pNew =
-        newCapacity
-            ? (Rec40_s0095_2390*)operator new[](newCapacity * 0x28, "EASTL", 0, 0,
-                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
-                                 "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                                 0xd1)
-            : 0;
-    Rec40_s0095_2390* p1 = (Rec40_s0095_2390*)uninitialized_copy_Rec40((Rec40 const*)mpBegin, (Rec40 const*)position, (Rec40*)pNew);
-    fill_rec40(p1, n, &value);
-    Rec40_s0095_2390* p2 = (Rec40_s0095_2390*)uninitialized_copy_Rec40((Rec40 const*)position, (Rec40 const*)mpEnd, (Rec40*)(p1 + n));
+  if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+    if (n > 0) {
+      const Rec40_s0095_2390 temp = value;
+      const uint32_t nExtra = (uint32_t)(mpEnd - position);
+      Rec40_s0095_2390* const pEnd = mpEnd;
+      void* pInsertResult;
+      if (n < nExtra) {
+        FUN_009527c0(&pInsertResult, pEnd - n, pEnd, pEnd, 0);
+        mpEnd += n;
+        FUN_00fb3210(position, pEnd - n, pEnd);
+        FUN_00952790(position, position + n, (void*)&temp);
+      } else {
+        fill_rec40(pEnd, n - nExtra, &temp);
+        mpEnd += n - nExtra;
+        FUN_009527c0(&pInsertResult, position, pEnd, mpEnd, 0);
+        mpEnd += nExtra;
+        FUN_00952790(position, pEnd, (void*)&temp);
+      }
+    }
+  } else {
+    const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+    const uint32_t nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+    const uint32_t nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+    Rec40_s0095_2390* const pNewData = nNewSize
+                                           ? (Rec40_s0095_2390*)operator new[](
+                                                 nNewSize * 0x28, "EASTL", 0, 0,
+                                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\"
+                                                 "UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                                                 0xd1)
+                                           : 0;
+    Rec40_s0095_2390* pNewEnd =
+        (Rec40_s0095_2390*)uninitialized_copy_Rec40((Rec40 const*)mpBegin, (Rec40 const*)position, (Rec40*)pNewData);
+    fill_rec40(pNewEnd, n, &value);
+    pNewEnd = (Rec40_s0095_2390*)uninitialized_copy_Rec40(
+        (Rec40 const*)position, (Rec40 const*)mpEnd, (Rec40*)(pNewEnd + n));
     if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
-    mpBegin = pNew;
-    mpEnd = p2;
-    mpCapacity = pNew + newCapacity;
-    return;
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
   }
-  if (n == 0) return;
-
-  Rec40_s0095_2390 local;
-  FUN_00fb3210(&local, &value, 0x28);
-  uint32_t elemsAfter = (uint32_t)(mpEnd - position);
-  if (n < elemsAfter) {
-    Rec40_s0095_2390* pEnd = mpEnd;
-    Rec40_s0095_2390* pShifted = pEnd - n;
-    void* out = 0;
-    FUN_009527c0(&out, pShifted, pEnd, pEnd, position);
-    mpEnd += n;
-    FUN_00fb3210(position, pShifted, (uint32_t)(pEnd - position) * 0x28);
-    FUN_00952790(position, position, &local);
-    return;
-  }
-  Rec40_s0095_2390* pEnd = mpEnd;
-  fill_rec40(pEnd, n - elemsAfter, &local);
-  mpEnd += n - elemsAfter;
-  void* out = 0;
-  FUN_009527c0(&out, position, pEnd, mpEnd, position);
-  mpEnd += elemsAfter;
-  fill_rec40(position, elemsAfter, &local);
 }
 
 // @ 0x00952ee0

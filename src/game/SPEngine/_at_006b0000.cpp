@@ -393,6 +393,9 @@ extern "C" const Matrix3      DAT_016063f8_s006b_a2f0;                          
 extern "C" void* __cdecl Matrix33FromAxisAngle(Matrix3*, int, float) throw(...);                   // builds a Matrix3
 void* __cdecl FUN_0069b1c0(void*, int, int);                        // 0x0069b1c0
 Matrix3* __cdecl FUN_006ba620(Matrix3* dst, const float* other);
+// The transform callee sits in another translation unit in the original build, so callers see only
+// its prototype: declared opaque here so the compiler keeps `this`/`other` in callee-saved registers.
+Matrix3* __cdecl FUN_006ba620_ext(Matrix3* dst, const float* other);
 struct PropList {
     void Set(int, int);
     void SetInt(int, int);
@@ -1037,7 +1040,7 @@ void XForm2::Apply(const float* other)
 {
     uint16_t f = flags;
     if (f & 2) {
-        FUN_006ba620(&rot, other);
+        FUN_006ba620_ext(&rot, other);
     } else {
         rot = *(const Matrix3*)other;
         flags = (uint16_t)(f | 2);

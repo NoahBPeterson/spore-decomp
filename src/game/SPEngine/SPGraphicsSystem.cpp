@@ -730,10 +730,12 @@ __forceinline void cGraphicsSystemModelBuilder::AddBuiltinModel(cIMeshBuilder* m
 }
 } // namespace SP
 
+typedef AutoRefCount<cGameModelResource> ModelElem;
+
 struct ModelVector {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCapacity;
+    ModelElem* mpBegin;
+    ModelElem* mpEnd;
+    ModelElem* mpCapacity;
     void InsertAt(void* position, void* value);
 };
 
@@ -1442,69 +1444,45 @@ void cGraphicsSystemView::GetBufferRectID(int index, BufferRect* out, char skipS
     out->mPageID  = mEffectsBufferRectIDs[index].mAllocID;
 }
 
+extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);  // @ 0x007a6910 helper (Relocate)
+
 // @ 0x007a6910
 void ModelVector::InsertAt(void* position, void* value)
 {
-    void* end = mpEnd;
-    if (end != mpCapacity) {
-        if (position <= value && value < end)
-            value = (char*)value + 4;
-
-        void* p = end;
-        if (p) {
-            void* src = *((void**)end - 1);
-            *(void**)p = src;
-            if (src)
-                ((void(__thiscall*)(void*))((*(void***)src)[0]))(src);
-        }
-        FUN_00ac97a0((RCObj**)position, (RCObj**)((void**)mpEnd - 1), (RCObj**)mpEnd);
-        void* v = *(void**)value;
-        void* old = *(void**)position;
-        if (v != old) {
-            if (v)
-                ((void(__thiscall*)(void*))((*(void***)v)[0]))(v);
-            *(void**)position = v;
-            if (old)
-                ((void(__thiscall*)(void*))((*(void***)old)[1]))(old);
-        }
-        mpEnd = (void**)mpEnd + 1;
-        return;
-    }
-
-    int count = (int)((void**)end - (void**)mpBegin);
-    int newCap;
-    void* newBegin;
-    if (count == 0) {
-        newCap = 1;
-        newBegin = operator new[]((unsigned)(newCap * 4), "Graphics", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
+    ModelElem* pos = (ModelElem*)position;
+    const ModelElem* pv = (const ModelElem*)value;
+    if (mpEnd != mpCapacity) {
+        const ModelElem* pValue = pv;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) ModelElem(*(mpEnd - 1));
+        FUN_00ac97a0((RCObj**)pos, (RCObj**)(mpEnd - 1), (RCObj**)mpEnd);
+        *pos = *pValue;
+        ++mpEnd;
     } else {
-        newCap = count * 2;
-        if (newCap == 0) {
-            newBegin = 0;
-        } else {
-            newBegin = operator new[]((unsigned)(newCap * 4), "Graphics", 0, 0,
+        const unsigned int nPreviousSize = (unsigned int)(mpEnd - mpBegin);
+        const unsigned int nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        ModelElem* pNewData;
+        if (nNewSize) {
+            const unsigned int nBytes = nNewSize * sizeof(ModelElem);
+            pNewData = (ModelElem*)operator new[](nBytes, "ArgScript", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                 0xd1);
+        } else {
+            pNewData = 0;
         }
+        const unsigned int nBefore = (unsigned int)((char*)pos - (char*)mpBegin);
+        ModelElem* pNewEnd = (ModelElem*)memcpy(pNewData, mpBegin, nBefore) + nBefore / sizeof(ModelElem);
+        ::new ((void*)pNewEnd) ModelElem(*pv);
+        ++pNewEnd;
+        const unsigned int nAfter = (unsigned int)((char*)mpEnd - (char*)pos);
+        pNewEnd = (ModelElem*)memcpy(pNewEnd, pos, nAfter) + nAfter / sizeof(ModelElem);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-
-    unsigned int prefix = (unsigned int)((char*)position - (char*)mpBegin);
-    void* mid = VectorDoInsertValue(newBegin, mpBegin, prefix);
-    void* slot = (char*)mid + (prefix & ~3u);
-    void* v = *(void**)value;
-    *(void**)slot = v;
-    if (v)
-        ((void(__thiscall*)(void*))((*(void***)v)[0]))(v);
-
-    int tail = (int)((char*)mpEnd - (char*)position);
-    void* last = VectorDoInsertValue((void**)slot + 1, position, tail);
-    if (mpBegin && *((int*)mpBegin - 1) != 0)
-        operator delete[](mpBegin);
-    mpEnd = (char*)last + (tail & ~3u);
-    mpBegin = newBegin;
-    mpCapacity = (void**)newBegin + newCap;
 }
 
 // local forced-inline copy of ReleaseTexture for Shutdown

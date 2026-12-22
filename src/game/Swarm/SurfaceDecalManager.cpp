@@ -178,8 +178,7 @@ struct HashNode {
 };
 
 struct RehashResult {
-  uint8_t mFlag;                       // +0x00
-  uint8_t mReserved[3];                // +0x01
+  bool mFlag;                          // +0x00
   uint32_t mCount;                     // +0x04
 };
 
@@ -188,14 +187,14 @@ struct RehashPolicy {
   float mGrowth;                       // +0x04
   uint32_t mNextResize;                // +0x08
 
-  bool NeedRehash(RehashResult* out, uint32_t bucketCount,
-                  uint32_t elementCount, bool grow);  // 0x00921440
+  RehashResult NeedRehash(uint32_t bucketCount,
+                          uint32_t elementCount, uint32_t nElementAdd);  // 0x00921440
 };
 
 struct InsertResult {
   HashNode* mNode;                     // +0x00
   HashNode** mBucket;                  // +0x04
-  uint8_t mFlag;                       // +0x08
+  bool mFlag;                          // +0x08
 };
 
 struct HashIterator {
@@ -211,12 +210,38 @@ struct HashTable {
   RehashPolicy mPolicy;                // +0x10
 
   void DoFreeNodes(HashNode** buckets, uint32_t count);  // 0x007611f0
-  void Rehash(uint32_t newCount);                        // 0x00a7bd70
+  void FUN_00a7bd70(uint32_t newCount);                  // 0x00a7bd70 (EASTL hashtable DoRehash)
   InsertResult* Insert(InsertResult* out, const uint32_t* key,
                        uint32_t unused);                 // 0x00a80c00
+  HashNode* DoFindNode(HashNode* node, const uint32_t* key);
+  HashNode* DoAllocateNode(const uint32_t* key);
   SurfaceDecalQuadSet** MapInsert(const EA::Swarm::cIRenderer::cDrawInfo& info); // 0x00a810a0
   HashIterator* MapFind(HashIterator* out, const EA::Swarm::cIRenderer::cDrawInfo& info); // 0x00a7bf40
 };
+
+inline HashNode* HashTable::DoFindNode(HashNode* node, const uint32_t* key) {
+  const uint64_t k = *reinterpret_cast<const uint64_t*>(key);
+  for (; node != 0; node = node->mNext) {
+    if (k == *reinterpret_cast<const uint64_t*>(node->mKey))
+      return node;
+  }
+  return 0;
+}
+
+inline HashNode* HashTable::DoAllocateNode(const uint32_t* key) {
+  HashNode* node = static_cast<HashNode*>(operator new[](
+      0x18, "EASTL", 0, 0,
+      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+      0xd1));
+  if (node != 0) {
+    node->mKey[0] = key[0];
+    node->mKey[1] = key[1];
+    node->mValue = reinterpret_cast<SurfaceDecalQuadSet*>(key[2]);
+    node->mExtra = key[3];
+    node->mNext = 0;
+  }
+  return node;
+}
 
 static inline void FastSinCos(float a, float& s, float& c) {
   union {
@@ -560,42 +585,28 @@ bool cSurfaceDecalManager::Reset()
 InsertResult* HashTable::Insert(InsertResult* out, const uint32_t* key,
                                 uint32_t /*unused*/)
 {
-  uint32_t h = key[0] % mBucketCount;
+  const uint32_t c = key[0];
+  uint32_t h = c % mBucketCount;
   HashNode** bucket = mBuckets + h;
-  HashNode* node = *bucket;
-  while (node != 0) {
-    if (node->mKey[0] == key[0] && node->mKey[1] == key[1]) {
-      out->mNode = node;
-      out->mFlag = 0;
-      out->mBucket = bucket;
-      return out;
+  HashNode* node = DoFindNode(*bucket, key);
+  if (node == 0) {
+    RehashResult res = mPolicy.NeedRehash(mBucketCount, mElementCount, 1);
+    HashNode* n = DoAllocateNode(key);
+    if (res.mFlag) {
+      h = c % res.mCount;
+      FUN_00a7bd70(res.mCount);
     }
-    node = node->mNext;
+    n->mNext = mBuckets[h];
+    mBuckets[h] = n;
+    ++mElementCount;
+    out->mNode = n;
+    out->mBucket = mBuckets + h;
+    out->mFlag = 1;
+    return out;
   }
-
-  RehashResult res;
-  mPolicy.NeedRehash(&res, mBucketCount, mElementCount, true);
-  HashNode* n = static_cast<HashNode*>(operator new[](
-      0x18, "EASTL", 0, 0,
-      "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-      0xd1));
-  if (n != 0) {
-    n->mKey[0] = key[0];
-    n->mKey[1] = key[1];
-    n->mValue = reinterpret_cast<SurfaceDecalQuadSet*>(key[2]);
-    n->mExtra = key[3];
-  }
-  n->mNext = 0;
-  if (res.mFlag != 0) {
-    h = key[0] % res.mCount;
-    Rehash(res.mCount);
-  }
-  n->mNext = mBuckets[h];
-  mBuckets[h] = n;
-  ++mElementCount;
-  out->mNode = n;
-  out->mFlag = 1;
-  out->mBucket = mBuckets + h;
+  out->mNode = node;
+  out->mBucket = bucket;
+  out->mFlag = 0;
   return out;
 }
 
