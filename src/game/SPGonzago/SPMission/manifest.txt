@@ -102,3 +102,4 @@
 ../src/game/SPGonzago/SPMission.cpp  ?InitPlanetClueAttributes@Simulator@@YAXXZ  0133c5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?InitMissionAttributes_s0133ba60@Simulator@@YAXXZ  0133ba60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?Init@cSPMission_s00c4_a850@@QAEDXZ  00c4ad50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?OnComplete@cSPMission_s00c4_6ab0@SP@@QAEXXZ  00c46b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
