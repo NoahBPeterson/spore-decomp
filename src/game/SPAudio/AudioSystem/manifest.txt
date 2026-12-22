@@ -208,3 +208,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?Remove@StyleMgr@@QAE_NI@Z  00a27340  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?ClearClearTable@Sys_s00a2_90b0@@QAEXXZ  00a29230  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Register@EvOwner@@QAE_NIIPAXN@Z  00a27ff0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?StopAllSounds@System@Audio@EA@@UAEX_N@Z  00a2be10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -10171,38 +10171,104 @@ bool __stdcall FactoryInstrumentBank_ReadResource(void* obj, InstOut* out, int, 
     return true;
 }
 
+// The sounds a system plays, linked through a node at +0x10 (eastl's intrusive list), and a counted reference to one.
+struct SoundVirtuals_00a2be10 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void Stop(int reason, bool immediate);   // +0x18
+    int mHeader[3];
+};
+struct SoundNode_00a2be10 { SoundNode_00a2be10* mpNext; SoundNode_00a2be10* mpPrev; };
+struct Sound_00a2be10 : SoundVirtuals_00a2be10, SoundNode_00a2be10 {};
+struct SoundRef_00a2be10 {
+    Sound_00a2be10* mpObject;
+    SoundRef_00a2be10(Sound_00a2be10* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~SoundRef_00a2be10() { if (mpObject) mpObject->Release(); }
+    Sound_00a2be10* operator->() const { return mpObject; }
+};
+struct SoundList_00a2be10 {
+    struct iterator {
+        Sound_00a2be10* mpNode;
+        explicit iterator(Sound_00a2be10* p = 0) : mpNode(p) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+        iterator& operator++() { mpNode = static_cast<Sound_00a2be10*>(mpNode->mpNext); return *this; }
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+        Sound_00a2be10* operator*() const { return mpNode; }
+    };
+    SoundNode_00a2be10 mAnchor;
+    iterator begin() { return iterator(static_cast<Sound_00a2be10*>(mAnchor.mpNext)); }
+    iterator end() { return iterator(static_cast<Sound_00a2be10*>(&mAnchor)); }
+};
+struct SoundVectorBase_00a2be10 {
+    Sound_00a2be10** mpBegin; Sound_00a2be10** mpEnd; Sound_00a2be10** mpCapacity; unsigned mAllocator[2];
+    SoundVectorBase_00a2be10() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~SoundVectorBase_00a2be10() { if (mpBegin && ((unsigned*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct SoundVector_00a2be10 : SoundVectorBase_00a2be10 {
+    SoundVector_00a2be10() {}
+    typedef Sound_00a2be10* value_type;
+    static void DoDestroyValues(value_type* first, value_type* last) { for (; first < last; ++first) first->~value_type(); }
+    ~SoundVector_00a2be10() { DoDestroyValues(mpBegin, mpEnd); }
+    __declspec(noinline) void DoInsertValue(Sound_00a2be10** position, Sound_00a2be10* const& value)   // 0x00a80dd0
+    {
+        if (mpEnd != mpCapacity) {
+            Sound_00a2be10* const* pValue = &value;
+            if (pValue >= position && pValue < mpEnd)
+                ++pValue;
+            if (mpEnd)
+                *mpEnd = *(mpEnd - 1);
+            Sound_00a2be10** const last = mpEnd - 1;
+            memmove(mpEnd - (last - position), position, (char*)last - (char*)position);
+            *position = *pValue;
+            ++mpEnd;
+        } else {
+            const unsigned nPrevSize = mpEnd - mpBegin;
+            const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            Sound_00a2be10** const pNewData = nNewSize ? (Sound_00a2be10**)operator new(nNewSize * 4, "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
+            const int nBefore = (char*)position - (char*)mpBegin;
+            Sound_00a2be10** pNewEnd = (Sound_00a2be10**)memcpy(pNewData, mpBegin, nBefore);
+            pNewEnd += nBefore >> 2;
+            if (pNewEnd)
+                *pNewEnd = value;
+            ++pNewEnd;
+            const int nAfter = (char*)mpEnd - (char*)position;
+            pNewEnd = (Sound_00a2be10**)memcpy(pNewEnd, position, nAfter);
+            pNewEnd += nAfter >> 2;
+            if (mpBegin && ((int*)mpBegin)[-1])
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+    Sound_00a2be10*& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+    void push_back(Sound_00a2be10* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) Sound_00a2be10*(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct SystemSounds_00a2be10 { char mHeader[0x157438]; SoundList_00a2be10 mSounds; };   // the playing sounds: +0x157438
 // @ 0x00a2be10
 void EA::Audio::System::StopAllSounds(bool param)
 {
-    char* self = (char*)this;
-    VecP v;
-    v.begin = 0;
-    v.end   = 0;
-    v.cap   = 0;
-
-    void** anchor = (void**)(self + 0x157438);
-    char* raw  = (char*)*anchor;         // first node (+0x10 into object)
-    char* stop = (char*)anchor;          // sentinel node link address
-    while (raw != stop) {
-        char* obj = raw - 0x10;
-        if (v.end < v.cap) {
-            *v.end++ = obj;
-        } else {
-            ((SimpleVec*)&v)->DoInsertValue(v.end, (void**)&obj);
-        }
-        raw = *(char**)raw;              // link field == stored node pointer
+    SoundVector_00a2be10 sounds;
+    SoundList_00a2be10::iterator it = ((SystemSounds_00a2be10*)this)->mSounds.begin();
+    const SoundList_00a2be10::iterator itEnd = ((SystemSounds_00a2be10*)this)->mSounds.end();
+    while (it != itEnd) {
+        sounds.push_back(*it);
+        ++it;
     }
-
-    void** it = v.end;
-    while (it != v.begin) {
-        void* obj = *--it;
-        if (obj) {
-            ((void(__thiscall*)(void*))VFN(obj, 0))(obj);
-            ((void(__thiscall*)(void*, int, int))VFN(obj, 0x18))(obj, 3, param);
-            ((void(__thiscall*)(void*))VFN(obj, 4))(obj);
-        }
+    while (!sounds.empty()) {
+        SoundRef_00a2be10 sound(sounds.back());
+        sounds.pop_back();
+        sound->Stop(3, param);
     }
-    if (v.begin && ((u32*)v.begin)[-1]) operator delete[](v.begin);
 }
 
 // @ 0x00a2bf30
