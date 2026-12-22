@@ -1368,7 +1368,10 @@ struct MoppCell
     unsigned char flag;        // +0x04
     char          pad05[3];
     int           level;       // +0x08
-    struct Span { int lo, hi; };
+    struct Span {
+        union { int lo; float floatLo; };
+        union { int hi; float floatHi; };
+    };
     Span          span[3];     // +0x0c   per-axis [lo,hi]
     int           cellShift;   // +0x24
     int           cellBase[3]; // +0x28
@@ -6679,23 +6682,20 @@ int MoppCompiler::FUN_0111d560(MoppNode* node, MoppCell* build, MoppCell* in)
 // @ 0x0111d7f0
 void MoppCompiler::FUN_0111d7f0(MoppCell* src, MoppCell* above)
 {
-    float* scan = this->scan;
-    int*   out  = src->out;
-    int    i;
+    for (int axis = 0; axis < 3; ++axis) {
+        float width = src->span[axis].floatHi - src->span[axis].floatLo;
+        float minimum = minCell;
+        float limit = (float)(1 << above->cellShift) / sat;
+        if (!(limit > minimum))
+            limit = minimum;
 
-    for (i = 0; i < 3; i++)
-    {
-        float limit = (float)(1 << (above->cellShift & 0x1f)) / this->sat;
-        if (limit <= this->minCell)
-            limit = this->minCell;
+        float value = scan[axis];
+        if (width < value && !(limit < value))
+            limit = value;
 
-        float v = scan[i];
-        if (src->span[i].hi - src->span[i].lo < v && v <= limit)
-            limit = v;
-
-        int n = FUN_0120ad30(this->sat * limit);
-        out[i]     = above->span[i].hi + 1 + n;
-        out[i - 3] = above->span[i].lo - n;
+        int amount = FUN_0120ad30(sat * limit);
+        src->out[axis] = above->span[axis].hi + amount + 1;
+        src->lo[axis] = above->span[axis].lo - amount;
     }
 }
 
