@@ -512,10 +512,22 @@ RwVector3* MoveTowardsVectorByAmount(RwVector3* out, const RwVector3& from, cons
 
 // @ 0x00699730
 namespace SP {
+// wraps an angle into (-2pi, pi)
+static __forceinline float WrapAngle(float angle)
+{
+  const float r = fmodf(angle, kTwoPi);
+  if (r >= kPi) return r - kTwoPi;
+  return r;
+}
+
+
 float DifferenceBetweenAnglesRad(float a, float b)
 {
-  (void)a; (void)b;
-  return 0.0f;
+  const float na = WrapAngle(a);
+  const float nb = WrapAngle(b);
+  const float lo = Min(na, nb);
+  const float hi = Max(na, nb);
+  return Min(hi - lo, kSPTwoPi - hi + lo);
 }
 }  // namespace SP
 
