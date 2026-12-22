@@ -3784,15 +3784,17 @@ void cObstacle::SetFlag(bool b)
         ((cRc54*)m54)->SetValue(m5c, f);
         return;
     }
-    if (m70) {
-        if (b) {
-            *(int*)((char*)m70 + 4) |= 1;
+    typedef void (__thiscall* Notify)(void*, void*, unsigned);
+    if (!m70) return;
+    {
+        if (!b) {
+            ((Rc*)m70)->f4 |= 1;
             Rc* o = (Rc*)m70;
-            ((RcFn)o->vt->tbl->fn[0x16c / 4])((void*)o->vt, (int)o->vt->tbl, m70, 1);
+            ((Notify)o->vt->tbl->fn[0x16c / 4])((void*)o->vt, m70, 1);
         } else {
-            *(int*)((char*)m70 + 4) &= 0xfffffffe;
+            ((Rc*)m70)->f4 &= ~1;
             Rc* o = (Rc*)m70;
-            ((RcFn)o->vt->tbl->fn[0x16c / 4])((void*)o->vt, (int)o->vt->tbl, m70, 0);
+            ((Notify)o->vt->tbl->fn[0x16c / 4])((void*)o->vt, m70, 0);
         }
     }
 }
