@@ -736,7 +736,8 @@ struct CommandMap {
     CommandMap()
     {
         mRehashPolicy.mfMaxLoadFactor = 1.0f;
-        mRehashPolicy.mfGrowthFactor = 2.0f;
+        float* const growth = &mRehashPolicy.mfGrowthFactor;
+        *growth = 2.0f;
         mnBucketCount = 1;
         mpBucketArray = reinterpret_cast<CommandNode**>(gEmptyBucketArray);
         mnElementCount = 0;
@@ -809,7 +810,8 @@ struct StringMap {
     StringMap()
     {
         mRehashPolicy.mfMaxLoadFactor = 1.0f;
-        mRehashPolicy.mfGrowthFactor = 2.0f;
+        float* const growth = &mRehashPolicy.mfGrowthFactor;
+        *growth = 2.0f;
         mnBucketCount = 1;
         mpBucketArray = reinterpret_cast<StringNode**>(gEmptyBucketArray);
         mnElementCount = 0;
@@ -923,7 +925,8 @@ struct MacroHashtable {
     MacroHashtable()
     {
         mRehashPolicy.mfMaxLoadFactor = 1.0f;
-        mRehashPolicy.mfGrowthFactor = 2.0f;
+        float* const growth = &mRehashPolicy.mfGrowthFactor;
+        *growth = 2.0f;
         mnBucketCount = 1;
         mpBucketArray = reinterpret_cast<MacroHashNode**>(gEmptyBucketArray);
         mnElementCount = 0;
