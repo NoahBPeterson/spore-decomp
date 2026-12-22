@@ -290,52 +290,110 @@ struct CreatureActionArgs {
     RefCounted* mpObject;    // +0x0c
 };
 
-// @ 0x00d63c90
-bool FUN_00d63c90(cSPCreatureBase* self, int, int, int, int, NavOutput* out)
+struct Vec3_s00d6_3c90 {
+    float x, y, z;
+    Vec3_s00d6_3c90() {}
+    Vec3_s00d6_3c90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00d6_3c90(const Vec3_s00d6_3c90& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00d6_3c90& operator+=(const Vec3_s00d6_3c90& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    Vec3_s00d6_3c90& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00d6_3c90 operator+(const Vec3_s00d6_3c90& o) const { return Vec3_s00d6_3c90(*this) += o; }
+    Vec3_s00d6_3c90 operator*(float s) const { return Vec3_s00d6_3c90(*this) *= s; }
+};
+static inline Vec3_s00d6_3c90 Normalize_s00d6_3c90(const Vec3_s00d6_3c90& v)
 {
-    if (out != 0)
-        out->mField0c = 0;
+    float square = v.z * v.z;
+    square += v.y * v.y;
+    square += v.x * v.x;
+    const float length = (float)sqrt(square + 1.0e-8f);
+    const float inverse = 1.0f / length;
+    return Vec3_s00d6_3c90(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct Locomotion_s00d6_3c90 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00d6_3c90& GetPosition();                            // +0x2c
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual void Slot5c();
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6c();
+    virtual void Slot70();
+    virtual float GetFootprintRadius();                         // +0x74
+};
+struct Creature_s00d6_3c90;
+struct Herd_s00d6_3c90 {
+    char pad000[0x164];
+    Creature_s00d6_3c90* mpLeader;                                      // +0x164
+};
+struct CreatureHead_s00d6_3c90 {
+    virtual void Slot00();
+    char pad004[0xc0 - 4];
+};
+struct Creature_s00d6_3c90 : CreatureHead_s00d6_3c90, Locomotion_s00d6_3c90 {           // the locomotion is at +0xc0
+    Herd_s00d6_3c90* GetHerd();                                         // 0x00c04590
+    void MoveToPointAtSpeed(int gait, const Vec3_s00d6_3c90& target, float scale, float distance);     // 0x00c1c1d0
+    void UpdateLocomotion(int mode);                            // 0x00c14750
+};
+struct PlanetModel_s00d6_3c90 {
+    Vec3_s00d6_3c90 MakeRandomWorldPosition(const Vec3_s00d6_3c90& centre, float minimum, float maximum);           // 0x00b81780
+    bool FindClosestWater(const Vec3_s00d6_3c90& origin, float distance, Vec3_s00d6_3c90* pPosition);              // 0x00b8bb70
+    Vec3_s00d6_3c90 DirectionToSurfacePosition(const Vec3_s00d6_3c90& position);          // 0x00b815a0
+};
+PlanetModel_s00d6_3c90* PlanetModel_s00d6_3c90();                               // 0x00b3d350
+struct WaterState_s00d6_3c90 {
+    int m00;
+    float mTime;                                                // +0x04
+    int m08;
+    int m0c;
+};
+static inline Vec3_s00d6_3c90 Direction_s00d6_3c90(const Vec3_s00d6_3c90& a, const Vec3_s00d6_3c90& b)
+{
+    Vec3_s00d6_3c90 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
 
-    Herd* herd = self->GetHerd();
-    cSPCreatureBase* leader = herd->mpLeader;
-    Loco* loco = leader;                       // Loco sub-object at leader+0xc0
-
-    out->mPosition.x = 0.0f;
-    out->mPosition.y = 0.0f;
-    out->mPosition.z = 0.0f;
-
-    float baseRadius = loco->GetRadius();
-    float searchRadius = baseRadius + 3.0f;
-    float radius = loco->GetRadius();
-    Vec3* leaderPos = loco->GetPosition();
-
-    Vec3 randomPos = *leaderPos;
-    cPlanetModel* planet = PlanetModel(&randomPos, leaderPos);
-    planet->MakeRandomWorldPosition();
-
-    Vec3 water = randomPos;
-    planet = PlanetModel(&water, 20.0f, &randomPos);
-    planet->FindClosestWater();
-
-    Vec3* selfPos = self->GetPosition();
-    float dx = water.x - selfPos->x;
-    float dy = water.y - selfPos->y;
-    float dz = water.z - selfPos->z;
-    float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + 1e-8f);
-
-    Vec3 target;
-    target.x = water.x + dx * inv * radius;
-    target.y = water.y + dy * inv * radius;
-    target.z = water.z + dz * inv * radius;
-
-    Vec3 surf = target;
-    planet = PlanetModel(&surf, &target);
-    Vec3* dest = planet->DirectionToSurfacePosition(&surf, &target);
-    Vec3 moveTo = *dest;
-    self->MoveToPointAtSpeed(2, &moveTo, 1.0f, 2.0f);
-    self->FUN_00c14750(0);
-
-    (void)searchRadius;
+// @ 0x00d63c90
+// A creature goes to drink: it takes the water nearest to a spot around the leader of its herd and stops just past the
+// shore, one body radius further on.
+bool __cdecl FUN_00d63c90(Creature_s00d6_3c90* pCreature, int, int, int, int, WaterState_s00d6_3c90* pState)
+{
+    if (pState)
+        pState->m0c = 0;
+    Creature_s00d6_3c90* pLeader = pCreature->GetHerd()->mpLeader;
+    pState->m00 = 0;
+    pState->mTime = 0.0f;
+    pState->m08 = 0;
+    const Vec3_s00d6_3c90 spot = PlanetModel_s00d6_3c90()->MakeRandomWorldPosition(pLeader->GetPosition(), pLeader->GetFootprintRadius(), pLeader->GetFootprintRadius() + 3.0f);
+    Vec3_s00d6_3c90 water = spot;
+    PlanetModel_s00d6_3c90()->FindClosestWater(spot, 20.0f, &water);
+    const Vec3_s00d6_3c90 direction = Normalize_s00d6_3c90(Direction_s00d6_3c90(water, pCreature->GetPosition()));
+    water = PlanetModel_s00d6_3c90()->DirectionToSurfacePosition(direction * pCreature->GetFootprintRadius() + water);
+    pCreature->MoveToPointAtSpeed(2, water, 1.0f, 2.0f);
+    pCreature->UpdateLocomotion(0);
     return true;
 }
 
