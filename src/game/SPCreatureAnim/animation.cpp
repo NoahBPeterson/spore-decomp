@@ -964,26 +964,28 @@ IntrusivePtr_s0099cab0* IntrusivePtr_s0099cab0::assign(void* p) {
   return this;
 }
 
+// Normalize for quaternions: the length comes from a copy, w first, and is also handed back when asked for.
+namespace port_0099cae0 {
+struct vector_4 {
+  float x, y, z, w;
+  __forceinline vector_4() {}
+  __forceinline vector_4(const vector_4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+  __forceinline vector_4& operator/=(float s) { s = 1.0f / s; x *= s; y *= s; z *= s; w *= s; return *this; }
+};
+__forceinline float Length(vector_4 q) { return (float)sqrt((double)(((q.w * q.w + q.x * q.x) + q.y * q.y) + q.z * q.z)); }
+
 // @ 0x0099cae0
-void FUN_0099cae0(float* out, const float* src, float* lenOut)
+vector_4 __cdecl Normalize(const vector_4& q, float* pLength)
 {
-  float v[4];
-  v[0] = src[0]; v[1] = src[1]; v[2] = src[2]; v[3] = src[3];
-  // The original accumulates w^2+x^2+y^2+z^2 in x87 (each op rounds to the
-  // module's 24-bit precision). Naming each partial sum keeps the exact
-  // evaluation order (a flat `a+b+c+d` is reassociated to stack order).
-  double t0 = (double)v[3] * v[3];
-  double t1 = t0 + (double)v[0] * v[0];
-  double t2 = t1 + (double)v[1] * v[1];
-  double t3 = t2 + (double)v[2] * v[2];
-  float len = (float)sqrt(t3);
-  if (lenOut != 0) *lenOut = len;
-  if (len != 0.0f) {
-    float inv = 1.0f / len;
-    v[0] = inv * v[0]; v[1] = inv * v[1]; v[2] = inv * v[2]; v[3] = v[3] * inv;
-  }
-  out[0] = v[0]; out[1] = v[1]; out[2] = v[2]; out[3] = v[3];
+  vector_4 result = q;
+  const float length = Length(result);
+  if (pLength)
+    *pLength = length;
+  if (length != 0.0f)
+    result /= length;
+  return vector_4(result);
 }
+}  // namespace port_0099cae0
 
 // Adds two rotations the short way round: subtracts the second when the two quaternions point apart.
 namespace port_0099cba0 {
