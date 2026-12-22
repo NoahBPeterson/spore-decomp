@@ -5009,31 +5009,27 @@ void GroupWorld::AssignGroup(void* newObj, int idx, bool flag)
 }
 
 // @ 0x007469b0
-void CModelWorld::SetWorldBounds(Vector3 bounds[2], float param_3, float param_4)
+void SP::cModelWorld::SetWorldBounds(cSPBoundingBox const& bbox, float minSizeHint, float maxSizeHint)
 {
-    float d0 = bounds[0].x - bounds[0].y;  // placeholder (real shape below)
-    (void)d0;
-    unsigned char* b = (unsigned char*)this;
-    float sx = bounds[1].x - bounds[0].x;
-    float sy = bounds[1].y - bounds[0].y;
-    float sz = bounds[1].z - bounds[0].z;
-    float dim = sx;
-    if (sy > dim) dim = sy;
-    if (sz > dim) dim = sz;
-    if (*(void**)(b + 0x140) != *(void**)(b + 0x13c))
-        ((SP::cHierGrid*)(b + 0x118))->Shutdown();
-    for (unsigned char* n = *(unsigned char**)(b + 0x19c); n != b + 0x19c; n = *(unsigned char**)n)
-        *(int*)(n + 0x120) = -1;
-    if (bounds[0].x <= bounds[1].x) {
-        float f0 = dim * 2.0f;
-        float q0 = f0 / (param_3 + 1e-08f);
-        float q1 = f0 / (param_4 + 1e-08f);
-        int i0 = (int)(q0 + 0.5f);
-        int i1 = (int)(q1 + 0.5f);
-        int lvl = i0 < 0 ? 0 : i0;
-        int lv2 = i1 < 7 ? i1 : 7;
-        if (lv2 < lvl) lv2 = lvl;
-        ((SP::cHierGrid*)(b + 0x118))->Init(*(const cSPVector3*)bounds, dim, lvl, lv2);
+    ::cSPVector3 w(bbox.mMax.x - bbox.mMin.x, bbox.mMax.y - bbox.mMin.y, bbox.mMax.z - bbox.mMin.z);
+    float maxSize = MaxF(MaxF(w.x, w.y), w.z);
+
+    if (mHierGrid.mGrids.mpBegin != mHierGrid.mGrids.mpEnd)
+        mHierGrid.Shutdown();
+    for (eastl::intrusive_list_node* node = mModelList.mAnchor.mpNext; node != &mModelList.mAnchor; node = node->mpNext)
+        static_cast<SP::cMWModelInternal*>(node)->mObjID = -1;
+
+    if (!(bbox.mMin.x > bbox.mMax.x)) {
+        float size = maxSize * 2.0f;
+        float minCells = size / (minSizeHint + 1e-8f);
+        float maxCells = size / (maxSizeHint + 1e-8f);
+        int topLevel = FloorLog2(SseCeilToInt(maxCells));
+        int leafLevel = FloorLog2(SseCeilToInt(minCells));
+        int lo = 0, hi = 7;
+        if (topLevel > lo) lo = topLevel;
+        if (leafLevel < hi) hi = leafLevel;
+        if (hi < lo) hi = lo;
+        mHierGrid.Init(bbox.mMin, maxSize, lo, hi);
     }
 }
 
