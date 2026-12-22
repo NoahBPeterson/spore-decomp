@@ -684,35 +684,37 @@ int KernMatch(PFRClass* p, int16 key, char flag, int16 a, int16 b)
 }
 
 // @ 0x008b21a0
-// original: x0 in ax, x1 in cx, y in dx, this in esi.
-void FUN_008b21a0(PFRClass* p, int16 x0, int16 x1, int16 y)
+// static in retail too: x0 in ax, x1 in cx, y in dx, p on the stack.
+static __declspec(noinline) void FUN_008b21a0(int16 x0, int16 x1, int16 y, PFRClass* p)
 {
     if (x0 >= x1)
         return;
-    int i = (int)x0 >> 3;
-    int j = (int)x1 >> 3;
-    int row;
-    if (p->f2c == 0)
-        row = (int)p->f0c - (int)y - 1;
+    int i = x0 >> 3;
+    int j = x1 >> 3;
+    int off;
+    if (p->f2c != 0)
+        off = y * p->f28;
     else
-        row = (int)y;
-    uint8* dst = (uint8*)p->f44 + row * p->f28 + i;
-
-    uint32 m0 = (uint32)(x0 & 7);
-    uint32 m1 = (uint32)(x1 & 7);
+        off = ((int)p->f0c - y - 1) * p->f28;
+    uint8* dst = (uint8*)p->f44 + off + i;
     if (i == j) {
-        uint8 m = g_bitMaskHi[m1] & g_bitMaskLo[m0];
-        dst[0] = (uint8)((~m & dst[0]) + m);
+        uint8 m = g_bitMaskHi[x1 & 7] & g_bitMaskLo[x0 & 7];
+        *dst = (uint8)((*dst & ~m) + m);
     } else {
-        uint8 m = g_bitMaskLo[m0];
-        dst[0] = (uint8)((~m & dst[0]) + m);
+        uint8 m = g_bitMaskLo[x0 & 7];
+        *dst = (uint8)((*dst & ~m) + m);
         dst++;
-        if (i + 1 < j) {
-            uint32 n = (uint32)(j - (i + 1));
-            memset(dst, 0xff, n);
-            dst += n;
-        }
-        m = g_bitMaskHi[m1];
-        dst[0] = (uint8)((~m & dst[0]) + m);
+        for (int k = i + 1; k < j; k++)
+            *dst++ = 0xff;
+        m = g_bitMaskHi[x1 & 7];
+        *dst = (uint8)((*dst & ~m) + m);
     }
+}
+
+// Stand-in caller: the run loop at the end of PFR_ExtractBitMap (0x008b2250, retail's only call site, 0x008b25dd; its
+// source is in slices/s008b2250). It gives cl a call to the static function above. The set-up of the run state is left out.
+void FUN_008b2250_fillRuns(DecState* d, PFRClass* p)
+{
+    while (FUN_008b1ed0(d))
+        FUN_008b21a0((int16)d->f1c, (int16)d->f1e, (int16)d->f20, p);
 }

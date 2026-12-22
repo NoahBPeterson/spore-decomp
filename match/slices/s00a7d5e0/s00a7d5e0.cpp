@@ -193,29 +193,22 @@ void cSPTransform::Invert() {
   mScale = 1.0f / mScale;
 
   Matrix3 transposed;
-  const float* pSrc = &mRotation.row[0].x;
-  float* pDst = &transposed.row[0].x;
   for (int i = 0; i < 3; ++i)
     for (int j = 0; j < 3; ++j)
-      pDst[i * 3 + j] = pSrc[j * 3 + i];
+      (&transposed.row[i].x)[j] = (&mRotation.row[j].x)[i];
   mRotation = transposed;
 
   float negInverseScale = -mScale;
-  mTranslation.x *= negInverseScale;
-  mTranslation.y *= negInverseScale;
-  mTranslation.z *= negInverseScale;
+  float* t = &mTranslation.x;
+  t[0] *= negInverseScale;
+  t[1] *= negInverseScale;
+  t[2] *= negInverseScale;
 
-  Vector3 r;
-  r.x = mRotation.row[1].x * mTranslation.y;
-  r.x += mRotation.row[2].x * mTranslation.z;
-  r.x += mRotation.row[0].x * mTranslation.x;
-  r.y = mRotation.row[0].y * mTranslation.x;
-  r.y += mRotation.row[1].y * mTranslation.y;
-  r.y += mRotation.row[2].y * mTranslation.z;
-  r.z = mRotation.row[0].z * mTranslation.x;
-  r.z += mRotation.row[1].z * mTranslation.y;
-  r.z += mRotation.row[2].z * mTranslation.z;
-  mTranslation = r;
+  const Matrix3& m = mRotation;
+  mTranslation = Vector3(
+      m.row[1].x * mTranslation.y + m.row[2].x * mTranslation.z + m.row[0].x * mTranslation.x,
+      m.row[0].y * mTranslation.x + m.row[1].y * mTranslation.y + m.row[2].y * mTranslation.z,
+      m.row[0].z * mTranslation.x + m.row[1].z * mTranslation.y + m.row[2].z * mTranslation.z);
 }
 
 // ---------------------------------------------------------------------------------------------------

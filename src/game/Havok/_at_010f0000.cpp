@@ -5167,7 +5167,10 @@ __declspec(align(16)) struct hkVector4_s010f5340
 		z = (a.z > b.z) ? a.z : b.z;
 		w = (a.w > b.w) ? a.w : b.w;
 	}
+	__forceinline void set(hkReal a, hkReal b, hkReal c, hkReal d = 0.0f) { x = a; y = b; z = c; w = d; }
+	__forceinline void sub4(const hkVector4_s010f5340& a) { x -= a.x; y -= a.y; z -= a.z; w -= a.w; }
 	__forceinline void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
+	__forceinline void copy4(const hkVector4_s010f5340& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
 };
 class hkAabb_s010f5340
 {
@@ -5368,25 +5371,26 @@ template void quickSortRecursive<hk3AxisSweep::hkBpEndPoint, hkAlgorithm::less<h
 // @ 0x010f5340
 void hk3AxisSweep::getAabbFromNode(const hkBpNode& node, hkAabb_s010f5340& aabb) const
 {
-	hkVector4_s010f5340 invScale;
-	invScale.x = 1.0f / m_scale.x;
-	invScale.y = 1.0f / m_scale.y;
-	invScale.z = 1.0f / m_scale.z;
+	const hkReal invX = 1.0f / m_scale.x;
+	const hkReal invY = 1.0f / m_scale.y;
+	const hkReal invZ = 1.0f / m_scale.z;
 
 	hkVector4_s010f5340 min;
-	min.x = hkReal(m_axis[0].m_endPoints[node.min_x].m_value) * invScale.x - m_offsetLow.x;
-	min.y = hkReal(m_axis[1].m_endPoints[node.min_y].m_value) * invScale.y - m_offsetLow.y;
-	min.z = hkReal(m_axis[2].m_endPoints[node.min_z].m_value) * invScale.z - m_offsetLow.z;
-	min.w = -m_offsetLow.w;
+	const hkReal minX = m_axis[0].m_endPoints[node.min_x].m_value;
+	const hkReal minY = m_axis[1].m_endPoints[node.min_y].m_value;
+	const hkReal minZ = m_axis[2].m_endPoints[node.min_z].m_value;
+	min.set(minX * invX, minY * invY, minZ * invZ);
+	min.sub4(m_offsetLow);
 
 	hkVector4_s010f5340 max;
-	max.x = hkReal(m_axis[0].m_endPoints[node.max_x].m_value) * invScale.x - m_offsetLow.x;
-	max.y = hkReal(m_axis[1].m_endPoints[node.max_y].m_value) * invScale.y - m_offsetLow.y;
-	max.z = hkReal(m_axis[2].m_endPoints[node.max_z].m_value) * invScale.z - m_offsetLow.z;
-	max.w = -m_offsetLow.w;
+	const hkReal maxX = m_axis[0].m_endPoints[node.max_x].m_value;
+	const hkReal maxY = m_axis[1].m_endPoints[node.max_y].m_value;
+	const hkReal maxZ = m_axis[2].m_endPoints[node.max_z].m_value;
+	max.set(maxX * invX, maxY * invY, maxZ * invZ);
+	max.sub4(m_offsetLow);
 
-	aabb.m_min = min;
-	aabb.m_max = max;
+	aabb.m_min.copy4(min);
+	aabb.m_max.copy4(max);
 }
 
 // @ 0x010f5500

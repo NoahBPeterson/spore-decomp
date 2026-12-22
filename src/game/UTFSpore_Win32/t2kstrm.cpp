@@ -416,9 +416,7 @@ void Delete_InputStream(InputStream* in, int* errCode)
     if (in == 0)
         return;
     if (errCode != 0) {
-        int r = setjmp3((uint8*)in->mem + 0x10, 0);
-        *errCode = r;
-        if (r != 0) {
+        if ((*errCode = setjmp(*(jmp_buf*)((uint8*)in->mem + 0x10))) != 0) {
             tsi_EmergencyShutDown(in->mem);
             return;
         }

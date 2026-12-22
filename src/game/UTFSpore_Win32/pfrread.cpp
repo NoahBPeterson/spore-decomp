@@ -393,18 +393,16 @@ extern "C" void   tsi_Error(tsiMemObject* mem, int32 code);                     
 extern "C" void   PrimeT2KInputStream(InputStream* in);                                  // 0x008cc0b0
 extern "C" void   Seek_InputStream(InputStream* in, int pos);                            // 0x008cc580
 extern "C" void   PeekInt16(InputStream* in, void* dst, int n);                          // 0x008cc220
-static __declspec(noinline) void SetupTrans(PFRClass* p, int b, int a, int c, int d); // 0x008b1db0
+static __declspec(noinline) void SetupTrans(PFRClass* p, int c, int d, int b, int a); // 0x008b1db0
 // @ 0x008b1db0 (retail: this in esi, a in eax, b in ecx, c / d on the stack)
-static __declspec(noinline) void SetupTrans(PFRClass* p, int b, int a, int c, int d)
+static __declspec(noinline) void SetupTrans(PFRClass* p, int c, int d, int b, int a)
 {
     p->tcb[4] += util_FixMul(p->tcb[0], b) + util_FixMul(p->tcb[2], a);
     p->tcb[5] += util_FixMul(p->tcb[3], a) + util_FixMul(p->tcb[1], b);
-    if ((p->tcb[0] | p->tcb[1] | p->tcb[2] | p->tcb[3]) != 0) {
-        p->tcb[0] = util_FixMul(p->tcb[0], c);
-        p->tcb[2] = util_FixMul(p->tcb[2], d);
-        p->tcb[1] = util_FixMul(p->tcb[1], c);
-        p->tcb[3] = util_FixMul(p->tcb[3], d);
-    }
+    p->tcb[0] = util_FixMul(p->tcb[0], c);
+    p->tcb[2] = util_FixMul(p->tcb[2], d);
+    p->tcb[1] = util_FixMul(p->tcb[1], c);
+    p->tcb[3] = util_FixMul(p->tcb[3], d);
 }
 // @ 0x008b1e60 (retail: this in esi, x in eax, y / outx / outy on the stack)
 static __declspec(noinline) void TransformPoint(PFRClass* p, int x, int y, int* ox, int* oy)
@@ -1942,7 +1940,7 @@ extern "C" void PFRBuildChar(PFRClass* pfr, uint8* data, int offsetHint, uint16 
 
     rec.v[0] = pfr->tcb[0]; rec.v[1] = pfr->tcb[1]; rec.v[2] = pfr->tcb[2]; rec.v[3] = pfr->tcb[3];
     rec.offset = pfr->tcb[4]; rec.size = pfr->tcb[5];
-    SetupTrans(pfr, tx, ty, sx, sy);
+    SetupTrans(pfr, sx, sy, tx, ty);
 
     if (out != 0) {
         int ox, oy;

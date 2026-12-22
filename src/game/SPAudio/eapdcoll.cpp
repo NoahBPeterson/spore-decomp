@@ -13,6 +13,7 @@ struct S_00a47f30;
 extern "C" bool FUN_00a47f30(S_00a47f30*, void*) throw(...);  // 0x00a47f30
 struct S_00a47f70;
 extern "C" bool FUN_00a47f70(S_00a47f70*, void*) throw(...);  // 0x00a47f70
+extern "C" char* FUN_00a67cb0() throw(...);  // 0x00a67cb0
 namespace EA { namespace Audio { namespace Eapd { struct CollObject; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void CollSetKey(EA::Audio::Eapd::CollObject*, unsigned int, unsigned int) throw(...); } } }  // 0x00a57730
 namespace EA { namespace Audio { namespace Eapd { struct Atom; } } }
@@ -679,48 +680,39 @@ NOINLINE void CollRecv::Add(Atom key, unsigned count, void* data)
 namespace EA { namespace Audio { namespace Eapd {
 NOINLINE void CollParseOldData(t_coll* x, int maxElems, int maxItems, int count, Atom* atoms)
 {
-    int runLen = -1;
     int groupCount = 1;
-    Atom* p = atoms;
-    int remaining = count;
-    if (remaining > 0) {
-        do {
-            if (p->mType == 2 && p->mValue == gAtomSymbol) {
-                ++groupCount;
-                if (maxItems <= runLen)
-                    maxItems = runLen;
-                runLen = -1;
-            } else {
-                ++runLen;
-            }
-            ++p;
-        } while (--remaining);
+    int runLen = -1;
+    for (int i = 0; i < count; ++i) {
+        if (atoms[i].mType == 2 && gAtomSymbol == atoms[i].mValue) {
+            ++groupCount;
+            if (maxItems <= runLen)
+                maxItems = runLen;
+            runLen = -1;
+        } else {
+            ++runLen;
+        }
     }
     if (maxItems <= runLen)
         maxItems = runLen;
     if (maxElems <= groupCount)
         maxElems = groupCount;
-    x->mRecv.Init(maxElems, maxItems, 0);
+    CollRecv& recv = x->mRecv;
+    recv.Init(maxElems, maxItems, FUN_00a67cb0());
 
-    Atom* base = atoms;
-    Atom* cur = atoms;
-    p = atoms;
-    remaining = count;
-    if (remaining > 0) {
-        do {
-            Atom* next = p + 1;
-            if (p->mType == 2 && p->mValue == gAtomSymbol && (next - base) >= 3) {
-                int cnt = static_cast<int>(next - base) - 2;
-                x->mRecv.Add(*p, cnt, p + 1);
-                cur = next;
-            }
-            --remaining;
-            p = next;
-        } while (remaining);
+    Atom* start = atoms;
+    Atom* p = atoms;
+    for (int i = 0; i < count; ++i) {
+        Atom& a = atoms[i]; ++p;
+        if (a.mType == 2 && gAtomSymbol == a.mValue) {
+            int n = static_cast<int>(p - start);
+            if (n >= 3)
+                recv.Add(*start, n - 2, start + 1);
+            start = p;
+        }
     }
-    int tailCount = static_cast<int>(p - cur);
-    if (tailCount > 1)
-        x->mRecv.Add(*cur, tailCount - 1, cur + 1);
+    int n = static_cast<int>(p - start);
+    if (n >= 2)
+        recv.Add(*start, n - 1, start + 1);
 }
 }}}  // namespace EA::Audio::Eapd
 

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00b20280  307  cGameData serialize (intrusive list count + WriteUint32 + per-node write + vector compact + cVarListSerializer): incomplete approximation of the list traversal; partial flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
