@@ -3131,13 +3131,88 @@ void __thiscall cRelationshipManager_s00d0_58a0::FUN_00d065a0()
 }
 }  // namespace SP
 
-// @ 0x00d06710
-namespace SP {
-void __fastcall FUN_00d06710(void* this_, int unused)
+// How long a pass over all relationships takes in each game mode, in milliseconds.
+extern uint32_t gSpaceDecayPassMS;  // 0x0169cc68
+extern uint32_t gCivDecayPassMS;    // 0x0169cc6c
+extern uint32_t gTribeDecayPassMS;  // 0x0169cc70
+
+struct RelIdMap {
+    uint32_t mCompare;
+    RBNode mAnchor;
+    Iter find(const uint32_t& id);  // 0x00e5c780
+};
+struct RelSpaceData {
+    char pad00[0xe4];
+    RelIdMap mEmpires;              // +0xe4 keyed by empire id
+};
+struct RelSpaceGame {
+    char pad00[0x30];
+    RelSpaceData* mData;            // +0x30
+};
+extern "C" void* SpaceGameGet() throw(...);                              // 0x01002bd0
+
+
+
+static __forceinline bool IsNotPlayerEmpire(uint32_t id) { return !IsPlayerEmpire_s00d0_09a0(id); }
+
+static __forceinline bool InvolvesPlayer(uint32_t a, uint32_t b)
 {
-    (void)this_;
+    uint32_t player = SP::GetPlayerEmpireID();
+    return a == player || b == player;
 }
-}  // namespace SP
+
+static __forceinline bool IsUnknownPair(const uint32_t& a, const uint32_t& b)
+{
+    RelIdMap& empires = ((RelSpaceGame*)SpaceGameGet())->mData->mEmpires;
+    RBNode* found = empires.find(a).node;
+    _ReadWriteBarrier();
+    return found == &empires.mAnchor && empires.find(b).node == &empires.mAnchor;
+}
+
+// @ 0x00d06710
+void RelBook::UpdateDecay(RelTree* tree, RBNode** iter, uint32_t* elapsedMS)
+{
+    if (tree->size == 0)
+        return;
+    uint32_t passMS = 10000;
+    bool inSpace = false;
+    switch (SP::GetCurrentGameMode()) {
+    case SP::kTribeMode:
+        passMS = gTribeDecayPassMS;
+        break;
+    case SP::kCivMode:
+        passMS = gCivDecayPassMS;
+        break;
+    case SP::kSpaceMode:
+        passMS = gSpaceDecayPassMS;
+        inSpace = true;
+        break;
+    }
+    float stepMS = (float)passMS / (float)tree->size;
+    int steps = SseFloorToInt((float)*elapsedMS / stepMS);
+    if (steps > 0) {
+        *elapsedMS -= (uint32_t)X87RoundToInt64((float)steps * stepMS);
+        for (int i = 0; i < steps; ++i) {
+            uint32_t a = ((RelNode_s00d0_12a0*)*iter)->v.k0;
+            uint32_t b = ((RelNode_s00d0_12a0*)*iter)->v.k1;
+            uint32_t keyA = a;  // the lookups take their keys by reference
+            uint32_t keyB = b;
+            bool decays = true;
+            if (inSpace) {
+                decays = IsNotPlayerEmpire(a);
+                if (decays)
+                    decays = InvolvesPlayer(a, b) && IsUnknownPair(keyA, keyB);
+                if (decays)
+                    b = keyB;
+            }
+            if (decays)
+                DecayRelationship(tree, a, b);
+            *iter = RBTreeIncrement(*iter);
+            if (*iter == &tree->anchor)
+                *iter = tree->anchor.left;
+        }
+    }
+}
 
 // @ 0x00d068c0
 namespace SP {
