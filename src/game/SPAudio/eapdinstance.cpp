@@ -753,19 +753,63 @@ void InstanceHashTable::Rehash20(uint32_t newCount)
     mpBucketArray = (InstanceMapNode**)pNewBucketArray;
 }
 
+// eastl's hashtable as its constructor builds it (the branch for a given bucket count, never taken here, is why retail has
+// an exception frame).
+struct RehashPolicy {
+    float    mfMaxLoadFactor; // +0x00
+    float    mfGrowthFactor;  // +0x04
+    uint32_t mnNextResize;    // +0x08
+    RehashPolicy() : mfMaxLoadFactor(1.0f), mfGrowthFactor(2.0f), mnNextResize(0) {}
+    uint32_t GetNextBucketCount(uint32_t count);
+};
+struct MapAllocator : StlAllocator {
+    MapAllocator(const StlAllocator& source) { mpVtbl = &gStlAllocatorVtbl; mFlags = source.mFlags; mpName = source.mpName; }
+    ~MapAllocator() { mpVtbl = &gCoreAllocatorVtbl; }
+};
+template <typename Allocator, typename Source>
+struct HashtableInit {
+    uint32_t     mFunctors;       // +0x00
+    void**       mpBucketArray;   // +0x04
+    uint32_t     mnBucketCount;   // +0x08
+    uint32_t     mnElementCount;  // +0x0c
+    RehashPolicy mPolicy;         // +0x10
+    Allocator    mAlloc;          // +0x1c
+
+    __forceinline HashtableInit(uint32_t bucketCount, const Source& allocator)
+        : mnBucketCount(0), mnElementCount(0), mPolicy(), mAlloc(allocator)
+    {
+        if (bucketCount < 2) {
+            reset();
+        } else {
+            mnBucketCount = mPolicy.GetNextBucketCount(bucketCount);
+            mpBucketArray = DoAllocateBuckets(mnBucketCount);
+        }
+    }
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = gEmptyBucketSentinel;
+        mnElementCount = 0;
+        mPolicy.mnNextResize = 0;
+    }
+    void** DoAllocateBuckets(uint32_t count);
+};
+struct InputMapInit : HashtableInit<MapAllocator, StlAllocator> {
+    InputMapInit(const StlAllocator& allocator);
+};
+struct PoolMapAllocator {
+    char mStorage[0x38];
+    PoolMapAllocator(const FixedHashtableAllocator& source);                   // 0x00a65ab0
+    ~PoolMapAllocator();
+};
+struct SymbolMapInit : HashtableInit<PoolMapAllocator, FixedHashtableAllocator> {
+    SymbolMapInit(const FixedHashtableAllocator& allocator);
+};
+
 // @ 0x00a64f80
-InputHashTableBase* InputHashTableBase::Construct(const StlAllocator* nameSlot)
+InputMapInit::InputMapInit(const StlAllocator& allocator)
+    : HashtableInit<MapAllocator, StlAllocator>(0, allocator)
 {
-    mnElementCount          = 0;
-    mPolicy.mfMaxLoadFactor = 1.0f;
-    mPolicy.mfGrowthFactor  = 2.0f;
-    mPolicy.mnNextResize    = 0;
-    mAlloc.mpVtbl           = &gStlAllocatorVtbl;
-    mAlloc.mFlags           = nameSlot->mFlags;
-    mAlloc.mpName           = nameSlot->mpName;
-    mnBucketCount           = 1;
-    mpBucketArray           = static_cast<InputHashNode**>(static_cast<void*>(gEmptyBucketSentinel));
-    return this;
 }
 
 // @ 0x00a65360
