@@ -10,8 +10,8 @@
 #include <string.h>
 #include "EA/Variant.h"
 #include <stdarg.h>
-extern "C" void FUN_00a4a470() throw(...);  // 0x00a4a470
-extern "C" void FUN_00a4a480() throw(...);  // 0x00a4a480
+extern "C" void FUN_00a4a470(void* gl) throw(...);  // 0x00a4a470 canvas_setcurrent
+extern "C" void FUN_00a4a480(void* gl) throw(...);  // 0x00a4a480 canvas_unsetcurrent
 namespace EA { namespace Audio { namespace Eapd { struct t_class; } } }
 namespace EA { namespace Audio { namespace Eapd { extern "C" void* pd_new(EA::Audio::Eapd::t_class*) throw(...); } } }  // 0x00a49390
 namespace EA { namespace Audio { namespace Eapd { class _outlet; } } }
@@ -472,35 +472,42 @@ void glist_text(t_glist* gl, t_symbol, int argc, t_atom* argv)
 }
 
 // @ 0x00a4f380
-void canvas_objtext(t_glist* gl, t_binbuf* b, int16_t xpix, int16_t ypix, int created)
+// static in Pure Data: retail passes gl in ebx and b in edi
+static void canvas_objtext(t_glist* gl, int xpix, int ypix, int selected, t_binbuf* b)
 {
-    t_text* x = 0;
+    t_text* x;
+    int argc;
+    t_atom* argv;
+
     pd_newest = 0;
-    FUN_00a4a470();
-    int argc = 0;
-    t_atom* argv = 0;
+    FUN_00a4a470(gl);
     EA::Audio::Eapd::canvas_getargs(&argc, (int*)&argv);
     binbuf_eval(b, gpObjTextPd, argc, argv);
-    if (binbuf_getnatom(b) != 0)
-    {
-        if (pd_newest != 0)
-            x = pd_checkobject_00a4a1c0(pd_newest);
-        if (x == 0)
-        {
+    if (binbuf_getnatom(b)) {
+        if (!pd_newest) {
+            // couldn't create: the text is only fetched for a message that retail no longer prints
+            char buf[1000];
+            binbuf_gettextbuf(b, buf, 1000);
+            x = 0;
+        } else if (!(x = pd_checkobject_00a4a1c0(pd_newest))) {
+            // didn't return a patchable object
             char buf[1000];
             binbuf_gettextbuf(b, buf, 1000);
         }
+    } else {
+        x = 0;
     }
-    if (x == 0)
+    if (!x)
         x = static_cast<t_text*>(EA::Audio::Eapd::pd_new(gpTextClass));
-    x->te_xpix = xpix;
+
     x->te_binbuf = b;
+    x->te_xpix = xpix;
     x->te_ypix = ypix;
     x->te_width = 0;
-    x->te_flags = (x->te_flags & 0xfffffffd) | 1;
+    x->te_type = T_OBJECT;
     glist_add(gl, x);
-    if (created)
-    {
+    if (selected) {
+        // created from the menu
         glist_select(gl, x);
         FUN_00a4c690(x, gl, 1);
     }
@@ -508,32 +515,29 @@ void canvas_objtext(t_glist* gl, t_binbuf* b, int16_t xpix, int16_t ypix, int cr
         canvas_resortinlets(glist_getcanvas(gl));
     if (x->g_pd == gpTextOutletClass)
         canvas_resortoutlets(glist_getcanvas(gl));
-    FUN_00a4a480();
+    FUN_00a4a480(gl);
 }
 
 // @ 0x00a4f4b0
 void canvas_obj(t_glist* gl, t_symbol, int argc, t_atom* argv)
 {
     t_binbuf* b = binbuf_new();
-    if (argc >= 2)
-    {
+    if (argc >= 2) {
         EA::Audio::Eapd::binbuf_addtext(b, argc - 2, argv + 2);
-        canvas_objtext(gl, b,
-                       atom_getint_at(0, argc, argv),
-                       atom_getint_at(1, argc, argv), 0);
-        return;
+        canvas_objtext(gl, atom_getint_at(0, argc, argv), atom_getint_at(1, argc, argv), 0, b);
+    } else {
+        int xpix, ypix;
+        if (argc == 1 && argv->a_type == A_SYMBOL)
+            EA::Audio::Eapd::binbuf_addtext(b, 1, argv);
+        {
+            t_symbol tmp;
+            pd_vmess(asPd(gl), *gensym(&tmp, "editmode"), "i", 1);
+        }
+        glist_noselect(gl);
+        EA::Audio::Eapd::canvas_getlastxy(gl, &xpix, &ypix);
+        canvas_objtext(gl, xpix, ypix, 1, b);
+        canvas_startmotion(glist_getcanvas(gl));
     }
-    if (argc == 1 && argv[0].a_type == A_SYMBOL)
-        EA::Audio::Eapd::binbuf_addtext(b, 1, argv);
-    {
-        t_symbol sym = *gensym(&gGensymScratch, "editmode");
-        pd_vmess(asPd(gl), sym, "i", 1);
-    }
-    glist_noselect(gl);
-    int lx = 0, ly = 0;
-    EA::Audio::Eapd::canvas_getlastxy(gl, &lx, &ly);
-    canvas_objtext(gl, b, lx, ly, 1);
-    canvas_startmotion(glist_getcanvas(gl));
 }
 
 // @ 0x00a4f590
@@ -1365,7 +1369,7 @@ void text_setto(t_text* x, t_glist* glist, const char* buf, int bufsize)
             int16_t xwas = x->te_xpix;
             int16_t ywas = x->te_ypix;
             glist_delete(glist, x);
-            canvas_objtext(glist, b, xwas, ywas, 0);
+            canvas_objtext(glist, xwas, ywas, 0, b);
             canvas_restoreconnections(glist_getcanvas(glist));
         }
         if (natom2 >= 1 && vec2[0].a_type == A_SYMBOL && !strcmp(vec2[0].a_w.a_symbol.mpName, "pd"))
