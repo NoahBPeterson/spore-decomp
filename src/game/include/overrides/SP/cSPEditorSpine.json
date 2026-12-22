@@ -1,8 +1,8 @@
 {
   "SP::cSPEditorSpine": {
     "remove": [
-      "mTemp_HK_CONTACT_LINEAR_ERROR_RECOVERY_VELOCITY",
-      "mTemp_HK_CONTACT_EXPONENTIAL_ERROR_RECOVERY_VELOCITY"
+      "mpHavokStreamAnalyzer",
+      "mpHavokMetricsFile"
     ],
     "decl_overrides": [
       {
@@ -16,6 +16,6 @@
         "evidence": "retail 0x005cdd00 is thiscall with two arguments (ret 8): the scale, which it passes on to CreateVertebraShape, and the transform it gives to hkRigidBody::setTransform"
       }
     ],
-    "evidence": "retail members sit 8 bytes below the re-laid development layout: mpHavokWorld is read at +0x14 (0x005cdae0), the wall box takes its friction from +0x60 (0x005cdbf0: mSpineFrictionConstant), the capsule size uses +0x70 (0x005cd9a0: mSpineVertebraHavokPaddingFactor) and +0x11c (mVertebraHalfWidth), mFirstVertebra is at +0xe8 and the two routes at +0x120 and +0x124 (0x005d1780, 0x005d19e0). So 8 bytes are missing before mpHavokWorld. That they are the two mTemp_HK_CONTACT_* tuning floats is inferred from their names (temporary) and size, not proved: the members before +0x14 are not checked"
+    "evidence": "retail members from mpHavokWorld on sit 8 bytes below the re-laid development layout. Every tuning member from +0x48 to +0xc0 is proved: LoadStaticTuning (0x005cf830) and LoadDynamicTuning (0x005ce300) read each one with a property ID that is the FNV-1 hash of its name in lower case without the m (0xb34fe5dc = SpineFrictionConstant at +0x60, and so on for all 31). mpHavokWorld is read at +0x14 (0x005cdae0), mVertebraHalfWidth at +0x11c (0x005cd9a0), mFirstVertebra at +0xe8 and the two routes at +0x120 and +0x124 (0x005d1780, 0x005d19e0). The two mTemp_HK_CONTACT_* floats stay at +0x0c and +0x10: the constructor 0x005d0ea0 saves the two Havok contact globals (0x015ba0d0, 0x015ba0d4) there, the destructor 0x005d35c0 writes them back, and LoadDynamicTuning sets the globals from mSpineVelocityLimit and mSpineErrorRecoveryVelocityExponential. That leaves 8 bytes to drop between +0x14 and mpHavokWorld, which are the two pointers removed here"
   }
 }

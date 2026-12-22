@@ -19,6 +19,8 @@
 #include "EA/DateTime/DateTime.h"
 #include "SP/cSPEditorShoppingTokenTranslator.h"
 #include "SP/cString.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
 #include "hkMaterial.h"
 #include "hkMatrix3.h"
 #include "hkMotion.h"
@@ -909,7 +911,7 @@ extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long idx);
 extern unsigned long g_tlsThreadMem;                 // 0x016e4174
 extern char vtbl_collector[];                       // 0x013ef55c
 extern char vtbl_13f89d4[], vtbl_13f89c4[], vtbl_cEditorResource[], vtbl_cContentValidationSummarizer[];
-extern float g_015ba0d0, g_015ba0d4;
+extern float g_hkContactLinearErrorRecoveryVelocity, g_hkContactExponentialErrorRecoveryVelocity;
 struct RefObj {
     virtual void v0();
     virtual void AddRef();
@@ -1931,9 +1933,110 @@ void NormalizeVector2(float* out, const float* in)
   out[1] = v.y;
 }
 
+namespace SP {
+// The IDs of the spine tuning properties: the FNV-1 hash of each name in lower case.
+enum SpinePropertyID {
+  kSpineHavokMetricsEnabledID = 0x7aee00e7,
+  kSpineHavokWorldNumSolverItersID = 0x628b4bf5,
+  kSpineHavokWorldSimTypeID = 0xd8fb24c0,
+  kSpineHavokWorldSolverTauID = 0xa5f5a154,
+  kSpineHavokWorldSolverDampID = 0xdd658204,
+  kSpineUseFewerAxialConstraintsID = 0xb9da0713,
+  kSpineFrictionConstantID = 0xb34fe5dc,
+  kSpineVertebraAllowedPenetrationDepthID = 0x23179da5,
+  kSpineVertebraMaxMassProportionID = 0xba032ba7,
+  kSpineVertebraInertiaScaleID = 0xb6b96595,
+  kSpineVertebraHavokPaddingFactorID = 0x8a450c3a,
+  kSpineMinCollisionDeadZoneDistanceID = 0x0615c643,
+  kSpineChainTauID = 0xbcaa69c5,
+  kSpineChainDampingID = 0x6b2f4d59,
+  kSpineHingeAngularLimitsTauFactorID = 0xb24a724a,
+  kSpineHingeMinAngleLimitID = 0x8d4d3fcf,
+  kSpineHingeMaxAngleLimitID = 0x1631804d,
+  kSpineHingeMinFlexFactorID = 0xb05ca6b1,
+  kSpineHingeMaxFlexFactorID = 0xb5046f83,
+  kSpineVertebraeScaleOfLeastFlexibilityID = 0x5382e2d7,
+  kSpineNewVertebraRelativeScaleID = 0x01cbb8a7,
+  kSpineVelocityLimitID = 0x62e4dba8,
+  kSpineErrorRecoveryVelocityExponentialID = 0x64553361,
+  kSpineDampingMaxInfluenceDistanceID = 0x5446ac96,
+  kSpineLooseLinearDampingID = 0xbcbd7e27,
+  kSpineLooseAngularDampingID = 0x7cb94bf4,
+  kSpineTightLinearDampingID = 0x98cef991,
+  kSpineTightAngularDampingID = 0x874a0e6e,
+  kSpineMouseSpringDampingID = 0x9a54b3da,
+  kSpineMouseSpringElasticityID = 0x3cd0684f,
+  kSpineMouseMaxForceFactorID = 0x71b632f5,
+};
+const unsigned int kEditorSpineTuningID = 0xbef6f201;
+extern unsigned int g_spinePropertyListOwner;       // 0x01517fd4, the group of the tuning property list
+extern bool kSpineHavokMetricsEnabled;              // 0x015ee380
+const float kRadiansPerDegree = 0.017453292f;
+static float kSpineHingeMinAngleLimit = -55.0f * kRadiansPerDegree;  // 0x015180dc
+static float kSpineHingeMaxAngleLimit = 45.0f * kRadiansPerDegree;   // 0x015180e0
+cIPropertyManager* PropertyManager();               // 0x0067de30
+
+inline void SetHavokContactRecovery(float linearVelocity, float exponentialVelocity)
+{
+  g_hkContactLinearErrorRecoveryVelocity = linearVelocity;
+  g_hkContactExponentialErrorRecoveryVelocity = exponentialVelocity;
+}
+
+// Reads one property into `value`, and leaves it as it is when the property is missing or has another type.
+inline void ReadProperty(const cPropertyList* list, unsigned int id, float& value)
+{
+  const EA::Variant* property;
+  if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeFloat)
+    value = *property->GetFloat();
+}
+inline void ReadProperty(const cPropertyList* list, unsigned int id, int& value)
+{
+  const EA::Variant* property;
+  if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeInt32)
+    value = *property->GetInt();
+}
+inline void ReadProperty(const cPropertyList* list, unsigned int id, bool& value)
+{
+  const EA::Variant* property;
+  if (list && list->GetProperty(id, &property) && property->mTypeId == EA::Variant::kTypeBool)
+    value = *property->GetBool();
+}
+}  // namespace SP
+
+// Reads the tuning that may change while the editor runs, and gives Havok its contact recovery velocities.
 // @ 0x005ce300
 void SP::cSPEditorSpine::LoadDynamicTuning()
-{}
+{
+  mSpineNewVertebraRelativeScale = 0.9f;
+  mSpineVelocityLimit = 1.5f;
+  mSpineErrorRecoveryVelocityExponential = 0.05f;
+  mSpineDampingMaxInfluenceDistance = 3;
+  mSpineLooseLinearDamping = 1.0f;
+  mSpineLooseAngularDamping = 1.0f;
+  mSpineTightLinearDamping = 30.0f;
+  mSpineTightAngularDamping = 10.0f;
+  mSpineMouseSpringDamping = 2.0f;
+  mSpineMouseSpringElasticity = 0.5f;
+  mSpineMouseMaxForceFactor = 30.0f;
+
+  {
+    EA::AutoRefCount<cPropertyList> tuning;
+    if (PropertyManager()->GetPropertyList(kEditorSpineTuningID, g_spinePropertyListOwner, tuning.AsPPTypeParam())) {
+      ReadProperty(tuning.get(), kSpineNewVertebraRelativeScaleID, mSpineNewVertebraRelativeScale);
+      ReadProperty(tuning.get(), kSpineVelocityLimitID, mSpineVelocityLimit);
+      ReadProperty(tuning.get(), kSpineErrorRecoveryVelocityExponentialID, mSpineErrorRecoveryVelocityExponential);
+      ReadProperty(tuning.get(), kSpineDampingMaxInfluenceDistanceID, mSpineDampingMaxInfluenceDistance);
+      ReadProperty(tuning.get(), kSpineLooseLinearDampingID, mSpineLooseLinearDamping);
+      ReadProperty(tuning.get(), kSpineLooseAngularDampingID, mSpineLooseAngularDamping);
+      ReadProperty(tuning.get(), kSpineTightLinearDampingID, mSpineTightLinearDamping);
+      ReadProperty(tuning.get(), kSpineTightAngularDampingID, mSpineTightAngularDamping);
+      ReadProperty(tuning.get(), kSpineMouseSpringDampingID, mSpineMouseSpringDamping);
+      ReadProperty(tuning.get(), kSpineMouseSpringElasticityID, mSpineMouseSpringElasticity);
+      ReadProperty(tuning.get(), kSpineMouseMaxForceFactorID, mSpineMouseMaxForceFactor);
+    }
+  }
+  SetHavokContactRecovery(mSpineVelocityLimit, mSpineErrorRecoveryVelocityExponential);
+}
 
 // Layout of the vertebra shape buffer passed in as `shape` by the caller.
 struct cVertebraShape {
@@ -2418,8 +2521,8 @@ cSpine76* cSpine76::Construct()
   *(float*)(base + 0x11c) = halfWidth;
   *(int*)(base + 0x120) = 0;
   *(int*)(base + 0x124) = 0;
-  *(float*)(base + 0x0c) = g_015ba0d0;
-  *(float*)(base + 0x10) = g_015ba0d4;
+  *(float*)(base + 0x0c) = g_hkContactLinearErrorRecoveryVelocity;
+  *(float*)(base + 0x10) = g_hkContactExponentialErrorRecoveryVelocity;
 
   LoadStaticTuning();
 
@@ -3341,8 +3444,8 @@ void Spine::FUN_005d35c0()
     float c = f0c;
     vt0 = vtbl_13f89d4;
     vt8 = vtbl_13f89c4;
-    g_015ba0d0 = c;
-    g_015ba0d4 = a;
+    g_hkContactLinearErrorRecoveryVelocity = c;
+    g_hkContactExponentialErrorRecoveryVelocity = a;
     if (hk1c) hk1c->removeReference();
     if (action) action->release();
     if (world) world->release();
@@ -4157,8 +4260,8 @@ void cPathShape::IntersectLine(const Vector2& p1, const Vector2& p2, cPathShape*
 // globals this file uses, with the values the game starts with
 namespace SP { float g_1485378 = 0.0f; }  // 0x01485378
 namespace SP { float g_1485720 = 1.0f; }  // 0x01485720
-float g_015ba0d0 = 1.0f;  // 0x015ba0d0
-float g_015ba0d4 = 0.05f;  // 0x015ba0d4
+float g_hkContactLinearErrorRecoveryVelocity = 1.0f;  // 0x015ba0d0
+float g_hkContactExponentialErrorRecoveryVelocity = 0.05f;  // 0x015ba0d4
 
 // ---------------------------------------------------------------------------
 // 0x00632e90: the same code as 0x0091af40, for the type used here.

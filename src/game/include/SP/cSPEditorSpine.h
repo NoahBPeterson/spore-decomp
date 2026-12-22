@@ -23,7 +23,7 @@ namespace SP { class VertebraCollisionListener; class cIModelWorld; class cPerim
 namespace SP {
 
 // dev size 0x12c -> retail size 0x128 (override)
-// evidence: override applied: retail lacks the two mTemp_HK_CONTACT_* floats (see overrides/SP/cSPEditorSpine.json)
+// evidence: override applied: retail lacks the Havok stream analyzer and metrics file pointers (see overrides/SP/cSPEditorSpine.json)
 #pragma pack(push, 4)
 class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::COM::IUnknown32 /* +0x8 */ {
  public:
@@ -101,8 +101,8 @@ class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::
   int GetNumVertebra();                                                  // dev only
 
  public:  // data (retail offsets)
-  hkMonitorStreamAnalyzer* mpHavokStreamAnalyzer;              // 0x00c (dev 0x014) relaid
-  hkOstream* mpHavokMetricsFile;                               // 0x010 (dev 0x018) relaid
+  float mTemp_HK_CONTACT_LINEAR_ERROR_RECOVERY_VELOCITY;       // 0x00c relaid
+  float mTemp_HK_CONTACT_EXPONENTIAL_ERROR_RECOVERY_VELOCITY;  // 0x010 relaid
   hkWorld* mpHavokWorld;                                       // 0x014 (dev 0x01c) relaid
   SP::VertebraCollisionListener* mCollisionListener;           // 0x018 (dev 0x020) relaid
   hkRigidBody* mConstraintBox;                                 // 0x01c (dev 0x024) relaid
