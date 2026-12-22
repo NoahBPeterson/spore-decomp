@@ -24,7 +24,6 @@
 007999a0 292 complete equivalence FAIL-KEPT 1/400 inputs 1-ULP x87 st0 difference flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00799b50 163 complete equivalence FAIL-KEPT st0 NaN sign (positive vs negative QNaN) on 5/65 inputs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0079a4f0 0 other: moved from match/slices/s00799cc0/s00799cc0.cpp
-0079a710 0 regalloc: (2026-12-19) same size (231), 18 lines left: placement new through a vector class with a copy constructor gives the exception frame, and the empty copy tag is an uninitialised local. Left: retail uses eax first for the scratch values, ours ecx. || regalloc: R49 (2026-11-17): copy ctor register roles and stack-slot src iterator after placement-new SplitVec8B ctor (5-arg FUN_00799290 with base=param_4); needs /GS-; tried placement new
 0079b4b0 90 regalloc: 26 differing lines left; retail keeps a zero in edi for the third field, ours stores it as an immediate. Earlier: regalloc: Explicit fast insertion and copying the last float as bits give 104 vs 101 bytes. The third field is stored as an immediate instead of keeping zero in EDI. Earlier: AddVertex: original keeps temp fields in edi/esi regs; scheduling differs flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0079b6b0 183 regalloc: R49 (2026-11-17): retail uses two separate zero registers and spills ref; not attempted beyond analysis | Earlier note: CompileSplitModelElement: frame/scheduling differs (ebp zero reg, loop shape) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0079c960 1644 complete sphere-vs-triangle-list clipper (modes 0/2/3); 1886 vs 2085 B; register allocation/spills and cross-jumped Edge calls differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
@@ -37,3 +36,4 @@
 0079d190  2399  two-sided plane split of a triangle list, all 4 modes complete; frame 0x54 vs 0x2c, regalloc/spills and tail-merging differ; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 007a0110  0  other: restored from match/slices/s0079f8d0/s0079f8d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 007a07b0  0  other: restored from match/slices/s007a07b0/s007a07b0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+0079a710  0  eastl uninitialized_copy of vectors: the result iterator is built in the return slot and each element is copy-constructed in place (the exception frame). Only one scratch register differs from retail: the byte count of the allocation is in eax there and in ecx here, which shifts the later picks.

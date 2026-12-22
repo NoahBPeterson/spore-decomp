@@ -3270,28 +3270,21 @@ int FUN_0079ab90(int kind, int type, int source, int value)
     return node;
 }
 
+template <typename T> struct Iter_a710 {
+    T* mpNode;
+    explicit Iter_a710(T* x) : mpNode(x) {}
+    T& operator*() const { return *mpNode; }
+    Iter_a710& operator++() { ++mpNode; return *this; }
+    bool operator!=(const Iter_a710& x) const { return mpNode != x.mpNode; }
+};
+
 // @ 0x0079a710
-int *FUN_0079a710(int *param_1, int *param_2, int *param_3, int param_4)
+Iter_a710<Vec_a9d0> UninitializedCopyImpl_a710(Iter_a710<const Vec_a9d0> first, Iter_a710<const Vec_a9d0> last, Iter_a710<Vec_a9d0> result, false_type_a9d0)
 {
-    int *piVar1;
-    *param_1 = param_4;
-    for (; param_2 != param_3; param_2 = param_2 + 5) {
-        piVar1 = (int *)*param_1;
-        if (piVar1 != 0) {
-            int iVar3 = (param_2[1] - *param_2) >> 3;
-            int iVar2;
-            if (iVar3 == 0) iVar2 = 0;
-            else iVar2 = FUN_00f473a0(iVar3 * 8, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
-            *piVar1 = iVar2;
-            piVar1[1] = iVar2;
-            piVar1[2] = iVar2 + iVar3 * 8;
-            int local_18 = 0;
-            FUN_00799290((int **)&local_18, (int *)*param_2, (int *)param_2[1], (int *)iVar2);
-            piVar1[1] = local_18;
-        }
-        *param_1 = *param_1 + 0x14;
-    }
-    return param_1;
+    Iter_a710<Vec_a9d0> current(result);
+    for (; first != last; ++first, ++current)
+        ::new (&*current) Vec_a9d0(*first);
+    return current;
 }
 
 // @ 0x0079a800  (eastl::vector<Pair8> copy-assign of each inner vector, inline element copy)
