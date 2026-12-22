@@ -4834,6 +4834,537 @@ Vector3_s0043_7b00 Tracker_s0043_7b00::GetOffsetB(bool abs)
     }
 }
 
+// Declarations the functions below use (from _at_00430000.cpp).
+namespace m00430320 {
+struct Alloc { const char* name; uint32_t flags; };
+}
+
+namespace m00432f10 {
+struct AllocTag { AllocTag() {} };
+}
+
+namespace m00432f10 {
+struct Alloc { int x, y; Alloc* Init(const AllocTag& tag); };
+}
+
+namespace m00433800 {
+struct Vector3_s0043 { float x, y, z; Vector3_s0043() {} Vector3_s0043(const Vector3_s0043& o) : x(o.x), y(o.y), z(o.z) {} };
+}
+
+namespace m00433800 {
+struct Matrix3 { float m[9]; Matrix3() {} Matrix3(const Matrix3& o); };
+}
+
+namespace m00433800 {
+struct Property {
+    uint8_t  pad[0x12];
+    uint16_t type;
+    int*     GetInt();          // 0041E990
+};
+}
+
+namespace m00435d40 {
+#define VS1_s00435d40(p) virtual void p##_a();
+}
+
+namespace m00435d40 {
+#define VS2_s00435d40(p) VS1_s00435d40(p##0) VS1_s00435d40(p##1)
+}
+
+namespace m00435d40 {
+#define VS4_s00435d40(p) VS2_s00435d40(p##0) VS2_s00435d40(p##1)
+}
+
+namespace m00435d40 {
+#define VS8_s00435d40(p) VS4_s00435d40(p##0) VS4_s00435d40(p##1)
+}
+
+namespace m00435d40 {
+struct Vector3_s0043 { float x, y, z; };
+}
+
+namespace m00435d40 {
+struct Matrix3 {
+    Vector3_s0043 r0, r1, r2;
+    void Assign(const Matrix3* o);               // 0x0041CB40
+};
+}
+
+namespace m00435d40 {
+struct Transform_s0043 {
+    uint16_t mFlags, mVersion;
+    Vector3_s0043 mPos;
+    float mScale;
+    Matrix3 mRot;
+    Transform_s0043();                                  // 0x00409930
+    Transform_s0043(const Transform_s0043& o);                // 0x0040CE80
+    void Accumulate(const void* parent);          // 0x0040CCB0
+};
+}
+
+namespace m00435d40 {
+struct Property {
+    uint8_t pad[0x12];
+    uint16_t mType;
+    bool* GetBool();                              // 0x0041E920
+};
+}
+
+namespace m00435d40 {
+struct PropertyOwnerBase {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8();
+    virtual bool GetProperty(uint32_t hash, Property** out);   // slot 9 (+0x24)
+};
+}
+
+namespace m00435d40 {
+struct Transform_s0043Source {
+    uint32_t pad0[2];
+    Transform_s0043 mXform;                             // +8
+};
+}
+
+namespace m00435d40 {
+struct Counted {
+    virtual void s0();
+    virtual void AddRef();                        // +4
+    virtual void Release();                       // +8
+};
+}
+
+namespace m00435d40 {
+template <class T> struct Ref {
+    T* mp;
+    Ref& operator=(T* v) {
+        if (v != mp) {
+            T* old = mp;
+            if (v)
+                v->AddRef();
+            mp = v;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+}
+
+namespace m00435d40 {
+struct Transform_s0043Manager {
+    VS8_s00435d40(a) VS8_s00435d40(b) VS8_s00435d40(c) VS8_s00435d40(d) VS8_s00435d40(e) VS8_s00435d40(f) VS8_s00435d40(g) VS8_s00435d40(h) VS2_s00435d40(i)
+    virtual const void* GetWorldTransform_s0043(Transform_s0043Source* src);   // +0x108
+};
+}
+
+namespace m00435d40 {
+struct Bits60_s00435d40 {
+    uint32_t mWord[2];
+    bool Test(unsigned n) const {
+        if (n < 60) {
+            uint32_t w = mWord[n >> 5];
+            return (w & (1u << (n % 32))) != 0;
+        }
+        return false;
+    }
+};
+}
+
+namespace m00435d40 {
+struct Entity {
+    uint32_t pad0[3];
+    PropertyOwnerBase* mpProps;                   // +0x0C
+    Transform_s0043Source* mpSource;                    // +0x10
+    uint32_t pad14;
+    Transform_s0043Manager* mpManager;                  // +0x18
+    uint32_t pad1c[(0x48 - 0x1C) / 4];
+    Vector3_s0043 mPos;                                 // +0x48
+    uint32_t pad54[(0x60 - 0x54) / 4];
+    Matrix3 mRot;                                 // +0x60
+    uint32_t pad84[(0x33C - 0x84) / 4];
+    Ref<Counted> mRefLink;                        // +0x33C
+    uint32_t pad340[(0xDC8 - 0x340) / 4];
+    Bits60_s00435d40 mFlags;                      // +0xDC8
+
+    bool HasAnyBlockFlag();                       // 0x00435D40
+    void SetLink(Counted* link);                  // 0x00435FD0
+    void InitDefaultFlags();                      // 0x00436060
+    void SyncFlagsFromProps();                    // 0x004360F0
+    Matrix3* GetRotation(Matrix3* out);                      // 0x004361C0
+    Vector3_s0043* GetPosition(Vector3_s0043* out);                      // 0x00436210
+    Transform_s0043 GetWorldTransform_s0043();              // 0x004362A0
+    Transform_s0043 GetLocalTransform_s0043();              // 0x00436380
+    Transform_s0043 GetAccumulatedTransform_s0043();        // 0x004363D0
+    void SetFlag(int bit, bool value);            // 0x00435A10
+    Transform_s0043Source* GetSource() const { Transform_s0043Source* s = mpSource; return s; }
+    Counted* GetLink() const { Counted* l = mRefLink.mp; return l; }
+    PropertyOwnerBase* GetProps() const { PropertyOwnerBase* p = mpProps; return p; }
+};
+}
+
+namespace m00436d80 {
+struct Vector3_s0043 {
+    float x, y, z;
+    Vector3_s0043() {}
+    Vector3_s0043(const Vector3_s0043& o) : x(o.x), y(o.y), z(o.z) {}
+    Vector3_s0043& operator=(const Vector3_s0043& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    float& operator[](int i) { return ((float*)this)[i]; }
+};
+}
+
+namespace m00436d80 {
+struct Matrix3 { Vector3_s0043 row[3]; };
+}
+
+namespace m00436d80 {
+struct Transform_s0043 { Matrix3 rot; Vector3_s0043 pos; float extra[2]; };
+}
+
+namespace m00436d80 {
+template <class T> struct PtrVector {
+    T** begin_; T** end_; T** cap_;
+    int size() const { return (int)(end_ - begin_); }
+    T*& operator[](int i) { return *(begin_ + i); }
+};
+}
+
+namespace m00436d80 {
+struct Item {
+    uint32_t pad[0x2d];
+    int linked;                  // +0xb4
+    void Update();               // 0x482670
+};
+}
+
+namespace m00436d80 {
+struct ModelData {
+    uint32_t pad0[4];
+    int fieldA;                  // +0x10
+    uint32_t pad1;
+    int fieldB;                  // +0x18
+    int GetA() { return fieldA; }
+    int GetB() { return fieldB; }
+    Transform_s0043 GetTransform_s0043();    // 0x4363D0
+    int FindLinked();            // 0x43C3D0
+};
+}
+
+namespace m00436d80 {
+struct Anchor {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void GetBasis(Matrix3* out);   // +0xc
+    bool IsActive();                       // 0x4ADC40
+};
+}
+
+namespace m00436d80 {
+struct SceneObject;
+}
+
+namespace m00436d80 {
+struct Physics {
+    void Attach(ModelData* model, Anchor* anchor, Vector3_s0043 pos, void* a, void* b);   // 0x4E9050
+    bool Check(ModelData* model, int id, bool flag);                                 // 0x4E9500
+};
+}
+
+namespace m00436d80 {
+struct SceneObject {
+    uint32_t pad0[10];
+    Anchor* anchorPtr;                      // +0x28
+    uint32_t pad1[0x48 / 4 - 0x2c / 4];
+    char blockA[0xa8 - 0x48];               // +0x48
+    char blockB[0x33c - 0xa8];              // +0xa8
+    ModelData* model;                       // +0x33c
+    uint32_t pad2[(0x378 - 0x340) / 4];
+    Physics* physics;                       // +0x378
+    uint32_t pad3[(0x3e0 - 0x37c) / 4];
+    SceneObject* child;                     // +0x3e0
+    uint32_t pad4[(0x6cc - 0x3e4) / 4];
+    PtrVector<Item> items;                  // +0x6cc
+
+    ModelData* GetModel() { return model; }
+    SceneObject* GetChild() { return child; }
+    int GetB() { return GetModel()->GetB(); }
+    int GetA() { return GetModel()->GetA(); }
+    Item* ItemAt(int i) { Item** p = items.begin_ + i; return *p; }
+
+    void Fn4380a0(Vector3_s0043 v, int zero);     // 0x4380A0
+    void Fn437ff0(Vector3_s0043 v, int zero);     // 0x437FF0
+    void Fn438120(Vector3_s0043* v, int one);     // 0x438120
+    void Fn4381e0(Vector3_s0043* v, int one);     // 0x4381E0
+    void Fn437b00(Vector3_s0043 a, Vector3_s0043 b);    // 0x437B00
+    Anchor* Fn4511f0();                     // 0x4511F0
+    int Fn43c3d0(int x);                    // 0x43C3D0
+
+    void Snapshot(Anchor* anchor, Vector3_s0043 offset);                       // 0x436D80
+    void MoveTo(int id, Vector3_s0043 a, Vector3_s0043 b, bool flag);                    // 0x436FA0
+    void Reposition(Anchor* anchor, Vector3_s0043 a, Vector3_s0043 b, bool flag);        // 0x4370A0
+    void UpdateOthers(int skip, bool flag);                                  // 0x437310
+};
+}
+
+namespace m00437400 {
+template <unsigned N> struct Bitset {
+    uint32_t w[(N + 31) / 32];
+    inline bool test(unsigned i) const {
+        if (i < N) { uint32_t word = w[i >> 5]; return (word & (1u << (i % 32))) != 0; }
+        return false;
+    }
+    inline uint32_t& Word(unsigned i) { return w[0]; }
+    inline void set(unsigned i, bool v = true) {
+        if (i < 32) { if (v) Word(i) |= 1u << (i % 32); else Word(i) &= ~(1u << (i % 32)); }
+    }
+};
+}
+
+namespace m00437400 {
+struct Vector3_s0043 { float x, y, z; Vector3_s0043() {} Vector3_s0043(const Vector3_s0043& o) : x(o.x), y(o.y), z(o.z) {} };
+}
+
+namespace m00437400 {
+struct Matrix3 {
+    float f[3][3];
+    Vector3_s0043& Row(int i) { return *(Vector3_s0043*)f[i]; }
+    Matrix3() {}
+    void Assign(const Matrix3& o);  // @ 0x0041cb40
+    Matrix3(const Matrix3& o) { Assign(o); }
+};
+}
+
+namespace m00437400 {
+struct IOwner {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool Query(const void* id);  // slot 7
+};
+}
+
+namespace m00437400 {
+struct StateNode {
+    int pad0;
+    Bitset<32> flags;             // bit 8 = state valid
+    char pad[0x55];
+    uint8_t state;                // +0x5d
+};
+}
+
+namespace m00437400 {
+struct Anchor {
+    int pad;
+    int ref;
+    int Ref() { return ref; }
+    void Compute(Vector3_s0043* v, Matrix3* m);  // @ 0x004e95e0
+};
+}
+
+namespace m00437400 {
+extern const char g_QueryId[];
+}
+
+namespace m00437400 {
+struct SceneObject {
+    int pad0[3];
+    IOwner* owner;                // +0x0c
+    StateNode* node;              // +0x10
+    char pad1[0x33c - 0x14];
+    SceneObject* target;          // +0x33c
+    char pad2[0x378 - 0x340];
+    Anchor* anchor;               // +0x378
+    char pad3[0xdc8 - 0x37c];
+    Bitset<60> flags;             // +0xdc8
+
+    StateNode* Nd() { return node; }
+    Bitset<32>* NodeFlags() { return &Nd()->flags; }
+    SceneObject* Target() { return target; }
+    bool QueryOwner(IOwner* o) { o = owner; return o->Query(g_QueryId); }
+    int GetStateA();              // @ 0x0044aa60
+    int GetStateB();              // @ 0x0044aa80
+    int GetId();                  // @ 0x0044e7e0
+    void Apply1(Matrix3* m, int z);  // @ 0x00449420
+    void Apply2(Vector3_s0043* v, int z);  // @ 0x00448e90
+
+    void SyncTransform_s0043(bool p);          // @ 0x00437400
+    void ClearNodeState();               // @ 0x00437890
+    void SetNodeState(int s);            // @ 0x00437990
+    void SetNodeStateChecked(int s, bool b);  // @ 0x00437a60
+};
+}
+
+namespace m00437400 {
+extern bool Check(SceneObject* o, Vector3_s0043* v, Matrix3* m, Vector3_s0043 vv, int a, int b);
+}
+
+namespace m00437b00 {
+struct Vector3_s0043 {
+    float x, y, z;
+    Vector3_s0043() {}
+    Vector3_s0043(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    Vector3_s0043(const Vector3_s0043& o) : x(o.x), y(o.y), z(o.z) {}
+    void Assign(const Vector3_s0043& o) { x = o.x; y = o.y; z = o.z; }
+};
+}
+
+namespace m00437b00 {
+struct Matrix3 { float m[3][3]; };
+}
+
+namespace m00437b00 {
+struct V3 { float x, y, z; };
+}
+
+namespace m00437b00 {
+Vector3_s0043* __cdecl Transform_s0043(Vector3_s0043* out, const Vector3_s0043* v, const Matrix3* m);
+}
+
+namespace m00437b00 {
+struct Bits60_s00437b00 {
+    uint32_t w[2];
+    bool test(unsigned pos) const {
+        if (pos < 60) {
+            uint32_t word = w[pos >> 5];
+            return (word & (1u << (pos % 32))) != 0;
+        }
+        return false;
+    }
+};
+}
+
+namespace m00437b00 {
+struct Bits32 {
+    uint32_t v;
+    uint32_t& _Getword(unsigned pos) { return v; }
+    bool test(unsigned pos) const {
+        if (pos < 32) {
+            uint32_t word = v;
+            return (word & (1u << (pos % 32))) != 0;
+        }
+        return false;
+    }
+    void set(unsigned pos, bool val) {
+        if (pos < 32) {
+            if (val) _Getword(pos) |= (1u << (pos % 32));
+            else     _Getword(pos) &= ~(1u << (pos % 32));
+        }
+    }
+};
+}
+
+namespace m00437b00 {
+struct Model {
+    char pad0[4];
+    Bits32 flags;       // 4
+    char pad1[8];
+    void SetFlag(bool v);   // 0x00437f70
+    bool GetFlag() { return flags.test(0); }
+};
+}
+
+namespace m00437b00 {
+struct Entity {
+    char pad0[0x10];
+    Model* mModel;      // 0x10
+    char pad1[0xdc8 - 0x14];
+    Bits60_s00437b00 mFlags;      // 0xdc8
+    Matrix3* GetRotation(Matrix3* out);   // 0x004361c0
+    Model* GetModel() const { return mModel; }
+    void Attach(struct Tracker* t);       // 0x00438700
+};
+}
+
+namespace m00437b00 {
+struct Target;
+}
+
+namespace m00437b00 {
+struct Vec3List { V3* b; V3* e; V3* c; bool IsEmpty(); };
+}
+
+namespace m00437b00 {
+struct Alloc { Alloc() {} };
+}
+
+namespace m00437b00 {
+struct Cont { Cont(const Alloc& a); int x, y; };
+}
+
+namespace m00437b00 {
+struct QueryBase {
+    int a, b, c;
+    Cont cont;
+    QueryBase(const Alloc& al) : a(0), b(0), c(0), cont(al) {}
+};
+}
+
+namespace m00437b00 {
+struct Query : QueryBase {
+    Query(const Alloc& al = Alloc()) : QueryBase(al) {}
+    ~Query();                          // 0x00453eb0
+    void Add(Entity** e);              // 0x004541f0
+};
+}
+
+namespace m00437b00 {
+struct Target {
+    char pad0[4];
+    int mId;                            // 4
+    int GetId() const { return mId; }
+    bool Check(Entity* e, int part, bool flag);   // 0x004e9500
+};
+}
+
+namespace m00437b00 {
+struct Hull { int a, b, c; };
+}
+
+namespace m00437b00 {
+struct Ctx { void ComputeHull(Hull* out); };
+}
+
+namespace m00437b00 {
+struct Tracker {
+    char pad0[0x48];
+    Vector3_s0043 mOrigin;            // 0x48
+    char pad1[0x33c - 0x54];
+    Entity* mEntity;            // 0x33c
+    char pad2[0x378 - 0x340];
+    Target* mTarget;     // 0x378
+    char pad3[0x3a0 - 0x37c];
+    Vector3_s0043 mOffsetA;           // 0x3a0
+    Vector3_s0043 mOffsetB;           // 0x3ac
+    char pad4[0x3c0 - 0x3b8];
+    int mKind;                  // 0x3c0
+    char pad5[0x3cc - 0x3c4];
+    Vector3_s0043 mVecC;              // 0x3cc
+    char pad6[0xa44 - 0x3d8];
+    Vec3List mListA;            // 0xa44
+    char pad7[0xb34 - 0xa50];
+    Vec3List mListB;            // 0xb34
+
+    Entity* GetEntity() const { return mEntity; }
+
+    bool Place(Vector3_s0043 a, Vector3_s0043 b);            // 0x00437b00
+    void SetOffsetA(Vector3_s0043 v, bool abs);        // 0x00437ff0
+    void SetOffsetB(Vector3_s0043 v, bool abs);        // 0x004380a0
+    Vector3_s0043 GetOffsetA(bool abs); // 0x00438120
+    Vector3_s0043 GetOffsetB(bool abs); // 0x004381e0
+    void SetVecC(Vector3_s0043 v);                     // 0x00438270
+    bool HasRelevantPoints(Ctx* ctx);            // 0x004382a0
+    bool HasRelevantPoints2(Ctx* ctx);           // 0x00438420
+    void ApplyHit(int owner, Vector3_s0043 pos, Vector3_s0043 dir, bool f);  // 0x004370a0
+    int GetKind() const { return mKind; }
+};
+}
+
+namespace m00437b00 {
+// @ 0x00438270
+void Tracker::SetVecC(Vector3_s0043 v)
+{
+    mVecC = v;
+}
+}
+
 // @ 0x004382a0
 bool Tracker_s0043_7b00::HasRelevantPoints(Ctx* ctx)
 {
@@ -4872,6 +5403,14 @@ bool Tracker_s0043_7b00::HasRelevantPoints(Ctx* ctx)
         }
     }
     return (a && !b) ? 1 : 0;
+}
+
+namespace m00437b00 {
+// @ 0x00438420
+bool Tracker::HasRelevantPoints2(Ctx* ctx)
+{
+    return HasRelevantPoints(ctx);
+}
 }
 
 // @ 0x00438440
@@ -8398,6 +8937,21 @@ bool cSPEditorBlock_s0044_8380::HasChildWithFlag()
         }
     }
     return false;
+}
+}
+
+namespace SP {
+// @ 0x00448d60
+void cSPEditorBlock_s0044_8380::ResetSymmetryBlocks()
+{
+    cSPEditorBlock_s0044_8380* p = mSymmetricBlock;
+    if (p)
+        p->AddRef();
+    ClearSymmetryRecursive();
+    if (mEditorModel && mEditorModel->UsingSymmetry() && p)
+        p->ClearSymmetryRecursive();
+    if (p)
+        p->Release();
 }
 }
 

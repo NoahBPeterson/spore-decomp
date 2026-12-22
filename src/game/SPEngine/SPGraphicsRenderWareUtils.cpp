@@ -348,6 +348,25 @@ extern Alloc16c8b44* g_alloc;
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern Alloc16c8b44* g_alloc;
 
+// Declarations the functions below use (from _at_00760000.cpp).
+struct Pair2 { unsigned int x; unsigned int y; };
+
+// @ 0x00761c50
+unsigned int* __stdcall FUN_00761c50(unsigned int* out, Pair2* arr, int unused)
+{
+    out[0] = 0; out[1] = 0; out[2] = 0; out[3] = 0;
+    out[0] = 0;
+    unsigned int i = 0;
+    Pair2* p = arr;
+    do {
+        if (p->x != 0)
+            out[i] = (unsigned int)g_alloc->allocate((int)p->x, (int)p->y, 0, 0, 0, 0, 0, 0);
+        i++;
+        p++;
+    } while (i < 4);
+    return out;
+}
+
 // @ 0x00761cc0
 void __stdcall FUN_00761cc0(void** arr)
 {

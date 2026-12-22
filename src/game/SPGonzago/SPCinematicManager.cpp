@@ -3135,6 +3135,16 @@ void WriteNode(int out, char** names, int* parents, Matrix44_s0045d2c0* mats,
     return;
 }
 
+// Declarations the functions below use (from _at_0045daa0.cpp).
+void __cdecl ExtCopy_0045eac0(int a, int b, int c);
+
+// @ 0x0045daa0
+int __cdecl FUN_0045daa0(int a, int b, int c)
+{
+    ExtCopy_0045eac0(a, b, c);
+    return a;
+}
+
 // @ 0x0045dc00
 extern "C" int __cdecl FUN_0045dc00(int a4, int a8, int a12)
 {

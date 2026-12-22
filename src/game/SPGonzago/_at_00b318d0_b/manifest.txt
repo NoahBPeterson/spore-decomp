@@ -1,3 +1,2 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00b318d0_b.cpp  ?CeilScaledTime@cGameTimeManager@SP@@QAEII@Z  00b31c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00b318d0_b.cpp  ?GetPauseGateCount@cGameTimeManager@SP@@QAEHI@Z  00b320d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

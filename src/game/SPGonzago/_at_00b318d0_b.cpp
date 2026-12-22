@@ -46,9 +46,6 @@ struct cRefCountBase { virtual ~cRefCountBase(); int mnRefCount; };
 
 struct AppSystemObj;
 
-
-
-
 #pragma warning(disable:4035)
 
 // @ 0x00b31c60
@@ -61,15 +58,6 @@ unsigned cGameTimeManager::CeilScaledTime(unsigned v)
     v = *p;
     float f = (float)v * mTimeFlowRate;
     return SseCeilToInt(f);
-}
-
-// @ 0x00b320d0
-int cGameTimeManager::GetPauseGateCount(unsigned id)
-{
-    MapNode* n = mPauseGateIndexMap.find(id).mpNode;
-    if (n != mPauseGateIndexMap.anchor())
-        return mPauseGates.mpBegin[n->val].count;
-    return 0;
 }
 
 // @ 0x00b32140  (scalar deleting destructor, generated from the inline ~cGameTimeManager)

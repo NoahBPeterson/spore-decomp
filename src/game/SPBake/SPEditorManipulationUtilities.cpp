@@ -6582,6 +6582,59 @@ template<> int EA::RefCountTemplate<int>::Release()
     return 0;
 }
 
+// Declarations the functions below use (from _at_00450000.cpp).
+struct FixedAllocTag {
+    uint32_t unused;
+    char* buffer;
+    FixedAllocTag(char* p) : buffer(p) {}
+};
+
+struct string32 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAlloc[2];
+    char mBuffer[0x20];
+    string32* InitAllocator(FixedAllocTag* t);
+    string32();
+};
+
+extern char gEmptyStringStorage;
+
+inline string32* string32::InitAllocator(FixedAllocTag* t)
+{
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    uint32_t* pAllocator = mAlloc;
+    pAllocator[1] = (uint32_t)t->buffer;
+    mpBegin = &gEmptyStringStorage;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + 1;
+    return this;
+}
+
+// @ 0x00453630
+string32::string32()
+{
+    FixedAllocTag a(mBuffer);
+    InitAllocator(&a);
+    mpEnd = mBuffer;
+    mpBegin = mpEnd;
+    mpCapacity = mpBegin + 0x20;
+    *mpBegin = 0;
+}
+
+// std::_Pow_int<float> (an out-of-line instance)
+// @ 0x004537f0
+float Pow_int(float _X, int _Y)
+{
+    unsigned int _N;
+    if (_Y >= 0) _N = (unsigned int)_Y;
+    else _N = (unsigned int)(-_Y);
+    for (float _Z = 1.0f; ; _X *= _X) {
+        if ((_N & 1) != 0) _Z *= _X;
+        if ((_N >>= 1) == 0) return (_Y < 0 ? 1.0f / _Z : _Z);
+    }
+}
+
 // @ 0x00453880
 cSPVector3 operator/(const cSPVector3& v, const float& s)
 {

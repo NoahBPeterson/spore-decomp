@@ -584,12 +584,7 @@ void* __thiscall cCountedSlot2::FUN_00d07590(uint32_t flags)
 }
 }  // namespace SP
 
-// @ 0x00d075d0
 namespace SP {
-void __fastcall FUN_00d075d0(void* this_, int unused)
-{
-    (void)this_;
-}
 }  // namespace SP
 
 // @ 0x00d07770

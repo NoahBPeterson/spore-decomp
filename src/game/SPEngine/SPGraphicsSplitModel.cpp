@@ -1988,6 +1988,12 @@ void SplitCtx::AddVertex(int sub, int i)
     mVerts.push_back(Rec16(sub, i, 0, 0.0f));
 }
 
+// @ 0x0079b520  record "new vertex on edge i..j at parameter t"
+void SplitCtx::AddEdge(int sub, int i, int j, float t)
+{
+    mVerts.push_back(Rec16(sub, i, j, t));
+}
+
 // @ 0x0079b590  append an index to the current index set
 void SplitCtx::AddIndex(uint16_t v)
 {

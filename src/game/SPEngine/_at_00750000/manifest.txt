@@ -7,4 +7,3 @@
 ../src/game/SPEngine/_at_00750000.cpp  ?BuildSceneCache@@YA_NPBDPAUPngSprite@@_N@Z  0075d4b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ??1C0755@@QAE@XZ  007581a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00750000.cpp  ?DoManagerUpdateImpl@@YA_NPBDPAUPngSprite@@HHPAE_N@Z  0075d6a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/_at_00750000.cpp  ?CallFactory@@YAXPAX@Z  0075d920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

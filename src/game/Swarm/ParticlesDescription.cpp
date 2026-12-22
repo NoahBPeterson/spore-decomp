@@ -3592,3 +3592,724 @@ NodeIter10 __stdcall FUN_00aa8ea0(NodeIter10 param_2)
     param_2.p[1] = 0;
     return NodeIter10(next);
 }
+
+// Declarations the functions below use (from _at_00ab0000.cpp).
+namespace SP {
+// ---- items of slice s00ab0720 begin ----
+struct C_00aaf670 { void FUN_00aaf670(unsigned int); };
+}
+
+namespace SP {
+// @ 0x00ab0720
+extern "C" int __fastcall FUN_00ab0720(char* self, int edx_unused)
+{
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1016;
+    int t1019;
+    t1003 = (int)((int)(self));
+    t1004 = (int)(t1003 + (int)24);
+    t1006 = (int)(*(int*)((char*)(t1004)));
+    if (t1006 != t1004) {
+        do {
+            t1008 = (int)(*(int*)((char*)(t1006) + 4));
+            t1009 = (int)(*(int*)((char*)(t1006)));
+            *(int*)((char*)(t1008)) = (int)(t1009);
+            t1010 = (int)(t1006);
+            *(int*)((char*)(t1009) + 4) = (int)(t1008);
+            *(int*)((char*)(t1006)) = (int)((int)0);
+            *(int*)((char*)(t1006) + 4) = (int)((int)0);
+            *(int*)((char*)(t1003) + 32) -= (int)1;
+            t1011 = (int)(t1003);
+            t1006 = (int)(t1009);
+            ((C_00aaf670*)(t1011))->FUN_00aaf670((unsigned int)(t1010));
+        } while (t1009 != t1004);
+    }
+    t1016 = (int)(*(int*)((char*)(t1004)));
+    if (t1016 != t1004) {
+        do {
+            t1019 = (int)(*(int*)((char*)(t1016)));
+            *(int*)((char*)(t1016) + 4) = (int)((int)0);
+            *(int*)((char*)(t1016)) = (int)((int)0);
+            t1016 = (int)(t1019);
+        } while (t1019 != t1004);
+    }
+    *(int*)((char*)(t1004)) = (int)(t1004);
+    *(int*)((char*)(t1004) + 4) = (int)(t1004);
+    return (int)(t1016);
+}
+}
+
+// Declarations the functions below use (from _at_00ab0000.cpp).
+namespace EA {
+namespace Swarm {
+extern void* gParticleEffectBase0Table[];
+}}
+
+namespace EA {
+namespace Swarm {
+extern void* gParticleEffectBase1Table[];
+}}
+
+namespace EA {
+namespace Swarm {
+extern void* gParticleEffectComponentTable[];
+}}
+
+namespace EA {
+namespace Swarm {
+extern void* gParticleEffectRefCountTable[];
+}}
+
+namespace EA {
+namespace Swarm {
+extern void* gComponentBaseTable[];
+}}
+
+namespace EA {
+namespace Swarm {
+extern void* gRefCountBaseTable[];
+}}
+
+namespace EA {
+namespace Swarm {
+struct Vector3_s00ab0590 {
+    float x, y, z;
+    Vector3_s00ab0590() {}
+    Vector3_s00ab0590(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vector3_s00ab0590(const Vector3_s00ab0590& v) : x(v.x), y(v.y), z(v.z) {}
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct Vector2_s00ab0590 {
+    float x, y;
+    Vector2_s00ab0590() {}
+    Vector2_s00ab0590(const Vector2_s00ab0590& v) : x(v.x), y(v.y) {}
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct Matrix3_s00ab0590 {
+    float m[9];
+    Matrix3_s00ab0590& operator=(const Matrix3_s00ab0590& o);   // 0x0041cb40
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct IRefCounted_s00ab0590 {
+    virtual void r0();
+    virtual void Release();                     // +0x04
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct ParticleSegmentRef_s00ab0590 {
+    IRefCounted_s00ab0590* mpObject;
+    ParticleSegmentRef_s00ab0590& operator=(IRefCounted_s00ab0590* value) { mpObject = value; return *this; }
+    ~ParticleSegmentRef_s00ab0590() { if (mpObject) mpObject->Release(); }
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct CountedParticleBuffer_s00ab0590 {
+    void* mpData;
+    CountedParticleBuffer_s00ab0590& operator=(void* value) { mpData = value; return *this; }
+    ~CountedParticleBuffer_s00ab0590() { if (mpData && ((int*)mpData)[-1]) operator delete(mpData); }
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct ParticleList_s00ab0590 {
+    void* mpNext; void* mpPrev; int mCount;
+    ~ParticleList_s00ab0590();                  // 0x00620230
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct RefVertex;
+}}
+
+namespace EA {
+namespace Swarm {
+template <class T>
+struct SpVector_s00ab0590 {
+    T*   mpBegin; T* mpEnd; T* mpCapacity;
+    char mAllocator[12];
+    ~SpVector_s00ab0590();                      // 0x00a8c440
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct CEffectBase0 { virtual void b0s0(); };
+}}
+
+namespace EA {
+namespace Swarm {
+struct CEffectBase1 { virtual void b1s0(); };
+}}
+
+namespace EA {
+namespace Swarm {
+struct IStopSink_s00ab0590 {
+    virtual void pv0(); virtual void pv1(); virtual void pv2();
+    virtual void OnStop(int nStop);
+    virtual void pv4(); virtual void pv5(); virtual void pv6(); virtual void pv7();
+    virtual void pv8(); virtual void pv9(); virtual void pv10(); virtual void pv11();
+    virtual void pv12(); virtual void pv13();
+    virtual void Release();                     // +0x38
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct StopSinkHolder_s00ab0590 {
+    char pad00[8];
+    IStopSink_s00ab0590 mSink;                  // +0x08
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct IAudioHandle_s00ab0590 {
+    virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3();
+    virtual void pv4(); virtual void pv5(); virtual void pv6(); virtual void pv7();
+    virtual void pv8();
+    virtual void StopFirst(int nID, int nFlags);   // +0x24
+    virtual void pv10(); virtual void pv11(); virtual void pv12(); virtual void pv13();
+    virtual void StopSecond(int nID, int nFlags);  // +0x38
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct IAudioSource_s00ab0590 {
+    virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void pv3();
+    virtual void pv4(); virtual void pv5(); virtual void pv6(); virtual void pv7();
+    virtual IAudioHandle_s00ab0590* GetHandle();   // +0x20
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct IStoppable {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void Stop(int nStop);
+    void* mpRefCountTable;
+    int   mRefCount;
+    ~IStoppable() {
+        *(void***)this = gComponentBaseTable;
+        mpRefCountTable = gRefCountBaseTable;
+    }
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct FloatVector_s00ab0590 {
+    float* mpBegin; float* mpEnd;
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct cParticlesDescription_s00ab0590 {
+    unsigned mPad0[2];
+    unsigned mFlags;                            // +0x08
+    unsigned mPad0c[6];
+    float    mRetriggerMin;                     // +0x24
+    float    mRetriggerMax;                     // +0x28
+    unsigned mPad2c[15];
+    FloatVector_s00ab0590 mRate;                // +0x68
+    unsigned mPad70[3];
+    float    mRateLoop;                         // +0x7c
+    unsigned short mRateCurveCycles;            // +0x80
+    unsigned short mPad82;
+    float    mRateSpeedScale;                   // +0x84
+    unsigned mPad88[(0x130 - 0x88) / 4];
+    unsigned char mPhysicsType;                 // +0x130
+    unsigned char mPad131[3];
+    unsigned mPad134[(0x160 - 0x134) / 4];
+    float    mDrag;                             // +0x160
+};
+}}
+
+namespace EA {
+namespace Swarm {
+class cParticlesEffect : public CEffectBase0, public CEffectBase1, public IStoppable {
+public:
+    bool                   mStarted;                        // +0x14
+    bool                   mDelayedStopActive;              // +0x15
+    unsigned char          mPad16[2];
+    ParticleList_s00ab0590 mParticles;                      // +0x18
+    cParticlesDescription_s00ab0590* mDesc;                 // +0x24
+    void*                  mpOwner;                         // +0x28
+    IAudioSource_s00ab0590* mpAudioSource;                  // +0x2c
+    unsigned               mPad30, mPad34;
+    double                 mTime38;                         // +0x38
+    bool                   mFlag40;                         // +0x40
+    unsigned char          mPad41[7];
+    double                 mParticleSystemTime;             // +0x48
+    int                    mCurrentCycle;                   // +0x50
+    unsigned               mPad54;
+    double                 mInverseRateCurveTime;           // +0x58
+    float                  mParticlesToGenerate;            // +0x60
+    Vector3_s00ab0590      mDirectionalForcesSum;           // +0x64
+    unsigned               m70, m74, m78, m7c, m80, m84;    // +0x70 .. +0x84
+    float                  m88;                             // +0x88
+    Vector3_s00ab0590      m8c;                             // +0x8c
+    float                  m98;                             // +0x98
+    float                  mRetriggerTime;                  // +0x9c
+    Vector3_s00ab0590      mBoundsMin;                      // +0xa0
+    Vector3_s00ab0590      mBoundsMax;                      // +0xac
+    float                  mb8;                             // +0xb8
+    Vector3_s00ab0590      mbc;                             // +0xbc
+    unsigned short         mc8, mca;                        // +0xc8, +0xca
+    Vector3_s00ab0590      mLocation;                       // +0xcc
+    float                  mScale;                          // +0xd8
+    Matrix3_s00ab0590      mMatrixDC;                       // +0xdc
+    unsigned short         m100, m102;                      // +0x100, +0x102
+    Vector3_s00ab0590      m104;                            // +0x104
+    float                  m110;                            // +0x110
+    Matrix3_s00ab0590      mMatrix114;                      // +0x114
+    Vector3_s00ab0590      mLastEmitLocation;               // +0x138
+    unsigned short         m144, m146;                      // +0x144, +0x146
+    Vector2_s00ab0590      m148, m150, m158;                // +0x148 .. +0x15c
+    float                  m160, m164, m168, m16c, m170;    // +0x160 .. +0x170
+    Vector3_s00ab0590      m174;                            // +0x174
+    float                  m180;                            // +0x180
+    unsigned               m184;                            // +0x184
+    float                  m188, m18c;                      // +0x188, +0x18c
+    float                  mCurrentEmitRateScale;           // +0x190
+    float                  m194, m198, m19c;                // +0x194 .. +0x19c
+    unsigned               mPad1a0;                         // +0x1a0
+    Vector3_s00ab0590      m1a4;                            // +0x1a4
+    ParticleSegmentRef_s00ab0590 mpSegmentA;                // +0x1b0
+    ParticleSegmentRef_s00ab0590 mpSegmentB;                // +0x1b4
+    ParticleSegmentRef_s00ab0590 mpSegmentC;                // +0x1b8
+    bool                   m1bc, m1bd, m1be;                // +0x1bc .. +0x1be
+    unsigned char          mPad1bf;
+    float                  m1c0, m1c4, m1c8, m1cc, m1d0, m1d4;   // +0x1c0 .. +0x1d4
+    int                    m1d8, m1dc;                      // +0x1d8, +0x1dc
+    unsigned               m1e0;                            // +0x1e0
+    SpVector_s00ab0590<RefVertex> mVertices;                 // +0x1e4
+    CountedParticleBuffer_s00ab0590 mpBufferA;               // +0x1fc
+    unsigned               m200, m204;                      // +0x200, +0x204
+    unsigned               mPad208[2];
+    bool                   m210;                            // +0x210
+    unsigned char          mPad211[3];
+    CountedParticleBuffer_s00ab0590 mpBufferB;               // +0x214
+    unsigned               m218, m21c;                      // +0x218, +0x21c
+    unsigned               mPad220[2];
+    StopSinkHolder_s00ab0590* mpStopSlot;                    // +0x228
+    bool                   m22c;                            // +0x22c
+    unsigned char          mPad22d[3];
+    int                    mSoundIndex2;                    // +0x230
+    int                    mSoundIndex;                     // +0x234
+    unsigned               mPad238;
+    bool                   m23c;                            // +0x23c
+    ~cParticlesEffect();                                    // 0x00ab0c30
+    void StepFrame();                                       // 0x00ab0720
+};
+}}
+
+namespace EA {
+namespace Swarm {
+// @ 0x00ab0c30
+cParticlesEffect::~cParticlesEffect()
+{
+    *(void***)this = gParticleEffectBase0Table;
+    *(void***)((char*)this + 4) = gParticleEffectBase1Table;
+    *(void***)((char*)this + 8) = gParticleEffectComponentTable;
+    mpRefCountTable = gParticleEffectRefCountTable;
+    _ReadWriteBarrier();
+    if (mpStopSlot)
+        mpStopSlot->mSink.Release();
+}
+}}
+
+namespace EA {
+namespace Swarm {
+// @ 0x00ab0cf0
+void IStoppable::Stop(int nStop)
+{
+#define PE (*((cParticlesEffect*)((char*)this - 8)))
+    if (!PE.mStarted)
+        return;
+    if (PE.mpStopSlot && PE.mParticles.mCount == 0)
+        PE.mpStopSlot->mSink.OnStop(nStop);
+    PE.mDelayedStopActive = (nStop == 0);
+    if (PE.mDelayedStopActive)
+        return;
+    PE.mStarted = false;
+    PE.StepFrame();
+    if (PE.mSoundIndex >= 0) {
+        IAudioHandle_s00ab0590* pHandle = PE.mpAudioSource->GetHandle();
+        pHandle->StopFirst(PE.mSoundIndex, 0);
+        return;
+    }
+    if (PE.mSoundIndex2 >= 0) {
+        IAudioHandle_s00ab0590* pHandle = PE.mpAudioSource->GetHandle();
+        pHandle->StopSecond(PE.mSoundIndex2, 0);
+    }
+#undef PE
+}
+}}
+
+// Declarations the functions below use (from _at_00ab0000.cpp).
+namespace EA {
+namespace Swarm {
+extern "C" char g_13f1fdc[];
+}}
+
+namespace EA {
+namespace Swarm {
+struct Vector2_s00ab1400 { float x, y; };
+}}
+
+namespace EA {
+namespace Swarm {
+struct Flags_s00ab1400 { unsigned mWord[2]; };
+}}
+
+namespace EA {
+namespace Swarm {
+struct cParticlesDescription_s00ab1400 {
+    unsigned pad_00[2];
+    Flags_s00ab1400 mDescFlags;                      // +0x08
+    Vector2_s00ab1400 mParticleLifetime;             // +0x10
+    float    mPrerollTime;                           // +0x18
+    char     mPad1c[0x240 - 0x1c];
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct cITextureParticleStreamer_s00ab1400 { virtual void StreamTextureParticles(); };
+}}
+
+namespace EA {
+namespace Swarm {
+struct cIModelParticleStreamer_s00ab1400 { virtual void StreamModelParticles(); };
+}}
+
+namespace EA {
+namespace Swarm {
+struct cStats_s00ab1400;
+}}
+
+namespace EA {
+namespace Swarm {
+struct cIComponent_s00ab1400 {
+    virtual void c00(); virtual void c04(); virtual void c08();
+    virtual bool Stop(bool hard);
+    virtual void ApplyEffect(float, float, cStats_s00ab1400*);
+};
+}}
+
+namespace EA {
+namespace Swarm {
+struct cComponentBase_s00ab1400 : cIComponent_s00ab1400 { unsigned mRefCountBase[2]; };
+}}
+
+namespace EA {
+namespace Swarm {
+class cParticlesEffect_s00ab1400 : public cITextureParticleStreamer_s00ab1400,
+                                    public cIModelParticleStreamer_s00ab1400,
+                                    public cComponentBase_s00ab1400 {
+public:
+    char pad14[0x24 - 0x14];
+    cParticlesDescription_s00ab1400* mDesc;          // +0x24
+    char  pad28[0x9c - 0x28];
+    float mRetriggerTime;                            // +0x9c
+    cParticlesEffect_s00ab1400* ConstructInPlace(unsigned, unsigned);   // 0x00ab0790
+    void  Emit(float);                               // 0x00ab0590
+    void  AddRateCurveParticles(float);              // 0x00ab1400
+    void  Update(float);                             // 0x00ab0d90
+    void  GenerateNewParticles(float);               // 0x00ab1840
+};
+}}
+
+namespace EA {
+namespace Swarm {
+void* __cdecl SwarmAllocDebug(unsigned size, const char* pName, int, int, const char*, int);
+}}
+
+namespace EA {
+namespace Swarm {
+// @ 0x00ab17e0
+cComponentBase_s00ab1400* __cdecl CreateParticlesEffect(unsigned a, unsigned b)
+{
+    cParticlesEffect_s00ab1400* pEffect =
+        (cParticlesEffect_s00ab1400*)SwarmAllocDebug(0x240, (const char*)g_13f1fdc, 0, 0, 0, 0);
+    if (pEffect != 0) {
+        pEffect = pEffect->ConstructInPlace(a, b);
+        if (pEffect != 0)
+            return static_cast<cComponentBase_s00ab1400*>(pEffect);
+    }
+    return 0;
+}
+}}
+
+// Declarations the functions below use (from _at_00ab0000.cpp).
+namespace EA {
+namespace Swarm {
+extern "C" char g_13eb960[];
+}}
+
+namespace EA {
+namespace Swarm {
+// @ 0x00ab1840
+void cParticlesEffect_s00ab1400::GenerateNewParticles(float deltaTime)
+{
+    if (mRetriggerTime > 0.0f) {
+        mRetriggerTime -= deltaTime;
+        if (mRetriggerTime > 0.0f)
+            return;
+        deltaTime = -mRetriggerTime;
+    }
+
+    if (this->mDesc->mPrerollTime > *(const float*)g_13eb960) {
+        float preroll = this->mDesc->mPrerollTime - *(const float*)g_13eb960;
+        if (preroll < deltaTime)
+            deltaTime = preroll;
+    }
+
+    unsigned flags = this->mDesc->mDescFlags.mWord[0];
+    unsigned char lodEmit = (unsigned char)(flags >> 1);
+    if (lodEmit & 1)
+        this->Emit(deltaTime);
+    else if (flags & 1)
+        this->AddRateCurveParticles(deltaTime);
+    else
+        this->Update(deltaTime);
+}
+}}
+
+// Declarations the functions below use (from _at_00ab0000.cpp).
+namespace SP {
+struct IRes {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Init();
+    virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool Query();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88();
+    virtual IRes* Lookup(uint32_t a, uint32_t b);   // 0x8c
+};
+}
+
+namespace SP {
+template <class T, int Off>
+static inline int vcallR_s00ab22f0(T* p) {
+    typedef int (T::*PMF)();
+    void* fn = ((void**)*(void***)p)[Off / 4];
+    PMF f; *(void**)&f = fn;
+    return (p->*f)();
+}
+}
+
+namespace SP {
+struct IObj_s00ab22f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void Cmd(int a, int b);
+    virtual void v28(); virtual void v2c();
+    virtual int  Query();
+};
+}
+
+namespace SP {
+struct Vector3_s00ab22f0 {
+    float x, y, z;
+    Vector3_s00ab22f0() {}
+    Vector3_s00ab22f0(const Vector3_s00ab22f0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+}
+
+namespace SP {
+struct Vector2_s00ab22f0 {
+    float x, y;
+    Vector2_s00ab22f0(const Vector2_s00ab22f0& o) : x(o.x), y(o.y) {}
+};
+}
+
+namespace SP {
+struct BoundingBox_s00ab22f0 {
+    Vector3_s00ab22f0 lower;
+    Vector3_s00ab22f0 upper;
+};
+}
+
+namespace SP {
+struct Transform_s00ab22f0 {   // size 0x38
+    uint16_t mFlags;
+    uint16_t mModificationCount;
+    Vector3_s00ab22f0 mOffset;
+    float mfScale;
+    float mRotation[9];
+    void InverseTransformPoint(Vector3_s00ab22f0& v) const;   // 0x007cda70
+};
+}
+
+namespace SP {
+struct FloatVector_s00ab22f0 {
+    float* mpBegin; float* mpEnd; float* mpCapacity;
+    uint32_t mAllocator[2];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+}
+
+namespace SP {
+struct cEffectEntry_s00ab22f0;
+}
+
+namespace SP {
+struct EffectListVector_s00ab22f0 {
+    cEffectEntry_s00ab22f0* mpBegin;
+    cEffectEntry_s00ab22f0* mpEnd;
+    cEffectEntry_s00ab22f0* mpCapacity;
+    uint32_t mAllocator[2];
+};
+}
+
+namespace SP {
+struct cSurfaceRec_s00ab22f0;
+}
+
+namespace SP {
+struct SurfaceRecVector_s00ab22f0 {
+    cSurfaceRec_s00ab22f0* mpBegin;
+    cSurfaceRec_s00ab22f0* mpEnd;
+    cSurfaceRec_s00ab22f0* mpCapacity;
+    uint32_t mAllocator[2];
+    cSurfaceRec_s00ab22f0* erase(cSurfaceRec_s00ab22f0* first, cSurfaceRec_s00ab22f0* last);  // 0x00a8d020
+};
+}
+
+namespace SP {
+struct ByteVector_s00ab22f0 {
+    unsigned char* mpBegin; unsigned char* mpEnd; unsigned char* mpCapacity;
+    uint32_t mAllocator[2];
+    void DoInsertValues(unsigned char* pos, unsigned n, const bool* value);   // 0x004c10e0
+    unsigned char* erase(unsigned char* first, unsigned char* last)
+    {
+        memcpy(first, last, (unsigned)(mpEnd - last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void resize(unsigned count)
+    {
+        if (count > (unsigned)(mpEnd - mpBegin)) {
+            bool value = false;
+            DoInsertValues(mpEnd, count - (unsigned)(mpEnd - mpBegin), &value);
+        } else {
+            erase(mpBegin + count, mpEnd);
+        }
+    }
+};
+}
+
+namespace SP {
+struct MapID_s00ab22f0 { uint32_t mIdA; uint32_t mIdB; };
+}
+
+namespace SP {
+struct cRibbonDescription_s00ab22f0 {
+    uint32_t pad00[2];
+    uint32_t mFlags;                                    // +0x08
+    uint32_t pad0c[16];
+    BoundingBox_s00ab22f0 mEmitVolume;                  // +0x4c
+    uint32_t pad64[6];
+    float    mRateCurveTime;                            // +0x7c
+    uint32_t pad80[2];
+    FloatVector_s00ab22f0 mSizeCurve;                   // +0x88
+    uint8_t  pad9c[0x135 - 0x9c];
+    uint8_t  mFrameStart;                               // +0x135
+    uint8_t  pad136[0x1ac - 0x136];
+    EffectListVector_s00ab22f0 mEffectList;             // +0x1ac
+    uint32_t pad1c0[7];
+    Vector2_s00ab22f0 mAltitudeRange;                   // +0x1dc
+    uint32_t pad1e4;
+    MapID_s00ab22f0 mForceMapID;                        // +0x1e8
+    MapID_s00ab22f0 mEmitRateMapID;                     // +0x1f0
+    MapID_s00ab22f0 mEmitColorMapID;                    // +0x1f8
+    uint32_t pad200[13];
+    Vector3_s00ab22f0 mDirection;                       // +0x234
+    bool Flag(int bit) const { return (mFlags >> bit) & 1; }
+};
+}
+
+namespace SP {
+struct RibbonBase_s00ab22f0 {
+    uint32_t pad00[9];
+    cRibbonDescription_s00ab22f0* mpDesc;                // +0x024
+    uint32_t pad28[12];
+    double   mdInvRateCurveTime;                         // +0x058
+    uint32_t pad60[11];
+    Vector3_s00ab22f0 mDirection;                        // +0x08c
+    float    mfDirectionW;                               // +0x098
+    uint32_t pad9c[7];
+    float    mfMaxParticleSize;                          // +0x0b8
+    uint32_t padbc[17];
+    Transform_s00ab22f0 mWorldTransform;                 // +0x100
+    uint32_t pad138[19];
+    int      mFrameStart;                                // +0x184
+    Vector2_s00ab22f0 mParamAltitudeRange;               // +0x188
+    uint32_t pad190[8];
+    IRes*    mpForceMap;                                 // +0x1b0
+    IRes*    mpEmitRateMap;                              // +0x1b4
+    IRes*    mpEmitColorMap;                             // +0x1b8
+    bool     mbForceMapInWorldSpace;                     // +0x1bc
+    bool     mbEmitMapInWorldSpace;                      // +0x1bd
+    bool     mbEmitColorMapInWorldSpace;                 // +0x1be
+    BoundingBox_s00ab22f0 mEmissionVolume;               // +0x1c0
+    uint32_t pad1d8[3];
+    SurfaceRecVector_s00ab22f0 mSurfaceRecs;             // +0x1e4
+    bool     mbAttached;                                 // +0x1f8
+    ByteVector_s00ab22f0 mSurfaceStateData;              // +0x1fc
+    bool     mbHaveSurfacePin;                           // +0x210
+    void FUN_00ab22f0(IRes* ctx);  // 0x00ab22f0
+};
+}
+
+namespace SP {
+struct Notice_s00ab22f0 {
+    void*  vtbl;          // +0x00
+    uint8_t pad04[0x24 - 4];
+    IObj_s00ab22f0*  mObj;          // +0x24
+    void NotifySet(int value);   // 0x00ab2890
+};
+}
+
+namespace SP {
+// @ 0x00ab2890
+void Notice_s00ab22f0::NotifySet(int value)
+{
+    IObj_s00ab22f0* p;
+    int   idx;
+    *(int*)((char*)this + 0x1c) = value;
+    p = this->mObj;
+    idx = vcallR_s00ab22f0<IObj_s00ab22f0, 0x30>(p);
+    ((RibbonBase_s00ab22f0*)((char*)this - 8))->FUN_00ab22f0((IRes*)idx);
+}
+}

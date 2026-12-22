@@ -302,19 +302,7 @@ namespace SP {
 namespace SP {
 }  // namespace SP
 
-// @ 0x00448d60
 namespace SP {
-void cSPEditorBlock_s0044_8380::ResetSymmetryBlocks()
-{
-    cSPEditorBlock_s0044_8380* p = mSymmetricBlock;
-    if (p)
-        p->AddRef();
-    ClearSymmetryRecursive();
-    if (mEditorModel && mEditorModel->UsingSymmetry() && p)
-        p->ClearSymmetryRecursive();
-    if (p)
-        p->Release();
-}
 }  // namespace SP
 
 // @ 0x00448dd0

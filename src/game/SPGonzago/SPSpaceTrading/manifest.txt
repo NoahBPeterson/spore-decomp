@@ -49,3 +49,4 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?f_ac70@TSx@@QAE_NH_N@Z  0103ac70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103a930@@YA_NPAU?$Vec@UResourceKey_s0103_c3a0@@@@@Z  0103a930  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?IsToolAvailableForTrading@cSPSpaceTrading@SP@@QAE_NIIIPAPAUPropertyList@@@Z  010398e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103a0a0@@YA_NPAXPAUEntryVec_s0103a0a0@@@Z  0103a0a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

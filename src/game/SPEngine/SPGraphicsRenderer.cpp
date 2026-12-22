@@ -589,6 +589,17 @@ extern "C" void ListUnlink(int* a, int* b) throw(...)
     *(int**)(b[0] + 4) = b;
 }
 
+// Declarations the functions below use (from _at_00750000.cpp).
+typedef void (*FactoryFn)(void*);
+
+extern FactoryFn GetFactory();
+
+// @ 0x0075d920
+void CallFactory(void* arg)
+{
+    GetFactory()(arg);
+}
+
 // @ 0x0075d930
 void DeviceLost()
 {

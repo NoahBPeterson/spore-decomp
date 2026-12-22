@@ -4357,6 +4357,14 @@ void __fastcall FUN_00d07470(void* this_, int unused)
 }
 }
 
+namespace SP {
+// @ 0x00d075d0
+void __fastcall FUN_00d075d0(void* this_, int unused)
+{
+    (void)this_;
+}
+}
+
 // @ 0x00d07720
 namespace SP {
 cCountedSlot3* __thiscall cCountedSlot3::FUN_00d07720(cRefCounted* p)

@@ -49,30 +49,6 @@ inline string32* string32::InitAllocator(FixedAllocTag* t)
     return this;
 }
 
-// @ 0x00453630
-string32::string32()
-{
-    FixedAllocTag a(mBuffer);
-    InitAllocator(&a);
-    mpEnd = mBuffer;
-    mpBegin = mpEnd;
-    mpCapacity = mpBegin + 0x20;
-    *mpBegin = 0;
-}
-
-// std::_Pow_int<float> (an out-of-line instance)
-// @ 0x004537f0
-float Pow_int(float _X, int _Y)
-{
-    unsigned int _N;
-    if (_Y >= 0) _N = (unsigned int)_Y;
-    else _N = (unsigned int)(-_Y);
-    for (float _Z = 1.0f; ; _X *= _X) {
-        if ((_N & 1) != 0) _Z *= _X;
-        if ((_N >>= 1) == 0) return (_Y < 0 ? 1.0f / _Z : _Z);
-    }
-}
-
 namespace eastl {
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }   // stands in for unused inline temps
 template<class T> inline void destruct(T* first, T* last) { for (; first < last; ++first) first->~T(); }

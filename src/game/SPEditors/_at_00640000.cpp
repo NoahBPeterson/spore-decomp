@@ -1081,32 +1081,6 @@ struct HubB {
     bool OnMessage(uint32_t id, const uint32_t* m);
 };
 
-// @ 0x00643500
-bool HubB::OnMessage(uint32_t id, const uint32_t* m) {
-    if (id != 0x4249453) return false;
-    Key3 key;
-    key.b = m[2]; key.a = m[6]; key.c = m[4];
-    KTree* t = &AT(KTree, 0xa10);
-    Iter it = t->find(key);
-    if (it.n != &t->anchor) {
-        Iter r;
-        t->erase(&r, (KNode*)it.n);
-        return false;
-    }
-    PoolList* l = &AT(PoolList, 0x88);
-    LNode* sentinel = (LNode*)l;
-    for (LNode* p = l->next; p != sentinel; p = p->next) {
-        RCObj* o = p->val.mp;
-        if (o && p->key.a == m[6] && p->key.b == m[2] && p->key.c == m[4]) {
-            o->v19();
-            o->v2();
-            LNode* r;
-            LIter pi; pi.n = p; l->erase(&r, pi);
-        }
-    }
-    return false;
-}
-
 // @ 0x006435e0
 void Hub::Remove(const Key3* k) {
     KTree& t = AT(KTree, 0x48);
@@ -1149,34 +1123,6 @@ void Hub::Remove(const Key3* k) {
     }
 }
 
-// @ 0x00643740
-__declspec(noinline) PoolList::PoolList() {
-    fixed_pool_base tmp;
-    tmp.mpHead = 0;
-    tmp.init(buf, 0x960, 0x18, 4, 0);
-    next = 0;
-    prev = 0;
-    pool.mpHead = 0;
-    pool.init(tmp.mpHead, 0x960, 0x18, 4, 0);
-    next = (LNode*)this;
-    prev = (LNode*)this;
-}
-
-// @ 0x00643790 (instantiated via explicit instantiation below)
-// @ 0x006437d0
-template <> void VecT<Entry>::resize(uint32_t n) {
-    uint32_t cur = (uint32_t)(mpEnd - mpBegin);
-    if (n > cur) {
-        Entry v;
-        v.a = 0; v.b = 0; v.c = 0;
-        DoInsertValues(mpEnd, n - cur, v);
-    } else {
-        Entry* first = mpBegin + n;
-        Entry* last = mpEnd;
-        CopyRange(last, mpEnd, first);
-        mpEnd -= (last - first);
-    }
-}
 template struct VecT<Entry>;
 
 struct Hub2 {
@@ -1186,41 +1132,6 @@ struct Hub2 {
 };
 
 extern char g_13eb394[], g_13ec458[], g_13ff768[], g_13ff760[], g_13ff750[];
-
-// @ 0x00643840
-Hub2::Hub2() {
-    uint32_t zero = 0;
-    uint32_t ebx = 0;
-    volatile uint32_t* v = (volatile uint32_t*)this;
-    v[1] = (uint32_t)g_13eb394;
-    v[2] = (uint32_t)g_13ec458;
-    v[3] = ebx;
-    v[0] = (uint32_t)g_13ff768;
-    v[1] = (uint32_t)g_13ff760;
-    v[2] = (uint32_t)g_13ff750;
-    // tree at 0x10 (anchor 0x14)
-    AT(uint32_t, 0x18) = zero; AT(uint32_t, 0x1c) = zero; AT(uint32_t, 0x20) = zero;
-    AT(uint32_t, 0x1c) = ebx; AT(uint8_t, 0x20) = (uint8_t)ebx; AT(uint32_t, 0x24) = ebx;
-    { uint32_t* a = &AT(uint32_t, 0x14); *a = (uint32_t)a; AT(uint32_t, 0x18) = (uint32_t)a; }
-    // tree at 0x2c (anchor 0x30)
-    AT(uint32_t, 0x34) = zero; AT(uint32_t, 0x38) = zero; AT(uint32_t, 0x3c) = zero;
-    AT(uint32_t, 0x38) = ebx; AT(uint8_t, 0x3c) = (uint8_t)ebx; AT(uint32_t, 0x40) = ebx;
-    { uint32_t* a = &AT(uint32_t, 0x30); *a = (uint32_t)a; AT(uint32_t, 0x34) = (uint32_t)a; }
-    // tree at 0x48 (anchor 0x4c)
-    AT(uint32_t, 0x50) = zero; AT(uint32_t, 0x54) = zero; AT(uint32_t, 0x58) = zero;
-    { uint32_t* a = &AT(uint32_t, 0x4c); *a = (uint32_t)a; AT(uint32_t, 0x50) = (uint32_t)a; }
-    AT(uint32_t, 0x54) = ebx; AT(uint8_t, 0x58) = (uint8_t)ebx; AT(uint32_t, 0x5c) = ebx;
-    AT(uint32_t, 0x64) = ebx; AT(uint32_t, 0x68) = ebx; AT(uint32_t, 0x6c) = ebx;
-    AT(uint32_t, 0x70) = ebx; AT(uint32_t, 0x74) = ebx; AT(uint32_t, 0x78) = ebx;
-    AT(uint32_t, 0x7c) = ebx; AT(uint32_t, 0x80) = ebx;
-    new((void*)&AT(PoolList, 0x8c)) PoolList();
-    AT(uint8_t, 0xa10) = (uint8_t)ebx;
-    uint32_t* n = &AT(uint32_t, 0xa18);
-    n[1] = zero; n[2] = zero; n[3] = zero;
-    AT(uint32_t, 0xa1c) = (uint32_t)n;
-    *n = (uint32_t)n;
-    AT(uint32_t, 0xa20) = ebx; AT(uint8_t, 0xa24) = (uint8_t)ebx; AT(uint32_t, 0xa28) = ebx;
-}
 
 // ---- port_00643940: the same Clear code for the hub's map/list/vector -------
 namespace port_00643940 {
