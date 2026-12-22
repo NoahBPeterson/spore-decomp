@@ -535,8 +535,19 @@ float DifferenceBetweenAnglesRad(float a, float b)
 namespace SP {
 RwVector3* TangentToSphere(RwVector3* out, const RwVector3& center, float radius, const RwVector3& point, const RwVector3& direction)
 {
-  (void)center; (void)radius; (void)point; (void)direction;
-  return out;
+  const cSPVector3 toPoint = point - center;
+  const float r2 = radius * radius;
+  const float distanceSquared = LengthSquaredZFirst(toPoint);
+  if (r2 >= distanceSquared) return ReturnVector(out, kSPZero3);
+  const float inv = 1.0f / distanceSquared;
+  const float t = Dot(direction, toPoint) * inv;
+  const cSPVector3 perp = direction - toPoint * t;
+  const cSPVector3 base = toPoint * (r2 * inv);
+  const float t2_num = r2 - LengthSquared(base);
+  if (t2_num < 0.0f) return ReturnVector(out, kSPZero3);
+  const float t2_den = LengthSquared(perp);
+  if (t2_den < 1e-6) return ReturnVector(out, kSPZero3);
+  return ReturnVector(out, center + (perp * (float)sqrt(t2_num / t2_den) + base));
 }
 }  // namespace SP
 
