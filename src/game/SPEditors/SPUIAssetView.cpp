@@ -389,7 +389,7 @@ struct cSPUIAssetView_s0065_a070 : EA::UTFWin::IWinProc, EA::RefCountVTemplate<i
     void Show();  // 0x00657810 (cSPUIAssetView::Show)
     cSPUIAssetView_s0065_a070();                                  // 0x00657f70
     virtual bool DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::Message& m);  // 0x00657bc0, slot +0x18
-    virtual void SetRefs(void* p24, void* p90, char fc, char fd);      // 0x006582f0, slot +0x1c
+    virtual void Init(EA::UTFWin::IWindow* pWinParent, SP::cSPAssetData* pAssetData, bool fc, bool fd);  // 0x006582f0, slot +0x1c
     virtual void Shutdown();                                      // 0x00659e30, slot +0x20
     virtual void Update(unsigned int dt, bool b);                 // 0x0065a990, slot +0x24
     virtual void SetFirstUpdate(bool firstUpdate);                // 0x00657930, slot +0x28
@@ -1066,48 +1066,23 @@ void FUN_006580b0(void* self)
 { (void)self; }
 
 // @ 0x006582f0
-void cSPUIAssetView_s0065_a070::SetRefs(void* p24, void* p90, char fc, char fd)
+void cSPUIAssetView_s0065_a070::Init(EA::UTFWin::IWindow* pWinParent, SP::cSPAssetData* pAssetData, bool fc, bool fd)
 {
-    void* old90 = mP90.mpObject;
-    if (p90 != old90) {
-        if (p90)
-            vc0((char*)p90 + 0x10, 0);
-        mP90.mpObject = (SP::cSPAssetData*)p90;
-        if (old90)
-            vc0((char*)old90 + 0x10, 4);
-    }
-    void* old24 = mWinRoot;
-    if (p24 != old24) {
-        if (p24)
-            vc0(p24, 0);
-        mWinRoot = p24;
-        if (old24)
-            vc0(old24, 4);
-    }
+    mP90 = pAssetData;
+    *(EA::AutoRefCount<EA::UTFWin::IWindow>*)&mWinRoot = pWinParent;
     fFC = fc;
     fFD = fd;
-    if (mpField98.mpObject) {
-        AtomicRefCounted_av* p = mpField98.mpObject;
-        mpField98.mpObject = 0;
-        p->Release();
+    mpField98 = (AtomicRefCounted_av*)0;
+    mpField9c = (AtomicRefCounted_av*)0;
+    if (mTimer.mnUnits == EA::Stopwatch::kUnitsCPUCycles) {
+        mTimer.mnStartTime = __rdtsc();
+    } else {
+        unsigned __int64 cycles;
+        QueryPerformanceCounter((long long*)&cycles);
+        mTimer.mnStartTime = cycles;
     }
-    if (mpField9c.mpObject) {
-        AtomicRefCounted_av* p = mpField9c.mpObject;
-        mpField9c.mpObject = 0;
-        p->Release();
-    }
-    unsigned long long t;
-    if (mTimer.mnUnits == 1)
-        t = __rdtsc();
-    else
-        QueryPerformanceCounter((long long*)&t);
-    mTimer.mnStartTime = t;
     mTimer.mnTotalElapsedTime = 0;
-    if (mP94.mpObject) {
-        void* p = mP94.mpObject;
-        mP94.mpObject = 0;
-        vc0(p, 8);
-    }
+    mP94.Reset();
 }
 
 // @ 0x00658440

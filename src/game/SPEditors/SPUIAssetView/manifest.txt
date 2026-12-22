@@ -36,3 +36,4 @@
 ../src/game/SPEditors/SPUIAssetView.cpp  ?PlayAppearAnimation@cSPUIAssetView_s0065_a070@@QAEXXZ  00658e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?OffRollover@cSPUIAssetView_s0065_a070@@UAEX_N@Z  006589d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?LoadThumbnails@cSPUIAssetView_s0065_a070@@QAE_NXZ  00659270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetView.cpp  ?Init@cSPUIAssetView_s0065_a070@@UAEXPAVIWindow@UTFWin@EA@@PAVcSPAssetData@SP@@_N2@Z  006582f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
