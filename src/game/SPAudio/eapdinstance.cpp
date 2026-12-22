@@ -661,8 +661,8 @@ public:
     uint32_t          mCurId;          // +0xe4
     uint32_t          mCurId2;         // +0xe8
 
-    __declspec(noinline) uint32_t CreateCanvas(PgSymbol name, PgSymbol file);                      // 0x00a655f0
-    bool     CanvasOrId(uint32_t a2, uint32_t a3, uint32_t* out);                                   // 0x00a657a0
+    __declspec(noinline) uint32_t CreateCanvas(PgSymbol name, int argc, t_atom* argv);            // 0x00a655f0
+    bool     CanvasOrId(PgSymbol name, uint32_t* out);                                              // 0x00a657a0
     bool     RemoveInstance(uint32_t id);                                                     // 0x00a65cd0
     Instance* AddInstance(void* glist);                                                       // 0x00a66300
     void     RemoveAllFor(CursorValue key);                                                   // 0x00a663e0
@@ -2687,10 +2687,10 @@ struct CanvasIface_s655f0 {
 extern PgSymbol gCanvasSym_1675864;   // 0x01675864
 extern PgSymbol gEmptySym_167589c;    // 0x0167589c
 void  FUN_00a4a410(PgSymbol s);       // 0x00a4a410 (canvas_setnewfile)
-void  FUN_00a4a3f0(uint32_t hash, uint32_t name); // 0x00a4a3f0 (canvas_setnewfile2)
+void  FUN_00a4a3f0(int argc, t_atom* argv);       // 0x00a4a3f0 (canvas_setargs)
 uint32_t FUN_00a47c00(PgSymbol id);   // 0x00a47c00 (glob_evaltext)
 
-uint32_t InstanceManager::CreateCanvas(PgSymbol name, PgSymbol file)
+uint32_t InstanceManager::CreateCanvas(PgSymbol name, int argc, t_atom* argv)
 {
     uint32_t result = 0;
     PgSymbol id;
@@ -2699,7 +2699,7 @@ uint32_t InstanceManager::CreateCanvas(PgSymbol name, PgSymbol file)
     if (static_cast<CanvasIface_s655f0*>(mpField38)->Create(group, name, gCanvasSym_1675864,
             &id.mHash, reinterpret_cast<uint32_t*>(&id.mpName))) {
         FUN_00a4a410(name);
-        FUN_00a4a3f0(file.mHash, reinterpret_cast<uint32_t>(file.mpName));
+        FUN_00a4a3f0(argc, argv);
         result = FUN_00a47c00(id);
         FUN_00a4a410(gEmptySym_167589c);
         FUN_00a4a3f0(0, 0);
@@ -2740,16 +2740,10 @@ bool FixedHashtableAllocator::InitBucketsEx(uint32_t size, uint32_t a1, uint32_t
 
 // @ 0x00a657a0
 namespace EA { namespace Audio { namespace Eapd {
-bool InstanceManager::CanvasOrId(uint32_t a2, uint32_t a3, uint32_t* out)
+bool InstanceManager::CanvasOrId(PgSymbol name, uint32_t* out)
 {
     mCurId2 = 0xffffffff;
-    PgSymbol name;
-    name.mHash = a2;
-    name.mpName = reinterpret_cast<const char*>(a3);
-    PgSymbol file;
-    file.mHash = 0;
-    file.mpName = 0;
-    CreateCanvas(name, file);
+    CreateCanvas(name, 0, 0);
     *out = mCurId2;
     mCurId2 = 0xffffffff;
     return *out != 0xffffffff;
@@ -3101,59 +3095,55 @@ void InstanceManager::RemoveAllFor(CursorValue key)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// A class's instances, linked through their records (EASTL's intrusive_list; the destructor unlinks what is left).
+struct CursorList {
+    CursorLink mAnchor;
+    CursorList() { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
+    ~CursorList()
+    {
+        CursorLink* node = mAnchor.mpNext;
+        while (node != &mAnchor) {
+            CursorLink* const next = node->mpNext;
+            node->mpNext = node->mpPrev = 0;
+            node = next;
+        }
+    }
+    bool empty() const { return mAnchor.mpPrev == &mAnchor; }
+    CursorNode& front() { return *static_cast<CursorNode*>(mAnchor.mpNext); }
+    void swap(CursorList& other)
+    {
+        const CursorLink temp = mAnchor;
+        mAnchor = other.mAnchor;
+        other.mAnchor = temp;
+        if (mAnchor.mpNext == &other.mAnchor)
+            mAnchor.mpNext = mAnchor.mpPrev = &mAnchor;
+        else
+            mAnchor.mpNext->mpPrev = mAnchor.mpPrev->mpNext = &mAnchor;
+        if (other.mAnchor.mpNext == &mAnchor)
+            other.mAnchor.mpNext = other.mAnchor.mpPrev = &other.mAnchor;
+        else
+            other.mAnchor.mpNext->mpPrev = other.mAnchor.mpPrev->mpNext = &other.mAnchor;
+    }
+};
+}}}
+
 // @ 0x00a66410
 namespace EA { namespace Audio { namespace Eapd {
 void InstanceManager::RemoveCurrentClass(CursorValue value)
 {
-    uint32_t saved = mCurId;
-    CursorLink local;
-    local.mpNext = &local;
-    local.mpPrev = &local;
-
-    CursorLink* head = mSymbols.InsertIfAbsent(&value);
-
-    // Swap the per-key list with the local head, then repair both ends.
-    CursorLink* hn = head->mpNext;
-    CursorLink* hp = head->mpPrev;
-    CursorLink* ln = local.mpNext;
-    CursorLink* lp = local.mpPrev;
-    head->mpNext = ln;
-    head->mpPrev = lp;
-    local.mpNext = hn;
-    local.mpPrev = hp;
-
-    if (local.mpNext == head) {
-        local.mpNext = &local;
-        local.mpPrev = &local;
-    } else {
-        local.mpPrev->mpNext = &local;
-        local.mpNext->mpPrev = &local;
-    }
-
-    if (head->mpNext == &local) {
-        head->mpNext = head;
-        head->mpPrev = head;
-    } else {
-        head->mpPrev->mpNext = head;
-        head->mpNext->mpPrev = head;
-    }
-
-    while (local.mpPrev != &local) {
-        uint32_t id = static_cast<CursorNode*>(local.mpNext)->mnId;
+    const uint32_t current = mCurId;
+    CursorList instances;
+    instances.swap(*(CursorList*)mSymbols.InsertIfAbsent(&value));
+    while (!instances.empty()) {
+        const uint32_t id = instances.front().mnId;
         RemoveInstance(id);
         mCurId = id;
         mCurId2 = 0xffffffffu;
-        PgSymbol name;
-        name.mHash = value.mKey;
-        name.mpName = reinterpret_cast<const char*>(value.mValue);
-        PgSymbol file;
-        file.mHash = 0;
-        file.mpName = 0;
-        CreateCanvas(name, file);
+        CreateCanvas(*(PgSymbol*)&value, 0, 0);
         mCurId2 = 0xffffffffu;   // the canvas may have changed it
     }
-
-    mCurId = saved;
+    mCurId = current;
 }
 }}}  // namespace EA::Audio::Eapd
 

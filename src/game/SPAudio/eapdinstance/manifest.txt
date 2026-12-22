@@ -32,7 +32,7 @@
 ../src/game/SPAudio/eapdinstance.cpp  ?InitBucketsEx@FixedHashtableAllocator@Eapd@Audio@EA@@QAE_NIII@Z  00a656b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?DoErase@InputHashTableBase@Eapd@Audio@EA@@QAE?AUInputIter_a64cf0@234@U5234@@Z  00a64cf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?GetGroupSymbol@Eapd@Audio@EA@@YAPAUPgSymbol@123@PAU4123@@Z  00a635d0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPAudio/eapdinstance.cpp  ?CreateCanvas@InstanceManager@Eapd@Audio@EA@@QAEIUPgSymbol@234@0@Z  00a655f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?CreateCanvas@InstanceManager@Eapd@Audio@EA@@QAEIUPgSymbol@234@HPAUt_atom@234@@Z  00a655f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ??0InstanceManagerInit_00a66780@Eapd@Audio@EA@@QAE@PAX0@Z  00a66780  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?AddInstance@InstanceManager@Eapd@Audio@EA@@QAEPAVInstance@234@PAX@Z  00a66300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?Rehash16@PatchHashTable@Eapd@Audio@EA@@QAEXI@Z  00a658b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -68,3 +68,4 @@
 ../src/game/SPAudio/eapdinstance.cpp  ?MakeFloatHandler2@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAEXE@Z  00a64aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?InsertIfAbsent@CursorTable@@QAEPAUCursorValue@@PBU2@@Z  00a66170  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?CreateGroup@Instance@Eapd@Audio@EA@@QAEPAVAnyGroup@234@UPgSymbol@234@HPAUt_atom@234@@Z  00a65360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?RemoveCurrentClass@InstanceManager@Eapd@Audio@EA@@QAEXUCursorValue@234@@Z  00a66410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
