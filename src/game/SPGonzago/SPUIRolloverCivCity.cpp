@@ -1846,38 +1846,48 @@ void RelationshipPartialSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pM
 }
 
 // @ 0x00e2d520
-void RelationshipIntrosortLoop(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast, int32_t nDepthLimit)
+void RelationshipIntrosortLoop(uint32_t* pFirst, uint32_t* pLast, int32_t nDepthLimit, RelMap less)
 {
+    uint32_t* RelationshipMedianOfThree(uint32_t*, uint32_t*, uint32_t*, RelMap); // 0x00e2ced0
+    uint32_t* RelationshipPartition(uint32_t*, uint32_t*, uint32_t, RelMap); // 0x00e2d0a0
+    void RelationshipPartialSort(uint32_t*, uint32_t*, uint32_t*, RelMap); // 0x00e2d430
+
     while ((int32_t)(pLast - pFirst) > 0x1c && nDepthLimit > 0) {
-        uint32_t* pMiddle = pFirst + (pLast - pFirst) / 2;
-        uint32_t* pMedian = RelationshipMedianOfThree(less, pFirst, pMiddle, pLast - 1);
-        uint32_t nPivot = *pMedian;
-        uint32_t* pCut = RelationshipPartition(less, pFirst, pLast, nPivot);
-        --nDepthLimit;
-        RelationshipIntrosortLoop(less, pCut, pLast, nDepthLimit);
+        uint32_t* pCut = RelationshipPartition(pFirst, pLast,
+            *RelationshipMedianOfThree(pFirst, pFirst + (pLast - pFirst) / 2, pLast - 1, less), less);
+        RelationshipIntrosortLoop(pCut, pLast, --nDepthLimit, less);
         pLast = pCut;
     }
     if (nDepthLimit == 0)
-        RelationshipPartialSort(less, pFirst, pLast, pLast);
+        RelationshipPartialSort(pFirst, pLast, pLast, less);
 }
 
 // @ 0x00e2d5f0
-extern "C" void RelationshipSort(cAbsValueLess& less, uint32_t* pFirst, uint32_t* pLast) throw(...)
+void SortEvents(uint32_t* pFirst, uint32_t* pLast, RelMap less)
 {
+    void RelationshipInsertionSort(uint32_t*, uint32_t*, RelMap); // 0x00e2cd70
+    void RelationshipInsertionSortTail(uint32_t*, uint32_t*, RelMap); // 0x00e2ce30
+
     if (pFirst == pLast)
         return;
 
+    struct Depth {
+        static __forceinline int32_t Limit(int32_t length) {
+            int32_t depth = 0;
+            while (length) {
+                length >>= 1;
+                ++depth;
+            }
+            return depth * 2 - 2;
+        }
+    };
+    RelationshipIntrosortLoop(pFirst, pLast, Depth::Limit(pLast - pFirst), less);
     int32_t nLength = (int32_t)(pLast - pFirst);
-    int32_t nDepth = 0;
-    for (int32_t nRemaining = nLength; nRemaining != 0; nRemaining >>= 1)
-        ++nDepth;
-
-    RelationshipIntrosortLoop(less, pFirst, pLast, nDepth * 2 - 2);
     if (nLength > 0x1c) {
-        RelationshipInsertionSort(less, pFirst, pFirst + 0x1c);
-        RelationshipInsertionSortTail(less, pFirst + 0x1c, pLast);
+        RelationshipInsertionSort(pFirst, pFirst + 0x1c, less);
+        RelationshipInsertionSortTail(pFirst + 0x1c, pLast, less);
     } else {
-        RelationshipInsertionSort(less, pFirst, pLast);
+        RelationshipInsertionSort(pFirst, pLast, less);
     }
 }
 
