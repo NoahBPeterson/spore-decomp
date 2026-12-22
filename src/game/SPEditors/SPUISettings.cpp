@@ -2756,9 +2756,78 @@ void SP::cCreditsTab::ShowCredits(int index)
   mbAutoScroll = false;
 }
 
+struct MessageMouseEvent { float mX; float mY; unsigned int mModifiers; int mWheelDelta; };   // EA::UTFWin::Message::mMouseEvent
+struct MessageCommandEvent { unsigned int mCommandId; };
+float FUN_005a6e00(float value);                   // 0x005a6e00, clamp to [0, 1]
+extern "C" bool FUN_00807690(EA::UTFWin::IWindow* scrollbar, int) throw(...);   // 0x00807690
+
 // @ 0x006012e0
-void FUN_006012e0()
-{}
+bool SP::cCreditsTab::DoMessageTab(EA::UTFWin::IWindow*, const EA::UTFWin::Message& msg)
+{
+  switch (msg.mType) {
+    case EA::UTFWin::Message::kTypeMouseWheel:
+      if (msg.mDst == mpContents || msg.mDst == mpView) {
+        mfTargetScroll -= ((const MessageMouseEvent*)msg.mMouseEvent)->mWheelDelta * 0.8f;
+        mfTargetScroll = SseClamp(mfTargetScroll, 0.0f, mfMaxScroll);
+        mbUserScrolled = true;
+        RestartTimer();
+        return true;
+      }
+    case EA::UTFWin::Message::kTypeTick: {
+      if (!mbAutoScroll && mIdleTimer.GetElapsedTime() > 3) mbAutoScroll = true;
+      EA::UTFWin::IWindow* tab = mLayout.FindWindowByID(0x463f008, true);
+      EA::Stopwatch& timer = mFrameTimer;
+      const float dt = timer.GetElapsedTimeCycles() * timer.mfStopwatchCyclesToUnitsCoefficient;
+      mFrameTimer.Reset();
+      timer.Restart();
+      if (mbAutoScroll && (tab->GetFlags() & 1)) mfTargetScroll += 0.1f;
+      if (mpContents && mfTargetScroll != mfScroll) {
+        const float t = FUN_005a6e00(dt * 0.008f);
+        mfScroll = (mfTargetScroll - mfScroll) * t + mfScroll;
+        if (mpScrollbar) mpScrollbar->SetValue((int)mfScroll, true);
+        if (fabsf(mfScroll - mfTargetScroll) < 0.5f) mfScroll = mfTargetScroll;
+      }
+      if (mfScroll == mfTargetScroll) mbUserScrolled = false;
+      if (mpScrollbarWindow && mpScrollbar && mpView && mpContents && (tab->GetFlags() & 1) &&
+          mfViewBottom != mpView->GetPhysicalArea().mBottom) {
+        AreaRect area = mpContents->GetPhysicalArea();
+        mpContents->SetPhysicalArea(area);
+        FUN_00807690(mpScrollbarWindow, 0);
+        mfMaxScroll = (float)(mpScrollbar->GetMaximumValue() - mpScrollbar->GetVisibleRange());
+        const AreaRect view = mpView->GetPhysicalArea();
+        mfViewBottom = view.mBottom;
+        area.mRight = view.mLeft + view.Width();
+        mpContents->SetPhysicalArea(area);
+        mpScrollbar->SetIncrementDelta(1000);
+      }
+      break;
+    }
+    case EA::UTFWinControls::IWinButton::kBtnMessageClicked: {
+      const unsigned int id = ((const MessageCommandEvent*)msg.mArgs)->mCommandId;
+      if (id) {
+        int i = 0;
+        const int count = mCredits.size();
+        for (; i < count; ++i) {
+          if (mCredits[i].mPropertyID == id) {
+            mCurrentCredits = i;
+            ShowCredits(i);
+            return true;
+          }
+        }
+      }
+      break;
+    }
+    case EA::UTFWinControls::IWinScrollbar::kScrollbarMessageValueChanged:
+      if (msg.mDst == mpScrollbarWindow && mpScrollbar) {
+        const float oldScroll = mfScroll;
+        mfScroll = (float)mpScrollbar->GetValue();
+        mfTargetScroll = (float)mpScrollbar->GetValue();
+        if (fabsf(mfTargetScroll - oldScroll) > 10.0f) RestartTimer();
+      }
+      break;
+  }
+  return false;
+}
 
 // @ 0x006016c0
 void FUN_006016c0()
