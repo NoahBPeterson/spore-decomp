@@ -724,7 +724,8 @@ void gatom_redraw(t_gatom* x, t_glist* glist)
 }
 
 // @ 0x00a4fd00
-void gatom_retext(t_gatom* x, int flag)
+// static in Pure Data: retail passes x in esi
+static void gatom_retext(t_gatom* x, int flag)
 {
     binbuf_clear(x->te_binbuf);
     EA::Audio::Eapd::binbuf_add(x->te_binbuf, 1, &x->a_atom);
@@ -859,57 +860,49 @@ void gatom_motion(t_gatom* x, float dx, float dy)
 }
 
 // @ 0x00a50150
-void gatom_key(t_gatom* x, float key)
+void gatom_key(t_gatom* x, float f)
 {
-    int c = (int)key;
-    char* s = x->a_buf;
-    int len = (int)strlen(s);
+    int c = f;
+    int len = strlen(x->a_buf);
+    t_atom at;
+    char sbuf[44];
+    t_symbol tmp;
+
     if (c == 0) {
-        if (s[0] != '\0') {
-            binbuf_clear(x->te_binbuf);
-            EA::Audio::Eapd::binbuf_add(x->te_binbuf, 1, &x->a_atom);
-            if (glist_isvisible(x->a_glist))
-                sys_queuegui(x, x->a_glist, (void*)gatom_redraw);
-        }
+        // no more keys will come for this grab
+        if (x->a_buf[0])
+            gatom_retext(x, 1);
+        return;
+    } else if (c == ' ') {
+        return;
+    } else if (c == '\b') {
+        if (len > 0)
+            x->a_buf[len - 1] = 0;
+    } else if (c == '\n') {
+        if (x->a_atom.a_type == A_FLOAT)
+            x->a_atom.a_w.a_float = atof(x->a_buf);
+        else if (x->a_atom.a_type == A_SYMBOL)
+            x->a_atom.a_w.a_symbol = *gensym(&tmp, x->a_buf);
+        gatom_bang(x);
+        gatom_retext(x, 1);
+        x->a_buf[0] = 0;
+        return;
+    } else {
+        if (len >= 39)
+            return;
+        // for numbers, only let reasonable characters through
+        if (x->a_atom.a_type != A_SYMBOL && !((c >= '0' && c <= '9') || c == '.' || c == '-' || c == 'e' || c == 'E'))
+            return;
+        x->a_buf[len] = c;
+        x->a_buf[len + 1] = 0;
     }
-    else if (c != ' ') {
-        if (c == '\b') {
-            if (len > 0)
-                x->a_buf[len - 1] = 0;
-        }
-        else {
-            if (c == '\n') {
-                if (x->a_atom.a_type == A_FLOAT) {
-                    x->a_atom.a_w.a_float = (float)atof(s);
-                }
-                else if (x->a_atom.a_type == A_SYMBOL) {
-                    t_symbol tmp;
-                    x->a_atom.a_w.a_symbol = *gensym(&tmp, s);
-                }
-                gatom_bang(x);
-                gatom_retext(x, 1);
-                s[0] = '\0';
-                return;
-            }
-            if (len > 38)
-                return;
-            if (x->a_atom.a_type != A_SYMBOL &&
-                ((c < '0' || c > '9') && c != '.') &&
-                (c != '-' && c != 'e' && c != 'E'))
-                return;
-            x->a_buf[len] = (char)c;
-            x->a_buf[len + 1] = 0;
-        }
-        char buf[44];
-        sprintf(buf, "%s...", s);
-        t_atom a;
-        a.a_type = A_SYMBOL;
-        t_symbol tmp;
-        a.a_w.a_symbol = *gensym(&tmp, buf);
-        binbuf_clear(x->te_binbuf);
-        EA::Audio::Eapd::binbuf_add(x->te_binbuf, 1, &a);
-        FUN_00a4c6d0(x, x->a_glist, 2);
-    }
+
+    sprintf(sbuf, "%s...", x->a_buf);
+    at.a_type = A_SYMBOL;
+    at.a_w.a_symbol = *gensym(&tmp, sbuf);
+    binbuf_clear(x->te_binbuf);
+    EA::Audio::Eapd::binbuf_add(x->te_binbuf, 1, &at);
+    glist_retext(x->a_glist, x);
 }
 
 // @ 0x00a502d0
