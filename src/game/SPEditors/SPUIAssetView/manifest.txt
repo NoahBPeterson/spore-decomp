@@ -38,3 +38,4 @@
 ../src/game/SPEditors/SPUIAssetView.cpp  ?LoadThumbnails@cSPUIAssetView_s0065_a070@@QAE_NXZ  00659270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?Init@cSPUIAssetView_s0065_a070@@UAEXPAVIWindow@UTFWin@EA@@PAVcSPAssetData@SP@@_N2@Z  006582f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?InitLayout@cSPUIAssetView_s0065_a070@@UAEX_N0@Z  0065af90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetView.cpp  ?InitVerbCollection@cSPUIAssetView_s0065_a070@@QAEXVKey@ResourceMan@EA@@0PAVIWindow@UTFWin@4@PAPAUSporepediaVerbTray@@PAX@Z  00657640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

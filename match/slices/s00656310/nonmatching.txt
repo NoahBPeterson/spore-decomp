@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 006577a0  65   complete IsAnimTargetDifferent: pointer kept in ecx and second xmm load delayed vs original eax / both loads up front
-00657640  279  complete cSPUIAssetView::m57640 (retail 339 B, ours 308 B): 9-arg (ret 0x24) helper; null guards (a/res/mP90), PropertyManager slot 0x2c then vec_reserve, EA_operator_new(0x54) + 0x5e8920 ctor, 8-arg vtable call slot 0x10, mP90 slots 0x40/0x3c (float in st0) feeding FUN_004e5410, *dst store and the AutoRefCount release; residual = callee schedule/frame. Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv: WEAK]
 

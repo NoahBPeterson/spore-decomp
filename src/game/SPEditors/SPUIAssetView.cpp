@@ -25,6 +25,7 @@
 #include "SP/cSPAssetData.h"
 #include <new>
 #include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
 #include <math.h>
 #include "cSPUIAnimator.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -56,7 +57,7 @@ extern "C" void* __fastcall FUN_00656240(void* a, void* b);
 struct cSPUIAssetGrid_s0065_4730 { void ScrollTo(void* item); };
 void FUN_00654e20(void* self, void* item) { ((cSPUIAssetGrid_s0065_4730*)self)->ScrollTo(item); }
 extern "C" char g_13f6b3c[];
-extern "C" void  __cdecl ComputeVerbIconData(int, int, int, void*, void*, float) throw(...);
+extern "C" void  __cdecl ComputeVerbIconData(EA::ResourceMan::Key key, void* verbId, void* host, float rate) throw(...);  // 0x004e5410
 inline void  vc0(void* p, int off) { ((void(__thiscall*)(void*))(*(void**)((char*)*(void**)p + off)))(p); }
 inline void  vc1(void* p, int off, int a) { ((void(__thiscall*)(void*, int))(*(void**)((char*)*(void**)p + off)))(p, a); }
 inline void  vc2(void* p, int off, int a, int b) { ((void(__thiscall*)(void*, int, int))(*(void**)((char*)*(void**)p + off)))(p, a, b); }
@@ -115,7 +116,6 @@ struct cSPUIAssetView {
     void  SetFirstUpdate(int b);
     void  SelectAsset(int a, char b, int c, char d, char e);
     void  m57460(bool b);
-    void  m57640(void* a1, void* a2, void* a3, void* a4, void* a5, void* a6, void* a7, void** out, void* a9);   // 0x00657640 (ret 0x24)
 };
 struct C64e740 {
     void* vf0;
@@ -299,6 +299,22 @@ struct AssetSelectMessage : EA::Messaging::IMessageRC, EA::RefCountTemplate<int>
     virtual int AddRef();
     virtual int Release();
 };
+struct SporepediaVerbTray {               // SP::cSPSporepediaVerbTray, the row of verb icons on a card
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v2(); virtual void v3();
+    virtual void Load(EA::UTFWin::IWindow* window, EA::ResourceMan::Key key, EA::ResourceMan::Key* overrideKeys, int numKeys, bool flag);  // +0x10
+    SporepediaVerbTray();                 // 0x005e8920
+    char pad04[0x50];
+};
+extern bool __cdecl GetPropertyAsKeys(cPropertyList const* list, unsigned int key, int* count, EA::ResourceMan::Key** keys);  // 0x006a0ae0
+struct AssetDataMethods {                 // the virtual interface of SP::cSPAssetData (retail has slots its header lacks)
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual float GetRating();            // +0x3c
+    virtual const EA::ResourceMan::Key& GetResourceKey();  // +0x40
+};
 struct cAtomicRefObject;
 struct cAtomicRefPtr {                    // defined in SPEditors/SPAppModeEditorBase.cpp
     cAtomicRefObject* mpObject;
@@ -405,6 +421,8 @@ struct cSPUIAssetView_s0065_a070 : EA::UTFWin::IWinProc, EA::RefCountVTemplate<i
     virtual void OnLeftMouseDown(const EA::UTFWin::Message& m);  // 0x00658c70, slot +0x50
     virtual void OnLeftMouseUp(const EA::UTFWin::Message& m);    // 0x010829f0, slot +0x54
     void  PlayAppearAnimation();                                  // 0x00658e80
+    void  InitVerbCollection(EA::ResourceMan::Key baseVerbKey, EA::ResourceMan::Key typeSpecificVerbKey, EA::UTFWin::IWindow* verbWindow,
+                             SporepediaVerbTray** pVerbTray, void* assetType);  // 0x00657640
     bool  LoadThumbnails();                                       // 0x00659270
 };
 struct SpVec {
@@ -437,9 +455,6 @@ struct PaletteCategoryStub {
     void* GetPage(int index);   // 0x005C1CE0
 };
 bool  cSPAssetDataList_SetAssetData(void* p);                // 0x005C??????
-struct AssetViewImpl {
-    void m57640(float x, int y, int z, int a, int b, int c, int d, void* e, void* f);   // 0x00657640
-};
 void* Editor_GetConfigFromModelType(void* p);
 void* EA_AutoRefCount_AsPPTypeParam(void* p = 0);
 struct UIImageS69 {
@@ -648,43 +663,6 @@ void cSPUIAssetView::m57460(bool b)
         vc0(self->mP88, 0x18);
         AssignWin(&self->mP88, 0);
     }
-}
-
-struct Key3Val { void* a; void* b; void* c; };                       // three dwords passed by value
-extern "C" void* __fastcall FUN_005e8920(void* obj);                 // 0x005e8920 (thiscall, returns obj)
-extern void __cdecl vec_reserve(void* vec, int cap, void* a, void* b);   // 0x006a0ae0
-
-// @ 0x00657640
-void cSPUIAssetView::m57640(void* a1, void* a2, void* a3, void* a4, void* a5, void* a6, void* a7, void** out, void* a9)
-{
-    cSPUIAssetView* self = this;
-    (void)a5;
-    if (!a7) return;
-    if (!a1) return;
-    if (!self->mP90) return;
-    void* v = 0;
-    void* x = 0;
-    void* y = 0;
-    if (a4) {
-        void* pm = SP::PropertyManager();
-        if (v) AssignWin(&v, 0);
-        ((void(__thiscall*)(void*, void*, void*, void**))(*(void**)((char*)*(void**)pm + 0x2c)))(pm, a4, a6, &v);
-        vec_reserve(v, 0x4aa3838, &x, &y);
-    }
-    void* obj = operator new[](0x54, "Sporepedia", 0, 0, 0, 0);
-    void* made = 0;
-    if (obj) {
-        made = FUN_005e8920(obj);
-        if (made) vc0(made, 0);
-    }
-    Key3Val key = { a1, a2, a3 };
-    ((void(__thiscall*)(void*, void*, Key3Val, void*, void*, int))(*(void**)((char*)*(void**)made + 0x10)))(made, a7, key, y, x, 1);
-    void* m = self->mP90;
-    int* pos = (int*)vcp0(m, 0x40);
-    float fv = ((float(__thiscall*)(void*))(*(void**)((char*)*(void**)m + 0x3c)))(m);
-    ComputeVerbIconData(pos[0], pos[1], pos[2], a9, made, fv);
-    *out = made;
-    if (v) vc0(v, 4);
 }
 
 struct Rect_006577a0 { float x1, y1, x2, y2; };
@@ -1034,6 +1012,29 @@ void cSPUIAssetView_s0065_a070::Init(EA::UTFWin::IWindow* pWinParent, SP::cSPAss
     }
     mTimer.mnTotalElapsedTime = 0;
     mP94.Reset();
+}
+
+// @ 0x00657640
+void cSPUIAssetView_s0065_a070::InitVerbCollection(EA::ResourceMan::Key baseVerbKey, EA::ResourceMan::Key typeSpecificVerbKey,
+    EA::UTFWin::IWindow* verbWindow, SporepediaVerbTray** pVerbTray, void* assetType)
+{
+    if (verbWindow && baseVerbKey.mInstance && mP90) {
+        EA::AutoRefCount<cPropertyList> props;
+        EA::ResourceMan::Key* overrideKeys = 0;
+        int numKeys = 0;
+        if (typeSpecificVerbKey.mInstance) {
+            SP::PropertyManager()->GetPropertyList(typeSpecificVerbKey.mInstance, typeSpecificVerbKey.mGroup, props.AsPPTypeParam());
+            GetPropertyAsKeys(props, 0x4aa3838, &numKeys, &overrideKeys);
+        }
+        SporepediaVerbTray* tray = new ("Sporepedia", 0, 0, 0, 0) SporepediaVerbTray;
+        if (tray)
+            tray->AddRef();
+        tray->Load(verbWindow, baseVerbKey, overrideKeys, numKeys, true);
+        AssetDataMethods* asset = (AssetDataMethods*)mP90.get();
+        const EA::ResourceMan::Key& key = asset->GetResourceKey();
+        ComputeVerbIconData(key, assetType, tray, asset->GetRating());
+        *pVerbTray = tray;
+    }
 }
 
 // @ 0x00658440
@@ -1649,9 +1650,6 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
         vc2(mP84, 0x7c, 0x40, 1);
     }
 
-    typedef void (cSPUIAssetView::*M57640KeyFn)(EA::ResourceMan::Key, EA::ResourceMan::Key, void*, void**, void*);
-    M57640KeyFn fn57640 = (M57640KeyFn)&cSPUIAssetView::m57640;
-
     if (!mP88 && CastSub((Outer**)&mP90.mpObject)) {
         void* asset = vcp0(mP90.mpObject, 0x24);
         uint32_t typeKey = (uint32_t)asset;
@@ -1681,7 +1679,7 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
                 kb = kc;
             if (ka.mInstance && kb.mInstance) {
                 void* w78 = mP78;
-                (((cSPUIAssetView*)this)->*fn57640)(kb, ka, w78, ((void**)((AutoRefCount*)&mP88)->AsPPTypeParam()), asset);
+                InitVerbCollection(kb, ka, AsWindow(w78), (SporepediaVerbTray**)((AutoRefCount*)&mP88)->AsPPTypeParam(), asset);
             }
         }
     }
@@ -1695,7 +1693,7 @@ void cSPUIAssetView_s0065_a070::FUN_00659a20()
                 void* w80 = mP80;
                 if (w80 && mP84) {
                     EA::ResourceMan::Key zero;
-                    (((cSPUIAssetView*)this)->*fn57640)(k, zero, w80, ((void**)((AutoRefCount*)&mP8c)->AsPPTypeParam()), asset);
+                    InitVerbCollection(k, zero, AsWindow(w80), (SporepediaVerbTray**)((AutoRefCount*)&mP8c)->AsPPTypeParam(), asset);
                 }
             }
         }
