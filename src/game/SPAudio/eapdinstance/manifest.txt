@@ -79,3 +79,4 @@
 ../src/game/SPAudio/eapdinstance.cpp  ?RemoveGroupEntryFast@InputManager@Eapd@Audio@EA@@QAE_NPAUInputObject@234@@Z  00a68740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?SendList@InputDispatcher@Eapd@Audio@EA@@QAE_NI@Z  00a686e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?AddGroup@InputGroupAdder@Eapd@Audio@EA@@QAE_NPAUInputObject@234@@Z  00a65070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?AddEntry@InputGroupAdder@Eapd@Audio@EA@@QAE_NPAUInputObject@234@@Z  00a68990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

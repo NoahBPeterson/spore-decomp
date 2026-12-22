@@ -254,9 +254,9 @@ struct InputChannel {
     InputObject* mpHead;        // +0x04
 
     InputChannel() {}
-    __declspec(noalias) InputChannel(InputObject* entry);         // 0x00a646f0
+    InputChannel(InputObject* entry);         // 0x00a646f0
     InputChannel(const InputChannel& other) : mType(other.mType), mpHead(other.mpHead) {}
-    __declspec(noalias) ~InputChannel();                          // 0x00a64710
+    ~InputChannel();                          // 0x00a64710
 
     InputChannel* Init(InputObject* entry);                       // 0x00a646f0
     __declspec(noinline) void ResetAndClear();                    // 0x00a64710
@@ -392,7 +392,7 @@ struct InputHashTableBase {
     InputHashIter  Find(const uint32_t& key);                                                          // 0x00685f30
     InputHashIter  End() const { InputHashNode** b = mpBucketArray + mnBucketCount; return InputHashIter(*b, b); }
     InputHashIter  Erase(InputHashIter it);                                                            // 0x00a68430
-    __declspec(noalias) InputInsertResult InsertPair(const InputChannelPair& v, FalseTag force);       // 0x00a684e0
+    InputInsertResult InsertPair(const InputChannelPair& v, FalseTag force);       // 0x00a684e0
     InputInsertResult InsertPairDefault(const InputChannelPair& v) { return InsertPair(v, FalseTag()); }
 };
 
@@ -3430,18 +3430,20 @@ bool InputManager::RemoveGroupEntryFast(InputObject* entry)
 
 // @ 0x00a68990
 namespace EA { namespace Audio { namespace Eapd {
-bool InputGroupAdder::AddEntry(InputObject* entry)
+bool InputGroupAdder::AddEntry(InputObject* input)
 {
-    uint32_t key = entry->mKey;
-    InputHashTableBase* t = mpTable;
-    InputHashIter it;
-    uint32_t k = key;
-    t->FindNode(&it, &k);
-    if (t->End() != it)
-        return it.mpNode->mChannel.Push(entry);
-    mpTable->InsertPairDefault(InputChannelPair(key, InputChannel(entry)));
-    if (mpListener)
-        mpListener->OnAdd(entry->mType, key, entry->mNameArg);
-    return true;
+    bool added;
+    const uint32_t key = input->mKey;
+    InputMap* const inputs = (InputMap*)mpTable;
+    const InputMapIterator it = inputs->find(key);
+    if (inputs->end() != it) {
+        added = it->mChannel.Push(input);
+    } else {
+        mpTable->InsertPairDefault(InputChannelPair(key, InputChannel(input)));
+        added = true;
+        if (mpListener)
+            mpListener->OnAdd(input->mType, key, input->mNameArg);
+    }
+    return added;
 }
 }}}  // namespace EA::Audio::Eapd
