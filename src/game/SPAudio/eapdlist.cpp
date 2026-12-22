@@ -401,24 +401,21 @@ void list_append_list(t_alist_obj* x, t_symbol s, int argc, t_atom* argv)
 
 // @ 0x00a5cb40
 namespace EA { namespace Audio { namespace Eapd {
-void list_append_anything(t_alist_obj* self, t_symbol sel, int argc, t_atom* argv)
+void list_append_anything(t_alist_obj* x, t_symbol s, int argc, t_atom* argv)
 {
-    int n = self->a.count + 1 + argc;
-    int bytes = n * sizeof(t_atom);
-    t_atom* buf;
-    if (n < 100)
-        buf = (t_atom*)_alloca(bytes);
+    t_atom* outv;
+    int outc = x->a.count + argc + 1;
+    if (outc < 100)
+        outv = (t_atom*)_alloca(outc * sizeof(t_atom));
     else
-        buf = (t_atom*)getbytes(bytes, "EAPd/t_list_atoms");
-    buf[0].a_type = 2;
-    buf[0].a_w.w_symbol = sel;
-    for (int i = 0; i < argc; ++i)
-        buf[i + 1] = argv[i];
-    for (int i = 0; i < self->a.count; ++i)
-        buf[argc + 1 + i] = self->a.atoms[i];
-    outlet_list(self->outlet, gListSymbol, n, buf);
-    if (n >= 100)
-        EA::Audio::Eapd::freebytes(buf, bytes);
+        outv = (t_atom*)getbytes(outc * sizeof(t_atom), "EAPd/t_list_atoms");
+    outv->a_type = 2;                     // the selector becomes the first element
+    outv->a_w.w_symbol = s;
+    CopyAtoms(argc, argv, outv + 1);
+    CopyAtoms(x->a.count, x->a.atoms, outv + 1 + argc);
+    outlet_list(x->outlet, gListSymbol, outc, outv);
+    if (outc >= 100)
+        EA::Audio::Eapd::freebytes(outv, outc * sizeof(t_atom));
 }
 }}}  // namespace EA::Audio::Eapd
 
