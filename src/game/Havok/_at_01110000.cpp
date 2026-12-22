@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
 // src/game/Havok/_at_01110000.cpp -- migrated from slice(s) s0111ffc0, s0111d560, s0111b170, s01118f50, s011187d0, s01117840, s01115400, s01114370, s01112950, s01112230, s01111330 by tools/migrate/rewrite.py
 // Object file: Havok/_at_01110000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -6211,13 +6213,15 @@ struct MoppIntBox_s0111_c7f0
 // @ 0x0111ce00
 void MoppChunk_s0111_c7f0::snapBounds()
 {
-	int s = CW_s0111_c7f0(0x24) & 31;
+	int s = static_cast<volatile int&>(CW_s0111_c7f0(0x24));
 	CW_s0111_c7f0(0x48) = (CW_s0111_c7f0(0x0c) >> s) << s;
 	CW_s0111_c7f0(0x54) = ((CW_s0111_c7f0(0x10) >> s) + 1) << s;
-	s = CW_s0111_c7f0(0x24) & 31;
+    _ReadWriteBarrier();
+	s = static_cast<volatile int&>(CW_s0111_c7f0(0x24));
 	CW_s0111_c7f0(0x4c) = (CW_s0111_c7f0(0x14) >> s) << s;
 	CW_s0111_c7f0(0x58) = ((CW_s0111_c7f0(0x18) >> s) + 1) << s;
-	s = CW_s0111_c7f0(0x24) & 31;
+    _ReadWriteBarrier();
+	s = static_cast<volatile int&>(CW_s0111_c7f0(0x24));
 	CW_s0111_c7f0(0x50) = (CW_s0111_c7f0(0x1c) >> s) << s;
 	CW_s0111_c7f0(0x5c) = ((CW_s0111_c7f0(0x20) >> s) + 1) << s;
 }
