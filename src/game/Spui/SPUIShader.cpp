@@ -216,6 +216,13 @@ struct u32vector {
     uint32_t* mpUnused;  // +0x0c
     uint32_t* mpPool;    // +0x10
     void insert(uint32_t* pos, const uint32_t& val);  // 0x0082f170
+    void push_back(const uint32_t& val)
+    {
+        if (mpEnd < mpCap)
+            ::new (mpEnd++) uint32_t(val);
+        else
+            insert(mpEnd, val);
+    }
 };
 struct Vec4 { uint32_t v[4]; };
 struct Vec4vector {
@@ -263,6 +270,24 @@ struct SPUIShader2D {
     void*     mpMaterial;       // +0xc64
     cSPUIShaderProxy* proxy;    // +0xc68
 
+    SPUIShader2D()
+    {
+        flag0 = 0;
+        mClipRect[0] = -1;
+        mClipRect[1] = -1;
+        mClipRect[2] = -1;
+        mClipRect[3] = -1;
+        refC60 = 0;
+        mpMaterial = 0;
+        proxy = 0;
+    }
+    bool Init()                               // counted: only the first call creates the batch state
+    {
+        if (refC60 == 0 && !mBatchState.InitWithTag(g_pField154724c, 0x234))
+            return false;
+        ++refC60;
+        return true;
+    }
     void Flush();                             // 0x0082e890
     void Process(void* item, uint32_t arg);   // 0x0082ec70
     void Cleanup();                           // 0x0082f020
@@ -1296,51 +1321,20 @@ cSPUIShaderProxy* GetShaderProxy()
 // @ 0x0082f760
 extern "C" bool Init2DSystem() throw(...)
 {
-    if (g_bShaderInited)
-        return true;
+    bool bResult = true;
+    if (!g_bShaderInited) {
+        for (int i = 0; i < 15; ++i)
+            g_layerVec.push_back(0);
+        g_fixedAlloc->Init(0x1c8, 4, 0x20, 0, 0, 0, 0, 0);
+        void* pMemory = operator new[](sizeof(SPUIShader2D), &g_allocName_13f6b3c, 0, 0, 0, 0);
+        g_pShader2D = pMemory ? ::new (pMemory) SPUIShader2D : 0;
+        g_bShaderInited = 1;
 
-    for (int i = 0; i < 15; ++i) {
-        uint32_t zero = 0;
-        if (g_layerVec.mpEnd < g_layerVec.mpCap) {
-            uint32_t* slot = g_layerVec.mpEnd;
-            g_layerVec.mpEnd = slot + 1;
-            if (slot)
-                *slot = 0;
-        } else {
-            g_layerVec.insert(g_layerVec.mpEnd, zero);
-        }
+        const bool bOk = g_pShader2D->Init() && GetShaderProxy()->Init();
+        SetFontMgr(GetShaderProxy());
+        bResult = bOk && InternalInit2DSystem(FUN_0067de10());
     }
-
-    g_fixedAlloc->Init(0x1c8, 4, 0x20, 0, 0, 0, 0, 0);
-
-    SPUIShader2D* o = (SPUIShader2D*)operator new[](0xc6c, &g_allocName_13f6b3c, 0, 0, 0, 0);
-    if (o) {
-        o->flag0 = 0;
-        o->mClipRect[0] = -1;
-        o->mClipRect[1] = -1;
-        o->mClipRect[2] = -1;
-        o->mClipRect[3] = -1;
-        o->refC60 = 0;
-        o->mpMaterial = 0;
-        o->proxy = 0;
-    }
-    g_pShader2D = o;
-    g_bShaderInited = 1;
-
-    bool ok = false;
-    if (o->refC60 != 0 || o->mBatchState.InitWithTag(g_pField154724c, 0x234)) {
-        ++o->refC60;
-        cSPUIShaderProxy* p = GetShaderProxy();
-        if (p->Init())
-            ok = true;
-    }
-    SetFontMgr(GetShaderProxy());
-    if (ok) {
-        int x = FUN_0067de10();
-        if (InternalInit2DSystem(x))
-            return true;
-    }
-    return false;
+    return bResult;
 }
 
 // @ 0x0082f8a0
