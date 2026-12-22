@@ -859,25 +859,20 @@ int MissionStub::FUN_00c2f190()
     if (pi != 0)
         ((void(__thiscall*)(void*))(*(void***)pi)[0 / 4])(pi);
 
-    int r;
-    if (pi == *(int**)(self + 0xa4))
-    {
-        r = *(int*)(self + 0x8c);
-    }
-    else if (pi == *(int**)(self + 0xa8))
-    {
-        r = *(int*)(self + 0x90);
-    }
-    else
-    {
+    if (pi == *(int**)(self + 0xa4)) {
+        int r = *(int*)(self + 0x8c);
         if (pi != 0)
             ((void(__thiscall*)(void*))(*(void***)pi)[4 / 4])(pi);
-        return 0;
+        return r;
+    } else if (pi == *(int**)(self + 0xa8)) {
+        int r = *(int*)(self + 0x90);
+        if (pi != 0)
+            ((void(__thiscall*)(void*))(*(void***)pi)[4 / 4])(pi);
+        return r;
     }
-
-    if (pi != 0)
-        ((void(__thiscall*)(void*))(*(void***)pi)[4 / 4])(pi);
-    return r;
+        if (pi != 0)
+            ((void(__thiscall*)(void*))(*(void***)pi)[4 / 4])(pi);
+    return 0;
 }
 
 // @ 0x00c2f1f0

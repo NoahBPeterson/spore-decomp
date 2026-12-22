@@ -1,2 +1,1 @@
 # complete (behaviourally equivalent) but not byte-exact: <va> <diff-bytes> <reason>
-00b20230   11  intrusive-list foreach calling vtable+0x1c: complete; difftest UNSUPPORTED (0/400 valid, random input cannot build a live list); only ebx/edi register allocation swapped; flags /O2 /MD /Gy /EHsc /TP /arch:SSE

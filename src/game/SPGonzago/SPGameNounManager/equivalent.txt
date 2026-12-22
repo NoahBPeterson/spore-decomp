@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPGameNounManager.cpp  ?IterateList@@YA_NPAXPAUListNode2@@@Z  00b20230  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
