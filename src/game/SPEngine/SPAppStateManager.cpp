@@ -1870,16 +1870,10 @@ void cAppStateManagerOps::AddActionView(cArguments* args, RefObj* msg)
 // @ 0x007e4190
 void cAppStateManagerOps::AddMessageView(cArguments* args, RefObj* msg, char c)
 {
-    bool exitPath = (args && args->HasFlag("onExit")) || mOnExit || c;
-    ::cActionMessage m;
-    m.p = msg;
-    AddRefObj(msg);
-    m.flag = 1;
-    if (exitPath)
-        ((AMMsgVec*)&mCurrentActions.mExitMessages)->push_back(&m);
+    if ((args && args->HasFlag("onExit")) || mOnExit || c)
+        ((ActionEntryVec*)&mCurrentActions.mExitMessages)->push_back(ActionEntry(msg, 1));
     else
-        ((AMMsgVec*)&mCurrentActions.mEntryMessages)->push_back(&m);
-    ReleaseObj(m.p);
+        ((ActionEntryVec*)&mCurrentActions.mEntryMessages)->push_back(ActionEntry(msg, 1));
 }
 
 // @ 0x007e4260

@@ -1,1 +1,0 @@
-007e4190  196  cAppState::AddMessage; complete; exit gate adds the char argument, message type flag 1 in both branches, thiscall push_back on +0x40 (exit) / +0x2c (main), temp released after push_back; equivalence WEAK (164 valid, 100.0% coverage; remaining inputs are discarded pointer faults); not byte-exact - temp/frame and instruction selection differ
