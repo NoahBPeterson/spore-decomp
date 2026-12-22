@@ -537,49 +537,50 @@ void binbuf_add(t_binbuf* b, int argc, const t_atom* argv)
 
 // @ 0x00a47220
 namespace EA { namespace Audio { namespace Eapd {
-void binbuf_addv(t_binbuf* b, const char* fmt, ...)
+// Reads the arguments the format names: i and f floats, s a symbol, ; and , separators. Any other character ends it.
+static __forceinline int ParseArguments(t_atom* arg, const char* fp, va_list ap)
 {
-    t_atom av[100];
-    int n = 0;
-    va_list ap;
-    int done = 0;
-
-    va_start(ap, fmt);
-    for (;;) {
-        char c;
-        if (n >= 100)
-            break;
-        c = *fmt++;
-        switch (c) {
-        case ',':
-            av[n].a_type = 4;
-            av[n].a_w.w_index = 0;
-            break;
-        case ';':
-            av[n].a_type = 3;
-            av[n].a_w.w_index = 0;
+    t_atom* at = arg;
+    int nargs = 0;
+    while (nargs < 100) {
+        switch (*fp++) {
+        case 'i':
+            at->a_type = 1;
+            at->a_w.w_float = (float)va_arg(ap, int);
             break;
         case 'f':
-            av[n].a_type = 1;
-            av[n].a_w.w_float = (float)va_arg(ap, double);
-            break;
-        case 'i':
-            av[n].a_type = 1;
-            av[n].a_w.w_float = (float)va_arg(ap, int);
+            at->a_type = 1;
+            at->a_w.w_float = (float)va_arg(ap, double);
             break;
         case 's':
-            av[n].a_type = 2;
-            av[n].a_w.w_symbol = va_arg(ap, t_symbol);
+            at->a_type = 2;
+            at->a_w.w_symbol = va_arg(ap, t_symbol);
+            break;
+        case ';':
+            at->a_type = 3;
+            at->a_w.w_index = 0;
+            break;
+        case ',':
+            at->a_type = 4;
+            at->a_w.w_index = 0;
             break;
         default:
-            done = 1;
-            break;
+            return nargs;
         }
-        if (done)
-            break;
-        n++;
+        at++;
+        nargs++;
     }
-    binbuf_add(b, n, av);
+    return nargs;
+}
+
+void binbuf_addv(t_binbuf* b, const char* fmt, ...)
+{
+    t_atom arg[100];
+    va_list ap;
+    va_start(ap, fmt);
+    const int nargs = ParseArguments(arg, fmt, ap);
+    va_end(ap);
+    binbuf_add(b, nargs, arg);
 }
 }}}  // namespace EA::Audio::Eapd
 
