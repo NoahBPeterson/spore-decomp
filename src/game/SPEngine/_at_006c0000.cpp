@@ -1012,44 +1012,88 @@ PFRecordRead_s006c0220::PFRecordRead_s006c0220(int src, u32* key, DatabasePacked
     }
 }
 
-// @ 0x006c0b20
-PFRecordRead_s006c0220* PFRecordRead_s006c0220::InitFromInfo(u32* info, u32* key, DatabasePackedFile_s006c0220* parent)
-{
-    vtbl0 = (void*)g_13effa8;
-    _InterlockedExchange((volatile long*)&mnRefCount, 0);
-    vtbl0 = (void*)g_140a2e0;
-    mPFRecordType = 0x6492fe4;
-    mKeyInstance = key[0];
-    mKeyType = key[1];
-    mKeyGroup = key[2];
-    mpParent = parent;
-    mnAccessFlags = 1;
-    stream.vtbl = (void*)g_13f3a68;
-    vtbl0 = (void*)g_140a2b4;
-    stream.vtbl = (void*)g_140a278;
-    stream.mpReadBuffer = 0;
-    stream.mnBufferOffset = -1;
-    stream.mStreamMemory.Init("ResourceMan/PFRecordRead");
-    stream.mnChunkOffsetLo = info[0];
-    stream.mnChunkOffsetHi = info[1];
-    stream.mnCompressedSize = info[2];
-    stream.mnSizeDecompressed = info[3];
-    stream.mnCompressionInfo = info[4];
-    stream.field44 = info[5];
-    stream.mnPosition = 0;
-    stream.mnSize = 0;
-    stream.mStreamFlags = 0;
-    _InterlockedExchange((volatile long*)&stream.mnOpenCount, 1);
-    ((void(__thiscall*)(void*))(*(void***)&stream.mStreamMemory)[4 / 4])(&stream.mStreamMemory);
-    if (stream.mnCompressionType == 0) {
-        stream.mnSize = stream.mnCompressedSize;
-        if (stream.mnCompressedSize > 0x200)
-            return this;
-    } else {
-        stream.mnSize = stream.mnSizeDecompressed;
+// PFRecordRead as its constructor builds it: a reference-counted record base (destructor 0x006abf10), an IStream
+// base at +0x20 (destructor 0x005cbc90) and the memory stream member at +0x2c (0x0093bd50 / 0x0093bde0).
+struct RecAtomic_006c0b20 {
+    volatile long mValue;
+    RecAtomic_006c0b20(long n) { _InterlockedExchange(&mValue, n); }
+};
+struct RecRefCount_006c0b20 {
+    virtual void v0();
+    RecAtomic_006c0b20 mnRefCount;  // +0x04
+    RecRefCount_006c0b20() : mnRefCount(0) {}
+};
+struct RecBase_006c0b20 : RecRefCount_006c0b20 {
+    u32   mPFRecordType;       // +0x08
+    u32   mKeyInstance;        // +0x0c
+    u32   mKeyType;            // +0x10
+    u32   mKeyGroup;           // +0x14
+    DatabasePackedFile_s006c0220* mpParent; // +0x18
+    int   mnAccessFlags;       // +0x1c
+    RecBase_006c0b20(u32 type, const u32* key, DatabasePackedFile_s006c0220* parent, int access)
+        : mPFRecordType(type), mKeyInstance(key[0]), mKeyType(key[1]), mKeyGroup(key[2]), mpParent(parent), mnAccessFlags(access)
+    {
     }
-    stream.mStreamFlags = 1;
-    return this;
+    ~RecBase_006c0b20();       // 0x006abf10
+};
+struct RecIStream_006c0b20 {
+    virtual void s0();
+    RecIStream_006c0b20() {}
+    ~RecIStream_006c0b20();    // 0x005cbc90
+};
+struct RecMemoryStream_006c0b20 {
+    virtual void m0();
+    virtual void m1();         // +0x04
+    char mData[0x20];
+    RecMemoryStream_006c0b20(const char* name);   // 0x0093bd50
+    ~RecMemoryStream_006c0b20();                  // 0x0093bde0
+};
+struct PFRecordReadC_006c0b20 : RecBase_006c0b20, RecIStream_006c0b20 {
+    void* mpReadBuffer;        // +0x24
+    int   mnBufferOffset;      // +0x28
+    RecMemoryStream_006c0b20 mStreamMemory; // +0x2c
+    u32   mnChunkOffsetLo;     // +0x50
+    u32   mnChunkOffsetHi;     // +0x54
+    u32   mnCompressedSize;    // +0x58
+    u32   mnSizeDecompressed;  // +0x5c
+    union {
+        u32   mnCompressionInfo; // +0x60
+        u16   mnCompressionType; // +0x60
+    };
+    u32   field44;             // +0x64
+    u32   mnPosition;          // +0x68
+    u32   mnSize;              // +0x6c
+    u8    mStreamFlags;        // +0x70
+    RecAtomic_006c0b20 mnOpenCount; // +0x74
+    PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePackedFile_s006c0220* parent);
+};
+
+// @ 0x006c0b20
+PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePackedFile_s006c0220* parent)
+    : RecBase_006c0b20(0x6492fe4, key, parent, 1),
+      mpReadBuffer(0),
+      mnBufferOffset(-1),
+      mStreamMemory("ResourceMan/PFRecordRead"),
+      mnChunkOffsetLo(info[0]),
+      mnChunkOffsetHi(info[1]),
+      mnCompressedSize(info[2]),
+      mnSizeDecompressed(info[3]),
+      mnCompressionInfo(info[4]),
+      field44(info[5]),
+      mnPosition(0),
+      mnSize(0),
+      mStreamFlags(0),
+      mnOpenCount(1)
+{
+    mStreamMemory.m1();
+    if (mnCompressionType != 0) {
+        mnSize = mnSizeDecompressed;
+    } else {
+        mnSize = mnCompressedSize;
+        if (mnCompressedSize > 0x200)
+            return;
+    }
+    mStreamFlags = 1;
 }
 
 // @ 0x006c0c40
