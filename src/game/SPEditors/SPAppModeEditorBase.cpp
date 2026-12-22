@@ -673,7 +673,8 @@ struct CollisionFilter {
     uint8_t mMode;
     bool mbFlag;
     CollisionFilter() { mTypes[0] = 0; mTypes[1] = 0; mA = 0; mB = 0; mC = 0; mbFlag = false; }
-    void SetType(uint32_t i) { if (i < 64) mTypes[i >> 5] |= 1u << (i & 31); }
+    CollisionFilter(uint8_t mode, bool flag) { mTypes[0] = 0; mTypes[1] = 0; mA = 0; mB = 0; mC = 0; mMode = mode; mbFlag = flag; }
+    __forceinline void SetType(uint32_t i) { if (i < 64) mTypes[i >> 5] |= 1u << (i & 31); }
 };
 struct ICollider {
     PV8 PV
@@ -4845,13 +4846,99 @@ struct cIntVec {
 // ---- items of slice s00583c50 end
 
 // ---- items of slice s00585330 begin (TODO(rewrite): local stubs, replace by canonical classes)
+namespace SP {
+class cSPEditorBlock_s0058_8570;
+class cSPEditorHandle_s0058_8570;
+}
+struct cBoolVector_s0058_5330 {                  // eastl::vector<bool>, 0x14 bytes
+    bool* mpBegin;
+    bool* mpEnd;
+    bool* mpCapacity;
+    uint32_t mAllocator[2];
+    bool& operator[](uint32_t i) { return mpBegin[i]; }
+};
+struct cEditorLaunchData_s0058_5330 {
+    char pad0[0x6e];
+    bool mTrackActionStatus;                     // +0x6e
+};
 struct cAppModeEditorBase_s0058_5330 {
-    char pad0[0x30];
+    char pad0[0x28];
+    float mMouseX;            // +0x28
+    float mMouseY;            // +0x2c
     int mCurrentMouseDown;    // +0x30
-    char pad34[0x7c - 0x34];
+    char pad34[0x68 - 0x34];
+    float mIdleTime;          // +0x68
+    char pad6c[0x7c - 0x6c];
     void* mLightingWorld;     // +0x7c
-    char pad80[0x31c - 0x80];
-    int mQueuedAnim;          // +0x31c
+    char pad80[0x84 - 0x80];
+    ICollider* mModelWorld;   // +0x84
+    char pad88[0x98 - 0x88];
+    EA::AutoRefCount<SP::cSPEditorModel> mEditorModel;                      // +0x98
+    char pad9c[0xcc - 0x9c];
+    EA::AutoRefCount<SP::cSPEditorBlock_s0058_8570> mRolloverBlock;         // +0xcc
+    char padd0[0xd4 - 0xd0];
+    EA::AutoRefCount<SP::cSPEditorBlock_s0058_8570> mSelectedBlock;         // +0xd4
+    char padd8[0xe4 - 0xd8];
+    EA::AutoRefCount<SP::cSPEditorHandle_s0058_8570> mRolloverHandle;       // +0xe4
+    char pade8[0x143 - 0xe8];
+    bool mCloningMode;        // +0x143
+    char pad144[0x148 - 0x144];
+    EA::AutoRefCount<EA::COM::IRefCount> mActiveManipulator;                // +0x148
+    char pad14c[0x150 - 0x14c];
+    SP::cSPEditorSkinManager* mSkinManager;                                 // +0x150
+    char pad154[0x1cc - 0x154];
+    cEditorLaunchData_s0058_5330* mLaunchData;                              // +0x1cc
+    char pad1d0[0x20e - 0x1d0];
+    bool mBackgroundSoundExists;                 // +0x20e
+    char pad20f[0x2b5 - 0x20f];
+    bool mDisableIK;          // +0x2b5
+    char pad2b6[0x31c - 0x2b6];
+    int mEditorMode;          // +0x31c
+    char pad320[0x360 - 0x320];
+    SP::cSPEditorAnimatedCreatureManager* mAnimCreatureManager;             // +0x360
+    uint32_t mAnimatingCreatureID;               // +0x364
+    char pad368[0x385 - 0x368];
+    bool mAnimatingCreatureActive;               // +0x385
+    char pad386[0x397 - 0x386];
+    bool mIgnoreInput;        // +0x397
+    char pad398[0x472 - 0x398];
+    bool mIsMouseWheelScaling;                   // +0x472
+    float mTotalScalingTime;  // +0x474
+    char pad478[0x480 - 0x478];
+    float mRecordedMouseX;    // +0x480
+    float mRecordedMouseY;    // +0x484
+    char pad488[0x48c - 0x488];
+    SP::cSPEditorBlock_s0058_8570* mScalingBlock;                           // +0x48c
+    SP::cSPEditorHandle_s0058_8570* mScalingHandle;                         // +0x490
+    char pad494[0x4d4 - 0x494];
+    bool mIsCursorHidden;     // +0x4d4
+    cBoolVector_s0058_5330 mActionStatus;        // +0x4d8
+    char pad4ec[0x508 - 0x4ec];
+    cBoolVector_s0058_5330 mConfigActionStatus[6];                          // +0x508
+
+    void SetSoundBlockAdded(SP::cSPEditorBlock* block);                     // 0x00577130
+    void SetSoundBlockRemoved(SP::cSPEditorBlock* block);                   // 0x005771f0
+    void DisableAnimIK();                        // 0x00573330
+    void EnableAnimIK();                         // 0x00573390
+    int GetCurrentConfig();                      // 0x00576140
+    bool CreateAnimatedCreature(int type, void* key);                       // 0x00582fe0
+    void UpdateAnimatedCreature(bool active);    // 0x0057e340
+    void OnBlockAdded(SP::cSPEditorBlock* block);                           // 0x00572330
+    bool IsManipulatorEnabled(uint32_t id);      // 0x005740e0
+    void SetRolloverBlock(SP::cSPEditorBlock_s0058_8570* block, int region);                                    // 0x00573c00
+    bool ScaleBlock(SP::cSPEditorBlock_s0058_8570* block, SP::cSPEditorHandle_s0058_8570* handle, int delta);   // 0x00582250
+    void StartMouseScaling(float x, float y, SP::cSPEditorBlock_s0058_8570* block,
+                           SP::cSPEditorHandle_s0058_8570* handle);         // 0x0057e220
+    __forceinline void SetSoundModelSizeChange();
+    __forceinline void SetActionStatus(int action, bool status)
+    {
+        mActionStatus[action] = status;
+        int config = GetCurrentConfig();
+        if (config < 6 && mLaunchData && mLaunchData->mTrackActionStatus)
+            mConfigActionStatus[config][action] = status;
+    }
+    bool HandleAnimatedEvent(SP::cSPEditorAnimatedEventInfo* eventInfo);    // 0x00585330
+    bool OnMouseWheel(int delta, float x, float y, uint32_t modifiers, bool useSelectedBlock);                  // 0x005858f0
 
     cLocalInputState* Input() { return (cLocalInputState*)((char*)this + 0xf8); }
     uint32_t SetModeModifiers();               // 0x005855b0
@@ -15648,9 +15735,81 @@ template bool& MapIndex::Map<uint32_t, bool>::operator[](const uint32_t&);
 void FUN_00584230()
 {}
 
+namespace SP {
+namespace EditorUtils {
+bool AreAnyFootBlocks(cSPEditorModel* model);                               // 0x004a0ac0
+}
+}
+struct cEditorBlockLimbView_s0058_5330 {
+    bool HasLimb();                              // 0x0044b780
+};
+
+void cAppModeEditorBase_s0058_5330::SetSoundModelSizeChange()
+{
+    if (mBackgroundSoundExists) {
+        float size = SP::EditorUtils::CalculateModelSize(mEditorModel.get());
+        SP::EditorUtils::PlayEditorSound(0x1d6253c0, 0xdef22b96, size, 0);
+    }
+}
+
 // @ 0x00585330
-void FUN_00585330()
-{}
+bool cAppModeEditorBase_s0058_5330::HandleAnimatedEvent(SP::cSPEditorAnimatedEventInfo* eventInfo)
+{
+    typedef SP::cSPEditorAnimatedEventInfo Info;
+    switch (eventInfo->mEvent) {
+    case Info::kEventBlockRemoved:
+        SetSoundBlockRemoved(eventInfo->mSourceBlock);
+        break;
+    case Info::kEventBlockDeformed:
+        SetSoundModelSizeChange();
+        break;
+    case Info::kEventBlockAdded:
+        SetSoundBlockAdded(eventInfo->mSourceBlock);
+        break;
+    }
+
+    if (SP::sAppProperties_s0058_be50->GetDirectBool(0x37)) {
+        if (eventInfo->mEvent == Info::kEventBlockAdded) {
+            if (SP::EditorUtils::AreAnyFootBlocks(mEditorModel.get()) && mDisableIK)
+                EnableAnimIK();
+        } else if (eventInfo->mEvent == Info::kEventBlockRemoved) {
+            if (!SP::EditorUtils::AreAnyFootBlocks(mEditorModel.get()) && mDisableIK)
+                DisableAnimIK();
+            SetActionStatus(1, true);
+        }
+
+        if (mAnimCreatureManager && mSkinManager &&
+            mSkinManager->GetSkinPart((SP::cSPEditorSkinManager::eSkinIdentifier)1)) {
+            if (eventInfo->mDelayTime > 0.0f && eventInfo->mAnimatedCreatureID != 0) {
+                mAnimCreatureManager->QueueAnimatedEvent(eventInfo);
+                return true;
+            }
+            CreateAnimatedCreature(0, 0);
+            if (eventInfo->mAnimatedCreatureID == 0)
+                eventInfo->mAnimatedCreatureID = mAnimatingCreatureID;
+            if (mAnimCreatureManager->HandleAnimatedEvent(eventInfo)) {
+                UpdateAnimatedCreature(true);
+                if (mEditorMode == 0 && !mAnimCreatureManager->IsInterruptible(mAnimatingCreatureID)) {
+                    SP::WindowManager_s0057_18f0();
+                    if (SP::WindowManager_s0057_18f0()->GetMainWindow()->IsVisible(1)) {
+                        mRecordedMouseX = mMouseX;
+                        mRecordedMouseY = mMouseY;
+                        SP::IFX* fx = SP::FXManager_s0057_18f0();
+                        if (fx)
+                            fx->Fade(0x1012, 1.0f, 0.2f, 1);
+                        mIsCursorHidden = true;
+                    }
+                }
+            } else {
+                UpdateAnimatedCreature(mAnimatingCreatureActive);
+            }
+        } else if (eventInfo->mEvent == Info::kEventBlockAdded &&
+                   ((cEditorBlockLimbView_s0058_5330*)eventInfo->mSourceBlock)->HasLimb()) {
+            OnBlockAdded(eventInfo->mSourceBlock);
+        }
+    }
+    return true;
+}
 
 namespace n5855b0 {
 struct cPropList { bool FUN_006a25a0(uint32_t id); };   // 0x006a25a0
@@ -16354,7 +16513,7 @@ bool cAppModeEditorBase_s0058_5330::OnKeyUp(uint32_t key, uint32_t mods)
 {
     Input()->OnKeyUp(key, mods);
     SetModeModifiers();
-    if (mQueuedAnim == 2) {
+    if (mEditorMode == 2) {
         typedef void (__thiscall *Fn)(void*, uint32_t, uint32_t);
         Fn fn = *(Fn*)(*(char**)mLightingWorld + 0x20);
         fn(mLightingWorld, key, mods);
@@ -16368,9 +16527,73 @@ bool cAppModeEditorBase_s0058_5330::OnKeyUp(uint32_t key, uint32_t mods)
     return false;
 }
 
+struct cEditorBlockSymmetryView_s0058_5330 {
+    bool IsSymmetricBlock();                     // 0x00435c80
+};
+namespace SP {
+cSPEditorBlock_s0058_8570* InterfaceCastToBlock(const EA::AutoRefCount<EA::COM::IUnknown32>& p);   // 0x004aa2a0 (interface_cast<cSPEditorBlock*>)
+}
+
 // @ 0x005858f0
-void FUN_005858f0()
-{}
+bool cAppModeEditorBase_s0058_5330::OnMouseWheel(int delta, float x, float y, uint32_t modifiers, bool useSelectedBlock)
+{
+    using namespace SP;
+    if (mIgnoreInput)
+        return false;
+    mIdleTime = 0.0f;
+    if ((modifiers & 1) && mEditorMode != 2)
+        SetActionStatus(0xd, true);
+    if ((modifiers & 1) || mEditorMode == 2)
+        return false;
+    if (mEditorMode == 0 && !mActiveManipulator) {
+        if (mIsMouseWheelScaling) {
+            ScaleBlock(mScalingBlock, mScalingHandle, delta);
+            mRecordedMouseX = x;
+            mRecordedMouseY = y;
+            mTotalScalingTime = 0.0f;
+            return true;
+        }
+        cSPEditorBlock_s0058_8570* block = useSelectedBlock ? mSelectedBlock : mRolloverBlock;
+        if (mCloningMode) {
+            bool fromHandle = false;
+            cSPEditorBlock_s0058_8570* limb = block;
+            if (!limb && mRolloverHandle && mRolloverHandle->GetTypeID() == kHandleTypeBallConnector_s0058_8570 &&
+                mRolloverHandle->GetRigblock()) {
+                limb = mRolloverHandle->GetRigblock();
+                fromHandle = true;
+            }
+            if (limb) {
+                if (limb->HasAttribute(kAttrNoBoneDrag) || limb->HasAttribute(32 + 13) || fromHandle) {
+                    cSPEditorBlock_s0058_8570* parent = limb->mpParent;
+                    if (parent && !parent->HasAttribute(kAttrSpine))
+                        limb = parent;
+                }
+                if (!((cEditorBlockSymmetryView_s0058_5330*)limb)->IsSymmetricBlock() && !limb->HasAttribute(kAttrSpine))
+                    limb->ResetLimbPose();
+            }
+        }
+        if (ScaleBlock(block, mRolloverHandle, delta)) {
+            StartMouseScaling(x, y, block, mRolloverHandle);
+        } else if (IsManipulatorEnabled(0x7ad67439)) {
+            Vector3 p0, p1;
+            ((SP::cViewer*)SP::App()->GetViewer())->GetWorldLineFromScreenCoords(x, y, (cSPVector3*)&p0, (cSPVector3*)&p1);
+            CollisionFilter vertebraFilter(4, true);
+            vertebraFilter.SetType(SP::ModelManager()->GetTypeIndex(0x9138fd8d, 0));
+            vertebraFilter.SetType(SP::ModelManager()->GetTypeIndex(0x513cdfc1, 0));
+            SP::cMWModel* model = (SP::cMWModel*)mModelWorld->Raycast(&p0, &p1, 0, 0, 0, &vertebraFilter, 0, 0);
+            if (model && model->mAttachment) {
+                cSPEditorBlock_s0058_8570* vertebra = InterfaceCastToBlock(model->mAttachment);
+                if (vertebra->HasAttribute(kAttrSpine)) {
+                    if (!useSelectedBlock)
+                        SetRolloverBlock(vertebra, -1);
+                    ScaleBlock(vertebra, 0, delta);
+                    StartMouseScaling(x, y, vertebra, 0);
+                }
+            }
+        }
+    }
+    return true;
+}
 
 namespace n585c10 {
 // the pedestal's reference-counted sub-object; Release() is the usual EA shape (the count is parked at 1 while the

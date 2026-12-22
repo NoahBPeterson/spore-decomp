@@ -164,3 +164,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HasSameMask@cAppModeEditorBase_s0057_94b0@SP@@QAEHXZ  00579a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?WriteEditorInfo@cAppModeEditorBase@SP@@QAEXXZ  00580cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?DestroyAnimatedCreature@cAppModeEditorBase_s0058_2fe0@SP@@QAEXW4eAnimatedCreatureType@12@_NI@Z  00582d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnMouseWheel@cAppModeEditorBase_s0058_5330@@QAE_NHMMI_N@Z  005858f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
