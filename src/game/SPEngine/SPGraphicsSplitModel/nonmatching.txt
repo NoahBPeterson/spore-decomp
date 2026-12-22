@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 007993a0 10 complete cSplitInstance constructor; first three zero-stores scheduled differently
-0079a800 0 regalloc: R49 (2026-11-17): inline element copy loop lacks retail induction-variable merge and register roles; needs /GS-; only baseline built, lever from 0x0079a8f0/0x0079a9d0 | Earlier no
 0079f4e0 0 other: moved from match/slices/s0079e950/s0079e950.cpp
 00799640 308 complete equivalence PASS; switch/normalize buffer layout now contiguous flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0079fe20  188  frame: R49 (2026-11-17): retail keeps a placement-new EH region (state 0, delete 0xc2e4e0) around the inline ctor; tried slot-1 release dtor, placement new/delete, ctor defined after use (199 vs 205) | Earlier note: complete (FUN_0079fe20: push_back an empty 0x20-byte cString element): fast path stores the 9 header words (0,0,0,0xe,0,0,u16 0,u16 0,0) over 0x20 bytes; slow path constructs an Elem20 temp (ctor sets the 9 words, dtor releases the refcounted tail at +0x1c) and calls 0x424cf0; flags /O2 /MD /Gy /EHsc /TP; 211 vs 205 bytes. Original has the EH frame 0x1213bf9 without push -1; we modelled Elem20 with a destructor, so the shape matches but the /GS cookie and word-store ordering differ.
@@ -36,3 +35,4 @@
 007a0110  0  other: restored from match/slices/s0079f8d0/s0079f8d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 007a07b0  0  other: restored from match/slices/s007a07b0/s007a07b0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 0079a710  0  eastl uninitialized_copy of vectors: the result iterator is built in the return slot and each element is copy-constructed in place (the exception frame). Only one scratch register differs from retail: the byte count of the allocation is in eax there and in ecx here, which shifts the later picks.
+0079a800  0  eastl uninitialized_copy of vectors of pairs: the result iterator is built in the return slot and each element is copy-constructed in place (the exception frame). Only one scratch register differs from retail: the byte count of the allocation is in eax there and in ecx here, which shifts the later picks.

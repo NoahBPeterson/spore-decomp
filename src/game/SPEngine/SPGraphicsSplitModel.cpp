@@ -347,7 +347,6 @@ struct Tc {
     int   m_0079ff40(void* src);
 };
 
-void  FUN_0079a800(int a, int b, int c, int d, int e);
 int   FUN_0079ab00(int a, int b, int c);
 void  FUN_0079ab40(int a, int b, int c);
 void  FUN_0079b190(int a, int b, int c);
@@ -3287,40 +3286,6 @@ Iter_a710<Vec_a9d0> UninitializedCopyImpl_a710(Iter_a710<const Vec_a9d0> first, 
     return current;
 }
 
-// @ 0x0079a800  (eastl::vector<Pair8> copy-assign of each inner vector, inline element copy)
-void FUN_0079a800(int a, int b, int c, int d, int e)
-{
-    int* param_1 = (int*)a;
-    int* param_2 = (int*)b;
-    int* param_3 = (int*)c;
-    int param_4 = d;
-    (void)e;
-    *param_1 = param_4;
-    for (; param_2 != param_3; param_2 = param_2 + 5) {
-        int* piVar1 = (int*)*param_1;
-        if (piVar1 != 0) {
-            int iVar4 = (param_2[1] - *param_2) >> 3;
-            int* puVar2;
-            if (iVar4 == 0) puVar2 = 0;
-            else puVar2 = (int*)operator_new(iVar4 * 8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-            *piVar1 = (int)puVar2;
-            piVar1[1] = (int)puVar2;
-            piVar1[2] = (int)puVar2 + iVar4 * 8;
-            int iVar3 = *param_2;
-            while (iVar3 != param_2[1]) {
-                if (puVar2 != 0) {
-                    *puVar2 = *(int*)iVar3;
-                    puVar2[1] = *(int*)(iVar3 + 4);
-                }
-                puVar2 = puVar2 + 2;
-                iVar3 += 8;
-            }
-            piVar1[1] = (int)puVar2;
-        }
-        *param_1 = *param_1 + 0x14;
-    }
-}
-
 // eastl::vector<Pair8_a8f0> (0x14 bytes: begin, end, capacity, allocator) and its copy
 // constructor with the element copy expanded inline.
 extern int FUN_00f473a0(...);  // 0x00f473a0
@@ -3373,6 +3338,15 @@ struct VecIter_a8f0 {
     Vec_a8f0& operator*() const { return *mpNode; }
     VecIter_a8f0& operator++() { ++mpNode; return *this; }
 };
+
+// @ 0x0079a800
+Iter_a710<Vec_a8f0> UninitializedCopyImpl_a800(Iter_a710<const Vec_a8f0> first, Iter_a710<const Vec_a8f0> last, Iter_a710<Vec_a8f0> result, false_type_a9d0)
+{
+    Iter_a710<Vec_a8f0> current(result);
+    for (; first != last; ++first, ++current)
+        ::new (&*current) Vec_a8f0(*first);
+    return current;
+}
 
 // @ 0x0079a8f0  (eastl::uninitialized_fill_n of vector copies)
 void FUN_0079a8f0(VecIter_a8f0 first, unsigned n, const Vec_a8f0& value)

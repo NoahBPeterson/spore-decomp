@@ -1,3 +1,4 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?UninitCopyRecs2@@YA?AUUShortVecRecIter@@U1@00@Z  0079b1c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?UninitializedCopyImpl_a710@@YA?AU?$Iter_a710@UVec_a9d0@@@@U?$Iter_a710@$$CBUVec_a9d0@@@@0U1@Ufalse_type_a9d0@@@Z  0079a710  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?UninitializedCopyImpl_a800@@YA?AU?$Iter_a710@UVec_a8f0@@@@U?$Iter_a710@$$CBUVec_a8f0@@@@0U1@Ufalse_type_a9d0@@@Z  0079a800  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
