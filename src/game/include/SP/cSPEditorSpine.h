@@ -23,7 +23,7 @@ namespace SP { class VertebraCollisionListener; class cIModelWorld; class cPerim
 namespace SP {
 
 // dev size 0x12c -> retail size 0x128 (override)
-// evidence: override applied: retail lacks the two mTemp_HK_CONTACT_* floats (see overrides/SP/cSPEditorSpine.json)
+// evidence: override applied: retail lacks the Havok stream analyzer and metrics file pointers (see overrides/SP/cSPEditorSpine.json)
 #pragma pack(push, 4)
 class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::COM::IUnknown32 /* +0x8 */ {
  public:
@@ -41,10 +41,12 @@ class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::
 
   hkConvexShape * CreateVertebraShape(float);                            // 0x005cd9a0, private
   void CreateWallBoxAndAddToWorld(hkVector4 const &, hkVector4 const &, hkWorld *); // 0x005cdbf0, private
-  hkRigidBody * CreateVertebraBody(float, hkVector4 const &, hkVector4 const &, hkTransform const &); // 0x005cdd00, private
+  hkRigidBody * CreateVertebraBody(float, hkTransform const &);           // 0x005cdd00, private
   void LoadDynamicTuning();                                              // 0x005ce300, private
   void CalcVertebraPhysicsBoundingBox(float, cSPTransform const &, cSPBoundingBox &); // 0x005ce680
   void LoadStaticTuning();                                               // 0x005cf830, private
+  void MoveVertebraChildBlocksRecursive(SP::cSPEditorBlock *, SP::cSPEditorBlock const *, cSPVector3 const &, cSPVector3 const &, cSPMatrix3 &, cSPVector3 &, int, bool); // 0x005cfde0, private
+  void UpdateSpineBlocksFromPhysics();                                   // 0x005d02d0, private
   void Update(unsigned int, SP::cSPEditorModel *);                       // 0x005d07f0
   SP::cSPEditorBlock * GetFirstLeg();                                    // 0x005d0ce0
   SP::cSPEditorBlock * GetLastLeg();                                     // 0x005d0d90
@@ -71,8 +73,6 @@ class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::
   cSPVector2 CalcSpineCoordinates(SP::cSPEditorBlock *);                 // dev only
   bool RepinBlock(SP::cSPEditorBlock *, float, float, SP::cSPEditorSkinManager *); // dev only
   SP::cSPEditorBlock * GetSecondLastVertebraBlock();                     // dev only
-  void MoveVertebraChildBlocksRecursive(SP::cSPEditorBlock *, SP::cSPEditorBlock const *, cSPVector3 const &, cSPVector3 const &, cSPMatrix3 &, bool); // dev only, private
-  void UpdateSpineBlocksFromPhysics();                                   // dev only, private
   bool CalcSpineRoute(SP::cPerimeterRoute &, eastl::vector<SP::cVertebraCircle, eastl::sp_vector_allocator> &, int, cSPVector2, bool); // dev only
   void DumpHavokMetrics();                                               // dev only, private
   void ClearLimbs();                                                     // dev only, private
@@ -101,8 +101,8 @@ class cSPEditorSpine : public EA::RefCountVTemplate<int> /* +0x0 */, public EA::
   int GetNumVertebra();                                                  // dev only
 
  public:  // data (retail offsets)
-  hkMonitorStreamAnalyzer* mpHavokStreamAnalyzer;              // 0x00c (dev 0x014) relaid
-  hkOstream* mpHavokMetricsFile;                               // 0x010 (dev 0x018) relaid
+  float mTemp_HK_CONTACT_LINEAR_ERROR_RECOVERY_VELOCITY;       // 0x00c relaid
+  float mTemp_HK_CONTACT_EXPONENTIAL_ERROR_RECOVERY_VELOCITY;  // 0x010 relaid
   hkWorld* mpHavokWorld;                                       // 0x014 (dev 0x01c) relaid
   SP::VertebraCollisionListener* mCollisionListener;           // 0x018 (dev 0x020) relaid
   hkRigidBody* mConstraintBox;                                 // 0x01c (dev 0x024) relaid

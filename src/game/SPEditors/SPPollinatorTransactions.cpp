@@ -21,6 +21,11 @@ extern void* kVtbl13fc52c[];
 #include <intrin.h>
 #include "EA/ResourceMan/Manager.h"
 #include "EA/IO/FileStream.h"
+#include "EA/DateTime/DateTime.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
+#include "EA/Messaging/MessageBasicRC.h"
+#include "eastl/fixed_string.h"
+#include <stdio.h>
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
 #include "EA/Internet/HTTPRequest.h"
@@ -72,6 +77,7 @@ struct PollinatorAssetDirectory {  // defined in SPBake/SPPollinatorAssetDirecto
     void SetPending(unsigned __int64 id, bool pending);         // 0x54e7b0
     bool IsPending(unsigned __int64 id) const;                  // 0x54e740
     void SetAuthorB(unsigned id, unsigned __int64 value);       // 0x54e970
+    unsigned __int64 GetAuthorA(unsigned int id);               // 0x54e8f0
 }; } }
 struct cBufferedStream {  // defined in SPEditors/SPEditorResourceStream.cpp
     bool Open(EA::COM::IUnknown32_s005c_b060*);  // 0x005cbd30
@@ -754,11 +760,6 @@ struct cTxDownload {
     cAssetMetadataLite* mpMetadata;       // +0x20
     bool HandleResult(int err, void* a, void* b);   // 0x00616ed0
 };
-struct cFeedDoc {                         // SP::Feed::AtomDocument: entries of 0x118 bytes at +0x60..+0x64
-    char pad[0x60];
-    char* mpEntriesBegin;
-    char* mpEntriesEnd;
-};
 struct IRecordLite {
 virtual int s0();
 virtual int s1();
@@ -784,21 +785,7 @@ virtual int s11();
 virtual int s12();
     virtual bool OpenRecord(const ResourceKey_s0061_6360* key, IRel2** pOut, int access, int createMode, int a, int b);   // +0x34
 };
-struct cHttpRequestRef {                  // EA::AutoRefCount<HTTPRequest> wrapper (out-of-line helpers)
-    char* mp;
-    void** GetAddressOf();                // 0x0060d240
-    void Release();                       // 0x0060d210
-};
 bool __cdecl CreateHTTPGetRequest(const char* url, void* stream, void** ppOut);   // 0x00944450
-struct cTxThumbnail {
-    void** vtbl; int mnRef; char pad8[4];
-    cFeedDoc* mpFeed;                     // +0xc
-    unsigned mnEntryIndex;                // +0x10
-    ResourceKey_s0061_6360 mAssetKey;                // +0x14 (instance, ?, group)
-    int pad20;
-    IRel2* mpRecord;                      // +0x24
-    bool ConstructRequest(char** ppOut);   // 0x00617010
-};
 // ---- items of slice s00616360 end
 
 // ---- items of slice s00617130 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -914,9 +901,9 @@ virtual int s21();
 };
 struct cAssetDirectory_s0061_7130 {
     bool GetServerId(const ResourceKey_s0061_7130* key, uint32_t* out, bool b);   // 0x0054e530
-    bool GetLocalKey(uint32_t lo, uint32_t hi, ResourceKey_s0061_7130* out);      // 0x0054e460
+    bool GetLocalKey(u64 id, ResourceKey_s0061_7130* out);      // 0x0054e460
     void Fn54e7b0(uint32_t lo, uint32_t hi, int a);                    // 0x0054e7b0
-    void Fn54e8c0(uint32_t a, uint32_t lo, uint32_t hi);               // 0x0054e8c0
+    void Fn54e8c0(uint32_t a, u64 t);                                  // 0x0054e8c0
     u64 Fn54e8f0(uint32_t a);                                          // 0x0054e8f0
     void Fn54eb10(const ResourceKey_s0061_7130* key, int a);                      // 0x0054eb10
 };
@@ -970,12 +957,6 @@ static __forceinline void UnsubscribeAsset(const ResourceKey_s0061_7130& src, co
     }
     if (p.mp) p.mp->Release4();
 }
-struct hnode { uint32_t lo, hi; hnode* next; };
-struct cPendingAssetSet {
-    int pad4;
-    hnode** mpBucketArray;                // +4
-    unsigned mnBucketCount;               // +8
-};
 namespace FunctionalMatch {
 struct Constraint {
     Constraint(uint32_t dummy);                                    // 0x00558830
@@ -1186,7 +1167,9 @@ struct basic_string_s0061_8150 {
   }
   struct CtorZero {};
   basic_string_s0061_8150(CtorZero) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  basic_string_s0061_8150(CtorZero, const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInit(p); }
+  struct CtorSprintf {};
+  basic_string_s0061_8150(CtorSprintf, const T* pFormat, ...);  // 0x00472f50 (char)
+  basic_string_s0061_8150(const CtorZero&, const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInit(p); }
   void RangeInit(const T* p);  // 0x0057cc10
   struct CtorDoNotInitialize {};
   basic_string_s0061_8150(CtorDoNotInitialize, size_type n) : mpBegin(0), mpEnd(0), mpCapacity(0) {
@@ -1206,7 +1189,9 @@ struct basic_string_s0061_8150 {
     }
   }
   void set_capacity(size_type n);  // 0x006174e0
+  void resize(size_type n);        // 0x00478930 (char)
   basic_string_s0061_8150& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0 (char), 0x00423650 (wchar_t)
+  basic_string_s0061_8150& operator=(const T* p) { return assign(p, p + strlen(p)); }
   basic_string_s0061_8150& operator=(const basic_string_s0061_8150& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
@@ -1460,10 +1445,6 @@ struct HeaderMap {
 }
 namespace SP {
 namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
 struct IMessageServer_s0061_8150 {
   PVS(0) PVS(1) PVS(2) PVS(3) PVS(4)
   virtual void PostMSG(uint32_t id, void* p1, void* p2);  // +0x14
@@ -1521,13 +1502,23 @@ struct ImageURLMap {
   }
 };
 struct AtomEntry {  // 0x118 bytes
-  uint32_t pad0[12];
+  uint32_t pad0[4];
+  uint64_t mnAssetID;  // +0x10
+  const wchar_t* mName;  // +0x18
+  uint32_t pad5[(0x30 - 0x1c) / 4];
   int64_t mKey;  // +0x30
-  uint32_t pad1[(0x8c - 0x38) / 4];
+  uint32_t pad1[(0x78 - 0x38) / 4];
+  struct AtomAttribute* mpAttributesBegin;  // +0x78
+  struct AtomAttribute* mpAttributesEnd;    // +0x7c
+  uint32_t pad6[(0x8c - 0x80) / 4];
   ImageURLMap mImageURLs;  // +0x8c
-  uint32_t pad3[(0xb8 - 0xa4) / 4];
+  uint32_t pad3[(0xa8 - 0xa4) / 4];
+  const char* mThumbnailURL;  // +0xa8
+  uint32_t pad4[(0xb8 - 0xac) / 4];
   const char* mURL;  // +0xb8
-  uint32_t pad2[(0x118 - 0xbc) / 4];
+  uint32_t pad7[(0xc8 - 0xbc) / 4];
+  uint32_t mResourceType;  // +0xc8
+  uint32_t pad2[(0x118 - 0xcc) / 4];
   void Destruct();  // 0x00546f80
 };
 }
@@ -1537,10 +1528,17 @@ namespace Pollen {
 struct AtomDocument {
   virtual ~AtomDocument();
   int mRefCount;  // +4
-  uint32_t pad[(0x60 - 8) / 4];
+  string8_s0061_8150 mID;  // +0x8
+  uint32_t pad3;
+  uint32_t mnFeedType;     // +0x1c
+  uint32_t pad[(0x60 - 0x20) / 4];
   AtomEntry* mpEntriesBegin;  // +0x60
   AtomEntry* mpEntriesEnd;    // +0x64
-  uint32_t pad2[(0xb8 - 0x68) / 4];
+  uint32_t pad4[(0x74 - 0x68) / 4];
+  bool mbNotify;              // +0x74
+  const wchar_t* mpTitleBegin;  // +0x78
+  const wchar_t* mpTitleEnd;    // +0x7c
+  uint32_t pad2[(0xb8 - 0x80) / 4];
   void Release() {
     int n = (*(volatile int*)&mRefCount += -1);
     if (n == 0) {
@@ -1699,14 +1697,14 @@ struct FixedPtrVector {  // fixed_vector<void*, 40> (+0x30 in the retail transac
 }
 namespace SP {
 namespace Pollen {
-struct Field_00618d40 {
-  uint32_t v;
-  Field_00618d40(uint32_t x) : v(x) {}
+struct FeedDocumentPtr {  // EA::AutoRefCount<SP::Feed::AtomDocument>
+  void* mpObject;
+  FeedDocumentPtr(void* pObject) : mpObject(pObject) {}
 };
 class cFeedTransactionBase : public cITransaction_s0061_8150 {  // retail layout, size 0xec
  public:
-  uint32_t mpFeed;       // +0x8
-  Field_00618d40 mFeedType;    // +0xc
+  FeedDocumentPtr mpFeed;  // +0x8
+  uint32_t mFeedType;    // +0xc
   uint32_t mnIntParam;   // +0x10
   uint32_t mnCount;      // +0x14
   uint32_t mUnk18;       // +0x18
@@ -1804,41 +1802,6 @@ class cEditFeedTransaction_s0061_8150 : public cITransaction_s0061_8150 {
 }
 namespace SP {
 namespace Pollen {
-struct DownloadSession {  // 0x42d0 bytes, ctor 0x005cbec0
-  uint32_t pad[0x42d0 / 4];
-  DownloadSession();
-};
-}
-}
-namespace SP {
-namespace Pollen {
-struct DownloadTarget {  // 0xac bytes, ctor 0x004b9c70
-  uint32_t pad[0xac / 4];
-  DownloadTarget();
-};
-}
-}
-namespace SP {
-namespace Pollen {
-struct TargetRef {  // EA::AutoRefCount<DownloadTarget>
-  DownloadTarget* mp;
-  void Set(DownloadTarget* p);  // 0x00b5f950
-};
-}
-}
-namespace SP {
-namespace Pollen {
-struct SessionRef {  // EA::AutoRefCount<DownloadSession>
-  DownloadSession* mp;
-};
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
 bool CreateHTTPGetRequest(const char* url, void* stream, HTTPRequest_s0061_8150** out);  // 0x00944450
 }
 }
@@ -1846,19 +1809,6 @@ namespace SP {
 namespace Pollen {
 struct HTTPRequestEx : HTTPRequest_s0061_8150 {
   void SetProperty(string8_s0061_8150* name, void* value);  // 0x00944a10
-};
-}
-}
-namespace SP {
-namespace Pollen {
-class cFeedEntryAssetTransaction : public cITransaction_s0061_8150 {
- public:
-  AtomDocument* mpFeed;  // +0x8
-  uint32_t mIndex;       // +0xc
-  uint32_t mKey[3];      // +0x10
-  SessionRef mSession;   // +0x1c
-  TargetRef mTarget;     // +0x20
-  bool ConstructRequest(void** ppRequest);
 };
 }
 }
@@ -2173,10 +2123,12 @@ class cServerResponse_s0061_96c0 : public EA::RefCountVTemplate_s0061_96c0<int> 
 namespace EA {
 namespace Internet {
 struct RequestHeaders {  // EA::Internet::HTTPHeaders
-  bool AddHeaderEntry(const char* name, const string8_s0061_8150& value);  // 0x00944cb0
+  bool AddHeaderEntry(const char* name, const string8_s0061_8150& value);      // 0x00944cb0
+  bool AddHeaderEntry(HTTPHeaderField field, const string8_s0061_8150& value);  // 0x00944d50
 };
 class HTTPRequest_s0061_96c0 {
  public:
+  HTTPRequest_s0061_96c0();  // 0x009442e0
   virtual ~HTTPRequest_s0061_96c0();
   int mRefCount;      // +4
   void AddRef() { _InterlockedIncrement((volatile long*)&mRefCount); }
@@ -2189,10 +2141,13 @@ class HTTPRequest_s0061_96c0 {
   }
   uint32_t pad[(0x2f4 - 8) / 4];
   RequestHeaders mRequestHeaders;  // +0x2f4
-  uint32_t pad2[(0xd90 - 0x2f8) / 4];
+  uint32_t pad2[(0xd8c - 0x2f8) / 4];
+  RefPtr_s0061_96c0<EA::IO::IStream> mpRequestBodyStream;     // +0xd8c
   RefPtr_s0061_96c0<SP::Pollen::IResponseHandler> mpHandler;  // +0xd90
   const void* mpCallbacks;                          // +0xd94
-  void SetField(const char* name, const char* value);        // 0x00944660
+  void SetURL(const char* url);                              // 0x00942f70
+  void SetMethod(HTTPMethod method);                         // 0x009438c0
+  bool SetField(const char* name, const char* value);        // 0x00944660
   void SetFieldStr(const string8_s0061_96c0& name, const string8_s0061_96c0& value);  // 0x00944a10
   static bool CreateHTTPPostRequest(const char* url, HTTPMultipartFormDataPostBodyStream_s0061_96c0* body, int flags,
                                     struct HTTPRequestRef* out);  // 0x00945b20 (cdecl)
@@ -2298,14 +2253,6 @@ class cAssetMetadata_s0061_96c0 {
 namespace SP {
 namespace Pollen {
 struct cAssetDirectory_s0061_96c0;  // opaque
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
 }
 }
 namespace SP {
@@ -2550,7 +2497,34 @@ extern void* gEmptyBucketArray;  // 0x0154df28
 }
 namespace SP {
 namespace Pollen {
+struct AssetIDNode {
+  uint64_t mValue;
+  AssetIDNode* mpNext;
+};
+struct AssetIDIterator {
+  AssetIDNode* mpNode;
+  AssetIDNode** mpBucket;
+  AssetIDIterator() {}
+  explicit AssetIDIterator(AssetIDNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+  void increment_bucket() {
+    ++mpBucket;
+    while (*mpBucket == 0) ++mpBucket;
+    mpNode = *mpBucket;
+  }
+  void increment() {
+    mpNode = mpNode->mpNext;
+    while (mpNode == 0) mpNode = *++mpBucket;
+  }
+  uint64_t operator*() const { return mpNode->mValue; }
+  AssetIDIterator& operator++() { increment(); return *this; }
+};
 struct hash_set_u64_s0061_a650 {  // eastl::hash_set<uint64_t>, 0x20 bytes
+  AssetIDIterator begin() const {  // 0x00594410 where it is not inlined
+    AssetIDIterator i((AssetIDNode**)mpBucketArray);
+    if (!i.mpNode) i.increment_bucket();
+    return i;
+  }
+  AssetIDNode* end_node() const { return (AssetIDNode*)mpBucketArray[mnBucketCount]; }
   uint32_t mfRehash;
   void** mpBucketArray;
   uint32_t mnBucketCount;
@@ -2576,20 +2550,18 @@ struct OpType_0061a970 {
   int v;
   OpType_0061a970(int x) : v(x) {}
 };
+class cFeedStateTransaction;
 class cEditFeedTransaction_s0061_a650 : public cITransaction_s0061_a650 {
  public:
-  uint32_t mpFeed;         // +0x8
+  cFeedStateTransaction* mpFeed;  // +0x8
   OpType_0061a970 mOpType; // +0xc
   string8_s0061_a650 mFeedURI;        // +0x10
   string8_s0061_a650 mFeedDescription;  // +0x20
   hash_set_u64_s0061_a650 mAssetsToAdd;     // +0x30
   hash_set_u64_s0061_a650 mAssetsToRemove;  // +0x50
   cEditFeedTransaction_s0061_a650(int opType);
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061d960
 };
-}
-}
-namespace SP {
-namespace Pollen {
 }
 }
 namespace SP {
@@ -2605,13 +2577,64 @@ class cUserMatchTransaction_s0061_a650 : public cITransaction_s0061_a650 {
 }
 namespace SP {
 namespace Pollen {
+typedef eastl::VectorBase<SP::Feed::FeedDescription, eastl::sp_vector_allocator> FeedList;
+struct HandshakeDataRetail : public SP::Feed::HandshakeData {  // retail adds one field to the development build's record
+  int mnField20;  // +0x20
+};
+class HandshakeParserRetail : public EA::RefCountVTemplate<int>, public EA::IO::IStream {  // see SPBake/SPFeedXml.cpp
+ public:
+  HandshakeParserRetail();  // 0x005453c0
+  virtual ~HandshakeParserRetail();
+  virtual int AddRef();
+  virtual int Release();
+  virtual unsigned int GetType() const;
+  virtual int GetAccessFlags() const;
+  virtual int GetState() const;
+  virtual bool Close();
+  virtual size_type GetSize() const;
+  virtual bool SetSize(size_type size);
+  virtual long GetPosition(EA::IO::PositionType positionType) const;
+  virtual bool SetPosition(long position, EA::IO::PositionType positionType);
+  virtual size_type GetAvailable() const;
+  virtual size_type Read(void* pData, size_type nSize);
+  virtual bool Flush();
+  virtual bool Write(const void* pData, size_type nSize);
+  bool SetLists(FeedList* pMyFeeds, FeedList* pSubscriptions, FeedList* pList28, HandshakeDataRetail* pData);  // 0x00545620
+  bool Open();                                                                                               // 0x00545710
+  uint32_t mParserState[16];
+};
 class cHandshakeTransaction_s0061_a650 : public cITransaction_s0061_a650 {
  public:
-  uint32_t pad0[2];
-  uint32_t pad1[4];
-  uint8_t pad2[0x70 - 0x18];
-  bool ConstructRequest(void** ppRequest);
+  FeedList* mpMyFeeds;                 // +0x08
+  FeedList* mpSubscriptions;           // +0x0c
+  FeedList* mpThirdFeeds;              // +0x10
+  FeedList mLocalMyFeeds;              // +0x14
+  FeedList mLocalSubscriptions;        // +0x28
+  FeedList mLocalThirdFeeds;           // +0x3c
+  HandshakeDataRetail mHandshakeData;  // +0x50
+  string8_s0061_8150 mUser;            // +0x78
+  string8_s0061_8150 mPass;            // +0x88
+  string8_s0061_8150 mProductCode;     // +0x98
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061ad70
 };
+// the installed add-on packs: their ids and names
+template <typename T>
+struct AddOnVector {  // eastl::vector<T, sp_vector_allocator>; the element count sits in the word before the data
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  uint32_t mAllocator[2];
+  AddOnVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~AddOnVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+  bool empty() const { return mpBegin == mpEnd; }
+  T& operator[](uint32_t n) { return mpBegin[n]; }
+};
+typedef AddOnVector<uint32_t> AddOnIDs;
+struct AddOnNames : public AddOnVector<eastl::string16> {
+  ~AddOnNames() { DoDestroyValues(mpBegin, mpEnd); }
+  void DoDestroyValues(eastl::string16* first, eastl::string16* last);  // 0x0084aad0
+};
+void Iterate2(AddOnNames* names, AddOnIDs* ids);  // 0x00687a20
 }
 }
 // ---- items of slice s0061a650 end
@@ -2792,7 +2815,10 @@ namespace SP {
 namespace Pollen {
 struct FeedReverseIterator {
   FeedDescription* mpCurrent;
+  explicit FeedReverseIterator(FeedDescription* pCurrent) : mpCurrent(pCurrent) {}
   FeedReverseIterator(const FeedReverseIterator& other) : mpCurrent(other.mpCurrent) {}
+  int operator-(const FeedReverseIterator& other) const { return other.mpCurrent - mpCurrent; }
+  FeedReverseIterator operator+(int n) const { return FeedReverseIterator(mpCurrent - n); }
 };
 struct FeedCopyIterator {
   FeedDescription* mpCurrent;
@@ -2807,10 +2833,17 @@ inline FeedCopyIterator UninitializedCopyFeeds(FeedReverseIterator first, FeedRe
   NontrivialFeedCopyTag tag;
   return UninitializedCopyFeeds(first, last, destination, tag);
 }
+FeedDescription* CopyFeedRange(FeedReverseIterator first, FeedReverseIterator last, FeedDescription* destination);  // 0x00619650
+inline FeedDescription* CopyFeeds(FeedReverseIterator first, FeedReverseIterator last, FeedDescription* destination)
+{
+  return CopyFeedRange(first, last, destination);
+}
 struct FeedDescriptionVector {
   FeedDescription* mpBegin;
   FeedDescription* mpEnd;
   FeedDescription* mpCapacity;
+  void DoDestroyValues(FeedDescription* first, FeedDescription* last);  // 0x0060e910
+  void DoAssign(FeedReverseIterator first, FeedReverseIterator last, NontrivialFeedCopyTag);  // 0x0061c610
   unsigned mAllocator[2];
   FeedDescription* AllocateAndCopy(unsigned count, FeedReverseIterator first, FeedReverseIterator last);
 };
@@ -2892,6 +2925,8 @@ struct basic_string_s0061_c350 {
   basic_string_s0061_c350& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0 (char), 0x00423650 (wchar_t)
   basic_string_s0061_c350& operator=(const T* p);  // 0x005c3d90 (wchar_t)
   basic_string_s0061_c350& assign(const T* p) { return assign(p, p + CharStrlen_s0061_c350(p)); }
+  basic_string_s0061_c350& append(const T* pBegin, const T* pEnd);  // 0x00455d60 (char)
+  basic_string_s0061_c350& append(const basic_string_s0061_c350& x) { return append(x.mpBegin, x.mpEnd); }
   basic_string_s0061_c350& operator=(const basic_string_s0061_c350& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
@@ -2999,15 +3034,18 @@ struct FixedPtrVector_s0061_c350 {
   void* mBuffer[40];
   FixedPtrVector_s0061_c350() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 40), mOverflow(0) {}
   FixedPtrVector_s0061_c350& operator=(const FixedPtrVector_s0061_c350& x);  // 0x0061c070
+  uint32_t size() const { return (uint32_t)((uint64_t*)mpEnd - (uint64_t*)mpBegin); }
+  uint64_t& operator[](uint32_t n) { return ((uint64_t*)mpBegin)[n]; }
   uint64_t* DoRealloc(unsigned int n, const uint64_t* pFirst, const uint64_t* pLast);  // 0x005968b0 (fixed_vector_u64::DoRealloc)
 };
 }
 }
 namespace SP {
 namespace Pollen {
+class cFeedStateTransaction;
 class cFeedTransactionBase_s0061_c350 : public cITransaction_s0061_c350 {
  public:
-  uint32_t mpFeed;         // +0x8
+  cFeedStateTransaction* mpFeed;  // +0x8
   uint32_t mFeedType;      // +0xc
   uint32_t mnIntParam;     // +0x10
   uint32_t mnCount;        // +0x14
@@ -3027,6 +3065,7 @@ class cGetAssetFeedTransaction_s0061_c350 : public cFeedTransactionBase_s0061_c3
  public:
   cGetAssetFeedTransaction_s0061_c350(const FixedPtrVector_s0061_c350& assets);
   virtual ~cGetAssetFeedTransaction_s0061_c350();
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061d380
   bool HandleResult(int code, void* result, struct Deque* queue);  // 0x0061cf60 (SP::Pollen::cGetAssetFeedTransaction::HandleResult)
 };
 }
@@ -3068,6 +3107,7 @@ namespace SP {
 namespace Pollen {
 class cAssetDirectory_s0061_c350 { public:
   bool GetLocalKey(unsigned a, unsigned b, Key3* out);        // 0x54e460
+  bool GetLocalKey(uint64_t nAssetID, Key3* pLocalKey);       // 0x54e460
   void AddMapping(unsigned a, unsigned b, Key3* k);           // 0x54e250
   void FUN_0054e7b0(unsigned a, unsigned b, int flag);        // 0x54e7b0
   bool FUN_0054e740(unsigned a, unsigned b);                  // 0x54e740
@@ -3087,7 +3127,7 @@ namespace Pollen {
 struct cPollenMgr {
   virtual void v0();
   virtual void Notify(unsigned id, void* data);               // +4
-  char pad[0x50];
+  char pad[0x54];
   cAssetDirectory_s0061_c350* mpDirectory;                               // +0x58
   cAssetCache* mpCache;                                       // +0x5c
 };
@@ -3111,19 +3151,7 @@ IMessageServer_s0061_c350* GetMessageServer_s0061_c350();                       
 }
 namespace SP {
 namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
 extern "C" void* IDGenerator_0067de60() throw(...);                                          // 0x67de60
-}
-}
-namespace SP {
-namespace Pollen {
 }
 }
 namespace SP {
@@ -3134,9 +3162,10 @@ struct Deque { void Push(void* tx, int addref); };            // 0x60eaf0 deque<
 namespace SP {
 namespace Pollen {
 struct FeedDescription_s0061_c350 {
-  unsigned lo, hi;
-  uint32_t pad[0x19];
-  int tail;
+  uint32_t mReserved[0x64 / 4];
+  unsigned mnIDHash;               // +0x64
+  int mFeedType;                   // +0x68
+  uint32_t mPad;
   FeedDescription_s0061_c350();    // 0x546630
   ~FeedDescription_s0061_c350();   // 0x547840
 };
@@ -3154,80 +3183,15 @@ struct DateTimeLike { void Set(int now); };                   // 0x92e3d0
 }
 namespace SP {
 namespace Pollen {
-struct FeedEvent {
-  virtual void v0();
-  virtual void Release();
-  int refcount;
-  int* mOwner;
-  int mIndex;
-  unsigned mKey;
-  Key3 mLocal;
-  int mZero;
-  FeedEvent(int* owner, int index, unsigned key, const Key3& local)
-      : refcount(0), mOwner(owner), mIndex(index), mKey(key), mLocal(local), mZero(0) {
-    if (mOwner) mOwner[1]++;
-  }
-};
-}
-}
-namespace SP {
-namespace Pollen {
-void* gFeedEventPoolHead = 0;   // 0x15f5264, free list head of the pool at 0x15f5254
-}
-}
-namespace SP {
-namespace Pollen {
-struct FeedEventPoolT { };   // 0x00926650 EA::Allocator::FixedAllocatorBase::AddCore (thiscall)
-}
-}
-namespace SP {
-namespace Pollen {
-FeedEventPoolT gFeedEventPool;   // 0x015f5254
-}
-}
-namespace SP {
-namespace Pollen {
-unsigned* LowerBound(unsigned* b, unsigned* e, const unsigned* key, char flag);   // 0x555a20 cdecl
-}
-}
-namespace SP {
-namespace Pollen {
-struct SortedUIntVec {
-  unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity;
-  void Insert(unsigned* pos, const unsigned* v);   // 0x5481d0
-};
-}
-}
-namespace SP {
-namespace Pollen {
-struct cAssetFeedTransaction {
-  bool HandleResult(int code, void* result, Deque* queue);
-};
-}
-}
-namespace SP {
-namespace Pollen {
 struct FDVec {
   FeedDescription_s0061_c350* mpBegin;
   FeedDescription_s0061_c350* mpEnd;
   FeedDescription_s0061_c350* mpCapacity;
-  FeedDescription_s0061_c350* AllocCopyBackward(unsigned n, FeedDescription_s0061_c350* a, FeedDescription_s0061_c350* b);   // 0x61c1c0
   FeedDescription_s0061_c350* AllocCopy(unsigned n, FeedDescription_s0061_c350* a, FeedDescription_s0061_c350* b);           // 0x61c220
   void DestructRange(FeedDescription_s0061_c350* newEnd, FeedDescription_s0061_c350* oldEnd);                      // 0x60e910
   // third argument: the iterator-tag slot (ignored, but it makes both ret 0xc)
-  void AssignBackward(FeedDescription_s0061_c350* last, FeedDescription_s0061_c350* first, int tag);
   void Assign(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, int tag);
 };
-}
-}
-namespace SP {
-namespace Pollen {
-FeedDescription_s0061_c350* CopyBackward(FeedDescription_s0061_c350* last, FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* destEnd);   // 0x619650
-}
-}
-namespace SP {
-namespace Pollen {
-void UninitializedCopyBackward(FeedDescription_s0061_c350** out, FeedDescription_s0061_c350* a, FeedDescription_s0061_c350* b, FeedDescription_s0061_c350* c, FeedDescription_s0061_c350* d);  // 0x6195d0
 }
 }
 namespace SP {
@@ -3265,69 +3229,7 @@ class cAssetMetadata_s0061_c350 { public:
 }
 namespace SP {
 namespace Pollen {
-struct IDGen { virtual void v0(); virtual void Register(Key3* key, void* data, void* extra); };  // +4
-}
-}
-namespace SP {
-namespace Pollen {
-struct VariantMapVec {   // fixed vector<EA::Variant,N> on the stack (0x18-byte elements, begin at +4)
-  char* mpBegin; char* mpEnd; char* mpCapacity; char* mpFixed; char* mpFixedEnd; char buf[0xf0];
-  void* Index(unsigned* hash);                                         // 0x613d20 (vector_map operator[])
-};
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-void SortFeedIndices(unsigned* b, unsigned* e, void* feed);            // 0x61c140
-}
-}
-namespace SP {
-namespace Pollen {
-struct IndexVec { unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity; void Resize(unsigned n); };   // 0x4cd3c0
-}
-}
-namespace SP {
-namespace Pollen {
 extern "C" bool IsBakeableType(void* list, int a) throw(...);                                  // 0x4bbe20 (cSPAssetDataList::IsBakeableType)
-}
-}
-namespace SP {
-namespace Pollen {
-extern "C" unsigned FUN_004bbc70(void* list, int a, int b, int c, int d) throw(...);
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-void* AllocTx28(unsigned size);                                        // 0x615a00
-}
-}
-namespace SP {
-namespace Pollen {
-void* AllocTx24(unsigned size);                                        // 0x6159d0
 }
 }
 namespace SP {
@@ -3484,12 +3386,76 @@ class cHandshakeTransaction_s0061_d240 : public cITransaction_s0061_d240 {
 }
 namespace SP {
 namespace Pollen {
-bool GetAssetFeedConstructRequest(void* self, void* ppRequest);
+// Feed documents carry an intrusive reference count that is not atomic.
+static inline int ReleaseFeed(cFeedStateTransaction* pDocument) {
+  const int nRefCount = pDocument->mRefCount;
+  pDocument->mRefCount = nRefCount - 1;
+  if (nRefCount - 1 == 0) {
+    pDocument->mRefCount = 1;
+    delete pDocument;
+  }
+  return nRefCount;
 }
+// Points a transaction at a new feed document.
+static inline void SetFeed(cFeedStateTransaction*& feed, cFeedStateTransaction* pDocument) {
+  if (pDocument != feed) {
+    cFeedStateTransaction* const pOld = feed;
+    if (pDocument) ++pDocument->mRefCount;
+    feed = pDocument;
+    if (pOld) ReleaseFeed(pOld);
+  }
 }
-namespace SP {
-namespace Pollen {
-bool EditFeedConstructRequest(void* self, void* ppRequest);
+class AtomParserStream : public EA::RefCountVTemplate<int>, public EA::IO::IStream {  // SP::Feed::AtomParser
+ public:
+  AtomParserStream();  // 0x00541d10
+  virtual ~AtomParserStream();
+  virtual int AddRef();
+  virtual int Release();
+  bool SetDocument(cFeedStateTransaction* pDocument);  // 0x00541fc0
+  bool Open();                                         // 0x005420c0
+  uint32_t mParserState[13];
+};
+class IConfigValues {  // SP::cIConfigManager, as far as it is used here
+ public:
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
+  virtual int GetValue(uint32_t id);  // +0x30
+};
+class RequestTime {  // EA::DateTime::DateTime with the constructors retail inlines
+ public:
+  __int64 mnSeconds;
+  explicit RequestTime(__int64 nSeconds) : mnSeconds(nSeconds) {}
+  explicit RequestTime(EA::DateTime::TimeFrame timeFrame) { Set(timeFrame); }
+  int GetParameter(EA::DateTime::Parameter parameter) const;  // 0x0092df80
+  void Set(EA::DateTime::TimeFrame timeFrame);                // 0x0092e3d0
+  void Add(EA::DateTime::Parameter parameter, int amount);    // 0x0092e470
+};
+template <int kCapacity>
+struct FixedText {  // eastl::fixed_string<char, kCapacity>
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  uint32_t mOverflowAllocator;
+  char* mpPoolBegin;
+  char mBuffer[kCapacity];
+  FixedText() {
+    mpPoolBegin = mBuffer;
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = mBuffer + kCapacity;
+    mBuffer[0] = 0;
+  }
+  ~FixedText() { DeallocateSelf(); }
+  void DeallocateSelf();  // 0x00919a40
+  FixedText& sprintf(const char* pFormat, ...);  // 0x00619510
+};
+typedef FixedText<20> NumberText;
+typedef FixedText<24> TimeText;
+typedef FixedText<60> FeedText;
+template <>
+inline void FixedText<60>::DeallocateSelf() {
+  if ((mpCapacity - mpBegin) > 1) {
+    if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
+  }
+}
 }
 }
 // ---- items of slice s0061d240 end
@@ -4124,42 +4090,6 @@ bool cTxDownload::HandleResult(int err, void* a, void* b)
     }
     return false;}
 
-// @ 0x00617010
-bool cTxThumbnail::ConstructRequest(char** ppOut)
-{
-    cFeedDoc* feed = mpFeed;
-    if (feed) {
-        int count = (int)(feed->mpEntriesEnd - feed->mpEntriesBegin) / 0x118;
-        if (mnEntryIndex <= (unsigned)count) {
-            char* entry = feed->mpEntriesBegin + mnEntryIndex * 0x118;
-            ResourceKey_s0061_6360 key = mAssetKey;
-            key.typeID = 0x2f7d0004;
-            IDatabase* db = (IDatabase*)SP_GetSaveArea(0x11ac19d);
-            if (db) {
-                IRel2** pRecord = &mpRecord;
-                if (*pRecord) {
-                    IRel2* old = *pRecord;
-                    *pRecord = 0;
-                    old->ReleaseSlot2();
-                }
-                if (db->OpenRecord(&key, pRecord, 2, 2, 0, 0)) {
-                    IRecordLite* rec = (IRecordLite*)*pRecord;
-                    const char* url = *(const char**)(entry + 0xa8);
-                    cHttpRequestRef req;
-                    req.mp = 0;
-                    if (CreateHTTPGetRequest(url, rec->GetStream(), req.GetAddressOf())) {
-                        *(int*)(req.mp + 0xd94) = 0x15206f0;
-                        _InterlockedExchangeAdd((volatile long*)(req.mp + 4), 1);
-                        *ppOut = req.mp;
-                    }
-                    req.Release();
-                    return true;
-                }
-            }
-        }
-    }
-    return false;
-}
 
 // support for cFeedAssetTx::HandleResult (0x00617130)
 struct cFeedDocRef_s0061_7130 {  // feed owner: id at +0x18, timed-record table at +0x60
@@ -4175,8 +4105,11 @@ struct IStreamObj_s0061_7130 {
 };
 struct cIDGen_s0061_7130 { bool ReadImportInfo(const void* data, void* pInfo, void** ppStream); };  // 0x005fbb00
 cIDGen_s0061_7130* __cdecl GetIDGen_s0061_7130();  // 0x005f7930
-void* ZoneNew_s0061_7130(unsigned size, const char* name, int a, int b, int c, int d);  // 0x00926020
-struct cResourceReader_s0061_7130 { cResourceReader_s0061_7130* Ctor(int a, void* b, const ResourceKey_s0061_7130* key, int c, int d); };  // 0x008e2380
+struct cResourceReader_s0061_7130 : IObj {  // 0x24 bytes
+  uint32_t mData[8];
+  static void* operator new(size_t size, const char* name, int a, int b, int c, int d);  // 0x00926020
+  cResourceReader_s0061_7130(int a, void* pStream, const ResourceKey_s0061_7130* pKey, int c, int d);  // 0x008e2380
+};
 struct IMgr2_s0061_7130 {  // 0x008de1a0
     virtual int s0(); virtual int s1(); virtual int s2(); virtual int s3(); virtual int s4();
     virtual bool Fn14(const ResourceKey_s0061_7130* key, int a);   // +0x14
@@ -4190,86 +4123,87 @@ struct cFeedAssetTx {
     ResourceKey_s0061_7130 mKey;          // +0x14
     IObj* mp20;                           // +0x20
     IStreamObj_s0061_7130* mp24;          // +0x24
+    void CloseStream() {
+      if (mp24) {
+        mp24->Close24();
+        if (mp24) {
+          IStreamObj_s0061_7130* const stream = mp24;
+          mp24 = 0;
+          stream->ReleaseSlot2();
+        }
+      }
+    }
     bool HandleResult(int err, void* a, void* b);   // 0x00617130
 };
+namespace EA {
+// AutoRefCount for the interfaces above, which release through the third and the second virtual function.
+template <typename T> struct AutoRefCount2 {
+  T* mpObject;
+  AutoRefCount2() : mpObject(0) {}
+  AutoRefCount2(T* pObject) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
+  ~AutoRefCount2() { if (mpObject) mpObject->Release(); }
+};
+template <typename T> struct AutoRefCount1 {
+  T* mpObject;
+  AutoRefCount1() : mpObject(0) {}
+  operator T*() const { return mpObject; }
+  ~AutoRefCount1() { if (mpObject) mpObject->Release4(); }
+  T** AsPPTypeParam() {
+    if (mpObject) {
+      T* const pTemp = mpObject;
+      mpObject = 0;
+      pTemp->Release4();
+    }
+    return &mpObject;
+  }
+};
+}
 
 // @ 0x00617130
 bool cFeedAssetTx::HandleResult(int err, void* a, void* b)
 {
-    bool ok = false;
-    bool failed = false;
-    cAssetDirectory_s0061_7130* dir = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
-    uint32_t id[2];
-    id[0] = 0xffffffffu;
-    id[1] = 0xffffffffu;
-    if (dir->GetServerId(&mKey, id, false))
-        dir->Fn54e7b0(id[0], id[1], 0);
-    if (err == 0) {
-        if (mb8 && mp24) {
-            void* rec = 0;
-            if (GetIDGen_s0061_7130()->ReadImportInfo(mp24->Fn18(), 0, &rec)) {
-                IResMgr* mgr = (IResMgr*)SP::ResourceManager();
-                IDb* db = mgr->FindDatabase(mKey.typeID, -1);
-                void* mem = ZoneNew_s0061_7130(0x24, "Pollinator", 0, 0, 0, 0);
-                IObj* pObj;
-                if (mem)
-                    pObj = (IObj*)((cResourceReader_s0061_7130*)mem)->Ctor(0, rec, &mKey, 0, 0);
-                else
-                    pObj = 0;
-                if (pObj) pObj->AddRef();
-                IObj4* res = 0;
-                if (db->Fn1c(pObj, (void**)&res, 0, mKey.typeID)) {
-                    ResourceKey_s0061_7130* rk = (ResourceKey_s0061_7130*)((char*)res + 8);
-                    *rk = mKey;
-                    SetCachingType(10, res);
-                    FUN_006ad010((char*)res);
-                    IResMgr* m2 = (IResMgr*)SP::ResourceManager();
-                    m2->Fn20(res, 0, SP_GetSaveArea(0x11ac19d), 0, 0);
-                }
-                if (res) res->Release4();
-                if (pObj) pObj->Release();
-            }
-            if (rec) ((IObj*)rec)->Release();
+  bool succeeded = false;
+  cAssetDirectory_s0061_7130* const directory = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
+  uint64_t assetID = ~(uint64_t)0;
+  if (directory->GetServerId(&mKey, (uint32_t*)&assetID, false))
+    ((SP::Pollen::PollinatorAssetDirectory*)directory)->SetPending(assetID, false);
+  bool failed = false;
+  if (err == 0) {
+    if (mb8 && mp24) {
+      EA::AutoRefCount2<IObj> stream;
+      if (GetIDGen_s0061_7130()->ReadImportInfo(mp24->Fn18(), 0, (void**)&stream.mpObject)) {
+        IDb* const database = (IDb*)((IResMgr*)SP::ResourceManager())->FindDatabase(mKey.typeID, -1);
+        EA::AutoRefCount2<IObj> record(new ("Pollinator", 0, 0, 0, 0) cResourceReader_s0061_7130(0, stream.mpObject, &mKey, 0, 0));
+        EA::AutoRefCount1<IObj4> resource;
+        if (database->Fn1c(record.mpObject, (void**)&resource.mpObject, 0, mKey.typeID)) {
+          *(ResourceKey_s0061_7130*)((char*)resource.mpObject + 8) = mKey;
+          FUN_006ac0a0(10, (CacheHolder*)resource.mpObject);
+          FUN_006ad010((char*)resource.mpObject);
+          ((IResMgr*)SP::ResourceManager())->Fn20(resource, 0, SP_GetSaveArea(0x11ac19d), 0, 0);
         }
-        if (((IMgr2_s0061_7130*)GetManager2())->Fn14(&mKey, 0)) {
-            void* x = mp20 ? mp20->Cast(0x2269ed1) : 0;
-            void* area = SP_GetSaveArea(0x11ac19d);
-            SetCachingType(10, x);
-            FUN_006ad010((char*)x);
-            Fn6b4b60_s0061_7130(x, area, 0, 0);
-            if (mp24) {
-                mp24->Close24();
-                if (mp24) {
-                    IStreamObj_s0061_7130* p = mp24;
-                    mp24 = 0;
-                    p->ReleaseSlot2();
-                }
-            }
-            GetMessageServer2()->PostMessage(0x1a7f758, &mKey, 0);
-            if (mb9) {
-                sTimedRec* r = &mpFeed->mpTable[mnIndex];
-                u64 t64 = (u64)r->mTime;
-                uint32_t lo = (uint32_t)t64;
-                uint32_t hi = (uint32_t)(t64 >> 32);
-                if (dir->Fn54e8f0(mpFeed->mId) < t64)
-                    dir->Fn54e8c0(mpFeed->mId, lo, hi);
-            }
-            ok = true;
-        } else {
-            failed = true;
-        }
+      }
     }
-    if (mp24) {
-        mp24->Close24();
-        if (mp24) {
-            IStreamObj_s0061_7130* p = mp24;
-            mp24 = 0;
-            p->ReleaseSlot2();
-        }
+    if (((IMgr2_s0061_7130*)GetManager2())->Fn14(&mKey, 0)) {
+      void* const metadata = mp20 ? mp20->Cast(0x2269ed1) : 0;
+      void* const area = SP_GetSaveArea(0x11ac19d);
+      FUN_006ac0a0(10, (CacheHolder*)metadata);
+      FUN_006ad010((char*)metadata);
+      Fn6b4b60_s0061_7130(metadata, area, 0, 0);
+      CloseStream();
+      GetMessageServer2()->PostMessage(0x1a7f758, &mKey, 0);
+      if (mb9) {
+        const uint64_t entryTime = (uint64_t)mpFeed->mpTable[mnIndex].mTime;
+        if (directory->Fn54e8f0(mpFeed->mId) < entryTime)
+          directory->Fn54e8c0(mpFeed->mId, entryTime);
+      }
+      succeeded = true;
+    } else {
+      failed = true;
     }
-    if (!ok && !failed)
-        dir->Fn54eb10(&mKey, 1);
-    return ok;
+  }
+  CloseStream();
+  if (!succeeded && !failed) directory->Fn54eb10(&mKey, 1);
+  return succeeded;
 }
 
 // @ 0x00617450
@@ -4319,39 +4253,74 @@ void adjust_heap(unsigned* first, int topPosition, int heapSize, int position, u
     promote_heap(first, topPosition, position, value, compare);
 }
 
+// eastl::hash_set<uint64_t>, as far as a walk over it needs
+struct AssetIDNode {
+  uint64_t mValue;
+  AssetIDNode* mpNext;
+};
+struct AssetIDIterator {
+  AssetIDNode* mpNode;
+  AssetIDNode** mpBucket;
+  AssetIDIterator(AssetIDNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+  void increment_bucket() {
+    ++mpBucket;
+    while (*mpBucket == 0) ++mpBucket;
+    mpNode = *mpBucket;
+  }
+  void increment() {
+    mpNode = mpNode->mpNext;
+    while (mpNode == 0) mpNode = *++mpBucket;
+  }
+  AssetIDIterator& operator++() { increment(); return *this; }
+  const uint64_t& operator*() const { return mpNode->mValue; }
+  bool operator!=(const AssetIDIterator& other) const { return mpNode != other.mpNode; }
+};
+struct AssetIDSet {
+  uint32_t mReserved;
+  AssetIDNode** mpBucketArray;
+  uint32_t mnBucketCount;
+  AssetIDIterator begin() {
+    AssetIDIterator it(mpBucketArray);
+    if (!it.mpNode) it.increment_bucket();
+    return it;
+  }
+  AssetIDIterator end() { return AssetIDIterator(mpBucketArray + mnBucketCount); }
+};
+
 // @ 0x006175c0
-void __cdecl RemoveFeedFromAll(cPendingAssetSet* self, const string8_s0061_7130* uri)
+void __cdecl RemoveFeedFromAll(AssetIDSet& assets, const string8_s0061_7130& feedID)
 {
-    cAssetDirectory_s0061_7130* dir = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
-    if (dir) {
-        sFeedMsg msg;
-        msg.key.instanceID = 0;
-        msg.key.typeID = 0;
-        msg.key.groupID = 0;
-        msg.hash = EA::Hash::FNV1_String8(uri->mpBegin, 0x811c9dc5, 0);
-        msg.minusOne = 0xffffffffu;
-        hnode** bucket = self->mpBucketArray;
-        hnode* node = *bucket;
-        if (!node) {
-            ++bucket;
-            while (*bucket == 0) ++bucket;
-            node = *bucket;
+  cAssetDirectory_s0061_7130* const directory = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
+  if (directory) {
+    sFeedMsg message;
+    message.key.instanceID = 0;
+    message.key.typeID = 0;
+    message.key.groupID = 0;
+    const char* const pFeedID = feedID.mpBegin;
+    message.hash = EA::Hash::FNV1_String8(pFeedID, 0x811c9dc5, 0);
+    message.minusOne = 0xffffffffu;
+    for (AssetIDIterator it = assets.begin(), itEnd = assets.end(); it != itEnd; ++it) {
+      ResourceKey_s0061_7130 assetKey = { 0, 0, 0 };
+      if (directory->GetLocalKey(*it, &assetKey)) {
+        ResourceKey_s0061_7130 recordKey = assetKey;
+        recordKey.typeID = 0x30bdee3;
+        EA::AutoRefCount1<IObj4> resource;
+        IResMgr* const manager = (IResMgr*)SP::ResourceManager();
+        if (manager->GetResource(&recordKey, (void**)resource.AsPPTypeParam(), 0, 0, 0, 0)) {
+          cMeta* const metadata = resource.mpObject ? (cMeta*)resource.mpObject->Cast(0x30bdee3) : 0;
+          if (metadata->RemoveFeedURI(&feedID)) {
+            *(ResourceKey_s0061_7130*)((char*)resource.mpObject + 8) = recordKey;
+            void* const area = SP_GetSaveArea(0x11ac19d);
+            FUN_006ac0a0(10, (CacheHolder*)resource.mpObject);
+            FUN_006ad010((char*)resource.mpObject);
+            CreateDownloadJob((IObj*)resource.mpObject, area, 0);
+            message.key = assetKey;
+            GetMessageServer2()->PostMessage(0x64e331c, &message, 0);
+          }
         }
-        hnode* end = self->mpBucketArray[self->mnBucketCount];
-        while (node != end) {
-            ResourceKey_s0061_7130 local;
-            local.instanceID = 0;
-            local.typeID = 0;
-            local.groupID = 0;
-            if (dir->GetLocalKey(node->lo, node->hi, &local))
-                UnsubscribeAsset(local, uri, &msg, local);
-            node = node->next;
-            while (node == 0) {
-                ++bucket;
-                node = *bucket;
-            }
-        }
+      }
     }
+  }
 }
 
 // @ 0x006177b0
@@ -4743,12 +4712,12 @@ void make_heap(unsigned int* first, unsigned int* last, EntryKeyGreater cmp)
 
 // @ 0x00618aa0
 namespace SP { namespace Pollen {
-void sort_heap(unsigned int* first, unsigned int* last, EntryKeyGreater cmp)
+void sort_heap(unsigned int* first, unsigned int* last, cTimeGreaterInl cmp)
 {
   for (; (last - first) > 1; --last) {
     unsigned int tempBottom = *(last - 1);
     *(last - 1) = *first;
-    AdjustHeap(first, 0, (int)(last - first - 1), 0, tempBottom, cmp);
+    adjust_heap(first, 0, (int)(last - first - 1), 0, tempBottom, cmp);
   }
 }
 }}  // namespace SP::Pollen
@@ -4916,20 +4885,21 @@ cEditFeedTransaction_s0061_8150::~cEditFeedTransaction_s0061_8150()
 
 // The feed document's entries as a vector.
 namespace SP { namespace Pollen {
-struct AtomEntries_00618f60 {
+struct AtomEntryList {
   AtomEntry* mpBegin;
   AtomEntry* mpEnd;
   unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  bool empty() const { return mpBegin == mpEnd; }
   AtomEntry& operator[](unsigned n) { return mpBegin[n]; }
 };
-static inline AtomEntries_00618f60& Entries_00618f60(AtomDocument* doc) { return *(AtomEntries_00618f60*)&doc->mpEntriesBegin; }
+static inline AtomEntryList& GetEntryList(AtomDocument* doc) { return *(AtomEntryList*)&doc->mpEntriesBegin; }
 // "context" as an EASTL string: the copy returns the new end.
-struct ContextString_00618f60 : string8_s0061_8150 {
+struct CopiedString8 : string8_s0061_8150 {
   static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
     memcpy(pDestination, pSource, (size_type)(pSourceEnd - pSource));
     return pDestination + (pSourceEnd - pSource);
   }
-  __forceinline explicit ContextString_00618f60(const char* p) {
+  __forceinline explicit CopiedString8(const char* p) {
     const size_type n = (size_type)strlen(p);
     mpBegin = 0; mpEnd = 0; mpCapacity = 0;
     AllocateSelfN(n + 1);
@@ -4939,41 +4909,6 @@ struct ContextString_00618f60 : string8_s0061_8150 {
 };
 }}  // namespace SP::Pollen
 
-// @ 0x00618f60
-namespace SP { namespace Pollen {
-bool cFeedEntryAssetTransaction::ConstructRequest(void** ppRequest)
-{
-  AtomDocument* doc = mpFeed;
-  if (doc) {
-    if (mIndex <= Entries_00618f60(doc).size()) {
-      AtomEntry& entry = Entries_00618f60(doc)[mIndex];
-      if (SP_GetSaveArea(0x11ac19d)) {
-        mTarget.Set(new ("Pollinator", 0, 0, 0, 0) DownloadTarget());
-        ((P_00572620*)&mSession)->assign((O_00572620*)(new ("Pollinator", 0, 0, 0, 0) DownloadSession()));
-        ((::cBufferedStream*)mSession.mp)->Open((EA::COM::IUnknown32_s005c_b060*)mTarget.mp);
-        uint32_t* dst = (uint32_t*)((char*)mTarget.mp + 8);
-        dst[0] = mKey[0];
-        dst[1] = mKey[1];
-        dst[2] = mKey[2];
-        ReqPtrEx req;
-        void* const stream = mSession.mp ? (char*)mSession.mp + 8 : 0;
-        const char* const url = entry.mURL;
-        if (CreateHTTPGetRequest(url, stream, (HTTPRequest_s0061_8150**)&req)) {
-          _InterlockedIncrement(&req.mpObject->mRefCount);
-          {
-            ContextString_00618f60 ctx("context");
-            req.mpObject->SetProperty(&ctx, (char*)mpFeed + 8);
-          }
-          req.mpObject->mCallbackVtbl = (uint32_t)kVtbl15206f0;
-          *ppRequest = req.mpObject;
-        }
-        return true;
-      }
-    }
-  }
-  return false;
-}
-}}  // namespace SP::Pollen
 
 // @ 0x00619150
 namespace SP { namespace Pollen {
@@ -5401,27 +5336,154 @@ bool cUserLookupTransaction_s0061_96c0::ConstructRequest(EA::Internet::HTTPReque
 }
 }}  // namespace SP::Pollen
 
+extern "C" bool __cdecl URL_ConvertPathToEncodedForm(const char* path, void* out, int mode);  // 0x0094b610
+
 // @ 0x0061ad70
 namespace SP { namespace Pollen {
-bool cHandshakeTransaction_s0061_a650::ConstructRequest(void** ppRequest)
+bool cHandshakeTransaction_s0061_a650::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  (void)ppRequest;
+  if (mpMyFeeds && mpSubscriptions) {
+    EA::AutoRefCount<HandshakeParserRetail> parser(new ("Pollinator", 0, 0, 0, 0) HandshakeParserRetail());
+    mHandshakeData.mnField20 = 15;
+    parser->SetLists(&mLocalMyFeeds, &mLocalSubscriptions, &mLocalThirdFeeds, &mHandshakeData);
+    parser->Open();
+
+    string8_s0061_8150 url;
+    MapLookup(0x539f4e1, (String8*)&url);
+    HTTPRequestPtr request;
+    EA::IO::IStream* const responseStream = parser.mpObject;
+    if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
+      request->mpCallbacks = (const void*)kResponseCallbacks;
+      request->AddRef();
+      URL_ConvertPathToEncodedForm(mUser.c_str(), &mUser, 0);
+      request->mRequestHeaders.AddHeaderEntry("Spore-User", mUser);
+      URL_ConvertPathToEncodedForm(mPass.c_str(), &mPass, 0);
+      request->mRequestHeaders.AddHeaderEntry("Spore-Password", mPass);
+      if (mProductCode.size() != 0) request->mRequestHeaders.AddHeaderEntry("Spore-ProductCode", mProductCode);
+
+      AddOnIDs addOnIDs;
+      AddOnNames addOnNames;
+      Iterate2(&addOnNames, &addOnIDs);
+      if (!addOnNames.empty()) {
+        string8_s0061_8150 addOnKeys;
+        addOnKeys.append_sprintf("0x%08x=%ls", addOnIDs[0], addOnNames[0]);
+        const int count = addOnNames.mpEnd - addOnNames.mpBegin;
+        for (int i = 1; i < count; ++i)
+          addOnKeys.append_sprintf(",0x%08x=%ls", addOnIDs[i], addOnNames[i]);
+        request->SetField("AddOnKeys", addOnKeys.mpBegin);
+      }
+      *ppRequest = request;
+      return true;
+    }
+  }
   return false;
 }
+}}  // namespace SP::Pollen
+
+namespace SP { namespace Pollen {
+class cThrottleObj : public IResponseHandler {  // see UTFSpore_Win32/ListItem.cpp
+ public:
+  cThrottleObj();  // 0x0093c430
+  int mnRefCount;
+};
 }}  // namespace SP::Pollen
 
 // @ 0x0061b0e0
 bool SP::Pollen::cTelemetryUploadTransaction::ConstructRequest(EA::Internet::HTTPRequest ** ppRequest)
 {
-  (void)ppRequest;
+  HTTPRequestPtr request(new ("Pollinator", 0, 0, 0, 0) EA::Internet::HTTPRequest_s0061_96c0());
+  if (request) {
+    string8_s0061_8150 url;
+    MapLookup(0x539f953, (String8*)&url);
+    request->SetURL(url.mpBegin);
+    request->SetMethod(EA::Internet::kHTTPMethodPost);
+    request->mpRequestBodyStream.Set((EA::IO::IStream*)mpTelemetryStream.mpObject);
+
+    EA::Internet::RequestHeaders& headers = request->mRequestHeaders;
+    headers.AddHeaderEntry(EA::Internet::kHTTPHeaderFieldContentType, CopiedString8("application/octet-stream"));
+    headers.AddHeaderEntry(EA::Internet::kHTTPHeaderFieldContentLength,
+                           string8_s0061_8150(string8_s0061_8150::CtorSprintf(), "%d",
+                                              ((EA::IO::IStream*)mpTelemetryStream.mpObject)->GetSize()));
+    headers.AddHeaderEntry("Game-Session-ID", string8_s0061_8150(string8_s0061_8150::CtorSprintf(), "%llu", mSession));
+
+    request->AddRef();
+    request->mpHandler.Set(new ("Pollinator", 0, 0, 0, 0) cThrottleObj());
+    request->mpCallbacks = (const void*)kResponseCallbacks;
+    *ppRequest = (EA::Internet::HTTPRequest*)request.mpObject;
+    return true;
+  }
   return false;
 }
 
+inline EA::Messaging::IMessageRC::IMessageRC() {}
+inline EA::Messaging::MessageRC::MessageRC() {}
+namespace SP { namespace Pollen {
+typedef SP::MessageBasicRC<5> YouTubeMessage;
+void SetMessageString8(YouTubeMessage* pMessage, int index, const char* text);      // 0x00618bd0
+void SetMessageString16(YouTubeMessage* pMessage, int index, const wchar_t* text);  // 0x0057cd40
+struct HTTPResponseRetail {  // EA::Internet::HTTPResponse, as far as it is used here
+  uint32_t mReserved0[0x43c / 4];
+  int mnStatusCode;                                      // +0x43c
+  eastl::fixed_string<char, 80> msStatusMessage;         // +0x440
+  uint32_t mReserved1[(0xf3c - 0x4a4) / 4];
+  EA::AutoRefCount<EA::IO::IStream> mpResponseBodyStream;  // +0xf3c
+};
+}}  // namespace SP::Pollen
+
 // @ 0x0061b3b0
-bool SP::Pollen::cYouTubeAuthenticationTransaction::HandleResult(unsigned int ppRequest, EA::Internet::HTTPResponse * a2, SP::Pollen::cTransactionQueue & a3)
+bool SP::Pollen::cYouTubeAuthenticationTransaction::HandleResult(unsigned int result, EA::Internet::HTTPResponse * pResponse, SP::Pollen::cTransactionQueue & queue)
 {
-  (void)ppRequest;
-  return false;
+  HTTPResponseRetail* const response = (HTTPResponseRetail*)pResponse;
+  string8_s0061_8150 text;
+  string8_s0061_8150 errorText;
+  char authentication[256];
+  char userName[64];
+  int errorCode;
+  bool succeeded = false;
+  switch (result) {
+    case 0: {
+      const uint32_t nSize = response->mpResponseBodyStream->GetSize();
+      response->mpResponseBodyStream->SetPosition(0, EA::IO::kPositionTypeBegin);
+      text.resize(nSize);
+      response->mpResponseBodyStream->Read(text.mpBegin, text.size());
+      sscanf(text.mpBegin, "Auth=%s\nYouTubeUser=%s", authentication, userName);
+      succeeded = true;
+      break;
+    }
+    case 5:
+    case 6:
+    case 9:
+      errorText.sprintf("%s", response->msStatusMessage);
+      errorCode = response->mnStatusCode;
+      break;
+    default:
+      if (!response) {
+        errorText = "Cancelled by Pollinator";
+        errorCode = 0;
+      } else {
+        errorText.sprintf("%s", response->msStatusMessage);
+        errorCode = response->mnStatusCode;
+      }
+      break;
+  }
+
+  {
+    EA::AutoRefCount<YouTubeMessage> message(new ("Pollinator", 0, 0, 0, 0) YouTubeMessage());
+    message->mId = 0x55e5212;
+    if (succeeded) {
+      message->mData[0].mUint32 = 1;
+      SetMessageString8(message, 2, authentication);
+      SetMessageString8(message, 3, userName);
+    } else {
+      message->mData[0].mUint32 = 0;
+      message->mData[2].mUint32 = errorCode;
+      SetMessageString8(message, 3, errorText.mpBegin);
+    }
+    message->mData[1].mUint32 = mCheckRegistration ? 1 : 0;
+    GetMessageServer_s0061_c350()->Post(message->mId, message.mpObject, 0);
+  }
+  if (response) response->mpResponseBodyStream.Reset();
+  return succeeded;
 }
 
 namespace SP { namespace Pollen {
@@ -5467,7 +5529,7 @@ bool cYouTubeVideoUploadTransaction_s0061_8150::ConstructRequest(EA::Internet::H
     if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPPostRequest(urlStr, body, async, request.AsPPTypeParam())) {
       request->AddRef();
       request->SetField("client", mClienID.mpBegin);
-      ContextString_00618f60 credential("GoogleLogin auth=");
+      CopiedString8 credential("GoogleLogin auth=");
       request->mRequestHeaders.AddHeaderEntry("Authorization", credential + mAuthenticationToken);
       credential.clear();
       credential.sprintf("%s", "key=");
@@ -5487,14 +5549,57 @@ bool cYouTubeVideoUploadTransaction_s0061_8150::ConstructRequest(EA::Internet::H
 }}  // namespace SP::Pollen
 
 // @ 0x0061b9a0
-namespace SP { namespace Pollen {
-bool PollenRequestHelper(void* self, void* arg)
+bool SP::Pollen::cYouTubeVideoUploadTransaction::HandleResult(unsigned int result, EA::Internet::HTTPResponse * pResponse, SP::Pollen::cTransactionQueue & queue)
 {
-  (void)self;
-  (void)arg;
-  return false;
+  HTTPResponseRetail* const response = (HTTPResponseRetail*)pResponse;
+  bool succeeded = false;
+  const wchar_t* videoID = 0;
+  string8_s0061_8150 errorText;
+  int errorCode;
+  switch (result) {
+    case 0: {
+      cServerResponse* const reply = static_cast<cServerResponse*>(response->mpResponseBodyStream.mpObject);
+      const int state = reply->GetState();
+      const bool closed = reply->Close();
+      if (state == 0 && closed) {
+        videoID = ((cServerResponse_s0061_4050*)reply)->GetField(L"id");
+        succeeded = true;
+      }
+      break;
+    }
+    case 5:
+    case 6:
+    case 9:
+      errorText.sprintf("%s", response->msStatusMessage);
+      errorCode = response->mnStatusCode;
+      break;
+    default:
+      if (!response) {
+        errorText = "Cancelled by Pollinator";
+        errorCode = 0;
+      } else {
+        errorText.sprintf("%s", response->msStatusMessage);
+        errorCode = response->mnStatusCode;
+      }
+      break;
+  }
+
+  {
+    EA::AutoRefCount<YouTubeMessage> message(new ("Pollinator", 0, 0, 0, 0) YouTubeMessage());
+    message->mId = 0x55e8be4;
+    if (succeeded) {
+      message->mData[0].mUint32 = 1;
+      SetMessageString16(message, 1, videoID);
+    } else {
+      message->mData[0].mUint32 = 0;
+      message->mData[1].mUint32 = errorCode;
+      SetMessageString8(message, 2, errorText.mpBegin);
+    }
+    GetMessageServer_s0061_c350()->Post(message->mId, message.mpObject, 0);
+  }
+  if (response) response->mpResponseBodyStream.Reset();
+  return succeeded;
 }
-}}  // namespace SP::Pollen
 
 // the comparison object is one word, handed on by value
 unsigned int* __cdecl Median_0061bbc0(unsigned int* first, unsigned int* middle, unsigned int* last, int compare);             // 0x006168a0
@@ -5541,20 +5646,49 @@ void FixedString8::swap(FixedString8& x)
 }
 }}  // namespace SP::Pollen
 
+__forceinline void* EA::Allocator::FixedAllocatorBase::Malloc() {
+  do {
+    if (mpHeadChunk) {
+      void* const pChunk = mpHeadChunk;
+      mpHeadChunk = mpHeadChunk->mpNext;
+      return pChunk;
+    }
+  } while (AddCore(0, 0));
+  return 0;
+}
 namespace SP { namespace Pollen {
 // The resource database slot a record is opened into.
+extern EA::Allocator::FixedAllocatorBase gImageTransactionPool;  // 0x015f5254
 struct ImageRecordPtr {
   IRecordLite* mpObject;
   IRel2** AsPPTypeParam();  // 0x00c463d0
+  void Reset() {
+    IRel2* const record = (IRel2*)mpObject;
+    if (record) {
+      mpObject = 0;
+      record->ReleaseSlot2();
+    }
+  }
+};
+struct AtomDocumentPtr {  // EA::AutoRefCount<SP::Feed::AtomDocument>
+  AtomDocument* mpObject;
+  AtomDocumentPtr(AtomDocument* pObject) : mpObject(pObject) {
+    if (mpObject) ++mpObject->mRefCount;
+  }
+  operator AtomDocument*() const { return mpObject; }
 };
 // Downloads one of the extra pictures of a feed entry into the asset's PNG record.
 class cGetFeedEntryImageTransaction : public cITransaction_s0061_96c0 {
  public:
-  AtomDocument* mpFeed;               // +0x8
+  AtomDocumentPtr mpFeed;               // +0x8
   uint32_t mnEntryIndex;              // +0xc
   uint32_t mnImageIndex;              // +0x10
   ResourceKey_s0061_6360 mAssetKey;   // +0x14
   ImageRecordPtr mpRecord;            // +0x20
+  static __forceinline void* operator new(size_t) { return gImageTransactionPool.Malloc(); }
+  cGetFeedEntryImageTransaction(AtomDocument* pFeed, uint32_t nEntryIndex, const uint32_t& nImageIndex, ResourceKey_s0061_6360 assetKey)
+      : mpFeed(pFeed), mnEntryIndex(nEntryIndex), mnImageIndex(nImageIndex), mAssetKey(assetKey), mpRecord() {
+  }
   bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061bcf0
 };
 }}  // namespace SP::Pollen
@@ -5564,8 +5698,8 @@ namespace SP { namespace Pollen {
 bool cGetFeedEntryImageTransaction::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
   AtomDocument* const feed = mpFeed;
-  if (feed && mnEntryIndex <= Entries_00618f60(feed).size()) {
-    AtomEntry& entry = Entries_00618f60(feed)[mnEntryIndex];
+  if (feed && mnEntryIndex <= GetEntryList(feed).size()) {
+    AtomEntry& entry = GetEntryList(feed)[mnEntryIndex];
     const ImageURLMap::iterator image = entry.mImageURLs.find(mnImageIndex);
     if (image != entry.mImageURLs.end() && mnImageIndex <= 0xff && image->second.mpBegin != image->second.mpEnd) {
       ResourceKey_s0061_6360 key = mAssetKey;
@@ -5589,6 +5723,110 @@ bool cGetFeedEntryImageTransaction::ConstructRequest(EA::Internet::HTTPRequest_s
   return false;
 }
 }}  // namespace SP::Pollen
+
+namespace SP { namespace Pollen {
+// Downloads the thumbnail of a feed entry into the asset's PNG record.
+class cGetFeedEntryThumbnailTransactionRetail : public cITransaction_s0061_96c0 {
+ public:
+  uint32_t mReserved;                 // +0x8 (a word the generated class does not have)
+  AtomDocument* mpFeed;               // +0xc
+  uint32_t mnEntryIndex;              // +0x10
+  ResourceKey_s0061_6360 mAssetKey;   // +0x14
+  void* mpMetadata;                   // +0x20
+  ImageRecordPtr mpRecord;            // +0x24
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x00617010
+};
+}}  // namespace SP::Pollen
+
+// @ 0x00617010
+bool SP::Pollen::cGetFeedEntryThumbnailTransactionRetail::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+{
+  AtomDocument* const feed = mpFeed;
+  if (feed && mnEntryIndex <= GetEntryList(feed).size()) {
+    AtomEntry& feedEntry = GetEntryList(feed)[mnEntryIndex];
+    ResourceKey_s0061_6360 thumbnailKey = mAssetKey;
+    thumbnailKey.typeID = 0x2f7d0004;
+    IDatabase* const database = (IDatabase*)SP_GetSaveArea(0x11ac19d);
+    if (database) {
+      mpRecord.Reset();
+      if (database->OpenRecord(&thumbnailKey, (IRel2**)&mpRecord.mpObject, 2, 2, 0, 0)) {
+        IRecordLite* const record = mpRecord.mpObject;
+        const char* const url = feedEntry.mThumbnailURL;
+        HTTPRequestHolder pHTTPRequest;
+        if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url, record->GetStream(), pHTTPRequest.AsPPTypeParam())) {
+          pHTTPRequest.mpObject->mpCallbacks = (const void*)kResponseCallbacks;
+          pHTTPRequest.mpObject->AddRef();
+          *ppRequest = pHTTPRequest.mpObject;
+        }
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+namespace SP { namespace Pollen {
+struct EditorResource {  // SP::cEditorResource, 0xac bytes
+  uint32_t mReserved0[2];
+  ResourceKey_s0061_6360 mKey;  // +0x8
+  uint32_t mReserved1[(0xac - 0x14) / 4];
+  EditorResource();  // 0x004b9c70
+};
+struct EditorResourceStreamBase {
+  virtual int AddRef();
+  uint32_t mReserved;
+};
+struct EditorResourceStream : EditorResourceStreamBase, IStreamLite {  // SP::cSPEditorResourceStream, 0x42d0 bytes
+  uint32_t mData[(0x42d0 - 0xc) / 4];
+  EditorResourceStream();              // 0x005cbec0
+  bool Open(EditorResource* pModel);   // 0x005cbd30
+};
+struct EditorResourcePtr {  // EA::AutoRefCount<SP::cEditorResource>
+  EditorResource* mpObject;
+  EditorResourcePtr& operator=(EditorResource* pModel);  // 0x00b5f950
+};
+struct EditorResourceStreamPtr {  // EA::AutoRefCount<SP::cSPEditorResourceStream>
+  EditorResourceStream* mpObject;
+  EditorResourceStreamPtr& operator=(EditorResourceStream* pStream);  // 0x00572620
+};
+// Downloads the creation of a feed entry into an editor model.
+class cGetFeedEntryAssetTransactionRetail : public cITransaction_s0061_96c0 {
+ public:
+  AtomDocument* mpFeed;                   // +0x8
+  uint32_t mnEntryIndex;                  // +0xc
+  ResourceKey_s0061_6360 mAssetKey;       // +0x10
+  EditorResourceStreamPtr mpModelStream;  // +0x1c
+  EditorResourcePtr mpModel;              // +0x20
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x00618f60
+};
+}}  // namespace SP::Pollen
+
+// @ 0x00618f60
+bool SP::Pollen::cGetFeedEntryAssetTransactionRetail::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
+{
+  AtomDocument* const feed = mpFeed;
+  if (feed && mnEntryIndex <= GetEntryList(feed).size()) {
+    AtomEntry& feedEntry = GetEntryList(feed)[mnEntryIndex];
+    if (SP_GetSaveArea(0x11ac19d)) {
+      mpModel = new ("Pollinator", 0, 0, 0, 0) EditorResource();
+      mpModelStream = new ("Pollinator", 0, 0, 0, 0) EditorResourceStream();
+      mpModelStream.mpObject->Open(mpModel.mpObject);
+      mpModel.mpObject->mKey = mAssetKey;
+      HTTPRequestHolder pHTTPRequest;
+      void* stream = mpModelStream.mpObject;
+      stream = static_cast<IStreamLite*>(static_cast<EditorResourceStream*>(stream));
+      const char* const url = feedEntry.mURL;
+      if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url, stream, pHTTPRequest.AsPPTypeParam())) {
+        pHTTPRequest.mpObject->AddRef();
+        pHTTPRequest->SetFieldStr((const string8_s0061_96c0&)CopiedString8("context"), (const string8_s0061_96c0&)mpFeed->mID);
+        pHTTPRequest.mpObject->mpCallbacks = (const void*)kResponseCallbacks;
+        *ppRequest = pHTTPRequest.mpObject;
+      }
+      return true;
+    }
+  }
+  return false;
+}
 
 // @ 0x0061bf50
 namespace SP { namespace Pollen {
@@ -5654,6 +5892,27 @@ cContentValidationTransaction::cContentValidationTransaction(const char* a, cons
   if (c != 0) mStr98.sprintf((const char*)0x13fc850, c);
 }
 }}  // namespace SP::Pollen
+
+inline int Log2(int n)
+{
+  int i;
+  for (i = 0; n; ++i) n >>= 1;
+  return i - 1;
+}
+
+// @ 0x0061c140
+void SortEntries(unsigned* first, unsigned* last, cTimeGreaterInl compare)
+{
+  if (first != last) {  // eastl::sort
+    SP::Pollen::quick_sort_impl(first, last, 2 * Log2((int)(last - first)), (const SP::Pollen::TimeGreater_s0061_b3b0&)compare);
+    if ((int)(last - first) > 28) {
+      insertion_sort(first, first + 28, compare);
+      insertion_sort_unguarded(first + 28, last, compare);
+    } else {
+      insertion_sort(first, last, compare);
+    }
+  }
+}
 
 // @ 0x0061c1c0
 namespace SP { namespace Pollen {
@@ -5730,61 +5989,105 @@ FixedPtrVector_s0061_c350& FixedPtrVector_s0061_c350::operator=(const FixedPtrVe
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061c350
 namespace SP { namespace Pollen {
-bool cAssetFeedTransaction::HandleResult(int code, void* result, Deque* queue)
-{
-  if (result) {
-    void* o = PI(result, 0xf3c);
-    if (o) VFN(o, 0x18, void, (void*))(o);
-  }
-  if (code != 0) return false;
-  cAssetDirectory_s0061_c350* dir = Pollinator_0067cb30()->mpDirectory;
-  char* feed = (char*)PI(this, 8);
-  char* e = (char*)PI(feed, 0x60);
-  char* end = (char*)PI(feed, 0x64);
-  for (; e != end; e += 0x118) {
-    unsigned ka = U(e, 0x10), kb = U(e, 0x14);
-    Key3 local = { 0, 0, 0 };
-    if (ka == U(this, 0xf0) && kb == U(this, 0xf4) && dir && dir->GetLocalKey(ka, kb, &local)) {
-      unsigned* a = (unsigned*)PI(e, 0x8c);
-      unsigned* aend = (unsigned*)PI(e, 0x90);
-      for (; a != aend; a += 5) {
-        unsigned key = *a;
-        FeedEvent* ev;
-        for (;;) {
-          void** h = (void**)gFeedEventPoolHead;
-          if (h) {
-            gFeedEventPoolHead = *h;
-            ev = (FeedEvent*)h;
-            if (ev) {
-              new (ev) FeedEvent((int*)PI(this, 8), (int)((e - (char*)PI(feed, 0x60)) / 0x118), key, local);
-            }
-            break;
-          }
-          if (!((EA::Allocator::FixedAllocatorBase_s0092_6410*)&gFeedEventPool)->AddCore(0, 0)) { ev = 0; break; }
-        }
-        queue->Push(ev, 1);
-        unsigned* vb = (unsigned*)PI(this, 0xf8);
-        unsigned* ve = (unsigned*)PI(this, 0xfc);
-        unsigned* it = LowerBound(vb, ve, &key, *(char*)((char*)this + 0x10c));
-        if (it == ve) {
-          if (ve == (unsigned*)PI(this, 0x100)) {
-            ((SortedUIntVec*)((char*)this + 0xf8))->Insert(it, &key);
-          } else {
-            PI(this, 0xfc) = ve + 1;
-            if (ve) *ve = key;
-          }
-        } else if (key < *it) {
-          ((SortedUIntVec*)((char*)this + 0xf8))->Insert(it, &key);
-        }
+struct ImageIndexSet {  // eastl::vector_set<unsigned>
+  typedef unsigned* iterator;
+  unsigned* mpBegin;
+  unsigned* mpEnd;
+  unsigned* mpCapacity;
+  uint32_t mAllocator[2];
+  uint8_t mCompare;  // +0x14 (an empty eastl::less, handed on by value)
+  iterator begin() { return mpBegin; }
+  iterator end() { return mpEnd; }
+  static __declspec(noinline) iterator __cdecl lower_bound(iterator first, iterator last, const unsigned& value, uint8_t compare) {  // 0x00555a20
+    int d = (int)(last - first);
+    while (d > 0) {
+      const int d2 = d >> 1;
+      iterator i = first + d2;
+      if (*i < value) {
+        first = ++i;
+        d -= d2 + 1;
+      } else {
+        d = d2;
       }
-      return true;
+    }
+    return first;
+  }
+  // The body is visible because the caller's code shows that the value's address is not kept.
+  __declspec(noinline) void DoInsertValue(iterator position, const unsigned& value) {  // 0x005481d0
+    if (mpEnd != mpCapacity) {
+      const unsigned temp = value;
+      ::new (mpEnd) unsigned(*(mpEnd - 1));
+      memmove(position + 1, position, (unsigned)((char*)(mpEnd - 1) - (char*)position));
+      *position = temp;
+      ++mpEnd;
+    } else {
+      const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+      const unsigned nNewSize = nPrevSize ? 2 * nPrevSize : 1;
+      iterator const pNewData = (iterator)operator new[](
+          nNewSize * sizeof(unsigned), "Editor", 0, 0,
+          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+      const unsigned nBefore = (unsigned)(position - mpBegin);
+      memmove(pNewData, mpBegin, nBefore * sizeof(unsigned));
+      ::new (pNewData + nBefore) unsigned(value);
+      memmove(pNewData + nBefore + 1, position, (unsigned)((char*)mpEnd - (char*)position));
+      if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+      mpBegin = pNewData;
+      mpEnd = pNewData + nPrevSize + 1;
+      mpCapacity = pNewData + nNewSize;
     }
   }
-  return false;
-}
+  __forceinline void insert(iterator position, const unsigned& value) {
+    if (position == mpEnd && mpEnd != mpCapacity)
+      ::new (mpEnd++) unsigned(value);
+    else
+      DoInsertValue(position, value);
+  }
+  __forceinline void insert(const unsigned& value) {
+    const iterator itEnd = mpEnd;
+    const iterator itLB = lower_bound(mpBegin, itEnd, value, mCompare);
+    if (itLB == itEnd || value < *itLB) insert(itLB, value);
+  }
+};
+// Asks for the feed entry of one asset, then for each of the entry's extra pictures.
+class cAssetFeedTransaction : public cFeedTransactionBase_s0061_c350 {
+ public:
+  uint64_t mnAssetID;              // +0xf0
+  ImageIndexSet mRequestedImages;  // +0xf8
+  const AtomDocumentPtr& GetFeed() const { return (const AtomDocumentPtr&)mpFeed; }
+  bool HandleResult(unsigned nResult, void* pResponse, Deque* transactionQueue);  // 0x0061c350
+};
 }}  // namespace SP::Pollen
+
+// @ 0x0061c350
+bool SP::Pollen::cAssetFeedTransaction::HandleResult(unsigned nResult, void* pResponse, Deque* transactionQueue)
+{
+  HTTPResponseRetail* const response = (HTTPResponseRetail*)pResponse;
+  if (response && response->mpResponseBodyStream.mpObject) response->mpResponseBodyStream->Close();
+  bool succeeded = false;
+  if (nResult == 0) {
+    cPollenMgr* const pollinator = Pollinator_0067cb30();
+    cAssetDirectory_s0061_c350* const directory = pollinator->mpDirectory;
+    AtomEntry* const itBegin = ((AtomDocument*)mpFeed)->mpEntriesBegin;
+    AtomEntry* const itEnd = ((AtomDocument*)mpFeed)->mpEntriesEnd;
+    for (AtomEntry* it = itBegin; it != itEnd; ++it) {
+      const uint64_t assetID = it->mnAssetID;
+      ResourceKey_s0061_6360 assetKey = { 0, 0, 0 };
+      if (assetID == mnAssetID && directory && directory->GetLocalKey(assetID, (Key3*)&assetKey)) {
+        ImageURLMap::iterator image = it->mImageURLs.begin();
+        const ImageURLMap::iterator imageEnd = it->mImageURLs.end();
+        for (; image != imageEnd; ++image) {
+          unsigned imageIndex = image->first;
+          transactionQueue->Push(new cGetFeedEntryImageTransaction(GetFeed(), (unsigned)(it - itBegin), imageIndex, assetKey), 1);
+          mRequestedImages.insert(imageIndex);
+        }
+        succeeded = true;
+        break;
+      }
+    }
+  }
+  return succeeded;
+}
 
 // @ 0x0061c570
 namespace SP { namespace Pollen {
@@ -5804,32 +6107,27 @@ cGetAssetFeedTransaction_s0061_c350::cGetAssetFeedTransaction_s0061_c350(const F
 }}  // namespace SP::Pollen
 
 // @ 0x0061c610
-namespace SP { namespace Pollen {
-void FDVec::AssignBackward(FeedDescription_s0061_c350* last, FeedDescription_s0061_c350* first, int)
+void SP::Pollen::FeedDescriptionVector::DoAssign(FeedReverseIterator first, FeedReverseIterator last, NontrivialFeedCopyTag)
 {
-  unsigned n = (unsigned)(last - first);
+  const unsigned n = (unsigned)(last - first);
   if (n > (unsigned)(mpCapacity - mpBegin)) {
-    FeedDescription_s0061_c350* nb = AllocCopyBackward(n, last, first);
-    DestroyAndFree(this);
-    mpBegin = nb;
-    mpEnd = nb + n;
-    mpCapacity = nb + n;
-    return;
+    FeedDescription* const pNewData = AllocateAndCopy(n, first, last);
+    FeedDescription* const pOldEnd = mpEnd;
+    for (FeedDescription* p = mpBegin; p < pOldEnd; ++p) p->~FeedDescription();
+    if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewData + n;
+    mpCapacity = mpEnd;
+  } else if (n <= (unsigned)(mpEnd - mpBegin)) {
+    FeedDescription* const pNewEnd = CopyFeeds(first, last, mpBegin);
+    DoDestroyValues(pNewEnd, mpEnd);
+    mpEnd = pNewEnd;
+  } else {
+    const FeedReverseIterator position = first + (mpEnd - mpBegin);
+    CopyFeeds(first, position, mpBegin);
+    mpEnd = UninitializedCopyFeeds(position, last, mpEnd).mpCurrent;
   }
-  unsigned sz = (unsigned)(mpEnd - mpBegin);
-  if (n <= sz) {
-    FeedDescription_s0061_c350* ne = CopyBackward(last, first, mpBegin);
-    DestructRange(ne, mpEnd);
-    mpEnd = ne;
-    return;
-  }
-  FeedDescription_s0061_c350* mid = last - sz;
-  CopyBackward(last, mid, mpBegin);
-  FeedDescription_s0061_c350* res;
-  UninitializedCopyBackward(&res, mid, first, mpEnd, first);
-  mpEnd = res;
 }
-}}  // namespace SP::Pollen
 
 // @ 0x0061c760
 namespace SP { namespace Pollen {
@@ -5859,171 +6157,306 @@ void FDVec::Assign(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061c880
 namespace SP { namespace Pollen {
-unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char flag)
+typedef ResourceKey_s0061_6360 AssetKey;
+// A named value of a feed entry (0x34 bytes).
+struct AtomAttribute {
+  const wchar_t* mName;     // +0x0
+  uint32_t pad[7];
+  EA::Variant mValue;       // +0x20
+};
+typedef char AtomAttributeSize[sizeof(AtomAttribute) == 0x34 ? 1 : -1];
+// eastl::vector_map<uint32_t, EA::Variant> with ten elements of storage inside
+struct AttributePair {
+  uint32_t first;
+  EA::Variant second;
+};
+struct AttributeMap {
+  AttributePair* mpBegin;
+  AttributePair* mpEnd;
+  AttributePair* mpCapacity;
+  uint32_t mAllocatorName;
+  void* mpPoolBegin;
+  uint32_t mReserved14;
+  char mBuffer[0xf0];
+  uint32_t mCompare;
+  AttributeMap() {
+    mpBegin = mpEnd = (AttributePair*)(mpPoolBegin = mBuffer);
+    mpCapacity = (AttributePair*)((char*)mpBegin + 0xf0);
+  }
+  ~AttributeMap() {
+    DestroyRange(mpBegin, mpEnd);
+    if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
+  }
+  static void DestroyRange(AttributePair* first, AttributePair* last) {
+    for (; first < last; ++first) first->~AttributePair();
+  }
+  AttributePair* InsertHint(AttributePair* pHint, const AttributePair& value);  // 0x00613b90
+  // The body is visible because the caller's code shows that the key's address is not kept.
+  __declspec(noinline) EA::Variant& operator[](const uint32_t& key) {  // 0x00613d20
+    AttributePair* it = mpBegin;
+    int nCount = (int)(mpEnd - mpBegin);
+    while (nCount > 0) {  // eastl::lower_bound
+      const int nHalf = nCount >> 1;
+      if (it[nHalf].first < key) {
+        it += nHalf + 1;
+        nCount -= nHalf + 1;
+      } else {
+        nCount = nHalf;
+      }
+    }
+    if (it == mpEnd || key < it->first) {
+      AttributePair value;
+      value.first = key;
+      it = InsertHint(it, value);
+    }
+    return it->second;
+  }
+};
+struct AttributeCache {
+  void AddAsset(uint64_t nAssetID, const AttributeMap& attributes);  // 0x00614280
+};
+struct EntryOrder {  // eastl::vector<unsigned>
+  unsigned* mpBegin;
+  unsigned* mpEnd;
+  unsigned* mpCapacity;
+  uint32_t mAllocator[2];
+  EntryOrder(unsigned n) : mpBegin(0), mpEnd(0), mpCapacity(0) { resize(n); }
+  ~EntryOrder() {
+    if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+  }
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  // The bodies are visible because the caller's code shows that neither keeps the vector's address.
+  __declspec(noinline) void resize(unsigned n) {  // 0x004cd3c0
+    if (n > size()) {
+      const unsigned value = 0;
+      DoInsertValues(mpEnd, n - size(), value);
+    } else {
+      mpEnd = mpBegin + n;
+    }
+  }
+  __declspec(noinline) void DoInsertValues(unsigned* position, unsigned n, const unsigned& value) {  // 0x004cea40
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+      if (n > 0) {
+        const unsigned temp = value;
+        memmove(position + n, position, (unsigned)((char*)mpEnd - (char*)position));
+        for (unsigned i = 0; i < n; ++i) position[i] = temp;
+        mpEnd += n;
+      }
+    } else {
+      const unsigned nPrevSize = size();
+      const unsigned nGrowSize = nPrevSize ? 2 * nPrevSize : 1;
+      const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+      unsigned* const pNewData = (unsigned*)operator new[](
+          nNewSize * sizeof(unsigned), "Editor", 0, 0,
+          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+      const unsigned nBefore = (unsigned)(position - mpBegin);
+      memmove(pNewData, mpBegin, nBefore * sizeof(unsigned));
+      for (unsigned i = 0; i < n; ++i) pNewData[nBefore + i] = value;
+      memmove(pNewData + nBefore + n, position, (unsigned)((char*)mpEnd - (char*)position));
+      if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+      mpBegin = pNewData;
+      mpEnd = pNewData + nPrevSize + n;
+      mpCapacity = pNewData + nNewSize;
+    }
+  }
+};
+struct AssetNameString {  // eastl::basic_string<wchar_t>
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  uint32_t mAllocatorName;
+  AssetNameString() : mpBegin(gEmptyWide), mpEnd(gEmptyWide), mpCapacity(gEmptyWide + 1) {}
+  ~AssetNameString() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
+  }
+};
+struct AssetMetadataRetail {
+  virtual int AddRef();
+  virtual int Release();
+  virtual ~AssetMetadataRetail();
+  virtual void* AsInterface(uint32_t id);
+  int mnRefCount;
+  AssetKey mKey;           // +0x8
+  uint32_t mData[(0xd8 - 0x14) / 4];
+  AssetMetadataRetail();                                                                        // 0x00550450
+  bool SetMetadata(const AssetKey& key, const AtomEntry* pEntry, const string8_s0061_8150& feedID);  // 0x00550da0
+  bool UpdateMetadata(const AtomEntry* pEntry, const string8_s0061_8150& feedID);               // 0x00551ba0
+  int GetFeedCount() const;                                                                     // 0x005508e0
+  const uint64_t& GetAssetID() const;                                                           // 0x005507a0
+};
+typedef EA::AutoRefCount<AssetMetadataRetail> AssetMetadataPtr;
+struct AssetDirectoryRetail {
+  bool GetLocalKey(uint64_t nAssetID, AssetKey* pKey);        // 0x0054e460
+  void AddAsset(uint64_t nAssetID, const AssetKey& key);      // 0x0054e250
+  void SetIsPending(uint64_t nAssetID, bool bPending);        // 0x0054e7b0
+  bool GetIsPending(uint64_t nAssetID);                       // 0x0054e740
+};
+struct IAssetKeyGenerator {
+  virtual void v0();
+  virtual void CreateKey(AssetKey& key, uint32_t typeID, uint32_t entity, uint32_t a, uint32_t mask, uint32_t b);
+};
+extern "C" uint32_t EditorResourceTypeToEntity_004bbc70(uint32_t typeID, int special) throw(...);  // 0x004bbc70
+struct IAssetResourceManager {
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual bool GetResource(const AssetKey& key, AssetMetadataRetail** ppResource, int a, int b, int c, int d);
+};
+class cGetEntryThumbnailTransaction {
+ public:
+  static void* operator new(size_t n);  // 0x00615a00
+  cGetEntryThumbnailTransaction(AssetKey key, AssetMetadataRetail* pMetadata, AtomDocument* pFeed, uint32_t nEntry, bool bOnly);  // 0x006163e0
+  uint32_t mData[0x28 / 4];
+};
+class cGetEntryAssetTransaction {
+ public:
+  static void* operator new(size_t n);  // 0x006159d0
+  cGetEntryAssetTransaction(const AssetKey& key, AtomDocument* pFeed, uint32_t nEntry);  // 0x00616300
+  uint32_t mData[0x24 / 4];
+};
+struct AssetUpdatedMessage {
+  uint32_t mnFeedIDHash;
+  int mbUpdated;
+  AssetKey mKey;
+  AssetUpdatedMessage() { mKey.instanceID = 0; mKey.typeID = 0; mKey.groupID = 0; }
+};
+struct FeedRequestedMessage {
+  uint32_t mnCount;
+  uint32_t mnFeedType;
+  const wchar_t* mpTitle;
+  FeedRequestedMessage(uint32_t nCount, uint32_t nFeedType, const wchar_t* pTitle) : mnCount(nCount), mnFeedType(nFeedType), mpTitle(pTitle) {}
+};
+unsigned RequestAssetsFromFeed(AtomDocument* pFeed, unsigned nMaxCount, Deque& transactionQueue, char bCachedOnly);
+}}  // namespace SP::Pollen
+
+// @ 0x0061c880
+unsigned SP::Pollen::RequestAssetsFromFeed(AtomDocument* pFeed, unsigned nMaxCount, Deque& transactionQueue, char bCachedOnly)
 {
-  unsigned count = 0;
-  cPollenMgr* mgr = Pollinator_0067cb30();
-  cAssetDirectory_s0061_c350* dir = mgr->mpDirectory;
-  if (PI(feed, 0x60) == PI(feed, 0x64)) return 0;
-  char notifyDone = *(char*)((char*)feed + 0x74);
+  unsigned nDLCount = 0;
+  AssetDirectoryRetail* const pAssetDir = (AssetDirectoryRetail*)Pollinator_0067cb30()->mpDirectory;
+  if (!GetEntryList(pFeed).empty()) {
+  const bool bNotify = pFeed->mbNotify;
   SP_GetSaveArea(0x11ac19d);
   SP::ResourceManager();
-  IndexVec idx = { 0, 0, 0 };
-  idx.Resize((unsigned)(((char*)PI(feed, 0x64) - (char*)PI(feed, 0x60)) / 0x118));
-  unsigned* ib = idx.mpBegin;
-  unsigned n = (unsigned)(idx.mpEnd - idx.mpBegin);
-  for (unsigned i = 0; i < n; i++) ib[i] = i;
-  SortFeedIndices(idx.mpBegin, idx.mpEnd, feed);
-  unsigned* ip = ib;
-  if (ip != idx.mpEnd) {
-    do {
-      if (maxCount <= count) break;
-      unsigned entryIdx = *ip;
-      char* entry = (char*)PI(feed, 0x60) + entryIdx * 0x118;
-      unsigned ka = U(entry, 0x10), kb = U(entry, 0x14);
-      if ((ka != 0 || kb != 0) && (ka & kb) != 0xffffffff) {
-        Key3 local = { 0, 0, 0 };
-        bool found = dir->GetLocalKey(ka, kb, &local);
-        if (!found) {
-          if (!flag) {
-            cAssetMetadata_s0061_c350* md = new("Pollinator", 0, 0, 0, 0) cAssetMetadata_s0061_c350();
-            if (md) md->AddRef();
-            bool ok = IsBakeableType(PI(entry, 0xc8), 0);
-            IDGen* gen = *(IDGen**)IDGenerator_0067de60();
-            unsigned x = FUN_004bbc70(PI(entry, 0xc8), 1, 0, ok ? 0x62 : 0, 0);
-            ((IDGen*)gen)->Register(&local, PI(entry, 0xc8), (void*)x);
-            local.b = (unsigned)I(entry, 0xc8);
-            struct { wchar_t* b; wchar_t* e; wchar_t* c; } ws = { gEmptyWide, gEmptyWide, gEmptyWide + 1 };
-            WStr_Format(&ws, L"%s(%llu)", PI(entry, 0x18), ka, kb);
-            Key3 saved = local;
-            if (md->GetCreatureName(&local, entry, (char*)feed + 8)) {
-              U(md, 8) = saved.a;
-              U(md, 0xc) = 0x30bdee3;
-              U(md, 0x10) = saved.c;
-              unsigned* kp = ((unsigned*)((S_005507a0*)md)->f());
-              dir->AddMapping(kp[0], kp[1], &local);
-              kp = ((unsigned*)((S_005507a0*)md)->f());
-              ((PollinatorAssetDirectory*)dir)->SetPending(*(unsigned __int64*)kp, true);
-              if (ok) {
-                TxA* t = (TxA*)AllocTx28(0x28);
-                Deque* q = queue;
-                void* r = t ? t->Init(local, md, feed, (void*)entryIdx, 0) : 0;
-                q->Push(r, 1);
-                TxB* t2 = (TxB*)AllocTx24(0x24);
-                void* r2 = t2 ? t2->Init(&local, feed, (void*)entryIdx) : 0;
-                q->Push(r2, 1);
-              } else if (local.b == 0x366a930d) {
-                TxA* t = (TxA*)AllocTx28(0x28);
-                void* r = t ? t->Init(local, md, feed, (void*)entryIdx, 1) : 0;
-                queue->Push(r, 1);
-              }
-              count++;
-            }
-            if (((char*)ws.c - (char*)ws.b & ~1) > 2 && ws.b) operator delete[](ws.b);
-            if (md) md->Release();
+  EntryOrder order(GetEntryList(pFeed).size());
+  unsigned* const itBegin = order.mpBegin;
+  unsigned* const itEnd = order.mpEnd;
+  const unsigned nEntries = (unsigned)(itEnd - itBegin);
+  for (unsigned i = 0; i < nEntries; ++i) itBegin[i] = i;
+  SortEntries(itBegin, itEnd, (const cTimeGreaterInl&)pFeed);
+  for (unsigned* it = itBegin; it != order.mpEnd; ++it) {
+    if (nDLCount >= nMaxCount) break;
+    const unsigned nEntry = *it;
+    AtomEntry* const pEntry = pFeed->mpEntriesBegin + nEntry;
+    const uint64_t nAssetID = pEntry->mnAssetID;
+    if (nAssetID == 0 || nAssetID == ~(uint64_t)0) continue;
+    AssetKey assetKey = { 0, 0, 0 };
+    if (!pAssetDir->GetLocalKey(nAssetID, &assetKey)) {
+      if (!bCachedOnly) {
+        AssetMetadataPtr pMetadata(new ("Pollinator", 0, 0, 0, 0) AssetMetadataRetail);
+        const bool bBakeable = IsBakeableType((void*)pEntry->mResourceType, 0);
+        const uint32_t nMask = bBakeable ? 0x62 : 0;
+        ((IAssetKeyGenerator*)IDGenerator_0067de60())->CreateKey(assetKey, pEntry->mResourceType, EditorResourceTypeToEntity_004bbc70(pEntry->mResourceType, 1), 0, nMask, 0);
+        assetKey.typeID = pEntry->mResourceType;
+        AssetNameString savePrefix;
+        WStr_Format(&savePrefix, L"%s(%llu)", pEntry->mName, nAssetID);
+        AssetKey recordKey = assetKey;
+        recordKey.typeID = 0x30bdee3;
+        if (pMetadata->SetMetadata(assetKey, pEntry, pFeed->mID)) {
+          pMetadata->mKey = recordKey;
+          pAssetDir->AddAsset(pMetadata->GetAssetID(), assetKey);
+          pAssetDir->SetIsPending(pMetadata->GetAssetID(), true);
+          if (bBakeable) {
+            transactionQueue.Push(new cGetEntryThumbnailTransaction(assetKey, pMetadata.mpObject, pFeed, nEntry, false), 1);
+            transactionQueue.Push(new cGetEntryAssetTransaction(assetKey, pFeed, nEntry), 1);
+          } else if (assetKey.typeID == 0x366a930d) {
+            transactionQueue.Push(new cGetEntryThumbnailTransaction(assetKey, pMetadata.mpObject, pFeed, nEntry, true), 1);
           }
-        } else if (!flag) {
-          Key3 k = { local.a, 0x30bdee3, local.c };
-          void* obj = 0;
-          void* rm = SP::ResourceManager();
-          if (obj) { void* o = obj; obj = 0; VFN(o, 4, void, (void*))(o); }
-          if (VFN(rm, 0xc, bool, (void*, Key3*, void**, int, int, int, int))(rm, &k, &obj, 0, 0, 0, 0)) {
-            cAssetMetadata_s0061_c350* md2 = obj ? (cAssetMetadata_s0061_c350*)VFN(obj, 0xc, void*, (void*, unsigned))(obj, 0x30bdee3) : 0;
-            int before = md2->FUN_005508e0();
-            if (md2->UpdateFromEntry(entry, (char*)feed + 8)) {
-              U(obj, 8) = k.a;
-              U(obj, 0xc) = k.b;
-              U(obj, 0x10) = k.c;
-              void* sa = SP_GetSaveArea(0x11ac19d);
-              FUN_006ac0a0(10, (CacheHolder*)obj);
-              FUN_006ad010((char*)obj);
-              CreateDownloadJob((IAddRef*)obj, (SubOwner_s0061_6360*)sa, 0);
-              unsigned* kp = ((unsigned*)((S_005507a0*)md2)->f());
-              if (!((PollinatorAssetDirectory*)dir)->IsPending(*(unsigned __int64*)kp) && before != md2->FUN_005508e0()) {
-                struct { unsigned hash; int one; Key3 key; } msg;
-                msg.hash = EA::Hash::FNV1_String8(*(const char**)((char*)feed + 8), 0x811c9dc5, 0);
-                msg.one = 1;
-                msg.key = local;
-                GetMessageServer_s0061_c350()->Post(0x64e331c, &msg, 0);
-              }
-            }
-          }
-          if (obj) VFN(obj, 4, void, (void*))(obj);
+          ++nDLCount;
         }
-        if (local.a != 0) {
-          Pollinator_0067cb30();
-          if (((cListenerSet*)Pollinator_0067cb30()->mpCache)->contains(local.b)) {
-            VariantMapVec vv;
-            vv.mpBegin = vv.mpEnd = vv.buf;
-            vv.mpFixed = vv.buf; vv.mpFixedEnd = vv.buf + sizeof(vv.buf); vv.mpCapacity = vv.buf + sizeof(vv.buf);
-            char* ap = (char*)PI(entry, 0x78);
-            while (ap != (char*)PI(entry, 0x7c)) {
-              unsigned h = EA::Hash::FNV1_String16(*(const wchar_t**)ap, 0x811c9dc5, 1);
-              EA::Variant* v = (EA::Variant*)vv.Index(&h);
-              *v = *(EA::Variant*)(ap + 0x20);
-              ap += 0x34;
-            }
-            Pollinator_0067cb30()->mpCache->AddAsset(ka, kb, &vv);
-            for (char* vp = vv.mpBegin + 4; vp < vv.mpEnd; vp += 0x18) {
-              if (*(unsigned char*)(vp + 0x10) & 4) ((EA::Variant*)vp)->Destruct(false);
-            }
-            if (vv.mpBegin && vv.mpBegin != vv.mpFixed) operator delete[](vv.mpBegin);
+      }
+    } else if (!bCachedOnly) {
+      AssetKey recordKey = assetKey;
+      recordKey.typeID = 0x30bdee3;
+      EA::AutoRefCount<AssetMetadataRetail> pResource;
+      IAssetResourceManager* const pManager = (IAssetResourceManager*)SP::ResourceManager();
+      if (pManager->GetResource(recordKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+        AssetMetadataRetail* const pMetadata = pResource.mpObject ? (AssetMetadataRetail*)pResource.mpObject->AsInterface(0x30bdee3) : 0;
+        const int nFeedCount = pMetadata->GetFeedCount();
+        if (pMetadata->UpdateMetadata(pEntry, pFeed->mID)) {
+          pResource.mpObject->mKey = recordKey;
+          void* const pSaveArea = SP_GetSaveArea(0x11ac19d);
+          FUN_006ac0a0(10, (CacheHolder*)pResource.mpObject);
+          FUN_006ad010((char*)pResource.mpObject);
+          CreateDownloadJob((IAddRef*)pResource.mpObject, (SubOwner_s0061_6360*)pSaveArea, 0);
+          if (!pAssetDir->GetIsPending(pMetadata->GetAssetID()) && nFeedCount != pMetadata->GetFeedCount()) {
+            AssetUpdatedMessage message;
+            const char* const pFeedID = pFeed->mID.mpBegin;
+            message.mnFeedIDHash = EA::Hash::FNV1_String8(pFeedID, 0x811c9dc5, 0);
+            message.mbUpdated = 1;
+            message.mKey = assetKey;
+            GetMessageServer_s0061_c350()->Post(0x64e331c, &message, 0);
           }
         }
       }
-      ip++;
-    } while (ip != idx.mpEnd);
-  } else {
-    count = 0;
+    }
+    if (assetKey.instanceID != 0) {
+      cListenerSet* const pCachedTypes = (cListenerSet*)Pollinator_0067cb30()->mpCache;
+      if (pCachedTypes->contains(assetKey.typeID)) {
+        AttributeMap attributes;
+        for (AtomAttribute* pAttribute = pEntry->mpAttributesBegin; pAttribute != pEntry->mpAttributesEnd; ++pAttribute)
+        {
+          const wchar_t* const pName = pAttribute->mName;
+          attributes[EA::Hash::FNV1_String16(pName, 0x811c9dc5, 1)] = pAttribute->mValue;
+        }
+        cPollenMgr* const pPollinator = Pollinator_0067cb30();
+        ((AttributeCache*)pPollinator->mpCache)->AddAsset(nAssetID, attributes);
+      }
+    }
   }
-  if (notifyDone && count) {
-    struct { unsigned count; int a; int b; } msg;
-    msg.count = count;
-    msg.a = I(feed, 0x1c);
-    msg.b = (PI(feed, 0x78) == PI(feed, 0x7c)) ? 0 : I(feed, 0x78);
-    GetMessageServer_s0061_c350()->Post(0x7bd0aaa, &msg, 0);
+  if (bNotify && nDLCount > 0) {
+    if (pFeed->mpTitleBegin == pFeed->mpTitleEnd)
+      GetMessageServer_s0061_c350()->Post(0x7bd0aaa, &FeedRequestedMessage(nDLCount, pFeed->mnFeedType, 0), 0);
+    else
+      GetMessageServer_s0061_c350()->Post(0x7bd0aaa, &FeedRequestedMessage(nDLCount, pFeed->mnFeedType, pFeed->mpTitleBegin), 0);
   }
-  if (idx.mpBegin && ((int*)idx.mpBegin)[-1]) operator delete[](idx.mpBegin);
-  return count;
+  }
+  return nDLCount;
 }
-}}  // namespace SP::Pollen
 
 // @ 0x0061cf60
 namespace SP { namespace Pollen {
-bool cGetAssetFeedTransaction_s0061_c350::HandleResult(int code, void* result, Deque* queue)
+bool cGetAssetFeedTransaction_s0061_c350::HandleResult(int nResult, void* pResponse, Deque* transactionQueue)
 {
-  if (result) {
-    void* o = PI(result, 0xf3c);
-    if (o) VFN(o, 0x18, void, (void*))(o);
-  }
+  HTTPResponseRetail* const response = (HTTPResponseRetail*)pResponse;
+  if (response && response->mpResponseBodyStream.mpObject) response->mpResponseBodyStream->Close();
   Pollinator_0067cb30();
-  bool ret = false;
-  if (code != 0) {
+  bool succeeded = false;
+  if (nResult != 0) {
     if (mFeedType == 1) GetMessageServer_s0061_c350()->Post(0x3d1cd0b, 0, 0);
-    return ret;
-  }
-  {
-    FeedDescription_s0061_c350 desc;
-    FillFeedInfo((void*)mpFeed, &desc);
+  } else {
+    FeedDescription_s0061_c350 feedDescription;
+    FillFeedInfo(mpFeed, &feedDescription);
     if (mFeedType == 1) {
-      Pollinator_0067cb30()->Notify(0x3d1cd0b, &desc);
-      GetMessageServer_s0061_c350()->Post(0x3d1cd0b, &desc, 0);
+      Pollinator_0067cb30()->Notify(0x3d1cd0b, &feedDescription);
+      GetMessageServer_s0061_c350()->Post(0x3d1cd0b, &feedDescription, 0);
     }
-    unsigned want = 0xffffffff;
-    if (mFeedType == 0) want = mnCount;
-    unsigned got = RequestAssetsFromFeed((void*)mpFeed, want, queue, mFlag);
-    ((DateTimeLike*)&desc)->Set(1);
-    ((PollinatorAssetDirectory*)Pollinator_0067cb30()->mpDirectory)->SetAuthorB((unsigned)desc.tail, *(unsigned __int64*)&desc.lo);
-    if (mFeedType == 0 && got < mnCount && PI((void*)mpFeed, 0x60) != PI((void*)mpFeed, 0x64)) {
-      TxC* t = (TxC*)FUN_006158b0(0xf0);
-      void* r = t ? t->Init(0, mnIntParam, mnCount - got, (void*)(mUnk18 + 1)) : 0;
-      queue->Push(r, 0);
+    unsigned maxCount = 0xffffffff;
+    if (mFeedType == 0) maxCount = mnCount;
+    cFeedStateTransaction* const feed = mpFeed;
+    const unsigned requested = RequestAssetsFromFeed((AtomDocument*)feed, maxCount, *transactionQueue, mFlag);
+    const RequestTime now(EA::DateTime::kTimeFrameUTC);
+    const __int64 viewed = now.mnSeconds;
+    cPollenMgr* const pollinator = Pollinator_0067cb30();
+    ((PollinatorAssetDirectory*)pollinator->mpDirectory)->SetAuthorB(feedDescription.mnIDHash, viewed);
+    if (mFeedType == 0 && requested < mnCount && !GetEntryList((AtomDocument*)mpFeed).empty()) {
+      TxC* const memory = (TxC*)FUN_006158b0(0xf0);
+      transactionQueue->Push(memory ? memory->Init(0, mnIntParam, mnCount - requested, (void*)(mUnk18 + 1)) : 0, 0);
     }
-    ret = true;
+    succeeded = true;
   }
-  return ret;
+  return succeeded;
 }
 }}  // namespace SP::Pollen
 
@@ -6049,7 +6482,7 @@ bool cEditFeedTransaction_s0061_c350::HandleResult(int code, void* result, Deque
       if (PI(this, 0x5c))
         RemoveFeedFromAll((char*)this + 0x50, (char*)this + 0x10);
     }
-    RequestAssetsFromFeed((void*)mpFeed, 0xffffffff, queue, 0);
+    RequestAssetsFromFeed((AtomDocument*)mpFeed, 0xffffffff, *queue, 0);
     ret = true;
   }
   return ret;
@@ -6077,20 +6510,156 @@ cFeedStateTransaction::~cFeedStateTransaction()
 
 // @ 0x0061d380
 namespace SP { namespace Pollen {
-bool GetAssetFeedConstructRequest(void* self, void* ppRequest)
+bool cGetAssetFeedTransaction_s0061_c350::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  (void)self;
-  (void)ppRequest;
+  SetFeed(mpFeed, new ("Pollinator", 0, 0, 0, 0) cFeedStateTransaction());
+  EA::AutoRefCount<AtomParserStream> parser(new ("Pollinator", 0, 0, 0, 0) AtomParserStream());
+  parser->SetDocument(mpFeed);
+  parser->Open();
+
+  string8_s0061_c350 url;
+  switch (mFeedType) {
+    case kCityMatchFeed: MapLookup(0x539e135, (String8*)&url); break;
+    case kRecentFeed: MapLookup(0x539e146, (String8*)&url); break;
+    case kRefillFeed: url = mStringParam; break;
+    case kSubscribeToFeed:
+      MapLookup(0x541aed9, (String8*)&url);
+      url.append(mStringParam);
+      break;
+    case kFeedLinkBased: MapLookup(0xe10f3837, (String8*)&url); break;
+    default: return false;
+  }
+
+  HTTPRequestPtr request;
+  EA::IO::IStream* const responseStream = parser.mpObject;
+  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
+    request->mpCallbacks = (const void*)kResponseCallbacks;
+    uint64_t since = 0;
+    switch (mFeedType) {
+      case kRecentFeed:
+      case kRefillFeed:
+        if (((IConfigValues*)SP::ConfigManager())->GetValue(0x685a785)) {
+          RequestTime oldest(EA::DateTime::kTimeFrameUTC);
+          oldest.Add(EA::DateTime::kParameterDayOfMonth, -((IConfigValues*)SP::ConfigManager())->GetValue(0x685a821));
+          since = oldest.mnSeconds;
+        }
+        break;
+    }
+
+    bool added = true;
+    switch (mFeedType) {
+      case kCityMatchFeed: {
+        NumberText function;
+        function.sprintf("%u", mnIntParam);
+        added = request->SetField("asset.function", function.mpBegin);
+        NumberText page;
+        page.sprintf("%u", mUnk18);
+        added = request->SetField("page", page.mpBegin) || added;
+        break;
+      }
+      case kRecentFeed: {
+        const char* const uri = mStringParam.mpBegin;
+        added = request->SetField("uri", uri);
+        if (since != 0) {
+          RequestTime time(since);
+          TimeText text;
+          text.sprintf("%04u-%02u-%02dT%02d:%02d:%02dZ", time.GetParameter(EA::DateTime::kParameterYear),
+                       time.GetParameter(EA::DateTime::kParameterMonth), time.GetParameter(EA::DateTime::kParameterDayOfMonth),
+                       time.GetParameter(EA::DateTime::kParameterHour), time.GetParameter(EA::DateTime::kParameterMinute),
+                       time.GetParameter(EA::DateTime::kParameterSecond));
+          added = request->SetField("since", text.mpBegin) || added;
+        }
+        break;
+      }
+      case kRefillFeed: {
+        PollinatorAssetDirectory* const directory = (PollinatorAssetDirectory*)((::cPollinatorDir*)Pollinator_0067cb30())->mpAssetDirectory;
+        uint64_t updated = directory->GetAuthorA(mnIntParam);
+        if (updated < since) updated = since;
+        RequestTime time(updated);
+        TimeText text;
+        text.sprintf("%04u-%02u-%02dT%02d:%02d:%02dZ", time.GetParameter(EA::DateTime::kParameterYear),
+                     time.GetParameter(EA::DateTime::kParameterMonth), time.GetParameter(EA::DateTime::kParameterDayOfMonth),
+                     time.GetParameter(EA::DateTime::kParameterHour), time.GetParameter(EA::DateTime::kParameterMinute),
+                     time.GetParameter(EA::DateTime::kParameterSecond));
+        added = request->SetField("since", text.mpBegin);
+        break;
+      }
+      case kFeedLinkBased:
+        for (uint32_t i = 0; i < mAssets.size(); ++i) {
+          const uint64_t id = mAssets[i];
+          if (id != ~(uint64_t)0 && id != 0) {
+            string8_s0061_a650 text(string8_s0061_a650::CtorSprintf(), "%I64u", id);
+            request->SetField("id", text.mpBegin);
+          }
+        }
+        break;
+    }
+    if (added) {
+      request->AddRef();
+      *ppRequest = request;
+      return true;
+    }
+  }
   return false;
 }
 }}  // namespace SP::Pollen
 
 // @ 0x0061d960
 namespace SP { namespace Pollen {
-bool EditFeedConstructRequest(void* self, void* ppRequest)
+bool cEditFeedTransaction_s0061_a650::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  (void)self;
-  (void)ppRequest;
+  SetFeed(mpFeed, new ("Pollinator", 0, 0, 0, 0) cFeedStateTransaction());
+  EA::AutoRefCount<AtomParserStream> parser(new ("Pollinator", 0, 0, 0, 0) AtomParserStream());
+  parser->SetDocument(mpFeed);
+  parser->Open();
+
+  string8_s0061_c350 url;
+  switch (mOpType.v) {
+    case 0: MapLookup(0x539e13b, (String8*)&url); break;
+    case 1: MapLookup(0x539e141, (String8*)&url); break;
+    default: return false;
+  }
+
+  HTTPRequestPtr request;
+  EA::IO::IStream* const responseStream = parser.mpObject;
+  if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url.mpBegin, responseStream, request.AsPPTypeParam())) {
+    request->mpCallbacks = (const void*)kResponseCallbacks;
+    request->SetField("scDesc", mFeedDescription.mpBegin);
+    bool added;
+    switch (mOpType.v) {
+      case 0: {
+        FeedText text;
+        added = request->SetField("scName", mFeedURI.c_str());
+        AssetIDIterator it = mAssetsToAdd.begin();
+        for (AssetIDNode* const pEnd = mAssetsToAdd.end_node(); it.mpNode != pEnd; ++it) {
+          text.sprintf("%lld", *it);
+          added = request->SetField("asset", text.mpBegin);
+        }
+        break;
+      }
+      case 1: {
+        FeedText text;
+        added = request->SetField("scId", mFeedURI.c_str());
+        AssetIDIterator it = mAssetsToAdd.begin();
+        for (AssetIDNode* const pEnd = mAssetsToAdd.end_node(); it.mpNode != pEnd; ++it) {
+          text.sprintf("%lld", *it);
+          added = request->SetField("scAdd", text.mpBegin);
+        }
+        AssetIDIterator itRemove = mAssetsToRemove.begin();
+        for (AssetIDNode* const pEnd = mAssetsToRemove.end_node(); itRemove.mpNode != pEnd; ++itRemove) {
+          text.sprintf("%lld", *itRemove);
+          added = request->SetField("scRemove", text.mpBegin);
+        }
+        break;
+      }
+      default: return false;
+    }
+    if (added) {
+      request->AddRef();
+      *ppRequest = request;
+      return true;
+    }
+  }
   return false;
 }
 }}  // namespace SP::Pollen

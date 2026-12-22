@@ -1,1 +1,0 @@
-005d1640  6  layout: retail pads the top of the outer loop (jmp over lea ebx,[ebx]) and not the release loop, and stores the overflow zero as an immediate; ours pads the release loop and shares edi = 0 with the index
