@@ -3,6 +3,5 @@
 0077f5a0 59 shadow-proximity update complete; SSE register scheduling and the dx/dy/dz vs r*r evaluation order differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 0077f6a0 551 cShadowWorld::SetLightingWorld property block complete (constant field init through +0x21c, property-host vtable+0x38, F_6a08b0/F_6a10c0/F_40cf10 reads of 0x27f36bb/b9/ba, 0x5d1b951/2, 0x614a8f1, 0x6148bad, 0x68ce755, 0x625e847, 0x692e9aa, 0x681a110, 0x5879278-7b); equiv WEAK (265 valid, 41.9% coverage, 0 mismatches); original SEH frame halves the body flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00780270 64 complete: raster + render-target-rect creation and basis-map loops translated; inlined AutoRefCount/EASTL scheduling not reproduced
-00782b30  184  complete: temp E36 built from this+0x10/+0x14 (Vec12 via 781a60), this+0x21c, byte this+4, this+0x218, passed by value to 781c30, then push_back on this+0x28 via 782a60 (__declspec(noinline) keeps the retail call); stack-argument copy schedule and eax reuse differequivalence WEAK (191 valid of 400 inputs, 100% coverage, no mismatched inputs); flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00782860  0  other: restored from match/slices/s00782860/s00782860.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 00782a60  0  other: restored from match/slices/s00782860/s00782860.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

@@ -1971,18 +1971,41 @@ void  __fastcall FUN_00782A60(int p, int dummy, const E36* src);
 __declspec(noinline)
 void __fastcall FUN_00782A60(int p, int dummy, const E36* src);
 
-// @ 0x00782b30
-void __fastcall FUN_00782B30(int p)
-{
-    E36 arg = {};
-    arg.p0 = *(void**)(p + 0x10);
-    FUN_00781a60(&arg.v, 0, (const Vec12*)(p + 0x14));
-    arg.a = *(int*)(p + 0x21c);
-    arg.b = *(unsigned char*)(p + 4);
-    arg.c = *(int*)(p + 0x218);
+// A queued shadow request: its owner, a copy of the caster list and three settings.
+struct ShadowCasters : Vec12 {
+    uint32_t mAllocator[2];
+    ShadowCasters(const ShadowCasters& other);   // 0x00781a60
+    ~ShadowCasters();                            // 0x00781b10
+};
+struct ShadowRequest {
+    void* mpOwner;            // +0x00
+    ShadowCasters mCasters;   // +0x04
+    int mnFirst;              // +0x18
+    bool mbEnabled;           // +0x1c
+    int mnCount;              // +0x20
+    ShadowRequest(void* owner, ShadowCasters casters, int first, bool enabled, int count);   // 0x00781c30
+};
+struct ShadowRequests {
+    void push_back(const ShadowRequest& request);   // 0x00782a60
+};
+struct ShadowOwnerRef {
+    void* mpObject;
+    operator void*() const { return mpObject; }
+};
+struct ShadowRequestSource {
+    char mReserved00[4];
+    bool mbEnabled;           // +0x004
+    char mReserved05[0xb];
+    ShadowOwnerRef mpOwner;   // +0x010
+    ShadowCasters mCasters;   // +0x014
+    ShadowRequests mRequests; // +0x028
+    char mReserved29[0x1ef];
+    int mnCount;              // +0x218
+    int mnFirst;              // +0x21c
+};
 
-    E36 tmp;
-    FUN_00781c30(&tmp, 0, arg);         // deep-copies arg.v and destroys it
-    FUN_00782A60(p + 0x28, 0, &tmp);
-    FUN_00781b10(&tmp.v, 0);
+// @ 0x00782b30
+void __fastcall FUN_00782B30(ShadowRequestSource* self)
+{
+    self->mRequests.push_back(ShadowRequest(self->mpOwner, self->mCasters, self->mnFirst, self->mbEnabled, self->mnCount));
 }
