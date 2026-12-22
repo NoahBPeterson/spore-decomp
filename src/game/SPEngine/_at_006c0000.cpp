@@ -1232,31 +1232,52 @@ struct Holder4x8_s006c0fb0 {
 };
 // ---- items of slice s006c0db0 (types) end
 
+// PFRecordWrite as its constructor builds it, on the bases of the PFRecordRead constructor above: the memory stream
+// at +0x24 and the file stream at +0x48 (0x00931da0 / 0x00931e70).
+struct RecWMemoryStream_006c0db0 {
+    virtual void m0();
+    virtual void m1();         // +0x04
+    char mData[0x20];
+    RecWMemoryStream_006c0db0(const char* name);  // 0x0093bd50
+    ~RecWMemoryStream_006c0db0();                 // 0x0093bde0
+    void SetResize(int mode, float factor);       // 0x0093bb40
+    bool SetData(const void* p, u32 size, int a, int b, void* alloc); // 0x0093be30
+};
+struct RecFileStream_006c0db0 {
+    virtual void f0();
+    virtual void f1();         // +0x04
+    char mData[0x228];
+    RecFileStream_006c0db0(int flags);            // 0x00931da0
+    ~RecFileStream_006c0db0();                    // 0x00931e70
+};
+struct RecParent_006c0db0 {
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
+    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
+    virtual void p20(); virtual void p24(); virtual void p28(); virtual void p2c();
+    virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c();
+    virtual void p40(); virtual void p44();
+    virtual void* GetAllocator();                 // +0x48
+};
+struct PFRecordWriteC_006c0db0 : RecBase_006c0b20, RecIStream_006c0b20 {
+    RecWMemoryStream_006c0db0 mStreamMemory;      // +0x24
+    RecFileStream_006c0db0 mFileStream;           // +0x48
+    u8    mbTriedCreate;                          // +0x274
+    RecAtomic_006c0b20 mnOpenCount;               // +0x278
+    PFRecordWriteC_006c0db0(const void* data, u32 size, int flags, u32* key, DatabasePackedFile_s006c0220* parent);
+};
+
 // @ 0x006c0db0  PFRecordWrite constructor from an in-memory blob
-void* PFRecordWrite_s006c0db0::Ctor(u32 a, u32 b, u32 c, u32* key, void* parent_)
+PFRecordWriteC_006c0db0::PFRecordWriteC_006c0db0(const void* data, u32 size, int flags, u32* key, DatabasePackedFile_s006c0220* parent)
+    : RecBase_006c0b20(0x6492fe5, key, parent, 3),
+      mStreamMemory("ResourceMan/PFRecordWrite"),
+      mFileStream(0),
+      mbTriedCreate(0),
+      mnOpenCount(1)
 {
-    vtbl0 = (void*)0x13effa8;
-    refcount = 0;
-    vtbl0 = (void*)0x140a2e0;
-    type = 0x6492fe5;
-    keyInst = key[0];
-    keyType = key[1];
-    keyGroup = key[2];
-    parent = parent_;
-    access = 3;
-    vtbl20 = (void*)0x13f3a68;
-    vtbl0 = (void*)0x140a364;
-    vtbl20 = (void*)0x140a328;
-    sub_93bd50_t(mem, 0, "ResourceMan/PFRecordWrite");
-    sub_931da0_t(file, 0, 0);
-    triedCreate = 0;
-    openCount = 1;
-    ((void(__thiscall*)(void*))(*(void***)mem)[4 / 4])(mem);
-    ((void(__thiscall*)(void*))(*(void***)file)[4 / 4])(file);
-    sub_93bb40_t(mem, 0, 1, 1.0f);
-    void* alloc = ((void*(__thiscall*)(void*))(*(void***)parent)[0x48 / 4])(parent);
-    sub_93be30_t(mem, 0, (const void*)a, b, c, 1, alloc);
-    return this;
+    mStreamMemory.m1();
+    mFileStream.f1();
+    mStreamMemory.SetResize(1, 1.0f);
+    mStreamMemory.SetData(data, size, flags, 1, ((RecParent_006c0db0*)mpParent)->GetAllocator());
 }
 
 // @ 0x006c0ed0  PFRecordWrite destructor
