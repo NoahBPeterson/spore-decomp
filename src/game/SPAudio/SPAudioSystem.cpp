@@ -139,8 +139,8 @@ void*   __fastcall SP_ConstructcEmitterSndPlayer(void* self);                   
 void*   __fastcall EA_CommandLine_ctor(void* self);                             // 0x0092b1d0 (EA::CommandLine::CommandLine)
 void    __fastcall EA_CommandLine_dtor(void* self);                             // 0x005d7450 (EA::CommandLine::~CommandLine)
 bool    __fastcall cSystem_InitAT(void* self);                                  // 0x00a31170
-long    atol(const char*);
-char*   strchr(const char*, int);
+__declspec(dllimport) long  atol(const char*);
+__declspec(dllimport) char* strchr(const char*, int);
 void*   __fastcall UTF_Sockets_DatagramSocket_ctor(void* self);                 // 0x0094e920
 void    __fastcall cEAPDVoiceManager_Init(void* self);                          // 0x00a466d0
 void    __fastcall cEventModifier_Init(void* self);                             // 0x00a3a180
@@ -160,7 +160,7 @@ inline void __cdecl operator delete(void*, void*) {}
 void  operator delete(void*);
 // matching placement delete (EASTL/EA new): lets a throwing constructor free the block
 void  operator delete(void*, const char*, int, int, int, int);
-void  operator delete[](void*);
+void  operator delete[](void*) throw();
 
 extern "C" const float g_fSoundMapRate = 14.285714f;             // 0x01453edc (14.285714f)
 extern "C" uint32_t g_resourceGroupId = 0x40c0c000;              // 0x015541dc
@@ -417,7 +417,7 @@ struct FixedStringBase {
     int   mAllocator;
     char* mpLocal;
     FixedStringBase(char* buf) : mpLocal(buf) {}
-    ~FixedStringBase() { ((eastl::String8*)this)->assignRange(0, 0); }
+    ~FixedStringBase() { if (mpCapEnd - mpBegin > 1 && mpBegin && mpBegin != mpLocal) operator delete[](mpBegin); }
 };
 
 struct FixedString : FixedStringBase {
@@ -3276,25 +3276,34 @@ void cSystem::DoCommandMainThread(void* cmdRaw)
     ((System_s00a3_1f20*)self)->DoCommandMainThread((EA::Audio::Command_s00a3_1f20*)cmdRaw);
 }
 
+extern "C" unsigned int strlen(const char*);
+#pragma intrinsic(strlen)
+
+// htons
+static __forceinline uint16_t Swap16(const uint16_t& x) { return (uint16_t)((x << 8) | (x >> 8)); }
+
+// An IPv4 address in the space of a sockaddr_in6; the port is in network order
+struct SocketAddress {
+    uint16_t mFamily;
+    uint16_t mPort;
+    uint32_t mAddress;
+    uint32_t mReserved[5];
+    SocketAddress(uint32_t a, uint16_t p) : mFamily(2), mPort(p), mAddress(a) {}
+};
+
 // @ 0x00a458b0
 void cAudioSystem::SendUDPMessage(char* hostPort, char* msg)
 {
-    if (mSystem.mpSocket == 0) return;
-    char* colon = strchr(hostPort, ':');
-    if (!colon || colon == hostPort || colon[1] == 0) return;
-    FixedString str(hostPort, (int)(colon - hostPort));
-    uint32_t addr = Sockets_LookupName(str.mpBegin, -1);
-    long port = atol(colon + 1);
-    struct { uint16_t family; uint16_t port; uint32_t addr; } sa;
-    sa.family = 2;
-    sa.port = (uint16_t)(((uint16_t)port << 8) | ((uint16_t)port >> 8));
-    sa.addr = addr;
-    int n = 0;
-    while (msg[n]) n++;
-    mSystem.mpSocket->mSub80.SendTo(msg, n + 1, &sa, 0);
-    if (str.mpBegin != 0 && (int)(str.mpCapEnd - str.mpBegin) > 1 && str.mpBegin != str.mBuf) {
-        operator delete[](str.mpBegin);
-    }
+    DatagramSocketObj* const pSocket = mSystem.mpSocket;
+    if (!pSocket)
+        return;
+    char* const colon = strchr(hostPort, ':');
+    if (!colon || colon == hostPort || !colon[1])
+        return;
+    FixedString str(hostPort, colon - hostPort);
+    const uint32_t nAddress = Sockets_LookupName(str.mpBegin, -1);
+    const SocketAddress address(nAddress, Swap16((uint16_t)atol(colon + 1)));
+    mSystem.mpSocket->mSub80.SendTo(msg, strlen(msg), (void*)&address, 0);
 }
 
 struct Zero_00a459d0 {

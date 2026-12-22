@@ -48,3 +48,4 @@
 ../src/game/SPAudio/SPAudioSystem.cpp  ??1AudioSystem_00a459d0@@UAE@XZ  00a45d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /GR- /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?GetCurveValue@EapdSystemData@@QAEMI@Z  00a44290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?UpdateCurve@cAudioSystem@Audio@SP@@QAEXHH@Z  00a45610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ?SendUDPMessage@cAudioSystem@Audio@SP@@QAEXPAD0@Z  00a458b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
