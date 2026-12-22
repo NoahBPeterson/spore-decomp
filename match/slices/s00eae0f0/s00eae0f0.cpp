@@ -105,39 +105,44 @@ void FUN_00eae430(int* v, int* pos, int* val)
     v[2] = (int)(dst + newCap);
 }
 
-// @ 0x00eae540
-// 0x00eae540  eastl::vector<float,SP_STL_Sound>::operator=
-int* FUN_00eae540(int* v, int* other)
+// Types for 0x00eae540, eastl::vector<float, SP_STL_Sound>::operator= (same code as the terrain map's float vector
+// at 0x00f8f8a0).
+extern "C" void* __cdecl FUN_11e0744_memcpy(void*, const void*, unsigned int);  // 0x011e0744
+namespace port_00eae540 {
+struct VecFAssign {
+    float* mpBegin;   // +0x00
+    float* mpEnd;     // +0x04
+    float* mpCap;     // +0x08
+
+    void* Grow(int n, const void* srcBegin, const void* srcEnd);   // 0x00b968b0
+    VecFAssign* Assign(VecFAssign* other);
+};
+static __forceinline float* CopyFloats(const float* first, const float* last, float* dest)
 {
-    if (other == v)
-        return v;
-    float* src = (float*)other[0];
-    float* dst = (float*)v[0];
-    float* srcEnd = (float*)other[1];
-    unsigned n = (unsigned)(srcEnd - src);
-    unsigned cap = (unsigned)((float*)v[2] - dst);
-    if (cap < n) {
-        float* nw = new float[n];
-        float* p = src; float* q = nw;
-        while (p != srcEnd) *q++ = *p++;
-        if (v[0]) delete[] (float*)v[0];
-        v[0] = (int)nw; v[1] = (int)(nw + n); v[2] = (int)(nw + n);
-        return v;
-    }
-    unsigned have = (unsigned)((float*)v[1] - dst);
-    if (have < n) {
-        float* p = src; float* q = dst;
-        while (q != (float*)v[1]) *q++ = *p++;
-        float* q2 = (float*)v[1]; float* p2 = (float*)other[0] + have;
-        while (p2 != srcEnd) *q2++ = *p2++;
-        v[1] = (int)((float*)v[0] + n);
-        return v;
-    }
-    float* p = src; float* q = dst; float* e = (float*)other[1];
-    while (p != e) *q++ = *p++;
-    v[1] = (int)((float*)v[0] + n);
-    return v;
+    return (float*)FUN_11e0744_memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
 }
+// @ 0x00eae540
+VecFAssign* VecFAssign::Assign(VecFAssign* other)
+{
+    if (other != this) {
+        const unsigned int n = static_cast<unsigned int>(other->mpEnd - other->mpBegin);
+        if (n > static_cast<unsigned int>(mpCap - mpBegin)) {
+            float* const pNew = static_cast<float*>(Grow(static_cast<int>(n), other->mpBegin, other->mpEnd));
+            if (mpBegin)
+                operator delete[](mpBegin);
+            mpBegin = pNew;
+            mpCap = mpBegin + n;
+        } else if (n > static_cast<unsigned int>(mpEnd - mpBegin)) {
+            CopyFloats(other->mpBegin, other->mpBegin + (mpEnd - mpBegin), mpBegin);
+            CopyFloats(other->mpBegin + (mpEnd - mpBegin), other->mpEnd, mpEnd);
+        } else {
+            CopyFloats(other->mpBegin, other->mpEnd, mpBegin);
+        }
+        mpEnd = mpBegin + n;
+    }
+    return this;
+}
+}  // namespace port_00eae540
 
 // 0x00eaeef0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00eaeef0/s00eaeef0.cpp
 // 0x00eaeef0  eastl::vector<float,SP_STL_Sound>::assign(first,last)
