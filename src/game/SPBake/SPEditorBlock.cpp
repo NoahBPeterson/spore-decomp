@@ -660,6 +660,8 @@ struct Node_s0043_cad0 {
     bool Check();
     float F3adb80();
     float F3adbc0();
+    bool F_004adb80();   // 0x004adb80: the byte at +0x4c
+    bool F_004adbc0();   // 0x004adbc0: the byte at +0x4d
 };
 }
 namespace SP {
@@ -936,7 +938,7 @@ struct cSPEditorBlock_s0043_cad0 {
 
     Blk* GetSlot(int i);                 // 0043CE00
     void F3cad0();                       // 0043CAD0
-    void F3ce40();                       // 0043CE40
+    void F_0043ce40();                    // 0043CE40
     void F_0043cfc0(Blk* pKeep, bool bHandles);   // 0043CFC0
     Box_s0043_cad0 GetBox(int a, int b, int c);   // 0x0044ae00
     Transform GetModelTransform();
@@ -6376,58 +6378,6 @@ void SP::cSPEditorBlock_s0043_bbc0::F_43c710()
 bool SP::cSPEditorBlock_s0043_bbc0::F_43ca10()
 { return !mFlags.test(7) && !mFlags.test(20); }
 
-// @ 0x0043cad0
-namespace SP {
-void cSPEditorBlock_s0043_cad0::F3cad0()
-{
-    bool f6 = false, f5 = false;
-    if (node != 0) {
-        f6 = Sub_4ADB80() ? true : false;
-        f5 = Sub_4ADBC0() ? true : false;
-    }
-    bool changed = false;
-    if (!f6) F3ce40();
-    if ((flags0 & 0x2000000u) == 0) {
-        for (int i = 0; i < 3; i++) {
-            Blk* b = slots[i];
-            if (b != 0 && (*(uint8_t*)((char*)b + 0x92) == 0 || f6)) {
-                b->SetState(3, 1);
-                changed = true;
-            }
-        }
-        if (slot160 != 0 && (*(uint8_t*)((char*)slot160 + 0x5D) == 0 || f6)) {
-            slot160->SetState(3, 1);
-            changed = true;
-        }
-    }
-    if ((flags0 & 0x1000000u) == 0) {
-        int skip = -1;
-        if ((flags0 & 0x800u) != 0 && !f5) skip = f1b0;
-        int count = (int)(vec6d0 - vec6cc);
-        for (int i = 0; i < count; i++) {
-            Blk* b = *(Blk**)((char*)vec6cc + i * 4);
-            if (i != skip && (*(uint8_t*)((char*)b + 0x1D4) == 0 || f6)) {
-                b->SetState(3, 1);
-                changed = true;
-            }
-        }
-    }
-    if (changed) Sub_4A88D0(0xD0A55625);
-}
-}  // namespace SP
-
-// @ 0x0043ce00
-namespace SP {
-Blk* cSPEditorBlock_s0043_cad0::GetSlot(int i)
-{
-    if (i >= 0 && i < 3) {
-        Blk* p = slots[i];
-        return p;
-    }
-    return 0;
-}
-}  // namespace SP
-
 namespace SP {
 // The slot blocks, the +0x160 block and the +0x6cc handles are AutoRefCount members in the real class;
 // IsShown() is the inline getter of the slot blocks' +0x92 flag.
@@ -6448,8 +6398,76 @@ struct HandleRefVec_ce40 {
 #define SlotRef(i) (((AutoRef_ce40<Slot_ce40>*)slots)[i])
 #define Ref160 (*(AutoRef_ce40<Blk>*)&slot160)
 #define HandleRefs (*(HandleRefVec_ce40*)&vec6cc)
+}  // namespace SP
+
+// @ 0x0043cad0
+// Refreshes the state of the blocks attached to this one. f4c and b4d are the editor model's bytes at +0x4c and
+// +0x4d. Unless f4c is set, 0x0043ce40 runs first. Then each slot block that is not shown, the +0x160 block whose
+// +0x5d byte is clear and each handle whose +0x1d4 byte is clear go to state 3 (all of them when f4c is set);
+// the handle with index +0x1b0 is left out when flag 0xb is set and b4d is clear. Flags 0x19 and 0x18 turn the
+// two halves off. Any change posts message 0xd0a55625.
+// The local names give retail's stack slots (the unoptimized build orders locals by a hash of their names), and
+// numHandles is read but never used, as in retail.
+namespace SP {
+void cSPEditorBlock_s0043_cad0::F3cad0()
+{
+    bool f4c = false;
+    bool b4d = false;
+    if (node != 0) {
+        f4c = node->F_004adb80();
+        b4d = node->F_004adbc0();
+    }
+    bool changed = false;
+    if (!f4c)
+        F_0043ce40();
+    if (!mBooleanAttributes.test(0x19)) {
+        for (int i = 0; i < 3; i++) {
+            if (SlotRef(i)) {
+                if (!SlotRef(i)->IsShown() || f4c) {
+                    SlotRef(i)->SetState(3, 1);
+                    changed = true;
+                }
+            }
+        }
+        if (Ref160) {
+            if (*((uint8_t*)(Blk*)Ref160 + 0x5D) == 0 || f4c) {
+                Ref160->SetState(3, 1);
+                changed = true;
+            }
+        }
+    }
+    if (!mBooleanAttributes.test(0x18)) {
+        int numHandles = HandleRefs.size();
+        int skip = (mBooleanAttributes.test(0xb) && !b4d) ? f1b0 : -1;
+        for (int j = 0, total = HandleRefs.size(); j < total; j++) {
+            if (j == skip)
+                continue;
+            if (*((uint8_t*)(Blk*)HandleRefs[j] + 0x1D4) != 0 && !f4c)
+                continue;
+            HandleRefs[j]->SetState(3, 1);
+            changed = true;
+        }
+    }
+    if (changed)
+        Sub_4A88D0(0xD0A55625);
+}
+}  // namespace SP
+
+// @ 0x0043ce00
+namespace SP {
+Blk* cSPEditorBlock_s0043_cad0::GetSlot(int i)
+{
+    if (i >= 0 && i < 3) {
+        Blk* p = slots[i];
+        return p;
+    }
+    return 0;
+}
+}  // namespace SP
+
+namespace SP {
 // @ 0x0043ce40
-void cSPEditorBlock_s0043_cad0::F3ce40()
+void cSPEditorBlock_s0043_cad0::F_0043ce40()
 {
     void* mgr = EditorTactilityManager();
     if (mgr != 0) {
