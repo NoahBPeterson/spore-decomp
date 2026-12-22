@@ -3591,127 +3591,129 @@ void*   PoolAlloc(void* pool, int cb);                                   // 0x00
 void    T4Insert3(U32Table* t, HIter_s00a2_8120* it, const void* pair, int tag);    // 0x00a26ce0
 struct SoundStartRecord;
 struct Sys_s00a2_8120 {
+// every entry is a virtual; the table has one more slot at the front than the vsN numbering counts
+virtual void vsFront();
 virtual void vs0();
-void vs1();
-void vs2();
-void vs3();
+virtual void vs1();
+virtual void vs2();
+virtual void vs3();
 virtual void vs4();
-void vs5();
-void vs6();
-void vs7();
+virtual void vs5();
+virtual void vs6();
+virtual void vs7();
 virtual void vs8();
-void vs9();
-void vs10();
-void vs11();
+virtual void vs9();
+virtual void vs10();
+virtual void vs11();
 virtual void vs12();
-void vs13();
-void vs14();
-void vs15();
+virtual void vs13();
+virtual void vs14();
+virtual void vs15();
 virtual void vs16();
-void vs17();
-void vs18();
-void vs19();
+virtual void vs17();
+virtual void vs18();
+virtual void vs19();
 virtual void vs20();
-void vs21();
-void vs22();
-void vs23();
+virtual void vs21();
+virtual void vs22();
+virtual void vs23();
 virtual void vs24();
-void vs25();
-void vs26();
-void vs27();
+virtual void vs25();
+virtual void vs26();
+virtual void vs27();
 virtual void vs28();
-void vs29();
-void vs30();
-void vs31();
+virtual void vs29();
+virtual void vs30();
+virtual void vs31();
 virtual void vs32();
-void vs33();
-void vs34();
-void vs35();
+virtual void vs33();
+virtual void vs34();
+virtual void vs35();
     virtual bool     StartSound(unsigned key, unsigned a2, void* data, Vector3* pos, Snd_s00a2_8120** out); // slot 36 (+0x94)
     virtual bool     StopSound2(unsigned id, int a2);                           // slot 37 (+0x98)
 virtual void vs38();
-void vs39();
-void vs40();
-void vs41();
+virtual void vs39();
+virtual void vs40();
+virtual void vs41();
 virtual void vs42();
-void vs43();
-void vs44();
-void vs45();
+virtual void vs43();
+virtual void vs44();
+virtual void vs45();
 virtual void vs46();
-void vs47();
-void vs48();
-void vs49();
+virtual void vs47();
+virtual void vs48();
+virtual void vs49();
 virtual void vs50();
-void vs51();
-void vs52();
-void vs53();
+virtual void vs51();
+virtual void vs52();
+virtual void vs53();
 virtual void vs54();
-void vs55();
-void vs56();
-void vs57();
+virtual void vs55();
+virtual void vs56();
+virtual void vs57();
 virtual void vs58();
-void vs59();
+virtual void vs59();
     virtual unsigned SymbolToId(char const* name);                              // slot 60 (+0xf4)
 virtual void vs61();
-void vs62();
-void vs63();
-void vs64();
+virtual void vs62();
+virtual void vs63();
+virtual void vs64();
 virtual void vs65();
-void vs66();
-void vs67();
-void vs68();
+virtual void vs66();
+virtual void vs67();
+virtual void vs68();
 virtual void vs69();
-void vs70();
-void vs71();
-void vs72();
+virtual void vs70();
+virtual void vs71();
+virtual void vs72();
 virtual void vs73();
-void vs74();
-void vs75();
-void vs76();
+virtual void vs74();
+virtual void vs75();
+virtual void vs76();
 virtual void vs77();
-void vs78();
-void vs79();
-void vs80();
+virtual void vs78();
+virtual void vs79();
+virtual void vs80();
 virtual void vs81();
-void vs82();
-void vs83();
-void vs84();
+virtual void vs82();
+virtual void vs83();
+virtual void vs84();
     virtual void vs85();
     virtual int      AddPlaylistRef(unsigned id, int a2);                       // slot 86 (+0x15c)
 virtual void vs87();
-void vs88();
-void vs89();
+virtual void vs88();
+virtual void vs89();
     virtual bool     RegisterKey(void* key);                                    // slot 90 (+0x16c)
     virtual bool     UnregisterKey(void* key);                                  // slot 91 (+0x170)
 virtual void vs92();
-void vs93();
-void vs94();
-void vs95();
+virtual void vs93();
+virtual void vs94();
+virtual void vs95();
     virtual void vs96();
     virtual bool     FindPlaylistTable(Key4_s00a2_8120* key, void* out);                   // slot 97 (+0x188)
     virtual bool     GetPlaylistOwner(Key4_s00a2_8120* key, void* out);                    // slot 98 (+0x18c)
     virtual bool     GetPlaylistOwner2(Key4_s00a2_8120* key, void* out);                   // slot 99 (+0x190)
 virtual void vs100();
-void vs101();
-void vs102();
+virtual void vs101();
+virtual void vs102();
     virtual void vs103();
     virtual int      ReleasePlaylistRef(unsigned id);                           // slot 104 (+0x1a4)
 virtual void vs105();
-void vs106();
-void vs107();
-void vs108();
+virtual void vs106();
+virtual void vs107();
+virtual void vs108();
 virtual void vs109();
-void vs110();
-void vs111();
-void vs112();
+virtual void vs110();
+virtual void vs111();
+virtual void vs112();
 virtual void vs113();
-void vs114();
-void vs115();
+virtual void vs114();
+virtual void vs115();
     virtual Snd_s00a2_8120*     FindSound(unsigned id);                                    // slot 116 (+0x1d4)
 virtual void vs117();
-void vs118();
-void vs119();
-void vs120();
+virtual void vs118();
+virtual void vs119();
+virtual void vs120();
 
     char pad_[0x118a1c - 0x4];
     U32Table mActiveTable;        // +0x118a1c (buckets +0x118a20, count +0x118a24)
@@ -3753,6 +3755,8 @@ void vs120();
     bool UntrackPlayingKey(Snd_s00a2_8120* obj);                               // 00a29000
 };
 struct ListenerObj {
+// the same table as the system class: one more slot at the front than the lsN numbering counts
+virtual void lsFront();
 virtual void ls00();
 virtual void ls01();
 virtual void ls02();
@@ -8412,6 +8416,76 @@ int Sys_s00a2_8120::AddCounter(unsigned key, int delta)
     return delta;
 }
 
+// Counted pointer to a sound and the key map's value type (key, counted sound).
+struct SndRef_00a28f10 {
+    Snd_s00a2_8120* mpObject;
+    SndRef_00a28f10(Snd_s00a2_8120* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    SndRef_00a28f10(const SndRef_00a28f10& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SndRef_00a28f10() { if (mpObject) mpObject->Release(); }
+};
+struct KeyPair_00a28f10 {
+    unsigned        first;
+    SndRef_00a28f10 second;
+    KeyPair_00a28f10(const unsigned& k, const SndRef_00a28f10& v) : first(k), second(v) {}
+};
+// The key map (eastl hash_map<key, counted sound>). DoInsertValue (0x00a136f0, matched from match/synth) and
+// DoAllocateNode (0x00a135c0) have their bodies here as well: with them in view the compiler knows the value's address is not kept, which
+// gives retail's order of the value's stores around the reference count call.
+struct KeyMap_00a28f10 {
+    typedef KeyPair_00a28f10 value_type;
+    struct node_type { value_type mValue; node_type* mpNext; };
+    struct iterator { node_type* mpNode; node_type** mpBucket;
+        iterator(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {} };
+    struct insert_return_type { iterator first; bool second;
+        insert_return_type(const iterator& i, bool b) : first(i), second(b) {} };
+    struct RehashRequired { bool first; unsigned second; };
+    struct KeyMapRehashPolicy { float mfMaxLoadFactor; float mfGrowthFactor; unsigned mnNextResize;
+        RehashRequired GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const; };   // 0x00921440
+    int mFunctors; node_type** mpBucketArray; unsigned mnBucketCount; unsigned mnElementCount;
+    KeyMapRehashPolicy mRehashPolicy;
+    node_type* mpFreeList;      // +0x1c
+    char       m20[0xc];
+    unsigned   mnNodeSize;      // +0x2c
+    __declspec(noinline) node_type* DoAllocateNode(const value_type& value)   // 0x00a135c0
+    {
+        node_type* pNode = mpFreeList;
+        if (pNode)
+            mpFreeList = *(node_type**)pNode;
+        else
+            pNode = (node_type*)operator new(mnNodeSize, "EASTL", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        ::new ((void*)&pNode->mValue) value_type(value);
+        pNode->mpNext = 0;
+        return pNode;
+    }
+    void DoRehash(unsigned nBucketCount);                 // 0x00a22220
+    node_type* DoFindNode(node_type* pNode, const unsigned& k) const {
+        for (; pNode; pNode = pNode->mpNext) if (k == pNode->mValue.first) return pNode;
+        return 0; }
+    __declspec(noinline) insert_return_type DoInsertValue(const value_type& value, TextureUniqueTag)   // 0x00a136f0
+    {
+        const unsigned& k = value.first;
+        const unsigned c = k;
+        unsigned n = c % mnBucketCount;
+        node_type* const pNode = DoFindNode(mpBucketArray[n], k);
+        if (pNode == 0) {
+            const RehashRequired bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+            node_type* const pNodeNew = DoAllocateNode(value);
+            if (bRehash.first) {
+                n = c % bRehash.second;
+                DoRehash(bRehash.second);
+            }
+            pNodeNew->mpNext = mpBucketArray[n];
+            mpBucketArray[n] = pNodeNew;
+            ++mnElementCount;
+            return insert_return_type(iterator(pNodeNew, mpBucketArray + n), true);
+        }
+        return insert_return_type(iterator(pNode, mpBucketArray + n), false);
+    }
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, TextureUniqueTag()); }
+};
+
 // @ 0x00a28f10
 bool Sys_s00a2_8120::TrackPlayingKey(Snd_s00a2_8120* obj)
 {
@@ -8419,23 +8493,11 @@ bool Sys_s00a2_8120::TrackPlayingKey(Snd_s00a2_8120* obj)
         return false;
     if (!obj->IsPlaying())
         return false;
-    if (!RegisterKey((char*)obj + 4))
+    if (!RegisterKey(static_cast<SndB*>(obj)))
         return false;
-    obj->AddRef();                          // local AutoRefCount
-    obj->AddRef();                          // pair's smart-pointer copy
-    unsigned key = obj->GetKey();
-    obj->AddRef();                          // map value's reference
-    Key4_s00a2_8120 pair;
-    pair.a = key;
-    pair.b = (unsigned)obj;
-    pair.c = 0;
-    pair.d = 0;
-    HIter_s00a2_8120 it;
-    mKeyMap.PairInsert(&it, &pair, 0);
-    if (obj)
-        obj->Release();
-    if (obj)
-        obj->Release();
+    obj->AddRef();
+    SndRef_00a28f10 ref(obj);
+    ((KeyMap_00a28f10*)&mKeyMap)->insert(KeyPair_00a28f10(obj->GetKey(), ref));
     return true;
 }
 
