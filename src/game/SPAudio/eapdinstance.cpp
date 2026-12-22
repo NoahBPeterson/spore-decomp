@@ -111,6 +111,7 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 
+struct t_atom;                 // a patch argument (Pure Data)
 struct PgSymbol {              // t_symbol: by-value pair (hash, name pointer)
     uint32_t    mHash;         // +0x00
     const char* mpName;        // +0x04
@@ -298,10 +299,13 @@ public:
     uint32_t     mField04;      // +0x04
     uint32_t     mField08;      // +0x08
     StlAllocator mAlloc;        // +0x0c
+    uint32_t     mReserved18[2]; // +0x18 (the allocation is 0x20 bytes)
 
-    AnyGroup* Init(void* owner);                                     // 0x00a52f70
-    bool      Init(uint32_t* sym, void* a3, void* a4, uint32_t a5);  // 0x00a52ff0
-    void      Destroy();                                             // 0x00a52af0
+    AnyGroup(void* owner);                                           // 0x00a52f70
+    ~AnyGroup();                                                     // 0x00a52af0
+    bool      Init(PgSymbol name, int argc, t_atom* argv);           // 0x00a52ff0
+    void* operator new(size_t size, StlAllocator* allocator) { return allocator->Alloc(size); }
+    void  operator delete(void* memory, StlAllocator* allocator);    // 0x00a633c0
 };
 
 struct GroupHashNode {
@@ -316,6 +320,19 @@ static GroupHashNode* const kGroupBucketSentinel = reinterpret_cast<GroupHashNod
 struct GroupHashIter {
     GroupHashNode*  mpNode;     // +0x00
     GroupHashNode** mpBucket;   // +0x04
+    GroupHashIter() {}
+    GroupHashIter(GroupHashNode* n, GroupHashNode** b) : mpNode(n), mpBucket(b) {}
+    bool operator!=(const GroupHashIter& o) const { return mpNode != o.mpNode; }
+    bool operator==(const GroupHashIter& o) const { return mpNode == o.mpNode; }
+};
+
+struct FalseTag {};
+
+struct GroupHashPair {
+    PgSymbol  mName;            // +0x00
+    AnyGroup* mpGroup;          // +0x08
+
+    GroupHashPair(const PgSymbol& name, AnyGroup* group) : mName(name), mpGroup(group) {}
 };
 
 struct GroupInsertResult {
@@ -350,8 +367,6 @@ struct InputInsertResult {
     InputHashNode** mpBucket;   // +0x04
     uint8_t         mbInserted; // +0x08
 };
-
-struct FalseTag {};
 
 struct InputIter_a64cf0 { InputHashNode* mpNode; InputHashNode** mpBucket; };
 struct InputHashTableBase {
@@ -405,6 +420,11 @@ struct GroupHashTableBase {
     void     Resize(uint32_t newCount);                                                                // 0x00a64ad0
     uint32_t Erase(uint32_t* key);                                                                     // 0x00a64be0
     void     FindNode(GroupHashIter* out, const uint32_t* key);                                        // 0x00685f30
+    GroupHashIter     Find(const PgSymbol& name) throw();                                              // 0x00685f30
+    GroupHashIter     End() const { GroupHashNode** b = mpBucketArray + mnBucketCount; return GroupHashIter(*b, b); }
+    GroupInsertResult Insert(const GroupHashPair& v, FalseTag force);                                  // 0x00a64d70
+    GroupInsertResult InsertDefault(const GroupHashPair& v) { return Insert(v, FalseTag()); }
+    bool Contains(const PgSymbol& name) { const GroupHashIter it = Find(name); return End() != it; }
 };
 
 struct GroupHashTable {
@@ -479,7 +499,7 @@ public:
     Instance*  InstanceCtor(const StlAllocator* sys, void* canvas, uint32_t owner); // 0x00a65560
     void       Destroy();                                                        // 0x00a65230
     AnyGroup*  GetGroup(PgSymbol sym);                                           // 0x00a64cb0
-    AnyGroup*  CreateGroup(uint32_t* sym, void* a3, void* a4, uint32_t a5);      // 0x00a65360
+    AnyGroup*  CreateGroup(PgSymbol name, int argc, t_atom* argv);               // 0x00a65360
     void       FreeGroup(uint32_t key, uint32_t unused, AnyGroup* group);        // 0x00a65470
 };
 
@@ -749,39 +769,20 @@ InputHashTableBase* InputHashTableBase::Construct(const StlAllocator* nameSlot)
 }
 
 // @ 0x00a65360
-AnyGroup* Instance::CreateGroup(uint32_t* sym, void* a3, void* a4, uint32_t a5)
+AnyGroup* Instance::CreateGroup(PgSymbol name, int argc, t_atom* argv)
 {
-    (void)a4;
-    (void)a5;
     AnyGroup* group = 0;
-    GroupHashIter found;
-    found.mpNode = 0;
-    uint32_t key = static_cast<uint32_t>(static_cast<uintptr_t>(reinterpret_cast<uintptr_t>(sym)));
-    mGroups.FindNode(&found, &key);
-    if (mGroups.mpBucketArray[mGroups.mnBucketCount] != found.mpNode)
-        return group;
-
-    AnyGroup* block = static_cast<AnyGroup*>(mAlloc.Alloc(0x20));
-    if (block)
-        group = block->Init(this);
-    else
-        group = 0;
-    if (group == 0)
-        return group;
-
-    if (!group->Init(sym, a3, a4, a5)) {
-        group->Destroy();
-        mAlloc.Free(group);
-        return 0;
+    if (!mGroups.Contains(name)) {
+        StlAllocator* const allocator = &mAlloc;
+        group = new (allocator) AnyGroup(this);
+        if (group && !group->Init(name, argc, argv)) {
+            group->~AnyGroup();
+            allocator->Free(group);
+            group = 0;
+        } else if (group) {
+            mGroups.InsertDefault(GroupHashPair(name, group));
+        }
     }
-
-    GroupHashNode pair;
-    pair.mKey    = key;
-    pair.mMeta   = a3;
-    pair.mpGroup = group;
-    pair.mpNext  = 0;
-    GroupInsertResult res;
-    ((EA::Audio::Eapd::InputHashTableBase*)&mGroups)->Insert((EA::Audio::Eapd::InputInsertResult*)&res, (EA::Audio::Eapd::InputHashNode const*)&pair, 0);
     return group;
 }
 
@@ -2612,7 +2613,7 @@ void Instance::FreeGroup(uint32_t key, uint32_t unused, AnyGroup* group)
 {
     (void)unused;
     mGroups.Erase(&key);
-    group->Destroy();
+    group->~AnyGroup();
     mAlloc.Free(group);
 }
 }}}  // namespace EA::Audio::Eapd
