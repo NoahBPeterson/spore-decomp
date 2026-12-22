@@ -60,3 +60,4 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?Update@cSPPlayMode@SP@@QAEXI@Z  0062c550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetupFromConfigFile@cSPPlayMode@SP@@QAEXXZ  0062a860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?BabyStartSocialCallEffect@cSPPlayMode@SP@@QAEXII@Z  0062a990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?SubtractBaby@cSPPlayMode@SP@@QAEXH@Z  0062ba10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2247,14 +2247,33 @@ void SPPlayMode_Lib::FUN_0062b980(int id)
 }
 
 // @ 0x0062ba10
-// SubtractBaby (dev cSPPlayMode::SubtractBaby(int)): the draft in match/slices/s0062abd0 decrements
-// mCurrentNumberOfBabies (+0x36d0) and clears mBabyIDs[index] (+0x36d8), -1 meaning the latest baby.
-namespace SP {
-void cSPPlayMode::SubtractBaby(int index)
+void SP::cSPPlayMode::SubtractBaby(int index)
 {
-  (void)index;
+  if (!mCurrentNumberOfBabies)
+    return;
+  uint32_t babyID;
+  uint32_t animatedIndex;
+  if (index == -1) {
+    babyID = GetLatestBabyID();
+    animatedIndex = RetailEditor(mEditorBaseMode)->babies.ssize() - 1;
+    mEditorBaseMode->DestroyAnimatedCreature(cAppModeEditorBase::kAnimatedCreatureBaby, true, 0);
+  } else {
+    babyID = mBabyIDs[index];
+    animatedIndex = GetAnimatedBabyIndex(babyID);
+    mEditorBaseMode->DestroyAnimatedCreature(cAppModeEditorBase::kAnimatedCreatureBaby, false, babyID);
+    mBabyIDs[index] = 0;
+  }
+  BabyVec& babies = RetailEditor(mEditorBaseMode)->babies;
+  if (animatedIndex < babies.size())
+    babies[animatedIndex].spawned = false;
+  mBabyCelebratingChangeTime[animatedIndex] = 0.0f;
+  RemoveCollisionCreature(babyID);
+  if (--mCurrentNumberOfBabies == 0) {
+    mUI->SetUIGroupVisible(0x4066678, false);
+    mUI->SetUIGroupVisible(0x40666b8, false);
+    mAnimation.StartNewAnimation(RetailEditor(mEditorBaseMode)->momId, 0x4373694, false, 1, 0);
+  }
 }
-}  // namespace SP
 
 struct CreatureModel {               // the model of SP::cAnimatingCreature (+0x180 in retail)
   char pad0[6];
