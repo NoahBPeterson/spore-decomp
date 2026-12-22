@@ -15606,9 +15606,22 @@ cHealOtherEntry* FUN_00db99a0(cHealOtherEntry* pFirst, cHealOtherEntry* pLast, c
 }
 }  // namespace SP
 
+namespace SP {
+inline float NounDistanceSquared(const rw::math::fpu::Vector3Template<float, 0>& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline rw::math::fpu::Vector3Template<float, 0> NounDifference(const cSPVector3& a, const cSPVector3& b) { rw::math::fpu::Vector3Template<float, 0> r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+struct NounVector {
+  cNoun** mpBegin;
+  cNoun** mpEnd;
+  cNoun** begin() const { return mpBegin; }
+  cNoun** end() const { return mpEnd; }
+};
+struct NounPart { char mPad000[0x508]; };
+struct NounCombatBase { int mField; };
+struct NounCombatant : NounPart, NounCombatBase {};
+}
 // @ 0x00db9a00
 namespace SP {
-float __cdecl FUN_00db9a00(void* pSource, void*, void*, unsigned nFlags, behavior_stimuli_s00db_9380* pStimuli, bool* pbFound)
+float __cdecl FUN_00db9a00(cNoun* pNearest, void*, void*, unsigned nFlags, behavior_stimuli_s00db_9380* pStimuli, bool* pbFound)
 {
     static const double kDist = 2900.0;
     if (nFlags & 1)
@@ -15616,42 +15629,36 @@ float __cdecl FUN_00db9a00(void* pSource, void*, void*, unsigned nFlags, behavio
 
     PlanetModel_s00db_9380();
 
-    const cSPVector3* pSourcePos = ((cSPCreatureCitizen_s00db_9380*)pSource)->mLoco.GetPosition();
-    cNoun* pBest = 0;
+    const cSPVector3* pSourcePos = ((cSPCreatureCitizen_s00db_9380*)pNearest)->mLoco.GetPosition();
+    pNearest = 0;                                             // the parameter is reused for the result, as in retail
     float fBestDistance = (float)kDist;
-
-    cNounRange* pRange = NounManager_s00db_9380()->GetGameDataList(CreateGameDataVector, Fn_00d3d420,
-                                                        (bool (__cdecl*)(cNoun*))&FUN_00ad48b0, FUN_00b1e500,
-                                                        &gNounQueryOptions);
-    cNoun** pIt = pRange->mpBegin;
-    cNoun** pEnd = pRange->mpEnd;
-    cNoun* pNoun;
-    float fDistance;
-    if (pIt != pEnd) {
-        do {
-            pNoun = *pIt;
-            if (pNoun->IsHealBlocked(1)) continue;
-            {
-            const cSPVector3* pNounPos = pNoun->mSpatial.GetPosition();
-            float fDx = pNounPos->x - pSourcePos->x;
-            float fDy = pNounPos->y - pSourcePos->y;
-            float fDz = pNounPos->z - pSourcePos->z;
-            fDistance = fDz * fDz + fDx * fDx + fDy * fDy;
+    cGameNounManager_s00db_9380* const pManager = NounManager_s00db_9380();
+    cNounRange* pRange = pManager->GetGameDataList(CreateGameDataVector, Fn_00d3d420,
+                                                  (bool (__cdecl*)(cNoun*))&FUN_00ad48b0, FUN_00b1e500,
+                                                  &gNounQueryOptions);
+    const NounVector& nouns = *(const NounVector*)&pRange->mpBegin;
+    for (cNoun **pIt = nouns.begin(), **pEnd = nouns.end(); pIt != pEnd; ++pIt) {
+            cNoun* const pNoun = *pIt;
+            if (!pNoun->IsHealBlocked(1)) {
+                const cSPVector3* const pPosition = pNoun->mSpatial.GetPosition();
+                const float fDy = pPosition->y - pSourcePos->y;
+                const float fDx = pPosition->x - pSourcePos->x;
+                const float fDz = pPosition->z - pSourcePos->z;
+                const float fDistance = fDx * fDx + fDy * fDy + fDz * fDz;
+                if (fDistance < fBestDistance) {
+                    pNearest = pNoun;
+                    fBestDistance = fDistance;
+                }
             }
-            if (fBestDistance > fDistance) {
-                pBest = pNoun;
-                fBestDistance = fDistance;
-            }
-        } while (++pIt != pEnd);
     }
 
-    if (pBest)
+    if (pNearest)
     {
         if (pStimuli)
             ((behavior_stimuli*)pStimuli)->GetAny();
         *pbFound = true;
-        pStimuli->mpTarget = (char*)pBest + 0x508;
-        pStimuli->mnDistance = (int)(float)sqrt(kDist);
+        pStimuli->mpTarget = static_cast<NounCombatBase*>((NounCombatant*)pNearest);
+        pStimuli->mnDistance = SseTruncToInt((float)sqrt(kDist));
         return 1.0f;
     }
     return 0.0f;
