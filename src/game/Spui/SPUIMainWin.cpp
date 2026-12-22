@@ -2055,11 +2055,28 @@ struct VariantString8 : EA::Variant {
     VariantString8(const EA::Variant& value);                               // 0x0060d9c0
 };
 
+// Message ids cSPUIMainWin handles; the names describe what the handler does with each (the original names are unknown).
+enum MainWinMessageId {
+    kMsgPropertyListChanged = 0xf62def,                       // property list reloaded
+    kMsgRawInput = 0x1ee1001,                                 // mouse, key or button input
+    kMsgResetKeyboardFocus = 0x1ee1002,                       // focus slot 1 is cleared
+    kMsgDeviceChanged = 0x1ee1003,                            // carries the change flags
+    kMsgInputRoutingOn = 0x1ee1006,                           // input goes to the focus target
+    kMsgInputRoutingOff = 0x1ee1007,                          // input no longer goes to the focus target
+    kMsgMouseScaleChanged = 0x1ee100d,                        // mouse scale is recomputed
+    kMsgFocusRefreshA = 0x1ee1010,                            // focus target is re-applied
+    kMsgFocusRefreshB = 0x1ee1011,                            // focus target is re-applied
+    kMsgPressButtonCommand = 0x2703c9b,                       // script command: press the button with this id
+    kMsgTitleScreenDone = 0x366b9aa,                          // title screen is shut down
+    kMsgPauseChanged = 0x546bbb8,                             // the payload is the paused state
+    kMsgMouseLeft = 0x61205e6,                                // mouse focus is cleared
+};
+
 // @ 0x00814e40
 bool MainWinMessageHandler::HandleMessage(uint32_t messageId, void* pMessage)
 {
     switch (messageId) {
-    case 0xf62def: {
+    case kMsgPropertyListChanged: {
         const PropertyListMessage* pList = static_cast<const PropertyListMessage*>(pMessage);
         if (pList->mInstanceId == 0 && pList->mGroupId == 0
             && CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mPropertiesModificationCount != sAppProperties->GetModificationCount()) {
@@ -2068,7 +2085,7 @@ bool MainWinMessageHandler::HandleMessage(uint32_t messageId, void* pMessage)
         }
         break;
     }
-    case 0x1ee1001: {
+    case kMsgRawInput: {
         const RawInputMessage* pInput = static_cast<const DeviceMessage*>(pMessage)->mpInput;
         if (pInput->mType == 5) {
             if (pInput->mKeyOrButton == 1000)
@@ -2088,34 +2105,34 @@ bool MainWinMessageHandler::HandleMessage(uint32_t messageId, void* pMessage)
         }
         break;
     }
-    case 0x1ee1002:
+    case kMsgResetKeyboardFocus:
         GetManager_00957f30()->SetFocus(1, 0);
         break;
-    case 0x1ee1010:
-    case 0x1ee1011:
+    case kMsgFocusRefreshA:
+    case kMsgFocusRefreshB:
         if (CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbRouteInput) {
             CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->ApplyToFocus(0);
             if (CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbFlag223)
                 CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->ApplyToFocus(1);
         }
         break;
-    case 0x1ee1006:
+    case kMsgInputRoutingOn:
         CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbRouteInput = 1;
         CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->ApplyToFocus(CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbFlag223);
         break;
-    case 0x1ee1007:
+    case kMsgInputRoutingOff:
         CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbRouteInput = 0;
         CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->ApplyToFocus(0);
         break;
-    case 0x1ee1003: {
+    case kMsgDeviceChanged: {
         const uint32_t& changeFlags = *static_cast<const DeviceMessage*>(pMessage)->mpChangeFlags;
         if (!(changeFlags & 0x24) && (!(changeFlags & 2) || (changeFlags & 0x10)))
             break;
     }
-    case 0x1ee100d:
+    case kMsgMouseScaleChanged:
         CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->UpdateMouseScale();
         break;
-    case 0x2703c9b: {
+    case kMsgPressButtonCommand: {
         ICommandMessage* pCommand = static_cast<ICommandMessage*>(pMessage);
         ICommandResult* pResult = pCommand->GetResult();
         ICommandArguments* pArguments = pCommand->GetArguments();
@@ -2144,7 +2161,7 @@ bool MainWinMessageHandler::HandleMessage(uint32_t messageId, void* pMessage)
         pResult->SetResult(2);
         return true;
     }
-    case 0x61205e6:
+    case kMsgMouseLeft:
         if (CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbMouseEntered) {
             CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mbMouseEntered = 0;
             EA::UTFWin::IWindow* pWindow = reinterpret_cast<EA::UTFWin::IWindow*>(&CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->vtbl);
@@ -2154,7 +2171,7 @@ bool MainWinMessageHandler::HandleMessage(uint32_t messageId, void* pMessage)
             }
         }
         break;
-    case 0x546bbb8: {
+    case kMsgPauseChanged: {
         const bool bPaused = pMessage != 0;
         if (sbShowPauseScreen && !sAppProperties->BoolProp(0x387d0a9)
             && (sAppProperties->BoolProp(0x387d0a8) || !bPaused) && CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpMsgBox) {
@@ -2166,7 +2183,7 @@ bool MainWinMessageHandler::HandleMessage(uint32_t messageId, void* pMessage)
         }
         break;
     }
-    case 0x366b9aa:
+    case kMsgTitleScreenDone:
         CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpTitleScreen->Shutdown(false);
         if (cSPUILayout* pTitleScreen = CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpTitleScreen) {
             CONTAINING_RECORD(this, SPUIMainWin, mHandlerVtbl)->mpTitleScreen = 0;
