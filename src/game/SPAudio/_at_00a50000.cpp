@@ -835,15 +835,18 @@ NOINLINE bool Play::GetParam(unsigned key, AtomValue* out)
     return bFound;
 }
 
+// The allocator Play::Init builds on its stack for the pools' overflow blocks.
+class StackAllocator : public Allocator { public:
+    explicit StackAllocator(void* name) { mpCoreAllocator = 0; mpNamePtr = name; }
+};
+
 // @ 0xa53b90
 NOINLINE bool Play::Init(InitAllocator* allocator, unsigned maxVoices, unsigned maxParams)
 {
-    InitAllocator rec;
-    rec.vftable = g_allocVftable;
-    rec.field4 = 0;
-    rec.name = g_eapdAlloc;
-    bool ok = mVoices.mPool.Init(0xc, maxVoices, allocator, &rec);
-    ok &= mParameters.Init(maxParams, allocator, &rec);
+    StackAllocator overflow(g_eapdAlloc);
+    bool ok = true;
+    ok &= mVoices.mPool.Init(0xc, maxVoices, allocator, (InitAllocator*)&overflow);
+    ok &= mParameters.Init(maxParams, allocator, (InitAllocator*)&overflow);
     mnMaxVoices = maxVoices;
     mnMaxParameters = maxParams;
     return ok;

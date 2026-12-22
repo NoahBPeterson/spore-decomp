@@ -129,3 +129,4 @@
 ../src/game/SPAudio/_at_00a50000.cpp  ?FUN_00a588d0@Eapd@Audio@EA@@YAXPAXIPBDHPAUAtom@123@@Z  00a588d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?FUN_00a58920@Eapd@Audio@EA@@YAXPAX@Z  00a58920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a50000.cpp  ?NewBuckets@CollTable@Eapd@Audio@EA@@QAEPAPAUCollNode@234@I@Z  00a57880  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a50000.cpp  ?Init@Play@port_00a52ff0@@QAE_NPAUInitAllocator@2@II@Z  00a53b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
