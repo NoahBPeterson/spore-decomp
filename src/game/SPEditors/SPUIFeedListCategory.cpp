@@ -92,9 +92,8 @@ struct FeedItem {
     int      m188;               // +0x188
     int      m18c;               // +0x18c
     FeedItem();                  // 0x006676f0
-    // 0x00669f50
     bool Init(IWindow* pParent, void* pSource, unsigned int configID, cSPUIFeedListCategory* pCategory,
-              const SP::Feed::FeedDescription* pFeed);
+              const SP::Feed::FeedDescription* pFeed);  // 0x00669f50
     void FUN_00667690(int v);    // 0x00667690
     void Update(unsigned int elapsedTimeMS);    // 0x00668550
     float GetTargetHeight() const;              // 0x00c37480 (folded with other float getters)
