@@ -27,7 +27,10 @@
 #include <stdlib.h>
 #include "cSPUIPropertyLayout.h"
 #include "cSPVerbIconRollover.h"
+#include "EA/ResourceMan/KeyFilter.h"
+#include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/WindowIterator.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/Variant.h"
@@ -2063,68 +2066,6 @@ struct Handler14 {
 };
 // ---- items of slice s00603820 end
 
-// ---- items of slice s00604890 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct ResourceKey {
-  uint32_t mInstance;  // +0x0
-  uint32_t mType;      // +0x4
-  uint32_t mGroup;     // +0x8
-  ResourceKey() : mInstance(0), mType(0), mGroup(0) {}
-  ResourceKey(uint32_t i, uint32_t t, uint32_t g) : mInstance(i), mType(t), mGroup(g) {}
-};
-namespace EA {
-namespace UTFWin {
-class IWinProc_s0060_4890 {
- public:
-  virtual ~IWinProc_s0060_4890() {}
-  virtual void p0();
-  virtual void p1();
-};
-}
-}
-namespace EA {
-namespace UTFWin {
-class IWindow_s0060_4890 {
- public:
-  virtual int AddRef();                  // +0x00 0
-  virtual int Release();                 // +0x04 1
-  PV(2)                                  // +0x08 2
-  virtual void* Cast(uint32_t);          // +0x0c 3
-  virtual IWindow_s0060_4890* GetParent10();        // +0x10 4
-  PV(5) PV(6)                            // +0x14 5, +0x18 6
-  virtual uint32_t GetControlID();       // +0x1c 7
-  PV(8)                                  // +0x20 8
-  virtual void SetState24(int v);        // +0x24 9
-  virtual int GetFlag28();               // +0x28 10
-  PV(11) PV(12) PV(13)                   // +0x2c 11, +0x30 12, +0x34 13
-  virtual void* GetRect();               // +0x38 14
-  PV(15) PV(16)                          // +0x3c 15, +0x40 16
-  PV(17)                                 // +0x44 17
-  PV(18) PV(19) PV(20) PV(21)            // +0x48..0x54
-  PV(22) PV(23) PV(24) PV(25)            // +0x58..0x64
-  PV(26)                                 // +0x68
-  virtual void SetArea(float* rect);     // +0x6c 27
-  PV(28) PV(29) PV(30)                   // +0x70..0x78
-  virtual void SetFlag(int v, uint32_t a);  // +0x7c 31
-  PV(32) PV(33) PV(34) PV(35) PV(36) PV(37) PV(38) PV(39)
-  PV(40) PV(41) PV(42) PV(43) PV(44) PV(45) PV(46) PV(47)
-  PV(48) PV(49) PV(50) PV(51) PV(52) PV(53)
-  virtual void AddChild(IWindow_s0060_4890* w);     // +0xd8 54
-  virtual void RemoveChild(IWindow_s0060_4890* w);  // +0xdc 55
-  PV(56) PV(57) PV(58) PV(59) PV(60) PV(61) PV(62) PV(63) PV(64)
-  virtual void AddWinProc(IWinProc_s0060_4890* p);  // +0x104 65
-  PV(66) PV(67)
-};
-}
-}
-using EA::UTFWin::IWinProc_s0060_4890;
-using EA::UTFWin::IWindow_s0060_4890;
-struct cSPUILayout_s0060_4890 {
-  cSPUILayout_s0060_4890();  // 0x810000
-  bool Init(const ResourceKey* pKey, int, uint32_t);   // 0x8120d0
-  ~cSPUILayout_s0060_4890();                                      // 0x811fe0
-  char pad[0x18];
-};
-// ---- items of slice s00604890 end
 
 // ---- items of slice s005fe1d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace EA {
@@ -4060,37 +4001,159 @@ void cSPUISettings14::SaveAllSettings()
     ConfigManager_s0060_3820()->vt3c();
 }
 
-// @ 0x00604890
-void FUN_00604890(int self, uint32_t resKey, uint32_t arg3, uint32_t winId)
-{
-  cSPUILayout_s0060_4890* const layout = (cSPUILayout_s0060_4890*)(self + 8);
-  *(uint32_t*)(self + 4) = arg3;
-  *(uint32_t*)(self + 0x20) = winId;
-  layout->Init((const ResourceKey*)resKey, 0, 0x5b598fau);
-  ((C_008100c0*)layout)->Get();
-  IWindow_s0060_4890* const w = ((IWindow_s0060_4890*)((cSPUILayout*)layout)->FindWindowByID(winId, 1));
-  if (w) w->AddWinProc((IWinProc_s0060_4890*)(*(uint32_t*)(self + 4)));
-  *(uint32_t*)(self + 0x58) = 0;
-  // The original walks the per-slot vector at +0x24 (element size 0x58), builds a
-  // credits property list, then creates one icon/tooltip per element and finally
-  // tears the sub-layout down.
-  const int count = (*(int*)(self + 0x28) - *(int*)(self + 0x24)) / 0x58;
-  for (int i = 0; i < count; ++i) {
-    cSPUILayout_s0060_4890 sub;
-    sub.Init((const ResourceKey*)0, 0, 0x5b598fau);
-    IWindow_s0060_4890* const icon = ((IWindow_s0060_4890*)((cSPUILayout*)&sub)->FindWindowByID(0x5dffa47u, 1));
-    (void)icon;
-    ((cSPUILayout*)&sub)->Shutdown(1);
+static const EA::COM::InterfaceId kButtonInterface = (EA::COM::InterfaceId)0x8ed27e7a;   // IWinButton
+
+struct CreditsKeyFilter : EA::ResourceMan::KeyFilter {   // vtable 0x013eb898
+  unsigned int mInstance;
+  unsigned int mGroup;
+  unsigned int mType;
+  unsigned int mMask;
+  CreditsKeyFilter() : mInstance(0xffffffff), mGroup(0xffffffff), mType(0xffffffff), mMask(0xffffffff) {}
+  virtual bool IsKeyIncluded(const EA::ResourceMan::Key& key);
+};
+struct CreditsKeyVector {                            // eastl::vector<Key, sp_vector_allocator>
+  EA::ResourceMan::Key* mpBegin;
+  EA::ResourceMan::Key* mpEnd;
+  EA::ResourceMan::Key* mpCapacity;
+  unsigned int mAllocator[2];
+  CreditsKeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~CreditsKeyVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+  int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct CreditsResourceManager {
+  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13)
+  virtual int GetKeyList(CreditsKeyVector* keys, EA::ResourceMan::KeyFilter* filter, int flags);   // +0x38
+};
+CreditsResourceManager* FUN_0067dcd0();             // 0x0067dcd0, GetManager
+
+// the credits vector, sorted by scroll speed
+struct CreditsVector : eastl::vector<SP::cSPUICredits, eastl::sp_vector_allocator> {
+  void DoInsertValue(SP::cSPUICredits* position, const SP::cSPUICredits& value);   // 0x006040b0
+  void push_back(const SP::cSPUICredits& value)
+  {
+    if (mpEnd < mpCapacity)
+      new (mpEnd++) SP::cSPUICredits(value);
+    else
+      DoInsertValue(mpEnd, value);
   }
-  ((cSPUILayout*)layout)->Shutdown(1);
+  void insert(SP::cSPUICredits* position, const SP::cSPUICredits& value)
+  {
+    if (position == mpEnd && mpEnd != mpCapacity)
+      new (mpEnd++) SP::cSPUICredits(value);
+    else
+      DoInsertValue(position, value);
+  }
+};
+__forceinline void InsertSorted(SP::cCreditsTab& tab, const SP::cSPUICredits& credits)
+{
+  for (SP::cSPUICredits* it = tab.mCredits.begin(); it < tab.mCredits.end(); ++it) {
+    if (it->mScrollSpeed > credits.mScrollSpeed) {
+      ((CreditsVector&)tab.mCredits).insert(it, credits);
+      return;
+    }
+  }
+  ((CreditsVector&)tab.mCredits).push_back(credits);
+}
+
+struct CreditsImageDrawable {
+  PV(0) PV(1) PV(2) PV(3) PV(4)
+  virtual void SetImage(unsigned int index, EA::UTFWin::Image* image);             // +0x14
+};
+struct CreditsStdDrawable {                         // SPUIStdDrawable
+  char pad[0xc];
+  CreditsImageDrawable mImages;                     // +0x0c
+  CreditsImageDrawable* AsImages() { return &mImages; }
+  void SetImageIcon(unsigned int index, EA::UTFWin::Image* image);                 // 0x00831760
+};
+extern "C" bool FUN_00806230(const EA::ResourceMan::Key* key, EA::UTFWin::Image** image, int, int, int) throw(...);   // 0x00806230
+extern "C" EA::UTFWinControls::IWinButton* CreateButtonWithDrawable(CreditsStdDrawable* drawable, int type, unsigned int id,
+    EA::Point2DT<float> position, EA::UTFWin::IWindow* parent) throw(...);         // 0x00806780
+struct CreditsTooltip : EA::UTFWin::IWinProc {      // cSPUITooltipWinProc
+  char pad04[0x68 - 0x04];
+  CreditsTooltip(const wchar_t* layout, unsigned int id, const wchar_t* text, const EA::Point2DT<float>& offset,
+                 int behavior, const wchar_t* detail, unsigned int detailID);      // 0x00835e30
+  static void* operator new(size_t size, size_t alignment, const char* name, void* allocator);   // 0x009512d0
+  static void operator delete(void* p, size_t alignment, const char* name, void* allocator);
+};
+
+inline CreditsStdDrawable* AsStdDrawable(EA::UTFWin::IDrawable* fill)
+{
+  return fill ? (CreditsStdDrawable*)fill->AsInterface((EA::COM::InterfaceId)0x53eb526) : 0;
+}
+inline const wchar_t* GetTitle(const SP::cSPUICredits& credits) { return credits.mTitle.c_str(); }
+inline unsigned int GetPropertyID(const SP::cSPUICredits& credits) { return credits.mPropertyID; }
+
+// @ 0x00604890
+void SP::cCreditsTab::Init(const EA::ResourceMan::Key& key, EA::UTFWin::IWinProc* pWinProc, unsigned int tabID)
+{
+  mTabID = tabID;
+  mWinProc = pWinProc;
+  mLayout.Init(key, false, 0x5b598fa);
+  mLayout.GetObjects();
+  mLayout.FindWindowByID(mTabID, true)->AddProc(mWinProc);
+  mfViewBottom = 0.0f;
+
+  CreditsKeyFilter filter;
+  filter.mType = 0xb1b104;
+  filter.mGroup = 0x9a76ea1a;
+  CreditsKeyVector keys;
+  FUN_0067dcd0()->GetKeyList(&keys, &filter, 0);
+  const int numKeys = keys.size();
+  for (int i = 0; i < numKeys; ++i) {
+    SP::cSPUICredits credits;
+    credits.SetPropertyID(keys.mpBegin[i].mInstance);
+    InsertSorted(*this, credits);
+  }
+
+  EA::UTFWin::IWindow* parent = mLayout.FindWindowByID(0x79037d1, true);
+  int i = 0;
+  const int count = mCredits.size();
+  for (; i < count; ++i) {
+    EA::UTFWin::IWindow* window = 0;
+    {
+      cSPUILayout layout;
+      layout.Init(EA::ResourceMan::Key(0x98f661c7, 0x510a95b, 0x40464100), false, 0x5b598fa);
+      EA::UTFWin::IWindow* found = layout.FindWindowByID(0x5dffa47, true);
+      if (found) {
+        found->AddRef();
+        window = found;
+        if (found->GetParent()) found->GetParent()->ChildRemove(found);
+        found->AsInterface(kButtonInterface);
+      }
+      CreditsStdDrawable* drawable = AsStdDrawable(window->GetFill());
+      eastl::vector<SP::cSPUICredits, eastl::sp_vector_allocator>& rows = mCredits;
+      if (drawable) {
+        EA::AutoRefCount<EA::UTFWin::Image> icon;
+        const SP::cSPUICredits& iconCredits = rows[i];
+        const EA::ResourceMan::Key iconKey = iconCredits.mBackgroundKey;
+        const bool hasIcon = FUN_00806230(&iconKey, icon.AsPPTypeParam(), 0, -1, -1);
+        if (hasIcon) drawable->SetImageIcon(0, icon);
+        EA::AutoRefCount<EA::UTFWin::Image> image;
+        const SP::cSPUICredits& imageCredits = mCredits[i];
+        const EA::ResourceMan::Key imageKey = imageCredits.mMusicKey;
+        const bool hasImage = FUN_00806230(&imageKey, image.AsPPTypeParam(), 0, -1, -1);
+        if (hasImage) drawable->AsImages()->SetImage(0, image);
+        EA::UTFWinControls::IWinButton* button =
+            CreateButtonWithDrawable(drawable, 3, GetPropertyID(mCredits[i]), EA::Point2DT<float>((float)(20 + i * 30), 4.0f), parent);
+        button->SetButtonGroupID(0x7a55323);
+        EA::AutoRefCount<CreditsTooltip> tooltip(new (4, "UI/Tooltip", GetDefaultAllocator_009512c0())
+            CreditsTooltip(L"Tooltips", 0x3754e6c, GetTitle(mCredits[i]), EA::Point2DT<float>(0.0f, 10.0f), 1, L"", 0));
+        button->AsIWindow()->AddProc(tooltip);
+        if (i == count - 1) {
+          mCurrentCredits = count - 1;
+          button->SetButtonStateFlag(4, true);
+        }
+      }
+      layout.Shutdown(true);
+    }
+    window->Release();
+  }
 }
 
 struct MessageKeyEvent { unsigned int mModifiers; unsigned int mKey; };   // EA::UTFWin::Message::mKeyEvent
 extern "C" bool FUN_00809db0(void* callback, const void* layoutKey) throw(...);   // 0x00809db0, opens a modal dialog
 cUIHints* UIHints();                      // 0x0067cac0
 extern const EA::ResourceMan::Key g_151d9b4;   // 0x0151d9b4, layout of the restart-required dialog
-
-static const EA::COM::InterfaceId kButtonInterface = (EA::COM::InterfaceId)0x8ed27e7a;   // IWinButton
 
 inline EA::UTFWin::IWindow* WindowOf(const EA::UTFWin::WindowIterator& it)
 {

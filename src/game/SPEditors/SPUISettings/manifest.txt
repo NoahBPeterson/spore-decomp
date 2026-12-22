@@ -38,3 +38,4 @@
 ../src/game/SPEditors/SPUISettings.cpp  ?Init@GraphicsTabF10@@QAEXABVKey@ResourceMan@EA@@PAXI@Z  00604260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?ShowCredits@cCreditsTab@SP@@QAEXH@Z  00600e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUISettings.cpp  ?DoMessageTab@cCreditsTab@SP@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@45@@Z  006012e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUISettings.cpp  ?Init@cCreditsTab@SP@@UAEXABVKey@ResourceMan@EA@@PAVIWinProc@UTFWin@5@I@Z  00604890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
