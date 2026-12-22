@@ -429,47 +429,47 @@ static __forceinline int text_shouldvis_inline(t_text* x, t_glist* glist)
 // @ 0x00a4f1e0
 void glist_text(t_glist* gl, t_symbol, int argc, t_atom* argv)
 {
-    t_atom a;
-    t_symbol scratch;
-    int ypos;
-    int xpos;
     t_text* x = static_cast<t_text*>(EA::Audio::Eapd::pd_new(gpTextClass));
-    if (x == 0)
+    t_atom at;
+    if (!x)
         return;
-    x->te_flags &= 0xfffffffc;
-    x->te_width = 0;
+
+    x->te_width = 0;                      // not known yet
+    x->te_type = T_TEXT;
     x->te_binbuf = binbuf_new();
-    if (argc > 1)
-    {
+    if (argc > 1) {
         x->te_xpix = atom_getfloatarg(0, argc, argv);
         x->te_ypix = atom_getfloatarg(1, argc, argv);
-        if (argc > 2)
-        {
+        if (argc > 2) {
             EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, argc - 2, argv + 2);
-            glist_add(gl, x);
-            return;
+        } else {
+            t_symbol tmp;
+            at.a_type = A_SYMBOL;
+            at.a_w.a_symbol = *gensym(&tmp, "comment");
+            EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, 1, &at);
         }
-        a.a_type = A_SYMBOL;
-        a.a_w.a_symbol = *gensym(&scratch, "comment");
-        EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, 1, &a);
         glist_add(gl, x);
-        return;
+    } else {
+        int xpix, ypix;
+        {
+            t_symbol tmp;
+            pd_vmess(&glist_getcanvas(gl)->g_pd, *gensym(&tmp, "editmode"), "i", 1);
+        }
+        {
+            t_symbol tmp;
+            at.a_type = A_SYMBOL;
+            at.a_w.a_symbol = *gensym(&tmp, "comment");
+        }
+        glist_noselect(gl);
+        EA::Audio::Eapd::canvas_getlastxy(gl, &xpix, &ypix);
+        x->te_xpix = xpix - 1;
+        x->te_ypix = ypix - 1;
+        EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, 1, &at);
+        glist_add(gl, x);
+        glist_noselect(gl);
+        glist_select(gl, x);
+        canvas_startmotion(glist_getcanvas(gl));
     }
-    {
-        t_symbol* sp = gensym(&scratch, "editmode");
-        pd_vmess(asPd(glist_getcanvas(gl)), *sp, "i", 1);
-    }
-    a.a_type = A_SYMBOL;
-    a.a_w.a_symbol = *gensym(&scratch, "comment");
-    glist_noselect(gl);
-    EA::Audio::Eapd::canvas_getlastxy(gl, &xpos, &ypos);
-    x->te_xpix = xpos - 1;
-    x->te_ypix = ypos - 1;
-    EA::Audio::Eapd::binbuf_addtext(x->te_binbuf, 1, &a);
-    glist_add(gl, x);
-    glist_noselect(gl);
-    glist_select(gl, x);
-    canvas_startmotion(glist_getcanvas(gl));
 }
 
 // @ 0x00a4f380
