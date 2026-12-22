@@ -4448,8 +4448,7 @@ static inline float Lerp(float a, float b, float t)
     d *= t;
     return a + d;
 }
-extern "C" double __cdecl fabs_s0048_5b90(double);   // retail calls fabs out of line here
-inline float fabsf_s0048_5b90(float x) { return (float)fabs_s0048_5b90((double)x); }   // float wrapper as in math.h: the 0x00485b90 call keeps an inline-parameter temp
+inline float fabsf_s0048_5b90(float x) { return (float)fabs((double)x); }   // float wrapper as in math.h: the 0x00485b90 call keeps an inline-parameter temp
 // ---- items of slice s00485b90 end
 
 // ---- items of slice s00486910 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6821,6 +6820,9 @@ bool IsNAN(const float* v)
 }
 
 // @ 0x00485b90
+// Where the rotation ring sits: the ring's base point with its height replaced by a distance taken from the
+// block (handle size, or how far the block's position is above its box).
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
 cSPVector3_s0048_5b90* RotationRing::ComputeDistance(cSPVector3_s0048_5b90* out)
 {
     cSPEditorModel_s0048_5b90* model = mBlock->mEditorModel;
@@ -6828,27 +6830,25 @@ cSPVector3_s0048_5b90* RotationRing::ComputeDistance(cSPVector3_s0048_5b90* out)
     if (mBlock->mFlags.test(11) || mBlock->mFlags.test(20)) {
         dist = mBlock->FUN_0043f250() * 1.2f + model->FUN_004adb00();
     } else {
-        cSPVector3_s0048_5b90 pos(mBlock->mPosition);
-        cSPBoundingBox_s0048_5b90 bb = mBlock->GetBBox(false, false, false);
+        cSPVector3_s0048_5b90 position(mBlock->mPosition);
+        cSPBoundingBox_s0048_5b90 box = mBlock->GetBBox(false, false, false);
         cSPVector3_s0048_5b90 bbox;
-        bbox.x = bb.mMin.x;
-        bbox.y = bb.mMin.y;
-        bbox.z = bb.mMin.z;
-        cSPVector3_s0048_5b90 d = pos - bbox;
+        bbox.x = box.mMin.x;
+        bbox.y = box.mMin.y;
+        bbox.z = box.mMin.z;
+        cSPVector3_s0048_5b90 d = position - bbox;
         dist = d[2];
         if (mBlock->mFlags.test(44)) {
             cSPBoundingBox_s0048_5b90 bb2 = mBlock->GetBBox(true, false, false);
-            dist = fabsf_s0048_5b90(bb2.mMin[1]) * 0.8f;
+            float h = fabsf_s0048_5b90(bb2.mMin[1]) * 0.8f;
+            dist = h;
         }
     }
-    cSPVector3_s0048_5b90 result;
-    result.x = mField1c.x;
-    result.y = mField1c.y;
-    result.z = mField1c.z;
-    result[2] = dist;
-    out->x = result.x;
-    out->y = result.y;
-    out->z = result.z;
+    cSPVector3_s0048_5b90 ret(*(Vector3T_s0048_5b90*)&mField1c);
+    ret[2] = dist;
+    out->x = ret.x;
+    out->y = ret.y;
+    out->z = ret.z;
     return out;
 }
 
