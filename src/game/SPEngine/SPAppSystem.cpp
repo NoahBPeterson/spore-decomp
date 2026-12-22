@@ -319,16 +319,35 @@ template <class T> __forceinline void SetRef(T*& slot, T* p)
     }
 }
 
+struct IEffectCollection { virtual int AddRef(); virtual int Release(); };   // EA::Swarm::cICollection
+struct cEffectProperties;
 // EA::Swarm::cIEffectsManager and cIEffectsParser, in retail slot order
 struct cIEffectsManager {
     virtual bool Init();
     virtual bool Shutdown();
     virtual int  AddRef();
     virtual int  Release();                                        // +0x0c
+    virtual void SetResources(void* resources);
+    P1(Resources)
+    virtual void SetRenderer(void* renderer);                      // +0x18
+    P1(Renderer) P1(SetDecalManager) P1(DecalManager)
+    P4(a) P1(SetState) P1(State)
+    virtual void DoUpdate(float gameTime, float realTime);         // +0x40
+    P4(b) P4(c)
+    virtual bool AddCollection(IEffectCollection* collection);     // +0x64
+    virtual bool RemoveCollection(IEffectCollection* collection);  // +0x68
+    P4(d) P4(e) P4(f) P1(g0) P1(g1) P1(g2)
+    virtual void UpdateProperties(cEffectProperties* properties);  // +0xa8
 };
 struct cIEffectsParser {
     virtual int  AddRef();
     virtual int  Release();
+    virtual bool Init();
+    virtual bool Shutdown();                                       // +0x0c
+    virtual void SetOption(int option, bool enable);               // +0x10
+    virtual bool Option(int option);                               // +0x14
+    P4(a)
+    virtual void ReloadEffects();                                  // +0x24
 };
 
 namespace AppInit {
@@ -784,7 +803,6 @@ struct ICheatManager {               // SP::cICheatManager
     virtual void RemoveCheat(const char* name);
     virtual void Execute(const char* command);                     // +0x20
 };
-struct IEffectCollection { virtual int AddRef(); virtual int Release(); };
 struct EffectCollectionVec {         // vector<AutoRefCount<EA::Swarm::cICollection>, sp_vector_allocator>
     typedef EA::AutoRefCount<IEffectCollection> value_type;
     value_type* mpBegin;
@@ -794,6 +812,10 @@ struct EffectCollectionVec {         // vector<AutoRefCount<EA::Swarm::cICollect
     EffectCollectionVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~EffectCollectionVec();                                        // 0x00a23920
     int size() const { return (int)(mpEnd - mpBegin); }
+    value_type& operator[](int i) { return mpBegin[i]; }
+    void push_back(const value_type& value);                       // 0x007e9350
+    value_type* erase(value_type* first, value_type* last);        // 0x00e25bd0
+    void clear() { erase(mpBegin, mpEnd); }
 };
 struct cHTTPServer { virtual int AddRef(); virtual int Release(); };
 struct Str8 {                        // eastl::string, starting out as the shared empty string
@@ -841,7 +863,7 @@ struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate
     cEffectProperties mEffectProperties;  // +0x68
     PropWatcher32Obj  mEffectLevel;       // +0x88
     uint32_t* mEffectCollectionIDs; // +0x98
-    void*    mEffectCollections;    // +0x9c
+    uint32_t* mEffectCollections;    // +0x9c
     EffectCollectionVec mLoadedCollections; // +0xa0
     bool     mShowEffectStats;      // +0xb4
     bool     mAppIsInFocus;         // +0xb5
@@ -902,7 +924,7 @@ struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate
     bool HandleMessage(uint32_t msg, void* data);           // 0x007e70b0
     bool Configure(CommandLine* cmd);                       // 0x007e7380
     bool InitGraphics(CommandLine* cmd, const char* name);  // 0x007eaa10
-    int  LoadEffectCollections();                           // 0x007e9a00
+    void LoadEffectCollections();                           // 0x007e9a00
 };
 
 typedef unsigned char u8;
@@ -1160,7 +1182,7 @@ void cAppSystem::SetEffectCollectionIDs(uint32_t* ids, void* collections)
 {
     mEffectCollectionIDs = ids;
     if (collections)
-        mEffectCollections = collections;
+        mEffectCollections = (uint32_t*)collections;
 }
 
 // @ 0x007e6090
@@ -2302,12 +2324,78 @@ void cAppSystemShutdown(void* self)
     (void)self;
 }
 
+// a loaded effect collection: the resource object holds the collection interface at +0x14
+struct EffectCollectionResource {
+    virtual int AddRef();
+    virtual int Release();
+    uint32_t mResourceData[4];
+    IEffectCollection* mpCollection;
+};
+const uint32_t kEffectCollectionType = 0xea5118b0;
+struct EffectKeyFilter {             // a key filter: ~0 matches everything
+    virtual bool Matches(const EA::ResourceMan::Key& key);
+    uint32_t mInstance, mGroup, mType, mTypeMask;
+    EffectKeyFilter() : mInstance(~0u), mGroup(~0u), mType(~0u), mTypeMask(~0u) {}
+    ~EffectKeyFilter() {}
+};
+struct EffectKeyVec {                // vector<Key, sp_vector_allocator>
+    EA::ResourceMan::Key* mpBegin;
+    EA::ResourceMan::Key* mpEnd;
+    EA::ResourceMan::Key* mpCapacity;
+    uint32_t mAllocator[2];
+    EffectKeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    static void Destroy(EA::ResourceMan::Key* p, EA::ResourceMan::Key* e) { for (; p != e; ++p) p->~Key(); }
+    ~EffectKeyVec() { Destroy(mpBegin, mpEnd); if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void clear() { mpEnd -= (mpEnd - mpBegin); }
+    EA::ResourceMan::Key& operator[](int i) { return mpBegin[i]; }
+};
+struct IEffectResourceMan {          // EA::ResourceMan::Manager, the slots used here
+    virtual ~IEffectResourceMan();
+    virtual bool Init();
+    virtual bool Shutdown();
+    virtual bool GetResource(const EA::ResourceMan::Key& key, EffectCollectionResource** resource, void* user,
+                             void* database, void* factory, const EA::ResourceMan::Key* actualKey);   // +0x0c
+    P4(a) P4(b) P1(c0) P1(c1)
+    virtual unsigned GetKeyList(EffectKeyVec* keys, EffectKeyFilter* filter, bool all);               // +0x38
+};
+
 // @ 0x007e9a00
-int cAppSystemLoadEffectCollections(void* self)
+void cAppSystem::LoadEffectCollections()
 {
-    // Effect-collection loading not reconstructed; see partial.txt.
-    (void)self;
-    return 0;
+    const int count = mLoadedCollections.size();
+    for (int i = 0; i < count; ++i)
+        mEffectsManager->RemoveCollection(mLoadedCollections[i]);
+    mLoadedCollections.clear();
+
+    IEffectResourceMan* manager = (IEffectResourceMan*)SP::ResourceManager();
+    for (const uint32_t* collectionID = mEffectCollectionIDs; *collectionID; ++collectionID) {
+        EA::ResourceMan::Key key(*collectionID, kEffectCollectionType, (mEffectLevel.f0 & 0xff) | 0x40450200);
+        EA::AutoRefCount<EffectCollectionResource> resource;
+        if (manager->GetResource(key, &resource.mpObject, 0, 0, 0, 0)) {
+            IEffectCollection* collection = resource->mpCollection;
+            mEffectsManager->AddCollection(collection);
+            mLoadedCollections.push_back(collection);
+        }
+    }
+
+    EffectKeyFilter filter;
+    EffectKeyVec keys;
+    filter.mType = kEffectCollectionType;
+    for (const uint32_t* group = mEffectCollections; *group; ++group) {
+        filter.mGroup = (mEffectLevel.f0 & 0xff) | (*group & ~0xffu);
+        keys.clear();
+        manager->GetKeyList(&keys, &filter, false);
+        EA::AutoRefCount<EffectCollectionResource> resource;
+        const int keyCount = keys.size();
+        for (int i = 0; i < keyCount; ++i) {
+            if (manager->GetResource(keys[i], resource.AsPPTypeParam(), 0, 0, 0, 0)) {
+                IEffectCollection* collection = resource->mpCollection;
+                mEffectsManager->AddCollection(collection);
+                mLoadedCollections.push_back(collection);
+            }
+        }
+    }
 }
 
 // @ 0x007e9d00

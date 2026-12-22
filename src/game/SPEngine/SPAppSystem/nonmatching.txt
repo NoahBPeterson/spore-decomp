@@ -1,11 +1,18 @@
 # va  diff-bytes  reason
 007e5f60 56 GetAsyncKeyState result materialisation (cwde+sar 15) not reproduced by any of ~6 source spellings; rest identical
 007e8760 269 complete LoadPlugins; WString copy ctor/EH state stores differ
+007e89c0  0  other: restored from match/slices/s007e7d00/s007e7d00.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
+007e9a00 5 frame: complete LoadEffectCollections; every instruction and the frame size agree, only the slots of the key count (retail +18, ours +14) and of the second loop temporary collection reference (retail +14, ours +18) are swapped. Helped: the 64-bit instance Key constructor (dead zero store) and an element-destroy loop in the key vector destructor (caches begin in edx). No effect: loop spellings, explicit or named temporaries, declaration order, shared counters
 011bcef0  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream ssl/t1_enc.c TU
 011bdaf0  0  migrate: byte-exact in match/slices/s011bc410/s011bc410.cpp, not yet in src/game: verbatim upstream crypto/evp/p_sign.c TU
 011be020  0  migrate: byte-exact in match/slices/s011bdbf0/p12_crpt.cpp, not yet in src/game: verbatim upstream crypto/pkcs12/p12_crpt.c TU
+011c8ff0  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
+011c9210  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
 011c9330  0  migrate: byte-exact in match/slices/s011c8c30/s011c8c30.cpp, not yet in src/game: verbatim upstream crypto/ec/ec_mult.c TU
 011c9fc0  0  migrate: byte-exact in match/slices/s011c9630/ec_mult.cpp, not yet in src/game: verbatim upstream crypto/ec/ec_mult.c TU
+011ca400  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
+011cac10  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
+011cac20  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
 011d01c0  0  migrate: byte-exact in match/slices/s011cf390/ech_lib.cpp, not yet in src/game: standalone reconstruction of the upstream ECDH_DATA_new_method uses local stand-ins, not the OpenSSL translation unit
 011d1f30  0  migrate: byte-exact in match/slices/s011cf390/rmd_dgst.cpp, not yet in src/game: md32_common-generated RIPEMD160_Update reconstructed from scratch without the upstream source
 011d7b50  0  migrate: byte-exact in match/slices/s011cf390/p5_crpt2.cpp, not yet in src/game: standalone PKCS5_v2_PBE_keyivgen uses local stand-ins, not the OpenSSL translation unit
@@ -21,9 +28,3 @@
 011dd650  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
 011dd740  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
 011de160  0  migrate: byte-exact in slices/s011dc2c0/oss_bn_nist.cpp, not yet in src/game: uses locally reconstructed BN_nist_mod_256, not the OpenSSL translation unit
-007e89c0  0  other: restored from match/slices/s007e7d00/s007e7d00.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
-011c8ff0  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
-011c9210  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
-011ca400  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
-011cac10  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
-011cac20  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
