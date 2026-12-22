@@ -2122,9 +2122,9 @@ void cTimedObject::RestartTimer()
 // @ 0x005ff2a0
 void SP::cAudioTab::Shutdown()
 {
-  if (mInitialSoundQuality) {
-    PostSoundMessage(mInitialSoundQuality, 0);
-    mInitialSoundQuality = 0;
+  if (mhSound) {
+    PostSoundMessage(mhSound, 0);
+    mhSound = 0;
   }
   mLayout.Shutdown(true);
 }
@@ -3942,6 +3942,11 @@ inline void SetChecked(EA::UTFWinControls::IWinButton* button, uint32_t value)
   button->SetButtonStateFlag(4, checked);
 }
 
+inline EA::UTFWin::IWindow* TabWindow(GraphicsTabF10* tab)
+{
+  return (EA::UTFWin::IWindow*)((cSPUILayout*)&tab->mLayout)->FindWindowByID(tab->mId, true);
+}
+
 // @ 0x00603a10
 void GraphicsTabF10::on_data_changed()
 {
@@ -3957,17 +3962,17 @@ void GraphicsTabF10::on_data_changed()
   init_lmh_control(0x46170a7);
   init_lmh_control(0x4c0dd839);
 
-  IWindow* window = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, true))->GetChild(0x46170a4, true);
+  IWindow* window = TabWindow(this)->GetChild(0x46170a4, true);
   EA::AutoRefCount<GraphicsSlider> slider(window ? (GraphicsSlider*)window->AsInterface((EA::COM::InterfaceId)0xaf062e1d) : 0);
   if (slider.mpObject) {
-    const int value = mData.FUN_00564a10(0x46170a4) << 8;
+    const int value = mData[0x46170a4] << 8;
     slider.mpObject->SetValue(value, false);
     eastl::string16_s0060_0e80 text;
     WStr_Format14(&text, g_13fa490, value);
-    ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, true))->GetChild(0x4728b30, false)->SetText(text.mpBegin);
+    TabWindow(this)->GetChild(0x4728b30, false)->SetText(text.mpBegin);
   }
 
-  window = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, true))->GetChild(0x46170a1, true);
+  window = TabWindow(this)->GetChild(0x46170a1, true);
   GraphicsResolutionMenu* menu = window ? (GraphicsResolutionMenu*)window->AsInterface((EA::COM::InterfaceId)0x4c058d5) : 0;
   if (menu) {
     ConfigManagerStub14* config = ConfigManager_s0060_3820();
@@ -3979,18 +3984,18 @@ void GraphicsTabF10::on_data_changed()
       eastl::string16_s0060_0e80 text;
       WStr_Format14(&text, L"%4u x %4u @ %3uHz", width, height, refreshRate);
       void* item = menu->AddMenuItem(EA::ResourceMan::Key(0xa10d844a, 0x510a95b, 0x40464100), 0, text.mpBegin, true);
-      if (i == (int)mData.FUN_00564a10(0x46170a1)) menu->OnMenuItemSelected(0, item);
+      if (i == (int)mData[0x46170a1]) menu->OnMenuItemSelected(0, item);
     }
   }
 
   EA::AutoRefCount<IWinButton> button;
-  window = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, true))->GetChild(0x5b591c0, true);
+  window = TabWindow(this)->GetChild(0x5b591c0, true);
   if (window) button = (IWinButton*)window->AsInterface(kButton);
-  if (button.mpObject) SetChecked(button.mpObject, mData.FUN_00564a10(0x46170a2));
+  if (button.mpObject) SetChecked(button.mpObject, mData[0x46170a2]);
 
-  window = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, true))->GetChild(0x6f20fb8, true);
+  window = TabWindow(this)->GetChild(0x6f20fb8, true);
   button = window ? (IWinButton*)window->AsInterface(kButton) : 0;
-  if (button.mpObject) SetChecked(button.mpObject, mData.FUN_00564a10(0x46170a5));
+  if (button.mpObject) SetChecked(button.mpObject, mData[0x46170a5]);
 
   mbOnDataChanged = false;
 }
