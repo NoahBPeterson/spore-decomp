@@ -62,3 +62,4 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CheckValid@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NAAUResourceKey@@@Z  006332c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?PhotoCountChanged@cSPPlayModePhotoBrowser_s0063_2780@@QAEIXZ  00631b30  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?ShowSendEmailWindow@cSPPlayModePhotoBrowser@SP@@QAEXXZ  00630f20  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?UpdatePhotoCountText@cSPPlayModePhotoBrowser@SP@@QAEXXZ  00630d10  /O2 /MD /Gy /TP /GS- /Isrc/game/include
