@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <intrin.h>
 #include <math.h>
+#include <new>
 #include <stddef.h>
 #include <string.h>
 #include "EA/Allocator/ICoreAllocator.h"
@@ -31,6 +32,8 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWin/cGetChildWindowCache.h"
+#include "EA/AutoRefCount.h"
+#include "eastl/fixed_vector.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
 struct CM {  // defined in UTFSpore_Win32/Types.cpp
@@ -191,6 +194,19 @@ struct ChildCacheIter {
   ChildCacheNode** mpBucket;
   ChildCacheIter() {}
   ChildCacheIter(const ChildCacheIter& o) throw() : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+  void Increment()
+  {
+    mpNode = mpNode->mpNext;
+    while (mpNode == 0)
+      mpNode = *++mpBucket;
+  }
+  void IncrementBucket()
+  {
+    ++mpBucket;
+    while (*mpBucket == 0)
+      ++mpBucket;
+    mpNode = *mpBucket;
+  }
 };
 static __forceinline ChildCacheIter MakeChildCacheIter(ChildCacheNode* n, ChildCacheNode** b)
 {
@@ -246,6 +262,16 @@ struct ChildCacheTable {
   ChildCacheInsertResult* DoInsertValue(ChildCacheInsertResult* out, const ChildCacheValue& val, ChildCacheTrueType) throw();  // 0x00961c80
   ChildCacheIter* EraseNode(ChildCacheIter* outIter, ChildCacheNode* node, ChildCacheNode** bucket); // 0x00962180
   ChildCacheIter* EraseNode(ChildCacheIter* outIter, ChildCacheIter iter);               // 0x00962180
+  ChildCacheIter Begin()
+  {
+    ChildCacheNode** const buckets = mpBucketArray;
+    ChildCacheIter it;
+    it.mpNode = *buckets;
+    it.mpBucket = buckets;
+    if (it.mpNode == 0)
+      it.IncrementBucket();
+    return it;
+  }
   ChildCacheIter DoErase(ChildCacheIter i);                                              // 0x00962180 (eastl erase(iterator))
   void FindBucketIter(ChildCacheIter* outIter, ChildCacheKey64* key);              // 0x00a7bf40
   IRetailWindow* GetChild(IRetailWindow* root, unsigned int id, bool recursive);         // 0x00962360
@@ -2279,46 +2305,48 @@ void* WindowLayout::GetChildAs(unsigned int id, EA::COM::InterfaceId iid, bool r
   return 0;
 }
 
+// The two references of a cache entry (the value at +0x08 of ChildCacheNode).
+struct ChildCacheRefs {
+  EA::AutoRefCount<IRetailWindow> mpWindow;
+  EA::AutoRefCount<IRetailWindow> mpWindowParent;
+};
+
+// eastl::fixed_vector<EA::AutoRefCount<IWindow>, 64>
+struct RemovedWindowRefs : eastl::fixed_vector<EA::AutoRefCount<IRetailWindow>, 64> {
+  RemovedWindowRefs()
+  {
+    mpPoolBegin = mBuffer;
+    mpBegin = mpEnd = GetBuffer();
+    mpCapacity = GetBuffer() + 64;
+  }
+  ~RemovedWindowRefs();                                     // 0x008e2b20
+  void push_back(const T& window)
+  {
+    if (mpEnd < mpCapacity)
+      ::new (static_cast<void*>(mpEnd++)) T(window);
+    else
+      DoInsertValue(mpEnd, window);
+  }
+  void clear() { erase(mpBegin, mpEnd); }
+  T* erase(T* first, T* last);                            // 0x00e25bd0
+  void DoInsertValue(T* position, const T& window);       // 0x00962210
+};
+
 // @ 0x009625f0
 void ChildCacheTable::RemoveWindow(IRetailWindow* win)
 {
-  IRetailWindow* deferred[64];
-  IRetailWindow** vecEnd = deferred;
-  ChildCacheNode** buckets = mpBucketArray;
-  ChildCacheNode* it = *buckets;
-  ChildCacheNode** bit = buckets;
-  if (it == 0) {
-    bit = buckets + 1;
-    it = buckets[1];
-    while (it == 0) {
-      bit++;
-      it = *bit;
+  RemovedWindowRefs tempRefs;
+  for (ChildCacheIter it = Begin(); it.mpNode != mpBucketArray[mnBucketCount];) {
+    const ChildCacheIter current = it;
+    it.Increment();
+    const ChildCacheRefs& refs = reinterpret_cast<const ChildCacheRefs&>(current.mpNode->mpWindow);
+    if (current.mpNode->mpKeyWindow == win || win == refs.mpWindow.mpObject || win == refs.mpWindowParent.mpObject) {
+      tempRefs.push_back(refs.mpWindow);
+      tempRefs.push_back(refs.mpWindowParent);
+      DoErase(current);
     }
   }
-  ChildCacheNode* sentinel = buckets[mnBucketCount];
-  while (it != sentinel) {
-    ChildCacheNode* next = it->mpNext;
-    ChildCacheNode** nextBucket = bit;
-    while (next == 0) {
-      nextBucket++;
-      next = *nextBucket;
-    }
-    if (it->mpKeyWindow == win || it->mpWindow == win || it->mpWindowParent == win) {
-      if (vecEnd < deferred + 64) {
-        *vecEnd++ = it->mpWindow;
-        if (it->mpWindow != 0)
-          it->mpWindow->AddRef();
-      }
-      if (vecEnd < deferred + 64) {
-        *vecEnd++ = it->mpWindowParent;
-        if (it->mpWindowParent != 0)
-          it->mpWindowParent->AddRef();
-      }
-      EraseNode(0, it, nextBucket);
-    }
-    bit = nextBucket;
-    it = next;
-  }
+  tempRefs.clear();
 }
 
 // @ 0x00962740
