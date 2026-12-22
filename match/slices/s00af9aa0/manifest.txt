@@ -9,3 +9,4 @@ slices/s00af9aa0/s00af9aa0.cpp  ?CopyConstruct@tSlot@cActionCircle@SP@@QAEPAV123
 slices/s00af9aa0/s00af9aa0.cpp  ?Assign@tSlot@cActionCircle@SP@@QAEPAV123@PBV123@@Z  00afa230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00af9aa0/s00af9aa0.cpp  ?FUN_00afa430@@YAPAVtSlot@cActionCircle@SP@@PAV123@00@Z  00afa430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00af9aa0/s00af9aa0.cpp  ?FUN_00afa4a0@@YAPAVtSlot@cActionCircle@SP@@PAV123@00@Z  00afa4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00af9aa0/s00af9aa0.cpp  ?FUN_00afa510@@YA?AUVec3_s00af_a510@@ABU1@M@Z  00afa510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
