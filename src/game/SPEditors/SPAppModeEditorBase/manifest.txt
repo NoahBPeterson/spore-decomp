@@ -167,3 +167,4 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnMouseWheel@cAppModeEditorBase_s0058_5330@@QAE_NHMMI_N@Z  005858f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?HandleAnimatedEvent@cAppModeEditorBase_s0058_5330@@QAE_NPAVcSPEditorAnimatedEventInfo@SP@@@Z  00585330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?AddModelToUndoList@cAppModeEditorBase_s0058_5d40@SP@@QAEX_NPAUcStateRef_s0058_5d40@2@@Z  00586410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?CaptureThumbnail@cAppModeEditorBase_s0058_02f0@@QAEXPAVcSPEditorModel@SP@@PAVcIModelWorld@3@IIIPAVcTextureInstance@3@@Z  00580700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

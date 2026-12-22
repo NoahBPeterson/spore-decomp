@@ -150,6 +150,7 @@ using EA::Messaging::IHandlerRC;
 #include "SP/cObjectDatabase.h"
 #include "SP/cPrivateObjectDatabaseOStream.h"
 #include "SP/cVarListSerializer.h"
+#include "SP/cIThumbnailManager.h"
 extern "C" void FUN_00563de0() throw(...);  // 0x00563de0
 struct VObj;
 void* FUN_00572730(VObj*);  // 0x00572730
@@ -4408,7 +4409,13 @@ struct cString {
 struct cAppModeEditorBase_s0058_02f0 {
     char pad0[0x24];
     void* mPropList;             // +0x24
+    char pad28[0x2b8 - 0x28];
+    float mEditorScale;          // +0x2b8
 
+    SP::cPropertyList* PropertyList() { return (SP::cPropertyList*)mPropList; }
+    void SetupThumbnailModelWorld(SP::cIModelWorld* modelWorld, bool isAnimated);   // 0x00574da0
+    void CaptureThumbnail(SP::cSPEditorModel* editorModel, SP::cIModelWorld* modelWorld, uint32_t resolution, uint32_t cameraID,
+                          uint32_t msgDoneId, SP::cTextureInstance* pThumbnailTex);   // 0x00580700
     bool GetEditorName(string16_s0058_02f0* out);  // 0x005805e0 (cAppModeEditorBase::GetEditorName)
     bool GetDefaultModelName(string16_s0058_02f0* out);  // 0x00580670 (cAppModeEditorBase::GetDefaultModelName)
 };
@@ -5218,7 +5225,8 @@ public:
     void SetAnimCaptureOn(uint32_t on);                     // 0x00583c50
     void CaptureGIF(EmptyStr_s0058_5d40* s);                           // 0x005809a0
     void FUN_00584070();
-    void FUN_00580700(cPedestalModel* m, void* world, int size, uint32_t grp, uint32_t id, cImageRef* img);
+    void CaptureThumbnail(cPedestalModel* model, void* world, int resolution, uint32_t cameraID, uint32_t msgDoneId,
+                          cImageRef* pThumbnailTex);   // 0x00580700
     void RunSkinPaintOnEditorModel(int a, int b);           // 0x00582fe0
     void SaveSomething();                                   // 0x00577650
     void GetLocalState(cStateRef_s0058_5d40* pLocalState);  // 0x00574080
@@ -14740,9 +14748,132 @@ bool cAppModeEditorBase_s0058_02f0::GetDefaultModelName(string16_s0058_02f0* out
     return false;
 }
 
+namespace n580700 {
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;                   // base of cSPVector2
+struct cBBoxVector {                             // eastl::vector<cSPBoundingBox>
+    cSPBoundingBox* mpBegin;
+    cSPBoundingBox* mpEnd;
+    cSPBoundingBox* mpCapacity;
+    uint32_t mAllocator[2];
+    cBBoxVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cBBoxVector()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    cBBoxVector& operator=(const cBBoxVector& x);                           // 0x0057ee20
+};
+struct cThumbnailTexPtr {                        // EA::AutoRefCount<SP::cTextureInstance>
+    SP::cTextureInstance* mpObject;
+    cThumbnailTexPtr() : mpObject(0) {}
+    ~cThumbnailTexPtr();
+    cThumbnailTexPtr& operator=(SP::cTextureInstance* pObject);             // 0x00576650
+};
+// SP::cEditorsThumbnailInfo; retail adds five floats after the last member of the PDB layout (mEffectType).
+struct cThumbnailInfo : EA::RefCountVTemplate<int> {
+    uint32_t mRes;                               // +0x08
+    uint32_t mCameraId;                          // +0x0c
+    uint32_t mMsgId;                             // +0x10
+    cThumbnailTexPtr mThumbnailTex;              // +0x14
+    cSPVector3 mCamCenter;                       // +0x18
+    float mEditorScale;                          // +0x24
+    cBBoxVector mBBoxes;                         // +0x28
+    uint32_t mEffectType;                        // +0x3c
+    Vector2 mVector5e2eaac;                      // +0x40 (these are named after the property they come from)
+    float mFloat5e301ef;                         // +0x48
+    float mFloat5e30434;                         // +0x4c
+    float mFloat5e303c5;                         // +0x50
+    cThumbnailInfo() : EA::RefCountVTemplate<int>(0) {}
+    virtual ~cThumbnailInfo();
+};
+struct cEditorModelBounds {                      // SP::cSPEditorModel
+    cSPBoundingBox GetBoundingBox(bool selectableOnly);                     // 0x004ad550
+    void GetBBoxes(cBBoxVector& bboxes);                                    // 0x004ad6f0
+};
+bool GetPropertyAsVector2(const SP::cPropertyList* pList, uint32_t id, Vector2* pValue);   // 0x006a10c0
+SP::cIThumbnailManager* ThumbnailManager();                                 // 0x0067ddb0
+
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3Base;
+inline Vector3Base operator+(const Vector3Base& a, const Vector3Base& b)
+{
+    Vector3Base r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+inline Vector3Base operator*(const Vector3Base& a, float f)
+{
+    Vector3Base r;
+    r.x = a.x * f;
+    r.y = a.y * f;
+    r.z = a.z * f;
+    return r;
+}
+inline cSPVector3 GetCenter(const cSPBoundingBox& bbox) { return (bbox.mMax + bbox.mMin) * 0.5f; }
+inline bool GetPropertyAsFloat(const SP::cPropertyList* pList, uint32_t id, float* pValue)
+{
+    const EA::Variant* pProperty;
+    if (pList && pList->GetProperty(id, &pProperty) && pProperty->mTypeId == EA::Variant::kTypeFloat) {
+        *pValue = *pProperty->GetFloat();
+        return true;
+    }
+    return false;
+}
+inline bool GetPropertyAsInt(const SP::cPropertyList* pList, uint32_t id, int* pValue)
+{
+    const EA::Variant* pProperty;
+    if (pList && pList->GetProperty(id, &pProperty) && pProperty->mTypeId == EA::Variant::kTypeInt32) {
+        *pValue = *pProperty->GetInt();
+        return true;
+    }
+    return false;
+}
+}
+
 // @ 0x00580700
-void FUN_00580700()
-{}
+void cAppModeEditorBase_s0058_02f0::CaptureThumbnail(SP::cSPEditorModel* editorModel, SP::cIModelWorld* modelWorld,
+                                                     uint32_t resolution, uint32_t cameraID, uint32_t msgDoneId,
+                                                     SP::cTextureInstance* pThumbnailTex)
+{
+    if (!editorModel)
+        return;
+    SetupThumbnailModelWorld(modelWorld, true);
+    cSPBoundingBox totalBBox = ((n580700::cEditorModelBounds*)editorModel)->GetBoundingBox(false);
+
+    // Retail leaves these uninitialized when the property is missing.
+    n580700::Vector2 vector5e2eaac;
+    n580700::GetPropertyAsVector2(PropertyList(), 0x5e2eaac, &vector5e2eaac);
+    float float5e301ef, float5e303c5, float5e30434;
+    n580700::GetPropertyAsFloat(PropertyList(), 0x5e301ef, &float5e301ef);
+    n580700::GetPropertyAsFloat(PropertyList(), 0x5e303c5, &float5e303c5);
+    n580700::GetPropertyAsFloat(PropertyList(), 0x5e30434, &float5e30434);
+
+    EA::AutoRefCount<n580700::cThumbnailInfo> info(new ("Editor", 0, 0, 0, 0) n580700::cThumbnailInfo);
+    n580700::cBBoxVector bboxes;
+    ((n580700::cEditorModelBounds*)editorModel)->GetBBoxes(bboxes);
+    info->mRes = resolution;
+    info->mCameraId = cameraID;
+    info->mMsgId = msgDoneId;
+    info->mThumbnailTex = pThumbnailTex;
+    info->mBBoxes = bboxes;
+    info->mCamCenter = n580700::GetCenter(totalBBox);
+    info->mEditorScale = mEditorScale;
+    info->mVector5e2eaac = vector5e2eaac;
+    info->mFloat5e301ef = float5e301ef;
+    info->mFloat5e30434 = float5e30434;
+    info->mFloat5e303c5 = float5e303c5;
+
+    int effect;
+    n580700::GetPropertyAsInt(PropertyList(), 0x5d5fc14, &effect);
+    if (effect == 0)
+        info->mEffectType = SP::cIThumbnailManager::kEffectThumbnail;
+    else if (effect == 1)
+        info->mEffectType = SP::cIThumbnailManager::kEffectThumbnailNoDropShadow;
+    else if (effect == 2)
+        info->mEffectType = 8;
+    n580700::ThumbnailManager()->CaptureEditorsThumbnail(modelWorld, (SP::cEditorsThumbnailInfo*)info.get());
+}
 
 // @ 0x005809a0
 void FUN_005809a0()
@@ -16904,7 +17035,7 @@ void cAppModeEditorBase_s0058_5d40::ContinueSaveInProgress()
             shader_s0058_5d40(0x236, p, 1);
         }
         mLargeImage.Assign(FUN_0067dd60_s0058_5d40()->vfn3C(0x4694e41, 0x4694e48, 0x100, 0x100, 1, 0x208, 0x15, 8));
-        FUN_00580700(mPedastalModel, mSaveModelWorld, 0x100, mCurrencyIconGroup, 0x1c94703, mLargeImage.p);
+        CaptureThumbnail(mPedastalModel, mSaveModelWorld, 0x100, mCurrencyIconGroup, 0x1c94703, mLargeImage.p);
         mSaveState = 4;
     }
     if (mSaveState == 4) {
@@ -16935,7 +17066,7 @@ void cAppModeEditorBase_s0058_5d40::ContinueSaveInProgress()
         ReleaseImage_s0058_5d40(mLargeImage.p);
         uint32_t cfg = mLaunchData ? mLaunchData->mConfig : 0x4694e35;
         mSmallImage.Assign(FUN_0067dd60_s0058_5d40()->vfn3C(cfg, 0x4694e3b, 0x80, 0x80, 1, 0x208, 0x15, 8));
-        FUN_00580700(mPedastalModel, mSaveModelWorld, 0x80, mCurrencyIconGroup, 0x1c94708, mSmallImage.p);
+        CaptureThumbnail(mPedastalModel, mSaveModelWorld, 0x80, mCurrencyIconGroup, 0x1c94708, mSmallImage.p);
         mSaveState = 5;
     }
     if (mSaveState != 5)
