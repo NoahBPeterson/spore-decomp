@@ -1098,15 +1098,24 @@ struct Waypoint {                        // 0x3c bytes
     float    rest[9];                     // +0x14 .. +0x38 (left uninitialised by the creator)
     uint8_t  flag;                        // +0x38
     Waypoint(float x, float y, float z) { pos.x = x; pos.y = y; pos.z = z; speed = 1.0f; i10 = 0; flag = 0; }
+    __declspec(noalias) Waypoint(const cSPVector3& v);        // 0x00ac21d0
     Waypoint(const Waypoint& o);          // 0x00ac1ff0
 };
 struct WaypointVector {                   // sp_vector<Waypoint>
     Waypoint* mpBegin;
     Waypoint* mpEnd;
     Waypoint* mpCapacity;
+    uint32_t mAllocator[2];
     WaypointVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~WaypointVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
-    void DoInsertValue(Waypoint* pos, const Waypoint& v);     // 0x00ac45e0
+    ~WaypointVector()
+    {
+        for (Waypoint* p = mpBegin; p < mpEnd; ++p)
+            p->~Waypoint();
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+    __declspec(noalias) void DoInsertValue(Waypoint* pos, const Waypoint& v);     // 0x00ac45e0
+    __declspec(noalias) void Append(const Waypoint& v);       // 0x00ac4de0 (push_back, out of line)
     void push_back(const Waypoint& v)
     {
         if (mpEnd < mpCapacity)
@@ -1117,9 +1126,16 @@ struct WaypointVector {                   // sp_vector<Waypoint>
 };
 struct PathRequest {                      // 0x74 bytes; first word is the waypoint array
     Waypoint* mpBegin;
-    uint32_t  rest[28];
-    PathRequest(const WaypointVector& v);   // 0x00c1bad0
-    ~PathRequest() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    Waypoint* mpEnd;
+    uint32_t  rest[27];
+    __declspec(noalias) PathRequest(const WaypointVector& v);   // 0x00c1bad0
+    ~PathRequest()
+    {
+        for (Waypoint* p = mpBegin; p < mpEnd; ++p)
+            p->~Waypoint();
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
 };
 struct Locomotion_s00d9_64a0 {                      // sub-object at creature + 0xc0
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
@@ -3983,6 +3999,7 @@ bool __cdecl FUN_00d95510(Creature_s00d95510* pCreature, int, int, int, int, Ref
 
 // ---- items of slice s00d95c40 (gate/extinguish hooks) begin
 // stand-ins shared by GateCitizen_Tick and ExtinguishBuilding_Activate
+class cBuilding_s00d97420;
 class cCityWalls {
   public:
     cSPVector3 GetOuterGatePosition(int32_t nGate);        // 0x00bec2d0
@@ -3992,6 +4009,7 @@ class cCityWalls {
 };
 class cCity_s00d95c40 {
   public:
+    cBuilding_s00d97420* GetCityHall();                    // 0x00bd9b40
     PV16 PV8 PV2 PV_s00d9_5c40                             // +0x00 .. +0x68
     virtual cCityWalls* GetWalls();                        // +0x6c
     void* GetMembers();                                    // 0x00c8e810 (cTribe::GetMembers)
@@ -4854,9 +4872,64 @@ static inline float Distance(const cSPVector3& a, const cSPVector3& b)
     return sqrtf(fX * fX + fY * fY + fZ * fZ);
 }
 
+typedef eastl::vector<cSPVector3, eastl::sp_vector_allocator> tDoorVector;
+class cBuilding_s00d97420 {
+  public:
+    const tDoorVector& GetDoorPositions();                 // 0x00bcc6c0
+    const tDoorVector& GetDoorFacings();                   // 0x00bcc6d0
+    PV16 PV16 PV2 PV_s00d9_5c40                            // +0x00 .. +0x88
+    virtual cVector3* GetDestination();                    // +0x8c
+    uint8_t m_pad004[0x30];                                // +0x04
+    cSpatial m_spatial;                                    // +0x34
+};
+int32_t FindClosestPointIndex(const tDoorVector& points, const cVector3* pPosition);  // 0x00ac08f0
+
+static inline bool IsSamePoint(const cVector3& a, const cVector3& b) { return a.m_fX == b.m_fX && a.m_fY == b.m_fY && a.m_fZ == b.m_fZ; }
+
 // @ 0x00d97420
-void FUN_00d97420()
+bool __cdecl EnterNearestBuilding_Activate(cGateCitizen* pCitizen, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, void* pBlock, void* pDBlock)
 {
+    cBuilding_s00d97420* pBuilding;
+    if ((nDecisionFlags & 0x40000) != 0)
+        pBuilding = ((cCity_s00d95c40*)pCitizen->GetCity())->GetCityHall();
+    else {
+        void** pBuildings = (void**)((cCity_s00d95c40*)pCitizen->GetCity())->GetMembers();
+        pBuilding = (cBuilding_s00d97420*)SP::CitizenTree::FindNearestObj(pBuildings, (const Vector3*)pCitizen->m_spatial.GetPosition(),
+                                                                           (bool (*)(void*))&SP::IsFunctional);
+    }
+    if (pBuilding == nullptr)
+        return false;
+    if ((nDecisionFlags & 0x8000000) != 0) {
+        pCitizen->m_spatial.SetPosition(pBuilding->GetDestination());
+        return false;
+    }
+
+    WaypointVector path;
+    const tDoorVector& doorPositions = pBuilding->GetDoorPositions();
+    const tDoorVector& doorFacings = pBuilding->GetDoorFacings();
+    if (!doorPositions.empty()) {
+        if (IsSamePoint(*pBuilding->GetDestination(), *pBuilding->m_spatial.GetPosition())) {
+            int32_t nDoor = FindClosestPointIndex(doorPositions, pCitizen->m_spatial.GetPosition());
+            cSPVector3 vPosition = doorPositions[nDoor];
+            cSPVector3 vFacing = doorFacings[nDoor];
+            {
+                Waypoint approach(cSPVector3(vFacing.x * 3.0f + vPosition.x, vFacing.y * 3.0f + vPosition.y, vFacing.z * 3.0f + vPosition.z));
+                path.Append(approach);
+            }
+            {
+                Waypoint door(vPosition);
+                path.Append(door);
+            }
+        }
+    }
+    if (path.mpBegin == path.mpEnd) {
+        const cVector3* pDestination = pBuilding->GetDestination();
+        path.push_back(Waypoint(pDestination->m_fX, pDestination->m_fY, pDestination->m_fZ));
+    }
+    ((Locomotion_s00d9_64a0*)&pCitizen->m_spatial)->SetPath(PathRequest(path));
+    pCitizen->FUN_00c0cff0(2);
+    pCitizen->InterruptAnimation(0x02481db0, -1, 0);
+    return true;
 }
 
 // @ 0x00d97720
