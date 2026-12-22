@@ -799,38 +799,23 @@ void BuildBasisMode2(const cSPVector3* inV, Matrix3* outV)
 }
 
 
+inline void BasisNormalize(cSPVector3& v) { v /= BasisLength(v); }
 // @ 0x00a81b80
 void BuildBasisMode4(const cSPVector3* inV, Matrix3* outV)
 {
-    float* in = (float*)inV;
-    float* out = (float*)outV;
-    out[6] = in[0]; out[7] = in[1]; out[8] = in[2];
-    float ax = in[0], ay = in[1], az = in[2];
-    if (fabsf(ay) < fabsf(ax)) {
-        float nx = -ax;
-        float nz = -az;
-        float inv = 1.0f / sqrtf(nz * nz + nx * nx);
-        float u = nx * inv;
-        float v = inv * nz;
-        float w = inv * -0.0f;
-        out[3] = ay * u - az * w;
-        out[4] = az * v - ax * u;
-        out[0] = v;
-        out[5] = ax * w - ay * v;
-        out[1] = w;
-        out[2] = u;
+    const cSPVector3& in = *inV;
+    cSPVector3* const rows = (cSPVector3*)outV;
+    rows[2] = in;
+    if (fabsf(in.x) > fabsf(in.y)) {
+        cSPVector3 side = -cSPVector3(-in.z, 0.0f, in.x);
+        BasisNormalize(side);
+        rows[1] = BasisCross(in, side);
+        rows[0] = side;
     } else {
-        float ny = -ay;
-        float inv = 1.0f / sqrtf(az * az + ny * ny);
-        float u = az * inv;
-        float v = ny * inv;
-        float w = inv * 0.0f;
-        out[0] = az * u - ay * v;
-        out[1] = ax * v - az * w;
-        out[3] = w;
-        out[2] = ay * w - ax * u;
-        out[4] = u;
-        out[5] = v;
+        cSPVector3 side(0.0f, in.z, -in.y);
+        BasisNormalize(side);
+        rows[0] = BasisCross(side, in);
+        rows[1] = side;
     }
 }
 
