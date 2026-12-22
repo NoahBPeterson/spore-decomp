@@ -248,7 +248,7 @@ void FUN_0120c9e0(Frame fp)
                       (char*)*(void**)((char*)fp - 0x14) + 0x10);
 }
 
-// @ 0x0120cab0  (FuncInfo 0x014fa218)
+// @ 0x0120cab0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120cab0(Frame fp)
 {
     Clean<T_933960>(fp, -0x40);

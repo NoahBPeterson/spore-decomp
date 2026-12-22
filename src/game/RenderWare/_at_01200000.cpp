@@ -5442,7 +5442,7 @@ void Unwind_0120c330(Frame fp)
     free_two_00c2e4e0(*(void**)((char*)fp - 0xd4), *(void**)((char*)fp - 0xd8));
 }
 
-// @ 0x0120c360  (FuncInfo 0x014f99dc)
+// @ 0x0120c360 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_0120c360(Frame fp)
 {
     Clean<T_6804a0>(fp, -0x6c);
@@ -5672,7 +5672,7 @@ void FUN_0120c9e0(Frame fp)
                       (char*)*(void**)((char*)fp - 0x14) + 0x10);
 }
 
-// @ 0x0120cab0  (FuncInfo 0x014fa218)
+// @ 0x0120cab0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120cab0(Frame fp)
 {
     Clean<T_933960>(fp, -0x40);

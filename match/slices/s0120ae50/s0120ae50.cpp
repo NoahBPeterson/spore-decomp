@@ -634,7 +634,7 @@ void Unwind_0120c330(Frame fp)
     free_two_00c2e4e0(*(void**)((char*)fp - 0xd4), *(void**)((char*)fp - 0xd8));
 }
 
-// @ 0x0120c360  (FuncInfo 0x014f99dc)
+// @ 0x0120c360 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_0120c360(Frame fp)
 {
     Clean<T_6804a0>(fp, -0x6c);

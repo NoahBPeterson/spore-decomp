@@ -1013,7 +1013,7 @@ void Unwind_01215e20_handler()
     Handler_FuncInfo(0x01503d94);
 }
 
-// @ 0x01215ef0  (two-pointer free, FuncInfo 0x01503e7c)
+// @ 0x01215ef0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_01215ef0(Frame fp)
 {
     free_two_00c2e4e0(Slot(fp, -0x10), Slot(fp, 0x0c));

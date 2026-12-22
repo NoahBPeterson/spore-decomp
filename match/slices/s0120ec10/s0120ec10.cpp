@@ -455,3 +455,70 @@ void Build_0121a3d0(void (*initialize)())
     UnmodeledFrame_0121a3d0 frame;
     new (AcquirePlacementArgument_0121a3d0()) Allocation_0121a3d0_00a633c0(initialize);
 }
+
+
+// Retail cleanup group 0x01215ef0; FuncInfo 0x1503e7c.
+struct Allocation_01215ef0_00c2e4e0 {
+    unsigned int mOpaque;
+    static void* operator new(unsigned int size, void* placement);
+    static void operator delete(void* storage, void* placement);
+    __forceinline Allocation_01215ef0_00c2e4e0(void (*initialize)()) { initialize(); }
+};
+void Build_01215ef0(int unused0, int unused1, void* placement, void (*initialize)())
+{
+    new (placement) Allocation_01215ef0_00c2e4e0(initialize);
+}
+
+// Retail cleanup group 0x0120c360; FuncInfo 0x14f99dc.
+struct Local_0120c360_006804a0 {
+    unsigned char mUnmodeled[96];
+    Local_0120c360_006804a0();
+    ~Local_0120c360_006804a0();
+};
+struct Allocation_0120c360_00c2e4e0 {
+    unsigned int mOpaque;
+    static void* operator new(unsigned int size, void* placement);
+    static void operator delete(void* storage, void* placement);
+    __forceinline Allocation_0120c360_00c2e4e0(void (*initialize)()) { initialize(); }
+};
+void* AcquirePlacementArgument_0120c360();
+void Build_0120c360(void (*initialize)())
+{
+    Local_0120c360_006804a0 local0;
+    new (AcquirePlacementArgument_0120c360()) Allocation_0120c360_00c2e4e0(initialize);
+}
+
+struct Outer_0120cab0_00933960 {
+    unsigned char mUnmodeled[15];
+    Outer_0120cab0_00933960();
+    ~Outer_0120cab0_00933960();
+};
+struct First_0120cab0_00571ee0 {
+    unsigned char mUnmodeled[20];
+    First_0120cab0_00571ee0();
+    ~First_0120cab0_00571ee0();
+};
+struct Second_0120cab0_00571ee0 {
+    unsigned char mUnmodeled[19];
+    Second_0120cab0_00571ee0();
+    ~Second_0120cab0_00571ee0();
+};
+struct Tail_0120cab0_00933960 {
+    unsigned char mUnmodeled[16];
+    Tail_0120cab0_00933960();
+    ~Tail_0120cab0_00933960();
+};
+// Retail cleanup group 0x0120cab0; FuncInfo 0x14fa218.
+void Build_0120cab0(void (*initialize)())
+{
+    Outer_0120cab0_00933960 outer;
+    {
+        First_0120cab0_00571ee0 first;
+        initialize();
+    }
+    {
+        Second_0120cab0_00571ee0 second;
+        Tail_0120cab0_00933960 tail;
+        initialize();
+    }
+}
