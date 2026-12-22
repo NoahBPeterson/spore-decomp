@@ -62,6 +62,8 @@ namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
 namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 #include "SP/cSPEditorEconomy.h"
+#include "SP/cSPEditorModel.h"
+#include "SPGonzago/VectorOperators.h"
 #include "EA/Stopwatch.h"
 #include <intrin.h>
 #include "cSPVerbIconRollover.h"
@@ -123,11 +125,6 @@ namespace SP {
 struct cSPPaletteItemRollover_s005e_cf80 {  // defined in SPEditors/_at_005e0000.cpp
     void AddBox(int);  // 0x005ed320
     void ResetRollover();  // 0x005ed6c0
-}; }
-namespace SP {
-class cSPEditorModel {  // defined in SPBake/_at_004a0000.cpp
-public:
-    void Clear();  // 0x004ad330
 }; }
 struct XForm2 {  // defined in SPEngine/_at_006b0000.cpp
     void PreRotateY(float);  // 0x006baa70
@@ -1493,7 +1490,14 @@ struct cSwatch3DView_s005f_36d0 {
   void* mCamera;                        // +0x28
   cSwatchTexture_s005f_36d0* mTexture;             // +0x2c
   class cISPCreatureAnimWorld* AddCreature(uint32_t modelID, void* key, int type);  // 0x005f3930
-  void RenderFrame(int time);                                                       // 0x005f3810
+  void RenderFrame(unsigned int milliseconds);                                      // 0x005f3810
+  cViewer* GetViewer() {
+    if (mLayeredObject)
+      return ((::cSPUILayeredObject*)mLayeredObject)->GetViewer();
+    if (mTexture)
+      return ((::cSPUIModelsAndEffectsRenderer*)mTexture)->GetViewer();
+    return 0;
+  }
   void Init(IWindow_s005f_36d0* renderer, uint32_t a, uint32_t b, uint32_t c);                 // 0x005f24e0
 };
 }
@@ -1657,8 +1661,8 @@ class cCameraVt {
   PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11)
   virtual void Vt30(const void* a);  // +0x30
   PV(13)
-  virtual void Vt38(const void* a, const void* b);  // +0x38
-  virtual void Vt3c(void* a);  // +0x3c
+  virtual void Vt38(const cSPVector3& target, const void* b);  // +0x38
+  virtual void Vt3c(const cSPVector3& cameraPosition);  // +0x3c
   PV(16) PV(17) PV(18)
   virtual int GetType();  // +0x4c
 };
@@ -1706,25 +1710,53 @@ namespace SP {
 extern "C" float DAT_015f1cec;  // 0x015f1cec
 }
 namespace SP {
-struct cEditorModelObj_s005f_36d0 {
-  void FUN_004ae260(void* v, int a, int b, int c);   // 0x004ae260
+// EA::AutoRefCount<SP::cSPEditorModel> with the two members retail keeps out of line.
+struct cEditorModelRef_s005f_36d0 {
+  cSPEditorModel* mpObject;
+  cEditorModelRef_s005f_36d0() : mpObject(0) {}
+  cSPEditorModel** FUN_005766b0();                   // 0x005766b0 AsPPTypeParam
+  ~cEditorModelRef_s005f_36d0();                     // 0x004a9ae0
+  __forceinline static int Release(EA::RefCountTemplate<int>* p) {
+    int n = p->mRefCount - 1;
+    p->mRefCount = p->mRefCount - 1;
+    if (n != 0)
+      return n;
+    p->mRefCount = 1;
+    delete p;
+    return 0;
+  }
+  __forceinline cEditorModelRef_s005f_36d0& operator=(cSPEditorModel* p) {
+    if (p != mpObject) {
+      cSPEditorModel* const pTemp = mpObject;
+      if (p) ++p->mRefCount;
+      mpObject = p;
+      if (pTemp) Release(pTemp);
+    }
+    return *this;
+  }
+  cSPEditorModel* operator->() const { return mpObject; }
+  operator cSPEditorModel*() const { return mpObject; }
 };
-struct cRefModelPtr_s005f_36d0 {
-  cEditorModelObj_s005f_36d0* mpObject;
-  cRefModelPtr_s005f_36d0() : mpObject(0) {}
-  void* FUN_005766b0(int v);                         // 0x005766b0
-  ~cRefModelPtr_s005f_36d0();                        // 0x004a9ae0
-};
-struct cSPTransformX_s005f_36d0 : ::cSPTransform {
-};
+extern const cSPVector3 kSPZero3;                    // 0x015f1ce4
+// cSPTransform::SetRotation and SetTranslation as this file inlines them: the flag is set before the copy.
+inline void SetTransformRotation(cSPTransform& transform, const cSPMatrix3& rotation) {
+  transform.mFlags |= cSPTransform::kHasRotation;
+  transform.mRotation = rotation;
+  transform.mModificationCount++;
+}
+inline rw::math::fpu::Vector3Template<float, 0> Negate(const rw::math::fpu::Vector3Template<float, 0>& v)
+{
+  return rw::math::fpu::Vector3Value(-v.x, -v.y, -v.z);
+}
+inline void SetTransformTranslation(cSPTransform& transform, const cSPVector3& translation) {
+  transform.mFlags |= cSPTransform::kHasTranslation;
+  transform.mModificationCount++;
+  transform.mTranslation = translation;
+}
 }
 namespace SP {
-extern "C" bool ApplyPaintThemeStub(const Key_s005f_36d0* key, void* theme) throw(...);  // 0x004badd0
-}
-namespace SP {
-extern "C" void* Canvas_0067cad0() throw(...);                      // 0x0067cad0
-struct cBoundingBoxHolder_s005f_36d0 { };   // 0x006c10e0
-cBoundingBoxHolder_s005f_36d0* cSPBoundingBox_AddBoundingBoxHolder();   // 0x0067cad0
+bool LoadEditorModel(const Key_s005f_36d0& key, cSPEditorModel** ppModel, int flags);  // 0x004badd0
+::cSPUILayerManager* LayerManager();                 // 0x0067cad0
 }
 namespace SP {
 }
@@ -4716,39 +4748,25 @@ uint32_t GetThumbnailCameraID(uint32_t modelType, uint32_t alternate)
 
 // @ 0x005f3810
 namespace SP {
-void cSwatch3DView_s005f_36d0::RenderFrame(int time)
+void cSwatch3DView_s005f_36d0::RenderFrame(unsigned int milliseconds)
 {
-  if (mWindow) {
-    void* buffer;
-    if (!mLayeredObject)
-      buffer = mTexture ? mTexture->FUN_0080d5f0() : 0;
-    else
-      buffer = ((cUILayeredObject_s0093_b6c0*)mLayeredObject)->GetBuffer();
-    float t = (float)time;
-    if (time < 0)
-      t += 4294967296.0f;
-    ((cSwatchWindow*)mWindow)->Vt24(t * 0.001f, buffer);
-  }
-  if (mCamera) {
-    if (((cCameraVt*)mCamera)->GetType() == 0x5e5252a) {
-      cViewer_s005f_36d0* viewer = ((cSPSwatchManager_s005f_36d0*)SP::SwatchManager())->GetCameraManager()->GetActiveViewer();
-      Vector3 loc;
-      ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&loc, 0, 0, 0);
-      Vector3 pos;
-      const void* p;
-      if (!mAnimWorld)
-        p = &DAT_015f1ce4;
-      else {
-        Vector3* v = (Vector3*)((F_a048a0_s00a0_48a0*)mAnimWorld)->f();
-        pos = *v;
-        p = &pos;
-      }
-      cCameraVt* cam = (cCameraVt*)mCamera;
-      cam->Vt38(p, &DAT_0151c590);
-      cam->Vt3c(&loc);
-      cam->Vt30(&DAT_0151c590);
-      cam->Vt0c();
+  cISPCreatureAnimWorld* const animWorld = (cISPCreatureAnimWorld*)mWindow;
+  if (animWorld)
+    animWorld->Update((float)milliseconds * 0.001f, GetViewer());
+  cCameraVt* const camera = (cCameraVt*)mCamera;
+  if (camera && camera->GetType() == 0x5e5252a) {
+    cSPVector3 cameraPosition;
+    ((cViewer*)((cSPSwatchManager_s005f_36d0*)SP::SwatchManager())->GetCameraManager()->GetActiveViewer())
+        ->GetCameraLocationInfo(&cameraPosition, 0, 0, 0);
+    if (mAnimWorld) {
+      cSPVector3 target = *(const cSPVector3*)((F_a048a0_s00a0_48a0*)mAnimWorld)->f();
+      ((cCameraVt*)mCamera)->Vt38(target, &DAT_0151c590);
+    } else {
+      ((cCameraVt*)mCamera)->Vt38(kSPZero3, &DAT_0151c590);
     }
+    ((cCameraVt*)mCamera)->Vt3c(cameraPosition);
+    ((cCameraVt*)mCamera)->Vt30(&DAT_0151c590);
+    ((cCameraVt*)mCamera)->Vt0c();
   }
 }
 }  // namespace SP
@@ -4893,52 +4911,28 @@ void cSPSwatch_s005f_36d0::SetModelKey(Key_s005f_36d0* key)
 namespace SP {
 void cSPSwatch_s005f_36d0::UpdateBakingTransform()
 {
-  if (!mUseEditorCameraController)
+  if (!mUseEditorCameraController || mpImageLayers || !mBakedAsset || !mModel)
     return;
-  if (mpImageLayers != 0)
-    return;
-  if (!mBakedAsset)
-    return;
-  if (!mModel)
-    return;
-  cMWModel_s005f_36d0* model = mModel;
-  SP::cPropertyList* p = (SP::cPropertyList*)model->mpProperties;
-  float scale = 1.0f;
-  if (p && SP::GetFloatProperty(p, 0xfba611, scale) && scale > 0.0f) {
-    model->mModificationCount += 1;
-    model->mScale = 1.0f / scale;
+  cPropertyList* const properties = ((cMWModel*)mModel.mpObject)->mPropertyList;
+  float currentScale = 1.0f;
+  if (properties && SP::GetFloatProperty(properties, 0xfba611, currentScale) && currentScale > 0.0f)
+    ((cMWModel*)mModel.mpObject)->mTransform.SetScale(1.0f / currentScale);
+
+  cSPTransform xform;
+  ((XForm2*)&xform)->PreRotateY(DAT_0151c568);
+  cSPMatrix3 newRotation(static_cast<const RealMat33&>(xform.mRotation));
+  SetTransformRotation(((cMWModel*)mModel.mpObject)->mTransform, newRotation);
+
+  cSPVector3 translationOffset = kSPZero3;
+  cEditorModelRef_s005f_36d0 pEditorModel;
+  if (LoadEditorModel(mModelKey, pEditorModel.FUN_005766b0(), 0)) {
+    pEditorModel->Init(LayerManager()->GetModelWorld(), 0, false, false);
+    cSPVector3 offset;
+    translationOffset = *GetEditorModelTranslationOffset(&offset, pEditorModel);
+    pEditorModel->Clear();
+    pEditorModel = (cSPEditorModel*)0;
   }
-  cSPTransformX_s005f_36d0 t;
-  ((XForm2*)&t)->PreRotateY(DAT_0151c568);
-  Matrix3 mtx;
-  ((RealMat33*)&mtx)->Assign(*(const RealMat33*)&t.mRotation);
-  model->mDirtyFlags |= 2;
-  model->mTransform = mtx;
-  model->mModificationCount += 1;
-  uint32_t v[3];
-  v[0] = *(uint32_t*)&DAT_015f1ce4;
-  v[1] = *(uint32_t*)&DAT_015f1ce8;
-  v[2] = *(uint32_t*)&DAT_015f1cec;
-  cRefModelPtr_s005f_36d0 ref;
-  void* theme = ref.FUN_005766b0(0);
-  if (ApplyPaintThemeStub(&mModelKey, theme)) {
-    cEditorModelObj_s005f_36d0* const obj = ref.mpObject;
-    obj->FUN_004ae260(((cInputManager_s006c_10e0*)cSPBoundingBox_AddBoundingBoxHolder())->GetCaptured(), 0, 0, 0);
-    uint32_t out[3];
-    int* q = (int*)GetEditorModelTranslationOffset((cSPVector3*)out, (SP::cSPEditorModel*)ref.mpObject);
-    v[0] = q[0];
-    v[1] = q[1];
-    v[2] = q[2];
-    ((SP::cSPEditorModel*)ref.mpObject)->Clear();
-  }
-  model->mDirtyFlags |= 4;
-  model->mModificationCount += 1;
-  v[0] ^= 0x80000000;
-  v[1] ^= 0x80000000;
-  v[2] ^= 0x80000000;
-  model->mOffsetBits[0] = v[0];
-  model->mOffsetBits[1] = v[1];
-  model->mOffsetBits[2] = v[2];
+  SetTransformTranslation(((cMWModel*)mModel.mpObject)->mTransform, Negate(translationOffset));
 }
 }  // namespace SP
 
