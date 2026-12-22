@@ -1499,30 +1499,29 @@ void cEffectsWorld::SetState(int state)
         return;
     if (state == 5) {
         DeactivateAll();
-        mState = 5;
-        return;
-    }
-
-    if (state == 2) {
-        for (int* p = mActive.mpBegin; p != mActive.mpEnd; ++p)
-            ReleaseEffectInfo(mVE.mpBegin[*p]);
     } else {
-        if (mState == 2)
-            ResetVisualEffectDescriptions(-1);
-    }
-    if (state == 3 || mState == 3) {
-        bool isPaused = (state == 3);
-        if (isPaused)
-            DeactivateUnusedVisualEffects();
-        for (cVisualEffect** v = mVE.mpBegin; v != mVE.mpEnd; ++v) {
-            (*v)->SetIsHidden(isPaused);
-            (*v)->SetIsPaused(isPaused);
+
+        if (state != 2) {
+            if (mState == 2)
+                ResetVisualEffectDescriptions(-1);
+        } else {
+            for (int* p = mActive.mpBegin; p != mActive.mpEnd; ++p)
+                ReleaseEffectInfo(mVE.mpBegin[*p]);
         }
-    }
-    if (state == 1 || mState == 1) {
-        bool isActive = (state == 1);
-        for (cVisualEffect** v = mVE.mpBegin; v != mVE.mpEnd; ++v)
-            (*v)->SetIsPaused(isActive);
+        if (state == 3 || mState == 3) {
+            bool isPaused = (state == 3);
+            if (isPaused)
+                DeactivateUnusedVisualEffects();
+            for (cVisualEffect** v = mVE.mpBegin; v != mVE.mpEnd; ++v) {
+                (*v)->SetIsHidden(isPaused);
+                (*v)->SetIsPaused(isPaused);
+            }
+        }
+        if (state == 1 || mState == 1) {
+            bool isActive = (state == 1);
+            for (cVisualEffect** v = mVE.mpBegin; v != mVE.mpEnd; ++v)
+                (*v)->SetIsPaused(isActive);
+        }
     }
     mState = state;
 }

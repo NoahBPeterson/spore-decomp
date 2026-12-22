@@ -218,14 +218,11 @@ int ResamplePreProcess(Resample* self, AudioProcessContext* ctx, s32 a3, s32 out
     self->miField3C = 0;
 
     if (self->mfPrevRate >= 0.0f) {
-        f64 ratio = ((f64)self->mfPrevRate / (f64)*(f32*)(ctx->mpFormat + 0x0C)) * (f64)self->mfPitch;
+        f32 ratio = (self->mfPrevRate / *(f32*)(ctx->mpFormat + 0x0C)) * self->mfPitch;
 
-        f64 diff = ratio - (f64)self->mfRequestedRatio;
-        if (diff < 0.0)
-            diff = -diff;
-        if (!((f64)1.5258789e-05f > diff)) {
+        if (!(1.5258789e-05f > fabsf(ratio - self->mfRequestedRatio))) {
             self->miAcc16_16 = 0;
-            self->SetResampleIncrement((f32)ratio);
+            self->SetResampleIncrement(ratio);
         }
 
         ctx->mfResampleGain = self->mfActualRatio * ctx->mfResampleGain;
@@ -233,7 +230,7 @@ int ResamplePreProcess(Resample* self, AudioProcessContext* ctx, s32 a3, s32 out
         self->miAcc16_16 = self->miAcc16_16 & ((u8)a3 - 1);
         s32 v = (outputSamples - 1) * self->miIncr16_16 + 0xFFFF + self->miAcc16_16;
         if (v >= 0)
-            self->miField3C = (v >> 16) + 1;
+            self->miField3C = ((u32)v >> 16) + 1;
     }
     return self->miField3C;
 }

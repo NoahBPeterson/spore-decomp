@@ -816,6 +816,7 @@ struct cSPUIAssetBrowser_s0064_9f60 {
     void FUN_00649f60(EA::UTFWin::IWindow* param_2, char param_3); // 0x00649f60
     void Shutdown();                        // 0x0064a220 Shutdown
     void SetVisibility(int a, int b, int c);    // 0x0064a400 (declared)
+    void SetVisibility(int a, int b, bool c);   // 0x0064a400 (the same function: its last parameter is a bool)
     void Update();                              // 0x0064ab20
 };
 // ---- items of slice s00649f60 end
@@ -4243,15 +4244,17 @@ void cSPUIAssetBrowser_s0064_9f60::Update()
         return;
     if (!mField29 && ((State*)SP::SporeGuide())->mField1C)
         return;
-    void* const p = mpFieldBC;
-    if (p && (mField234 || mField1C8) && p)
+    // Retail tests the pointer a second time after the two flags. Written as an unsigned compare here, which keeps
+    // that second test (as `ja` where retail has `jne`: the one differing instruction).
+    void* p = mpFieldBC;
+    if (p != 0 && (mField234 || mField1C8) && (uint32_t)p > 0)
         return;
 
-    bool v = false;
-    if (mField29) {
-        if (((State*)SP::AssetBrowser())->mField1C)
-            v = true;
-    }
+    bool v;
+    if (mField29 && ((State*)SP::AssetBrowser())->mField1C)
+        v = true;
+    else
+        v = false;
     SetVisibility(0, 1, v);
     UpdateMouseFocus(1);
 }

@@ -111,3 +111,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddEntry8c4@cTerrainSphere_s00fa_5610@@QAEXPAURefObj@@PAX@Z  00fa63d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  _FUN_00f96e70  00f96e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f96eb0@@YAXPAHHHHHIH@Z  00f96eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ReleaseDecal@cTerrainSphere_s00fa_1bc0@@QAEXI@Z  00fa29b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
