@@ -1941,11 +1941,6 @@ cSPPlayModeAnimation::~cSPPlayModeAnimation()
 }
 
 
-// ---- HandleMessage (0x0062b5c0): the IHandler sub-object of cSPPlayMode (this + 8) -------------------------
-extern const wchar_t kFmt_013f5c04[];     // 0x013f5c04
-extern const wchar_t kFmt_013fe12c[] = L" %s";     // 0x013fe12c
-extern const wchar_t kStr_013fe144[] = L"***";     // 0x013fe144
-extern const wchar_t kStr_013ec468[];     // 0x013ec468
 extern wchar_t gEmptyWStr_01667bac[];     // 0x01667bac the shared empty string
 static inline void InitWStr(eastl::string16& s) {
   s.mpBegin = gEmptyWStr_01667bac;
@@ -2076,38 +2071,30 @@ SP::cSPPlayMode::~cSPPlayMode()
   DestroyStringTable(mStringTableA, 260);
 }
 
-extern "C" eastl::string16* __cdecl FUN_0093c5a0(eastl::string16* out, const char* src, int len);   // 0x0093c5a0 EA::ConvertToString16
-namespace SP {
-struct cDirectPropertyList_s006a_22a0 {
+struct LocalString16 : eastl::string16 {
+  LocalString16() { InitWStr(*this); }
+  ~LocalString16() { DestroyWStr(*this); }
 };
-struct cString_s006b_47a0 {
-  void* mData[5];
-  cString_s006b_47a0();                             // 0x006b5060
-  ~cString_s006b_47a0();                            // 0x006b5240
-  bool Load(unsigned table, unsigned instance, int defaultText);   // 0x006b54b0
-  const unsigned short* GetText();                  // 0x006b55c0
-};
-}
-extern SP::cDirectPropertyList_s006a_22a0* gPropList;   // 0x015fd918
+extern "C" LocalString16 __cdecl FUN_0093c5a0(const char* src, int len);   // 0x0093c5a0 EA::ConvertToString16
+extern SP::cDirectPropertyList* gPropList;   // 0x015fd918
 namespace EA { namespace IO {
 struct FilePath_s0093_0180 {
-  wchar_t mBuf[0x204];
+  wchar_t mBuf[0x208];
   wchar_t* SetPath(const wchar_t* path);       // 0x00930f60
+  const wchar_t* GetFirst();                   // 0x00930bf0
 };
-const wchar_t* __fastcall FUN_00930bf0(const wchar_t* path);   // 0x00930bf0
 } }
-struct Key3 { unsigned a, b, c; };
-struct StrArg {
+struct MessageString {                              // a string carried by a message
   char pad0[0xc];
   union { const char* mpNarrow; const wchar_t* mpWide; };   // +0x0c
 };
-struct cPlayModeStringMsg {
+struct ExportDoneMessage {                          // the data of the GIF and Maya export messages
   char pad0[8];
-  StrArg* mpFirst;                                  // +0x08
+  MessageString* mpFirst;                           // +0x08
   char pad1[4];
-  StrArg* mpSecond;                                 // +0x10
+  MessageString* mpSecond;                          // +0x10
 };
-struct cPlayModeTokenTranslatorFields {             // the translator fields this handler writes
+struct PlayModeTokens {                             // the translator fields this handler writes
   char pad0[0x38];
   const wchar_t* gifName;                           // +0x38
   const wchar_t* mayaExportName;                    // +0x3c
@@ -2115,92 +2102,77 @@ struct cPlayModeTokenTranslatorFields {             // the translator fields thi
   char pad1[0x58 - 0x44];
   const wchar_t* movieNamePrefix;                   // +0x58
 };
-struct cSPPlayModeMsgHandler_s0062_b5c0 {
-  char pad0[4];
-  cSPPlayModeUI_s0063_4490* mpUI;                   // +0x04 (cSPPlayMode +0x0c)
-  char pad1[0x1e0 - 8];
-  char mPhotoMode[0x3610 - 0x1e0];                  // +0x1e0 cSPPlayModeSubModePhoto
-  char mBGMgr[0x36c4 - 0x3610];                     // +0x3610 cSPPlayModeBGMgr
-  unsigned mEnvEffectID;                            // +0x36c4
-  char pad2[0x3701 - 0x36c8];
-  bool mFlag3701;                                   // +0x3701
-  char pad3[2];
-  eastl::string16 mMoviePrefixStr;                  // +0x3704
-  char pad4[0x4744 - 0x3714];
-  eastl::string16 mGifNameStr;                      // +0x4744
-
-  bool HandleMessage(unsigned messageID, void* pMessage);   // 0x0062b5c0 (cSPPlayMode::HandleMessage)
-};
-struct MissionStub {
-  void SetSerializer();       // 0x00c2e4e0 (an empty member: the sub-mode's Deactivate)
+static inline PlayModeTokens* Tokens() { return (PlayModeTokens*)gTokenTranslator; }
+struct EditorEffectsView {                          // SP::cSPEditorEffects, which has no header
+  void* Get(uint32_t effectID);                     // 0x0045b210
+  void Destroy(uint32_t effectID);                  // 0x0045b150
 };
 
 // @ 0x0062b5c0
-bool cSPPlayModeMsgHandler_s0062_b5c0::HandleMessage(unsigned messageID, void* pMessage)
+bool SP::cSPPlayMode::HandleMessage(unsigned int nMessageID, void* pMsgData)
 {
-  cPlayModeStringMsg* msg = (cPlayModeStringMsg*)pMessage;
-  cPlayModeTokenTranslatorFields* translator = (cPlayModeTokenTranslatorFields*)gTokenTranslator;
-  if (messageID > 0x5b053b5) {
-    if (messageID != 0x692ea61) return false;
-    if (FUN_00401050(mEnvEffectID)->FUN_0045b210())
-      FUN_00401050(mEnvEffectID)->FUN_0045b150();
-    ((cSPPlayModeBGMgr*)mBGMgr)->FUN_0062f5c0();
-    return true;
+  enum {
+    kMsgPhotoCaptured = 0x3eaed50,
+    kMsgCaptureGIFDone = 0x58b8059,
+    kMsgMayaExportDone = 0x5b053b5,
+    kMsgChangeEnvironment = 0x692ea61
+  };
+  const uint32_t kPlayModeTextTable = 0x19f76d11;
+  ExportDoneMessage* msg = (ExportDoneMessage*)pMsgData;
+  switch (nMessageID) {
+    case kMsgCaptureGIFDone: {
+      LocalString16 captureGIFName;
+      const char* pName = msg->mpFirst->mpNarrow;
+      captureGIFName.sprintf(L"%s", FUN_0093c5a0(pName, -1).c_str());
+      if (gPropList->BoolProp(0x61b67b6)) {
+        ::EA::IO::FilePath_s0093_0180 path;
+        path.SetPath(captureGIFName.c_str());
+        cString prefixText;
+        cString movieText;
+        cString suffixText;
+        prefixText.Load(kPlayModeTextTable, 0x5ca8d97, L"***");
+        suffixText.Load(kPlayModeTextTable, 0x5ca8d9a, L"***");
+        mStringTableB[0].sprintf(L" %s%s%s", prefixText.c_str(), suffixText.c_str(), path.GetFirst());
+        Tokens()->gifName = mStringTableB[0].c_str();
+        movieText.Load(kPlayModeTextTable, 0x61b68c1, L"***");
+        mStringTableA[0].sprintf(L" %s", movieText.c_str());
+        Tokens()->movieNamePrefix = mStringTableA[0].c_str();
+      } else {
+        Tokens()->gifName = captureGIFName.c_str();
+        Tokens()->movieNamePrefix = L"";
+      }
+      ResourceKey kCaptureGIFDoneDialogKey = { 0x2bd2c601, 0xb1b104, 0x490f6945 };
+      FUN_00809db0(0, &kCaptureGIFDoneDialogKey);
+      mUI->SetEnabled(0x58b74e8, true);
+      mUI->SetEnableTakePictureButton(true);
+      mUI->SetEnableRecordMovieButton(true);
+      ((cSPPlayModeUI_s0063_4490*)mUI.get())->FUN_00635350(1, 1);
+      mbCapturingGIF = false;
+      break;
+    }
+    case kMsgPhotoCaptured:
+      mPhotoMode.ResetModelWorld();
+      mPhotoMode.CaptureImageDone();
+      mPhotoMode.StartCameraFlash();
+      return true;
+    case kMsgMayaExportDone: {
+      LocalString16 mayaExportPath;
+      LocalString16 mayaExportName;
+      mayaExportPath.sprintf(L"%s", msg->mpFirst->mpWide);
+      mayaExportName.sprintf(L"%s", msg->mpSecond->mpWide);
+      Tokens()->mayaExportPath = mayaExportPath.c_str();
+      Tokens()->mayaExportName = mayaExportName.c_str();
+      ResourceKey kMayaExportDoneDialogKey = { 0x213abb63, 0xb1b104, 0x490f6945 };
+      FUN_00809db0(0, &kMayaExportDoneDialogKey);
+      mUI->SetEnabled(0x5b02188, true);
+      break;
+    }
+    case kMsgChangeEnvironment:
+      if (((EditorEffectsView*)SP::EditorEffects())->Get(mCrossFadeEffectID))
+        ((EditorEffectsView*)SP::EditorEffects())->Destroy(mCrossFadeEffectID);
+      mBackGroundMgr.ChangeEnvironment();
+      return true;
   }
-  if (messageID == 0x5b053b5) {
-    eastl::string16 mayaPath;
-    eastl::string16 mayaName;
-    InitWStr(mayaPath);
-    InitWStr(mayaName);
-    mayaPath.sprintf(kFmt_013f5c04, msg->mpFirst->mpWide);
-    mayaName.sprintf(kFmt_013f5c04, msg->mpSecond->mpWide);
-    translator->mayaExportPath = mayaPath.mpBegin;
-    translator->mayaExportName = mayaName.mpBegin;
-    Key3 key = { 0x213abb63, 0xb1b104, 0x490f6945 };
-    FUN_00809db0(0, &key);
-    ((SP::cSPPlayModeUI*)mpUI)->SetEnabled(0x5b02188, true);
-    DestroyWStr(mayaName);
-    DestroyWStr(mayaPath);
-    return false;
-  }
-  if (messageID == 0x3eaed50) {
-    ((MissionStub*)mPhotoMode)->SetSerializer();
-    ((SP::cSPPlayModeSubModePhoto*)mPhotoMode)->CaptureImageDone();
-    ((SP::cSPPlayModeSubModePhoto*)mPhotoMode)->StartCameraFlash();
-    return true;
-  }
-  if (messageID != 0x58b8059) return false;
-
-  eastl::string16 gifName;
-  InitWStr(gifName);
-  eastl::string16 converted;
-  gifName.sprintf(kFmt_013f5c04, FUN_0093c5a0(&converted, msg->mpFirst->mpNarrow, -1)->mpBegin);
-  DestroyWStr(converted);
-  if (((SP::cDirectPropertyList*)gPropList)->BoolProp(0x61b67b6)) {
-    EA::IO::FilePath_s0093_0180 path;
-    path.SetPath(gifName.mpBegin);
-    SP::cString_s006b_47a0 prefixText;
-    SP::cString_s006b_47a0 movieText;
-    SP::cString_s006b_47a0 suffixText;
-    prefixText.Load(0x19f76d11, 0x5ca8d97, (int)kStr_013fe144);
-    suffixText.Load(0x19f76d11, 0x5ca8d9a, (int)kStr_013fe144);
-    mGifNameStr.sprintf(L" %s%s%s", prefixText.GetText(), suffixText.GetText(), EA::IO::FUN_00930bf0(path.mBuf));
-    translator->gifName = mGifNameStr.mpBegin;
-    movieText.Load(0x19f76d11, 0x61b68c1, (int)kStr_013fe144);
-    mMoviePrefixStr.sprintf(kFmt_013fe12c, movieText.GetText());
-    translator->movieNamePrefix = mMoviePrefixStr.mpBegin;
-  } else {
-    translator->gifName = gifName.mpBegin;
-    translator->movieNamePrefix = kStr_013ec468;
-  }
-  Key3 key = { 0x2bd2c601, 0xb1b104, 0x490f6945 };
-  FUN_00809db0(0, &key);
-  ((SP::cSPPlayModeUI*)mpUI)->SetEnabled(0x58b74e8, true);
-  ((SP::cSPPlayModeUI_s0063_54c0*)mpUI)->SetEnableTakePictureButton(true);
-  ((SP::cSPPlayModeUI_s0063_54c0*)mpUI)->SetEnableRecordMovieButton(true);
-  mpUI->FUN_00635350(1, 1);
-  mFlag3701 = false;
-  DestroyWStr(gifName);
   return false;
 }
 
