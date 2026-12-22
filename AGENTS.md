@@ -55,6 +55,9 @@ can run the same check locally (below) before you open the pull request.
    (without it you only learn that bytes differ, not which):
    `.venv/bin/python tools/contrib/make_image.py "<Spore>/SporeBin/SporeApp.exe"` (must print `IMAGE OK`).
    The image is game code. It stays in `work/`, which git ignores. Never commit, upload or share it.
+5. [c2scope](https://github.com/NoahBPeterson/c2scope), our tools for seeing why the compiler chose what it chose
+   (Python 3.11+): `git clone https://github.com/NoahBPeterson/c2scope work/c2scope`. **Update it every day you work**,
+   before you start: `git -C work/c2scope pull`. It changes most days, and its fixes come from near misses like yours.
 
 ## The loop
 
@@ -97,7 +100,12 @@ can run the same check locally (below) before you open the pull request.
    `MATCH`, the compiler errors, or an instruction diff against the original, followed by a **quick check** (seconds):
    `DIFFERS` means the source computes something else (it says what: a return value, a call, a write, with inputs
    that show it), so fix the logic; `EQUIVALENT` means it only compiles differently, so try a lever or record the
-   proof (step 6); `LIKELY DIFFERS` and "could not decide" are hints. Before inventing source shapes, look
+   proof (step 6); `LIKELY DIFFERS` and "could not decide" are hints. On a function
+   that differs, `check.py` also runs c2scope's **`neartriage.py`** (setup, step 5). Start from its answer: it names the
+   kind of difference (a wrong value, a missing call, a register, the instruction order, ...) and prints the c2scope
+   command to run next, so you do not have to guess which tool fits. Run that command inside `work/c2scope`;
+   where it names `orig.s`, that is the original's listing (format: its `docs/c2/neartriage.md`; keep it in `work/`). `structure` or `calls` means the source is not the
+   original's yet: fix that before any codegen lever. Before inventing source shapes, look
    up the difference in `docs/codegen.md`: most residual diffs are a known lever (`__restrict`, a single-expression
    virtual call, `_ReadWriteBarrier()`, declaration order, ...).
 5. **On MATCH**, `check.py` records it for you: it adds the function's `manifest.txt` line and removes its
