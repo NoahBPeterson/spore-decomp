@@ -15,7 +15,11 @@
 #include "EA/UTFWin/RenderContext.h"
 #include "EA/UTFWinControls/IImageDrawable.h"
 #include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
+#include "EA/UTFWin/IModalWindowCallback.h"
+#include "SP/Accessor.h"
 #include "cSPUILayout.h"
+#include "cSPUILayoutManager.h"
 #include "cSPUIMessageBox.h"
 #include "Spui/SPUIHelpers.h"
 #include <intrin.h>
@@ -93,6 +97,11 @@ struct MatContainer;
 struct ChildNode;
 struct SFV;
 
+
+namespace SPUIHelpers {
+cSPUILayoutManager* GetLayoutManager();                              // 0x00805070
+void CenterWindowInRect(EA::UTFWin::IWindow* pWin, const EA::RectT<float>& rect); // 0x00806d10
+}
 
 // ---- retail externals & globals ---------------------------------------------
 
@@ -262,7 +271,7 @@ struct WMgr {
     virtual void  s26();                                            // +0x68
     virtual void  s27();                                            // +0x6c
     virtual void  s28();                                            // +0x70
-    virtual void  s29();                                            // +0x74
+    virtual void  BeginModalWindow(EA::UTFWin::IWindow*, class cModalCallbackProxy*); // +0x74
     virtual void  EndModalWindow(EA::UTFWin::IWindow*, int);        // +0x78
     virtual void  s31();                                            // +0x7c
     virtual void  s32();                                            // +0x80
@@ -3438,9 +3447,75 @@ int HasActiveModalWindow()
     return 0;
 }
 
+// Passes the begin and end of a modal window on to the user callback, then gives the focus back to the window that had it.
+class cModalCallbackProxy {
+public:
+    cModalCallbackProxy(EA::UTFWin::IModalWindowCallback* pUserCallback, UIWindowInterface* pFocusWindow)
+        : mpUserCallback(pUserCallback), mpFocusWindow(pFocusWindow) {}
+    virtual void OnBeginModal(UIWindowInterface* pWin);                 // 0x0080a390
+    virtual void OnEndModal(UIWindowInterface* pWin, void* pResult);    // 0x00809f40
+    virtual ~cModalCallbackProxy();                                     // 0x00809fa0
+
+private:
+    EA::UTFWin::IModalWindowCallback* mpUserCallback;                   // +0x04
+    EA::AutoRefCount<UIWindowInterface> mpFocusWindow;                  // +0x08
+    EA::AutoRefCount<IUnknown32> mpWinProc;                             // +0x0c
+};
+
+struct ICheatManagerView {
+    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
+    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
+    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void CloseConsole(bool bClose);                             // +0x40
+};
+
 // @ 0x008099a0
-void SPUIHelpers_BeginModal()
-{ /* creates the modal window/message box; not reconstructed */ }
+namespace SPUIHelpers {
+bool BeginModal(EA::UTFWin::IWindow* pWin, EA::UTFWin::IModalWindowCallback* pUserCallback, bool bAutoCenter)
+{
+    if (!pWin)
+        return false;
+
+    EA::UTFWin::IWindow* pMainWindow = GetLayoutManager()->GetWorldMainWindow(0x5b598f7);
+    if (!pWin->GetParent())
+        pMainWindow->ChildAdd(pWin);
+
+    if (bAutoCenter) {
+        UIRectangleF parentRect = reinterpret_cast<const UIRectangleF&>(pWin->GetParent()->GetPhysicalArea());
+        parentRect.Offset(-parentRect.l, -parentRect.t);
+        CenterWindowInRect(pWin, reinterpret_cast<const EA::RectT<float>&>(parentRect));
+    }
+
+    if (sAppInstance->inner->mFlag != 0) {
+        if (!sMsgBoxObj.p) {
+            sMsgBoxObj = CreateDefaultWindow(0);
+            sMsgBoxObj.p->SetShadeColor(-1);
+            sMsgBoxObj.p->SetFillColor(0xbe3c4166);
+            UIRectangleF mainArea = reinterpret_cast<const UIRectangleF&>(*SP_WindowManager()->GetMainWindow()->GetArea());
+            sMsgBoxObj.p->SetSize(mainArea.r - mainArea.l, mainArea.b - mainArea.t);
+            sMsgBoxObj.p->SetFlag(1, 1);
+        }
+        UIWindowInterface* pModalWin = reinterpret_cast<UIWindowInterface*>(pWin);
+        UIWindowInterface* pRegistrationWindow = reinterpret_cast<UIWindowInterface*>(sModalWin8a0);
+        if ((!pRegistrationWindow || !sModalFlag896 || pModalWin == pRegistrationWindow) && !sModalFlag895) {
+            if (sMsgBoxObj.p->GetParent())
+                sMsgBoxObj.p->GetParent()->RemoveWindow(sMsgBoxObj.p);
+            pModalWin->GetParent()->AddWindow(sMsgBoxObj.p);
+            pModalWin->GetParent()->BringToFront(sMsgBoxObj.p);
+            sModalWin = pModalWin;
+        }
+    }
+
+    WMgr* pWindowManager = SP_WindowManager();
+    UIWindowInterface* pFocusWindow = pWindowManager->GetFocus(0);
+    pWindowManager->BeginModalWindow(pWin, new ("UI/cModalCallbackProxy", 0, 0, 0, 0) cModalCallbackProxy(pUserCallback, pFocusWindow));
+
+    if (SP::CheatManager())
+        reinterpret_cast<ICheatManagerView*>(SP::CheatManager())->CloseConsole(true);
+    return true;
+}
+}  // namespace SPUIHelpers
 
 // @ 0x00809c50
 namespace SPUIHelpers {
