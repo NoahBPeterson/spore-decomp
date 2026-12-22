@@ -307,11 +307,31 @@ struct PropStackVector {
     uint32_t mPoolUsed;
     cSPUISerializeHelper::Prop* mBuffer[64];
     void DoInsertValue(cSPUISerializeHelper::Prop** position, cSPUISerializeHelper::Prop* const& value);   // @ 0x82F170
-    PropStackVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + 64), mpPoolBegin(mBuffer) {}
+    PropStackVector() : mpPoolBegin(mBuffer)
+    {
+        mpBegin = mpEnd = mpPoolBegin;
+        mpCapacity = mpBegin + 64;
+    }
+    static void DoDestroyValues(cSPUISerializeHelper::Prop** first, cSPUISerializeHelper::Prop** last)
+    {
+        typedef cSPUISerializeHelper::Prop* value_type;
+        for (; first < last; ++first)
+            first->~value_type();
+    }
+    void DoFree(cSPUISerializeHelper::Prop** p)
+    {
+        if (p)
+            Deallocate(p);
+    }
+    void Deallocate(void* p)
+    {
+        if (p != mpPoolBegin)
+            operator delete[](p);
+    }
     ~PropStackVector()
     {
-        if (mpBegin && mpBegin != mpPoolBegin)
-            operator delete[](mpBegin);
+        DoDestroyValues(mpBegin, mpEnd);
+        DoFree(mpBegin);
     }
     void push_back(cSPUISerializeHelper::Prop* const& value)
     {
@@ -1424,30 +1444,29 @@ cSPUISerializeHelper::Prop* cSPUISerializeHelper::ParseProp(EA::XML::Token* tok)
 }
 
 // @ 0x0082d7b0
-cSPUISerializeHelper::Prop* cSPUISerializeHelper::ParseProps(EA::XML::Token* tok)
+cSPUISerializeHelper::Prop* cSPUISerializeHelper::ParseProps(EA::XML::Token* t)
 {
     PropStackVector props;
-    EA::XML::Token* child = tok->mpNext;
-    int depth = tok->mnDepth;
-    while (child) {
-        if (child->mnDepth <= depth) {
-            if (props.mpBegin == props.mpEnd)
-                return &g_EmptyProps;
-            int n = (int)(props.mpEnd - props.mpBegin);
-            for (int i = 1; i < n; ++i)
-                props.mpBegin[i - 1]->nextProp = props.mpBegin[i];
-            return props.mpBegin[0];
-        }
-        if (child->mnDepth == depth + 1 && child->mToken == 1) {
-            Prop* prop = ParseProp(child);
-            if (prop == 0)
+    const int origDepth = t->mnDepth;
+    EA::XML::Token* child = t->mpNext;
+    for (; child; child = child->mpNext) {
+        if (child->mnDepth <= origDepth)
+            break;
+        if (child->mnDepth == origDepth + 1 && child->mToken == 1) {
+            Prop* p = ParseProp(child);
+            if (!p)
                 return 0;
-            if (prop->dataType != 0)
-                props.push_back(prop);
+            if (p->dataType)
+                props.push_back(p);
         }
-        child = child->mpNext;
     }
-    return 0;
+    if (!child)
+        return 0;
+    if (props.mpBegin == props.mpEnd)
+        return &g_EmptyProps;
+    for (int i = 1, count = (int)(props.mpEnd - props.mpBegin); i < count; ++i)
+        props.mpBegin[i - 1]->nextProp = props.mpBegin[i];
+    return props.mpBegin[0];
 }
 
 // @ 0x0082d910

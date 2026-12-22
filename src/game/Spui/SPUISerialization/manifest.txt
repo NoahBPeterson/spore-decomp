@@ -21,3 +21,4 @@
 ../src/game/Spui/SPUISerialization.cpp  ??1cAutoStackAllocatorBookmark@@QAE@XZ  0082aac0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?AreTypesCompatible@@YA_NHH@Z  0082ab00  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ??0cSPUISerializeHelper@@QAE@PAVIStream@IO@EA@@PAUToken@XML@3@@Z  0082c810  /O2 /MD /Gy /TP /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?ParseProps@cSPUISerializeHelper@@QAEPAUProp@1@PAUToken@XML@EA@@@Z  0082d7b0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
