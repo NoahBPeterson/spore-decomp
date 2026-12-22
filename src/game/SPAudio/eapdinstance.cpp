@@ -496,7 +496,6 @@ public:
     uint8_t            mField74;    // +0x74
     uint8_t            mReserved75[3];
 
-    Instance*  InstanceCtor(const StlAllocator* sys, void* canvas, uint32_t owner); // 0x00a65560
     void       Destroy();                                                        // 0x00a65230
     AnyGroup*  GetGroup(PgSymbol sym);                                           // 0x00a64cb0
     AnyGroup*  CreateGroup(PgSymbol name, int argc, t_atom* argv);               // 0x00a65360
@@ -2707,17 +2706,10 @@ GroupMap* GroupMap::ScalarDtor(uint32_t flags)
 
 // @ 0x00a65560
 namespace EA { namespace Audio { namespace Eapd {
-Instance* Instance::InstanceCtor(const StlAllocator* sys, void* canvas, uint32_t owner)
+InstanceParts::InstanceParts(const StlAllocator& allocator, void* canvas, uint32_t owner)
+    : mAlloc(allocator, "EAPd/Instance"), mGroups(allocator, "EAPd/GroupMap"), mGroupMap(allocator), mField6c(owner),
+      mpCanvas(canvas), mField74(1)
 {
-    mAlloc.mpVtbl  = &gStlAllocatorVtbl;
-    mAlloc.mFlags  = sys->mFlags;
-    mAlloc.mpName  = "EAPd/Instance";
-    mGroups.InitNamed(sys, "EAPd/GroupMap");
-    mGroupMap.Construct(sys);
-    mField6c = owner;
-    mpCanvas = canvas;
-    mField74 = 1;
-    return this;
 }
 }}}  // namespace EA::Audio::Eapd
 
