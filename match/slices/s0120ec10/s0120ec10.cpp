@@ -1497,3 +1497,140 @@ ArrayLifetime_01214850::ArrayLifetime_01214850(void (*initialize)())
 {
     initialize();
 }
+
+// Retail cleanup group 0x0120c930; FuncInfo 0x14fa00c.
+struct NestedPart_0120c930_P0_00a16a20 {
+    unsigned char mUnmodeled[4];
+    NestedPart_0120c930_P0_00a16a20();
+    ~NestedPart_0120c930_P0_00a16a20();
+};
+struct NestedPart_0120c930_P1_005725f0 {
+    unsigned char mUnmodeled[12];
+    NestedPart_0120c930_P1_005725f0();
+    ~NestedPart_0120c930_P1_005725f0();
+};
+struct NestedPart_0120c930_I0_00a16a20 {
+    unsigned char mUnmodeled[32];
+    NestedPart_0120c930_I0_00a16a20();
+    ~NestedPart_0120c930_I0_00a16a20();
+};
+struct NestedPart_0120c930_I1_007a9610 {
+    unsigned char mUnmodeled[8];
+    NestedPart_0120c930_I1_007a9610();
+    ~NestedPart_0120c930_I1_007a9610();
+};
+struct NestedPart_0120c930_P3_007a9610 {
+    unsigned char mUnmodeled[4];
+    NestedPart_0120c930_P3_007a9610();
+    ~NestedPart_0120c930_P3_007a9610();
+};
+struct NestedMember_0120c930_00689810 {
+    NestedPart_0120c930_I0_00a16a20 mFirst;
+    NestedPart_0120c930_I1_007a9610 mSecond;
+    __forceinline NestedMember_0120c930_00689810(void (*initialize)(void*)) { initialize(this); }
+    ~NestedMember_0120c930_00689810();
+};
+struct NestedLifetime_0120c930 {
+    NestedPart_0120c930_P0_00a16a20 mFirst;
+    NestedPart_0120c930_P1_005725f0 mSecond;
+    NestedMember_0120c930_00689810 mNested;
+    NestedPart_0120c930_P3_007a9610 mLast;
+    NestedLifetime_0120c930(void (*initialize)(void*));
+};
+NestedLifetime_0120c930::NestedLifetime_0120c930(void (*initialize)(void*)) : mNested(initialize)
+{
+    initialize(this);
+}
+
+// Retail cleanup group 0x012118d0; FuncInfo 0x14ff5b8.
+struct NestedPart_012118d0_P0_005725f0 {
+    unsigned char mUnmodeled[20];
+    NestedPart_012118d0_P0_005725f0();
+    ~NestedPart_012118d0_P0_005725f0();
+};
+struct NestedPart_012118d0_P1_007a41a0 {
+    unsigned char mUnmodeled[20];
+    NestedPart_012118d0_P1_007a41a0();
+    ~NestedPart_012118d0_P1_007a41a0();
+};
+struct NestedPart_012118d0_P2_0073fdc0 {
+    unsigned char mUnmodeled[20];
+    NestedPart_012118d0_P2_0073fdc0();
+    ~NestedPart_012118d0_P2_0073fdc0();
+};
+struct NestedPart_012118d0_P3_007a41a0 {
+    unsigned char mUnmodeled[20];
+    NestedPart_012118d0_P3_007a41a0();
+    ~NestedPart_012118d0_P3_007a41a0();
+};
+struct NestedPart_012118d0_P4_007a41a0 {
+    unsigned char mUnmodeled[20];
+    NestedPart_012118d0_P4_007a41a0();
+    ~NestedPart_012118d0_P4_007a41a0();
+};
+struct NestedPart_012118d0_P5_007a41a0 {
+    unsigned char mUnmodeled[20];
+    NestedPart_012118d0_P5_007a41a0();
+    ~NestedPart_012118d0_P5_007a41a0();
+};
+struct NestedPart_012118d0_P6_007a41a0 {
+    unsigned char mUnmodeled[32];
+    NestedPart_012118d0_P6_007a41a0();
+    ~NestedPart_012118d0_P6_007a41a0();
+};
+struct NestedPart_012118d0_P7_007a9610 {
+    unsigned char mUnmodeled[4];
+    NestedPart_012118d0_P7_007a9610();
+    ~NestedPart_012118d0_P7_007a9610();
+};
+struct NestedFields_012118d0 {
+    NestedPart_012118d0_P0_005725f0 mPart0;
+    NestedPart_012118d0_P1_007a41a0 mPart1;
+    NestedPart_012118d0_P2_0073fdc0 mPart2;
+    NestedPart_012118d0_P3_007a41a0 mPart3;
+    NestedPart_012118d0_P4_007a41a0 mPart4;
+    NestedPart_012118d0_P5_007a41a0 mPart5;
+    NestedPart_012118d0_P6_007a41a0 mPart6;
+    NestedPart_012118d0_P7_007a9610 mPart7;
+    __forceinline NestedFields_012118d0(void (*initialize)()) { initialize(); }
+};
+struct NestedBase_012118d0_007a41a0 {
+    __forceinline NestedBase_012118d0_007a41a0(void (*initialize)()) {
+        new (AcquireCleanupStorage()) NestedFields_012118d0(initialize);
+    }
+    ~NestedBase_012118d0_007a41a0();
+};
+struct NestedLifetime_012118d0 : NestedBase_012118d0_007a41a0 {
+    NestedLifetime_012118d0(void (*initialize)());
+};
+NestedLifetime_012118d0::NestedLifetime_012118d0(void (*initialize)()) : NestedBase_012118d0_007a41a0(initialize)
+{
+    initialize();
+}
+
+// Retail cleanup group 0x01215390; FuncInfo 0x150338c.
+struct ScopedArgument_01215390_007a9610 {
+    unsigned int mUnmodeled;
+    ~ScopedArgument_01215390_007a9610();
+};
+struct ScopedFirst_01215390_00933960 {
+    unsigned char mUnmodeled[16];
+    ScopedFirst_01215390_00933960();
+    ~ScopedFirst_01215390_00933960();
+};
+struct ScopedSecond_01215390_00933960 {
+    unsigned char mUnmodeled[15];
+    ScopedSecond_01215390_00933960();
+    ~ScopedSecond_01215390_00933960();
+};
+void Build_01215390(ScopedArgument_01215390_007a9610 value, void (*initialize)())
+{
+    {
+        ScopedFirst_01215390_00933960 first;
+        initialize();
+    }
+    {
+        ScopedSecond_01215390_00933960 second;
+        initialize();
+    }
+}

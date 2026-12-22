@@ -197,7 +197,7 @@ void* __cdecl s01211750_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x012118d0
+// @ 0x012118d0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s012118d0_cleanup(Frame fp)
 {
     char* p = (char*)((void**)((char*)fp - 0x14))[0];
@@ -870,7 +870,7 @@ void Unwind_01215350(Frame fp)
     Clean<T_933960>(fp, -0x1c);
 }
 
-// @ 0x01215390
+// @ 0x01215390 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_01215390(Frame fp)
 {
     Clean<T_7a9610>(fp, 0x04);

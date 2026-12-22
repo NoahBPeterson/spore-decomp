@@ -35,3 +35,6 @@ slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0ArrayLifetime_0120f230@@QAE@P
 slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0ArrayLifetime_01214970@@QAE@P6AXXZ@Z$0  01214970  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0ArrayLifetime_01210270@@QAE@P6AXXZ@Z$0  01210270  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0ArrayLifetime_01214850@@QAE@P6AXXZ@Z$0  01214850  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0NestedLifetime_0120c930@@QAE@P6AXPAX@Z@Z$0  0120c930  /O1 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0NestedLifetime_012118d0@@QAE@P6AXXZ@Z$1  012118d0  /O1 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_01215390@@YAXUScopedArgument_01215390_007a9610@@P6AXXZ@Z$0  01215390  /O2 /MD /Gy /EHsc /TP /GS-

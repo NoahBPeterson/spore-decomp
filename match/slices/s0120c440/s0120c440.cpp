@@ -223,7 +223,7 @@ void FUN_0120c860(Frame fp)
     Clean<T_933960>(fp, -0x1c);
 }
 
-// @ 0x0120c930  (FuncInfo 0x014fa00c)
+// @ 0x0120c930 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120c930(Frame fp)
 {
     CleanPtrAdd<T_a16a20>(fp, -0x10, 0);
