@@ -505,32 +505,79 @@ void __cdecl FUN_00b4dd70(char* obj, char* gamedata)
 // ==================================================================================================
 // 0x00b4dee0  compute a capsule/sphere contact point from the object's position and bounds
 // ==================================================================================================
-// @ 0x00b4dee0
-void __cdecl FUN_00b4dee0(char* self, u8 flag, float* out)
-{
+// Types for the three "attachment point" functions below (0x00b4dee0, 0x00b4dfe0, 0x00b4e0c0).
+struct Vec3_s00b4_dee0 {
     float x, y, z;
-    if (flag) {
-        float* p = (((HkObj*)self)->*(PMemGetVec)slotGetVec(*(u32*)self + 0x2c))();
-        x = p[0]; y = p[1]; z = p[2];
+    Vec3_s00b4_dee0() {}
+    Vec3_s00b4_dee0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00b4_dee0& operator=(const Vec3_s00b4_dee0& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    Vec3_s00b4_dee0& operator-=(const Vec3_s00b4_dee0& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
+    Vec3_s00b4_dee0 operator+(const Vec3_s00b4_dee0& o) const { return Vec3_s00b4_dee0(x + o.x, y + o.y, z + o.z); }
+    Vec3_s00b4_dee0 operator*(float s) const { return Vec3_s00b4_dee0(x * s, y * s, z * s); }
+};
+struct Box_s00b4_dee0 {
+    Vec3_s00b4_dee0 mMin, mMax;
+    Vec3_s00b4_dee0 GetCenter() const { return (mMin + mMax) * 0.5f; }
+};
+struct Quat_s00b4_dee0 { float x, y, z, w; };
+struct SpatialObject_s00b4_dee0 {
+    virtual void f00();
+    virtual void f04();
+    virtual void f08();
+    virtual void f0c();
+    virtual void f10();
+    virtual void f14();
+    virtual void f18();
+    virtual void f1c();
+    virtual void f20();
+    virtual void f24();
+    virtual void f28();
+    virtual const Vec3_s00b4_dee0& GetPosition();         // +0x2c
+    virtual const Quat_s00b4_dee0& GetOrientation();      // +0x30
+    virtual void f34();
+    virtual void f38();
+    virtual void f3c();
+    virtual void f40();
+    virtual void f44();
+    virtual void f48();
+    virtual void f4c();
+    virtual void f50();
+    virtual void f54();
+    virtual void f58();
+    virtual void f5c();
+    virtual void f60();
+    virtual void f64();
+    virtual const Box_s00b4_dee0& GetLocalBounds();       // +0x68
+};
+Vec3_s00b4_dee0 Rotate_s00b4_dee0(const Vec3_s00b4_dee0& v, const Quat_s00b4_dee0& q);   // 0x0059aed0
+// Havok's aligned vector. The assignments are in the order of retail's stores.
+struct __declspec(align(16)) HkVec4_s00b4_dee0 {
+    float x, y, z, w;
+    HkVec4_s00b4_dee0(float ax, float ay, float az) : x(ax), y(ay), z(az), w(0.0f) {}
+    HkVec4_s00b4_dee0& operator=(const HkVec4_s00b4_dee0& o) { x = o.x; w = o.w; z = o.z; y = o.y; return *this; }
+};
+struct Property_s00b4_dee0 { void* p; int type; };        // returned by value; larger than one word
+struct Motion_s00b4_dee0 { char pad[0x40]; Vec3_s00b4_dee0 mTranslation; };
+struct Body_s00b4_dee0 {
+    char pad[0x58];
+    Motion_s00b4_dee0* mMotion;                           // +0x58
+    Property_s00b4_dee0 GetProperty(int key);             // 0x00496140
+};
+
+// @ 0x00b4dee0
+// The object's position, or the centre of its local bounds moved into the world, as a Havok vector.
+void __cdecl FUN_00b4dee0(SpatialObject_s00b4_dee0* object, bool usePosition, HkVec4_s00b4_dee0* out)
+{
+    Vec3_s00b4_dee0 v;
+    if (usePosition) {
+        v = object->GetPosition();
     } else {
-        float* b = (((HkObj*)self)->*(PMemGetVec)slotGetVec(*(u32*)self + 0x68))();
-        x = (b[0] + b[3]) * g_halfF;
-        y = (b[4] + b[1]) * g_halfF;
-        z = (b[5] + b[2]) * g_halfF;
-        float mtx = 0.0f;
-        char* m = (char*)(((HkObj*)self)->*(PMemGetMatrix)slotGetMatrix(*(u32*)self + 0x30))();
-        float tmp[3];
-        tmp[0] = x; tmp[1] = y; tmp[2] = z;
-        float dst[4];
-        Obj_59aed0(dst, tmp, m);
-        x = dst[0]; y = dst[1]; z = dst[2];
-        float* p = (((HkObj*)self)->*(PMemGetVec)slotGetVec(*(u32*)self + 0x2c))();
-        x += p[0]; y += p[1]; z += p[2];
+        Vec3_s00b4_dee0 r;
+        r = object->GetLocalBounds().GetCenter();
+        r = Rotate_s00b4_dee0(r, object->GetOrientation());
+        v = object->GetPosition() + r;
     }
-    out[0] = x;
-    out[3] = 0.0f;
-    out[2] = z;
-    out[1] = y;
+    *out = HkVec4_s00b4_dee0(v.x, v.y, v.z);
 }
 
 // ==================================================================================================
