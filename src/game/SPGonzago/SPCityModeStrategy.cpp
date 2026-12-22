@@ -3117,9 +3117,46 @@ void* cCivModeStrategy_s00cf_ab90::GetNumberedCity(int index)
     return 0;
 }
 
+extern const cSPVector3 kNoSpawnPoint;                    // 0x0169d2cc (0, 0, 0)
+static __forceinline bool operator!=(const cSPVector3& a, const cSPVector3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+
 // @ 0x00cfb660
-void FUN_00cfb660(void)
-{}
+// Fills every city with buildings and the planet with vehicles (up to 50) for the maximum-load test.
+void Simulator::cCivModeStrategy::FinishMaxLoad()
+{
+    unsigned int buildingTypes[3] = { 0xff10521, 0x1a55e4d, 0xecade42 };
+    int nextType = 0;
+    eastl::vector<SP::cCity*, eastl::sp_vector_allocator>& cities = GetGameData<SP::cCity>(FUN_00acdff0, FUN_00b1e500, 0x18c43e8);
+    struct { SP::cCity** it; SP::cCity** end; } range = { cities.begin(), cities.end() };
+    for (; range.it != range.end; ++range.it) {
+        SP::cCity* city = *range.it;
+        while (city->GetTotalBuildingCount() < city->GetMaxBuildings()) {
+            city->CreateBuildingForCity((EA::COM::InterfaceId)buildingTypes[nextType]);
+            nextType = (nextType + 1) % 3;
+        }
+    }
+
+    int vehicleCount = GetGameData<SP::cVehicle>(FUN_00ae72d0, FUN_00b1e500, 0x18c6de8).size();
+    const eastl::vector<EA::AutoRefCount<SP::cCivilization>, eastl::sp_vector_allocator>& civs = SP::NounManager()->GetCivilizations();
+    int civIndex = 0;
+    int civCount = civs.size();
+    for (int tries = 0; vehicleCount < 50 && tries < 1000; tries++) {
+        SP::cCivilization* civ = civs[civIndex];
+        if (!civ->GetCities().empty()) {
+            SP::cCity* city = civ->GetCities()[0];
+            int purpose = ((EA::Random::RandomLinearCongruential*)&g_cRandomGlobal)->RandomUint32Uniform(3);
+            int locomotion = ((EA::Random::RandomLinearCongruential*)&g_cRandomGlobal)->RandomUint32Uniform(3);
+            EA::ResourceMan::Key modelKey = civ->GetModelTypeKey((SP::eModelType)SP::cVehicle::GetVehicleResourceTag(purpose, locomotion));
+            if (city->GetVehicleSpawnPoint((SP::eVehicleLocomotion)locomotion) != kNoSpawnPoint) {
+                SP::cVehicle* vehicle = city->CreateVehicle((SP::eVehiclePurpose)purpose, (SP::eVehicleLocomotion)locomotion, modelKey, false);
+                if (vehicle)
+                    vehicle->SignalEvent((SP::cVehicle::eVehicleEvent)10);
+                vehicleCount++;
+            }
+        }
+        civIndex = (civIndex + 1) % civCount;
+    }
+}
 
 extern const float g_13eb1bc;   // 0x013eb1bc (-1.0f)
 

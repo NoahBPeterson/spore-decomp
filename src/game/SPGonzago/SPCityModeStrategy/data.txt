@@ -8,3 +8,4 @@
 01581bd0 kHintDataSea
 01581bd8 kHintDataC
 01581bdc kHintGlobal
+0169d2cc kNoSpawnPoint
