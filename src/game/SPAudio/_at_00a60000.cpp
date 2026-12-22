@@ -7,6 +7,7 @@ extern "C" char g_1403934[];
 extern "C" char g_13f5b98[];
 
 #include <intrin.h>
+#include <math.h>
 #include <string.h>
 #include "game/types.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -1252,27 +1253,18 @@ void __cdecl fx_array_fill(FXTableBase* self, float v)
 }
 
 // @ 0x00a62120
-float __cdecl fx_array_max_abs(FXTableBase* self)
+// The table's "normalize" message: scales the values so that the largest magnitude becomes f
+void __cdecl fx_array_max_abs(FXTableBase* self, float f)
 {
-    float best = 0.0f;
-    int i = 0;
-    int n = self->count;
-    for (; i + 4 <= n; i += 4) {
-        float a0 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 0) * 0xc + 4));
-        float a1 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 1) * 0xc + 4));
-        float a2 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 2) * 0xc + 4));
-        float a3 = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + (i + 3) * 0xc + 4));
-        if (best <= a0) best = a0;
-        if (best <= a1) best = a1;
-        if (best <= a2) best = a2;
-        if (best <= a3) best = a3;
+    float fMax = 0;
+    for (int i = 0; i < self->count; i++) {
+        const float a = fabsf(self->elems[i].value);
+        if (a > fMax)
+            fMax = a;
     }
-    for (; i < n; ++i) {
-        float a = (float)FUN_00a68fe0((double)*(float*)((char*)self->elems + i * 0xc + 4));
-        if (best <= a) best = a;
-    }
-    self->accum = best;
-    return best;
+    const float fScale = fabsf(f) / fMax;
+    for (int i = 0; i < self->count; i++)
+        self->elems[i].value *= fScale;
 }
 
 // @ 0x00a62270
