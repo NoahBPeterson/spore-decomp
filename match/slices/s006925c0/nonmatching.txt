@@ -1,4 +1,3 @@
-006925c0  64   complete; Run scoped-lock/helper near-miss
 00692850  33   complete; lazy resolve near-miss; equiv WEAK (52.6% cov)
 00692ee0  14   complete; registry resolve walk near-miss
 00692f20  28   complete; registry release walk near-miss; equiv WEAK (25% cov)
