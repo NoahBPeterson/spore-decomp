@@ -1451,10 +1451,6 @@ struct HeaderMap {
 }
 namespace SP {
 namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
 struct IMessageServer_s0061_8150 {
   PVS(0) PVS(1) PVS(2) PVS(3) PVS(4)
   virtual void PostMSG(uint32_t id, void* p1, void* p2);  // +0x14
@@ -1514,15 +1510,21 @@ struct ImageURLMap {
 struct AtomEntry {  // 0x118 bytes
   uint32_t pad0[4];
   uint64_t mnAssetID;  // +0x10
-  uint32_t pad5[(0x30 - 0x18) / 4];
+  const wchar_t* mName;  // +0x18
+  uint32_t pad5[(0x30 - 0x1c) / 4];
   int64_t mKey;  // +0x30
-  uint32_t pad1[(0x8c - 0x38) / 4];
+  uint32_t pad1[(0x78 - 0x38) / 4];
+  struct AtomAttribute* mpAttributesBegin;  // +0x78
+  struct AtomAttribute* mpAttributesEnd;    // +0x7c
+  uint32_t pad6[(0x8c - 0x80) / 4];
   ImageURLMap mImageURLs;  // +0x8c
   uint32_t pad3[(0xa8 - 0xa4) / 4];
   const char* mThumbnailURL;  // +0xa8
   uint32_t pad4[(0xb8 - 0xac) / 4];
   const char* mURL;  // +0xb8
-  uint32_t pad2[(0x118 - 0xbc) / 4];
+  uint32_t pad7[(0xc8 - 0xbc) / 4];
+  uint32_t mResourceType;  // +0xc8
+  uint32_t pad2[(0x118 - 0xcc) / 4];
   void Destruct();  // 0x00546f80
 };
 }
@@ -1533,10 +1535,16 @@ struct AtomDocument {
   virtual ~AtomDocument();
   int mRefCount;  // +4
   string8_s0061_8150 mID;  // +0x8
-  uint32_t pad[(0x60 - 0x18) / 4];
+  uint32_t pad3;
+  uint32_t mnFeedType;     // +0x1c
+  uint32_t pad[(0x60 - 0x20) / 4];
   AtomEntry* mpEntriesBegin;  // +0x60
   AtomEntry* mpEntriesEnd;    // +0x64
-  uint32_t pad2[(0xb8 - 0x68) / 4];
+  uint32_t pad4[(0x74 - 0x68) / 4];
+  bool mbNotify;              // +0x74
+  const wchar_t* mpTitleBegin;  // +0x78
+  const wchar_t* mpTitleEnd;    // +0x7c
+  uint32_t pad2[(0xb8 - 0x80) / 4];
   void Release() {
     int n = (*(volatile int*)&mRefCount += -1);
     if (n == 0) {
@@ -1796,10 +1804,6 @@ class cEditFeedTransaction_s0061_8150 : public cITransaction_s0061_8150 {
   virtual ~cEditFeedTransaction_s0061_8150();
   bool ConstructRequest(void** ppRequest);  // 0x0061d960 (SP::Pollen::cEditFeedTransaction::ConstructRequest)
 };
-}
-}
-namespace SP {
-namespace Pollen {
 }
 }
 namespace SP {
@@ -2259,14 +2263,6 @@ struct cAssetDirectory_s0061_96c0;  // opaque
 }
 namespace SP {
 namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
 class cITransaction_s0061_96c0 : public EA::RefCountVTemplate_s0061_96c0<int> {
  public:
   virtual ~cITransaction_s0061_96c0() {}
@@ -2572,10 +2568,6 @@ class cEditFeedTransaction_s0061_a650 : public cITransaction_s0061_a650 {
   cEditFeedTransaction_s0061_a650(int opType);
   bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061d960
 };
-}
-}
-namespace SP {
-namespace Pollen {
 }
 }
 namespace SP {
@@ -3165,19 +3157,7 @@ IMessageServer_s0061_c350* GetMessageServer_s0061_c350();                       
 }
 namespace SP {
 namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
 extern "C" void* IDGenerator_0067de60() throw(...);                                          // 0x67de60
-}
-}
-namespace SP {
-namespace Pollen {
 }
 }
 namespace SP {
@@ -3213,22 +3193,11 @@ struct FDVec {
   FeedDescription_s0061_c350* mpBegin;
   FeedDescription_s0061_c350* mpEnd;
   FeedDescription_s0061_c350* mpCapacity;
-  FeedDescription_s0061_c350* AllocCopyBackward(unsigned n, FeedDescription_s0061_c350* a, FeedDescription_s0061_c350* b);   // 0x61c1c0
   FeedDescription_s0061_c350* AllocCopy(unsigned n, FeedDescription_s0061_c350* a, FeedDescription_s0061_c350* b);           // 0x61c220
   void DestructRange(FeedDescription_s0061_c350* newEnd, FeedDescription_s0061_c350* oldEnd);                      // 0x60e910
   // third argument: the iterator-tag slot (ignored, but it makes both ret 0xc)
   void Assign(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* last, int tag);
 };
-}
-}
-namespace SP {
-namespace Pollen {
-FeedDescription_s0061_c350* CopyBackward(FeedDescription_s0061_c350* last, FeedDescription_s0061_c350* first, FeedDescription_s0061_c350* destEnd);   // 0x619650
-}
-}
-namespace SP {
-namespace Pollen {
-void UninitializedCopyBackward(FeedDescription_s0061_c350** out, FeedDescription_s0061_c350* a, FeedDescription_s0061_c350* b, FeedDescription_s0061_c350* c, FeedDescription_s0061_c350* d);  // 0x6195d0
 }
 }
 namespace SP {
@@ -3266,69 +3235,7 @@ class cAssetMetadata_s0061_c350 { public:
 }
 namespace SP {
 namespace Pollen {
-struct IDGen { virtual void v0(); virtual void Register(Key3* key, void* data, void* extra); };  // +4
-}
-}
-namespace SP {
-namespace Pollen {
-struct VariantMapVec {   // fixed vector<EA::Variant,N> on the stack (0x18-byte elements, begin at +4)
-  char* mpBegin; char* mpEnd; char* mpCapacity; char* mpFixed; char* mpFixedEnd; char buf[0xf0];
-  void* Index(unsigned* hash);                                         // 0x613d20 (vector_map operator[])
-};
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-void SortFeedIndices(unsigned* b, unsigned* e, void* feed);            // 0x61c140
-}
-}
-namespace SP {
-namespace Pollen {
-struct IndexVec { unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity; void Resize(unsigned n); };   // 0x4cd3c0
-}
-}
-namespace SP {
-namespace Pollen {
 extern "C" bool IsBakeableType(void* list, int a) throw(...);                                  // 0x4bbe20 (cSPAssetDataList::IsBakeableType)
-}
-}
-namespace SP {
-namespace Pollen {
-extern "C" unsigned FUN_004bbc70(void* list, int a, int b, int c, int d) throw(...);
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-}
-}
-namespace SP {
-namespace Pollen {
-void* AllocTx28(unsigned size);                                        // 0x615a00
-}
-}
-namespace SP {
-namespace Pollen {
-void* AllocTx24(unsigned size);                                        // 0x6159d0
 }
 }
 namespace SP {
@@ -5954,6 +5861,27 @@ cContentValidationTransaction::cContentValidationTransaction(const char* a, cons
 }
 }}  // namespace SP::Pollen
 
+inline int Log2(int n)
+{
+  int i;
+  for (i = 0; n; ++i) n >>= 1;
+  return i - 1;
+}
+
+// @ 0x0061c140
+void SortEntries(unsigned* first, unsigned* last, cTimeGreaterInl compare)
+{
+  if (first != last) {  // eastl::sort
+    SP::Pollen::quick_sort_impl(first, last, 2 * Log2((int)(last - first)), (const SP::Pollen::TimeGreater_s0061_b3b0&)compare);
+    if ((int)(last - first) > 28) {
+      insertion_sort(first, first + 28, compare);
+      insertion_sort_unguarded(first + 28, last, compare);
+    } else {
+      insertion_sort(first, last, compare);
+    }
+  }
+}
+
 // @ 0x0061c1c0
 namespace SP { namespace Pollen {
 FeedDescription* FeedDescriptionVector::AllocateAndCopy(unsigned count,
@@ -6172,136 +6100,273 @@ void FDVec::Assign(FeedDescription_s0061_c350* first, FeedDescription_s0061_c350
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061c880
 namespace SP { namespace Pollen {
-unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char flag)
+typedef ResourceKey_s0061_6360 AssetKey;
+// A named value of a feed entry (0x34 bytes).
+struct AtomAttribute {
+  const wchar_t* mName;     // +0x0
+  uint32_t pad[7];
+  EA::Variant mValue;       // +0x20
+};
+typedef char AtomAttributeSize[sizeof(AtomAttribute) == 0x34 ? 1 : -1];
+// eastl::vector_map<uint32_t, EA::Variant> with ten elements of storage inside
+struct AttributePair {
+  uint32_t first;
+  EA::Variant second;
+};
+struct AttributeMap {
+  AttributePair* mpBegin;
+  AttributePair* mpEnd;
+  AttributePair* mpCapacity;
+  uint32_t mAllocatorName;
+  void* mpPoolBegin;
+  uint32_t mReserved14;
+  char mBuffer[0xf0];
+  uint32_t mCompare;
+  AttributeMap() {
+    mpBegin = mpEnd = (AttributePair*)(mpPoolBegin = mBuffer);
+    mpCapacity = (AttributePair*)((char*)mpBegin + 0xf0);
+  }
+  ~AttributeMap() {
+    DestroyRange(mpBegin, mpEnd);
+    if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
+  }
+  static void DestroyRange(AttributePair* first, AttributePair* last) {
+    for (; first < last; ++first) first->~AttributePair();
+  }
+  AttributePair* InsertHint(AttributePair* pHint, const AttributePair& value);  // 0x00613b90
+  // The body is visible because the caller's code shows that the key's address is not kept.
+  __declspec(noinline) EA::Variant& operator[](const uint32_t& key) {  // 0x00613d20
+    AttributePair* it = mpBegin;
+    int nCount = (int)(mpEnd - mpBegin);
+    while (nCount > 0) {  // eastl::lower_bound
+      const int nHalf = nCount >> 1;
+      if (it[nHalf].first < key) {
+        it += nHalf + 1;
+        nCount -= nHalf + 1;
+      } else {
+        nCount = nHalf;
+      }
+    }
+    if (it == mpEnd || key < it->first) {
+      AttributePair value;
+      value.first = key;
+      it = InsertHint(it, value);
+    }
+    return it->second;
+  }
+};
+struct AttributeCache {
+  void AddAsset(uint64_t nAssetID, const AttributeMap& attributes);  // 0x00614280
+};
+struct EntryOrder {  // eastl::vector<unsigned>
+  unsigned* mpBegin;
+  unsigned* mpEnd;
+  unsigned* mpCapacity;
+  uint32_t mAllocator[2];
+  EntryOrder(unsigned n) : mpBegin(0), mpEnd(0), mpCapacity(0) { resize(n); }
+  ~EntryOrder() {
+    if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+  }
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  // The bodies are visible because the caller's code shows that neither keeps the vector's address.
+  __declspec(noinline) void resize(unsigned n) {  // 0x004cd3c0
+    if (n > size()) {
+      const unsigned value = 0;
+      DoInsertValues(mpEnd, n - size(), value);
+    } else {
+      mpEnd = mpBegin + n;
+    }
+  }
+  __declspec(noinline) void DoInsertValues(unsigned* position, unsigned n, const unsigned& value) {  // 0x004cea40
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+      if (n > 0) {
+        const unsigned temp = value;
+        memmove(position + n, position, (unsigned)((char*)mpEnd - (char*)position));
+        for (unsigned i = 0; i < n; ++i) position[i] = temp;
+        mpEnd += n;
+      }
+    } else {
+      const unsigned nPrevSize = size();
+      const unsigned nGrowSize = nPrevSize ? 2 * nPrevSize : 1;
+      const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+      unsigned* const pNewData = (unsigned*)operator new[](
+          nNewSize * sizeof(unsigned), "Editor", 0, 0,
+          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+      const unsigned nBefore = (unsigned)(position - mpBegin);
+      memmove(pNewData, mpBegin, nBefore * sizeof(unsigned));
+      for (unsigned i = 0; i < n; ++i) pNewData[nBefore + i] = value;
+      memmove(pNewData + nBefore + n, position, (unsigned)((char*)mpEnd - (char*)position));
+      if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+      mpBegin = pNewData;
+      mpEnd = pNewData + nPrevSize + n;
+      mpCapacity = pNewData + nNewSize;
+    }
+  }
+};
+struct AssetNameString {  // eastl::basic_string<wchar_t>
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  uint32_t mAllocatorName;
+  AssetNameString() : mpBegin(gEmptyWide), mpEnd(gEmptyWide), mpCapacity(gEmptyWide + 1) {}
+  ~AssetNameString() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
+  }
+};
+struct AssetMetadataRetail {
+  virtual int AddRef();
+  virtual int Release();
+  virtual ~AssetMetadataRetail();
+  virtual void* AsInterface(uint32_t id);
+  int mnRefCount;
+  AssetKey mKey;           // +0x8
+  uint32_t mData[(0xd8 - 0x14) / 4];
+  AssetMetadataRetail();                                                                        // 0x00550450
+  bool SetMetadata(const AssetKey& key, const AtomEntry* pEntry, const string8_s0061_8150& feedID);  // 0x00550da0
+  bool UpdateMetadata(const AtomEntry* pEntry, const string8_s0061_8150& feedID);               // 0x00551ba0
+  int GetFeedCount() const;                                                                     // 0x005508e0
+  const uint64_t& GetAssetID() const;                                                           // 0x005507a0
+};
+typedef EA::AutoRefCount<AssetMetadataRetail> AssetMetadataPtr;
+struct AssetDirectoryRetail {
+  bool GetLocalKey(uint64_t nAssetID, AssetKey* pKey);        // 0x0054e460
+  void AddAsset(uint64_t nAssetID, const AssetKey& key);      // 0x0054e250
+  void SetIsPending(uint64_t nAssetID, bool bPending);        // 0x0054e7b0
+  bool GetIsPending(uint64_t nAssetID);                       // 0x0054e740
+};
+struct IAssetKeyGenerator {
+  virtual void v0();
+  virtual void CreateKey(AssetKey& key, uint32_t typeID, uint32_t entity, uint32_t a, uint32_t mask, uint32_t b);
+};
+extern "C" uint32_t EditorResourceTypeToEntity_004bbc70(uint32_t typeID, int special) throw(...);  // 0x004bbc70
+struct IAssetResourceManager {
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual bool GetResource(const AssetKey& key, AssetMetadataRetail** ppResource, int a, int b, int c, int d);
+};
+class cGetEntryThumbnailTransaction {
+ public:
+  static void* operator new(size_t n);  // 0x00615a00
+  cGetEntryThumbnailTransaction(AssetKey key, AssetMetadataRetail* pMetadata, AtomDocument* pFeed, uint32_t nEntry, bool bOnly);  // 0x006163e0
+  uint32_t mData[0x28 / 4];
+};
+class cGetEntryAssetTransaction {
+ public:
+  static void* operator new(size_t n);  // 0x006159d0
+  cGetEntryAssetTransaction(const AssetKey& key, AtomDocument* pFeed, uint32_t nEntry);  // 0x00616300
+  uint32_t mData[0x24 / 4];
+};
+struct AssetUpdatedMessage {
+  uint32_t mnFeedIDHash;
+  int mbUpdated;
+  AssetKey mKey;
+  AssetUpdatedMessage() { mKey.instanceID = 0; mKey.typeID = 0; mKey.groupID = 0; }
+};
+struct FeedRequestedMessage {
+  uint32_t mnCount;
+  uint32_t mnFeedType;
+  const wchar_t* mpTitle;
+  FeedRequestedMessage(uint32_t nCount, uint32_t nFeedType, const wchar_t* pTitle) : mnCount(nCount), mnFeedType(nFeedType), mpTitle(pTitle) {}
+};
+unsigned RequestAssetsFromFeed(AtomDocument* pFeed, unsigned nMaxCount, Deque& transactionQueue, char bCachedOnly);
+}}  // namespace SP::Pollen
+
+// @ 0x0061c880
+unsigned SP::Pollen::RequestAssetsFromFeed(AtomDocument* pFeed, unsigned nMaxCount, Deque& transactionQueue, char bCachedOnly)
 {
-  unsigned count = 0;
-  cPollenMgr* mgr = Pollinator_0067cb30();
-  cAssetDirectory_s0061_c350* dir = mgr->mpDirectory;
-  if (PI(feed, 0x60) == PI(feed, 0x64)) return 0;
-  char notifyDone = *(char*)((char*)feed + 0x74);
+  unsigned nDLCount = 0;
+  AssetDirectoryRetail* const pAssetDir = (AssetDirectoryRetail*)Pollinator_0067cb30()->mpDirectory;
+  if (!GetEntryList(pFeed).empty()) {
+  const bool bNotify = pFeed->mbNotify;
   SP_GetSaveArea(0x11ac19d);
   SP::ResourceManager();
-  IndexVec idx = { 0, 0, 0 };
-  idx.Resize((unsigned)(((char*)PI(feed, 0x64) - (char*)PI(feed, 0x60)) / 0x118));
-  unsigned* ib = idx.mpBegin;
-  unsigned n = (unsigned)(idx.mpEnd - idx.mpBegin);
-  for (unsigned i = 0; i < n; i++) ib[i] = i;
-  SortFeedIndices(idx.mpBegin, idx.mpEnd, feed);
-  unsigned* ip = ib;
-  if (ip != idx.mpEnd) {
-    do {
-      if (maxCount <= count) break;
-      unsigned entryIdx = *ip;
-      char* entry = (char*)PI(feed, 0x60) + entryIdx * 0x118;
-      unsigned ka = U(entry, 0x10), kb = U(entry, 0x14);
-      if ((ka != 0 || kb != 0) && (ka & kb) != 0xffffffff) {
-        Key3 local = { 0, 0, 0 };
-        bool found = dir->GetLocalKey(ka, kb, &local);
-        if (!found) {
-          if (!flag) {
-            cAssetMetadata_s0061_c350* md = new("Pollinator", 0, 0, 0, 0) cAssetMetadata_s0061_c350();
-            if (md) md->AddRef();
-            bool ok = IsBakeableType(PI(entry, 0xc8), 0);
-            IDGen* gen = *(IDGen**)IDGenerator_0067de60();
-            unsigned x = FUN_004bbc70(PI(entry, 0xc8), 1, 0, ok ? 0x62 : 0, 0);
-            ((IDGen*)gen)->Register(&local, PI(entry, 0xc8), (void*)x);
-            local.b = (unsigned)I(entry, 0xc8);
-            struct { wchar_t* b; wchar_t* e; wchar_t* c; } ws = { gEmptyWide, gEmptyWide, gEmptyWide + 1 };
-            WStr_Format(&ws, L"%s(%llu)", PI(entry, 0x18), ka, kb);
-            Key3 saved = local;
-            if (md->GetCreatureName(&local, entry, (char*)feed + 8)) {
-              U(md, 8) = saved.a;
-              U(md, 0xc) = 0x30bdee3;
-              U(md, 0x10) = saved.c;
-              unsigned* kp = ((unsigned*)((S_005507a0*)md)->f());
-              dir->AddMapping(kp[0], kp[1], &local);
-              kp = ((unsigned*)((S_005507a0*)md)->f());
-              ((PollinatorAssetDirectory*)dir)->SetPending(*(unsigned __int64*)kp, true);
-              if (ok) {
-                TxA* t = (TxA*)AllocTx28(0x28);
-                Deque* q = queue;
-                void* r = t ? t->Init(local, md, feed, (void*)entryIdx, 0) : 0;
-                q->Push(r, 1);
-                TxB* t2 = (TxB*)AllocTx24(0x24);
-                void* r2 = t2 ? t2->Init(&local, feed, (void*)entryIdx) : 0;
-                q->Push(r2, 1);
-              } else if (local.b == 0x366a930d) {
-                TxA* t = (TxA*)AllocTx28(0x28);
-                void* r = t ? t->Init(local, md, feed, (void*)entryIdx, 1) : 0;
-                queue->Push(r, 1);
-              }
-              count++;
-            }
-            if (((char*)ws.c - (char*)ws.b & ~1) > 2 && ws.b) operator delete[](ws.b);
-            if (md) md->Release();
+  EntryOrder order(GetEntryList(pFeed).size());
+  unsigned* const itBegin = order.mpBegin;
+  unsigned* const itEnd = order.mpEnd;
+  const unsigned nEntries = (unsigned)(itEnd - itBegin);
+  for (unsigned i = 0; i < nEntries; ++i) itBegin[i] = i;
+  SortEntries(itBegin, itEnd, (const cTimeGreaterInl&)pFeed);
+  for (unsigned* it = itBegin; it != order.mpEnd; ++it) {
+    if (nDLCount >= nMaxCount) break;
+    const unsigned nEntry = *it;
+    AtomEntry* const pEntry = pFeed->mpEntriesBegin + nEntry;
+    const uint64_t nAssetID = pEntry->mnAssetID;
+    if (nAssetID == 0 || nAssetID == ~(uint64_t)0) continue;
+    AssetKey assetKey = { 0, 0, 0 };
+    if (!pAssetDir->GetLocalKey(nAssetID, &assetKey)) {
+      if (!bCachedOnly) {
+        AssetMetadataPtr pMetadata(new ("Pollinator", 0, 0, 0, 0) AssetMetadataRetail);
+        const bool bBakeable = IsBakeableType((void*)pEntry->mResourceType, 0);
+        const uint32_t nMask = bBakeable ? 0x62 : 0;
+        ((IAssetKeyGenerator*)IDGenerator_0067de60())->CreateKey(assetKey, pEntry->mResourceType, EditorResourceTypeToEntity_004bbc70(pEntry->mResourceType, 1), 0, nMask, 0);
+        assetKey.typeID = pEntry->mResourceType;
+        AssetNameString savePrefix;
+        WStr_Format(&savePrefix, L"%s(%llu)", pEntry->mName, nAssetID);
+        AssetKey recordKey = assetKey;
+        recordKey.typeID = 0x30bdee3;
+        if (pMetadata->SetMetadata(assetKey, pEntry, pFeed->mID)) {
+          pMetadata->mKey = recordKey;
+          pAssetDir->AddAsset(pMetadata->GetAssetID(), assetKey);
+          pAssetDir->SetIsPending(pMetadata->GetAssetID(), true);
+          if (bBakeable) {
+            transactionQueue.Push(new cGetEntryThumbnailTransaction(assetKey, pMetadata.mpObject, pFeed, nEntry, false), 1);
+            transactionQueue.Push(new cGetEntryAssetTransaction(assetKey, pFeed, nEntry), 1);
+          } else if (assetKey.typeID == 0x366a930d) {
+            transactionQueue.Push(new cGetEntryThumbnailTransaction(assetKey, pMetadata.mpObject, pFeed, nEntry, true), 1);
           }
-        } else if (!flag) {
-          Key3 k = { local.a, 0x30bdee3, local.c };
-          void* obj = 0;
-          void* rm = SP::ResourceManager();
-          if (obj) { void* o = obj; obj = 0; VFN(o, 4, void, (void*))(o); }
-          if (VFN(rm, 0xc, bool, (void*, Key3*, void**, int, int, int, int))(rm, &k, &obj, 0, 0, 0, 0)) {
-            cAssetMetadata_s0061_c350* md2 = obj ? (cAssetMetadata_s0061_c350*)VFN(obj, 0xc, void*, (void*, unsigned))(obj, 0x30bdee3) : 0;
-            int before = md2->FUN_005508e0();
-            if (md2->UpdateFromEntry(entry, (char*)feed + 8)) {
-              U(obj, 8) = k.a;
-              U(obj, 0xc) = k.b;
-              U(obj, 0x10) = k.c;
-              void* sa = SP_GetSaveArea(0x11ac19d);
-              FUN_006ac0a0(10, (CacheHolder*)obj);
-              FUN_006ad010((char*)obj);
-              CreateDownloadJob((IAddRef*)obj, (SubOwner_s0061_6360*)sa, 0);
-              unsigned* kp = ((unsigned*)((S_005507a0*)md2)->f());
-              if (!((PollinatorAssetDirectory*)dir)->IsPending(*(unsigned __int64*)kp) && before != md2->FUN_005508e0()) {
-                struct { unsigned hash; int one; Key3 key; } msg;
-                msg.hash = EA::Hash::FNV1_String8(*(const char**)((char*)feed + 8), 0x811c9dc5, 0);
-                msg.one = 1;
-                msg.key = local;
-                GetMessageServer_s0061_c350()->Post(0x64e331c, &msg, 0);
-              }
-            }
-          }
-          if (obj) VFN(obj, 4, void, (void*))(obj);
+          ++nDLCount;
         }
-        if (local.a != 0) {
-          Pollinator_0067cb30();
-          if (((cListenerSet*)Pollinator_0067cb30()->mpCache)->contains(local.b)) {
-            VariantMapVec vv;
-            vv.mpBegin = vv.mpEnd = vv.buf;
-            vv.mpFixed = vv.buf; vv.mpFixedEnd = vv.buf + sizeof(vv.buf); vv.mpCapacity = vv.buf + sizeof(vv.buf);
-            char* ap = (char*)PI(entry, 0x78);
-            while (ap != (char*)PI(entry, 0x7c)) {
-              unsigned h = EA::Hash::FNV1_String16(*(const wchar_t**)ap, 0x811c9dc5, 1);
-              EA::Variant* v = (EA::Variant*)vv.Index(&h);
-              *v = *(EA::Variant*)(ap + 0x20);
-              ap += 0x34;
-            }
-            Pollinator_0067cb30()->mpCache->AddAsset(ka, kb, &vv);
-            for (char* vp = vv.mpBegin + 4; vp < vv.mpEnd; vp += 0x18) {
-              if (*(unsigned char*)(vp + 0x10) & 4) ((EA::Variant*)vp)->Destruct(false);
-            }
-            if (vv.mpBegin && vv.mpBegin != vv.mpFixed) operator delete[](vv.mpBegin);
+      }
+    } else if (!bCachedOnly) {
+      AssetKey recordKey = assetKey;
+      recordKey.typeID = 0x30bdee3;
+      EA::AutoRefCount<AssetMetadataRetail> pResource;
+      IAssetResourceManager* const pManager = (IAssetResourceManager*)SP::ResourceManager();
+      if (pManager->GetResource(recordKey, pResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+        AssetMetadataRetail* const pMetadata = pResource.mpObject ? (AssetMetadataRetail*)pResource.mpObject->AsInterface(0x30bdee3) : 0;
+        const int nFeedCount = pMetadata->GetFeedCount();
+        if (pMetadata->UpdateMetadata(pEntry, pFeed->mID)) {
+          pResource.mpObject->mKey = recordKey;
+          void* const pSaveArea = SP_GetSaveArea(0x11ac19d);
+          FUN_006ac0a0(10, (CacheHolder*)pResource.mpObject);
+          FUN_006ad010((char*)pResource.mpObject);
+          CreateDownloadJob((IAddRef*)pResource.mpObject, (SubOwner_s0061_6360*)pSaveArea, 0);
+          if (!pAssetDir->GetIsPending(pMetadata->GetAssetID()) && nFeedCount != pMetadata->GetFeedCount()) {
+            AssetUpdatedMessage message;
+            const char* const pFeedID = pFeed->mID.mpBegin;
+            message.mnFeedIDHash = EA::Hash::FNV1_String8(pFeedID, 0x811c9dc5, 0);
+            message.mbUpdated = 1;
+            message.mKey = assetKey;
+            GetMessageServer_s0061_c350()->Post(0x64e331c, &message, 0);
           }
         }
       }
-      ip++;
-    } while (ip != idx.mpEnd);
-  } else {
-    count = 0;
+    }
+    if (assetKey.instanceID != 0) {
+      cListenerSet* const pCachedTypes = (cListenerSet*)Pollinator_0067cb30()->mpCache;
+      if (pCachedTypes->contains(assetKey.typeID)) {
+        AttributeMap attributes;
+        for (AtomAttribute* pAttribute = pEntry->mpAttributesBegin; pAttribute != pEntry->mpAttributesEnd; ++pAttribute)
+        {
+          const wchar_t* const pName = pAttribute->mName;
+          attributes[EA::Hash::FNV1_String16(pName, 0x811c9dc5, 1)] = pAttribute->mValue;
+        }
+        cPollenMgr* const pPollinator = Pollinator_0067cb30();
+        ((AttributeCache*)pPollinator->mpCache)->AddAsset(nAssetID, attributes);
+      }
+    }
   }
-  if (notifyDone && count) {
-    struct { unsigned count; int a; int b; } msg;
-    msg.count = count;
-    msg.a = I(feed, 0x1c);
-    msg.b = (PI(feed, 0x78) == PI(feed, 0x7c)) ? 0 : I(feed, 0x78);
-    GetMessageServer_s0061_c350()->Post(0x7bd0aaa, &msg, 0);
+  if (bNotify && nDLCount > 0) {
+    if (pFeed->mpTitleBegin == pFeed->mpTitleEnd)
+      GetMessageServer_s0061_c350()->Post(0x7bd0aaa, &FeedRequestedMessage(nDLCount, pFeed->mnFeedType, 0), 0);
+    else
+      GetMessageServer_s0061_c350()->Post(0x7bd0aaa, &FeedRequestedMessage(nDLCount, pFeed->mnFeedType, pFeed->mpTitleBegin), 0);
   }
-  if (idx.mpBegin && ((int*)idx.mpBegin)[-1]) operator delete[](idx.mpBegin);
-  return count;
+  }
+  return nDLCount;
 }
-}}  // namespace SP::Pollen
 
 // @ 0x0061cf60
 namespace SP { namespace Pollen {
@@ -6323,7 +6388,7 @@ bool cGetAssetFeedTransaction_s0061_c350::HandleResult(int nResult, void* pRespo
     unsigned maxCount = 0xffffffff;
     if (mFeedType == 0) maxCount = mnCount;
     cFeedStateTransaction* const feed = mpFeed;
-    const unsigned requested = RequestAssetsFromFeed(feed, maxCount, transactionQueue, mFlag);
+    const unsigned requested = RequestAssetsFromFeed((AtomDocument*)feed, maxCount, *transactionQueue, mFlag);
     const RequestTime now(EA::DateTime::kTimeFrameUTC);
     const __int64 viewed = now.mnSeconds;
     cPollenMgr* const pollinator = Pollinator_0067cb30();
@@ -6360,7 +6425,7 @@ bool cEditFeedTransaction_s0061_c350::HandleResult(int code, void* result, Deque
       if (PI(this, 0x5c))
         RemoveFeedFromAll((char*)this + 0x50, (char*)this + 0x10);
     }
-    RequestAssetsFromFeed((void*)mpFeed, 0xffffffff, queue, 0);
+    RequestAssetsFromFeed((AtomDocument*)mpFeed, 0xffffffff, *queue, 0);
     ret = true;
   }
   return ret;
