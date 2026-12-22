@@ -265,26 +265,37 @@ bool FUN_00d92560(Creature* c)
 
 // --------------------------------------------------------------------------- 0x00d92660
 // MassReaction_Tick part: reserve the owner's action slot nearest the creature and walk to it.
+struct Vec3_s00d9_2660 {
+    float x, y, z;
+    Vec3_s00d9_2660() {}
+    Vec3_s00d9_2660(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+static inline Vec3_s00d9_2660 Normalize_s00d9_2660(const Vec3_s00d9_2660& v)
+{
+    float square = v.x * v.x;
+    square += v.y * v.y;
+    square += v.z * v.z;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return Vec3_s00d9_2660(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+
 // @ 0x00d92660
 bool FUN_00d92660(Creature* c, int, int, int, int, int* ctx)
 {
     ActionSlot* slot = c->mpOwner->mCircle.FindSlot(c->mLoco.GetPosition());
     slot->Reserve(c);
 
-    float dx = c->mpOwner->mV0E8.x - slot->mPos.x;
-    float dy = c->mpOwner->mV0E8.y - slot->mPos.y;
-    float dz = c->mpOwner->mV0E8.z - slot->mPos.z;
-    float inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + 1e-8f);
-
-    Vec3 dir;
-    dir.x = inv * dx;
-    dir.y = inv * dy;
-    dir.z = inv * dz;
-
+    const Vec3_s00d9_2660& position = *(const Vec3_s00d9_2660*)&slot->mPos;
+    const Vec3_s00d9_2660& anchor = *(const Vec3_s00d9_2660*)&c->mpOwner->mV0E8;
+    Vec3_s00d9_2660 delta;
+    delta.x = anchor.x - position.x;
+    delta.y = anchor.y - position.y;
+    delta.z = anchor.z - position.z;
+    const Vec3_s00d9_2660 facing = Normalize_s00d9_2660(delta);
     c->InterruptAnimation(0x2481db0, -1, 0);
-    c->MoveToPointAndFacingAtSpeed(2, &slot->mPos, &dir, 1.0f, 2.0f);
+    c->MoveToPointAndFacingAtSpeed(2, &slot->mPos, (const Vec3*)&facing, 1.0f, 2.0f);
     *ctx = 0;
-    return 1;
+    return true;
 }
 
 // --------------------------------------------------------------------------- 0x00d92880
