@@ -2269,15 +2269,18 @@ using SP::cAppModeEditorBase_s0057_7130;
 extern unsigned g_mask[4];                        // 0x15da7c4
 struct ResKeyFor579720 { uint32_t instance, type, group; };
 struct Bits128For579720 { uint32_t w[4]; };
+struct EditorMaskState { char pad00[0x24]; Bits128For579720 mPartMask; };
 namespace SP {
 class cAppModeEditorBase_s0057_94b0 {
 public:
-    char pad[0x458];
+    char pad00[0x1cc];
+    EditorMaskState* mpMaskState;
+    char pad1d0[0x458 - 0x1d0];
     void UpdateRenderSettings();                             // 0x5794b0
     void SetCurrentConfig(uint32_t id, ResKeyFor579720 key);          // 0x579720
     void SwitchToEditorCamera();                             // 0x5798f0
     void SavePreferenceSomething();               // 0x5799a0
-    bool HasSameMask();                           // 0x579a20
+    int HasSameMask();                           // 0x579a20
     bool SomeFinder();                            // 0x579af0
     void CheatCommand(void* args);                // 0x579d40
 };
@@ -12555,21 +12558,26 @@ void SavePreferenceSomething()
 }
 
 // @ 0x00579a20
-bool SP::cAppModeEditorBase_s0057_94b0::HasSameMask()
+int SP::cAppModeEditorBase_s0057_94b0::HasSameMask()
 {
-    void* p = *(void**)((char*)this + 0x1cc);
-    if (p == 0)
-        return false;
-    unsigned local[4];
-    local[0] = *(unsigned*)((char*)p + 0x24) & g_mask[0];
-    local[1] = *(unsigned*)((char*)p + 0x28) & g_mask[1];
-    local[2] = *(unsigned*)((char*)p + 0x2c) & g_mask[2];
-    local[3] = *(unsigned*)((char*)p + 0x30) & g_mask[3];
-    for (unsigned i = 0; i < 16; i += 4) {
-        if (*(unsigned*)((char*)local + i) != *(unsigned*)((char*)g_mask + i))
-            return false;
+    EditorMaskState* state = mpMaskState;
+    if (state != 0) {
+        unsigned first = state->mPartMask.w[0] & g_mask[0];
+        unsigned second = state->mPartMask.w[1] & g_mask[1];
+        unsigned third = state->mPartMask.w[2] & g_mask[2];
+        unsigned fourth = state->mPartMask.w[3] & g_mask[3];
+        _ReadWriteBarrier();
+        unsigned filtered[4];
+        filtered[2] = third;
+        filtered[3] = fourth;
+        filtered[0] = first;
+        filtered[1] = second;
+        for (unsigned i = 0; i < 4; ++i) {
+            if (filtered[i] != g_mask[i]) return 0;
+        }
+        return 1;
     }
-    return true;
+    return 0;
 }
 
 // eastl basic_string<wchar_t>::RangeInitialize(const T* p) = RangeInitialize(p, p + CharStrlen(p)): AllocateSelf(n + 1),
@@ -12698,7 +12706,7 @@ void CheatCmd::Execute(EA::ArgScript::cArguments* args)
     void* app = SP::App();
     void* mode = mMode;
     if (((VFnGet_s0057_9d40)(*(void***)app)[0x2c / 4])(app) == mode &&
-        !((SP::cAppModeEditorBase_s0057_94b0*)mode)->HasSameMask()) {
+        !(unsigned char)((SP::cAppModeEditorBase_s0057_94b0*)mode)->HasSameMask()) {
         bool prev = g_sAppProps_s0057_9d40->GetBool(0x677d3ea);
         bool v;
         if (count > 0)
