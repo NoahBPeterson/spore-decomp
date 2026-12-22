@@ -525,6 +525,59 @@ bool __cdecl FUN_00d85060(cSPCreatureBase* pCreature)
 }
 
 // ---------------------------------------------------------------------------------------------
+// The vector and the locomotion interface as the three "stay near the avatar" behaviours below use them. operator+ and
+// operator- work on a copy of the left side; Subtract and operator* go component by component.
+struct Vec3_s00d8_50a0 {
+    float x, y, z;
+    Vec3_s00d8_50a0() {}
+    Vec3_s00d8_50a0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00d8_50a0(const Vec3_s00d8_50a0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_s00d8_50a0& operator=(const Vec3_s00d8_50a0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vec3_s00d8_50a0& operator+=(const Vec3_s00d8_50a0& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vec3_s00d8_50a0& operator-=(const Vec3_s00d8_50a0& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+    Vec3_s00d8_50a0 operator+(const Vec3_s00d8_50a0& v) const { return Vec3_s00d8_50a0(*this) += v; }
+    Vec3_s00d8_50a0 operator-(const Vec3_s00d8_50a0& v) const { return Vec3_s00d8_50a0(*this) -= v; }
+    Vec3_s00d8_50a0 operator*(float s) const { return Vec3_s00d8_50a0(x * s, y * s, z * s); }
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+};
+struct Loco_s00d8_50a0 {
+    virtual void f00();
+    virtual void f04();
+    virtual void f08();
+    virtual void f0c();
+    virtual void f10();
+    virtual void f14();
+    virtual void f18();
+    virtual void f1c();
+    virtual void f20();
+    virtual void f24();
+    virtual void f28();
+    virtual const Vec3_s00d8_50a0& GetPosition();    // +0x2c
+    virtual void f30();
+    virtual void f34();
+    virtual void f38();
+    virtual void f3c();
+    virtual void f40();
+    virtual void f44();
+    virtual bool IsMoving();                         // +0x48
+    virtual void f4c();
+    virtual void f50();
+    virtual void f54();
+    virtual void f58();
+    virtual Vec3_s00d8_50a0 GetDirection();          // +0x5c
+    virtual void f60();
+    virtual void f64();
+    virtual void f68();
+    virtual void f6c();
+    virtual void f70();
+    virtual float GetRadius();                       // +0x74
+};
+static inline Loco_s00d8_50a0& LocoOf_s00d8_50a0(cSPCreatureBase* p) { return *(Loco_s00d8_50a0*)&p->mLoco; }
+static inline void MoveTo_s00d8_50a0(cSPCreatureBase& creature, const Vec3_s00d8_50a0& target)
+{
+    creature.MoveToPointAtSpeed(2, (Vector3*)&target, 1.0f, 2.0f);
+}
+
 // @ 0x00d850a0 SP::STALK_AVATAR_Activate
 // ---------------------------------------------------------------------------------------------
 bool __cdecl STALK_AVATAR_Activate(cSPCreatureBase* pCreature)
@@ -534,19 +587,8 @@ bool __cdecl STALK_AVATAR_Activate(cSPCreatureBase* pCreature)
     void* pSim = (pAvatar != 0) ? (void*)((char*)pAvatar + 0x5a8) : 0;
     pCreature->v84(pSim, 1, 0);
 
-    float fReach = pCreature->mLoco.v74();
-    float fTotal = pAvatar->mLoco.v74() + fReach + g_kThree;
-
-    Vector3 vOri;
-    pAvatar->mLoco.v5c(&vOri);
-
-    Vector3* pPos = pAvatar->mLoco.v2c();
-    Vector3 vOut;
-    vOut.x = pPos->x + vOri.x * fTotal;
-    vOut.y = pPos->y + vOri.y * fTotal;
-    vOut.z = pPos->z + vOri.z * fTotal;
-
-    pCreature->MoveToPointAtSpeed(2, &vOut, g_kOne, g_kTwo);
+    const float total = ((Loco_s00d8_50a0*)&pCreature->mLoco)->GetRadius() + ((Loco_s00d8_50a0*)&pAvatar->mLoco)->GetRadius() + 3.0f;
+    MoveTo_s00d8_50a0(*pCreature, ((Loco_s00d8_50a0*)&pAvatar->mLoco)->GetPosition() + ((Loco_s00d8_50a0*)&pAvatar->mLoco)->GetDirection() * total);
     pCreature->FUN_00c0b370(0x337d8b6b);
     return true;
 }
