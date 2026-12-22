@@ -265,41 +265,71 @@ f32 __cdecl FUN_00d61e00(cSPCreatureBase* c)
     return 0.0f;
 }
 
+struct Vec3_s00d6_1e40 {
+    float x, y, z;
+    Vec3_s00d6_1e40(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00d6_1e40(const Vec3_s00d6_1e40& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00d6_1e40& operator-=(const Vec3_s00d6_1e40& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
+    Vec3_s00d6_1e40& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00d6_1e40 operator-(const Vec3_s00d6_1e40& o) const { return Vec3_s00d6_1e40(*this) -= o; }
+    Vec3_s00d6_1e40 operator*(float s) const { return Vec3_s00d6_1e40(*this) *= s; }
+};
+static inline Vec3_s00d6_1e40 Normalize_s00d6_1e40(const Vec3_s00d6_1e40& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00d6_1e40(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+struct Locomotion_s00d6_1e40 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00d6_1e40& GetPosition();                            // +0x2c
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void Slot38();
+    virtual void Slot3c();
+    virtual void Slot40();
+    virtual void Slot44();
+    virtual void Slot48();
+    virtual void Slot4c();
+    virtual void Slot50();
+    virtual void Slot54();
+    virtual void Slot58();
+    virtual Vec3_s00d6_1e40 GetDirection();                                  // +0x5c
+    virtual void Slot60();
+    virtual void Slot64();
+    virtual void Slot68();
+    virtual void Slot6c();
+    virtual void Slot70();
+    virtual float GetFootprintRadius();                         // +0x74
+};
+struct PlanetModel_s00d6_1e40 {
+    Vec3_s00d6_1e40 DirectionToSurfacePosition(const Vec3_s00d6_1e40& direction);         // 0x00b815a0
+    Vec3_s00d6_1e40 MakeRandomWorldPosition(const Vec3_s00d6_1e40& center, float minimum, float maximum);     // 0x00b81780
+};
+
 // @ 0x00d61e40
 bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
 {
-    HomeInfo* h = c->FUN_00c04590();
-    void** ownerSlot = &h->mOwner;
-    cSPCreatureBase* owner = (cSPCreatureBase*)*ownerSlot;
-
-    f32 r = c->mLoco.GetFootprintRadius() * g_f13f08e4;
-    f32 len = sqrtf(r * ((f32)c->FUN_00c04590()->m104 * r));
-    f32 back = owner->mLoco.GetFootprintRadius() + len;
-
-    Vec3 dirTmp;
-    Vec3* dir = owner->mLoco.GetDirection(&dirTmp);
-    f32 inv = 1.0f / sqrtf(dir->x * dir->x + dir->y * dir->y + dir->z * dir->z + g_f13ec4b8);
-    Vec3 n;
-    n.x = dir->x * inv;
-    n.y = dir->y * inv;
-    n.z = dir->z * inv;
-
-    Vec3 want;
-    Vec3* pos = owner->mLoco.GetPosition();
-    want.x = pos->x - n.x * back;
-    want.y = pos->y - n.y * back;
-    want.z = pos->z - n.z * back;
-
-    Vec3 surf;
-    PlanetModel()->DirectionToSurfacePosition(&surf, &want);
-
-    Vec3 rnd;
-    PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
-
-    cSPCreatureBase* tc = owner->GetTargetAsCreature();
-    c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
-    c->MoveToPointAtSpeed(2, &rnd, 1.0f, g_f1470f1c);
-
+    cSPCreatureBase** ppOwner = (cSPCreatureBase**)&c->FUN_00c04590()->mOwner;
+    cSPCreatureBase* pOwner = *ppOwner;
+    const float radius = c->mLoco.GetFootprintRadius() * g_f13f08e4;
+    const float spread = (float)sqrt(radius * (c->FUN_00c04590()->m104 * radius));
+    const float distance = pOwner->mLoco.GetFootprintRadius() + spread;
+    Locomotion_s00d6_1e40& locomotion = *(Locomotion_s00d6_1e40*)&pOwner->mLoco;
+    const Vec3_s00d6_1e40 ground = ((PlanetModel_s00d6_1e40*)PlanetModel())->DirectionToSurfacePosition(locomotion.GetPosition() - Normalize_s00d6_1e40(locomotion.GetDirection()) * distance);
+    const Vec3_s00d6_1e40 position = ((PlanetModel_s00d6_1e40*)PlanetModel())->MakeRandomWorldPosition(ground, 0.0f, spread);
+    cSPCreatureBase* pTarget = pOwner->GetTargetAsCreature();
+    c->v84(pTarget ? (void*)((char*)pTarget + 0x5a8) : 0, 1, 0);
+    c->MoveToPointAtSpeed(2, (Vec3*)&position, 1.0f, g_f1470f1c);
     st[0] = 0;
     st[1] = 0;
     return true;
