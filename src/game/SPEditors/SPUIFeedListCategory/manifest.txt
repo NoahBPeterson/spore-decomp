@@ -24,3 +24,4 @@
 ../src/game/SPEditors/SPUIFeedListCategory.cpp  ?partial_sort@@YAXPAUAutoRefCountT@@00UAlphabeticalFeedSort@@@Z  00665210  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListCategory.cpp  ?DoMessage@cSPUIFeedListCategory@@UAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00663be0  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListCategory.cpp  ?Update@cSPUIFeedListCategory@@QAEXI@Z  00663ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListCategory.cpp  ?AddFeed@cSPUIFeedListCategory@@QAEPAUFeedItem@@IH@Z  00665410  /O2 /MD /Gy /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include

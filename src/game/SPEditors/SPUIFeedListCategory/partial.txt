@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00665410 908 cSPUIFeedListCategory::Refresh - partial: property/template-DB query approximated; Earlier, fuller draft: match/slices/s00664c90/s00664c90.cpp (left behind by the migration); start from it.
 00665870 979 RefreshAll - partial: child dedup/rebuild loop approximated
