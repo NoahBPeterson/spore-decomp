@@ -1959,6 +1959,21 @@ void __fastcall FUN_00782A60(E36Vec* vec, int dummy, const E36* src)
     }
 }
 
+
+// globals this file uses, with the values the game starts with
+int g_16f966c = 0;  // 0x016f966c
+int g_16f9670 = 0;  // 0x016f9670
+int g_16f967c = 0;  // 0x016f967c
+int g_16f9680 = 0;  // 0x016f9680
+
+// Declarations the functions below use (from s00782860.cpp).
+void  __fastcall FUN_00781b10(Vec12* self, int dummy);
+
+void  __fastcall FUN_00782A60(int p, int dummy, const E36* src);
+
+__declspec(noinline)
+void __fastcall FUN_00782A60(int p, int dummy, const E36* src);
+
 // @ 0x00782b30
 void __fastcall FUN_00782B30(int p)
 {
@@ -1970,13 +1985,7 @@ void __fastcall FUN_00782B30(int p)
     arg.c = *(int*)(p + 0x218);
 
     E36 tmp;
-    FUN_00781c30(&tmp, 0, arg);
-    FUN_00782A60((E36Vec*)(p + 0x28), 0, &tmp);
-    tmp.v.Destroy();
+    FUN_00781c30(&tmp, 0, arg);         // deep-copies arg.v and destroys it
+    FUN_00782A60(p + 0x28, 0, &tmp);
+    FUN_00781b10(&tmp.v, 0);
 }
-
-// globals this file uses, with the values the game starts with
-int g_16f966c = 0;  // 0x016f966c
-int g_16f9670 = 0;  // 0x016f9670
-int g_16f967c = 0;  // 0x016f967c
-int g_16f9680 = 0;  // 0x016f9680

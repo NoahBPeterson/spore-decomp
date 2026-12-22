@@ -1104,8 +1104,86 @@ struct DebugConsole_s00831ef0 {
     void  ResetImages();      // 0x00831ef0
 };
 
+// Declarations the functions below use (from s00831810.cpp).
+struct ShadowDesc {
+    uint32_t mode1, mode2, f8, fc, f10;
+    float    s14, s18, s1c, s20;
+    uint32_t f24;
+    void SetMode1(int mode);   // 0x00830280 (other TU)
+    void SetMode2(int mode);   // 0x00830150 (other TU)
+};
+
+struct ImageInfo2 {
+    void    *vptr0, *vptr4;
+    uint32_t r8;
+    void    *mpImage, *mpIcon;
+    char     pad[0x84];
+    void CopyFrom(const ImageInfo2 *src);   // 0x008310a0 (other TU)
+};
+
+// The console's timer slot (+0x10): the low/high pair is tested as a unit and the
+// same object provides the restart / stop helpers the retail code calls.
+struct ConsoleTimer {
+    union {
+        struct { uint32_t mLow, mHigh; };
+        long long mStarted;
+    };
+    uint32_t mExtra8;               // +0x08
+    uint32_t mExtraC;               // +0x0c
+    unsigned mUnits;                // +0x10
+    float mScale;                   // +0x14
+    void Start();                   // 0x00435480
+    void Stop();         // 0x0093a2e0
+    long long GetElapsedTicks();    // 0x0093a3a0
+    double GetElapsed() { return (double)GetElapsedTicks() * mScale; }
+};
+
+struct DebugConsole {
+    void    *vptr0;        // +0x000
+    void    *vptr4;        // +0x004
+    uint32_t r8;           // +0x008
+    void    *mpAlloc;      // +0x00c
+    ConsoleTimer mTimer;   // +0x010..+0x028
+    char     pad28[8];     // +0x028..+0x030
+    float    fDuration;    // +0x030
+    float    f34;          // +0x034
+    uint8_t  b38;          // +0x038
+    uint8_t  mbFlag39;     // +0x039
+    char     pad3a[2];     // +0x03a
+    uint32_t mBehaviourId; // +0x03c
+    char     mAnimator[0x20]; // +0x040..+0x060
+    void    *mpRectProvider;  // +0x060
+    void    *f64;          // +0x064
+    char     pad68[0x14];  // +0x068..+0x07c
+    char     mInfoInline[0xc];  // +0x07c
+    void    *mpOwnerWidth;      // +0x088
+    char     mInfoTail[0x88];   // +0x08c..+0x114
+    void    *mImageInfos[8]; // +0x114
+    uint8_t  mbHasUserDefaults; // +0x134
+    char     pad135[0xdb];  // +0x135..+0x210
+    void    *mpText;        // +0x210
+
+    void  ResetImages();      // 0x00831ef0
+    DebugConsole *Ctor();           // 0x008320d0
+    void  Dtor();             // 0x00832160
+    bool  CheckTimeout();     // 0x008321d0
+    bool  SetTextProperty(struct PropOut *out, int kind, const struct StrVal *val);   // 0x00832010
+    bool  StateCheck();       // 0x00832370
+    void  Update();           // 0x008326c0
+    bool  LayoutCheck(bool animate);    // 0x00832230
+    void  RefreshValues();          // 0x008324d0
+    void  ApplyPending();           // 0x00832580
+    void  Dtor2();            // 0x00832710
+    void *GetImageInfo(int index);   // 0x00830c00 (other TU)
+};
+
+struct PropOut { uint32_t pad0; uint32_t *mpSlot; };
+
+struct StrVal  { uint32_t mInstance; uint32_t pad4; uint32_t mTable; };
+
+// ---------------------------------------------------------------- 0x00831ef0
 // @ 0x00831ef0
-void DebugConsole_s00831ef0::ResetImages()
+void DebugConsole::ResetImages()
 {
     FUN_00987900();
     for (int i = 0; i < 8; ++i) {
@@ -1121,10 +1199,10 @@ void DebugConsole_s00831ef0::ResetImages()
                     ((void (__thiscall *)(void *))(*(void ***)old)[1])(old);
             }
         } else {
-            ((ShadowDesc_s00831ef0 *)((char *)p + 0x70))->SetMode1(*(int *)((char *)p + 0x70));
-            ((ShadowDesc_s00831ef0 *)((char *)p + 0x70))->SetMode2(*(int *)((char *)p + 0x74));
-            ((ShadowDesc_s00831ef0 *)((char *)p + 0x48))->SetMode1(*(int *)((char *)p + 0x48));
-            ((ShadowDesc_s00831ef0 *)((char *)p + 0x48))->SetMode2(*(int *)((char *)p + 0x4c));
+            ((ShadowDesc *)((char *)p + 0x70))->SetMode1(*(int *)((char *)p + 0x70));
+            ((ShadowDesc *)((char *)p + 0x70))->SetMode2(*(int *)((char *)p + 0x74));
+            ((ShadowDesc *)((char *)p + 0x48))->SetMode1(*(int *)((char *)p + 0x48));
+            ((ShadowDesc *)((char *)p + 0x48))->SetMode2(*(int *)((char *)p + 0x4c));
         }
     }
     mbHasUserDefaults = 0;
@@ -1139,7 +1217,7 @@ void DebugConsole_s00831ef0::ResetImages()
                 ((void (__thiscall *)(void *))(*(void ***)old)[1])(old);
         }
     }
-    ((ImageInfo2_s00831ef0 *)def)->CopyFrom((const ImageInfo2_s00831ef0 *)mImageInfos[0]);
+    ((ImageInfo2 *)def)->CopyFrom((const ImageInfo2 *)mImageInfos[0]);
 }
 
 // @ 0x012fdfe0

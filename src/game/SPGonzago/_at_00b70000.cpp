@@ -3444,26 +3444,47 @@ void FUN_00b73350(Op** first, Op** last, float x, float y, float z)
     } while (iSorted != last);
 }
 
-// @ 0x00b73420
-void FUN_00b73420(Op** first, Op** last, float x, float y, float z)
-{
-    for (Op** i = first; i != last; ++i) {
-        Op* value = *i;
-        Op** end = i;
-        Op** prev = i - 1;
-        float dx = x - value->x, dy = y - value->y, dz = z - value->z;
-        float dv = dy * dy + dx * dx + dz * dz;
-        while (1) {
-            Op* p = *prev;
-            float ex = x - p->x, ey = y - p->y, ez = z - p->z;
-            if (ez * ez + ey * ey + ex * ex <= dv)
-                break;
-            *end = p;
-            --end;
-            --prev;
-        }
-        *end = value;
+// Declarations the functions below use (from s00b72b60.cpp).
+namespace port_00b73420 {
+struct Vec3 { float x, y, z; };
+}
+
+namespace port_00b73420 {
+struct PositionedObject {
+    char pad00[0x38];
+    Vec3 mPosition;             // +0x38
+};
+}
+
+namespace port_00b73420 {
+// orders objects by their squared distance from a reference point held by value
+struct NearerTo {
+    Vec3 mPoint;
+    bool operator()(const PositionedObject* a, const PositionedObject* b) const
+    {
+        const Vec3& pa = a->mPosition;
+        const Vec3& pb = b->mPosition;
+        const float ax = mPoint.x - pa.x, ay = mPoint.y - pa.y, az = mPoint.z - pa.z;
+        const float bx = mPoint.x - pb.x, by = mPoint.y - pb.y, bz = mPoint.z - pb.z;
+        return az * az + (ax * ax + ay * ay) < bx * bx + by * by + bz * bz;
     }
+};
+}
+
+namespace port_00b73420 {
+// @ 0x00b73420
+void InsertionSortSimple(PositionedObject** first, PositionedObject** last, NearerTo compare)
+{
+    // eastl::insertion_sort_simple (unguarded)
+    for (PositionedObject** current = first; current != last; ++current) {
+        PositionedObject** end = current;
+        PositionedObject** prev = current;
+        PositionedObject* const temp(*current);
+        for (--prev; compare(temp, *prev); --end, --prev)
+            *end = *prev;
+        *end = temp;
+    }
+}
 }
 
 // @ 0x00b734e0
@@ -5088,29 +5109,51 @@ HT70::iterator HT70::erase(iterator i)
     return next;
 }
 
+// Declarations the functions below use (from s00b75f70.cpp).
+namespace port_00b76620 {
+void __cdecl Deallocate(void* p);
+}
+
+namespace port_00b76620 {
+struct HashNode {
+    unsigned  mKey;                  // +0x000
+    char      pad004[0x50 - 4];
+    int*      mpValues;              // +0x050 (an eastl vector's buffer; its header word is nonzero when it is owned)
+    char      pad054[0xc68 - 0x54];
+    HashNode* mpNext;                // +0xc68
+};
+}
+
+namespace port_00b76620 {
+struct HashTable {
+    int        mPad00;
+    HashNode** mpBucketArray;        // +0x04
+    unsigned   mnBucketCount;        // +0x08
+    unsigned   mnElementCount;       // +0x0c
+    unsigned EraseKey(const unsigned& key);
+};
+}
+
+namespace port_00b76620 {
 // @ 0x00b76620
-int HT68::eraseKey(const unsigned* kp)
+unsigned HashTable::EraseKey(const unsigned& key)
 {
-    unsigned key = *kp;
-    int old = mnElementCount;
-    HTN68** b = &buckets[key % nb];
-    HTN68* p;
-    while ((p = *b) != 0) {
-        if (p->key == key) break;
-        b = &p->mpNext;
-    }
-    if (*b) {
-        do {
-            p = *b;
-            if (p->key != key) break;
-            *b = p->mpNext;
-            void* buf = *(void**)((char*)p + 0x50);
-            if (buf != 0 && *(int*)((char*)buf - 4) != 0) operator delete[](buf);
-            operator delete[](p);
+    const unsigned nPreviousCount = mnElementCount;
+    HashNode** link = &mpBucketArray[key % mnBucketCount];
+    if (*link != 0) {
+        while (*link != 0 && key != (*link)->mKey)
+            link = &(*link)->mpNext;
+        while (*link != 0 && key == (*link)->mKey) {
+            HashNode* const node = *link;
+            *link = node->mpNext;
+            if (node->mpValues && node->mpValues[-1] != 0)
+                Deallocate(node->mpValues);
+            Deallocate(node);
             --mnElementCount;
-        } while (*b);
+        }
     }
-    return old - (int)mnElementCount;
+    return nPreviousCount - mnElementCount;
+}
 }
 
 // @ 0x00b766b0

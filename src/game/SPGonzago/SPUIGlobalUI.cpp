@@ -1069,6 +1069,25 @@ void* OptObj::DelDtor(unsigned int flags)
     return self;
 }
 
+// Declarations the functions below use (from s00e00760.cpp).
+extern "C" void* __cdecl SP_MessageServer();
+
+extern "C" void  __cdecl FUN_0093a560();
+
+extern "C" void  __cdecl FUN_0093a1a0();
+
+extern void* g_15a487c;
+
+// EA::Stopwatch / EA::LimitStopwatch layout (member functions give the shipped __thiscall ABI).
+struct StopwatchObj {
+    void  FUN_0093a560(int units, int start);   // EA::Stopwatch::Stopwatch
+    void  FUN_0093a1a0(int units);              // EA::Stopwatch::SetUnits
+    uint64_t mnStartTime;                       // +0x00
+    uint64_t mnTotalElapsedTime;                // +0x08
+    int      mnUnits;                           // +0x10
+    float    mfCyclesToUnitsCoefficient;        // +0x14
+};
+
 // @ 0x00e010c0
 void* WinObj::Ctor(void* arg)
 {
@@ -1085,14 +1104,14 @@ void* WinObj::Ctor(void* arg)
     *(void**)((char*)self + 0x1c) = 0;
     *(void**)((char*)self + 0x20) = 0;
     *(void**)((char*)self + 0x24) = 0;
-    new (&mStopwatch28) EA::Stopwatch(0, false);
-    new (&mStopwatch40) EA::Stopwatch(0, false);
+    ((StopwatchObj*)((char*)self + 0x28))->FUN_0093a560(0, 0);
+    ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a560(0, 0);
     *(void**)((char*)self + 0x58) = 0;
     *(void**)((char*)self + 0x5c) = arg;
-    sWinProcInstance = self;
-    mStopwatch28.SetUnits(4);
-    mStopwatch40.SetUnits(4);
-    void* ms = SP::MessageServer();
+    g_15a487c = self;
+    ((StopwatchObj*)((char*)self + 0x28))->FUN_0093a1a0(4);
+    ((StopwatchObj*)((char*)self + 0x40))->FUN_0093a1a0(4);
+    void* ms = SP_MessageServer();
     *(void**)((char*)self + 0x10) = ms;
     *(void**)((char*)self + 0x14) = (char*)self + 4;
     *(void**)((char*)self + 0x18) = (void*)0x147f1a4;

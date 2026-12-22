@@ -408,32 +408,38 @@ int Mp3Player_parseHeader(unsigned char* data, void* vself)
     return player->mField18;
 }}}}  // namespace rw::audio::core
 
-// @ 0x01130d90
 // Locate the next MPEG/RIFF/ID3 sync word in [data, data+len-4); returns 0 if none.
 namespace rw { namespace audio { namespace core {
+unsigned Mp3Player_findSync(unsigned char* data, int len);
+}}}  // namespace rw::audio::core
+
+namespace rw {
+namespace audio {
+namespace core {
+// @ 0x01130d90
 unsigned Mp3Player_findSync(unsigned char* data, int len)
 {
     unsigned char* end = data + len - 4;
-    unsigned char found = 0;
-    if (data < end) {
-        unsigned h = ((unsigned)data[0] << 24) | ((unsigned)data[1] << 16) |
-                     ((unsigned)data[2] << 8) | (unsigned)data[3];
-        for (data = data + 4; data < end; ++data) {
-            if (((h & 0xffffff00) == 0x54414700) ||
-                ((h & 0xffffff00) == 0x49443300) ||
-                (h == 0x52494646) ||
-                (((h & 0xffe00000) == 0xffe00000) && ((h & 0xf000) != 0xf000) &&
-                 ((h & 0xc00) != 0xc00) && (h != 0))) {
+    bool found = false;
+    if (data < end)
+    {
+        unsigned h = (((((data[0] << 8) | data[1]) << 8) | data[2]) << 8) | data[3];
+        data += 4;
+        while (!found && data < end)
+        {
+            if ((h & 0xffffff00) == 0x54414700 || (h & 0xffffff00) == 0x49443300 || h == 0x52494646 ||
+                ((h & 0xffe00000) == 0xffe00000 && (h & 0xf000) != 0xf000 && (h & 0xc00) != 0xc00 && h != 0))
+            {
                 data -= 4;
-                found = 1;
-                break;
+                found = true;
             }
-            h = (h << 8) | *data;
+            else
+                h = (h << 8) | *data++;
         }
     }
-    return (unsigned)(-(int)found) & (unsigned)data;
+    return found ? (unsigned)data : 0;
 }
-}}}  // namespace rw::audio::core
+}}}
 
 // @ 0x01131b70
 namespace rw { namespace audio { namespace core {

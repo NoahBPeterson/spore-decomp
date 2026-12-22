@@ -463,20 +463,6 @@ static __declspec(noinline) void __cdecl FUN_00e4dd20_590(float* out, float* in)
     out[1] = SseClamp(out[1], 0.0f, g_1483bb8);
 }
 
-// @ 0x00e4e590
-float __cdecl FluidParticlesSumScalar(FluidParticles_s00e4e590* fluid, const float* pos)
-{
-    float g[2];
-    FUN_00e4dd20_590(g, (float*)pos);
-
-    int ix, iy, dx = 0, dy = 0;
-    float wxa = 0.0f, wxb = 0.0f, wya = 0.0f, wyb = 0.0f;
-    FUN_00e4e170(g[0], 0, 0x14, &ix, &wxa, &wxb, &dx);
-    FUN_00e4e170(g[1], 0, 0xf, &iy, &wya, &wyb, &dy);
-
-    const float* v = fluid->mScalar;
-    return v[iy * 20 + ix + dx] + v[iy * 20 + ix] + v[(iy + dy) * 20 + ix] + v[(iy + dy) * 20 + ix + dx];
-}
 // ---- items of slice s00e4e590 end
 
 // ---- items of slice s00e4e660 begin
@@ -486,6 +472,21 @@ extern "C" unsigned char g_015a7b94[];
 extern "C" unsigned char g_016b39d4[];
 extern "C" unsigned char g_016b39d8[];
 extern "C" int __cdecl FUN_00e4e340(...);
+
+// @ 0x00e4e590
+float __cdecl FluidParticlesSumScalar(FluidParticles_s00e4e590* fluid, const float* pos)
+{
+    float g[2];
+    FUN_00e4dd20(g, (float*)pos);
+
+    int ix, iy, dx = 0, dy = 0;
+    float wxa = 0.0f, wxb = 0.0f, wya = 0.0f, wyb = 0.0f;
+    FUN_00e4e170(g[0], 0, 0x14, &ix, &wxa, &wxb, &dx);
+    FUN_00e4e170(g[1], 0, 0xf, &iy, &wya, &wyb, &dy);
+
+    const float* v = fluid->mScalar;
+    return v[iy * 20 + ix + dx] + v[iy * 20 + ix] + v[(iy + dy) * 20 + ix] + v[(iy + dy) * 20 + ix + dx];
+}
 
 // @ 0x00e4e660
 extern "C" int __cdecl FUN_00e4e660(int a4, int a8)

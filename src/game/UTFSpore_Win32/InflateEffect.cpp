@@ -39,8 +39,38 @@ struct BiStateEffect_s0097e5e0 {
     void func88h(int unused, Sink33_s0097e5e0* sink, float t);   // 0x0097e5e0, thiscall ret 0xc
 };
 
-// @ 0x0097e5e0  UTFWin::BiStateEffect::func88h (mix float -> clamped mix)
-void BiStateEffect_s0097e5e0::func88h(int unused, Sink33_s0097e5e0* sink, float t)
+
+struct InflateEffect_s0097e690 {
+    void* mVptr;                                // +0
+    void* mSerVptr;                             // +4
+    int   mRefCount;                            // +8
+    void* mVptr12;                              // +0xc
+    char  pad[0x60 - 0x10];
+    void* mVptr60;                              // +0x60
+    float mValue;                               // +0x64
+    InflateEffect_s0097e690();                  // 0x0097e690
+};
+
+// Declarations the functions below use (from s0097e1f0.cpp).
+// ---------------------------------------------------------------------------
+// BiStateEffect / effect helpers
+// ---------------------------------------------------------------------------
+struct Sink33 {                                  // 3x4-ish matrix sink at 0x95ea30 (ret 4)
+    void Apply(float* v);                        // 0x0095ea30
+};
+
+struct BiStateEffect {                           // UI::InflateEffect / GlideEffect base region
+    void* mVptr;                                 // +0
+    void* mSerVptr;                              // +4
+    int   mRefCount;                             // +8
+    void* mVptr12;                               // +0xc
+    char  pad[0x64 - 0x10];
+    float mValue;                                // +0x64
+    void func88h(int unused, Sink33* sink, float t);   // 0x0097e5e0, thiscall ret 0xc
+};
+
+// @ 0x0097e5e0  UTFWin::BiStateEffect::func88h  (mix float -> clamped mix)
+void BiStateEffect::func88h(int unused, Sink33* sink, float t)
 {
     float v;
     float vec[3];
@@ -57,19 +87,26 @@ void BiStateEffect_s0097e5e0::func88h(int unused, Sink33_s0097e5e0* sink, float 
     sink->Apply(vec);
 }
 
-struct InflateEffect_s0097e690 {
-    void* mVptr;                                // +0
-    void* mSerVptr;                             // +4
-    int   mRefCount;                            // +8
-    void* mVptr12;                              // +0xc
+
+// factory object: CreateInstance is __thiscall(factory, unused, group) -> ret 8
+struct BasicFactory_Inflate_s0097e710 {
+    void* CreateInstance(int unused, int grp);  // 0x0097e710
+};
+
+// Declarations the functions below use (from s0097e1f0.cpp).
+struct InflateEffect {                           // UI::InflateEffect : FadeEffect
+    void* mVptr;                                 // +0
+    void* mSerVptr;                              // +4
+    int   mRefCount;                             // +8
+    void* mVptr12;                               // +0xc
     char  pad[0x60 - 0x10];
-    void* mVptr60;                              // +0x60
-    float mValue;                               // +0x64
-    InflateEffect_s0097e690();                  // 0x0097e690
+    void* mVptr60;                               // +0x60
+    float mValue;                                // +0x64
+    InflateEffect();                             // 0x0097e690
 };
 
 // @ 0x0097e690  UI::InflateEffect::InflateEffect
-InflateEffect_s0097e690::InflateEffect_s0097e690()
+InflateEffect::InflateEffect()
 {
     FadeEffect_ctor(this);
     const float one = *(const float*)g_1485720;
@@ -81,22 +118,33 @@ InflateEffect_s0097e690::InflateEffect_s0097e690()
     mValue = one;
 }
 
-// factory object: CreateInstance is __thiscall(factory, unused, group) -> ret 8
-struct BasicFactory_Inflate_s0097e710 {
-    void* CreateInstance(int unused, int grp);  // 0x0097e710
-};
+// ---- items of slice s0097e1f0 end
 
-// @ 0x0097e710  EA::UTFWinControls::BasicFactory_InflateEffect::CreateInstance
-void* BasicFactory_Inflate_s0097e710::CreateInstance(int unused, int grp)
+// Declarations the functions below use (from s0097e1f0.cpp).
+extern "C" {
+int    __cdecl FUN_009512c0();
+}
+
+extern "C" {
+void*  __cdecl FUN_009512d0(int size, int align, const char* type, int grp);
+}
+
+// factory objects: CreateInstance is __thiscall(factory, unused, group) -> ret 8
+struct BasicFactory_Inflate { void* CreateInstance(int unused, int grp); };
+
+extern const float g_kOne;
+
+// @ 0x0097e710
+void* BasicFactory_Inflate::CreateInstance(int unused, int grp)
 {
     char* p;
 
     if (grp == 0)
-        grp = (int)GetDefaultAllocator_009512c0();
-    p = (char*)AllocAligned(0xb8, 8, (char const*)g_14435bc, (EA::Allocator::ICoreAllocator*)grp);
+        grp = FUN_009512c0();
+    p = (char*)FUN_009512d0(0xb8, 8, (const char*)g_14435bc, grp);
     if (p != 0) {
         FadeEffect_ctor(p);
-        const float one = *(const float*)g_1485720;
+        float one = g_kOne;
         *(void* volatile*)(p + 0x60) = (void*)g_14426a0;
         *(void**)p = (void*)g_14434d0;
         *(void**)(p + 4) = (void*)g_14434b8;
@@ -107,4 +155,3 @@ void* BasicFactory_Inflate_s0097e710::CreateInstance(int unused, int grp)
     }
     return 0;
 }
-// ---- items of slice s0097e1f0 end

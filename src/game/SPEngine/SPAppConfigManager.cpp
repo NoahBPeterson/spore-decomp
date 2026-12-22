@@ -1191,60 +1191,69 @@ void cInitCommand::Execute(cArguments*)
     Init();
 }
 
+// Declarations the functions below use (from s005409d0.cpp).
+int   FUN_00454d50(const void* table, int start, int end);
+
+void  FUN_0092e200(int a, int b, int c, unsigned d, unsigned e, int f);
+
+void  FUN_0092e470(int a, int b);
+
+void  EADateTime_Set(int a);
+
 // @ 0x00541680
-extern "C" char SP_ConfigManager_Init(void* dateStrPtr, int* outPair) throw(...)
+extern "C" char SP_ConfigManager_Init(void* param_1, int* param_2) throw(...)
 {
-    char parsed = 0;
-    DateTime_s0092_e3d0 dt;
-    dt.Set(1);
-    wchar_t* str = (wchar_t*)*(int*)dateStrPtr;
-    int year = 0, month = 0, day = 0;
-    int matchCount = swscanf(str, L"%d-%d-%d", &year, &month, &day);
-    if (matchCount == 3) {
-        unsigned short* dateEnd = gCfgDateTable;
-        while (*dateEnd != 0) dateEnd++;
-        int dateIdx = FindWideCharInTable(gCfgDateTable, 0, (int)(dateEnd - gCfgDateTable));
-        if (dateIdx != -1) {
-            unsigned int hour = 0, minute = 0;
-            int second = 0;
-            int timeMatch = swscanf(str + dateIdx + 1, L"%d:%d:%d", &hour, &minute, &second);
-            if (timeMatch == 3) {
-                ((DateTime*)&dt)->SetDate(year, month, day, hour, minute, second);
-                unsigned short* time12End = gCfgTime12;
-                while (*time12End != 0) time12End++;
-                int tzIdx = FindWideCharInTable(gCfgTime12, dateIdx, (int)(time12End - gCfgTime12));
-                if (tzIdx == -1) {
-                    unsigned short* time24End = gCfgTime24;
-                    while (*time24End != 0) time24End++;
-                    int sepIdx = FindWideCharInTable(gCfgTime24, dateIdx, (int)(time24End - gCfgTime24));
-                    int offMatch = swscanf(str + sepIdx + 1, L"%d:%d", &hour, &minute);
-                    if (offMatch == 2) {
-                        parsed = 1;
+    char local_11 = 0;
+    EADateTime_Set(1);
+    wchar_t* s = (wchar_t*)*(int*)param_1;
+    int y = 0, mo = 0, d = 0;
+    int iVar1 = swscanf(s, L"%d-%d-%d", &y, &mo, &d);
+    if (iVar1 == 3) {
+        unsigned short* p = gCfgDateTable;
+        while (*p != 0) p = p + 1;
+        iVar1 = FUN_00454d50(gCfgDateTable, 0, (int)(p - gCfgDateTable));
+        if (iVar1 != -1) {
+            unsigned int h = 0, mi = 0;
+            int se = 0;
+            int iVar2 = swscanf(s + iVar1 + 1, L"%d:%d:%d", &h, &mi, &se);
+            if (iVar2 == 3) {
+                FUN_0092e200(y, mo, d, h, mi, se);
+                unsigned short* q = gCfgTime12;
+                while (*q != 0) q = q + 1;
+                iVar2 = FUN_00454d50(gCfgTime12, iVar1, (int)(q - gCfgTime12));
+                if (iVar2 == -1) {
+                    unsigned short* r = gCfgTime24;
+                    while (*r != 0) r = r + 1;
+                    iVar1 = FUN_00454d50(gCfgTime24, iVar1, (int)(r - gCfgTime24));
+                    iVar2 = swscanf(s + iVar1 + 1, L"%d:%d", &h, &mi);
+                    if (iVar2 == 2) {
+                        local_11 = 1;
                     } else {
-                        offMatch = swscanf(str + sepIdx + 1, L"%d", &hour);
-                        if (offMatch == 1) {
-                            minute = hour % 100;
-                            hour = hour / 100;
-                            parsed = 1;
+                        iVar2 = swscanf(s + iVar1 + 1, L"%d", &h);
+                        if (iVar2 == 1) {
+                            mi = h % 100;
+                            h = h / 100;
+                            local_11 = 1;
                         }
                     }
-                    if (parsed != 0) {
-                        if (str[sepIdx] == L'-') {
-                            dt.Add(8, hour);
-                            dt.Add(9, minute);
+                    if (local_11 != 0) {
+                        if (s[iVar1] == L'-') {
+                            FUN_0092e470(8, h);
+                            FUN_0092e470(9, mi);
                         } else {
-                            dt.Add(8, -(int)hour);
-                            dt.Add(9, -(int)minute);
+                            FUN_0092e470(8, -(int)h);
+                            FUN_0092e470(9, -(int)mi);
                         }
                     }
                 } else {
-                    parsed = 1;
+                    local_11 = 1;
                 }
             }
         }
     }
-    *(long long*)outPair = dt.mnSeconds;
-    return parsed;
+    param_2[0] = 0;
+    param_2[1] = 0;
+    return local_11;
 }
 
 // @ 0x007c7a10

@@ -1589,7 +1589,6 @@ void __fastcall FUN_00aa85c0(char* self)
     *(int*)(self + 0x24) = 0;
 }
 
-// @ 0x00aa86a0
 struct SwarmObj_s00aa86a0 {
     char          pad00[0xc];
     uint8_t       flag0c;         // +0x0c
@@ -1600,66 +1599,6 @@ struct SwarmObj_s00aa86a0 {
     uint8_t       flag38;         // +0x38
     void __thiscall FUN_00aa86a0(int param_2);   // 0x00aa86a0
 };
-void SwarmObj_s00aa86a0::FUN_00aa86a0(int param_2)
-{
-    char* self = (char*)this;
-    int run = 0;
-    if (param_2 == 0)
-        run = 1;
-    else {
-        int iVar2 = *(int*)(self + 0x1c);
-        if (*(uint16_t*)(iVar2 + 0x80) == 0)
-            run = 1;
-        else {
-            uint32_t uVar1 = *(uint32_t*)(iVar2 + 8);
-            if (((uVar1 >> 2) & 1) != 0 || ((uVar1 >> 0x1c) & 1) != 0)
-                run = 1;
-        }
-    }
-    if (run) {
-        if ((*(uint8_t*)(self + 0xc) == 0) || (*(uint8_t*)(self + 0xd) != 0)) {
-            *(uint8_t*)(self + 0xd) = 0;
-            *(uint8_t*)(self + 0xc) = 1;
-        }
-        *(double*)(self + 0x40) = 0.0;
-        *(double*)(self + 0x30) = 0.0;
-        *(uint32_t*)(self + 0x130) = *(uint32_t*)(self + 0xc4);
-        *(uint32_t*)(self + 0x134) = *(uint32_t*)(self + 0xc8);
-        int iVar = *(int*)(self + 0x1c);
-        *(uint32_t*)(self + 0x138) = *(uint32_t*)(self + 0xcc);
-        *(uint32_t*)(self + 0x48) = 0;
-        *(float*)(self + 0x58) = 0.0f;
-        *(uint32_t*)(self + 0x5c) = *(uint32_t*)(iVar + 0x13c);
-        *(uint32_t*)(self + 0x60) = *(uint32_t*)(iVar + 0x140);
-        *(uint32_t*)(self + 0x64) = *(uint32_t*)(iVar + 0x144);
-        uint32_t uv = *(uint32_t*)(iVar + 8);
-        if (((uv >> 0x13) & 1) != 0) {
-            Vec3_s00aa83b0 local_c;
-            FUN_007cdbe0(&local_c, (void*)(iVar + 0x2c));
-            ((cRWState_s00aa83b0*)(self + 0x68))->Init((const KeyDesc_s00aa83b0*)(*(int*)(self + 0x1c) + 0x200), &local_c, ((uv >> 0x14) & 1) != 0);
-        }
-        int iv = *(int*)(self + 0x1c);
-        if (*(float*)(iv + 0x1c) < 0.0f) {
-            if (*(float*)(iv + 0x24) < 0.0f)
-                *(uint32_t*)(self + 0x94) = 0;
-            else
-                *(float*)(self + 0x94) = FUN_007cdb90((void*)(iv + 0x24));
-        } else
-            *(float*)(self + 0x94) = FUN_007cdb90((void*)(iv + 0x1c));
-        *(uint8_t*)(self + 0x38) = (param_2 != 0);
-        if (-1 < *(int*)(self + 0x22c)) {
-            void* P = *(void**)(self + 0x24);
-            int* piVar3 = (int*)((int (__thiscall*)(void*))((void**)(*(void**)P))[0x20 / 4])(P);
-            ((void (__thiscall*)(int*, int, int))((void**)(*(void**)piVar3))[0x24 / 4])(piVar3, *(int*)(self + 0x22c), *(uint8_t*)(self + 0xe));
-            return;
-        }
-        if (-1 < *(int*)(self + 0x228)) {
-            void* P = *(void**)(self + 0x24);
-            int* piVar3 = (int*)((int (__thiscall*)(void*))((void**)(*(void**)P))[0x20 / 4])(P);
-            ((void (__thiscall*)(int*, int, int))((void**)(*(void**)piVar3))[0x38 / 4])(piVar3, *(int*)(self + 0x228), *(uint8_t*)(self + 0xe));
-        }
-    }
-}
 
 // @ 0x00aa8840
 struct HandleReference_s00aa83b0 {
@@ -1680,6 +1619,194 @@ struct HandleObj_s00aa83b0 {
     HandleTarget_s00aa83b0* cur;
     void FUN_00aa8840(HandleReference_s00aa83b0* value);
 };
+
+// Declarations the functions below use (from s00aa83b0.cpp).
+struct KeyDesc;
+
+struct Vec3 { float x, y, z; };
+
+// ---------------------------------------------------------------------------
+// thiscall callees modelled as member functions so ecx=this and ret N are reproduced
+// ---------------------------------------------------------------------------
+struct cRWState_s00aa_86a0
+{
+    void Init(const KeyDesc* key, const Vec3* vec, bool flag);   // 0x00a79430
+};
+
+namespace port_00aa84c0 {
+struct Vec3 {
+    float x, y, z;
+};
+}
+
+namespace port_00aa88c0 {
+typedef unsigned char byte;
+}
+
+namespace port_00aa88c0 {
+struct cSwarmEmitter {
+    void*  m_vtbl;
+    char   m_pad04[0x16 - 0x04];
+    byte   m_16;                       // 0x16
+    char   m_pad17[0x24 - 0x17];
+    void*  m_owner;                    // 0x24
+    void*  m_28;                       // 0x28
+    void*  m_2c;                       // 0x2c
+    char   m_pad30[0x100 - 0x30];
+    char   m_100[0x10];                // 0x100
+    float  m_110;                      // 0x110
+    char   m_pad114[0x198 - 0x114];
+    float  m_198;                      // 0x198
+    char   m_pad19c[0x1e4 - 0x19c];
+    char   m_1e4[0x18];                // 0x1e4
+    int    m_1fc;                      // 0x1fc
+    void Update(void* p, void* arg);
+};
+}
+
+namespace port_00aa86a0 {
+struct Vec3 {
+    float x, y, z;
+};
+}
+
+namespace port_00aa86a0 {
+struct KeyDesc;
+}
+
+namespace port_00aa86a0 {
+struct Vector2_s004d_f2d0 {
+    float lo, hi;
+};
+}
+
+namespace port_00aa86a0 {
+namespace SP {
+float RandomInRange(const Vector2_s004d_f2d0& r);
+}}
+
+namespace port_00aa86a0 {
+class cRWState_s00aa_86a0 {
+public:
+    void Init(const KeyDesc*, const Vec3*, bool);       // 0x00a79430
+};
+}
+
+namespace port_00aa86a0 {
+extern "C" void __cdecl FUN_007cdbe0(void* out, const void* in);
+}
+
+namespace port_00aa86a0 {
+struct SwarmInfo {
+    char pad00[8];
+    unsigned int mFlags;        // +0x08
+    char pad0c[0x10];
+    Vector2_s004d_f2d0 mAlpha;  // +0x1c
+    Vector2_s004d_f2d0 mBeta;   // +0x24
+    int mRotation[0x15];        // +0x2c
+    unsigned short mEmitCount;  // +0x80
+    char pad82[0xba];
+    Vec3 mOrigin;               // +0x13c
+    char pad148[0xb8];
+    char mKey[4];               // +0x200
+    bool Has(int bit) const { return (mFlags >> bit) & 1; }
+};
+}
+
+namespace port_00aa86a0 {
+struct SwarmIds { int a, b, c; };
+}
+
+namespace port_00aa86a0 {
+struct SwarmEffects {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void StartGroup(int id, bool hard);     // +0x24
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void StartSound(int id, bool hard);     // +0x38
+};
+}
+
+namespace port_00aa86a0 {
+struct SwarmSystem {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual SwarmEffects* Effects();                // +0x20
+};
+}
+
+namespace port_00aa86a0 {
+struct SwarmEmitterView {
+    char pad00[0xc];
+    bool mActive, mStopping, mHard;   // +0x0c
+    char pad0f[0xd];
+    SwarmInfo* mpInfo;                // +0x1c
+    char pad20[4];
+    SwarmSystem* mpSystem;            // +0x24
+    char pad28[8];
+    double mAge;                      // +0x30
+    bool mLoop;                       // +0x38
+    double mTime;                     // +0x40
+    int mCycle;                       // +0x48
+    char pad4c[0xc];
+    float mCarry;                     // +0x58
+    Vec3 mOrigin;                     // +0x5c
+    cRWState_s00aa_86a0 mState;                  // +0x68
+    char pad69[0x2b];
+    float mAlpha;                     // +0x94
+    char pad98[0x2c];
+    SwarmIds mIds;                    // +0xc4
+    char padD0[0x60];
+    SwarmIds mCurrentIds;             // +0x130
+    char pad13c[0xec];
+    int mSound, mGroup;               // +0x228
+};
+}
+
+namespace port_00aa86a0 {
+struct cSwarmEmitter {
+    void Reset(int arg);
+};
+}
+
+namespace port_00aa86a0 {
+// @ 0x00aa86a0
+void cSwarmEmitter::Reset(int arg)
+{
+    SwarmEmitterView* f = (SwarmEmitterView*)this;
+    if (arg != 0 && f->mpInfo->mEmitCount > 0 && !f->mpInfo->Has(2) && !f->mpInfo->Has(0x1c))
+        return;
+    if (!f->mActive || f->mStopping) {
+        f->mStopping = false;
+        f->mActive = true;
+    }
+    f->mTime = 0.0;
+    f->mAge = 0.0;
+    f->mCurrentIds = f->mIds;
+    f->mCycle = 0;
+    f->mCarry = 0.0f;
+    f->mOrigin = f->mpInfo->mOrigin;
+    if (f->mpInfo->Has(0x13)) {
+        const unsigned int flags = f->mpInfo->mFlags; Vec3 v;
+        FUN_007cdbe0(&v, f->mpInfo->mRotation);
+        f->mState.Init((const KeyDesc*)f->mpInfo->mKey, &v, (flags >> 0x14) & 1);
+    }
+
+    if (f->mpInfo->mAlpha.lo >= 0.0f)
+        f->mAlpha = SP::RandomInRange(f->mpInfo->mAlpha);
+    else if (f->mpInfo->mBeta.lo >= 0.0f)
+        f->mAlpha = SP::RandomInRange(f->mpInfo->mBeta);
+    else
+        f->mAlpha = 0.0f;
+
+    f->mLoop = arg != 0;
+    if (f->mGroup >= 0)
+        f->mpSystem->Effects()->StartGroup(f->mGroup, f->mHard);
+    else if (f->mSound >= 0)
+        f->mpSystem->Effects()->StartSound(f->mSound, f->mHard);
+}
+}
+
 void HandleObj_s00aa83b0::FUN_00aa8840(HandleReference_s00aa83b0* value)
 {
     HandleTarget_s00aa83b0* next = value ? (HandleTarget_s00aa83b0*)((char*)value - 8) : 0;

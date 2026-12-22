@@ -21,16 +21,10 @@
 005072f0  0  migrate: byte-exact in match/slices/s00506760/s00506760.cpp, not yet in src/game: stand-in DoFreeNode
 00507380  31  one allocator temp (member +0xd0) lives outside the shared temp area in the original
 00508320  0  migrate: byte-exact in match/slices/s00507670/s00507670.cpp, not yet in src/game: stand-in container copy
-00508400  371  frame: rewritten from retail (13 list clears with their own erase callees, element delete loop, u10c/u1cc stores, p164 delete, four trailing clears: the same 23 calls in order); /Od helper-result and param temp slots differ (frame 0x60 vs 0x70)
 00508780  0  migrate: byte-exact in match/slices/s00508400/s00508400.cpp, not yet in src/game: stand-in TwoFloats
 005087b0  0  migrate: byte-exact in match/slices/s00508400/s00508400.cpp, not yet in src/game: stand-in tangent builder
 00508fd0  0  migrate: byte-exact in match/slices/s00508fd0/s00508fd0_builderA.cpp, not yet in src/game: stand-in Build body
-00509450  333  inline: retail inlines pair construction, min/max and the vector size helpers with their temporaries (frame 0xec, 1017 bytes); mine uses direct locals (frame 0x58, 684 bytes); same calls, same control flow
 00509850  0  other: moved from match/slices/s00508fd0/s00508fd0.cpp
-005098a0  574  complete; lookup-vector rebuild (LookupTable::Rebuild); /Od frame layout, loop shape and register schedule differ from the retail body
-00509b20  316  table teardown: complete behaviour; byte diff is /Od schedule/frame
-00509c80  257  slot-table insert: complete behaviour; byte diff is /Od schedule/frame
-00509da0  273  range expand: complete behaviour; /Od pointer-local min/max flavour differs
 00509ec0  0  migrate: byte-exact in match/slices/s00509ec0/s00509ec0.cpp, not yet in src/game: stand-in frame struct
 0050a730  0  migrate: byte-exact in match/slices/s00509f50/s00509f50.cpp, not yet in src/game: stand-in FaceHelper
 0050a880  58  component-wise vector abs (x87 fabs): complete behaviour; /Od temporary order differs
@@ -39,7 +33,13 @@
 0050bd90  421  complete; mesh triangle-query wrapper (hidden `this` in ecx); /Od frame and hidden-this ABI differ
 0050bff0  520  complete; same host, bbox variant; equivalence UNSUPPORTED: the original itself cannot run under generated inputs
 0050c230  330  bbox/weights + barycentric interp; difftest PASS (229 valid, 100% cov)
-0050c3b0  0  other: moved from match/slices/s0050bc80/s0050bc80.cpp
 0050c490  0  other: moved from match/slices/s0050bc80/s0050bc80.cpp
 0050c5a0  0  other: moved from match/slices/s0050bc80/s0050bc80.cpp
 0050e850  262  HashTable::FindSlot: complete open-addressing probe; frame slots/order differ
+00508400  371  frame: rewritten from retail (13 list clears with their own erase callees, element delete loop, u10c/u1cc stores, p164 delete, four trailing clears: the same 23 calls in order); /Od helper-result and param temp slots differ (frame 0x60 vs 0x70); flags: /Od /Ob1 /MD /Gy /TP /arch:SSE
+00509450 333 inline: retail inlines pair construction, min/max and the vector size helpers with their temporaries (frame 0xec, 1017 bytes); mine uses direct locals (frame 0x58, 684 bytes); same calls, same control flow; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast
+005098a0  574  complete; lookup-vector rebuild (LookupTable::Rebuild): for every live id in the +0xbc SimpleVector<unsigned>, walk the closed +0x94 link chain (do/while until it returns to the start) pushing {node, tag} pairs into a scratch VSet, where tag = (weights[node] < weights[node + gTriOffset[node % 3]]) off the +0x58 weight vector (gTriOffset being the 3-byte step table at 0x13f18d0); then while the set still holds 2+ pairs, take the head, scan forward for the first differently tagged member, write the pair into +0x94 both ways and erase both elements; finally self-link (+0x94[node] = node) and pop every remaining element; then erase the whole id vector through its own SimpleVector<unsigned>::erase, run the (body-less) element sweep over the scratch set and destroy it; /Od frame layout, loop shape and register schedule differ from the retail body; equiv: WEAK (228 valid inputs, 22.5% coverage -- every sampled input agrees, but the emulator's generated inputs only reach the early-exit paths); flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
+00509b20  316  table teardown: complete behaviour; equivalence PASS (269 valid, 73.7% cov). The body is three __thiscall vector ops (Assign at +0x80/+0x110 = FUN_004746c0, Erase at +0xe4/+0x110 = FUN_004769b0) plus the pointer cleanup loop (CleanupElement 0x507b30, ea_delete 0xf47380); byte diff (316) is /Od schedule/frame; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
+00509c80  257  slot-table insert: complete behaviour; equivalence WEAK (259 valid, 51.1% cov -- the emulator's generated inputs only reach part of the original body, below the 60% bar; every reached input agrees). Body: MakePair(509ec0) then thiscall Func73f30(self+0x30, pair) and Func5402c0(self+0x124, &key) on the slot==-1 path, else store {key,idx} into the +0x124 pair list; tail writes {key[0], slot} into the +0x1b8 base pair and widens the key range via Range::Expand on &(+0x30 list)[slot]; byte diff (257) is /Od schedule/frame; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
+00509da0  273  range expand: complete behaviour; /Od pointer-local min/max flavour differs; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS-
+0050c3b0  0  other: restored from match/slices/s0050bc80/s0050bc80.cpp; flags: /Od /Ob1 /MD /Gy /TP /arch:SSE

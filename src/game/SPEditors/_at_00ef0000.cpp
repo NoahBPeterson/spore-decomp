@@ -5871,6 +5871,61 @@ void __fastcall FUN_00ef3950(char* self)
     FUN_006593c0(self);
 }
 
+// Declarations the functions below use (from s00ef3370.cpp).
+/* 0x00558a20 */
+
+/* 0x00ef3a60 helpers */
+extern uchar FUN_008068d0(void *txt, int img, int last);
+
+/* 0x008068d0 cdecl */
+extern void *SPUIHelpers_GetImageFromLayout(void *layout, int hash);
+
+/* 0x00ef3a60: AutoRefCount<...> temporary (one ref-counted pointer) and its operator= */
+struct AutoRefCountAssign {
+    void *mpObject;
+    void *op(void *src);
+};
+
+#define VIS_TOGGLE(off, a, b)                                                  \
+    ((void (__thiscall *)(void *, int, int))                                   \
+        (*(void ***)*(void **)(self + (off)))[0x1f])(*(void **)(self + (off)), (a), (b))
+
+// @ 0x00ef3a60
+void __fastcall FUN_00ef3a60(char *self)
+{
+    AutoRefCountAssign buf;
+    void *layout;
+    void **p;
+
+    if (*(int *)(self + 0x124) == 0) {
+        return;
+    }
+    p = *(void ***)(self + 0x120);
+    if (p == 0) {
+        return;
+    }
+    if (((int (__fastcall *)(void *))(*(void ***)p)[9])(p) == 0x24720859) {
+        FUN_008068d0(*(void **)(self + 0x124), 0, -1);
+        VIS_TOGGLE(0x124, 1, 0);
+        return;
+    }
+    layout = *(void **)(self + 0x20);
+    buf.mpObject = 0;
+    buf.op(SPUIHelpers_GetImageFromLayout(
+               layout,
+               ((int (__fastcall *)(void *))(*(void ***)*(void **)(self + 0x120))[9])
+                   (*(void **)(self + 0x120))));
+    void *img = buf.mpObject;
+    if (img != 0) {
+        FUN_008068d0(*(void **)(self + 0x124), (int)img, -1);
+        VIS_TOGGLE(0x124, 1, 1);
+        ((void (__fastcall *)(void *))(*(void ***)img)[1])(img);
+        return;
+    }
+    FUN_008068d0(*(void **)(self + 0x124), 0, -1);
+    VIS_TOGGLE(0x124, 1, 0);
+}
+
 // @ 0x00ef3b40
 void* __fastcall FUN_00ef3b40(char* self)
 {
@@ -6025,32 +6080,6 @@ struct cPropBag_s3370 {
     bool GetInt32(unsigned key, int* out); // 0x00613660
 };
 
-// @ 0x00ef3a60
-void __fastcall AssetView_Refresh_s3370(void* self)
-{
-    char* s = (char*)self;
-    if (*(int*)(s + 0x124) == 0)
-        return;
-    void* p = *(void**)(s + 0x120);
-    if (p == 0)
-        return;
-    if (((int (__fastcall*)(void*))(*(void***)p)[9])(p) == 0x24720859) {
-        FUN_008068d0_s3370(*(void**)(s + 0x124), 0, -1);
-        ((void (__thiscall*)(void*, int, int))(*(void***)*(void**)(s + 0x124))[0x1f])(*(void**)(s + 0x124), 1, 0);
-        return;
-    }
-    void* layout = *(void**)(s + 0x20);
-    void* img = SPUIHelpers_GetImageFromLayout_s3370(layout,
-        ((int (__fastcall*)(void*))(*(void***)p)[9])(p));
-    if (img != 0) {
-        FUN_008068d0_s3370(*(void**)(s + 0x124), (int)img, -1);
-        ((void (__thiscall*)(void*, int, int))(*(void***)*(void**)(s + 0x124))[0x1f])(*(void**)(s + 0x124), 1, 1);
-        ((void (__fastcall*)(void*))(*(void***)img)[1])(img);
-        return;
-    }
-    FUN_008068d0_s3370(*(void**)(s + 0x124), 0, -1);
-    ((void (__thiscall*)(void*, int, int))(*(void***)*(void**)(s + 0x124))[0x1f])(*(void**)(s + 0x124), 1, 0);
-}
 
 // @ 0x00ef3e40
 void __fastcall AssetView_RefreshDetails_s3370(void* self)

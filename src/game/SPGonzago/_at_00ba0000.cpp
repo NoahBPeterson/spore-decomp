@@ -3023,20 +3023,116 @@ void* __thiscall W::Run_00ba30c0(void* out, uint32_t* key, int)
   return out;
 }
 
+// Declarations the functions below use (from s00ba2590.cpp).
+namespace port_00ba31d0 {
+void __cdecl Deallocate(void* p);
+}
+
+namespace port_00ba31d0 {
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+}
+
+namespace port_00ba31d0 {
+struct HashNode {
+    RefObject* mpValue;          // +0x00
+    int        mKey;             // +0x04
+    HashNode*  mpNext;           // +0x08
+};
+}
+
+namespace port_00ba31d0 {
+struct HashIterator {
+    HashNode*  mpNode;           // +0x00
+    HashNode** mpBucket;         // +0x04
+    HashIterator() {}
+    HashIterator(const HashIterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+};
+}
+
+namespace port_00ba31d0 {
+struct HashTable {
+    int        mPad00;
+    HashNode** mpBucketArray;    // +0x04
+    unsigned   mnBucketCount;    // +0x08
+    unsigned   mnElementCount;   // +0x0c
+    HashIterator Erase(HashIterator position);
+};
+}
+
+namespace port_00ba33e0 {
+struct RelationKey {
+    unsigned mnFirst;
+    unsigned mnSecond;
+    unsigned mnKind;
+    RelationKey() : mnFirst(0), mnSecond(0), mnKind(0) {}
+};
+}
+
+namespace port_00ba33e0 {
+struct Relation {
+    int mnA;
+    int mnB;
+    int mnC;
+    int mnD;
+    int mnLast;
+    Relation() : mnA(0), mnB(0), mnC(0), mnD(0), mnLast(-1) {}
+};
+}
+
+namespace port_00ba33e0 {
+struct Pair {
+    RelationKey first;
+    Relation    second;
+    Pair(const RelationKey& a, const Relation& b) : first(a), second(b) {}
+};
+}
+
+namespace port_00ba33e0 {
+struct HashNode {
+    Pair      mValue;
+    HashNode* mpNext;
+    void SetRelation(const Relation& x)
+    {
+        mValue.second.mnA = x.mnA;
+        mValue.second.mnB = x.mnB;
+        mValue.second.mnC = x.mnC;
+        mValue.second.mnD = x.mnD;
+        mValue.second.mnLast = x.mnLast;
+    }
+};
+}
+
+namespace port_00ba31d0 {
 // @ 0x00ba31d0
-void* __thiscall W::Run_00ba31d0(void* out, void* nodev, void** head)
+HashIterator HashTable::Erase(HashIterator position)
 {
-  HashSet* self = (HashSet*)this;
-  HashNode_s00ba_2590* node = (HashNode_s00ba_2590*)nodev;
-  HashNode_s00ba_2590* prev = (HashNode_s00ba_2590*)*head;
-  *(void**)((char*)out + 4) = head;
-  *(void**)out = node->next;
-  if (prev == node) *head = node->next;
-  else { HashNode_s00ba_2590* p = prev->next; while (p != node) { prev = p; p = p->next; } prev->next = p->next; }
-  if (*(void**)node) Release(*(void**)node);
-  operator_delete__(node);
-  --self->count;
-  return out;
+    HashIterator next;
+    next.mpBucket = position.mpBucket;
+    next.mpNode = position.mpNode->mpNext;
+    while (next.mpNode == 0)
+        next.mpNode = *++next.mpBucket;
+
+    HashNode* const node = position.mpNode;
+    HashNode* current = *position.mpBucket;
+    if (current == node) {
+        *position.mpBucket = current->mpNext;
+    } else {
+        HashNode* following = current->mpNext;
+        while (following != node) {
+            current = following;
+            following = current->mpNext;
+        }
+        current->mpNext = following->mpNext;
+    }
+    if (RefObject* const object = node->mpValue)
+        object->Release();
+    Deallocate(node);
+    --mnElementCount;
+    return next;
+}
 }
 
 // @ 0x00ba3310
@@ -5427,25 +5523,62 @@ void* FUN_00ba72c0(void* writer, int* vec)
   return writer;
 }
 
-// @ 0x00ba7320
-int FUN_00ba7320(int* vec)
+// Declarations the functions below use (from s00ba6750.cpp).
+namespace port_00ba7320 {
+extern "C" char g_1601760[];
+}
+
+namespace port_00ba7320 {
+typedef signed int         i32;
+}
+
+namespace port_00ba7320 {
+#define MOPS(p) ((COps*)(p))
+}
+
+namespace port_00ba7320 {
+// callees invoked with ecx == an object pointer
+struct COps
 {
-  int* p = (int*)vec[0];
-  int* e = (int*)vec[1];
-  double total = 0.0;
-  if (p == e) return (int)((int)e - (int)p) >> 2;
-  for (; p != e; ++p) total += (double)*p;
-  if (total <= 0.0) return (int)((int)e - (int)(int*)vec[0]) >> 2;
-  double r = ((Rng*)0x1601760)->Next() * total;
-  if (r < total) {
-    double acc = 0.0;
-    int idx = 0;
-    for (int* q = (int*)vec[0]; q != (int*)vec[1]; ++q, ++idx) {
-      acc += (double)*q;
-      if (r < acc) return idx;
+    double FUN_009360d0();                 // 0x009360d0
+};
+}
+
+namespace port_00ba7320 {
+// @ 0x00ba7320
+i32 FUN_00ba7320(int* v)
+{
+    double sum = 0.0;
+    int* p = (int*)v[0];
+    int* end = (int*)v[1];
+    if (p != end)
+    {
+        do
+        {
+            sum += *p;
+            p++;
+        } while (p != end);
+
+        if (0.0 < sum)
+        {
+            double r = MOPS((void*)g_1601760)->FUN_009360d0() * sum;
+            if (r < sum)
+            {
+                double acc = 0.0;
+                i32 i = 0;
+                for (int* q = (int*)v[0]; q != (int*)v[1]; q++)
+                {
+                    acc += *q;
+                    if (r < acc)
+                        return i;
+                    i++;
+                }
+            }
+            return (((i32)v[1] - (i32)v[0]) >> 2) - 1;
+        }
     }
-  }
-  return ((vec[1] - vec[0]) >> 2) - 1;
+    return ((i32)v[1] - (i32)v[0]) >> 2;
+}
 }
 
 // @ 0x00ba73b0
@@ -6283,27 +6416,71 @@ Ref_ba96e0* FUN_00ba96e0(Ref_ba96e0* first, Ref_ba96e0* last, Ref_ba96e0 pivotVa
     }
 }
 
+// Declarations the functions below use (from s00ba8830.cpp).
+namespace port_00ba9740 {
+struct Item {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    int mnData04[9];
+    int mnPriority;                     // +0x28
+};
+}
 
+namespace port_00ba9740 {
+struct ItemPtr {
+    Item* mpObject;
+    ItemPtr(const ItemPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ItemPtr() { if (mpObject) mpObject->Release(); }
+    ItemPtr& operator=(const ItemPtr& x) { return operator=(x.mpObject); }
+    ItemPtr& operator=(Item* p)
+    {
+        if (p != mpObject) {
+            Item* const pOld = mpObject;
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    operator Item*() const { return mpObject; }
+};
+}
+
+namespace port_00ba9740 {
+struct Compare {
+    int mnData;
+    bool operator()(const Item* a, const Item* b) const { return a->mnPriority < b->mnPriority; }
+};
+}
+
+namespace port_00ba9740 {
+void __cdecl make_heap(ItemPtr* first, ItemPtr* last, Compare compare);
+}
+
+namespace port_00ba9740 {
+void __cdecl adjust_heap(ItemPtr* first, int topPosition, int heapSize, int position, ItemPtr value, Compare compare);
+}
+
+namespace port_00ba9740 {
+void __cdecl sort_heap(ItemPtr* first, ItemPtr* last, Compare compare);
+}
+
+namespace port_00ba9740 {
 // @ 0x00ba9740
-void FUN_00ba9740(int* a, int* b, int* c, void* d)
+void __cdecl partial_sort(ItemPtr* first, ItemPtr* middle, ItemPtr* last, Compare compare)
 {
-    FUN_00ba84b0(a, b, d);
-    for (int* p = b; p < c; ++p) {
-        int* v = (int*)*p;
-        if (*(int*)((char*)v + 0x28) < *(int*)((char*)*a + 0x28)) {
-            if (v) ((VCall1)(*(void***)v)[0])(v);
-            int* cur = (int*)*a;
-            if (cur != v) {
-                if (cur) ((VCall1)(*(void***)cur)[0])(cur);
-                *p = (int)cur;
-                if (v) ((VCall1)(*(void***)v)[1])(v);
-            }
-            if (v) ((VCall1)(*(void***)v)[0])(v);
-            FUN_00ba79a0(a, 0, (int)(b - a) / 4, 0);
-            if (v) ((VCall1)(*(void***)v)[1])(v);
+    make_heap(first, middle, compare);
+    for (ItemPtr* i = middle; i < last; ++i) {
+        if (compare(*i, *first)) {
+            const ItemPtr temp(*i);
+            *i = *first;
+            adjust_heap(first, 0, (int)(middle - first), 0, temp, compare);
         }
     }
-    FUN_00ba8500(a, b, d);
+    sort_heap(first, middle, compare);
+}
 }
 
 // @ 0x00ba9810

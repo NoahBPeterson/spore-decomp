@@ -2080,19 +2080,135 @@ extern "C" void* __fastcall Container_copy_s00508320(void* self, const void* oth
     return self;
 }
 
-// @ 0x00508400
-extern "C" void __fastcall AbilityData_Init_s00508400(void* self)
-{
-    char* p = (char*)self;
-    for (int i = 0; i < 13; ++i) {
-        char* list = p + 8 + i * 0x14;
-        *(unsigned int*)list = 0;
-        *(unsigned int*)(list + 4) = 0;
-    }
-    *(unsigned int*)(p + 0x10c) = 0;
-}
 
 struct TwoFloats_s00508780 { float a, b; };
+
+// Declarations the functions below use (from s00508400.cpp).
+// ---------------------------------------------------------------------------
+// 0x508400: Clear() of the 0x1d0-byte ability data (the object cAbilityData in s00506760 constructs).
+// Every list member is 0x14 bytes (begin, end, capacity, allocator); clear() = erase(begin, end), expanded
+// inline with its own `this` temp at /Od /Ob1.
+// ---------------------------------------------------------------------------
+struct Container;
+
+struct Container2;
+
+void __fastcall FUN_00507b30(Container* p);
+
+void __fastcall FUN_004fdd60(Container2* p);
+
+void operator_delete__(void* p);
+
+struct Vec3List {                                     // SpVector<Vector3>
+    void* b; void* e; void* c; int pad0, pad1;
+    void* erase(void* first, void* last);             // 0x0050f740
+    void clear() { erase(b, e); }
+};
+
+struct PairList {                                     // VectorIF
+    void* b; void* e; void* c; int pad0, pad1;
+    void* erase(void* first, void* last);             // 0x00530c80
+    void clear() { erase(b, e); }
+};
+
+struct RangeList {
+    void* b; void* e; void* c; int pad0, pad1;
+    void* erase(void* first, void* last);             // 0x0050e690
+    void clear() { erase(b, e); }
+};
+
+struct IntList {                                      // SimpleVector<unsigned>
+    unsigned* b; unsigned* e; unsigned* c; int pad0, pad1;
+    unsigned* erase(unsigned* first, unsigned* last); // 0x004769b0
+    void clear() { erase(b, e); }
+    unsigned size() const { return (unsigned)(e - b); }
+};
+
+struct PtrList {
+    Container** b; Container** e; Container** c; int pad0, pad1;
+    void* erase(void* first, void* last);             // 0x004769b0
+    void clear() { erase(b, e); }
+    unsigned size() const { return (unsigned)(e - b); }
+};
+
+// "delete p" for an element with a user destructor: destructor body, then the scalar-deleting-destructor flag test
+__forceinline Container* DeleteElement(Container* p)
+{
+    if (p) {
+        FUN_00507b30(p);
+        if (1 & 1) operator_delete__(p);
+        return p;
+    }
+    return 0;
+}
+
+__forceinline Container2* DeleteOwned(Container2* p)
+{
+    if (p) {
+        FUN_004fdd60(p);
+        if (1 & 1) operator_delete__(p);
+        return p;
+    }
+    return 0;
+}
+
+struct BigContainer {
+    char pad0[8];
+    Vec3List v08;          // +0x08
+    Vec3List v1c;          // +0x1c
+    PairList v30;          // +0x30
+    RangeList v44;         // +0x44
+    IntList v58, v6c, v80, v94, va8, vbc;   // +0x58 .. +0xbc
+    char padD0[0x14];      // +0xd0
+    PtrList ve4;           // +0xe4 (owned elements)
+    char padF8[0x14];      // +0xf8
+    unsigned u10c;         // +0x10c
+    IntList v110;          // +0x110
+    PairList v124;         // +0x124
+    IntList v138;          // +0x138
+    char pad14c[0x18];     // +0x14c (bounding box)
+    Container2* p164;      // +0x164
+    IntList v168, v17c, v190, v1a4;         // +0x168 .. +0x1a4
+    PairList v1b8;         // +0x1b8
+    unsigned u1cc;         // +0x1cc
+    void Clear();    // 0x00508400
+};
+
+// @ 0x00508400  (container teardown)
+void BigContainer::Clear()
+{
+    v08.clear();
+    v1c.clear();
+    v30.clear();
+    v44.clear();
+    v58.clear();
+    v6c.clear();
+    v80.clear();
+    v94.clear();
+    va8.clear();
+    vbc.clear();
+    v110.clear();
+    v138.clear();
+    v124.clear();
+    for (unsigned i = 0; i < ve4.size(); ++i) {
+        Container* elem = ve4.b[i];
+        DeleteElement(elem);
+        ve4.b[i] = 0;
+    }
+    ve4.clear();
+    u10c = 0;
+    v1b8.clear();
+    u1cc = 0;
+    if (p164 != 0) {
+        Container2* owned = p164;
+        DeleteOwned(owned);
+        p164 = 0;
+    }
+    v168.clear();
+    v17c.clear();
+    v190.clear();
+    v1a4.clear();
+}
 
 // @ 0x00508780
 TwoFloats_s00508780* __fastcall Set_s00508780(TwoFloats_s00508780* self, float x, float y)
@@ -2143,13 +2259,98 @@ extern "C" void __fastcall Build_s00508fd0(char* self)
     (void)gTriOffset_s00508fd0;
 }
 
-// @ 0x00509450
-extern "C" void __fastcall PairEdges_s00509450(void* self, void* a, void* b)
-{
-    RangeErase_s00508fd0(a, b);
-}
 
 struct Key_s00509850 { int a, b; };
+
+// Declarations the functions below use (from s00509450.cpp).
+struct UIntVec {
+    unsigned int* mpBegin;
+    unsigned int* mpEnd;
+    unsigned int* mpCapacity;
+    void resize(unsigned int n);                                            // 0x004cd3c0
+};
+
+struct Vec12Range {                                                         // begin/end of 12-byte elements
+    char* mpBegin;
+    char* mpEnd;
+};
+
+struct EdgeEntry {
+    unsigned int mLow;
+    unsigned int mHigh;
+    unsigned int mHalfEdge;
+    bool Matches(unsigned int low, unsigned int high);                      // 0x00509850
+};
+
+struct EdgeTable {
+    EdgeEntry* mpEntries;
+    char mState[0x24];
+    void Init(unsigned int nEntries);                                       // 0x00540950
+    unsigned int Find(unsigned int low, unsigned int high);                 // 0x0050e850
+};
+
+struct EdgePair {
+    unsigned int mLow;
+    unsigned int mHigh;
+    EdgePair(unsigned int a, unsigned int b) : mLow(a), mHigh(b) {}
+};
+
+struct MeshEdges {
+    char pad0[8];
+    Vec12Range mPositions;          // +0x08
+    char pad1[0x58 - 0x10];
+    UIntVec mIndices;               // +0x58
+    char pad2[0x94 - 0x64];
+    UIntVec mNext;                  // +0x94
+    UIntVec mVertexHalfEdge;        // +0xa8
+    UIntVec mSharedEdges;           // +0xbc
+    EdgeTable mEdgeTable;           // +0xd0
+    void Prepare();
+};
+
+// @ 0x00509450
+void MeshEdges::Prepare()
+{
+    const unsigned int nIndices = (unsigned int)(mIndices.mpEnd - mIndices.mpBegin);
+    const unsigned int nVertices = (unsigned int)((mPositions.mpEnd - mPositions.mpBegin) / 12);
+    mSharedEdges.resize(nIndices / 3);
+    unsigned int* pShared = mSharedEdges.mpBegin + 0;
+    mNext.resize(nIndices);
+    mVertexHalfEdge.resize(nVertices);
+    mEdgeTable.Init(0x8000);
+    memset(&mEdgeTable.mpEntries[0], 0xff, 0x8000 * sizeof(EdgeEntry));
+
+    for (unsigned int i = 0; i < nIndices; ) {
+        unsigned int prev = i + 2;
+        for (unsigned int k = 0; k < 3; ++k, prev = i, i++) {
+            const unsigned int a = mIndices.mpBegin[prev];
+            const unsigned int b = mIndices.mpBegin[i];
+            mVertexHalfEdge.mpBegin[a] = prev;
+            const EdgePair key = (a > b) ? EdgePair(b, a) : EdgePair(a, b);
+            const unsigned int slot = mEdgeTable.Find(key.mLow, key.mHigh);
+            bool bFound = false;
+            unsigned int other = 0;
+            if (slot < 0x8000 && mEdgeTable.mpEntries[slot].Matches(key.mLow, key.mHigh)) {
+                other = mEdgeTable.mpEntries[slot].mHalfEdge;
+                bFound = true;
+            }
+            if (!bFound) {
+                mNext.mpBegin[prev] = prev;
+                EdgeEntry& e = mEdgeTable.mpEntries[slot & 0x7fff];
+                e.mLow = key.mLow;
+                e.mHigh = key.mHigh;
+                e.mHalfEdge = prev;
+            } else {
+                const unsigned int t = mNext.mpBegin[other];
+                mNext.mpBegin[other] = prev;
+                mNext.mpBegin[prev] = t;
+                if (t != other && mNext.mpBegin[t] == other)
+                    *pShared++ = t;
+            }
+        }
+    }
+    mSharedEdges.resize((unsigned int)(pShared - (mSharedEdges.mpBegin + 0)));
+}
 
 // @ 0x00509850
 unsigned char __fastcall Equals_s00509850(Key_s00509850* self, int x, int y)
@@ -2157,58 +2358,283 @@ unsigned char __fastcall Equals_s00509850(Key_s00509850* self, int x, int y)
     return (unsigned char)(self->a == x && self->b == y);
 }
 
+// Declarations the functions below use (from s00508fd0.cpp).
+extern const signed char gTriOffset[3];
+
+// ---------------------------------------------------------------------------
+
+//
+// Walks the +0xbc id vector; for each id it collects the closed chain
+// reachable through +0x94 into a scratch set of {node, light-tag} pairs
+// (tag = whether the node's +0x58 weight is below its triangle-step
+// neighbour), then repeatedly pairs the head with the first differently
+// tagged member, relinking +0x94 and erasing both, and finally self-links
+// whatever remains.  The id vector and the scratch set are emptied last.
+// ---------------------------------------------------------------------------
+
+// Scratch-set element: a node id plus a one-byte tag.
+struct PairIF {
+    int  mNode;      // +0x00
+    char mTag;       // +0x04
+    char pad05[3];   // +0x05
+};
+
+// Allocator blob handed to the scratch vector's constructor (never written
+// by the retail body, so it is left uninitialised here too).
+struct Alloc {
+    char mState;
+};
+
+// Intrusive vector of PairIF (the original SP::VectorIF).
+struct VSet {
+    PairIF* mBegin;      // +0x00
+    PairIF* mEnd;        // +0x04
+    PairIF* mCap;        // +0x08
+    void Ctor(const Alloc& alloc);                  // va 00540470
+    void Erase(PairIF* first, PairIF* last);        // va 00530c80
+    void PushBack(const PairIF& value);             // va 005402c0
+    void EraseAt(PairIF* where);                    // va 0050e200
+    bool Empty();                                   // va 00526430
+    void Dtor();                                    // va 0045daf0
+};
+
+// Intrusive vector of unsigned (the original SP::SimpleVector<unsigned>).
+struct SimpleVecU32 {
+    uint32_t* mBegin;   // +0x00
+    uint32_t* mEnd;     // +0x04
+    uint32_t* mCap;     // +0x08
+    uint32_t* Erase(uint32_t* first, uint32_t* last);   // va 004769b0
+};
+
+// The entity this helper rebuilds; only the touched members are named.
+struct LookupTable {
+    char         pad00[0x58];   // +0x00
+    uint32_t*    mWeights;      // +0x58
+    char         pad5c[0x38];   // +0x5c
+    int*         mLink;         // +0x94
+    char         pad98[0x24];   // +0x98
+    SimpleVecU32 mIds;          // +0xbc
+
+    void Rebuild();
+};
+
 // @ 0x005098a0
-extern "C" void __fastcall Rebuild_s005098a0(char* self)
+void LookupTable::Rebuild()
 {
-    unsigned int* ids = *(unsigned int**)(self + 0xbc);
-    unsigned int n = *(unsigned int*)(self + 0xc0);
-    unsigned int* links = *(unsigned int**)(self + 0x94);
-    for (unsigned int i = 0; i < n; ++i) {
-        unsigned int node = ids[i];
+    Alloc alloc;
+    VSet set;
+    set.Ctor(alloc);
+
+    for (uint32_t i = 0; ; ++i) {
+        if ((uint32_t)(mIds.mEnd - mIds.mBegin) <= i)
+            break;
+
+        uint32_t node = mIds.mBegin[i];
+        uint32_t start = node;
+
+        set.Erase(set.mBegin, set.mEnd);
         do {
-            unsigned int next = links[node];
-            if (next == node) break;
-            unsigned int tmp = links[next];
-            links[node] = tmp;
-            node = tmp;
-        } while (node != ids[i]);
-        links[ids[i]] = ids[i];
+            PairIF pair;
+            pair.mNode = (int)node;
+            pair.mTag = (char)(mWeights[node] <
+                               mWeights[node + (int)gTriOffset[node % 3]]);
+            set.PushBack(pair);
+            node = (uint32_t)mLink[node];
+        } while (node != start);
+
+        while ((uint32_t)((set.mEnd - set.mBegin) >> 3) >= 2) {
+            int a = set.mBegin[0].mNode;
+            int b = -1;
+            char tag = set.mBegin[0].mTag;
+
+            uint32_t count = (uint32_t)(set.mEnd - set.mBegin) >> 3;
+            uint32_t j = 1;
+            for (; j < count; ++j) {
+                if (tag != set.mBegin[j].mTag) {
+                    b = set.mBegin[j].mNode;
+                    break;
+                }
+            }
+            if (j == count)
+                break;
+
+            mLink[a] = b;
+            mLink[b] = a;
+            set.EraseAt(&set.mBegin[j]);
+            set.EraseAt(set.mBegin);
+        }
+
+        while (!set.Empty()) {
+            int last = set.mEnd[-1].mNode;
+            set.mEnd -= 1;
+            mLink[last] = last;
+        }
     }
-    *(unsigned int*)(self + 0xc0) = 0;
+
+    mIds.Erase(mIds.mBegin, mIds.mEnd);
+    for (PairIF* it = set.mBegin; it < set.mEnd; ++it) {
+    }
+    set.Dtor();
 }
+
+// Declarations the functions below use (from s00508fd0.cpp).
+void ea_delete(void* p);
+
+struct Element {
+    void Cleanup();                            // 0x00507b30 (pointer in ecx)
+};
+
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+
+// Intrusive u32 vector (SP::SimpleVector<unsigned>): fill-to-n and erase are
+// __thiscall, so they are modelled as members and reached through a pointer to
+// the member at its real offset.
+struct TVecU32 {
+    uint32_t* mBegin;   // +0x00
+    uint32_t* mEnd;     // +0x04
+    uint32_t* mCap;     // +0x08
+    void Assign(uint32_t n, const uint32_t* value);   // va 004746c0
+    uint32_t* Erase(uint32_t* first, uint32_t* last); // va 004769b0
+};
+
+// Intrusive pointer vector (the +0xe4 element list).
+struct TVecPtr {
+    int* mBegin;        // +0x00
+    int* mEnd;          // +0x04
+    int* mCap;          // +0x08
+    int* Erase(int* first, int* last);   // va 004769b0
+};
+
+// The teardown target; only the touched members are named.
+struct TableCtx {
+    char    pad00[0x58];    // +0x00
+    TVecU32 mIds;           // +0x58  (count drives the fill)
+    char    pad64[0x1c];    // +0x64
+    TVecU32 mSlots;         // +0x80  (filled to n with 0xffffffff)
+    char    pad8c[0x58];    // +0x8c
+    TVecPtr mElems;         // +0xe4  (elements deleted in the loop)
+    char    padf0[0x20];    // +0xf0
+    TVecU32 mThirds;        // +0x110 (filled to n/3 with 0)
+};
 
 // @ 0x00509b20
-extern "C" void __fastcall TableTeardown_s00509b20(char* self)
+void __fastcall TableTeardown(TableCtx* self)
 {
-    RangeC0_s00508fd0(*(unsigned int*)(self + 0x80), (void*)(self + 0x80));
-    RangeErase_s00508fd0((void*)(self + 0xe4), (void*)(self + 0xe4));
-    unsigned int* p = *(unsigned int**)(self + 0x110);
-    unsigned int n = *(unsigned int*)(self + 0x114);
-    for (unsigned int i = 0; i < n; ++i) {
-        ElementCleanup_s00508fd0((void*)p[i]);
-        EaDelete_s00508fd0((void*)p[i]);
+    uint32_t n = (uint32_t)(self->mIds.mEnd - self->mIds.mBegin);
+    uint32_t third = n / 3;
+    uint32_t a = 0xffffffffu;
+    self->mSlots.Assign(n, &a);
+
+    uint32_t end = (uint32_t)(self->mElems.mEnd - self->mElems.mBegin);
+    for (uint32_t i = 0; i < end; ++i) {
+        int p = self->mElems.mBegin[i];
+        if (p != 0) {
+            ((Element*)p)->Cleanup();
+            ea_delete((void*)p);
+        }
     }
+    self->mElems.Erase(self->mElems.mBegin, self->mElems.mEnd);
+    self->mThirds.Erase(self->mThirds.mBegin, self->mThirds.mEnd);
+    uint32_t b = 0;
+    self->mThirds.Assign(third, &b);
 }
 
+// Declarations the functions below use (from s00508fd0.cpp).
+uint32_t* __cdecl MakePair(uint32_t* out, int base, uint32_t idx);
+
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+struct Range {
+    char pad[0x58];
+    float lo0, hi0, lo1, hi1;   // 0x58,0x5c,0x60,0x64
+    void Expand(float* p);
+};
+
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+
+// The two intrusive vectors the body touches: +0x58 is the id list (u32 per
+// entry), +0x30 and +0x124 are 8-byte {a,b} pair lists.
+struct IdVecU32 {
+    uint32_t* mBegin;   // +0x00
+    uint32_t* mEnd;     // +0x04
+    uint32_t* mCap;     // +0x08
+};
+
+struct PairVec8 {
+    uint32_t* mBegin;   // +0x00
+    uint32_t* mEnd;     // +0x04
+    uint32_t* mCap;     // +0x08
+    void Append(void* pair);                   // 0x00473f30 (push_back)
+    void Widen(const void* v);                 // 0x005402c0
+};
+
+// __thiscall helpers: the pair-list append (this = the list itself) and the
+// key-range widen (this = the id list at +0x30, argument is the freshly built
+// pair).
+
+struct Table {
+    char      pad00[0x08];   // +0x00
+    int       mIdBase;       // +0x08  (MakePair base for the id block)
+    char      pad0c[0x24];   // +0x0c
+    PairVec8  mPairs30;      // +0x30  (widen target for Expand)
+    char      pad3c[0x1c];   // +0x3c
+    IdVecU32  mIds;          // +0x58  (per-index runtime id)
+    char      pad64[0x1c];   // +0x64
+    uint32_t* mSlotOfIdx;    // +0x80  (idx -> slot map)
+    char      pad84[0xa0];   // +0x84
+    PairVec8  mPairs124;     // +0x124 (slot -> {key, idx} entries)
+    char      pad130[0x88];  // +0x130
+    int*      mBaseTab;      // +0x1b8 (id -> base pair)
+
+    int Insert(int idx, uint32_t* key, int slot);
+};
+
 // @ 0x00509c80
-extern "C" int __fastcall TableInsert_s00509c80(char* self, int idx, unsigned int* key, int slot)
+int Table::Insert(int idx, uint32_t* key, int slot)
 {
+    int* base = (int*)((char*)mBaseTab + (int)mIds.mBegin[idx] * 8);
+    uint32_t k = key[0];
     if (slot == -1) {
-        *(unsigned int*)(self + 0x124) = key[0];
-        *(unsigned int*)(self + 0x128) = (unsigned int)idx;
+        uint32_t tmp[2];
+        uint32_t* r = MakePair(tmp, (int)mIds.mBegin[idx] * 0xc + mIdBase, key[1]);
+        mPairs30.Append(r);
+        mPairs124.Widen(&k);
+        slot = (int)(((char*)mPairs30.mEnd - (char*)mPairs30.mBegin) >> 3) - 1;
+        mSlotOfIdx[idx] = (uint32_t)slot;
+    } else {
+        mPairs124.mBegin[slot * 2] = k;
+        mPairs124.mBegin[slot * 2 + 1] = (uint32_t)idx;
     }
-    unsigned int* base = *(unsigned int**)(self + 0x1b8);
-    base[slot * 2] = key[0];
-    base[slot * 2 + 1] = (unsigned int)slot;
+    base[0] = (int)key[0];
+    base[1] = slot;
+    ((Range*)key)->Expand((float*)((char*)mPairs30.mBegin + slot * 8));
     return slot;
 }
 
 // @ 0x00509da0
-extern "C" void __fastcall RangeExpand_s00509da0(char* self, unsigned int idx)
+void Range::Expand(float* p)
 {
-    unsigned int* range = (unsigned int*)self;
-    if (idx < range[0]) range[0] = idx;
-    if (idx > range[1]) range[1] = idx;
+    float* lo = &lo0;
+    if (*p <= *lo && *lo != *p) lo = p;
+    lo0 = *lo;
+
+    float* hi = &hi0;
+    if (*hi <= *p && *p != *hi) hi = p;
+    hi0 = *hi;
+
+    float* lo2 = &lo1;
+    if (p[1] <= *lo2 && *lo2 != p[1]) lo2 = p + 1;
+    lo1 = *lo2;
+
+    float* hi2 = &hi1;
+    float v = p[1];
+    if (*hi2 <= v && v != *hi2) hi2 = p + 1;
+    hi1 = *hi2;
 }
 
 // @ 0x00509ec0
@@ -2315,11 +2741,39 @@ extern "C" void __fastcall BBoxInterp_s0050c230(char* self, float* out)
     (void)f44;
 }
 
-// @ 0x0050c3b0
-extern "C" void __fastcall FUN_0050c3b0_mig(char* self)
+// Declarations the functions below use (from s0050bc80.cpp).
+// thiscall helpers: ecx carries the base pointer, stack args are callee-popped.
+struct Thiscall {
+    void BuildSomethingC(int a, int b);   // 0x004fde90
+    void BuildSomethingA(void* v);        // 0x0041bd50
+    void Reset409c00();                   // 0x00409c00
+    char IsReady();                       // 0x00526430
+};
+
+// ---------------------------------------------------------------------------
+// @ 0x0050c3b0  (ensure normals)
+// ---------------------------------------------------------------------------
+int __fastcall EnsureNormals(char* self)
 {
-    *(unsigned int*)(self + 0x58) = 0;
-    *(unsigned int*)(self + 0x5c) = 0;
+    if (((Thiscall*)(self + 8))->IsReady()) {
+        ((Thiscall*)(self + 0x14c))->Reset409c00();
+        return (int)(self + 0x14c);
+    }
+    float* p = *(float**)(self + 8);
+    float* dst = (float*)(self + 0x14c);
+    dst[0] = p[0];
+    dst[1] = p[1];
+    dst[2] = p[2];
+    dst[3] = p[0];
+    dst[4] = p[1];
+    dst[5] = p[2];
+    int n = (*(int*)(self + 0xc) - *(int*)(self + 8)) / 0xc;
+    uint32_t i = 1;
+    while (i < (uint32_t)n) {
+        ((Thiscall*)(self + 0x14c))->BuildSomethingA((char*)*(void**)(self + 8) + i * 0xc);
+        ++i;
+    }
+    return (int)(self + 0x14c);
 }
 
 // @ 0x0050c490

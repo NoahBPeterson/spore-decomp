@@ -11,7 +11,6 @@
 00ad5ec0  0  other: moved from s00ad5ec0
 00ad5fa0  0  other: moved from s00ad5ec0
 00ad63e0  0  other: moved from s00ad6960
-00ad6740  0  other: moved from s00ad6960
 00ad7200  0  other: moved from s00ad6960/s00ad6960.cpp
 00ad9090  0  other: moved from match/slices/s00ad8b10/s00ad8b10.cpp
 00ad9200  0  other: moved from match/slices/s00ad8b10/s00ad8b10.cpp
@@ -24,7 +23,6 @@
 00adca90  343  regalloc: recorded c2force-equivalent in the slice (equivalent/00adca90.*); stock build is 343 bytes like retail and differs only in which callee-saved register holds `this` (edi vs ebx) plus one issue order in the allocation block; the newCap computation had to be `unsigned n; n > 0u ? n*2 : 1` to get retail's jbe/out-of-line newCap==0 block
 00adda70  167  complete; walks the event table copying EditorRes, testing IsValid, applying the soft-stop flag, releasing the resource and erasing valid nodes; size 199 vs 218, diff 167 (ebx shrink-wrap vs prologue save, IterA stack argument materialisation); equivalence PASS 225/400 inputs, 72.6% coverage
 00addc60  155  eastl-hashtable erase-all-for-predicate: iteration + DoFreeNodes(0xadb680) path reconstructed; residual is loop/regalloc shape. equiv: WEAK (244 valid, 33.8% cov).
-00adde00  other: complete; erases hashtable entries whose payload id is 0 or matches the requested id, releasing the payload and erasing the node; not byte-exact (register/loop shape).
 00adde90  203  regalloc: W4 12-16: 50 lines from 80, in W4p3/00adde90_best.cpp. The param_4==0 default is the inline eastl deque back(): an iterator copy ctor plus operator-- (subarray 0x100, 8-byte elements), with empty() tested as begin != end first. The new block is `m = new(...); if (m) {...; o = m;} else o = 0;`. Still off: retail keeps 0 in ebp for the whole function (cmp/push ebp) and keeps both vptr stores to +8 (0x13ec458, then 0x145b80c), so the object is a real class with a secondary base whose ctor got inlined. Needs the cStringContext class hierarchy
 00addfa0  other: complete; map find-or-insert of an EditorRes payload, copy-constructing a 0x34-byte value into a temporary and releasing both old and new payload refs; not byte-exact (regalloc/frame shape).
 00ade680  370  simulator destructor (rework of the earlier partial row): the vtable walk, the two hashtable resets, the vector dtor and the EA::Free calls are reconstructed (472 vs 419 bytes). equiv: UNSUPPORTED -- the harness could not get a single valid input (read faults / VirtualFree imports / budget); a free-heavy destructor is not observable through this harness.
@@ -32,3 +30,5 @@
 00adf840  1118  VC9 codegen/scheduling differs throughout the SSE-heavy reset path (1231 vs 1306 bytes); equiv UNSUPPORTED (0/400 inputs valid: original itself faults on the generated pointers). [path-127: fixed vtable 0x58 calls (retail's takes no arguments, Copy takes the viewer, false, false), end-of-table / end-of-vector reloads each iteration; remaining: GameTimeManager() is called inside each branch in retail.]
 00adfd60  482  codegen/ordering differs (606 vs 620 bytes); equiv WEAK (331/400 valid, no mismatch). [path-127: fixed slot 0x24 call missing its mode argument, the allocator call missing this=Sim+0x110, and EventLog being called twice; remaining: retail does not tail-merge the two virtual 0x28 calls.]
 00ad89b0  326  complete; Sim::sendXform -- build a Matrix33 from the +0x14 block, QuaternionFromMatrix33, then forward the pre/post position-quat payloads through vt[4]; fixed the QuaternionFromMatrix33 call: the real function takes a third `float` epsilon argument, and the original passes 0.0f (its `fldz`/reused Matrix33 src slot). The old two-arg call left garbage in [esp+0x10], so the callee took a different branch and clobbered xmm1. Local matrix/quaternion aggregates and the stack-temp float dance still differ (209 vs 337 bytes); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; replay None; difftest PASS (389 valid, 100% cov; 1962 valid/100% at --inputs 2000)
+00ad6740  0  other: restored from match/slices/s00ad5ac0/s00ad5ac0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE
+00adde00  0  other: restored from match/slices/s00addb50/s00addb50.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

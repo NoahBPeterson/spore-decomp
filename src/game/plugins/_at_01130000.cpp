@@ -1839,13 +1839,7 @@ void __cdecl FUN_01134260(float* dst, float* src, float scale, uint32_t count)
     volatile int barrier = 0; (void)barrier;
 }
 
-// @ 0x01134ae0
 struct FUN_01134ae0_Vt { virtual void v0(void) = 0; virtual void v1(int) = 0; };
-void __cdecl FUN_01134ae0(int* p)
-{
-    ((FUN_01134ae0_Vt*)p)->v1(0);
-    volatile int barrier = 0; (void)barrier;
-}
 
 // ---- s01134af0: MPEG layer III side information ----------------------------
 struct GrInfo_s01134af0 {
@@ -1943,6 +1937,23 @@ struct BitReservoir {
     uint32_t GetBits(unsigned n);  // 0x01134af0
 };
 
+// Declarations the functions below use (from s01134ae0.cpp).
+// VS2008 (cl 15.00) builds this source to retail's exact bytes; its translation unit is cl 13.10, whose build differs.
+
+struct il2c_vc0 {
+    virtual void s0();
+    virtual int s1(int);
+};
+
+// @ 0x01134ae0
+void __cdecl FUN_01134ae0(int* a4)
+{
+    int t1000;
+    t1000 = (int)((int)(a4));
+    ((il2c_vc0*)(t1000))->s1((int)((int)0));
+    return;
+}
+
 // @ 0x01134af0
 uint32_t BitReservoir::GetBits(unsigned n)
 {
@@ -1974,40 +1985,190 @@ struct MpegScalefacDecoder {
     void ReadScalefactorsInto(int ch, int gr, uint8_t* dst); // 0x011357f0
 };
 
+// Declarations the functions below use (from s01134af0.cpp).
+namespace rw {
+namespace audio {
+namespace core {
+struct GrInfo {                         // 0x18 bytes, one per [channel][granule]
+    uint16_t part2_3_length;            // +0x00 (12 bits)
+    uint16_t big_values;                // +0x02 (9 bits)
+    uint16_t scalefac_compress;         // +0x04 (4 bits, 9 in LSF)
+    uint8_t global_gain;                // +0x06
+    uint8_t window_switching_flag;      // +0x07
+    uint8_t block_type;                 // +0x08
+    uint8_t mixed_block_flag;           // +0x09
+    uint8_t region0_count;              // +0x0a
+    uint8_t region1_count;              // +0x0b
+    uint8_t table_select[3];            // +0x0c
+    uint8_t count1table_select;         // +0x0f
+    uint8_t subblock_gain[3];           // +0x10
+    uint8_t preflag;                    // +0x13
+    uint32_t scalefac_scale;            // +0x14
+};
+}}}
+
+namespace rw {
+namespace audio {
+namespace core {
+struct SideInfo {
+    uint32_t main_data_begin;           // +0x00
+    uint8_t scfsi[2][4];                // +0x04
+};
+}}}
+
+namespace rw {
+namespace audio {
+namespace core {
+// ---------------------------------------------------------------------------------------------
+// The raw bit reservoir the side-information reader pulls from. It is a 0x800-byte ring buffer:
+// a 32-bit cache of the next bits (left aligned), the count still valid, the read cursor and the
+// byte storage. (The reader object handed to it sits at owner+0x34; its own GetBits models the
+// same idea with a linear pointer.)
+// ---------------------------------------------------------------------------------------------
+struct BitReservoir {
+    char pad00[4];
+    uint32_t mBitPos;            // +0x04
+    int mBitsInCache;            // +0x08
+    uint32_t mCache;             // +0x0c
+    uint8_t mData[0x800];        // +0x10
+    uint32_t GetBits(unsigned n);
+};
+}}}
+
+namespace rw {
+namespace audio {
+namespace core {
+// ---------------------------------------------------------------------------------------------
+// Scalefactor reader (ISO 11172-3 "III_get_scalefactors") on the same decoder object: side info
+// at +0x184, the per-[channel][granule] gr info at +0x188, the 62-short scalefactor band array
+// per channel at +0x1e8 and the bit reservoir at +0x2710. slen1/slen2 come from the
+// scalefac_compress-indexed tables at 0x014cb344 / 0x014cb354.
+// ---------------------------------------------------------------------------------------------
+extern const signed char DAT_014cb344[];
+}}}
+
+namespace rw {
+namespace audio {
+namespace core {
+extern const signed char DAT_014cb354[];
+}}}
+
+namespace rw {
+namespace audio {
+namespace core {
+struct MpegScalefacDecoder {
+    char pad00[0x184];
+    SideInfo* mSideInfo;            // +0x184
+    GrInfo mGrInfo[2][2];           // +0x188
+    int16_t mScalefac[2][0x3e];     // +0x1e8 (0x7c bytes per channel)
+    char pad2e0[0x2710 - 0x2e0];
+    BitReservoir mReservoir;        // +0x2710
+    int mUberBits;                  // +0x2714 (bit offset into the frame)
+
+    void ReadScalefactors(int ch, int gr);        // 0x01135350
+    void ReadScalefactorsInto(int ch, int gr, uint8_t* dst);  // 0x011357f0
+};
+}}}
+
+namespace rw {
+namespace audio {
+namespace core {
 // @ 0x01135350
 void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
 {
-    GrInfo_s01134af0* gi = &mGrInfo[ch][gr];
+    GrInfo* gi = &mGrInfo[ch][gr];
     int slen1 = DAT_014cb344[gi->scalefac_compress];
     int slen2 = DAT_014cb354[gi->scalefac_compress];
-    int16_t* sf = mScalefac[ch]; BitReservoir* br = &mReservoir;
+    int16_t* sf = mScalefac[ch];
+    BitReservoir* br = &mReservoir;
+
     if (gi->window_switching_flag && gi->block_type == 2) {
         if (gi->mixed_block_flag) {
-            for (int i = 0; i < 8; i++) sf[i] = (int16_t)br->GetBits(slen1);
+            for (int i = 0; i < 8; i++)
+                sf[i] = (int16_t)br->GetBits(slen1);
             int16_t* p0 = sf + 0x1a;
-            for (int j = 0; j < 3; j++) { int16_t* p1 = p0; for (int k = 0; k < 3; k++) { *p1 = (int16_t)br->GetBits(slen1); p1 += 13; } p0 += 1; }
+            for (int j = 0; j < 3; j++) {
+                int16_t* p1 = p0;
+                for (int k = 0; k < 3; k++) {
+                    *p1 = (int16_t)br->GetBits(slen1);
+                    p1 += 13;
+                }
+                p0 += 1;
+            }
             int16_t* p2 = sf + 0x1d;
-            for (int j = 0; j < 6; j++) { int16_t* p1 = p2; for (int k = 0; k < 3; k++) { *p1 = (int16_t)br->GetBits(slen2); p1 += 13; } p2 += 1; }
-            int16_t* p3 = sf + 0x23; for (int k = 0; k < 3; k++) { *p3 = 0; p3 += 13; }
+            for (int j = 0; j < 6; j++) {
+                int16_t* p1 = p2;
+                for (int k = 0; k < 3; k++) {
+                    *p1 = (int16_t)br->GetBits(slen2);
+                    p1 += 13;
+                }
+                p2 += 1;
+            }
+            int16_t* p3 = sf + 0x23;
+            for (int k = 0; k < 3; k++) {
+                *p3 = 0;
+                p3 += 13;
+            }
         } else {
             int16_t* p0 = sf + 0x17;
-            for (int j = 0; j < 6; j++) { int16_t* p1 = p0; for (int k = 0; k < 3; k++) { *p1 = (int16_t)br->GetBits(slen1); p1 += 13; } p0 += 1; }
+            for (int j = 0; j < 6; j++) {
+                int16_t* p1 = p0;
+                for (int k = 0; k < 3; k++) {
+                    *p1 = (int16_t)br->GetBits(slen1);
+                    p1 += 13;
+                }
+                p0 += 1;
+            }
             int16_t* p2 = sf + 0x1d;
-            for (int j = 0; j < 6; j++) { int16_t* p1 = p2; for (int k = 0; k < 3; k++) { *p1 = (int16_t)br->GetBits(slen2); p1 += 13; } p2 += 1; }
-            int16_t* p3 = sf + 0x23; for (int k = 0; k < 3; k++) { *p3 = 0; p3 += 13; }
+            for (int j = 0; j < 6; j++) {
+                int16_t* p1 = p2;
+                for (int k = 0; k < 3; k++) {
+                    *p1 = (int16_t)br->GetBits(slen2);
+                    p1 += 13;
+                }
+                p2 += 1;
+            }
+            int16_t* p3 = sf + 0x23;
+            for (int k = 0; k < 3; k++) {
+                *p3 = 0;
+                p3 += 13;
+            }
         }
     } else {
-        if (mSideInfo->scfsi[ch][0] == 0 || gr == 0)
-            for (int i = 0; i < 6; i++) sf[i] = (int16_t)br->GetBits(slen1);
-        if (mSideInfo->scfsi[ch][1] == 0 || gr == 0)
-            for (int i = 6; i < 11; i++) sf[i] = (int16_t)br->GetBits(slen1);
-        if (mSideInfo->scfsi[ch][2] == 0 || gr == 0)
-            for (int i = 11; i < 16; i++) sf[i] = (int16_t)br->GetBits(slen2);
-        if (mSideInfo->scfsi[ch][3] == 0 || gr == 0)
-            for (int i = 16; i < 21; i++) sf[i] = (int16_t)br->GetBits(slen2);
-        sf[0x15] = 0; sf[0x16] = 0;
+        if (mSideInfo->scfsi[ch][0] == 0 || gr == 0) {
+            sf[0] = (int16_t)br->GetBits(slen1);
+            sf[1] = (int16_t)br->GetBits(slen1);
+            sf[2] = (int16_t)br->GetBits(slen1);
+            sf[3] = (int16_t)br->GetBits(slen1);
+            sf[4] = (int16_t)br->GetBits(slen1);
+            sf[5] = (int16_t)br->GetBits(slen1);
+        }
+        if (mSideInfo->scfsi[ch][1] == 0 || gr == 0) {
+            sf[6] = (int16_t)br->GetBits(slen1);
+            sf[7] = (int16_t)br->GetBits(slen1);
+            sf[8] = (int16_t)br->GetBits(slen1);
+            sf[9] = (int16_t)br->GetBits(slen1);
+            sf[10] = (int16_t)br->GetBits(slen1);
+        }
+        if (mSideInfo->scfsi[ch][2] == 0 || gr == 0) {
+            sf[11] = (int16_t)br->GetBits(slen2);
+            sf[12] = (int16_t)br->GetBits(slen2);
+            sf[13] = (int16_t)br->GetBits(slen2);
+            sf[14] = (int16_t)br->GetBits(slen2);
+            sf[15] = (int16_t)br->GetBits(slen2);
+        }
+        if (mSideInfo->scfsi[ch][3] == 0 || gr == 0) {
+            sf[16] = (int16_t)br->GetBits(slen2);
+            sf[17] = (int16_t)br->GetBits(slen2);
+            sf[18] = (int16_t)br->GetBits(slen2);
+            sf[19] = (int16_t)br->GetBits(slen2);
+            sf[20] = (int16_t)br->GetBits(slen2);
+        }
+        sf[0x15] = 0;
+        sf[0x16] = 0;
     }
 }
+}}}
 
 // @ 0x011357f0
 void MpegScalefacDecoder::ReadScalefactorsInto(int ch, int gr, uint8_t* dst)

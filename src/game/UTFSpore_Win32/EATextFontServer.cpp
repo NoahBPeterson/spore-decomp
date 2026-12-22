@@ -760,6 +760,46 @@ struct Obj0088c7e0 {
     Obj0088c7e0();
 };
 
+}
+
+// Declarations the functions below use (from s0088c7e0.cpp).
+// compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast
+
+extern float g_f_13f0e84;
+
+extern float g_f_1485720;
+
+struct Sub0088c7e0 {
+    char  mData[8];            // +0x00
+    void  Init();              // 0x88c050
+};
+
+struct Obj0088c7e0 {
+    void* mp0;                 // +0x00
+    void* mp4;                 // +0x04
+    short m8;                  // +0x08
+    char  pad_0a[0x48 - 0x0a];
+    float mf48;                // +0x48
+    int   m4c;                 // +0x4c
+    float mf50;                // +0x50
+    float mf54;                // +0x54
+    int   m58;                 // +0x58
+    int   m5c;                 // +0x5c
+    int   m60;                 // +0x60
+    int   m64;                 // +0x64
+    float mf68;                // +0x68
+    float mf6c;                // +0x6c
+    int   m70;                 // +0x70
+    int   m74;                 // +0x74
+    int   m78;                 // +0x78
+    char  m7c;                 // +0x7c
+    char  pad_7d[0x80 - 0x7d];
+    Sub0088c7e0 mSub80;        // +0x80
+
+    Obj0088c7e0();
+};
+
+namespace ns0088c7e0 {
 // @ 0x0088c7e0
 Obj0088c7e0::Obj0088c7e0()
 {

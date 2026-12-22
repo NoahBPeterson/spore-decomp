@@ -2117,22 +2117,6 @@ void AnimInfoVector::InsertValue(AnimInfoStorage* pos, const AnimInfoStorage* va
     mpCapacity = mem + newCap;
 }
 
-// @ 0x007f8b50
-void AnimInfoVector::Resize(uint32_t count)
-{
-    AnimInfoStorage* first = mpBegin;
-    AnimInfoStorage* end = mpEnd;
-    uint32_t have = static_cast<uint32_t>(end - first);
-    if (have < count) {
-        AnimInfoStorage tmp;
-        tmp.InitDefault();
-        InsertValues(end, count - have, &tmp);
-        ReleaseRef(tmp.mpObject);
-        ReleaseRef(tmp.mAnimation.mTimer.mpTimeFunction);
-    } else {
-        ((::Vec8c*)this)->erase((AInfo8c*)(first + count), (AInfo8c*)end);
-    }
-}
 
 // Stand-ins mirroring the retail cSPUIAnimator layout used by its dtor and ClearAll.
 struct IRef_s007f8c20 {
@@ -2173,6 +2157,79 @@ class cSPUIAnimator_s007f8c20 {
     virtual ~cSPUIAnimator_s007f8c20();
     void ClearAll();
 };
+
+// Declarations the functions below use (from s007f8540.cpp).
+namespace port_007f8b50 {
+struct Object {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+};
+}
+
+namespace port_007f8b50 {
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef() : mpObject(0) {}
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+}
+
+namespace port_007f8b50 {
+struct IAnim { virtual void Update(); };
+}
+
+namespace port_007f8b50 {
+struct IWindowProc { virtual void Handle(); };
+}
+
+namespace port_007f8b50 {
+struct IListener { virtual void Notify(); };
+}
+
+namespace port_007f8b50 {
+struct RefCounted_s007f_8b50 : IWindowProc {
+    int mnRefCount;
+    RefCounted_s007f_8b50() {}
+};
+}
+
+namespace port_007f8b50 {
+struct AnimInfo : IAnim, RefCounted_s007f_8b50, IListener {
+    ObjectRef mpWindow;             // +0x10
+    int       mnData14[28];
+    ObjectRef mpTarget;             // +0x84
+    int       mnData88;
+    AnimInfo() {}
+    virtual void Update();
+    virtual void Handle();
+    virtual void Notify();
+};
+}
+
+namespace port_007f8b50 {
+// eastl::vector
+struct AnimInfoVector {
+    AnimInfo* mpBegin;
+    AnimInfo* mpEnd;
+    AnimInfo* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsertValues(AnimInfo* position, unsigned n, const AnimInfo& value); // 0x007f85b0
+    AnimInfo* erase(AnimInfo* first, AnimInfo* last);               // 0x007f8540
+    void insert(AnimInfo* position, unsigned n, const AnimInfo& value) { DoInsertValues(position, n, value); }
+    void resize(unsigned n);
+};
+}
+
+namespace port_007f8b50 {
+// @ 0x007f8b50
+void AnimInfoVector::resize(unsigned n)
+{
+    if (n > (unsigned)(mpEnd - mpBegin))
+        insert(mpEnd, n - (unsigned)(mpEnd - mpBegin), AnimInfo());
+    else
+        erase(mpBegin + n, mpEnd);
+}
+}
 
 // @ 0x007f8c20
 cSPUIAnimator_s007f8c20::~cSPUIAnimator_s007f8c20()

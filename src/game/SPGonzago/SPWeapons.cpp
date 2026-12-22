@@ -6736,67 +6736,146 @@ int __fastcall FUN_00cbbdc0(int s)
 	return 1;
 }
 
-// @ 0x00cbc200
-void __fastcall FUN_00cbc200(int* v, int dummy, int pos, int count, int* val)
+// Declarations the functions below use (from s00cbbdc0.cpp).
+namespace port_00cbc200 {
+typedef unsigned int   u32;
+}
+
+namespace port_00cbc200 {
+struct StarVec {
+    void** mpBegin;     // +0x00
+    void** mpEnd;       // +0x04
+    void** mpCapacity;  // +0x08
+    u32    mAlloc[2];   // +0x0c
+    void FUN_00cbc200(void* pPos, u32 n, const void* pValue);
+};
+}
+
+namespace port_00cbc200 {
+struct IStarObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+}
+
+namespace port_00cbc200 {
+struct StarRef {
+    IStarObject* mpObject;
+    StarRef(const StarRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~StarRef() { if (mpObject) mpObject->Release(); }
+};
+}
+
+namespace port_00cbc200 {
+struct StarIter { StarRef* mpCurrent; StarIter() : mpCurrent(0) {} };
+}
+
+namespace port_00cbc200 {
+struct StarTag {};
+}
+
+namespace port_00cbc200 {
+StarIter __cdecl StarUninitCopy(const StarRef* first, const StarRef* last, StarRef* dest, StarTag);
+}
+
+namespace port_00cbc200 {
+void __cdecl StarCopyBackward(StarRef* first, StarRef* last, StarRef* destEnd);
+}
+
+namespace port_00cbc200 {
+void __cdecl StarFill(StarRef* first, StarRef* last, const StarRef* value);
+}
+
+namespace port_00cbc200 {
+void __cdecl StarFillN(StarRef* dest, unsigned n, const StarRef* value, StarTag);
+}
+
+namespace port_00cbc200 {
+void* __cdecl StarAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+}
+
+namespace port_00cbc200 {
+void __cdecl StarDeallocate(void* p);
+}
+
+namespace port_00cbc200 {
+static __forceinline StarRef* StarCopyTail(StarRef* first, StarRef* last, StarRef* dest)
 {
-	int obj = *val;
-	if (obj != 0)
-		(*(void (__fastcall**)(void*, int))(*(int*)obj))((void*)obj, 0);
+    StarTag tag;
+    const StarIter i(StarUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+}
 
-	unsigned int have = (unsigned int)((v[2] - v[1]) >> 2);
-	if ((unsigned int)count <= have)
-	{
-		if (count == 0)
-			return;
+namespace port_00cbc200 {
+static __forceinline void StarFillTail(StarRef* dest, unsigned n, const StarRef* value)
+{
+    StarTag tag;
+    StarFillN(dest, n, value, tag);
+}
+}
 
-		int begin = pos;
-		unsigned int tail = (unsigned int)((v[1] - begin) >> 2);
-		if ((unsigned int)count < tail)
-		{
-			int src = v[1] - count * 4;
-			FUN_00829110((void*)0, 0, src, v[1], v[1]);
-			v[1] += count * 4;
-			FUN_00ac97a0((void*)0, 0, (void*)src, (void*)v[1]);
-			FUN_00ea0350((void*)0, 0, (void*)begin, (void*)(begin + count * 4), (void*)0);
-		}
-		else
-		{
-			FUN_00b2ac90((void*)0, 0, count - tail, (void*)v[1], (void*)val);
-			v[1] += (count - tail) * 4;
-			FUN_00829110((void*)0, 0, begin, v[1], v[1]);
-			v[1] += tail * 4;
-			FUN_00ea0350((void*)0, 0, (void*)begin, (void*)v[1], (void*)0);
-		}
+namespace port_00cbc200 {
+static __forceinline StarRef* StarRelocate(StarRef* first, StarRef* last, StarRef* dest)
+{
+    return (StarRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+}
 
-		if (obj != 0)
-			(*(void (__fastcall**)(void*, int))(*(int*)obj + 4))((void*)obj, 0);
-		return;
-	}
+namespace port_00cbc200 {
+struct StarVector {
+    StarRef *mpBegin, *mpEnd, *mpCapacity;
+    u32 mAllocator;
+    StarRef* mpPool;    // +0x10 the inline buffer
+    static StarRef* DoAllocate(unsigned n)
+    {
+        return n ? (StarRef*)StarAllocate(n * sizeof(StarRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    __forceinline void Insert(StarRef* position, unsigned n, const StarRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const StarRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                StarRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    StarCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    StarCopyBackward(position, pEnd - n, pEnd);
+                    StarFill(position, position + n, &temp);
+                } else {
+                    StarFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    StarCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    StarFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            StarRef* const pNewData = DoAllocate(nNewSize);
+            StarRef* pNewEnd = StarRelocate(mpBegin, position, pNewData);
+            StarFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = StarRelocate(position, mpEnd, pNewEnd);
+            if (mpBegin && mpBegin != mpPool)
+                StarDeallocate(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+}
 
-	int used = (v[1] - v[0]) >> 2;
-	unsigned int cap2 = used * 2;
-	if (used == 0)
-		cap2 = 1;
-	unsigned int need = used + count;
-	if (need > cap2)
-		cap2 = need;
-
-	int* mem = 0;
-	if (cap2 != 0)
-		mem = (int*)operator new[](cap2 * 4, "Simulator", 0, 0, 0, 0xd1);
-
-	int* dst = (int*)eastl_vector_insert(mem, (void*)v[0], (unsigned int)((pos - v[0]) & ~3));
-	(void)dst;
-	FUN_00b2ac90((void*)0, 0, count, (void*)val, (void*)pos);
-	FUN_00b2ac90((void*)0, 0, (v[1] - pos) >> 2, (void*)pos, (void*)(pos + count * 4));
-	eastl_vector_insert((void*)(pos + count * 4), (void*)pos, (unsigned int)(v[1] - pos));
-
-	if (v[0] != 0 && v[0] != v[4])
-		operator delete[]((void*)v[0]);
-
-	v[0] = (int)mem;
-	v[1] = (int)(mem + used + count);
-	v[2] = (int)(mem + cap2);
+namespace port_00cbc200 {
+// @ 0x00cbc200
+void StarVec::FUN_00cbc200(void* pPos, u32 n, const void* pValue)
+{
+    ((StarVector*)this)->Insert((StarRef*)pPos, n, *(const StarRef*)pValue);
+}
 }
 
 // @ 0x00cbc3c0
@@ -6940,6 +7019,8 @@ __declspec(noinline) int __fastcall FUN_00cbcb70(int s)
 	*(int*)(s + 0x504) = (int)vtbl_01476214;
 	return s;
 }
+
+void __cdecl FUN_00cbcc40(float p1, float p2, float p3, float p4, float p5, float p6, void* vec);
 
 // @ 0x00cbcc40
 void __cdecl FUN_00cbcc40(float p1, float p2, float p3, float p4, float p5, float p6, void* vec)

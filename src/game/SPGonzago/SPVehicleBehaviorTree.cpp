@@ -6033,23 +6033,6 @@ uint32_t FUN_00dcb8e0(BehaviorObj* self, CombatCtx* ctx, float dt)
   return 1;
 }
 
-// @ 0x00dcbe00
-uint32_t FUN_00dcbe00(BehaviorObj* self, TimerCtx* ctx, float dt)
-{
-  ctx->mTimer = ctx->mTimer + dt;
-
-  float threshold;
-  if (SP::GetCurrentGameMode() == 0x1654c10)
-    threshold = 0.0f;
-  else
-    threshold = 3.0f;
-
-  if (threshold < ctx->mTimer && ctx->mFlag == 0) {
-    ctx->mFlag = 1;
-    FUN_00dc9680(self);
-  }
-  return 1;
-}
 
 // ---- items of slice s00dc9430 begin (only FUN_00dcbe50 is moved here)
 struct Vec3_s00dcbe50 {
@@ -6080,6 +6063,28 @@ struct cVehicle_s00dcbe50 {
     void SetPositionCriteria(Vec3_s00dcbe50 pos, float, float);  // 0x00c9fb40
 };
 void AttemptRepark(cVehicle_s00dcbe50* pVeh);            // 0x00dc9430 (defined in its own module)
+
+// Declarations the functions below use (from s00dcb8e0.cpp).
+void*  SP_GetCurrentGameMode();
+
+// @ 0x00dcbe00
+uint32_t FUN_00dcbe00(BehaviorObj* self, TimerCtx* ctx, float dt)
+{
+  ctx->mTimer = ctx->mTimer + dt;
+
+  float threshold;
+  if (SP_GetCurrentGameMode() == &DAT_01654c10)
+    threshold = 0.0f;
+  else
+    threshold = 3.0f;
+
+  if (threshold < ctx->mTimer && ctx->mFlag == 0) {
+    ctx->mFlag = 1;
+    FUN_00dc9680(self);
+  }
+  return 1;
+}
+
 // ---- items of slice s00dc9430 end
 
 // @ 0x00dcbe50

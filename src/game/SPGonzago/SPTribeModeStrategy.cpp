@@ -8508,42 +8508,158 @@ void __cdecl FUN_00cdb4c0(SP::cIObjectDatabaseIStream* a1, void* a2)
     a1->IsGood();
 }
 
-// @ 0x00cdb6a0
-void cVec14::FUN_00cdb6a0(cSPVector3_s00cd_ab10* pos, u32 count, cSPVector3_s00cd_ab10* value)
-{
-    u32 cur = (u32)((u8*)mpEnd - (u8*)mpBegin) / 0x14;
-    if (cur < count) {
-        u32 oldCount = (u32)((u8*)mpEnd - (u8*)mpBegin) / 0x14;
-        u32 newCap = oldCount * 2;
-        if (oldCount == 0)
-            newCap = 1;
-        u32 newSize = oldCount + count;
-        if (newSize < newCap)
-            newSize = newCap;
-        cSPVector3_s00cd_ab10* buf = 0;
-        if (newSize != 0)
-            buf = (cSPVector3_s00cd_ab10*)operator new[](newSize * 0x14, "Simulator", 0, 0, "allocator.h", 0xd1);
-        u32 pre = (u32)((u8*)pos - (u8*)mpBegin);
-        FUN_011e0744(buf, mpBegin, pre);
-        cSPVector3_s00cd_ab10* mid = (cSPVector3_s00cd_ab10*)((u8*)buf + pre);
-        FUN_00cd7d60(mid, count, value);
-        u32 post = (u32)((u8*)mpEnd - (u8*)pos);
-        FUN_011e0744((u8*)mid + count * 0x14, pos, post);
-        if (mpBegin != 0 && *(u32*)((u8*)mpBegin - 4) != 0)
-            operator delete[](mpBegin);
-        mpBegin = buf;
-        mpEnd = (cSPVector3_s00cd_ab10*)((u8*)mid + post + count * 0x14);
-        mpCap = (cSPVector3_s00cd_ab10*)((u8*)buf + newSize * 0x14);
-    } else {
-        u32 tail = (u32)((u8*)mpEnd - (u8*)pos);
-        FUN_011e0744((u8*)pos + count * 0x14, pos, tail);
-        FUN_00cd7d60(pos, count, value);
-        mpEnd = (cSPVector3_s00cd_ab10*)((u8*)mpEnd + count * 0x14);
-    }
-}
 
 // the id is a by-value parameter: retail builds it in its own slot and passes its address
 static inline bool CheckId_00cdb8b0(void* planet, u32 id) { return MOPS(planet)->FUN_00c744e0(&id) != 0; }
+
+// Declarations the functions below use (from s00cdab10.cpp).
+namespace port_00cdb6a0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+}
+
+namespace port_00cdb6a0 {
+void __cdecl Deallocate(void* p);
+}
+
+namespace port_00cdb6a0 {
+extern const char kAllocatorName[];
+}
+
+namespace port_00cdb6a0 {
+extern const char kAllocatorFile[];
+}
+
+namespace port_00cdb6a0 {
+// a buffer with an allocation flag in front of it
+struct Buffer {
+    int* mpBegin;
+    int* mpEnd;
+    int* mpCapacity;
+    int  mAllocator;
+    ~Buffer() { if (mpBegin && mpBegin[-1] != 0) Deallocate(mpBegin); }
+};
+}
+
+namespace port_00cdb6a0 {
+struct Element {
+    Buffer mBuffer0;        // +0x00
+    int mData0[1];
+    Element(const Element& x);
+};
+}
+
+namespace port_00cdb6a0 {
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+}
+
+namespace port_00cdb6a0 {
+struct NotTrivial {};
+}
+
+namespace port_00cdb6a0 {
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+}
+
+namespace port_00cdb6a0 {
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value);
+}
+
+namespace port_00cdb6a0 {
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+}
+
+namespace port_00cdb6a0 {
+void Fill(Element* first, Element* last, const Element* value);
+}
+
+namespace port_00cdb6a0 {
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+}
+
+namespace port_00cdb6a0 {
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    UninitializedFillNImpl(dest, n, value);
+}
+}
+
+namespace port_00cdb6a0 {
+static __forceinline Element* Relocate(Element* first, Element* last, Element* dest)
+{
+    return (Element*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+}
+
+namespace port_00cdb6a0 {
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+}
+
+namespace port_00cdb6a0 {
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(T);
+            pNewData = (T*)Allocate(nBytes, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        } else
+            pNewData = 0;
+        T* pNewEnd = Relocate(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd += n;
+        pNewEnd = Relocate(position, self->mpEnd, pNewEnd);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}
+
+namespace port_00cdb6a0 {
+// @ 0x00cdb6a0
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}
 
 // @ 0x00cdb8b0
 f32 __cdecl FUN_00cdb8b0()

@@ -1645,34 +1645,37 @@ bool DxtImage::WriteStream(int unused)
 // @ 0x007af8b0
 extern "C" bool CopyAlphaChannelToGrayscale(ImgRef a, ImgRef b) throw(...)
 {
-    if (!a.p || !b.p)
-        return false;
-    ImgObj* oa = a.p;
-    if (!(oa->mFlags & 1)) GetTexFactory()->v13(oa);
-    ImgTex* ta = oa->mTex;
-    ImgObj* ob = b.p;
-    if (!(ob->mFlags & 1)) GetTexFactory()->v13(ob);
-    ImgTex* tb = ob->mTex;
-    if (!ta || !tb)
-        return false;
-    unsigned short w = ta->mWidth;
-    unsigned short h = ta->mHeight;
-    if (w != tb->mWidth || h != tb->mHeight || ta->mFormat != 0x15 || tb->mFormat != 0x1c)
-        return false;
-    int dstBuf[7];
-    int srcBuf[7];
-    if (tb->Lock(2, 0, dstBuf)) {
-        if (ta->Lock(1, 0, srcBuf)) {
-            for (int y = 0; y < (int)h; ++y) {
-                int row = h - y - 1;
-                for (int x = 0; x < (int)w; ++x)
-                    ((unsigned char*)dstBuf[0])[row * w + x] = ((unsigned char*)srcBuf[0])[(row * w + x) * 4 + 3];
+    if (a.p) {
+        if (b.p) {
+            ImgObj* oa = a.p;
+            if (!(oa->mFlags & 1)) GetTexFactory()->v13(oa);
+            ImgTex* ta = oa->mTex;
+            ImgObj* ob = b.p;
+            if (!(ob->mFlags & 1)) GetTexFactory()->v13(ob);
+            ImgTex* tb = ob->mTex;
+            if (ta && tb) {
+                unsigned short w = ta->mWidth;
+                unsigned short h = ta->mHeight;
+                if (w == tb->mWidth && h == tb->mHeight && ta->mFormat == 0x15 && tb->mFormat == 0x1c) {
+                    int dstBuf[7];
+                    int srcBuf[7];
+                    if (tb->Lock(2, 0, dstBuf)) {
+                        if (ta->Lock(1, 0, srcBuf)) {
+                            for (int y = 0; y < (int)h; ++y) {
+                                int row = h - y - 1;
+                                for (int x = 0; x < (int)w; ++x)
+                                    ((unsigned char*)dstBuf[0])[row * w + x] = ((unsigned char*)srcBuf[0])[(row * w + x) * 4 + 3];
+                            }
+                            ta->Unlock(srcBuf);
+                        }
+                        tb->Unlock(dstBuf);
+                    }
+                    return true;
+                }
             }
-            ta->Unlock(srcBuf);
         }
-        tb->Unlock(dstBuf);
     }
-    return true;
+    return false;
 }
 
 // @ 0x007afae0

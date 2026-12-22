@@ -3224,25 +3224,6 @@ uint cPlanetModel_s00b8_32d0::FUN_00b83870(int arg)
     return 0;
 }
 
-// @ 0x00b83af0
-int** HashTableA::Find(int** out, int* key)
-{
-    uint uVar2 = (uint)(*key * 0x25 + key[2] * 0xfd + key[1]) % size;
-    int* p = table;
-    int* slot = p + uVar2;
-    int* node = (int*)p[uVar2];
-    for (; node != 0; node = (int*)node[8]) {
-        if ((*key == node[0]) && (key[1] == node[1]) && (key[2] == node[2]))
-            break;
-    }
-    if (node == 0) {
-        slot = p + size;
-        node = (int*)*slot;
-    }
-    out[0] = node;
-    out[1] = slot;
-    return out;
-}
 
 // @ 0x00b841a0
 void ColorVector::DoInsertValue(uint index, uint value, int param4)
@@ -3408,19 +3389,40 @@ void Vertex3DVec::GrowAndInsert(Vertex3D *pos, const Vertex3D *pVal)
     mpCap = (Vertex3D *)pNew + newCap;
 }
 
+// Declarations the functions below use (from s00b85380.cpp).
+namespace port_00b85500 {
+struct Vertex3D { float m[9]; };
+}
+
+namespace port_00b85500 {
+struct Vertex3DVector {
+    Vertex3D*    mpBegin;     // +0x00
+    Vertex3D*    mpEnd;       // +0x04
+    Vertex3D*    mpCapacity;  // +0x08
+    Vertex3D* erase(Vertex3D* first, Vertex3D* last);                // 0x00b85500
+};
+}
+
+namespace port_00b85500 {
 // @ 0x00b85500
-Vertex3D *Vertex3DVec::CopyUninit(Vertex3D *pDst, Vertex3D *pSrc)
+Vertex3D* Vertex3DVector::erase(Vertex3D* first, Vertex3D* last)
 {
-    Vertex3D *pEnd = mpEnd;
-    Vertex3D *s = pSrc;
-    Vertex3D *d = pDst;
-    while (s != pEnd) {
-        *d = *s;
-        s += 1;
-        d += 1;
+    Vertex3D* end = mpEnd;
+    Vertex3D* dst = first;
+    Vertex3D* src = last;
+
+    while (src != end) {
+        *dst = *src;
+        ++dst;
+        ++src;
     }
-    mpEnd = mpEnd + (pDst - pSrc);
-    return pDst;
+
+    for (; dst != end; ++dst)
+        ;
+
+    mpEnd -= (last - first);
+    return first;
+}
 }
 
 // @ 0x00b85570
@@ -5688,6 +5690,69 @@ struct HashTableB_s00b83b70 {
     int nodeSize;    // +0x2c
     void Insert(const HashNode_s00b83b70* src);
 };
+
+// Declarations the functions below use (from s00b832d0.cpp).
+namespace port_00b83af0 {
+struct Key {
+    unsigned a, b, c;
+    bool operator==(const Key& x) const { return a == x.a && b == x.b && c == x.c; }
+};
+}
+
+namespace port_00b83af0 {
+struct Hash {
+    unsigned operator()(const Key& k) const
+    {
+        return k.a * 37 + k.c * 253 + k.b;
+    }
+};
+}
+
+namespace port_00b83af0 {
+struct Node {
+    Key   mKey;
+    char  mPad0c[0x14];
+    Node* mpNext;                       // +0x20
+};
+}
+
+namespace port_00b83af0 {
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+};
+}
+
+namespace port_00b83af0 {
+struct HashTable {
+    int      mnData00;
+    Node**   mpBucketArray;             // +0x04
+    unsigned mnBucketCount;             // +0x08
+    __forceinline Node* DoFindNode(Node* pNode, const Key& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (key == pNode->mKey)
+                return pNode;
+        }
+        return 0;
+    }
+    Iterator find(const Key& key);
+};
+}
+
+namespace port_00b83af0 {
+// @ 0x00b83af0
+Iterator HashTable::find(const Key& key)
+{
+    const unsigned c = Hash()(key);
+    const unsigned n = c % mnBucketCount;
+    Node* const pNode = DoFindNode(mpBucketArray[n], key);
+    return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray + mnBucketCount);
+}
+}
+
 // @ 0x00b83b70
 void HashTableB_s00b83b70::Insert(const HashNode_s00b83b70* src)
 {

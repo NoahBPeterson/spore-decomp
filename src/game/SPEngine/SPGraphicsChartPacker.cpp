@@ -1073,58 +1073,167 @@ void QuickSortCR(SP::cClusterRect_s006d_eee0* first, SP::cClusterRect_s006d_eee0
     }
 }
 
-// @ 0x006dfd90
-void Elem16Vector::Elem16VecInsert(int position, uint n, Elem16* value)
+// Declarations the functions below use (from s006deee0.cpp).
+namespace port_006dfd90 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+}
+
+namespace port_006dfd90 {
+void __cdecl Deallocate(void* p);
+}
+
+namespace port_006dfd90 {
+extern const char kAllocatorName[];
+}
+
+namespace port_006dfd90 {
+extern const char kAllocatorFile[];
+}
+
+namespace port_006dfd90 {
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+}
+
+namespace port_006dfd90 {
+struct ObjectPtr {
+    RefObject* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+    ObjectPtr& operator=(const ObjectPtr& x);
+};
+}
+
+namespace port_006dfd90 {
+struct Element {
+    int       m00;
+    int       m04;
+    short     m08;
+    short     m0a;
+    ObjectPtr mObject;
+};
+}
+
+namespace port_006dfd90 {
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+}
+
+namespace port_006dfd90 {
+struct NotTrivial {};
+}
+
+namespace port_006dfd90 {
+__declspec(noinline) ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+}
+
+namespace port_006dfd90 {
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+}
+
+namespace port_006dfd90 {
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+}
+
+namespace port_006dfd90 {
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+}
+
+namespace port_006dfd90 {
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+}
+
+namespace port_006dfd90 {
+void Fill(Element* first, Element* last, const Element* value);
+}
+
+namespace port_006dfd90 {
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
 {
-    int* self = (int*)this;
-    uint space = (uint)((*(Elem16**)(self + 2) - *(Elem16**)(self + 1)) >> 4);
-    if (space < n) {
-        int size = (*(int*)(self + 1) - *self) >> 4;
-        uint newCap = size * 2;
-        if (size == 0)
-            newCap = 1;
-        uint want = size + n;
-        if (want < newCap)
-            want = newCap;
-        Elem16* pNew = 0;
-        if (want != 0)
-            pNew = (Elem16*)operator new[](want << 4, "Graphics", 0, 0,
-                                     "eastl/allocator.h", 0xd1);
-        Elem16* newEnd = CopyElem16((Elem16*)*self, (Elem16*)position, pNew);
-        Elem16Fill(newEnd, newEnd + n, value);
-        newEnd += n;
-        CopyElem16((Elem16*)position, *(Elem16**)(self + 1), newEnd);
-        if (*self && *self != *(int*)(self + 4))
-            operator delete[]((void*)*self);
-        *(int*)(self + 1) = (int)(pNew + size + n);
-        *self = (int)pNew;
-        *(int*)(self + 2) = (int)(pNew + want);
-    } else if (n != 0) {
-        Elem16 local = *value;
-        if (local.ref.mpObject)
-            local.ref.mpObject->AddRef();
-        int end = *(int*)(self + 1);
-        uint tail = (uint)((end - position) >> 4);
-        if (n < tail) {
-            Elem16* src = (Elem16*)(end - (n << 4));
-            Elem16MoveBack((Elem16*)src, (Elem16*)end, (void*)end, (void*)end, (Elem16*)0);
-            CopyBackwardElem16((Elem16*)position, src, (Elem16*)end);
-            *(int*)(self + 1) += n << 4;
-            for (uint i = 0; i < n; ++i)
-                *((Elem16*)position + i) = *value;
-        } else {
-            Elem16* pEnd = (Elem16*)end;
-            Elem16Fill(pEnd, pEnd + (n - tail), value);
-            *(int*)(self + 1) += (n - tail) << 4;
-            Elem16* src = (Elem16*)(*(int*)(self + 1) - (n << 4));
-            CopyElem16((Elem16*)position, src, (Elem16*)end);
-            *(int*)(self + 1) += tail << 4;
-            for (uint i = 0; i < tail; ++i)
-                *((Elem16*)position + i) = *value;
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+}
+
+namespace port_006dfd90 {
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+}
+
+namespace port_006dfd90 {
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+}
+
+namespace port_006dfd90 {
+// eastl::fixed_vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    int      mAllocator;    // +0x0c
+    Element* mpPoolBegin;   // +0x10
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+}
+
+namespace port_006dfd90 {
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
         }
-        if (local.ref.mpObject)
-            local.ref.mpObject->Release();
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && self->mpBegin != self->mpPoolBegin)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
+}
+}
+
+namespace port_006dfd90 {
+// @ 0x006dfd90
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
 }
 
 // @ 0x006dffc0
