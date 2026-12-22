@@ -145,6 +145,11 @@ using EA::Messaging::IHandlerRC;
 #include "eastl/map.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
+#include "EA/ResourceMan/Record.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "SP/cObjectDatabase.h"
+#include "SP/cPrivateObjectDatabaseOStream.h"
+#include "SP/cVarListSerializer.h"
 extern "C" void FUN_00563de0() throw(...);  // 0x00563de0
 struct VObj;
 void* FUN_00572730(VObj*);  // 0x00572730
@@ -14622,14 +14627,12 @@ struct cSerializer_580 {   // SP::cDataSerializerGeneric stand-in (12 bytes)
     uint32_t mData1;
     cGen_580* mpGen;                                                    // +8
     cSerializer_580* ctorA(cJob_580* db, void* a, void* b, void* c);    // 0x00693cd0
-    cSerializer_580* ctorB(cJob_580* job, void* a, void* b, void* c);   // 0x00693d60
     void Start(int version);                                            // 0x00692ec0
     void End();                                                         // 0x00693900
 };
 struct cVarListSerializer_580 {
     uint32_t mData[0x285];
     cVarListSerializer_580* Ctor(const void* list, const void* desc, uint32_t id);   // 0x00692f90
-    bool Write(cGen_580* gen);                                          // 0x00692900
     bool Read(cGen_580* gen);                                           // 0x00693e10
 };
 struct WStrAlloc_580 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAlloc;
@@ -14638,29 +14641,47 @@ struct WStrAlloc_580 { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; ui
 struct cDatabase_580 { cJob_580* FUN_008d9f80(const wchar_t* path, void* alloc); };   // 0x008d9f80
 struct cObjectDb_580 { cJob_580* FUN_0069fa60(cJob_580* db); };                               // 0x0069fa60
 extern "C" void __cdecl Snprintf16(wchar_t* out, unsigned n, const wchar_t* fmt, ...) throw(...);   // 0x00939a30
-cJob_580* __cdecl FTPJobCreate_580(const wchar_t* path);                          // 0x00688fa0
-void __cdecl FTPJobCommit_580(const wchar_t* from, const wchar_t* to);            // 0x006891f0
-void __cdecl WriteUint32_580(void* stream, void* p, int n, int endian);           // 0x0093aa70
 void* __cdecl PathJoin_580(void* out, void* a, const wchar_t* b);                 // 0x0057cba0
 char __cdecl FileExists_580(const wchar_t* path);                                 // 0x00931fa0
 cArea_580* __cdecl GetSaveArea_580(uint32_t id);                                  // 0x006b1f90
 void* __cdecl ZoneNew_580(int size, const char* name, int a, int b, int c, int d);   // 0x00926020
 void* __cdecl MemCopy_580(void* dst, const void* src, unsigned n);               // 0x011e0744
 extern const wchar_t kFmtDb[] = L"%s.db";                                                // 0x013f5c68
-extern const wchar_t kFmtDbTmp[];                                             // 0x013f5c74
 extern const char kSimulatorName[];                                           // 0x013f09b4
 extern "C" char g_150d100[];                                                      // 0x0150d100
 }
 void FUN_00580c10(wchar_t* out);
 
 struct cEditorInfoIO {
-    void WriteEditorInfo();   // 0x00580cb0
     void ReadEditorInfo();    // 0x00580df0
 };
 
+SP::cObjectDatabase* OpenPreCommitFile(const wchar_t* fileName);                // 0x00688fa0
+void CommitFile(const wchar_t* tempFileName, const wchar_t* finalFileName);    // 0x006891f0
+
 // @ 0x00580cb0
-void cEditorInfoIO::WriteEditorInfo()
+void SP::cAppModeEditorBase::WriteEditorInfo()
 {
+    wchar_t userFile[256];
+    wchar_t finalFileName[256];
+    wchar_t tempFileName[256];
+    FUN_00580c10(userFile);
+    nIO580::Snprintf16(tempFileName, 256, L"%s.db.tmp", userFile);
+    nIO580::Snprintf16(finalFileName, 256, L"%s.db", userFile);
+
+    SP::cObjectDatabase* pDatabase = OpenPreCommitFile(tempFileName);
+    if (pDatabase) {
+        pDatabase->AddRef();
+        SP::cPrivateObjectDatabaseOStream private_os(pDatabase, 0x1897c18, 0x1897c18, 0x1897c18);
+        private_os.IsOpen();
+        WriteUint32(private_os.mpOStream->GetRecord()->GetStream(), 1);
+        SP::cVarListSerializer vls(this, (SP::cDataSerializerGeneric*)nIO580::g_150d100, SP::cVarListSerializer::kSignature);
+        vls.Serialize(*private_os.mpOStream);
+    }
+    pDatabase->Close();
+    pDatabase->Shutdown();
+    CommitFile(tempFileName, finalFileName);
+    pDatabase->Release();
 }
 
 // @ 0x00580df0
