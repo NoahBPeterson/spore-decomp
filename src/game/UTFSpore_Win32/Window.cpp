@@ -1033,6 +1033,17 @@ bool WindowLayout::Notify(EA::UTFWin::Message const& msg)
   return false;
 }
 
+// The rectangle temporary OnRebuild hands to the fill drawable.
+struct DrawArea : EA::RectT<float> {
+  DrawArea(float left, float top, float right, float bottom)
+  {
+    mLeft = left;
+    mTop = top;
+    mRight = right;
+    mBottom = bottom;
+  }
+};
+
 // @ 0x00960310
 bool WindowLayout::OnRebuild(EA::UTFWin::RenderContext& rc)
 {
@@ -1043,21 +1054,17 @@ bool WindowLayout::OnRebuild(EA::UTFWin::RenderContext& rc)
                 mPhysicalArea.mRight - mPhysicalArea.mLeft,
                 mPhysicalArea.mBottom - mPhysicalArea.mTop);
   }
-  EA::UTFWin::IDrawable* drawable = mpFillDrawable;
+  EA::UTFWin::IDrawable*& drawable = mpFillDrawable;
   if (drawable != 0) {
-    EA::RectT<float> rect = {
-      0.0f,
-      0.0f,
-      mPhysicalArea.mRight - mPhysicalArea.mLeft,
-      mPhysicalArea.mBottom - mPhysicalArea.mTop
-    };
     EA::UTFWin::DrawParams params = {
       mState,
       0,
       mFillColor,
       mShadeColor
     };
-    drawable->CreateRenderables(rc, rect, params);
+    drawable->CreateRenderables(rc, DrawArea(0.0f, 0.0f,
+                                             mPhysicalArea.mRight - mPhysicalArea.mLeft,
+                                             mPhysicalArea.mBottom - mPhysicalArea.mTop), params);
   }
   return true;
 }
