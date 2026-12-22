@@ -597,8 +597,11 @@ struct cEmpire {
   void FUN_00c30bb0();                   // 0x00c30bb0
   s32 FUN_00c30b30();                    // 0x00c30b30
   s32 FUN_00c32610();                    // 0x00c32610
+  void FUN_00c322f0(int);                // 0x00c322f0
+  bool HasMetPlayer();                   // 0x00c30970
 };
 struct cRelationshipManager_s0101_37b0 {
+  float    GetRelationship(u32 a, u32 b, int);  // 0x00d00a10
   bool     IsAtWar(u32 a, u32 b);        // 0x00d01b50
 };
 struct cStarManager_s0101_37b0 {
@@ -668,7 +671,7 @@ struct ShockVec {                        // eastl::vector<tGrobShockData>
 struct UniverseEvent {
   virtual ~UniverseEvent();              // 0x00
   virtual int TryCreateMission(UniverseAction& action, RunningEventList& missions);  // 0x04
-  virtual u32 v08();                     // 0x08
+  virtual float GetEventFrequency(u64 elapsedTimeMs);  // 0x08
   virtual u32 GetID();                   // 0x0c
 };
 struct UniverseEventEntry {              // an event and the actions it chooses from
@@ -701,6 +704,7 @@ struct cSpaceGame {
 struct cSpaceTokenTranslator {
   u8    mPad_00[0xc];                    // 0x00
   void* mpMission_0c;                    // 0x0c
+  void* mpStar_10;                       // 0x10
 };
 struct cGameData {
   u32 GetGameDataOwner();                // Simulator::cGameData::GetGameDataOwner
@@ -713,15 +717,28 @@ struct cNounBase {                       // `anonymous_namespace'::BioProtectorS
 };
 struct RandomLinearCongruential_s0101_37b0 {
 };
+enum eAwarenessAdjustment {
+  kAngeredCity, kVisitedEmpirePlanet, kVisitedEmpireStar, kEnteredEmpireStar, kVisitedStarNearEmpire, kAttackedUFO,
+  kPlacedColony
+};
 struct cSimulatorUniverse_s0101_37b0 {
+  enum ePauseState { kStartPause, kPaused, kRunning };  // names ours; the values are what OnTick tests and stores
   u8        mPad_00[4];                  // 0x00
   u32       mField_04;                   // 0x04
-  u8        mPad_08[0x10];               // 0x08
+  u8        mPad_08[8];                  // 0x08
+  PropListPtr mTuning_10;                // 0x10
+  u32       mField_14;                   // 0x14
   EmpireMap mEmpireMap_18;               // 0x18
   u8        mPad_3c[0xbc];               // 0x3c
   UniverseEventEntry* mpEventsBegin_f8;  // 0xf8
   UniverseEventEntry* mpEventsEnd_fc;    // 0xfc
-  u8        mPad_100[0x3c];              // 0x100
+  u8        mPad_100[0x10];              // 0x100
+  u32       mPropertyRef_110;            // 0x110 set with mTimeLeft_114, see SetPropertyRef
+  u32       mTimeLeft_114;               // 0x114
+  u8        mPad_118[8];                 // 0x118
+  s32       mPauseState_120;             // 0x120
+  s32       mTimeUntilRestartMs_124;     // 0x124
+  u8        mPad_128[0x14];              // 0x128
   float     mClampLo_13c;                // 0x13c
   float     mClampHi_140;                // 0x140
   u8        mPad_144[8];                 // 0x144
@@ -741,6 +758,9 @@ struct cSimulatorUniverse_s0101_37b0 {
   void UpdateEmpires(u64 elapsed);                        // 0x010137b0
   s32  FUN_010107b0(float key);                           // 0x010107b0
   void FUN_01013a70(float key, float scale);              // 0x01013a70
+  void AdjustAwareness(u32 empireID, float adjustmentValue);  // 0x01013a70, the signature its callers use
+  void AdjustAwareness(u32 empireID, eAwarenessAdjustment adjustment);  // 0x01014a80
+  void OnTick(u64 elapsedTimeMs);                         // 0x01014e30
   void UpdateAwareness(u32 elapsedLo, u32 elapsedHi);     // 0x01013ba0
   bool StartEventForCheat(u32 eventID);                                // 0x01013d20
   void UpdateEmpireAlliancesAndWars(cEmpire* empire, float dt);  // 0x010134d0
@@ -844,7 +864,6 @@ namespace SP {
 class cSimulatorUniverse_s0101_46c0 {
 public:
     void UpdateGrobShock(int32_t a1, int32_t a2);  // 0x01014a00 (SP::cSimulatorUniverse::UpdateGrobShock)
-    void AdjustAwareness();  // 0x01014a80 (SP::cSimulatorUniverse::AdjustAwareness)
     void FUN_01015130();
     void OnTick();  // 0x01014e30 (SP::cSimulatorUniverse::OnTick)
     void StartGrobShock(cStarRecordRef* pRecord, ::cEmpire* pEmpire); // 0x010151a0
@@ -3594,11 +3613,63 @@ void __thiscall cSimulatorUniverse_s0101_46c0::UpdateGrobShock(int32_t a1, int32
 }  // namespace SP
 
 // @ 0x01014a80
-namespace SP {
-void __thiscall cSimulatorUniverse_s0101_46c0::AdjustAwareness()
+void cSimulatorUniverse_s0101_37b0::AdjustAwareness(u32 empireID, eAwarenessAdjustment adjustment)
 {
+  if (empireID == (u32)-1)
+    return;
+  const bool isGrob = empireID == (u32)((C_00885c90*)SP::StarManager())->Get();
+  u32 propertyID = 0;
+  switch (adjustment) {
+  case kAngeredCity:
+    propertyID = isGrob ? 0x4a5e5c2 : 0x55b9dc9;
+    break;
+  case kVisitedEmpirePlanet:
+    propertyID = isGrob ? 0x4a5e5c3 : 0x55b9dc7;
+    break;
+  case kVisitedEmpireStar:
+    propertyID = isGrob ? 0x4a5e5c4 : 0x55b9dc4;
+    break;
+  case kEnteredEmpireStar:
+    propertyID = isGrob ? 0x4a5e5c6 : 0x55b9dc0;
+    break;
+  case kVisitedStarNearEmpire:
+    propertyID = isGrob ? 0x4a5e5c5 : 0x55b9db4;
+    break;
+  case kAttackedUFO:
+    propertyID = isGrob ? 0x4a5e5c7 : 0x55b9dbb;
+    break;
+  case kPlacedColony:
+    propertyID = isGrob ? 0 : 0x55b9e4b;
+    break;
+  }
+  if (propertyID) {
+    cPropertyList* const tuning = mTuning_10.mpObject;
+    float adjustmentValue = 0.0f;
+    Property* p;
+    if (tuning && tuning->GetProperty(propertyID, &p) && p->mType == 13)
+      adjustmentValue = *p->GetFloat();
+    AdjustAwareness(empireID, adjustmentValue);
+
+    SP::LivingUniverse();
+    if (empireID != SP::GetPlayerEmpireID()) {
+      cEmpire* const pEmpire = (cEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireID);
+      if (pEmpire) {
+        pEmpire->FUN_00c322f0(0);
+        if (adjustmentValue > 0.0f
+            && ((cTerrainSphere_s0101_37b0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->IsSpace()
+            && !pEmpire->HasMetPlayer() && ((cRewardTierOwner*)this)->GetRewardTier(empireID) >= kVeryAware) {
+          SP::LivingUniverse();
+          const float relationship =
+              ((cRelationshipManager_s0101_37b0*)SP::RelationshipManager())->GetRelationship(empireID, SP::GetPlayerEmpireID(), 0);
+          if (relationship < 0.0f)
+            ((SP::cEmpire*)pEmpire)->WarnPlayer();
+          else if (relationship > 0.0f)
+            ((SP::cEmpire*)pEmpire)->WelcomePlayer();
+        }
+      }
+    }
+  }
 }
-}  // namespace SP
 
 // @ 0x01014db0
 namespace SP {
