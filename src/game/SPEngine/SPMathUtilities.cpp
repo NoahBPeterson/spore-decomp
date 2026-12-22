@@ -308,38 +308,19 @@ RwQuaternion* QuaternionFromDirections(RwQuaternion* out, const RwVector3& from,
 namespace SP {
 void PositionToCanonicalOrientation(const RwVector3& position, RwMatrix33* out)
 {
-  float s = 1.0f / sqrtf(position.x * position.x + position.y * position.y + position.z * position.z + 1e-8f);
-  float x = position.x * s;
-  float y = position.y * s;
-  float z = position.z * s;
-  out->zAxis.x = x;
-  out->zAxis.y = y;
-  out->zAxis.z = z;
-  float v0, v1, v2, v3, v4, v5;
-  if (!(fabsf(z) < 0.999)) {
-    float k = 1.0f / sqrtf(x * x + z * z + 1e-8f);
-    v0 = k * z;
-    v1 = k * -0.0f;
-    v2 = -x * k;
-    v3 = v2 * y - v1 * z;
-    v4 = v0 * z - v2 * x;
-    v5 = v1 * x - v0 * y;
+  const cSPVector3 zDash = NormalizeSafe(position);
+  out->zAxis = cSPVector3(zDash);
+  if (fabsf(zDash.z) < 0.999) {
+    // -(zDash x unit z)
+    const cSPVector3 xDash = NormalizeSafe(-cSPVector3(zDash.y, -zDash.x, 0.0f));
+    out->xAxis = xDash;
+    out->yAxis = Cross(zDash, xDash);
   } else {
-    float k = 1.0f / sqrtf(x * x + y * y + 1e-8f);
-    v0 = -y * k;
-    v1 = x * k;
-    v2 = k * -0.0f;
-    v3 = v2 * y - v1 * z;
-    v4 = v0 * z - v2 * x;
-    v5 = v1 * x - v0 * y;
+    // -(zDash x unit y)
+    const cSPVector3 xDash = NormalizeSafe(-cSPVector3(-zDash.z, 0.0f, zDash.x));
+    out->xAxis = xDash;
+    out->yAxis = Cross(zDash, xDash);
   }
-  out->xAxis.x = v0;
-  out->xAxis.y = v1;
-  out->xAxis.z = v2;
-  out->yAxis.x = v3;
-  out->yAxis.y = v4;
-  out->yAxis.z = v5;
-  (void)*(volatile unsigned int*)&out->yAxis.z;
 }
 }  // namespace SP
 

@@ -5,3 +5,4 @@
 ../src/game/SPEngine/SPMathUtilities.cpp  ?RayIntersectsBox@SP@@YA_NABV?$Vector3Template@M$0A@@fpu@math@rw@@0ABUcSPBoundingBox@@PAM@Z  00698880  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?LineIntersectsBox@SP@@YA_NABV?$Vector3Template@M$0A@@fpu@math@rw@@0ABUcSPBoundingBox@@PAM@Z  006989d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?DistanceToLine@SP@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@00@Z  00698b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPMathUtilities.cpp  ?PositionToCanonicalOrientation@SP@@YAXABV?$Vector3Template@M$0A@@fpu@math@rw@@PAV?$Matrix33Template@M$0A@@345@@Z  006983a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
