@@ -603,23 +603,7 @@ virtual void p028();
 };
 }
 namespace SP {
-class cGameNounManager_s00c8_fbb0;
-}
-namespace SP {
-cGameNounManager_s00c8_fbb0* __cdecl NounManager();                 // 0x00b3d300
-}
-namespace SP {
-class cGameNounManager_s00c8_fbb0 {
-public:
-    void RemoveNoun(void* pNoun);                        // 0x00b225d0
-};
-}
-namespace SP {
-class cNounRef {
-public:
-    virtual void n00();
-    virtual void Release();                              // +0x04
-};
+cGameNounManager* __cdecl NounManager();                 // 0x00b3d300
 }
 namespace SP {
 struct cPointerVector_s00c8_fbb0 {
@@ -709,7 +693,7 @@ virtual void v09c();
     uint8_t         pad348[0x20];                        // +0x348 .. +0x367
     cCommunity_s00c8_fbb0*     mpCommunity;                         // +0x368
     uint8_t         pad36c[0x1664];                      // +0x36c .. +0x19cf
-    cNounRef*       mpAttachedNoun;                      // +0x19d0
+    cGameData*      mpTotemPole;                         // +0x19d0
 
     void  UpdateRoboTribeness();  // 0x00c8fbb0 (SP::cTribe::UpdateRoboTribeness)
     tVec3* GetCenter(tVec3* pOut);  // 0x00c8fcc0 (SP::cTribe::GetCenter)
@@ -735,7 +719,6 @@ extern "C" double __cdecl cos(double);              // x87 fcos in retail
 extern "C" double __cdecl sqrt(double);
 extern "C" void*  __cdecl PlanetModel();                     // 0x00b3d350
 extern "C" void*  __cdecl ModeStrategyInstance();            // 0x00cd40b0
-extern "C" void*  __cdecl FUN_00cc9740(void* self);                         // 0x00cc9740
 typedef unsigned int   u32;
 typedef int            s32;
 typedef unsigned char  u8;
@@ -767,7 +750,7 @@ struct cSpatial {
   virtual Vec3* GetPosition();           // 0x2c
   virtual Quaternion* GetRotation();           // 0x30
   virtual void  v34();                   // 0x34
-  virtual void  SetPosition(Vec3* p);    // 0x38
+  virtual void  SetPosition(const cSPVector3& p);    // 0x38
   virtual void  v3c();                   // 0x3c
   virtual void  v40();                   // 0x40
   virtual void  v44();                   // 0x44
@@ -836,16 +819,15 @@ struct Matrix33Obj {
   Matrix33 mMat_00;                      // 0x00
   void ctor(const void* preset);         // 0x0041cb40
 };
-struct cInteractable {
+struct cFishingOrnament;
+struct cFishingHitSphere {
   virtual void  AddRef();                // 0x00
   virtual void  Release();               // 0x04
-  virtual void* QueryInterface(u32 id);  // 0x08
-  virtual void  v0c();                   // 0x0c
-  void SetAreaData(Vec3* pos, float radius);   // 0x00c3f160
-  void SetParams(float a, float b);            // 0x00c3f1b0
-  void AttachEffect(void* effect);             // 0x00c3f2d0
+  void SetSphere(const cSPVector3& pos, float radius);            // 0x00c3f160
+  void SetActiveDistance(float minDistance, float maxDistance);   // 0x00c3f1b0
+  void SetDelegate(cFishingOrnament* delegate);                   // 0x00c3f2d0
 };
-struct cSplashEffect {
+struct cFishingOrnament {
   virtual void  AddRef();                // 0x00
   virtual void  Release();               // 0x04
 virtual void  v08();
@@ -860,11 +842,12 @@ virtual void v28();
 virtual void v2c();
 virtual void  v30();
 virtual void v34();
-  virtual void  SetPosition(Vec3* p);    // 0x38
   u8        mPad_04[0x70 - 0x04];        // 0x04
-  cSpatial  mPlacement_70;               // 0x70
+  cSpatial  mSpatial;                    // 0x70
   u8        mPad_d0[0xe1 - 0xd0];        // 0xd0
-  u8        mVisible_e1;                 // 0xe1
+  bool      mbIsVisible;                 // 0xe1
+
+  void Init(u32 style, s32 associatedCiv, u32 modelID);     // 0x00c6f770
 };
 struct cTool_s00c9_0b40 {
   u8       mPad_00[0x34];                // 0x00
@@ -924,11 +907,11 @@ virtual void v2c();
 };
 struct cFishingHotSpot_s00c9_0b40 {
   u8              mPad_00[0x24];         // 0x00
-  cInteractable*  mpInteractable_24;     // 0x24
-  cSplashEffect*  mpSplashEffect_28;     // 0x28
+  EA::AutoRefCount<cFishingHitSphere> mpFishingHitSphere;   // 0x24
+  EA::AutoRefCount<cFishingOrnament> mpFishingHotSpot;      // 0x28
   u8              mPad_2c[0x3c - 0x2c];  // 0x2c
 
-  void SetupArea(Vec3* pos, float radius);    // 0x00c91030
+  void SetupArea(const cSPVector3& pos, float radius);    // 0x00c91030
 };
 struct cGameNounManager_s00c9_0b40 {
   void* CreateNoun(u32 id);              // 0x00b20c60
@@ -961,7 +944,6 @@ virtual void* v5c();
 virtual void* v60();
 virtual void* v64();
 virtual void* v68();
-  virtual void* v6c(void* splash, Vec3 v, s32 a, s32 b);   // 0x6c
   u8   TerrainHasKey(u32 key);           // 0x00cd4460
   void SignalTribeEvent(u32 key);        // 0x00cd6980
 };
@@ -970,7 +952,6 @@ struct cGameData {
 };
 extern "C" void*  __cdecl NounManager_s00c9_0b40();                     // 0x00b3d300
 extern "C" s32    __cdecl GetTutorialToolPrice(u32 tbl, u32 key, s32 idx);  // 0x004e1c30
-extern "C" void*  __cdecl FUN_00c6f770(void* self, u32 key, s32 a, s32 b);  // 0x00c6f770
 extern "C" void*  __cdecl Matrix3FromQuaternion(void* out, const Quaternion* q);  // 0x0059c190
 extern "C" void*  __cdecl FUN_0059aed0(void* out, const void* m, const Quaternion* q); // 0x0059aed0
 extern "C" Vec3*  __cdecl DirectionToSurfacePosition(cPlanetModel* model, Vec3* out,
@@ -1373,6 +1354,7 @@ struct cTribeDisplayStrategy {
     cInteractiveOrnament* GetSpearOrnament(cTribe_s00c9_1ca0* tribe);                                   // 0x00cc98e0
 };
 struct cTribeModeStrategy_s00c9_1ca0 {
+    void SetResourceIcon(cFishingOrnament* icon, cSPVector3 pos, uint32_t type, bool bAdd);              // 0x00cc9740
     static cTribeModeStrategy_s00c9_1ca0* Instance();           // 0x00cd40b0
     PV8 PV8 PV8 PV2 PV
     virtual cTribeDisplayStrategy* GetDisplayStrategy(); // +0x6c 0x0104bfe0
@@ -3790,6 +3772,14 @@ void __fastcall HotSpotGridRelease(void* slot);                    // 0x00c8efc0
 struct HotSpotMap {
     cHotSpotNode* mpBegin;                                         // +0x00
     union {
+    SP::cTribeTool* GetToolOfType(SP::eTribeToolType type) const;              // 0x00c8f6e0
+    SP::cTribeTool* GetBackupTool(SP::eTribeToolType type) const;              // 0x00c96150
+    bool GetNextPreferredTool(SP::eTribeToolType& toolPreferred);              // 0x00c904b0
+    const TribeArchetype& GetTribeArchetypeData() const
+    {
+        const int difficulty = SP::NounManager()->GetPlayer()->GetDifficultyLevel();
+        return gTribeArchetypes[difficulty * 32 + mTribeArchetype];
+    }
         cHotSpotNode* mpEnd;                                       // +0x04
         uint32_t      mpEndRaw;
     };
@@ -5474,11 +5464,11 @@ void __thiscall cTribe_s00c8_fbb0::InitDomesticatedAnimalsHerd(uint32_t speciesI
 namespace SP {
 void __thiscall cTribe_s00c8_fbb0::FUN_00c90470()
 {
-    if (mpAttachedNoun) {
-        NounManager()->RemoveNoun(mpAttachedNoun);
-        cNounRef* pNoun = mpAttachedNoun;
+    if (mpTotemPole) {
+        NounManager()->RemoveNoun(mpTotemPole);
+        cGameData* pNoun = mpTotemPole;
         if (pNoun) {
-            mpAttachedNoun = 0;
+            mpTotemPole = 0;
             pNoun->Release();
         }
     }
@@ -5698,55 +5688,27 @@ void __cdecl PromoteHeap(Vec3* heap, s32 size, s32 hole, float x, float y, float
 }
 
 // @ 0x00c91030
-void cFishingHotSpot_s00c9_0b40::SetupArea(Vec3* pos, float radius)
+void cFishingHotSpot_s00c9_0b40::SetupArea(const cSPVector3& pos, float radius)
 {
-  if (SP::GetCurrentGameMode() != SP::kTribeMode)
-    return;
+  if (SP::GetCurrentGameMode() == SP::kTribeMode) {
+    if (!mpFishingHotSpot)
+      mpFishingHotSpot = (cFishingOrnament*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x18c88e4);
+    mpFishingHotSpot->Init(0x356eb8a, -1, 0);
+    mpFishingHotSpot->mSpatial.SetPosition(pos);
+    mpFishingHotSpot->mbIsVisible = true;
 
-  if (mpSplashEffect_28 == 0) {
-    cSplashEffect* noun = (cSplashEffect*)((cGameNounManager_s00c9_0b40*)NounManager_s00c9_0b40())
-                              ->CreateNoun(0x18c88e4);
-    cSplashEffect* old = mpSplashEffect_28;
-    if (noun != old) {
-      if (noun != 0)
-        noun->AddRef();
-      mpSplashEffect_28 = noun;
-      if (old != 0)
-        old->Release();
+    if (!mpFishingHitSphere) {
+      SP::cGameNounManager* const nounManager = SP::NounManager();
+      SP::cGameData* const noun = nounManager->CreateNoun((EA::COM::ClassId)0x2e72cae);
+      mpFishingHitSphere = noun ? (cFishingHitSphere*)noun->AsInterface((EA::COM::InterfaceId)0x2e71a5a) : 0;
     }
+    mpFishingHitSphere->SetSphere(pos, radius);
+    mpFishingHitSphere->SetActiveDistance(0.0f, 150.0f);
+    mpFishingHitSphere->SetDelegate(mpFishingHotSpot);
+
+    if (cTribeModeStrategy_s00c9_1ca0::Instance()->GetDisplayStrategy())
+      cTribeModeStrategy_s00c9_1ca0::Instance()->GetDisplayStrategy()->SetResourceIcon(mpFishingHotSpot, pos, 0, true);
   }
-
-  FUN_00c6f770(mpSplashEffect_28, 0x356eb8a, -1, 0);
-  mpSplashEffect_28->mPlacement_70.SetPosition(pos);
-  mpSplashEffect_28->mVisible_e1 = 1;
-
-  if (mpInteractable_24 == 0) {
-    cInteractable* noun = (cInteractable*)((cGameNounManager_s00c9_0b40*)NounManager_s00c9_0b40())
-                              ->CreateNoun(0x2e72cae);
-    cInteractable* itr = 0;
-    if (noun != 0)
-      itr = (cInteractable*)noun->QueryInterface(0x2e71a5a);
-    cInteractable* old = mpInteractable_24;
-    if (itr != old) {
-      if (itr != 0)
-        itr->AddRef();
-      mpInteractable_24 = itr;
-      if (old != 0)
-        old->Release();
-    }
-  }
-
-  mpInteractable_24->SetAreaData(pos, radius);
-  mpInteractable_24->SetParams(0.0f, *(float*)0x14763b8);
-  mpInteractable_24->AttachEffect(mpSplashEffect_28);
-
-  cTribeModeStrategy* strat = (cTribeModeStrategy*)ModeStrategyInstance();
-  void* target = strat->v6c(0, Vec3(), 0, 0);
-  if (target == 0)
-    return;
-  cTribeModeStrategy* strat2 = (cTribeModeStrategy*)ModeStrategyInstance();
-  void* obj = strat2->v6c(mpSplashEffect_28, *pos, 0, 1);
-  FUN_00cc9740(obj);
 }
 
 // @ 0x00c91190
@@ -5896,12 +5858,12 @@ void cToolPlacement::SetPlacementArea(cPlacementArea* area)
   float sx = (flags & 1) ? c : -c;
   float sz = (flags & 2) ? c : -c;
 
-  Vec3 target;
+  cSPVector3 target;
   target.x = fwd.x * sz + (right.x * sx + mOffset_dc.x);
   target.y = fwd.y * sz + (right.y * sx + mOffset_dc.y);
   target.z = fwd.z * sz + (right.z * sx + mOffset_dc.z);
 
-  area->mAnchor_34.SetPosition(&target);
+  area->mAnchor_34.SetPosition(target);
   v30(area);
   area->mConnected_130 = 1;
   area->mB_a3 = 0;
