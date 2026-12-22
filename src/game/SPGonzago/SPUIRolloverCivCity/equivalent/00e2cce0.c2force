@@ -1,0 +1,4 @@
+# 0x00e2cce0: c2's choices that make cl 15.00 build retail's bytes from SPUIRolloverCivCity.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?Read@cRelationshipValues@@QAEAAV1@II@Z pEvent edi
+order ?Read@cRelationshipValues@@QAEAAV1@II@Z 0 9 < 3 < 10 < 11

@@ -1639,17 +1639,31 @@ bool cSPUIRolloverCivRelationship::Init()
 // @ 0x00e2cce0
 cRelationshipValues& cRelationshipValues::Read(uint32_t nFrom, uint32_t nTo)
 {
-    Reset();
+    struct Node {
+        Node* left;
+        Node* right;
+        Node* parent;
+        unsigned char color;
+    };
+    Node* anchor = (Node*)m_pad004;
+    anchor->right = 0;
+    anchor->parent = 0;
+    *(unsigned*)&anchor->color = 0;
+    anchor->left = anchor;
+    ((Node**)this)[2] = anchor;
+    ((Node**)this)[3] = 0;
+    *(uint8_t*)&m_nSize = 0;
+    ((unsigned*)this)[5] = 0;
 
     cEventVector* pEvents = (cEventVector*)GetRelationshipEvents();
     for (uint32_t* pEvent = pEvents->m_pBegin; pEvent != pEvents->m_pEnd; ++pEvent) {
         uint32_t nEvent = *pEvent;
         float fValue;
-        if (nFrom == nTo)
-            fValue = 0.0f;
+        if (nFrom != nTo)
+            fValue = ((cRelationshipManager_s00e2_cb00*)SP::RelationshipManager())->CalculateRelationshipEvent(nFrom, nTo, nEvent);
         else
-            fValue = RelationshipManager_s00e2_cb00()->CalculateRelationshipEvent(nFrom, nTo, nEvent);
-        *((IntMap*)this)->GetOrInsert((int const*)nEvent) = fValue;
+            fValue = 0.0f;
+        *((RelMap*)this)->Find(&nEvent) = fValue;
     }
     return *this;
 }
