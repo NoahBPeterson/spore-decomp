@@ -28,3 +28,4 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ??$do_copy@UBigRec_s00a6_b650@@@copy_impl@eastl@@SAPAUBigRec_s00a6_b650@@PAU2@00@Z  00a6bbf0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?menu_float@Eapd@@YA_NPAUt_menu@1@M@Z  00a619e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?table_new@Eapd@@YAPAXUt_symbol@1@HPAUt_menuatom@1@@Z  00a61c20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?fx_array_set_range@@YAXPAUFXTableBase@@HHPBX@Z  00a61f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

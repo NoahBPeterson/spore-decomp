@@ -1207,21 +1207,17 @@ void table_float(TX* x, float f)
 }  // namespace Eapd
 
 // @ 0x00a61f50
-void __cdecl fx_array_set_range(FXTableBase* self, int start, int end, const void* src)
+// Copies count atoms into the table from index start; anything that is not a float becomes 0
+void __cdecl fx_array_set_range(FXTableBase* self, int start, int count, const void* src)
 {
-    int count = end - start;
-    if (start < 0)
-        return;
-    if (self->count < end)
-        return;
-    FUN_011e0744((char*)self->elems + start * 0xc, src, count * 0xc);
-    if (start >= end)
-        return;
-    for (int i = start; i < end; ++i) {
-        FXElem* e = (FXElem*)((char*)self->elems + i * 0xc);
-        if (e->state != 1) {
-            e->state = 1;
-            e->value = 0.0f;
+    const int end = start + count;
+    if (start >= 0 && self->count >= end) {
+        FUN_011e0744(&self->elems[start], src, count * sizeof(FXElem));
+        for (int i = start; i < end; i++) {
+            if (self->elems[i].state != 1) {
+                self->elems[i].state = 1;
+                self->elems[i].value = 0;
+            }
         }
     }
 }
