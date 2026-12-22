@@ -11,9 +11,11 @@
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cCommandStateT.h"
 #include "EA/ArgScript/cNullState.h"
+#include "EA/DateTime/DateTime.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
 #include "EA/RectT.h"
+#include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Factory.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/Stopwatch.h"
@@ -25,6 +27,7 @@
 #include "SP/cDirectPropertyList.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cPropertyList.h"
+#include "SP/cString.h"
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/cSPUICursorManager.h"
 #include "cSPUILayout.h"
@@ -479,7 +482,9 @@ const wchar_t* __cdecl SP_GetPluginsDir();                                  // 0
 void __cdecl GetMainWindowArea(RectT<float>* outArea);                      // 0x00805ea0
 
 struct DisplayInfo {
-    int mData[8];
+    int mWidth;                                                             // +0x00
+    int mHeight;                                                            // +0x04
+    int mData[6];                                                           // +0x08
 };
 
 struct IDisplayDevice {
@@ -517,6 +522,8 @@ struct IDebugConsole : IRefSlot1 {
 
 struct IStringMgr : IRefSlot1 {
     void SetupStrings(int arg);                                             // 0x008178b0
+    void UpdateTimeText();                                                  // 0x00817cb0
+    void GetTimeText(SP::cString* text);                                    // 0x008175a0
 };
 
 struct ILayoutManager {
@@ -1751,13 +1758,86 @@ SPUIMainWin* MainWin_Ctor(SPUIMainWin* self)
     return self;
 }
 
+struct IEffectsRendererRetail {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b();
+    virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b(); virtual void v1c(); virtual void v1d();
+    virtual void v1e(); virtual void v1f(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual bool TakeSnapshot(const char* pName, uint32_t typeId, int size, int a, bool bHighQuality, int b); // slot 42 (+0xa8)
+};
+
+namespace SP { EA::ResourceMan::Database* GetSaveArea(uint32_t id); }       // 0x006b1f90
+extern "C" char gEmptyString[];                                             // 0x01667bac
+
+extern int kDefaultInt32Value;                                              // 0x015d1160
+__declspec(noinline) inline int* EA::Variant::GetInt() const                // 0x0041e990
+{
+    if (mTypeId == kTypeInt32 || mTypeId == kTypeVoid) {
+        if (mFlags & (kfCArray | kfRawPointer))
+            return static_cast<int*>(mPointer.mpData);
+        if (mTypeId != kTypeUndefined)
+            return const_cast<int*>(&mInt32);
+        return 0;
+    }
+    return &kDefaultInt32Value;
+}
+
+inline EA::DateTime::DateTime::DateTime(EA::DateTime::TimeFrame timeFrame) { Set(timeFrame); }
+
+static inline bool GetPropertyAsInt(const SP::cPropertyList* pList, uint32_t id, int* pValue)
+{
+    const EA::Variant* pProperty;
+    if (pList && pList->GetProperty(id, &pProperty) && pProperty->mTypeId == EA::Variant::kTypeInt32) {
+        *pValue = *pProperty->GetInt();
+        return true;
+    }
+    return false;
+}
+
+struct SnapshotName : eastl::string8 {
+    SnapshotName() { mpBegin = gEmptyString; mpEnd = gEmptyString; mpCapacity = gEmptyString + 1; }
+    ~SnapshotName() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+};
+
 // @ 0x008143a0
 void SPUIMainWin::OnKeyDown()
 {
-    void* renderer = SP_EffectsRenderer();
-    if (!renderer) return;
-    SP_CursorManager();
-    // heavy Date/time + sprintf naming flow summarised
+    IEffectsRendererRetail* pEffectsRenderer = static_cast<IEffectsRendererRetail*>(SP_EffectsRenderer());
+    if (!pEffectsRenderer)
+        return;
+
+    DisplayInfo info = *SP_DisplayDevice()->GetDisplayInfo();
+    const SP::cPropertyList* pProperties = sAppProperties;
+    int highQuality = SP_ConfigManager()->GetOption(0x631621a);
+    if (highQuality) {
+        GetPropertyAsInt(pProperties, 0x46441d2, &info.mWidth);
+        GetPropertyAsInt(pProperties, 0x46441d3, &info.mHeight);
+    } else {
+        GetPropertyAsInt(pProperties, 0x473b871, &info.mWidth);
+    }
+
+    const wchar_t* pDirectory = L"";
+    EA::ResourceMan::Database* pSaveArea = SP::GetSaveArea(0x11ac196);
+    if (pSaveArea && pSaveArea->GetDatabaseType() == 0x34728492)
+        pDirectory = pSaveArea->GetLocation();
+
+    SnapshotName pictureName;
+    if (mpStringMgr) {
+        SP::cString text;
+        static_cast<IStringMgr*>(mpStringMgr)->UpdateTimeText();
+        static_cast<IStringMgr*>(mpStringMgr)->GetTimeText(&text);
+        pictureName.sprintf("%ls%ls", pDirectory, text.c_str());
+    } else {
+        EA::DateTime::DateTime dateTime(EA::DateTime::kTimeFrameLocal);
+        pictureName.sprintf("%lsSpore_%04u-%02u-%02u_%02u-%02u-%02u", pDirectory,
+                            dateTime.GetParameter(EA::DateTime::kParameterYear), dateTime.GetParameter(EA::DateTime::kParameterMonth),
+                            dateTime.GetParameter(EA::DateTime::kParameterDayOfMonth), dateTime.GetParameter(EA::DateTime::kParameterHour),
+                            dateTime.GetParameter(EA::DateTime::kParameterMinute), dateTime.GetParameter(EA::DateTime::kParameterSecond));
+    }
+    pEffectsRenderer->TakeSnapshot(pictureName.c_str(), 0x7d62123, info.mWidth, 1, highQuality != 0, 1);
 }
 
 // @ 0x008145d0
@@ -2163,7 +2243,7 @@ bool SPUIMainWin::Init()
     {
         IDisplayDevice* disp = SP_DisplayDevice();
         DisplayInfo info = *disp->GetDisplayInfo();
-        mpWindowMgr->SetViewportSize(static_cast<float>(info.mData[0]), static_cast<float>(info.mData[1]));
+        mpWindowMgr->SetViewportSize(static_cast<float>(info.mWidth), static_cast<float>(info.mHeight));
     }
     mpWindowMgr->ProcessMessages();
     vtbl->SetFlagValue(static_cast<MainWinWindowSub*>(this), -0x10);

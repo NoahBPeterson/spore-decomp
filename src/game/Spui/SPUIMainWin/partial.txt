@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 008141b0  -  partial: cSPUIMainWin constructor - only vtable stores + field zeroing
-008143a0  -  partial: cSPUIMainWin::OnKeyDown - Date/time + SaveGame naming flow summarised
 008145d0  -  partial: MovieSystem toggle - property/area flow summarised
 00814e40  -  partial: cSPUIMainWin::HandleMessage - dispatch table summarised; Earlier, fuller draft: match/slices/s008143a0/s008143a0.cpp (left behind by the migration); start from it.
