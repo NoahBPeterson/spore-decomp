@@ -29,6 +29,10 @@
 #include "SP/cRenderer.h"
 #include "SP/cTextureManager.h"
 #include "SP/cILayer.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "SP/cIModelWorld.h"
+#include "SP/cMWModel.h"
+#include "nSPCreatureAnim/RetailCreatureEffects.h"
 #include "rw/graphics/Raster.h"
 using rw::graphics::Raster;
 using SP::cRenderTargetRectID;
@@ -4815,8 +4819,31 @@ PixelJob_007b4e10::PixelJob_007b4e10(int width, int height, const void* pixels, 
 void partial_007b4ee0(void)
 {}
 
+inline SP::cIThumbnailManager::~cIThumbnailManager() {}
+inline EA::Messaging::IHandler::~IHandler() {}
+inline EA::Messaging::IHandlerRC::~IHandlerRC() {}
+
+inline int SP::cMWObject::Release()
+{
+    if (mRefCount > 1)
+        return --mRefCount;
+    const bool bGroup = ((reinterpret_cast<const unsigned int*>(mFlags)[0] >> 31) & 1) != 0;
+    reinterpret_cast<nSPCreatureAnim::RetailModelWorld*>(mWorld)->DestroyModel(static_cast<SP::cMWModel*>(this), bGroup);
+    return 0;
+}
+
+// Texture instances stay allocated: a count that would drop below one goes back up to one.
+inline int SP::cTextureInstance::Release()
+{
+    volatile long* const pRefCount = reinterpret_cast<volatile long*>(&mRefCount);
+    _InterlockedDecrement(pRefCount);
+    if (_InterlockedExchangeAdd(pRefCount, 0) < 1)
+        return _InterlockedIncrement(pRefCount);
+    return _InterlockedExchangeAdd(pRefCount, 0);
+}
+
 // @ 0x007b5090
-void partial_007b5090(void)
+SP::cThumbnailManager::~cThumbnailManager()
 {}
 
 // @ 0x007b5320

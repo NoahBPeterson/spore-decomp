@@ -602,13 +602,13 @@ class cThumbnailManager : public SP::cIThumbnailManager /* +0x0 */, public EA::M
   EA::AutoRefCount<SP::cThumbnailManager::cJobPostFilter> mTerrainBlurFilter1; // 0x10d8 relaid
   EA::AutoRefCount<SP::cThumbnailManager::cJobPostFilter> mTerrainBlurFilter2; // 0x10dc relaid
   SP::cViewer* mTerrainBlurFilterViewer;                       // 0x10e0 relaid
-  SP::cRenderTargetRectID mAOGatherRectID;                     // 0x10e4 relaid
-  EA::AutoRefCount<SP::cThumbnailManager::cFilterChainJob> mAOPostProcessLayer; // 0x10ec relaid
-  EA::AutoRefCount<SP::cThumbnailManager::cAmbOccJob> mAmbOccRenderJob[1024]; // 0x10f0 relaid
-  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mDiffuseSplatterJob; // 0x20f0 relaid
-  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mBakeInfoSplatterJob; // 0x20f4 relaid
-  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mNMapSpecSplatterJob; // 0x20f8 relaid
-  int mAmbOccTextureCount;                                     // 0x20fc relaid
+  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mDiffuseSplatterJob; // 0x10e4 (dev 0x20f0) relaid
+  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mBakeInfoSplatterJob; // 0x10e8 (dev 0x20f4) relaid
+  EA::AutoRefCount<SP::cThumbnailManager::cBESplatterJob> mNMapSpecSplatterJob; // 0x10ec (dev 0x20f8) relaid
+  int mAmbOccTextureCount;                                     // 0x10f0 (dev 0x20fc) relaid
+  SP::cRenderTargetRectID mAOGatherRectID;                     // 0x10f4 (dev 0x10e4) relaid
+  EA::AutoRefCount<SP::cThumbnailManager::cFilterChainJob> mAOPostProcessLayer; // 0x10fc (dev 0x10ec) relaid
+  EA::AutoRefCount<SP::cThumbnailManager::cAmbOccJob> mAmbOccRenderJob[1024]; // 0x1100 (dev 0x10f0) relaid
   EA::AutoRefCount<SP::cThumbnailManager::cTimelineJob> mTimelineJobs[3]; // 0x2100 relaid
   EA::Stopwatch mAOTimer;                                      // 0x2110 relaid
 };
