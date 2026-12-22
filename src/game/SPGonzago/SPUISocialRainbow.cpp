@@ -606,6 +606,25 @@ extern "C" int __cdecl FUN_00e320c0(int a4, int a8, int a12, int a16, float a20)
 // @ 0x00e32160
 void cSPUISocialRainbow::stop_bar_animation(int side)
 {
+    mbRebuild = true;
+    cSideInfo& info = mSideInfos[side];
+    mAnimator.RemoveAnimation(mpAnimationObject, kAnimSideDrain + side);
+    mAnimator.RemoveAnimation(mpAnimationObject, kAnimSideFill + side);
+
+    float arc_from = side == 1 ? mArcAngleTo : mArcAngleFrom;
+    float arc_to = side == 1 ? arc_from - mSideInfos[1].mArcSize : arc_from + mSideInfos[side].mArcSize;
+
+    while (info.mRounds.mpBegin != info.mRounds.mpEnd) {
+        cRound* rounds_end = info.mRounds.mpEnd;
+        float round_from, round_to;
+        get_round_bounds(side, (int)info.mRounds.size() - 1, &round_from, &round_to);
+        if (side == 1 ? arc_to >= round_from : round_from >= arc_to) {
+            --info.mRounds.mpEnd;
+        } else {
+            rounds_end[-1].mArcTo = arc_to;
+            break;
+        }
+    }
 }
 
 // @ 0x00e32250
