@@ -77,3 +77,4 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Find@Pool@Allocator@EA@@QAEPAXI@Z  00926a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?FreeBlock@Pool@Allocator@EA@@QAE_NPAXD@Z  00926a60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?create@SlotVecEnv@@QAEIABUcEnvLightingCacheEntry@SP@@@Z  0070c090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?create@SlotVecCell@@QAEIABUcLocalLightingCacheEntry@SP@@@Z  0070c200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
