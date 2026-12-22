@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ca2370  1316  cVehicle navigation candidate search (large): stub only; 3 vs 1316 B - nested float candidate loops, virtual ray probes and a recursive call to 0x00ca2210 are not reconstructed

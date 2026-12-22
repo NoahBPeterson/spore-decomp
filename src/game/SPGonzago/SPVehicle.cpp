@@ -990,9 +990,9 @@ struct PathRequest {
     RwVector3  endHeading;    // +0x24
     bool  startCW;       // +0x30
     bool  endCW;         // +0x31
-    char  pad32[2];
     float radius;        // +0x34
-    char  pad38[8];
+    float curveSpeed;    // +0x38
+    float straightSpeed; // +0x3c
     float c0x, c0y;      // +0x40 center of the start circle (in the tangent frame)
     float c1x, c1y;      // +0x48 center of the end circle
     float t0x, t0y;      // +0x50 tangent point on the start circle
@@ -1008,6 +1008,9 @@ struct PathRequest {
     RwVector3  side;          // +0x80 normal of the travel plane
     RwVector3  dir;           // +0x8c unit vector from start to end
     RwVector3  mid;           // +0x98 normalized bisector
+    float startOrient;   // +0xa4
+    float angleToP;      // +0xa8
+    float finalAngle;    // +0xac
 };
 float SignedAngle(const RwVector3* a, const RwVector3* b, const RwVector3* axis);   // 0x006994a0 (cdecl)
 static inline void WrapInline(float& x)
@@ -1117,8 +1120,7 @@ struct cVehicle_s00ca_2210 {
     char            mPadB20[0xd04 - 0xb20];
     int             mD04;             // +0xd04
 
-    bool  FUN_00ca2210(void* p);            // 0x00ca2210
-    bool  FUN_00ca2370(void);               // 0x00ca2370
+    bool  FUN_00ca2210(void* p);            // 0x00ca2210 (byte-exact in match/slices/s00ca2210)
     void  CreateDefaultTool(void);          // 0x00ca2ae0
     void  FUN_00ca2e80(void);               // 0x00ca2e80
 };
@@ -2235,15 +2237,7 @@ struct cPathLocomotion_s00ca_8710 {                      // cPathAndTurnLocomoti
     float mSpeed;                                    // +0x18
     bool mbWaiting;                                  // +0x1c
     uint8_t pad1d[3];
-    uint32_t mPath[0xe];                             // +0x20
-    float mSpeedOffSpan;                             // +0x58
-    float mSpeedOnSpan;                              // +0x5c
-    uint32_t pad60[8];
-    float mSpanStart;                                // +0x80
-    uint32_t pad84;
-    float mSpanLength;                               // +0x88
-    float mPathEnd;                                  // +0x8c
-    uint32_t pad90[0x10];
+    PathRequest mTurnInfo;                           // +0x20
     float mT;                                        // +0xd0
 
     bool NextSegment();                                                         // 0x00ca2370
@@ -2407,7 +2401,8 @@ struct WaypointVector {
 };
 struct NavigationGoal {                                  // SP::tNavigationGoal
     WaypointVector path;                                 // +0x00
-    uint32_t mNextWaypoint[15];                          // +0x14
+    cSPVector3 mNextDestination;                         // +0x14 the next waypoint
+    uint32_t mNextWaypointRest[12];                      // +0x20
     cSPVector3 facing;                                   // +0x50
     int movementMode;                                    // +0x5c
     float acceptableStopDistance;                        // +0x60
@@ -2487,7 +2482,9 @@ struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
     uint8_t mPad110[0x1dc - 0x110];
     cSPVector3 mPrStart;                                 // +0x1dc
     cSPVector3 mPrEnd;                                   // +0x1e8
-    uint8_t mPad1F4[0x2a4 - 0x1f4];
+    uint8_t mPad1F4[0x21c - 0x1f4];
+    float mTurnRate;                                     // +0x21c (radians per second)
+    uint8_t mPad220[0x2a4 - 0x220];
     uint32_t mMoveStatusFlags;                           // +0x2a4
     uint8_t mPad2A8[0x4ec - 0x2a8];
     WaypointVector mPathInQueue;                         // +0x4ec
@@ -2512,7 +2509,8 @@ struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
     float mAcceptableMinDist;                            // +0xc48
     uint8_t mPadC4C[0xc64 - 0xc4c];
     cSlotVector16 mWeapons;                              // +0xc64
-    uint8_t mPadC70[0xd30 - 0xc70];
+    uint8_t mPadC70[0xd2c - 0xc70];
+    float mTurnSpeedFloor;                               // +0xd2c
     int mCurrentMoveRequest;                             // +0xd30 (eMoveRequest)
     cSPVector3 mLastMoveRequestCenter;                   // +0xd34
     cSPVector3 mNearPointStart;                          // +0xd40
@@ -2531,6 +2529,35 @@ inline rw::math::fpu::Vector3Template<float, 0> ScaleVector(const cSPVector3& v,
     scaled.y = v.y * scale;
     scaled.z = v.z * scale;
     return scaled;
+}
+inline rw::math::fpu::Vector3Template<float, 0> SubtractVector(const RwVector3& a, const RwVector3& b)
+{
+    rw::math::fpu::Vector3Template<float, 0> difference;
+    difference.x = a.x - b.x;
+    difference.y = a.y - b.y;
+    difference.z = a.z - b.z;
+    return difference;
+}
+namespace SP { cSPVector3 normalized_safe(const cSPVector3& v); }   // 0x00449c20
+inline cSPVector3 NormalizedInline(cSPVector3 v)         // the body of SP::normalized_safe, where cl inlined it
+{
+    const float inverseLength = 1.0f / sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z) + 1e-8f);
+    v.x *= inverseLength;
+    v.y *= inverseLength;
+    v.z *= inverseLength;
+    return v;
+}
+inline float TurnRadius(const VehicleObject* vehicle, float speed)
+{
+    const float fullTurnTime = gVehicleTwoPi / vehicle->mTurnRate;
+    return fullTurnTime / gVehicleTwoPi * speed;
+}
+inline float ApproximateTravelTime(const PathRequest& turn)
+{
+    const float inverseCurveSpeed = 1.0f / turn.curveSpeed;
+    float time = inverseCurveSpeed * turn.arc0 + turn.straight / turn.straightSpeed;
+    time += turn.arc1 * inverseCurveSpeed;
+    return time;
 }
 __forceinline float Distance(const cSPVector3& a, const cSPVector3& b)
 {
@@ -5307,18 +5334,88 @@ void PathSolver::Evaluate(PathSegment* seg, float t, RwVector3* pos, RwVector3* 
     *out = *v;
 }
 
-// @ 0x00ca2210
-bool cVehicle_s00ca_2210::FUN_00ca2210(void* p)
-{
-    /* terrain-occupancy scan; not reconstructed */
-    (void)p;
-    return false;
-}
-
 // @ 0x00ca2370
-bool cVehicle_s00ca_2210::FUN_00ca2370(void)
+// Plans the turn to the next waypoint: tries the four left/right combinations of the two arcs, slowing down step by step
+// until one of them needs no arc of half a circle or more.
+bool cPathLocomotion_s00ca_8710::NextSegment()
 {
-    /* navigation candidate search (large); not reconstructed */
+    PathRequest turn[4];
+    const NavigationGoal& goal = mpVehicle->GetGoal();
+    turn[0].startPos = mpVehicle->GetPosition();
+    turn[0].endPos = goal.mNextDestination;
+    turn[0].startHeading = mpVehicle->GetFacing();
+    if (goal.path.empty()) {
+        if (goal.movementMode == 3)
+            turn[0].endHeading = goal.facing;
+        else if (mpVehicle->GetChaseTarget())
+            turn[0].endHeading = SP::normalized_safe(SubtractVector(mpVehicle->GetChaseTarget()->GetPosition(), turn[0].endPos));
+        else
+            turn[0].endHeading = SP::normalized_safe(SubtractVector(turn[0].endPos, turn[0].startPos));
+    } else {
+        turn[0].endHeading = NormalizedInline(SubtractVector(goal.path.mpBegin->destination, turn[0].endPos));
+    }
+    turn[0].straightSpeed = mpVehicle->GetDesiredSpeed();
+    if (turn[0].straightSpeed == 0.0f)
+        turn[0].straightSpeed = ((CStub_s00c9_ef20*)mpVehicle)->FUN_00c9f380();
+    turn[0].startCW = false;
+    turn[0].endCW = false;
+    for (int i = 1; i < 4; ++i) {
+        PathRequest& candidate = turn[i];
+        candidate = turn[0];
+        candidate.startCW = (i & 1) != 0;
+        candidate.endCW = (i & 2) != 0;
+    }
+
+    bool bDesirableTurn = false;
+    bool bPossibleTurn = false;
+    float testSpeed = turn[0].straightSpeed;
+    const float speedDecrement = testSpeed * 0.1f;
+    if (speedDecrement == 0.0f)
+        return false;
+    float speedMinimum = mpVehicle->mTurnSpeedFloor;
+    if (speedMinimum == 0.0f)
+        speedMinimum = speedDecrement;
+    bool bLastTry = false;
+    const float longest = kStimulusMaxDuration;
+    mTurnInfo.total = longest;
+    mTurnInfo.arc0 = longest;
+    mTurnInfo.arc1 = longest;
+    while (!bDesirableTurn && testSpeed >= speedMinimum) {
+        for (int i = 0; i < 4; ++i) {
+            PathRequest& candidate = turn[i];
+            candidate.radius = TurnRadius(mpVehicle, testSpeed);
+            candidate.curveSpeed = testSpeed;
+            bool bValid = ((PathSolver*)this)->Solve(&candidate);
+            if (bValid) {
+                const float candidateTime = ApproximateTravelTime(candidate);
+                const float bestTime = ApproximateTravelTime(mTurnInfo);
+                if (bestTime > candidateTime || !bPossibleTurn) {
+                    if (!bLastTry)
+                        bValid = ((cVehicle_s00ca_2210*)this)->FUN_00ca2210(&candidate);
+                    if (bValid) {
+                        if (!bPossibleTurn) {
+                            mTurnInfo = candidate;
+                            bPossibleTurn = true;
+                        }
+                        if (bestTime > candidateTime) {
+                            if (candidate.arc0 / candidate.radius < kPi && candidate.arc1 / candidate.radius < kPi) {
+                                bDesirableTurn = true;
+                                mTurnInfo = candidate;
+                            } else if (!bDesirableTurn) {
+                                mTurnInfo = candidate;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        testSpeed -= speedDecrement;
+        if (speedMinimum >= testSpeed - speedDecrement)
+            bLastTry = true;
+    }
+    mT = 0.0f;
+    if (bPossibleTurn)
+        return true;
     return false;
 }
 
@@ -7166,13 +7263,13 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
     int accelSign = 0;
     float t = mT;
     float targetSpeed;
-    if (mSpanStart > t || t > mSpanLength + mSpanStart)
-        targetSpeed = mSpeedOffSpan;
+    if (mTurnInfo.arc0 > t || t > mTurnInfo.straight + mTurnInfo.arc0)
+        targetSpeed = mTurnInfo.curveSpeed;
     else
-        targetSpeed = mSpeedOnSpan;
+        targetSpeed = mTurnInfo.straightSpeed;
 
     if (goal->mpBegin == goal->mpEnd) {
-        float distLeft = mPathEnd - t;
+        float distLeft = mTurnInfo.total - t;
         float brakeDist;
         if (mpOwner->mbAFC)
             brakeDist = targetSpeed / accel * targetSpeed * 0.5f;
@@ -7211,16 +7308,16 @@ void cPathLocomotion_s00ca_8710::Update(LocoUpdateParams* params)
     }
 
     while (remaining > 0.0f) {
-        float end = mPathEnd;
+        float end = mTurnInfo.total;
         float nextT = params->mDeltaTime * mSpeed + mT;
         if (end > nextT) {
-            ((PathSolver*)this)->Evaluate((PathSegment*)mPath, nextT, (RwVector3*)&pos, (RwVector3*)&dir);
+            ((PathSolver*)this)->Evaluate((PathSegment*)&mTurnInfo, nextT, (RwVector3*)&pos, (RwVector3*)&dir);
             mT = nextT;
             break;
         }
-        remaining -= (end - mT) / mSpeedOnSpan;
+        remaining -= (end - mT) / mTurnInfo.straightSpeed;
         mT = end;
-        ((PathSolver*)this)->Evaluate((PathSegment*)mPath, end, (RwVector3*)&pos, (RwVector3*)&dir);
+        ((PathSolver*)this)->Evaluate((PathSegment*)&mTurnInfo, end, (RwVector3*)&pos, (RwVector3*)&dir);
         if (goal->mpBegin == goal->mpEnd) {
             mpOwner->mLocomotion.OnPathFailed();
             break;
