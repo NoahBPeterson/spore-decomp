@@ -1521,8 +1521,58 @@ void cSPMission_s00c4_6ab0::OnComplete()
 }  // namespace SP
 
 // @ 0x00c46e20
-void SP::cSPMission::GiveOnAcceptItems()
+void cSPMission_s00c4_7a10::GiveOnAcceptItems(bool toolsAreFree)
 {
+    using namespace SP;
+    const int kItemsPerSpecies = 10;
+
+    int numPlants = mGiveOnAcceptPlantIDs.size();
+    for (int i = 0; i < numPlants; ++i) {
+        const EA::ResourceMan::Key& plantID = mGiveOnAcceptPlantIDs[i];
+        if (plantID.mInstance != 0) {
+            cMissionPlantSpecies* species = GetPlantSpecies()->GetSpeciesFromID(plantID);
+            if (species != 0) {
+                EA::AutoRefCount<cMissionInventoryItem> item;
+                species->MakeInventoryItem(&item.mpObject);
+                if (item != 0) {
+                    item->mItemCount = kItemsPerSpecies;
+                    GetSpaceGame()->GetPlayerInventory()->AddItem(item, 0, 1);
+                }
+            }
+        }
+    }
+
+    int numAnimals = mGiveOnAcceptAnimalIDs.size();
+    for (int i = 0; i < numAnimals; ++i) {
+        const EA::ResourceMan::Key& animalID = mGiveOnAcceptAnimalIDs[i];
+        if (animalID.mInstance != 0) {
+            EA::AutoRefCount<cMissionInventoryItem> item;
+            GetAnimalSpecies()->MakeInventoryItemFromSpecies(&item.mpObject, animalID, 1, false);
+            if (item != 0) {
+                item->mItemCount = kItemsPerSpecies;
+                GetSpaceGame()->GetPlayerInventory()->AddItem(item, 0, 1);
+                NotifyScannedCreatureSpecies(animalID, 0);
+            }
+        }
+    }
+
+    if (mGiveOnAcceptMoney > 0) {
+        cMissionPlayerEmpire* player = GetPlayerEmpireAccount();
+        if (player != 0)
+            player->DeltaEmpireMoney(mGiveOnAcceptMoney);
+    }
+
+    int cost = mAcceptCost;
+    bool canAfford = cost <= GetPlayerEmpireAccount()->GetMoney();
+    if (toolsAreFree || canAfford) {
+        int numTools = mGiveOnAcceptToolIDs.size();
+        for (int i = 0; i < numTools; ++i)
+            UnlockTool(mGiveOnAcceptToolIDs[i]);
+        if (!toolsAreFree) {
+            int amount = -mAcceptCost;
+            GetPlayerEmpireAccount()->DeltaEmpireMoney(amount);
+        }
+    }
 }
 
 // @ 0x00c47040
