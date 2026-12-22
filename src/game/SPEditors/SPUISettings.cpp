@@ -2039,6 +2039,9 @@ struct ConfigManagerStub14 {
   virtual int vt34(uint32_t id);                                           // +0x34 GetDefaultValue
   virtual void vt38(struct ConfigIdVec14* out);   // +0x38 GetValueIDs
   virtual void vt3c();                     // +0x3c
+  virtual void vt40();                     // +0x40
+  virtual int GetNumScreenResolutions();                                   // +0x44
+  virtual bool GetScreenResolutionInfo(int index, int& width, int& height, int& refreshRate);   // +0x48
 };
 ConfigManagerStub14* ConfigManager_s0060_3820();      // 0x0067dd30
 struct Sub10c { void __declspec(noinline) Save(); };            // 0x00603de0
@@ -3406,10 +3409,6 @@ void cOnlineTab_s0060_2940::Init(const wchar_t* ui, void* winproc, uint32_t id)
   MessageServer_s0060_2940()->AddListener(h, 0x5c5594a);
 }
 
-// @ 0x00603a10
-void on_data_changed()
-{}
-
 // @ 0x00603de0
 #pragma optimize("", off)
 void __declspec(noinline) Sub10c::Save()
@@ -3923,6 +3922,77 @@ inline void Offset(Rect14& r, float dx, float dy)
 inline InitWin14* FindInLayout(cSPUILayout* layout, uint32_t id)
 {
   return layout ? (InitWin14*)layout->FindWindowByID(id, 1) : 0;
+}
+
+struct GraphicsSlider {                                  // EA::UTFWinControls::IWinSlider, by its retail slots
+  virtual int AddRef();                                  // +0x00
+  virtual int Release();                                 // +0x04
+  PV(2) PV(3) PV(4)
+  virtual void SetValue(int value, bool notify);         // +0x14
+};
+struct GraphicsResolutionMenu {                          // cSPUIPopupMenuWin
+  void ResetMenu();                                      // 0x0081cce0
+  void* AddMenuItem(const EA::ResourceMan::Key& layout, uint32_t windowID, const wchar_t* text, bool attach);   // 0x0081b6a0
+  void OnMenuItemSelected(GraphicsResolutionMenu* subMenu, void* item);   // 0x0081bef0
+};
+
+inline void SetChecked(EA::UTFWinControls::IWinButton* button, uint32_t value)
+{
+  const bool checked = value != 0;
+  button->SetButtonStateFlag(4, checked);
+}
+
+// @ 0x00603a10
+void GraphicsTabF10::on_data_changed()
+{
+  using EA::UTFWin::IWindow;
+  using EA::UTFWinControls::IWinButton;
+  const EA::COM::InterfaceId kButton = (EA::COM::InterfaceId)0x8ed27e7a;
+  mbOnDataChanged = true;
+  init_lmh_control(0x461709e);
+  init_lmh_control(0x461709f);
+  init_lmh_control(0x46170a0);
+  init_lmh_control(0x46170a3);
+  init_lmh_control(0x46170a6);
+  init_lmh_control(0x46170a7);
+  init_lmh_control(0x4c0dd839);
+
+  IWindow* window = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, true))->GetChild(0x46170a4, true);
+  EA::AutoRefCount<GraphicsSlider> slider(window ? (GraphicsSlider*)window->AsInterface((EA::COM::InterfaceId)0xaf062e1d) : 0);
+  if (slider.mpObject) {
+    const int value = mData.FUN_00564a10(0x46170a4) << 8;
+    slider.mpObject->SetValue(value, false);
+    eastl::string16_s0060_0e80 text;
+    WStr_Format14(&text, g_13fa490, value);
+    ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, true))->GetChild(0x4728b30, false)->SetText(text.mpBegin);
+  }
+
+  window = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, true))->GetChild(0x46170a1, true);
+  GraphicsResolutionMenu* menu = window ? (GraphicsResolutionMenu*)window->AsInterface((EA::COM::InterfaceId)0x4c058d5) : 0;
+  if (menu) {
+    ConfigManagerStub14* config = ConfigManager_s0060_3820();
+    const int count = config->GetNumScreenResolutions();
+    menu->ResetMenu();
+    for (int i = 0; i < count; ++i) {
+      int width, height, refreshRate;
+      if (!config->GetScreenResolutionInfo(i, width, height, refreshRate)) break;
+      eastl::string16_s0060_0e80 text;
+      WStr_Format14(&text, L"%4u x %4u @ %3uHz", width, height, refreshRate);
+      void* item = menu->AddMenuItem(EA::ResourceMan::Key(0xa10d844a, 0x510a95b, 0x40464100), 0, text.mpBegin, true);
+      if (i == (int)mData.FUN_00564a10(0x46170a1)) menu->OnMenuItemSelected(0, item);
+    }
+  }
+
+  EA::AutoRefCount<IWinButton> button;
+  window = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, true))->GetChild(0x5b591c0, true);
+  if (window) button = (IWinButton*)window->AsInterface(kButton);
+  if (button.mpObject) SetChecked(button.mpObject, mData.FUN_00564a10(0x46170a2));
+
+  window = ((IWindow*)((cSPUILayout*)&mLayout)->FindWindowByID(mId, true))->GetChild(0x6f20fb8, true);
+  button = window ? (IWinButton*)window->AsInterface(kButton) : 0;
+  if (button.mpObject) SetChecked(button.mpObject, mData.FUN_00564a10(0x46170a5));
+
+  mbOnDataChanged = false;
 }
 
 // @ 0x00604260
