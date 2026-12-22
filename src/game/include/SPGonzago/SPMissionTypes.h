@@ -69,6 +69,7 @@ extern "C" char g_1578618[];
 #include "SP/cSpatialObject.h"
 #include <stdlib.h>
 #include "SP/cHerd.h"
+#include "eastl/bitset.h"
 #include "SP/cCityData.h"
 using EA::Random::RandomLinearCongruential;
 using SP::cGameData;
@@ -206,6 +207,15 @@ Relations* FUN_01021300();
 // ---- items of slice s00c44a20 end
 
 // ---- items of slice s00c46ab0 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// Bit numbers of cSPMission::mFlags. The first four are the dev build names.
+enum eMissionFlag {
+    kMissionFlagEvent = 0,
+    kMissionFlagHideStarName = 1,
+    kMissionFlagHidePlanetName = 2,
+    kMissionFlagTutorial = 3,
+    kMissionFlag4 = 4,                                  // set unless property 0xfa24ee00 is true
+    kMissionFlagAdventure = 7,                          // completion is counted per empire archetype
+};
 #pragma warning(disable : 4100)
 namespace SP {
 class cSPMissionManager;
@@ -1380,7 +1390,7 @@ virtual void v180();
     virtual void OnPropertiesLoaded();                      // +0x188
 
     char           mPad004[0x12c];                          // +0x004 .. +0x12f
-    uint32_t       mFlags;                                  // +0x130
+    eastl::bitset<8> mFlags;                                // +0x130  eMissionFlag bits
     char           mPad134[0x4c];                           // +0x134 .. +0x17f
     cPropertyList_s00c4_a850* mpPropertyList;                          // +0x180
     int32_t        mField184;                               // +0x184

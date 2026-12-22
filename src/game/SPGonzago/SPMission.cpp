@@ -3325,15 +3325,15 @@ void cSPMission_s00c4_a850::PickGiveOnAcceptItems()
 char cSPMission_s00c4_a850::Init()
 {
     if (GetBoolProperty(mpPropertyList, 0x874b25b7))
-        mFlags |= 1;
+        mFlags.set(kMissionFlagEvent);
     if (GetBoolProperty(mpPropertyList, 0x874b25b8))
-        mFlags |= 8;
+        mFlags.set(kMissionFlagTutorial);
     if (GetBoolProperty(mpPropertyList, 0x0767624b))
-        mFlags |= 0x80;
+        mFlags.set(kMissionFlagAdventure);
     if (GetBoolProperty(mpPropertyList, 0xf924ebfd))
-        mFlags |= 2;
+        mFlags.set(kMissionFlagHideStarName);
     if (GetBoolProperty(mpPropertyList, 0xf924ebfe))
-        mFlags |= 4;
+        mFlags.set(kMissionFlagHidePlanetName);
 
     bool bValue = true;
     {
@@ -3341,10 +3341,7 @@ char cSPMission_s00c4_a850::Init()
         if (mpPropertyList && mpPropertyList->Find(0xfa24ee00, &pProperty) && pProperty->mType == 1)
             bValue = *pProperty->GetBool();
     }
-    if (!bValue)
-        mFlags |= 0x10;
-    else
-        mFlags &= ~0x10;
+    mFlags.set(kMissionFlag4, !bValue);
 
     if (mpPropertyList) {
         cProperty_s00c4_a850* pProperty;
