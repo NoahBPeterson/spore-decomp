@@ -396,3 +396,62 @@ void Build_012145c0(Argument_012145c0_006ae110 argument, void (*initialize)())
     Second_012145c0_007a9610 second;
     initialize();
 }
+
+// Retail cleanup group 0x01210960; FuncInfo 0x14fe5f4.
+struct Allocation_01210960_00c2e4e0 {
+    unsigned int mOpaque;
+    static void* operator new(unsigned int size, void* placement);
+    static void operator delete(void* storage, void* placement);
+    __forceinline Allocation_01210960_00c2e4e0(void (*initialize)()) { initialize(); }
+};
+void Build_01210960(int unused, void* placement, void (*initialize)())
+{
+    new (placement) Allocation_01210960_00c2e4e0(initialize);
+}
+
+
+// Retail cleanup group 0x0120f710; FuncInfo 0x14fd3c8.
+struct Allocation_0120f710_00c2e4e0 {
+    unsigned int mOpaque;
+    static void* operator new(unsigned int size, void* placement);
+    static void operator delete(void* storage, void* placement);
+    __forceinline Allocation_0120f710_00c2e4e0(void (*initialize)()) { initialize(); }
+};
+void* AcquirePlacementArgument_0120f710();
+void Build_0120f710(void (*initialize)())
+{
+    new (AcquirePlacementArgument_0120f710()) Allocation_0120f710_00c2e4e0(initialize);
+}
+
+
+// Retail cleanup group 0x0120f980; FuncInfo 0x14fd6c4.
+struct Allocation_0120f980_00c2e4e0 {
+    unsigned int mOpaque;
+    static void* operator new(unsigned int size, void* placement);
+    static void operator delete(void* storage, void* placement);
+    __forceinline Allocation_0120f980_00c2e4e0(void (*initialize)()) { initialize(); }
+};
+void Build_0120f980(void* placement, void (*initialize)())
+{
+    new (placement) Allocation_0120f980_00c2e4e0(initialize);
+}
+
+
+// Retail cleanup group 0x0121a3d0; FuncInfo 0x150875c.
+struct UnmodeledFrame_0121a3d0 {
+    unsigned int mUnmodeled[5];
+    UnmodeledFrame_0121a3d0();
+    ~UnmodeledFrame_0121a3d0();
+};
+void* AcquirePlacementArgument_0121a3d0();
+struct Allocation_0121a3d0_00a633c0 {
+    unsigned int mOpaque;
+    static void* operator new(unsigned int size, void* placement);
+    static void operator delete(void* storage, void* placement);
+    __forceinline Allocation_0121a3d0_00a633c0(void (*initialize)()) { initialize(); }
+};
+void Build_0121a3d0(void (*initialize)())
+{
+    UnmodeledFrame_0121a3d0 frame;
+    new (AcquirePlacementArgument_0121a3d0()) Allocation_0121a3d0_00a633c0(initialize);
+}

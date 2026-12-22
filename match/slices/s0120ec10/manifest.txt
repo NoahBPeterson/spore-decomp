@@ -12,3 +12,7 @@ slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_012116a0@@YAXP6AXXZ@Z$0  
 slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_0120dfb0@@YAXP6AXXZ@Z$0  0120dfb0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_01212f00@@YAXP6AXXZ@Z$0  01212f00  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_012145c0@@YAXUArgument_012145c0_006ae110@@P6AXXZ@Z$0  012145c0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_01210960@@YAXHPAXP6AXXZ@Z$0  01210960  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_0120f710@@YAXP6AXXZ@Z$0  0120f710  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_0120f980@@YAXPAXP6AXXZ@Z$0  0120f980  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_0121a3d0@@YAXP6AXXZ@Z$1  0121a3d0  /O2 /MD /Gy /EHsc /TP /GS-
