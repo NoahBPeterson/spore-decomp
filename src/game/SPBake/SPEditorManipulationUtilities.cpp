@@ -3161,6 +3161,7 @@ struct cSPEditorBlock_s0049_c210 {
     void Place(cSPVector3_s0049_c210 a, cSPVector3_s0049_c210 b);      // @ 0x437b00
     bool F_43c510();                                        // @ 0x43c510
     cSPEditorBlock_s0049_c210* GetParent() { return mParentBlock; }
+    cSPEditorBlock_s0049_c210* GetPinTarget() { return mPinTarget; }
 };
 cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b);      // @ 0x41db10
 float VectorLength(const cSPVector3& v);                         // @ 0x40ae50
@@ -12024,35 +12025,7 @@ void BuildBlockTransforms(cSPEditorBlock_s0049_c210* block, vector<TrackerRecord
 }
 }}  // namespace SP::EditorUtils
 
-// @ 0x0049cb90
-namespace SP { namespace EditorUtils {
-void FUN_49cb90(vector<TrackerRecord>* list)
-{
-    int i = 0;
-    int n = list->size();
-    for (; i < n; i++) {
-        TrackerRecord& rec = list->mpBegin[i];
-        cSPEditorBlock_s0049_c210* block = rec.block;
-        cSPTransform_s0049_c210 local(rec.transform);
-        cSPEditorBlock_s0049_c210* target = block->mParentBlock->mPinTarget;
-        if (target) {
-            cSPVector3_s0049_c210 pos = local.mTranslation * target->mOrientation + target->mPosition;
-            cSPMatrix3_s0049_c210 rot = local.mRotation * target->mOrientation;
-            RepinBlockToTorso(block, pos, rot, 0);
-            target->FUN_438700(block);
-            if (!block->mFlags.test(10)) {
-                cSPVector3_s0049_c210 a;
-                cSPVector3_s0049_c210 b;
-                block->GetOffsetA(&b, true);
-                block->GetOffsetB(&a, true);
-                block->Place(a, b);
-            }
-        }
-    }
-}
-}}  // namespace SP::EditorUtils
-
-// The matrix types as RepinBlocks uses them. The matrix product returns the base matrix and the local takes
+// The matrix types as the two repin functions below use them. The matrix product returns the base matrix and the local takes
 // its contents. The by-value matrix parameter is copied through the base copy constructor at 0x0041cb40, which
 // is defined inline: retail declined to expand it here, and its locals (three row temporaries and two
 // references) stay reserved in this frame.
@@ -12078,6 +12051,41 @@ cSPVector3 Rotate_s0049_ce40(const cSPVector3& v, const Matrix33_s0049_ce40& m);
 cSPVector3 Add_s0049_ce40(const cSPVector3& a, const cSPVector3& b);                                   // 0x0041dc10
 Matrix33_s0049_ce40 Multiply_s0049_ce40(const Matrix33_s0049_ce40& a, const Matrix33_s0049_ce40& b);   // 0x0041de20
 void RepinBlockToTorso(cSPEditorBlock_s0049_c210* block, cSPVector3_s0049_c210 t, cSPMatrix3_s0049_ce40 r, int flags);  // 0x0049fbd0
+
+// @ 0x0049cb90
+// Puts every tracked block back on its parent's pin target: the recorded local transform is turned into a
+// world position and orientation through the target, the block is pinned there again and the target's links
+// are refreshed; unless the target has flag 10 the block is then placed by its two offsets.
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
+namespace SP { namespace EditorUtils {
+#define MAT(m) (*(Matrix33_s0049_ce40*)&(m))
+void FUN_49cb90(vector<TrackerRecord>* list)
+{
+    int i = 0;
+    int size = list->size();
+    ScratchSlots<1>();      // retail keeps one spare stack slot here; which inline expansion leaves it is not known
+    for (; i < size; i++) {
+        cSPEditorBlock_s0049_c210* pBlock = list->mpBegin[i].block;
+        cSPTransform_s0049_c210 transform(list->mpBegin[i].transform);
+        cSPEditorBlock_s0049_c210* pHost = pBlock->GetParent()->GetPinTarget();
+        if (pHost) {
+            cSPVector3_s0049_c210 position = Add_s0049_ce40(Rotate_s0049_ce40(transform.mTranslation, MAT(pHost->mOrientation)), pHost->mPosition);
+            cSPMatrix3_s0049_ce40 rotation = Multiply_s0049_ce40(MAT(transform.mRotation), MAT(pHost->mOrientation));
+            RepinBlockToTorso(pBlock, position, rotation, 0);
+            pHost->FUN_438700(pBlock);
+            if (!pHost->mFlags.test(10)) {
+                cSPVector3_s0049_c210 a;
+                cSPVector3_s0049_c210 b;
+                pBlock->GetOffsetA(&a, true);
+                pBlock->GetOffsetB(&b, true);
+                pBlock->Place(a, b);
+            }
+        }
+    }
+}
+#undef MAT
+}}  // namespace SP::EditorUtils
+
 #define MAT(m) (*(Matrix33_s0049_ce40*)&(m))
 
 // @ 0x0049ce40
