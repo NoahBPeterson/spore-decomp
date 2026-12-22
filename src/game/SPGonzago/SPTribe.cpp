@@ -5681,25 +5681,20 @@ SegIter __cdecl AssignRefRange(SegIter first, SegIter last, SegIter dest)
 }
 
 // @ 0x00c90f50
-void __cdecl PromoteHeap(Vec3* heap, s32 size, s32 hole, float x, float y, float z, float px, float py, float pz)
+void __cdecl PromoteHeap(Vec3* heap, s32 size, s32 hole, Vec3 value, Vec3 origin)
 {
-  while (size < hole) {
-    s32 parent = (hole - 1) >> 1;
+  s32 parent = (hole - 1) >> 1;
+  while (hole > size) {
     Vec3* p = &heap[parent];
-    if (((pz - z) * (pz - z) + (py - y) * (py - y)) + (px - x) * (px - x) <=
-        ((px - p->x) * (px - p->x) + (pz - p->z) * (pz - p->z)) +
-            (py - p->y) * (py - p->y))
+    float x = origin.x - value.x, y = origin.y - value.y, z = origin.z - value.z;
+    float dy = origin.y - p->y, dz = origin.z - p->z, dx = origin.x - p->x;
+    if (!(x*x + y*y + z*z > dx*dx + dz*dz + dy*dy))
       break;
-    Vec3* dst = &heap[hole];
-    dst->x = p->x;
-    dst->y = p->y;
-    dst->z = p->z;
+    heap[hole] = *p;
     hole = parent;
+    parent = (hole - 1) >> 1;
   }
-  Vec3* out = &heap[hole];
-  out->x = x;
-  out->y = y;
-  out->z = z;
+  heap[hole] = value;
 }
 
 // @ 0x00c91030
@@ -5856,18 +5851,20 @@ void cTribe_s00c9_0b40::UpdateToolPositions()
 void cTribe_s00c9_0b40::RefreshAreaEffect()
 {
   cPlanetModel* planet = (cPlanetModel*)PlanetModel();
-  cPlanetBody* body = planet->mpBody_24;
+  cPlanetBody* __restrict body = planet->mpBody_24;
   if (body == 0 || mAreaEffect_19d4 != 0)
     return;
 
   cTransform t;
+  extern const Vec3 g_01695374;
+  extern const Matrix33 g_01695418;
   t.mFlags_00 = 0;
   t.mStamp_02 = 0;
-  t.mPos_04.x = *(float*)0x1695374;
-  t.mPos_04.y = *(float*)0x1695378;
-  t.mPos_04.z = *(float*)0x169537c;
+  t.mPos_04.x = g_01695374.x;
+  t.mPos_04.y = g_01695374.y;
+  t.mPos_04.z = g_01695374.z;
   t.mScale_10 = 1.0f;
-  ((Matrix33Obj*)&t.mRot_14)->ctor((const void*)0x1695418);
+  ((Matrix33Obj*)&t.mRot_14)->ctor(&g_01695418);
 
   Vec3* pos = mSpatial_120.GetPosition();
   t.mPos_04 = *pos;
@@ -5875,9 +5872,8 @@ void cTribe_s00c9_0b40::RefreshAreaEffect()
   t.mStamp_02++;
 
   Quaternion* rot = mSpatial_120.GetRotation();
-  float* src = (float*)Matrix3FromQuaternion(&t.mRot_14, rot);
-  for (s32 i = 0; i < 9; i++)
-    t.mRot_14.m[i] = src[i];
+  Matrix33 temp;
+  t.mRot_14 = *(Matrix33*)Matrix3FromQuaternion(&temp, rot);
   t.mFlags_00 |= 2;
   t.mStamp_02++;
 
