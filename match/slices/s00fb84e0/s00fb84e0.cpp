@@ -28,19 +28,6 @@ struct ColorRGB {
 };
 struct Vec3 { float x, y, z; };
 
-// SSE clamp helper (the original's inline EA math, maxss/minss).
-__forceinline float Clamp01(float v)
-{
-    float hi = 1.0f;
-    __asm {
-        xorps xmm0, xmm0
-        maxss xmm0, v
-        minss xmm0, hi
-        movss v, xmm0
-    }
-    return v;
-}
-
 void __cdecl RGBToHSL(ColorRGB c, float* h, float* s, float* l);    // 0x67ff30
 
 // =============================================================== callees
@@ -360,21 +347,16 @@ ColorRGB ScaleHSL(ColorRGB c, float sS, float sL)
 }
 
 // @ 0x00fb90b0
-float* ScaleHSLDiv(float* out, ColorRGB c, float dS, float dL, char flag)
+ColorRGB ScaleHSLDiv(ColorRGB c, float dS, float dL, bool flag)
 {
-    if (flag != 0) {
-        float H, S, L;
-        RGBToHSL(c, &H, &S, &L);
-        ColorRGB tmp;
-        float* t = HSLToRGB((float*)&tmp, H, Clamp01(S / dS), Clamp01(L / dL));
-        out[0] = t[0];
-        out[1] = t[1];
-        out[2] = t[2];
-        return out;
+    ColorRGB out;
+    if (flag) {
+        float h, s, l;
+        RGBToHSL(c, &h, &s, &l);
+        out = HSLToRGB(h, SseClamp01(s / dS), SseClamp01(l / dL));
+    } else {
+        out = c;
     }
-    out[0] = c.r;
-    out[1] = c.g;
-    out[2] = c.b;
     return out;
 }
 
