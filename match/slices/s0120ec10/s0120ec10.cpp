@@ -565,3 +565,275 @@ void Build_01213ae0(void (*initialize)())
     TagLocal_01213ae0_007a9610 local;
     initialize();
 }
+
+// Retail cleanup group 0x0120f000; FuncInfo 0x14fcc80.
+struct ArrayPart_0120f000_N0_007a41a0 {
+    unsigned char mUnmodeled[20];
+    ArrayPart_0120f000_N0_007a41a0();
+    ~ArrayPart_0120f000_N0_007a41a0();
+};
+
+struct ArrayLifetime_0120f000 {
+    unsigned char mUnmodeledGap0[200];
+    ArrayPart_0120f000_N0_007a41a0 mPart0[16];
+    ArrayLifetime_0120f000(void (*initialize)());
+};
+ArrayLifetime_0120f000::ArrayLifetime_0120f000(void (*initialize)())
+{
+    initialize();
+}
+
+// Retail cleanup group 0x01211c30; FuncInfo 0x14ff984.
+struct ArrayPart_01211c30_N0_00745340 {
+    unsigned char mUnmodeled[148];
+    ArrayPart_01211c30_N0_00745340();
+    ~ArrayPart_01211c30_N0_00745340();
+};
+
+struct ArrayPart_01211c30_N1_0073a820 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01211c30_N1_0073a820();
+    ~ArrayPart_01211c30_N1_0073a820();
+};
+
+struct ArrayLifetime_01211c30 {
+    unsigned char mUnmodeledGap0[8];
+    ArrayPart_01211c30_N0_00745340 mPart0;
+    ArrayPart_01211c30_N1_0073a820 mPart1[6];
+    ArrayLifetime_01211c30(void (*initialize)());
+};
+ArrayLifetime_01211c30::ArrayLifetime_01211c30(void (*initialize)())
+{
+    initialize();
+}
+
+// Retail cleanup group 0x01210230; FuncInfo 0x14fe008.
+struct ArrayPart_01210230_N0_004e1bf0 {
+    unsigned char mUnmodeled[20];
+    ArrayPart_01210230_N0_004e1bf0();
+    ~ArrayPart_01210230_N0_004e1bf0();
+};
+
+struct ArrayPart_01210230_N1_004e1bf0 {
+    unsigned char mUnmodeled[20];
+    ArrayPart_01210230_N1_004e1bf0();
+    ~ArrayPart_01210230_N1_004e1bf0();
+};
+
+struct ArrayPart_01210230_N2_004e1bf0 {
+    unsigned char mUnmodeled[20];
+    ArrayPart_01210230_N2_004e1bf0();
+    ~ArrayPart_01210230_N2_004e1bf0();
+};
+
+struct ArrayLifetime_01210230 {
+    unsigned char mUnmodeledGap0[8];
+    ArrayPart_01210230_N0_004e1bf0 mPart0;
+    ArrayPart_01210230_N1_004e1bf0 mPart1;
+    ArrayPart_01210230_N2_004e1bf0 mPart2[4];
+    ArrayLifetime_01210230(void (*initialize)());
+};
+ArrayLifetime_01210230::ArrayLifetime_01210230(void (*initialize)())
+{
+    initialize();
+}
+
+// Retail cleanup group 0x01213930; FuncInfo 0x150183c.
+struct ArrayPart_01213930_N0_00a16a20 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01213930_N0_00a16a20();
+    ~ArrayPart_01213930_N0_00a16a20();
+};
+
+struct ArrayPart_01213930_N1_005725f0 {
+    unsigned char mUnmodeled[8];
+    ArrayPart_01213930_N1_005725f0();
+    ~ArrayPart_01213930_N1_005725f0();
+};
+
+struct ArrayPart_01213930_N2_007c4000 {
+    unsigned char mUnmodeled[372];
+    ArrayPart_01213930_N2_007c4000();
+    ~ArrayPart_01213930_N2_007c4000();
+};
+
+struct ArrayPart_01213930_N3_007c4000 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01213930_N3_007c4000();
+    ~ArrayPart_01213930_N3_007c4000();
+};
+
+struct ArrayLifetime_01213930 {
+    ArrayPart_01213930_N0_00a16a20 mPart0;
+    ArrayPart_01213930_N1_005725f0 mPart1;
+    ArrayPart_01213930_N2_007c4000 mPart2[2];
+    unsigned char mUnmodeledGap3[4];
+    ArrayPart_01213930_N3_007c4000 mPart3;
+    ArrayLifetime_01213930(void (*initialize)());
+};
+ArrayLifetime_01213930::ArrayLifetime_01213930(void (*initialize)())
+{
+    initialize();
+}
+
+// Retail cleanup group 0x01213a10; FuncInfo 0x1501910.
+struct ArrayPart_01213a10_N0_005725f0 {
+    unsigned char mUnmodeled[8];
+    ArrayPart_01213a10_N0_005725f0();
+    ~ArrayPart_01213a10_N0_005725f0();
+};
+
+struct ArrayPart_01213a10_N1_00a16a20 {
+    unsigned char mUnmodeled[16];
+    ArrayPart_01213a10_N1_00a16a20();
+    ~ArrayPart_01213a10_N1_00a16a20();
+};
+
+struct ArrayPart_01213a10_N2_007a9610 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01213a10_N2_007a9610();
+    ~ArrayPart_01213a10_N2_007a9610();
+};
+
+struct ArrayPart_01213a10_N3_00781b10 {
+    unsigned char mUnmodeled[20];
+    ArrayPart_01213a10_N3_00781b10();
+    ~ArrayPart_01213a10_N3_00781b10();
+};
+
+struct ArrayPart_01213a10_N4_00781cf0 {
+    unsigned char mUnmodeled[196];
+    ArrayPart_01213a10_N4_00781cf0();
+    ~ArrayPart_01213a10_N4_00781cf0();
+};
+
+struct ArrayPart_01213a10_N5_00576620 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01213a10_N5_00576620();
+    ~ArrayPart_01213a10_N5_00576620();
+};
+
+struct ArrayLifetime_01213a10 {
+    ArrayPart_01213a10_N0_005725f0 mPart0;
+    ArrayPart_01213a10_N1_00a16a20 mPart1;
+    ArrayPart_01213a10_N2_007a9610 mPart2;
+    ArrayPart_01213a10_N3_00781b10 mPart3;
+    ArrayPart_01213a10_N4_00781cf0 mPart4;
+    ArrayPart_01213a10_N5_00576620 mPart5[2];
+    ArrayLifetime_01213a10(void (*initialize)());
+};
+ArrayLifetime_01213a10::ArrayLifetime_01213a10(void (*initialize)())
+{
+    initialize();
+}
+
+// Retail cleanup group 0x01213a70; FuncInfo 0x1501964.
+struct ArrayPart_01213a70_N0_005725f0 {
+    unsigned char mUnmodeled[8];
+    ArrayPart_01213a70_N0_005725f0();
+    ~ArrayPart_01213a70_N0_005725f0();
+};
+
+struct ArrayPart_01213a70_N1_00a16a20 {
+    unsigned char mUnmodeled[16];
+    ArrayPart_01213a70_N1_00a16a20();
+    ~ArrayPart_01213a70_N1_00a16a20();
+};
+
+struct ArrayPart_01213a70_N2_007a9610 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01213a70_N2_007a9610();
+    ~ArrayPart_01213a70_N2_007a9610();
+};
+
+struct ArrayPart_01213a70_N3_00781b10 {
+    unsigned char mUnmodeled[20];
+    ArrayPart_01213a70_N3_00781b10();
+    ~ArrayPart_01213a70_N3_00781b10();
+};
+
+struct ArrayPart_01213a70_N4_00781cf0 {
+    unsigned char mUnmodeled[196];
+    ArrayPart_01213a70_N4_00781cf0();
+    ~ArrayPart_01213a70_N4_00781cf0();
+};
+
+struct ArrayPart_01213a70_N5_00576620 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01213a70_N5_00576620();
+    ~ArrayPart_01213a70_N5_00576620();
+};
+
+struct ArrayPart_01213a70_N6_00576620 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01213a70_N6_00576620();
+    ~ArrayPart_01213a70_N6_00576620();
+};
+
+struct ArrayLifetime_01213a70 {
+    ArrayPart_01213a70_N0_005725f0 mPart0;
+    ArrayPart_01213a70_N1_00a16a20 mPart1;
+    ArrayPart_01213a70_N2_007a9610 mPart2;
+    ArrayPart_01213a70_N3_00781b10 mPart3;
+    ArrayPart_01213a70_N4_00781cf0 mPart4;
+    ArrayPart_01213a70_N5_00576620 mPart5[2];
+    unsigned char mUnmodeledGap6[16];
+    ArrayPart_01213a70_N6_00576620 mPart6[8];
+    ArrayLifetime_01213a70(void (*initialize)());
+};
+ArrayLifetime_01213a70::ArrayLifetime_01213a70(void (*initialize)())
+{
+    initialize();
+}
+
+// Retail cleanup group 0x01212410; FuncInfo 0x1500154.
+struct ArrayPart_01212410_N0_00a16a20 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01212410_N0_00a16a20();
+    ~ArrayPart_01212410_N0_00a16a20();
+};
+
+struct ArrayPart_01212410_N1_005725f0 {
+    unsigned char mUnmodeled[64];
+    ArrayPart_01212410_N1_005725f0();
+    ~ArrayPart_01212410_N1_005725f0();
+};
+
+struct ArrayPart_01212410_N2_007a9610 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01212410_N2_007a9610();
+    ~ArrayPart_01212410_N2_007a9610();
+};
+
+struct ArrayPart_01212410_N3_0041eb80 {
+    unsigned char mUnmodeled[20];
+    ArrayPart_01212410_N3_0041eb80();
+    ~ArrayPart_01212410_N3_0041eb80();
+};
+
+struct ArrayPart_01212410_N4_00472520 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01212410_N4_00472520();
+    ~ArrayPart_01212410_N4_00472520();
+};
+
+struct ArrayPart_01212410_N5_0041eb80 {
+    unsigned char mUnmodeled[4];
+    ArrayPart_01212410_N5_0041eb80();
+    ~ArrayPart_01212410_N5_0041eb80();
+};
+
+struct ArrayLifetime_01212410 {
+    ArrayPart_01212410_N0_00a16a20 mPart0;
+    ArrayPart_01212410_N1_005725f0 mPart1;
+    ArrayPart_01212410_N2_007a9610 mPart2[4];
+    unsigned char mUnmodeledGap3[48];
+    ArrayPart_01212410_N3_0041eb80 mPart3;
+    ArrayPart_01212410_N4_00472520 mPart4;
+    ArrayPart_01212410_N5_0041eb80 mPart5;
+    ArrayLifetime_01212410(void (*initialize)());
+};
+ArrayLifetime_01212410::ArrayLifetime_01212410(void (*initialize)())
+{
+    initialize();
+}

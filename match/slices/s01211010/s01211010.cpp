@@ -253,7 +253,7 @@ void* __cdecl s01211ba0_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x01211c30  element at fp-0x10, sub-object +8 then +0x9c vector
+// @ 0x01211c30 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s01211c30_cleanup(Frame fp)
 {
     char* p = (char*)((void**)((char*)fp - 0x10))[0];
@@ -371,7 +371,7 @@ void* __cdecl s01212350_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x01212410  element at fp-0x10: ~AutoRefCountV, +4 ~AutoRefCountV, 4 elements of 4 bytes at +0x44
+// @ 0x01212410 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s01212410_cleanup(Frame fp)
 {
     char* p = (char*)((void**)((char*)fp - 0x10))[0];

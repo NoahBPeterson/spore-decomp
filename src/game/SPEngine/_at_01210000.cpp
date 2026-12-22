@@ -65,7 +65,7 @@ void __cdecl FUN_01210090() {}
 void __cdecl FUN_01210110() {}
 // @ 0x01210190 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01210190() {}
-// @ 0x01210230
+// @ 0x01210230 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210230() {}
 // @ 0x01210270
 void __cdecl FUN_01210270() {}
@@ -256,7 +256,7 @@ void* __cdecl s01211ba0_cleanup(Frame fp)
     return fp;
 }
 
-// @ 0x01211c30
+// @ 0x01211c30 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s01211c30_cleanup(Frame fp)
 {
     char* p = (char*)((void**)((char*)fp - 0x10))[0];
@@ -362,7 +362,7 @@ void* __cdecl s01212350_cleanup(Frame fp)
     return fp;
 }
 
-// @ 0x01212410
+// @ 0x01212410 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void* __cdecl s01212410_cleanup(Frame fp)
 {
     char* p = (char*)((void**)((char*)fp - 0x10))[0];

@@ -21,3 +21,10 @@ slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_0120c360@@YAXP6AXXZ@Z$0  
 slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_0120cab0@@YAXP6AXXZ@Z$0  0120cab0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_0120cdd0@@YAXP6AXXZ@Z$0  0120cdd0  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_01213ae0@@YAXP6AXXZ@Z$0  01213ae0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0ArrayLifetime_0120f000@@QAE@P6AXXZ@Z$0  0120f000  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0ArrayLifetime_01211c30@@QAE@P6AXXZ@Z$0  01211c30  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0ArrayLifetime_01210230@@QAE@P6AXXZ@Z$0  01210230  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0ArrayLifetime_01213930@@QAE@P6AXXZ@Z$0  01213930  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0ArrayLifetime_01213a10@@QAE@P6AXXZ@Z$0  01213a10  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0ArrayLifetime_01213a70@@QAE@P6AXXZ@Z$0  01213a70  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0ArrayLifetime_01212410@@QAE@P6AXXZ@Z$0  01212410  /O2 /MD /Gy /EHsc /TP /GS-
