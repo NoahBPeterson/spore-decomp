@@ -2160,19 +2160,59 @@ static inline LayoutMap &Layouts(cSPUILayoutCheat *cheat) { return reinterpret_c
 void cSPUILayoutCheat::Execute(cArguments *args)
 {
     args->MainArguments(0);
-    int n = args->NumArguments();
-    if (n < 2) {
+    int numArgs = args->NumArguments();
+    if (numArgs > 1) {
+        const char *const *va = args->OptionArguments("load", &numArgs, 1, 3);
+        if (va) {
+            RBTreeIter1 lit = Layouts(this).find(LayoutString(va[0]));
+            if (lit.mpNode != Layouts(this).end().mpNode) {
+                EA_ArgScript_Output(mParser, "\tUI layout '%s' has already been loaded. \n", va[0]);
+                return;
+            }
+            cSPUILayout *layout = new (operator new[](sizeof(cSPUILayout), &g_allocName_13f6b3c, 0, 0, 0, 0)) cSPUILayout;
+            if (layout->Init(EA::ConvertToString16(va[0], -1).c_str(), 0x40464100, true, 0x5b598fa)) {
+                Layouts(this).insert(LayoutMapValue(LayoutString(va[0]), layout));
+                if (numArgs > 2) {
+                    const unsigned int windowID = strtoul(va[1], 0, 16);
+                    const unsigned int procID = strtoul(va[2], 0, 16);
+                    cSPUILayoutObjectCollection *const objects = layout->mpObjectCollection.mpObject;
+                    if (objects) {
+                        IWindow *window = objects->FindWindowByID(windowID, true);
+                        if (window && GetFactoryRegistry()) {
+                            WinProcRef proc(WinProcFromObject(GetFactoryRegistry()->CreateInstance(procID, 0, 0)));
+                            if (proc.mpObject)
+                                window->AddProc(proc.mpObject);
+                        }
+                    }
+                }
+            } else {
+                EA_ArgScript_Output(mParser, "\tUI layout '%s' failed to initialize. \n", va[0]);
+                delete layout;
+            }
+        } else if ((va = args->OptionArguments("unload", 1)) != 0) {
+            RBTreeIter1 lit = Layouts(this).find(LayoutString(va[0]));
+            if (lit.mpNode == Layouts(this).end().mpNode) {
+                EA_ArgScript_Output(mParser, "\tUI layout '%s' not found. \n", va[0]);
+                return;
+            }
+            lit.mpNode->mpLayout->Shutdown(true);
+            delete lit.mpNode->mpLayout;
+            Layouts(this).eraseSys(lit);
+        } else if (args->HasFlag("textures")) {
+            SP::ResourceManager();
+        }
+    } else {
         EA_ArgScript_Output(mParser, "List of loaded UI layouts:\n");
-        return;
+        if (Layouts(this).count != 0) {
+            for (RBTreeIter1 it = Layouts(this).begin(); it.mpNode != Layouts(this).end().mpNode;) {
+                StringMapNode *node = it.mpNode;
+                it.mpNode = reinterpret_cast<StringMapNode *>(RBTreeIncrement(reinterpret_cast<RBNode *>(node)));
+                EA_ArgScript_Output(mParser, "\t Layout @ %p\n", node->mpLayout);
+            }
+        } else {
+            EA_ArgScript_Output(mParser, "\tNone found.\n");
+        }
     }
-    const char *const *load = args->OptionArguments("load", 0, 1, 3);
-    if (load)
-        return;
-    const char *const *unload = args->OptionArguments("unload", 1);
-    if (unload)
-        return;
-    if (args->HasFlag("textures"))
-        SP_CheatManager();
 }
 
 // @ 0x009a9600

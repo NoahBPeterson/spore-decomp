@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00812370  181 approximate: multimap lower_bound/equal_range node search approximated
-008124a0  -  partial: cSPUILayoutCheat::Execute - only the list/load/unload/textures main paths; EASTL vector<bool>/map plumbing omitted
