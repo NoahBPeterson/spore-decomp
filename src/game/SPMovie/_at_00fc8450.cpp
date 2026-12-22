@@ -20,22 +20,6 @@ struct IRefCounted {
     virtual void Destroy(int flags);                                // +0x00
 };
 
-struct BufferedWriter {
-    char           pad00[8];
-    unsigned char* mBuffer;                     // +0x08
-    int            mCapacity;                   // +0x0c
-    int            mPos;                        // +0x10
-    int            mBase;                       // +0x14
-    int            mEnd;                        // +0x18
-
-    void Flush();                                                     // 0x00fc83b0
-    void Seek(int offset, int origin);                                // 0x00fc8450
-    void Write(const void* data, int count);                          // 0x00fc84b0
-    void WriteFill(unsigned char value, int count);                   // 0x00fc8500
-    void Write16(unsigned short value);                               // 0x00fc8550
-    void Write32(unsigned int value);                                 // 0x00fc8580
-};
-
 struct ChunkTracker {
     IRefCounted* mpRef;                         // +0x00  only counted once
     unsigned int mLimit;                        // +0x04

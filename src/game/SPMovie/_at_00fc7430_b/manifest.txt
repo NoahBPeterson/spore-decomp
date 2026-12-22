@@ -4,4 +4,3 @@
 ../src/game/SPMovie/_at_00fc7430_b.cpp  _FUN_00fc8150  00fc8150  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPMovie/_at_00fc7430_b.cpp  _FUN_00fc8180  00fc8180  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPMovie/_at_00fc7430_b.cpp  _FUN_00fc81b0  00fc81b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPMovie/_at_00fc7430_b.cpp  ??0StreamD@@QAE@XZ  00fc8350  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
