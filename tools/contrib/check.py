@@ -134,6 +134,8 @@ def main():
                       % closeness.score(data, closeness.retail_bytes(va, fp["size"], IMAGE)))
             except Exception as e:      # advice only; it must never break check.py
                 print("closeness: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
+            if not raw and not stub:
+                _neartriage(obj, sym, va, fp["size"], src, flags)
             if not a.no_quick:
                 # is the source wrong, or does it only compile differently? (seconds; tools/equiv/quick.py)
                 print()
@@ -210,6 +212,39 @@ def main():
         print("removed its line from %s and its proof %s (byte-exact replaces proven equivalent)"
               % (os.path.relpath(path, ROOT), os.path.relpath(proof, ROOT)))
     return 0
+
+
+C2SCOPE_URL = "https://github.com/NoahBPeterson/c2scope"
+
+
+def _neartriage(obj, sym, va, size, src, flags):
+    """Run c2scope's neartriage on a near miss: it names the kind of difference and the c2scope command to run next.
+    c2scope is a separate checkout, work/c2scope or $C2SCOPE; without one, say how to get it. Advice only."""
+    c2scope = os.environ.get("C2SCOPE") or os.path.join(ROOT, "work", "c2scope")
+    tool = os.path.join(c2scope, "tools", "neartriage.py")
+    print()
+    if not os.path.exists(tool):
+        print("neartriage: not installed. It names the kind of difference and the tool for it: git clone %s work/c2scope"
+              % C2SCOPE_URL)
+        return
+    sys.stdout.flush()
+    build = "13.10" if "/vc71" in flags else "15.00"
+    cmd = [sys.executable, tool, "--c2", build, "--image", IMAGE, "--va", "0x%08x" % va, "--size", str(size), obj,
+           "--func", sym, "--src", os.path.abspath(src), "--"] + [
+        "/I" + os.path.join(ROOT, f[2:]) if f.startswith("/I") else f for f in flags if f != "/vc71"]
+    try:
+        r = subprocess.run(cmd, cwd=c2scope, capture_output=True, text=True, timeout=60)
+        out = r.stdout.strip() if r.returncode == 0 else "failed: " + (r.stderr.strip().splitlines() or ["no output"])[-1]
+        print("neartriage (run its `next:` command in %s):\n%s" % (os.path.relpath(c2scope, ROOT), out))
+        # it changes most days: the last fetch, or the clone itself when it was never fetched
+        git_dir = os.path.join(c2scope, ".git")
+        seen = [os.path.getmtime(f) for f in (os.path.join(git_dir, "FETCH_HEAD"), os.path.join(git_dir, "HEAD"))
+                if os.path.exists(f)]
+        if seen and time.time() - max(seen) > 86400:
+            print("(c2scope was last updated %d days ago: git -C %s pull)"
+                  % ((time.time() - max(seen)) // 86400, os.path.relpath(c2scope, ROOT)))
+    except Exception as e:      # advice only; it must never break check.py
+        print("neartriage: failed (%s: %s)" % (type(e).__name__, str(e)[:200]))
 
 
 def _stub(data, rel, retail_size):
