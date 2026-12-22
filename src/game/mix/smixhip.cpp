@@ -1,6 +1,7 @@
 // src/game/mix/smixhip.cpp -- migrated from slice(s) s01156960 by tools/migrate/rewrite.py
 // Object file: mix/smixhip.cpp.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (the default compiler with SSE and fast floating point, like the rest of the sound library).
 
 #include "game/types.h"
 #include "rw/audio/core/System.h"
