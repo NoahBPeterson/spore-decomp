@@ -5,6 +5,7 @@
 #include "game/types.h"
 #include <intrin.h>
 #include <new>
+#include "EA/AutoRefCount.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -22,6 +23,8 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "EA/Variant.h"
 #include "SP/cDirectPropertyList.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/cSPUICursorManager.h"
 #include "cSPUILayout.h"
@@ -36,6 +39,8 @@ void SP_cString_SetColorLocalized(bool);  // 0x006b5030
 void cDropShadowDescriptor_SetQuality(int, int);  // 0x0096e500
 namespace EA { namespace Text { class FontServer; } }
 namespace EA { namespace Text { ::EA::Text::FontServer* GetFontServer(bool); } }  // 0x00885a60
+
+struct UIWindowInterface;
 
 using EA::RectT;
 using EA::Stopwatch;
@@ -63,7 +68,7 @@ void* __cdecl operator new(unsigned int size, const char* name, int flags, int d
 void __cdecl EastlDealloc(void* ptr);                                       // 0x00f47380
 
 // Retail helper functions (outside this translation unit)
-extern "C" void sOnEnterEscKeys(int a, int b, int c);                       // 0x0080a1a0
+bool sOnEnterEscKeys(int context, uint32_t key, uint32_t modifiers);         // 0x0080a1a0
 bool __cdecl sOnEnterEscKeysCheck(int a, int b, int c);                     // 0x0080a310
 int* __fastcall Variant_GetInt32(const EA::Variant* v);                     // 0x0041e990
 void __cdecl ArgScript_Output(EA::ArgScript::cIParser* parser, const char* fmt); // 0x00841000
@@ -613,9 +618,39 @@ IPropertyEditor* __cdecl AllocPropertyEditor();                             // 0
 IDebugConsole* __cdecl AllocStringBinder();                                 // 0x00803020
 IStringMgr* __cdecl AllocStringMgr();                                       // 0x00817a40
 
+struct IdRange {
+    uint32_t* ids;
+    unsigned count;
+};
+bool FindVisibleTextControlInRange(UIWindowInterface* w, IdRange* range);   // 0x0080a0f0
+extern "C" bool VisitWindowTreeDepthFirst(EA::UTFWin::IWindow* w, bool (*fn)(UIWindowInterface*, IdRange*), void* ctx) throw(...); // 0x00807d30
+extern "C" EA::UTFWin::WindowMgr* GetManager_00957f30() throw(...);         // 0x00957f30
+namespace SP { bool GetPropertyAsUint32Array(cPropertyList* list, uint32_t id, int* count, uint32_t** values); } // 0x006a0840
+
+// Presses the button that the "ui" property list binds to Escape or Enter, in the modal window first, then in the main window.
 // @ 0x0080a1a0
-void sOnEnterEscKeys()
-{ /* not reconstructed */ }
+bool sOnEnterEscKeys(int context, uint32_t key, uint32_t modifiers)
+{
+    uint32_t* ids = 0;
+    int num_ids = 0;
+    EA::AutoRefCount<SP::cPropertyList> propList;
+    if (SP::PropertyManager()->GetPropertyList(0x5c770db7, propList.AsPPTypeParam())) {
+        if (key == 0x1b)
+            SP::GetPropertyAsUint32Array(propList, 0x08ae332a, &num_ids, &ids);
+        else if (key == 0xd)
+            SP::GetPropertyAsUint32Array(propList, 0x98051d6d, &num_ids, &ids);
+    }
+
+    EA::AutoRefCount<EA::UTFWin::IWindow> roots[2] = { GetManager_00957f30()->GetModalWindow(), GetManager_00957f30()->GetMainWindow() };
+    for (unsigned i = 0; i < 2; ++i) {
+        if (roots[i]) {
+            IdRange visitor_data = { ids, num_ids };
+            if (!VisitWindowTreeDepthFirst(roots[i], FindVisibleTextControlInRange, &visitor_data))
+                return i == 0;
+        }
+    }
+    return false;
+}
 
 // @ 0x0080a320
 bool __stdcall sGlobalPauseKeyHandler(void* unused, UIKeyMessage* msg)
