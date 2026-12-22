@@ -1455,7 +1455,7 @@ bool cSPEditorAppEconomy59e360::CanAffordBlock(cSPEditorBlock59e360* block)
     if (!CanAfford(2, cost2))
         return false;
 
-    int complexity = CeilToInt((float)multiplier * block->mComplexity);
+    int complexity = CeilToInt(multiplier * block->mComplexity);
     if (!CanAfford(4, complexity))
         return false;
 

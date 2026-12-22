@@ -198,6 +198,10 @@ __forceinline cCell* PoolGet(int handle)
     return (cCell*)((const ObjectPool*)((char*)gspCellGame + 0x1c))->Get(handle);
 }
 
+// Same-TU body of 0xe52910 for 0xe69480: retail keeps gspCellGame in edi across these calls (it is reloaded only
+// after the call to 0xe679e0), so the callee has to be visible and stay out of line.
+__declspec(noinline) cCell* FUN_00e52910(cCell* c) { return (cCell*)GetLevelHandle(c); }
+
 // @ 0x00e686c0
 void FUN_00e686c0(cCell* cell, cCell* other, float* outA, float* outB)
 {
@@ -494,10 +498,6 @@ int FUN_00e693f0(int unused0, int* start, float unused2, float radius, int* out)
     } while (i < 0x20);
     return i;
 }
-
-// Same-TU body of 0xe52910 for 0xe69480: retail keeps gspCellGame in edi across these calls (it is reloaded only
-// after the call to 0xe679e0), so the callee has to be visible and stay out of line.
-__declspec(noinline) cCell* FUN_00e52910(cCell* c) { return (cCell*)GetLevelHandle(c); }
 
 // 0xe69480 is /fp:fast like the TU's flag; the `precise, on` that closes 0xe68d20's block above must not reach it
 // (its tail is fld size; fmul 60; fdivr [kLevelSize], with no rounded store).
