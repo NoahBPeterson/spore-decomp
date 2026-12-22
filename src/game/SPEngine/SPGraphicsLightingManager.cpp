@@ -3275,8 +3275,8 @@ void cRetailLightingWorld::RemoveLight(unsigned lightID)
         if (mGlobalLights.mLightArray.empty()) {
             for (LWGlobalSamples::iterator it = mGlobalSamples.begin(), end = mGlobalSamples.end(); it != end; ++it)
                 ReleaseLocalLightSample(&*it);
-            mLocalLightingUpdateNeeded = true;
         }
+        mLocalLightingUpdateNeeded = true;
     }
     --mNumLocalLights;
     if (mDecalManager.mp && info.mDecal)
