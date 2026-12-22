@@ -1685,8 +1685,8 @@ struct PRespC : PR_Prim, PR_RC {
 // @ 0x00a173f0
 PRespC::PRespC(int arg)
 {
-    int   source = arg;
-    float value = g_prDefault;
+    const int source = *static_cast<volatile int*>(&arg);
+    const float value = g_prDefault;
     mbDirty = true;
     mModify = 0;
     mValue = value;
