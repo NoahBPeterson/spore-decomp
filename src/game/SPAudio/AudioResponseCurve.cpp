@@ -91,16 +91,7 @@ struct RcdVec {
 
 // ---- items of slice s00a1a590 begin (TODO(rewrite): local stubs, replace by canonical classes)
 static __forceinline void** VtOf(void* p) { return *(void***)p; }
-void  __cdecl FUN_00ab94c0(void* self, uint32_t cap);    // FloatVec::reserve
-double __cdecl FUN_0092dc50(const char* s, float* out);  // eastl::atof
-int   __cdecl isalnum(int c);                            // CRT import (via 0x13cc510 thunk)
-struct FloatVec_s00a1_a590 {
-    float* mpBegin;       // +0x00
-    float* mpEnd;         // +0x04
-    float* mpCapacity;    // +0x08
-    float* mpPoolBegin;   // +0x0c
-    char   mPool[0x100];  // +0x10
-};
+extern "C" __declspec(dllimport) int __cdecl isalnum(int c);   // import 0x013cc510
 struct ResponseCurve_s00a1_a590 {
     ResponseCurveData* mpBegin;    // +0x00
     ResponseCurveData* mpEnd;      // +0x04
@@ -113,7 +104,7 @@ struct ResponseCurve_s00a1_a590 {
 
     bool  InitFromConfiguration(void* cfg, uint32_t key);  // 0x00a1a9d0 (ResponseCurve::InitFromConfiguration)
     ResponseCurve_s00a1_a590();
-    uint8_t ParseString(char* str, char sep);
+    bool ParseString(const char* text, char separator);
 };
 // ---- items of slice s00a1a590 end
 
@@ -421,65 +412,69 @@ ResponseCurve_s00a1_a590::ResponseCurve_s00a1_a590()
     ((EA::Audio::ResponseCurve*)this)->SetResponseCurveData(def, 2);
 }
 
-// @ 0x00a1aad0
-uint8_t ResponseCurve_s00a1_a590::ParseString(char* str, char sep)
-{
-    // Without an explicit separator, take the first non-alphanumeric character.
-    if (sep == '\0') {
-        for (char* p = str; *p != '\0'; ++p) {
-            if (isalnum((int)*p) == 0) {
-                sep = *p;
-                break;
-            }
-        }
+// eastl::fixed_vector<float, 64>
+struct CurveValues {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    int mnOverflow;
+    float* mpPoolBegin;
+    int mnUnused;
+    float mBuffer[64];
+    CurveValues()
+    {
+        mpPoolBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpBegin = mBuffer;
+        mpCapacity = mBuffer + 64;
     }
+    ~CurveValues()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    void reserve(unsigned int count);                              // 0x00ab94c0
+    void DoInsertValue(float* position, const float& value);       // 0x00a1a1e0
+    void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) float(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+double ParseFloat(const char* text, char** end);          // 0x0092dc50
 
-    // Count the separator occurrences (plus one).
-    uint32_t count = 1;
-    for (char* p = str; *p != '\0'; ++p) {
-        if (*p == sep)
+// @ 0x00a1aad0
+bool ResponseCurve_s00a1_a590::ParseString(const char* text, char separator)
+{
+    // Without an explicit separator, take the first character that is not a letter or a digit.
+    for (int i = 0; separator == 0 && text[i]; ++i) {
+        if (!isalnum(text[i]))
+            separator = text[i];
+    }
+    int count = 1;
+    for (int i = 0; text[i]; ++i) {
+        if (text[i] == separator)
             ++count;
     }
-
-    // An odd number of fields cannot form (x,y) pairs.
-    if ((count & 1) != 0)
-        return 0;
-
-    FloatVec_s00a1_a590 vec;
-    vec.mpBegin = 0;
-    vec.mpEnd = 0;
-    vec.mpCapacity = 0;
-    vec.mpPoolBegin = (float*)vec.mPool;
-    FUN_00ab94c0(&vec, count);
-
-    uint32_t i = 0;
-    for (;;) {
-        char buf[128];
-        uint32_t j = 0;
-        while (str[i] != '\0' && str[i] != sep) {
-            if (j < 0x7f) {
-                buf[j] = str[i];
-                ++j;
-            }
-            ++i;
+    // An odd number of fields cannot form (x, y) pairs.
+    if (count & 1)
+        return false;
+    CurveValues values;
+    values.reserve(count);
+    for (unsigned int i = 0;; ++i) {
+        char number[128];
+        unsigned int length = 0;
+        for (; text[i] && text[i] != separator; ++i) {
+            if (length < 127)
+                number[length++] = text[i];
         }
-        buf[j] = '\0';
-
-        float value = (float)FUN_0092dc50(buf, 0);
-
-        if (vec.mpEnd < vec.mpCapacity)
-            *vec.mpEnd++ = value;
-        else
-            ((FloatVec*)&vec)->insert(vec.mpEnd, value);
-
-        if (str[i] == '\0')
+        number[length] = 0;
+        char* end;
+        values.push_back((float)ParseFloat(number, &end));
+        if (text[i] == 0)
             break;
-        ++i;
     }
-
-    uint8_t ok = ((EA::Audio::ResponseCurve*)this)->SetResponseCurveData(vec.mpBegin, (int32_t)(count / 2));
-
-    if (vec.mpBegin != 0 && vec.mpBegin != (float*)vec.mPool)
-        operator delete[](vec.mpBegin);
-    return ok;
+    return ((EA::Audio::ResponseCurve*)this)->SetResponseCurveData(values.mpBegin, count / 2);
 }
