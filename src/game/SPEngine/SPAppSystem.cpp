@@ -46,6 +46,7 @@ using EA::Messaging::Server;
 #include "EA/Messaging/IHandlerRC.h"
 #include "EA/RefCountTemplate.h"
 #include "EA/SharedLibraryRegistry.h"
+#include "EA/Swarm/cIEffectsManager.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cIRenderer.h"
 #include "SP/cScreenInfo.h"
@@ -348,26 +349,17 @@ template <class T> __forceinline void SetRef(T*& slot, T* p)
     }
 }
 
-struct IEffectCollection { virtual int AddRef(); virtual int Release(); };   // EA::Swarm::cICollection
-struct cEffectProperties;
-// EA::Swarm::cIEffectsManager and cIEffectsParser, in retail slot order
-struct cIEffectsManager {
-    virtual bool Init();
-    virtual bool Shutdown();
-    virtual int  AddRef();
-    virtual int  Release();                                        // +0x0c
-    virtual void SetResources(void* resources);
-    P1(Resources)
-    virtual void SetRenderer(void* renderer);                      // +0x18
-    P1(Renderer) P1(SetDecalManager) P1(DecalManager)
-    P4(a) P1(SetState) P1(State)
-    virtual void DoUpdate(float gameTime, float realTime);         // +0x40
-    P4(b) P4(c)
-    virtual bool AddCollection(IEffectCollection* collection);     // +0x64
-    virtual bool RemoveCollection(IEffectCollection* collection);  // +0x68
-    P4(d) P4(e) P4(f) P1(g0) P1(g1) P1(g2)
-    virtual void UpdateProperties(cEffectProperties* properties);  // +0xa8
+namespace EA { namespace Swarm {
+class cICollection {
+ public:
+    virtual int AddRef();
+    virtual int Release();
 };
+struct cProperties;
+} }
+using EA::Swarm::cICollection;
+using EA::Swarm::cIEffectsManager;
+// EA::Swarm::cIEffectsParser, in retail slot order
 struct cIEffectsParser {
     virtual int  AddRef();
     virtual int  Release();
@@ -378,7 +370,7 @@ struct cIEffectsParser {
     P1(v18) P1(v1c) P1(v20)
     virtual void ReloadEffects();                                  // +0x24
     P4(b)
-    virtual IEffectCollection* GetDefaultCollection();             // +0x38
+    virtual cICollection* GetDefaultCollection();             // +0x38
 };
 
 namespace AppInit {
@@ -837,7 +829,7 @@ struct cIAppSystem : EA::COM::IRefCount {
     virtual EA::SharedLibraryRegistry* GetPlugins();
     virtual void CreateHTTPServer();                                         // +0x8c
 };
-struct cEffectProperties {           // EA::Swarm::cProperties
+struct EA::Swarm::cProperties {
     float mParticleDensity;
     float mParticleScale;
     float mParticleDamping;
@@ -846,7 +838,7 @@ struct cEffectProperties {           // EA::Swarm::cProperties
     bool  mLODSoftTransition;
     float mMaxTimeDelta;
     int   mMaxSamples;
-    cEffectProperties()
+    cProperties()
         : mParticleDensity(1.0f), mParticleScale(1.0f), mParticleDamping(0.9f), mLODOffset(0.0f),
           mLODDistanceScale(1.0f), mLODSoftTransition(true), mMaxTimeDelta(0.4f), mMaxSamples(0) {}
 };
@@ -879,7 +871,7 @@ struct ICheatManager {               // SP::cICheatManager
     virtual void Execute(const char* command);                     // +0x20
 };
 struct EffectCollectionVec {         // vector<AutoRefCount<EA::Swarm::cICollection>, sp_vector_allocator>
-    typedef EA::AutoRefCount<IEffectCollection> value_type;
+    typedef EA::AutoRefCount<cICollection> value_type;
     value_type* mpBegin;
     value_type* mpEnd;
     value_type* mpCapacity;
@@ -946,7 +938,7 @@ struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate
     EA::AutoRefCount<AppInit::cGraphicsSystem> mGraphicsSystem;    // +0x5c
     EA::AutoRefCount<cIEffectsManager> mEffectsManager;  // +0x60
     EA::AutoRefCount<cIEffectsParser>  mEffectsParser;   // +0x64
-    cEffectProperties mEffectProperties;  // +0x68
+    EA::Swarm::cProperties mEffectProperties;  // +0x68
     PropWatcher32Obj  mEffectLevel;       // +0x88
     uint32_t* mEffectCollectionIDs; // +0x98
     uint32_t* mEffectCollections;    // +0x9c
@@ -2573,7 +2565,7 @@ struct EffectCollectionResource {
     virtual int AddRef();
     virtual int Release();
     uint32_t mResourceData[4];
-    IEffectCollection* mpCollection;
+    cICollection* mpCollection;
 };
 const uint32_t kEffectCollectionType = 0xea5118b0;
 struct EffectKeyFilter {             // a key filter: ~0 matches everything
@@ -2617,7 +2609,7 @@ void cAppSystem::LoadEffectCollections()
         EA::ResourceMan::Key key(*collectionID, kEffectCollectionType, (mEffectLevel.f0 & 0xff) | 0x40450200);
         EA::AutoRefCount<EffectCollectionResource> resource;
         if (manager->GetResource(key, &resource.mpObject, 0, 0, 0, 0)) {
-            IEffectCollection* collection = resource->mpCollection;
+            cICollection* collection = resource->mpCollection;
             mEffectsManager->AddCollection(collection);
             mLoadedCollections.push_back(collection);
         }
@@ -2634,7 +2626,7 @@ void cAppSystem::LoadEffectCollections()
         const int keyCount = keys.size();
         for (int i = 0; i < keyCount; ++i) {
             if (manager->GetResource(keys[i], resource.AsPPTypeParam(), 0, 0, 0, 0)) {
-                IEffectCollection* collection = resource->mpCollection;
+                cICollection* collection = resource->mpCollection;
                 mEffectsManager->AddCollection(collection);
                 mLoadedCollections.push_back(collection);
             }
@@ -2763,7 +2755,7 @@ void cAppSystem::Update(uint32_t elapsedMS)
 
     if (mEffectsManager) {
         SP::UpdateAppEffects();
-        cEffectProperties previous = mEffectProperties;
+        EA::Swarm::cProperties previous = mEffectProperties;
         LoadGameInfoProperties(&mEffectProperties);
         if (memcmp(&previous, &mEffectProperties, sizeof(previous)) == 0)   // retail updates when nothing changed
             mEffectsManager->UpdateProperties(&mEffectProperties);
@@ -2961,7 +2953,7 @@ struct IMaterialManager {            // SP::cIMaterialManager, the slot used her
 };
 IMaterialManager* MaterialManager();                               // 0x0067dd70
 Str8 ConvertToString8(const WStr& text);                           // 0x0093c570
-void* EffectsResources();                                          // 0x0067ddf0
+EA::Swarm::cIResources* EffectsResources();                                          // 0x0067ddf0
 cIEffectsManager* CreateEffectsManager();                          // 0x00a72bc0
 void* CreateEffectCommand(cIEffectsManager* manager);              // 0x00a74fd0
 void* CreateEffectsManagerCommand(cIEffectsManager* manager);      // 0x00a73ec0
@@ -3019,7 +3011,7 @@ bool cAppSystem::InitGraphics(CommandLine* cmd, const char* materials)
 
     IEffectsRenderer* renderer = EffectsRenderer();
     renderer->SetViewer(mApp->MainViewer(), mApp->CameraManager());
-    mEffectsManager->SetRenderer(renderer);
+    mEffectsManager->SetRenderer((EA::Swarm::cIRenderer*)renderer);
 
     ((PropWatcher*)&mEffectLevel)->Check();
     LoadEffectCollections();

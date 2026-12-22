@@ -1,0 +1,15 @@
+{
+  "EA::Swarm::cIEffectsManager": {
+    "evidence": "retail EA::Swarm::cEffectsManager vtable 0x01455b80 (stored by its constructor 0x00a6e1a0) has 50 slots, the dev build 51. The const char* overloads of HasVisualEffect and CreateVisualEffect are gone: slot 10 (0x00a6d4e0) takes a 64-bit ID and slot 11 (0x00a6cb30) a 64-bit ID and a pointer, and DoUpdate(float, float) is slot 16 (0x00a6d020). One unnamed slot precedes AddCollection (slot 24, 0x00a6dfc0) and one follows RemoveCollection (slot 27, 0x00a6d5a0). GetWorldIDs, the last dev slot, has no retail slot.",
+    "retail_vtable": [
+      "slot 10 (+0x28): HasVisualEffect(unsigned __int64) (const char * overload removed)",
+      "slot 11 (+0x2c): CreateVisualEffect(unsigned __int64, cIVisualEffect **) (const char * overload removed)",
+      "slot 16 (+0x40): DoUpdate(float, float): called there by cAppSystem::Update (0x007e9db0)",
+      "slot 24 (+0x60): unnamed, retail only",
+      "slot 25 (+0x64): AddCollection: called there by cAppSystem::LoadEffectCollections (0x007e9a00)",
+      "slot 26 (+0x68): RemoveCollection: called there by cAppSystem::Shutdown (0x007e9450)",
+      "slot 27 (+0x6c): unnamed, retail only",
+      "slot 42 (+0xa8): UpdateProperties: called there by cAppSystem::InitGraphics (0x007eaa10)"
+    ]
+  }
+}
