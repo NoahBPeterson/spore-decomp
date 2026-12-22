@@ -1140,19 +1140,16 @@ void XForm2::SetA(int a, float b)
 void XForm2::SetB(int a, int b)
 {
     Matrix3 m;
-    Matrix3* r = (Matrix3*)FUN_0069b1c0(&m, a, b);
-
-    if ((flags & 2) == 0) {
-        rot = *r;
-        flags = (uint16_t)(flags | 2);
+    const float* other = (const float*)FUN_0069b1c0(&m, a, b);
+    uint16_t f = flags;
+    if (f & 2) {
+        FUN_006ba620_ext(&rot, other);
     } else {
-        FUN_006ba620(&rot, (float*)r);
+        rot = *(const Matrix3*)other;
+        flags = (uint16_t)(f | 2);
     }
-
-    float u = m4, v = m8, w = mc;
-    m4 = ((r->m[3] * v + r->m[6] * w) + r->m[0] * u);
-    m8 = ((r->m[1] * u + r->m[4] * v) + r->m[7] * w);
-    mc = ((r->m[2] * u + r->m[5] * v) + r->m[8] * w);
+    Vec3_006ba870& position = *(Vec3_006ba870*)&m4;
+    position = Rotate_006ba870(other, position);
     count = (uint16_t)(count + 1);
 }
 

@@ -24,3 +24,4 @@
 ../src/game/SPEngine/_at_006b0000.cpp  ??0FileListMsg@@QAE@PAUDropSource@@@Z  006bbc90  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?Destroy@FileListMsg@@QAEPAU1@D@Z  006bbd80  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?Apply@XForm2@@QAEXPBM@Z  006ba870  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  ?SetB@XForm2@@QAEXHH@Z  006bac90  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
