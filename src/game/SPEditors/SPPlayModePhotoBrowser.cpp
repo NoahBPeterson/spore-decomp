@@ -356,7 +356,7 @@ struct HeaderReader_s0063_2780 {
 };
 struct IMessageServer {
     virtual int m00(); virtual int m01(); virtual int m02(); virtual int m03(); virtual int m04();
-    virtual int m05(); virtual void PostMessage(void* target, void* msg, int a, int b);   /* +0x18 */ virtual int m07(); virtual int m08(); virtual int m09();
+    virtual int m05(); virtual void PostMessage(uint32_t messageID, void* msg, int a, int b);   /* +0x18 */ virtual int m07(); virtual int m08(); virtual int m09();
     virtual int m0a();
     virtual void AddListener(void* handler, uint32_t msgId, int priority);   // +0x2c
 };
@@ -526,7 +526,7 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {
     // external members
     bool CompareGuidAndTypeWithHeader(HeaderInfo* hdr, uint32_t u, int kind, wstring16_s0063_2780 s);   // 0x00631810
     bool ClearPhotoRef(cPlayModePhoto_s0063_2780* p);                                    // 0x00631a10
-    bool FUN_00633560(struct PhotoSavedArg* arg);                                       // 0x00633560
+    bool LoadThumbnail_(cJob& job);                                                     // 0x00633560
     void FUN_00631df0(cPlayModePhoto_s0063_2780* p);
     bool GetCreatureNameFromPhotoGUID(uint32_t guid, wstring16_s0063_2780* out);                 // 0x00631e50
     bool FUN_006312f0(void* a, void* b, void* c, wstring16_s0063_2780 s);
@@ -1374,8 +1374,6 @@ extern "C" const wchar_t g_13f5c04[];         // 0x013f5c04
 extern const wchar_t g_013ec468[];         // 0x013ec468
 extern "C" const unsigned char g_013f8f14[];   // 0x013f8f14
 extern void* gVt13eb898;                   // 0x013eb898 photo-query filter vtable
-extern void* gVtbl_13eb90c;                // 0x013eb90c
-extern void* vtbl_013fe50c;                // 0x013fe50c
 extern void* vtbl_013f1ab0;                // 0x013f1ab0
 extern void* vtbl_013ef094;                // 0x013ef094
 extern void* vtbl_014906ec;                // 0x014906ec
@@ -2282,71 +2280,83 @@ void cSPPlayModePhotoBrowser_s0063_2780::CapturePixels(void* stream, int idx, ui
     }
 }
 
+struct JobHandler_00633ac0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct JobCounted_00633ac0 {
+    virtual void Slot00();
+    volatile long mnRefCount;
+    JobCounted_00633ac0() { _InterlockedExchange(&mnRefCount, 0); }
+};
+struct PhotoKey_00633ac0 {
+    unsigned int mnInstance;
+    unsigned int mnType;
+    unsigned int mnGroup;
+    PhotoKey_00633ac0() : mnInstance(0), mnType(0), mnGroup(0) {}
+};
+struct ThumbnailJob_00633ac0 : JobHandler_00633ac0, JobCounted_00633ac0 {
+    PhotoKey_00633ac0 mKey;                 // +0x0c
+    unsigned int mnGuid;             // +0x18
+    unsigned int mnSlot;             // +0x1c
+    EA::UTFWin::IWindow* mpWindow;   // +0x20
+    bool mbFlag;                     // +0x24
+    unsigned int mnMessage;          // +0x28
+    unsigned int mnDeactivateCount;  // +0x2c
+    ThumbnailJob_00633ac0() : mnGuid(0), mnSlot(0), mpWindow(0), mbFlag(false), mnMessage(0), mnDeactivateCount(0) {}
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Slot00();
+};
+struct MessageSlots {
+    uint32_t mSlots[4][2];                // +0x08 one value per 8-byte slot
+    uint32_t mnMessage;                   // +0x28
+    uint32_t pad2c;
+    MessageSlots() : mnMessage(0) {}
+    void Set(int i, uint32_t v) { mSlots[i][0] = v; }
+};
+struct RefCountedMessage {                // vtable 0x013eb90c
+    virtual ~RefCountedMessage();
+    virtual int AddRef();
+    virtual int Release();
+    volatile long mnRefCount;
+    RefCountedMessage() { _InterlockedExchange(&mnRefCount, 0); }
+};
+struct ThumbnailPixelsMsg : MessageSlots, RefCountedMessage {   // vtable 0x013fe50c; cl puts the base with the vtable at +0
+    uint32_t mOwnedSlots;                 // +0x30
+    uint32_t pad34;
+    ThumbnailPixelsMsg() : mOwnedSlots(0) {}
+    virtual ~ThumbnailPixelsMsg();
+};
+__declspec(noalias) wstring16_s0063_2780 operator+(const wchar_t* lhs, const wstring16_s0063_2780& rhs);   // 0x006309e0
+
 // @ 0x00633560
-struct PhotoSavedInfo {                   // the object the message points at (arg + 8)
-    char pad0[0xc];
-    ResourceKey key;                      // +0x0c the photo's resource key
-    uint32_t guid;                        // +0x18
-    uint32_t index;                       // +0x1c the pixel-buffer slot
-    uint32_t id20;                        // +0x20
-    uint8_t flag;                         // +0x24
-    char pad25[3];
-    uint32_t target;                      // +0x28 who is told
-    uint32_t id2c;                        // +0x2c
-};
-struct PhotoSavedArg {
-    char pad0[8];
-    PhotoSavedInfo* mpInfo;               // +0x08
-};
-struct PhotoSavedMsg {                    // 0x38 bytes
-    const void* vptr;
-    long mRefCount;
-    uint32_t f08, f0c, f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34;
-};
-bool cSPPlayModePhotoBrowser_s0063_2780::FUN_00633560(PhotoSavedArg* arg)
+bool cSPPlayModePhotoBrowser_s0063_2780::LoadThumbnail_(cJob& job)
 {
-    PhotoSavedInfo* info = arg->mpInfo;
-    ResourceKey key = info->key;
-    uint32_t guid = info->guid;
-    uint32_t index = info->index;
-    uint32_t id20 = info->id20;
-    uint8_t flag = info->flag;
+    ThumbnailJob_00633ac0* request = (ThumbnailJob_00633ac0*)job.mpExtraObject.mpObject;
+    PhotoKey_00633ac0 key = request->mKey;
+    unsigned int photo_guid = request->mnGuid;
+    unsigned int index = request->mnSlot;
+    EA::UTFWin::IWindow* win = request->mpWindow;
+    bool inViewer = request->mbFlag;
     IResourceManager* resources = GetResourceManager();
     SaveArea* area = GetSaveArea(0x11ac196);
-    wstring16_s0063_2780 path;
-    resources->GetPathForKey(&key, &path);
-    wstring16_s0063_2780 full((wstring16_s0063_2780::NoInit()));
-    OperatorPlus(&full, area->GetPath(), &path);
-    FileStream* mem = (FileStream*)operator new[](0x22c, kEditorAllocName, 0, 0, 0, 0);
-    IFileStream* fs = 0;
-    if (mem) {
-        fs = (IFileStream*)new (mem) EA::IO::FileStream((const char*)0);
-        if (fs)
-            fs->AddRef();
-    }
-    fs->SetPath(full.mpBegin);
-    if (fs->Open(1, 6, 1, 0))
-        CapturePixels(fs, index, guid);
+    wstring16_s0063_2780 fileName;
+    resources->GetPathForKey(&key, &fileName);
+    wstring16_s0063_2780 filePath = area->GetPath() + fileName;
+    EA::AutoRefCount<IFileStream> stream((IFileStream*)new (kEditorAllocName, 0, 0, 0, 0) EA::IO::FileStream((const char*)0));
+    stream->SetPath(filePath.mpBegin);
+    if (stream->Open(1, 6, 1, 0))
+        CapturePixels(stream, index, photo_guid);
     IMessageServer* server = (IMessageServer*)SP::MessageServer();
-    if (server && info->target) {
-        PhotoSavedMsg* msg = (PhotoSavedMsg*)operator new[](0x38, kEditorAllocName, 0, 0, 0, 0);
-        if (msg) {
-            msg->f28 = 0;
-            msg->vptr = &gVtbl_13eb90c;
-            _InterlockedExchange(&msg->mRefCount, 0);
-            msg->f30 = 0;
-            msg->vptr = &vtbl_013fe50c;
-            _ReadWriteBarrier();
-            ((TF0)VTw(msg)[1])(msg);
-        }
-        msg->f08 = index;
-        msg->f10 = (flag != 0);
-        msg->f18 = id20;
-        msg->f20 = info->id2c;
-        server->PostMessage((void*)info->target, msg, 0, 0);
-        ((TF0)VTw(msg)[2])(msg);
+    if (server && request->mnMessage) {
+        EA::AutoRefCount<ThumbnailPixelsMsg> message(new (kEditorAllocName, 0, 0, 0, 0) ThumbnailPixelsMsg);
+        message->Set(0, index);
+        message->Set(1, inViewer != 0);
+        message->Set(2, (uint32_t)win);
+        message->Set(3, request->mnDeactivateCount);
+        server->PostMessage(request->mnMessage, message, 0, 0);
     }
-    fs->Release();
     return true;
 }
 
@@ -2476,34 +2486,6 @@ void SP::cSPPlayModePhotoBrowser::Init(SP::cSPPlayModeUI* ui)
     self->mDeactivateCount = 0;
 }
 
-struct JobHandler_00633ac0 {
-    virtual void AddRef();
-    virtual void Release();
-};
-struct JobCounted_00633ac0 {
-    virtual void Slot00();
-    volatile long mnRefCount;
-    JobCounted_00633ac0() { _InterlockedExchange(&mnRefCount, 0); }
-};
-struct PhotoKey_00633ac0 {
-    unsigned int mnInstance;
-    unsigned int mnType;
-    unsigned int mnGroup;
-    PhotoKey_00633ac0() : mnInstance(0), mnType(0), mnGroup(0) {}
-};
-struct ThumbnailJob_00633ac0 : JobHandler_00633ac0, JobCounted_00633ac0 {
-    PhotoKey_00633ac0 mKey;                 // +0x0c
-    unsigned int mnGuid;             // +0x18
-    unsigned int mnSlot;             // +0x1c
-    EA::UTFWin::IWindow* mpWindow;   // +0x20
-    bool mbFlag;                     // +0x24
-    unsigned int mnMessage;          // +0x28
-    unsigned int mnDeactivateCount;  // +0x2c
-    ThumbnailJob_00633ac0() : mnGuid(0), mnSlot(0), mpWindow(0), mbFlag(false), mnMessage(0), mnDeactivateCount(0) {}
-    virtual void AddRef();
-    virtual void Release();
-    virtual void Slot00();
-};
 template <typename T>
 struct JobRef_00633ac0 {
     T* mpObject;
