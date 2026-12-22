@@ -680,91 +680,6 @@ struct Factory_s004341c0 {
 };
 extern Factory_s004341c0* MessageManager(); // FUN_00401050
 
-// @ 0x004341c0
-void Effect::Stop()
-{
-    if (instance.get()) {
-        IRefObject* u;
-        IRefObject* t = u;
-        t = instance.mp;
-        t->Stop(0);
-        instance.Clear();
-    }
-    active = false;
-    flag = false;
-    IRenderer_s004341c0* r = owner->renderer;
-    int h = owner->handle;
-    r->SetParamF(h, id, 0.0f, 0);
-    if (hasPos) {
-        Vec4 v = { pos.x, pos.y, pos.z, 1.0f };
-        owner->SetPosition(v);
-    }
-    owner->Refresh();
-}
-
-// @ 0x004342f0
-void Effect::Start(int newId, float newSpeed)
-{
-    if (IsActive()) {
-        Stop();
-    }
-    if (owner->GetModel()) {
-        hasPos = true;
-        pos = *(Vec3*)((char*)owner->GetModel() + 0x4c);
-    }
-    owner->NotifyStart();
-    id = newId;
-    speed = newSpeed;
-    {
-        IRenderer_s004341c0* r = owner->renderer;
-        int h = owner->handle;
-        r->SetParamF(h, id, 1.0f, 0);
-    }
-    {
-        IRenderer_s004341c0* r = owner->renderer;
-        int h = owner->handle;
-        r->SetOption(h, id, 3, 0.0f, 0);
-    }
-    {
-        IRenderer_s004341c0* r = owner->renderer;
-        int h = owner->handle;
-        r->SetParamA(h, id, 0.0f, 0);
-    }
-    owner->Refresh();
-    float lo = 0.0f, hi = 0.0f;
-    {
-        IRenderer_s004341c0* r = owner->renderer;
-        int h = owner->handle;
-        r->GetRange(h, id, &lo, &hi, 0);
-    }
-    length = hi - lo;
-    start = 0.0f;
-    if (source) {
-        KeyData key;
-        key.BuildKey(owner->GetKey());
-        ParamBuilder msg;
-        msg.value = key.value;
-        msg.count++;
-        msg.key[0] = key.key[0];
-        msg.key[1] = key.key[1];
-        msg.key[2] = key.key[2];
-        msg.flags |= 4;
-        msg.count++;
-        msg.body = key.body;
-        msg.flags |= 2;
-        msg.count++;
-        Factory_s004341c0* f = MessageManager();
-        IntrusivePtr_s004341c0* slot = &instance;
-        IRefObject* created = f->Create(source, 0, &msg, this);
-        IRefObject* old = slot->mp;
-        if (old != created) {
-            if (created) created->AddRef();
-            slot->mp = created;
-            if (old) old->Release();
-        }
-    }
-    active = true;
-}
 }  // namespace m004341c0
 
 // ===========================================================================
@@ -1400,17 +1315,6 @@ void Tracker::SetOffsetA(Vector3_s0043 v, bool abs)
     }
 }
 
-// @ 0x00438270
-void Tracker::SetVecC(Vector3_s0043 v)
-{
-    mVecC = v;
-}
-
-// @ 0x00438420
-bool Tracker::HasRelevantPoints2(Ctx* ctx)
-{
-    return HasRelevantPoints(ctx);
-}
 }  // namespace m00437b00
 
 // @ 0x0043a460

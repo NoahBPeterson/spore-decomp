@@ -3,3 +3,4 @@
 00a67370 203 Hashtable::DoInsertValue: complete; rehash path + register allocation differ; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE; difftest FAIL (5/5 valid)
 00a67570 90 SymbolManager::GetSymbolFromName: complete; hashtable lookup register allocation differs; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE; difftest UNSUPPORTED (0/400 valid) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, ret#3 ebx]
 009a6dd0  0  other: restored from match/slices/s009a69d0/s009a69d0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00a674d0  0  migrate: byte-exact in match/slices/s00a674d0/s00a674d0.cpp, not yet in src/game: check unavailable

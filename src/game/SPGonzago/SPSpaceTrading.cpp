@@ -2544,6 +2544,38 @@ void* cGameNounManager_s0103_93a0::CreatePlanetaryArtifact()
     return 0;
 }
 
+// Declarations the functions below use (from _at_01030000.cpp).
+// ---- items of slice s010377f0 end
+
+// ---- items of slice s0103a0a0 begin
+struct Sub_s0103a0a0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06();
+    virtual void Notify(void* arg);   // vtable +0x1c
+};
+
+struct Entry_s0103a0a0 {
+    char pad[8];
+    Sub_s0103a0a0 mSub;    // +8
+};
+
+struct EntryVec_s0103a0a0 {
+    Entry_s0103a0a0** mpBegin;
+    Entry_s0103a0a0** mpEnd;
+};
+
+// @ 0x0103a0a0
+bool __cdecl FUN_0103a0a0(void* arg, EntryVec_s0103a0a0* vec)
+{
+    Entry_s0103a0a0** end = vec->mpEnd;
+    for (Entry_s0103a0a0** it = vec->mpBegin; it != end; ++it)
+    {
+        if (*it)
+            (*it)->mSub.Notify(arg);
+    }
+    return true;
+}
+
 // @ 0x0103a0e0
 void eastl_insertion_sort(cSpaceInventoryItemPtr* pBegin, cSpaceInventoryItemPtr* pEnd, ItemPtrCompare pCompare)
 {

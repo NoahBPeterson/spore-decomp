@@ -6,6 +6,7 @@
 #include <malloc.h>
 #include <new>
 #include <string.h>
+#include <stdlib.h>
 #include <xmmintrin.h>
 
 #include "EA/AutoRefCount.h"
@@ -46,6 +47,7 @@
 #include "rw/core/arena/ArenaIterator.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "rw/graphics/IndexBuffer.h"
+#include <math.h>
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/VertexBuffer.h"
 #include "SP/Accessor.h"
@@ -1399,6 +1401,161 @@ extern "C" void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* o
     return r;
 }
 
+// Declarations the functions below use (from _at_00760000.cpp).
+namespace SP {
+struct Alloc16c8b44_s0076_1dc0 {
+    void* allocate(int a, int b, int c, int d, int e, int f, int g, int h);      // 0x00928a30
+};
+}
+
+extern SP::Alloc16c8b44_s0076_1dc0* g_alloc_s0076_1dc0;
+
+struct Map262890 {
+};
+
+extern Map262890 g_1538ff0;
+
+extern Map262890 g_1539010;
+
+struct ItemPool_00762d70 {
+    __declspec(noalias) void Release(void* block);   // 0x009276c0
+};
+
+struct ItemStorage_00762d70 {
+    __declspec(noalias) void DoInsertValue(unsigned int* position, const unsigned int& value);   // 0x006c1570
+};
+
+struct ItemMap_00762d70 {
+    __declspec(noalias) void erase(const unsigned int* key);   // 0x00762890
+};
+
+extern "C" __declspec(noalias) void __fastcall DestroyData_00762d70(void* data);
+
+extern "C" __declspec(noalias) void __fastcall DestroyItem_00762d70(void** item);
+
+extern "C" __declspec(noalias) void __fastcall DestroyDeclaration_00762d70(void* declaration);
+
+struct ItemSlot_00762d70 {
+    void* mpItem;
+    explicit ItemSlot_00762d70(void* item) : mpItem(item) {}
+};
+
+inline void* operator new(size_t, ItemSlot_00762d70* where) throw() { return where; }
+
+template <typename T, int kCount>
+struct FixedVector_00762d70 {
+    T* mpBegin;   // +0x00
+    T* mpEnd;   // +0x04
+    T* mpCapacity;   // +0x08
+    unsigned int mnAllocator;   // +0x0c
+    T* mpPoolBegin;   // +0x10
+    unsigned int mnPad14;
+    T mBuffer[kCount];   // +0x18
+    FixedVector_00762d70() : mpPoolBegin(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + kCount;
+    }
+    static void DestroyRange(T* first, T* last)
+    {
+        for (; first < last; ++first)
+            first->~T();
+    }
+    ~FixedVector_00762d70()
+    {
+        DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((ItemSlot_00762d70*)mpEnd++) ItemSlot_00762d70(value);
+        else
+            ((ItemStorage_00762d70*)this)->DoInsertValue((unsigned int*)mpEnd, (const unsigned int&)value);
+    }
+};
+
+static inline void** FindItem_00762d70(void** first, void** last, void* const& value)
+{
+    while (first != last && *first != value)
+        ++first;
+    return first;
+}
+
+struct LightArray_00762d70 {
+    char mPad00[8];
+    void* mpDeclaration;   // +0x08
+    char mPad0C[4];
+    int mnItems;   // +0x10
+    char mPad14[0x10];
+    void** mItems[1];   // +0x24
+};
+
+// @ 0x00762d70
+void __cdecl TeardownLightArrays(int count, void** arrays)
+{
+    FixedVector_00762d70<void*, 32> seen;   // items already torn down
+    for (int i = 0; i < count; ++i) {
+        const int itemCount = ((LightArray_00762d70*)arrays[i])->mnItems;
+        for (int j = 0; j < itemCount; ++j) {
+            void** item = ((LightArray_00762d70*)arrays[i])->mItems[j];
+            void* const& entry = item;
+            if (FindItem_00762d70(seen.mpBegin, seen.mpEnd, entry) == seen.mpEnd) {
+                void* const data = *item;
+                DestroyData_00762d70(data);
+                ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(data);
+                const unsigned int key = (unsigned int)item;
+                ((ItemMap_00762d70*)&g_1538ff0)->erase((const unsigned int*)&key);
+                DestroyItem_00762d70(item);
+                ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(item);
+                seen.push_back(entry);
+            }
+        }
+        void* const declaration = ((LightArray_00762d70*)arrays[i])->mpDeclaration;
+        const unsigned int declarationKey = (unsigned int)declaration;
+        ((ItemMap_00762d70*)&g_1539010)->erase(&declarationKey);
+        DestroyDeclaration_00762d70(declaration);
+        ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(declaration);
+        ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(arrays[i]);
+    }
+}
+
+// @ 0x00762f00
+extern "C" void __cdecl SetFlag1630180(unsigned char v) throw(...)
+{ g_flags1630180 = v; }
+
+// Declarations the functions below use (from _at_00760000.cpp).
+struct LockMap { void read64(); void store(int, int); };
+
+struct Obj762f30 { int a4, a8; };
+
+struct Init_00762f30 {
+    static __forceinline void* Copy(Obj762f30* p, const int* src)
+    {
+        p->a4 = src[0];
+        p->a8 = src[1];
+        ((LockMap*)((char*)p + 8))->store(0, 0);
+        return p;
+    }
+    static __forceinline void* Clear(Obj762f30* p)
+    {
+        ((LockMap*)((char*)p + 8))->store(0, 0);
+        return p;
+    }
+};
+
+// @ 0x00762f30
+void* __stdcall MakeObj762f30(const int* src)
+{
+    if (src != 0) {
+        Obj762f30* p = (Obj762f30*)operator new[](0x10, "App", 0, 0, 0, 0);
+        return p != 0 ? Init_00762f30::Copy(p, src) : 0;
+    }
+    Obj762f30* p = (Obj762f30*)operator new[](0x10, "App", 0, 0, 0, 0);
+    return p != 0 ? Init_00762f30::Clear(p) : 0;
+}
+
 // @ 0x00762fa0
 void* HandleMap::Insert(void* out, const void* key)
 {
@@ -1545,6 +1702,25 @@ Color3 __cdecl ResolveColor(KeyDef* def)
         }
     }
     return *(Color3*)def;
+}
+
+// Declarations the functions below use (from _at_00760000.cpp).
+// 0x67dd10 is SP::App() (declared in SP/Accessor.h)
+static inline void Deallocate(void* p) { operator delete[](p); }
+
+namespace port_00760ca0 {
+void Deallocate(void* p);
+}
+
+// 0x763470 release
+struct Owner763470 { char pad[0x18]; void* mpData; void Release(); };
+
+// @ 0x00763470
+void Owner763470::Release()
+{
+    if (mpData)
+        Deallocate(mpData);
+    mpData = 0;
 }
 
 // @ 0x00763490
@@ -1803,6 +1979,12 @@ void UniqVec::AddUnique(int v)
     mArr[mCount] = v;
     mCount++;
 }
+
+// Declarations the functions below use (from _at_00760000.cpp).
+extern "C" void __cdecl RW_11e2690();
+
+// @ 0x00763ca0
+void FUN_00763ca0() { RW_11e2690(); }
 
 // @ 0x00763cb0
 uint32_t __cdecl EmbeddedStateTextureFixup(EmbeddedStateView* hard, RasterThing* raster)
@@ -2380,6 +2562,12 @@ extern "C" void __cdecl UninitializedFillRec7c(Rec7cIter_00765 first, unsigned n
         new (v) Rec7c(a);
     }
 }
+
+// Declarations the functions below use (from _at_00760000.cpp).
+void __cdecl FUN_004b5440();
+
+// @ 0x007652b0
+void FUN_007652b0() { FUN_004b5440(); }
 
 // @ 0x007652c0
 bool AsyncReqRaster::Start(JobRef* out)

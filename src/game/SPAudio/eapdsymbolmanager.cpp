@@ -1073,6 +1073,48 @@ bool EapdSystemOverflow::Init(uint32_t size, uint32_t a3, uint32_t a4)
     return p != 0;
 }
 
+// @ 0x00a66900
+void* EapdSystemOverflow::Alloc(uint32_t n)
+{
+    char* cur = (char*)mpCursor;
+    void* r = cur;
+    if ((uint32_t)cur + n <= (uint32_t)mpLimit)
+        mpCursor = cur + n;
+    else
+        r = ((void* (__thiscall*)(void*, uint32_t))(*(void***)((char*)this + 0x10))[2])((char*)this + 0x10, n);
+    if (r)
+        mUsed += n;
+    return r;
+}
+
+// @ 0x00a66930
+void EapdSystemOverflow::Free(void* p)
+{
+    if ((uint32_t)p >= (uint32_t)mpArena && (uint32_t)p < (uint32_t)mpLimit)
+        return;
+    void* a = (char*)this + 0x10;
+    ((void (__thiscall*)(void*, void*))(*(void***)a)[3])(a, p);
+}
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+// ---- items of slice s00a63dd0 end
+
+// ---- items of slice s00a65f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
+extern "C" __declspec(dllimport) int __cdecl tolower(int c);
+
+// @ 0x00a66970
+extern "C" uint32_t EapdHashString(const char* s) throw(...)
+{
+    uint32_t h = 0x811c9dc5;
+    uint32_t c = (uint8_t)*s;
+    while (c != 0) {
+        ++s;
+        h = h * 0x1000193 ^ (uint32_t)tolower((int)c);
+        c = (uint8_t)*s;
+    }
+    return h;
+}
+
 // @ 0x00a669b0
 uint32_t SymbolManager::HashCall(uint32_t a)
 {
@@ -1591,6 +1633,14 @@ struct SymbolAllocator_00a674e0 {
     virtual void Slot1();
     virtual void* Allocate(uint32_t size);   // +0x08
 };
+
+// Declarations the functions below use (from _at_00a60000.cpp).
+// ---- slice s00a674d0 ----------------------------------------------------
+extern void RW_0xa672e0();
+
+// @ 0x00a674d0
+void FUN_00a674d0() { RW_0xa672e0(); }
+
 // @ 0x00a674e0
 bool SymbolManager::InsertSymbol(uint32_t hash, const char* name, EA::Audio::Eapd::t_symbol* out)
 {

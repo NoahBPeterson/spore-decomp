@@ -72,3 +72,4 @@
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?CopyBackwardCounted@mig_s0042dee0@@YAPAUCountedRef_s0042dee0@1@PAU21@00@Z  0042e6e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?CopyBackwardThreaded@mig_s0042dee0@@YAPAUThreadedRef_s0042dee0@1@PAU21@00@Z  0042e760  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCinematicManager.cpp  ?UninitializedFillNThreaded@mig_s0042dee0@@YAXU?$It_s0042dee0@UThreadedRef_s0042dee0@mig_s0042dee0@@@1@IPBUThreadedRef_s0042dee0@1@UTag_s0042dee0@1@@Z  0042e7e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCinematicManager.cpp  ?FUN_0045daa0@@YAHHHH@Z  0045daa0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

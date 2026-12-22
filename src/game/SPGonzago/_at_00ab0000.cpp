@@ -322,50 +322,6 @@ void cInteractionAgent::SetDebugDisplayStatus(bool bDisplay)
 // ---- items of slice s00ab0720 begin ----
 struct C_00aaf670 { void FUN_00aaf670(unsigned int); };
 
-// @ 0x00ab0720
-extern "C" int __fastcall FUN_00ab0720(char* self, int edx_unused)
-{
-    int t1003;
-    int t1004;
-    int t1006;
-    int t1008;
-    int t1009;
-    int t1010;
-    int t1011;
-    int t1016;
-    int t1019;
-    t1003 = (int)((int)(self));
-    t1004 = (int)(t1003 + (int)24);
-    t1006 = (int)(*(int*)((char*)(t1004)));
-    if (t1006 != t1004) {
-        do {
-            t1008 = (int)(*(int*)((char*)(t1006) + 4));
-            t1009 = (int)(*(int*)((char*)(t1006)));
-            *(int*)((char*)(t1008)) = (int)(t1009);
-            t1010 = (int)(t1006);
-            *(int*)((char*)(t1009) + 4) = (int)(t1008);
-            *(int*)((char*)(t1006)) = (int)((int)0);
-            *(int*)((char*)(t1006) + 4) = (int)((int)0);
-            *(int*)((char*)(t1003) + 32) -= (int)1;
-            t1011 = (int)(t1003);
-            t1006 = (int)(t1009);
-            ((C_00aaf670*)(t1011))->FUN_00aaf670((unsigned int)(t1010));
-        } while (t1009 != t1004);
-    }
-    t1016 = (int)(*(int*)((char*)(t1004)));
-    if (t1016 != t1004) {
-        do {
-            t1019 = (int)(*(int*)((char*)(t1016)));
-            *(int*)((char*)(t1016) + 4) = (int)((int)0);
-            *(int*)((char*)(t1016)) = (int)((int)0);
-            t1016 = (int)(t1019);
-        } while (t1019 != t1004);
-    }
-    *(int*)((char*)(t1004)) = (int)(t1004);
-    *(int*)((char*)(t1004) + 4) = (int)(t1004);
-    return (int)(t1016);
-}
-
 // ---- items of slice s00ab3250 begin ----
 struct Entry16 {
     int mLo;
@@ -721,17 +677,6 @@ void Ribbon_s00ab22f0::SetValue(int value)
             vcallA2_s00ab22f0<IObj_s00ab22f0, 0x24>(p, this->mIndex, value);
         }
     }
-}
-
-// @ 0x00ab2890
-void Notice_s00ab22f0::NotifySet(int value)
-{
-    IObj_s00ab22f0* p;
-    int   idx;
-    *(int*)((char*)this + 0x1c) = value;
-    p = this->mObj;
-    idx = vcallR_s00ab22f0<IObj_s00ab22f0, 0x30>(p);
-    ((RibbonBase_s00ab22f0*)((char*)this - 8))->FUN_00ab22f0((IRes*)idx);
 }
 
 // @ 0x00ab2910
@@ -1140,11 +1085,7 @@ int RibbonQuadWriter_s00ab22f0::FUN_00ab3100(int param_2, int param_3, int param
 
 // ---- remaining functions of this address range, migrated from match/slices ----
 // Their notes (and, for the byte-exact ones, their full source) live in the row files beside this .cpp.
-// @ 0x00ab0c30  -- EA::Swarm::cParticlesEffect::~cParticlesEffect (match/slices/s00ab0590)
-// @ 0x00ab0cf0  -- EA::Swarm::IStoppable::Stop (match/slices/s00ab0590)
 // @ 0x00ab1400  -- EA::Swarm::cParticlesEffect::AddRateCurveParticles (match/slices/s00ab1400)
-// @ 0x00ab17e0  -- CreateParticlesEffect (match/slices/s00ab1400)
-// @ 0x00ab1840  -- EA::Swarm::cParticlesEffect::GenerateNewParticles (match/slices/s00ab1400)
 // @ 0x00ab18d0  -- EA::Swarm::cParticlesEffect::ApplyEffect (match/slices/s00ab1400)
 // @ 0x00ab22f0  -- RibbonBase::FUN_00ab22f0 (match/slices/s00ab22f0)
 // 0x00ab3370 -- EA::Swarm::cRibbonEffect quad streaming (match/slices/s00ab3370); definition below with its marker
@@ -3744,43 +3685,6 @@ void cParticlesEffect::Emit(float dt)
     }
 }
 
-// @ 0x00ab0c30
-cParticlesEffect::~cParticlesEffect()
-{
-    *(void***)this = gParticleEffectBase0Table;
-    *(void***)((char*)this + 4) = gParticleEffectBase1Table;
-    *(void***)((char*)this + 8) = gParticleEffectComponentTable;
-    mpRefCountTable = gParticleEffectRefCountTable;
-    _ReadWriteBarrier();
-    if (mpStopSlot)
-        mpStopSlot->mSink.Release();
-}
-
-// @ 0x00ab0cf0
-void IStoppable::Stop(int nStop)
-{
-#define PE (*((cParticlesEffect*)((char*)this - 8)))
-    if (!PE.mStarted)
-        return;
-    if (PE.mpStopSlot && PE.mParticles.mCount == 0)
-        PE.mpStopSlot->mSink.OnStop(nStop);
-    PE.mDelayedStopActive = (nStop == 0);
-    if (PE.mDelayedStopActive)
-        return;
-    PE.mStarted = false;
-    PE.StepFrame();
-    if (PE.mSoundIndex >= 0) {
-        IAudioHandle_s00ab0590* pHandle = PE.mpAudioSource->GetHandle();
-        pHandle->StopFirst(PE.mSoundIndex, 0);
-        return;
-    }
-    if (PE.mSoundIndex2 >= 0) {
-        IAudioHandle_s00ab0590* pHandle = PE.mpAudioSource->GetHandle();
-        pHandle->StopSecond(PE.mSoundIndex2, 0);
-    }
-#undef PE
-}
-
 } }  // namespace EA::Swarm
 
 // ---- items of slice s00ab1400 begin ----
@@ -3829,45 +3733,6 @@ public:
     void  GenerateNewParticles(float);               // 0x00ab1840
 };
 void* __cdecl SwarmAllocDebug(unsigned size, const char* pName, int, int, const char*, int); // 0x00f473a0
-
-// @ 0x00ab17e0
-cComponentBase_s00ab1400* __cdecl CreateParticlesEffect(unsigned a, unsigned b)
-{
-    cParticlesEffect_s00ab1400* pEffect =
-        (cParticlesEffect_s00ab1400*)SwarmAllocDebug(0x240, (const char*)g_13f1fdc, 0, 0, 0, 0);
-    if (pEffect != 0) {
-        pEffect = pEffect->ConstructInPlace(a, b);
-        if (pEffect != 0)
-            return static_cast<cComponentBase_s00ab1400*>(pEffect);
-    }
-    return 0;
-}
-
-// @ 0x00ab1840
-void cParticlesEffect_s00ab1400::GenerateNewParticles(float deltaTime)
-{
-    if (mRetriggerTime > 0.0f) {
-        mRetriggerTime -= deltaTime;
-        if (mRetriggerTime > 0.0f)
-            return;
-        deltaTime = -mRetriggerTime;
-    }
-
-    if (this->mDesc->mPrerollTime > *(const float*)g_13eb960) {
-        float preroll = this->mDesc->mPrerollTime - *(const float*)g_13eb960;
-        if (preroll < deltaTime)
-            deltaTime = preroll;
-    }
-
-    unsigned flags = this->mDesc->mDescFlags.mWord[0];
-    unsigned char lodEmit = (unsigned char)(flags >> 1);
-    if (lodEmit & 1)
-        this->Emit(deltaTime);
-    else if (flags & 1)
-        this->AddRateCurveParticles(deltaTime);
-    else
-        this->Update(deltaTime);
-}
 
 } }  // namespace EA::Swarm
 

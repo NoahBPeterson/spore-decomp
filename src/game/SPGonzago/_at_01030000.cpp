@@ -619,14 +619,3 @@ void SP_CaptureImposterModel(void* pPlanet)
     }
 }
 
-// @ 0x0103a0a0
-bool __cdecl FUN_0103a0a0(void* arg, EntryVec_s0103a0a0* vec)
-{
-    Entry_s0103a0a0** end = vec->mpEnd;
-    for (Entry_s0103a0a0** it = vec->mpBegin; it != end; ++it)
-    {
-        if (*it)
-            (*it)->mSub.Notify(arg);
-    }
-    return true;
-}

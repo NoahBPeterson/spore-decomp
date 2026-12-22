@@ -5954,6 +5954,283 @@ void FadeController::Stop()
     fadingOut = 1;
 }
 
+// Declarations the functions below use (from _at_00430000.cpp).
+namespace SP {
+struct Vec3 { float x, y, z; };
+}
+
+namespace SP {
+struct Vec4 {
+    float x, y, z, w;
+    Vec4() {}
+    Vec4(const Vec4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+}
+
+namespace m00432f10 {
+struct Entry { uint32_t id0; uint32_t id1; uint32_t pad8; int other; char pad2[0x1d8 - 0x10]; };
+}
+
+namespace m00432f10 {
+struct EntryVec {
+    Entry* mBegin; Entry* mEnd; Entry* mCap;
+    int size() { return mEnd - mBegin; }
+};
+}
+
+namespace m00432f10 {
+struct Owner {
+    char pad0[0x18]; uint32_t key;
+    char pad1[0x98 - 0x1c]; EntryVec entries;
+    uint32_t GetKey() { return key; }
+};
+}
+
+namespace m00433800 {
+struct Mixer {
+    virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3();
+    virtual void p4(); virtual void p5(); virtual void p6(); virtual void p7();
+    virtual void p8(); virtual void p9(); virtual void p10(); virtual void p11();
+    virtual void p12(); virtual void p13(); virtual void p14(); virtual void p15();
+    virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19();
+    virtual void p20(); virtual void p21(); virtual void p22(); virtual void p23();
+    virtual void p24(); virtual void p25(); virtual void p26(); virtual void p27();
+    virtual void p28();
+    virtual void SetValue(uint32_t key, uint32_t id, float v, int flag);   // slot 0x74
+    virtual void SetFade(uint32_t key, uint32_t id, float v, int flag);    // slot 0x78
+};
+}
+
+namespace m00433800 {
+struct Owner {
+    uint32_t pad0[4];
+    uint32_t key;      // +0x10
+    uint32_t pad1;
+    Mixer*   mixer;    // +0x18
+    void* GetSource();       // 0043D220
+    void  Refresh();         // 0043D420
+};
+}
+
+namespace m004341c0 {
+struct Vec3 { float x, y, z; };
+}
+
+namespace m004341c0 {
+struct Vec4 { float x, y, z, w; };
+}
+
+namespace m004341c0 {
+struct IRefObject {
+    virtual void AddRef();       // +0
+    virtual void Release();      // +4
+    virtual void v2();
+    virtual void Stop(int flag); // +0xc
+};
+}
+
+namespace m004341c0 {
+struct IRenderer_s004341c0 {
+    virtual void p00(); virtual void p01(); virtual void p02(); virtual void p03();
+    virtual void p04(); virtual void p05(); virtual void p06(); virtual void p07();
+    virtual void p08(); virtual void p09(); virtual void p10(); virtual void p11();
+    virtual void p12(); virtual void p13(); virtual void p14(); virtual void p15();
+    virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19();
+    virtual void p1A(); virtual void p1B(); virtual void p1C(); virtual void p1D();
+    virtual void p1E(); virtual void p1F0();
+    virtual void p20(); virtual void p21();
+    virtual void SetOption(int handle, int id, int a, float b, int c); // +0x70
+    virtual void SetParamA(int handle, int id, float a, int b);        // +0x74
+    virtual void SetParamF(int handle, int id, float f, int b);      // +0x78
+    virtual void p22();
+    virtual void GetRange(int handle, int id, float* a, float* b, int c); // +0x80
+};
+}
+
+namespace m004341c0 {
+struct Owner {
+    char pad0[0x10];
+    int handle;     // +0x10
+    int pad14;
+    IRenderer_s004341c0* renderer; // +0x18
+    void* GetModel();    // FUN_0047e680
+    void Refresh();      // FUN_0043d420
+    void* GetKey();      // FUN_0043d220
+    void NotifyStart();  // FUN_00448a80
+    void SetPosition(Vec4 v); // FUN_00448690
+};
+}
+
+namespace m004341c0 {
+struct IntrusivePtr_s004341c0 {
+    IRefObject* mp;
+    __forceinline IRefObject* operator->() const { return mp; }
+    __forceinline IRefObject* get() const { IRefObject* t = mp; return t; }
+    __forceinline void Reset(IRefObject* p)
+    {
+        IRefObject* old = mp;
+        if (p) p->AddRef();
+        mp = p;
+        if (old) old->Release();
+    }
+    __forceinline void Clear() { if (mp) Reset(0); }
+};
+}
+
+namespace m004341c0 {
+struct Effect {
+    int id;          // +0
+    float length;    // +4
+    float start;     // +8
+    float speed;     // +0xc
+    bool hasPos;     // +0x10
+    bool active;     // +0x11
+    void* source;    // +0x14
+    Vec3 pos;        // +0x18
+    unsigned char pad24[5];
+    bool flag;       // +0x29
+    unsigned char pad2a[2];
+    Owner* owner;    // +0x2c
+    IntrusivePtr_s004341c0 instance; // +0x30
+
+    bool IsActive();       // FUN_00434100
+    void Stop();
+    void Start(int newId, float newSpeed);
+    bool Prepare();        // FUN_00434100 (inlined check)
+};
+}
+
+namespace m004341c0 {
+void Reset(Effect* e);
+}
+
+namespace m004341c0 {
+// @ 0x004341c0
+void Effect::Stop()
+{
+    if (instance.get()) {
+        IRefObject* u;
+        IRefObject* t = u;
+        t = instance.mp;
+        t->Stop(0);
+        instance.Clear();
+    }
+    active = false;
+    flag = false;
+    IRenderer_s004341c0* r = owner->renderer;
+    int h = owner->handle;
+    r->SetParamF(h, id, 0.0f, 0);
+    if (hasPos) {
+        Vec4 v = { pos.x, pos.y, pos.z, 1.0f };
+        owner->SetPosition(v);
+    }
+    owner->Refresh();
+}
+}
+
+// Declarations the functions below use (from _at_00430000.cpp).
+namespace m004341c0 {
+struct Body9 { unsigned b[9]; };
+}
+
+namespace m004341c0 {
+struct KeyData {
+    unsigned short flags;
+    unsigned short count;
+    unsigned key[3];
+    float value;     // +0x10
+    Body9 body;      // +0x14
+    void BuildKey(void* k);  // FUN_0040ce80
+};
+}
+
+namespace m004341c0 {
+struct ParamBuilder {
+    unsigned short flags;
+    unsigned short count;
+    unsigned key[3];
+    float value;     // +0x10
+    Body9 body;      // +0x14
+    ParamBuilder();  // FUN_00434040
+};
+}
+
+namespace m004341c0 {
+struct Factory_s004341c0 {
+    IRefObject* Create(void* src, int zero, ParamBuilder* pb, Effect* owner); // FUN_0045ac20
+};
+}
+
+namespace m004341c0 {
+extern Factory_s004341c0* MessageManager();
+}
+
+namespace m004341c0 {
+// @ 0x004342f0
+void Effect::Start(int newId, float newSpeed)
+{
+    if (IsActive()) {
+        Stop();
+    }
+    if (owner->GetModel()) {
+        hasPos = true;
+        pos = *(Vec3*)((char*)owner->GetModel() + 0x4c);
+    }
+    owner->NotifyStart();
+    id = newId;
+    speed = newSpeed;
+    {
+        IRenderer_s004341c0* r = owner->renderer;
+        int h = owner->handle;
+        r->SetParamF(h, id, 1.0f, 0);
+    }
+    {
+        IRenderer_s004341c0* r = owner->renderer;
+        int h = owner->handle;
+        r->SetOption(h, id, 3, 0.0f, 0);
+    }
+    {
+        IRenderer_s004341c0* r = owner->renderer;
+        int h = owner->handle;
+        r->SetParamA(h, id, 0.0f, 0);
+    }
+    owner->Refresh();
+    float lo = 0.0f, hi = 0.0f;
+    {
+        IRenderer_s004341c0* r = owner->renderer;
+        int h = owner->handle;
+        r->GetRange(h, id, &lo, &hi, 0);
+    }
+    length = hi - lo;
+    start = 0.0f;
+    if (source) {
+        KeyData key;
+        key.BuildKey(owner->GetKey());
+        ParamBuilder msg;
+        msg.value = key.value;
+        msg.count++;
+        msg.key[0] = key.key[0];
+        msg.key[1] = key.key[1];
+        msg.key[2] = key.key[2];
+        msg.flags |= 4;
+        msg.count++;
+        msg.body = key.body;
+        msg.flags |= 2;
+        msg.count++;
+        Factory_s004341c0* f = MessageManager();
+        IntrusivePtr_s004341c0* slot = &instance;
+        IRefObject* created = f->Create(source, 0, &msg, this);
+        IRefObject* old = slot->mp;
+        if (old != created) {
+            if (created) created->AddRef();
+            slot->mp = created;
+            if (old) old->Release();
+        }
+    }
+    active = true;
+}
+}
+
 // @ 0x00435e90
 int GetRecorderState()
 {

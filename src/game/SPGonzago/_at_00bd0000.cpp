@@ -1248,34 +1248,6 @@ struct PairOwnerView {
     virtual CityFlatten* GetFlatten();
 };
 
-// @ 0x00bd2560
-void __fastcall Fn_00bd2560(void* pInner, void* pEdx, cStr8* pStr)
-{
-    struct PairStorage {
-        cPairVec vec;
-        unsigned allocator[2];
-        unsigned heapBacked;
-        cPair buffer[64];
-    } storage;
-    cPairVec& vec = storage.vec;
-    cPair* buffer = storage.buffer;
-    vec.mpBegin = buffer;
-    vec.mpEnd = buffer;
-    vec.mpCap = buffer + 64;
-    storage.heapBacked = 0;
-
-    PairOwnerView* outer = (PairOwnerView*)((char*)pInner - 0x34);
-    outer->GetFlatten()->Flatten5a4((PairVec*)&vec);
-
-    int nCount = (int)(vec.mpEnd - vec.mpBegin);
-    for (int i = 0; i < nCount; ++i)
-        pStr->append_sprintf("\n%d: %d", vec.mpBegin[i].x, vec.mpBegin[i].y);
-
-    cPair* pBegin = vec.mpBegin;
-    if (pBegin != 0 && ((int*)pBegin)[-1] != 0)
-        operator delete[](pBegin);
-}
-
 // @ 0x00bd2600
 cBuildingScenario::cBuildingScenario()
 {

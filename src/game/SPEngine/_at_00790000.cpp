@@ -2884,12 +2884,6 @@ static inline unsigned short* uninitialized_copy_79b150(const unsigned short* fi
 }
 }
 
-// @ 0x0079b520  record "new vertex on edge i..j at parameter t"
-void SplitCtx::AddEdge(int sub, int i, int j, float t)
-{
-    mVerts.push_back(Rec16(sub, i, j, t));
-}
-
 struct VCtor_79a5a0 { VCtor_79a5a0 *c0(int *); VCtor_79a5a0 *c1(int *); VCtor_79a5a0 *c2(int *); VCtor_79a5a0 *c3(int *); VCtor_79a5a0 *c4(int *); };
 struct VCtor16_79a5a0 { VCtor16_79a5a0 *c0(int *); };
 int FUN_0079a5a0(int param_1, int param_2);  // moved to SPGraphicsSplitModel.cpp

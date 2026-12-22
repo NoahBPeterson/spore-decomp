@@ -1447,22 +1447,6 @@ D3 __cdecl FUN_00761300();  // moved to SPGraphicsRenderWareUtils.cpp
 
 D4_s0076 __cdecl FUN_00761340();  // moved to SPGraphicsRenderWareUtils.cpp
 
-// @ 0x00761c50
-unsigned int* __stdcall FUN_00761c50(unsigned int* out, Pair2* arr, int unused)
-{
-    out[0] = 0; out[1] = 0; out[2] = 0; out[3] = 0;
-    out[0] = 0;
-    unsigned int i = 0;
-    Pair2* p = arr;
-    do {
-        if (p->x != 0)
-            out[i] = (unsigned int)g_alloc->allocate((int)p->x, (int)p->y, 0, 0, 0, 0, 0, 0);
-        i++;
-        p++;
-    } while (i < 4);
-    return out;
-}
-
 // @ 0x00761cf0
 void __cdecl FUN_00761cf0(int n)
 {
@@ -1647,7 +1631,6 @@ static inline void** FindItem_00762d70(void** first, void** last, void* const& v
         ++first;
     return first;
 }
-// @ 0x00762d70
 struct LightArray_00762d70 {
     char mPad00[8];
     void* mpDeclaration;   // +0x08
@@ -1656,38 +1639,6 @@ struct LightArray_00762d70 {
     char mPad14[0x10];
     void** mItems[1];   // +0x24
 };
-// @ 0x00762d70
-void __cdecl TeardownLightArrays(int count, void** arrays)
-{
-    FixedVector_00762d70<void*, 32> seen;   // items already torn down
-    for (int i = 0; i < count; ++i) {
-        const int itemCount = ((LightArray_00762d70*)arrays[i])->mnItems;
-        for (int j = 0; j < itemCount; ++j) {
-            void** item = ((LightArray_00762d70*)arrays[i])->mItems[j];
-            void* const& entry = item;
-            if (FindItem_00762d70(seen.mpBegin, seen.mpEnd, entry) == seen.mpEnd) {
-                void* const data = *item;
-                DestroyData_00762d70(data);
-                ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(data);
-                const unsigned int key = (unsigned int)item;
-                ((ItemMap_00762d70*)&g_1538ff0)->erase((const unsigned int*)&key);
-                DestroyItem_00762d70(item);
-                ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(item);
-                seen.push_back(entry);
-            }
-        }
-        void* const declaration = ((LightArray_00762d70*)arrays[i])->mpDeclaration;
-        const unsigned int declarationKey = (unsigned int)declaration;
-        ((ItemMap_00762d70*)&g_1539010)->erase(&declarationKey);
-        DestroyDeclaration_00762d70(declaration);
-        ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(declaration);
-        ((ItemPool_00762d70*)g_alloc_s0076_1dc0)->Release(arrays[i]);
-    }
-}
-
-// @ 0x00762f00
-extern "C" void __cdecl SetFlag1630180(unsigned char v) throw(...)
-{ g_flags1630180 = v; }
 
 // @ 0x00762f10
 extern "C" void __cdecl ReleaseViaSlot8(IObj* p) throw(...)
@@ -1709,30 +1660,6 @@ struct Init_00762f30 {
         return p;
     }
 };
-// @ 0x00762f30
-void* __stdcall MakeObj762f30(const int* src)
-{
-    if (src != 0) {
-        Obj762f30* p = (Obj762f30*)operator new[](0x10, "App", 0, 0, 0, 0);
-        return p != 0 ? Init_00762f30::Copy(p, src) : 0;
-    }
-    Obj762f30* p = (Obj762f30*)operator new[](0x10, "App", 0, 0, 0, 0);
-    return p != 0 ? Init_00762f30::Clear(p) : 0;
-}
-
-// @ 0x00763470
-void Owner763470::Release()
-{
-    if (mpData)
-        Deallocate(mpData);
-    mpData = 0;
-}
-
-// @ 0x00763ca0
-void FUN_00763ca0() { RW_11e2690(); }
-
-// @ 0x007652b0
-void FUN_007652b0() { FUN_004b5440(); }
 
 // @ 0x00768540
 C68370::~C68370()

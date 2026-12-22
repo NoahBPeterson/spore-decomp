@@ -2028,41 +2028,7 @@ OvfDtorView_a66830::~OvfDtorView_a66830()
         mAlloc.Free(mpArena);
 }
 
-// @ 0x00a66900
-void* EapdSystemOverflow::Alloc(uint32_t n)
-{
-    char* cur = (char*)mpCursor;
-    void* r = cur;
-    if ((uint32_t)cur + n <= (uint32_t)mpLimit)
-        mpCursor = cur + n;
-    else
-        r = ((void* (__thiscall*)(void*, uint32_t))(*(void***)((char*)this + 0x10))[2])((char*)this + 0x10, n);
-    if (r)
-        mUsed += n;
-    return r;
-}
-
-// @ 0x00a66930
-void EapdSystemOverflow::Free(void* p)
-{
-    if ((uint32_t)p >= (uint32_t)mpArena && (uint32_t)p < (uint32_t)mpLimit)
-        return;
-    void* a = (char*)this + 0x10;
-    ((void (__thiscall*)(void*, void*))(*(void***)a)[3])(a, p);
-}
-
-// @ 0x00a66970
-extern "C" uint32_t EapdHashString(const char* s) throw(...)
-{
-    uint32_t h = 0x811c9dc5;
-    uint32_t c = (uint8_t)*s;
-    while (c != 0) {
-        ++s;
-        h = h * 0x1000193 ^ (uint32_t)tolower((int)c);
-        c = (uint8_t)*s;
-    }
-    return h;
-}
+extern "C" uint32_t EapdHashString(const char* s) throw(...);  // moved to eapdsymbolmanager.cpp
 
 // =====================================================================
 // Functions migrated from match/slices into this file.
@@ -2115,8 +2081,6 @@ void FUN_00a66550();
 
 // ---- slice s00a674d0 ----------------------------------------------------
 extern void RW_0xa672e0();
-// @ 0x00a674d0
-void FUN_00a674d0() { RW_0xa672e0(); }
 
 // ---- slice s00a68880 ----------------------------------------------------
 extern void RW_a687f0();
@@ -3341,61 +3305,8 @@ int ListOwner20::InsertAt(int idx, RefObject_s00a6_a2f0* value)
     return n;
 }
 
-// @ 0x00a6ae00
-bool HashKeyMap::HasKey(EString_s00a6_a2f0* target, unsigned key)
-{
-    HashTable& t = mSub;
-    unsigned orig = key;
-    *(unsigned char*)&key = 0;
-    unsigned a3 = *(volatile unsigned*)&key;
-    unsigned a2 = *(volatile unsigned*)&key;
-    unsigned k = orig;
-    void* out[2];
-    t.find_as(out, (const char**)&k, a2, a3);
-    HTNode* node = (HTNode*)out[0];
-    if (out[0] != (void*)t.mpBuckets[t.muBucketCount]) {
-        if ((void*)node != (void*)target)
-            target->assign(node->mKey.b, node->mKey.e);
-        return true;
-    }
-    return false;
-}
-
-// @ 0x00a6ae70
-void RefVec_s00a6_a2f0::resize(unsigned n)
-{
-    unsigned have = (unsigned)(e - b);
-    if (n > have) {
-        RefObject_s00a6_a2f0* zero = 0;
-        insert_n(e, n - have, &zero);
-    } else {
-        RefObject_s00a6_a2f0** first = b + n;
-        RefObject_s00a6_a2f0** last = e;
-        RefObject_s00a6_a2f0** res = (RefObject_s00a6_a2f0**)MoveBack12(last, e, first);
-        DestroyRange(res, e);
-        e -= last - first;
-    }
-}
-
 struct Tag_00a6af10 {};
 void __cdecl UninitCopy84_00a6af10(char** out, char* first, char* last, char* dest, Tag_00a6af10 tag);  // 0x00a6a9c0
-
-// @ 0x00a6af10
-VecRec84& VecRec84::assign(const VecRec84& o)
-{
-    struct Iter { const void* p; Iter(const void* ptr) : p(ptr) {} };
-    typedef char* (__cdecl* UninitializedCopyFn)(char**, Iter, Iter, Iter, Tag_00a6af10);
-    const int n = (int)((Rec84*)o.e - (Rec84*)o.b);
-    char* buf = n ? (char*)operator_new(n * sizeof(Rec84), kEastlTag, 0, 0, kEastlAllocFile, 0xd1) : 0;
-    b = buf;
-    e = buf;
-    cap = buf + n * sizeof(Rec84);
-    Tag_00a6af10 tag;
-    char* end;
-    ((UninitializedCopyFn)UninitCopy84_00a6af10)(&end, Iter(o.b), Iter(o.e), Iter(buf), tag);
-    e = end;
-    return *this;
-}
 
 // @ 0x00a6afe0
 SlotVec* SlotVec::init(unsigned n, unsigned unused)
@@ -3416,21 +3327,6 @@ SlotVec* SlotVec::init(unsigned n, unsigned unused)
     local.vec.DestroyRange((RefObject_s00a6_a2f0**)0, (RefObject_s00a6_a2f0**)0);
     e = b + n * 0x14;
     return this;
-}
-
-// @ 0x00a6b080
-void Vec8_s00a6a2f0::resize(unsigned n)
-{
-    unsigned have = (unsigned)(e - b);
-    if (n > have) {
-        unsigned long long zero = 0;
-        insert_n(e, n - have, (const T8*)&zero);
-    } else {
-        T8* first = b + n;
-        T8* last = e;
-        SporeMemcpy(first, last, (unsigned)((char*)e - (char*)last));
-        e -= last - first;
-    }
 }
 
 // @ 0x00a6b290
@@ -3530,12 +3426,6 @@ static __forceinline void SlotInsert(SlotRecVec* v, SlotRecord* position, unsign
     }
 }
 
-// @ 0x00a6b400
-void SlotVec::insert_n(Slot20* pos, unsigned count, const Slot20* value)
-{
-    SlotInsert((SlotRecVec*)this, (SlotRecord*)pos, count, *(const SlotRecord*)value);
-}
-
 // ---- slice s00a6b650: effect database ------------------------------------
 // lifted destructor (s00a6b650_lift.cpp) -- machine-shaped on purpose
 extern "C" unsigned char g_013ef094[];   // 0x013ef094
@@ -3613,43 +3503,6 @@ struct il2c_m6_00a6b650 {
         }
     }
 };
-
-// @ 0x00a6b650
-extern "C" void __fastcall FUN_00a6b650(char* self, int edx_unused)
-{
-    int t1002;
-    int t1037;
-    int t1048;
-    int t1059;
-    t1002 = (int)((int)(self));
-    *(int*)((char*)(t1002)) = (int)((int)g_01455950);
-    int* vp1 = (int*)((char*)(t1002) + 4);
-    *vp1 = (int)((int)g_0145594c);
-    ((il2c_m6_00a6b650*)((int)(t1002 + (int)136)))->f();
-    ((il2c_m1_00a6b650*)((int)(t1002 + (int)104)))->f();
-    ((il2c_m2_00a6b650*)((int)(t1002 + (int)72)))->f();
-    t1037 = ((il2c_m3_00a6b650*)((int)(t1002 + (int)52)))->f();
-    if (t1037 != (int)0) {
-        if ((int)*(int*)((char*)(t1037) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1037));
-        }
-    }
-    t1048 = ((il2c_m4_00a6b650*)((int)(t1002 + (int)32)))->f();
-    if (t1048 != (int)0) {
-        if ((int)*(int*)((char*)(t1048) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1048));
-        }
-    }
-    t1059 = ((il2c_m5_00a6b650*)((int)(t1002 + (int)12)))->f();
-    if (t1059 != (int)0) {
-        if ((int)*(int*)((char*)(t1059) - 4) != (int)0) {
-            FUN_00f47380((unsigned int)(t1059));
-        }
-    }
-    int* vp2 = (int*)((char*)(t1002) + 4);
-    *vp2 = (int)((int)g_013ef094);
-    return;
-}
 
 bool  __cdecl WildcardMatch(const char*, const char*, bool);   // 0x0093d5d0
 extern char gEmptyString[];       // 0x01667bac
@@ -3871,43 +3724,6 @@ struct Calls_00a6b9a0 {
     static __forceinline void* UninitializedCopy() { return (void*)UninitCopy84; }
 };
 
-// @ 0x00a6b9a0
-Rec84Vec_s00a6_b650& Rec84Vec_s00a6_b650::operator=(const Rec84Vec_s00a6_b650& o)
-{
-    typedef EastlVectorAssign_s00a6_b650<Rec84_s00a6_b650, Calls_00a6b9a0> Vector;
-    *(Vector*)this = (const Vector&)o;
-    return *this;
-}
-
-// @ 0x00a6baf0
-void SlotVec_s00a6_b650::resize(unsigned n)
-{
-    if (n > (unsigned)(mpEnd - mpBegin)) {
-        Slot20_s00a6_b650 value;
-        value.mpBegin = 0;
-        value.mpEnd   = 0;
-        value.mpCap   = 0;
-        insert_n(mpEnd, n - (unsigned)(mpEnd - mpBegin), &value);
-        value.DestroyRange(0, 0);
-    } else {
-        erase(mpBegin + n, mpEnd);
-    }
-}
-
-// @ 0x00a6bb80
-BigRec_s00a6_b650& BigRec_s00a6_b650::operator=(const BigRec_s00a6_b650& o)
-{
-    *(Word5_s00a6_b650*)&m00 = *(const Word5_s00a6_b650*)&o.m00;
-    m14 = o.m14;
-    m18 = o.m18;
-    mV1 = o.mV1;
-    *(Word3_s00a6_b650*)&m30 = *(const Word3_s00a6_b650*)&o.m30;
-    m3c = o.m3c;
-    m40 = o.m40;
-    mV2 = o.mV2;
-    return *this;
-}
-
 // @ 0x00a6bc30
 void* __cdecl MoveBackward58(BigRec_s00a6_b650* first, BigRec_s00a6_b650* last, BigRec_s00a6_b650* dest)
 {
@@ -3932,7 +3748,6 @@ void* __cdecl MoveBackward58(BigRec_s00a6_b650* first, BigRec_s00a6_b650* last, 
 // @ 0x00a6bbf0
 template BigRec_s00a6_b650* eastl::copy_impl::do_copy<BigRec_s00a6_b650>(BigRec_s00a6_b650*, BigRec_s00a6_b650*, BigRec_s00a6_b650*);
 
-// @ 0x00a6bd40
 namespace port_00a6bd40 {
 void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
@@ -4010,11 +3825,6 @@ static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const
     }
 }
 
-// @ 0x00a6bd40
-void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
-{
-    DoInsertValues(this, position, n, value);
-}
 }  // namespace port_00a6bd40
 
 // @ 0x00a6bf30
@@ -4044,34 +3854,6 @@ void EffectDb_s00a6_b650::Clear()
         mSlots20.mpEnd -= (last - first);
         mSlots20.resize(0x20);
     }
-}
-
-// @ 0x00a6c030
-void Rec58Vec_s00a6_b650::resize(unsigned n)
-{
-    if (n > (unsigned)(mpEnd - mpBegin)) {
-        BigRec_s00a6_b650 value;
-        insert_n(mpEnd, n - (unsigned)(mpEnd - mpBegin), &value);
-        Rec84_s00a6_b650* b2 = value.mV2.mpBegin;
-        value.mV2.DestroyRange(b2, value.mV2.mpEnd);
-        if (b2 != 0 && ((int*)b2)[-1] != 0)
-            operator_delete__(b2);
-        float* b1 = value.mV1.mpBegin;
-        if (b1 != 0 && ((int*)b1)[-1] != 0)
-            operator_delete__(b1);
-    } else {
-        erase(mpBegin + n, mpEnd);
-    }
-}
-
-// @ 0x00a6c150
-unsigned EffectDb_s00a6_b650::AppendEffect(const BigRec_s00a6_b650& value)
-{
-    Rec58Vec_s00a6_b650* vec = &mRecs;
-    unsigned idx = (unsigned)(vec->mpEnd - vec->mpBegin);
-    vec->resize(idx + 1);
-    vec->mpBegin[idx] = value;
-    return idx;
 }
 
 // ---- slice s00a6c190: effects manager / global params --------------------
@@ -4322,7 +4104,6 @@ bool Ctx2_s00a6_c190::Read(void* stream)
     return true;
 }
 
-// @ 0x00a6c750
 extern "C" void FUN_00ab2910();
 extern "C" void FUN_00aa1bb0();
 extern "C" void FUN_00a97f10();
@@ -4338,24 +4119,6 @@ extern "C" void FUN_00a938d0();
 extern "C" void FUN_00abb5b0();
 extern "C" void FUN_00a78c10();
 extern "C" void FUN_00a78560();
-void __cdecl InitEffectsSubsystem()
-{
-    FUN_00ab2910();
-    FUN_00aa1bb0();
-    FUN_00a97f10();
-    FUN_00aa2fa0();
-    FUN_00a871b0();
-    FUN_00abd940();
-    FUN_00a859f0();
-    FUN_00abe370();
-    FUN_00abcdf0();
-    FUN_00abe7d0();
-    FUN_00a984f0();
-    FUN_00a938d0();
-    FUN_00abb5b0();
-    FUN_00a78c10();
-    FUN_00a78560();
-}
 
 // @ 0x00a6c7a0
 void __cdecl EmitRanges(unsigned* r, char flag, int* count, unsigned** out, int* remain)

@@ -4659,6 +4659,94 @@ cBuilding_s00bd_1820::cBuilding_s00bd_1820()
     FUN_00bcebc0();
 }
 
+// Declarations the functions below use (from _at_00bd0000.cpp).
+struct PairVec;
+
+struct CityFlatten {  // defined in SPGonzago/SPCity.cpp
+    void Flatten5a4(PairVec*);  // 0x00bdf750
+};
+
+struct cStr8 {
+    char* mpBegin;       // +0x00
+    char* mpEnd;         // +0x04
+    char* mpCapacity;    // +0x08
+    void* mpPool;        // +0x0c
+    cStr8* append_sprintf(const char* pFmt, ...);   // 0x005f9450
+};
+
+struct cPair { int x, y; };
+
+struct cPairVec {
+    cPair* mpBegin;    // +0x00
+    cPair* mpEnd;      // +0x04
+    cPair* mpCap;      // +0x08
+};
+
+struct PairOwnerView {
+    virtual void slot00();
+    virtual void slot04();
+    virtual void slot08();
+    virtual void slot0c();
+    virtual void slot10();
+    virtual void slot14();
+    virtual void slot18();
+    virtual void slot1c();
+    virtual void slot20();
+    virtual void slot24();
+    virtual void slot28();
+    virtual void slot2c();
+    virtual void slot30();
+    virtual void slot34();
+    virtual void slot38();
+    virtual void slot3c();
+    virtual void slot40();
+    virtual void slot44();
+    virtual void slot48();
+    virtual void slot4c();
+    virtual void slot50();
+    virtual void slot54();
+    virtual void slot58();
+    virtual void slot5c();
+    virtual void slot60();
+    virtual void slot64();
+    virtual void slot68();
+    virtual void slot6c();
+    virtual void slot70();
+    virtual void slot74();
+    virtual void slot78();
+    virtual void slot7c();
+    virtual void slot80();
+    virtual CityFlatten* GetFlatten();
+};
+
+// @ 0x00bd2560
+void __fastcall Fn_00bd2560(void* pInner, void* pEdx, cStr8* pStr)
+{
+    struct PairStorage {
+        cPairVec vec;
+        unsigned allocator[2];
+        unsigned heapBacked;
+        cPair buffer[64];
+    } storage;
+    cPairVec& vec = storage.vec;
+    cPair* buffer = storage.buffer;
+    vec.mpBegin = buffer;
+    vec.mpEnd = buffer;
+    vec.mpCap = buffer + 64;
+    storage.heapBacked = 0;
+
+    PairOwnerView* outer = (PairOwnerView*)((char*)pInner - 0x34);
+    outer->GetFlatten()->Flatten5a4((PairVec*)&vec);
+
+    int nCount = (int)(vec.mpEnd - vec.mpBegin);
+    for (int i = 0; i < nCount; ++i)
+        pStr->append_sprintf("\n%d: %d", vec.mpBegin[i].x, vec.mpBegin[i].y);
+
+    cPair* pBegin = vec.mpBegin;
+    if (pBegin != 0 && ((int*)pBegin)[-1] != 0)
+        operator delete[](pBegin);
+}
+
 // @ 0x00bd27d0
 void __fastcall Fn_00bd27d0(cBuilding_s00bd_1820* pThis)
 {

@@ -1046,13 +1046,8 @@ bool UpdateViaManager(int param_1)
     return true;
 }
 
-// @ 0x0075d920
 typedef void (*FactoryFn)(void*);
 extern FactoryFn GetFactory();   // 0x011f9240
-void CallFactory(void* arg)
-{
-    GetFactory()(arg);
-}
 
 // ---- items of slice s0075f020 ----
 void FUN_0075eda0();   // 0x0075eda0
