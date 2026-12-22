@@ -1640,14 +1640,8 @@ void WindowLayout::SetFlag(unsigned int flag, bool on)
   if (newFlags == oldFlags)
     return;
   mFlags = newFlags;
-  bool updateAncestors = false;
-  if (flag < 9) {
-    if (flag == 8) {
-      if ((mStateBits1 & 1) == 0) {
-        if (mpWinMgr != 0)
-          reinterpret_cast<RetailWindowMgr*>(mpWinMgr)->LinkTickable(reinterpret_cast<RetailWindow*>(&AsCanonicalWindow()));
-      }
-    } else if (flag == 1) {
+  switch (flag) {
+    case 1:
       if ((mStateBits0 & 4) == 0) {
         UpdateChildClipFlags();
         if (!on)
@@ -1656,24 +1650,28 @@ void WindowLayout::SetFlag(unsigned int flag, bool on)
         if (mpWinMgr != 0)
           mpWinMgr->InvalidateDisplayListOrdering();
       }
-    } else if (flag == 2) {
+      break;
+    case 2:
       if (!on)
         RemoveChildFocus();
-      updateAncestors = true;
-    }
-  } else if (flag == 0x400) {
-    updateAncestors = true;
+      // fall through
+    case 0x400:
+      UpdateAncestorFlags();
+      InvalidateRecursive();
+      break;
+    case 8:
+      if ((mStateBits1 & 1) == 0) {
+        if (mpWinMgr != 0)
+          reinterpret_cast<RetailWindowMgr*>(mpWinMgr)->LinkTickable(reinterpret_cast<RetailWindow*>(&AsCanonicalWindow()));
+      }
+      break;
   }
-  if (updateAncestors) {
-    UpdateAncestorFlags();
-    InvalidateRecursive();
-  }
-  if (mpWinMgr != 0) {
+  if (EA::UTFWin::WindowMgr* mgr = mpWinMgr) {
     WindowStateChangeMessage msg(1);
     msg.mArgs[1] = oldFlags;
     msg.mArgs[2] = newFlags;
-    EA::UTFWin::IWindow* self = static_cast<IRetailWindow*>(this);
-    mpWinMgr->SendMsg(self, self, reinterpret_cast<EA::UTFWin::Message&>(msg), false);
+    mgr->SendMsg(static_cast<IRetailWindow*>(this), static_cast<IRetailWindow*>(this),
+                 reinterpret_cast<EA::UTFWin::Message&>(msg), false);
   }
 }
 
