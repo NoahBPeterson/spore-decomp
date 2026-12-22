@@ -479,39 +479,37 @@ namespace EA { namespace Audio { namespace Eapd {
 void binbuf_gettext(t_binbuf* b, char** bufp, int* lengthp)
 {
     char* buf = (char*)getbytes(0, "EAPd/char");
-    const t_atom* ap = b->b_vec;
-    int n = b->b_n;
-    int len = 0;
-    char text[1000];
+    char* newbuf;
+    size_t length = 0;
+    char string[1000];
+    const t_atom* ap;
+    int indx;
 
-    if (n != 0) {
-        do {
-            int len2;
-            char* newbuf;
-            n--;
-            if ((ap->a_type == 3 || ap->a_type == 4) && len != 0 && buf[len - 1] == ' ')
-                len--;
-            atom_string(ap, text, 1000);
-            len2 = (int)strlen(text);
-            newbuf = (char*)resizebytes(buf, len, len + len2 + 1, "EAPd/char");
-            if (!newbuf)
-                break;
-            strcpy(newbuf + len, text);
-            newbuf[len + len2] = (ap->a_type == 3) ? ' ' : '\n';
+    for (ap = b->b_vec, indx = b->b_n; indx--; ap++) {
+        int newlength;
+        // no space in front of a semicolon or a comma
+        if ((ap->a_type == 3 || ap->a_type == 4) && length && buf[length - 1] == ' ')
+            length--;
+        atom_string(ap, string, 1000);
+        newlength = length + strlen(string) + 1;
+        if (!(newbuf = (char*)resizebytes(buf, length, newlength, "EAPd/char")))
+            break;
+        buf = newbuf;
+        strcpy(buf + length, string);
+        length = newlength;
+        if (ap->a_type == 3)
+            buf[length - 1] = '\n';
+        else
+            buf[length - 1] = ' ';
+    }
+    if (length && buf[length - 1] == ' ') {
+        if ((newbuf = (char*)resizebytes(buf, length, length - 1, "EAPd/char")) != 0) {
             buf = newbuf;
-            ap++;
-            len = len + len2 + 1;
-        } while (n != 0);
-        if (len != 0 && buf[len - 1] == ' ') {
-            char* newbuf = (char*)resizebytes(buf, len, len - 1, "EAPd/char");
-            if (newbuf) {
-                buf = newbuf;
-                len--;
-            }
+            length--;
         }
     }
     *bufp = buf;
-    *lengthp = len;
+    *lengthp = length;
 }
 }}}  // namespace EA::Audio::Eapd
 

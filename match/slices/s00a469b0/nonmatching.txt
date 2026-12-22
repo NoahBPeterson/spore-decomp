@@ -14,7 +14,6 @@
 
 00a46cb0 783 binbuf_text: complete; full text->atoms DFA (states 0..8/-1), quoted/slash handling, buffer growth and final resize all reproduce the original semantics, but the frame is 958 vs 972 B and the state-machine branch scheduling differs heavily. difftest verdict UNSUPPORTED (0/400 valid inputs: fault(read) on random bit-pattern t_binbuf* arguments in both binaries).
 
-00a47080 224 binbuf_gettext: complete; builds the same terminated text buffer (separator ' ' for A_SEMI, '\n' otherwise, strcpy-style terminator) but frame is 283 vs 277 B and the separator arithmetic/loop tail is scheduled differently. difftest verdict UNSUPPORTED (0/400 valid inputs: fault(read) on random t_binbuf* arguments).
 
 
 
