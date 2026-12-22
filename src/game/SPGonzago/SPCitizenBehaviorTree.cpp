@@ -4967,6 +4967,10 @@ bool __cdecl EnterCity_Activate(void* pAgent, double, uint32_t nDecisionFlags, u
     return true;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> tVector3;
+static inline tVector3 Scale(const tVector3& v, float f) { tVector3 r; r.x = v.x * f; r.y = v.y * f; r.z = v.z * f; return r; }
+static inline tVector3 Normalized(const tVector3& v) { return Scale(v, 1.0f / sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f)); }
+
 // @ 0x00d979b0
 bool __cdecl CultureAttack_Activate(void* pAgent, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, void* pBlock, void* pDBlock)
 {
@@ -4997,16 +5001,9 @@ bool __cdecl CultureAttack_Activate(void* pAgent, double, uint32_t nDecisionFlag
 
             cBuildingState* pTarget = pCity->GetBuildingState(nStage);
             cSPVector3 vDesiredPosition = *(cSPVector3*)&pSlot->m_vPosition;
-            const cVector3* pTargetPos = pTarget->m_position.GetPosition();
-            cVector3 vDelta;
-            vDelta.m_fX = pTargetPos->m_fX - vDesiredPosition.x;
-            vDelta.m_fY = pTargetPos->m_fY - vDesiredPosition.y;
-            vDelta.m_fZ = pTargetPos->m_fZ - vDesiredPosition.z;
-            float fInverse = 1.0f / sqrtf(vDelta.m_fZ * vDelta.m_fZ + vDelta.m_fY * vDelta.m_fY + vDelta.m_fX * vDelta.m_fX + 1e-8f);
-            cVector3 vDesiredFacing;
-            vDesiredFacing.m_fX = fInverse * vDelta.m_fX;
-            vDesiredFacing.m_fY = vDelta.m_fY * fInverse;
-            vDesiredFacing.m_fZ = vDelta.m_fZ * fInverse;
+            const cSPVector3& vTargetPos = *(cSPVector3*)pTarget->m_position.GetPosition();
+            cSPVector3 vDelta(vTargetPos.x - vDesiredPosition.x, vTargetPos.y - vDesiredPosition.y, vTargetPos.z - vDesiredPosition.z);
+            cSPVector3 vDesiredFacing = Normalized(vDelta);
             if (bInProgress) {
                 {
                     cMoveRequest request;
@@ -5031,11 +5028,11 @@ bool __cdecl CultureAttack_Activate(void* pAgent, double, uint32_t nDecisionFlag
                     pCitizen->m_spatial.RequestMove(&request);
                 }
                 pCitizen->m_spatial.SetPosition((cVector3*)&vDesiredPosition);
-                pCitizen->m_spatial.SetOrientation(&((cPlanetModel_s00d95c40*)FUN_00b3d350())->BuildSurfaceOrientation((cVector3&)vDesiredPosition, vDesiredFacing));
+                pCitizen->m_spatial.SetOrientation(&((cPlanetModel_s00d95c40*)FUN_00b3d350())->BuildSurfaceOrientation((cVector3&)vDesiredPosition, (cVector3&)vDesiredFacing));
             }
             else {
                 pCitizen->InterruptAnimation(0x02481db0, -1, 0);
-                pCitizen->MoveToPointAndFacingAtSpeed(3, (cVector3*)&vDesiredPosition, &vDesiredFacing, 0.5f, 2.0f);
+                pCitizen->MoveToPointAndFacingAtSpeed(3, (cVector3*)&vDesiredPosition, (cVector3*)&vDesiredFacing, 0.5f, 2.0f);
             }
             pInfo->m_nState = 0;
             return true;
