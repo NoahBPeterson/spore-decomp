@@ -1254,17 +1254,15 @@ void cSPEditorTactilityManager_s005d_ae60::LerpBlockValue(EA::AutoRefCount_s005d
 
 // @ 0x005db390
 namespace SP {
-void cSPEditorTactilityManager_s005d_ae60::LerpBlockTransform(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eastl::vector_s005d_ae60<EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60>, eastl::sp_vector_allocator_s005d_ae60> blocks, cSPTransform_s005d_ae60 transform, float time, eEditorTactileLerp_s005d_ae60 lerp)
+void cSPEditorTactilityManager_s005d_ae60::LerpBlockTransform(EA::AutoRefCount_s005d_ae60<cSPEditorBlock_s005d_ae60> block, eastl::BlockPile_s005d_ae60 blocks, cSPTransform_s005d_ae60 transform, float time, eEditorTactileLerp_s005d_ae60 lerp)
 {
-    cSPEditorTactileTransformComponent* c =
-        (cSPEditorTactileTransformComponent*)operator new(0xd4, kEditorAllocName, 0, 0, 0, 0);
+    cSPEditorTactileTransformComponent* pComponent = new (kEditorAllocName, 0, 0, 0, 0) cSPEditorTactileTransformComponent;
     cSPTransform_s005d_ae60 history;
-    history.SetTranslation(block.mpObject->mPosition);
     history.SetRotation(block.mpObject->mOrientation);
-    history.mScale = block.mpObject->mUniformScale;
-    InitComponent(c, kTactileTypeTransform, lerp, history, transform, time, 0);
-    c->mPileList = blocks;
-    mBlockComponentList[block].push_back(reinterpret_cast<cSPEditorTactileComponent_s005d_ae60*>(c));
+    history.SetTranslation(block.mpObject->mPosition);
+    InitComponent(pComponent, kTactileTypeTransform, lerp, history, transform, time, 0);
+    pComponent->mPileList = blocks;
+    mBlockComponentList[block].push_back(reinterpret_cast<cSPEditorTactileComponent_s005d_ae60*>(pComponent));
 }
 }  // namespace SP
 
