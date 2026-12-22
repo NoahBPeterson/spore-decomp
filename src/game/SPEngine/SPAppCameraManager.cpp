@@ -641,13 +641,62 @@ void cCameraCheat::Execute(EA::ArgScript::cArguments* args)
     }
 }
 
+// The manager's containers with the library members this file calls.
+template <typename V>
+struct cUintHashMap : public eastl::hash_map<unsigned int, V> {
+    typedef typename eastl::hash_map<unsigned int, V>::node_type node_type;
+    struct iterator {
+        node_type* mpNode;
+        node_type** mpBucket;
+        iterator(node_type** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+        eastl::pair<const unsigned int, V>* operator->() const { return &mpNode->mValue; }
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    iterator end() { return iterator(this->mpBucketArray + this->mnBucketCount); }
+    __declspec(noalias) iterator find(const unsigned int& id);              // 0x00645ed0
+    __declspec(noalias) V& operator[](const unsigned int& id);              // 0x007c3a90
+};
+typedef SP::cICameraController* (__cdecl* tControllerFactory)(SP::cPropertyList* propList);
+typedef cUintHashMap<int> cControllerIDMap;
+typedef cUintHashMap<tControllerFactory> cControllerTypeIDMap;
+struct cControllerVector : public eastl::vector<EA::AutoRefCount<SP::cICameraController>, eastl::sp_vector_allocator> {
+    void push_back(const EA::AutoRefCount<SP::cICameraController>& controller);   // 0x007e9350
+};
+struct cControllerNameVector : public eastl::vector<eastl::string16, eastl::sp_vector_allocator> {
+    __declspec(noalias) void push_back(const cControllerName& name);        // 0x00553f10
+};
+// A vector of property list ids; its destructor is inlined here.
+struct cPropertyListIDVector : public eastl::VectorBase<unsigned int, eastl::sp_vector_allocator> {
+    cPropertyListIDVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~cPropertyListIDVector()
+    {
+        if (mpBegin && mpBegin[-1])
+            operator delete[](mpBegin);
+    }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    unsigned int& operator[](unsigned int i) { return mpBegin[i]; }
+};
+
 // @ 0x007c6b80
 void SP::cCameraManager::LoadControllers()
 {
-    // Iterates the "camera config" property group, mapping type ids to factory
-    // callbacks and instantiating each configured controller.
-    if (mInitialized) {
-        // full EASTL hashtable/vector walk; reproduced in disassembly.
+    cPropertyListIDVector cameraIDList;
+    SP::PropertyManager()->GetPropertyListIDs(g_153cd9c, (eastl::vector<unsigned int, eastl::sp_vector_allocator>*)&cameraIDList);
+    EA::AutoRefCount<SP::cPropertyList> propList;
+    for (int i = 0, n = (int)cameraIDList.size(); i < n; ++i) {
+        if (SP::PropertyManager()->GetPropertyList(cameraIDList[i], g_153cd9c, propList.AsPPTypeParam())) {
+            unsigned int cameraType = *VariantUint32(propList->GetProperty(0xed3928));
+            cControllerTypeIDMap& typeIDMap = (cControllerTypeIDMap&)mControllerTypeIDMap;
+            cControllerTypeIDMap::iterator it = typeIDMap.find(cameraType);
+            if (it != typeIDMap.end()) {
+                if (propList->HasProperty(0xed3929)) {
+                    const wchar_t* name = VariantString16(propList->GetProperty(0xed3929))->c_str();
+                    RegisterController(cameraIDList[i], it->second(propList), name);
+                } else {
+                    RegisterController(cameraIDList[i], it->second(propList), 0);
+                }
+            }
+        }
     }
 }
 

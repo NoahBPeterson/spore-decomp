@@ -14,3 +14,4 @@
 ../src/game/SPEngine/SPAppCameraManager.cpp  ??0cCameraManager_007c75e0@@QAE@XZ  007c75e0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppCameraManager.cpp  ?UpdateFromControllerProperties@cCameraManager@SP@@QAEXXZ  007c6200  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppCameraManager.cpp  ??1cCameraManager_s007c74a0@@UAE@XZ  007c74a0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPAppCameraManager.cpp  ?LoadControllers@cCameraManager@SP@@UAEXXZ  007c6b80  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE2 /Isrc/game/include
