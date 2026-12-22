@@ -1562,14 +1562,14 @@ bool cJobManagerExt::RunUnderLock(MutexScopedLock* lock, cJobThread* thread, Tim
 // @ 0x00692080
 void cJobManagerExt::AddWaitingJob(int priority)
 {
-    MutexScopedLock lock(&mMutex);
+    MutexScopedLock_s006925c0 lock(mMutex);
     InsertWaitingThread(priority);
 }
 
 // @ 0x006920f0
 void cJobManagerExt::FlushWaiting()
 {
-    MutexScopedLock lock(&mMutex);
+    MutexScopedLock_s006925c0 lock(mMutex);
     FlushWaitingLists();
 }
 
