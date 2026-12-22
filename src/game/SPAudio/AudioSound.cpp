@@ -18,6 +18,7 @@
 #include <math.h>
 #include <new>
 #include <string.h>
+#include "sse_helpers.h"
 #include <xmmintrin.h>
 struct DecalCell;
 struct PAggC_s00a1_6a90 {  // defined in SPAudio/SmallFunctions.cpp
@@ -198,15 +199,18 @@ struct RetailConfigAggregate {
 struct IRetailAudioEmitter {
     virtual void AddRef();                                           // +0x00
     virtual void Release();                                          // +0x04
-    virtual void Slot02(); virtual void Slot03(); virtual void Slot04();
-    virtual void Slot05(); virtual void Slot06();
+    virtual void Slot02(); virtual void Slot03(); virtual bool Bind();
+    virtual bool Start(double time); virtual void Slot06();
     virtual void SetPaused(int paused);                              // +0x1c
     virtual bool IsPaused();                                         // +0x20
-    virtual void Slot09(); virtual void Slot0A();
+    virtual void SetInstance(uint32_t id); virtual void Slot0A();
     virtual void SetProperty(uint32_t key, float value, int flags);  // +0x2c
     virtual bool GetProperty(uint32_t key, float* out);              // +0x30
     virtual void SetData(uint32_t key, void* data, uint32_t size);   // +0x34
     virtual void SetConfiguration(void* cfg);                        // +0x38
+    virtual void SetLooping(bool bLoop);                             // +0x3c
+    virtual void Slot10(); virtual void Slot11();
+    virtual bool ShouldTick();                                       // +0x48
 };
 
 // Retail EA::Audio::IMixable interface (canonical IMixable.h has unnamed slot_0..slot_7).
@@ -1174,69 +1178,63 @@ template <class Fn> static __forceinline Fn AudioSoundVCall(void* obj, unsigned 
 
 extern const float g_1486110;               // 0x01486110 (5.0f)
 
+static __forceinline void StartEnvelope(Envelope& e)
+{
+    e.mbStarted = 1;
+    e.mElapsedTime = 0;
+    e.mPhase = 1;
+}
+
+static __forceinline void SetFlags(uint32_t& nFlags, uint32_t nMask) { nFlags |= nMask; }
+
 // @ 0x00a1b480
 bool RetailAudioSound::StartEmitter(float dt)
 {
     UpdateGainAndDistance(dt);
-
-    uint32_t f = mFlags;
-    if (f & 0x20)
-        return true;
-    if ((int)f < 0)
-        return false;
-
-    if (mbLooping != 0) {
-        if (Paused(0xffffffffu, 0))
+    if (!(mFlags & 0x20)) {
+        if (mFlags & 0x80)
             return false;
-    }
-
-    if ((mPositionFlags & 8) != 0 && mStartDelayTime > g_1486110 && mbPauseOnLowGain == 0) {
-        RequestStop(4, 1);
-        return false;
-    }
-
-    IRetailAudioEmitter* em = mpEmitter;
-    if (em == 0) {
-        if (!CreateEmitter()) {
+        if (mbLooping && Paused(0xffffffff, 0))
+            return false;
+        if ((mPositionFlags & 8) && mElapsedTime > 5.0f && !mbPauseOnLowGain) {
+            RequestStop(4, 1);
+            return false;
+        }
+        if (!mpEmitter) {
+            if (!CreateEmitter()) {
+                RequestStop(4, 0);
+                return false;
+            }
+            if (!mpEmitter->Bind()) {
+                RequestStop(4, 0);
+                return false;
+            }
+        }
+        if (!mpEmitter->ShouldTick())
+            return false;
+        mpEmitter->SetInstance(mInstanceId);
+        float fAttack;
+        if (GetPropertyInternal(0x98ac8996, &fAttack))
+            mEnvelope.mEnvelope[1] = fAttack;
+        StartEnvelope(mEnvelope);
+        mpEmitter->SetLooping(false);
+        if (Paused(0xffffffff, 1))
+            mpEmitter->SetPaused(1);
+        CommitAllProperties();
+        TickInternal(0, 0, true);
+        if (mFlags & 0x80)
+            return false;
+        if (!mpEmitter->Start(mSampleStartTime)) {
             RequestStop(4, 0);
             return false;
         }
-        em = mpEmitter;
-        if (!AudioSoundVCall<bool(__thiscall*)(void*)>(em, 0x10)(em)) {
-            RequestStop(4, 0);
-            return false;
-        }
+        float fDuration;
+        if (mpEmitter->GetProperty(0xba03d0cd, &fDuration))
+            mCodec.v = (uint32_t)X87RoundToInt64(fDuration);
+        mElapsedTime = 0;
+        SetFlags(mFlags, 0x20);
     }
-
-    if (!AudioSoundVCall<bool(__thiscall*)(void*)>(em, 0x48)(em)) {
-        RequestStop(4, 0);
-        return false;
-    }
-
-    AudioSoundVCall<void(__thiscall*)(void*, uint32_t)>(em, 0x24)(em, mInstanceId);
-    float local;
-    if (GetPropertyInternal(0x98ac8996, &local))
-        mEnvelope.mEnvelope[1] = local;
-    mEnvelope.mbStarted = 1;
-    mEnvelope.mElapsedTime = 0.0f;
-    mEnvelope.mPhase = 1;
-    AudioSoundVCall<void(__thiscall*)(void*, int)>(em, 0x3c)(em, 0);
-    if (Paused(0xffffffffu, 1))
-        AudioSoundVCall<void(__thiscall*)(void*, int)>(em, 0x1c)(em, 1);
-    CommitAllProperties();
-    TickInternal(0.0f, 0.0f, 1);
-    if (mFlags & 0x80)
-        return false;
-    if (AudioSoundVCall<bool(__thiscall*)(void*, double)>(em, 0x14)(em, mSampleStartTime)) {
-        float l2;
-        if (AudioSoundVCall<bool(__thiscall*)(void*, uint32_t, float*)>(em, 0x30)(em, 0xba03d0cd, &l2))
-            mCodec.v = (uint32_t)(long long)l2;
-        mStartDelayTime = 0.0f;
-        mFlags |= 0x20;
-        return true;
-    }
-    RequestStop(4, 0);
-    return false;
+    return true;
 }
 
 // @ 0x00a1b660

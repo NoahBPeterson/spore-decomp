@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00a1b480  435  Sound::StartEmitter: complete; mine 464B vs orig 472B -- the original opens a C++ EH (SEH) frame because an AutoRefCount temp is live across the emitter calls, and holds the vtable-call
 00a1be10  159  Sound::ShutdownImpl: complete; original does a memory read-modify-write of mFlags (and dword ptr [esi+0xce4],imm) where mine keeps the value in eax and stores; difftest PASS (288 valid,
 00a1b8a0  127  Sound::Start: complete and same size (753B); one extra 4-byte local in the original shifts every stack slot by 4, and the random-pitch xmm multiply is scheduled differently; difftest WEAK 23.9% coverage (400 valid)
 00a1c710 1177 Sound::TickInternal: complete; emitter vcall register pairing (eax/edx) and flag reload/CSE differ throughout
