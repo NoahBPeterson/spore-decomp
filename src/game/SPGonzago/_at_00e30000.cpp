@@ -612,6 +612,7 @@ template <class T>
 class AutoRefCount_s00e3_3270 {
  public:
     AutoRefCount_s00e3_3270() : mpObject(0) {}
+    ~AutoRefCount_s00e3_3270() throw() { if (mpObject) mpObject->Release(); }
 
     AutoRefCount_s00e3_3270& operator=(T* pObject)
     {
@@ -654,8 +655,10 @@ void  operator delete[](void* p);
 inline void* operator new(size_t, void* p) throw() { return p; }
 inline void  operator delete(void*, void*) throw() {}
 struct PA_Agg : public IUnknown32_s00e3_3270 {
+    ~PA_Agg() {}
 };
 struct cContentValidationSummarizer : public IUnknown32_s00e3_3270 {
+    ~cContentValidationSummarizer() {}
 };
 class cUISporepediaPlanetLargeAssetView : public IWinProc_s00e3_3270,
                                           public PA_Agg,
@@ -1810,18 +1813,6 @@ cUISporepediaPlanetLargeAssetView::cUISporepediaPlanetLargeAssetView()
 // @ 0x00e33e70
 cUISporepediaPlanetLargeAssetView::~cUISporepediaPlanetLargeAssetView()
 {
-    if (mpMessageListener)
-        mpMessageListener->Release();
-    if (mpNameProvider)
-        mpNameProvider->Release();
-    if (mpColourCfg)
-        mpColourCfg->Release();
-    mpValueWindow = 0;
-    mpDescriptionWindow = 0;
-    mpTitleWindow = 0;
-    mpIcon2Window = 0;
-    mpIconWindow = 0;
-    mpLayout = 0;
 }
 
 // @ 0x00e33f30
