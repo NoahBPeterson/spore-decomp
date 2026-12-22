@@ -7553,28 +7553,46 @@ void SP::cTribe_s00c9_5980::AddExistingCreatureInternal(void* pCreature)
     }
 }
 
+struct TribeOps_00c95ee0 {
+    void* PickAPeon(); // 0x00c8f310
+    void SetLeader(void*); // 0x00c00660
+    void FUN_00c95150(void*);
+    void FUN_00c950f0(void*);
+};
+struct TribeMember_00c95ee0 {
+    bool IsLeader(); // 0x00c232d0
+    void SetTribe(void*); // 0x00c22ee0
+};
+struct TribeManager_00c95ee0 {
+    bool RemoveMember(void*); // 0x00acd410
+    void RemoveNoun(void*); // 0x00b225d0
+};
+TribeManager_00c95ee0* GetTribeManager_00c95ee0(); // 0x00b3d480
+
 // @ 0x00c95ee0
 void SP::cTribe_s00c9_5980::RemoveCreature(void* pCreature, uchar bRemove)
 {
+    TribeOps_00c95ee0* tribe = (TribeOps_00c95ee0*)this;
     uchar packing = mbPacking_334;
-    if (packing != 0 && mnCount_338 != 0) --mnCount_338;
+    if (packing != 0 && (unsigned)mnCount_338 > 0) --mnCount_338;
 
     void* cr = pCreature;
     if (!cr) {
         if (packing != 0) return;
-        cr = (void*)FUN_00c8f310();
+        cr = tribe->PickAPeon();
         if (!cr) return;
     }
 
-    if (FUN_00c232d0()) {
-        FUN_00c00660((void*)0);
+    if (((TribeMember_00c95ee0*)cr)->IsLeader()) {
+        tribe->SetLeader(0);
     }
 
-    void* spatial = (void*)((uchar*)cr + 0x58);
     if (bRemove) {
+        void* spatial = cr ? (void*)((uchar*)cr + 0x58) : 0;
         void* bm = (void*)FUN_00b3d260();
         ((void(__thiscall*)(void*, void*))vc(bm, 0x3c))(bm, spatial);
     } else {
+        void* spatial = (uchar*)cr + 0x58;
         ((void(__thiscall*)(void*))vc(spatial, 0x34))(spatial);
     }
 
@@ -7585,18 +7603,14 @@ void SP::cTribe_s00c9_5980::RemoveCreature(void* pCreature, uchar bRemove)
         ((void(__thiscall*)(void*))vc(cr, 0x8c))(cr);
     }
 
-    FUN_00c95150(cr);
-    FUN_00c950f0(cr);
+    tribe->FUN_00c95150(cr);
+    tribe->FUN_00c950f0(cr);
 
     if (bRemove) {
-        if (((uchar*)cr)[0xb67]) {
-            void* nm = (void*)FUN_00b3d480(cr);
-            if ((bool)(uint)(size_t)FUN_00acd410(nm)) return;
-        }
-        void* nm = (void*)FUN_00b3d300();
-        FUN_00b225d0(nm, cr);
+        if (!((uchar*)cr)[0xb67] || !GetTribeManager_00c95ee0()->RemoveMember(cr))
+            ((TribeManager_00c95ee0*)FUN_00b3d300())->RemoveNoun(cr);
     } else {
-        FUN_00c22ee0(cr);
+        ((TribeMember_00c95ee0*)cr)->SetTribe(0);
     }
 }
 
