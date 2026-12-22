@@ -5158,11 +5158,13 @@ int SimClass::CreateEntry(int a, int b, const V3_s00bc_6360* pa, const V3_s00bc_
 {
     list.Init();
     EntryB* e = (EntryB*)((char*)list.prev + 8);
-    e->key = (int)count;
-    count++;
-    ReadPropRecord(a, b, &e->sub);
-    e->f1c = 0.0f;
+    int key = (int)count;
+    int group = b;
+    e->key = key;
+    ++count;
+    ReadPropRecord(a, group, &e->sub);
     int anim = (int)e->sub.f04;
+    e->f1c = 0.0f;
     e->busy = anim;
     b = 0;
     e->anim.Build(anim, &b);
