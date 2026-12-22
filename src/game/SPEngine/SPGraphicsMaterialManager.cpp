@@ -3777,6 +3777,7 @@ MaterialManagerImpl::~MaterialManagerImpl()
 }
 
 // @ 0x007138f0
+// Every member builds itself; the tables start on the shared empty bucket.
 ScriptStateView::ScriptStateView()
 {
 }
