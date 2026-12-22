@@ -3743,7 +3743,7 @@ virtual void vs120();
                        Vector3* pos, unsigned a5);                     // 00a28450
     void MaintainLRU();                                             // 00a28810
     void AddTextureRef(Key4_s00a2_8120* key);                                  // 00a28a20
-    bool GetOrRegisterVoice(unsigned key, Voice** out, int nLayers, void* layers); // 00a28aa0
+    bool CreatePlaylist(unsigned id, const struct Key12* sounds, int count, Voice** out);   // 00a28aa0
     void RegisterObj(Snd_s00a2_8120* p);                                       // 00a28c60
     bool UnregisterObj(unsigned key);                               // 00a28d10
     int  GetCounterPlaylist(unsigned key);                          // 00a28d70
@@ -8023,6 +8023,7 @@ void* TexMgr::Find(const void* key)
 // out of line have their bodies here, as they had in the original file.
 // A counted object: the count after the virtual table, deleted through its virtual destructor when it drops to zero.
 struct Resource_00a27530 {
+    Resource_00a27530() : mnRefCount(0) {}
     virtual ~Resource_00a27530();
     int mnRefCount;
     int AddRef() { return ++mnRefCount; }
@@ -8035,6 +8036,17 @@ struct ResourceRef_00a27530 {
     Resource_00a27530* mpObject;
     ResourceRef_00a27530() : mpObject(0) {}
     ResourceRef_00a27530(const ResourceRef_00a27530& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ResourceRef_00a27530& operator=(const ResourceRef_00a27530& x) { return operator=(x.mpObject); }
+    ResourceRef_00a27530& operator=(Resource_00a27530* p)
+    {
+        if (p != mpObject) {
+            Resource_00a27530* const old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
     ~ResourceRef_00a27530() { if (mpObject) mpObject->Release(); }
 };
 struct ResourceUniqueTag_00a27530 {};
@@ -8626,73 +8638,43 @@ void Sys_s00a2_8120::AddTextureRef(Key4_s00a2_8120* key)
     }
 }
 
+// EA::Audio::Playlist: thirty sound ids in a fixed vector, the last choice and the next sound to play.
+struct Playlist_00a28aa0 : Resource_00a27530 {
+    struct SoundIds {   // eastl::fixed_vector<unsigned, 30>
+        unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity; unsigned mAllocatorName; unsigned* mpPoolBegin; unsigned mPad;
+        unsigned mBuffer[30];
+        SoundIds() : mpPoolBegin(mBuffer) { mpBegin = mpEnd = mBuffer; mpCapacity = mpBegin + 30; }
+    };
+    SoundIds mSounds;            // +0x08
+    unsigned mnLastChoice;       // +0x98
+    unsigned* mpNextSound;       // +0x9c
+    Playlist_00a28aa0() : mnLastChoice(0), mpNextSound(mSounds.mpEnd) {}
+    virtual ~Playlist_00a28aa0();   // its deleting form is 0x00a27290
+    bool Init();                 // 0x00a147b0
+    void Add(unsigned sound);    // 0x00a14780
+    void Reset();                // 0x00a14730
+};
+
 // @ 0x00a28aa0
-bool Sys_s00a2_8120::GetOrRegisterVoice(unsigned key, Voice** out, int nLayers, void* layers)
+bool Sys_s00a2_8120::CreatePlaylist(unsigned id, const Key12* sounds, int count, Voice** out)
 {
-    Voice* v = 0;
-    HIter_s00a2_8120 it;
-    mVoiceMap.find(&it, &key);
-    if (it.node != mVoiceMap.mpBuckets[mVoiceMap.mnBuckets]) {
-        v = (Voice*)((KeyNode*)it.node)->value;
-        if (v)
-            ++v->rc;
+    ResourceRef_00a27530 ref;
+    ResourceMap_00a27530* const map = (ResourceMap_00a27530*)&mVoiceMap;
+    const ResourceMap_00a27530::iterator it = map->find(id);
+    if (it.mpNode != map->end().mpNode) {
+        ref = it.mpNode->mValue.second;
     } else {
-        Voice* nv = (Voice*)operator new[](0xa0, (char*)0x140a5a0, 0, 0, 0, 0);
-        if (nv) {
-            nv->rc = 0;
-            char* base = (char*)nv + 0x20;
-            nv->f18 = base;
-            nv->f0c = base;
-            nv->f08 = base;
-            base += 0x78;
-            nv->f10 = base;
-            nv->f98 = 0;
-            nv->f9c = *(void* volatile*)&nv->f0c;
-            *(void**)nv = (void*)g_voiceVT;            ++nv->rc;
-            v = nv;
-        }
-        if (!v->Init()) {
-            if (v) {
-                if (--v->rc == 0) {
-                    v->rc = 1;
-                    v->DestroyV(1);
-                }
-            }
+        ref = new ("Audio", 0, 0, 0, 0) Playlist_00a28aa0();
+        if (!((Playlist_00a28aa0*)ref.mpObject)->Init())
             return false;
-        }
-        int n = nLayers;
-        if (n > 0) {
-            char* p = (char*)layers;
-            do {
-                v->AddLayer(*(void**)p);
-                p += 0xc;
-            } while (--n);
-        }
-        v->Reset();
-        Voice** slot = ((Voice**)((RefMap*)&mVoiceMap)->FindOrInsert(&key));
-        Voice* old = *slot;
-        if (v != old) {
-            if (v)
-                ++v->rc;
-            *slot = v;
-            if (old) {
-                if (--old->rc == 0) {
-                    old->rc = 1;
-                    old->DestroyV(1);
-                }
-            }
-        }
+        for (int i = 0; i < count; ++i)
+            ((Playlist_00a28aa0*)ref.mpObject)->Add(sounds[i].a);
+        ((Playlist_00a28aa0*)ref.mpObject)->Reset();
+        *(ResourceRef_00a27530*)((RefMap*)&mVoiceMap)->FindOrInsert(&id) = ref;
     }
     if (out) {
-        if (v)
-            ++v->rc;
-        *out = v;
-    }
-    if (v) {
-        if (--v->rc == 0) {
-            v->rc = 1;
-            v->DestroyV(1);
-        }
+        ref.mpObject->AddRef();
+        *out = (Voice*)ref.mpObject;
     }
     return true;
 }
