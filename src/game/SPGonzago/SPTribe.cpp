@@ -9571,7 +9571,8 @@ void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmou
     SetOwner(0);
     mIdentity.Init();
     mZoningRadius = g_ZoningRadius;
-    PlanetModel_s00c9_a080()->mpGrid->GetMapSet()->GetHeightAt(pos);
+    cPlanetModel_s00c9_a080* const pPlanet = PlanetModel_s00c9_a080();
+    pPlanet->mpGrid->GetMapSet()->GetHeightAt(pos);
     cSPVector3 surfPos;
     surfPos = PlanetModel_s00c9_a080()->DirectionToSurfacePosition(*pos);
     cSpatialPart_s00c9_a080* sp = &mSpatial;
