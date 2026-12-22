@@ -4808,6 +4808,7 @@ virtual void s20();
     char mData[0x4c];
     const cSPVector3& FUN_00d20610();                                                // 0x00d20610 (GetVelocity)
     void FUN_00c41d60(const cSPVector3& velocity);                                   // 0x00c41d60 (SetVelocity)
+    void FUN_00c42140(void (*pfn)());                                                // 0x00c42140
 };
 struct CRecord12 { char mData[12]; };
 struct CEntry {
@@ -7299,7 +7300,7 @@ void cCityVisualizer::UpdateAnimals()
             }
         }
         if (bRemove) {
-            ((ThisCall*)static_cast<CVisualSub*>(pAnimal))->FUN_00c42140(&FUN_00b4c7c0);
+            pAnimal->FUN_00c42140(&FUN_00b4c7c0);
             mAnimals.back() = mAnimals[i];
             mAnimals.pop_back();
             --animalCount;
