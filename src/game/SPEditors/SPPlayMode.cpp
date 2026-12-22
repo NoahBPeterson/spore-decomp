@@ -1741,6 +1741,34 @@ namespace EA {
 template <> AutoRefCount<SP::cMWModel>& AutoRefCount<SP::cMWModel>::operator=(SP::cMWModel* pObject);   // 0x00478db0
 }
 
+// @ 0x0062a860
+void SP::cSPPlayMode::SetupFromConfigFile()
+{
+  mPlayModeConfigProperties.Reset();
+  SP::PropertyManager()->GetPropertyList(0x38f796ad, kGroupEditorConfigs, mPlayModeConfigProperties.AsPPTypeParam());
+  unsigned int worldID;
+  if (SP::GetPropertyAsKeyInstance(mPlayModeConfigProperties, 0x3e2fee2, &worldID))
+    ((RenderWorldView*)mPlayModeParams.modelWorld)->GetLightingWorld(0)->SetLightingState(worldID);
+  mCrossFadeEffectID = 0;
+  SP::GetPropertyAsKeyInstance(mPlayModeConfigProperties, 0x3feb3cf, &mCrossFadeEffectID);
+  unsigned int backgroundID;
+  if (SP::GetPropertyAsKeyInstance(mPlayModeConfigProperties, 0x3e96904, &backgroundID)) {
+    mCollisionEnvironment = ((RenderWorldView*)RetailEditor(mEditorBaseMode)->mParam84)->CreateModel(backgroundID, kGroupEditorArenas, 0);
+    if (mCollisionEnvironment) {
+      ModelManagerView* modelManager = (ModelManagerView*)SP::ModelManager();
+      SP::cMWModel* model = mCollisionEnvironment;
+      uint32_t index = modelManager->GetGroupIndex(0x3e97417, 0);
+      if (index < 64)
+        ((eastl::bitset<64>*)model->mGroups)->mWord[index >> 5] |= 1 << (index & 31);
+    }
+  }
+}
+
+struct EffectsManagerView {          // EA::Swarm::cIEffectsManager
+  PV8 PV2 PV
+  virtual bool CreateVisualEffect(uint64_t effectID, EA::Swarm::cIVisualEffect** effect);   // +0x2c
+};
+
 // @ 0x0062a990
 void BabyStartSocialCallEffect(cSPPlayMode_s0062_9c50* m)
 {

@@ -58,3 +58,4 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?AddCollisionCreature@cSPPlayMode@SP@@QAEXI_N@Z  0062bb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetBabyPath@cSPPlayMode@SP@@QAEXIUcSPVector3@@@Z  0062a230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?Update@cSPPlayMode@SP@@QAEXI@Z  0062c550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?SetupFromConfigFile@cSPPlayMode@SP@@QAEXXZ  0062a860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
