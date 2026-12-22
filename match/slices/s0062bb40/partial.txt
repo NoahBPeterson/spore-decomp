@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-0062bf10  -  stub: placeholder body (ours 3 bytes, retail 1064 bytes); needs real source: an earlier, fuller draft is in match/slices/s0062bb40/s0062bb40.cpp (left behind by the migration); start from it. Was noted as complete: FUN_0062bf10: complete; message-server registration, UI group init calls and path allocation/clear ordering differ; equiv: UNSUPPORTED (only 0/400 inputs valid: fault(read)=324, import:iswctype=75)

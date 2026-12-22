@@ -41,6 +41,7 @@
 #include "SP/cSPPlayMode_Creature.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/RefCountVTemplate.h"
+#include "EA/Messaging/Server.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/EditorBaseViews.h"
 #include "SP/cIPropertyManager.h"
@@ -68,6 +69,7 @@ struct cAnimatedData {  // defined in SPEditors/SPEditorAnimationEvent.cpp
 }; }
 struct cSPPlayModeBGMgr_s0062_f6e0 {  // defined in SPEditors/SPPlayModeBGMgr.cpp
     bool HandleButton(unsigned int);  // 0x0062f7f0
+    void Init(uint32_t ui, uint32_t entryEffectID, uint32_t crossFadeEffectID, uint32_t lightingWorld, uint8_t retailFlag);  // 0x0062fc90
 };
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
@@ -511,7 +513,7 @@ void WakeupCreature(cSPPlayMode_s0062_9c50* m);
 
 // ---- items of slice s0062abd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* CALLEE_572400(...);
-extern "C" void FUN_0062ffd0(...) throw(...);
+extern "C" void* FUN_0062ffd0(...) throw(...);   // eastl::copy of smart pointers
 extern float gHalf;              // 0x1471064
 typedef void  (__thiscall *TF0)(void*);
 typedef void  (__thiscall *TF1)(void*, int);
@@ -559,7 +561,6 @@ struct CreatureMgr_s0062_bb40 {
 struct PM {
   void FUN_0062bec0();               // @ 0x0062bec0
   void FUN_0062bdb0();               // @ 0x0062bdb0
-  void FUN_0062bf10(int a);          // @ 0x0062bf10
   void Stop();                       // @ 0x0062c340
   void Update(int a);                // @ 0x0062c550
   bool FUN_0062c7e0(int idx, int a); // @ 0x0062c7e0
@@ -1952,6 +1953,21 @@ static inline void DestroyWStr(eastl::string16& s) {
 }
 // ---- helpers of the SP::cSPPlayMode members below (constructor, destructor, collision creatures)
 // The inline members of the engine vector that the canonical eastl::vector only declares or lacks.
+extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n); // 0x011e0744
+static inline unsigned int* CopyRange(unsigned int* first, unsigned int* last, unsigned int* dest)
+{
+  return (unsigned int*)EASTL_memmove(dest, first, (unsigned int)((char*)last - (char*)first)) + (last - first);
+}
+template <class T> static inline T* CopyRange(T* first, T* last, T* dest)
+{
+  return (T*)FUN_0062ffd0(first, last, dest);
+}
+static inline void DestroyRange(unsigned int*, unsigned int*) {}
+template <class T> static inline void DestroyRange(T* first, T* last)
+{
+  for (; first < last; ++first)
+    first->~T();
+}
 template <class T> struct SPVectorOps : eastl::vector<T, eastl::sp_vector_allocator> {
   __declspec(noalias) void DoInsertValue(T* position, const T& value);     // 0x005c8480 (smart pointers), 0x004558a0 (unsigned int)
   void DoDestroyValues(T* first, T* last);             // 0x005f3680
@@ -1967,6 +1983,11 @@ template <class T> struct SPVectorOps : eastl::vector<T, eastl::sp_vector_alloca
     else
       DoInsertValue(position, value);
   }
+  void erase(T* first, T* last) {
+    DestroyRange(CopyRange(last, this->mpEnd, first), this->mpEnd);
+    this->mpEnd -= last - first;
+  }
+  void clear() { erase(this->mpBegin, this->mpEnd); }
   void DoFree() {
     if (this->mpBegin && ((int*)this->mpBegin)[-1])
       operator delete[](this->mpBegin);
@@ -2311,8 +2332,6 @@ void SP::cSPPlayMode::AddCollisionCreature(unsigned int creatureID, bool isBaby)
     Ops(mPlayModeCreatures).insert(mPlayModeCreatures.begin(), pCreature);
 }
 
-extern "C" void* EASTL_memmove(void* dst, const void* src, unsigned int n); // 0x011e0744
-
 // @ 0x0062bdb0
 void PM::FUN_0062bdb0()
 {
@@ -2373,9 +2392,114 @@ void PM::FUN_0062bec0()
   vec->erase(*(void**)vec, *(void**)((char*)vec + 4));
 }
 
+namespace SP { extern "C" void* StatusDisplay() throw(...); }   // 0x0067de40, returns the locale manager
+struct StringDetokenizerView {       // SP::cStringDetokenizer
+  PV4 PV2 PV
+  virtual void AddTranslator(cPlayModeTokenTranslator* translator);   // +0x1c
+};
+struct LocaleManagerView {           // SP::cLocaleManager
+  PV8
+  virtual StringDetokenizerView* StringDetokenizer();   // +0x20
+};
+static inline LocaleManagerView* LocaleManager() { return (LocaleManagerView*)SP::StatusDisplay(); }
+
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64* count);   // 0x013cc2b8
+extern "C" unsigned __int64 __rdtsc(void);
+#pragma intrinsic(__rdtsc)
+static inline uint64_t StopwatchCycle()
+{
+  __int64 now;
+  QueryPerformanceCounter(&now);
+  return now;
+}
+static inline void RestartTimer(EA::Stopwatch& timer)
+{
+  if (timer.mnUnits == EA::Stopwatch::kUnitsCPUCycles)
+    timer.mnStartTime = __rdtsc();
+  else
+    timer.mnStartTime = StopwatchCycle();
+  timer.mnTotalElapsedTime = 0;
+}
+// Whether the animation started: StartNewAnimation returns its length, or -1 on failure.  Start drops the answer.
+// The helper is inferred: only a tested result makes cl load the creature ID before the vtable, as retail does.
+static inline bool PlayAnimation(SP::cSPPlayModeAnimation& animation, uint32_t creatureID, uint32_t animID, bool loop, uint32_t param)
+{
+  return animation.StartNewAnimation(creatureID, animID, loop, param, 0) >= 0.0f;
+}
+extern cSPVector3 kSPZero3;          // 0x015f6d6c
+
 // @ 0x0062bf10
-__declspec(noinline) void PM::FUN_0062bf10(int)
-{}
+void SP::cSPPlayMode::Start(unsigned int iTestModeEntryEffectID)
+{
+  ::EA::Messaging::Server* server = MessageServer();
+  if (server) {
+    server->AddHandler(this, 0x692ea61);
+    server->AddHandler(this, 0x3eaed50);
+    server->AddHandler(this, 0x4114116);
+    server->AddHandler(this, 0x58b8059);
+    server->AddHandler(this, 0x5b053b5);
+  }
+  LocaleManager()->StringDetokenizer()->AddTranslator(gTokenTranslator);
+  mUI->Init(mEditorBaseMode, this);
+  mUI->SetUIGroupVisible(0x3fbfa5c, true);
+  mUI->SetUIGroupVisible(0x4446a98, true);
+  mUI->SetUIGroupVisible(0x4446ae0, true);
+  if (mAnimation.IsExtraAnims())
+    mUI->SetUIGroupVisible(0x4864e88, true);
+  mPlayModeEntryEffectID = iTestModeEntryEffectID;
+  mTransitionScale = 1.0f;
+  SetupFromConfigFile();
+  ((cSPPlayModeBGMgr_s0062_f6e0*)&mBackGroundMgr)->Init(
+      (uint32_t)mUI.get(), mPlayModeEntryEffectID, mCrossFadeEffectID,
+      (uint32_t)((RenderWorldView*)mPlayModeParams.modelWorld)->GetLightingWorld(0), mbRetail370a);
+  mSubModes[0] = &mActionMode;
+  mSubModes[2] = &mDanceMode;
+  mSubModes[3] = &mMovieMode;
+  mCurrentMode = (PlayMode_Mode_t)4;
+  mEnteringPlayMode = true;
+  PostSnapShotSetup();
+  for (unsigned char i = 0; i < 4; ++i)
+    if (i != 1 && mSubModes[i])
+      mSubModes[i]->Init(&mPlayModeParams);
+  mSubModes[1]->Activate();
+  mAnimation.Activate();
+  mSleepEffect.Reset();
+  mIdleTime = 0.0f;
+  mSleeping = false;
+  mSitting = false;
+  mCalling = false;
+  mSitAnimChangeTime = 0.0f;
+  mCallAnimChangeTime = 0.0f;
+  mCallEffectStartTime = 0.0f;
+  mCrouchingBabyID = 0xffffffff;
+  ClearMomStates();
+  mCurrentNumberOfBabies = 0;
+  mOverrideDefaultCursor = false;
+  mLastEnvReactAnimID = 0xffffffff;
+  unsigned int reactionAnimID = GetRandomEnvironmentReactionAnim();
+  unsigned int momID = RetailEditor(mEditorBaseMode)->momId;
+  PlayAnimation(mAnimation, momID, reactionAnimID, false, 1);
+  momID = RetailEditor(mEditorBaseMode)->momId;
+  PlayAnimation(mAnimation, momID, 0x4330667, true, 0);
+  for (int i = 0; i < 3; ++i) {
+    mBabyIDs[i] = 0;
+    mBabyCelebratingChangeTime[i] = 0.0f;
+  }
+  mIsTurningToFaceCamera = false;
+  memset(mBabyPhotoModes, false, sizeof(mBabyPhotoModes));
+  mPrevCameraPos = kSPZero3;
+  mPrevCameraState = cCreatureCameraBase::kCameraInputStateNormal_;
+  mbWaitToOpenAnimationTray = true;
+  RestartTimer(mAnimationTrayTimer);
+  mUI->SetTabIndentOff();
+  mbCapturingGIF = false;
+  mPath = new ("Casual", 0, 0, 0, 0) cSPCasual_Path();
+  mPath->CreateGrid(18.0f, 18.0f);
+  Ops(mModelLoading).clear();
+  Ops(mPlayModeCreatures).clear();
+  AddCollisionCreature(RetailEditor(mEditorBaseMode)->momId, false);
+}
+
 
 // @ 0x0062c340
 void SP::cSPPlayMode::Stop()
