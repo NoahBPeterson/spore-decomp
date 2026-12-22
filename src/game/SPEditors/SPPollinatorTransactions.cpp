@@ -22,6 +22,7 @@ extern void* kVtbl13fc52c[];
 #include "EA/ResourceMan/Manager.h"
 #include "EA/IO/FileStream.h"
 #include "EA/DateTime/DateTime.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/Messaging/MessageBasicRC.h"
 #include "eastl/fixed_string.h"
 #include <stdio.h>
@@ -1511,7 +1512,9 @@ struct ImageURLMap {
   }
 };
 struct AtomEntry {  // 0x118 bytes
-  uint32_t pad0[12];
+  uint32_t pad0[4];
+  uint64_t mnAssetID;  // +0x10
+  uint32_t pad5[(0x30 - 0x18) / 4];
   int64_t mKey;  // +0x30
   uint32_t pad1[(0x8c - 0x38) / 4];
   ImageURLMap mImageURLs;  // +0x8c
@@ -3108,6 +3111,7 @@ namespace SP {
 namespace Pollen {
 class cAssetDirectory_s0061_c350 { public:
   bool GetLocalKey(unsigned a, unsigned b, Key3* out);        // 0x54e460
+  bool GetLocalKey(uint64_t nAssetID, Key3* pLocalKey);       // 0x54e460
   void AddMapping(unsigned a, unsigned b, Key3* k);           // 0x54e250
   void FUN_0054e7b0(unsigned a, unsigned b, int flag);        // 0x54e7b0
   bool FUN_0054e740(unsigned a, unsigned b);                  // 0x54e740
@@ -3191,59 +3195,6 @@ void FillFeedInfo(void* feed, FeedDescription_s0061_c350* out);          // 0x61
 namespace SP {
 namespace Pollen {
 struct DateTimeLike { void Set(int now); };                   // 0x92e3d0
-}
-}
-namespace SP {
-namespace Pollen {
-struct FeedEvent {
-  virtual void v0();
-  virtual void Release();
-  int refcount;
-  int* mOwner;
-  int mIndex;
-  unsigned mKey;
-  Key3 mLocal;
-  int mZero;
-  FeedEvent(int* owner, int index, unsigned key, const Key3& local)
-      : refcount(0), mOwner(owner), mIndex(index), mKey(key), mLocal(local), mZero(0) {
-    if (mOwner) mOwner[1]++;
-  }
-};
-}
-}
-namespace SP {
-namespace Pollen {
-void* gFeedEventPoolHead = 0;   // 0x15f5264, free list head of the pool at 0x15f5254
-}
-}
-namespace SP {
-namespace Pollen {
-struct FeedEventPoolT { };   // 0x00926650 EA::Allocator::FixedAllocatorBase::AddCore (thiscall)
-}
-}
-namespace SP {
-namespace Pollen {
-FeedEventPoolT gFeedEventPool;   // 0x015f5254
-}
-}
-namespace SP {
-namespace Pollen {
-unsigned* LowerBound(unsigned* b, unsigned* e, const unsigned* key, char flag);   // 0x555a20 cdecl
-}
-}
-namespace SP {
-namespace Pollen {
-struct SortedUIntVec {
-  unsigned* mpBegin; unsigned* mpEnd; unsigned* mpCapacity;
-  void Insert(unsigned* pos, const unsigned* v);   // 0x5481d0
-};
-}
-}
-namespace SP {
-namespace Pollen {
-struct cAssetFeedTransaction {
-  bool HandleResult(int code, void* result, Deque* queue);
-};
 }
 }
 namespace SP {
@@ -5746,8 +5697,19 @@ void FixedString8::swap(FixedString8& x)
 }
 }}  // namespace SP::Pollen
 
+__forceinline void* EA::Allocator::FixedAllocatorBase::Malloc() {
+  do {
+    if (mpHeadChunk) {
+      void* const pChunk = mpHeadChunk;
+      mpHeadChunk = mpHeadChunk->mpNext;
+      return pChunk;
+    }
+  } while (AddCore(0, 0));
+  return 0;
+}
 namespace SP { namespace Pollen {
 // The resource database slot a record is opened into.
+extern EA::Allocator::FixedAllocatorBase gImageTransactionPool;  // 0x015f5254
 struct ImageRecordPtr {
   IRecordLite* mpObject;
   IRel2** AsPPTypeParam();  // 0x00c463d0
@@ -5759,14 +5721,26 @@ struct ImageRecordPtr {
     }
   }
 };
+struct AtomDocumentPtr {  // EA::AutoRefCount<SP::Feed::AtomDocument>
+  AtomDocument* mpObject;
+  AtomDocumentPtr(AtomDocument* pObject) : mpObject(pObject) {
+    if (mpObject) ++mpObject->mRefCount;
+  }
+  operator AtomDocument*() const { return mpObject; }
+};
 // Downloads one of the extra pictures of a feed entry into the asset's PNG record.
 class cGetFeedEntryImageTransaction : public cITransaction_s0061_96c0 {
  public:
-  AtomDocument* mpFeed;               // +0x8
+  AtomDocumentPtr mpFeed;               // +0x8
   uint32_t mnEntryIndex;              // +0xc
   uint32_t mnImageIndex;              // +0x10
   ResourceKey_s0061_6360 mAssetKey;   // +0x14
   ImageRecordPtr mpRecord;            // +0x20
+  static __forceinline void* operator new(size_t) { return gImageTransactionPool.Malloc(); }
+  cGetFeedEntryImageTransaction(AtomDocument* pFeed, uint32_t nEntryIndex, const uint32_t& nImageIndex, ResourceKey_s0061_6360 assetKey)
+      : mpFeed(pFeed), mnEntryIndex(nEntryIndex), mnImageIndex(nImageIndex), mAssetKey(assetKey) {
+    mpRecord.mpObject = 0;
+  }
   bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061bcf0
 };
 }}  // namespace SP::Pollen
@@ -6046,61 +6020,80 @@ FixedPtrVector_s0061_c350& FixedPtrVector_s0061_c350::operator=(const FixedPtrVe
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061c350
 namespace SP { namespace Pollen {
-bool cAssetFeedTransaction::HandleResult(int code, void* result, Deque* queue)
-{
-  if (result) {
-    void* o = PI(result, 0xf3c);
-    if (o) VFN(o, 0x18, void, (void*))(o);
-  }
-  if (code != 0) return false;
-  cAssetDirectory_s0061_c350* dir = Pollinator_0067cb30()->mpDirectory;
-  char* feed = (char*)PI(this, 8);
-  char* e = (char*)PI(feed, 0x60);
-  char* end = (char*)PI(feed, 0x64);
-  for (; e != end; e += 0x118) {
-    unsigned ka = U(e, 0x10), kb = U(e, 0x14);
-    Key3 local = { 0, 0, 0 };
-    if (ka == U(this, 0xf0) && kb == U(this, 0xf4) && dir && dir->GetLocalKey(ka, kb, &local)) {
-      unsigned* a = (unsigned*)PI(e, 0x8c);
-      unsigned* aend = (unsigned*)PI(e, 0x90);
-      for (; a != aend; a += 5) {
-        unsigned key = *a;
-        FeedEvent* ev;
-        for (;;) {
-          void** h = (void**)gFeedEventPoolHead;
-          if (h) {
-            gFeedEventPoolHead = *h;
-            ev = (FeedEvent*)h;
-            if (ev) {
-              new (ev) FeedEvent((int*)PI(this, 8), (int)((e - (char*)PI(feed, 0x60)) / 0x118), key, local);
-            }
-            break;
-          }
-          if (!((EA::Allocator::FixedAllocatorBase_s0092_6410*)&gFeedEventPool)->AddCore(0, 0)) { ev = 0; break; }
-        }
-        queue->Push(ev, 1);
-        unsigned* vb = (unsigned*)PI(this, 0xf8);
-        unsigned* ve = (unsigned*)PI(this, 0xfc);
-        unsigned* it = LowerBound(vb, ve, &key, *(char*)((char*)this + 0x10c));
-        if (it == ve) {
-          if (ve == (unsigned*)PI(this, 0x100)) {
-            ((SortedUIntVec*)((char*)this + 0xf8))->Insert(it, &key);
-          } else {
-            PI(this, 0xfc) = ve + 1;
-            if (ve) *ve = key;
-          }
-        } else if (key < *it) {
-          ((SortedUIntVec*)((char*)this + 0xf8))->Insert(it, &key);
-        }
+struct ImageIndexSet {  // eastl::vector_set<unsigned>
+  typedef unsigned* iterator;
+  unsigned* mpBegin;
+  unsigned* mpEnd;
+  unsigned* mpCapacity;
+  uint32_t mAllocator[2];
+  uint8_t mCompare;  // +0x14 (an empty eastl::less, handed on by value)
+  iterator begin() { return mpBegin; }
+  iterator end() { return mpEnd; }
+  static __declspec(noinline) iterator __cdecl lower_bound(iterator first, iterator last, const unsigned& value, uint8_t compare) {  // 0x00555a20
+    int d = (int)(last - first);
+    while (d > 0) {
+      const int d2 = d >> 1;
+      iterator i = first + d2;
+      if (*i < value) {
+        first = ++i;
+        d -= d2 + 1;
+      } else {
+        d = d2;
       }
-      return true;
+    }
+    return first;
+  }
+  void DoInsertValue(iterator position, const unsigned& value);                                             // 0x005481d0
+  __forceinline void insert(iterator position, const unsigned& value) {
+    if (position == mpEnd && mpEnd != mpCapacity)
+      ::new (mpEnd++) unsigned(value);
+    else
+      DoInsertValue(position, value);
+  }
+  __forceinline void insert(const unsigned& value) {
+    const iterator itEnd = mpEnd;
+    const iterator itLB = lower_bound(mpBegin, itEnd, value, mCompare);
+    if (itLB == itEnd || value < *itLB) insert(itLB, value);
+  }
+};
+// Asks for the feed entry of one asset, then for each of the entry's extra pictures.
+class cAssetFeedTransaction : public cFeedTransactionBase_s0061_c350 {
+ public:
+  uint64_t mnAssetID;              // +0xf0
+  ImageIndexSet mRequestedImages;  // +0xf8
+  bool HandleResult(unsigned nResult, void* pResponse, Deque* transactionQueue);  // 0x0061c350
+};
+}}  // namespace SP::Pollen
+
+// @ 0x0061c350
+bool SP::Pollen::cAssetFeedTransaction::HandleResult(unsigned nResult, void* pResponse, Deque* transactionQueue)
+{
+  HTTPResponseRetail* const response = (HTTPResponseRetail*)pResponse;
+  if (response && response->mpResponseBodyStream.mpObject) response->mpResponseBodyStream->Close();
+  bool succeeded = false;
+  if (nResult == 0) {
+    cAssetDirectory_s0061_c350* const directory = Pollinator_0067cb30()->mpDirectory;
+    AtomEntry* const itBegin = ((AtomDocument*)mpFeed)->mpEntriesBegin;
+    AtomEntry* const itEnd = ((AtomDocument*)mpFeed)->mpEntriesEnd;
+    for (AtomEntry* it = itBegin; it != itEnd; ++it) {
+      const uint64_t assetID = it->mnAssetID;
+      ResourceKey_s0061_6360 assetKey = { 0, 0, 0 };
+      if (assetID == mnAssetID && directory && directory->GetLocalKey(assetID, (Key3*)&assetKey)) {
+        ImageURLMap::iterator image = it->mImageURLs.begin();
+        const ImageURLMap::iterator imageEnd = it->mImageURLs.end();
+        for (; image != imageEnd; ++image) {
+          unsigned imageIndex = image->first;
+          transactionQueue->Push(new cGetFeedEntryImageTransaction((AtomDocument*)mpFeed, (unsigned)(it - itBegin), imageIndex, assetKey), 1);
+          mRequestedImages.insert(imageIndex);
+        }
+        succeeded = true;
+        break;
+      }
     }
   }
-  return false;
+  return succeeded;
 }
-}}  // namespace SP::Pollen
 
 // @ 0x0061c570
 namespace SP { namespace Pollen {
