@@ -4010,18 +4010,11 @@ bool __cdecl FUN_00d95510(Creature_s00d95510* pCreature, int, int, int, int, Ref
 // ---- items of slice s00d95c40 (gate/extinguish hooks) begin
 // stand-ins shared by GateCitizen_Tick and ExtinguishBuilding_Activate
 class cBuilding_s00d97420;
-class cCityWalls {
-  public:
-    cSPVector3 GetOuterGatePosition(int32_t nGate);        // 0x00bec2d0
-    cSPVector3 GetInnerGatePosition(int32_t nGate);        // 0x00bec1c0
-    uint8_t m_pad000[0x34];                                // +0x00
-    cSpatial m_spatial;                                    // +0x34
-};
 class cCity_s00d95c40 {
   public:
     cBuilding_s00d97420* GetCityHall();                    // 0x00bd9b40
     PV16 PV8 PV2 PV_s00d9_5c40                             // +0x00 .. +0x68
-    virtual cCityWalls* GetWalls();                        // +0x6c
+    virtual SP::cCityWalls* GetWalls();                    // +0x6c
     void* GetMembers();                                    // 0x00c8e810 (cTribe::GetMembers)
     cBuildingState* GetBuildingState(int32_t nIndex);      // 0x00bd8d60
     SP::cCity::tCultureTargetInfo* GetCultureTarget(int32_t nIndex);  // 0x00bd9e80
@@ -4946,18 +4939,18 @@ bool __cdecl EnterNearestBuilding_Activate(cGateCitizen* pCitizen, double, uint3
 bool __cdecl EnterCity_Activate(void* pAgent, double, uint32_t nDecisionFlags, uint32_t nBehaviorFlags, void* pBlock, void* pDBlock)
 {
     cGateCitizen* pCitizen = (cGateCitizen*)pAgent;
-    cCityWalls* pWalls = ((cCity_s00d95c40*)pCitizen->GetCity())->GetWalls();
+    SP::cCityWalls* pWalls = ((cCity_s00d95c40*)pCitizen->GetCity())->GetWalls();
     cSPVector3 vCitizenPos = *(cSPVector3*)pCitizen->m_spatial.GetPosition();
-    cSPVector3 vBestPos = *(cSPVector3*)pWalls->m_spatial.GetPosition();
+    cSPVector3 vBestPos = pWalls->GetPosition();
     cSPVector3 vBestInnerPos = vBestPos;
     float fBestDistance = g147c0f4;
     for (int32_t nGate = 0; nGate < 6; ++nGate) {
-        cSPVector3 vGatePos = pWalls->GetOuterGatePosition(nGate);
+        cSPVector3 vGatePos = pWalls->GetOuterGatePosition((SP::tGateIndexValues)nGate);
         float fDistance = Distance(vCitizenPos, vGatePos);
         if (fBestDistance > fDistance) {
             fBestDistance = fDistance;
             vBestPos = vGatePos;
-            vBestInnerPos = pWalls->GetInnerGatePosition(nGate);
+            vBestInnerPos = pWalls->GetInnerGatePosition((SP::tGateIndexValues)nGate);
         }
     }
     pCitizen->MoveToPointAtSpeed(2, (cVector3*)&vBestPos, 1.0f, 2.0f);
