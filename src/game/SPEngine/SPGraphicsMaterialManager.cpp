@@ -400,6 +400,7 @@ struct VecARef { void** mpBegin; void** mpEnd; void** mpCap; };
 struct Vec16 { char* mpBegin; char* mpEnd; char* mpCap; void* mpAllocName; };
 struct RefPtrVecStorage {
     void** mpBegin; void** mpEnd; void** mpCap;
+    RefPtrVecStorage() : mpBegin(0), mpEnd(0), mpCap(0) {}
     ~RefPtrVecStorage() {
         void* p = mpBegin;
         if ((p != 0) && (*(int*)((char*)p - 4) != 0))
@@ -1073,19 +1074,153 @@ struct PtrVec {
     uint32_t mAlign14;
     void DoDestroy(void** first, void** last);
 };
-struct ScriptStateView {
-    uint32_t mReserved0;
-    ResourceObject* mInvalidTexture;
-    HashTable mMap8, mMap28, mMap48, mMap68;
-    TriWord m88;
-    uint32_t mReserved94, mReserved98;
-    HashTable mMap9C, mMapBC;
-    TriWord mDC;
-    uint32_t mReservedE8, mReservedEC;
-    HashTable mMapF0;
-    char* mpLabelBegin; char* mpLabelEnd; char* mpLabelCapacity;
-    uint8_t mMid11C[0x20];
-    HashTable mMap13C;
+// eastl::hash_map as the script state holds it.
+struct ScriptTablePolicy {
+    float mMaxLoadFactor;
+    float mGrowthFactor;
+    unsigned mnNextResize;
+    ScriptTablePolicy(float maxLoadFactor = 1.0f) : mMaxLoadFactor(maxLoadFactor), mGrowthFactor(2.0f), mnNextResize(0) {}
+    unsigned GetNextBucketCount(unsigned count);
+};
+struct ScriptTable {
+    unsigned mHash;
+    void** mpBuckets;             // +0x04
+    unsigned mnBuckets;           // +0x08
+    unsigned mnElements;          // +0x0c
+    ScriptTablePolicy mPolicy;    // +0x10
+    unsigned mAllocator;          // +0x1c
+    __forceinline ScriptTable(unsigned bucketCount) : mnBuckets(0), mnElements(0), mPolicy()
+    {
+        if (bucketCount < 2) {
+            reset();
+        } else {
+            mnBuckets = mPolicy.GetNextBucketCount(bucketCount);
+            mpBuckets = DoAllocateBuckets(mnBuckets);
+        }
+    }
+    void** DoAllocateBuckets(unsigned count);
+    void reset()
+    {
+        mnBuckets = 1;
+        mpBuckets = (void**)&gEmptyBucketArray;
+        mnElements = 0;
+        mPolicy.mnNextResize = 0;
+    }
+    void FreeBuckets(void** buckets, unsigned count)
+    {
+        if (count > 1)
+            operator delete[](buckets);
+    }
+};
+struct ScriptNameTable : ScriptTable {
+    ScriptNameTable() : ScriptTable(0) {}
+    ~ScriptNameTable()
+    {
+        FreeNodes(mpBuckets, mnBuckets);
+        mnElements = 0;
+        if (mnBuckets > 1)
+            operator delete[](mpBuckets);
+    }
+    void FreeNodes(void** buckets, unsigned count) throw();   // 0x006a85b0
+};
+struct ScriptTextureTable : ScriptTable {
+    ScriptTextureTable() : ScriptTable(0) {}
+    ~ScriptTextureTable()
+    {
+        FreeNodes(mpBuckets, mnBuckets);
+        mnElements = 0;
+        FreeBuckets(mpBuckets, mnBuckets);
+    }
+    void FreeNodes(void** buckets, unsigned count) throw();   // 0x00712b20
+};
+struct ScriptDirectShaderTable : ScriptTable {
+    ScriptDirectShaderTable() : ScriptTable(0) {}
+    ~ScriptDirectShaderTable()
+    {
+        FreeNodes(mpBuckets, mnBuckets);
+        mnElements = 0;
+        FreeBuckets(mpBuckets, mnBuckets);
+    }
+    void FreeNodes(void** buckets, unsigned count);   // 0x0070fd00
+};
+struct ScriptFragmentShaderTable : ScriptTable {
+    ScriptFragmentShaderTable() : ScriptTable(0) {}
+    ~ScriptFragmentShaderTable()
+    {
+        FreeNodes(mpBuckets, mnBuckets);
+        mnElements = 0;
+        FreeBuckets(mpBuckets, mnBuckets);
+    }
+    void FreeNodes(void** buckets, unsigned count);   // 0x0070ff50
+};
+struct ScriptVariantTable : ScriptTable {
+    ScriptVariantTable() : ScriptTable(0) {}
+    ~ScriptVariantTable()
+    {
+        FreeNodes(mpBuckets, mnBuckets);
+        mnElements = 0;
+        FreeBuckets(mpBuckets, mnBuckets);
+    }
+    void FreeNodes(void** buckets, unsigned count) throw();   // 0x007112c0
+};
+struct ScriptLabel {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    ScriptLabel()
+    {
+        mpBegin = gEmptyStringChars;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    ~ScriptLabel()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct ScriptAtomicCount {
+    volatile long mValue;
+    long Get() { return _InterlockedExchangeAdd(&mValue, 0); }
+    void Increment() { _InterlockedIncrement(&mValue); }
+    void Decrement() { _InterlockedDecrement(&mValue); }
+};
+struct ScriptTextureRef {
+    ResourceObject* mpObject;
+    ScriptTextureRef() : mpObject(0) {}
+    ~ScriptTextureRef()
+    {
+        if (mpObject) {
+            ScriptAtomicCount& count = *(ScriptAtomicCount*)((char*)mpObject + 8);
+            count.Decrement();
+            if (count.Get() < 1)
+                count.Increment();
+            else
+                count.Get();
+        }
+    }
+};
+struct ScriptStateBase {
+    int mnState;
+    ScriptStateBase() : mnState(0) {}
+};
+struct ScriptStateView : ScriptStateBase {
+    ScriptTextureRef mInvalidTexture;     // +0x004
+    ScriptNameTable mVertexFragmentIDs;   // +0x008
+    ScriptNameTable mPixelFragmentIDs;    // +0x028
+    ScriptNameTable mDirectShaderIDs;     // +0x048
+    ScriptNameTable mFragmentShaderIDs;   // +0x068
+    VecA mDirectShaders;                  // +0x088
+    uint32_t mReserved94[2];
+    ScriptTextureTable mDirectShaderTextures;             // +0x09c
+    ScriptDirectShaderTable mExplicitDirectShaders;       // +0x0bc
+    VecB mFragmentShaders;                // +0x0dc
+    uint32_t mReservedE8[2];
+    ScriptFragmentShaderTable mExplicitFragmentShaders;   // +0x0f0
+    ScriptLabel mLabelName;               // +0x110
+    uint8_t mCounts[0x1c];                // +0x120
+    ScriptVariantTable mVariantFragments; // +0x13c
     uint32_t mTail15C[2];
     ScriptStateView();
     ~ScriptStateView();
@@ -3601,64 +3736,6 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
 // @ 0x00713560
 ScriptStateView::~ScriptStateView()
 {
-    mMap13C.FreeNodes7112C0(mMap13C.mpBuckets, mMap13C.mnBuckets);
-    mMap13C.mnElements = 0;
-    if (mMap13C.mnBuckets > 1)
-        operator delete[](mMap13C.mpBuckets);
-
-    if ((uint32_t)(mpLabelCapacity - mpLabelBegin) > 1 && mpLabelBegin)
-        operator delete[](mpLabelBegin);
-
-    mMapF0.FreeNodes70FF50(mMapF0.mpBuckets, mMapF0.mnBuckets);
-    mMapF0.mnElements = 0;
-    if (mMapF0.mnBuckets > 1)
-        operator delete[](mMapF0.mpBuckets);
-
-    mDC.Destroy70F390();
-
-    mMapBC.FreeNodes70FD00(mMapBC.mpBuckets, mMapBC.mnBuckets);
-    mMapBC.mnElements = 0;
-    if (mMapBC.mnBuckets > 1)
-        operator delete[](mMapBC.mpBuckets);
-
-    mMap9C.FreeNodes712B20(mMap9C.mpBuckets, mMap9C.mnBuckets);
-    mMap9C.mnElements = 0;
-    if (mMap9C.mnBuckets > 1)
-        operator delete[](mMap9C.mpBuckets);
-
-    m88.Destroy70F320();
-
-    mMap68.FreeNodes6A85B0(mMap68.mpBuckets, mMap68.mnBuckets);
-    mMap68.mnElements = 0;
-    if (mMap68.mnBuckets > 1)
-        operator delete[](mMap68.mpBuckets);
-
-    mMap48.FreeNodes6A85B0(mMap48.mpBuckets, mMap48.mnBuckets);
-    mMap48.mnElements = 0;
-    if (mMap48.mnBuckets > 1)
-        operator delete[](mMap48.mpBuckets);
-
-    mMap28.FreeNodes6A85B0(mMap28.mpBuckets, mMap28.mnBuckets);
-    mMap28.mnElements = 0;
-    if (mMap28.mnBuckets > 1)
-        operator delete[](mMap28.mpBuckets);
-
-    mMap8.FreeNodes6A85B0(mMap8.mpBuckets, mMap8.mnBuckets);
-    mMap8.mnElements = 0;
-    if (mMap8.mnBuckets > 1)
-        operator delete[](mMap8.mpBuckets);
-
-    // AutoRefCount<> release of the invalid texture (atomic decrement, floor at zero)
-    ResourceObject* tex = mInvalidTexture;
-    if (tex) {
-        volatile long* rc = (volatile long*)((char*)tex + 8);
-        _InterlockedExchangeAdd(rc, -1);
-        long v = _InterlockedExchangeAdd(rc, 0);
-        if (v < 1)
-            _InterlockedExchangeAdd(rc, 1);
-        else
-            _InterlockedExchangeAdd(rc, 0);
-    }
 }
 
 // @ 0x00713780
@@ -3702,25 +3779,6 @@ MaterialManagerImpl::~MaterialManagerImpl()
 // @ 0x007138f0
 ScriptStateView::ScriptStateView()
 {
-    mReserved0 = 0;
-    mInvalidTexture = 0;
-    mMap8.InitEmpty();
-    mMap28.InitEmpty();
-    mMap48.InitEmpty();
-    mMap68.InitEmpty();
-    m88.a = 0;
-    m88.b = 0;
-    m88.c = 0;
-    mMap9C.InitEmpty();
-    mMapBC.InitEmpty();
-    mDC.a = 0;
-    mDC.b = 0;
-    mDC.c = 0;
-    mMapF0.InitEmpty();
-    mpLabelBegin = gEmptyStringChars;
-    mpLabelEnd = gEmptyStringChars;
-    mpLabelCapacity = g_1667bad;
-    mMap13C.InitEmpty();
 }
 
 struct MaterialScripts_00713a80 {
