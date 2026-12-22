@@ -22,3 +22,4 @@
 ../src/game/SPEditors/SPSubModePhoto.cpp  ?SavePhoto@cSPPlayModeSubModePhoto_s0063_e880@@QAEXG@Z  0063f420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSubModePhoto.cpp  ?WriteImageAsync@cSPPlayModeSubModePhoto@SP@@QAEXXZ  00640fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSubModePhoto.cpp  ?SendEmailInfoToServer@cSPPlayModeSubModePhoto@SP@@QAE_NXZ  0063fa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPSubModePhoto.cpp  ?WritePhotoWithComment@cSPPlayModeSubModePhoto@SP@@QAEXPAVcWriteJobInfo@2@W4ePlayModePhotoType@2@I@Z  0063f740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
