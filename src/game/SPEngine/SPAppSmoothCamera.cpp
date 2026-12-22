@@ -547,19 +547,29 @@ bool cSmoothCameraController::ZoomRange(float& lo, float& hi) const
     return true;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> SubjectVector;
+inline float SubjectSpeed(const cSPVector3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline SubjectVector operator*(const SubjectVector& v, float s)
+{
+  SubjectVector r;
+  r.x = v.x * s;
+  r.y = v.y * s;
+  r.z = v.z * s;
+  return r;
+}
+inline SubjectVector operator+(const SubjectVector& a, const SubjectVector& b)
+{
+  SubjectVector r;
+  r.x = a.x + b.x;
+  r.y = a.y + b.y;
+  r.z = a.z + b.z;
+  return r;
+}
 // @ 0x007dc260
 void cSmoothCameraController::UpdateSubjectMotion(unsigned int)
 {
-    float z = mDraggedVelocity.z;
-    float y = mDraggedVelocity.y;
-    float x = mDraggedVelocity.x;
-    if (sqrtf(x * x + y * y + z * z) > 0.001f) {
-        float s = (float)mPositionInterpolationSteps;
-        cSPVector3 v;
-        v.x = mBufferedSubjectPosition.mCurrent.x + x * s;
-        v.y = mBufferedSubjectPosition.mCurrent.y + y * s;
-        v.z = mBufferedSubjectPosition.mCurrent.z + z * s;
-        SetBoundedCOIPosition(v);
+    if (SubjectSpeed(mDraggedVelocity) > 0.001f) {
+        SetBoundedCOIPosition(mBufferedSubjectPosition.mCurrent + mDraggedVelocity * (float)mPositionInterpolationSteps);
     } else {
         SetBoundedCOIPosition(mBufferedSubjectPosition.mTarget);
     }

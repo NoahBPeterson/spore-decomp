@@ -17,3 +17,4 @@
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?ZoomInterpolationParamsFromDistanceAlongCurve@cSmoothCameraController@@UBEXPAI0PAMM@Z  007dc510  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?HandleRequest@cSmoothCameraController@@UAE_NI@Z  007dc340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSmoothCamera.cpp  ?ConstrainDistanceAlongCurve@cSmoothCameraController@@UBEMM@Z  007dc5e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSmoothCamera.cpp  ?UpdateSubjectMotion@cSmoothCameraController@@UAEXI@Z  007dc260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
