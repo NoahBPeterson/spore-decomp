@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00be3850  258  cAgentAction::FaceTarget: same world-position read (v058 of the action), the target noun's spatial SetPosition/GetPosition pair, the subtraction/normalise/matrix build and the orientation set, but our local frame is 0x74 instead of 0x44 and the vector temporaries are spilled separately, so the whole prologue, the FLD/SS sequence and the call scheduling differ (size 317 vs 318). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-, equiv WEAK (374 valid inputs of 400, 13.4% coverage)

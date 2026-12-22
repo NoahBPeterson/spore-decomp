@@ -8,3 +8,4 @@ slices/s00be30e0/s00be30e0_lift.cpp  @FUN_00be30e0@16  00be30e0  /O2 /MD /Gy /TP
 slices/s00be30e0/s00be30e0.cpp  ?Update@Spawner@port_00be3f00@@QAEXM@Z  00be3f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00be30e0/s00be30e0.cpp  ?UpdateTimers@City@port_00be3de0@@QAEXXZ  00be3de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00be30e0/s00be30e0.cpp  ?FaceSlot@cAgentAction@@QAE_NI@Z  00be3990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s00be30e0/s00be30e0.cpp  ?FaceTarget@cAgentAction@@QAE_NXZ  00be3850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
