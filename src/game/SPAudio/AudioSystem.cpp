@@ -9656,39 +9656,164 @@ bool Sys_s00a2_90b0::ReadTuningValues(const Key12* key)
     return true;
 }
 
+// The submixes of a system, each with the name of the submix it plays into, and a counted reference to one.
+namespace SubmixTree_00a2a020 {
+enum { kMasterSubmix = 0xf1cc1687 };
+struct SubmixVirtuals { virtual void AddRef(); virtual void Release(); };
+struct Name { const char* mpBegin; const char* mpEnd; bool empty() const { return mpBegin == mpEnd; } };
+struct TreeSubmix : SubmixVirtuals {
+    char mHeader[0x974];
+    Name mOutputName;                                                          // +0x978
+    bool DisconnectFromSubmix();                                               // 0x00a21390
+    bool ConnectToSubmix(TreeSubmix* parent);                                      // 0x00a27ed0
+};
+struct SubmixRef {
+    TreeSubmix* mpObject;
+    SubmixRef() : mpObject(0) {}
+    SubmixRef(const SubmixRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~SubmixRef() { if (mpObject) mpObject->Release(); }
+    SubmixRef& operator=(TreeSubmix* p)
+    {
+        if (p != mpObject) {
+            TreeSubmix* const old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
+};
+struct TreeSystem {
+    virtual void s000();
+    virtual void s004();
+    virtual void s008();
+    virtual void s00c();
+    virtual void s010();
+    virtual void s014();
+    virtual void s018();
+    virtual void s01c();
+    virtual void s020();
+    virtual void s024();
+    virtual void s028();
+    virtual void s02c();
+    virtual void s030();
+    virtual void s034();
+    virtual void s038();
+    virtual void s03c();
+    virtual void s040();
+    virtual void s044();
+    virtual void s048();
+    virtual void s04c();
+    virtual void s050();
+    virtual void s054();
+    virtual void s058();
+    virtual void s05c();
+    virtual void s060();
+    virtual void s064();
+    virtual void s068();
+    virtual void s06c();
+    virtual void s070();
+    virtual void s074();
+    virtual void s078();
+    virtual void s07c();
+    virtual void s080();
+    virtual void s084();
+    virtual void s088();
+    virtual void s08c();
+    virtual void s090();
+    virtual void s094();
+    virtual void s098();
+    virtual void s09c();
+    virtual void s0a0();
+    virtual void s0a4();
+    virtual void s0a8();
+    virtual void s0ac();
+    virtual void s0b0();
+    virtual void s0b4();
+    virtual void s0b8();
+    virtual void s0bc();
+    virtual void s0c0();
+    virtual void s0c4();
+    virtual void s0c8();
+    virtual void s0cc();
+    virtual void s0d0();
+    virtual void s0d4();
+    virtual void s0d8();
+    virtual void s0dc();
+    virtual void s0e0();
+    virtual void s0e4();
+    virtual void s0e8();
+    virtual void s0ec();
+    virtual void s0f0();
+    virtual unsigned StringToId(const char* name);                             // +0xf4
+    virtual void s0f8();
+    virtual void s0fc();
+    virtual void s100();
+    virtual void s104();
+    virtual void s108();
+    virtual void s10c();
+    virtual void s110();
+    virtual void s114();
+    virtual void s118();
+    virtual void s11c();
+    virtual void s120();
+    virtual void s124();
+    virtual void s128();
+    virtual void s12c();
+    virtual void s130();
+    virtual void s134();
+    virtual void s138();
+    virtual void s13c();
+    virtual void s140();
+    virtual void s144();
+    virtual void s148();
+    virtual void s14c();
+    virtual void s150();
+    virtual void s154();
+    virtual void s158();
+    virtual void s15c();
+    virtual void s160();
+    virtual void s164();
+    virtual void s168();
+    virtual void s16c();
+    virtual void s170();
+    virtual void s174();
+    virtual void s178();
+    virtual TreeSubmix* GetSubmix(unsigned id);                                    // +0x17c
+    char mHeader[0x119ba0];
+    SubmixRef* mpSubmixesBegin;                                                // +0x119ba4
+    SubmixRef* mpSubmixesEnd;                                                  // +0x119ba8
+    unsigned IdOf(const Name& name) { return name.empty() || !name.mpBegin ? kMasterSubmix : StringToId(name.mpBegin); }
+};
+inline unsigned GetOutputId(TreeSystem* system, const TreeSubmix* submix)
+{
+    const char* const name = submix->mOutputName.mpBegin;
+    return submix->mOutputName.empty() || !name ? kMasterSubmix : system->StringToId(name);
+}
+}
 // @ 0x00a2a020
 bool SysLike::ConnectSubmixTree()
 {
-    Submix* first = vc_s00a2_a020<Submix*>(this, 0x17c, (u32)0xf1cc1687);
-    Submix** it  = *(Submix***)((char*)this + 0x119ba4);
-    Submix** end = *(Submix***)((char*)this + 0x119ba8);
-    int fail = 0;
-    for (; it != end; ++it) {
-        Submix* s = *it;
-        if (s)
-            ((void (__thiscall*)(void*))(*(void***)s)[0])(s);
-        u32 id;
-        char* nb = *(char**)((char*)s + 0x978);
-        if (nb == *(char**)((char*)s + 0x97c) || nb == 0)
-            id = 0xf1cc1687;
-        else
-            id = vc_s00a2_a020<u32>(this, 0xf4, nb);
-        Submix* found = vc_s00a2_a020<Submix*>(this, 0x17c, id);
-        if (found == 0) {
-            ++fail;
-        } else {
-            ((void (__thiscall*)(void*))(*(void***)found)[0])(found);
-            if (s != first) {
-                s->DisconnectFromSubmix();
-                if (!s->ConnectToSubmix(found))
-                    ++fail;
-            }
-            ((void (__thiscall*)(void*))(*(void***)found)[1])(found);
+    using namespace SubmixTree_00a2a020;
+    TreeSystem* const self = (TreeSystem*)this;
+    int nFailed = 0;
+    TreeSubmix* const master = self->GetSubmix(kMasterSubmix);
+    for (SubmixRef* it = self->mpSubmixesBegin, * const itEnd = self->mpSubmixesEnd; it != itEnd; ++it) {
+        SubmixRef submix(*it);
+        SubmixRef parent;
+        const char* const name = submix.mpObject->mOutputName.empty() ? 0 : submix.mpObject->mOutputName.mpBegin;
+        parent = self->GetSubmix(name ? self->StringToId(name) : kMasterSubmix);
+        if (!parent.mpObject) {
+            ++nFailed;
+            continue;
         }
-        if (s)
-            ((void (__thiscall*)(void*))(*(void***)s)[1])(s);
+            if (submix.mpObject != master) {
+                submix.mpObject->DisconnectFromSubmix();
+                if (!submix.mpObject->ConnectToSubmix(parent.mpObject))
+                    ++nFailed;
+            }
     }
-    return fail == 0;
+    return nFailed == 0;
 }
 
 namespace port_a2a150 {
