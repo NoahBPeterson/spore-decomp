@@ -1303,17 +1303,19 @@ void cSPUIFeedListCategory::Refresh()
     FeedItemVector& feeds = Feeds();
     int numFeeds = feeds.size();
     for (int i = 0; i < numFeeds; ++i) {
-        if (feeds[i]->mNeedsRefreshing)
-            FUN_00669410(feeds[i].mpObject);
+        FeedItem* const pItem = feeds[i];
+        if (pItem->mNeedsRefreshing)
+            FUN_00669410(pItem);
         feeds[i]->mChanged = false;
     }
     if (mSupportedSubscriptionTypes.mpBegin != mSupportedSubscriptionTypes.mpEnd) {
         const FeedDescriptions& mySubscriptions = Pollinator_0067cb30()->mMySubscriptions;
         const FeedDescriptions& myFeeds = Pollinator_0067cb30()->mMySporecasts;
-        const SP::Feed::FeedDescription* feedIter = mySubscriptions.mpBegin;
+        const SP::Feed::FeedDescription* first = mySubscriptions.mpBegin;
         const SP::Feed::FeedDescription* const mySubscriptionsEnd = mySubscriptions.mpEnd;
-        if (feedIter == mySubscriptionsEnd)
-            feedIter = myFeeds.mpBegin;
+        if (first == mySubscriptionsEnd)
+            first = myFeeds.mpBegin;
+        const SP::Feed::FeedDescription* feedIter = first;
         const SP::Feed::FeedDescription* const myFeedsEnd = myFeeds.mpEnd;
         while (feedIter != myFeedsEnd) {
             int numSupportedSubTypes = mSupportedSubscriptionTypes.size();
@@ -1323,7 +1325,8 @@ void cSPUIFeedListCategory::Refresh()
                 bool bAlreadyExisted = false;
                 int numItems = feeds.size();
                 for (int i = 0; i < numItems; ++i) {
-                    if (feeds[i]->m134 == (int)feedIter->GetHash()) {
+                    const unsigned int hash = feeds[i]->m134;
+                    if (feedIter->GetHash() == hash) {
                         bAlreadyExisted = true;
                         feeds[i]->mChanged = true;
                     }
@@ -1335,7 +1338,8 @@ void cSPUIFeedListCategory::Refresh()
                     pItem->mChanged = true;
                     int numKeys = 0;
                     EA::ResourceMan::Key* pKeys = 0;
-                    if (FUN_006a0ae0(mpConfig, 0x744717c1, &numKeys, &pKeys)) {
+                    SP::cPropertyList* const pConfig = mpConfig;
+                    if (FUN_006a0ae0(pConfig, 0x744717c1, &numKeys, &pKeys)) {
                         for (int k = 0; k < numKeys; ++k) {
                             EA::AutoRefCount<SP::cPropertyList> pItemConfig;
                             if (SP::PropertyManager()->GetPropertyList(*(unsigned int*)&pKeys[k], 0x4e5892eb,
@@ -1354,12 +1358,16 @@ void cSPUIFeedListCategory::Refresh()
                 }
             }
             ++feedIter;
+            const SP::Feed::FeedDescription* next;
             if (feedIter == mySubscriptionsEnd)
-                feedIter = myFeeds.mpBegin;
+                next = myFeeds.mpBegin;
+            else
+                next = feedIter;
+            feedIter = next;
         }
     }
     AutoRefCountT* iter = feeds.begin();
-    while (iter != feeds.end()) {
+    while (iter != Feeds().end()) {
         FeedItem* pItem = iter->mpObject;
         if (((CFeed*)pItem)->IsKnownState() && !pItem->mChanged) {
             ((CFeed*)pItem)->Teardown();
@@ -1369,7 +1377,7 @@ void cSPUIFeedListCategory::Refresh()
         }
     }
     AlphabeticalFeedSort compare;
-    FUN_006657f0(feeds.begin(), feeds.end(), compare);
+    FUN_006657f0(feeds.begin(), Feeds().end(), compare);
 }
 
 
