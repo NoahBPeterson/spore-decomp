@@ -3543,8 +3543,6 @@ struct NounSlots {
     virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
     virtual u32 GetClassId();                                         // +0x20
 };
-static inline const Vec3* SpatialPosition(cAvatarAnchor* p) { return p->GetPos(); }
-static inline const Vec3* SpatialPosition2(cAvatarAnchor& p) { return p.GetPos(); }
 static inline NounSlots* AsClass(NounSlots* pNoun, u32 classId)
 {
     return pNoun->GetClassId() == classId ? pNoun : 0;
@@ -3574,7 +3572,8 @@ void SP::cTribeFoodRaidEvent_s00d4_e4a0::TriggerEvent()
 
     RaidHerd* pHerd = (RaidHerd*)FUN_00d4cf10(0, 0x52aa6117);
     if (!pHerd) {
-        u32 archetype = FUN_00ac8fa0(mpPropList40, 0x64aaf64e, 0xe8bae9f8);
+        cPropertyList_s00d4_bc60* const pPropList = mpPropList40;
+        u32 archetype = FUN_00ac8fa0(pPropList, 0x64aaf64e, 0xe8bae9f8);
         const Vec3* position = pTribe->GetPos();
         NounSlots* pNoun = (NounSlots*)((cGameNounManager_s00b2_30b0*)SP::NounManager())
             ->FUN_00b23650((void*)0x1be418e, (void*)archetype, 0, (void*)position, 0);
@@ -3588,8 +3587,10 @@ void SP::cTribeFoodRaidEvent_s00d4_e4a0::TriggerEvent()
         ((SP::cDramaEventHandle*)this)->Assign(0, (SP::cDramaRefObj*)pHerd);
     }
 
-    float amountToEat = SP::GetPropertyFloat((const SP::cPropertyList*)mpPropList40, 0x5a32dbc, kF_13ec4d0);
-    float amount10 = SP::GetPropertyFloat((const SP::cPropertyList*)mpPropList40, 0xc976f72d, kF_13ebc4c);
+    const SP::cPropertyList* pPropList = (const SP::cPropertyList*)mpPropList40;
+    float amountToEat = SP::GetPropertyFloat(pPropList, 0x5a32dbc, kF_13ec4d0);
+    pPropList = (const SP::cPropertyList*)mpPropList40;
+    float amount10 = SP::GetPropertyFloat(pPropList, 0xc976f72d, kF_13ebc4c);
 
     cSPVector3 startPosition(pHerd->GetPosition());
     eastl::vector<cSPVector3>& forests = pTribe->GetClosestForests();
