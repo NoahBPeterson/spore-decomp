@@ -315,6 +315,7 @@ struct HashIterator {
     void*  mpNode;
     void** mpBucket;
     HashIterator() {}
+    HashIterator(void* pNode, void** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
     HashIterator(const HashIterator& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
 };
 
@@ -332,7 +333,16 @@ struct TextureValue {
 
 class TextureInstanceMap {
 public:
-    HashIterator find(const TextureKey& key);     // 0x00833840
+    __declspec(noinline) HashIterator find(const TextureKey& key)  // 0x00833840
+    {
+        const uint32_t nBucketCount = mnBucketCount;
+        TextureNode** pBucket = &mpBucketArray[(uint32_t)(key.mInstance ^ key.mGroup) % nBucketCount];
+        for (TextureNode* pNode = *pBucket; pNode; pNode = pNode->pNext) {
+            if (key.mInstance == pNode->key.mInstance && key.mType == pNode->key.mType && key.mGroup == pNode->key.mGroup)
+                return HashIterator(pNode, (void**)pBucket);
+        }
+        return HashIterator(mpBucketArray[nBucketCount], (void**)&mpBucketArray[nBucketCount]);
+    }
     HashIterator erase(HashIterator pos);         // 0x00b4f930
     __forceinline HashIterator end() {
         HashIterator it;
@@ -1968,18 +1978,6 @@ struct D3DTextureNotify {
     virtual void __stdcall s6(); virtual void __stdcall s7(); virtual void __stdcall s8();
     virtual void __stdcall s9(); virtual void __stdcall s10(); virtual void __stdcall SetLOD(int);
 };
-struct ZeroKey : TextureKey {
-    __forceinline ZeroKey(const Key& s) {
-        int a = s.mInstance;
-        uint32_t b = s.mType;
-        int g = s.mGroup;
-        mInstance = a;
-        mType = b;
-        _ReadWriteBarrier();
-        mGroup = g;
-        mType = 0;
-    }
-};
 struct ScopedMutex_007abc90 {
     Mutex* mMutex;
     ScopedMutex_007abc90(Mutex* p) : mMutex(p) { mMutex->Lock(g_MutexAttribute); }
@@ -2066,7 +2064,9 @@ void TextureManagerImpl::Update()
                     ((DequeContainer*)&mLoadQueue)->RemoveMatching((int*)&pLocal);
                 }
                 {
-                    HashIterator it = mTextureInstanceMap.find(ZeroKey(pInst->mKey));
+                    Key key = pInst->mKey;
+                    key.mType = 0;
+                    HashIterator it = mTextureInstanceMap.find(reinterpret_cast<const TextureKey&>(key));
                     HashIterator endMap = mTextureInstanceMap.end();
                     if (it.mpNode != endMap.mpNode)
                         mTextureInstanceMap.erase(it);
@@ -2416,12 +2416,6 @@ void* TextureManagerImpl::CreateGameTextureRaw(void* arg0, void* arg1, uint32_t 
     return RegisterBuiltInGameTexture(p, flags);
 }
 
-// @ 0x007acbb0
-extern "C" void GetTextureStub(void)
-{
-    // PARTIAL: cTextureManager::GetTexture (EH, map find + sync/async load).
-}
-
 struct TextureBase_007acd90 { virtual ~TextureBase_007acd90(); int mnField04; };
 struct Texture_007acd90 { virtual void Slot0(); };
 struct TextureInstance_007acd90 : TextureBase_007acd90, Texture_007acd90 {
@@ -2445,8 +2439,40 @@ struct TextureManager_007acd90 {
     char mPad50[0x84];
     LoadQueue_007acd90 mLoadQueue;          // +0xd4
     void Stall(TextureInstance_007acd90* instance) { mLoadQueue.StallUntilLoaded(instance); }
+    bool StallUntilLoadedUnderLock(TextureInstance_007acd90* instance) { Stall(instance); return instance->IsLoaded(); }
     bool StallUntilLoaded(const Texture_007acd90* texture);
 };
+// @ 0x007acbb0
+SP::cTextureInstance* SP::cTextureManager::GetTexture(EA::ResourceMan::Key key, SP::cITextureManager::tUseFlags flags)
+{
+    TextureManagerImpl* const self = (TextureManagerImpl*)this;
+    ScopedMutexInline lock(self->mMutex);
+    key.mType = 0;
+    HashIterator it = self->mTextureInstanceMap.find(reinterpret_cast<const TextureKey&>(key));
+    if (it.mpNode != self->mTextureInstanceMap.end().mpNode) {
+        TextureInstance_007acd90* const instance = (TextureInstance_007acd90*)((TextureNode*)it.mpNode)->pInstance;
+        ((cTextureInstanceInternal*)instance)->mCacheFrameCount = self->mNumCacheFrames;
+        if ((flags & kUseFlagImmediateLoad) && !(instance->mFlags & 1)) {
+            const bool isLoaded = ((TextureManager_007acd90*)self)->StallUntilLoadedUnderLock(instance);
+            if (!isLoaded)
+                return 0;
+        }
+        return (cTextureInstance*)(Texture_007acd90*)instance;
+    }
+
+    EA::AutoRefCount<EA::ResourceMan::Resource> resource;
+    if (flags & kUseFlagImmediateLoad)
+        return static_cast<cTextureInstance*>(self->GetTextureSync(reinterpret_cast<const TextureKey&>(key), flags));
+    else {
+        Key resourceKey = key;
+        EA::ResourceMan::Manager* const pResourceManager = SP::ResourceManager();
+        resourceKey.mType = 0x2f4e681c;
+        if (pResourceManager->GetLoadedResource(resourceKey, &resource.mpObject))
+            return static_cast<cTextureInstance*>(self->GetTextureSync(reinterpret_cast<const TextureKey&>(key), flags));
+        return static_cast<cTextureInstance*>(self->GetTextureAsync(reinterpret_cast<const TextureKey&>(key), flags));
+    }
+}
+
 // @ 0x007acd90
 bool TextureManager_007acd90::StallUntilLoaded(const Texture_007acd90* texture)
 {
