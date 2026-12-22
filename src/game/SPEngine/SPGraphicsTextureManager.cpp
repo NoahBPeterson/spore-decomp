@@ -1905,12 +1905,48 @@ void SP::cTextureManager::RegisterArenaContents(SP::cArenaResource* pArena)
     }
 }
 
-// @ 0x007ab860
-bool SP::cTextureAsyncInfo::Setup(SP::cTextureAsyncQueueEntry const& pKey)
+bool JobLoadCompleteCallback(SP::cJob& job, void* pTextureAsyncInfo);  // 0x007aa8d0, calls JobLoadComplete (0x007aa3a0)
+
+inline void SP::cJob::SetThreadAffinity(unsigned int affinity) { mThreadAffinity = affinity; }
+inline void SP::cJob::SetCallback(bool (__cdecl* pCallback)(SP::cJob&, void*), void* pData)
 {
-    (void)pKey;
-    // PARTIAL: async job setup.
-    return false;
+    mpCallback = reinterpret_cast<void (*)()>(pCallback);
+    mpCallbackData = pData;
+}
+
+static inline void AddRequestDependency(cJob* pJob, EA::ResourceMan::IAsyncRequest* pRequest)
+{
+    if (pRequest) {
+        SP::cAsyncResourceRequest* const pResourceRequest = static_cast<SP::cAsyncResourceRequest*>(pRequest->AsInterface(static_cast<EA::COM::InterfaceId>(0x3a212ac)));
+        if (pResourceRequest)
+            pJob->AddWeakDependency(pResourceRequest->GetJob());
+    }
+}
+
+// @ 0x007ab860
+bool SP::cTextureAsyncInfo::Setup(SP::cTextureAsyncQueueEntry const& from)
+{
+    if (!from.mTexture)
+        return false;
+
+    EA::AutoRefCount<cJob> asyncJob;
+    if (!static_cast<SP::cIJobManager*>(GetJobManager())->CreateJob(asyncJob.AsPPTypeParam()))
+        return false;
+
+    EA::AutoRefCount<cJob>& load = reinterpret_cast<EA::AutoRefCount<cJob>&>(mLoad);
+    load.Reset();
+    reinterpret_cast<RefPtrSlot&>(mTexture).Assign(reinterpret_cast<int*>(from.mTexture));
+
+    Key key = mTexture->mKey;
+    key.mType = 0x2f4e681c;
+    SP::ResourceManager()->GetResourceAsync(key, mRequest.AsPPTypeParam(), mResource.AsPPTypeParam(), 0, 0, 0, 0, 0);
+    AddRequestDependency(asyncJob, mRequest);
+
+    load = EA::AutoRefCount<cJob>(asyncJob);
+    asyncJob->SetThreadAffinity(0x80000000);
+    asyncJob->SetCallback(JobLoadCompleteCallback, this);
+    asyncJob->Resume();
+    return true;
 }
 
 // @ 0x007aba40

@@ -44,3 +44,4 @@
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??0UI_Image@@QAE@PAX@Z  008333b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Init@ImageAux@@QAEPAU1@XZ  00833790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?RegisterArenaContents@cTextureManager@SP@@UAEXPAVcArenaResource@2@@Z  007ab730  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Setup@cTextureAsyncInfo@SP@@QAE_NABUcTextureAsyncQueueEntry@2@@Z  007ab860  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
