@@ -5660,10 +5660,59 @@ struct HTTPResponseRetail {  // EA::Internet::HTTPResponse, as far as it is used
 }}  // namespace SP::Pollen
 
 // @ 0x0061b3b0
-bool SP::Pollen::cYouTubeAuthenticationTransaction::HandleResult(unsigned int ppRequest, EA::Internet::HTTPResponse * a2, SP::Pollen::cTransactionQueue & a3)
+bool SP::Pollen::cYouTubeAuthenticationTransaction::HandleResult(unsigned int result, EA::Internet::HTTPResponse * pResponse, SP::Pollen::cTransactionQueue & queue)
 {
-  (void)ppRequest;
-  return false;
+  HTTPResponseRetail* const response = (HTTPResponseRetail*)pResponse;
+  string8_s0061_8150 text;
+  string8_s0061_8150 errorText;
+  char authentication[256];
+  char userName[64];
+  int errorCode;
+  bool succeeded = false;
+  switch (result) {
+    case 0: {
+      const uint32_t nSize = response->mpResponseBodyStream->GetSize();
+      response->mpResponseBodyStream->SetPosition(0, EA::IO::kPositionTypeBegin);
+      text.resize(nSize);
+      response->mpResponseBodyStream->Read(text.mpBegin, text.size());
+      sscanf(text.mpBegin, "Auth=%s\nYouTubeUser=%s", authentication, userName);
+      succeeded = true;
+      break;
+    }
+    case 5:
+    case 6:
+    case 9:
+      errorText.sprintf("%s", response->msStatusMessage);
+      errorCode = response->mnStatusCode;
+      break;
+    default:
+      if (!response) {
+        errorText = "Cancelled by Pollinator";
+        errorCode = 0;
+      } else {
+        errorText.sprintf("%s", response->msStatusMessage);
+        errorCode = response->mnStatusCode;
+      }
+      break;
+  }
+
+  {
+    EA::AutoRefCount<YouTubeMessage> message(new ("Pollinator", 0, 0, 0, 0) YouTubeMessage());
+    message->mId = 0x55e5212;
+    if (succeeded) {
+      message->mData[0].mUint32 = 1;
+      SetMessageString8(message, 2, authentication);
+      SetMessageString8(message, 3, userName);
+    } else {
+      message->mData[0].mUint32 = 0;
+      message->mData[2].mUint32 = errorCode;
+      SetMessageString8(message, 3, errorText.mpBegin);
+    }
+    message->mData[1].mUint32 = mCheckRegistration ? 1 : 0;
+    GetMessageServer_s0061_c350()->Post(message->mId, message.mpObject, 0);
+  }
+  if (response) response->mpResponseBodyStream.Reset();
+  return succeeded;
 }
 
 namespace SP { namespace Pollen {

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0061b3b0  na  cYouTubeAuthenticationTransaction::HandleResult: skeleton (returns false); XML/response parsing omitted; Earlier, fuller draft: match/slices/s0061b3b0/s0061b3b0.cpp (left behind by the migration); start from it.
