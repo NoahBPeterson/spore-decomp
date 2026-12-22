@@ -54,3 +54,4 @@
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?FUN_00633ea0@PhotoBrowser@@QAEXXZ  00633ea0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?CompareGuidAndTypeWithHeader@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NPAUHeaderInfo@@IHUwstring16_s0063_2780@@@Z  00631810  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?GetCreatureNameFromPhotoGUID@cSPPlayModePhotoBrowser_s0063_2780@@QAE_NIPAUwstring16_s0063_2780@@@Z  00631e50  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPPlayModePhotoBrowser.cpp  ?RemovePhoto@cSPPlayModePhotoBrowser@SP@@QAEXI_N@Z  006320d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

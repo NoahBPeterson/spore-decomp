@@ -1707,46 +1707,42 @@ bool cSPPlayModePhotoBrowser_s0063_2780::GetCreatureNameFromPhotoGUID(uint32_t p
 }
 
 // @ 0x006320d0
-void SP::cSPPlayModePhotoBrowser::RemovePhoto(unsigned int index, bool deleteFile)
+void SP::cSPPlayModePhotoBrowser::RemovePhoto(unsigned int idx, bool bDeleteFromDisk)
 {
     cSPPlayModePhotoBrowser_s0063_2780* self = (cSPPlayModePhotoBrowser_s0063_2780*)this;
-    if (index >= self->mPhotos.size())
+    if (idx >= self->mPhotos.size())
         return;
-    AutoRef_s0063_2780<cPlayModePhoto_s0063_2780>* slot = self->mPhotos.mpBegin + index;
-    cPlayModePhoto_s0063_2780* photo = slot->mpObject;
-    if (photo->writeJob.mpObject) {
-        photo->writeJob.mpObject->Cancel(0);
-        slot->mpObject->writeJob.Reset();
+    if (self->mPhotos.mpBegin[idx].mpObject->writeJob.mpObject) {
+        self->mPhotos.mpBegin[idx].mpObject->writeJob.mpObject->Cancel(0);
+        self->mPhotos.mpBegin[idx].mpObject->writeJob.Reset();
     }
-    if (deleteFile) {
-        wstring16_s0063_2780 name;
-        wstring16_s0063_2780 path;
-        SaveArea* area = GetSaveArea(0x11ac196);
-        wstring16_s0063_2780 dir;
-        if (self->GetCreatureNameFromPhotoGUID(photo->photo_guid, &dir)) {
-            WStr_Format(&path, area->GetPath());
-            WStr_Format(&name, L"CRE_%s-%08x_ful.png", dir.mpBegin, photo->photo_guid);
-            FUN_00429580(&path, 0, name.mpBegin, name.mpEnd);
-            EA::IO::File::Remove(path.mpBegin);
-            WStr_Format(&path, area->GetPath());
-            WStr_Format(&name, L"CRE_%s-%08x_sml.jpg", dir.mpBegin, photo->photo_guid);
-            FUN_00429580(&path, 0, name.mpBegin, name.mpEnd);
-            EA::IO::File::Remove(path.mpBegin);
+    if (bDeleteFromDisk) {
+        wstring16_s0063_2780 filename;
+        wstring16_s0063_2780 fullpath;
+        SaveArea* database = GetSaveArea(0x11ac196);
+        wstring16_s0063_2780 photo_creaturename;
+        cPlayModePhoto_s0063_2780* photo = self->mPhotos.mpBegin[idx].mpObject;
+        if (self->GetCreatureNameFromPhotoGUID(photo->photo_guid, &photo_creaturename)) {
+            WStr_Format(&fullpath, database->GetPath());
+            WStr_Format(&filename, L"CRE_%s-%08x_ful.png", photo_creaturename.mpBegin, self->mPhotos.mpBegin[idx].mpObject->photo_guid);
+            fullpath.append(filename.mpBegin, filename.mpEnd);
+            EA::IO::File::Remove(fullpath.mpBegin);
+            WStr_Format(&fullpath, database->GetPath());
+            WStr_Format(&filename, L"CRE_%s-%08x_sml.jpg", photo_creaturename.mpBegin, self->mPhotos.mpBegin[idx].mpObject->photo_guid);
+            fullpath.append(filename.mpBegin, filename.mpEnd);
+            EA::IO::File::Remove(fullpath.mpBegin);
         }
     }
-    self->ClearPhotoRef(slot->mpObject);
-    cPlayModePhoto_s0063_2780* old = slot->mpObject;
-    if (old) {
-        slot->mpObject = 0;
-        old->Release();
-    }
-    if (slot + 1 < self->mPhotos.mpEnd)
-        FUN_0062ffd0(slot + 1, self->mPhotos.mpEnd, slot);
-    self->mPhotos.mpEnd -= 1;
+    self->ClearPhotoRef(self->mPhotos.mpBegin[idx].mpObject);
+    self->mPhotos.mpBegin[idx].Reset();
+    AutoRef_s0063_2780<cPlayModePhoto_s0063_2780>* removed = self->mPhotos.mpBegin + idx;
+    if (removed + 1 < self->mPhotos.mpEnd)
+        FUN_0062ffd0(removed + 1, self->mPhotos.mpEnd, removed);
+    --self->mPhotos.mpEnd;
     cPlayModePhoto_s0063_2780* last = self->mPhotos.mpEnd->mpObject;
     if (last)
         last->Release();
-    uint32_t count = self->mPhotos.size();
+    const uint32_t count = self->mPhotos.size();
     if (count <= self->mCurrentSelectedPhotoIndex)
         self->mCurrentSelectedPhotoIndex = count - 1;
     if (self->mCurrentSelectedPhotoIndex < self->mCurrentFirstPhotoIndex)
