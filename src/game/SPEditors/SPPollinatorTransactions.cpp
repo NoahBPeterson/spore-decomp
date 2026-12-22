@@ -37,6 +37,7 @@ extern void* kVtbl13fc52c[];
 #include "SP/Pollen/cYouTubeVideoURLTransaction.h"
 #include "SP/Pollen/cYouTubeVideoUploadTransaction.h"
 #include "EA/Internet/HTTPMultipartFormDataPostBodyStream.h"
+#include "EA/Internet/HTTPMultipartRelatedPostBodyStream.h"
 #include "SP/Pollen/cAssetMetadata.h"
 #include "EA/UTFWin/ISerializable.h"
 #include "EA/UTFWin/IWinProc.h"
@@ -1196,6 +1197,14 @@ struct basic_string_s0061_8150 {
   basic_string_s0061_8150& append(const T* pBegin, const T* pEnd);  // 0x00455d60
   basic_string_s0061_8150& append(const basic_string_s0061_8150& x) { return append(x.mpBegin, x.mpEnd); }
   basic_string_s0061_8150& append_sprintf_va_list(const T* pFormat, void* args);
+  basic_string_s0061_8150& append_sprintf(const T* pFormat, ...);  // 0x005f9450 (char)
+  basic_string_s0061_8150& sprintf(const T* pFormat, ...);         // 0x00472fe0 (char)
+  void clear() {
+    if (mpBegin != mpEnd) {
+      *mpBegin = 0;
+      mpEnd = mpBegin;
+    }
+  }
   void set_capacity(size_type n);  // 0x006174e0
   basic_string_s0061_8150& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0 (char), 0x00423650 (wchar_t)
   basic_string_s0061_8150& operator=(const basic_string_s0061_8150& x) {
@@ -1207,6 +1216,7 @@ struct basic_string_s0061_8150 {
 };
 }
 typedef eastl::basic_string_s0061_8150<char> string8_s0061_8150;
+namespace EA { namespace Internet { class HTTPRequest_s0061_96c0; } }
 namespace EA {
 template <typename T>
 class RefCountVTemplate_s0061_8150 {
@@ -1270,6 +1280,7 @@ class cYouTubeVideoUploadTransaction_s0061_8150 : public cITransaction_s0061_815
   uint32_t mVideoKey[3];         // +0x58
   string8_s0061_8150 mXMLRequest;           // +0x64
   virtual ~cYouTubeVideoUploadTransaction_s0061_8150();
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061b620
 };
 }
 }
@@ -2161,6 +2172,9 @@ class cServerResponse_s0061_96c0 : public EA::RefCountVTemplate_s0061_96c0<int> 
 }
 namespace EA {
 namespace Internet {
+struct RequestHeaders {  // EA::Internet::HTTPHeaders
+  bool AddHeaderEntry(const char* name, const string8_s0061_8150& value);  // 0x00944cb0
+};
 class HTTPRequest_s0061_96c0 {
  public:
   virtual ~HTTPRequest_s0061_96c0();
@@ -2173,13 +2187,17 @@ class HTTPRequest_s0061_96c0 {
       delete this;
     }
   }
-  uint32_t pad[0x362];
+  uint32_t pad[(0x2f4 - 8) / 4];
+  RequestHeaders mRequestHeaders;  // +0x2f4
+  uint32_t pad2[(0xd90 - 0x2f8) / 4];
   RefPtr_s0061_96c0<SP::Pollen::IResponseHandler> mpHandler;  // +0xd90
   const void* mpCallbacks;                          // +0xd94
   void SetField(const char* name, const char* value);        // 0x00944660
   void SetFieldStr(const string8_s0061_96c0& name, const string8_s0061_96c0& value);  // 0x00944a10
   static bool CreateHTTPPostRequest(const char* url, HTTPMultipartFormDataPostBodyStream_s0061_96c0* body, int flags,
                                     struct HTTPRequestRef* out);  // 0x00945b20 (cdecl)
+  static bool CreateHTTPPostRequest(const char* url, IHTTPPostBodyStream* body, SP::Pollen::AsyncRequest* responseStream,
+                                    HTTPRequest_s0061_96c0** ppRequest);  // 0x00945b20 (cdecl)
   static bool CreateHTTPGetRequest(const char* url, void* pResponseStream, HTTPRequest_s0061_96c0** ppRequest);  // 0x00944450 (cdecl)
 };
 }
@@ -5406,12 +5424,67 @@ bool SP::Pollen::cYouTubeAuthenticationTransaction::HandleResult(unsigned int pp
   return false;
 }
 
+namespace SP { namespace Pollen {
+struct HTTPRequestHolder {  // EA::AutoRefCount<HTTPRequest> with its out-of-line members
+  EA::Internet::HTTPRequest_s0061_96c0* mpObject;
+  HTTPRequestHolder() : mpObject(0) {}
+  ~HTTPRequestHolder();                                     // 0x0060d210
+  EA::Internet::HTTPRequest_s0061_96c0** AsPPTypeParam();  // 0x0060d240
+  EA::Internet::HTTPRequest_s0061_96c0* operator->() const { return mpObject; }
+};
+struct VideoRecordPtr {  // the resource record that holds the captured movie
+  IRecordLite* mpObject;
+  VideoRecordPtr() : mpObject(0) {}
+  ~VideoRecordPtr() { if (mpObject) ((IRel2*)mpObject)->ReleaseSlot2(); }
+};
+}}  // namespace SP::Pollen
+
 // @ 0x0061b620
-bool SP::Pollen::cYouTubeVideoUploadTransaction::ConstructRequest(EA::Internet::HTTPRequest ** ppRequest)
+namespace SP { namespace Pollen {
+bool cYouTubeVideoUploadTransaction_s0061_8150::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  (void)ppRequest;
+  EA::AutoRefCount<EA::Internet::HTTPMultipartRelatedPostBodyStream> body(
+      new ("Pollinator", 0, 0, 0, 0) EA::Internet::HTTPMultipartRelatedPostBodyStream());
+  if (body) {
+    AsyncRequest* const async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
+    ((EA::IO::GraphicsFactoryAsyncRequest*)async)->SetProperty(1, 1.0f);
+    const char* const xmlRequest = mXMLRequest.mpBegin;
+    if (!body->AddFormDataXML(xmlRequest)) return false;
+
+    SP::ResourceManager();
+    IDatabase* const database = (IDatabase*)SP_GetSaveArea(0x11ac197);
+    VideoRecordPtr video;
+    if (!database || !database->OpenRecord((const ResourceKey_s0061_6360*)mVideoKey, (IRel2**)&video.mpObject, 1, 6, 1, 0))
+      return false;
+    EA::IO::IStream* const stream = (EA::IO::IStream*)video.mpObject->GetStream();
+    if (!body->AddFormDataVideo("video/avi", "binary", stream)) return false;
+
+    string8_s0061_8150 url;
+    MapLookup(0x55e8f9c, (String8*)&url);
+    FUN_005f9450(&url, "/%s/uploads", mUsername.mpBegin);
+    HTTPRequestHolder request;
+    const char* const urlStr = url.mpBegin;
+    if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPPostRequest(urlStr, body, async, request.AsPPTypeParam())) {
+      request->AddRef();
+      request->SetField("client", mClienID.mpBegin);
+      ContextString_00618f60 credential("GoogleLogin auth=");
+      request->mRequestHeaders.AddHeaderEntry("Authorization", credential + mAuthenticationToken);
+      credential.clear();
+      credential.sprintf("%s", "key=");
+      request->mRequestHeaders.AddHeaderEntry("X-GData-Key", credential + mDeveloperKey);
+      request->mRequestHeaders.AddHeaderEntry("Slug", mVideoFilename);
+
+      EA::AutoRefCount<cServerResponse_s0061_96c0> response(new ("Pollinator", 0, 0, 0, 0) cServerResponse_s0061_96c0);
+      ((SP::Pollen::cServerResponse_s0061_4f20*)response.mpObject)->Open();
+      ((P_00572620*)&request->mpHandler)->assign((O_00572620*)(response ? &response->mHandler : 0));
+      request->mpCallbacks = (const void*)kResponseCallbacks;
+      *ppRequest = request.mpObject;
+      return true;
+    }
+  }
   return false;
 }
+}}  // namespace SP::Pollen
 
 // @ 0x0061b9a0
 namespace SP { namespace Pollen {
@@ -5483,12 +5556,6 @@ class cGetFeedEntryImageTransaction : public cITransaction_s0061_96c0 {
   ResourceKey_s0061_6360 mAssetKey;   // +0x14
   ImageRecordPtr mpRecord;            // +0x20
   bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061bcf0
-};
-struct HTTPRequestHolder {  // EA::AutoRefCount<HTTPRequest> with its out-of-line members
-  EA::Internet::HTTPRequest_s0061_96c0* mpObject;
-  HTTPRequestHolder() : mpObject(0) {}
-  ~HTTPRequestHolder();                                     // 0x0060d210
-  EA::Internet::HTTPRequest_s0061_96c0** AsPPTypeParam();  // 0x0060d240
 };
 }}  // namespace SP::Pollen
 
