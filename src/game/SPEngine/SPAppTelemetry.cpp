@@ -1012,38 +1012,91 @@ void SP::cTelemetry::Reset(unsigned int id)
   }
 }
 
+namespace SP {
+// The telemetry map (cTelemetry +0xc) with EASTL's inline iterator functions
+struct TelemetryMapIterator {
+    TelemetryItemMapNode* mpNode;
+    TelemetryItemMapNode** mpBucket;
+    TelemetryMapIterator(TelemetryItemMapNode* pNode, TelemetryItemMapNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit TelemetryMapIterator(TelemetryItemMapNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+};
+inline bool operator!=(const TelemetryMapIterator& a, const TelemetryMapIterator& b) { return a.mpNode != b.mpNode; }
+
+struct TelemetryMap : TelemetryItemMap {
+    static TelemetryItemMapNode* DoFindNode(TelemetryItemMapNode* pNode, const uint32_t& key)
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (key == pNode->mKey)
+                return pNode;
+        }
+        return 0;
+    }
+    TelemetryMapIterator end() const { return TelemetryMapIterator(mpBucketArray + mnBucketCount); }
+    TelemetryMapIterator find(const uint32_t& key) const
+    {
+        const uint32_t n = key % mnBucketCount;
+        TelemetryItemMapNode* const pNode = DoFindNode(mpBucketArray[n], key);
+        return pNode ? TelemetryMapIterator(pNode, mpBucketArray + n) : TelemetryMapIterator(mpBucketArray + mnBucketCount);
+    }
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+};
+
+// cTelemetry's GetItems and Reset as PrepareFlush inlines them
+struct TelemetryStats {
+    char pad00[0xc];
+    TelemetryMap mStats;    // +0x0c
+
+    TelemetryItemList* GetItems(uint32_t key) const
+    {
+        TelemetryMapIterator it = mStats.find(key);
+        if (it != mStats.end())
+            return (TelemetryItemList*)&it.mpNode->mList;
+        return 0;
+    }
+    void Reset(uint32_t key)
+    {
+        if (key == 0xffffffff)
+            mStats.clear();
+        else
+            mStats.erase(key);
+    }
+};
+
+// An item's data: a vector of 4-byte values
+struct TelemetryItemData {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const uint32_t* begin() const { return mpBegin; }
+};
+
+static __forceinline void WriteValue(EA::IO::MemoryStream* stream, uint32_t value) { EA::IO::WriteUint32(stream, &value, 1, 0); }
+}  // namespace SP
+
 // @ 0x007ebba0
 void SP::cTelemetry::PrepareFlush(EA::IO::MemoryStream* stream, unsigned int id)
 {
-  TelemetryItemMap* stats = (TelemetryItemMap*)&mStats;
-  for (uint32_t k = 0; k <= 6; ++k) {
-    if (id != 0xffffffff && k != id) continue;
-    uint32_t nBucketCount = stats->mnBucketCount;
-    TelemetryItemMapNode** pBuckets = stats->mpBucketArray;
-    uint32_t nBucket = k % nBucketCount;
-    TelemetryItemMapNode* pNode = pBuckets[nBucket];
-    while (pNode && pNode->mKey != k) pNode = pNode->mpNext;
-    TelemetryItemMapNode* pFound = pNode ? pNode : pBuckets[nBucketCount];
-    if (pFound != pBuckets[stats->mnBucketCount]) {
-      TelemetryItemList* pList = &pFound->mList;
-      for (TelemetryItemListNode* p = pList->mpNext; p != (TelemetryItemListNode*)pList; p = p->mpNext) {
-        uint64_t t = p->mValue.mSystemTime.mnSeconds;
-        EA::IO::WriteUint64(stream, &t, 1, 0);
-        uint32_t key = k;
-        EA::IO::WriteUint32(stream, &key, 1, 0);
-        uint32_t type = p->mValue.mType;
-        EA::IO::WriteUint32(stream, &type, 1, 0);
-        uint32_t nCount = (uint32_t)(p->mValue.mData.mpEnd - p->mValue.mData.mpBegin);
-        EA::IO::WriteUint32(stream, &p->mValue.mData.mpBegin[0].mUint, nCount, 0);
-      }
+    TelemetryStats* const pStats = (TelemetryStats*)this;
+    for (uint32_t key = 0; key <= 6; ++key) {
+        if (id != 0xffffffff && key != id)
+            continue;
+        TelemetryItemList* const pList = pStats->GetItems(key);
+        if (pList) {
+            for (TelemetryItemListNode* p = pList->mpNext; p != (TelemetryItemListNode*)pList; p = p->mpNext) {
+                uint64_t time = p->mValue.mSystemTime.mnSeconds;
+                EA::IO::WriteUint64(stream, &time, 1, 0);
+                WriteValue(stream, key);
+                WriteValue(stream, p->mValue.mType);
+                EA::IO::WriteUint32(stream, ((const TelemetryItemData*)&p->mValue.mData)->begin(), ((const TelemetryItemData*)&p->mValue.mData)->size(), 0);
+            }
+        }
+        pStats->Reset(key);
     }
-    if (k == 0xffffffff) {
-      stats->DoFreeNodes(stats->mpBucketArray, stats->mnBucketCount);
-      stats->mnElementCount = 0;
-    } else {
-      stats->erase(k);
-    }
-  }
 }
 
 inline EA::Messaging::IMessageRC::IMessageRC() {}
