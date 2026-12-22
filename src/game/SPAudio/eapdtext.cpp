@@ -667,7 +667,8 @@ void clock_free_msg(t_message* x)
 }
 
 // @ 0x00a4fba0
-t_symret gatom_escapit(t_symbol s)
+// static in Pure Data: only this file calls it, so the compiler passes the address of the result in esi
+static t_symret gatom_escapit(t_symbol s)
 {
     t_symret r;
     r.mHash = s.mHash;
@@ -1077,16 +1078,17 @@ void gatom_free(t_gatom* x)
     gfxstub_deleteforkey(x);
 }
 
+static __forceinline const char* NameOf(const t_symbol& sym) { return sym.mpName; }
+
 // @ 0x00a50a40
 void gatom_properties(t_gatom* x)
 {
     char buf[200];
-    t_symret symto = gatom_escapit(x->a_symto);
-    t_symret symfrom = gatom_escapit(x->a_symfrom);
-    t_symret label = gatom_escapit(x->a_label);
+    const char* pSymTo = gatom_escapit(x->a_symto).mpName;
+    const char* pSymFrom = gatom_escapit(x->a_symfrom).mpName;
     sprintf(buf, "pdtk_gatom_dialog %%s %d %g %g %d {%s} {%s} {%s}\n",
-            (int)x->te_width, (double)x->a_draglo, (double)x->a_draghi,
-            (int)x->a_wherelabel, label.mpName, symfrom.mpName, symto.mpName);
+            x->te_width, x->a_draglo, x->a_draghi, x->a_wherelabel,
+            NameOf(gatom_escapit(x->a_label)), pSymFrom, pSymTo);
     gfxstub_new(x, x, buf);
 }
 

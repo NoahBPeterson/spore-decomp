@@ -5,7 +5,6 @@
 00a50150 313 complete; gatom_key - same size area; the %s... buffer build (sprintf), the atom triple setup and the binbuf/gobj_vis call batching are inlined differently flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00a503a0 447 complete; gatom_param - the six atom_get*/unescapit loads, the inlet/outlet teardown and the realizedollar/pd_bind/gobj_vis tail are inlined differently flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00a50600 616 complete; canvas_atom - pd_new/binbuf_new init, the argc>1 path (atom reads, realizedollar/pd_bind, outlet/inlet) and the editmode pd_vmess path inlined differently flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00a50a40 138 complete; gatom_properties - sizeof 185 vs 154; the sprintf("pdtk_gatom_dialog ...") vararg promotion and the three gatom_escapit calls are batched differently flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00a50e00 395 complete; text_save - the saveto/zgetfn special case, the gatom_escapit + binbuf_addv("ssiiifffsss") tail and the obj/msg/text/meta cases are laid out differently flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00a51510 233 frame: text_setto: retail frame is 0xc with the binbuf in ebp and natom2 in ebx, ours is 8 with ebx/ebp swapped; declaration-order variants changed neither, and retail splits argument cleanup (add esp,0xc mid-sequence) where ours batches it. flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a50c70  0  other: restored from match/slices/s00a50150/s00a50150.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
