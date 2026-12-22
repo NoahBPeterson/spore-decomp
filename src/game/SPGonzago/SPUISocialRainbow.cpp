@@ -528,6 +528,70 @@ extern "C" unsigned char g_015d1168[];  // 0x015d1168: default float value for n
 void sBltTileCircular(EA::UTFWin::Draw2D& d, float x, float y, float radius, unsigned int cColor,
                       unsigned int eColor, float angle0, float angle1, Image* pImage, float dangle)
 {
+    EA::Drawing::Vertex2D verts[4] = {
+        EA::Drawing::Vertex2D(0.0f, 0.0f, eColor, 0.0f, 0.0f),
+        EA::Drawing::Vertex2D(0.0f, 0.0f, eColor, 0.0f, 0.0f),
+        EA::Drawing::Vertex2D(0.0f, 0.0f, cColor, 0.0f, 1.0f),
+        EA::Drawing::Vertex2D(0.0f, 0.0f, cColor, 0.0f, 1.0f),
+    };
+
+    if (angle0 > angle1) {
+        float angle = angle1;
+        angle1 = angle0;
+        angle0 = angle;
+    }
+
+    float ay0 = sinf(angle0);
+    float ax0 = cosf(angle0);
+    float u = 0.0f;
+    const float image_height = (float)((const EA::Point2DT<int>*)pImage->mSize)->y;
+    const float du_step = SseClamp(dangle, 0.0f, 1.0f);
+    const float inner_radius = radius - image_height;
+
+    verts[0].x = x + ax0 * radius;
+    verts[0].y = y - ay0 * radius;
+    verts[0].u = u;
+    verts[2].x = x + ax0 * inner_radius;
+    verts[2].y = y - ay0 * inner_radius;
+    verts[2].u = u;
+
+    while (angle1 > angle0) {
+        float du = du_step;
+        float da = dangle;
+        if (da > angle1 - angle0) {
+            da = angle1 - angle0;
+            du = du / dangle * da;
+        }
+        float u1 = u + du;
+        bool wrap_u = false;
+        if (u1 > 1.0f) {
+            u1 = 1.0f;
+            da = (1.0f - u) / du * da;
+            wrap_u = true;
+        }
+        angle0 += da;
+        u = u1;
+
+        ay0 = sinf(angle0);
+        ax0 = cosf(angle0);
+        verts[1].x = x + ax0 * radius;
+        verts[1].y = y - ay0 * radius;
+        verts[1].u = u;
+        verts[3].x = x + ax0 * inner_radius;
+        verts[3].y = y - ay0 * inner_radius;
+        verts[3].u = u;
+
+        d.FillTriList(&verts[0], 1, pImage);
+        d.FillTriList(&verts[1], 1, pImage);
+
+        verts[0] = verts[1];
+        verts[2] = verts[3];
+        if (wrap_u) {
+            u = 0.0f;
+            verts[0].u = 0.0f;
+            verts[2].u = 0.0f;
+        }
+    }
 }
 
 // @ 0x00e320c0
