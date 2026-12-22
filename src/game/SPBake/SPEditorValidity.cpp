@@ -3409,9 +3409,20 @@ bool FUN_004f21e0(int a, int b)
         return true;
 }
 
+// Reads an int32 property into dst when the list has it. Inline in retail: its two locals sit among the caller's
+// inline temporaries, and the second one is never touched (its real name and type are unknown).
+inline void GetInt32G4f(PropListG4f* pPropertyList, uint32_t id, int& dst)
+{
+    PropertyG4f* pProp;
+    int unused;
+    if (pPropertyList && pPropertyList->GetProp(id, &pProp) && pProp->mType == 9)
+        dst = *((EA::Variant*)pProp)->GetInt();
+}
+
 // @ 0x004f2210
 // Budget test for the model types that have one: bit 1 of *flags is set while the model's metric
 // (FUN_004f21e0) exceeds the type's budget property (0xb1b76a19) and cleared otherwise.
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
 extern "C" bool FUN_004f2210(int a, Flags128* flags) throw(...)
 {
     int typeId = ((ModelG4f*)a)->mTypeId;
@@ -3429,18 +3440,12 @@ extern "C" bool FUN_004f2210(int a, Flags128* flags) throw(...)
             flags->set(1, false);
         return true;
     }
-    EntryVecG4f* vec = &((ModelG4f*)a)->mEntries;
+    EntryVecG4f* pItems = &((ModelG4f*)a)->mEntries;
     int value = 0;
-    PropListPtrG4f list(0);
-    GetPropMgrG4f()->GetList(SP::Editor::GetConfigFromModelType(typeId), g_15daa00, &list);
-    if (list.mp) {
-        PropListG4f* l = list.mp;
-        if (l) {
-            PropertyG4f* prop;
-            if (l->GetProp(0xb1b76a19u, &prop) && prop->mType == 9)
-                value = *((EA::Variant*)prop)->GetInt();
-        }
-    }
+    PropListPtrG4f pList(0);
+    GetPropMgrG4f()->GetList(SP::Editor::GetConfigFromModelType(typeId), g_15daa00, &pList);
+    if (pList.mp)
+        GetInt32G4f(pList.mp, 0xb1b76a19u, value);
     bool ok = FUN_004f21e0(a, value);
     if (!ok) {
         if (flags)
@@ -3449,7 +3454,7 @@ extern "C" bool FUN_004f2210(int a, Flags128* flags) throw(...)
     }
     if (flags)
         flags->set(1, false);
-    (void)vec;
+    (void)pItems;
     return true;
 }
 
