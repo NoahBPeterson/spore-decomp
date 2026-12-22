@@ -1,0 +1,69 @@
+{
+  "SP::cSPUICredits": {
+    "append": [
+      {
+        "name": "mScrollSpeed",
+        "desc": "prim:uint",
+        "size": 4
+      },
+      {
+        "name": "mPropertyID",
+        "desc": "prim:uint",
+        "size": 4
+      },
+      {
+        "name": "mBackgroundKey",
+        "desc": "struct:EA::ResourceMan::Key",
+        "size": 12
+      },
+      {
+        "name": "mMusicKey",
+        "desc": "struct:EA::ResourceMan::Key",
+        "size": 12
+      },
+      {
+        "name": "mTitle",
+        "desc": "struct:SP::cString",
+        "size": 20
+      },
+      {
+        "name": "mLineSpacing",
+        "desc": "prim:uint",
+        "size": 4
+      },
+      {
+        "name": "mFadeTime",
+        "desc": "prim:uint",
+        "size": 4
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "SP::cSPUICredits & operator=(SP::cSPUICredits const &)",
+        "va": "00601c50",
+        "evidence": "memberwise copy of the 0x58-byte record"
+      },
+      {
+        "decl": "cSPUICredits(SP::cSPUICredits const &)",
+        "va": "00601a70",
+        "evidence": "memberwise copy construction, called by cCreditsTab::Init"
+      },
+      {
+        "decl": "void SetPropertyID(unsigned int)",
+        "va": "005fe4f0",
+        "evidence": "called by cCreditsTab::Init with each credits list id"
+      },
+      {
+        "decl": "unsigned int GetCreditNameTable(unsigned short)",
+        "va": "005fe300",
+        "evidence": "returns the table id of a credit line"
+      },
+      {
+        "decl": "wchar_t const * GetCreditName(unsigned short)",
+        "va": "005fe500",
+        "evidence": "returns the text of a credit line"
+      }
+    ],
+    "evidence": "retail is 0x58 (dev 0x1c): byte-exact LoadNamesFromProp 0x005fe340 uses +0x1c, +0x20, +0x50, +0x54 (uint), +0x24 and +0x30 (keys) and +0x3c (title); the copy constructor 0x00601a70 and assignment 0x00601c50 copy the same members; cCreditsTab::Init 0x00604890 keeps them in a vector with stride 0x58"
+  }
+}

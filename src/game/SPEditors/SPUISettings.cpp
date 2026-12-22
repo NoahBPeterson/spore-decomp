@@ -26,13 +26,16 @@
 #include "cSPUIPropertyLayout.h"
 #include "cSPVerbIconRollover.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/WindowIterator.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/Variant.h"
 #include "EA/Stopwatch.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSPUICredits.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/SPUISpaceFuncs.h"
 #include "Spui/F4.h"
+#include "Spui/cUIHints.h"
 #include <intrin.h>
 namespace SP { struct KeyModePair; }
 struct C_008100c0 {  // defined in Spui/SPUILayout.cpp
@@ -54,8 +57,6 @@ struct UIWindowInterface;
 F4* AttrP1c(UIWindowInterface*);  // 0x00805260
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 wchar_t const* FindLastOf(wchar_t const*, wchar_t const*, wchar_t const*, wchar_t const*);  // 0x005728f0
-int GetRecorderState();  // 0x00435e90
-void RecordEvent2(unsigned int, unsigned int);  // 0x00435ed0
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* count);
@@ -394,14 +395,6 @@ class cOnlineTab_s005f_f230 : public cSettingsTab_s005f_f230, public EA::Messagi
   void RestoreSettingsFromEntry();
   char pad28[0x48 - 0x28];
   bool mInitial[8];                 // +0x48
-};
-}
-namespace SP {
-class cOptionTab : public cSettingsTab_s005f_f230 {
- public:
-  void RestoreSettingsFromEntry();
-  bool mInitialValue;               // +0x24
-  uint32_t mPropertyID;             // +0x28
 };
 }
 namespace SP {
@@ -2657,9 +2650,38 @@ void FUN_006016c0()
 void FUN_00601730()
 {}
 
+// The bases and tabs that cSPUISettings builds inline.
+inline EA::UTFWin::IWinProc::IWinProc() {}
+inline EA::Messaging::IHandler::IHandler() {}
+inline SP::cSettingsTab::cSettingsTab() {}
+inline SP::cAudioTab::cAudioTab() : mhSound(0) {}
+inline SP::cGraphicsTab::cGraphicsTab()
+{
+  mProfileData.mpBegin = 0;
+  mProfileData.mpEnd = 0;
+  mProfileData.mpCapacity = 0;
+}
+inline void ConstructEmpty(eastl::string8& s)
+{
+  s.mpBegin = (char*)eastl::gEmptyString16;
+  s.mpEnd = s.mpBegin;
+  s.mpCapacity = s.mpBegin + 1;
+}
+inline SP::cOnlineTab::cOnlineTab()
+{
+  ConstructEmpty(mOriginalUser);
+  ConstructEmpty(mOriginalPass);
+}
+inline SP::cGameTab::cGameTab() {}
+
 // @ 0x00601790
-void FUN_00601790()
-{}
+SP::cSPUISettings::cSPUISettings()
+  : EA::RefCountVTemplate<int>(0),
+    mbSavingSettings(false),
+    mLimitStopwatch(EA::Stopwatch::kUnitsMilliseconds, 0, false)
+{
+
+}
 
 extern "C" void __fastcall FUN_00601d80(unsigned int self);
 
@@ -3862,15 +3884,129 @@ void FUN_00604890(int self, uint32_t resKey, uint32_t arg3, uint32_t winId)
   ((cSPUILayout*)layout)->Shutdown(1);
 }
 
-// @ 0x00604d40
-uint32_t SP_cSPUISettings_DoMessage(int* self, int* param_2, int* param_3)
+struct MessageKeyEvent { unsigned int mModifiers; unsigned int mKey; };   // EA::UTFWin::Message::mKeyEvent
+extern "C" bool FUN_00809db0(void* callback, const void* layoutKey) throw(...);   // 0x00809db0, opens a modal dialog
+cUIHints* UIHints();                      // 0x0067cac0
+extern const EA::ResourceMan::Key g_151d9b4;   // 0x0151d9b4, layout of the restart-required dialog
+
+static const EA::COM::InterfaceId kButtonInterface = (EA::COM::InterfaceId)0x8ed27e7a;   // IWinButton
+
+inline EA::UTFWin::IWindow* WindowOf(const EA::UTFWin::WindowIterator& it)
 {
-  // Only the message-dispatch skeleton is reproduced here.
-  if (param_3 && ((param_3[2] == 0x287259f6) || (param_3[2] == (int)0xaf0b6441u))) {
-    (void)self;
-    return 1;
+  return (EA::UTFWin::IWindow*)((char*)it.mpNode + g_1440aec);
+}
+
+// @ 0x00604d40
+bool SP::cSPUISettings::DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::Message& msg)
+{
+  using EA::UTFWin::IWindow;
+  using EA::UTFWinControls::IWinButton;
+  if (msg.mType == IWinButton::kBtnMessageClicked || msg.mType == 0xaf0b6441) {
+    const unsigned int id = w->GetId();
+    if (id != 0xaded51d5 && id != 0x8bdd39ec && id != 0x3af239c4 && id != 0x9a0474a)
+      RecordEvent2(0xa03e74b2, GetRecorderState());
   }
-  return 0;
+  for (unsigned char i = 0; i < mSettingsTabs.size(); ++i) {
+    if (mSettingsTabs[i]->DoMessageTab(w, msg)) return true;
+  }
+  if (msg.mType == IWinButton::kBtnMessageClicked) {
+    switch (msg.mSrc->GetId()) {
+      case 0x43c8fd8: {
+        for (unsigned char i = 0; i < mSettingsTabs.size(); ++i)
+          mSettingsTabs[i]->RestoreSettingsFromEntry();
+        BeginClose();
+        break;
+      }
+      case 0x43b7a18: {
+        if (mOnlineTab.mInitialYouTubeLogin != SP::ConfigManager()->GetValue(0x5de7b4a))
+          return FUN_00809db0((EA::UTFWin::IModalWindowCallbackBase*)this, &g_151d9b4);
+        mbSavingSettings = true;
+        BeginClose();
+        break;
+      }
+      case 0x4ea67b3: {
+        IWindow* win = mpLayout->FindWindowByID(0x4ea67b3, true);
+        if (win) {
+          IWinButton* btn = (IWinButton*)win->AsInterface(kButtonInterface);
+          if (btn) {
+            const bool on = (btn->GetButtonState() & IWinButton::kBtnStateFlagSelected) != 0;
+            SP::ConfigManager()->SetValue(0x4ea96cb, on);
+            SP::MessageServer()->PostMSG(0x670eccd, 0, 0);
+          }
+        }
+        return true;
+      }
+      case 0x5b591d8: {
+        IWindow* win = mpLayout->FindWindowByID(0x5b591d8, true);
+        if (win) {
+          IWinButton* btn = (IWinButton*)win->AsInterface(kButtonInterface);
+          if (btn) {
+            const bool on = (btn->GetButtonState() & IWinButton::kBtnStateFlagSelected) != 0;
+            SP::ConfigManager()->SetValue(0x636ec26, on);
+          }
+        }
+        return true;
+      }
+      case 0x5b591a8: {
+        IWindow* win = mpLayout->FindWindowByID(0x5b591a8, true);
+        if (win) {
+          IWinButton* btn = (IWinButton*)win->AsInterface(kButtonInterface);
+          if (btn) {
+            const bool on = (btn->GetButtonState() & IWinButton::kBtnStateFlagSelected) != 0;
+            if (!on) UIHints()->UpdateHints(0, 1);
+            SP::ConfigManager()->SetValue(0x5b5bb5e, on);
+          }
+        }
+        return true;
+      }
+      default:
+        return false;
+    }
+    return true;
+  } else if (msg.mType == EA::UTFWin::Message::kTypeTriggerDown) {
+    msg.mSrc->GetId();
+    IWindow* parent = msg.mSrc->GetParent();
+    if (parent && parent->GetId() == 0x43de590) {
+      mCreditsTab.RestartTimer();
+      for (EA::UTFWin::WindowIterator it = parent->ChildBegin(); it.mpNode != parent->ChildEnd().mpNode; it.mpNode = it.mpNode->mpNext) {
+        if (WindowOf(it) && WindowOf(it)->AsInterface(kButtonInterface)) {
+          if (WindowOf(it) == msg.mSrc) {
+            IWindow* page = mpLayout->FindWindowByID(WindowOf(it)->GetCommandId(), true);
+            if (page) {
+              page->SetFlag(1, true);
+              page->SetFlag(2, true);
+            }
+          } else {
+            IWindow* page = mpLayout->FindWindowByID(WindowOf(it)->GetCommandId(), true);
+            if (page) {
+              page->SetFlag(1, false);
+              page->SetFlag(2, false);
+            }
+          }
+        }
+      }
+    }
+  } else if (msg.mType == EA::UTFWin::Message::kTypeKeyDown) {
+    switch (((const MessageKeyEvent*)msg.mKeyEvent)->mKey) {
+      case 0xd:
+        mbSavingSettings = true;
+        BeginClose();
+        break;
+      case 0x1b: {
+        for (unsigned char i = 0; i < mSettingsTabs.size(); ++i)
+          mSettingsTabs[i]->RestoreSettingsFromEntry();
+        BeginClose();
+        break;
+      }
+    }
+    return true;
+  } else if (msg.mType == EA::UTFWin::Message::kTypeTick) {
+    if (mLimitStopwatch.mnStartTime != 0 && mLimitStopwatch.IsTimeUp()) {
+      if (mbSavingSettings) ((cSPUISettings14*)this)->SaveAllSettings();
+      CloseWindow();
+    }
+  }
+  return false;
 }
 
 // globals this file uses, with the values the game starts with

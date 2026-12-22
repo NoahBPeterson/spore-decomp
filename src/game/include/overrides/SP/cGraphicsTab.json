@@ -1,0 +1,8 @@
+{
+  "SP::cGraphicsTab": {
+    "remove": [
+      "mbRestartRequired"
+    ],
+    "evidence": "retail is 0x54: the cSPUISettings constructor 0x00601790 builds it at +0x10c and the next tab at +0x160, so the dev member mbRestartRequired is gone"
+  }
+}
