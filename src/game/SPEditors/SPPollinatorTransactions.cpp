@@ -5687,8 +5687,7 @@ class cGetFeedEntryImageTransaction : public cITransaction_s0061_96c0 {
   ImageRecordPtr mpRecord;            // +0x20
   static __forceinline void* operator new(size_t) { return gImageTransactionPool.Malloc(); }
   cGetFeedEntryImageTransaction(AtomDocument* pFeed, uint32_t nEntryIndex, const uint32_t& nImageIndex, ResourceKey_s0061_6360 assetKey)
-      : mpFeed(pFeed), mnEntryIndex(nEntryIndex), mnImageIndex(nImageIndex), mAssetKey(assetKey) {
-    mpRecord.mpObject = 0;
+      : mpFeed(pFeed), mnEntryIndex(nEntryIndex), mnImageIndex(nImageIndex), mAssetKey(assetKey), mpRecord() {
   }
   bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061bcf0
 };
@@ -6055,6 +6054,7 @@ class cAssetFeedTransaction : public cFeedTransactionBase_s0061_c350 {
  public:
   uint64_t mnAssetID;              // +0xf0
   ImageIndexSet mRequestedImages;  // +0xf8
+  const AtomDocumentPtr& GetFeed() const { return (const AtomDocumentPtr&)mpFeed; }
   bool HandleResult(unsigned nResult, void* pResponse, Deque* transactionQueue);  // 0x0061c350
 };
 }}  // namespace SP::Pollen
@@ -6078,7 +6078,7 @@ bool SP::Pollen::cAssetFeedTransaction::HandleResult(unsigned nResult, void* pRe
         const ImageURLMap::iterator imageEnd = it->mImageURLs.end();
         for (; image != imageEnd; ++image) {
           unsigned imageIndex = image->first;
-          transactionQueue->Push(new cGetFeedEntryImageTransaction((AtomDocument*)mpFeed, (unsigned)(it - itBegin), imageIndex, assetKey), 1);
+          transactionQueue->Push(new cGetFeedEntryImageTransaction(GetFeed(), (unsigned)(it - itBegin), imageIndex, assetKey), 1);
           mRequestedImages.insert(imageIndex);
         }
         succeeded = true;

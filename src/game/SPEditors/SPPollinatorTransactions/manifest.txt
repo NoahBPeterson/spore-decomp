@@ -95,3 +95,4 @@
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cFeedAssetTx@@QAE_NHPAX0@Z  00617130  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?sort_heap@Pollen@SP@@YAXPAI0UcTimeGreaterInl@@@Z  00618aa0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ??0cFeedTransactionBase@Pollen@SP@@QAE@IPBDI@Z  00618da0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cAssetFeedTransaction@Pollen@SP@@QAE_NIPAXPAUDeque@23@@Z  0061c350  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
