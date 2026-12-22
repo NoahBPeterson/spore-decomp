@@ -4984,20 +4984,20 @@ cEditFeedTransaction_s0061_8150::~cEditFeedTransaction_s0061_8150()
 
 // The feed document's entries as a vector.
 namespace SP { namespace Pollen {
-struct AtomEntries_00618f60 {
+struct AtomEntryList {
   AtomEntry* mpBegin;
   AtomEntry* mpEnd;
   unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
   AtomEntry& operator[](unsigned n) { return mpBegin[n]; }
 };
-static inline AtomEntries_00618f60& Entries_00618f60(AtomDocument* doc) { return *(AtomEntries_00618f60*)&doc->mpEntriesBegin; }
+static inline AtomEntryList& GetEntryList(AtomDocument* doc) { return *(AtomEntryList*)&doc->mpEntriesBegin; }
 // "context" as an EASTL string: the copy returns the new end.
-struct ContextString_00618f60 : string8_s0061_8150 {
+struct CopiedString8 : string8_s0061_8150 {
   static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
     memcpy(pDestination, pSource, (size_type)(pSourceEnd - pSource));
     return pDestination + (pSourceEnd - pSource);
   }
-  __forceinline explicit ContextString_00618f60(const char* p) {
+  __forceinline explicit CopiedString8(const char* p) {
     const size_type n = (size_type)strlen(p);
     mpBegin = 0; mpEnd = 0; mpCapacity = 0;
     AllocateSelfN(n + 1);
@@ -5498,7 +5498,7 @@ bool SP::Pollen::cTelemetryUploadTransaction::ConstructRequest(EA::Internet::HTT
     request->mpRequestBodyStream.Set((EA::IO::IStream*)mpTelemetryStream.mpObject);
 
     EA::Internet::RequestHeaders& headers = request->mRequestHeaders;
-    headers.AddHeaderEntry(EA::Internet::kHTTPHeaderFieldContentType, ContextString_00618f60("application/octet-stream"));
+    headers.AddHeaderEntry(EA::Internet::kHTTPHeaderFieldContentType, CopiedString8("application/octet-stream"));
     headers.AddHeaderEntry(EA::Internet::kHTTPHeaderFieldContentLength,
                            string8_s0061_8150(string8_s0061_8150::CtorSprintf(), "%d",
                                               ((EA::IO::IStream*)mpTelemetryStream.mpObject)->GetSize()));
@@ -5627,7 +5627,7 @@ bool cYouTubeVideoUploadTransaction_s0061_8150::ConstructRequest(EA::Internet::H
     if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPPostRequest(urlStr, body, async, request.AsPPTypeParam())) {
       request->AddRef();
       request->SetField("client", mClienID.mpBegin);
-      ContextString_00618f60 credential("GoogleLogin auth=");
+      CopiedString8 credential("GoogleLogin auth=");
       request->mRequestHeaders.AddHeaderEntry("Authorization", credential + mAuthenticationToken);
       credential.clear();
       credential.sprintf("%s", "key=");
@@ -5774,8 +5774,8 @@ namespace SP { namespace Pollen {
 bool cGetFeedEntryImageTransaction::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
   AtomDocument* const feed = mpFeed;
-  if (feed && mnEntryIndex <= Entries_00618f60(feed).size()) {
-    AtomEntry& entry = Entries_00618f60(feed)[mnEntryIndex];
+  if (feed && mnEntryIndex <= GetEntryList(feed).size()) {
+    AtomEntry& entry = GetEntryList(feed)[mnEntryIndex];
     const ImageURLMap::iterator image = entry.mImageURLs.find(mnImageIndex);
     if (image != entry.mImageURLs.end() && mnImageIndex <= 0xff && image->second.mpBegin != image->second.mpEnd) {
       ResourceKey_s0061_6360 key = mAssetKey;
@@ -5818,8 +5818,8 @@ class cGetFeedEntryThumbnailTransactionRetail : public cITransaction_s0061_96c0 
 bool SP::Pollen::cGetFeedEntryThumbnailTransactionRetail::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
   AtomDocument* const feed = mpFeed;
-  if (feed && mnEntryIndex <= Entries_00618f60(feed).size()) {
-    AtomEntry& feedEntry = Entries_00618f60(feed)[mnEntryIndex];
+  if (feed && mnEntryIndex <= GetEntryList(feed).size()) {
+    AtomEntry& feedEntry = GetEntryList(feed)[mnEntryIndex];
     ResourceKey_s0061_6360 thumbnailKey = mAssetKey;
     thumbnailKey.typeID = 0x2f7d0004;
     IDatabase* const database = (IDatabase*)SP_GetSaveArea(0x11ac19d);
@@ -5881,8 +5881,8 @@ class cGetFeedEntryAssetTransactionRetail : public cITransaction_s0061_96c0 {
 bool SP::Pollen::cGetFeedEntryAssetTransactionRetail::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
   AtomDocument* const feed = mpFeed;
-  if (feed && mnEntryIndex <= Entries_00618f60(feed).size()) {
-    AtomEntry& feedEntry = Entries_00618f60(feed)[mnEntryIndex];
+  if (feed && mnEntryIndex <= GetEntryList(feed).size()) {
+    AtomEntry& feedEntry = GetEntryList(feed)[mnEntryIndex];
     if (SP_GetSaveArea(0x11ac19d)) {
       mpModel = new ("Pollinator", 0, 0, 0, 0) EditorResource();
       mpModelStream = new ("Pollinator", 0, 0, 0, 0) EditorResourceStream();
@@ -5894,7 +5894,7 @@ bool SP::Pollen::cGetFeedEntryAssetTransactionRetail::ConstructRequest(EA::Inter
       const char* const url = feedEntry.mURL;
       if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url, stream, pHTTPRequest.AsPPTypeParam())) {
         pHTTPRequest.mpObject->AddRef();
-        pHTTPRequest->SetFieldStr((const string8_s0061_96c0&)ContextString_00618f60("context"), (const string8_s0061_96c0&)mpFeed->mID);
+        pHTTPRequest->SetFieldStr((const string8_s0061_96c0&)CopiedString8("context"), (const string8_s0061_96c0&)mpFeed->mID);
         pHTTPRequest.mpObject->mpCallbacks = (const void*)kResponseCallbacks;
         *ppRequest = pHTTPRequest.mpObject;
       }
