@@ -45,3 +45,4 @@
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b560@@YA_NPAUCreature@@HHHHPAX@Z  00d9b560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b5b0@@YA_NHHHHHPAH0@Z  00d9b5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FUN_00d9b610@@YAXPAUCreature@@HHHHPAUDrainTimerMemory@@@Z  00d9b610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBehaviorTrees.cpp  ?FindSocialBandGroup@@YA_NPAUcSPCreatureBase_s00d9_ec20@@PBH@Z  00d9f0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
