@@ -69,3 +69,5 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?GetInnerGatePosition@cCityWalls@@QAE?AUcSPVector3@@H@Z  00bec1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?GetGatePosition@cCityWalls@@QAE?AUcSPVector3@@H@Z  00bec2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?AddNearbySentient@cCityVisualizer@@QAEXPAUCCitizen@@@Z  00d5ccf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?SetUpCitizenBodyScaleRanges@SP@@YAXPBUcSpeciesProfile@1@AAM11@Z  00d588a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?PlaceCitizen@@YAXPAUCCitizen@@PAUCTribe@@HHHPBV?$Vector3Template@M$0A@@fpu@math@rw@@MMM@Z  00d57800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

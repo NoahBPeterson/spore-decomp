@@ -77,6 +77,7 @@ extern char sz_file_13ebb38[]; // 0x013ebb38 "...allocator.h"
 #include <string.h>
 #include "SP/cITerrainSphere.h"
 #include "SP/cDirectPropertyList.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanet.h"
 #include "SP/cPlanetModel.h"
@@ -877,10 +878,11 @@ template <class T> struct CityVector {                     // eastl::vector with
     T* mpCapacity;                                         // +0x08
     u32 mAllocator[2];                                     // +0x0c
     int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
     T& operator[](int i) { return mpBegin[i]; }
     T& back() { return *(mpEnd - 1); }
     void pop_back() { --mpEnd; mpEnd->~T(); }
-    void push_back(const T& value)
+    __forceinline void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
             ::new (mpEnd++) T(value);
@@ -4722,7 +4724,7 @@ struct CCitizenBase {                            // virtual slots 0x00..0xe8
     virtual int AddRef();                                                            // +0x00
     virtual int Release();                                                           // +0x04
 virtual void s02();
-virtual void s03();
+    virtual void* AsInterface(uint nInterfaceId);                                    // +0x0c
 virtual void s04();
 virtual void s05();
 virtual void s06();
@@ -4777,7 +4779,7 @@ virtual void s54();
 virtual void s55();
     virtual void s56();                                                              // +0xe0
     virtual void SetInfo(void* pInfo);                                               // +0xe4
-    virtual void InitFrom(void* pCity, int nMode, int nFlags, int nExtra);            // +0xe8
+    virtual void InitFrom(void* pCity, int nMode, int nFlags, const Vector3* pPosition);// +0xe8
 };
 struct CVisualSub {
 virtual void s00();
@@ -4804,6 +4806,8 @@ virtual void s20();
     virtual void s21();                                                              // +0x54
     virtual bool IsReady();                                                          // +0x58
     char mData[0x4c];
+    const cSPVector3& FUN_00d20610();                                                // 0x00d20610 (GetVelocity)
+    void FUN_00c41d60(const cSPVector3& velocity);                                   // 0x00c41d60 (SetVelocity)
 };
 struct CRecord12 { char mData[12]; };
 struct CEntry {
@@ -4811,15 +4815,27 @@ struct CEntry {
     int  mnCount;                                // +0x04
     char mPad08[0x198 - 0x08];
 };
-struct CBehaviorOwner { char mData[0x68]; };
+struct CBehaviorOwner { virtual void s00(); char mData[0x64]; };   // cBehaviorAgent
+struct CCitizenCombatant {                       // cCombatant base at +0x5a8
+    PV4 PV2                                      // 0x00..0x14
+    virtual void TakeHit(float fDamage, uint nAttackerPoliticalID, int nDamageType, const cSPVector3& direction,
+                         void* pAttacker);       // +0x18
+    PV8 PV4 PV2 PV                               // 0x1c..0x54
+    virtual float GetMaxHealthPoints();          // +0x58
+};
 struct CGrid;
 struct CTribe;
-struct CCitizen : CCitizenBase {
-    char mPad004[0x58 - 0x04];                   // +0x004
-    CBehaviorOwner mBehavior;                    // +0x058
-    CVisualSub mVisual;                          // +0x0c0
+struct CCitizenNoun : CCitizenBase {
+    char mPad004[0x58 - 0x04];
+};
+struct CCitizenMotion : CVisualSub {             // cLocomotiveObject base at +0x0c0
     uint mFlags;                                 // +0x110
-    char mPad114[0xb4c - 0x114];
+    char mPad114[0x137 - 0x114];
+    bool mbSupported;                            // +0x137
+    char mPad138[0x5a8 - 0x138];
+};
+struct CCitizen : CCitizenNoun, CBehaviorOwner /* +0x58 */, CCitizenMotion /* +0xc0 */, CCitizenCombatant /* +0x5a8 */ {
+    char mPad5AC[0xb4c - 0x5ac];
     CGrid* mpGrid;                               // +0xb4c
     char mPadB50[4];
     CAnimatingCreature* mpAnim;                  // +0xb54
@@ -4838,6 +4854,7 @@ struct CCitizen : CCitizenBase {
     bool FUN_00c0b7a0();                         // 0x00c0b7a0 (IsHerbivore)
     void* FUN_00c0bbd0();                        // 0x00c0bbd0 (GetSpeciesProfile)
     void FUN_00c23e50(cCity* pCity);             // 0x00c23e50 (AttachToCity)
+    void FUN_00c12310(uint nAnimation, int nTarget, int nArg);   // 0x00c12310 (InterruptAnimation)
     void UpdateEntry(int nEntry);                // 0x00c227a0
     void ClearEntry();                           // 0x00c227c0
 };
@@ -4907,7 +4924,7 @@ virtual void s11();
 virtual void s12();
 virtual void s13();
 virtual void s14();
-    virtual void Attach(void* pOwner);                                               // +0x3c
+    virtual void Attach(CBehaviorOwner* pBehavior);                                               // +0x3c
 };
 }
 namespace SP {
@@ -6374,22 +6391,22 @@ void __cdecl CopyElems16(const Elem16* pFirst, const Elem16* pLast, Elem16* pDes
 }
 
 // @ 0x00d57800
-void __cdecl PlaceCitizen(CCitizen* pCitizen, CTribe* pTribe, int nUnusedA, int nState, int nEntry, int nExtra, float fBase, float fRange, float fScale)
+void __cdecl PlaceCitizen(CCitizen* pCitizen, CTribe* pTribe, int nUnusedA, int nState, int nEntry, const Vector3* pPosition, float fBase, float fRange, float fScale)
 {
     (void)nUnusedA;
-    pCitizen->InitFrom(pTribe->mpCity, 0, 1, nExtra);
-    pCitizen->mFlags |= 0x80;
+    pCitizen->InitFrom(pTribe->mpCity, 0, 1, pPosition);
+    CCitizenMotion* pLocomotion = pCitizen;
+    pLocomotion->mFlags |= 0x80;
     GetAnimShortcut()->SetTarget(pCitizen, 1);
     pCitizen->mbFieldFBC = true;
-    double fRand = sMathRandom.RandomDoubleUniform();
-    float fAngle = (float)((fBase + fRand * fRange - fRange * 0.5) * fScale);
-    pCitizen->mVisual.SetAngle(fAngle);
+    float fBodyScale = (fBase + (float)sMathRandom.RandomDoubleUniform() * fRange - fRange * 0.5f) * fScale;
+    pLocomotion->SetAngle(fBodyScale);
     pCitizen->SetState(nState);
     pCitizen->mnState = nState;
-    if (!pCitizen->mVisual.IsReady())
+    if (!pCitizen->IsReady())
         pCitizen->mpAnim->mpModel->mFlags |= 0x800;
     pCitizen->UpdateEntry(nEntry);
-    SP::GetBehaviorManager()->Attach(&pCitizen->mBehavior);
+    SP::GetBehaviorManager()->Attach(pCitizen);
     pCitizen->mpTribe = pTribe;
     UpdateTimeScaled(pCitizen);
     pCitizen->mpGrid->ResetQueue(&g_cityQueue);
@@ -6398,8 +6415,9 @@ void __cdecl PlaceCitizen(CCitizen* pCitizen, CTribe* pTribe, int nUnusedA, int 
         pCitizen->mpAnim->mbField64 = false;
         pCitizen->mpAnim->Detach(1);
     }
-    pTribe->GetEntry(nEntry)->mnCount++;
+    CEntry& entry = *pTribe->GetEntry(nEntry);
     pCitizen->mbFieldF90 = false;
+    ++entry.mnCount;
 }
 
 // @ 0x00d57940
@@ -6431,7 +6449,7 @@ CRecord12* CCitizenManager::FindSlot(CCitizen* pCitizen)
             ++pCitizen2;
         } while (i < nCount);
     }
-    return (CRecord12*)pCitizen->mVisual.GetPosition();
+    return (CRecord12*)pCitizen->GetPosition();
 }
 
 // @ 0x00d57a00
@@ -7064,69 +7082,54 @@ void __cdecl FUN_00d587e0(HeapRef_00d587e0* first, int topPosition, int position
 }
 
 
+struct PropertyListRef {                                   // EA::AutoRefCount<SP::cPropertyList>
+    SP::cPropertyList* mpObject;
+    PropertyListRef() : mpObject(0) {}
+    ~PropertyListRef() { if (mpObject) mpObject->Release(); }
+    SP::cPropertyList** AsOutParam()
+    {
+        if (mpObject) {
+            SP::cPropertyList* const pTemp = mpObject;
+            mpObject = 0;
+            pTemp->Release();
+        }
+        return &mpObject;
+    }
+};
+struct SpeciesExtents {                                    // cSpeciesProfile
+    char       mPad00[0x554];
+    cSPVector3 aabb_extents;                               // +0x554
+};
+template <class T> static inline const T& MaxOf(const T& a, const T& b) { return b > a ? b : a; }
+
+static inline void ReadFloatProperty(const PropertyListRef& propList, uint nPropertyID, float& value)
+{
+    const EA::Variant* prop;
+    if (propList.mpObject && propList.mpObject->GetProperty(nPropertyID, &prop) && prop->mTypeId == EA::Variant::kTypeFloat)
+        value = *prop->GetFloat();
+}
+
 // @ 0x00d588a0
 namespace SP {
-void SetUpCitizenBodyScaleRanges(cSpeciesProfile const * obj, float & out, float & a3, float & a4)
+void SetUpCitizenBodyScaleRanges(cSpeciesProfile const* pSpecies, float& normalizingScalar, float& kSizeRange,
+                                 float& kCitizenMultiplier)
 {
-  float sizeA = *(float*)((char*)obj + 0x554);
-  float sizeB = *(float*)((char*)obj + 0x558);
-  float maxSize = (sizeB <= sizeA) ? sizeA : sizeB;
-  float threshold = 0.75f;
-  float val = *(float*)0x013f08e4;      // default property value
-  float e = 0.0f;                        // prop 0x4dbf459 result
-  void* holder = 0;
-  int* pm = (int*)SP::PropertyManager();
-  if (holder != 0) {
-    holder = 0;
-    (*(void(__thiscall**)(void*))(*(void***)holder + 1))(holder);
+  cSPVector3 speciesExtents = ((const SpeciesExtents*)pSpecies)->aabb_extents;
+  float speciesRadius = MaxOf(speciesExtents.x, speciesExtents.y);
+  float kMinCreatureSize = 0.75f;
+  float kMaxCreatureSize = 1.25f;
+  PropertyListRef propList;
+  cIPropertyManager* pPropertyManager = PropertyManager();
+  if (pPropertyManager->GetPropertyList(0xb6a5c63d, propList.AsOutParam())) {
+    ReadFloatProperty(propList, 0x4dbf457, kCitizenMultiplier);
+    ReadFloatProperty(propList, 0x4dbf458, kSizeRange);
+    ReadFloatProperty(propList, 0x4dbf459, kMinCreatureSize);
+    ReadFloatProperty(propList, 0x4dbf45a, kMaxCreatureSize);
   }
-  if (holder != 0) {
-    holder = 0;
-    (*(void(__thiscall**)(void*))(*(void***)holder + 1))(holder);
-  }
-  if ((*(u8(__thiscall**)(int*, u32, void**))(*(int**)pm + 0x30 / 4))(pm, 0xb6a5c63d, &holder) != 0 &&
-      holder != 0) {
-    EA::Variant* p1 = 0;
-    if ((*(u8(__thiscall**)(void*, u32, EA::Variant**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf457, &p1) != 0 &&
-        p1->mTypeId == 0xd) {
-      float* f = p1->GetFloat();
-      out = *f;
-    }
-    if (holder != 0) {
-      EA::Variant* p2 = 0;
-      if ((*(u8(__thiscall**)(void*, u32, EA::Variant**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf458, &p2) != 0 &&
-          p2->mTypeId == 0xd) {
-        float* f = p2->GetFloat();
-        val = *f;
-      }
-      if (holder != 0) {
-        EA::Variant* p3 = 0;
-        if ((*(u8(__thiscall**)(void*, u32, EA::Variant**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf459, &p3) != 0 &&
-            p3->mTypeId == 0xd) {
-          float* f = p3->GetFloat();
-          e = *f;
-        }
-        if (holder != 0) {
-          EA::Variant* p4 = 0;
-          if ((*(u8(__thiscall**)(void*, u32, EA::Variant**))(*(int**)holder + 0x24 / 4))(holder, 0x4dbf45a, &p4) != 0 &&
-              p4->mTypeId == 0xd) {
-            float* f = p4->GetFloat();
-            val = *f;
-          }
-        }
-      }
-    }
-  }
-  if (maxSize <= threshold) {
-    if (val < threshold) {
-      out = val / threshold;
-    }
-  } else {
-    out = e / threshold;
-  }
-  if (holder != 0) {
-    (*(void(__thiscall**)(void*))(*(void***)holder + 1))(holder);
-  }
+  if (kMinCreatureSize > speciesRadius)
+    normalizingScalar = kMinCreatureSize / speciesRadius;
+  else if (speciesRadius > kMaxCreatureSize)
+    normalizingScalar = kMaxCreatureSize / speciesRadius;
 }
 }  // namespace SP
 
@@ -7289,14 +7292,14 @@ void cCityVisualizer::UpdateAnimals()
         if (pAnimal->GetIsDestroyed() || pAnimal->mbDead) {
             bRemove = true;
         } else if (pAnimal->FUN_00c0b7a0()) {
-            cSPVector3 p = *pAnimal->mVisual.GetPosition();
+            cSPVector3 p = *pAnimal->GetPosition();
             if (DistanceBetween(p, cityCenter) > cityRadius || DistanceBetween(p, cityHallPos) < gConst853E0) {
                 pAnimal->RemoveSelf(true);
                 bRemove = true;
             }
         }
         if (bRemove) {
-            ((ThisCall*)&pAnimal->mVisual)->FUN_00c42140(&FUN_00b4c7c0);
+            ((ThisCall*)static_cast<CVisualSub*>(pAnimal))->FUN_00c42140(&FUN_00b4c7c0);
             mAnimals.back() = mAnimals[i];
             mAnimals.pop_back();
             --animalCount;
@@ -8902,7 +8905,7 @@ void cCityVisualizer::AddNearbySentient(CCitizen* pSentient)
         pSentient->SetState(nPoliticalID);
         pSentient->mnState = nPoliticalID;
         pSentient->mpGrid->mRange.SetRange(0x1000, 0, 10.0f, 0);
-        FUN_00d590b0(0, pSentient->mVisual.GetPosition(), 12.0f);
+        FUN_00d590b0(0, pSentient->GetPosition(), 12.0f);
         return;
     }
 
@@ -8931,44 +8934,32 @@ void cCityVisualizer::AddNearbySentient(CCitizen* pSentient)
 
     if (bAngry) {
         pSentient->mpGrid->mnField5fc |= 0x80000;
-        FUN_00d590b0(2, pSentient->mVisual.GetPosition(), 12.0f);
+        FUN_00d590b0(2, pSentient->GetPosition(), 12.0f);
     } else {
         pSentient->mpGrid->mnField5fc |= 0x40000;
-        FUN_00d590b0(0, pSentient->mVisual.GetPosition(), 12.0f);
+        FUN_00d590b0(0, pSentient->GetPosition(), 12.0f);
     }
 }
 
-// @ 0x00d5cfd0
-void FUN_00d5cfd0(void)
-{}
-
 // Local views for cAbandonedCitizenVisualizer::MakeCitizensAbandonVehicle.
-struct cAbandonVec3 {
-    float x, y, z;
-    cAbandonVec3() {}
-    cAbandonVec3(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
-    cAbandonVec3(const cAbandonVec3& o) : x(o.x), y(o.y), z(o.z) {}
-    cAbandonVec3 operator*(float f) const { return cAbandonVec3(x * f, y * f, z * f); }
-};
 struct cAbandonLocomotion {                                // citizen +0x34
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
     virtual void v08(); virtual void v09(); virtual void v0a();
-    virtual const cAbandonVec3& ToWorld(cAbandonVec3 v);   // +0x2c
+    virtual const cSPVector3& GetPosition();               // +0x2c
     virtual void v0c(); virtual void v0d(); virtual void v0e(); virtual void v0f();
     virtual void v10(); virtual void v11();
     virtual bool IsActive();                               // +0x48
-    cAbandonVec3* GetVelocity();                           // 0x00d20610
 };
-struct cAbandonPlacer {                                    // citizen +0x508
+struct cAbandonCombatant {                                 // vehicle +0x508, its cCombatant base
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual int Place(cAbandonVec3 v);                     // +0x10
+    virtual uint GetOwner();                               // +0x10
 };
 struct cAbandonCitizen {
     char pad00[0x34];
     cAbandonLocomotion mLocomotion;                        // +0x34
     char pad38[0x508 - 0x38];
-    cAbandonPlacer mPlacer;                                // +0x508
+    cAbandonCombatant mCombatant;                            // +0x508
     char pad50c[0xb1c - 0x50c];
     int mnVehicleKind;                                     // +0xb1c
     int mnCitizenKind;                                     // +0xb20
@@ -8976,11 +8967,116 @@ struct cAbandonCitizen {
     int mnBusy;                                            // +0xd04
 };
 struct cAbandonedCitizenVisualizer {
-    void Spawn(int kind, int flags, int placement);        // 0x00d5cfd0
+    void* mpVtbl;                                          // +0x00
+    CitizenVector mEjectedCitizens;                        // +0x04
+
+    void EjectCitizens(int iMinToEject, int iMaxToEject, uint politicalID, cSPVector3 pos, cSPVector3 addedVelocity);
     void MakeCitizensAbandonVehicle(cAbandonCitizen* pCitizen);
 };
 extern const float kQuarter;                               // 0x013eb8a0
 
+struct CastingManagerView {                                // cCastingManager
+    int           FUN_00ac8690();                          // 0x00ac8690 (GetMaxEjectedCitizens)
+    CCitizenBase* FUN_00ad11f0(uint nNounId);              // 0x00ad11f0 (RequestCastMemberById)
+};
+struct CivilizationView {                                  // cCivilization
+    CityVector<cCity*>&        FUN_00bef6c0();             // 0x00bef6c0 (GetCities)
+    const SP::cSpeciesProfile* FUN_00bef950();             // 0x00bef950 (GetSpecies)
+};
+struct NounManagerView { CivilizationView* FUN_00b25f40(uint nPoliticalID); };   // 0x00b25f40 (GetCivilizationById)
+double __cdecl RandomRange(float fRange);                  // 0x0059da80
+cSPVector3 __cdecl FUN_00b7e560();                         // 0x00b7e560 (RandomDirection3)
+static __forceinline float RandomUpTo(float fMaximum)
+{
+    const double maximum = fMaximum;
+    double value = sMathRandom.RandomDoubleUniform() * maximum;
+    if (value >= maximum)
+        value = maximum;
+    else if (value < 0)
+        value = 0;
+    return (float)value;
+}
+
+static inline cSPVector3 Sum(cSPVector3 a, cSPVector3 b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    return a;
+}
+// @ 0x00d5cfd0
+void cAbandonedCitizenVisualizer::EjectCitizens(int iMinToEject, int iMaxToEject, uint politicalID, cSPVector3 pos,
+                                                cSPVector3 addedVelocity)
+{
+    CastingManagerView* pCastingManager = (CastingManagerView*)FUN_00b3d480();
+    int numToEject = sMathRandom.RandomUint32Uniform(iMaxToEject - iMinToEject + 1) + iMinToEject;
+    int numAvailable = pCastingManager->FUN_00ac8690() - mEjectedCitizens.size();
+    if (numToEject > numAvailable)
+        numToEject = numAvailable;
+    if (numToEject == 0)
+        return;
+
+    CivilizationView* pCivilization = ((NounManagerView*)FUN_00b3d300())->FUN_00b25f40(politicalID);
+    if (pCivilization == 0)
+        return;
+    if (pCivilization->FUN_00bef6c0().empty())
+        return;
+    cCity* pCity = pCivilization->FUN_00bef6c0()[0];
+    const SP::cSpeciesProfile* pSpecies = pCivilization->FUN_00bef950();
+    if (pSpecies == 0)
+        pSpecies = (const SP::cSpeciesProfile*)FUN_00401090()->GetAvatarProfile();
+
+    float kCitizenMultiplier = 1.5f;
+    float kSizeRange = 0.2f;
+    float normalizingScalar = 1.0f;
+    SP::SetUpCitizenBodyScaleRanges(pSpecies, normalizingScalar, kSizeRange, kCitizenMultiplier);
+
+    for (int i = 0; i < numToEject; ++i) {
+        CCitizenBase* pCastMember = pCastingManager->FUN_00ad11f0(0x18eb4b7);
+        if (pCastMember == 0)
+            continue;
+        CCitizen* pCitizen = (CCitizen*)pCastMember->AsInterface(0x4f176642);
+        if (pCitizen == 0)
+            continue;
+        mEjectedCitizens.push_back(pCitizen);
+
+        pCitizen->InitFrom(pCity, 0, 1, &cSPVector3(pos));
+        CCitizenMotion* pLocomotion = pCitizen;
+        pLocomotion->mFlags |= 0x80;
+        GetAnimShortcut()->SetTarget(pCitizen, 1);
+        float fBodyScale = (normalizingScalar + (float)sMathRandom.RandomDoubleUniform() * kSizeRange - kSizeRange * 0.5f)
+                         * kCitizenMultiplier;
+        pLocomotion->SetAngle(fBodyScale);
+        pCitizen->mnState = politicalID;
+        if (!pCitizen->IsReady())
+            pCitizen->mpAnim->mpModel->mFlags |= 0x800;
+        SP::GetBehaviorManager()->Attach(pCitizen);
+        pCitizen->mpTribe = 0;
+        UpdateTimeScaled(pCitizen);
+        pCitizen->mpGrid->ResetQueue(&g_cityQueue);
+        pCitizen->mpGrid->mnField5fc = 0;
+
+        cSPVector3 direction = FUN_00b7e560();
+        float fDamage = pCitizen->GetMaxHealthPoints();
+        if (RandomUpTo(1.0f) < 0.5f) {
+            fDamage *= (float)RandomRange(1.0f);
+            if (fDamage < 0.25f)
+                fDamage = 0.25f;
+        }
+        pCitizen->TakeHit(fDamage, politicalID, 0, direction, 0);
+        pCitizen->mbSupported = false;
+
+        cSPVector3 currentVelocity = pCitizen->FUN_00d20610();
+        cSPVector3 velocity = Sum(currentVelocity, addedVelocity);
+        pCitizen->FUN_00c41d60(velocity);
+        pCitizen->FUN_00c12310(0x493840c, -1, 0);
+    }
+}
+
+static inline cSPVector3 Scaled(const cSPVector3& v, float fScale)
+{
+    return cSPVector3(v.x * fScale, v.y * fScale, v.z * fScale);
+}
 // @ 0x00d5d360
 void cAbandonedCitizenVisualizer::MakeCitizensAbandonVehicle(cAbandonCitizen* pCitizen)
 {
@@ -8996,8 +9092,9 @@ void cAbandonedCitizenVisualizer::MakeCitizensAbandonVehicle(cAbandonCitizen* pC
     case 1: flags = 5; break;
     case 2: flags = 5; break;
     }
-    cAbandonVec3 v = *pCitizen->mLocomotion.GetVelocity() * kQuarter;
-    Spawn(2, flags, pCitizen->mPlacer.Place(pCitizen->mLocomotion.ToWorld(v)));
+    cSPVector3 velocity = Scaled(((CVisualSub*)&pCitizen->mLocomotion)->FUN_00d20610(), kQuarter);
+    EjectCitizens(2, flags, pCitizen->mCombatant.GetOwner(), pCitizen->mLocomotion.GetPosition(),
+                  velocity);
 }
 
 // A sorted array of (id, point) entries looked up by id; the point is left unset by its default constructor.
