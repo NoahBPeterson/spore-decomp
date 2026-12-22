@@ -396,13 +396,15 @@ struct Stream_00e4cf80 {
     virtual void v14();
     virtual void* v18(void* a, void* b);                             // +0x18
 };
-bool cCellFactoryBinary::ReadResource(void* stream, void* p3, void* p4, void* p5)
+bool cCellFactoryBinary::ReadResource(void* stream, void* p3, void* volatile p4, void* volatile p5)
 {
+    void* last = p5;
     (void)p3;
     void* vt = *(void**)this;
     Stream_00e4cf80* s = (Stream_00e4cf80*)stream;
-    void* a = s->v10(p5);
-    void* b = s->v18(p4, a);
+    void* a = s->v10(last);
+    void* fourth = p4;
+    void* b = s->v18(fourth, a);
     return (*(unsigned char(__thiscall**)(void*, void*))((char*)vt + 0x34))(this, b);
 }
 
