@@ -4406,8 +4406,15 @@ bool __fastcall FUN_00c8e870(Tribe* pSelf)
 }
 
 // @ 0x00c8e890
-void __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
+Vec6* __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
 {
+    Vec6 empty;
+    empty.w[0] = 0;
+    empty.w[1] = 0;
+    empty.w[2] = 0;
+    empty.w[3] = 0xffffffff;
+    ((uint8_t*)&empty.w[4])[0] = 0;
+    ((uint8_t*)&empty.w[4])[1] = 0;
     int nRow;
     if (nKind == 7) {
         nRow = 0;
@@ -4416,21 +4423,19 @@ void __fastcall F8e890(Tribe* pSelf, int, Vec6* pOut, unsigned int nKind, int)
     } else if (nKind == 9) {
         nRow = 2;
     } else {
-        pOut->w[0] = 0;
-        pOut->w[1] = 0;
-        pOut->w[2] = 0;
-        pOut->w[3] = 0xffffffff;
-        pOut->w[4] = 0;
-        pOut->w[5] = 0;
-        return;
+        *pOut = empty;
+        return pOut;
     }
-    Vec6* pRow = &pSelf->mSegmentTable_1868[nRow];
-    pOut->w[0] = pRow->w[0];
-    pOut->w[1] = pRow->w[1];
-    pOut->w[2] = pRow->w[2];
-    pOut->w[3] = pRow->w[3];
-    pOut->w[4] = pRow->w[4];
-    pOut->w[5] = pRow->w[5];
+    const Vec6& row = pSelf->mSegmentTable_1868[nRow];
+    pOut->w[0] = row.w[0];
+    pOut->w[1] = row.w[1];
+    pOut->w[2] = row.w[2];
+    pOut->w[3] = row.w[3];
+    uint32_t b = row.w[5];
+    uint32_t a = row.w[4];
+    pOut->w[4] = a;
+    pOut->w[5] = b;
+    return pOut;
 }
 
 inline bool GridHasA_8e930(const Grid* g) { if (g == 0) return false; return g->mCountA_60c > 0u; }
