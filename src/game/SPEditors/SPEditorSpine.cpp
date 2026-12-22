@@ -35,6 +35,7 @@
 #include "sse_helpers.h"
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/VectorOperators.h"
 typedef rw::math::fpu::Vector2Template<float, 0> RwVector2;
 typedef cSPVector3 Vector3;
 void operator delete[](void*);  // 0x00f47380
@@ -2436,9 +2437,6 @@ void SP::cSPEditorSpine::LoadStaticTuning()
 
 // The operators of the RenderWare math library that this file inlines.
 namespace rw { namespace math { namespace fpu {
-struct Vector3Value : Vector3Template<float, 0> {
-  Vector3Value(float px, float py, float pz) { x = px; y = py; z = pz; }
-};
 __forceinline Vector3Value operator-(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b)
 {
   return Vector3Value(a.x - b.x, a.y - b.y, a.z - b.z);
