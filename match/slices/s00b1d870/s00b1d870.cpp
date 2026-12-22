@@ -763,6 +763,8 @@ void PaintSystemHost::SetTransitionData(IEditorData* pData)
     }
 }
 
+template <class T> static __forceinline void DecGate_b1e020(T* m)
+{ m->DecPauseGate(0x04bf38a6); }
 // @ 0x00b1e020
 bool PaintHandler::HandleGonzagoMessage(uint32_t id, uint32_t data)
 {
@@ -789,7 +791,7 @@ bool PaintHandler::HandleGonzagoMessage(uint32_t id, uint32_t data)
                 mpTransition = 0;
                 pLaunchData->Destroy();
             }
-            GameTimeManager()->DecPauseGate(0x04bf38a6);
+            DecGate_b1e020(GameTimeManager());
         }
     }
     return false;
