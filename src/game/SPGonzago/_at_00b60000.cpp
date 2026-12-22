@@ -8357,23 +8357,26 @@ bool SP::cSPIdentity::Write(SP::cIObjectDatabaseOStream& stream) const
     return serializer.Serialize(stream);
 }
 
+inline float ColorDistance(const cSPColorRGB& a, const cSPColorRGB& b)
+{
+  cSPColorRGB d;
+  d.x = a.x - b.x;
+  d.y = a.y - b.y;
+  d.z = a.z - b.z;
+  return (float)sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+}
 // @ 0x00b6e3d0
 unsigned int SP::cSPIdentity::GetIDColorIDFromColor(const cSPColorRGB& c)
 {
-  static const unsigned int kMaxBits = 0x7f7fffff;
-  float best = *(const float*)&kMaxBits;
+  const cSPColorRGB color(c);
+  float best = 3.402823466e+38f;
   unsigned int bestKey = 0x53dbcf3;
-  float x = c.x, y = c.y, z = c.z;
-  for (rbtree_node_base* n = g_colorMap.mAnchor.mpNodeLeft; n != &g_colorMap.mAnchor; n = (rbtree_node_base*)RBTreeIncrement((RBNode*)n)) {
-    ColorNode* cn = (ColorNode*)n;
-    Vec3 d;
-    d.x = cn->val.x - x;
-    d.y = cn->val.y - y;
-    d.z = cn->val.z - z;
-    float dist = (float)sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
-    if (dist < best) {
-      bestKey = cn->key;
-      best = dist;
+  for (ColorNode* n = (ColorNode*)g_colorMap.mAnchor.mpNodeLeft; n != &g_colorMap.mAnchor; n = (ColorNode*)RBTreeIncrement((RBNode*)n)) {
+    const cSPColorRGB entry(n->val);
+    const float distance = ColorDistance(entry, color);
+    if (distance < best) {
+      bestKey = n->key;
+      best = distance;
     }
   }
   return bestKey;
