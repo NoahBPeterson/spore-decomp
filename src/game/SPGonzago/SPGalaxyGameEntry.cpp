@@ -15143,9 +15143,11 @@ uint32_t SP::GalaxyUI::FUN_00deefb0(uint32_t key)
     GridObj* g = this->mpGrid;
     if (g != 0 && g->mIndex != 6) {
         Record*    rec = &this->mRecords[g->mIndex];
-        Hashtable* ht  = &rec->mHash;
+        Record* const& selected = rec;
+        Hashtable* ht = &selected->mHash;
+        uint32_t localKey = key;
         struct Iter { void* node; void* end; } it;
-        ht->find_(&it, &key);
+        ht->find_(&it, &localKey);
         if (it.node != ht->mTable[ht->mnBucketCount])
             return ((HashPair*)it.node)->value;
     }

@@ -270,3 +270,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?UninitCopyB@@YAPAPAUTypeB@@PAPAU1@UEntryCursorB@@1PAU1@@Z  00dfbc80  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?placeCopy188@@YAPAPAUEntry188@@PAPAU1@UEntry188Cursor@@1PAU1@@Z  00dfd4e0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?ResetSequence@cInterfaceState@@QAEXH@Z  00de07a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00deefb0@GalaxyUI@SP@@QAEII@Z  00deefb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
