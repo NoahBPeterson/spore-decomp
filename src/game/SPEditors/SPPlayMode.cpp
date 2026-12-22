@@ -1602,9 +1602,69 @@ void cSPPlayMode_s0062_9c50::Init(void* editorBase, uint8_t flag)
   ((SP::cPreloadOwner*)this)->EnsurePreload();
 }
 
+struct ModelManagerView {            // SP::cIModelManager
+  PV8 PV2
+  virtual uint32_t GetGroupIndex(uint32_t groupID, int flags);    // +0x28
+};
+struct RenderWorldView {             // SP::cIModelWorld
+  PV16 PV16 PV16 PV16 PV4 PV2 PV
+  virtual void SetRenderGroups(const eastl::bitset<64>& include, const eastl::bitset<64>& exclude, int pass);   // +0x11c
+};
+static inline uint32_t ModelGroupIndex(uint32_t groupID)
+{
+  return ((ModelManagerView*)SP::ModelManager())->GetGroupIndex(groupID, 0);
+}
+static inline eastl::bitset<64>& operator|=(eastl::bitset<64>& a, const eastl::bitset<64>& b)
+{
+  a.mWord[0] |= b.mWord[0];
+  a.mWord[1] |= b.mWord[1];
+  return a;
+}
+static inline eastl::bitset<64> operator|(const eastl::bitset<64>& a, const eastl::bitset<64>& b)
+{
+  return eastl::bitset<64>(a) |= b;
+}
+
 // @ 0x0062a550
-void FUN_0062a550(cSPPlayMode_s0062_9c50* m)
-{ (void)m; }
+void SP::cSPPlayMode::PostSnapShotSetup()
+{
+  if (!mEnteringPlayMode)
+    return;
+  ((SP::cAppModeEditorBase_s0058_2fe0*)mEditorBaseMode)->RunSkinPaintOnEditorModel(0, 0);
+  ((cEditor*)mEditorBaseMode)->ShowCreature();
+  mEditorBaseMode->SwitchToPlayModeCamera();
+  uint32_t index = ModelGroupIndex(0x509991e6);
+  if (index < 64)
+    mPlayModeParams.shadowInclude.mWord[index >> 5] |= 1 << (index & 31);
+  index = ModelGroupIndex(0x509991e6);
+  if (index < 64)
+    mPlayModeParams.renderInclude.mWord[index >> 5] |= 1 << (index & 31);
+  index = ModelGroupIndex(0x223e8e0);
+  if (index < 64)
+    mPlayModeParams.envInclude.mWord[index >> 5] |= 1 << (index & 31);
+  index = ModelGroupIndex(0x3f57672);
+  if (index < 64)
+    mPlayModeParams.renderInclude.mWord[index >> 5] |= 1 << (index & 31);
+  RetailEditor(mEditorBaseMode)->SetCreatureGroups(mPlayModeParams.envInclude, mPlayModeParams.renderInclude,
+                                                mPlayModeParams.shadowInclude);
+  if (RetailEditor(mEditorBaseMode)->flagged)
+    RetailEditor(mEditorBaseMode)->flagged->flags |= 1;
+  eastl::bitset<64> emptyExclude;
+  ((RenderWorldView*)RetailEditor(mEditorBaseMode)->mParam84)->SetRenderGroups(mPlayModeParams.renderInclude | mPlayModeParams.envInclude,
+                                                                              emptyExclude, 0);
+  ((RenderWorldView*)RetailEditor(mEditorBaseMode)->mParam84)->SetRenderGroups(mPlayModeParams.shadowInclude, emptyExclude, 1);
+  SP::cSPEditorAnimatedCreatureManager* mgr = (SP::cSPEditorAnimatedCreatureManager*)RetailEditor(mEditorBaseMode)->mgr;
+  mgr->GetCreature(RetailEditor(mEditorBaseMode)->momId);
+  const uint32_t momId = RetailEditor(mEditorBaseMode)->momId;
+  SP::cSPEditorAnimatedCreatureData* data = mgr->GetCreatureStructure(momId);
+  if (data) {
+    data->mHeightOffset = 0.15f;
+    data->mHeightOffsetTarget = 0.0f;
+    data->mHeightDropWaitTime = 0.3f;
+    data->mHeightDropSpeed = 0.5f;
+  }
+  mEnteringPlayMode = false;
+}
 
 // @ 0x0062a760
 static __forceinline void WakeupCreatureInl(cSPPlayMode_s0062_9c50* m)
