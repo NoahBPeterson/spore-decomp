@@ -5783,7 +5783,7 @@ void FUN_0120d5a0(Frame fp)
     Del(fp, -0x10, g_tag_13ebc58);
 }
 
-// @ 0x0120d620  (FuncInfo 0x014faf0c)
+// @ 0x0120d620 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120d620(Frame fp)
 {
     Clean<T_69eb40>(fp, -0x58);
@@ -5918,7 +5918,7 @@ void FUN_0120dbb0(Frame fp)
     Del(fp, -0x3c, g_tag_13ebc58);
 }
 
-// @ 0x0120dc70  (FuncInfo 0x014fb50c)
+// @ 0x0120dc70 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120dc70(Frame fp)
 {
     Clean<T_69d350>(fp, -0x48);

@@ -60,7 +60,7 @@ void __cdecl FUN_01219950() {}
 void __cdecl FUN_01219b00() {}
 // @ 0x01219b50
 void __cdecl FUN_01219b50() {}
-// @ 0x01219bf0
+// @ 0x01219bf0 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01219bf0() {}
 // @ 0x01219c70
 void __cdecl FUN_01219c70() {}

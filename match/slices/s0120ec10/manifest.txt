@@ -1,1 +1,7 @@
 slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$??0Lifetime_0120ec10@@QAE@P6AXXZ@Z$1  0120ec10  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_0120d620@@YAXP6AXXZ@Z$0  0120d620  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_0120dc70@@YAXP6AXXZ@Z$0  0120dc70  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_01215020@@YAXP6AXXZ@Z$0  01215020  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_01210de0@@YAXP6AXXZ@Z$0  01210de0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_01219bf0@@YAXP6AXXZ@Z$0  01219bf0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s0120ec10/s0120ec10.cpp  __unwindfunclet$?Build_012132b0@@YAXP6AXXZ@Z$0  012132b0  /O2 /MD /Gy /EHsc /TP /GS-
