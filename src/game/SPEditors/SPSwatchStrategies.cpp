@@ -63,6 +63,8 @@ namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { EA::UTFWin::IWindowMgr* WindowManager(); }  // 0x0067caa0
 namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 #include "SP/cSPEditorEconomy.h"
+#include "SP/cBakeInfo.h"
+#include "SP/cIEditorBaker.h"
 #include "SP/cIThumbnailManager.h"
 #include "SP/cSPEditorModel.h"
 #include "SPGonzago/VectorOperators.h"
@@ -2042,6 +2044,14 @@ struct cSwatch3DView_s005f_5080 {
   cSwatchTexture* mTexture;                                 // +0x2c
   void RemoveModel(cMWModel_s005f_5080* model);                        // 0x005f4eb0
   cMWModel_s005f_5080* AddModel(uint32_t a, uint32_t b);               // 0x005f59b0
+  cAnimatingCreature* AddCreature(const EA::ResourceMan::Key& key, int lod, uint32_t scaleParam);  // 0x005f3930
+  void Show(bool visible) {
+    if (mLayeredObject)
+      ((::cSPUILayeredObject*)mLayeredObject)->SetRenderModel(visible);
+    if (mTexture)
+      mRenderer->SetTexture((void*)visible);
+    mVisible = visible;
+  }
 };
 }
 namespace SP {
@@ -2109,7 +2119,7 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
     return false;
   }
   void UpdateSwatchPosition(uint32_t deltaTime);  // 0x005f2bf0 (SP::cSPSwatch::UpdateSwatchPosition)
-  uint32_t SetImage(uint32_t imageID, bool overlay);
+  uint32_t SetImage(uint32_t imageID, bool overlay);  // 0x005f2d00
   void Show3DModel();  // 0x005f2e00 (SP::cSPSwatch::Show3DModel)
   void Hide3DModel();  // 0x005f2eb0 (SP::cSPSwatch::Hide3DModel)
   void StartModelEffects();
@@ -2125,7 +2135,7 @@ class cSPSwatch_s005f_5080 : public IWinProc_s005f_5080, public EA::RefCountVTem
   void InitInternal(IWindow_s005f_5080* base, IWindow_s005f_5080* modelWindow, uint32_t a3, uint32_t a4,
                     uint32_t b5, uint32_t b6, uint32_t a7, uint32_t a8);  // 0x005f3b20
   void RotateModel();                     // 0x005f55e0 (ret 0, virtual slot 26)
-  void LoadModel();                       // 0x005f5b40
+  void LoadModel(EA::ResourceMan::Key& modelKey);  // 0x005f5b40
   void ShutDownModel();                   // 0x005f5df0
   void AddModelKey(const Key_s005f_5080& key);       // 0x005f58f0
 
@@ -2251,6 +2261,31 @@ void KeyVec::push_back(const Key_s005f_5080& v) {
     DoInsertValue(p, v);
   }
 }
+}
+// The reference members retail keeps out of line in this file.
+struct ModelRef_s005f_5080 {  // EA::AutoRefCount<SP::cMWModel>
+  ModelRef_s005f_5080& operator=(SP::cMWModel* model);  // 0x00478db0
+  SP::cMWModel* mpObject;
+};
+// SP::cAnimatingCreature at its retail layout, 0x18 bytes longer before mCurrentModel than the header has it.
+struct AnimatingCreature_s005f_5080 {
+  char mAnimationState[0x180];
+  SP::cMWModel* mCurrentModel;  // +0x180
+};
+struct CreatureRef_s005f_5080 {  // EA::AutoRefCount<SP::cAnimatingCreature>
+  CreatureRef_s005f_5080& operator=(SP::cAnimatingCreature* creature);  // 0x0059acb0
+  AnimatingCreature_s005f_5080* operator->() const { return mpObject; }
+  AnimatingCreature_s005f_5080* mpObject;
+};
+struct PropertyListRef_s005f_5080 {  // EA::AutoRefCount<SP::cPropertyList>
+  PropertyListRef_s005f_5080() : mpObject(0) {}
+  ~PropertyListRef_s005f_5080() { if (mpObject) mpObject->Release(); }
+  cPropertyList** AsPPTypeParam();  // 0x00a16f40
+  cPropertyList* mpObject;
+};
+namespace SP {
+bool GetPropertyAsKey(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* key);  // 0x006a1250
+cIEditorBaker* EditorBaker();  // 0x00401010
 }
 // ---- items of slice s005f5080 end
 
@@ -5558,8 +5593,63 @@ void SP::cSwatch3DView::RemoveAllModels()
 }
 
 // @ 0x005f5b40
-void SP::cSPSwatch::LoadModel(EA::ResourceMan::Key & a1)
-{ /* partial: 687-byte model load not reconstructed */ }
+namespace SP {
+void cSPSwatch_s005f_5080::LoadModel(EA::ResourceMan::Key& modelKey)
+{
+  if (!modelKey.mInstance || mNeverLoadModel)
+    return;
+  mModelLoadStarted = true;
+  m3DView.Show(false);
+
+  switch (modelKey.mType) {
+  case 0:
+  case 0xb1b104:
+  case 0xe6bce5:
+  case 0x2f4e681b: {
+    unsigned int instance = modelKey.mInstance;
+    unsigned int group = modelKey.mGroup;
+    PropertyListRef_s005f_5080 pPropList;
+    if (PropertyManager()->GetPropertyList(modelKey.mInstance, modelKey.mGroup, pPropList.AsPPTypeParam())) {
+      EA::ResourceMan::Key key;
+      if (GetPropertyAsKey(pPropList.mpObject, 0x13c6a371, &key)) {
+        instance = key.mInstance;
+        group = key.mGroup;
+      } else if (GetPropertyAsKey(pPropList.mpObject, 0x22e8410, &key)) {
+        const cBakeInfo bakeInfo(0x11, 0x2ea8fb98, kBakePriorityClass4);
+        EditorBaker()->BakeModel(key, bakeInfo);
+        instance = key.mInstance;
+        group = key.mGroup;
+      }
+    }
+    (ModelRef_s005f_5080&)mModel = (cMWModel*)m3DView.AddModel(instance, group);
+    mBakedAsset = false;
+    break;
+  }
+  case 0x2b978c46:
+  case 0x3d97a8e4:
+  case 0x438f6347: {
+    CreatureRef_s005f_5080& animatingCreature = (CreatureRef_s005f_5080&)mpImageLayers;
+    animatingCreature = m3DView.AddCreature(modelKey, mLOD, mScaleParam);
+    (ModelRef_s005f_5080&)mModel = animatingCreature->mCurrentModel;
+    mBakedAsset = true;
+    mCreatedCreature = true;
+    if (mImageID)
+      SetImage(mImageID, mImageOverlay);
+    mAllowRotation = false;
+    break;
+  }
+  case 0x2399be55:
+  case 0x24682294:
+  case 0x476a98c7: {
+    const cBakeInfo bakeInfoFull(0x101, 0x2ea8fb98, kBakePriorityClass4);
+    EditorBaker()->BakeModel(modelKey, bakeInfoFull);
+    (ModelRef_s005f_5080&)mModel = (cMWModel*)m3DView.AddModel(modelKey.mInstance, modelKey.mGroup);
+    mBakedAsset = true;
+    break;
+  }
+  }
+}
+}  // namespace SP
 
 // @ 0x005f5df0
 namespace SP {
