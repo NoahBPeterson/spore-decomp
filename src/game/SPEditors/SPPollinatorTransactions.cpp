@@ -901,9 +901,9 @@ virtual int s21();
 };
 struct cAssetDirectory_s0061_7130 {
     bool GetServerId(const ResourceKey_s0061_7130* key, uint32_t* out, bool b);   // 0x0054e530
-    bool GetLocalKey(uint32_t lo, uint32_t hi, ResourceKey_s0061_7130* out);      // 0x0054e460
+    bool GetLocalKey(u64 id, ResourceKey_s0061_7130* out);      // 0x0054e460
     void Fn54e7b0(uint32_t lo, uint32_t hi, int a);                    // 0x0054e7b0
-    void Fn54e8c0(uint32_t a, uint32_t lo, uint32_t hi);               // 0x0054e8c0
+    void Fn54e8c0(uint32_t a, u64 t);                                  // 0x0054e8c0
     u64 Fn54e8f0(uint32_t a);                                          // 0x0054e8f0
     void Fn54eb10(const ResourceKey_s0061_7130* key, int a);                      // 0x0054eb10
 };
@@ -957,12 +957,6 @@ static __forceinline void UnsubscribeAsset(const ResourceKey_s0061_7130& src, co
     }
     if (p.mp) p.mp->Release4();
 }
-struct hnode { uint32_t lo, hi; hnode* next; };
-struct cPendingAssetSet {
-    int pad4;
-    hnode** mpBucketArray;                // +4
-    unsigned mnBucketCount;               // +8
-};
 namespace FunctionalMatch {
 struct Constraint {
     Constraint(uint32_t dummy);                                    // 0x00558830
@@ -4111,8 +4105,11 @@ struct IStreamObj_s0061_7130 {
 };
 struct cIDGen_s0061_7130 { bool ReadImportInfo(const void* data, void* pInfo, void** ppStream); };  // 0x005fbb00
 cIDGen_s0061_7130* __cdecl GetIDGen_s0061_7130();  // 0x005f7930
-void* ZoneNew_s0061_7130(unsigned size, const char* name, int a, int b, int c, int d);  // 0x00926020
-struct cResourceReader_s0061_7130 { cResourceReader_s0061_7130* Ctor(int a, void* b, const ResourceKey_s0061_7130* key, int c, int d); };  // 0x008e2380
+struct cResourceReader_s0061_7130 : IObj {  // 0x24 bytes
+  uint32_t mData[8];
+  static void* operator new(size_t size, const char* name, int a, int b, int c, int d);  // 0x00926020
+  cResourceReader_s0061_7130(int a, void* pStream, const ResourceKey_s0061_7130* pKey, int c, int d);  // 0x008e2380
+};
 struct IMgr2_s0061_7130 {  // 0x008de1a0
     virtual int s0(); virtual int s1(); virtual int s2(); virtual int s3(); virtual int s4();
     virtual bool Fn14(const ResourceKey_s0061_7130* key, int a);   // +0x14
@@ -4126,86 +4123,87 @@ struct cFeedAssetTx {
     ResourceKey_s0061_7130 mKey;          // +0x14
     IObj* mp20;                           // +0x20
     IStreamObj_s0061_7130* mp24;          // +0x24
+    void CloseStream() {
+      if (mp24) {
+        mp24->Close24();
+        if (mp24) {
+          IStreamObj_s0061_7130* const stream = mp24;
+          mp24 = 0;
+          stream->ReleaseSlot2();
+        }
+      }
+    }
     bool HandleResult(int err, void* a, void* b);   // 0x00617130
 };
+namespace EA {
+// AutoRefCount for the interfaces above, which release through the third and the second virtual function.
+template <typename T> struct AutoRefCount2 {
+  T* mpObject;
+  AutoRefCount2() : mpObject(0) {}
+  AutoRefCount2(T* pObject) : mpObject(pObject) { if (mpObject) mpObject->AddRef(); }
+  ~AutoRefCount2() { if (mpObject) mpObject->Release(); }
+};
+template <typename T> struct AutoRefCount1 {
+  T* mpObject;
+  AutoRefCount1() : mpObject(0) {}
+  operator T*() const { return mpObject; }
+  ~AutoRefCount1() { if (mpObject) mpObject->Release4(); }
+  T** AsPPTypeParam() {
+    if (mpObject) {
+      T* const pTemp = mpObject;
+      mpObject = 0;
+      pTemp->Release4();
+    }
+    return &mpObject;
+  }
+};
+}
 
 // @ 0x00617130
 bool cFeedAssetTx::HandleResult(int err, void* a, void* b)
 {
-    bool ok = false;
-    bool failed = false;
-    cAssetDirectory_s0061_7130* dir = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
-    uint32_t id[2];
-    id[0] = 0xffffffffu;
-    id[1] = 0xffffffffu;
-    if (dir->GetServerId(&mKey, id, false))
-        dir->Fn54e7b0(id[0], id[1], 0);
-    if (err == 0) {
-        if (mb8 && mp24) {
-            void* rec = 0;
-            if (GetIDGen_s0061_7130()->ReadImportInfo(mp24->Fn18(), 0, &rec)) {
-                IResMgr* mgr = (IResMgr*)SP::ResourceManager();
-                IDb* db = mgr->FindDatabase(mKey.typeID, -1);
-                void* mem = ZoneNew_s0061_7130(0x24, "Pollinator", 0, 0, 0, 0);
-                IObj* pObj;
-                if (mem)
-                    pObj = (IObj*)((cResourceReader_s0061_7130*)mem)->Ctor(0, rec, &mKey, 0, 0);
-                else
-                    pObj = 0;
-                if (pObj) pObj->AddRef();
-                IObj4* res = 0;
-                if (db->Fn1c(pObj, (void**)&res, 0, mKey.typeID)) {
-                    ResourceKey_s0061_7130* rk = (ResourceKey_s0061_7130*)((char*)res + 8);
-                    *rk = mKey;
-                    SetCachingType(10, res);
-                    FUN_006ad010((char*)res);
-                    IResMgr* m2 = (IResMgr*)SP::ResourceManager();
-                    m2->Fn20(res, 0, SP_GetSaveArea(0x11ac19d), 0, 0);
-                }
-                if (res) res->Release4();
-                if (pObj) pObj->Release();
-            }
-            if (rec) ((IObj*)rec)->Release();
+  bool succeeded = false;
+  cAssetDirectory_s0061_7130* const directory = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
+  uint64_t assetID = ~(uint64_t)0;
+  if (directory->GetServerId(&mKey, (uint32_t*)&assetID, false))
+    ((SP::Pollen::PollinatorAssetDirectory*)directory)->SetPending(assetID, false);
+  bool failed = false;
+  if (err == 0) {
+    if (mb8 && mp24) {
+      EA::AutoRefCount2<IObj> stream;
+      if (GetIDGen_s0061_7130()->ReadImportInfo(mp24->Fn18(), 0, (void**)&stream.mpObject)) {
+        IDb* const database = (IDb*)((IResMgr*)SP::ResourceManager())->FindDatabase(mKey.typeID, -1);
+        EA::AutoRefCount2<IObj> record(new ("Pollinator", 0, 0, 0, 0) cResourceReader_s0061_7130(0, stream.mpObject, &mKey, 0, 0));
+        EA::AutoRefCount1<IObj4> resource;
+        if (database->Fn1c(record.mpObject, (void**)&resource.mpObject, 0, mKey.typeID)) {
+          *(ResourceKey_s0061_7130*)((char*)resource.mpObject + 8) = mKey;
+          FUN_006ac0a0(10, (CacheHolder*)resource.mpObject);
+          FUN_006ad010((char*)resource.mpObject);
+          ((IResMgr*)SP::ResourceManager())->Fn20(resource, 0, SP_GetSaveArea(0x11ac19d), 0, 0);
         }
-        if (((IMgr2_s0061_7130*)GetManager2())->Fn14(&mKey, 0)) {
-            void* x = mp20 ? mp20->Cast(0x2269ed1) : 0;
-            void* area = SP_GetSaveArea(0x11ac19d);
-            SetCachingType(10, x);
-            FUN_006ad010((char*)x);
-            Fn6b4b60_s0061_7130(x, area, 0, 0);
-            if (mp24) {
-                mp24->Close24();
-                if (mp24) {
-                    IStreamObj_s0061_7130* p = mp24;
-                    mp24 = 0;
-                    p->ReleaseSlot2();
-                }
-            }
-            GetMessageServer2()->PostMessage(0x1a7f758, &mKey, 0);
-            if (mb9) {
-                sTimedRec* r = &mpFeed->mpTable[mnIndex];
-                u64 t64 = (u64)r->mTime;
-                uint32_t lo = (uint32_t)t64;
-                uint32_t hi = (uint32_t)(t64 >> 32);
-                if (dir->Fn54e8f0(mpFeed->mId) < t64)
-                    dir->Fn54e8c0(mpFeed->mId, lo, hi);
-            }
-            ok = true;
-        } else {
-            failed = true;
-        }
+      }
     }
-    if (mp24) {
-        mp24->Close24();
-        if (mp24) {
-            IStreamObj_s0061_7130* p = mp24;
-            mp24 = 0;
-            p->ReleaseSlot2();
-        }
+    if (((IMgr2_s0061_7130*)GetManager2())->Fn14(&mKey, 0)) {
+      void* const metadata = mp20 ? mp20->Cast(0x2269ed1) : 0;
+      void* const area = SP_GetSaveArea(0x11ac19d);
+      FUN_006ac0a0(10, (CacheHolder*)metadata);
+      FUN_006ad010((char*)metadata);
+      Fn6b4b60_s0061_7130(metadata, area, 0, 0);
+      CloseStream();
+      GetMessageServer2()->PostMessage(0x1a7f758, &mKey, 0);
+      if (mb9) {
+        const uint64_t entryTime = (uint64_t)mpFeed->mpTable[mnIndex].mTime;
+        if (directory->Fn54e8f0(mpFeed->mId) < entryTime)
+          directory->Fn54e8c0(mpFeed->mId, entryTime);
+      }
+      succeeded = true;
+    } else {
+      failed = true;
     }
-    if (!ok && !failed)
-        dir->Fn54eb10(&mKey, 1);
-    return ok;
+  }
+  CloseStream();
+  if (!succeeded && !failed) directory->Fn54eb10(&mKey, 1);
+  return succeeded;
 }
 
 // @ 0x00617450
@@ -4255,39 +4253,74 @@ void adjust_heap(unsigned* first, int topPosition, int heapSize, int position, u
     promote_heap(first, topPosition, position, value, compare);
 }
 
+// eastl::hash_set<uint64_t>, as far as a walk over it needs
+struct AssetIDNode {
+  uint64_t mValue;
+  AssetIDNode* mpNext;
+};
+struct AssetIDIterator {
+  AssetIDNode* mpNode;
+  AssetIDNode** mpBucket;
+  AssetIDIterator(AssetIDNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+  void increment_bucket() {
+    ++mpBucket;
+    while (*mpBucket == 0) ++mpBucket;
+    mpNode = *mpBucket;
+  }
+  void increment() {
+    mpNode = mpNode->mpNext;
+    while (mpNode == 0) mpNode = *++mpBucket;
+  }
+  AssetIDIterator& operator++() { increment(); return *this; }
+  const uint64_t& operator*() const { return mpNode->mValue; }
+  bool operator!=(const AssetIDIterator& other) const { return mpNode != other.mpNode; }
+};
+struct AssetIDSet {
+  uint32_t mReserved;
+  AssetIDNode** mpBucketArray;
+  uint32_t mnBucketCount;
+  AssetIDIterator begin() {
+    AssetIDIterator it(mpBucketArray);
+    if (!it.mpNode) it.increment_bucket();
+    return it;
+  }
+  AssetIDIterator end() { return AssetIDIterator(mpBucketArray + mnBucketCount); }
+};
+
 // @ 0x006175c0
-void __cdecl RemoveFeedFromAll(cPendingAssetSet* self, const string8_s0061_7130* uri)
+void __cdecl RemoveFeedFromAll(AssetIDSet& assets, const string8_s0061_7130& feedID)
 {
-    cAssetDirectory_s0061_7130* dir = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
-    if (dir) {
-        sFeedMsg msg;
-        msg.key.instanceID = 0;
-        msg.key.typeID = 0;
-        msg.key.groupID = 0;
-        msg.hash = EA::Hash::FNV1_String8(uri->mpBegin, 0x811c9dc5, 0);
-        msg.minusOne = 0xffffffffu;
-        hnode** bucket = self->mpBucketArray;
-        hnode* node = *bucket;
-        if (!node) {
-            ++bucket;
-            while (*bucket == 0) ++bucket;
-            node = *bucket;
+  cAssetDirectory_s0061_7130* const directory = ((cPollinatorDir_s0061_7130*)SP::Pollen::Pollinator_0067cb30())->mpAssetDirectory;
+  if (directory) {
+    sFeedMsg message;
+    message.key.instanceID = 0;
+    message.key.typeID = 0;
+    message.key.groupID = 0;
+    const char* const pFeedID = feedID.mpBegin;
+    message.hash = EA::Hash::FNV1_String8(pFeedID, 0x811c9dc5, 0);
+    message.minusOne = 0xffffffffu;
+    for (AssetIDIterator it = assets.begin(), itEnd = assets.end(); it != itEnd; ++it) {
+      ResourceKey_s0061_7130 assetKey = { 0, 0, 0 };
+      if (directory->GetLocalKey(*it, &assetKey)) {
+        ResourceKey_s0061_7130 recordKey = assetKey;
+        recordKey.typeID = 0x30bdee3;
+        EA::AutoRefCount1<IObj4> resource;
+        IResMgr* const manager = (IResMgr*)SP::ResourceManager();
+        if (manager->GetResource(&recordKey, (void**)resource.AsPPTypeParam(), 0, 0, 0, 0)) {
+          cMeta* const metadata = resource.mpObject ? (cMeta*)resource.mpObject->Cast(0x30bdee3) : 0;
+          if (metadata->RemoveFeedURI(&feedID)) {
+            *(ResourceKey_s0061_7130*)((char*)resource.mpObject + 8) = recordKey;
+            void* const area = SP_GetSaveArea(0x11ac19d);
+            FUN_006ac0a0(10, (CacheHolder*)resource.mpObject);
+            FUN_006ad010((char*)resource.mpObject);
+            CreateDownloadJob((IObj*)resource.mpObject, area, 0);
+            message.key = assetKey;
+            GetMessageServer2()->PostMessage(0x64e331c, &message, 0);
+          }
         }
-        hnode* end = self->mpBucketArray[self->mnBucketCount];
-        while (node != end) {
-            ResourceKey_s0061_7130 local;
-            local.instanceID = 0;
-            local.typeID = 0;
-            local.groupID = 0;
-            if (dir->GetLocalKey(node->lo, node->hi, &local))
-                UnsubscribeAsset(local, uri, &msg, local);
-            node = node->next;
-            while (node == 0) {
-                ++bucket;
-                node = *bucket;
-            }
-        }
+      }
     }
+  }
 }
 
 // @ 0x006177b0

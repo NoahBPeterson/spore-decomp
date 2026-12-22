@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00617130  623  frame: cFeedAssetTx::HandleResult; complete; dir/ok live in different registers and our frame is 0x14 where retail's is 0x18 (one 4-byte slot missing).
-006175c0 345 RemoveFeedFromAll (cdecl, hash-set walk): complete; iterator/begin() register choice and key zero-init scheduling differ flags: /O2 /MD /Gy /TP /GS-
 00618aa0 53 schedule: EASTL sort_heap complete; retail issues the first loop push (push ebp = comparator) before dec eax and keeps comparator in ebp, and stores *last-1 = *first after all six pushes (mov [esi],edx right before the call). c2force forces the order region and the ebp pick but still differs (the argument pushes depend on the dec eax). Loading tempBottom into a local, storing *first first, and passing *last-1 to the call instead of the local were all tried. flags: /O2 /MD /Gy /TP
 00618da0 78 cFeedTransactionBase ctor (string arg): same scheduling issue flags: /O2 /MD /Gy /TP [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp]
 006196c0 2815 COMPLETE: all fields/files/paths and calls reproduced (3050 vs 3984 bytes: original duplicates the failure cleanup tails inline; RAII locals share them)
