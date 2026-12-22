@@ -3127,7 +3127,7 @@ namespace Pollen {
 struct cPollenMgr {
   virtual void v0();
   virtual void Notify(unsigned id, void* data);               // +4
-  char pad[0x50];
+  char pad[0x54];
   cAssetDirectory_s0061_c350* mpDirectory;                               // +0x58
   cAssetCache* mpCache;                                       // +0x5c
 };
@@ -3174,9 +3174,10 @@ struct Deque { void Push(void* tx, int addref); };            // 0x60eaf0 deque<
 namespace SP {
 namespace Pollen {
 struct FeedDescription_s0061_c350 {
-  unsigned lo, hi;
-  uint32_t pad[0x19];
-  int tail;
+  uint32_t mReserved[0x64 / 4];
+  unsigned mnIDHash;               // +0x64
+  int mFeedType;                   // +0x68
+  uint32_t mPad;
   FeedDescription_s0061_c350();    // 0x546630
   ~FeedDescription_s0061_c350();   // 0x547840
 };
@@ -4988,6 +4989,7 @@ struct AtomEntryList {
   AtomEntry* mpBegin;
   AtomEntry* mpEnd;
   unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  bool empty() const { return mpBegin == mpEnd; }
   AtomEntry& operator[](unsigned n) { return mpBegin[n]; }
 };
 static inline AtomEntryList& GetEntryList(AtomDocument* doc) { return *(AtomEntryList*)&doc->mpEntriesBegin; }
@@ -6306,38 +6308,36 @@ unsigned RequestAssetsFromFeed(void* feed, unsigned maxCount, Deque* queue, char
 
 // @ 0x0061cf60
 namespace SP { namespace Pollen {
-bool cGetAssetFeedTransaction_s0061_c350::HandleResult(int code, void* result, Deque* queue)
+bool cGetAssetFeedTransaction_s0061_c350::HandleResult(int nResult, void* pResponse, Deque* transactionQueue)
 {
-  if (result) {
-    void* o = PI(result, 0xf3c);
-    if (o) VFN(o, 0x18, void, (void*))(o);
-  }
+  HTTPResponseRetail* const response = (HTTPResponseRetail*)pResponse;
+  if (response && response->mpResponseBodyStream.mpObject) response->mpResponseBodyStream->Close();
   Pollinator_0067cb30();
-  bool ret = false;
-  if (code != 0) {
+  bool succeeded = false;
+  if (nResult != 0) {
     if (mFeedType == 1) GetMessageServer_s0061_c350()->Post(0x3d1cd0b, 0, 0);
-    return ret;
-  }
-  {
-    FeedDescription_s0061_c350 desc;
-    FillFeedInfo((void*)mpFeed, &desc);
+  } else {
+    FeedDescription_s0061_c350 feedDescription;
+    FillFeedInfo(mpFeed, &feedDescription);
     if (mFeedType == 1) {
-      Pollinator_0067cb30()->Notify(0x3d1cd0b, &desc);
-      GetMessageServer_s0061_c350()->Post(0x3d1cd0b, &desc, 0);
+      Pollinator_0067cb30()->Notify(0x3d1cd0b, &feedDescription);
+      GetMessageServer_s0061_c350()->Post(0x3d1cd0b, &feedDescription, 0);
     }
-    unsigned want = 0xffffffff;
-    if (mFeedType == 0) want = mnCount;
-    unsigned got = RequestAssetsFromFeed((void*)mpFeed, want, queue, mFlag);
-    ((DateTimeLike*)&desc)->Set(1);
-    ((PollinatorAssetDirectory*)Pollinator_0067cb30()->mpDirectory)->SetAuthorB((unsigned)desc.tail, *(unsigned __int64*)&desc.lo);
-    if (mFeedType == 0 && got < mnCount && PI((void*)mpFeed, 0x60) != PI((void*)mpFeed, 0x64)) {
-      TxC* t = (TxC*)FUN_006158b0(0xf0);
-      void* r = t ? t->Init(0, mnIntParam, mnCount - got, (void*)(mUnk18 + 1)) : 0;
-      queue->Push(r, 0);
+    unsigned maxCount = 0xffffffff;
+    if (mFeedType == 0) maxCount = mnCount;
+    cFeedStateTransaction* const feed = mpFeed;
+    const unsigned requested = RequestAssetsFromFeed(feed, maxCount, transactionQueue, mFlag);
+    const RequestTime now(EA::DateTime::kTimeFrameUTC);
+    const __int64 viewed = now.mnSeconds;
+    cPollenMgr* const pollinator = Pollinator_0067cb30();
+    ((PollinatorAssetDirectory*)pollinator->mpDirectory)->SetAuthorB(feedDescription.mnIDHash, viewed);
+    if (mFeedType == 0 && requested < mnCount && !GetEntryList((AtomDocument*)mpFeed).empty()) {
+      TxC* const memory = (TxC*)FUN_006158b0(0xf0);
+      transactionQueue->Push(memory ? memory->Init(0, mnIntParam, mnCount - requested, (void*)(mUnk18 + 1)) : 0, 0);
     }
-    ret = true;
+    succeeded = true;
   }
-  return ret;
+  return succeeded;
 }
 }}  // namespace SP::Pollen
 
