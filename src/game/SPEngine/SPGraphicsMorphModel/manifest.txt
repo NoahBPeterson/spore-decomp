@@ -23,3 +23,4 @@
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Resize@Elem14Vector_s007597d0@@QAEXI@Z  007597d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?InsertN@Elem50Vec_s00759540@@QAEXPAUElem50_s00759540@@I0@Z  00759950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??1ClassXDtorView_s0075a550@@QAE@XZ  0075a550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??1MorphChannelsD_00759420@@QAE@XZ  00759420  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

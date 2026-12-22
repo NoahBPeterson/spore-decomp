@@ -1241,29 +1241,24 @@ char FUN_00e01390_impl()
     }
     void* wm = SP::WindowManager();
     if (((VFnP)VSLOT(wm, 0x84))(wm) != 0) return 0;
-    if (FUN_00e00c40_impl()) return 0;
-    if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        if (((uint8_t*)CivModeStrategy())[0x148] != 0) return 0;
-    }
-    if (SP::GetCurrentGameMode() == SP::kTribeMode) {
-        if (((TC*)TribeModeStrategy())->F_00cd44a0()) return 0;
-    }
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        if (((TC*)FUN_010666a0())->F_01065e20()) return 0;
-    }
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        if (((uint8_t*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())[0xa0] != 0) return 0;
-    }
+    if (FUN_00e00c40_impl()
+        || (SP::GetCurrentGameMode() == SP::kCivMode && ((uint8_t*)CivModeStrategy())[0x148] != 0)
+        || (SP::GetCurrentGameMode() == SP::kTribeMode && ((TC*)TribeModeStrategy())->F_00cd44a0())
+        || (SP::GetCurrentGameMode() == SP::kSpaceMode && ((TC*)FUN_010666a0())->F_01065e20())
+        || (SP::GetCurrentGameMode() == SP::kSpaceMode && ((uint8_t*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())[0xa0] != 0))
+        return 0;
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         if (*(int*)((char*)g_16c7aa4 + 0xcc) == 2) {
             int v = *(int*)((char*)*(void**)((char*)g_16c7aa4 + 0x78) + 0x90);
             if (v == 6 || v == 5) return 0;
         }
     }
-    if (*(int*)((char*)g_16c7aa4 + 0xcc) != 1) return 1;
-    char r = ((TC*)*(void**)((char*)g_16c7aa4 + 0x10))->F_00ed9e60(1);
-    if (r) return 1;
-    return 0;
+    if (*(int*)((char*)g_16c7aa4 + 0xcc) == 1) {
+        TC* panel = (TC*)*(void**)((char*)g_16c7aa4 + 0x10);
+        if (!panel->F_00ed9e60(1))
+            return 0;
+    }
+    return 1;
 }
 
 // @ 0x00e014a0

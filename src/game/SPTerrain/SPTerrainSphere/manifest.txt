@@ -113,3 +113,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f96eb0@@YAXPAHHHHHIH@Z  00f96eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddGeometryChangeMessage@GeomMsgOwner@@QAEXHH@Z  00fa0560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9c470@@YGXHH@Z  00f9c470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ReleaseDecal@cTerrainSphere_s00fa_1bc0@@QAEXI@Z  00fa29b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

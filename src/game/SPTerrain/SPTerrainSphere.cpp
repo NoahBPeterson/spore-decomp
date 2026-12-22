@@ -9917,16 +9917,16 @@ void cTerrainSphere_s00fa_1bc0::ReleaseDecal(uint32_t packed)
 {
     uint32_t layer = packed >> 24;
     uint32_t idx = packed & 0xffffff;
-    LayerVec& dec = mDecalLayer[layer];
-    uint32_t count = (uint32_t)(((int32_t)dec.mEnd - (int32_t)dec.mBegin) >> 2);
-    if (idx < count) {
+    LayerVec* layers = mDecalLayer;
+    if (idx < (uint32_t)(layers[layer].mEnd - layers[layer].mBegin)) {
+        LayerVec& dec = layers[layer];
         cTerrainSphereDecal_s00fa_1bc0* d = (cTerrainSphereDecal_s00fa_1bc0*)dec.mBegin[idx];
         if (d) {
             d->Unlink();
-            int ref = d->mRef + -1;
-            d->mRef = ref;
-            if (ref == 0) {
+            uint32_t count = --*(volatile uint32_t*)&d->mRef;
+            if (count == 0) {
                 d->mRef = 1;
+                _ReadWriteBarrier();
                 d->Destroy(1);
             }
             FreeDecalIndex(packed);

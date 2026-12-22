@@ -6862,14 +6862,10 @@ void StarGridMeasure(void* p)
 
     self[8] = (uint32_t)r;
     self[0xb] = 0;
-    int j = 0;
+    int nactive = 0;
     self[2] = 0;
 
-    if ((int)self[8] <= 0)
-        return;
-
     int active[1024];
-    int nactive = 0;
     for (int k = 0; k < (int)self[8]; ++k) {
         short* rec = (short*)(self[9] + k * 8);
         int* a = (int*)(self[5] + rec[1] * 16);
@@ -6879,8 +6875,14 @@ void StarGridMeasure(void* p)
                 if (StarGridSlotCmp0(self, 0, a, b) && self[2] != self[0]) {
                     int x = *a;
                     int y = *b;
-                    int lo = (x < y) ? x : y;
-                    int hi = (x < y) ? y : x;
+                    int lo, hi;
+                    if (x < y) {
+                        lo = x;
+                        hi = y;
+                    } else {
+                        lo = y;
+                        hi = x;
+                    }
                     int* dst = (int*)(self[3]) + self[2] * 2;
                     dst[0] = lo;
                     dst[1] = hi;
@@ -6892,8 +6894,7 @@ void StarGridMeasure(void* p)
         } else {
             for (int m = 0; m < nactive; ++m) {
                 if (active[m] == rec[1]) {
-                    active[m] = active[nactive - 1];
-                    --nactive;
+                    active[m] = active[--nactive];
                     break;
                 }
             }

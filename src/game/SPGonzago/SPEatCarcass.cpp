@@ -633,10 +633,11 @@ bool FUN_00d70ed0(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, SP::
 {
     if (st)
         st->m04.mp = 0;
+    SP::AutoRefCount* ref = &st->m04;
     st->m00 = 0;
-    if (st->m04.mp) {
-        SP::RefObj* old = st->m04.mp;
-        st->m04.mp = 0;
+    if (ref->mp) {
+        SP::RefObj* old = ref->mp;
+        ref->mp = 0;
         old->Release();
     }
     st->m08 = 0;
@@ -646,7 +647,7 @@ bool FUN_00d70ed0(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, SP::
     st->m14 = -1;
 
     SP::cSPCreatureBase_s00d7_0080* t = self->GetTargetAsCreature();
-    if (!(t && t->mB5e && t->m135 && 0.0f < ((cSPCreatureBase_s00c0_bb10*)t)->SomeValue())) {
+    if (!(t && t->mB5e && t->m135 && !(((cSPCreatureBase_s00c0_bb10*)t)->SomeValue() <= 0.0f))) {
         if (!holder)
             return false;
         SP::TargetOwner* o = holder->m4;

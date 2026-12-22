@@ -902,25 +902,34 @@ Binder_00693900::~Binder_00693900()
     mFile.reset();
 }
 
+// The out pointer the binders hold while they probe it: released when it goes out of scope.
+struct C3OutPtr_006939b0 {
+  IC3Out* mp;
+  C3OutPtr_006939b0() : mp(0) {}
+  ~C3OutPtr_006939b0()
+  {
+    if (mp)
+      mp->Release();
+  }
+};
+
 // @ 0x006939b0
 int C3::bindA(IC3Target* obj, void* a, void* b, void* c)
 {
   if (obj != 0) {
+    C3OutPtr_006939b0 out;
     int args[3];
     args[0] = (int)b;
     args[1] = (int)a;
     args[2] = (int)c;
-    IC3Out* out = 0;
-    if (obj->QueryOutA(args, &out)) {
-      if (!out->IsBound()) {
-        obj->ReleaseOutA(out);
-      } else {
+    if (obj->QueryOutA(args, &out.mp)) {
+      if (out.mp->IsBound()) {
         p4.assign(obj);
         p8.assignRef(&out);
+      } else {
+        obj->ReleaseOutA(out.mp);
       }
     }
-    if (out)
-      out->Release();
   }
   return (p4.mp != 0 && p8.mp != 0) ? 1 : 0;
 }
@@ -929,21 +938,19 @@ int C3::bindA(IC3Target* obj, void* a, void* b, void* c)
 int C3::bindB(IC3Target* obj, void* a, void* b, void* c)
 {
   if (obj != 0) {
+    C3OutPtr_006939b0 out;
     int args[3];
     args[0] = (int)b;
     args[1] = (int)a;
     args[2] = (int)c;
-    IC3Out* out = 0;
-    if (obj->QueryOutB(args, &out, 1)) {
-      if (!out->IsBound()) {
-        obj->ReleaseOutB(out);
-      } else {
+    if (obj->QueryOutB(args, &out.mp, 1)) {
+      if (out.mp->IsBound()) {
         p4.assign(obj);
         p8.assignRef(&out);
+      } else {
+        obj->ReleaseOutB(out.mp);
       }
     }
-    if (out)
-      out->Release();
   }
   return (p4.mp != 0 && p8.mp != 0) ? 1 : 0;
 }
