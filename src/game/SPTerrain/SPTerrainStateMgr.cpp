@@ -2389,39 +2389,37 @@ float10 TerrainStateMgrLayout::HeightToRatio(float height)
     int lo = 0;
     int hi = 100;
     int i;
-    float h;
     do {
         i = (lo + hi) / 2;
-        h = mHeights[i];
-        if (!(height > h)) {
-            if (h <= height)
-                break;
-            hi = i - 1;
-        } else {
+        float h = mHeights[i];
+        if (height > h)
             lo = i + 1;
-        }
+        else if (h > height)
+            hi = i - 1;
+        else
+            break;
     } while (lo <= hi);
     if (i < 100) {
-        h = mHeights[i];
-        if (h < height) {
+        if (mHeights[i] < height) {
+            float cur = mHeights[i];
             float upper = mHeights[i + 1];
-            if (h < upper) {
-                float10 t = ((float10)height - (float10)h) / ((float10)upper - (float10)h);
-                return (((float10)1 - t) * (float10)i + (float10)(i + 1) * t) * kFloatHundredth;
+            if (cur < upper) {
+                float t = (height - cur) / (upper - cur);
+                return ((1.0f - t) * i + (i + 1) * t) * kFloatHundredth;
             }
         }
     }
     if (i > 0) {
-        h = mHeights[i];
-        if (height < h) {
+        if (height < mHeights[i]) {
             float lower = mHeights[i - 1];
-            if (lower < h) {
-                float10 t = ((float10)height - (float10)lower) / ((float10)h - (float10)lower);
-                return (((float10)1 - t) * (float10)(i - 1) + (float10)i * t) * kFloatHundredth;
+            float cur = mHeights[i];
+            if (lower < cur) {
+                float t = (height - lower) / (cur - lower);
+                return ((1.0f - t) * (i - 1) + i * t) * kFloatHundredth;
             }
         }
     }
-    return (float10)i * kFloatHundredth;
+    return i * kFloatHundredth;
 }
 
 // @ 0x00fbd9d0
