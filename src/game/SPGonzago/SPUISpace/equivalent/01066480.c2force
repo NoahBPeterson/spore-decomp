@@ -1,0 +1,6 @@
+# 0x01066480: c2's choices that make cl 15.00 build retail's bytes from SPUISpace.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+scratch ?OnState1@CmdDeleteCargo@@QAE_NXZ t205 eax
+scratch ?OnState1@CmdDeleteCargo@@QAE_NXZ t200 edx
+scratch ?OnState1@CmdDeleteCargo@@QAE_NXZ t206 eax
+scratch ?OnState1@CmdDeleteCargo@@QAE_NXZ t199 edx

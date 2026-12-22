@@ -2979,7 +2979,7 @@ virtual void vac();
 virtual void vb0();
 virtual void vb4();
     virtual void* Query(uint32 id);                                   // 0xb8
-    char padbc[0x110 - 0xbc];
+    char pad04[0x110 - 0x04];
     int mKind;                                                        // 0x110
 };
 struct Vector003c {
@@ -5485,7 +5485,7 @@ struct CreatureBase_s00c1_4350 {
     void DoHitGround();
     void OnStartSwimming();
     void NotifySummarizer();
-    int  WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot);
+    char WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot, int);
     void* CreateBodyEffectByIndex(int partIdx, uint32_t visualEffectId, uint32_t id);
     bool DetachBodyEffectById(void* handle, void* slotArg2);
     void DetachAllBodyEffects();
@@ -6213,25 +6213,36 @@ void __cdecl FUN_00c06630(P* base, P* first, P* last, P key)
 // @ 0x00c066a0
 void* __cdecl FUN_00c066a0(char* c, P* value, float f, uint8_t b1, uint8_t b2)
 {
-    int tmpHead = 0, tmpTail = 0;
-    char allocTmp[12];
+    struct Slot { int payload[3]; int head, tail; };
     int slotAddr = *(int*)(c + 0x18);
-    if (slotAddr + 0x14 == *(int*)(c + 0x20)) {
-        tmpHead = 0; tmpTail = 0;
-        ((NodePool*)c)->AllocChunk(allocTmp);
-    } else {
+    if (slotAddr + 0x14 != *(int*)(c + 0x20)) {
         *(int*)(c + 0x18) = slotAddr + 0x14;
         if (slotAddr != 0) { *(int*)(slotAddr + 0xc) = 0; *(int*)(slotAddr + 0x10) = 0; }
+    } else {
+        Slot tmp;
+        tmp.head = 0;
+        tmp.tail = 0;
+        ((NodePool*)c)->AllocChunk(&tmp);
     }
     slotAddr = *(int*)(c + 0x18);
-    if (slotAddr == *(int*)(c + 0x1c)) slotAddr = *(int*)(*(int*)(c + 0x24) - 4) + 0xa0;
+    struct Position { int current, first, limit; int* block; };
+    Position end;
+    end.current = slotAddr;
+    end.first = *(int*)(c + 0x1c);
+    end.block = *(int**)(c + 0x24);
+    if (end.current == end.first) {
+        --end.block;
+        end.first = *end.block;
+        end.current = end.first + 0xa0;
+    }
+    slotAddr = end.current;
     void* old = *(void**)(slotAddr - 8);
+    char* r = (char*)(slotAddr - 0x14);
     if (value != old) {
         if (value) ((VObj*)value)->v0();
-        *(void**)(slotAddr - 8) = value;
+        *(void**)(r + 0xc) = value;
         if (old) ((VObj*)old)->v1();
     }
-    char* r = (char*)(slotAddr - 0x14);
     *(float*)r = f;
     r[4] = b1;
     r[5] = b2;
@@ -9576,19 +9587,21 @@ uint32_t Simulator_cCreatureBase::FindFirstEmpty()
 // @ 0x00c0f6b0
 uint32_t Simulator_cCreatureBase::FindRandomEmpty()
 {
+    uint32_t result = 0xffffffff;
     int nValid = CountValid();
-    int nCount = (int)(mpSlotsEnd - mpSlotsBegin);
-    int nEmpty = nCount - nValid;
-    uint32_t nPick = RandomGet().RandomUint32Uniform(nEmpty);
-    int nSeen = 0;
-    for (int i = 0; i < nCount; ++i) {
-        if (mpSlotsBegin[i].mpCombatant == nullptr && mpSlotsBegin[i].mSecondaryKey == 0) {
-            if (nSeen == (int)nPick)
-                return (uint32_t)i;
+    uint32_t nPick = GRAND->RandomUint32Uniform((mpSlotsEnd - mpSlotsBegin) - nValid);
+    uint32_t nSeen = 0;
+    uint32_t i = 0;
+    uint32_t count = mpSlotsEnd - mpSlotsBegin;
+    for (; i < count; ++i) {
+        _ReadWriteBarrier();
+        if (IsSlotEmpty(i)) {
+            if (nSeen == nPick)
+                { result = i; break; }
             ++nSeen;
         }
     }
-    return 0xffffffff;
+    return result;
 }
 
 // @ 0x00c0f780
@@ -10157,18 +10170,23 @@ void __cdecl FUN_00c10250(int creature, int animHandle, uint32_t slotA, int requ
     }
     char* c = *(char**)(creature + 0xb54);
     int animData = *(int*)(c + 0x17c);
-    uint32_t cnt = (uint32_t)((*(int*)(animData + 0x2e8) - *(int*)(animData + 0x2e4)) / 700);
-    if (cnt <= slotA) slotA = 0xffffffff;
+    struct AnimationSlot { char data[700]; };
+    AnimationSlot** range = (AnimationSlot**)(animData + 0x2e4);
+    uint32_t cnt = (uint32_t)(range[1] - range[0]);
+    if (slotA >= cnt) slotA = 0xffffffff;
+    uint32_t first = slotA | 0xffffff00;
     uint32_t u2 = 0xffffffff;
     if (*(int*)(request + 0x20) != 0) {
         char* p2 = (char*)self->fa70(*(uint32_t*)(request + 0x20), 0);
         if (p2 != 0 && *(uint32_t*)p2 != 0xffffffff) u2 = *(uint32_t*)p2 | 0xffffff00;
     }
-    slotA |= 0xffffff00;
     char* c2 = *(char**)(creature + 0xb54);
     void* vt = *(void**)c2;
     (*(void(__thiscall**)(void*, int, void*))((char*)vt + 0x48))(c2, animHandle, FUN_00c10230);
-    (*(void(__thiscall**)(void*, int, uint32_t, uint32_t))((char*)vt + 0x4c))(c2, animHandle, slotA, u2);
+    c2 = *(char**)(creature + 0xb54);
+    vt = *(void**)c2;
+    unsigned __int64 slots = ((unsigned __int64)u2 << 32) | first;
+    (*(void(__thiscall**)(void*, int, unsigned __int64))((char*)vt + 0x4c))(c2, animHandle, slots);
 }
 
 static inline const uint32_t& MinSlotCount(const uint32_t& count, const uint32_t& maximum)
@@ -10212,39 +10230,47 @@ extern "C" void __cdecl FUN_00c10330(int creature, int animHandle, const uint32_
 // @ 0x00c103f0
 void __cdecl FUN_00c103f0(void)
 {
+    extern uint32_t g_1572008[];
+    extern uint32_t g_157200c[];
     void* a = operator new[](0x20, "Simulator/cAnimationRemapping", 0, 0, 0, 0);
-    G32(0x168d900) = (uint32_t)(uintptr_t)a;
     if (a != 0) {
-        for (int i = 0; i < 8; ++i) *(int*)((char*)a + i * 4) = 0;
+        uint32_t* slots = (uint32_t*)a;
+        slots[0] = 0;
+        slots[1] = 0;
+        slots[2] = 0;
+        slots[3] = 0;
+        slots[4] = 0;
+        slots[5] = 0;
+        slots[6] = 0;
+        slots[7] = 0;
+        g_168d900 = (uint32_t)(uintptr_t)a;
     } else {
-        G32(0x168d900) = 0;
+        g_168d900 = 0;
     }
     int* pm = (int*)SP::PropertyManager();
-    intptr_t base = (intptr_t)G32(0x168d900);
     uint32_t tableOffset = 0;
-    int byteOffset = 0;
+    unsigned index = 0;
     do {
-        if (G32(0x1572008 + tableOffset) != 0) {
-            int* pOldObj = *(int**)(base + byteOffset);
-            int* pSlot = (int*)(base + byteOffset);
+        if (g_1572008[tableOffset] != 0) {
+            int* pSlot = &((int*)g_168d900)[index];
+            int* pOldObj = *(int**)pSlot;
             if (pOldObj != 0) {
                 *pSlot = 0;
-                (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))(pOldObj);
+                ((void(__thiscall*)(void*))((*(void***)pOldObj)[1]))(pOldObj);
             }
-            (*(void(__thiscall**)(void*, int, int, void*))((char*)*(void**)pm + 0x2c))(
-                pm, (int)G32(0x1572008 + tableOffset), (int)G32(0x157200c + tableOffset), pSlot);
+            ((void(__thiscall*)(void*, int, int, void*))((*(void***)pm)[11]))(
+                pm, (int)g_1572008[tableOffset], (int)g_157200c[tableOffset], pSlot);
         }
-        tableOffset += 8;
-        byteOffset += 4;
-    } while (tableOffset < 0x38);
-    intptr_t base2 = (intptr_t)G32(0x168d900);
-    int* pOldObj = *(int**)(base2 + 0x1c);
-    int* pSlot = (int*)(base2 + 0x1c);
+        tableOffset += 2;
+        ++index;
+    } while (tableOffset < 14);
+    int* pSlot = (int*)g_168d900 + 7;
+    int* pOldObj = *(int**)pSlot;
     if (pOldObj != 0) {
         *pSlot = 0;
-        (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))(pOldObj);
+        ((void(__thiscall*)(void*))((*(void***)pOldObj)[1]))(pOldObj);
     }
-    (*(void(__thiscall**)(void*, uint32_t, uint32_t, void*))((char*)*(void**)pm + 0x2c))(
+    ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))((*(void***)pm)[11]))(
         pm, 0x3bd27948u, 0x623d3400u, pSlot);
 }
 
@@ -11809,30 +11835,26 @@ void* __fastcall LookupTextStyle(void* self, void* /*edx*/, uint32_t key)
 }
 
 // @ 0x00c14ef0
-int CreatureBase_s00c1_4350::WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot)
+char CreatureBase_s00c1_4350::WaitForAnimEventOrEnd(int event, uint32_t* out, int stopSlot, int otherSlot, int)
 {
     *out = 0xffffffff;
-    int ret;
+    char ret;
     if (otherSlot != 0) {
         ret = FUN_00c0e2c0(otherSlot);
     } else {
-        int a = (stopSlot == -1) ? 0 : stopSlot;
-        ret = FUN_00c0e170(a);
+        if (stopSlot == -1) ret = FUN_00c0e170(0);
+        else ret = FUN_00c0e170(stopSlot);
     }
     cAnimatedCreature_s00c1_4350* anim = mpAnimatedCreature;
     uint32_t count = *(uint32_t*)((char*)anim + 0x14c);
     uint32_t i = 0;
-    if (count != 0) {
-        uint8_t* p = (uint8_t*)anim + 0x8c;
-        while (*(int*)p != event) {
-            i++;
-            p += 0xc;
-            if (i >= count)
-                return ret;
+    if (i >= count) return ret;
+    do {
+        if (*(int*)((char*)anim + 0x8c + i * 12) == event) {
+            *out = *(uint32_t*)((char*)anim + (i * 3 + 0x24) * 4);
+            return 1;
         }
-        *out = *(uint32_t*)((char*)anim + (i * 3 + 0x24) * 4);
-        return 1;
-    }
+    } while (++i < count);
     return ret;
 }
 
@@ -13407,18 +13429,16 @@ uint32 cSPCreatureBase_s00c1_8b40::FUN_00c196a0(uint32 index, bool a2, bool a3)
     uint32 result = 0xffffffffu;
     do {
         uint32* mask = a2 ? mRechargingAbilityBits : mInUseAbilityBits;
-        if (index < 0x58) {
-            bool inUse = (mask[index >> 5] & (1u << (index & 0x1f))) != 0;
-            if (inUse)
-                break;
-        }
+        bool inUse = index < 0x58 && (mask[index >> 5] & (1u << (index & 0x1f))) != 0;
+        if (inUse)
+            break;
         if (mCurrentAttackIdx != 0xffffffffu)
             break;
         if (index >= GetAbilityCount())
             break;
         AbilityState* st = &mpAbilityStates[index];
         Ability_s00c1_8b40* ab = GetAbility(index);
-        if (st->chargeLevel < 1.0f)
+        if (!(st->chargeLevel >= 1.0f))
             break;
         if (index < 0x58)
             mask[index >> 5] |= 1u << (index & 0x1f);
@@ -13436,11 +13456,11 @@ uint32 cSPCreatureBase_s00c1_8b40::FUN_00c196a0(uint32 index, bool a2, bool a3)
 // @ 0x00c197a0
 void cSPCreatureBase_s00c1_8b40::FUN_00c197a0(uint32 index)
 {
-    if (index >= 0x58)
-        return;
+    if (index >= 0x58) return;
     uint32 word = index >> 5;
     uint32 bit = 1u << (index & 0x1f);
     bool inUse = (mInUseAbilityBits[word] & bit) != 0;
+    _ReadWriteBarrier();
     if (inUse) {
         if (index < GetAbilityCount()) {
             mInUseAbilityBits[word] &= ~bit;
@@ -13496,22 +13516,20 @@ Vec3f* CreatureSubView::FUN_00c19870(Vec3f* out, int part)
 // @ 0x00c19940
 void cSPCreatureBase_s00c1_8b40::FUN_00c19940(bool a)
 {
-    int count = (int)(mpItemEnd - mpItemBegin);
-    if (count == 0)
-        return;
-    InventoryItem* it = mpItemBegin;
-    int i = 0;
-    do {
-        bool keep = false;
-        if (a != 0 && i < (int)(mpItemEnd - mpItemBegin) && it->mpObject != 0) {
-            InventoryObject* o = (InventoryObject*)it->mpObject;
-            keep = o->Query(0x398420d) != 0 && o->mKind == 3;
+    uint32 i = 0;
+    uint32 count = (uint32)(mpItemEnd - mpItemBegin);
+    while (i < count) {
+        _ReadWriteBarrier();
+        InventoryObject* item = 0;
+        if (a != 0 && i < (uint32)(mpItemEnd - mpItemBegin)) {
+            _ReadWriteBarrier();
+            InventoryObject* o = (InventoryObject*)(i + mpItemBegin)->mpObject;
+            if (o) item = (InventoryObject*)o->Query(0x398420d);
         }
-        if (!keep)
+        if (!item || item->mKind != 3)
             ((cSPCreatureBase_s00c1_5310*)this)->FUN_00c15bd0(i, 0, 0);
         ++i;
-        ++it;
-    } while (i < count);
+    }
 }
 
 // @ 0x00c199e0

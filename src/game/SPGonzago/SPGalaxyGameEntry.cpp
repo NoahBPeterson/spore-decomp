@@ -17075,18 +17075,15 @@ extern "C" void __cdecl De3c70_External(void* p, float* a, float* b);   // 0x00d
 // @ 0x00df6040
 void cDownloadDialog::FUN_00df6040()
 {
-    int n = (int)((char*)m_entryEnd - (char*)mpVal_08) / 0xbc;
-    if (n != 0) {
-        char* base = (char*)mpVal_08;
-        for (int i = 0; i < n; i++) {
-            char* e = base + i * 0xbc;
-            float a, b;
-            De3c70_External(e + 0x80, &a, &b);
-            ((IWinNode*)this)->v64(a, b);
-        }
+    struct Entry { char bytes[0xbc]; };
+    float a, b;
+    for (unsigned i = 0; i < (unsigned)((Entry*)m_entryEnd - (Entry*)mpVal_08); ++i) {
+        _ReadWriteBarrier();
+        char* entry = (char*)mpVal_08 + i * 0xbc;
+        De3c70_External(entry + 0x80, &a, &b);
+        ((cGalaxyGameEntryImpl_s00df_6db0*)this)->v64((cGalaxyGameEntry*)entry, a, b);
     }
     float z[3] = { 0.0f, 0.0f, 0.0f };
-    float a, b;
     De3c70_External(z, &a, &b);
     if (fabsf(DAT_016a16a8 - a) > DAT_01486110)
         DAT_016a16a8 = a;
@@ -18144,19 +18141,19 @@ void GGUI::FUN_00df97e0()
 // @ 0x00df9850
 void GGUI::FUN_00df9850(unsigned index)
 {
-    int x = mSlots[index].x;
-    int y = mSlots[index].y;
-    int z = mSlots[index].z;
+    ImgKey saved = *(const ImgKey*)&mSlots[index];
     IWindow_s00df_9650* w = ((IWindow_s00df_9650*)((cSPUILayout*)&mLayout)->FindWindowByID((unsigned)kIDs[1][index], 1));
     if (!w)
         return;
-    if (x == 0) {
-        w->Slot7C(1, 0);
+    typedef void (__thiscall *SetSlot)(void*, int, int);
+    SetSlot set = (SetSlot)(*(void***)w)[0x7c / 4];
+    if (saved.a == 0) {
+        set(w, 1, 0);
         return;
     }
-    w->Slot7C(1, 1);
-    ImgKey key = { x, y, z };
+    ImgKey key = saved;
     key.tag = 0x2f7d0004;
+    set(w, 1, 1);
     FUN_00de3f00(w, &key, 0);
 }
 

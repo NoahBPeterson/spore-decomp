@@ -1,0 +1,6 @@
+# 0x00c197a0: c2's choices that make cl 15.00 build retail's bytes from SPCreatureBase.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_00c197a0@cSPCreatureBase_s00c1_8b40@@QAEXI@Z index ebx
+reg ?FUN_00c197a0@cSPCreatureBase_s00c1_8b40@@QAEXI@Z bit ebp
+reg ?FUN_00c197a0@cSPCreatureBase_s00c1_8b40@@QAEXI@Z ab ebp
+order ?FUN_00c197a0@cSPCreatureBase_s00c1_8b40@@QAEXI@Z 3 1 < 2 < 3 < 4 < 8

@@ -5158,11 +5158,13 @@ int SimClass::CreateEntry(int a, int b, const V3_s00bc_6360* pa, const V3_s00bc_
 {
     list.Init();
     EntryB* e = (EntryB*)((char*)list.prev + 8);
-    e->key = (int)count;
-    count++;
-    ReadPropRecord(a, b, &e->sub);
-    e->f1c = 0.0f;
+    int key = (int)count;
+    int group = b;
+    e->key = key;
+    ++count;
+    ReadPropRecord(a, group, &e->sub);
     int anim = (int)e->sub.f04;
+    e->f1c = 0.0f;
     e->busy = anim;
     b = 0;
     e->anim.Build(anim, &b);
@@ -5979,31 +5981,32 @@ void WE::FUN_00bc7e20()
 uint WE::FUN_00bc7e80(int src)
 {
     uint index = activeI;
-    if (index == 0x3fffffff) {
-        Rec_s00bc_74d0 tmp;                                    // body temp (record + 4)
-        tmp.FUN_00bc7850((Rec_s00bc_74d0*)src);
-        index = (uint)(((char*)end - (char*)begin) / 0x3c);
-        FUN_00bc7e20();
-        if (index != 0) {
-            Rec_s00bc_74d0* prev = begin + (index - 1);
-            prev->flags = prev->flags & 0xbfffffff;
-        }
-        int byteOffset = index * 0x3c;
-        Rec_s00bc_74d0* rec = (Rec_s00bc_74d0*)((char*)begin + byteOffset);
-        rec->flags = rec->flags | 0x40000000;
-        rec->flags = rec->flags & 0x7fffffff;
-        ((Rec_s00bc_74d0*)((char*)begin + byteOffset + 4))->FUN_00bc7850(&tmp);
-        if (tmp.p24 != 0) tmp.p24->Release();
-        if (tmp.p28 != 0) tmp.p28->Release();
-    }
-    else {
-        int byteOffset = index * 0x3c;
-        Rec_s00bc_74d0* rec = (Rec_s00bc_74d0*)((char*)begin + byteOffset);
+    if (index != 0x3fffffff) {
+        Rec_s00bc_74d0* rec = begin + index;
         activeI = rec->flags & 0x3fffffff;
-        rec->flags = rec->flags & 0x7fffffff;
-        ((Rec_s00bc_74d0*)((char*)begin + byteOffset + 4))->FUN_00bc7850((Rec_s00bc_74d0*)src);
+        rec->flags &= 0x7fffffff;
+        Rec_s00bc_74d0* dest = (Rec_s00bc_74d0*)&begin[index].f04;
+        if (dest) dest->FUN_00bc7850((Rec_s00bc_74d0*)src);
+    } else {
+        struct Payload {
+            int data[8];
+            RefObj* first;
+            RefObj* second;
+            int tail[4];
+        } tmp;
+        ((Rec_s00bc_74d0*)&tmp)->FUN_00bc7850((Rec_s00bc_74d0*)src);
+        index = end - begin;
+        FUN_00bc7e20();
+        if (index) begin[index - 1].flags &= 0xbfffffff;
+        begin[index].flags |= 0x40000000;
+        Rec_s00bc_74d0* appended = begin + index;
+        appended->flags &= 0x7fffffff;
+        Rec_s00bc_74d0* dest = (Rec_s00bc_74d0*)&begin[index].f04;
+        if (dest) dest->FUN_00bc7850((Rec_s00bc_74d0*)&tmp);
+        if (tmp.second) tmp.second->Release();
+        if (tmp.first) tmp.first->Release();
     }
-    if (index < (uint)freeI) {
+    if ((uint)freeI > index) {
         freeI = index;
     }
     return index;
@@ -6488,24 +6491,25 @@ bool __cdecl Grid_TryNode(char* self, unsigned a2, double a3, cHierGrid_s00bc_84
     return ok;
 }
 
+extern "C" double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid_s00bc_8400* ctx, double a5) throw(...);
+
 // @ 0x00bc8970
-extern "C" double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid_s00bc_8400* ctx, double a5) throw(...)
+double __cdecl DispatchGridNode(char* node, unsigned, unsigned index, unsigned key,
+                                double time, cHierGrid_s00bc_8400* ctx, unsigned data)
 {
-    float r = 0.0f;
-    if (Grid_TryNode(node, a2, a5, ctx)) {
-        void* fnp = ((GridNode*)node)->mpDispatch;
-        if (fnp != 0) {
-            ctx->mIndex = a3;
-            *(char**)ctx = node;
+    float result = 0.0f;
+    if (Grid_TryNode(node, key, time, ctx)) {
+        if (((GridNode*)node)->mpDispatch) {
+            unsigned flags = ctx->m4d;
+            ctx->mIndex = index;
+            ctx->mQueue = (cGridQueue*)node;
             ctx->mDone = 0;
-            float (*fn)(unsigned, double, unsigned, unsigned, char*, void*) =
-                (float (*)(unsigned, double, unsigned, unsigned, char*, void*))((GridNode*)node)->mpDispatch;
-            return (double)fn(a2, a5, ctx->mMask,
-                              ctx->m4d, node, ctx);
+            typedef double (*Callback)(unsigned, double, unsigned, unsigned, unsigned, char*, void*);
+            return ((Callback)((GridNode*)node)->mpDispatch)(key, time, ctx->mMask, flags, data, node, ctx);
         }
-        r = 1.0f;
+        result = 1.0f;
     }
-    return (double)r;
+    return result;
 }
 
 // @ 0x00bc8a00
@@ -7397,8 +7401,8 @@ void cAgentOrderManager::Tick(float dt)
     if (live == 0) {
         return;
     }
-    char* slot = (char*)this + 0x38;
     u32 i = 0;
+    char* slot = (char*)this + 0x38;
     do {
         if (i >= 8) {
             return;
@@ -7408,14 +7412,13 @@ void cAgentOrderManager::Tick(float dt)
             float v = *(float*)(slot - 0x0c) - dt;
             live &= ~bit;
             *(float*)(slot - 0x0c) = v;
-            if (!(0.0f <= v)) {
-                DeactivateSlot((int)(*(u16*)(slot - 0x18) | (i << 16)));
-            } else {
+            bool expired = 0.0f > v;
+            if (!expired) {
                 bool (*cb)(void*, float) = *(bool(**)(void*, float))(slot);
-                if (cb != 0 && !cb(slot - 0x38, dt)) {
-                    DeactivateSlot((int)(*(u16*)(slot - 0x18) | (i << 16)));
-                }
+                expired = cb && !cb(slot - 0x38, dt);
             }
+            if (expired)
+                DeactivateSlot((int)(*(u16*)(slot - 0x18) | (i << 16)));
         }
         ++i;
         slot += 0x44;
@@ -8216,9 +8219,9 @@ void cAgentOrderManager::ReleaseQueueObject(char* obj, u32 idx)
     if (*(u32*)(obj + 0x10) > 1 && idx == *(u32*)(obj + 0x14)) {
         char found = 0;
         u32 i = 0;
-        if (count != 0) {
+        if (i < count) {
             char* e = obj + 0x20;
-            do {
+            while (i < *(u32*)(obj + 0x18)) {
                 if (i != idx && *e != 0) {
                     int (*cb)(char*, u32) = *(int(**)(char*, u32))(obj + 0x228);
                     if (cb == 0) {
@@ -8239,7 +8242,7 @@ void cAgentOrderManager::ReleaseQueueObject(char* obj, u32 idx)
                 }
                 ++i;
                 e += 0xc;
-            } while (i < *(u32*)(obj + 0x18));
+            }
         }
         if (!found) {
             obj[0x1c] = 1;

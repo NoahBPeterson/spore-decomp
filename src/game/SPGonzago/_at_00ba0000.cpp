@@ -931,7 +931,8 @@ struct CursorProvider {
     char* FindFirst10(uint key, int a, int b, int c);
     char* FindFirst24(uint key, int a, int b, int c);
     char* FindByField24(uint key, int match);
-    void UpdateEntry(uint key, int a, int b, int c, int d, int e, int f);
+    struct Change { int from[3]; int to[3]; };
+    void UpdateEntry(uint key, Change change);
 };
 struct CModeObj {
     void Update(int* key);
@@ -1048,6 +1049,7 @@ struct BannerList {
   void** mE0;  // +0xe0  list end
   char padE4[0x14c - 0xe4];
   void* m14C;  // +0x14c
+  int FindNext(GameObj* obj);
   bool Match(void* arg);   // 0x00ba6e00
   void FUN_00ba6cf0();     // 0x00ba6cf0
 };
@@ -4202,19 +4204,16 @@ CursorRangePos __cdecl FUN_00ba5350_impl(CursorRangePos first, CursorRangePos la
 }
 
 // @ 0x00ba53b0
-void __cdecl FUN_00ba53b0_impl(int** out, int* begin, int* end, int a, int b, int c)
+CursorRangePos __cdecl FUN_00ba53b0_impl(CursorRangePos first, CursorRangePos last, CursorFields match)
 {
-    if (begin == end) {
-        *out = begin;
-        return;
-    }
-    while (begin != end) {
-        int* node = (int*)begin[5];
-        if (node[2] == a && node[1] == b && node[3] == c)
+    while (first.node != last.node) {
+        const int* value = (const int*)first.node->value;
+        CursorFields fields = *(const CursorFields*)(value + 1);
+        if (fields.b == match.a && fields.a == match.b && fields.c == match.c)
             break;
-        begin = (int*)*begin;
+        first.node = first.node->next;
     }
-    *out = begin;
+    return first;
 }
 
 // @ 0x00ba5410
@@ -4324,7 +4323,7 @@ char* CursorProvider::FindByField24(uint key, int match)
 }
 
 // @ 0x00ba55d0
-void CursorProvider::UpdateEntry(uint key, int a, int b, int c, int d, int e, int f)
+void CursorProvider::UpdateEntry(uint key, Change change)
 {
     CursorProvider* self = this;
     MapNode* found[2];
@@ -4334,11 +4333,12 @@ void CursorProvider::UpdateEntry(uint key, int a, int b, int c, int d, int e, in
     if (found[0] != buckets[t->bucketCount]) {
         MapNode* head = (MapNode*)((char*)found[0] + 4);
         for (MapNode* n = head->next; n != head; n = n->next) {
-            ImageCursor* v = (ImageCursor*)n->value;
-            if (v->mY == a && v->mX == b && v->mpImage == (void*)c) {
-                v->mX = e;
-                v->mY = d;
-                v->mpImage = (void*)f;
+            const int* data = (const int*)n->value;
+            CursorFields fields = {data[2], data[1], data[3]};
+            if (fields.a == change.from[0] && fields.b == change.from[1] && fields.c == change.from[2]) {
+                ((ImageCursor*)n->value)->mX = change.to[1];
+                ((ImageCursor*)n->value)->mY = change.to[0];
+                ((ImageCursor*)n->value)->mpImage = (void*)change.to[2];
             }
         }
     }
@@ -5498,21 +5498,21 @@ int __stdcall FUN_00ba6e80(int* vec, void* civ, float threshold, int maxGroups)
 }
 
 // @ 0x00ba6f20
-int FUN_00ba6f20(BannerList* self, int obj)
+int BannerList::FindNext(GameObj* obj)
 {
-  if (((GameObj*)obj)->AddRef() != 2) return 0;
-  int* begin = *(int**)((char*)self + 0x104);
-  int* end = *(int**)((char*)self + 0x108);
-  int* p = begin;
-  while (p != end && *p != obj) ++p;
-  int idx = (int)(p - begin);
-  if (((GameObj*)obj)->Flag(0x400) == 0) {
-    --idx;
-    if (((GameObj*)obj)->Flag(0x400) != 0) {
-      while (idx >= 0 && ((GameObj*)*(begin + idx))->Flag(0x400) != 0) --idx;
+    if (obj->AddRef() == 2) {
+        GameObj**& items = *(GameObj***)((char*)this + 0x104);
+        GameObj** end = *(GameObj***)((char*)this + 0x108);
+        GameObj** p = items;
+        while (p != end && *p != obj)
+            ++p;
+        int idx = int(p - items);
+        if (!(uint8_t)obj->Flag(0x400) && (uint8_t)items[--idx]->Flag(0x400)) {
+            while (--idx >= 0 && (uint8_t)items[idx]->Flag(0x400)) {}
+        }
+        return (int)items[++idx];
     }
-  }
-  return *(int*)((char*)begin + (idx + 1) * 4);
+    return 0;
 }
 
 // @ 0x00ba7050
