@@ -496,9 +496,9 @@ int FUN_00e693f0(int unused0, int* start, float unused2, float radius, int* out)
 // @ 0x00e69480
 float FUN_00e69480(cCell* cell, cCell* other, char flag)
 {
-    int* h = (int*)FUN_00e52910(other);
+    static const float kSixty = 60.0f;
     float result;
-    if (*h == 0x1001 || cell->mHandle == gspCellGame->midPlayerCell) {
+    if (*(int*)GetLevelHandle(other) == 0x1001 || gspCellGame->midPlayerCell == cell->mHandle) {
         CellInfo* info = FUN_00e679e0(*(CellKey*)&cell->mKeyA);
         result = info->mF1268;
     } else if (flag && (result = *((float*)FUN_00e52910(other) + 0x16)) != 0.0f) {
@@ -507,7 +507,7 @@ float FUN_00e69480(cCell* cell, cCell* other, char flag)
         result = *((float*)FUN_00e52910(other) + 0x15);
     }
     if (cell->mLevel != -1)
-        return (kLevelSize[cell->mLevel] / (*(float*)((char*)gspCellGame + 0x514c) * 60.0f)) * result;
+        return (kLevelSize[cell->mLevel] / (*(float*)((char*)gspCellGame + 0x514c) * kSixty)) * result;
     return result;
 }
 
