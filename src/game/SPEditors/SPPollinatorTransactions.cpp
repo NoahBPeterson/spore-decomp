@@ -5981,7 +5981,30 @@ struct ImageIndexSet {  // eastl::vector_set<unsigned>
     }
     return first;
   }
-  void DoInsertValue(iterator position, const unsigned& value);                                             // 0x005481d0
+  // The body is visible because the caller's code shows that the value's address is not kept.
+  __declspec(noinline) void DoInsertValue(iterator position, const unsigned& value) {  // 0x005481d0
+    if (mpEnd != mpCapacity) {
+      const unsigned temp = value;
+      ::new (mpEnd) unsigned(*(mpEnd - 1));
+      memmove(position + 1, position, (unsigned)((char*)(mpEnd - 1) - (char*)position));
+      *position = temp;
+      ++mpEnd;
+    } else {
+      const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+      const unsigned nNewSize = nPrevSize ? 2 * nPrevSize : 1;
+      iterator const pNewData = (iterator)operator new[](
+          nNewSize * sizeof(unsigned), "Editor", 0, 0,
+          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+      const unsigned nBefore = (unsigned)(position - mpBegin);
+      memmove(pNewData, mpBegin, nBefore * sizeof(unsigned));
+      ::new (pNewData + nBefore) unsigned(value);
+      memmove(pNewData + nBefore + 1, position, (unsigned)((char*)mpEnd - (char*)position));
+      if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+      mpBegin = pNewData;
+      mpEnd = pNewData + nPrevSize + 1;
+      mpCapacity = pNewData + nNewSize;
+    }
+  }
   __forceinline void insert(iterator position, const unsigned& value) {
     if (position == mpEnd && mpEnd != mpCapacity)
       ::new (mpEnd++) unsigned(value);
@@ -6010,7 +6033,8 @@ bool SP::Pollen::cAssetFeedTransaction::HandleResult(unsigned nResult, void* pRe
   if (response && response->mpResponseBodyStream.mpObject) response->mpResponseBodyStream->Close();
   bool succeeded = false;
   if (nResult == 0) {
-    cAssetDirectory_s0061_c350* const directory = Pollinator_0067cb30()->mpDirectory;
+    cPollenMgr* const pollinator = Pollinator_0067cb30();
+    cAssetDirectory_s0061_c350* const directory = pollinator->mpDirectory;
     AtomEntry* const itBegin = ((AtomDocument*)mpFeed)->mpEntriesBegin;
     AtomEntry* const itEnd = ((AtomDocument*)mpFeed)->mpEntriesEnd;
     for (AtomEntry* it = itBegin; it != itEnd; ++it) {
