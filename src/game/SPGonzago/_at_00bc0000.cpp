@@ -5979,31 +5979,32 @@ void WE::FUN_00bc7e20()
 uint WE::FUN_00bc7e80(int src)
 {
     uint index = activeI;
-    if (index == 0x3fffffff) {
-        Rec_s00bc_74d0 tmp;                                    // body temp (record + 4)
-        tmp.FUN_00bc7850((Rec_s00bc_74d0*)src);
-        index = (uint)(((char*)end - (char*)begin) / 0x3c);
-        FUN_00bc7e20();
-        if (index != 0) {
-            Rec_s00bc_74d0* prev = begin + (index - 1);
-            prev->flags = prev->flags & 0xbfffffff;
-        }
-        int byteOffset = index * 0x3c;
-        Rec_s00bc_74d0* rec = (Rec_s00bc_74d0*)((char*)begin + byteOffset);
-        rec->flags = rec->flags | 0x40000000;
-        rec->flags = rec->flags & 0x7fffffff;
-        ((Rec_s00bc_74d0*)((char*)begin + byteOffset + 4))->FUN_00bc7850(&tmp);
-        if (tmp.p24 != 0) tmp.p24->Release();
-        if (tmp.p28 != 0) tmp.p28->Release();
-    }
-    else {
-        int byteOffset = index * 0x3c;
-        Rec_s00bc_74d0* rec = (Rec_s00bc_74d0*)((char*)begin + byteOffset);
+    if (index != 0x3fffffff) {
+        Rec_s00bc_74d0* rec = begin + index;
         activeI = rec->flags & 0x3fffffff;
-        rec->flags = rec->flags & 0x7fffffff;
-        ((Rec_s00bc_74d0*)((char*)begin + byteOffset + 4))->FUN_00bc7850((Rec_s00bc_74d0*)src);
+        rec->flags &= 0x7fffffff;
+        Rec_s00bc_74d0* dest = (Rec_s00bc_74d0*)&begin[index].f04;
+        if (dest) dest->FUN_00bc7850((Rec_s00bc_74d0*)src);
+    } else {
+        struct Payload {
+            int data[8];
+            RefObj* first;
+            RefObj* second;
+            int tail[4];
+        } tmp;
+        ((Rec_s00bc_74d0*)&tmp)->FUN_00bc7850((Rec_s00bc_74d0*)src);
+        index = end - begin;
+        FUN_00bc7e20();
+        if (index) begin[index - 1].flags &= 0xbfffffff;
+        begin[index].flags |= 0x40000000;
+        Rec_s00bc_74d0* appended = begin + index;
+        appended->flags &= 0x7fffffff;
+        Rec_s00bc_74d0* dest = (Rec_s00bc_74d0*)&begin[index].f04;
+        if (dest) dest->FUN_00bc7850((Rec_s00bc_74d0*)&tmp);
+        if (tmp.second) tmp.second->Release();
+        if (tmp.first) tmp.first->Release();
     }
-    if (index < (uint)freeI) {
+    if ((uint)freeI > index) {
         freeI = index;
     }
     return index;

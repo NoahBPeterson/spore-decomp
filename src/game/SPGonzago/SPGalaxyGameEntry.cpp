@@ -17075,18 +17075,15 @@ extern "C" void __cdecl De3c70_External(void* p, float* a, float* b);   // 0x00d
 // @ 0x00df6040
 void cDownloadDialog::FUN_00df6040()
 {
-    int n = (int)((char*)m_entryEnd - (char*)mpVal_08) / 0xbc;
-    if (n != 0) {
-        char* base = (char*)mpVal_08;
-        for (int i = 0; i < n; i++) {
-            char* e = base + i * 0xbc;
-            float a, b;
-            De3c70_External(e + 0x80, &a, &b);
-            ((IWinNode*)this)->v64(a, b);
-        }
+    struct Entry { char bytes[0xbc]; };
+    float a, b;
+    for (unsigned i = 0; i < (unsigned)((Entry*)m_entryEnd - (Entry*)mpVal_08); ++i) {
+        _ReadWriteBarrier();
+        char* entry = (char*)mpVal_08 + i * 0xbc;
+        De3c70_External(entry + 0x80, &a, &b);
+        ((cGalaxyGameEntryImpl_s00df_6db0*)this)->v64((cGalaxyGameEntry*)entry, a, b);
     }
     float z[3] = { 0.0f, 0.0f, 0.0f };
-    float a, b;
     De3c70_External(z, &a, &b);
     if (fabsf(DAT_016a16a8 - a) > DAT_01486110)
         DAT_016a16a8 = a;
