@@ -175,6 +175,7 @@ struct PlanetRecord {
     void  SetField64(float v);         // 0xc71da0
 };
 struct PlanetCellMgr {
+    int* GetPlanetObject();                  // 0x008414c0
     void FUN_00c745d0(int one, void* key);   // 0xc745d0
 };
 struct SpeciesMgr {
@@ -6619,7 +6620,7 @@ void __stdcall CargoSlotsUpdate(int* k, void* planetArg)
 
     ((PlanetCellMgr*)planet)->FUN_00c745d0(1, k);
 
-    int* p2 = GetActivePlanet2();
+    int* p2 = ((PlanetCellMgr*)planet)->GetPlanetObject();
     if (p2 != 0)
         ((PlanetObj*)p2)->FUN_00c80680(1, k);
 
@@ -6627,21 +6628,17 @@ void __stdcall CargoSlotsUpdate(int* k, void* planetArg)
         return;
 
     GetDrawObj()->FUN_00b2bbe0();
-    void* sp = GetSpeciesManager()->FUN_00b3d420(k);
-    SpeciesProfile* prof = GetSpeciesManager()->FUN_00b90410(sp);
-    if (prof == 0)
+    SpeciesProfile* prof = FUN_00b3d420()->FUN_00b90410(k);
+    if (!prof)
         return;
 
-    unsigned cat = prof->EmblemType();
-    if (cat == 0x29c388a) {
-        GetDrawObj()->Flush(2);
-    } else if (cat == 0x3a8be428) {
-        GetDrawObj()->Flush(4);
-    } else if (cat == 0x6d60a1cc) {
-        GetDrawObj()->Flush(1);
-    } else {
-        GetDrawObj()->Flush(0);
+    int mode = 0;
+    switch (prof->EmblemType()) {
+    case 0x29c388a: mode = 2; break;
+    case 0x3a8be428: mode = 4; break;
+    case 0x6d60a1cc: mode = 1; break;
     }
+    GetDrawObj()->Flush(mode);
 }
 
 // @ 0x00bbc670
