@@ -324,42 +324,7 @@ static __forceinline void UninitFillTail(Entry* dest, unsigned n, const Entry* v
     InsertUninitFillN(dest, n, value, tag);
 }
 
-// @ 0x642ec0
-template <>
-void VecT<Entry>::DoInsertValues(Entry* position, uint32_t n, const Entry& value) {
-    if (n <= (unsigned)(mpCap - mpEnd)) {
-        if (n > 0) {
-            const Entry temp = value;
-            const unsigned nExtra = (unsigned)(mpEnd - position);
-            Entry* const pEnd = mpEnd;
-            if (n < nExtra) {
-                UninitCopyTail(pEnd - n, pEnd, pEnd);
-                mpEnd += n;
-                CopyBackward(position, pEnd - n, pEnd);
-                FillRange(position, position + n, &temp);
-            } else {
-                UninitFillTail(pEnd, n - nExtra, &temp);
-                mpEnd += n - nExtra;
-                UninitCopyTail(position, pEnd, mpEnd);
-                mpEnd += nExtra;
-                FillRange(position, pEnd, &temp);
-            }
-        }
-    } else {
-        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
-        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
-        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-        Entry* const pNewData = nNewSize ? (Entry*)NodeAlloc(nNewSize * sizeof(Entry)) : 0;
-        Entry* pNewEnd = CopyTail(mpBegin, position, pNewData);
-        UninitFillTail(pNewEnd, n, &value);
-        pNewEnd = CopyTail(position, mpEnd, pNewEnd + n);
-        if (mpBegin && ((const int*)mpBegin)[-1] != 0)
-            EASTL_allocator_deallocate(mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCap = pNewData + nNewSize;
-    }
-}
+template <> void VecT<Entry>::DoInsertValues(Entry* position, uint32_t n, const Entry& value);  // 0x00642ec0, in SPEditors/_at_00640000.cpp
 
 // ---- hinted map insert (slice s00642530) -----------------------------------
 struct KVHintIter {

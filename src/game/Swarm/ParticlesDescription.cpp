@@ -1397,8 +1397,6 @@ extern "C" {
 extern uchar g_alloc_pool[64];
 }
 
-extern "C" void* g_free_list = 0;
-
 // @ 0x00aa09e0
 void* GObj::pool_alloc()
 {
