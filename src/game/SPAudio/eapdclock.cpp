@@ -55,29 +55,30 @@ void clock_unset(t_clock* c)
 }
 
 // @ 0x00a490f0
-// Not byte-exact yet (see nonmatching.txt). Body kept as the slice wrote it.
 void clock_set(t_clock* c, double systime)
 {
     if (c->c_set == 1)
         clock_unset(c);
-    double t = (s_time > systime) ? s_time : systime;
-    c->c_settime = t;
-    t_clock* cl = s_clocklist;
-    if (cl == 0 || t < cl->c_settime) {
-        c->c_next = cl;
-        s_clocklist = c;
-        c->c_set = 1;
-    } else {
-        t_clock* o = cl;
-        t_clock* n = cl->c_next;
-        while (n && n->c_settime <= t) {
-            o = n;
-            n = n->c_next;
+    if (systime < s_time)
+        systime = s_time;
+    c->c_settime = systime;
+
+    // keep the list ordered by time
+    if (s_clocklist && s_clocklist->c_settime <= c->c_settime) {
+        t_clock* cbefore = s_clocklist;
+        t_clock* cafter = s_clocklist->c_next;
+        for (; cbefore; cbefore = cafter, cafter = cbefore->c_next) {
+            if (!cafter || cafter->c_settime > c->c_settime) {
+                cbefore->c_next = c;
+                c->c_next = cafter;
+                break;
+            }
         }
-        o->c_next = c;
-        c->c_set = 1;
-        c->c_next = n;
+    } else {
+        c->c_next = s_clocklist;
+        s_clocklist = c;
     }
+    c->c_set = 1;
 }
 
 // @ 0x00a49170
