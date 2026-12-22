@@ -44,8 +44,6 @@ extern char g_014996a8[];                       // 0x14996a8 vtable
 extern char g_014996a4[];                       // 0x14996a4 vtable
 extern char g_013eb394[];                       // 0x13eb394 vtable
 extern char g_013ef094[];                       // 0x13ef094 vtable
-// Message IDs the slot pool listens for (passed with count 1 when it registers as a message handler).
-extern const uint32_t kSlotPoolMessageIds[1] = { 0x0695e243 };
 
 // ---- items of slice s01021e50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define nullptr 0
