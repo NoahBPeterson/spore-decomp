@@ -884,7 +884,6 @@ struct cTribe_s00c9_0b40 : cSpatial {
 
   cTool_s00c9_0b40* GetToolOfType(s32 type);                 // 0x00c8f6e0
   float* GetToolPosition(float* out, s32 kind);    // 0x00c91190
-  void   UpdateToolPositions();                   // 0x00c91250
   void   UpgradeHut();                            // 0x00c919e0
   void   CheckFoodTutorialComplete();             // 0x00c91970
   void   FUN_00c8f3d0(s32 a, void* b, float c, s32 d, Vec3* e, u32 f); // 0x00c8f3d0
@@ -3425,7 +3424,7 @@ struct cPlanetModel_s00c9_a080 {
     uint32_t pad[0x24 / 4];
     EA::AutoRefCount<IDistGrid> mpGrid;                                        // +0x24
     const EA::AutoRefCount<IDistGrid>& GetTerrainSphere() const { return mpGrid; }
-    void DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* dir);         // 0x00b815a0
+    cSPVector3 DirectionToSurfacePosition(const cSPVector3& dir);              // 0x00b815a0
     Quaternion BuildSurfaceOrientation(const cSPVector3& pos);                    // 0x00b7f190
     Quaternion BuildSurfaceOrientation(const cSPVector3& pos, const cSPVector3& dir);// 0x00b7f250
 };
@@ -3456,6 +3455,7 @@ VPAD(19);
 VPAD(20);
 VPAD(21);
     virtual bool IsEditor();                                                   // +0x58
+    virtual cSPVector3 GetFacing();                                            // +0x5c
     bool Read(SP::cIObjectDatabaseIStream& iStream);                           // 0x00c88b00
     void Shutdown();                                                           // 0x00c8b2e0
 };
@@ -3869,9 +3869,8 @@ VPAD(41);
     EA::AutoRefCount<cTribePlanner_s00c9_a080> mpPlanner;                      // +0x290
     uint32_t pad294[(0x2d4 - 0x294) / 4];
     EA::AutoRefCount<PropertyList> mpPropList;                               // +0x2d4
-    uint32_t pad2d8[(0x2e8 - 0x2d8) / 4];
-    cSPVector3 mCenter;                                                           // +0x2e8
-    uint32_t pad2f4[(0x300 - 0x2f4) / 4];
+    uint32_t pad2d8;
+    cSPVector3 mHutLocations[3];                                               // +0x2dc
     uint8_t mbCheckedForWater;                                                 // +0x300
     bool mbCheckedForForests;                                                  // +0x301
     uint8_t pad302[0x314 - 0x302];
@@ -5939,63 +5938,93 @@ float* cTribe_s00c9_0b40::GetToolPosition(float* out, s32 kind)
   return out;
 }
 
-// @ 0x00c91250
-void cTribe_s00c9_0b40::UpdateToolPositions()
+bool GetPropertyAsVector3(PropertyList* pList, uint32_t id, cSPVector3* pValue);   // 0x006a1110
+inline RwVector3 MakeVector3(float x, float y, float z)
 {
-  cPlanetModel* planet = (cPlanetModel*)PlanetModel();
+    RwVector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+inline RwVector3 operator+(const RwVector3& a, const RwVector3& b) { return MakeVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline RwVector3 operator*(const RwVector3& v, float s) { return MakeVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3& cSPVector3::operator=(const RwVector3& v)
+{
+    x = v.x;
+    y = v.y;
+    z = v.z;
+    return *this;
+}
+inline RwVector3 operator/(const RwVector3& v, float divisor)
+{
+    const float inverse = 1.0f / divisor;
+    return MakeVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+__forceinline RwVector3 Normalized(const RwVector3& v)
+{
+    const float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return v / length;
+}
+inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b)
+{
+    const float x = a.x + b.x;
+    const float y = a.y + b.y;
+    const float z = a.z + b.z;
+    a.x = x;
+    a.y = y;
+    a.z = z;
+    return a;
+}
+// The rotation by an angle in degrees about a unit axis.
+__forceinline Quaternion RotationAbout(const RwVector3& axis, float degrees)
+{
+    const float halfAngle = degrees * 0.008726646f;
+    const RwVector3 v = axis * sinf(halfAngle);
+    const float c = cosf(halfAngle);
+    Quaternion q;
+    q.x = v.x;
+    q.y = v.y;
+    q.z = v.z;
+    q.w = c;
+    return q;
+}
+__forceinline RwVector3 Rotate(const cSPVector3& v, const Quaternion& q)
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    return MakeVector3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                       2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                       2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+}
 
-  Vec3 center = *GetPosition();
-  Vec3 up;
-  v5c(&up);
+// @ 0x00c91250
+void cTribe_s00c9_a080::UpdateToolPositions()
+{
+    float angle = 0.0f;
+    cPlanetModel_s00c9_a080* const pPlanet = PlanetModel_s00c9_a080();
+    const cSPVector3 location = mSpatial.GetPosition();
+    const cSPVector3 facing = mSpatial.GetFacing();
+    for (int i = 0; i < 3; ++i) {
+        const cSPVector3 p = Rotate(facing, RotationAbout(Normalized(location), angle)) * 9.5f + location;
+        const cSPVector3 pos = pPlanet->DirectionToSurfacePosition(p);
+        mHutLocations[i] = pos;
+        angle += 90.0f;
+    }
 
-  float sum = (center.z * center.z + (center.x * center.x + center.y * center.y))
-              + 1e-08f;
-  float invLen = 1.0f / (float)sqrt((double)sum);
-  Vec3 axis = { center.z * invLen, center.x * invLen, center.y * invLen };
-
-  Vec3 ring[3];
-  for (s32 i = 0; i < 3; i++) {
-    float angle = (float)i * 90.0f;
-    float s = (float)sin((double)angle);
-    float c = (float)cos((double)angle);
-    float ax = axis.x * s;
-    float ay = axis.y * s;
-    float az = axis.z * s;
-    Vec3 dir;
-    dir.x = (((c * ay + az * ax) * up.z + (ay * ax - c * az) * up.x) * 2.0f +
-             (1.0f - (az * az + ay * ay) * 2.0f) * up.y) * 9.5f + center.x;
-    dir.y = (((c * az + ay * ax) * up.y + (az * ay - c * ax) * up.z) * 2.0f +
-             (1.0f - (az * az + ax * ax) * 2.0f) * up.x) * 9.5f + center.y;
-    dir.z = (((az * ax - c * ay) * up.y + (c * ax + az * ay) * up.x) * 2.0f +
-             (1.0f - (ax * ax + ay * ay) * 2.0f) * up.z) * 9.5f + center.z;
-    Vec3 projected;
-    DirectionToSurfacePosition(planet, &projected, &dir);
-    ring[i] = projected;
-  }
-
-  Vec3 social;
-  if (GetPropertyAsVector3(mToolSlots_2dc, 0x5777f17, &social) != 0) {
-    Quaternion* q = GetRotation();
-    float qx = q->x, qy = q->y, qz = q->z, qw = q->w;
-    float sx = social.x, sy = social.y, sz = social.z;
-    float tx = (qz * qx - qw * qy) * sx;
-    float ty = (qw * qz + qy * qx) * sx;
-    Vec3 r;
-    r.x = ((qy * qx - qw * qz) * sy + (qw * qy + qz * qx) * sz) * 2.0f +
-          (1.0f - (qz * qz + qy * qy) * 2.0f) * sx;
-    float t2 = (qw * qx + qz * qy) * sy;
-    r.y = ((qz * qy - qw * qx) * sz + ty) * 2.0f +
-          (1.0f - (qz * qz + qx * qx) * 2.0f) * sy;
-    r.z = (t2 + tx) * 2.0f +
-          (1.0f - (qy * qy + qx * qx) * 2.0f) * sz;
-    Vec3* pos = GetPosition();
-    r.x += pos->x;
-    r.y += pos->y;
-    r.z += pos->z;
-    Vec3 out;
-    DirectionToSurfacePosition(planet, &out, &r);
-    mToolSlots_2dc[1] = out;
-  }
+    cSPVector3 foodPosition;
+    if (GetPropertyAsVector3(mpPropList, 0x5777f17, &foodPosition)) {
+        foodPosition = Rotate(foodPosition, mSpatial.GetOrientation());
+        foodPosition += mSpatial.GetPosition();
+        mHutLocations[1] = pPlanet->DirectionToSurfacePosition(foodPosition);
+    }
 }
 
 // @ 0x00c91700
@@ -9546,7 +9575,7 @@ void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmou
     mZoningRadius = g_ZoningRadius;
     PlanetModel_s00c9_a080()->mpGrid->GetMapSet()->GetHeightAt(pos);
     cSPVector3 surfPos;
-    PlanetModel_s00c9_a080()->DirectionToSurfacePosition(&surfPos, pos);
+    surfPos = PlanetModel_s00c9_a080()->DirectionToSurfacePosition(*pos);
     cSpatialPart_s00c9_a080* sp = &mSpatial;
     sp->SetPosition(surfPos);
     Quaternion orient;
@@ -9596,7 +9625,7 @@ void cTribe_s00c9_a080::Init(const cSPVector3* pos, int numMembers, int foodAmou
     mRSquareSize = r;
     mRGrid.ComputeGridResolution(r, 0.0f);
     mPopulationTimer.Restart();
-    cSPVector3 center = mCenter;
+    cSPVector3 center = mHutLocations[1];
     {
         cTribeFoodMat* fm = (cTribeFoodMat*)0;
         IRefCounted* n = NounManager_s00c9_a080()->CreateNoun(0x629bafe);
