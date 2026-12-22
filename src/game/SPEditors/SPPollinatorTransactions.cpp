@@ -2130,6 +2130,7 @@ class cServerResponse_s0061_96c0 : public EA::RefCountVTemplate_s0061_96c0<int> 
  public:
   cServerResponse_s0061_96c0();  // 0x00615790
   IResponseHandler mHandler;  // +8
+  uint32_t mParserState[21];  // +0xc (return code, field dictionary, asset list, XML parser: SP/Pollen/cServerResponse.h)
 };
 }
 }
