@@ -233,28 +233,34 @@ bool FUN_00d922f0(Creature* c, int, int, uint32_t flags, int, WanderState* st)
 
 // --------------------------------------------------------------------------- 0x00d92560
 // UfoWaving_Activate: walk towards the owner's anchor point while facing it.
+struct Vec3_s00d9_2560 {
+    float x, y, z;
+    Vec3_s00d9_2560() {}
+    Vec3_s00d9_2560(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00d9_2560(const Vec3_s00d9_2560& o) : x(o.x), y(o.y), z(o.z) {}
+};
+static inline Vec3_s00d9_2560 Normalize_s00d9_2560(const Vec3_s00d9_2560& v)
+{
+    float square = v.y * v.y;
+    square += v.z * v.z;
+    square += v.x * v.x;
+    const float inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    return Vec3_s00d9_2560(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+
 // @ 0x00d92560
 bool FUN_00d92560(Creature* c)
 {
-    const Vec3* tgt = c->mpOwner->FUN_00d579a0(c);
-    Vec3 pos;
-    pos.x = tgt->x;
-    pos.y = tgt->y;
-    pos.z = tgt->z;
-
-    float dy = c->mpOwner->mV138.y - pos.y;
-    float dz = c->mpOwner->mV138.z - pos.z;
-    float dx = c->mpOwner->mV138.x - pos.x;
-    float inv = 1.0f / sqrtf(dy * dy + dz * dz + dx * dx + 1e-8f);
-
-    Vec3 dir;
-    dir.x = inv * dx;
-    dir.y = inv * dy;
-    dir.z = inv * dz;
-
+    const Vec3_s00d9_2560 position(*(const Vec3_s00d9_2560*)c->mpOwner->FUN_00d579a0(c));
+    const Vec3_s00d9_2560& anchor = *(const Vec3_s00d9_2560*)&c->mpOwner->mV138;
+    Vec3_s00d9_2560 delta;
+    delta.x = anchor.x - position.x;
+    delta.y = anchor.y - position.y;
+    delta.z = anchor.z - position.z;
+    const Vec3_s00d9_2560 facing = Normalize_s00d9_2560(delta);
     c->InterruptAnimation(0x2481db1, -1, 0);
-    c->MoveToPointAndFacingAtSpeed(3, &pos, &dir, 1.0f, 6.0f);
-    return 1;
+    c->MoveToPointAndFacingAtSpeed(3, (const Vec3*)&position, (const Vec3*)&facing, 1.0f, 6.0f);
+    return true;
 }
 
 // --------------------------------------------------------------------------- 0x00d92660
