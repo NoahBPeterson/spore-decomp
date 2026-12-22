@@ -2538,21 +2538,69 @@ bool SymbolDispatchSlot::Dispatch(uint32_t sym, float value)
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// The input map as eastl's hash_map, for looking an input up and erasing it (retail calls both, and with their bodies in
+// view the compiler knows the iterator's address is not kept).
+struct InputMapIterator {
+    InputHashNode*  mpNode;
+    InputHashNode** mpBucket;
+    InputMapIterator() {}
+    InputMapIterator(InputHashNode* node, InputHashNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    InputMapIterator(const InputMapIterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    bool operator!=(const InputMapIterator& x) const { return mpNode != x.mpNode; }
+    bool operator==(const InputMapIterator& x) const { return mpNode == x.mpNode; }
+    InputHashNode* operator->() const { return mpNode; }
+};
+struct InputMap : InputHashTableBase {
+    __declspec(noinline) InputMapIterator find(const uint32_t& key)            // 0x00685f30
+    {
+        InputHashNode** const bucket = mpBucketArray + key % mnBucketCount;
+        for (InputHashNode* node = *bucket; node; node = node->mpNext)
+            if (key == node->mKey)
+                return InputMapIterator(node, bucket);
+        return end();
+    }
+    InputMapIterator end() { InputHashNode** const bucket = mpBucketArray + mnBucketCount; return InputMapIterator(*bucket, bucket); }
+    template <int> __declspec(noinline) InputMapIterator erase(InputMapIterator i)
+    {
+        InputMapIterator next(i.mpNode->mpNext, i.mpBucket);
+        while (!next.mpNode)
+            next.mpNode = *++next.mpBucket;
+        InputHashNode* node = *i.mpBucket;
+        if (node == i.mpNode) {
+            *i.mpBucket = node->mpNext;
+        } else {
+            InputHashNode* following = node->mpNext;
+            while (following != i.mpNode) {
+                node = following;
+                following = node->mpNext;
+            }
+            node->mpNext = following->mpNext;
+        }
+        i.mpNode->mChannel.ResetAndClear();
+        mAlloc.Free(i.mpNode);
+        --mnElementCount;
+        return next;
+    }
+};
+}}}
+
 // @ 0x00a64ed0
 namespace EA { namespace Audio { namespace Eapd {
 bool InputManager::RemoveGroupEntry(InputObject* entry)
 {
-    InputHashTableBase* t = mpTable;
-    uint32_t key = entry->mKey;
-    InputHashIter it = t->Find(key);
-    if (t->mpBucketArray[t->mnBucketCount] == it.mpNode)
-        return false;
-    bool removed = it.mpNode->mChannel.Remove(entry);
-    if (it.mpNode->mChannel.IsEmpty()) {
-        if (mpListener)
-            mpListener->OnRemove(entry->mType, key, entry->mNameArg);
-        InputHashIter dummy;
-        mpTable->EraseNode(&dummy, it.mpNode, it.mpBucket);
+    bool removed = false;
+    const uint32_t key = entry->mKey;
+    InputMap* const inputs = (InputMap*)mpTable;
+    const InputMapIterator it = inputs->find(key);
+    if (inputs->end() != it) {
+        InputChannel& channel = it->mChannel;
+        removed = channel.Remove(entry);
+        if (channel.IsEmpty()) {
+            if (mpListener)
+                mpListener->OnRemove(entry->mType, key, entry->mNameArg);
+            ((InputMap*)mpTable)->erase<1>(it);   // 0x00a64cf0
+        }
     }
     return removed;
 }
