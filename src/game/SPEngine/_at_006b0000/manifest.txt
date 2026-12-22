@@ -26,3 +26,4 @@
 ../src/game/SPEngine/_at_006b0000.cpp  ?Apply@XForm2@@QAEXPBM@Z  006ba870  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?SetB@XForm2@@QAEXHH@Z  006bac90  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006b0000.cpp  ?SetA@XForm2@@QAEXHM@Z  006baba0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006b0000.cpp  ?PreRotateX@XForm2@@QAEXM@Z  006ba940  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
