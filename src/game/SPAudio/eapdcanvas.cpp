@@ -20,7 +20,6 @@ float atom_getfloat_at(int, int, Atom*);  // 0x00a468f0
 int   strlen_i(const char* s);
 char* strcpy_i(char* d, const char* s);
 char* strcat_i(char* d, const char* s);
-extern "C" void pd_unbind_sym(void* obj, uint32_t sel_a, const char* sel_b);  // 0x00a671b0
 
 namespace EA {
 namespace Audio {
@@ -218,6 +217,15 @@ uint32_t gSymbol5 = 0;         // 0x016758a0
 
 int      sys_gui(const char* fmt, ...);                                     // 0x00c2e4e0
 t_symbol* gensym(t_symbol* out, const char* s);                             // 0x00a675f0
+
+// A symbol returned by value, through a hidden pointer (its copy constructor keeps it out of edx:eax)
+struct t_symret : t_symbol {
+    t_symret() {}
+    t_symret(const t_symret& other) { mHash = other.mHash; mpName = other.mpName; }
+};
+t_symret gensym(const char* s);                                             // 0x00a675f0
+void     pd_unbind(void* x, t_symbol s);                                    // 0x00a671b0
+void     pd_bind(void* x, t_symbol s);                                      // 0x00a67620
 t_glist* glist_getcanvas(t_glist* g);                                       // 0x00a4d410
 extern "C" t_gobj*  pd_checkobject_00a4a1c0(t_gobj* o) throw(...);                                         // 0x00a4a1c0
 extern "C" void     pd_pushsym_00a49490(void* x, ...) throw(...);                                          // 0x00a49490
@@ -235,7 +243,7 @@ void     binbuf_realizedollsym(uint32_t a, uint32_t b, uint32_t c, uint32_t d, i
 void     canvas_loadbang(t_glist* g);                                       // 0x00a4a660
 void     canvas_resortinlets(t_glist* c);                                   // 0x00a4d4d0
 void     canvas_resortoutlets(t_glist* c);                                  // 0x00a4d6a0
-void     canvas_rename(t_glist* c, uint32_t a, uint32_t b, uint32_t emptySym, uint32_t sym5); // 0x00a4ae50
+void     canvas_rename(t_glist* x, t_symbol s, t_symbol dir);               // 0x00a4ae50
 extern "C" EapdCallbackManager* FUN_00a67ce0() throw(...);                                  // 0x00a67ce0
 extern "C" int canvas_loadbanghandler(t_glist* g) throw(...);                // 0x00a4a6b0
 
@@ -279,7 +287,7 @@ void     canvas_map(t_glist* c, float flag);                                // 0
 void     canvas_properties(t_glist* c);                                     // 0x00a4cb50
 void     glist_clear(t_glist* c);                                           // 0x00a4df80
 int      subcanvas_new(t_symbol s);                                         // 0x00a4bc40
-void     canvas_rename_method(t_glist* c, void* s, t_atom* argv, int unused); // 0x00a4b540
+void     canvas_rename_method(t_glist* x, t_symbol s, int ac, t_atom* av);  // 0x00a4b540
 void     canvas_obj(void* a, t_symbol s, int n, t_atom* argv);               // 0x00a4f4b0
 void     canvas_msg(void* a, t_symbol s, int n, t_atom* argv);               // 0x00a4fa40
 void     canvas_floatatom(void* a, void* b, void* c, void* d, void* e);      // 0x00a50990
@@ -296,7 +304,7 @@ extern "C" EA::Audio::Eapd::t_glist* g_01675484;                // 0x01675484 (g
 void     canvas_noundo(t_glist* g);                             // 0x00a4c7e0
 void     gfxstub_deleteforkey(void* key);                       // 0x00a4c170
 void     glist_delete(t_glist* g, t_gobj* o);                   // 0x00a4de50
-extern "C" void FUN_00a644e0(void* inst, void* key);            // 0x00a644e0
+struct AssetSlot { void Free(void* key); };                      // 0x00a644e0
 extern "C" char g_014544bc[];                                   // 0x014544bc " ("
 extern "C" char g_013ed024[];                                   // 0x013ed024 " "
 extern "C" char g_0141c5ac[];                                   // 0x0141c5ac ")"
@@ -540,13 +548,12 @@ int glist_isgraph(t_glist* g)
 }
 
 // @ 0x00a4a810
-void* canvas_makebindsym(t_symbol* out, void* a2, const char* name)
+t_symret canvas_makebindsym(t_symbol name)
 {
     char buf[1000];
     strcpy(buf, "pd-");
-    strcat(buf, name);
-    gensym(out, buf);
-    return out;
+    strcat(buf, name.mpName);
+    return gensym(buf);
 }
 
 // @ 0x00a4a870
@@ -701,44 +708,41 @@ void eapd_force_inline_emission()
 }
 
 // @ 0x00a4abb0
-void canvas_free(t_glist* g)
+void canvas_free(t_glist* x)
 {
-    if (g == 0)
+    if (!x)
         return;
-    if (g->gl_bind != 0) {
-        void* e = FUN_00a67ce0();
-        FUN_00a644e0(e, (void*)g->gl_bind);
-        g->gl_bind = 0;
+    if (x->gl_bind) {
+        AssetSlot* pManager = (AssetSlot*)FUN_00a67ce0();
+        pManager->Free((void*)x->gl_bind);
+        x->gl_bind = 0;
     }
-    canvas_noundo(g);
-    if (gpEditingCanvas == g)
+    canvas_noundo(x);
+    if (gpEditingCanvas == x)
         gpEditingCanvas = 0;
-    if (g_01675484 == (EA::Audio::Eapd::t_glist*)g)
+    if (g_01675484 == x)
         g_01675484 = 0;
-    glist_noselect(g);
-    if ((g->gl_flags & 8) == 0)
-        glist_getcanvas(g);
-    while (g->gl_list != 0)
-        glist_delete(g, g->gl_list);
-    if (g->gl_editor != 0) {
-        while (((t_editor*)g->gl_editor)->e_rtext != 0)
-            rtext_free(((t_editor*)g->gl_editor)->e_rtext);
-        editor_free(g->gl_editor, g);
-        g->gl_editor = 0;
+    glist_noselect(x);
+    if (!(x->gl_flags & 8))
+        glist_getcanvas(x);      // Pure Data hides the window here; only the lookup is left
+    t_gobj* y;
+    while ((y = x->gl_list) != 0)
+        glist_delete(x, y);
+    if (x->gl_editor) {
+        while (((t_editor*)x->gl_editor)->e_rtext)
+            rtext_free(((t_editor*)x->gl_editor)->e_rtext);
+        editor_free(x->gl_editor, x);
+        x->gl_editor = 0;
     }
-    if (strcmp(g->gl_name, gNameDefault) != 0) {
-        t_symbol tmp;
-        t_symbol* s = (t_symbol*)canvas_makebindsym(&tmp, (void*)g->gl_nameHash, g->gl_name);
-        sys_gui("windows unmappedcanvas %s\n", s->mHash);
+    if (strcmp(x->gl_name, "Pd"))
+        pd_unbind(x, canvas_makebindsym(*(const t_symbol*)&x->gl_nameHash));
+    if (x->gl_env) {
+        freebytes((void*)x->gl_env->ce_argv, x->gl_env->ce_argc * 12);
+        freebytes(x->gl_env, 0x14);
     }
-    if (g->gl_env != 0) {
-        t_canvasenv* t = g->gl_env;
-        freebytes((void*)t->ce_argv, t->ce_argc * 0xc);
-        freebytes(t, 0x14);
-    }
-    gfxstub_deleteforkey(g);
-    if (g->gl_owner == 0)
-        canvas_takeofflist(g);
+    gfxstub_deleteforkey(x);
+    if (!x->gl_owner)
+        canvas_takeofflist(x);
 }
 
 // @ 0x00a4ad10
@@ -779,29 +783,20 @@ int canvas_showtext(t_glist* g)
 }
 
 // @ 0x00a4ae50
-void canvas_rename(t_glist* g, uint32_t name_a, uint32_t name_b, uint32_t a4, uint32_t a5)
+void canvas_rename(t_glist* x, t_symbol s, t_symbol dir)
 {
-    if (strcmp(g->gl_name, gNameDefault) != 0) {
-        t_symbol tmp;
-        t_symbol* s = (t_symbol*)canvas_makebindsym(&tmp, (void*)g->gl_nameHash, g->gl_name);
-        pd_unbind_sym(g, s->mHash, (const char*)s->mpName);
-    }
-    g->gl_nameHash = name_a;
-    g->gl_name = (const char*)name_b;
-    if (strcmp((const char*)name_b, gNameDefault) != 0) {
-        t_symbol tmp;
-        t_symbol* s = (t_symbol*)canvas_makebindsym(&tmp, (void*)name_a, (const char*)name_b);
-        pd_bind(g, s->mHash, (void*)s->mpName);
-    }
-    if ((g->gl_flags & 8) == 0 && (glist_getcanvas(g)->gl_flags & 2) != 0)
-        canvas_reflecttitle(g);
-    if (a4 != gEmptySymbol) {
-        t_glist* c = g;
-        while (c->gl_env == 0)
-            c = c->gl_owner;
-        t_symbol* nm = (t_symbol*)c->gl_env;
-        nm->mHash = a4;
-        nm->mpName = (const char*)a5;
+    if (strcmp(x->gl_name, "Pd"))
+        pd_unbind(x, canvas_makebindsym(*(const t_symbol*)&x->gl_nameHash));
+    *(t_symbol*)&x->gl_nameHash = s;
+    if (strcmp(x->gl_name, "Pd"))
+        pd_bind(x, canvas_makebindsym(s));
+    if (!(x->gl_flags & 8) && (glist_getcanvas(x)->gl_flags & 2))
+        canvas_reflecttitle(x);
+    if (dir.mHash != gEmptySymbol) {
+        t_glist* g = x;
+        while (!g->gl_env)
+            g = g->gl_owner;
+        *(t_symbol*)g->gl_env = dir;      // ce_dir
     }
 }
 
@@ -955,9 +950,9 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
                 o = o->gl_owner;
             t_canvasenv* info = o->gl_env;
             binbuf_realizedollsym(av->mW0, av->mW1, info->ce_argc, info->ce_argv, 1, &local);
-            canvas_rename(c, local.mHash, (uint32_t)local.mpName, gEmptySymbol, gSymbol5);
+            canvas_rename(c, local, *(const t_symbol*)&gEmptySymbol);
         } else if (av->mType == 2) {
-            canvas_rename(c, av->mW0, av->mW1, gEmptySymbol, gSymbol5);
+            canvas_rename(c, *(const t_symbol*)&av->mW0, *(const t_symbol*)&gEmptySymbol);
         }
     }
 
@@ -977,30 +972,23 @@ void canvas_restore(t_glist* c, int a2, int a3, int argc, cAtom* av)
 }
 
 // @ 0x00a4b540
-void canvas_rename_method(t_glist* c, void* s, t_atom* argv, int /*unused*/)
+void canvas_rename_method(t_glist* x, t_symbol s, int ac, t_atom* av)
 {
-    t_atom* a = argv;
-    (void)s;
-    if (a != 0 && a[0].a_type == 2) {
-        canvas_rename(c, (uint32_t)a[1].a_w, (uint32_t)a[2].a_w, gEmptySymbol, gSymbolSymbol);
-        return;
-    }
-    if (a != 0 && a[0].a_type == 8) {
-        t_glist* env = c;
-        while (env->gl_env == 0)
-            env = env->gl_owner;
-        void* e = env->gl_env;
-        pd_pushsym_00a49490(c);
-        t_symbol sym;
-        binbuf_realizedollsym((uint32_t)a[1].a_w, (uint32_t)a[2].a_w,
-                              *(uint32_t*)((char*)e + 8), *(uint32_t*)((char*)e + 0xc), 1, &sym);
-        canvas_rename(c, sym.mHash, (uint32_t)sym.mpName, gEmptySymbol, gSymbolSymbol);
-        pd_popsym_00a49500(c);
-        return;
-    }
-    t_symbol sym;
-    gensym(&sym, "canvas");
-    canvas_rename(c, sym.mHash, (uint32_t)sym.mpName, gEmptySymbol, gSymbolSymbol);
+    if (ac && av->a_type == 2)           // A_SYMBOL
+        canvas_rename(x, *(const t_symbol*)&av->a_w, *(const t_symbol*)&gEmptySymbol);
+    else if (ac && av->a_type == 8) {    // A_DOLLSYM
+        t_glist* g = x;
+        while (!g->gl_env)
+            g = g->gl_owner;
+        t_canvasenv* e = g->gl_env;
+        t_symbol name;
+        pd_pushsym_00a49490(x);
+        binbuf_realizedollsym(((const t_symbol*)&av->a_w)->mHash, (uint32_t)((const t_symbol*)&av->a_w)->mpName,
+                              e->ce_argc, e->ce_argv, 1, &name);
+        canvas_rename(x, name, *(const t_symbol*)&gEmptySymbol);
+        pd_popsym_00a49500(x);
+    } else
+        canvas_rename(x, gensym("Pd"), *(const t_symbol*)&gEmptySymbol);
 }
 
 struct t_selection_s00a4b630 { t_gobj* sel_what; t_selection_s00a4b630* sel_next; };
@@ -1170,9 +1158,7 @@ int canvas_new(int kind, t_symbol* s_hash, t_symbol* s_name, int argc, t_atom* a
     x->gl_y2 = g_01485720;
     canvas_setbounds(x, xloc, yloc, xloc + width, yloc + height);
     if (strcmp(x->gl_name, gNameDefault) != 0) {
-        t_symbol tmp;
-        t_symbol* b = (t_symbol*)canvas_makebindsym(&tmp, (void*)x->gl_nameHash, x->gl_name);
-        pd_bind(x, b->mHash, (void*)b->mpName);
+        pd_bind(x, canvas_makebindsym(*(const t_symbol*)&x->gl_nameHash));
     }
     t_glflags_a4b8c0* flags = (t_glflags_a4b8c0*)&x->gl_flags;
     flags->gl_loading = 1;

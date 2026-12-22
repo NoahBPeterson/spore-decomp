@@ -25,7 +25,7 @@
 ../src/game/SPAudio/eapdcanvas.cpp  ?canvas_pause@Eapd@Audio@EA@@YAXPAUt_glist@123@M@Z  00a4a6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?editor_new@Eapd@Audio@EA@@YAPAXPAUt_glist@123@@Z  00a4aa00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?glist_isgraph@Eapd@Audio@EA@@YAHPAUt_glist@123@@Z  00a4a800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/eapdcanvas.cpp  ?canvas_makebindsym@Eapd@Audio@EA@@YAPAXPAUt_symbol@123@PAXPBD@Z  00a4a810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_makebindsym@Eapd@Audio@EA@@YA?AUt_symret@123@Ut_symbol@123@@Z  00a4a810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?canvas_takeofflist@Eapd@Audio@EA@@YAXPAUt_glist@123@@Z  00a4a3c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?editor_free@Eapd@Audio@EA@@YAXPAXPAUt_glist@123@@Z  00a4aa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?canvas_pop@Eapd@Audio@EA@@YAXPAUt_glist@123@@Z  00a4ad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -40,3 +40,6 @@
 ../src/game/SPAudio/eapdcanvas.cpp  _canvas_gettext  00a4ab90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?canvas_reflecttitle@Eapd@Audio@EA@@YAXPAUt_glist@123@@Z  00a4a870  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdcanvas.cpp  ?linetraverser_next@Eapd@Audio@EA@@YAPAXPAUt_linetraverser@123@@Z  00a4af60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_rename@Eapd@Audio@EA@@YAXPAUt_glist@123@Ut_symbol@123@1@Z  00a4ae50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_rename_method@Eapd@Audio@EA@@YAXPAUt_glist@123@Ut_symbol@123@HPAUt_atom@123@@Z  00a4b540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdcanvas.cpp  ?canvas_free@Eapd@Audio@EA@@YAXPAUt_glist@123@@Z  00a4abb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
