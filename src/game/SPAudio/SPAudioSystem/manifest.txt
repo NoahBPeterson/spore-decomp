@@ -45,3 +45,4 @@
 ../src/game/SPAudio/SPAudioSystem.cpp  ?CopyNode30@EastlNodeAlloc@SP@@QAEPAXPAX@Z  00a43790  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?ReadPolyphonyCounters@cSystemTuning@SP@@QAEXXZ  00a42cb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioSystem.cpp  ?ShutdownSystem@cAudioSystem@Audio@SP@@QAE_NXZ  00a44440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioSystem.cpp  ??1AudioSystem_00a459d0@@UAE@XZ  00a45d10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /GR- /Isrc/game/include

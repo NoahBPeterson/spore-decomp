@@ -3298,12 +3298,39 @@ struct Zero_00a459d0 {
 };
 extern const Zero_00a459d0 gZeroVector_00a459d0;            // 0x0166f130
 extern wchar_t gEmptyString_00a459d0[];              // 0x01667bac
+void EA_Messaging_RemoveHandler(Server* server, void* handler, const unsigned int* ids, unsigned int count, int priority);   // 0x00571db0
+void EASTL_allocator_deallocate(void* p) throw();   // 0x00f47380
+// The interfaces the audio system holds: only the slot that drops a reference matters here.
 struct Object_00a459d0 {
     virtual int AddRef();
-    virtual int Release();
+    virtual int Release();         // +0x04
 };
+struct Handler8_00a459d0 {
+    virtual void Slot0();
+    virtual int AddRef();
+    virtual int Release();         // +0x08
+};
+struct VoiceManager_00a459d0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual int Release();         // +0x28
+};
+struct Socket_00a459d0 {
+    int mHeader[2];
+    Object_00a459d0 mObject;       // +0x08
+    int Release() { return mObject.Release(); }
+};
+template <class T>
 struct ObjectRef_00a459d0 {
-    Object_00a459d0* mpObject;
+    T* mpObject;
     ObjectRef_00a459d0() : mpObject(0) {}
     ~ObjectRef_00a459d0()
     {
@@ -3329,16 +3356,28 @@ struct WindowHandler_00a459d0 {
     virtual void WindowSlot();
 };
 struct MessageRegistration_00a459d0 {
-    void* mpServer;
+    Server* mpServer;
     void* mpHandler;
     const unsigned int* mpIds;
     unsigned int mnIdCount;
     int mnPriority;
     MessageRegistration_00a459d0() : mpServer(0), mpHandler(0), mpIds(0), mnIdCount(0), mnPriority(0) {}
-    ~MessageRegistration_00a459d0();
+    ~MessageRegistration_00a459d0()
+    {
+        if (mpServer) {
+            Server* const server = mpServer;
+            mpServer = 0;
+            EA_Messaging_RemoveHandler(server, mpHandler, mpIds, mnIdCount, mnPriority);
+        }
+    }
 };
-struct EapdAllocator_00a459d0 {
+struct AllocatorBase_00a459d0 {
     virtual void* Alloc(unsigned int size);
+    ~AllocatorBase_00a459d0() {}
+};
+struct EapdAllocator_00a459d0 : AllocatorBase_00a459d0 {
+    virtual void* Alloc(unsigned int size);
+    ~EapdAllocator_00a459d0() {}
 };
 struct String_00a459d0 {
     wchar_t* mpBegin;
@@ -3349,7 +3388,11 @@ struct String_00a459d0 {
     {
         _ReadWriteBarrier();
     }
-    ~String_00a459d0();
+    ~String_00a459d0()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            EASTL_allocator_deallocate(mpBegin);
+    }
 };
 struct RehashPolicy_00a459d0 {
     float mfMaxLoadFactor;
@@ -3372,12 +3415,53 @@ struct PlayingMap_00a459d0 {
         mnElementCount = 0;
         mRehashPolicy.mnNextResize = 0;
     }
-    ~PlayingMap_00a459d0();
+    void DoFreeNodes(void** pBucketArray, unsigned int nBucketCount);   // 0x00a43c90
+    void DoFreeBuckets(void** pBucketArray, unsigned int nBucketCount)
+    {
+        if (nBucketCount > 1)
+            EASTL_allocator_deallocate(pBucketArray);
+    }
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+    ~PlayingMap_00a459d0()
+    {
+        clear();
+        DoFreeBuckets(mpBucketArray, mnBucketCount);
+    }
 };
+// How the fixed map of model sounds frees its nodes and its bucket array: what came from the map itself goes back to
+// its pool, anything else to the heap.
+struct ModelSoundNodes_00a459d0 {
+    int mHeader[7];
+    FixedHash::Allocator<20, 16> mAllocator;                                      // +0x1c
+    void DoFreeNodes(void** pBucketArray, unsigned int nBucketCount) throw();   // 0x00a42fe0
+    void DoFreeBuckets(void** pBucketArray, unsigned int nBucketCount)
+    {
+        void* const p = pBucketArray;
+        if (nBucketCount > 1 && p != mAllocator.mpBucketBuffer) {
+            if (p >= mAllocator.mPool.mpBegin && p < mAllocator.mPool.mpEnd) {
+                *(void**)p = mAllocator.mPool.mpHead;
+                mAllocator.mPool.mpHead = p;
+            } else {
+                EASTL_allocator_deallocate(p);
+            }
+        }
+    }
+};
+template <>
+inline FixedHash::HashTable<20, 16>::~HashTable()
+{
+    ((ModelSoundNodes_00a459d0*)this)->DoFreeNodes(mpBucketArray, mnBucketCount);
+    mnElementCount = 0;
+    ((ModelSoundNodes_00a459d0*)this)->DoFreeBuckets(mpBucketArray, mnBucketCount);
+}
 struct AudioSystem_00a459d0 : AudioSystemBase_00a459d0, EapdInterface_00a459d0, WindowHandler_00a459d0 {
     MessageRegistration_00a459d0 mMessages;          // +0x15bc20
     EapdAllocator_00a459d0 mEapdAllocator;           // +0x15bc34
-    ObjectRef_00a459d0 mpCurrentContext;             // +0x15bc38
+    void* mpCurrentContext;                   // +0x15bc38, not counted
     int mnCurrentContext;                     // +0x15bc3c
     bool mbShowPrimitives;                    // +0x15bc40
     bool mbShowMicrophone;                    // +0x15bc41
@@ -3386,10 +3470,10 @@ struct AudioSystem_00a459d0 : AudioSystemBase_00a459d0, EapdInterface_00a459d0, 
     Zero_00a459d0 mCameraLook;                       // +0x15bc50
     Zero_00a459d0 mCameraUp;                         // +0x15bc5c
     Zero_00a459d0 mCameraRight;                      // +0x15bc68
-    ObjectRef_00a459d0 mpMixModeManager;             // +0x15bc74
-    ObjectRef_00a459d0 mpEventModifier;              // +0x15bc78
-    ObjectRef_00a459d0 mpFactory;                    // +0x15bc7c
-    ObjectRef_00a459d0 mpVoiceManager;               // +0x15bc80
+    ObjectRef_00a459d0<Object_00a459d0> mpMixModeManager;             // +0x15bc74
+    ObjectRef_00a459d0<Handler8_00a459d0> mpEventModifier;              // +0x15bc78
+    ObjectRef_00a459d0<Handler8_00a459d0> mpFactory;                    // +0x15bc7c
+    ObjectRef_00a459d0<VoiceManager_00a459d0> mpVoiceManager;               // +0x15bc80
     int mnPolyphony0;
     int mnPolyphony1;
     int mnPolyphony2;
@@ -3401,22 +3485,21 @@ struct AudioSystem_00a459d0 : AudioSystemBase_00a459d0, EapdInterface_00a459d0, 
     char mPadA4[0x34];
     float mfTuneA;                            // +0x15bcd8
     float mfTuneB;                            // +0x15bcdc
-    ObjectRef_00a459d0 mpSocket;                     // +0x15bce0
-    ObjectRef_00a459d0 mpCache;                      // +0x15bce4
-    ObjectRef_00a459d0 mpPreferences;                // +0x15bce8
-    ObjectRef_00a459d0 mpGroupHandle;                // +0x15bcec
+    ObjectRef_00a459d0<Socket_00a459d0> mpSocket;                     // +0x15bce0
+    ObjectRef_00a459d0<AudioObject_00a43d30> mpCache;                      // +0x15bce4
+    ObjectRef_00a459d0<Handler8_00a459d0> mpPreferences;                // +0x15bce8
+    ObjectRef_00a459d0<Object_00a459d0> mpGroupHandle;                // +0x15bcec
     FixedHash::FixedHashMap<20, 16> mModelSounds;   // +0x15bcf0
     int mField30c;                            // +0x15bf24
     String_00a459d0 mAppDirectory;                   // +0x15bf28
     PlayingMap_00a459d0 mPlaying;                    // +0x15bf38
     AudioSystem_00a459d0();
-    virtual ~AudioSystem_00a459d0();
     virtual void EapdSlot();
     virtual void WindowSlot();
 };
 // @ 0x00a459d0
 AudioSystem_00a459d0::AudioSystem_00a459d0()
-    : mnCurrentContext(0), mbShowPrimitives(true), mbShowMicrophone(true), mbShowEffectiveGain(false),
+    : mpCurrentContext(0), mnCurrentContext(0), mbShowPrimitives(true), mbShowMicrophone(true), mbShowEffectiveGain(false),
       mCameraPosition(gZeroVector_00a459d0), mCameraLook(gZeroVector_00a459d0), mCameraUp(gZeroVector_00a459d0), mCameraRight(gZeroVector_00a459d0),
       mnPolyphony0(0), mnPolyphony1(0), mnPolyphony2(0), mnPolyphony3(0),
       mnMaximum0(-1), mnMaximum1(-1), mnMaximum2(-1), mnMaximum3(-1),
@@ -3439,53 +3522,9 @@ void Holder::Set(RefCountedBase* p)
         mp->OnLocaleChanged();
 }
 
-// @ 0x00a45d10
-cAudioSystem::~cAudioSystem()
-{
-    mSystem.mPlaying.DoFreeNodes(mSystem.mPlaying.mpBucketArray, mSystem.mPlaying.mnBucketCount);
-    mSystem.mPlaying.mnElementCount = 0;
-    if (mSystem.mPlaying.mnBucketCount > 1)
-        operator delete[](mSystem.mPlaying.mpBucketArray);
-    if ((((uintptr_t)mSystem.mAppDir.mpCapacity - (uintptr_t)mSystem.mAppDir.mpBegin) & ~1u) > 2 && mSystem.mAppDir.mpBegin)
-        operator delete[](mSystem.mAppDir.mpBegin);
-    FixedHashtable* ht = (FixedHashtable*)mSystem.mModelSoundIds;
-    ((cHashtableHeader*)ht)->DoFreeNodes3(ht->mpBucketArray, ht->mBucketCount);
-    void* d = ht->mpBucketArray;
-    ht->mElementCount = 0;
-    if ((unsigned int)ht->mBucketCount > 1 && d != ht->mPool) {
-        FixedPoolBase* pool = (FixedPoolBase*)((char*)ht + 0x70);
-        if (d < pool->mpBlock || pool->mpBlockEnd <= d) {
-            operator delete[](d);
-        } else {
-            *(void**)d = pool->mpHead;
-            pool->mpHead = d;
-        }
-    }
-    if (mSystem.mpGroupHandle)
-        mSystem.mpGroupHandle->Release();
-    if (mSystem.mpPreferences)
-        mSystem.mpPreferences->Release();
-    if (mSystem.mpCache)
-        mSystem.mpCache->Release();
-    if (mSystem.mpSocket)
-        mSystem.mpSocket->mSub.Release();
-    if (mSystem.mpVoiceManager)
-        mSystem.mpVoiceManager->Release();
-    if (mSystem.mpFactoryBinaryEAPD)
-        mSystem.mpFactoryBinaryEAPD->Release();
-    if (mSystem.mpEventModifier.mpObject)
-        mSystem.mpEventModifier.mpObject->Release();
-    if (mSystem.mpMixModeManager.mpObject)
-        mSystem.mpMixModeManager.mpObject->Release();
-    mSystem.mpEAPDAllocator = g_vtblEAPDAllocatorDtor;
-    if (mSystem.mpMsgServer) {
-        Server* srv = mSystem.mpMsgServer;
-        mSystem.mpMsgServer = 0;
-        Msg_RemoveHandler((int)srv, (int)mSystem.mpMsgHandler, (int)mSystem.mpMsgIDs,
-                          (int)mSystem.mnMsgIDCount, mSystem.mnMsgPriority);
-    }
-    SystemDtor_Destroy(this);
-}
+// @ 0x00a45d10 ??1AudioSystem_00a459d0@@UAE@XZ
+// The destructor is the compiler's own: every member drops what it holds, last to first. It is emitted with the
+// virtual table, which the constructor above brings in.
 
 // @ 0x00a45f30
 extern "C" void* __cdecl AudioSystem_Create() throw(...)
