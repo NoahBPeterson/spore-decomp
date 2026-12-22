@@ -61,3 +61,4 @@
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?Update@cCivModeStrategy@Simulator@@UAEXH@Z  00cfb2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?PostGameModeTransition@cCivModeStrategy@Simulator@@UAEXW4eGameMode@SP@@0@Z  00cfe5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FinishMaxLoad@cCivModeStrategy@Simulator@@QAEXXZ  00cfb660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?AddToProfile@cCivModeStrategy@Simulator@@UAE_NPAUProfileParent@@@Z  00cfadf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

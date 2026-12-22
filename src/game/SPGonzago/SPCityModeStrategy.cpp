@@ -2915,9 +2915,118 @@ void Strat::SignalCivEvent(int a, float b, float c, int d)
 void FUN_00cfab90(void)
 {}
 
+extern char gEmptyString[];                               // 0x01667bac
+// ---- serializer profile tree: the hash_map<uint32_t, ProfileNode*> of every serialized object at 0x0152d69c
+struct ProfileString {                                    // eastl::wstring
+    wchar_t* mpBegin;                                     // +0x00
+    wchar_t* mpEnd;                                       // +0x04
+    wchar_t* mpCapacity;                                  // +0x08
+    eastl::allocator mAllocator;                          // +0x0c
+    ProfileString() { mpBegin = (wchar_t*)gEmptyString; mpEnd = mpBegin; mpCapacity = (wchar_t*)(gEmptyString + 2); }
+    ProfileString(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(text); }
+    ~ProfileString()
+    {
+        if ((int)(((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    ProfileString& operator=(const ProfileString& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    void RangeInitialize(const wchar_t* text);                              // 0x00579a90
+    ProfileString& assign(const wchar_t* first, const wchar_t* last);       // 0x00423650
+    ProfileString& sprintf(const wchar_t* format, ...);                     // 0x0041e050
+};
+ProfileString operator+(const ProfileString& a, const ProfileString& b);    // 0x00688f00
+struct ProfileParentVec {
+    ProfileParent** mpBegin;
+    ProfileParent** mpEnd;
+    ProfileParent** mpCapacity;
+    // noalias: the call changes no local but the element it is given, so cl keeps the node in a register (codegen.md 20.6)
+    __declspec(noalias) void DoInsertValue(ProfileParent** position, ProfileParent* const& value);   // 0x00690b80
+    void push_back(ProfileParent* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) ProfileParent*(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct ProfileNode : ProfileParent {
+    uint32_t         mReserved10[2];                      // +0x10
+    ProfileParentVec mParents;                            // +0x18
+    uint32_t         mReserved24[2];                      // +0x24
+    ProfileString    mName;                               // +0x2c
+    uint32_t         mReserved3c[14];                     // +0x3c
+    ProfileNode(const void* object);                      // 0x00694e60
+};
+struct ProfileMapPair {
+    uint32_t first;
+    ProfileNode* second;
+    ProfileMapPair(uint32_t key, ProfileNode* node) : first(key), second(node) {}
+};
+struct ProfileMapIterator {
+    ProfileMapPair*  mpNode;
+    ProfileMapPair** mpBucket;
+    ProfileMapIterator() {}
+    ProfileMapIterator(ProfileMapPair* node, ProfileMapPair** bucket) : mpNode(node), mpBucket(bucket) {}
+    bool operator==(const ProfileMapIterator& x) const { return mpNode == x.mpNode; }
+};
+struct ProfileMapInsertResult { ProfileMapIterator mIterator; bool mbInserted; };
+struct ProfileUniqueKeys {};                              // eastl::true_type: the map has unique keys
+struct ProfileMap {
+    uint32_t         mReserved00;
+    ProfileMapPair** mpBucketArray;                       // +0x04
+    uint32_t         mnBucketCount;                       // +0x08
+    ProfileMapIterator end() { return ProfileMapIterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    __declspec(noalias) ProfileMapIterator find(const uint32_t& key);   // 0x00645ed0
+    ProfileMapInsertResult DoInsertValue(const ProfileMapPair& value, ProfileUniqueKeys);   // 0x007c3990
+    ProfileMapInsertResult insert(const ProfileMapPair& value) { return DoInsertValue(value, ProfileUniqueKeys()); }
+};
+extern ProfileMap gProfileNodes;                          // 0x0152d69c
+extern SP::cCultureSet gSpecialtyCultureSets[3];          // 0x0168caf0
+extern "C" unsigned int g_smDataSerializerList_cCultureSet[15];   // 0x0156fa30
+
+struct ProfileTreeNode : ProfileParent {
+    void PushChild(ProfileNode* const& node)
+    {
+        ((ProfileParentVec&)mChildren).push_back(reinterpret_cast<ProfileParent* const&>(node));
+    }
+    // The node of an object as a child of this one, created and named on first use (ProfileParent::GetOrCreate,
+    // 0x00695140, without the tag strings; retail inlines it).
+    __forceinline ProfileNode* AddNode(const void* object, const wchar_t* typeName)
+    {
+        ProfileMapIterator it = gProfileNodes.find((uint32_t)object);
+        if (it == gProfileNodes.end()) {
+            ProfileNode* node = new ("Simulator", 0, 0, 0, 0) ProfileNode(object);
+            ProfileString suffix;
+            suffix.sprintf(L" @ 0x%08x", object);
+            node->mName = ProfileString(typeName) + suffix;
+            PushChild(node);
+            node->mParents.push_back(this);
+            gProfileNodes.insert(ProfileMapPair((uint32_t)object, node));
+            return node;
+        }
+        ProfileNode* node = it.mpNode->second;
+        PushChild(it.mpNode->second);
+        it.mpNode->second->mParents.push_back(this);
+        return node;
+    }
+};
+
 // @ 0x00cfadf0
-void FUN_00cfadf0(void)
-{}
+// Adds the strategy and the three specialty culture sets to the serializer profile tree.
+bool Simulator::cCivModeStrategy::AddToProfile(ProfileParent* parent)
+{
+    ProfileNode* node = ((ProfileTreeNode*)parent)->AddNode(this, L"cCivModeStrategy");
+    if (node) {
+        for (int set = (int)gSpecialtyCultureSets; set < (int)(gSpecialtyCultureSets + 3); set += sizeof(SP::cCultureSet))
+            node->AddChild(set, g_smDataSerializerList_cCultureSet, L"cCultureSet");
+    }
+    return true;
+}
 
 extern "C" void* __cdecl memmove(void* pDest, const void* pSource, unsigned int nBytes);
 struct cCursorByteVec {
