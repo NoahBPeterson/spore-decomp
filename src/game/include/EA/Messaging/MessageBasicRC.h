@@ -13,7 +13,7 @@ namespace EA { namespace Messaging {
 // no retail address known): defined here because no module's closure generates it.
 class MessageRC : public IMessageRC {
  public:
-  MessageRC();
+  MessageRC() {}
   virtual ~MessageRC();
   virtual int AddRef();
   virtual int Release();
@@ -22,6 +22,8 @@ class MessageRC : public IMessageRC {
 template <int N>
 class MessageBasicRC : public MessageBasic<N>, public MessageRC {
  public:
+  MessageBasicRC() {}
+  MessageBasicRC(unsigned int id) : MessageBasic<N>(id) {}
 };
 #pragma pack(pop)
 }}  // namespace EA::Messaging
@@ -32,6 +34,7 @@ class MessageBasicRC : public EA::Messaging::MessageBasicRC<N> {
  public:
   unsigned int mRCFlags;
   MessageBasicRC() : mRCFlags(0) {}
+  MessageBasicRC(unsigned int id) : EA::Messaging::MessageBasicRC<N>(id), mRCFlags(0) {}
 };
 #pragma pack(pop)
 }  // namespace SP

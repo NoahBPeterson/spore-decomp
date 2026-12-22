@@ -17,6 +17,8 @@ class MessageBasic {
   Data mData[N];
   unsigned int mId;
   MessageBasic() : mId(0) {}
+  MessageBasic(unsigned int id) : mId(id) {}
+  void SetUint32(int i, unsigned int value) { mData[i].mUint32 = value; }
 };
 #pragma pack(pop)
 }}  // namespace EA::Messaging
