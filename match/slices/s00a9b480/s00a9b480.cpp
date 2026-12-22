@@ -1,11 +1,11 @@
 // Slice s00a9b480: Spore engine routines (naked transcription).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc).
 #include "types.h"
+#include <math.h>
 
 extern "C" void FUN_00537dc0();
 extern "C" void FUN_00a7f8d0();
 extern "C" void FUN_00a81a20();
-extern "C" void FUN_00a9b120();
 
 // @ 0x00a9b480  (762 bytes)
 __declspec(naked) void FUN_00a9b480()
@@ -944,416 +944,81 @@ __declspec(naked) void FUN_00a9b480()
     }
 }
 
-// @ 0x00a9b780  (329 bytes)
-__declspec(naked) void FUN_00a9b780()
+// Moves one particle with a single time step: acceleration, drag, position by the mean velocity, sprite spin.
+namespace port_00a9b780 {
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3& operator+=(const Vec3& b) { x += b.x; y += b.y; z += b.z; return *this; }
+    Vec3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+};
+__forceinline Vec3 operator*(const Vec3& v, float s) { return Vec3(v.x * s, v.y * s, v.z * s); }
+__forceinline Vec3 operator+(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+struct cMetaParticle {
+    char  mPad00[8];
+    float mAge;                         // +0x08
+    float mLife;                        // +0x0c
+    Vec3  mPosition;                    // +0x10
+    Vec3  mVelocity;                    // +0x1c
+    char  mPad28[0x44 - 0x28];
+    float mSpin;                        // +0x44
+    bool IsExpired() const { return mAge >= mLife; }
+};
+struct cMetaParticlesDescription {
+    char  mPad000[0x168];
+    float mDrag;                        // +0x168
+    char  mPad16c[0x278 - 0x16c];
+    float mAlignSpin;                   // +0x278
+    float mSpinDamping;                 // +0x27c
+};
+// 0x00a9b120, matched in src/game/Swarm/_at_00a90000.cpp: spins the sprite by the turn from the old velocity to the new.
+// The body is here because retail's compiler saw it: it keeps the old velocity in registers until just before the call.
+__declspec(noinline) void __cdecl ApplyTurnSpin(const cMetaParticlesDescription* pDescription, const Vec3* pOldVelocity,
+                                                const Vec3* pVelocity, float dt, cMetaParticle* p)
 {
-    __asm {
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x44
-        _emit 0x24
-        _emit 0x08
-        // movss xmm0, dword ptr [esp + 8]
-        _emit 0x83
-        _emit 0xEC
-        _emit 0x0C
-        // sub esp, 0xc
-        _emit 0x56
-        // push esi
-        _emit 0x8B
-        _emit 0x74
-        _emit 0x24
-        _emit 0x14
-        // mov esi, dword ptr [esp + 0x14]
-        _emit 0x0F
-        _emit 0x28
-        _emit 0xC8
-        // movaps xmm1, xmm0
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x58
-        _emit 0x4E
-        _emit 0x08
-        // addss xmm1, dword ptr [esi + 8]
-        _emit 0x0F
-        _emit 0x2F
-        _emit 0x4E
-        _emit 0x0C
-        // comiss xmm1, dword ptr [esi + 0xc]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x4E
-        _emit 0x08
-        // movss dword ptr [esi + 8], xmm1
-        _emit 0x72
-        _emit 0x09
-        // jb 0xa9b7aa
-        _emit 0x32
-        _emit 0xC0
-        // xor al, al
-        _emit 0x5E
-        // pop esi
-        _emit 0x83
-        _emit 0xC4
-        _emit 0x0C
-        // add esp, 0xc
-        _emit 0xC2
-        _emit 0x08
-        _emit 0x00
-        // ret 8
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x91
-        _emit 0xD0
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // movss xmm2, dword ptr [ecx + 0xd0]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x7E
-        _emit 0x20
-        // movss xmm7, dword ptr [esi + 0x20]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x99
-        _emit 0xCC
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // movss xmm3, dword ptr [ecx + 0xcc]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0xA9
-        _emit 0xD4
-        _emit 0x00
-        _emit 0x00
-        _emit 0x00
-        // movss xmm5, dword ptr [ecx + 0xd4]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x76
-        _emit 0x1C
-        // movss xmm6, dword ptr [esi + 0x1c]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x4E
-        _emit 0x24
-        // movss xmm1, dword ptr [esi + 0x24]
-        _emit 0x8B
-        _emit 0x41
-        _emit 0x0C
-        // mov eax, dword ptr [ecx + 0xc]
-        _emit 0x8D
-        _emit 0x56
-        _emit 0x1C
-        // lea edx, [esi + 0x1c]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xD0
-        // mulss xmm2, xmm0
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x58
-        _emit 0xD7
-        // addss xmm2, xmm7
-        _emit 0x0F
-        _emit 0x28
-        _emit 0xE2
-        // movaps xmm4, xmm2
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x52
-        _emit 0x08
-        // movss xmm2, dword ptr [edx + 8]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x62
-        _emit 0x04
-        // movss dword ptr [edx + 4], xmm4
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x4C
-        _emit 0x24
-        _emit 0x0C
-        // movss dword ptr [esp + 0xc], xmm1
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xD8
-        // mulss xmm3, xmm0
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xE8
-        // mulss xmm5, xmm0
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x58
-        _emit 0xD5
-        // addss xmm2, xmm5
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x52
-        _emit 0x08
-        // movss dword ptr [edx + 8], xmm2
-        _emit 0x0F
-        _emit 0x28
-        _emit 0xCE
-        // movaps xmm1, xmm6
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x58
-        _emit 0xCB
-        // addss xmm1, xmm3
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x1D
-        _emit 0x20
-        _emit 0x57
-        _emit 0x48
-        _emit 0x01
-        // movss xmm3, dword ptr [0x1485720]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x0A
-        // movss dword ptr [edx], xmm1
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0xA8
-        _emit 0x68
-        _emit 0x01
-        _emit 0x00
-        _emit 0x00
-        // movss xmm5, dword ptr [eax + 0x168]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xE8
-        // mulss xmm5, xmm0
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0x05
-        _emit 0x64
-        _emit 0x10
-        _emit 0x47
-        _emit 0x01
-        // mulss xmm0, dword ptr [0x1471064]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x5C
-        _emit 0xDD
-        // subss xmm3, xmm5
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xE3
-        // mulss xmm4, xmm3
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x62
-        _emit 0x04
-        // movss dword ptr [edx + 4], xmm4
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xD3
-        // mulss xmm2, xmm3
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x52
-        _emit 0x08
-        // movss dword ptr [edx + 8], xmm2
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x58
-        _emit 0x54
-        _emit 0x24
-        _emit 0x0C
-        // addss xmm2, dword ptr [esp + 0xc]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xCB
-        // mulss xmm1, xmm3
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x0A
-        // movss dword ptr [edx], xmm1
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xD0
-        // mulss xmm2, xmm0
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x58
-        _emit 0x56
-        _emit 0x18
-        // addss xmm2, dword ptr [esi + 0x18]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x58
-        _emit 0xE7
-        // addss xmm4, xmm7
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xE0
-        // mulss xmm4, xmm0
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x58
-        _emit 0x66
-        _emit 0x14
-        // addss xmm4, dword ptr [esi + 0x14]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x58
-        _emit 0xCE
-        // addss xmm1, xmm6
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x59
-        _emit 0xC8
-        // mulss xmm1, xmm0
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x46
-        _emit 0x10
-        // movss xmm0, dword ptr [esi + 0x10]
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x58
-        _emit 0xC1
-        // addss xmm0, xmm1
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x46
-        _emit 0x10
-        // movss dword ptr [esi + 0x10], xmm0
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x66
-        _emit 0x14
-        // movss dword ptr [esi + 0x14], xmm4
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x56
-        _emit 0x18
-        // movss dword ptr [esi + 0x18], xmm2
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x10
-        _emit 0x80
-        _emit 0x78
-        _emit 0x02
-        _emit 0x00
-        _emit 0x00
-        // movss xmm0, dword ptr [eax + 0x278]
-        _emit 0x0F
-        _emit 0x2E
-        _emit 0x05
-        _emit 0x78
-        _emit 0x53
-        _emit 0x48
-        _emit 0x01
-        // ucomiss xmm0, dword ptr [0x1485378]
-        _emit 0x9F
-        // lahf 
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x74
-        _emit 0x24
-        _emit 0x04
-        // movss dword ptr [esp + 4], xmm6
-        _emit 0xF3
-        _emit 0x0F
-        _emit 0x11
-        _emit 0x7C
-        _emit 0x24
-        _emit 0x08
-        // movss dword ptr [esp + 8], xmm7
-        _emit 0xF6
-        _emit 0xC4
-        _emit 0x44
-        // test ah, 0x44
-        _emit 0x7B
-        _emit 0x1B
-        // jnp 0xa9b8c0
-        _emit 0xD9
-        _emit 0x44
-        _emit 0x24
-        _emit 0x18
-        // fld dword ptr [esp + 0x18]
-        _emit 0x56
-        // push esi
-        _emit 0x51
-        // push ecx
-        _emit 0x8B
-        _emit 0x49
-        _emit 0x0C
-        // mov ecx, dword ptr [ecx + 0xc]
-        _emit 0xD9
-        _emit 0x1C
-        _emit 0x24
-        // fstp dword ptr [esp]
-        _emit 0x52
-        // push edx
-        _emit 0x8D
-        _emit 0x44
-        _emit 0x24
-        _emit 0x10
-        // lea eax, [esp + 0x10]
-        _emit 0x50
-        // push eax
-        _emit 0x51
-        // push ecx
-        call FUN_00a9b120
-        _emit 0x83
-        _emit 0xC4
-        _emit 0x14
-        // add esp, 0x14
-        _emit 0xB0
-        _emit 0x01
-        // mov al, 1
-        _emit 0x5E
-        // pop esi
-        _emit 0x83
-        _emit 0xC4
-        _emit 0x0C
-        // add esp, 0xc
-        _emit 0xC2
-        _emit 0x08
-        _emit 0x00
-        // ret 8
-    }
+    float vx = pOldVelocity->x;
+    float vy = pOldVelocity->y;
+    float turn = pVelocity->y * vx - pVelocity->x * vy;
+    float vz = pOldVelocity->z;
+    double s = (double)vx * vx;
+    s = s + (double)vz * vz;
+    s = s + (double)vy * vy;
+    float len = (float)sqrt(s);
+    if (len > 0.0f)
+        turn = turn / len;
+    float spin = p->mSpin;
+    float step = dt;
+    spin = spin - (pDescription->mSpinDamping * spin) * step;
+    p->mSpin = spin;
+    spin = spin - (pDescription->mAlignSpin * turn) * step;
+    p->mSpin = spin;
 }
+struct cMetaParticlesEffect {
+    char                       mPad00[0xc];
+    cMetaParticlesDescription* mpDescription;   // +0x0c
+    char                       mPad10[0xcc - 0x10];
+    Vec3                       mAcceleration;   // +0xcc
+    bool UpdateParticleCheap(cMetaParticle* p, float dt);
+};
+
+// @ 0x00a9b780  (329 bytes)
+bool cMetaParticlesEffect::UpdateParticleCheap(cMetaParticle* p, float dt)
+{
+    p->mAge += dt;
+    if (p->IsExpired())
+        return false;
+    Vec3& velocity = p->mVelocity;
+    const Vec3 oldVelocity(velocity);
+    velocity += mAcceleration * dt;
+    velocity *= 1.0f - mpDescription->mDrag * dt;
+    p->mPosition += (oldVelocity + velocity) * (dt * 0.5f);
+    if (mpDescription->mAlignSpin != 0.0f)
+        ApplyTurnSpin(mpDescription, &oldVelocity, &velocity, dt, p);
+    return true;
+}
+}  // namespace port_00a9b780
 
 // @ 0x00a9ba20  (349 bytes)
 // A gathered key row: two 32-bit values and a kind tag.
