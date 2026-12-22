@@ -4920,39 +4920,73 @@ struct E74 {                 // one record of the +0x1b8 array (0x68 bytes)
     void* mpOwner;           // +0x60
     char  mReserved64[0x04];
 };
+struct Vec3_006ead40 {
+    float x, y, z;
+    Vec3_006ead40() {}
+    Vec3_006ead40(const Vec3_006ead40& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_006ead40(float a, float b, float c) : x(a), y(b), z(c) {}
+};
+struct EffectOwner_006ead40 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void SetTransform(int index, void* transform);      // slot 5
+};
+struct HandleOwner_006ead40 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual int Create(float scale, const float* position);                 // slot 6
+    virtual void Move(float scale, const float* position, int handle);      // slot 7
+};
+struct Record_006ead40 {
+    char mReserved00[0x14];
+    float mStart;              // +0x14
+    E6 mXform;                 // +0x18
+    char mReserved2c[0x5c - 0x2c];
+    int mHandle;               // +0x5c
+    EffectOwner_006ead40* mpOwner;              // +0x60
+    int mReserved64;
+};
+struct RecordVector_006ead40 {
+    Record_006ead40* mpBegin;
+    Record_006ead40* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Record_006ead40& operator[](int i) { return mpBegin[i]; }
+};
+struct Effects_006ead40 {
+    char mReserved000[0x1b8];
+    RecordVector_006ead40 mRecords;       // +0x1b8
+    char mReserved1c0[0x1e0 - 0x1c0];
+    HandleOwner_006ead40* mpHandles;      // +0x1e0
+    Record_006ead40& GetRecord(int i) { return mRecords[i]; }
+    bool IsValid(int i) const { return i >= 0 && i < mRecords.size(); }
+    int size() const { return mRecords.size(); }
+};
+inline void SetScale_006ead40(E6* transform, float scale)
+{
+    transform->mScale = scale;
+    transform->mFlags |= 1;
+    transform->mCount++;
+}
 // @ 0x006ead40
 void S6::mad40(int idx, void* xf)
 {
-    char* self = (char*)this;
-    E74* e = (E74*)*(void**)(self + 0x1b8) + idx;
-    _ReadWriteBarrier();
-    void* o = e->mpOwner;
-    if (o) {
-        ((void(__thiscall*)(void*, int, void*))VFN(o, 0x14))(o, idx, xf);
+    Effects_006ead40* self = (Effects_006ead40*)this;
+    if (self->mRecords[idx].mpOwner) {
+        self->mRecords[idx].mpOwner->SetTransform(idx, xf);
         return;
     }
-    if (idx < 0)
-        return;
-    if (idx >= (*(int*)(self + 0x1bc) - *(int*)(self + 0x1b8)) / 0x68)
-        return;
-    E6* tr = &e->mXform;
-    tr->r537dc0(xf);
-    float v = e->mStart * tr->mScale;
-    tr->mFlags = tr->mFlags | 1;
-    tr->mCount = tr->mCount + 1;
-    tr->mScale = v;
-    void* h = *(void**)(self + 0x1e0);
-    if (h) {
-        float c[3];
-        c[0] = *(float*)((char*)xf + 4);
-        c[1] = *(float*)((char*)xf + 8);
-        c[2] = *(float*)((char*)xf + 0xc);
-        if (e->mHandle == 0)
-            e->mHandle =
-                ((int(__thiscall*)(void*, float, float*))VFN(h, 0x18))(h, 1.0f, c);
+    if (idx < 0 || idx >= self->mRecords.size()) return;
+    Record_006ead40& record = self->mRecords[idx];
+    E6& transform = record.mXform;
+    transform.r537dc0(xf);
+    SetScale_006ead40(&transform, record.mStart * transform.mScale);
+    HandleOwner_006ead40* const handles = self->mpHandles;
+    if (handles) {
+        const int handle = record.mHandle;
+        const Vec3_006ead40 position(*(const Vec3_006ead40*)((char*)xf + 4));
+        _ReadWriteBarrier();
+        if (handle == 0)
+            record.mHandle = handles->Create(1.0f, &position.x);
         else
-            ((void(__thiscall*)(void*, float, float*, int))VFN(h, 0x1c))(
-                h, 1.0f, c, e->mHandle);
+            handles->Move(1.0f, &position.x, handle);
     }
 }
 
