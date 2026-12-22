@@ -330,44 +330,89 @@ void __fastcall FUN_00cbc3c0(int s, int dummy, float p1, float p2, float p3,
 
 // ---------------------------------------------------------------------------
 // remove every projectile within the blast cone and release its reference
-// @ 0x00cbc7f0
-void __fastcall FUN_00cbc7f0(int s, int dummy, float p1, float p2, float p3,
-                             float p4, float p5, float p6)
+struct Vec3_s00cb_c7f0 {
+    float x, y, z;
+    Vec3_s00cb_c7f0() {}
+    Vec3_s00cb_c7f0(const Vec3_s00cb_c7f0& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00cb_c7f0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00cb_c7f0 operator*(float s) const { return Vec3_s00cb_c7f0(*this) *= s; }
+};
+static inline Vec3_s00cb_c7f0 Normalize_s00cb_c7f0(const Vec3_s00cb_c7f0& v)
 {
-	int* it = *(int**)(s + 0x5dc);
-	int* end = *(int**)(s + 0x5e0);
-	while (it != end)
-	{
-		int obj = *it;
-		typedef float* (__fastcall *PosFn)(void*, int);
-		float* pos = (float*)((PosFn)(*(int*)(*(int*)(*(int*)(obj + 0x120)) + 0x2c)))((void*)(obj + 0x120), 0);
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return v * inverse;
+}
+static inline void SubTo_s00cb_c7f0(Vec3_s00cb_c7f0& out, const Vec3_s00cb_c7f0& a, const Vec3_s00cb_c7f0& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+}
+struct Spatial_s00cb_c7f0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00cb_c7f0& GetPosition();   // +0x2c
+};
+struct Projectile_s00cb_c7f0 {
+    virtual int AddRef();              // +0x00
+    virtual int Release();             // +0x04
+    char pad004[0x120 - 0x04];
+    Spatial_s00cb_c7f0 mSpatial;               // +0x120
+    void Explode(void* pOwner);        // 0x00bdbc20
+};
+struct Reference_s00cb_c7f0 {
+    Projectile_s00cb_c7f0* mpObject;
+    ~Reference_s00cb_c7f0() { if (mpObject) mpObject->Release(); }
+};
+struct List_s00cb_c7f0 {
+    Reference_s00cb_c7f0* mpBegin;
+    Reference_s00cb_c7f0* mpEnd;
+    Reference_s00cb_c7f0* begin() { return mpBegin; }
+    Reference_s00cb_c7f0* end() { return mpEnd; }
+    Reference_s00cb_c7f0* erase(Reference_s00cb_c7f0* position)
+    {
+        if (position + 1 < mpEnd)
+            do_copy(position + 1, mpEnd, position);
+        --mpEnd;
+        mpEnd->~Reference_s00cb_c7f0();
+        return position;
+    }
+};
+struct Empire_s00cb_c7f0 {
+    int GetIndex();                    // 0x00c30c80
+};
+struct Weapons_s00cb_c7f0 {
+    char pad000[0x5dc];
+    List_s00cb_c7f0 mProjectiles;              // +0x5dc
+    void ExplodeInCone(Vec3_s00cb_c7f0 position, Vec3_s00cb_c7f0 direction);
+};
+static inline float Dot_s00cb_c7f0(const Vec3_s00cb_c7f0& a, const Vec3_s00cb_c7f0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
-		float dx = pos[0] - p1;
-		float dy = pos[1] - p2;
-		float dz = pos[2] - p3;
-		float inv = 1.0f / sqrtf(dx * dx + (dy * dy + dz * dz) + 1e-8f);
-		float dot = (dx * inv) * p4 + p5 * (dy * inv) + p6 * (dz * inv);
-
-		if (dot > 0.0f)
-		{
-			int e = FUN_01021300_ret();
-			int r = FUN_00c30c80((void*)e);
-			FUN_00bdbc20((void*)obj, 0, r + 0x504);
-
-			if (it + 1 < end)
-				do_copy(it + 1, end, it);
-			end = (int*)((char*)end - 4);
-			*(int**)(s + 0x5e0) = end;
-
-			int ref = *end;
-			if (ref != 0)
-				(*(void (__fastcall**)(void*, int))(*(int*)ref + 4))((void*)ref, 0);
-		}
-		else
-		{
-			it++;
-		}
-	}
+// @ 0x00cbc7f0
+void Weapons_s00cb_c7f0::ExplodeInCone(Vec3_s00cb_c7f0 position, Vec3_s00cb_c7f0 direction)
+{
+    Reference_s00cb_c7f0* it = mProjectiles.begin();
+    while (it != mProjectiles.end()) {
+        Projectile_s00cb_c7f0* pProjectile = it->mpObject;
+        Vec3_s00cb_c7f0 delta;
+        SubTo_s00cb_c7f0(delta, pProjectile->mSpatial.GetPosition(), position);
+        const Vec3_s00cb_c7f0 toTarget = Normalize_s00cb_c7f0(delta);
+        if (Dot_s00cb_c7f0(toTarget, direction) > 0.0f) {
+            pProjectile->Explode((char*)((Empire_s00cb_c7f0*)FUN_01021300_ret())->GetIndex() + 0x504);
+            it = mProjectiles.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
