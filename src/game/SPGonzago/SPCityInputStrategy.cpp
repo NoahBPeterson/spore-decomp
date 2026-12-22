@@ -996,25 +996,7 @@ extern "C" cPollinator* __cdecl Pollinator_0067cb30() throw(...);               
 struct cAppGlobal {
 };
 void* __cdecl operator new(uint32_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
-struct cSimSingleton {
-    void Func_AE37C0(int mode, Vector3 v);                    // 0x00ae37c0 (Vec3 by value, ret 0x10)
-    void Construct();                                      // 0x00ae5c30
-    static cSimSingleton* Instance();                      // inlined accessor over 0x0167a60c
-};
-cSimSingleton* gpSimSingleton = 0;                      // 0x0167a60c
 Vector3 gSelectionPoint;                               // 0x0169cc8c
-inline cSimSingleton* cSimSingleton::Instance()
-{
-    if (!gpSimSingleton) {
-        cSimSingleton* p = (cSimSingleton*)::operator new(0xc8, "Simulator/SimSingleton", 0, 0, 0, 0);
-        if (p)
-            p->Construct();
-        else
-            p = 0;
-        gpSimSingleton = p;
-    }
-    return gpSimSingleton;
-}
 // ---- items of slice s00cf3bf0 end
 
 // @ 0x00cf0e20
@@ -2531,6 +2513,45 @@ int CityInputStrategy_s00cf_3bf0::FUN_00cf4440(uint32_t arg1, uint32_t messageId
     return handled;
 }
 
+// The four callbacks that describe the city list to the noun manager.
+typedef void* (*GameDataFn_00cf44c0)();
+void* GameData_Create_00cf44c0();     // 0x00cd7d10
+void* GameData_Cast_00cf44c0();       // 0x00d3d420
+void* GameData_Write_00cf44c0();      // 0x00acdff0
+void* GameData_Read_00cf44c0();       // 0x00b1e500
+struct CityVector_00cf44c0 {
+    GameDataEntry** mpBegin;    // +0x00
+    GameDataEntry** mpEnd;      // +0x04
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    GameDataEntry* operator[](uint32_t i) const { return mpBegin[i]; }
+};
+struct CityList_00cf44c0 {
+    uint32_t mPad00;            // +0x00
+    CityVector_00cf44c0 mData;        // +0x04
+};
+struct NounManager_00cf44c0 {
+    CityList_00cf44c0* GetGameDataVector(GameDataFn_00cf44c0 create, GameDataFn_00cf44c0 cast, GameDataFn_00cf44c0 write, GameDataFn_00cf44c0 read, uint32_t type);  // 0x00b21340
+};
+
+// The selection point is passed by value through its own copy constructor.
+struct Point_00cf44c0 {
+    float x, y, z;
+    Point_00cf44c0(const Point_00cf44c0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct SimSingleton_00cf44c0 {
+    char mPad[0xc8];
+    SimSingleton_00cf44c0();                                     // 0x00ae5c30
+    void Notify(int mode, Point_00cf44c0 v);                     // 0x00ae37c0
+    static SimSingleton_00cf44c0* Instance();
+};
+extern SimSingleton_00cf44c0* g_167a60c_00cf44c0;             // 0x0167a60c
+inline SimSingleton_00cf44c0* SimSingleton_00cf44c0::Instance()
+{
+    if (!g_167a60c_00cf44c0)
+        g_167a60c_00cf44c0 = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton_00cf44c0;
+    return g_167a60c_00cf44c0;
+}
+
 // @ 0x00cf44c0
 bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vector3* pPos)
 {
@@ -2538,29 +2559,37 @@ bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vector3* pPos)
     AppModeSpace()->mVec = pos;
     mpRollover->Func_E35350();
 
-    SP::GameTimeManager()->DecPauseGate(0x4bf38a6);
-    if (SP::GameTimeManager()->GetPauseGateCount(0x4bf38a8) > 0)
-        SP::GameTimeManager()->TogglePauseGate(0x4bf38a8);
+    {
+        SP::cGameTimeManager* const tm = SP::GameTimeManager();
+        tm->DecPauseGate(0x4bf38a6);
+    }
+    {
+        SP::cGameTimeManager* const tm = SP::GameTimeManager();
+        if (tm->GetPauseGateCount(0x4bf38a8) > 0) {
+            SP::cGameTimeManager* const tm2 = SP::GameTimeManager();
+            tm2->TogglePauseGate(0x4bf38a8);
+        }
+    }
 
-    ((cGameInputManager*)SP::GameInputManager())->mField110--;
+    cGameInputManager* const input = (cGameInputManager*)SP::GameInputManager();
+    input->mField110--;
     cCameraControl* cam = (cCameraControl*)SP::ActiveGameCamera();
     if (cam)
         cam->mbFlag364 = true;
 
-    GameDataList* list = ((NounMgr_s00cf_3bf0*)SP::NounManager())->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
-                                                          (void*)0x00acdff0, (void*)0x00b1e500,
-                                                          0x18c43e8);
-    for (uint32_t i = 0; i < (uint32_t)(list->mEntries.mpEnd - list->mEntries.mpBegin); ++i) {
-        GameDataEntry* entry = list->mEntries.mpBegin[i];
+    NounManager_00cf44c0* const nouns = (NounManager_00cf44c0*)SP::NounManager();
+    const CityVector_00cf44c0& cities = nouns->GetGameDataVector(GameData_Create_00cf44c0, GameData_Cast_00cf44c0, GameData_Write_00cf44c0, GameData_Read_00cf44c0, 0x18c43e8)->mData;
+    for (uint32_t i = 0; i < cities.size(); ++i) {
+        GameDataEntry* entry = cities[i];
         if (entry->mSub.IsLive())
             ((cCity_s00bd_91e0*)entry)->CountEmptyBuildings();
     }
 
-    cSimSingleton::Instance()->Func_AE37C0(10, gSelectionPoint);
+    SimSingleton_00cf44c0::Instance()->Notify(10, *(const Point_00cf44c0*)&gSelectionPoint);
 
     void* profile = ((SP::cCivilization_s00be_eb70*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization())->GetSpeciesProfile();
     ((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(0x3d1afc95, ((SP::cSpeciesProfile*)profile)->animatedCreatureKey);
-    ((PaintSystemHost*)SP::GameModeManager())->SetPlayMode(gAppNameTag);
+    ((PaintSystemHost*)SP::GameModeManager())->SetPlayMode(SP::kSpaceMode);
     return true;
 }
 
