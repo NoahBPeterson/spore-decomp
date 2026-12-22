@@ -3883,13 +3883,16 @@ struct TextureMap_s00a2_90b0 {
     struct value_type { Key12 first; TextureRef_s00a2_90b0 second;
         value_type(const Key12& k, const TextureRef_s00a2_90b0& v) : first(k), second(v) {} };
     struct node_type { value_type mValue; node_type* mpNext; };
-    struct iterator { node_type* mpNode; node_type** mpBucket;
-        iterator() {}
-        iterator(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
-        explicit iterator(node_type** b) : mpNode(*b), mpBucket(b) {}
-        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    struct iterator_base { node_type* mpNode; node_type** mpBucket;
+        iterator_base() {}
+        iterator_base(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
         void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
         void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; } };
+    struct iterator : iterator_base {
+        iterator() {}
+        iterator(node_type* p, node_type** b) : iterator_base(p, b) {}
+        explicit iterator(node_type** b) : iterator_base(*b, b) {}
+        iterator(const iterator& x) : iterator_base(x.mpNode, x.mpBucket) {} };
     friend bool operator==(const iterator& a, const iterator& b) { return a.mpNode == b.mpNode; }
     friend bool operator!=(const iterator& a, const iterator& b) { return a.mpNode != b.mpNode; }
     struct insert_return_type { iterator first; bool second;
@@ -4058,6 +4061,7 @@ struct Stopwatch_s00a2_90b0 {
     char pad[0x14];
     float coeff;                        // +0x14
     Stopwatch_s00a2_90b0(int a, bool b);           // 0x0093a560
+    ~Stopwatch_s00a2_90b0() {}
     void Restart();                     // 0x00571e80
     __int64 GetElapsedTimeF();          // 0x0093a3a0
 };
@@ -8981,44 +8985,22 @@ void Sys_s00a2_90b0::SweepLRU()
         return;
     Stopwatch_s00a2_90b0 sw(3, false);
     ((EA::Stopwatch*)&sw)->Restart();
-    if ((unsigned)mCurrentBytes <= (unsigned)mCacheSizeLimit)
-        return;
-    do {
-        if (mLRUIterNode == (TexNode_s00a2_90b0*)mActiveTable.mpBuckets[mActiveTable.mnBuckets]) {
-            TexNode_s00a2_90b0** b = (TexNode_s00a2_90b0**)mActiveTable.mpBuckets;
-            TexNode_s00a2_90b0* n = *b;
-            if (!n) {
-                ++b;
-                while (!*b)
-                    ++b;
-                n = *b;
-            }
-            mLRUIterNode = n;
-            mLRUIterBucket = (TexNode_s00a2_90b0**)b;
-        }
-        TexObj* obj = mLRUIterNode->value;
-        if (SystemTime() - obj->time <= mRemoveOlderThanSec) {
-            TexNode_s00a2_90b0* n = mLRUIterNode->next;
-            mLRUIterNode = n;
-            while (!n) {
-                mLRUIterBucket += 1;
-                n = *mLRUIterBucket;
-                mLRUIterNode = n;
-            }
+    TextureMap_s00a2_90b0::iterator& next = *(TextureMap_s00a2_90b0::iterator*)&mLRUIterNode;
+    while ((unsigned)mCurrentBytes > (unsigned)mCacheSizeLimit) {
+        if (next.mpNode == ((TextureMap_s00a2_90b0*)&mActiveTable)->end().mpNode)
+            next = ((TextureMap_s00a2_90b0*)&mActiveTable)->begin();
+        TexObj* const obj = next.mpNode->mValue.second.mpObject;
+        const double time = obj->time;
+        if (SystemTime() - time > mRemoveOlderThanSec) {
+            const int size = obj->size;
+            mCurrentBytes -= size;
+            next = ((TextureMap_s00a2_90b0*)&mActiveTable)->erase(next);
         } else {
-            mCurrentBytes -= obj->size;
-            HIter_s00a2_90b0 it;
-            it.node = mLRUIterNode;
-            it.bucket = (HNode**)mLRUIterBucket;
-            HIter_s00a2_90b0 tmp;
-            HIter_s00a2_90b0* res = mActiveTable.eraseNode(it, &tmp);
-            mLRUIterNode = (TexNode_s00a2_90b0*)res->node;
-            mLRUIterBucket = (TexNode_s00a2_90b0**)res->bucket;
+            next.increment();
         }
-        __int64 elapsed = sw.GetElapsedTimeF();
-        if ((double)elapsed * sw.coeff > (double)(unsigned)mTimeSliceUSec)
+        if (sw.GetElapsedTimeF() * sw.coeff > (unsigned)mTimeSliceUSec)
             break;
-    } while ((unsigned)mCurrentBytes > (unsigned)mCacheSizeLimit);
+    }
 }
 
 // @ 0x00a29be0
