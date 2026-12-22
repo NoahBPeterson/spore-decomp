@@ -215,3 +215,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?ConnectSubmixTree@SysLike@@QAE_NXZ  00a2a020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Tick@Submix_s00a2_f660@@UAEXII@Z  00a2fac0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?FUN_00a31dc0@cSystem@@QAE_NIPAX@Z  00a31dc0  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?RemoveFromList@AudioSystem_s00a2_5c40@@QAEXPAX@Z  00a25ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -7248,24 +7248,64 @@ void AudioSystem_s00a2_5c40::Update(float dt)
     }
 }
 
+// The list RemoveFromList works on (eastl::list of counted pointers in a fixed pool that overflows to the heap).
+namespace PendingList_00a25ed0 {
+struct PendingItem { virtual void AddRef(); virtual void Release(); };
+struct ItemRef {
+    PendingItem* mpObject;
+    ItemRef(PendingItem* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~ItemRef() { if (mpObject) mpObject->Release(); }
+};
+struct NodeBase { NodeBase* mpNext; NodeBase* mpPrev;
+    void remove() { mpPrev->mpNext = mpNext; mpNext->mpPrev = mpPrev; } };
+struct PendingNode : NodeBase { PendingItem* mValue; };
+struct Pool {
+    struct Link { Link* mpNext; };
+    Link* mpHead; void* mpNext; void* mpPoolBegin; void* mpPoolEnd;
+    void deallocate(void* p)
+    {
+        if (p >= mpPoolBegin && p < mpPoolEnd) {
+            ((Link*)p)->mpNext = mpHead;
+            mpHead = (Link*)p;
+        } else {
+            operator delete[](p);
+        }
+    }
+};
+struct List {
+    struct iterator {
+        PendingNode* mpNode;
+        iterator() {}
+        explicit iterator(const NodeBase* p) : mpNode((PendingNode*)p) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+        iterator& operator++() { mpNode = (PendingNode*)mpNode->mpNext; return *this; }
+        PendingItem*& operator*() const { return mpNode->mValue; }
+        bool operator==(const iterator& x) const { return mpNode == x.mpNode; }
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    NodeBase mNode; Pool mAllocator;
+    iterator begin() { return iterator(mNode.mpNext); }
+    iterator end() { return iterator(&mNode); }
+    void DoErase(NodeBase* pNode) { pNode->remove(); mAllocator.deallocate(pNode); }
+    iterator erase(iterator position) { ++position; DoErase(position.mpNode->mpPrev); return position; }
+};
+}
+
 // @ 0x00a25ed0
 void AudioSystem_s00a2_5c40::RemoveFromList(void* item)
 {
-    if (!item) return;
-    void* header = mList_157c60;                 // intrusive list header
-    for (void* cur = header; cur != mList_157c60; cur = *(void**)cur) {
-        void* node = *(void**)((uchar*)cur + 8);
-        if (node) ((void(__thiscall*)(void*))vc_s00a2_5c40(node, 0))(node);
-        if (node == item) {
-            if (mpX_158f48 == cur) mpX_158f48 = *(void**)mpX_158f48;
-            void* n = *(void**)((uchar*)*(void**)cur + 4);
-            // unlink
-            void* a = *(void**)n;
-            *(void**)((uchar*)n + 4 ? 0 : 0) = 0; (void)a;
-            ((void(__thiscall*)(void*))vc_s00a2_5c40(item, 4))(item);
+    using namespace PendingList_00a25ed0;
+    if (!item)
+        return;
+    for (List::iterator it = ((List*)&mList_157c60)->begin(); it != ((List*)&mList_157c60)->end(); ++it) {
+        ItemRef current(*it);
+        if (current.mpObject == (PendingItem*)item) {
+            if (*((List::iterator*)&mpX_158f48) == it)
+                ++*((List::iterator*)&mpX_158f48);
+            ((List*)&mList_157c60)->erase(it);
+            ((PendingItem*)item)->Release();
             return;
         }
-        if (node) ((void(__thiscall*)(void*))vc_s00a2_5c40(node, 4))(node);
     }
 }
 
