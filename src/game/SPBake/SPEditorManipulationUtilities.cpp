@@ -4487,6 +4487,18 @@ template<int N> struct bitset_s0048_6910 {
         if (i < N) return (mWord[i >> 5] & (1u << (i % 32))) != 0;
         return false;
     }
+    // The same test with the word and the result kept in locals, as retail's unoptimized callers show it.
+    bool Test(uint32_t i) const {
+        uint32_t w;
+        bool r;
+        if (i < N) {
+            w = mWord[i >> 5];
+            r = (w & (1u << (i % 32))) != 0;
+        } else {
+            r = false;
+        }
+        return r;
+    }
 };
 namespace SP {
 class cSPEditorBlock_s0048_6910;
@@ -6981,14 +6993,17 @@ bool cSPEditorLimbJoint_s0048_6910::UpdateLength(bool b)
 }  // namespace SP
 
 // @ 0x00486d40
+// Snaps the joint's target position when the block accepts it (and the upper joint has no length yet), and keeps
+// the block's flag 15 in step with that. The local names give retail's stack slots: the unoptimized build orders
+// locals by a hash of their names.
 namespace SP {
 bool cSPEditorLimbJoint_s0048_6910::IsValid()
 {
     bool changed = false;
     float len = GetLength();
     cSPVector3_s0048_6910 out;
-    bool flag;
-    if (FUN_004974e0(mJointBlock, mTargetPosition, &out, &flag, 1.0f, 0)) {
+    bool bSnapped;
+    if (FUN_004974e0(mJointBlock, mTargetPosition, &out, &bSnapped, 1.0f, 0)) {
         if (mUpperJoint == 0 || mUpperJoint->GetLength() == 0.0f) {
             mTargetPosition = out;
             mJointBlock->SetFlag(0xf, true);
@@ -6996,7 +7011,7 @@ bool cSPEditorLimbJoint_s0048_6910::IsValid()
         }
     }
     if (!changed) {
-        if (mJointBlock->mFlags.test(0xf))
+        if (mJointBlock->mFlags.Test(0xf))
             mJointBlock->SetFlag(0xf, false);
     }
     return changed;
