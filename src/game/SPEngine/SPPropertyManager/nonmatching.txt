@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
-006a3430 162 Euler-from-matrix: original uses x87 fpatan/fsqrt chains; C atan2f/sqrtf cannot reproduce the exact fpu sequence; equiv: UNSUPPORTED (unresolved ref _atan2f_) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+006a3430 162 Euler-from-matrix: original uses x87 fpatan/fsqrt chains; C atan2f/sqrtf cannot reproduce the exact fpu sequence; equiv: UNSUPPORTED (unresolved ref _atan2f_) flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 006a4770 80 vector<0x18> ctor: value-local construction order/frame differs (cl uses x87 vs SSE constant-pool moves); /arch:SSE still not identical flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 006a5e10 67 frame: R49 (2026-11-17): retail EH has this-vector dtor (0x554b10) + string16 tmp (0x530670) with no normal-path dtor; tried scoped tmp, guard dismissed, const-ref temporary | Earlier note: vector<basic_string> ctor: helper call/frame schedule differs; equiv PASS (887 valid inputs, 100% coverage)
 006a9790 731 cPropCheat::Execute complete; EH-state/message-temp layout and register choices differ
