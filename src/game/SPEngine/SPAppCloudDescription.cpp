@@ -13,6 +13,7 @@ extern "C" char gCreatureAbilityVtable[]; // 0x013ef094
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
+#include "EA/ArgScript/cIParser.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/StreamAdapter.h"
 #include "eastl/string.h"
@@ -1617,34 +1618,53 @@ void cCloudSourceCommand::Speed(EA::ArgScript::cArguments* args)
     if (args->HasFlag("scaleExisting")) mParams->mFlags |= 0x2000000u;
 }
 
+// A min/max pair written as one value (the delay and strength ranges at +0x200 and +0x208).
+struct FloatRange { float mMin, mMax; };
+static inline FloatRange MakeFloatRange(float v, float w)
+{
+    FloatRange r;
+    r.mMin = v - w;
+    r.mMax = v + w;
+    return r;
+}
+static inline EA::ArgScript::cIParser* TypedParser(void* p) { return (EA::ArgScript::cIParser*)p; }
+
 // @ 0x00f54290
 void cCloudSourceCommand::Delay(EA::ArgScript::cArguments* args)
 {
-    int n;
     args->MainArguments(0);
     mParams->mFlags |= 0x80000u;
 
+    int n;
     const char* const* a = args->OptionArguments("delay", &n, 1, 2);
-    if (a) {
-        float v = ParseFloat(mParser, a[0]);
-        float b = (n > 1) ? ParseFloat(mParser, a[1]) : 0.0f;
-        mParams->mDelayMin = v - b;
-        mParams->mDelayMax = v + b;
+    if (a != 0) {
+        float v = TypedParser(mParser)->ParseFloat(a[0]);
+        float w = 0.0f;
+        if (n > 1)
+            w = TypedParser(mParser)->ParseFloat(a[1]);
+        *(FloatRange*)&mParams->mDelayMin = MakeFloatRange(v, w);
     }
+
     a = args->OptionArguments("strength", &n, 1, 2);
-    if (a) {
-        float v = ParseFloat(mParser, a[0]);
-        float b = (n > 1) ? ParseFloat(mParser, a[1]) : 0.0f;
-        mParams->mStrengthMin = v - b;
-        mParams->mStrengthMax = v + b;
+    if (a != 0) {
+        float v = TypedParser(mParser)->ParseFloat(a[0]);
+        float w = 0.0f;
+        if (n > 1)
+            w = TypedParser(mParser)->ParseFloat(a[1]);
+        *(FloatRange*)&mParams->mStrengthMin = MakeFloatRange(v, w);
     }
+
     a = args->OptionArguments("turn", &n, 1, 0x7fffffff);
-    if (a) {
+    if (a != 0) {
         mParams->mTurnMin = EA::ArgScript::ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
-        mParams->mTurnMax = (n < 2) ? 0.0f : EA::ArgScript::ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
+        if (n > 1)
+            mParams->mTurnMax = EA::ArgScript::ParseRangedFloat(mParser, a[1], 0.0f, 1.0f);
+        else
+            mParams->mTurnMax = 0.0f;
     }
+
     a = args->OptionArguments("mix", 1);
-    if (a)
+    if (a != 0)
         mParams->mMix = EA::ArgScript::ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
 
     if (args->HasFlag("wait"))

@@ -2,3 +2,4 @@ slices/s00ebebc0/s00ebebc0.cpp  ?FUN_00ebecc0@@YAXPAMH@Z  00ebecc0  /O2 /MD /Gy 
 slices/s00ebebc0/s00ebebc0.cpp  ?FUN_00ebebc0@@YAHXZ  00ebebc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ebebc0/s00ebebc0.cpp  ?swap@EventVector@@QAEXAAU1@@Z  00ebf480  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ebebc0/s00ebebc0.cpp  ?FUN_00ebf530@@YAXPAUBadge_ebf530@@0@Z  00ebf530  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ebebc0/s00ebebc0.cpp  ?DoInsertFromIterator@ItemVector@port_009c1b70@port_00715ec0@port_00ebefa0@@QAEXPAPAUObject@234@PBQAU5234@1UForwardTag@234@@Z  00ebefa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

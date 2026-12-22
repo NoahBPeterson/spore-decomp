@@ -326,62 +326,6 @@ PulseVec::~PulseVec()
         operator_delete_array(mpBegin);
 }
 
-// vector<cWindowPulse*>::insert(pos, n, value) - grow (or shift) then fill.
-// @ 0x00ea1220
-void PulseVec::insert(void* pos, u32 n, void* value)
-{
-    u32 spare = (u32)((char*)mpCap - (char*)mpEnd) >> 2;
-    if (spare < n) {
-        u32 len = (u32)((char*)mpEnd - (char*)mpBegin) >> 2;
-        u32 newCap = len * 2;
-        if (len == 0)
-            newCap = 1;
-        u32 want = len + n;
-        if (want > newCap)
-            newCap = want;
-        void* dst = newCap
-            ? operator_new(newCap * 4, "Simulator", 0, 0,
-                           "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                           0xd1)
-            : 0;
-        char* out = (char*)dst;
-        char* first = (char*)mpBegin;
-        char* at = (char*)pos;
-        u32 headBytes = (u32)(at - first);
-        memcpy(out, first, headBytes);
-        out += headBytes;
-        char* fillEnd = out + n * 4;
-        u32* q = (u32*)out;
-        while ((char*)q != fillEnd) {
-            *(u32*)q = *(u32*)value;
-            q += 1;
-        }
-        out = fillEnd;
-        u32 tailBytes = (u32)((char*)mpEnd - at);
-        memcpy(out, at, tailBytes);
-        out += tailBytes;
-        if (mpBegin)
-            operator_delete_array(mpBegin);
-        mpBegin = dst;
-        mpEnd = out;
-        mpCap = (char*)dst + newCap * 4;
-        return;
-    }
-    if (n == 0)
-        return;
-    char* at = (char*)pos;
-    char* oldEnd = (char*)mpEnd;
-    u32 tailBytes = (u32)(oldEnd - at);
-    memmove(oldEnd + n * 4, at, tailBytes);
-    u32* q = (u32*)at;
-    u32* fillEnd = q + n;
-    while (q != fillEnd) {
-        *(u32*)q = *(u32*)value;
-        q += 1;
-    }
-    mpEnd = oldEnd + n * 4;
-}
-
 // cCityMusicEditor constructor.
 // @ 0x00ea0ea0
 cCityMusicEditor* __fastcall FUN_00ea0ea0(cCityMusicEditor* self)
@@ -549,66 +493,7 @@ void __fastcall FUN_00ea1470(cCityMusicEditor* self)
     self->mpVtbl_04 = (void*)vtbl_PaintSystem;
     self->mpVtbl_00 = (void*)vtbl_ITracerBase;
 }
-
-// Re-create the per-vehicle pulse reporters.
-// @ 0x00ea1570
-void __fastcall FUN_00ea1570(cCityMusicEditor* self)
-{
-    u32 count = (u32)((char*)self->mPulses.mpEnd - (char*)self->mPulses.mpBegin) >> 2;
-    for (u32 i = 0; i < count; ++i) {
-        cWindowPulse* item = ((cWindowPulse**)self->mPulses.mpBegin)[i];
-        IWinNode* w = (IWinNode*)((char*)item + 0x0c);  // item window interface
-        if (w) {
-            w->v108(item);
-            w->v98();
-        }
-        if (w) {
-            *((IWinNode**)((char*)item + 0x0c)) = 0;
-            ((IRef4*)w)->Release();
-        }
-        w = (IWinNode*)((char*)item + 0x0c);
-        if (w) {
-            w->v104(item);
-            w->v98();
-            IWinNode* owner = (IWinNode*)w->v10();
-            owner->ve8(w);
-        }
-    }
-
-    u32 want = (u32)self->mConfig.mNumLogReporters + 2;
-    u32 have = (u32)((char*)self->mPulses.mpEnd - (char*)self->mPulses.mpBegin) >> 2;
-    if (have < want) {
-        u32 zero = 0;
-        self->mPulses.insert(self->mPulses.mpEnd, want - have, &zero);
-    } else {
-        self->mPulses.erase((char*)self->mPulses.mpBegin + want * 4, self->mPulses.mpEnd);
-    }
-
-    for (u32 i = 0; i < want; ++i) {
-        void* mem = operator_new(0x14, "Audio", 0, 0, 0, 0);
-        cWindowPulse* created;
-        if (!mem) {
-            created = 0;
-        } else {
-            void** p = (void**)mem;
-            p[0] = (void*)vtbl_Reporter_00;
-            p[1] = (void*)vtbl_Reporter_04;
-            p[2] = 0;
-            p[3] = 0;
-            p[4] = (void*)0x3f800000;
-            created = (cWindowPulse*)mem;
-        }
-        cWindowPulse* old = ((cWindowPulse**)self->mPulses.mpBegin)[i];
-        if (created != old) {
-            if (created)
-                ((IRef0*)created)->AddRef();
-            ((cWindowPulse**)self->mPulses.mpBegin)[i] = created;
-            if (old)
-                ((IRef4*)old)->Release();
-        }
-    }
-    FUN_00ea1060(self);
-}
+void __fastcall FUN_00ea1570(cCityMusicEditor* self);
 
 // @ 0x00ea1710  (this == editor+4)
 char cCityMusicHandler::HandleMessage(int id, Message* msg)
@@ -831,3 +716,233 @@ unsigned cCityMusicEditor::DoMessage(int unused, Message* msg)
     }
     return 0;
 }
+
+// ---------------------------------------------------------------------------
+// 0x00ea1220: the same code as 0x00cbc200, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ea1220 {
+namespace port_00cbc200 {
+struct StarVec {
+    void** mpBegin;     // +0x00
+    void** mpEnd;       // +0x04
+    void** mpCapacity;  // +0x08
+    u32    mAlloc[2];   // +0x0c
+    void FUN_00ea1220(void* pPos, u32 n, const void* pValue);
+};
+struct IStarObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct StarRef {
+    IStarObject* mpObject;
+    StarRef(const StarRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~StarRef() { if (mpObject) mpObject->Release(); }
+};
+struct StarIter { StarRef* mpCurrent; StarIter() : mpCurrent(0) {} };
+struct StarTag {};
+StarIter __cdecl StarUninitCopy(const StarRef* first, const StarRef* last, StarRef* dest, StarTag);
+void __cdecl StarCopyBackward(StarRef* first, StarRef* last, StarRef* destEnd);
+void __cdecl StarFill(StarRef* first, StarRef* last, const StarRef* value);
+void __cdecl StarFillN(StarRef* dest, unsigned n, const StarRef* value, StarTag);
+void* __cdecl StarAllocate(unsigned n, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl StarDeallocate(void* p);
+static __forceinline StarRef* StarCopyTail(StarRef* first, StarRef* last, StarRef* dest)
+{
+    StarTag tag;
+    const StarIter i(StarUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void StarFillTail(StarRef* dest, unsigned n, const StarRef* value)
+{
+    StarTag tag;
+    StarFillN(dest, n, value, tag);
+}
+static __forceinline StarRef* StarRelocate(StarRef* first, StarRef* last, StarRef* dest)
+{
+    return (StarRef*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct StarVector {
+    StarRef *mpBegin, *mpEnd, *mpCapacity;
+    u32 mAllocator;
+    static StarRef* DoAllocate(unsigned n)
+    {
+        return n ? (StarRef*)StarAllocate(n * sizeof(StarRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    __forceinline void Insert(StarRef* position, unsigned n, const StarRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const StarRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                StarRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    StarCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    StarCopyBackward(position, pEnd - n, pEnd);
+                    StarFill(position, position + n, &temp);
+                } else {
+                    StarFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    StarCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    StarFill(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            StarRef* const pNewData = DoAllocate(nNewSize);
+            StarRef* pNewEnd = StarRelocate(mpBegin, position, pNewData);
+            StarFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = StarRelocate(position, mpEnd, pNewEnd);
+            if (mpBegin)
+                StarDeallocate(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+
+// @ 0x00ea1220
+void StarVec::FUN_00ea1220(void* pPos, u32 n, const void* pValue)
+{
+    ((StarVector*)this)->Insert((StarRef*)pPos, n, *(const StarRef*)pValue);
+}
+}
+}  // namespace port_00ea1220
+
+// ---------------------------------------------------------------------------
+// 0x00ea1570: the same code as 0x00ea4cb0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00ea1570 {
+typedef unsigned int uint;
+#define PVCAT2(a, b) a##b
+#define PVCAT(a, b) PVCAT2(a, b)
+#define PV virtual void PVCAT(pv_, __COUNTER__)();
+#define PV2 PV PV
+#define PV4 PV2 PV2
+#define PV8 PV4 PV4
+#define PV16 PV8 PV8
+struct IWnd {
+    virtual void AddRef();                        // 0x00
+    virtual void Release();                       // 0x04
+    PV                                            // 0x08
+    virtual void* GetChild(uint id);              // 0x0c
+    virtual IWnd* Slot10();                       // 0x10
+    PV4 PV                                        // 0x14..0x24
+    virtual void  Slot28(int a, int b);           // 0x28
+    PV16 PV4                                      // 0x2c..0x78
+    virtual void  Slot7c(int a, int b);           // 0x7c
+    PV4 PV2                                       // 0x80..0x94
+    virtual void  Slot98();                       // 0x98
+    PV8 PV4                                       // 0x9c..0xc8
+    virtual void  SlotCC(void** out);             // 0xcc
+    virtual void  SlotD0(void** out);             // 0xd0
+    PV4 PV                                        // 0xd4..0xe4
+    virtual void  SlotE8(void* p);                // 0xe8
+    PV                                            // 0xec
+    virtual void* SlotF0(uint id, int a);         // 0xf0
+    PV4                                           // 0xf4..0x100
+    virtual void  Slot104(void* p);               // 0x104
+    virtual void  Slot108(void* p);               // 0x108
+};
+// The first base of cWindowPulse (vtable at +0).
+struct IRefCount {
+    virtual void AddRef();                        // 0x00
+    virtual void Release();                       // 0x04
+};
+// The second base of cWindowPulse (vtable at +4, member at +8).
+struct PulseBase {
+    virtual void Slot00();                        // 0x00
+    virtual void Slot04();                        // 0x04
+    virtual void Slot08();                        // 0x08
+    virtual void Slot0c();                        // 0x0c
+    void* mp08;                                   // +0x08
+    PulseBase() : mp08(0) {}
+};
+struct cWindowPulse : IRefCount, PulseBase {
+    IWnd* mpWindow;                               // +0x0c
+    float mF10;                                   // +0x10
+    cWindowPulse() : mpWindow(0), mF10(1.0f) {}
+    static void* operator new(uint size, const char* name, int a, int b, int c, int d);
+};
+// Element of the pulse vector: a ref-counted pointer to a cWindowPulse.
+struct PulseRef {
+    cWindowPulse* mpPulse;                        // +0x00
+    PulseRef& operator=(cWindowPulse* p)
+    {
+        cWindowPulse* old = mpPulse;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mpPulse = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct PulseVec {
+    PulseRef* mpBegin;                            // +0x00
+    PulseRef* mpEnd;                              // +0x04
+    PulseRef* mpCap;                              // +0x08
+    void insert(PulseRef* pos, uint n, PulseRef* value);
+    void erase(PulseRef* first, PulseRef* last);
+};
+struct Viewer {
+    char mPad00[0x1c];
+    int  mCount1c;                                // +0x1c
+    char mPad20[0xdc - 0x20];
+    void* mpMusic;                                // +0xdc
+    void* mp_e0;                                  // +0xe0
+    PulseVec mPulses;                             // +0xe4
+    void Refresh();
+    void Follow();
+};
+
+// @ 0x00ea1570
+void Viewer::Follow()
+{
+    PulseVec& v = mPulses;
+    uint n = (uint)(v.mpEnd - v.mpBegin);
+    for (uint i = 0; i < n; ++i) {
+        cWindowPulse* e = v.mpBegin[i].mpPulse;
+        if (e->mpWindow) {
+            e->mpWindow->Slot108(e);
+            e->mpWindow->Slot98();
+        }
+        IWnd* w = e->mpWindow;
+        if (w) {
+            e->mpWindow = 0;
+            w->Release();
+        }
+        if (e->mpWindow) {
+            e->mpWindow->Slot104(e);
+            e->mpWindow->Slot98();
+            IWnd* r = e->mpWindow->Slot10();
+            r->SlotE8(e->mpWindow);
+        }
+    }
+
+    uint count = (uint)mCount1c + 2;
+    if (count > (uint)(v.mpEnd - v.mpBegin)) {
+        PulseRef empty;
+        empty.mpPulse = 0;
+        v.insert(v.mpEnd,
+                       count - (uint)(v.mpEnd - v.mpBegin),
+                       &empty);
+    } else {
+        v.erase(v.mpBegin + count, v.mpEnd);
+    }
+
+    for (uint i = 0; i < count; ++i) {
+        cWindowPulse* pNew = new ("Audio", 0, 0, 0, 0) cWindowPulse;
+        v.mpBegin[i] = pNew;
+    }
+
+    Refresh();
+}
+}  // namespace port_00ea1570

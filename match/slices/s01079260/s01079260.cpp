@@ -507,75 +507,6 @@ void CellVec::F1079ff0(uint n)
 }
 
 // ===========================================================================
-// 0x01079a60 - append n default/val cells at `pos`, reallocating when the
-// spare capacity cannot hold them.
-// ===========================================================================
-// @ 0x01079a60
-void CellVec::F1079a60(UICell* pos, uint n, const UICell* val)
-{
-    if (n <= (uint)(cap - end))
-    {
-        if (n > 0)
-        {
-            UICell tmp;
-            tmp.mNode = val->mNode;
-            if (tmp.mNode != 0)
-                ((IRefObj*)tmp.mNode)->v01();
-            tmp.mFlag = val->mFlag;
-            tmp.mPos  = val->mPos;
-            UICell* oldend = end;
-            uint avail = (uint)(end - pos);
-            if (n < avail)
-            {
-                UICell* moveto = oldend - n;
-                FUN_01077f10((int)&val, (int)moveto, (int)oldend, (int)oldend, (int)pos);
-                end = end + n;
-                FUN_01078060((int)pos, (int)moveto, (int)oldend);
-                FUN_01078d30((int)pos, (int)(pos + n), (int)&tmp);
-            }
-            else
-            {
-                FUN_01077f70((int)oldend, n - avail, (int)&tmp, (int)pos);
-                end = end + (n - avail);
-                FUN_01077f10((int)&pos, (int)pos, (int)oldend, (int)end, (int)pos);
-                end = end + avail;
-                FUN_01078d30((int)pos, (int)oldend, (int)&tmp);
-            }
-            if (tmp.mNode != 0)
-                ((IRefObj*)tmp.mNode)->v02();
-        }
-    }
-    else
-    {
-        int size = (int)(end - begin);
-        uint newcap = (uint)(size * 2);
-        if (size == 0)
-            newcap = 1;
-        uint room = n + (uint)size;
-        if (room < newcap)
-            room = newcap;
-        UICell* buf = 0;
-        if (room != 0)
-            buf = (UICell*)operator_new_eastl(room * 0xc, g_str_Simulator, 0, 0,
-                                              (const char*)g_alloc_13ebb38, 0xd1);
-        UICell* endpos = pos;
-        UICell* oldbegin = begin;
-        UICell* p = (UICell*)FUN_01077fb0((int)oldbegin, (int)pos, (int)buf);
-        FUN_010779a0((int)oldbegin, (int)endpos, (int)buf);
-        FUN_01077f70((int)p, n, (int)val, (int)p);
-        UICell* mid = p + n;
-        UICell* oldend = end;
-        UICell* r = (UICell*)FUN_01077fb0((int)endpos, (int)oldend, (int)mid);
-        FUN_010779a0((int)endpos, (int)oldend, (int)mid);
-        if (begin != 0 && ((AllocHeader*)begin)[-1].mCookie != 0)
-            operator_delete_eastl((int)begin);
-        begin = buf;
-        end   = r;
-        cap   = buf + room;
-    }
-}
-
-// ===========================================================================
 // 0x01079d10 - build the toolbar cell at `index`: create the widget, place it
 // on the grid, then fill in its label / state.
 // ===========================================================================
@@ -809,3 +740,105 @@ void UISpace::F107a070(ISpaceWin* win)
     if (mFlag9c != 0)
         win->mSel24 = (int)sel;
 }
+
+// ---------------------------------------------------------------------------
+// 0x01079a60: the same code as 0x00b0af40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_01079a60 {
+namespace port_00b0af40 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+void __cdecl Deallocate(void* p);
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Object { virtual void vfn00(); virtual int AddRef(); virtual int Release(); };
+// eastl::intrusive_ptr
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+// a counted pointer, a float and a flag (12 bytes)
+struct Element {
+    ObjectPtr mObject;      // +0x00
+    float mValue;           // +0x04
+    unsigned char mFlag;    // +0x08
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+__declspec(noinline) ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value, NotTrivial);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+// eastl::vector<Element>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x01079a60
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}
+}  // namespace port_01079a60

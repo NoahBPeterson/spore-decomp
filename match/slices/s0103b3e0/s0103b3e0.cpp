@@ -700,58 +700,6 @@ int cSPSpaceTrading::ModifyTrade(bool bBuy, bool bProposal, cSpaceInventoryItem*
 }
 
 // ===========================================================================
-// 0x0103bc40  rare-map emplace (lower_bound + insert)
-// ===========================================================================
-// @ 0x0103bc40
-struct RBInsertResult { void* mpNode; uint8_t mbInserted; };
-void** FUN_0103bc40(RBAnchorSet* tree, RBInsertResult* pOut, RareMapKey* key)
-{
-    RBNode* anchor = &tree->mAnchor;
-    RBNode* parent = anchor;
-    bool less = true;
-    RBNode* node = tree->mAnchor.mpNodeParent;
-    if (node != 0) {
-        do {
-            parent = node;
-            less = key->mKey.instance < node->mKey.instance;
-            if (key->mKey.instance == node->mKey.instance) {
-                less = key->mKey.group < node->mKey.group;
-                if (key->mKey.group == node->mKey.group)
-                    less = key->mKey.type < node->mKey.type;
-            }
-            node = less ? node->mpNodeLeft : node->mpNodeRight;
-        } while (node != 0);
-    }
-    RBNode* found = parent;
-    if (less) {
-        if (parent == tree->mAnchor.mpNodeLeft) {
-            RBNode* inserted = 0;
-            FUN_0103b590(tree, &inserted, parent, key, 0);
-            pOut->mpNode = inserted;
-            pOut->mbInserted = 1;
-            return (void**)pOut;
-        }
-        found = (RBNode*)RBTreeDecrement(parent);
-    }
-    bool before = found->mKey.instance < key->mKey.instance;
-    if (found->mKey.instance == key->mKey.instance) {
-        before = found->mKey.group < key->mKey.group;
-        if (found->mKey.group == key->mKey.group)
-            before = found->mKey.type < key->mKey.type;
-    }
-    if (before) {
-        RBNode* inserted = 0;
-        FUN_0103b590(tree, &inserted, parent, key, 0);
-        pOut->mpNode = inserted;
-        pOut->mbInserted = 1;
-        return (void**)pOut;
-    }
-    pOut->mpNode = found;
-    pOut->mbInserted = 0;
-    return (void**)pOut;
-}
-
-// ===========================================================================
 // 0x0103bd10  eastl::partition over AutoRefCount elements
 // ===========================================================================
 // @ 0x0103bd10
@@ -777,31 +725,6 @@ int* FUN_0103bd10(int* first, int* last, int* pred, int (*fn)(int, int))
 // ===========================================================================
 void FUN_0103b290(int* a, int b, int c);
 void FUN_0103b640(int* first, int* last, int extra);
-// @ 0x0103bd90
-void FUN_0103bd90(int* first, int* mid, int* last, int (*cmp)(int, int))
-{
-    FUN_0103b640(first, mid, (int)cmp);
-    for (int* it = mid; it < last; ++it) {
-        if (cmp(*it, *first) != 0) {
-            int* value = (int*)*it;
-            if (value != 0)
-                ((ObjV04*)value)->v1((int)cmp);
-            int* firstVal = (int*)*first;
-            if (firstVal != value) {
-                if (firstVal != 0)
-                    ((ObjV04*)firstVal)->v1((int)cmp);
-                *it = (int)firstVal;
-                if (value != 0)
-                    ((ObjV04*)value)->v2();
-            }
-            FUN_0103b1b0(first, 0, (int)(mid - first), 0);
-            if (value != 0)
-                ((ObjV04*)value)->v2();
-        }
-    }
-    for (int n = (int)(mid - first); (n & 0xfffffffc) > 4; n -= 4, --mid)
-        FUN_0103b290(first, (int)mid, (int)cmp);
-}
 
 // ===========================================================================
 // 0x0103be80  eastl::uninitialized_copy over 0x24-byte entries
@@ -981,3 +904,137 @@ void FUN_0103c2c0(vector<float>* list, int streamObj)
     }
     (*(ObjV20**)*(void**)streamObj)->v7();
 }
+
+// ---------------------------------------------------------------------------
+// 0x0103bc40: the same code as 0x008d7220 (EA::ResourceMan's record tree), for the map used here.
+// ---------------------------------------------------------------------------
+namespace port_0103bc40 {
+typedef unsigned int uint32_t;
+// EA::ResourceMan::Key
+struct ResourceKey
+{
+    uint32_t mInstance;   // +0x00
+    uint32_t mType;       // +0x04
+    uint32_t mGroup;      // +0x08
+};
+inline bool KeyLess(const ResourceKey& a, const ResourceKey& b)
+{
+    if (a.mInstance != b.mInstance)
+        return a.mInstance < b.mInstance;
+    if (a.mGroup != b.mGroup)
+        return a.mGroup < b.mGroup;
+    return a.mType < b.mType;
+}
+struct TreeNode {
+    TreeNode* mpRight;    // +0x00
+    TreeNode* mpLeft;     // +0x04
+    TreeNode* mpParent;   // +0x08
+    int mnColor;          // +0x0c
+};
+struct KeyNode : TreeNode {
+    ResourceKey mKey;     // +0x10
+};
+struct KeyIterator {
+    TreeNode* mpNode;
+    KeyIterator() {}
+    explicit KeyIterator(TreeNode* node) : mpNode(node) {}
+    KeyIterator(const KeyIterator& other) : mpNode(other.mpNode) {}
+};
+struct InsertResult {
+    KeyIterator first;
+    bool second;
+    InsertResult(const KeyIterator& position, const bool& inserted) : first(position), second(inserted) {}
+};
+TreeNode* TreeDecrement(const TreeNode* node);   // 0x009215c0
+struct UniqueTag {};
+// eastl::rbtree keyed by a resource key (the map's value follows the key in each node).
+struct KeyTree {
+    int mCompare;         // +0x00
+    TreeNode mAnchor;     // +0x04
+    static inline bool Less(const ResourceKey& a, const ResourceKey& b) { return KeyLess(a, b); }
+    KeyIterator DoInsertValueImpl(TreeNode* parent, const ResourceKey& value, bool forceToLeft);   // 0x0103b590
+    InsertResult DoInsertValue(const ResourceKey& value, UniqueTag);
+};
+
+// @ 0x0103bc40
+InsertResult KeyTree::DoInsertValue(const ResourceKey& value, UniqueTag)
+{
+    TreeNode* current = mAnchor.mpParent;
+    TreeNode* lowerBound = &mAnchor;
+    bool valueLess = true;
+    while (current) {
+        valueLess = Less(value, static_cast<KeyNode*>(current)->mKey);
+        lowerBound = current;
+        if (valueLess)
+            current = current->mpLeft;
+        else
+            current = current->mpRight;
+    }
+    TreeNode* const parent = lowerBound;
+    if (valueLess) {
+        if (lowerBound != mAnchor.mpLeft)
+            lowerBound = TreeDecrement(lowerBound);
+        else {
+            const KeyIterator position(DoInsertValueImpl(lowerBound, value, false));
+            return InsertResult(position, true);
+        }
+    }
+    if (Less(static_cast<KeyNode*>(lowerBound)->mKey, value)) {
+        const KeyIterator position(DoInsertValueImpl(parent, value, false));
+        return InsertResult(position, true);
+    }
+    return InsertResult(KeyIterator(lowerBound), false);
+}
+}  // namespace port_0103bc40
+
+// ---------------------------------------------------------------------------
+// 0x0103bd90: the same code as 0x00e25df0, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_0103bd90 {
+namespace port_00e25df0 {
+struct Object { virtual void vfn00(); virtual int AddRef(); virtual int Release(); };   // AddRef and Release are slots 1 and 2 here
+// eastl::intrusive_ptr
+struct RefPtr {
+    Object* mpObject;
+    RefPtr(const RefPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~RefPtr() { if (mpObject) mpObject->Release(); }
+    RefPtr& operator=(const RefPtr& x) { return operator=(x.mpObject); }
+    RefPtr& operator=(Object* pObject)
+    {
+        if (pObject != mpObject) {
+            Object* const pOld = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    operator Object*() const { return mpObject; }
+};
+typedef int (__cdecl *Compare)(Object* a, Object* b);
+void __cdecl MakeHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare);                                       // 0x0103b640
+void __cdecl AdjustHeap(RefPtr* pFirst, int nTop, int nSize, int nPosition, RefPtr value, Compare compare);  // 0x0103b1b0
+void __cdecl PopHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare);                                        // 0x0103b290
+static inline void SortHeap(RefPtr* pFirst, RefPtr* pLast, Compare compare)
+{
+    for (; (pLast - pFirst) > 1; --pLast)
+        PopHeap(pFirst, pLast, compare);
+}
+
+// @ 0x0103bd90
+void __cdecl PartialSort(RefPtr* pFirst, RefPtr* pMiddle, RefPtr* pLast, Compare compare)
+{
+    MakeHeap(pFirst, pMiddle, compare);
+    for (RefPtr* p = pMiddle; p < pLast; ++p) {
+        if (compare(*p, *pFirst)) {
+            RefPtr temp(*p);
+            *p = *pFirst;
+            AdjustHeap(pFirst, 0, (int)(pMiddle - pFirst), 0, temp, compare);
+        }
+    }
+    SortHeap(pFirst, pMiddle, compare);
+}
+}
+}  // namespace port_0103bd90

@@ -738,52 +738,6 @@ void cTradeRouteTree::InsertNode(cRouteNode** ppOut, cRBNodeBase* pParent,
 }
 
 // ---------------------------------------------------------------------------
-// 0x01038180  cTradeRouteTree::DoInsertValue
-// ---------------------------------------------------------------------------
-// @ 0x01038180
-cRouteNode** cTradeRouteTree::DoInsertValue(cRouteNode** ppOut, const cTradeRoutePair* pValue,
-                                            int nUnused)
-{
-    uint8_t bLeft = 1;
-    cRBNodeBase* pParent = &mAnchor;
-    cRBNodeBase* pNode = mAnchor.mpNodeParent;
-    if (pNode != 0) {
-        do {
-            pParent = pNode;
-            if (pValue->mnKeyA < ((cRouteNode*)pNode)->mnKeyA
-                || (pValue->mnKeyA <= ((cRouteNode*)pNode)->mnKeyA
-                    && pValue->mnKeyB < ((cRouteNode*)pNode)->mnKeyB))
-                bLeft = 1;
-            else
-                bLeft = 0;
-            if (bLeft)
-                pNode = pNode->mpNodeRight;
-            else
-                pNode = pNode->mpNodeLeft;
-        } while (pNode != 0);
-    }
-
-    cRBNodeBase* pInsert = pParent;
-    if (bLeft) {
-        if (pParent == mAnchor.mpNodeLeft) {
-            InsertNode(ppOut, pParent, pValue, 0);
-            return ppOut;
-        }
-        pInsert = eastl_RBTreeDecrement(pParent);
-    }
-
-    if (((cRouteNode*)pInsert)->mnKeyA <= pValue->mnKeyA
-        && (((cRouteNode*)pInsert)->mnKeyA < pValue->mnKeyA
-            || ((cRouteNode*)pInsert)->mnKeyB <= pValue->mnKeyB)) {
-        *ppOut = (cRouteNode*)pInsert;
-        return ppOut;
-    }
-
-    InsertNode(ppOut, pParent, pValue, 0);
-    return ppOut;
-}
-
-// ---------------------------------------------------------------------------
 // 0x01038250  cSpaceTradeRouteManager::Destroy
 // ---------------------------------------------------------------------------
 // @ 0x01038250
@@ -868,3 +822,63 @@ bool cSpaceTradeRouteManager::RemoveAllTradeRoutesFromSystem(void* pSystem)
     }
     return bRemoved;
 }
+
+// ---------------------------------------------------------------------------
+// 0x01038180: the same code as 0x00d01340, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_01038180 {
+extern "C" void* __cdecl RBTreeDecrement(void* node);                         // 0x009215c0
+struct RBNode { RBNode* right; RBNode* left; RBNode* parent; uint8_t color; uint8_t pad[3]; };
+struct RelData { float value; union { uint32_t flags; struct { uint8_t bit0 : 1; uint8_t bit1 : 1; }; }; uint32_t pad[4]; };      // 0x18
+struct RelValue { uint32_t k0, k1; RelData data; };                    // 0x20
+inline bool PairLess(const uint32_t* a, const uint32_t* b)
+{
+    return a[0] < b[0] || (!(b[0] < a[0]) && a[1] < b[1]);
+}
+struct Iter {
+    RBNode* node;
+    Iter() {}
+    Iter(RBNode* n) { node = n; }
+    Iter(const Iter& o) { node = o.node; }
+};
+struct InsRes {
+    Iter it; bool inserted;
+    InsRes() {}
+    InsRes(const Iter& i, bool b) : it(i) { inserted = b; }
+    InsRes(const InsRes& o) : it(o.it) { inserted = o.inserted; }
+};
+struct TrueTag {};
+struct RelTree {
+    uint32_t alloc; RBNode anchor; uint32_t size;
+    __declspec(noinline) Iter InsertImpl(RBNode* parent, const RelValue* value, bool forceLeft);             // 0x010380f0
+    __declspec(noinline) InsRes Insert(const RelValue* value, TrueTag tag);                                  // 0x01038180
+};
+
+// @ 0x01038180
+InsRes RelTree::Insert(const RelValue* value, TrueTag)
+{
+    RBNode* cur = anchor.parent;
+    RBNode* lower = &anchor;
+    bool less = true;
+    while (cur) {
+        less = PairLess(&value->k0, (const uint32_t*)((char*)cur + 0x10));
+        lower = cur;
+        cur = less ? cur->left : cur->right;
+    }
+    RBNode* parent = lower;
+    if (less) {
+        if (lower != anchor.left)
+            lower = (RBNode*)RBTreeDecrement(lower);
+        else
+        {
+            Iter r = InsertImpl(lower, value, false);
+            return InsRes(r, true);
+        }
+    }
+    if (PairLess((const uint32_t*)((char*)lower + 0x10), &value->k0)) {
+        Iter r = InsertImpl(parent, value, false);
+        return InsRes(r, true);
+    }
+    return InsRes(Iter(lower), false);
+}
+}  // namespace port_01038180

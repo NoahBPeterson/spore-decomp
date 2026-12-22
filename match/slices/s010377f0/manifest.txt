@@ -10,3 +10,4 @@ slices/s010377f0/s010377f0.cpp  ?ResetPlayerProgressOnTradeRoute@cSpaceTradeRout
 slices/s010377f0/s010377f0.cpp  ?GetNumberOfPlayerTradeRoutes@cSpaceTradeRouteManager@@QAEHXZ  01037f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s010377f0/s010377f0.cpp  ?erase@cTradeRouteTree@@QAEXPAUcRBNodeBase@@@Z  010380b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
 slices/s010377f0/s010377f0_lifted.cpp  @FUN_010377f0@12  010377f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-
+slices/s010377f0/s010377f0.cpp  ?Insert@RelTree@port_01038180@@QAE?AUInsRes@2@PBURelValue@2@UTrueTag@2@@Z  01038180  /O2 /MD /Gy /TP /arch:SSE /fp:fast

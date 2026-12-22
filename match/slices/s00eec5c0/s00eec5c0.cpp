@@ -324,19 +324,30 @@ void __cdecl f_00eec760(void* obj, int* out)
 // ===========================================================================
 // @ 0x00eec9c0   eastl::uninitialized_move<Entry32>
 // ===========================================================================
+struct Vec3 {
+    float x, y, z;
+};
+struct Quat {
+    float x, y, z, w;
+};
 struct Entry32 {
-    uint32_t mA;
-    float    mB, mC, mD, mE, mF, mG, mH;
-    Entry32() {}
-    __forceinline Entry32(const Entry32& x) {
-        mB = x.mB;
-        mA = x.mA;
-        mC = x.mC;
-        mD = x.mD;
-        mE = x.mE;
-        mF = x.mF;
-        mG = x.mG;
-        mH = x.mH;
+    uint32_t mKey;
+    Vec3 mPosition;
+    Quat mRotation;
+    Entry32(const Entry32& other) {
+        const Vec3& position = other.mPosition;
+        Vec3& newPosition = mPosition;
+        const uint32_t key = other.mKey;
+        newPosition.x = position.x;
+        mKey = key;
+        newPosition.y = position.y;
+        newPosition.z = position.z;
+        const Quat& rotation = other.mRotation;
+        Quat& newRotation = mRotation;
+        newRotation.x = rotation.x;
+        newRotation.y = rotation.y;
+        newRotation.z = rotation.z;
+        newRotation.w = rotation.w;
     }
 };
 
