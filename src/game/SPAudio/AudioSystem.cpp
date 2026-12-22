@@ -1153,9 +1153,15 @@ struct HashBase {
 template<class R, class A1> static inline R vc_s00a2_a020(void* o, int off, A1 a1)
 { return ((R (__thiscall*)(void*, A1))(*(void***)o)[off / 4])(o, a1); }
 struct SysLike { void* vftable; bool ConnectSubmixTree(); };
-struct HashFindStub { void find(void* sret, const void* key); };   // 0x00645ed0
+struct HashFindStub {
+    void find(void* sret, const void* key);   // 0x00645ed0
+};
 struct BoolTag { bool b; };                                        // 1-byte by-value tag
+struct ArgElem_a2ac20;
 struct SmallStubs {
+    ArgElem_a2ac20* mpBegin;    // +0
+    ArgElem_a2ac20* mpEnd;      // +4
+    ArgElem_a2ac20* mpCapacity; // +8
     int  GetOrInsert(int* key);
     void Insert(void* sret, const int* key, BoolTag tag);          // 0x00a136f0
     void Dtor();
@@ -8603,20 +8609,12 @@ unsigned Sys_s00a2_90b0::PopIdA()
 // @ 0x00a29340
 unsigned Sys_s00a2_90b0::PopIdC()
 {
-    IdRing_s00a2_90b0* r = &mPoolC.ring;
-    if (r->mBegin == r->mEnd)
+    if (mPoolC.ring.empty())
         return 0;
-    unsigned v = *r->mBegin;
-    r->mBegin += 1;
-    if (r->mBegin == r->cEnd)
-        r->mBegin = r->cBegin;
-    r->mSize -= 1;
-    InsertRes_s00a2_90b0 out;
-    Tag tag;
-    tag.b = false;
-    mPoolC.table.InsertKey(&out, &v, tag);
-    tag.b = false;
-    mPoolA.table.InsertKey(&out, &v, tag);
+    const unsigned v = mPoolC.ring.front();
+    mPoolC.ring.pop_front();
+    mPoolC.table.InsertId(v);
+    mPoolA.table.InsertId(v);
     return v;
 }
 
@@ -8970,21 +8968,58 @@ bool SysLike::ConnectSubmixTree()
     return fail == 0;
 }
 
+namespace port_a2a150 {
+struct Object { virtual void AddRef() = 0; virtual void Release() = 0; };
+struct ObjectRef {
+    Object* mpObject;
+    ObjectRef() : mpObject(0) {}
+    ObjectRef(const ObjectRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectRef() { if (mpObject) mpObject->Release(); }
+};
+struct Node;
+struct Value {
+    unsigned  first;
+    ObjectRef second;                // +0x04
+    Value(const unsigned& key, const ObjectRef& object) : first(key), second(object) {}
+};
+struct Node : Value { Node* mpNext; };
+struct Iterator {
+    Node*   mpNode;
+    Node**  mpBucket;
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+struct InsertResult { Iterator first; bool second; };
+struct TrueType_s00a2a150 {};
+struct ObjectMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    __declspec(noinline) Iterator find(const unsigned& key)                 // 0x00645ed0
+    {
+        const unsigned n = key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    InsertResult DoInsertValue(const Value& value, TrueType_s00a2a150);                // 0x00a136f0
+    InsertResult insert(const Value& value) { return DoInsertValue(value, TrueType_s00a2a150()); }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+};
+}
+
 // @ 0x00a2a150
 int SmallStubs::GetOrInsert(int* key)
 {
-    int foundBucket;
-    ((HashFindStub*)this)->find(&foundBucket, key);
-    int endBucket = *(int*)(*(int*)((char*)this + 4) + *(int*)((char*)this + 8) * 4);
-    if (foundBucket != endBucket)
-        return foundBucket + 4;
-    int inserted[3];
-    int k = *key;
-    inserted[0] = 0; inserted[1] = 0; inserted[2] = 0;
-    BoolTag tag;
-    tag.b = false;
-    Insert(inserted, &k, tag);
-    return inserted[0] + 4;
+    port_a2a150::ObjectMap* self = (port_a2a150::ObjectMap*)this;
+    const port_a2a150::Iterator it = self->find(*(const unsigned*)key);
+    if (it != self->end())
+        return (int)&it->second;
+    return (int)&self->insert(port_a2a150::Value(*(const unsigned*)key, port_a2a150::ObjectRef())).first->second;
 }
 
 // @ 0x00a2a210 ??0?$FixedHashMap@$0MI@$0M@$0MJ@U?$HashTable@$0MI@$0M@$03@FixedHash@@@FixedHash@@QAE@ABUKeyHash@1@ABUKeyEqual@1@@Z
@@ -9073,55 +9108,59 @@ void ZoneVec::push_back(const Zone_s00a2_a020* v)
 }
 
 // @ 0x00a2ac20
+struct ArgObj_a2ac20 { virtual void Method0(); virtual void AddRef(); virtual void Release(); };
+struct ArgElem_a2ac20 {
+    ArgObj_a2ac20* mpObject;
+    ArgElem_a2ac20(const ArgElem_a2ac20& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ArgElem_a2ac20() { if (mpObject) mpObject->Release(); }
+    ArgElem_a2ac20& operator=(const ArgElem_a2ac20& x)
+    {
+        ArgObj_a2ac20* const pNew = x.mpObject;
+        ArgObj_a2ac20* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew) pNew->AddRef();
+            mpObject = pNew;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+static __forceinline ArgElem_a2ac20* RelocateArgElem_a2ac20(ArgElem_a2ac20* first, ArgElem_a2ac20* last, ArgElem_a2ac20* dest)
+{
+    return (ArgElem_a2ac20*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+
 int* SmallStubs::VecIntInsert(int* pos, int* pValue)
 {
-    int* self = (int*)this;
-    int* pEnd = (int*)self[1];
-    if (pEnd != (int*)self[2]) {
-        if (pos <= pValue && pValue < pEnd)
-            pValue = pValue + 1;
-        if (pEnd != 0) {
-            int* pOldRef = (int*)pEnd[-1];
-            *pEnd = (int)pOldRef;
-            if (pOldRef != 0)
-                ((void (__thiscall*)(void*))(*(void***)pOldRef)[1])(pOldRef);
-        }
-        memmove(pos, (char*)self[1] - 4, (char*)self[1] - (char*)pos);
-        pValue = (int*)*pValue;
-        pEnd = (int*)*pos;
-        if (pValue != pEnd) {
-            if (pValue != 0)
-                ((void (__thiscall*)(void*))(*(void***)pValue)[1])(pValue);
-            *pos = (int)pValue;
-            if (pEnd != 0)
-                ((void (__thiscall*)(void*))(*(void***)pEnd)[2])(pEnd);
-        }
-        self[1] = self[1] + 4;
-        return pos;
-    }
-    int newCount = (int)pEnd - *self >> 2;
-    if (newCount == 0) {
-        newCount = 1;
+    if (mpEnd != mpCapacity) {
+        const ArgElem_a2ac20* pValueElem = (const ArgElem_a2ac20*)pValue;
+        if (pValueElem >= (ArgElem_a2ac20*)pos && pValueElem < mpEnd)
+            ++pValueElem;
+        ::new ((void*)mpEnd) ArgElem_a2ac20(*(mpEnd - 1));
+        memmove(pos, (char*)(mpEnd - 1), (char*)mpEnd - (char*)pos);
+        *(ArgElem_a2ac20*)pos = *pValueElem;
+        ++mpEnd;
     } else {
-        newCount = newCount * 2;
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        ArgElem_a2ac20* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(ArgElem_a2ac20);
+            pNewData = (ArgElem_a2ac20*)Allocate(nBytes, kArgScriptName, 0, 0, EASTL_FILE, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        ArgElem_a2ac20* pNewEnd = RelocateArgElem_a2ac20(mpBegin, (ArgElem_a2ac20*)pos, pNewData);
+        ::new ((void*)pNewEnd) ArgElem_a2ac20(*(const ArgElem_a2ac20*)pValue);
+        ++pNewEnd;
+        pNewEnd = RelocateArgElem_a2ac20((ArgElem_a2ac20*)pos, mpEnd, pNewEnd);
+        if (mpBegin)
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
     }
-    void* pNewBuf = 0;
-    if (newCount != 0)
-        pNewBuf = operator new(newCount * 4);
-    int size = (int)pos - *self;
-    char* pv = (char*)pNewBuf + size;
-    if (pv != 0) {
-        int* q = (int*)*pValue;
-        *(int*)pv = (int)q;
-        if (q != 0)
-            ((void (__thiscall*)(void*))(*(void***)q)[1])(q);
-    }
-    int tailBytes = self[1];
-    memmove((char*)pv + 4, pos, tailBytes - (int)pos);
-    self[1] = (int)(pv + 4 + (tailBytes - (int)pos));
-    *self = (int)pNewBuf;
-    self[2] = (int)((char*)pNewBuf + newCount * 4);
-    return (int*)pv;
+    return pos;
 }
 
 // @ 0x00a2add0
@@ -9174,29 +9213,43 @@ int SmallStubs::EraseRange(int firstArg, int lastArg)
     return firstArg;
 }
 
+static __forceinline AR_s00a2_af30* ARUninitMove_af30(AR_s00a2_af30* first, AR_s00a2_af30* last, AR_s00a2_af30* dest)
+{
+    AR_s00a2_af30* const result = ARUninitCopy(first, last, dest);
+    ARDestroyRange(first, last, dest);
+    return result;
+}
+
 // @ 0x00a2af30
 void ARVector::DoInsertValue(AR_s00a2_af30* pos, const AR_s00a2_af30* value)
 {
     if (mpEnd != mpCap) {
-        const AR_s00a2_af30* pv = value;
-        if (pv >= pos && pv < mpEnd) ++pv;
-        ::new (mpEnd) AR_s00a2_af30(*(mpEnd - 1));
+        const AR_s00a2_af30* pValue = value;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) AR_s00a2_af30(*(mpEnd - 1));
         ARCopyBackward(pos, mpEnd - 1, mpEnd);
-        *pos = *pv;
+        *pos = *pValue;
         ++mpEnd;
     } else {
-        size_t nPrev = mpEnd - mpBegin;
-        size_t nNew = nPrev ? nPrev * 2 : 1;
-        AR_s00a2_af30* pNew = nNew ? (AR_s00a2_af30*)operator new[](nNew * sizeof(AR_s00a2_af30), "EASTL", 0, 0, EASTL_FILE, 0xd1) : 0;
-        AR_s00a2_af30* pNewEnd = ARUninitCopy(mpBegin, pos, pNew);
-        ARDestroyRange(mpBegin, pos, pNew);
-        ::new (pNewEnd) AR_s00a2_af30(*value);
-        pNewEnd = ARUninitCopy(pos, mpEnd, pNewEnd + 1);
-        ARDestroyRange(pos, mpEnd, pNewEnd);
-        if (mpBegin && mpBegin != mpFixed) operator_delete(mpBegin);
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        AR_s00a2_af30* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(AR_s00a2_af30);
+            pNewData = (AR_s00a2_af30*)Allocate(nBytes, "EASTL", 0, 0, EASTL_FILE, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        AR_s00a2_af30* pNewEnd = ARUninitMove_af30(mpBegin, pos, pNewData);
+        ::new ((void*)pNewEnd) AR_s00a2_af30(*value);
+        ++pNewEnd;
+        pNewEnd = ARUninitMove_af30(pos, mpEnd, pNewEnd);
+        if (mpBegin && mpBegin != mpFixed)
+            Deallocate(mpBegin);
+        mpBegin = pNewData;
         mpEnd = pNewEnd;
-        mpBegin = pNew;
-        mpCap = pNew + nNew;
+        mpCap = pNewData + nNewSize;
     }
 }
 
@@ -10762,41 +10815,77 @@ uint& AudioSystem::FUN_00a2e060(const uint& k)
     return itLower.p->value;
 }
 
-struct E0Sub_s00a2_e0e0 { void* sub; E0Sub_s00a2_e0e0* next; };
-struct E0Tree_s00a2_e0e0 { void DoNukeSubtree(void* n); };
+namespace port_a2e0e0 {
+struct E0Item;
+struct E0Entry { E0Item* mpItem; E0Entry* mpNext; };
+struct E0ItemList {
+    int      mnData00[3];
+    E0Entry* mpFirst;                 // +0x0c
+    int      mnData10[3];
+    void     Forget(E0Item* pItem);   // 0x009a9600
+    ~E0ItemList()
+    {
+        for (E0Entry* p = mpFirst; p;) {
+            Forget(p->mpItem);
+            E0Entry* const pNext = p->mpNext;
+            operator delete[](p);
+            p = pNext;
+        }
+    }
+};
+struct E0Node {
+    unsigned   first;                // +0
+    int        mnData04;             // +4
+    E0ItemList second;               // +0x08
+    E0Node*    mpNext;                // +0x24
+};
+struct E0NodeAllocator {
+    E0Node* mpHead;                   // +0x1c
+    E0Node* mpNext;
+    E0Node* mpPoolBegin;              // +0x24
+    E0Node* mpPoolEnd;                // +0x28
+    int     mnData2c;
+    E0Node* mpReserved;               // +0x30
+    void deallocate(E0Node* p)
+    {
+        if (p != mpReserved) {
+            if (p >= mpPoolBegin && p < mpPoolEnd) {
+                *(E0Node**)p = mpHead;
+                mpHead = p;
+            } else {
+                operator delete[](p);
+            }
+        }
+    }
+};
+struct E0ItemTable {
+    int         mnHash;
+    E0Node**    mpBucketArray;        // +0x04
+    unsigned    mnBucketCount;        // +0x08
+    unsigned    mnElementCount;       // +0x0c
+    int         mnData10[3];
+    E0NodeAllocator mAllocator;       // +0x1c
+    void DoFreeNode(E0Node* pNode) { pNode->~E0Node(); mAllocator.deallocate(pNode); }
+    unsigned erase(const unsigned& k);
+};
+}
 
 // @ 0x00a2e0e0
 int AudioSystem::FUN_00a2e0e0(uint* p)
 {
-    uchar* ht = (uchar*)this;
-    int before = *(int*)(ht + 0xc);
-    uint idx = *p % *(uint*)(ht + 8);
-    uchar** bucket = (uchar**)(*(int*)(ht + 4) + idx * 4);
-    while (*bucket && *(uint*)*bucket != *p) {
-        uchar* n = *bucket;
-        bucket = (uchar**)(n + 0x24);
+    port_a2e0e0::E0ItemTable* self = (port_a2e0e0::E0ItemTable*)this;
+    const unsigned n = *p % self->mnBucketCount;
+    const unsigned nElementCountSaved = self->mnElementCount;
+    port_a2e0e0::E0Node** pBucketArray = self->mpBucketArray + n;
+    while (*pBucketArray && (*pBucketArray)->first != *p)
+        pBucketArray = &(*pBucketArray)->mpNext;
+    while (*pBucketArray && (*pBucketArray)->first == *p) {
+        port_a2e0e0::E0Node* const pNode = *pBucketArray;
+        *pBucketArray = pNode->mpNext;
+        self->DoFreeNode(pNode);
+        --self->mnElementCount;
     }
-    while (*bucket) {
-        uchar* node = *bucket;
-        if (*(uint*)node != *p) break;
-        *bucket = *(uchar**)(node + 0x24);
-        for (E0Sub_s00a2_e0e0* s = *(E0Sub_s00a2_e0e0**)(node + 0x14); s; ) {
-            ((E0Tree_s00a2_e0e0*)(node + 8))->DoNukeSubtree(s->sub);
-            E0Sub_s00a2_e0e0* nx = s->next;
-            operator delete[](s);
-            s = nx;
-        }
-        if (node != *(uchar**)(ht + 0x30)) {
-            if (node >= *(uchar**)(ht + 0x24) && node < *(uchar**)(ht + 0x28)) {
-                *(uchar**)node = *(uchar**)(ht + 0x1c);
-                *(uchar**)(ht + 0x1c) = node;
-            } else {
-                operator delete[](node);
-            }
-        }
-        *(int*)(ht + 0xc) -= 1;
-    }
-    return before - *(int*)(ht + 0xc);
+    return nElementCountSaved - self->mnElementCount;
 }
 
 // hashtable::erase(iterator) over nodes taken from a fixed pool
@@ -11654,29 +11743,89 @@ u32 Submix_s00a2_f660::ConnectPrimitive(u32 id, IPrimitive* p)
 	return 1;
 }
 
+namespace port_a301f0 {
+struct Prim_a301f0 {
+    virtual void Slot00() = 0;
+    virtual void Slot01() = 0;
+    virtual void Slot02() = 0;
+    virtual void* AsInterface(unsigned nType) = 0;                 // +0x0c
+    virtual void Slot04() = 0;
+    virtual void Disconnect(Prim_a301f0* pPrimitive) = 0;          // +0x14
+};
+struct Node_a301f0 {
+    unsigned       first;
+    Prim_a301f0*   second;                                         // +0x04
+    Node_a301f0*   mpNext;
+};
+struct Iter_a301f0 {
+    Node_a301f0*   mpNode;
+    Node_a301f0**  mpBucket;
+    Iter_a301f0() {}
+    explicit Iter_a301f0(Node_a301f0** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iter_a301f0(Node_a301f0* pNode, Node_a301f0** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iter_a301f0(const Iter_a301f0& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    Node_a301f0* operator->() const { return mpNode; }
+};
+static inline bool operator==(const Iter_a301f0& a, const Iter_a301f0& b) { return a.mpNode == b.mpNode; }
+struct HashMap_a301f0 {
+    int            mnHash;
+    Node_a301f0**  mpBucketArray;                                  // +0x04
+    int            mnBucketCount;                                 // +0x08
+    int            mnElementCount;                                // +0x0c
+    __declspec(noinline) Iter_a301f0 find(const unsigned& key)    // 0x00645ed0
+    {
+        const unsigned n = (unsigned)key % (unsigned)mnBucketCount;
+        Node_a301f0* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iter_a301f0(pNode, mpBucketArray + n) : Iter_a301f0(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    Iter_a301f0 end() { return Iter_a301f0(mpBucketArray + mnBucketCount); }
+    __declspec(noinline) Iter_a301f0 erase(Iter_a301f0 position) // 0x00d2c9f0
+    {
+        Iter_a301f0 itNext(position);
+        itNext.mpNode = itNext.mpNode->mpNext;
+        while (itNext.mpNode == 0)
+            itNext.mpNode = *++itNext.mpBucket;
+        Node_a301f0* pNode = *position.mpBucket;
+        if (pNode == position.mpNode) {
+            *position.mpBucket = pNode->mpNext;
+        }
+        else {
+            Node_a301f0* pNext = pNode->mpNext;
+            while (pNext != position.mpNode) {
+                pNode = pNext;
+                pNext = pNode->mpNext;
+            }
+            pNode->mpNext = pNext->mpNext;
+        }
+        FreeNode(position.mpNode);
+        --mnElementCount;
+        return itNext;
+    }
+    static void FreeNode(Node_a301f0* pNode);
+};
+struct Submix_a301f0 {
+    char             mnData00[0x99c];
+    HashMap_a301f0   mPrimitives;                                  // +0x99c
+};
+}
+
 // @ 0x00a301f0
 void Submix_s00a2_f660::DisconnectPrimitive(u32 id, IPrimitive* p)
 {
-	PHTable_s00a2_f660& tbl = mPrimitives;
-	HTIter it;
-	((void(__thiscall*)(PHTable_s00a2_f660*, HTIter*, u32*))FUN_00645ed0)(&tbl, &it, &id);
-
-	if (it.mpNode == (IPrimitiveNode*)tbl.mpBucketArray[tbl.mnBucketCount])
-		return;
-
-	IPrimitive* const pExisting = it.mpNode->mpValue;
-	if (pExisting != 0) {
-		IPrimitive* const pMatch =
-			(IPrimitive*)(*(void*(__thiscall**)(IPrimitive*, u32))(*(char**)pExisting + 0x0c))(pExisting, 0x4e73a43a);
-		if (pMatch != 0) {
-			(*(void(__thiscall**)(IPrimitive*, IPrimitive*))(*(char**)pMatch + 0x14))(pMatch, p);
-			return;
-		}
-	}
-	if (pExisting == p) {
-		HTIter erased;
-		((void(__thiscall*)(PHTable_s00a2_f660*, HTIter*, HTIter))FUN_00d2c9f0)(&tbl, &erased, it);
-	}
+    port_a301f0::Submix_a301f0* self = (port_a301f0::Submix_a301f0*)this;
+    port_a301f0::Iter_a301f0 it = self->mPrimitives.find(id);
+    if (it == self->mPrimitives.end())
+        return;
+    port_a301f0::Prim_a301f0* const pCurrent = it->second;
+    port_a301f0::Prim_a301f0* const pSubmix = pCurrent ? (port_a301f0::Prim_a301f0*)pCurrent->AsInterface(0x4e73a43a) : 0;
+    if (pSubmix) {
+        pSubmix->Disconnect((port_a301f0::Prim_a301f0*)p);
+        return;
+    }
+    if (pCurrent == (port_a301f0::Prim_a301f0*)p)
+        self->mPrimitives.erase(it);
 }
 
 // @ 0x00a30280
@@ -12286,35 +12435,144 @@ void FUN_00a32320(uint32_t* x, uint32_t* y)
     }
 }
 
+// s00a31f20 port of eastl hash_map<uint, fixed_hash_map<uint,float,20,...>>::operator[]
+namespace port_a323e0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void*) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Hash {};
+struct EqualTo {};
+struct FreeLink { FreeLink* mpNext; };
+struct Value {
+    int       mHash;
+    void**    mpBucketArray;        // +0x04
+    unsigned  mnBucketCount;        // +0x08
+    unsigned  mnElementCount;       // +0x0c
+    int       mRehashPolicy[3];     // +0x10
+    FreeLink* mpHead;               // +0x1c
+    char*     mpNext;               // +0x20
+    char*     mpPoolBegin;          // +0x24
+    char*     mpPoolEnd;            // +0x28
+    int       mnNodeSize;           // +0x2c
+    void*     mpBucketBuffer;       // +0x30
+    int       mBuffer[107];
+    __declspec(noinline) Value(const Hash& = Hash(), const EqualTo& = EqualTo()) { Initialize(); }
+    void Initialize();       // 0x00a1e320
+    Value(const Value& x);          // 0x00a2e2f0
+    ~Value() throw()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        DoFreeBuckets(mpBucketArray, mnBucketCount);
+    }
+    void DoFreeNodes(void** pBucketArray, unsigned nCount) throw();                 // 0x00a1b6c0
+    void DoFreeBuckets(void** pBucketArray, unsigned nCount)
+    {
+        if (nCount > 1 && pBucketArray != mpBucketBuffer) {
+            if ((char*)pBucketArray >= mpPoolBegin && (char*)pBucketArray < mpPoolEnd) {
+                ((FreeLink*)pBucketArray)->mpNext = mpHead;
+                mpHead = (FreeLink*)pBucketArray;
+            } else {
+                Deallocate(pBucketArray);
+            }
+        }
+    }
+};
+static __forceinline unsigned GetHash(unsigned n) { return n; }
+static __forceinline bool IsEqual(unsigned a, unsigned b) { return a == b; }
+struct Pair {
+    unsigned first;
+    Value second;
+    Pair(const unsigned& a, const Value& b) : first(a), second(b) {}
+};
+struct Node {
+    Pair  mValue;
+    Node* mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Pair* operator->() const { return &mpNode->mValue; }
+};
+struct InsertTag { bool mbValue; InsertTag(bool b) : mbValue(b) {} };
+struct InsertResult {
+    Iterator first;
+    bool     second;
+    InsertResult(const Iterator& it, bool b) : first(it), second(b) {}
+};
+struct RehashPolicy {
+    float    mfMaxLoadFactor;
+    float    mfGrowthFactor;
+    unsigned mnNextResize;
+    bool GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd, unsigned* pNewCount) const;
+};
+struct Map {
+    int          mHash;
+    Node**       mpBucketArray;     // +0x04
+    unsigned     mnBucketCount;     // +0x08
+    unsigned     mnElementCount;    // +0x0c
+    RehashPolicy mRehashPolicy;     // +0x10
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    Node* DoFindNode(Node* pNode, const unsigned& key) const
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (IsEqual(pNode->mValue.first, key))
+                return pNode;
+        }
+        return 0;
+    }
+    Iterator find(const unsigned& key);                                           // 0x00a23b00
+    InsertResult DoInsertValue(const Pair& value, InsertTag tag);            // 0x00a30f80
+    __forceinline InsertResult insert(const Pair& value)
+    {
+        return DoInsertValue(value, InsertTag(false));
+    }
+    void DoRehash(unsigned nNewCount);
+    Value& operator[](const unsigned& key);
+};
+__declspec(noinline) Iterator Map::find(const unsigned& key)
+{
+    Node** const pBucket = mpBucketArray + GetHash(key) % mnBucketCount;
+    Node* const  pNode = DoFindNode(*pBucket, key);
+    return pNode ? Iterator(pNode, pBucket) : Iterator(mpBucketArray + mnBucketCount);
+}
+__declspec(noinline) InsertResult Map::DoInsertValue(const Pair& value, InsertTag)
+{
+    const unsigned nHash = GetHash(value.first);
+    unsigned       nBucket = nHash % mnBucketCount;
+    Node* const    pNode = DoFindNode(mpBucketArray[nBucket], value.first);
+    if (!pNode) {
+        unsigned   nNewCount;
+        const bool bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1, &nNewCount);
+        Node* const pNodeNew = (Node*)Allocate(sizeof(Node), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        if (&pNodeNew->mValue)
+            new (&pNodeNew->mValue) Pair(value);
+        pNodeNew->mpNext = 0;
+        if (bRehash) {
+            nBucket = nHash % nNewCount;
+            DoRehash(nNewCount);
+        }
+        pNodeNew->mpNext = mpBucketArray[nBucket];
+        mpBucketArray[nBucket] = pNodeNew;
+        ++mnElementCount;
+        return InsertResult(Iterator(pNodeNew, mpBucketArray + nBucket), true);
+    }
+    return InsertResult(Iterator(pNode, mpBucketArray + nBucket), false);
+}
+}
+
 // @ 0x00a323e0
 uint32_t* OuterMap::operator_index(uint32_t* key)
 {
-    uint32_t it[2];
-    ((OMFind*)this)->Find(it, key);
-    if (it[0] != mpBuckets[mnBucketCount])
-        return (uint32_t*)(it[0] + 4);
-    char cmp;                                   // empty hash/equal_to temporaries
-    uint32_t t[0x1e0 / 4];                      // mapped_type() (fixed_hash_map<uint,float,20,21>)
-    void* pt = ((OMTmp*)t)->Make(&cmp, &cmp);
-    struct { uint32_t key; char val[0x1dc - 4]; } node;     // value_type(k, t)
-    node.key = *key;
-    ((OMNodeCtor*)&node.val)->Ctor(pt);
-    ((OMInsert*)this)->Insert(it, &node, it[0] & 0xffffff00);   // by-value true_type: low byte 0
-    uint32_t* r = (uint32_t*)(it[0] + 4);
-    ((SmallStubs*)&node)->Dtor();
-    // ~t: DoFreeNodes, then release the bucket array (pool slot or heap)
-    ((OMFree*)t)->DoFreeNodes(t[1], t[2]);
-    uint32_t* b = (uint32_t*)t[1];
-    t[3] = 0;
-    if (t[2] > 1 && b != (uint32_t*)t[0xc]) {
-        if (b < (uint32_t*)t[9] || (uint32_t*)t[10] <= b)
-            operator delete[](b);
-        else {
-            *b = t[7];
-            t[7] = (uint32_t)b;
-        }
-    }
-    return r;
+    port_a323e0::Map* self = (port_a323e0::Map*)this;
+    const unsigned& k = *(const unsigned*)key;
+    const port_a323e0::Iterator it = self->find(k);
+    if (it.mpNode != self->end().mpNode)
+        return (uint32_t*)&it->second;
+    return (uint32_t*)&self->insert(port_a323e0::Pair(k, port_a323e0::Value())).first->second;
 }
 
 // @ 0x00a32550
@@ -12407,23 +12665,60 @@ void SystemDtor::Destroy()
     d[1] = (uint32_t)vtbl_PaintSystem;
 }
 
+// s00a31f20 port of the inner eastl hash_map<unsigned, float> table (0x00a32ea0)
+namespace port_00a32ea0 {
+struct InsertTag {};
+struct Value {
+    unsigned first;
+    float    second;
+    Value(unsigned a, float b) : first(a), second(b) {}
+};
+struct Node {
+    unsigned  first;
+    float     second;                    // +0x04
+    Node*     mpNext;
+};
+struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator() {}
+    explicit Iterator(Node** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    Node* operator->() const { return mpNode; }
+};
+static inline bool operator==(const Iterator& a, const Iterator& b) { return a.mpNode == b.mpNode; }
+static inline bool operator!=(const Iterator& a, const Iterator& b) { return a.mpNode != b.mpNode; }
+struct InsertResult {
+    Iterator first;
+    bool     second;
+};
+struct HashMap {
+    int    mnHash;
+    Node** mpBucketArray;           // +0x04
+    int    mnBucketCount;           // +0x08
+    __declspec(noinline) Iterator find(const unsigned& key)                 // 0x00645ed0
+    {
+        const unsigned n = (unsigned)key % (unsigned)mnBucketCount;
+        Node* pNode = mpBucketArray[n];
+        while (pNode && !(pNode->first == key))
+            pNode = pNode->mpNext;
+        return pNode ? Iterator(pNode, mpBucketArray + n) : Iterator(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount);
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    InsertResult DoInsertValue(const Value& value, InsertTag tag);    // 0x00a26ce0
+    InsertResult insert(const Value& value) { return DoInsertValue(value, InsertTag()); }
+};
+}
+
 // @ 0x00a32ea0
 void SystemProps::SetOutputProperty(uint32_t id, uint32_t prop, float value)
 {
-    InnerMap* m = ((InnerMap*)((OuterMap*)((char*)this + 0x11b3c8))->operator_index(&id));
-    uint32_t it;
-    ((InnerFind*)m)->Find(&it, &prop);
-    uint32_t saved = prop;
-    if (it != m->mpBuckets[m->mnBucketCount]) {
-        ((float*)it)[1] = value;
-        return;
-    }
-    prop = prop & 0xffffff00;
-    uint32_t kv[2];
-    kv[0] = saved;
-    ((float*)kv)[1] = value;
-    char out[12];
-    ((InnerInsert*)m)->Insert((uint32_t*)out, kv, prop);
+    port_00a32ea0::HashMap& properties = *(port_00a32ea0::HashMap*)((OuterMap*)((char*)this + 0x11b3c8))->operator_index(&id);
+    const port_00a32ea0::Iterator it = properties.find(prop);
+    if (it != properties.end())
+        it->second = value;
+    else
+        properties.insert(port_00a32ea0::Value(prop, value));
 }
 
 // @ 0x00a32f20

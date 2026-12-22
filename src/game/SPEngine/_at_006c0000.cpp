@@ -2273,39 +2273,8 @@ template bool Project<Planar<PlaneXY>, ShortBones2, ByteWeights4 >(
 }  // namespace VertexProjection
 
 // @ 0x006ce860
-bool Bake_6ce860(float* out, int count, ElemTable* table, BakeEntry* entries, StreamDesc* pos, float* axis, ScaleInfo* scaleInfo, int index, int handleIndex, int param10)
-{
-    Elem32* base = table->mBegin;
-    Handle hA = base[index].handle;
-    Handle hB;
-    if (handleIndex >= 0)
-        hB.Assign(&base[handleIndex].handle);
-    if (count != 0)
-    {
-        float axisDir[3] = { 1.0f, 0.0f, 0.0f };
-        float* o = out;
-        BakeEntry* e = entries;
-        int n = count;
-        do
-        {
-            uint32_t u[4];
-            uint8_t* s = (uint8_t*)(hA.b + hA.d * e->fc);
-            u[0] = s[0] / 3; u[1] = s[1] / 3; u[2] = s[2] / 3; u[3] = s[3] / 3;
-            float color[4];
-            float* c = (float*)(hB.b + hB.d * e->f8);
-            color[0] = c[0]; color[1] = c[1]; color[2] = 0.0f; color[3] = 0.0f;
-            float* ps = (float*)(pos->base + pos->stride * e->f0);
-            float p3[3];
-            p3[0] = ps[0]; p3[1] = ps[1]; p3[2] = ps[2];
-            float res[3];
-            float scratch[3];
-            FUN_006c3780(res, scratch, p3, axisDir, color, (const int*)u, param10);
-            float scale = scaleInfo->scale;
-            o[0] = BakeMulSS(BakeAddSS(BakeMulSS(axis[0], res[0]), axis[2]), scale);
-            o[1] = BakeMulSS(BakeSubSS(1.0f, BakeAddSS(BakeMulSS(res[1], axis[1]), axis[3])), scale);
-            o += 2;
-            e += 1;
-        } while (--n);
-    }
-    return true;
+namespace VertexProjection {
+template bool Project<Planar<PlaneXY>, ByteBones4, FloatWeights<2> >(
+    Vector2*, unsigned, const Mesh*, const VertexIndices*, const Stream*, const Planar<PlaneXY>*, const TextureInfo*, int, int,
+    const Stream*);
 }
