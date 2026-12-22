@@ -90,7 +90,7 @@ extern "C" void  SPKeyFromName(void* out, void* name, int, int);   // 0x0068d840
 extern void* vtbl_Simulator_cCreatureAbility;   // 0x013ef094 (equiv t2)
 extern void* vtbl_Skinner_PaintSystem;   // 0x013eb394 (equiv t2)
 extern void* vtbl_Editor_cEditorResource;   // 0x013eb938 (equiv t2)
-extern "C" int g_153cd9c = 1078001920;   // 0x0153cd9c camera-config property-group type id
+extern "C" int kGroupTypeCameraConfig = 1078001920;   // 0x0153cd9c camera-config property-group type id
 // ---- items of slice s007c5a90 end
 
 // ---- items of slice s007c6750 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -442,7 +442,7 @@ bool cCameraManager::HandleMessage(int msg, int arg)
     int type = *(int*)(arg + 0x10);
     int id = *(int*)(arg + 0x18);
     arg = id;
-    if (type == g_153cd9c) {
+    if (type == kGroupTypeCameraConfig) {
         const HashTable_s007c6700* map = (const HashTable_s007c6700*)((char*)this + 0x60);
         HashIt_s007c6700 it = map->find(*reinterpret_cast<const unsigned int*>(&arg));
         if (it.mpNode != map->mpBucketArray[map->mnBucketCount]) {
@@ -675,10 +675,10 @@ struct cPropertyListIDVector : public eastl::VectorBase<unsigned int, eastl::sp_
 void SP::cCameraManager::LoadControllers()
 {
     cPropertyListIDVector cameraIDList;
-    SP::PropertyManager()->GetPropertyListIDs(g_153cd9c, (eastl::vector<unsigned int, eastl::sp_vector_allocator>*)&cameraIDList);
+    SP::PropertyManager()->GetPropertyListIDs(kGroupTypeCameraConfig, (eastl::vector<unsigned int, eastl::sp_vector_allocator>*)&cameraIDList);
     EA::AutoRefCount<SP::cPropertyList> propList;
     for (int i = 0, n = (int)cameraIDList.size(); i < n; ++i) {
-        if (SP::PropertyManager()->GetPropertyList(cameraIDList[i], g_153cd9c, propList.AsPPTypeParam())) {
+        if (SP::PropertyManager()->GetPropertyList(cameraIDList[i], kGroupTypeCameraConfig, propList.AsPPTypeParam())) {
             unsigned int cameraType = *VariantUint32(propList->GetProperty(0xed3928));
             cControllerTypeIDMap& typeIDMap = (cControllerTypeIDMap&)mControllerTypeIDMap;
             cControllerTypeIDMap::iterator it = typeIDMap.find(cameraType);
