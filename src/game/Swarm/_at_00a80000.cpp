@@ -751,31 +751,34 @@ extern "C" void FUN_00a817c0(float* out, float* box, float radius) throw(...)
 
 // real caller (SPTerrain/_at_00f70000.cpp) spells this BuildBasisMode3(const cSPVector3*, Matrix3*)
 struct cSPVector3;  // 0x0c direction vector (already defined by cSPTransform.h)
+// Vector helpers of the BuildBasisMode functions; a basis is three cSPVector3 rows.
+inline float BasisLength(const cSPVector3& v) { return (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline cSPVector3& operator/=(cSPVector3& v, const float& s) { float inv = 1.0f / s; v.x *= inv; v.y *= inv; v.z *= inv; return v; }
+inline cSPVector3 operator-(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+inline cSPVector3 BasisCross(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
 // @ 0x00a818f0
 void BuildBasisMode3(const cSPVector3* inV, Matrix3* outV)
 {
-    float* in = (float*)inV;
-    float* out = (float*)outV;
-    out[3] = in[0]; out[4] = in[1]; out[5] = in[2];
-    float y  = in[1];
-    float nx = -in[0];
-    float len = sqrtf(nx * nx + y * y);
-    float c0, c1, c2;
-    if (len <= 0.0f) {
-        out[0] = 0.0f; out[1] = 1.0f; out[2] = 0.0f;
-        c0 = 1.0f; c1 = 0.0f; c2 = 0.0f;
+    const cSPVector3& in = *inV;
+    cSPVector3* const rows = (cSPVector3*)outV;
+    rows[1] = in;
+    const float x = in.y;
+    const float y = -in.x;
+    cSPVector3 side(x, y, 0.0f);
+    const float len = BasisLength(side);
+    if (len > 0.0f) {
+        side /= len;
+        rows[0] = side;
+        rows[2] = BasisCross(side, in);
     } else {
-        float inv = 1.0f / len;
-        float a = y * inv;
-        float b = inv * nx;
-        float c = inv * 0.0f;
-        out[0] = a; out[1] = b; out[2] = c;
-        c0 = in[2] * b - in[1] * c;
-        c1 = in[0] * c - in[2] * a;
-        c2 = in[1] * a - in[0] * b;
+        rows[0] = cSPVector3(0.0f, 1.0f, 0.0f);
+        rows[2] = cSPVector3(1.0f, 0.0f, 0.0f);
     }
-    out[6] = c0; out[7] = c1; out[8] = c2;
 }
+
 
 // @ 0x00a81a20
 void BuildBasisMode2(const cSPVector3* inV, Matrix3* outV)
