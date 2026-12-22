@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "checkerlib/vector_4.h"
 #include "nSPCreatureAnim/creature_instance_data.h"
 #include "nSPCreatureAnim/latest_version/animation_static_data.h"
 #include "nSPCreatureAnim/animation_helpers.h"
@@ -965,27 +966,26 @@ IntrusivePtr_s0099cab0* IntrusivePtr_s0099cab0::assign(void* p) {
 }
 
 // Normalize for quaternions: the length comes from a copy, w first, and is also handed back when asked for.
-namespace port_0099cae0 {
-struct vector_4 {
-  float x, y, z, w;
-  __forceinline vector_4() {}
-  __forceinline vector_4(const vector_4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
-  __forceinline vector_4& operator/=(float s) { s = 1.0f / s; x *= s; y *= s; z *= s; w *= s; return *this; }
+namespace checkerlib {
+__forceinline vector_4::vector_4(const vector_4& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+struct rotation : vector_4 {
+  __forceinline rotation(const vector_4& o) : vector_4(o) {}
+  __forceinline rotation& operator/=(float s) { s = 1.0f / s; x *= s; y *= s; z *= s; w *= s; return *this; }
 };
-__forceinline float Length(vector_4 q) { return (float)sqrt((double)(((q.w * q.w + q.x * q.x) + q.y * q.y) + q.z * q.z)); }
+__forceinline float LengthOf(vector_4 q) { return (float)sqrt((double)(((q.w * q.w + q.x * q.x) + q.y * q.y) + q.z * q.z)); }
 
 // @ 0x0099cae0
 vector_4 __cdecl Normalize(const vector_4& q, float* pLength)
 {
-  vector_4 result = q;
-  const float length = Length(result);
+  rotation result = q;
+  const float length = LengthOf(result);
   if (pLength)
     *pLength = length;
   if (length != 0.0f)
     result /= length;
-  return vector_4(result);
+  return result;
 }
-}  // namespace port_0099cae0
+}  // namespace checkerlib
 
 // Adds two rotations the short way round: subtracts the second when the two quaternions point apart.
 namespace port_0099cba0 {
