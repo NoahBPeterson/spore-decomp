@@ -33,6 +33,9 @@ using EA::Messaging::Server;
 
 #include "EA/LimitStopwatch.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cCommandStateT.h"
+#include "EA/ArgScript/cNullState.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "SP/EditorBaseHelpers.h"
@@ -542,7 +545,10 @@ struct MsgObj {
     char  pad34[0x38 - 0x34];
     int   f38;     // +0x38
 };
-struct QuitCheat { void Execute(cArguments* args); };
+struct QuitCheat : EA::ArgScript::cCommandStateT<EA::ArgScript::cNullState, EA::ArgScript::cCommandBase> {
+    virtual void Execute(cArguments* args);
+    virtual const char* Description(EA::ArgScript::tHelpType type) const;
+};
 
 extern wchar_t gEmptyWStr[2];  // 0x1667bac
 extern const wchar_t* gRegSporeKey;      // 0x153f850
@@ -574,6 +580,8 @@ struct WStr {
     __declspec(noalias) void RangeInitialize(const wchar_t* p);                        // 0x00579a90
     __declspec(noalias) void assign(const wchar_t* first, const wchar_t* last);        // 0x00423650
     __declspec(noalias) void append(const wchar_t* first, const wchar_t* last);        // 0x00429580
+    WStr& append_sprintf(const wchar_t* format, ...);              // 0x004e0850
+    WStr& operator+=(const wchar_t* s);                            // 0x00599bb0
     void appendC(const wchar_t* s);                                // 0x005c3d90
     int find(wchar_t ch, size_t pos);                              // 0x004f6ab0
     void assignC(const wchar_t* s) { const wchar_t* e = s; while (*e) ++e; assign(s, s + (e - s)); }
@@ -645,7 +653,14 @@ extern uint32_t gAppPropertiesSlot; // 0x01639470
 struct IRefObj {
     virtual void AddRef();
     virtual void Release();
-    P1(v8) P1(vc)
+    P1(v8)
+    virtual bool Init();                                         // +0x0c
+};
+struct IApp : IRefObj {              // SP::cIApp in retail slot order
+    P4(a) P4(b) P4(c) P4(d)
+    virtual void* CameraManager();                               // +0x50
+    virtual void SetMainViewer(SP::cViewer* viewer);             // +0x54
+    virtual SP::cViewer* MainViewer();                           // +0x58
 };
 struct IJobMgr {
     virtual ~IJobMgr();
@@ -658,6 +673,8 @@ struct IServer {
     virtual void AddRef();                                       // +4
     virtual bool Shutdown(); P1(vc)
     virtual void Configure(int a, int b);                        // +0x10
+    P1(v14) P1(v18) P1(v1c)
+    virtual bool AddHandler(EA::Messaging::IHandlerRC* handler, uint32_t messageID);   // +0x20
 };
 struct IResMgr {
     virtual ~IResMgr();
@@ -863,6 +880,7 @@ struct Str8 {                        // eastl::string, starting out as the share
     Str8()
         : mpBegin((char*)gEmptyWStr), mpEnd((char*)gEmptyWStr), mpCapacity((char*)gEmptyWStr + 1) {}
     Str8& sprintf(const char* format, ...);                        // 0x00472fe0
+    const char* c_str() const { return mpBegin; }
     ~Str8() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
 namespace EA { namespace Trace {
@@ -906,7 +924,7 @@ struct cAppSystem : cIAppSystem, EA::Messaging::IHandlerRC, EA::RefCountTemplate
     bool     mAppIsInFocus;         // +0xb5
     bool     mMainWindowIsInFocus;  // +0xb6
     cShaderGameInfo mGameInfo;      // +0xb8
-    EA::AutoRefCount<IRefObj> mApp;               // +0xc8
+    EA::AutoRefCount<IApp> mApp;               // +0xc8
     EA::AutoRefCount<cPropertyList> mPreferences; // +0xcc
     EA::SharedLibraryRegistry mPluginLibraries; // +0xd0
     int      mAppPropsModCount;  // +0x120
@@ -1306,12 +1324,8 @@ bool __cdecl FUN_007e6100(const char* name, int unused, void* out)
 }
 // ---- items of slice s007e6100 end
 
-// @ 0x007e6210
-void LoadGameInfoProperties(void* data)
-{
-    // Reads "game info" AppProperties; incomplete (see partial.txt).
-    (void)data;
-}
+// 0x007e6210: byte-exact in match/slices/s007e6210/s007e6210.cpp, not yet in src/game
+void LoadGameInfoProperties(void* data);
 
 // @ 0x007e6460
 const char* __stdcall FUN_007e6460(int) { return "Quit game"; }
@@ -2278,7 +2292,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
 
     InitPreAppSubsystems();
     SP::InitCacheSystem(mResourceManager);
-    AssignRef(mApp.mpObject, CreateApp());
+    AssignRef((IRefObj*&)mApp.mpObject, CreateApp());
     IRefObj* appp = mApp;
     RegisterApp(appp);
     SetupDirectories(cmd);
@@ -2685,7 +2699,7 @@ struct DumpU32Vec {
 };
 
 // the application dump command: vtable +0, output stream +4, argument spec +0x10, what to dump at +0x80
-struct AppSysCheat {
+struct cAppControlCheat {
     void*     mpVtbl;                   // +0x0
     void*     mpOutput;                 // +0x4
     char      pad08[8];
@@ -2697,24 +2711,118 @@ struct AppSysCheat {
     int       mDC;                      // +0xdc
     void*     mpE0;                     // +0xe0
     int       mE4;                      // +0xe4
-    AppSysCheat();                      // 0x007ea2f0
+    cAppControlCheat();                      // 0x007ea2f0
     void Execute(void* args);           // 0x007ea440
 };
 
-// @ 0x007ea2f0
-AppSysCheat::AppSysCheat()
-{
-}
-
 // @ 0x007ea440
-void AppSysCheat::Execute(void* argsRaw)
+void cAppControlCheat::Execute(void* argsRaw)
 {
     (void)argsRaw;
 }
 
+void SetDumpShadersToDisk(bool dump, bool forPIX);                 // 0x00c2e4e0 (empty in retail)
+void SetDumpDirectShadersToDisk(bool dump, bool forPIX);           // 0x00c2e4e0 (empty in retail)
+void SetGraphicsSystem(AppInit::cGraphicsSystem* system);          // 0x0067df50
+struct cDisplayInfo : SP::cScreenInfo {
+    int   mUnknown18;
+    float mPixelAspect;              // +0x1c
+};
+struct IMaterialManager {            // SP::cIMaterialManager, the slot used here
+    P4(a) P1(b0) P1(b1)
+    virtual void LoadMaterials(const char* path);                  // +0x18
+};
+IMaterialManager* MaterialManager();                               // 0x0067dd70
+Str8 ConvertToString8(const WStr& text);                           // 0x0093c570
+struct IEffectsRenderer {            // the renderer the effects manager draws with
+    P4(a) P4(b) P4(c) P4(d) P4(e) P4(f) P4(g) P4(h) P1(i0)
+    virtual void SetViewer(SP::cViewer* viewer, void* cameraManager);   // +0x84
+    P1(i2)
+    virtual void Update(float gameTime, float realTime);           // +0x8c
+};
+IEffectsRenderer* EffectsRenderer();                               // 0x0067de00
+void* EffectsResources();                                          // 0x0067ddf0
+cIEffectsManager* CreateEffectsManager();                          // 0x00a72bc0
+void* CreateEffectCommand(cIEffectsManager* manager);              // 0x00a74fd0
+void* CreateEffectsManagerCommand(cIEffectsManager* manager);      // 0x00a73ec0
+namespace SP { ICheatManager* CheatManager(); }                    // 0x0067de20
+
 // @ 0x007eaa10
-int cAppSystemInitGraphics(void* self)
-{ (void)self; return 0; }
+bool cAppSystem::InitGraphics(CommandLine* cmd, const char* materials)
+{
+    if (cmd->FindSwitch(L"dumpShaders", 0, 0, 0) != -1) {
+        SetDumpShadersToDisk(true, false);
+        SetDumpDirectShadersToDisk(true, false);
+    }
+    if (cmd->FindSwitch(L"dumpShadersForPIX", 0, 0, 0) != -1 || cmd->FindSwitch(L"pix", 0, 0, 0) != -1) {
+        SetDumpShadersToDisk(true, true);
+        SetDumpDirectShadersToDisk(true, true);
+    }
+    if (cmd->FindSwitch(L"dumpFragmentShaders", 0, 0, 0) != -1)
+        SetDumpShadersToDisk(true, false);
+    if (cmd->FindSwitch(L"dumpDirectShaders", 0, 0, 0) != -1)
+        SetDumpDirectShadersToDisk(true, false);
+
+    bool noScripts = cmd->FindSwitch(L"noScripts", 0, 0, 0) != -1;
+    bool noMaterialScripts = noScripts || cmd->FindSwitch(L"noMaterialScripts", 0, 0, 0) != -1;
+    bool noEffectScripts = noScripts || cmd->FindSwitch(L"noEffectScripts", 0, 0, 0) != -1;   // retail ignores it
+
+    SetGraphicsSystem(mGraphicsSystem);
+    if (mGraphicsSystem)
+        mGraphicsSystem->Configure();
+
+    mMainViewer = new("App", 0, 0, 0, 0) SP::cViewer();
+    mMainViewer->Init(false);
+    mMainViewer->mTileRender = false;
+    const cDisplayInfo& screen = (const cDisplayInfo&)((SP::cIRenderer*)Renderer_0067dd50())->GetScreenInfo();
+    float aspect = (float)screen.mWidth / (float)screen.mHeight;
+    mMainViewer->SetAspectRatio(screen.mPixelAspect * aspect);
+    mApp->Init();
+    mApp->SetMainViewer(mMainViewer);
+
+    WStr materialsPath;
+    if (!noMaterialScripts && GetDirOverride(0xa0214e, &materialsPath, 0)) {
+        if (materials)
+            materialsPath.append_sprintf(L"%hs.smt", materials);
+        else
+            materialsPath += L"config.smt";
+        if (EA::IO::File::Exists(materialsPath.c_str()))
+            MaterialManager()->LoadMaterials(ConvertToString8(materialsPath).c_str());
+    }
+
+    mEffectsManager = CreateEffectsManager();
+    mEffectsManager->SetResources(EffectsResources());
+    mEffectsManager->Init();
+    SetEffectsManager(mEffectsManager);
+    LoadGameInfoProperties(&mEffectProperties);
+    mEffectsManager->UpdateProperties(&mEffectProperties);
+
+    IEffectsRenderer* renderer = EffectsRenderer();
+    renderer->SetViewer(mApp->MainViewer(), mApp->CameraManager());
+    mEffectsManager->SetRenderer(renderer);
+
+    ((PropWatcher*)&mEffectLevel)->Check();
+    LoadEffectCollections();
+    if (mEffectsParser && cmd->FindSwitch(L"noDevEffects", 0, 0, 0) != -1)
+        mEffectsParser->SetOption(4, true);
+    CreateEffectCommand(mEffectsManager);
+    CreateEffectsManagerCommand(mEffectsManager);
+
+    if (SP::cIRenderer* sceneRenderer = (SP::cIRenderer*)Renderer_0067dd50())
+        sceneRenderer->SetViewer(SP::kMainViewer, mApp->MainViewer());
+
+    EA::Messaging::IHandlerRC* handler = this;
+    mMessageServer->AddHandler(handler, 0xf62add);
+    mMessageServer->AddHandler(handler, 0xae1cfe73);
+    mMessageServer->AddHandler(handler, 0x255abf5);
+    mMessageServer->AddHandler(handler, 0x212d3e7);
+
+    QuitCheat* quit = new("App", 0, 0, 0, 0) QuitCheat();
+    SP::CheatManager()->AddCheats((const char*)gCheatCmdA, quit, 0);
+    new("App", 0, 0, 0, 0) cAppControlCheat();
+    SP::CheatManager();                        // the control cheat is made but not registered in the retail build
+    return true;
+}
 
 // @ 0x007eaef0
 struct DateTime_s007eaef0 { int a; int b; void Set(int kind); };
