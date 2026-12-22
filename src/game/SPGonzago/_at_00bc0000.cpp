@@ -6489,24 +6489,25 @@ bool __cdecl Grid_TryNode(char* self, unsigned a2, double a3, cHierGrid_s00bc_84
     return ok;
 }
 
+extern "C" double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid_s00bc_8400* ctx, double a5) throw(...);
+
 // @ 0x00bc8970
-extern "C" double __cdecl Grid_DispatchNode(char* node, unsigned a2, unsigned a3, cHierGrid_s00bc_8400* ctx, double a5) throw(...)
+double __cdecl DispatchGridNode(char* node, unsigned, unsigned index, unsigned key,
+                                double time, cHierGrid_s00bc_8400* ctx, unsigned data)
 {
-    float r = 0.0f;
-    if (Grid_TryNode(node, a2, a5, ctx)) {
-        void* fnp = ((GridNode*)node)->mpDispatch;
-        if (fnp != 0) {
-            ctx->mIndex = a3;
-            *(char**)ctx = node;
+    float result = 0.0f;
+    if (Grid_TryNode(node, key, time, ctx)) {
+        if (((GridNode*)node)->mpDispatch) {
+            unsigned flags = ctx->m4d;
+            ctx->mIndex = index;
+            ctx->mQueue = (cGridQueue*)node;
             ctx->mDone = 0;
-            float (*fn)(unsigned, double, unsigned, unsigned, char*, void*) =
-                (float (*)(unsigned, double, unsigned, unsigned, char*, void*))((GridNode*)node)->mpDispatch;
-            return (double)fn(a2, a5, ctx->mMask,
-                              ctx->m4d, node, ctx);
+            typedef double (*Callback)(unsigned, double, unsigned, unsigned, unsigned, char*, void*);
+            return ((Callback)((GridNode*)node)->mpDispatch)(key, time, ctx->mMask, flags, data, node, ctx);
         }
-        r = 1.0f;
+        result = 1.0f;
     }
-    return (double)r;
+    return result;
 }
 
 // @ 0x00bc8a00
