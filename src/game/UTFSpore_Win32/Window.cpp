@@ -9,6 +9,7 @@
 #include <string.h>
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/COM/IUnknown32.h"
+#include "EA/Thread/AtomicInt.h"
 #include "EA/UTFWin/Draw2D.h"
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/IRenderer.h"
@@ -65,12 +66,10 @@ extern "C" UserDataNode* sEmptyUserDataBuckets[];                               
 extern "C" ChildCacheNode* sEmptyChildCacheBuckets[];                                   // 0x0154df28
 extern "C" ChildCacheNode sEndBucketSentinel;                                           // sentinel -1
 extern "C" wchar_t sEmptyStringBuf[];                                                   // 0x01667bac
-extern "C" wchar_t g_1667bae[];                                                   // 0x01667bae
 extern void (*gOperatorDeleteThunk)(void*);                                             // 0x016f4aec (IAT operator delete)
 
 extern "C" void __stdcall SpliceIntrusiveList(void* pos, void* first, void* last);      // 0x008fe6d0
 extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);                      // 0x009512c0
-extern void* GetWinProcPoolHeap(int blockSize, int blockCount);                         // 0x009512c0
 
 static const EA::COM::InterfaceId kIID_IWindow       = static_cast<EA::COM::InterfaceId>(0xee3f516e);
 static const EA::COM::InterfaceId kIID_ISerializable = static_cast<EA::COM::InterfaceId>(0xeec58382);
@@ -97,7 +96,7 @@ struct WinProcPool {
   void* mpVtable;               // +0x00
   unsigned int mState[7];       // +0x04..+0x1f
 
-  void Init(void* heap);        // 0x00925f30
+  WinProcPool(EA::Allocator::ICoreAllocator* allocator, unsigned int nodeSize, unsigned int alignment);   // 0x00925f30
   void Shutdown();              // 0x00925d60
   void Destroy();               // 0x00925e60
 };
@@ -107,16 +106,27 @@ struct WinProcNode;
 struct WinProcNodeBase {
   WinProcNode* mpNext;          // +0x00
   WinProcNode* mpPrev;          // +0x04
+
+  void Reset();
 };
 struct WinProcNode : WinProcNodeBase {
   EA::UTFWin::IWinProc* mpProc; // +0x08
   unsigned int mEventMask;      // +0x0c
 };
+inline void WinProcNodeBase::Reset() {
+  mpNext = static_cast<WinProcNode*>(this);
+  mpPrev = static_cast<WinProcNode*>(this);
+}
 struct WinProcList {
   WinProcNodeBase mAnchor;                      // +0x00
   EA::Allocator::ICoreAllocator* mpAllocator;   // +0x08
   unsigned int mAllocFlags;                     // +0x0c
 
+  WinProcList(EA::Allocator::ICoreAllocator* allocator) {
+    mAllocFlags = 0;
+    mpAllocator = allocator;
+    mAnchor.Reset();
+  }
   void Destroy() {
     WinProcNodeBase* head = &mAnchor;
     WinProcNode* it = mAnchor.mpNext;
@@ -143,6 +153,16 @@ struct UserDataMap {
   float mfGrowthFactor;               // +0x14
   unsigned int mnNextResize;          // +0x18
   unsigned int mAllocator;            // +0x1c
+
+  void Init() {
+    eastl::prime_rehash_policy& policy = reinterpret_cast<eastl::prime_rehash_policy&>(mfMaxLoadFactor);
+    policy.mfMaxLoadFactor = 1.0f;
+    policy.mfGrowthFactor = 2.0f;
+    mnBucketCount = 1;
+    mpBucketArray = sEmptyUserDataBuckets;
+    mnElementCount = 0;
+    mnNextResize = 0;
+  }
 
   void FindNode(UserDataNode** outNode, const unsigned int* key);   // 0x00645ed0
   void InsertKey(UserDataNode** outIter, const unsigned int* key, int zero); // 0x009615c0
@@ -250,19 +270,54 @@ struct RetailTransform {
 
 // Retail child list with its out-of-line destructor (eastl::intrusive_list_base::~intrusive_list_base).
 struct ChildListRetail : public eastl::intrusive_list<eastl::intrusive_list_node> {
+  ChildListRetail() {
+    mAnchor.mpPrev = &mAnchor;
+    mAnchor.mpNext = &mAnchor;
+  }
   void Destroy();                                         // 0x00620230
 };
 
-// Dev-only base destructors that retail inlines as empty.
+// Dev-only base constructors and destructors that retail inlines.
+inline EA::UTFWin::ISerializable::ISerializable() {}
+inline EA::UTFWin::IWindow::IWindow() {}
+static inline void ResetNode(eastl::intrusive_list_node& node) {
+  node.mpPrev = 0;
+  node.mpNext = 0;
+}
+inline EA::UTFWin::WindowNode::WindowNode() {
+  ResetNode(mChildNode);
+  ResetNode(mInvalidationNode);
+  ResetNode(mTickNode);
+  ResetNode(mRenderStateUpdateNode);
+}
 inline EA::UTFWin::ISerializable::~ISerializable() {}
 inline EA::UTFWin::IWindow::~IWindow() {}
 inline EA::UTFWin::WindowNode::~WindowNode() {}
 
+// Member initialisation of the Window constructor (retail inlines the member constructors).
+static inline void ClearArea(EA::RectT<float>& area) {
+  area.mLeft = 0.0f;
+  area.mTop = 0.0f;
+  area.mRight = 0.0f;
+  area.mBottom = 0.0f;
+}
+template <typename T>
+static inline void SetPointer(T*& pointer, T* object) {
+  pointer = object;
+  if (pointer)
+    pointer->AddRef();
+}
+static inline void ClearText(eastl::string16& text) {
+  text.mpBegin = sEmptyStringBuf;
+  text.mpEnd = text.mpBegin;
+  text.mpCapacity = text.mpBegin + 1;
+}
 // Retail EA::UTFWin::Window layout (0x20c bytes; dev EA/UTFWin/Window.h is 0x1f8 with different field order).
-struct WindowLayout : public EA::UTFWin::ISerializable,   // +0x00
-                      public IRetailWindow,               // +0x04
-                      public EA::UTFWin::WindowNode {     // +0x08..+0x27
-  volatile long mRefCount;                                // +0x28
+// cl lays the bases that have a vtable out first; WindowNode is still constructed first.
+struct WindowLayout : public EA::UTFWin::WindowNode,      // +0x08..+0x27
+                      public EA::UTFWin::ISerializable,   // +0x00
+                      public IRetailWindow {              // +0x04
+  EA::Thread::AtomicInt<long> mRefCount;                  // +0x28
   unsigned int mFlags;                                    // +0x2c
   union {
     unsigned char mStateBits0;                            // +0x30
@@ -401,9 +456,9 @@ void* EA::UTFWin::Window::AsInterface(EA::COM::InterfaceId iid)
 // @ 0x0095f9a0
 int WindowLayout::Release()
 {
-  int n = _InterlockedDecrement(&mRefCount);
+  int n = _InterlockedDecrement(&mRefCount.mValue);
   if (n == 0) {
-    _InterlockedExchangeAdd(&mRefCount, 1);
+    _InterlockedExchangeAdd(&mRefCount.mValue, 1);
     delete this;
   }
   return n;
@@ -2360,60 +2415,33 @@ void ChildCacheTable::Reset()
 
 // @ 0x00962a10
 WindowLayout::WindowLayout()
+    : mRefCount(0),
+      mFlags(3),
+      mStateBits0(0),
+      mStateBits1(mStateBits1 & 0xf0),
+      mpWinMgr(0),
+      mpWinParent(0),
+      mWinProcPool(GetDefaultAllocator_009512c0(), 16, 16),
+      mWinProcList(reinterpret_cast<EA::Allocator::ICoreAllocator*>(&mWinProcPool))
 {
-  mChildNode.mpNext = 0;
-  mChildNode.mpPrev = 0;
-  mInvalidationNode.mpNext = 0;
-  mInvalidationNode.mpPrev = 0;
-  mTickNode.mpNext = 0;
-  mTickNode.mpPrev = 0;
-  mRenderStateUpdateNode.mpNext = 0;
-  mRenderStateUpdateNode.mpPrev = 0;
-  mRefCount = 0;
-  mStateBits1 &= 0xf0;
-  mFlags = 3;
-  mStateBits0 = 0;
-  mpWinMgr = 0;
-  mpWinParent = 0;
-  mChildList.mAnchor.mpPrev = &mChildList.mAnchor;
-  mChildList.mAnchor.mpNext = &mChildList.mAnchor;
-  void* poolHeap = GetWinProcPoolHeap(0x10, 0x10);
-  mWinProcPool.Init(poolHeap);
-  mWinProcList.mAllocFlags = 0;
-  mWinProcList.mpAllocator = reinterpret_cast<EA::Allocator::ICoreAllocator*>(&mWinProcPool);
-  mWinProcList.mAnchor.mpNext = static_cast<WinProcNode*>(&mWinProcList.mAnchor);
-  mWinProcList.mAnchor.mpPrev = static_cast<WinProcNode*>(&mWinProcList.mAnchor);
   mProcIterDepth = 0;
   mpDLEnt = 0;
   mInstanceId = 0;
   mId = 0;
   mCommandId = 0;
-  mPhysicalArea.mLeft = 0.0f;
-  mPhysicalArea.mTop = 0.0f;
-  mPhysicalArea.mRight = 0.0f;
-  mPhysicalArea.mBottom = 0.0f;
-  mArea.mLeft = 0.0f;
-  mArea.mTop = 0.0f;
-  mArea.mRight = 0.0f;
-  mArea.mBottom = 0.0f;
+  ClearArea(mPhysicalArea);
+  ClearArea(mArea);
   mCursor = 0;
   mState = 0;
-  mText.mpCapacity = g_1667bae;
-  mText.mpBegin = sEmptyStringBuf;
-  mText.mpEnd = sEmptyStringBuf;
+  ClearText(mText);
   mGlobalShadeColor = 0;
   mFillColor = 0;
   mShadeColor = 0xffffffff;
   mTextStyle = 1;
-  mpFillDrawable = 0;
-  mpShader = 0;
-  mpRenderer = 0;
-  mUserData.mfMaxLoadFactor = 1.0f;
-  mUserData.mfGrowthFactor = 2.0f;
-  mUserData.mnElementCount = 0;
-  mUserData.mnNextResize = 0;
-  mUserData.mnBucketCount = 1;
-  mUserData.mpBucketArray = sEmptyUserDataBuckets;
+  SetPointer(mpFillDrawable, static_cast<EA::UTFWin::IDrawable*>(0));
+  SetPointer(mpShader, static_cast<EA::UTFWin::IShader*>(0));
+  SetPointer(mpRenderer, static_cast<EA::UTFWin::IRenderer*>(0));
+  mUserData.Init();
   ((Mat4*)&mLocalXform)->SetIdentity();
   mInvLocalXform = mLocalXform;
   mRenderXform = mLocalXform;
