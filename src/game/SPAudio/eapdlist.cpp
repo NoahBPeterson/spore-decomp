@@ -286,21 +286,16 @@ void* g_listMessageClass_1675698;
 void* g_newestObject_16753f4;
 t_symbol_s00a5_d3c0 g_emptySymbol_167589c;         // "" symbol
 t_symbol_s00a5_d3c0 g_listSymbol_16758ac;          // "list"
-void* list_append_new(int n, int flag, int ac, void* av);
-void* list_prepend_new(int n, int flag, int ac, void* av);
 void* list_split_new(float f);
 void* list_trim_new();
-void* list_message_new(const char* name, void* thing);
 void* list_message_ctor(t_symbol_s00a5_d3c0* s);
 void list_message_list(void* x, t_symbol_s00a5_d3c0* s, int ac, void* av);
-float atom_getfloat_at(int i, int ac, void* av);
 byte alist_setup();
 byte list_append_setup();
 byte list_prepend_setup();
 byte list_split_setup();
 byte list_trim_setup();
 byte list_message_setup();
-void* list_new(void* x, int n, int flag, int ac, void* av);
 // ---- items of slice s00a5d3c0 end
 
 // @ 0x00a5c860
@@ -692,47 +687,45 @@ byte list_message_setup()
     return ok;
 }
 
-// @ 0x00a5d430
-void* list_new(void* x, int n, int flag, int ac, void* av)
+// The list object's symbol and atoms, passed by value / by pointer as in Pure Data.
+struct ListAtom {               // t_atom, 0x0c
+    int      a_type;            // +0x00 (1 = float, 2 = symbol)
+    t_symbol a_symbol;          // +0x04
+};
+void* list_append_new(t_symbol s, int argc, ListAtom* argv);    // 0x00a5c9e0
+void* list_prepend_new(t_symbol s, int argc, ListAtom* argv);   // 0x00a5ccb0
+float atom_getfloatarg(int n, int argc, ListAtom* argv);        // 0x00a468f0
+
+// Pd's atom_getsymbolarg
+static __forceinline const t_symbol& GetSymbolArg(int n, int argc, const ListAtom* argv)
 {
-    if (ac != 0 && *(int*)av == 2)
-    {
-        int selector = ((int*)av)[1];
-        EA::Audio::Eapd::t_symbol local;
+    if (n < argc && argv[n].a_type == 2)
+        return argv[n].a_symbol;
+    return EA::Audio::Eapd::gEmptySymbol;
+}
 
-        if (selector == (int)EA::Audio::Eapd::gensym(&local, "append")->mHash)
-        {
-            g_newestObject_16753f4 = list_append_new(n, flag, ac - 1, (char*)av + 0xc);
-        }
-        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "prepend")->mHash)
-        {
-            g_newestObject_16753f4 = list_prepend_new(n, flag, ac - 1, (char*)av + 0xc);
-        }
-        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "split")->mHash)
-        {
-            g_newestObject_16753f4 = list_split_new(atom_getfloat_at(1, ac, av));
-        }
-        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "trim")->mHash)
-        {
+// @ 0x00a5d430
+void* list_new(void*, t_symbol s, int argc, ListAtom* argv)
+{
+    t_symbol tmp;
+
+    if (argc && argv[0].a_type == 2) {
+        t_symbol s2 = argv[0].a_symbol;
+        if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "append")->mHash)
+            g_newestObject_16753f4 = list_append_new(s, argc - 1, argv + 1);
+        else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "prepend")->mHash)
+            g_newestObject_16753f4 = list_prepend_new(s, argc - 1, argv + 1);
+        else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "split")->mHash)
+            g_newestObject_16753f4 = list_split_new(atom_getfloatarg(1, argc, argv));
+        else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "trim")->mHash)
             g_newestObject_16753f4 = list_trim_new();
-        }
-        else if (selector == (int)EA::Audio::Eapd::gensym(&local, "message")->mHash)
-        {
-            t_symbol_s00a5_d3c0* args;
-            if (ac > 1 && ((int*)av)[3] == 2)
-                args = (t_symbol_s00a5_d3c0*)((char*)av + 0x10);
-            else
-                args = &g_emptySymbol_167589c;
-            g_newestObject_16753f4 = list_message_new(args->s_name, args->s_thing);
-        }
+        else if (s2.mHash == EA::Audio::Eapd::gensym(&tmp, "message")->mHash)
+            g_newestObject_16753f4 = EA::Audio::Eapd::list_message_new(GetSymbolArg(1, argc, argv));
         else
-        {
             g_newestObject_16753f4 = 0;
-        }
-        return g_newestObject_16753f4;
+    } else {
+        g_newestObject_16753f4 = list_append_new(s, argc, argv);
     }
-
-    g_newestObject_16753f4 = list_append_new(n, flag, ac, av);
     return g_newestObject_16753f4;
 }
 
