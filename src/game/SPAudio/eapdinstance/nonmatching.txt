@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00a686e0 73 hashtable remove; listener null-test form (cmp mem,0 + reload) and bl result [equiv: WEAK 190 valid]
 00685f90  0  other: moved from match/slices/s00684ee0/s00684ee0.cpp
 00a63dd0 278 EapdAssetManager::Load: 1139 diff (327 vs 1185 bytes); header/container validation (magic, field kind 2/3, version 2, hdr[4] count), empty-symbol initialization and the hdr[4]/hdr[5] InputParseSymbols record walks are reconstructed; the per-record EapdMapFindOrInsert18/28 interning, per-asset rb-tree and optional callback need the sibling map/allocator state and are not emitted. difftest: WEAK (400/400 valid, 13.5% coverage).
 00a64470 57 AssetSlot::Ctor: 57 diff; compiler reorders the constant-field stores; source order and register (ecx=this) match. Store-scheduling artifact. difftest: PASS.

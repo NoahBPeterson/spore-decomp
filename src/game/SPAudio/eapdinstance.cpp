@@ -3394,14 +3394,14 @@ bool InputDispatcher::SendSymbol(uint32_t key, const char* arg)
 namespace EA { namespace Audio { namespace Eapd {
 bool InputDispatcher::SendList(uint32_t key)
 {
-    bool r = false;
+    bool handled = false;
     if (mpListener)
         mpListener->OnList(key);
-    InputHashTableBase* t = mpTable;
-    InputHashIter it = t->Find(key);
-    if (t->mpBucketArray[t->mnBucketCount] != it.mpNode)
-        r = it.mpNode->mChannel.MakeListHandler();
-    return r;
+    InputMap& inputs = *(InputMap*)mpTable;
+    const InputMapIterator it = inputs.find(key);
+    if (inputs.end() != it)
+        handled = it->mChannel.MakeListHandler();
+    return handled;
 }
 }}}  // namespace EA::Audio::Eapd
 
