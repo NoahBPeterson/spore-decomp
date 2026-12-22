@@ -4455,28 +4455,31 @@ void __cdecl FUN_00b65660_moved(C103* a, C103* b, C103* dst)
         dst->m655f0(a);
 }
 
-// @ 0x00b65710
-void __cdecl FUN_00b65710_moved(float* out, float* in)
+struct __declspec(align(16)) SurfaceQuaternion {
+    float x, y, z, w;
+    SurfaceQuaternion() {}
+    SurfaceQuaternion(const SurfaceQuaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+    SurfaceQuaternion(float fX, float fY, float fZ, float fW) : x(fX), y(fY), z(fZ), w(fW) {}
+};
+extern const SurfaceQuaternion gSurfaceIdentity;              // 0x0156ae70
+inline float SurfaceDot3(const SurfaceQuaternion& q) { return q.z * q.z + q.x * q.x + q.y * q.y; }
+inline float SurfaceInverseLength(float lengthSquared)
 {
-    float x = in[0];
-    float y = in[1];
-    float z = in[2];
-    float w = in[3];
-    if (0.001f < (x * x + y * y) + z * z) {
-        float len2 = (x * x + y * y) + z * z;
-        float r = 0.0f;
-        if (len2 != 0.0f)
-            r = 1.0f / sqrtf(len2);   // x87 fld/fsqrt/fld1/fdivrp rewritten in C (no inline asm)
-        out[0] = r * x;
-        out[1] = r * y;
-        out[2] = r * z;
-        out[3] = r * w;
-    } else {
-        out[0] = *(float*)0x156ae70;
-        out[1] = *(float*)0x156ae74;
-        out[2] = *(float*)0x156ae78;
-        out[3] = *(float*)0x156ae7c;
+    float inverse = 0.0f;
+    if (lengthSquared != 0.0f)
+        inverse = 1.0f / (float)sqrt(lengthSquared);
+    return inverse;
+}
+// @ 0x00b65710
+SurfaceQuaternion __cdecl FUN_00b65710_moved(const SurfaceQuaternion& in)
+{
+    if (SurfaceDot3(in) > 0.001f) {
+        const SurfaceQuaternion q(in);
+        const float inverse = SurfaceInverseLength(SurfaceDot3(q));
+        const SurfaceQuaternion result(inverse * q.x, inverse * q.y, inverse * q.z, inverse * q.w);
+        return result;
     }
+    return gSurfaceIdentity;
 }
 
 // @ 0x00b65820

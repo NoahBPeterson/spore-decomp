@@ -74,3 +74,4 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  ?GetEvent@FeedbackMgr_s00b6a6e0@@QAEII@Z  00b6a6e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6a700@@YIPAUGlyph_s00b6a700@@PAU1@@Z  00b6a700  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?GetIDColorIDFromColor@cSPIdentity@SP@@SAIABUcSPColorRGB@@@Z  00b6e3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b65710_moved@@YA?AUSurfaceQuaternion@@ABU1@@Z  00b65710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
