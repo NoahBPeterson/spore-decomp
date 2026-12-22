@@ -22,6 +22,9 @@ extern void* kVtbl13fc52c[];
 #include "EA/ResourceMan/Manager.h"
 #include "EA/IO/FileStream.h"
 #include "EA/DateTime/DateTime.h"
+#include "EA/Messaging/MessageBasicRC.h"
+#include "eastl/fixed_string.h"
+#include <stdio.h>
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
 #include "EA/Internet/HTTPRequest.h"
@@ -1210,7 +1213,9 @@ struct basic_string_s0061_8150 {
     }
   }
   void set_capacity(size_type n);  // 0x006174e0
+  void resize(size_type n);        // 0x00478930 (char)
   basic_string_s0061_8150& assign(const T* pBegin, const T* pEnd);  // 0x00454cb0 (char), 0x00423650 (wchar_t)
+  basic_string_s0061_8150& operator=(const T* p) { return assign(p, p + strlen(p)); }
   basic_string_s0061_8150& operator=(const basic_string_s0061_8150& x) {
     if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
@@ -5639,6 +5644,21 @@ bool SP::Pollen::cTelemetryUploadTransaction::ConstructRequest(EA::Internet::HTT
   return false;
 }
 
+inline EA::Messaging::IMessageRC::IMessageRC() {}
+inline EA::Messaging::MessageRC::MessageRC() {}
+namespace SP { namespace Pollen {
+typedef SP::MessageBasicRC<5> YouTubeMessage;
+void SetMessageString8(YouTubeMessage* pMessage, int index, const char* text);      // 0x00618bd0
+void SetMessageString16(YouTubeMessage* pMessage, int index, const wchar_t* text);  // 0x0057cd40
+struct HTTPResponseRetail {  // EA::Internet::HTTPResponse, as far as it is used here
+  uint32_t mReserved0[0x43c / 4];
+  int mnStatusCode;                                      // +0x43c
+  eastl::fixed_string<char, 80> msStatusMessage;         // +0x440
+  uint32_t mReserved1[(0xf3c - 0x4a4) / 4];
+  EA::AutoRefCount<EA::IO::IStream> mpResponseBodyStream;  // +0xf3c
+};
+}}  // namespace SP::Pollen
+
 // @ 0x0061b3b0
 bool SP::Pollen::cYouTubeAuthenticationTransaction::HandleResult(unsigned int ppRequest, EA::Internet::HTTPResponse * a2, SP::Pollen::cTransactionQueue & a3)
 {
@@ -5709,14 +5729,57 @@ bool cYouTubeVideoUploadTransaction_s0061_8150::ConstructRequest(EA::Internet::H
 }}  // namespace SP::Pollen
 
 // @ 0x0061b9a0
-namespace SP { namespace Pollen {
-bool PollenRequestHelper(void* self, void* arg)
+bool SP::Pollen::cYouTubeVideoUploadTransaction::HandleResult(unsigned int result, EA::Internet::HTTPResponse * pResponse, SP::Pollen::cTransactionQueue & queue)
 {
-  (void)self;
-  (void)arg;
-  return false;
+  HTTPResponseRetail* const response = (HTTPResponseRetail*)pResponse;
+  bool succeeded = false;
+  const wchar_t* videoID = 0;
+  string8_s0061_8150 errorText;
+  int errorCode;
+  switch (result) {
+    case 0: {
+      cServerResponse* const reply = static_cast<cServerResponse*>(response->mpResponseBodyStream.mpObject);
+      const int state = reply->GetState();
+      const bool closed = reply->Close();
+      if (state == 0 && closed) {
+        videoID = ((cServerResponse_s0061_4050*)reply)->GetField(L"id");
+        succeeded = true;
+      }
+      break;
+    }
+    case 5:
+    case 6:
+    case 9:
+      errorText.sprintf("%s", response->msStatusMessage);
+      errorCode = response->mnStatusCode;
+      break;
+    default:
+      if (!response) {
+        errorText = "Cancelled by Pollinator";
+        errorCode = 0;
+      } else {
+        errorText.sprintf("%s", response->msStatusMessage);
+        errorCode = response->mnStatusCode;
+      }
+      break;
+  }
+
+  {
+    EA::AutoRefCount<YouTubeMessage> message(new ("Pollinator", 0, 0, 0, 0) YouTubeMessage());
+    message->mId = 0x55e8be4;
+    if (succeeded) {
+      message->mData[0].mUint32 = 1;
+      SetMessageString16(message, 1, videoID);
+    } else {
+      message->mData[0].mUint32 = 0;
+      message->mData[1].mUint32 = errorCode;
+      SetMessageString8(message, 2, errorText.mpBegin);
+    }
+    GetMessageServer_s0061_c350()->Post(message->mId, message.mpObject, 0);
+  }
+  if (response) response->mpResponseBodyStream.Reset();
+  return succeeded;
 }
-}}  // namespace SP::Pollen
 
 // the comparison object is one word, handed on by value
 unsigned int* __cdecl Median_0061bbc0(unsigned int* first, unsigned int* middle, unsigned int* last, int compare);             // 0x006168a0
