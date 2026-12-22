@@ -1596,19 +1596,21 @@ float CubeOwner::Test32(const float* p)
 float CubeOwner::Slope16(const float* p)
 {
     cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
-    if (height == NULL)
-        return 0.0f;
+    if (height != NULL) {
+        _ReadWriteBarrier();
+        cTerrainMapSet* set = mpMapSet;
+        float f1 = set->mMaxHeight;
+        _ReadWriteBarrier();
+        float hi = set->mWaterHeight * set->mMaxHeight;
 
-    float maxHeight = mpMapSet->mMaxHeight;
-    float hi = mpMapSet->mWaterHeight * maxHeight;
+        cCubeMapCoord uv;
+        DirPtrToCube(p, &uv);
 
-    cCubeMapCoord uv;
-    DirPtrToCube(p, &uv);
-
-    float r = height->GetFloat(&uv);
-    if (hi <= r * maxHeight)
-        return 0.0f;
-    return (hi - r * maxHeight) / (hi + maxHeight);
+        float h = height->GetFloat(&uv) * f1;
+        if (hi > h)
+            return (hi - h) / (hi + f1);
+    }
+    return 0.0f;
 }
 
 // @ 0x00f70250

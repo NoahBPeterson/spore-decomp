@@ -60,3 +60,4 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?Destroy@cParticlesEffect_s00f7_a710@@QAEXXZ  00f7b460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?Test@cTerrainEffectMapNormal@@QAEMPBM@Z  00f6f5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?SampleImage@CubeOwner@@QAEMPBM@Z  00f70470  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?Slope16@CubeOwner@@QAEMPBM@Z  00f70080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
