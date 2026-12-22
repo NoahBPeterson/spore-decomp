@@ -13,7 +13,6 @@
 
 00a618c0  menu_new          size 249 vs 247, 168 diff. Equivalence FAIL (5/5 mismatch on execution). Single-tail rewrite improved it (offset table handling and the atom copy loop still differ). Not byte-exact.
 
-00a619e0  menu_float        size 219 vs 230, 164 diff. Equivalence FAIL (first mismatch eax). The original leaves only al set on its "return 1" paths (stale upper bits, same pattern as slice 32's AdvanceCounter) and shares one epilogue; ours zero-extends. Not byte-exact.
 
 00a61c20  table_new         size 575 vs 549, 409 diff. Equivalence WEAK (330 valid inputs, 31.5% coverage vs the 60% bar). Large init routine; control flow differs.
 

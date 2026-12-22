@@ -105,7 +105,7 @@ namespace Eapd {
 t_symbol sRandWeighted;           // 0x01675854
 }
 namespace Eapd {
-uint     gOutletCount;            // 0x0167545c
+int      gOutletCount;            // 0x0167545c
 }
 namespace Eapd {
 const float kfOne    = 1.0f;      // 0x01485720
@@ -164,7 +164,8 @@ namespace Eapd {
 void  menu_free(TX* x);                                               // 0x00a619c0
 }
 namespace Eapd {
-int   menu_float(TX* x, float f);                                     // 0x00a619e0
+struct t_menu;
+bool  menu_float(t_menu* x, float f);                                 // 0x00a619e0
 }
 namespace Eapd {
 bool  menu_list(TX* x, t_symbol s, int argc, t_atom* argv);           // 0x00a61ad0
@@ -1013,39 +1014,42 @@ void menu_free(TX* x)
 
 // @ 0x00a619e0
 namespace Eapd {
-int menu_float(TX* x, float f)
+struct t_menuatom { int a_type; float a_float; const char* a_name; };      // 12 bytes: a float, or a symbol's hash and name
+struct t_outconnect { t_outconnect* oc_next; void* oc_to; };
+struct t_menuoutlet { void* o_owner; void* o_next; t_outconnect* o_connections; };
+struct t_menu {
+    char          pad00[0x28];
+    t_menuoutlet* x_outatom;      // +0x28: the chosen atom
+    t_menuoutlet* x_outindex;     // +0x2c: its index
+    int           x_natoms;       // +0x30
+    int           x_size;         // +0x34
+    t_menuatom*   x_atoms;        // +0x38
+};
+
+// Pure Data's outlet_float, inline: sends to every connection unless 1000 sends are nested already
+static __forceinline void SendFloat(t_menuoutlet* x, float f)
 {
-    int idx = (int)f;
-    byte ok = 0;
-    if (idx < 0)
-        return ok;
-    if (*(int*)((char*)x + 0x30) <= idx)
-        return ok;
-    void** o = (void**)*(void**)((char*)x + 0x2c);
-    gOutletCount++;
-    if (gOutletCount < 1000) {
-        while (o != 0) {
-            outlet_float((t_outlet*)o[1], (float)idx);
-            o = (void**)*o;
-        }
+    if (++gOutletCount < 1000)
+        for (t_outconnect* oc = x->o_connections; oc; oc = oc->oc_next)
+            outlet_float((t_outlet*)oc->oc_to, f);      // pd_float: sends f to the object
+    --gOutletCount;
+}
+
+// Sends the index, then the atom stored there
+bool menu_float(t_menu* x, float f)
+{
+    bool bOk = false;
+    const int i = (int)f;
+    if (i >= 0 && x->x_natoms > i) {
+        SendFloat(x->x_outindex, (float)i);
+        t_menuatom& a = x->x_atoms[i];
+        if (a.a_type == 1)
+            SendFloat(x->x_outatom, a.a_float);
+        else
+            EA::Audio::Eapd::outlet_symbol((EA::Audio::Eapd::t_outlet*)x->x_outatom, *(EA::Audio::Eapd::t_symbol*)&a.a_float);
+        bOk = true;
     }
-    gOutletCount--;
-    char* e = (char*)(*(int*)((char*)x + 0x38) + idx * 0xc);
-    if (*(int*)e == 1) {
-        float v = *(float*)(e + 4);
-        void** s = (void**)*(void**)((char*)x + 0x28);
-        gOutletCount++;
-        if (gOutletCount < 1000) {
-            while (s != 0) {
-                outlet_float((t_outlet*)s[1], v);
-                s = (void**)*s;
-            }
-        }
-        gOutletCount--;
-        return 1;
-    }
-    EA::Audio::Eapd::outlet_symbol((EA::Audio::Eapd::t_outlet*)*(void**)((char*)x + 0x28), *(EA::Audio::Eapd::t_symbol*)(e + 4));
-    return 1;
+    return bOk;
 }
 }  // namespace Eapd
 
