@@ -372,3 +372,27 @@ void Build_01212f00(void (*initialize)())
 {
     new (AcquireCleanupStorage()) Placed_01212f00(initialize);
 }
+
+
+struct Argument_012145c0_006ae110 {
+    unsigned int mOpaque;
+    Argument_012145c0_006ae110();
+    ~Argument_012145c0_006ae110();
+};
+struct First_012145c0_007a9610 {
+    unsigned char mUnmodeled[3];
+    First_012145c0_007a9610();
+    ~First_012145c0_007a9610();
+};
+struct Second_012145c0_007a9610 {
+    unsigned int mOpaque;
+    Second_012145c0_007a9610();
+    ~Second_012145c0_007a9610();
+};
+// Retail cleanup group 0x012145c0; FuncInfo 0x015024e4.
+void Build_012145c0(Argument_012145c0_006ae110 argument, void (*initialize)())
+{
+    First_012145c0_007a9610 first;
+    Second_012145c0_007a9610 second;
+    initialize();
+}
