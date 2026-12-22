@@ -53,3 +53,4 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FindBestPoint@SP@@YA_NAAV?$sp_vector_s005d_53e0@VcPathShape@@@eastl@@ABUVector2@@ABVcPathShape@@_NAAU4@AAH@Z  005ce7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?CreateVertebraBody@cSPEditorSpine@SP@@QAEPAVhkRigidBody@@MABVhkTransform@@@Z  005cdd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?LoadDynamicTuning@cSPEditorSpine@SP@@QAEXXZ  005ce300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?LoadStaticTuning@cSPEditorSpine@SP@@QAEXXZ  005cf830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

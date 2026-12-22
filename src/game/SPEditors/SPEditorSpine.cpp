@@ -2367,9 +2367,60 @@ extern "C" SP::E20Iter CopyE20(SP::E20Iter first, SP::E20Iter last, SP::E20Iter 
   return currentDest;
 }
 
+// Reads the tuning that is fixed once the spine exists. The hinge limits are given in degrees.
 // @ 0x005cf830
 void SP::cSPEditorSpine::LoadStaticTuning()
-{}
+{
+  mSpineHavokMetricsEnabled = kSpineHavokMetricsEnabled;
+  mSpineHavokWorldNumSolverIters = 8;
+  mSpineHavokWorldSimType = 4;
+  mSpineHavokWorldSolverTau = 0.9f;
+  mSpineHavokWorldSolverDamp = 1.1f;
+  mSpineUseFewerAxialConstraints = false;
+  mSpineFrictionConstant = 0.2f;
+  mSpineVertebraAllowedPenetrationDepth = 0.01f;
+  mSpineVertebraMaxMassProportion = 10.0f;
+  mSpineVertebraInertiaScale = 10.0f;
+  mSpineVertebraHavokPaddingFactor = 3.0f;
+  mSpineMinCollisionDeadZoneDistance = kSpineMinCollisionDeadZoneDistanceID;
+  mSpineChainTau = 0.5f;
+  mSpineChainDamping = 1.1f;
+  mSpineHingeAngularLimitsTauFactor = 0.5f;
+  mSpineHingeMinAngleLimit = kSpineHingeMinAngleLimit;
+  mSpineHingeMaxAngleLimit = kSpineHingeMaxAngleLimit;
+  mSpineHingeMinFlexFactor = 0.3f;
+  mSpineHingeMaxFlexFactor = 1.0f;
+  mSpineVertebraeScaleOfLeastFlexibility = 1.1f;
+
+  {
+    EA::AutoRefCount<cPropertyList> tuning;
+    if (PropertyManager()->GetPropertyList(kEditorSpineTuningID, g_spinePropertyListOwner, tuning.AsPPTypeParam())) {
+      ReadProperty(tuning.get(), kSpineHavokMetricsEnabledID, mSpineHavokMetricsEnabled);
+      ReadProperty(tuning.get(), kSpineHavokWorldNumSolverItersID, mSpineHavokWorldNumSolverIters);
+      ReadProperty(tuning.get(), kSpineHavokWorldSimTypeID, mSpineHavokWorldSimType);
+      ReadProperty(tuning.get(), kSpineHavokWorldSolverTauID, mSpineHavokWorldSolverTau);
+      ReadProperty(tuning.get(), kSpineHavokWorldSolverDampID, mSpineHavokWorldSolverDamp);
+      ReadProperty(tuning.get(), kSpineUseFewerAxialConstraintsID, mSpineUseFewerAxialConstraints);
+      ReadProperty(tuning.get(), kSpineFrictionConstantID, mSpineFrictionConstant);
+      ReadProperty(tuning.get(), kSpineVertebraAllowedPenetrationDepthID, mSpineVertebraAllowedPenetrationDepth);
+      ReadProperty(tuning.get(), kSpineVertebraMaxMassProportionID, mSpineVertebraMaxMassProportion);
+      ReadProperty(tuning.get(), kSpineVertebraInertiaScaleID, mSpineVertebraInertiaScale);
+      ReadProperty(tuning.get(), kSpineVertebraHavokPaddingFactorID, mSpineVertebraHavokPaddingFactor);
+      ReadProperty(tuning.get(), kSpineMinCollisionDeadZoneDistanceID, mSpineMinCollisionDeadZoneDistance);
+      ReadProperty(tuning.get(), kSpineChainTauID, mSpineChainTau);
+      ReadProperty(tuning.get(), kSpineChainDampingID, mSpineChainDamping);
+      ReadProperty(tuning.get(), kSpineHingeAngularLimitsTauFactorID, mSpineHingeAngularLimitsTauFactor);
+      ReadProperty(tuning.get(), kSpineHingeMinAngleLimitID, mSpineHingeMinAngleLimit);
+      mSpineHingeMinAngleLimit *= kRadiansPerDegree;
+      ReadProperty(tuning.get(), kSpineHingeMaxAngleLimitID, mSpineHingeMaxAngleLimit);
+      mSpineHingeMaxAngleLimit *= kRadiansPerDegree;
+      ReadProperty(tuning.get(), kSpineHingeMinFlexFactorID, mSpineHingeMinFlexFactor);
+      ReadProperty(tuning.get(), kSpineHingeMaxFlexFactorID, mSpineHingeMaxFlexFactor);
+      ReadProperty(tuning.get(), kSpineVertebraeScaleOfLeastFlexibilityID, mSpineVertebraeScaleOfLeastFlexibility);
+    }
+  }
+  LoadDynamicTuning();
+}
 
 // @ 0x005cfde0
 void FUN_005cfde0(int, int, float*, int, float*, float*, int, char)
