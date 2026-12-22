@@ -934,6 +934,36 @@ struct Vector3Vector {
     __declspec(noinline) Vector3Vector& AssignRampColors(const Vector3Vector& src);  // 0x00473500
 };
 
+// The ramp colours as the vector class retail returns by value here: copy constructor out of line,
+// destructor and push_back inline.
+RampPoint InverseTransformRampPoint(RampPoint p, float a, float b, bool transformed);            // 0x00fb90b0 (by-value signature)
+inline void* operator new(size_t, RampPoint* p) { return p; }
+struct RampVector {
+    RampPoint* mpBegin;        // +0x00
+    RampPoint* mpEnd;          // +0x04
+    RampPoint* mpCapacity;     // +0x08
+    uint32_t mAllocator[2];    // +0x0c
+    RampVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    RampVector(const RampVector& src);                 // 0x00473460
+    ~RampVector()
+    {
+        if (mpBegin) {
+            if (((uint32_t*)mpBegin)[-1])
+                operator delete[](mpBegin);
+        }
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    RampPoint& operator[](int i) { return mpBegin[i]; }
+    void DoInsertValue(RampPoint* pos, const RampPoint& value);  // 0x004b5ad0
+    void push_back(const RampPoint& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) RampPoint(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+
 struct OwnedFloatVector : public FloatVector {
     OwnedFloatVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~OwnedFloatVector()
@@ -1169,7 +1199,7 @@ struct TerrainStateMgrLayout {
     void RebuildColorRamp();                                // 0x00fbee30
     void SetColorRampPoints(OwnedFloatVector values, OwnedVector3Vector points); // 0x00fbf1c0
     FloatVector* GetRampScalars(FloatVector* out);          // 0x00fbf3d0
-    Vector3Vector* GetRampColors(Vector3Vector* out, char build); // 0x00fbf430
+    RampVector GetRampColors(bool transformed);             // 0x00fbf430
     void Reset(bool updateNow);                             // 0x00fc04b0
 
     void SetTemperature(float t);                           // 0x00fbcc20
@@ -2900,27 +2930,16 @@ FloatVector* TerrainStateMgrLayout::GetRampScalars(FloatVector* out)
 }
 
 // @ 0x00fbf430
-Vector3Vector* TerrainStateMgrLayout::GetRampColors(Vector3Vector* out, char build)
+RampVector TerrainStateMgrLayout::GetRampColors(bool transformed)
 {
-    if (!build) {
-        *out = mStateParms.mOutputParms.mRampColors;
-        return out;
+    if (transformed) {
+        RampVector result;
+        for (int i = 0; i < (*(RampVector*)&mStateParms.mOutputParms.mRampColors).size(); ++i)
+            result.push_back(InverseTransformRampPoint((*(RampVector*)&mStateParms.mOutputParms.mRampColors)[i], mStateParms.mOutputParms.mRampWeights[5],
+                                                       mStateParms.mOutputParms.mRampWeights[11], transformed));
+        return result;
     }
-    Vector3Vector tmp;
-    tmp.mpBegin = 0;
-    tmp.mpEnd = 0;
-    tmp.mpCapacity = 0;
-    for (int i = 0; i < (int)((char*)mStateParms.mOutputParms.mRampColors.mpEnd -
-                              (char*)mStateParms.mOutputParms.mRampColors.mpBegin) / 0xc; ++i) {
-        Vec3* v = &mStateParms.mOutputParms.mRampColors.mpBegin[i];
-        Vec3 sample;
-        Vec3* p = InverseTransformRampColor(&sample, v->x, v->y, v->z,
-                                            mStateParms.mOutputParms.mRampWeights[5],
-                                            mStateParms.mOutputParms.mRampWeights[11]);
-        tmp.DoInsertValue(tmp.mpEnd, p);
-    }
-    *out = tmp;
-    return out;
+    return (*(RampVector*)&mStateParms.mOutputParms.mRampColors);
 }
 
 // Slice-shaped stand-ins for 0x00fc03c0: the retail deep copy treats the 0x2ec block
