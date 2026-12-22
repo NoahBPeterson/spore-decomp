@@ -3209,7 +3209,7 @@ struct cSPEditorSkinManager_s0049_c210 {
 };
 struct BlockDeque_s0049_c210 {
     char mData[0x2c];
-    BlockDeque_s0049_c210(const EditorAllocTag&);                                  // @ 0x4aa100
+    BlockDeque_s0049_c210(const EditorAllocTag& tag = EditorAllocTag());           // @ 0x4aa100
     ~BlockDeque_s0049_c210();                                                      // @ 0x4aa120
     void push_back(cSPEditorBlock_s0049_c210* const& p);                           // @ 0x501e40
     void push_front(cSPEditorBlock_s0049_c210* const& p);                          // @ 0x4aa230
@@ -11902,46 +11902,43 @@ cSPEditorBlock_s0049_c210* FindClosestSymmetry(cSPVector3_s0049_c210 point, cSPE
 }}  // namespace SP::EditorUtils
 
 // @ 0x0049c630
+// Moves a point on a spine block's skin to the closest point on the line through the neighbouring skin tips
+// (two blocks each way along the spine); other points are returned unchanged.
+// The local names give retail's stack slots: the unoptimized build orders locals by a hash of their names.
+// The closest-point helper as this function calls it: it returns the vector by value.
+cSPVector3_s0049_c210 ClosestPoint_s0049_c630(const cSPVector3& p, const cSPVector3& a, const cSPVector3& b);   // 0x00698e00
 namespace SP { namespace EditorUtils {
-cSPVector3_s0049_c210* FUN_49c630(cSPVector3_s0049_c210* out, cSPVector3_s0049_c210 point, cSPEditorSkinManager_s0049_c210* skin)
+cSPVector3_s0049_c210 FUN_49c630(cSPVector3_s0049_c210 point, cSPEditorSkinManager_s0049_c210* skin)
 {
     cSPEditorBlock_s0049_c210* block = skin->GetBlockOnSkin(0, point);
     if (block && block->mFlags.test(7)) {
         int maxDepth = 2;
-        EditorAllocTag tag;
-        BlockDeque_s0049_c210 chain(tag);
-        cSPEditorBlock_s0049_c210* cur = block;
-        chain.push_back(cur);
-        for (int i = 0; cur && i < maxDepth; i++) {
-            cur = FindSymmetricSpine(cur);
-            if (cur) chain.push_back(cur);
+        BlockDeque_s0049_c210 links;
+        cSPEditorBlock_s0049_c210* other = block;
+        links.push_back(other);
+        for (int i = 0; other && i < maxDepth; i++) {
+            other = FindSymmetricSpine(other);
+            if (other) links.push_back(other);
         }
-        cur = block;
-        for (int j = 0; cur && j < maxDepth; j++) {
-            cur = cur->mParentBlock;
-            if (cur) chain.push_front(cur);
+        other = block;
+        for (int j = 0; other && j < maxDepth; j++) {
+            other = other->mParentBlock;
+            if (other) links.push_front(other);
         }
         float best = g_13ef4c0;
         cSPVector3_s0049_c210 closest = GetSkinTip(block);
-        int n = chain.GetSize() - 1;
-        for (int k = 0; k < n; k++) {
-            cSPVector3_s0049_c210 a = GetSkinTip(chain.FUN_004aa1d0(k));
-            cSPVector3_s0049_c210 b = GetSkinTip(chain.FUN_004aa1d0(k + 1));
-            float d = DistancePointSegment_c210(&point, &a, &b);
+        for (int k = 0, n = links.GetSize() - 1; k < n; k++) {
+            cSPVector3_s0049_c210 start = GetSkinTip(links.FUN_004aa1d0(k));
+            cSPVector3_s0049_c210 end = GetSkinTip(links.FUN_004aa1d0(k + 1));
+            float d = DistancePointSegment_c210(&point, &start, &end);
             if (best > d) {
                 best = d;
-                closest = *ClosestPointOnSegment_c210(&closest, &point, &a, &b);
+                closest = ClosestPoint_s0049_c630(point, start, end);
             }
         }
-        out->x = closest.x;
-        out->y = closest.y;
-        out->z = closest.z;
-        return out;
+        return closest;
     }
-    out->x = point.x;
-    out->y = point.y;
-    out->z = point.z;
-    return out;
+    return point;
 }
 }}  // namespace SP::EditorUtils
 

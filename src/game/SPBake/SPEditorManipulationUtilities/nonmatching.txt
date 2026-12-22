@@ -23,7 +23,6 @@
 004a6f10 1696 SP::EditorUtils::DeleteInvalidBlocks: complete; same 53 ordered calls, frame 0x278 vs 0x30c (/Od name-hash slot order and declined-inline holes), Place() this-pointer evaluated before the by-value copies, message-param array indexing form
 004abc50 1665 complete cSPEditorModel::GetBestBlockPointBasedOnDistance; full point/box search reconstructed (sizes 2011 vs 2096), /Od frame slot order and Vector3 temp-copy flavours differ; equiv: PASS (325/400 valid inputs, 99.8% coverage, no mismatch; 325 call-trace differences tolerated as inlining) flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
 0049c210 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
-0049c630 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 004a89e0 - frame: full body written from retail disassembly, behaviour-correct; local declaration order/frame size differs (quick-check frame-only difference is an assumption, not proven)
 0048ccf0  422  /Od; complete. CollectPartsRec flag walk; frame slot layout and bitset temps differ
 004874c0 311 /Od; complete. SignOf helper inlining and frame slot order differ
