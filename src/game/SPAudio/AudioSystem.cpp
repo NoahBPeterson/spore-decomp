@@ -3585,9 +3585,10 @@ virtual void v62();
 struct BitGetter_a28d70 {
     unsigned char* mpBitBuffer;
     unsigned       mBitPosition;
+    BitGetter_a28d70() : mBitPosition(0) {}
+    void SetBitBuffer(void* p) { mpBitBuffer = (unsigned char*)p; mBitPosition = 0; }
     unsigned GetBits(unsigned n);                                        // 0x00a10ef0
 };
-void*   PoolAlloc(void* pool, int cb);                                   // 0x00a10ef0
 void    T4Insert3(U32Table* t, HIter_s00a2_8120* it, const void* pair, int tag);    // 0x00a26ce0
 struct SoundStartRecord;
 struct Sys_s00a2_8120 {
@@ -8362,36 +8363,85 @@ bool Sys_s00a2_8120::UnregisterObj(unsigned key)
     return false;
 }
 
+// GetBits (0x00a10ef0, source in AudioEmitterSndPlayer.cpp) and the counter map's find (0x00645ed0, matched
+// from match/synth) have their bodies here as well: with them in view the compiler knows the addresses of the
+// bit reader and of the iterator are not kept, and retail's frame has the iterator, the bit reader and the
+// inserted pair in one 8-byte slot.
+__declspec(noinline) unsigned BitGetter_a28d70::GetBits(unsigned n)
+{
+    unsigned result = 0;
+    if (n > 0) {
+        do {
+            unsigned pos = mBitPosition;
+            unsigned avail = 8 - (pos & 7);
+            unsigned take = avail;
+            if (take > n)
+                take = n;
+            unsigned char b = mpBitBuffer[pos >> 3];
+            result = ((b >> (8 - (pos & 7) - take)) & ((1u << take) - 1)) | (result << take);
+            mBitPosition = pos + take;
+            n -= take;
+        } while (n != 0);
+    }
+    return result;
+}
+// The playlist owner found by key: released when it goes out of scope.
+struct OwnerRef_00a28d70 {
+    SndA* mpObject;
+    OwnerRef_00a28d70() : mpObject(0) {}
+    ~OwnerRef_00a28d70() { if (mpObject) mpObject->Release(); }
+};
+struct ResourceKey_00a28d70 {
+    unsigned instance, type, group;
+    ResourceKey_00a28d70(unsigned i, unsigned t, unsigned g) : instance(i), type(t), group(g) {}
+};
+// The counter map (eastl hash_map<key, playlist count>).
+struct CounterMap_00a28d70 {
+    struct value_type { unsigned first; int second;
+        value_type(const unsigned& k, const int& v) : first(k), second(v) {} };
+    struct node_type { value_type mValue; node_type* mpNext; };
+    struct iterator_base { node_type* mpNode; node_type** mpBucket;
+        iterator_base(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {} };
+    struct iterator : iterator_base {
+        iterator(node_type* p = 0, node_type** b = 0) : iterator_base(p, b) {}
+        explicit iterator(node_type** b) : iterator_base(*b, b) {}
+        iterator(const iterator& x) : iterator_base(x.mpNode, x.mpBucket) {} };
+    struct const_iterator : iterator_base {
+        const_iterator(const iterator& x) : iterator_base(x.mpNode, x.mpBucket) {} };
+    struct insert_return_type { iterator first; bool second; };
+    int mFunctors; node_type** mpBucketArray; unsigned mnBucketCount; unsigned mnElementCount;
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    node_type* DoFindNode(node_type* pNode, const unsigned& k) const {
+        for (; pNode; pNode = pNode->mpNext) if (k == pNode->mValue.first) return pNode;
+        return 0; }
+    __declspec(noinline) iterator find(const unsigned& k)                                    // 0x00645ed0
+    {
+        const unsigned c = mnBucketCount; node_type** const pb = mpBucketArray;
+        const unsigned n = k % c;
+        node_type* const pNode = DoFindNode(pb[n], k);
+        return pNode ? iterator(pNode, pb + n) : iterator(pb[c], pb + c);
+    }
+    insert_return_type DoInsertValue(const value_type& value, TextureUniqueTag);             // 0x00a26ce0
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, TextureUniqueTag()); }
+};
+
 // @ 0x00a28d70
 int Sys_s00a2_8120::GetCounterPlaylist(unsigned key)
 {
-    U32Table* map = &mCounterMap;
-    HIter_s00a2_8120 it;
-    map->find(&it, &key);
-    if (it.node != map->mpBuckets[map->mnBuckets])
-        return *(int*)((char*)it.node + 4);
-    Key4_s00a2_8120 k;
-    k.c = 0x1a527db;
-    k.d = 0x21407ee;
-    k.a = 0;
-    k.b = key;
-    void* owner = 0;
+    CounterMap_00a28d70* map = (CounterMap_00a28d70*)&mCounterMap;
+    const CounterMap_00a28d70::const_iterator it = map->find(key);
+    if (it.mpNode != map->end().mpNode)
+        return it.mpNode->mValue.second;
     int result = -1;
-    if (GetPlaylistOwner2(&k, &owner)) {
-        short* p = (short*)((char*)owner + 0x14);
-        void* p1 = &p[1];
-        p1 = PoolAlloc(&p1, 4);
-        void* p2 = 0;
-        p2 = PoolAlloc(&p1, 4);
-        result = (int)p2;
-        Key4_s00a2_8120 pair;
-        pair.a = (unsigned)p1;
-        pair.b = (unsigned)p2;
-        HIter_s00a2_8120 it2;
-        T4Insert3(&mCounterMap, &it2, &pair, 0);
+    BitGetter_a28d70 bits;
+    ResourceKey_00a28d70 resKey(key, 0x1a527db, 0x21407ee);
+    OwnerRef_00a28d70 owner;
+    if (GetPlaylistOwner2((Key4_s00a2_8120*)&resKey, &owner)) {
+        bits.SetBitBuffer(*(void**)((char*)owner.mpObject + 0x14));
+        bits.GetBits(4);
+        result = (int)bits.GetBits(4);
+        map->insert(CounterMap_00a28d70::value_type(key, result));
     }
-    if (owner)
-        ((SndA*)owner)->Release();
     return result;
 }
 
