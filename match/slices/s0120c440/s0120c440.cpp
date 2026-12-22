@@ -271,7 +271,7 @@ void FUN_0120cdd0(Frame fp)
     Del(fp, -0x10, g_tag_14037fc);
 }
 
-// @ 0x0120ce00  (FuncInfo 0x014fa5fc)
+// @ 0x0120ce00 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120ce00(Frame fp)
 {
     CleanPtr<T_68f420>(fp, -0x10);

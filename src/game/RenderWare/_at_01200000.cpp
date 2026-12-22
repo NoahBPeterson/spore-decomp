@@ -5395,7 +5395,7 @@ void Unwind_0120be20(Frame fp)
 struct Thunk_0120be3a { void* f_0_0120be3a(); };     // opaque: out-of-TU callee
 void* FUN_0120be3a() { return Thunk_0120be3a().f_0_0120be3a(); }  // closest C++: still folds or grows
 
-// @ 0x0120be90  (FuncInfo 0x014f9384)
+// @ 0x0120be90 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_0120be90(Frame fp)
 {
     Del(fp, -0x20, g_tag13f2648);
@@ -5695,7 +5695,7 @@ void FUN_0120cdd0(Frame fp)
     Del(fp, -0x10, g_tag_14037fc);
 }
 
-// @ 0x0120ce00  (FuncInfo 0x014fa5fc)
+// @ 0x0120ce00 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void FUN_0120ce00(Frame fp)
 {
     CleanPtr<T_68f420>(fp, -0x10);

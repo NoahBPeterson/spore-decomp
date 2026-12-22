@@ -31,7 +31,7 @@ void __cdecl FUN_0120e640() {}
 void __cdecl FUN_0120e6a0() {}
 // @ 0x0120e740
 void __cdecl FUN_0120e740() {}
-// @ 0x0120e760
+// @ 0x0120e760 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_0120e760() {}
 // @ 0x0120e7a0
 void __cdecl FUN_0120e7a0() {}
@@ -61,7 +61,7 @@ void __cdecl FUN_0120f030() {}
 void __cdecl FUN_0120f0e0() {}
 // @ 0x0120f140
 void __cdecl FUN_0120f140() {}
-// @ 0x0120f230
+// @ 0x0120f230 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_0120f230() {}
 // @ 0x0120f380
 void __cdecl FUN_0120f380() {}

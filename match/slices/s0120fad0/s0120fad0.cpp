@@ -33,7 +33,7 @@ void __cdecl FUN_01210110() {}
 void __cdecl FUN_01210190() {}
 // @ 0x01210230 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210230() {}
-// @ 0x01210270
+// @ 0x01210270 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210270() {}
 // @ 0x01210380
 void __cdecl FUN_01210380() {}

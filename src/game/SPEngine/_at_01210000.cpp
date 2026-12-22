@@ -67,7 +67,7 @@ void __cdecl FUN_01210110() {}
 void __cdecl FUN_01210190() {}
 // @ 0x01210230 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210230() {}
-// @ 0x01210270
+// @ 0x01210270 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void __cdecl FUN_01210270() {}
 // @ 0x01210380
 void __cdecl FUN_01210380() {}
@@ -524,7 +524,7 @@ void Unwind_01214650(Frame fp)
     ((T_7a9610*)((char*)fp + 4))->d();
 }
 
-// @ 0x01214850
+// @ 0x01214850 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_01214850(Frame fp)
 {
     ((T_a16a20*)((char*)fp + 0x00))->d();
@@ -548,7 +548,7 @@ void Unwind_01214850(Frame fp)
     eh_vector_destructor_iterator((char*)fp + 0x1100, 4, 0x400, 0);   // 0x007a9610
 }
 
-// @ 0x01214970
+// @ 0x01214970 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_01214970(Frame fp)
 {
     ((T_a16a20*)((char*)fp + 0x00))->d();
