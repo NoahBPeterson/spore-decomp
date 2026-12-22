@@ -49,9 +49,7 @@ extern "C" void  __cdecl DrawFullscreenQuad(void* tex, void* slot, int arg) thro
 extern "C" bool  __cdecl F_6a08b0(void* bag, int id, void* out1, void* out2);           // 0x006a08b0
 extern "C" void  __cdecl GetPropertyAsVector2(void* bag, int id, void* out1) throw(...);                       // 0x006a10c0
 extern "C" void  __cdecl F_40cf10(void* bag, int id, void* out1);                       // 0x0040cf10
-extern "C" void  __cdecl F_11e0b85(void* dst, int size, int count, void* ctor, void* dtor); // 0x011e0b85
 
-extern void* g_15fd918;             // 0x015fd918
 int g_1633c90 = 0;             // 0x01633c90
 extern "C" int g_Unk153a2e8 = 1075847424;             // 0x0153a2e8
 extern "C" int   g_Unk153a2e8;          // 0x0153a2e8
@@ -265,10 +263,14 @@ struct ShadowWorldEditor {
     unsigned char mFlag478;          // +0x478
 };
 
-struct RenderConvolutionShadow {
-    void**   vftable;                // +0x000
-    int      mRefCount;              // +0x004
-    int      m008;                   // +0x008
+// SP::cILayer as retail has it.
+struct ShadowLayer {
+    virtual int AddRef() = 0;
+    virtual int Release() = 0;
+    virtual ~ShadowLayer() {}
+    virtual void DrawLayer(unsigned int, unsigned int, SP::cViewer const *const *const, SP::cRenderStats*) = 0;
+};
+struct RenderConvolutionShadow : ShadowLayer, EA::RefCountTemplate<int> {   // SP::cRenderConvolutionShadow
     cViewer  mViewers[2];            // +0x00c
     ShadowWorld* mShadowWorld;       // +0x2f4
     cViewer  mBasisViewer;           // +0x2f8
@@ -277,6 +279,16 @@ struct RenderConvolutionShadow {
     int      mCounter;               // +0x474
     bool     mDoBlur;                // +0x478
 
+    RenderConvolutionShadow(ShadowWorld* world, int size, bool useConvolution, int numShadowMaps);   // 0x0077f040
+    virtual int AddRef();
+    virtual int Release();
+    virtual void DrawLayer(unsigned int, unsigned int, SP::cViewer const *const *const, SP::cRenderStats*);
+    __forceinline ~RenderConvolutionShadow()
+    {
+        for (int i = 0; i < mNumShadowMaps; ++i)
+            mViewers[i].Shutdown();
+        mBasisViewer.Shutdown();
+    }
     void DrawLayer(int a, int b, int c, void* arg4);
     void BuildBasisMap(int a, int b, void* c);
     void BuildBasisMapHelper(int a, void* b);
@@ -879,84 +891,41 @@ void ShadowEffectsLayer_s0077f020::DrawLayer(unsigned int layer, unsigned int fl
     mLayer->DrawLayer(layer, 0x12, viewers, stats);
 }
 
+extern cSPColorRGBA gClearColor_0153a208;                      // 0x0153a208
+
 // @ 0x0077f040
-ShadowWorldEditor* __fastcall FUN_0077f040(ShadowWorldEditor* self, ShadowWorld* world, int arg2, unsigned char arg3, int count)
+RenderConvolutionShadow::RenderConvolutionShadow(ShadowWorld* world, int size, bool useConvolution, int numShadowMaps)
+    : mShadowWorld(world), mUseConvolution(useConvolution), mNumShadowMaps(numShadowMaps), mCounter(0), mDoBlur(false)
 {
-    self->mVT0  = (void*)0x140e954;
-    self->mVT4  = (void*)0x140e950;
-    self->m008 = 0;
-    F_11e0b85(&self->mElems[0], 0x174, 2, (void*)0x7c3f70, (void*)0x7c4000);
-    self->mWorld = world;
-    self->mOwner.F_7c3f70();
-    self->mFlag46c = arg3;
-    self->mCount   = count;
-    self->mFlag474 = 0;
-    self->mFlag478 = 0;
-    int vec[4] = { 0, 0, arg2, arg2 };
-    if (count > 0) {
-        Element174* e = &self->mElems[0];
-        for (int i = 0; i < count; ++i) {
-            ((SP::cViewer*)e)->Init(0);
-            ((SP::cViewer*)e)->SetViewport((*(EA::RectT<int> const*)(vec)));
-            ((SP::cViewer*)e)->SetRenderType(0xa, 0);
-            ((SP::cViewer*)e)->SetClearColor((*(cSPColorRGBA const*)((void*)0x153a208)));
-            ((cViewerOps*)e)->SetViewWindowArgs(1.0f, 1.0f);
-            RectID* slot = &self->mWorld->mShadowMapRectIDs[0];
-            if (slot->a != -1) {
-                e->F_7c4be0(slot, 1);
-                ((SP::cViewer*)e)->SetDepthRaster(self->mWorld->mShadowDB);
-            }
-            ++e;
+    const EA::RectT<int> viewport = { 0, 0, size, size };
+    for (int i = 0; i < mNumShadowMaps; ++i) {
+        cViewer& viewer = mViewers[i];
+        viewer.Init(false);
+        viewer.SetViewport(viewport);
+        viewer.SetRenderType(10, 0);
+        viewer.SetClearColor(gClearColor_0153a208);
+        ((cViewerOps*)&viewer)->SetViewWindowArgs(1.0f, 1.0f);
+        const RectID& target = mShadowWorld->mShadowMapRectIDs[0];
+        if (target.a != -1) {
+            viewer.SetRenderTarget((const SP::cRenderTargetRectID&)target, true);
+            viewer.SetDepthRaster(mShadowWorld->mShadowDB);
         }
     }
-    ((SP::cViewer*)&self->mOwner)->Init(0);
-    ((SP::cViewer*)&self->mOwner)->SetViewport((*(EA::RectT<int> const*)(vec)));
-    ((SP::cViewer*)&self->mOwner)->SetClearColor((*(cSPColorRGBA const*)((void*)0x153a208)));
-    ((SP::cViewer*)&self->mOwner)->SetDepthRaster(0);
-
-    void* s = g_15fd918;
-    if (s != 0) {
-        void* out = 0;
-        bool ok = ((bool(__thiscall*)(void*, int, void**))
-                       (*(void***)s)[0x24 / 4])(s, 0x688fe4b, &out);
-        if (ok && *(unsigned short*)((char*)out + 0x12) == 1) {
-            if (*(unsigned char*)((char*)out + 0x10) & 0x30)
-                out = *(void**)out;
-            self->mFlag478 = *(unsigned char*)out;
-        }
+    mBasisViewer.Init(false);
+    mBasisViewer.SetViewport(viewport);
+    mBasisViewer.SetClearColor(gClearColor_0153a208);
+    mBasisViewer.SetDepthRaster(0);
+    if (g_AppProperties) {
+        const EA::Variant* blur;
+        if (g_AppProperties->GetProperty(0x688fe4b, &blur) && blur->mTypeId == EA::Variant::kTypeBool)
+            mDoBlur = *(blur->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer) ? (const bool*)blur->mPointer.mpData : &blur->mBool);
     }
-    return self;
 }
-
-struct SWBaseA {
-    virtual ~SWBaseA() {}
-};
-struct SWBaseB {
-    virtual ~SWBaseB() {}
-};
-struct SWElem : Element174 {
-    ~SWElem();                       // 0x007c4000
-};
-struct SWEditorView : SWBaseA, SWBaseB {
-    int m008;
-    SWElem mElems[2];                // +0x00c
-    void* mWorld;                    // +0x2f4
-    SWElem mOwner;                   // +0x2f8
-    unsigned char mFlag46c;
-    unsigned char m46d[3];
-    int mCount;                      // +0x470
-    __forceinline ~SWEditorView()
-    {
-        for (int i = 0; i < mCount; ++i)
-            mElems[i].F_7c3ba0();
-        mOwner.F_7c3ba0();
-    }
-};
 
 // @ 0x0077f210
 void __fastcall FUN_0077f210(ShadowWorldEditor* self)
 {
-    ((SWEditorView*)self)->SWEditorView::~SWEditorView();
+    ((RenderConvolutionShadow*)self)->RenderConvolutionShadow::~RenderConvolutionShadow();
 }
 
 // @ 0x0077f2c0

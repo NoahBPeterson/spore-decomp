@@ -25,3 +25,4 @@
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Func_00782800@@YIPADPADH00@Z  00782800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077fbb0@@YAXXZ  0077fbb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?FUN_0077fde0@@YAXXZ  0077fde0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ??0RenderConvolutionShadow@@QAE@PAUShadowWorld@@H_NH@Z  0077f040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
