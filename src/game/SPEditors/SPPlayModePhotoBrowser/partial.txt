@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-006332c0 283 LoadPhotoByKey: approximate; same string/out-param plumbing as LoadPhotoThumb plus an inlined string copy (AllocateSelf + memcpy) replaced by a copy ctor

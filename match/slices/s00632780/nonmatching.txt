@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006332c0 284 LoadPhotoByKey: complete; call plumbing recovered (FUN_006312f0 takes the filename string by value first then three out pointers; CheckGuidAndType takes both strings by value, the two ints in between; the copy is a (begin,end) string ctor inlined as zero-init + Reserve + memcpy); residual is register allocation of the empty-string constants/out-param slots (368 vs 366 bytes)
