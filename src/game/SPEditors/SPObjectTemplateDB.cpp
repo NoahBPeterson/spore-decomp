@@ -8406,7 +8406,7 @@ void D_00562b80::FUN_00562b80(int a4, int a8)
 }
 
 namespace SP {
-struct ConstraintArg_s0056_2c00 { char mBytes[0x24]; };               // a FunctionalMatch::Constraint passed by value
+struct ConstraintArg_s0056_2c00 { uint32_t mWords[9]; };              // a FunctionalMatch::Constraint passed by value (words: a char buffer here would make /GS reserve a cookie slot)
 struct ConstraintCursor_s0056_2c00 {                                  // {end, begin} of a one-element range
     const ConstraintArg_s0056_2c00* mpNext;
     const ConstraintArg_s0056_2c00* mpCur;
@@ -8562,15 +8562,45 @@ int LookupDB::FindAssetIndex(const ResourceKey& key) {
 }
 }  // namespace SP
 
+// The index list as the two lookups below clear it: erase is defined inline here as in retail, where the
+// compiler does not expand it (it calls 0x004769b0) yet still reserves its locals in the caller.
+extern "C" void* __cdecl memcpy_s0056_2c00(void* dst, const void* src, unsigned int bytes);   // 0x011e0744
+inline uint32_t* Copy_s0056_2c00(const uint32_t* first, const uint32_t* last, uint32_t* result)
+{
+    const bool bInputIsGenericIterator = false;
+    const bool bOutputIsGenericIterator = false;
+    const bool bHasTrivialCopy = true;
+    return (uint32_t*)memcpy_s0056_2c00(result, first, (unsigned int)((uint32_t)last - (uint32_t)first)) + (last - first);
+}
+inline void Destruct_s0056_2c00(uint32_t* first, uint32_t* last)
+{
+    for (; first < last; ++first)
+        ;
+}
+struct IndexVec_s0056_2c00 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    uint32_t* erase(uint32_t* first, uint32_t* last)
+    {
+        uint32_t* const position = Copy_s0056_2c00(last, mpEnd, first);
+        Destruct_s0056_2c00(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+#define INDICES(db) (*(IndexVec_s0056_2c00*)&((LookupDB_s0056_2c00*)(db))->mIndices)
+
 // @ 0x00562c00
+// Clears the index list, fills it with the first 20 templates that satisfy the one constraint, and returns
+// their asset keys.
 namespace SP {
 bool FUN_00562c00(void* this_, void* out, ConstraintArg_s0056_2c00 constraint)
 {
-    ConstraintCursor_s0056_2c00 cur(&constraint);
-    {
-        U32Vec* list = &((LookupDB_s0056_2c00*)this_)->mIndices;
-        list->erase(list->mpBegin, list->mpEnd);
-    }
+    const ConstraintArg_s0056_2c00* pc = &constraint;
+    ConstraintCursor_s0056_2c00 cur(pc);
+    INDICES(this_).clear();
     ((LookupDB_s0056_2c00*)this_)->AddFirst(&((LookupDB_s0056_2c00*)this_)->mIndices, cur, 0x14);
     return ((LookupDB_s0056_2c00*)this_)->GetAssetKeys(&((LookupDB_s0056_2c00*)this_)->mIndices, out);
 }
