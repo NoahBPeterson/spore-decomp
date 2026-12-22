@@ -355,7 +355,6 @@ struct LayoutFactoryHelper : public cSPUILayoutResourceFactory {
 
 struct LayoutManagerOps : public cSPUILayoutManager {
     void *__thiscall CreateObjects(const Key &key);                    // 0x00810fd0
-    void *__thiscall UpdateLayoutOrder(u32 a);                         // 0x00811330
     bool __thiscall InitMessaging();                                   // 0x008115a0
     void __thiscall ShutdownMessaging();                               // 0x008116e0
 };
@@ -1332,10 +1331,50 @@ struct WindowPoint {
 };
 
 // @ 0x00811330
-void *__thiscall LayoutManagerOps::UpdateLayoutOrder(u32 a)
+bool cSPUILayoutObjectCollection::place_it()
 {
-    (void)a;
-    return 0;
+    if (!mpParent.mpObject)
+        return false;
+    IWindow *pWin = FindWindowByID(0xffffffff, true);
+    if (!pWin) {
+        WindowVector windows;
+        EA::COM::IUnknown32 **object = mObjects.mpBegin;
+        while (object != mObjects.mpEnd) {
+            IWindow *window = static_cast<IWindow *>((*object++)->AsInterface(static_cast<InterfaceId>(0xeeee8218)));
+            if (window)
+                windows.push_back(window);
+        }
+        EA::RectT<float> unionArea;
+        for (u32 i = 0; i < windows.size(); ++i) {
+            const EA::RectT<float> &area = windows.mpBegin[i]->GetPhysicalArea();
+            if (i > 0)
+                ExpandArea(unionArea, area);
+            else {
+                unionArea.mLeft = area.mLeft;
+                unionArea.mTop = area.mTop;
+                unionArea.mRight = area.mRight;
+                unionArea.mBottom = area.mBottom;
+            }
+        }
+        // retail passes the top offset first
+        for (u32 i = 0; i < windows.size(); ++i) {
+            const EA::RectT<float> &area = windows.mpBegin[i]->GetPhysicalArea();
+            const WindowPoint point(area.mLeft, area.mTop);
+            const WindowPoint origin(unionArea.mLeft, unionArea.mTop);
+            windows.mpBegin[i]->SetPosition(point.y - origin.y, point.x - origin.x);
+        }
+    } else {
+        IWindow *parent = mpParent.mpObject;
+        const EA::RectT<float> &heightArea = parent->GetPhysicalArea();
+        const float height = heightArea.mBottom - heightArea.mTop;
+        const EA::RectT<float> &widthArea = parent->GetPhysicalArea();
+        pWin->SetSize(widthArea.mRight - widthArea.mLeft, height);
+        pWin->SetPosition(0.0f, 0.0f);
+        pWin->SetFillColor(0);
+        pWin->SetFlag(0x10, true);
+    }
+    SetVisibility(mbVisible);
+    return true;
 }
 
 static inline RetailRBNodeBase *FindInTree(WorldMapStorage *t, u32 key)
