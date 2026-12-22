@@ -17,9 +17,9 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?GetLightingWorld@W6840@@QAEHH@Z  00706840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?get@W6870@@QAEHI@Z  00706870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?get@W6890@@QAEHI@Z  00706890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?copyFrom@W68c0@@QAEPAU1@PBU1@@Z  007068c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??0cEnvLightingCacheEntry@SP@@QAE@ABU01@@Z  007068c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  _FUN_00706d60  00706d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?CreateEnvLightSample@cLightingWorld@@QAEXPAUEnvEntry@@PBUcSPVector3@@I@Z  007074e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?CreateEnvLightSample@cLightingWorld@@QAEXPAUcEnvLightingCacheEntry@SP@@PBUcSPVector3@@H@Z  007074e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?DestroyAll@SlotDeque@@QAEXH@Z  007075e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?CopyVec4@@YAPAUVector4@@PAU1@00@Z  00707660  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?DoNukeSubtree@Rbtree@@QAEXPAUNukeNode@@0@Z  00707690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -76,3 +76,4 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?FUN_00926a10@Allocator@EA@@YGXH@Z  00926a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Find@Pool@Allocator@EA@@QAEPAXI@Z  00926a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?FreeBlock@Pool@Allocator@EA@@QAE_NPAXD@Z  00926a60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?create@SlotVecEnv@@QAEIABUcEnvLightingCacheEntry@SP@@@Z  0070c090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

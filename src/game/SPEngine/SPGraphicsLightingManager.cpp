@@ -29,7 +29,9 @@
 #include "SP/cPropertyList.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/AutoRefCount.h"
+#include "SP/cEnvLightingCacheEntry.h"
 #include "SP/cLocalLightInfo.h"
+#include "SP/cLocalLightingCacheEntry.h"
 #include "SP/cLightingInfo.h"
 #include "SP/EastlStandIns.h"
 #include "SP/cMaterialManager.h"
@@ -180,7 +182,6 @@ extern const float  g_f13ec5b4;           // 0x013ec5b4
 extern const float  g_f1471064;           // 0x01471064
 extern const float  g_f13f08c0;           // 0x013f08c0
 void* sub_f473d0(int, int, int, const char*, int, int, const char*, int);
-void  sub_705b50(void);                           // copy-ctor body (0x00705b50)
 struct IVoid { virtual void v0(); virtual void v1(); };
 struct W6870 {
     int* m0;
@@ -222,11 +223,6 @@ struct W67f0 {
     char padAC[0x10];
     void* pBC;              // 0xbc
     ~W67f0();
-};
-struct W68c0 : Big5b50 {
-    float f1c0, f1c4, f1c8;
-    int   f1cc, f1d0;
-    W68c0* copyFrom(const W68c0* s);
 };
 struct Vec20 { void* b; void* e; void* c; Vec20* init(int n, int unused); };
 struct Vec10 { void* b; void* e; void* c; Vec10* init(int n, int unused); };
@@ -434,46 +430,54 @@ struct SlotVec28 {
     void Release(uint32_t idx);
     void ReleaseDestroy(uint32_t idx);
 };
-// spstl::slot_deque<T,eastl::allocator,128>: a table of 128-slot blocks. A slot is a flags word followed by the
-// element; bit 31 marks a free slot, bit 30 the last slot, and a free slot's low bits link to the next free one.
-template <unsigned STRIDE> struct SlotDequeCore {
+// spstl::slot_vector_entry: a flags word followed by the element. Bit 31 marks a free slot, bit 30 the last slot, and the
+// low bits of a free slot link to the next free one.
+struct SlotInfo {
+    unsigned mBits;
+    SlotInfo() : mBits(0x80000000) {}
+};
+template <typename T> struct SlotEntry {
+    SlotInfo mInfo;
+    T mData;
+};
+// spstl::slot_deque<T,eastl::allocator,128>: a table of 128-slot blocks.
+template <typename T> struct SlotDequeCore {
     enum { kNone = 0x3fffffff };
-    char** mpBegin;      // +0x00 block table
-    char** mpEnd;        // +0x04
-    char** mpCap;        // +0x08
-    void* mAlloc;        // +0x0c
-    unsigned mReserved;  // +0x10
-    int mTailIdx;        // +0x14 index of the last used slot in the last block
-    unsigned mFreeIdx;   // +0x18 lowest index handed out since the last scan
-    unsigned mNextIdx;   // +0x1c head of the free list
+    SlotEntry<T>** mpBegin;   // +0x00 block table
+    SlotEntry<T>** mpEnd;     // +0x04
+    SlotEntry<T>** mpCap;     // +0x08
+    void* mAlloc;             // +0x0c
+    unsigned mReserved;       // +0x10
+    int mTailIdx;             // +0x14 index of the last used slot in the last block
+    unsigned mFreeIdx;        // +0x18 lowest index handed out since the last scan
+    unsigned mNextIdx;        // +0x1c head of the free list
     __forceinline void InitEmpty() { mpBegin = 0; mpEnd = 0; mpCap = 0; mTailIdx = 0x7f; mFreeIdx = kNone; mNextIdx = kNone; }
-    __forceinline char* SlotAt(unsigned idx) const { return mpBegin[idx >> 7] + (idx & 0x7f) * STRIDE; }
-    // Pops the head of the free list: its slot, or 0 when no slot is free.
-    __forceinline char* TakeFree(unsigned* idx)
+    __forceinline SlotEntry<T>& At(unsigned idx) const { return mpBegin[idx >> 7][idx & 0x7f]; }
+    // spstl::slot_vector_base::create: takes a free slot, or appends one, and copies init into it.
+    template <void (__fastcall* Grow)(void*)> __forceinline unsigned CreateSlot(const T& init)
     {
-        const unsigned head = mNextIdx;
-        *idx = head;
-        if (head == kNone)
-            return 0;
-        char* slot = SlotAt(head);
-        mNextIdx = *(unsigned*)slot & 0x3fffffff;
-        *(unsigned*)slot &= 0x7fffffff;
-        return slot;
+        unsigned index = mNextIdx;
+        if (index != kNone) {
+            mNextIdx = At(index).mInfo.mBits & 0x3fffffff;
+            At(index).mInfo.mBits &= 0x7fffffff;
+            ::new (&At(index).mData) T(init);
+        } else {
+            const T temp(init);   // init may live in a block; copy it before the deque grows
+            index = (int)(mpEnd - mpBegin) * 0x80 + mTailIdx - 0x7f;
+            Grow(this);
+            ::new (&mpEnd[-1][mTailIdx].mInfo) SlotInfo;
+            if (index != 0) {
+                SlotEntry<T>& previous = At(index - 1);
+                previous.mInfo.mBits &= 0xbfffffff;
+            }
+            At(index).mInfo.mBits |= 0x40000000;
+            At(index).mInfo.mBits &= 0x7fffffff;
+            ::new (&At(index).mData) T(temp);
+        }
+        if (mFreeIdx > index)
+            mFreeIdx = index;
+        return index;
     }
-    // Index the next appended slot takes.
-    __forceinline unsigned NextNewIndex() const { return (unsigned)((mpEnd - mpBegin) << 7) + mTailIdx - 0x7f; }
-    // After the block table has grown: marks the new back slot, un-lasts the one before it and returns the slot at idx.
-    __forceinline char* Appended(unsigned idx)
-    {
-        *(unsigned*)(mpEnd[-1] + mTailIdx * STRIDE) = 0x80000000;
-        if (idx != 0)
-            *(unsigned*)SlotAt(idx - 1) &= 0xbfffffff;
-        char* slot = SlotAt(idx);
-        *(unsigned*)slot |= 0x40000000;
-        *(unsigned*)slot &= 0x7fffffff;
-        return slot;
-    }
-    __forceinline void NoteUsed(unsigned idx) { if (mFreeIdx > idx) mFreeIdx = idx; }
 };
 extern "C" void __fastcall FUN_00708bd0(void* self);   // 0x00708bd0 grows the local light deque
 extern "C" void __fastcall FUN_00708c40(void* self);   // 0x00708c40 grows the env cache deque
@@ -496,12 +500,6 @@ struct SlotDeque {
     char pad8[0xc];
     int mField14;
     void DestroyAll(int unused);
-};
-struct EnvEntry {
-    SP::cShaderDataLightingInfo mShaderData;          // +0x000
-    cSPVector3 mPosition;                             // +0x1c0
-    int mRefCount;                                    // +0x1cc
-    uint32_t mCelStrength;                            // +0x1d0
 };
 struct IntrusiveList {
     void* mpNext;
@@ -526,7 +524,7 @@ struct Deque38 {
 };
 struct cLightingWorld {
     char pad[0x1000];
-    void CreateEnvLightSample(EnvEntry* pEntry, const cSPVector3* pPos, uint32_t celStrength);
+    void CreateEnvLightSample(SP::cEnvLightingCacheEntry* pEntry, const cSPVector3* pPos, int gridIndex);
     void GetLocalShaderData(void* e);
     void ReleaseLocalCache(void* e);
     void UpdateLightPosition(uint32_t id, const cSPVector3* pos);
@@ -1263,11 +1261,18 @@ struct cLocalLightCellInit {
     uint32_t mExtra[4];      // +0x20
     uint8_t mCells[0x1a0];   // +0x30
 };
-struct SlotVecCell : SlotDequeCore<0x1e0> {
-    uint32_t create(const void* init);   // 0x70c200
+inline SP::cLocalLightingCacheEntry::cLocalLightingCacheEntry(const SP::cLocalLightingCacheEntry& x)
+    : mShaderData(x.mShaderData), mInfo(x.mInfo) {}
+inline SP::cLocalLightInfo::~cLocalLightInfo()
+{
+    if (mCells.mpBegin != 0 && mCells.mpBegin != mCells.mpPoolBegin)
+        EastlFree(mCells.mpBegin);
+}
+struct SlotVecCell : SlotDequeCore<SP::cLocalLightingCacheEntry> {
+    uint32_t create(const SP::cLocalLightingCacheEntry& init);   // 0x70c200
 };
-struct SlotVecEnv : SlotDequeCore<0x1f0> {
-    uint32_t create(const W68c0* init);   // 0x70c090
+struct SlotVecEnv : SlotDequeCore<SP::cEnvLightingCacheEntry> {
+    uint32_t create(const SP::cEnvLightingCacheEntry& init);   // 0x70c090
 };
 struct cLightingWorld_s0070_c040 {
     void CreateLocalLightSample(int info);  // 0x0070c410 (cLightingWorld::CreateLocalLightSample)
@@ -1380,7 +1385,7 @@ struct LWDecalRef {
     // Release is slot +0x0c; the generated interface has not named it yet.
     ~LWDecalRef() { if (mp) mp->Release(); }
 };
-struct LWLocalLights : SlotDequeCore<0xc4> {
+struct LWLocalLights : SlotDequeCore<SP::cLocalLightInfo> {
     unsigned Create(const SP::cLocalLightInfo& init);   // 0x0070cce0
     ~LWLocalLights() { ((HDeque*)this)->Dtor(); }
 };
@@ -1424,7 +1429,7 @@ struct LightCfgCopy {   // retail cLocalLightCell: the cell's light lists, then 
     IntrusiveList mSamples;   // +0x2c
     LightCfgCopy* CopyFrom(LightCfgCopy* src);   // 0x0070a130
 };
-struct LWLocalLightCells : SlotDequeCore<0x38> {
+struct LWLocalLightCells : SlotDequeCore<LightCfgCopy> {
     unsigned Create(LightCfgCopy* init);   // 0x0070c5e0
     LightCfgCopy* Get(unsigned idx) { return (LightCfgCopy*)((W6890*)this)->get(idx); }   // 0x00706890
     ~LWLocalLightCells() { ((H63c*)this)->Free(); }
@@ -2358,15 +2363,9 @@ int W6890::get(unsigned idx)
 }
 
 // @ 0x007068c0
-W68c0* W68c0::copyFrom(const W68c0* s)
+SP::cEnvLightingCacheEntry::cEnvLightingCacheEntry(const SP::cEnvLightingCacheEntry& x)
+    : mShaderData(x.mShaderData), mPosition(x.mPosition), mRefCount(x.mRefCount), mGridIndex(x.mGridIndex)
 {
-    ((void*(__thiscall*)(void*, const void*))&sub_705b50)(this, s);
-    f1c0 = s->f1c0;
-    f1c4 = s->f1c4;
-    f1c8 = s->f1c8;
-    f1cc = s->f1cc;
-    f1d0 = s->f1d0;
-    return this;
 }
 
 // @ 0x00706920
@@ -2751,12 +2750,12 @@ void cLightingWorld::UpdateLocalLightSample(int* info)
 }
 
 // @ 0x007074e0
-void cLightingWorld::CreateEnvLightSample(EnvEntry* pEntry, const cSPVector3* pPos, uint32_t celStrength)
+void cLightingWorld::CreateEnvLightSample(SP::cEnvLightingCacheEntry* pEntry, const cSPVector3* pPos, int gridIndex)
 {
     pEntry->mPosition = *pPos;
     pEntry->mShaderData = *reinterpret_cast<SP::cShaderDataLightingInfo*>(reinterpret_cast<char*>(this) + 0x260);
     pEntry->mRefCount = 0;
-    pEntry->mCelStrength = celStrength;
+    pEntry->mGridIndex = gridIndex;
     ((EnvLW*)this)->UpdateEnvLightSample((EnvSample*)((EnvSample*)((EnvSample*)pEntry)));
 }
 
@@ -4402,15 +4401,15 @@ void SimpleDequeDtor(void* self)
 }
 
 // @ 0x0070c090
-__declspec(noinline) uint32_t SlotVecEnv::create(const W68c0* init)
+__declspec(noinline) uint32_t SlotVecEnv::create(const SP::cEnvLightingCacheEntry& init)
 {
-    (void)init; return 0;
+    return CreateSlot<&FUN_00708c40>(init);
 }
 
 // @ 0x0070c200
-__declspec(noinline) uint32_t SlotVecCell::create(const void* init)
+__declspec(noinline) uint32_t SlotVecCell::create(const SP::cLocalLightingCacheEntry& init)
 {
-    (void)init; return 0;
+    return CreateSlot<&FUN_00708cb0>(init);
 }
 
 // Copy-construction view of the fixed vector built at 0x0070c3a0: the vector base takes the inline pool (+0x18) and frees
@@ -4471,10 +4470,9 @@ void cLightingWorld_s0070_c040::CreateLocalLightSample(int info)
     init.mField20[2] = 0;
     init.mField20[3] = 0;
     SlotVecCell* const slots = (SlotVecCell*)((char*)this + 0x608);
-    uint32_t id = slots->create(&init);
+    uint32_t id = slots->create(reinterpret_cast<const SP::cLocalLightingCacheEntry&>(init));
     *(int*)((char*)info + 0x24) = (int)id;
-    LocalLightCell* cell = (LocalLightCell*)((char*)slots->mpBegin[id >> 7] + (id & 0x7f) * 0x1e0 + 0x10);
-    cell->mInfo = (void*)info;
+    slots->At(id).mData.mInfo = (SP::cLightingInfoInternal*)info;
     ((cLightingWorld*)this)->UpdateLocalLightSample((int*)info);
 }
 
@@ -4493,8 +4491,9 @@ __declspec(noinline) unsigned LWLocalLightCells::Create(LightCfgCopy* init)
 // @ 0x0070c7c0
 cLocalLightInfo::cLocalLightInfo(const cLocalLightInfo& x)
 : mColour(x.mColour), mSize(x.mSize), mPosition(x.mPosition), mStrength(x.mStrength),
-      mDecal(x.mDecal), mGlobal(x.mGlobal), mCells(x.mCells)
+      mDecal(x.mDecal), mGlobal(x.mGlobal)
 {
+    ::new (&mCells) FixVecCopy_70c3a0(reinterpret_cast<const FixVecCopy_70c3a0&>(x.mCells));
 }
 
 // @ 0x0070c820
@@ -4515,7 +4514,7 @@ void SP::cLightingWorld::UpdateLightingInfo(float a0, cSPVector3 const & a2, SP:
 // @ 0x0070cce0
 __declspec(noinline) unsigned LWLocalLights::Create(const SP::cLocalLightInfo& init)
 {
-    (void)init; return 0;
+    return CreateSlot<&FUN_00708bd0>(init);
 }
 
 // @ 0x0070ced0
@@ -4709,7 +4708,7 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
     const unsigned id = mLocalLights.Create(init);
     if (init.mCells.mpBegin != 0 && init.mCells.mpBegin != init.mCells.mpPoolBegin)
         operator delete[](init.mCells.mpBegin);
-    SP::cLocalLightInfo* info = (SP::cLocalLightInfo*)(mLocalLights.SlotAt(id) + 4);
+    SP::cLocalLightInfo* info = &mLocalLights.At(id).mData;
     InitAtmBuffer(info, 0, 0xc0);
 
     info->mPosition.x = position.x;
