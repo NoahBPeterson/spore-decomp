@@ -1486,10 +1486,35 @@ inline const T& max_alt(const T& a, const T& b) { return a < b ? b : a; }  // na
 }
 namespace SP {
 namespace Pollen {
+// eastl::vector_map<uint32_t, eastl::string8>: a sorted vector and its comparison object
+struct ImageURLMap {
+  struct value_type {  // 0x14 bytes
+    uint32_t first;
+    string8_s0061_8150 second;
+  };
+  typedef value_type* iterator;
+  value_type* mpBegin;
+  value_type* mpEnd;
+  value_type* mpCapacity;
+  uint32_t mAllocator[2];
+  uint8_t mCompare;  // +0x14 (an empty eastl::less, handed on by value)
+  iterator begin() { return mpBegin; }
+  iterator end() { return mpEnd; }
+  static iterator __cdecl lower_bound(iterator first, iterator last, const uint32_t& key, uint8_t compare);  // 0x00549dc0
+  iterator find(const uint32_t& key) {
+    const iterator itEnd = end();
+    const iterator itLower = lower_bound(mpBegin, itEnd, key, mCompare);
+    iterator itUpper = itLower;
+    if (itLower != itEnd && !(key < itLower->first)) ++itUpper;
+    return itLower != itUpper ? itLower : itEnd;
+  }
+};
 struct AtomEntry {  // 0x118 bytes
   uint32_t pad0[12];
   int64_t mKey;  // +0x30
-  uint32_t pad1[(0xb8 - 0x38) / 4];
+  uint32_t pad1[(0x8c - 0x38) / 4];
+  ImageURLMap mImageURLs;  // +0x8c
+  uint32_t pad3[(0xb8 - 0xa4) / 4];
   const char* mURL;  // +0xb8
   uint32_t pad2[(0x118 - 0xbc) / 4];
   void Destruct();  // 0x00546f80
@@ -2743,11 +2768,6 @@ void partial_sort(unsigned int* first, unsigned int* middle, unsigned int* last,
 namespace SP {
 namespace Pollen {
 bool PollenRequestHelper(void* self, void* arg);
-}
-}
-namespace SP {
-namespace Pollen {
-void WritePropertyListAndPNG(void* self, void* a, void* b, void* c);
 }
 }
 namespace SP {
@@ -5448,14 +5468,58 @@ void FixedString8::swap(FixedString8& x)
 }
 }}  // namespace SP::Pollen
 
+namespace SP { namespace Pollen {
+// The resource database slot a record is opened into.
+struct ImageRecordPtr {
+  IRecordLite* mpObject;
+  IRel2** AsPPTypeParam();  // 0x00c463d0
+};
+// Downloads one of the extra pictures of a feed entry into the asset's PNG record.
+class cGetFeedEntryImageTransaction : public cITransaction_s0061_96c0 {
+ public:
+  AtomDocument* mpFeed;               // +0x8
+  uint32_t mnEntryIndex;              // +0xc
+  uint32_t mnImageIndex;              // +0x10
+  ResourceKey_s0061_6360 mAssetKey;   // +0x14
+  ImageRecordPtr mpRecord;            // +0x20
+  bool ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest);  // 0x0061bcf0
+};
+struct HTTPRequestHolder {  // EA::AutoRefCount<HTTPRequest> with its out-of-line members
+  EA::Internet::HTTPRequest_s0061_96c0* mpObject;
+  HTTPRequestHolder() : mpObject(0) {}
+  ~HTTPRequestHolder();                                     // 0x0060d210
+  EA::Internet::HTTPRequest_s0061_96c0** AsPPTypeParam();  // 0x0060d240
+};
+}}  // namespace SP::Pollen
+
 // @ 0x0061bcf0
 namespace SP { namespace Pollen {
-void WritePropertyListAndPNG(void* self, void* a, void* b, void* c)
+bool cGetFeedEntryImageTransaction::ConstructRequest(EA::Internet::HTTPRequest_s0061_96c0** ppRequest)
 {
-  (void)self;
-  (void)a;
-  (void)b;
-  (void)c;
+  AtomDocument* const feed = mpFeed;
+  if (feed && mnEntryIndex <= Entries_00618f60(feed).size()) {
+    AtomEntry& entry = Entries_00618f60(feed)[mnEntryIndex];
+    const ImageURLMap::iterator image = entry.mImageURLs.find(mnImageIndex);
+    if (image != entry.mImageURLs.end() && mnImageIndex <= 0xff && image->second.mpBegin != image->second.mpEnd) {
+      ResourceKey_s0061_6360 key = mAssetKey;
+      key.typeID = 0x2f7d0004;
+      key.groupID = (key.groupID & ~0xff) | (mnImageIndex & 0xff);
+      IDatabase* const database = (IDatabase*)SP_GetSaveArea(0x11ac19d);
+      if (database && database->OpenRecord(&key, mpRecord.AsPPTypeParam(), 2, 2, 0, 0)) {
+        IRecordLite* const record = mpRecord.mpObject;
+        const char* const url = image->second.mpBegin;
+        HTTPRequestHolder request;
+        if (EA::Internet::HTTPRequest_s0061_96c0::CreateHTTPGetRequest(url, record->GetStream(), request.AsPPTypeParam())) {
+          request.mpObject->mpCallbacks = (const void*)kResponseCallbacks;
+          request.mpObject->AddRef();
+          *ppRequest = request.mpObject;
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+  return false;
 }
 }}  // namespace SP::Pollen
 
