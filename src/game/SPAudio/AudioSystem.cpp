@@ -3858,6 +3858,80 @@ struct TexObj : Obj_s00a2_90b0 {
     int     pad1c;                  // +0x1c
     double  time;                   // +0x20
 };
+// Counted pointer to a texture object.
+struct TextureRef_s00a2_90b0 {
+    TexObj* mpObject;
+    TextureRef_s00a2_90b0(TexObj* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    TextureRef_s00a2_90b0(const TextureRef_s00a2_90b0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~TextureRef_s00a2_90b0() { if (mpObject) mpObject->Release(); }
+};
+// The texture maps (eastl hash_map<resource key, counted texture>). find, DoInsertValue and DoAllocateNode have
+// their bodies here: with them in view the compiler knows that the addresses of the iterators and of the inserted
+// value are not kept, which gives retail's stack slots and store order in the callers.
+struct TextureMap_s00a2_90b0 {
+    struct value_type { Key12 first; TextureRef_s00a2_90b0 second;
+        value_type(const Key12& k, const TextureRef_s00a2_90b0& v) : first(k), second(v) {} };
+    struct node_type { value_type mValue; node_type* mpNext; };
+    struct iterator { node_type* mpNode; node_type** mpBucket;
+        iterator() {}
+        iterator(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
+        explicit iterator(node_type** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {} };
+    friend bool operator==(const iterator& a, const iterator& b) { return a.mpNode == b.mpNode; }
+    friend bool operator!=(const iterator& a, const iterator& b) { return a.mpNode != b.mpNode; }
+    struct insert_return_type { iterator first; bool second;
+        insert_return_type(const iterator& i, bool b) : first(i), second(b) {} };
+    struct RehashRequired { bool first; unsigned second; };
+    struct TextureMapRehashPolicy { float mfMaxLoadFactor; float mfGrowthFactor; unsigned mnNextResize;
+        RehashRequired GetRehashRequired(unsigned nBucketCount, unsigned nElementCount, unsigned nElementAdd) const; };   // 0x00921440
+    int mFunctors; node_type** mpBucketArray; unsigned mnBucketCount; unsigned mnElementCount;
+    TextureMapRehashPolicy mRehashPolicy;
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    __forceinline node_type* DoFindNode(node_type* pNode, const Key12& k) const {
+        for (; pNode; pNode = pNode->mpNext)
+            if (k.a == pNode->mValue.first.a && k.b == pNode->mValue.first.b && k.c == pNode->mValue.first.c) return pNode;
+        return 0; }
+    __declspec(noinline) iterator find(const Key12& k)                                       // 0x00833840
+    {
+        const unsigned cnt = mnBucketCount;
+        const unsigned n = (k.a ^ k.c) % cnt;
+        node_type** const pb = mpBucketArray;
+        node_type* const pNode = DoFindNode(pb[n], k);
+        return pNode ? iterator(pNode, pb + n) : iterator(pb[cnt], pb + cnt);
+    }
+    __declspec(noinline) node_type* DoAllocateNode(const value_type& value)                  // 0x00a21f60
+    {
+        node_type* const pNode = (node_type*)operator new(sizeof(node_type), "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        ::new ((void*)&pNode->mValue) value_type(value);
+        pNode->mpNext = 0;
+        return pNode;
+    }
+    void DoRehash(unsigned nBucketCount);                                                    // 0x00998870
+    __declspec(noinline) insert_return_type DoInsertValue(const value_type& value, TextureUniqueTag)   // 0x00a26b00
+    {
+        const Key12& k = value.first;
+        const unsigned c = k.a ^ k.c;
+        unsigned n = c % mnBucketCount;
+        node_type* const pNode = DoFindNode(mpBucketArray[n], k);
+        if (pNode == 0) {
+            const RehashRequired bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+            node_type* const pNodeNew = DoAllocateNode(value);
+            if (bRehash.first) {
+                n = c % bRehash.second;
+                DoRehash(bRehash.second);
+            }
+            pNodeNew->mpNext = mpBucketArray[n];
+            mpBucketArray[n] = pNodeNew;
+            ++mnElementCount;
+            return insert_return_type(iterator(pNodeNew, mpBucketArray + n), true);
+        }
+        return insert_return_type(iterator(pNode, mpBucketArray + n), false);
+    }
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, TextureUniqueTag()); }
+    iterator erase(iterator i);                                                              // 0x00a27660
+};
+
 struct DbInfo {
 virtual void i0();
 virtual void i1();
@@ -8872,31 +8946,20 @@ bool Sys_s00a2_90b0::GetTexture2(Key12* key, void** out2, void** out)
 void Sys_s00a2_90b0::RemoveTexture(TexObj* obj)
 {
     if (mCacheSizeLimit != 0) {
-        HIter_s00a2_90b0 it;
-        mActiveTable.findKey12(&it, &obj->key);
-        if (it.node == mActiveTable.mpBuckets[mActiveTable.mnBuckets]) {
-            mCurrentBytes += obj->size;
-            obj->AddRef();
-            Key16 pair;
-            pair.a = obj->key.a;
-            pair.b = obj->key.b;
-            pair.c = obj->key.c;
-            pair.d = (unsigned)obj;
-            obj->AddRef();
-            InsertRes_s00a2_90b0 out;
-            Tag tag;
-            tag.b = false;
-            mActiveTable.InsertPair16(&out, &pair, tag);
-            if (pair.d)
-                obj->Release();
-            obj->Release();
-            mLRUIterNode = (TexNode_s00a2_90b0*)mActiveTable.mpBuckets[mActiveTable.mnBuckets];
-            mLRUIterBucket = (TexNode_s00a2_90b0**)&mActiveTable.mpBuckets[mActiveTable.mnBuckets];
+        TextureMap_s00a2_90b0* const active = (TextureMap_s00a2_90b0*)&mActiveTable;
+        if (active->find(obj->key) == active->end()) {
+            const int size = obj->size;
+            mCurrentBytes += size;
+            {
+                TextureRef_s00a2_90b0 ref(obj);
+                active->insert(TextureMap_s00a2_90b0::value_type(obj->key, ref));
+            }
+            *(TextureMap_s00a2_90b0::iterator*)&mLRUIterNode = active->end();
         }
-        HIter_s00a2_90b0 jt;
-        mLRUTable.findKey12(&jt, &obj->key);
-        if (jt.node != mLRUTable.mpBuckets[mLRUTable.mnBuckets])
-            mLRUTable.eraseNode(jt, &jt);
+        TextureMap_s00a2_90b0* const lru = (TextureMap_s00a2_90b0*)&mLRUTable;
+        const TextureMap_s00a2_90b0::iterator it = lru->find(obj->key);
+        if (it != lru->end())
+            lru->erase(it);
     }
 }
 

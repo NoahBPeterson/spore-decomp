@@ -27,7 +27,6 @@
 00a29340  0  other: restored from match/slices/s00a290b0/s00a290b0.cpp; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00a29450 460 complete; factory Create 4-arg call, AutoRefCount assignment and inlined find/insert schedules differ; size 495 vs 576. difftest WEAK (174/400 valid, 35.0% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a29690 415 complete; effect-holder construction and inlined find/insert schedules differ; size 459 vs 598. difftest WEAK (221/400 valid, 41.0% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-00a298f0 241 complete; two AddRef / two Release schedule and inlined find/insert/erase differ; size 271 vs 341. difftest WEAK (197/400 valid, 90.5% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a29a50 323 complete; x87 compare/selection under /fp:fast, shared bucket scan and erase iterator maintenance differ. difftest WEAK (340/400 valid, 26.1% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a29be0 791 complete; wide-string hashtable lookups, IConfiguration vtable slots and x87/branch shapes differ; size 1039 vs 1086. difftest WEAK (400/400 valid, 5.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a2a020 209 EA::Audio::System::ConnectSubmixTree (/O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast): structural reconstruction of the SEH signature; equiv now UNSUPPORTED (only 0/1200 inputs valid, read faults) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
