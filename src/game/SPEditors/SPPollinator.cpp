@@ -818,7 +818,6 @@ TxnIterator_s0061_08a0 __cdecl RemoveIfById_s0061_08a0(TxnIterator_s0061_08a0 fi
 TxnIterator_s0061_08a0 __cdecl RemoveIfCancelled_s0061_08a0(TxnIterator_s0061_08a0 first, TxnIterator_s0061_08a0 last, void* pDeque);  // 0x0060e800
 void* __cdecl AllocSmallA(size_t);  // 0x00615970
 struct TxnFab_s0061_08a0 {
-    cITransaction* InitFeedTransaction(uint32_t kind, const char* pFeedID, uint32_t c);  // 0x00618da0 (cFeedTransactionBase::cFeedTransactionBase)
     cITransaction* InitSmallA(void* a, void* b, void* c);  // 0x00616260 (cSmallA::Init)
     cITransaction* InitFeedBatch(void* a, void* b, void* c, void* pA, void* pB, void* pC);  // 0x0061be80
 };
