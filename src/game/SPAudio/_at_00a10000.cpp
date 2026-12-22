@@ -274,6 +274,7 @@ struct MixSource {
     u8    mChannels;            // +0x21
     char  m22[0x06];
     float mBits;                // +0x28 (16.0f)
+    float m2c;                  // +0x2c
     float mBlend;               // +0x30 (0.0f)
 };
 struct AudioBuffer {
@@ -746,36 +747,43 @@ bool Playlist::Clear()
     return true;
 }
 
+// The samples of one channel
+static __forceinline float* Channel(AudioBuffer* p, int i) { return (float*)p->mpData + p->mStride * i; }
+
 // @ 0x00a14810
-bool __cdecl FUN_00a14810(MixSource* src, MixCtx* ctx)
+int __cdecl FUN_00a14810(MixSource* src, MixCtx* ctx)
 {
-    int n = 0x10 - (int)src->mBits;
-    if (n != 0) {
-        float blend = src->mBlend;
-        u16   mask = (u16)~((1 << n) - 1);
-        int   channels = src->mChannels;
-        AudioBuffer* pa = ctx->mpSrc;
-        AudioBuffer* pb = ctx->mpDst;
-        int count = ctx->mCount;
-        for (int i = 0; i < channels; i++) {
-            float* s = (float*)((char*)pa->mpData + (u32)pa->mStride * i * 4);
-            float* d = (float*)((char*)pb->mpData + (u32)pb->mStride * i * 4);
-            for (int j = 0; j < count; j++) {
-                float v = s[j];
-                if (blend == 0.0f) {
-                    d[j] = v;
-                } else {
-                    float q = (float)(short)((int)(v * 32767.0f) & mask) * 3.0518509447574615e-05f;
-                    if (blend != 1.0f)
-                        q = q * blend + v * (1.0f - blend);
-                    d[j] = q;
+    const int n = 16 - (int)src->mBits;
+    if (n) {
+        const u16 mask = (u16)~((1 << n) - 1);
+        const float blend = src->mBlend;
+        const float dry = 1 - blend;
+        const int channels = src->mChannels;
+        const int count = ctx->mCount;
+        AudioBuffer* const pSrc = ctx->mpSrc;
+        AudioBuffer* const pDst = ctx->mpDst;
+        for (int i = 0; i < channels; ++i) {
+            const float* s = Channel(pSrc, i);
+            float* d = Channel(pDst, i);
+            for (int j = 0; j < count; ++j, ++s, ++d) {
+                const float v = *s;
+                if (blend == 0)
+                    *d = v;
+                else {
+                    const short s16 = (short)((int)(v * 32767.0f) & mask);
+                    float q = s16 * (1 / 32767.0f);
+                    if (blend == 1)
+                        *d = q;
+                    else
+                        *d = q * blend + v * dry;
                 }
             }
         }
-        ctx->mpDst = pa;
-        ctx->mpSrc = pb;
+        AudioBuffer* const p = ctx->mpDst;
+        ctx->mpDst = ctx->mpSrc;
+        ctx->mpSrc = p;
     }
-    return true;
+    return 1;
 }
 
 // @ 0x00a14940

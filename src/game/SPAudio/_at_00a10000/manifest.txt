@@ -58,3 +58,4 @@
 ../src/game/SPAudio/_at_00a10000.cpp  ?Init@PrimitiveBase@Audio@EA@@UAE_NXZ  00a16f60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?Dispatch@CAudioDispatch@@QAEPAX_N@Z  00a17030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ??0PRespC@@QAE@H@Z  00a173f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ?FUN_00a14810@@YAHPAUMixSource@@PAUMixCtx@@@Z  00a14810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
