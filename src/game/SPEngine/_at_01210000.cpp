@@ -708,7 +708,7 @@ void Unwind_01215020(Frame fp)
     ((T_69d350*)((char*)fp - 0x50))->d();
 }
 
-// @ 0x012150f0
+// @ 0x012150f0 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_012150f0(Frame fp)
 {
     ((T_a16a20*)((char*)fp + 0x00))->d();
@@ -1001,7 +1001,7 @@ void Unwind_01215b60(Frame fp)
     Del(fp, 0x08, "ArgScript/GameModelSplit");
 }
 
-// @ 0x01215e20  (fragments: two destructor thunks, FuncInfo 0x01503d94)
+// @ 0x01215e20 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01215e20(Frame fp)
 {
     CleanPtrAdd<T_4e1bf0>(fp, -0x10, 0x64);
@@ -1096,7 +1096,7 @@ void Unwind_012161c0(Frame fp)
     Clean<T_4e1bf0>(fp, -0x98);
 }
 
-// @ 0x01216210  (eleven destructor thunks off one object pointer, FuncInfo 0x01504240)
+// @ 0x01216210 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01216210(Frame fp)
 {
     CleanPtr<T_5a2300>(fp, -0x10);
@@ -1446,7 +1446,7 @@ void __cdecl FUN_01217b10() {}
 void __cdecl FUN_01217c10() {}
 // @ 0x01217d50
 void __cdecl FUN_01217d50() {}
-// @ 0x01217df0
+// @ 0x01217df0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217df0() {}
 // @ 0x01217e80 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01217e80() {}
@@ -1484,7 +1484,7 @@ void __cdecl FUN_01218a20() {}
 void __cdecl FUN_01218b60() {}
 // @ 0x01218c10
 void __cdecl FUN_01218c10() {}
-// @ 0x01218c40
+// @ 0x01218c40 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01218c40() {}
 // @ 0x01218ce0
 void __cdecl FUN_01218ce0() {}
@@ -1506,11 +1506,11 @@ void __cdecl FUN_01219280() {}
 void __cdecl FUN_01219620() {}
 // @ 0x01219660
 void __cdecl FUN_01219660() {}
-// @ 0x01219770
+// @ 0x01219770 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219770() {}
-// @ 0x012197e0
+// @ 0x012197e0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_012197e0() {}
-// @ 0x01219860
+// @ 0x01219860 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219860() {}
 // @ 0x01219910 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219910() {}

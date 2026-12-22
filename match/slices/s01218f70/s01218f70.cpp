@@ -46,11 +46,11 @@ void __cdecl FUN_01219280() {}
 void __cdecl FUN_01219620() {}
 // @ 0x01219660
 void __cdecl FUN_01219660() {}
-// @ 0x01219770
+// @ 0x01219770 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219770() {}
-// @ 0x012197e0
+// @ 0x012197e0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_012197e0() {}
-// @ 0x01219860
+// @ 0x01219860 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219860() {}
 // @ 0x01219910 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219910() {}

@@ -139,7 +139,7 @@ static inline void DelOther(Frame fp, int off, const char* tag)
 // reconstructed cleanup chains
 // ---------------------------------------------------------------------------
 
-// @ 0x01215e20  (fragments: two destructor thunks, FuncInfo 0x01503d94)
+// @ 0x01215e20 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01215e20(Frame fp)
 {
     CleanPtrAdd<T_4e1bf0>(fp, -0x10, 0x64);
@@ -235,7 +235,7 @@ void Unwind_012161c0(Frame fp)
     Clean<T_4e1bf0>(fp, -0x98);
 }
 
-// @ 0x01216210  (eleven destructor thunks off one object pointer, FuncInfo 0x01504240)
+// @ 0x01216210 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01216210(Frame fp)
 {
     CleanPtr<T_5a2300>(fp, -0x10);
