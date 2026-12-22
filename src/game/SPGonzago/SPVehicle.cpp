@@ -2413,7 +2413,13 @@ struct NavigationGoal {                                  // SP::tNavigationGoal
     float noProgressTime;                                // +0x6c
     uint32_t movementFlags;                              // +0x70
     NavigationGoal(const WaypointVector& waypoints);     // 0x00c1bad0
-    ~NavigationGoal() { if (path.mpBegin && ((int*)path.mpBegin)[-1]) operator delete[](path.mpBegin); }
+    ~NavigationGoal()
+    {
+        for (SP::tNavigationWaypoint* p = path.mpBegin; p < path.mpEnd; ++p)
+            p->~tNavigationWaypoint();
+        if (path.mpBegin && ((int*)path.mpBegin)[-1])
+            operator delete[](path.mpBegin);
+    }
 };
 struct VehicleGameData {
     PV
@@ -7273,11 +7279,6 @@ void VehicleObject::OnPathCompleted(bool success)
             mCurrentMoveRequest = kMrConsolationPath;
             return;
         }
-        if (!mPathInQueue.empty()) {
-            mMoveStatusFlags &= ~(uint32_t)kWaitingForPath;
-            SetGoal(NavigationGoal(mPathInQueue));
-            SetDesiredSpeed(((CStub_s00c9_ef20*)this)->FUN_00c9f380(), true);
-        }
     } else {
         if (mCurrentMoveRequest == kMrNormal) {
             cSPVector3 nearestPoint = FindNearestReachablePoint(mLastMoveRequestCenter,
@@ -7294,6 +7295,15 @@ void VehicleObject::OnPathCompleted(bool success)
         }
         mMoveStatusFlags = 0;
         ClearGoalAndStop();
+    }
+
+    if (success) {
+        if (!mPathInQueue.empty()) {
+            mMoveStatusFlags &= ~(uint32_t)kWaitingForPath;
+            SetGoal(NavigationGoal(mPathInQueue));
+            SetDesiredSpeed(((CStub_s00c9_ef20*)this)->FUN_00c9f380(), true);
+        }
+    } else {
         mMoveStatusFlags = kLastPathFailed;
         AddPoint_s00c44940(mPrStart);
         AddPoint_s00c44940(mPrEnd);

@@ -119,3 +119,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?DoInsertValue@cSlotVector16@@QAEXPAUtSlot16@@ABU2@@Z  00ca9d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?CreateDefaultTool@CStub_s00c9_ef20@@QAEXXZ  00ca2ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?DestroyVehicle@VehicleObject@@QAEX_NI@Z  00caa360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?OnPathCompleted@VehicleObject@@UAEX_N@Z  00ca9820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
