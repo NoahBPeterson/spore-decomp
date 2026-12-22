@@ -47,6 +47,7 @@ extern "C" char g_1695460[];
 #include "SP/cTribeChatArea.h"
 #include "SP/cReservationGrid.h"
 #include "SP/cTribeHut.h"
+#include "SP/cTreeClumpData.h"
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/cITerrainSphere.h"
 #include "cSPVector3.h"
@@ -8342,9 +8343,6 @@ void World::RemoveObject(Object* pObject)
 }  // namespace port_00c96e90
 
 namespace SP {
-struct cTreeClumpData {
-    cSPVector3 mPosition;                               // +0x00
-};
 struct cFruitManager {
     void GetClumpsInArea(const cSPVector3& position, float radius, SpVector<cTreeClumpData*>& clumps, bool full,
                          const cSPVector3* filter);     // 0x00b09340
