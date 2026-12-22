@@ -825,7 +825,7 @@ struct tUniversePair {
     void*                 mpEvent;                       // +0x00
     tUniverseActionVector mActions;                      // +0x08
 
-    tUniversePair(const tUniversePair& value);           // 0x1012f30
+    __declspec(noalias) tUniversePair(const tUniversePair& value);           // 0x1012f30
     void Construct(const tUniversePair& value);          // 0x1012f30
 };
 }
@@ -833,7 +833,7 @@ namespace SP {
 class cUniversePairVector {
 public:
     tUniversePair* Insert(tUniversePair* pPosition, const tUniversePair& value);
-    tUniversePair* DoInsertValue(tUniversePair* pPosition, const tUniversePair& value); // 0x1015250
+    __declspec(noalias) tUniversePair* DoInsertValue(tUniversePair* pPosition, const tUniversePair& value); // 0x1015250
 
     tUniversePair* mpBegin;                              // +0x00
     tUniversePair* mpEnd;                                // +0x04
@@ -3764,44 +3764,81 @@ struct UniverseEventMap : SP::cUniversePairVector {
     SP::tUniverseActionVector& operator[](void* const& event);   // 0x01015410
     __forceinline SP::tUniversePair* InsertAt(SP::tUniversePair* position, const SP::tUniversePair& value);
 };
-// eastl::lower_bound; the key is the first member of both the pairs and the value
-SP::tUniversePair* UniversePairLowerBound(SP::tUniversePair* first, SP::tUniversePair* last, const void* value,
-                                          unsigned char compare);   // 0x00612db0
+// eastl::lower_bound (0x00612db0); the key is the first member of both the pairs and the value. operator[] needs the body
+// in sight: cl then sees that the value does not escape.
+__declspec(noinline) SP::tUniversePair* UniversePairLowerBound(SP::tUniversePair* first, SP::tUniversePair* last,
+                                                               const void* value, unsigned char compare)
+{
+    int distance = last - first;
+    while (distance > 0) {
+        const int half = distance >> 1;
+        SP::tUniversePair* const middle = first + half;
+        if (middle->mpEvent < *(void* const*)value) {
+            first = middle + 1;
+            distance -= half + 1;
+        } else {
+            distance = half;
+        }
+    }
+    return first;
+}
 extern "C" void* __cdecl MemMoveRange(void* pDest, const void* pSrc, uint32_t nBytes);  // 0x011e0744
+// eastl::VectorBase<UniverseAction*, sp_vector_allocator>(n, allocator) (0x00b93c60), in sight for the same reason
+struct UniverseActionBuffer : SP::tUniverseActionVector {
+    UniverseActionBuffer() {}
+    __declspec(noinline) UniverseActionBuffer(int n, const SP::tActionAllocator&)
+    {
+        mpBegin = n ? operator new[](n * sizeof(UniverseAction*), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = (UniverseAction**)mpBegin + n;
+    }
+};
+struct UniverseActionList : UniverseActionBuffer {
+    __forceinline UniverseActionList()
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+    }
+    __forceinline UniverseActionList(const UniverseActionList& x)
+        : UniverseActionBuffer((UniverseAction**)x.mpEnd - (UniverseAction**)x.mpBegin, x.mAllocator)
+    {
+        mpEnd = MemMoveRange(mpBegin, x.mpBegin, (char*)x.mpEnd - (char*)x.mpBegin);
+    }
+    __forceinline ~UniverseActionList()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+// eastl::pair<UniverseEvent*, vector<UniverseAction*>>
 struct UniversePairValue {
     void* mpEvent;                                       // +0x00
-    PlanetRecordBuffer mActions;                         // +0x04
-    __forceinline UniversePairValue(void* event, const unsigned int* allocator) : mpEvent(event), mActions(0, allocator)
-    {
-        mActions.mpEnd = (EA::AutoRefCount<SP::cPlanetRecord>*)MemMoveRange(mActions.mpBegin, 0, 0);
-    }
-    __forceinline ~UniversePairValue()
-    {
-        if (mActions.mpBegin && ((int*)mActions.mpBegin)[-1])
-            operator delete[](mActions.mpBegin);
-    }
+    UniverseActionList mActions;                         // +0x04
+    __forceinline UniversePairValue(void* const& event, const UniverseActionList& actions) : mpEvent(event), mActions(actions) {}
+    operator const SP::tUniversePair&() const { return *(const SP::tUniversePair*)this; }
 };
 
 __forceinline SP::tUniversePair* UniverseEventMap::InsertAt(SP::tUniversePair* position, const SP::tUniversePair& value)
 {
     SP::tUniversePair* const last = mpEnd;
-    SP::tUniversePair* const lower = (position != last && value.mpEvent < position->mpEvent)
-        ? UniversePairLowerBound(mpBegin, position, &value, mCompare)
-        : UniversePairLowerBound(position, last, &value, mCompare);
-    if (lower == last || value.mpEvent < lower->mpEvent)
-        return Insert(lower, value);
-    return lower;
+    if (position != last && value.mpEvent < position->mpEvent)
+        position = UniversePairLowerBound(mpBegin, position, &value, mCompare);
+    else
+        position = UniversePairLowerBound(position, last, &value, mCompare);
+    if (position == last || value.mpEvent < position->mpEvent)
+        position = Insert(position, value);
+    return position;
 }
 
-// @ 0x01015410
+// @ 0x01015410 ??AUniverseEventMap@@QAEAAUtUniverseActionVector@SP@@ABQAX@Z
 SP::tUniverseActionVector& UniverseEventMap::operator[](void* const& event)
 {
     SP::tUniversePair* it = UniversePairLowerBound(mpBegin, mpEnd, &event, mCompare);
-    if (it == mpEnd || event < it->mpEvent) {
-        unsigned int allocator[2];
-        const UniversePairValue value(event, allocator);
-        it = InsertAt(it, *(const SP::tUniversePair*)&value);
-    }
+    if (it == mpEnd || event < it->mpEvent)
+        it = InsertAt(it, UniversePairValue(event, UniverseActionList()));
     return it->mActions;
 }
 
