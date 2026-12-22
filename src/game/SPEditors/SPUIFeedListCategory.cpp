@@ -12,6 +12,8 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
 #include <intrin.h>
+#include <math.h>
+#include "sse_helpers.h"
 #include "SP/cSPUIFeedListCategory.h"
 #include "cSPUILayout.h"
 #include "SP/cString.h"
@@ -49,7 +51,6 @@ extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wcha
 // ---- items of slice s00662d70 end
 
 // ---- items of slice s00663be0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern uint32_t g_fp1;   // 0x01486110
 struct IWindow;
 struct FeedItem {
     virtual int  AddRef();       // +0x00
@@ -69,7 +70,8 @@ struct FeedItem {
     char     pad180[0x188 - 0x180];
     int      m188;               // +0x188
     void FUN_00667690(int v);    // 0x00667690
-    void FUN_00668550(int v);    // 0x00668550
+    void Update(unsigned int elapsedTimeMS);    // 0x00668550
+    float GetTargetHeight() const;              // 0x00c37480 (folded with other float getters)
     void FUN_00666680(int v);    // 0x00666680
 };
 struct AutoRefCountT {
@@ -220,7 +222,7 @@ struct cSPUIFeedListCategory : IHandlerRC_s0066_3e50, EA::UTFWin::IWinProc {
 
     virtual bool DoMessage(EA::UTFWin::IWindow* w, const EA::UTFWin::Message& m);   // 0x00663be0
     void Shutdown();
-    void FUN_00663ef0(int param);
+    void Update(unsigned int elapsedTimeMS);
     void FUN_00664390(float a, float b, float c, float d);
     void FUN_00664440();
     void Expand(bool expanded);
@@ -542,26 +544,72 @@ void cSPUIFeedListCategory::Shutdown()
 
 
 
-// @ 0x00663ef0
-void cSPUIFeedListCategory::FUN_00663ef0(int param)
+// eases an area towards its target; snaps once every edge is within a pixel and a half
+static inline float EaseTo(float from, float to, float t) { return (to - from) * t + from; }
+
+static __forceinline void EaseArea(UIRectangleF& area, const UIRectangleF& to, float t)
 {
-    if (!m7c) return;
-    float* p = m7c->GetRect();
-    float span = p[2] - p[0];
-    float total = m58 + *(float*)&g_fp1;
-    int n = (int)((m8c - m88));
-    for (int i = 0; i < n; ++i) {
-        FeedItem* it = m88[i];
-        it->FUN_00668550(param);
-        float h = 0.0f;
-        (void)h;
-        float r[4];
-        (void)span;
-        ((CFeed*)it)->SetIconKey(r);
+    area.b = EaseTo(area.b, to.b, t);
+    area.t = EaseTo(area.t, to.t, t);
+    area.r = EaseTo(area.r, to.r, t);
+    area.l = EaseTo(area.l, to.l, t);
+    if (fabsf(area.b - to.b) < 1.5f && fabsf(area.t - to.t) < 1.5f && fabsf(area.r - to.r) < 1.5f &&
+        fabsf(area.l - to.l) < 1.5f) {
+        _ReadWriteBarrier();  // the copy reads the target again
+        area = to;
     }
-    m5c = total + *(float*)&g_fp1;
-    m7c->SetFlag(1, m9c);
-    (void)span;
+}
+
+// @ 0x00663ef0
+void cSPUIFeedListCategory::Update(unsigned int elapsedTimeMS)
+{
+    if (m7c) {
+        float* p = m7c->GetRect();
+        float listWidth = p[2] - p[0];
+        float currYOffset = m58 + 5.0f;
+        int numFeeds = (int)(m8c - m88);
+        for (int i = 0; i < numFeeds; ++i) {
+            FeedItem* pItem = m88[i];
+            pItem->Update(elapsedTimeMS);
+            float itemHeight = pItem->GetTargetHeight();
+            UIRectangleF itemArea;
+            itemArea.l = 0.0f;
+            if (m9c) {
+                itemArea.t = currYOffset;
+                itemArea.r = listWidth;
+                itemArea.b = itemHeight + currYOffset;
+                if (((CFeed*)pItem)->CheckFlag(false))
+                    currYOffset = itemHeight + currYOffset;
+            } else {
+                itemArea.t = 0.0f;
+                itemArea.r = listWidth;
+                itemArea.b = m58;
+            }
+            ((CFeed*)pItem)->SetIconKey(&itemArea.l);
+        }
+        m5c = currYOffset + 5.0f;
+        m7c->SetFlag(1, m9c);
+    }
+    if (m70) {
+        float t = SseClamp01((float)elapsedTimeMS * 0.012f);
+        UIRectangleF area;
+        ComputeWindowArea((WindowAreaVec4*)&area, (UIWindowInterface*)m70);
+        if (area.l != m28 || area.t != m2c || area.r != m30 || area.b != m34) {
+            EaseArea(area, *(UIRectangleF*)&m28, t);
+            m70->SetArea(&area.l);
+        }
+    }
+    if (m74) {
+        float t = SseClamp01((float)elapsedTimeMS * 0.012f);
+        UIRectangleF area;
+        ComputeWindowArea((WindowAreaVec4*)&area, (UIWindowInterface*)m74.get());
+        if (area.l != m38 || area.t != m3c || area.r != m40 || area.b != m44) {
+            EaseArea(area, *(UIRectangleF*)&m38, t);
+            m74->v27(&area.l);
+        }
+    }
+    if (md4)
+        ((cPropLayout*)md4)->Tick();
 }
 
 
@@ -1262,5 +1310,3 @@ bool CCat::Init(void* a, void* b, int c, void* d)
   return true;
 }
 
-// globals this file uses, with the values the game starts with
-uint32_t g_fp1 = 0x40a00000u;  // 0x01486110
