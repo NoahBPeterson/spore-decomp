@@ -5,7 +5,6 @@
 0095f320 270 BuildRotation: complete; sin/cos x87 interleave with SSE differs
 0095f490  268  rw::math::fpu::Inverse (Inv3) complete; scheduling hoists SSE loads (uses xmm3-7, original xmm0-2) and folds the %3 into imul where the original keeps idiv [equiv: FAIL xmm3 clobber only]
 0095e890 296 Mat4::Translate: original uses Vec4 temp (w*vec4(x,y,z,0)) store pattern flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-0095ec30 222 Mat4::RotateY: same local-spill pattern flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 0095ed60 190 FIXED: /fp:fast gives inline x87 fsin/fcos; a volatile pad forces a 0x24 frame so the compiler does not reuse the saved ecx slot for a float spill; default PASS (400 valid, 100% coverage), replay first-difference None; size 210 vs 222 flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 0095eeb0 151 CM::TransformPoint3: complete; SSE register schedule differs flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 0095efb0 135 CM::TransformPoint3B: complete; SSE register schedule differs flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

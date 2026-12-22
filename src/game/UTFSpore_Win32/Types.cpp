@@ -209,24 +209,29 @@ void Mat4::RotateX(float a)
     m[14] = r3.z * cs + r3.y * sn;
 }
 
+inline void SinCos(float a, float& s, float& c)
+{
+    s = (float)sin((double)a);
+    c = (float)cos((double)a);
+}
 // @ 0x0095ec30
 void Mat4::RotateY(float a)
 {
     if (flags < 2) flags = 2;
-    float f6 = m[6];
-    float sn = (float)sin((double)a);
-    float f0 = m[0];
-    float f8 = m[8];
-    float f12 = m[12];
-    float cs = (float)cos((double)a);
-    m[0] = m[2] * sn + f0 * cs;
-    m[2] = m[2] * cs - f0 * sn;
-    m[6] = f6 * cs - m[4] * sn;
-    m[4] = f6 * sn + m[4] * cs;
-    m[8] = m[10] * sn + f8 * cs;
-    m[10] = m[10] * cs - f8 * sn;
-    m[12] = m[14] * sn + f12 * cs;
-    m[14] = m[14] * cs - f12 * sn;
+    float sn, cs;
+    SinCos(a, sn, cs);
+    const MatrixRow r0 = ((const MatrixRow*)m)[0];
+    const MatrixRow r1 = ((const MatrixRow*)m)[1];
+    const MatrixRow r2 = ((const MatrixRow*)m)[2];
+    const MatrixRow r3 = ((const MatrixRow*)m)[3];
+    m[0] = r0.x * cs + r0.z * sn;
+    m[2] = r0.z * cs - r0.x * sn;
+    m[4] = r1.x * cs + r1.z * sn;
+    m[6] = r1.z * cs - r1.x * sn;
+    m[8] = r2.x * cs + r2.z * sn;
+    m[10] = r2.z * cs - r2.x * sn;
+    m[12] = r3.x * cs + r3.z * sn;
+    m[14] = r3.z * cs - r3.x * sn;
 }
 
 // @ 0x0095ed60
