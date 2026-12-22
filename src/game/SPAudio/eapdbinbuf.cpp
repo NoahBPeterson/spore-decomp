@@ -56,6 +56,12 @@ namespace EA {
 namespace Audio {
 namespace Eapd {
 t_symbol* gensym(t_symbol* out, const char* name);            // 0x00a675f0
+// gensym returning its symbol by value (Pure Data returns a pointer; here the caller passes the result's address)
+struct t_symret : t_symbol {
+    t_symret() {}
+    t_symret(const t_symret& other) { mHash = other.mHash; mpName = other.mpName; }
+};
+t_symret gensym(const char* name);                            // 0x00a675f0
 }
 }
 }
@@ -586,81 +592,45 @@ void binbuf_addv(t_binbuf* b, const char* fmt, ...)
 namespace EA { namespace Audio { namespace Eapd {
 void binbuf_addbinbuf(t_binbuf* b, const t_binbuf* b2)
 {
-    t_binbuf* b3 = binbuf_new();
-    t_atom* ap;
-    char buf[1000];
+    t_binbuf* z = binbuf_new();
     int i;
+    t_atom* ap;
+    char tbuf[1000];
 
-    binbuf_add(b3, b2->b_n, b2->b_vec);
-    for (i = 0, ap = b3->b_vec; i < b3->b_n; i++, ap++) {
+    binbuf_add(z, b2->b_n, b2->b_vec);
+    for (i = 0, ap = z->b_vec; i < z->b_n; i++, ap++) {
         switch (ap->a_type) {
-        case 2:      // A_SYMBOL
-            {
-                const char* s = ap->a_w.w_symbol.mpName;
-                if (!strcmp(s, ";")) {
-                    t_symbol tmp;
-                    t_symbol* sp;
-                    ap->a_type = 2;
-                    sp = gensym(&tmp, ";");
-                    ap->a_w.w_symbol.mHash = sp->mHash;
-                    ap->a_w.w_symbol.mpName = sp->mpName;
-                }
-                else if (!strcmp(s, ",")) {
-                    t_symbol tmp;
-                    t_symbol* sp;
-                    ap->a_type = 2;
-                    sp = gensym(&tmp, ",");
-                    ap->a_w.w_symbol.mHash = sp->mHash;
-                    ap->a_w.w_symbol.mpName = sp->mpName;
-                }
-            }
-            break;
         case 3:      // A_SEMI
-            {
-                t_symbol tmp;
-                t_symbol* sp;
-                ap->a_type = 2;
-                sp = gensym(&tmp, ";");
-                ap->a_w.w_symbol.mHash = sp->mHash;
-                ap->a_w.w_symbol.mpName = sp->mpName;
-            }
+            ap->a_type = 2;
+            ap->a_w.w_symbol = gensym(";");
             break;
         case 4:      // A_COMMA
-            {
-                t_symbol tmp;
-                t_symbol* sp;
-                ap->a_type = 2;
-                sp = gensym(&tmp, ",");
-                ap->a_w.w_symbol.mHash = sp->mHash;
-                ap->a_w.w_symbol.mpName = sp->mpName;
-            }
+            ap->a_type = 2;
+            ap->a_w.w_symbol = gensym(",");
             break;
         case 7:      // A_DOLLAR
-            {
-                t_symbol tmp;
-                t_symbol* sp;
-                sprintf(buf, "$%d", ap->a_w.w_index);
-                ap->a_type = 2;
-                sp = gensym(&tmp, buf);
-                ap->a_w.w_symbol.mHash = sp->mHash;
-                ap->a_w.w_symbol.mpName = sp->mpName;
-            }
+            sprintf(tbuf, "$%d", ap->a_w.w_index);
+            ap->a_type = 2;
+            ap->a_w.w_symbol = gensym(tbuf);
             break;
         case 8:      // A_DOLLSYM
-            {
-                t_symbol tmp;
-                t_symbol* sp;
-                sprintf(buf, "$%s", ap->a_w.w_symbol.mpName);
+            sprintf(tbuf, "$%s", ap->a_w.w_symbol.mpName);
+            ap->a_type = 2;
+            ap->a_w.w_symbol = gensym(tbuf);
+            break;
+        case 2:      // A_SYMBOL
+            if (!strcmp(ap->a_w.w_symbol.mpName, ";")) {
                 ap->a_type = 2;
-                sp = gensym(&tmp, buf);
-                ap->a_w.w_symbol.mHash = sp->mHash;
-                ap->a_w.w_symbol.mpName = sp->mpName;
+                ap->a_w.w_symbol = gensym(";");
+            } else if (!strcmp(ap->a_w.w_symbol.mpName, ",")) {
+                ap->a_type = 2;
+                ap->a_w.w_symbol = gensym(",");
             }
             break;
         }
     }
-    binbuf_add(b, b3->b_n, b3->b_vec);
-    binbuf_free(b3);
+    binbuf_add(b, z->b_n, z->b_vec);
+    binbuf_free(z);
 }
 }}}  // namespace EA::Audio::Eapd
 

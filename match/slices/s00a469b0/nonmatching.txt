@@ -17,7 +17,6 @@
 
 
 
-00a47350 320 binbuf_addbinbuf: complete; per-atom conversion (A_SYMBOL gensym of ";" / ",", A_SEMI/A_COMMA gensym, "$%d" / "$%s" sprintf, raw copy otherwise) matches; frame 516 vs 496 B from six t_symbol temporaries and the shared char buf[1000] layout. difftest verdict UNSUPPORTED (0/400 valid inputs: fault(read) on random t_binbuf* arguments).
 
 00a47570 403 binbuf_addtext: complete; entry-guarded arg loop, `$` numeric scan with gensym fallback and sscanf("%d") index parse reproduce the original, but frame is 449 vs 513 B and the A_DOLLAR branch layout differs. difftest verdict WEAK (182/400 valid inputs, 22.4% coverage, no mismatch).
 
