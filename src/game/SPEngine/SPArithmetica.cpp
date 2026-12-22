@@ -418,21 +418,63 @@ ENameVec& ENameVec::assign(const ENameVec& other)
     return *this;
 }
 
+// The two operand stacks as eastl vectors: LookupRun empties them by assigning a new, empty pair. The assignment has its
+// body here because retail's compiler saw that it does not change the empty pair, and left out their buffers' release.
+template <class T> struct StackVector {
+  T* mpBegin; T* mpEnd; T* mpCapacity;
+  int mAllocator[2];
+  StackVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  ~StackVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  static T* Copy(const T* first, const T* last, T* dest) { return (T*)memmove(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first); }
+  static T* DoAllocate(unsigned n) { return n ? (T*)operator new[](n * sizeof(T), DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0; }
+  __declspec(noinline) StackVector& operator=(const StackVector& x)              // 0x0050d4e0
+  {
+    if (&x != this) {
+      const unsigned n = x.size();
+      if (n > (unsigned)(mpCapacity - mpBegin)) {
+        T* const data = DoAllocate(n);
+        Copy(x.mpBegin, x.mpEnd, data);
+        if (mpBegin && ((int*)mpBegin)[-1])
+          operator delete[](mpBegin);
+        mpBegin = data;
+        mpCapacity = mpBegin + n;
+      } else if (n > size()) {
+        Copy(x.mpBegin, x.mpBegin + size(), mpBegin);
+        Copy(x.mpBegin + size(), x.mpEnd, mpEnd);
+      } else {
+        Copy(x.mpBegin, x.mpEnd, mpBegin);
+      }
+      mpEnd = mpBegin + n;
+    }
+    return *this;
+  }
+};
+struct OperandStacks {
+  StackVector<float>    mFloats;                        // +0x00
+  StackVector<uint32_t> mInts;                          // +0x14
+};
+
 // @ 0x007f20d0
 void cArithmeticaProgram::LookupRun(void* key)
 {
   struct Label { uint32_t token, start; };
-  Label* labels = (Label*)mLabels.b;
-  for (unsigned i = 0; i < (unsigned)((Label*)mLabels.e - labels); ++i) {
-    if (!sub_555020(&mTokens.b[labels[i].token], (const char*)key))
-      continue;
-    Vec4 emptyF;
-    VecU emptyU;
-    VMContext* vm = &mVM;
-    vm->fs.sub_50d4e0(emptyF);
-    vm->us.sub_50d4e0(emptyU);
-    vm->Execute(&mInstructions, mVariables.b, (int)((Label*)mLabels.b)[i].start, -1);
-    return;
+  struct LabelVector {
+    Label* mpBegin; Label* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    Label& operator[](unsigned i) { return mpBegin[i]; }
+  };
+  LabelVector& labels = *(LabelVector*)&mLabels;
+  unsigned i = 0;                                       // retail tests the count before it reads the first label
+  if (i < (unsigned)((Label*)mLabels.e - (Label*)mLabels.b)) {
+    const Label* label = labels.mpBegin;
+    for (; i < (unsigned)((Label*)mLabels.e - (Label*)mLabels.b); ++i, ++label) {
+      if (sub_555020(&mTokens.b[label->token], (const char*)key)) {
+        *(OperandStacks*)&mVM = OperandStacks();
+        mVM.Execute(&mInstructions, mVariables.b, (int)labels[i].start, -1);
+        return;
+      }
+    }
   }
 }
 
