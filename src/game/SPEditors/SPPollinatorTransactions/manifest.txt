@@ -93,3 +93,4 @@
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?RequestAssetsFromFeed@Pollen@SP@@YAIPAUAtomDocument@12@IAAUDeque@12@D@Z  0061c880  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?RemoveFeedFromAll@@YAXAAUAssetIDSet@@ABUstring8_s0061_7130@@@Z  006175c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorTransactions.cpp  ?HandleResult@cFeedAssetTx@@QAE_NHPAX0@Z  00617130  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorTransactions.cpp  ?sort_heap@Pollen@SP@@YAXPAI0UcTimeGreaterInl@@@Z  00618aa0  /O2 /MD /Gy /TP /Isrc/game/include

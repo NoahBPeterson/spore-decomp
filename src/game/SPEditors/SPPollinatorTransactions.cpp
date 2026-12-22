@@ -1169,7 +1169,7 @@ struct basic_string_s0061_8150 {
   basic_string_s0061_8150(CtorZero) : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   struct CtorSprintf {};
   basic_string_s0061_8150(CtorSprintf, const T* pFormat, ...);  // 0x00472f50 (char)
-  basic_string_s0061_8150(CtorZero, const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInit(p); }
+  basic_string_s0061_8150(const CtorZero&, const T* p) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInit(p); }
   void RangeInit(const T* p);  // 0x0057cc10
   struct CtorDoNotInitialize {};
   basic_string_s0061_8150(CtorDoNotInitialize, size_type n) : mpBegin(0), mpEnd(0), mpCapacity(0) {
@@ -4712,12 +4712,12 @@ void make_heap(unsigned int* first, unsigned int* last, EntryKeyGreater cmp)
 
 // @ 0x00618aa0
 namespace SP { namespace Pollen {
-void sort_heap(unsigned int* first, unsigned int* last, EntryKeyGreater cmp)
+void sort_heap(unsigned int* first, unsigned int* last, cTimeGreaterInl cmp)
 {
   for (; (last - first) > 1; --last) {
     unsigned int tempBottom = *(last - 1);
     *(last - 1) = *first;
-    AdjustHeap(first, 0, (int)(last - first - 1), 0, tempBottom, cmp);
+    adjust_heap(first, 0, (int)(last - first - 1), 0, tempBottom, cmp);
   }
 }
 }}  // namespace SP::Pollen
