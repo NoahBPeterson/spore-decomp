@@ -2871,10 +2871,12 @@ void cCloudEffect::Execute(EA::ArgScript::cArguments& args)
 }
 
 // @ 0x00f57c50
-void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590* desc)
+void ReadDescription(Archive* ar, int /*version*/, cCloudDescription_s00f5_7590* output)
 {
     int tmp;
     EA::IO::ReadInt32(ar, &tmp, 1, 0);
+    cCloudDescription_s00f5_7590* const desc =
+        static_cast<cCloudDescription_s00f5_7590* const volatile&>(output);
     desc->m08 = tmp;
 
     ar->Read(&desc->f0c, 8);
