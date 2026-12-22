@@ -537,7 +537,7 @@ void Unwind_01217240_handler()
     Handler_FuncInfo(0x01504ff8);
 }
 
-// @ 0x01217330  (clears bit 0 of the global at 0x0163a2ac; first funclet of the block whose handler record 0x015050ac follows it)
+// @ 0x01217330 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01217330(Frame)
 {
     *g_pEhFlags0163a2ac &= ~1u;

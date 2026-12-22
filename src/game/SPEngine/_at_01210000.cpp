@@ -1391,7 +1391,7 @@ void Unwind_01217240_handler()
     Handler_FuncInfo(0x01504ff8);
 }
 
-// @ 0x01217330  (clears bit 0 of the global at 0x0163a2ac; first funclet of the block whose handler record follows it)
+// @ 0x01217330 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01217330(Frame)
 {
     *g_pEhFlags0163a2ac &= ~1u;
@@ -1512,7 +1512,7 @@ void __cdecl FUN_01219770() {}
 void __cdecl FUN_012197e0() {}
 // @ 0x01219860
 void __cdecl FUN_01219860() {}
-// @ 0x01219910
+// @ 0x01219910 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219910() {}
 // @ 0x01219950
 void __cdecl FUN_01219950() {}
@@ -1524,7 +1524,7 @@ void __cdecl FUN_01219b50() {}
 void __cdecl FUN_01219bf0() {}
 // @ 0x01219c70
 void __cdecl FUN_01219c70() {}
-// @ 0x01219cf0
+// @ 0x01219cf0 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219cf0() {}
 // @ 0x01219d10
 void __cdecl FUN_01219d10() {}
@@ -1548,7 +1548,7 @@ void __cdecl FUN_0121a090() {}
 void __cdecl FUN_0121a180() {}
 // @ 0x0121a210
 void __cdecl FUN_0121a210() {}
-// @ 0x0121a290
+// @ 0x0121a290 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a290() {}
 // @ 0x0121a2d0
 void __cdecl FUN_0121a2d0() {}
@@ -1560,15 +1560,15 @@ void __cdecl FUN_0121a350() {}
 void __cdecl FUN_0121a390() {}
 // @ 0x0121a3d0
 void __cdecl FUN_0121a3d0() {}
-// @ 0x0121a450
+// @ 0x0121a450 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a450() {}
 // @ 0x0121a470
 void __cdecl FUN_0121a470() {}
 // @ 0x0121a4b0
 void __cdecl FUN_0121a4b0() {}
-// @ 0x0121a520
+// @ 0x0121a520 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a520() {}
-// @ 0x0121a600
+// @ 0x0121a600 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_0121a600() {}
 // @ 0x0121a620
 void __cdecl FUN_0121a620() {}

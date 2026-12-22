@@ -1,3 +1,11 @@
 slices/s01213b70/s01213b70.cpp  __unwindfunclet$?InitializeBase@@YAXPAXP6AXXZ@Z$0  01213b70  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s01213b70/s01213b70.cpp  __unwindfunclet$?InitializeMember@@YAXPAXP6AXXZ@Z$0  0121a350  /O2 /MD /Gy /EHsc /TP /GS-
 slices/s01213b70/s01213b70.cpp  __unwindfunclet$?InitializeLocalStatics@@YAXXZ$1  01219d80  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$?Build_0121a290@@YAXP6AXXZ@Z$0  0121a290  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$?Build_0121a450@@YAXP6AXXZ@Z$0  0121a450  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$?Build_0121a520@@YAXP6AXXZ@Z$0  0121a520  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$?Build_0121a600@@YAXP6AXXZ@Z$0  0121a600  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Derived_01219910@@QAE@P6AXXZ@Z$1  01219910  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$??0Derived_01219cf0@@QAE@P6AXXZ@Z$0  01219cf0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$?Build_0120e4d0@@YAXPAXP6AXXZ@Z$0  0120e4d0  /O2 /MD /Gy /EHsc /TP /GS-
+slices/s01213b70/s01213b70.cpp  __unwindfunclet$?Build_01217330@@YAXXZ$0  01217330  /O2 /MD /Gy /EHsc /TP /GS-
