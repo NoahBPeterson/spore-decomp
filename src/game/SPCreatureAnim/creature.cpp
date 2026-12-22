@@ -3621,9 +3621,49 @@ Transform30& Transform30::operator=(const Transform30& src)
 }
 }  // namespace nSPCreatureAnim
 
+// creature_body_static_data's constructor: every vector starts at zero, both rotations at identity.
+namespace port_009b3cd0 {
+struct vector_3 {
+    float x, y, z;
+    __forceinline vector_3() { x = y = z = 0.0f; }
+};
+struct quaternion {
+    float x, y, z, w;
+    __forceinline quaternion() { x = y = z = 0.0f; w = 1.0f; }
+};
+struct body_caps {
+    int data[42];
+    __forceinline body_caps() { memset(data, 0, sizeof(data)); }
+};
+struct creature_body_static_data {
+    char       mPad000[0x10c];
+    vector_3   rest_center;                     // +0x10c
+    quaternion rest_orientation_q;              // +0x118
+    quaternion rest_parent_rel_orientation_q;   // +0x128
+    vector_3   local_half_extents;              // +0x138
+    vector_3   local_original_r;                // +0x144
+    body_caps  caps;                            // +0x150
+    char       mPad1f8[0x324 - 0x1f8];
+    vector_3   mVec324;
+    vector_3   mVec330;
+    char       mPad33c[0x344 - 0x33c];
+    vector_3   mVec344;
+    vector_3   mVec350;
+    vector_3   mVec35c;
+    char       mPad368[0x380 - 0x368];
+    int        mField380;
+    char       mPad384[0x448 - 0x384];
+    vector_3   mVec448;
+    char       mPad454[0x458 - 0x454];
+    vector_3   mVec458;
+    creature_body_static_data();
+};
+
 // @ 0x009b3cd0
-void __fastcall FUN_009b3cd0(void* self)
-{ (void)self; }
+creature_body_static_data::creature_body_static_data() : mField380(0)
+{
+}
+}  // namespace port_009b3cd0
 
 // @ 0x009b3e40
 nSPCreatureAnim::creature_body_static_data_s009b_3e40& nSPCreatureAnim::creature_body_static_data_s009b_3e40::operator=(const nSPCreatureAnim::creature_body_static_data_s009b_3e40& o)
