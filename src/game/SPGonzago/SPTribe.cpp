@@ -19,6 +19,8 @@ extern "C" char g_1695460[];
 #include "SP/cCommunity.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cPlayer.h"
+#include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cSpatialObject.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cVarListSerializer.h"
@@ -1764,7 +1766,7 @@ template <class T> struct SpVector {
 
     void reserve(unsigned n);                       // out-of-line instance
     T* erase(T* first, T* last);                    // out-of-line instance (0x50f740 / 0xc83c90)
-    void DoInsertValue(T* pos, const T& value);     // out-of-line instance
+    __declspec(noalias) void DoInsertValue(T* pos, const T& value);     // out-of-line instance
     void DoInsertFill(T* pos, unsigned n, const T& value);  // out-of-line instance (0xc93e60)
     SpVector& operator=(const SpVector& x);
     void resize(unsigned n);
@@ -2972,7 +2974,6 @@ class cTribe_s00c9_5980 {
     void  AddExistingCreatureInternal(void* pCreature);     // 0x00c95d70
     void  RemoveCreature(void* pCreature, uchar bRemove);   // 0x00c95ee0
     void* SpawnHut_5fe0(void* pArg);                        // 0x00c95fe0
-    bool  AddTool_6150(void* pTool);                        // 0x00c96150
     bool  UpdateHut_62b0();                                 // 0x00c962b0
     bool  Read(void* pStream);                              // 0x00c96410
     void* GetStructures();                                  // 0x00c966d0
@@ -3727,7 +3728,9 @@ VPAD(41);
     int* mSelectableEnd;                                                       // +0x358
     uint32_t pad35c[(0x368 - 0x35c) / 4];
     AutoRef_s00c9_a080<cTribeHut> mpHut;                                                  // +0x368
-    uint32_t pad36c[(0x510 - 0x36c) / 4];
+    SpVector<EA::AutoRefCount<SP::cTribeTool> > mTools;                        // +0x36c
+    SpVector<EA::AutoRefCount<SP::cTribeTool> > mSocialTools;                  // +0x380
+    uint32_t pad394[(0x510 - 0x394) / 4];
     cTimer mPopulationTimer;                                                   // +0x510
     uint32_t pad514[(0x530 - 0x514) / 4];
     cTimer mToolsTimer;                                                        // +0x530
@@ -3769,9 +3772,6 @@ struct cHotSpotNode {
     uint8_t pad3a[0x60 - 0x3a];
 };
 void __fastcall HotSpotGridRelease(void* slot);                    // 0x00c8efc0 (ecx = slot)
-struct HotSpotMap {
-    cHotSpotNode* mpBegin;                                         // +0x00
-    union {
     SP::cTribeTool* GetToolOfType(SP::eTribeToolType type) const;              // 0x00c8f6e0
     SP::cTribeTool* GetBackupTool(SP::eTribeToolType type) const;              // 0x00c96150
     bool GetNextPreferredTool(SP::eTribeToolType& toolPreferred);              // 0x00c904b0
@@ -3780,6 +3780,9 @@ struct HotSpotMap {
         const int difficulty = SP::NounManager()->GetPlayer()->GetDifficultyLevel();
         return gTribeArchetypes[difficulty * 32 + mTribeArchetype];
     }
+struct HotSpotMap {
+    cHotSpotNode* mpBegin;                                         // +0x00
+    union {
         cHotSpotNode* mpEnd;                                       // +0x04
         uint32_t      mpEndRaw;
     };
@@ -7567,10 +7570,29 @@ void* SP::cTribe_s00c9_5980::SpawnHut_5fe0(void* pArg)
 }
 
 // @ 0x00c96150
-bool SP::cTribe_s00c9_5980::AddTool_6150(void* pTool)
+SP::cTribeTool* cTribe_s00c9_a080::GetBackupTool(SP::eTribeToolType type) const
 {
-    (void)pTool;
-    return mpTools_2d4 != 0;
+    SP::cTribeTool* pTool = 0;
+    const SP::eTribeToolClass toolClass = GetTribeToolData(type).mToolClass;
+    if (toolClass != SP::kTribeToolAttack && toolClass != SP::kTribeToolSocial) {
+        if (type == SP::kTribeToolGather)
+            return GetToolOfType(SP::kTribeToolFish);
+        if (type == SP::kTribeToolFish)
+            return GetToolOfType(SP::kTribeToolGather);
+    } else {
+        SpVector<EA::AutoRefCount<SP::cTribeTool> > similarTools;
+        for (const EA::AutoRefCount<SP::cTribeTool>* it = mTools.mpBegin; it != mTools.mpEnd; ++it) {
+            SP::cTribeTool* const tool = *it;
+            if (toolClass == tool->GetToolClass())
+                similarTools.push_back(EA::AutoRefCount<SP::cTribeTool>(tool));
+        }
+        const int count = similarTools.size();
+        if (count > 0)
+            pTool = similarTools[SP::sMathRandom.RandomUint32Uniform(count)];
+        else
+            pTool = 0;
+    }
+    return pTool;
 }
 
 // @ 0x00c962b0
