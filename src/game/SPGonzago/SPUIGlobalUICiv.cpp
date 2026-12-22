@@ -604,6 +604,9 @@ struct cSPUINewProgressBar {
 struct cSPUIGlobalUI_s00e0_43c0 {
     char          mPad00[8];
     cSPUILayout*  mpLayout;                                   // +0x08
+    // 0x00e03b20: the base teardown (a void function in retail); typed with a result so that the derived Destroy,
+    // whose symbol returns a pointer, can forward it.
+    cSPUIGlobalUI_s00e0_43c0* Destroy();
 };
 void __cdecl SPUIHelpers_SetTooltipText(void* window, const wchar_t* text, int a, int b);             // 0x00806de0
 void* __cdecl SPUIHelpers_ConstructLayout(void* mem);                                // 0x00810000
@@ -3368,26 +3371,42 @@ void cSPUIGlobalUICiv_s00e0_43c0::SetButtonProgress(int unused, int index)
     WSetFloat(label2, value);
 }
 
+// The class's three vtables and the two base vtables its teardown puts back.
+extern "C" char g_147f394[];                 // 0x0147f394
+extern "C" char g_147f384[];                 // 0x0147f384
+extern "C" char g_147f368[];                 // 0x0147f368
+extern "C" char g_13eb938[];                 // 0x013eb938
+extern "C" char g_13ec458[];                 // 0x013ec458
+
 // @ 0x00e04f10
 cSPUIGlobalUICiv_s00e0_43c0* cSPUIGlobalUICiv_s00e0_43c0::Destroy()
 {
-    *(void**)this = (void*)0x147f394;
-    mvpField68 = (void*)0x147f384;
-    mvpField70 = (void*)0x147f368;
+    *(void**)this = g_147f394;
+    mvpField68 = g_147f384;
+    mvpField70 = g_147f368;
 
     char* anchor = (char*)this + 0xdc;
     ((WorldMapStorage&)*anchor).DoNukeSubtree(*(eastl::rbtree_node_base**)((char*)anchor + 0xc));
 
     if (mpFieldC4 != 0)
         mpFieldC4->Release();
-    if (mpProgressBarC0 != 0)
-        mpProgressBarC0->Release();
-
-    for (int i = 3; i >= 0; --i) {
-        void* cb = mButtons[i].mpCallback;
-        if (cb != 0)
-            WRelease(cb);
+    cSPUINewProgressBar* bar = mpProgressBarC0;
+    if (bar != 0) {
+        int count = --const_cast<volatile int&>(bar->mRefCount);
+        if (count == 0) {
+            bar->mRefCount = 1;
+            _ReadWriteBarrier();
+            ((void (__thiscall*)(void*, int))bar->mpVptr[0])(bar, 1);
+        }
     }
+
+    CivButtonEntry* e = mButtons + 4;
+    int i = 3;
+    do {
+        --e;
+        if (e->mpCallback != 0)
+            WRelease(e->mpCallback);
+    } while (--i >= 0);
 
     if (mpField74 != 0) {
         void* handler = mpField74;
@@ -3395,10 +3414,10 @@ cSPUIGlobalUICiv_s00e0_43c0* cSPUIGlobalUICiv_s00e0_43c0::Destroy()
         EA::Messaging::RemoveHandler((EA::Messaging::Server*)handler, mpField78, mpField7C, mField80, mField84);
     }
 
-    mvpField70 = (void*)0x13eb938;
-    mvpField68 = (void*)0x13ec458;
+    mvpField70 = g_13eb938;
+    mvpField68 = g_13ec458;
     // Retail tails into the base-class destructor, so its result is this function's result.
-    return ((cSPUIGlobalUICiv_s00e0_43c0* (__thiscall*)(void*))0x00e03b20)(this);
+    return (cSPUIGlobalUICiv_s00e0_43c0*)cSPUIGlobalUI_s00e0_43c0::Destroy();
 }
 
 // @ 0x00e05000
