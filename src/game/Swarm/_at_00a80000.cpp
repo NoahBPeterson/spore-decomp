@@ -783,28 +783,21 @@ void BuildBasisMode3(const cSPVector3* inV, Matrix3* outV)
 // @ 0x00a81a20
 void BuildBasisMode2(const cSPVector3* inV, Matrix3* outV)
 {
-    float* in = (float*)inV;
-    float* out = (float*)outV;
-    out[0] = in[0]; out[1] = in[1]; out[2] = in[2];
-    float a = in[0];
-    float b = -in[1];
-    float len = sqrtf(a * a + b * b);
-    float c0, c1, c2;
-    if (len <= 0.0f) {
-        out[3] = 1.0f; out[4] = 0.0f; out[5] = 0.0f;
-        c0 = 0.0f; c1 = 1.0f; c2 = 0.0f;
+    const cSPVector3& in = *inV;
+    cSPVector3* const rows = (cSPVector3*)outV;
+    rows[0] = in;
+    cSPVector3 side = -cSPVector3(in.y, -in.x, 0.0f);
+    const float len = BasisLength(side);
+    if (len > 0.0f) {
+        side /= len;
+        rows[1] = side;
+        rows[2] = BasisCross(in, side);
     } else {
-        float inv = 1.0f / len;
-        float u = inv * b;
-        float v = a * inv;
-        float w = inv * -0.0f;
-        out[3] = u; out[4] = v; out[5] = w;
-        c0 = in[1] * w - in[2] * v;
-        c2 = in[0] * v - in[1] * u;
-        c1 = in[2] * u - in[0] * w;
+        rows[1] = cSPVector3(1.0f, 0.0f, 0.0f);
+        rows[2] = cSPVector3(0.0f, 1.0f, 0.0f);
     }
-    out[6] = c0; out[7] = c1; out[8] = c2;
 }
+
 
 // @ 0x00a81b80
 void BuildBasisMode4(const cSPVector3* inV, Matrix3* outV)
