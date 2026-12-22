@@ -3992,20 +3992,27 @@ int* __cdecl FUN_00ba5270(int obj, uint arg)
     return vec;
 }
 
+struct CursorRangePos {
+    MapNode* node;
+    CursorRangePos(const CursorRangePos& pos) : node(pos.node) {}
+};
+struct CursorFields { int a, b, c; };
+struct CursorRecord {
+    int key, type, group, id;
+    CursorRecord(const int* v) : key(v[2]), type(v[1]), group(v[3]), id(v[9]) {}
+};
+
 // @ 0x00ba5350
-void __cdecl FUN_00ba5350_impl(int** out, int* begin, int* end, int a, int b, int c)
+CursorRangePos __cdecl FUN_00ba5350_impl(CursorRangePos first, CursorRangePos last, CursorFields match)
 {
-    if (begin == end) {
-        *out = begin;
-        return;
-    }
-    while (begin != end) {
-        int* node = (int*)begin[5];
-        if (node[2] == a && node[1] == b && node[3] == c && node[9] == -1)
+    while (first.node != last.node) {
+        const int* value = (const int*)first.node->value;
+        CursorRecord fields(value);
+        if (fields.key == match.a && fields.type == match.b && fields.group == match.c && fields.id == -1)
             break;
-        begin = (int*)*begin;
+        first.node = first.node->next;
     }
-    *out = begin;
+    return first;
 }
 
 // @ 0x00ba53b0
