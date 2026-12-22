@@ -7,3 +7,4 @@
 ../src/game/SPAudio/eapdplay.cpp  ?SetValue@ValueSet@port_00a53e60@@QAEXIHABUValue@2@@Z  00a53e60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdplay.cpp  ?play_free@port_00a53f90@@YAXPAUt_play_a53f90@1@@Z  00a53f90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdplay.cpp  ?play_anything@port_00a53f90@@YAXPAUt_play_a53f90@1@IPBDHPAX@Z  00a53fc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdplay.cpp  ??0Play_s00a5_3f90@Eapd@Audio@EA@@QAE@PAX0UPgSymbol@123@HHH0@Z  00a54020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
