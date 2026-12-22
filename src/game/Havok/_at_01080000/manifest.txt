@@ -172,3 +172,4 @@
 ../src/game/Havok/_at_01080000.cpp  ??0hkRigidBodyCinfo_s0108_7b00@@QAE@XZ  01087ed0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?getCinfo@hkRigidBody_s0108_7b00@@QBEXAAVhkRigidBodyCinfo_s0108_7b00@@@Z  01087b00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?changeBasis@hkMatrix3_s0108_13d0@@QAEXABVhkRotation_s0108_13d0@@@Z  01082130  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?isValid@hkLimitedHingeConstraintData@@UBE?AVhkBool_s0108_a3f0@@XZ  0108b150  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
