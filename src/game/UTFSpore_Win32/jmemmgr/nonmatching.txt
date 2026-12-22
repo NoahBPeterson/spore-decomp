@@ -1,4 +1,4 @@
 # va  diff-bytes  reason   [equivalence verdict]
-00863b70 241 FUN_00863b70: complete; original uses EAX/ECX + stack args (non-C register ABI) [equiv UNSUPPORTED: unresolved _strncpy]
 00863c50 228 FUN_00863c50: complete; APP0/GIMEX marker reader, regalloc and frame differ [equiv FAIL: compares an uninitialised stack buffer exactly like the original; harness stack garbage differs]
-00863d50 208 regalloc: FUN_00863d50: complete COM marker reader (varint marker, length clamp at 0x3ff, refill through src[3]); retail keeps cinfo in edi and src in ebp with the two pushes before the first load, cl swaps them (cinfo in ebp, src in edi) and uses bl for the first marker byte where retail uses esi (movzx esi; shl esi,8), so 232 vs 228 with an extra callee-saved register. c2force: register directives applied, forced build still 234 vs 228 (FAIL). [equiv FAIL: harness execution fault]
+00863b70 241 FUN_00863b70: complete; original uses EAX/ECX + stack args (non-C register ABI) [equiv UNSUPPORTED: unresolved _strncpy]; flags: /O2 /MD /Gy /EHsc /TP /GS-
+00863d50 228 FUN_00863d50: complete; COM marker reader, direct src[3] callbacks and ECX-preserving skip_input_data shim [equiv PASS: 441/600]; flags: /O2 /MD /Gy /EHsc /TP /GS-

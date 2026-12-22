@@ -188,7 +188,10 @@ struct InsertResult {
 };
 
 struct RBTreeMap {
-    void* mpPool;
+    struct KeyLess {
+        bool operator()(const char* a, const char* b) const { return _stricmp(a, b) < 0; }
+    };
+    KeyLess mCompare;
     eastl::rbtree_node_base mAnchor;
     int mnSize;
     ICoreAllocator* mpAllocator;
@@ -848,22 +851,22 @@ int EA::Trace::LogReporterOps::DebugPrint(const EA::Trace::LogRecord* rec)
 // @ 0x00923ac0
 EA::Trace::RBNode** EA::Trace::RBTreeMap::find(EA::Trace::RBNode** out, const char** key)
 {
-    EA::Trace::RBNode* end = (EA::Trace::RBNode*)&mAnchor;
-    EA::Trace::RBNode* candidate = end;
-    EA::Trace::RBNode* node = (EA::Trace::RBNode*)mAnchor.mpNodeParent;
-    while (node) {
-        if (!(_stricmp(node->mpKey, *key) < 0)) {
-            candidate = node;
-            node = node->mpLeft;
-        } else {
-            node = node->mpRight;
+    EA::Trace::RBNode* pCurrent = (EA::Trace::RBNode*)mAnchor.mpNodeParent;
+    EA::Trace::RBNode* pRangeEnd = (EA::Trace::RBNode*)&mAnchor;
+    while (pCurrent) {
+        if (!mCompare(pCurrent->mpKey, *key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = (EA::Trace::RBNode*)pCurrent->mpLeft;
+        }
+        else {
+            pCurrent = (EA::Trace::RBNode*)pCurrent->mpRight;
         }
     }
-    if (candidate != end && !(_stricmp(*key, candidate->mpKey) < 0)) {
-        *out = candidate;
+    if (pRangeEnd != (EA::Trace::RBNode*)&mAnchor && !mCompare(*key, pRangeEnd->mpKey)) {
+        *out = pRangeEnd;
         return out;
     }
-    *out = end;
+    *out = (EA::Trace::RBNode*)&mAnchor;
     return out;
 }
 
@@ -892,32 +895,35 @@ EA::Trace::RBNode** EA::Trace::RBTreeMap::erase(EA::Trace::RBNode** outNext, EA:
 // @ 0x00923bc0
 bool EA::Trace::LogFilterGroupLevels::RemoveGroupLevel(char const * name)
 {
-    EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&mGroupLevelMap;
-    if (name == 0 || *name == 0) {
-        eastl::rbtree_node_base* end = &tree->mAnchor;
-        for (EA::Trace::RBNode* n = (EA::Trace::RBNode*)end->mpNodeLeft; n != (EA::Trace::RBNode*)end; n = (EA::Trace::RBNode*)eastl_RBTreeIncrement(n))
-            operator delete[]((void*)n->mpKey);
-        eastl::rbtree_node_base* root = end->mpNodeParent;
+    if (name && *name) {
+        EA::Trace::RBNode* found;
+        ((EA::Trace::RBTreeMap*)&mGroupLevelMap)->find(&found, &name);
+        if (found != (EA::Trace::RBNode*)&((EA::Trace::RBTreeMap*)&mGroupLevelMap)->mAnchor) {
+            operator delete((void*)found->mpKey);
+            EA::Trace::RBNode* next = found;
+            ((EA::Trace::RBTreeMap*)&mGroupLevelMap)->erase(&next, found);
+            return true;
+        }
+    }
+    else {
+        eastl::rbtree_node_base* end = &mGroupLevelMap.mAnchor;
+        for (EA::Trace::RBNode* n = (EA::Trace::RBNode*)end->mpNodeLeft, *itEnd = (EA::Trace::RBNode*)end;
+             n != itEnd;
+             n = (EA::Trace::RBNode*)eastl_RBTreeIncrement(n))
+            operator delete((void*)n->mpKey);
+        eastl::rbtree_node_base* root = mGroupLevelMap.mAnchor.mpNodeParent;
+        EA::Trace::RBTreeMap* tree = (EA::Trace::RBTreeMap*)&mGroupLevelMap;
         while (root) {
             tree->DoNukeSubtree((EA::Trace::RBNode*)((EA::Trace::RBNode*)root)->mpRight);
             eastl::rbtree_node_base* next = root->mpNodeLeft;
             tree->mpAllocator->Free(root, 0x18);
             root = next;
         }
-        end->mpNodeRight = end;
-        end->mpNodeLeft = end;
-        end->mpNodeParent = 0;
+        tree->mAnchor.mpNodeRight = end;
+        tree->mAnchor.mpNodeLeft = end;
+        tree->mAnchor.mpNodeParent = 0;
         end->mColor = 0;
         tree->mnSize = 0;
-        return false;
-    }
-    EA::Trace::RBNode* found;
-    tree->find(&found, &name);
-    if (found != (EA::Trace::RBNode*)&tree->mAnchor) {
-        operator delete[]((void*)found->mpKey);
-        EA::Trace::RBNode* next = found;
-        tree->erase(&next, found);
-        return true;
     }
     return false;
 }

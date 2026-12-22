@@ -86,7 +86,19 @@ void  __cdecl CopyMemoryImpl(void* d, const void* s, unsigned n);               
 void  __cdecl ResetStackAllocator(void* alloc);                                        // 0x00928dc0
 void  __cdecl DestroyIntrusiveList(void* p);                                           // 0x00620230
 extern char*  GetXHTMLResourceProvider();                                              // EA::XHTML::Resource::GetResourceProvider
-extern "C" void  UninitCopyRefs_00829110(void*, void*, void*, void*, void*) throw(...);                          // 0x00829110
+struct CInsertVecIt { Stylesheet** mpCurrent; CInsertVecIt() : mpCurrent(0) {} };  // eastl uninitialized_copy result iterator
+struct CInsertVecTag {};  // eastl non-trivial copy tag (empty, POD)
+extern "C" CInsertVecIt UninitCopyRefs_00829110(Stylesheet* const* first, Stylesheet* const* last, Stylesheet** dest, CInsertVecTag);  // 0x00829110
+static __forceinline Stylesheet** CIUninitCopy(Stylesheet* const* first, Stylesheet* const* last, Stylesheet** dest)
+{
+    CInsertVecTag tag;
+    const CInsertVecIt i(UninitCopyRefs_00829110(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline Stylesheet** CIMovePtr(Stylesheet** first, Stylesheet** last, Stylesheet** dest)
+{
+    return (Stylesheet**)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
 struct CopyImpl {  // defined in UTFSpore_Win32/ealog_imp.cpp
     static EA::AutoRefCount<EA::COM::IUnknown32>* __cdecl do_copy(
         const EA::AutoRefCount<EA::COM::IUnknown32>* first,
@@ -894,55 +906,42 @@ void __fastcall Fn8e2ed0(void* pThis)
 // @ 0x008e2f30
 void StylesheetVector::DoInsertFromIterator(Stylesheet** pos, Stylesheet** first, Stylesheet** last, int)
 {
-    if (first == last)
-        return;
-    unsigned n = last - first;
-    Stylesheet** const oldEnd = mpEnd;
-    void* tmp;
-
-    if (n <= (unsigned)(mpCapacity - oldEnd)) {
-        unsigned nExtra = oldEnd - pos;
-        if (n < nExtra) {
-            UninitCopyRefs_00829110(&tmp, oldEnd - n, oldEnd, oldEnd, 0);
-            mpEnd += n;
-            FUN_00ac97a0((RCObj**)pos, (RCObj**)(oldEnd - n), (RCObj**)oldEnd);
-            CopyImpl::do_copy(
-                (const EA::AutoRefCount<EA::COM::IUnknown32>*)first,
-                (const EA::AutoRefCount<EA::COM::IUnknown32>*)last,
-                (EA::AutoRefCount<EA::COM::IUnknown32>*)pos);
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            const unsigned nExtra = (unsigned)(mpEnd - pos);
+            Stylesheet** const pEnd = mpEnd;
+            if (n < nExtra) {
+                CIUninitCopy(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                FUN_00ac97a0((RCObj**)pos, (RCObj**)(pEnd - n), (RCObj**)pEnd);
+                CopyImpl::do_copy(
+                    (const EA::AutoRefCount<EA::COM::IUnknown32>*)first,
+                    (const EA::AutoRefCount<EA::COM::IUnknown32>*)last,
+                    (EA::AutoRefCount<EA::COM::IUnknown32>*)pos);
+            } else {
+                Stylesheet** const iTemp = first + nExtra;
+                CIUninitCopy(iTemp, last, pEnd);
+                mpEnd += n - nExtra;
+                CIUninitCopy(pos, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FUN_00ac97a0((RCObj**)first, (RCObj**)iTemp, (RCObj**)(pos + nExtra));
+            }
         } else {
-            Stylesheet** mid = first + nExtra;
-            UninitCopyRefs_00829110(&tmp, mid, last, oldEnd, 0);
-            mpEnd += n - nExtra;
-            UninitCopyRefs_00829110(&tmp, pos, oldEnd, mpEnd, 0);
-            mpEnd += nExtra;
-            FUN_00ac97a0((RCObj**)first, (RCObj**)mid, (RCObj**)(pos + nExtra));
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            Stylesheet** const pNewData = nNewSize ? (Stylesheet**)operator new[](nNewSize * 4, (char const*)g_13f2150, 0, 0, (char const*)kEastlAllocFile, 0xd1) : 0;
+            Stylesheet** pNewEnd = CIMovePtr(mpBegin, pos, pNewData);
+            pNewEnd = CIUninitCopy(first, last, pNewEnd);
+            pNewEnd = CIMovePtr(pos, mpEnd, pNewEnd);
+            if (mpBegin && mpBegin != mpPoolBegin)
+                operator delete[](mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
         }
-        return;
     }
-
-    unsigned used = oldEnd - mpBegin;
-    unsigned newCap = (used == 0) ? 1 : (used * 2);
-    unsigned want = n + used;
-    if (want < newCap)
-        want = newCap;
-
-    Stylesheet** newBegin = 0;
-    if (want != 0)
-        newBegin = (Stylesheet**)operator new[](want * 4, (char const*)g_13f2150, 0, 0, (char const*)((int)kEastlAllocFile), 0xd1);
-    unsigned headBytes = (char*)pos - (char*)mpBegin;
-    memcpy(newBegin, mpBegin, headBytes);
-    Stylesheet** headEnd = newBegin + (headBytes >> 2);
-    UninitCopyRefs_00829110(&tmp, first, last, headEnd, 0);
-    unsigned tailBytes = (char*)mpEnd - (char*)pos;
-    memcpy(tmp, pos, tailBytes);
-    Stylesheet** newEnd = (Stylesheet**)tmp + (tailBytes >> 2);
-
-    if (mpBegin != 0 && mpBegin != mpPoolBegin)
-        operator delete[](mpBegin);
-    mpEnd = newEnd;
-    mpBegin = newBegin;
-    mpCapacity = newBegin + want;
 }
 
 // @ 0x008e3100

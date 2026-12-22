@@ -98,9 +98,9 @@ struct U16Vec_s008a3110 {
     unsigned char mAllocatorSlot[8];
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void DoInsertValue(uint16_t* pos, const uint16_t& v);    // 0x008a1900
-    void PushBack(uint16_t v)
+    void push_back(const uint16_t& v)
     {
-        if (mpEnd < mpCapacity) *mpEnd++ = v;
+        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) uint16_t(v);
         else DoInsertValue(mpEnd, v);
     }
 };
@@ -111,8 +111,9 @@ struct GlyphInfoVec_s008a3110 {
     GlyphInfo* mpCapacity;
     unsigned char mAllocatorSlot[8];
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    GlyphInfo& back() { return mpEnd[-1]; }
     void DoInsertValue(GlyphInfo* pos, const GlyphInfo& v);  // 0x008a1a10
-    void PushBack()
+    void push_back()
     {
         if (mpEnd < mpCapacity)
             ::new((void*)mpEnd++) GlyphInfo();
@@ -129,8 +130,9 @@ struct LayoutVec_s008a3110 {
     GlyphLayoutInfo* mpCapacity;
     unsigned char mAllocatorSlot[8];
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    GlyphLayoutInfo& back() { return mpEnd[-1]; }
     void DoInsertValue(GlyphLayoutInfo* pos, const GlyphLayoutInfo& v); // 0x008a2fe0
-    void PushBack()
+    void push_back()
     {
         if (mpEnd < mpCapacity)
             ::new((void*)mpEnd++) GlyphLayoutInfo();
@@ -148,9 +150,9 @@ struct U32Vec_s008a3110 {
     unsigned char mAllocatorSlot[8];
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void DoInsertValue(uint32_t* pos, const uint32_t& v);    // 0x008891f0
-    void PushBack(uint32_t v)
+    void push_back(const uint32_t& v)
     {
-        if (mpEnd < mpCapacity) *mpEnd++ = v;
+        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) uint32_t(v);
         else DoInsertValue(mpEnd, v);
     }
 };
@@ -227,26 +229,20 @@ void EA::Text::Typesetter::AppendGeneralGlyphCluster(unsigned iCharBegin, unsign
 
     const unsigned glyphArrayIndexEnd = mLineLayout.mGlyphArray.size();
 
-    U32Vec_s008a3110& glyphIndexArray = (U32Vec_s008a3110&)mLineLayout.mGlyphIndexArray;
-    while (glyphIndexArray.size() < (iCharBegin + charCount))
-        glyphIndexArray.PushBack(glyphArrayIndexEnd);
-
-    U16Vec_s008a3110& glyphArray = (U16Vec_s008a3110&)mLineLayout.mGlyphArray;
-    GlyphInfoVec_s008a3110& glyphInfoArray = (GlyphInfoVec_s008a3110&)mLineLayout.mGlyphInfoArray;
-    LayoutVec_s008a3110& layoutArray = (LayoutVec_s008a3110&)mLineLayout.mGlyphLayoutInfoArray;
-    U32Vec_s008a3110& charIndexArray = (U32Vec_s008a3110&)mLineLayout.mCharIndexArray;
+    while (((U32Vec_s008a3110&)mLineLayout.mGlyphIndexArray).size() < (iCharBegin + charCount))
+        ((U32Vec_s008a3110&)mLineLayout.mGlyphIndexArray).push_back(glyphArrayIndexEnd);
 
     for (unsigned g = 0; g < glyphClusterSize; ++g) {
         const uint16_t glyphId = pGlyphCluster[g];
-        Font* const pFont = mLineLayout.mAnalysisInfoArray.mpBegin[iCharBegin].mpFont;
+        Font* const pFont = mLineLayout.mAnalysisInfoArray[iCharBegin].mpFont;
 
-        glyphArray.PushBack(glyphId);
+        ((U16Vec_s008a3110&)mLineLayout.mGlyphArray).push_back(glyphId);
 
-        glyphInfoArray.PushBack();
-        GlyphInfo& gi = glyphInfoArray.mpEnd[-1];
+        ((GlyphInfoVec_s008a3110&)mLineLayout.mGlyphInfoArray).push_back();
+        GlyphInfo& gi = ((GlyphInfoVec_s008a3110&)mLineLayout.mGlyphInfoArray).back();
 
-        layoutArray.PushBack();
-        GlyphLayoutInfo& gli = layoutArray.mpEnd[-1];
+        ((LayoutVec_s008a3110&)mLineLayout.mGlyphLayoutInfoArray).push_back();
+        GlyphLayoutInfo& gli = ((LayoutVec_s008a3110&)mLineLayout.mGlyphLayoutInfoArray).back();
 
         gi.mGJC = kGJCNone;
         gi.mClusterPosition = g;
@@ -264,7 +260,7 @@ void EA::Text::Typesetter::AppendGeneralGlyphCluster(unsigned iCharBegin, unsign
             gi.mbGlyphIsObject = 1;
         }
 
-        charIndexArray.PushBack(iCharBegin);
+        ((U32Vec_s008a3110&)mLineLayout.mCharIndexArray).push_back(iCharBegin);
     }
 }
 

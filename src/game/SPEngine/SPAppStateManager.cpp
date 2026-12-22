@@ -1595,52 +1595,62 @@ AutoRef* AVec::assign(const AVec* o)
     return (AutoRef*)this;
 }
 
+// The element type whose in-place copy and assignment retail uses while inserting.
+struct AMMsgElement_s007e32c0 {
+    RefObj* p;
+    int flag;
+    AMMsgElement_s007e32c0(const AMMsgElement_s007e32c0& o) { p = o.p; AddRefObj(p); flag = o.flag; }
+    AMMsgElement_s007e32c0& operator=(const AMMsgElement_s007e32c0& o)
+    {
+        RefObj* const np = o.p;
+        RefObj* const op = p;
+        if (np != op) {
+            AddRefObj(np);
+            p = np;
+            ReleaseObj(op);
+        }
+        flag = o.flag;
+        return *this;
+    }
+    ~AMMsgElement_s007e32c0() { ReleaseObj(p); }
+    static void* operator new(size_t, void* q) throw() { return q; }
+    static void operator delete(void*, void*) throw() {}
+};
+
 // @ 0x007e32c0
 void AMMsgVec::grow(cActionMessage* pos, const cActionMessage* value)
 {
-    cActionMessage* e = mpEnd;
-    if (e != mpCapacity) {
-        if (pos <= value && value < e)
-            ++value;
-        if (e) {
-            RefObj* last = e[-1].p;
-            e->p = last;
-            AddRefObj(last);
-            e->flag = e[-1].flag;
+    if (mpEnd != mpCapacity) {
+        const cActionMessage* pValue = value;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) AMMsgElement_s007e32c0(*(const AMMsgElement_s007e32c0*)(mpEnd - 1));
+        AutoRefMoveBackward(pos, mpEnd - 1, mpEnd);
+        *(AMMsgElement_s007e32c0*)pos = *(const AMMsgElement_s007e32c0*)pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        cActionMessage* newBegin;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(cActionMessage);
+            newBegin = (cActionMessage*)operator new(nBytes, "App", 0, 0, kEastlAllocFile, 0xd1);
+        } else {
+            newBegin = 0;
         }
-        AutoRefMoveBackward(pos, e - 1, e);
-        RefObj* nv = value->p;
-        RefObj* ov = pos->p;
-        if (nv != ov) {
-            AddRefObj(nv);
-            pos->p = nv;
-            ReleaseObj(ov);
-        }
-        pos->flag = value->flag;
-        mpEnd = e + 1;
-        return;
+        cActionMessage* pNewEnd = (cActionMessage*)FUN_007e1830((const AutoRef*)mpBegin, (const AutoRef*)pos, (AutoRef*)newBegin);
+        FUN_007e18d0(mpBegin, pos, newBegin);
+        ::new ((void*)pNewEnd) AMMsgElement_s007e32c0(*(const AMMsgElement_s007e32c0*)value);
+        ++pNewEnd;
+        cActionMessage* pDest = pNewEnd;
+        pNewEnd = (cActionMessage*)FUN_007e1830((const AutoRef*)pos, (const AutoRef*)mpEnd, (AutoRef*)pDest);
+        FUN_007e18d0(pos, mpEnd, pDest);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = newBegin;
+        mpEnd = pNewEnd;
+        mpCapacity = newBegin + nNewSize;
     }
-    int n = (int)(mpEnd - mpBegin);
-    int newCap = n ? n * 2 : 1;
-    cActionMessage* newBegin = newCap
-        ? (cActionMessage*)operator new((size_t)newCap * 8, "App", 0, 0, kEastlAllocFile, 0xd1)
-        : 0;
-    cActionMessage* slot = (cActionMessage*)FUN_007e1830((const AutoRef*)mpBegin, (const AutoRef*)pos, (AutoRef*)newBegin);
-    FUN_007e18d0(mpBegin, pos, newBegin);
-    if (slot) {
-        RefObj* np = value->p;
-        slot->p = np;
-        AddRefObj(np);
-        slot->flag = value->flag;
-    }
-    cActionMessage* e2 = mpEnd;
-    cActionMessage* newEnd = (cActionMessage*)FUN_007e1830((const AutoRef*)pos, (const AutoRef*)e2, (AutoRef*)(slot + 1));
-    FUN_007e18d0(pos, e2, slot + 1);
-    if (mpBegin && ((int*)mpBegin)[-1])
-        operator delete[](mpBegin);
-    mpEnd = newEnd;
-    mpBegin = newBegin;
-    mpCapacity = newBegin + newCap;
 }
 
 // @ 0x007e34a0
@@ -2144,9 +2154,83 @@ SP::cAppStateCheat::cAppStateCheat(SP::cAppStateManager* owner)
         0);
 }
 
+// The object at manager+0x154 whose slot +0x24 forces a script reload.
+struct CheatReloadView_s007e4f40 {
+    virtual void a00(); virtual void a04(); virtual void a08(); virtual void a0c();
+    virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
+    virtual void a20();
+    virtual void Call24();                 // +0x24
+};
+// The two locals the list branch fills and then destroys.  The element of the name
+// vector is a plain 16-byte string so it can be passed through Output's varargs.
+struct CheatString_007e4f40 {
+    char* mpBegin; char* mpEnd; char* mpCapacity; void* mAllocator;
+};
+struct CheatNameVec_007e4f40 {
+    CheatString_007e4f40* mpBegin;
+    CheatString_007e4f40* mpEnd;
+    CheatString_007e4f40* mpCapacity;
+    CheatNameVec_007e4f40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    void push_back(const CheatString_007e4f40& s);                             // 0x00553cc0
+    void destruct(CheatString_007e4f40* first, CheatString_007e4f40* last);     // 0x006a4950
+    CheatString_007e4f40& operator[](int i) const { return mpBegin[i]; }
+    ~CheatNameVec_007e4f40() {
+        destruct(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete(mpBegin);
+    }
+};
+struct CheatIdVec_007e4f40 {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    CheatIdVec_007e4f40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~CheatIdVec_007e4f40() {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete(mpBegin);
+    }
+};
+
 // @ 0x007e4f40
-void FUN_007e4f40(void* a, void* b)
-{ (void)a; (void)b; }
+void SP::cAppStateCheat::Execute(cArguments* args)
+{
+    mName = 0;
+    ((cArgSpecParse*)&mArgSpec)->Parse(args, mParser);
+
+    if (mName != 0) {
+        if (isalpha((unsigned char)*mName)) {
+            int id = mOwner->StateIDFromName(mName);
+            if (id == -1)
+                throw cError("no such state");
+            mOwner->SwitchToState(id);
+            return;
+        }
+
+        int id = ((cRetailArgScriptParser*)mParser)->ParseInt(mName);
+        if (!mOwner->SwitchToState(id))
+            throw cError("no such state");
+    } else {
+        if ((mArgSpec.mFlags >> 3) & 1) {
+            if (mOwner->mFileParser.mpObject) {
+                ((CheatReloadView_s007e4f40*)mOwner->mFileParser.mpObject)->Call24();
+                return;
+            }
+        }
+        if ((mArgSpec.mFlags >> 1) & 1)
+            ((EA::Messaging::IHandlerRC*)mOwner)->HandleMessage(0xe1132d, 0);
+        if ((mArgSpec.mFlags >> 2) & 1)
+            ((EA::Messaging::IHandlerRC*)mOwner)->HandleMessage(0xe1132e, 0);
+        if (mArgSpec.mFlags & 1) {
+            CheatNameVec_007e4f40 names;
+            CheatIdVec_007e4f40 ids;
+            ((cAppStateManagerOps*)mOwner)->GetStateNames((StrVecView*)&names, (UintVecView*)&ids);
+            int n = (int)(names.mpEnd - names.mpBegin);
+            for (int i = 0; i < n; i++)
+                Output(mParser, "  %-40.40s [0x%08x]\n", names[i], ids.mpBegin[i]);
+        }
+        Output(mParser, "Current state: '%s'\n", mOwner->CurrentStateName());
+    }
+}
 
 // Scalar deleting destructor for an option-carrying command (0x007e51c0).
 struct cArgSpecStub_s007e51c0 {
@@ -2266,36 +2350,51 @@ cActionsLocal* cActionsVecErase::erase(cActionsLocal* first, cActionsLocal* last
 extern "C" cActionsLocal* __cdecl FUN_007e2c10(cActionsLocal* first, cActionsLocal* last, cActionsLocal* dest);   // 0x007e2c10: uninitialized copy, returns the end
 extern "C" void __cdecl FUN_007e2ca0(cActionsLocal* first, cActionsLocal* last, cActionsLocal* dest);              // 0x007e2ca0: destroys [first, last)
 
+// The element whose in-place copy, assignment and destruction retail uses while
+// inserting into an eastl::vector<cActionsLocal> (the same shape as 0x007e32c0).
+struct AMVecElement_s007e5890 {
+    char mData[0x50];                                     // sizeof(cActionsLocal)
+    AMVecElement_s007e5890(const AMVecElement_s007e5890& o);
+    AMVecElement_s007e5890& operator=(const AMVecElement_s007e5890& o);
+    ~AMVecElement_s007e5890();
+};
+static __forceinline cActionsLocal* UninitializedMoveLocal(cActionsLocal* first, cActionsLocal* last, cActionsLocal* dest)
+{
+    cActionsLocal* const result = FUN_007e2c10(first, last, dest);
+    FUN_007e2ca0(first, last, dest);
+    return result;
+}
+
 // @ 0x007e5890
 void cActionsVecErase::DoInsert(cActionsLocal* pos, const cActionsLocal& value)
 {
     if (mpEnd != mpCap) {
-        const cActionsLocal* p = &value;
-        if (p >= pos && p < mpEnd)
-            ++p;
-        if (mpEnd)
-            mpEnd->CopyConstruct(*(mpEnd - 1));
+        const cActionsLocal* pValue = &value;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) AMVecElement_s007e5890(*(const AMVecElement_s007e5890*)(mpEnd - 1));
         FUN_007e3e90(pos, mpEnd - 1, mpEnd);
-        *pos = *p;
-        mpEnd += 1;
-        return;
+        *(AMVecElement_s007e5890*)pos = *(const AMVecElement_s007e5890*)pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        cActionsLocal* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(cActionsLocal);
+            pNewData = (cActionsLocal*)::operator new[](nBytes, "App", 0, 0, kEastlAllocFile, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        cActionsLocal* pNewEnd = UninitializedMoveLocal(mpBegin, pos, pNewData);
+        ::new ((void*)pNewEnd) AMVecElement_s007e5890(*(const AMVecElement_s007e5890*)&value);
+        pNewEnd = UninitializedMoveLocal(pos, mpEnd, pNewEnd + 1);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCap = pNewData + nNewSize;
     }
-    unsigned int oldSize = (unsigned int)(mpEnd - mpBegin);
-    unsigned int newCap = oldSize ? oldSize * 2 : 1;
-    cActionsLocal* newData = newCap
-        ? (cActionsLocal*)::operator new[](newCap * sizeof(cActionsLocal), "App", 0, 0,
-            (const char*)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    cActionsLocal* newPos = FUN_007e2c10(mpBegin, pos, newData);
-    FUN_007e2ca0(mpBegin, pos, newData);
-    if (newPos)
-        newPos->CopyConstruct(value);
-    cActionsLocal* newEnd = FUN_007e2c10(pos, mpEnd, newPos + 1);
-    FUN_007e2ca0(pos, mpEnd, newPos + 1);
-    if (mpBegin && ((int*)mpBegin)[-1])
-        operator delete[](mpBegin);
-    mpBegin = newData;
-    mpEnd = newEnd;
-    mpCap = newData + newCap;
 }
 
 struct cActionsVecPush {

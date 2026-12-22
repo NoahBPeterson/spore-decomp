@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-0093aa70 132 complete: WriteUint32 byte-swap loop, register schedule differs flags: /O2 /MD /Gy /TP
+0093aa70  0  other: restored from match/slices/s0093a9d0/s0093a9d0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

@@ -46,6 +46,8 @@ double iat_floor(double);  // 0x011e0906
 extern "C" long __cdecl _wtol(const wchar_t* s);  // CRT wide-string to long
 void operator delete[](void* p);  // 0x00f47380 (defined in SPGonzago/MemoryMan.cpp)
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void* Allocate(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);       // 0x00f473a0
+void Deallocate(void* p);                                                                                              // 0x00f47380
 
 namespace EA {
 template <typename T>
@@ -184,7 +186,21 @@ class StackingContext;
 class Table;
 class TableCell;
 class TableRow;
-struct PickBox;
+struct PickBox { float mLeft, mTop, mRight, mBottom, mExtra; };
+// Slice-local shapes for the retail anonymous inline box; the retail RectT has
+// hand-written copy ctor/assignment and the retail list iterator carries an Item*.
+template <typename T>
+class RectSlice_s008e8310 { public:
+    T mLeft, mTop, mRight, mBottom;
+    RectSlice_s008e8310() {}
+    RectSlice_s008e8310(T l, T t, T r, T b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
+    RectSlice_s008e8310(const RectSlice_s008e8310& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
+    RectSlice_s008e8310& operator=(const RectSlice_s008e8310& x)
+    {
+        mLeft = x.mLeft; mTop = x.mTop; mRight = x.mRight; mBottom = x.mBottom;
+        return *this;
+    }
+};
 
 struct PickResult {
     DOM::Element* mpNode;    // +0x00
@@ -289,6 +305,7 @@ public:
     void SetContextRectRelative(FloatRectArg rect);                                            // 0x008eedb0
     void SetContextRectRelative(float l, float t, float r, float b);                           // 0x008eedb0
     void AddLineBreak(const wchar_t* s, unsigned n, const EA::Text::TextStyle* style);         // 0x008efa90
+    void SetContextRect(const RectSlice_s008e8310<float>& rect);                               // 0x008eed80
 
     EA::Drawing::IDrawContext* mpDC;      // +0x000
     EA::Text::Typesetter mTypesetter;     // +0x004 (0x530 bytes)
@@ -329,6 +346,7 @@ struct FloatRectPair {
 
 class StackingContext {
 public:
+    StackingContext(const StackingContext& src);                                          // 0x008ee8c0
     StackingContext* Init(uint32_t owner, uint32_t a1, const Style::StyleState* style);  // 0x008efba0
     void InsertFloat(int kind);                                                          // 0x008efcd0
     void RecomputeFloatLimits();                                                         // 0x008efd50
@@ -344,7 +362,7 @@ public:
 
     // The retail rendering view of this object (the dev build split it into two names).
     bool TestRect(float x0, float y0, float x1, float y1);                           // 0x008eeac0
-    void ScrollRect(EA::RectT<float> rect);                                          // 0x008eeb30
+    void ScrollRect(RectSlice_s008e8310<float> rect);                                // 0x008eeb30
     void SetScrollColor(unsigned int color);                                         // 0x008ee7a0
     void BeginContent();                                                             // 0x008ef550
     void EndContent();                                                               // 0x008f0010 (FlushAllLines)
@@ -357,8 +375,8 @@ public:
     union {
         FloatRectPair mRects;             // +0x534
         struct {
-            EA::RectT<float> mContextRect;  // +0x534
-            EA::RectT<float> mBoundsRect;   // +0x544
+            RectSlice_s008e8310<float> mContextRect;  // +0x534
+            RectSlice_s008e8310<float> mBoundsRect;   // +0x544
         };
     };
     float mMarginLeft;                    // +0x554
@@ -382,7 +400,7 @@ enum ItemType {
 
 class Item : public eastl::intrusive_list_node {
 public:
-    Item(Page* pPage, int nType);                                                    // 0x008eae40
+    __declspec(noinline) Item(Page* pPage, int nType);                               // 0x008eae40
     virtual ~Item();                                                                 // +0x00
     virtual void v04(unsigned int nColor);                                           // +0x04
     virtual void Measure(SizingContext& sc, Style::StyleState& style);               // +0x08
@@ -412,8 +430,12 @@ public:
 class ContainerItem : public Item {
 public:
     __forceinline ContainerItem(Page* pPage, DOM::Element* pElement, int nType)
-        : Item(pPage, nType), mpElement(pElement)
+        : Item(pPage, nType)
     {
+        mChildItems.mAnchor.mpNext = &mChildItems.mAnchor;
+        eastl::intrusive_list_node* pAnchor = &mChildItems.mAnchor;
+        pAnchor->mpPrev = pAnchor;
+        mpElement = pElement;
     }
     virtual void MeasureContent(SizingContext& sc, Style::StyleState& style);        // +0x20, 0x008eaa90
     virtual void LayoutFlow(StackingContext& ctx, Style::StyleState& style);         // +0x0c, 0x008eaaf0
@@ -559,10 +581,10 @@ void __stdcall BorderDrawGradientRamp(RenderingContext* rc, float* a, float* b, 
                                       unsigned char flags);                                                      // 0x008e9fe0
 
 void MoveMemoryBytes(void* dest, void* src, int nbytes);                                                         // 0x011e0744 (memmove)
-extern "C" void copy_Rec20(TableColumn* first, TableColumn* last, TableColumn* dst) throw(...);                                // 0x00951bf0
-extern "C" TableColumn* uninitialized_copy_Rec20(const TableColumn* first, const TableColumn* last, TableColumn* dst) throw(...);      // 0x00951bb0
-extern "C" void FUN_00c50ad0(TableColumn* first, TableColumn* last, TableColumn* dstEnd) throw(...);                            // 0x00c50ad0
-extern "C" void FUN_00f96e70(TableColumn* first, TableColumn* last, const TableColumn* value) throw(...);                           // 0x00f96e70
+extern "C" void copy_Rec20(TableColumn* first, TableColumn* last, TableColumn* dst);                                // 0x00951bf0
+extern "C" TableColumn* uninitialized_copy_Rec20(const TableColumn* first, const TableColumn* last, TableColumn* dst);      // 0x00951bb0
+extern "C" void FUN_00c50ad0(TableColumn* first, TableColumn* last, TableColumn* dstEnd);                            // 0x00c50ad0
+extern "C" void FUN_00f96e70(TableColumn* first, TableColumn* last, const TableColumn* value);                           // 0x00f96e70
 void FillTableColumns(TableColumn* dst, unsigned int count, const TableColumn* src);                             // 0x008f0640
 GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn> first,
                                               GenericIterator<const TableColumn> last,
@@ -629,21 +651,6 @@ const float kOneThird = 1.0f / 3.0f;  // 0x013f26dc
 
 inline float Min(float a, float b) { return (a < b) ? a : b; }
 inline float Max(float a, float b) { return (a > b) ? a : b; }
-
-// Slice-local shapes for the retail anonymous inline box; the retail RectT has
-// hand-written copy ctor/assignment and the retail list iterator carries an Item*.
-template <typename T>
-class RectSlice_s008e8310 { public:
-    T mLeft, mTop, mRight, mBottom;
-    RectSlice_s008e8310() {}
-    RectSlice_s008e8310(T l, T t, T r, T b) : mLeft(l), mTop(t), mRight(r), mBottom(b) {}
-    RectSlice_s008e8310(const RectSlice_s008e8310& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
-    RectSlice_s008e8310& operator=(const RectSlice_s008e8310& x)
-    {
-        mLeft = x.mLeft; mTop = x.mTop; mRight = x.mRight; mBottom = x.mBottom;
-        return *this;
-    }
-};
 
 struct TypesetterSlice_s008e8310 {
     int GetType();  // 0x00897680
@@ -1004,35 +1011,61 @@ Block::Block(Page* pPage, DOM::Element* pElement, int nType)
 
 // @ 0x008e8080
 namespace EA { namespace XHTML { namespace Layout {
+// The rendering view calls Scroll through vtable slot +0x38; the layout Item view
+// declares it as a plain method, so use a vtable-shaped view for that one call.
+// RectSlice's user copy ctor builds the by-value argument the way retail does.
+struct ScrollView_s008e8080 {
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
+    virtual void v0c() = 0;
+    virtual void v10() = 0;
+    virtual void v14() = 0;
+    virtual void v18() = 0;
+    virtual void v1c() = 0;
+    virtual void v20() = 0;
+    virtual void v24() = 0;
+    virtual void v28() = 0;
+    virtual void v2c() = 0;
+    virtual void v30() = 0;
+    virtual void v34() = 0;
+    virtual void Scroll(RectSlice_s008e8310<float> rect) = 0;
+};
 void Block::Render(EA::XHTML::Layout::StackingContext& rc)
 {
     Item* pContextRoot = reinterpret_cast<Item*>(rc.mOwner);
     RenderingContext& dc = reinterpret_cast<RenderingContext&>(rc);
-    bool drawBorder = false;
 
-    if (mPlacement == 3) {
-        if (mpBackground == 0 || !mpBackground->Draw(dc, rc.mBoundsRect, mOuterRect)) {
-            pContextRoot->v04(mBgColor);
-            pContextRoot->Scroll(rc.mBoundsRect);
+    do {
+        if (mPlacement == 3) {
+            if (mpBackground != 0) {
+                if (mpBackground->Draw(dc,
+                                       reinterpret_cast<const EA::RectT<float>&>(rc.mBoundsRect), mOuterRect))
+                    break;
+            }
+            reinterpret_cast<Item*>(rc.mOwner)->v04(mBgColor);
+            reinterpret_cast<ScrollView_s008e8080*>(pContextRoot)->Scroll(rc.mBoundsRect);
+            break;
         }
-        drawBorder = true;
-    } else {
+
         if (!rc.TestRect(mPickRect.mLeft, mPickRect.mTop, mPickRect.mRight, mPickRect.mBottom))
             return;
-        drawBorder = true;
-        if (rc.TestRect(mBorderRect.mLeft, mBorderRect.mTop, mBorderRect.mRight, mBorderRect.mBottom)) {
-            if (mpElement != 0 && !mpElement->IsHidden()) {
-                if (mpBackground != 0)
-                    mpBackground->Draw(dc, rc.mBoundsRect, mBorderRect);
-                else if ((mBgColor & 0xff000000u) != 0) {
-                    rc.SetScrollColor(mBgColor);
-                    rc.ScrollRect(mBorderRect);
-                }
-            }
+        if (!rc.TestRect(mBorderRect.mLeft, mBorderRect.mTop, mBorderRect.mRight, mBorderRect.mBottom))
+            break;
+        if (mpElement == 0)
+            break;
+        if (mpElement->IsHidden())
+            break;
+        if (mpBackground != 0)
+            mpBackground->Draw(dc,
+                               reinterpret_cast<const EA::RectT<float>&>(rc.mBoundsRect), mBorderRect);
+        else if ((mBgColor & 0xff000000u) != 0) {
+            rc.SetScrollColor(mBgColor);
+            rc.ScrollRect(reinterpret_cast<RectSlice_s008e8310<float>&>(mBorderRect));
         }
-    }
+    } while (0);
 
-    if (drawBorder && mpBorder != 0 &&
+    if (mpBorder != 0 &&
         rc.TestRect(mBorderRect.mLeft, mBorderRect.mTop, mBorderRect.mRight, mBorderRect.mBottom))
         mpBorder->Draw(dc, &mBorderRect, 0);
 
@@ -1040,17 +1073,17 @@ void Block::Render(EA::XHTML::Layout::StackingContext& rc)
     case 1: {
         EA::XHTML::Layout::StackingContext tmp(rc);
         RenderContent(&tmp);
-        EA::RectT<float> box;
-        GetPickBox(&box);
+        PickBox box;
+        GetPickBox(reinterpret_cast<EA::RectT<float>*>(&box));
         rc.SetSubStyle(this, &box);
         break;
     }
     case 2:
     case 3: {
-        EA::RectT<float> saved(rc.mContextRect);
+        RectSlice_s008e8310<float> saved(rc.mContextRect);
         rc.EndContent();
         RenderContent(&rc);
-        rc.SetContextRect(saved);
+        dc.SetContextRect(saved);
         return;
     }
     case 4: {
@@ -1119,6 +1152,11 @@ struct Element_s008e_95c0 {
 };
 }}}  // namespace EA::XHTML::DOM
 
+struct RectBoundsView_s008e_95c0 {
+    float mLeft, mTop, mRight, mBottom;
+    void Bounds(const RectBoundsView_s008e_95c0& a, const RectBoundsView_s008e_95c0& b);  // 0x00805530
+};
+
 // @ 0x008e95c0
 namespace EA { namespace XHTML { namespace Layout {
 void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::StyleState& parentStyle)
@@ -1135,10 +1173,9 @@ void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::Sty
     SetUpBox(sc, style);
     mFloat = style.mFloat;
 
-    EA::XHTML::DOM::Element_s008e_95c0* pElement = (EA::XHTML::DOM::Element_s008e_95c0*)mpElement;
     if (mpElement != 0) {
-        if (pElement->IsHidden())
-            pElement->ApplyStyle(&style);
+        if (((EA::XHTML::DOM::Element_s008e_95c0*)mpElement)->IsHidden())
+            ((EA::XHTML::DOM::Element_s008e_95c0*)mpElement)->ApplyStyle(&style);
     }
 
     switch (mPlacement) {
@@ -1152,10 +1189,9 @@ void Block::Layout(EA::XHTML::Layout::StackingContext& sc, EA::XHTML::Style::Sty
         SetMargins(context, style);
         Layout(context, style);
         sc.RegisterFloat(this);
-        sc.mBoundsRect.mLeft = MinFloat(sc.mBoundsRect.mLeft, mPickRect.mLeft);
-        sc.mBoundsRect.mTop = MinFloat(sc.mBoundsRect.mTop, mPickRect.mTop);
-        sc.mBoundsRect.mRight = MaxFloat(sc.mBoundsRect.mRight, mPickRect.mRight);
-        sc.mBoundsRect.mBottom = MaxFloat(sc.mBoundsRect.mBottom, mPickRect.mBottom);
+        ((RectBoundsView_s008e_95c0*)&sc.mBoundsRect)->Bounds(
+            *(const RectBoundsView_s008e_95c0*)&sc.mBoundsRect,
+            *(const RectBoundsView_s008e_95c0*)&mPickRect);
         return;
     }
 
@@ -2394,61 +2430,44 @@ Table* Table::Destroy(unsigned char flags)
 // @ 0x008f1210
 void TableColumnVector::DoInsertValues(TableColumn* pos, uint32_t n, const TableColumn* value)
 {
-    uint32_t cap = static_cast<uint32_t>(mpCapacity - mpEnd);
-
-    if (n > cap) {
-        uint32_t have = static_cast<uint32_t>(mpEnd - mpBegin);
-        uint32_t grow = have * 2;
-        if (have == 0)
-            grow = 1;
-        uint32_t want = have + n;
-        if (want < grow)
-            want = grow;
-
-        TableColumn* mem = 0;
-        if (want != 0)
-            mem = static_cast<TableColumn*>(::operator new[](
-                want * sizeof(TableColumn), "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-                0xd1));
-
-        TableColumn* mid = EA::XHTML::Layout::uninitialized_copy_Rec20(mpBegin, pos, mem);
-        EA::XHTML::Layout::FillTableColumns(mid, n, value);
-        TableColumn* tail = EA::XHTML::Layout::uninitialized_copy_Rec20(pos, mpEnd, mid + n);
-
-        if (EA::XHTML::Layout::IsHeapAllocated(mpBegin))
-            ::operator delete[](mpBegin);
-
-        mpBegin = mem;
-        mpEnd = tail;
-        mpCapacity = mem + want;
-    } else if (n != 0) {
-        TableColumn val = *value;
-        TableColumn* end = mpEnd;
-        uint32_t have2 = static_cast<uint32_t>(end - pos);
-
-        if (n < have2) {
-            TableColumn* last = end - n;
-            EA::XHTML::Layout::CopyTableColumns(GenericIterator<const TableColumn>(last),
-                                                GenericIterator<const TableColumn>(end),
-                                                GenericIterator<TableColumn>(end),
-                                                FalseType());
-            end += n;
-            mpEnd = end;
-            EA::XHTML::Layout::FUN_00c50ad0(pos, last, end);
-            EA::XHTML::Layout::FUN_00f96e70(pos, pos + n, &val);
-            return;
+    if (n <= static_cast<uint32_t>(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const TableColumn temp = *value;
+            const uint32_t extra = static_cast<uint32_t>(mpEnd - pos);
+            TableColumn* const end = mpEnd;
+            if (n < extra) {
+                EA::XHTML::Layout::CopyTableColumns(GenericIterator<const TableColumn>(end - n),
+                                                    GenericIterator<const TableColumn>(end),
+                                                    GenericIterator<TableColumn>(end), FalseType());
+                mpEnd += n;
+                EA::XHTML::Layout::FUN_00c50ad0(pos, end - n, end);
+                EA::XHTML::Layout::FUN_00f96e70(pos, pos + n, &temp);
+            } else {
+                EA::XHTML::Layout::FillTableColumns(end, n - extra, &temp);
+                mpEnd += n - extra;
+                EA::XHTML::Layout::CopyTableColumns(GenericIterator<const TableColumn>(pos),
+                                                    GenericIterator<const TableColumn>(end),
+                                                    GenericIterator<TableColumn>(mpEnd), FalseType());
+                mpEnd += extra;
+                EA::XHTML::Layout::FUN_00f96e70(pos, end, &temp);
+            }
         }
-
-        uint32_t extra = n - have2;
-        EA::XHTML::Layout::FillTableColumns(end, extra, &val);
-        mpEnd += extra;
-        EA::XHTML::Layout::CopyTableColumns(GenericIterator<const TableColumn>(pos),
-                                            GenericIterator<const TableColumn>(end),
-                                            GenericIterator<TableColumn>(mpEnd),
-                                            FalseType());
-        mpEnd += have2;
-        EA::XHTML::Layout::FUN_00f96e70(pos, end, &val);
+    } else {
+        const uint32_t have = static_cast<uint32_t>(mpEnd - mpBegin);
+        const uint32_t grow = have > 0 ? have * 2 : 1;
+        const uint32_t want = grow > have + n ? grow : have + n;
+        TableColumn* const mem = want != 0 ? static_cast<TableColumn*>(Allocate(
+            want * sizeof(TableColumn), "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1)) : 0;
+        TableColumn* pNewEnd = EA::XHTML::Layout::uninitialized_copy_Rec20(mpBegin, pos, mem);
+        EA::XHTML::Layout::FillTableColumns(pNewEnd, n, value);
+        pNewEnd = EA::XHTML::Layout::uninitialized_copy_Rec20(pos, mpEnd, pNewEnd + n);
+        if (mpBegin != 0 && (reinterpret_cast<const int*>(mpBegin))[-1] != 0)
+            Deallocate(mpBegin);
+        mpBegin = mem;
+        mpEnd = pNewEnd;
+        mpCapacity = mem + want;
     }
 }
 

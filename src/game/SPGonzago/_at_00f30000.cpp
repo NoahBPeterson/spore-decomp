@@ -6639,21 +6639,19 @@ double FUN_00f3b590(float a, float b) {
 // @ 0x00f3b440
 float FUN_00f3b440(cSim* self, float x)
 {
-    float v[5];
-    if (self->f253f0()) {
-        FUN_00f21850(self, &v[0], &v[1], &v[2], &v[3], &v[4]);
-    } else {
-        v[0] = FUN_00eed280(self, 0);
-        FUN_00eed0b0(self, &v[2], &v[1]);
-        v[3] = v[1];
-        v[4] = v[1];
+    float values[4];
+    float middle;
+    if (self->f253f0())
+        FUN_00f21850(self, &values[0], &values[1], &values[2], &values[3], &middle);
+    else
+    {
+        middle = FUN_00eed280(self, 0);
+        FUN_00eed0b0(self, &values[0], &values[1]);
     }
-    float t = x;
-    if (t < 0.0f) t = 0.0f;
-    if (t > 1.0f) t = 1.0f;
+    const float t = SseClamp01(x);
     if (t < 0.5f)
-        return v[0] + (v[3] - v[0]) * (t * 1.99993896484375f);
-    return v[0] + (v[4] - v[0]) * ((t - 0.5f) * 1.99993896484375f);
+        return values[2] + (middle - values[2]) * (t * 1.99993896484375f);
+    return middle + (values[3] - middle) * ((t - 0.5f) * 1.99993896484375f);
 }
 
 // @ 0x00f3b520

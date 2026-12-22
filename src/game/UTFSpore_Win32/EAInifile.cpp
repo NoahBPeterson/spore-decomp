@@ -282,7 +282,7 @@ public:
     virtual void WriteStreamBytes(void* buf, int n);            // +0x38
     virtual void v15(); virtual void v16(); virtual void v17();
     virtual bool OpenForWrite(int mode);                        // +0x48
-    virtual void v19();
+    virtual int  v19();
     virtual bool CacheSections(int mode);                       // +0x50
     virtual void v21(); virtual void v22();
     virtual bool GetFileLine(WideStr* out);                     // +0x5c 0x00933980
@@ -393,7 +393,7 @@ bool IniFileImpl::Open(uint32_t flags)
     if (flags & 2)
         access |= 1;
     if (static_cast<uint32_t>(mpStream->GetAccessFlags()) == access) {
-        mbFileIsOpenForWriting = ((access >> 1) & 1) != 0;
+        mbFileIsOpenForWriting = static_cast<uint8_t>((access >> 1) & 1);
     } else {
         if (FileStreamPtr() != mpStream)
             return false;
@@ -406,14 +406,14 @@ bool IniFileImpl::Open(uint32_t flags)
             EA::Thread::ThreadSleep(&ms);
             if (static_cast<EA::IO::FileStream*>(mpStream)->Open(
                     access, (flags & 2) ? 3 : 2, ~(access >> 1) & 1, 0)) {
-                mbFileIsOpenForWriting = ((access >> 1) & 1) != 0;
+                mbFileIsOpenForWriting = static_cast<uint8_t>((access >> 1) & 1);
                 break;
             }
             if (!EA::IO::File::Exists(mPath))
                 return false;
         }
     }
-    mEncoding = GetEncoding();
+    mEncoding = v19();
     return true;
 }
 
@@ -1337,22 +1337,39 @@ int IniFileImpl::EnumerateSections(SectionCallback callback, void* param)
         while (node != posAnchor) {
             NameIter it = mSectionNameMap.find(node->mKey);
             NameNode* nameNode = it.p;
-            SectionListNode* pList = static_cast<SectionListNode*>(operator new[](0x18, "EASTL", 0, 0,
-                (char const*)(reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h")), 0xd1));
-            pList->mValue.mpBegin = 0;
-            pList->mValue.mpEnd = 0;
-            pList->mValue.mpCapacity = 0;
-            const WideStr& src = (nameNode == nameAnchor) ? node->mKey : nameNode->mValue;
-            int len = static_cast<int>(src.mpEnd - src.mpBegin);
-            ((WStr_s0042_92a0*)&pList->mValue)->AllocateSelf(len + 1);
-            memcpy(pList->mValue.mpBegin, src.mpBegin, len * 2);
-            pList->mValue.mpEnd = pList->mValue.mpBegin + len;
-            *pList->mValue.mpEnd = 0;
-            ++result;
-            pList->mpNext = reinterpret_cast<SectionListNode*>(&anchor);
-            pList->mpPrev = anchor.mpPrev;
-            anchor.mpPrev->mpNext = pList;
-            anchor.mpPrev = pList;
+            if (nameNode == nameAnchor) {
+                SectionListNode* pList = static_cast<SectionListNode*>(operator new[](0x18, "EASTL", 0, 0,
+                    (char const*)(reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h")), 0xd1));
+                pList->mValue.mpBegin = 0;
+                pList->mValue.mpEnd = 0;
+                pList->mValue.mpCapacity = 0;
+                int len = static_cast<int>(node->mKey.mpEnd - node->mKey.mpBegin);
+                ((WStr_s0042_92a0*)&pList->mValue)->AllocateSelf(len + 1);
+                memcpy(pList->mValue.mpBegin, node->mKey.mpBegin, len * 2);
+                pList->mValue.mpEnd = pList->mValue.mpBegin + len;
+                *pList->mValue.mpEnd = 0;
+                ++result;
+                pList->mpNext = reinterpret_cast<SectionListNode*>(&anchor);
+                pList->mpPrev = anchor.mpPrev;
+                anchor.mpPrev->mpNext = pList;
+                anchor.mpPrev = pList;
+            } else {
+                SectionListNode* pList = static_cast<SectionListNode*>(operator new[](0x18, "EASTL", 0, 0,
+                    (char const*)(reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h")), 0xd1));
+                pList->mValue.mpBegin = 0;
+                pList->mValue.mpEnd = 0;
+                pList->mValue.mpCapacity = 0;
+                int len = static_cast<int>(nameNode->mValue.mpEnd - nameNode->mValue.mpBegin);
+                ((WStr_s0042_92a0*)&pList->mValue)->AllocateSelf(len + 1);
+                memcpy(pList->mValue.mpBegin, nameNode->mValue.mpBegin, len * 2);
+                pList->mValue.mpEnd = pList->mValue.mpBegin + len;
+                *pList->mValue.mpEnd = 0;
+                ++result;
+                pList->mpNext = reinterpret_cast<SectionListNode*>(&anchor);
+                pList->mpPrev = anchor.mpPrev;
+                anchor.mpPrev->mpNext = pList;
+                anchor.mpPrev = pList;
+            }
             node = RBTreeIncrement(node);
         }
 

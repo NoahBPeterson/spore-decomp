@@ -69,30 +69,71 @@ static inline void FreeWStringPtr(void* p) {
 }
 // ---- items of slice s00c62880 end
 
+// ---- port of 0x00c62a80 (verbatim from slice s00c62880) -------------------
+inline void* operator new(unsigned int, void* p) { return p; }
+namespace port_00c62a80 {
+struct Key {
+    unsigned mnInstance;
+    unsigned mnType;
+    unsigned mnGroup;
+    Key(unsigned nInstance, unsigned nType = 0, unsigned nGroup = 0) : mnInstance(nInstance), mnType(nType), mnGroup(nGroup) {}
+};
+struct KeyVector {
+    int  mnData00;
+    Key* mpEnd;                         // +0x04
+    Key* mpCapacity;                    // +0x08
+    void push_back(const Key& value)
+    {
+        if (mpEnd < mpCapacity)
+            new ((void*)mpEnd++) Key(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    __declspec(noalias) void DoInsertValue(Key* position, const Key& value);            // 0x004e3e10
+};
+struct Property {
+    const void*    mpData;
+    int            mnData04;
+    int            mnCount;             // +0x08
+    int            mnData0c;
+    unsigned short mnFlags;             // +0x10
+    unsigned short mnType;              // +0x12
+    bool IsArray() const { return (mnFlags & 0x30) != 0; }
+    const void* GetData() const { return IsArray() ? mpData : (mnType ? this : 0); }
+    int GetCount() const { return IsArray() ? mnCount : (mnType ? 1 : 0); }
+};
+struct PropertyList {
+    virtual void Slot00() = 0;
+    virtual void Slot04() = 0;
+    virtual void Slot08() = 0;
+    virtual void Slot0c() = 0;
+    virtual void Slot10() = 0;
+    virtual void Slot14() = 0;
+    virtual void Slot18() = 0;
+    virtual void Slot1c() = 0;
+    virtual void Slot20() = 0;
+    virtual void Slot24() = 0;
+    virtual Property* GetProperty(unsigned nId) = 0;                // +0x28
+};
+struct MissionUseTool {
+    char          mPad00[0x180];
+    PropertyList* mpSettings;           // +0x180
+    char          mPad184[0x70];
+    KeyVector     mItems;               // +0x1f4
+};
+}  // namespace port_00c62a80
+
 // @ 0x00c62a80
 void __fastcall M_InitUseTool(void* self, int _e)
 {
-  void* list = *(void**)((char*)self + 0x180);
-  PropListResult* r = (PropListResult*)((void*(__thiscall*)(void*, uint32_t))Vt(list)[0x28/4])(list, 0xc924ebff);
-
-  uint16_t flags = r->mFlags & 0x30;
-  void* src = (flags & 0x30) ? r->mBegin : (r->mInlineCount ? (void*)r : 0);
-  int count = flags ? r->mCount : (r->mInlineCount ? 1 : 0);
-
-  KeyVec* vec = (KeyVec*)((char*)self + 0x1f4);
-  for (int i = 0; i < count; i++) {
-    Key12 key;
-    key.mKey = *(uint32_t*)src;
-    key.mPad1 = 0;
-    key.mPad2 = 0;
-    if (vec->mEnd < vec->mCap) {
-      *vec->mEnd = key;
-      vec->mEnd++;
-    } else {
-      ((void(__thiscall*)(KeyVec*, Key12*, const Key12*))0x004e3e10)(vec, vec->mEnd, &key);
+    port_00c62a80::MissionUseTool* const pThis = (port_00c62a80::MissionUseTool*)self;
+    port_00c62a80::Property* const pProperty = pThis->mpSettings->GetProperty(0xc924ebff);
+    const port_00c62a80::Key* pKeys = (const port_00c62a80::Key*)pProperty->GetData();
+    const int nCount = pProperty->GetCount();
+    for (int i = 0; i < nCount; ++i) {
+        const unsigned nInstance = pKeys[i].mnInstance;
+        pThis->mItems.push_back(port_00c62a80::Key(nInstance));
     }
-    src = (char*)src + 0xc;
-  }
 }
 
 // @ 0x00c62b30

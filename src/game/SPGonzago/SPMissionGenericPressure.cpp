@@ -519,8 +519,7 @@ int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
 
             int32_t numGroups = ((::VPlanet*)mpActivePlanet)->FUN_00c710c0();
             for (int32_t i = 0; i < numGroups; ++i) {
-                ((::cPlanet_s00c7_1030*)mpActivePlanet)->GetItem();
-                tItemGroup* pGroup = (tItemGroup*)mpActivePlanet->mpStarRecord;
+                tItemGroup* pGroup = (tItemGroup*)((cStarRecordRef*)mpActivePlanet)->GetItemGroup(i);
                 int32_t numObjects = (int32_t)(pGroup->mpObjectsEnd - pGroup->mpObjects);
                 for (int32_t j = 0; j < numObjects; ++j)
                     ((::cSimItem_s00ff_0370*)pGroup->mpObjects[j])->FUN_00ff0370(0.0f);

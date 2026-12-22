@@ -4119,3 +4119,132 @@ namespace SP { float g_1485378 = 0.0f; }  // 0x01485378
 namespace SP { float g_1485720 = 1.0f; }  // 0x01485720
 float g_015ba0d0 = 1.0f;  // 0x015ba0d0
 float g_015ba0d4 = 0.05f;  // 0x015ba0d4
+
+// ---------------------------------------------------------------------------
+// 0x00632e90: the same code as 0x0091af40, for the type used here.
+// ---------------------------------------------------------------------------
+namespace port_00632e90 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Value {
+    int mnData0;
+    int mnData4;
+    int mnData8;
+    int mnDataC;
+    Value() : mnData0(0), mnData4(0), mnData8(0), mnDataC(0) {}
+};
+struct Pair {
+    unsigned first;
+    Value second;
+    Pair(const unsigned& a, const Value& b) : first(a), second(b) {}
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct ValueNode : Node {
+    Pair mValue;            // +0x10
+};
+Node* __cdecl RBTreeIncrement(const Node* pNode);                                         // 0x00921580
+Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+};
+// eastl::map<unsigned, Value>
+struct Map {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    static bool IsLess(const unsigned& a, const unsigned& b) { return a < b; }
+    static const unsigned& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator lower_bound(const unsigned& key);
+    Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag);    // 0x00630c40
+    __forceinline Iterator insert(Iterator position, const Pair& value)
+    {
+        return DoInsertValue(position, value, InsertTag(false));
+    }
+    Node* DoInsertValue(const Pair& value);
+    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
+    Value& operator[](const unsigned& key);
+};
+__forceinline Iterator Map::lower_bound(const unsigned& key)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!IsLess(Key(pCurrent), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+// The bodies of the insert functions are here, as in the original template: cl then knows what they do with the new value.
+__declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft)
+{
+    const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
+    ValueNode* const pNodeNew = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    if (&pNodeNew->mValue)
+        new (&pNodeNew->mValue) Pair(value);
+    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
+    ++mnSize;
+    return pNodeNew;
+}
+__declspec(noinline) Node* Map::DoInsertValue(const Pair& value)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pLowerBound = &mAnchor;
+    bool  bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = IsLess(value.first, Key(pCurrent));
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+    }
+    Node* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound == mAnchor.mpNodeLeft)
+            return DoInsertValueImpl(pLowerBound, value, false);
+        pLowerBound = RBTreeDecrement(pLowerBound);
+    }
+    if (IsLess(Key(pLowerBound), value.first))
+        return DoInsertValueImpl(pParent, value, false);
+    return pLowerBound;
+}
+__declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& value, InsertTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        Node* const pNext = RBTreeIncrement(position.mpNode);
+        if (IsLess(Key(position.mpNode), value.first) && IsLess(value.first, Key(pNext))) {
+            if (position.mpNode->mpNodeRight)
+                return Iterator(DoInsertValueImpl(pNext, value, true));
+            return Iterator(DoInsertValueImpl(position.mpNode, value, false));
+        }
+        return Iterator(DoInsertValue(value));
+    }
+    if (mnSize && IsLess(Key(mAnchor.mpNodeRight), value.first))
+        return Iterator(DoInsertValueImpl(mAnchor.mpNodeRight, value, false));
+    return Iterator(DoInsertValue(value));
+}
+
+// @ 0x00632e90 ??AMap@port_00632e90@@QAEAAUValue@1@ABI@Z
+Value& Map::operator[](const unsigned& key)
+{
+    Iterator it(lower_bound(key));
+    if (it.mpNode == end().mpNode || IsLess(key, it->first))
+        it = insert(it, Pair(key, Value()));
+    return it->second;
+}
+}  // namespace port_00632e90

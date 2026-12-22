@@ -405,10 +405,22 @@ struct cNodeSub {
     uchar m[0x100];
     void Destroy();            // 0x00c2e4e0  SetSerializer / destructor
 };
+struct cNodeModelSlot {
+    uchar m[0x100];
+    ~cNodeModelSlot() { ((cNodeSub*)this)->Destroy(); }
+};
+struct cNodeObject {
+    virtual int AddRef() = 0;  // +0x00
+    virtual int Release() = 0; // +0x04
+};
+struct cNodeObjectRef {
+    cNodeObject* mpObject;     // +0x00
+    ~cNodeObjectRef() { if (mpObject) mpObject->Release(); }
+};
 struct ConstraintNode {
     uint  key;                 // +0x000
-    uchar sub[0x800];          // +0x004 .. +0x804  (eight 0x100-byte sub-objects)
-    void* ptrs[8];             // +0x804 .. +0x824
+    cNodeModelSlot models[8];  // +0x004 .. +0x804  (eight 0x100-byte sub-objects)
+    cNodeObjectRef objects[8]; // +0x804 .. +0x824
     ConstraintNode* next;      // +0x824
 };
 struct ConstraintTable {
@@ -1868,39 +1880,20 @@ extern "C" void __cdecl f_00c29940(C_s00c289b0* self) throw(...)
 // @ 0x00c299e0
 int ConstraintTable::remove(uint* keyPtr)
 {
-    int  before = count;
-    ConstraintNode** slot = &buckets[*keyPtr % size];
-
-    if (*slot != 0) {
-        // walk to the first node whose key matches (or to the end of the chain)
-        while (*keyPtr != (*slot)->key && (*slot)->next != 0)
-            slot = &(*slot)->next;
-
-        // unlink every consecutive node that carries this key
-        while (*slot != 0 && *keyPtr == (*slot)->key) {
-            ConstraintNode* node = *slot;
-            *slot = node->next;
-
-            uchar* p = (uchar*)node + 0x824;
-            for (int i = 7; i >= 0; --i) {
-                void* o = *(void**)(p - 4);
-                p -= 4;
-                if (o != 0)
-                    (*(void (__thiscall**)(void*))(*(int*)o + 4))(o);
-            }
-
-            uchar* q = (uchar*)node + 0x804;
-            for (int i = 7; i >= 0; --i) {
-                q -= 0x100;
-                ((cNodeSub*)q)->Destroy();
-            }
-
-            operator delete[](node);
-            count--;
-        }
+    const uint c = *keyPtr;
+    const uint n = c % size;
+    const int nElementCountSaved = count;
+    ConstraintNode** pBucketArray = buckets + n;
+    while (*pBucketArray && *keyPtr != (*pBucketArray)->key)
+        pBucketArray = &(*pBucketArray)->next;
+    while (*pBucketArray && *keyPtr == (*pBucketArray)->key) {
+        ConstraintNode* const pNode = *pBucketArray;
+        *pBucketArray = pNode->next;
+        pNode->~ConstraintNode();
+        operator delete(pNode);
+        --count;
     }
-
-    return before - count;
+    return nElementCountSaved - count;
 }
 
 // @ 0x00c29ab0

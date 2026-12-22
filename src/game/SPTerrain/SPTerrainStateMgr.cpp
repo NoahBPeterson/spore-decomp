@@ -2915,8 +2915,8 @@ Vector3Vector* TerrainStateMgrLayout::GetRampColors(Vector3Vector* out, char bui
     tmp.mpBegin = 0;
     tmp.mpEnd = 0;
     tmp.mpCapacity = 0;
-    int n = mStateParms.mOutputParms.mRampColors.mpEnd - mStateParms.mOutputParms.mRampColors.mpBegin;
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < (int)((char*)mStateParms.mOutputParms.mRampColors.mpEnd -
+                              (char*)mStateParms.mOutputParms.mRampColors.mpBegin) / 0xc; ++i) {
         Vec3* v = &mStateParms.mOutputParms.mRampColors.mpBegin[i];
         Vec3 sample;
         Vec3* p = InverseTransformRampColor(&sample, v->x, v->y, v->z,

@@ -17,19 +17,19 @@ struct cTerrainSphere {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cTerrainSphereConfig* GetConfigPtr();  // 0x00a09f50
 }; }
 extern "C" void FUN_0099c310(float*, float const*, float const*) throw(...);  // 0x0099c310
-extern "C" void AudioSetEvent1(void*, int) throw(...);  // 0x009fbd50
+extern "C" void AudioSetEvent1(void*, float) throw(...);  // 0x009fbd50
 float* FUN_0099c0b0(float*, float const*, float const*);  // 0x0099c0b0
 
 #pragma intrinsic(sqrt, fabs)
 
 using EA::Random::RandomMersenneTwister;
 
-static const float kHalf = 0.5f;                                          // 0x01471064 (0.5f)
 static const float g_zero = -1.0f;                                               // 0x013eb1bc
 extern "C" RandomMersenneTwister gRandom_166b4b8;                              // 0x0166b4b8
 
 struct QuatRect {
     float x, y, z, w;
+    QuatRect& operator=(const QuatRect& o);                        // 0x00572600 (EA::RectT<float>::operator=)
     QuatRect& RotA(float c, float s);                              // 0x009a4c70
     QuatRect& RotB(float c, float s);                              // 0x009a4d60
     QuatRect& RotC(float c, float s);                              // 0x009a4e40
@@ -203,7 +203,7 @@ struct RetailCreatureInstanceData {
 uint32_t GetEventDataAs32Bits(int flags, void* data, int kind, int mode, void* creature, uint32_t index,
                               uint32_t defaultValue, int unused);  // 0x009a5860
 
-static uint32_t BitMatch(uint32_t mask, uint32_t bits)
+uint32_t BitMatch(uint32_t mask, uint32_t bits)
 {
     uint32_t acc = 0, bit = 1;
     while (mask != 0 && bits != 0) {
@@ -217,7 +217,7 @@ static uint32_t BitMatch(uint32_t mask, uint32_t bits)
     return acc;
 }
 
-static uint32_t TableFind(uint32_t* table, uint32_t key)
+uint32_t TableFind(uint32_t* table, uint32_t key)
 {
     uint32_t n = *table;
     uint32_t i = 0;
@@ -242,6 +242,7 @@ static inline void Unit(float* d) { d[0] = 0.0f; d[1] = 0.0f; d[2] = 1.0f; }
 
 namespace checkerlib {
 float* QuaternionVectorTransform(float* out, const float* q, const float* v);        // 0x0099c1a0
+float* matrix_to_quaternion(float* outQ, const float* m3x3);                          // 0x009a4f10
 }
 
 float* NormalizeVec3(float* out, const float* v, float* lenOut);   // 0x009a49d0
@@ -454,10 +455,10 @@ extern "C" void checkerlib_matrix_to_quaternion(float* q, const float* m) throw(
     float trace = m00 + m11 + m22;
     if (trace > 0.0f) {
         float s = sqrtf(trace + 1.0f);
-        float f = kHalf / s;
+        float f = 0.5f / s;
         qr[0] = (mr[7] - mr[5]) * f;
         qr[1] = (mr[2] - mr[6]) * f;
-        qr[3] = s * kHalf;
+        qr[3] = s * 0.5f;
         qr[2] = (mr[3] - mr[1]) * f;
     } else {
         int i = 0;
@@ -466,8 +467,8 @@ extern "C" void checkerlib_matrix_to_quaternion(float* q, const float* m) throw(
         int j = (i + 1) % 3;
         int k = (i + 2) % 3;
         float s = sqrtf((mr[i * 4] - (mr[j * 4] + mr[k * 4])) + 1.0f);
-        float f = kHalf / s;
-        qr[i] = s * kHalf;
+        float f = 0.5f / s;
+        qr[i] = s * 0.5f;
         qr[j] = (mr[j * 3 + i] + mr[i * 3 + j]) * f;
         qr[k] = (mr[k * 3 + i] + mr[i * 3 + k]) * f;
         qr[3] = (mr[k * 3 + j] - mr[j * 3 + k]) * f;
@@ -670,17 +671,12 @@ uint32_t GetEventDataAs32Bits(int flags, void* data, int tableIdx, int asInt, Re
         return (uint32_t)(int)f;
     }
     if (kind == 3) {
-        uint32_t* tbl = 0;
-        if (bone != 0) {
-            tbl = bone->mAnimTable;
-        } else if (creature != 0 && creature->mpFallbackBone != 0) {
-            tbl = creature->mpFallbackBone->mAnimTable;
-        }
-        if (tbl != 0) {
+        if (bone != 0 || (creature != 0 && (bone = creature->mpFallbackBone) != 0)) {
+            uint32_t* tbl = bone->mAnimTable;
             uint32_t idx = TableFind(tbl, *(uint32_t*)data);
             if (idx < tbl[0]) {
-                float* entry = (float*)(tbl + 3 + idx * 5);
-                float v = entry[0] / (entry[2] + 1e-08f);
+                float v = *(float*)((char*)bone + 0xac + idx * 0x14) /
+                          (*(float*)((char*)bone + 0xb4 + idx * 0x14) + 1e-08f);
                 if (asInt == 0) {
                     union { float f; uint32_t u; } conv;
                     conv.f = v;
@@ -771,12 +767,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                 pos2[1] = cr->mPrevPosition.y;
                 pos2[2] = cr->mPrevPosition.z;
             }
-            if (outQuat) {
-                outQuat->x = cr->mQuatW;
-                outQuat->y = cr->mQuatX;
-                outQuat->z = cr->mQuatY;
-                outQuat->w = cr->mQuatZ;
-            }
+            if (outQuat) *outQuat = *(QuatRect*)&cr->mQuatW;
         } else {
             if (pos) {
                 float* r = checkerlib::QuaternionVectorTransform(tq, &cr->mQuatW, &bone->mCenter.x);
@@ -792,10 +783,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             }
             if (outQuat) {
                 float* q = FUN_0099c0b0(tq, &cr->mQuatW, bone->mQuat);
-                outQuat->x = q[0];
-                outQuat->y = q[1];
-                outQuat->z = q[2];
-                outQuat->w = q[3];
+                *outQuat = *(QuatRect*)q;
             }
         }
     } else {
@@ -820,10 +808,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                 }
                 if (outQuat) {
                     float* q = FUN_0099c0b0(tq, &owner->mQuatW, &owner->mOwnerQuat.x);
-                    outQuat->x = q[0];
-                    outQuat->y = q[1];
-                    outQuat->z = q[2];
-                    outQuat->w = q[3];
+                    *outQuat = *(QuatRect*)q;
                 }
             } else {
                 if (owner->mOwnerMode != 1) return false;
@@ -848,9 +833,9 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
                 float* r;
                 if (bone == 0) {
                     RetailBodyStaticData* m = cr->mpStaticData;
-                    float f0 = s * m->mBoundsMin.x;
                     float f1 = m->mBoundsMin.y * s;
                     float f2 = m->mBoundsMin.z * s;
+                    float f0 = s * m->mBoundsMin.x;
                     tmp[0] = ((m->mBoundsMax.x * s + f0) + f0) * 0.5f;
                     tmp[1] = ((m->mBoundsMax.y * s + f1) + f1) * 0.5f;
                     tmp[2] = ((m->mBoundsMax.z * s + f2) + f2) * 0.5f;
@@ -1003,7 +988,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
         } else if (k == 0x200) {
             o1[0] = o1[1] = o1[2] = 0.0f;
             o2[0] = o2[1] = o2[2] = 0.0f;
-            if (LengthSqVec3(dirIn2) >= 1e-06f) {
+            if (LengthSqVec3((const float*)dirIn2) >= 1e-06f) {
                 float* n = NormalizeVec3(tq, dirIn2, 0);
                 dirB[0] = n[0]; dirB[1] = n[1]; dirB[2] = n[2];
             } else {
@@ -1018,12 +1003,7 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             m[6] = o1[2]; m[7] = o2[2]; m[8] = dirB[2];
             haveMat = true;
         } else if (k == 0x400) {
-            if (cr) {
-                outQuat->x = cr->mQuatW;
-                outQuat->y = cr->mQuatX;
-                outQuat->z = cr->mQuatY;
-                outQuat->w = cr->mQuatZ;
-            }
+            if (cr) *outQuat = *(QuatRect*)&cr->mQuatW;
         } else if (k == 0x800) {
             if (!usedCb) {
                 if (cb == 0 || cb->fn == 0) {
@@ -1043,11 +1023,8 @@ bool ComputeEventLocationState(char randomize, int evData, uint32_t flags, int s
             outQuat->x = 0.0f; outQuat->y = 0.0f; outQuat->z = 0.0f; outQuat->w = 1.0f;
         }
         if (haveMat) {
-            checkerlib_matrix_to_quaternion(tq, m);
-            outQuat->x = tq[0];
-            outQuat->y = tq[1];
-            outQuat->z = tq[2];
-            outQuat->w = tq[3];
+            float* q = checkerlib::matrix_to_quaternion(tq, m);
+            *outQuat = *(QuatRect*)q;
         }
     }
 
@@ -1115,7 +1092,7 @@ void PlayFootstep(void* manager, nSPCreatureAnim::RetailCreatureInstanceData* cr
     const float rx = body->mpStaticData->mFootstepExtent.x * scale;
     const float ry = body->mpStaticData->mFootstepExtent.y * scale;
     const float rz = body->mpStaticData->mFootstepExtent.z * scale;
-    const float maxDistance = 2.0f * sqrtf(rx * rx + ry * ry + rz * rz);
+    const float maxDistance = 2.0f * (float)sqrt((double)(rx * rx + ry * ry + rz * rz));
 
     IVisualEffect* effect = 0;
     EffectsSpawnThunk(manager, 0x2d4adb36, pos, mat, &effect);

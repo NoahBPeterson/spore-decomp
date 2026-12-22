@@ -1239,15 +1239,15 @@ void UILayoutVector::insert(cSPUILayout_s0059_f510* position, uint32_t n, const 
             cSPUILayout_s0059_f510* const pEnd = mpEnd;
             if (n < nExtra) {
                 cSPUILayout_s0059_f510* out;
-                UninitMove(&out, mpEnd - n, mpEnd, mpEnd, position);
+                UninitMove(&out, pEnd - n, pEnd, pEnd, position);
                 mpEnd += n;
                 FUN_0059ee20(position, pEnd - n, pEnd);
                 FUN_0059ef00(position, position + n, &temp);
             } else {
-                cSPUILayout_s0059_f510* out;
-                UninitFillN(mpEnd, n - nExtra, &temp);
+                UninitFillN(pEnd, n - nExtra, &temp);
                 mpEnd += n - nExtra;
-                UninitMove(&out, position, pEnd, mpEnd, position);
+                cSPUILayout_s0059_f510* out2;
+                UninitMove(&out2, position, pEnd, mpEnd, position);
                 mpEnd += nExtra;
                 FUN_0059ef00(position, pEnd, &temp);
             }
@@ -1279,14 +1279,14 @@ void cSPEditorBlockAbilities_s0059_f510::SortAbilities(SP::VerbIconVec* abilitie
 {
     int count = (int)(abilities->mpEnd - abilities->mpBegin) - 1;
     if (count >= 0) {
-        while (count > 0) {
-            bool bSwapped = false;
+        bool bSwapped;
+        while (bSwapped = false, count > 0) {
             int n = count;
             int i = 0;
             do {
                 SP::cSPEditorVerbIconData_s0059_f510* a = abilities->mpBegin + i;
-                int v1 = *((int*)((::RBTree*)categories)->FindOrInsert((int const*)a->mType));
-                int v2 = *((int*)((::RBTree*)categories)->FindOrInsert((int const*)(a[1].mType)));
+                int v1 = *((int*)((::RBTree*)categories)->FindOrInsert(&a->mType));
+                int v2 = *((int*)((::RBTree*)categories)->FindOrInsert(&a[1].mType));
                 if (v2 < v1) {
                     SP::cSPEditorVerbIconData_s0059_f510 temp(*a);
                     *a = a[1];

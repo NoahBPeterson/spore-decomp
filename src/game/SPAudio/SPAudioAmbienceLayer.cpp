@@ -694,20 +694,14 @@ void cAmbienceLayer::SetProperty(uint32_t key, float value)
 // @ 0x00a358d0
 void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
 {
-    AmbRefPair* end = mpEnd;
-    if (end != mpCapacity) {
-        if (pos <= value && value < end)
-            value = value + 1;
-        if (end != 0) {
-            end->first = end[-1].first;
-            IAmbiencePrimitive* ref = end[-1].second;
-            end->second = ref;
-            if (ref != 0)
-                ref->AddRef();
-        }
+    if (mpEnd != mpCapacity) {
+        const AmbRefPair* pValue = value;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        new (mpEnd) AmbRefPair(*(mpEnd - 1));
         UninitCopyBackward(pos, mpEnd - 1, mpEnd);
-        pos->first = value->first;
-        IAmbiencePrimitive* srcRef = value->second;
+        pos->first = pValue->first;
+        IAmbiencePrimitive* srcRef = pValue->second;
         IAmbiencePrimitive* curRef = pos->second;
         if (srcRef != curRef) {
             if (srcRef != 0)
@@ -716,36 +710,33 @@ void AmbRefPairVec::DoInsertValue(AmbRefPair* pos, AmbRefPair* value)
             if (curRef != 0)
                 curRef->Release();
         }
-        mpEnd = mpEnd + 1;
-        return;
+        ++mpEnd;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned newCap = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        AmbRefPair* dst;
+        if (newCap) {
+            const unsigned nBytes = newCap * sizeof(AmbRefPair);
+            dst = (AmbRefPair*)operator new[](
+                nBytes, "EASTL", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+                0xd1);
+        } else {
+            dst = 0;
+        }
+        AmbRefPair* first = mpBegin;
+        AmbRefPair* insertPos = UninitCopyAmbRefPairs(first, pos, dst);
+        FUN_00621d10(first, pos, dst);
+        new (insertPos) AmbRefPair(*value);
+        AmbRefPair* oldEnd = mpEnd;
+        AmbRefPair* newEnd = UninitCopyAmbRefPairs(pos, oldEnd, insertPos + 1);
+        FUN_00621d10(pos, oldEnd, insertPos + 1);
+        if (mpBegin != 0)
+            EastlFree(mpBegin);
+        mpBegin = dst;
+        mpEnd = newEnd;
+        mpCapacity = dst + newCap;
     }
-    int count = mpEnd - mpBegin;
-    int newCap = (count == 0) ? 1 : (count * 2);
-    AmbRefPair* dst = 0;
-    if (newCap != 0) {
-        dst = (AmbRefPair*)operator new[](
-            newCap * sizeof(AmbRefPair), "EASTL", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-    }
-    AmbRefPair* first = mpBegin;
-    AmbRefPair* insertPos = UninitCopyAmbRefPairs(first, pos, dst);
-    FUN_00621d10(first, pos, dst);
-    if (insertPos != 0) {
-        insertPos->first = value->first;
-        IAmbiencePrimitive* ref = value->second;
-        insertPos->second = ref;
-        if (ref != 0)
-            ref->AddRef();
-    }
-    AmbRefPair* oldEnd = mpEnd;
-    AmbRefPair* newEnd = UninitCopyAmbRefPairs(pos, oldEnd, insertPos + 1);
-    FUN_00621d10(pos, oldEnd, insertPos + 1);
-    if (mpBegin != 0)
-        EastlFree(mpBegin);
-    mpBegin = dst;
-    mpEnd = newEnd;
-    mpCapacity = dst + newCap;
 }
 
 extern char gEmptyString_00a35aa0[];      // 0x01667bac

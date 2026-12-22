@@ -706,16 +706,16 @@ struct cStateOps { void Finalize(void* txf); };
 extern "C" {
 AnimCurve* __cdecl FUN_007d1230(AnimCurve* first, AnimCurve* last, AnimCurve* dest) throw(...);  // uninitialized copy, returns the end (can throw: copies elements)
 void __cdecl FUN_007d0630(AnimCurve* first, AnimCurve* last, AnimCurve* dest) throw(...);        // destroys [first, last)
-void __cdecl FUN_007d13d0(AnimCurve* first, unsigned n, const AnimCurve* value, AnimCurve* unused); // uninitialized fill_n
-AnimCurve** __cdecl FUN_007d11b0(AnimCurve** out, AnimCurve* first, AnimCurve* last, AnimCurve* dest, void* unused); // uninitialized copy, cursor in *out
-void __cdecl FUN_007d1380(AnimCurve* first, AnimCurve* last, const AnimCurve* src);           // assigns *src to every element
-AnimCurve* __cdecl FUN_007d1450(AnimCurve* first, AnimCurve* last, AnimCurve* dstEnd);        // copy_backward
+void __cdecl FUN_007d13d0(AnimCurve* first, unsigned n, const AnimCurve* value, AnimCurve* unused) throw(...); // uninitialized fill_n
+AnimCurve** __cdecl FUN_007d11b0(AnimCurve** out, AnimCurve* first, AnimCurve* last, AnimCurve* dest, void* unused) throw(...); // uninitialized copy, cursor in *out
+void __cdecl FUN_007d1380(AnimCurve* first, AnimCurve* last, const AnimCurve* src) throw(...);           // assigns *src to every element
+AnimCurve* __cdecl FUN_007d1450(AnimCurve* first, AnimCurve* last, AnimCurve* dstEnd) throw(...);        // copy_backward
 SplitCtrl* __cdecl FUN_007d0e50(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest) throw(...);  // uninitialized copy (can throw: copies elements)
 void __cdecl FUN_007d0a00(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest) throw(...);
-void __cdecl FUN_007d0ee0(SplitCtrl* first, unsigned n, const SplitCtrl* value, SplitCtrl* unused);
-SplitCtrl** __cdecl FUN_007d0dd0(SplitCtrl** out, SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest, void* unused);
-void __cdecl FUN_007d14b0(SplitCtrl* first, SplitCtrl* last, const SplitCtrl* src);
-SplitCtrl* __cdecl FUN_007d1510(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dstEnd);
+void __cdecl FUN_007d0ee0(SplitCtrl* first, unsigned n, const SplitCtrl* value, SplitCtrl* unused) throw(...);
+SplitCtrl** __cdecl FUN_007d0dd0(SplitCtrl** out, SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest, void* unused) throw(...);
+void __cdecl FUN_007d14b0(SplitCtrl* first, SplitCtrl* last, const SplitCtrl* src) throw(...);
+SplitCtrl* __cdecl FUN_007d1510(SplitCtrl* first, SplitCtrl* last, SplitCtrl* dstEnd) throw(...);
 }
 
 template <> void ModelVec<AnimCurve>::DoInsertValues(AnimCurve* pos, unsigned n, const AnimCurve& v);   // 0x007d2a30
@@ -1366,6 +1366,20 @@ Vec20C::Vec20C(const Vec20C& src)
     mpEnd = (SplitCtrl68*)out;
 }
 
+// The 0x2c-byte animation-curve vector copy constructor (retail 0x007d2740).
+// Like 0x007d2580 it is a copy ctor with an init-list base call: the base's
+// destructor makes /EHsc emit the retail cleanup frame.
+struct CurveVecM_007d2740 {
+    AnimCurve* mpBegin; AnimCurve* mpEnd; AnimCurve* mpCapacity; void* mAlloc1; void* mAlloc2;
+    CurveVecM_007d2740(unsigned n, const void* alloc);  // 0x007d1c00 (InitCurve)
+    ~CurveVecM_007d2740();  // 0x007a41a0
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const void* get_alloc() const { return &mAlloc1; }
+};
+struct CurveVec20C_007d2740 : CurveVecM_007d2740 {
+    CurveVec20C_007d2740(const CurveVec20C_007d2740& src);  // 0x007d2740
+};
+
 struct GameModelEffect_7d2670 {
     char mPad[0xd8];
     GameModelEffect_7d2670(); // 0x007d18c0
@@ -1393,15 +1407,16 @@ void SWARM_GameModelAddCommands(void* unused, void* server, int* parserVtbl)
 }
 
 // @ 0x007d2740
-Vec20* Vec20::CopyAnimationCurveVector(const Vec20* src)
+CurveVec20C_007d2740::CurveVec20C_007d2740(const CurveVec20C_007d2740& src)
+    : CurveVecM_007d2740(src.size(), src.get_alloc())
 {
-    ((VecOps*)this)->InitCurve(
-        (unsigned)(((AnimCurve*)src->mpEnd - (AnimCurve*)src->mpBegin)),
-        (void*)&src->mAlloc1);
-    void* tmp = 0;
-    VecAssignCurve(&tmp, src->mpBegin, src->mpEnd, mpBegin, (void*)src);
-    mpEnd = tmp;
-    return this;
+    struct Tag { Tag() {} };
+    struct It { void* p; It(void* p) : p(p) {} };
+    typedef void* (__cdecl *Fn)(void*, It, It, It, Tag);
+    Fn fn = (Fn)VecAssignCurve;
+    void* out;
+    fn(&out, It(src.mpBegin), It(src.mpEnd), It(mpBegin), Tag());
+    mpEnd = (AnimCurve*)out;
 }
 
 // @ 0x007d27d0
@@ -1541,82 +1556,206 @@ static __forceinline AnimCurve* CurveUninitCopyPtr_7d3210(AnimCurve* first, Anim
     return r;
 }
 
+// The eastl insert helpers of 007d2a30, in the original's terse shape.  The
+// noinline copy impl returns a one-field iterator; cl then lets that result
+// share the not-trivial tag's stack slot, which the out-pointer spelling does
+// not.  Its body is here because the slice's is, but it is a different function
+// from the exported insert and is not what is being compared.
+namespace port_007d2a30_file {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line) throw(...);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                                     // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct ElementIterator {
+    AnimCurve* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+__declspec(noinline) ElementIterator UninitializedCopyImpl(const AnimCurve* first, const AnimCurve* last, AnimCurve* dest, NotTrivial)
+{
+    ElementIterator it;
+    it.mpCurrent = dest;
+    for (; first != last; ++first, ++it.mpCurrent) {
+        AnimCurve* const p = it.mpCurrent;
+        new (p) AnimCurve(*first);
+    }
+    return it;
+}
+AnimCurve* __cdecl UninitializedMovePtrStart(AnimCurve* first, AnimCurve* last, AnimCurve* dest) throw(...);
+void __cdecl UninitializedMovePtrCommit(AnimCurve* first, AnimCurve* last, AnimCurve* dest) throw(...);
+void __cdecl UninitializedFillNImpl(AnimCurve* dest, unsigned n, const AnimCurve* value, NotTrivial) throw(...);
+AnimCurve* __cdecl CopyBackward(AnimCurve* first, AnimCurve* last, AnimCurve* dstEnd) throw(...);
+void __cdecl Fill(AnimCurve* first, AnimCurve* last, const AnimCurve* value) throw(...);
+static __forceinline AnimCurve* UninitializedCopy(AnimCurve* first, AnimCurve* last, AnimCurve* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(AnimCurve* dest, unsigned n, const AnimCurve* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline AnimCurve* UninitializedMovePtr(AnimCurve* first, AnimCurve* last, AnimCurve* dest)
+{
+    AnimCurve* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+template <class V, class T>
+static __forceinline void InsertBody(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_007d2a30_file
+
 // @ 0x007d2a30
 template <> void ModelVec<AnimCurve>::DoInsertValues(AnimCurve* pos, unsigned n, const AnimCurve& value)
 {
-    if (n <= (unsigned)(mpCapacity - mpEnd)) {
-        if (n == 0)
-            return;
-        AnimCurve tmp(value);
-        unsigned after = (unsigned)(mpEnd - pos);
-        AnimCurve* oldEnd = mpEnd;
-        AnimCurve* cursor;
-        if (n < after) {
-            FUN_007d11b0(&cursor, oldEnd - n, oldEnd, oldEnd, pos);
-            mpEnd += n;
-            FUN_007d1450(pos, oldEnd - n, oldEnd);
-            FUN_007d1380(pos, pos + n, &tmp);
-        } else {
-            FUN_007d13d0(oldEnd, n - after, &tmp, pos);
-            mpEnd += n - after;
-            FUN_007d11b0(&cursor, pos, oldEnd, mpEnd, pos);
-            mpEnd += after;
-            FUN_007d1380(pos, oldEnd, &tmp);
-        }
-        return;
-    }
-    unsigned oldSize = (unsigned)size();
-    unsigned newCap = oldSize ? oldSize * 2 : 1;
-    if (newCap <= oldSize + n) newCap = oldSize + n;
-    AnimCurve* newData = newCap ? (AnimCurve*)AllocVecBlock(newCap * sizeof(AnimCurve)) : 0;
-    AnimCurve* newPos = FUN_007d1230(mpBegin, pos, newData);
-    FUN_007d0630(mpBegin, pos, newData);
-    FUN_007d13d0(newPos, n, &value, newPos);
-    AnimCurve* newEnd = FUN_007d1230(pos, mpEnd, newPos + n);
-    FUN_007d0630(pos, mpEnd, newPos + n);
-    FreeVecBlock(mpBegin);
-    mpBegin = newData;
-    mpEnd = newEnd;
-    mpCapacity = newData + newCap;
+    port_007d2a30_file::InsertBody(this, pos, n, value);
 }
+
+// The tree destructor of the 0x68-byte temporary used by 007d2c70's in-place path:
+// retail calls DoNukeSubtree(root) once (TreeThing::~TreeThing), not cSplitTxf's
+// node-by-node loop (which a different function, 007d3b60, needs).
+struct SplitInsertTree_007d2c70 {
+    void* mp0; void* mpBegin; void* mpEnd; void* mpRoot;
+    uint8_t mFlag; char mPad11[3]; uint32_t mCount; uint32_t mPad18;
+    void DoNukeSubtree(void* node);   // 0x009a9600
+    ~SplitInsertTree_007d2c70() { DoNukeSubtree(mpRoot); }
+};
+struct SplitInsertTemp_007d2c70 {
+    uint8_t mFlags; char mPad1[3]; uint32_t mType;
+    char mTransform[0x38];
+    uint32_t m40, m44, m48;
+    SplitInsertTree_007d2c70 mTree;   // +0x4c
+    SplitInsertTemp_007d2c70(const SplitInsertTemp_007d2c70& o);   // 0x007d0d60
+};
+
+// The eastl insert helpers of 007d2c70, in the original's terse shape (see the
+// 007d2a30 namespace above for why the copy impl returns an iterator).
+namespace port_007d2c70_file {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line) throw(...);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                            // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct ElementIterator {
+    SplitInsertTemp_007d2c70* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+__declspec(noinline) ElementIterator UninitializedCopyImpl(const SplitInsertTemp_007d2c70* first, const SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dest, NotTrivial)
+{
+    ElementIterator it;
+    it.mpCurrent = dest;
+    for (; first != last; ++first, ++it.mpCurrent) {
+        SplitInsertTemp_007d2c70* const p = it.mpCurrent;
+        new (p) SplitInsertTemp_007d2c70(*first);
+    }
+    return it;
+}
+SplitInsertTemp_007d2c70* __cdecl UninitializedMovePtrStart(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dest) throw(...);
+void __cdecl UninitializedMovePtrCommit(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dest) throw(...);
+void __cdecl UninitializedFillNImpl(SplitInsertTemp_007d2c70* dest, unsigned n, const SplitInsertTemp_007d2c70* value, NotTrivial) throw(...);
+SplitInsertTemp_007d2c70* __cdecl CopyBackward(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dstEnd) throw(...);
+void __cdecl Fill(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, const SplitInsertTemp_007d2c70* value) throw(...);
+static __forceinline SplitInsertTemp_007d2c70* UninitializedCopy(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(SplitInsertTemp_007d2c70* dest, unsigned n, const SplitInsertTemp_007d2c70* value)
+{
+    NotTrivial tag;
+    UninitializedFillNImpl(dest, n, value, tag);
+}
+static __forceinline SplitInsertTemp_007d2c70* UninitializedMovePtr(SplitInsertTemp_007d2c70* first, SplitInsertTemp_007d2c70* last, SplitInsertTemp_007d2c70* dest)
+{
+    SplitInsertTemp_007d2c70* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+struct ElementVector {
+    SplitInsertTemp_007d2c70* mpBegin;
+    SplitInsertTemp_007d2c70* mpEnd;
+    SplitInsertTemp_007d2c70* mpCapacity;
+};
+template <class V, class T>
+static __forceinline void InsertBody(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_007d2c70_file
 
 // @ 0x007d2c70
 template <> void ModelVec<SplitCtrl>::DoInsertValues(SplitCtrl* pos, unsigned n, const SplitCtrl& value)
 {
-    if (n <= (unsigned)(mpCapacity - mpEnd)) {
-        if (n == 0)
-            return;
-        SplitCtrl tmp(value);
-        unsigned after = (unsigned)(mpEnd - pos);
-        SplitCtrl* oldEnd = mpEnd;
-        SplitCtrl* cursor;
-        if (n < after) {
-            FUN_007d0dd0(&cursor, oldEnd - n, oldEnd, oldEnd, pos);
-            mpEnd += n;
-            FUN_007d1510(pos, oldEnd - n, oldEnd);
-            FUN_007d14b0(pos, pos + n, &tmp);
-        } else {
-            FUN_007d0ee0(oldEnd, n - after, &tmp, pos);
-            mpEnd += n - after;
-            FUN_007d0dd0(&cursor, pos, oldEnd, mpEnd, pos);
-            mpEnd += after;
-            FUN_007d14b0(pos, oldEnd, &tmp);
-        }
-        return;
-    }
-    unsigned oldSize = (unsigned)size();
-    unsigned newCap = oldSize ? oldSize * 2 : 1;
-    if (newCap <= oldSize + n) newCap = oldSize + n;
-    SplitCtrl* newData = newCap ? (SplitCtrl*)AllocVecBlock(newCap * sizeof(SplitCtrl)) : 0;
-    SplitCtrl* newPos = FUN_007d0e50(mpBegin, pos, newData);
-    FUN_007d0a00(mpBegin, pos, newData);
-    FUN_007d0ee0(newPos, n, &value, newPos);
-    SplitCtrl* newEnd = FUN_007d0e50(pos, mpEnd, newPos + n);
-    FUN_007d0a00(pos, mpEnd, newPos + n);
-    FreeVecBlock(mpBegin);
-    mpBegin = newData;
-    mpEnd = newEnd;
-    mpCapacity = newData + newCap;
+    port_007d2c70_file::InsertBody((port_007d2c70_file::ElementVector*)this,
+        (SplitInsertTemp_007d2c70*)pos, n, *(const SplitInsertTemp_007d2c70*)&value);
 }
 
 struct GMDescInstaller { };  // 0x00a6f9c0
@@ -1868,14 +2007,32 @@ template <> void ModelVec<AnimCurve>::resize(unsigned n)
     }
 }
 
+// The split-controller temporary used by SplitVec::Resize: its ctor is the
+// element ctor and its dtor releases the tree with a single DoNukeSubtree call
+// (TreeThing::~TreeThing), not cSplitTxf's node-by-node loop.
+struct SplitResizeTree_007d3860 {
+    void* mp0; void* mpBegin; void* mpEnd; void* mpRoot;
+    uint8_t mFlag; char mPad11[3]; uint32_t mCount; uint32_t mPad18;
+    void DoNukeSubtree(void* node);   // 0x009a9600
+    ~SplitResizeTree_007d3860() { DoNukeSubtree(mpRoot); }
+};
+struct SplitResizeTemp_007d3860 {
+    uint8_t mFlags; char mPad1[3]; uint32_t mType;
+    char mTransform[0x38];
+    uint32_t m40, m44, m48;
+    SplitResizeTree_007d3860 mTree;   // +0x4c
+    SplitResizeTemp_007d3860();       // 0x007d0670
+};
+struct SplitErase_007d3860 { void FUN_007d29e0(SplitCtrl* first, SplitCtrl* last); };
+
 // @ 0x007d3860
 template <> void ModelVec<SplitCtrl>::resize(unsigned n)
 {
-    unsigned have = (unsigned)size();
-    if (n > have) {
-        DoInsertValues(mpEnd, n - have, SplitCtrl());
+    if (n > (unsigned)(mpEnd - mpBegin)) {
+        SplitResizeTemp_007d3860 tmp;
+        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), *(const SplitCtrl*)&tmp);
     } else {
-        FUN_007d29e0(this, 0, mpBegin + n, mpEnd);
+        ((SplitErase_007d3860*)this)->FUN_007d29e0(mpBegin + n, mpEnd);
     }
 }
 

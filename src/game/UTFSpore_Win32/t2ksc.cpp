@@ -1096,8 +1096,14 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
         t->internal_baseAddr = 1;
     }
     t->baseAddr = baseAddr;
-    for (long i = 0; i < N; i++)
-        baseAddr[i] = 0;
+    {
+        long i, n4 = N >> 2;
+        long* lp = (long*)baseAddr;
+        for (i = 0; i < n4; i++)
+            lp[i] = 0;
+        for (i <<= 2; i < N; i++)
+            baseAddr[i] = 0;
+    }
 
     if (t->minYIndex <= t->maxYIndex && t->maxYIndex >= bottom)
         t->maxYIndex = bottom - 1;
@@ -1130,8 +1136,13 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
                     rowPtr[ix1] += (uint8)(((x2 & 63) - (x1 & 63)) * 2);
                 } else {
                     rowPtr[ix1] += (uint8)((63 - (x1 & 63)) * 2);
-                    for (ix1++; ix1 < ix2; ix1++)
+                    ix1++;
+                    if (ix1 < ix2 && ((long)(rowPtr + ix1) & 1)) {
                         rowPtr[ix1] = 126;
+                        ix1++;
+                    }
+                    for (; ix1 < ix2; ix1 += 2)
+                        *(unsigned short*)(rowPtr + ix1) = 0x7e7e;
                     rowPtr[ix2] = (uint8)((x2 & 63) * 2);
                 }
                 p = q->next;
@@ -1231,8 +1242,13 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
                         rowPtr[b1] |= mask & (uint8)(0xff80 >> (ix2 & 7));
                     } else {
                         rowPtr[b1] |= mask;
-                        for (b1++; b1 < b2; b1++)
+                        b1++;
+                        if (b1 < b2 && ((long)(rowPtr + b1) & 1)) {
                             rowPtr[b1] = 0xff;
+                            b1++;
+                        }
+                        for (; b1 < b2; b1 += 2)
+                            *(unsigned short*)(rowPtr + b1) = 0xffff;
                         rowPtr[b2] = (uint8)(0xff80 >> (ix2 & 7));
                     }
                 }

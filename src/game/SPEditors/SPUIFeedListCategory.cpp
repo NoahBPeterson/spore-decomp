@@ -798,10 +798,22 @@ template <typename T, typename Compare> __declspec(noinline) void promote_heap(T
     for (int parentPosition = (position - 1) >> 1;
          (position > topPosition) && compare(first[parentPosition], value);
          parentPosition = (position - 1) >> 1) {
-        first[position] = first[parentPosition];
+        FeedItem* const pNext = first[parentPosition].mpObject;
+        FeedItem* const pPrev = first[position].mpObject;
+        if (pNext != pPrev) {
+            if (pNext) pNext->AddRef();
+            first[position].mpObject = pNext;
+            if (pPrev) pPrev->Release();
+        }
         position = parentPosition;
     }
-    first[position] = value;
+    FeedItem* const pNew = value.mpObject;
+    FeedItem* const pOld = first[position].mpObject;
+    if (pNew != pOld) {
+        if (pNew) pNew->AddRef();
+        first[position].mpObject = pNew;
+        if (pOld) pOld->Release();
+    }
 }
 
 

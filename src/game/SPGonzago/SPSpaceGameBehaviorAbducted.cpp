@@ -1088,7 +1088,7 @@ void AgentMap_s010317d0::Init()
     a->mColorWord = 0;
     mAnchor.mpNodeLeft = a;
     a->mpNodeRight = a;
-    a->mpNodeParent = 0;
+    mAnchor.mpNodeParent = 0;
     mAnchor.mColor = 0;
     mnSize = 0;
 }

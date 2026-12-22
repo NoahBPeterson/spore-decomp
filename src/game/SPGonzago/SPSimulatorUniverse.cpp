@@ -1276,23 +1276,37 @@ bool GrobWarAttackEvent::Init()
     return true;
 }
 
+// ---- helpers of slice s0100e150 used by GrobTeaseRaidEvent::GetEventFrequency
+struct cStarManager {
+    void* GetEmpireByID();                                    // 0x00ba9370
+    void* GetRelationshipCore();                              // 0x00885c90
+};
+struct cRelationshipManager {
+    bool IsAtWar(void* core);                                 // 0x00d01b50
+};
+void* RelationshipManager(void* core);                        // 0x00b3d2c0
+cStarManager* __stdcall StarManager(void* avatar);            // 0x00b3d2a0
+extern cSimulatorUniverse* gSimUniverse;                      // 0x016dc798
+float RaidFrequencyFromTime(float seconds, int thresholdMSec); // 0x0100d500
+
 // @ 0x0100e270
 float GrobTeaseRaidEvent::GetEventFrequency(unsigned __int64 deltaMs)
 {
     mTimeSinceLastRaidMSec += deltaMs;
-    cPlayerEmpire* pEmpire = (cPlayerEmpire*)SP::GetPlayerEmpire();
-    void* core = (void*)((C_00885c90*)SP::StarManager())->Get();
-    bool atWar = ((cRelationshipManager_s0101_37b0*)SP::RelationshipManager())->IsAtWar((u32)(uintptr_t)core, pEmpire->mEmpireId);
+    cPlayerEmpire* pEmpire = FUN_01021300();
+    cStarManager* stars = StarManager((void*)pEmpire->mEmpireId);
+    void* core = stars->GetRelationshipCore();
+    bool atWar = ((cRelationshipManager*)RelationshipManager(core))->IsAtWar(core);
     float secs = 0.0f;
     if (pEmpire->mHostileCount != pEmpire->mHostileEnd && !atWar) {
         Property* p;
-        if (g_16dc798->mTuning.mpObject &&
-            g_16dc798->mTuning.mpObject->GetProperty(0x31e94c0, &p) && p->mType == 13)
-            secs = *((EA::Variant*)p)->GetFloat();
+        if (gSimUniverse->mTuning.mpObject &&
+            gSimUniverse->mTuning.mpObject->GetProperty(0x31e94c0, &p) && p->mType == 13)
+            secs = *p->GetFloat();
         if ((double)mTimeSinceLastRaidMSec > (double)secs * 1000.0) {
             int threshold = 0;
-            GetPropertyInt(g_16dc798->mTuning.mpObject, 0x31e94b9, &threshold);
-            return ProbabilityFromRatio((float)((double)mTimeSinceLastRaidMSec * 0.001f), threshold);
+            GetPropertyInt(gSimUniverse->mTuning.mpObject, 0x31e94b9, &threshold);
+            return RaidFrequencyFromTime((float)((double)mTimeSinceLastRaidMSec * 0.001f), threshold);
         }
     }
     return 0.0f;
@@ -2415,14 +2429,61 @@ struct cShockList {
 void UniverseAdjustShockHeap(tGrobShockData* first, int hole, int count, int top,
                              tGrobShockData value, UniverseShockCompare compare); // 0x01011900
 
+// ---- helpers of slice s01011530 used by FUN_01011a40 (explicit-field copy of the timer)
+struct cSPTimer_s01011a40 {
+    void* mVtbl;        // +0x00
+    int mRefCount;      // +0x04
+    int mElapsedLo;     // +0x08
+    int mElapsedHi;     // +0x0c
+    int mBaseLo;        // +0x10
+    int mBaseHi;        // +0x14
+    char mRunning;      // +0x18
+    char mPad19[3];
+    int mGetMs;         // +0x1c
+    void Dtor();        // 0x00b638b0
+};
+struct tGrobShockData_s01011a40 {
+    int mField00;       // +0x00
+    int mField04;       // +0x04
+    cSPTimer_s01011a40 mTimer; // +0x08
+    tGrobShockData_s01011a40(const tGrobShockData_s01011a40& o)
+    {
+        mField00 = o.mField00;
+        mField04 = o.mField04;
+        mTimer.mVtbl = (void*)g_1465d54;
+        mTimer.mRefCount = 0;
+        mTimer.mElapsedLo = o.mTimer.mElapsedLo;
+        mTimer.mElapsedHi = o.mTimer.mElapsedHi;
+        mTimer.mBaseLo = o.mTimer.mBaseLo;
+        mTimer.mBaseHi = o.mTimer.mBaseHi;
+        mTimer.mRunning = o.mTimer.mRunning;
+        mTimer.mGetMs = o.mTimer.mGetMs;
+        mTimer.mVtbl = (void*)g_1464450;
+    }
+    tGrobShockData_s01011a40& operator=(const tGrobShockData_s01011a40& o)
+    {
+        mField00 = o.mField00;
+        mField04 = o.mField04;
+        mTimer.mElapsedLo = o.mTimer.mElapsedLo;
+        mTimer.mElapsedHi = o.mTimer.mElapsedHi;
+        mTimer.mBaseLo = o.mTimer.mBaseLo;
+        mTimer.mBaseHi = o.mTimer.mBaseHi;
+        mTimer.mRunning = o.mTimer.mRunning;
+        mTimer.mGetMs = o.mTimer.mGetMs;
+        return *this;
+    }
+};
+void __cdecl adjust_heap_grob_s01011a40(tGrobShockData_s01011a40* first, int hole, int count, int top,
+                                        tGrobShockData_s01011a40 value, UniverseShockCompare compare); // 0x01011900
+
 // @ 0x01011a40
 void __declspec(noinline) __cdecl FUN_01011a40(tGrobShockData* first, tGrobShockData* last,
                                                UniverseShockCompare compare)
 {
-    tGrobShockData value(last[-1]);
-    last[-1] = *first;
-    UniverseAdjustShockHeap(first, 0, (int)(last - first) - 1, 0, value, compare);
-    value.mTimer.~cSPTimer_s0101_04c0();
+    tGrobShockData_s01011a40 value(*(tGrobShockData_s01011a40*)&last[-1]);
+    *(tGrobShockData_s01011a40*)&last[-1] = *(tGrobShockData_s01011a40*)&*first;
+    adjust_heap_grob_s01011a40((tGrobShockData_s01011a40*)first, 0, (int)(last - first) - 1, 0, value, compare);
+    value.mTimer.Dtor();
 }
 
 // @ 0x01011cc0
@@ -4071,15 +4132,23 @@ tGrobShockData* __cdecl FUN_01012f80(tGrobShockData* first, tGrobShockData* last
                                      tGrobShockData pivot, UniverseShockCompare compare)
 {
     for (;;) {
-        while (compare(*first, pivot))
+        if (compare(*first, pivot)) {
             ++first;
+            continue;
+        }
         --last;
-        while (compare(pivot, *last))
-            --last;
-        if (first >= last)
+        for (;;) {
+            if (compare(pivot, *last)) {
+                --last;
+                continue;
+            }
+            if (first < last) {
+                FUN_01010f70(first, last);
+                ++first;
+                break;
+            }
             return first;
-        FUN_01010f70(first, last);
-        ++first;
+        }
     }
 }
 
@@ -4321,62 +4390,55 @@ void cSimUniverse_s01011b50::Destroy()
 }
 
 // ---- 0x01012030 helpers (slice shapes)
-struct CIRef_s01012030 { void* mp; };
-struct CIVec_s01012030 { CIRef_s01012030* mpBegin; CIRef_s01012030* mpEnd; CIRef_s01012030* mpCapacity; };
-struct CIIt_s01012030 { CIRef_s01012030* mpCurrent; CIIt_s01012030() : mpCurrent(0) {} };
-struct CINotTrivial_s01012030 {};
-CIIt_s01012030 CIUninitCopyImpl_s01012030(const CIRef_s01012030* first, const CIRef_s01012030* last, CIRef_s01012030* dest, CINotTrivial_s01012030); // 0x00829110
-CIRef_s01012030* CIMoveBackward_s01012030(CIRef_s01012030* first, CIRef_s01012030* last, CIRef_s01012030* dest); // 0x00ac97a0
-CIRef_s01012030* CICopy_s01012030(CIRef_s01012030* first, CIRef_s01012030* last, CIRef_s01012030* dest);        // 0x006782c0
+struct CIRef { void* mp; };
+struct CIVec { CIRef* mpBegin; CIRef* mpEnd; CIRef* mpCapacity; };
+struct CIIt { CIRef* mpCurrent; CIIt() : mpCurrent(0) {} };
+struct CINotTrivial {};
+CIIt CIUninitCopyImpl(const CIRef* first, const CIRef* last, CIRef* dest, CINotTrivial);  // 0x00829110
+CIRef* CIMoveBackward(CIRef* first, CIRef* last, CIRef* dest);                             // 0x00ac97a0
+CIRef* CICopy(CIRef* first, CIRef* last, CIRef* dest);                                     // 0x006782c0
 void* operator_new_s01012030(unsigned, const char*, int, int, const char*, int);
 void operator_delete_s01012030(void* p);                       // 0x00f47380
 extern "C" const char g_13ebb38[];                             // 0x013ebb38
-static __forceinline CIRef_s01012030* CIUninitCopy_s01012030(CIRef_s01012030* first, CIRef_s01012030* last, CIRef_s01012030* dest)
+static __forceinline CIRef* CIUninitCopy(CIRef* first, CIRef* last, CIRef* dest)
 {
-    CINotTrivial_s01012030 tag;
-    const CIIt_s01012030 i(CIUninitCopyImpl_s01012030(first, last, dest, tag));
+    CINotTrivial tag;
+    const CIIt i(CIUninitCopyImpl(first, last, dest, tag));
     return i.mpCurrent;
 }
-static __forceinline CIRef_s01012030* CIMovePtr_s01012030(CIRef_s01012030* first, CIRef_s01012030* last, CIRef_s01012030* dest)
+static __forceinline CIRef* CIMovePtr(CIRef* first, CIRef* last, CIRef* dest)
 {
-    return (CIRef_s01012030*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+    return (CIRef*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
 }
-struct cInsertVec { void Insert(void* pos, void* first, void* last, int allocator); }; // 0x01012030
-
-// @ 0x01012030
-void cInsertVec::Insert(void* pos, void* first, void* last, int unused)
+template <class V, class T>
+static __forceinline void CIDoInsertFromIterator(V* self, T* position, T* first, T* last)
 {
-    (void)unused;
-    CIVec_s01012030* self = (CIVec_s01012030*)this;
-    CIRef_s01012030* position = (CIRef_s01012030*)pos;
-    CIRef_s01012030* f = (CIRef_s01012030*)first;
-    CIRef_s01012030* l = (CIRef_s01012030*)last;
-    if (f != l) {
-        const unsigned n = (unsigned)(l - f);
+    if (first != last) {
+        const unsigned n = (unsigned)(last - first);
         if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
             const unsigned nExtra = (unsigned)(self->mpEnd - position);
-            CIRef_s01012030* const pEnd = self->mpEnd;
+            T* const pEnd = self->mpEnd;
             if (n < nExtra) {
-                CIUninitCopy_s01012030(pEnd - n, pEnd, pEnd);
+                CIUninitCopy(pEnd - n, pEnd, pEnd);
                 self->mpEnd += n;
-                CIMoveBackward_s01012030(position, pEnd - n, pEnd);
-                CICopy_s01012030(f, l, position);
+                CIMoveBackward(position, pEnd - n, pEnd);
+                CICopy(first, last, position);
             } else {
-                CIRef_s01012030* const iTemp = f + nExtra;
-                CIUninitCopy_s01012030(iTemp, l, pEnd);
+                T* const iTemp = first + nExtra;
+                CIUninitCopy(iTemp, last, pEnd);
                 self->mpEnd += n - nExtra;
-                CIUninitCopy_s01012030(position, pEnd, self->mpEnd);
+                CIUninitCopy(position, pEnd, self->mpEnd);
                 self->mpEnd += nExtra;
-                CIMoveBackward_s01012030(f, iTemp, position + nExtra);
+                CIMoveBackward(first, iTemp, position + nExtra);
             }
         } else {
             const unsigned nPrevSize = (unsigned)(self->mpEnd - self->mpBegin);
             const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
             const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
-            CIRef_s01012030* const pNewData = nNewSize ? (CIRef_s01012030*)operator_new_s01012030(nNewSize * sizeof(CIRef_s01012030), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
-            CIRef_s01012030* pNewEnd = CIMovePtr_s01012030(self->mpBegin, position, pNewData);
-            pNewEnd = CIUninitCopy_s01012030(f, l, pNewEnd);
-            pNewEnd = CIMovePtr_s01012030(position, self->mpEnd, pNewEnd);
+            T* const pNewData = nNewSize ? (T*)operator_new_s01012030(nNewSize * sizeof(T), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+            T* pNewEnd = CIMovePtr(self->mpBegin, position, pNewData);
+            pNewEnd = CIUninitCopy(first, last, pNewEnd);
+            pNewEnd = CIMovePtr(position, self->mpEnd, pNewEnd);
             if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
                 operator_delete_s01012030(self->mpBegin);
             self->mpBegin = pNewData;
@@ -4384,4 +4446,12 @@ void cInsertVec::Insert(void* pos, void* first, void* last, int unused)
             self->mpCapacity = pNewData + nNewSize;
         }
     }
+}
+struct cInsertVec { void Insert(void* pos, void* first, void* last, int allocator); }; // 0x01012030
+
+// @ 0x01012030
+void cInsertVec::Insert(void* pos, void* first, void* last, int unused)
+{
+    (void)unused;
+    CIDoInsertFromIterator((CIVec*)this, (CIRef*)pos, (CIRef*)first, (CIRef*)last);
 }

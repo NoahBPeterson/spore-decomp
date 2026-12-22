@@ -1412,7 +1412,7 @@ struct cFilterRes {
 struct cViewer_s007b_87f0 {
     char pad[0x174];
     cViewer_s007b_87f0();                          // 007c3f70
-    void Init(int);                     // 007c4dd0 0x004b8c10
+    void Init(int);                     // 007c4dd0
     void Fn3cc0(int);                   // 007c3cc0
 };
 static __forceinline cViewer_s007b_87f0* NewViewer()
@@ -1457,6 +1457,7 @@ struct PtrFixedVec {
     ~PtrFixedVec() { if (begin && begin != buf) operator delete[](begin); }
 };
 struct BBox6 { float mn[3]; float mx[3]; };
+#pragma float_control(precise, off, push)
 struct CaptureCam {
     virtual void v0();
     virtual void AddRef();
@@ -1485,6 +1486,7 @@ struct cPlanetCapture {
     CaptureCam* mCam;                   // +0x14
     void Setup(CaptureCam* cam);
 };
+#pragma float_control(pop)
 struct ResKey { unsigned int a, b, c; };
 struct cCSAJobParams {
     char pad0[8];
@@ -2282,7 +2284,7 @@ struct cJobPostFilter_s007b_ced0 {
     bool mPreSetViewport;                          // +0xa8
     char padA9[0xe4 - 0xa9];
 
-    cJobPostFilter_s007b_ced0();                              // 0x007b8550
+    cJobPostFilter_s007b_ced0() throw();                      // 0x007b8550
     void Initialize(int flags);                    // 0x007b9420
     void InitBlur(int taps, const RectID& src, const RectID& dest, int flags);   // 0x007b9510
     void SetClearColor(Vec4_s007b_ced0 c) { mClearColor = c; mClearBeforeDraw = true; }     // 0x007b27a0
@@ -3638,7 +3640,7 @@ class cSplatJobPostFilter {
 public:
     virtual int AddRef();                                       // +0x00
     virtual int Release();                                      // +0x04
-    cSplatJobPostFilter();                                      // 0x007B8550
+    cSplatJobPostFilter() throw();                              // 0x007B8550
     void Init(int materialID, const SP::cRenderTargetRectID* src, const SP::cRenderTargetRectID* dst, int raster); // 0x007B9510
     char reserved04[0xe4 - 0x04];
 };
@@ -6335,7 +6337,7 @@ struct cJobPostFilter {
     bool mPreSetViewport;                            // +0xa8
     char padA9[0xe4 - 0xa9];
 
-    cJobPostFilter();                                // 0x007b8550
+    cJobPostFilter() throw();                        // 0x007b8550
     void Initialize(int flags);                      // 0x007b9420
     void InitBlur(int taps, const RectID& src, const RectID& dest, int flags);   // 0x007b9510
     void SetClearColor(Vec4 c) { mClearColor = c; mClearBeforeDraw = true; }     // 0x007b27a0
@@ -8095,6 +8097,8 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
         SplatFilterPtr f4(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
         {
             SP::cRenderTargetRectID tmp;
+            tmp.mPageID = -1;
+            tmp.mAllocID = -1;
             RenderTargetManager()->FreeRect(&tmp, false);
             f1.mpObject->Init(0xd2, a10, &tmp, 0);
             f2.mpObject->Init(0xd2, &tmp, a10, 0);
@@ -8120,6 +8124,8 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
         SplatFilterPtr f4(new("Graphics", 0, 0, 0, 0) cSplatJobPostFilter());
         {
             SP::cRenderTargetRectID tmp;
+            tmp.mPageID = -1;
+            tmp.mAllocID = -1;
             RenderTargetManager()->FreeRect(&tmp, false);
             f1.mpObject->Init(0xd2, a11, &tmp, 0);
             f2.mpObject->Init(0xd2, &tmp, a11, 0);

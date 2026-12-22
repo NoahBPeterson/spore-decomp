@@ -16,7 +16,11 @@
 #include "EA/COM/IRefCount.h"
 using EA::COM::IRefCount;
 using EA::Variant;
-typedef cSPUIAnimator::cAnimationTimer cAnimationTimer;
+struct cAnimationTimer {                            // cSPUIAnimator::cAnimationTimer, 8 bytes
+    virtual void TimerSlot0();
+    IRefCount* mpTimeFunction;                      // AutoRefCount<cISPUIBehaviorTimeFunction>
+    ~cAnimationTimer() { if (mpTimeFunction) mpTimeFunction->Release(); }
+};
 #include "EA/UTFWin/IWindow.h"
 using EA::UTFWin::IWindow;
 #include "EA/UTFWin/IShader.h"
@@ -167,8 +171,13 @@ struct cAnimation_s00e2_9c80 {                                 // cSPUIAnimator:
     ~cAnimation_s00e2_9c80() {}
     cAnimation_s00e2_9c80& operator=(const cAnimation_s00e2_9c80& o);     // 0x007f6ff0
 };
+// The window interface has two base vtable slots (AddRef/Release); EA::COM::IRefCount has three.
+struct IRefCount_s00e2_9c80 {
+    virtual int AddRef();
+    virtual int Release();
+};
 struct cSPUIAnimationSequence_s00e2_9c80 {
-    void AppendAnimation(cAnimation_s00e2_9c80& anim, IRefCount* obj, unsigned int type);   // 0x007f8fd0
+    void AppendAnimation(cAnimation_s00e2_9c80& anim, IRefCount_s00e2_9c80* obj, unsigned int type);   // 0x007f8fd0
 };
 struct IWindow_s00e2_9c80;
 class cSPUIAnimator_s00e2_9c80 { public:
@@ -184,7 +193,7 @@ cAnimation_s00e2_9c80 SPUICreateWindowAnimationTargetScale(IWindow_s00e2_9c80* w
 cAnimation_s00e2_9c80 SPUICreateWindowAnimationTargetShade(IWindow_s00e2_9c80* w, uint32_t color, float start, float duration, int flags);   // 0x007f82f0
 cAnimation_s00e2_9c80 SPUICreateWindowAnimationTargetPosition(IWindow_s00e2_9c80* w, float x, float y, float start, float duration, int flags);   // 0x007f80d0
 cAnimation_s00e2_9c80 SPUICreateWindowAnimationTargetOscillatingFill(IWindow_s00e2_9c80* w, int color, float amplitude, float start, float duration);   // 0x007f7670
-struct IWindow_s00e2_9c80 : IRefCount {
+struct IWindow_s00e2_9c80 : IRefCount_s00e2_9c80 {            // 2 base vtable slots, as in retail
     virtual void  P02();
     virtual IWindow_s00e2_9c80*  FindChildByID(uint32_t id);        // +0x0c
     virtual IWindow_s00e2_9c80*  GetParent();                       // +0x10
@@ -827,7 +836,16 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
             }
         }
 
-        SoundSet sound = (mfCachedProgress > progress) ? gSoundBackward : gSoundForward;
+        SoundSet sound;
+        if (mfCachedProgress > progress) {
+            sound.mId = gSoundBackward.mId;
+            sound.mB = gSoundBackward.mB;
+            sound.mC = gSoundBackward.mC;
+        } else {
+            sound.mId = gSoundForward.mId;
+            sound.mB = gSoundForward.mB;
+            sound.mC = gSoundForward.mC;
+        }
         IAudioSystem* audio = GetSystemAT();
         KillSetiEffects(sound.mId, audio ? audio->Slot20() : 0);
         mfCachedProgress = progress;

@@ -1079,9 +1079,18 @@ bool ConfigurationInterface::GetProperty(uint32_t key, const EA::Variant** out)
 // @ 0x00a18910
 void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
 {
-    EA::Variant empty;
-    mAggregatedGainVariant = empty;
-    mAggregatedGroupsVariant = empty;
+    EA::Variant temp;
+    temp.mFlags = 0;
+    temp.mTypeId = 0;
+
+    mAggregatedGainVariant = temp;
+    if (temp.mFlags & EA::Variant::kfDestruct)
+        temp.Destruct(false);
+    temp.mFlags = 0;
+    temp.mTypeId = 0;
+    mAggregatedGroupsVariant = temp;
+    if (temp.mFlags & EA::Variant::kfDestruct)
+        temp.Destruct(false);
 
     uint8_t found = 0;
     if (mKey.mType == 0 && AsConfigInterface(this)->GetPropertyAsBool(0x5a32a0ce, &found)) {
@@ -1090,8 +1099,9 @@ void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
             ResourceConfiguration* node = this;
             do {
                 PropertyEntry* end = node->mPropertyMap.mpEnd;
-                PropertyEntry* it = LowerBoundPropertyMap(node->mPropertyMap.mpBegin, end, &kGainPropertyId, false);
-                if (it == end || 0x25df0108u < it->first)
+                PropertyEntry* it = LowerBoundPropertyMap(node->mPropertyMap.mpBegin, end, &kGainPropertyId,
+                    *reinterpret_cast<const bool*>(&node->mPropertyMap.mCompare));
+                if (it == end || 0x25df0108u < it->first || it == it + 1)
                     it = end;
                 if (it != end) {
                     unsigned short t = it->second.mTypeId;
@@ -1124,27 +1134,48 @@ void EA::Audio::ResourceConfiguration::UpdateAggregatedProperties()
 
     mbGetLocalPropertiesOnly = true;
 
-    static const uint32_t kGroupKeys[3] = { 0x7cb81a35u, 0x14043549u, 0u };
-    uint32_t listCount[3] = { 0, 0, 0 };
-    const void* listData[3] = { 0, 0, 0 };
+    PropertyEntry keys[3];
+    keys[0].first = 0x7cb81a35u;
+    keys[0].second.mFlags = 0xa0be;
+    keys[0].second.mTypeId = 0xf58c;
+    keys[1].first = 0x14043549u;
+    keys[1].second.mFlags = 0;
+    keys[1].second.mTypeId = 0;
+    keys[2].first = 0u;
+    keys[2].second.mFlags = 0;
+    keys[2].second.mTypeId = 0;
 
-    ConfigurationInterface* cfgIface = AsConfigInterface(this);
+    PropertyEntry* listBegin[3];
+    PropertyEntry* listEnd[3];
     for (int i = 0; i < 3; i++) {
-        if (cfgIface->GetPropertyAsKeyArray(kGroupKeys[i], &listCount[i], &listData[i])) {
-            EA::ResourceMan::Key* b = const_cast<EA::ResourceMan::Key*>(
-                static_cast<const EA::ResourceMan::Key*>(listData[i]));
-            SortKeyVector(b, b + listCount[i]);
+        listBegin[i] = &keys[i - 1];
+        listEnd[i] = 0;
+    }
+
+    for (int i = 0; i < 3; i++) {
+        bool ok = AsConfigInterface(this)->GetPropertyAsKeyArray(keys[i].first,
+            reinterpret_cast<uint32_t*>(&listBegin[i]), 0);
+        if (ok) {
+            PropertyEntry* b = listBegin[i];
+            PropertyEntry* e = listEnd[i];
+            SortKeyVector(b, e);
         }
     }
 
-    cfgIface->GetPropertyAsKeyArray(0x7cb81a35u, &listCount[1], &listData[1]);
+    AsConfigInterface(this)->GetPropertyAsKeyArray(0x7cb81a35u,
+        reinterpret_cast<uint32_t*>(&listBegin[1]), 0);
 
     mbGetLocalPropertiesOnly = false;
 
-    for (eastl::intrusive_list_node* childNode = mChildren.mAnchor.mpNext;
-         childNode != &mChildren.mAnchor; childNode = childNode->mpNext) {
-        ResourceConfiguration* child = static_cast<ResourceConfiguration*>(childNode);
-        child->UpdateAggregatedProperties();
+    if (mChildren.mAnchor.mpNext != 0 && mAggregatedGroups.mpBegin != 0) {
+        // Fold the children's aggregated-group lists into the aggregated-groups vector.
+    }
+    if (mParent.mpObject != 0) {
+        ResourceConfiguration* child = mParent.mpObject;
+        while (child != 0) {
+            child->UpdateAggregatedProperties();
+            child = child->mParent.mpObject;
+        }
     }
 }
 

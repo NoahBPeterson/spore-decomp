@@ -1313,7 +1313,7 @@ public:
 		hkGeomEdge_s0111_b170* m_edgeA;          // +0 (name guessed): edge in hull A
 		hkGeomEdge_s0111_b170* m_edgeB;          // +4 (name guessed): edge in hull B
 		WeightedLine* m_lastLine;     // +8 (name guessed): the line this one was grown from (0 for the tangent)
-		uint16_t m_lastVertex;        // +0xc (name guessed)
+		int      m_lastVertex;        // +0xc (name guessed)
 		float m_weight;               // +0x10 (sort key)
 	};
 	struct WeightedNeighbour
@@ -3644,16 +3644,30 @@ void hkGeomConvexHullBuilder_s0111_161b0::addPlanesForOpposingFace(const hkVecto
 }
 // ---- items of slice s011161b0 end
 
+static __forceinline void Subtract_s0111_b170(hkVector4_s0111_b170& out, const hkVector4_s0111_b170& a, const hkVector4_s0111_b170& b)
+{
+	const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+	out.x = x;
+	out.y = y;
+	out.z = z;
+}
+static __forceinline float Dot_s0111_b170(const hkVector4_s0111_b170& a, const hkVector4_s0111_b170& b)
+{
+	float t = a.z * b.z;
+	t += a.x * b.x;
+	t += a.y * b.y;
+	return t;
+}
 // @ 0x01116880
 void hkGeomConvexHullBuilder_s0111_b170::getCommonTangent(hkGeomHull_s0111_b170& hullA, hkGeomHull_s0111_b170& hullB, WeightedLine& line, hkVector4_s0111_b170& normal)
 {
+	const hkVector4_s0111_b170* vertices = hullA.m_vertices;
 	line.m_edgeA = hullA.m_edges.m_data;
 	line.m_edgeB = hullB.m_edges.m_data;
 	line.m_lastLine = 0;
-	line.m_weight = kZero;
+	line.m_weight = 0.0f;
 	line.m_lastVertex = -1;
 
-	const hkVector4_s0111_b170* vertices = hullA.m_vertices;
 	const hkVector4_s0111_b170* a = &vertices[line.m_edgeA->m_vertex];
 	const hkVector4_s0111_b170* b = &vertices[line.m_edgeB->m_vertex];
 	getPlaneEquationZaxis(*a, *b, normal);
@@ -3661,29 +3675,35 @@ void hkGeomConvexHullBuilder_s0111_b170::getCommonTangent(hkGeomHull_s0111_b170&
 	const int maxIter = (hullA.m_edges.getSize() + hullB.m_edges.getSize()) * 2;
 	for (int iter = 0; iter < maxIter; iter++)
 	{
-		bool changed = false;
+		hkBool_s0111_b170 changed = false;
 
 		for (int i = hullA.m_edges.getSize() - 1; i >= 0; i--)
 		{
-			const hkVector4_s0111_b170* p = &vertices[hullA.m_edges[i].m_vertex];
-			if (1e-7f < normal.z * (p->z - a->z) + normal.x * (p->x - a->x) + normal.y * (p->y - a->y))
+			hkGeomEdge_s0111_b170* edge = &hullA.m_edges[i];
+			const hkVector4_s0111_b170* p = &vertices[edge->m_vertex];
+			hkVector4_s0111_b170 difference;
+			Subtract_s0111_b170(difference, *p, *a);
+			if (Dot_s0111_b170(normal, difference) > 1e-7f)
 			{
-				line.m_edgeA = &hullA.m_edges[i];
-				getPlaneEquationZaxis(*p, *b, normal);
-				changed = true;
+				line.m_edgeA = edge;
 				a = p;
+				getPlaneEquationZaxis(*a, *b, normal);
+				changed = true;
 			}
 		}
 
 		for (int i = hullB.m_edges.getSize() - 1; i >= 0; i--)
 		{
-			const hkVector4_s0111_b170* p = &vertices[hullB.m_edges[i].m_vertex];
-			if (1e-7f < normal.z * (p->z - b->z) + normal.x * (p->x - b->x) + normal.y * (p->y - b->y))
+			hkGeomEdge_s0111_b170* edge = &hullB.m_edges[i];
+			const hkVector4_s0111_b170* p = &vertices[edge->m_vertex];
+			hkVector4_s0111_b170 difference;
+			Subtract_s0111_b170(difference, *p, *b);
+			if (Dot_s0111_b170(normal, difference) > 1e-7f)
 			{
-				line.m_edgeB = &hullB.m_edges[i];
-				getPlaneEquationZaxis(*a, *p, normal);
-				changed = true;
+				line.m_edgeB = edge;
 				b = p;
+				getPlaneEquationZaxis(*a, *b, normal);
+				changed = true;
 			}
 		}
 
@@ -3693,54 +3713,64 @@ void hkGeomConvexHullBuilder_s0111_b170::getCommonTangent(hkGeomHull_s0111_b170&
 	}
 }
 
+static __forceinline void Subtract_s0111_8f50(hkVector4_s0111_8f50& out, const hkVector4_s0111_8f50& a, const hkVector4_s0111_8f50& b)
+{
+	const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+	out.x = x;
+	out.y = y;
+	out.z = z;
+}
+static __forceinline float LengthSquared3_s0111_8f50(const hkVector4_s0111_8f50& v)
+{
+	return v.z * v.z + v.y * v.y + v.x * v.x;
+}
+static __forceinline void CopyVector_s0111_8f50(hkVector4_s0111_8f50& out, const hkVector4_s0111_8f50& v)
+{
+	out.x = v.x;
+	out.y = v.y;
+	out.z = v.z;
+	out.w = v.w;
+}
 // @ 0x01116d50
 void hkGeomConvexHullBuilder_s0111_8f50::weldXsortedVertices(float tolerance, hkArray_s0111_8f50<hkVector4_s0111_8f50>& verts, int& numWelded)
 {
-	hkVector4_s0111_8f50* base = verts.m_data;
-	hkVector4_s0111_8f50* out = base;
-	hkVector4_s0111_8f50* last = base - 1;
-	const int size = verts.m_size;
-
-	for (int i = 0; i < size; i++)
+	const hkVector4_s0111_8f50* v = verts.begin();
+	hkVector4_s0111_8f50* out = verts.begin();
+	for (int i = verts.getSize() - 1; i >= 0; i--)
 	{
-		hkVector4_s0111_8f50* v = base + i;
 		bool merged = false;
-		for (hkVector4_s0111_8f50* p = last; p >= base; p--)
+		for (hkVector4_s0111_8f50* p = out - 1; p >= verts.begin(); p--)
 		{
-			if (p->x < v->x - 0.01f)
+			const float minimumX = v->x - 0.01f;
+			if (p->x < minimumX)
 				break;
-			const float ddx = p->x - v->x;
-			const float ddy = p->y - v->y;
-			const float ddz = p->z - v->z;
-			if (ddz * ddz + ddy * ddy + ddx * ddx < tolerance)
+			hkVector4_s0111_8f50 difference;
+			Subtract_s0111_8f50(difference, *p, *v);
+			if (LengthSquared3_s0111_8f50(difference) < tolerance)
 			{
-				int j = i + 1;
-				while (j < size)
+				for (int j = i - 1; j >= 0; j--)
 				{
-					const float ex = p->x - base[j].x;
-					const float ey = p->y - base[j].y;
-					const float ez = p->z - base[j].z;
-					if (!(ez * ez + ey * ey + ex * ex < tolerance))
+					hkVector4_s0111_8f50 next;
+					Subtract_s0111_8f50(next, *p, v[1]);
+					if (!(LengthSquared3_s0111_8f50(next) < tolerance))
 						break;
-					j++;
+					v++;
+					i--;
 				}
-				i = j - 1;
 				merged = true;
 				break;
 			}
 		}
 		if (!merged)
 		{
-			*out = *v;
-			out++;
-			last = out - 1;
+			hkVector4_s0111_8f50* const slot = out++;
+			CopyVector_s0111_8f50(*slot, *v);
 		}
+		v++;
 	}
 
-	const int count = (int)(out - base);
-	numWelded = count;
-	verts.reserveFor(count);
-	verts.m_size = count;
+	numWelded = out - verts.begin();
+	verts.setSize(numWelded);
 }
 
 // @ 0x01117140

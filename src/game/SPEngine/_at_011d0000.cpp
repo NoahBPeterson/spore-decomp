@@ -12,9 +12,9 @@ typedef unsigned int BN_ULONG;
 // ---- Win32 / C runtime -----------------------------------------------------
 typedef void* HMODULE;
 typedef void* FARPROC;
-extern "C" void* __stdcall LoadLibraryA(const char* name);
-extern "C" int __stdcall FreeLibrary(HMODULE h);
-extern "C" FARPROC __stdcall GetProcAddress(HMODULE h, const char* name);
+extern "C" __declspec(dllimport) void* __stdcall LoadLibraryA(const char* name);
+extern "C" __declspec(dllimport) int __stdcall FreeLibrary(HMODULE h);
+extern "C" __declspec(dllimport) FARPROC __stdcall GetProcAddress(HMODULE h, const char* name);
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned int n);
 extern "C" char* __cdecl strstr(const char* haystack, const char* needle);
 extern "C" unsigned int __cdecl strlen(const char* s);
@@ -123,7 +123,7 @@ int   __cdecl BN_ucmp(const BIGNUM* a, const BIGNUM* b);
 int   __cdecl BN_copy(BIGNUM* a, const BIGNUM* b);
 int   __cdecl BN_usub(BIGNUM* r, const BIGNUM* a, const BIGNUM* b);
 int   __cdecl BN_set_word(BIGNUM* a, BN_ULONG w);
-BIGNUM* __cdecl BN_new();
+extern "C" BIGNUM* __cdecl BN_new();
 void  __cdecl BN_free(BIGNUM* a);
 void  __cdecl BN_clear_free(BIGNUM* a);
 int   __cdecl BN_mod_inverse(BIGNUM* ret, const BIGNUM* a, const BIGNUM* n, BN_CTX* ctx);
@@ -200,9 +200,10 @@ int      _is_set_384_data;                     // 0x016f260c
     if (a1 != 0) to[7] = (from)[(a1) - 8]; else bn_32_set_0(to, 7); \
     }
 
-static inline int BN_is_zero(const BIGNUM* a) { return a->top == 0; }
-static __forceinline int BN_is_odd(const BIGNUM* a) { return a->top > 0 && (a->d[0] & 1); }
-static inline int BN_is_one(const BIGNUM* a) { return a->top == 1 && a->d[0] == 1; }
+#define BN_is_word(a, w)     (((a)->top == 1) && ((a)->d[0] == (BN_ULONG)(w)) && ((a)->neg == 0))
+#define BN_is_zero(a)        ((a)->top == 0)
+#define BN_is_one(a)         BN_is_word(a, 1)
+#define BN_is_odd(a)         (((a)->top > 0) && ((a)->d[0] & 1))
 #define BN_abs_is_word(a, w) (((a)->top == 1) && ((a)->d[0] == (BN_ULONG)(w)))
 #define BNerr(f, r) ERR_put_error(3, 0x79, (r), 0, 0)
 #define BN_F_BN_MOD_SQRT 0x79
@@ -230,20 +231,23 @@ BIGNUM* __cdecl BN_mod_sqrt(BIGNUM* in, const BIGNUM* a, const BIGNUM* p, BN_CTX
     BIGNUM* ret = in;
     int err = 1;
     int r;
-    BIGNUM *A = 0, *b = 0, *q = 0, *t = 0, *x = 0, *y = 0;
+    BIGNUM *A, *b, *q, *t, *x, *y;
     int e, i, j;
+    int failed = 0;
 
+    do {
     if (!BN_is_odd(p) || BN_abs_is_word(p, 1)) {
         if (BN_abs_is_word(p, 2)) {
             if (ret == 0)
                 ret = BN_new();
             if (ret == 0)
-                return 0;
+                break;
             if (!BN_set_word(ret, BN_is_bit_set(a, 0))) {
                 if (ret != in)
                     BN_free(ret);
                 return 0;
             }
+            bn_check_top(ret);
             return ret;
         }
         BNerr(BN_F_BN_MOD_SQRT, 0x70);
@@ -253,153 +257,177 @@ BIGNUM* __cdecl BN_mod_sqrt(BIGNUM* in, const BIGNUM* a, const BIGNUM* p, BN_CTX
         if (ret == 0)
             ret = BN_new();
         if (ret == 0)
-            return 0;
+            break;
         if (!BN_set_word(ret, BN_is_one(a))) {
             if (ret != in)
                 BN_free(ret);
             return 0;
         }
+        bn_check_top(ret);
         return ret;
     }
     BN_CTX_start(ctx);
-    do {
-        A = BN_CTX_get(ctx);
-        b = BN_CTX_get(ctx);
-        q = BN_CTX_get(ctx);
-        t = BN_CTX_get(ctx);
-        x = BN_CTX_get(ctx);
-        y = BN_CTX_get(ctx);
-        if (y == 0) break;
-        if (ret == 0)
-            ret = BN_new();
-        if (ret == 0) break;
-        if (!BN_nnmod(A, a, p, ctx)) break;
-        e = 1;
-        while (!BN_is_bit_set(p, e)) e++;
-        if (e == 1) {
-            if (!BN_rshift(q, p, 2)) break;
-            q->neg = 0;
-            if (!BN_add_word(q, 1)) break;
-            if (!BN_mod_exp(ret, A, q, p, ctx)) break;
-            err = 0;
+    A = BN_CTX_get(ctx);
+    b = BN_CTX_get(ctx);
+    q = BN_CTX_get(ctx);
+    t = BN_CTX_get(ctx);
+    x = BN_CTX_get(ctx);
+    y = BN_CTX_get(ctx);
+    if (y == 0)
+        break;
+    if (ret == 0)
+        ret = BN_new();
+    if (ret == 0)
+        break;
+    if (!BN_nnmod(A, a, p, ctx))
+        break;
+    e = 1;
+    while (!BN_is_bit_set(p, e))
+        e++;
+    if (e == 1) {
+        if (!BN_rshift(q, p, 2))
             break;
-        }
-        if (e == 2) {
-            if (!BN_mod_lshift1_quick(t, A, p)) break;
-            if (!BN_rshift(q, p, 3)) break;
-            q->neg = 0;
-            if (!BN_mod_exp(b, t, q, p, ctx)) break;
-            if (!BN_mod_sqr(y, b, p, ctx)) break;
-            if (!BN_mod_mul(t, t, y, p, ctx)) break;
-            if (!BN_sub_word(t, 1)) break;
-            if (!BN_mod_mul(x, A, b, p, ctx)) break;
-            if (!BN_mod_mul(x, x, t, p, ctx)) break;
-            if (!BN_copy(ret, x)) break;
-            err = 0;
-            break;
-        }
-        if (!BN_copy(q, p)) break;
         q->neg = 0;
-        i = 2;
-        do {
-            if (i < 22) {
-                if (!BN_set_word(y, i)) break;
-            } else {
-                if (!BN_pseudo_rand(y, BN_num_bits(p), 0, 0)) break;
-                if (BN_ucmp(y, p) >= 0) {
-                    if (!(p->neg ? BN_add : BN_sub)(y, y, p)) break;
-                }
-                if (BN_is_zero(y))
-                    if (!BN_set_word(y, i)) break;
-            }
-            r = BN_kronecker(y, q, ctx);
-            if (r < -1) break;
-            if (r == 0) {
-                BNerr(BN_F_BN_MOD_SQRT, 0x70);
-                break;
-            }
-        } while (r == 1 && ++i < 82);
-        if (err == 0 && r < -1) err = 1;
-        if (r == 0 || r >= 2) { err = 1; break; }
-        if (r != -1) {
-            BNerr(BN_F_BN_MOD_SQRT, 0x71);
+        if (!BN_add_word(q, 1))
             break;
+        if (!BN_mod_exp(ret, A, q, p, ctx))
+            break;
+        err = 0;
+        break;
+    }
+    if (e == 2) {
+        if (!BN_mod_lshift1_quick(t, A, p))
+            break;
+        if (!BN_rshift(q, p, 3))
+            break;
+        q->neg = 0;
+        if (!BN_mod_exp(b, t, q, p, ctx))
+            break;
+        if (!BN_mod_sqr(y, b, p, ctx))
+            break;
+        if (!BN_mod_mul(t, t, y, p, ctx))
+            break;
+        if (!BN_sub_word(t, 1))
+            break;
+        if (!BN_mod_mul(x, A, b, p, ctx))
+            break;
+        if (!BN_mod_mul(x, x, t, p, ctx))
+            break;
+        if (!BN_copy(ret, x))
+            break;
+        err = 0;
+        break;
+    }
+    if (!BN_copy(q, p))
+        break;
+    q->neg = 0;
+    i = 2;
+    do {
+        if (i < 22) {
+            if (!BN_set_word(y, i)) { failed = 1; break; }
+        } else {
+            if (!BN_pseudo_rand(y, BN_num_bits(p), 0, 0)) { failed = 1; break; }
+            if (BN_ucmp(y, p) >= 0) {
+                if (!(p->neg ? BN_add : BN_sub)(y, y, p)) { failed = 1; break; }
+            }
+            if (BN_is_zero(y))
+                if (!BN_set_word(y, i)) { failed = 1; break; }
         }
-        if (!BN_rshift(q, q, e)) break;
-        if (!BN_mod_exp(y, y, q, p, ctx)) break;
-        if (BN_is_one(y)) {
+        r = BN_kronecker(y, q, ctx);
+        if (r < -1) { failed = 1; break; }
+        if (r == 0) {
             BNerr(BN_F_BN_MOD_SQRT, 0x70);
+            failed = 1;
             break;
         }
-        if (!BN_rshift1(t, q)) break;
+    } while (r == 1 && ++i < 82);
+    if (failed)
+        break;
+    if (r != -1) {
+        BNerr(BN_F_BN_MOD_SQRT, 0x71);
+        break;
+    }
+    if (!BN_rshift(q, q, e))
+        break;
+    if (!BN_mod_exp(y, y, q, p, ctx))
+        break;
+    if (BN_is_one(y)) {
+        BNerr(BN_F_BN_MOD_SQRT, 0x70);
+        break;
+    }
+    if (!BN_rshift1(t, q))
+        break;
+    if (BN_is_zero(t)) {
+        if (!BN_nnmod(t, A, p, ctx))
+            break;
         if (BN_is_zero(t)) {
-            if (!BN_nnmod(t, A, p, ctx)) break;
-            if (BN_is_zero(t)) {
-                BN_set_word(ret, 0);
-                err = 0;
-                break;
-            } else if (!BN_set_word(x, 1)) {
-                break;
-            }
-        } else {
-            if (!BN_mod_exp(x, A, t, p, ctx)) break;
-            if (BN_is_zero(x)) {
-                BN_set_word(ret, 0);
-                err = 0;
-                break;
-            }
+            BN_set_word(ret, 0);
+            err = -1;
+            break;
+        } else if (!BN_set_word(x, 1))
+            break;
+    } else {
+        if (!BN_mod_exp(x, A, t, p, ctx))
+            break;
+        if (BN_is_zero(x)) {
+            BN_set_word(ret, 0);
+            err = -1;
+            break;
         }
-        if (!BN_mod_sqr(b, x, p, ctx)) break;
-        if (!BN_mod_mul(b, b, A, p, ctx)) break;
-        if (!BN_mod_mul(x, x, A, p, ctx)) break;
-        while (1) {
-            if (BN_is_one(b)) {
-                if (!BN_copy(ret, x)) break;
-                err = 0;
-                break;
-            }
-            i = 1;
-            if (!BN_mod_sqr(t, b, p, ctx)) break;
-            while (!BN_is_one(t)) {
-                i++;
-                if (i == e) {
-                    BNerr(BN_F_BN_MOD_SQRT, 0x6f);
-                    err = 1;
-                    break;
-                }
-                if (!BN_mod_mul(t, t, t, p, ctx)) break;
-            }
-            if (err) break;
-            if (!BN_copy(t, y)) break;
-            for (j = e - i - 1; j > 0; j--) {
-                if (!BN_mod_sqr(t, t, p, ctx)) break;
-            }
-            if (!BN_mod_mul(y, t, t, p, ctx)) break;
-            if (!BN_mod_mul(x, x, t, p, ctx)) break;
-            if (!BN_mod_mul(b, b, y, p, ctx)) break;
-            e = i;
+    }
+    if (!BN_mod_sqr(b, x, p, ctx))
+        break;
+    if (!BN_mod_mul(b, b, A, p, ctx))
+        break;
+    if (!BN_mod_mul(x, x, A, p, ctx))
+        break;
+    while (1) {
+        if (BN_is_one(b)) {
+            if (!BN_copy(ret, x)) { failed = 1; break; }
+            err = 0;
+            break;
         }
-    } while (0);
-    if (!err) {
-        BIGNUM* tmp = BN_new();
-        if (tmp != 0) {
-            if (!BN_mod_sqr(tmp, ret, p, ctx))
-                err = 1;
-            else if (BN_cmp(tmp, A) != 0) {
+        i = 1;
+        if (!BN_mod_sqr(t, b, p, ctx)) { failed = 1; break; }
+        while (!BN_is_one(t)) {
+            i++;
+            if (i == e) {
                 BNerr(BN_F_BN_MOD_SQRT, 0x6f);
-                err = 1;
+                failed = 1;
+                break;
             }
-            BN_free(tmp);
-        } else {
+            if (!BN_mod_mul(t, t, t, p, ctx)) { failed = 1; break; }
+        }
+        if (failed)
+            break;
+        if (!BN_copy(t, y)) { failed = 1; break; }
+        for (j = e - i - 1; j > 0; j--) {
+            if (!BN_mod_sqr(t, t, p, ctx)) { failed = 1; break; }
+        }
+        if (failed)
+            break;
+        if (!BN_mod_mul(y, t, t, p, ctx) || !BN_mod_mul(x, x, t, p, ctx) || !BN_mod_mul(b, b, y, p, ctx)) { failed = 1; break; }
+        e = i;
+    }
+    if (failed)
+        break;
+    } while (0);
+
+    if (!err) {
+        if (!BN_mod_sqr(x, ret, p, ctx))
+            err = 1;
+        if (!err && 0 != BN_cmp(x, A)) {
+            BNerr(BN_F_BN_MOD_SQRT, 0x6f);
             err = 1;
         }
     }
-    if (err) {
+    if (err > 0) {
         if (ret != 0 && ret != in)
             BN_clear_free(ret);
         ret = 0;
     }
     BN_CTX_end(ctx);
+    bn_check_top(ret);
     return ret;
 }
 
@@ -412,41 +440,36 @@ int __cdecl win32_load(DSO* dso)
     HMODULE h = 0;
     HMODULE* p = 0;
     char* filename = DSO_convert_filename(dso, 0);
-    int ok = 0;
 
-    do {
-        if (filename == 0) {
-            ERR_put_error(0x25, 0x78, 0x6f, 0, 0);
-            break;
-        }
+    if (filename == 0) {
+        ERR_put_error(0x25, 0x78, 0x6f, 0, 0);
+    } else {
         h = LoadLibraryA(filename);
         if (h == 0) {
             ERR_put_error(0x25, 0x78, 0x67, 0, 0);
             ERR_add_error_data(3, "filename(", filename, ")");
-            break;
+        } else {
+            p = (HMODULE*)CRYPTO_malloc(4, ".\\crypto\\dso\\dso_win32.c", 0xb0);
+            if (p == 0) {
+                ERR_put_error(0x25, 0x78, 0x41, 0, 0);
+            } else {
+                *p = h;
+                if (!sk_push(dso->meth_data, (char*)p)) {
+                    ERR_put_error(0x25, 0x78, 0x69, 0, 0);
+                } else {
+                    dso->loaded_filename = filename;
+                    return 1;
+                }
+            }
         }
-        p = (HMODULE*)CRYPTO_malloc(4, ".\\crypto\\dso\\dso_win32.c", 0xb0);
-        if (p == 0) {
-            ERR_put_error(0x25, 0x78, 0x41, 0, 0);
-            break;
-        }
-        *p = h;
-        if (!sk_push(dso->meth_data, (char*)p)) {
-            ERR_put_error(0x25, 0x78, 0x69, 0, 0);
-            break;
-        }
-        dso->loaded_filename = filename;
-        ok = 1;
-    } while (0);
-    if (!ok) {
-        if (filename != 0)
-            CRYPTO_free(filename);
-        if (p != 0)
-            CRYPTO_free(p);
-        if (h != 0)
-            FreeLibrary(h);
     }
-    return ok;
+    if (filename != 0)
+        CRYPTO_free(filename);
+    if (p != 0)
+        CRYPTO_free(p);
+    if (h != 0)
+        FreeLibrary(h);
+    return 0;
 }
 
 // ===========================================================================

@@ -733,6 +733,7 @@ struct cString_s00e2_b9d0   // SP::cString, 0x14 bytes
 {
     uint32_t d[5];
     cString_s00e2_b9d0();                                                                      // 0x006b5060
+    cString_s00e2_b9d0(const cString_s00e2_b9d0& rhs);                                        // 0x006b56f0
     cString_s00e2_b9d0(uint32_t tableID, uint32_t instanceID, const wchar_t* defaultText);   // 0x006b5770 (ret 0xc)
     ~cString_s00e2_b9d0();                                                                    // 0x006b5240
     const wchar_t* GetText();                                                      // 0x006b55c0
@@ -1319,61 +1320,94 @@ cString_s00e2_b9d0* cStringVec::Erase(cString_s00e2_b9d0* first, cString_s00e2_b
 }
 }  // namespace civroll
 
+// ---- eastl vector insert, same code as 0x00b84e90 (slice s00e2b9d0) ----
+namespace port_00e2c2f0 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p);                                                                                  // 0x00f47380
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Element {
+    int mData0[5];
+    Element(const Element& x);
+    ~Element();
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+ElementIterator UninitializedCopyImpl(const Element* first, const Element* last, Element* dest, NotTrivial);
+Element* UninitializedMovePtrStart(Element* first, Element* last, Element* dest);
+void UninitializedMovePtrCommit(Element* first, Element* last, Element* dest);
+void UninitializedFillNImpl(Element* dest, unsigned n, const Element* value);
+Element* CopyBackward(Element* first, Element* last, Element* destEnd);
+void Fill(Element* first, Element* last, const Element* value);
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(UninitializedCopyImpl(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    UninitializedFillNImpl(dest, n, value);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = UninitializedMovePtrStart(first, last, dest);
+    UninitializedMovePtrCommit(first, last, dest);
+    return pResult;
+}
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+};
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyBackward(position, pEnd - n, pEnd);
+                Fill(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                Fill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)Allocate(nNewSize * sizeof(T), kAllocatorName, 0, 0, kAllocatorFile, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            Deallocate(self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+}  // namespace port_00e2c2f0
+
 // @ 0x00e2c2f0
 namespace civroll {
 void cStringVec::Insert(cString_s00e2_b9d0* pos, uint32_t n, const cString_s00e2_b9d0* value)
 {
-    const uint32_t room = (uint32_t)((int)((char*)mpCapacity - (char*)mpEnd) / 20);
-    if (room < n)
-    {
-        const int size = (int)((char*)mpEnd - (char*)mpBegin) / 20;
-        uint32_t newCapacity = (uint32_t)size * 2;
-        if (size == 0)
-            newCapacity = 1;
-        uint32_t total = (uint32_t)size + n;
-        if (total < newCapacity)
-            total = newCapacity;
-        cString_s00e2_b9d0* buf = total ? (cString_s00e2_b9d0*)operator new[](total * 20, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        cString_s00e2_b9d0* p = F_aed430(mpBegin, pos, buf);
-        FUN_00aed510(mpBegin, pos, buf);
-        F_e2ad70(p, n, value);
-        cString_s00e2_b9d0* after = (cString_s00e2_b9d0*)((char*)p + n * 20);
-        cString_s00e2_b9d0* end = mpEnd;
-        cString_s00e2_b9d0* q = F_aed430(pos, end, after);
-        FUN_00aed510(pos, end, after);
-        if (mpBegin && *(int*)((char*)mpBegin - 4) != 0)
-            operator delete[](mpBegin);
-        mpEnd = q;
-        mpBegin = buf;
-        mpCapacity = (cString_s00e2_b9d0*)((char*)buf + total * 20);
-    }
-    else if (n != 0)
-    {
-        cString_s00e2_b9d0 tmp;
-        cString_s00e2_b9d0* end = mpEnd;
-        const uint32_t room2 = (uint32_t)((int)((char*)end - (char*)pos) / 20);
-        if (n < room2)
-        {
-            cString_s00e2_b9d0* m = (cString_s00e2_b9d0*)((char*)end - n * 20);
-            cString_s00e2_b9d0* out = 0;
-            FUN_00e2aad0(&out, m, end, end, 0);
-            cString_s00e2_b9d0* p = pos;
-            mpEnd = (cString_s00e2_b9d0*)((char*)mpEnd + n * 20);
-            FUN_00aed470(p, m, end);
-            FUN_00e2aaa0(p, (cString_s00e2_b9d0*)((char*)p + n * 20), &tmp);
-        }
-        else
-        {
-            F_e2ad70(end, n - room2, &tmp);
-            cString_s00e2_b9d0* p = pos;
-            mpEnd = (cString_s00e2_b9d0*)((char*)mpEnd + (n - room2) * 20);
-            FUN_00e2aad0(&p, pos, end, mpEnd, 0);
-            mpEnd = (cString_s00e2_b9d0*)((char*)mpEnd + room2 * 20);
-            FUN_00e2aaa0(pos, end, &tmp);
-        }
-        tmp.~cString_s00e2_b9d0();
-    }
+    port_00e2c2f0::ElementVector* self = (port_00e2c2f0::ElementVector*)this;
+    port_00e2c2f0::Element* position = (port_00e2c2f0::Element*)pos;
+    port_00e2c2f0::DoInsertValues(self, position, n, *(const port_00e2c2f0::Element*)value);
 }
 }  // namespace civroll
 

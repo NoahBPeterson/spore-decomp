@@ -1,3 +1,3 @@
 # complete behaviourally-equivalent source, not byte-exact (yet)
 006aee60 434  build memory stream for a finished async request: EH prologue + long vtable-slot sequence; equiv UNSUPPORTED (0/400 valid: fault(read)=307, fault(write)=92)
-006af080 172  fixed_map find-or-emplace: EH prologue + register alloc differ; equiv PASS (286 valid, 100% cov)
+006af080  0  other: restored from match/slices/s006ae940/s006ae940.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

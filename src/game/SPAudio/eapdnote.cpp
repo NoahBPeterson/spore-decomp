@@ -36,6 +36,7 @@ void* g_stripnoteClass_16756b0;
 void* g_makenoteClass_16756b8;
 t_symbol_s00a5d3c0 g_floatSymbol_16758c4;         // "float"
 extern int g_outletCount_167545c;
+extern "C" const float g_1485378;                  // 0.0f @ 0x01485378
 byte makenote_setup();
 byte stripnote_setup();
 void* makenote_new(float f1, float f2);
@@ -304,20 +305,10 @@ void* stripnote_new()
 void stripnote_float(void* x, float f)
 {
     float velocity = *(float*)((char*)x + 0x28);
-    if (velocity != 0.0f)
+    if (velocity != g_1485378)
     {
-        g_outletCount_167545c++;
-        if (g_outletCount_167545c < 1000)
-        {
-            for (void** o = *(void***)(*(int*)((char*)x + 0x30) + 8); o != 0; o = (void**)*o)
-                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)o[1], velocity);
-        }
-        if (g_outletCount_167545c < 1000)
-        {
-            for (void** o = *(void***)(*(int*)((char*)x + 0x2c) + 8); o != 0; o = (void**)*o)
-                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)o[1], f);
-        }
-        g_outletCount_167545c--;
+        EA::Audio::Eapd::outlet_cnt(*(EA::Audio::Eapd::t_outlet**)((char*)x + 0x30), velocity);
+        EA::Audio::Eapd::outlet_cnt(*(EA::Audio::Eapd::t_outlet**)((char*)x + 0x2c), f);
     }
 }
 

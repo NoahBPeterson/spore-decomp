@@ -333,16 +333,20 @@ bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int en
         pStream->GetAccessFlags();
     if (pStream->GetState() != 0)
         return false;
-    if (endian == 1)
-        return pStream->Write(pData, count * 4);
-    bool ok = true;
-    while (count != 0) {
-        uint32_t tmp = _byteswap_ulong(*pData);
-        --count;
-        ++pData;
-        if (!pStream->Write(&tmp, 4)) {
-            ok = false;
-            break;
+    bool ok;
+    if (endian == 1) {
+        ok = pStream->Write(pData, count * 4);
+    } else {
+        ok = true;
+        while (count != 0) {
+            uint32_t v = *pData;
+            count--;
+            pData++;
+            uint32_t tmp = _byteswap_ulong(v);
+            if (!pStream->Write(&tmp, 4)) {
+                ok = false;
+                break;
+            }
         }
     }
     return ok;

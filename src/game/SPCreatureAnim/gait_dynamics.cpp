@@ -5004,7 +5004,8 @@ void RetailDynamicsFoot::Update(RetailGaitParams* p, int unused, float t)
             mod = 1.0f - SmoothStep5(ext, 0.0f, kDampRangeA, 0.0f, 1.0f) * f_c0;
         float pf8 = p->f_f8;
         targetX = (fx - pf8) * p->f_84 * mod + pf8;
-        if (creature->mFootSpan.Count() == 2) {
+        FootSpan* arr = &creature->mFootSpan;
+        if (arr && static_cast<int>(arr->e - arr->b) / 0x108 == 2) {
             RetailBodyStatic* rec = &creature->static_data->bodies_begin[index];
             float r13c = rec->f13c;
             float dd = static_cast<float>(fabs(restX)) - rec->f138;
@@ -5031,7 +5032,7 @@ void RetailDynamicsFoot::Update(RetailGaitParams* p, int unused, float t)
         off.z = off.z + d.z * dpos;
         ff8 = out.y;
         fec = static_cast<float>((c - ffc) * fe8 + fec);
-        float v = fec;
+        float v = *(volatile float*)&fec;   // reloaded from memory (rounded to float) for sin/cos
         ffc = static_cast<float>(c);
         float sn = static_cast<float>(sin(static_cast<double>(v)));
         float cs = static_cast<float>(cos(static_cast<double>(v)));
@@ -5083,7 +5084,8 @@ void RetailDynamicsFoot::Update(RetailGaitParams* p, int unused, float t)
         off.y = d.y * dpos + off.y;
         off.z = off.z + d.z * dpos;
         ff8 = o2c;
-        if (creature->mFootSpan.Count() == 2) {
+        FootSpan* arr = &creature->mFootSpan;
+        if (arr && static_cast<int>(arr->e - arr->b) / 0x108 == 2) {
             RetailBodyStatic* rec = &creature->static_data->bodies_begin[index];
             float r13c = rec->f13c;
             float dd = static_cast<float>(fabs(rest_angle[0])) - rec->f138;
@@ -5284,7 +5286,7 @@ void RetailDynamicsFoot::UpdateSwingOrient(RetailGaitParams* p, float a)
         qb.z = kZeroFloat;
         qb.w = cosf(t * kHalfFloat);
         r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb);
-        *curOrient = *r;
+        curOrient->x = r->x; curOrient->y = r->y; curOrient->z = r->z; curOrient->w = r->w;
 
         if (kEnableFootRoll != 0)
             SetBendAngle(p, a, t);
@@ -5297,7 +5299,7 @@ void RetailDynamicsFoot::UpdateSwingOrient(RetailGaitParams* p, float a)
         qb2.z = kZeroFloat;
         qb2.w = cosf(ang);
         r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb2);
-        *curOrient = *r;
+        curOrient->x = r->x; curOrient->y = r->y; curOrient->z = r->z; curOrient->w = r->w;
         return;
     }
 
@@ -5315,10 +5317,13 @@ void RetailDynamicsFoot::UpdateSwingOrient(RetailGaitParams* p, float a)
     float qx1 = curOrient->x, qy1 = curOrient->y, qz1 = curOrient->z, qw1 = curOrient->w;
     float sn = sinf(t * kHalfFloat);
     float cs = cosf(t * kHalfFloat);
-    curOrient->x = ((qx1 * cs + qw1 * sn) - qz1 * 0.0f) + qy1 * 0.0f;
-    curOrient->y = ((qy1 * cs + qw1 * 0.0f) - qx1 * sn) + qz1 * 0.0f;
-    curOrient->z = ((qz1 * cs + qw1 * 0.0f) + qx1 * 0.0f) - qy1 * sn;
-    curOrient->w = ((qw1 * cs - qx1 * 0.0f) - qy1 * 0.0f) - qz1 * sn;
+    Vec4f qb;
+    qb.x = sn; qb.y = kZeroFloat; qb.z = kZeroFloat; qb.w = cs;
+    float w = qw1, x = qx1, y = qy1, z = qz1;
+    curOrient->x = ((x * cs + w * sn) - z * 0.0f) + y * 0.0f;
+    curOrient->y = ((y * cs + w * 0.0f) - x * sn) + z * 0.0f;
+    curOrient->z = ((z * cs + w * 0.0f) + x * 0.0f) - y * sn;
+    curOrient->w = ((w * cs - x * 0.0f) - y * 0.0f) - z * sn;
 
     if (kEnableFootRoll != 0)
         SetBendAngle(p, a, t);
@@ -5380,7 +5385,7 @@ void RetailDynamicsFoot::UpdateStanceOrient(RetailGaitParams* p, float a)
     qb.z = kZeroFloat;
     qb.w = cosf(t * kHalfFloat);
     r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb);
-    *curOrient = *r;
+    curOrient->x = r->x; curOrient->y = r->y; curOrient->z = r->z; curOrient->w = r->w;
 
     if (kEnableFootRoll != 0)
         SetBendAngle(p, a2, t);
@@ -5392,7 +5397,7 @@ void RetailDynamicsFoot::UpdateStanceOrient(RetailGaitParams* p, float a)
     qb2.z = kZeroFloat;
     qb2.w = cosf(ang);
     r = (Vec4f*)FUN_0099c0b0((float*)&out, (float const*)curOrient, (float const*)&qb2);
-    *curOrient = *r;
+    curOrient->x = r->x; curOrient->y = r->y; curOrient->z = r->z; curOrient->w = r->w;
 }
 
 template <typename Size>

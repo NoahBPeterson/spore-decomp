@@ -149,6 +149,8 @@ typedef double f64;
 #define VT(p) (*(void***)(p))
 struct cSPUISocialRainbow_s00e3_2580;
 struct COps {
+    // cSPUILayout
+    void  FUN_00810000();                            // 0x00810000 ctor
     // cSPUIAnimator
     void  FUN_007f83e0();                            // 0x007f83e0 ctor
     void  FUN_007f8c20();                            // 0x007f8c20 dtor
@@ -1014,7 +1016,7 @@ cSPUISocialRainbow_s00e3_2580* cSPUISocialRainbow_s00e3_2580::FUN_00e330c0()
     m08 = 0;
     *(volatile void**)&mVtbl = (void*)0x14819b0;
     *(volatile void**)&mVtbl2 = (void*)0x1481994;
-    new (&mLayout) cSPUILayout();
+    MOPS(&mLayout)->FUN_00810000();
 
     m24 = 1;
     m25 = 0;

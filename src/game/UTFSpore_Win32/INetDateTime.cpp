@@ -77,6 +77,7 @@ int  TimeStringToSeconds(const eastl::StrStub* s);              // 0x00947cd0
 static const char kLongWeekdays[7][10] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};  // 0x0143f4e8
 static const char kShortWeekdays[7][4] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};  // 0x0143f530
 static const char kShortMonths[12][4] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};  // 0x0143f54c
+static const char kLongWeekdayTable[7][10] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
 // ---- items of slice s00946dc0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -194,180 +195,147 @@ bool ParseDateTimeString(const eastl::StrStub* s, int* weekday, int* day, int* m
     eastl::StrStub tmp(s->mpBegin, s->mpEnd);
     char b[8][44];
     int type = GetDateTypeFromString(s);
-    if ((unsigned)(s->mpEnd - s->mpBegin) >= 0x30)
-        {
+    do {
+        if ((unsigned)(s->mpEnd - s->mpBegin) >= 0x30)
+            break;
+        if (type == 1) {
+            tmp.mpBegin[3] = ' ';
+            tmp.mpBegin[7] = ' ';
+            tmp.mpBegin[0xb] = ' ';
+            tmp.mpBegin[0x13] = ' ';
+            tmp.mpBegin[0x16] = ' ';
+            if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]) != 8)
+                break;
+            *weekday = EA::Internet::WeekdayStringToInteger(b[0], false);
+            *day = atoi(b[1]);
+            *month = MonthStringToInteger(b[2]);
+            {
+                int y = atoi(b[3]);
+                if ((unsigned)y < 0x32)
+                    y += 0x7d0;
+                else if ((unsigned)y < 0x64)
+                    y += 0x76c;
+                *year = y;
+            }
+            {
+                int leap = 0;
+                unsigned y = (unsigned)*year;
+                if ((y & 3) == 0) {
+                    if (y % 100 != 0)
+                        leap = 1;
+                    else if (y % 400 == 0)
+                        leap = 1;
+                }
+                *yday = kMonthDayOffset[*month] + leap + 1 + *day;
+            }
+            *hour = atoi(b[4]);
+            *min = atoi(b[5]);
+            *sec = atoi(b[6]);
             eastl::StrStubRelease(&tmp);
-            return false;
+            return true;
         }
-    if (type == 1) {
-        tmp.mpBegin[3] = ' ';
-        tmp.mpBegin[7] = ' ';
-        tmp.mpBegin[0xb] = ' ';
-        tmp.mpBegin[0x13] = ' ';
-        tmp.mpBegin[0x16] = ' ';
-        if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]) != 8)
-            {
-                eastl::StrStubRelease(&tmp);
-                return false;
+        if (type == 2 || type == 3) {
+            unsigned pos = tmp.find(',', 0);
+            unsigned len = (unsigned)(tmp.mpEnd - tmp.mpBegin);
+            if (pos >= len)
+                break;
+            if (pos + 0x11 >= len)
+                break;
+            tmp.mpBegin[pos] = ' ';
+            tmp.mpBegin[pos + 4] = ' ';
+            tmp.mpBegin[pos + 8] = ' ';
+            if (type == 2) {
+                tmp.mpBegin[pos + 0xe] = ' ';
+                tmp.mpBegin[pos + 0x11] = ' ';
+            } else {
+                tmp.mpBegin[pos + 0x10] = ' ';
+                tmp.mpBegin[pos + 0x13] = ' ';
             }
-        {
-            int wd = 0;
-            unsigned i = 0;
-            const char* p = kShortWeekdays[0];
-            do {
-                if (_stricmp(b[0], p) == 0) {
-                    wd = i + 1;
-                    break;
+            if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]) != 8)
+                break;
+            {
+                int wd = 0;
+                unsigned off = 0;
+                const char* p = kLongWeekdayTable[0];
+                int n = 0;
+                do {
+                    if (_stricmp(b[0], p) == 0) {
+                        wd = n + 1;
+                        break;
+                    }
+                    off += 10;
+                    n++;
+                    p += 10;
+                } while (off < 0x46);
+                *weekday = wd;
+            }
+            *day = atoi(b[1]);
+            *month = MonthStringToInteger(b[2]);
+            {
+                int y = atoi(b[3]);
+                if ((unsigned)y < 0x32)
+                    y += 0x7d0;
+                else if ((unsigned)y < 0x64)
+                    y += 0x76c;
+                *year = y;
+            }
+            {
+                int leap = 0;
+                unsigned y = (unsigned)*year;
+                if ((y & 3) == 0) {
+                    if (y % 100 != 0)
+                        leap = 1;
+                    else if (y % 400 == 0)
+                        leap = 1;
                 }
-                i++;
-                p += 4;
-            } while (i < 7);
-            *weekday = wd;
+                *yday = kMonthDayOffset[*month] + leap + 1 + *day;
+            }
+            *hour = atoi(b[4]);
+            *min = atoi(b[5]);
+            *sec = atoi(b[6]);
+            ((eastl::StrDtor*)&tmp)->Destroy();
+            return true;
         }
-        *day = atoi(b[1]);
-        *month = MonthStringToInteger(b[2]);
-        {
-            int y = atoi(b[3]);
-            if ((unsigned)y < 0x32)
-                y += 0x7d0;
-            else if ((unsigned)y < 0x64)
-                y += 0x76c;
-            *year = y;
-        }
-        {
-            int leap = 0;
-            unsigned y = (unsigned)*year;
-            if ((y & 3) == 0) {
-                if (y % 100 != 0)
-                    leap = 1;
-                else if (y % 400 == 0)
-                    leap = 1;
-            }
-            *yday = kMonthDayOffset[*month] + leap + 1 + *day;
-        }
-        *hour = atoi(b[4]);
-        *min = atoi(b[5]);
-        *sec = atoi(b[6]);
-        eastl::StrStubRelease(&tmp);
-        return true;
-    }
-    if (type == 2 || type == 3) {
-        unsigned pos = tmp.find(',', 0);
-        unsigned len = (unsigned)(tmp.mpEnd - tmp.mpBegin);
-        if (pos >= len)
+        if (type == 4) {
+            unsigned pos = tmp.find(':', 0);
+            unsigned len = (unsigned)(tmp.mpEnd - tmp.mpBegin);
+            tmp.mpBegin[pos] = ' ';
+            tmp.mpBegin[pos + 2] = ' ';
+            if (pos >= len)
+                break;
+            if (pos + 2 >= len)
+                break;
+            if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5], b[6]) != 7)
+                break;
+            *weekday = EA::Internet::WeekdayStringToInteger(b[0], false);
+            *month = MonthStringToInteger(b[1]);
+            *day = atoi(b[2]);
+            *hour = atoi(b[3]);
+            *min = atoi(b[4]);
+            *sec = atoi(b[5]);
             {
-                eastl::StrStubRelease(&tmp);
-                return false;
+                int y = atoi(b[6]);
+                if ((unsigned)y < 0x32)
+                    y += 0x7d0;
+                else if ((unsigned)y < 0x64)
+                    y += 0x76c;
+                *year = y;
             }
-        if (pos + 0x11 >= len)
             {
-                eastl::StrStubRelease(&tmp);
-                return false;
-            }
-        tmp.mpBegin[pos] = ' ';
-        tmp.mpBegin[pos + 4] = ' ';
-        tmp.mpBegin[pos + 8] = ' ';
-        if (type == 2) {
-            tmp.mpBegin[pos + 0xe] = ' ';
-            tmp.mpBegin[pos + 0x11] = ' ';
-        } else {
-            tmp.mpBegin[pos + 0x10] = ' ';
-            tmp.mpBegin[pos + 0x13] = ' ';
-        }
-        if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]) != 8)
-            {
-                eastl::StrStubRelease(&tmp);
-                return false;
-            }
-        *weekday = EA::Internet::WeekdayStringToInteger(b[0], true);
-        *day = atoi(b[1]);
-        *month = MonthStringToInteger(b[2]);
-        {
-            int y = atoi(b[3]);
-            if ((unsigned)y < 0x32)
-                y += 0x7d0;
-            else if ((unsigned)y < 0x64)
-                y += 0x76c;
-            *year = y;
-        }
-        {
-            int leap = 0;
-            unsigned y = (unsigned)*year;
-            if ((y & 3) == 0) {
-                if (y % 100 != 0)
-                    leap = 1;
-                else if (y % 400 == 0)
-                    leap = 1;
-            }
-            *yday = kMonthDayOffset[*month] + leap + 1 + *day;
-        }
-        *hour = atoi(b[4]);
-        *min = atoi(b[5]);
-        *sec = atoi(b[6]);
-        ((eastl::StrDtor*)&tmp)->Destroy();
-        return true;
-    }
-    if (type == 4) {
-        unsigned pos = tmp.find(':', 0);
-        unsigned len = (unsigned)(tmp.mpEnd - tmp.mpBegin);
-        tmp.mpBegin[pos] = ' ';
-        tmp.mpBegin[pos + 2] = ' ';
-        if (pos >= len)
-            {
-                eastl::StrStubRelease(&tmp);
-                return false;
-            }
-        if (pos + 2 >= len)
-            {
-                eastl::StrStubRelease(&tmp);
-                return false;
-            }
-        if (sscanf(tmp.mpBegin, "%s%s%s%s%s%s%s", b[0], b[1], b[2], b[3], b[4], b[5], b[6]) != 7)
-            {
-                eastl::StrStubRelease(&tmp);
-                return false;
-            }
-        {
-            int wd = 0;
-            unsigned i = 0;
-            const char* p = kShortWeekdays[0];
-            do {
-                if (_stricmp(b[0], p) == 0) {
-                    wd = i + 1;
-                    break;
+                int leap = 0;
+                unsigned y = (unsigned)*year;
+                if ((y & 3) == 0) {
+                    if (y % 100 != 0)
+                        leap = 1;
+                    else if (y % 400 == 0)
+                        leap = 1;
                 }
-                i++;
-                p += 4;
-            } while (i < 7);
-            *weekday = wd;
-        }
-        *month = MonthStringToInteger(b[1]);
-        *day = atoi(b[2]);
-        *hour = atoi(b[3]);
-        *min = atoi(b[4]);
-        *sec = atoi(b[5]);
-        {
-            int y = atoi(b[6]);
-            if ((unsigned)y < 0x32)
-                y += 0x7d0;
-            else if ((unsigned)y < 0x64)
-                y += 0x76c;
-            *year = y;
-        }
-        {
-            int leap = 0;
-            unsigned y = (unsigned)*year;
-            if ((y & 3) == 0) {
-                if (y % 100 != 0)
-                    leap = 1;
-                else if (y % 400 == 0)
-                    leap = 1;
+                *yday = kMonthDayOffset[*month] + leap + 1 + *day;
             }
-            *yday = kMonthDayOffset[*month] + leap + 1 + *day;
+            ((eastl::StrDtor*)&tmp)->Destroy();
+            return true;
         }
-        ((eastl::StrDtor*)&tmp)->Destroy();
-        return true;
-    }
+    } while (0);
     eastl::StrStubRelease(&tmp);
     return false;
 }

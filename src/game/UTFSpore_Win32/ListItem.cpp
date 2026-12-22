@@ -493,6 +493,21 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
         return;
     }
     case 7:
+    {
+        wchar_t* pBegin = mMarkerText.mpBegin;
+        if (pBegin != mMarkerText.mpEnd) {
+            *pBegin = 0;
+            mMarkerText.mpEnd = pBegin;
+        }
+        if (index - 1 < 0x1a) {
+            ((wstring*)pStr)->push_back(static_cast<wchar_t>(index + 0x60));
+            ((wstring*)pStr)->push_back(L'.');
+            return;
+        }
+        ((wstring*)pStr)->push_back(L'?');
+        ((wstring*)pStr)->push_back(L'.');
+        return;
+    }
     case 8:
     {
         wchar_t* pBegin = mMarkerText.mpBegin;
@@ -500,8 +515,12 @@ void EA::XHTML::Layout::ListItem::FormatMarkerText(unsigned int index)
             *pBegin = 0;
             mMarkerText.mpEnd = pBegin;
         }
-        wchar_t baseChar = (mListStyleType == 7) ? 0x60 : 0x40;
-        ((wstring*)pStr)->push_back((index - 1 < 0x1a) ? static_cast<wchar_t>(index + baseChar) : L'?');
+        if (index - 1 < 0x1a) {
+            ((wstring*)pStr)->push_back(static_cast<wchar_t>(index + 0x40));
+            ((wstring*)pStr)->push_back(L'.');
+            return;
+        }
+        ((wstring*)pStr)->push_back(L'?');
         ((wstring*)pStr)->push_back(L'.');
         return;
     }

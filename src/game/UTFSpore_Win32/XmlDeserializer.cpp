@@ -1045,19 +1045,24 @@ bool XmlReaderState_s0099_afe0::Fixup(IList_s0099_afe0* list)
 LazyReference* XmlReaderState_s0099_afe0::CreateLazyReference(SerItem* base, PropInfo* prop, SerItem* value, int count)
 {
   StackAlloc* pool = Pool();
-  LazyReference* obj = 0;
-  if ((int)(pool->blkEnd - pool->objBegin - 0x38) >= 0 || ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x38)) {
-    char* mem = pool->objBegin;
-    pool->objBegin = mem + 0x38;
-    pool->objEnd = mem + 0x38;
-    obj = (LazyReference*)mem;
-    if (obj) {
-      obj->node.prev = 0;
-      obj->node.next = 0;
-      obj->children.prev = &obj->children;
-      obj->children.next = &obj->children;
+  LazyReference* obj;
+  do {
+    if ((int)(pool->blkEnd - pool->objBegin - 0x38) >= 0 ||
+        ((EA::Allocator::StackAllocator_s0092_8b00*)pool)->AllocateNewBlock(0x38)) {
+      char* mem = pool->objBegin;
+      pool->objBegin = mem + 0x38;
+      pool->objEnd = mem + 0x38;
+      obj = (LazyReference*)mem;
+      if (obj) {
+        obj->node.prev = 0;
+        obj->node.next = 0;
+        obj->children.prev = &obj->children;
+        obj->children.next = &obj->children;
+        break;
+      }
     }
-  }
+    obj = 0;
+  } while (0);
   obj->base = *base;
   obj->prop = prop;
   obj->value = *value;
@@ -1395,31 +1400,36 @@ uint32_t XmlReaderState_s0099_afe0::Read()
   bool ok = true;
   mCollection->RemoveAll();
   bool more = mReader->Next();
-  while (more && mReader->GetNodeType() != 1)
+  while (more) {
+    if (mReader->GetNodeType() == 1)
+      break;
     more = mReader->Next();
+  }
   if (!more) {
     Report(((cEapdMessage*)mReader)->GetType());
     ok = false;
   } else {
-    bool parsed = false;
-    if (wcscmp(mReader->GetName(), L"graph") == 0) {
-      parsed = ReadGraph();
-    } else {
-      if (wcscmp(mReader->GetName(), L"object") != 0) {
-        Report(0x2fc50001);
-        return 0;
-      }
-      uint32_t id = 0;
-      IUnknown32_s0099_afe0* obj = ReadObject(&id);
-      if (obj) {
+    do {
+      if (wcscmp(mReader->GetName(), L"graph") == 0) {
+        if (!ReadGraph()) {
+          ok = false;
+          break;
+        }
+      } else {
+        if (wcscmp(mReader->GetName(), L"object") != 0) {
+          Report(0x2fc50001);
+          return 0;
+        }
+        uint32_t id = 0;
+        IUnknown32_s0099_afe0* obj = ReadObject(&id);
+        if (!obj) {
+          ok = false;
+          break;
+        }
         ((Misc34*)mCollection)->FUN_00998fc0(obj);
-        parsed = true;
       }
-    }
-    if (parsed)
       Fixup(&mLazyReferences);
-    else
-      ok = false;
+    } while (0);
   }
   {
     INode* anchor = &mLazyReferences.anchor;

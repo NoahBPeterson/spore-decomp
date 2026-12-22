@@ -80,6 +80,8 @@ struct HIter {
     void** mpBucket;
     HIter() {}
     HIter(const HIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    HIter(void* n, void** b) : mpNode(n), mpBucket(b) {}
+    explicit HIter(void** b) : mpNode(*b), mpBucket(b) {}
 };
 
 struct InsertRet {
@@ -343,19 +345,13 @@ HashNode* HashA::DoFindNode(HashNode* pHead, const wchar_t* const& key, unsigned
 // @ 0x009020b0
 HIter HashA::Find(const wchar_t* const& key)
 {
-    unsigned int h = (key != 0) ? EA::Hash::FNV1_String16(key, 0x811c9dc5u, 0) : 0;
-    unsigned int cnt = mnBucketCount;
-    void** pBucket = mpBucket + (h % cnt);
-    HashNode* n = DoFindNode((HashNode*)*pBucket, key, h);
-    HIter it;
-    if (n != 0) {
-        it.mpNode = n;
-        it.mpBucket = pBucket;
-    } else {
-        it.mpNode = mpBucket[cnt];
-        it.mpBucket = mpBucket + cnt;
-    }
-    return it;
+    const wchar_t* const p = key;
+    unsigned int hash = p ? EA::Hash::FNV1_String16(p, 0x811c9dc5u, 0) : 0;
+    unsigned int nbuckets = mnBucketCount;
+    void** buckets = mpBucket;
+    void** slot = buckets + (hash % nbuckets);
+    HashNode* found = DoFindNode((HashNode*)*slot, key, hash);
+    return found ? HIter(found, slot) : HIter(buckets + nbuckets);
 }
 
 // @ 0x00902140
@@ -427,15 +423,14 @@ wchar_t* EA::XML::DuplicateTokenString(const wchar_t* str, TokenIOContext* ctx)
     wchar_t* p = (wchar_t*)ctx->mAllocator.Allocate(len * 2 + 2);
     if (p == 0)
         return 0;
-    const wchar_t* q = str;
+    int i = 0;
     do {
-        wchar_t c = *q;
-        *p = c;
-        ++q;
-        ++p;
+        wchar_t c = str[i];
+        p[i] = c;
+        ++i;
         if (c == 0) break;
     } while (1);
-    return p - (len + 1);
+    return p;
 }
 
 // @ 0x00902460

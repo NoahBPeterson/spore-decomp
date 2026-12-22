@@ -35,6 +35,7 @@ struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
     void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
 };
 void operator delete[](void*);  // 0x00f47380
+void __cdecl operator delete(void* p);  // 0x00f47380
 void* operator new[](unsigned int, unsigned int, unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473d0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 int FUN_00921340(unsigned int);  // 0x00921340
@@ -217,24 +218,69 @@ struct TraceHashtable {
 }
 namespace EA {
 namespace Trace {
-struct TempNode { int a, b, c; char* mpHelper; TempNode* mpNext; };
+struct TempHelper_s009255f0 {
+    ~TempHelper_s009255f0();
+};
+struct TempNode { int a, b, c; TempHelper_s009255f0* mpHelper; TempNode* mpNext; };
+struct TempIterator_s009255f0 {
+    TempNode*  mpNode;
+    TempNode** mpBucket;
+    TempIterator_s009255f0(TempNode* pNode, TempNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit TempIterator_s009255f0(TempNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    TempIterator_s009255f0& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    TempNode* operator->() const { return mpNode; }
+    bool operator!=(const TempIterator_s009255f0& x) const { return mpNode != x.mpNode; }
+};
 }
 }
 namespace EA {
 namespace Trace {
+struct TempTable_s009255f0 {
+    int pad0;
+    TempNode** mpBucketArray;            // +0x04
+    unsigned mnBucketCount;              // +0x08
+    unsigned mnElementCount;             // +0x0c
+    void DoFreeNodes(TempNode** begin, unsigned count);  // 0x007611f0
+    TempIterator_s009255f0 begin()
+    {
+        TempIterator_s009255f0 i(mpBucketArray);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    TempIterator_s009255f0 end() { return TempIterator_s009255f0(mpBucketArray + mnBucketCount); }
+    void clear()
+    {
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+};
 class TempTraceHelperMap { public:
     EA::Thread::Mutex_s0092_45b0 mMutex;                // +0
-    struct {
-        int pad0;
-        TempNode** mpBucketArray;            // +0x34 (this+0x30 + 4)
-        unsigned mnBucketCount;              // +0x38
-        unsigned mnElementCount;             // +0x3c
-        void DoFreeNodes(TempNode** begin, unsigned count);  // 0x007611f0
-    } mTable;                                // +0x30
+    TempTable_s009255f0 mTable;                         // +0x30
     char pad40[0x50 - 0x40];
     bool mbHelpersReserved;                  // +0x50
     void ReleaseHelpers();
 };
+inline TempHelper_s009255f0::~TempHelper_s009255f0()
+{
+    TraceHelperTable* const p = g_01668e9c->field;
+    if (p)
+        p->ReleaseHelper((TraceHelper_s0092_45b0*)this);
+}
 }
 }
 // ---- items of slice s009245b0 end
@@ -629,27 +675,9 @@ namespace EA { namespace Trace {
 void TempTraceHelperMap::ReleaseHelpers()
 {
     ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(&g_timeout_143dffc)));
-    TempNode** pBucket = mTable.mpBucketArray;
-    TempNode* pNode = *pBucket;
-    if (!pNode) {
-        do { ++pBucket; } while (*pBucket == 0);
-        pNode = *pBucket;
-    }
-    TempNode* pEnd = mTable.mpBucketArray[mTable.mnBucketCount];
-    while (pNode != pEnd) {
-        char* h = pNode->mpHelper;
-        if (h) {
-            TraceHelperTable* t = g_01668e9c->field;
-            if (t) t->ReleaseHelper((TraceHelper_s0092_45b0*)h);
-            operator delete[](h);
-        }
-        pNode = pNode->mpNext;
-        if (!pNode) {
-            do { pNode = pBucket[1]; ++pBucket; } while (!pNode);
-        }
-    }
-    mTable.DoFreeNodes(mTable.mpBucketArray, mTable.mnBucketCount);
-    mTable.mnElementCount = 0;
+    for (TempIterator_s009255f0 it = mTable.begin(), itEnd = mTable.end(); it != itEnd; ++it)
+        delete it->mpHelper;
+    mTable.clear();
     mbHelpersReserved = false;
     ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }

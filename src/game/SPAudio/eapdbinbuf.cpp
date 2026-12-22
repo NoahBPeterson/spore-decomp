@@ -542,6 +542,7 @@ void binbuf_addv(t_binbuf* b, const char* fmt, ...)
     t_atom av[100];
     int n = 0;
     va_list ap;
+    int done = 0;
 
     va_start(ap, fmt);
     for (;;) {
@@ -571,9 +572,11 @@ void binbuf_addv(t_binbuf* b, const char* fmt, ...)
             av[n].a_w.w_symbol = va_arg(ap, t_symbol);
             break;
         default:
-            binbuf_add(b, n, av);
-            return;
+            done = 1;
+            break;
         }
+        if (done)
+            break;
         n++;
     }
     binbuf_add(b, n, av);

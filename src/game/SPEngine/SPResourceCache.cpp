@@ -522,11 +522,13 @@ char CacheKeyCheck::HasKey(int* p)
 // @ 0x006afc40
 __int64 AtomicPair::SwapHead(int node, __int64 expected)
 {
-    __int64 e = AtomicRead64((volatile unsigned __int64*)&expected);
-    unsigned hi = ((unsigned)((unsigned __int64)e >> 32) | (unsigned)(node >> 31)) + 1;
-    __int64 nv = ((__int64)hi << 32) | (unsigned)node;
-    __int64 old = _InterlockedCompareExchange64((volatile __int64*)this, nv, e);
-    return (old & 0xFFFFFFFF00000000LL) | (unsigned __int64)(old == e);
+    __int64* head = (__int64*)this;
+    unsigned lo = (unsigned)node;
+    unsigned hi = (unsigned)((unsigned __int64)expected >> 32);
+    hi = (hi | (unsigned)(node >> 31)) + 1;
+    __int64 nv = ((__int64)hi << 32) | lo;
+    __int64 old = _InterlockedCompareExchange64((volatile __int64*)head, nv, expected);
+    return (old & 0xFFFFFFFF00000000LL) | (unsigned __int64)(old == expected);
 }
 
 // @ 0x006afcb0

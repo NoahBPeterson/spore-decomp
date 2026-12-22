@@ -76,6 +76,9 @@ struct WString {
 wchar_t* CharStringUninitializedFillN(wchar_t* p, unsigned n, wchar_t c);   // 0x00571e20
 extern "C" void     FillN_00674170(wchar_t* p, unsigned n, wchar_t c) throw(...);                         // 0x00674170
 void* operator new(unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
+void* operator new[](unsigned size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+extern const char kStringName[];   // 0x013f2150  "EASTL"
+extern const char kStringFile[];   // 0x013ebb38  EASTL allocator.h path
 struct ICoreAllocator {
     virtual void  v0();
     virtual void  v1();
@@ -90,6 +93,18 @@ static inline wchar_t* CharTypeMoveBackward(const wchar_t* first, const wchar_t*
     unsigned n = (unsigned)(last - first);
     return (wchar_t*)memmove(destEnd - n, first, n * 2);
 }
+template <class T> static inline const T& MaxAlt0092ea90(const T& a, const T& b) { return a < b ? b : a; }
+static inline wchar_t* FillNew0092ea90(wchar_t* pDest, unsigned n, const wchar_t c) {
+    wchar_t* const pEnd = pDest + n;
+    while (pDest < pEnd)
+        *pDest++ = c;
+    return pEnd;
+}
+static inline wchar_t* UninitializedCopy0092ea90(const wchar_t* pFirst, const wchar_t* pLast, wchar_t* pDest) {
+    memcpy(pDest, pFirst, (unsigned)(pLast - pFirst) * sizeof(wchar_t));
+    return pDest + (pLast - pFirst);
+}
+static inline unsigned GetNewCapacity0092ea90(unsigned nCapacity) { return nCapacity > 8 ? 2 * nCapacity : 8; }
 struct Entry {
     int      mType;       // +0x00  1 = directory, 2 = file
     WString  mName;       // +0x04
@@ -312,35 +327,31 @@ __declspec(noinline) Entry& Deque::back()
 __declspec(noinline) void WString::insert(wchar_t* p, unsigned n, wchar_t c)
 {
     if (n) {
-        if (n + 1 <= (unsigned)(mpCapacity - mpEnd)) {
-            const unsigned nElementsAfter = (unsigned)(mpEnd - p);
-            wchar_t* pOldEnd = mpEnd;
-            if (n <= nElementsAfter) {
-                CharStringUninitializedCopy(pOldEnd - n + 1, pOldEnd + 1, pOldEnd + 1);
+        if ((unsigned)(mpCapacity - mpEnd) >= (n + 1)) {
+            const unsigned nAfter = (unsigned)(mpEnd - p);
+            wchar_t* const pOldEnd = mpEnd;
+            if (nAfter >= n) {
+                UninitializedCopy0092ea90((mpEnd - n) + 1, mpEnd + 1, mpEnd + 1);
                 mpEnd += n;
-                CharTypeMoveBackward(p, pOldEnd - n + 1, pOldEnd + 1);
+                memmove(p + n, p, ((nAfter - n) + 1) * sizeof(wchar_t));
                 FillN_00674170(p, n, c);
-            } else {
-                CharStringUninitializedFillN(mpEnd + 1, n - nElementsAfter - 1, c);
-                mpEnd += n - nElementsAfter;
-                CharStringUninitializedCopy(p, pOldEnd + 1, mpEnd);
-                mpEnd += nElementsAfter;
-                FillN_00674170(p, nElementsAfter + 1, c);
             }
-        } else {
+            else {
+                CharStringUninitializedFillN(mpEnd + 1, n - nAfter - 1, c);
+                mpEnd += n - nAfter;
+                UninitializedCopy0092ea90(p, pOldEnd + 1, mpEnd);
+                mpEnd += nAfter;
+                FillN_00674170(p, nAfter + 1, c);
+            }
+        }
+        else {
             const unsigned nOldSize = (unsigned)(mpEnd - mpBegin);
-            const unsigned nOldCap = (unsigned)((mpCapacity - mpBegin) - 1);
-            unsigned grown = nOldCap > 8 ? nOldCap * 2 : 8;
-            unsigned want = nOldSize + n;
-            const unsigned nLength = (want > grown ? want : grown) + 1;
-            wchar_t* pNewBegin = (wchar_t*)operator new(nLength * 2, "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-            wchar_t* pNewEnd = pNewBegin;
-            pNewEnd = CharStringUninitializedCopy(mpBegin, p, pNewEnd);
-            wchar_t* qEnd = pNewEnd + n;
-            for (wchar_t* q = pNewEnd; q < qEnd; ++q)
-                *q = c;
-            pNewEnd = CharStringUninitializedCopy(p, mpEnd, qEnd);
+            const unsigned nOldCapacity = (unsigned)((mpCapacity - mpBegin) - 1);
+            const unsigned nLength = MaxAlt0092ea90(GetNewCapacity0092ea90(nOldCapacity), nOldSize + n) + 1;
+            wchar_t* const pNewBegin = (wchar_t*)operator new[](nLength * sizeof(wchar_t), kStringName, 0, 0, kStringFile, 0xd1);
+            wchar_t* pNewEnd = UninitializedCopy0092ea90(mpBegin, p, pNewBegin);
+            pNewEnd = FillNew0092ea90(pNewEnd, n, c);
+            pNewEnd = UninitializedCopy0092ea90(p, mpEnd, pNewEnd);
             *pNewEnd = 0;
             DeallocateSelf();
             mpBegin = pNewBegin;

@@ -660,33 +660,41 @@ CPL::CPL()
   mbFlag = true;
 }
 
+struct VariantPOD {
+  unsigned char mData[0x10];
+  unsigned short mFlags;
+  unsigned short mTypeId;
+};
+
 // @ 0x00828740
 void CPL::func20h()
 {
   for (Elem* it = mProperties.mpBegin; it != mProperties.mpEnd; ++it) {
     if ((it->mFlags & 5) == 0) continue;
     it->mFlags &= ~4;
-    Variant tmp;
+    VariantPOD tmp;
+    tmp.mFlags = 0;
+    tmp.mTypeId = 0;
     Variant* src = &it->mVariant;
     if (it->mVariant.mTypeId == 0x1d00) {
       void* obj = VarData(&it->mVariant);
       bool (*fn)(Variant*, void*) = obj ? *(bool (**)(Variant*, void*))obj : 0;
       if (!fn) continue;
-      if (!fn(&tmp, *(void**)((char*)obj + 4))) continue;
-      src = &tmp;
+      if (!fn((Variant*)&tmp, *(void**)((char*)obj + 4))) continue;
+      src = (Variant*)&tmp;
     }
     IWindow* w = (IWindow*)mLayout.FindWindowByID((int)it->first, 1);
     if (!w) continue;
     if (src->mTypeId > 5 && src->mTypeId < 0xf) {
-      Variant conv;
+      VariantPOD conv;
       conv.mFlags = 2;
       conv.mTypeId = 0xd;
-      conv = *src;
+      *(Variant*)&conv = *src;
       const void* pv = (conv.mTypeId == 0xd || conv.mTypeId == 0x10)
-                           ? VarData(&conv)
+                           ? VarData((Variant*)&conv)
                            : (const void*)&kDefaultFloatValue;
       float val = *(const float*)pv;
-      if (conv.mFlags & 4) conv.Destruct(0);
+      if (conv.mFlags & 4) ((Variant*)&conv)->Destruct(0);
       IWindow* bar = (IWindow*)w->Cast(0x10edf11);
       if ((it->mFlags & 2) && bar) {
         float c = val;

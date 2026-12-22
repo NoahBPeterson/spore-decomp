@@ -1873,43 +1873,77 @@ bool cAppSystem::LoadPlugins()
     return true;
 }
 
+extern "C" RCObj** __cdecl CopyBackward(RCObj** first, RCObj** last, RCObj** destEnd); // 0x00ac97a0
+
+inline void operator delete(void*, void*) {}
+namespace port_007e89c0 {
+extern "C" void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
+extern "C" void __cdecl Deallocate(void* p); // 0x00f47380
+static const char kAllocatorFile_s007e89c0[] =
+    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
+static const char kAllocatorName_s007e89c0[] = "ArgScript";
+struct RefObject_s007e89c0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct Element_s007e89c0 {
+    RefObject_s007e89c0* mpObject;
+    Element_s007e89c0(const Element_s007e89c0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Element_s007e89c0() { if (mpObject) mpObject->Release(); }
+    Element_s007e89c0& operator=(const Element_s007e89c0& x)
+    {
+        RefObject_s007e89c0* const pNew = x.mpObject;
+        RefObject_s007e89c0* const pOld = mpObject;
+        if (pNew != pOld) {
+            if (pNew)
+                pNew->AddRef();
+            mpObject = pNew;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+Element_s007e89c0* CopyBackward(Element_s007e89c0* first, Element_s007e89c0* last, Element_s007e89c0* resultEnd); // 0x00ac97a0
+static __forceinline Element_s007e89c0* Relocate(Element_s007e89c0* first, Element_s007e89c0* last, Element_s007e89c0* dest)
+{
+    return (Element_s007e89c0*)memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+}
+
 // @ 0x007e89c0
 void RCVec::DoInsertValue(RCObj** position, RCObj* const* value)
 {
+    typedef port_007e89c0::Element_s007e89c0 Element;
     if (mpEnd != mpCapacity) {
-        RCObj* const* pValue = value;
-        if (value >= position && value < mpEnd) ++pValue;
-        RCObj** pEnd = mpEnd;
-        if (pEnd) {
-            *pEnd = pEnd[-1];
-            if (*pEnd) (*pEnd)->AddRef();
-        }
-        FUN_00ac97a0(position, mpEnd - 1, mpEnd);
-        RCObj* nv = *pValue;
-        RCObj* old = *position;
-        if (nv != old) {
-            if (nv) nv->AddRef();
-            *position = nv;
-            if (old) old->Release();
-        }
+        const Element* pValue = (const Element*)value;
+        if (pValue >= (Element*)position && pValue < (Element*)mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) Element(*((Element*)mpEnd - 1));
+        port_007e89c0::CopyBackward((Element*)position, (Element*)mpEnd - 1, (Element*)mpEnd);
+        *(Element*)position = *pValue;
         ++mpEnd;
-        return;
+    } else {
+        const unsigned nPreviousSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPreviousSize > 0 ? 2 * nPreviousSize : 1;
+        Element* pNewData;
+        if (nNewSize) {
+            const unsigned nBytes = nNewSize * sizeof(Element);
+            pNewData = (Element*)port_007e89c0::Allocate(nBytes, port_007e89c0::kAllocatorName_s007e89c0, 0, 0, port_007e89c0::kAllocatorFile_s007e89c0, 0xd1);
+        } else {
+            pNewData = 0;
+        }
+        Element* pNewEnd = port_007e89c0::Relocate((Element*)mpBegin, (Element*)position, pNewData);
+        ::new ((void*)pNewEnd) Element(*(const Element*)value);
+        ++pNewEnd;
+        pNewEnd = port_007e89c0::Relocate((Element*)position, (Element*)mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            port_007e89c0::Deallocate(mpBegin);
+        mpBegin = (RCObj**)pNewData;
+        mpEnd = (RCObj**)pNewEnd;
+        mpCapacity = (RCObj**)(pNewData + nNewSize);
     }
-    size_t n = mpEnd - mpBegin;
-    size_t newCap = n ? n * 2 : 1;
-    RCObj** p = newCap ? (RCObj**)operator_new(newCap * 4, "App", 0, 0, kEastlAllocFile, 0xd1) : 0;
-    size_t before = (char*)position - (char*)mpBegin;
-    RCObj** newPos = (RCObj**)memcpy(p, mpBegin, before) + (before >> 2);
-    if (newPos) {
-        *newPos = *value;
-        if (*newPos) (*newPos)->AddRef();
-    }
-    size_t after = (char*)mpEnd - (char*)position;
-    RCObj** newEnd = (RCObj**)memcpy(newPos + 1, position, after) + (after >> 2);
-    if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
-    mpEnd = newEnd;
-    mpBegin = p;
-    mpCapacity = p + newCap;
 }
 
 // @ 0x007e8ba0
@@ -2567,13 +2601,81 @@ extern "C" void* __cdecl UI_new(void) { return 0; }
 
 extern "C" int __cdecl ASN1_GENERALIZEDTIME_check(void) { return 0; }
 
+// Local stand-ins for the OpenSSL ASN.1 string and tm layouts (no header defines them here).
+struct Asn1Str_s011c8ff0 { int length; int type; unsigned char* data; long flags; };
+struct Tm_s011c8ff0 { int tm_sec, tm_min, tm_hour, tm_mday, tm_mon, tm_year, tm_wday, tm_yday, tm_isdst; };
+extern "C" void* __cdecl ASN1_STRING_type_new(int type);
+extern "C" void* __cdecl OPENSSL_gmtime(const void* timer, void* result); // 0x011c9300
+extern "C" int __cdecl BIO_snprintf(char* buf, int size, const char* fmt, ...); // 0x0118a480
+extern "C" unsigned int __cdecl strlen(const char* s);
+
 // @ 0x011c8ff0
-extern "C" int __cdecl ASN1_UTCTIME_set_string(void) { return 0; }
+extern "C" void* __cdecl ASN1_GENERALIZEDTIME_set(void* s, long t)
+{
+    char* p;
+    Tm_s011c8ff0* ts;
+    Tm_s011c8ff0 data;
+    unsigned len = 20;
+    Asn1Str_s011c8ff0* asn = (Asn1Str_s011c8ff0*)s;
+    if (asn == 0)
+        asn = (Asn1Str_s011c8ff0*)ASN1_STRING_type_new(24);
+    if (asn == 0)
+        return 0;
+    ts = (Tm_s011c8ff0*)OPENSSL_gmtime(&t, &data);
+    if (ts == 0)
+        return 0;
+    p = (char*)asn->data;
+    if (p == 0 || (unsigned)asn->length < len) {
+        p = (char*)CRYPTO_malloc(len, ".\\crypto\\asn1\\a_gentm.c", 226);
+        if (p == 0) {
+            ERR_put_error(13, 185, 65, 0, 0);
+            return 0;
+        }
+        if (asn->data != 0)
+            CRYPTO_free(asn->data);
+        asn->data = (unsigned char*)p;
+    }
+    BIO_snprintf(p, len, "%04d%02d%02d%02d%02d%02dZ", ts->tm_year + 1900,
+                 ts->tm_mon + 1, ts->tm_mday, ts->tm_hour, ts->tm_min, ts->tm_sec);
+    asn->length = (int)strlen(p);
+    asn->type = 24;
+    return asn;
+}
 
 extern "C" int __cdecl ASN1_UTCTIME_check(void) { return 0; }
 
 // @ 0x011c9210
-extern "C" int __cdecl ASN1_GENERALIZEDTIME_set(void) { return 0; }
+extern "C" void* __cdecl ASN1_UTCTIME_set(void* s, long t)
+{
+    char* p;
+    Tm_s011c8ff0* ts;
+    Tm_s011c8ff0 data;
+    unsigned len = 20;
+    Asn1Str_s011c8ff0* asn = (Asn1Str_s011c8ff0*)s;
+    if (asn == 0)
+        asn = (Asn1Str_s011c8ff0*)ASN1_STRING_type_new(23);
+    if (asn == 0)
+        return 0;
+    ts = (Tm_s011c8ff0*)OPENSSL_gmtime(&t, &data);
+    if (ts == 0)
+        return 0;
+    p = (char*)asn->data;
+    if (p == 0 || (unsigned)asn->length < len) {
+        p = (char*)CRYPTO_malloc(len, ".\\crypto\\asn1\\a_utctm.c", 206);
+        if (p == 0) {
+            ERR_put_error(13, 187, 65, 0, 0);
+            return 0;
+        }
+        if (asn->data != 0)
+            CRYPTO_free(asn->data);
+        asn->data = (unsigned char*)p;
+    }
+    BIO_snprintf(p, len, "%02d%02d%02d%02d%02d%02dZ", ts->tm_year % 100,
+                 ts->tm_mon + 1, ts->tm_mday, ts->tm_hour, ts->tm_min, ts->tm_sec);
+    asn->length = (int)strlen(p);
+    asn->type = 23;
+    return asn;
+}
 
 
 // @ 0x011c9330
@@ -2615,14 +2717,28 @@ extern "C" void __cdecl FUN_01199db0(...);
 extern "C" void __cdecl FUN_011def30(int);  // defined below; called by 0x011ce0c0
 extern "C" BN_CTX* __cdecl FUN_01187a80(void);  // BN_CTX_new, C linkage as this translation unit uses it
 
+extern "C" char g_015cf798[]; // 0x015cf798
+
 // @ 0x011ca400
-extern "C" void* ENGINE_get_default_ECDSA(void);
+extern "C" void* __cdecl ENGINE_get_default_ECDSA(void)
+{
+    return (void*)g_015cf798;
+}
+
+extern "C" char g_016f22dc[]; // 0x016f22dc  ECDSA engine table
+extern "C" void* __cdecl engine_table_select(void* table, int nid);
 
 // @ 0x011cac10
-extern "C" void* ECDSA_OpenSSL(void);
+extern "C" void* __cdecl ECDSA_OpenSSL(void)
+{
+    return engine_table_select(g_016f22dc, 1);
+}
 
 // @ 0x011cac20
-extern "C" void* ECDSA_METHOD_new(void* meth);
+extern "C" void* __cdecl ECDSA_METHOD_new(void* meth)
+{
+    return *(void**)((char*)meth + 24);
+}
 
 
 // @ 0x011cd0f0

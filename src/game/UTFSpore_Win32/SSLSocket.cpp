@@ -507,21 +507,22 @@ char __fastcall StreamSSLSocket_Connect(void* self)
 // @ 0x00950a20
 char __fastcall StreamSSLSocket_SaveClientSession(void* self)
 {
-    if (PTR(self, 0x90) == 0)
-        return 0;
-    if (I32(self, 0x9c) == 0)
-        return 0;
-    char buf[0x20];
-    buf[0] = 0;
-    ((Sock*)self)->GetSessionName(buf);
-    void* sess = ((EA::SSL::SSLManager*)PTR(self, 0x9c))->GetSession(buf, 1);
-    if (sess != 0) {
-        Fn01181810(PTR(self, 0x90), sess);
-        SSL_SESSION_free(sess);
+    if (PTR(self, 0x90) != 0 && I32(self, 0x9c) != 0) {
+        FStr32_s0094_fb80 name;
+        name.mpBuffer = name.mBuffer;
+        name.mpEnd = name.mBuffer;
+        name.mpBegin = name.mBuffer;
+        name.mpCap = name.mBuffer + 32;
+        name.mBuffer[0] = 0;
+        ((Sock*)self)->GetSessionName(&name);
+        void* sess = ((EA::SSL::SSLManager*)PTR(self, 0x9c))->GetSession(name.mpBegin, 1);
+        if (sess != 0) {
+            Fn01181810(PTR(self, 0x90), sess);
+            SSL_SESSION_free(sess);
+        }
+        if (name.mpCap - name.mpBegin > 1 && name.mpBegin != 0 && name.mpBegin != name.mpBuffer)
+            operator delete[](name.mpBegin);
     }
-    int len = (int)(B(buf + 0x20) - buf);
-    if (len > 1 && buf != 0 && buf != buf + 0x20)
-        operator delete[](buf);
     return 0;
 }
 

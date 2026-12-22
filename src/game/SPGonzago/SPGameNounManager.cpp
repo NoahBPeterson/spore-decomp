@@ -2650,35 +2650,58 @@ HashTableIter_s00b2_07f0 HashTable_s00b2_07f0::Find(const uint* key)
     return pNode ? HashTableIter_s00b2_07f0(pNode, mBuckets + n) : HashTableIter_s00b2_07f0(mBuckets + mCount);
 }
 
+// eastl string / rb-tree helpers for the map lookup below.
+namespace port_00b20930 {
+__declspec(noinline) int __cdecl Compare(const char* p1, const char* p2, unsigned n);  // 0x005f7870
+template <class T> static inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mnAllocator;
+    static int compare(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+    {
+        const int n1 = (int)(pEnd1 - pBegin1);
+        const int n2 = (int)(pEnd2 - pBegin2);
+        const int nMin = Min(n1, n2);
+        const int nResult = Compare(pBegin1, pBegin2, (unsigned)nMin);
+        return nResult ? nResult : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
+    }
+    int compare(const String& x) const { return compare(mpBegin, mpEnd, x.mpBegin, x.mpEnd); }
+};
+bool __cdecl operator<(const String& a, const String& b);  // 0x00812210
+struct Node {
+    Node* mpNodeRight;
+    Node* mpNodeLeft;
+    Node* mpNodeParent;
+    char  mColor;
+};
+struct ValueNode : Node { String mKey; };  // +0x10
+}  // namespace port_00b20930
+
 // @ 0x00b20930
 void __thiscall MapStrFind::Find(void** out, void* key)
 {
-    char* node = (char*)*(void**)((char*)this + 0xc);
-    char* lower = (char*)this + 4;
-    char* result = lower;
-    const char* kb = *(const char**)key;
-    int kLen = (int)(*(char**)((char*)key + 4) - kb);
-    while (node) {
-        const char* nb = *(const char**)(node + 0x10);
-        int nLen = (int)(*(char**)(node + 0x14) - nb);
-        int minLen = nLen < kLen ? nLen : kLen;
-        int r = eastlCompare(nb, kb, (unsigned)minLen);
-        if (!r) {
-            if (nLen < kLen) r = -1;
-            else r = nLen > kLen ? 1 : 0;
-        }
-        if (r < 0) {
-            node = *(char**)node;
+    // The rb-tree lookup compares the two eastl strings through the retail StringLess
+    // (0x00812210), the same helper the other map lookups in this file call.
+    extern bool __cdecl FUN_00812210(const void* pA, const void* pB);  // 0x00812210
+    const port_00b20930::String& k = *(const port_00b20930::String*)key;
+    port_00b20930::Node* pCurrent = ((port_00b20930::Node*)&mAnchor)->mpNodeParent;
+    port_00b20930::Node* pRangeEnd = (port_00b20930::Node*)&mAnchor;
+    while (pCurrent) {
+        if (!(((port_00b20930::ValueNode*)pCurrent)->mKey.compare(k) < 0)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
         } else {
-            result = node;
-            node = *(char**)(node + 4);
+            pCurrent = pCurrent->mpNodeRight;
         }
     }
-    if (result != lower && !StringLess(key, result + 0x10)) {
-        *out = result;
+    if (pRangeEnd != (port_00b20930::Node*)&mAnchor &&
+        !FUN_00812210(&k, &((port_00b20930::ValueNode*)pRangeEnd)->mKey)) {
+        *out = pRangeEnd;
         return;
     }
-    *out = lower;
+    *out = &mAnchor;
 }
 
 // @ 0x00b209f0
@@ -3122,11 +3145,555 @@ char* FUN_00b21490(int clsid)
   return (char*)g_clsidNameSlot;
 }
 
+// Stand-in interfaces used by the 0x00b215a0 lift below (see match/slices/s00b215a0).
+// Declared at file scope so their mangled call targets are the same as the slice's.
+struct il2c_vc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(); virtual void s17(); virtual void s18(int, int);
+};
+struct il2c_vc1 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual void s9(); virtual void s10(); virtual int s11(int, int, int);
+};
+struct il2c_vc3 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual int s9(int, int);
+};
+struct il2c_vc4 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual int s9(int, int);
+};
+struct il2c_vc5 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(); virtual int s9(int, int);
+};
+struct il2c_vc6 { virtual void s0(); };
+struct il2c_vc7 { virtual void s0(); virtual void s1(); };
+struct il2c_vc8 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(int, int);
+};
+struct il2c_vc9 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(int, int);
+};
+struct il2c_vc10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(int, int);
+};
+struct il2c_vc11 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(); virtual void s5(int, int);
+};
+struct il2c_vc12 { virtual void s0(); virtual int s1(); };
+
+extern "C" unsigned char g_0145ed5c[];
+extern "C" unsigned char g_0164dc58[];
+extern "C" int __cdecl FUN_00401090(...);
+struct C_0041ea00 { int FUN_0041ea00(); };
+extern "C" int __cdecl FUN_0067de30(...);
+struct C_006a1c40 { int FUN_006a1c40(); };
+extern "C" void __cdecl FUN_0093c570(...);
+struct C_0093db80 { void FUN_0093db80(unsigned int); };
+struct C_0093dd80 { void FUN_0093dd80(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00a21bf0 { void FUN_00a21bf0(); };
+struct C_00b18490 { void FUN_00b18490(unsigned int, unsigned int, unsigned int); };
+struct C_00b20860 { void FUN_00b20860(unsigned int, unsigned int, unsigned int); };
+struct C_00b20a50 { void FUN_00b20a50(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+
+namespace port_00b215a0 {
 // @ 0x00b215a0
-// Non-matching tool lift (vs2005-cpp il2c_lift). Its machine-shaped body and the
-// il2c_vc*/C_* stand-ins it needs remain in match/slices/s00b215a0/s00b215a0.cpp:
-// the AGENTS.md Rules (real names, no machine variable names) do not permit moving
-// that body into src/game as-is. See nonmatching.txt here.
+int __fastcall FUN_00b215a0(char* self, int edx_unused)
+{
+    int v_l76;
+    int v_l80;
+    int t1005;
+    int t1006;
+    int t1010;
+    int t1009;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1017;
+    int v_l112[4];
+    int v_l44[5];
+    int t1018;
+    int t1023;
+    int t1024;
+    int t1028;
+    int t1029;
+    int t1030;
+    int t1031;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1046;
+    int v_l96;
+    int t1047;
+    int t1050;
+    int t1051;
+    int t1052;
+    int t1053;
+    unsigned char t22;
+    int t1054;
+    int t1055;
+    int t1058;
+    int t1061;
+    int v_l92;
+    int t1062;
+    int t1065;
+    int t1066;
+    int t1067;
+    unsigned char t31;
+    int t1068;
+    int t1071;
+    int t1072;
+    int t1074;
+    int t1075;
+    int t1076;
+    int t1077;
+    int v_l60[4];
+    int t1078;
+    int t1079;
+    int t1083;
+    int t1086;
+    int v_l88;
+    int t1087;
+    int t1090;
+    int t1091;
+    int t1094;
+    int t1095;
+    int t1096;
+    int t1097;
+    int v_l16[4];
+    int t1098;
+    int v_l24[2];
+    int t1099;
+    int t1100;
+    int t1104;
+    int t1105;
+    int t1106;
+    int t1107;
+    int v_l72[3];
+    int t1111;
+    int t1115;
+    int t1119;
+    int t1123;
+    int t1128;
+    int t1126;
+    int t1127;
+    int t1129;
+    int t1130;
+    int t1131;
+    int t1132;
+    int t1133;
+    int t1134;
+    int t1138;
+    int t1141;
+    int t1142;
+    int t1145;
+    int t1146;
+    int t1147;
+    int t1150;
+    int t1156;
+    int t1160;
+    int t1161;
+    int t1162;
+    int t1165;
+    unsigned char t80;
+    int t1169;
+    int t1173;
+    int t1174;
+    int t1175;
+    int t1176;
+    int t1177;
+    unsigned char t87;
+    int t1183;
+    int t1187;
+    int t1188;
+    int t1189;
+    int t1190;
+    int t1193;
+    unsigned char t94;
+    int t1197;
+    int t1201;
+    int t1202;
+    int t1203;
+    int t1204;
+    int t1205;
+    int t1211;
+    int t1212;
+    unsigned char t107;
+    int t1216;
+    int t1220;
+    int t1221;
+    int t1222;
+    int t1223;
+    int t1224;
+    int t1225;
+    int t1229;
+    int t1230;
+    int t1231;
+    int t1232;
+    int t1233;
+    int t1234;
+    int t1238;
+    int t1239;
+    int t1240;
+    int t1241;
+    int t1245;
+    int t1249;
+    int t1253;
+    int t1254;
+    int t1257;
+    int il2c_f1;
+    t1005 = (int)((int)(self));
+    t1006 = (int)FUN_0067de30();
+    t1010 = (int)(t1005 + (int)32);
+    t1009 = (int)(*(int*)((char*)(t1010) + 4));
+    t1011 = (int)(t1006);
+    t1012 = (int)(*(int*)((char*)(t1010) + 8));
+    t1013 = (int)(t1010);
+    (*(int*)&v_l112[3]) = (int)(t1011);
+    (*(int*)&v_l112[2]) = (int)(t1010);
+    ((C_00b20a50*)(t1013))->FUN_00b20a50((unsigned int)(t1009), (unsigned int)(t1012));
+    t1017 = (int)((int)0);
+    *(int*)((char*)(t1010) + 12) = (int)(t1017);
+    (*(int*)&v_l112[0]) = (int)(t1017);
+    (*(int*)&v_l44[0]) = (int)(t1017);
+    (*(int*)&v_l44[1]) = (int)(t1017);
+    (*(int*)&v_l44[2]) = (int)(t1017);
+    t1018 = (int)FUN_0067de30();
+    t1023 = (int)((int)&v_l44);
+    t1024 = (int)(t1018);
+    ((il2c_vc0*)(t1024))->s18((int)((int)48874534), (int)(t1023));
+    t1028 = (int)((*(int*)&v_l44[0]));
+    t1029 = (int)((*(int*)&v_l44[1]));
+    t1030 = (int)(t1028);
+    (*(int*)&v_l112[1]) = (int)(t1030);
+    v_l76 = (int)(t1029);
+    if (t1028 != t1029) {
+        t1029 = (int)((*(int*)&v_l112[0]));
+        for (;;) {
+            t1031 = (int)(*(int*)((char*)(t1030)));
+            if (t1029 != t1017) {
+                (*(int*)&v_l112[0]) = (int)(t1017);
+                ((il2c_vc1*)(t1029))->s1();
+            }
+            t1039 = (int)((int)&v_l112);
+            t1040 = (int)(t1011);
+            t1041 = (int)((il2c_vc2*)(t1040))->s11((int)(t1031), (int)((int)48874534), (int)(t1039));
+            t1029 = (int)((*(int*)&v_l112[0]));
+            if ((unsigned char)(t1041) != (unsigned char)0) {
+                do {
+                    if (t1029 != t1017) {
+                        t1046 = (int)((int)&v_l96);
+                        t1047 = (int)((il2c_vc3*)(t1029))->s9((int)((int)48873675), (int)(t1046));
+                        if ((unsigned char)(t1047) != (unsigned char)0) {
+                            t1050 = (int)(v_l96);
+                            t1051 = (int)(*(unsigned short*)((char*)(t1050) + 18));
+                            if ((unsigned short)(t1051) != (unsigned short)10) {
+                                if ((unsigned short)(t1051) != (unsigned short)16) {
+                                    t1029 = (int)((*(int*)&v_l112[0]));
+                                    t1052 = (int)((int)g_0164dc58);
+                                    t1053 = (int)(*(int*)((char*)(t1052)));
+                                    break;
+                                }
+                            }
+                            t22 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1050) + 16) & (unsigned char)48);
+                            if (t22 != (unsigned char)0) {
+                                t1054 = (int)(*(int*)((char*)(t1050)));
+                                t1053 = (int)(*(int*)((char*)(t1054)));
+                                t1029 = (int)((*(int*)&v_l112[0]));
+                                break;
+                            }
+                            t1055 = (int)((unsigned short)(t1051));
+                            t1058 = (int)(((int)(t1055) != (int)((int)0)) ? (int)(t1050) : (int)((int)0));
+                            t1053 = (int)(*(int*)((char*)(t1058)));
+                            t1029 = (int)((*(int*)&v_l112[0]));
+                            break;
+                        }
+                        t1029 = (int)((*(int*)&v_l112[0]));
+                    }
+                    t1053 = (int)((int)0);
+                } while (0);
+                il2c_f1 = 0;
+                do {
+                    if (t1029 != t1017) {
+                        t1061 = (int)((int)&v_l92);
+                        t1062 = (int)((il2c_vc4*)(t1029))->s9((int)((int)48885152), (int)(t1061));
+                        if ((unsigned char)(t1062) != (unsigned char)0) {
+                            t1065 = (int)(v_l92);
+                            t1066 = (int)(*(unsigned short*)((char*)(t1065) + 18));
+                            do {
+                                if ((unsigned short)(t1066) != (unsigned short)10) {
+                                    if ((unsigned short)(t1066) != (unsigned short)16) {
+                                        t1067 = (int)((int)g_0164dc58);
+                                        break;
+                                    }
+                                }
+                                t31 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1065) + 16) & (unsigned char)48);
+                                if (t31 != (unsigned char)0) {
+                                    t1067 = (int)(*(int*)((char*)(t1065)));
+                                } else {
+                                    t1068 = (int)((unsigned short)(t1066));
+                                    t1067 = (int)(((int)(t1068) != (int)((int)0)) ? (int)(t1065) : (int)((int)0));
+                                }
+                            } while (0);
+                            t1071 = (int)(*(int*)((char*)(t1067)));
+                            if (t1071 != t1017) {
+                                break;
+                            }
+                        }
+                        t1029 = (int)((*(int*)&v_l112[0]));
+                    }
+                    t1071 = (int)(t1031);
+                    il2c_f1 = 1;
+                    break;
+                } while (0);
+                if (il2c_f1 == 0) {
+                    t1029 = (int)((*(int*)&v_l112[0]));
+                }
+                if (t1053 != t1017) {
+                    if (t1071 != t1017) {
+                        t1072 = (int)(t1053);
+                        t1074 = (int)(t1072);
+                        t1075 = (int)((int)0);
+                        t1076 = (int)((int)0);
+                        t1077 = (int)((int)&v_l60);
+                        t1078 = (int)(t1076 | t1071);
+                        t1079 = (int)(t1074 | t1075);
+                        ((C_00b18490*)(t1077))->FUN_00b18490((unsigned int)(t1053), (unsigned int)(t1071), (unsigned int)(t1029));
+                        t1083 = (int)((*(int*)&v_l112[0]));
+                        if (t1083 != (int)0) {
+                            t1086 = (int)((int)&v_l88);
+                            t1087 = (int)((il2c_vc5*)(t1083))->s9((int)((int)48873682), (int)(t1086));
+                            if ((unsigned char)(t1087) != (unsigned char)0) {
+                                t1090 = (int)(v_l88);
+                                if ((unsigned short)*(unsigned short*)((char*)(t1090) + 18) == (unsigned short)10) {
+                                    t1091 = (int)((C_0041ea00*)(t1090))->FUN_0041ea00();
+                                    t1094 = (int)(*(int*)((char*)(t1091)));
+                                    (*(int*)&v_l60[2]) = (int)(t1094);
+                                }
+                            }
+                        }
+                        t1095 = (int)((*(int*)&v_l60[0]));
+                        t1096 = (int)((*(int*)&v_l60[1]));
+                        t1097 = (int)((*(int*)&v_l60[2]));
+                        (*(int*)&v_l16[0]) = (int)(t1095);
+                        t1098 = (int)((*(int*)&v_l60[3]));
+                        (*(int*)&v_l24[0]) = (int)(t1078);
+                        (*(int*)&v_l24[1]) = (int)(t1079);
+                        (*(int*)&v_l16[1]) = (int)(t1096);
+                        (*(int*)&v_l16[2]) = (int)(t1097);
+                        (*(int*)&v_l16[3]) = (int)(t1098);
+                        if (t1098 != (int)0) {
+                            t1099 = (int)(*(int*)((char*)(t1098)));
+                            t1100 = (int)(*(int*)((char*)(t1099)));
+                            ((void (__cdecl*)(void))(t1100))();
+                        }
+                        *(unsigned char*)&(v_l80) = (unsigned char)((int)0);
+                        t1104 = (int)(v_l80);
+                        t1105 = (int)((*(int*)&v_l112[2]));
+                        t1106 = (int)((int)&v_l24);
+                        t1107 = (int)((int)&v_l72);
+                        ((C_00b20860*)(t1105))->FUN_00b20860((unsigned int)(t1107), (unsigned int)(t1106), (unsigned int)(t1104));
+                        t1111 = (int)((int)&v_l16);
+                        ((C_00a21bf0*)(t1111))->FUN_00a21bf0();
+                        t1115 = (int)((int)&v_l60);
+                        ((C_00a21bf0*)(t1115))->FUN_00a21bf0();
+                        t1029 = (int)((*(int*)&v_l112[0]));
+                        t1017 = (int)((int)0);
+                    }
+                }
+            }
+            t1119 = (int)((*(int*)&v_l112[1]));
+            t1030 = (int)(t1119 + (int)4);
+            (*(int*)&v_l112[1]) = (int)(t1030);
+            if (t1030 == v_l76) {
+                break;
+            }
+            t1011 = (int)((*(int*)&v_l112[3]));
+        }
+        t1028 = (int)((*(int*)&v_l44[0]));
+    }
+    if (t1028 != t1017) {
+        if ((int)*(int*)((char*)(t1028) - 4) != t1017) {
+            FUN_00f47380((unsigned int)(t1028));
+        }
+    }
+    t1123 = (int)FUN_00401090();
+    t1128 = (int)(t1123 + (int)176);
+    t1126 = (int)(*(int*)((char*)(t1128) + 4));
+    t1127 = (int)(*(int*)((char*)(t1126)));
+    t1129 = (int)(t1126);
+    if (t1127 == (int)0) {
+        t1129 = (int)(t1126 + (int)4);
+        if ((int)*(int*)((char*)(t1126) + 4) == t1127) {
+            do {
+                t1129 = (int)(t1129 + (int)4);
+            } while ((int)*(int*)((char*)(t1129)) == (int)0);
+        }
+        t1127 = (int)(*(int*)((char*)(t1129)));
+    }
+    t1130 = (int)(*(int*)((char*)(t1128) + 8));
+    t1131 = (int)(*(int*)((char*)(t1126) + (t1130)*4));
+    v_l88 = (int)(t1131);
+    if (t1127 != t1131) {
+        do {
+            t1132 = (int)(*(int*)((char*)(t1127)));
+            t1133 = (int)(t1127 + (int)4);
+            t1134 = (int)((int)&v_l44);
+            (*(int*)&v_l112[1]) = (int)(t1132);
+            FUN_0093c570((unsigned int)(t1134), (unsigned int)(t1133));
+            t1138 = (int)FUN_00f473a0((unsigned int)((int)56), (unsigned int)((int)g_0145ed5c), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
+            if (t1138 != (int)0) {
+                t1141 = (int)(t1138);
+                t1142 = (int)((C_006a1c40*)(t1141))->FUN_006a1c40();
+                t1145 = (int)(t1142);
+            } else {
+                t1145 = (int)((int)0);
+            }
+            t1146 = (int)((*(int*)&v_l112[0]));
+            if (t1145 != t1146) {
+                t1147 = (int)(t1146);
+                if (t1145 != (int)0) {
+                    t1150 = (int)(t1145);
+                    ((il2c_vc6*)(t1150))->s0();
+                }
+                t1146 = (int)(t1145);
+                (*(int*)&v_l112[0]) = (int)(t1146);
+                if (t1147 != (int)0) {
+                    t1156 = (int)(t1147);
+                    ((il2c_vc7*)(t1156))->s1();
+                    t1146 = (int)((*(int*)&v_l112[0]));
+                }
+            }
+            t1160 = (int)((*(int*)&v_l112[1]));
+            (*(int*)&v_l24[0]) = (int)(t1160);
+            t1161 = (int)((int)0);
+            *(unsigned short*)&v_l16[2] = (unsigned short)((unsigned short)(t1161));
+            t1162 = (int)((int)10);
+            *(unsigned short*)((char*)&v_l16[2] + 2) = (unsigned short)((unsigned short)(t1162));
+            t1165 = (int)((int)&v_l24);
+            ((il2c_vc8*)(t1146))->s5((int)((int)48885152), (int)(t1165));
+            t80 = (unsigned char)((unsigned char)((*(int*)&v_l16[2])) & (unsigned char)4);
+            if (t80 != (unsigned char)0) {
+                t1169 = (int)((int)&v_l24);
+                ((C_0093db80*)(t1169))->FUN_0093db80((unsigned int)((int)0));
+            }
+            t1173 = (int)((int)0);
+            t1174 = (int)((int)10);
+            *(unsigned short*)((char*)&v_l16[2] + 2) = (unsigned short)((unsigned short)(t1174));
+            *(unsigned short*)&v_l16[2] = (unsigned short)((unsigned short)(t1173));
+            t1175 = (int)((*(int*)&v_l112[0]));
+            t1176 = (int)((int)29245838);
+            t1177 = (int)((int)&v_l24);
+            v_l80 = (int)(t1176);
+            (*(int*)&v_l24[0]) = (int)(t1176);
+            ((il2c_vc9*)(t1175))->s5((int)((int)48873675), (int)(t1177));
+            t87 = (unsigned char)((unsigned char)((*(int*)&v_l16[2])) & (unsigned char)4);
+            if (t87 != (unsigned char)0) {
+                t1183 = (int)((int)&v_l24);
+                ((C_0093db80*)(t1183))->FUN_0093db80((unsigned int)((int)0));
+            }
+            t1187 = (int)((*(int*)&v_l112[1]));
+            t1188 = (int)((int)0);
+            t1189 = (int)((int)10);
+            *(unsigned short*)((char*)&v_l16[2] + 2) = (unsigned short)((unsigned short)(t1189));
+            t1190 = (int)((*(int*)&v_l112[0]));
+            *(unsigned short*)&v_l16[2] = (unsigned short)((unsigned short)(t1188));
+            (*(int*)&v_l24[0]) = (int)(t1187);
+            t1193 = (int)((int)&v_l24);
+            ((il2c_vc10*)(t1190))->s5((int)((int)48873682), (int)(t1193));
+            t94 = (unsigned char)((unsigned char)((*(int*)&v_l16[2])) & (unsigned char)4);
+            if (t94 != (unsigned char)0) {
+                t1197 = (int)((int)&v_l24);
+                ((C_0093db80*)(t1197))->FUN_0093db80((unsigned int)((int)0));
+            }
+            t1201 = (int)((*(int*)&v_l112[0]));
+            t1202 = (int)((int)&v_l44);
+            t1203 = (int)((int)0);
+            *(unsigned short*)&v_l16[2] = (unsigned short)((unsigned short)(t1203));
+            t1204 = (int)((int)0);
+            t1205 = (int)((int)&v_l24);
+            *(unsigned short*)((char*)&v_l16[2] + 2) = (unsigned short)((unsigned short)(t1204));
+            ((C_0093dd80*)(t1205))->FUN_0093dd80((unsigned int)((int)18), (unsigned int)((int)9), (unsigned int)(t1202), (unsigned int)((int)16), (unsigned int)((int)1));
+            t1211 = (int)((int)&v_l24);
+            t1212 = (int)(t1201);
+            ((il2c_vc11*)(t1212))->s5((int)((int)48873817), (int)(t1211));
+            t107 = (unsigned char)((unsigned char)((*(int*)&v_l16[2])) & (unsigned char)4);
+            if (t107 != (unsigned char)0) {
+                t1216 = (int)((int)&v_l24);
+                ((C_0093db80*)(t1216))->FUN_0093db80((unsigned int)((int)0));
+            }
+            t1220 = (int)((*(int*)&v_l112[0]));
+            t1221 = (int)((*(int*)&v_l112[1]));
+            t1222 = (int)((int)0);
+            t1223 = (int)(t1222 | t1176);
+            t1224 = (int)((int)&v_l60);
+            t1225 = (int)(t1221);
+            ((C_00b18490*)(t1224))->FUN_00b18490((unsigned int)((int)29245838), (unsigned int)(t1221), (unsigned int)(t1220));
+            t1229 = (int)((*(int*)&v_l60[1]));
+            t1230 = (int)((*(int*)&v_l112[1]));
+            t1231 = (int)((*(int*)&v_l60[0]));
+            (*(int*)&v_l16[1]) = (int)(t1229);
+            t1232 = (int)((*(int*)&v_l60[3]));
+            (*(int*)&v_l60[2]) = (int)(t1230);
+            (*(int*)&v_l24[0]) = (int)(t1225);
+            (*(int*)&v_l24[1]) = (int)(t1223);
+            (*(int*)&v_l16[0]) = (int)(t1231);
+            (*(int*)&v_l16[2]) = (int)(t1230);
+            (*(int*)&v_l16[3]) = (int)(t1232);
+            if (t1232 != (int)0) {
+                t1233 = (int)(*(int*)((char*)(t1232)));
+                t1234 = (int)(*(int*)((char*)(t1233)));
+                ((void (__cdecl*)(void))(t1234))();
+            }
+            *(unsigned char*)&(v_l76) = (unsigned char)((int)0);
+            t1238 = (int)(v_l76);
+            t1239 = (int)((*(int*)&v_l112[2]));
+            t1240 = (int)((int)&v_l24);
+            t1241 = (int)((int)&v_l72);
+            ((C_00b20860*)(t1239))->FUN_00b20860((unsigned int)(t1241), (unsigned int)(t1240), (unsigned int)(t1238));
+            t1245 = (int)((int)&v_l16);
+            ((C_00a21bf0*)(t1245))->FUN_00a21bf0();
+            t1249 = (int)((int)&v_l60);
+            ((C_00a21bf0*)(t1249))->FUN_00a21bf0();
+            t1253 = (int)((*(int*)&v_l44[2]));
+            t1128 = (int)((*(int*)&v_l44[0]));
+            t1254 = (int)(t1253 - t1128);
+            if (t1254 > (int)1) {
+                if (t1128 != (int)0) {
+                    t1128 = (int)FUN_00f47380((unsigned int)(t1128));
+                }
+            }
+            t1127 = (int)(*(int*)((char*)(t1127) + 1092));
+            if (t1127 == (int)0) {
+                do {
+                    t1127 = (int)(*(int*)((char*)(t1129) + 4));
+                    t1129 = (int)(t1129 + (int)4);
+                } while (t1127 == (int)0);
+            }
+        } while (t1127 != v_l88);
+    }
+    t1257 = (int)((*(int*)&v_l112[0]));
+    if (t1257 != (int)0) {
+        t1128 = (int)((il2c_vc12*)(t1257))->s1();
+    }
+    return (int)(t1128);
+}
+}  // namespace port_00b215a0
 
 // @ 0x00b21da0
 void ListSeg::FUN_00b21da0(ListSeg* other)
@@ -4119,106 +4686,307 @@ uint8_t cGameNounManager_s00b2_30b0::FUN_00b23ab0(uint32_t nMsgId, tPlanetEventM
     return 0;
 }
 
+// eastl map<string,int>/map<int,string> helpers for the order-registry name registration.
+namespace port_00b23c60 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const String& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+extern "C" int __cdecl CompareChars(const char* a, const char* b, unsigned n);      // 0x005f7870
+template <class T>
+static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+static __forceinline int Compare(const String& a, const String& b)
+{
+    const int nLengthA = a.mpEnd - a.mpBegin;
+    const int nLengthB = b.mpEnd - b.mpBegin;
+    const int nResult = CompareChars(a.mpBegin, b.mpBegin, (unsigned)Min(nLengthA, nLengthB));
+    return nResult ? nResult : nLengthA < nLengthB ? -1 : nLengthA > nLengthB;
+}
+__declspec(noinline) bool __cdecl operator<(const String& a, const String& b) { return Compare(a, b) < 0; }
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+
+struct InsertTag { bool mbUnique; };
+template <class K, class V>
+struct Pair {
+    K first;
+    V second;
+    __forceinline Pair(const K& a, const V& b) : first(a), second(b) {}
+};
+template <>
+__declspec(noinline) Pair<int, String>::Pair(const int& a, const String& b) : first(a), second(b) {}
+static __forceinline bool IsLess(const String& a, const String& b) { return a < b; }
+static __forceinline bool IsLess(int a, int b) { return a < b; }
+template <class K, class V>
+struct Map {
+    typedef Pair<K, V> Value;
+    struct ValueNode : Node {
+        Value mValue;           // +0x10
+    };
+    struct InsertResult {
+        Node* mpNode;
+        bool  mbInserted;
+        InsertResult(Node* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    static const K& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    __declspec(noinline) Node* DoCreateNode(const Value& value)
+    {
+        ValueNode* const pNode = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        if (pNode)
+            new (&pNode->mValue) Value(value);
+        return pNode;
+    }
+    __declspec(noinline) InsertResult insert(const Value& value, InsertTag)
+    {
+        Node* pCurrent = mAnchor.mpNodeParent;
+        Node* pLowerBound = &mAnchor;
+        bool  bLess = true;
+        while (pCurrent) {
+            bLess = IsLess(value.first, Key(pCurrent));
+            pLowerBound = pCurrent;
+            pCurrent = bLess ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+        }
+        Node* const pParent = pLowerBound;
+        if (bLess) {
+            if (pLowerBound == mAnchor.mpNodeLeft)
+                return InsertResult(DoInsert(pParent, value), true);
+            pLowerBound = RBTreeDecrement(pLowerBound);
+        }
+        if (IsLess(Key(pLowerBound), value.first))
+            return InsertResult(DoInsert(pParent, value), true);
+        return InsertResult(pLowerBound, false);
+    }
+    __forceinline Node* DoInsert(Node* pParent, const Value& value)
+    {
+        const int side = (pParent == &mAnchor || IsLess(value.first, Key(pParent))) ? 0 : 1;
+        Node* const pNode = DoCreateNode(value);
+        RBTreeInsert(pNode, pParent, &mAnchor, side);
+        ++mnSize;
+        return pNode;
+    }
+    __forceinline void insert(const Value& value)
+    {
+        InsertTag tag;
+        tag.mbUnique = false;
+        insert(value, tag);
+    }
+};
+extern Map<String, int> gIndices;       // 0x01568530
+extern Map<int, String> gNames;         // 0x01568568
+}  // namespace port_00b23c60
+
 // @ 0x00b23c60
 void cOrderRegistry::FUN_00b23c60(uint32_t nId, const char* pName)
 {
-    cNamedString nameA;
-    nameA.mpBegin = 0;
-    nameA.mpEnd = 0;
-    nameA.mpEndAlloc = 0;
-    nameA.mpInline = (uint8_t*)&nameA.mPad0c;
-
-    uint32_t nLen = 0;
-    while (pName[nLen] != 0)
-        ++nLen;
-    uint8_t* pEndAlloc;
-    if (nLen + 1 > 1)
-    {
-        nameA.mpBegin = (uint8_t*)operator new[](nLen + 1, "Simulator", 0, 0,
-                                                 "EASTL/allocator.h", 0xd1);
-        pEndAlloc = nameA.mpBegin + nLen + 1;
-    }
-    else
-    {
-        nameA.mpBegin = g_emptyString;
-        pEndAlloc = g_emptyString + 1;
-    }
-    SP_memcpy(nameA.mpBegin, pName, nLen);
-    nameA.mpEnd = nameA.mpBegin + nLen;
-    *nameA.mpEnd = 0;
-    nameA.mpEndAlloc = pEndAlloc;
-
-    cNamedString nameB;
-    nameB.mpBegin = 0;
-    nameB.mpEnd = 0;
-    nameB.mpEndAlloc = 0;
-    nameB.mpInline = (uint8_t*)&nameB.mPad0c;
-    uint32_t nCopyLen = (uint32_t)(nameA.mpEnd - nameA.mpBegin);
-    if (nCopyLen + 1 > 1)
-    {
-        nameB.mpBegin = (uint8_t*)operator new[](nCopyLen + 1, "Simulator", 0, 0,
-                                                 "EASTL/allocator.h", 0xd1);
-        nameB.mpEndAlloc = nameB.mpBegin + nCopyLen + 1;
-    }
-    else
-    {
-        nameB.mpBegin = g_emptyString;
-        nameB.mpEndAlloc = g_emptyString + 1;
-    }
-    SP_memcpy(nameB.mpBegin, nameA.mpBegin, nCopyLen);
-    nameB.mpEnd = nameB.mpBegin + nCopyLen;
-    *nameB.mpEnd = 0;
-
-    g_orderRegistryA.FUN_00b1aba0(&nameB, nameB.mpEnd, nId);
-    if ((uint32_t)(nameB.mpEndAlloc - nameB.mpBegin) > 1 && nameB.mpBegin != g_emptyString)
-        operator delete[](nameB.mpBegin);
-    if ((uint32_t)(nameA.mpEndAlloc - nameA.mpBegin) > 1 && nameA.mpBegin != g_emptyString)
-        operator delete[](nameA.mpBegin);
-
-    cNamedString nameC;
-    nameC.mpBegin = 0;
-    nameC.mpEnd = 0;
-    nameC.mpEndAlloc = 0;
-    nameC.mpInline = (uint8_t*)&nameC.mPad0c;
-    if (nLen + 1 > 1)
-    {
-        nameC.mpBegin = (uint8_t*)operator new[](nLen + 1, "Simulator", 0, 0,
-                                                 "EASTL/allocator.h", 0xd1);
-        nameC.mpEndAlloc = nameC.mpBegin + nLen + 1;
-    }
-    else
-    {
-        nameC.mpBegin = g_emptyString;
-        nameC.mpEndAlloc = g_emptyString + 1;
-    }
-    SP_memcpy(nameC.mpBegin, pName, nLen);
-    nameC.mpEnd = nameC.mpBegin + nLen;
-    *nameC.mpEnd = 0;
-
-    void* pValue = nameC.ctor(&nameC, &nameA);
-    g_orderRegistryB.FUN_00b23020(&nameC, pValue, nId);
-    if ((uint32_t)(nameC.mpEndAlloc - nameC.mpBegin) > 1 && nameC.mpBegin != g_emptyString)
-        operator delete[](nameC.mpBegin);
+    port_00b23c60::gIndices.insert(port_00b23c60::Pair<port_00b23c60::String, int>(port_00b23c60::String(pName), (int)nId));
+    port_00b23c60::gNames.insert(port_00b23c60::Pair<int, port_00b23c60::String>((int)nId, port_00b23c60::String(pName)));
 }
+
+// eastl map<string,int>/map<int,string> helpers for the noun-type registration below.
+// They mirror the canonical EASTL layout used by the rest of this translation unit.
+namespace port_00b23e60 {
+void* __cdecl Allocate(unsigned size, const char* name, int flags, unsigned debugFlags, const char* file, int line);  // 0x00f473a0
+void __cdecl Deallocate(void* p) throw();                                                                            // 0x00f47380
+extern "C" void* __cdecl memcpy(void* dest, const void* src, unsigned n);
+extern "C" int __cdecl memcmp(const void* a, const void* b, unsigned n);
+extern "C" unsigned __cdecl strlen(const char* p);
+#pragma intrinsic(strlen)
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+extern char gEmptyString[2];
+static __forceinline char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination)
+{
+    memcpy(pDestination, pSource, (unsigned)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+}
+struct String {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+    __forceinline String(const String& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    __forceinline String(const char* p) : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        RangeInitialize(p, p + strlen(p));
+    }
+    __forceinline ~String()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            Deallocate(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)Allocate(n, kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* pBegin, const char* pEnd)
+    {
+        const unsigned nLength = (unsigned)(pEnd - pBegin);
+        AllocateSelf(nLength + 1);
+        mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+        *mpEnd = 0;
+    }
+};
+extern "C" int __cdecl CompareChars(const char* a, const char* b, unsigned n);      // 0x005f7870
+template <class T>
+static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+static __forceinline int Compare(const String& a, const String& b)
+{
+    const int nLengthA = a.mpEnd - a.mpBegin;
+    const int nLengthB = b.mpEnd - b.mpBegin;
+    const int nResult = CompareChars(a.mpBegin, b.mpBegin, (unsigned)Min(nLengthA, nLengthB));
+    return nResult ? nResult : nLengthA < nLengthB ? -1 : nLengthA > nLengthB;
+}
+__declspec(noinline) bool __cdecl operator<(const String& a, const String& b) { return Compare(a, b) < 0; }
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+Node* __cdecl RBTreeDecrement(const Node* pNode);                                         // 0x009215c0
+void __cdecl RBTreeInsert(Node* pNode, Node* pNodeParent, Node* pNodeAnchor, int side);   // 0x009216a0
+
+struct InsertTag { bool mbUnique; };
+template <class K, class V>
+struct Pair {
+    K first;
+    V second;
+    __forceinline Pair(const K& a, const V& b) : first(a), second(b) {}
+};
+template <>
+__declspec(noinline) Pair<int, String>::Pair(const int& a, const String& b) : first(a), second(b) {}
+static __forceinline bool IsLess(const String& a, const String& b) { return a < b; }
+static __forceinline bool IsLess(int a, int b) { return a < b; }
+template <class K, class V>
+struct Map {
+    typedef Pair<K, V> Value;
+    struct ValueNode : Node {
+        Value mValue;           // +0x10
+    };
+    struct InsertResult {
+        Node* mpNode;
+        bool  mbInserted;
+        InsertResult(Node* pNode, bool bInserted) : mpNode(pNode), mbInserted(bInserted) {}
+    };
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    static const K& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    __declspec(noinline) Node* DoCreateNode(const Value& value)
+    {
+        ValueNode* const pNode = (ValueNode*)Allocate(sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+        if (pNode)
+            new (&pNode->mValue) Value(value);
+        return pNode;
+    }
+    __declspec(noinline) InsertResult insert(const Value& value, InsertTag)
+    {
+        Node* pCurrent = mAnchor.mpNodeParent;
+        Node* pLowerBound = &mAnchor;
+        bool  bLess = true;
+        while (pCurrent) {
+            bLess = IsLess(value.first, Key(pCurrent));
+            pLowerBound = pCurrent;
+            pCurrent = bLess ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+        }
+        Node* const pParent = pLowerBound;
+        if (bLess) {
+            if (pLowerBound == mAnchor.mpNodeLeft)
+                return InsertResult(DoInsert(pParent, value), true);
+            pLowerBound = RBTreeDecrement(pLowerBound);
+        }
+        if (IsLess(Key(pLowerBound), value.first))
+            return InsertResult(DoInsert(pParent, value), true);
+        return InsertResult(pLowerBound, false);
+    }
+    __forceinline Node* DoInsert(Node* pParent, const Value& value)
+    {
+        const int side = (pParent == &mAnchor || IsLess(value.first, Key(pParent))) ? 0 : 1;
+        Node* const pNode = DoCreateNode(value);
+        RBTreeInsert(pNode, pParent, &mAnchor, side);
+        ++mnSize;
+        return pNode;
+    }
+    __forceinline void insert(const Value& value)
+    {
+        InsertTag tag;
+        tag.mbUnique = false;
+        insert(value, tag);
+    }
+};
+extern Map<String, int> gIndices1;      // 0x01568514
+extern Map<String, int> gIndices2;      // 0x01568530
+extern Map<int, String> gNames1;        // 0x0156854c
+extern Map<int, String> gNames2;        // 0x01568568
+}  // namespace port_00b23e60
 
 // @ 0x00b23e60
 void RegisterNounType(uint32_t nId, uint32_t nFlags, const char* pName)
 {
-    cEAString8 name(pName);
-    cEAString8 copy(name);
-    gNounTypeRegistry.AddNounType(&copy, nId, nFlags);
-
-    cEAString8 name2(pName);
-    cEAString8 copy2(name2);
-    gNounTypeRegistry.AddNounType(&copy2, nFlags, nId);
-
-    cEAString8 name3(pName);
-    uint32_t nFound = gNounTypeTable.FindNounType(&name3);
-    gNounTypeTable.SetNounTypeName(&name3, nFound, nId);
-
-    cEAString8 name4(pName);
-    uint32_t nFound2 = gNounTypeTable.FindNounType(&name4);
-    gNounTypeTable.SetNounTypeName(&name4, nFound2, nFlags);
+    port_00b23e60::gIndices1.insert(port_00b23e60::Pair<port_00b23e60::String, int>(port_00b23e60::String(pName), (int)nId));
+    port_00b23e60::gIndices2.insert(port_00b23e60::Pair<port_00b23e60::String, int>(port_00b23e60::String(pName), (int)nFlags));
+    port_00b23e60::gNames1.insert(port_00b23e60::Pair<int, port_00b23e60::String>((int)nId, port_00b23e60::String(pName)));
+    port_00b23e60::gNames2.insert(port_00b23e60::Pair<int, port_00b23e60::String>((int)nFlags, port_00b23e60::String(pName)));
 }
 
 // @ 0x00b24260

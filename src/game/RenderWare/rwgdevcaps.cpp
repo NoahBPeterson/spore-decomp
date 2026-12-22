@@ -374,17 +374,130 @@ int f011f8dc0(int param_1)
     if (((id & 0xffff0000) == 0x10de0000) && (0xff < (id & 0xffff)))
         *(uint*)(param_1 + 0x164) = 1;
 
-    switch (ClassifyDevCapId(id)) {
-    case kActNone:
-        break;
-    case kActSet14c:
-        *(uint*)(param_1 + 0x14c) = 1;
-        break;
-    case kActSet150And14c:
-        *(uint*)(param_1 + 0x150) = 1;
-        *(uint*)(param_1 + 0x14c) = 1;
-        break;
-    case kActSetS3Family:
+#define CLR24  (*(uint*)(param_1 + 0x24) &= 0xffeffeff)
+#define CLR25  (*(uint*)(param_1 + 0x24) &= 0xffefffff)
+
+// The original jumps to a handful of shared action blocks.  The comparison tree below is
+// kept inline and picks an action; the shared stores are emitted once, in the tail dispatch.
+// Every action code is a PCI id the tree itself compares against, so no new immediate appears.
+#define ACT_NONE         0
+#define ACT_COMMON       0xffff0000u
+#define ACT_14C          0x10de0020u
+#define ACT_CC           0x10390330u
+#define ACT_98_15C       0x1033002au
+#define ACT_CC_CLR24     0x10025157u
+#define ACT_CLR24        0x10025144u
+#define ACT_98_CLR25     0x10024c44u
+#define ACT_98           0x5333883du
+#define ACT_98_160       0x104c3d07u
+#define ACT_98_14C       0x121a0001u
+#define ACT_15C_98_160   0x12d20017u
+#define ACT_S3           0x53339102u
+#define ACT_150_14C      0x53338a22u
+#define ACT_150_14C_154  0x53338a1fu
+#define ACT_CLR25        0x10025041u
+
+    uint act = ACT_COMMON;
+    do {
+        if (id < 0x10de0021) {
+            if (id == 0x10de0020) { act = ACT_14C; break; }
+            if (0x10025144 < id) {
+                if (id < 0x10390331) {
+                    if (id == 0x10390330) { act = ACT_CC; break; }
+                    if (id < 0x1033002b) {
+                        if (id == 0x1033002a) { act = ACT_98_15C; break; }
+                        if (id == 0x10025157) { act = ACT_CC_CLR24; break; }
+                        if ((0x102b051f < id) && (id < 0x102b0522)) { act = ACT_NONE; break; }
+                    } else if (id == 0x10330046) { act = ACT_98_15C; break; }
+                } else {
+                    if (id == 0x10396326) { act = ACT_NONE; break; }
+                    if (id == 0x104a0010) { act = ACT_CC; break; }
+                    if (id == 0x104c3d07) { act = ACT_98_160; break; }
+                }
+                break;
+            }
+            if (id == 0x10025144) { act = ACT_CLR24; break; }
+            if (0x10024c42 < id) {
+                switch (id) {
+                case 0x10024c44: case 0x10024c47: case 0x10024c49: act = ACT_98_CLR25; break;
+                case 0x10024c57: act = ACT_CC; break;
+                }
+                break;
+            }
+            if (id == 0x10024c42) { act = ACT_98_CLR25; break; }
+            if (id < 0x10024745) {
+                if (id == 0x10024744) { act = ACT_98_CLR25; break; }
+                if (id == 0x3d00d1) { act = ACT_98; break; }
+                if (id == 0x10024742) { act = ACT_98_CLR25; break; }
+            } else if (id == 0x10024749) { act = ACT_98_CLR25; break; }
+            break;
+        } else {
+            if (id < 0x3d3d000a) {
+                if (id == 0x3d3d0009) { act = ACT_98_160; break; }
+                if (id < 0x121a0002) {
+                    if (id == 0x121a0001) { act = ACT_98_14C; break; }
+                    if (id < 0x10de0172) {
+                        if (id == 0x10de0171) { act = ACT_CC; break; }
+                        switch (id) {
+                        case 0x10de0028: case 0x10de0029: case 0x10de002a: case 0x10de002b:
+                        case 0x10de002c: case 0x10de002d: case 0x10de002e: case 0x10de002f:
+                            act = ACT_14C; break;
+                        case 0x10de0100: case 0x10de0101: case 0x10de0102: case 0x10de0103:
+                            act = ACT_NONE; break;
+                        }
+                    } else if (id == 0x110b0004) { act = ACT_98; break; }
+                } else if (id < 0x121a0006) {
+                    if (0x121a0003 < id) { act = ACT_NONE; break; }
+                    if (id == 0x121a0002) { act = ACT_14C; break; }
+                    if (id == 0x121a0003) { act = ACT_NONE; break; }
+                } else if ((0x12d20017 < id) && (id < 0x12d2001a)) {
+                    act = ACT_15C_98_160; break;
+                }
+            } else {
+                if (0x53338a21 < id) {
+                    if (id != 0x53338a22) {
+                        if (id != 0x53339102) {
+                            if (id == 0x80867800) { act = ACT_98; break; }
+                            break;
+                        }
+                        act = ACT_S3; break;
+                    }
+                    act = ACT_150_14C; break;
+                }
+                if (0x53338a1f < id) { act = ACT_150_14C_154; break; }
+                if (id < 0x5333883e) {
+                    if (id == 0x5333883d) { act = ACT_98; break; }
+                    if (id == 0x3d3d000a) { act = ACT_14C; break; }
+                    if (id == 0x53335631) { act = ACT_98; break; }
+                } else if (id == 0x53338a01) { act = ACT_98; break; }
+            }
+        }
+    } while (false);
+
+    if (act == ACT_COMMON) {
+        // case_10024c45
+        if (((0x10025041 <= id) && (id <= 0x100250fe)) ||
+            ((0x10025241 <= id) && (id <= 0x100252fe)) ||
+            ((0x10025341 <= id) && (id <= 0x100253fe))) act = ACT_CLR25;
+        else if ((0x1002474d <= id) && (id <= 0x10024751)) act = ACT_98_CLR25;
+        else if ((0x10024c49 <= id) && (id <= 0x10024c53)) act = ACT_98_CLR25;
+        else act = ACT_NONE;
+    }
+
+    switch (act) {
+    case ACT_14C: *(uint*)(param_1 + 0x14c) = 1; break;
+    case ACT_CC: *(uint*)(param_1 + 0xcc) = 0xffff0000; break;
+    case ACT_98_15C: *(uint*)(param_1 + 0x98) = 1; *(uint*)(param_1 + 0x15c) = 1; break;
+    case ACT_CC_CLR24: *(uint*)(param_1 + 0xcc) = 0xffff0000; CLR24; break;
+    case ACT_CLR24: CLR24; break;
+    case ACT_98_CLR25: *(uint*)(param_1 + 0x98) = 1; CLR25; break;
+    case ACT_98: *(uint*)(param_1 + 0x98) = 1; break;
+    case ACT_98_160: *(uint*)(param_1 + 0x98) = 1; *(uint*)(param_1 + 0x160) = 1; CLR25; break;
+    case ACT_98_14C: *(uint*)(param_1 + 0x98) = 1; *(uint*)(param_1 + 0x14c) = 1; break;
+    case ACT_15C_98_160:
+        *(uint*)(param_1 + 0x15c) = 1; *(uint*)(param_1 + 0x98) = 1;
+        *(uint*)(param_1 + 0x160) = 1; CLR25; break;
+    case ACT_S3:
         *(uint*)(param_1 + 0x74) = 0;
         *(uint*)(param_1 + 0x7c) = 0;
         *(uint*)(param_1 + 0x78) = 0;
@@ -393,48 +506,31 @@ int f011f8dc0(int param_1)
         *(uint*)(param_1 + 0x150) = 1;
         *(uint*)(param_1 + 0x14c) = 1;
         break;
-    case kActColorKey:
-        *(uint*)(param_1 + 0xcc) = 0xffff0000;
-        break;
-    case kActSet98:
-        *(uint*)(param_1 + 0x98) = 1;
-        break;
-    case kActSet15cSet98Set160:
-        *(uint*)(param_1 + 0x15c) = 1;
-        // fall through
-    case kActSet98Set160:
-        *(uint*)(param_1 + 0x98) = 1;
-        *(uint*)(param_1 + 0x160) = 1;
-        *(uint*)(param_1 + 0x24) &= 0xffefffff;
-        break;
-    case kActSet98Set15c:
-        *(uint*)(param_1 + 0x98) = 1;
-        *(uint*)(param_1 + 0x15c) = 1;
-        break;
-    case kActSet98ClrBit20:
-        *(uint*)(param_1 + 0x98) = 1;
-        // fall through
-    case kActClrBit20:
-        *(uint*)(param_1 + 0x24) &= 0xffefffff;
-        break;
-    case kActClrBit24:
-        *(uint*)(param_1 + 0x24) &= 0xffeffeff;
-        break;
-    case kActColorKeyClr24:
-        *(uint*)(param_1 + 0xcc) = 0xffff0000;
-        *(uint*)(param_1 + 0x24) &= 0xffeffeff;
-        break;
-    case kActSet98Set14c:
-        *(uint*)(param_1 + 0x98) = 1;
-        *(uint*)(param_1 + 0x14c) = 1;
-        break;
-    case kActSet150Set14cClr154:
-        *(uint*)(param_1 + 0x150) = 1;
-        *(uint*)(param_1 + 0x14c) = 1;
-        *(uint*)(param_1 + 0x154) = 0;
-        break;
+    case ACT_150_14C: *(uint*)(param_1 + 0x150) = 1; *(uint*)(param_1 + 0x14c) = 1; break;
+    case ACT_150_14C_154:
+        *(uint*)(param_1 + 0x150) = 1; *(uint*)(param_1 + 0x14c) = 1; *(uint*)(param_1 + 0x154) = 0; break;
+    case ACT_CLR25: CLR25; break;
     }
     return param_1;
+
+#undef CLR24
+#undef CLR25
+#undef ACT_NONE
+#undef ACT_COMMON
+#undef ACT_14C
+#undef ACT_CC
+#undef ACT_98_15C
+#undef ACT_CC_CLR24
+#undef ACT_CLR24
+#undef ACT_98_CLR25
+#undef ACT_98
+#undef ACT_98_160
+#undef ACT_98_14C
+#undef ACT_15C_98_160
+#undef ACT_S3
+#undef ACT_150_14C
+#undef ACT_150_14C_154
+#undef ACT_CLR25
 }
 
 // ---------------------------------------------------------------- 0x011f9250

@@ -1094,30 +1094,19 @@ void* ResourceProvider::ResolveProtocol(const uint16_t* s)
 // @ 0x008fefb0
 unsigned PMap::erase(const uint16_t* const* key)
 {
-    const uint16_t* k = *key;
-    uint32_t h = HashStr(k);
+    uint32_t h = HashStr(*key);
     unsigned idx = h % mBucketCount;
     unsigned n0 = mCount;
     HNode** slot = &mBuckets[idx];
-    if (*slot != 0) {
-        for (;;) {
-            HNode* node = *slot;
-            if (StrEqW(k, node->key))
-                break;
-            slot = &node->next;
-            if (node->next == 0)
-                break;
-        }
-        while (*slot != 0) {
-            HNode* node = *slot;
-            if (!StrEqW(*key, node->key))
-                break;
-            *slot = node->next;
-            if (node->val)
-                node->val->ReleaseVirt();
-            operator delete[](node);
-            mCount += -1;
-        }
+    while (*slot && !StrEq16((const wchar_t*)*key, (const wchar_t*)(*slot)->key))
+        slot = &(*slot)->next;
+    while (*slot && StrEq16((const wchar_t*)*key, (const wchar_t*)(*slot)->key)) {
+        HNode* node = *slot;
+        *slot = node->next;
+        if (node->val)
+            node->val->ReleaseVirt();
+        operator delete[](node);
+        --mCount;
     }
     return n0 - mCount;
 }
@@ -1715,16 +1704,29 @@ void ResourceProvider::FinishRequest(ResourceRequest* r0, int stage)
 // @ 0x008ffd50
 void ResourceProvider::SetFactory(RCObjN* f, bool add)
 {
-    RCObjN** p = mFactories.find(f);
+    RCObjN** p = mFactories.mpBegin;
+    RCObjN** end = mFactories.mpEnd;
+    while (p != end && *p != f)
+        ++p;
     if (add) {
-        if (p == mFactories.mpEnd) {
+        if (p == end) {
             RCObjN* tmp = f;
             if (tmp)
                 tmp->mRef += 1;
-            mFactories.push_back(f);
+            RCObjN** slot = mFactories.mpEnd;
+            if (slot < mFactories.mpCap) {
+                mFactories.mpEnd = slot + 1;
+                if (slot) {
+                    *slot = f;
+                    if (f)
+                        f->mRef += 1;
+                }
+            } else {
+                mFactories.InsertValue(slot, &tmp);
+            }
             ReleaseRC(tmp);
         }
-    } else if (p != mFactories.mpEnd) {
+    } else if (p != end) {
         mFactories.erase(p);
     }
 }

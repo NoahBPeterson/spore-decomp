@@ -76,11 +76,50 @@ typedef unsigned long BN_ULONG;
 
 // ---- s011b1520: OpenSSL EC method-table dispatchers ---------------------------
 // @ 0x01180d50  ERR_put_error(int lib, int func, int reason, const char* file, int line)
-extern "C" void ERR_put_error(int lib, int func, int reason, const char* file, int line);
+// OpenSSL 0.9.8g ERR_STATE: pid, err_flags[16], err_buffer[16], err_data[16],
+// err_data_flags[16], err_file[16], err_line[16], top, bottom.
+struct ERR_STATE_s01180d50 {
+    unsigned long pid;
+    int err_flags[16];
+    unsigned long err_buffer[16];
+    char* err_data[16];
+    int err_data_flags[16];
+    const char* err_file[16];
+    int err_line[16];
+    int top, bottom;
+};
+extern "C" ERR_STATE_s01180d50* ERR_get_state();
+extern "C" void OPENSSL_free(void*);
+extern "C" void ERR_put_error(int lib, int func, int reason, const char* file, int line)
+{
+    ERR_STATE_s01180d50* es = ERR_get_state();
+    es->top = (es->top + 1) % 16;
+    if (es->top == es->bottom)
+        es->bottom = (es->bottom + 1) % 16;
+    es->err_flags[es->top] = 0;
+    es->err_buffer[es->top] = ((unsigned long)lib << 24) | ((unsigned long)(func & 0xfff) << 12) | (unsigned long)(reason & 0xfff);
+    es->err_file[es->top] = file;
+    es->err_line[es->top] = line;
+    if ((es->err_data[es->top] != 0) && (es->err_data_flags[es->top] & 1)) {
+        OPENSSL_free(es->err_data[es->top]);
+        es->err_data[es->top] = 0;
+    }
+    es->err_data_flags[es->top] = 0;
+}
 // @ 0x01183410  CRYPTO_malloc(int num, const char* file, int line)
 extern "C" void* CRYPTO_malloc(int num, const char* file, int line);
 // @ 0x011835c0  CRYPTO_free(void* addr)
-extern "C" void CRYPTO_free(void* addr);
+// OpenSSL 0.9.8g crypto/mem.c: the memory hooks are file-static function pointers.
+extern "C" void (*g_free_debug_func_s011835c0)(void*, int);
+extern "C" void (*g_free_func_s011835c0)(void*);
+extern "C" void CRYPTO_free(void* addr)
+{
+    if (g_free_debug_func_s011835c0 != 0)
+        g_free_debug_func_s011835c0(addr, 0);
+    g_free_func_s011835c0(addr);
+    if (g_free_debug_func_s011835c0 != 0)
+        g_free_debug_func_s011835c0(0, 1);
+}
 
 // parameter strings used by the mallocs
 static const char kEcLibC[] = ".\\crypto\\ec\\ec_lib.c";

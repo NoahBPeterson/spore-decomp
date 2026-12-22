@@ -758,10 +758,12 @@ void Play::StartVoice(void* a1, void* a2, float time)
 
 // @ 0x00a54020
 namespace EA { namespace Audio { namespace Eapd {
+void EapdVoiceList_Init(char* dst, const char* name);    // 0x00a53c90
+void EapdParamTable_Init(char* dst, const char* name);   // 0x00a66260
 Play_s00a5_3f90* Play_s00a5_3f90::Ctor(void* voiceManager, void* instance, uint32_t nameHash, const char* name, int steal, int updatePlaying, int stepRule, void* object)
 {
-    mVoices.Init("EAPd/VoiceList");
-    mParameters.Init("EAPd/ParameterMap");
+    EapdVoiceList_Init((char*)this, "EAPd/VoiceList");
+    EapdParamTable_Init((char*)this + 0x38, "EAPd/ParameterMap");
     mVoiceManager = voiceManager;
     mInstance = instance;
     mName.mHash = nameHash;

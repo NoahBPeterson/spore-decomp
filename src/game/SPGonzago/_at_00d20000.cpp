@@ -99,6 +99,7 @@ struct cTribe {
 };
 typedef void         (__thiscall *TerrainCursorGetObjectsVfn)(void*, SpatialVec*);  // 0x00b30d70 result vftable slot 0x5c
 typedef void*        (__thiscall *SpatialCastVfn)(void*, unsigned);                 // cSpatialObject vftable slot 0xb8
+void FUN_00ad92d0(void* vec);   // 0x00ad92d0 eastl::vector<>::~vector (cdecl spelling from slice)
 struct ObjVec_s00ad_92d0 { void Destroy(); };  // 0x00ad92d0, defined in SPGonzago/SmallFunctions.cpp
 // ---- items of slice s00d1f650 end
 
@@ -278,7 +279,7 @@ public:
 // @ 0x00d201f0
 unsigned char F_d201f0(AbilityInfo* ability)
 {
-    if (SP::GetCurrentGameMode() != SP::kTribeMode)
+    if ((void*)SP::GetCurrentGameMode() != (void*)&g_gameModeTribe2)
         return 1;
     if (ability->mFieldC == 4)
         return 1;
@@ -320,7 +321,7 @@ unsigned char F_d201f0(AbilityInfo* ability)
             break;
         }
     }
-    ((ObjVec_s00ad_92d0*)&vec)->Destroy();
+    FUN_00ad92d0(&vec);
     return found;
 }
 

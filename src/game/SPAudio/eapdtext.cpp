@@ -291,6 +291,7 @@ struct t_gatom : t_text {
 };
 
 typedef void (*t_savefn)(t_gobj*, t_binbuf*);
+typedef void (*t_message_click_call)(t_message*, float, float, float, int, float);
 
 extern t_widgetbehavior text_widgetbehavior; // 0x01554364
 extern t_class* gpCanvasClass;               // 0x01675490
@@ -304,6 +305,8 @@ extern t_symbol s_symbol;                    // 0x01675894
 extern t_symbol s_;                          // 0x0167589c
 extern t_symbol s_float;                     // 0x016758c4
 extern "C" int      gOutletCount;  // 0x0167545c
+extern "C" char     g_145465c[];   // 0x0145465c "click"  (gClickStr)
+extern "C" char     g_1454bac[];   // 0x01454bac "fffff"  (gFffffStr)
 
 static t_symbol gGensymScratch;
 
@@ -1142,7 +1145,25 @@ void text_activate(t_text* x, t_glist* glist, int state)
 // @ 0x00a50c70
 int text_shouldvis(t_text* x, t_glist* glist)
 {
-    return text_shouldvis_inline(x, glist);
+    unsigned f = *(unsigned*)((char*)glist + 0x78);
+    do {
+        if ((f & 1) != 0)
+            break;
+        if (x->g_pd == gpCanvasClass) {
+            if ((((int*)x)[0x1e] & 0x100) != 0)
+                break;
+        }
+        else {
+            if (x->g_pd->c_wb != &text_widgetbehavior)
+                break;
+        }
+        if ((char)f >= 0)
+            return 0;
+        if (((unsigned char)((int*)x)[7] & 3) != 1)
+            break;
+        return 0;
+    } while (0);
+    return 1;
 }
 
 // @ 0x00a50cc0
@@ -1153,11 +1174,11 @@ int text_click(t_text* x, t_glist* glist, int xpos, int ypos, int shift, int alt
     unsigned type = x->te_type;
     if (type == T_OBJECT) {
         t_symbol tmp;
-        t_symbol* s = gensym(&tmp, "click");
+        t_symbol* s = gensym(&tmp, g_145465c);
         if (zgetfn(asPd(x), *s) == 0)
             return 0;
         if (doit != 0) {
-            pd_vmess(asPd(x), *s, "fffff", (double)xpos, (double)ypos, (double)shift, 0.0, (double)alt);
+            pd_vmess(asPd(x), *s, g_1454bac, (double)xpos, (double)ypos, (double)shift, 0.0, (double)alt);
             return 1;
         }
     }
@@ -1169,7 +1190,7 @@ int text_click(t_text* x, t_glist* glist, int xpos, int ypos, int shift, int alt
         if (type != T_MESSAGE)
             return 0;
         if (doit != 0) {
-            message_click((t_message*)x);
+            ((t_message_click_call)message_click)((t_message*)x, (float)xpos, (float)ypos, (float)shift, 0, (float)alt);
             return 1;
         }
     }

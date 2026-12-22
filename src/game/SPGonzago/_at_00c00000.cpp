@@ -1689,42 +1689,56 @@ void CB::func58h(float dt)
                 ((Fnef390*)loco)->f(b, gF_1582ed0);
         }
     }
-    float* pOut = (float*)(self + 0xb80);
     if (*(int*)(self + 0xeac) < 2) {
-        if (((Fnc130*)self)->f())
-            *pOut = 0.0f;
-        else
-            *pOut = ((Fnc070*)self)->f() + *(float*)(self + 0x1000);
-        return;
-    }
-    int q = *(int*)(self + 0xb4c);
-    if (q != 0 && *(int*)(q + 0x1d8) == 0x2d852e6) {
-        *pOut = ((Fnc070*)self)->f() * gF_1582ea8 + *(float*)(self + 0x1000);
-        return;
-    }
-    if (((Fnc130*)self)->f()) {
-        *pOut = 0.0f;
-        return;
-    }
-    float boost = 0.0f;
-    bool haveBoost = false;
-    if (!((Fnc120*)self)->f()) {
-        uint32_t k = (uint32_t)((Fnb750*)self)->f();
-        if (k == 1) {
-            *pOut = 0.0f;
+        if (((Fnc130*)self)->f()) {
+            *(float*)(self + 0xb80) = 0.0f;
             return;
         }
-        if (k == 0 || k == 2) {
-            boost = gF_1582ea0;
-            haveBoost = true;
+    } else {
+        int q = *(int*)(self + 0xb4c);
+        if (q != 0 && *(int*)(q + 0x1d8) == 0x2d852e6) {
+            *(float*)(self + 0xb80) =
+                ((Fnc070*)self)->f() * gF_1582ea8 + *(float*)(self + 0x1000);
+            return;
         }
+        if (((Fnc130*)self)->f()) {
+            *(float*)(self + 0xb80) = 0.0f;
+            return;
+        }
+        do {
+            if (((Fnc120*)self)->f()) {
+                if (*(char*)(self + 0x137) != 0 || (*(uint32_t*)(self + 0x110) & 0x1000)) {
+                    *(float*)(self + 0xb80) =
+                        ((Fnc070*)self)->f() * gF_1582ea4 + *(float*)(self + 0x1000);
+                    return;
+                }
+            } else {
+                uint32_t k = (uint32_t)((Fnb750*)self)->f();
+                if (k < 4) {
+                    switch (k) {
+                    case 0: case 2:
+                        if (*(char*)(self + 0x137) != 0 || (*(uint32_t*)(self + 0x110) & 0x1000)) {
+                            *(float*)(self + 0xb80) =
+                                ((Fnc070*)self)->f() * gF_1582ea0 + *(float*)(self + 0x1000);
+                            return;
+                        }
+                        continue;
+                    case 1:
+                        *(float*)(self + 0xb80) = 0.0f;
+                        return;
+                    case 3:
+                        break;
+                    }
+                }
+                if (*(char*)(self + 0x137) != 0 || (*(uint32_t*)(self + 0x110) & 0x1000)) {
+                    *(float*)(self + 0xb80) =
+                        ((Fnc070*)self)->f() * gF_1582ea4 + *(float*)(self + 0x1000);
+                    return;
+                }
+            }
+        } while (false);
     }
-    if (!haveBoost)
-        boost = gF_1582ea4;
-    if (*(char*)(self + 0x137) != 0 || (*(uint32_t*)(self + 0x110) & 0x1000))
-        *pOut = ((Fnc070*)self)->f() * boost + *(float*)(self + 0x1000);
-    else
-        *pOut = ((Fnc070*)self)->f() + *(float*)(self + 0x1000);
+    *(float*)(self + 0xb80) = ((Fnc070*)self)->f() + *(float*)(self + 0x1000);
 }
 
 // @ 0x00c05a80

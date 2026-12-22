@@ -1524,6 +1524,8 @@ void* S::FUN_00bed1c0(void* p)
   return ((void*(__thiscall*)(void*, const char*, const char*))FUN_00454cb0)(p, "City Wall", "");
 }
 
+extern "C" char g_13ebb38[];   // 0x013ebb38  EASTL allocator file tag
+
 // @ 0x00bed200
 void S::FUN_00bed200(void* pos, unsigned n, void* val)
 {
@@ -1541,7 +1543,7 @@ void S::FUN_00bed200(void* pos, unsigned n, void* val)
       if (n < used) {
         int bytes = n * 0xc;
         int tail = oldend - bytes;
-        FUN_00512050(&pos, (void*)tail, (void*)oldend, (void*)oldend, pos);
+        FUN_00512050(&pos, (void*)tail, (void*)oldend, (void*)oldend, 0);
         a[1] = a[1] + bytes;
         FUN_00abced0(pos, (void*)tail, (void*)oldend);
         FUN_00a177f0(pos, (void*)((int)pos + bytes), localv);
@@ -1550,19 +1552,17 @@ void S::FUN_00bed200(void* pos, unsigned n, void* val)
         void* oldpos = pos;
         FillFloat3N((Float3*)oldend, (int)extra, (Float3 const*)localv);
         a[1] = a[1] + extra * 0xc;
-        FUN_00512050(&pos, oldpos, (void*)oldend, (void*)a[1], oldpos);
+        FUN_00512050(&pos, oldpos, (void*)oldend, (void*)a[1], 0);
         a[1] = a[1] + used * 0xc;
         FUN_00a177f0(oldpos, (void*)oldend, localv);
       }
     }
   } else {
-    int used = (end - a[0]) / 0xc;
-    unsigned nc = used * 2;
-    if (used == 0) nc = 1;
-    unsigned need = used + n;
-    if (need < nc) need = nc;
+    unsigned used = (unsigned)((end - a[0]) / 0xc);
+    unsigned nc = used > 0 ? used * 2 : 1;
+    unsigned need = nc > used + n ? nc : used + n;
     int* nb = 0;
-    if (need != 0) nb = (int*)operator new[](need * 0xc, "Simulator", 0, 0, (const char*)ALLOC_H, 0xd1);
+    if (need != 0) nb = (int*)operator new[](need * 0xc, "Simulator", 0, 0, (const char*)g_13ebb38, 0xd1);
     int first = (int)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)a[0], (rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig*)nb);
     FillFloat3N((Float3*)first, (int)n, (Float3 const*)val);
     int second = (int)CopyPlugInConfigs((rw::audio::core::PlugInConfig const*)pos, (rw::audio::core::PlugInConfig const*)a[1], (rw::audio::core::PlugInConfig*)((first + n * 0xc)));
@@ -2220,37 +2220,50 @@ void CStub::FUN_00befd80(float f, u8 flag)
     int mode;
 
     // scale the amount by the terrain mode unless no update is requested or already tracking
-    if (flag != 0 && f > g_1485378 && m89 == 0) {
-        civ = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization();
-        if (civ != 0) {
-            bool civFlag = *((u8*)civ + 0x8d) != 0;
-            bool selfFlag = m8a != 0;
-            nm = (NounMgrStub*)SP::NounManager();
-            mode = ((cTerrainSphere_s00c7_5420*)GetTerrainSphere())->GetIndex();
-            if (civFlag && !selfFlag) {
+    do {
+        if (flag == 0 || f <= g_1485378 || m89 != 0)
+            break;
+
+        nm = (NounMgrStub*)SP::NounManager();
+        civ = ((SP::cGameNounManager*)nm)->GetPlayerCivilization();
+        if (civ == 0)
+            break;
+
+        if (*((u8*)civ + 0x8d) != 0) {
+            if (m8a == 0) {
+                nm = (NounMgrStub*)SP::NounManager();
+                mode = ((cTerrainSphere_s00c7_5420*)GetTerrainSphere())->GetIndex();
                 switch (mode) {
                 case 0:  f = f * g_13ec434; break;   // 0.4
                 case 1:  f = f * g_1486374; break;   // 0.8
                 case 2:  f = f * g_13eb1c0; break;   // 1.2
                 default: break;
                 }
-            } else if (!civFlag && selfFlag) {
+                break;
+            }
+        } else {
+            if (m8a != 0) {
+                nm = (NounMgrStub*)SP::NounManager();
+                mode = ((cTerrainSphere_s00c7_5420*)GetTerrainSphere())->GetIndex();
                 switch (mode) {
                 case 0:  f = f * g_1488874; break;
                 case 1:  f = f * g_13ec480; break;   // 0.2
                 case 2:  f = f * g_13ec434; break;   // 0.4
                 default: break;
                 }
-            } else {
-                switch (mode) {
-                case 0:  f = f * g_13ec480; break;   // 0.2
-                case 1:  f = f * g_13ec434; break;   // 0.4
-                case 2:  f = f * g_1486374; break;   // 0.8
-                default: break;
-                }
+                break;
             }
         }
-    }
+
+        nm = (NounMgrStub*)SP::NounManager();
+        mode = ((cTerrainSphere_s00c7_5420*)GetTerrainSphere())->GetIndex();
+        switch (mode) {
+        case 0:  f = f * g_13ec480; break;   // 0.2
+        case 1:  f = f * g_13ec434; break;   // 0.4
+        case 2:  f = f * g_1486374; break;   // 0.8
+        default: break;
+        }
+    } while (0);
 
     f = f + m98;
     m98 = f;

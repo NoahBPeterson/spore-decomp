@@ -33,6 +33,9 @@ typedef cSPVector3 Vector3;
 using SP::cGameNounManager;
 using SP::cStarManager;
 using SP::cEmpire;
+struct cStarManager_s0105bfb0 {  // 0x00ba9370 cStarManager::GetEmpireByID (thiscall, ret 4)
+    cEmpire* FUN_00ba9370(uint32_t empireID);
+};
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" double __cdecl sqrt(double);
@@ -67,6 +70,8 @@ struct XformMsg {
     float     mScale;                            // +0x10
     Matrix33  mMat;                              // +0x14
     XformMsg();
+    XformMsg(const Vector3& pos, const Matrix33& rot)
+        : mFlags(0), mCount(0), mPos(pos), mScale(1.0f), mMat(rot) {}
     void SetRot(const Matrix33& r)               // inline in the original
     {
         mMat = r;
@@ -668,7 +673,7 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         if (!ListContains(vehicles, empireID))
             continue;
         ship->FUN_00c389c0(3, 1);
-        cEmpire* empire = SP::StarManager()->GetEmpireByID(ship->GetPoliticalID());
+        cEmpire* empire = ((cStarManager_s0105bfb0*)SP::StarManager())->FUN_00ba9370(ship->GetPoliticalID());
         if (!empire)
             continue;
         uint32_t soundID = 0;
@@ -710,13 +715,10 @@ void cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
         if (!effect)
             continue;
 
-        XformMsg msg;
-        msg.mFlags = 0;
-        msg.mCount = 0;
-        msg.mPos = g_effectPosition;
-        msg.mScale = 1.0f;
-        msg.mMat = g_effectRotation;
-        ((::DirtyState*)&msg)->SetKey((*(DirtyStateKey const*)&(*marker->mLocation.GetPosition())));
+        XformMsg msg(g_effectPosition, g_effectRotation);
+        msg.mPos = *marker->mLocation.GetPosition();
+        msg.mFlags |= 4;
+        ++msg.mCount;
         effect->SetXform(&msg);
         effect->Enable(0);
         effect->Release();

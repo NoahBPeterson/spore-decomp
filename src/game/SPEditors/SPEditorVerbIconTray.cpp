@@ -1688,26 +1688,53 @@ cSPEditorVerbIcon_s005e_7830* cSPEditorVerbIconTray_s005e_7830::FUN_005e8130(int
 // Stand-ins for the tray and the types SetVerbIconList reaches.  The generated headers do not
 // declare these members, so they stay here with the file's <address> suffix.
 extern "C" void* __cdecl memset(void* dst, int value, unsigned int n);
+extern "C" void EASTL_allocator_deallocate(void* p);  // 0x00f47380
 
 namespace eastl {
-class BoolVector_s005e_8470 {
- public:
-  BoolVector_s005e_8470(unsigned int n, bool value) : mnSize(n), mpData(n ? new bool[n] : 0) {
-    for (unsigned int i = 0; i < n; i++) mpData[i] = value;
+struct sp_vector_allocator_s005e_8470 {
+  void* allocate(unsigned int n) { return new unsigned char[n]; }
+  sp_vector_allocator_s005e_8470() {}
+  explicit sp_vector_allocator_s005e_8470(const char*) {}
+  void deallocate(void* p) {
+    if (p && ((int*)p)[-1] != 0) EASTL_allocator_deallocate(p);
   }
-  ~BoolVector_s005e_8470() { delete[] mpData; }
-  unsigned int size() const { return mnSize; }
-  bool& operator[](unsigned int i) { return mpData[i]; }
- private:
-  bool* mpData;
-  unsigned int mnSize;
+};
+template <typename T, typename A = sp_vector_allocator_s005e_8470>
+class vector_s005e_8470 {
+ public:
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  A mAllocator;
+  T* DoAllocate(unsigned int n) { return n ? (T*)mAllocator.allocate(n * sizeof(T)) : 0; }
+  __forceinline vector_s005e_8470(const vector_s005e_8470& x) : mAllocator(x.mAllocator) {
+    mpBegin = DoAllocate(x.size());
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + x.size();
+    mpEnd = uninitialized_copy_ptr(x.mpBegin, x.mpEnd, mpBegin);
+  }
+  vector_s005e_8470(
+      unsigned int n, const T& value,
+      const A& a = A("EASTL vector"));
+  ~vector_s005e_8470() {
+    for (T* p = mpBegin; p < mpEnd; ++p) p->~T();
+    mAllocator.deallocate(mpBegin);
+  }
+  bool empty() const { return mpBegin == mpEnd; }
+  unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+  T& operator[](unsigned int i) { return mpBegin[i]; }
+  const T& operator[](unsigned int i) const { return mpBegin[i]; }
 };
 class WString_s005e_8470 {
  public:
-  const wchar_t* c_str() const;
+  const wchar_t* c_str() const { return mpBegin; }
+  ~WString_s005e_8470() {
+    if ((mpCapacity - mpBegin) > 1 && mpBegin) EASTL_allocator_deallocate(mpBegin);
+  }
   wchar_t* mpBegin;
   wchar_t* mpEnd;
   wchar_t* mpCapacity;
+  uint32_t mAllocator;
 };
 }
 
@@ -1790,7 +1817,6 @@ class cSPEditorVerbIconTray_s005e_8470 {
 
   char pad04[8];
   eastl::vector<EA::AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_8470> > mVerbIcons;  // +0x0c
-  char pad1c[4];
   EA::AutoRefCount_s005e_7830<cSPEditorVerbIconData_s005e_8470> mOverrideData;  // +0x20
   cSPEditorVerbIcon_s005e_8470* mpRepresentativeIcon;  // +0x24
   cSPUILayout* mpIconPanel;  // +0x28
@@ -1826,7 +1852,7 @@ int SetImage(void* group, void* key, int index); // 0x008068d0
 // @ 0x005e8470
 namespace SP {
 void cSPEditorVerbIconTray_s005e_8470::SetVerbIconList(const eastl::vector<cSPEditorVerbIconData_s005e_8470*>& iconList) {
-  eastl::BoolVector_s005e_8470 used(mVerbIcons.size(), false);
+  eastl::vector_s005e_8470<bool> used(mVerbIcons.size(), false);
   const int numUsed = (int)used.size();
   if (numUsed > 0) memset(&used[0], 0, numUsed);
 

@@ -1052,11 +1052,13 @@ void hkAabbUtil_s010c0060::calcAabb(const hkTransform_s010c0060& t, const hkVect
 class hkReferencedObject_s010c05d0 {
 public:
     virtual ~hkReferencedObject_s010c05d0() {}
+    hkReferencedObject_s010c05d0() : m_referenceCount(1) {}
     unsigned short m_memSizeAndFlags;   // +4
     unsigned short m_referenceCount;    // +6
 };
 class hkShape_s010c05d0 : public hkReferencedObject_s010c05d0 {
 public:
+    hkShape_s010c05d0() : m_userData(0) {}
     int m_userData;                     // +8
 };
 class hkSphereRepShape_s010c05d0 : public hkShape_s010c05d0 {
@@ -2309,31 +2311,29 @@ void hkTriangleShape::getAabb(const hkTransform_s010c_3860& t, float tolerance, 
 {
     const float tol = tolerance + m_radius;
 
-    hkAabb_s010c_3860& box = aabb;
-    hkVector4_s010c_3860& mn = box.m_min;
-    hkVector4_s010c_3860& mx = box.m_max;
-    hkVector4__setTransformedPos(&mn, &t, &m_vertexA);
-    hkVector4__setTransformedPos(&box.m_max, &t, &m_vertexB);
-    hkVector4__setTransformedPos(&aabb.m_min, &t, &m_vertexC);
+    hkVector4_s010c_3860 a, b, c;
+    hkVector4__setTransformedPos(&a, &t, &m_vertexA);
+    hkVector4__setTransformedPos(&b, &t, &m_vertexB);
+    hkVector4__setTransformedPos(&c, &t, &m_vertexC);
 
-    mn.x = (aabb.m_min.x <= box.m_max.x) ? aabb.m_min.x : box.m_max.x;    // fold A/B later
-    mn.y = (aabb.m_min.y <= box.m_max.y) ? aabb.m_min.y : box.m_max.y;
-    mn.z = (aabb.m_min.z <= box.m_max.z) ? aabb.m_min.z : box.m_max.z;
-    mn.w = (aabb.m_min.w <= box.m_max.w) ? aabb.m_min.w : box.m_max.w;
-    mx.x = (aabb.m_min.x > box.m_max.x) ? aabb.m_min.x : box.m_max.x;
-    mx.y = (aabb.m_min.y > box.m_max.y) ? aabb.m_min.y : box.m_max.y;
-    mx.z = (aabb.m_min.z > box.m_max.z) ? aabb.m_min.z : box.m_max.z;
-    mx.w = (aabb.m_min.w > box.m_max.w) ? aabb.m_min.w : box.m_max.w;
+    aabb.m_min.x = (c.x <= b.x) ? c.x : b.x;    // fold A/B later
+    aabb.m_min.y = (c.y <= b.y) ? c.y : b.y;
+    aabb.m_min.z = (c.z <= b.z) ? c.z : b.z;
+    aabb.m_min.w = (c.w <= b.w) ? c.w : b.w;
+    aabb.m_max.x = (c.x > b.x) ? c.x : b.x;
+    aabb.m_max.y = (c.y > b.y) ? c.y : b.y;
+    aabb.m_max.z = (c.z > b.z) ? c.z : b.z;
+    aabb.m_max.w = (c.w > b.w) ? c.w : b.w;
 
     // fold in A
-    if (mn.x <= aabb.m_min.x) aabb.m_min.x = mn.x;
-    if (mn.y <= aabb.m_min.y) aabb.m_min.y = mn.y;
-    if (mn.z <= aabb.m_min.z) aabb.m_min.z = mn.z;
-    if (mn.w <= aabb.m_min.w) aabb.m_min.w = mn.w;
-    if (mn.x > mx.x) mx.x = mn.x;
-    if (mn.y > mx.y) mx.y = mn.y;
-    if (mn.z > mx.z) mx.z = mn.z;
-    if (mn.w > mx.w) mx.w = mn.w;
+    if (a.x <= aabb.m_min.x) aabb.m_min.x = a.x;
+    if (a.y <= aabb.m_min.y) aabb.m_min.y = a.y;
+    if (a.z <= aabb.m_min.z) aabb.m_min.z = a.z;
+    if (a.w <= aabb.m_min.w) aabb.m_min.w = a.w;
+    if (a.x > aabb.m_max.x) aabb.m_max.x = a.x;
+    if (a.y > aabb.m_max.y) aabb.m_max.y = a.y;
+    if (a.z > aabb.m_max.z) aabb.m_max.z = a.z;
+    if (a.w > aabb.m_max.w) aabb.m_max.w = a.w;
 
     aabb.m_min.x -= tol; aabb.m_min.y -= tol; aabb.m_min.z -= tol; aabb.m_min.w -= tol;
     aabb.m_max.x += tol; aabb.m_max.y += tol; aabb.m_max.z += tol; aabb.m_max.w += tol;
@@ -7924,29 +7924,25 @@ const hkMeshMaterial_s010c8130* hkMeshShape_s010c8130::getMeshMaterial(uint32_t 
 // @ 0x010c8630 (hkMeshShape_s010c8130::getNextKey, slot 9)
 uint32_t hkMeshShape_s010c8130::getNextKey(uint32_t oldKey) const
 {
-    const hkMeshShape_s010c8130* self = this;
-    uint32_t bits = (uint32_t)self->m_numBitsForSubpartIndex;
-    uint32_t subpartIdx = oldKey >> ((0x20 - bits) & 0x1f);
-    uint32_t local = (0xffffffffu >> (bits & 0x1f)) & oldKey;
+    uint32_t subpartIdx = oldKey >> (0x20 - m_numBitsForSubpartIndex);
+    int32_t local = (int32_t)((0xffffffffu >> m_numBitsForSubpartIndex) & oldKey);
     int32_t byteOff = (int32_t)(subpartIdx * 0x30);
-    uint32_t key;
     __declspec(align(16)) char buffer[512];
     for (;;) {
         local = local + 1;
-        if (*(const int32_t*)((const uint8_t*)self->m_subparts.m_data + 0x18 + byteOff) <= (int32_t)local) {
+        if (local >= *(const int32_t*)((const uint8_t*)m_subparts.m_data + 0x18 + byteOff)) {
             subpartIdx = subpartIdx + 1;
             byteOff += 0x30;
-            if ((uint32_t)self->m_subparts.m_size <= subpartIdx)
+            if (subpartIdx >= (uint32_t)m_subparts.m_size)
                 return 0xffffffffu;
             local = 0;
         }
-        key = (subpartIdx << ((0x20u - bits) & 0x1f)) | local;
-        const hkTriangleShape_s010c8130* tri = (const hkTriangleShape_s010c8130*)self->getChildShape(key, *(char(*)[512])buffer);
-        hkBool_s010c8130 ok = hkTriangleUtil_s010c8130::isNonDegenerate(tri->m_vertices[0], tri->m_vertices[1], tri->m_vertices[2],
-                                                   g_15ba31c);
-        if (ok.m_bool == 1) break;
+        uint32_t key = (subpartIdx << (0x20 - m_numBitsForSubpartIndex)) | local;
+        const hkTriangleShape_s010c8130* tri = (const hkTriangleShape_s010c8130*)getChildShape(key, buffer);
+        if (hkTriangleUtil_s010c8130::isNonDegenerate(tri->m_vertices[0], tri->m_vertices[1], tri->m_vertices[2],
+                                                      g_15ba31c).m_bool == 1)
+            return key;
     }
-    return key;
 }
 
 // @ 0x010c8700 (hkMeshShape_s010c8130::getChildShape, slot 10)
@@ -8010,22 +8006,21 @@ uint32_t hkMeshShape_s010c8130::getCollisionFilterInfo(uint32_t key) const
 // @ 0x010c8860
 static void hkMeshShape_includeVertex(const hkTransform_s010c8130& t, const float* vertex, const hkVector4_s010c8130* scaling, hkAabb_s010c8130* aabb)
 {
-    hkVector4_s010c8130 scaled;
+    __declspec(align(16)) hkVector4_s010c8130 scaled;
     scaled.m_x = vertex[0] * scaling->m_x;
     scaled.m_y = vertex[1] * scaling->m_y;
     scaled.m_z = vertex[2] * scaling->m_z;
     scaled.m_w = 0.0f;
-    hkVector4_s010c8130 p;
+    __declspec(align(16)) hkVector4_s010c8130 p;
     p.setTransformedPos(t, scaled);
-    // min part: keep the old value only when strictly less than the new one
-    aabb->m_min.m_x = hkMergeMin_s010c8130(aabb->m_min.m_x, p.m_x);
-    aabb->m_min.m_y = hkMergeMin_s010c8130(aabb->m_min.m_y, p.m_y);
-    aabb->m_min.m_z = hkMergeMin_s010c8130(aabb->m_min.m_z, p.m_z);
-    aabb->m_min.m_w = hkMergeMin_s010c8130(aabb->m_min.m_w, p.m_w);
-    aabb->m_max.m_x = hkMergeMax_s010c8130(aabb->m_max.m_x, p.m_x);
-    aabb->m_max.m_y = hkMergeMax_s010c8130(aabb->m_max.m_y, p.m_y);
-    aabb->m_max.m_z = hkMergeMax_s010c8130(aabb->m_max.m_z, p.m_z);
-    aabb->m_max.m_w = hkMergeMax_s010c8130(aabb->m_max.m_w, p.m_w);
+    aabb->m_min.m_x = (aabb->m_min.m_x < p.m_x) ? aabb->m_min.m_x : p.m_x;
+    aabb->m_min.m_y = (aabb->m_min.m_y < p.m_y) ? aabb->m_min.m_y : p.m_y;
+    aabb->m_min.m_z = (aabb->m_min.m_z < p.m_z) ? aabb->m_min.m_z : p.m_z;
+    aabb->m_min.m_w = (aabb->m_min.m_w < p.m_w) ? aabb->m_min.m_w : p.m_w;
+    aabb->m_max.m_x = (aabb->m_max.m_x > p.m_x) ? aabb->m_max.m_x : p.m_x;
+    aabb->m_max.m_y = (aabb->m_max.m_y > p.m_y) ? aabb->m_max.m_y : p.m_y;
+    aabb->m_max.m_z = (aabb->m_max.m_z > p.m_z) ? aabb->m_max.m_z : p.m_z;
+    aabb->m_max.m_w = (aabb->m_max.m_w > p.m_w) ? aabb->m_max.m_w : p.m_w;
 }
 
 union hkFloatBits_s010c8130 { uint32_t u; float f; };

@@ -1313,17 +1313,12 @@ char SP::cSPCreatureSpeciesMission::RefreshProperties(int param)
 // @ 0x00c2fc10
 void Mission::FUN_00c2fc10()
 {
-    int* self = (int*)this;
-    int* prof = (int*)((int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetProfile((*(EA::ResourceMan::Key const*)((char*)self + 0x80))));
-    if (prof != 0) {
-        int b = prof[0x508 / 4];
+    int profile = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)FUN_00401090())->GetProfile((*(EA::ResourceMan::Key const*)((char*)this + 0x80)));
+    if (profile != 0) {
+        ImageKey key = *(ImageKey*)(profile + 0x504);
+        key.mB = 0x2f7d0004;
         void* mgr = FUN_0067dd60();
-        ResKey key;
-        key.f0 = prof[0x504 / 4];
-        key.f1 = 0x2f7d0004;
-        key.f2 = prof[0x50c / 4];
-        key.f3 = b & 0;   // zero, but keeps the 0x508 load live
-        int img = ((int(__thiscall*)(void*, ResKey))(*(void***)mgr)[0x1c / 4])(mgr, key);
+        int img = ((int(__thiscall*)(void*, ImageKey, int))(*(void***)mgr)[0x1c / 4])(mgr, key, 0);
         ((ImageRes*)((char*)this + 0xc8))->Set((void*)img);
     }
 }

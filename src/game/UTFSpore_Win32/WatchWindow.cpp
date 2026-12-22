@@ -20,7 +20,7 @@ static inline float ldf(char* b, u32 off) { return *(float*)(b + off); }
 static inline void stf (char* b, u32 off, float v) { *(float*)(b + off) = v; }
 char* GetStyleManager(int a);                                        // 0x00885bd0
 const void* __fastcall GetStyle(char* mgr, int unusedEdx, u32 id, void* base);              // 0x00894670
-float __fastcall GetTextLayoutMetrics(char* layout, int unusedEdx, const void* a, int len,
+float GetTextLayoutMetrics(char* layout, const void* a, int len,
                            const void* style, void* out);           // 0x00890cc0
 void  __fastcall Obj962a10_f(char* p);                                         // 0x00962a10  base ctor
 void  __fastcall Obj962740_f(char* p);                                         // 0x00962740  base dtor
@@ -158,7 +158,7 @@ void __fastcall WatchWindow_UpdateSize(char* self)
 
     const void* style = GetStyle(mgr, 0, 0x6fb342b7u, 0);
     u8 metrics[16];
-    GetTextLayoutMetrics(self + 0x224, 0, (const void*)0x13fa1d4, 1, style, metrics);
+    GetTextLayoutMetrics(self + 0x224, (const void*)0x13fa1d4, 1, style, metrics);
     stf(self, 0x214, *(float*)(metrics + 0xc) - *(float*)(metrics + 0x10));
 
     u32 count = 0;
@@ -175,7 +175,7 @@ void __fastcall WatchWindow_UpdateSize(char* self)
         u16* s = (u16*)ld32(obj, 0xc);
         u16* q = s;
         while (*q) ++q;
-        float w = GetTextLayoutMetrics(self + 0x224, 0, s, (int)(q - s), style, metrics);
+        float w = GetTextLayoutMetrics(self + 0x224, s, (int)(q - s), style, metrics);
         if (w > maxW) maxW = w;
         char* nx = *(char**)(obj + 4);
         (void)nx;

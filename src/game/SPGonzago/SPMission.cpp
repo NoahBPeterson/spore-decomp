@@ -2456,6 +2456,12 @@ void SPObject::GetRewardsNames(MissionWideStringAlloc* out)
     }
 }
 
+static inline void AssignStr16(MissionWideStringAlloc* self, const MissionWideStringAlloc& x)
+{
+    if (&x != self)
+        self->assign(x.mpBegin, x.mpEnd);
+}
+
 // @ 0x00c48d40
 void SPObject::GetUITitle(MissionWideStringAlloc* out)
 {
@@ -2464,11 +2470,9 @@ void SPObject::GetUITitle(MissionWideStringAlloc* out)
             GetText(0xaad9c0b3, out);
         else
             GetText(0x4e1f8fa8, out);
-        if (out != &mStr14C)
-            mStr14C.assign(out->mpBegin, out->mpEnd);
-    } else if (out != &mStr14C) {
-        out->assign(mStr14C.mpBegin, mStr14C.mpEnd);
-    }
+        AssignStr16(&mStr14C, *out);
+    } else
+        AssignStr16(out, mStr14C);
 }
 
 // @ 0x00c48db0

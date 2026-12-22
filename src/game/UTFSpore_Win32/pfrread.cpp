@@ -226,9 +226,9 @@ struct tsiBitMapGlyph_t {
     uint8  mbInvertBitmap;// +0x2c
     uint8  reserved_2d[3];
     uint8* mpBaseAddr;    // +0x30
-    uint8  reserved_34[0xc];
-    uint8* mpTempBuffer;  // +0x40
-    uint8* mpDst;         // +0x44
+    uint8  reserved_34[0x8];
+    uint8* mpTempBuffer;  // +0x3c
+    uint8* mpDst;         // +0x40
 };
 
 struct tsiRunCtx_t {
@@ -971,13 +971,14 @@ extern "C" PFRKernSubTable* New_pfrkernSubTable0Data(uint8* data, tsiMemObject* 
         kt->f0a = 0;
         p += 4;
         for (; groupStart < groupEnd; entryIdx++, groupStart++) {
-            uint16 v1 = (uint16)(p[0] * 0x100 + p[1]);
-            uint16 v2;
+            uint16 v1, v2;
             if ((pack & 1) == 0) {
+                v1 = (uint16)(p[0] * 0x100 + p[1]);
                 p += 2;
                 v2 = (uint16)(p[0] * 0x100 + p[1]);
                 p += 2;
             } else {
+                v1 = (uint16)(p[0] * 0x100 + p[1]);
                 v2 = (uint16)(p[2] * 0x100 + p[3]);
                 p += 4;
             }
@@ -1204,13 +1205,13 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
         p += 2;
         break;
     case 2:
-        y0 = (int32)(int16)((uint16)p[0] * 0x100 + p[1]) << 8;
-        x0 = (int32)(int16)((uint16)p[2] * 0x100 + p[3]) << 8;
+        y0 = (int32)(int16)((uint16)p[0] * 0x100 + (uint16)p[1]) << 8;
+        x0 = (int32)(int16)((uint16)p[2] * 0x100 + (uint16)p[3]) << 8;
         p += 4;
         break;
     default:
-        y0 = (int32)(((uint32)p[0] << 8 | p[1]) << 16);
-        x0 = (int32)(((uint32)p[2] << 8 | p[3]) << 16);
+        y0 = (int32)((uint32)(((uint16)p[0] << 8) + p[1]) << 16);
+        x0 = (int32)((uint32)(((uint16)p[2] << 8) + p[3]) << 16);
         p += 4;
         break;
     }
@@ -1221,8 +1222,8 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
         h = 0;
         break;
     case 1:
-        w = p[0] >> 4;
-        h = p[0] & 0xf;
+        w = (uint32)(p[0] >> 4);
+        h = (uint32)(p[0] & 0xf);
         p += 1;
         break;
     case 2:
@@ -1231,17 +1232,20 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
         p += 2;
         break;
     default:
-        w = (uint16)((uint16)p[0] * 0x100 + p[1]);
-        h = (uint16)((uint16)p[2] * 0x100 + p[3]);
+        w = (uint16)((uint16)p[0] * 0x100 + (uint16)p[1]);
+        h = (uint16)((uint16)p[2] * 0x100 + (uint16)p[3]);
         p += 4;
         break;
     }
 
     switch ((hdr >> 4) & 3) {
-    case 0: {
-        int32 scale = charCtx->mbVertical ? ctx->mlScale2 : ctx->mlScale1;
-        int16* metricTable = *reinterpret_cast<int16**>(ctx->mpStrikeMap->metricsHdr + 0x10);
-        int32 metric = metricTable[glyph->mwGlyphIndex];
+    case 0:
+    {
+        int32 scale = *reinterpret_cast<int8*>(&charCtx->mbVertical) ? ctx->mlScale2 : ctx->mlScale1;
+        (void)scale;
+        int32 metric = (int32)*reinterpret_cast<int16*>(
+            *reinterpret_cast<uint8**>(ctx->mpStrikeMap->metricsHdr + 0x10)
+            + (uint32)glyph->mwGlyphIndex * 2);
         adv = util_FixMul(scale, metric) << 10;
         if (scaleMode != 0)
             adv = util_FixMul(adv, 0x40000);
@@ -1252,7 +1256,7 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
         p += 1;
         break;
     case 2:
-        adv = (int32)(int16)((uint16)p[0] * 0x100 + p[1]) << 8;
+        adv = (int32)(int16)((uint16)p[0] * 0x100 + (uint16)p[1]) << 8;
         p += 2;
         break;
     default:
@@ -1279,8 +1283,8 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
     (void)x0;
 
     glyph->mlBearingX    = advLo;
-    uint32 nBytes        = glyph->mwHeight * stride;
-    glyph->mlBytesPerRow = stride;
+    uint32 nBytes        = (uint32)glyph->mwHeight * (uint32)stride;
+    glyph->mlBytesPerRow = (uint32)stride;
     glyph->mbGreyScale   = 0;
     glyph->mlBearingY    = advHi;
     glyph->mlGpsOffset   = 0;
@@ -1296,7 +1300,7 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
             glyph->mpBaseAddr = static_cast<uint8*>(reinterpret_cast<alloc_fn>(ctx->allocFn)(ctx->allocOwner, nBytes));
         }
         if (glyph->mpBaseAddr == 0) {
-            glyph->mpBaseAddr = static_cast<uint8*>(tsi_AllocMem(static_cast<tsiMemObject*>(ctx->in), nBytes));
+            glyph->mpBaseAddr = static_cast<uint8*>(tsi_AllocMem(static_cast<tsiMemObject*>(ctx->in), (int32)nBytes));
             ctx->ownBuffer = 1;
         }
         glyph->mpDst = glyph->mpBaseAddr;
@@ -1308,12 +1312,12 @@ void PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCha
 
     tsiRunCtx_t run;
     run.mbKind     = 0x80;
-    run.mbInvert   = (charCtx->mbFlags & 2) ? 1 : 0;
+    run.mbInvert   = (charCtx->mbFlags & 2) != 0 ? 1 : 0;
     run.mwPPemX    = 0;
-    run.mwPPemY    = (charCtx->mbFlags & 1) ? 0 : 1;
-    run.mpSavedCur = p;
-    run.mpCur      = p;
-    DecodeBitmapRuns(&run);
+    run.mwPPemY    = (int16)((charCtx->mbFlags & 1) ? 0 : 1);
+    run.mpCur = p;
+    memmove(&run.mpSavedCur, &p, sizeof(void*));
+    (void)DecodeBitmapRuns(&run);
 }
 
 // @ 0x008b2630
@@ -2298,27 +2302,34 @@ extern "C" int tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, uint
 // @ 0x008b4f00
 extern "C" int16 BuildPFRMetricsEtc(PFRClass* o)
 {
-    int16 asc = 0, desc = 0, gap = 0, adv = 0;
+    int16 asc, desc, gap, adv;
 
     o->maxPointCount = 0;
     o->ascent = 0x7fff;
-    o->descent = -0x7fff;
+    o->descent = (int16)0xffff8001;
     o->lineGap = 0x7fff;
 
-    if (o->pAuxData->FetchRecord(o->nAuxBytes, 2, &asc, &desc, &adv) == 0 ||
-        o->pAuxData->FetchRecord(o->nAuxBytes, 7, &asc, &desc, &adv) == 0) {
+    if (o->pAuxData->FetchRecord(o->nAuxBytes, 2, &asc, &desc, &adv) != 0 &&
+        o->pAuxData->FetchRecord(o->nAuxBytes, 7, &asc, &desc, &adv) != 0) {
+        // both records fetched: keep the initial values
+    } else {
         o->ascent = asc;
-        o->descent = -desc;
+        o->descent = -(int)desc;
         o->lineGap = gap;
         o->advanceWidthMax = adv;
     }
 
     o->italicAngle = o->fontMatrix[2];
 
-    if (o->NumCharStrings > 0) {
-        int16* widths = static_cast<PFRHmtx*>(o->hmtx)->widths;
-        for (uint16 i = 0; (int)i < o->NumCharStrings; i++)
-            widths[i] = 0;
+    {
+        uint16 i = 0;
+        if ((int16)o->NumCharStrings > 0) {
+            do {
+                int16* p = static_cast<PFRHmtx*>(o->hmtx)->widths;
+                p[i] = 0;
+                i = (uint16)(i + 1);
+            } while ((int)i < (int)(int16)o->NumCharStrings);
+        }
     }
 
     if (o->ascent == 0x7fff) {
@@ -2341,7 +2352,7 @@ extern "C" int16 BuildPFRMetricsEtc(PFRClass* o)
         }
     }
 
-    if (o->descent == -0x7fff) {
+    if (o->descent == (int16)0xffff8001) {
         int16 found = 0;
         BSearchCTbl(o, 0x67, &found);
         g_foundKey = found;
@@ -2366,7 +2377,7 @@ extern "C" int16 BuildPFRMetricsEtc(PFRClass* o)
         int t = (int)(uint16)o->upem * 3;
         o->ascent = (t + ((uint32)t >> 31 & 3)) >> 2;
     }
-    if (o->descent == -0x7fff) {
+    if (o->descent == (int16)0xffff8001) {
         int w = (int)(uint16)o->upem;
         o->descent = -(w + ((uint32)w >> 31 & 3)) >> 2;
     }

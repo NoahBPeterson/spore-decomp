@@ -1176,9 +1176,22 @@ extern "C" float FUN_00c8c5d0(cSim* sim, s32* outKey) throw(...)
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
         if (((SP::cCityData*)building)->GetSize() != -1) {
-          float* slot = map.Find(((SP::cCityData*)building)->GetSize());
+          MapNodeF* mapNode = map.mAnchor_04.mpParent_08;
+          MapNodeF* mapLower = &map.mAnchor_04;
+          u32 mapKey = ((SP::cCityData*)building)->GetSize();
+          while (mapNode) {
+            if (mapNode->mKey_10 < mapKey)
+              mapNode = mapNode->mpRight_00;
+            else {
+              mapLower = mapNode;
+              mapNode = mapNode->mpLeft_04;
+            }
+          }
+          float* slot = 0;
+          if (mapLower != &map.mAnchor_04 && !(mapKey < mapLower->mKey_10))
+            slot = &mapLower->mValue_14;
           if (!slot)
-            slot = map.Insert(((SP::cCityData*)building)->GetSize());
+            slot = map.Find(((SP::cCityData*)building)->GetSize());
           *slot = *slot + (float)building->GetValue();
         }
       }
@@ -1219,9 +1232,22 @@ float FUN_00c8c7f0(cNoun* noun, s32* outKey)
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
         if (((SP::cCityData*)building)->GetSize() != -1) {
-          float* slot = map.Find(((SP::cCityData*)building)->GetSize());
+          MapNodeF* mapNode = map.mAnchor_04.mpParent_08;
+          MapNodeF* mapLower = &map.mAnchor_04;
+          u32 mapKey = ((SP::cCityData*)building)->GetSize();
+          while (mapNode) {
+            if (mapNode->mKey_10 < mapKey)
+              mapNode = mapNode->mpRight_00;
+            else {
+              mapLower = mapNode;
+              mapNode = mapNode->mpLeft_04;
+            }
+          }
+          float* slot = 0;
+          if (mapLower != &map.mAnchor_04 && !(mapKey < mapLower->mKey_10))
+            slot = &mapLower->mValue_14;
           if (!slot)
-            slot = map.Insert(((SP::cCityData*)building)->GetSize());
+            slot = map.Find(((SP::cCityData*)building)->GetSize());
           *slot = *slot + (float)building->GetValue();
         }
       }

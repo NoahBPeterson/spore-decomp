@@ -239,7 +239,7 @@ extern const float kHalfTurn;                  // 0x15f6770
 
 // ---- items of slice s00625e70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern uint32_t gCameraTuningGroup;           // 0x01521b5c
-static const float kDegToRad = 0.017453292f;                 // 0x013fdec8 (0.017453292)
+#define kDegToRad 0.017453292f
 extern float gTune_1521888, gTune_152188c, gTune_1521890, gTune_152187c, gTune_1521880,
     gTune_1521884, gTune_1521894, gTune_1521898, gTune_152189c;
 extern float gUpX;    // 0x15f66f8
@@ -365,10 +365,13 @@ struct cVec3Base_00627000 {
 struct cVec3Ret_00627000 : cVec3Base_00627000 {
   cVec3Ret_00627000(const cVec3Base_00627000& v) : cVec3Base_00627000(v.x, v.y, v.z) {}
 };
+struct IUnknown32S { virtual void u0(); virtual void u1(); ~IUnknown32S() {} };
+struct IHandlerS { virtual void h0(); };
+struct IHandlerRCS : IHandlerS { virtual void h0(); ~IHandlerRCS() {} };
+struct cICameraControllerS : IUnknown32S, IHandlerRCS { ~cICameraControllerS() {} };
+struct RefCountVS { virtual void r0(); int mRefCount; RefCountVS() : mRefCount(0) {} ~RefCountVS() {} };
 struct cCreatureCameraBase_s0062_6db0;
-struct cCreatureCameraBase_s0062_6db0 {
-  char  pad00[0x04];
-  char  pad04[0x0c];
+struct cCreatureCameraBase_s0062_6db0 : cICameraControllerS, RefCountVS {
   float avatarX;               // +0x10
   float avatarY;               // +0x14
   float avatarZ;               // +0x18
@@ -1347,13 +1350,13 @@ void* __cdecl translateTransform(void* dst, void* src, void* outDst)
 
 namespace {
 struct IShared_s0062_71f0 { virtual void AddRef(); virtual void Release(); };
-extern float gCtorQ0, gCtorQ1, gCtorQ2, gCtorQ3;  // 0x1521a70..0x1521a7c (identity quaternion)
 }
 #define M71F0(T, off) (*(T*)((char*)this + (off)))
 #define U71F0(x) (*(const uint32_t*)&(x))
 // @ 0x006271f0
 cCreatureCameraBase_s0062_6db0::cCreatureCameraBase_s0062_6db0(void* pShared)
 {
+  new ((char*)this + 0x10) SP::cCreatureCameraDepends();
   M71F0(float, 0x154) = 0.017453292f;
   M71F0(float, 0x158) = 0.004363323f;
   M71F0(float, 0x15c) = 0.001f;
@@ -1380,7 +1383,7 @@ cCreatureCameraBase_s0062_6db0::cCreatureCameraBase_s0062_6db0(void* pShared)
   M71F0(float, 0x19c) = gT1;
   M71F0(float, 0x1a0) = gT2;
   M71F0(float, 0x1a4) = 1.0f;
-  Matrix3_Assign((char*)this + 0x1a8, &gMat3);
+  ((cMat33*)((char*)this + 0x1a8))->Assign(*(const cMat33*)&gMat3);
   M71F0(bool, 0x1cc) = true;
   M71F0(int, 0x1d0) = 0;
   M71F0(int, 0x1d4) = 0;
@@ -1403,7 +1406,7 @@ cCreatureCameraBase_s0062_6db0::cCreatureCameraBase_s0062_6db0(void* pShared)
   float minDist = M71F0(float, 0x168);
   M71F0(uint32_t, 0x9c) = U71F0(gT0); M71F0(uint32_t, 0xa0) = U71F0(gT1); M71F0(uint32_t, 0xa4) = U71F0(gT2);
   M71F0(uint32_t, 0xa8) = U71F0(gT0); M71F0(uint32_t, 0xac) = U71F0(gT1); M71F0(uint32_t, 0xb0) = U71F0(gT2);
-  M71F0(uint32_t, 0xb4) = U71F0(gCtorQ0); M71F0(uint32_t, 0xb8) = U71F0(gCtorQ1); M71F0(uint32_t, 0xbc) = U71F0(gCtorQ2); M71F0(uint32_t, 0xc0) = U71F0(gCtorQ3);
+  M71F0(uint32_t, 0xb4) = U71F0(kIdentityQuat.x); M71F0(uint32_t, 0xb8) = U71F0(kIdentityQuat.y); M71F0(uint32_t, 0xbc) = U71F0(kIdentityQuat.z); M71F0(uint32_t, 0xc0) = U71F0(kIdentityQuat.w);
   M71F0(uint32_t, 0xc4) = U71F0(gT0); M71F0(uint32_t, 0xc8) = U71F0(gT1);
   uint32_t z = U71F0(gT2);
   M71F0(float, 0xd8) = minDist;
@@ -1416,8 +1419,8 @@ cCreatureCameraBase_s0062_6db0::cCreatureCameraBase_s0062_6db0(void* pShared)
   M71F0(float, 0xf8) = 0.0f;
   M71F0(uint32_t, 0xfc) = U71F0(gT0); M71F0(uint32_t, 0x100) = U71F0(gT1); M71F0(uint32_t, 0x104) = U71F0(gT2);
   M71F0(uint32_t, 0x108) = U71F0(gT0); M71F0(uint32_t, 0x10c) = U71F0(gT1); M71F0(uint32_t, 0x110) = U71F0(gT2);
-  M71F0(uint32_t, 0x114) = U71F0(gCtorQ0); M71F0(uint32_t, 0x118) = U71F0(gCtorQ1); M71F0(uint32_t, 0x11c) = U71F0(gCtorQ2);
-  uint32_t w = U71F0(gCtorQ3);
+  M71F0(uint32_t, 0x114) = U71F0(kIdentityQuat.x); M71F0(uint32_t, 0x118) = U71F0(kIdentityQuat.y); M71F0(uint32_t, 0x11c) = U71F0(kIdentityQuat.z);
+  uint32_t w = U71F0(kIdentityQuat.w);
   M71F0(bool, 0x134) = false;
   M71F0(uint32_t, 0x120) = w;
   M71F0(float, 0x124) = 0.0f;
@@ -1430,11 +1433,6 @@ cCreatureCameraBase_s0062_6db0::cCreatureCameraBase_s0062_6db0(void* pShared)
 
 // Support for the compiler-generated destructor at 0x006275d0: mirror of the slice's class layout.
 void __cdecl RemoveHandler(void* server, void* handler, void** ids, int n, int prio);  // 0x571db0
-struct IUnknown32S { virtual void u0(); virtual void u1(); ~IUnknown32S() {} };
-struct IHandlerS { virtual void h0(); };
-struct IHandlerRCS : IHandlerS { virtual void h0(); ~IHandlerRCS() {} };
-struct cICameraControllerS : IUnknown32S, IHandlerRCS { ~cICameraControllerS() {} };
-struct RefCountVS { virtual void r0(); int mRefCount; RefCountVS() : mRefCount(0) {} ~RefCountVS() {} };
 struct cCreatureCameraDependsS {                                     // size 0x78
   float avatarX;               // +0x00
   float avatarY;               // +0x04
@@ -1684,6 +1682,14 @@ void cCreatureCameraBase_s0062_7d50::UpdateCamera(float dt)
 }
 }  // namespace SP
 
+static inline RwVector3 MakeVec_s0062_7eb0(float a, float b, float c)
+{
+    RwVector3 r;
+    r.x = a;
+    r.y = b;
+    r.z = c;
+    return r;
+}
 // @ 0x00627eb0
 namespace SP {
 void cCreatureCameraBase_s0062_7d50::Update(unsigned ticks, ICameraHelper* pHelper)
@@ -1699,10 +1705,10 @@ void cCreatureCameraBase_s0062_7d50::Update(unsigned ticks, ICameraHelper* pHelp
         pDep->mAvatar.mPosition = pDep->mAnimCreature->mPos;
     if (mCameraData.bTransitioning) {
         float t = SseClamp(dt, 0.01f, 0.1f);
-        RwVector3 delta;
-        delta.x = mCameraData.desiredPreTranslate.x - mCameraData.currentPreTranslate.x;
-        delta.y = mCameraData.desiredPreTranslate.y - mCameraData.currentPreTranslate.y;
-        delta.z = mCameraData.desiredPreTranslate.z - mCameraData.currentPreTranslate.z;
+        RwVector3 delta = MakeVec_s0062_7eb0(
+            mCameraData.desiredPreTranslate.x - mCameraData.currentPreTranslate.x,
+            mCameraData.desiredPreTranslate.y - mCameraData.currentPreTranslate.y,
+            mCameraData.desiredPreTranslate.z - mCameraData.currentPreTranslate.z);
         mCameraData.currentPreTranslate.y = delta.y * t * 3.0f + mCameraData.currentPreTranslate.y;
         mCameraData.currentPreTranslate.z = delta.z * t * 3.0f + mCameraData.currentPreTranslate.z;
         mCameraData.currentPreTranslate.x = delta.x * t * 3.0f + mCameraData.currentPreTranslate.x;
@@ -1718,8 +1724,8 @@ void cCreatureCameraBase_s0062_7d50::Update(unsigned ticks, ICameraHelper* pHelp
     CalculateCameraToWorldMatrix();
     ((::cCreatureCameraBase_s0062_6db0*)this)->FUN_00627660();
     pHelper->SetViewMatrix(mCameraToWorld);
-    ((SP::cViewer*)pHelper)->SetNearClip(mNearClip);
-    ((SP::cViewer*)pHelper)->SetFarClip(mFarClip);
+    pHelper->SetNearClip(mNearClip);
+    pHelper->SetFarClip(mFarClip);
 }
 }  // namespace SP
 

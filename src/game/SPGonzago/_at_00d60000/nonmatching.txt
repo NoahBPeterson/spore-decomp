@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
-00d64200  0  other: moved from match/slices/s00d63fd0/s00d63fd0.cpp
-00d64a90  0  other: moved from match/slices/s00d63fd0/s00d63fd0.cpp
 00d65330 111 target selection: aim/world state opaque, loop abbreviated; 135 vs 459 bytes flags: /O2 /MD /Gy /TP /arch:SSE
+00d64200  4  schedule: rewritten from retail (break per case, Iter loop, vector temporaries; the result of 0x00b815a0 goes back into the water position). Left: load order in the three position + direction * radius sums and in the water - position difference; flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+00d64a90  0  other: restored from match/slices/s00d63fd0/s00d63fd0.cpp; flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

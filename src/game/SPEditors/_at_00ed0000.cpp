@@ -4656,11 +4656,11 @@ struct Mgr_s00edcfc0 {
 };
 struct cString_s00edcfc0 {
     int f00, f04, f08, f0c, f10;
-    void Load(int, int, int);
+    void Load(int, int, int);   // 0x006b54b0
     const wchar_t* GetText();
 };
-#define MGRCF()  (*(Mgr_s00edcfc0**)((char*)g_16c7aa4_s00edcfc0 + 0x74))
-#define SRVCF()  (*(void**)((char*)g_16c7aa4_s00edcfc0 + 0x7c))
+#define MGRCF()  (*(Mgr_s00edcfc0**)((char*)g_16c7aa4 + 0x74))
+#define SRVCF()  (*(void**)((char*)g_16c7aa4 + 0x7c))
 
 struct RatioObj_s00edcfc0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -4692,36 +4692,34 @@ float __cdecl f00edcfc0(int* param_1)
 void __cdecl f00edd020(int* param_1, int param_2, cString_s00edcfc0* param_3)
 {
     int iVar3 = *param_1;
-    Mgr_s00edcfc0* m = 0;
     int h = (int)0xe34e8a60;
-    if (param_2 != -2) {
-        m = MGRCF();
-        h = FUN_00eece20(m->F3e8a0(param_2));
-    }
-    if (h == (int)0xe34e8a60) {
-        m = MGRCF();
-        param_3->Load(0x21851ebe, DAT_0148a574[iVar3], 0);
-        if (iVar3 == 2 && param_2 != -2) {
-            int a = FUN_00efc520();
-            int b = m->F3e8a0(param_2);
-            int* p = (int*)(a * 0x4e0 + *(int*)(b + 0x70));
-            if (p != 0 && *(char*)((char*)p + 2) != 0)
-                param_3->Load(0x21851ebe, 0x7b5154c, 0);
-        }
-        return;
-    }
+    if (param_2 != -2)
+        h = FUN_00eece20(MGRCF()->F3e8a0(param_2));
     switch (h) {
     case (int)0xb10e526f:
     case (int)0xd37c1045:
     case 0x5b3d1d0d:
         param_3->Load(0x21851ebe, DAT_0148a5a4[iVar3], 0);
-        return;
+        break;
+    case (int)0xe34e8a60: {
+        Mgr_s00edcfc0* m = MGRCF();
+        param_3->Load(0x21851ebe, DAT_0148a574[iVar3], 0);
+        if (iVar3 == 2 && param_2 != -2) {
+            int a = FUN_00efc520();
+            int b = m->F3e8a0(param_2);
+            int* pb = (int*)(b + 0x70);
+            int* p = (int*)(a * 0x4e0 + *pb);
+            if (p != 0 && *(char*)((char*)p + 2) != 0)
+                param_3->Load(0x21851ebe, 0x7b5154c, 0);
+        }
+        break;
+    }
     case (int)0xcf56099a:
     case 0x6031c03a:
         param_3->Load(0x21851ebe, DAT_0148a5d4[iVar3], 0);
-        return;
+        break;
     default:
-        return;
+        break;
     }
 }
 
@@ -6334,6 +6332,9 @@ extern const char kAllocTagUI[];                   // 0x13f6b3c behaviour-UI all
 extern const char kAllocTagLayout[];               // 0x148a86c cSPUILayout allocator tag
 extern const EA::ResourceMan::Key kBehaviorUILayoutKey;   // 0x15ac670 layout resource key
 
+static inline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static inline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+
 namespace Simulator {
 class cScenarioEditModeBehaviorUI {
  public:
@@ -6368,8 +6369,8 @@ bool Simulator::cScenarioEditModeBehaviorUI::Initialize(EA::UTFWin::IWindow* par
     if (!root)
         return false;
     root->SetPhysicalPosition(0.0f, 0.0f);
-    root->SetPhysicalSize(parent->GetPhysicalArea().mRight - parent->GetPhysicalArea().mLeft,
-                          parent->GetPhysicalArea().mBottom - parent->GetPhysicalArea().mTop);
+    root->SetPhysicalSize(RectWidth(parent->GetPhysicalArea()),
+                          RectHeight(parent->GetPhysicalArea()));
     root->AddProc((EA::UTFWin::IWinProc*)&mWinProc);
     for (int g = 0; g < 6; g++) {
         EA::UTFWin::IWindow* group = mLayout->FindWindowByID(kGroupWinIDs[g], true);

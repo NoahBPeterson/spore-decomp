@@ -163,6 +163,58 @@ struct InterpSub {
 };
 #pragma pack(pop)
 
+// stand-ins for the typed virtual calls State::Refresh makes (same vtable slots as the byte-exact sibling at 0x007ffa50)
+struct RefreshWin_s007fe130 {
+    virtual void AddRef();                          // +0x00
+    virtual void Release();                         // +0x04
+    virtual void v08(); virtual void v0c();
+    virtual RefreshWin_s007fe130* GetParent();      // +0x10
+    virtual RefreshWin_s007fe130* GetManager();     // +0x14
+    virtual void v18();
+    virtual unsigned GetControlID();                // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0(); virtual void vc4(); virtual void vc8(); virtual void vcc();
+    virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc();
+    virtual void ve0(); virtual void ve4(); virtual void ve8(); virtual void vec();
+    virtual RefreshWin_s007fe130* FindWindowByID(unsigned id, bool recurse); // +0xf0
+};
+struct RefreshMgr_s007fe130 {
+    virtual void m00();
+    virtual RefreshWin_s007fe130* GetMainWindow();  // +0x04
+};
+struct RefreshEv_s007fe130 {
+    virtual void e00(); virtual void e04(); virtual void e08(); virtual void e0c();
+    virtual void e10(); virtual void e14(); virtual void e18();
+    virtual RefreshWin_s007fe130* GetWindow();      // +0x1c
+    virtual void e20(); virtual void e24(); virtual void e28(); virtual void e2c();
+    virtual void e30(); virtual void e34(); virtual void e38(); virtual void e3c();
+    virtual void e40(); virtual void e44(); virtual void e48(); virtual void e4c();
+    virtual void e50(); virtual void e54();
+    virtual RefreshWin_s007fe130* GetEventWindow(); // +0x58
+};
+struct RefreshRef_s007fe130 {
+    RefreshWin_s007fe130* mpObject;
+    void Assign(RefreshWin_s007fe130* p);           // 0x00b5f950
+    void Reset() { if (mpObject) { RefreshWin_s007fe130* const p = mpObject; mpObject = 0; p->Release(); } }
+    void Set(RefreshWin_s007fe130* p) {
+        if (p != mpObject) {
+            RefreshWin_s007fe130* const pOld = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+    }
+};
+
 struct State {
     void*    mVtbl0;        // +0x00
     void*    mVtbl4;        // +0x04
@@ -389,78 +441,53 @@ void State::SetWindow(IObj* np)
 // @ 0x007fe130
 int State::Refresh()
 {
-    IObj** slot = &mpValueInterp;
-    if (*slot != 0) {
-        if (VCallI(*slot, 0x10) == 0 ||
-            (mWinID != 0x7fffffff && VCallI(*slot, 0x1c) != mWinID)) {
-            IObj* p = *slot;
-            if (p != 0) {
-                *slot = 0;
-                p->Release();
-            }
-        }
-    }
-    if (*slot == 0) {
-        unsigned kind = mLookupKind;
-        if (kind == 3) {
-            IObj* np = mpOwnerWin ? (IObj*)VCallR(mpOwnerWin, 0x58) : 0;
-            IObj* old = *slot;
-            if (np != old) {
-                if (np) np->AddRef();
-                *slot = np;
-                if (old) old->Release();
-            }
-            if (VCallI(*slot, 0x10) == 0 && *slot != 0) {
-                IObj* p = *slot;
-                *slot = 0;
-                p->Release();
-            }
+    RefreshRef_s007fe130& window = *(RefreshRef_s007fe130*)&mpValueInterp;
+
+    if (window.mpObject && (!window.mpObject->GetParent() ||
+        (mWinID != 0x7fffffff && window.mpObject->GetControlID() != mWinID)))
+        window.Reset();
+    if (mpValueInterp == 0) {
+        if (mLookupKind == 3) {
+            window.Set(((RefreshEv_s007fe130*)mpOwnerWin) ? ((RefreshEv_s007fe130*)mpOwnerWin)->GetEventWindow() : 0);
+            if (!window.mpObject->GetParent())
+                window.Reset();
         } else if (mWinID == 0x7fffffff) {
-            if (mpOwnerWin != 0) {
-                void* np = VCallR(mpOwnerWin, 0x1c);
-                if (np != 0 && VCallI(np, 0x10) != 0)
-                    ((AutoRefSlot*)slot)->Assign(np);
+            if (((RefreshEv_s007fe130*)mpOwnerWin)) {
+                RefreshWin_s007fe130* w = ((RefreshEv_s007fe130*)mpOwnerWin)->GetWindow();
+                if (w && w->GetParent())
+                    window.Assign(w);
             }
-        } else switch (kind) {
-        case 0: {
-            if (VCallR(mpOwnerWin, 0x1c) != 0) {
-                void* e = VCallR(VCallR(mpOwnerWin, 0x1c), 0x14);
-                if (e != 0 && VCallI(e, 4) != 0) {
-                    void* r = VCallR(e, 4);
-                    void* v = ((void*(__thiscall*)(void*, int, int))
-                               (*(void**)((char*)*(void**)r + 0xf0)))(r, mWinID, 1);
-                    ((AutoRefSlot*)slot)->Assign(v);
+        } else {
+            switch (mLookupKind) {
+            case 0:
+                if (((RefreshEv_s007fe130*)mpOwnerWin)->GetWindow()) {
+                    RefreshMgr_s007fe130* manager = (RefreshMgr_s007fe130*)((RefreshEv_s007fe130*)mpOwnerWin)->GetWindow()->GetManager();
+                    if (manager && manager->GetMainWindow())
+                        window.Assign(manager->GetMainWindow()->FindWindowByID(mWinID, true));
                 }
-            }
-            break;
-        }
-        case 1: {
-            if (mpOwnerWin != 0) {
-                void* np = VCallR(mpOwnerWin, 0x1c);
-                if (np != 0) {
-                    void* it = VCallR(np, 0x10);
-                    while (it != 0 && *slot == 0) {
-                        if (VCallI(it, 0x1c) == mWinID)
-                            ((AutoRefSlot*)slot)->Assign(it);
-                        it = VCallR(it, 0x10);
+                break;
+            case 1:
+                if (((RefreshEv_s007fe130*)mpOwnerWin)) {
+                    RefreshWin_s007fe130* w = ((RefreshEv_s007fe130*)mpOwnerWin)->GetWindow();
+                    if (w) {
+                        for (w = w->GetParent(); w && !window.mpObject; w = w->GetParent()) {
+                            if (w->GetControlID() == mWinID)
+                                window.Assign(w);
+                        }
                     }
                 }
-            }
-            break;
-        }
-        case 2: {
-            if (mpOwnerWin != 0) {
-                void* r = VCallR(mpOwnerWin, 0x1c);
-                if (r != 0) {
-                    void* v = ((void*(__thiscall*)(void*, int, int))
-                               (*(void**)((char*)*(void**)r + 0xf0)))(r, mWinID, 1);
-                    ((AutoRefSlot*)slot)->Assign(v);
+                break;
+            case 2:
+                if (((RefreshEv_s007fe130*)mpOwnerWin)) {
+                    RefreshWin_s007fe130* w = ((RefreshEv_s007fe130*)mpOwnerWin)->GetWindow();
+                    if (w)
+                        window.Assign(w->FindWindowByID(mWinID, true));
                 }
+                break;
             }
-        }
         }
     }
-    return (int)(intptr_t)*slot;
+    return (int)(intptr_t)window.mpObject;
 }
 
 // @ 0x007fe330
@@ -510,13 +537,16 @@ bool State::Activate(int v)
 {
     char before = VCallB(this, 0x18);
     char ok = ((ActionBaseObj*)this)->Activate(v);
-    if (ok == 0 || before != 0 || VCallB(this, 0x18) == 0)
+    if (ok == 0)
+        return true;
+    if (before != 0)
+        return true;
+    if (VCallB(this, 0x18) == 0)
         return true;
 
     void* tgt = (void*)(intptr_t)Refresh();
     if (tgt != 0) {
-        unsigned action = (unsigned)(intptr_t)mpSlot;
-        switch (action) {
+        switch ((unsigned)(intptr_t)mpSlot) {
         case 0:  VCallI2(tgt, 0x7c, 1, 1);      break;
         case 1:  VCallI2(tgt, 0x7c, 1, 0);      break;
         case 2:  VCallI2(tgt, 0x7c, 2, 1);      break;
@@ -529,7 +559,7 @@ bool State::Activate(int v)
         case 9: {
             void* btn = FUN_005ca960(tgt);
             if (btn != 0 && VCallI(btn, 0x18) != 1) {
-                VCallI2(btn, 0x28, 4, action == 8);
+                VCallI2(btn, 0x28, 4, (unsigned)(intptr_t)mpSlot == 8);
                 VCallV(tgt, 0x90);
             }
             break;
@@ -538,7 +568,7 @@ bool State::Activate(int v)
         case 11: {
             void* btn = FUN_005ca960(tgt);
             if (btn != 0) {
-                VCallI2(btn, 0x28, 8, action == 10);
+                VCallI2(btn, 0x28, 8, (unsigned)(intptr_t)mpSlot == 10);
                 VCallV(tgt, 0x90);
             }
             break;
@@ -547,7 +577,7 @@ bool State::Activate(int v)
         case 13: {
             void* btn = FUN_005ca960(tgt);
             if (btn != 0) {
-                VCallI2(btn, 0x28, 2, action == 12);
+                VCallI2(btn, 0x28, 2, (unsigned)(intptr_t)mpSlot == 12);
                 VCallV(tgt, 0x90);
             }
             break;
@@ -569,7 +599,7 @@ bool State::Activate(int v)
         case 0x12:
         case 0x13: {
             void* r = VCallR(tgt, 0x14);
-            int arg = (action != 0x12) - 1;
+            int arg = ((unsigned)(intptr_t)mpSlot != 0x12) - 1;
             arg &= (int)(intptr_t)tgt;
             VCallI2(r, 0x58, 1, arg);
             break;

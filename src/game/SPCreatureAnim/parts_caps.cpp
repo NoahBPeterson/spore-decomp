@@ -1606,25 +1606,20 @@ void cRemapCommand::Execute(ArgArgs* args)
 // @ 0x009fdf80
 void cDeformBlocksEnabledCommand::Execute(bool enable)
 {
-    ThresholdTarget* o = target;
     if (!enable) {
-        if (o->thr > g_ThresholdLimit) {
-            uint32 key = o->key;
-            DeformBlockVec** n = (DeformBlockVec**)((MapIdxB*)g_DeformBlocksMap)->insert(key);
-            *n = o->blocks;
-            target->blocks = 0;
+        if (target->thr > g_ThresholdLimit) {
+            const int key = (int)target->key;
+            *(DeformBlockVec**)((MapIdxB*)g_DeformBlocksMap)->insert(key) = target->blocks;
         }
-        else {
-            o->blocks = 0;
-        }
-        return;
     }
-    DeformBlockVec* q = o->blocks;
-    if (q != 0) {
-        int* x = q->data;
-        if (x != 0 && x[-1] != 0)
-            operator delete[](x);
-        operator delete[](q);
+    else {
+        DeformBlockVec* q = target->blocks;
+        if (q != 0) {
+            int* x = q->data;
+            if (x != 0 && x[-1] != 0)
+                operator delete[](x);
+            operator delete[](q);
+        }
     }
     target->blocks = 0;
 }

@@ -1538,42 +1538,78 @@ struct PhotoPtrVec {
 };
 struct IImageRef { virtual void AddRef(); virtual void Release(); };
 
+char __stdcall FUN_006312f0_Pod(WStrI name, unsigned* outHex, int* outCode, WStrI* outPath);  // 0x006312f0
+
 // @ 0x00631b30
 uint32_t cSPPlayModePhotoBrowser_s0063_2780::PhotoCountChanged()
 {
+    typedef void* (__thiscall *GetIterFn)(void*, const void*);
+    typedef void (__thiscall *QueryRangeFn)(void*, void*, void*);
     SaveArea* area = GetSaveArea(0x11ac196);
+    void** saVt = *(void***)area;
+    void* iterA = ((GetIterFn)saVt[0x5c / 4])(area, g_13f8f14);
+
     void* filter[5];
     filter[0] = g_13eb898;
     filter[1] = (void*)0xffffffff;
     filter[2] = (void*)0x11ac196;
-    filter[3] = (void*)area->GetFilterId(g_13f8f14);
+    filter[3] = iterA;
     filter[4] = (void*)0xffffffff;
     KeyVec keys = { 0, 0, 0 };
-    area->ListKeys(&keys, filter);
+    ((QueryRangeFn)saVt[0x30 / 4])(area, &keys, filter);
+
     uint32_t count = 0;
-    for (ResourceKey* it = keys.mpBegin; it != keys.mpEnd; ++it) {
-        ResourceKey key = *it;
-        IResourceManager* resources = GetResourceManager();
-        WStrI fileName;
-        fileName.initEmpty();
-        resources->GetPathForKey(&key, (wstring16_s0063_2780*)&fileName);
-        WStrI parsed;
-        parsed.initEmpty();
-        uint32_t guid = 0;
-        int kind = 0;
-        WStrI copy;
-        CloneWStr(&copy, &fileName);
-        if (::FUN_006312f0(copy.begin, copy.end, copy.cap, copy.alloc, &guid, &kind, &parsed)) {
-            wstring16_s0063_2780 path((wstring16_s0063_2780::NoInit()));
-            OperatorPlus(&path, area->GetPath(), (wstring16_s0063_2780*)&fileName);
-            EA::IO::FileStream fs((const char*)0);
-            fs.SetPath(path.mpBegin);
-            if (fs.Open(1, 6, 1, 0))
-                ++count;
+    char* it = (char*)keys.mpBegin;
+    char* end = (char*)keys.mpEnd;
+    while (it != end) {
+        const unsigned int* rec = (const unsigned int*)it;
+        unsigned int key[3];
+        key[0] = rec[0];
+        key[1] = rec[1];
+        key[2] = rec[2];
+        IResourceManager* rm = GetResourceManager();
+        WStrI str1;
+        str1.initEmpty();
+        rm->GetPathForKey(key, (wstring16_s0063_2780*)&str1);
+
+        WStrI localStr;
+        localStr.initEmpty();
+        uint32_t outA = 0;
+        uint32_t outB = 0;
+        WStrI name;
+        {
+            unsigned count = (unsigned)(str1.end - str1.begin);
+            unsigned n = count + 1;
+            if (n > 1) {
+                short* p = (short*)operator new[](n * 2, kEditorAllocName, 0, 0, EASTL_ALLOC_FILE, 0xd1);
+                memcpy(p, str1.begin, count * 2);
+                p[count] = 0;
+                name.begin = p;
+                name.end = p + count;
+                name.cap = p + n;
+            } else {
+                name.begin = name.end = gEmpty16;
+                name.cap = gEmpty16 + 1;
+            }
         }
-        parsed.destroy();
-        fileName.destroy();
+        if (::FUN_006312f0_Pod(name, &outA, (int*)&outB, &localStr)) {
+            const wchar_t* base = area->GetPath();
+            WStrI path;
+            path.initEmpty();
+            OperatorPlus((wstring16_s0063_2780*)&path, base, (wstring16_s0063_2780*)&str1);
+            {
+                EA::IO::FileStream fs((const char*)0);
+                fs.FileStream::SetPath((const wchar_t*)path.begin);
+                if (fs.FileStream::Open(1, 6, 1, 0))
+                    ++count;
+            }
+            path.destroy();
+        }
+        localStr.destroy();
+        it = it + 12;
+        str1.destroy();
     }
+
     filter[0] = (void*)&gVt13eb394;
     if (keys.mpBegin && ((int*)keys.mpBegin)[-1])
         FUN_00f47380(keys.mpBegin);

@@ -187,18 +187,20 @@ void cEventModifierPrimitiveMouthType::ModifyEvent( EA::Audio::Command_s00a3_af8
     uint32 w = 0;
     ((EA::Audio::Command_s00a0_f350*)pCmd)->GetUint32(0x39f9e08u, &w);
     char* pName;
-    if (u != 1 && w < 5) {
+    uint32 sel;
+    if (u == 1) {
+        sel = 0x156573c3u;
+        if (w >= 5) sel = 0x0b65639du;
+    } else if (w < 5) {
         pName = pSystem->GetNameById(u);
+    } else if (w == 5) {
+        StrIter it = mTable.find(u);
+        if (it == mTable.end()) return;
+        pName = it.mpNode->mValue.second.mpBegin;
     } else {
-        uint32 sel;
-        if (u == 1) {
-            sel = 0x156573c3u;
-            if (w >= 5) sel = 0x0b65639du;
-        } else if (w == 5) {
-            sel = u;
-        } else {
-            sel = 0x0b65639du;
-        }
+        sel = 0x0b65639du;
+    }
+    if (u == 1 || w > 5) {
         StrIter it = mTable.find(sel);
         if (it == mTable.end()) return;
         pName = it.mpNode->mValue.second.mpBegin;

@@ -970,6 +970,14 @@ extern "C" unsigned char g_013f2150[];  // 0x013f2150 - "EASTL"
 extern "C" int __cdecl FUN_00f473a0(...);  // 0x00f473a0 - EASTL allocator
 struct TextStyleCopy_s008ec0e0 { void FUN_008945a0(unsigned int); };  // 0x008945a0
 
+// Stand-in used to reach the StackAllocator base methods at offset 0 of a Page.
+struct PageObject_s008edc90 {
+    void NotifyImagesAbandoned();         // 0x008eb7a0
+    void DestroyItem(void* item);         // 0x008ebd50
+    void Reset(void* p);                  // 0x00928c40
+    bool AllocateNewBlock(unsigned int nSize);  // 0x00928ba0
+};
+
 // @ 0x008ec0e0
 EA::XHTML::Layout::TextStyleHashNode* EA::XHTML::Layout::TextStyleHashtable::AllocNode(
     const EA::Text::TextStyle* pStyle)
@@ -1304,31 +1312,30 @@ EA::XHTML::Layout::Page::~Page()
     CancelLoads();
     DestroyLayoutItems(mpRootItem);
 
-    ResourceTableOps* table = PageResourceTable(this);
-    TextStyleHashtable* cache = PageStyleCache(this);
+    ResourceTableOps& table = static_cast<ResourceTableOps&>(mResourceTable);
+    TextStyleHashtable& c = *reinterpret_cast<TextStyleHashtable*>(mStyleCache);
 
-    table->Erase(table->mpBegin, table->mpEnd);
-    mAllocator.Reset();
+    table.Erase(table.mpBegin, table.mpEnd);
 
-    cache->DoFreeNodes(cache->mpBuckets, cache->mnBucketCount);
+    ((PageObject_s008edc90*)this)->Reset(0);
 
-    void* pBuckets = cache->mpBuckets;
-    cache->mnSize = 0;
-    if (cache->mnBucketCount > 1 && pBuckets != cache->mpInlineBuckets) {
-        if (pBuckets >= cache->mpPoolBegin && pBuckets < cache->mpPoolEnd) {
-            *reinterpret_cast<void**>(pBuckets) = cache->mpFreeList;
-            cache->mpFreeList = pBuckets;
+    c.DoFreeNodes(c.mpBuckets, c.mnBucketCount);
+
+    void* pBuckets = c.mpBuckets;
+    c.mnSize = 0;
+    if (c.mnBucketCount > 1 && pBuckets != c.mpInlineBuckets) {
+        if (pBuckets >= c.mpPoolBegin && pBuckets < c.mpPoolEnd) {
+            *(void**)pBuckets = c.mpFreeList;
+            c.mpFreeList = pBuckets;
         } else {
             operator delete(pBuckets);
         }
     }
 
-    ((FixedPtrVec*)table)->Free();
+    ((FixedPtrVec&)table).Free();
 
-    if (mpBuiltInStyles.mpObject)
-        mpBuiltInStyles.mpObject->Release();
-    if (mpDocument.mpObject)
-        mpDocument.mpObject->Release();
+    // mpBuiltInStyles / mpDocument are EA::AutoRefCount members: their inline
+    // destructors perform the vf04()/Release calls the slice spells out here.
 }
 
 // @ 0x008ec8c0
@@ -1398,6 +1405,20 @@ static inline void RuleVecPush_s008ec970(EA::XHTML::Layout::RuleVec* v, EA::XHTM
     }
 }
 
+// The slice's StackAllocator::Malloc is force-inlined: grow via AllocateNewBlock
+// only when the current object cannot hold nSize, then bump begin/end in place.
+static __forceinline void* StackAllocMalloc_s008ec970(EA::Allocator::StackAllocator& a, unsigned int nSize)
+{
+    if ((a.mpCurrentBlockEnd - a.mpCurrentObjectBegin) - (int)nSize < 0) {
+        if (!((PageObject_s008edc90*)&a)->AllocateNewBlock(nSize))
+            return 0;
+    }
+    char* p = a.mpCurrentObjectBegin;
+    a.mpCurrentObjectBegin = p + nSize;
+    a.mpCurrentObjectEnd = p + nSize;
+    return p;
+}
+
 // @ 0x008ec970
 void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA::XHTML::Layout::RuleVec* pOut)
 {
@@ -1431,7 +1452,7 @@ void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA
     props.mpFirst = 0;
     CreateAttributeStyles(pElement, props);
     if (props.mpFirst) {
-        PropertyCollection* pc = static_cast<PropertyCollection*>(mAllocator.Malloc(8, false));
+        PropertyCollection* pc = static_cast<PropertyCollection*>(StackAllocMalloc_s008ec970(mAllocator, 8));
         if (pc) {
             pc->mList[0].mpFirst = 0;
             pc->mList[1].mpFirst = 0;
@@ -1443,7 +1464,7 @@ void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA
             p->mpNext = pc->mList[0].mpFirst;
             pc->mList[0].mpFirst = props.mpFirst;
         }
-        Rule* pRule = static_cast<Rule*>(mAllocator.Malloc(0x10, false));
+        Rule* pRule = static_cast<Rule*>(StackAllocMalloc_s008ec970(mAllocator, 0x10));
         if (pRule) {
             pRule->mpNext = 0;
             pRule->mpSelectors = 0;
@@ -1457,7 +1478,7 @@ void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA
     if (!pStyle)
         return;
 
-    PropertyCollection* pcInline = static_cast<PropertyCollection*>(mAllocator.Malloc(8, false));
+    PropertyCollection* pcInline = static_cast<PropertyCollection*>(StackAllocMalloc_s008ec970(mAllocator, 8));
     if (pcInline) {
         pcInline->mList[0].mpFirst = 0;
         pcInline->mList[1].mpFirst = 0;
@@ -1465,7 +1486,7 @@ void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA
     if (!CSSParser_ParsePropertyCollection(pStyle, this, pcInline, mpDocument->mpErrorListener))
         return;
 
-    Rule* pRule = static_cast<Rule*>(mAllocator.Malloc(0x10, false));
+    Rule* pRule = static_cast<Rule*>(StackAllocMalloc_s008ec970(mAllocator, 0x10));
     if (pRule) {
         pRule->mpNext = 0;
         pRule->mpSelectors = 0;
@@ -2208,11 +2229,6 @@ struct PageView_s008edc90 {
 
     void CreatePageLayout();              // 0x008edc30
     void SetDocument(void* document);     // 0x008edc90
-};
-struct PageObject_s008edc90 {
-    void NotifyImagesAbandoned();         // 0x008eb7a0
-    void DestroyItem(void* item);         // 0x008ebd50
-    void Reset(void* p);                  // 0x00928c40
 };
 struct BlockVector_s008edc90 {
     void* f(void** begin, void** end);    // 0x00e25bd0

@@ -2177,160 +2177,225 @@ extern float kAtmoDarken;    // 0x015b1718
 namespace SP {
 void GetCloudColor(cSPVector3* out, float temperature);            // 0x00fc3e30
 
+struct SVec3_f80 {
+    float x, y, z;
+    SVec3_f80() {}
+    SVec3_f80(const SVec3_f80& o) { x = o.x; y = o.y; z = o.z; }
+    SVec3_f80(float a, float b, float c) { x = a; y = b; z = c; }
+};
+struct IVisualEffect_f80 {
+    virtual int AddRef(); virtual int Release();
+    virtual void Start(int hard); virtual int Stop(int hard); virtual bool IsRunning();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c();
+    virtual bool SetVectorParams(int param, const SVec3_f80* data, int count);
+    virtual bool SetFloatParams(int param, const float* data, int count);
+    virtual bool SetIntParams(int param, const int* data, int count);
+};
+struct IEffectsWorld_f80 {
+    virtual void v00(); virtual void v04();
+    virtual bool CreateVisualEffect(uint32_t instanceID, uint32_t groupID, IVisualEffect_f80** dst);
+};
+template <class T> struct ARef_f80 {
+    T* mp;
+    __forceinline void Reset() { T* old = mp; if (old) { mp = 0; old->Release(); } }
+    __declspec(noinline) T** AsPPTypeParam() { T* old = mp; if (old) { mp = 0; old->Release(); } return &mp; }
+    T* operator->() const { return mp; }
+    operator T*() const { return mp; }
+};
+struct cWeatherManager_f80 {
+    uint32_t pad00[3];
+    ARef_f80<IEffectsWorld_f80> mEffectsWorld;
+    uint32_t pad10;
+    ARef_f80<IVisualEffect_f80> mLowAtmoEffect, mMidAtmoEffect, mHighAtmoEffect;
+    ARef_f80<IVisualEffect_f80> mLoopBoxAtmoEffect, mLoopBoxGroundEffect, mLoopBoxAmbientEffect;
+    uint32_t pad2c;
+    ARef_f80<IVisualEffect_f80> mScreenAmbientEffect, mTransitionEffect;
+    uint32_t pad38[(0x44 - 0x38) / 4];
+    uint32_t mCurrentAmbientID;
+    uint32_t pad48[(0xa0 - 0x48) / 4];
+    uint32_t mTransitionEffectID, mEvaporationEffectID, mFreezeEffectID;
+    bool mEffectsStarted, mIsInitialized;
+    uint16_t padae;
+    int mWeatherLevel;
+    uint32_t padb4[(0xec - 0xb4) / 4];
+    float mTemperature, mAtmoScore, mWaterLevel, mPreviousTemp, mPreviousAtmo;
+    uint32_t pad100[(0x13c - 0x100) / 4];
+    int mPreviousTerraformState, mCurrentTerraformState;
+    uint32_t pad144[(0x150 - 0x144) / 4];
+    int mPreviousTempPhase, mCurrentTempPhase;
+    uint32_t pad158[(0x16c - 0x158) / 4];
+    bool mControlMapsNeedUpdate, mControlMapsInited;
+    uint16_t pad16e;
+    ARef_f80<IVisualEffect_f80>* mStormBegin, *mStormEnd;
+    uint32_t pad178[(0x190 - 0x178) / 4];
+    float mAtmoTempChange;
+};
+static inline SVec3_f80* GetCloudColorF(cWeatherManager_f80* self, SVec3_f80* out, float temperature)
+{
+    ((cWeatherManager_s00fc_3e30*)self)->GetCloudColor((ColorRGB_s00fc_3e30*)out, temperature);
+    return out;
+}
+static inline SVec3_f80* Addr(SVec3_f80& r) { return &r; }
+static inline SVec3_f80 Scale(const SVec3_f80& c, float f) { return SVec3_f80(c.x * f, c.y * f, c.z * f); }
+static inline int TerraformStateParam(int state)
+{
+    int v = 1;
+    if (state == 0 || state == 3 || state == 6) v = 0;
+    else if (state == 2 || state == 5 || state == 8) v = 2;
+    return v;
+}
+
 // @ 0x00fc5f80
 void cWeatherManager::UpdateEffects()
 {
-    if (!mControlMapsInited || !mIsInitialized || !mEffectsStarted)
+    cWeatherManager_f80* s = (cWeatherManager_f80*)this;
+    if (!s->mControlMapsInited || !s->mIsInitialized || !s->mEffectsStarted)
         return;
+    {
+        bool needsRecreate;
+        if ((s->mLoopBoxAmbientEffect.mp == 0 || s->mLoopBoxAmbientEffect->IsRunning()) &&
+            s->mLoopBoxAmbientEffect.mp != 0)
+            needsRecreate = false;
+        else
+            needsRecreate = true;
 
-    bool needsRecreate;
-    if ((mLoopBoxAmbientEffect.mpObject == 0 || mLoopBoxAmbientEffect->IsRunning()) &&
-        mLoopBoxAmbientEffect.mpObject != 0)
-        needsRecreate = false;
-    else
-        needsRecreate = true;
-
-    if (mPreviousTempPhase != mCurrentTempPhase || needsRecreate) {
-        if (mLoopBoxAmbientEffect.mpObject) {
-            mLoopBoxAmbientEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
-            mLoopBoxAmbientEffect.Reset();
-        }
-        if (mScreenAmbientEffect.mpObject) {
-            mScreenAmbientEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
-            mScreenAmbientEffect.Reset();
-        }
-        for (eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>, eastl::sp_vector_allocator>::iterator
-                 it = mStormList.begin(); it != mStormList.end(); ++it)
-            (*it)->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
-        if (mCurrentAmbientID != 0 && mWeatherLevel[0] == 2) {
-            EA::AutoRefCount<EA::Swarm::cIVisualEffect>* slot = &mLoopBoxAmbientEffect;
-            slot->Reset();
-            if (mEffectsWorld->CreateVisualEffect((unsigned __int64)mCurrentAmbientID, slot->AsPPTypeParam()))
-                slot->mpObject->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
-        }
-    }
-
-    int state = static_cast<int>(mCurrentTerraformState);
-    if (mPreviousTerraformState != mCurrentTerraformState) {
-        int v = 1;
-        if (state == 0 || state == 3 || state == 6)
-            v = 0;
-        else if (state == 2 || state == 5 || state == 8)
-            v = 2;
-        if (mLowAtmoEffect.mpObject)
-            mLowAtmoEffect->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
-        if (mMidAtmoEffect.mpObject)
-            mMidAtmoEffect->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
-        if (mHighAtmoEffect.mpObject)
-            mHighAtmoEffect->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
-        if (mLoopBoxAtmoEffect.mpObject)
-            mLoopBoxAtmoEffect->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
-        if (mLoopBoxGroundEffect.mpObject)
-            mLoopBoxGroundEffect->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
-        for (eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>, eastl::sp_vector_allocator>::iterator
-                 it = mStormList.begin(); it != mStormList.end(); ++it)
-            (*it)->SetIntParams(EA::Swarm::cIVisualEffect::kParamSelectState, &v, 1);
-        mPreviousTerraformState = mCurrentTerraformState;
-        return;
-    }
-
-    float temp = mTemperature;
-    cSPVector3 color;
-    GetCloudColor(&color, temp);
-    float* pAtmo = &mAtmoScore;
-    float f = 1.0f - (mAtmoScore - kHalf) * kAtmoDarken;
-    if (mAtmoScore > kHalf) {
-        color.x *= f;
-        color.y *= f;
-        color.z *= f;
-    }
-
-    if (mPreviousTemp != temp) {
-        uint32_t id = mEvaporationID;
-        if (temp < mPreviousTemp)
-            id = mFreezeID;
-        if (id != 0) {
-            EA::AutoRefCount<EA::Swarm::cIVisualEffect>* slot = &mTransitionEffect;
-            if (slot->mpObject == 0) {
-                if (mEffectsWorld->CreateVisualEffect((unsigned __int64)id, slot->AsPPTypeParam())) {
-                    slot->mpObject->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
-                    mTransitionEffectID = id;
-                }
-            } else if (id != mTransitionEffectID) {
-                slot->mpObject->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+        if (s->mPreviousTempPhase != s->mCurrentTempPhase || needsRecreate) {
+            if (s->mLoopBoxAmbientEffect.mp) {
+                s->mLoopBoxAmbientEffect->Stop(0);
+                s->mLoopBoxAmbientEffect.Reset();
+            }
+            if (s->mScreenAmbientEffect.mp) {
+                s->mScreenAmbientEffect->Stop(0);
+                s->mScreenAmbientEffect.Reset();
+            }
+            for (ARef_f80<IVisualEffect_f80>* it = s->mStormBegin; it != s->mStormEnd; ++it)
+                (*it)->Stop(0);
+            if (s->mCurrentAmbientID != 0 && s->mWeatherLevel == 2) {
+                ARef_f80<IVisualEffect_f80>* slot = &s->mLoopBoxAmbientEffect;
+                IEffectsWorld_f80* world = s->mEffectsWorld;
                 slot->Reset();
-                if (mEffectsWorld->CreateVisualEffect((unsigned __int64)id, slot->AsPPTypeParam())) {
-                    slot->mpObject->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
-                    mTransitionEffectID = id;
+                if (world->CreateVisualEffect(s->mCurrentAmbientID, 0, &slot->mp))
+                    slot->mp->Start(0);
+            }
+        }
+
+        int state = s->mCurrentTerraformState;
+        if (s->mPreviousTerraformState != state) {
+            int v = TerraformStateParam(state);
+            if (s->mLowAtmoEffect.mp)
+                s->mLowAtmoEffect->SetIntParams(3, &v, 1);
+            if (s->mMidAtmoEffect.mp)
+                s->mMidAtmoEffect->SetIntParams(3, &v, 1);
+            if (s->mHighAtmoEffect.mp)
+                s->mHighAtmoEffect->SetIntParams(3, &v, 1);
+            if (s->mLoopBoxAtmoEffect.mp)
+                s->mLoopBoxAtmoEffect->SetIntParams(3, &v, 1);
+            if (s->mLoopBoxGroundEffect.mp)
+                s->mLoopBoxGroundEffect->SetIntParams(3, &v, 1);
+            for (ARef_f80<IVisualEffect_f80>* it = s->mStormBegin; it != s->mStormEnd; ++it)
+                (*it)->SetIntParams(3, &v, 1);
+            s->mPreviousTerraformState = s->mCurrentTerraformState;
+            return;
+        }
+
+        float temp = s->mTemperature;
+        SVec3_f80 color(*GetCloudColorF(s, Addr(SVec3_f80()), temp));
+        float* pAtmo = &s->mAtmoScore;
+        float f = 1.0f - (s->mAtmoScore - kHalf) * kAtmoDarken;
+        if (s->mAtmoScore > kHalf) {
+            color = Scale(color, f);
+        }
+
+        if (s->mPreviousTemp != temp) {
+            uint32_t id = s->mEvaporationEffectID;
+            if (temp < s->mPreviousTemp)
+                id = s->mFreezeEffectID;
+            if (id != 0) {
+                ARef_f80<IVisualEffect_f80>* slot = &s->mTransitionEffect;
+                if (slot->mp == 0) {
+                    IEffectsWorld_f80* world = s->mEffectsWorld;
+                    if (world->CreateVisualEffect(id, 0, slot->AsPPTypeParam())) {
+                        slot->mp->Start(0);
+                        s->mTransitionEffectID = id;
+                    }
+                } else if (id != s->mTransitionEffectID) {
+                    slot->mp->Stop(0);
+                    slot->Reset();
+                    IEffectsWorld_f80* world = s->mEffectsWorld;
+                    if (world->CreateVisualEffect(id, 0, slot->AsPPTypeParam())) {
+                        slot->mp->Start(0);
+                        s->mTransitionEffectID = id;
+                    }
                 }
             }
+        } else {
+            if (s->mTransitionEffect.mp) {
+                s->mTransitionEffect->Stop(0);
+                s->mTransitionEffect.Reset();
+            }
         }
-    } else {
-        if (mTransitionEffect.mpObject) {
-            mTransitionEffect->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
-            mTransitionEffect.Reset();
-        }
-    }
 
-    float atmo = *pAtmo;
-    float prev = mPreviousAtmo;
-    if (prev != atmo) {
-        prev = (atmo - prev) * mAtmoTempChange + prev;
-        mPreviousAtmo = prev;
-        float half = atmo + kHalf;
-        if (fabsf(atmo - prev) < 0.0001f)
-            mPreviousAtmo = atmo;
-        float clamped = SseClamp(half, 0.0f, 1.0f);
-        float twice = *pAtmo * 2.0f;
-        if (mLowAtmoEffect.mpObject) {
-            mLowAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
-            mLowAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, &clamped, 1);
-            if (*pAtmo > kHalf) {
-                mLowAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamParticleSizeScale, &half, 1);
-                mLowAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamMapForceScale, &twice, 1);
+        float atmo = *pAtmo;
+        float prev = s->mPreviousAtmo;
+        if (prev != atmo) {
+            prev = (atmo - prev) * s->mAtmoTempChange + prev;
+            s->mPreviousAtmo = prev;
+            float half = atmo + kHalf;
+            if (fabsf(atmo - prev) < 0.0001f)
+                s->mPreviousAtmo = atmo;
+            float clamped = SseClamp(half, 0.0f, 1.0f);
+            float twice = *pAtmo * 2.0f;
+            if (s->mLowAtmoEffect.mp) {
+                s->mLowAtmoEffect->SetFloatParams(4, pAtmo, 1);
+                s->mLowAtmoEffect->SetFloatParams(3, &clamped, 1);
+                if (*pAtmo > kHalf) {
+                    s->mLowAtmoEffect->SetFloatParams(1, &half, 1);
+                    s->mLowAtmoEffect->SetFloatParams(0x12, &twice, 1);
+                }
+            }
+            if (s->mMidAtmoEffect.mp) {
+                s->mMidAtmoEffect->SetFloatParams(4, pAtmo, 1);
+                s->mMidAtmoEffect->SetFloatParams(3, &clamped, 1);
+                if (*pAtmo > kHalf) {
+                    s->mMidAtmoEffect->SetFloatParams(1, &half, 1);
+                    s->mMidAtmoEffect->SetFloatParams(0x12, &twice, 1);
+                }
+            }
+            if (s->mHighAtmoEffect.mp) {
+                s->mHighAtmoEffect->SetFloatParams(4, pAtmo, 1);
+                s->mHighAtmoEffect->SetFloatParams(3, &clamped, 1);
+                if (*pAtmo > kHalf) {
+                    s->mHighAtmoEffect->SetFloatParams(1, &half, 1);
+                    s->mHighAtmoEffect->SetFloatParams(0x12, &twice, 1);
+                }
+            }
+            if (s->mLoopBoxAtmoEffect.mp) {
+                s->mLoopBoxAtmoEffect->SetFloatParams(4, pAtmo, 1);
+                s->mLoopBoxAtmoEffect->SetFloatParams(3, pAtmo, 1);
+            }
+            if (s->mLoopBoxGroundEffect.mp) {
+                s->mLoopBoxGroundEffect->SetFloatParams(4, pAtmo, 1);
+                s->mLoopBoxGroundEffect->SetFloatParams(3, &clamped, 1);
+            }
+            if (s->mLoopBoxAmbientEffect.mp)
+                s->mLoopBoxAmbientEffect->SetFloatParams(4, pAtmo, 1);
+            for (ARef_f80<IVisualEffect_f80>* it = s->mStormBegin; it != s->mStormEnd; ++it) {
+                IVisualEffect_f80* fx = it->mp;
+                float v = SseMin(*pAtmo * 2.0f, 1.0f);
+                fx->SetFloatParams(4, &v, 1);
+                fx->SetFloatParams(3, &clamped, 1);
             }
         }
-        if (mMidAtmoEffect.mpObject) {
-            mMidAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
-            mMidAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, &clamped, 1);
-            if (*pAtmo > kHalf) {
-                mMidAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamParticleSizeScale, &half, 1);
-                mMidAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamMapForceScale, &twice, 1);
-            }
-        }
-        if (mHighAtmoEffect.mpObject) {
-            mHighAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
-            mHighAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, &clamped, 1);
-            if (*pAtmo > kHalf) {
-                mHighAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamParticleSizeScale, &half, 1);
-                mHighAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamMapForceScale, &twice, 1);
-            }
-        }
-        if (mLoopBoxAtmoEffect.mpObject) {
-            mLoopBoxAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
-            mLoopBoxAtmoEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, pAtmo, 1);
-        }
-        if (mLoopBoxGroundEffect.mpObject) {
-            mLoopBoxGroundEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
-            mLoopBoxGroundEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, &clamped, 1);
-        }
-        if (mLoopBoxAmbientEffect.mpObject)
-            mLoopBoxAmbientEffect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, pAtmo, 1);
-        for (eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>, eastl::sp_vector_allocator>::iterator
-                 it = mStormList.begin(); it != mStormList.end(); ++it) {
-            EA::Swarm::cIVisualEffect* fx = it->mpObject;
-            float v = SseMin(*pAtmo * 2.0f, 1.0f);
-            fx->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, &v, 1);
-            fx->SetFloatParams(EA::Swarm::cIVisualEffect::kParamEmitStrength, &clamped, 1);
-        }
-    }
 
-    if (mLowAtmoEffect.mpObject)
-        mLowAtmoEffect->SetVectorParams(EA::Swarm::cIVisualEffect::kParamColor, &color, 1);
-    if (mMidAtmoEffect.mpObject)
-        mMidAtmoEffect->SetVectorParams(EA::Swarm::cIVisualEffect::kParamColor, &color, 1);
-    if (mHighAtmoEffect.mpObject)
-        mHighAtmoEffect->SetVectorParams(EA::Swarm::cIVisualEffect::kParamColor, &color, 1);
+        if (s->mLowAtmoEffect.mp)
+            s->mLowAtmoEffect->SetVectorParams(5, &color, 1);
+        if (s->mMidAtmoEffect.mp)
+            s->mMidAtmoEffect->SetVectorParams(5, &color, 1);
+        if (s->mHighAtmoEffect.mp)
+            s->mHighAtmoEffect->SetVectorParams(5, &color, 1);
+    }
 }
 }  // namespace SP
 

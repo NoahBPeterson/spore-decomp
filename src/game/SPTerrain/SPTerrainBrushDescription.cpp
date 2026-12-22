@@ -86,13 +86,13 @@ extern "C" void* gBrushCondRangeName_s00f49cf0;     // 0x015b09e0 "condRange"
 extern "C" void* gBrushGradientCondRangeName_s00f49cf0; // 0x015b09e4 "gradientCondRange"
 extern "C" void* gBrushRotateName_s00f49cf0;        // 0x015b09f4 "rotate"
 // s00f4aaf0: brush-effect command / read helpers
-extern "C" char kVtblBrushEffectCmd_s00f4aaf0[];    // 0x0148decc
+extern "C" char kBrushEffectCmdVtbl[];    // 0x0148decc
 extern "C" void FUN_00b51bc6();                     // 0x00b51bc6 (stored at +0x38)
-extern "C" void* gBrushEffectName0_s00f4aaf0;       // 0x015b099c "brushEffect"
-extern "C" void* gBrushEffectName1_s00f4aaf0;       // 0x015b09a0
-extern "C" void* gBrushEffectName2_s00f4aaf0;       // 0x015b09a4
-extern "C" void* gBrushEffectName3_s00f4aaf0;       // 0x015b09a8
-extern "C" char kVtblGroupBrushCmd_s00f4aaf0[];     // 0x0148deb0
+extern "C" void* g15b099c;       // 0x015b099c "brushEffect"
+extern "C" void* g15b09a0;       // 0x015b09a0
+extern "C" void* g15b09a4;       // 0x015b09a4
+extern "C" void* g15b09a8;       // 0x015b09a8
+extern "C" char kGroupBrushCmdVtbl[];     // 0x0148deb0
 struct Stream_s00f4adf0;
 void ReadRaw8_s00f4adf0(Stream_s00f4adf0* s, void* dst, int a, int b);  // 0x0093a800
 void ReadInt32_s00f4adf0(Stream_s00f4adf0* s, void* dst, int a, int b); // 0x0093a780
@@ -422,7 +422,7 @@ struct AppPropsFields_s00f4aaf0 {
     AppPropsFields_s00f4aaf0();  // 0x0083cdd0
 };
 struct cBrushEffectBase_s00f4aaf0 : AppPropsFields_s00f4aaf0 {
-    cBrushEffectBase_s00f4aaf0() { vtbl = (void*)kVtblBrushEffectCmd_s00f4aaf0; mStateID = (uint32)(uintptr_t)FUN_00b51bc6; }
+    cBrushEffectBase_s00f4aaf0() { vtbl = (void*)kBrushEffectCmdVtbl; mStateID = (uint32)(uintptr_t)FUN_00b51bc6; }
 };
 struct cBrushEffectCommand_s00f4aaf0 : cBrushEffectBase_s00f4aaf0 {
     cBrushEffectCommand_s00f4aaf0();
@@ -441,9 +441,10 @@ struct Registrar_s00f4ac10 {
 };
 struct cCmdBase_s00f4ac10 {
     void* vtbl;  void* parser;  int f08;  void* state;
+    cCmdBase_s00f4ac10();  // 0x0083c800
 };
 struct cGroupBrushCommand_s00f4ac10 : cCmdBase_s00f4ac10 {
-    cGroupBrushCommand_s00f4ac10() { vtbl = &kVtblGroupBrushCmd_s00f4aaf0; }
+    cGroupBrushCommand_s00f4ac10() { vtbl = &kGroupBrushCmdVtbl; }
 };
 struct Stream_s00f4adf0 {
     virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
@@ -1112,6 +1113,13 @@ cTerrainBrushDescription::cTerrainBrushDescription(const cTerrainBrushDescriptio
 {
 }
 
+cBrushEffectCommand_s00f4aaf0::cBrushEffectCommand_s00f4aaf0()
+{
+    mDescName.mpBegin = gEmptyString;
+    mDescName.mpEnd = gEmptyString;
+    mDescName.mpCapacity = gEmptyString + 1;
+}
+
 // @ 0x00f4aaf0
 void cBrushEffectCommand_s00f4aaf0::Execute(cArguments* args)
 {
@@ -1150,15 +1158,15 @@ void SWARM_TerrainBrushAddCommands(Registrar_s00f4ac10* groups, Registrar_s00f4a
 {
     cBrushEffectCommand_s00f4aaf0* c =
         new ("ArgScript/BrushEffect", 0, 0, 0, 0) cBrushEffectCommand_s00f4aaf0;
-    commands->RegisterKey(gBrushEffectName2_s00f4aaf0, c);
+    commands->RegisterKey(g15b09a4, c);
 
     c = new ("ArgScript/BrushEffect", 0, 0, 0, 0) cBrushEffectCommand_s00f4aaf0;
-    commands->RegisterKey(gBrushEffectName3_s00f4aaf0, c);
+    commands->RegisterKey(g15b09a8, c);
 
-    groups->RegisterGroup(gBrushEffectName0_s00f4aaf0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
-    groups->RegisterGroup(gBrushEffectName2_s00f4aaf0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
-    groups->RegisterGroup(gBrushEffectName1_s00f4aaf0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
-    groups->RegisterGroup(gBrushEffectName3_s00f4aaf0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
+    groups->RegisterGroup(g15b099c, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
+    groups->RegisterGroup(g15b09a4, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
+    groups->RegisterGroup(g15b09a0, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
+    groups->RegisterGroup(g15b09a8, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand_s00f4ac10);
 }
 
 // @ 0x00f4adf0

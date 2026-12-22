@@ -4848,7 +4848,7 @@ class cSPPlayModeSubModeMovie_s00f0_6ce0 : public VtblPart, public MovieHandler 
     bool mbc; bool mbd; bool mbe; bool mbf; bool mc0; bool mc1; bool mc2; bool mc3; bool mc4; char mc5[3];
     u32 mc8; char mcc[4]; RefVec mVecA; char mdc[8]; RefVec mVecB; char mf0[8]; bool mf8; bool mf9; char mfa[6];
     cDirectPropertyList_s00f0_6ce0 mPropList; long long mDeadline;
-    void  BeginRecording(u8 flag);
+    bool  BeginRecording(u8 flag);
     void  ClearIndicatorTextures();
     void  RegisterMessageHandlers();
     void  PostRecordingDone();
@@ -4862,10 +4862,10 @@ class cSPPlayModeSubModeMovie_s00f0_6ce0 : public VtblPart, public MovieHandler 
 };
 
 // @ 0x00f069a0
-void cSPPlayModeSubModeMovie_s00f0_6ce0::BeginRecording(u8 flag)
+bool cSPPlayModeSubModeMovie_s00f0_6ce0::BeginRecording(u8 flag)
 {
     if (mf8 || (u32) (mVecA.mpEnd - mVecA.mpBegin) > 0x31)
-        return;
+        return false;
     void* ref = FUN_00f04530(0);
     if (ref)
         (*((volatile int*) ((char*) ref + 8)))++;
@@ -4896,6 +4896,7 @@ void cSPPlayModeSubModeMovie_s00f0_6ce0::BeginRecording(u8 flag)
     SP::GameTimeManager()->IncPauseGate(0x4bf38a7);
     mf8 = true;
     mf9 = (flag != 0);
+    return true;
 }
 
 // @ 0x00f06ac0

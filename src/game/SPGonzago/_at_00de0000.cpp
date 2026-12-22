@@ -658,18 +658,38 @@ struct KeyRbTree {                                  // RbTree_00a21dc0 at +0x70
     void*  mpRoot;                                  // +0x00
     RbNode mAnchor;                                 // +0x04  (end = &mAnchor)
 };
+struct FeedbackInsertValue;
+struct FeedbackInsertTag;
+struct FeedbackIterator {                           // eastl rbtree iterator: the copy ctor gives it the hidden out-param ABI
+    FeedbackNode* mpNode;
+    FeedbackIterator() {}
+    FeedbackIterator(RbNode* p) : mpNode((FeedbackNode*)p) {}
+    FeedbackIterator(const FeedbackIterator& x) : mpNode(x.mpNode) {}
+    FeedbackNode* operator->() const { return mpNode; }
+};
+struct FeedbackLess {                               // Less: instance, group, type
+    bool operator()(const Key& a, const Key& b) const
+    {
+        if (a.a != b.a)
+            return a.a < b.a;
+        if (a.c != b.c)
+            return a.c < b.c;
+        return a.b < b.b;
+    }
+};
 struct FeedbackMap {
-    uint32_t  mPad00;                               // +0x00
+    FeedbackLess mCompare;                          // +0x00 (empty comparator, keeps mAnchor at +0x04)
     RbNode    mAnchor;                              // +0x04  (begin = mpRight, end = &mAnchor)
     uint32_t  mCount;                               // +0x14
     uint8_t   mPad18[0x70 - 0x18];
     KeyRbTree mKeyTree;                             // +0x70
     void  FindUintKey(FeedbackNode** ppNode, const uint32_t* pKey);  // 0x00e5c780 (eastl rbtree find)
-    void  FindKey(FeedbackNode** ppNode, const Key* pKey);           // 0x00c7f560
+    FeedbackIterator end() { return FeedbackIterator(&mAnchor); }
+    __declspec(noalias) FeedbackIterator FindKey(const Key& key);    // 0x00c7f560 (eastl rbtree lower_bound)
     void* FindOrInsertKey(const Key* pKey);                          // 0x00de7590
     void  EraseUintKey(const uint32_t* pKey);                        // 0x00de74c0
     void  RemoveKeyEntry(void* pValue, const uint32_t* pKey);        // 0x00de6f20
-    void  InsertKey(FeedbackNode** ppNode, RbNode* pWhere, const Key* pKey, RbNode* pWhere2);  // 0x00de6900
+    __declspec(noalias) FeedbackIterator InsertKey(FeedbackIterator position, const FeedbackInsertValue& value, FeedbackInsertTag tag);  // 0x00de6900
 };
 struct WorldNode : RbNode {                         // node of map<Key, cSPUILayoutManager::cWorld>
     Key      mKey;                                  // +0x10
@@ -1596,30 +1616,24 @@ void KeyCollector::CollectKeys(KeyVector* pOut)
     }
 }
 
+struct FeedbackMapped {                             // Mapped: a,b,c all zero
+    uint32_t a, b, c;
+    FeedbackMapped() : a(0), b(0), c(0) {}
+};
+struct FeedbackInsertValue {                        // pair<Key, Mapped> for operator[]
+    Key            mKey;                            // +0x00
+    FeedbackMapped mMapped;                         // +0x0c
+    FeedbackInsertValue(const Key& key, const FeedbackMapped& mapped) : mKey(key), mMapped(mapped) {}
+};
+struct FeedbackInsertTag { bool mbValue; FeedbackInsertTag(bool b) : mbValue(b) {} };
+
 // @ 0x00de7590
 void* FeedbackMap::FindOrInsertKey(const Key* pKey)
 {
-    FeedbackNode* pNode = 0;
-    FindKey(&pNode, pKey);
-
-    bool bInsert = false;
-    if (pNode == (FeedbackNode*)&mAnchor) {
-        bInsert = true;
-    } else if (pKey->a != pNode->mKey.a) {
-        bInsert = pKey->a < pNode->mKey.a;
-    } else if (pKey->c != pNode->mKey.c) {
-        bInsert = pKey->c < pNode->mKey.c;
-    } else {
-        bInsert = pKey->b < pNode->mKey.b;
-    }
-
-    if (bInsert) {
-        Key keyCopy = *pKey;
-        FeedbackNode* pOut = 0;
-        InsertKey(&pOut, pNode, &keyCopy, pNode);
-        pNode = pOut;
-    }
-    return &pNode->mpValue;
+    FeedbackIterator it(FindKey(*pKey));
+    if (it.mpNode == end().mpNode || mCompare(*pKey, it->mKey))
+        it = InsertKey(it, FeedbackInsertValue(*pKey, FeedbackMapped()), FeedbackInsertTag(false));
+    return &it->mpValue;
 }
 
 // @ 0x00de7630 ??A?$Map@HPAUHandler@@@MapIndex@@QAEAAPAUHandler@@ABH@Z

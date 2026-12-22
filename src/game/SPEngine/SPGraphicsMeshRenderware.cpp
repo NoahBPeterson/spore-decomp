@@ -624,7 +624,7 @@ inline float SurfaceArea(const Box& b) {
     float dx = b.mx[0] - b.mn[0];
     float dy = b.mx[1] - b.mn[1];
     float dz = b.mx[2] - b.mn[2];
-    return (dx * dy + dy * dz + dz * dx) * 2.0f;
+    return ((dz * dx) + (dy * dx) + (dz * dy)) * 2.0f;
 }
 
 struct BspNode {
@@ -749,6 +749,23 @@ struct cAABBoxVector {
     ~cAABBoxVector() { FreeArray(mpBegin); }
     cAABBox& operator[](int i) { return mpBegin[i]; }
 };
+struct FillTag_s006a4770 { FillTag_s006a4770() {} };
+extern const char kVectorName[];                                        // 0x013ebc58 "App"
+extern const char kVectorFile[];                                        // 0x013ebb38 EASTL allocator.h
+void __cdecl UninitializedFillN_s006a4770(cAABBox* pFirst, unsigned n, const cAABBox& value, FillTag_s006a4770 tag); // 0x00511990
+
+// @ 0x006a4770
+cAABBoxVector::cAABBoxVector(int n, const cAppAllocTag& tag)
+{
+    mpBegin = n ? (cAABBox*)EA_New((unsigned)(n * sizeof(cAABBox)), kVectorName, 0, 0, kVectorFile, 0xd1) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+    cAABBox value;
+    value.mMin = cSPVector3(3.402823466e+38f, 3.402823466e+38f, 3.402823466e+38f);
+    value.mMax = cSPVector3(-3.402823466e+38f, -3.402823466e+38f, -3.402823466e+38f);
+    UninitializedFillN_s006a4770(mpBegin, (unsigned)n, value, FillTag_s006a4770());
+    mpEnd = mpBegin + n;
+}
 struct cIntVector {
     int* mpBegin; int* mpEnd; int* mpCapacity;
     uint32_t mAllocator;
@@ -777,6 +794,67 @@ struct KDLocalFixedVector {
     ~KDLocalFixedVector() { if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin); }
     T& operator[](int i) { return mpBegin[i]; }
 };
+template <typename T> static __forceinline T* CopyWordsForInsert(T* first, T* last, T* dest) {
+    return (T*)memcpy(dest, first, (int)((char*)last - (char*)first)) + (last - first);
+}
+template <typename T> static __forceinline T* UninitCopyWordsForInsert(T* first, T* last, T* dest) {
+    T* const result = CopyWordsForInsert(first, last, dest);
+    return result;
+}
+template <typename T> static __forceinline T* CopyWordsBackwardForInsert(T* first, T* last, T* destEnd) {
+    return (T*)memmove(destEnd - (last - first), first, (int)((char*)last - (char*)first));
+}
+template <typename T> static __forceinline void FillWordsForInsert(T* first, T* last, const T& value) {
+    for (; first != last; ++first)
+        *first = value;
+}
+template <typename T> static __forceinline void FillWordsNForInsert(T* first, unsigned n, const T& value) {
+    const T temp = value;
+    for (; n > 0; --n, ++first)
+        *first = temp;
+}
+
+extern const char gAllocName_13eb8a4[];                                 // 0x013eb8a4 "Graphics"
+extern const char gAllocFile_13ebb38[];                                 // 0x013ebb38 EASTL allocator.h
+
+// @ 0x00766950
+template <typename T, int N>
+void KDLocalFixedVector<T,N>::DoInsertValues(T* position, unsigned int n, const T& value)
+{
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(mpEnd - position);
+            T* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyWordsForInsert(pEnd - n, pEnd, pEnd);
+                mpEnd += n;
+                CopyWordsBackwardForInsert(position, pEnd - n, pEnd);
+                FillWordsForInsert(position, position + n, temp);
+            } else {
+                FillWordsNForInsert(pEnd, n - nExtra, temp);
+                mpEnd += n - nExtra;
+                CopyWordsForInsert(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                FillWordsForInsert(position, pEnd, temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        T* const pNewData = nNewSize ? (T*)EA_New(nNewSize * sizeof(T), gAllocName_13eb8a4, 0, 0, gAllocFile_13ebb38, 0xd1) : 0;
+        T* pNewEnd = UninitCopyWordsForInsert(mpBegin, position, pNewData);
+        FillWordsNForInsert(pNewEnd, n, value);
+        pNewEnd += n;
+        pNewEnd = UninitCopyWordsForInsert(position, mpEnd, pNewEnd);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            EA_Free(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
 inline const cSPVector3& GetVertex(const cEltArrayRef& a, uint32_t i) {
     return *(const cSPVector3*)(a.mData + a.mEltStride * i);
 }
@@ -1498,14 +1576,38 @@ bool EvaluateSplitAxis(SplitNode* out, const Box* box, Box* const* items, unsign
     SplitNode best;
     ResetSplitNodeBounds(&best);
 
-    Box b = (*items)[idx[0]];
-    for (unsigned i = 1; i < n; ++i)
-        ExpandBox(b, (*items)[idx[i]]);
+    Box b;
+    {
+        const Box& e0 = (*items)[idx[0]];
+        b.mn[0] = e0.mn[0]; b.mn[1] = e0.mn[1]; b.mn[2] = e0.mn[2];
+        b.mx[0] = e0.mx[0]; b.mx[1] = e0.mx[1]; b.mx[2] = e0.mx[2];
+    }
+    for (unsigned i = 1; i < n; ++i) {
+        const Box& e = (*items)[idx[i]];
+        if (!(b.mn[0] > b.mx[0])) {
+            if (e.mn[0] < b.mn[0]) b.mn[0] = e.mn[0];
+            if (b.mx[0] < e.mx[0]) b.mx[0] = e.mx[0];
+            if (e.mn[1] < b.mn[1]) b.mn[1] = e.mn[1];
+            if (b.mx[1] < e.mx[1]) b.mx[1] = e.mx[1];
+            if (e.mn[2] < b.mn[2]) b.mn[2] = e.mn[2];
+            if (b.mx[2] < e.mx[2]) b.mx[2] = e.mx[2];
+        } else {
+            b = e;
+        }
+    }
 
-    float parentArea = SurfaceArea(*box);
+    float parentArea;
+    {
+        float dy = box->mx[1] - box->mn[1];
+        float dz = box->mx[2] - box->mn[2];
+        float dx = box->mx[0] - box->mn[0];
+        parentArea = ((dz * dx) + (dy * dx) + (dz * dy)) * 2.0f;
+    }
     float bestCost = parentArea;
-    for (unsigned a = 0; a < 3; ++a) {
-        Box c = *box;
+    unsigned a = 0;
+    do {
+        Box c;
+        memcpy(&c, box, sizeof(Box));
         c.mx[a] = b.mx[a];
         float cost = SurfaceArea(c);
         if (cost < bestCost) {
@@ -1513,14 +1615,14 @@ bool EvaluateSplitAxis(SplitNode* out, const Box* box, Box* const* items, unsign
             best.pos = b.mx[a];
             best.nLeft = n;
             best.nRight = 0;
-            best.left = b;
-            for (int k = 0; k < 3; ++k) {
-                best.right.mn[k] = box->mx[k];
-                best.right.mx[k] = box->mn[k];
-            }
+            memcpy(&best.left, &b, sizeof(Box));
+            Box inv;
+            inv.mn[0] = box->mx[0]; inv.mn[1] = box->mx[1]; inv.mn[2] = box->mx[2];
+            inv.mx[0] = box->mn[0]; inv.mx[1] = box->mn[1]; inv.mx[2] = box->mn[2];
+            memcpy(&best.right, &inv, sizeof(Box));
             bestCost = cost;
         }
-        c = *box;
+        memcpy(&c, box, sizeof(Box));
         c.mn[a] = b.mn[a];
         cost = SurfaceArea(c);
         if (cost < bestCost) {
@@ -1528,14 +1630,15 @@ bool EvaluateSplitAxis(SplitNode* out, const Box* box, Box* const* items, unsign
             best.pos = b.mn[a];
             best.nLeft = 0;
             best.nRight = n;
-            for (int k = 0; k < 3; ++k) {
-                best.left.mn[k] = box->mx[k];
-                best.left.mx[k] = box->mn[k];
-            }
-            best.right = b;
+            Box inv;
+            inv.mn[0] = box->mx[0]; inv.mn[1] = box->mx[1]; inv.mn[2] = box->mx[2];
+            inv.mx[0] = box->mn[0]; inv.mx[1] = box->mn[1]; inv.mx[2] = box->mn[2];
+            memcpy(&best.left, &inv, sizeof(Box));
+            memcpy(&best.right, &b, sizeof(Box));
             bestCost = cost;
         }
-    }
+        ++a;
+    } while (a < 3);
 
     if (parentArea * 0.6f > bestCost) {
         *out = best;

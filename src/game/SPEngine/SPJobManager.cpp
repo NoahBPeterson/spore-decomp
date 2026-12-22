@@ -1049,27 +1049,23 @@ void cJobManager::ScheduleJob(cJobData& job)
 // @ 0x00690630
 void cJobManager::FailJobDependents(cJobData& job, bool weakOnly)
 {
-    intrusive_list_node keep;
-    keep.mpPrev = &keep;
-    keep.mpNext = &keep;
+    IntrusiveList keep;
     intrusive_list_node* pList = &job.mDependents.mAnchor;
     while (!IsListEmpty(pList)) {
-        cJobLink* pLink = static_cast<cJobLink*>(static_cast<JobDependentNode*>(pList->mpPrev));
+        intrusive_list_node* pNode = pList->mpPrev;
+        cJobData* pDep = (cJobData*)((char*)pNode - 8);
+        cJobLink* pLink = (cJobLink*)pDep;
         cJobData* dep = pLink->mpDependent;
-        intrusive_list_node* pNode = static_cast<JobDependentNode*>(pLink);
-        UnlinkNode(pNode);
-        if (pLink->isWeak) {
-            if (weakOnly) {
-                AppendTail(&keep, pNode);
-            } else {
-                intrusive_list_node* pSelf = static_cast<JobDependencyNode*>(pLink);
-                UnlinkNode(pSelf);
-                AppendTail(&mFreeLinks.mAnchor, pSelf);
-                FailJob(*dep);
-            }
-        } else {
+        pNode->mpPrev->mpNext = pNode->mpNext;
+        pNode->mpNext->mpPrev = pNode->mpPrev;
+        pNode->mpNext = 0;
+        pNode->mpPrev = 0;
+        if (!pLink->isWeak) {
             intrusive_list_node* pSelf = static_cast<JobDependencyNode*>(pLink);
-            UnlinkNode(pSelf);
+            pSelf->mpPrev->mpNext = pSelf->mpNext;
+            pSelf->mpNext->mpPrev = pSelf->mpPrev;
+            pSelf->mpPrev = 0;
+            pSelf->mpNext = 0;
             AppendTail(&mFreeLinks.mAnchor, pSelf);
             if (weakOnly) {
                 if (IsListEmpty(&dep->mDependencies.mAnchor) && dep->mStatus == SP::kJobStatusWaiting)
@@ -1077,14 +1073,32 @@ void cJobManager::FailJobDependents(cJobData& job, bool weakOnly)
             } else {
                 FailJob(*dep);
             }
+        } else if (!weakOnly) {
+            intrusive_list_node* pSelf = static_cast<JobDependencyNode*>(pLink);
+            pSelf->mpPrev->mpNext = pSelf->mpNext;
+            pSelf->mpNext->mpPrev = pSelf->mpPrev;
+            pSelf->mpPrev = 0;
+            pSelf->mpNext = 0;
+            AppendTail(&mFreeLinks.mAnchor, pSelf);
+            FailJob(*dep);
+        } else {
+            AppendTail((intrusive_list_node*)&keep, pNode);
         }
     }
-    while (!IsListEmpty(&keep)) {
-        intrusive_list_node* pNode = keep.mpPrev;
-        UnlinkNode(pNode);
+    while (keep.mpPrev != &keep) {
+        intrusive_list_node* pNode = (intrusive_list_node*)keep.mpPrev;
+        pNode->mpPrev->mpNext = pNode->mpNext;
+        pNode->mpNext->mpPrev = pNode->mpPrev;
+        pNode->mpNext = 0;
+        pNode->mpPrev = 0;
         AppendTail(pList, pNode);
     }
-    ClearList(&keep);
+    for (IntrusiveList* p = keep.mpNext; p != &keep; ) {
+        IntrusiveList* pNext = p->mpNext;
+        p->mpPrev = 0;
+        p->mpNext = 0;
+        p = pNext;
+    }
 }
 
 struct AutoMutex_006907e0 {

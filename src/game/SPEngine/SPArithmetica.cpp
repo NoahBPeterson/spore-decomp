@@ -312,37 +312,38 @@ PairVec& PairVec::assign(const PairVec& other)
 // @ 0x007f1bf0
 void ArithCodeVec::insert(ArithCode* pos, unsigned n, const ArithCode* value)
 {
-  if (n > (unsigned)(c - e)) {
-    // grow: twice the old size (at least one), or exactly what is needed if that is more
-    unsigned size = (unsigned)(e - b);
-    unsigned cap = size ? size * 2 : 1;
-    if (cap <= size + n)
-      cap = size + n;
-    ArithCode* nb = cap ? (ArithCode*)EastlAlloc(cap * sizeof(ArithCode)) : 0;
-    ArithCode* d = (ArithCode*)FUN_00c7ea30((int*)b, (int*)pos, (int*)nb);
-    sub_88f820(d, n, value, (void*)value);
-    ArithCode* ne = (ArithCode*)FUN_00c7ea30((int*)pos, (int*)e, (int*)(d + n));
-    EastlFree(b);
-    b = nb;
-    e = ne;
-    c = nb + cap;
-  } else if (n != 0) {
-    ArithCode fill = *value;      // the value may live inside the vector
-    ArithCode* oldEnd = e;
-    unsigned after = (unsigned)(oldEnd - pos);
-    char slot[4];
-    if (n < after) {
-      sub_7f1890(slot, oldEnd - n, oldEnd, oldEnd, pos);
-      e += n;
-      do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(oldEnd - n), (EA::Text::Typesetter::RunInfo*)oldEnd);
-      sub_898580(pos, pos + n, &fill);
-    } else {
-      sub_88f820(oldEnd, n - after, &fill, pos);
-      e += n - after;
-      sub_7f1890(slot, pos, oldEnd, e, pos);
-      e += after;
-      sub_898580(pos, oldEnd, &fill);
+  if (n <= (unsigned)(c - e)) {
+    if (n != 0) {
+      const ArithCode temp = *value;   // the value may live inside the vector
+      const unsigned nExtra = (unsigned)(e - pos);
+      ArithCode* const pEnd = e;
+      char slot[4], tagSlot[4];
+      if (n < nExtra) {
+        sub_7f1890(slot, pEnd - n, pEnd, pEnd, *(void**)tagSlot);
+        e += n;
+        do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(pEnd - n), (EA::Text::Typesetter::RunInfo*)pEnd);
+        sub_898580(pos, pos + n, &temp);
+      } else {
+        sub_88f820(pEnd, n - nExtra, &temp, *(void**)tagSlot);
+        e += n - nExtra;
+        sub_7f1890(slot, pos, pEnd, e, *(void**)tagSlot);
+        e += nExtra;
+        sub_898580(pos, pEnd, &temp);
+      }
     }
+  } else {
+    const unsigned nPrevSize = (unsigned)(e - b);
+    const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+    const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+    ArithCode* const pNewData = nNewSize ? (ArithCode*)EastlAlloc(nNewSize * sizeof(ArithCode)) : 0;
+    ArithCode* pNewEnd = (ArithCode*)FUN_00c7ea30((int*)b, (int*)pos, (int*)pNewData);
+    char growTag[4];
+    sub_88f820(pNewEnd, n, value, *(void**)growTag);
+    pNewEnd = (ArithCode*)FUN_00c7ea30((int*)pos, (int*)e, (int*)(pNewEnd + n));
+    EastlFree(b);
+    b = pNewData;
+    e = pNewEnd;
+    c = pNewData + nNewSize;
   }
 }
 

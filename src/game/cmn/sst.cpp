@@ -644,21 +644,30 @@ void SndStream_parseData(SndStreamState* s, SndChunk* chunk)
     SndLineNode* hdr = s->currentLine;
     SndChunkData* data = chunk->data;
     unsigned acc = s->stateWord;
-    bool swapped = hdr->byteSwapped != 0;
-    unsigned val = SndStream_swap32(data->sizeWord, swapped);
+    int swapped = hdr->byteSwapped != 0;
+    unsigned val;
+    {
+        unsigned v = data->sizeWord;
+        if (swapped)
+            val = (v >> 24) | ((v >> 8) & 0xff00) | ((v << 8) & 0xff0000) | (v << 24);
+        else
+            val = v;
+    }
     acc = acc ^ ((acc ^ val) & 0x7fffffff);
 
     unsigned char nch = s->numChannels;
-    char* end = reinterpret_cast<char*>(data->channelOffsets) + static_cast<int>(nch) * 4;
+    char* base = reinterpret_cast<char*>(data->channelOffsets);
+    char* end = base + static_cast<int>(nch) * 4;
     SndPacket pkt;
     for (int i = 0; i < static_cast<int>(nch); ++i) {
-        unsigned vv = SndStream_swap32(data->channelOffsets[i], swapped);
+        unsigned vv = *reinterpret_cast<unsigned*>(base + i * 4);
+        if (swapped)
+            vv = (vv >> 24) | ((vv >> 8) & 0xff00) | ((vv << 8) & 0xff0000) | (vv << 24);
         pkt.channel[i] = end + vv;
     }
     if ((acc & 0x7fffffff) != 0) {
-        SndPacketMeta* meta = reinterpret_cast<SndPacketMeta*>(pkt.channel[0]) - 1;
-        meta->chunk = chunk;
-        meta->streamId = hdr->lineId;
+        *reinterpret_cast<int*>(reinterpret_cast<char*>(pkt.channel[0]) - 8) = reinterpret_cast<int>(chunk);
+        *reinterpret_cast<int*>(reinterpret_cast<char*>(pkt.channel[0]) - 4) = static_cast<int>(hdr->lineId);
         hdr->remaining += static_cast<int>(acc & 0x7fffffff);
         pkt.size = (static_cast<unsigned>(hdr->started) << 31) | (acc & 0x7fffffff);
         SNDPKTPLAY_submit_0113f5c0(s->streamHandle, &pkt);

@@ -355,19 +355,20 @@ struct Elem28 {
     uint32_t f4;
     uint32_t a[4];
     uint32_t b[4];
-    Elem28(const Elem28& x);   // 0x00685a60 (thiscall, ret 4)
-    ~Elem28();                 // 0x00d167e0
+    Elem28(const Elem28& x) throw();   // 0x00685a60 (thiscall, ret 4)
+    ~Elem28() throw();                 // 0x00d167e0
 };
 struct Elem28Out {
     Elem28* p;
     Elem28Out(Elem28* x) : p(x) {}
 };
-Elem28Out __cdecl UninitCopy28(Elem28* first, Elem28* last, Elem28* dest);       // 0x00685b40
-void      __cdecl UninitFillN28(Elem28* first, uint32_t n, const Elem28& v);     // 0x00685bc0
+struct NotTrivial {};
+Elem28Out __cdecl UninitCopy28(const Elem28* first, const Elem28* last, Elem28* dest, NotTrivial tag); // 0x00685b40
+void      __cdecl UninitFillN28(Elem28* dest, uint32_t n, const Elem28* value, NotTrivial tag);       // 0x00685bc0
 Elem28*   __cdecl UninitReloc28(Elem28* first, Elem28* last, Elem28* dest);      // 0x00685c40
 Elem28*   __cdecl DestroyRange28(Elem28* first, Elem28* last, Elem28* out);      // 0x00685cd0
 Elem28*   __cdecl CopyBack28(Elem28* first, Elem28* last, Elem28* dstLast);      // 0x00686150
-void      __cdecl Fill28(Elem28* first, Elem28* last, const Elem28& v);          // 0x00686290
+void      __cdecl Fill28(Elem28* first, Elem28* last, const Elem28* value);      // 0x00686290
 struct Vec28 {
     Elem28* b; Elem28* e; Elem28* c;
     void ResizeLoop(Elem28* position, uint32_t n, const Elem28& value);   // 0x06870a0
@@ -651,46 +652,51 @@ bool OpenPackageRecord(const ResKey* key, void* src, DPFile** pOut, int dflt, bo
     return false;
 }
 
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, uint32_t n, const T& value)
+{
+    NotTrivial tag;
+    if (n <= (uint32_t)(self->c - self->e)) {
+        if (n > 0) {
+            const T temp = value;
+            const uint32_t nExtra = (uint32_t)(self->e - position);
+            T* const pEnd = self->e;
+            if (n < nExtra) {
+                UninitCopy28(pEnd - n, pEnd, pEnd, tag);
+                self->e += n;
+                CopyBack28(position, pEnd - n, pEnd);
+                Fill28(position, position + n, &temp);
+            } else {
+                UninitFillN28(pEnd, n - nExtra, &temp, tag);
+                self->e += n - nExtra;
+                UninitCopy28(position, pEnd, self->e, tag);
+                self->e += nExtra;
+                Fill28(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const uint32_t nPreviousSize = (uint32_t)(self->e - self->b);
+        const uint32_t nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const uint32_t nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        T* pNewEnd = UninitReloc28(self->b, position, pNewData);
+        DestroyRange28(self->b, position, pNewData);
+        UninitFillN28(pNewEnd, n, &value, tag);
+        T* const pFillEnd = pNewEnd + n;
+        pNewEnd = UninitReloc28(position, self->e, pFillEnd);
+        DestroyRange28(position, self->e, pFillEnd);
+        if (self->b && ((int*)self->b)[-1] != 0)
+            EASTL_dealloc(self->b);
+        self->b = pNewData;
+        self->e = pNewEnd;
+        self->c = pNewData + nNewSize;
+    }
+}
+
 // @ 0x006870a0
 void Vec28::ResizeLoop(Elem28* position, uint32_t n, const Elem28& value)
 {
-    {
-        if ((uint32_t)(c - e) >= n) {
-          if (n != 0) {
-            const Elem28 temp(value);
-            const uint32_t nElementsAfter = (uint32_t)(e - position);
-            Elem28* pOldEnd = e;
-            if (nElementsAfter > n) {
-                UninitCopy28(e - n, e, e);
-                e += n;
-                CopyBack28(position, pOldEnd - n, pOldEnd);
-                Fill28(position, position + n, temp);
-            } else {
-                UninitFillN28(e, n - nElementsAfter, temp);
-                e += n - nElementsAfter;
-                UninitCopy28(position, pOldEnd, e);
-                e += nElementsAfter;
-                Fill28(position, pOldEnd, temp);
-            }
-          }
-        } else {
-            const uint32_t nPrevSize = (uint32_t)(e - b);
-            const uint32_t nGrowSize = nPrevSize ? nPrevSize * 2 : 1;
-            const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-            Elem28* pNewData = nNewSize ? (Elem28*)operator new[](nNewSize * sizeof(Elem28), DAT_013ebc58, 0, 0, kEastlAllocFile, 0xd1) : 0;
-            Elem28* pNewEnd = UninitReloc28(b, position, pNewData);
-            DestroyRange28(b, position, pNewData);
-            UninitFillN28(pNewEnd, n, value);
-            pNewEnd += n;
-            pNewEnd = UninitReloc28(position, e, pNewEnd);
-            DestroyRange28(position, e, pNewEnd);
-            if (b && ((int*)b)[-1] != 0)
-                EASTL_dealloc(b);
-            b = pNewData;
-            e = pNewEnd;
-            c = pNewData + nNewSize;
-        }
-    }
+    DoInsertValues(this, position, n, value);
 }
 
 extern "C++" __declspec(nothrow) void __cdecl FreePath_006872f0(void* memory);   // 0x00f47380

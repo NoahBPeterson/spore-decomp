@@ -135,6 +135,10 @@ void cUniverseSimulatorTuning::UpdateTuning()
     }
 }
 
+cUniverseSimulatorTuning::~cUniverseSimulatorTuning()
+{
+}
+
 // @ 0x0107be40
 cUniverseSimulatorTuning* cUniverseSimulatorTuning::DeletingDtor(uint32_t nFlags)
 {
