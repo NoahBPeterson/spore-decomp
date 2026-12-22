@@ -2846,7 +2846,20 @@ struct Vec12 {
     Vec12& assign(const Vec12& src);
 };
 struct VecRec84 { char* b; char* e; char* cap; VecRec84& assign(const VecRec84& o); };
-struct IntVec { int* b; int* e; int* cap; void* mAlloc; void reserve(unsigned n, void** alloc); };
+// eastl::uninitialized_copy_ptr for elements that can be copied with memcpy
+template <class T> static __forceinline T* CopyWords(const T* first, const T* last, T* dest)
+{
+    return (T*)SporeMemcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+struct IntVec {
+    int* b; int* e; int* cap; void* mAlloc;
+    void reserve(unsigned n, void** alloc);
+    __forceinline IntVec(const IntVec& o)
+    {
+        reserve((unsigned)(o.e - o.b), (void**)&o.mAlloc);
+        e = CopyWords(o.b, o.e, b);
+    }
+};
 struct T8 { unsigned lo; unsigned hi; };
 struct Vec8_s00a6a2f0 { T8* b; T8* e; T8* cap; void insert_n(T8* pos, unsigned count, const T8* value); void resize(unsigned n); };
 struct SlotVec { char* b; char* e; char* cap; SlotVec* init(unsigned n, unsigned unused); void insert_n(Slot20* pos, unsigned count, const Slot20* value); };
@@ -3312,23 +3325,9 @@ SlotVec* SlotVec::init(unsigned n, unsigned unused)
 
 // @ 0x00a6b290
 BigRec::BigRec(const BigRec& o)
+ : i0(o.i0), i4(o.i4), i8(o.i8), f0c(o.f0c), f10(o.f10), f14(o.f14), c18(o.c18), mV(o.mV),
+   f30(o.f30), f34(o.f34), f38(o.f38), f3c(o.f3c), i40(o.i40)
 {
-    i0 = o.i0;
-    i4 = o.i4;
-    i8 = o.i8;
-    f0c = o.f0c;
-    f10 = o.f10;
-    f14 = o.f14;
-    c18 = o.c18;
-    unsigned n = (unsigned)(((char*)o.mV.e - (char*)o.mV.b) >> 2);
-    mV.reserve(n, (void**)&o.mV.mAlloc);
-    int* p = (int*)SporeMemcpy(mV.b, o.mV.b, n * 4);
-    mV.e = p + n;
-    f30 = o.f30;
-    f34 = o.f34;
-    f38 = o.f38;
-    f3c = o.f3c;
-    i40 = o.i40;
     mRecs.assign(o.mRecs);
 }
 
