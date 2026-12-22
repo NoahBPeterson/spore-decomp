@@ -91,14 +91,12 @@ char __fastcall FUN_00c4e440(SP::cSPMission* ecx_this, void* edx)
             SearchFilter_c4e440 filter;
             ((HashTableCtl*)&filter)->Reset();
             filter.mFlags = 0;
-            u32 flags = 0;
             switch (localFlag) {
-            case 3: flags |= 0x20;
-            case 2: flags |= 0x10;
-            case 1: flags |= 8;
-            case 0: flags |= 4;
+            case 3: filter.mFlags |= 0x20;
+            case 2: filter.mFlags |= 0x10;
+            case 1: filter.mFlags |= 8;
+            case 0: filter.mFlags |= 4;
             }
-            filter.mFlags = flags;
             filter.mField04 = 2;
             filter.mField08 = 2;
             if (*(u8*)((char*)ecx_this + 0x1f4))
