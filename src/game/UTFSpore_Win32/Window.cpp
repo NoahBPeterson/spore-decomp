@@ -1232,7 +1232,7 @@ void WindowLayout::UpdateChildClipFlags()
                 ChildNode_00960b40* const draw = (ChildNode_00960b40*)((char*)child + 0x10);
                 if (*(const int*)((char*)child + 0x14)) {
                     ChildNode_00960b40* const prev = draw->mpPrev;
-                    ChildNode_00960b40* const next = draw->mpNext;
+                    ChildNode_00960b40* const next = static_cast<ChildNode_00960b40* volatile&>(draw->mpNext);
                     prev->mpNext = next;
                     next->mpPrev = prev;
                     draw->mpNext = 0;
