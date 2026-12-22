@@ -12560,7 +12560,8 @@ void cAgentAction::RemoveSlotAgent(cNoun* pNoun)
 {
     cNoun* pResult;
     EraseRefValue(mField308, (void**)&pResult, pNoun);
-    cNoun* pAgent = pResult;
+    cNoun* const volatile& result = pResult;
+    cNoun* pAgent = result;
     mCircleB450.RemoveAgent(pAgent);
     SP::NounManager()->RemoveNoun((SP::cGameData*)pAgent);
 }

@@ -1066,9 +1066,15 @@ bool SP::cObjectDatabase::Open(bool read, bool)
 // @ 0x0069df90
 bool Cdf90::ok()
 {
-    bool c1 = ((char(__thiscall*)(void*))(*(void***)p18)[0x14 / 4])(p18) != 0;
-    if (!((char(__thiscall*)(void*))(*(void***)p14)[0x1c / 4])(p14))
+    bool c1 = true;
+    if (!((char(__thiscall*)(void*))(*(void***)p18)[0x14 / 4])(p18)) {
+        c1 = false;
+        _ReadWriteBarrier();
+    }
+    if (!((char(__thiscall*)(void*))(*(void***)p14)[0x1c / 4])(p14)) {
+        _ReadWriteBarrier();
         return false;
+    }
     return c1;
 }
 

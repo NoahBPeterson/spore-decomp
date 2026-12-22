@@ -147,3 +147,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?SerializeTradePartners_s00bda470@@YAXPAUcObjectStream_s00bda190@@PBUcPtrVec_s00bda190@@@Z  00bda470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdbe50@CStub_s00bdbe50@@QAEXXZ  00bdbe50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  _FUN_00bdc800@8  00bdc800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?RemoveSlotAgent@cAgentAction@@QAEXPAUcNoun@@@Z  00be34a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
