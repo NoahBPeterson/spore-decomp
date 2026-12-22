@@ -324,7 +324,7 @@ extern "C" int   __cdecl SP_01021230();                    // 0x01021230
 extern "C" void  __cdecl FUN_00ba1c60(void*);              // 0x00ba1c60
 void RefreshUITooltips();                                  // 0x00b6c280
 extern "C" void* __fastcall cEmpireFUN_00c30c80(void* empire, void* edx) throw(...);       // 0x00c30c80
-extern "C" int   __cdecl SP_GetPropertyAsUint32(void*, unsigned, void**); // 0x004af210
+extern "C" bool  __cdecl SP_GetPropertyAsUint32(void*, unsigned, void**); // 0x004af210
 extern "C" void  __cdecl FUN_00d1c610(int, int);           // 0x00d1c610 (obj, int)
 void HotSpotsShutdown();                                   // 0x00c9a080
 extern "C" void* __cdecl CursorManager_0067caf0(float,float,float,void*,int,float,float,float,int,int) throw(...); // 0x0067caf0
@@ -2617,6 +2617,49 @@ void __cdecl FUN_00cfa3b0()
     ((Strat*)gCivModeStrategy)->UpdateHintFlags();
 }
 
+// The property list holder: a counted pointer whose address-of releases what it held.
+struct IRefCounted_00cfa410 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct PropListPtr_00cfa410 {
+    IRefCounted_00cfa410* mp;
+    PropListPtr_00cfa410() : mp(0) {}
+    ~PropListPtr_00cfa410() { if (mp) mp->Release(); }
+    void** operator&()
+    {
+        if (mp) {
+            IRefCounted_00cfa410* const old = mp;
+            mp = 0;
+            old->Release();
+        }
+        return (void**)&mp;
+    }
+};
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00cfa410 {
+    unsigned int mData[12];
+    MessageData_00cfa410(unsigned int id) { mData[10] = id; }
+};
+struct AtomicInt_00cfa410 {
+    volatile long mnValue;
+    AtomicInt_00cfa410(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00cfa410 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00cfa410 mnRefCount;   // +0x04
+    MessageInterface_00cfa410() : mnRefCount(0) {}
+};
+struct SlotMessage_00cfa410 : MessageData_00cfa410, MessageInterface_00cfa410 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00cfa410(unsigned int id) : MessageData_00cfa410(id), mField38(0) {}
+    ~SlotMessage_00cfa410();   // 0x00421cf0
+    virtual void Slot0();
+};
+
 // @ 0x00cfa410
 void __cdecl FUN_00cfa410()
 {
@@ -2629,25 +2672,18 @@ void __cdecl FUN_00cfa410()
     DAT_0169d2bc = 1;
     SP::GetSpeciesManagerInstance();
     EditObj* obj = (EditObj*)SP_01021230();
-    void* holder = 0;
+    PropListPtr_00cfa410 holder;
     if (obj == 0)
         return;
     if (obj->Active() != 0)
     {
         PropMgr* props = (PropMgr*)SP_PropertyManager();
-        if (holder != 0) {
-            void* old = holder;
-            holder = 0;
-            ((TFnV)VTFN(old, 1))(old);
-        }
-        void* key = obj->Active();
-        if (props->Test(key, 0xe38475d9, &holder) != 0)
+        if (props->Test(obj->Active(), 0xe38475d9, &holder) != 0)
         {
         Universe* uni = (Universe*)SP_01021260();
-        void* planet = uni->GetPlanet();
-        ((PM*)SP::PlanetModel())->SetPlanet(planet, 1, 1);
+        ((PM*)SP::PlanetModel())->SetPlanet(uni->GetPlanet(), 1, 1);
         void* marker = 0;
-        if (SP_GetPropertyAsUint32(holder, 0xe01c9c03, &marker) && marker != 0) {
+        if (SP_GetPropertyAsUint32(holder.mp, 0xe01c9c03, &marker) && marker != 0) {
             FUN_00d1c610((int)marker, 0);
         } else {
             ((::VPlanet*)uni)->FUN_00c71560(-9);
@@ -2656,30 +2692,19 @@ void __cdecl FUN_00cfa410()
             ((StarMgr*)SP::StarManager())->Find(uni, 0);
         }
         void* pm = SP::PlanetModel();
-        ((SecBase*)((char*)pm + 4))->SetKey(0x2ccd1d2, &DAT_01654c04);
+        ((SecBase*)((char*)pm + 4))->SetKey(0x2ccd1d2, (void*)SP::kCivMode);
         void* tfm = SP_TerraformingManager();
-        ((TFnPIV)VTFN(tfm, 6))(tfm, 0x2ccd1d2, &DAT_01654c04);
+        ((TFnPIV)VTFN(tfm, 6))(tfm, 0x2ccd1d2, (void*)SP::kCivMode);
         void* x = SP_00b3d3b0();
-        ((TFnPIV)VTFN((char*)x + 4, 6))((char*)x + 4, 0x2ccd1d2, &DAT_01654c04);
-        FUN_00ba1c60(&DAT_01654c04);
+        ((TFnPIV)VTFN((char*)x + 4, 6))((char*)x + 4, 0x2ccd1d2, (void*)SP::kCivMode);
+        FUN_00ba1c60((void*)SP::kCivMode);
         ((SP::cGameNounManager*)SP::NounManager())->OnIdle();
         DAT_0169d2bc = 0;
         {
-            Msg5 msg;
-            msg.mData2 = 0x1c3d2e0;
-            msg.mpVtbl = (void*)0x13eb90c;
-            msg.miRef = 0;
-            msg.mpVtbl = (void*)0x13eb844;
-            msg.mData3 = 0;
-            ((MsgServer*)EA::Messaging::GetServer())->Post(msg.mData2, (void*)&msg, 0);
-            ((SlotMessage*)&msg)->Destruct();
+            SlotMessage_00cfa410 msg(0x1c3d2e0);
+            ((MsgServer*)EA::Messaging::GetServer())->Post(msg.mData[10], &msg, 0);
         }
         }
-    }
-    if (holder != 0) {
-        void* old = holder;
-        holder = 0;
-        ((TFnV)VTFN(old, 1))(old);
     }
 }
 
