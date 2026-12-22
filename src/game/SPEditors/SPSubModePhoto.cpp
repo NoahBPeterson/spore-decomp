@@ -186,7 +186,9 @@ public:
     T* mpCapacity;
     Allocator mAllocator;
     basic_string_s0063_e880() : mpBegin(EmptyStr<T>::Get()), mpEnd(EmptyStr<T>::Get()), mpCapacity(EmptyStr<T>::Get() + 1) {}
+    basic_string_s0063_e880(const basic_string_s0063_e880& x);  // 0x0057cb10 (char)
     ~basic_string_s0063_e880() { DeallocateSelf(); }
+    uint32_t length() const { return (uint32_t)(mpEnd - mpBegin); }
     const T* c_str() const { return mpBegin; }
     void DeallocateSelf()
     {
@@ -449,9 +451,9 @@ struct cUIParamMessage : cUIParamMessageBase {
     struct Slot { IRefCounted* p; uint32_t aux; } slots[32];
     ~cUIParamMessage();
 };
-struct cFourStrings {
-    uint32_t pad[3];
-    eastl::string s0, s1, s2, s3;
+struct cFourStrings {  // cEditorModelSnapshotUploadMessage
+    EA::ResourceMan::Key mImageKey;
+    eastl::string mMyEmail, mDestEmail, mMessageText, mLocale;
     ~cFourStrings();
 };
 struct cMsgBaseA { virtual ~cMsgBaseA() {} virtual int AddRef(); virtual int Release(); int mRefCount; cMsgBaseA() : mRefCount(0) {} };
@@ -546,7 +548,6 @@ struct cSPPlayModeSubModePhoto_s0063_f740 {
     int  mDialogInProgress;        // +0xF98
 
     void WritePhotoWithComment();  // 0x0063f740 (cSPPlayModeSubModePhoto::WritePhotoWithComment)
-    bool FUN_0063fa40();
     void SendPhoto();
     void FUN_0063fda0();
 };
@@ -644,7 +645,9 @@ struct cAuthManager_s0064_04f0 {
     virtual void m00(); virtual void m01(); virtual void m02(); virtual void m03(); virtual void m04();
     virtual void m05(); virtual void m06(); virtual void m07(); virtual void m08();
     virtual bool IsRegistrationNeeded();    // +0x24
-    virtual void m10(); virtual void m11(); virtual void m12(); virtual void m13(); virtual void m14();
+    virtual void m10(); virtual void m11();
+    virtual const eastl::string& GetScreenName();  // +0x30
+    virtual void m13(); virtual void m14();
     virtual void m15(); virtual void m16(); virtual void m17(); virtual void m18(); virtual void m19();
     virtual void m20(); virtual void m21();
     virtual bool IsLoggedIn();              // +0x58
@@ -703,6 +706,10 @@ IAudioSystem* GetSystemAT_s0064_04f0();        // 0x00A206F0
 }
 }
 cUIHints* UIHints();                                                      // 0x0067CAC0
+struct ILocaleManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual const eastl::string16_s0063_e880& GetLocale();  // +0x14
+};
 namespace UI {
 }
 // ---- items of slice s006404f0 end
@@ -1072,15 +1079,62 @@ void cSPPlayModeSubModePhoto_s0063_e880::SavePhotoSimple()
 void SP::cSPPlayModeSubModePhoto::WritePhotoWithComment(SP::cWriteJobInfo * a1, SP::ePlayModePhotoType a2, unsigned int a3)
 {}
 
+int FUN_006b8f00(const char* pUTF8, int* pUTF16);                       // 0x006b8f00 converts into a string16
+extern "C" char FindParentDir2(eastl::string sAddress) throw(...);      // 0x006375e0 IsValidEmailAddressFormat
+extern "C" ILocaleManager* SP_LocaleManager();                          // 0x0067de40
+namespace EA { eastl::string ConvertToString8(const wchar_t* p, int n); }  // 0x0093c440
+struct cSPPlayModePhotoBrowser_s0063_2d60 { bool SaveThumbnail(void* pKey); };  // 0x00632d60 GetCurrentPhotoKey
+
 // @ 0x0063fa40
-__declspec(noinline) bool cSPPlayModeSubModePhoto_s0063_f740::FUN_0063fa40()
-{ gPartialCall(); return false; }
+bool SP::cSPPlayModeSubModePhoto::SendEmailInfoToServer()
+{
+    bool bIsError = false;
+    cFourStrings snapshotMessage;
+    eastl::string buffer;
+    typedef eastl::basic_string<char, eastl::allocator> EditorText;
+
+    // start from the address of the account
+    Pollen::cAuthManager_s0064_04f0* const pAuthManager = Pollen::AuthManager();
+    eastl::string16_s0063_e880 name16;
+    FUN_006b8f00(pAuthManager->GetScreenName().c_str(), (int*)&name16);
+    mUI->FindEditorUIWindow(0x4581d50)->SetText(name16.c_str());
+
+    mUI->GetEditorText(0x4581d50, (EditorText&)buffer);
+    if (buffer.length() == 0 || !FindParentDir2(buffer)) {
+        mUI->SetSendEmailDialogVisibility(false);
+        UIHints()->SetEnabled(0, 1);
+        FUN_00809db0(gMsgA, gMsgB);
+        mDialogInProgress = kDialogConfirmation;
+        bIsError = true;
+    }
+    ((EditorText&)snapshotMessage.mMyEmail).sprintf("%s", buffer.c_str());
+
+    mUI->GetEditorText(0x4581d78, (EditorText&)buffer);
+    if (!bIsError && (buffer.length() == 0 || !FindParentDir2(buffer))) {
+        mUI->SetSendEmailDialogVisibility(false);
+        UIHints()->SetEnabled(0, 1);
+        FUN_00809db0(gMsgA, gMsgC);
+        mDialogInProgress = kDialogConfirmation;
+        bIsError = true;
+    }
+    ((EditorText&)snapshotMessage.mDestEmail).sprintf("%s", buffer.c_str());
+
+    mUI->GetEditorText(0x4581d90, (EditorText&)buffer);
+    ((EditorText&)snapshotMessage.mMessageText).sprintf("%s", buffer.c_str());
+
+    if (!bIsError && !((cSPPlayModePhotoBrowser_s0063_2d60*)&mPhotoBrowser)->SaveThumbnail(&snapshotMessage.mImageKey))
+        bIsError = true;
+    ((EditorText&)snapshotMessage.mLocale).sprintf("%s", EA::ConvertToString8(SP_LocaleManager()->GetLocale().c_str(), -1));
+
+    if (!bIsError) MessageServer()->MessageSend(0x457076f, &snapshotMessage, 0);
+    return bIsError;
+}
 
 // @ 0x0063fd20
 void cSPPlayModeSubModePhoto_s0063_f740::SendPhoto()
 {
     cString_s0063_f740 s;
-    if (!FUN_0063fa40()) {
+    if (!((SP::cSPPlayModeSubModePhoto*)this)->SendEmailInfoToServer()) {
         ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
         UIHints()->SetEnabled(0, 1);
         FUN_00809db0((void*)g_1524c60, (void*)g_1524c18);
