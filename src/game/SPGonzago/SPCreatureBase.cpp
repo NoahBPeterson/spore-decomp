@@ -10230,39 +10230,47 @@ extern "C" void __cdecl FUN_00c10330(int creature, int animHandle, const uint32_
 // @ 0x00c103f0
 void __cdecl FUN_00c103f0(void)
 {
+    extern uint32_t g_1572008[];
+    extern uint32_t g_157200c[];
     void* a = operator new[](0x20, "Simulator/cAnimationRemapping", 0, 0, 0, 0);
-    G32(0x168d900) = (uint32_t)(uintptr_t)a;
     if (a != 0) {
-        for (int i = 0; i < 8; ++i) *(int*)((char*)a + i * 4) = 0;
+        uint32_t* slots = (uint32_t*)a;
+        slots[0] = 0;
+        slots[1] = 0;
+        slots[2] = 0;
+        slots[3] = 0;
+        slots[4] = 0;
+        slots[5] = 0;
+        slots[6] = 0;
+        slots[7] = 0;
+        g_168d900 = (uint32_t)(uintptr_t)a;
     } else {
-        G32(0x168d900) = 0;
+        g_168d900 = 0;
     }
     int* pm = (int*)SP::PropertyManager();
-    intptr_t base = (intptr_t)G32(0x168d900);
     uint32_t tableOffset = 0;
-    int byteOffset = 0;
+    unsigned index = 0;
     do {
-        if (G32(0x1572008 + tableOffset) != 0) {
-            int* pOldObj = *(int**)(base + byteOffset);
-            int* pSlot = (int*)(base + byteOffset);
+        if (g_1572008[tableOffset] != 0) {
+            int* pSlot = &((int*)g_168d900)[index];
+            int* pOldObj = *(int**)pSlot;
             if (pOldObj != 0) {
                 *pSlot = 0;
-                (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))(pOldObj);
+                ((void(__thiscall*)(void*))((*(void***)pOldObj)[1]))(pOldObj);
             }
-            (*(void(__thiscall**)(void*, int, int, void*))((char*)*(void**)pm + 0x2c))(
-                pm, (int)G32(0x1572008 + tableOffset), (int)G32(0x157200c + tableOffset), pSlot);
+            ((void(__thiscall*)(void*, int, int, void*))((*(void***)pm)[11]))(
+                pm, (int)g_1572008[tableOffset], (int)g_157200c[tableOffset], pSlot);
         }
-        tableOffset += 8;
-        byteOffset += 4;
-    } while (tableOffset < 0x38);
-    intptr_t base2 = (intptr_t)G32(0x168d900);
-    int* pOldObj = *(int**)(base2 + 0x1c);
-    int* pSlot = (int*)(base2 + 0x1c);
+        tableOffset += 2;
+        ++index;
+    } while (tableOffset < 14);
+    int* pSlot = (int*)g_168d900 + 7;
+    int* pOldObj = *(int**)pSlot;
     if (pOldObj != 0) {
         *pSlot = 0;
-        (*(void(__thiscall**)(void*))((*(void***)pOldObj)[1]))(pOldObj);
+        ((void(__thiscall*)(void*))((*(void***)pOldObj)[1]))(pOldObj);
     }
-    (*(void(__thiscall**)(void*, uint32_t, uint32_t, void*))((char*)*(void**)pm + 0x2c))(
+    ((void(__thiscall*)(void*, uint32_t, uint32_t, void*))((*(void***)pm)[11]))(
         pm, 0x3bd27948u, 0x623d3400u, pSlot);
 }
 
