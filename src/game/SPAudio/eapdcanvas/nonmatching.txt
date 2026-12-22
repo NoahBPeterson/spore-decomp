@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00a4af60  392  complete; linetraverser_next - traverser walk, gobj_getrect calls and line-coordinate math reproduced semantically; register allocation and block layout differ. difftest FAIL (5/14 valid; opaque outconnect pointers fault in the emulator) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00a4bd50  21  other: 1041 complete EA::Audio::Eapd::g_canvas_setup; registers the canvas class and installs its widget/selection/draw method table; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; not byte-exact (21 vs 1054 bytes; a one-call stub; the class_new/class_addmethod registration sequence (widget behaviour, drawselect, Tk bindings) is not reproduced)
 00a4bd50  0  other: full body written (g_canvas_setup); retail register/schedule/SEH choices still differ, behaviour follows the retail disassembly
 00a4abb0  213  complete; canvas_free - long teardown sequence; glist_delete loop and editor teardown inlined differently. difftest UNSUPPORTED (strcmp_i unresolved)

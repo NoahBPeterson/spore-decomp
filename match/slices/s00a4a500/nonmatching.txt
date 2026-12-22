@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00a4abb0  213  complete; canvas_free - long teardown sequence; glist_delete loop and editor teardown inlined differently. difftest UNSUPPORTED (strcmp_i unresolved)
-00a4af60  392  complete; linetraverser_next - traverser walk, gobj_getrect calls and line-coordinate math reproduced semantically; register allocation and block layout differ. difftest FAIL (5/14 valid; opaque outconnect pointers fault in the emulator)

@@ -165,30 +165,31 @@ struct t_editor {
     uint8_t  e_reserved34[0x20]; // +0x34..+0x54
 };
 
+// Pure Data's t_linetraverser: walks every connection of a canvas
 struct t_linetraverser {
-    t_glist*  tr_canvas;
-    t_object* tr_obj;
+    t_glist*  tr_x;
+    t_object* tr_ob;
     int       tr_nout;
     int       tr_outno;
-    void*     tr_oc;
-    void*     tr_oc2;
-    t_object* tr_connected;
-    int       tr_inno;
+    t_object* tr_ob2;
+    t_outlet* tr_outlet;
+    t_inlet*  tr_inlet;
     int       tr_nin;
+    int       tr_inno;
+    int       tr_x11;
+    int       tr_y11;
+    int       tr_x12;
+    int       tr_y12;
+    int       tr_x21;
+    int       tr_y21;
+    int       tr_x22;
+    int       tr_y22;
     int       tr_lx1;
     int       tr_ly1;
     int       tr_lx2;
     int       tr_ly2;
-    int       tr_fx1;
-    int       tr_fy1;
-    int       tr_fx2;
-    int       tr_fy2;
-    int       tr_lx3;
-    int       tr_ly3;
-    int       tr_lx4;
-    int       tr_ly4;
-    void*     tr_connline;
-    int       tr_walked;
+    void*     tr_nextoc;
+    int       tr_nextoutno;
 };
 
 struct cAtom {
@@ -471,11 +472,11 @@ int glist_getindex(t_glist* g, void* which)
 // @ 0x00a4a640
 extern "C" inline void linetraverser_start(t_linetraverser* t, t_glist* g) throw(...)
 {
-    t->tr_obj = 0;
-    t->tr_canvas = g;
-    t->tr_connline = 0;
+    t->tr_ob = 0;
+    t->tr_x = g;
+    t->tr_nextoc = 0;
     t->tr_nout = 0;
-    t->tr_walked = 0;
+    t->tr_nextoutno = 0;
 }
 
 // @ 0x00a4a660
@@ -807,59 +808,50 @@ void canvas_rename(t_glist* g, uint32_t name_a, uint32_t name_b, uint32_t a4, ui
 // @ 0x00a4af60
 void* linetraverser_next(t_linetraverser* t)
 {
-    void* conn = t->tr_connline;
-    if (conn == 0) {
-        for (;;) {
-            if (t->tr_walked == t->tr_nout) {
-                for (;;) {
-                    t_gobj* o = t->tr_obj == 0 ? t->tr_canvas->gl_list : t->tr_obj->g_next;
-                    while (o != 0) {
-                        t_gobj* c = pd_checkobject_00a4a1c0(o);
-                        if (c != 0) { o = c; break; }
-                        o = o->g_next;
-                    }
-                    if (o == 0)
-                        return 0;
-                    t->tr_obj = (t_object*)o;
-                    t->tr_nout = obj_noutlets(o);
-                    t->tr_walked = 0;
-                    if ((t->tr_canvas->gl_flags & 8) == 0 &&
-                        (glist_getcanvas(t->tr_canvas)->gl_flags & 2) != 0) {
-                        gobj_getrect(o, t->tr_canvas,
-                                     &t->tr_lx1, &t->tr_ly1, &t->tr_lx2, &t->tr_ly2);
-                    } else {
-                        t->tr_ly2 = 0; t->tr_lx2 = 0; t->tr_ly1 = 0; t->tr_lx1 = 0;
-                    }
-                    if (t->tr_nout != 0)
-                        break;
-                }
-            }
-            t->tr_walked = t->tr_walked + 1;
-            conn = FUN_00a4a100(t->tr_obj, (t_outlet**)&t->tr_oc2, t->tr_walked - 1);
-            t->tr_outno = t->tr_walked - 1;
-            if (conn != 0)
-                break;
-            t->tr_walked -= 1;
+    void* rval = (void*)t->tr_nextoc;
+    int outno;
+    while (!rval) {
+        outno = t->tr_nextoutno;
+        while (outno == t->tr_nout) {
+            // this outlet was the object's last: go on with the next object that has outlets
+            t_gobj* y;
+            t_gobj* ob = 0;
+            if (!t->tr_ob)
+                y = t->tr_x->gl_list;
+            else
+                y = t->tr_ob->g_next;
+            for (; y; y = y->g_next)
+                if ((ob = pd_checkobject_00a4a1c0(y)) != 0)
+                    break;
+            if (!ob)
+                return 0;
+            t->tr_ob = (t_object*)ob;
+            t->tr_nout = obj_noutlets(ob);
+            outno = 0;
+            if (glist_isvisible(t->tr_x))
+                gobj_getrect(y, t->tr_x, &t->tr_x11, &t->tr_y11, &t->tr_x12, &t->tr_y12);
+            else
+                t->tr_x11 = t->tr_y11 = t->tr_x12 = t->tr_y12 = 0;
         }
+        t->tr_nextoutno = outno + 1;
+        rval = (void*)FUN_00a4a100(t->tr_ob, &t->tr_outlet, outno);
+        t->tr_outno = outno;
     }
-    void* oc = EA::Audio::Eapd::FUN_00a4a130((EA::Audio::Eapd::t_outconnect*)conn, (EA::Audio::Eapd::t_object**)&t->tr_oc, (EA::Audio::Eapd::t_inlet**)&t->tr_connected, (int*)&t->tr_nin);
-    t->tr_connline = oc;
-    t->tr_inno = obj_ninlets((t_object*)t->tr_oc);
-    if ((t->tr_canvas->gl_flags & 8) == 0 &&
-        (glist_getcanvas(t->tr_canvas)->gl_flags & 2) != 0) {
-        int d1 = t->tr_nin == 1 ? 1 : t->tr_nin - 1;
-        int d2 = t->tr_nout == 1 ? 1 : t->tr_nout - 1;
-        gobj_getrect(t->tr_connected, t->tr_canvas,
-                     &t->tr_fx1, &t->tr_fy1, &t->tr_fx2, &t->tr_fy2);
-        t->tr_ly4 = t->tr_ly2;
-        t->tr_lx4 = ((t->tr_ly2 - t->tr_ly1 - 7) * t->tr_walked) / d2 + 3 + t->tr_ly1;
-        t->tr_ly3 = t->tr_fy1;
-        t->tr_lx3 = ((t->tr_fx2 - t->tr_fx1 - 7) * t->tr_nin) / d1 + 3 + t->tr_fx1;
+    t->tr_nextoc = EA::Audio::Eapd::FUN_00a4a130((EA::Audio::Eapd::t_outconnect*)rval, (EA::Audio::Eapd::t_object**)&t->tr_ob2, (EA::Audio::Eapd::t_inlet**)&t->tr_inlet, &t->tr_inno);
+    t->tr_nin = obj_ninlets(t->tr_ob2);
+    if (glist_isvisible(t->tr_x)) {
+        int inplus = (t->tr_nin == 1 ? 1 : t->tr_nin - 1);
+        int outplus = (t->tr_nout == 1 ? 1 : t->tr_nout - 1);
+        gobj_getrect((t_gobj*)t->tr_ob2, t->tr_x, &t->tr_x21, &t->tr_y21, &t->tr_x22, &t->tr_y22);
+        t->tr_lx1 = t->tr_x11 + ((t->tr_x12 - t->tr_x11 - 7) * t->tr_outno) / outplus + 3;
+        t->tr_ly1 = t->tr_y12;
+        t->tr_lx2 = t->tr_x21 + ((t->tr_x22 - t->tr_x21 - 7) * t->tr_inno) / inplus + 3;
+        t->tr_ly2 = t->tr_y21;
     } else {
-        t->tr_fy1 = 0; t->tr_fx1 = 0; t->tr_fy2 = 0; t->tr_fx2 = 0;
-        t->tr_ly3 = 0; t->tr_lx3 = 0; t->tr_ly4 = 0; t->tr_lx4 = 0;
+        t->tr_x21 = t->tr_y21 = t->tr_x22 = t->tr_y22 = 0;
+        t->tr_lx1 = t->tr_ly1 = t->tr_lx2 = t->tr_ly2 = 0;
     }
-    return conn;
+    return rval;
 }
 
 // @ 0x00a4b140
@@ -871,7 +863,7 @@ void canvas_drawlines(t_glist* canvas)
     while (l != 0) {
         sys_gui(".x%lx.c create line %d %d %d %d -width %d -tags l%lx\n",
                  (unsigned)glist_getcanvas(canvas),
-                 t.tr_lx3, t.tr_ly3, t.tr_lx4, t.tr_ly4, 1, l);
+                 t.tr_lx1, t.tr_ly1, t.tr_lx2, t.tr_ly2, 1, l);
         l = (int)linetraverser_next(&t);
     }
 }
@@ -883,10 +875,10 @@ void canvas_fixlinesfor(t_glist* canvas, void* obj)
     linetraverser_start(&t, canvas);
     int l = (int)linetraverser_next(&t);
     while (l != 0) {
-        if (t.tr_obj == (t_object*)obj || t.tr_oc == (void*)obj) {
+        if (t.tr_ob == (t_object*)obj || t.tr_ob2 == (void*)obj) {
             sys_gui(".x%lx.c coords l%lx %d %d %d %d\n",
                      (unsigned)glist_getcanvas(canvas),
-                     l, t.tr_lx3, t.tr_ly3, t.tr_lx4, t.tr_ly4);
+                     l, t.tr_lx1, t.tr_ly1, t.tr_lx2, t.tr_ly2);
         }
         l = (int)linetraverser_next(&t);
     }
@@ -899,10 +891,10 @@ void canvas_deletelinesfor(t_glist* canvas, void* obj)
     linetraverser_start(&t, canvas);
     int l = (int)linetraverser_next(&t);
     while (l != 0) {
-        if (t.tr_obj == (t_object*)obj || t.tr_oc == obj) {
+        if (t.tr_ob == (t_object*)obj || t.tr_ob2 == obj) {
             if (*(void**)((char*)canvas + 0x60) != 0)
                 sys_gui(".x%lx.c delete l%lx\n", (unsigned)glist_getcanvas(canvas), l);
-            obj_disconnect((void*)t.tr_obj, (void*)t.tr_outno, t.tr_oc, (void*)t.tr_nin);
+            obj_disconnect((void*)t.tr_ob, (void*)t.tr_outno, t.tr_ob2, (void*)t.tr_inno);
         }
         l = (int)linetraverser_next(&t);
     }
@@ -915,11 +907,11 @@ void canvas_deletelinesforio(t_glist* canvas, void* src, void* dst, void* ins)
     linetraverser_start(&t, canvas);
     int l = (int)linetraverser_next(&t);
     while (l != 0) {
-        if ((t.tr_obj == (t_object*)src && t.tr_oc2 == ins) ||
-            (t.tr_oc == src && t.tr_connected == (t_object*)dst)) {
+        if ((t.tr_ob == (t_object*)src && t.tr_outlet == ins) ||
+            (t.tr_ob2 == src && t.tr_inlet == (t_inlet*)dst)) {
             if (*(void**)((char*)canvas + 0x60) != 0)
                 sys_gui(".x%lx.c delete l%lx\n", (unsigned)glist_getcanvas(canvas), l);
-            obj_disconnect((void*)t.tr_obj, (void*)t.tr_outno, t.tr_oc, (void*)t.tr_nin);
+            obj_disconnect((void*)t.tr_ob, (void*)t.tr_outno, t.tr_ob2, (void*)t.tr_inno);
         }
         l = (int)linetraverser_next(&t);
     }
