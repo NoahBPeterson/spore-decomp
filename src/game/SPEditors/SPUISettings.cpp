@@ -8,7 +8,9 @@
 #include "SP/cAudioTab.h"
 #include "SP/cGameTab.h"
 #include "EA/UTFWinControls/IWinButton.h"
+#include "EA/UTFWinControls/IWinScrollbar.h"
 #include "EA/UTFWinControls/IWinSlider.h"
+#include "EA/UTFWinControls/IWinText.h"
 #include "EA/UTFWin/IWinProc.h"
 #include "EA/UTFWin/CustomWindow.h"
 #include "EA/UTFWin/Message.h"
@@ -37,6 +39,8 @@
 #include "Spui/F4.h"
 #include "Spui/cUIHints.h"
 #include <intrin.h>
+#include <math.h>
+#include "sse_helpers.h"
 namespace SP { struct KeyModePair; }
 struct C_008100c0 {  // defined in Spui/SPUILayout.cpp
     char* Get();  // 0x008100c0
@@ -1716,7 +1720,6 @@ struct cCreditsTab13 : cSettingsTab_s0060_2940 {
   char pad[0x9c - 0x24];
   int f9c;
   void __declspec(noinline) FUN_00600c00();            // 0x00600c00
-  void __declspec(noinline) FUN_00600e80(int v);       // 0x00600e80
 };
 struct LayoutFindTab {
   char pad[0x18];
@@ -2632,11 +2635,126 @@ SettingsTab_600da0::SettingsTab_600da0()
 void FUN_00600df0()
 {}
 
+// a window area copied member by member
+struct AreaRect : EA::RectT<float> {
+  AreaRect(const EA::RectT<float>& r) { mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom; }
+  float Width() const { return mRight - mLeft; }
+};
+struct CreditTextBase {
+  virtual int AddRef();
+  virtual int Release();
+};
+// EA::UTFWinControls::WinText, as the credits build it
+struct CreditText : CreditTextBase {
+  EA::UTFWin::IWindow mWindow;                     // +0x04
+  char pad08[0x20c - 0x08];
+  EA::UTFWinControls::IWinText mText;              // +0x20c
+  char pad210[0x834 - 0x210];
+  CreditText();                                    // 0x00989000
+  static void* operator new(size_t size, size_t alignment, const char* name, void* allocator);   // 0x009512d0
+  static void operator delete(void* p, size_t alignment, const char* name, void* allocator);
+  EA::UTFWin::IWindow* AsWindow() { return &mWindow; }
+  EA::UTFWinControls::IWinText* AsText() { return &mText; }
+};
+extern "C" void* GetDefaultAllocator_009512c0() throw(...);   // 0x009512c0
+struct CreditsLocalization {
+  PV(0) PV(1) PV(2) PV(3) PV(4)
+  virtual void* GetLanguage();                     // +0x14
+};
+CreditsLocalization* FUN_0067de40();               // 0x0067de40
+bool FUN_006ab760(void* str, const wchar_t* rhs);  // 0x006ab760, operator==
+inline bool IsLanguage(const wchar_t* name)
+{
+  void* language = FUN_0067de40()->GetLanguage();
+  return FUN_006ab760(language, name);
+}
+extern const wchar_t g_13ec468[];                  // 0x013ec468, L""
+
+inline unsigned short SP::cSPUICredits::GetNumNames() { return (unsigned short)mNumCreditNames; }
+inline void EA::Stopwatch::Reset()
+{
+  mnStartTime = 0;
+  mnTotalElapsedTime = 0;
+}
+inline unsigned __int64 EA::Stopwatch::GetCPUCycle() { return __rdtsc(); }
+inline unsigned __int64 EA::Stopwatch::GetStopwatchCycle()
+{
+  int64_t t;
+  QueryPerformanceCounter(&t);
+  return (unsigned __int64)t;
+}
+inline void EA::Stopwatch::Start()
+{
+  if (!mnStartTime) {
+    if (mnUnits == kUnitsCPUCycles)
+      mnStartTime = GetCPUCycle();
+    else
+      mnStartTime = GetStopwatchCycle();
+  }
+}
+
 // @ 0x00600e80
-#pragma optimize("", off)
-void __declspec(noinline) cCreditsTab13::FUN_00600e80(int v)
-{}
-#pragma optimize("", on)
+void SP::cCreditsTab::ShowCredits(int index)
+{
+  if (mCredits.empty()) return;
+  if (mpContents) mpContents->ChildDeleteAll();
+  const AreaRect area = mLayout.FindWindowByID(0x6036e80, true)->GetPhysicalArea();
+  float y = 20.0f;
+  const float width = area.Width();
+  const float half = width * 0.5f;
+  const float column = half - 15.0f;
+  for (int i = 0;;) {
+    const unsigned short& numNames = mCredits[index].GetNumNames();
+    if (i >= numNames) break;
+    const unsigned int table = mCredits[index].GetCreditNameTable(i);
+    const bool isHeading = mCredits[index].GetCreditNameTable(i + 1) == 1;
+    if ((!((SP::cDirectPropertyList*)SP::gAppProperties)->BoolProp(0x61b67b6) && table == mCredits[index].mOptionalTableID) ||
+        (!IsLanguage(L"en-us") && table == mCredits[index].mEnglishTableID)) {
+      i += 2;
+      continue;
+    }
+    CreditText* leftText = new (4, "UTFWinControls/WinText", GetDefaultAllocator_009512c0()) CreditText();
+    if (leftText) leftText->AddRef();
+    CreditText* rightText = new (4, "UTFWinControls/WinText", GetDefaultAllocator_009512c0()) CreditText();
+    if (rightText) rightText->AddRef();
+
+    EA::UTFWin::IWindow* window = leftText->AsWindow();
+    window->SetText(mCredits[index].GetCreditName(i));
+    if (isHeading)
+      window->SetSize(width - 15.0f, 15.0f);
+    else
+      window->SetSize(column, 15.0f);
+    if (wcslen(mCredits[index].GetCreditName(i))) leftText->AsText()->AutoSize(true);
+    mpContents->ChildAdd(window);
+    window->SetFlag(0x10, true);
+    window->SetPosition(10.0f, y);
+    const float leftBottom = window->GetPhysicalArea().mBottom;
+
+    if (isHeading) {
+      window = rightText->AsWindow();
+      window->SetText(g_13ec468);
+    } else {
+      window = rightText->AsWindow();
+      window->SetText(mCredits[index].GetCreditName(i + 1));
+      window->SetSize(column, 15.0f);
+      window->SetFlag(0x10, true);
+      if (wcslen(mCredits[index].GetCreditName(i + 1))) rightText->AsText()->AutoSize(true);
+      mpContents->ChildAdd(window);
+      window->SetPosition(half + 10.0f, y);
+    }
+    const float rightBottom = window->GetPhysicalArea().mBottom;
+    y = (rightBottom > leftBottom ? rightBottom : leftBottom) + 20.0f;
+    i += 2;
+    rightText->Release();
+    leftText->Release();
+  }
+  mfTargetScroll = 0.0f;
+  mfScroll = 0.01f;
+  mFrameTimer.Reset();
+  mIdleTimer.Reset();
+  mIdleTimer.Start();
+  mbAutoScroll = false;
+}
 
 // @ 0x006012e0
 void FUN_006012e0()
@@ -3168,7 +3286,7 @@ bool cSPUISettings_s0060_2940::Init(int a)
       }
     }
     tab0->FUN_00600c00();
-    tab0->FUN_00600e80(tab0->f9c);
+    ((SP::cCreditsTab*)tab0)->ShowCredits(tab0->f9c);
     if (rotated) SPUIHelpers::ResetWindowRotation(win);
 
     IWin* w = (IWin*)layoutRef->FindWindowByID(0x473ff78, true);

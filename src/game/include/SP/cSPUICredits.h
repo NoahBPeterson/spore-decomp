@@ -41,8 +41,8 @@ class cSPUICredits {
   EA::ResourceMan::Key mBackgroundKey;                         // 0x024
   EA::ResourceMan::Key mMusicKey;                              // 0x030
   SP::cString mTitle;                                          // 0x03c
-  unsigned int mLineSpacing;                                   // 0x050
-  unsigned int mFadeTime;                                      // 0x054
+  unsigned int mEnglishTableID;                                   // 0x050
+  unsigned int mOptionalTableID;                                      // 0x054
 };
 #pragma pack(pop)
 // sizeof(cSPUICredits) expected 0x58 (unverified)

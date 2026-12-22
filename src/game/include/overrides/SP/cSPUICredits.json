@@ -27,12 +27,12 @@
         "size": 20
       },
       {
-        "name": "mLineSpacing",
+        "name": "mEnglishTableID",
         "desc": "prim:uint",
         "size": 4
       },
       {
-        "name": "mFadeTime",
+        "name": "mOptionalTableID",
         "desc": "prim:uint",
         "size": 4
       }
