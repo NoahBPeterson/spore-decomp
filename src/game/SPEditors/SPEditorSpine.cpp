@@ -1970,7 +1970,7 @@ enum SpinePropertyID {
   kSpineHingeMaxFlexFactorID = 0xb5046f83,
   kSpineVertebraeScaleOfLeastFlexibilityID = 0x5382e2d7,
   kSpineNewVertebraRelativeScaleID = 0x01cbb8a7,
-  kSpineVelocityLimitID = 0x62e4dba8,
+  kVelocityLimitID = 0x62e4dba8,
   kSpineErrorRecoveryVelocityExponentialID = 0x64553361,
   kSpineDampingMaxInfluenceDistanceID = 0x5446ac96,
   kSpineLooseLinearDampingID = 0xbcbd7e27,
@@ -2036,7 +2036,7 @@ void SP::cSPEditorSpine::LoadDynamicTuning()
     EA::AutoRefCount<cPropertyList> tuning;
     if (PropertyManager()->GetPropertyList(kEditorSpineTuningID, g_spinePropertyListOwner, tuning.AsPPTypeParam())) {
       ReadProperty(tuning.get(), kSpineNewVertebraRelativeScaleID, mSpineNewVertebraRelativeScale);
-      ReadProperty(tuning.get(), kSpineVelocityLimitID, mSpineVelocityLimit);
+      ReadProperty(tuning.get(), kVelocityLimitID, mSpineVelocityLimit);
       ReadProperty(tuning.get(), kSpineErrorRecoveryVelocityExponentialID, mSpineErrorRecoveryVelocityExponential);
       ReadProperty(tuning.get(), kSpineDampingMaxInfluenceDistanceID, mSpineDampingMaxInfluenceDistance);
       ReadProperty(tuning.get(), kSpineLooseLinearDampingID, mSpineLooseLinearDamping);
@@ -2635,7 +2635,6 @@ inline void SetIdentity(hkTransform& transform)
 }
 const float kSpineStepSeconds = 1.0f / 60.0f;
 const float kSpineMaxLapseSeconds = 1.0f / 30.0f;
-const float kSpineVelocityLimit = 1.5f;
 inline void AssignVector(hkVector4& to, const hkVector4& from)
 {
   to.x = from.x;
@@ -2643,10 +2642,11 @@ inline void AssignVector(hkVector4& to, const hkVector4& from)
   to.z = from.z;
   to.w = from.w;
 }
-// Gives a unit vector the speed that velocityLen is cut down to: it approaches kSpineVelocityLimit but never passes it.
+// Gives a unit vector the speed that velocityLen is cut down to: it approaches kVelocityLimit but never passes it.
 inline void ApplyLimitedSpeed(hkVector4& direction, float velocityLen)
 {
-  direction.mul4((1.0f - expf(-velocityLen / kSpineVelocityLimit)) * kSpineVelocityLimit);
+  const float kVelocityLimit = 1.5f;
+  direction.mul4((1.0f - expf(-velocityLen / kVelocityLimit)) * kVelocityLimit);
 }
 
 // Steps the spine's physics world. While the spine is simulated, the blocks and limbs follow the bodies; otherwise
