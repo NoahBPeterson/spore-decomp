@@ -2,5 +2,4 @@
 00657640  104  approximate: 9-arg (ret 0x24) template value-ctor helper; argument count/mapping not fully recovered (235 vs 339 bytes)
 006582f0  -  UI update (330 bytes): skeleton; Earlier, fuller draft: match/slices/s00657ad0/s00657ad0.cpp (left behind by the migration); start from it.
 00658440  -  UI update (1417 bytes): skeleton; Earlier, fuller draft: match/slices/s00657ad0/s00657ad0.cpp (left behind by the migration); start from it.
-00659270  -  cSPUIAssetView helper (203 bytes): skeleton; Earlier, fuller draft: match/slices/s006589d0/s006589d0.cpp (left behind by the migration); start from it. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['call', 'call', 'call', 'call', 'call', 'call', 'call', 'call', 'ret'] vs ]
 0065af90  293  Sibling UI window message helper: layout-construction half approximated

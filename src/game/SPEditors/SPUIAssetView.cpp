@@ -253,7 +253,6 @@ struct AutoRefWin_s0065_a070 {
 extern cPropertyList* g_pAppProperties;                // 0x15fd918
 struct G {
     void FUN_00834930(int a);
-    void FUN_00659270();
     void FUN_006596b0();
     void FUN_00659ec0();
     unsigned long long Stopwatch_GetElapsed();
@@ -300,10 +299,22 @@ struct AssetSelectMessage : EA::Messaging::IMessageRC, EA::RefCountTemplate<int>
     virtual int AddRef();
     virtual int Release();
 };
+struct cAtomicRefObject;
+struct cAtomicRefPtr {                    // defined in SPEditors/SPAppModeEditorBase.cpp
+    cAtomicRefObject* mpObject;
+    cAtomicRefPtr& operator=(cAtomicRefObject* p);  // 0x00576650
+};
+struct TextureManagerMethods {            // the virtual interface of the texture manager
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual cAtomicRefObject* GetImage(EA::ResourceMan::Key key, int flags);  // +0x1c
+};
+TextureManagerMethods* __cdecl TextureManager();  // 0x0067dd60
 struct AtomicRefCounted_av {              // intrusive object whose atomic reference count sits at +8
     uint32_t mField0;
     uint32_t mField4;
     volatile long mnRefCount;             // +0x08
+    int AddRef() { return _InterlockedIncrement(&mnRefCount); }
     int Release()
     {
         _InterlockedDecrement(&mnRefCount);
@@ -394,6 +405,7 @@ struct cSPUIAssetView_s0065_a070 : EA::UTFWin::IWinProc, EA::RefCountVTemplate<i
     virtual void OnLeftMouseDown(const EA::UTFWin::Message& m);  // 0x00658c70, slot +0x50
     virtual void OnLeftMouseUp(const EA::UTFWin::Message& m);    // 0x010829f0, slot +0x54
     void  PlayAppearAnimation();                                  // 0x00658e80
+    bool  LoadThumbnails();                                       // 0x00659270
 };
 struct SpVec {
     void* begin;
@@ -462,7 +474,6 @@ void SporepediaVecSetSize(int n);  // 0x0065aed0
 // ---- items of slice s006596b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPUILayoutS69 {                                      // this+0x20
 };
-void  FUN_00659270(void* self);                              // 0x00659270
 extern "C" void  SetWindowImage_00807bb0(void* pWin, const void* pRect, int b) throw(...);  // 0x00807BB0
 void  SPUIHelpers_GetBoundingScreenRect(void* pRect, void* pWin, int b);
 int   PropertyManager();                                     // 0x0067DE30
@@ -1257,10 +1268,16 @@ void cSPUIAssetView_s0065_a070::PlayAppearAnimation()
 }
 
 // @ 0x00659270
-void FUN_00659270(void* self)
-{ (void)self; }
-__declspec(noinline) void G::FUN_00659270()
-{ volatile int unused = (int)(uintptr_t)this; (void)unused; }
+bool cSPUIAssetView_s0065_a070::LoadThumbnails()
+{
+    if (mP90) {
+        *(cAtomicRefPtr*)&mpField98 = TextureManager()->GetImage(mP90->GetThumbnail(), 0);
+        *(cAtomicRefPtr*)&mpField9c = TextureManager()->GetImage(mP90->GetThumbnailBackdrop(), 0);
+    }
+    if (mpField98 && mpField9c)
+        return true;
+    return false;
+}
 
 // @ 0x00659340
 void FUN_00659340(void* self)
@@ -1585,7 +1602,7 @@ void G_s0065_96b0::FUN_006596b0()
     };
     cSPUIAssetView_s0065_a070* self = (cSPUIAssetView_s0065_a070*)this;
     if (!self->mpField98.mpObject || !self->mpField9c.mpObject)
-        ((G*)this)->FUN_00659270();
+        self->LoadThumbnails();
     Thumb_96b0* pThumb = (Thumb_96b0*)self->mP90.mpObject;
     if (!pThumb)
         return;
