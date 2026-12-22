@@ -1465,26 +1465,33 @@ void NodeList::destroy(void** a, unsigned n)
     }
 }
 
+inline bool FlashEmpty(const Vec1c& v) { return v.begin == v.end; }
+inline uint32_t FlashLimit(const Elem1c& e)
+{
+    if (e.f18)
+        return *(uint32_t*)e.f18;
+    return 0x1388u;
+}
 // @ 0x00e30990
 void MgrVec::update(int dt)
 {
-    if (vec.begin == vec.end) {
+    if (FlashEmpty(vec)) {
         counter = 0;
         return;
     }
     counter += dt;
-    float t = (float)(unsigned)counter;
-    float s = sinf(t * 0.01f);
-    unsigned c = ((unsigned)(uint8_t)(int)((s + 1.0f) * 0.5f * 255.0f) << 24) | 0xffffffu;
+    const float pulse = ((float)sin((float)(unsigned)counter * 0.01f) + 1.0f) * 0.5f;
+    const unsigned char alpha = (unsigned char)(pulse * 255.0f);
+    const unsigned color = ((unsigned)alpha << 24) | 0xffffff;
     for (Elem1c* e = vec.begin; e != vec.end; ) {
         e->f10 += dt;
-        uint32_t limit = e->f18 ? *(uint32_t*)e->f18 : 0x1388u;
+        const uint32_t limit = FlashLimit(*e);
         if (limit != 0xffffffffu && e->f10 >= limit) {
             ((TC*)this)->f_e2f480(e);
             e = vec.erasedAt(e);
         } else {
-            ((TC*)this)->f_e2f3f0(e, c);
-            e += 1;
+            ((TC*)this)->f_e2f3f0(e, color);
+            ++e;
         }
     }
 }
