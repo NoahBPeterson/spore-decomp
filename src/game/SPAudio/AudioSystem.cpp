@@ -3879,6 +3879,11 @@ struct HTable_s00a2_90b0 {
     HIter_s00a2_90b0* erase(HIter_s00a2_90b0* out, HIter_s00a2_90b0 it);    // 0x00d2c9f0 (returns the iterator through out)
     HIter_s00a2_90b0* eraseNode(HIter_s00a2_90b0 node, HIter_s00a2_90b0* out);                       // 0x00a27660
     void  FreeBuckets(HNode** buckets, unsigned count);             // 0x00a24480
+    InsertRes_s00a2_90b0 FUN_00a26be0(const unsigned& key, MapTrueType);
+    InsertRes_s00a2_90b0 InsertId(const unsigned& key)
+    {
+        return FUN_00a26be0(key, MapTrueType());
+    }
     void  InsertKey(InsertRes_s00a2_90b0* out, const unsigned* key, Tag t);    // 0x00a26be0
     void  InsertPair(InsertRes_s00a2_90b0* out, const void* pair, Tag t);      // 0x00a26ce0
     void  InsertPair16(InsertRes_s00a2_90b0* out, const void* pair, Tag t);    // 0x00a26b00
@@ -3897,6 +3902,14 @@ struct IdRing_s00a2_90b0 {
     unsigned* mBegin;       // +0xfbc
     unsigned* mEnd;         // +0xfc0
     int       mSize;        // +0xfc4
+    bool empty() const { return mBegin == mEnd; }
+    unsigned& front() { return *mBegin; }
+    void pop_front()
+    {
+        if (++mBegin == cEnd)
+            mBegin = cBegin;
+        --mSize;
+    }
 };
 struct PooledTable {
     HTable_s00a2_90b0 table;                       // +0x0000
@@ -8456,19 +8469,12 @@ void Sys_s00a2_90b0::ClearClearTable()
 // @ 0x00a292d0
 unsigned Sys_s00a2_90b0::PopIdA()
 {
-    IdRing_s00a2_90b0* r = &mPoolA.ring;
-    if (r->mBegin == r->mEnd)
+    if (mPoolA.ring.empty())
         return 0;
-    unsigned v = *r->mBegin;
-    r->mBegin += 1;
-    if (r->mBegin == r->cEnd)
-        r->mBegin = r->cBegin;
-    r->mSize -= 1;
-    InsertRes_s00a2_90b0 out;
-    Tag tag;
-    tag.b = false;
-    mPoolA.table.InsertKey(&out, &v, tag);
-    return v;
+    const unsigned id = mPoolA.ring.front();
+    mPoolA.ring.pop_front();
+    mPoolA.table.InsertId(id);
+    return id;
 }
 
 // @ 0x00a29340
@@ -8494,19 +8500,12 @@ unsigned Sys_s00a2_90b0::PopIdC()
 // @ 0x00a293e0
 unsigned Sys_s00a2_90b0::PopIdB()
 {
-    IdRing_s00a2_90b0* r = &mPoolB.ring;
-    if (r->mBegin == r->mEnd)
+    if (mPoolB.ring.empty())
         return 0;
-    unsigned v = *r->mBegin;
-    r->mBegin += 1;
-    if (r->mBegin == r->cEnd)
-        r->mBegin = r->cBegin;
-    r->mSize -= 1;
-    InsertRes_s00a2_90b0 out;
-    Tag tag;
-    tag.b = false;
-    mPoolB.table.InsertKey(&out, &v, tag);
-    return v;
+    const unsigned id = mPoolB.ring.front();
+    mPoolB.ring.pop_front();
+    mPoolB.table.InsertId(id);
+    return id;
 }
 
 // @ 0x00a29450
