@@ -6367,15 +6367,15 @@ void MoppAssembler_s0111_c7f0::addDoubleCuts(const void* axisTypes, const void* 
 // @ 0x0111d140
 void MoppAssembler_s0111_c7f0::addPropertiesIfNeeded(const int* flag, const void* b, const void* c)
 {
-	if (*flag == 0)
-	{
-		if (at_s0111_c7f0<int>(c, 0x44) == 0 && at_s0111_c7f0<int>(c, 0x40) != 0)
-			addProperty(0, at_s0111_c7f0<int>(c, 0x40));
-	}
-	else if (at_s0111_c7f0<int>(c, 0x44) == 0 && at_s0111_c7f0<int>(b, 0x44) != 0)
-	{
-		addProperty(0, at_s0111_c7f0<int>(c, 0x40));
-	}
+    if (*flag != 0)
+    {
+        if (at_s0111_c7f0<int>(c, 0x44) == 0 && at_s0111_c7f0<int>(b, 0x44) != 0)
+            addProperty(0, at_s0111_c7f0<int>(c, 0x40));
+    }
+    else if (at_s0111_c7f0<int>(c, 0x44) == 0 && at_s0111_c7f0<int>(c, 0x40) != 0)
+    {
+        addProperty(0, at_s0111_c7f0<int>(c, 0x40));
+    }
 }
 
 // @ 0x0111d190

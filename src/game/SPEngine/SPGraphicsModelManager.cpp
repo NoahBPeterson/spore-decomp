@@ -4023,10 +4023,13 @@ bool cModelWorld_s0074_4ad0::SelectMesh(Model_s0074_4ad0* model, int a, int b, c
 {
     this->StallUntilLoaded(model);
     cMWModelInternal_s0074_4ad0* m = model ? static_cast<cMWModelInternal_s0074_4ad0*>(model) : 0;
-    cModelInstance_s0074_4ad0* inst = c ? *(cModelInstance_s0074_4ad0**)((char*)m + 0xac)
-                             : *(cModelInstance_s0074_4ad0**)((char*)m + 0x9c);
-    if (inst)
-        return inst->SelectMesh(a, b);
+    if (c) {
+        cModelInstance_s0074_4ad0* inst = static_cast<cModelInstance_s0074_4ad0*>(m->mpFieldAC);
+        if (inst) return inst->SelectMesh(a, b);
+    } else {
+        cModelInstance_s0074_4ad0* inst = static_cast<cModelInstance_s0074_4ad0*>(m->mpField9c);
+        if (inst) return inst->SelectMesh(a, b);
+    }
     return false;
 }
 
