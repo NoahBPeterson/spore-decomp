@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00a54290 363  play_new: complete (PD object ctor: parse args for first symbol/steal/setplaying/step rule/float, build t_play, call Play::Ctor, Init, outlet_new(bang); bail on failure). Register/stack-slot scheduling differs throughout the ctor push sequence and the Init arg setup. Not byte-exact. flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast. equiv FAIL 5/19 valid (harness artifact: our version faults reading unmapped at 0x9a6ddb inside the emulated Play::Ctor; only 19 of 192 inputs valid).
