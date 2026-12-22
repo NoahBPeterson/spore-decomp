@@ -3862,6 +3862,7 @@ struct TexObj : Obj_s00a2_90b0 {
 struct TextureRef_s00a2_90b0 {
     TexObj* mpObject;
     TextureRef_s00a2_90b0() : mpObject(0) {}
+    TextureRef_s00a2_90b0* AsPPTypeParam();   // 0x00a16f40
     TextureRef_s00a2_90b0(TexObj* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     __declspec(noinline) TextureRef_s00a2_90b0& operator=(Obj_s00a2_90b0* p)   // 0x00b5f950
     {
@@ -3946,6 +3947,10 @@ struct TextureMap_s00a2_90b0 {
         return insert_return_type(iterator(pNode, mpBucketArray + n), false);
     }
     insert_return_type insert(const value_type& value) { return DoInsertValue(value, TextureUniqueTag()); }
+    // the value constructor and insert() as retail calls them out of line in GetTexture2
+    struct out_of_line_value { Key12 first; TextureRef_s00a2_90b0 second;
+        out_of_line_value(const Key12& k, const TextureRef_s00a2_90b0& v); };                 // 0x00a21d00
+    insert_return_type insert(const out_of_line_value& value);                               // 0x00a27500
     iterator erase(iterator i);                                                              // 0x00a27660
 };
 
@@ -8887,72 +8892,65 @@ bool Sys_s00a2_90b0::GetTexture(Key12* key, void** out)
     return true;
 }
 
+// What makes a texture out of a database record (its fifth virtual).
+struct TextureBuilder_00a29690 {
+    virtual void t00();
+    virtual void t04();
+    virtual void t08();
+    virtual void t0c();
+    virtual bool Build(FactoryB* factory, void* out, int a, DbInfo* info, int b, const Key12* key, int c);   // +0x10
+};
+
 // @ 0x00a29690
 bool Sys_s00a2_90b0::GetTexture2(Key12* key, void** out2, void** out)
 {
-    void* result = 0;
-    TexObj* obj = 0;
+    TextureRef_s00a2_90b0 result;
     if (mCacheSizeLimit != 0) {
-        HIter_s00a2_90b0 it;
-        mActiveTable.findKey12(&it, key);
-        if (it.node != mActiveTable.mpBuckets[mActiveTable.mnBuckets]) {
-            obj = ((TexNode_s00a2_90b0*)it.node)->value;
-            obj->time = SystemTime();
+        const TextureMap_s00a2_90b0::iterator it = ((TextureMap_s00a2_90b0*)&mActiveTable)->find(*key);
+        if (it.mpNode != ((TextureMap_s00a2_90b0*)&mActiveTable)->end().mpNode) {
+            TexObj* const found = it.mpNode->mValue.second.mpObject;
+            found->time = SystemTime();
             if (out2)
                 *out2 = 0;
             if (out) {
-                ((Sys_s00a2_8120*)this)->AddTextureRef((Key4_s00a2_8120*)((Key4_s00a2_8120*)key));
-                obj->AddRef();
-                *out = obj;
+                AddTextureRef(key);
+                found->AddRef();
+                *out = found;
             }
-            mCountHit += 1;
-            if (result)
-                ((Obj_s00a2_90b0*)result)->Release();
+            ++mCountHit;
             return true;
         }
     }
-    {
-        HIter_s00a2_90b0 jt;
-        mLRUTable.findKey12(&jt, key);
-        if (jt.node != mLRUTable.mpBuckets[mLRUTable.mnBuckets]) {
-            if (out2) {
-                void* v = ((TexNode_s00a2_90b0*)jt.node)->value;
-                *out2 = v;
-                ((Obj_s00a2_90b0*)v)->AddRef();
-            }
-            if (result)
-                ((Obj_s00a2_90b0*)result)->Release();
-            return true;
+    TextureMap_s00a2_90b0* const lru = (TextureMap_s00a2_90b0*)&mLRUTable;
+    const TextureMap_s00a2_90b0::iterator jt = lru->find(*key);
+    if (jt.mpNode != lru->end().mpNode) {
+        if (out2) {
+            TexObj* const found = jt.mpNode->mValue.second.mpObject;
+            *out2 = found;
+            found->AddRef();
         }
+        return true;
     }
-    mCountMiss += 1;
-    void* p = FUN_008d5d00();
-    if (p) {
-        DbObj* db = (DbObj*)FindDatabase(key);
+    ++mCountMiss;
+    bool built = false;
+    TextureBuilder_00a29690* const builder = (TextureBuilder_00a29690*)FUN_008d5d00();
+    if (builder) {
+        DbObj* const db = (DbObj*)FindDatabase(key);
         if (db) {
-            void* info = 0;
+            DbInfoRef_00a29450 info;
             if (db->Create(key, &info, 1, 6, 1, 0)) {
-                AutoRefCount holder;
-                holder.p = 0;
-                void* effect = holder.AsPPTypeParam();
-                ((Obj_s00a2_90b0*)p)->v04(mpFactoryB, effect);
-                ((DbInfo*)info)->i9();
-                CopyRefHolder_a29690 holder2;
-                void* r = holder2.CopyRef(key, &result);
-                void* res[4];
-                mLRUTable.InsertFwd(res, r);
-                if (out) {
-                    *out = result;
-                    ((Obj_s00a2_90b0*)result)->AddRef();
+                FactoryB* const factory = mpFactoryB;
+                built = builder->Build(factory, result.AsPPTypeParam(), 0, info.mpObject, 0, key, 0);
+                info.mpObject->i9();
+                lru->insert(TextureMap_s00a2_90b0::out_of_line_value(*key, result));
+                if (out2) {
+                    *out2 = result.mpObject;
+                    result.mpObject->AddRef();
                 }
             }
-            if (info)
-                ((DbInfo*)info)->i2();
         }
     }
-    if (result)
-        ((Obj_s00a2_90b0*)result)->Release();
-    return false;
+    return built;
 }
 
 // @ 0x00a298f0

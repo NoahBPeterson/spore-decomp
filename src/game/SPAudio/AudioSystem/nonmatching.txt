@@ -25,7 +25,6 @@
 00a28aa0 322 complete; GetOrRegisterVoice - Voice field init order, refcount scheduling and inlined insert differ; init order reproduced semantically only. difftest FAIL (emulator fault on running the voice init path) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a29230 131 complete; same shared-vs-duplicated bucket scan and value-detach ordering; size 169 vs 159. difftest WEAK (198/400 valid, 56.1% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a29340  0  other: restored from match/slices/s00a290b0/s00a290b0.cpp; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-00a29690 415 complete; effect-holder construction and inlined find/insert schedules differ; size 459 vs 598. difftest WEAK (221/400 valid, 41.0% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a29be0 791 complete; wide-string hashtable lookups, IConfiguration vtable slots and x87/branch shapes differ; size 1039 vs 1086. difftest WEAK (400/400 valid, 5.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a2a020 209 EA::Audio::System::ConnectSubmixTree (/O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast): structural reconstruction of the SEH signature; equiv now UNSUPPORTED (only 0/1200 inputs valid, read faults) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00a2a150  0  other: restored from match/slices/s00a2a020/s00a2a020.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
