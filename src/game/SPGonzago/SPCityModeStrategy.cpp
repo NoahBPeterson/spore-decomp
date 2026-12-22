@@ -38,6 +38,14 @@ extern "C" void Fn_00d3d420() throw(...);
 #include "Spui/cUIHints.h"
 #include "SP/MissionMgr.h"
 #include "SP/SlotMessage.h"
+#include "Simulator/cCivModeStrategy.h"
+#include "SP/LoadSaveHelp.h"
+#include "SP/cCultureSet.h"
+#include "SP/cVehicle.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/UTFWin/IWindow.h"
+#include "eastl/list.h"
+#include "eastl/vector.h"
 struct V3_;
 namespace EA { namespace ResourceMan { class Key; } }
 struct cTriggerMgr {  // defined in SPGonzago/SPSimulatorSerialization.cpp
@@ -126,6 +134,8 @@ struct CStub {  // defined in SPGonzago/_at_00bf0000.cpp
     int FUN_00bf0260(int);  // 0x00bf0260
 };
 struct cCivilization {  // defined in SPGonzago/SPCivilization.cpp
+    bool CanUseSuperweapon(int superweapon);  // 0x00bf8a00
+    int GetSuperweaponOfTool(unsigned int toolID);  // 0x00bef980
     int FUN_00bf0f40();  // 0x00bf0f40
 };
 struct CityThing {  // defined in SPGonzago/_at_00bf0000.cpp
@@ -959,11 +969,7 @@ struct cCityInputStrategy {
     uint8_t mHandler[4];                   // +0x04 (input handler subobject)
     void FUN_00cf0ed0();  // 0x00cf0ed0
 };
-struct cCivModeStrategyRaw {
-    uint8_t pad0[0xe8];
-    struct { uint8_t pad[0x134]; bool mbFlag; }* mpInputStrategy;   // +0xe8
-};
-extern cCivModeStrategyRaw* gCivModeStrategy;   // 0x0169d2c8 singleton pointer: read by the hint and message code
+extern Simulator::cCivModeStrategy* gCivModeStrategy;   // 0x0169d2c8 singleton pointer: read by the hint and message code
 namespace SP {
 class cGonzagoSubsystem_s00cf_d3a0 { public:
     virtual void s00();
@@ -2129,7 +2135,7 @@ void Strat_s00cf_7dc0::NotifyDataDestroyed(void* p)
 }
 
 // @ 0x00cf88e0
-void FUN_00cf88e0()
+void Simulator::cCivModeStrategy::UpdateCivDistances()
 {
     CivList* list = ((Noun_s00cf_7dc0*)SP::NounManager())->GetCivilizationList();
     int n = (int)(list->mpEnd - list->mpBegin);
@@ -2989,9 +2995,114 @@ void cCursorSaveStrategy::SaveCursors()
 void FUN_00cfb140(void)
 {}
 
+extern "C" void FUN_00b1e520();
+extern "C" void FUN_00cdb110();
+extern "C" void FUN_00ae72d0();
+
+// The registered game data of one interface, by the filter that collects it (cGameNounManager::GetGameDataVector).
+template <class T>
+static __forceinline eastl::vector<T*, eastl::sp_vector_allocator>& GetGameData(void (*collect)(), void (*matches)(), unsigned int id)
+{
+    typedef SP::cGameNounManager::tGameDataVector GameDataVector;
+    SP::cGameNounManager* nounManager = SP::NounManager();
+    return (eastl::vector<T*, eastl::sp_vector_allocator>&)nounManager->GetGameDataVector(
+        (GameDataVector* (__cdecl*)())CreateGameDataVector, (void (__cdecl*)(GameDataVector*))Fn_00d3d420,
+        (void (__cdecl*)(GameDataVector*, SP::cGameData*))collect, (bool (__cdecl*)(SP::cGameData*, unsigned int))matches, id)->mObjects;
+}
+
+struct cUpdatedNoun {                                     // interface 0xce9f6639
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void Update(int milliseconds);                // +0x60
+    uint8_t mReserved04[0x135 - 0x04];
+    bool    mbActive;                                     // +0x135
+};
+enum WindowFlag { kWinFlagVisible = 1 };                  // EA::UTFWin::IWindow::SetFlag
+class cSPUIGlobalUI {
+public:
+    EA::UTFWin::IWindow* FindWindowByID(unsigned int id);   // 0x00e012b0
+};
+class Simulator::cSPUIGlobalUICiv : public cSPUIGlobalUI {};
+
+static __forceinline void HideGlobalUIWindow(cSPUIGlobalUI* ui, unsigned int id)
+{
+    EA::UTFWin::IWindow* window = ui->FindWindowByID(id);
+    if (window)
+        window->SetFlag(kWinFlagVisible, false);
+}
+static __forceinline bool CanUseSuperweaponTool(cCivilization* civ, unsigned int toolID)
+{
+    return civ->CanUseSuperweapon(civ->GetSuperweaponOfTool(toolID));
+}
+static __forceinline void HighlightSuperweaponButton(cSPUIGlobalUI* ui, unsigned int id, SP::cGonzagoTimer& timer)
+{
+    EA::UTFWin::IWindow* window = ui->FindWindowByID(id);
+    if (window) {
+        window->SetFlag(kWinFlagVisible, true);
+        timer.Restart();
+    }
+}
+
 // @ 0x00cfb2c0
-void FUN_00cfb2c0(void)
-{}
+// Per-tick update: the minimap, the city distances, the active nouns and the highlights of new superweapons.
+void Simulator::cCivModeStrategy::Update(int milliseconds)
+{
+    if (mpDisplayStrategy)
+        mpDisplayStrategy->UpdateMinimap();
+    if (mbUpdateCivDistances) {
+        mbUpdateCivDistances = false;
+        UpdateCivDistances();
+    }
+
+    eastl::vector<cUpdatedNoun*, eastl::sp_vector_allocator>& nouns = GetGameData<cUpdatedNoun>(FUN_00cdb110, FUN_00b1e520, 0xce9f6639);
+    uint32_t count = nouns.size();
+    for (uint32_t i = 0; i < count; i++) {
+        cUpdatedNoun* noun = nouns[i];
+        if (noun && noun->mbActive)
+            noun->Update(milliseconds);
+    }
+
+    cSPUIGlobalUI* ui = mpDisplayStrategy->mpGlobalCivUI;
+    if (!ui)
+        return;
+    if (mSuperweaponButtonTimer.GetElapsedTime() > 12000) {
+        HideGlobalUIWindow(ui, 0x64ed160);
+        HideGlobalUIWindow(ui, 0x64ed161);
+        HideGlobalUIWindow(ui, 0x64ed162);
+        HideGlobalUIWindow(ui, 0x64ed163);
+        mSuperweaponButtonTimer.Reset();
+        mSuperweaponButtonTimer.Stop();
+    }
+    cCivilization* civ = (cCivilization*)SP::NounManager()->GetPlayerCivilization();
+    if (!civ)
+        return;
+    if (mbCheckSuperweapons[0]) {
+        if (CanUseSuperweaponTool(civ, 0x756d422) || CanUseSuperweaponTool(civ, 0x45cdf1a) || CanUseSuperweaponTool(civ, 0xc0617b2f)) {
+            HighlightSuperweaponButton(ui, 0x64ed160, mSuperweaponButtonTimer);
+            mbCheckSuperweapons[0] = false;
+        }
+    }
+    if (mbCheckSuperweapons[1]) {
+        if (CanUseSuperweaponTool(civ, 0x2cdbd6a1) || CanUseSuperweaponTool(civ, 0x4a78672c) || CanUseSuperweaponTool(civ, 0x3221e759)) {
+            HighlightSuperweaponButton(ui, 0x64ed161, mSuperweaponButtonTimer);
+            mbCheckSuperweapons[1] = false;
+        }
+    }
+    if (mbCheckSuperweapons[2]) {
+        if (CanUseSuperweaponTool(civ, 0x8226d0) || CanUseSuperweaponTool(civ, 0xfd05ab6d) || CanUseSuperweaponTool(civ, 0x8a91f1e)) {
+            HighlightSuperweaponButton(ui, 0x64ed162, mSuperweaponButtonTimer);
+            mbCheckSuperweapons[2] = false;
+        }
+    }
+    if (mbCheckSuperweapons[3]) {
+        if (CanUseSuperweaponTool(civ, 0x36213c6a) || CanUseSuperweaponTool(civ, 0x81299805) || CanUseSuperweaponTool(civ, 0xfc716a94)) {
+            HighlightSuperweaponButton(ui, 0x64ed163, mSuperweaponButtonTimer);
+            mbCheckSuperweapons[3] = false;
+        }
+    }
+}
 
 // @ 0x00cfb610
 void* cCivModeStrategy_s00cf_ab90::GetNumberedCity(int index)
