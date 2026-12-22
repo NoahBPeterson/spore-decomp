@@ -1,6 +1,6 @@
 # va diff flags difftest
 00e20860 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast UNSUPPORTED unresolved imports (_GetCommandLineA@0, ?EA_ConvertToString16@@YAXPA_WPBD@Z, _GetCurrentProcessId@0)
-00e20d60 ecx-clobber /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL register-ABI external callee, ecx clobbered
+00e20d60  -  regalloc: 2026-12-22: the closest version differs in 19 lines around the calls whose callees take register arguments. Earlier: ecx-clobber /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL register-ABI external callee, ecx clobbered
 00e20f10 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL external callee ABI (0x67cad0 -> 0x6c10e0 register chain)
 00e210b0 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL external aggregate copy, huge memmove under harness
 00e21260 size/regs /O2 /MD /Gy /TP /arch:SSE /fp:fast FAIL execution mismatch (calling convention of unnamed helper)
