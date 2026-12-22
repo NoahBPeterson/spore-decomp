@@ -8853,10 +8853,23 @@ void TransformVector_00751ed0::resize(unsigned int n)
 }  // namespace SP
 
 // @ 0x00751ff0
-namespace SP {
-void cModelWorld_Init(void* self)
-{ (void)self; }
-}  // namespace SP
+bool SP::cModelWorld::Init()
+{
+    mInitialized = true;
+    mLoadQueueOwner = this;
+    EA::Messaging::Server* server = SP::MessageServer();
+    if (server) {
+        server->AddHandler(this, 0xf62def);
+        server->AddHandler(this, 0x2495f34);
+    }
+
+    cDrawSetInfo emptySet;
+    for (int i = 0; i < kMaxDrawSets; ++i)
+        mDrawSets[i] = emptySet;
+    mDrawSets[kDrawSet1].mViewer = 0;
+    UpdateHighlightProps();
+    return true;
+}
 
 // @ 0x007520e0
 namespace SP {
