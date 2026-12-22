@@ -469,71 +469,126 @@ void cRaidBeh::FUN_00be5740()
 //   then rebuild the camera framing, the other values just forward to the
 //   generic noun handler.  A nonzero stage table slot then starts its 3D sound.
 // ===========================================================================
-// @ 0x00be5be0
-void cRaidBeh::FUN_00be5be0(s32 stage, u32 arg)
+struct Vec3_s00be_5be0 {
+    float x, y, z;
+    Vec3_s00be_5be0() {}
+    Vec3_s00be_5be0(const Vec3_s00be_5be0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+static inline Vec3_s00be_5be0 Normalize_s00be_5be0(Vec3_s00be_5be0 v)
 {
-  switch (stage) {
-  case 0: case 1: case 3: case 4: case 6: case 7: case 9: case 10: case 11:
-    FUN_00bdc1a0((u32)stage, arg);
-    /* falls through */
-  default:
-    if (stage != 2 && stage != 5 && stage != 8)
-      goto sound;
-    break;
-  case 2:
-    FUN_00be41b0();
-    break;
-  case 5:
-    FUN_00bdc350();
-    break;
-  case 8:
-    FUN_00be4400();
-    break;
-  }
-
-  {
-    cNoun* builder = p320;
-    cSub34* sub = (cSub34*)((u8*)builder + 0x34);
-    void* (__thiscall* getter)(cSub34*) =
-        *(void* (__thiscall**)(cSub34*))(((u8*)*(void**)sub) + 0x2c);
-    float* p = (float*)getter(sub);
-
-    Vec3 dir;
-    dir.x = p[0] - v51c.x;
-    dir.y = p[1] - v51c.y;
-    dir.z = p[2] - v51c.z;
-
-    float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z +
-                              gF_13ec4b8);
-    Vec3 unit;
-    unit.x = dir.x * inv;
-    unit.y = dir.y * inv;
-    unit.z = dir.z * inv;
-
-    void* basis[4];
-    void* planet = FUN_00b3d350_planet(&unit, &v51c, &dir);
-    FUN_00b7f250(planet, basis, &unit);
-
-    FUN_00b12dd0(FUN_00b3d280_camera(&v51c, basis, 1), basis, 1);
-
-    float pitch = gF_156e15c * (float)gD_14688e0;
-    FUN_00b10760(FUN_00b3d280_camera(0, 0, 0), pitch, gF_13f1160);
-  }
-
-sound:
-  if (gSoundByStage[stage] != 0) {
-    cNoun* builder = p320;
-    cSub34* sub = (cSub34*)((u8*)builder + 0x34);
-    void* (__thiscall* getter)(cSub34*) =
-        *(void* (__thiscall**)(cSub34*))(((u8*)*(void**)sub) + 0x2c);
-    float* p = (float*)getter(sub);
-
-    u32 ctx = 0;
-    void* at = AudioGetSystemAT();
-    if (at != 0)
-      ctx = (u32)((cNoun*)at)->v0c(0);
-    Start3dSoundByName((void*)gSoundByStage[stage], (void*)ctx, p[0], p[1], p[2]);
-  }
+    const float inverse = 1.0f / (float)sqrt(v.y * v.y + v.z * v.z + v.x * v.x + 1.0e-8f);
+    float scaled[3];
+    scaled[0] = v.x * inverse;
+    scaled[1] = v.y * inverse;
+    scaled[2] = v.z * inverse;
+    Vec3_s00be_5be0 result;
+    result.x = scaled[0];
+    result.y = scaled[1];
+    result.z = scaled[2];
+    return result;
+}
+struct Quaternion_s00be_5be0 {
+    float x, y, z, w;
+};
+struct PlanetModel_s00be_5be0 {
+    Quaternion_s00be_5be0 GetOrientation(const Vec3_s00be_5be0& position, const Vec3_s00be_5be0& direction);          // 0x00b7f250
+};
+PlanetModel_s00be_5be0* GetPlanetModel_s00be_5be0();                            // 0x00b3d350
+struct ViewManager_s00be_5be0 {
+    void SetTarget(const Vec3_s00be_5be0& position, const Quaternion_s00be_5be0& orientation, bool isInstant);     // 0x00b12dd0
+    void SetView(float yaw, float pitch, float distance);       // 0x00b10760
+};
+ViewManager_s00be_5be0* GetViewManager_s00be_5be0();                            // 0x00b3d280
+struct SpatialObject_s00be_5be0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00be_5be0& GetPosition();                            // +0x2c
+};
+struct Building_s00be_5be0 {
+    char pad00[0x34];
+    SpatialObject_s00be_5be0 mSpatial;                                  // +0x34
+};
+struct AudioSystem_s00be_5be0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual int GetListener();                                  // +0x20
+};
+AudioSystem_s00be_5be0* GetAudioSystem_s00be_5be0();                            // 0x00a206f0
+int __cdecl PlaySoundAt_s00be_5be0(int sound, int listener, float x, float y, float z);       // 0x00571f80
+extern const int kStageSounds_s00be_5be0[];                             // 0x014688ac
+extern const float kPi_s00be_5be0;                        // 0x0156e15c
+struct City_s00be_5be0 {
+    char pad000[0x320];
+    Building_s00be_5be0* mpHall;                                        // +0x320
+    char pad324[0x51c - 0x324];
+    Vec3_s00be_5be0 mStageCenter;                                            // +0x51c
+    void SetStage(int stage, int argument);
+    void BeginStage(int stage, int argument);                   // 0x00bdc1a0
+    void ShowRaid();                                            // 0x00be41b0
+    void ShowConvoy();                                          // 0x00bdc350
+    void ShowSiege();                                           // 0x00be4400
+};
+static inline Vec3_s00be_5be0 Direction_s00be_5be0(const Vec3_s00be_5be0& a, const Vec3_s00be_5be0& b)
+{
+    Vec3_s00be_5be0 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+// @ 0x00be5be0
+void City_s00be_5be0::SetStage(int stage, int argument)
+{
+    switch (stage) {
+        case 0:
+        case 1:
+        case 3:
+        case 4:
+        case 6:
+        case 7:
+        case 9:
+        case 10:
+        case 11:
+        BeginStage(stage, argument);
+        break;
+        case 2:
+        ShowRaid();
+        break;
+        case 5:
+        ShowConvoy();
+        break;
+        case 8:
+        ShowSiege();
+        break;
+    }
+    if (stage == 2 || stage == 5 || stage == 8) {
+        const Vec3_s00be_5be0 delta = Direction_s00be_5be0(mpHall->mSpatial.GetPosition(), mStageCenter);
+        const Vec3_s00be_5be0 direction = Normalize_s00be_5be0(delta);
+        const Quaternion_s00be_5be0 orientation = GetPlanetModel_s00be_5be0()->GetOrientation(mStageCenter, direction);
+        GetViewManager_s00be_5be0()->SetTarget(mStageCenter, orientation, true);
+        GetViewManager_s00be_5be0()->SetView(0.0f, (float)(kPi_s00be_5be0 * 0.35), 256.0f);
+    }
+    if (kStageSounds_s00be_5be0[stage]) {
+        const Vec3_s00be_5be0 position = mpHall->mSpatial.GetPosition();
+        AudioSystem_s00be_5be0* pAudio = GetAudioSystem_s00be_5be0();
+        const int listener = pAudio ? pAudio->GetListener() : 0;
+        PlaySoundAt_s00be_5be0(kStageSounds_s00be_5be0[stage], listener, position.x, position.y, position.z);
+    }
 }
 
 // ===========================================================================
