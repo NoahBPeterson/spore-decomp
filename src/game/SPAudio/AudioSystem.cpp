@@ -10361,40 +10361,114 @@ bool Submix_s00a2_af30::Init(void* param)
     return true;
 }
 
+// A submix as Shutdown takes it apart: its voices, the primitives it owns and the registers (eastl's fixed hash maps).
+namespace SubmixShutdown_00a2bb30 {
+struct Tickable { virtual void Tick(u32, u32); };
+struct Ticker {
+    virtual void t00();
+    virtual void t04();
+    virtual void t08();
+    virtual void t0c();
+    virtual void t10();
+    virtual void t14();
+    virtual void t18();
+    virtual void t1c();
+    virtual void t20();
+    virtual void t24();
+    virtual void t28();
+    virtual void t2c();
+    virtual void t30();
+    virtual void t34();
+    virtual void t38();
+    virtual void t3c();
+    virtual void t40();
+    virtual void t44();
+    virtual void t48();
+    virtual void t4c();
+    virtual void t50();
+    virtual void t54();
+    virtual void t58();
+    virtual void t5c();
+    virtual void t60();
+    virtual void t64();
+    virtual void t68();
+    virtual void t6c();
+    virtual void t70();
+    virtual void RemoveTickable(Tickable* tickable);                           // +0x74
+};
+struct Primitive {
+    virtual void AddRef(); virtual void Release(); virtual void p08(); virtual void p0c(); virtual void p10();
+    virtual void Shutdown();                                                   // +0x14
+    virtual void p18(); virtual void p1c(); virtual void p20(); virtual void p24(); virtual void p28(); virtual void p2c();
+    virtual void* GetOwner();                                                  // +0x30
+};
+struct PrimitiveMap {
+    struct node_type { u32 mKey; Primitive* mpPrimitive; node_type* mpNext; };
+    struct iterator_base { node_type* mpNode; node_type** mpBucket;
+        iterator_base(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
+        void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+        void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; } };
+    struct iterator : iterator_base {
+        iterator(node_type* p, node_type** b) : iterator_base(p, b) {}
+        explicit iterator(node_type** b) : iterator_base(*b, b) {}
+        iterator(const iterator& x) : iterator_base(x.mpNode, x.mpBucket) {} };
+    int mFunctors; node_type** mpBucketArray; u32 mnBucketCount; u32 mnElementCount;
+    iterator begin() { iterator i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    void DoFreeNodes(node_type** pBucketArray, u32 nBucketCount);              // 0x00a24480
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+};
+struct RegisterMap {
+    int mFunctors; void** mpBucketArray; u32 mnBucketCount; u32 mnElementCount;
+    void DoFreeNodes(void** pBucketArray, u32 nBucketCount);                   // 0x00a1b6c0
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+};
+struct SendVector {
+    void* mpBegin; void* mpEnd;
+    void erase(void* first, void* last);                                       // 0x009e0480
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct Voices {
+    int mnState; int mpSend; SendVector mSends;
+    void Destroy();                                                            // 0x00a343e0
+    void Shutdown() { Destroy(); mSends.clear(); mpSend = 0; mnState = 0; }
+};
+struct Mixable { virtual void s00(); };
+struct Submix : Mixable, Tickable {                                            // Tickable: +0x004
+    char mPad08[8];
+    Voices mVoices;                                                            // +0x010
+    char mPad20[0x950];
+    u32 mId;                                                                   // +0x970
+    char mPad974[0x24];
+    bool mbTicking;                                                            // +0x998
+    PrimitiveMap mPrimitives;                                                  // +0x99c
+    char mPad9ac[0x428];
+    RegisterMap mRegisters;                                                    // +0xdd4
+    void DisconnectOutput();                                                   // 0x00a21590
+};
+}
+
 // @ 0x00a2bb30
 bool EA::Audio::Submix::Shutdown()
 {
-    char* self = (char*)this;
-    if (g_pSystem && *(u8*)(self + 0x998))
-        ((void(__thiscall*)(void*, void*))VFN(g_pSystem, 0x74))(g_pSystem, self + 4);
-    *(u8*)(self + 0x998) = 0;
-    ((EA::Audio::VoiceContainer*)(self + 0x10))->Destroy();
-    ((EraseVecT*)(self + 0x18))->erase(*(void**)(self + 0x18), *(void**)(self + 0x1c));
-    *(u32*)(self + 0x14) = 0;
-    *(u32*)(self + 0x10) = 0;
-    *(u32*)(self + 0x970) = 0;
-    Disconnect(self);
-
-    {
-        int* buckets = *(int**)(self + 0x9a0);
-        u32 n = *(u32*)(self + 0x9a4);
-        int* p = buckets;
-        int node = *p;
-        if (node == 0) { do { ++p; node = *p; } while (node == 0); }
-        int endNode = buckets[n];
-        while (node != endNode) {
-            void* obj = *(void**)(node + 4);
-            if (((void*(__thiscall*)(void*))VFN(obj, 0x30))(obj) == self)
-                ((void(__thiscall*)(void*))VFN(obj, 0x14))(obj);
-            node = *(int*)(node + 8);
-            while (node == 0) { ++p; node = *p; }
-        }
+    using namespace SubmixShutdown_00a2bb30;
+    SubmixShutdown_00a2bb30::Submix* const self = (SubmixShutdown_00a2bb30::Submix*)this;
+    if (g_pSystem && self->mbTicking)
+        ((Ticker*)g_pSystem)->RemoveTickable(self);
+    self->mbTicking = false;
+    self->mVoices.Destroy();
+    self->mVoices.mSends.clear();
+    self->mVoices.mpSend = 0;
+    self->mVoices.mnState = 0;
+    self->mId = 0;
+    self->DisconnectOutput();
+    for (PrimitiveMap::iterator it = self->mPrimitives.begin(), itEnd = self->mPrimitives.end(); it.mpNode != itEnd.mpNode; it.increment()) {
+        Primitive* const primitive = it.mpNode->mpPrimitive;
+        if (primitive->GetOwner() == self)
+            primitive->Shutdown();
     }
-
-    ((PHTable_s00a2_af30*)(self + 0x99c))->FreeBuckets((void**)*(void**)(self + 0x9a0), *(u32*)(self + 0x9a4));
-    *(u32*)(self + 0x99c + 0xc) = 0;
-    ((SubTable_s00a2_af30*)(self + 0xdd4))->DoFreeNodes((ResNode**)(*(void**)(self + 0xdd4 + 4)), *(void**)(self + 0xdd4 + 8));
-    *(u32*)(self + 0xde0) = 0;
+    self->mPrimitives.clear();
+    self->mRegisters.clear();
     return true;
 }
 
