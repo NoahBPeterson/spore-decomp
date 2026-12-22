@@ -865,7 +865,6 @@ class cSimulatorUniverse_s0101_46c0 {
 public:
     void UpdateGrobShock(int32_t a1, int32_t a2);  // 0x01014a00 (SP::cSimulatorUniverse::UpdateGrobShock)
     void FUN_01015130();
-    void OnTick();  // 0x01014e30 (SP::cSimulatorUniverse::OnTick)
     void StartGrobShock(cStarRecordRef* pRecord, ::cEmpire* pEmpire); // 0x010151a0
 
     uint8_t            pad000[0x11c];                    // +0x000 .. +0x11b
@@ -3702,12 +3701,91 @@ void __cdecl quick_sort_grob_shock(tGrobShockData_s0101_37b0* first,
 }
 }  // namespace SP
 
+struct EmpireGrowthSim {
+  bool IsPlayerProtected();              // 0x00fe8990
+};
+struct SpaceAppMode {
+  u8               mPad_00[0x188];       // 0x00
+  EmpireGrowthSim* mpGrowthSim_188;      // 0x188
+};
+SpaceAppMode* AppModeSpace();            // 0x00fd9c60
+struct SpaceUI {
+  void Trigger(u32 id);                  // 0x0106dcd0
+};
+SpaceUI* GetSpaceUI();                   // 0x010666a0
+struct MissionTarget {
+  ActivePlanet* GetTargetPlanet();       // 0x00970b30 (SP::cSPMission::GetTargetPlanet)
+};
+bool GetPropertyAsInt(const cPropertyList* list, u32 id, s32* out);  // 0x00410370
+// the missions an event has started; the destructor is not inlined
+struct NewMissionList : eastl::VectorBase<EA::AutoRefCount<cSPMission_s0101_37b0>, eastl::sp_vector_allocator> {
+  NewMissionList() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+  ~NewMissionList() { ((PlanetRecordStorage*)this)->Destroy(); }
+};
+
 // @ 0x01014e30
-namespace SP {
-void __thiscall cSimulatorUniverse_s0101_46c0::OnTick()
+void cSimulatorUniverse_s0101_37b0::OnTick(u64 elapsedTimeMs)
 {
+  if (AppModeSpace()->mpGrowthSim_188->IsPlayerProtected())
+    return;
+  UpdateEmpires(elapsedTimeMs);
+  ((SP::cSimulatorUniverse_s0101_46c0*)this)->UpdateGrobShock((s32)elapsedTimeMs, (s32)(elapsedTimeMs >> 32));
+  UpdateAwareness((u32)elapsedTimeMs, (u32)(elapsedTimeMs >> 32));
+  if (mTimeLeft_114 > 0) {
+    mTimeLeft_114 = std::max(0u, (u32)(mTimeLeft_114 - elapsedTimeMs));
+    if (mTimeLeft_114 == 0)
+      mPropertyRef_110 = (u32)-1;
+  }
+  ((UniverseEventClock*)this)->UpdateEvent(elapsedTimeMs);
+
+  switch (mPauseState_120) {
+  case kStartPause: {
+    mPauseState_120 = kPaused;
+    EA::AutoRefCount<SP::cPropertyList> propList;
+    SP::PropertyManager()->GetPropertyList(0x3e9793b5, 0x2ae0c7e, propList.AsPPTypeParam());
+    GetPropertyAsInt((const cPropertyList*)propList.mpObject, 0x4a4b35f, &mTimeUntilRestartMs_124);
+    mTimeUntilRestartMs_124 *= 1000;
+    break;
+  }
+  case kPaused:
+    mTimeUntilRestartMs_124 -= (s32)elapsedTimeMs;
+    if (mTimeUntilRestartMs_124 <= 0)
+      mPauseState_120 = kRunning;
+    break;
+  case kRunning:
+    for (UniverseEventEntry* it = mpEventsBegin_f8; it != mpEventsEnd_fc; ++it) {
+      UniverseEvent* const event = it->mpEvent;
+      const float eventFrequency = event->GetEventFrequency(elapsedTimeMs);
+      if (eventFrequency > 0.0f && g_random.RandomDoubleUniform() < eventFrequency) {
+        const int count = it->mActions.size();
+        WeightList weights(count);
+        for (int i = 0; i < count; ++i)
+          weights.mpBegin[i] = it->mActions[i]->GetWeight();
+        const int pick = PickWeightedIndex((IntVector*)&weights);
+        if (pick < count) {
+          UniverseAction* const action = it->mActions[pick];
+          NewMissionList newMissions;
+          if (event->TryCreateMission(*action, *(RunningEventList*)&newMissions) > 0) {
+            cTerrainSphere_s0101_37b0* const player =
+                (cTerrainSphere_s0101_37b0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+            const u32 kFirstDisaster = 0x5f81e5fd;
+            if (player && !((::cPlayer*)player)->FUN_00c772c0(kFirstDisaster)) {
+              player->HasFlagOrInsert(kFirstDisaster);
+              SP::cPlanetRecord* const target =
+                  ((MissionTarget*)newMissions.mpBegin[0].mpObject)->GetTargetPlanet()->mpPlanetRecord;
+              void* const star = ((cNounBase*)target)->BioProtectorSort();
+              (*(cSpaceTokenTranslator**)g_016e0d08)->mpMission_0c = target;
+              (*(cSpaceTokenTranslator**)g_016e0d08)->mpStar_10 = star;
+              GetSpaceUI()->Trigger(0xf8052a28);
+            }
+            mPauseState_120 = kStartPause;
+          }
+        }
+      }
+    }
+    break;
+  }
 }
-}  // namespace SP
 
 // @ 0x01015130
 struct UniFace;

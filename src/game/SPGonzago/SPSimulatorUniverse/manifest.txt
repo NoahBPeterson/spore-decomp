@@ -73,3 +73,4 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?StartEventForCheat@cSimulatorUniverse_s0101_37b0@@QAE_NI@Z  01013d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ??AUniverseEventMap@@QAEAAUtUniverseActionVector@SP@@ABQAX@Z  01015410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?AdjustAwareness@cSimulatorUniverse_s0101_37b0@@QAEXIW4eAwarenessAdjustment@@@Z  01014a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?OnTick@cSimulatorUniverse_s0101_37b0@@QAEX_K@Z  01014e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
