@@ -483,11 +483,9 @@ class RefCountVTemplate_s00e3_3270 {
     int AddRef() { return ++mRefCount; }
     int Release()
     {
-        // The count update has to be spelled out (rather than "--mRefCount") so that it is
-        // materialised in a register: the retail call sites reload the count, decrement it and
-        // store it back before testing it.
-        int nCount = mRefCount - 1;
-        mRefCount = nCount;
+        // Spelled this way, and not as "--mRefCount", the count is decremented in a register, stored and
+        // then compared on its own, as the retail call sites do.
+        const int nCount = mRefCount-- - 1;
         if (nCount == 0) {
             mRefCount = 1;
             delete this;
@@ -1845,9 +1843,10 @@ void cUISporepediaPlanetLargeAssetView::ReleaseWindows()
 {
     if (!mbInitialized)
         return;
-    if (mpColourCfg)
+    if (mpColourCfg) {
         mpColourCfg->ResetColour();
-    mpColourCfg = 0;
+        mpColourCfg = 0;
+    }
     if (mpIcon2Window)
         mpIcon2Window->RemoveProc((EA::UTFWin::IWinProc*)(PA_Agg*)this);
     mpIcon2Window = 0;

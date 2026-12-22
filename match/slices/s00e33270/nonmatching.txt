@@ -1,3 +1,2 @@
 00e33270 1491 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: update/render path differs in block layout and register allocation around the animator and per-side loops (1299 bytes differ); equiv UNSUPPORTED (unresolved IWinProc::DoMessage tail call)
 00e33ab0 559 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: round insert, bounds clamps and window-ID selection compile to a different structure (463 bytes differ); equiv UNSUPPORTED (no valid inputs: pool-limit/read faults)
-00e33f90 137 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: only the inlined RefCountVTemplate::Release differs (sub eax,1 + jne instead of dec eax + cmp eax,ebx + jne); equiv PASS
