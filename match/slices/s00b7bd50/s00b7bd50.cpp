@@ -521,26 +521,27 @@ bool cPieMenuScreenPosition::GetPosition(float* outX, float* outY) {
 // ===========================================================================
 //  0x00b7c8e0  compute screen position of a spatial object
 // ===========================================================================
+// A bounding box as two corners; its centre is the sum of the corners, halved as a whole vector.
+struct Vec3_s00b7_c8e0 {
+    float x, y, z;
+    Vec3_s00b7_c8e0(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00b7_c8e0 operator+(const Vec3_s00b7_c8e0& o) const { return Vec3_s00b7_c8e0(x + o.x, y + o.y, z + o.z); }
+    Vec3_s00b7_c8e0 operator*(float s) const { return Vec3_s00b7_c8e0(x * s, y * s, z * s); }
+};
+struct Box_s00b7_c8e0 { Vec3_s00b7_c8e0 mMin, mMax; };
 // @ 0x00b7c8e0
 bool __cdecl PieMenu_ScreenPosition_GetPosition(cSpatialObject* obj,
                                                 float* outX, float* outY) {
     if (obj) {
-        float bounds[6];
-        float* r = (float*)VRet1(obj, 0x6c, bounds);
-        float center[3];
-        center[0] = (r[0] + r[3]) * 0.5f;
-        center[1] = (r[4] + r[1]) * 0.5f;
-        center[2] = (r[5] + r[2]) * 0.5f;
-        void* app = SP_App();
+        float storage[6];
+        const Box_s00b7_c8e0* bounds = (const Box_s00b7_c8e0*)VRet1(obj, 0x6c, storage);
+        const Vec3_s00b7_c8e0 center = (bounds->mMin + bounds->mMax) * 0.5f;
         float proj[3];
-        void* camera = VRet(app, 0x58);
-        ((S7c4180*)camera)->sub_7c4180(proj, center);
-        float area[4];
-        sub_805ea0(area);
-        float cx = ((proj[0] + 1.0f) * area[2]) * 0.5f;
-        float cy = ((1.0f - proj[1]) * area[3]) * 0.5f;
-        *outX = cx;
-        *outY = cy;
+        ((S7c4180*)VRet(SP_App(), 0x58))->sub_7c4180(proj, &center.x);
+        struct { float l, t, r, b; } area;
+        sub_805ea0(&area.l);
+        *outX = (proj[0] + 1.0f) * area.r * 0.5f;
+        *outY = (1.0f - proj[1]) * area.b * 0.5f;
         return true;
     }
     return false;
