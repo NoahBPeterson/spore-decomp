@@ -17,3 +17,4 @@
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?stop_bar_animation@cSPUISocialRainbow@@QAEXH@Z  00e32160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?add_bar_animation@cSPUISocialRainbow@@QAEXH_N0@Z  00e32250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUISocialRainbow.cpp  ?sBltTileCircular@@YAXAAVDraw2D@UTFWin@EA@@MMMIIMMPAVImage@23@M@Z  00e31d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISocialRainbow.cpp  ?StartDrain@cSPUISocialRainbow@@QAEXHMM@Z  00e32460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
