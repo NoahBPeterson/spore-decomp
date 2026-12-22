@@ -641,30 +641,51 @@ int CStub::FUN_00c9fb10(void* p)
 }
 
 // ===========================================================================
-// @ 0x00c9fb40
-// ===========================================================================
-void CStub::FUN_00c9fb40(float a, int b, int c, float d, float e)
+struct Vec3_s00c9_fb40 {
+    float x, y, z;
+    void Set(const Vec3_s00c9_fb40& v) { x = v.x; y = v.y; z = v.z; }
+    Vec3_s00c9_fb40() {}
+    Vec3_s00c9_fb40(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00c9_fb40& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00c9_fb40 operator+(const Vec3_s00c9_fb40& o) const { return Vec3_s00c9_fb40(x + o.x, y + o.y, z + o.z); }
+};
+static inline Vec3_s00c9_fb40 Normalize_s00c9_fb40(const Vec3_s00c9_fb40& v)
 {
-    float* v = (float*)((char*)this + 0xc3c);
-    *(int*)v = *(int*)&a;
-    *(int*)((char*)this + 0xc40) = b;
-    *(int*)((char*)this + 0xc44) = c;
-    float len = FUN_00c9eb80();
-    if (len > 0.0f) {
-        float x = v[0], y = v[1], z = v[2];
-        float inv = 1.0f / sqrtf(z * z + (y * y + x * x) + g_13ec4b8);
-        float out[3];
-        PlanetStub* pm = (PlanetStub*)SP_PlanetModel0();
-        float* sp = pm->DirectionToSurfacePosition(out, v);
-        float nx = (x * inv) * len;
-        float ny = (y * inv) * len;
-        float nz = (z * inv) * len;
-        v[0] = sp[0] + nx;
-        v[1] = sp[1] + ny;
-        v[2] = sp[2] + nz;
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    float scaled[3];
+    scaled[0] = v.x * inverse;
+    scaled[1] = v.y * inverse;
+    scaled[2] = v.z * inverse;
+    Vec3_s00c9_fb40 result;
+    result.x = scaled[0];
+    result.y = scaled[1];
+    result.z = scaled[2];
+    return result;
+}
+struct PlanetModel_s00c9_fb40 {
+    Vec3_s00c9_fb40 DirectionToSurfacePosition(const Vec3_s00c9_fb40& direction);         // 0x00b815a0
+};
+PlanetModel_s00c9_fb40* GetPlanetModel_s00c9_fb40();                            // 0x00b3d350
+struct Vehicle_s00c9_fb40 {
+    char pad000[0xc3c];
+    Vec3_s00c9_fb40 mTarget;                                                 // +0xc3c
+    float mRadius;                                              // +0xc48
+    float mSpeed;                                               // +0xc4c
+    float GetModeRadius();                                      // 0x00c9eb80
+    void SetTarget(Vec3_s00c9_fb40 target, float radius, float speed);
+};
+// @ 0x00c9fb40
+void Vehicle_s00c9_fb40::SetTarget(Vec3_s00c9_fb40 target, float radius, float speed)
+{
+    mTarget = target;
+    const float height = GetModeRadius();
+    if (height > 0.0f) {
+        Vec3_s00c9_fb40 offset = Normalize_s00c9_fb40(mTarget);
+        offset *= height;
+        mTarget.Set(GetPlanetModel_s00c9_fb40()->DirectionToSurfacePosition(mTarget) + offset);
     }
-    *(float*)((char*)this + 0xc48) = d;
-    *(float*)((char*)this + 0xc4c) = e;
+    mRadius = radius;
+    mSpeed = speed;
 }
 
 // ===========================================================================
