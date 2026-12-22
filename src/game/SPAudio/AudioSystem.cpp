@@ -6336,51 +6336,176 @@ float System::GetPosDist(float* p)
     return result;
 }
 
+// The sounds in the system's list (eastl's intrusive list, linked at +0x10) and the mixer's lock.
+namespace MuteAll_00a233b0 {
+struct Properties {
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c(); virtual void p10(); virtual void p14();
+    virtual void p18(); virtual void p1c(); virtual void p20();
+    virtual bool GetBool(unsigned id, bool* pValue);                           // +0x24
+};
+struct SoundVirtuals {
+    virtual void AddRef(); virtual void Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void Mute(bool mute, int channel, float fade, int reason);         // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual Properties* GetProperties();                                       // +0x30
+    int mHeader[3];
+};
+struct Node { Node* mpNext; Node* mpPrev; };
+struct Sound : SoundVirtuals, Node {};
+struct SoundList {
+    struct iterator {
+        Sound* mpNode;
+        explicit iterator(Sound* p = 0) : mpNode(p) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+        iterator& operator++() { mpNode = static_cast<Sound*>(mpNode->mpNext); return *this; }
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+        Sound* operator*() const { return mpNode; }
+        Sound* operator->() const { return mpNode; }
+    };
+    Node mAnchor;
+    iterator begin() { return iterator(static_cast<Sound*>(mAnchor.mpNext)); }
+    iterator end() { return iterator(static_cast<Sound*>(&mAnchor)); }
+};
+struct Mixer {
+    int Lock();                                                                // 0x0112c600
+    int Unlock();                                                              // 0x0112c620
+};
+struct MixerLock {
+    MixerLock() { if (g_16e61a8) ((Mixer*)g_16e61a8)->Lock(); }
+    ~MixerLock() { if (g_16e61a8) ((Mixer*)g_16e61a8)->Unlock(); }
+};
+struct MixerPlugin { void Event(int id, void* pParams); };                          // 0x0112ccc0
+struct Container { char mHeader[0x10]; VoiceContainer mVoices; };              // +0x10
+struct SystemVirtuals {
+    virtual void s000();
+    virtual void s004();
+    virtual void s008();
+    virtual void s00c();
+    virtual void s010();
+    virtual void s014();
+    virtual void s018();
+    virtual void s01c();
+    virtual void s020();
+    virtual void s024();
+    virtual void s028();
+    virtual void s02c();
+    virtual void s030();
+    virtual void s034();
+    virtual void s038();
+    virtual void s03c();
+    virtual void s040();
+    virtual void s044();
+    virtual void s048();
+    virtual void s04c();
+    virtual void s050();
+    virtual void s054();
+    virtual void s058();
+    virtual void s05c();
+    virtual void s060();
+    virtual void s064();
+    virtual void s068();
+    virtual void s06c();
+    virtual void s070();
+    virtual void s074();
+    virtual void s078();
+    virtual void s07c();
+    virtual void s080();
+    virtual void s084();
+    virtual void s088();
+    virtual void s08c();
+    virtual void s090();
+    virtual void s094();
+    virtual void s098();
+    virtual void s09c();
+    virtual void s0a0();
+    virtual void s0a4();
+    virtual void s0a8();
+    virtual void s0ac();
+    virtual void s0b0();
+    virtual void s0b4();
+    virtual void s0b8();
+    virtual void s0bc();
+    virtual void s0c0();
+    virtual void s0c4();
+    virtual void s0c8();
+    virtual void s0cc();
+    virtual void s0d0();
+    virtual void s0d4();
+    virtual void s0d8();
+    virtual void s0dc();
+    virtual void s0e0();
+    virtual void s0e4();
+    virtual void s0e8();
+    virtual void s0ec();
+    virtual void s0f0();
+    virtual void s0f4();
+    virtual void s0f8();
+    virtual void s0fc();
+    virtual void s100();
+    virtual void s104();
+    virtual void s108();
+    virtual void s10c();
+    virtual void s110();
+    virtual void s114();
+    virtual void s118();
+    virtual void s11c();
+    virtual void s120();
+    virtual void s124();
+    virtual void s128();
+    virtual void s12c();
+    virtual void s130();
+    virtual void s134();
+    virtual void s138();
+    virtual void s13c();
+    virtual void s140();
+    virtual void s144();
+    virtual void s148();
+    virtual void s14c();
+    virtual void s150();
+    virtual void s154();
+    virtual void s158();
+    virtual void s15c();
+    virtual void s160();
+    virtual void s164();
+    virtual void s168();
+    virtual void s16c();
+    virtual void s170();
+    virtual void s174();
+    virtual void s178();
+    virtual Container* GetContainer(unsigned id);                              // +0x17c
+};
+}
 // @ 0x00a233b0
 void System::MuteAll(bool bMute, bool bParam)
 {
+    using namespace MuteAll_00a233b0;
     if (mbMuted == bMute)
         return;
-
-    // Walk the intrusive list anchored at &listNext (link parked at +0x10).
-    u8* head = (u8*)listNext;
-    u8* anchor = (u8*)&listNext;
-    u8* it = head ? head - 0x10 : 0;
-    u8* end = anchor ? anchor - 0x10 : 0;
-    while (it != end) {
-        bool bFlag = false;
-        void* obj = vc<void*>(it, 0x30);
-        if (vc<bool>(obj, 0x24, (u32)0x9d554d95, &bFlag) && bFlag)
-            vc<void>(it, 0x1c, bMute, 0, 0.0f, (void*)1);
-        u8* nxt = *(u8**)(it + 0x10);
-        it = nxt ? nxt - 0x10 : 0;
+    SoundList::iterator it = ((SoundList*)&listNext)->begin();
+    const SoundList::iterator itEnd = ((SoundList*)&listNext)->end();
+    for (; it != itEnd; ++it) {
+        bool obeys = false;
+        if (it->GetProperties()->GetBool(0x9d554d95, &obeys) && obeys)
+            it->Mute(bMute, 0, 0.0f, 1);
     }
-
-    void* container = vc<void*>(this, 0x17c, (u32)0xf1cc1687);
+    Container* const container = ((SystemVirtuals*)this)->GetContainer(0xf1cc1687);
     if (!container)
         return;
     mbMuted = bMute;
-    void* vcp = (u8*)container + 0x10;
-    void* plugin = ((VoiceContainer*)vcp)->FindPlugin(0x47614630);
-    if (plugin) {
+    VoiceContainer* const voices = &container->mVoices;
+    if (MixerPlugin* const gain = (MixerPlugin*)voices->FindPlugin(0x47614630)) {
         MuteParams params;
-        params.d0 = 0.0;
+        params.fMute = bMute ? 0.0f : 1.0f;
         params.fParam = bParam ? 0.0f : s400;
-        params.fMute = bMute ? 0.0f : DAT_01485720;
+        params.d0 = 0.0;
         params.f3 = 0.0f;
-        if (g_16e61a8)
-            sub_112c600();
-        ((PluginIface*)plugin)->Call112ccc0(0, &params);
-    } else {
-        void* plugin2 = ((VoiceContainer*)vcp)->FindPlugin(0x44616330);
-        if (!plugin2)
-            return;
-        if (g_16e61a8)
-            sub_112c600();
-        ((PluginIface*)plugin2)->Call112ccc0(bMute ? 5 : 3, 0);
+        MixerLock lock;
+        gain->Event(0, &params);
+    } else if (MixerPlugin* const dac = (MixerPlugin*)voices->FindPlugin(0x44616330)) {
+        MixerLock lock;
+        dac->Event(bMute ? 5 : 3, 0);
     }
-    if (g_16e61a8)
-        sub_112c620();
 }
 
 // @ 0x00a23830
