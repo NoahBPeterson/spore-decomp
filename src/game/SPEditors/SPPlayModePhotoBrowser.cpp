@@ -2551,25 +2551,22 @@ void SP::cSPPlayModePhotoBrowser::ShowThumbnailAsync(EA::ResourceMan::Key& key, 
     ++self->mLoadJobCount;
 }
 
+enum PhotoBrowserMessage {                // names are ours, from what HandleMessage does with each
+    kMsgPhotoPixelsReady = 0x4235e47,
+    kMsgPhotoSaved = 0x41a218d,
+    kMsgPhotoSaved2 = 0x4755bcf,
+    kMsgThumbnailPixelsReady = 0x476e786
+};
 // @ 0x00634140
-bool SP::cSPPlayModePhotoBrowser::HandleMessage(unsigned int messageID, void* pMessage)
+bool SP::cSPPlayModePhotoBrowser::HandleMessage(unsigned int nMessageID, void* pMsgData)
 {
     cSPPlayModePhotoBrowser_s0063_2780* self = (cSPPlayModePhotoBrowser_s0063_2780*)this;
-    if (messageID > 0x4755bcf) {
-        if (messageID != 0x476e786)
-            return false;
-    } else {
-        if (messageID == 0x4755bcf || messageID == 0x41a218d) {
-            ++self->mPhotoCount;
-            return false;
-        }
-        if (messageID != 0x4235e47)
-            return false;
-        uint32_t slot = self->mPixelBufCount;
+    switch (nMessageID) {
+    case kMsgPhotoPixelsReady: {
         --self->mLoadJobCount;
-        self->mPixelBufCount = slot + 1;
+        uint32_t slot = self->mPixelBufCount++;
         uint32_t guid = self->mPix[slot].extra;
-        if (self->CopyPixelsToRaster((int)slot, guid, kCSAPhotoGroup)) {
+        if (self->CopyPixelsToRaster(slot, guid, kCSAPhotoGroup)) {
             self->AddPhoto(guid, 0x417b3bc);
             UpdatePhotoCountText();
             ShowImageThumbnail();
@@ -2581,48 +2578,47 @@ bool SP::cSPPlayModePhotoBrowser::HandleMessage(unsigned int messageID, void* pM
         }
         return true;
     }
-    ThumbnailLoadedMsg* msg = (ThumbnailLoadedMsg*)pMessage;
-    if (self->mDeactivateCount != msg->deactivateCount)
-        return true;
-    --self->mLoadJobCount;
-    bool isViewer = (msg->isViewer != 0);
-    uint32_t slot = msg->slotIndex;
-    void* window = msg->window;
-    uint32_t guid = self->mPix[slot].extra;
-    if (!isViewer && self->mLoadedCount[slot] != guid)
-        return true;
-    bool alreadyLoaded = false;
-    cPlayModePhoto_s0063_2780* photo = self->FindPhotoByGuid(guid);
-    if (photo)
-        alreadyLoaded = (photo->bIsLoaded != 0);
-    bool ready = true;
-    if (!alreadyLoaded && !self->CopyPixelsToRaster((int)slot, guid, kCSAPhotoGroup))
-        ready = false;
-    if (ready) {
-        self->AddPhoto(guid, 0x417b3bc);
-        UpdatePhotoCountText();
-        volatile long* raster = FUN_0067dd60_s0063_2780()->Lookup(guid, kCSAPhotoGroup, 0);
-        FUN_0067dd60_s0063_2780()->AddRasterRef((void*)raster);
-        RefObj* image = (RefObj*)::cSPPlayModePhotoBrowser::GetImageFromRaster((void*)raster);
-        if (image)
-            image->s0();
-        FUN_008068d0(window, (int)image, 0);
-        if (!alreadyLoaded) {
-            _InterlockedExchangeAdd(raster + 2, 1);
-            if (isViewer)
-                self->mAsyncHandle = self->FindPhotoByGuid(guid);
-            else
-                self->PushLoaded(guid);
+    case kMsgPhotoSaved:
+    case kMsgPhotoSaved2:
+        ++self->mPhotoCount;
+        break;
+    case kMsgThumbnailPixelsReady: {
+        ThumbnailLoadedMsg* message = (ThumbnailLoadedMsg*)pMsgData;
+        if (self->mDeactivateCount == message->deactivateCount) {
+            --self->mLoadJobCount;
+            bool inViewer = message->isViewer != 0;
+            void* win = message->window;
+            uint32_t slot = message->slotIndex;
+            uint32_t guid = self->mPix[slot].extra;
+            if (inViewer || self->mLoadedCount[slot] == guid) {
+                cPlayModePhoto_s0063_2780* photo = self->FindPhotoByGuid(guid);
+                bool bLoaded = photo ? photo->bIsLoaded : false;
+                if (bLoaded || self->CopyPixelsToRaster(slot, guid, kCSAPhotoGroup)) {
+                    self->AddPhoto(guid, 0x417b3bc);
+                    UpdatePhotoCountText();
+                    volatile long* raster = FUN_0067dd60_s0063_2780()->Lookup(guid, kCSAPhotoGroup, 0);
+                    FUN_0067dd60_s0063_2780()->AddRasterRef((void*)raster);
+                    EA::AutoRefCount<IImageRef> pImage((IImageRef*)((void* (__thiscall*)(void*, void*))::GetImageFromRaster)(this, (void*)raster));
+                    FUN_008068d0(win, (int)pImage.mpObject, 0);
+                    if (!bLoaded) {
+                        _InterlockedIncrement(raster + 2);
+                        if (inViewer)
+                            self->mAsyncHandle = self->FindPhotoByGuid(guid);
+                        else
+                            self->PushLoaded(guid);
+                    }
+                }
+                if (self->mLoadJobCount == 0) {
+                    mUI->SetUIGroupVisible(0x410cf00, true);
+                    mUI->SetUIGroupVisible(0x41a30c0, true);
+                    mUI->SetEnabled(0x3a8ede4, true);
+                }
+            }
         }
-        if (image)
-            image->s1();
+        return true;
     }
-    if (self->mLoadJobCount == 0) {
-        mUI->SetUIGroupVisible(0x410cf00, true);
-        mUI->SetUIGroupVisible(0x41a30c0, true);
-        mUI->SetEnabled(0x3a8ede4, true);
     }
-    return true;
+    return false;
 }
 
 // @ 0x00633cc0
