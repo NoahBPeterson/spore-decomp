@@ -11500,29 +11500,83 @@ bool System_s00a2_c6c0::DoCommand(Command_s00a2_c6c0* cmd)
 }
 }}  // namespace EA::Audio
 
+// A primitive the system plays from, the map of them by id, and the system's own message calls.
+namespace Primitives_00a2d790 {
+struct Primitive {
+    virtual void AddRef(); virtual void Release(); virtual void v08(); virtual void v0c();
+    virtual bool IsValid();                                                    // +0x10
+    virtual void v14();
+    virtual unsigned GetId();                                                  // +0x18
+    virtual float GetValue();                                                  // +0x1c
+};
+struct PrimitiveRef { Primitive* mpObject; PrimitiveRef& operator=(Primitive* p); };   // 0x00b5f950
+struct PrimitiveMap {
+    struct node_type { unsigned mKey; PrimitiveRef mSecond; node_type* mpNext; };
+    struct iterator { node_type* mpNode; node_type** mpBucket;
+        iterator(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
+        explicit iterator(node_type** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {} };
+    friend bool operator!=(const iterator& a, const iterator& b) { return a.mpNode != b.mpNode; }
+    int mFunctors; node_type** mpBucketArray; unsigned mnBucketCount;
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    __declspec(noinline) iterator find(const unsigned& k)                      // 0x00645ed0
+    {
+        const unsigned c = mnBucketCount;
+        node_type** const pb = mpBucketArray;
+        const unsigned n = k % c;
+        node_type* pNode = pb[n];
+        for (; pNode; pNode = pNode->mpNext)
+            if (k == pNode->mKey)
+                break;
+        return pNode ? iterator(pNode, pb + n) : iterator(pb[c], pb + c);
+    }
+    PrimitiveRef& operator[](const unsigned& k);                               // 0x00a2a150
+};
+struct Messages {
+    virtual void m00();
+    virtual void m04();
+    virtual void m08();
+    virtual void m0c();
+    virtual void m10();
+    virtual void m14();
+    virtual void m18();
+    virtual void m1c();
+    virtual void m20();
+    virtual void m24();
+    virtual void m28();
+    virtual void m2c();
+    virtual void m30();
+    virtual void m34();
+    virtual void Begin(unsigned event);                                        // +0x38
+    virtual void SetFloat(unsigned id, float value);                           // +0x3c
+    virtual void SetUint(unsigned id, unsigned value);                         // +0x40
+    virtual void m44(); virtual void m48(); virtual void m4c(); virtual void m50(); virtual void m54();
+    virtual void End();                                                        // +0x58
+};
+}
+
 // @ 0x00a2d790
 bool EA::Audio::System::RegisterPrimitive(EA::Audio::IPrimitive * p)
 {
-    if (!p) return false;
-    typedef char (__thiscall *F0)(void*);
-    if (!((F0)vc_s00a2_d790(p, 0x10))(p)) return false;
-    uint id = ((uint (__thiscall*)(void*))vc_s00a2_d790(p, 0x18))(p);
-    int key = id;
-    void* it = 0;
-    ((XF*)((uchar*)this + 0x13f4))->hashtable_find(&key, &it);
-    if (*(uint*)it != *(uint*)(*(uint*)((uchar*)this + 0x13f8) +
-                              *(int*)((uchar*)this + 0x13fc) * 4))
+    using namespace Primitives_00a2d790;
+    if (!p)
         return false;
-    void* elem = (void*)((SmallStubs*)((uchar*)this + 0x13f4))->GetOrInsert(&key);
-    ((XF*)elem)->AutoRef_op(&key);
-    ((void (__thiscall*)(void*, uint))vc_s00a2_d790(this, 0x38))(this, 0x399197f);
-    ((void (__thiscall*)(void*, uint, uint))vc_s00a2_d790(this, 0x40))(this, 0x3475385, id);
-    ((void (__thiscall*)(void*))vc_s00a2_d790(this, 0x58))(this);
-    ((void (__thiscall*)(void*, uint))vc_s00a2_d790(this, 0x38))(this, 0x3991984);
-    ((void (__thiscall*)(void*, uint, uint))vc_s00a2_d790(this, 0x40))(this, 0x3475385, id);
-    float f = ((float (__thiscall*)(void*))vc_s00a2_d790(p, 0x1c))(p);
-    ((void (__thiscall*)(void*, uint, float))vc_s00a2_d790(this, 0x3c))(this, 0x34753aa, f);
-    ((void (__thiscall*)(void*))vc_s00a2_d790(this, 0x58))(this);
+    if (!((Primitive*)p)->IsValid())
+        return false;
+    const unsigned id = ((Primitive*)p)->GetId();
+    unsigned key = id;
+    PrimitiveMap& primitives = *(PrimitiveMap*)((char*)this + 0x13f4);
+    const PrimitiveMap::iterator it = primitives.find(key);
+    if (it != primitives.end())
+        return false;
+    primitives[key] = (Primitive*)p;
+    ((Messages*)this)->Begin(0x399197f);
+    ((Messages*)this)->SetUint(0x3475385, id);
+    ((Messages*)this)->End();
+    ((Messages*)this)->Begin(0x3991984);
+    ((Messages*)this)->SetUint(0x3475385, id);
+    ((Messages*)this)->SetFloat(0x34753aa, ((Primitive*)p)->GetValue());
+    ((Messages*)this)->End();
     return true;
 }
 
