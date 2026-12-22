@@ -1,2 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPEditors/SPPlayMode_Path.cpp  ?GetNextPathPoint@cSPCasual_Path@@QAE_NPAUVec2@cCityMusicNoteEditor@Audio@SP@@@Z  0062de30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode_Path.cpp  ?BlockCircle@cSPCasual_Path@@QAEXMMM_N@Z  0062dce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

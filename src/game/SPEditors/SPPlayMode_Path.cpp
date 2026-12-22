@@ -156,32 +156,49 @@ PathNode* cSPCasual_Path::GetBestOpenNode()
   return best;
 }
 
+inline float PathDistance(const Vec2& v) { return (float)sqrt(v.x * v.x + v.y * v.y); }
+inline Vec2 PathSum(const Vec2& a, const Vec2& b)
+{
+  Vec2 r;
+  r.x = a.x + b.x;
+  r.y = a.y + b.y;
+  return r;
+}
+inline Vec2 PathDifference(const Vec2& a, const Vec2& b)
+{
+  Vec2 r;
+  r.x = a.x - b.x;
+  r.y = a.y - b.y;
+  return r;
+}
 // @ 0x0062dce0
 void cSPCasual_Path::BlockCircle(float x, float y, float radius, bool blocked)
 {
   uint8_t value = 2;
   if (blocked) value = 1;
-  float cx = x;
-  float cy = y;
-  float hw = mWidthIncr * 0.5f;
-  float hl = mLengthIncr * 0.5f;
-  if (cx < mStartingOffset.x - hw) cx = mStartingOffset.x;
-  if (cy < mStartingOffset.y - hl) cy = mStartingOffset.y;
-  float maxX = mWidth + mStartingOffset.x;
-  if (maxX + hw < cx) cx = maxX;
-  float maxY = mLength + mStartingOffset.y;
-  if (maxY + hl < cy) cy = maxY;
-  PathNode* node = &mGrid[0][0] + ((int)(((cx - mStartingOffset.x) + hw) / mWidthIncr) * 64 +
-                                   (int)(((cy - mStartingOffset.y) + hl) / mLengthIncr));
-  if (node != 0) node->mPassable = value;
-  PathNode* p = &mGrid[0][0];
+  Vec2 center;
+  center.x = x;
+  center.y = y;
+  Vec2 p;
+  p.x = x;
+  p.y = y;
+  const float hw = mWidthIncr * 0.5f;
+  const float hl = mLengthIncr * 0.5f;
+  if (p.x < mStartingOffset.x - hw) p.x = mStartingOffset.x;
+  if (p.y < mStartingOffset.y - hl) p.y = mStartingOffset.y;
+  const float maxX = mWidth + mStartingOffset.x;
+  if (maxX + hw < p.x) p.x = maxX;
+  const float maxY = mLength + mStartingOffset.y;
+  if (maxY + hl < p.y) p.y = maxY;
+  const Vec2 rel = PathDifference(p, mStartingOffset);
+  PathNode* const node = &mGrid[(int)((rel.x + hw) / mWidthIncr)][(int)((rel.y + hl) / mLengthIncr)];
+  if (node) node->mPassable = value;
+  PathNode* n = &mGrid[0][0];
   for (int i = 0; i < 64; i++) {
     for (int j = 0; j < 64; j++) {
-      Vec2 d;
-      d.y = (p->mPosition.y + mPositionOffset.y) - y;
-      d.x = (mPositionOffset.x + p->mPosition.x) - x;
-      if (Length(d) <= radius) p->mPassable = value;
-      p++;
+      const Vec2 d = PathDifference(PathSum(mPositionOffset, n->mPosition), center);
+      if (PathDistance(d) <= radius) n->mPassable = value;
+      n++;
     }
   }
 }
