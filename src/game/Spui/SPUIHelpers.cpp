@@ -4343,10 +4343,12 @@ float SFV::GetScrollOffset()
 
 // Lays a scroll frame out again: view and scrollbar rectangles, content height, page position and scrollbar range.
 namespace port_0082a500 {
-struct RectF {
-    float mLeft, mTop, mRight, mBottom;
-    RectF(float fLeft, float fTop, float fRight, float fBottom) : mLeft(fLeft), mTop(fTop), mRight(fRight), mBottom(fBottom) {}
-    RectF(const RectF& other) : mLeft(other.mLeft), mTop(other.mTop), mRight(other.mRight), mBottom(other.mBottom) {}
+using EA::UTFWin::IWindow;
+inline float Width(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+struct RectF : EA::RectT<float> {
+    RectF(float fLeft, float fTop, float fRight, float fBottom) { mLeft = fLeft; mTop = fTop; mRight = fRight; mBottom = fBottom; }
+    RectF(const EA::RectT<float>& other) { mLeft = other.mLeft; mTop = other.mTop; mRight = other.mRight; mBottom = other.mBottom; }
+    RectF(const RectF& other) { mLeft = other.mLeft; mTop = other.mTop; mRight = other.mRight; mBottom = other.mBottom; }
     float Width() const { return mRight - mLeft; }
     float Height() const { return mBottom - mTop; }
     bool IsEmpty() const { return mLeft == mRight || mTop == mBottom; }
@@ -4364,45 +4366,6 @@ struct RectF {
         mRight += fRight;
         mBottom += fBottom;
     }
-};
-struct IWindow {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void* Cast(uint32_t uType);
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual uint32_t GetFlags();
-    virtual void v2c();
-    virtual void v30();
-    virtual void v34();
-    virtual const RectF& GetRealArea();
-    virtual void v3c();
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual void v4c();
-    virtual void v50();
-    virtual void v54();
-    virtual void v58();
-    virtual void v5c();
-    virtual void v60();
-    virtual void v64();
-    virtual void v68();
-    virtual void SetArea(const RectF& area);
-    virtual void v70();
-    virtual void v74();
-    virtual void v78();
-    virtual void SetFlag(uint32_t uFlag, bool bSet);
-    virtual void v80();
-    virtual void v84();
-    virtual void v88();
-    virtual void v8c();
-    virtual void Invalidate();
 };
 struct IContent {
     virtual float GetHeight(float fWidth);
@@ -4445,13 +4408,13 @@ struct cScrollFrame {
 // @ 0x0082a500
 void cScrollFrame::Update(bool bReset)
 {
-    const RectF frame(mpFrame->GetRealArea());
+    const RectF frame(mpFrame->GetPhysicalArea());
     RectF view(frame);
     view.Offset(-view.mLeft, -view.mTop);
     view.Grow(-mMarginLeft, -mMarginTop, -mMarginRight, -mMarginBottom);
     RectF bar(view);
-    bar.mLeft = bar.mRight - mpBar->GetRealArea().Width();
-    mpBar->SetArea(bar);
+    bar.mLeft = bar.mRight - Width(mpBar->GetPhysicalArea());
+    mpBar->SetPhysicalArea(bar);
 
     float fHeight, fNarrow;   // content height without and with the scrollbar
     if (mpContent) {
@@ -4478,16 +4441,16 @@ void cScrollFrame::Update(bool bReset)
         view.mRight -= bar.Width() + mBarGap;
     }
 
-    IScrollBar* pBar = mpBar ? (IScrollBar*)mpBar->Cast(0x2ef0c885) : 0;
+    IScrollBar* pBar = mpBar ? (IScrollBar*)mpBar->AsInterface((EA::COM::InterfaceId)0x2ef0c885) : 0;
     const int nRange = SseTruncToInt(fPage);
     const int nVisible = SseTruncToInt(view.Height());
     const bool bWasScrolling = (mpBar->GetFlags() & 1) != 0;
     mpBar->SetFlag(1, bScroll);
-    mpClip->SetArea(view);
+    mpClip->SetPhysicalArea(view);
     mpClip->SetFlag(0x400, bScroll);
 
-    const RectF& page = mpPage->GetRealArea();
-    mpPage->SetArea(RectF(page.mLeft, page.mTop, page.mLeft + view.Width(), page.mTop + fPage));
+    const EA::RectT<float>& page = mpPage->GetPhysicalArea();
+    mpPage->SetPhysicalArea(RectF(page.mLeft, page.mTop, page.mLeft + view.Width(), page.mTop + fPage));
 
     if (bScroll && (!bWasScrolling || mRange != nRange || nVisible != mVisible)) {
         pBar->SetMin(0, true);
