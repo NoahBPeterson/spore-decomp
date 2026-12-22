@@ -327,21 +327,25 @@ void cPlanetModel::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3* pb, float
 // =======================================================================================
 // 00b81f90 -- SP::cPlanetModel::IsPositionBelowSurface
 // =======================================================================================
+struct Vec3_s00b8_1f90 {
+    float x, y, z;
+    Vec3_s00b8_1f90(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00b8_1f90 operator*(float s) const { return Vec3_s00b8_1f90(x * s, y * s, z * s); }
+};
+static inline Vec3_s00b8_1f90 Normalize_s00b8_1f90(const Vec3_s00b8_1f90& v)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    return Vec3_s00b8_1f90(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static inline float LengthSquared_s00b8_1f90(const Vec3_s00b8_1f90& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+// @ 0x00b81f90
 int cPlanetModel::IsPositionBelowSurface(const Vec3* dir)
 {
-    float r = (float)GetRadiusAt((uint)dir);
-    float x = dir->x;
-    float y = dir->y;
-    float z = dir->z;
-    float inv = 1.0f / sqrtf((y * y + z * z) + x * x + 1e-8f);
-    Vec3 p;
-    p.x = (x * inv) * r;
-    p.y = r * (y * inv);
-    p.z = r * (z * inv);
-    if ((dir->z * dir->z + dir->y * dir->y) + dir->x * dir->x <
-        (p.x * p.x + p.z * p.z) + p.y * p.y)
-        return 1;
-    return 0;
+    const Vec3_s00b8_1f90& position = *(const Vec3_s00b8_1f90*)dir;
+    const float radius = (float)GetRadiusAt((uint)dir);
+    const Vec3_s00b8_1f90 surface = Normalize_s00b8_1f90(position) * radius;
+    return LengthSquared_s00b8_1f90(surface) > LengthSquared_s00b8_1f90(position);
 }
 
 // =======================================================================================
