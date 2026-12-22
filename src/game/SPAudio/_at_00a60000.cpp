@@ -1268,38 +1268,32 @@ void __cdecl fx_array_max_abs(FXTableBase* self, float f)
 }
 
 // @ 0x00a62270
-float __cdecl fx_array_sum_pos(FXTableBase* self)
+struct UnitRandom { float Next(); };      // 0x00a68fe0: the random generator's next number, 0 to 1
+
+// The weighted random table's bang: sends an index picked with its value as weight, or any index when no value is positive
+void __cdecl fx_array_sum_pos(FXTableBase* self)
 {
-    float total = 0.0f;
-    int i = 0;
-    int n = self->count;
-    for (; i + 4 <= n; i += 4) {
-        float v0 = *(float*)((char*)self->elems + (i + 0) * 0xc + 4);
-        float v1 = *(float*)((char*)self->elems + (i + 1) * 0xc + 4);
-        float v2 = *(float*)((char*)self->elems + (i + 2) * 0xc + 4);
-        float v3 = *(float*)((char*)self->elems + (i + 3) * 0xc + 4);
-        if (v0 > 0.0f) total += v0;
-        if (v1 > 0.0f) total += v1;
-        if (v2 > 0.0f) total += v2;
-        if (v3 > 0.0f) total += v3;
+    float fTotal = 0;
+    float f = -1;
+    for (int i = 0; i < self->count; i++) {
+        if (self->elems[i].value > 0)
+            fTotal += self->elems[i].value;
     }
-    for (; i < n; ++i) {
-        float v = *(float*)((char*)self->elems + i * 0xc + 4);
-        if (v > 0.0f) total += v;
-    }
-    if (total > 0.0f) {
-        total = FUN_00a68fe0(self, total);
-        total = total * *(float*)&self;  // scaled by the component's rate
-        if (total >= 0.0f) {
-            ++g_refDepth_167545c;
-            if (g_refDepth_167545c < 1000) {
-                for (void* it = *(void**)((char*)self + 8); it != 0; it = *(void**)it)
-                    EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)it, total);
+    if (fTotal > 0) {
+        float r = ((UnitRandom*)&self->accum)->Next() * fTotal;
+        for (int i = 0; i < self->count; i++) {
+            const float v = self->elems[i].value;
+            if (v > r) {
+                f = (float)i;
+                break;
             }
-            --g_refDepth_167545c;
+            if (v > 0)
+                r -= v;
         }
-    }
-    return total;
+    } else
+        f = (float)((EA::Random::RandomLinearCongruential*)&self->accum)->RandomUint32Uniform(self->count);
+    if (!(f < 0))
+        Eapd::SendFloat(*(Eapd::t_menuoutlet**)((char*)self + 0xc), f);
 }
 
 // @ 0x00a623f0

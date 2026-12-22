@@ -10,6 +10,5 @@
 # per row is the equivalence gate result measured with the flags above (the include directory holds
 # the FXTableBase declaration this TU needs).
 
-00a62270 353 fx_array_sum_pos: SSE positive-sum unroll plus fx_normalize()/rate scaling and recursion-guard tail diverge ; equiv FAIL 5/5 valid inputs (x87 depth)
 00a62410 315 fx_register_sequence: reflected-class registration (EapdRegisterClass/EapdIntern/EapdAddMethod) prologue and return-code folding differ ; equiv UNSUPPORTED 1 unresolved ref FUN_00a62050
 00a62cc0 322 fx_register_core: longest registration chain; EapdAddMethodBig argument marshalling and globals differ ; equiv UNSUPPORTED 1 unresolved ref FUN_00a62050

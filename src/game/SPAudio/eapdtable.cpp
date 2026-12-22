@@ -97,7 +97,7 @@ void __cdecl fx_array_resize_and_set(FXTableBase* self, uint32 a, uint32 b, int 
 void __cdecl fx_array_dump(FXTableBase* self);     // 0x00a620b0
 void __cdecl fx_array_fill(FXTableBase* self, float v);  // 0x00a620e0
 void __cdecl fx_array_max_abs(FXTableBase* self, float f);  // 0x00a62120
-float __cdecl fx_array_sum_pos(FXTableBase* self);  // 0x00a62270
+void __cdecl fx_array_sum_pos(FXTableBase* self);  // 0x00a62270
 void __cdecl fx_set_accum(FXTableBase* self, float v);  // 0x00a623f0
 // ---- items of slice s00a61f50 end
 
