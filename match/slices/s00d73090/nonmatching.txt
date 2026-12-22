@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 00d73350 1298 PlaceSurfaceSamples complete (10/10 calls, same order; compiled size ~ original); not exact: SSE/x87 operand scheduling and register allocation of the inlined vector math, 0.5/128 constant folding
-00d739c0  350  cTribeGameBehaviorFish::PreAction_A: complete transplant of the whole body (move search, RayCast, sampler, PlanetModel/GetContinent, PlaceSurfaceSamples, the final 0x00c2e4e0 tail call); not exact: cl schedules the x87/SSE float blocks and the inlined ray loops differently (ours 532 vs 506); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv UNSUPPORTED 0/400 valid (fault(read)=257, fake-arity=143; random objects never satisfy the locomotion/sampler guards)

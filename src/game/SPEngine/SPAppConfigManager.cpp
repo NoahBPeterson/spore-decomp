@@ -3610,14 +3610,63 @@ struct MapX_s007cfcd0 {
 void* __cdecl FUN_0067dcd0_GetManager();                          // 0x0067dcd0
 void* __cdecl FUN_0067dd60();                                     // 0x0067dd60
 extern "C" bool __cdecl SP_GetPropertyAsKey(void*, int, void*);   // _SP_GetPropertyAsKey
-void  __cdecl FUN_007cfae0(void*, void*);                         // 0x007cfae0
-void* __cdecl SP_EffectsManager();                                // SP::EffectsManager
+
+// The effects manager: slot 0x6c copies the effects of a unit into a buffer and returns how many there are.
+struct EffectsMgr_s007cfcd0 {
+    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03();
+    virtual void Slot04(); virtual void Slot05(); virtual void Slot06(); virtual void Slot07();
+    virtual void Slot08(); virtual void Slot09(); virtual void Slot0a(); virtual void Slot0b();
+    virtual void Slot0c(); virtual void Slot0d(); virtual void Slot0e(); virtual void Slot0f();
+    virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13();
+    virtual void Slot14(); virtual void Slot15(); virtual void Slot16(); virtual void Slot17();
+    virtual void Slot18(); virtual void Slot19(); virtual void Slot1a();
+    virtual int GetEffects(int a, int b, Elem16_s007cfcd0* out, int capacity);   // slot 0x6c
+};
+EffectsMgr_s007cfcd0* __cdecl SP_EffectsManager();                // SP::EffectsManager, 0x0067ddd0
+
+// eastl::fixed_vector<Elem16, 64>: the elements live in the object until it outgrows them.
+struct Elem16x4_s007cfcd0  { Elem16_s007cfcd0 e0, e1, e2, e3; };
+struct Elem16x16_s007cfcd0 { Elem16x4_s007cfcd0 e0, e1, e2, e3; };
+struct Elem16x64_s007cfcd0 { Elem16x16_s007cfcd0 e0, e1, e2, e3; };
+struct __declspec(align(8)) FixedVec16_s007cfcd0 {
+    Elem16_s007cfcd0* mpBegin;      // +0x00
+    Elem16_s007cfcd0* mpEnd;        // +0x04
+    Elem16_s007cfcd0* mpCapacity;   // +0x08
+    char    pad0c[4];
+    Elem16_s007cfcd0* mpInline;     // +0x10
+    char    pad14[4];
+    Elem16x64_s007cfcd0 mBuffer;    // +0x18
+    FixedVec16_s007cfcd0(unsigned n);   // 0x007cfae0
+    ~FixedVec16_s007cfcd0()
+    {
+        if (mpBegin != 0 && mpBegin != mpInline)
+            EFree(mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
+// What a map insert reports: the element and whether it was new.
+struct MapResult_s007cfcd0 {
+    Pair8* mpElement;
+    bool   mbInserted;
+};
+
+struct Elem16View_s007cfcd0 {
+    Elem16_s007cfcd0* mpBegin;
+    Elem16_s007cfcd0* mpEnd;
+    char    pad08[0x10];
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
 void  __fastcall FUN_004b54b0(void* self, int, void* p);          // 0x004b54b0
 void  __fastcall FUN_00ac9480(void* self, int, void* p);          // 0x00ac9480
 extern "C" void __fastcall FUN_007cabc0(void* self, int, void* out, void* pair); // 0x007cabc0
 
 struct PMOwner_s007cfcd0 {
-    char pad[0x100];
+    int    mCount;           // +0x00
+    char   pad04[0x18];      // +0x04 MapX
+    Elem16View_s007cfcd0 mList;        // +0x1c
+    Elem16View_s007cfcd0 mExtra;       // +0x34
+    char   pad4c[0x100 - 0x4c];
     void compile(int count, Elem16_s007cfcd0* items);
     void allegianceUpdate(int a, int b);
 };
@@ -3716,29 +3765,17 @@ void PMOwner_s007cfcd0::compile(int count, Elem16_s007cfcd0* items)
 // @ 0x007d00e0
 void PMOwner_s007cfcd0::allegianceUpdate(int a, int b)
 {
-    char res[8];
-    int arg = a;
-    ((MapX_s007cfcd0*)((char*)this + 4))->findOrInsert(res, (Pair8*)&arg);
-    if (!res[4])
+    MapResult_s007cfcd0 result;
+    ((MapX_s007cfcd0*)((char*)this + 4))->findOrInsert((char*)&result, (Pair8*)&a);
+    if (!result.mbInserted)
         return;
-    Vec3_s007cfcd0 tmp;
-    tmp.begin = 0; tmp.end = 0; tmp.cap = 0;
-    void* mgr = SP_EffectsManager();
-    void* ff = VTSlot_s007cfcd0(mgr, 0x6c);
-    void* v = (((FxObj_s007cfcd0*)mgr)->*(*(FxGet_s007cfcd0*)&ff))(a, b, 0, 0);
-    FUN_007cfae0(&tmp, v);
-    Vec3_s007cfcd0 out;
-    out.begin = 0; out.end = 0; out.cap = 0;
-    mgr = SP_EffectsManager();
-    ff = VTSlot_s007cfcd0(mgr, 0x6c);
-    unsigned n = (unsigned)((char*)tmp.end - (char*)tmp.begin) >> 4;
-    (((FxObj_s007cfcd0*)mgr)->*(*(FxGet_s007cfcd0*)&ff))(a, b, out.begin, (int)n);
-    compile(1, (Elem16_s007cfcd0*)out.begin);
-    char* base = (char*)this;
-    *(int*)base = (int)((*(char**)(base + 0x20) - *(char**)(base + 0x1c)) >> 4)
-                + (int)((*(char**)(base + 0x38) - *(char**)(base + 0x34)) >> 4);
-    if (out.begin)
-        EASTL_allocator_deallocate(out.begin);
+    const int n = SP_EffectsManager()->GetEffects(a, b, 0, 0);
+    FixedVec16_s007cfcd0 effects(n);
+    SP_EffectsManager()->GetEffects(a, b, effects.mpBegin, effects.size());
+    compile(n, effects.mpBegin);
+    int total = mList.size();
+    total += mExtra.size();
+    mCount = total;
 }
 
 // @ 0x00addd20

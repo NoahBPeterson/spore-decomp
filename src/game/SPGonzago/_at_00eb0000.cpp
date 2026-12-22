@@ -2986,7 +2986,6 @@ struct WaypointXform_s00ebb4c0 {
 };
 struct WpRegistry { void dtor(); };                                            // 0xebbf00
 struct WpTree     { int* insert(int* out, int pos, unsigned* key, char flag); };// 0xebbd70
-struct WpCuller   { void cull(int* a2); };                                     // 0xebbfb0
 struct WpList     { void grow(unsigned a2, unsigned a3); };                    // 0xebc1a0
 struct Entry_s00ebc2f0;
 struct EntryVec {
@@ -3466,78 +3465,143 @@ void TreeOwner::ClearObjects()
     objects.Clear();
 }
 
-// @ 0x00ebbfb0
-void WpCuller::cull(int* a2)
-{
-    int* p = (int*)this;
-    if (p[0x18] == 0)
-        return;
-    int* obj = 0;
-    if (a2 != 0)
-        obj = ((TSlotP1)(VTSLOT_S00EBB4C0(a2, 0x5c)))(a2, &DAT_01186577);
-    int* pos = ((TSlotP)(VTSLOT_S00EBB4C0(obj, 0x2c)))(obj);
-    Vector3_s00ebb4c0 local;
-    Matrix3 m;
-    int* q = ((PlanetModel_s00ebb4c0*)FUN_00b3d350())->orient(&local, pos);
-    FUN_0059c190(&m, q);
-    int node = p[0x15];
-    while (node != (int)p + 0x50) {
-        int* ref = *(int**)(node + 0x14);
-        int* head = *(int**)((char*)p + 0x3c);
-        int* cur = head;
-        int* y = (int*)((char*)p + 0x34);
-        while (cur != 0) {
-            if (*(unsigned*)((char*)cur + 0x10) < *(unsigned*)(node + 0x10))
-                cur = *(int**)cur;
-            else { y = cur; cur = *(int**)((char*)cur + 4); }
+// A cached waypoint: refcounted, and told where the player's object is.
+struct WpXform_s00ebb4c0 {
+    unsigned short id;
+    unsigned short type;
+    Vector3_s00ebb4c0 position;
+    float w;
+    Matrix3 rot;
+};
+struct WpRef_s00ebbfb0 {
+    virtual void slot00();
+    virtual void Release();
+    virtual void slot08();
+    virtual void Refresh(int arg);
+    virtual bool IsActive();
+    virtual void slot14();
+    virtual void SetTransform(const WpXform_s00ebb4c0* xf);
+};
+struct WpNode_s00ebbfb0 : TreeNodeBase_s00ebbf60 {
+    unsigned key;
+    WpRef_s00ebbfb0* value;
+};
+struct WpKeyTree_s00ebbfb0 {
+    unsigned allocator;
+    TreeNodeBase_s00ebbf60 anchor;
+    unsigned count;
+    WpKeyTree_s00ebbfb0()
+        : anchor()
+    {
+        anchor.right = &anchor;
+        anchor.left = &anchor;
+        anchor.parent = 0;
+        anchor.red = false;
+        count = 0;
+    }
+    TreeNodeBase_s00ebbf60* Find(unsigned key)
+    {
+        TreeNodeBase_s00ebbf60* node = anchor.parent;
+        TreeNodeBase_s00ebbf60* hit = &anchor;
+        while (node) {
+            if (!(((WpNode_s00ebbfb0*)node)->key < key)) {
+                hit = node;
+                node = node->left;
+            } else {
+                node = node->right;
+            }
         }
-        int* res = (int*)((char*)p + 0x34);
-        if (y != (int*)((char*)p + 0x34) &&
-            !(*(unsigned*)(node + 0x10) < *(unsigned*)((char*)y + 0x10)))
-            res = y;
-        if (res == (int*)((char*)p + 0x34))
-            ((TSlotV)(VTSLOT_S00EBB4C0(ref, 0xc)))(ref);
-        if (((TSlotC)(VTSLOT_S00EBB4C0(ref, 0x10)))(ref) == 0) {
-            p[0x18] -= 1;
-            int next = (int)FUN_00921580((void*)node);
-            FUN_00921880((void*)node, (void*)((char*)p + 0x50));
-            int* z = *(int**)(node + 0x14);
-            if (z != 0)
-                (*(void(**)(void))(*z + 4))();
-            FUN_00f47380((void*)node);
-            node = next;
-        } else {
-            WaypointXform_s00ebb4c0 xf;
-            xf.id = 6; xf.type = 2;
-            xf.x = *(float*)pos; xf.y = *(float*)(pos + 1); xf.z = *(float*)(pos + 2); xf.w = 1.0f;
+        if (hit != &anchor && !(key < ((WpNode_s00ebbfb0*)hit)->key))
+            return hit;
+        return &anchor;
+    }
+};
+struct WpQuaternion_s00ebbfb0 {
+    float x, y, z, w;
+};
+struct WpObjArg_s00ebbfb0 {
+    int* p;
+};
+struct WpCuller {
+    char pad00[0x30];
+    WpKeyTree_s00ebbfb0 known;
+    char pad48[4];
+    WpKeyTree_s00ebbfb0 waypoints;
+    void cull(WpObjArg_s00ebbfb0 a2);
+};
+
+// @ 0x00ebbfb0
+void WpCuller::cull(WpObjArg_s00ebbfb0 a2)
+{
+    if (waypoints.count == 0)
+        return;
+    int* obj = a2.p != 0 ? ((TSlotP1)(VTSLOT_S00EBB4C0(a2.p, 0x5c)))(a2.p, &DAT_01186577) : 0;
+    const Vector3_s00ebb4c0* pos = (const Vector3_s00ebb4c0*)((TSlotP)(VTSLOT_S00EBB4C0(obj, 0x2c)))(obj);
+    WpQuaternion_s00ebbfb0 local;
+    Matrix3 m;
+    int* q = ((PlanetModel_s00ebb4c0*)FUN_00b3d350())->orient(&local, (void*)pos);
+    FUN_0059c190(&m, q);
+    TreeNodeBase_s00ebbf60* node = waypoints.anchor.left;
+    WpKeyTree_s00ebbfb0& tree = waypoints;
+    while (node != &tree.anchor) {
+        WpRef_s00ebbfb0* ref = ((WpNode_s00ebbfb0*)node)->value;
+        unsigned key = ((WpNode_s00ebbfb0*)node)->key;
+        if (known.Find(key) == &known.anchor)
+            ref->Refresh(0);
+        if (ref->IsActive()) {
+            WpXform_s00ebb4c0 xf;
+            xf.position = *pos;
+            xf.w = 1.0f;
             xf.rot = m;
-            ((TSlotV1)(VTSLOT_S00EBB4C0(ref, 0x18)))(ref, &xf);
-            node = (int)FUN_00921580((void*)node);
+            xf.id = 6;
+            xf.type = 2;
+            ref->SetTransform(&xf);
+            node = (TreeNodeBase_s00ebbf60*)FUN_00921580(node);
+        } else {
+            waypoints.count -= 1;
+            TreeNodeBase_s00ebbf60* next = (TreeNodeBase_s00ebbf60*)FUN_00921580(node);
+            FUN_00921880(node, &waypoints.anchor);
+            WpRef_s00ebbfb0* value = ((WpNode_s00ebbfb0*)node)->value;
+            if (value != 0)
+                value->Release();
+            FUN_00f47380(node);
+            node = next;
         }
     }
 }
 
+// A ref-counted object; its vtable pointer is set by each constructor in the chain.
+struct RefCounted_s00ebc120 {
+    const void* vtable;     // +0x00
+    int         mRefCount;  // +0x04
+    RefCounted_s00ebc120()
+    {
+        mRefCount = 0;
+        vtable = g_13ef094;
+    }
+};
+struct WpRegistryBase_s00ebc120 : RefCounted_s00ebc120 {
+    WpRegistryBase_s00ebc120() { vtable = g_148889c; }
+};
+struct PtrTriple_s00ebc120 {
+    unsigned mBegin, mEnd, mCapacity;
+    PtrTriple_s00ebc120() : mBegin(0), mEnd(0), mCapacity(0) {}
+};
+// The waypoint registry (vtable 0x148889c).
+struct WpRegistryObj : WpRegistryBase_s00ebc120 {
+    PtrTriple_s00ebc120   mRecords;   // +0x08 0x50-byte records
+    char                  pad14[8];
+    PtrTriple_s00ebc120   mList;      // +0x1c
+    char                  pad28[8];
+    WpKeyTree_s00ebbfb0   known;      // +0x30
+    char                  pad48[4];
+    WpKeyTree_s00ebbfb0   waypoints;  // +0x4c
+    WpRegistryObj();
+};
+
 // @ 0x00ebc120
-int* __fastcall FUN_00ebc120(int* p)
+WpRegistryObj::WpRegistryObj()
 {
-    p[1]=0; p[0]=0x148889c;
-    p[2]=0; p[3]=0; p[4]=0;
-    p[7]=0; p[8]=0; p[9]=0;
-    p[0xe]=0; p[0xf]=0; p[0x10]=0;
-    int* q = p + 0xd;
-    *q = (int)q;
-    p[0xe]=(int)q;
-    p[0xf]=0;
-    *(char*)(p+0x10)=0;
-    p[0x11]=0;
-    q = p + 0x14;
-    p[0x15]=0; p[0x16]=0; p[0x17]=0;
-    *q = (int)q;
-    p[0x15]=(int)q;
-    p[0x16]=0;
-    *(char*)(p+0x17)=0;
-    p[0x18]=0;
-    return p;
 }
 
 static __forceinline int* WpStub_asg(int* self, int* src)

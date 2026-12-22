@@ -750,21 +750,43 @@ static __forceinline void hkLs_invalidateTims(hkArray_s010f_25f0<hkEntity_s010f_
         hkWorldAgentUtil_invalidateTimOfEntity(entities[i], world->m_collisionInput);
 }
 
+struct hkLsEntity_010f0610
+{
+	char m_pad[0x9a];
+	bool m_fixed;                          // +0x9a
+
+	bool isFixed() const { return m_fixed; }
+};
+struct hkLsConstraintInstance_010f0610
+{
+	void* m_owner;
+	hkLsEntity_010f0610* m_entities[2];    // +0x04
+};
+struct hkLsConstraint_010f0610
+{
+	char m_pad[0x24];
+	hkLsConstraintInstance_010f0610* m_instance;    // +0x24
+};
+template <class T> static inline void hkLsSwap(T& a, T& b)
+{
+	T tmp = a;
+	a = b;
+	b = tmp;
+}
+
 // @ 0x010f0610
 extern "C" void hkLs_sortSchemasOfFixedEntitiesFirst(hkArray_s010f_25f0<hkConstraintSchemaInfo>& schemas, int& numFixed, int startIndex)
 {
-    for (int i = schemas.m_size - startIndex; i < schemas.m_size; i++)
-    {
-        void** p = *(void***)((char*)*(void**)&schemas.m_data[i] + 0x24);
-        if (*(char*)((char*)p[1] + 0x9a) != 0 || *(char*)((char*)p[2] + 0x9a) != 0)
-        {
-            hkConstraintSchemaInfo* dst = &schemas.m_data[numFixed++];
-            hkConstraintSchemaInfo* src = &schemas.m_data[i];
-            hkConstraintSchemaInfo tmp = *dst;
-            *dst = *src;
-            *src = tmp;
-        }
-    }
+	for (int i = schemas.m_size - startIndex; i < schemas.m_size; i++)
+	{
+		const hkLsConstraint_010f0610* constraint = *(hkLsConstraint_010f0610**)&schemas.m_data[i];
+		hkLsEntity_010f0610* const* entities = constraint->m_instance->m_entities;
+		if (entities[0]->isFixed() || entities[1]->isFixed())
+		{
+			const int firstMovable = numFixed++;
+			hkLsSwap(schemas.m_data[firstMovable], schemas.m_data[i]);
+		}
+	}
 }
 // ---- items of slice s010f25f0 end
 
@@ -3764,23 +3786,47 @@ int hkLs_areVelocitiesOk(float scale, const hkConstraintSchemaInfo& info, const 
 	float maxV = *(float*)(*(int*)&input + 0x1a44 + (int)(*(signed char*)(*(int*)&info + 0x18)) * 0x3c) * info.m_08;
 	int found = -1;
 	int i = 0;
-	for (; i < numVelocities - 3; i += 4)
+	if (numVelocities >= 4)
 	{
-		const float* p = velocities + i + 2;
-		float t;
-		t = (float)fabs(p[-2]) * scale;
-		if (t > maxV) { found = i; maxV = t; }
-		t = (float)fabs(p[-1]) * scale;
-		if (t > maxV) { found = i + 1; maxV = t; }
-		t = (float)fabs(p[0]) * scale;
-		if (t > maxV) { found = i + 2; maxV = t; }
-		t = (float)fabs(p[1]) * scale;
-		if (t > maxV) { found = i + 3; maxV = t; }
+		do
+		{
+			const float* p = velocities + i;
+			float t;
+			t = (float)fabs(p[0]) * scale;
+			if (t > maxV)
+			{
+				found = i;
+				maxV = t;
+			}
+			t = (float)fabs(p[1]) * scale;
+			if (t > maxV)
+			{
+				found = i + 1;
+				maxV = t;
+			}
+			t = (float)fabs(p[2]) * scale;
+			if (t > maxV)
+			{
+				found = i + 2;
+				maxV = t;
+			}
+			t = (float)fabs(p[3]) * scale;
+			if (t > maxV)
+			{
+				found = i + 3;
+				maxV = t;
+			}
+			i += 4;
+		} while (i < numVelocities - 3);
 	}
 	for (; i < numVelocities; i++)
 	{
 		float t = (float)fabs(velocities[i]) * scale;
-		if (t > maxV) { found = i; maxV = t; }
+		if (t > maxV)
+		{
+			found = i;
+			maxV = t;
+		}
 	}
 	return found;
 }

@@ -4390,26 +4390,22 @@ struct cStarManager {
 };
 struct RowReader { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
                    virtual void v10(); virtual void v14(); virtual void* Slot18(); };
-struct RowIo     { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-                   virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-                   virtual RowReader* Slot20(); };
 struct RowManager { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
                     virtual void v10(); virtual void v14(); virtual void v18(); virtual void Slot1c();
-                    virtual RowIo* Slot20(); };
+                    virtual RowReader* Slot20(); };
 struct RowVec14 {
     StarVector* mpBegin;
     StarVector* mpEnd;
     StarVector* mpCapacity;
     sp_vector_allocator_s00bb5d80 mAllocator;
     void FUN_00ba8340(void* pFirst, void* pLast);        // 0x00ba8340
-    void FUN_00bb1df0(void* pPos, StarVector* pValue);   // 0x00bb1df0
+    __declspec(noalias) void FUN_00bb1df0(void* pPos, StarVector* pValue);   // 0x00bb1df0
     void FUN_00c77a00(uint n);                           // 0x00c77a00
 };
 void* __cdecl FUN_00baa8b0(void* pFirst, void* pLast, void* pDest);                           // 0x00baa8b0
 void  __cdecl FUN_0093a780(void* pReader, int* pOut, int nCount, int nFlag);                   // 0x0093a780
-void  __cdecl FUN_00bb14a0(void* pSelf, StarVector* pOut);                                     // 0x00bb14a0
-void* __cdecl FUN_00829110(void* pOut, void* pFirst, void* pLast, void* pDest, void* pHint);   // 0x00829110
-void* __cdecl FUN_00f473a0(uint nSize, const void* pName, int a, int b, const void* pFile, int nLine);  // 0x00f473a0
+__declspec(noalias) void  __cdecl FUN_00bb14a0(void* pSelf, StarVector* pOut);                                     // 0x00bb14a0
+void __cdecl FUN_00829110(void* pOut, void* pFirst, void* pLast, void* pDest, void* pHint);   // 0x00829110
 extern "C" char g_13ebb38[];
 extern "C" char g_13f09b4[];
 
@@ -4439,12 +4435,13 @@ void __cdecl FUN_00bb67d0(cStarManager* self, StarVector* rows)
     RowVec14* pRows = (RowVec14*)rows;
     StarVector* beg = pRows->mpBegin;
     StarVector* end = pRows->mpEnd;
-    pRows->FUN_00ba8340(FUN_00baa8b0(end, end, beg), pRows->mpEnd);
+    void* pos = FUN_00baa8b0(end, end, beg);
+    pRows->FUN_00ba8340(pos, pRows->mpEnd);
     pRows->mpEnd -= end - beg;
 
     int count = 0;
-    RowReader* rd = ((RowManager*)self)->Slot20()->Slot20();
-    FUN_0093a780(rd->Slot18(), &count, 1, 0);
+    void* reader = ((RowManager*)self)->Slot20()->Slot18();
+    FUN_0093a780(reader, &count, 1, 0);
     pRows->FUN_00c77a00(count);
 
     for (uint i = 0; i < (uint)count; ++i) {
@@ -4455,12 +4452,13 @@ void __cdecl FUN_00bb67d0(cStarManager* self, StarVector* rows)
             pRows->mpEnd = slot + 1;
             if (slot) {
                 int n2 = tmp.mpEnd - tmp.mpBegin;
-                StarRef* mem = n2 ? (StarRef*)FUN_00f473a0(n2 * 4, g_13f09b4, 0, 0, g_13ebb38, 0xd1) : 0;
+                StarRef* mem = n2 ? (StarRef*)::operator new[](n2 * 4, g_13f09b4, 0, 0, g_13ebb38, 0xd1) : 0;
                 slot->mpBegin = mem;
                 slot->mpEnd = mem;
                 slot->mpCapacity = mem + n2;
-                void* out;
-                slot->mpEnd = (StarRef*)FUN_00829110(&out, tmp.mpBegin, tmp.mpEnd, mem, self);
+                StarRef* out;
+                FUN_00829110(&out, tmp.mpBegin, tmp.mpEnd, mem, self);
+                slot->mpEnd = out;
             }
         } else {
             pRows->FUN_00bb1df0(slot, &tmp);
@@ -6427,12 +6425,46 @@ struct StarRecordState {
     void CachePlanetRecords();
     void SetStarterWorldID(unsigned id, bool update);
 };
-struct StarPair { int lo; int hi; };
-struct StarIndex {
-    int mPad0; int mPad1; int mCount; int* mData;
-    void Remove(int* a, int* b);
+
+// sweep-and-prune grid over two axes: pair list, handles and one sorted edge list per axis
+struct StarGridPair { int mLo, mHi; };
+struct StarGridEdge {
+    int16_t mTag;       // 0 = lower edge, 1 = upper edge, -2 = dead
+    int16_t mHandle;
+    float mPos;
 };
-void FUN_00bbb060(StarIndex* self, int* a, int* b);
+struct StarGridHandle {
+    int mId;            // the next free slot while the handle is unused
+    int mField4;
+    int16_t mMin[2];    // edge index per axis; bit 15: still in the list of new edges
+    int16_t mMax[2];
+};
+struct StarGrid {
+    int mPairMax;                   // +0x00
+    uint32_t mHandleMax;            // +0x04
+    int mnPairs;                    // +0x08
+    StarGridPair* mpPairs;          // +0x0c
+    uint32_t mnHandles;             // +0x10
+    StarGridHandle* mpHandles;      // +0x14
+    uint32_t mnHandlesUsed;         // +0x18
+    uint32_t mFreeHandle;           // +0x1c
+    int mnEdges;                    // +0x20
+    StarGridEdge* mpEdges[2];       // +0x24
+    int mnNewEdges;                 // +0x2c
+    StarGridEdge* mpNewEdges[2];    // +0x30
+
+    uint32_t AllocHandle()
+    {
+        if (mnHandles == mnHandlesUsed) {
+            ++mnHandlesUsed;
+            return mnHandles++;
+        }
+        const uint32_t handle = mFreeHandle;
+        mFreeHandle = mpHandles[handle].mId;
+        ++mnHandles;
+        return handle;
+    }
+};
 struct cStarRecord {
     char pad_0000[0x08];
     uint32_t fields_08, fields_0c, fields_10, fields_14, fields_18, fields_1c;
@@ -6545,30 +6577,6 @@ void StarGridRow2(uint32_t* self)
 
 // ---- grid-table helpers (moved from slice s00bbaa80) -------------------------
 void* __cdecl operator new[](unsigned int, const char*, int, int, int, int);   // 0x00f473a0
-struct GridEdge_bbb710 {
-    uint16_t mTag;
-    int16_t mHandle;
-    float mPos;
-};
-struct GridPair_bbb710 { int mLo, mHi; };
-struct GridHandle_bbb710 {
-    int mId;
-    int mField4;
-    int16_t mMax[2];
-    int16_t mMin[2];
-};
-struct Grid_bbb710 {
-    uint32_t mPairMax;              // +0x00
-    uint32_t mField4;               // +0x04
-    uint32_t mnPairs;               // +0x08
-    GridPair_bbb710* mpPairs;       // +0x0c
-    uint32_t mField10;              // +0x10
-    GridHandle_bbb710* mpHandles;   // +0x14
-    uint32_t mField18[2];           // +0x18
-    uint32_t mnEdges;               // +0x20
-    GridEdge_bbb710* mpEdges[2];    // +0x24
-};
-
 // @ 0x00bbad50
 void StarGridRow3(uint32_t* self)
 {
@@ -6712,35 +6720,28 @@ bool StarGridSlotCmp1(void* self, unsigned slot, int* a, int* b)
     return true;
 }
 
-// @ 0x00bbb060
-void StarIndex_Remove(void* selfp, int* a, int* b, StarIndex* unused)
+// @ 0x00bbb060  grid: remove the pair (a, b)
+void StarIndex_Remove(void* selfp, int* a, int* b)
 {
-    StarIndex* self = (StarIndex*)selfp;
-    int x = a[0];
-    int y = b[0];
+    StarGrid* self = (StarGrid*)selfp;
     int lo, hi;
-    if (x >= y) { lo = y; hi = x; } else { lo = x; hi = y; }
-
-    int n = self->mCount;
-    if (n <= 0)
-        return;
-
-    n = self->mCount;
-    StarPair* p = (StarPair*)self->mData;
-    int i = 0;
-    while (p->lo != lo || p->hi != hi) {
-        ++i;
-        ++p;
-        if (i >= n)
-            return;
+    if (a[0] < b[0]) {
+        lo = a[0];
+        hi = b[0];
+    } else {
+        lo = b[0];
+        hi = a[0];
     }
-    --n;
-    self->mCount = n;
-    p->lo = ((StarPair*)self->mData)[n].lo;
-    p->hi = ((StarPair*)self->mData)[n].hi;
-    ((StarPair*)self->mData)[n].lo = -1;
-    if (unused)
-        return;
+
+    for (int i = 0; i < self->mnPairs; ++i) {
+        StarGridPair& pair = self->mpPairs[i];
+        if (pair.mLo == lo && pair.mHi == hi) {
+            --self->mnPairs;
+            pair = self->mpPairs[self->mnPairs];
+            self->mpPairs[self->mnPairs].mLo = -1;
+            return;
+        }
+    }
 }
 
 // @ 0x00bbb0e0
@@ -6759,93 +6760,57 @@ int StarGridCount(uint32_t* self)
     return (int)self[2] - 1;
 }
 
-// @ 0x00bbb120
-void StarGridInsert(void* p, int a2, float* pa, float* pb, int a5)
+// @ 0x00bbb120  grid insert: one handle at a free slot plus two edges per axis
+uint32_t StarGridInsert(void* p, int id, float* pMin, float* pMax, int field4)
 {
-    uint32_t* self = (uint32_t*)p;
-    uint32_t slot;
+    StarGrid* self = (StarGrid*)p;
+    const uint32_t handle = self->AllocHandle();
 
-    if (self[4] == self[6]) {
-        self[6] = self[6] + 1;
-        slot = self[4];
-        self[4] = slot + 1;
-    } else {
-        slot = self[7];
-        uint32_t next = *(uint32_t*)(slot * 16 + self[5]);
-        self[4] = self[4] + 1;
-        self[7] = next;
+    StarGridHandle* pHandle = &self->mpHandles[handle];
+    pHandle->mId = id;
+    pHandle->mField4 = field4;
+
+    const uint32_t lower = self->mnNewEdges;
+    const uint32_t upper = lower + 1;
+    for (int axis = 0; axis < 2; ++axis) {
+        StarGridEdge* pEdges = self->mpNewEdges[axis];
+        pEdges[lower].mTag = 0;
+        pEdges[lower].mHandle = (int16_t)handle;
+        pEdges[lower].mPos = pMin[axis];
+        pEdges[upper].mTag = 1;
+        pEdges[upper].mHandle = (int16_t)handle;
+        pEdges[upper].mPos = pMax[axis];
+        pHandle->mMin[axis] = (int16_t)(lower | 0x8000);
+        pHandle->mMax[axis] = (int16_t)(upper | 0x8000);
     }
 
-    uint32_t* rec = (uint32_t*)(slot * 16 + self[5]);
-    rec[0] = a2;
-    rec[1] = a5;
-
-    uint32_t base = self[0xb];
-    uint32_t m = self[0xc];
-    int i0 = (int)slot;
-    int i1 = i0 + 1;
-
-    *(short*)(m + i0 * 8 + 0) = 0;
-    *(short*)(m + i0 * 8 + 2) = (short)slot;
-    *(float*)(m + i0 * 8 + 4) = *pa;
-    *(short*)(m + i0 * 8 + 0xa) = (short)slot;
-    *(short*)(m + i1 * 8 + 0) = 1;
-    *(float*)(m + i1 * 8 + 4) = *pb;
-
-    uint32_t e0 = slot | 0xffff8000u;
-    *(uint16_t*)(rec + 2) = (uint16_t)e0;
-    uint32_t e1 = (uint32_t)i1 | 0xffff8000u;
-    *(uint16_t*)(rec + 3) = (uint16_t)e1;
-
-    uint32_t base2 = self[0xd];
-    *(short*)(base2 + i0 * 8 + 0) = 0;
-    *(short*)(base2 + i0 * 8 + 2) = (short)slot;
-    *(float*)(base2 + i0 * 8 + 4) = pa[1];
-    *(short*)(base2 + i1 * 8 + 0) = 1;
-    *(short*)(base2 + i1 * 8 + 2) = (short)slot;
-    *(float*)(base2 + i1 * 8 + 4) = pb[1];
-
-    *(uint16_t*)((char*)rec + 10) = (uint16_t)e0;
-    *(uint16_t*)((char*)rec + 14) = (uint16_t)e1;
-
-    self[0xb] = self[0xb] + 2;
+    self->mnNewEdges += 2;
+    return handle;
 }
 
-// @ 0x00bbb210
-void StarGridErase(uint32_t* self, int slot)
+static inline void SetEdgeTag(StarGrid* grid, int axis, int16_t index, int16_t tag)
 {
-    uint32_t off = (uint32_t)slot * 16;
-    uint32_t* rec = (uint32_t*)(self[5] + off);
-
-    uint16_t i0 = *(uint16_t*)((char*)rec + 0xc);
-    uint16_t i1 = *(uint16_t*)((char*)rec + 8);
-    uint16_t i2 = *(uint16_t*)((char*)rec + 0xe);
-    uint16_t i3 = *(uint16_t*)((char*)rec + 0xa);
-
-    if (i0 & 0x8000u)
-        *(uint16_t*)((char*)self[0xc] + (i0 & 0x7fffu) * 8) = 0xfffe;
+    if (index & 0x8000)
+        grid->mpNewEdges[axis][index & 0x7fff].mTag = tag;
     else
-        *(uint16_t*)((char*)self[9] + (unsigned)(int)(short)i0 * 8) = 0xfffe;
+        grid->mpEdges[axis][index].mTag = tag;
+}
 
-    if (i1 & 0x8000u)
-        *(uint16_t*)((char*)self[0xc] + (i1 & 0x7fffu) * 8) = 0xfffe;
-    else
-        *(uint16_t*)((char*)self[9] + (unsigned)(int)(short)i1 * 8) = 0xfffe;
+// @ 0x00bbb210  grid erase: mark the handle's edges as dead and free its slot
+void StarGridErase(uint32_t* selfRaw, int slot)
+{
+    StarGrid* self = (StarGrid*)selfRaw;
+    StarGridHandle* pHandle = &self->mpHandles[slot];
+    for (int axis = 0; axis < 2; ++axis) {
+        SetEdgeTag(self, axis, pHandle->mMax[axis], -2);
+        SetEdgeTag(self, axis, pHandle->mMin[axis], -2);
+    }
 
-    if (i2 & 0x8000u)
-        *(uint16_t*)((char*)self[0xa] + (i2 & 0x7fffu) * 8) = 0xfffe;
-    else
-        *(uint16_t*)((char*)self[0xd] + (unsigned)(int)(short)i2 * 8) = 0xfffe;
-
-    if (i3 & 0x8000u)
-        *(uint16_t*)((char*)self[0xa] + (i3 & 0x7fffu) * 8) = 0xfffe;
-    else
-        *(uint16_t*)((char*)self[0xd] + (unsigned)(int)(short)i3 * 8) = 0xfffe;
-
-    rec[0] = self[7];
-    rec[1] = 0xffffffffu;
-    self[4] = self[4] - 1;
-    self[7] = (uint32_t)slot;
+    StarGridHandle* pFree = &self->mpHandles[slot];
+    pFree->mId = self->mFreeHandle;
+    pFree->mField4 = -1;
+    --self->mnHandles;
+    self->mFreeHandle = slot;
 }
 
 // @ 0x00bbb2e0
@@ -6902,76 +6867,83 @@ void StarGridMeasure(void* p)
     }
 }
 
-// @ 0x00bbb400
-uint32_t* StarGridAlloc2(uint32_t pool, uint32_t n)
+// @ 0x00bbb400  grid allocation, two axes
+
+uint32_t* StarGridAlloc2(uint32_t nHandles, uint32_t nPairs)
 {
-    uint32_t* g = (uint32_t*)EAAllocate(0x38, "Simulator", 0, 0, 0, 0);
-    g[0] = n;
-    g[0xb] = 0;
-    g[8] = 0;
-    g[2] = 0;
-    g[4] = 0;
-    g[6] = 0;
-    g[1] = pool;
+    StarGrid* grid = (StarGrid*)EAAllocate(0x38, "Simulator", 0, 0, 0, 0);
+    grid->mnNewEdges = 0;
+    grid->mnEdges = 0;
+    grid->mnPairs = 0;
+    grid->mnHandles = 0;
+    grid->mnHandlesUsed = 0;
+    grid->mPairMax = nPairs;
+    grid->mHandleMax = nHandles;
 
-    g[3] = (uint32_t)(int)EAAllocate(n * 8, "Simulator", 0, 0, 0, 0);
-    g[5] = (uint32_t)(int)EAAllocate(pool * 0x10, "Simulator", 0, 0, 0, 0);
-
-    uint32_t* p = g + 0xc;
-    int k = 2;
-    do {
-        p[-3] = (uint32_t)(int)EAAllocate(pool * 16, "Simulator", 0, 0, 0, 0);
-        p[0] = (uint32_t)(int)EAAllocate(pool * 16, "Simulator", 0, 0, 0, 0);
-        ++p;
-        --k;
-    } while (k != 0);
-
-    return g;
+    grid->mpPairs = new("Simulator", 0, 0, 0, 0) StarGridPair[nPairs];
+    grid->mpHandles = new("Simulator", 0, 0, 0, 0) StarGridHandle[nHandles];
+    for (int axis = 0; axis < 2; ++axis) {
+        grid->mpEdges[axis] = new("Simulator", 0, 0, 0, 0) StarGridEdge[nHandles * 2];
+        grid->mpNewEdges[axis] = new("Simulator", 0, 0, 0, 0) StarGridEdge[nHandles * 2];
+    }
+    return (uint32_t*)grid;
 }
 
-// @ 0x00bbb500
-struct StarGridE8 { uint32_t a, b; };
-struct StarGridE20 { uint32_t v[5]; };
-uint32_t* StarGridAlloc3(uint32_t pool, uint32_t n)
+// @ 0x00bbb500  grid allocation, three axes
+struct StarGridHandle3 {
+    int mId;
+    int mField4;
+    int16_t mMin[3];
+    int16_t mMax[3];
+};
+struct StarGrid3 {
+    int mPairMax;                   // +0x00
+    uint32_t mHandleMax;            // +0x04
+    int mnPairs;                    // +0x08
+    StarGridPair* mpPairs;          // +0x0c
+    uint32_t mnHandles;             // +0x10
+    StarGridHandle3* mpHandles;     // +0x14
+    uint32_t mnHandlesUsed;         // +0x18
+    uint32_t mFreeHandle;           // +0x1c
+    int mnEdges;                    // +0x20
+    StarGridEdge* mpEdges[3];       // +0x24
+    int mnNewEdges;                 // +0x30
+    StarGridEdge* mpNewEdges[3];    // +0x34
+};
+
+uint32_t* StarGridAlloc3(uint32_t nHandles, uint32_t nPairs)
 {
-    uint32_t* g = (uint32_t*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
-    g[0] = n;
-    g[0xc] = 0;
-    g[8] = 0;
-    g[2] = 0;
-    g[4] = 0;
-    g[6] = 0;
-    g[1] = pool;
+    StarGrid3* grid = (StarGrid3*)EAAllocate(0x40, "Simulator", 0, 0, 0, 0);
+    grid->mnNewEdges = 0;
+    grid->mnEdges = 0;
+    grid->mnPairs = 0;
+    grid->mnHandles = 0;
+    grid->mnHandlesUsed = 0;
+    grid->mPairMax = nPairs;
+    grid->mHandleMax = nHandles;
 
-    g[3] = (uint32_t)(int)new("Simulator", 0, 0, 0, 0) StarGridE8[n];
-    g[5] = (uint32_t)(int)new("Simulator", 0, 0, 0, 0) StarGridE20[pool];
-
-    uint32_t* p = g + 0xd;
-    uint32_t cnt = pool * 2;
-    int k = 3;
-    do {
-        p[-4] = (uint32_t)(int)new("Simulator", 0, 0, 0, 0) StarGridE8[cnt];
-        p[0] = (uint32_t)(int)new("Simulator", 0, 0, 0, 0) StarGridE8[cnt];
-        ++p;
-        --k;
-    } while (k != 0);
-
-    return g;
+    grid->mpPairs = new("Simulator", 0, 0, 0, 0) StarGridPair[nPairs];
+    grid->mpHandles = new("Simulator", 0, 0, 0, 0) StarGridHandle3[nHandles];
+    for (int axis = 0; axis < 3; ++axis) {
+        grid->mpEdges[axis] = new("Simulator", 0, 0, 0, 0) StarGridEdge[nHandles * 2];
+        grid->mpNewEdges[axis] = new("Simulator", 0, 0, 0, 0) StarGridEdge[nHandles * 2];
+    }
+    return (uint32_t*)grid;
 }
 
-// @ 0x00bbb600
+// @ 0x00bbb600  grid pass: swap a record down its own measure list
 void StarGridSiftDownEq1(uint32_t* selfRaw, int slot, int index, char doCmp)
 {
-    Grid_bbb710* self = (Grid_bbb710*)selfRaw;
-    GridEdge_bbb710* begin = self->mpEdges[slot];
-    GridHandle_bbb710* h = &self->mpHandles[index];
-    GridEdge_bbb710* e = begin + h->mMax[slot];
-    GridEdge_bbb710* p = e - 1;
+    StarGrid* self = (StarGrid*)selfRaw;
+    StarGridEdge* begin = self->mpEdges[slot];
+    StarGridHandle* h = &self->mpHandles[index];
+    StarGridEdge* e = begin + h->mMin[slot];
+    StarGridEdge* p = e - 1;
     for (; p >= begin; --p, --e) {
         if (!(p->mPos > e->mPos))
             return;
-        if ((short)p->mTag != -2) {
-            GridHandle_bbb710* other = &self->mpHandles[p->mHandle];
+        if (p->mTag != -2) {
+            StarGridHandle* other = &self->mpHandles[p->mHandle];
             if (p->mTag == 1) {
                 if (doCmp && StarGridSlotCmp0(self, slot, (int*)h, (int*)other) && self->mnPairs != self->mPairMax) {
                     int lo, hi;
@@ -6982,36 +6954,36 @@ void StarGridSiftDownEq1(uint32_t* selfRaw, int slot, int index, char doCmp)
                         lo = other->mId;
                         hi = h->mId;
                     }
-                    GridPair_bbb710* d = &self->mpPairs[self->mnPairs];
+                    StarGridPair* d = &self->mpPairs[self->mnPairs];
                     d->mLo = lo;
                     d->mHi = hi;
                     ++self->mnPairs;
                 }
-                ++other->mMin[slot];
-            } else {
                 ++other->mMax[slot];
+            } else {
+                ++other->mMin[slot];
             }
         }
-        --h->mMax[slot];
-        GridEdge_bbb710 t = *e;
+        --h->mMin[slot];
+        StarGridEdge t = *e;
         *e = *p;
         *p = t;
     }
 }
 
-// @ 0x00bbb710
+// @ 0x00bbb710  grid pass: swap a record up its own measure list
 void StarGridSiftUpEq0(uint32_t* selfRaw, int slot, int index, char doCmp)
 {
-    Grid_bbb710* self = (Grid_bbb710*)selfRaw;
-    GridHandle_bbb710* h = &self->mpHandles[index];
-    GridEdge_bbb710* end = self->mpEdges[slot] + self->mnEdges;
-    GridEdge_bbb710* e = self->mpEdges[slot] + h->mMin[slot];
-    GridEdge_bbb710* p = e + 1;
+    StarGrid* self = (StarGrid*)selfRaw;
+    StarGridHandle* h = &self->mpHandles[index];
+    StarGridEdge* end = self->mpEdges[slot] + self->mnEdges;
+    StarGridEdge* e = self->mpEdges[slot] + h->mMax[slot];
+    StarGridEdge* p = e + 1;
     for (; p < end; ++p, ++e) {
         if (!(e->mPos > p->mPos))
             return;
-        if ((short)p->mTag != -2) {
-            GridHandle_bbb710* other = &self->mpHandles[p->mHandle];
+        if (p->mTag != -2) {
+            StarGridHandle* other = &self->mpHandles[p->mHandle];
             if (p->mTag == 0) {
                 if (doCmp && StarGridSlotCmp0(self, slot, (int*)h, (int*)other) && self->mnPairs != self->mPairMax) {
                     int lo, hi;
@@ -7022,90 +6994,77 @@ void StarGridSiftUpEq0(uint32_t* selfRaw, int slot, int index, char doCmp)
                         lo = other->mId;
                         hi = h->mId;
                     }
-                    GridPair_bbb710* d = &self->mpPairs[self->mnPairs];
+                    StarGridPair* d = &self->mpPairs[self->mnPairs];
                     d->mLo = lo;
                     d->mHi = hi;
                     ++self->mnPairs;
                 }
-                --other->mMax[slot];
-            } else {
                 --other->mMin[slot];
+            } else {
+                --other->mMax[slot];
             }
         }
-        ++h->mMin[slot];
-        GridEdge_bbb710 t = *e;
+        ++h->mMax[slot];
+        StarGridEdge t = *e;
         *e = *p;
         *p = t;
     }
 }
 
-// @ 0x00bbb820
-void StarGridResolveEq1(uint32_t* self, int slot, int index, char doCmp)
+// @ 0x00bbb820  grid pass: move a lower edge up its axis, removing the pairs it leaves
+void StarGridResolveEq1(uint32_t* selfRaw, int axis, int index, char removePairs)
 {
-    uint32_t count = self[8];
-    uint32_t* all = (uint32_t*)self[9 + slot];
-    uint32_t* end = all + count * 2;
-    int* h = (int*)(self[5] + index * 16);
-    uint32_t* e = all + *(short*)((char*)h + 8 + slot * 2) * 2;
-    uint32_t* p = e + 2;
-    for (; p < end; p += 2, e += 2) {
-        if (!(*(float*)(e + 1) > *(float*)(p + 1)))
+    StarGrid* self = (StarGrid*)selfRaw;
+    StarGridEdge* end = self->mpEdges[axis] + self->mnEdges;
+    StarGridHandle* h = &self->mpHandles[index];
+    StarGridEdge* e = self->mpEdges[axis] + h->mMin[axis];
+    StarGridEdge* p = e + 1;
+    for (; p < end; ++p, ++e) {
+        if (!(e->mPos > p->mPos))
             return;
-        if ((short)*(uint16_t*)p != -2) {
-            int* other = (int*)(self[5] + *(short*)((char*)p + 2) * 16);
-            if (*(uint16_t*)p == 1) {
-                if (doCmp && StarGridSlotCmp0(self, slot, h, other))
-                    FUN_00bbb060((StarIndex*)self, h, other);
-                --*(short*)((char*)other + 0xc + slot * 2);
+        if (p->mTag != -2) {
+            StarGridHandle* other = &self->mpHandles[p->mHandle];
+            if (p->mTag == 1) {
+                if (removePairs && StarGridSlotCmp0(self, axis, (int*)h, (int*)other))
+                    StarIndex_Remove(self, (int*)h, (int*)other);
+                --other->mMax[axis];
             } else {
-                --*(short*)((char*)other + 8 + slot * 2);
+                --other->mMin[axis];
             }
         }
-        ++*(short*)((char*)h + 8 + slot * 2);
-        uint32_t t0 = e[0], t1 = e[1];
-        e[0] = p[0]; e[1] = p[1];
-        p[0] = t0; p[1] = t1;
+        ++h->mMin[axis];
+        StarGridEdge t = *e;
+        *e = *p;
+        *p = t;
     }
 }
 
-// @ 0x00bbb900
-void StarGridResolveEq0(uint32_t* self, int slot, int index, char doCmp)
+// @ 0x00bbb900  grid pass: move an upper edge down its axis, removing the pairs it leaves
+void StarGridResolveEq0(uint32_t* selfRaw, int axis, int index, char removePairs)
 {
-    int* a = (int*)(self[5] + index * 16);
-    int* list = (int*)self[9 + slot];
-    int* cur = list + (int)(short)*(uint16_t*)((char*)a + 0xc + slot * 2) * 2;
-    int* prev = cur - 2;
-
-    if ((uint32_t*)prev < (uint32_t*)list)
-        return;
-
-    do {
-        if (!(((float*)cur)[1] > ((float*)prev)[1]))
+    StarGrid* self = (StarGrid*)selfRaw;
+    StarGridEdge* begin = self->mpEdges[axis];
+    StarGridHandle* h = &self->mpHandles[index];
+    StarGridEdge* e = begin + h->mMax[axis];
+    StarGridEdge* p = e - 1;
+    for (; p >= begin; --p, --e) {
+        if (!(p->mPos > e->mPos))
             return;
-
-        uint32_t tag = *(uint16_t*)cur;
-        if (tag != 0xfffeu) {
-            int* other = (int*)(self[5] + (int)(short)*(uint16_t*)((char*)cur + 2) * 16);
-            if (tag == 0) {
-                if (doCmp && StarGridSlotCmp0(self, slot, a, other))
-                    StarIndex_Remove(0, a, other, (StarIndex*)self);
-                ++*(uint16_t*)((char*)other + 8 + slot * 2);
+        if (p->mTag != -2) {
+            StarGridHandle* other = &self->mpHandles[p->mHandle];
+            if (p->mTag == 0) {
+                if (removePairs && StarGridSlotCmp0(self, axis, (int*)h, (int*)other))
+                    StarIndex_Remove(self, (int*)h, (int*)other);
+                ++other->mMin[axis];
             } else {
-                ++*(uint16_t*)((char*)other + 0xc + slot * 2);
+                ++other->mMax[axis];
             }
         }
-
-        --*(uint16_t*)((char*)a + 0xc + slot * 2);
-
-        int t0 = *cur, t1 = cur[1];
-        *cur = *prev;
-        cur[1] = prev[1];
-        *prev = t0;
-        prev[1] = t1;
-
-        cur -= 2;
-        prev -= 2;
-    } while ((uint32_t*)prev >= (uint32_t*)list);
+        --h->mMax[axis];
+        StarGridEdge t = *e;
+        *e = *p;
+        *p = t;
+    }
 }
 }  // namespace n00bbaa80
 

@@ -2370,26 +2370,43 @@ int D_00548860::FUN_00548860(int a4, int a8)
 
 // ---------------------------------------------------------------- slice s00548d90 (nonmatching: two-wstring + variant copy ctor)
 namespace s00548d90 {
-struct WStrE { void AllocateSelf(int first, int last); };   // 0x00423820
-extern void VariantAssign(void* dst, void* src);
+// Retail thiscall on the string sub-object of the element (this = the field).
+struct WStrE {
+    void AllocateSelf(int first, int last);                    // 0x00423820
+};
 
-struct Obj44 {
-    char mPad[0x200];
-    int* FUN_00548d90(int* param_2);
+struct WString : WStrE {
+    int mBegin;
+    int mEnd;
+    int mCapacity;
+    int mAllocator;
+    WString(const WString& x) : mBegin(0), mEnd(0), mCapacity(0) { AllocateSelf(x.mBegin, x.mEnd); }
+};
+struct VariantE {
+    char mData[16];
+    unsigned short mFlags;
+    unsigned short mTypeId;
+    VariantE(const VariantE& x, unsigned short type) : mFlags(0), mTypeId(0)
+    {
+        if (type == 0)
+            *this = x;
+        else
+            Construct(x, 0);
+    }
+    VariantE& operator=(const VariantE& x);                    // 0x00542b80
+    bool Construct(const VariantE& x, unsigned short type);    // 0x00542c30
+};
+struct NamedValue {
+    WString mName;
+    WString mValue;
+    VariantE mVariant;
+    NamedValue(const NamedValue& x);
 };
 
 // @ 0x00548d90
-int* Obj44::FUN_00548d90(int* param_2)
+NamedValue::NamedValue(const NamedValue& x)
+    : mName(x.mName), mValue(x.mValue), mVariant(x.mVariant, 0)
 {
-    int* p = (int*)this;
-    p[0] = 0; p[1] = 0; p[2] = 0;
-    ((WStrE*)(p))->AllocateSelf(param_2[0], param_2[1]);
-    p[4] = 0; p[5] = 0; p[6] = 0;
-    ((WStrE*)(p + 4))->AllocateSelf(param_2[4], param_2[5]);
-    *(unsigned short*)(p + 0xc) = 0;
-    *(unsigned short*)((char*)p + 0x32) = 0;
-    VariantAssign(p + 8, param_2 + 8);
-    return p;
 }
 }  // namespace s00548d90
 

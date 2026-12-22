@@ -47,7 +47,6 @@
 00ec2250  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec2a70  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec2ce0  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE
-00ec66a0   234  SP::cTestScript::OnAuth: adopt/release of the ref-counted auth object, the AuthManager polls (vtable 0x58 / 0x24), the buffer clear and the CalloutMessageBox fallback are all present; not byte-exact because MSVC keeps the object in ebx across the two vtable calls where the source reloads it; 237 vs 290 bytes. equiv: FAIL (5/5 valid inputs, ours faults where the original returns); flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00ec70d0 523  drag-reindex path reconstructed: two ComputeRect temporaries, float SetPos delta, camera-relative index query and the 10-entry value-shift loop; retail keeps more values live in xmm/fpu registers so the byte layout differs (380 vs 587).; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ec7320  0  other: restored from match/slices/s00ec6e00/s00ec6e00.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ec73c0  -  regalloc: complete body (cell highlight); same calls, stores and branches as retail; only register choice differs; quick check EQUIVALENT by register renaming; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

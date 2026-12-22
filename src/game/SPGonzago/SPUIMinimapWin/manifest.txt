@@ -30,3 +30,4 @@
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0c1f0@cSPUIMinimapWin@@QAEXPAM@Z  00e0c1f0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?SetFade@cFadeMode_s00e0_c2a0@@QAEXM@Z  00e0c2a0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  @FUN_00e0ea40@12  00e0ea40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?ProjectCenter@cSPUIMinimapWin@@QAEDPAM0PAX@Z  00e0bcb0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

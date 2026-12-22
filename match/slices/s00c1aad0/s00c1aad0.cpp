@@ -136,10 +136,15 @@ public:
     char pad2b4[0xb20 - 0x2b4];
     SpeciesData* mpSpecies;          // +0xb20
     char padb24[0xb58 - 0xb24];
-    unsigned int mMovePad0 : 8;      // +0xb58 bits 0..7
-    unsigned int mbFlagB8 : 1;       // +0xb58 bit 8
-    unsigned int mbFlagB9 : 1;       // +0xb58 bit 9
-    unsigned int mMovePad1 : 22;     // +0xb58 bits 10..31
+    union {
+        unsigned int mMoveWord;      // +0xb58
+        struct {
+            unsigned int mMovePad0 : 8;      // +0xb58 bits 0..7
+            unsigned int mbFlagB8 : 1;       // +0xb58 bit 8
+            unsigned int mbFlagB9 : 1;       // +0xb58 bit 9
+            unsigned int mMovePad1 : 22;     // +0xb58 bits 10..31
+        };
+    };
     char padb5c[0xb80 - 0xb5c];
     float mStealthRate;              // +0xb80
     char padb84[0xbb0 - 0xb84];
@@ -155,9 +160,18 @@ public:
     int mF98;                        // +0xf98
     char padf9c[4];
     int mFA0;                        // +0xfa0
-    unsigned int mFA4Pad0 : 5;       // +0xfa4 bits 0..4
-    unsigned int mbSpeedBoost : 1;   // +0xfa4 bit 5
-    unsigned int mFA4Pad1 : 26;      // +0xfa4 bits 6..31
+    union {
+        unsigned int mFA4;           // +0xfa4
+        struct {
+            unsigned int mFA4Pad0 : 5;       // +0xfa4 bits 0..4
+            volatile unsigned int mbSpeedBoost : 1;   // +0xfa4 bit 5
+            unsigned int mFA4Pad1 : 26;      // +0xfa4 bits 6..31
+        };
+        struct {
+            unsigned int mFA4Lo : 5;                  // +0xfa4 bits 0..4
+            volatile unsigned int mFA4Hi : 27;        // +0xfa4 bits 5..31 (bit 0 = speed boost)
+        };
+    };
 
     float FUN_00c0ce80(int a, int b);                               // 0x00c0ce80 (ret 8)
     void FUN_00c15dc0(float f);                                     // 0x00c15dc0 (ret 4)
@@ -173,6 +187,7 @@ public:
     void SetSprinting(bool sprint);
     void SetStealthed(bool enable, bool force);
     void FUN_00c1b020(int arg);
+    __forceinline void UpdateSpeed(int baseSpeed);
 };
 
 // A creature as seen through its target interface.
@@ -364,6 +379,16 @@ public:
 IAudioSystem* GetSystemAT();                                        // 0x00a206f0
 void Start3dSoundByName(uint32_t id, void* listener, float x, float y, float z);  // 0x00571f80
 
+__forceinline void cSPCreatureBase::UpdateSpeed(int baseSpeed)
+{
+    float speed;
+    if (mbBB0)
+        speed = FUN_00c0ce80(2, 1) + kSprintBonus;
+    else
+        speed = FUN_00c0ce80(baseSpeed, 0);
+    mTurnRate = speed;
+}
+
 // @ 0x00c1aad0
 void cSPCreatureBase::FUN_00c1aad0(unsigned int ms)
 {
@@ -372,37 +397,32 @@ void cSPCreatureBase::FUN_00c1aad0(unsigned int ms)
     if (mode9 || mode8) {
         unsigned int timer = mBB4;
         if (mbBB0) {
-            SpeciesData* sp = mpSpecies;
-            float pitch = sp->mSprintPitch;
-            if (timer <= sp->mSprintTime && (pitch <= 0.0f || mE58 > 0.0f)) {
-                FUN_00c15dc0((ms * 0.001f) * pitch);
-                mBB4 = timer + ms;
+            if (timer > mpSpecies->mSprintTime || (mpSpecies->mSprintPitch > 0.0f && mE58 <= 0.0f)) {
+                mbBB0 = false;
+                mBB4 = mpSpecies->mSprintTime;
+                unsigned int rest = mFA4Hi;
+                mbSpeedBoost = false;
+                if (rest & 1) {
+                    mFA0 -= mpSpecies->mSprintRate;
+                    UpdateSpeed(mF98);
+                }
+                int idx = FUN_00c0c080(0x27);
+                if (idx == -1)
+                    idx = FUN_00c0c080(0x50);
+                FUN_00c197a0(idx);
                 return;
             }
-            mbBB0 = false;
-            mBB4 = sp->mSprintTime;
-            if (mbSpeedBoost) {
-                mbSpeedBoost = false;
-                mFA0 -= sp->mSprintRate;
-                float speed;
-                if (mbBB0)
-                    speed = FUN_00c0ce80(2, 1) + kSprintBonus;
-                else
-                    speed = FUN_00c0ce80(mF98, 0);
-                mTurnRate = speed;
-            }
-            int idx = FUN_00c0c080(0x27);
-            if (idx == -1)
-                idx = FUN_00c0c080(0x50);
-            FUN_00c197a0(idx);
+            FUN_00c15dc0((ms * 0.001f) * mpSpecies->mSprintPitch);
+            mBB4 += ms;
             return;
         }
-        if (timer != 0) {
+        if (timer > 0) {
             unsigned int dec = (unsigned int)((float)ms * mpSpecies->mSprintScale);
-            if (timer >= dec)
-                mBB4 = timer - dec;
-            else
+            if (timer < dec) {
                 mBB4 = 0;
+                return;
+            }
+            mBB4 = timer - dec;
         }
     }
 }
