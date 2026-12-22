@@ -546,25 +546,43 @@ void cAmbienceLayer::CalculateWeightedAveragePosition()
     }
 }
 
+__forceinline AmbVec3 Add(const AmbVec3& a, const AmbVec3& b)
+{
+    AmbVec3 vResult;
+    vResult.x = a.x + b.x;
+    vResult.y = a.y + b.y;
+    vResult.z = a.z + b.z;
+    return vResult;
+}
+
+__forceinline AmbVec3 Scale(const AmbVec3& v, float f)
+{
+    AmbVec3 vResult;
+    vResult.x = v.x * f;
+    vResult.y = v.y * f;
+    vResult.z = v.z * f;
+    return vResult;
+}
+
+__forceinline float Dot(const AmbVec3& a, const AmbVec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+__forceinline float Length(const AmbVec3& v) { return (float)sqrt(Dot(v, v)); }
+__forceinline AmbVec3 Normalize(const AmbVec3& v)
+{
+    return Scale(v, 1.0f / (float)sqrt(v.y * v.y + (v.x * v.x + v.z * v.z)));   // the original adds x and z first here
+}
+
+// Moves the current position towards the target at mSpeed, without passing it.
 // @ 0x00a35420
 void LerpVector3::Update(float dt)
 {
-    float targetX = mTarget.x;
-    if (mCurrent.x == targetX && mCurrent.y == mTarget.y && mCurrent.z == mTarget.z)
+    if (mCurrent.x == mTarget.x && mCurrent.y == mTarget.y && mCurrent.z == mTarget.z)
         return;
-
-    float dx = targetX - mCurrent.x;
-    float dy = mTarget.y - mCurrent.y;
-    float dz = mTarget.z - mCurrent.z;
-    float lenSq = dy * dy + (dz * dz + dx * dx);
-    float invLen = (float)(1.0 / sqrt((double)lenSq));
-    float dist = (float)sqrt((double)((dy * dy + dz * dz) + (targetX - mCurrent.x) * (targetX - mCurrent.x)));
-    float step = mSpeed * dt;
-    if (dist < step)
-        step = dist;
-    mCurrent.x += (invLen * dx) * step;
-    mCurrent.y += (invLen * dy) * step;
-    mCurrent.z += (invLen * dz) * step;
+    const AmbVec3 vDirection = Normalize(Subtract(mTarget, mCurrent));
+    const float fDistance = Length(Subtract(mTarget, mCurrent));
+    float fStep = mSpeed * dt;
+    if (fStep > fDistance)
+        fStep = fDistance;
+    mCurrent = Add(mCurrent, Scale(vDirection, fStep));
 }
 
 // @ 0x00a35570
