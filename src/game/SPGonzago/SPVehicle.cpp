@@ -2309,13 +2309,34 @@ void InsertClosest(RefCounted** slot, int a, int count, int b, RefCounted* item,
 class cRefObj16 {
 public:
     virtual void v000();                                 // +0x00
-    virtual void v004();                                 // +0x04
+    virtual void AddRef();                               // +0x04
     virtual void Release();                              // +0x08
 };
+// SP::tWeaponInfo as the vector functions see it (the weapon tool is reference-counted through its second vtable slot).
 struct tSlot16 {
     cRefObj16* mpObj;                                    // +0x00
-    uint8_t    pad004[0x0c];                             // +0x04 .. +0x0f
+    int        mToolIndex;                               // +0x04
+    int        mAnimationGroup;                          // +0x08
+    bool       mbIsAnimating;                            // +0x0c
+
+    tSlot16(const tSlot16& x)
+        : mpObj(x.mpObj)
+    {
+        if (mpObj)
+            mpObj->AddRef();
+        mToolIndex = x.mToolIndex;
+        mAnimationGroup = x.mAnimationGroup;
+        mbIsAnimating = x.mbIsAnimating;
+    }
 };
+tSlot16* UninitializedMoveStart(tSlot16* first, tSlot16* last, tSlot16* dest);    // 0x00c9f0a0
+tSlot16* UninitializedMoveCommit(tSlot16* first, tSlot16* last, tSlot16* dest);   // 0x00c9f0f0
+static __forceinline tSlot16* UninitializedMove(tSlot16* first, tSlot16* last, tSlot16* dest)
+{
+    tSlot16* const result = UninitializedMoveStart(first, last, dest);
+    UninitializedMoveCommit(first, last, dest);
+    return result;
+}
 class cRefObj24 {
 public:
     virtual void v000();                                 // +0x00
@@ -2330,6 +2351,7 @@ extern tSlot24* __cdecl FUN_00ca0da0(tSlot24* pLast, tSlot24* pEnd, tSlot24* pFi
 class cSlotVector16 {
 public:
     tSlot16* Erase(tSlot16* pFirst, tSlot16* pLast);
+    void DoInsertValue(tSlot16* position, const tSlot16& value);   // 0x00ca9d20
 
     tSlot16* mpBegin;                                    // +0x00
     tSlot16* mpEnd;                                      // +0x04
@@ -7048,8 +7070,30 @@ tSlot16* __thiscall cSlotVector16::Erase(tSlot16* pFirst, tSlot16* pLast)
 }
 
 // @ 0x00ca9d20
-void __cdecl FUN_00ca9d20()
+void cSlotVector16::DoInsertValue(tSlot16* position, const tSlot16& value)
 {
+    if (mpEnd != mpCapacity) {
+        const tSlot16* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new ((void*)mpEnd) tSlot16(*(mpEnd - 1));
+        FUN_00ca0ef0((E16*)position, (E16*)(mpEnd - 1), (E16*)mpEnd);
+        ((RefOps*)position)->AssignB((RefOps*)pValue);
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+        tSlot16* const pNewData = nNewSize ? (tSlot16*)operator new[](nNewSize * sizeof(tSlot16), "Simulator", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+        tSlot16* pNewEnd = UninitializedMove(mpBegin, position, pNewData);
+        ::new ((void*)pNewEnd) tSlot16(value);
+        ++pNewEnd;
+        pNewEnd = UninitializedMove(position, mpEnd, pNewEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
 }
 
 // @ 0x00ca9e90

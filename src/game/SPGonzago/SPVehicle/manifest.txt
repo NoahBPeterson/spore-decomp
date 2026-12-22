@@ -116,3 +116,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?CopyConstruct@NodeCore@@QAEPAU1@ABU1@@Z  00cb02a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?DoInsertValue@Ht@@QAE?AUInsertResult@@ABUValue@@_N@Z  00cb1110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca6ff0@Self6ff0@@QAEXPAX@Z  00ca6ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?DoInsertValue@cSlotVector16@@QAEXPAUtSlot16@@ABU2@@Z  00ca9d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
