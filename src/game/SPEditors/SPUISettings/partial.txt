@@ -7,4 +7,3 @@
 00604260  -  SP::cGraphicsTab::Init: stub (large). Earlier, fuller draft: match/slices/s00603820/s00603820.cpp (left behind by the migration); start from it.
 006045c0  -  SP::cGraphicsTab::DoMessageTab: stub (large). Earlier, fuller draft: match/slices/s00603820/s00603820.cpp (left behind by the migration); start from it. [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in ret#0 esp]
 00604890  -  cSPEditorVerbIcon::Shutdown candidate (1196 B): outline port only (layout/init, winproc add, per-slot icon loop, layout teardown)
-00604d40  -  SP::cSPUISettings::DoMessage candidate (1166 B): message-dispatch skeleton only; match/slices/s00604890/s00604890.cpp mentions this address and may hold an earlier draft.
