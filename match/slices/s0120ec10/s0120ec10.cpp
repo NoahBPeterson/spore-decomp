@@ -522,3 +522,46 @@ void Build_0120cab0(void (*initialize)())
         initialize();
     }
 }
+
+// Retail cleanup group 0x0120cdd0; FuncInfo 0x14fa5d8.
+extern "C" char g_14037fc[];
+struct TagLocal_0120cdd0_00697b70 {
+    unsigned char mUnmodeled[4];
+    TagLocal_0120cdd0_00697b70();
+    ~TagLocal_0120cdd0_00697b70();
+};
+struct TaggedAllocation_0120cdd0_00f47410 {
+    unsigned int mUnmodeled;
+    static void* operator new(unsigned int size, const char* tag,
+        unsigned int flags, unsigned int reserved, unsigned int file, unsigned int line);
+    static void operator delete(void* storage, const char* tag,
+        unsigned int flags, unsigned int reserved, unsigned int file, unsigned int line);
+    __forceinline TaggedAllocation_0120cdd0_00f47410(void (*initialize)()) { initialize(); }
+};
+void Build_0120cdd0(void (*initialize)())
+{
+    TagLocal_0120cdd0_00697b70 local;
+    new (g_14037fc, 0, 0, 0, 0) TaggedAllocation_0120cdd0_00f47410(initialize);
+}
+
+// Retail cleanup group 0x01213ae0; FuncInfo 0x15019d0.
+extern "C" char g_13eb8a4[];
+struct TagLocal_01213ae0_007a9610 {
+    unsigned char mUnmodeled[12];
+    TagLocal_01213ae0_007a9610();
+    ~TagLocal_01213ae0_007a9610();
+};
+struct TaggedAllocation_01213ae0_00f47410 {
+    unsigned int mUnmodeled;
+    static void* operator new(unsigned int size, const char* tag,
+        unsigned int flags, unsigned int reserved, unsigned int file, unsigned int line);
+    static void operator delete(void* storage, const char* tag,
+        unsigned int flags, unsigned int reserved, unsigned int file, unsigned int line);
+    __forceinline TaggedAllocation_01213ae0_00f47410(void (*initialize)()) { initialize(); }
+};
+void Build_01213ae0(void (*initialize)())
+{
+    new (g_13eb8a4, 0, 0, 0, 0) TaggedAllocation_01213ae0_00f47410(initialize);
+    TagLocal_01213ae0_007a9610 local;
+    initialize();
+}
