@@ -4887,7 +4887,7 @@ unsigned cRetailLightingWorld::AddLight(const cSPVector3& position, const cSPCol
     if (info->mGlobal || nCells > 0x10) {
         ((Vec8b*)&info->mCells)->resize(1);
         info->mCells.mpBegin[0].mCellID = -1;
-        const bool wasEmpty = (mGlobalLights.mLightArray.empty());
+        const bool wasEmpty = (mGlobalLights.mLightArray.mpBegin == mGlobalLights.mLightArray.mpEnd);
         ((cLightingWorld_s0070_8100*)this)->AddLocalSample(id, 0, (SampleVec*)&mGlobalLights);
         if (wasEmpty) {
             for (eastl::intrusive_list_node* node = mGlobalSamples.mAnchor.mpNext; node != &mGlobalSamples.mAnchor; node = node->mpNext)
