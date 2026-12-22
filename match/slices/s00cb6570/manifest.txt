@@ -4,3 +4,4 @@ slices/s00cb6570/s00cb6570.cpp  ?SP_CombatLineTest@@YAXPAX0M00PAUCtxObj@@0@Z  00
 slices/s00cb6570/s00cb6570.cpp  ?DestroyRefs@GameObject@@QAEXXZ  00cb6ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00cb6570/s00cb6570.cpp  ?RemoveOwner@GameObject@@QAEXXZ  00cb6d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00cb6570/s00cb6570.cpp  ?_virtual_dtor@GameObject@@QAEPAU1@E@Z  00cb6fe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00cb6570/s00cb6570.cpp  ?SetForwardDir@GameObject@@QAEXPAX@Z  00cb6dc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
