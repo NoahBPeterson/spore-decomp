@@ -61,3 +61,4 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Add@cMissionSpawn@@QAEHHPAUcMissionList@@@Z  01012820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@cGrobTeaseRaid@@QAEHHH@Z  01012640  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ??RBioProtectorSort@@QAE_NPAUcGameNoun@@0@Z  0100db40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?TryCreateMission@ArtifactEvent@@QAEHAAUUniverseAction@@AAU?$RefVector@UcSPMission_s0101_37b0@@@@@Z  01011120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
