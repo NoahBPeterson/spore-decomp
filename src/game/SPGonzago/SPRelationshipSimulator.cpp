@@ -551,31 +551,6 @@ public:
 }
 // ---- items of slice s00d058a0 end
 
-// ---- items of slice s00d06710 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-class cRefCounted {
-public:
-    virtual void r00();                                  // +0x00 add reference
-    virtual void Release();                              // +0x04
-    virtual void Destroy();                              // +0x08
-};
-}
-namespace SP {
-class cCountedSlot {
-public:
-    void* volatile          mpVtbl;                      // +0x00
-    cRefCounted*            mpField4;                    // +0x04
-    cRefCounted* volatile   mpField8;                    // +0x08
-
-    cCountedSlot* FUN_00d06eb0(cRefCounted* p);
-    void*         FUN_00d070b0(uint32_t flags);
-
-    __declspec(noinline) void FUN_00d06a50(int value);   // 0x00d06a50
-    void FUN_00d06c30(int first, int value);
-};
-}
-// ---- items of slice s00d06710 end
-
 // ---- items of slice s0135d100 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void fn_00d022e0();
 extern "C" void fn_00d04aa0();
@@ -3272,25 +3247,81 @@ void SP::cRelationshipManager::StartAlliance(SP::cEmpire * allianceId, SP::cEmpi
     }
 }
 
-// @ 0x00d06a50
-namespace SP {
-__declspec(noinline) void __thiscall cCountedSlot::FUN_00d06a50(int value)
+static inline void SwapPointers(uint32_t*& a, uint32_t*& b)
 {
-    // A placeholder for the 469-byte retail body.  The volatile write keeps the
-    // call in FUN_00d06c30 (which is byte-exact) from being optimised away.
-    (void)value;
-    mpField8 = mpField4;
+    uint32_t* t = a;
+    a = b;
+    b = t;
 }
-}  // namespace SP
+
+struct RelIterMap { RBNode*& operator[](const uint32_t& key); };        // 0x00f41aa0
+struct RelElapsedMap { uint32_t& operator[](const uint32_t& key); };    // 0x00564a10
+
+// @ 0x00d06a50
+void RelBook::UpdateEventDecay(unsigned int elapsedMS)
+{
+    mDecayElapsedMS += elapsedMS;
+    UpdateDecay(&mEmpty, &mDecayIter, &mDecayElapsedMS);
+
+    ActivePlanet_s00d0_1ab0* planet = GetActivePlanetRecord_s00d0_1ab0();
+    if (planet) {
+        uint32_t key = planet->FindEmbassy();
+        uint32_t embassy = key;
+        RecItem* last = mEnd;
+        RecItem* lower = (RecItem*)LowerBound32_s00d0_1ab0((int*)mBegin, (int*)last, embassy, mFlag);
+        RecItem* upper = lower;
+        if (lower != last && !(key < lower->key))
+            ++upper;
+        RecItem* it = (lower != upper) ? lower : last;
+        if (it != mEnd) {
+            uint32_t& elapsed = (*(RelElapsedMap*)&mEmbassyDecayElapsedMS)[embassy];
+            elapsed += mDecayElapsedMS;
+            UpdateDecay(&it->tree, &(*(RelIterMap*)&mEmbassyDecayIters)[embassy], &elapsed);
+        }
+    }
+
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+        if (mEmpiresToDecay.empty() && !mEmpiresToDecayPending.empty()) {
+            SwapPointers(mEmpiresToDecay.mpBegin, mEmpiresToDecayPending.mpBegin);
+            SwapPointers(mEmpiresToDecay.mpEnd, mEmpiresToDecayPending.mpEnd);
+            SwapPointers(mEmpiresToDecay.mpCapacity, mEmpiresToDecayPending.mpCapacity);
+            mEmpireDecayIter = mEmpty.anchor.left;
+        }
+        if (!mEmpiresToDecay.empty()) {
+            int visited = 0;
+            int decayed = 0;
+            bool done = false;
+            while (!done && visited < 100 && decayed < 10) {
+                RelNode_s00d0_12a0* node = (RelNode_s00d0_12a0*)mEmpireDecayIter;
+                uint32_t id = node->v.k0;
+                if (eastl::find_sorted(mEmpiresToDecay.mpBegin, mEmpiresToDecay.mpEnd, id, mEmpiresToDecay.mCompare) !=
+                    mEmpiresToDecay.mpEnd) {
+                    DecayRelationship(&mEmpty, id, node->v.k1);
+                    ++decayed;
+                }
+                mEmpireDecayIter = RBTreeIncrement(mEmpireDecayIter);
+                if (mEmpireDecayIter == &mEmpty.anchor)
+                    done = true;
+                ++visited;
+            }
+            if (done) {
+                uint32_t* first = mEmpiresToDecay.mpBegin;
+                uint32_t* last = mEmpiresToDecay.mpEnd;
+                MemCopyThunk(first, last, (unsigned)((char*)mEmpiresToDecay.mpEnd - (char*)last));
+                mEmpiresToDecay.mpEnd -= last - first;
+                _ReadWriteBarrier();
+                mEmpireDecayIter = mEmpty.anchor.left;
+            }
+        }
+    }
+}
 
 // @ 0x00d06c30
-namespace SP {
-void __thiscall cCountedSlot::FUN_00d06c30(int first, int value)
+void RelBook::PreUpdateTick(unsigned int timeMS, unsigned int elapsedMS)
 {
-    (void)first;
-    FUN_00d06a50(value);
+    (void)timeMS;
+    UpdateEventDecay(elapsedMS);
 }
-}  // namespace SP
 
 // @ 0x013621a0
 void FUN_013621a0()
