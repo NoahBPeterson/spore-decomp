@@ -7957,21 +7957,178 @@ struct AudioSystem_s00a2 {
 };                                            // call passes ecx untouched and the name claims the address
 void AudioSystemThunk_00a272e0() { AudioSystem_s00a2::VecDtor_00a26da0(); }
 
+// A sound as the playing-sound map holds it.
+struct PlayingSound_00a27340 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14();          // +0x14
+    virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool v24();          // +0x24
+};
+// eastl's hash map from an id to a counted sound; the callees retail calls out of line have their bodies here.
+struct PlayingMap_00a27340 {
+    struct node_type {
+        unsigned first; PlayingSound_00a27340* second; node_type* mpNext;
+        ~node_type() { if (second) second->Release(); }
+    };
+    struct iterator {
+        node_type* mpNode; node_type** mpBucket;
+        iterator(node_type* p, node_type** b) : mpNode(p), mpBucket(b) {}
+        explicit iterator(node_type** b) : mpNode(*b), mpBucket(b) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+        void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+        void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    };
+    __forceinline friend bool operator==(const iterator& a, const iterator& b) { return a.mpNode == b.mpNode; }
+    __forceinline friend bool operator!=(const iterator& a, const iterator& b) { return a.mpNode != b.mpNode; }
+    int mFunctors; node_type** mpBucketArray; unsigned mnBucketCount, mnElementCount;
+    iterator begin() { iterator i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+    iterator end() { return iterator(mpBucketArray + mnBucketCount); }
+    node_type* DoFindNode(node_type* pNode, const unsigned& k) const
+    {
+        for (; pNode; pNode = pNode->mpNext) if (k == pNode->first) return pNode;
+        return 0;
+    }
+    __declspec(noinline) iterator find(const unsigned& k)   // 0x00645ed0
+    {
+        const unsigned c = mnBucketCount; node_type** const pb = mpBucketArray;
+        const unsigned n = k % c;
+        node_type* const pNode = DoFindNode(pb[n], k);
+        return pNode ? iterator(pNode, pb + n) : iterator(pb[c], pb + c);
+    }
+    __declspec(noinline) iterator erase(iterator i)   // 0x00d2c9f0
+    {
+        iterator iNext(i.mpNode, i.mpBucket);
+        node_type* pNode = i.mpNode;
+        node_type* pNodeCurrent = *i.mpBucket;
+        iNext.increment();
+        if (pNodeCurrent == pNode)
+            *i.mpBucket = pNodeCurrent->mpNext;
+        else {
+            node_type* pNodeNext = pNodeCurrent->mpNext;
+            while (pNodeNext != pNode) {
+                pNodeCurrent = pNodeNext;
+                pNodeNext = pNodeCurrent->mpNext;
+            }
+            pNodeCurrent->mpNext = pNodeNext->mpNext;
+        }
+        pNode->~node_type();
+        operator delete(pNode);
+        --mnElementCount;
+        return iNext;
+    }
+    void DoFreeNodes(node_type** pBucketArray, unsigned nBucketCount);   // 0x00a24480
+    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+};
+// The virtual that stops a sound, in the table of the class that owns the map.
+struct StyleMgrVirtuals_00a27340 {
+    virtual void s000();
+    virtual void s004();
+    virtual void s008();
+    virtual void s00c();
+    virtual void s010();
+    virtual void s014();
+    virtual void s018();
+    virtual void s01c();
+    virtual void s020();
+    virtual void s024();
+    virtual void s028();
+    virtual void s02c();
+    virtual void s030();
+    virtual void s034();
+    virtual void s038();
+    virtual void s03c();
+    virtual void s040();
+    virtual void s044();
+    virtual void s048();
+    virtual void s04c();
+    virtual void s050();
+    virtual void s054();
+    virtual void s058();
+    virtual void s05c();
+    virtual void s060();
+    virtual void s064();
+    virtual void s068();
+    virtual void s06c();
+    virtual void s070();
+    virtual void s074();
+    virtual void s078();
+    virtual void s07c();
+    virtual void s080();
+    virtual void s084();
+    virtual void s088();
+    virtual void s08c();
+    virtual void s090();
+    virtual void s094();
+    virtual void s098();
+    virtual void s09c();
+    virtual void s0a0();
+    virtual void s0a4();
+    virtual void s0a8();
+    virtual void s0ac();
+    virtual void s0b0();
+    virtual void s0b4();
+    virtual void s0b8();
+    virtual void s0bc();
+    virtual void s0c0();
+    virtual void s0c4();
+    virtual void s0c8();
+    virtual void s0cc();
+    virtual void s0d0();
+    virtual void s0d4();
+    virtual void s0d8();
+    virtual void s0dc();
+    virtual void s0e0();
+    virtual void s0e4();
+    virtual void s0e8();
+    virtual void s0ec();
+    virtual void s0f0();
+    virtual void s0f4();
+    virtual void s0f8();
+    virtual void s0fc();
+    virtual void s100();
+    virtual void s104();
+    virtual void s108();
+    virtual void s10c();
+    virtual void s110();
+    virtual void s114();
+    virtual void s118();
+    virtual void s11c();
+    virtual void s120();
+    virtual void s124();
+    virtual void s128();
+    virtual void s12c();
+    virtual void s130();
+    virtual void s134();
+    virtual void s138();
+    virtual void s13c();
+    virtual void s140();
+    virtual void s144();
+    virtual void s148();
+    virtual void s14c();
+    virtual void s150();
+    virtual void s154();
+    virtual void s158();
+    virtual void s15c();
+    virtual void s160();
+    virtual void s164();
+    virtual void s168();
+    virtual void s16c();
+    virtual void StopSound(PlayingSound_00a27340* sound);   // +0x170
+};
 // @ 0x00a27340
 bool StyleMgr::Remove(uint32_t key)
 {
-    StyleMgr* self = this;
-    HIter_s00a2_6e10 it;
-    self->mStyles.find(&it, &key);
-    HIter_s00a2_6e10 end; end.node = self->mStyles.mpBuckets[self->mStyles.mnBuckets];
-    if (it.node != end.node) {
-        void* obj = ((StyleNode*)it.node)->value;
-        ((VFn1)VSLOT(self, 0x170))(self, obj);
-        bool r = ((VFnB)VSLOT(obj, 0x24))(obj);
-        self->mStyles.erase(it);
-        return r;
+    bool result = false;
+    const PlayingMap_00a27340::iterator it = ((PlayingMap_00a27340*)&mStyles)->find(key);
+    if (it != ((PlayingMap_00a27340*)&mStyles)->end()) {
+        PlayingSound_00a27340* const sound = it.mpNode->second;
+        ((StyleMgrVirtuals_00a27340*)this)->StopSound(sound);
+        result = sound->v24();
+        ((PlayingMap_00a27340*)&mStyles)->erase(it);
     }
-    return false;
+    return result;
 }
 
 // @ 0x00a273d0
