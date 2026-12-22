@@ -9545,6 +9545,45 @@ struct SelfB_s00bdd120 {
     void FUN_00bdd120(float, int);                            // 0x00bdd120
 };
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00bdd120 {
+    unsigned int mData[12];
+    MessageData_00bdd120() { mData[10] = 0; }
+};
+struct AtomicInt_00bdd120 {
+    volatile long mnValue;
+    AtomicInt_00bdd120(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00bdd120 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00bdd120 mnRefCount;   // +0x04
+    MessageInterface_00bdd120() : mnRefCount(0) {}
+};
+struct SlotMessage_00bdd120 : MessageData_00bdd120, MessageInterface_00bdd120 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00bdd120() : mField38(0) {}
+    ~SlotMessage_00bdd120();   // 0x00421cf0
+    virtual void Slot0();
+};
+
+// The civilization's position lives in a second base at +0xc4.
+struct CivHead_00bdd120 { char mPad[0xc4]; };
+struct CivPlace_00bdd120 {
+    Vector3_s00bda200 mPosition;
+    const Vector3_s00bda200& GetPosition() const { return mPosition; }
+};
+struct CivFull_00bdd120 : CivHead_00bdd120, CivPlace_00bdd120 {};
+// The spatial interface at +0x120: slot +0x2c returns the object the feedback is attached to.
+struct Spatial_00bdd120 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24();
+    virtual void s28();
+    virtual void* GetPosition();             // +0x2c
+};
+
 // @ 0x00bdd120
 void SelfB_s00bdd120::FUN_00bdd120(float amount, int key)
 {
@@ -9556,10 +9595,7 @@ void SelfB_s00bdd120::FUN_00bdd120(float amount, int key)
     if (self->m75c == -1)
         self->m75c = key;
 
-    float f = g_13eeda0 * amount;
-    NounObj_s00bdd120* noun = (NounObj_s00bdd120*)NounManager_s00bdd120()->FUN_00b25f40(key);
-    int count = noun->FUN_00bf01e0();
-    f = f / ((float)count + gEffectSize);
+    float f = amount * 8.0f / ((float)((NounObj_s00bdd120*)NounManager_s00bdd120()->FUN_00b25f40(key))->FUN_00bf01e0() + gEffectSize);
 
     if (self->m75c == key)
         self->m758 += f;
@@ -9575,31 +9611,24 @@ void SelfB_s00bdd120::FUN_00bdd120(float amount, int key)
     if (self->m758 > g_13ec4d0) {
         self->m758 = g_13ec4d0;
         if (self->m75c == NounManager_s00bdd120()->GetPlayerEmpireOrMinus1()) {
-            MessageBasicRC5_s00bdd120 msg;
-            msg.mId = 0;
-            msg.mpVtbl = (void*)g_13eb90c;
-            _InterlockedExchange((volatile long*)&msg.mRefCount, 0);
-            msg.mpVtbl = (void*)g_13eb844;
-            msg.mRCFlags = 0;
-            msg.mId = 0x53039b6;
-            msg.mData0 = self;
-            msg.mData1 = 0xffffff00;
+            SlotMessage_00bdd120 msg;
+            msg.mData[10] = 0x53039b6;
+            msg.mData[0] = (unsigned int)self;
+            msg.mData[2] = 0xffffff00;
 
             void* server = MessageServer_s00bdd120();
-            ((void (__thiscall*)(void*, unsigned, MessageBasicRC5_s00bdd120*, int))
-             (*(void***)server)[0x14 / 4])(server, msg.mId, &msg, 0);
+            ((void (__thiscall*)(void*, unsigned, SlotMessage_00bdd120*, int))
+             (*(void***)server)[0x14 / 4])(server, msg.mData[10], &msg, 0);
 
-            if (GetCurrentGameMode_s00bdd120() == (void*)g_1654c04 && self->m58c == 0) {
-                Vector3_s00bda200* p = &self->m590->mC4;
+            if (GetCurrentGameMode_s00bdd120() == (void*)SP::kCivMode && self->m58c == 0) {
+                const Vector3_s00bda200& p = ((CivFull_00bdd120*)self->m590)->GetPosition();
                 self->m58c = 1;
-                Vector4_s00bdd120 pos = { p->x, p->y, p->z, gRealOne };
+                Vector4_s00bdd120 pos = { p.x, p.y, p.z, gRealOne };
                 CivModeStrategyGet_s00bdd120()->PostFeedback(
                     self, 0x927dca97, 0xaa9a8ed7,
-                    ((void* (__thiscall*)(void*))
-                     (*(void***)&self->m120Vtbl)[0x2c / 4])(&self->m120Vtbl),
+                    ((Spatial_00bdd120*)&self->m120Vtbl)->GetPosition(),
                     &pos, 0, 0);
             }
-            msg.Destruct();
         }
     }
 }

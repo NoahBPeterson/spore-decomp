@@ -1284,51 +1284,34 @@ virtual void v37();
     virtual float Eval(i32 v);                // +0x98
 };
 
-// Shared upper-bound search.  The key of entry k lives at +4 and is an integer
-// time converted to float; writes {lo,hi} through the out pointer.
-static __inline float KeyF(const char* p) {
-    return (float)*(const int*)p;
-}
-
+// Shared upper-bound search.  Every entry starts with a flags word and an integer
+// time; writes the entries around time t as {first, last} through the out pointer.
 template <int S>
 struct CurveKeys {
-    static void __forceinline Find(void* self, float t, int* out);
-};
+    struct Key {
+        int mFlags;                // +0x00
+        int mTime;                 // +0x04
+        char mReserved[S - 8];
+    };
+    Key* mpBegin;
+    Key* mpEnd;
 
-template <int S>
-void __forceinline CurveKeys<S>::Find(void* self, float t, int* out) {
-    int* o = (int*)self;
-    const char* base = (const char*)o[0];
-    int n = (int)((o[1] - (int)base) / S);
-    int i = 0;
-    if (n >= 4) {
-        const char* p = base + S + 4;
-        do {
-            if (KeyF(p - S) > t) break;
-            if (KeyF(p) > t) { i += 1; break; }
-            if (KeyF(p + S) > t) { i += 2; break; }
-            if (KeyF(p + 2 * S) > t) { i += 3; break; }
-            i += 4;
-            p += 4 * S;
-        } while (i < n - 3);
+    __forceinline void Find(float t, int* out) const {
+        const int count = (int)(mpEnd - mpBegin);
+        int next = 0;
+        for (; next < count; ++next)
+            if ((float)mpBegin[next].mTime > t) break;
+        int first, last;
+        if (next == count) {
+            first = last = count - 1;
+        } else {
+            last = next;
+            first = next == 0 ? 0 : next - 1;
+        }
+        out[0] = first;
+        out[1] = last;
     }
-    if (i < n) {
-        const char* p = base + 4 + i * S;
-        do {
-            if (KeyF(p) > t) break;
-            ++i;
-            p += S;
-        } while (i < n);
-    }
-    if (i == n) {
-        int k = n - 1;
-        out[1] = k;
-        out[0] = k;
-        return;
-    }
-    out[1] = i;
-    out[0] = i == 0 ? 0 : i - 1;
-}
+};
 
 } // namespace
 
@@ -1416,7 +1399,7 @@ void __thiscall Curve760::CopyInto(char* dst) {
 
 // @ 0x009dc860
 void __thiscall Curve3c44::Find(float t, int* out) {
-    CurveKeys<0x44>::Find(this, t, out);
+    ((const CurveKeys<0x44>*)this)->Find(t, out);
 }
 
 // @ 0x009dc930
@@ -1522,7 +1505,7 @@ void* __thiscall Curve3c44::Sample(void* out, float t) {
 
 // @ 0x009dcc90
 void __thiscall Curve1c58::Find(float t, int* out) {
-    CurveKeys<0x58>::Find(this, t, out);
+    ((const CurveKeys<0x58>*)this)->Find(t, out);
 }
 
 // @ 0x009dcd60
@@ -1634,7 +1617,7 @@ void* __thiscall Curve1c58::Sample(void* out, float t) {
 
 // @ 0x009dd100
 void __thiscall Curve1c1c::Find(float t, int* out) {
-    CurveKeys<0x1c>::Find(this, t, out);
+    ((const CurveKeys<0x1c>*)this)->Find(t, out);
 }
 
 // @ 0x009dd1d0

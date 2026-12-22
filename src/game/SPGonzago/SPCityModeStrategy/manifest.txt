@@ -57,3 +57,4 @@
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf6df0@@YAXXZ  00cf6df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf7090@@YAMXZ  00cf7090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  @FUN_00cf71d0@12  00cf71d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cfa410@@YAXXZ  00cfa410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

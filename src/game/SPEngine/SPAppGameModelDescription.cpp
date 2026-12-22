@@ -1320,23 +1320,27 @@ cGameModelEffectCommandView_7d2490::~cGameModelEffectCommandView_7d2490()
 {
 }
 
+struct TrueType_007d2500 { TrueType_007d2500() {} };   // an empty tag passed by value
+SplitCtrl** __cdecl UninitializedCopy_007d2500(SplitCtrl** out, SplitCtrl* first, SplitCtrl* last, SplitCtrl* dest, TrueType_007d2500) throw(...);   // 0x007d0dd0
 // @ 0x007d2500
 SplitCtrl* __fastcall FUN_007d2500(ModelVec<SplitCtrl>* self, int, unsigned n, const SplitCtrl* first, const SplitCtrl* last)
 {
     SplitCtrl* buf = n ? (SplitCtrl*)operator new(n * sizeof(SplitCtrl), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     SplitCtrl* cursor;
-    FUN_007d0dd0(&cursor, (SplitCtrl*)first, (SplitCtrl*)last, buf, (void*)n);
+    UninitializedCopy_007d2500(&cursor, (SplitCtrl*)first, (SplitCtrl*)last, buf, TrueType_007d2500());
     return buf;
 }
 
+struct TrueType_007d2610 { TrueType_007d2610() {} };   // an empty tag passed by value
+AnimCurve** __cdecl UninitializedCopy_007d2610(AnimCurve** out, AnimCurve* first, AnimCurve* last, AnimCurve* dest, TrueType_007d2610) throw(...);   // 0x007d11b0
 // @ 0x007d2610
 AnimCurve* __fastcall FUN_007d2610(ModelVec<AnimCurve>* self, int, unsigned n, const AnimCurve* first, const AnimCurve* last)
 {
     AnimCurve* buf = n ? (AnimCurve*)operator new(n * sizeof(AnimCurve), "App", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     AnimCurve* cursor;
-    FUN_007d11b0(&cursor, (AnimCurve*)first, (AnimCurve*)last, buf, (void*)n);
+    UninitializedCopy_007d2610(&cursor, (AnimCurve*)first, (AnimCurve*)last, buf, TrueType_007d2610());
     return buf;
 }
 

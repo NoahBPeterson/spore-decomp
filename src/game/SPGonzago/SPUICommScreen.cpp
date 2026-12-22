@@ -2227,32 +2227,68 @@ __forceinline void cSPUICommScreen_s00dd_30d0::SendSlotMessage(unsigned int id, 
     msg.Destruct();
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_00dd3a00 {
+    unsigned int mData[12];
+    MessageData_00dd3a00() { mData[10] = 0; }
+};
+struct AtomicInt_00dd3a00 {
+    volatile long mnValue;
+    AtomicInt_00dd3a00(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_00dd3a00 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_00dd3a00 mnRefCount;   // +0x04
+    MessageInterface_00dd3a00() : mnRefCount(0) {}
+};
+struct SlotMessage_00dd3a00 : MessageData_00dd3a00, MessageInterface_00dd3a00 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_00dd3a00() : mField38(0) {}
+    ~SlotMessage_00dd3a00();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct MessageServer_00dd3a00 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_00dd3a00* message, int flags);   // +0x14
+};
+struct Window_00dd3a00 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual void* Cast(unsigned int type);   // +0x0c
+};
+
 // @ 0x00dd3a00
 void cSPUICommScreen_s00dd_30d0::SetSourceAndTarget(cUIWindow* source, cCity* target)
 {
-    cCity* src = 0;
-    cCity* other = 0;
-    if (source != 0) {
-        src   = (cCity*)source->FUN_000c(0x901f1362);
-        other = (cCity*)source->FUN_000c(0xee9b2232);
-    }
-
+    cCity* const civilization = source ? (cCity*)((Window_00dd3a00*)source)->Cast(0x901f1362) : 0;
+    cCity* const city = source ? (cCity*)((Window_00dd3a00*)source)->Cast(0xee9b2232) : 0;
     mpLayout->FindWindowByID(0x4501222, 1);
 
-    if (src != 0) {
-        SetCivilizationInfo(src);
-        SendSlotMessage(0x58b8f28, src);
-    } else if (other != 0) {
-        SetCityInfoForWindow(other);
-        SendSlotMessage(0x58b8189, other);
+    if (civilization) {
+        SetCivilizationInfo(civilization);
+        SlotMessage_00dd3a00 message;
+        message.mData[10] = 0x58b8f28;
+        message.mData[0] = (unsigned int)civilization;
+        message.mData[2] = 0xffffffff;
+        ((MessageServer_00dd3a00*)GetMessagingServer())->Post(message.mData[10], &message, 0);
+    } else if (city) {
+        SetCityInfoForWindow(city);
+        SlotMessage_00dd3a00 message;
+        message.mData[10] = 0x58b8189;
+        message.mData[0] = (unsigned int)city;
+        message.mData[2] = 0xffffffff;
+        ((MessageServer_00dd3a00*)GetMessagingServer())->Post(message.mData[10], &message, 0);
     }
 
-    cCity* dst = target;
-    if (dst == 0) return;
-    if (other != 0 && dst == other) return;
-    if (src != 0 && dst->GetCivilization() == src) return;
-
-    SendSlotMessage(0x58b817b, dst);
+    if (target && (!city || target != city) && (!civilization || target->GetCivilization() != civilization)) {
+        SlotMessage_00dd3a00 message;
+        message.mData[10] = 0x58b817b;
+        message.mData[0] = (unsigned int)target;
+        message.mData[2] = 0xffffffff;
+        ((MessageServer_00dd3a00*)GetMessagingServer())->Post(message.mData[10], &message, 0);
+    }
 }
 
 // @ 0x00dd3b60

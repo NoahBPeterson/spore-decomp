@@ -5850,28 +5850,53 @@ void PaintSystemHost::SetTransitionData(IEditorData* pData)
     }
 }
 
+// The paint subsystem as this function sees it: the message listener is its second base, at +0x1c, and this
+// function overrides the listener's handler, so it runs with the listener's address in ecx.
+class Subsystem_00b1e020 {
+public:
+    virtual void v00();
+    char mReserved04[0x18];
+};
+class MessageListener_00b1e020 {
+public:
+    virtual bool HandleMessage(uint32_t id, uint32_t data);
+};
+class PaintSubsystem_00b1e020 : public Subsystem_00b1e020, public MessageListener_00b1e020 {
+public:
+    virtual bool HandleMessage(uint32_t id, uint32_t data);   // 0x00b1e020
+    void FinishTransition();                                   // 0x00b1dbd0
+
+    int   m20;
+    int   m24;
+    bool  mb28;
+    bool  mb29;
+    short pad2a;
+    IEditorData*      mpTransition;        // +0x2c
+    IEffect*          mpTransitionEffect;  // +0x30
+    ITransitionData*  mpTransitionData;    // +0x34
+};
 // @ 0x00b1e020
-bool PaintHandler_s00b1d870::HandleGonzagoMessage(uint32_t id, uint32_t data)
+bool PaintSubsystem_00b1e020::HandleMessage(uint32_t id, uint32_t data)
 {
     (void)data;
-    if (id == 0x0462c656) {
-        if (mpTransitionData != 0) {
-            MSERVER->s11((uint32_t)(PaintSystemHost::HostOf(this) ? this : 0),
-                         0x0462c656, (void*)0xffffd8f1u);
+    if (id == 0x0462c656 && mpTransitionData != 0) {
+        {
+            MSERVER->s11((uint32_t)static_cast<MessageListener_00b1e020*>(this), 0x0462c656, (void*)0xffffd8f1u);
             mpTransitionData->Finish(0);
             ITransitionData* pOldTransition = mpTransitionData;
             if (pOldTransition != 0) {
                 mpTransitionData = 0;
                 pOldTransition->Release();
             }
-            ((Host*)PaintSystemHost::HostOf(this))->Fn2();
+            FinishTransition();
             EditorLaunch(mpTransition);
             IEditorData* pLaunchData = mpTransition;
             if (pLaunchData != 0) {
                 mpTransition = 0;
                 pLaunchData->Destroy();
             }
-            GameTimeManager()->DecPauseGate(0x04bf38a6);
+            cGameTimeManager* const pTimeManager = GameTimeManager();
+            pTimeManager->DecPauseGate(0x04bf38a6);
         }
     }
     return false;

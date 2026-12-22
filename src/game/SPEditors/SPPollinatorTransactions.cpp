@@ -1404,23 +1404,35 @@ extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
 }
 namespace SP {
 namespace Pollen {
+// A counted pointer member: assignment takes the new reference before it drops the old one.
+struct CountedPtr_00618670 {
+  IRefObj* mp;
+  void operator=(IRefObj* p) {
+    if (p != mp) {
+      IRefObj* const pOld = mp;
+      if (p) p->AddRef();
+      mp = p;
+      if (pOld) pOld->Release();
+    }
+  }
+};
 struct UploadRequest {  // retail HTTPRequest, size 0xd98, ctor 0x009442e0
   virtual ~UploadRequest();
   long mRefCount;  // +4
   uint32_t pad[0x2f4 / 4 - 2];
   uint32_t mHeaders[1];  // +0x2f4
   uint32_t pad2[(0xd8c - 0x2f8) / 4];
-  IRefObj* mpBody;         // +0xd8c
-  IRefObj* mpAsync;        // +0xd90
+  CountedPtr_00618670 mpBody;   // +0xd8c
+  CountedPtr_00618670 mpAsync;  // +0xd90
   uint32_t mCallbackVtbl;  // +0xd94
   UploadRequest();
   void SetMethod(int m);               // 0x009438c0
   void SetURL(const char* url);        // 0x00942f70
   void AddHeader(int id, const char* v);  // 0x00944db0 (on mHeaders)
-  void AddRef() { _InterlockedExchangeAdd(&mRefCount, 1); }
+  void AddRef() { _InterlockedIncrement(&mRefCount); }
   void Release() {
-    long n = _InterlockedExchangeAdd(&mRefCount, -1);
-    if (--n == 0) {
+    const long n = _InterlockedDecrement(&mRefCount);
+    if (n == 0) {
       _InterlockedExchange(&mRefCount, 1);
       delete this;
     }
@@ -4500,19 +4512,22 @@ bool cYouTubeAuthenticationTransaction_s0061_8150::ConstructRequest(void** ppReq
   if (body) {
     AsyncRequest* async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
     ((EA::IO::GraphicsFactoryAsyncRequest*)async)->SetProperty(1, 1.0f);
-    if (body->AddField("Email", mUsername.mpBegin) &&
-        body->AddField("Passwd", mPassword.mpBegin) &&
-        body->AddField("service", "youtube") &&
-        body->AddField("source", mSource.mpBegin)) {
-      string8_s0061_8150 url;
-      MapLookup((unsigned)&gYouTubeAuthURL, (String8*)&url);
-      ReqPtr req;
-      if (CreateHTTPPostRequest(url.mpBegin, body.mpObject, async, &req)) {
-        _InterlockedExchangeAdd(&req.mpObject->mRefCount, 1);
-        req.mpObject->mCallbackVtbl = 0x015206f0;
-        *ppRequest = req.mpObject;
-        return true;
-      }
+    const char* const s0 = mUsername.mpBegin;
+    if (!body->AddField("Email", s0)) return false;
+    const char* const s1 = mPassword.mpBegin;
+    if (!body->AddField("Passwd", s1)) return false;
+    if (!body->AddField("service", "youtube")) return false;
+    const char* const s3 = mSource.mpBegin;
+    if (!body->AddField("source", s3)) return false;
+    string8_s0061_8150 url;
+    MapLookup(0x55bd0c8, (String8*)&url);
+    const char* const urlStr = url.mpBegin;
+    ReqPtr req;
+    if (CreateHTTPPostRequest(urlStr, body.mpObject, async, &req)) {
+      _InterlockedIncrement(&req.mpObject->mRefCount);
+      req.mpObject->mCallbackVtbl = (uint32_t)kVtbl15206f0;
+      *ppRequest = req.mpObject;
+      return true;
     }
   }
   return false;
@@ -4539,19 +4554,23 @@ bool cYouTubeVideoURLTransaction_s0061_8150::ConstructRequest(void** ppRequest)
   if (body) {
     AsyncRequest* async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
     ((EA::IO::GraphicsFactoryAsyncRequest*)async)->SetProperty(1, 1.0f);
-    if (body->AddField("locale", mLocale.mpBegin) &&
-        body->AddField("myEmail", mMyEmailAddress.mpBegin) &&
-        body->AddField("destEmail", mDestinationEmailAddress.mpBegin) &&
-        body->AddField("msgTxt", mMessageText.mpBegin)) {
-      string8_s0061_8150 url;
-      MapLookup((unsigned)&gYouTubeEmailURL, (String8*)&url);
-      ReqPtr req;
-      if (CreateHTTPPostRequest(url.mpBegin, body.mpObject, async, &req)) {
-        _InterlockedExchangeAdd(&req.mpObject->mRefCount, 1);
-        req.mpObject->mCallbackVtbl = 0x015206f0;
-        *ppRequest = req.mpObject;
-        return true;
-      }
+    const char* const s0 = mLocale.mpBegin;
+    if (!body->AddField("locale", s0)) return false;
+    const char* const s1 = mMyEmailAddress.mpBegin;
+    if (!body->AddField("myEmail", s1)) return false;
+    const char* const s2 = mDestinationEmailAddress.mpBegin;
+    if (!body->AddField("destEmail", s2)) return false;
+    const char* const s3 = mMessageText.mpBegin;
+    if (!body->AddField("msgTxt", s3)) return false;
+    string8_s0061_8150 url;
+    MapLookup(0x56cded4, (String8*)&url);
+    const char* const urlStr = url.mpBegin;
+    ReqPtr req;
+    if (CreateHTTPPostRequest(urlStr, body.mpObject, async, &req)) {
+      _InterlockedIncrement(&req.mpObject->mRefCount);
+      req.mpObject->mCallbackVtbl = (uint32_t)kVtbl15206f0;
+      *ppRequest = req.mpObject;
+      return true;
     }
   }
   return false;
@@ -4564,26 +4583,13 @@ bool cUploadTransactionRetail::ConstructRequest(void** ppRequest)
 {
   if (mpStream) {
     string8_s0061_8150 url;
-    MapLookup((unsigned)&gMsgUploadFailed, (String8*)&url);
+    MapLookup(0x5ffeebf, (String8*)&url);
     Ref<UploadRequest> req(new ("Pollinator", 0, 0, 0, 0) UploadRequest());
     req->SetMethod(4);
     req->SetURL(url.mpBegin);
     Obj8* o = new ("Pollinator", 0, 0, 0, 0) Obj8();
-    IRefObj* oldAsync = req->mpAsync;
-    if (o != oldAsync) {
-      if (o) o->AddRef();
-      IRefObj* old = oldAsync;
-      req->mpAsync = o;
-      if (old) old->Release();
-    }
-    IStreamLike* pStream = mpStream;
-    IRefObj* oldBody = req->mpBody;
-    if (pStream != oldBody) {
-      if (pStream) pStream->AddRef();
-      IRefObj* old = oldBody;
-      req->mpBody = pStream;
-      if (old) old->Release();
-    }
+    req->mpAsync = o;
+    req->mpBody = mpStream;
     int n = mpStream->GetSize();
     if (n != -1) {
       uint32_t buf[16];
@@ -4591,7 +4597,7 @@ bool cUploadTransactionRetail::ConstructRequest(void** ppRequest)
       ((HeaderMap*)req->mHeaders)->Add(0x26, (char*)buf);
       ((HeaderMap*)req->mHeaders)->Add(0x2a, "text/xml");
       req->AddRef();
-      req->mCallbackVtbl = 0x015206f0;
+      req->mCallbackVtbl = (uint32_t)kVtbl15206f0;
       *ppRequest = req.mpObject;
       return true;
     }
@@ -4861,14 +4867,39 @@ cEditFeedTransaction_s0061_8150::~cEditFeedTransaction_s0061_8150()
 { mpFeed.reset(); }
 }}  // namespace SP::Pollen
 
+// The feed document's entries as a vector.
+namespace SP { namespace Pollen {
+struct AtomEntries_00618f60 {
+  AtomEntry* mpBegin;
+  AtomEntry* mpEnd;
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  AtomEntry& operator[](unsigned n) { return mpBegin[n]; }
+};
+static inline AtomEntries_00618f60& Entries_00618f60(AtomDocument* doc) { return *(AtomEntries_00618f60*)&doc->mpEntriesBegin; }
+// "context" as an EASTL string: the copy returns the new end.
+struct ContextString_00618f60 : string8_s0061_8150 {
+  static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
+    memcpy(pDestination, pSource, (size_type)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+  }
+  __forceinline explicit ContextString_00618f60(const char* p) {
+    const size_type n = (size_type)strlen(p);
+    mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+    AllocateSelfN(n + 1);
+    mpEnd = CharStringUninitializedCopy(p, p + n, mpBegin);
+    *mpEnd = 0;
+  }
+};
+}}  // namespace SP::Pollen
+
 // @ 0x00618f60
 namespace SP { namespace Pollen {
 bool cFeedEntryAssetTransaction::ConstructRequest(void** ppRequest)
 {
   AtomDocument* doc = mpFeed;
   if (doc) {
-    if (mIndex <= (unsigned int)(doc->mpEntriesEnd - doc->mpEntriesBegin)) {
-      AtomEntry* entry = doc->mpEntriesBegin + mIndex;
+    if (mIndex <= Entries_00618f60(doc).size()) {
+      AtomEntry& entry = Entries_00618f60(doc)[mIndex];
       if (SP_GetSaveArea(0x11ac19d)) {
         mTarget.Set(new ("Pollinator", 0, 0, 0, 0) DownloadTarget());
         ((P_00572620*)&mSession)->assign((O_00572620*)(new ("Pollinator", 0, 0, 0, 0) DownloadSession()));
@@ -4877,15 +4908,16 @@ bool cFeedEntryAssetTransaction::ConstructRequest(void** ppRequest)
         dst[0] = mKey[0];
         dst[1] = mKey[1];
         dst[2] = mKey[2];
-        void* stream = mSession.mp ? (char*)mSession.mp + 8 : 0;
         ReqPtrEx req;
-        if (CreateHTTPGetRequest(entry->mURL, stream, (HTTPRequest_s0061_8150**)&req)) {
-          _InterlockedExchangeAdd(&req.mpObject->mRefCount, 1);
+        void* const stream = mSession.mp ? (char*)mSession.mp + 8 : 0;
+        const char* const url = entry.mURL;
+        if (CreateHTTPGetRequest(url, stream, (HTTPRequest_s0061_8150**)&req)) {
+          _InterlockedIncrement(&req.mpObject->mRefCount);
           {
-            string8_s0061_8150 ctx("context");
+            ContextString_00618f60 ctx("context");
             req.mpObject->SetProperty(&ctx, (char*)mpFeed + 8);
           }
-          req.mpObject->mCallbackVtbl = 0x015206f0;
+          req.mpObject->mCallbackVtbl = (uint32_t)kVtbl15206f0;
           *ppRequest = req.mpObject;
         }
         return true;

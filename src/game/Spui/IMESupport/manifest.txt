@@ -18,3 +18,4 @@
 ../src/game/Spui/IMESupport.cpp  ?M5300@Obj@@QAEXPAX@Z  007f5300  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?Get@C_007f54d0@@QAEHXZ  007f54d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/IMESupport.cpp  ?StartComposition@IMEProxyS@@QAEXXZ  007f50f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/IMESupport.cpp  ?Update@IMEProxyS@@QAE_NXZ  007f42e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

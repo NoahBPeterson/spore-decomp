@@ -1221,31 +1221,51 @@ void __cdecl FUN_0102b620(void)
     }
 }
 
+// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
+struct MessageData_0102b690 {
+    unsigned int mData[12];
+    MessageData_0102b690(unsigned int id) { mData[10] = id; }
+};
+struct AtomicInt_0102b690 {
+    volatile long mnValue;
+    AtomicInt_0102b690(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct MessageInterface_0102b690 {
+    virtual void Slot0();
+    virtual void AddRef();
+    virtual void Release();
+    AtomicInt_0102b690 mnRefCount;   // +0x04
+    MessageInterface_0102b690() : mnRefCount(0) {}
+};
+struct SlotMessage_0102b690 : MessageData_0102b690, MessageInterface_0102b690 {
+    unsigned int mField38;   // +0x38
+    unsigned int mField3C;   // +0x3c
+    SlotMessage_0102b690(unsigned int id) : MessageData_0102b690(id), mField38(0) {}
+    ~SlotMessage_0102b690();   // 0x00421cf0
+    virtual void Slot0();
+};
+struct MessageServer_0102b690 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void Post(unsigned int id, MessageInterface_0102b690* message, int flags);   // +0x14
+};
+
 // @ 0x0102b690
 extern "C" bool __cdecl FUN_0102b690(int param_1, int param_2, uint32_t param_3) throw(...)
 {
-    int pid = FUN_01021090();
     bool bCaptured = false;
+    int pid = FUN_01021090();
     if (param_1 != pid && param_2 == pid) {
         ((Obj*)SP::RelationshipManager())->F_06240(param_1, param_2, 0x57b9100, 1.0f);
         Obj* te = (Obj*)((Obj*)SP::NounManager())->F_7d90();
         ((cPlayer_s00c7_5e70*)te)->AddWarCaptureIncrement(param_2, param_1);
-        char c = te->F_784c0(param_1);
-        bCaptured = c != 0;
-        if (bCaptured) {
+        if (te->F_784c0(param_1)) {
+            bCaptured = true;
             ((SP::cPlayer*)te)->DoPlayerWarVictory(param_1);
         }
         ((SP::cSPBadgeManager*)((Obj*)SpaceGameGet())->F_sgd())->FUN_00fe5430(0x1b, 1);
-        MsgRC5 msg;
-        msg.m30 = 0xf46092da;
-        msg.vtbl = 0x13eb90c;
-        msg.d0 = 0;
-        msg.vtbl = 0x13eb844;
-        msg.m38 = 0;
-        msg.d8 = param_3;
-        void* ms = SP::MessageServer();
-        ((void(__thiscall*)(void*, uint32_t, void*, int))VF(ms, 0x14))(ms, 0xf46092da, &msg, 0);
-        ((SlotMessage*)&msg)->Destruct();
+        SlotMessage_0102b690 msg(0xf46092da);
+        msg.mData[0] = param_3;
+        ((MessageServer_0102b690*)SP::MessageServer())->Post(0xf46092da, &msg, 0);
     }
     return bCaptured;
 }

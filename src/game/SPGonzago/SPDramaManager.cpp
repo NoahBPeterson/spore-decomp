@@ -426,7 +426,7 @@ struct cDramaEventInstanceData_s00d4_bc60 {
     }
 
     cDramaEventInstanceData_s00d4_bc60* FUN_00d4ca70(u8 flags);      // 0x00d4ca70  destructor
-    Vec3* FUN_00d4bbd0(Vec3* out);                         // 0x00d4bbd0  GetNestPosition
+    Vec3 GetNestPosition();                                // 0x00d4bbd0
     u8    FUN_00d4bd10();                                  // 0x00d4bd10
     void  FUN_00d4cf70();                                  // 0x00d4cf70
     __declspec(noinline) void* FUN_00d4cf10(u32 a, u32 b);      // 0x00d4cf10
@@ -2261,24 +2261,39 @@ bool Thresholded::IsBelowZero()
     return 0.0f > m_value2c;
 }
 
+// The spatial interface of the avatar (+0xc0) and of the player's tribe (+0x120): slot +0x2c returns the position.
+struct Spatial_00d4bbd0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10();
+    virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24();
+    virtual void s28();
+    virtual Vec3* GetPosition();             // +0x2c
+};
+
 // @ 0x00d4bbd0
-Vec3 * SP::cDramaEventInstanceData_s00d4_bc60::FUN_00d4bbd0(Vec3 *out)
+Vec3 SP::cDramaEventInstanceData_s00d4_bc60::GetNestPosition()
 {
-    u8 *mode = (u8 *)SP::GetCurrentGameMode();
-    if (mode == &gModeA || mode == &gModeB) {
-        void *src = (mode == &gModeA)
-            ? (u8 *)((SP::cGameNounManager*)SP::NounManager())->GetAvatar() + 0xc0
-            : (u8 *)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe() + 0x120;
-        Vec3 *v = (Vec3 *)((void *(__thiscall *)(void *))((void **)*(void ***)src)[0x2c / 4])(src);
-        out->x = v->x;
-        out->y = v->y;
-        out->z = v->z;
-        return out;
+    Vec3 result;
+    switch (SP::GetCurrentGameMode()) {
+    case SP::kCreatureMode: {
+        const Vec3 *v = ((Spatial_00d4bbd0*)((u8 *)((SP::cGameNounManager*)SP::NounManager())->GetAvatar() + 0xc0))->GetPosition();
+        result.x = v->x;
+        result.y = v->y;
+        result.z = v->z;
+        return result;
     }
-    out->x = gVec0169e440[0];
-    out->y = gVec0169e440[1];
-    out->z = gVec0169e440[2];
-    return out;
+    case SP::kTribeMode: {
+        const Vec3 *v = ((Spatial_00d4bbd0*)((u8 *)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe() + 0x120))->GetPosition();
+        result.x = v->x;
+        result.y = v->y;
+        result.z = v->z;
+        return result;
+    }
+    default:
+        result.x = gVec0169e440[0];
+        result.y = gVec0169e440[1];
+        result.z = gVec0169e440[2];
+        return result;
+    }
 }
 
 // @ 0x00d4bc60
@@ -2290,8 +2305,7 @@ void SP::cRainStormEvent::TriggerEvent()
         Property* p;
         mpPropList40->FindProperty(0x8de8a7c2, &p);
     }
-    Vec3 nest;
-    mPos74 = *this->FUN_00d4bbd0(&nest);
+    mPos74 = this->GetNestPosition();
     if (mPos74.x != gVec0169e440_s00d4_bc60[0] || mPos74.y != gVec0169e440_s00d4_bc60[1]
         || mPos74.z != gVec0169e440_s00d4_bc60[2]) {
         FUN_00fc6f00(target, *(cSPVector3*)&mPos74, mActivationType2c);
@@ -2301,8 +2315,7 @@ void SP::cRainStormEvent::TriggerEvent()
 // @ 0x00d4bd10
 u8 SP::cDramaEventInstanceData_s00d4_bc60::FUN_00d4bd10()
 {
-    Vec3 nest;
-    this->FUN_00d4bbd0(&nest);
+    Vec3 nest = this->GetNestPosition();
     if (nest.x != gVec0169e440_s00d4_bc60[0] || nest.y != gVec0169e440_s00d4_bc60[1]
         || nest.z != gVec0169e440_s00d4_bc60[2]) {
         float t = ((cTimeOfDay*)FUN_00bc30b0())->FUN_00bc2b30(&nest);

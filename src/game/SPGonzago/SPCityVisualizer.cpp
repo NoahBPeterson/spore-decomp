@@ -7138,6 +7138,10 @@ void __fastcall FUN_00d58b10(CityVis* self, void* edx, uint32_t id)
     ((IBehaviorManager*)SP_BehaviorManager())->Slot38(p);
 }
 
+// The creature's behavior agent is a base class at +0x58; passing the creature converts to it.
+struct CreatureHead_00d58c50 { char mReserved[0x58]; };
+struct BehaviorAgent_00d58c50 { uint32_t mAgentData; };
+struct CreatureBases_00d58c50 : CreatureHead_00d58c50, BehaviorAgent_00d58c50 {};
 // @ 0x00d58c50
 void __fastcall FUN_00d58c50(CityVis* self, void* edx, Creature* p)
 {
@@ -7146,8 +7150,7 @@ void __fastcall FUN_00d58c50(CityVis* self, void* edx, Creature* p)
     ThisCall* locoOwner = (ThisCall*)((char*)p + 0xc0);
     ((ThisCall*)FUN_00b3d310())->FUN_00b48770(p, 1);
     p->mFBC = 1;
-    void* behaviorSlot = &p->mField58;
-    ((IBehaviorManager*)SP_BehaviorManager())->Slot3c(behaviorSlot);
+    ((IBehaviorManager*)SP_BehaviorManager())->Slot3c(static_cast<BehaviorAgent_00d58c50*>((CreatureBases_00d58c50*)p));
     p->mFB8 = (uint32_t)(uintptr_t)self;
     FUN_00c0d3a0(p);
     ((ThisCall*)p->mpB4C)->FUN_00bcb660(&g_cityQueue);
