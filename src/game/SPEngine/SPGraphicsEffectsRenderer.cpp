@@ -7900,20 +7900,21 @@ Node18* __stdcall Alloc18(Node18* src)
     p->mpNext = 0;
     return p;}
 
+struct ResKey_006f1b60 : ResKey3 {
+    ResKey_006f1b60(unsigned i, unsigned t, unsigned g) { instance = i; type = t; group = g; }
+};
 // @ 0x006f1b60
 bool cEffectsResources::LookupAndUse(unsigned a, unsigned b, ResSub** out, unsigned index)
 {
-    ResKey3 key;
-    key.instance = a;
-    key.type = gTypeTable[index];
-    key.group = b;
+    ResKey_006f1b60 key(a, gTypeTable[index], b);
 
     ResGuard res;
-    if (!mpManager->Lookup(&key, res.addr(), 0, 0, 0, 0))
-        return false;
-    *out = res.get() ? &res.get()->mSub : 0;
-    (*out)->s2();
-    return true;
+    if (mpManager->Lookup(&key, res.addr(), 0, 0, 0, 0)) {
+        *out = res.get() ? &res.get()->mSub : 0;
+        (*out)->s2();
+        return true;
+    }
+    return false;
 }
 
 struct EffectModel_006f1c40 {
