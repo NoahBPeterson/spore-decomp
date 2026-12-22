@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 007e70b0  414  cAppSystem::HandleMessage (message dispatch with ResourceMan wait loop) not reconstructed
-007e7380  673  cAppSystem::Configure not reconstructed
 007e9450  1453  cAppSystem::Shutdown not reconstructed
 007e9a00  743  cAppSystem::LoadEffectCollections not reconstructed
 007e9db0  1331  cAppSystem::Update not reconstructed

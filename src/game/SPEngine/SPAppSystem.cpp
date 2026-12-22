@@ -42,12 +42,9 @@ using EA::Messaging::Server;
 #include "EA/RefCountTemplate.h"
 #include "EA/SharedLibraryRegistry.h"
 #include "EA/Thread/Mutex.h"
-namespace SP {
-struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
-    bool Shutdown();  // 0x007c3ba0
-    void Clear(unsigned int) const;  // 0x007c3c50
-    bool Init(bool);  // 0x007c4dd0
-}; }
+#include "SP/cIRenderer.h"
+#include "SP/cScreenInfo.h"
+#include "SP/cViewer.h"
 namespace EA {
 namespace IO {
 struct FilePath_s0093_0180 {  // defined in UTFSpore_Win32/EAFilePath.cpp
@@ -1777,18 +1774,11 @@ void QuitCheat::Execute(cArguments* args)
     SP_MessageServer()->SendMessage(0x153c326, (int)m, 0, 0);
 }
 
-// the stack viewer the configure step opens a window with
-struct cViewerLocal {
-    char pad00[0x174];
-    cViewerLocal* Construct();                  // 0x007c3f70
-    void SetAspect(float f);                    // 0x007c4b50
-    void Destroy();                             // 0x007c4000
-};
 extern "C" bool __cdecl TryGetUIntProperty(void* props, uint32_t id, int* out) throw(...);   // 0x00410370
-bool __cdecl GetBoolProperty(void* props, uint32_t id, char* out);     // 0x00407190
-extern "C" void __cdecl SP_AutomateEntry(CommandLine* cmd, char* out) throw(...);               // 0x007db570
+bool __cdecl GetBoolProperty(void* props, uint32_t id, bool* out);     // 0x00407190
+extern "C" void __cdecl SP_AutomateEntry(CommandLine* cmd, bool* out) throw(...);               // 0x007db570
 void __cdecl ReportFatal(const char* msg, unsigned code, unsigned severity, const char* extra); // 0x006bb1c0
-bool __cdecl ResetVertexShader();                                      // 0x011f8160
+int  __cdecl ResetVertexShader();                                      // 0x011f8160
 void __cdecl RestoreVertexShader();                                    // 0x011f81d0
 void __cdecl ShowRaster(void* raster);                                 // 0x011f8120
 extern void* gDefaultCameraRaster;                                     // 0x015d0838
@@ -1797,64 +1787,64 @@ extern "C" __declspec(dllimport) int __cdecl swscanf(const wchar_t* s, const wch
 // @ 0x007e7380
 bool cAppSystem::Configure(CommandLine* cmd)
 {
-    VC1(mCanvas, 0x50, 0);
-    void* graphics = Renderer_0067dd50();
-    if (graphics && !((bool (__thiscall*)(void*, int, int, int, int))(*(void***)graphics)[0x14 / 4])(graphics, 0x280, 0x1e0, 0, 0)) {
+    mCanvas->SetVisible(false);
+    SP::cIRenderer* renderer = (SP::cIRenderer*)Renderer_0067dd50();
+    if (renderer && !renderer->Start(640, 480, false, 0)) {
         ReportFatal("Could not create the Graphics Device.\nDirect X is unavailable.", 0x3ea, 2, 0);
         return false;
     }
     if (!mConfigManager->ConfigureStep())
         return false;
-    char automated = 0;
+    bool automated = false;
     SP_AutomateEntry(cmd, &automated);
     if (automated)
         return false;
 
-    void* properties = gAppProperties;
-    int width = 800;
-    int height = 600;
-    int third = 0;
-    union { int dword; char flag; } mode;
-    mode.flag = 0;
+    AppPropList* properties = gAppProperties;
+    int defaultWidth = 800;
+    int defaultHeight = 600;
+    int displayNum = 0;
+    bool fullscreen = false;
     int minWidth = 0;
     int minHeight = 0;
-    TryGetUIntProperty(properties, 0x38d0a06, &width);
-    TryGetUIntProperty(properties, 0x38d0a07, &height);
-    TryGetUIntProperty(properties, 0x38d0a08, &third);
-    GetBoolProperty(properties, 0x38d0a09, &mode.flag);
+    TryGetUIntProperty(properties, 0x38d0a06, &defaultWidth);
+    TryGetUIntProperty(properties, 0x38d0a07, &defaultHeight);
+    TryGetUIntProperty(properties, 0x38d0a08, &displayNum);
+    GetBoolProperty(properties, 0x38d0a09, &fullscreen);
     TryGetUIntProperty(properties, 0x46c0c15, &minWidth);
     TryGetUIntProperty(properties, 0x46c0c16, &minHeight);
 
-    WStr sizeSwitch;
-    int parsedWidth;
-    int parsedHeight;
-    if (cmd->FindSwitch(L"r", 0, (eastl::string16*)&sizeSwitch, 0) != -1 &&
-        swscanf(sizeSwitch.mpBegin, L"%dx%d", &parsedWidth, &parsedHeight) == 2) {
-        width = parsedWidth;
-        height = parsedHeight;
+    WStr cmdValue;
+    int width, height;
+    int renderWidth, renderHeight;
+    if (cmd->FindSwitch(L"r", 0, (eastl::string16*)&cmdValue, 0) != -1 &&
+        swscanf(cmdValue.c_str(), L"%dx%d", &width, &height) == 2) {
+        renderWidth = width;
+        renderHeight = height;
+    } else {
+        renderWidth = defaultWidth;
+        renderHeight = defaultHeight;
     }
-    if (width < minWidth || height < minHeight) {
-        width = minWidth;
-        height = minHeight;
+    if (renderWidth < minWidth || renderHeight < minHeight) {
+        renderWidth = minWidth;
+        renderHeight = minHeight;
     }
     if (cmd->FindSwitch(L"w", 0, 0, 0) != -1)
-        mode.flag = 0;
+        fullscreen = false;
     if (cmd->FindSwitch(L"f", 0, 0, 0) != -1)
-        mode.flag = 1;
-    if (graphics)
-        ((void (__thiscall*)(void*, int, int, int, int))(*(void***)graphics)[0x18 / 4])(graphics, mode.dword, width, height, third);
-    VC1(mCanvas, 0x50, 1);
+        fullscreen = true;
+    if (renderer)
+        renderer->Flip(fullscreen, renderWidth, renderHeight, displayNum);
+    mCanvas->SetVisible(true);
 
-    cViewerLocal viewer;
-    viewer.Construct();
-    ((SP::cViewer*)&viewer)->Init(false);
+    SP::cViewer viewer;
+    viewer.Init(false);
     if (ResetVertexShader()) {
-        ((SP::cViewer*)&viewer)->Clear(7);
+        viewer.Clear(7);
         RestoreVertexShader();
     }
     ShowRaster(gDefaultCameraRaster);
-    ((SP::cViewer*)&viewer)->Shutdown();
-    viewer.Destroy();
+    viewer.Shutdown();
     return true;
 }
 
