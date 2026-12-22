@@ -2612,42 +2612,65 @@ GroupMap::~GroupMap()
 }
 }}}  // namespace EA::Audio::Eapd
 
+namespace EA { namespace Audio { namespace Eapd {
+// The instance with its real members, for its constructor and destructor (they are why both have an exception frame).
+struct GroupIterator {
+    GroupHashNode*  mpNode;
+    GroupHashNode** mpBucket;
+    GroupIterator(GroupHashNode* node, GroupHashNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    explicit GroupIterator(GroupHashNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    GroupIterator(const GroupIterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    void increment_bucket() { ++mpBucket; while (*mpBucket == 0) ++mpBucket; mpNode = *mpBucket; }
+    void increment() { mpNode = mpNode->mpNext; while (mpNode == 0) mpNode = *++mpBucket; }
+    GroupIterator operator++(int) { GroupIterator old(*this); increment(); return old; }
+    GroupIterator& operator++() { increment(); return *this; }
+    GroupHashNode& operator*() const { return *mpNode; }
+    GroupHashNode* operator->() const { return mpNode; }
+    bool operator!=(const GroupIterator& x) const { return mpNode != x.mpNode; }
+};
+struct NamedAllocator : StlAllocatorOwned {
+    NamedAllocator(const StlAllocator& source, const char* name) { mpVtbl = &gStlAllocatorVtbl; mFlags = source.mFlags; mpName = name; }
+};
+struct GroupTablePart : GroupHashTable {
+    GroupTablePart(const StlAllocator& allocator, const char* name);           // 0x00a65180
+    GroupIterator begin() { GroupIterator i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+    GroupIterator end() { return GroupIterator(mpBucketArray + mnBucketCount); }
+};
+struct GroupPart {
+    void*             mpSamples;       // +0x00
+    uint32_t          mReserved04[2];
+    StlAllocatorOwned mAlloc;          // +0x0c
+    uint32_t          mReserved18[2];
+    ~GroupPart() { if (mpSamples) mAlloc.Free(mpSamples); }
+};
+struct GroupMapPart : GroupMapBase {
+    GroupMapPart(const StlAllocator& allocator);                               // 0x00a654a0
+    InputHashTable mGroups;            // +0x10
+};
+struct InstanceParts {
+    NamedAllocator    mAlloc;          // +0x00
+    GroupTablePart    mGroups;         // +0x0c
+    GroupMapPart      mGroupMap;       // +0x34
+    uint32_t          mField6c;
+    void*             mpCanvas;        // +0x70
+    uint8_t           mField74;
+    InstanceParts(const StlAllocator& allocator, void* canvas, uint32_t owner);
+    ~InstanceParts();
+};
+}}}
+
 // @ 0x00a65230
 namespace EA { namespace Audio { namespace Eapd {
-void Instance::Destroy()
+InstanceParts::~InstanceParts()
 {
     pd_free(mpCanvas);
-
-    GroupHashNode** bucket = mGroups.mpBucketArray;
-    GroupHashNode* node = *bucket;
-    if (node == 0) {
-        while (*++bucket == 0) { }
-        node = *bucket;
+    for (GroupIterator it = mGroups.begin(); mGroups.end() != it;) {
+        GroupPart* const group = (GroupPart*)(it++)->mpGroup;
+        group->~GroupPart();
+        mAlloc.Free(group);
     }
-    if (mGroups.mpBucketArray[mGroups.mnBucketCount] != node) {
-        do {
-            GroupHashNode* cur = node;
-            node = cur->mpNext;
-            if (node == 0) {
-                while (*++bucket == 0) { }
-                node = *bucket;
-            }
-            AnyGroup* group = cur->mpGroup;
-            void* samples = group->mpSamples;
-            if (samples != 0)
-                group->mAlloc.Free(samples);
-            group->mAlloc.mpVtbl = &gCoreAllocatorVtbl;
-            mAlloc.Free(group);
-        } while (mGroups.mpBucketArray[mGroups.mnBucketCount] != node);
-    }
-
-    CallbackManager* owner = FUN_00a67ce0();
-    owner->ClearLists(this);
-
-    mGroupMap.mGroups.Dispose();
-    mGroupMap.mpVtbl = gGroupMapBaseVtbl;
-    mGroups.Finalize();
-    mAlloc.mpVtbl = &gCoreAllocatorVtbl;
+    CallbackManager* const callbacks = FUN_00a67ce0();
+    callbacks->ClearLists(this);
 }
 }}}  // namespace EA::Audio::Eapd
 
