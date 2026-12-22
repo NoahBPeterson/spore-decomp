@@ -937,7 +937,7 @@ struct cSPEditorBlock_s0043_cad0 {
     Blk* GetSlot(int i);                 // 0043CE00
     void F3cad0();                       // 0043CAD0
     void F3ce40();                       // 0043CE40
-    void F_0043cfc0(int p2, char p3);        // 0043CFC0
+    void F_0043cfc0(Blk* pKeep, bool bHandles);   // 0043CFC0
     Box_s0043_cad0 GetBox(int a, int b, int c);   // 0x0044ae00
     Transform GetModelTransform();
     Position_s0043_cad0 F3d240(bool p3);  // 0043D240
@@ -6468,36 +6468,47 @@ void cSPEditorBlock_s0043_cad0::F3ce40()
         }
     }
 }
-#undef SlotRef
-#undef Ref160
-#undef HandleRefs
 }  // namespace SP
 
 // @ 0x0043cfc0
+// Puts every block attached to this one into state 1, except pKeep: the three slot blocks and the +0x160 block
+// (unless flag 0x19 is set) and the handles at +0x6cc (unless flag 0x18 is set). With bHandles, a block that
+// 0x004a6120 accepts is also told whether pKeep is its +0x3ec block (0x004a6660).
+// The members are AutoRefCount objects in the real class; the casts are the ones 0x0043ce40 above uses.
 namespace SP {
-void cSPEditorBlock_s0043_cad0::F_0043cfc0(int p2, char p3)
+#define Ref3ec (*(AutoRef_ce40<Blk>*)&p3ec)
+void cSPEditorBlock_s0043_cad0::F_0043cfc0(Blk* pKeep, bool bHandles)
 {
-    if (EditorTactilityManager() == 0) return;
-    if ((flags0 & 0x2000000u) == 0) {
-        for (int i = 0; i < 3; i++) {
-            Blk* b = slots[i];
-            if (b != 0 && (void*)b != (void*)p2) b->SetState(1, 1);
+    void* mgr = EditorTactilityManager();
+    if (mgr != 0) {
+        if (!mBooleanAttributes.test(0x19)) {
+            for (int i = 0; i < 3; i++) {
+                if (SlotRef(i) && SlotRef(i) != pKeep)
+                    SlotRef(i)->SetState(1, 1);
+            }
+            if (Ref160 && Ref160 != pKeep)
+                Ref160->SetState(1, 1);
         }
-        if (slot160 != 0 && (void*)slot160 != (void*)p2) slot160->SetState(1, 1);
-    }
-    if (p3 != 0 && Sub_4A6120(this)) {
-        uint8_t d = 0;
-        if (p2 != 0 && (void*)p2 == p3ec) d = 1;
-        Sub_4A6660(this, d);
-    }
-    if ((flags0 & 0x1000000u) == 0) {
-        int count = (int)(vec6d0 - vec6cc);
-        for (int i = 0; i < count; i++) {
-            void* e = *(void**)((char*)vec6cc + i * 4);
-            if ((void*)p2 != e) ((Blk*)e)->SetState(1, 1);
+        if (bHandles && Sub_4A6120(this)) {
+            bool same = false;
+            if (pKeep != 0 && pKeep == Ref3ec)
+                same = true;
+            Sub_4A6660(this, same);
+        }
+        if (!mBooleanAttributes.test(0x18)) {
+            int j = 0;
+        int size = HandleRefs.size();
+        for (; j < size; j++) {
+                if (pKeep != HandleRefs[j])
+                    HandleRefs[j]->SetState(1, 1);
+            }
         }
     }
 }
+#undef SlotRef
+#undef Ref160
+#undef Ref3ec
+#undef HandleRefs
 }  // namespace SP
 
 // @ 0x0043d240
