@@ -12,7 +12,11 @@
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/cSPMission.h"
+#include "SP/cPlanetRecord.h"
+#include "SP/cSPSpaceInventoryItem.h"
 #include "SP/cSpeciesProfile.h"
+#include "SP/cStarRecord.h"
+#include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cString.h"
 #include "SP/cVarListSerializer.h"
 #include "EA/ResourceMan/Key.h"
@@ -814,6 +818,128 @@ public:
 };
 }
 
+// Any mission, for the retail slot of GetTargetAnimalSpecies (the header counts the dev slots).
+struct cSPMissionWithSpecies : VPad_s00c50f00<44, IEmpty_s00c50f00> {
+    virtual const SP::cSpeciesProfile* GetTargetAnimalSpecies() const;   // 0x0b0
+};
+// The mission type this file implements (names from the dev build, retail offsets).
+namespace SP {
+class cSPPlantCargoInfo : public cSPSpaceInventoryItem { };
+class cSPMissionFetch : public cSPMission {
+public:
+    enum eFetchMissionState {
+        kMissionStateFetchItem = 0,
+        kMissionStateDropOffItem = 1,
+        kMissionStateReturnForReward = 2,
+        kMissionStateTimeExpired = 3,
+    };
+    enum eTypeOfFetch {
+        kFetchInvalid = -1,
+        kFetchArtifact = 0x19ec2c8b,
+        kFetchPlant = 0x06d5c48c,
+        kFetchAnimal = 0x2dc69129,
+        kFetchPlantOrAnimal = 0x736c417f,
+        kFetchTribeCitizen = 0xfb3b1635,
+        kFetchCivCitizen = 0x3e994b2b,
+        kFetchEmpireCitizen = 0x69412983,
+        kFetchSample = 0x23da98ff,
+        kFetchCommodity = 0xbfb44ccc,
+        kFetchRare = 0x7ecbe6f5,
+    };
+    eFetchMissionState mFetchMissionState;           // +0x1f0
+    eTypeOfFetch mTypeOfFetch;                       // +0x1f4
+    EA::ResourceMan::Key mFetchArtifactCargoItemID;  // +0x1f8
+    Vector3 mFetchArtifactPos;                       // +0x204
+    EA::ResourceMan::Key mFetchPlantSpeciesKey;      // +0x210
+    EA::ResourceMan::Key mFetchAnimalSpeciesKey;     // +0x21c
+    EA::ResourceMan::Key mFetchCommodityKey;         // +0x228
+    cFetchSampleVector mSamplerPlate;                // +0x234
+    uint8_t mnPad240[0x08];                          // +0x240
+    bool mDropOffRequired;                           // +0x248
+    float mDropOffDistance;                          // +0x24c
+    eMissionState Update(unsigned int nDelta);                    // 0x00c53180
+    void Fulfill();                                               // 0x00c532d0
+    void GetUIShortDescription(eastl::string16* pText);           // 0x00c53720
+    void GetFetchItemName(eastl::string16* pItemName) const;      // 0x00c53800
+    bool PickFetchItem();                                         // 0x00c53bc0
+    bool IsSatisfied();                                           // 0x00c52a70
+};
+int GetUniverseContext();                 // 0x01021080 (cSPLivingUniverse)
+cStarRecord* GetActiveStarRecord();       // 0x01021240 (cSPLivingUniverse)
+cPlanetRecord* GetActivePlanetRecord();   // 0x010212a0 (cSPLivingUniverse)
+}
+extern EA::ResourceMan::Key kInvalidItemID;    // 0x016907d4
+// SP::cPlanet with the planet record at its retail offset.
+struct cPlanetWithRecord {
+    uint8_t mnPad00[0x13c];
+    SP::cPlanetRecord* mPlanetRecord;     // +0x13c
+};
+// The library members of eastl::string16 that the functions below use.
+static inline uint32_t CharStrlen(const wchar_t* pText)
+{
+    const wchar_t* pEnd = pText;
+    while (*pEnd)
+        ++pEnd;
+    return (uint32_t)(pEnd - pText);
+}
+struct cItemText : public eastl::string16 {
+    cItemText(const wchar_t* pText, const eastl::allocator& = eastl::allocator())
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(pText);
+    }
+    ~cItemText()
+    {
+        if ((int)(((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    cItemText& operator=(const cItemText& x)
+    {
+        if (&x != this)
+            assign(x.mpBegin, x.mpEnd);
+        return *this;
+    }
+    cItemText& operator=(const wchar_t* pText)
+    {
+        return (cItemText&)assign(pText, pText + CharStrlen(pText));
+    }
+    __declspec(noalias) void RangeInitialize(const wchar_t* pText);   // 0x00579a90
+};
+static inline const SP::cSpeciesProfile* GetAnimalProfile(const EA::ResourceMan::Key& key)
+{
+    return (const SP::cSpeciesProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile(key);
+}
+static inline const SP::cSPPlantCargoInfo* GetPlantInfo(const EA::ResourceMan::Key& key)
+{
+    return (const SP::cSPPlantCargoInfo*)((S*)SP::PlantSpeciesManager())->FUN_00b90410((void*)&key);
+}
+static inline SP::cPlanetRecord* PlanetRecord(const SP::cPlanet* pPlanet)
+{
+    return ((const cPlanetWithRecord*)pPlanet)->mPlanetRecord;
+}
+static inline int ElementCount(const EA::Variant& v)
+{
+    if (v.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+        return v.mPointer.mElementCount;
+    if (v.mTypeId == 0)
+        return 0;
+    return 1;
+}
+struct cInventoryItemRef : public EA::AutoRefCount<SP::cSPSpaceInventoryItem> {
+    SP::cSPSpaceInventoryItem** AsPPTypeParam();   // 0x00c463d0 (out of line in retail)
+};
+class cSPAnimalSpeciesManager {
+public:
+    void MakeInventoryItemFromSpecies(SP::cSPSpaceInventoryItem** ppItem, const EA::ResourceMan::Key& key, int nCount, int nFlags);   // 0x00ac0cb0
+};
+struct cSpaceTrading {
+    void AddCommodityToInventory(const EA::ResourceMan::Key& key, int nCount);   // 0x0103fc10
+};
+void CreateCargoItem(SP::cSPSpaceInventoryItem** ppItem, EA::ResourceMan::Key key);   // 0x00c878d0 (cSPSpaceInventory)
+extern EA::Random::RandomLinearCongruential g_Random;   // 0x01601760
+
 // @ 0x00c51f90
 void SP::cSPMissionExplore::AddMessageHandlers()
 {
@@ -1273,45 +1399,35 @@ void cSPMissionFetch_s00c5_3180::Fulfill()
 }
 
 // @ 0x00c53720
-void cSPMissionFetch_s00c5_3180::GetUIShortDescription(WString* pOut)
+void SP::cSPMissionFetch::GetUIShortDescription(eastl::string16* pText)
 {
-    if (mUIText.mpBegin == mUIText.mpEnd) {
-        uint32_t nTextId;
-        cUniverseContext* pContext;
+    if (mUIText.empty()) {
         switch (mFetchMissionState) {
-        case 0:
-            if (*(const uint32_t*)&mRewardMoney == 0x809ab04a) {
-                if (GetUniverseContext() == 1
-                    && (pContext = FUN_01021240()) != 0
-                    && pContext->IsArchived()) {
-                    nTextId = 0x639f0b00;
-                } else if (GetUniverseContext() == 0
-                           && (pContext = GetActivePlanetRecord()) != 0
-                           && pContext->IsPlanet()) {
-                    nTextId = 0x791cfa76;
-                } else {
-                    nTextId = 0xaad9c0b3;
+        case kMissionStateFetchItem:
+            if (mMissionID == 0x809ab04a) {   // the "find a rare" tutorial
+                cStarRecord* pStar;
+                cPlanetRecord* pPlanet;
+                if (GetUniverseContext() == 1 && (pStar = GetActiveStarRecord()) != 0 && pStar->HasRare()) {
+                    GetText(0x639f0b00, pText);   // UIShortDesc_InProgress_RightStar
+                    break;
                 }
-            } else {
-                nTextId = 0xaad9c0b3;
+                if (GetUniverseContext() == 0 && (pPlanet = GetActivePlanetRecord()) != 0 && pPlanet->HasRare()) {
+                    GetText(0x791cfa76, pText);   // UIShortDesc_InProgress_RightPlanet
+                    break;
+                }
             }
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(nTextId), (int)(pOut));
+            GetText(0xaad9c0b3, pText);   // UIShortDesc_InProgress
             break;
-        case 2:
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x4e1f8fa8), (int)(pOut));
+        case kMissionStateReturnForReward:
+            GetText(0x4e1f8fa8, pText);   // UIShortDesc_Fulfilled
             break;
-        case 3:
-            ((::cSPMission_s00c4_7a10*)this)->GetText((MissionWideString*)(0x0b4dfecf), (int)(pOut));
-            break;
-        default:
+        case kMissionStateTimeExpired:
+            GetText(0x0b4dfecf, pText);   // UIShortDesc_TimeExpired
             break;
         }
-
-        if (pOut != &mUIText)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&mUIText)->assign(pOut->mpBegin, pOut->mpEnd);
+        (cItemText&)mUIText = (const cItemText&)*pText;
     } else {
-        if (pOut != &mUIText)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)pOut)->assign(mUIText.mpBegin, mUIText.mpEnd);
+        (cItemText&)*pText = (const cItemText&)mUIText;
     }
 }
 

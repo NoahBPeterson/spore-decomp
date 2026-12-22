@@ -21,3 +21,4 @@
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?UpdateDuration@cSPMissionFetch@@QAEHXZ  00c528a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?HasPickedFetchItem@cSPMissionFetch@@QAE_NXZ  00c52930  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPMissionFetch.cpp  ?FUN_01342b00@@YAXXZ  01342b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionFetch.cpp  ?GetUIShortDescription@cSPMissionFetch@SP@@UAEXPAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00c53720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
