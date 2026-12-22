@@ -17,7 +17,7 @@ namespace SP {
 #pragma pack(push, 4)
 class cIConfigManager : public EA::COM::IRefCount /* +0x0 */ {
  public:
-  // vtable retail address unknown ((retail vtable not located)): 17 retail slots, 17 dev slots
+  // vtable retail address unknown ((retail vtable not located)): 21 retail slots, 17 dev slots
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from SP::cConfigManager)
   virtual int Release();                                                 // slot 1, (no retail slot), pure (name from SP::cConfigManager)
   virtual ~cIConfigManager();                                            // slot 2, (no retail slot), dtor body dev only
@@ -25,16 +25,20 @@ class cIConfigManager : public EA::COM::IRefCount /* +0x0 */ {
   virtual bool Shutdown();                                               // slot 4, (no retail slot), pure (name from SP::cConfigManager)
   virtual void Update();                                                 // slot 5, (no retail slot), pure (name from SP::cConfigManager)
   virtual void SetScriptPath(char const *);                              // slot 6, (no retail slot), pure (name from SP::cConfigManager)
-  virtual bool Configure();                                              // slot 7, (no retail slot), pure (name from SP::cConfigManager)
-  virtual void SetOption(unsigned int, unsigned int);                    // slot 8, (no retail slot), pure (name from SP::cConfigManager)
-  virtual unsigned int GetOption(unsigned int);                          // slot 9, (no retail slot), pure (name from SP::cConfigManager)
-  virtual unsigned int GetOptionDefault(unsigned int);                   // slot 10, (no retail slot), pure (name from SP::cConfigManager)
-  virtual void GetOptionIDs(eastl::vector<unsigned int, eastl::sp_vector_allocator> *); // slot 11, (no retail slot), pure (name from SP::cConfigManager)
-  virtual bool SavePreferences();                                        // slot 12, (no retail slot), pure (name from SP::cConfigManager)
-  virtual void ResetToDefaults();                                        // slot 13, (no retail slot), pure (name from SP::cConfigManager)
-  virtual int GetNumScreenResolutions();                                 // slot 14, (no retail slot), pure (name from SP::cConfigManager)
-  virtual bool GetScreenResolutionInfo(int, int &, int &, int &);        // slot 15, (no retail slot), pure (name from SP::cConfigManager)
-  virtual bool GetConfigString(unsigned int, eastl::basic_string<char, eastl::allocator> &); // slot 16, (no retail slot), pure (name from SP::cConfigManager)
+  virtual void slot_7();                                                 // slot 7, 0x007c8880, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual void slot_8();                                                 // slot 8, 0x007c79f0, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual void slot_9();                                                 // slot 9, 0x007c7a00, UNNAMED, retail-only slot (layout_overrides vtable_insert)
+  virtual bool Configure();                                              // slot 10, 0x007cd8d0, pure (name from SP::cConfigManager)
+  virtual void SetOption(unsigned int, unsigned int);                    // slot 11, 0x007c94f0, pure (name from SP::cConfigManager)
+  virtual unsigned int GetOption(unsigned int);                          // slot 12, 0x007c7c40, pure (name from SP::cConfigManager)
+  virtual unsigned int GetOptionDefault(unsigned int);                   // slot 13, 0x007c7c70, pure (name from SP::cConfigManager)
+  virtual void GetOptionIDs(eastl::vector<unsigned int, eastl::sp_vector_allocator> *); // slot 14, 0x007ca150, pure (name from SP::cConfigManager)
+  virtual bool SavePreferences();                                        // slot 15, 0x007c7a10, pure (name from SP::cConfigManager)
+  virtual void ResetToDefaults();                                        // slot 16, 0x007c95d0, pure (name from SP::cConfigManager)
+  virtual int GetNumScreenResolutions();                                 // slot 17, 0x007c7ca0, pure (name from SP::cConfigManager)
+  virtual bool GetScreenResolutionInfo(int, int &, int &, int &);        // slot 18, 0x007c7cd0, pure (name from SP::cConfigManager)
+  virtual bool GetConfigString(unsigned int, eastl::basic_string<char, eastl::allocator> &); // slot 19, 0x007c9760, pure (name from SP::cConfigManager)
+  virtual void slot_20();                                                // slot 20, 0x007ca1c0, UNNAMED, retail-only slot (layout_overrides vtable_insert)
 
   cIConfigManager();                                                     // dev only
 

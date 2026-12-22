@@ -1,0 +1,102 @@
+{
+  "SP::cCreditsTab": {
+    "remove": [
+      "mCredits"
+    ],
+    "append": [
+      {
+        "name": "mCredits",
+        "desc": "struct:eastl::vector<SP::cSPUICredits,eastl::sp_vector_allocator>",
+        "size": 20
+      },
+      {
+        "name": "mfTargetScroll",
+        "desc": "prim:float",
+        "size": 4
+      },
+      {
+        "name": "mfScroll",
+        "desc": "prim:float",
+        "size": 4
+      },
+      {
+        "name": "mfMaxScroll",
+        "desc": "prim:float",
+        "size": 4
+      },
+      {
+        "name": "mpContents",
+        "desc": "struct:EA::AutoRefCount<EA::UTFWin::IWindow>",
+        "size": 4
+      },
+      {
+        "name": "mpScrollbarWindow",
+        "desc": "struct:EA::AutoRefCount<EA::UTFWin::IWindow>",
+        "size": 4
+      },
+      {
+        "name": "mpView",
+        "desc": "struct:EA::AutoRefCount<EA::UTFWin::IWindow>",
+        "size": 4
+      },
+      {
+        "name": "mpScrollbar",
+        "desc": "struct:EA::AutoRefCount<EA::UTFWinControls::IWinScrollbar>",
+        "size": 4
+      },
+      {
+        "name": "mbUserScrolled",
+        "desc": "prim:bool",
+        "size": 1
+      },
+      {
+        "name": "mfViewBottom",
+        "desc": "prim:float",
+        "size": 4
+      },
+      {
+        "name": "mFrameTimer",
+        "desc": "struct:EA::Stopwatch",
+        "size": 24
+      },
+      {
+        "name": "mPad78",
+        "type": "unsigned int[2]",
+        "size": 8
+      },
+      {
+        "name": "mIdleTimer",
+        "desc": "struct:EA::Stopwatch",
+        "size": 24
+      },
+      {
+        "name": "mbAutoScroll",
+        "desc": "prim:bool",
+        "size": 1
+      },
+      {
+        "name": "mCurrentCredits",
+        "desc": "prim:int",
+        "size": 4
+      }
+    ],
+    "extra_methods": [
+      {
+        "decl": "void RestartTimer()",
+        "va": "005ff230",
+        "evidence": "byte-exact; restarts the stopwatch at +0x80 and clears +0x98"
+      },
+      {
+        "decl": "void LoadCreditsWindows()",
+        "va": "00600c00",
+        "evidence": "called by cSPUISettings::Init on the tab at +0x20"
+      },
+      {
+        "decl": "void ShowCredits(int)",
+        "va": "00600e80",
+        "evidence": "builds the text windows of one credits list"
+      }
+    ],
+    "evidence": "retail is 0xa0 and scrolls several credits lists: byte-exact constructor 0x00600da0 zeroes the vector at +0x24 and the pointers at +0x44..+0x50 and builds stopwatches at +0x60 (milliseconds) and +0x80 (seconds); DoMessageTab 0x006012e0 uses the scroll floats at +0x38..+0x40, the bytes at +0x54 and +0x98, +0x58 and the list index at +0x9c"
+  }
+}
