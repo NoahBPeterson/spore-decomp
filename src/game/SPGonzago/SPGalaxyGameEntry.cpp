@@ -251,7 +251,7 @@ public:
     void UpdateSequence(int nDelta);
     void UpdateAlpha(int nDelta);
     void BeginSequence(uint8_t bFirst, uint8_t bSecond);
-    void ResetSequence();
+    void ResetSequence(int);
     void NotifySequence();
     bool IsIdle();
 
@@ -9358,28 +9358,27 @@ void cInterfaceState::BeginSequence(uint8_t bFirst, uint8_t bSecond)
     gInterfaceStarted = 0;
 }
 
-// @ 0x00de07a0
-void cInterfaceState::ResetSequence()
-{
-    gInterfaceAlpha = 0.0f;
-    gInterfaceStep = 0.0f;
-    gInterfaceValue = gInterfaceTargetY;
-    gInterfaceBlend = gInterfaceTargetY;
-    if (gInterfaceTargetY < gInterfaceAlpha || gInterfaceTargetX + gInterfaceAlpha < gInterfaceTargetY)
-        gInterfaceAngle = gInterfaceTargetX;
-    else
-        gInterfaceAngle = 0.0f;
-    gInterfaceTargetZ = gInterfaceTargetX;
-    gInterfaceFrom.mfX = gInterfaceTargetX;
-    gInterfaceSpeed = 0.0f;
-    gInterfaceFrom.mfZ = gInterfaceTargetZ;
-    gInterfaceStarted = 0;
-
-    PostInterfaceMessage(0x7be7df5, 0);
-}
-
-uint32_t gInterfaceState_015a3158 = 0;           // 0x015a3158
-uint32_t gInterfaceState_015a3138 = 0;           // 0x015a3138
+struct InterfaceTransitionRange {
+    float mStart;
+    float mSpan;
+};
+struct InterfaceSequenceState {
+    uint32_t mVtable;
+    uint32_t mStep;
+    float mBlend;
+    float mValue;
+    float mAngle;
+    float mFromX;
+    float mTargetZ;
+    float mUnused;
+    float mFromZ;
+    uint32_t mStarted;
+};
+extern InterfaceTransitionRange gInterfaceTransitionRange; // 0x015a303c
+extern cSPVector3 gInterfaceTargetPosition; // 0x015a308c
+extern float gInterfaceSequenceAlpha; // 0x015a30a4
+extern InterfaceSequenceState gInterfaceSequence; // 0x015a3134
+extern InterfaceSequenceState* gpInterfaceSequence; // 0x016a10c8
 
 struct cInterfaceNotifyMessage {
     void** mpVfptr;             // +0x00
@@ -9393,6 +9392,43 @@ struct cInterfaceNotifyMessage {
 
     void Destruct();            // 0x00421cf0
 };
+
+// @ 0x00de07a0
+void cInterfaceState::ResetSequence(int)
+{
+    float targetX = gInterfaceTargetPosition.x;
+    float rangeStart = gInterfaceTransitionRange.mStart;
+    float zero = 0.0f;
+    float targetY = gInterfaceTargetPosition.y;
+    const float& rangeSpan = gInterfaceTransitionRange.mSpan;
+    gInterfaceSequenceAlpha = zero;
+    gInterfaceSequence.mStep = 0;
+    gInterfaceSequence.mValue = targetX;
+    gInterfaceSequence.mBlend = targetX;
+    if (rangeStart > targetX || targetX > rangeSpan + rangeStart)
+        gInterfaceSequence.mAngle = rangeSpan;
+    else
+        gInterfaceSequence.mAngle = zero;
+    gInterfaceSequence.mTargetZ = targetY;
+    gInterfaceSequence.mFromX = targetY;
+    gInterfaceSequence.mStarted = 0;
+    gInterfaceSequence.mFromZ = gInterfaceTargetPosition.z;
+    gpInterfaceSequence = &gInterfaceSequence;
+    cInterfaceNotifyMessage msg;
+    msg.mnMessageID = 0;
+    msg.mpVfptr = vtbl_UI_BehaviorMessage;
+    _InterlockedExchange((volatile long*)&msg.mnRefCount, 0);
+    msg.mpVfptr = vtbl_SlotMessage;
+    msg.mu38 = 0;
+    msg.mnParam = 0;
+    MessageServer_s00de_b840()->Send(0x7be7df5, &msg, 0);
+    ((SlotMessage*)&msg)->Destruct();
+}
+
+uint32_t gInterfaceState_015a3158 = 0;           // 0x015a3158
+uint32_t gInterfaceState_015a3138 = 0;           // 0x015a3138
+
+
 
 // @ 0x00de0890
 void cInterfaceState::NotifySequence()
