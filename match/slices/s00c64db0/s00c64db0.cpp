@@ -105,15 +105,14 @@ void cArrowMorphHandle::UpdatePosition()
 // @ 0x00c64f00 ?UpdateOrientation@cArrowMorphHandle@@QAEXXZ
 void cArrowMorphHandle::UpdateOrientation()
 {
-    Vec3_ facing = { MF(float, 0x15c), MF(float, 0x160), MF(float, 0x164) };
-    Vec3_ up = { MF(float, 0x168), MF(float, 0x16c), MF(float, 0x170) };
-    if (MF(char, 0x118) & 2) {
-        Rotate((const Mat3_*)((char*)this + 0x12c), facing);
-        Rotate((const Mat3_*)((char*)this + 0x12c), up);
-    }
-    Quat_ q;
-    QuaternionFromFacingAndUp(&q, &facing, &up);
-    SUB()->SetOrientation(&q);
+    Handle_s00c6_4db0* self = (Handle_s00c6_4db0*)this;
+    Vec3_s00c6_4db0 facing = self->mDirection;
+    Vec3_s00c6_4db0 up = self->mUp;
+    self->mTransform.Rotate(facing);
+    self->mTransform.Rotate(up);
+    Quat_ orientation;
+    QuaternionFromFacingAndUp(&orientation, (const Vec3_*)&facing, (const Vec3_*)&up);
+    self->mOut.SetOrientation(&orientation);
 }
 
 // @ 0x00c65780 ?Refresh@cArrowMorphHandle@@QAEXPAUcTargetObject@@@Z

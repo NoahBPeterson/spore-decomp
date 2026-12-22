@@ -1,2 +1,3 @@
 slices/s00c64db0/s00c64db0.cpp  ?PositionsChanged@@YA_NAAUcObjectList2@@AAUcPosList2@@@Z  00c649b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00c64db0/s00c64db0.cpp  ?UpdatePosition@cArrowMorphHandle@@QAEXXZ  00c64db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00c64db0/s00c64db0.cpp  ?UpdateOrientation@cArrowMorphHandle@@QAEXXZ  00c64f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast
