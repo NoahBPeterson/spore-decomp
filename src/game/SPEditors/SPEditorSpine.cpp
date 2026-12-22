@@ -1516,8 +1516,14 @@ void* operator new[](unsigned int n, const char* pName, int flags, unsigned debu
 struct Vector2 {
   float x, y;
   Vector2() {}
+  Vector2(float x_, float y_) : x(x_), y(y_) {}
   Vector2(const Vector2& v) : x(v.x), y(v.y) {}
+  Vector2& operator+=(const Vector2& v) { x += v.x; y += v.y; return *this; }
 };
+inline Vector2 operator+(const Vector2& a, const Vector2& b) { return Vector2(a) += b; }
+inline Vector2 operator-(const Vector2& a, Vector2 b) { return Vector2(a.x - b.x, a.y - b.y); }
+inline float Dot(const Vector2& a, const Vector2& b) { return a.x * b.x + a.y * b.y; }
+inline float Length(const Vector2& v) { return sqrtf(Dot(v, v)); }
 struct Point2 {
   float x, y;
 };
@@ -1925,9 +1931,46 @@ void SP::cSPEditorSpine_s005c_dd00::CalcVertebraPhysicsBoundingBox(float scale, 
 }
 
 
+// Finds where the line from `start` along `direction` leaves the outline of the vertebra circles: the first circle,
+// from the front or the back of the list, whose exit point on that side lies inside no other circle.
 // @ 0x005ce7b0
-extern "C" int FUN_005ce7b0(void*, float*, int, char, float*, void*) throw(...)
-{ return 0; }
+namespace SP {
+int CircleLineIntersection(Vector2 p1, Vector2 p2, Vector2 center, float radius, Vector2* points);  // 0x005d5630
+bool FindBestPoint(eastl::sp_vector_s005d_53e0<cPathShape>& circles, const Vector2& direction, const cPathShape& start,
+                   bool fromFront, Vector2& outPoint, int& outId)
+{
+  for (unsigned int i = 0; i < circles.size(); ++i) {
+    unsigned int index = fromFront ? i : circles.size() - i - 1;
+    cPathShape& circle = circles[index];
+    Vector2 hits[2];
+    if (CircleLineIntersection(start.mCircle.mCenter, start.mCircle.mCenter + direction, circle.mCircle.mCenter,
+                               circle.mCircle.mRadius, hits) == 2) {
+      Vector2 point;
+      if (Dot(direction, hits[0] - circle.mCircle.mCenter) > 0.0f)
+        point = hits[0];
+      else
+        point = hits[1];
+
+      bool isOutside = true;
+      for (unsigned int j = 0; j < circles.size(); ++j) {
+        if (index != j) {
+          Vector2 offset(point - circles[j].mCircle.mCenter);
+          if (Length(offset) < circles[j].mCircle.mRadius - 1.5258789e-05f) {
+            isOutside = false;
+            break;
+          }
+        }
+      }
+      if (isOutside) {
+        outPoint = point;
+        outId = circle.mType;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+}  // namespace SP
 
 // @ 0x005ce9b0
 int __stdcall FUN_005ce9b0(SP::OutPath* out, SP::CircleVec* v, int idx, float px, float py, unsigned flag)
