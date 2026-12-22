@@ -737,13 +737,47 @@ void SP::cCameraManager::ClearControllers()
     mActiveControllerIndex = 0;
 }
 
+// EA::Messaging::IHandlerRC with the constructor that is inlined here (the header declares it out of line).
+struct cInlineHandlerRC {
+    virtual ~cInlineHandlerRC();
+    virtual bool HandleMessage(unsigned int id, void* message);
+    virtual int AddRef();
+    virtual int Release();
+};
+// The controller of kNullControllerID: does nothing.
+class cNullCameraController : public EA::COM::IUnknown32, public cInlineHandlerRC, public EA::RefCountTemplate<int> {
+public:
+    virtual ~cNullCameraController();
+    virtual int AddRef();
+    virtual int Release();
+    virtual void* AsInterface(EA::COM::InterfaceId id);
+};
+void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
+void operator delete(void* p, const char* name, int flags, unsigned debugFlags, const char* file, int line);
+struct cMessageServer {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void AddHandler(EA::Messaging::IHandler* handler, unsigned int id);   // +0x20
+};
+
 // @ 0x007c70b0
-void cCameraManager_s007c_6750::Init(void* cmd)
+bool SP::cCameraManager::Init(const char* cheatName)
 {
-    if (mInitialized) return;
-    mInitialized = true;
-    // registers the command word and the camera config group; see disassembly.
-    mIndexA8 = -1;
+    if (!mInitialized) {
+        mInitialized = true;
+        mCheatName.assign(cheatName, cheatName + strlen(cheatName));
+        SP::cICheatManager* cheatManager = SP::CheatManager();
+        if (cheatManager && !mCheatName.empty())
+            new ("SP_App", 0, 0, 0, 0) cCameraCheat(this);
+        ((cControllerVector&)mControllers).push_back((SP::cICameraController*)new ("SP_App", 0, 0, 0, 0) cNullCameraController);
+        ((cControllerNameVector&)mControllerNames).push_back(cControllerName(L"null"));
+        ((cControllerIDMap&)mControllerIDMap)[SP::cICameraManager::kNullControllerID] = 0;
+        mActiveControllerIndex = 0;
+        cMessageServer* server = (cMessageServer*)SP::MessageServer();
+        if (server)
+            server->AddHandler(this, 0xf62def);
+    }
+    return true;
 }
 
 struct ControllerRef_s007c_7270 {            // AutoRefCount<cICameraController>: releases on scope exit
