@@ -22,8 +22,13 @@
         "name": "mActionFunc",
         "type": "struct:ActionFunc",
         "size": 4
+      },
+      {
+        "name": "mData",
+        "type": "arr:28:4:prim:uint",
+        "size": 112
       }
     ],
-    "evidence": "dev PDB types mActionFunc as a bare function pointer; retail calls it with five arguments and a bool result (see the ActionFunc typedef)"
+    "evidence": "dev PDB types mActionFunc as a bare function pointer; retail calls it with five arguments and a bool result (see the ActionFunc typedef). mData is char[112] in the dev PDB, but a cAnimation held in a local then gets a /GS cookie that retail 0x00658e80 (byte-exact in SPEditors/SPUIAssetView.cpp) does not have; SPGonzago/SPUIProgressBar.cpp (byte-exact, local copy of the type) also holds 28 dwords"
   }
 }
