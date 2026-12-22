@@ -525,6 +525,7 @@ public:
     void  FinishBackgroundLoad(cTextureAsyncInfo* pInfo);       // 0x007aa430
     bool  HasTexture(TextureKey key);
     bool  ReloadTexture(TextureKey key);
+    bool  ReloadTextureResource(SP::cTextureInstance* texture);   // 0x007aa200
     bool  CreateTextureRaster(Raster* a, void** b, bool c, int d);
 
     void  Update();
@@ -1191,27 +1192,74 @@ bool __fastcall AddTextureLoadDependencyImpl(TextureManagerImpl* self, int dummy
     return false;
 }
 
-// @ 0x007aa200
-extern "C" bool __fastcall ReloadTextureImpl(TextureManagerImpl* self, int dummy, JobSlotGroup* slots)
-{
-    (void)dummy;
-    JobObject* obj = slots ? (JobObject*)((char*)slots - 8) : 0;
-    void* old = obj->mField24;
-    if (!old) return false;
-    void* saved = obj->mField24;
-    obj->mField24 = 0;
-    void* factory = SP::ResourceManager();
-    Release(obj->mField24);
-    if (((bool(__thiscall*)(void*, void*, void*, int, int, int, int))VT(factory)[3])(
-            factory, &obj->mField24, 0, 0, 0, 0, 0)) {
-        self->mMutex.Lock(g_MutexAttribute);
-        void* nv = obj->mField24;
-        obj->mField08 = *(void**)((char*)nv + 0x18);
-        self->mMutex.Unlock();
-        Release(saved);
-        return true;
+// The raster resource that a texture instance is made from, and a counted reference to it.
+struct TextureResource {
+    virtual void AddRef();
+    virtual void Release();
+    int mRefCount;
+    TextureKey mKey;   // +0x08
+    int mReserved14;
+    Raster* mpRaster;  // +0x18
+};
+struct TextureResourceRef {
+    TextureResource* mpObject;
+    TextureResourceRef() : mpObject(0) {}
+    ~TextureResourceRef() { if (mpObject) mpObject->Release(); }
+    TextureResource* operator->() const { return mpObject; }
+    TextureResource** AsPointerArgument()
+    {
+        if (mpObject) {
+            TextureResource* const old = mpObject;
+            mpObject = 0;
+            old->Release();
+        }
+        return &mpObject;
     }
-    obj->mField24 = saved;
+    void swap(TextureResourceRef& other)
+    {
+        TextureResource* const object = other.mpObject;
+        other.mpObject = mpObject;
+        mpObject = object;
+    }
+    TextureResource* Detach()
+    {
+        TextureResource* const object = mpObject;
+        mpObject = 0;
+        return object;
+    }
+    void Attach(TextureResource* object)
+    {
+        TextureResource* const old = mpObject;
+        mpObject = object;
+        if (old)
+            old->Release();
+    }
+};
+struct ScopedMutexInline_7aa200 {
+    Mutex& mMutex;
+    ScopedMutexInline_7aa200(Mutex& mutex) : mMutex(mutex) { mMutex.Lock(g_MutexAttribute); }
+    ~ScopedMutexInline_7aa200() { mMutex.Unlock(); }
+};
+
+// @ 0x007aa200
+// Loads a texture instance's resource again; the old resource is put back if that fails.
+bool TextureManagerImpl::ReloadTextureResource(SP::cTextureInstance* texture)
+{
+    SP::cTextureInstanceInternal* const instance = static_cast<SP::cTextureInstanceInternal*>(texture);
+    if (instance->mResource.mpObject) {
+        TextureKey key(((TextureResource*)instance->mResource.mpObject)->mKey);
+        TextureResourceRef& resource = (TextureResourceRef&)instance->mResource;
+        TextureResourceRef saved;
+        saved.swap(resource);
+        if (((ResourceManagerInterface*)SP::ResourceManager())->GetResource(&key, (int)resource.AsPointerArgument(), 0, 0, 0, 0)) {
+            {
+                ScopedMutexInline_7aa200 lock(mMutex);
+                instance->mRaster = resource->mpRaster;
+            }
+            return true;
+        }
+        resource.Attach(saved.Detach());
+    }
     return false;
 }
 

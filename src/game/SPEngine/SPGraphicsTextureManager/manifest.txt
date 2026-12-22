@@ -43,3 +43,4 @@
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Assign@RefPtrSlot@@QAEPAU1@PAH@Z  007a97e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??0UI_Image@@QAE@PAX@Z  008333b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Init@ImageAux@@QAEPAU1@XZ  00833790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ReloadTextureResource@TextureManagerImpl@@QAE_NPAVcTextureInstance@SP@@@Z  007aa200  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
