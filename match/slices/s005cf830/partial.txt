@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-005cfde0  -  stub: placeholder body (ours 1 bytes, retail 1254 bytes); needs real source. Was noted as complete: recursive spine block placement helper (/O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast): instruction count and frame size now match (1268 vs 1254 bytes) but the normalised stream still differs (68 of 284, 24%): retail lays the mode bodies out 2/1/0 behind a `sub ecx,0/je; sub ecx,1/je; sub ecx,1/jne` dispa

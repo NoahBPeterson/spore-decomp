@@ -2485,9 +2485,50 @@ struct SpineMatrix3 : rw::math::fpu::Matrix33Value {
   __forceinline SpineMatrix3(const rw::math::fpu::Matrix33Value& m) : rw::math::fpu::Matrix33Value(m) {}
 };
 
+// Moves a block and, below it, all its child blocks after the block they hang from was moved from oldRootPos to where
+// it is now and turned by deltaRootRot. How a block follows depends on the mode: 0 keeps its offset from the root,
+// 1 also moves it by the turn of the outermost block's offset, and 2 turns the offset and the block itself.
 // @ 0x005cfde0
-void FUN_005cfde0(int, int, float*, int, float*, float*, int, char)
-{}
+namespace SP {
+void cSPEditorSpine::MoveVertebraChildBlocksRecursive(cSPEditorBlock* editorBlock, const cSPEditorBlock* editorRootBlock,
+                                                      const cSPVector3& oldRootPos, const cSPVector3& deltaRootPos,
+                                                      cSPMatrix3& deltaRootRot, cSPVector3& outermostOffset, int mode,
+                                                      bool isOutermost)
+{
+  cSPEditorBlock_s005d_12c0* block = (cSPEditorBlock_s005d_12c0*)editorBlock;
+  const cSPEditorBlock_s005d_12c0* rootBlock = (const cSPEditorBlock_s005d_12c0*)editorRootBlock;
+  cSPVector3 offset(block->mPosition - oldRootPos);
+  cSPVector3 blockOffset(offset);
+  if (isOutermost)
+    outermostOffset = blockOffset;
+
+  switch (mode) {
+    case 0:
+      block->SetPosition(rootBlock->mPosition + offset, false);
+      break;
+    case 1:
+      block->SetPosition(rootBlock->mPosition + Mult(outermostOffset, deltaRootRot) + offset - outermostOffset, false);
+      break;
+    case 2: {
+      SpineMatrix3 orientation;
+      orientation = Mult((rw::math::fpu::Matrix33Value&)block->mBaseOrientation, deltaRootRot);
+      block->SetOrientation((cSPMatrix3&)orientation, false);
+      block->SetPosition(rootBlock->mPosition + Mult(offset, deltaRootRot), false);
+      break;
+    }
+  }
+
+  int n = block->mChildBlockList.mpEnd - block->mChildBlockList.mpBegin;
+  for (int i = 0; i < n; ++i) {
+    cSPEditorBlock_s005d_12c0* child = block->mChildBlockList.mpBegin[i].get();
+    int childMode = mode;
+    if (isOutermost && child->TestFlag(11))
+      childMode = 0;
+    MoveVertebraChildBlocksRecursive((cSPEditorBlock*)child, editorRootBlock, oldRootPos, deltaRootPos, deltaRootRot,
+                                     outermostOffset, childMode, false);
+  }
+}
+}  // namespace SP
 
 // The members of a rigid body's motion that the spine uses.
 class hkMotion_s005d_02d0 {
