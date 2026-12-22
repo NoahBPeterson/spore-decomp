@@ -3282,8 +3282,10 @@ void ColorCommand::Execute(Arguments& args)
         mState->mColorOffset = mParser->GetFloat(opt[0]);
 }
 
-// @ 0x00f55e80
 #pragma float_control(precise, off, push)
+static inline void AddVec_s00f5_5e80(Vec3& total, const Vec3& v) { Vec3* p = &total; p->x = v.x + p->x; p->y = v.y + p->y; p->z = v.z + p->z; }
+static inline void Normalize_s00f5_5e80(Vec3& out, const Vec3& v) { const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); out.x = v.x * inv; out.y = v.y * inv; out.z = v.z * inv; }
+// @ 0x00f55e80
 void ForceCommand::Execute(Arguments& args)
 {
     args.MainArguments(0);
@@ -3292,21 +3294,24 @@ void ForceCommand::Execute(Arguments& args)
 
     const char** opt = args.OptionArguments("gravity", 1);
     if (opt)
-        mState->mGravity.z = mState->mGravity.z - mParser->GetFloat(opt[0]);
+    {
+        Vec3 g;
+        g.x = 0.0f;
+        g.y = 0.0f;
+        g.z = -mParser->GetFloat(opt[0]);
+        AddVec_s00f5_5e80(mState->mGravity, g);
+    }
 
     int count;
     opt = args.OptionArguments("wind", &count, 1, 0x7fffffff);
     if (opt) {
-        Vec3 v = mParser->GetVector(opt[0]);
-        float d = 1.0f / (float)sqrt((double)(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f));
-        v.x *= d; v.y *= d; v.z *= d;
+        Vec3 v;
+        Normalize_s00f5_5e80(v, mParser->GetVector(opt[0]));
         if (count > 1) {
             float s = mParser->GetFloat(opt[1]);
             v.x *= s; v.y *= s; v.z *= s;
         }
-        mState->mGravity.x += v.x;
-        mState->mGravity.y += v.y;
-        mState->mGravity.z += v.z;
+        AddVec_s00f5_5e80(mState->mGravity, v);
     }
 
     opt = args.OptionArguments("worldWind", 1);
@@ -3331,7 +3336,8 @@ void ForceCommand::Execute(Arguments& args)
         mState->mAttractor = mParser->GetVector(opt[0]);
         --count; ++opt;
         preset = true;
-    } else {
+    }
+    if (!opt) {
         opt = args.OptionArguments("presetAttractor", &count, 2, 0x7fffffff);
         if (!opt) return;
     }
@@ -3340,10 +3346,11 @@ void ForceCommand::Execute(Arguments& args)
     for (int i = 1; i < count; ++i)
         mState->mAttractorCurve.push_back(mParser->GetFloat(opt[i]));
     mState->mFlags |= 0x800000;
+    uint32_t& flags = mState->mFlags;
     if (preset)
-        mState->mFlags |= 0x1000000;
+        flags |= 0x1000000;
     else
-        mState->mFlags &= 0xfeffffff;
+        flags &= 0xfeffffff;
     opt = args.OptionArguments("killRange", 1);
     if (opt)
         mState->mKillRange = mParser->GetFloat(opt[0]);
