@@ -3409,17 +3409,18 @@ bool InputDispatcher::SendList(uint32_t key)
 namespace EA { namespace Audio { namespace Eapd {
 bool InputManager::RemoveGroupEntryFast(InputObject* entry)
 {
-    InputHashTableBase* t = mpTable;
-    uint32_t key = entry->mKey;
-    InputHashIter it = t->Find(key);
-    if (t->mpBucketArray[t->mnBucketCount] == it.mpNode)
-        return false;
-    InputHashNode* node = it.mpNode;
-    bool removed = node->mChannel.Remove(entry);
-    bool empty = node->mChannel.IsEmpty();
-    if (empty) {
-        mpListener->OnRemove(entry->mType, key, entry->mNameArg);
-        it = mpTable->Erase(it);
+    bool removed = false;
+    const uint32_t key = entry->mKey;
+    InputMap* const inputs = (InputMap*)mpTable;
+    const InputMapIterator it = inputs->find(key);
+    if (inputs->end() != it) {
+        InputChannel& channel = it->mChannel;
+        removed = channel.Remove(entry);
+        if (channel.IsEmpty()) {
+            if (mpListener)
+                mpListener->OnRemove(entry->mType, key, entry->mNameArg);
+            ((InputMap*)mpTable)->erase<2>(it);   // 0x00a68430
+        }
     }
     return removed;
 }

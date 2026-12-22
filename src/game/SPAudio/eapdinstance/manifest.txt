@@ -76,3 +76,4 @@
 ../src/game/SPAudio/eapdinstance.cpp  ?FUN_00685d40@@YAPAVDatabase@ResourceMan@EA@@ABVKey@23@@Z  00685d40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?RemoveInstance@InstanceManager@Eapd@Audio@EA@@QAE_NI@Z  00a65cd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdinstance.cpp  ?RemoveGroupEntry@InputManager@Eapd@Audio@EA@@QAE_NPAUInputObject@234@@Z  00a64ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdinstance.cpp  ?RemoveGroupEntryFast@InputManager@Eapd@Audio@EA@@QAE_NPAUInputObject@234@@Z  00a68740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
