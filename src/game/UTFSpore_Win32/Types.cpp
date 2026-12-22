@@ -184,24 +184,29 @@ void Mat4::Translate(const float* v)
     }
 }
 
+struct MatrixRow {
+    float x, y, z, w;
+    MatrixRow() {}
+    MatrixRow(const MatrixRow& r) : x(r.x), y(r.y), z(r.z), w(r.w) {}
+};
 // @ 0x0095eb00
 void Mat4::RotateX(float a)
 {
     if (flags < 2) flags = 2;
-    float f6 = m[6];
-    float sn = (float)sin((double)a);
-    float f1 = m[1];
-    float f9 = m[9];
-    float f13 = m[13];
-    float cs = (float)cos((double)a);
-    m[1] = f1 * cs - m[2] * sn;
-    m[2] = m[2] * cs + f1 * sn;
-    m[6] = f6 * cs + m[5] * sn;
-    m[5] = m[5] * cs - f6 * sn;
-    m[9] = f9 * cs - m[10] * sn;
-    m[10] = m[10] * cs + f9 * sn;
-    m[13] = f13 * cs - m[14] * sn;
-    m[14] = m[14] * cs + f13 * sn;
+    const float sn = (float)sin((double)a);
+    const float cs = (float)cos((double)a);
+    const MatrixRow r0 = ((const MatrixRow*)m)[0];
+    const MatrixRow r1 = ((const MatrixRow*)m)[1];
+    const MatrixRow r2 = ((const MatrixRow*)m)[2];
+    const MatrixRow r3 = ((const MatrixRow*)m)[3];
+    m[1] = r0.y * cs - r0.z * sn;
+    m[2] = r0.z * cs + r0.y * sn;
+    m[5] = r1.y * cs - r1.z * sn;
+    m[6] = r1.z * cs + r1.y * sn;
+    m[9] = r2.y * cs - r2.z * sn;
+    m[10] = r2.z * cs + r2.y * sn;
+    m[13] = r3.y * cs - r3.z * sn;
+    m[14] = r3.z * cs + r3.y * sn;
 }
 
 // @ 0x0095ec30
