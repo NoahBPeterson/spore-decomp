@@ -1,3 +1,2 @@
 # va  reason
-00ecf400   659  PARTIAL: scenario swatch message handler only partially reconstructed (221-byte approximation of a 686-byte function; missing cases 0x7be2446/0x7be2447 and the FUN_00ece410 eax+stack helper ABI)
 00eceab0  1293  PARTIAL: SP::cSPEditorDevUI::LoadLayout only partially reconstructed (63-byte approximation of a 1293-byte function; heavy inlined container/property-map code) flags: /O2 /MD /Gy /EHsc /TP

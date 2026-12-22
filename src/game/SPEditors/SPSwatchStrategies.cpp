@@ -7944,44 +7944,134 @@ void SwatchMsgHandler::FUN_00ecf320(int a, int b, int c, int d)
     (*(TextZoomName_s00ecf320**)(self + 0x58))->SetTargetWindow(u, 0, 0, 0, key);
 }
 
+// The message about a scenario item dropped on another one (0x28 bytes).
+struct ScenarioDropMessage {
+    ScenarioDropMessage();                                // 0x005c1280
+    virtual void v0();
+    virtual int AddRef();
+    virtual int Release();
+    void* mHandlerVtbl;
+    int mRefCount;
+    unsigned int mID;                                     // +0x0c
+    char pad10[0x10];
+    SW::ARCExt<EA::UTFWin::IWinProc> mTargetProc;         // +0x20
+    SW::ARCExt<EA::UTFWin::IWinProc> mDraggedProc;        // +0x24
+};
+struct ScenarioDropMessageRef {
+    ScenarioDropMessageRef(ScenarioDropMessage* message) : mpObject(message) { if (message) message->AddRef(); }  // 0x0061df40
+    ~ScenarioDropMessageRef() { mpObject->Release(); }
+    ScenarioDropMessage* operator->() const { return mpObject; }
+    ScenarioDropMessage* mpObject;
+};
+// The drag state the window messages 0x7be2442..0x7be2447 point to.
+struct ScenarioDragWindow {
+    int mFlags;
+    SW::ARCExt<EA::UTFWin::IWindow> mDropWindow;          // +0x04
+    char pad08[8];
+    bool mShowDragWindow;                                 // +0x10
+};
+struct ScenarioDragInfo {
+    char pad00[0x14];
+    ScenarioDragWindow* mpDragWindow;                     // +0x14
+    int pad18;
+    int* mpSource;                                        // +0x1c
+};
+struct ScenarioDragMessage {
+    char pad00[8];
+    unsigned int mType;                                   // +0x08
+    char pad0c[0xc];
+    ScenarioDragInfo* mpDragInfo;                         // +0x18
+};
+class ScenarioItemUI {                                    // the item UI object at its primary base
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual const wchar_t* GetDropMaterial(bool canDrop);  // +0x48
+    char pad04[0x2c];
+};
+class ScenarioWinProc {
+public:
+    virtual bool DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMessage* message);  // 0x00ece200
+};
+struct ScenarioTextWinProc { bool DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMessage* message); };  // 0x00950ef0
+struct ScenarioSwatch { int AddRef(); int Release(); };
+class ScenarioDropItemUI : public ScenarioItemUI, public ScenarioWinProc {
+public:
+    virtual bool DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMessage* message);
+    char pad34[0x18];
+    EA::AutoRefCount<ScenarioSwatch> mSwatch;             // +0x4c
+    cSPUILayout* mpLayout;                                // +0x50
+    char pad54[0x18];
+    ScenarioTextWinProc mTextWinProc;                     // +0x6c
+};
+struct ScenarioGame { void FUN_00ef0b30(); };             // 0x00ef0b30
+EA::UTFWin::IWinProc* GetScenarioWinProc(ScenarioDropItemUI* item);  // 0x00ecdc40
+namespace SPUIHelpers { void SetWindowSPMaterial(EA::UTFWin::IWindow* window, const wchar_t* material, bool enable); }  // 0x00808ad0
+
 // @ 0x00ecf400
-int FUN_00ecf400_s00eceab0(int param_1, int param_2, int* param_3)
+bool ScenarioDropItemUI::DoMessage(EA::UTFWin::IWindow* window, ScenarioDragMessage* message)
 {
-    int iVar5 = param_3[6];
-    switch (param_3[2]) {
+    ScenarioDragInfo* const dragInfo = message->mpDragInfo;
+    switch (message->mType) {
+    case 0x7be2444: {
+        ScenarioDropItemUI* const dragged = (ScenarioDropItemUI*)FUN_00ece3b0(dragInfo->mpSource);
+        if (dragged)
+            ((PaletteStore*)SP::SwatchManager())->Set((int)(ScenarioSwatch*)dragged->mSwatch, 120.0f);
+        ((ScenarioGame*)g_pGameMgr_16c7aa4)->FUN_00ef0b30();
+        if (dragged && dragged == this)
+            break;
+        EA::UTFWin::IWindow* const dropWindow = mpLayout->FindWindowByID(0x4a1cb70, true);
+        const bool canDrop = FUN_00ece410((CompareRecord*)this, (CompareRecord*)dragged);
+        const wchar_t* const material = GetDropMaterial(canDrop);
+        if (material && wcslen(material))
+            SPUIHelpers::SetWindowSPMaterial(dropWindow, material, true);
+        return true;
+    }
+    case 0x7be2446: {
+        ScenarioDropItemUI* const dragged = (ScenarioDropItemUI*)FUN_00ece3b0(dragInfo->mpSource);
+        if (dragged) {
+            ((PaletteStore*)SP::SwatchManager())->Set((int)(ScenarioSwatch*)dragged->mSwatch, 120.0f);
+            if (dragged == this)
+                break;
+        }
+        EA::UTFWin::IWindow* const dropWindow = mpLayout->FindWindowByID(0x4a1cb70, true);
+        SPUIHelpers::SetWindowSPMaterial(dropWindow, L"ui_material_default", true);
+        return true;
+    }
+    case 0x7be2447: {
+        ScenarioDropItemUI* const dragged = (ScenarioDropItemUI*)FUN_00ece3b0(dragInfo->mpSource);
+        if (dragged) {
+            ((PaletteStore*)SP::SwatchManager())->Set((int)(ScenarioSwatch*)dragged->mSwatch, 5.0f);
+            if (dragged == this)
+                break;
+        }
+        if (FUN_00ece410((CompareRecord*)this, (CompareRecord*)dragged)) {
+            ScenarioDropMessageRef dropMessage(new ("App", 0, 0, 0, 0) ScenarioDropMessage());
+            dropMessage->mID = 0x7c7b9bb;
+            dropMessage->mTargetProc = GetScenarioWinProc(this);
+            dropMessage->mDraggedProc = GetScenarioWinProc(dragged);
+            SP::MessageServer()->MessagePost(dropMessage->mID, (EA::Messaging::IMessageRC*)dropMessage.mpObject, 0, 0);
+            RecordEvent2(0x13bed0aa, GetRecorderState());
+        }
+        return true;
+    }
     case 0x7be2442: {
-        int iVar6 = FUN_00ece3b0(*(int*)(iVar5 + 0x1c));
-        if (iVar6 == 0)
-            return 1;
-        int u = *(int*)(iVar6 + 0x4c);
-        FUN_00401020();
-        FUN_005f0c60(u, 0x42f00000);
-        if (iVar6 == param_1 - 0x30)
-            return 1;
-        if (!FUN_00ece410((void*)(param_1 - 0x30)))
-            return 1;
-        int w = (int)cSPUILayout_FindWindowByID3(*(void**)(param_1 + 0x20), 0x4a1cb70);
-        (void)w;
-        *(char*)(*(int*)(iVar5 + 0x14) + 0x10) = 0;
-        return 1;
-    }
-    case 0x7be2444:
-        iVar5 = FUN_00ece3b0(*(int*)(iVar5 + 0x1c));
-        if (iVar5 != 0) {
-            int u = *(int*)(iVar5 + 0x4c);
-            FUN_00401020();
-            FUN_005f0c60(u, 0x42f00000);
+        ScenarioDropItemUI* const dragged = (ScenarioDropItemUI*)FUN_00ece3b0(dragInfo->mpSource);
+        if (dragged) {
+            ((PaletteStore*)SP::SwatchManager())->Set((int)(ScenarioSwatch*)dragged->mSwatch, 120.0f);
+            if (dragged != this && FUN_00ece410((CompareRecord*)this, (CompareRecord*)dragged)) {
+                dragInfo->mpDragWindow->mDropWindow = mpLayout->FindWindowByID(0x4a1cb70, true);
+                dragInfo->mpDragWindow->mShowDragWindow = false;
+                return true;
+            }
         }
-        FUN_00ef0b30();
-        if (iVar5 == 0 || iVar5 != param_1 - 0x30) {
-            cSPUILayout_FindWindowByID3(*(void**)(param_1 + 0x20), 0x4a1cb70);
-            FUN_00ece410((void*)(param_1 - 0x30));
-        }
-        return 1;
-    default:
-        return 0;
+        return true;
     }
-    (void)param_2;
+    }
+    if (mTextWinProc.DoMessage(window, message))
+        return true;
+    return ScenarioWinProc::DoMessage(window, message);
 }
 
 // @ 0x00ecf6d0
