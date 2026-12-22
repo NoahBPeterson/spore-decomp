@@ -421,36 +421,62 @@ cSPBoundingBox* cSpatialProxy::GetScaledBoundingBox(cSPBoundingBox* out)
 // ---------------------------------------------------------------------------
 // 0x00b3f940 -- Integrate
 // ---------------------------------------------------------------------------
+// The proxy's motion state as the two integrators below use it, with its own vector type.
+struct Vec3_s00b3_f940 {
+    float x, y, z;
+    Vec3_s00b3_f940() {}
+    Vec3_s00b3_f940(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00b3_f940& operator+=(const Vec3_s00b3_f940& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vec3_s00b3_f940 operator*(float s) const { return Vec3_s00b3_f940(x * s, y * s, z * s); }
+};
+struct Mat3_s00b3_f940 {
+    Vec3_s00b3_f940 xAxis, yAxis, zAxis;
+    Vec3_s00b3_f940 Transform(const Vec3_s00b3_f940& v) const
+    {
+        return Vec3_s00b3_f940(xAxis.x * v.x + yAxis.x * v.y + zAxis.x * v.z,
+                               xAxis.y * v.x + yAxis.y * v.y + zAxis.y * v.z,
+                               xAxis.z * v.x + yAxis.z * v.y + zAxis.z * v.z);
+    }
+};
+struct Proxy_s00b3_f940 {
+    int m0;
+    int mState;                          // +0x04
+    char pad8[0x1c - 0x8];
+    Vec3_s00b3_f940 mPosition;           // +0x1c
+    Vec3_s00b3_f940 mAngularImpulse;     // +0x28
+    char pad34[0x36 - 0x34];
+    bool mHit;                           // +0x36
+    char pad37[0x44 - 0x37];
+    Vec3_s00b3_f940 mVelocity;           // +0x44
+    Vec3_s00b3_f940 mTorque;             // +0x50
+    char pad5c[0xa4 - 0x5c];
+    Mat3_s00b3_f940 mInvInertia;         // +0xa4
+};
+static inline void Add_s00b3_f940(Vec3_s00b3_f940& a, const Vec3_s00b3_f940& b)
+{
+    a.x = a.x + b.x;
+    a.y = a.y + b.y;
+    a.z = a.z + b.z;
+}
+
 // @ 0x00b3f940
 void cSpatialProxy::Integrate()
 {
-    float v = TimeScale();
-    if (v > 0.0f)
+    Proxy_s00b3_f940* self = (Proxy_s00b3_f940*)this;
+    const float dt = TimeScale();
+    if (dt > 0.0f)
     {
-        float vx = *(float*)((char*)this + 0x44) * v;
-        float vy = *(float*)((char*)this + 0x48) * v;
-        float vz = *(float*)((char*)this + 0x4c) * v;
-        *(float*)((char*)this + 0x1c) = *(float*)((char*)this + 0x1c) + vx;
-        *(float*)((char*)this + 0x20) = *(float*)((char*)this + 0x20) + vy;
-        *(float*)((char*)this + 0x24) = *(float*)((char*)this + 0x24) + vz;
+        self->mPosition += self->mVelocity * dt;
 
-        float px = *(float*)((char*)this + 0x50);
-        float py = *(float*)((char*)this + 0x54);
-        float pz = *(float*)((char*)this + 0x58);
+        const Vec3_s00b3_f940& source = self->mTorque;
+        Vec3_s00b3_f940 torque;
+        torque.z = source.z;
+        torque.y = source.y;
+        torque.x = source.x;
+        Add_s00b3_f940(self->mAngularImpulse, self->mInvInertia.Transform(torque));
 
-        *(float*)((char*)this + 0x2c) =
-            ((*(float*)((char*)this + 0xa8) * px + *(float*)((char*)this + 0xb4) * py) +
-             *(float*)((char*)this + 0xc0) * pz) + *(float*)((char*)this + 0x2c);
-        *(float*)((char*)this + 0x30) =
-            ((*(float*)((char*)this + 0xac) * px + *(float*)((char*)this + 0xb8) * py) +
-             *(float*)((char*)this + 0xc4) * pz) + *(float*)((char*)this + 0x30);
-        *(float*)((char*)this + 0x28) =
-            *(float*)((char*)this + 0x28) +
-            ((*(float*)((char*)this + 0xb0) * py + *(float*)((char*)this + 0xbc) * pz) +
-             *(float*)((char*)this + 0xa4) * px);
-
-        *(Vector3*)((char*)this + 0x44) = *(Vector3*)&DAT_0167eb8c;
-        *(Vector3*)((char*)this + 0x50) = *(Vector3*)&DAT_0167eb8c;
+        *(Vector3*)&self->mVelocity = *(Vector3*)&DAT_0167eb8c;
+        *(Vector3*)&self->mTorque = *(Vector3*)&DAT_0167eb8c;
     }
 }
 
