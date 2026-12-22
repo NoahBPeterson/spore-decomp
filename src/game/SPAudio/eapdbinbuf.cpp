@@ -703,173 +703,145 @@ char binbuf_realizedollsym(t_symbol s, int ac, const t_atom* av, int max, t_symb
 
 // @ 0x00a478b0
 namespace EA { namespace Audio { namespace Eapd {
+t_symret atom_getsymbol(t_atom_s00a4_78b0* a);                             // 0x00a46790, returning by value
+
+// Pure Data's message stack: msp is the next free atom, ems the end.
+static t_atom_s00a4_78b0 mstack[2048];                                     // 0x0166f3e8
+static t_atom_s00a4_78b0 *msp = mstack, *ems = mstack + 2048;              // 0x01554260, 0x0155425c
+
+// The symbol a message is sent to; false if a dollar argument is missing or is no symbol.
+static __forceinline bool GetTarget(t_atom_s00a4_78b0* at, int argc, const t_atom_s00a4_78b0* argv, t_symbol& s)
+{
+    if (at->a_type == A_DOLLAR) {
+        if (at->a_w.w_index <= 0 || at->a_w.w_index > argc)
+            return false;
+        else if (argv[at->a_w.w_index - 1].a_type != A_SYMBOL)
+            return false;
+        else
+            s = argv[at->a_w.w_index - 1].a_w.w_symbol;
+    } else if (at->a_type == A_DOLLSYM) {
+        if (!binbuf_realizedollsym(at->a_w.w_symbol, argc, (const t_atom*)argv, 0, &s))
+            return false;
+    } else
+        s = atom_getsymbol(at);
+    return true;
+}
+
+enum tReadResult { kMessage, kBroken };
+
+// Copies one message to the stack, up to its semicolon or comma, with its dollar arguments filled in.
+// Messages to the object maker keep semicolons and commas as symbols ("expr" needs them).
+static __forceinline tReadResult ReadMessage(t_pd* target, int argc, const t_atom_s00a4_78b0* argv,
+                                             t_atom_s00a4_78b0*& at, int& ac, int& nargs, t_pd*& nexttarget)
+{
+    while (1) {
+        t_symbol s9;
+        if (!ac)
+            return kMessage;
+        if (msp >= ems)
+            return kBroken;
+        switch (at->a_type) {
+        case A_SEMI:
+            if (target == &pd_objectmaker) {
+                msp->a_type = A_SYMBOL;
+                msp->a_w.w_symbol = gensym(";");
+                break;
+            } else {
+                nexttarget = 0;
+                return kMessage;
+            }
+        case A_COMMA:
+            if (target == &pd_objectmaker) {
+                msp->a_type = A_SYMBOL;
+                msp->a_w.w_symbol = gensym(",");
+                break;
+            } else
+                return kMessage;
+        case A_FLOAT:
+        case A_SYMBOL:
+            *msp = *at;
+            break;
+        case A_DOLLAR:
+            if (at->a_w.w_index > 0 && at->a_w.w_index <= argc) {
+                *msp = argv[at->a_w.w_index - 1];
+            } else if (at->a_w.w_index == 0) {
+                msp->a_type = A_FLOAT;
+                msp->a_w.w_float = canvas_getdollarzero();
+            } else {
+                msp->a_type = A_FLOAT;
+                msp->a_w.w_float = 0;
+            }
+            break;
+        case A_DOLLSYM:
+            if (!binbuf_realizedollsym(at->a_w.w_symbol, argc, (const t_atom*)argv, target == &pd_objectmaker, &s9))
+                return kBroken;
+            msp->a_type = A_SYMBOL;
+            msp->a_w.w_symbol = s9;
+            break;
+        default:
+            return kBroken;
+        }
+        msp++;
+        ac--;
+        at++;
+        nargs++;
+    }
+}
+
 void binbuf_eval(t_binbuf_s00a4_78b0* x, t_pd* target, int argc, t_atom_s00a4_78b0* argv)
 {
-    t_atom_s00a4_78b0* const savbuf = gEvalBuf;    /* start of the message being built */
-    t_atom_s00a4_78b0* ap = x->b_vec;
-    int n = x->b_n;
-    t_symbol s;                         /* selector symbol */
-    t_symbol ds;                        /* realized dollar symbol */
-    t_symbol tmp;                       /* atom_getsymbol scratch */
-    t_symbol gsemi;                     /* gensym scratch, ";" */
-    t_symbol gcomma;                    /* gensym scratch, "," */
+    t_atom_s00a4_78b0* stackwas = msp;
+    t_atom_s00a4_78b0* at = x->b_vec;
+    int ac = x->b_n;
+    int nargs;
 
-    for (;;)
-    {
-        if (target == 0)
-        {
-            /* between messages: skip the separators, then bind the selector */
-            if (!n)
+    while (1) {
+        t_pd* nexttarget;
+        // between messages: find out where the next one goes
+        while (!target) {
+            t_symbol s;
+            while (ac && (at->a_type == A_SEMI || at->a_type == A_COMMA))
+                ac--, at++;
+            if (!ac)
                 break;
-            while (ap->a_type == A_SEMI || ap->a_type == A_COMMA)
-            {
-                n--;
-                ap++;
-                if (!n)
-                    return;
-            }
-            if (!n)
+            if (!GetTarget(at, argc, argv, s) || !(target = EapdBindRemove(s))) {
+                do
+                    at++, ac--;
+                while (ac && at->a_type != A_SEMI);
+                continue;
+            } else {
+                at++, ac--;
                 break;
-            bool skipMessage = false;
-            if (ap->a_type == A_DOLLAR)
-            {
-                int i = ap->a_w.w_index;
-                if (i <= 0 || i > argc || argv[i - 1].a_type != A_SYMBOL)
-                    skipMessage = true;
-                else
-                    s = argv[i - 1].a_w.w_symbol;
-            }
-            else if (ap->a_type == A_DOLLSYM)
-            {
-                if (!binbuf_realizedollsym(ap->a_w.w_symbol, argc, argv, 0, &s))
-                    skipMessage = true;
-            }
-            else
-            {
-                t_symbol* sp = atom_getsymbol(&tmp, ap);
-                s = *sp;
-            }
-            if (!skipMessage)
-                target = EapdBindRemove(s);
-            if (target == 0)
-            {
-                do {
-                    n--;
-                    ap++;
-                } while (n != 0 && ap->a_type != A_SEMI);
-            }
-            else
-            {
-                n--;
-                ap++;
             }
         }
-        if (target == 0)
-            continue;
-        if (!n)
+        if (!ac)
             break;
-
-        /* one message */
-        {
-            int nargs = 0;
-            t_pd* rcv = target;
-            t_atom_s00a4_78b0* out = gEvalBuf;
-            enum { kContinue, kDispatch, kAbort } state = kContinue;
-
-            while (state == kContinue)
-            {
-                if (out >= gEvalBufEnd)
-                {
-                    state = kAbort;
-                    break;
-                }
-                switch (ap->a_type)
-                {
-                case A_FLOAT:
-                case A_SYMBOL:
-                    *out = *ap;
-                    break;
-                case A_SEMI:
-                    if (target != &pd_objectmaker)
-                    {
-                        rcv = 0;
-                        state = kDispatch;
-                        break;
-                    }
-                    out->a_type = A_SYMBOL;
-                    out->a_w.w_symbol = *gensym(&gsemi, ";");
-                    break;
-                case A_COMMA:
-                    if (target != &pd_objectmaker)
-                    {
-                        state = kDispatch;
-                        break;
-                    }
-                    out->a_type = A_SYMBOL;
-                    out->a_w.w_symbol = *gensym(&gcomma, ",");
-                    break;
-                case A_DOLLAR:
-                    {
-                        int i = ap->a_w.w_index;
-                        if (i > 0 && i <= argc)
-                            *out = argv[i - 1];
-                        else
-                        {
-                            out->a_type = A_FLOAT;
-                            if (i == 0)
-                                out->a_w.w_float = (float)canvas_getdollarzero();
-                            else
-                                out->a_w.w_float = 0.0f;
-                        }
-                    }
-                    break;
-                case A_DOLLSYM:
-                    if (!binbuf_realizedollsym(ap->a_w.w_symbol, argc, argv,
-                                               target == &pd_objectmaker, &ds))
-                    {
-                        state = kAbort;
-                        break;
-                    }
-                    out->a_type = A_SYMBOL;
-                    out->a_w.w_symbol = ds;
-                    break;
-                default:
-                    state = kAbort;
-                    break;
-                }
-                if (state != kContinue)
-                    break;
-                out++;
-                gEvalBuf = out;
-                n--;
-                nargs++;
-                ap++;
-                if (!n)
-                    break;
-            }
-            if (state == kAbort)
-                break;
-            if (nargs != 0)
-            {
-                if (savbuf->a_type == A_FLOAT)
-                {
-                    if (nargs == 1)
-                        EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)target, savbuf->a_w.w_float);
-                    else
-                        EA::Audio::Eapd::pd_list((EA::Audio::Eapd::t_gobj*)target, s_list, nargs, savbuf);
-                }
-                else if (savbuf->a_type == A_SYMBOL)
-                    pd_typedmess(target, savbuf->a_w.w_symbol, nargs - 1, savbuf + 1);
-            }
-            gEvalBuf = savbuf;
-            if (!n)
-                break;
-            target = rcv;
-            n--;
-            ap++;
+        nargs = 0;
+        nexttarget = target;
+        if (ReadMessage(target, argc, argv, at, ac, nargs, nexttarget) == kBroken) {
+            msp = stackwas;
+            return;
         }
+        if (nargs) {
+            switch (stackwas->a_type) {
+            case A_SYMBOL:
+                pd_typedmess(target, stackwas->a_w.w_symbol, nargs - 1, stackwas + 1);
+                break;
+            case A_FLOAT:
+                if (nargs == 1)
+                    outlet_float((EA::Audio::Eapd::_outlet*)target, stackwas->a_w.w_float);
+                else
+                    EA::Audio::Eapd::pd_list((EA::Audio::Eapd::t_gobj*)target, s_list, nargs, stackwas);
+                break;
+            }
+        }
+        msp = stackwas;
+        if (!ac)
+            break;
+        target = nexttarget;
+        at++;
+        ac--;
     }
-    gEvalBuf = savbuf;
 }
 }}}  // namespace EA::Audio::Eapd
 
