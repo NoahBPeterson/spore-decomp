@@ -74,9 +74,6 @@ struct RefHolder {  // defined in SPEngine/SPGraphicsTextureManager.cpp
     unsigned int GetC();  // 0x008332a0
     unsigned int GetE();  // 0x008332d0
 };
-struct WString {  // defined in SPGonzago/_at_00420000.cpp
-    WString& Erase(unsigned int, unsigned int);  // 0x004228e0
-};
 namespace EA { namespace Text { extern "C" unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int) throw(...); } }  // 0x0093cf60
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
@@ -177,8 +174,48 @@ struct JobRef {
     cJob* mpObject;
     JobRef& operator=(const JobRef& rhs);
 };
-extern "C" const wchar_t* FindFirst_00455f50(const wchar_t* b, const wchar_t* e, const wchar_t* s, const wchar_t* se) throw(...); // 0x00455f50
-int CompareW(const wchar_t* b1, const wchar_t* e1, const wchar_t* b2, const wchar_t* e2);           // 0x005e9260
+// The EASTL string search templates. Retail does not inline them, but the compiler sees their bodies and so keeps a string pointer in a
+// register across a call to them.
+__declspec(noinline) inline const wchar_t* FindFirst_00455f50(const wchar_t* pBegin, const wchar_t* pEnd, const wchar_t* setBegin, const wchar_t* setEnd)   // 0x00455f50
+{
+    for (; pBegin != pEnd; ++pBegin) {
+        for (const wchar_t* p = setBegin; p != setEnd; ++p) {
+            if (*pBegin == *p)
+                return pBegin;
+        }
+    }
+    return pEnd;
+}
+__declspec(noinline) inline const wchar_t* FindLastOf(const wchar_t* pEnd, const wchar_t* pBegin, const wchar_t* setBegin, const wchar_t* setEnd)   // 0x005728f0
+{
+    for (; pEnd != pBegin; --pEnd) {
+        for (const wchar_t* p = setBegin; p != setEnd; ++p) {
+            if (pEnd[-1] == *p)
+                return pEnd;
+        }
+    }
+    return pBegin;
+}
+template <class T> static inline const T& smaller(const T& a, const T& b) { return b < a ? b : a; }
+static inline int CompareChars(const wchar_t* p1, const wchar_t* p2, uint32_t n)
+{
+    for (; n > 0; ++p1, ++p2, --n) {
+        if (*p1 != *p2)
+            return (*p1 < *p2) ? -1 : 1;
+    }
+    return 0;
+}
+static __forceinline int CompareRanges(const wchar_t* pBegin1, const wchar_t* pEnd1, const wchar_t* pBegin2, const wchar_t* pEnd2)
+{
+    const int n1 = (int)(pEnd1 - pBegin1);
+    const int n2 = (int)(pEnd2 - pBegin2);
+    const int result = CompareChars(pBegin1, pBegin2, (uint32_t)smaller(n1, n2));
+    return result != 0 ? result : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
+}
+__declspec(noinline) inline int CompareW(const wchar_t* b1, const wchar_t* e1, const wchar_t* b2, const wchar_t* e2)   // 0x005e9260
+{
+    return CompareRanges(b1, e1, b2, e2);
+}
 struct wstring16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
@@ -209,7 +246,6 @@ extern void* gVt13fe518;    // 0x13fe518
 extern void* gVt13fe528;    // 0x13fe528
 extern void* gVt13ec458;    // 0x13ec458
 extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* pos, void* root, char b) throw(...);
-extern short gEmpty16[];          // 0x01667bac eastl::gEmptyString16 (1 wchar + sentinel)
 extern void* gVt13eb394;          // 0x013eb394 base-vtable after teardown
 extern SP::cPlayModeTokenTranslator* gTokenTranslator;   // 0x015f7cf4
 #define EA_Free FUN_00f47380
@@ -217,47 +253,23 @@ struct RefObj { virtual void s0(); virtual void s1(); virtual void s2(); };
 struct WStr {
   short* begin; short* end; short* cap;
 };
-static inline void** VTw(void* p) { return *(void***)p; }
 static inline void FreeArray(void* p) { if (p && *(int*)((char*)p - 4)) EA_Free(p); }
 static inline void ReleaseObj(void* p) { if (p) ((RefObj*)p)->s1(); }
-struct WStrI {
-  short* begin; short* end; short* cap; void* alloc;
-  void initEmpty() { begin = gEmpty16; end = gEmpty16; cap = gEmpty16 + 1; }
-  void destroy() {
-    if ((((int)((char*)cap - (char*)begin)) & ~1) > 2 && begin) EA_Free(begin);
-  }
-  WStrI* Substr(WStrI* out, unsigned pos, unsigned n);              // 0x00453d20
-  WStrI* Assign(const short* first, const short* last);             // 0x00423650
-};
-struct CString16 {
-  short* begin; short* end; short* cap; void* alloc;
-  void ctor();                                                   // 0x006b5060
-  void ctor(uint32_t a, uint32_t b, const short* text);          // 0x006b5770
-  char Load(uint32_t a, uint32_t b, const short* text);          // 0x006b54b0
-  short* GetText();                                              // 0x006b55c0
-  void dtor();                                                   // 0x006b5240
-};
-struct PlayModeUI {                                              // owner at this+0x24
-};
 struct UIHints {
   char pad[0x4c];
   int  f4c;                                                      // +0x4c
 };
 UIHints* __cdecl FUN_0067cac0();                                 // 0x0067cac0
-void*    __cdecl FUN_0067dd60_s0063_0750();                                 // 0x0067dd60
 char     __cdecl SetWindowImage(void* w, void* image, int flag);   // 0x008068d0
-void*    __fastcall GetImageFromRaster(void* self, void* edx, void* raster); // 0x006300d0
 struct AuthUser { const char* mpBegin; };                        // starts with the account name string
 struct AuthManager {
     virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3(); virtual void a4(); virtual void a5();
     virtual void a6(); virtual void a7(); virtual void a8(); virtual void a9(); virtual void aa(); virtual void ab();
     virtual AuthUser* GetUser();                                 // +0x30
 };
+void*    __fastcall GetImageFromRaster(void* self, void* edx, void* raster); // 0x006300d0
 AuthManager* GetAuthManager();                                   // 0x00607a60 SP::Pollen::GetAuthManager
 void     __cdecl SPUIHelpers_BeginModal(void* w, int a, int b);  // 0x008099a0
-void     __cdecl WStrFormat(WStrI* out, const short* fmt, ...);  // 0x0041e050
-const short* __cdecl FindLastOf(const short* pEnd, const short* pBegin,
-                                const short* setBegin, const short* setEnd);  // 0x005728f0
 struct IImageRef { virtual void AddRef(); virtual void Release(); };
 struct ImageRef {                                                // EA::AutoRefCount<EA::UTFWin::Image>
     IImageRef* mpObject;
@@ -267,12 +279,6 @@ struct ImageRef {                                                // EA::AutoRefC
 };
 void  __fastcall FUN_009a9600(void* self, void* edx, void* n);   // 0x009a9600 rbtree DoNukeSubtree
 void  __fastcall FUN_005c7f10(void* self);                       // 0x005c7f10 vector dtor
-static inline int PhotoCount(char* a) {
-  return (int)(*(int**)(a + 8) - *(int**)(a + 4));
-}
-static inline void SetTextW(void* w, const short* s) {
-  ((void (__thiscall*)(void*, const short*))VTw(w)[0x80 / 4])(w, s);
-}
 extern "C" __declspec(dllimport) int __cdecl swscanf(const wchar_t* s, const wchar_t* fmt, ...);
 // ---- items of slice s00630750 end
 
@@ -311,10 +317,8 @@ struct wstring16_s0063_2780 {
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     wstring16_s0063_2780 substr(uint32_t position, uint32_t n) const;  // 0x00453d20
     void erase(uint32_t position, uint32_t n);                         // 0x004228e0
-    uint32_t find_first_of(const wchar_t* set, uint32_t position) const;   // 0x00630630
-    int compare(uint32_t position, uint32_t n, const wchar_t* text) const; // 0x00630690
-    static const wchar_t* FindLastOf(const wchar_t* pEnd, const wchar_t* pBegin, const wchar_t* setBegin, const wchar_t* setEnd);   // 0x005728f0
-    template <class T> static const T& smaller(const T& a, const T& b) { return b < a ? b : a; }
+    uint32_t find_first_of(const wchar_t* set, uint32_t position) const { return ((const wstring16*)this)->find_first_of(set, position); }
+    int compare(uint32_t position, uint32_t n, const wchar_t* text) const { return ((const wstring16*)this)->compare(position, n, text); }
     uint32_t find_last_of(const wchar_t* set, uint32_t position, uint32_t n) const
     {
         const uint32_t length = size();
@@ -327,23 +331,7 @@ struct wstring16_s0063_2780 {
         return (uint32_t)-1;
     }
     uint32_t find_last_of(const wchar_t* set, uint32_t position = (uint32_t)-1) const { return find_last_of(set, position, CharStrlen(set)); }
-    static int CompareChars(const wchar_t* p1, const wchar_t* p2, uint32_t n)
-    {
-        for (; n > 0; ++p1, ++p2, --n) {
-            if (*p1 != *p2)
-                return (*p1 < *p2) ? -1 : 1;
-        }
-        return 0;
-    }
-    static int compare(const wchar_t* pBegin1, const wchar_t* pEnd1, const wchar_t* pBegin2, const wchar_t* pEnd2)
-    {
-        const int n1 = (int)(pEnd1 - pBegin1);
-        const int n2 = (int)(pEnd2 - pBegin2);
-        const int common = smaller(n1, n2);
-        const int result = CompareChars(pBegin1, pBegin2, (uint32_t)common);
-        return result != 0 ? result : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
-    }
-    int compare(const wchar_t* text) const { return compare(mpBegin, mpEnd, text, text + CharStrlen(text)); }
+    __forceinline int compare(const wchar_t* text) const { return CompareRanges(mpBegin, mpEnd, text, text + CharStrlen(text)); }
     ~wstring16_s0063_2780() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
             operator delete[](mpBegin);
@@ -651,6 +639,67 @@ struct PhotoBrowser {
     void PrevPhoto();
 };
 // ---- items of slice s00634490 end
+
+// The part of EA::UTFWin::IWindow these functions call.
+struct EditorWindow {
+    virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03(); virtual void w04(); virtual void w05(); virtual void w06(); virtual void w07();
+    virtual void w08(); virtual void w09(); virtual void w0a(); virtual void w0b(); virtual void w0c(); virtual void w0d(); virtual void w0e(); virtual void w0f();
+    virtual void w10(); virtual void w11(); virtual void w12(); virtual void w13(); virtual void w14(); virtual void w15(); virtual void w16(); virtual void w17();
+    virtual void w18(); virtual void w19(); virtual void w1a(); virtual void w1b(); virtual void w1c(); virtual void w1d(); virtual void w1e();
+    virtual void SetFlag(int flag, bool set);          // +0x7c
+    virtual void SetCaption(const wchar_t* text);      // +0x80
+};
+static const char kEditorAllocName[] = "Editor";                 // 0x013eb430 ?kEditorAllocName@@3QBDB
+#define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
+
+extern void* gVt13eb898;                   // 0x013eb898 photo-query filter vtable
+struct PhotoQueryFilter {                 // the save-area query: {vtable, -1, area id, filter id, -1}
+    void* vptr;
+    int mA;
+    uint32_t mAreaId;
+    uint32_t mFilterId;
+    int mB;
+    PhotoQueryFilter(uint32_t area, uint32_t filter) : vptr(&gVt13eb898), mA(-1), mAreaId(area), mFilterId(filter), mB(-1) {}
+    ~PhotoQueryFilter() { vptr = &gVt13eb394; }
+};
+struct ResourceKeyList : KeyVec {
+    uint32_t mAllocator[2];
+    ResourceKeyList() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~ResourceKeyList() { FreeArray(mpBegin); }
+};
+struct WStrByValue : wstring16_s0063_2780 {                       // the by-value eastl wstring argument: its copy constructor is expanded in the argument slot
+    WStrByValue(const wstring16_s0063_2780& x) : wstring16_s0063_2780(NoInit())
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(x.mpBegin, x.mpEnd);
+    }
+    static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest)
+    {
+        memcpy(dest, first, (last - first) * sizeof(wchar_t));
+        return dest + (last - first);
+    }
+    void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            mpBegin = (wchar_t*)operator new[](n * sizeof(wchar_t), kEditorAllocName, 0, 0, EASTL_ALLOC_FILE, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = sEmptyWStr;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    void RangeInitialize(const wchar_t* first, const wchar_t* last)
+    {
+        AllocateSelf((uint32_t)(last - first) + 1);
+        mpEnd = UninitializedCopy(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+};
+__declspec(noalias) wstring16_s0063_2780 operator+(const wchar_t* lhs, const wstring16_s0063_2780& rhs);   // 0x006309e0
 
 
 // @ 0x0062fda0
@@ -1166,67 +1215,6 @@ void __fastcall DoInsertValue(void* self, int, int* pos, int* val)
   v[2] = (int)((char*)dst + cap * 4);
 }
 
-// The part of EA::UTFWin::IWindow these functions call.
-struct EditorWindow {
-    virtual void w00(); virtual void w01(); virtual void w02(); virtual void w03(); virtual void w04(); virtual void w05(); virtual void w06(); virtual void w07();
-    virtual void w08(); virtual void w09(); virtual void w0a(); virtual void w0b(); virtual void w0c(); virtual void w0d(); virtual void w0e(); virtual void w0f();
-    virtual void w10(); virtual void w11(); virtual void w12(); virtual void w13(); virtual void w14(); virtual void w15(); virtual void w16(); virtual void w17();
-    virtual void w18(); virtual void w19(); virtual void w1a(); virtual void w1b(); virtual void w1c(); virtual void w1d(); virtual void w1e();
-    virtual void SetFlag(int flag, bool set);          // +0x7c
-    virtual void SetCaption(const wchar_t* text);      // +0x80
-};
-static const char kEditorAllocName[] = "Editor";                 // 0x013eb430 ?kEditorAllocName@@3QBDB
-#define EASTL_ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-
-extern void* gVt13eb898;                   // 0x013eb898 photo-query filter vtable
-struct PhotoQueryFilter {                 // the save-area query: {vtable, -1, area id, filter id, -1}
-    void* vptr;
-    int mA;
-    uint32_t mAreaId;
-    uint32_t mFilterId;
-    int mB;
-    PhotoQueryFilter(uint32_t area, uint32_t filter) : vptr(&gVt13eb898), mA(-1), mAreaId(area), mFilterId(filter), mB(-1) {}
-    ~PhotoQueryFilter() { vptr = &gVt13eb394; }
-};
-struct ResourceKeyList : KeyVec {
-    uint32_t mAllocator[2];
-    ResourceKeyList() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    ~ResourceKeyList() { FreeArray(mpBegin); }
-};
-struct WStrByValue : wstring16_s0063_2780 {                       // the by-value eastl wstring argument: its copy constructor is expanded in the argument slot
-    WStrByValue(const wstring16_s0063_2780& x) : wstring16_s0063_2780(NoInit())
-    {
-        mpBegin = 0;
-        mpEnd = 0;
-        mpCapacity = 0;
-        RangeInitialize(x.mpBegin, x.mpEnd);
-    }
-    static wchar_t* UninitializedCopy(const wchar_t* first, const wchar_t* last, wchar_t* dest)
-    {
-        memcpy(dest, first, (last - first) * sizeof(wchar_t));
-        return dest + (last - first);
-    }
-    void AllocateSelf(uint32_t n)
-    {
-        if (n > 1) {
-            mpBegin = (wchar_t*)operator new[](n * sizeof(wchar_t), kEditorAllocName, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-            mpEnd = mpBegin;
-            mpCapacity = mpBegin + n;
-        } else {
-            mpBegin = sEmptyWStr;
-            mpEnd = mpBegin;
-            mpCapacity = mpBegin + 1;
-        }
-    }
-    void RangeInitialize(const wchar_t* first, const wchar_t* last)
-    {
-        AllocateSelf((uint32_t)(last - first) + 1);
-        mpEnd = UninitializedCopy(first, last, mpBegin);
-        *mpEnd = 0;
-    }
-};
-__declspec(noalias) wstring16_s0063_2780 operator+(const wchar_t* lhs, const wstring16_s0063_2780& rhs);   // 0x006309e0
-
 // @ 0x00630d10
 void SP::cSPPlayModePhotoBrowser::UpdatePhotoCountText()
 {
@@ -1345,10 +1333,10 @@ void SP::cSPPlayModePhotoBrowser::ShowSendEmailWindow()
 bool cSPPlayModePhotoBrowser_s0063_2780::CheckFilenameFormat(WStrByValue filename, uint32_t* photo_guid, int* photoType, wstring16_s0063_2780* photo_creaturename)
 {
     const uint32_t npos = (uint32_t)-1;
+    bool valid = true;
     wstring16_s0063_2780 guidString;
     wstring16_s0063_2780 creaturename;
     wstring16_s0063_2780 extension;
-    bool valid = true;
 
     uint32_t pos = filename.find_last_of(L".");
     if (pos != npos) {
@@ -1398,7 +1386,10 @@ bool cSPPlayModePhotoBrowser_s0063_2780::CheckFilenameFormat(WStrByValue filenam
         creaturename = filename.substr(pos + 1, wcslen(filename.mpBegin) - pos);
         WStr_Format(photo_creaturename, L"%s", creaturename);
         filename.erase(pos, npos);
-        valid = filename.compare(L"CRE") == 0;
+        if (filename.compare(L"CRE") == 0)
+            valid = true;
+        else
+            valid = false;
     } else {
         valid = false;
     }

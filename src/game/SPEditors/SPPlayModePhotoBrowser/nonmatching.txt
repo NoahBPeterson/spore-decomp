@@ -1,5 +1,4 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
 00632e90 103 PhotoTypeMap::operator[] (find-or-insert): complete; original passes iterator and value_type by value to DoInsertKey; equiv FAIL (ours faults reading unmapped memory where original returns); marker/symbol now resolves
 00634520 32 NextPhoto: complete; original re-reads the vector size after the index increment and again for the clamp (no CSE), ours hoists/CSEs it flags: /O2 /MD /Gy /TP /GS-
-006312f0  -  complete draft carried over from s00630750 on 2026-11-13 (it was completed there after this module was migrated; the module had kept an older unfinished version); check.py: size 1076, retail 1307
 006338a0 - schedule: complete; same shape (cPlayModePhoto per map node, AddRef, inline vector push or 0x5c8480); frame/pop differences
