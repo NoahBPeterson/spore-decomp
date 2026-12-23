@@ -1571,8 +1571,10 @@ SP::cHierGrid::cHierGrid()
     mGrids.mpBegin = 0;
     mGrids.mpEnd = 0;
     mGrids.mpCapacity = 0;
-    mOutOfGridObjects.mNode.mpNext = &mOutOfGridObjects.mNode;
-    mOutOfGridObjects.mNode.mpPrev = &mOutOfGridObjects.mNode;
+    eastl::ListNodeBase* const node = &mOutOfGridObjects.mNode;
+    *node = eastl::ListNodeBase();
+    node->mpNext = node;
+    node->mpPrev = node;
     mQueryListIt = 0;
     mQueryListEnd = 0;
     mCellStack.mpBegin = 0;

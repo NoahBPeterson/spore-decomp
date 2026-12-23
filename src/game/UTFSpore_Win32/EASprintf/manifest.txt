@@ -7,3 +7,4 @@
 ../src/game/UTFSpore_Win32/EASprintf.cpp  _Snprintf16  00939a30  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EASprintf.cpp  ?WriteInteger16@@YAPAFIPAUFormatData8@@PAF@Z  00938980  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EASprintf.cpp  _FUN_00939910  00939910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EASprintf.cpp  ?WriteInteger8@@YAPADIPAUFormatData8@@PAD@Z  00937510  /O2 /MD /Gy /TP /GS- /Isrc/game/include

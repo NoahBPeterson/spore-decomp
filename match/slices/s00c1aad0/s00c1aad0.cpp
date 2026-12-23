@@ -471,6 +471,8 @@ static __forceinline void SetSpeedModifierBitB(cSPCreatureBase* c, unsigned int 
             c->mFA4 &= ~(1u << mod);
     }
 }
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // Flags the creature as sprinting and applies the sprint entry of the speed modifiers (bit 5), then
 // re-evaluates the speed if the modifier changed. Retail has this inlined into both arms of SetSprinting:
 // the old bit is read before mbBB0 is written, the bit after it.
@@ -479,6 +481,7 @@ __forceinline void cSPCreatureBase::SetSprintState(bool sprinting)
     const bool bWasSet = mSpeedModifierFlags.test(kSpeedModifierSprint);
     mbBB0 = sprinting;
     mSpeedModifierFlags.set(kSpeedModifierSprint, sprinting);
+    _ReadWriteBarrier();
     if (bWasSet != sprinting) {
         int sign = (!bWasSet && sprinting) ? 1 : -1;
         mFA0 += mpSpecies->mSprintRate * sign;

@@ -11,6 +11,7 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_143d824[];
 extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
+#include <new>
 #include <string.h>
 #include <intrin.h>
 struct S_00672750 {  // defined in SPEditors/MoreSmallFunctions.cpp
@@ -1398,15 +1399,7 @@ Semaphore_s00922500::Semaphore_s00922500(int count)
 // @ 0x009228c0
 Semaphore_s00922500* Semaphore_s00922500::Create(Semaphore_s00922500* p)
 {
-    if (p != 0) {
-        p->mSemaphoreData.mhSemaphore = 0;
-        p->mSemaphoreData.mnCount = 0;
-        p->mSemaphoreData.mnCancelCount = 0;
-        p->mSemaphoreData.mbIntraProcess = true;
-        SemaphoreData_s00922500 local(0, true, 0);
-        p->Init((int*)&local);
-    }
-    return p;
+    return new (p) Semaphore_s00922500(0);
 }
 
 // @ 0x00922940
@@ -2473,68 +2466,97 @@ MemPool_s009272c0* MemPool_s009272c0::Init(int a, int b, int c, int d, int e, in
     return this;
 }
 
+// One block of the heap: the size of the block before it (valid while that is free), its own size with three flag bits,
+// and its links while it is free.
+struct HeapChunk {
+    uint32_s009272c0 mPriorSize;   // +0x00
+    uint32_s009272c0 mSize;        // +0x04
+    HeapChunk* mpPrev;             // +0x08
+    HeapChunk* mpNext;             // +0x0c
+    HeapChunk* At(uint32_s009272c0 offset) { return (HeapChunk*)((char*)this + offset); }
+};
+
+struct HeapView {
+    uint32_s009272c0 mPad000;
+    uint32_s009272c0 mMaxFastBinSize;  // +0x004, bit 0: some fast bin holds chunks
+    HeapChunk* mFastBins[10];          // +0x008
+    HeapChunk  mBins[65];              // +0x030, the first one holds the unsorted chunks
+    HeapChunk* mpTopChunk;             // +0x440
+    uint32_s009272c0 mPad444[9];
+    HeapChunk* mpTrimEnd;              // +0x468
+    uint8_s009272c0 mTrimEndFixed;     // +0x46c
+};
+
+static __forceinline void UnlinkChunk(HeapChunk* chunk)
+{
+    chunk->mpPrev->mpNext = chunk->mpNext;
+    chunk->mpNext->mpPrev = chunk->mpPrev;
+}
+
+static __forceinline void SetFreeSize(HeapChunk* chunk, uint32_s009272c0 size)
+{
+    chunk->mSize = size | 1;
+    chunk->At(size)->mPriorSize = size;
+}
+
+static __forceinline void LinkChunk(HeapChunk* chunk, HeapChunk* prev, HeapChunk* next)
+{
+    chunk->mpPrev = prev;
+    chunk->mpNext = next;
+    prev->mpNext = chunk;
+    next->mpPrev = chunk;
+}
+
 // @ 0x00927700
 void MemPool_s009272c0::ShrinkHeap()
 {
-    uint32_s009272c0 hdr = F32_9272(0x004);
-    if (hdr != 0) {
-        uint32_s009272c0** slot = (uint32_s009272c0**)((char*)this + 8);
-        uint32_s009272c0** last = (uint32_s009272c0**)((char*)this + (hdr >> 3) * 4);
+    HeapView* const heap = (HeapView*)this;
+    if (heap->mMaxFastBinSize != 0) {
+        HeapChunk** const lastBin = &heap->mFastBins[(heap->mMaxFastBinSize >> 3) - 2];
+        HeapChunk** bin = heap->mFastBins;
+        HeapChunk* const unsorted = &heap->mBins[0];
         do {
-            uint32_s009272c0* chunk = (uint32_s009272c0*)*slot;
+            HeapChunk* chunk = *bin;
             if (chunk != 0) {
-                *slot = 0;
-                uint32_s009272c0* next;
+                *bin = 0;
+                HeapChunk* nextChunk;
                 do {
-                    chunk[1] &= 0x7ffffffb;
-                    next = (uint32_s009272c0*)chunk[3];
-                    uint32_s009272c0 sz = chunk[1] & 0x7ffffff8;
-                    uint32_s009272c0* fwd = (uint32_s009272c0*)((char*)chunk + sz);
-                    uint32_s009272c0 fsz = *(uint32_s009272c0*)((char*)fwd + 4) & 0x7ffffff8;
-                    if ((chunk[1] & 1) == 0) {
-                        uint32_s009272c0 psz = *chunk;
-                        sz += psz;
-                        chunk = (uint32_s009272c0*)((char*)chunk - psz);
-                        chunk[1] = sz | 1;
-                        *fwd = sz;
-                        *(uint32_s009272c0*)(chunk[2] + 0xc) = chunk[3];
-                        *(uint32_s009272c0*)(chunk[3] + 8) = chunk[2];
+                    chunk->mSize &= 0x7ffffffb;
+                    nextChunk = chunk->mpNext;
+                    uint32_s009272c0 size = chunk->mSize & 0x7ffffff8;
+                    HeapChunk* const following = chunk->At(size);
+                    const uint32_s009272c0 followingSize = following->mSize & 0x7ffffff8;
+                    if ((chunk->mSize & 1) == 0) {
+                        const uint32_s009272c0 priorSize = chunk->mPriorSize;
+                        size += priorSize;
+                        chunk = (HeapChunk*)((char*)chunk - priorSize);
+                        chunk->mSize = size | 1;
+                        following->mPriorSize = size;
+                        UnlinkChunk(chunk);
                     }
-                    if ((*(uint8_s009272c0*)((char*)fwd + 4 + fsz) & 1) != 0) {
-                        fwd[1] &= 0xfffffffe;
-                        *fwd = sz;
+                    if (following->At(followingSize)->mSize & 1) {
+                        following->mSize &= ~1u;
+                        following->mPriorSize = size;
                     } else {
-                        *(uint32_s009272c0*)(fwd[2] + 0xc) = fwd[3];
-                        *(uint32_s009272c0*)(fwd[3] + 8) = fwd[2];
-                        sz += fsz;
-                        chunk[1] = sz | 1;
-                        *(uint32_s009272c0*)((char*)chunk + sz) = sz;
+                        UnlinkChunk(following);
+                        size += followingSize;
+                        SetFreeSize(chunk, size);
                     }
-                    if (chunk == *(uint32_s009272c0**)((char*)this + 0x440) ||
-                        fwd   == *(uint32_s009272c0**)((char*)this + 0x440)) {
-                        *(uint32_s009272c0**)((char*)this + 0x440) = chunk;
-                        chunk[3] = (uint32_s009272c0)chunk;
-                        chunk[2] = (uint32_s009272c0)chunk;
-                        chunk[1] = sz | 1;
-                        *(uint32_s009272c0*)((char*)chunk + sz) = sz;
-                        if (*(uint8_s009272c0*)((char*)this + 0x46c) == 0) {
-                            uint32_s009272c0* t = *(uint32_s009272c0**)((char*)this + 0x440);
-                            *(uint32_s009272c0*)((char*)this + 0x468) =
-                                ((*(uint32_s009272c0*)((char*)t + 4) >> 1) & 0x3ffffffc) + (uint32_s009272c0)t;
-                        }
+                    if (chunk != heap->mpTopChunk && following != heap->mpTopChunk) {
+                        LinkChunk(chunk, unsorted, unsorted->mpNext);
                     } else {
-                        uint32_s009272c0* bin = (uint32_s009272c0*)((char*)this + 0x30);
-                        uint32_s009272c0 tail = bin[3];
-                        chunk[2] = (uint32_s009272c0)bin;
-                        chunk[3] = tail;
-                        bin[3] = (uint32_s009272c0)chunk;
-                        *(uint32_s009272c0*)(tail + 8) = (uint32_s009272c0)chunk;
+                        heap->mpTopChunk = chunk;
+                        chunk->mpNext = chunk;
+                        chunk->mpPrev = chunk;
+                        SetFreeSize(chunk, size);
+                        if (!heap->mTrimEndFixed)
+                            heap->mpTrimEnd = heap->mpTopChunk->At((heap->mpTopChunk->mSize >> 1) & 0x3ffffffc);
                     }
-                    chunk = next;
-                } while (next != 0);
+                    chunk = nextChunk;
+                } while (nextChunk != 0);
             }
-        } while (slot++ != last);
-        F32_9272(0x004) &= 0xfffffffe;
+        } while (bin++ != lastBin);
+        heap->mMaxFastBinSize &= ~1u;
         return;
     }
     LazyInit(0, 0, 1, 0, 0, 0);

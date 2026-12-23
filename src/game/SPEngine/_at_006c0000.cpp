@@ -1061,8 +1061,7 @@ struct PFRecordReadC_006c0b20 : RecBase_006c0b20, RecIStream_006c0b20 {
         u16   mnCompressionType; // +0x60
     };
     u32   field44;             // +0x64
-    u32   mnPosition;          // +0x68
-    u32   mnSize;              // +0x6c
+    struct PosSize { u32 pos; u32 size; PosSize() : pos(0), size(0) {} } mPos;
     u8    mStreamFlags;        // +0x70
     RecAtomic_006c0b20 mnOpenCount; // +0x74
     PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePackedFile_s006c0220* parent);
@@ -1080,16 +1079,15 @@ PFRecordReadC_006c0b20::PFRecordReadC_006c0b20(u32* info, u32* key, DatabasePack
       mnSizeDecompressed(info[3]),
       mnCompressionInfo(info[4]),
       field44(info[5]),
-      mnPosition(0),
-      mnSize(0),
+      mPos(),
       mStreamFlags(0),
       mnOpenCount(1)
 {
     mStreamMemory.m1();
     if (mnCompressionType != 0) {
-        mnSize = mnSizeDecompressed;
+        mPos.size = mnSizeDecompressed;
     } else {
-        mnSize = mnCompressedSize;
+        mPos.size = mnCompressedSize;
         if (mnCompressedSize > 0x200)
             return;
     }

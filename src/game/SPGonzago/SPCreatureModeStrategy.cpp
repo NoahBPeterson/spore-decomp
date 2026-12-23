@@ -39,6 +39,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "SP/cGameData.h"
 #include <intrin.h>
 #include "cSPTransform.h"
+#include "EA/Swarm/cTransform.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cCollectableItems.h"
 #include "SP/cPropertyManager.h"
@@ -5466,52 +5467,68 @@ void __cdecl SpawnCreatureModeCallEffect(uint32_t nTag, const float* pPos)
     g_modeLatched = 0;
 }
 
+extern const float kDefaultOrigin_169e308[3];                                  // 0x0169e308
+extern const rw::math::fpu::Matrix33Template<float, 0> kIdentity33_169e2e4;     // 0x0169e2e4
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP {
+class cSPCreatureBase;
+EA::Swarm::cIEffectsManager* EffectsManager();                                  // 0x0067ddd0
+rw::math::fpu::Matrix33Template<float, 0>& Matrix3FromQuaternion(
+    rw::math::fpu::Matrix33Template<float, 0>& matrix, const rw::math::fpu::QuaternionTemplate<float, 0>& quaternion);  // 0x0059c190
+}
+void __cdecl FUN_00d38cc0(SP::cSPCreatureBase* pCreature, int nArg);             // 0x00d38cc0
+
+// EA::Swarm::cTransform's inline members, as the game's code expands them.
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = kDefaultOrigin_169e308[0];
+    mTranslation.y = kDefaultOrigin_169e308[1];
+    mTranslation.z = kDefaultOrigin_169e308[2];
+    mScale = 1.0f;
+    mRotation.Assign(kIdentity33_169e2e4);
+}
+
+inline void EA::Swarm::cTransform::SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+
+inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
+    ++mModificationCount;
+}
+
 // @ 0x00d39f70
-void __cdecl SpawnLocatingCallEffect(void* pParam)
+void __cdecl SpawnLocatingCallEffect(uint32_t effectID, const rw::math::fpu::Vector3Template<float, 0>& position)
 {
     cEffectMgr_s00d39800* pOld = g_pLocatingEffect_s00d39f70;
     if (pOld != 0 && pOld->v10())
         return;
 
-    cEffectMgr_s00d39800* pMgr = (cEffectMgr_s00d39800*)EffectsManagerPtr_s00d39800();
+    cEffectMgr_s00d39800* pMgr = (cEffectMgr_s00d39800*)SP::EffectsManager();
     cEffectMgr_s00d39800* pCur = g_pLocatingEffect_s00d39f70;
     if (pCur != 0) {
         g_pLocatingEffect_s00d39f70 = 0;
         pCur->v04();
     }
-    if (!pMgr->v2c(pParam, 0, (void**)&g_pLocatingEffect_s00d39f70))
+    if (!pMgr->v2c((void*)effectID, 0, (void**)&g_pLocatingEffect_s00d39f70))
         return;
 
-    cLocEffectDesc_s00d39800 desc;
-    desc.mFlags = 0;
-    desc.mCount = 0;
-    desc.mfPosX = g_fLocX_s00d39800;
-    desc.mfPosY = g_fLocY_s00d39800;
-    desc.mfPosZ = g_fLocZ_s00d39800;
-    desc.mfOne = DAT_01485720;
-    ((cTransform3_s00d39800*)&desc.mMatrix)->Assign(&g_locMatrix_s00d39800);
-
-    const float* pVec = (const float*)pParam;
-    desc.mfPosX = pVec[0];
-    desc.mfPosY = pVec[1];
-    desc.mfPosZ = pVec[2];
-    desc.mFlags |= 4;
-    desc.mCount++;
-
-    Quat_s00d39800 quat;
-    float aTmp[9];
-    PlanetModelInstance_s00d39800()->BuildSurfaceOrientation(quat, (const float*)pParam);
-    const float* pMat = (const float*)MatrixFromQuat_s00d39800(aTmp, &quat);
-    for (int32_t i = 0; i < 9; ++i)
-        desc.mMatrix[i] = pMat[i];
-
-    desc.mFlags |= 2;
-    desc.mCount++;
-    g_pLocatingEffect_s00d39f70->v18(&desc);
+    EA::Swarm::cTransform transform;
+    transform.SetTranslation(position);
+    cSPQuaternion orientation = SP::PlanetModel()->BuildSurfaceOrientation(*(const cSPVector3*)&position);
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
+    transform.SetRotation(SP::Matrix3FromQuaternion(rotation, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&orientation));
+    g_pLocatingEffect_s00d39f70->v18(&transform);
     g_pLocatingEffect_s00d39f70->v08(0);
 
     void* pAvatar = SP::NounManager()->GetAvatar();
-    SpawnLocatingCallResponse_s00d39f70(pAvatar, pParam);
+    FUN_00d38cc0((SP::cSPCreatureBase*)pAvatar, (int)&position);
 }
 
 // ---- nonmatching routines from slice s00d39800 ----

@@ -5399,7 +5399,11 @@ struct cAnimatedCreature_s00c1_4350 {
     virtual void V20(void* handle, int a);           // +0x20
     virtual void V24(void* handle, float f);         // +0x24
 
-    uint32_t pad04[(0x17c - 0x04) / 4];              // 0x04..0x17c
+    uint32_t pad04[(0x8c - 0x04) / 4];               // 0x04..0x8c
+    struct AnimEvent { int mID; uint32_t mValue; uint32_t mField08; };
+    AnimEvent mEvents[16];                           // +0x8c  events fired since the last update
+    uint32_t mEventCount;                            // +0x14c
+    uint32_t pad150[(0x17c - 0x150) / 4];            // 0x150..0x17c
     cCreatureInstanceData_s00c1_4350* mpInstanceData;           // +0x17c
     uint32_t pad180;
     void* mpField184;                                // +0x184  anim quest handle set
@@ -11824,22 +11828,22 @@ char CreatureBase_s00c1_4350::WaitForAnimEventOrEnd(int event, uint32_t* out, in
 {
     *out = 0xffffffff;
     char ret;
-    if (otherSlot != 0) {
+    if (otherSlot != 0)
         ret = FUN_00c0e2c0(otherSlot);
-    } else {
-        if (stopSlot == -1) ret = FUN_00c0e170(0);
-        else ret = FUN_00c0e170(stopSlot);
-    }
+    else if (stopSlot == -1)
+        ret = FUN_00c0e170(0);
+    else
+        ret = FUN_00c0e170(stopSlot);
     cAnimatedCreature_s00c1_4350* anim = mpAnimatedCreature;
-    uint32_t count = *(uint32_t*)((char*)anim + 0x14c);
-    uint32_t i = 0;
-    if (i >= count) return ret;
-    do {
-        if (*(int*)((char*)anim + 0x8c + i * 12) == event) {
-            *out = *(uint32_t*)((char*)anim + (i * 3 + 0x24) * 4);
-            return 1;
+    const uint32_t count = anim->mEventCount;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (anim->mEvents[i].mID == event) {
+            const uint32_t value = anim->mEvents[i].mValue;
+            ret = 1;
+            *out = value;
+            break;
         }
-    } while (++i < count);
+    }
     return ret;
 }
 

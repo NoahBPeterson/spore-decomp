@@ -19,7 +19,6 @@
 #                matching event.  Only difference: we load the loop bound through a scratch eax before
 #                copying it into ebx (original loads straight into ebx) so the loop-alignment nop is
 #                absent.  equiv PASS: 296/400 inputs valid, 100% coverage.
-00d4d7f0  321  Stream re-reader: clears the tree, re-initialises the anchor, reads (key,event) pairs via
 #                StreamGetData and rebuilds nodes with RBTreeInsert.  Complete reconstruction; the
 #                inlined eastl insert/hint sequence and node allocator bookkeeping are scheduled
 #                differently (415 vs 435 bytes).  equiv UNSUPPORTED: 0/400 inputs valid.

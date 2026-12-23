@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-slices/s00c1aad0/s00c1aad0.cpp  ?SetSprinting@cSPCreatureBase@@QAEX_N@Z  00c1ad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

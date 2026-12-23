@@ -878,9 +878,10 @@ void AnimatedIconWin::UpdateSpriteLayout()
 namespace EA { namespace UTFWin {
 void* CustomDrawable::AsInterface(EA::COM::InterfaceId typeId)
 {
-    if (typeId == 0x6ec581fd) return static_cast<IDrawable*>(this);
-    if (typeId == static_cast<int>(0xee3f516e) || typeId == static_cast<int>(0xeec58382)) {
-        return static_cast<ISerializable*>(this);
+    switch (static_cast<unsigned int>(typeId)) {
+    case 0x6ec581fd: return static_cast<IDrawable*>(this);
+    case 0xee3f516e: return static_cast<ISerializable*>(this);
+    case 0xeec58382: return static_cast<ISerializable*>(this);
     }
     return 0;
 }

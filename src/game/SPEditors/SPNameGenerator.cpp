@@ -118,7 +118,11 @@ typedef basic_string_s005e_9440<wchar_t> wstring;
 namespace eastl {
 template <typename T, typename A>
 inline bool operator<(const basic_string_s005e_9440<T, A>& a, const basic_string_s005e_9440<T, A>& b) {
-  return basic_string_s005e_9440<T, A>::compare(a.mpBegin, a.mpEnd, b.mpBegin, b.mpEnd) < 0;
+  const T* pEnd2 = b.mpEnd;
+  const T* pBegin2 = b.mpBegin;
+  const T* pEnd1 = a.mpEnd;
+  const T* pBegin1 = a.mpBegin;
+  return basic_string_s005e_9440<T, A>::compare(pBegin1, pEnd1, pBegin2, pEnd2) < 0;
 }
 }
 namespace eastl {
@@ -1317,11 +1321,14 @@ void FUN_005ea970()
 {}
 
 // @ 0x005eae50
-__declspec(noinline) int* WStrMapT::subscript(const WStr_s005e_c030& k)
+int* WStrMapT::subscript(const WStr_s005e_c030& k)
 {
-  (void)k;
-  _ReadWriteBarrier();
-  return 0;
+  WStringIntMap& map = *(WStringIntMap*)this;
+  const eastl::wstring& key = *(const eastl::wstring*)&k;
+  WStringIntMap::iterator it(map.lower_bound(key));
+  if (it == map.end() || map.mCompare(key, it.mpNode->mValue.first))
+    it = map.insert(it, WStringIntMap::value_type(key, 0));
+  return &it.mpNode->mValue.second;
 }
 
 // @ 0x005eaef0

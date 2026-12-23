@@ -23,3 +23,4 @@
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?MakePair_8ff450@@YA?AUPair_8ff450@@PBGUVObj_8ff450@@@Z  008ff450  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?CancelAll@ResourceProvider@@QAE_NXZ  008ff7f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?GetOrInsert@UMap@@QAEPAPAUResourceRequest@@PAI@Z  008ffdf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ResourceProvider.cpp  ?CancelRequest@ResourceProvider@@QAE_NI@Z  008ff610  /O2 /MD /Gy /TP /GS- /arch:SSE2 /Isrc/game/include

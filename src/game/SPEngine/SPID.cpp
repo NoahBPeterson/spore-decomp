@@ -17,6 +17,7 @@
 #include "SP/cSwatch3DView.h"
 #include <math.h>
 #include "eastl/string.h"
+#include "eastl/fixed_string.h"
 #include "SP/EastlStandIns.h"
 
 // ---- items of slice s005f7da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1207,93 +1208,103 @@ void PackText_0068d480::reserve(unsigned count)
     }
 }
 
+template <> __declspec(nothrow) eastl::fixed_string<wchar_t, 16, true>::~fixed_string();   // 0x0057cb80
+
+// The type name as wide text in a fixed buffer.
+struct TypeNameW : eastl::fixed_string<wchar_t, 16> {
+    TypeNameW()
+    {
+        mAllocator.mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 16;
+        *mpBegin = 0;
+    }
+};
+struct NameStrMap { eastl::string16* Index(uint32* key); };                   // 0x0068d340
+extern NameStrMap gNameStrMap;                                                  // 0x0152c864
+extern "C" uint32 HashNameN(const char* s, int n);                          // 0x0068c680
+
+static inline const char* FindLastChar(const char* first, const char* last, char c)
+{
+    while (last != first) {
+        --last;
+        if (*last == c)
+            return last;
+    }
+    return 0;
+}
+
 // @ 0x0068d5a0
 bool SPKeyFromName(ResKey* key, const char* name, uint32 type, uint32 defGroup)
 {
     if (name == 0 || *name == 0)
         return false;
     key->mType = type;
-    const char* dot = strchr_s0068_c330(name, '.');
-    const char* ext = 0;
-    const char* end;
-    if (dot != 0) {
-        ext = dot + 1;
-        end = dot;
+    const char* instanceBegin = name;
+    const char* typeName = 0;
+    const char* nameEnd = strchr_s0068_c330(name, '.');
+    if (nameEnd != 0)
+        typeName = nameEnd + 1;
+    else
+        nameEnd = name + strlen(name);
+
+    // Split [name, nameEnd) at the first '!' into group (before) and instance (after).
+    const char* groupEnd = (const char*)memchr_s0068_c330(name, '!', (unsigned)(nameEnd - name));
+    if (groupEnd != 0) {
+        instanceBegin = groupEnd + 1;
+        key->mGroup = 0xffffffff;
     } else {
-        end = name;
-        while (*end)
-            ++end;
-        dot = end;
+        groupEnd = name;
+        key->mGroup = defGroup;
     }
-    const char* bang = (const char*)memchr_s0068_c330(name, '!', (unsigned)(dot - name));
-    key->mGroup = (bang != 0) ? 0xffffffff : defGroup;
-    const char* start = (bang != 0) ? bang + 1 : name;
-    // memchr miss: the original folds the delimiter onto `name`, which skips the group block.
-    const char* bangEnd = (bang != 0) ? bang : name;
-    if (start == dot) {
+
+    if (instanceBegin == nameEnd) {
         key->mInstance = 0xffffffff;
     } else {
-        const char* hexs = GetExplicitIdStartA((char*)start, (char*)dot, 1, 1);
-        if (hexs == 0)
-            key->mInstance = (uint32)FUN_0068C680(start, (unsigned)(dot - start));
+        const char* hex = GetExplicitIdStartA((char*)instanceBegin, (char*)nameEnd, 1, 1);
+        if (hex != 0)
+            key->mInstance = strtoul(hex, 0, 16);
         else
-            key->mInstance = (uint32)strtoul(hexs, 0, 16);
+            key->mInstance = HashNameN(instanceBegin, (int)(nameEnd - instanceBegin));
     }
-    if (name != bangEnd) {
-        const char* p = bangEnd;
-        const char* at = 0;
-        do {
-            --p;
-            if (*p == '@') {
-                at = p;
-                break;
-            }
-        } while (p != name);
-        if (at != 0) {
+
+    if (name != groupEnd) {
+        if (FindLastChar(name, groupEnd, '@') != 0) {
             key->mGroup = 0;
         } else {
-            char underscore = '_';
-            const char* us = FindLastCharA((char*)name, (char*)bangEnd, &underscore);
-            const char* s2 = name;
-            if (us != 0)
-                s2 = us + 1;
-            const char* hexs = GetExplicitIdStartA((char*)s2, (char*)bangEnd, 0, 0);
-            if (hexs == 0) {
-                key->mGroup = (uint32)FUN_0068C680(name, (unsigned)(bangEnd - name));
-                // cache the group name string (wide) in the global group->name map
-                HashMap* groupNames = (HashMap*)0x0152C864;
-                WStr* cached = (WStr*)groupNames->Lookup(&key->mGroup);
-                cached->resize((unsigned)(bangEnd - name));
-                wchar_t* dst = cached->mpBegin;
-                for (const char* q = name; q != bangEnd; ++q)
-                    *dst++ = (wchar_t)(signed char)*q;
+            const char groupMark = '_';
+            const char* underscore = FindLastCharA((char*)name, (char*)groupEnd, &groupMark);
+            const char* hex = GetExplicitIdStartA((char*)(underscore != 0 ? underscore + 1 : name), (char*)groupEnd, 0, 0);
+            if (hex != 0) {
+                key->mGroup = strtoul(hex, 0, 16);
             } else {
-                key->mGroup = (uint32)strtoul(hexs, 0, 16);
+                key->mGroup = HashNameN(name, (int)(groupEnd - name));
+                eastl::string16* const groupName = gNameStrMap.Index(&key->mGroup);
+                groupName->resize((uint32)(groupEnd - name));
+                for (int i = 0; name != groupEnd; ++name, ++i)
+                    groupName->mpBegin[i] = *name;
             }
         }
     }
-    if (ext != 0) {
+
+    if (typeName != 0) {
         key->mType = 0xffffffff;
-        if (*ext == 0)
-            return true;
-        const char* e = ext;
-        while (*e)
-            ++e;
-        const char* hexs = GetExplicitIdStartA((char*)ext, (char*)e, 0, 0);
-        if (hexs != 0) {
-            key->mType = (uint32)strtoul(hexs, 0, 16);
-            return true;
+        if (*typeName != 0) {
+            const char* typeEnd = typeName + strlen(typeName);
+            const char* hex = GetExplicitIdStartA((char*)typeName, (char*)typeEnd, 0, 0);
+            if (hex != 0) {
+                key->mType = strtoul(hex, 0, 16);
+            } else {
+                TypeNameW wideName;
+                wideName.sprintf(L"%hs", typeName);
+                void* manager = SP::ResourceManager();
+                uint32 id = ((uint32 (__thiscall*)(void*, const wchar_t*))(*(void***)manager)[0x88 / 4])(manager, wideName.mpBegin);
+                if (id == 0xffffffff)
+                    id = HashNameN(typeName, (int)(typeEnd - typeName));
+                key->mType = id;
+            }
         }
-        unsigned short tmp[16];
-        tmp[0] = 0;
-        FUN_0068D0B0(tmp, (const void*)0x013F3DA0, ext);
-        void* mgr = SP::ResourceManager();
-        int id = ((int(__thiscall*)(void*, void*))(*(void***)mgr)[0x88 / 4])(mgr, tmp);
-        if (id == -1)
-            id = (int)FUN_0068C680(ext, (unsigned)(e - ext));
-        key->mType = (uint32)id;
     }
-    (void)end;
     return true;
 }
 
@@ -1301,9 +1312,6 @@ bool SPKeyFromName(ResKey* key, const char* name, uint32 type, uint32 defGroup)
 // wcschr comes from <wchar.h> (pulled in by an included header).
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t* s, wchar_t** e, int base);
 extern "C" uint32 HashName(const wchar_t* s, int n);                        // 0x008dd7d0
-struct NameWString { void Assign(const wchar_t* b, const wchar_t* e); };    // 0x00423650
-struct NameStrMap { NameWString* Index(uint32* key); };                     // 0x0068d340
-extern NameStrMap gNameStrMap;                                              // 0x0152c864
 
 static inline const wchar_t* FindCharW(const wchar_t* p, unsigned int n, wchar_t c)
 {
@@ -1365,7 +1373,7 @@ bool SPKeyFromNameW(EA::ResourceMan::Key* key, const wchar_t* name, uint32 type,
                 key->mGroup = wcstoul(hex, 0, 16);
             } else {
                 key->mGroup = HashName(name, (int)(groupEnd - name));
-                gNameStrMap.Index(&key->mGroup)->Assign(name, groupEnd);
+                gNameStrMap.Index(&key->mGroup)->assign(name, groupEnd);
             }
         }
     }

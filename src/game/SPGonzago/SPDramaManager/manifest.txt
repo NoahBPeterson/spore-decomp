@@ -95,3 +95,4 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?TickDramaEvents@cSPDramaManager_s00d4_d5c0@@QAEXM@Z  00d4e4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?TriggerEvent@cTribeFoodRaidEvent_s00d4_e4a0@SP@@QAEXXZ  00d4ee20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?ReadSTLMapT@@YAXPAUISerializer@@PAUGameDataMap@@@Z  00d4ebe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  _FUN_00d4d7f0  00d4d7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -339,28 +339,31 @@ void __cdecl DrawClippedRect(IRenderer* obj, const RectF* a, const RectF* c, con
 void FUN_0095c260(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, void* pObj, RectF_s0095_c260 const* pClip)
 {
   float left = pDst->mLeft;
-  if (left >= pClip->mLeft && pDst->mRight <= pClip->mRight && pDst->mTop >= pClip->mTop &&
-      pDst->mBottom <= pClip->mBottom) {
+  RectF_s0095_c260 inter;
+  if (left >= pClip->mLeft && pClip->mRight >= pDst->mRight && pDst->mTop >= pClip->mTop && pClip->mBottom >= pDst->mBottom) {
     pRenderer->DrawImage(pDst, pObj, pUV);
     return;
   }
-  float w = pDst->mRight - left;
-  float h = pDst->mBottom - pDst->mTop;
-  if (1.0f > w || 1.0f > h) return;
-  RectF_s0095_c260 inter(*pDst);
-  ((::RectF*)&inter)->Intersect((*(RectF const*)&(*pDst)), (*(RectF const*)&(*pClip)));
-  if (inter.mLeft != inter.mRight && inter.mTop != inter.mBottom) {
-    float invW = 1.0f / w;
-    float invH = 1.0f / h;
-    float uvW = pUV->mRight - pUV->mLeft;
-    float uvH = pUV->mBottom - pUV->mTop;
-    RectF_s0095_c260 u;
-    u.mLeft = (inter.mLeft - left) * invW * uvW + pUV->mLeft;
-    u.mRight = (inter.mRight - left) * invW * uvW + pUV->mLeft;
-    u.mTop = (inter.mTop - pDst->mTop) * invH * uvH + pUV->mTop;
-    u.mBottom = (inter.mBottom - pDst->mTop) * invH * uvH + pUV->mTop;
-    pRenderer->DrawImage(&inter, pObj, &u);
-  }
+  float right = pDst->mRight;
+  float bottom = pDst->mBottom;
+  float top = pDst->mTop;
+  float w = right - left;
+  float h = bottom - top;
+  if (1.0f > w || 1.0f > h)
+    return;
+  inter.mLeft = left;
+  inter.mTop = top;
+  inter.mRight = right;
+  inter.mBottom = bottom;
+  ((::RectF*)&inter)->Intersect(*(::RectF const*)pDst, *(::RectF const*)pClip);
+  if (inter.mLeft == inter.mRight || inter.mTop == inter.mBottom)
+    return;
+  RectF_s0095_c260 u;
+  u.mLeft = (inter.mLeft - left) * (1.0f / w) * (pUV->mRight - pUV->mLeft) + pUV->mLeft;
+  u.mTop = (inter.mTop - pDst->mTop) * (1.0f / h) * (pUV->mBottom - pUV->mTop) + pUV->mTop;
+  u.mRight = (inter.mRight - left) * (1.0f / w) * (pUV->mRight - pUV->mLeft) + pUV->mLeft;
+  u.mBottom = (inter.mBottom - pDst->mTop) * (1.0f / h) * (pUV->mBottom - pUV->mTop) + pUV->mTop;
+  pRenderer->DrawImage(&inter, pObj, &u);
 }
 
 // @ 0x0095c420

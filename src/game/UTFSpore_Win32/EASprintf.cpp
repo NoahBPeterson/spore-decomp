@@ -282,57 +282,75 @@ __declspec(noinline) static const char* ReadFormat8(va_list* pArguments, const c
     return ReadFormatT(pArguments, pFormat, pData);
 }
 template <typename C>
-static __forceinline C* WriteIntegerT(unsigned int nValue, FormatData8* pData, C* pBufferEnd) {
-    int nMinDigits = pData->mnPrecision;
-    C* p = pBufferEnd - 1;
-    int nDigits = 0;
+static __forceinline C* WriteIntegerT(unsigned int nValue, FormatData8* pData, C* pBufferEnd)
+{
+    C* p = pBufferEnd;
     int nSign = 0;
+    int nDigits = 0;
+    int nMinDigits = pData->mnPrecision;
     bool bNegative = false;
     int nBase;
     int nShift = 0;
     unsigned int nMask = 0;
-    C c = 0;
 
-    *p = 0;
+    *--p = 0;
 
-    if ((int)nValue <= 0 && pData->mnPrecision <= 0 && pData->mbAlternativeForm == 0)
+    if ((int)nValue <= 0 && pData->mnPrecision <= 0 && !pData->mbAlternativeForm)
         return p;
 
     switch (pData->mnType) {
-        case 'X': case 'x': nBase = 16; nShift = 4; nMask = 0xf; break;
-        case 'b':           nBase = 2;  nShift = 1; nMask = 1;   break;
-        case 'o':           nBase = 8;  nShift = 3; nMask = 7;   break;
-        case 'u':           nBase = 10; break;
+        case 'b':
+            nBase = 2;
+            nShift = 1;
+            nMask = 1;
+            break;
+        case 'o':
+            nBase = 8;
+            nShift = 3;
+            nMask = 7;
+            break;
+        case 'u':
+            nBase = 10;
+            break;
+        case 'X':
+        case 'x':
+            nBase = 16;
+            nShift = 4;
+            nMask = 15;
+            break;
         default:
             nBase = 10;
             nSign = pData->mSign;
             if ((int)nValue < 0) {
-                nValue = (unsigned int)(-(int)nValue);
+                nValue = (unsigned int)-(int)nValue;
                 bNegative = true;
             }
             break;
     }
 
+    int nDigit;
     do {
-        unsigned int nDigit;
         if (nBase == 10) {
-            nDigit = nValue % 10;
-            nValue = nValue / 10;
+            nDigit = nValue % nBase;
+            nValue /= nBase;
         } else {
-            nDigit = nMask & nValue;
+            nDigit = nValue & nMask;
             nValue >>= nShift;
         }
-        if ((int)nDigit < 10)
-            c = (C)(nDigit + '0');
-        else if (pData->mnType == 'x')
-            c = (C)(nDigit - 10 + 'a');
-        else
-            c = (C)(nDigit - 10 + 'A');
-        *--p = c;
+        if (nDigit < 10)
+            nDigit += '0';
+        else {
+            nDigit -= 10;
+            if (pData->mnType == 'x')
+                nDigit += 'a';
+            else
+                nDigit += 'A';
+        }
+        *--p = (C)nDigit;
         ++nDigits;
-    } while (nValue != 0);
+    } while (nValue > 0);
 
-    if (nBase == 8 && pData->mbAlternativeForm && c != '0') {
+    if (nBase == 8 && pData->mbAlternativeForm && (C)nDigit != '0') {
         *--p = '0';
         ++nDigits;
     }
@@ -345,22 +363,17 @@ static __forceinline C* WriteIntegerT(unsigned int nValue, FormatData8* pData, C
         else
             nMinDigits = pData->mnWidth;
     }
-    if (nDigits < nMinDigits) {
-        int n = nMinDigits - nDigits;
-        do {
-            *--p = '0';
-        } while (--n);
-    }
+    for (int i = nDigits; i < nMinDigits; ++i)
+        *--p = '0';
 
     if (nBase == 10) {
         if (pData->mnType == 'd' || pData->mnType == 'i') {
-            if (bNegative) {
+            if (bNegative)
                 *--p = '-';
-            } else if (pData->mSign == 2) {
+            else if (pData->mSign == 2)
                 *--p = '+';
-            } else if (pData->mSign == 3) {
+            else if (pData->mSign == 3)
                 *--p = ' ';
-            }
         }
     } else if (pData->mbAlternativeForm && (nBase == 2 || nBase == 16)) {
         *--p = (C)pData->mnType;

@@ -7436,10 +7436,9 @@ void CellsMatrix::DoNukeSubtree(EA::UTFWinControls::RBN* node)
 {
     while (node) {
         DoNukeSubtree(node->right);
+        EA::UTFWinControls::MatrixRow* row = &((RowNode*)node)->row;
         EA::UTFWinControls::RBN* next = node->left;
-        RowNode* rn = (RowNode*)node;
-        EA::UTFWinControls::MatrixRow* row = &rn->row;
-        EA::UTFWinControls::RBN* inner = (EA::UTFWinControls::RBN*)rn->row.anchor.parent;
+        EA::UTFWinControls::RBN* inner = (EA::UTFWinControls::RBN*)row->anchor.parent;
         while (inner) {
             row->f(*(void**)inner);                        // 0x009a9600
             EA::UTFWinControls::RBN* suiv = inner->left;
