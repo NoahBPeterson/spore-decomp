@@ -95,53 +95,39 @@ static int IsOTF(InputStream* s)
 // @ 0x008b6570
 static int IsTT(InputStream* s)
 {
+    int ok;
     int mh;
     char buf[10];
     Seek_InputStream(s, 0);
     PeekInt16(s, buf, 10);
-    int found = 0;
-    bool sfnt = false;
-    bool checkTrue = false;
-    if (buf[0] == 0)
-        sfnt = (buf[1] == 1 || buf[1] == 2) && buf[2] == 0 && buf[3] == 0;
-    else if (buf[0] == 'O')
-        sfnt = buf[1] == 'T' && buf[2] == 'T' && buf[3] == 'O';
-    else
-        checkTrue = true;
-    if (sfnt) {
+    if (!(IsSfntTag(buf))) {
+        ok = 0;
+    } else {
         Seek_InputStream(s, 0);
         tsiMemObject* mem = FUN_008d11f0(&mh);
         void** table = (void**)tsi_AllocMem(mem, 0xf8);
         *table = New_sfnt_OffsetTable(mem, s);
-        found = GetTableDirEntry_sfntClass(table, 0x6c6f6361) != 0; // 'acol'
-        if (!found)
-            found = GetTableDirEntry_sfntClass(table, 0x736c6f63) != 0; // 'cols'
-        if (!found)
-            found = GetTableDirEntry_sfntClass(table, 0x45424454) != 0; // 'TDBE'
-        if (!found)
-            found = GetTableDirEntry_sfntClass(table, 0x626c6f63) != 0; // 'colb'
+        ok = GetTableDirEntry_sfntClass(table, 0x6c6f6361) != 0;  // 'loca'
+        if (!ok)
+            ok = GetTableDirEntry_sfntClass(table, 0x736c6f63) != 0;  // 'sloc'
+        if (!ok)
+            ok = GetTableDirEntry_sfntClass(table, 0x45424454) != 0;  // 'EBDT'
+        if (!ok)
+            ok = GetTableDirEntry_sfntClass(table, 0x626c6f63) != 0;  // 'bloc'
         Delete_sfnt_OffsetTable(*table);
         tsi_DeAllocMem(mem, table);
         tsi_DeleteMemhandler((int)mem);
-        if (found) {
-            Seek_InputStream(s, 0);
-            return found;
-        }
-        checkTrue = true;
     }
-    if (checkTrue && buf[0] == 't') {
-        if (buf[1] == 't') {
-            if (buf[2] == 'c' && buf[3] == 'f') {
-                Seek_InputStream(s, 0);
-                return 1;
-            }
-        } else if (buf[1] == 'r' && buf[2] == 'u' && buf[3] == 'e') {
-            Seek_InputStream(s, 0);
-            return 1;
-        }
+    if (!ok) {
+        if ((buf[0] == 't' && buf[1] == 't' && buf[2] == 'c' && buf[3] == 'f'))
+            ok = 1;
+        else if ((buf[0] == 't' && buf[1] == 'r' && buf[2] == 'u' && buf[3] == 'e'))
+            ok = 1;
+        else
+            ok = 0;
     }
     Seek_InputStream(s, 0);
-    return 0;
+    return ok;
 }
 
 // @ 0x008b6710

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008b6570 274 IsTT: complete (sfnt/'OTTO' header + acol/cols/TDBE/colb lookup, then ttcf/true fallback); block layout, allocator sequence and the neg/sbb/neg bool differ; difftest WEAK (223 valid, 20.7% coverage) [equiv: WEAK] flags: /O2 /MD /Gy /EHsc /TP /GS-
