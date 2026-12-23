@@ -198,7 +198,6 @@ extern "C" void SortSlotsByDistanceA(int* begin, int* end, float x, float y, flo
 extern "C" void SortSlotsByDistanceB(int* begin, int* end, float x, float y, float z,
                           cActionCircle_s00af_ab70* circle) throw(...);                 // 0xafb340
 extern "C" const int& MedianOfThree_00afb430(const int& a, const int& b, const int& c, DistCmp_afc500 ctx) throw(...); // 0xafb430
-extern "C" void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx) throw(...); // 0xafb540
 void ShuffleSlots(int* begin, int* end, void* rng);               // 0xafb8a0
 extern "C" void HeapSiftDown_00afb8f0(int* heap, int start, int size, int hole, int value, DistCtx ctx) throw(...); // 0xafb8f0
 struct RandomLinearCongruential_s00af_ab70 {
@@ -1267,45 +1266,6 @@ extern "C" const int& MedianOfThree_00afb430(const int& a, const int& b, const i
   return b;
 }
 
-// @ 0x00afb540
-extern "C" void PartitionSlots(int* begin, int* end, int pivotIndex, DistCtx ctx) throw(...)
-{
-  const cActionCircle_s00af_ab70::tSlot* pivot = &ctx.mCircle->mSlots.mpBegin[pivotIndex];
-  while (true) {
-    while (true) {
-      const cActionCircle_s00af_ab70::tSlot* cur = &ctx.mCircle->mSlots.mpBegin[*begin];
-      float pz = ctx.mP.mZ - pivot->mPos.mZ;
-      float py = ctx.mP.mY - pivot->mPos.mY;
-      float px = ctx.mP.mX - pivot->mPos.mX;
-      float dp = (pz * pz + py * py) + px * px;
-      float cz = ctx.mP.mZ - cur->mPos.mZ;
-      float cy = ctx.mP.mY - cur->mPos.mY;
-      float cx = ctx.mP.mX - cur->mPos.mX;
-      float dc = (cz * cz + cy * cy) + cx * cx;
-      if (dp <= dc) break;
-      ++begin;
-    }
-    float pz = ctx.mP.mZ - pivot->mPos.mZ;
-    float py = ctx.mP.mY - pivot->mPos.mY;
-    float px = ctx.mP.mX - pivot->mPos.mX;
-    float dp = (pz * pz + py * py) + px * px;
-    while (true) {
-      --end;
-      const cActionCircle_s00af_ab70::tSlot* cand = &ctx.mCircle->mSlots.mpBegin[*end];
-      float cz = ctx.mP.mZ - cand->mPos.mZ;
-      float cy = ctx.mP.mY - cand->mPos.mY;
-      float cx = ctx.mP.mX - cand->mPos.mX;
-      float dc = (cz * cz + cy * cy) + cx * cx;
-      if (dp >= dc) break;
-    }
-    if (begin >= end) return;
-    int tmp = *begin;
-    *begin = *end;
-    *end = tmp;
-    ++begin;
-  }
-}
-
 // heap of slot indices ordered by the squared distance of each slot's position from a Vector3
 // (memberwise copy ctor) held by the comparator with the action circle
 struct V3_afb6a0 {
@@ -1321,6 +1281,24 @@ struct DistCmp {
     bool operator()(int a, int b) const
         { return (mP - mCircle->mSlots.mpBegin[a].mPos).SquaredLength() < (mP - mCircle->mSlots.mpBegin[b].mPos).SquaredLength(); }
 };
+// @ 0x00afb540
+extern "C" int* PartitionSlots(int* first, int* last, int pivotValue, DistCmp compare) throw(...)
+{
+    // eastl::get_partition
+    for (;; ++first) {
+        while (compare(*first, pivotValue))
+            ++first;
+        --last;
+        while (compare(pivotValue, *last))
+            --last;
+        if (first >= last)
+            return first;
+        const int temp(*first);
+        *first = *last;
+        *last = temp;
+    }
+}
+
 // @ 0x00afb6a0
 void FUN_00afb6a0(int* first, int topPosition, int position, int value, DistCmp compare)
 {

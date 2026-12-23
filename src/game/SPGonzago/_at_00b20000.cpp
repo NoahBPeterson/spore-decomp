@@ -2478,12 +2478,38 @@ void* __fastcall RBTreeIncrementNode(cRbNode_s00b2a8d0*);
 void __cdecl RBTreeErase(cRbNode_s00b2a8d0*, cRbNode_s00b2a8d0*);
 void __cdecl operator_delete_array(void*);
 
-struct cPair_s00b2a8d0 {
-    uint32_t mKey, mValue; cPair_s00b2a8d0* mpNext; char mPad0c[8];
+// The distribution manager's multimap: an eastl::hashtable from a 64-bit key, hashed on its low word, to an 8-byte value.
+struct DistributionNode {
+    uint64_t mKey;                                   // +0x00
+    uint32_t mValue[2];                                     // +0x08
+    DistributionNode* mpNext;                               // +0x10
 };
-struct cPairTable_s00b2a8d0 {
-    uint32_t mPad00; uint32_t* mpBuckets; uint32_t mnBuckets;
-    void Find(cPair_s00b2a8d0**, const uint32_t*);
+struct DistributionIterator {
+    DistributionNode* mpNode;
+    DistributionNode** mpBucket;
+    DistributionIterator(DistributionNode* pNode, DistributionNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit DistributionIterator(DistributionNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment_bucket() {
+        ++mpBucket;
+        while (*mpBucket == 0) ++mpBucket;
+        mpNode = *mpBucket;
+    }
+};
+struct DistributionRange {
+    DistributionIterator first, second;
+    DistributionRange(const DistributionIterator& x, const DistributionIterator& y) : first(x), second(y) {}
+};
+struct DistributionMultiMap {
+    uint32_t mFunctors;                                     // +0x00
+    DistributionNode** mpBucketArray;                       // +0x04
+    uint32_t mnBucketCount;                                 // +0x08
+    __forceinline DistributionNode* DoFindNode(DistributionNode* pNode, const uint64_t& key) {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (key == pNode->mKey) return pNode;
+        }
+        return 0;
+    }
+    DistributionRange equal_range(const uint64_t& key);
 };
 
 struct C_00a057f0 { int FUN_00a057f0(unsigned int, unsigned int); };
@@ -2735,17 +2761,22 @@ bool cEventTree_s00b2a8d0::EraseKey(const uint32_t* pKey)
 }
 
 // @ 0x00b2b600
-void cPairTable_s00b2a8d0::Find(cPair_s00b2a8d0** ppResult, const uint32_t* pKey)
+DistributionRange DistributionMultiMap::equal_range(const uint64_t& key)
 {
-    cPair_s00b2a8d0* pNode = (cPair_s00b2a8d0*)mpBuckets[pKey[0] % mnBuckets];
-    while (pNode) {
-        if (pNode->mKey == pKey[0]) {
-            ppResult[0] = pNode;
-            return;
+    const uint32_t n = (uint32_t)key % mnBucketCount;
+    DistributionNode** head = mpBucketArray + n;
+    DistributionNode* pNode = DoFindNode(*head, key);
+    if (pNode) {
+        DistributionNode* p1 = pNode->mpNext;
+        for (; p1; p1 = p1->mpNext) {
+            if (!(key == p1->mKey)) break;
         }
-        pNode = pNode->mpNext;
+        DistributionIterator first(pNode, head);
+        DistributionIterator last(p1, head);
+        if (!p1) last.increment_bucket();
+        return DistributionRange(first, last);
     }
-    ppResult[0] = 0;
+    return DistributionRange(DistributionIterator(mpBucketArray + mnBucketCount), DistributionIterator(mpBucketArray + mnBucketCount));
 }
 
 // @ 0x00b2b720

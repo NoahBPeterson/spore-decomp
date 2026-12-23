@@ -7034,25 +7034,56 @@ void WStringVector_s00bad7a0::Reserve(uint32_t nCount)
 }
 
 extern "C" void* __cdecl memcpy(void* dst, const void* src, unsigned n);
-// @ 0x00bae0a0
-WStringVector_s00bad7a0* WStringVector_s00bad7a0::CopyFrom(const WStringVector_s00bad7a0* pOther)
+struct BAAlloc_bae0a0 { uint32_t mWords[2]; };
+struct BATag_bae0a0 {};
+template <typename It> struct BAGenIter_bae0a0 {
+    It mIterator;
+    BAGenIter_bae0a0() : mIterator(It()) {}
+    explicit BAGenIter_bae0a0(const It& x) : mIterator(x) {}
+    It base() const { return mIterator; }
+};
+struct BARef_bae0a0 { void* mp; BARef_bae0a0(const BARef_bae0a0&); };
+BAGenIter_bae0a0<BARef_bae0a0*> __cdecl FUN_00829110(BAGenIter_bae0a0<const BARef_bae0a0*> first, BAGenIter_bae0a0<const BARef_bae0a0*> last,
+                                                     BAGenIter_bae0a0<BARef_bae0a0*> result, BATag_bae0a0 tag) throw();   // 0x00829110
+static __forceinline BARef_bae0a0* UninitCopyRefs_bae0a0(const BARef_bae0a0* first, const BARef_bae0a0* last, BARef_bae0a0* result)
 {
-    ((PtrVecInit_s00bad7a0*)this)->Init((int)(pOther->mpEnd - pOther->mpBegin), (void*)pOther->mAllocator);
-    FUN_00829110(mpBegin, pOther->mpBegin, pOther->mpEnd, mpBegin, mAllocator);
-    mpEnd = pOther->mpEnd;
-    *(float*)((uint8_t*)this + 0x14) = *(float*)((uint8_t*)pOther + 0x14);
-    *(uint32_t*)((uint8_t*)this + 0x18) = *(uint32_t*)((uint8_t*)pOther + 0x18);
-    void* pOtherInner = (void*)((uint8_t*)pOther + 0x1c);
-    ((PtrVecInit_s00bad7a0*)((uint8_t*)this + 0x1c))->Init(
-        (int)((*(uint32_t**)((uint8_t*)pOther + 0x20)) - (*(uint32_t**)((uint8_t*)pOther + 0x1c))) >> 2,
-        (void*)((uint8_t*)pOther + 0x28));
-    uint8_t* pDst = *(uint8_t**)((uint8_t*)this + 0x1c);
-    uint8_t* pSrc = *(uint8_t**)((uint8_t*)pOther + 0x1c);
-    unsigned nBytes = (unsigned)(*(uint8_t**)((uint8_t*)pOther + 0x20) - pSrc);
-    memcpy(pDst, pSrc, nBytes);
-    *(uint8_t**)((uint8_t*)this + 0x20) = pDst + nBytes;
-    (void)pOtherInner;
-    return this;
+    BATag_bae0a0 tag;
+    const BAGenIter_bae0a0<BARef_bae0a0*> i(FUN_00829110(BAGenIter_bae0a0<const BARef_bae0a0*>(first), BAGenIter_bae0a0<const BARef_bae0a0*>(last),
+                                                        BAGenIter_bae0a0<BARef_bae0a0*>(result), tag));
+    return i.base();
+}
+template <typename T> static __forceinline T* UninitCopyPod_bae0a0(const T* first, const T* last, T* dest)
+{
+    return (T*)memcpy(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+}
+struct BAVecBase_bae0a0 {
+    void** mpBegin; void** mpEnd; void** mpCapacity; BAAlloc_bae0a0 mAllocator;
+    BAVecBase_bae0a0(unsigned n, const BAAlloc_bae0a0& allocator);   // 0x00b93c60
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+struct BARefVec_bae0a0 : BAVecBase_bae0a0 {
+    BARefVec_bae0a0(const BARefVec_bae0a0& x) : BAVecBase_bae0a0(x.size(), x.mAllocator)
+    {
+        mpEnd = (void**)UninitCopyRefs_bae0a0((const BARef_bae0a0*)x.mpBegin, (const BARef_bae0a0*)x.mpEnd, (BARef_bae0a0*)mpBegin);
+    }
+};
+struct BAPodVec_bae0a0 : BAVecBase_bae0a0 {
+    BAPodVec_bae0a0(const BAPodVec_bae0a0& x) : BAVecBase_bae0a0(x.size(), x.mAllocator)
+    {
+        void** const end = UninitCopyPod_bae0a0(x.mpBegin, x.mpEnd, mpBegin);
+        mpEnd = end;
+    }
+};
+struct BAPair_bae0a0 {
+    BARefVec_bae0a0 mRefs;     // +0x00
+    float mfValue;             // +0x14
+    uint32_t mnValue;          // +0x18
+    BAPodVec_bae0a0 mPods;     // +0x1c
+    BAPair_bae0a0(const BAPair_bae0a0& x);
+};
+// @ 0x00bae0a0
+BAPair_bae0a0::BAPair_bae0a0(const BAPair_bae0a0& x) : mRefs(x.mRefs), mfValue(x.mfValue), mnValue(x.mnValue), mPods(x.mPods)
+{
 }
 
 struct IGameObject_s00bad7a0 {

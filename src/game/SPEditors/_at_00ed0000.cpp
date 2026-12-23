@@ -4688,37 +4688,47 @@ float __cdecl f00edcfc0(int* param_1)
     return 0.0f;
 }
 
+// One act of a scenario class (0x4e0 bytes); only the locked flag is read here.
+struct ScenarioAct_s00edd020 {
+    char pad00[2];
+    bool locked;                     // +0x02
+    char pad03[0x4e0 - 3];
+};
+struct ScenarioActs_s00edd020 {
+    ScenarioAct_s00edd020* mpBegin;  // +0x00
+    ScenarioAct_s00edd020& operator[](int i) { return mpBegin[i]; }
+};
+struct ScenarioClass_s00edd020 {
+    char pad00[0x70];
+    ScenarioActs_s00edd020 acts;     // +0x70
+};
 // @ 0x00edd020
-void __cdecl f00edd020(int* param_1, int param_2, cString_s00edcfc0* param_3)
+void __cdecl f00edd020(int* pKind, int id, cString_s00edcfc0* pText)
 {
-    int iVar3 = *param_1;
-    int h = (int)0xe34e8a60;
-    if (param_2 != -2)
-        h = FUN_00eece20(MGRCF()->F3e8a0(param_2));
-    switch (h) {
+    const int kind = *pKind;
+    int cls = 0;
+    if (id != -2)
+        cls = MGRCF()->F3e8a0(id);
+    int key = id != -2 ? FUN_00eece20(cls) : (int)0xe34e8a60;
+    switch (key) {
     case (int)0xb10e526f:
     case (int)0xd37c1045:
     case 0x5b3d1d0d:
-        param_3->Load(0x21851ebe, DAT_0148a5a4[iVar3], 0);
+        pText->Load(0x21851ebe, DAT_0148a5a4[kind], 0);
         break;
-    case (int)0xe34e8a60: {
-        Mgr_s00edcfc0* m = MGRCF();
-        param_3->Load(0x21851ebe, DAT_0148a574[iVar3], 0);
-        if (iVar3 == 2 && param_2 != -2) {
-            int a = FUN_00efc520();
-            int b = m->F3e8a0(param_2);
-            int* pb = (int*)(b + 0x70);
-            int* p = (int*)(a * 0x4e0 + *pb);
-            if (p != 0 && *(char*)((char*)p + 2) != 0)
-                param_3->Load(0x21851ebe, 0x7b5154c, 0);
+    case (int)0xe34e8a60:
+        pText->Load(0x21851ebe, DAT_0148a574[kind], 0);
+        if (kind == 2 && id != -2) {
+            Mgr_s00edcfc0* m = MGRCF();
+            int act = FUN_00efc520();
+            ScenarioAct_s00edd020* p = &((ScenarioClass_s00edd020*)m->F3e8a0(id))->acts[act];
+            if (p != 0 && p->locked)
+                pText->Load(0x21851ebe, 0x7b5154c, 0);
         }
         break;
-    }
     case (int)0xcf56099a:
     case 0x6031c03a:
-        param_3->Load(0x21851ebe, DAT_0148a5d4[iVar3], 0);
-        break;
-    default:
+        pText->Load(0x21851ebe, DAT_0148a5d4[kind], 0);
         break;
     }
 }

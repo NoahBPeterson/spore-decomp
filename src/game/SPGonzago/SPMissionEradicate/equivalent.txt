@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPMissionEradicate.cpp  ?Init@cSPMissionEradicate_s00c4_ef00@@QAEPAXXZ  00c4f7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -16,8 +16,6 @@
 00ae4230  migrate: byte-exact in slice s00ae3ed0; moved here with a marker and a readable stand-in
 00ae43a0  migrate: byte-exact in slice s00ae3ed0; moved here with a marker and a readable stand-in
 00ae4520  0  other: moved from match/slices/s00ae3ed0/s00ae3ed0.cpp
-00ae46f0 200 UpdateMarkerTransform: flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (192 valid, 100% cov); size 272 vs 277, global-constant refs and inlined Matrix3::Assign differ
-00ae4810 222 StartEffect: flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (0/400 valid; ABI/arg handling + fault(read)); size 252 vs 285
 00ae5840  0  migrate: byte-exact in slice s00ae4fd0, not yet in src/game: SimSingleton::SetIsEnabled here builds 124 bytes vs retail 123 (one byte schedules differently); kept with a marker and a readable stand-in
 00ae6240 517 LTCG register ABI: cCitySimulator_Update is a thiscall member (this in ecx at entry); our free-function stand-in cannot reproduce the entry convention. difftest UNSUPPORTED (original reads ecx at entry). The five GDV() call sites, the cStreamSerializer temp and the message posts were all recovered; the 517-byte delta is the whole-function scheduling difference of a 3000-byte body.
 00ae6a70  0  other: moved from match/slices/s00ae6240/s00ae6240.cpp
@@ -40,7 +38,6 @@
 00aeba50  0  other: moved from match/slices/s00aeb3e0/s00aeb3e0.cpp
 00aebcd0 230 equivalence WEAK
 00ae5f20  228  SimSingleton::ResetAll: complete; walk of the entry list + noun reset with inlined eastl wstring; ours 236 vs orig 268 bytes; flags /O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (0/400 inputs valid: fault(read) 319)
-00ae6060  440  FUN_00ae6060: complete; functor-driven iteration over a PtrVec with inlined eastl string16 keys; ours 493 vs orig 466 bytes; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest FAIL (5 valid of 98, 42.0% cov, memory-pool divergence)
 00ae5c30  0  migrate: equivalent (not byte-exact) in slice match/slices/s00ae4fd0/s00ae4fd0.cpp; kept in src/game with marker and readable stand-in, no proof file here
 00ae73e0 1900 complete combat manager update; x87/SSE scalar choice, stop-block layout and register allocation differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; source stays in the slice (goto lift), not duplicated here
 00ae8070  570  Gonzago::InitCommScreen (one-shot setup gated on +0x92: two LightingManager lookups 0x4a4de35/0x4a4de36 with Slot30(0x212564ed), two FUN_0080ed50 renderer assignments into +0x1c/+0x20 with AddRef(+0)/Release(+4), two FUN_0080fa00 registrations, two FUN_0080d5c0(1) enables, CommScreen-0 into +0x24 and CommScreen-1 into +0x28 via FUN_0080db90/Slot18, FUN_0080db70/Slot1c and FUN_0080d5a0(0xe)+FUN_0080f360, nulling +0x2c/+0x30 (cAnimatingCreature::Release), +0x7c/+0x7d/+0x90/+0x91/+0x88/+0x8c, +0x80/+0x84 (vcall +4), +0x34/+0x38 (refcount/vtbl+0x170) and +0x3c/+0x40/+0x44/+0x48); complete, size 744 vs 791; register allocation / spill shape only. /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

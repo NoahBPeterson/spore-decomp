@@ -5536,13 +5536,18 @@ void __stdcall FUN_00aca820(int* p, int* end)
     }
 }
 
-struct EmptyTag_aca970 { int x; EmptyTag_aca970() {} };
-struct RetPtr_aca970 {
-    int* p;
-    RetPtr_aca970(int* q) : p(q) {}
-    RetPtr_aca970(const RetPtr_aca970& o) : p(o.p) {}
+struct EmptyTag_aca970 { EmptyTag_aca970() {} };
+template <typename T> struct CopyRes_aca970 {
+    T* p;
+    CopyRes_aca970() {}
+    explicit CopyRes_aca970(T* q) : p(q) {}
 };
-RetPtr_aca970 __cdecl FUN_00829110(void* first, void* last, void* dest, int tag);
+CopyRes_aca970<int> __cdecl FUN_00829110(CopyRes_aca970<const int> first, CopyRes_aca970<const int> last, CopyRes_aca970<int> dest, EmptyTag_aca970 tag);
+static __forceinline int* CopyPtr_aca970(const int* first, const int* last, int* dest)
+{
+    const CopyRes_aca970<int> r = FUN_00829110(CopyRes_aca970<const int>(first), CopyRes_aca970<const int>(last), CopyRes_aca970<int>(dest), EmptyTag_aca970());
+    return r.p;
+}
 
 // @ 0x00aca970
 int* VecCopyStub::FUN_00aca970(int* src)
@@ -5552,42 +5557,62 @@ int* VecCopyStub::FUN_00aca970(int* src)
     if (o) ((void (__thiscall*)(void*))vc(o, 0))(o);
     VecObj* v = &mVec;
     v->FUN_00b93c60((src[2] - src[1]) >> 2, src + 4);
-    EmptyTag_aca970 tag;
-    int t = *(volatile int*)&tag.x;
-    void* dest = *(void* volatile*)&v->mpBegin;
-    void* last = *(void* volatile*)(src + 2);
-    void* first = *(void* volatile*)(src + 1);
-    RetPtr_aca970 r = FUN_00829110(first, last, dest, t);
-    v->mpEnd = r.p;
+    const VecCopyStub& x = *(const VecCopyStub*)src;
+    v->mpEnd = CopyPtr_aca970(x.mVec.mpBegin, x.mVec.mpEnd, v->mpBegin);
     return (int*)this;
 }
 
-// @ 0x00acaab0
-extern "C" int* FUN_00acaab0(int* p, int* end, int* out) throw(...)
+// one tribe and the objects that belong to it
+struct TribeMember {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct TribeMemberRef {
+    TribeMember* mpObject;
+    TribeMemberRef(const TribeMemberRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+};
+struct TribeMemberIter {
+    TribeMember** mpCurrent;
+    TribeMemberIter(TribeMember** p) : mpCurrent(p) {}
+};
+struct TribeMemberTag { TribeMemberTag() {} };
+TribeMemberIter __cdecl FUN_00829110(TribeMemberIter first, TribeMemberIter last, TribeMemberIter dest, TribeMemberTag tag);
+inline TribeMember** AllocateMembers(unsigned int count)
 {
-    if (p != end) {
-        int* cur = out;
-        do {
-            if (cur) {
-                void* o = (void*)*p;
-                *cur = (int)o;
-                if (o) ((void (__thiscall*)(void*))vc(o, 0))(o);
-                int n = (p[2] - p[1]) >> 2;
-                int mem = 0;
-                if (n) mem = (int)operator new[](n * 4, "Simulator", 0, 0,
-                    "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-                cur[1] = mem;
-                cur[2] = mem;
-                cur[3] = mem + n * 4;
-                int* r = 0;
-                FUN_00829110(&r, (void*)p[1], (void*)p[2], (void*)mem, (void*)end);
-                cur[2] = (int)r;
-            }
-            p += 6; cur += 6;
-        } while (p != end);
-        return cur;
+    if (count)
+        return (TribeMember**)operator new[](count * sizeof(TribeMember*), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    return 0;
+}
+struct TribeMemberVectorBase {
+    TribeMember** mpBegin;          // +0x00
+    TribeMember** mpEnd;            // +0x04
+    TribeMember** mpCapacity;       // +0x08
+    int mAllocator[2];              // +0x0c
+    TribeMemberVectorBase(unsigned int count)
+    {
+        mpBegin = AllocateMembers(count);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + count;
     }
-    return out;
+};
+struct TribeMemberVector : TribeMemberVectorBase {
+    TribeMemberVector(const TribeMemberVector& x) : TribeMemberVectorBase(x.mpEnd - x.mpBegin)
+    {
+        TribeMemberIter end = FUN_00829110(TribeMemberIter(x.mpBegin), TribeMemberIter(x.mpEnd), TribeMemberIter(mpBegin), TribeMemberTag());
+        mpEnd = end.mpCurrent;
+    }
+};
+struct TribeEntry {
+    TribeMemberRef mTribe;          // +0x00
+    TribeMemberVector mMembers;     // +0x04
+};
+// @ 0x00acaab0
+extern "C" TribeEntry* FUN_00acaab0(TribeEntry* first, TribeEntry* last, TribeEntry* dest) throw(...)
+{
+    for (; first != last; ++first, ++dest)
+        new (dest) TribeEntry(*first);
+    return dest;
 }
 
 // @ 0x00acab70

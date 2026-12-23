@@ -215,7 +215,7 @@ struct IRetailAudioMixable {
     virtual void MixAddRef();                                            // +0x00
     virtual void MixRelease();                                           // +0x04
     virtual uint32_t MixId();                                            // +0x08
-    virtual void MixSetProperty(uint32_t key, float value, int flags);   // +0x0c
+    virtual void MixSetProperty(uint32_t key, float value, bool arg);   // +0x0c
     virtual bool MixGetProperty(uint32_t key, float* out);               // +0x10
     virtual bool MixHasProperty(uint32_t key);                           // +0x14
     virtual bool MixConnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim); // +0x18
@@ -807,6 +807,8 @@ struct RetailAudioSound : IRetailSoundTickable, IRetailAudioMixable, RetailRefCo
     RetailAudioSound();                                // 0x00a1fbb0
     ~RetailAudioSound();                               // 0x00a1f4d0
 
+    virtual bool MixConnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim);   // 0x00a1df20
+    virtual void MixSetProperty(uint32_t key, float value, bool arg);   // 0x00a1d830
     bool Init();                                       // 0x00a1b730
     bool Start(double time);                           // 0x00a1b8a0
     bool Stop(int reason, bool force);                 // 0x00a1bba0
@@ -2313,29 +2315,28 @@ static __forceinline void InsertHashPtr(FixedHashHeader* ht, uint32_t key, void*
 }
 
 // @ 0x00a1d830
-void IRetailAudioMixable::DispatchSetProperty(uint32_t key, float value, bool arg)
+void RetailAudioSound::MixSetProperty(uint32_t key, float value, bool arg)
 {
-    __assume(this != 0);
     if (!IsZeroOrNormalFloat(value) && !IsDenormalFloat(value))
         return;
 
     IRetailAudioSystem* sys = GetSystemAT();
     IRetailAudioPrimitive* sysPrim = sys->LookupPrimitiveProperty(key);
     if (sysPrim != 0) {
-        FixedHashHeader* ht = (FixedHashHeader*)((char*)this + 0x514);
+        FixedHashHeader* ht = (FixedHashHeader*)&mGroupMap;
         PrimHashNode* node = (PrimHashNode*)FindHashNode(ht, key);
-        if (node != (PrimHashNode*)ht->endNode()) {
+        if (node != (PrimHashNode*)HashTableIter(ht->mpBuckets + ht->mnBuckets).node) {
             ((RetailFxPrimitive*)node->prim)->SetLevel(value);
             return;
         }
-        RetailFxPrimitive* prim = new RetailFxPrimitive(&static_cast<RetailAudioSound&>(*this));
+        RetailFxPrimitive* prim = new RetailFxPrimitive(this);
         prim->AddRef();
         ((RetailFxPrimitive_s00fc_cdd0*)prim)->SetKey(key);
         prim->SetLevel(value);
         InsertHashPtr(ht, key, prim);
         MixConnectPrimitive(key, prim);
     } else {
-        static_cast<RetailAudioSound&>(*this).SetPropertyInternal(key, value, arg);
+        SetPropertyInternal(key, value, arg);
     }
 }
 
@@ -2493,10 +2494,9 @@ struct RetailConnectAggregate : IRetailAudioPrimitive, IRetailPrimitiveAggregate
 };
 
 // @ 0x00a1df20
-bool IRetailAudioMixable::DispatchConnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim)
+bool RetailAudioSound::MixConnectPrimitive(uint32_t key, IRetailAudioPrimitive* prim)
 {
-    __assume(this != 0);
-    ConnectPrimMap* map = (ConnectPrimMap*)((char*)this + 0x334);
+    ConnectPrimMap* map = (ConnectPrimMap*)&mPrimitivesMap;
     PrimHashNode* node;
     {
         HashTableIter it;
@@ -2520,14 +2520,14 @@ bool IRetailAudioMixable::DispatchConnectPrimitive(uint32_t key, IRetailAudioPri
     IRetailAudioPrimitive* existing = node->prim;
     if (existing != 0) {
         IRetailPrimitiveAggregate* agg = (IRetailPrimitiveAggregate*)existing->AsInterface(0x4e73a43a);
-        if (agg != 0 && existing->GetOwner() == static_cast<RetailAudioSound*>(this)) {
+        if (agg != 0 && existing->GetOwner() == this) {
             agg->AddPrimitive(prim);
             return true;
         }
     }
 
     AudioAutoRef<RetailConnectAggregate> objRef;
-    objRef = new RetailConnectAggregate(static_cast<RetailAudioSound*>(this));
+    objRef = new RetailConnectAggregate(this);
     RetailConnectAggregate* obj = objRef.p;
     __assume(obj != 0);
     ((::PAggC_s00a1_6a90*)obj)->SetMethod((int)(sysPrim));

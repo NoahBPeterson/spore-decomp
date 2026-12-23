@@ -778,19 +778,19 @@ int cSPMissionEradicate_s00c4_ef00::Update(int dt)
 void* cSPMissionEradicate_s00c4_ef00::Init()
 {
   InitBase();
-  mState = 0;
+  mpVtbl0 = g_146e248;
+  mpVtbl1 = g_146e238;
+  mpVtbl2 = g_146e228;
   mMissionType = -1;
-  mAlertEvent = -1;
-  mWarningEvent = -1;
-  mpVtbl0 = (void*)0x146e248;
-  mpVtbl1 = (void*)0x146e238;
-  mpVtbl2 = (void*)0x146e228;
+  mState = 0;
   m1f8 = 0;
   m204 = 0;
   m208 = 0;
   m20c = 0;
   m210 = 0;
   mBool214 = 1;
+  mAlertEvent = -1;
+  mWarningEvent = -1;
   PtrVec& v = mVec220;
   v.mpBegin = 0;
   v.mpEnd = 0;
