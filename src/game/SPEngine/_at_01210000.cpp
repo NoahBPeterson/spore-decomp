@@ -826,22 +826,7 @@ void Unwind_01215a80(Frame fp)
     Clean<T_4a9b10>(fp, -0x78);
 }
 
-// @ 0x01215b60
-void Unwind_01215b60(Frame fp)
-{
-    Del(fp, 0x08, "ArgScript/GameModelName");
-    Del(fp, 0x08, "ArgScript/GameModelSize");
-    Del(fp, 0x08, "ArgScript/GameModelColor");
-    Del(fp, 0x08, "ArgScript/GameModelAlpha");
-    Del(fp, 0x08, "ArgScript/GameModelAnimate");
-    Del(fp, 0x08, "ArgScript/GameModelWorld");
-    Del(fp, 0x08, "ArgScript/GameModelPersist");
-    Del(fp, 0x08, "ArgScript/GameModelGroups");
-    Del(fp, 0x08, "ArgScript/GameModelOptions");
-    Del(fp, 0x08, "ArgScript/GameModelPickLevel");
-    Del(fp, 0x08, "ArgScript/GameModelSplitter");
-    Del(fp, 0x08, "ArgScript/GameModelSplit");
-}
+// @ 0x01215b60 (source in src/game/SPEngine/SPAppGameModelDescription.cpp)
 
 // @ 0x01215e20 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01215e20(Frame fp)
