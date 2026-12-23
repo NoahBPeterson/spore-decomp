@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-007cda70 275 complete; 3-vector transform (subtract origin, optional 1/scale, optional 3x3 matrix multiply). 214 diff bytes: operand scheduling/register rotation differs (x87 vs SSE order). [equiv: PASS]
 007ce500 2015 complete behavioural translation of GroundCoverCirclePhysics (SSE vector math); not byte-exact; equiv: UNSUPPORTED (unresolved ref RandomLinearCongruential::RandomDoubleUniform)

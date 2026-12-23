@@ -1,6 +1,7 @@
 // Slice s00e786b0 -- SP Cell/plant UI + digestion message helpers.
 // Module flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 #include "types.h"
+#include <math.h>
 
 // ---------------------------------------------------------------- shared types
 struct Vec3 { float x, y, z; };                 // 12-byte position vector
@@ -50,7 +51,8 @@ struct CellGame {                                   // 0x016b3c04  _gspCellGame
     int   mSelectedCell;                            // +0x411c
     char  _pad4120[0x514c - 0x4120];
     float mLevelSize;                               // +0x514c
-    char  _pad5150[0x516c - 0x5150];
+    float mBaseSize;                                // +0x5150
+    char  _pad5154[0x516c - 0x5154];
     int   mField516c;                               // +0x516c
     char  _pad5170[0x5190 - 0x5170];
     CellModeStore* mModeStore;                      // +0x5190
@@ -66,7 +68,11 @@ struct CellObj {                                    // a cell instance
     float mScale;                                   // +0x058
     char  _pad05c[0x080 - 0x05c];
     float mField80;                                 // +0x080
-    char  _pad084[0x0fc - 0x084];
+    char  _pad084[0x0b4 - 0x084];
+    float mGrowth;                                  // +0x0b4  growth factor set by FUN_00e57170
+    float mGrowthArea;                              // +0x0b8  its square times the catalog entry's factor
+    float mGrowthAreaInverse;                       // +0x0bc
+    char  _pad0c0[0x0fc - 0x0c0];
     int   mFieldFc;                                 // +0x0fc
     char  _pad100[0x108 - 0x100];
     int   mCatalogId;                               // +0x108  id passed to FUN_00e4cc40
@@ -83,11 +89,17 @@ struct CellObj {                                    // a cell instance
 
 struct EaterCandidate {                             // a candidate eater record at +0xe0/+0x194/+0x248
     int   mId;                                      // +0x000  -1 when the record is absent
-    char  _pad004[0x06c - 0x004];
+    float mRange;                                   // +0x004
+    char  _pad008[0x060 - 0x008];
+    int   mState60;                                 // +0x060
+    char  _pad064[0x06c - 0x064];
     int   mCounter6c;                               // +0x06c
     int   mLimit70;                                 // +0x070
     float mField74;                                 // +0x074
     int   mLootId78;                                // +0x078
+    char  _pad07c[0x09c - 0x07c];
+    int   mKey9c;                                   // +0x09c
+    float mTimerA0;                                 // +0x0a0
 };
 
 struct EaterInfo {                                  // FUN_00e4cc40 / FUN_00e52910 result
@@ -136,11 +148,9 @@ int  __cdecl FUN_00e4cce0(int);                 // 0x00e4cce0  LayerCatalog_GetE
 int  __cdecl FUN_00e52910(int);                 // 0x00e52910  eater record of a cell
 int  __cdecl FUN_00e52a40(int, int);            // 0x00e52a40  look up by (cell, key)
 bool __cdecl FUN_00e56f20(int);                 // 0x00e56f20  is the id in the current level range
-void __cdecl FUN_00e57170(float);               // 0x00e57170  set (cell pointer in EAX)
-void __cdecl FUN_00e57260(int, float, float);    // 0x00e57260  build a cell from a float payload
+void __cdecl FUN_00e57260(int, int, float);     // 0x00e57260  queue an eat event (cell, eater, time)
 bool __cdecl FUN_00e5d410(int, Vec3*, float);   // 0x00e5d410  cell box overlap test
 void __cdecl FUN_00e61370(void*, int, float);   // 0x00e61370  attachment offset from (anchor, angle)
-void __cdecl FUN_00e61d90(int, int);            // 0x00e61d90  notify state (cell pointer in EAX)
 void __cdecl FUN_00e780a0(int, int, float, int); // 0x00e780a0  emit/queue one cell
 void __cdecl FUN_00e86f70(int);                 // 0x00e86f70  finish the plant group
 struct CellStoreStub { int findCell(int id); };      // 0x00b72210  cell lookup (this = cell store, ecx)
@@ -300,6 +310,8 @@ bool __cdecl FUN_00e78c00(int param_1, int param_2)
 
 // ---------------------------------------------------------------- 0x00e78d10
 struct CellStub { int b721d0(int); };  // 0x00b721d0  CellGame::findCell (this = CellGame + 0x1c)
+static __forceinline CellStub& CellPool() { return *(CellStub*)((CellGame*)g_cellGame)->mCellStore; }
+static __forceinline CellObj* CellFromPool(uint32_t id) { return (CellObj*)CellPool().b721d0(id); }
 
 struct CellScratch {                  // 8-byte scratch built on the stack
     int   mField0;                    // +0x00
@@ -365,9 +377,9 @@ void __cdecl FUN_00e53580(void);
 void __cdecl FUN_00e78e40(void)
 {
     FUN_00e53580();
-    int v = ((CellStub*)(g_cellGame + 0x1c))->b721d0(*(int*)(g_cellGame + 0x411c));
-    if (v)
-        FUN_00e77930(v);
+    CellObj* cell = CellFromPool(((CellGame*)g_cellGame)->mSelectedCell);
+    if (cell)
+        FUN_00e77930((int)cell);
 }
 
 // Static stand-in for the retail TU-local callee (0x00e77930).  The replay resolves the
@@ -411,61 +423,75 @@ bool __stdcall FUN_00e78e70(int unused, int* msg)
 }
 
 // ---------------------------------------------------------------- 0x00e78fc0
+EaterCandidate* __cdecl FUN_00e52910(EaterInfo* entry);   // 0x00e52910  same-file copy, defined below
+void __cdecl FUN_00e61b90(Vec3* pos, int* effect, int otherLevel, Vec3* facing);  // 0x00e61b90  start a cell effect
+
+static inline Vec3 Difference(const Vec3& a, const Vec3& b)
+{
+    Vec3 d;
+    d.x = a.x - b.x;
+    d.y = a.y - b.y;
+    d.z = a.z - b.z;
+    return d;
+}
+static inline float LengthSquared(const Vec3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+// Same-file copy of 0x00e61d90 (its source is match/slices/s00e61000), static so that the cell arrives in EAX as in
+// retail; not byte-exact, because retail also passes two arguments of FUN_00e61b90 in registers. Plays the
+// effect that the cell's catalog entry lists for a state, at the cell and facing the target.
+static __declspec(noinline) void __cdecl FUN_00e61d90(CellObj* cell, CellObj* target, int state)
+{
+    CatalogScratch entryScratch;
+    CatalogScratch effectScratch;
+    entryScratch.VecClear();
+    const int* entry = (const int*)FUN_00e4cc40(cell->mCatalogId, &entryScratch);
+    effectScratch.VecClear();
+    int* effects = (int*)FUN_00e4cc40(entry[0], &effectScratch);
+    if (effects[state] != 0)
+        FUN_00e61b90(&cell->mPos, &effects[state],
+                     cell->mField35c != ((CellGame*)g_cellGame)->mAvatarCell, &target->mPos);
+    effectScratch.FUN_00e82130();
+    entryScratch.FUN_00e82130();
+}
+
 // @ 0x00e78fc0
 void __cdecl SP_sUpdateAICaterpillar(int param_1, float param_2)
 {
     CellObj* cell = (CellObj*)param_1;
-    CellGame* game = (CellGame*)g_cellGame;
     CatalogScratch scratch;
     scratch.VecClear();
-    const EaterInfo* entry = (const EaterInfo*)FUN_00e4cc40(cell->mCatalogId, &scratch);
+    EaterInfo* entry = (EaterInfo*)FUN_00e4cc40(cell->mCatalogId, &scratch);
 
     if (cell->mTimer > 0.0f) {
-        const float rest = cell->mTimer - param_2;
-        cell->mTimer = rest;
-        if (rest < 0.0f) {
-            const EaterInfo* active = (const EaterInfo*)FUN_00e52910((int)entry);
-            if (active->mState60 == 0) {
-                FUN_00e780a0(cell->mId, 1, param_2, 0);
-            } else {
-                const EaterInfo* active2 = (const EaterInfo*)FUN_00e52910((int)entry);
-                const int key = FUN_00e52a40(cell->mField358, active2->mKey9c);
+        cell->mTimer -= param_2;
+        if (cell->mTimer < 0.0f) {
+            if (FUN_00e52910(entry)->mState60 != 0) {
+                const int key = FUN_00e52a40(cell->mField358, FUN_00e52910(entry)->mKey9c);
                 if (FUN_00e56f20(key)) {
-                    const EaterInfo* active3 = (const EaterInfo*)FUN_00e52910((int)entry);
                     FUN_00e74a20(cell->mField35c, (int)&cell->mPos, cell->mField80,
-                                 active3->mState60, key, 1.0f, 0.0f, 0, 0, 0);
-                    FUN_00e61d90((int)cell, 3);
+                                 FUN_00e52910(entry)->mState60, key, 1.0f, 0.0f, 0, 0, 0);
+                    FUN_00e61d90(cell, cell, 3);
                     FUN_00e780a0(cell->mId, 0, 0.0f, 0);
                 } else {
-                    const EaterInfo* active4 = (const EaterInfo*)FUN_00e52910((int)entry);
-                    cell->mTimer = active4->mTimerA0;
-                    scratch.FUN_00e82130();
-                    return;
+                    cell->mTimer = FUN_00e52910(entry)->mTimerA0;
                 }
+            } else {
+                FUN_00e780a0(cell->mId, 1, param_2, 0);
             }
         }
         scratch.FUN_00e82130();
         return;
     }
 
-    const int other = ((CellStub*)game->mCellStore)->b721d0(game->mSelectedCell);
-    if (other != 0) {
-        const CellObj* target = (const CellObj*)other;
-        const float dx = target->mPos.x - cell->mPos.x;
-        const float dy = target->mPos.y - cell->mPos.y;
-        const float dz = target->mPos.z - cell->mPos.z;
-        const EaterInfo* active = (const EaterInfo*)FUN_00e52910((int)entry);
-        const float reach = active->mRange;
-        if (reach * reach < dx * dx + dy * dy + dz * dz) {
-            const EaterInfo* active2 = (const EaterInfo*)FUN_00e52910((int)entry);
-            if (active2->mState60 != 0)
-                goto done;
+    const CellObj* target = CellFromPool(((CellGame*)g_cellGame)->mSelectedCell);
+    if (target != 0) {
+        const Vec3 away = Difference(target->mPos, cell->mPos);
+        const float reach = FUN_00e52910(entry)->mRange;
+        if (!(LengthSquared(away) > reach * reach) || FUN_00e52910(entry)->mState60 == 0) {
+            FUN_00e61d90(cell, cell, 4);
+            cell->mTimer = FUN_00e52910(entry)->mTimerA0;
         }
-        FUN_00e61d90((int)cell, 4);
-        const EaterInfo* active3 = (const EaterInfo*)FUN_00e52910((int)entry);
-        cell->mTimer = active3->mTimerA0;
     }
-done:
     scratch.FUN_00e82130();
 }
 
@@ -537,58 +563,115 @@ void __cdecl SP_sDigestion_End(int param_1, float param_2)
 }
 
 // ---------------------------------------------------------------- 0x00e79320
-// candidate eater record selected by the cell game's eat mode (+0x5190 -> +0x7c)
-static EaterCandidate* EaterCandidateOf(EaterInfo* entry, int eatMode)
+// The level record for the cell game's eat mode; the default record stands in for an absent one.
+static __forceinline EaterCandidate* SelectCandidate(EaterInfo* entry, int eatMode)
 {
-    if (eatMode == 0) {
-        if (entry->mAlt.mId != -1)
-            return &entry->mAlt;
+    EaterCandidate* candidate;
+    switch (eatMode) {
+    case 0:
+        candidate = &entry->mAlt;
+        break;
+    case 1:
+        return &entry->mDefault;
+    case 2:
+        candidate = &entry->mMid;
+        break;
+    default:
         return &entry->mDefault;
     }
-    if (eatMode == 2) {
-        if (entry->mMid.mId != -1)
-            return &entry->mMid;
+    if (candidate->mId == -1)
         return &entry->mDefault;
+    return candidate;
+}
+
+// Same-file copy of 0x00e52910 (its source is match/slices/s00e52910): the original compiled both together, so the
+// caller below knows that the lookup leaves edx alone.
+__declspec(noinline) EaterCandidate* __cdecl FUN_00e52910(EaterInfo* entry)
+{
+    return SelectCandidate(entry, ((CellGame*)g_cellGame)->mModeStore->mEatMode);
+}
+
+// The parts of a catalog entry and of the tuning record that FUN_00e4f9d0 reads.
+struct CatalogShape {
+    char  _pad000[0x0b4];
+    int   mSizeClass;                               // +0x0b4
+    char  _pad0b8[0x0bc - 0x0b8];
+    int   mShapeClass;                              // +0x0bc
+};
+struct ShapeFactors {
+    char  _pad000[0x058];
+    float mFactor58, mFactor5c, mFactor60, mFactor64;
+};
+int __cdecl FUN_00e4ce40(void*);                    // 0x00e4ce40  the tuning record
+
+// A catalog reference that is released at the end of its scope.
+struct CatalogScratchScope : CatalogScratch {
+    CatalogScratchScope() { VecClear(); }
+    ~CatalogScratchScope() { FUN_00e82130(); }
+};
+
+// @ 0x00e4f9d0  (also in match/slices/s00e4f860; static here, so that the result arrives in xmm0 as in retail)
+static __declspec(noinline) float __cdecl FUN_00e4f9d0(int catalogId)
+{
+    CatalogScratchScope entryScratch;
+    const CatalogShape* entry = (const CatalogShape*)FUN_00e4cc40(catalogId, &entryScratch);
+    CatalogScratchScope factorScratch;
+    const ShapeFactors* factors = (const ShapeFactors*)FUN_00e4ce40(&factorScratch);
+    switch (entry->mShapeClass) {
+    case 0:
+        switch (entry->mSizeClass) {
+        case 1: return factors->mFactor58;
+        case 2: case 6: return factors->mFactor5c;
+        case 3: case 5: case 7: return factors->mFactor60;
+        case 4: return factors->mFactor64;
+        default: return 1.0f;
+        }
+    case 1: return factors->mFactor60;
+    case 2: return factors->mFactor64;
+    case 3: return factors->mFactor5c;
+    case 4: return factors->mFactor58;
+    default: return 1.0f;
     }
-    return &entry->mDefault;
+}
+
+static inline float SquareRoot(float x) { return (float)sqrt((double)x); }
+
+static __forceinline CellStoreStub& CellStore() { return *(CellStoreStub*)((CellGame*)g_cellGame)->mCellStore; }
+static __forceinline CellObj* CellFromStore(int cellId) { return (CellObj*)CellStore().findCell(cellId); }
+
+// @ 0x00e57170  (also in match/slices/s00e56820; static here, so that the cell id arrives in EAX as in retail)
+// Starts the cell's growth to a new scale.
+static __declspec(noinline) void __cdecl FUN_00e57170(int cellId, float scale)
+{
+    CellObj* cell = CellFromStore(cellId);
+    cell->mGrowth = (SquareRoot(3.0f) / (((CellGame*)g_cellGame)->mLevelSize / ((CellGame*)g_cellGame)->mBaseSize)) * scale;
+    const float factor = FUN_00e4f9d0(cell->mCatalogId);
+    const float area = (cell->mGrowth * cell->mGrowth) * factor;
+    cell->mGrowthArea = area;
+    cell->mGrowthAreaInverse = 1.0f / area;
 }
 
 // @ 0x00e79320
-void __cdecl SP_sOnEatEater(int param_1, float param_2)
+void __cdecl SP_sOnEatEater(int param_1, int param_2, float param_3)
 {
     CellObj* cell = (CellObj*)param_1;
     CatalogScratch scratch;
     scratch.VecClear();
     EaterInfo* entry = (EaterInfo*)FUN_00e4cc40(cell->mCatalogId, &scratch);
 
-    ++cell->mCounter;
-    const int eaten = cell->mCounter;
+    const int eaten = ++cell->mCounter;
     const int eatMode = ((CellGame*)g_cellGame)->mModeStore->mEatMode;
 
-    const EaterCandidate* candidate = EaterCandidateOf(entry, eatMode);
-    if (candidate->mCounter6c >= 1) {
-        const EaterInfo* active = (const EaterInfo*)FUN_00e52910((int)entry);
-        if (active->mCounter6c != eaten)
-            goto body;
-        FUN_00e57170(cell->mScale * g_1483c20);
-        goto reset;
+    if (SelectCandidate(entry, eatMode)->mCounter6c > 0 && FUN_00e52910(entry)->mCounter6c == eaten) {
+        FUN_00e57170(cell->mId, cell->mScale * g_1483c20);
+        cell->mCounter = 0;
+    } else if (SelectCandidate(entry, eatMode)->mLimit70 <= eaten) {
+        if (FUN_00e52910(entry)->mField74 > 0.0f)
+            FUN_00e57260((int)cell, param_2, FUN_00e52910(entry)->mField74);
+        else
+            SP_sDigestionOutput((int)cell, FUN_00e52910(entry)->mLootId78, param_3);
+        cell->mCounter = 0;
     }
-body:
-    {
-        const EaterCandidate* candidate2 = EaterCandidateOf(entry, eatMode);
-        if (eaten >= candidate2->mLimit70)
-            goto done;
-        const EaterInfo* active = (const EaterInfo*)FUN_00e52910((int)entry);
-        if (active->mField74 > 0.0f)
-            FUN_00e57260((int)cell, param_2, active->mField74);
-        else {
-            const EaterInfo* active2 = (const EaterInfo*)FUN_00e52910((int)entry);
-            SP_sDigestionOutput((int)cell, active2->mLootId78, param_2);
-        }
-    }
-reset:
-    cell->mCounter = 0;
-done:
     scratch.FUN_00e82130();
 }
 

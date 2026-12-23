@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/Havok/_at_01080000.cpp  ?hkGenericConstraint_calcAngle@@YIMHPBVhkVector4_s0108_8960@@@Z  01089870  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
