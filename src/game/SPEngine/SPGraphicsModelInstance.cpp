@@ -5322,3 +5322,6 @@ extern "C" int ScaleMat(const Mat43In* src, Mat44Out* dst) throw(...)
 
 // @ 0x012119b0 __unwindfunclet$?CreateBinding@cModelInstanceRetail@SP@@QAE_NIPAPAUcIRefCount@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007407d0)
+
+// @ 0x01211b60 __unwindfunclet$?UpdatePickMesh@cModelInstanceRetail@SP@@QAE_NPAM@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007434b0)

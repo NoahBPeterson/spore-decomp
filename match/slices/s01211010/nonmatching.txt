@@ -25,7 +25,6 @@
 01211600 124  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
 01211750 109  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
 01211a70 152  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
-01211b60 58  complete EH cleanup funclet (RefVector::~RefVector); compiler-generated; difftest UNSUPPORTED
 01211c60 83  complete EH cleanup funclet (sub-object +8 dtor, then ??_M at +0x9c); compiler-generated; difftest UNSUPPORTED
 01211d00 63  complete EH cleanup funclet (??_M vector dtor iterator); compiler-generated; difftest UNSUPPORTED
 01211e10 53  complete EH cleanup funclet; compiler-generated; difftest UNSUPPORTED
