@@ -135,3 +135,4 @@
 ../src/game/SPGonzago/_at_00f20000.cpp  ?AssignAt@V238_s2e7d0@@QAEHPAX@Z  00f2ed20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2f6c0@@YAXPAUVObj_s2e7d0@@PAUV27e8_s2e7d0@@@Z  00f2f6c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f2f1b0@@YAXPAUVObj_s2e7d0@@PAUV238_s2e7d0@@@Z  00f2f1b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ??$WriteContents@U?$List@U?$Object@U?$Record@$0CDE@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@U?$SlotTable@U?$Record@$0CDE@@ContainerWriter@@@2@@ContainerWriter@@YA_NPAUWriter@0@PBDPBU?$SlotTable@U?$Record@$0CDE@@ContainerWriter@@@0@@Z  00f29f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

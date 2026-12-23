@@ -4376,6 +4376,8 @@ struct VecRows {
     sp_vector_allocator_s00bb5d80 mAllocator;
     VecRows() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~VecRows();                                              // 0x00ae6970
+    void FUN_00bb1bd0(void* end, uint n, VecRows& tmp);      // 0x00bb1bd0 (ret 0xc)
+    void FUN_00bb1b80(void* first, void* last);              // 0x00bb1b80 (ret 8)
     void resize(uint n);                                     // 0x00bb6740
 };
 void* operator new(size_t, const char* name, int flags, unsigned dbg, const char* file, int line);
@@ -4423,9 +4425,9 @@ void VecRows::resize(uint n)
 {
     if (n > (uint)(mpEnd - mpBegin)) {
         VecRows tmp;
-        FUN_00bb1bd0(mpEnd, n - (uint)(mpEnd - mpBegin), tmp);
+        this->FUN_00bb1bd0(mpEnd, n - (uint)(mpEnd - mpBegin), tmp);
     } else {
-        FUN_00bb1b80(mpBegin + n, mpEnd);
+        this->FUN_00bb1b80(mpBegin + n, mpEnd);
     }
 }
 

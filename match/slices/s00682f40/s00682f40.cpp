@@ -350,12 +350,12 @@ struct Elem1800CtorT { void ctor(); };                         // 0x0680890 (thi
 extern "C" void  __cdecl Elem1800TailDtor(void*);             // 0x0680730
 // 0x00683700 / 0x00683AB0 take their owner in ecx: `this` = the reader helper.
 struct ObjLoaderT {
-    void load1800(void* vec, IRd* r);      // 0x0683700
+    void LoadObjects(void* vec, IRd* r);      // 0x0683700
     void loadA(void* vec, IRd* r);         // 0x0683AB0
 };
 
 // @ 0x00683700
-void ObjLoaderT::load1800(void* vec, IRd* r) {
+void ObjLoaderT::LoadObjects(void* vec, IRd* r) {
     void* self = this;
     int count;
     r->Read(&count, 4);

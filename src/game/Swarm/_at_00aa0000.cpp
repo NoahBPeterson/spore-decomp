@@ -1294,84 +1294,188 @@ struct Self_s00aa7470 {
     bool  FUN_00aa7fb0(int p2, int* p3, int p4);
 };
 
-// @ 0x00aa7b30
-void __cdecl FUN_00aa7b30(void* stream, int unused, char* dst)
+// eastl::bitset<34>: 34 bits in two words; the bits above 33 are always clear.
+struct bitset34 {
+    uint32_t mWord[2];
+    bitset34() { mWord[0] = 0; mWord[1] = 0; }
+    bitset34(uint32_t value) { mWord[0] = value; mWord[1] = 0; }
+    bitset34& operator<<=(uint32_t n)
+    {
+        if (n >= 32) {
+            mWord[1] = mWord[0];
+            mWord[0] = 0;
+            n -= 32;
+        }
+        mWord[1] = (mWord[1] << n) | (mWord[0] >> (32 - n));
+        mWord[0] <<= n;
+        mWord[1] &= 3;
+        return *this;
+    }
+    bitset34& operator|=(const bitset34& x)
+    {
+        mWord[0] |= x.mWord[0];
+        mWord[1] |= x.mWord[1];
+        return *this;
+    }
+};
+struct cVectorRange { Vector3 mMin, mMax; };
+struct cParticleVector { void* mpBegin; void* mpEnd; void* mpCapacity; int mAllocator[2]; };
+
+// cParticlesDescription as this reader sees it.
+struct cParticlesDescription_s00aa7b30 {
+    void* mpVtbl;                       // +0x000
+    int mRefCount;                      // +0x004
+    bitset34 mFlags;                    // +0x008
+    float mLife[2];                     // +0x010
+    float mPreroll;                     // +0x018
+    float mEmitDelay[2];                // +0x01c
+    float mTrigger[2];                  // +0x024
+    cVectorRange mDirection;            // +0x02c
+    float mSpeed[2];                    // +0x044
+    cVectorRange mShape;                // +0x04c
+    float mRingThickness;               // +0x064
+    cParticleVector mRateCurve;         // +0x068
+    float mLoopTime;                    // +0x07c
+    uint16_t mLoopMode;                 // +0x080
+    float mSpeedScale;                  // +0x084
+    cParticleVector mSizeCurve;         // +0x088
+    float mSizeVary;                    // +0x09c
+    cParticleVector mAspectCurve;       // +0x0a0
+    float mAspectVary;                  // +0x0b4
+    cParticleVector mRotationCurve;     // +0x0b8
+    float mRotationVary;                // +0x0cc
+    float mRotationOffset;              // +0x0d0
+    cParticleVector mColorCurve;        // +0x0d4
+    Vector3 mColorVary;                 // +0x0e8
+    cParticleVector mAlphaCurve;        // +0x0f4
+    float mAlphaVary;                   // +0x108
+    unsigned long long mDrawInfo[4];    // +0x110
+    uint8_t mPhysicsType;               // +0x130
+    uint8_t mOverrideSet;               // +0x131
+    uint8_t mTileX;                     // +0x132
+    uint8_t mTileY;                     // +0x133
+    uint8_t mAlignMode;                 // +0x134
+    uint8_t mFrameStart;                // +0x135
+    uint8_t mFrameCount;                // +0x136
+    uint8_t mFrameRandom;               // +0x137
+    float mFrameSpeed;                  // +0x138
+    Vector3 mDirectionalForce;          // +0x13c
+    float mWindStrength;                // +0x148
+    float mGravityStrength;             // +0x14c
+    float mRadialForce;                 // +0x150
+    Vector3 mRadialForceLocation;       // +0x154
+    float mDrag;                        // +0x160
+    float mVelocityStretch;             // +0x164
+    float mScrewRate;                   // +0x168
+    cParticleVector mWiggles;           // +0x16c
+    uint8_t mBloomAlphaRate;            // +0x180
+    uint8_t mBloomAlpha;                // +0x181
+    uint8_t mBloomSizeRate;             // +0x182
+    uint8_t mBloomSize;                 // +0x183
+    cParticleVector mLoopBoxColorCurve; // +0x184
+    cParticleVector mLoopBoxAlphaCurve; // +0x198
+    cParticleVector mSurfaces;          // +0x1ac
+    float mMapBounce;                   // +0x1c0
+    float mMapRepulseHeight;            // +0x1c4
+    float mMapRepulseStrength;          // +0x1c8
+    float mMapRepulseScoutDistance;     // +0x1cc
+    float mMapRepulseVertical;          // +0x1d0
+    float mMapRepulseKillHeight;        // +0x1d4
+    float mProbabilityDeath;            // +0x1d8
+    float mAltitudeRange[2];            // +0x1dc
+    unsigned long long mForceMapID;     // +0x1e8
+    unsigned long long mEmitRateMapID;  // +0x1f0
+    unsigned long long mEmitColorMapID; // +0x1f8
+    int mRandomWalk[13];                // +0x200
+    Vector3 mAttractorOrigin;           // +0x234
+    int mAttractor[7];                  // +0x240
+    cParticleVector mPath;              // +0x25c
+};
+
+__forceinline void ReadFlags(IOStream* stream, bitset34& flags)
 {
-    (void)unused;
-    int tmp1;
-    int tmp2;
-    FUN_0093a780(stream, &tmp1, 1, 0);
-    *(int*)(dst + 8) = 0;
-    *(unsigned int*)(dst + 0xc) = (unsigned int)tmp1 & 3;
-    FUN_0093a780(stream, &tmp2, 1, 0);
-    *(unsigned int*)(dst + 8) |= (unsigned int)tmp2;
-    *(volatile unsigned int*)(dst + 0xc) = *(volatile unsigned int*)(dst + 0xc);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x10, 8);
-    FUN_0093a780(stream, dst + 0x18, 1, 0);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x1c, 8);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x24, 8);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x2c, 0xc);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x38, 0xc);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x44, 8);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x4c, 0xc);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x58, 0xc);
-    FUN_0093a780(stream, dst + 0x64, 1, 0);
-    FUN_007d27d0(stream, dst + 0x68);
-    FUN_0093a780(stream, dst + 0x7c, 1, 0);
-    FUN_0093a700(stream, dst + 0x80, 1, 0);
-    FUN_0093a780(stream, dst + 0x84, 1, 0);
-    FUN_007d27d0(stream, dst + 0x88);
-    FUN_0093a780(stream, dst + 0x9c, 1, 0);
-    FUN_007d27d0(stream, dst + 0xa0);
-    FUN_0093a780(stream, dst + 0xb4, 1, 0);
-    FUN_0093a780(stream, dst + 0xcc, 1, 0);
-    FUN_0093a780(stream, dst + 0xd0, 1, 0);
-    FUN_007d27d0(stream, dst + 0xb8);
-    FUN_007d27d0(stream, dst + 0xf4);
-    FUN_0093a780(stream, dst + 0x108, 1, 0);
-    FUN_007ed920(stream, dst + 0xd4);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0xe8, 0xc);
-    FUN_00a85b00(stream, dst + 0x110);
-    FUN_0093a6c0(stream, dst + 0x130, 1);
-    FUN_0093a6c0(stream, dst + 0x131, 1);
-    FUN_0093a6c0(stream, dst + 0x132, 1);
-    FUN_0093a6c0(stream, dst + 0x133, 1);
-    FUN_0093a6c0(stream, dst + 0x134, 1);
-    FUN_0093a6c0(stream, dst + 0x135, 1);
-    FUN_0093a6c0(stream, dst + 0x136, 1);
-    FUN_0093a6c0(stream, dst + 0x137, 1);
-    FUN_0093a780(stream, dst + 0x138, 1, 0);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x13c, 0xc);
-    FUN_0093a780(stream, dst + 0x148, 1, 0);
-    FUN_0093a780(stream, dst + 0x14c, 1, 0);
-    FUN_0093a780(stream, dst + 0x150, 1, 0);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x154, 0xc);
-    FUN_0093a780(stream, dst + 0x160, 1, 0);
-    FUN_0093a780(stream, dst + 0x164, 1, 0);
-    FUN_0093a780(stream, dst + 0x168, 1, 0);
-    FUN_00a9a870(stream, dst + 0x16c);
-    FUN_0093a6c0(stream, dst + 0x180, 1);
-    FUN_0093a6c0(stream, dst + 0x181, 1);
-    FUN_0093a6c0(stream, dst + 0x182, 1);
-    FUN_0093a6c0(stream, dst + 0x183, 1);
-    FUN_007ed920(stream, dst + 0x184);
-    FUN_007d27d0(stream, dst + 0x198);
-    FUN_00a87f50(stream, dst + 0x1ac);
-    FUN_0093a780(stream, dst + 0x1c0, 1, 0);
-    FUN_0093a780(stream, dst + 0x1c4, 1, 0);
-    FUN_0093a780(stream, dst + 0x1c8, 1, 0);
-    FUN_0093a780(stream, dst + 0x1cc, 1, 0);
-    FUN_0093a780(stream, dst + 0x1d0, 1, 0);
-    FUN_0093a780(stream, dst + 0x1d4, 1, 0);
-    FUN_0093a780(stream, dst + 0x1d8, 1, 0);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x1dc, 8);
-    FUN_0093a800(stream, dst + 0x1e8, 1, 0);
-    FUN_0093a800(stream, dst + 0x1f0, 1, 0);
-    FUN_0093a800(stream, dst + 0x1f8, 1, 0);
-    FUN_00a7b9a0(stream, dst + 0x200);
-    ((void(__thiscall*)(void*, void*, int))VTP_s00aa7470(stream, 0x30))(stream, dst + 0x234, 0xc);
-    FUN_00a7ba10(stream, dst + 0x240);
-    FUN_00a9a8d0(stream, dst + 0x25c);
+    uint32_t word;
+    ReadInt32(stream, &word, 1, 0);
+    flags = bitset34(word);
+    flags <<= 32;
+    ReadInt32(stream, &word, 1, 0);
+    flags |= bitset34(word);
+}
+
+__forceinline void ReadRange(IOStream* stream, cVectorRange& range)
+{
+    stream->Read(&range.mMin, sizeof(Vector3));
+    stream->Read(&range.mMax, sizeof(Vector3));
+}
+
+// @ 0x00aa7b30
+void __cdecl ReadParticlesDescription(IOStream* stream, int /*version*/, cParticlesDescription_s00aa7b30* desc)
+{
+    ReadFlags(stream, desc->mFlags);
+    stream->Read(desc->mLife, sizeof(desc->mLife));
+    ReadInt32(stream, &desc->mPreroll, 1, 0);
+    stream->Read(desc->mEmitDelay, sizeof(desc->mEmitDelay));
+    stream->Read(desc->mTrigger, sizeof(desc->mTrigger));
+    ReadRange(stream, desc->mDirection);
+    stream->Read(desc->mSpeed, sizeof(desc->mSpeed));
+    ReadRange(stream, desc->mShape);
+    ReadInt32(stream, &desc->mRingThickness, 1, 0);
+    ReadIntVector(stream, &desc->mRateCurve);
+    ReadInt32(stream, &desc->mLoopTime, 1, 0);
+    FUN_0093a700(stream, &desc->mLoopMode, 1, 0);
+    ReadInt32(stream, &desc->mSpeedScale, 1, 0);
+    ReadIntVector(stream, &desc->mSizeCurve);
+    ReadInt32(stream, &desc->mSizeVary, 1, 0);
+    ReadIntVector(stream, &desc->mAspectCurve);
+    ReadInt32(stream, &desc->mAspectVary, 1, 0);
+    ReadInt32(stream, &desc->mRotationVary, 1, 0);
+    ReadInt32(stream, &desc->mRotationOffset, 1, 0);
+    ReadIntVector(stream, &desc->mRotationCurve);
+    ReadIntVector(stream, &desc->mAlphaCurve);
+    ReadInt32(stream, &desc->mAlphaVary, 1, 0);
+    FUN_007ed920(stream, &desc->mColorCurve);
+    stream->Read(&desc->mColorVary, sizeof(desc->mColorVary));
+    FUN_00a85b00(stream, &desc->mDrawInfo);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mPhysicsType, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mOverrideSet, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mTileX, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mTileY, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mAlignMode, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mFrameStart, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mFrameCount, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mFrameRandom, 1);
+    ReadInt32(stream, &desc->mFrameSpeed, 1, 0);
+    stream->Read(&desc->mDirectionalForce, sizeof(desc->mDirectionalForce));
+    ReadInt32(stream, &desc->mWindStrength, 1, 0);
+    ReadInt32(stream, &desc->mGravityStrength, 1, 0);
+    ReadInt32(stream, &desc->mRadialForce, 1, 0);
+    stream->Read(&desc->mRadialForceLocation, sizeof(desc->mRadialForceLocation));
+    ReadInt32(stream, &desc->mDrag, 1, 0);
+    ReadInt32(stream, &desc->mVelocityStretch, 1, 0);
+    ReadInt32(stream, &desc->mScrewRate, 1, 0);
+    FUN_00a9a870(stream, &desc->mWiggles);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mBloomAlphaRate, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mBloomAlpha, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mBloomSizeRate, 1);
+    EA::IO::ReadBytes((EA::IO::IStream*)stream, &desc->mBloomSize, 1);
+    FUN_007ed920(stream, &desc->mLoopBoxColorCurve);
+    ReadIntVector(stream, &desc->mLoopBoxAlphaCurve);
+    FUN_00a87f50(stream, &desc->mSurfaces);
+    ReadInt32(stream, &desc->mMapBounce, 1, 0);
+    ReadInt32(stream, &desc->mMapRepulseHeight, 1, 0);
+    ReadInt32(stream, &desc->mMapRepulseStrength, 1, 0);
+    ReadInt32(stream, &desc->mMapRepulseScoutDistance, 1, 0);
+    ReadInt32(stream, &desc->mMapRepulseVertical, 1, 0);
+    ReadInt32(stream, &desc->mMapRepulseKillHeight, 1, 0);
+    ReadInt32(stream, &desc->mProbabilityDeath, 1, 0);
+    stream->Read(desc->mAltitudeRange, sizeof(desc->mAltitudeRange));
+    ReadInt64(stream, &desc->mForceMapID, 1, 0);
+    ReadInt64(stream, &desc->mEmitRateMapID, 1, 0);
+    ReadInt64(stream, &desc->mEmitColorMapID, 1, 0);
+    FUN_00a7b9a0(stream, &desc->mRandomWalk);
+    stream->Read(&desc->mAttractorOrigin, sizeof(desc->mAttractorOrigin));
+    FUN_00a7ba10(stream, &desc->mAttractor);
+    FUN_00a9a8d0(stream, &desc->mPath);
 }
 
 // @ 0x00aa7fb0

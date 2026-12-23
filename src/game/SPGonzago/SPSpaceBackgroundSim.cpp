@@ -896,21 +896,35 @@ BgSimMgr* BgSimMgr::DeletingDtor(u8 flags) {
 // @ 0x01021e50
 void** PartitionPlanets(void** ppFirst, void** ppLast, PlanetRef pivot, cPointerCompare pCompare)
 {
+    void** last = ppLast;
+    cPointerCompare compare = pCompare;
     for (;;) {
-        if (pCompare(*ppFirst, pivot.p) != 0) {
-            ++ppFirst;
+        void* current = *ppFirst;
+        int before = compare(current, pivot.p);
+        if (before != 0) {
+            ppFirst = ppFirst + 1;
             continue;
         }
-        --ppLast;
-        while (pCompare(pivot.p, *ppLast) != 0)
-            --ppLast;
-        if (!(ppFirst < ppLast))
-            break;
-        FUN_010216a0(ppFirst, ppLast);
-        ++ppFirst;
+        last = last - 1;
+        void* candidate = *last;
+        int after = compare(pivot.p, candidate);
+        if (after != 0) {
+            do {
+                last = last - 1;
+                candidate = *last;
+                after = compare(pivot.p, candidate);
+            } while (after != 0);
+        }
+        if (ppFirst < last) {
+            FUN_010216a0(ppFirst, last);
+            ppFirst = ppFirst + 1;
+            continue;
+        }
+        break;
     }
-    if (pivot.p != nullptr)
+    if (pivot.p != 0) {
         pivot.p->Release();
+    }
     return ppFirst;
 }
 

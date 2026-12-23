@@ -1,4 +1,3 @@
-00680fc0  220  serializer loop: this-homing to ebp happens later than original; WriteUint32 slot reuse pattern not reproduced
 006812c0  224  loader loop: count/value locals homed into dead arg slots by the original; my locals land in different slots
 00681800  310  Obj1800 copy ctor: 0x60 plain copy emitted with different register rotation; same size, all copies present
 00681a10  80   ObjA copy ctor: vec copies match except lea/push scheduling and first arg register choice

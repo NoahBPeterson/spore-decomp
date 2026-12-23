@@ -103,3 +103,4 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?Destroy@SFV@@QAEXXZ  0082a0d0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  @FUN_0082a450@8  0082a450  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?GetRectLocal@cPropLayout@@QAEPAUUIRectangleF@@PAU2@@Z  00829690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ??0FixedList008097@@QAE@XZ  00809670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

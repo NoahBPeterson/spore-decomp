@@ -679,16 +679,23 @@ struct FixedPool0080 {
         mpCapacity = (char*)mem + 0x600;
         mnNodeSize = 0xc;
     }
+    FixedPool0080(void* mem) { Setup(mem); }
+    FixedPool0080(const FixedPool0080& x) { Setup(x.mpHead); }
 };
 
-struct FixedList008097 {
+struct ListNodeBase008097 {
     TraverseNode* mpNext;
     TraverseNode* mpPrev;
+};
+struct FixedListBase008097 : ListNodeBase008097 {
     FixedPool0080 mPool;
+    FixedListBase008097(const FixedPool0080& a) : ListNodeBase008097(), mPool(a) { mpNext = reinterpret_cast<TraverseNode*>(this); mpPrev = reinterpret_cast<TraverseNode*>(this); }
+};
+struct FixedList008097 : FixedListBase008097 {
     char mBuffer[0x600];
+    __declspec(noinline) FixedList008097();
 };
 
-extern "C" void* __fastcall FixedListCtor00809670(FixedList008097* self); // 0x00809670
 extern "C" void  __fastcall FixedListFreeNodes0080(FixedList008097* self); // 0x00a222c0
 
 static __forceinline UIWindowInterface* ChildNodeToWindow(ChildNode* node)
@@ -3357,7 +3364,6 @@ UIWindowInterface* SPUIHelpers_CreateRolloverFrame(const wchar_t* layoutName, fl
 extern "C" bool __cdecl VisitWindowTreeBreadthFirst(UIWindowInterface* root, bool (__cdecl* pred)(UIWindowInterface*, void*), void* ctx) throw(...)
 {
     FixedList008097 list;
-    FixedListCtor00809670(&list);
     listPush008097(&list, root);
     while (list.mpNext != reinterpret_cast<TraverseNode*>(&list)) {
         UIWindowInterface* w = list.mpNext->mpValue;
@@ -3383,16 +3389,9 @@ extern "C" bool __cdecl VisitWindowTreeBreadthFirst(UIWindowInterface* root, boo
 }
 
 // @ 0x00809670
-void* __fastcall FixedListCtor00809670(FixedList008097* self)
+FixedList008097::FixedList008097()
+    : FixedListBase008097(FixedPool0080(mBuffer))
 {
-    FixedPool0080 tmp;
-    tmp.Setup(self->mBuffer);
-    self->mpNext = 0;
-    self->mpPrev = 0;
-    self->mPool.Setup(tmp.mpHead);
-    self->mpNext = reinterpret_cast<TraverseNode*>(self);
-    self->mpPrev = reinterpret_cast<TraverseNode*>(self);
-    return self;
 }
 
 // @ 0x008098b0

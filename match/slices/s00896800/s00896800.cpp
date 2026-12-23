@@ -691,7 +691,7 @@ bool TextStyleReader::ReadStyles()
     return true;
 }
 
-// @ 0x00897460  EA::Text::TextStyleReader::NameStringMap constructor-initialiser
+// 0x00897460  EA::Text::TextStyleReader::NameStringMap constructor-initialiser
 // Entered with the map (this) in ecx and two allocator parameters on the stack (ret 8).
 void* TextStyleReaderNameMapInit(void* pMap, void* pPoolBase, void* pParamB)
 {

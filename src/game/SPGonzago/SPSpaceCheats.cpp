@@ -2071,23 +2071,36 @@ void __stdcall FUN_010231e0(LayoutNode* begin, LayoutNode* end)
 namespace SP { namespace nSpaceCheats {
 int** FUN_01023270(int** begin, int** end, LayoutRef obj, LayoutRefCmp cmp)
 {
-    int* volatile& pivot = *(int* volatile*)&obj;
-    while (true) {
-        if (cmp((int)*begin, (int)pivot) != 0) {
-            ++begin;
+    int** last = end;
+    LayoutRefCmp compare = cmp;
+    for (;;) {
+        int* current = *begin;
+        int before = compare((int)current, (int)obj.p);
+        if (before != 0) {
+            begin = begin + 1;
             continue;
         }
-        --end;
-        while (cmp((int)pivot, (int)*end) != 0)
-            --end;
-        if (!(begin < end))
-            break;
-        FUN_00b2af00(begin, end);
-        ++begin;
+        last = last - 1;
+        int* candidate = *last;
+        int after = compare((int)obj.p, (int)candidate);
+        if (after != 0) {
+            do {
+                last = last - 1;
+                candidate = *last;
+                after = compare((int)obj.p, (int)candidate);
+            } while (after != 0);
+        }
+        if (begin < last) {
+            FUN_00b2af00(begin, last);
+            begin = begin + 1;
+            continue;
+        }
+        break;
     }
-    RefObj_s01023270* p = (RefObj_s01023270*)pivot;
-    if (p != 0)
+    RefObj_s01023270* p = (RefObj_s01023270*)obj.p;
+    if (p != 0) {
         p->Release();
+    }
     return begin;
 }
 }}

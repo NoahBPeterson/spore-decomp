@@ -7606,9 +7606,10 @@ struct cBoolVector
     void DoInsertValues(uint8_t* position, uint32_t count, const bool& value);   // 0x004C10E0
     void resize(uint32_t n)
     {
-        uint32_t cur = (uint32_t)(mpEnd - mpBegin);
-        if (n > cur)
-            DoInsertValues(mpEnd, n - cur, false);
+        if (n > (uint32_t)(mpEnd - mpBegin)) {
+            const bool value = false;
+            DoInsertValues(mpEnd, n - (uint32_t)(mpEnd - mpBegin), value);
+        }
         else
             erase_range(mpBegin + n, mpEnd);
     }
@@ -8266,6 +8267,28 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
 
 // @ 0x00f7d3d0
 namespace EA { namespace Swarm {
+// A parameter's 64-bit id; all ones means "not bound".
+struct cParamID_s00f7_d3d0 {
+    uint32_t mIdA, mIdB;
+    cParamID_s00f7_d3d0(uint32_t idA, uint32_t idB) : mIdA(idA), mIdB(idB) {}
+    bool IsNull() const { return (mIdA & mIdB) == 0xffffffff; }
+};
+// Looks a parameter up and stores a counted reference to it. An unbound id leaves the slot alone.
+static void AssignParam(cIParam*& slot, cParamFactory* mgr, uint32_t idA, uint32_t idB)
+{
+    const cParamID_s00f7_d3d0 id(idA, idB);
+    if (id.IsNull())
+        return;
+    cIParam* p = mgr->CreateParam(id.mIdA, id.mIdB);
+    cIParam* old = slot;
+    if (p == old)
+        return;
+    if (p)
+        p->AddRef();
+    slot = p;
+    if (old)
+        old->Release();
+}
 void __thiscall cParticlesEffectCore::F7d3d0(cParamFactory* mgr)
 {
     const float minRate = 1.0f / 1000000.0f;
@@ -8296,39 +8319,9 @@ void __thiscall cParticlesEffectCore::F7d3d0(cParamFactory* mgr)
             mMaxParticleSize = mDesc->mSizeCurve[i];
     }
 
-    uint32_t ma0 = mDesc->mParamMask0A;
-    uint32_t mb0 = mDesc->mParamMask0B;
-    if ((ma0 & mb0) != 0xffffffff) {
-        cIParam* p = mgr->CreateParam(ma0, mb0);
-        cIParam* old = mParam0;
-        if (p != old) {
-            if (p) p->AddRef();
-            mParam0 = p;
-            if (old) old->Release();
-        }
-    }
-    uint32_t ma1 = mDesc->mParamMask1A;
-    uint32_t mb1 = mDesc->mParamMask1B;
-    if ((ma1 & mb1) != 0xffffffff) {
-        cIParam* p = mgr->CreateParam(ma1, mb1);
-        cIParam* old = mParamA;
-        if (p != old) {
-            if (p) p->AddRef();
-            mParamA = p;
-            if (old) old->Release();
-        }
-    }
-    uint32_t ma2 = mDesc->mParamMask2A;
-    uint32_t mb2 = mDesc->mParamMask2B;
-    if ((ma2 & mb2) != 0xffffffff) {
-        cIParam* p = mgr->CreateParam(ma2, mb2);
-        cIParam* old = mParamB;
-        if (p != old) {
-            if (p) p->AddRef();
-            mParamB = p;
-            if (old) old->Release();
-        }
-    }
+    AssignParam(mParam0, mgr, mDesc->mParamMask0A, mDesc->mParamMask0B);
+    AssignParam(mParamA, mgr, mDesc->mParamMask1A, mDesc->mParamMask1B);
+    AssignParam(mParamB, mgr, mDesc->mParamMask2A, mDesc->mParamMask2B);
 
     if (mParam0) {
         mParam0->v08();
