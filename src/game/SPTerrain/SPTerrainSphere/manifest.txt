@@ -120,3 +120,8 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ReleaseDecal@cTerrainSphere_s00fa_1bc0@@QAEXI@Z  00fa29b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?MergeFaceBox@cTerrainSphere_s00f9_77c0@@QAEXHMMMM@Z  00f98620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?m00f97700@cTerrainSphere_s00f96840@SP@@QAE_NH@Z  00f97700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?insert@Rec20Vector@@QAEXPAURec20@@I0@Z  00fa1840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?EraseRelevel@cTerrainSphere_s00fa_47b0@@QAE_NI@Z  00fa5580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Update@cTerrainBackgroundMapJob@@QAE_NH@Z  00fa9790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AllocDecalIndex@cTerrainSphere_s00fa_1bc0@@QAEII@Z  00fa27d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9abc0@cTerrainSphere141@@QAE_NPAM@Z  00f9abc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2027,21 +2027,33 @@ bool cEffectsManager::HasEffect(int a, int b)
 
 // @ 0x00a6d5a0
 namespace EA { namespace Swarm {
+struct ParamSearch { PairKey key; CompIter it; };
 int cEffectsManager::GetEffectParam(int a, int b, int c, int d)
 {
+    ParamSearch search;
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
-    for (int i = 0; i < n; ++i) {
-        ICollection* coll = mCollectionsBegin[i];
-        if (coll != 0) {
-            PairKey key;
-            key.a = a;
-            key.b = b;
-            CompIter it;
-            coll->mCompMap.find(&it, &key);
-            if (it.mpNode != coll->mCompMap.mpBucketArray[coll->mCompMap.mnBucketCount] &&
-                it.mpNode->mComp >= 0)
-                return coll->v2c(it.mpNode->mComp, c, d);
-        }
+    int i = 0;
+    if (n > 0) {
+        _ReadWriteBarrier();
+        ICollection** colls = mCollectionsBegin;
+        ICollection** p = colls;
+        do {
+            ICollection* coll = *p;
+            if (coll != 0) {
+                search.key.a = a;
+                search.key.b = b;
+                CompMap* map = &coll->mCompMap;
+                map->find(&search.it, &search.key);
+                CompNode* node = search.it.mpNode;
+                if (node != map->mpBucketArray[map->mnBucketCount]) {
+                    int comp = node->mComp;
+                    if (comp >= 0)
+                        return colls[i]->v2c(comp, c, d);
+                }
+            }
+            ++i;
+            ++p;
+        } while (i < n);
     }
     return 0;
 }
@@ -2087,21 +2099,34 @@ bool cEffectsManager::GetEffectInfo(int a, const char* name)
 
 // @ 0x00a6d7b0
 namespace EA { namespace Swarm {
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct FindFrame { PairKey key; CompIter it; };
 unsigned cEffectsManager::FindEffectDescID(int a, int b)
 {
-    PairKey key;
-    CompIter it;
+    FindFrame fr;
     int n = (int)(mCollectionsEnd - mCollectionsBegin);
-    for (int i = 0; i < n; ++i) {
-        ICollection* coll = mCollectionsBegin[i];
-        if (coll != 0) {
-            key.a = a;
-            key.b = b;
-            coll->mCompMap.find(&it, &key);
-            if (it.mpNode != coll->mCompMap.mpBucketArray[coll->mCompMap.mnBucketCount] &&
-                it.mpNode->mComp >= 0)
-                return ((unsigned)i << 24) | (unsigned)it.mpNode->mComp;
-        }
+    int i = 0;
+    if (n > 0) {
+        _ReadWriteBarrier();
+        ICollection** p = mCollectionsBegin;
+        do {
+            ICollection* coll = *p;
+            if (coll != 0) {
+            fr.key.a = a;
+            fr.key.b = b;
+            CompMap* map = &coll->mCompMap;
+            map->find(&fr.it, &fr.key);
+            CompNode* node = fr.it.mpNode;
+            if (node != map->mpBucketArray[map->mnBucketCount]) {
+                int comp = node->mComp;
+                if (comp >= 0)
+                    return ((unsigned)i << 24) | (unsigned)comp;
+            }
+            }
+            ++i;
+            ++p;
+        } while (i < n);
     }
     return 0xffffffffu;
 }

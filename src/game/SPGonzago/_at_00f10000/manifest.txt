@@ -90,3 +90,5 @@
 ../src/game/SPGonzago/_at_00f10000.cpp  ?Destroy@PBEl@@QAEXXZ  00f1dec0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  ?FreeEntries@@YAPAUPBEl@@PAU1@00@Z  00f1df10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f10000.cpp  ?MoveRangeBack@@YAPAUGoal@@PAU1@00@Z  00f1e9f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?MoveRangeUninit@@YAPAUGoal@@PAU1@00@Z  00f1e880  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f10000.cpp  ?InsertList@Int64ListVector@@QAEXPA_JUListIterator@@1UListIteratorTag@@@Z  00f143c0  /O2 /MD /Gy /TP /Isrc/game/include

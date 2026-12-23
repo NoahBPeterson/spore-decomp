@@ -537,21 +537,15 @@ wchar_t* DocumentExt::AppendWStr(const wchar_t* s, int len)
 // @ 0x008e2650
 Der43* DocumentExt::CreateDer43(const wchar_t* a, const wchar_t* b, bool convert)
 {
-    void* y;
-    void* x;
     if (convert) {
-        x = AppendWStr(a, -1);
-        y = AppendWStr(b, -1);
-    } else {
-        x = (void*)a;
-        y = (void*)b;
+        a = AppendWStr(a, -1);
+        b = AppendWStr(b, -1);
     }
-    if (!x || !y)
-        return 0;
-    Der43* p = (Der43*)RawAlloc(&mAllocator, 0x20);
-    if (!p)
-        return 0;
-    return new (p) Der43((void*)this, x, y);
+    if (b && a) {
+        void* p = RawAlloc(&mAllocator, 0x20);
+        return new (p) Der43((void*)this, (void*)a, (void*)b);
+    }
+    return 0;
 }
 
 // @ 0x008e26e0
@@ -559,15 +553,13 @@ void* DocumentExt::CreateNodeA(const wchar_t* s, int len, bool convert)
 {
     if (len == -1)
         len = (int)wcslen(s);
-    void* x = (void*)s;
     if (convert)
-        x = AppendWStr(s, len);
-    if (!x)
-        return 0;
-    DNodeA* p = (DNodeA*)RawAlloc(&mAllocator, 0x20);
-    if (!p)
-        return 0;
-    return new (p) DNodeA((void*)this, x, (void*)len);
+        s = AppendWStr(s, len);
+    if (s) {
+        void* p = RawAlloc(&mAllocator, 0x20);
+        return new (p) DNodeA((void*)this, (void*)s, (void*)len);
+    }
+    return 0;
 }
 
 // @ 0x008e2770
@@ -575,15 +567,13 @@ Der4f* DocumentExt::CreateDer4f(const wchar_t* s, int len, bool convert)
 {
     if (len == -1)
         len = (int)wcslen(s);
-    void* x = (void*)s;
     if (convert)
-        x = AppendWStr(s, len);
-    if (!x)
-        return 0;
-    Der4f* p = (Der4f*)RawAlloc(&mAllocator, 0x20);
-    if (!p)
-        return 0;
-    return new (p) Der4f((void*)this, x, (void*)len);
+        s = AppendWStr(s, len);
+    if (s) {
+        void* p = RawAlloc(&mAllocator, 0x20);
+        return new (p) Der4f((void*)this, (void*)s, (void*)len);
+    }
+    return 0;
 }
 
 // @ 0x008e2800

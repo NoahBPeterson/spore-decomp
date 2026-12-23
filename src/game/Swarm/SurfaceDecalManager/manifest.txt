@@ -6,3 +6,4 @@
 ../src/game/Swarm/SurfaceDecalManager.cpp  ?Destroy@SurfaceDecals@@QAEPAU1@I@Z  00a80b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/SurfaceDecalManager.cpp  ?RemoveCell@cSurfaceDecalManager@Swarm@EA@@QAEXPAVcDecal@23@@Z  00a80fe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/SurfaceDecalManager.cpp  ??0cSurfaceDecalManager_00a80ee0@@QAE@XZ  00a80ee0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/SurfaceDecalManager.cpp  ??0Particle@@QAE@XZ  00a80920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

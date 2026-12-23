@@ -1,1 +1,0 @@
-00fb7c70  329  regalloc: same reconstruction as its siblings (whole rows from row 63 upward, alpha 0); 30 lines left: retail keeps the row index in eax and 63 - row in ecx, ours swaps them; a register directive for the index gets within 39 bytes and no order directive closes the rest.

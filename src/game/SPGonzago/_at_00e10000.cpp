@@ -2719,38 +2719,51 @@ void __fastcall FUN_00e1f780(void* self, int, Pair* pos, Pair* val)
     }
 }
 
-// @ 0x00e1f920
-void __cdecl FUN_00e1f920(Pair* first, Pair* last, int depth, int cmp)
+// eastl::quick_sort_impl over {key, flag, counted reference} records
+namespace PairSort_e1f920 {
+struct SortPair {
+    uint32_t mKey;       // +0x00
+    uint8_t  mFlag;      // +0x04
+    uint8_t  mPad[3];
+    RefObj*  mpObj;      // +0x08
+    SortPair(const SortPair& p) : mKey(p.mKey), mFlag(p.mFlag), mpObj(p.mpObj) { if (mpObj) mpObj->AddRef(); }
+};
+struct SortLess {
+    uint32_t mPad;
+    bool operator()(const SortPair& a, const SortPair& b) const { return a.mKey < b.mKey; }
+};
+SortPair* __cdecl GetPartition(SortPair* first, SortPair* last, SortPair pivot, SortLess compare);        // 0x00e1f570
+void __cdecl PartialSort(SortPair* first, SortPair* middle, SortPair* last, SortLess compare);            // 0x00e1f5c0
+template <typename It, typename Compare>
+inline It Median(It a, It b, It c, Compare compare)
 {
-    while (0x1c < (int)(last - first) && depth > 0) {
-        int n = (int)((last - first) / 2);
-        Pair* mid = first + n;
-        u32 ukFirst = first->mKey;
-        u32 ukMid = mid->mKey;
-        u32 ukLast = last[-1].mKey;
-        Pair* med;
-        if (ukFirst >= ukMid) {
-            if (ukFirst >= ukLast)
-                med = (ukMid >= ukLast) ? mid : last - 1;
-            else
-                med = first;
-        } else {
-            if (ukMid < ukLast)
-                med = mid;
-            else
-                med = (ukFirst >= ukLast) ? first : last - 1;
-        }
+    if (compare(*a, *b)) {
+        if (compare(*b, *c))
+            return b;
+        if (compare(*a, *c))
+            return c;
+        return a;
+    }
+    if (compare(*a, *c))
+        return a;
+    if (compare(*b, *c))
+        return c;
+    return b;
+}
+}  // namespace PairSort_e1f920
 
-        Pair pivot = *med;
-        if (pivot.mpObj)
-            pivot.mpObj->AddRef();
-        Pair* p = FUN_00e1f570(first, last, pivot.mKey, pivot.mFlag, pivot.mpObj, cmp);
-        --depth;
-        FUN_00e1f920(p, last, depth, cmp);
-        last = p;
+// @ 0x00e1f920
+void __cdecl PairQuickSort(PairSort_e1f920::SortPair* first, PairSort_e1f920::SortPair* last, int depth, PairSort_e1f920::SortLess compare)
+{
+    using namespace PairSort_e1f920;
+    while (last - first > 28 && depth > 0) {
+        SortPair* const cut = GetPartition(first, last,
+            *Median(first, first + (last - first) / 2, last - 1, compare), compare);
+        PairQuickSort(cut, last, --depth, compare);
+        last = cut;
     }
     if (depth == 0)
-        FUN_00e1f5c0(first, last, last, cmp);
+        PartialSort(first, last, last, compare);
 }
 
 // @ 0x00e1fa20
@@ -2792,7 +2805,7 @@ void __cdecl FUN_00e1fa90(Pair* first, Pair* last, volatile int cmp)
         }
     };
     if (first != last) {
-        FUN_00e1f920(first, last, 2 * Bits::Log2((int)(last - first)), cmp);
+        PairQuickSort((PairSort_e1f920::SortPair*)first, (PairSort_e1f920::SortPair*)last, 2 * Bits::Log2((int)(last - first)), (const PairSort_e1f920::SortLess&)cmp);
         if (last - first > 0x1c) {
             FUN_00e1e6d0(first, first + 0x1c, cmp);
             FUN_00e1e7d0(first + 0x1c, last, cmp);

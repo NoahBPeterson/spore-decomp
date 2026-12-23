@@ -842,6 +842,13 @@ struct TerrainPodVector {
         *(T* volatile*)&mpEnd = mpEnd - (last - first);
         return first;
     }
+    void clear()
+    {
+        T* const last = mpEnd;
+        T* const first = mpBegin;
+        eastl_fill(first, last, ByteDiff(mpEnd, last));
+        mpEnd -= last - first;
+    }
 };
 
 struct GmeListF {
@@ -869,8 +876,7 @@ struct SimVec12 {
     int          mRefCount;   // +0x04
     int          mCount;      // +0x08
     unsigned int mModCount;   // +0x0c
-    char*        mpBegin;     // +0x10
-    char*        mpEnd;       // +0x14
+    TerrainPodVector<char> mData;   // +0x10
     char*        mpCap;       // +0x18
 
     SimVec12* Ctor(int n, const void* init);
@@ -7063,26 +7069,24 @@ SimVec12* SimVec12::Ctor(int n, const void* init)
     mRefCount = 0;
     mVtbl = kTerrainMapByteVtbl;
     char* p = size ? static_cast<char*>(operator new[](size, 0x80, 0, "Simulator", 0, 0, ALLOC_FILE, 0xe5)) : 0;
-    mpBegin = p;
-    mpEnd   = p;
+    mData.mpBegin = p;
+    mData.mpEnd   = p;
     mpCap   = p + size;
     if (size > 0)
         operator_new__(p, init, size);
-    mpEnd = mpBegin + size;
+    mData.mpEnd = mData.mpBegin + size;
     return this;
 }
 
 // @ 0x00f8fa90
 void SimVec12::DtorB()
 {
-    *(int*)this = 0x1490030;
-    int endp = (int)mpEnd;
-    int begp = (int)mpBegin;
-    eastl_fill((void*)begp, (void*)endp, 0);
-    *(int*)((char*)this + 0x14) += begp - endp;
-    if (*(int*)((char*)this + 0x10) != 0)
-        operator delete[](*(void**)((char*)this + 0x10));
-    *(int*)this = 0x13ef094;
+    mVtbl = kTerrainMapByteVtbl;
+    _ReadWriteBarrier();
+    mData.clear();
+    if (mData.mpBegin != 0)
+        operator delete[](mData.mpBegin);
+    mVtbl = kTerrainMapBaseVtbl;
 }
 
 // @ 0x00f8fad0
@@ -7126,14 +7130,12 @@ void* GmeListSB::DtorC(int freeFlag)
 // @ 0x00f8fbd0
 void* SimVec12::DtorD(int freeFlag)
 {
-    *(int*)this = 0x1490030;
-    int endp = (int)mpEnd;
-    int begp = (int)mpBegin;
-    eastl_fill((void*)begp, (void*)endp, 0);
-    *(int*)((char*)this + 0x14) += begp - endp;
-    if (*(int*)((char*)this + 0x10) != 0)
-        operator delete[](*(void**)((char*)this + 0x10));
-    *(int*)this = 0x13ef094;
+    mVtbl = kTerrainMapByteVtbl;
+    _ReadWriteBarrier();
+    mData.clear();
+    if (mData.mpBegin != 0)
+        operator delete[](mData.mpBegin);
+    mVtbl = kTerrainMapBaseVtbl;
     if (freeFlag & 1)
         operator delete[](this);
     return this;

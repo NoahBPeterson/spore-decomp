@@ -1190,6 +1190,7 @@ struct TerrainStateMgrLayout {
     __declspec(noinline) float HeightToRatio(float height);   // 0x00fbd8b0
     __declspec(noinline) float10 RatioToHeight(float ratio);  // 0x00fbd9d0
     float CurrentRatio();                                   // 0x00fbda80
+    void SetWaterHeight(float height);                      // 0x00fb7bf0
     void ApplyHeightRatio(float ratio);                     // 0x00fbdaa0
     void ResetRenderState();                                // 0x00fbdb10
     void UpdateEffects();                                   // 0x00fbdc60
@@ -2503,6 +2504,17 @@ float TerrainStateMgrLayout::CurrentRatio()
     if (mHistogramValid)
         return HeightToRatio(mStateParms.mPlanetaryParms.mWaterHeight);
     return 0.0f;
+}
+
+// @ 0x00fb7bf0
+void TerrainStateMgrLayout::SetWaterHeight(float height)
+{
+    if (fabs(mStateParms.mPlanetaryParms.mWaterHeight - height) >= 0.001f) {
+        mStateParms.mPlanetaryParms.mWaterHeight = height;
+        mpMapSet->SetWaterHeight(height * 2.0f - 1.0f);
+        mpTerrainSphere->DirtyFlag(10);
+        ((cTerrainSphere_s00fa_3860*)mpTerrainSphere)->Relevel(0, 1);
+    }
 }
 
 // @ 0x00fbdaa0

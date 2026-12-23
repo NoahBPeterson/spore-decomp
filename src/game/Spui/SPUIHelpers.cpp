@@ -122,10 +122,6 @@ extern "C" void* AcquireShaderProxy() throw(...);                   // 0x0082f63
 extern "C" void* GetManager_00957f30() throw(...);                                   // 0x00957f30
 extern "C" char  SP_GetPropertyAsUint32Array(IUnknown32*, int, int*, int**); // 0x006a0840
 extern "C" int   OpenRecordAsStream(const void*, void*) throw(...);         // 0x00686490
-extern "C" void __fastcall Mat4RotateX(void* self, int dummy, float angle); // 0x0095eb00
-extern "C" void __fastcall Mat4RotateY(void* self, int dummy, float angle); // 0x0095ec30
-extern "C" void __fastcall Mat4RotateZ(void* self, int dummy, float angle); // 0x0095ed60
-extern "C" void __fastcall Mat4RotateAxisAngle(void* self, int dummy, float* v, float angle); // 0x0095f5c0
 extern "C" void __fastcall Mat4Scale(void* self, int dummy, float* v);      // 0x0095ea30
 extern "C" void __fastcall Mat4Translate(void* self, int dummy, float* v);  // 0x0095e890
 extern "C" void  GetMainWindowArea(float* out);                     // 0x00805ea0
@@ -585,6 +581,9 @@ struct Mat4 {
     void RotateZ(float);                                            // 0x0095ed60
 };
 
+struct CM {  // defined in UTFSpore_Win32/Types.cpp
+    void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
+};
 struct Xform {
     void* vt0;                                                      // +0x00
     void* vt1;                                                      // +0x04
@@ -1126,8 +1125,10 @@ void* AllocCoreBlock(int size)
 }
 
 // @ 0x00805400
-void FreeCoreBlock(void* p)
-{ operator delete[](p); _ReadWriteBarrier(); }
+void FreeCoreBlock(void* pBlock, void* /*pContext*/)
+{
+    operator delete[](pBlock);
+}
 
 // @ 0x00805410
 // Size-class allocation: each chunk carries its bin index in a 4-byte header. Sizes past the last bin
@@ -1762,14 +1763,12 @@ unsigned char SetWindowShaderCallback(UIWindowInterface* w, ShaderCallbackCtx* p
 void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag)
 {
     if (w == 0) return;
-    UIWindowInterface* it = w->GetNextWinProc(0);
-    while (it) {
-        Tooltip* t = static_cast<Tooltip*>(it->Cast(0x3796ce5));
-        if (t) {
-            ((cSPUITooltipWinProc_s0083_56e0*)t)->SetText(text, arg, flag);
+    for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
+        cSPUITooltipWinProc_s0083_56e0* tooltip = it != 0 ? static_cast<cSPUITooltipWinProc_s0083_56e0*>(it->Cast(0x3796ce5)) : 0;
+        if (tooltip != 0) {
+            tooltip->SetText(text, arg, flag);
             return;
         }
-        it = w->GetNextWinProc(it);
     }
 }
 
@@ -2253,7 +2252,7 @@ extern "C" void RemoveWindowCallback(UIWindowInterface* w, int cb) throw(...)
 {
     if (w == 0 || cb == 0) return;
     for (UIWindowInterface* it = w->GetNextWinProc(0); it != 0; it = w->GetNextWinProc(it)) {
-        CallbackWinProc* h = static_cast<CallbackWinProc*>(it->Cast(0x4a61af2));
+        CallbackWinProc* h = it != 0 ? static_cast<CallbackWinProc*>(it->Cast(0x4a61af2)) : 0;
         if (h != 0 && h->mCallback == cb) {
             w->RemoveWinProc(it);
             return;
@@ -2261,20 +2260,20 @@ extern "C" void RemoveWindowCallback(UIWindowInterface* w, int cb) throw(...)
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00807600
 void* FUN_00807600(void* p1, void* p2, void* p3)
 {
     void* rootWin = 0;
     void* mem = operator new[](0x48, "UI/ScrollFrameVertical", 0, 0, 0, 0);
-    SFV* sf = 0;
-    if (mem != 0) sf = static_cast<ScrollCtor*>(mem)->ctor();
+    SFV* const sf = mem != 0 ? static_cast<ScrollCtor*>(mem)->ctor() : 0;
+    _ReadWriteBarrier();
     if (sf != 0) reinterpret_cast<IUnknown32*>(sf)->AddRef();
     char ok = reinterpret_cast<char(__thiscall*)(void*, void*, void*, int)>(CreateScrollFrameFromName)(sf, p1, p3, 0);
     if (ok == 0) {
-        if (sf != 0) {
+        if (sf != 0)
             reinterpret_cast<IUnknown32*>(sf)->Release();
-            return 0;
-        }
     } else {
         rootWin = sf->m10.mpObject;
         static_cast<UIWindowInterface*>(rootWin)->SetUserData(0x4a61af1, sf);
@@ -2842,23 +2841,24 @@ char __stdcall InvalidateWindowAndTransform(UIWindowInterface* w)
 }
 
 // @ 0x00807f50
-void Xform::ApplyWindowRotation(void* a, void* b)
+void Xform::ApplyWindowRotation(void* /*window*/, void* matrix)
 {
-    (void)a;
+    int mode = 0;
     int count = 0;
-    unsigned mode = 0;
-    if (AbsF(mRotation.x) > 1.1920929e-07f) { count = 1; }
-    if (AbsF(mRotation.y) > 1.1920929e-07f) { count++; mode = 1; }
-    if (AbsF(mRotation.z) > 1.1920929e-07f) { count++; mode = 2; }
+    if (fabs(mRotation.x) > 1.1920929e-07f) { mode = 0; count = 1; }
+    if (fabs(mRotation.y) > 1.1920929e-07f) { mode = 1; ++count; }
+    if (fabs(mRotation.z) > 1.1920929e-07f) { mode = 2; ++count; }
     if (count > 1) mode = 3;
-    if (count != 0) {
+    if (count > 0) {
         switch (mode) {
-        case 0: Mat4RotateX(b, 0, mRotation.w); return;
-        case 1: Mat4RotateY(b, 0, mRotation.w); return;
-        case 2: Mat4RotateZ(b, 0, mRotation.w); return;
+        case 0: static_cast<Mat4*>(matrix)->RotateX(mRotation.w); break;
+        case 1: static_cast<Mat4*>(matrix)->RotateY(mRotation.w); break;
+        case 2: static_cast<Mat4*>(matrix)->RotateZ(mRotation.w); break;
         case 3: {
-            float v[3] = { mRotation.x, mRotation.y, mRotation.z };
-            Mat4RotateAxisAngle(b, 0, v, mRotation.w * 0.017453292f);
+            const F4& rotation = mRotation;
+            float axis[3] = { rotation.x, rotation.y, rotation.z };
+            static_cast<CM*>(matrix)->SetRotationAtLeast2(axis, mRotation.w * 0.017453292f);
+            break;
         }
         }
     }
@@ -3823,7 +3823,7 @@ struct Handler {
 extern char g_sfvBase0Vtbl;    // 0x13eb938
 extern char g_sfvBase1Vtbl;    // 0x13ec458
 static const float kRotEps = 1.5258789e-05f;    // 0x1419f4c
-extern const float kDeg2Rad;   // 0x1419f1c
+static const float kDeg2Rad = 0.0174532924f;    // 0x1419f1c
 struct Rect_s0082_9bc0 { float left, top, right, bottom; };
 struct IWinProc_ { virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); };
 struct ISerializable_ { virtual void s0(); virtual void s1(); };
@@ -3840,9 +3840,6 @@ struct BiStateEffect_ : CustomWinProc_, IBiStateEffect_ {
   virtual ~BiStateEffect_();
 };
 struct IRotateEffect_ { virtual void r0(); virtual void r1(); };
-struct CM {  // defined in UTFSpore_Win32/Types.cpp
-    void SetRotationAtLeast2(float*, float);  // 0x0095f5c0
-};
 struct RotateEffect_ : BiStateEffect_, IRotateEffect_ {
   float mRotAxisX, mRotAxisY, mRotAxisZ;   // +0x64 .. +0x6f
   float mRotAngle;                          // +0x70
@@ -4159,7 +4156,7 @@ inline cSPUIRotateEffect_::cSPUIRotateEffect_()
 inline void cSPUIRotateEffect_::UpdateTransform(int unused, Mat* pMat, float t)
 {
   int n = 0;
-  int axis = (int)pMat;
+  int axis;
   if (fabs(mRotAxisX) > kRotEps) { axis = 0; n = 1; }
   if (fabs(mRotAxisY) > kRotEps) { axis = 1; ++n; }
   if (fabs(mRotAxisZ) > kRotEps) { axis = 2; ++n; }

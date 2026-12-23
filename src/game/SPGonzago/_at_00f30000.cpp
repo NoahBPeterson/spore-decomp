@@ -6239,6 +6239,28 @@ namespace s00f3b0c0 {
 
 struct Vector3_s00f3b0c0 { float x, y, z; };
 
+struct SpeciesKey_s00f3b0c0 {
+    int mInstance;
+    int mType;
+    int mGroup;
+};
+struct PosseRow_s00f3b0c0 {
+    SpeciesKey_s00f3b0c0 mSpecies;                  // +0x00
+    char mData[0x38 - 0xc];
+};
+struct PosseRows_s00f3b0c0 {
+    PosseRow_s00f3b0c0* mpBegin;
+    PosseRow_s00f3b0c0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    PosseRow_s00f3b0c0& operator[](int i) { return mpBegin[i]; }
+};
+struct cPlayerAvatar_s00f3b0c0 {
+    int unk0;
+    Vector3_s00f3b0c0 mPosition;                    // +0x04
+    char pad10[0x20 - 0x10];
+    float mRadius;                                  // +0x20
+};
+
 struct IRefObj {
     virtual void v00();
     virtual void v04();
@@ -6260,8 +6282,7 @@ struct IObjAC {
 struct cInner {
     char pad0[0x68];
     int  f68[0x44];   // +0x68 (indexed)
-    void* p178;       // +0x178
-    void* p17c;       // +0x17c
+    PosseRows_s00f3b0c0 mRows;       // +0x178
     char pad1[0x238 - 0x180];
     void* p238;       // +0x238
     void* p23c;       // +0x23c
@@ -6285,7 +6306,7 @@ struct cSim {
     char f84;          // +0x84
     char f85;          // +0x85
     char pad3[0x8c - 0x86];
-    void* f8c;         // +0x8c
+    cPlayerAvatar_s00f3b0c0* mpAvatar;  // +0x8c
     char pad4[0xe8 - 0x90];
     Vector3_s00f3b0c0 vE8;       // +0xe8
     Vector3_s00f3b0c0 vF4[5];    // +0xf4
@@ -6300,7 +6321,6 @@ struct cSim {
     int   FUN_00f3b420();
     bool  FUN_00f3b950();
     void  FUN_00f3b990();
-    int   FUN_00f3b5e0(float x);
     void  FUN_00f3bd90(int idx, char val);
     bool  FUN_00f3bde0(int idx);
     int   FUN_00f3be30();
@@ -6310,7 +6330,7 @@ struct cSim {
     int   FUN_00f3bf70();
     int   FUN_00f3bfa0(int idx);
     int*  FUN_00f3bfc0(int a, int* b, char c, int d);
-    void  FUN_00f3bce0(int idx, int* v);
+    void  FUN_00f3bce0(int idx, const SpeciesKey_s00f3b0c0& species);
     void  FUN_00f3bcc0(int v);
     void  FUN_00f3bc20(int param);
     char  f253f0();
@@ -6361,26 +6381,40 @@ float FUN_00eed280(cSim* self, int zero);
 int FUN_00552300(int);
 char SP_EditorUtils_GetCreatorType(int);
 int FUN_00d539d0();
-void*         FUN_00b3d300(int a, int b);
 struct CNounMgr {
     void RemoveNoun(void* noun);    // 0x00b225d0
     int* GetItemID();               // 0x00b1f9c0
 };
 int  FUN_00b18e00(int);
 
+struct cSpatialPart_s00f3b0c0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0C();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1C();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2C();
+    virtual const void* GetOrientation();                                             // +0x30
+    virtual void s34(); virtual void s38(); virtual void s3C();
+    virtual void SetScale(float scale);                                               // +0x40
+    virtual void SetTransform(const Vector3_s00f3b0c0& position, const void* orientation);  // +0x44
+};
+struct cPosseAnimal_s00f3b0c0 {
+    char pad0[0xc0];
+    cSpatialPart_s00f3b0c0 mSpatial;                // +0xc0
+    char padC4[0x12f - 0xc4];
+    bool mbVisible;                                 // +0x12f
+};
 struct CPlanet {
-    int f4df550(const void* key);                           // 0x004df550
+    void* GetProfile(const SpeciesKey_s00f3b0c0& species);                               // 0x004df550
 };
 struct CPlanetModel {
-    void  f81780(float* pos, float x, float a, float b); // 0x00b81780
+    Vector3_s00f3b0c0 MakeRandomWorldPosition(const Vector3_s00f3b0c0& center, float minDistance, float maxDistance);  // 0x00b81780
     float GetRadius_b7e500();                             // 0x00b7e500
 };
 struct CNounManager {
-    int f989360();                                      // 0x00989360
+    int GetNextID_989360();                                      // 0x00989360
 };
 struct CPosse {
-    void AddMember(int noun);                           // 0x00d54330
-    void f53b50(int noun, float* v);                    // 0x00d53b50
+    void AddPosseMember(cPosseAnimal_s00f3b0c0* animal);                                   // 0x00d54330
+    void GetPossePosition(cPosseAnimal_s00f3b0c0* animal, Vector3_s00f3b0c0* position);         // 0x00d53b50
 };
 struct CPlacement {
     int   unk0;         // +0x00
@@ -6394,8 +6428,8 @@ struct CPlacement {
 };
 CPlanet*      FUN_00401090();
 CPlanetModel* FUN_00b3d350();
-void*         FUN_00b3d300(int a, int b);
-int           FUN_00c099e0(float* out, int thing, int one, int u);
+CNounManager* FUN_00b3d300();
+cPosseAnimal_s00f3b0c0* FUN_00c099e0(const Vector3_s00f3b0c0& position, void* profile, int count, int id, int flags, int unk);
 double        FUN_00f3b590(float a, float b);
 void          FUN_00eed720(CPlacement* p, int a1, int* cfg);
 float*        FUN_00eec2b0(void* out, float* pos, unsigned flag, void* one, bool a2);
@@ -6557,18 +6591,39 @@ int cSim::FUN_00f3bf00(int a, int b) {
     return result;
 }
 
-// @ 0x00f3bce0
-void cSim::FUN_00f3bce0(int idx, int* v) {
-    int iVar2 = (int)mpInner;
-    if (idx >= 0 && idx < (*(int*)(iVar2 + 0x17c) - *(int*)(iVar2 + 0x178)) / 0x38) {
-        if (f8c != 0) {
-            FUN_00f3b710((int*)(*(int*)(iVar2 + 0x178) + idx * 0x38));
-            ((cSim*)f8c)->FUN_00f3b5e0(*(float*)((char*)f8c + 0x20));
+// @ 0x00f3b5e0
+static __declspec(noinline) cPosseAnimal_s00f3b0c0* FUN_00f3b5e0(const SpeciesKey_s00f3b0c0& species,
+                                                                 const Vector3_s00f3b0c0& center, float radius)
+{
+    cPosseAnimal_s00f3b0c0* animal = 0;
+    if (g_pGlobalUI->fcc != 1) {
+        void* profile = FUN_00401090()->GetProfile(species);
+        if (profile != 0) {
+            Vector3_s00f3b0c0 position = FUN_00b3d350()->MakeRandomWorldPosition(center, 3.0f, 20.0f);
+            float scale = (float)(FUN_00f3b590(1.0f, 0.05f) * radius);
+            animal = FUN_00c099e0(position, profile, 1, FUN_00b3d300()->GetNextID_989360(), 0, 0);
+            animal->mSpatial.SetScale(scale);
+            animal->mSpatial.SetTransform(position, animal->mSpatial.GetOrientation());
+            if (g_pGlobalUI->fcc == 1)
+                animal->mbVisible = false;
+            CPosse* posse = (CPosse*)FUN_00d539d0();
+            posse->AddPosseMember(animal);
+            posse->GetPossePosition(animal, &position);
+            animal->mSpatial.SetTransform(position, animal->mSpatial.GetOrientation());
         }
-        int* p = (int*)(*(int*)((int)mpInner + 0x178) + idx * 0x38);
-        p[0] = v[0];
-        p[1] = v[1];
-        p[2] = v[2];
+    }
+    return animal;
+}
+
+// @ 0x00f3bce0
+void cSim::FUN_00f3bce0(int idx, const SpeciesKey_s00f3b0c0& species) {
+    cInner* inner = mpInner;
+    if (idx >= 0 && idx < inner->mRows.size()) {
+        if (mpAvatar != 0) {
+            FUN_00f3b710(&inner->mRows[idx].mSpecies.mInstance);
+            FUN_00f3b5e0(species, mpAvatar->mPosition, mpAvatar->mRadius);
+        }
+        mpInner->mRows[idx].mSpecies = species;
     }
 }
 
@@ -6669,40 +6724,6 @@ static __declspec(noinline) float FUN_00f3b520(cSim* self)
 
 void KeepFUN_00f3b520(cSim* self, float* out) { *out = FUN_00f3b520(self); }
 
-// @ 0x00f3b5e0
-int cSim::FUN_00f3b5e0(float x)
-{
-    if (g_pGlobalUI->fcc == 1) return 0;
-    CPlanet* planet = FUN_00401090();
-    int thing = planet->f4df550(this);
-    if (thing == 0) return 0;
-
-    float pos[3];
-    CPlanetModel* pm = FUN_00b3d350();
-    pm->f81780(pos, x, 3.0f, 20.0f);
-
-    float v = (float)(FUN_00f3b590(1.0f, 0.05f) * (double)x);
-
-    CNounManager* nm = (CNounManager*)FUN_00b3d300(0, 0);
-    int u = nm->f989360();
-    int noun = FUN_00c099e0(pos, thing, 1, u);
-
-    void* iface = (void*)((char*)noun + 0xc0);
-    ((PF_Void1f)VTOF(iface)[0x40 / 4])(iface, v);
-    int q = ((PF_Int0)VTOF(iface)[0x30 / 4])(iface);
-    ((PF_Void2pi)VTOF(iface)[0x44 / 4])(iface, &v, q);
-
-    if (g_pGlobalUI->fcc == 1) *(char*)(noun + 0x12f) = 0;
-
-    CPosse* posse = (CPosse*)FUN_00d539d0();
-    posse->AddMember(noun);
-    posse->f53b50(noun, &v);
-
-    q = ((PF_Int0)VTOF(iface)[0x30 / 4])(iface);
-    ((PF_Void2pi)VTOF(iface)[0x44 / 4])(iface, &v, q);
-    return noun;
-}
-
 // @ 0x00f3b800
 void __stdcall FUN_00f3b800(CPlacement* p, int a1, int a2)
 {
@@ -6771,7 +6792,7 @@ int cSim::FUN_00f3bf70() {
 
 // @ 0x00f3bfa0
 int cSim::FUN_00f3bfa0(int idx) {
-    return (int)mpInner->p178 + idx * 0x38;
+    return (int)&mpInner->mRows[idx];
 }
 
 // @ 0x00f3bfc0
@@ -8840,17 +8861,56 @@ struct cTrack { char pad[8]; RbMap map; bool FUN_00edfde0(); };
 struct cInfo { char pad[0x70]; char* mpRowsBegin; char* mpRowsEnd; bool FUN_00f254d0(); };
 struct LbElem { int key; int pad; char payload[0x27e8 - 8]; };
 
+// @ 0x00ed29b0
+extern "C" __declspec(noinline) LbElem* __cdecl FUN_00ed29b0(LbElem* first, LbElem* last, const int* key, int)   // lower_bound
+{
+    int count = (int)(last - first);
+    while (count > 0) {
+        LbElem* it = first;
+        const int half = count >> 1;
+        it += half;
+        if (it->key < *key) {
+            first = ++it;
+            count -= half + 1;
+        } else {
+            count = half;
+        }
+    }
+    return first;
+}
+struct LbElemRange {
+    LbElem* first;
+    LbElem* second;
+    LbElemRange(LbElem* a, LbElem* b) : first(a), second(b) {}
+};
+struct LbElemMap {                             // a sorted vector_map from id to LbElem's payload
+    LbElem* mpBegin;                           // +0x00
+    LbElem* mpEnd;                             // +0x04
+    char mPad08[0x0c];
+    uint8_t mCompare;                          // +0x14
+    char mPad15[7];
+    LbElem* end() const { return mpEnd; }
+    LbElemRange equal_range(const int& key) const {
+        LbElem* const it = FUN_00ed29b0(mpBegin, mpEnd, &key, mCompare);
+        if (it == mpEnd || key < it->key)
+            return LbElemRange(it, it);
+        return LbElemRange(it, it + 1);
+    }
+    LbElem* find(const int& key) const {
+        const LbElemRange range(equal_range(key));
+        if (range.first != range.second)
+            return range.first;
+        return mpEnd;
+    }
+};
+
 struct cOwner {
     virtual void v0();
     virtual void Release();                    // slot 1
     char pad4[0x178 - 4];
     Vec38 rows;                                // +0x178
     char pad184[0x2bf4 - 0x184];
-    LbElem* mpLbBegin;                         // +0x2bf4
-    LbElem* mpLbEnd;                           // +0x2bf8
-    char pad2bfc[0x2c08 - 0x2bfc];
-    uint8_t lbFlag;                            // +0x2c08
-    char pad2c09[0x2c10 - 0x2c09];
+    LbElemMap mElems;                          // +0x2bf4
     SparseTable table;                         // +0x2c10
 };
 struct OwnerRef {
@@ -8858,7 +8918,6 @@ struct OwnerRef {
     ~OwnerRef() { if (p) p->Release(); }
     cOwner* operator->() const { return p; }
 };
-extern "C" LbElem* __cdecl FUN_00ed29b0(LbElem* b, LbElem* e, const int* key, int flag);   // lower_bound
 
 struct cB0 { virtual ~cB0() {} virtual void b0(); };
 struct cB1 { virtual void b1(); };
@@ -8943,31 +9002,21 @@ struct SummaryVec {
     SummaryEntry* mpBegin; SummaryEntry* mpEnd; SummaryEntry* mpCap;
     SummaryVec(const SummaryVec& x);
 };
-struct CopyTag { int unused; CopyTag() {} };
-extern "C" void __cdecl uninitialized_copy_Summary(SummaryEntry** out, SummaryEntry* first, SummaryEntry* last,
-                                                    SummaryEntry* dest, CopyTag tag);   // 0xdfb8e0
+struct CopyTag {};
+struct SummaryIter { SummaryEntry* p; SummaryIter(SummaryEntry* q) : p(q) {} };
+SummaryIter uninitialized_copy_Summary(SummaryIter first, SummaryIter last, SummaryIter dest, CopyTag tag);   // 0xdfb8e0
 
 // @ 0x00f3de30
 SummaryVec::SummaryVec(const SummaryVec& x) {
     int n = (int)(x.mpEnd - x.mpBegin);
-    SummaryEntry* p;
-    if (n)
-        p = (SummaryEntry*)operator_new(n * sizeof(SummaryEntry), "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    else
-        p = 0;
+    SummaryEntry* p = n != 0 ? (SummaryEntry*)operator_new(n * sizeof(SummaryEntry), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
     mpCap = p + n;
-    _ReadWriteBarrier();
-    CopyTag tag_slot;
-    CopyTag tag;
-    tag.unused = *(volatile int*)&tag_slot.unused;
     mpBegin = p;
     mpEnd = p;
-    SummaryEntry* last = *(SummaryEntry* const volatile*)&x.mpEnd;
-    SummaryEntry* first = *(SummaryEntry* const volatile*)&x.mpBegin;
-    SummaryEntry* out;
-    uninitialized_copy_Summary(&out, first, last, p, tag);
-    mpEnd = out;
+    CopyTag tag;
+    SummaryIter end = uninitialized_copy_Summary(SummaryIter(x.mpBegin), SummaryIter(x.mpEnd), SummaryIter(mpBegin), tag);
+    mpEnd = end.p;
 }
 
 // @ 0x00f3dec0   eastl::fill_n<SummaryEntry*, unsigned, SummaryEntry>
@@ -9185,14 +9234,12 @@ void cX::FUN_00f3e810(int idx) {
 // @ 0x00f3e8a0  (lower_bound lookup; returns payload or null)
 // ---------------------------------------------------------------------------
 void* cX::FUN_00f3e8a0(int key) {
-    cOwner* o = mpOwner.p;
-    LbElem* end = o->mpLbEnd;
-    LbElem* p = FUN_00ed29b0(o->mpLbBegin, end, &key, o->lbFlag);
-    if (p == end || key < p->key)
-        p = end;
-    if (end != p)
-        return (char*)p + 8;
-    return 0;
+    void* payload = 0;
+    cOwner* const owner = mpOwner.p;
+    LbElem* it = owner->mElems.find(key);
+    if (owner->mElems.end() != it)
+        payload = it->payload;
+    return payload;
 }
 
 // ---------------------------------------------------------------------------

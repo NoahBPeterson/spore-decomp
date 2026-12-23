@@ -137,47 +137,37 @@ int cHeightRanges::Merge(int level, int index, int x0, int y0, int x1, int y1)
     return y1;
 }
 
+// The cube face that a direction points at, and the position on that face.
+static __forceinline void DirectionToCubeMap(const cSPVector3& p, cCubeMapCoord* r)
+{
+    const float x = p.x;
+    const float y = p.y;
+    const float z = p.z;
+    const float ax = fabsf(x);
+    const float ay = fabsf(y);
+    const float az = fabsf(z);
+    if (az >= ax && az >= ay) {
+        r->mU = (x / z + 1.0f) * 0.5f;
+        r->mV = (y / az + 1.0f) * 0.5f;
+        r->mFace = (z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        r->mU = (z / y + 1.0f) * 0.5f;
+        r->mV = (x / ay + 1.0f) * 0.5f;
+        r->mFace = (y >= 0.0f) ? 4 : 5;
+    } else {
+        r->mU = (y / x + 1.0f) * 0.5f;
+        r->mV = (z / ax + 1.0f) * 0.5f;
+        r->mFace = (x >= 0.0f) ? 2 : 3;
+    }
+}
+
 // @ 0x00f927c0
 float cTerrainMapSet::GetHeightAt(const cSPVector3& p) const
 {
-    cTerrainMapU16* map = static_cast<cTerrainMapU16*>(mMaps[0].mpObject);
+    cTerrainMapU16* const map = static_cast<cTerrainMapU16*>(mMaps[0].mpObject);
     if (map != 0) {
         cCubeMapCoord uv;
-
-        float x = p.x;
-        float y = p.y;
-        float z = p.z;
-        float ax = fabsf(x);
-        float ay = fabsf(y);
-        float az = fabsf(z);
-
-        if (ax <= az && ay <= az) {
-            uv.mU = (x / z + 1.0f) * 0.5f;
-            uv.mV = (y / az + 1.0f) * 0.5f;
-            if (z >= 0.0f) {
-                uv.mFace = 0;
-                return map->GetFloat(&uv) * mMaxHeight + mRadius;
-            }
-            uv.mFace = 1;
-            return map->GetFloat(&uv) * mMaxHeight + mRadius;
-        }
-        if (ax <= ay) {
-            uv.mU = (z / y + 1.0f) * 0.5f;
-            uv.mV = (x / ay + 1.0f) * 0.5f;
-            if (y >= 0.0f) {
-                uv.mFace = 4;
-                return map->GetFloat(&uv) * mMaxHeight + mRadius;
-            }
-            uv.mFace = 5;
-            return map->GetFloat(&uv) * mMaxHeight + mRadius;
-        }
-        uv.mU = (y / x + 1.0f) * 0.5f;
-        uv.mV = (z / ax + 1.0f) * 0.5f;
-        if (x >= 0.0f) {
-            uv.mFace = 2;
-        } else {
-            uv.mFace = 3;
-        }
+        DirectionToCubeMap(p, &uv);
         return map->GetFloat(&uv) * mMaxHeight + mRadius;
     }
     return mRadius;

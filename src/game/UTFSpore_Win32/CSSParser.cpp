@@ -3620,20 +3620,21 @@ void Parser7690::ParsePadding(PropertyList3b* pList)
 bool Parser7690::ParseBorderWidthEdge(PropertyList3c* pList, void* pEdge)
 {
     Length3 len(0.0f, 0);
-    if (!MatchLength(&len)) {
+    if (MatchLength(&len)) {
+        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4((int)FUN_008f2a90), len, (int)(intptr_t)pEdge));
+    } else {
+        float width;
         if (MatchKeyword(L"thin")) {
-            len.mValue = 1.0f;
+            width = 1.0f;
         } else if (MatchKeyword(L"medium")) {
-            len.mValue = 2.0f;
+            width = 2.0f;
         } else if (MatchKeyword(L"thick")) {
-            len.mValue = 3.0f;
+            width = 3.0f;
         } else {
             return false;
         }
-        len.mUnits = 12;
+        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4((int)FUN_008f2a90), Length3(width, 12), (int)(intptr_t)pEdge));
     }
-    Property3c* p = CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4((int)FUN_008f2a90), len, (int)(intptr_t)pEdge);
-    pList->Add(p);
     return true;
 }
 
@@ -3865,20 +3866,15 @@ bool Parser7690::ParsePosition(void* pList)
 bool Parser7690::ParseBoxEdge(PropertyList3c* pList, void* pEdge)
 {
     Length3 len(0.0f, 0);
-    if (!MatchLength(&len)) {
-        if (MatchKeyword(L"auto")) {
-            len.mUnits = 10;
-            len.mValue = 0.0f;
-        } else if (MatchKeyword(L"inherit")) {
-            len.mUnits = 11;
-            len.mValue = 0.0f;
-        } else {
-            return false;
-        }
+    if (MatchLength(&len)) {
+        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4((int)FUN_008f2c60), len, (int)(intptr_t)pEdge));
+    } else if (MatchKeyword(L"auto")) {
+        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4((int)FUN_008f2c60), Length3(0.0f, 10), (int)(intptr_t)pEdge));
+    } else if (MatchKeyword(L"inherit")) {
+        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4((int)FUN_008f2c60), Length3(0.0f, 11), (int)(intptr_t)pEdge));
+    } else {
+        return false;
     }
-    Property3c* p = CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4((int)FUN_008f2c60), len, (int)(intptr_t)pEdge);
-    p->mpNext = pList->mpFirst;
-    pList->mpFirst = p;
     return true;
 }
 

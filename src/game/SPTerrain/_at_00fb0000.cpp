@@ -15,7 +15,6 @@
 // @ 0x00fb3040
 // @ 0x00fb3320
 // @ 0x00fb3880
-// @ 0x00fb39b0
 // @ 0x00fb4a50
 // @ 0x00fb4c90
 // @ 0x00fb4e10
@@ -375,6 +374,7 @@ struct Vec200 {
     E200* end;
     E200* cap;
     E200* erase(E200* first, E200* last);
+    void  insert(E200* position, unsigned n, const E200* value);
 };
 
 // 40-byte element vector (GlyphDisplayEntry)
@@ -576,6 +576,70 @@ static __forceinline void InsertValues28(InsertVec28* v, InsertElem28* position,
 void Vec28::insert(E28* position, unsigned n, const E28* value)
 {
     InsertValues28((InsertVec28*)this, (InsertElem28*)position, n, *(const InsertElem28*)value);
+}
+
+// ---------------------------------------------------------------------------
+// 0x00fb39b0  vector<E200>::insert(position, n, value)
+// ---------------------------------------------------------------------------
+// The same helpers for the 200-byte quad record.
+struct InsertIter200 { E200* mpCurrent; InsertIter200() : mpCurrent(0) {} };
+InsertIter200 InsertUninitCopy(const E200* first, const E200* last, E200* dest, InsertTag28);   // 0x00fb2ac0
+void InsertUninitFillN(E200* dest, unsigned n, const E200* value, InsertTag28);   // 0x00fb2ca0
+void InsertCopyBackward(E200* first, E200* last, E200* destEnd);   // 0x00faf100
+void InsertFill(E200* first, E200* last, const E200* value);   // 0x00fb05b0
+E200* InsertUninitMove(E200* first, E200* last, E200* dest);   // 0x00fb2e70
+static __forceinline E200* UninitCopyTail(E200* first, E200* last, E200* dest)
+{
+    InsertTag28 tag;
+    const InsertIter200 i(InsertUninitCopy(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail(E200* dest, unsigned n, const E200* value)
+{
+    InsertTag28 tag;
+    InsertUninitFillN(dest, n, value, tag);
+}
+static __forceinline E200* UninitMoveTail(E200* first, E200* last, E200* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline void InsertValues(Vec200* v, E200* position, unsigned n, const E200& value)
+{
+    if (n <= (unsigned)(v->cap - v->end)) {
+        if (n > 0) {
+            const E200 temp = value;
+            const unsigned nExtra = (unsigned)(v->end - position);
+            E200* const pEnd = v->end;
+            if (n < nExtra) {
+                UninitCopyTail(pEnd - n, pEnd, pEnd);
+                v->end += n;
+                InsertCopyBackward(position, pEnd - n, pEnd);
+                InsertFill(position, position + n, &temp);
+            } else {
+                UninitFillTail(pEnd, n - nExtra, &temp);
+                v->end += n - nExtra;
+                UninitCopyTail(position, pEnd, v->end);
+                v->end += nExtra;
+                InsertFill(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->end - v->begin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        E200* const pNewData = nNewSize ? (E200*)EAAllocate(nNewSize * sizeof(E200), "Simulator", 0, 0, g_13ebb38, 0xd1) : 0;
+        E200* pNewEnd = UninitMoveTail(v->begin, position, pNewData);
+        UninitFillTail(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail(position, v->end, pNewEnd + n);
+        if (v->begin && ((const int*)v->begin)[-1] != 0)
+            operator delete(v->begin);
+        v->begin = pNewData;
+        v->end = pNewEnd;
+        v->cap = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00fb39b0
+void Vec200::insert(E200* position, unsigned n, const E200* value)
+{
+    InsertValues(this, position, n, *value);
 }
 
 // ---------------------------------------------------------------------------

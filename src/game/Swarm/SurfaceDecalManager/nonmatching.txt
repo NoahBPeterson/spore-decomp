@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00a80240 1309 complete (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast); same Lock/Unlock vslots (0, 2), same constants, ToByte via _mm intrinsics gives the original's aligned ebp frame; 1534 vs 1758 bytes: frame 0xe4 vs 0xf4, register allocation (stream ptr spilled) and rotation-term scheduling differ
-00a80920 16 complete (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast); same size 172; only the two 16-bit zero stores are scheduled in the opposite order ([+8] before [+0xa], ecx/eax swapped); equiv PASS 400/400 valid, 100% coverage
 00a80c00  0  other: restored from match/slices/s00a80240/s00a80240_g7.cpp; flags: /O2 /MD /Gy /TP /GS-

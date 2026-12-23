@@ -43,3 +43,10 @@
 ../src/game/Swarm/ParticlesDescription.cpp  ?CreateParticlesEffect@Swarm@EA@@YAPAUcComponentBase_s00ab1400@12@II@Z  00ab17e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?GenerateNewParticles@cParticlesEffect_s00ab1400@Swarm@EA@@QAEXM@Z  00ab1840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/ParticlesDescription.cpp  ?NotifySet@Notice_s00ab22f0@SP@@QAEXH@Z  00ab2890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Elem1C_ctor_range@@YA?AU?$CopyIterator@PAUScaledSpan@@@@U?$CopyIterator@PBUScaledSpan@@@@0U1@UUninitCopyTag@@@Z  00a99350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Elem1C_ctor_range_off14@@YA?AU?$CopyIterator@PAUSpanScaled@@@@U?$CopyIterator@PBUSpanScaled@@@@0U1@UUninitCopyTag@@@Z  00a993b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?BuildDescription@cCommand@@QAEX_N@Z  00aa73b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Shift@Float6@@QAEXMMM@Z  00a9a1c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleEmitCommand@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa3f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?Execute@cParticleMaintainCommand@?A0x5c3a7f11@@UAEXAAVcArguments@ArgScript@EA@@@Z  00aa72a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/ParticlesDescription.cpp  ?BindDescription@cParticlesCore_s00aa0ba0@@QAEXPAUcParamFactory_s00aa0ba0@@@Z  00aa0ba0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -107,3 +107,9 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?AnchorWindowToScreen@@YAXPAMPAUUIWindowInterface@@H1@Z  008070d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _AnchorWindowToWindow_00807340  00807340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?BeginModal@SPUIHelpers@@YA_NPAVIWindow@UTFWin@EA@@PAVIModalWindowCallback@34@_N@Z  008099a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?UpdateTransform@cSPUIRotateEffect_@@QAEXHPAUMat@@M@Z  00829f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?SetTooltipText@@YAXPAUUIWindowInterface@@PB_WPAXD@Z  00806de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  _RemoveWindowCallback  00807590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?FreeCoreBlock@@YAXPAX0@Z  00805400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?FUN_00807600@@YAPAXPAX00@Z  00807600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?ApplyWindowRotation@Xform@@QAEXPAX0@Z  00807f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

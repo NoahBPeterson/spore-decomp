@@ -1,4 +1,3 @@
 00d90640 648 large multi-branch iteration/selection codegen not byte-reproducible (744 vs 776)
-00d90950 198 iteration loop + x87/call scheduling not byte-reproducible (259 vs 266)
 00d91280 43 register allocation (esi/edi role swap) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in event sequence ['ret'] vs ['call', 'call', 'call', 'call', 'call', 'call', 'call', 'ret']]
 00d91480 61 switch case block hoisting (shared load/push) + push imm vs mov eax,imm (118 vs 135)

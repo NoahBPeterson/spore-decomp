@@ -50,3 +50,5 @@
 ../src/game/Swarm/EffectsManager.cpp  ?resize@Rec58Vec_s00a6_b650@@QAEXI@Z  00a6c030  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?AppendEffect@EffectDb_s00a6_b650@@UAEIABUBigRec_s00a6_b650@@@Z  00a6c150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsManager.cpp  ?InitEffectsSubsystem@@YAXXZ  00a6c750  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?FindEffectDescID@cEffectsManager@Swarm@EA@@QAEIHH@Z  00a6d7b0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsManager.cpp  ?GetEffectParam@cEffectsManager@Swarm@EA@@QAEHHHHH@Z  00a6d5a0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include

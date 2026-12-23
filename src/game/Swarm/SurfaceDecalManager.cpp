@@ -113,22 +113,20 @@ struct ISurfaceRenderer {
   virtual void SetVisible(int32_t index, int visible);  // slot 9 (+0x24)
 };
 
-struct Particle {
-  uint32_t m0;        // +0x00
-  uint32_t m4;        // +0x04
-  uint16_t m8;        // +0x08
-  uint16_t mA;        // +0x0a
-  float    mC;        // +0x0c
-  float    m10;       // +0x10
-  float    m14;       // +0x14
-  float    m18;       // +0x18
-  Matrix33 mMatrix;   // +0x1c
-  float    m40, m44, m48, m4c;  // +0x40
-  float    m50, m54, m58, m5c;  // +0x50
-  float    m60, m64;            // +0x60
-  uint32_t m68, m6c;            // +0x68
+inline void* operator new(size_t, void* p) { return p; }
 
-  Particle* Ctor();  // 0x00a80920
+struct DecalLink {  // eastl::intrusive_list_node
+  DecalLink* mpNext;  // +0x00
+  DecalLink* mpPrev;  // +0x04
+
+  DecalLink() { mpNext = mpPrev = 0; }
+};
+
+struct Particle {
+  DecalLink mLink;           // +0x00
+  EA::Swarm::cDecal mDecal;  // +0x08
+
+  Particle();  // 0x00a80920
 };
 
 struct DecalCell {
@@ -446,33 +444,35 @@ void SurfaceDecalQuadSet::WriteQuads(EA::Swarm::cITextureParticleRenderer* strea
   }
 }
 
-// @ 0x00a80920
-Particle* Particle::Ctor()
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
 {
-  m4 = 0;
-  m0 = 0;
-  uint32_t zA = m0;
-  uint32_t z8 = m0;
-  mA = (uint16_t)zA;
-  m8 = (uint16_t)z8;
-  mC = kDefaultOriginX;
-  m10 = kDefaultOriginY;
-  m14 = kDefaultOriginZ;
-  m18 = 1.0f;
-  ((rw::math::fpu::Matrix33Template<float, 0>*)&mMatrix)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gIdentity33)));
-  m40 = 1.0f;
-  m44 = 1.0f;
-  m48 = 1.0f;
-  m4c = 1.0f;
-  m50 = 1.0f;
-  m54 = 1.0f;
-  m58 = 1.0f;
-  m5c = 1.0f;
-  m60 = 0.0f;
-  m64 = 0.0f;
-  m68 = 0;
-  m6c = 0;
-  return this;
+  mTranslation.x = kDefaultOriginX;
+  mTranslation.y = kDefaultOriginY;
+  mTranslation.z = kDefaultOriginZ;
+  mScale = 1.0f;
+  mRotation.Assign(gIdentity33);
+}
+
+inline EA::Swarm::cDecal::cDecal()
+{
+  mColorAlpha.x = 1.0f;
+  mColorAlpha.y = 1.0f;
+  mColorAlpha.z = 1.0f;
+  mColorAlpha.w = 1.0f;
+  mTurns = 1.0f;
+  mAspect = 1.0f;
+  mRepeatU = 1.0f;
+  mRepeatV = 1.0f;
+  mOffsetU = 0.0f;
+  mOffsetV = 0.0f;
+  mLayer = 0;
+  memset(mFlags, 0, sizeof(mFlags));
+}
+
+// @ 0x00a80920
+Particle::Particle()
+{
 }
 
 // @ 0x00a809d0
@@ -849,7 +849,7 @@ EA::Swarm::cDecal* cSurfaceDecalManager::AddDecal(EA::Swarm::tDecalType /*type*/
                                                   float scale)
 {
   void* mem = operator new[](sizeof(DecalCell), kSurfaceDecalsTag, 0, 0, 0, 0);
-  DecalCell* cell = mem ? static_cast<DecalCell*>((DecalCell*)((Particle*)(mem))->Ctor()) : 0;
+  DecalCell* cell = mem ? reinterpret_cast<DecalCell*>(new (mem) Particle) : 0;
 
   // intrusive list insert of `cell` into mDecals
   {

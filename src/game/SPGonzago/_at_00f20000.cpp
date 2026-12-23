@@ -4682,33 +4682,39 @@ char  __cdecl FUN_00ae5530_s2a490(int* a, const char* name, void* key, const wch
 char  __cdecl FUN_005954f0_s2a490(int* a, const char* id, void* val, const wchar_t* type);  // 0x005954f0
 }
 
+namespace ContainerWriter {
+// Names an asset by its resource key, or by its 64-bit id when it has one.
+struct AssetReference {
+    ResourceKey mKey;            // +0x00
+    unsigned __int64 mID;        // +0x10
+};
+const unsigned __int64 kNoAssetID = 0xffffffffffffffffui64;
+}  // namespace ContainerWriter
+
 // @ 0x00f2a510
-bool FUN_00f2a510(int* a, int b, int* c)
+bool WriteAssetReference(ContainerWriter::Writer* writer, const char* name, const ContainerWriter::AssetReference* reference)
 {
-    if (c == 0) return 1;
-    if ((c[4] & c[5]) == -1 && *c == 0) return 1;
-    WStr_s2a490 N;
-    if (b == 0) {
-        N.b = g_01667bac_s2a490; N.e = g_01667bac_s2a490; N.c = g_01667bac_s2a490 + 1;
-    } else {
-        FUN_0093c5a0_s2a490(&N, b, -1);
+    using namespace ContainerWriter;
+    if (reference != 0) {
+        if (reference->mID == kNoAssetID && reference->mKey[0] == 0)
+            return true;
+        String title = name ? ConvertToString16(name, -1) : String(kSharedEmpty);
+        bool ok = true;
+        if (title.mpBegin != title.mpEnd)
+            ok = ok && writer->BeginElement(title.mpBegin);
+        else
+            ok = ok && writer->BeginElement(L"asset");
+        if (reference->mID != kNoAssetID)
+            ok = ok && WriteTypedValue<Uint64Type>(writer, "ID", &reference->mID, L"uint64_t");
+        else
+            ok = ok && WriteTypedValue<KeyType>(writer, "key", &reference->mKey, L"EA::ResourceMan::Key");
+        if (title.mpBegin != title.mpEnd)
+            ok = ok && writer->EndElement(title.mpBegin);
+        else
+            ok = ok && writer->EndElement(L"asset");
+        return ok;
     }
-    WStr_s2a490 C;
-    C.CopyCtor(&N);
-    if ((((char*)N.c - (char*)N.b) & ~1) > 2 && N.b)
-        FUN_00f47380_s29560(N.b);
-    const wchar_t* str = (C.b == C.e) ? L"asset" : C.b;
-    char ok = ((char(__thiscall*)(int*, const wchar_t*))(*(void***)a)[0])(a, str);
-    if ((c[4] & c[5]) == -1)
-        ok = ok ? (FUN_00ae5530_s2a490(a, "key", c, L"EA::ResourceMan::Key") != 0) : 0;
-    else
-        ok = ok ? (FUN_005954f0_s2a490(a, "ID", c + 4, L"uint64_t") != 0) : 0;
-    char result = 0;
-    if (ok)
-        result = ((char(__thiscall*)(int*, const wchar_t*))(*(void***)a)[1])(a, str) != 0;
-    if ((((char*)C.c - (char*)C.b) & ~1) > 2 && C.b)
-        FUN_00f47380_s29560(C.b);
-    return result;
+    return true;
 }
 
 extern int FUN_00ec6e70(int);                             // 0x00ec6e70
@@ -7075,29 +7081,47 @@ void PropertyList2CB0_s2e7d0::ctor()
 }
 
 struct PL_s2e7d0 { virtual void v0(); virtual void v1(); virtual void v2(); };
+struct ScenarioResource;
 struct Owner_s2e7d0 {
     virtual void o0(); virtual void o1(); virtual void o2(); virtual void o3();
     virtual void o4(); virtual void o5(); virtual void o6(); virtual void o7(); virtual void o8();
-    virtual unsigned char o9(int arg0, PL_s2e7d0* obj, int arg2, int arg3);
-    unsigned char Create(int arg0, PL_s2e7d0** out, int arg2, int arg3);
+    virtual bool o9(int arg0, ScenarioResource* obj, int arg2, int arg3);
+    bool Create(int arg0, ScenarioResource** out, int arg2, int arg3);
 };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+// The 0x2cb0-byte resource this factory makes.
+struct ScenarioResource {
+    ScenarioResource();                         // 0x00f2e7d0
+    virtual void AddRef();                      // +0x00
+    virtual void Release();                     // +0x04
+    char mData[0x2cb0 - 4];
+};
+struct ScenarioResourcePtr {
+    ScenarioResource* mpObject;
+    ScenarioResourcePtr(ScenarioResource* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~ScenarioResourcePtr() { if (mpObject) mpObject->Release(); }
+    ScenarioResource* get() const { return mpObject; }
+    ScenarioResource* detach() { ScenarioResource* const p = mpObject; mpObject = 0; return p; }
+};
 // @ 0x00F2EB80
-unsigned char Owner_s2e7d0::Create(int arg0, PL_s2e7d0** out, int arg2, int arg3)
+bool Owner_s2e7d0::Create(int arg0, ScenarioResource** out, int arg2, int arg3)
 {
-    PL_s2e7d0* obj = (PL_s2e7d0*)FUN_00f473a0(0x2cb0, "Simulator", 0, 0, 0, 0);
-    if (obj) {
-        ((TC0_s2e7d0)(void*)H_6a1c40_s2e7d0)(obj);
-        obj->v0();
-    }
-    if (arg0 != 0) {
-        if (!o9(arg0, obj, arg2, arg3)) {
-            if (obj) obj->v1();
-            return 0;
+    bool ok = false;
+    {
+        ScenarioResource* const p = new ("Simulator", 0, 0, 0, 0) ScenarioResource;
+        _ReadWriteBarrier();
+        ScenarioResourcePtr resource(p);
+        if (arg0 != 0 && !o9(arg0, resource.get(), arg2, arg3))
+            ok = false;
+        else {
+            ok = true;
+            *out = resource.detach();
         }
     }
-    *out = obj;
-    return 1;
+    return ok;
 }
 
 // @ 0x00F2F1B0
