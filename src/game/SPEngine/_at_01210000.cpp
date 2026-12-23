@@ -991,14 +991,7 @@ void Unwind_01216090_handler()
     Handler_FuncInfo(0x01504094);
 }
 
-// @ 0x01216110  (three destructor thunks and a tagged delete; the record 0x01504130 follows the delete)
-void Unwind_01216110(Frame fp)
-{
-    Clean<T_540520>(fp, -0x20);
-    Clean<T_7c6190>(fp, -0x38);
-    Clean<T_4a9b10>(fp, -0x4c);
-    Del(fp, -0x44, g_tag13ebc58);
-}
+// @ 0x01216110 (source in src/game/SPEngine/SPAppPackManager.cpp)
 
 // @ 0x01216170  (seven destructor thunks, FuncInfo 0x01504188)
 void Unwind_01216170(Frame fp)
