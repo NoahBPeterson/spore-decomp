@@ -1065,7 +1065,7 @@ struct ResponsePrimitive : IAmbiencePrimitive {
     uint8_t mStorage[0x38c - 4];
 
     static void* operator new(size_t size) { return AllocResponsePrimitive(static_cast<int>(size)); }
-    static void  operator delete(void* ptr) { EastlFree(ptr); }
+    static void  operator delete(void* ptr, size_t size);   // 0x00a36f40
 
     ResponsePrimitive(cAmbienceLayer* owner);               // 0x00a37160
     void SetCurve(void* data, int count);                  // 0x00a171c0
@@ -1228,3 +1228,6 @@ char kAxisZStr[4] = { 122, 0, 0, 0 };  // 0x014335e4
 char kAxisYStr[44] = { 121, 0, 0, 0, 120, 0, 0, 0, 118, 0, 0, 0, 117, 0, 0, 0, 116, 0, 0, 0, 115, 0, 0, 0, 113, 0, 0, 0, 112, 0, 0, 0, 111, 0, 0, 0, 110, 0, 0, 0, 109, 0, 0, 0 };  // 0x014335e8
 char kSuffixDensityEnd[4];  // 0x014530c4
 char kSuffixUnderscoreXBegin[2] = { 95, 120 };  // 0x014530c8
+
+// @ 0x01219660 __unwindfunclet$?ConfigurePrimitives@cAmbienceLayer@Audio@SP@@QAE_NXZ$0
+// (the unwind funclet the compiler emits for the function at 0x00a36250)

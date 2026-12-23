@@ -1402,8 +1402,7 @@ void __cdecl FUN_01218f70() {}
 void __cdecl FUN_01219280() {}
 // @ 0x01219620
 void __cdecl FUN_01219620() {}
-// @ 0x01219660
-void __cdecl FUN_01219660() {}
+// @ 0x01219660 (source in src/game/SPAudio/SPAudioAmbienceLayer.cpp)
 // @ 0x01219770 (source in match/slices/s01213b70/s01213b70.cpp)
 void __cdecl FUN_01219770() {}
 // @ 0x012197e0 (source in match/slices/s01213b70/s01213b70.cpp)
