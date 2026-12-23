@@ -5542,16 +5542,7 @@ void FUN_0120c700(Frame fp)
     Clean<T_933960>(fp, -0x30);
 }
 
-// @ 0x0120c7c0  (FuncInfo 0x014f9e74)
-void FUN_0120c7c0(Frame fp)
-{
-    int flags = *(int*)((char*)fp - 0x10);
-    if ((flags & 1) != 0)
-    {
-        *(int*)((char*)fp - 0x10) = flags & ~1;
-        CleanPtr<T_933960>(fp, 4);
-    }
-}
+// @ 0x0120c7c0 (source in src/game/UTFSpore_Win32/FTPClient.cpp)
 
 // ---------------------------------------------------------------------------------------------
 // More /EHsc cleanup funclets (0x0120c7f0 .. 0x0120e9a0).
