@@ -349,7 +349,17 @@ class hkArray_s0108_8960 { public:
         m_capacityAndFlags = (int)(((unsigned)m_capacityAndFlags & 0xc0000000u) | 0x80000000u);
     }
 };
-class hkVector4_s0108_8960 { public: float x, y, z, w; };
+class hkVector4_s0108_8960
+{
+public:
+    union { float v[4]; struct { float x, y, z, w; }; };
+    __forceinline const float& operator()(int i) const { return v[i]; }
+    // X87-PRECISION: the sum is kept in extended precision and rounded to float once, on return.
+    __forceinline float dot3(const hkVector4_s0108_8960& a) const
+    {
+        return (float)((hkX87Real)x * a.x + ((hkX87Real)y * a.y + (hkX87Real)z * a.z));
+    }
+};
 class hkReferencedObject_s0108_8960 { public:
     uint16_t m_memSizeAndFlags;
     uint16_t m_referenceCount;
@@ -519,7 +529,12 @@ static const int s_mod3[5] = { 0, 1, 2, 0, 1 };                       // 0x015b9
 // ---- items of slice s01088960 end
 
 // ---- items of slice s010898f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-class __declspec(align(16)) hkVector4_s0108_98f0 { public: float x, y, z, w; };
+class __declspec(align(16)) hkVector4_s0108_98f0 {
+public:
+    union { float v[4]; struct { float x, y, z, w; }; };
+    __forceinline float& operator()(int i) { return v[i]; }
+    __forceinline const float& operator()(int i) const { return v[i]; }
+};
 template <typename T> class hkArray_s0108_98f0 {
 public:
     T*  m_data;
@@ -685,7 +700,9 @@ protected:
 class hkTransform_s0108_a3f0;
 class __declspec(align(16)) hkVector4_s0108_a3f0 {
 public:
-    float x, y, z, w;
+    union { float v[4]; struct { float x, y, z, w; }; };
+    __forceinline float& operator()(int i) { return v[i]; }
+    __forceinline const float& operator()(int i) const { return v[i]; }
     void setZero() { x = y = z = w = 0.0f; }
     // Sets *this = t->m_rotation * v + t->m_translation.
     void setTransformedPos( const hkTransform_s0108_a3f0* t, const hkVector4_s0108_a3f0* v );   // 0x1081360
@@ -958,19 +975,6 @@ public:
                          const hkVector4_s0108_a3f0& referenceA, const hkVector4_s0108_a3f0& referenceB );
     virtual hkBool_s0108_a3f0 isValid() const;
 };
-static __forceinline void hkVector4_normalize3( hkVector4_s0108_a3f0& v )
-{
-    float len2 = v.x * v.x + v.y * v.y + v.z * v.z;
-    float inv;
-    if ( len2 == 0.0f )
-        inv = 0.0f;
-    else
-        inv = 1.0f / sqrtf( len2 );
-    v.x *= inv;
-    v.y *= inv;
-    v.z *= inv;
-    v.w *= inv;
-}
 // ---- items of slice s0108a3f0 end
 
 // ---- items of slice s0108b2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2763,27 +2767,42 @@ void hkMatrix3_s0108_13d0::mul(hkReal_s0108_0450 scale)
     m_el[11] = scale * m_el[11];
 }
 
+// hkVector4 as an indexed vector: retail keeps each `w = 0` store after the x, y and z stores, as operator()(3) does.
+struct hkVector4Indexed_s0108_1c30
+{
+    union { float v[4]; struct { float x, y, z, w; }; };
+    __forceinline float& operator()(int i) { return v[i]; }
+};
+static __forceinline void hkCopy3_01081c30(hkVector4A_s0108_0e70& column, const float* a)
+{
+    column.x = a[0];
+    column.y = a[1];
+    column.z = a[2];
+}
+// out = c * v (rotation only, w = 0)
+static __forceinline void hkSetRotatedDir_01081c30(hkVector4Indexed_s0108_1c30& out, const hkVector4A_s0108_0e70* c, const float* v)
+{
+    const float x = v[0], y = v[1], z = v[2];
+    out.x = c[2].x * z + c[1].x * y + c[0].x * x;
+    out.y = c[2].y * z + c[1].y * y + c[0].y * x;
+    out.z = c[2].z * z + c[1].z * y + c[0].z * x;
+    out(3) = 0.0f;
+}
+
 // @ 0x01081c30
 extern "C" void hkMatrix3_setMulMat3Mat3(hkMatrix3_s0108_13d0* out, const hkMatrix3_s0108_13d0* a, const hkMatrix3_s0108_13d0* b)
 {
-    float a0 = a->m_el[0], a1 = a->m_el[1], a2 = a->m_el[2];
-    float a4 = a->m_el[4], a5 = a->m_el[5], a6 = a->m_el[6];
-    float a8 = a->m_el[8], a9 = a->m_el[9], a10 = a->m_el[10];
-    float b0 = b->m_el[0], b2 = b->m_el[2], b1 = b->m_el[1];
-    out->m_el[0] = b0 * a0 + (a4 * b1 + a8 * b2);
-    out->m_el[1] = b0 * a1 + (a5 * b1 + a9 * b2);
-    out->m_el[2] = b0 * a2 + (a6 * b1 + a10 * b2);
-    out->m_el[3] = 0.0f;
-    b2 = b->m_el[6]; b0 = b->m_el[4]; b1 = b->m_el[5];
-    out->m_el[4] = b0 * a0 + (a4 * b1 + a8 * b2);
-    out->m_el[5] = b0 * a1 + (a5 * b1 + a9 * b2);
-    out->m_el[6] = b0 * a2 + (a6 * b1 + a10 * b2);
-    out->m_el[7] = 0.0f;
-    b0 = b->m_el[8]; b1 = b->m_el[9]; b2 = b->m_el[10];
-    out->m_el[8] = b0 * a0 + (a4 * b1 + a8 * b2);
-    out->m_el[9] = b0 * a1 + (a5 * b1 + a9 * b2);
-    out->m_el[10] = b0 * a2 + (a6 * b1 + a10 * b2);
-    out->m_el[11] = 0.0f;
+    hkVector4A_s0108_0e70 columns[3];
+    columns[0].x = a->m_el[0];
+    columns[0].y = a->m_el[1];
+    columns[0].z = a->m_el[2];
+    hkCopy3_01081c30(columns[1], &a->m_el[4]);
+    hkCopy3_01081c30(columns[2], &a->m_el[8]);
+
+    hkVector4Indexed_s0108_1c30* outColumns = (hkVector4Indexed_s0108_1c30*)out->m_el;
+    hkSetRotatedDir_01081c30(outColumns[0], columns, &b->m_el[0]);
+    hkSetRotatedDir_01081c30(outColumns[1], columns, &b->m_el[4]);
+    hkSetRotatedDir_01081c30(outColumns[2], columns, &b->m_el[8]);
 }
 
 // @ 0x01082130  (placed before setMul/setMulInverse so cl does not know their register use: retail's caller reloads ecx)
@@ -2799,58 +2818,62 @@ void hkMatrix3_s0108_13d0::changeBasis(const hkRotation_s0108_13d0& r)
 // @ 0x01081db0
 void hkMatrix3_s0108_13d0::setMul(const hkMatrix3_s0108_13d0& a, const hkMatrix3_s0108_13d0& b)
 {
-    float a2 = a.m_el[2];
-    float a0 = a.m_el[0];
-    float a1 = a.m_el[1];
-    float a5 = a.m_el[5];
-    float a4 = a.m_el[4];
-    float a8 = a.m_el[8];
-    float a6 = a.m_el[6];
-    float a9 = a.m_el[9];
-    float a10 = a.m_el[10];
-    float b0 = b.m_el[0];
-    float b2 = b.m_el[2];
-    float b1 = b.m_el[1];
-    m_el[0] = b0 * a0 + (a4 * b1 + a8 * b2);
-    m_el[1] = b0 * a1 + (a5 * b1 + a9 * b2);
-    m_el[2] = b0 * a2 + (a6 * b1 + a10 * b2);
-    m_el[3] = 0.0f;
-    b2 = b.m_el[6];
-    b0 = b.m_el[4];
-    b1 = b.m_el[5];
-    m_el[4] = b0 * a0 + (a4 * b1 + a8 * b2);
-    m_el[5] = b0 * a1 + (a5 * b1 + a9 * b2);
-    m_el[6] = b0 * a2 + (a6 * b1 + a10 * b2);
-    m_el[7] = 0.0f;
-    b0 = b.m_el[8];
-    b1 = b.m_el[9];
-    b2 = b.m_el[10];
-    m_el[8] = b0 * a0 + (a4 * b1 + a8 * b2);
-    m_el[9] = b0 * a1 + (a5 * b1 + a9 * b2);
-    m_el[10] = b0 * a2 + (a6 * b1 + a10 * b2);
-    m_el[11] = 0.0f;
+    hkVector4A_s0108_0e70 columns[3];
+    columns[0].x = a.m_el[0];
+    columns[0].y = a.m_el[1];
+    columns[0].z = a.m_el[2];
+    hkCopy3_01081c30(columns[1], &a.m_el[4]);
+    hkCopy3_01081c30(columns[2], &a.m_el[8]);
+
+    hkVector4Indexed_s0108_1c30* outColumns = (hkVector4Indexed_s0108_1c30*)m_el;
+    hkSetRotatedDir_01081c30(outColumns[0], columns, &b.m_el[0]);
+    hkSetRotatedDir_01081c30(outColumns[1], columns, &b.m_el[4]);
+    hkSetRotatedDir_01081c30(outColumns[2], columns, &b.m_el[8]);
+}
+
+// out = c * v (rotation only, w = 0), with the vector in memory as an indexed one
+struct __declspec(align(16)) hkVector4AIndexed_s0108_1f20
+{
+    union { float v[4]; struct { float x, y, z, w; }; };
+    __forceinline float& operator()(int i) { return v[i]; }
+    __forceinline const float& operator()(int i) const { return v[i]; }
+};
+static __forceinline void hkSetRotatedDir_01081f20(hkVector4Indexed_s0108_1c30& out, const hkVector4A_s0108_0e70& c0, const hkVector4A_s0108_0e70& c1, const hkVector4A_s0108_0e70& c2, const hkVector4AIndexed_s0108_1f20& v)
+{
+    out(0) = v(0) * c0.x + v(1) * c1.x + v(2) * c2.x;
+    out(1) = v(0) * c0.y + v(1) * c1.y + v(2) * c2.y;
+    out(2) = v(0) * c0.z + v(1) * c1.z + v(2) * c2.z;
+    out(3) = 0.0f;
 }
 
 // @ 0x01081f20
 void hkRotation_s0108_13d0::setMulInverse(const hkMatrix3_s0108_13d0& a, const hkRotation_s0108_13d0& b)
 {
-    float b0 = b.m_el[0], b5 = b.m_el[5], b1 = b.m_el[1], b4 = b.m_el[4], b8 = b.m_el[8];
-    float b10 = b.m_el[10], b2 = b.m_el[2], b9 = b.m_el[9], b6 = b.m_el[6];
-    float a0 = a.m_el[0], a1 = a.m_el[1], a2 = a.m_el[2];
-    float a4 = a.m_el[4], a5 = a.m_el[5], a6 = a.m_el[6];
-    float a8 = a.m_el[8], a9 = a.m_el[9], a10 = a.m_el[10];
-    m_el[0] = b0 * a0 + (b4 * a4 + a8 * b8);
-    m_el[1] = b0 * a1 + (b4 * a5 + a9 * b8);
-    m_el[2] = b0 * a2 + (b4 * a6 + b8 * a10);
-    m_el[3] = 0.0f;
-    m_el[4] = b1 * a0 + (b5 * a4 + b9 * a8);
-    m_el[5] = b1 * a1 + (b5 * a5 + b9 * a9);
-    m_el[6] = b1 * a2 + (b5 * a6 + b9 * a10);
-    m_el[7] = 0.0f;
-    m_el[8] = b2 * a0 + (b10 * a8 + b6 * a4);
-    m_el[9] = b2 * a1 + (b10 * a9 + b6 * a5);
-    m_el[10] = b2 * a2 + (b10 * a10 + b6 * a6);
-    m_el[11] = 0.0f;
+    hkVector4A_s0108_0e70 columns[3];
+    hkVector4AIndexed_s0108_1f20 rows[3];   // transpose of b
+    rows[0](0) = b.m_el[0];
+    rows[1](1) = b.m_el[5];
+    rows[2](2) = b.m_el[10];
+    rows[0](1) = b.m_el[4];
+    rows[1](0) = b.m_el[1];
+    rows[0](2) = b.m_el[8];
+    rows[2](0) = b.m_el[2];
+    rows[1](2) = b.m_el[9];
+    rows[2](1) = b.m_el[6];
+    columns[0].x = a.m_el[0];
+    columns[0].y = a.m_el[1];
+    columns[0].z = a.m_el[2];
+    columns[1].x = a.m_el[4];
+    columns[1].y = a.m_el[5];
+    columns[1].z = a.m_el[6];
+    columns[2].x = a.m_el[8];
+    columns[2].y = a.m_el[9];
+    columns[2].z = a.m_el[10];
+
+    hkVector4Indexed_s0108_1c30* outColumns = (hkVector4Indexed_s0108_1c30*)m_el;
+    hkSetRotatedDir_01081f20(outColumns[0], columns[0], columns[1], columns[2], rows[0]);
+    hkSetRotatedDir_01081f20(outColumns[1], columns[0], columns[1], columns[2], rows[1]);
+    hkSetRotatedDir_01081f20(outColumns[2], columns[0], columns[1], columns[2], rows[2]);
 }
 
 // @ 0x010820b0
@@ -6426,15 +6449,9 @@ void __stdcall hkGenericConstraint_buildLinearDof(int** commands, int, int, hkGe
 // @ 0x01089870
 float __fastcall hkGenericConstraint_calcAngle(int axis, const hkVector4_s0108_8960* rows)
 {
-    int a = s_mod3[axis + 1];
-    int b = s_mod3[axis + 2];
-    const hkVector4_s0108_8960& w = rows[a + 5];
-    const hkVector4_s0108_8960& v1 = rows[b + 8];
-    const hkVector4_s0108_8960& v2 = rows[a + 8];
-    // X87-PRECISION: each dot product accumulates ((z*z' + y*y') + x*x') in extended precision and is
-    // rounded to float only once, when stored to the stack slot before the call.
-    float d1 = (float)((((hkX87Real)v1.z * w.z) + ((hkX87Real)v1.y * w.y)) + ((hkX87Real)v1.x * w.x));
-    float d2 = (float)((((hkX87Real)v2.z * w.z) + ((hkX87Real)v2.y * w.y)) + ((hkX87Real)v2.x * w.x));
+    const hkVector4_s0108_8960& w = rows[s_mod3[axis + 1] + 5];
+    const float d1 = rows[s_mod3[axis + 2] + 8].dot3(w);
+    const float d2 = rows[s_mod3[axis + 1] + 8].dot3(w);
     return hkMath::atan2fApproximation(d1, d2);
 }
 
@@ -6544,44 +6561,53 @@ void hkGenericConstraintData_s0108_98f0::setAngularLimitW( int*& currentCommand,
     vars.m_currentResult += 1;
 }
 
+static __forceinline float hkDot3_01089d70(const hkVector4_s0108_98f0& a, const hkVector4_s0108_98f0& b)
+{
+    return a.x * b.x + (a.y * b.y + a.z * b.z);
+}
+static __forceinline void hkSetCross_01089d70(hkVector4_s0108_98f0& out, const hkVector4_s0108_98f0& a, const hkVector4_s0108_98f0& b)
+{
+    const float nx = a(1) * b(2) - a(2) * b(1);
+    const float ny = a(2) * b(0) - a(0) * b(2);
+    const float nz = a(0) * b(1) - a(1) * b(0);
+    out(0) = nx;
+    out(1) = ny;
+    out(2) = nz;
+    out(3) = 0.0f;
+}
+static __forceinline float hkSqrtInverse_01089d70(float lengthSquared)
+{
+    return lengthSquared != 0.0f ? 1.0f / sqrtf(lengthSquared) : 0.0f;
+}
+static __forceinline void hkMul4_01089d70(hkVector4_s0108_98f0& v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    v.w *= s;
+}
+
 // @ 0x01089d70
 void hkGenericConstraintData_s0108_98f0::setConeLimitW( int*& currentCommand, hkVector4_s0108_98f0*& currentData, const hkGenericConstraintDataScheme_s0108_98f0& scheme, hkGenericConstraintDataParameters& vars, const hkConstraintQueryIn& in, hkConstraintQueryOut_s0108_98f0& out ) const
 {
     const int axis = *++currentCommand;
 
-    const float* aw = (const float*)&vars.m_angularBasisAw[ axis ];
-    const float fVar2 = aw[0];
-    const float fVar3 = aw[1];
-    const float fVar4 = aw[2];
-    const float* bw = (const float*)&vars.m_angularBasisBw[ axis ];
-    const float fVar5 = bw[0];
-    const float fVar6 = bw[1];
-    const float fVar7 = bw[2];
-
     hk1dAngularLimitInfo info;
+    info.m_tau = 0.5f;   // retail stores it here and again after the two copies
+
+    hkVector4_s0108_98f0 a = vars.m_angularBasisAw[ axis ];
+    hkVector4_s0108_98f0 b = vars.m_angularBasisBw[ axis ];
     info.m_tau = 0.5f;
-    info.m_axis.x = fVar7 * fVar3 - fVar6 * fVar4;
-    info.m_axis.y = fVar4 * fVar5 - fVar7 * fVar2;
-    info.m_axis.z = fVar6 * fVar2 - fVar3 * fVar5;
+    hkSetCross_01089d70(info.m_axis, a, b);
 
-    float fVar9 = info.m_axis.x * info.m_axis.x
-                + ( info.m_axis.y * info.m_axis.y + info.m_axis.z * info.m_axis.z );
-    if ( 1.1920929e-07f <= fVar9 )
+    if ( !(hkDot3_01089d70(info.m_axis, info.m_axis) < 1.1920929e-07f) )
     {
-        float fVar1;
-        if ( fVar9 == 0.0f ) fVar1 = 0.0f;
-        else                 fVar1 = 1.0f / sqrtf( fVar9 );
+        hkMul4_01089d70(info.m_axis, hkSqrtInverse_01089d70(hkDot3_01089d70(info.m_axis, info.m_axis)));
 
-        info.m_axis.x = fVar1 * info.m_axis.x;
-
-        hkVector4_s0108_98f0* data = currentData++;
-        info.m_axis.y = info.m_axis.y * fVar1;
-        info.m_axis.z = info.m_axis.z * fVar1;
-        info.m_axis.w = fVar1 * 0.0f;
-
-        info.m_angle = fVar5 * fVar2 + ( fVar6 * fVar3 + fVar4 * fVar7 );
-        info.m_min = data->x;
-        info.m_max = data->y;
+        info.m_angle = hkDot3_01089d70(a, b);
+        const hkVector4_s0108_98f0* limits = currentData++;
+        info.m_min = limits->x;
+        info.m_max = limits->y;
 
         FUN_010ab0e0( &info, &in, &out );
         vars.m_currentResult += 1;
@@ -6969,29 +6995,67 @@ hkConstraintChainInstance::~hkConstraintChainInstance()
     }
 }
 
+static __forceinline void hkSet4_0108aec0(hkVector4_s0108_a3f0& out, float a, float b, float c, float d)
+{
+    out.x = a;
+    out.y = b;
+    out.z = c;
+    out.w = d;
+}
+static __forceinline void hkCopy4_0108aec0(hkVector4_s0108_a3f0& out, const hkVector4_s0108_a3f0& in)
+{
+    out.x = in.x;
+    out.y = in.y;
+    out.z = in.z;
+    out.w = in.w;
+}
+static __forceinline void hkMul4_0108aec0(hkVector4_s0108_a3f0& v, float s)
+{
+    v(0) *= s;
+    v(1) *= s;
+    v(2) *= s;
+    v(3) *= s;
+}
+static __forceinline float hkLengthSquared3_0108aec0(const hkVector4_s0108_a3f0& v)
+{
+    const float z = v.z;
+    const float y = v.y;
+    const float x = v.x;
+    return z * z + (y * y + x * x);
+}
+static __forceinline float hkLengthInverse3_0108aec0(const hkVector4_s0108_a3f0& v)
+{
+    return hkSqrtInverse_01089d70(hkLengthSquared3_0108aec0(v));
+}
+static __forceinline void hkNormalize3_0108aec0(hkVector4_s0108_a3f0& v)
+{
+    hkMul4_0108aec0(v, hkLengthInverse3_0108aec0(v));
+}
+static __forceinline void hkSetCross_0108aec0(hkVector4_s0108_a3f0& out, const hkVector4_s0108_a3f0& a, const hkVector4_s0108_a3f0& b)
+{
+    const float nx = a.y * b.z - a.z * b.y;
+    const float ny = a.z * b.x - a.x * b.z;
+    const float nz = a.x * b.y - a.y * b.x;
+    hkSet4_0108aec0(out, nx, ny, nz, 0.0f);
+}
+
 // @ 0x0108aec0
 void hkLimitedHingeConstraintData::setInBodySpace( const hkVector4_s0108_a3f0& pivotA, const hkVector4_s0108_a3f0& pivotB, const hkVector4_s0108_a3f0& axleA, const hkVector4_s0108_a3f0& axleB, const hkVector4_s0108_a3f0& referenceA, const hkVector4_s0108_a3f0& referenceB )
 {
-    m_basisA.m_pivot = pivotA;
-    m_basisB.m_pivot = pivotB;
-    m_basisA.m_axle  = axleA;
-    m_basisB.m_axle  = axleB;
+    hkCopy4_0108aec0( m_basisA.m_pivot, pivotA );
+    hkCopy4_0108aec0( m_basisB.m_pivot, pivotB );
+    hkCopy4_0108aec0( m_basisA.m_axle, axleA );
+    hkCopy4_0108aec0( m_basisB.m_axle, axleB );
 
-    hkVector4_normalize3( m_basisA.m_axle );
-    hkVector4_normalize3( m_basisB.m_axle );
+    hkNormalize3_0108aec0( m_basisA.m_axle );
+    hkNormalize3_0108aec0( m_basisB.m_axle );
 
-    m_basisA.m_perpToAxle2 = referenceA;
-    hkVector4_normalize3( m_basisA.m_perpToAxle2 );
-    m_basisA.m_perpToAxle1.w = 0.0f;
-    m_basisA.m_perpToAxle1.x = m_basisA.m_axle.z * m_basisA.m_perpToAxle2.y
-                             - m_basisA.m_perpToAxle2.z * m_basisA.m_axle.y;
-    m_basisA.m_perpToAxle1.y = m_basisA.m_perpToAxle2.z * m_basisA.m_axle.x
-                             - m_basisA.m_axle.z * m_basisA.m_perpToAxle2.x;
-    m_basisA.m_perpToAxle1.z = m_basisA.m_axle.y * m_basisA.m_perpToAxle2.x
-                             - m_basisA.m_axle.x * m_basisA.m_perpToAxle2.y;
+    hkCopy4_0108aec0( m_basisA.m_perpToAxle2, referenceA );
+    hkNormalize3_0108aec0( m_basisA.m_perpToAxle2 );
+    hkSetCross_0108aec0( m_basisA.m_perpToAxle1, m_basisA.m_perpToAxle2, m_basisA.m_axle );
 
-    m_basisB.m_perp2FreeAxis = referenceB;
-    hkVector4_normalize3( m_basisB.m_perp2FreeAxis );
+    hkCopy4_0108aec0( m_basisB.m_perp2FreeAxis, referenceB );
+    hkNormalize3_0108aec0( m_basisB.m_perp2FreeAxis );
 }
 
 static float hkAbsF_s0108_b150(float v) { return (float)fabs(v); }

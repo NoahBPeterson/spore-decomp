@@ -75,11 +75,29 @@ static __declspec(noinline) void FUN_00bd7400(IMessageNoun* pMessage)
 
 void FUN_00bd7640(int, int);
 
-// @ 0x00bd7110 — dispatch a cheat message to the "factory" subsystem.
-
 extern "C" void* __cdecl FUN_00b3d300();
 
+// Each row is written by an inlined Set: that keeps the sixteen stores in retail's order.
+struct Row4 {
+    float x, y, z, w;
+    void Set(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
+};
+struct Quat4 { float x, y, z, w; };
+struct Mat4 { Row4 r[4]; };
+
 // @ 0x00bd7270 — quaternion (x,y,z,w) -> row-major 4x4 matrix.
+Mat4* FUN_00bd7270(Mat4* m, const Quat4* q)
+{
+    float x = q->x, y = q->y, z = q->z, w = q->w;
+    float xx = x * x, yy = y * y, zz = z * z;
+    float xy = x * y, xz = x * z, yz = y * z;
+    float wx = w * x, wy = w * y, wz = w * z;
+    m->r[0].Set(1.0f - 2.0f * (yy + zz), 2.0f * (xy + wz), 2.0f * (xz - wy), 0.0f);
+    m->r[1].Set(2.0f * (xy - wz), 1.0f - 2.0f * (xx + zz), 2.0f * (yz + wx), 0.0f);
+    m->r[2].Set(2.0f * (xz + wy), 2.0f * (yz - wx), 1.0f - 2.0f * (xx + yy), 0.0f);
+    m->r[3].Set(0.0f, 0.0f, 0.0f, 1.0f);
+    return m;
+}
 
 extern "C" void* __cdecl FUN_00b3d300();
 

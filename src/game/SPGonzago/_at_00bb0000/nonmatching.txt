@@ -5,8 +5,6 @@
 00bbd730 921 flags: /O2 /MD /Gy /TP /arch:SSE
 00bbdbf0 776 flags: /O2 /MD /Gy /TP /arch:SSE
 00bbdff0 702 flags: /O2 /MD /Gy /TP /arch:SSE
-00bbe470 211 flags: /O2 /MD /Gy /TP /arch:SSE
-00bbe5f0 210 UNSUPPORTED /O2 /MD /Gy /TP /arch:SSE /fp:fast unresolved _GetSpaceCombatTuning, ?GetModelOffset@ViewSCTuning@@QAEPAMXZ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00bbecc0 301 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first ecx untouched by original flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00bbee30 490 FAIL /O2 /MD /Gy /TP /arch:SSE /fp:fast difftest FAIL 5/5 valid mismatched; first eax flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00bbd2a0 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

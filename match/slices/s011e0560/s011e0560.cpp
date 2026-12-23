@@ -663,42 +663,62 @@ struct Adder {
     uint32_t ids[4];
 };
 
+struct ArenaResourceExtent {
+    uint32_t size;
+    uint32_t alignment;
+};
+
 struct ArenaResourceSource {
-    uint32_t extents[8];
+    ArenaResourceExtent extents[4];
+};
+
+struct ArenaResourceRecord {
+    uint32_t id;                 // +0x00
+    uint32_t reserved;           // +0x04
+    ArenaResourceExtent extent;  // +0x08
+    uint32_t link;               // +0x10
+    uint32_t tag;                // +0x14
 };
 
 struct ArenaResourceOut {
-    uint32_t* cursor;    // +0x00
-    uint32_t* counter;   // +0x04
-    uint32_t pad08;      // +0x08
-    uint32_t lastIndex;  // +0x0c
+    ArenaResourceRecord* cursor;  // +0x00
+    uint32_t* counter;            // +0x04
+    uint32_t pad08;               // +0x08
+    uint32_t lastIndex;           // +0x0c
 };
 
-static uint32_t ArenaEmitResource(ArenaResourceOut* out, uint32_t id, uint32_t a, uint32_t b, uint32_t tag)
+// Appends one record; the extent is read through the reference while the record is written.
+static __forceinline uint32_t ArenaEmitResource(ArenaResourceOut* out, uint32_t id, const ArenaResourceExtent& extent, uint32_t tag)
 {
-    uint32_t* record = out->cursor;
-    record[0] = id;
-    record[1] = 0;
-    record[2] = a;
-    record[3] = b;
-    record[4] = 0xffffffffu;
-    record[5] = tag;
-    out->cursor = record + 6;
-    out->lastIndex = *out->counter;
-    return ++*out->counter;
+    out->cursor->id = id;
+    out->cursor->reserved = 0;
+    out->cursor->tag = tag;
+    out->cursor->link = 0xffffffffu;
+    out->cursor->extent.size = extent.size;
+    out->cursor->extent.alignment = extent.alignment;
+    out->cursor++;
+    uint32_t& count = *out->counter;
+    out->lastIndex = count;
+    return ++count;
 }
 
 // @ 0x011e2a00  rw::core::arena::AddResourceToArena (body of the Adder instantiation)
 namespace rw { namespace core { namespace arena {
 uint32_t AddResourceToArena(Adder* adder, ArenaResourceSource* source, uint32_t tag, ArenaResourceOut* out)
 {
-    if (adder->ids[1] != 0)
-        ArenaEmitResource(out, adder->ids[1], source->extents[2], source->extents[3], 0x10030u);
-    if (adder->ids[2] != 0)
-        ArenaEmitResource(out, adder->ids[2], source->extents[4], source->extents[5], 0x10031u);
-    if (adder->ids[3] != 0)
-        ArenaEmitResource(out, adder->ids[3], source->extents[6], source->extents[7], 0x10032u);
-    return ArenaEmitResource(out, adder->ids[0], source->extents[0], source->extents[1], tag);
+    if (adder->ids[1] != 0) {
+        ArenaResourceExtent extent = source->extents[1];
+        ArenaEmitResource(out, adder->ids[1], extent, 0x10030u);
+    }
+    if (adder->ids[2] != 0) {
+        ArenaResourceExtent extent = source->extents[2];
+        ArenaEmitResource(out, adder->ids[2], extent, 0x10031u);
+    }
+    if (adder->ids[3] != 0) {
+        ArenaResourceExtent extent = source->extents[3];
+        ArenaEmitResource(out, adder->ids[3], extent, 0x10032u);
+    }
+    return ArenaEmitResource(out, adder->ids[0], source->extents[0], tag);
 }
 }}}
 // --- equivalence checker address annotations
