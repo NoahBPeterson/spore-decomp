@@ -3310,3 +3310,6 @@ bool InputGroupAdder::AddEntry(InputObject* entry)
 
 // @ 0x0121a310 __unwindfunclet$??1EamView_a63d20@@QAE@XZ$0
 // (the unwind funclet the compiler emits for the function at 0x00a63d20)
+
+// @ 0x0121a470 __unwindfunclet$?AddInstance@InstanceManager@Eapd@Audio@EA@@QAEPAVInstance@234@PAX@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a66300)
