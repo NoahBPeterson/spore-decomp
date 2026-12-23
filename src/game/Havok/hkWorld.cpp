@@ -12,6 +12,13 @@ extern "C" char g_14a181c[];
 #include <math.h>
 #include <new>
 #include <intrin.h>
+// Havok's timers keep only the low 32 bits of the time stamp counter.
+typedef unsigned int (__cdecl* ReadTicksLow)(void);
+#if _MSC_VER < 1500
+#define HK_READ_TICKS() ((ReadTicksLow)__rdtsc)()
+#else   // cl 15 would call __rdtsc through the cast
+#define HK_READ_TICKS() ((unsigned int)__rdtsc())
+#endif
 #include "hkThreadMemory.h"
 #include "hkWorldAgentUtil.h"
 struct hkPhantom_s0108_e080 {  // defined in Havok/_at_01080000.cpp
@@ -58,9 +65,9 @@ virtual void s2();
 virtual void s3();
     virtual void* allocateObject(int nbytes, int memClass);
     virtual void deallocateObject(void* p, int nbytes, int memClass);
-    int m_pad[3];
+    int m_pad[4];
     int m_stat14;   // +0x14 (read by the memory watchdog check)
-    int m_pad2[3];
+    int m_pad2[4];
     int m_stat28;   // +0x28
 };
 extern hkMemory* g_hkMemory; // 0x016e4178
@@ -140,7 +147,7 @@ static __forceinline void hkTimerSplit(const char* name)
     if (hkTimerHasRoom()) {
         hkTimerEntry3* p = (hkTimerEntry3*)TlsGetValue(g_hkTimerCur);
         p->name = name;
-        p->time = (uint32_t)__rdtsc();
+        { volatile uint32_t ticks = HK_READ_TICKS(); p->time = ticks; }
         TlsSetValue(g_hkTimerCur, p + 1);
     }
 }
@@ -150,14 +157,14 @@ static __forceinline void hkTimerBeginList(const char* name, const char* name2)
         hkTimerEntry4* p = (hkTimerEntry4*)TlsGetValue(g_hkTimerCur);
         p->name = name;
         p->name2 = name2;
-        p->time = (uint32_t)__rdtsc();
+        { volatile uint32_t ticks = HK_READ_TICKS(); p->time = ticks; }
         TlsSetValue(g_hkTimerCur, p + 1);
     }
 }
 class hkEntity_s0108_2350; class hkPhantom_s0108_2350; class hkWorld_s0108_2350; class hkSimulationIsland_s0108_2350;
 struct hkBroadPhase; class hkCollisionFilter_s0108_2350; struct hkProcessCollisionInput_s0108_2350; struct hkRayHitCollector;
 struct hkCdPointCollector; struct hkCollidable; struct hkWorldRayCastInput; struct hkLinearCastInput_s0108_2350;
-struct hkWorldMemoryWatchDog { char pad[8]; int m_memoryLimit; virtual void s0(); virtual void s1(); virtual void freeMemory(hkWorld_s0108_2350* w); };
+struct hkWorldMemoryWatchDog { char pad[4]; int m_memoryLimit; virtual void s0(); virtual void s1(); virtual void freeMemory(hkWorld_s0108_2350* w); };
 struct hkWorldOperationQueue;
 struct hkWorldDeletionListener_s0108_2350;
 struct hkSimulation { virtual void s0(); virtual void s1(); virtual int stepDeltaTime(hkWorld_s0108_2350* w, hkReal physicsDeltaTime, hkReal frameDeltaTime); };
@@ -553,7 +560,7 @@ static __forceinline void hkTimerBegin(const char* name, const char* section) {
         u32* p = (u32*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         p[0] = (u32)name;
         p[3] = (u32)section;
-        p[1] = (u32)__rdtsc();
+        { volatile uint32_t ticks = HK_READ_TICKS(); p[1] = ticks; }
         TlsSetValue(g_hkMonitorStreamCurrentTls, p + 4);
     }
 }
@@ -563,7 +570,7 @@ static __forceinline void hkTimerEnd(const char* name) {
     if (cur < end) {
         u32* p = (u32*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         p[0] = (u32)name;
-        p[1] = (u32)__rdtsc();
+        { volatile uint32_t ticks = HK_READ_TICKS(); p[1] = ticks; }
         TlsSetValue(g_hkMonitorStreamCurrentTls, p + 3);
     }
 }
@@ -899,10 +906,10 @@ hkEntity_s0108_2350* hkWorld_s0108_2350::addEntity(hkEntity_s0108_2350* entity, 
 hkBool_s0108_2350 hkWorld_s0108_2350::removeEntity(hkEntity_s0108_2350* entity)
 {
     if (m_lockCount != 0) {
-        hkWorldOperationBase op;
+        hkWorldOperationPrefix op;
         op.m_type = 2;
         op.m_object = entity;
-        m_pendingOperations->queueOperation(op);
+        m_pendingOperations->queuePhantomOperation(op);
         return hkBool_s0108_2350(false);
     }
     m_lockCount = 1;

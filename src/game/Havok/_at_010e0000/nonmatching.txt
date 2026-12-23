@@ -1,13 +1,6 @@
 010e0020  0  schedule: havok-equivalent 12-18: aligning hkTransformedChildBody to 16 fixes the frame; left is the order of the child body field loads and stores (all 24 source orders tried).
 010e1720  0  other: moved from match/slices/s010e1340/s010e1340.cpp
 010e17e0  0  havok-equivalent
-010e0610  0  havok-equivalent; difftest PASS (293 inputs, 72.0% cov)
-010e0730  0  havok-equivalent; difftest PASS (292 inputs, 72.0% cov)
-010e0850  0  havok-equivalent; difftest UNSUPPORTED (0/400 valid, synthetic inputs fault)
-010e09b0  0  havok-equivalent; difftest PASS (300 inputs, 72.5% cov)
-010e0ad0  0  havok-equivalent; difftest UNSUPPORTED (0/400 valid, synthetic inputs fault)
-010e0c30  0  havok-equivalent; difftest PASS (332 inputs, 72.5% cov)
-010e0d50  0  havok-equivalent; difftest UNSUPPORTED (0/400 valid, synthetic inputs fault)
 010e0ec0  0  havok-equivalent; difftest UNSUPPORTED (0/400 valid, synthetic inputs fault)
 010e1c70  0  other: moved from match/slices/s010e1340/s010e1340.cpp
 010e1f90  0  other: moved from match/slices/s010e1340/s010e1340.cpp
@@ -34,13 +27,7 @@
 010e71b0 0 havok-equivalent
 010e7390 0 havok-equivalent
 010e7590 0 havok-equivalent
-010e7750 0 havok-equivalent
-010e7830 0 havok-equivalent
 010e8000 0 havok-equivalent
-010e8190 0 havok-equivalent
-010e8390 0 havok-equivalent
-010e84a0 0 havok-equivalent
-010eb820 0 havok-equivalent
 010eb480  0  other: moved from match/slices/s010eb310/s010eb310.cpp
 010ebab0  0  other: moved from match/slices/s010eb310/s010eb310.cpp
 010ebc80  0  havok-equivalent

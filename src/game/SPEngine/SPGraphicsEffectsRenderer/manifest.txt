@@ -98,3 +98,4 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  @FUN_006e73d0@16  006e73d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7b50@Host3@@QAEXPAX@Z  006e7b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?LookupAndUse@cEffectsResources@@QAE_NIIPAPAUResSub@@I@Z  006f1b60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??1E70@@QAE@XZ  006ea920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

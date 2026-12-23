@@ -1,2 +1,1 @@
-00f58b70  25  regalloc: two transforms to local space, drift, normalise. Left: y and z are scaled in place in retail, through copies in ours; about 400 spellings of the scaling tried, value classes with constructors included
 00f58ed0  3  frame: the floor is SseFloorToInt and the clamp SseSaturate from sse_helpers.h, so it is no assembly wall; the curves at 0x180 (colour) and 0x194 (size) belong to the second argument. Left: retail's frame is 4 bytes smaller and reloads the fourth argument where ours keeps it in ebp

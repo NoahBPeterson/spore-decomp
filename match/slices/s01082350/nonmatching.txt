@@ -1,8 +1,5 @@
 01082350 248 complete; caller-clean custom ABI reproduced by an argument-less member that reads its stack argument via _AddressOfReturnAddress; returns the q[2] bits in eax; equiv PASS (400/400 valid, 100% coverage)
 01082490 11 flags /vc71 /O2 /MD /Gy /TP; complete, equiv PASS (400/400 valid, 100% coverage, tolerated inline-calls). The original wrapper calls the custom-ABI hkRotation::toQuat (0x01082350; ecx=rotation, out pushed, caller-pop), which cl 15.00 cannot express: a direct thiscall call left the pushed out on the stack (`ret 4` returned into it). set now converts through a __thiscall member hkQuaternion::toQuatImpl (same body as toQuat); it pops its argument and returns with ecx==this, so the wrapper's esp, ecx and eax (the q[2] bits) all match the original.
 010824a0 181 havok-equivalent
-01082a90 149 havok-equivalent
-01082bf0 54 inline: (2026-12-15 W4) retail is Havok's `__asm rdtsc; mov ticks, eax` into a 32-bit local: `rdtsc; mov [esp+0xc],eax; mov eax,[esp+0xc]` under a `push ecx` frame (the matched rows in match/slices/s010edf70 spell it HK_TIMER_SET_TIME with inline asm). A `volatile uint32_t ticks = (uint32_t)__rdtsc(); p->time = ticks;` in hkTimerSplit gives the store/reload, but the vc71 intrin.h __rdtsc shim returns edx:eax, so cl also spills edx and the frame is 8 (187 vs 175 B). Matching it needs a reviewed 32-bit rdtsc helper (maintainer call; no inline asm here).
 01082df0 182 havok-equivalent
 01082ee0 0 havok-equivalent
-01083110 0 havok-equivalent

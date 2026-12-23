@@ -11,3 +11,4 @@
 ../src/game/RenderWare/rwgpixelshader.cpp  ?FUN_011f6980@@YAXXZ  011f6980  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwgpixelshader.cpp  ?FUN_011f6d10@@YAHPAX@Z  011f6d10  /vc71 /O2 /MD /Gy /EHsc /TP
 ../src/game/RenderWare/rwgpixelshader.cpp  ?FUN_011f6e80@@YAXXZ  011f6e80  /vc71 /O2 /MD /Gy /EHsc /TP
+../src/game/RenderWare/rwgpixelshader.cpp  ?FUN_011f6660@@YAHPBE0HI@Z  011f6660  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
