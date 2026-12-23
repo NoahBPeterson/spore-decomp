@@ -469,15 +469,7 @@ void Unwind_012145c0(Frame fp)
     ((T_7a9610*)((char*)fp - 0x10))->d();
 }
 
-// @ 0x01214650
-void Unwind_01214650(Frame fp)
-{
-    release_ref_01214320(fp, -0x24);
-    ((T_7a9610*)((char*)fp - 0x14))->d();
-    cleanup_delete(((void**)((char*)fp - 0x10))[0], g_tagUI13eb8a4);
-    cleanup_delete(((void**)((char*)fp - 0x10))[0], g_tagUI13eb8a4);
-    ((T_7a9610*)((char*)fp + 4))->d();
-}
+// @ 0x01214650 (source in src/game/SPEngine/SPGraphicsTextureUtilities.cpp)
 
 // @ 0x01214850 (source in match/slices/s0120ec10/s0120ec10.cpp)
 void Unwind_01214850(Frame fp)
