@@ -871,28 +871,43 @@ cSpatialObjectView* __stdcall MakeDefaultBeamProjectileView(void* pObject)
     return (cSpatialObjectView*)pView;
 }
 
+void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+struct Zero_00cc3000 { int v; Zero_00cc3000() : v(0) {} };
+struct SpatialEff_00cc3000 { void* Start(void* e, Zero_00cc3000 z, u32 id); };
+struct __declspec(novtable) View_00cc3000 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20();
+    virtual void SetObject(void* pObject);
+    char pad04[8];
+    void* mpObject;
+    char pad10[0x24];
+    __forceinline View_00cc3000() { ((cSpatialObjectView_s00cc_3220*)this)->ctor(); *(void**)this = g_1460740; }
+};
+struct Area_00cc3000 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48();
+    virtual int GetTargetID();
+    bool HasStart() { return ((cAoEAreaView*)this)->FUN_00cb5fe0() != 0; }
+};
 // @ 0x00cc3000
 cSpatialObjectView* __stdcall MakeDefaultAoEAreaView(void* pObject)
 {
-    cSpatialObjectView_s00cc_3220* pView = (cSpatialObjectView_s00cc_3220*)
-        operator new[](0x34, "Simulator/cDefaultAoEAreaView", 0, 0, 0, 0);
-    if (pView) {
-        pView->ctor();
-        pView->mpVtbl = g_1460740;
-    } else {
-        pView = nullptr;
+    View_00cc3000* pView = new("Simulator/cDefaultAoEAreaView", 0, 0, 0, 0) View_00cc3000;
+    Area_00cc3000* pArea = pObject ? (Area_00cc3000*)((IRefCounted*)pObject)->Query((const void*)0x4167194) : 0;
+    pView->SetObject(pObject);
+    if (((cAoEAreaView*)pArea)->FUN_00cb5fe0()) {
+        const u32 effect6020 = ((cAoEAreaView*)pArea)->FUN_00cb6020();
+        ((SpatialEff_00cc3000*)pView->mpObject)->Start((void*)effect6020, Zero_00cc3000(), 0x4178e6e);
     }
-    cAoEAreaView* pArea = nullptr;
-    if (pObject != nullptr)
-        pArea = (cAoEAreaView*)((IRefCounted*)pObject)->Query((const void*)0x4167194);
+    const u32 effect6060 = ((cAoEAreaView*)pArea)->FUN_00cb6060();
+    ((SpatialEff_00cc3000*)pView->mpObject)->Start((void*)effect6060, Zero_00cc3000(), 0x4178e6f);
 
-    VT_24_1(pView, pObject);
-    if (pArea->FUN_00cb5fe0())
-        ((Simulator::cSpatialObject*)pView->mpObject)->CreateAndStartEffect((void*)(pArea->FUN_00cb6020()), 0, (void*)(0x4178e6e));
-    ((Simulator::cSpatialObject*)pView->mpObject)->CreateAndStartEffect((void*)(pArea->FUN_00cb6060()), 0, (void*)(0x4178e6f));
-
-    if (VT_4C_0(pArea) != -1) {
-        u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(VT_4C_0(pArea));
+    if (pArea->GetTargetID() != -1) {
+        u8* noun = (u8*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(pArea->GetTargetID());
         if (noun) {
             Vector3 pos;
             pos.x = *(float*)(noun + 0xc4);

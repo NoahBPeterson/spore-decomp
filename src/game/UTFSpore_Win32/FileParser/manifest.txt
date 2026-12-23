@@ -29,3 +29,4 @@
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?Stop@FileWatcher_s0092f220@mig_0092f220@@QAE_NXZ  0092f5f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  ?UninitCopySpecs@@YAPAHPAH00@Z  0083fbc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/FileParser.cpp  __unwindfunclet$?FileParser_AddFilePath@@YIXPAHHPADH@Z$0  01217570  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/FileParser.cpp  ?Watch@FileWatcher@@QAEXIPBG@Z  0092f8b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

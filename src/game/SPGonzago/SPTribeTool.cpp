@@ -134,6 +134,7 @@ struct Worm {                                      // object at cPlanetModel +0x
 struct cPlanetModel {
     uint8_t pad04[0x24];                           // +0x00 .. +0x23
     Worm*   mp24;                                  // +0x24
+    Worm*   GetWorm() const { return mp24; }
     void* BuildSurfaceOrientation2(void* a, void* b);   // 0x00b7f250
 };
 struct PmBuf {                                     // the 16-byte scratch handed to PlanetModel
@@ -1025,9 +1026,7 @@ void cTribeTool::FUN_00c9d4d0()
     }
 
     if (combatant.m128) {
-        Worm* w = 0;
-        if ((cPlanetModel*)SP::PlanetModel())
-            w = ((cPlanetModel*)SP::PlanetModel())->mp24;
+        Worm* w = SP::PlanetModel() ? ((cPlanetModel*)SP::PlanetModel())->GetWorm() : 0;
         if (w && combatant.m128) {
             w->vf58((void*)combatant.m128, 1);
             combatant.m128 = 0;

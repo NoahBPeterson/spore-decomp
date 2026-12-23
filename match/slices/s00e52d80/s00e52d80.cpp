@@ -103,7 +103,7 @@ struct cCellGame17 {
   char       pad_5194[0x51b0 - 0x5194];
   int        mField_51b0;
   int        mField_51b4;
-  char       pad_51b8[0x51bc - 0x51b8];
+  float      mField_51b8;                  // approach timer
   float      mField_51bc;
   unsigned char mField_51c0;
   char       pad_51c1[0x51cc - 0x51c1];
@@ -376,15 +376,18 @@ void FUN_00e53860(char flag) {
 }
 
 // @ 0x00e538b0
+struct cMessageServer_00e538b0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void MessageSend(int id, void* data, int flags);
+};
 void FUN_00e538b0(char flag) {
-  void* ms = SP_MessageServer();
   if (flag) {
-    (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x5120264, 0, 0);
+    ((cMessageServer_00e538b0*)SP_MessageServer())->MessageSend(0x5120264, 0, 0);
     void* w = SubWindow(FindWin(0x447060c));
     Vis(w, 1);
     FUN_00e53660(2, 1);
   } else {
-    (*(void(__thiscall**)(void*, int, int, int))((char*)Vt(ms) + 0x14))(ms, 0x574f0a6, 0, 0);
+    ((cMessageServer_00e538b0*)SP_MessageServer())->MessageSend(0x574f0a6, 0, 0);
   }
 }
 
@@ -548,23 +551,103 @@ void FUN_00e52d80(float dt) {
   Vis7c(FindWin(0x5af4ae2), vis2);
 }
 
+struct cVec3_17 { float x, y, z; };
+struct cBox17 { cVec3_17 mMin, mMax; };
+struct cCell17 {                           // a cell of the cell game's object pool
+  char       pad_00[0x4c];
+  cVec3_17   mPosition;                    // +0x4c
+  float      mRadius;                      // +0x58
+  char       pad_5c[0x112 - 0x5c];
+  bool       mbField_112;                       // +0x112
+};
+extern cBox17 g_16b3c88;                   // the visible part of the cell world
+extern float g_13f94f4;                    // 1.7f
+extern "C" {
+  int      __cdecl FUN_00e573e0(void*, void*);
+  float    __cdecl FUN_00e50060();
+}
+
+static inline bool SphereTouchesBox17(const cVec3_17& center, float radius, const cBox17& box) {
+  float distance = 0.0f;
+  if (center.x < box.mMin.x) { float d = center.x - box.mMin.x; distance = d * d; }
+  else if (center.x > box.mMax.x) { float d = center.x - box.mMax.x; distance = d * d; }
+  if (center.y < box.mMin.y) { float d = center.y - box.mMin.y; distance += d * d; }
+  else if (center.y > box.mMax.y) { float d = center.y - box.mMax.y; distance += d * d; }
+  if (center.z < box.mMin.z) { float d = center.z - box.mMin.z; distance += d * d; }
+  else if (center.z > box.mMax.z) { float d = center.z - box.mMax.z; distance += d * d; }
+  return radius * radius >= distance;
+}
+
+// @ 0x00e5cd00  is a cell out of sight?
+static __declspec(noinline) bool FUN_00e5cd00(const cCell17* cell) {
+  cVec3_17 center = cell->mPosition;
+  if (SphereTouchesBox17(center, cell->mRadius * g_13f94f4 * 0.5f, g_16b3c88)) return false;
+  return true;
+}
+
 // @ 0x00e53460
-void FUN_00e53460(int idx) {
+static __declspec(noinline) void FUN_00e53460(int idx) {
   if (idx == 3) {
-    CellGame17()->mField_51bc = FUN_00e52b70();
+    float delay = FUN_00e52b70();
+    CellGame17()->mField_51bc = delay;
   } else {
     FUN_00e82690(0xc1fa4704, 1.0f);
     SP_PatchSoundStart("ui_mission_complete", 0);
   }
   CellGame17()->mpSlotData_5190->mRecords_80[idx].mType = 3;
   CellGame17()->mpSlotData_5190->mRecords_80[idx].mField_c = 5.0f;
-  if (idx == 0) {
+  switch (idx) {
+  case 0: {
     int v;
     { cGuard17 g; v = *(int*)((char*)FUN_00e4ce40(&g) + 0xdc); }
     if (v == 0) { FUN_00e53340(); return; }
     { cGuard17 g2; v = *(int*)((char*)FUN_00e4ce40(&g2) + 0xdc); }
     if (v == 1 || FUN_00e4fca0() == 2) FUN_00e7ce10(0x32, 1);
-  } else if (idx == 3) {
+    break;
+  }
+  case 3:
+    CellGame17()->mField_51b4 = -1;
+    CellGame17()->mField_51b0 = 0;
+    break;
+  }
+}
+
+template <typename T> static inline const T& Max17(const T& a, const T& b) { return a < b ? b : a; }
+
+// @ 0x00e5ff70  per-frame "approach player" timer update
+void FUN_00e5ff70(float dt) {
+  if (CellGame17()->mField_51b4 == -1) return;
+  cCell17* other;
+  {
+    cCellGame17* game = CellGame17();
+    int id = game->mField_51b0;
+    cCellSub17* __restrict cells = &game->mSub_1c;
+    other = (cCell17*)cells->Fn_b721d0(id);
+  }
+  cCell17* avatar;
+  {
+    cCellGame17* game = CellGame17();
+    int id = game->mField_411c;
+    cCellSub17* __restrict cells = &game->mSub_1c;
+    avatar = (cCell17*)cells->Fn_b721d0(id);
+  }
+  if (other && other->mbField_112 != true && avatar && FUN_00e573e0(avatar, other) == 3) {
+    if (FUN_00e5cd00(other)) {
+      float left = CellGame17()->mField_51b8 - dt;
+      CellGame17()->mField_51b8 = left;
+      if (!(left <= 0.0f)) return;
+      int mode = CellGame17()->mField_51b4;
+      if (mode == 3) FUN_00e53460(3);
+      else CellGame17()->mpSlotData_5190->mRecords_80[mode].mType = 3;
+      CellGame17()->mField_51b4 = -1;
+      CellGame17()->mField_51b0 = 0;
+    } else {
+      CellGame17()->mField_51b8 = Max17(CellGame17()->mField_51b8, FUN_00e50060());
+    }
+  } else {
+    int mode = CellGame17()->mField_51b4;
+    if (mode == 3) FUN_00e53460(3);
+    else if (mode != -1) CellGame17()->mpSlotData_5190->mRecords_80[mode].mType = 3;
     CellGame17()->mField_51b4 = -1;
     CellGame17()->mField_51b0 = 0;
   }

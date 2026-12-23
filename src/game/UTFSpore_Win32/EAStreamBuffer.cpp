@@ -418,20 +418,19 @@ bool StreamBuffer::SetStream(IStream_s0093_a9d0* pStream)
         }
         if (pStream != 0) {
             pStream->AddRef();
-            if (pStream->GetAccessFlags() == 0) {
-                result = false;
-            } else {
+            if (pStream->GetAccessFlags() != 0) {
                 size_type pos = pStream->GetPosition(0);
                 mnPositionExternal = pos;
                 mnPositionInternal = pos;
+            } else {
+                result = false;
             }
         }
         if (mpStream != 0)
             mpStream->Release();
         mpStream = pStream;
-        return result;
     }
-    return true;
+    return result;
 }
 }}  // namespace EA::IO
 

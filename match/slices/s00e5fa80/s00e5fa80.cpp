@@ -37,10 +37,6 @@ int   FUN_00e5fa00(int a, int b, int flags, void* out);
 float* FUN_00e5eb20(void* out, int cell);              // 0x00e5eb20
 void  FUN_00e5aab0(float* out, int id);                // 0x00e5aab0
 char  FUN_00e5aae0(float* out);                        // 0x00e5aae0 (out in ESI)
-int   FUN_00e573e0(void* a, void* b);                  // 0x00e573e0
-char  FUN_00e5cd00(void* cell);                        // 0x00e5cd00 (arg in EAX)
-float FUN_00e50060();                                  // 0x00e50060
-void  FUN_00e53460();                                  // 0x00e53460
 
 // @ 0x00e5fa80  counts/sums the per-type cell limits into a 5-float stride array
 // (the destination base arrives in EDI, a custom register ABI)
@@ -196,47 +192,3 @@ store:
     return out;
 }
 
-// @ 0x00e5ff70  per-frame "approach player" timer update
-void FUN_00e5ff70(float dt)
-{
-    int state = I(gspCellGame, 0x51b4);
-    if (state == -1)
-        return;
-
-    void* other = ((ObjectPool*)((char*)gspCellGame + 0x1c))->GetSafe(I(gspCellGame, 0x51b0));
-    void* avatar = ((ObjectPool*)((char*)gspCellGame + 0x1c))->GetSafe(I(gspCellGame, 0x411c));
-
-    if (other == 0 || B(other, 0x112) == 1 || avatar == 0 ||
-        FUN_00e573e0(avatar, other) != 3) {
-        state = I(gspCellGame, 0x51b4);
-        if (state == 3)
-            goto doState3;
-        if (state == -1)
-            goto clear;
-    } else {
-        if (FUN_00e5cd00(other) == 0) {
-            float v = FUN_00e50060();
-            float local = v;
-            float* p = &local;
-            if (!(F(gspCellGame, 0x51b8) < v))
-                p = (float*)(gspCellGame + 0x51b8);
-            F(gspCellGame, 0x51b8) = *p;
-            return;
-        }
-        float left = F(gspCellGame, 0x51b8) - dt;
-        F(gspCellGame, 0x51b8) = left;
-        if (!(left <= 0.0f))
-            return;
-        state = I(gspCellGame, 0x51b4);
-        if (state == 3) {
-        doState3:
-            FUN_00e53460();
-            goto clear;
-        }
-    }
-
-    *(int*)(I(gspCellGame, 0x5190) + (state + 8) * 0x10) = 3;
-clear:
-    I(gspCellGame, 0x51b4) = -1;
-    I(gspCellGame, 0x51b0) = 0;
-}

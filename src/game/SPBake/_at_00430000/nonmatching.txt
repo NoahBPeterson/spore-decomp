@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
 004346b0  1237  partial reconstruction (many sub-object ctors/EASTL vectors omitted, size 1401 vs 3535 bytes); /Od /Ob1 /arch:SSE frame, no EH
-004362a0  118  GetWorldTransform: orig has 0xe0 frame, inline-this temp at -0xe0 with uninit-local copy; not reproduced
-004363d0  118  GetAccumulatedTransform: same inline-this temp / frame layout puzzle as 004362a0

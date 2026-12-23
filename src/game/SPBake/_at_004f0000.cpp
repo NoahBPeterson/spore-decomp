@@ -125,7 +125,7 @@ extern "C" void* DAT_015db080;
 extern "C" double __cdecl sqrt(double);
 float Fract(float x, float* pFloor);                // 0x004fa520
 float Determinant(const float* m);                  // 0x004fc680
-Matrix33* InvertScaled(Matrix33* out, const float* in, float* pDet);  // 0x004fc990
+Matrix33* InvertScaled(Matrix33* out, const float (*in)[3], float* pDet);  // 0x004fc990
 struct IntVector {
     int* mpBegin;
     int* mpEnd;
@@ -1107,7 +1107,7 @@ float Determinant(const float* m)
 Matrix33* InvertMatrix(Matrix33* out, const float* in)
 {
     float det;
-    InvertScaled(out, in, &det);
+    InvertScaled(out, (const float (*)[3])in, &det);
     return out;
 }
 
@@ -1661,28 +1661,33 @@ void __thiscall PtrVector_s004fc720::Insert(uint32_t* pos, const uint32_t* value
 // ---------------------------------------------------------------------------
 // Matrix inverse, moved from match/slices/s004fb880/s004fb880.cpp.
 // ---------------------------------------------------------------------------
-// @ 0x004fc990
-Matrix33* InvertScaled(Matrix33* out, const float* in, float* pDet)
+inline void SetElement(Matrix33& m, int row, int col, float value)
 {
-    *pDet = Determinant(in);
-    if (*pDet != 0.0f) {
-        float inv[9];
+    Vector3& axis = (&m.xAxis)[row];
+    axis[col] = value;
+}
+
+// @ 0x004fc990
+Matrix33* InvertScaled(Matrix33* out, const float (*in)[3], float* pDet)
+{
+    *pDet = Determinant(in[0]);
+    if (*pDet == 0.0f) {
+        return out;
+    } else {
+        Matrix33 inv;
         for (int i = 0; i < 3; ++i) {
             for (int j = 0; j < 3; ++j) {
                 int i1 = (i + 1) % 3;
                 int i2 = (i + 2) % 3;
                 int j1 = (j + 1) % 3;
                 int j2 = (j + 2) % 3;
-                inv[j * 3 + i] =
-                    (*(const float*)((const char*)in + i1 * 0xc + j1 * 4) *
-                     *(const float*)((const char*)in + i2 * 0xc + j2 * 4)
-                    - *(const float*)((const char*)in + i2 * 0xc + j1 * 4) *
-                      *(const float*)((const char*)in + i1 * 0xc + j2 * 4)) / *pDet;
+                SetElement(inv, j, i, (in[i1][j1] * in[i2][j2] - in[i2][j1] * in[i1][j2]) / *pDet);
             }
         }
-        out->Assign(*(const Matrix33*)inv);
+        ScratchSlots<11>();
+        out->Assign(inv);
+        return out;
     }
-    return out;
 }
 
 // ---------------------------------------------------------------------------

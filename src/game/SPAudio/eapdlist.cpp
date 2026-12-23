@@ -403,8 +403,10 @@ void list_append_list(t_alist_obj* x, t_symbol s, int argc, t_atom* argv)
 namespace EA { namespace Audio { namespace Eapd {
 void list_append_anything(t_alist_obj* x, t_symbol s, int argc, t_atom* argv)
 {
+    // The stored list is not written through outv or argv. __restrict on this first read gives retail's lea operand order.
+    const t_alist* __restrict list = &x->a;
     t_atom* outv;
-    int outc = x->a.count + argc + 1;
+    int outc = list->count + argc + 1;
     if (outc < 100)
         outv = (t_atom*)_alloca(outc * sizeof(t_atom));
     else

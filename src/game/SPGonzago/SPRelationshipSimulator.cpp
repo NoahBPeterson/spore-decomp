@@ -3117,25 +3117,27 @@ float SP::cRelationshipManager::RecordFoughtEnemyEvent(unsigned int id, unsigned
     RelBook* book = reinterpret_cast<RelBook*>(this);
     if (value > 0.0f) {
         SP::cCivilization* player = SP::NounManager()->GetPlayerCivilization();
-        if (player && player->GetPoliticalID() == enemyId) {
-            // Civilizations that hate id and do not hate the player count the attack on the player, too.
-            eastl::vector<SP::cCivilization*>& civs = *((::cGameNounManager*)SP::NounManager())->GetCivilizationList();
-            int count = (int)civs.size();
-            for (int i = 0; i < count; ++i) {
-                SP::cCivilization* civ = civs[i];
-                if (civ->GetPoliticalID() != id && civ->GetPoliticalID() != enemyId &&
-                    book->GetRelLevel(civ->GetPoliticalID(), id, 1) <= 0) {
-                    uint32_t civId = civ->GetPoliticalID();
-                    if (book->GetRelLevel(civId, enemyId, 1) > 1)
-                        RecordEvent(civ->GetPoliticalID(), enemyId, SP::kREFoughtEnemy, value);
+        if (player != 0) {
+            if (player->GetPoliticalID() == enemyId) {
+                // Civilizations that hate id and do not hate the player count the attack on the player, too.
+                eastl::vector<SP::cCivilization*>& civs = *((::cGameNounManager*)SP::NounManager())->GetCivilizationList();
+                int count = (int)civs.size();
+                for (int i = 0; i < count; ++i) {
+                    SP::cCivilization* civ = civs[i];
+                    if (civ->GetPoliticalID() != id && civ->GetPoliticalID() != enemyId &&
+                        book->GetRelLevel(civ->GetPoliticalID(), id, 1) <= 0) {
+                        uint32_t civId = civ->GetPoliticalID();
+                        if (book->GetRelLevel(civId, enemyId, 1) > 1)
+                            RecordEvent(civ->GetPoliticalID(), enemyId, SP::kREFoughtEnemy, value);
+                    }
                 }
-            }
-            float fought = book->FindRelFeedback(book->A1ab0(id, enemyId), id, enemyId, SP::kREFoughtEnemy);
-            if (fought > 0.0f) {
-                float forgiven = value;
-                if (forgiven > fought)
-                    forgiven = fought;
-                book->RecordEventInTree(book->A1ab0(id, enemyId), id, enemyId, SP::kREFoughtEnemy, -forgiven);
+                float fought = book->FindRelFeedback(book->A1ab0(id, enemyId), id, enemyId, SP::kREFoughtEnemy);
+                if (fought > 0.0f) {
+                    float forgiven = value;
+                    if (forgiven > fought)
+                        forgiven = fought;
+                    book->RecordEventInTree(book->A1ab0(id, enemyId), id, enemyId, SP::kREFoughtEnemy, -forgiven);
+                }
             }
         }
     }

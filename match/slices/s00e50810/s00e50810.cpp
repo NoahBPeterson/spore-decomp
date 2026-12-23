@@ -306,9 +306,10 @@ void FUN_00e50d50(float dt) {
 
 // @ 0x00e50ed0
 float FUN_00e50ed0(float a) {
-  float a2 = a * a;
-  float q = a2 * 3.0f;
-  float p = (a2 * a) * 2.0f;
+  float q = a * a;
+  float p = q * a;
+  q *= 3.0f;
+  p *= 2.0f;
   return ((p - q) + 1.0f) * 0.3f + (q - p);
 }
 
