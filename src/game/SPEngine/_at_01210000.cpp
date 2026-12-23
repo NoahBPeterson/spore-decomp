@@ -1073,21 +1073,7 @@ void Unwind_01216ee0_handler()
     Handler_FuncInfo(0x01504cf0);
 }
 
-// @ 0x01216fe0  (eleven tagged deletes of the first argument, FuncInfo 0x01504e20)
-void Unwind_01216fe0(Frame fp)
-{
-    Del(fp, 0x08, g_tag1414554);
-    Del(fp, 0x08, g_tag1414540);
-    Del(fp, 0x08, g_tag141452c);
-    Del(fp, 0x08, g_tag1414518);
-    Del(fp, 0x08, g_tag1414504);
-    Del(fp, 0x08, g_tag14144ec);
-    Del(fp, 0x08, g_tag14144d4);
-    Del(fp, 0x08, g_tag14144bc);
-    Del(fp, 0x08, g_tag14144a8);
-    Del(fp, 0x08, g_tag1414490);
-    Del(fp, 0x08, g_tag141447c);
-}
+// @ 0x01216fe0 (source in src/game/SPEngine/_at_007e0000.cpp)
 
 // @ 0x012171f0  (tagged delete of [ebp-0x10], FuncInfo 0x01504fa8)
 void Unwind_012171f0(Frame fp)
