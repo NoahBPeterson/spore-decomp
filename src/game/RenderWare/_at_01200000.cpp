@@ -3996,9 +3996,10 @@ void hkUnionFind::assignGroups(hkArrayInt& out)
     for (int i = 0; i < m_array->m_size; ++i) {
         int v = m_array->m_data[i];
         if (v < 0) {
+            int nv = -v;
             if (out.m_size == ((unsigned)out.m_capacityAndFlags & 0x3fffffff))
                 hkArrayUtil::_reserveMore(&out, 4);
-            out.m_data[out.m_size] = -v;
+            out.m_data[out.m_size] = nv;
             out.m_size = out.m_size + 1;
             m_array->m_data[i] = next;
             ++next;
