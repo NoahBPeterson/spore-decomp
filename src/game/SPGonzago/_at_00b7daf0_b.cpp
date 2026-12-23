@@ -99,7 +99,7 @@ struct UF_s00b7e6f0 {
   uint16_t* mEnd;     // +4
   void FUN_00b7e150(uint16_t a, uint16_t b);
   uint16_t FUN_00b7e6f0(uint16_t a, uint16_t b);
-  uint16_t FUN_00b7e790(int limit, uint16_t seed);
+  int FUN_00b7e790(int limit, uint32_t seed);
 };
 
 struct cVecObj {

@@ -5108,7 +5108,7 @@ struct UF_s00b7e6f0 {
   uint16_t* mEnd;     // +4
   void FUN_00b7e150(uint16_t a, uint16_t b);   // defined in _at_00b7daf0_b.cpp: retail compiles its caller 0x00b7e6f0 without its body
   uint16_t FUN_00b7e6f0(uint16_t a, uint16_t b);
-  uint16_t FUN_00b7e790(int limit, uint16_t seed);   // returns the number of roots
+  int FUN_00b7e790(int limit, uint32_t seed);   // returns the number of roots
   int Size() const { return (int)(mEnd - mParent); }
   uint16_t Find(uint16_t i)
   {
@@ -5187,14 +5187,14 @@ uint16_t UF_s00b7e6f0::FUN_00b7e6f0(uint16_t a, uint16_t b)
   return r;
 }
 // @ 0x00b7e790
-uint16_t UF_s00b7e6f0::FUN_00b7e790(int limit, uint16_t seed)
+int UF_s00b7e6f0::FUN_00b7e790(int limit, uint32_t seed)
 {
   for (int i = 0, n = Min_s00b7e6f0(limit, Size()); i < n; ++i)
     mParent[i] = Find(mParent[i]);
-  uint16_t count = 0;
+  int count = 0;
   for (int j = 0, n = Min_s00b7e6f0(limit, Size()); j < n; ++j) {
     if (mParent[j] == j)
-      mParent[j] = (uint16_t)(count++ & seed);
+      mParent[j] = (uint16_t)(seed & count++);
     else
       mParent[j] = mParent[mParent[j]];
   }
