@@ -2355,6 +2355,7 @@ void __cdecl CloseStyleRecord(int handle);                                  // 0
 __declspec(noinline) bool LoadTextStyles(int resId, int mode)
 {
     EA::Text::GetFontServer(1);
+    bool ok = true;
     TextStyleManager* sm = EA::Text::GetStyleManager(1);
     StyleResKey key;
     key.instanceID = resId;
@@ -2370,7 +2371,6 @@ __declspec(noinline) bool LoadTextStyles(int resId, int mode)
         _ReadWriteBarrier();
         rec->Read(begin, (unsigned int)(end - begin));
         CloseStyleRecord(handle);
-        bool ok;
         {
             TextStyleReaderFull reader(sm, begin, end);
             reader.mpCallback = sTextStyleCallback;
@@ -2379,9 +2379,8 @@ __declspec(noinline) bool LoadTextStyles(int resId, int mode)
             ok = (reader.mErrorCount == 0);
         }
         buf.FreeBuf(begin);
-        return ok;
     }
-    return true;
+    return ok;
 }
 
 // @ 0x00815ce0

@@ -2596,10 +2596,9 @@ struct String5 {
         }
     }
     void swap(String5& x) {
-        wchar_t* t;
-        t = mpBegin; mpBegin = x.mpBegin; x.mpBegin = t;
-        t = mpEnd; mpEnd = x.mpEnd; x.mpEnd = t;
-        t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
+        EA::XHTML::Style::SwapPtr(mpBegin, x.mpBegin);
+        EA::XHTML::Style::SwapPtr(mpEnd, x.mpEnd);
+        EA::XHTML::Style::SwapPtr(mpCapacity, x.mpCapacity);
     }
 };
 
@@ -2616,6 +2615,7 @@ struct Reader5 {
 struct Selector5 {
     Selector5() : mpNext(0) {}
     virtual void Matches() {}
+    virtual void Slot04() {}
     virtual int GetLength() { return 0; }
     Selector5* mpNext;
 };
@@ -2632,6 +2632,7 @@ struct DescendantSelector5 : Selector5 { DescendantSelector5(Selector5* c) : mCh
 
 struct SelectorList5 {
     SelectorList5() : mpFirst(0), mpLast(0) {}
+    void Clear() { mpFirst = mpLast = 0; }
     Selector5* mpFirst;
     Selector5* mpLast;
     void AppendInline(Selector5* p) {
@@ -2649,9 +2650,12 @@ struct PropertyList5 { void Add(Property5* p) { p->mpNext = mpFirst; mpFirst = p
 struct Setter5 { Setter5(uint32_t fn) { mWords[0]=fn; mWords[1]=0; mWords[2]=0; mWords[3]=0; } uint32_t mWords[4]; };
 struct Length5 { float mValue; int mUnits; };
 
-struct SelectorGroup5 { SelectorGroup5() : mpField0(0), mpField4(0) {} void* mpField0; void* mpField4; };
+struct SelectorGroup5 { void* mpField0; void* mpField4; };
 struct RuleNode5 {
-    RuleNode5(Selector5* s, SelectorGroup5* g) : mpNext(0), mpSelector(s), mpGroup(g), mLength(0) {}
+    RuleNode5(Selector5* s, SelectorGroup5* g) : mpNext(0), mpSelector(s), mpGroup(g), mLength(0) {
+        for (Selector5* p = s; p != 0; p = p->mpNext)
+            mLength += p->GetLength();
+    }
     void* mpNext; Selector5* mpSelector; SelectorGroup5* mpGroup; int mLength;
 };
 struct Stylesheet5 { void AppendNode(void* pNode); };
@@ -2874,16 +2878,13 @@ void* Parser55::ParseSelectorList(Stylesheet5* pSheet)
             pGroup = new (mAllocator) SelectorGroup5();
 
         RuleNode5* pNode = new (mAllocator) RuleNode5(list.mpFirst, pGroup);
-        for (Selector5* pSel = list.mpFirst; pSel != 0; pSel = pSel->mpNext)
-            pNode->mLength += pSel->GetLength();
         pSheet->AppendNode(pNode);
 
         if (mToken != 0x13)
             return pGroup;
 
         Consume();
-        list.mpFirst = 0;
-        list.mpLast = 0;
+        list.Clear();
         if (!ParseSelector(&list)) {
             Error(0x23b000a);
             SkipRestOfRule();
@@ -2943,12 +2944,15 @@ bool Parser55::ParseFontSize(PropertyList5* pList)
 // compile with exactly the same type shapes (the game's main tree uses richer stand-ins).
 namespace s008f6620 {
 
+using EA::XHTML::Style::SymbolEntry;
+using EA::XHTML::Style::EqualRange;
+
 extern "C" const char gTableBgRepeat[];
 extern "C" const char gTableFontStyle[];
 extern "C" const char gTableFontWeight[];
 extern "C" const char gTableFontSize[];
 extern "C" const char gTableVAlign[];
-extern "C" const char gTableTextDecor[];
+extern "C" const SymbolEntry gTableTextDecor[];
 
 struct Length2 {
     Length2() {}
@@ -3072,7 +3076,6 @@ public:
     bool MatchSymbolWeight(const void* pTable, unsigned* pValue);
     bool MatchSymbolSize(const void* pTable, Length2* pValue);
     bool MatchSymbolFontSize(const void* pTable, unsigned* pValue);
-    bool MatchSymbolTextDecor(const void* pTable, unsigned* pValue);
     void ParseFontFamily(PropertyList2* pList);
     bool ParseBackgroundImage(PropertyList2* pList);
     bool ParseBackgroundRepeat(PropertyList2* pList);
@@ -3088,6 +3091,30 @@ public:
     String2  mTokenValue;
     void*    mpErrorListener;
     StackAllocator2* mAllocator;
+
+    // MatchSymbol<unsigned, 4>: the keyword's value from a sorted table, consuming the token
+    __forceinline bool MatchSymbolTextDecor(const SymbolEntry* pTable, unsigned* pValue)
+    {
+        if (mToken == 3) {
+            const wchar_t* key = mReader.mMatchText.mpBegin;
+            const SymbolEntry* range[2];
+            EqualRange(range, pTable, pTable + 4, &key);
+            if (range[0] + 1 == range[1]) {
+                *pValue = (unsigned)range[0]->mInt;
+                Advance();
+                return true;
+            }
+        }
+        return false;
+    }
+    bool MatchIdent(const wchar_t* pIdent)
+    {
+        if (mToken == 3 && wcscmp(pIdent, mReader.mMatchText.mpBegin) == 0) {
+            Advance();
+            return true;
+        }
+        return false;
+    }
 };
 
 // @ 0x008f6620
@@ -3399,16 +3426,14 @@ bool Parser2::ParseBackground(PropertyList2* pList)
 bool Parser2::ParseTextDecoration(PropertyList2* pList)
 {
     unsigned flags = 0;
-    short none = 0;
-    while (mToken == 3) {
+    unsigned short none = 0;
+    for (;;) {
         unsigned value;
         if (MatchSymbolTextDecor(gTableTextDecor, &value)) {
-            Advance();
             flags |= value;
-        } else if (wcscmp(L"none", mReader.mMatchText.mpBegin) == 0) {
-            Advance();
+        } else if (MatchIdent(L"none")) {
             flags = 0;
-            none = -1;
+            none = 0xffff;
         } else {
             break;
         }
@@ -3417,7 +3442,7 @@ bool Parser2::ParseTextDecoration(PropertyList2* pList)
             Advance();
         }
     }
-    if ((short)flags != 0 || none != 0) {
+    if ((unsigned short)flags != 0 || (unsigned short)none != 0) {
         pList->Add(CreatePropertyFunc_u162(mAllocator, Setter2((int)FUN_008f28c0),
                                             (unsigned short)flags, (unsigned short)none));
     }

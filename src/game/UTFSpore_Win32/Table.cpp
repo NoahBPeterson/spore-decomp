@@ -291,6 +291,7 @@ struct TypesetterStorage : public EA::Text::Typesetter {
 };
 
 struct ItemList : public eastl::intrusive_list<Item> {
+    ItemList() { mAnchor.mpNext = mAnchor.mpPrev = &mAnchor; }
     void Destroy();  // 0x00620230 (eastl::intrusive_list_base::~intrusive_list_base)
     bool empty() const { return mAnchor.mpPrev == &mAnchor; }
 };
@@ -432,9 +433,6 @@ public:
     __forceinline ContainerItem(Page* pPage, DOM::Element* pElement, int nType)
         : Item(pPage, nType)
     {
-        mChildItems.mAnchor.mpNext = &mChildItems.mAnchor;
-        eastl::intrusive_list_node* pAnchor = &mChildItems.mAnchor;
-        pAnchor->mpPrev = pAnchor;
         mpElement = pElement;
     }
     virtual void MeasureContent(SizingContext& sc, Style::StyleState& style);        // +0x20, 0x008eaa90
@@ -466,6 +464,7 @@ public:
     };
 };
 
+inline void ClearRect(EA::RectT<float>& r) { r.mLeft = 0.0f; r.mTop = 0.0f; r.mRight = 0.0f; r.mBottom = 0.0f; }
 class Block : public ContainerItem {
 public:
     Block(Page* pPage, DOM::Element* pElement, int nType);                           // 0x008e7f90
@@ -990,22 +989,10 @@ Block::Block(Page* pPage, DOM::Element* pElement, int nType)
     mpBackground = 0;
     mpNextFloat = 0;
 
-    mOuterRect.mLeft = 0.0f;
-    mOuterRect.mTop = 0.0f;
-    mOuterRect.mRight = 0.0f;
-    mOuterRect.mBottom = 0.0f;
-    mBorderRect.mLeft = 0.0f;
-    mBorderRect.mTop = 0.0f;
-    mBorderRect.mRight = 0.0f;
-    mBorderRect.mBottom = 0.0f;
-    mPaddingRect.mLeft = 0.0f;
-    mPaddingRect.mTop = 0.0f;
-    mPaddingRect.mRight = 0.0f;
-    mPaddingRect.mBottom = 0.0f;
-    mContentRect.mLeft = 0.0f;
-    mContentRect.mTop = 0.0f;
-    mContentRect.mRight = 0.0f;
-    mContentRect.mBottom = 0.0f;
+    ClearRect(mOuterRect);
+    ClearRect(mBorderRect);
+    ClearRect(mPaddingRect);
+    ClearRect(mContentRect);
 }
 }}}  // namespace EA::XHTML::Layout
 

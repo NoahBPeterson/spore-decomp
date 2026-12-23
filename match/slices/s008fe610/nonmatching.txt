@@ -1,4 +1,3 @@
-008fe830  16  ResourceCache ctor: store order/register use differs (edi=this+0x14 inline memset arg)
 008feba0  22  ResourceCache::Find: complete; edi (node) reloaded after inlined splice stores
 008fec20  323  ResourceCache::Insert: complete; original keeps the bool result in a reused param slot
 008ff270  139  Register handlers: complete; ebx/edi allocation and flag load order differ

@@ -1549,22 +1549,17 @@ bool VuMeter_Init(VuMeter* p)
     FUN_00a16870(p, 0x48);
     p->mb159 = false;
     p->m3c = (int)(p->mOwner->mGain * 0.01f);
-    float* slots = &p->mSlots[0];
-    const float zero = 0.0f;
-    for (int i = 0x13; i != 0; --i) {
-        slots[0] = 0.0f;
-        slots += 2;
-    }
+    for (int i = 0; i < 0x13; i++)
+        p->mSlots[i * 2] = 0.0f;
     p->mb158 = false;
-    p->Reset();
+    ((Fx*)p)->ClearState();
     p->m40 = 0;
-    p->mA[0] = 0.0f; p->mB[0] = 0.0f;
-    p->mA[1] = 0.0f; p->mB[1] = 0.0f;
-    p->mA[2] = 0.0f; p->mB[2] = 0.0f;
-    p->mA[3] = 0.0f; p->mB[3] = 0.0f;
-    p->mA[4] = 0.0f; p->mB[4] = 0.0f;
-    p->mA[5] = 0.0f; p->mB[5] = 0.0f;
-    if (p->mOwner->mTimers.AddTimer(p->mTimerKey, (void*)FUN_00a16290, p, "VuMeter", 1, 1))
+    for (int j = 0; j < 6; j++) {
+        p->mA[j] = 0.0f;
+        p->mB[j] = 0.0f;
+    }
+    VuOwner* o = p->mOwner;
+    if (o->mTimers.AddTimer(p->mTimerKey, (void*)FUN_00a16290, p, "VuMeter", 1, 1))
         return false;
     p->mb159 = true;
     return true;

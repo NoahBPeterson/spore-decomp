@@ -1738,7 +1738,7 @@ template<class T, int N> struct FixedVector {
     int      mBufferHeader;
     T        mBuffer[N];
 
-    __forceinline FixedVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + N), mBufferHeader(0) {}
+    __forceinline FixedVector() : mpBegin(mBuffer), mpEnd(mBuffer) { mBufferHeader = 0; mpCapacity = mBuffer + N; }
     __forceinline ~FixedVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct Sim { char pad20[0x20]; int m_20; };
@@ -5813,41 +5813,35 @@ void FUN_00b49730(void* pAgent)
   }
 }
 
+inline C* Cast_00b498d0(C* p) { return p ? p->GetComponent(0xce9f6639) : 0; }
+inline const float& MinRef_00b498d0(const float& a, const float& b) { return b < a ? b : a; }
 // @ 0x00b498d0
 void FUN_00b498d0(ActionCtx* param_1)
 {
-    C* c;
-    if (param_1->m_creature != 0) {
-        c = param_1->m_creature->GetComponent(0xce9f6639);
-        if (c != 0) {
-            if (c->m_f90 == 0) return;
-            if (c->FUN_00c0c2f0() < 2) return;
-        }
-    } else {
-        c = 0;
+    C* c = Cast_00b498d0(param_1->m_creature);
+    if (c) {
+        if (c->m_f90 == 0) return;
+        if (c->FUN_00c0c2f0() < 2) return;
     }
 
     if (GetSim_s00b4_98d0()->m_20 != 0
         || BitTest(&c->m_b58, 9)
         || c->Flag388()
-        || SP::GetCurrentGameMode() == SP::kSpaceMode)
+        || SP::GetCurrentGameMode() == (uint32_t)&g_Mode_1654c05)
     {
-        uint32_t slot;                                  // placeholder for the f temp slot
         float f = param_1->m_creature->GetRadius();
         float hi = f + 2.0f;
         float lo = f * 1.5f;
-        (void)slot;
-        float* p = &hi;
-        if (lo <= hi) p = &lo;
+        const float& r = MinRef_00b498d0(lo, hi);
 
-        FixedVector<Found*, 256> list;
         ObjectFinder* finder = GetObjectFinder();
-        finder->Query(param_1->m_creature->GetDirection(), &list, 0x1f, *p, 0, 0);
+        FixedVector<Found*, 256> list;
+        finder->Query(param_1->m_creature->GetDirection(), &list, 0x1f, r, 0, 0);
 
-        for (Found** it = list.mpBegin; it != list.mpEnd; ++it) {
+        for (Found **it = list.mpBegin, **itEnd = list.mpEnd; it != itEnd; ++it) {
             Found* o = *it;
             if (o->m_88 == 3 && (o->m_34 & 1)) continue;
-            FUN_00b48f20(param_1, hi, (char*)o + 0x38, o->m_44);
+            FUN_00b48f20(param_1, f, (char*)o + 0x38, o->m_44);
         }
     }
 }
@@ -7930,11 +7924,15 @@ __forceinline char* GetTarget(char* obj)
     return tg;
 }
 
+extern "C" char g_1654c10_b4ead0[];
+extern "C" char g_1186577_b4ead0[];
+struct V3_b4ead0 { float x, y, z; };
+inline float Dot_b4ead0(const V3_b4ead0& a, const V3_b4ead0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 // @ 0x00b4ead0
 void __cdecl FUN_00b4ead0(char* a1, char* a2, char a3, float* a4)
 {
     if (a3 != 0) {
-        if (SP::GetCurrentGameMode() == 0x1654c10) {
+        if (SP::GetCurrentGameMode() == (u32)&g_1654c10_b4ead0) {
             cCollisionInfo info;
             FUN_00b4d470((char*)&info, (char*)a4);
             info.collisionType = 2;
@@ -7953,23 +7951,23 @@ void __cdecl FUN_00b4ead0(char* a1, char* a2, char a3, float* a4)
         if (SP::AudioSystem() != 0) {
             char* t1;
             if (a1 != 0) {
-                t1 = ((FnGetByName)(*(void**)(*(u32*)a1 + 0xc)))(a1, (char*)0x1186577);
+                t1 = ((FnGetByName)(*(void**)(*(u32*)a1 + 0xc)))(a1, g_1186577_b4ead0);
             } else {
                 t1 = 0;
             }
             char* t2;
             if (a2 != 0) {
-                t2 = ((FnGetByName)(*(void**)(*(u32*)a2 + 0xc)))(a2, (char*)0x1186577);
+                t2 = ((FnGetByName)(*(void**)(*(u32*)a2 + 0xc)))(a2, g_1186577_b4ead0);
             } else {
                 t2 = 0;
             }
             char* ch1 = *(char**)(t1 + 0x58);
             char* tg1 = (ch1 != 0) ? ch1 : *(char**)(t1 + 0x54);
             FUN_00b4e620((u32)tg1,
-                         -((a4[9] * a4[1] + a4[10] * a4[2]) + a4[8] * a4[0]),
+                         -Dot_b4ead0(*(const V3_b4ead0*)(a4 + 8), *(const V3_b4ead0*)a4),
                          *(float*)(t1 + 0x8c) * a4[0x18],
                          (u32)GetTarget(t2),
-                         (a4[0xd] * a4[1] + a4[0xe] * a4[2]) + a4[0xc] * a4[0],
+                         Dot_b4ead0(*(const V3_b4ead0*)(a4 + 0xc), *(const V3_b4ead0*)a4),
                          *(float*)(t2 + 0x8c) * a4[0x19],
                          a4 + 4);
         }

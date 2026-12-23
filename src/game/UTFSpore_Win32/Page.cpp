@@ -1205,19 +1205,32 @@ EA::Text::TextStyle* EA::XHTML::Layout::Page::GetTextStyle(EA::XHTML::Style::Sty
 }
 
 // @ 0x008ec5e0
+struct FixedWString96_008ec5e0 : EA::XHTML::Layout::WString {
+    int mAllocator;
+    wchar_t* mpPool;
+    wchar_t mBuffer[96];
+    __forceinline FixedWString96_008ec5e0()
+    {
+        mpPool = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mBuffer + 96;
+        *mpBegin = 0;
+    }
+    __forceinline ~FixedWString96_008ec5e0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin) {
+            if (mpBegin != mpPool)
+                operator delete[](mpBegin);
+        }
+    }
+};
 void EA::XHTML::Layout::Page::LoadImage(EA::XHTML::Layout::ImageRequester* pRequester,
                                         const wchar_t* pURL)
 {
     if (!mpResourceProvider)
         return;
 
-    wchar_t buf[96];
-    WString url;
-    url.mpBegin = buf;
-    url.mpEnd = buf;
-    url.mpCapacity = buf + 96;
-    buf[0] = 0;
-    const wchar_t* pBuf = buf;
+    FixedWString96_008ec5e0 url;
 
     const wchar_t* pBase = mpDocument->mpBaseURI;
     if (!pBase)
@@ -1230,12 +1243,6 @@ void EA::XHTML::Layout::Page::LoadImage(EA::XHTML::Layout::ImageRequester* pRequ
     mpResourceProvider->Request(&pRequester->mnJobId, url.mpBegin,
                                 reinterpret_cast<void*>(&ImageRequestCallbackThunk), this,
                                 mpDocument->mpErrorListener, 0);
-
-    wchar_t* pData = url.mpBegin;
-    if (static_cast<int>(static_cast<unsigned int>(url.mpCapacity - pData) & 0xfffffffe) > 2) {
-        if (pData && pData != pBuf)
-            operator delete(pData);
-    }
 }
 
 extern void* gpEmptyBucketArray[2];

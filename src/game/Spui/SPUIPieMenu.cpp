@@ -1353,13 +1353,16 @@ void cSPUIPieMenu::ReloadIcons()
             } else if (id == 0x8096020) {
                 AssignRef(mpBoundsWin.p, q);
             } else if (id != 0) {
-                ScopedAutoRef tmp(q);
+                PieWindow* icon = q;
+                q->AddRef();
                 if (icons->mpEnd < icons->mpCapacity) {
                     PieWindow** d = icons->mpEnd++;
                     if (d) { *d = q; q->AddRef(); }
                 } else {
-                    icons->DoInsertValue(icons->mpEnd, &tmp.p);
+                    icons->DoInsertValue(icons->mpEnd, &icon);
+                    q = icon;
                 }
+                if (q) q->Release();
             }
         }
     }

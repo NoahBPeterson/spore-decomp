@@ -3,4 +3,3 @@
 00644040 576 Hub::Update(vector<Key3>*): complete; large EASTL list/vector inline code, scheduling and register choice differ
 006442e0 421 Hub::Want(Key3*): complete; same list/vector erase inlines, regalloc differs
 006445c0 425 Hub::Load2(vector<Key3>*): complete; temp vector building and loop regalloc differ
-006447c0 170 MakeLaunchData(flag, out): complete; constant-vs-register byte stores and store order differ [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#2 target]

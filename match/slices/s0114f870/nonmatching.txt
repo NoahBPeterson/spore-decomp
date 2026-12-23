@@ -1,5 +1,3 @@
 0114f870 293 schedule: 2026-12-19: 12 diff lines left; retail moves the low 16 bits into ebp before it forms the table pointer. Earlier: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 338 PASS (equiv: 383 valid inputs, 100.0% coverage)
 0114fab0 576 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 870 UNSUPPORTED (equiv: 0/400 inputs valid; discards budget=148, fault(read)=120, fault(write)=58)
-0114ff00 71 other: (2026-12-18) 24 diff lines, same size. Retail works out d*t2 twice, once for +0x18 and +0x20 and again for +0x1c before doubling it, and loads 2.0 before the tangent; ours reuses the first product. Writing the second product separately, in another order, as t2+t2 or as a division does not stop the reuse. Earlier: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 199 PASS (equiv: 400 valid inputs, 100.0% coverage)
-0114ffd0 12 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 289 PASS (equiv: 399 valid inputs, 100.0% coverage)
 011501f0 371 /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast  diff 489 PASS (equiv: 400 valid inputs, 100.0% coverage)

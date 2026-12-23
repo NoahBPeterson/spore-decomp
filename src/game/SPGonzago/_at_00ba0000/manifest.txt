@@ -131,3 +131,5 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?UpdateEntry@CursorProvider@@QAEXIUChange@1@@Z  00ba55d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ??0BAPair_bae0a0@migrated_bad7a0@@QAE@ABU01@@Z  00bae0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Update@CModeObj@@QAEXPAH@Z  00ba47b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba5fd0@ba5650@@YAXPAUPlanetState_ba5fd0@1@@Z  00ba5fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba68f0@ba6750@@YA?AUOrbitRange_ba68f0@1@HHM@Z  00ba68f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

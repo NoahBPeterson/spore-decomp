@@ -1509,14 +1509,12 @@ void Brush_f88d0(Brush_s00fe_8630* self, SpVectorV3* out, int count)
     }
 }
 
+inline bool IsGrowthMode(int mode) { if (mode == 1) return true; if (mode == 2) return true; return false; }
 // @ 0x00fe8990
 bool GrowthState::ShouldGrow()
 {
     TriggerMgr* mgr = (TriggerMgr*)GetTriggerMgr();
-    int mode = mgr->mode;
-    if (mode == 1)
-        return true;
-    if (mode == 2)
+    if (IsGrowthMode(mgr->mode))
         return true;
     bool result;
     if (b48 != 0 || b49 != 0) {

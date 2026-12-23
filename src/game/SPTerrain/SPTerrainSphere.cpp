@@ -10192,6 +10192,10 @@ void s00fa2a20::Sphere::RefractionMapRender(::SP::cViewer* pViewer, RenderStatis
 }
 // ---- items of slice s00fa2a20 (RefractionMapRender) end
 
+struct cRGB_00fa3860 {
+    float r, g, b;
+    cRGB_00fa3860(const float* c) : r(c[0]), g(c[1]), b(c[2]) {}
+};
 // @ 0x00fa3860
 void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
 {
@@ -10210,14 +10214,11 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
             bit = (bit << 1) | (bit >> 31);
         }
         SphereData* d = (SphereData*)((TerrainVt*)this)->v10();
-        const float* c = d->mColor;
-        float r = c[0];
-        float g = c[1];
-        float bch = c[2];
+        cRGB_00fa3860 rgb(d->mColor);
         cSPColorRGBA_s00fa_3860 col;
-        col.b = bch;
-        col.g = g;
-        col.r = r;
+        col.r = rgb.r;
+        col.g = rgb.g;
+        col.b = rgb.b;
         col.a = 0.0f;
         g_viewer16c9f60.SetClearColor(col);
         for (int i = 0; i < 6; i++) {
@@ -10242,14 +10243,11 @@ void cTerrainSphere_s00fa_3860::DrawLayerRTT(void* viewer, void* a3)
     gLayerRTTViewer.Copy((cViewer_s00fa_3860*)viewer, false, false);
     gLayerRTTViewer.SetRaster(&g_15b1200, true);
     SphereData* d2 = (SphereData*)((TerrainVt*)this)->v10();
-    const float* c2 = d2->mColor;
-    float r2 = c2[0];
-    float g2 = c2[1];
-    float b2 = c2[2];
+    cRGB_00fa3860 rgb2(d2->mColor);
     cSPColorRGBA_s00fa_3860 col2;
-    col2.b = b2;
-    col2.g = g2;
-    col2.r = r2;
+    col2.r = rgb2.r;
+    col2.g = rgb2.g;
+    col2.b = rgb2.b;
     col2.a = 0.0f;
     gLayerRTTViewer.SetClearColor(col2);
     gLayerRTTViewer.Clear(7);
