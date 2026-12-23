@@ -6,6 +6,7 @@ extern "C" char g_15a7bb8[];
 extern "C" char g_16b4178[];
 
 #include "types.h"
+#include "../../../src/game/include/SP/cCellGlobals.h"
 #include <math.h>
 #include <xmmintrin.h>
 
@@ -94,12 +95,6 @@ extern const float kF145c12c;                   // 0x145c12c
 extern cViewer18 g_16b42b8;                     // 0x16b42b8 cViewer global
 extern void* g_winSlots[0x40];                  // 0x16b4178 window table
 extern unsigned char g_winUsed[0x40];           // 0x16b4278 slot-used flags
-
-// Object returned by 0xe4ce40 (read for its +0x68 scalar, a focus/depth value).
-struct cFocusRef18 {
-  char  pad0[0x68];
-  float mField68;           // +0x68
-};
 
 struct Vec3f { float x, y, z; };
 
@@ -581,8 +576,8 @@ extern Vec3f g_15a7c34[];                        // 0x15a7c34 (up vector), [1] =
 // @ 0x00e549b0
 void FUN_00e549b0() {
   RefGuard18 guard;
-  cFocusRef18* u = (cFocusRef18*)FUN_00e4ce40((void*)&guard);
-  float fz = u->mField68;
+  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&guard));
+  float fz = globals->backgroundDistance;
   guard.Release();
   const BoxCopy pos = BoxAdd(BoxAdd(g_pCell->v48, g_pCell->v6c), BoxMul(g_15a7c34[1], fz));
   float view[16];

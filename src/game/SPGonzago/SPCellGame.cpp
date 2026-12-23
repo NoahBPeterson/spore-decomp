@@ -747,7 +747,6 @@ extern float  g_16b3c28_s00e6_1000;
 int   __cdecl FUN_00e5c9d0(void);                                               // 0x00e5c9d0
 namespace SP { void  __cdecl TranslateCellToCreature(void*, int, int, int); }                               // 0x00e83910
 void  __cdecl FUN_00e828c0(void);                                               // 0x00e828c0
-int*  __cdecl FUN_00e4ce40(void*);                                              // 0x00e4ce40
 int   __cdecl FUN_00e82970(void);                                               // 0x00e82970
 struct CellAbilityPosition { int x, y, z; };
 CellAbilityPosition* __cdecl FUN_00e82920(CellAbilityPosition*);                                              // 0x00e82920
@@ -5251,8 +5250,8 @@ CellAbility* FUN_00e61630()
     CellAbility* a = FUN_00e61550();
     void* h;
     f743b50(&h);
-    int* r = FUN_00e4ce40(&h);
-    a->f0c = *r;
+    const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&h));
+    a->f0c = globals->gameMode;
     a->f7c = FUN_00e82970();
     switch (a->f0c) {
     case 0:
@@ -10777,8 +10776,8 @@ void FUN_00e7ce10(int add, char flag)
         if (I(lvl, 0x1c) == 1000) {
             char ref[4];
             FUN_00743b50(ref);
-            char* info = (char*)SP::GlobalsGet(ref);
-            int x = I(info, 0xdc);
+            const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(ref));
+            int x = globals->tutorialMethod;
             FUN_00e82130(ref);
             if (x == 1 || FUN_00e4fca0() == 2)
                 SP::sGotoCreature_Start(0);
