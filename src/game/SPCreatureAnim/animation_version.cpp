@@ -33,10 +33,11 @@ uint32_t DepositBits(uint32_t mask, uint32_t bits)
     uint32_t result = 0;
     uint32_t inBit = 1;
     while ((bits != 0) && (mask != 0)) {
-        uint32_t nextMask = mask - 1 & mask;
-        result = result | (uint32_t)(-(int32_t)((inBit & bits) != 0) & (nextMask ^ mask));
-        bits = bits & ~inBit;
-        inBit = inBit * 2;
+        uint32_t nextMask = (mask - 1) & mask;
+        uint32_t lowest = nextMask ^ mask;
+        result |= (inBit & bits) ? lowest : 0;
+        bits &= ~inBit;
+        inBit <<= 1;
         mask = nextMask;
     }
     return result;

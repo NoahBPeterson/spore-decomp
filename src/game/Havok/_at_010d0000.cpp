@@ -26,6 +26,13 @@ static const char hkMonitorTimerEndTag[] = "Et";           // 0x0149cc34 ("Et")
 extern const char hkTtMultiSphereTri[];             // 0x014a4570 ("TtMultiSphereTri")
 extern void* g_hkMemoryInstance;                 // 0x016e4178
 #include <intrin.h>
+// Havok's timers keep only the low 32 bits of the time stamp counter.
+typedef unsigned int (__cdecl* ReadTicksLow)(void);
+#if _MSC_VER < 1500
+#define HK_READ_TICKS() ((ReadTicksLow)__rdtsc)()
+#else   // cl 15 would call __rdtsc through the cast
+#define HK_READ_TICKS() ((unsigned int)__rdtsc())
+#endif
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #include <stddef.h>
@@ -38,7 +45,6 @@ struct hkBoxBoxCollisionDetection_s0110_b3a0 {  // defined in Havok/_at_01100000
 };
 void* hkCapsuleCapsuleAgent__create(void const*, void const*, void const*, void*);  // 0x010d4280
 void NoOp();  // 0x00c2e4e0
-#pragma intrinsic(__rdtsc)
 
 // ---- items of slice s010cfcf0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -54,7 +60,7 @@ static __forceinline void hkTimerCommand(const char* name)
     {
         hkMonitorCommand* c = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         c->m_command = name;
-        volatile uint32_t t = (uint32_t)__rdtsc();
+        volatile uint32_t t = HK_READ_TICKS();
         c->m_time0 = t;
         TlsSetValue(g_hkMonitorStreamCurrentTls, c + 1);
     }
@@ -998,14 +1004,14 @@ struct hkMonitorCommand2 { hkMonitorCommand_s010d_cd40 m_first; const char* m_se
     if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
         hkMonitorCommand2* c_ = (hkMonitorCommand2*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
         c_->m_first.m_commandAndMonitor = a; c_->m_secondCommand = b; \
-        c_->m_first.m_time0 = (uint32_t)__rdtsc(); \
+        { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_first.m_time0 = ticks; } \
         TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
 #define HK_TIMER_SPLIT_LIST(name) do { \
     void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls); \
     if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
         hkMonitorCommand_s010d_cd40* c_ = (hkMonitorCommand_s010d_cd40*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
         c_->m_commandAndMonitor = name; \
-        c_->m_time0 = (uint32_t)__rdtsc(); \
+        { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time0 = ticks; } \
         TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
 #define HK_TIMER_END_LIST() HK_TIMER_SPLIT_LIST(hkMonitorEndTag)
 struct hkGskCache {
@@ -1305,7 +1311,7 @@ struct hkMonitorCommand_s010d_f100 { const char* m_commandAndMonitor; uint32_t m
     if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
         hkMonitorCommand_s010d_f100* c_ = (hkMonitorCommand_s010d_f100*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
         c_->m_commandAndMonitor = name; \
-        c_->m_time0 = (uint32_t)__rdtsc(); \
+        { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time0 = ticks; } \
         TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
 #define HK_TIMER_BEGIN(name) HK_TIMER_COMMAND(name)
 #define HK_TIMER_END()       HK_TIMER_COMMAND(hkMonitorTimerEndTag)
@@ -1395,17 +1401,11 @@ struct hkTransformAgent : hkCollisionAgent_s010d_f100 {           // 0x10 bytes
     static void __cdecl staticGetClosestPoints(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdPointCollector_s010d_f100&);
     static void __cdecl staticGetPenetrations(const hkCdBody_s010d_f100&, const hkCdBody_s010d_f100&, const hkCollisionInput_s010d_f100&, hkCdBodyPairCollector_s010d_f100&);
 };
+// The body of the child of a transform shape: it takes its parent and the composed motion, then the child shape and key.
 struct hkTransformedChildBody : hkCdBody_s010d_f100 {
-    hkTransform_s010d_f100 m_transform;
-    hkTransformedChildBody(const hkCdBody_s010d_f100& A)
-    {
-        const hkTransformShape* shape = (const hkTransformShape*)A.m_shape;
-        m_transform.setMul(A.m_motion->m_transform, shape->m_transform);
-        m_parent = &A;
-        m_motion = (const hkMotionState*)&m_transform;
-        m_shapeKey = A.m_shapeKey;
-        m_shape = shape->m_childShape;
-    }
+    hkTransformedChildBody(const hkCdBody_s010d_f100* parent, const hkMotionState* motion) { m_parent = parent; m_motion = motion; }
+    const hkCdBody_s010d_f100* getParent() const { return m_parent; }
+    void setShape(const hkShape_s010d_f100* shape, uint32_t key) { m_shapeKey = key; m_shape = shape; }
 };
 // ---- items of slice s010df100 end
 
@@ -1680,7 +1680,7 @@ public:
 static inline void* hkTlsGet(unsigned long i) { return TlsGetValue(i); }
 static inline void hkTlsSet(unsigned long i, void* v) { TlsSetValue(i, v); }
 struct hkMonitorCommand_s010d_7570 { const char* m_commandAndMonitor; uint32_t m_time0; uint32_t m_pad; };   // 12 bytes (32-bit)
-#define HK_RDTSC32() ((uint32_t)__rdtsc())
+#define HK_RDTSC32() HK_READ_TICKS()
 #define HK_TIMER_COMMAND_s010d_7570(name) do { \
 	void* hkEnd_ = hkTlsGet(g_hkMonitorStreamEndTls); \
 	if (hkTlsGet(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
@@ -5331,7 +5331,7 @@ void hkHeightFieldAgent::processCollision(const hkCdBody_s010d_cd40& bodyA, cons
     if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
         hkMonitorCommand2* c_ = (hkMonitorCommand2*)TlsGetValue(g_hkMonitorStreamCurrentTls);
         c_->m_first.m_name = "HeightField"; c_->m_secondCommand = "bTA";
-        c_->m_first.m_time = (uint32_t)__rdtsc();
+        { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_first.m_time = ticks; }
         TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
     }
 
@@ -5348,7 +5348,7 @@ void hkHeightFieldAgent::processCollision(const hkCdBody_s010d_cd40& bodyA, cons
         void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
         if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
             hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-            c_->m_name = "StgetSpheres"; c_->m_time = (uint32_t)__rdtsc();
+            c_->m_name = "StgetSpheres"; { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time = ticks; }
             TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
         }
     }
@@ -5393,7 +5393,7 @@ void hkHeightFieldAgent::processCollision(const hkCdBody_s010d_cd40& bodyA, cons
         void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
         if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
             hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-            c_->m_name = "Stcollide"; c_->m_time = (uint32_t)__rdtsc();
+            c_->m_name = "Stcollide"; { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time = ticks; }
             TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
         }
     }
@@ -5407,7 +5407,7 @@ void hkHeightFieldAgent::processCollision(const hkCdBody_s010d_cd40& bodyA, cons
         void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
         if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
             hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-            c_->m_name = "Stexamine"; c_->m_time = (uint32_t)__rdtsc();
+            c_->m_name = "Stexamine"; { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time = ticks; }
             TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
         }
     }
@@ -5456,7 +5456,7 @@ void hkHeightFieldAgent::processCollision(const hkCdBody_s010d_cd40& bodyA, cons
         void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls);
         if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) {
             hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-            c_->m_name = hkHeightFieldTimerEndTag; c_->m_time = (uint32_t)__rdtsc();
+            c_->m_name = hkHeightFieldTimerEndTag; { volatile uint32_t ticks = HK_READ_TICKS(); c_->m_time = ticks; }
             TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1);
         }
     }
@@ -6043,19 +6043,25 @@ void hkTransformAgent::processCollision(const hkCdBody_s010d_f100& bodyA, const 
 {
     HK_TIMER_BEGIN("TtTransform");
     const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
-    const hkMotionState* m = bodyA.m_motion;
+    const hkTransform_s010d_f100& R = shape->m_transform;
     hkMotionState tmp;                                   // only the parts below are initialised (as in the binary)
-    tmp.m_transform.setMul(m->m_transform, shape->m_transform);
-    tmp.m_centerOfMass0 = m->m_centerOfMass0;
-    tmp.m_centerOfMass1 = m->m_centerOfMass1;
+    tmp.m_transform.setMul(bodyA.m_motion->m_transform, R);
+    const hkMotionState* m = bodyA.m_motion;
+    tmp.m_centerOfMass0.x = m->m_centerOfMass0.x;
+    tmp.m_centerOfMass0.y = m->m_centerOfMass0.y;
+    tmp.m_centerOfMass0.z = m->m_centerOfMass0.z;
+    tmp.m_centerOfMass0.w = m->m_centerOfMass0.w;
+    tmp.m_centerOfMass1.x = m->m_centerOfMass1.x;
+    tmp.m_centerOfMass1.y = m->m_centerOfMass1.y;
+    tmp.m_centerOfMass1.z = m->m_centerOfMass1.z;
+    tmp.m_centerOfMass1.w = m->m_centerOfMass1.w;
     tmp.m_rotation0.setMul(m->m_rotation0, shape->m_rotation);
     tmp.m_rotation1.setMul(m->m_rotation1, shape->m_rotation);
     // centerOfMassLocal = R * (com - shapeTranslation), evaluated as ((c*R_i2) + (b*R_i1)) + (a*R_i0)
     // X87-PRECISION: a, b, c (the differences) and the partial sums stay in 80-bit registers; only the three results are stored as floats.
-    float a = m->m_centerOfMassLocal.x - shape->m_transform.m_trans.x;
-    float b = m->m_centerOfMassLocal.y - shape->m_transform.m_trans.y;
-    float c = m->m_centerOfMassLocal.z - shape->m_transform.m_trans.z;
-    const hkTransform_s010d_f100& R = shape->m_transform;
+    float a = m->m_centerOfMassLocal.x - R.m_trans.x;
+    float b = m->m_centerOfMassLocal.y - R.m_trans.y;
+    float c = m->m_centerOfMassLocal.z - R.m_trans.z;
     tmp.m_centerOfMassLocal.x = (c * R.m_rot[0].z + b * R.m_rot[0].y) + a * R.m_rot[0].x;
     tmp.m_centerOfMassLocal.y = (c * R.m_rot[1].z + b * R.m_rot[1].y) + a * R.m_rot[1].x;
     tmp.m_centerOfMassLocal.z = (c * R.m_rot[2].z + b * R.m_rot[2].y) + a * R.m_rot[2].x;
@@ -6065,11 +6071,8 @@ void hkTransformAgent::processCollision(const hkCdBody_s010d_f100& bodyA, const 
     tmp.m_misc[2] = m->m_misc[2];
     tmp.m_misc[3] = m->m_misc[3];
     tmp.m_misc[4] = m->m_misc[4];
-    hkCdBody_s010d_f100 childBody;
-    childBody.m_shape = shape->m_childShape;
-    childBody.m_shapeKey = bodyA.m_shapeKey;
-    childBody.m_motion = &tmp;
-    childBody.m_parent = &bodyA;
+    hkTransformedChildBody childBody(&bodyA, &tmp);
+    childBody.setShape(shape->m_childShape, childBody.getParent()->m_shapeKey);
     m_childAgent->processCollision(childBody, bodyB, input, result);
     HK_TIMER_END();
 }
@@ -6078,7 +6081,11 @@ void hkTransformAgent::processCollision(const hkCdBody_s010d_f100& bodyA, const 
 void hkTransformAgent::linearCast(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010d_f100& collector, hkCdPointCollector_s010d_f100* startCollector)
 {
     HK_TIMER_BEGIN("TtTransform");
-    hkTransformedChildBody childBody(bodyA);
+    const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
+    __declspec(align(16)) hkTransform_s010d_f100 childTransform;
+    childTransform.setMul(bodyA.m_motion->m_transform, shape->m_transform);
+    hkTransformedChildBody childBody(&bodyA, (const hkMotionState*)&childTransform);
+    childBody.setShape(shape->m_childShape, childBody.getParent()->m_shapeKey);
     m_childAgent->linearCast(childBody, bodyB, input, collector, startCollector);
     HK_TIMER_END();
 }
@@ -6087,10 +6094,14 @@ void hkTransformAgent::linearCast(const hkCdBody_s010d_f100& bodyA, const hkCdBo
 void __cdecl hkTransformAgent::staticLinearCast(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkLinearCastCollisionInput_s010d_f100& input, hkCdPointCollector_s010d_f100& collector, hkCdPointCollector_s010d_f100* startCollector)
 {
     HK_TIMER_BEGIN("TtTransform");
-    hkTransformedChildBody childBody(bodyA);
-    hkCollisionDispatcher_s010d_f100* dispatcher = input.m_dispatcher;
+    const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
+    __declspec(align(16)) hkTransform_s010d_f100 childTransform;
+    childTransform.setMul(bodyA.m_motion->m_transform, shape->m_transform);
+    hkTransformedChildBody childBody(&bodyA, (const hkMotionState*)&childTransform);
+    childBody.setShape(shape->m_childShape, childBody.getParent()->m_shapeKey);
     int typeA = childBody.m_shape->getType();
     int typeB = bodyB.m_shape->getType();
+    hkCollisionDispatcher_s010d_f100* dispatcher = input.m_dispatcher;
     uint8_t agentType = dispatcher->m_agent2Types[typeA][typeB];
     dispatcher->m_agent2Func[agentType].m_linearCastFunc(childBody, bodyB, input, collector, startCollector);
     HK_TIMER_END();
@@ -6100,7 +6111,11 @@ void __cdecl hkTransformAgent::staticLinearCast(const hkCdBody_s010d_f100& bodyA
 void hkTransformAgent::getClosestPoints(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkCollisionInput_s010d_f100& input, hkCdPointCollector_s010d_f100& collector)
 {
     HK_TIMER_BEGIN("TtTransform");
-    hkTransformedChildBody childBody(bodyA);
+    const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
+    __declspec(align(16)) hkTransform_s010d_f100 childTransform;
+    childTransform.setMul(bodyA.m_motion->m_transform, shape->m_transform);
+    hkTransformedChildBody childBody(&bodyA, (const hkMotionState*)&childTransform);
+    childBody.setShape(shape->m_childShape, childBody.getParent()->m_shapeKey);
     m_childAgent->getClosestPoints(childBody, bodyB, input, collector);
     HK_TIMER_END();
 }
@@ -6109,10 +6124,14 @@ void hkTransformAgent::getClosestPoints(const hkCdBody_s010d_f100& bodyA, const 
 void __cdecl hkTransformAgent::staticGetClosestPoints(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkCollisionInput_s010d_f100& input, hkCdPointCollector_s010d_f100& collector)
 {
     HK_TIMER_BEGIN("TtTransform");
-    hkTransformedChildBody childBody(bodyA);
-    hkCollisionDispatcher_s010d_f100* dispatcher = input.m_dispatcher;
+    const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
+    __declspec(align(16)) hkTransform_s010d_f100 childTransform;
+    childTransform.setMul(bodyA.m_motion->m_transform, shape->m_transform);
+    hkTransformedChildBody childBody(&bodyA, (const hkMotionState*)&childTransform);
+    childBody.setShape(shape->m_childShape, childBody.getParent()->m_shapeKey);
     int typeA = childBody.m_shape->getType();
     int typeB = bodyB.m_shape->getType();
+    hkCollisionDispatcher_s010d_f100* dispatcher = input.m_dispatcher;
     uint8_t agentType = dispatcher->m_agent2Types[typeA][typeB];
     dispatcher->m_agent2Func[agentType].m_getClosestPointFunc(childBody, bodyB, input, collector);
     HK_TIMER_END();
@@ -6122,7 +6141,11 @@ void __cdecl hkTransformAgent::staticGetClosestPoints(const hkCdBody_s010d_f100&
 void hkTransformAgent::getPenetrations(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkCollisionInput_s010d_f100& input, hkCdBodyPairCollector_s010d_f100& collector)
 {
     HK_TIMER_BEGIN("TtTransform");
-    hkTransformedChildBody childBody(bodyA);
+    const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
+    __declspec(align(16)) hkTransform_s010d_f100 childTransform;
+    childTransform.setMul(bodyA.m_motion->m_transform, shape->m_transform);
+    hkTransformedChildBody childBody(&bodyA, (const hkMotionState*)&childTransform);
+    childBody.setShape(shape->m_childShape, childBody.getParent()->m_shapeKey);
     HK_TIMER_END();
     m_childAgent->getPenetrations(childBody, bodyB, input, collector);
 }
@@ -6131,10 +6154,14 @@ void hkTransformAgent::getPenetrations(const hkCdBody_s010d_f100& bodyA, const h
 void __cdecl hkTransformAgent::staticGetPenetrations(const hkCdBody_s010d_f100& bodyA, const hkCdBody_s010d_f100& bodyB, const hkCollisionInput_s010d_f100& input, hkCdBodyPairCollector_s010d_f100& collector)
 {
     HK_TIMER_BEGIN("TtTransform");
-    hkTransformedChildBody childBody(bodyA);
-    hkCollisionDispatcher_s010d_f100* dispatcher = input.m_dispatcher;
+    const hkTransformShape* shape = (const hkTransformShape*)bodyA.m_shape;
+    __declspec(align(16)) hkTransform_s010d_f100 childTransform;
+    childTransform.setMul(bodyA.m_motion->m_transform, shape->m_transform);
+    hkTransformedChildBody childBody(&bodyA, (const hkMotionState*)&childTransform);
+    childBody.setShape(shape->m_childShape, childBody.getParent()->m_shapeKey);
     int typeA = childBody.m_shape->getType();
     int typeB = bodyB.m_shape->getType();
+    hkCollisionDispatcher_s010d_f100* dispatcher = input.m_dispatcher;
     uint8_t agentType = dispatcher->m_agent2Types[typeA][typeB];
     dispatcher->m_agent2Func[agentType].m_getPenetrationsFunc(childBody, bodyB, input, collector);
     HK_TIMER_END();

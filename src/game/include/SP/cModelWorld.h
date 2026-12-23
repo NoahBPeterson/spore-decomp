@@ -10,6 +10,7 @@
 #include "SP/cFrustumCull.h"
 #include "SP/cHierGrid.h"
 #include "SP/cILayer.h"
+#include "SP/cILightingWorld.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cMWGroupInternal.h"
 #include "SP/cMWModel.h"
@@ -20,6 +21,7 @@
 #include "SP/tMWWorldType.h"
 #include "cSPVector3.h"
 #include "eastl/allocator.h"
+#include "eastl/bitset.h"
 #include "eastl/fixed_vector.h"
 #include "eastl/list.h"
 #include "eastl/string.h"
@@ -35,7 +37,7 @@ namespace rw { namespace math { namespace vpu { class Matrix44Affine; } } }
 
 namespace SP {
 
-// dev size 0x6b8 -> retail size 0x714 (re-laid from the PDB, unverified in retail)
+// dev size 0x6b8 -> retail size 0x8b8 (override)
 #pragma pack(push, 8)
 class cModelWorld : public SP::cIModelWorld /* +0x0 */, public SP::cILayer /* +0x4 */, public EA::Messaging::IHandlerRC /* +0x8 */, public EA::RefCountTemplate<int> /* +0xc */ {
  public:
@@ -55,21 +57,21 @@ class cModelWorld : public SP::cIModelWorld /* +0x0 */, public SP::cILayer /* +0
   };
   // sizeof(cDrawModelInfo) expected 0x8 (unverified)
 
-  // dev size 0x14 -> retail size 0x14 (re-laid from the PDB, unverified in retail)
+  // dev size 0x14 -> retail size 0x20 (override)
   struct cDrawSetInfo {
    public:
-    cDrawSetInfo();                                                        // dev only
-    ~cDrawSetInfo();                                                       // dev only
-    SP::cModelWorld::cDrawSetInfo & operator=(SP::cModelWorld::cDrawSetInfo const &); // dev only
+    cDrawSetInfo() : mViewer(-1), mDepthOffset(0), mRetailFlag1c(true) {}  // 0x007453a0
+    // the destructor (0x007445a0) and operator= are the implicit ones
 
    public:  // data (retail offsets)
-    int mViewer;                                                 // 0x000 relaid
-    int mDepthOffset;                                            // 0x004 relaid
-    unsigned char mIncludedGroups[0x4] /* eastl::bitset<32>: no hand template for eastl::bitset */; // 0x008 relaid
-    unsigned char mExcludedGroups[0x4] /* eastl::bitset<32>: no hand template for eastl::bitset */; // 0x00c relaid
-    EA::AutoRefCount<SP::cILightingWorld> mLightingWorld;        // 0x010 relaid
+    int mViewer;                                                 // 0x000 retail
+    int mDepthOffset;                                            // 0x004 retail
+    eastl::bitset<64> mIncludedGroups;                           // 0x008 retail
+    eastl::bitset<64> mExcludedGroups;                           // 0x010 retail
+    EA::AutoRefCount<SP::cILightingWorld> mLightingWorld;        // 0x018 retail
+    bool mRetailFlag1c;                                          // 0x01c retail
   };
-  // sizeof(cDrawSetInfo) expected 0x14 (unverified)
+  // sizeof(cDrawSetInfo) expected 0x20 (retail)
 
   // dev size 0x20 -> retail size 0x20 (re-laid from the PDB, unverified in retail)
   struct cLoadQueueEntry {
@@ -157,84 +159,84 @@ class cModelWorld : public SP::cIModelWorld /* +0x0 */, public SP::cILayer /* +0
   virtual bool FindModelsInBox(cSPBoundingBox const &, eastl::fixed_vector<SP::cMWModel *, 16, 1> *, SP::cMWPickInfo const &); // slot 15, 0x0074ed00
   virtual bool FindModelsInFrustum(SP::cFrustumCull const &, eastl::fixed_vector<SP::cMWModel *, 16, 1> *, SP::cMWPickInfo const &); // slot 16, 0x0074ee80
   virtual bool PickAgainstModel(cSPVector3 const &, cSPVector3 const &, SP::cMWModel *, float *, SP::cMWPickInfo const &); // slot 17, 0x00749bd0
-  virtual void GetModelResourceIDs(SP::cMWModel *, unsigned int *, unsigned int *); // slot 18, 0x00749e50
-  virtual void GetRegionList(SP::cMWModel *, eastl::vector<int, eastl::sp_vector_allocator> *); // slot 19, 0x0074a070
-  virtual void StallUntilLoaded(SP::cMWModel *);                         // slot 20, 0x007446e0
-  virtual float StallGetBoundingRadius(SP::cMWModel *);                  // slot 21, 0x00744760
-  virtual cSPBoundingBox const & StallGetBoundingBox(SP::cMWModel *);    // slot 22, 0x007537f0
-  virtual int GetNumAnimationGroups(SP::cMWModel *);                     // slot 23, 0x007446a0
-  virtual int GetNumAnimations(SP::cMWModel *, int);                     // slot 24, 0x007446c0
-  virtual int GetAnimationIDs(SP::cMWModel *, unsigned int *, int);      // slot 25, 0x00744790
-  virtual int GetAnimationMoveToTimes(SP::cMWModel *, float *, int);     // slot 26, 0x007447c0
-  virtual void AnimAction(SP::cMWModel *, unsigned int, SP::tMWAnimAction, float, int); // slot 27, 0x007447f0
-  virtual void MoveToTime(SP::cMWModel *, unsigned int, float, int);     // slot 28, 0x00744870
-  virtual void SetWeight(SP::cMWModel *, unsigned int, float, int);      // slot 29, 0x00744900
-  virtual void SetTimeScale(SP::cMWModel *, float);                      // slot 30, 0x00744950
-  virtual bool GetAnimationRange(SP::cMWModel *, unsigned int, float *, float *, int); // slot 31, 0x00743950
-  virtual int GetNumBones(SP::cMWModel *);                               // slot 32, 0x007449a0
-  virtual int GetPoseTransforms(SP::cMWModel *, SP::cMDBoneTransform *, bool); // slot 33, 0x007449e0
-  virtual int GetBoneTransforms(SP::cMWModel *, SP::cMDBoneTransform *); // slot 34, 0x00744a10
-  virtual int GetBoneIDs(SP::cMWModel *, unsigned int *);                // slot 35, 0x00744a40
-  virtual int GetBoneParents(SP::cMWModel *, int *);                     // slot 36, 0x00744a70
-  virtual void SetBoneTable(SP::cMWModel *, int, SP::cMDBoneTransform const *); // slot 37, 0x00744aa0
-  virtual void SetBoneCallback(SP::cMWModel *, void (__cdecl *)(unsigned int, rw::math::vpu::Matrix44Affine *, rw::math::fpu::Vector3Template<float, 0> *, void *), void *, int, unsigned int); // slot 38, 0x00744ad0
-  virtual void SetAnimationGroupTransform(SP::cMWModel *, int, cSPTransform const &); // slot 39, 0x00744b10
-  virtual void SetMaterialInfo(SP::cMWModel *, SP::cMaterialInfo *, int); // slot 40, 0x00744b60
-  virtual SP::cMaterialInfo * GetMaterialInfo(SP::cMWModel *, int) const; // slot 41, 0x00746250
-  virtual void SetDynamicDraw(SP::cMWModel *, SP::cIDynamicDraw *, bool); // slot 42, 0x00744ba0
-  virtual int GetNumLODs(SP::cMWModel *);                                // slot 43, 0x00744be0
-  virtual void SetLOD(SP::cMWModel *, int);                              // slot 44, 0x00744c30
-  virtual void SetLODScale(float);                                       // slot 45, 0x00744c70
-  virtual float GetLODScale();                                           // slot 46, 0x00744cf0
-  virtual void SetEffectsRunning(SP::cMWModel *, bool, bool, unsigned int); // slot 47, 0x00743980
-  virtual bool SetFloatParams(SP::cMWModel *, int, float const *, int, unsigned int); // slot 48, 0x007439a0
-  virtual bool SetIntParams(SP::cMWModel *, int, int const *, int, unsigned int); // slot 49, 0x00744d80
-  virtual bool SetUnknownParam(SP::cMWModel *, int, EA::COM::IUnknown32 *, unsigned int); // slot 50, 0x00744e10
-  virtual void SetExternalEffectsTransform(SP::cMWModel *, cSPTransform const *, unsigned int); // slot 51, 0x00744e90
-  virtual void GetHull(SP::cMWModel *, SP::cMWHull *);                   // slot 52, 0x00744f10
-  virtual void GetTransformedHull(SP::cMWModel *, SP::cMWHull **);       // slot 53, 0x0074a290
-  virtual void ReleaseTransformedHull(SP::cMWHull **);                   // slot 54, 0x00746360
-  virtual void GetHullBoundingBox(SP::cMWModel *, cSPBoundingBox *);     // slot 55, 0x0074a490
-  virtual int GetDeformationHandles(SP::cMWModel *, SP::cModelDeformationHandle *, int); // slot 56, 0x0074a650
-  virtual int GetDeformationAnimationIDs(SP::cMWModel *, unsigned int *, int); // slot 57, 0x00746560
-  virtual bool GetBakedMeshes(SP::cMWModel *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *); // slot 59, 0x00744830
-  virtual bool GetBakedMeshes(SP::cMWModel *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *, cSPTransform &, bool); // slot 58, 0x00744f80
-  virtual bool GetMeshes(SP::cMWModel *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *, cSPTransform &); // slot 60, 0x0074a780
-  virtual bool GetBakedMeshesUnscaled(SP::cMWModel *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *); // slot 61, 0x0074a690
-  virtual bool GetRuntimeMeshes(SP::cMWModel *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *, SP::cArenaResource **, SP::cBakedDeforms **, cSPTransform const &); // slot 62, 0x0074a850
-  virtual int GetRuntimeModel(SP::cMWModel *, SP::cGameModelResource **, EA::ResourceMan::Key const &); // slot 63, 0x0074a700
-  virtual cSPTransform const & GetMeshTransform(SP::cMWModel *);         // slot 64, 0x00744fc0
-  virtual bool UpdatePickMesh(SP::cMWModel *, cSPBoundingBox *);         // slot 65, 0x00746610
-  virtual bool GetPickMeshTri(SP::cMWModel *, int, SP::cIModelTriangle **, bool); // slot 66, 0x007439b0
-  virtual bool GetPickMeshTriPositions(SP::cMWModel *, int, cSPVector3 *, cSPVector3 *, cSPVector3 *); // slot 67, 0x007466e0
-  virtual void slot_68_SetRenderGroups();                                // slot 68, 0x00745010; UNDECLARABLE (names eastl::bitset, which no header defines): virtual void SetRenderGroups(eastl::bitset<32> const &, eastl::bitset<32> const &, SP::cIModelWorld::tDrawSet);
-  virtual void slot_69_GetRenderGroups();                                // slot 69, 0x00745050; UNDECLARABLE (names eastl::bitset, which no header defines): virtual void GetRenderGroups(eastl::bitset<32> *, eastl::bitset<32> *, SP::cIModelWorld::tDrawSet);
-  virtual void SetRenderSetInfo(SP::cIModelWorld::tDrawSet, int, int);   // slot 70, 0x007467f0
-  virtual void GetRenderSetInfo(SP::cIModelWorld::tDrawSet, int *, int *); // slot 71, 0x007439d0
-  virtual void SetWorldType(SP::tMWWorldType);                           // slot 72, 0x00743a20
-  virtual SP::tMWWorldType GetWorldType();                               // slot 73, 0x00743a60
-  virtual void SetActive(bool);                                          // slot 74, 0x00743a80
-  virtual bool GetActive() const;                                        // slot 75, 0x00ed4890
-  virtual SP::cILayer * AsLayer();                                       // slot 76, 0x00a42730
-  virtual void SetLightingWorld(SP::cILightingWorld *, SP::cIModelWorld::tDrawSet); // slot 77, 0x00743ac0
-  virtual SP::cILightingWorld * GetLightingWorld(SP::cIModelWorld::tDrawSet) const; // slot 78, 0x00743ad0
-  virtual void SetEffectsWorld(EA::Swarm::cIEffectsWorld *);             // slot 79, 0x007f30d0
-  virtual EA::Swarm::cIEffectsWorld * GetEffectsWorld() const;           // slot 80, 0x00746910
-  virtual void SetWorldBounds(cSPBoundingBox const &, float, float);     // slot 81, 0x007450a0
-  virtual void SetHorizonCullFactor(float);                              // slot 82, 0x007450c0
-  virtual int AddOccluder(cSPVector3 const &, float);                    // slot 83, 0x00745100
-  virtual void UpdateOccluder(int, cSPVector3 const &, float);           // slot 84, 0x007469b0
-  virtual void RemoveOccluder(int);                                      // slot 85, 0x00743ae0
-  virtual void ResetHighlightCurve();                                    // slot 86, 0x00750780
-  virtual SP::cArenaResource * HACK_GetArenaResource(SP::cMWModel *);    // slot 87, 0x00746b40
-  virtual void SetInWorld(SP::cMWModel *, bool);                         // slot 88, 0x0074a8c0
-  virtual void FinalRelease(SP::cMWObject *, bool);                      // slot 89, 0x00743b00
-  virtual bool Init();                                                   // slot 90, 0x00745110
-  virtual bool Shutdown();                                               // slot 91, 0x0074b690
-  virtual void UpdateHull(SP::cMWModel *, SP::cMWTransformedHull *);     // slot 92, 0x00753c50
-  virtual void slot_93();                                                // slot 93, 0x00751ff0, UNNAMED
-  virtual void slot_94();                                                // slot 94, 0x007520e0, UNNAMED
-  virtual void slot_95();                                                // slot 95, 0x007462b0, UNNAMED
+  virtual bool SphereAgainstModel(cSPVector3 const &, float, SP::cMWModel *, SP::cMWPickInfo const &); // slot 18, 0x00749e50, retail-only slot (vtable_insert; the name is ours)
+  virtual bool BoxAgainstModel(cSPBoundingBox const &, SP::cMWModel *, SP::cMWPickInfo const &); // slot 19, 0x0074a070, retail-only slot (vtable_insert; the name is ours)
+  virtual void GetModelResourceIDs(SP::cMWModel *, unsigned int *, unsigned int *); // slot 20, 0x007446e0
+  virtual void GetRegionList(SP::cMWModel *, eastl::vector<int, eastl::sp_vector_allocator> *); // slot 21, 0x00744760
+  virtual void StallUntilLoaded(SP::cMWModel *);                         // slot 22, 0x007537f0
+  virtual float StallGetBoundingRadius(SP::cMWModel *);                  // slot 23, 0x007446a0
+  virtual cSPBoundingBox const & StallGetBoundingBox(SP::cMWModel *);    // slot 24, 0x007446c0
+  virtual int GetNumAnimationGroups(SP::cMWModel *);                     // slot 25, 0x00744790
+  virtual int GetNumAnimations(SP::cMWModel *, int);                     // slot 26, 0x007447c0
+  virtual int GetAnimationIDs(SP::cMWModel *, unsigned int *, int);      // slot 27, 0x007447f0
+  virtual int GetAnimationMoveToTimes(SP::cMWModel *, float *, int);     // slot 28, 0x00744870
+  virtual void AnimAction(SP::cMWModel *, unsigned int, SP::tMWAnimAction, float, int); // slot 29, 0x00744900
+  virtual void MoveToTime(SP::cMWModel *, unsigned int, float, int);     // slot 30, 0x00744950
+  virtual void SetWeight(SP::cMWModel *, unsigned int, float, int);      // slot 31, 0x00743950
+  virtual void SetTimeScale(SP::cMWModel *, float);                      // slot 32, 0x007449a0
+  virtual bool GetAnimationRange(SP::cMWModel *, unsigned int, float *, float *, int); // slot 33, 0x007449e0
+  virtual int GetNumBones(SP::cMWModel *);                               // slot 34, 0x00744a10
+  virtual int GetPoseTransforms(SP::cMWModel *, SP::cMDBoneTransform *, bool); // slot 35, 0x00744a40
+  virtual int GetBoneTransforms(SP::cMWModel *, SP::cMDBoneTransform *); // slot 36, 0x00744a70
+  virtual int GetBoneIDs(SP::cMWModel *, unsigned int *);                // slot 37, 0x00744aa0
+  virtual int GetBoneParents(SP::cMWModel *, int *);                     // slot 38, 0x00744ad0
+  virtual void SetBoneTable(SP::cMWModel *, int, SP::cMDBoneTransform const *); // slot 39, 0x00744b10
+  virtual void SetBoneCallback(SP::cMWModel *, void (__cdecl *)(unsigned int, rw::math::vpu::Matrix44Affine *, rw::math::fpu::Vector3Template<float, 0> *, void *), void *, int, unsigned int); // slot 40, 0x00744b60
+  virtual void SetAnimationGroupTransform(SP::cMWModel *, int, cSPTransform const &); // slot 41, 0x00746250
+  virtual void SetMaterialInfo(SP::cMWModel *, SP::cMaterialInfo *, int); // slot 42, 0x00744ba0
+  virtual SP::cMaterialInfo * GetMaterialInfo(SP::cMWModel *, int) const; // slot 43, 0x00744be0
+  virtual void SetDynamicDraw(SP::cMWModel *, SP::cIDynamicDraw *, bool); // slot 44, 0x00744c30
+  virtual int GetNumLODs(SP::cMWModel *);                                // slot 45, 0x00744c70
+  virtual void SetLOD(SP::cMWModel *, int);                              // slot 46, 0x00744cf0
+  virtual void SetLODScale(float);                                       // slot 47, 0x00743980
+  virtual float GetLODScale();                                           // slot 48, 0x007439a0
+  virtual void SetEffectsRunning(SP::cMWModel *, bool, bool, unsigned int); // slot 49, 0x00744d80
+  virtual bool SetFloatParams(SP::cMWModel *, int, float const *, int, unsigned int); // slot 50, 0x00744e10
+  virtual bool SetIntParams(SP::cMWModel *, int, int const *, int, unsigned int); // slot 51, 0x00744e90
+  virtual bool SetUnknownParam(SP::cMWModel *, int, EA::COM::IUnknown32 *, unsigned int); // slot 52, 0x00744f10
+  virtual void SetExternalEffectsTransform(SP::cMWModel *, cSPTransform const *, unsigned int); // slot 53, 0x0074a290
+  virtual void GetHull(SP::cMWModel *, SP::cMWHull *);                   // slot 54, 0x00746360
+  virtual void GetTransformedHull(SP::cMWModel *, SP::cMWHull **);       // slot 55, 0x0074a490
+  virtual void ReleaseTransformedHull(SP::cMWHull **);                   // slot 56, 0x0074a650
+  virtual void GetHullBoundingBox(SP::cMWModel *, cSPBoundingBox *);     // slot 57, 0x00746560
+  virtual int GetDeformationHandles(SP::cMWModel *, SP::cModelDeformationHandle *, int); // slot 58, 0x00744f80
+  virtual int GetDeformationAnimationIDs(SP::cMWModel *, unsigned int *, int); // slot 59, 0x00744830
+  virtual bool GetBakedMeshes(SP::cMWModel *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *); // slot 61, 0x0074a690
+  virtual bool GetBakedMeshes(SP::cMWModel *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *, cSPTransform &, bool); // slot 60, 0x0074a780
+  virtual bool GetMeshes(SP::cMWModel *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *, cSPTransform &); // slot 62, 0x0074a850
+  virtual bool GetBakedMeshesUnscaled(SP::cMWModel *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *); // slot 63, 0x0074a700
+  virtual bool GetRuntimeMeshes(SP::cMWModel *, eastl::vector<EA::AutoRefCount<SP::cMeshData>, eastl::sp_vector_allocator> *, SP::cArenaResource **, SP::cBakedDeforms **, cSPTransform const &); // slot 64, 0x00744fc0
+  virtual int GetRuntimeModel(SP::cMWModel *, SP::cGameModelResource **, EA::ResourceMan::Key const &); // slot 65, 0x00746610
+  virtual cSPTransform const & GetMeshTransform(SP::cMWModel *);         // slot 66, 0x007439b0
+  virtual bool UpdatePickMesh(SP::cMWModel *, cSPBoundingBox *);         // slot 67, 0x007466e0
+  virtual bool UpdateHullPickMesh(SP::cMWModel *, cSPBoundingBox *);     // slot 68, 0x00745010, retail-only slot (vtable_insert; the name is ours)
+  virtual bool GetPickMeshTri(SP::cMWModel *, int, SP::cIModelTriangle **, bool); // slot 69, 0x00745050
+  virtual bool GetPickMeshTriPositions(SP::cMWModel *, int, cSPVector3 *, cSPVector3 *, cSPVector3 *); // slot 70, 0x007467f0
+  virtual void slot_68_SetRenderGroups();                                // slot 71, 0x007439d0; UNDECLARABLE (names eastl::bitset, which no header defines): virtual void SetRenderGroups(eastl::bitset<32> const &, eastl::bitset<32> const &, SP::cIModelWorld::tDrawSet);
+  virtual void slot_69_GetRenderGroups();                                // slot 72, 0x00743a20; UNDECLARABLE (names eastl::bitset, which no header defines): virtual void GetRenderGroups(eastl::bitset<32> *, eastl::bitset<32> *, SP::cIModelWorld::tDrawSet);
+  virtual void SetRenderSetInfo(SP::cIModelWorld::tDrawSet, int, int);   // slot 73, 0x00743a60
+  virtual void GetRenderSetInfo(SP::cIModelWorld::tDrawSet, int *, int *); // slot 74, 0x00743a80
+  virtual void SetWorldType(SP::tMWWorldType);                           // slot 75, 0x00ed4890
+  virtual SP::tMWWorldType GetWorldType();                               // slot 76, 0x00a42730
+  virtual void SetActive(bool);                                          // slot 77, 0x00743ac0
+  virtual bool GetActive() const;                                        // slot 78, 0x00743ad0
+  virtual SP::cILayer * AsLayer();                                       // slot 79, 0x007f30d0
+  virtual void SetLightingWorld(SP::cILightingWorld *, SP::cIModelWorld::tDrawSet); // slot 80, 0x00746910
+  virtual SP::cILightingWorld * GetLightingWorld(SP::cIModelWorld::tDrawSet) const; // slot 81, 0x007450a0
+  virtual void SetEffectsWorld(EA::Swarm::cIEffectsWorld *);             // slot 82, 0x007450c0
+  virtual EA::Swarm::cIEffectsWorld * GetEffectsWorld() const;           // slot 83, 0x00745100
+  virtual void SetWorldBounds(cSPBoundingBox const &, float, float);     // slot 84, 0x007469b0
+  virtual void SetHorizonCullFactor(float);                              // slot 85, 0x00743ae0
+  virtual int AddOccluder(cSPVector3 const &, float);                    // slot 86, 0x00750780
+  virtual void UpdateOccluder(int, cSPVector3 const &, float);           // slot 87, 0x00746b40
+  virtual void RemoveOccluder(int);                                      // slot 88, 0x0074a8c0
+  virtual void ResetHighlightCurve();                                    // slot 89, 0x00743b00
+  virtual SP::cArenaResource * HACK_GetArenaResource(SP::cMWModel *);    // slot 90, 0x00745110
+  virtual void SetInWorld(SP::cMWModel *, bool);                         // slot 91, 0x0074b690
+  virtual void FinalRelease(SP::cMWObject *, bool);                      // slot 92, 0x00753c50
+  virtual bool Init();                                                   // slot 93, 0x00751ff0
+  virtual bool Shutdown();                                               // slot 94, 0x007520e0
+  virtual void UpdateHull(SP::cMWModel *, SP::cMWTransformedHull *);     // slot 95, 0x007462b0
 
   // vtable retail address unknown ({for `SP::cILayer'} (retail vtable not located)): 4 retail slots, 4 dev slots
   // virtual int AddRef();                                                // slot 0, (no retail slot) (declared above)
@@ -267,51 +269,53 @@ class cModelWorld : public SP::cIModelWorld /* +0x0 */, public SP::cILayer /* +0
   cModelWorld(SP::cModelManager *, bool);                                // dev only
 
  public:  // data (retail offsets)
-  SP::cModelManager* mManager;                                 // 0x014 relaid
-  bool mInitialized;                                           // 0x018 relaid
-  bool mActive;                                                // 0x019 relaid
-  bool mAllowDirectAssets;                                     // 0x01a relaid
-  SP::tMWWorldType mWorldType;                                 // 0x01c relaid
-  bool mDebugPick;                                             // 0x020 relaid
-  SP::cFrustumCull mFrustumCuller;                             // 0x024 relaid
-  SP::cHierGrid mHierGrid;                                     // 0x114 relaid
-  eastl::intrusive_list<SP::cMWModelInternal> mModelList;      // 0x198 (dev 0x18c) relaid
-  eastl::intrusive_list<SP::cMWModelInternal> mInactiveModelList; // 0x1a0 (dev 0x194) relaid
-  eastl::intrusive_list<SP::cMWGroupInternal> mGroupList;      // 0x1a8 (dev 0x19c) relaid
-  SP::cModelWorld::cDrawSetInfo mDrawSets[8];                  // 0x1b0 (dev 0x1a4) relaid
-  bool mLowResMode;                                            // 0x250 (dev 0x244) relaid
-  float mHorizonCullFactor;                                    // 0x254 (dev 0x248) relaid
-  float mLODScale;                                             // 0x258 (dev 0x24c) relaid
-  unsigned char mOccluders[0x1c] /* spstl::slot_vector<SP::cModelWorld::cOccluderInfo,eastl::allocator>: no hand template for spstl::slot_vector */; // 0x25c (dev 0x250) relaid
-  eastl::vector<SP::cMWModelInternal *,eastl::sp_vector_allocator> mDrawList; // 0x278 (dev 0x268) relaid
-  eastl::vector<SP::cModelWorld::cDrawModelInfo,eastl::sp_vector_allocator> mAlphaDrawList; // 0x28c (dev 0x278) relaid
-  unsigned char mLoadQueue[0x2b4] /* SP::cLoadQueue<SP::cModelWorld,SP::cModelWorld::cLoadQueueEntry,SP::cModelWorld::cLoadingModel,SP::cMWModel *,8>: no hand template for SP::cLoadQueue */; // 0x2a0 (dev 0x288) relaid
-  EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mEffectsWorld;   // 0x554 (dev 0x53c) relaid
-  bool mPreloadsFinished;                                      // 0x558 (dev 0x540) relaid
-  eastl::vector<EA::AutoRefCount<SP::cMWModel>,eastl::sp_vector_allocator> mPreloadModels[16]; // 0x55c (dev 0x544) relaid
-  SP::cShaderDataHighlightColor mHighlightColor;               // 0x69c (dev 0x644) relaid
-  float mHighlightTime;                                        // 0x6ac (dev 0x654) relaid
-  eastl::vector<float,eastl::sp_vector_allocator> mHighlightCurve; // 0x6b0 (dev 0x658) relaid
-  float mHighlightLife;                                        // 0x6c4 (dev 0x668) relaid
-  float mHighlightAmplitude;                                   // 0x6c8 (dev 0x66c) relaid
-  EA::AutoRefCount<SP::cPropertyList> mHighlightProps;         // 0x6cc (dev 0x670) relaid
-  unsigned int mHighlightLengthMS;                             // 0x6d0 (dev 0x674) relaid
-  float mHightlightFreq;                                       // 0x6d4 (dev 0x678) relaid
-  float mHoldAmplitude;                                        // 0x6d8 (dev 0x67c) relaid
-  float mFlashAmplitude;                                       // 0x6dc (dev 0x680) relaid
-  int mNumModels;                                              // 0x6e0 (dev 0x684) relaid
-  int mNumRealModels;                                          // 0x6e4 (dev 0x688) relaid
-  int mNumModelsInWorld;                                       // 0x6e8 (dev 0x68c) relaid
-  int mNumModelsBroadCull;                                     // 0x6ec (dev 0x690) relaid
-  int mNumOpaqueModelsDrawn;                                   // 0x6f0 (dev 0x694) relaid
-  int mNumAlphaModelsDrawn;                                    // 0x6f4 (dev 0x698) relaid
-  int mNumMeshesDrawn;                                         // 0x6f8 (dev 0x69c) relaid
-  bool mDumpNextFrame;                                         // 0x6fc (dev 0x6a0) relaid
-  int mMarkMeshCount;                                          // 0x700 (dev 0x6a4) relaid
-  eastl::basic_string<char,eastl::allocator> mDebugName;       // 0x704 (dev 0x6a8) relaid
+  int mRetailWord14;                                           // 0x014 retail (RefCountTemplate<int> count: retail has one more interface base at +0xc)
+  SP::cModelManager* mManager;                                 // 0x018 retail
+  bool mInitialized;                                           // 0x01c retail
+  bool mActive;                                                // 0x01d retail
+  bool mAllowDirectAssets;                                     // 0x01e retail
+  SP::tMWWorldType mWorldType;                                 // 0x020 retail
+  bool mDebugPick;                                             // 0x024 retail
+  SP::cFrustumCull mFrustumCuller;                             // 0x028 retail
+  SP::cHierGrid mHierGrid;                                     // 0x118 retail
+  eastl::intrusive_list<SP::cMWModelInternal> mModelList;      // 0x19c retail
+  eastl::intrusive_list<SP::cMWModelInternal> mInactiveModelList; // 0x1a4 retail
+  eastl::intrusive_list<SP::cMWGroupInternal> mGroupList;      // 0x1ac retail
+  SP::cModelWorld::cDrawSetInfo mDrawSets[8];                  // 0x1b4 retail
+  float mHorizonCullFactor;                                    // 0x2b4 retail
+  float mLODScale;                                             // 0x2b8 retail
+  unsigned char mOccluders[0x1c] /* spstl::slot_vector<SP::cModelWorld::cOccluderInfo,eastl::allocator>: no hand template for spstl::slot_vector */; // 0x2bc retail
+  eastl::vector<SP::cMWModelInternal *,eastl::sp_vector_allocator> mDrawList; // 0x2d8 retail
+  eastl::vector<SP::cModelWorld::cDrawModelInfo,eastl::sp_vector_allocator> mAlphaDrawList; // 0x2ec retail
+  eastl::vector<SP::cModelWorld::cDrawModelInfo,eastl::sp_vector_allocator> mRetailDrawList300; // 0x300 retail
+  SP::cModelWorld * mLoadQueueOwner;                           // 0x314 retail
+  unsigned char mLoadQueue[0x2b0] /* the rest of SP::cLoadQueue<SP::cModelWorld,SP::cModelWorld::cLoadQueueEntry,SP::cModelWorld::cLoadingModel,SP::cMWModel *,8>: no hand template for SP::cLoadQueue */; // 0x318 retail
+  EA::AutoRefCount<EA::Swarm::cIEffectsWorld> mEffectsWorld;   // 0x5c8 retail
+  bool mPreloadsFinished;                                      // 0x5cc retail
+  eastl::vector<EA::AutoRefCount<SP::cMWModel>,eastl::sp_vector_allocator> mPreloadModels[16]; // 0x5d0 retail
+  eastl::vector<EA::AutoRefCount<SP::cMWModel>,eastl::sp_vector_allocator> mLoadedPreloadModels[16]; // 0x710 retail
+  SP::cShaderDataHighlightColor mHighlightColor;               // 0x850 retail
+  float mHighlightTime;                                        // 0x860 retail
+  eastl::vector<float,eastl::sp_vector_allocator> mHighlightCurve; // 0x864 retail
+  float mHighlightLife;                                        // 0x878 retail
+  float mHighlightAmplitude;                                   // 0x87c retail
+  EA::AutoRefCount<SP::cPropertyList> mHighlightProps;         // 0x880 retail
+  unsigned int mHighlightLengthMS;                             // 0x884 retail
+  float mHightlightFreq;                                       // 0x888 retail
+  float mHoldAmplitude;                                        // 0x88c retail
+  float mFlashAmplitude;                                       // 0x890 retail
+  int mNumModels;                                              // 0x894 retail
+  int mNumRealModels;                                          // 0x898 retail
+  int mNumModelsInWorld;                                       // 0x89c retail
+  int mNumModelsBroadCull;                                     // 0x8a0 retail
+  int mNumOpaqueModelsDrawn;                                   // 0x8a4 retail
+  int mNumAlphaModelsDrawn;                                    // 0x8a8 retail
+  int mNumMeshesDrawn;                                         // 0x8ac retail
+  bool mDumpNextFrame;                                         // 0x8b0 retail
+  int mMarkMeshCount;                                          // 0x8b4 retail
 };
 #pragma pack(pop)
-// sizeof(cModelWorld) expected 0x714 (unverified)
+// sizeof(cModelWorld) expected 0x8b8 (retail)
 
 }  // namespace SP
 

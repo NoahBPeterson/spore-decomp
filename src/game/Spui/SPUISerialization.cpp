@@ -581,35 +581,23 @@ cSPUISerializeHelper::Value* cSPUISerializeHelper::NewArrayValue(int count)
   return values;
 }
 
-// @ 0x0082b0d0  (source in match/slices/s0082acb0/s0082acb0.cpp)
+__forceinline void* Malloc_b0d0(StackAlloc* a, uint32_t n) { if (a->mCur != a->mCur2) { a->mCur2 = (a->mCur2 + 7) & ~7u; if (a->mCur2 > a->mLimit) a->mCur2 = a->mLimit; a->mCur = a->mCur2; } if ((int)(a->mLimit - a->mCur - n) < 0) { if (!((EA::Allocator::StackAllocator_s0092_8b00*)a)->AllocateNewBlock(n)) return 0; } const uint32_t p = a->mCur; a->mCur2 = a->mCur = p + n; return (void*)p; }
+
+// @ 0x0082b0d0
 void StackAlloc::AllocateNewBlock(Bookmark* b)
 {
-  uint32_t a, c;
+  uint32_t begin, end;
   if (b) {
-    a = (uint32_t)b;
-    c = (uint32_t)b;
+    begin = end = (uint32_t)b;
   } else {
-    c = mCur;
-    a = mCur2;
+    begin = mCur;
+    end = mCur2;
   }
-  if (mCur != mCur2) {
-    uint32_t t = (mCur2 + 7) & 0xfffffff8u;
-    mCur2 = t;
-    if (t > mLimit) mCur2 = mLimit;
-    mCur = mCur2;
-  }
-  if ((int)(mLimit - mCur) - 0x10 < 0) {
-    if (!((EA::Allocator::StackAllocator_s0092_8b00*)this)->AllocateNewBlock(0x10)) return;
-  }
-  uint32_t p = mCur;
-  uint32_t nxt = p + 0x10;
-  mCur = nxt;
-  mCur2 = nxt;
-  void** q = (void**)p;
+  void** const q = (void**)Malloc_b0d0(this, 0x10);
   q[0] = mpTop;
-  q[1] = (void*)a;
-  q[2] = (void*)c;
-  mpTop = (void*)p;
+  q[1] = (void*)begin;
+  q[2] = (void*)end;
+  mpTop = q;
 }
 
 inline bool EA::UTFWin::SerPropertyInfo::IsVariableLength() const { return (type >> 15) & 1; }

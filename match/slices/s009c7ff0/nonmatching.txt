@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 009c8050  238 Bind: cl scheduling of the refcount/AssignKeyModel path differs; difftest WEAK (216 valid, 55.3% cov)
-009c85c0  55  Elem28 copy-back: complete + equivalent in behaviour. The backward 0x28-byte walk (key, idx, f[0..7] with x87 fld/fstp) over [first,last) into dstEnd is exact; residual is the register roles (retail eax=dstEnd/esi=last/edi=first vs ours edx=last/esi=dstEnd/edi=first) and the mid-loop pointer bumps. difftest UNSUPPORTED (0/400 valid inputs; fault(read)=387, fault(write)=13 - the fuzzer's pointer range is not a valid record array). flags /O2 /MD /Gy /EHsc /TP /arch:SSE.

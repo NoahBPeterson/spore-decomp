@@ -19,3 +19,4 @@
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?resize@?$sp_vector@UModifier@cPaintVarEvalList_s53x@ns535d00@@@ns535d00@@QAEXIABUModifier@cPaintVarEvalList_s53x@2@@Z  005370b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  _FUN_00537240  00537240  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ??4T16@@QAEAAU0@ABU0@@Z  00537330  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?ParseLine@cFloodDiffuseColorCommand@?A0xd7e14bb1@@UAEXABUcArguments@2@@Z  00534f80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

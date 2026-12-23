@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-005aa490  30  vector copy: arg-slot/result handling and load order differ
 005ae870  1062  SP::cSPEditorManipulationLimb ctor — complete, non-exact: /O2 inlining + one 24-bit uninitialised upper-byte artifact on a bool arg to BuildLimb (orig passes 0x0bb0bb00, ours 0x0000ea00; low byte identical). Equiv 5/5 valid inputs match on registers and full call trace; only that arg differs. Semantically equivalent.

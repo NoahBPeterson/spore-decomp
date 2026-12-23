@@ -110,22 +110,22 @@ extern "C" char const * HeaderFieldToFieldString(HTTPHeaderField field) throw(..
 }
 }  // namespace EA::Internet
 
+extern "C" unsigned int __cdecl strlen(const char*);
+#pragma intrinsic(strlen)
+inline void Append_1e80(EAString* s, const char* p) { s->FUN_00455D60(p, p + strlen(p)); }
 // @ 0x00941e80
 void EncodeFormURL(const char* s, void* out)
 {
     EAString* str = (EAString*)out;
-    for (const uint8_t* p = (const uint8_t*)s; *p != 0; p++) {
-        if (isspace(*p)) {
+    for (const uint8_t* p = (const uint8_t*)s; uint8_t c = *p; ++p) {
+        if (isspace(c)) {
             ((string_s0053_00d0*)str)->push_back('+');
         } else if (isalnum(*p)) {
-            ((string_s0053_00d0*)str)->push_back((char)*p);
+            ((string_s0053_00d0*)str)->push_back(*p);
         } else {
             char buf[8];
             sprintf(buf, "%%%2X", *p);
-            const char* q = buf;
-            while (*q)
-                q++;
-            str->FUN_00455D60(buf, q);
+            Append_1e80(str, buf);
         }
     }
 }

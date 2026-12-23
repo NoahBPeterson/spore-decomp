@@ -2318,10 +2318,29 @@ struct RefCounted {
     virtual void AddRef();    // +0x60
     virtual void Release();   // +0x64
 };
+struct ClosestRef {
+    RefCounted* mpObject;
+    ClosestRef(const ClosestRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ClosestRef() { if (mpObject) mpObject->Release(); }
+    ClosestRef& operator=(const ClosestRef& x) { return operator=(x.mpObject); }
+    ClosestRef& operator=(RefCounted* pObject) {
+        if (pObject != mpObject) {
+            RefCounted* const pTemp = mpObject;
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+    operator RefCounted*() const { return mpObject; }
+};
 struct Vec4 {
     float x, y, z, w;
+    Vec4(const Vec4& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
     bool Closer(RefCounted* a, RefCounted* b) const;   // 0x00c9f490
+    bool operator()(RefCounted* a, RefCounted* b) const { return Closer(a, b); }
 };
+void InsertClosest(ClosestRef* slot, int a, int count, int b, ClosestRef item, Vec4 p); // 0x00ca44f0
 void SortClosestBegin(RefCounted** slot, RefCounted** begin, Vec4 p);   // 0x00ca77b0
 void SortClosestEnd(RefCounted** slot, RefCounted** begin, Vec4 p);     // 0x00ca7830
 void InsertClosest(RefCounted** slot, int a, int count, int b, RefCounted* item, Vec4 p); // 0x00ca44f0
@@ -7159,26 +7178,16 @@ template bool WriteVector<List<Object<DebugItem> > >(Writer*, const char*, const
 // @ 0x00ca89b0
 void UpdateClosest(RefCounted** slot, RefCounted** begin, RefCounted** end, Vec4 p)
 {
+    ClosestRef* const first = (ClosestRef*)slot;
+    ClosestRef* const middle = (ClosestRef*)begin;
+    ClosestRef* const last = (ClosestRef*)end;
     SortClosestBegin(slot, begin, p);
-    for (RefCounted** it = begin; it < end; ++it) {
-        if (!p.Closer(*it, *slot))
-            continue;
-        RefCounted* item = *it;
-        if (item)
-            item->AddRef();
-        RefCounted* current = *slot;
-        if (current != item) {
-            if (current)
-                current->AddRef();
-            *it = current;
-            if (item)
-                item->Release();
+    for (ClosestRef* i = middle; i < last; ++i) {
+        if (p(*i, *first)) {
+            const ClosestRef temp(*i);
+            *i = *first;
+            InsertClosest(first, 0, (int)(middle - first), 0, temp, p);
         }
-        if (item)
-            item->AddRef();
-        InsertClosest(slot, 0, (int)(begin - slot), 0, item, p);
-        if (item)
-            item->Release();
     }
     SortClosestEnd(slot, begin, p);
 }

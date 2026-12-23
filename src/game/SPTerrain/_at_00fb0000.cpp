@@ -12,7 +12,6 @@
 // @ 0x00fb2400
 // @ 0x00fb2550
 // @ 0x00fb2a40
-// @ 0x00fb2ac0
 // @ 0x00fb3040
 // @ 0x00fb3320
 // @ 0x00fb3880
@@ -340,82 +339,23 @@ struct E8  {
     float x, y;
     __forceinline E8& operator=(const E8& o) { x = o.x; y = o.y; return *this; }
 };
-struct E200Head {
-    float f0, f1, f2;
-    __forceinline E200Head& operator=(const E200Head& o) {
-        f0 = o.f0; f1 = o.f1; f2 = o.f2;
-        return *this;
-    }
+struct Vec3_s00fb_2ac0 {
+    float x, y, z;
+    __forceinline Vec3_s00fb_2ac0(const Vec3_s00fb_2ac0& o) : x(o.x), y(o.y), z(o.z) {}
 };
-struct E200Body {
-    float f3, f4, f5, f6;
-    float f7, f8;
-    int   i24;
-    float b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10;
-    int   i54;
-    float c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10;
-    int   i84;
-    float d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10;
-    int   ib4;
-    float ab8, abc;
-    int   ic0;
-    char  cc4;
-    __forceinline E200Body& operator=(const E200Body& o) {
-        f3 = o.f3; f4 = o.f4; f5 = o.f5; f6 = o.f6;
-        f7 = o.f7; f8 = o.f8;
-        i24 = o.i24;
-        b0 = o.b0;
-        b1 = o.b1;
-        b2 = o.b2;
-        b3 = o.b3;
-        b4 = o.b4;
-        b5 = o.b5;
-        b6 = o.b6;
-        b7 = o.b7;
-        b8 = o.b8;
-        b9 = o.b9;
-        b10 = o.b10;
-        i54 = o.i54;
-        c0 = o.c0;
-        c1 = o.c1;
-        c2 = o.c2;
-        c3 = o.c3;
-        c4 = o.c4;
-        c5 = o.c5;
-        c6 = o.c6;
-        c7 = o.c7;
-        c8 = o.c8;
-        c9 = o.c9;
-        c10 = o.c10;
-        i84 = o.i84;
-        d0 = o.d0;
-        d1 = o.d1;
-        d2 = o.d2;
-        d3 = o.d3;
-        d4 = o.d4;
-        d5 = o.d5;
-        d6 = o.d6;
-        d7 = o.d7;
-        d8 = o.d8;
-        d9 = o.d9;
-        d10 = o.d10;
-        ib4 = o.ib4;
-        ab8 = o.ab8;
-        abc = o.abc;
-        ic0 = o.ic0;
-        cc4 = o.cc4;
-        return *this;
-    }
+// A corner of a terrain quad.
+struct Corner_s00fb_2ac0 {
+    Vec3_s00fb_2ac0 mPosition;   // +0x00
+    Vec3_s00fb_2ac0 mNormal;     // +0x0c
+    Vec3_s00fb_2ac0 mTangent;    // +0x18
+    int             mColor;      // +0x24
+    float           mU, mV;      // +0x28
 };
+// 200-byte quad record: four corners, an id and a flag. Its copy constructor is the compiler's.
 struct E200 {
-    E200Head head;
-    E200Body body;
-    __forceinline E200& operator=(const E200& o)
-    {
-        head = o.head;
-        body = o.body;
-        return *this;
-    }
+    Corner_s00fb_2ac0 mCorners[4];   // +0x00
+    int  mId;                        // +0xc0
+    char mFlag;                      // +0xc4
 };
 
 struct E48 {
@@ -519,12 +459,34 @@ struct Clip { char pad[0x14]; int id; void* obj; };
 struct RenderNode { char pad[0x154]; };
 
 
+// eastl::generic_iterator: uninitialized_copy hands its elements over through one.
+template <typename T>
+struct GenericIterator_s00fb_2ac0 {
+    T* mpIterator;
+    explicit GenericIterator_s00fb_2ac0(T* p) : mpIterator(p) {}
+    GenericIterator_s00fb_2ac0(const GenericIterator_s00fb_2ac0& o) : mpIterator(o.mpIterator) {}
+    GenericIterator_s00fb_2ac0& operator++() { ++mpIterator; return *this; }
+    T& operator*() const { return *mpIterator; }
+};
+template <typename T>
+inline bool operator!=(const GenericIterator_s00fb_2ac0<T>& a, const GenericIterator_s00fb_2ac0<T>& b) {
+    return a.mpIterator != b.mpIterator;
+}
+// @ 0x00fb2ac0
+GenericIterator_s00fb_2ac0<E200> UninitializedCopy200(GenericIterator_s00fb_2ac0<const E200> first, GenericIterator_s00fb_2ac0<const E200> last, GenericIterator_s00fb_2ac0<E200> dst)
+{
+    GenericIterator_s00fb_2ac0<E200> cur(dst);
+    for (; first != last; ++first, ++cur)
+        ::new((void*)&*cur) E200(*first);
+    return cur;
+}
+
 // @ 0x00fb2ca0
 void __cdecl Fill200(E200* dst, unsigned count, const E200* src)
 {
     E200* p = dst;
     for (; count > 0; --count, ++p)
-        if (p) *p = *src;
+        ::new((void*)p) E200(*src);
 }
 // ---------------------------------------------------------------------------
 // 0x00fb2e70  copy_backward over [first,last) into result
@@ -535,7 +497,7 @@ E200* __cdecl CopyB200(E200* first, E200* last, E200* result, E200* dummy)
     (void)dummy;
     if (first != last) {
         do {
-            if (result) *result = *first;
+            ::new((void*)result) E200(*first);
             ++first;
             ++result;
         } while (first != last);

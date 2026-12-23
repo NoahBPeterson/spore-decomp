@@ -4809,8 +4809,9 @@ struct ThumbnailTargetRef {
     TargetObj* target;
     ~ThumbnailTargetRef() {
         if (target) {
-            volatile long* count = &target->rc;
-            if (DecAndGet(count) < 1)
+            volatile long* const count = &target->rc;
+            _InterlockedDecrement(count);
+            if (_InterlockedExchangeAdd(count, 0) < 1)
                 _InterlockedExchangeAdd(count, 1);
             else
                 _InterlockedExchangeAdd(count, 0);

@@ -1264,8 +1264,23 @@ struct IPropWriter {
 
 void      __cdecl EA_IO_WriteUint32(void* pStream, const void* pValue, int nCount, int nFlags);
 void      __cdecl EA_IO_ReadInt32(void* pStream, void* pValue, int nCount, int nFlags);
-uint32_t* __cdecl LowerBoundU32(uint32_t* pFirst, uint32_t* pLast, const uint32_t* pValue,
-                                unsigned char bFlag);
+__declspec(noinline) uint32_t* __cdecl LowerBoundU32(uint32_t* pFirst, uint32_t* pLast, const uint32_t* pValue,
+                                unsigned char bFlag)  // 0x00555a20
+{
+    int d = (int)(pLast - pFirst);
+    while (d > 0) {
+        uint32_t* i = pFirst;
+        int d2 = d >> 1;
+        i += d2;
+        if (*i < *pValue) {
+            pFirst = ++i;
+            d -= d2 + 1;
+        } else {
+            d = d2;
+        }
+    }
+    return pFirst;
+}
 struct Elem16;
 Elem16*   __cdecl UninitialisedCopy16(Elem16* pFirst, Elem16* pLast, Elem16* pDest);
 void      __cdecl CopyBackward16(Elem16* pFirst, Elem16* pLast, Elem16* pDest);
@@ -1291,12 +1306,33 @@ struct U32Vec {
     void DoInsertValue(uint32_t* pPos, const uint32_t* pValue);
 };
 
+struct IterPair_00675e80 {
+    uint32_t* first;
+    uint32_t* second;
+    IterPair_00675e80(uint32_t* a, uint32_t* b) : first(a), second(b) {}
+};
 struct SortedU32List {
     char       mPad00[0x24];
     uint32_t*  mpBegin;
     uint32_t*  mpEnd;
     char       mPad2c[0x0c];
     char       mbSorted;
+    uint32_t* end() const { return mpEnd; }
+    IterPair_00675e80 equal_range(const uint32_t& key) const {
+        uint32_t* const it = LowerBoundU32(mpBegin, mpEnd, &key, (unsigned char)mbSorted);
+        if (it == mpEnd || key < *it)
+            return IterPair_00675e80(it, it);
+        return IterPair_00675e80(it, it + 1);
+    }
+    uint32_t* find(const uint32_t& key) const {
+        const IterPair_00675e80 pairIts(equal_range(key));
+        if (pairIts.first != pairIts.second)
+            return pairIts.first;
+        return mpEnd;
+    }
+    bool contains(uint32_t key) const {
+        return find(key) != end();
+    }
 };
 struct SortedListOwner {
     char            mPad00[0x08];
@@ -1516,34 +1552,10 @@ SubjectA* __fastcall FUN_00675d70(SubjectA* pThis)
     return pThis;
 }
 
-struct IterPair_00675e80 {
-    uint32_t* first;
-    uint32_t* second;
-    IterPair_00675e80(uint32_t* a, uint32_t* b) : first(a), second(b) {}
-};
-
-static inline IterPair_00675e80 EqualRange_00675e80(SortedU32List* pList, uint32_t* pEnd, const uint32_t& nKey)
-{
-    uint32_t* it = LowerBoundU32(pList->mpBegin, pEnd, &nKey, (unsigned char)pList->mbSorted);
-    if (it != pEnd && !(nKey < *it))
-        return IterPair_00675e80(it, it + 1);
-    return IterPair_00675e80(it, it);
-}
-
-static inline uint32_t* Find_00675e80(SortedU32List* pList, uint32_t* pEnd, const uint32_t& nKey)
-{
-    const IterPair_00675e80 pr(EqualRange_00675e80(pList, pEnd, nKey));
-    if (pr.first != pr.second)
-        return pr.first;
-    return pEnd;
-}
-
 // @ 0x00675E80
 bool __fastcall FUN_00675e80(SortedListOwner* pThis, int, uint32_t nKey)
 {
-    SortedU32List* pList = pThis->mpList;
-    uint32_t* pEnd = pList->mpEnd;
-    return Find_00675e80(pList, pEnd, nKey) != pEnd;
+    return pThis->mpList->find(nKey) != pThis->mpList->end();
 }
 
 struct cObjectDatabase_s006755c0 {

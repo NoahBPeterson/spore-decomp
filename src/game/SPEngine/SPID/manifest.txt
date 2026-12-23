@@ -25,3 +25,4 @@
 ../src/game/SPEngine/SPID.cpp  ?reserve@PackText_0068d480@@QAEXI@Z  0068d480  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?SetKeyKind@@YAXPAUResKey@@EE@Z  0068c6d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPID.cpp  ?swap@PackText_0068d480@@QAEXAAU1@@Z  0068d1c0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPID.cpp  ?SPKeyFromNameW@@YA_NPAVKey@ResourceMan@EA@@PB_WII@Z  0068d840  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

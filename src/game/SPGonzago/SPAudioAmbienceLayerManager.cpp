@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "sse_helpers.h"
 #include <intrin.h>
 #include "cSPUILayout.h"
 #include <math.h>
@@ -1156,41 +1157,32 @@ bool cAmbienceLayerManager_s00e9_da00::StopLayerForMode(int mode)
 // @ 0x00e9db10
 int cAmbienceLayerManager_s00e9_db10::GetCubeFace(const Vector3* dir)
 {
-    int n = mNumSamplePoints;
-    float half = (float)n * kHalfF_s00e9_db10;
-    float ax = (float)fabs(dir->x);
-    float ay = (float)fabs(dir->y);
-    float az = (float)fabs(dir->z);
+    const int n = mNumSamplePoints;
+    const float half = (float)n * 0.5f;
+    const float ax = fabsf(dir->x);
+    const float ay = fabsf(dir->y);
+    const float az = fabsf(dir->z);
     int i;
     int j;
     int face;
 
-    if (az < ax || az < ay)
-    {
-        if (ay < ax)
-        {
-            i = (int)((dir->y / ax + kOneF_s00e9_db10) * half);
-            j = (int)((dir->z / ax + kOneF_s00e9_db10) * half);
-            face = (dir->x < kZeroF_s00e9_db10) ? 3 : 2;
-        }
-        else
-        {
-            i = (int)((dir->z / ay + kOneF_s00e9_db10) * half);
-            j = (int)((dir->x / ay + kOneF_s00e9_db10) * half);
-            face = (dir->y < kZeroF_s00e9_db10) ? 5 : 4;
-        }
+    if (az >= ax && az >= ay) {
+        i = SseTruncToInt((dir->x / dir->z + 1.0f) * half);
+        j = SseTruncToInt((dir->y / az + 1.0f) * half);
+        face = (dir->z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        i = SseTruncToInt((dir->z / dir->y + 1.0f) * half);
+        j = SseTruncToInt((dir->x / ay + 1.0f) * half);
+        face = (dir->y >= 0.0f) ? 4 : 5;
+    } else {
+        i = SseTruncToInt((dir->y / dir->x + 1.0f) * half);
+        j = SseTruncToInt((dir->z / ax + 1.0f) * half);
+        face = (dir->x >= 0.0f) ? 2 : 3;
     }
-    else
-    {
-        i = (int)((dir->x / az + kOneF_s00e9_db10) * half);
-        j = (int)((dir->y / az + kOneF_s00e9_db10) * half);
-        face = (dir->z < kZeroF_s00e9_db10) ? 1 : 0;
-    }
-
     if (i == n)
-        i = n - 1;
+        --i;
     if (j == n)
-        j = n - 1;
+        --j;
     return (mNumSamplePoints * face + j) * mNumSamplePoints + i;
 }
 

@@ -1,0 +1,50 @@
+{
+  "SP::cMWModelInternal": {
+    "remove": [
+      "mHullModelInstance",
+      "mAnimated",
+      "mLOD",
+      "mLastModificationCount"
+    ],
+    "retype": [
+      {
+        "name": "mModelInstance",
+        "type": "arr:6:4:struct:EA::AutoRefCount<SP::cModelInstance>",
+        "size": 24
+      }
+    ],
+    "insert": [
+      {
+        "after": "mModelInstance",
+        "name": "mAnimData",
+        "desc": "arr:6:4:struct:EA::AutoRefCount<SP::cModelAnimData>",
+        "size": 24
+      },
+      {
+        "after": "mAnimData",
+        "name": "mAnimDataIndex",
+        "desc": "arr:6:1:prim:char",
+        "size": 8
+      },
+      {
+        "after": "mEffectRange",
+        "name": "mAnimated",
+        "desc": "prim:bool",
+        "size": 1
+      },
+      {
+        "after": "mAnimated",
+        "name": "mLOD",
+        "desc": "prim:uchar",
+        "size": 1
+      },
+      {
+        "after": "mLOD",
+        "name": "mLastModificationCount",
+        "desc": "prim:ushort",
+        "size": 2
+      }
+    ],
+    "evidence": "byte-exact 0x00746360 (GetHull) keeps the hull instance at +0xac = mModelInstance[4] (cLoadingModel::kHull; the dev class has a separate mHullModelInstance), looks for a free slot in the six animation data pointers at +0xb4, stores its index in the signed bytes at +0xcc, and passes mCreateFlags +0x138; byte-exact 0x007466e0 reads mInternalTransform +0xe4; 0x007469b0 sets mObjID +0x120. The bool and the small counters follow mEffectRange at +0x128. Names of the animation members are ours"
+  }
+}

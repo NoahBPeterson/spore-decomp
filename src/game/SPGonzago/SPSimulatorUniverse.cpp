@@ -3328,38 +3328,48 @@ void ShockVec::DoInsertValue(tGrobShockData_s0101_37b0* pos, const tGrobShockDat
 }
 
 // @ 0x01014090
-void ShockQuickSort(tGrobShockData_s0101_37b0* begin, tGrobShockData_s0101_37b0* end, s32 depth, ShockCompare cmp)
+tGrobShockData* __cdecl FUN_01012f80(tGrobShockData* first, tGrobShockData* last,
+                                     tGrobShockData pivot, UniverseShockCompare compare);
+void partial_sort_grobShock(tGrobShockData* first, tGrobShockData* middle,
+                            tGrobShockData* last, UniverseShockCompare compare);
+void ShockQuickSort(tGrobShockData_s0101_37b0* firstIn, tGrobShockData_s0101_37b0* lastIn, s32 depthLimit, ShockCompare compareIn)
 {
-  s32 n = (s32)((u8*)end - (u8*)begin);
-  for (;;) {
-    if (n / 0x28 < 0x1d || depth < 1) {
-      if (depth == 0)
-        ShockPartialSort(begin, end, end, cmp);
-      return;
-    }
-    tGrobShockData_s0101_37b0* mid = begin + (n / 0x50);
-    const tGrobShockData_s0101_37b0* pivot;
-    if (cmp(*begin, *mid)) {
-      pivot = mid;
-      if (cmp(*mid, *(end - 1))) {
-        pivot = end - 1;
-        if (!cmp(*begin, *pivot))
-          pivot = begin;
-      }
-    } else {
-      pivot = begin;
-      if (!cmp(*begin, *(end - 1))) {
-        pivot = end - 1;
-        if (!cmp(*mid, *pivot))
-          pivot = mid;
-      }
-    }
-    tGrobShockData_s0101_37b0* split = ShockPartition(begin, end, pivot, cmp);
-    depth--;
-    ShockQuickSort(split, end, depth, cmp);
-    n = (s32)((u8*)split - (u8*)begin);
-    end = split;
-  }
+    tGrobShockData*& first = (tGrobShockData*&)firstIn;
+    tGrobShockData*& last = (tGrobShockData*&)lastIn;
+    const UniverseShockCompare compare = (UniverseShockCompare)compareIn;
+    do {
+        if (((last - first) <= 0x1c) || (depthLimit <= 0)) {
+            if (depthLimit == 0)
+                partial_sort_grobShock(first, last, last, compare);
+            return;
+        }
+        tGrobShockData* middle = first + (last - first) / 2;
+        tGrobShockData* pivot = first;
+        if (compare(*first, *middle)) {
+            if (compare(*middle, *(last - 1))) {
+                pivot = middle;
+            } else {
+                middle = last - 1;
+                if (compare(*first, *(last - 1)))
+                    pivot = last - 1;
+                else
+                    pivot = first;
+            }
+        } else {
+            if (compare(*first, *(last - 1))) {
+                pivot = first;
+            } else {
+                if (compare(*middle, *(last - 1)))
+                    pivot = last - 1;
+                else
+                    pivot = middle;
+            }
+        }
+        tGrobShockData* cut = FUN_01012f80(first, last, *pivot, compare);
+        --depthLimit;
+        ShockQuickSort((tGrobShockData_s0101_37b0*)cut, (tGrobShockData_s0101_37b0*)last, depthLimit, compareIn);
+        last = cut;
+    } while (true);
 }
 
 // eastl's GenericIterator over the vector's elements, returned by value

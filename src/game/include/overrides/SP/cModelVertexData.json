@@ -1,0 +1,12 @@
+{
+  "SP::cModelVertexData": {
+    "decl_overrides": [
+      {
+        "decl": "cModelVertexData()",
+        "replace": "cModelVertexData() {}",
+        "evidence": "byte-exact 0x007467f0 puts an array of three on its stack with no constructor call and no stores"
+      }
+    ],
+    "evidence": "an inline empty constructor only; the layout is the dev one"
+  }
+}

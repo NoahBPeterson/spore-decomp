@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0067d890 144 (flags /O2 /MD /Gy /GS- /EHsc /TP) Open(IStream*) of StreamDecompressionZLib: complete (attach input stream, InitPointers, prime input buffer, EOF flag, inflateInit_/inflateReset); not byte-exact: comparison/branch scheduling and the missing ctor-style SEH frame differ (187 vs 193). equiv UNSUPPORTED (unresolved image callees _inflateInit_/_inflateReset)

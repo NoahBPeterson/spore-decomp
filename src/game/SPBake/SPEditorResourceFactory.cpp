@@ -1437,9 +1437,10 @@ __forceinline bool il2c_cc_ne(int a, int b) { return a != b; }
 
 // Declarations the functions below use (from _at_004b0000.cpp).
 namespace eastl {
+struct S24Half { Vector3 v; };         // copied through its own inlined constructor
 struct S24 {                                   // two Vector3, assigned second-half first
-    Vector3 a;
-    Vector3 b;
+    S24Half a;
+    S24Half b;
     S24& operator=(const S24& o) { b = o.b; a = o.a; return *this; }
 };
 }
@@ -1507,13 +1508,41 @@ template <int N> inline void ScratchSlots() { uint32_t s[N]; }
 }
 
 namespace eastl {
+// uninitialized_move of the old tail: copy it over (0x00512000), then destroy the source range.
+template <class T>
+inline T* uninitialized_move_commit_impl(T* first, T* last, T* dest)
+{
+    for (; first != last; ++first, ++dest)
+        ;
+    return dest;
+}
+template <class T>
+inline T* uninitialized_move_commit(T* first, T* last, T* dest)
+{
+    const bool bIsTrivial = false;
+    return uninitialized_move_commit_impl(first, last, dest);
+}
+template <class T>
+inline T* uninitialized_move_begin(T* first, T* last, T* dest)
+{
+    const bool bIsTrivial = false;
+    return uninitialized_move_start(first, last, dest);
+}
+template <class T>
+inline T* uninitialized_move_tail(T* first, T* last, T* dest)
+{
+    T* const result = uninitialized_move_begin(first, last, dest);
+    ScratchSlots<1>();
+    uninitialized_move_commit(first, last, dest);
+    return result;
+}
+
 // @ 0x004b1800
 template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position, uint32_t n, const S24& value)
 {
     if (n <= (uint32_t)(mpCapacity - mpEnd)) {
         if (n > 0) {
             const S24 temp(value);
-            ScratchSlots<1>();
             const uint32_t nExtra = (uint32_t)(mpEnd - position);
             S24* const pEnd = mpEnd;
             if (n < nExtra) {
@@ -1525,6 +1554,7 @@ template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position, uint32_t 
                 uninitialized_fill_n_ptr(mpEnd, n - nExtra, temp);
                 mpEnd += n - nExtra;
                 uninitialized_copy_ool(position, pEnd, mpEnd);
+                ScratchSlots<12>();
                 mpEnd += nExtra;
                 fill(position, pEnd, temp);
             }
@@ -1535,9 +1565,9 @@ template <> void vector_s004b_11f0<S24>::DoInsertValues(S24* position, uint32_t 
         const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
         S24* const pNewData = DoAllocate(nNewSize);
         S24* pNewEnd = uninitialized_move(mpBegin, position, pNewData);
+        ScratchSlots<8>();
         uninitialized_fill_n_ptr(pNewEnd, n, value);
-        pNewEnd = uninitialized_move_start(position, mpEnd, pNewEnd + n);
-        destruct(position, mpEnd);
+        pNewEnd = uninitialized_move_tail(position, mpEnd, pNewEnd + n);
         DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;

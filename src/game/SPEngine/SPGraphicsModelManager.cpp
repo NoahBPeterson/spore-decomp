@@ -28,6 +28,17 @@
 #include "SPEngine/RefPtr.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Messaging/Server.h"
+#include "EA/ResourceMan/Key.h"
+#include "EA/Variant.h"
+#include "SP/cIModelTriangle.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cMWHull.h"
+#include "SP/cMWPickInfo.h"
+#include "SP/cModelManager.h"
+#include "SP/cModelVertexData.h"
+#include "SP/cPropertyList.h"
+#include "SP/cViewer.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using EA::AutoRefCount;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -2174,18 +2185,23 @@ struct RbAnchorBase {
     RbAnchorBase* mpNodeRight;
     RbAnchorBase* mpNodeLeft;
     RbAnchorBase* mpNodeParent;
-    uint32_t mColor;
-    RbAnchorBase() : mpNodeLeft(0), mpNodeParent(0), mColor(0) {}
+    char mColor;
+};
+struct RbTreeAllocator {
+    RbTreeAllocator(const char* = 0) {}
 };
 struct RbTreeHeader {
-    RbAnchorBase mAnchor;
-    uint32_t mnSize;
-    RbTreeHeader()
+    int mCompare;                 // +0x00 (empty less<>)
+    RbAnchorBase mAnchor;         // +0x04
+    uint32_t mnSize;              // +0x14
+    RbTreeAllocator mAllocator;   // +0x18
+    RbTreeHeader() : mAnchor(), mnSize(0) { reset(); }
+    void reset()
     {
         mAnchor.mpNodeRight = &mAnchor;
         mAnchor.mpNodeLeft = &mAnchor;
         mAnchor.mpNodeParent = 0;
-        *(uint8_t*)&mAnchor.mColor = 0;
+        mAnchor.mColor = 0;
         mnSize = 0;
     }
 };
@@ -2198,11 +2214,8 @@ struct FeedbackBaseB {
     FeedbackBaseB() : mRefCount(0) {}
 };
 struct cFeedbackMgr : FeedbackBaseA, FeedbackBaseB {
-    uint32_t mpad0c;
-    RbTreeHeader mTreeA;          // +0x10 .. +0x20
-    uint32_t mpad24, mpad28;
-    RbTreeHeader mTreeB;          // +0x2c .. +0x3c
-    uint32_t mpad40;
+    RbTreeHeader mTreeA;          // +0x0c
+    RbTreeHeader mTreeB;          // +0x28
     uint32_t mn44, mn48, mn4c, mn50, mn54;
     cFeedbackMgr();
     int AllocSlot(uint32_t key, uint32_t unused);   // 0x0074fe10
@@ -4779,58 +4792,112 @@ void __fastcall FUN_007462b0(void* self, int unused, void* handle, MaterialCommi
     }
 }
 
-// @ 0x00746360
-void __fastcall cModelWorld_GetHull(void* self, int, void* handle, HullQuery* out)
+namespace SP {
+SP::cIPropertyManager* PropertyManager();   // 0x0067de30
+EA::Messaging::Server* MessageServer();     // 0x0067dcc0
+bool GetPropertyAsFloatArray(SP::cPropertyList const* propList, unsigned int id, int* count, float** values);             // 0x006a08b0
+bool GetPropertyAsKeyArray(SP::cPropertyList const* propList, unsigned int id, int* count, EA::ResourceMan::Key** keys);  // 0x006a0ae0
+bool __cdecl CreateModelInstance(unsigned int instanceID, unsigned int groupID, SP::cModelInstance** out, unsigned int flags);  // 0x00754ba0
+}
+template <> inline int EA::RefCountTemplate<int>::Release()
 {
-    (*(void(__thiscall**)(void*, void*))((char*)(*(void**)self) + 0x58))(self, handle);
-    cModelNode* p = handle ? (cModelNode*)((char*)handle - 8) : 0;
-    out->mKey = 0;
-    out->mType = 0;
-    out->m0 = 0;
-    out->m1 = 0;
-    out->m2 = 0;
-    out->m3 = 0;
-    if (out->mInst) {
-        void* q = out->mInst;
-        out->mInst = 0;
-        (*(void(__thiscall**)(void*))((char*)(*(void**)q) + 4))(q);
+    int count = mRefCount - 1;
+    mRefCount = mRefCount - 1;
+    if (count)
+        return count;
+    mRefCount = 1;
+    delete this;
+    return 0;
+}
+inline int SP::cMWObject::AddRef()
+{
+    return ++mRefCount;
+}
+inline int SP::cMWObject::Release()
+{
+    if (mRefCount > 1)
+        return --mRefCount;
+    mWorld->FinalRelease(this, (*reinterpret_cast<uint32_t*>(mFlags) >> kFlagGroup) & 1);
+    return 0;
+}
+// out of line in retail: the folded 0x007454f0 and 0x00609ea0
+template <> SP::cModelInstance** EA::AutoRefCount<SP::cModelInstance>::AsPPTypeParam();
+template <> SP::cModelAnimData** EA::AutoRefCount<SP::cModelAnimData>::AsPPTypeParam();
+template <> EA::AutoRefCount<SP::cModelInstance>& EA::AutoRefCount<SP::cModelInstance>::operator=(const EA::AutoRefCount<SP::cModelInstance>& x);
+
+typedef eastl::rbtree_node<eastl::pair<const unsigned int, EA::AutoRefCount<SP::cModelWorld> > > WorldMapNode;
+static inline eastl::rbtree_node_base* NextNode(eastl::rbtree_node_base* node)
+{
+    return reinterpret_cast<eastl::rbtree_node_base*>(RBTreeIncrement(reinterpret_cast<RBNodeBase*>(node)));
+}
+static inline uint32_t& FlagWord(SP::cMWObject* object) { return *reinterpret_cast<uint32_t*>(object->mFlags); }
+static inline bool TestFlag(SP::cMWObject* object, int flag) { return (FlagWord(object) >> flag) & 1; }
+static inline void CopyBox(cSPBoundingBox& to, const cSPBoundingBox& from)
+{
+    to.mMax = from.mMax;
+    to.mMin = from.mMin;
+}
+static inline bool IsIdentityTransform(const cSPTransform& xform)
+{
+    return xform.mScale == 1.0f && (xform.mFlags & (cSPTransform::kHasRotation | cSPTransform::kHasTranslation)) == 0;
+}
+static __forceinline void ApplyTransformToBoundingRadius(const cSPTransform& xform, float& radius)
+{
+    if (!IsIdentityTransform(xform)) {
+        const ::cSPVector3& v = xform.mTranslation;
+        radius *= xform.mScale;
+        radius += sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
     }
-    if (p->mCookie2 == 0 && p->mProps != 0) {
-        void* variant[4];
-        if ((*(bool(__thiscall**)(void*, uint32_t, void*))
-                  ((char*)(**(void***)&p->mProps) + 0x24))(p->mProps, 0xf9efc0, variant)) {
-            uint32_t* key = VariantTypeTraits_Key_GetTPTR_00454b10(variant[0]);
-            uint32_t a = key[0];
-            uint32_t c = key[2];
-            if (c == 0xffffffffu)
-                c = 0;
-            CookieRef ref;
-            CreateModelInstance(a, c, &ref, 0);
-            if (ref.p) {
-                uint32_t* anim = (uint32_t*)((char*)p + 0xb4);
+}
+// exponent of the value as a float: log2, rounded down
+static inline int FloorLog2(uint32_t n)
+{
+    union { float f; uint32_t bits; } value;
+    value.f = (float)n;
+    return (int)(value.bits >> 23) - 127;
+}
+
+// @ 0x00746360
+void SP::cModelWorld::GetHull(SP::cMWModel* modelIn, SP::cMWHull* hull)
+{
+    const int kHull = cLoadingModel::kHull;
+    StallUntilLoaded(modelIn);
+    SP::cMWModelInternal* model = static_cast<SP::cMWModelInternal*>(modelIn);
+    hull->mVertStride = hull->mTriStride = 0;
+    hull->mVertCount = hull->mTriCount = 0;
+    hull->mVertArray = 0;
+    hull->mTriArray = 0;
+    hull->mResource.Reset();
+
+    if (!model->mModelInstance[kHull] && model->mPropertyList) {
+        const EA::Variant* v;
+        if (model->mPropertyList->GetProperty(0xf9efc0, &v)) {
+            EA::ResourceMan::Key key = *reinterpret_cast<const EA::ResourceMan::Key*>(VariantTypeTraits_Key_GetTPTR_00454b10(const_cast<EA::Variant*>(v)));
+            if (key.mGroup == 0xffffffff)
+                key.mGroup = 0;
+            EA::AutoRefCount<SP::cModelInstance> instance;
+            SP::CreateModelInstance(key.mInstance, key.mGroup, instance.AsPPTypeParam(), 0);
+            if (instance) {
                 int i = 0;
-                while (i < 6 && anim[i] != 0)
+                while (i < 6 && model->mAnimData[i])
                     ++i;
                 if (i == 6)
                     return;
-                ((CookieRef*)&p->mCookie2)->FUN_00609ea0(ref);
-                FUN_007453d0(((AutoRefSlot*)&anim[i])->Release(), ref.p, p->mCreateFlags);
-                ((CtrlHolder*)ref.p)->SetController((CtrlObj*)anim[i]);
-                *((uint8_t*)p + 0xd0) = (uint8_t)i;
+                model->mModelInstance[kHull] = instance;
+                FactoryNew(reinterpret_cast<void**>(model->mAnimData[i].AsPPTypeParam()), instance, model->mCreateFlags);
+                reinterpret_cast<CtrlHolder*>(instance.get())->SetController(reinterpret_cast<CtrlObj*>(model->mAnimData[i].get()));
+                model->mAnimDataIndex[kHull] = (char)i;
             }
         }
     }
-    cCookie* inst = p->mCookie2;
-    if (inst == 0)
-        inst = p->mCookie;
-    if (inst) {
-        inst->UpdatePickMesh(0);
-        if (out->mInst) {
-            void* q = out->mInst;
-            out->mInst = 0;
-            (*(void(__thiscall**)(void*))((char*)(*(void**)q) + 4))(q);
-        }
-        inst->QueryAllocator((void**)&out->mKey, (void**)&out->mType, &out->m0, &out->m1, &out->m2, &out->m3, &out->mInst);
+
+    SP::cModelInstance* instance = model->mModelInstance[kHull];
+    if (!instance)
+        instance = model->mModelInstance[0];
+    if (instance) {
+        instance->UpdatePickMesh(0);
+        instance->GetHullInfo(&hull->mVertStride, &hull->mTriStride, &hull->mVertCount, &hull->mTriCount,
+                              &hull->mVertArray, &hull->mTriArray, hull->mResource.AsPPTypeParam());
     }
 }
 
@@ -4867,58 +4934,36 @@ int cModelWorld_GetRuntimeModel(void* self, void* handle, int* params)
 }
 
 // @ 0x007466e0
-int __fastcall FUN_007466e0(void* self, int, void* handle, float* box)
+bool SP::cModelWorld::UpdatePickMesh(SP::cMWModel* modelIn, cSPBoundingBox* partialBoundingBox)
 {
-    (*(void(__thiscall**)(void*, void*))((char*)(*(void**)self) + 0x58))(self, handle);
-    ModelInternal* p = handle ? (ModelInternal*)((char*)handle - 8) : 0;
-    cModelInstance_s0074_4ad0* inst = *(cModelInstance_s0074_4ad0**)((char*)p + 0x9c);
-    if (inst == 0)
-        return 0;
-    if (!inst->UpdatePickMesh(box))
-        return 0;
-    if (!((*(uint32_t*)((char*)p + 0xc) >> 9) & 1)) {
-        HullModel* h = (HullModel*)*(void**)((char*)p + 0xac);
-        (void)h;
-        Vector3 mn = *(Vector3*)((char*)p + 0xa8);
-        (void)mn;
-        // Copy bounding box out of the model instance (offsets as in retail).
-        Vector3 srcMax = *(Vector3*)((char*)p + 0xc0);
-        (void)srcMax;
-        float scale = p->mTransform.mScale;
-        if (scale != g_f1485720 || (*(unsigned char*)&p->mTransform & 6)) {
-            // recompute bounding radius
-            float a = *(float*)((char*)p + 0xe8);
-            float b = *(float*)((char*)p + 0xec);
-            float c = *(float*)((char*)p + 0xf0);
-            float r = sqrtf(a * a + b * b + c * c);
-            (void)r;
-        }
+    StallUntilLoaded(modelIn);
+    SP::cMWModelInternal* model = static_cast<SP::cMWModelInternal*>(modelIn);
+    if (!model->mModelInstance[0] || !model->mModelInstance[0]->UpdatePickMesh(partialBoundingBox))
+        return false;
+    if (!TestFlag(model, SP::cMWModel::kFlagOverrideBounds)) {
+        CopyBox(model->mBoundingBox, model->mModelInstance[0]->mBoundingBox);
+        const ::cSPTransform& xform = model->mInternalTransform;
+        if (!IsIdentityTransform(xform))
+            model->mBoundingBox.Transform(xform);
+        model->mBoundingRadius = model->mModelInstance[0]->mBoundingRadius;
+        ApplyTransformToBoundingRadius(xform, model->mBoundingRadius);
     }
-    return 1;
+    return true;
 }
 
 // @ 0x007467f0
-int FUN_007467f0(void* self, void* a, void* b, Vector3* out1, Vector3* out2, Vector3* out3)
+bool SP::cModelWorld::GetPickMeshTriPositions(SP::cMWModel* modelIn, int idxTri, ::cSPVector3* v0, ::cSPVector3* v1, ::cSPVector3* v2)
 {
-    char buf[36];
-    char* p = buf;
-    memset(buf, 0, sizeof(buf));
-    void* local = 0;
-    if (!(*(int(__thiscall**)(void*, int, void*, void*, void*))((char*)(*(void**)self) + 0x114))(self, 0, &local, a, b))
-        return 0;
-    {
-        IVirtual* lv = (IVirtual*)local;
-        if (lv) { lv->v1(0); }
-    }
-    if (!(*(int(__thiscall**)(void*, char*))((char*)(*(void**)local) + 8))(local, buf)) {
-        if (local) (*(void(__thiscall**)(void*))((char*)(*(void**)local) + 4))(local);
-        return 0;
-    }
-    out1->x = *(float*)(buf + 0);  out1->y = *(float*)(buf + 4);  out1->z = *(float*)(buf + 8);
-    out2->x = *(float*)(buf + 12); out2->y = *(float*)(buf + 16); out2->z = *(float*)(buf + 20);
-    out3->x = *(float*)(buf + 24); out3->y = *(float*)(buf + 28); out3->z = *(float*)(buf + 32);
-    if (local) (*(void(__thiscall**)(void*))((char*)(*(void**)local) + 4))(local);
-    return 1;
+    EA::AutoRefCount<SP::cIModelTriangle> tri;
+    if (!GetPickMeshTri(modelIn, idxTri, tri.AsPPTypeParam(), false))
+        return false;
+    SP::cModelVertexData v[3];
+    ::cSPVector3* out[3] = {v0, v1, v2};
+    if (!tri->GetVertices(v))
+        return false;
+    for (int i = 0; i < 3; ++i)
+        *out[i] = v[i].mPosition;
+    return true;
 }
 
 // @ 0x00746910
@@ -4966,31 +5011,27 @@ void GroupWorld::AssignGroup(void* newObj, int idx, bool flag)
 }
 
 // @ 0x007469b0
-void CModelWorld::SetWorldBounds(Vector3 bounds[2], float param_3, float param_4)
+void SP::cModelWorld::SetWorldBounds(cSPBoundingBox const& bbox, float minSizeHint, float maxSizeHint)
 {
-    float d0 = bounds[0].x - bounds[0].y;  // placeholder (real shape below)
-    (void)d0;
-    unsigned char* b = (unsigned char*)this;
-    float sx = bounds[1].x - bounds[0].x;
-    float sy = bounds[1].y - bounds[0].y;
-    float sz = bounds[1].z - bounds[0].z;
-    float dim = sx;
-    if (sy > dim) dim = sy;
-    if (sz > dim) dim = sz;
-    if (*(void**)(b + 0x140) != *(void**)(b + 0x13c))
-        ((SP::cHierGrid*)(b + 0x118))->Shutdown();
-    for (unsigned char* n = *(unsigned char**)(b + 0x19c); n != b + 0x19c; n = *(unsigned char**)n)
-        *(int*)(n + 0x120) = -1;
-    if (bounds[0].x <= bounds[1].x) {
-        float f0 = dim * 2.0f;
-        float q0 = f0 / (param_3 + 1e-08f);
-        float q1 = f0 / (param_4 + 1e-08f);
-        int i0 = (int)(q0 + 0.5f);
-        int i1 = (int)(q1 + 0.5f);
-        int lvl = i0 < 0 ? 0 : i0;
-        int lv2 = i1 < 7 ? i1 : 7;
-        if (lv2 < lvl) lv2 = lvl;
-        ((SP::cHierGrid*)(b + 0x118))->Init(*(const cSPVector3*)bounds, dim, lvl, lv2);
+    ::cSPVector3 w(bbox.mMax.x - bbox.mMin.x, bbox.mMax.y - bbox.mMin.y, bbox.mMax.z - bbox.mMin.z);
+    float maxSize = MaxF(MaxF(w.x, w.y), w.z);
+
+    if (mHierGrid.mGrids.mpBegin != mHierGrid.mGrids.mpEnd)
+        mHierGrid.Shutdown();
+    for (eastl::intrusive_list_node* node = mModelList.mAnchor.mpNext; node != &mModelList.mAnchor; node = node->mpNext)
+        static_cast<SP::cMWModelInternal*>(node)->mObjID = -1;
+
+    if (!(bbox.mMin.x > bbox.mMax.x)) {
+        float size = maxSize * 2.0f;
+        float minCells = size / (minSizeHint + 1e-8f);
+        float maxCells = size / (maxSizeHint + 1e-8f);
+        int topLevel = FloorLog2(SseCeilToInt(maxCells));
+        int leafLevel = FloorLog2(SseCeilToInt(minCells));
+        int lo = 0, hi = 7;
+        if (topLevel > lo) lo = topLevel;
+        if (leafLevel < hi) hi = leafLevel;
+        if (hi < lo) hi = lo;
+        mHierGrid.Init(bbox.mMin, maxSize, lo, hi);
     }
 }
 
@@ -5062,42 +5103,36 @@ int FUN_00746cc0(int self, int key)
 }
 
 // @ 0x00746cf0
-struct PickQuery_00746cf0 {
-    int mZero[4];
-    void* mCallback;
-    uint8_t mKind;
-    uint8_t mFlag;
-};
-bool __fastcall FUN_00746cf0(void* self, int, float x, float y, void* viewer)
+bool SP::cModelManager::DebugPick(float x, float y, SP::cViewer* viewer)
 {
-    bool any = false;
-    int hit = 0;
-    float best = 0.0f;
-    float dist;
-    int vecA[3], vecB[3];
-    FUN_007c4510(viewer, 0, x, y, vecA, vecB);
-    PickQuery_00746cf0 query;
-    query.mZero[0] = query.mZero[1] = query.mZero[2] = query.mZero[3] = 0;
-    query.mKind = 4;
-    query.mFlag = any;
-    query.mCallback = (void*)FUN_00743b20;
-    char* n = *(char**)((char*)self + 0x14);
-    char* end = (char*)self + 0x10;
-    for (; n != end; n = (char*)RBTreeIncrement(n)) {
-        void* obj = *(void**)(n + 0x14);
-        if (*((char*)obj + 0x24) != 0) {
-            int r = (*(int(__thiscall**)(void*, void*, void*, float*, void*))
-                     (*(char**)obj + 0x28))(obj, vecA, vecB, &dist, &query);
-            if (r && dist > best) { best = dist; hit = r; }
-            any = true;
+    bool handled = false;
+    float tMax = 0.0f;
+    SP::cMWModel* hit = 0;
+    float t;
+    ::cSPVector3 p0, p1;
+    viewer->GetWorldLineFromScreenCoords(x, y, &p0, &p1);
+
+    SP::cMWPickInfo pickInfo(SP::cMWPickInfo::kLevelMeshTriangle, 0);
+    pickInfo.mFilter = reinterpret_cast<bool (*)(SP::cMWModel*)>(&Getb20);
+
+    for (eastl::rbtree_node_base* it = mIDToWorldMap.begin().mpNode; it != mIDToWorldMap.anchor(); it = NextNode(it)) {
+        SP::cModelWorld* world = static_cast<WorldMapNode*>(it)->mValue.second;
+        if (world->mDebugPick) {
+            SP::cMWModel* model = world->FindFirstModelAlongLine(p0, p1, &t, pickInfo);
+            if (model && t > tMax) {
+                tMax = t;
+                hit = model;
+            }
+            handled = true;
         }
     }
     if (hit) {
-        uint32_t* flags = (uint32_t*)(hit + 4);
-        if (!((*flags >> 6) & 1)) *flags |= 0x40;
-        else *flags &= ~0x40u;
+        if (!TestFlag(hit, SP::cMWModel::kFlagDebugShowDescription))
+            FlagWord(hit) |= 1 << SP::cMWModel::kFlagDebugShowDescription;
+        else
+            FlagWord(hit) &= ~(1 << SP::cMWModel::kFlagDebugShowDescription);
     }
-    return any != 0;
+    return handled;
 }
 
 // @ 0x00746de0
@@ -6608,21 +6643,21 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SubA920(void* list, void* obj, uint3
         void** slot = (void**)(o + 0x9c + i * 4);
         ReleaseSlot(slot);
         int idx = (k.idx == -1) ? *(int*)((char*)list + 0x10) : k.idx;
-        CreateModelInstance(k.id, idx, slot, flags);
+        ::CreateModelInstance(k.id, idx, slot, flags);
     }
 
     if ((flags & 0x20) && GetPropertyAsKey(list, 0xf9efc1, &k)) {
         void** slot = (void**)(o + 0xb0);
         int idx = (k.idx == -1) ? *(int*)((char*)list + 0x10) : k.idx;
         ReleaseSlot(slot);
-        CreateModelInstance(k.id, idx, slot, 0);
+        ::CreateModelInstance(k.id, idx, slot, 0);
     }
 
     if (GetPropertyAsKey(list, 0xf9efc0, &k)) {
         void** slot = (void**)(o + 0xac);
         int idx = (k.idx == -1) ? 0 : k.idx;
         ReleaseSlot(slot);
-        CreateModelInstance(k.id, idx, slot, 0);
+        ::CreateModelInstance(k.id, idx, slot, 0);
     }
 
     Sub7340(obj);
@@ -8396,9 +8431,52 @@ SP::cHierGrid::~cHierGrid()
 void dtor_503a0(void* self)
 { (void)self; }
 
+// the model vectors of a preload set, with the vector functions retail keeps out of line
+struct PreloadModelVector : eastl::vector<EA::AutoRefCount<SP::cMWModel>, eastl::sp_vector_allocator> {
+    void DoDestroyValues(value_type* first, value_type* last);          // 0x005f3680
+    __declspec(noalias) void DoInsertValue(value_type* position, const value_type& value);  // 0x00423c40
+    void reserve(uint32_t n);                                           // 0x004e0880
+    void clear()
+    {
+        value_type* const first = mpBegin;
+        value_type* const last = mpEnd;
+        value_type* const position = CopyModelRefs(last, mpEnd, first);
+        DoDestroyValues(position, mpEnd);
+        mpEnd -= last - first;
+    }
+    void push_back(const value_type& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) value_type(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    static value_type* CopyModelRefs(value_type* first, value_type* last, value_type* result);  // 0x005f4e10
+};
+
 // @ 0x007505a0
-void preload_505a0(void* self)
-{ (void)self; }
+void SP::cModelWorld::PreloadModels(SP::cPropertyList* propList, int preloadSet)
+{
+    static_cast<PreloadModelVector&>(mPreloadModels[preloadSet]).clear();
+    static_cast<PreloadModelVector&>(mLoadedPreloadModels[preloadSet]).clear();
+
+    EA::ResourceMan::Key* keys;
+    int numKeys;
+    if (propList && SP::GetPropertyAsKeyArray(propList, 0x49b48ee, &numKeys, &keys)) {
+        static_cast<PreloadModelVector&>(mPreloadModels[preloadSet]).reserve(numKeys);
+        static_cast<PreloadModelVector&>(mLoadedPreloadModels[preloadSet]).reserve(numKeys);
+        for (int i = 0; i < numKeys; ++i) {
+            EA::AutoRefCount<SP::cMWModel> model = CreateModel(keys[i].mInstance, keys[i].mGroup, 0x80000008);
+            if (model) {
+                const bool preloaded = TestFlag(model, SP::cMWModel::kFlagPropBoundingRadius);
+                if (!preloaded)
+                    static_cast<PreloadModelVector&>(mPreloadModels[preloadSet]).push_back(model);
+                else
+                    static_cast<PreloadModelVector&>(mLoadedPreloadModels[preloadSet]).push_back(model);
+            }
+        }
+    }
+}
 
 // @ 0x00750780
 int MW6::AddOccluder(int* src, float f)
@@ -8643,11 +8721,51 @@ void cModelWorld_FinishBackgroundLoad(void* self)
 }
 }  // namespace SP
 
+struct HighlightCurveVector : eastl::vector<float, eastl::sp_vector_allocator> {
+    void resize(uint32_t n);  // 0x004afc80
+    void clear()
+    {
+        float* const first = mpBegin;
+        float* const last = mpEnd;
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+    }
+};
+static inline void GetUint32Property(SP::cPropertyList* propList, unsigned int id, unsigned int& value)
+{
+    const EA::Variant* v;
+    if (propList && propList->GetProperty(id, &v) && v->mTypeId == EA::Variant::kTypeUint32)
+        value = *v->GetUint32();
+}
+static inline void GetFloatProperty(SP::cPropertyList* propList, unsigned int id, float& value)
+{
+    const EA::Variant* v;
+    if (propList && propList->GetProperty(id, &v) && v->mTypeId == EA::Variant::kTypeFloat)
+        value = *v->GetFloat();
+}
+
 // @ 0x00751b30
-namespace SP {
-void cModelWorld_UpdateHighlightProps(void* self)
-{ (void)self; }
-}  // namespace SP
+void SP::cModelWorld::UpdateHighlightProps()
+{
+    if (!mHighlightProps)
+        SP::PropertyManager()->GetPropertyList(0x823d6818, 0x40200100, mHighlightProps.AsPPTypeParam());
+    if (mHighlightProps) {
+        GetUint32Property(mHighlightProps, 0x40c44a05, mHighlightLengthMS);
+        GetFloatProperty(mHighlightProps, 0x298c3112, mHightlightFreq);
+        GetFloatProperty(mHighlightProps, 0x59d61047, mHoldAmplitude);
+        GetFloatProperty(mHighlightProps, 0x8c0d0f88, mFlashAmplitude);
+    }
+
+    float* vals;
+    int count;
+    if (SP::GetPropertyAsFloatArray(mHighlightProps, 0x4c08536, &count, &vals)) {
+        static_cast<HighlightCurveVector&>(mHighlightCurve).resize(count);
+        memcpy(mHighlightCurve.begin(), vals, count * sizeof(float));
+    } else {
+        static_cast<HighlightCurveVector&>(mHighlightCurve).clear();
+    }
+    GetFloatProperty(mHighlightProps, 0x4c08537, mHighlightLife);
+}
 
 // @ 0x00751d00
 namespace SP {
@@ -8737,10 +8855,23 @@ void TransformVector_00751ed0::resize(unsigned int n)
 }  // namespace SP
 
 // @ 0x00751ff0
-namespace SP {
-void cModelWorld_Init(void* self)
-{ (void)self; }
-}  // namespace SP
+bool SP::cModelWorld::Init()
+{
+    mInitialized = true;
+    mLoadQueueOwner = this;
+    EA::Messaging::Server* server = SP::MessageServer();
+    if (server) {
+        server->AddHandler(this, 0xf62def);
+        server->AddHandler(this, 0x2495f34);
+    }
+
+    cDrawSetInfo emptySet;
+    for (int i = 0; i < kMaxDrawSets; ++i)
+        mDrawSets[i] = emptySet;
+    mDrawSets[kDrawSet1].mViewer = 0;
+    UpdateHighlightProps();
+    return true;
+}
 
 // @ 0x007520e0
 namespace SP {

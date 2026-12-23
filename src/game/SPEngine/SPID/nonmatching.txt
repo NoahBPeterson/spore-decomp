@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 0068d5a0 440 SPKeyFromName: narrow name->ResKey; strchr('.')/memchr('!') split, GetExplicitIdStartA + HashNameN per part, '!' miss folds bang onto name, group name cached wide into global hash_map at 0x152c864 via Lookup+resize [equiv: WEAK 400 valid, 41.7% cov / PASS 2994 valid, 63.4% cov with --inputs 3000, 0 mismatch] flags: /O2 /MD /Gy /EHsc /TP /GS-
-0068d840  409  SPKeyFromName: complete (goto-based '!' path, real map/assign thiscalls); register allocation differs (name in ebx not edi) [equiv: WEAK 43% coverage, no mismatch]
 0068c9e0  0  other: restored from match/slices/s0068c330/s0068c330.cpp; flags: /O2 /MD /Gy /EHsc /TP

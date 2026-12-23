@@ -18,24 +18,18 @@
 010c4f50 889 queryAabb@hkTriSampledHeightFieldBvTreeShape: complete; flags /vc71 /O2 /MD /Gy /EHsc /TP; equiv not run. Not byte-exact: retail is 1296 bytes; my C++ version is 1004 bytes (no same-size symbol for chk to attribute). The grid-range clamp, the rejection-test variants and the hkArray grow/reserve calls follow the decompilation but the x87 integer-conversion scheduling and the two duplicated grow sequences differ.
 010caa30 921 UNSUPPORTED difftest: orig-abi-broken(fake) child-shape vtable unemulatable; codegen diff (x87 transform loop unrolled differently, size 941 vs 890) flags: /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 010cb250 514 FAIL difftest: ours faults where orig succeeds (child-shape vtable layout differs); size 530 vs 563 flags: /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
-010cb4d0 314 UNSUPPORTED difftest: fault(read) child getAabb unemulatable; size 327 vs 346 flags: /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE
 010cf0d0 698 complete; difftest FAIL (fault in hkTransform::setMulInverseMul under synthetic body). Full 924-byte getClosestPoints body emitted at 806 bytes: transform setup and the two transformed 16-byte vectors are scheduled/spilled differently, so no same-size symbol is produced. flags: /O2 /MD /Gy /EHsc /TP
 010cf470 701 complete; difftest FAIL (same inlined-body gap). Static getClosestPoints; identical to 010cf0d0 apart from the ABI. flags: /O2 /MD /Gy /EHsc /TP
 010cf8d0 663 complete; difftest FAIL (fault in setMulInverseMul under synthetic body). processCollision body emitted at 780 bytes vs 922: same transform/vector scheduling and matrix-store ordering gap, no same-size symbol. flags: /O2 /MD /Gy /EHsc /TP
 010cae40 0 schedule: complete body (child spheres transformed by m_transform, 4x unrolled); x87 ordering differs
 010c67d0  0  other: moved from match/slices/s010c6490/s010c6490.cpp
 010c6d90  0  migrate: moved from match/slices/s010c6490/s010c6490.cpp (nonmatching there too, 479 bytes differ): retail has an aligned frame and rdtsc through a stack temp, schedule differs
-010c83a0  0  migrate: moved from match/slices/s010c8130/s010c8130.cpp (proved equivalent there, not byte-exact): frame: 241 vs 236 bytes; retail frame is larger and the output temp sits elsewhere
-010c8490  0  migrate: moved from match/slices/s010c8130/s010c8130.cpp (proved equivalent there, not byte-exact): frame: 213 vs 205 bytes; retail frame is larger
 010c8700  0  migrate: moved from match/slices/s010c8130/s010c8130.cpp (proved equivalent there, not byte-exact): schedule: 243 vs 307 bytes
 010c8980  0  migrate: moved from match/slices/s010c8130/s010c8130.cpp (proved equivalent there, not byte-exact): x87 precision of the tolerance add is not reproduced
 010c8bc0  0  migrate: byte-exact apart from one operand order in src/game: the effective address is [ecx+edx+0x11] where retail has [edx+ecx+0x11] (5 levers tried: index-first pointer, local reference, byte pointer)
 010c9050  0  migrate: moved from match/slices/s010c8130/s010c8130.cpp (proved equivalent there, not byte-exact): size 90 vs 73, nearest-rounding threshold + volatile x replace the x87 fistp
 010c9520  0  migrate: moved from match/slices/s010c90a0/s010c90a0.cpp (nonmatching there too, 854 bytes differ): complete, writes the 16 bounding spheres; schedule differs
-010cbb80  0  migrate: moved from match/slices/s010cbaa0/s010cbaa0.cpp (havok-equivalent there, not byte-exact)
-010cbc60  0  migrate: moved from match/slices/s010cbaa0/s010cbaa0.cpp (havok-equivalent there, not byte-exact)
 010cc190  0  migrate: moved from match/slices/s010cbaa0/s010cbaa0.cpp (not byte-exact): schedule: (2026-12-19) 7 diff lines left, size exact: the store of w = 0 comes one x87 instruction too early. Prover UNKNOWN (peak 19 GB). Earlier: havok-equivalent
-010cc2c0  0  migrate: moved from match/slices/s010cbaa0/s010cbaa0.cpp (havok-equivalent there, not byte-exact)
 010cc860  0  migrate: moved from match/slices/s010cbaa0/s010cbaa0.cpp (havok-equivalent there, not byte-exact)
 010cbf00  0  migrate: no byte-exact version in match/slices/s010cbaa0; the float stores compile to constant-pool loads (relocations at offsets 13..16) where retail has fixed bytes
 010cd030  0  migrate: moved from match/slices/s010cca60/s010cca60.cpp (nonmatching there too, 644 bytes differ): initCollisionQualityInfo: 916 vs 936 bytes; original keeps the index-5 quality block base in ebx across the four 0xf-dword copies, ours recomputes it from edx

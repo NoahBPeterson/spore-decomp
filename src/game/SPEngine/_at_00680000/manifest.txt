@@ -97,3 +97,6 @@
 ../src/game/SPEngine/_at_00680000.cpp  ?Release@RefObj688d20@@UAEIXZ  00688d20  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?PostNewMessage6bbc90@@YAXPAX@Z  00688d50  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?PostFileListMessage@@YAXPAUDropSource@@@Z  00688e50  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ??0ObjY_s0068_2f40@@QAE@ABU0@@Z  00683670  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?WriteMap@EntryWriter@BlockEntryMap@@QAEXABUEntryMap@2@PAUIWrt@@@Z  00680fc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?WriteMap@EntryWriter@GroupEntryMap@@QAEXABUEntryMap@2@PAUIWrt@@@Z  006841a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

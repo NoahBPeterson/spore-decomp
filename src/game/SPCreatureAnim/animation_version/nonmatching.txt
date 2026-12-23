@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-009a8170 52 complete DepositBits; bit-combine/select helper (acc |= -(bit&mask) & ((a-1&a)^a)); used by ConvertEvent_v9_v10; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv PASS 400/400; not byte-exact (register allocation: bit/temp swap ebx/esi)
 009a86b0 2991 complete UpdateAnimationStaticDataVersion (all 19 jump-table cases, v6->v25); same calls/consts/size (3908 vs 3888), regalloc + stack-slot order differ (flags /O2 /MD /Gy /EHsc /TP /arch

@@ -194,21 +194,6 @@ struct RenderNode { char pad[0x154]; };
 // ---------------------------------------------------------------------------
 // 0x00fb2ac0  copy(first,last,result) with hidden result slot
 // ---------------------------------------------------------------------------
-// @ 0x00fb2ac0
-void* __cdecl CopyR200(void** out, E200* first, E200* last, E200* result)
-{
-    *out = result;
-    if (first != last) {
-        do {
-            if (result) *result = *first;
-            ++first;
-            ++result;
-        } while (first != last);
-        *out = result;
-    }
-    return result;
-}
-
 // @ 0x00fb2ca0
 void __cdecl Fill200(E200* dst, unsigned count, const E200* src)
 {

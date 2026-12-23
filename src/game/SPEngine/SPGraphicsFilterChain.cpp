@@ -1465,6 +1465,13 @@ struct cByteVec {
     unsigned char* mpBegin;   // +0
     unsigned char* mpEnd;     // +4
     unsigned char* mpCap;     // +8
+    unsigned char* begin() { return mpBegin; }
+    const unsigned char* begin() const { return mpBegin; }
+    unsigned char* end() { return mpEnd; }
+    const unsigned char* end() const { return mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    unsigned capacity() const { return (unsigned)(mpCap - mpBegin); }
+    static void DoFree(unsigned char* p) { if (p && ((int*)p)[-1]) operator_delete_(p); }
     unsigned char* DoAllocateAndCopy(unsigned n, const unsigned char* f, const unsigned char* l);   // 0x426950
     void DoInsertValue(unsigned char* pos, const unsigned char& v);                                  // 0x426730
     cByteVec& Assign(const cByteVec& x);           // operator= (named so the checker can find it)
@@ -1478,26 +1485,37 @@ struct cByteVec {
     }
 };
 
+// eastl::copy / uninitialized_copy_ptr for bytes: both end in one memmove.
+static inline unsigned char* CopyByteRange(const unsigned char* first, const unsigned char* last, unsigned char* dest)
+{
+    return (unsigned char*)memcpy(dest, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+}
+static inline unsigned char* CopyByteRangeChoose(const unsigned char* first, const unsigned char* last, unsigned char* dest)
+{
+    unsigned char* const result = CopyByteRange(first, last, dest);
+    return result;
+}
+static inline unsigned char* CopyBytes(const unsigned char* first, const unsigned char* last, unsigned char* dest)
+{
+    unsigned char* const result = CopyByteRangeChoose(first, last, dest);
+    return result;
+}
 // @ 0x006f6770
 cByteVec& cByteVec::Assign(const cByteVec& x)
 {
     if (&x != this) {
-        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        if (n > (unsigned)(mpCap - mpBegin)) {
-            unsigned char* pNew = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
-            if (mpBegin && ((int*)mpBegin)[-1]) operator_delete_(mpBegin);
-            mpBegin = pNew;
-            mpEnd = mpBegin + n;
-            mpCap = pNew + n;
-            return *this;
+        const unsigned n = x.size();
+        if (n > capacity()) {
+            unsigned char* const pNewData = DoAllocateAndCopy(n, x.mpBegin, x.mpEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpCap = mpBegin + n;
+        } else if (n > size()) {
+            CopyBytes(x.mpBegin, x.begin() + (end() - begin()), mpBegin);
+            CopyBytes(x.begin() + (end() - begin()), x.mpEnd, mpEnd);
+        } else {
+            CopyBytes(x.mpBegin, x.mpEnd, mpBegin);
         }
-        if (n > (unsigned)(mpEnd - mpBegin)) {
-            memcpy(mpBegin, x.mpBegin, mpEnd - mpBegin);
-            memcpy(mpEnd, x.mpBegin + (mpEnd - mpBegin), x.mpEnd - (x.mpBegin + (mpEnd - mpBegin)));
-            mpEnd = mpBegin + n;
-            return *this;
-        }
-        memcpy(mpBegin, x.mpBegin, x.mpEnd - x.mpBegin);
         mpEnd = mpBegin + n;
     }
     return *this;

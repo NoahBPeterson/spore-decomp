@@ -221,3 +221,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?DoInsertValue@SmallStubs@@QAEXPAUArgElem_a2ac20@@PBU2@@Z  00a2ac20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?FactoryInstrumentBank_ReadResource@@YG_NPAURecord@InstrumentBank_00a2bc40@@PAUInstrument@2@HH@Z  00a2bc40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Shutdown@Sys@@QAE_NXZ  00a207d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?InitPool_26990@AudioSystem_s00a2_5c40@@QAEPAXXZ  00a26990  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

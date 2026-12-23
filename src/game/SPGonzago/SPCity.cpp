@@ -10964,39 +10964,35 @@ void RefVec2::insert(RefVecElem* pos, const RefVecElem& value)
 }
 
 struct false_type_00bdf600 { false_type_00bdf600() {} };
-struct RefIter_00bdf600 {
-    void** mp;
-    RefIter_00bdf600(void** p) : mp(p) {}
-    RefIter_00bdf600(const RefIter_00bdf600& o) : mp(o.mp) {}
+struct GenIt_00bdf600 {
+    void** mIterator;
+    explicit GenIt_00bdf600(void** p) : mIterator(p) {}
 };
-RefIter_00bdf600 __cdecl FUN_00829110(void** first, void** last, void** dest, false_type_00bdf600); // 0x00829110
+GenIt_00bdf600 __cdecl FUN_00829110(GenIt_00bdf600 first, GenIt_00bdf600 last, GenIt_00bdf600 dest, false_type_00bdf600); // 0x00829110
 
 // @ 0x00bdf600
 void LogReporterVec::do_assign(void** first, void** last, false_type)
 {
-    unsigned n = (unsigned)(last - first);
+    const unsigned n = (unsigned)(last - first);
     if (n > (unsigned)(mpCapacity - mpBegin)) {
-        void** buf = DoAllocateAndCopy((int)n, first, last);
+        void** const pNewData = DoAllocateAndCopy(n, first, last);
         DoDestroyElements(mpBegin, mpEnd);
-        if (mpBegin != 0 && mpBegin != mpInline)
-            operator delete[](mpBegin);
-        mpBegin = buf;
-        mpEnd = buf + n;
-        mpCapacity = buf + n;
-        return;
+        if (mpBegin && mpBegin != mpInline) operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = mpBegin + n;
+        mpCapacity = mpEnd;
+    } else if (n <= (unsigned)(mpEnd - mpBegin)) {
+        void** const pNewEnd = FUN_006782c0(first, last, mpBegin);
+        DoDestroyElements(pNewEnd, mpEnd);
+        mpEnd = pNewEnd;
+    } else {
+        void** const position = first + (mpEnd - mpBegin);
+        FUN_006782c0(first, position, mpBegin);
+        const GenIt_00bdf600 i(FUN_00829110(GenIt_00bdf600(position), GenIt_00bdf600(last), GenIt_00bdf600(mpEnd), false_type_00bdf600()));
+        mpEnd = i.mIterator;
     }
-    unsigned have = (unsigned)(mpEnd - mpBegin);
-    if (n <= have) {
-        void** newEnd = FUN_006782c0(first, last, mpBegin);
-        DoDestroyElements(newEnd, mpEnd);
-        mpEnd = newEnd;
-        return;
-    }
-    void** mid = first + have;
-    FUN_006782c0(first, mid, mpBegin);
-    RefIter_00bdf600 res = FUN_00829110(mid, last, mpEnd, false_type_00bdf600());
-    mpEnd = res.mp;
 }
+
 
 // @ 0x00bdf6d0
 bool IdHost::AddUniqueId(uint32_t id)

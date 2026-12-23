@@ -8452,63 +8452,85 @@ void cVec1c::FUN_00cdb430()
     }
 }
 
-// @ 0x00cdb4c0
-void __cdecl FUN_00cdb4c0(SP::cIObjectDatabaseIStream* a1, void* a2)
-{
-    cVec16* v = (cVec16*)a2;
-    v->FUN_00cd9440(v->mpBegin, v->mpEnd);
-
-    EA::ResourceMan::Record* reader = a1->GetRecord();
-    EA::IO::IStream* stream = reader->GetStream();
-    int32_t count = 0;
-    EA::IO::ReadInt32(stream, &count, 1, 0);
-
-    u32* begin = *(u32**)a2;
-    for (s32 i = 0; i < count; i++) {
-        int32_t key = 0, val = 0;
-        reader = a1->GetRecord();
-        stream = reader->GetStream();
-        EA::IO::ReadInt32(stream, &key, 1, 0);
-        a1->IsGood();
-
-        reader = a1->GetRecord();
-        stream = reader->GetStream();
-        EA::IO::ReadInt32(stream, &val, 1, 0);
-        a1->IsGood();
-
-        u32* end = *(u32**)((u8*)a2 + 4);
-        u32* lo = begin;
-        u32 n = (u32)(end - begin) / 2;
-        while (n > 0) {
-            u32 half = n >> 1;
-            if ((s32)lo[half * 2] < key) {
-                lo += half * 2 + 2;
-                n -= half + 1;
-            } else {
-                n = half;
-            }
-        }
-        if (lo != end && lo[0] == key) {
-            lo[1] = val;
-        } else if (end == *(u32**)((u8*)a2 + 8)) {
-            u32 pair[2];
-            pair[0] = key;
-            pair[1] = val;
-            FUN_00567e70(lo, pair);
+namespace IdMapReader {
+struct IdPair {
+    unsigned first;
+    int second;
+    IdPair(const unsigned& key, const int& value) : first(key), second(value) {}
+};
+struct InsertResult {
+    IdPair* first;
+    bool second;
+    InsertResult(IdPair* position, bool inserted) : first(position), second(inserted) {}
+};
+// eastl::vector_map<int, int>: a sorted vector of pairs.
+struct IdMap {
+    IdPair* mpBegin;
+    IdPair* mpEnd;
+    IdPair* mpCapacity;
+    void erase(IdPair* first, IdPair* last);                                             // 0x00530c80
+    __declspec(noalias) void DoInsertValue(IdPair* position, const IdPair& value);       // 0x00567e70
+    void clear() { erase(mpBegin, mpEnd); }
+    void insert(IdPair* position, const IdPair& value)
+    {
+        if (position != mpEnd || mpEnd == mpCapacity) {
+            DoInsertValue(position, value);
         } else {
-            u32* p = end;
-            while (p > lo) {
-                p[0] = p[-2];
-                p[1] = p[-1];
-                p -= 2;
-            }
-            lo[0] = key;
-            lo[1] = val;
-            *(u32**)((u8*)a2 + 4) = end + 2;
+            IdPair* const end = mpEnd++;
+            ::new (end) IdPair(value);
         }
-        begin = *(u32**)a2;
     }
-    a1->IsGood();
+    __forceinline InsertResult insert(const IdPair& value);
+};
+static inline IdPair* LowerBound(IdPair* first, IdPair* last, const unsigned& key)
+{
+    int d = (int)(last - first);
+    while (d > 0) {
+        IdPair* i = first;
+        int d2 = d >> 1;
+        i += d2;
+        if (i->first < key) {
+            first = ++i;
+            d -= d2 + 1;
+        } else {
+            d = d2;
+        }
+    }
+    return first;
+}
+__forceinline InsertResult IdMap::insert(const IdPair& value)
+{
+    IdPair* const it = LowerBound(mpBegin, mpEnd, value.first);
+    if (it == mpEnd || value.first < it->first) {
+        insert(it, value);
+        return InsertResult(it, true);
+    }
+    return InsertResult(it, false);
+}
+}  // namespace IdMapReader
+
+// @ 0x00cdb4c0
+void __cdecl ReadIdMap(SP::cIObjectDatabaseIStream* stream, IdMapReader::IdMap& map)
+{
+    map.clear();
+    unsigned count = 0;
+    EA::IO::IStream* const countStream = stream->GetRecord()->GetStream();
+    EA::IO::ReadInt32(countStream, (int32_t*)&count, 1, 0);
+    for (unsigned i = 0; i < count; ++i) {
+        unsigned key;
+        EA::IO::IStream* const keyStream = stream->GetRecord()->GetStream();
+        EA::IO::ReadInt32(keyStream, (int32_t*)&key, 1, 0);
+        stream->IsGood();
+        int value;
+        EA::IO::IStream* const valueStream = stream->GetRecord()->GetStream();
+        EA::IO::ReadInt32(valueStream, &value, 1, 0);
+        stream->IsGood();
+        const IdMapReader::IdPair entry(key, value);
+        const IdMapReader::InsertResult result = map.insert(entry);
+        if (!result.second)
+            result.first->second = value;
+    }
+    stream->IsGood();
 }
 
 
