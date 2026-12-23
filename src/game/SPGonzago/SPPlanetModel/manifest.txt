@@ -62,3 +62,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Shutdown2@cPlanetModelSub_s00b8_d320@@QAEXXZ  00b8d320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?GetLookAtRange@cPlanetModel_s00c1_7de0@@QAEMXZ  00b7e500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_ec50@cPlanetModel_s00b7_ea80@@QAEMXZ  00b7ec50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_efe0@cPlanetModel_s00b7_ea80@@QAEMM@Z  00b7efe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
