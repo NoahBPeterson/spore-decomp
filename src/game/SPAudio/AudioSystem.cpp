@@ -14254,3 +14254,6 @@ G48 g_g48;  // 0x0166da48
 namespace rt { CmdList gDeferredCmds; }  // 0x0166da90
 namespace rt { uint32_t gDeferredStorage[250]; }  // 0x0166daa8
 extern "C" uint32_t gDeferredGuard = 0;  // 0x0166de90
+
+// @ 0x012188a0 __unwindfunclet$?GetTexture2@Sys_s00a2_90b0@@QAE_NPAUKey12@@PAPAX1@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00a29690)
