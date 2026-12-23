@@ -3830,3 +3830,6 @@ CtorObj_006ab3d0* __fastcall FUN_006ab3d0(CtorObj_006ab3d0* self)
     self->mFlag1e8 = 0;
     return self;
 }
+
+// @ 0x0120da20 __unwindfunclet$?PreloadPropertyLists@cPropertyManager@SP@@UAEXXZ$0
+// (the unwind funclet the compiler emits for the function at 0x006a7e40)
