@@ -5028,25 +5028,22 @@ void* cCommunityEditor_s00d0_91c0::FUN_00d09770(int, int)
 // @ 0x00d098b0
 uint32_t cCommunityEditor_s00d0_91c0::GetCameraZoomProgramID()
 {
-    const uint32_t kDefault = 0x225d13ad;
-    if (!mpCommunity) return kDefault;
-
-    cCommunity* a = mpCommunity ? (cCommunity*)mpCommunity->Cast(TYPE_cCity) : 0;
-    cCommunity* b = mpCommunity ? (cCommunity*)mpCommunity->Cast(TYPE_cTribe) : 0;
-
-    if (a == 0) {
-        if (b != 0) return 0x5b2dd8b4;
-    } else {
-        if (a->GetMode() != 0) {
-            cCommunity* m2 = (cCommunity*)a->GetMode();
-            if (m2->GetMode() != 0) {
-                cCommunity* m3 = (cCommunity*)a->GetMode();
-                if (m3->GetMode() != (void*)2)
-                    return 0x0c24c2b5;
-            }
+    uint32_t result = 0x225d13ad;
+    if (mpCommunity) {
+        cCommunity* current = *(cCommunity* volatile*)&mpCommunity;
+        cCommunity* a = current ? (cCommunity*)current->Cast(TYPE_cCity) : 0;
+        current = mpCommunity;
+        cCommunity* b = current ? (cCommunity*)current->Cast(TYPE_cTribe) : 0;
+        if (a) {
+            if (a->GetMode() &&
+                ((cCommunity*)a->GetMode())->GetMode() &&
+                ((cCommunity*)a->GetMode())->GetMode() != (void*)2)
+                result = 0x0c24c2b5;
+        } else if (b) {
+            result = 0x5b2dd8b4;
         }
     }
-    return kDefault;
+    return result;
 }
 
 // @ 0x00d09960
@@ -5344,23 +5341,38 @@ void cCommunityEditor_s00d0_a160::RefreshTooltip()
   locals.mStr_00.Dtor();
 }
 
+struct SelectedCostCity {
+    void* GetCivilization(u32, u32); // 0x00bd9bf0
+};
+struct SelectedCostObject {
+    float Cost(); // 0x00c9e7c0
+};
+
+struct SelectedCivCost { float Cost(); }; // 0x00bf2170
+
 // @ 0x00d0a3f0
 s32 cCommunityEditor_s00d0_a160::GetSelectedCost(SelectableObj* p)
 {
-  s32* it = mpSelectedIds_1f0;
   s32* end = mpSelectedEnd_1f4;
+  s32* it = mpSelectedIds_1f0;
   if (it != end) {
-    for (; it != end; ++it)
+    do {
       if (*it == (s32)(SIZE_T)p) break;
-    if (it != end && mpCommunity_40 != 0) {
-      void* city = mpCommunity_40->Slot0c(0xee9b2232);
+      ++it;
+    } while (it != end);
+    _ReadWriteBarrier();
+    if (it != end) {
+      IProperty* community = (IProperty*)mpCommunity_40;
+      if (!community) goto fallback;
+      SelectedCostCity* city = (SelectedCostCity*)community->Slot0c(0xee9b2232);
       if (city != 0) {
-        City_GetCivilization(city, 0, p->mKeyA_b1c, p->mKeyB_b20);
-        return (s32)FUN_00bf2170(city, 0);
+        void* civ = city->GetCivilization(p->mKeyB_b20, p->mKeyA_b1c);
+        return SseTruncToInt(((SelectedCivCost*)civ)->Cost());
       }
     }
   }
-  return (s32)FUN_00c9e7c0_();
+fallback:
+  return SseTruncToInt(((SelectedCostObject*)p)->Cost());
 }
 
 // @ 0x00d0a470
@@ -6199,20 +6211,41 @@ void __fastcall FUN_00d0cec0(cTribeToolView* this_)
 }
 }  // namespace SP
 
+struct AttractorPosition {
+    float x, y, z;
+    AttractorPosition(const Vector3& v) {
+        const float* data = (const float*)&v;
+        x = data[0];
+        y = data[1];
+        z = data[2];
+    }
+};
+struct AttractorEditor {
+    void Start(AttractorPosition, RCObj**); // 0x00d0bbd0
+};
+
 // @ 0x00d0ddc0
 void CE::StartVehicleAttractorEffects(void* param_2)
 {
-    if (this->mSpan.mBegin != this->mSpan.mEnd)
+    PtrVec* span = &mSpan;
+    if (span->mBegin != span->mEnd)
         return;
-    Obj* p = 0;
-    if (this->m40 != 0)
-        p = (Obj*)this->m40->Slot0C(0xee9b2232);
+    Obj* p = m40 ? (Obj*)m40->Slot0C(0xee9b2232) : 0;
     Vector3 v;
     p->FnBDCA30(&v, param_2);
     RCObj* local = 0;
     this->m27c = 0x9fdf8751;
-    this->FnBBD0(v, &local);
-    this->mSpan.push_back(local);
+    ((AttractorEditor*)this)->Start(v, &local);
+    if (span->mEnd < span->mCap) {
+        RCObj** dest = span->mEnd++;
+        if (dest) {
+            *dest = local;
+            if (local)
+                local->AddRef();
+        }
+    } else {
+        span->FnA0A360(span->mEnd, &local);
+    }
     if (local != 0)
         local->Release();
 }
