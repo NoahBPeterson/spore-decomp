@@ -566,25 +566,7 @@ void Unwind_01214df0(Frame fp)
     ((T_69d350*)((char*)fp - 0x88))->d();
 }
 
-// @ 0x01214e50
-void Unwind_01214e50(Frame fp)
-{
-    ((T_7a9610*)((char*)fp - 0x10))->d();
-    ((T_7a9610*)((char*)fp - 0x38))->d();
-    ((T_7a9610*)((char*)fp - 0x30))->d();
-    ((T_7a9610*)((char*)fp - 0x28))->d();
-    ((T_7a9610*)((char*)fp - 0x20))->d();
-    ((T_7a9610*)((char*)fp - 0x18))->d();
-    ((T_7a9610*)((char*)fp - 0x40))->d();
-    ((T_7a9610*)((char*)fp - 0x24))->d();
-    ((T_7a9610*)((char*)fp - 0x34))->d();
-    ((T_7a9610*)((char*)fp - 0x14))->d();
-    ((T_7a9610*)((char*)fp - 0x2c))->d();
-    ((T_7a9610*)((char*)fp - 0x1c))->d();
-    ((T_7a9610*)((char*)fp - 0x3c))->d();
-    ((T_4a9b10*)((char*)fp - 0xd0))->d();
-    ((T_69d350*)((char*)fp - 0xa4))->d();
-}
+// @ 0x01214e50 (source in src/game/SPEngine/SPGraphicsThumbnailManager.cpp)
 
 // @ 0x01214ee0
 void Unwind_01214ee0(Frame fp)

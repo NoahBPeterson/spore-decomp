@@ -8329,3 +8329,6 @@ void cThumbnailManagerSplat::SetupSplat(int a1, const SP::cRenderTargetRectID* a
 
 // @ 0x01214d60 __unwindfunclet$?InitPostProcessEffect@cThumbnailManager@SP@@QAEXIPAVcFilterChainJob@12@_N1UcSPVector2@@M@Z$6
 // (the unwind funclet the compiler emits for the function at 0x007ba350)
+
+// @ 0x01214e50 __unwindfunclet$?DilateStart@DilateThumbnailMgr@@QAEXPAUDilateReq@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x007bbf80)
