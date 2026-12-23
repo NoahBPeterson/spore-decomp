@@ -454,6 +454,7 @@ namespace SP {
 struct VerbCategoryMap_s0059_f510 {
     uint32_t    mCompare;       // +0
     RBNodeBase  mAnchor;        // +4
+    int& operator[](const int& type) { int* pRank = (int*)((::RBTree*)this)->FindOrInsert(&type); return *pRank; }
     ~VerbCategoryMap_s0059_f510() { ((FreeCtx*)this)->FreeNodes(mAnchor.mpNodeParent); }
 };
 struct cSPEditorBlockAbilities_s0059_f510 {
@@ -578,16 +579,25 @@ public:
 }
 namespace SP {
 namespace eastl_ {
+template <typename Allocator>
+inline void EASTLFree(Allocator& allocator, void* p, size_t n) { allocator.deallocate(p, n); }
 struct wstring16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
     uint32_t mAllocator;
-    ~wstring16()
+    ~wstring16() { DeallocateSelf(); }
+    void DeallocateSelf()
     {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin)
-            operator delete[](mpBegin);
+        if (mpCapacity - mpBegin > 1)
+            DoFree(mpBegin, mpCapacity - mpBegin);
     }
+    void DoFree(wchar_t* p, size_t n)
+    {
+        if (p)
+            EASTLFree(*this, p, n * sizeof(wchar_t));
+    }
+    void deallocate(void* p, size_t n) { operator delete[](p); }
 };
 }
 }
@@ -634,6 +644,8 @@ struct VerbIconVec {
     cSPEditorVerbIconData_s0059_f510* mpEnd;
     cSPEditorVerbIconData_s0059_f510* mpCapacity;
     uint32_t mAlloc[2];
+    int size() const { const int n = (int)(mpEnd - mpBegin); return n; }
+    cSPEditorVerbIconData_s0059_f510& operator[](unsigned n) { cSPEditorVerbIconData_s0059_f510* p = mpBegin + n; return *p; }
     void DoInsertValue(cSPEditorVerbIconData_s0059_f510* pos, const cSPEditorVerbIconData_s0059_f510& v);   // 0x0059fb10
     void push_back(const cSPEditorVerbIconData_s0059_f510& v)
     {
@@ -1277,31 +1289,21 @@ void UILayoutVector::insert(cSPUILayout_s0059_f510* position, uint32_t n, const 
 // @ 0x0059f7c0
 void cSPEditorBlockAbilities_s0059_f510::SortAbilities(SP::VerbIconVec* abilities, VerbCategoryMap_s0059_f510* categories)
 {
-    int count = (int)(abilities->mpEnd - abilities->mpBegin) - 1;
-    if (count >= 0) {
-        bool bSwapped;
-        while (bSwapped = false, count > 0) {
-            int n = count;
-            int i = 0;
-            do {
-                SP::cSPEditorVerbIconData_s0059_f510* a = abilities->mpBegin + i;
-                int v1 = *((int*)((::RBTree*)categories)->FindOrInsert(&a->mType));
-                int v2 = *((int*)((::RBTree*)categories)->FindOrInsert(&a[1].mType));
-                if (v2 < v1) {
-                    SP::cSPEditorVerbIconData_s0059_f510 temp(*a);
-                    *a = a[1];
-                    a[1] = temp;
-                    bSwapped = true;
-                }
-                i++;
-            } while (--n != 0);
-            if (!bSwapped)
-                return;
-            if (--count < 0)
-                return;
+    for (int i = abilities->size() - 1; i >= 0; --i) {
+        bool bSwapped = false;
+        for (int j = 0; j < i; ++j) {
+            int category = (*categories)[(*abilities)[j].mType];
+            int nextCategory = (*categories)[(*abilities)[j + 1].mType];
+            if (nextCategory < category) {
+                SP::cSPEditorVerbIconData_s0059_f510 temp((*abilities)[j]);
+                (*abilities)[j] = (*abilities)[j + 1];
+                (*abilities)[j + 1] = temp;
+                bSwapped = true;
+            }
         }
+        if (!bSwapped)
+            break;
     }
-    return;
 }
 
 // @ 0x0059f900

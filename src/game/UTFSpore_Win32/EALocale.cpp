@@ -34,8 +34,8 @@ extern "C" __declspec(dllimport) int      __cdecl tolower(int);
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcschr_s0087_d6d0(const wchar_t*, wchar_t);
 extern "C" __declspec(dllimport) wchar_t* __cdecl wcsncpy(wchar_t*, const wchar_t*, unsigned int);
 extern "C" __declspec(dllimport) wchar_t* __cdecl _wcslwr(wchar_t*);
-extern "C" char*    __cdecl setlocale(int, const char*);
-extern "C" int      __cdecl _setmbcp(int);
+extern "C" __declspec(dllimport) char*    __cdecl setlocale(int, const char*);
+extern "C" __declspec(dllimport) int      __cdecl _setmbcp(int);
 struct RBNode; // 0x00921580 node type, spelled unqualified in retail's mangled name
 RBNode* RBTreeIncrement(RBNode*);                                                     // 0x00921580
 extern void*                RBTreeDecrement(void*);                                   // 0x009215c0
@@ -52,8 +52,34 @@ extern wchar_t*       g_defaultCountryEnd;   // 0x01549150
 extern char           g_localeMapSentinel[]; // 0x01549184
 extern void*          g_localeMapRoot;       // 0x01549188
 extern char           g_availTreeSentinel;   // 0x015491a0
-wchar_t* g_crtLocaleBegin = 0;      // 0x016510b8
-wchar_t* g_crtLocaleEnd = 0;        // 0x016510bc
+static __forceinline unsigned CrtStrlen(const wchar_t* str)
+{
+    const wchar_t* p = str;
+    while (*p != 0)
+        ++p;
+    return (unsigned)(p - str);
+}
+struct CrtLocaleName {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    void append(const wchar_t* first, const wchar_t* last);
+    __forceinline void clear()
+    {
+        if (mpBegin != mpEnd) {
+            *mpBegin = 0;
+            mpEnd = mpBegin;
+        }
+    }
+    __forceinline CrtLocaleName& operator=(const wchar_t* str)
+    {
+        if (mpBegin != str) {
+            clear();
+            append(str, str + CrtStrlen(str));
+        }
+        return *this;
+    }
+};
+CrtLocaleName g_crtLocale;          // 0x016510b8
 extern const wchar_t* g_currencyFmtDefault = 0;  // 0x01650540
 extern const wchar_t* g_currencyFmtAlt = 0;      // 0x01650574
 
@@ -97,6 +123,17 @@ struct FixedWString {
         mpBegin    = buf;
         mpCapacity = buf + N;
         *buf       = 0;
+    }
+
+    // the same as Init, with retail's order of stores
+    void InitDst()
+    {
+        wchar_t* buf = mBuffer;
+        mpInline = buf;
+        _ReadWriteBarrier();
+        mpBegin = mpEnd = buf;
+        mpCapacity = buf + N;
+        *mpBegin = 0;
     }
 
     void Release()
@@ -822,21 +859,16 @@ LocaleFormatObj* __fastcall InitLocaleFormatObj(LocaleFormatObj* self)
 namespace EA { namespace Locale {
 void* GetCanonicalLocaleId(FixedWString<16>* dst, const wchar_t* src)
 {
-    int (__cdecl* pIsWctype)(unsigned short, unsigned short) = iswctype;
     wchar_t buf[6] = {0};
-    const wchar_t* p = src;
-    const wchar_t* first = src + 1;
-    wchar_t c;
-    do { c = *p; p++; } while (c != 0);
-    unsigned count = (unsigned)(p - first);
+    unsigned count = (unsigned)wcslen(src);
     if (count != 0) {
         if (count == 2 || count == 5) {
             wcsncpy(buf, src, count);
             buf[count] = 0;
         } else if (count > 2) {
             if (src[2] == L'-') {
-                if (count > 4 && pIsWctype(src[3], 0x103) != 0 &&
-                    pIsWctype(src[4], 0x103) != 0) {
+                if (count > 4 && iswctype(src[3], 0x103) != 0 &&
+                    iswctype(src[4], 0x103) != 0) {
                     wcsncpy(buf, src, 5);
                     buf[5] = 0;
                 }
@@ -847,7 +879,7 @@ void* GetCanonicalLocaleId(FixedWString<16>* dst, const wchar_t* src)
         }
     }
     if (buf[0] != 0) _wcslwr(buf);
-    dst->Init();
+    dst->InitDst();
     const wchar_t* q = buf;
     while (*q != 0) q++;
     int n = (int)(q - buf);
@@ -1009,18 +1041,16 @@ int CRTFindAliasDataByLocaleId(const wchar_t** localeId)
 
 // @ 0x0087f900
 namespace EA { namespace Locale {
-unsigned CRTSetLocale(const wchar_t** localeId)
+bool CRTSetLocale(const wchar_t** localeId)
 {
     const wchar_t* aliasEntry = (const wchar_t*)CRTFindAliasDataByLocaleId(localeId);
-    if (aliasEntry == 0)
-        return 0;
+    if (aliasEntry != 0) {
     wchar_t langBuf[128];
     wchar_t countryBuf[128];
     char    crtName[128];
     unsigned langLen    = (unsigned)GetFieldAsString(2, aliasEntry, langBuf, 0x80, L'^');
     unsigned countryLen = (unsigned)GetFieldAsString(3, aliasEntry, countryBuf, 0x80, L'^');
-    if ((int)langLen >= 0x81 || (int)countryLen >= 0x81)
-        return 0;
+    if ((int)langLen <= 0x80 && (int)countryLen <= 0x80) {
     int j = 0;
     for (unsigned i = 0; i < langLen; ++i)
         crtName[j++] = (char)langBuf[i];
@@ -1033,24 +1063,15 @@ unsigned CRTSetLocale(const wchar_t** localeId)
         setlocale(4, crtName) == 0 ||
         setlocale(5, crtName) == 0) {
         setlocale(0, "");
-        if (g_crtLocaleBegin != g_crtLocaleEnd) {
-            *g_crtLocaleBegin = 0;
-            g_crtLocaleEnd = g_crtLocaleBegin;
-        }
-        return 1;
+        g_crtLocale.clear();
+        return true;
     }
-    if (g_crtLocaleBegin != aliasEntry) {
-        if (g_crtLocaleBegin != g_crtLocaleEnd) {
-            *g_crtLocaleBegin = 0;
-            g_crtLocaleEnd = g_crtLocaleBegin;
-        }
-        const wchar_t* end = aliasEntry;
-        while (*end != 0)
-            ++end;
-        AppendWideBuffer(&g_crtLocaleBegin, aliasEntry, end);
-    }
+    g_crtLocale = aliasEntry;
     _setmbcp(-4);
-    return 1;
+    return true;
+    }
+    }
+    return false;
 }
 }}  // namespace EA::Locale
 
@@ -1196,15 +1217,14 @@ Loc<16>* FUN_0087fe90(Loc<16>* dst, Loc<16>* lang, Loc<16>* country)
     local.Init();
     local.AppendElement(lang->mpBegin, lang->mpEnd);
     if (((int)((char*)lang->mpEnd - (char*)lang->mpBegin) & -2) == 10) {
-        dst->Init();
+        dst->InitDst();
         dst->AppendElement(local.mpBegin, local.mpEnd);
         local.Release();
         return dst;
     } else {
         local.AppendChar(0x2d);
         local.AppendElement(country->mpBegin, country->mpEnd);
-        dst->Init();
-        _ReadWriteBarrier();
+        dst->InitDst();
         dst->AppendElement(local.mpBegin, local.mpEnd);
     }
     local.Release();

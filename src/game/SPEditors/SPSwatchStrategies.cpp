@@ -2047,6 +2047,13 @@ class vector {
     --mpEnd;
     mpEnd->~T();
   }
+  __declspec(noalias) void DoInsertValue(T* pos, const T& v);
+  __forceinline void push_back(const T& value) {
+    if (mpEnd < mpCapacity)
+      ::new(mpEnd++) T(value);
+    else
+      DoInsertValue(mpEnd, value);
+  }
 };  // namespace eastl
 }
 }
@@ -2649,7 +2656,7 @@ class IWindowManager_s005f_4310 {
   PV(0)
   virtual IWindow_s005f_4310* GetMainWindow();                    // +0x4
   PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14)
-  virtual void GetMousePosition(Point2D_s005f_4310* out);         // +0x3c
+  virtual Point2D_s005f_4310 GetMousePosition();         // +0x3c
   PV(16) PV(17) PV(18)
   virtual void SetFocus(int which, IWindow_s005f_4310* window);   // +0x4c
   PV(20)
@@ -5246,44 +5253,32 @@ void cSPOLDPaletteItemUIDragAndBuy_s005f_4310::OnMouseDown()
   if (mModelKey.mInstance == 0 && mModel == 0)
     return;
 
-  bool take = false;
   cSPPaletteInfo_s005f_4310* info = mInfo;
-  if (info != 0 && info->mEconomy != 0) {
-    int status = info->mEconomy->GetItemStatus(
-        info->mUseModelKeyForCost ? &mModelKey : &mOriginalItemKey, 0);
-    if (status == 2) {
-      if (!mShowCost)
-        return;
-      if (mIsLocked)
-        return;
-      RecordEvent2(0x4fc39619, GetRecorderState());
+  cSPEditorEconomy_s005f_4310* economy;
+  if (info != 0 && (economy = info->mEconomy) != 0) {
+    switch (economy->GetItemStatus(
+        info->mUseModelKeyForCost ? &mModelKey : &mOriginalItemKey, 0)) {
+    case 1:
+      break;
+    case 2:
+      if (mShowCost && !mIsLocked)
+        RecordEvent2(0x4fc39619, GetRecorderState());
       return;
-    }
-    if (status == 3) {
+    case 3:
       RecordEvent2(0xdc91625a, GetRecorderState());
       return;
-    }
-    if (status != 1)
+    default:
       return;
-    take = true;
-  } else {
-    take = true;
+    }
   }
-  if (!take)
-    return;
 
   TakeCapture();
 
   if (mShowCost && mInterfaceID == 0x71fa7d3f) {
     Audio::ISystemAT* audio = Audio::GetSystemAT();
-    int sound = 0;
-    if (audio != 0)
-      sound = audio->FUN_00a206f0();
-    RecordEvent2(0xe5469985, sound);
+    RecordEvent2(0xe5469985, audio != 0 ? audio->FUN_00a206f0() : 0);
     ((SP::cSPPaletteSwatch_s005f_2780*)this)->UpdateCursor();
-    Point2D_s005f_4310 mousePos;
-    ((IWindowManager_s005f_4310*)SP::WindowManager())->GetMousePosition(&mousePos);
-    mOriginalMousePosition = mousePos;
+    mOriginalMousePosition = ((IWindowManager_s005f_4310*)SP::WindowManager())->GetMousePosition();
     cSPPaletteItemRollover_s005f_4310* rollover = ((cSPSwatchManager_s005f_4310*)SP::SwatchManager())->GetSwatchRollover();
     if (rollover != 0) {
       cSPPaletteItemRollover_s005f_4310* rollover2 = mInfo->mRollover;
@@ -5634,24 +5629,7 @@ cMWModel_s005f_5080* cSwatch3DView_s005f_5080::AddModel(uint32_t a, uint32_t b)
     cRefCountedModel2* mgr = ((cRefCountedModel2*)((cSPUIModelsAndEffectsRenderer*)mTexture)->GetModelWorld());
     cMWModel_s005f_5080* m = mgr->MakeModel(a, b, 0x22);
     m->mFlags |= 0x2000;
-    ++m->mRefCount;
-    AutoRefCount_s005f_5080<cMWModel_s005f_5080>* p = mModels.mpEnd;
-    if (p < mModels.mpCapacity) {
-      mModels.mpEnd = p + 1;
-      if (p) {
-        p->mpObject = m;
-        ++m->mRefCount;
-      }
-    } else {
-      ((CountedPtrVector*)&mModels)->DoInsertValue((Counted**)((Counted**)p), (Counted**)((Counted**)&m));
-    }
-    if (m) {
-      if (m->mRefCount > 1) {
-        --m->mRefCount;
-        return m;
-      }
-      m->Release();
-    }
+    mModels.push_back(m);
     return m;
   }
   return 0;
