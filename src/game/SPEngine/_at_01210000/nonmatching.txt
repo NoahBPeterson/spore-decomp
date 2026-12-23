@@ -49,7 +49,6 @@
 01215f30  0  other: moved from match/slices/s01215e20/s01215e20.cpp
 01216090  36  complete EH cleanup funclet group; destructor thunks to 0x00530670, 0x00a21380 and 0x004e1bf0; FuncInfo 0x01504068 and 0x01504094; compiler-generated (our 28 B vs 50 B); flags /O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (3 unresolved dtor references); fix1: quick check DIFFERS (two funclets, each ending in its own handler record; ours runs both in one function that keeps the frame in esi)
 01216170  33  complete EH cleanup funclet group; seven destructor thunks to 0x004e1bf0 at [ebp-0x48]/[ebp-0x20] (three rounds) and [ebp-0x34]; FuncInfo 0x01504188; compiler-generated (our 66 B vs 66 B); flags /O2 /MD /Gy /EHsc /TP; difftest UNSUPPORTED (1 unresolved dtor reference); fix1: quick check DIFFERS (same thunks in the right order but called, kept in esi/edi off a saved [esp+8])
-012161c0  0  other: moved from match/slices/s01215e20/s01215e20.cpp
 012162a0  0  other: moved from match/slices/s01215e20/s01215e20.cpp
 01216400  0  other: moved from match/slices/s01215e20/s01215e20.cpp
 01216890  0  other: moved from match/slices/s01215e20/s01215e20.cpp

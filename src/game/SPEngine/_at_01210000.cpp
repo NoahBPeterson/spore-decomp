@@ -1010,17 +1010,7 @@ void Unwind_01216170_handler()
     Handler_FuncInfo(0x01504188);
 }
 
-// @ 0x012161c0  (seven destructor thunks, FuncInfo 0x015041e4)
-void Unwind_012161c0(Frame fp)
-{
-    Clean<T_4e1bf0>(fp, -0x20);
-    Clean<T_4e1bf0>(fp, -0x48);
-    Clean<T_4e1bf0>(fp, -0x70);
-    Clean<T_4e1bf0>(fp, -0x84);
-    Clean<T_4e1bf0>(fp, -0x5c);
-    Clean<T_4e1bf0>(fp, -0x34);
-    Clean<T_4e1bf0>(fp, -0x98);
-}
+// @ 0x012161c0 (source in src/game/SPEngine/SPAppSmoothCamera.cpp)
 
 // @ 0x01216210 (source in match/slices/s01213b70/s01213b70.cpp)
 void Unwind_01216210(Frame fp)
