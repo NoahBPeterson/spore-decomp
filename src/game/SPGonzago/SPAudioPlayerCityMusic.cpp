@@ -2774,7 +2774,9 @@ namespace ContainerWriter {
 template bool WriteVector<List<TypedValue<Uint32Type> > >(Writer*, const char*, const List<TypedValue<Uint32Type> >::Vector*);
 }  // namespace ContainerWriter
 
-struct MusicRingCursor { char** ring; char* position; };
+struct MusicRingCursor { char** ring; char* position;
+    MusicRingCursor& operator++() { position += 0x6c; if (position == ring[1]) position = ring[0]; return *this; }
+};
 
 // @ 0x00eaffc0
 void* __cdecl FUN_00eaffc0(MusicRingCursor first, MusicRingCursor finish, char* dest)
@@ -2791,10 +2793,8 @@ void* __cdecl FUN_00eaffc0(MusicRingCursor first, MusicRingCursor finish, char* 
         ((Vec4f*)(dest + 0x30))->Assign(*(const Vec4f*)(cur + 0x30));
         ((Vec4f*)(dest + 0x44))->Assign(*(const Vec4f*)(cur + 0x44));
         ((Vec4f*)(dest + 0x58))->Assign(*(const Vec4f*)(cur + 0x58));
-        first.position  += 0x6c;
         dest += 0x6c;
-        if (first.position == first.ring[1])
-            first.position = first.ring[0];
+        ++first;
     }
     return dest;
 }
@@ -3171,6 +3171,12 @@ struct MusicRange {
     void FUN_00eaeef0(void* first, void* last, void* owner);
 };
 
+struct NoteVector_00eb0b70 {
+    int* mpBegin;
+    int* mpEnd;
+    int size() const { return mpEnd - mpBegin; }
+};
+
 // @ 0x00eb0b70
 u8 __fastcall FUN_00eb0b70(void* self_, int, void* in_)
 {
@@ -3182,8 +3188,7 @@ u8 __fastcall FUN_00eb0b70(void* self_, int, void* in_)
     ((MusicRange*)((char*)self + 0x1cc))->FUN_00eaeef0( *(void**)(in + 0x1c), *(void**)(in + 0x20), *(void* volatile*)&in_);
     ((MusicRange*)((char*)self + 0x1e0))->FUN_00eaeef0( *(void**)(in + 0x30), *(void**)(in + 0x34), *(void* volatile*)&in_);
     ((cList*)((char*)self + 0x1b8))->FUN_00eadee0((int*)*(void**)(in + 0x44), (int*)*(void**)(in + 0x48), *(volatile int*)&in_);
-    if ((((*(u32*)((char*)self + 0x19c) - *(u32*)((char*)self + 0x198)) ^
-          (*(u32*)(in + 0x5c) - *(u32*)(in + 0x58))) & 0xfffffffcU) == 0)
+    if (((const NoteVector_00eb0b70*)&self->mVecCBegin)->size() == ((const NoteVector_00eb0b70*)(in + 0x58))->size())
         ((IntV*)((char*)self + 0x198))->assign((int const*)(*(void**)(in + 0x58)), (int const*)(*(void**)(in + 0x5c)), *(volatile int*)&in_);
     ((cPlayerCityMusic_s00ea_ffc0*)self)->FUN_00eb05a0();
     ((SP::Audio::cPlayerCityMusic_s00ea_d1a0*)self)->Reset(1);

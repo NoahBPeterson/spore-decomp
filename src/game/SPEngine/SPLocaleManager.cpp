@@ -92,6 +92,7 @@ struct FixedString16 : FixedStringBase {
 };
 
 struct WStr {
+    const wchar_t* c_str() const { return mpBegin; }
     wchar_t* mpBegin;      // +0x00
     wchar_t* mpEnd;        // +0x04
     wchar_t* mpCapacity;   // +0x08
@@ -786,7 +787,8 @@ bool cLocaleManager::SetFromMatch(const eastl::WStr& id)
     int best = 0;
     int bestScore = 0;
     for (int i = 0; i < 24; ++i) {
-        int score = LocaleCommonPrefix(id.mpBegin, g_localeTable[i].mName);
+        const wchar_t* pName = g_localeTable[i].mName;
+        const int score = LocaleCommonPrefix(id.c_str(), g_localeTable[i].mName);
         if (score > bestScore) {
             best = i;
             bestScore = score;

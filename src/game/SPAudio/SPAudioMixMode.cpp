@@ -2369,11 +2369,13 @@ namespace SP { namespace Audio {
 // (vtable 0x013ef094) that also holds the dirty flag, the value and the configuration.
 struct ModeIface_00ea9320 { virtual void a0(); };
 struct ModeGB1_00ea9320 { virtual void b0(); };
+struct AtomicInt_00ea9320 { int mValue; AtomicInt_00ea9320(int v) : mValue(v) {} };
+struct Value_00ea9320 { float f; Value_00ea9320(float v) : f(v) {} };
 struct ModeState_00ea9320 {
     virtual void c0();
-    int mnRefCount;   // +0x0c
+    AtomicInt_00ea9320 mnRefCount;   // +0x0c
     bool mbDirty;   // +0x10
-    float mValue;   // +0x14
+    Value_00ea9320 mValue;   // +0x14
     void* mpConfig;   // +0x18
     ModeState_00ea9320() : mnRefCount(0), mbDirty(true), mValue(0.0f), mpConfig(0) {}
 };

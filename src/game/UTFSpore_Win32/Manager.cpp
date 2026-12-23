@@ -2524,24 +2524,27 @@ int ManagerImpl::Fn8e0140(CNode_s008e00b0* pList)
     return nCount;
 }
 
+// locks a mutex for the lifetime of a scope
+struct MutexLock {
+    EA::Thread::Mutex& mMutex;
+    MutexLock(EA::Thread::Mutex& mutex) : mMutex(mutex) { mMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8)); }
+    ~MutexLock() { mMutex.Unlock(); }
+};
 // @ 0x008e01c0
 void ManagerImpl::GetNameFromKey(EA::ResourceMan::Key* pKey, void* pOut)
 {
-    mNameMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
-    HashTable* pMap = &mKeyNameMap;
+    MutexLock lock(mNameMutex);
     void* it[2];
-    pMap->findKey(it, pKey);
-    if (it[0] == pMap->mpBucketArray[pMap->mnBucketCount]) {
+    mKeyNameMap.findKey(it, pKey);
+    if (it[0] == *mKeyNameMap.endIterator()) {
         g_154c468(pKey, pOut, this, 0, 0);
-        mNameMutex.Unlock();
-        return;
-    }
+    } else {
     char* pSrc = reinterpret_cast<char*>(it[0]) + 0xc;
     if (pSrc != pOut) {
         reinterpret_cast<WStringAsgn_s008e01c0*>(pOut)->assign(
             *reinterpret_cast<void**>(pSrc), *reinterpret_cast<void**>(reinterpret_cast<char*>(pSrc) + 4));
     }
-    mNameMutex.Unlock();
+    }
 }
 
 // @ 0x008e02b0

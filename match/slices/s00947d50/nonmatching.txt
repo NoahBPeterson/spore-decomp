@@ -1,5 +1,3 @@
 # va  diff-bytes  reason
-00948400  50  SetCacheDirectory: complete; register/scheduling differences around esi save
-009485f0  26  GetNewCacheFileName: complete; rep movsb scheduling of the inline wcscat differs
 00948940  274  MoveEntryToLocation: complete; branch layout/register allocation differ
 00948b30  248  RemoveUnusedCachedFiles: complete (deque iteration modelled with stub types); layout differs

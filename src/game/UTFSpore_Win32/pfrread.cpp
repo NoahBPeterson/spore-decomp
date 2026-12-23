@@ -422,7 +422,7 @@ extern "C" int    tsi_PFRGetGlyphByIndex(PFRClass* o, uint16 idx, int16* outW, u
 static int16 g_foundKey = 0;
 
 uint16 cNibbleReader_ReadPacked(NibSrcTC* reader);                                       // 0x008b2b30
-static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
+static int16 FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY);                     // 0x008b10a0
 void   PFR_ExtractBitMap(tsiBitMapGlyph_t* glyph, tsiExtractCtx_t* ctx, tsiBmapCharCtx_t* charCtx, char raw, int scaleMode); // 0x008b2250
 extern "C" void   PFR_ExtractStrokes(PFRClass* font, uint8** cursor, PFRRec* target, int* offsetHint); // 0x008b2630
 // FUN_008b2630 placeholder folded into PFR_ExtractStrokes (0x008b2630)
@@ -847,52 +847,50 @@ int8 __fastcall ReadNibbleLo(int dummy, NibSrcTC* s)
 }
 
 // @ 0x008b10a0
-static int FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY)
+static int16 FindCoordIndex(T2KPointSet* pts, int16 dirHint, int16 useY)
 {
     int16* arr;
-    int    count;
-    int    ref;
-    int    acc;
-    int dir = (int16)dirHint;
+    int16 count;
+    int16 ref;
+    int16 acc;
     if (useY == 0) {
-        arr   = pts->xs;
+        arr = pts->xs;
         count = pts->nx;
-        ref   = pts->out1;
-        acc   = pts->curX;
+        ref = pts->out1;
+        acc = pts->curX;
     } else {
-        arr   = pts->ys;
+        arr = pts->ys;
         count = pts->ny;
-        ref   = pts->out0;
-        acc   = pts->curY;
+        ref = pts->out0;
+        acc = pts->curY;
     }
 
-    if (dir == 0) {
-        if ((int16)acc > (int16)ref)
-            dir = 1;
-        else if ((int16)acc < (int16)ref)
-            dir = -1;
+    if (dirHint == 0) {
+        if (acc > ref)
+            dirHint = 1;
+        else if (acc < ref)
+            dirHint = -1;
         else
             return acc;
     }
 
-    if (dir > 0) {
-        for (int i = 0; i < (int16)count; i++) {
-            if (arr[i] > (int16)acc) {
-                int idx = i + dir - 1;
-                if (idx >= (int16)count)
-                    idx = count - 1;
-                return arr[idx];
+    if (dirHint > 0) {
+        for (int i = 0; i < count; i++) {
+            if (arr[i] > acc) {
+                i += dirHint - 1;
+                if (i >= count)
+                    i = count - 1;
+                return arr[i];
             }
         }
-        return acc;
-    }
-
-    for (int i = (int16)count - 1; i >= 0; i--) {
-        if (arr[i] < (int16)acc) {
-            int idx = i + dir + 1;
-            if (idx < 0)
-                idx = 0;
-            return arr[idx];
+    } else {
+        for (int i = count - 1; i >= 0; i--) {
+            if (arr[i] < acc) {
+                i += dirHint + 1;
+                if (i < 0)
+                    i = 0;
+                return arr[i];
+            }
         }
     }
     return acc;

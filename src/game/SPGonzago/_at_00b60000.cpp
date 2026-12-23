@@ -1114,8 +1114,8 @@ bool  __cdecl FUN_00b6a200(Obj_s00b6_a420* o, float* p2);                       
 bool  __cdecl FUN_00b69cf0(void* c, float* p2, float* p3);                         // 0x00b69cf0
 bool  __cdecl FUN_00b67ef0(void* c, float* p2, float* p3);                         // 0x00b67ef0
 static void FUN_00b686a0(int* p);                                                  // 0x00b686a0
-void  __cdecl FUN_00b693b0(IV* provider, void* target, float width, float alpha);                            // 0x00b693b0
-static void FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, int b2, int b3);    // 0x00b6a720
+static void FUN_00b693b0(IV* target, IV* provider, float width, float alpha);                            // 0x00b693b0
+static void FUN_00b6a720(Label* l, const Vec2* pos, char show, const wchar_t* name, const Vec3* color, int level, int number);    // 0x00b6a720
 void  __cdecl SetNumberString(__int64 value, wchar_t* buf, int count);              // 0x00881ae0
 int   __cdecl WStr_Format(wchar_t* buf, const wchar_t* fmt, ...);                  // 0x0041e050
 void  __cdecl SetTooltipText(IV* win, const wchar_t* text, int a, int b);          // 0x00806de0
@@ -6258,25 +6258,58 @@ static __declspec(noinline) bool FUN_00b69010(float target, float dt, Obj_s00b6_
     return true;
 }
 
-// @ 0x00b693b0
-void FUN_00b693b0(IV* pProvider, void* pTarget, float width, float alpha)
+// a window of a label, by the slots the label update uses
+struct LabelWindow {
+    virtual void p0(); virtual void p1(); virtual void p2();
+    virtual LabelWindow* Cast(uint32_t id);               // +0x0c
+    virtual void p4();
+    virtual void SetImageIndex(int index);                // +0x14
+    virtual void p6(); virtual void p7(); virtual void p8(); virtual void p9(); virtual void p10(); virtual void p11(); virtual void p12();
+    virtual const Rect* GetArea();                        // +0x34
+    virtual void p14(); virtual void p15(); virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19(); virtual void p20(); virtual void p21(); virtual void p22();
+    virtual void SetShadeColor(uint32_t color);           // +0x5c
+    virtual void SetArea(const Rect& area);               // +0x60
+    virtual void SetLocation(float x, float y);           // +0x64
+    virtual void p26(); virtual void p27(); virtual void p28(); virtual void p29(); virtual void p30();
+    virtual void SetFlag(int flag, bool on);              // +0x7c
+    virtual void SetCaption(const wchar_t* text);         // +0x80
+};
+static __forceinline void SetWindowAlpha(LabelWindow* window, float alpha)
 {
-    const Rect* r = (const Rect*)(*(void*(__thiscall**)(void*))(*(int*)pProvider + 0x34))(pProvider);
-    Rect rc;
-    rc.left = 0.0f;
-    rc.top = 0.0f;
-    rc.right = (r->right - r->left) * width;
-    rc.bottom = r->bottom - r->top;
-    (*(void(__thiscall**)(void*, Rect*))(*(int*)pTarget + 0x60))(pTarget, &rc);
-
     if (alpha == 0.0f) {
-        (*(void(__thiscall**)(void*, int, int))(*(int*)pTarget + 0x7c))(pTarget, 1, 0);
-        return;
+        window->SetFlag(1, false);
+    } else {
+        window->SetShadeColor((SseRoundToInt(alpha * 255.0f) << 24) | 0xffffff);
+        window->SetFlag(1, true);
     }
-    int level = _mm_cvtss_si32(_mm_set_ss(alpha * kColourScale));
-    (*(void(__thiscall**)(void*, unsigned int))(*(int*)pTarget + 0x5c))(
-        pTarget, ((unsigned int)level << 0x18) | 0xffffffu);
-    (*(void(__thiscall**)(void*, int, int))(*(int*)pTarget + 0x7c))(pTarget, 1, 1);
+}
+static __forceinline void SetWindowImage(LabelWindow* window, int index)
+{
+    LabelWindow* image = window ? window->Cast(0xeeee8218) : 0;
+    if (index == -1) {
+        image->SetFlag(1, false);
+    } else {
+        image->SetFlag(1, true);
+        window->SetImageIndex(index);
+    }
+}
+
+// @ 0x00b693b0
+static __declspec(noinline) void FUN_00b693b0(IV* target, IV* provider, float width, float alpha)
+{
+    LabelWindow* bar = (LabelWindow*)target;
+    const Rect* full = ((LabelWindow*)provider)->GetArea();
+    float left = full->left;
+    float top = full->top;
+    float right = full->right;
+    float bottom = full->bottom;
+    Rect area;
+    area.left = 0.0f;
+    area.top = 0.0f;
+    area.right = (right - left) * width;
+    area.bottom = bottom - top;
+    bar->SetArea(area);
+    SetWindowAlpha(bar, alpha);
 }
 
 // @ 0x00b69460
@@ -6757,59 +6790,51 @@ Glyph_s00b6a700* __fastcall FUN_00b6a700(Glyph_s00b6a700* p)
 }
 
 // @ 0x00b6a720
-static __declspec(noinline) void FUN_00b6a720(Label* l, const float* pair, int b1, int v, const Vec3* pPos, int b2, int b3)
+// the talking creature seen from the label: its owner carries the flag that picks the other set of images
+struct SpeakerOwner { char pad00[0x190]; bool mAlternate; };          // +0x190
+struct Speaker {
+    char pad00[0x128];
+    SpeakerOwner* mpOwner;                                            // +0x128
+};
+static __forceinline bool IsAlternate(Obj_s00b6_a420* object)
 {
-    IV* w54 = l->p54;
-    float x = pair[0];
-    float y = pair[1];
-    ((void(__thiscall*)(IV*, float, float))VT(w54, 0x64))(w54, x, y - DAT_01473c70);
-
-    if (!b1) {
-        ((void(__thiscall*)(IV*, int, int))VT(w54, 0x7c))(w54, 1, 0);
+    if (object && ((int(__thiscall*)(void*))VT(object, 0x20))(object) == 0x52aa6122) {
+        SpeakerOwner* owner = ((Speaker*)object)->mpOwner;
+        if (owner)
+            return owner->mAlternate;
+    }
+    return false;
+}
+static __declspec(noinline) void FUN_00b6a720(Label* l, const Vec2* pos, char show, const wchar_t* name, const Vec3* color, int level, int number)
+{
+    ((LabelWindow*)l->p54)->SetLocation(pos->x, pos->y - 10.0f);
+    if (!show) {
+        ((LabelWindow*)l->p54)->SetFlag(1, false);
         return;
     }
-    if (l->f38 == DAT_01485378) {
-        ((void(__thiscall*)(IV*, int, int))VT(w54, 0x7c))(w54, 1, 0);
-    } else {
-        int a = (int)(l->f38 * DAT_013f2100);
-        ((void(__thiscall*)(IV*, uint32_t))VT(w54, 0x5c))(w54, ((uint32_t)a << 24) | 0xffffff);
-        ((void(__thiscall*)(IV*, int, int))VT(w54, 0x7c))(w54, 1, 1);
-    }
-    IV* w58 = l->p58;
-    if (l->f44 == DAT_01485378) {
-        ((void(__thiscall*)(IV*, int, int))VT(w58, 0x7c))(w58, 1, 0);
-    } else {
-        int a = (int)(l->f44 * DAT_013f2100);
-        ((void(__thiscall*)(IV*, uint32_t))VT(w58, 0x5c))(w58, ((uint32_t)a << 24) | 0xffffff);
-        ((void(__thiscall*)(IV*, int, int))VT(w58, 0x7c))(w58, 1, 1);
-    }
-    if (l->p5c)
-        ((void(__thiscall*)(IV*, int))VT(l->p5c, 0x80))(l->p5c, v);
-    FUN_00b67440(1.0f, pPos, l->p60);
+    SetWindowAlpha((LabelWindow*)l->p54, l->f38);
+    SetWindowAlpha((LabelWindow*)l->p58, l->f44);
+    LabelWindow* caption = (LabelWindow*)l->p5c;
+    if (caption)
+        caption->SetCaption(name);
+    FUN_00b67440(1.0f, color, l->p60);
     if (l->p70 && !l->b34) {
-        FUN_00b693b0(l->p70, l->p64, l->f1c, 1.0f);
-        FUN_00b693b0(l->p70, l->p68, l->f30, l->f2c);
-        FUN_00b693b0(l->p70, l->p6c, l->f28, l->f24);
+        FUN_00b693b0((IV*)l->p64, l->p70, l->f1c, 1.0f);
+        FUN_00b693b0((IV*)l->p68, l->p70, l->f30, l->f2c);
+        FUN_00b693b0((IV*)l->p6c, l->p70, l->f28, l->f24);
     }
     SP::eGameMode mode = SP::GetCurrentGameMode();
-    int r = -1;
+    int index = -1;
     if (mode == SP::kCreatureMode || mode == 0x1654c10) {
-        r = FUN_00b67530(b2, 0);
+        index = FUN_00b67530(level, IsAlternate(l->mpObj));
     } else if (mode == SP::kTribeMode || mode == SP::kSpaceMode) {
-        r = FUN_00b674d0(b2);
+        index = FUN_00b674d0(level);
     }
-    IV* w90 = l->p90;
-    IV* q = w90 ? (IV*)(((void*(__thiscall*)(IV*, uint32_t))VT(w90, 0x0c))(w90, 0xeeee8218)) : 0;
-    if (r == -1) {
-        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 0);
-    } else {
-        ((void(__thiscall*)(IV*, int, int))VT(q, 0x7c))(q, 1, 1);
-        ((void(__thiscall*)(IV*, int))VT(w90, 0x14))(w90, r);
-    }
+    SetWindowImage((LabelWindow*)l->p90, index);
     if (l->p74) {
-        wchar_t buf[32];
-        SetNumberString(b3, buf, 0x20);
-        ((void(__thiscall*)(IV*, const wchar_t*))VT(l->p74, 0x80))(l->p74, buf);
+        wchar_t text[32];
+        SetNumberString(number, text, 32);
+        ((LabelWindow*)l->p74)->SetCaption(text);
     }
 }
 
@@ -6839,7 +6864,7 @@ static __forceinline bool UpdateLabel(Label* e, int flag, const Vec2* pos, float
         FUN_00b686a0((int*)e->mpObj0);
         return false;
     }
-    FUN_00b6a720(e, (const float*)pos, flag, (int)name, &col, a, b);
+    FUN_00b6a720(e, pos, flag, name, &col, a, b);
     return true;
 }
 
@@ -6858,7 +6883,7 @@ static __declspec(noinline) bool FUN_00b6a970(Label* e, int flag, const Vec2* po
         FUN_00b686a0((int*)e->mpObj0);
         return false;
     }
-    FUN_00b6a720(e, (const float*)pos, flag, (int)name, &col, a, b);
+    FUN_00b6a720(e, pos, flag, name, &col, a, b);
     return true;
 }
 // stand-in caller: ProcessLabelEvents (0x00b6d3c0) calls it under its LColor spelling, so nothing else here would keep the static copy
@@ -7513,6 +7538,25 @@ void UpdateUIContexts(float dt)
     } while (pCtx);
 }
 
+// eastl::fixed_string<wchar_t, 32> as FUN_00b6baf0 returns it
+struct LabelName {
+    wchar_t* mpBegin;                                            // +0x00
+    wchar_t* mpEnd;                                              // +0x04
+    wchar_t* mpCapacity;                                         // +0x08
+    uint32_t mnOverflow;                                         // +0x0c
+    wchar_t* mpPoolBegin;                                        // +0x10
+    wchar_t mBuffer[32];                                         // +0x14
+    const wchar_t* c_str() const { return mpBegin; }
+    ~LabelName()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+};
+LabelName* FUN_00b6baf0(LabelName* pName, VObj* pObj);           // 0x00b6baf0 (returns its first argument)
+LabelColor FUN_00b677e0(VObj* pObj);                             // 0x00b677e0
+template <typename T> static __forceinline const T& LargerRef(const T& a, const T& b) { return a < b ? b : a; }
+
 // @ 0x00b6c870
 extern "C" void UpdateSimulatorUI(UICtx* pCtx, int a2, float* pOffset, int a4, float a5) throw(...)
 {
@@ -7532,13 +7576,7 @@ extern "C" void UpdateSimulatorUI(UICtx* pCtx, int a2, float* pOffset, int a4, f
             !pSim->IsBlockedSecondary())
         {
             pCtx->mStateWindow->SetVisible(1, 1);
-
-            SimState* pState = pSim->GetState();
-            int index = pState->mCount - 1;
-            if (index < 0)
-                index = 0;
-
-            SetCtxWindow((SimView*)pCtx->mOwnerObj, index);
+            SetCtxWindow((SimView*)pCtx->mOwnerObj, LargerRef(pSim->GetState()->mCount - 1, 0));
         }
         else
             pCtx->mStateWindow->SetVisible(1, 0);
@@ -7547,17 +7585,18 @@ extern "C" void UpdateSimulatorUI(UICtx* pCtx, int a2, float* pOffset, int a4, f
         pCtx->mMainWindow->SetVisible(1, 0);
 
     VObj* pObj = pCtx->mObj;
-    cVar text = ResolveVar(pObj);
-    int textID = (int)text.mData[0];
-    Vec3 pos = GetSimulatorPos(pObj);
-    float value = GetSimulatorFloat(pObj);
-    int i1 = GetSimulatorInt1(pObj);
-    int i2 = GetSimulatorInt2(pObj);
+    LabelName text;
+    const wchar_t* name = FUN_00b6baf0(&text, pObj)->c_str();
+    VObj* pOwner = pCtx->mObj;
+    LabelColor color(FUN_00b677e0(pObj));
+    float value = GetSimulatorFloat(pOwner);
+    int level = GetSimulatorInt1(pObj);
+    int number = GetSimulatorInt2(pObj);
 
-    if (FUN_00b69010(value, a5, (Obj_s00b6_8720*)pCtx))
-        FUN_00b6a720((Label*)pCtx, pOffset, a2, textID, &pos, i1, i2);
-    else
+    if (!FUN_00b69010(value, a5, (Obj_s00b6_8720*)pCtx))
         RemoveUISlot(pCtx->mID);
+    else
+        FUN_00b6a720((Label*)pCtx, (const Vec2*)pOffset, a2, name, &color, level, number);
 }
 
 // ---- items of slice s00b6ca10 begin (register-ABI callees modelled as cdecl stand-ins) ----

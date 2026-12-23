@@ -8546,18 +8546,53 @@ int Viz_s00d5_b0c0::FUN_00d5b6c0()
     return -1;
 }
 
+struct SlotObj_s00d5b8d0 {
+    unsigned mFlag00;
+    unsigned char mPad04[0x194];
+};
+struct ObjList_s00d5b8d0 {
+    RefObj_s00d5_b0c0** mpBegin;
+    RefObj_s00d5_b0c0** mpEnd;
+    RefObj_s00d5_b0c0** mpCap;
+    unsigned mAllocator[2];
+    bool empty() const { return mpBegin == mpEnd; }
+    RefObj_s00d5_b0c0** begin() { return mpBegin; }
+    RefObj_s00d5_b0c0** end() { return mpEnd; }
+    __forceinline static void destruct(RefObj_s00d5_b0c0** first, RefObj_s00d5_b0c0** last)
+    {
+        for (; first < last; ++first) {
+            if (*first != 0)
+                (*first)->Release();
+        }
+    }
+    __forceinline RefObj_s00d5_b0c0** erase(RefObj_s00d5_b0c0** first, RefObj_s00d5_b0c0** last)
+    {
+        RefObj_s00d5_b0c0** const position = CopyObjectRange(last, mpEnd, first);
+        destruct(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+};
+struct Stage_s00d5b8d0 {
+    unsigned char mPad000[0x394];
+    SlotObj_s00d5b8d0 mSlots[4];
+    unsigned char mPad9f4[0xa78 - 0x9f4];
+    ObjList_s00d5b8d0 mObjects[4];
+    unsigned char mPadac8[0xaf5 - 0xac8];
+    bool mbStaged;
+};
 // @ 0x00d5b8d0
 void Viz_s00d5_b0c0::FUN_00d5b8d0()
 {
-    if (!F<unsigned char>(this, 0xaf5))
+    Stage_s00d5b8d0* self = (Stage_s00d5b8d0*)this;
+    if (!self->mbStaged)
         return;
 
-    FUN_00b3d480(this);                          // 0x00b3d480
-    CultureSlot* slot = (CultureSlot*)((char*)this + 0x394);
+    FUN_00b3d480_s00d6_0ce0();
     for (int i = 0; i < 4; ++i) {
-        ObjVector* v = (ObjVector*)((char*)this + 0xa7c + i * 0x14);
-        if (v->mpBegin != v->mpEnd) {
-            for (RefObj_s00d5_b0c0** it = v->mpBegin; it != v->mpEnd; ++it) {
+                if (!self->mObjects[i].empty()) {
+            for (RefObj_s00d5_b0c0** it = self->mObjects[i].begin(), **end = self->mObjects[i].end(); it != end; ++it) {
                 RefObj_s00d5_b0c0* o = *it;
                 o->StopAll((void*)0xffffffff);
                 if (F<void*>(o, 0xb54) != 0) {
@@ -8570,19 +8605,11 @@ void Viz_s00d5_b0c0::FUN_00d5b8d0()
                 FUN_00b3d480_s00d6_0ce0()->FUN_00accf80(o);      // 0x00b3d480, 0x00accf80
                 ((Creature_s00d6_0ce0*)o)->FUN_00c227c0();       // 0x00c227c0
             }
-            slot->mFlag00 = 0;
-            RefObj_s00d5_b0c0** first = v->mpBegin;
-            RefObj_s00d5_b0c0** last = v->mpEnd;
-            RefObj_s00d5_b0c0** q = CopyObjectRange(last, first, first);   // 0x006782c0
-            for (; q < v->mpEnd; ++q) {
-                if (*q != 0)
-                    (*q)->Release();
-            }
-            v->mpEnd += -(((int)last - (int)first) >> 2) * 4;
+            self->mSlots[i].mFlag00 = 0;
+            self->mObjects[i].clear();
         }
-        slot = (CultureSlot*)((char*)slot + 0x198);
     }
-    F<unsigned char>(this, 0xaf5) = 0;
+    self->mbStaged = false;
 }
 
 // @ 0x00d5b9f0
@@ -8796,32 +8823,50 @@ void cCityVisualizer::FUN_00d5bfa0(char enable)
     }
 }
 
+struct Ref_s00d5c470 {
+    RefCount* mpObject;
+    Ref_s00d5c470(RefCount* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    Ref_s00d5c470(const Ref_s00d5c470& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~Ref_s00d5c470() { if (mpObject) mpObject->Release(); }
+};
+struct RefVec_s00d5c470 {
+    Ref_s00d5c470* mpBegin;
+    Ref_s00d5c470* mpEnd;
+    Ref_s00d5c470* mpCapacity;
+    u32 mAllocator[2];
+    __declspec(noalias) void DoInsertValue(Ref_s00d5c470* pos, const Ref_s00d5c470& value);
+    __forceinline void push_back(const Ref_s00d5c470& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) Ref_s00d5c470(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct Element_s00d5c470 {
+    void* mId;
+    bool mbStaged;
+    RefVec_s00d5c470 mRefs;
+};
+struct ElementVec_s00d5c470 {
+    Element_s00d5c470* mpBegin;
+    Element_s00d5c470* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Element_s00d5c470& operator[](int n) { return mpBegin[n]; }
+};
 // @ 0x00d5c470
 char cCityVisualizer::FUN_00d5c470(void* a, void* b)
 {
     char flag = mCity->m2a0;
-    int n = (int)(mElemEnd - mElemBegin);
-    if (n <= 0) return 0;
-    int off = 0;
-    for (int i = 0; i < n; ++i, off += 0x1c) {
-        Elem28* e = (Elem28*)((char*)mElemBegin + off);
-        if (FUN_00b3d4e0()->FUN_00bc3db0(e->mId) != 0 &&
-            (flag == 0 || e->mFlag != 0)) {
-            if (FUN_00b3d4e0()->FUN_00bc4900(e->mId, a, b) != 0) {
+    ElementVec_s00d5c470& elements = *(ElementVec_s00d5c470*)&mElemBegin;
+    int n = elements.size();
+    for (int i = 0; i < n; ++i) {
+        Element_s00d5c470& e = elements[i];
+        if (FUN_00b3d4e0()->FUN_00bc3db0(e.mId) != 0 &&
+            (flag == 0 || e.mbStaged)) {
+            if (FUN_00b3d4e0()->FUN_00bc4900(e.mId, a, b) != 0) {
                 --mCountBd0;
-                RefCount* r = (RefCount*)a;
-                if (r) r->AddRef();
-                if (e->mVec.mEnd < e->mVec.mCap) {
-                    void** slot = e->mVec.mEnd;
-                    e->mVec.mEnd = slot + 1;
-                    if (slot) {
-                        *slot = r;
-                        if (r) r->AddRef();
-                    }
-                } else {
-                    e->mVec.DoInsertPtr(e->mVec.mEnd, r);
-                }
-                if (r) r->Release();
+                e.mRefs.push_back(Ref_s00d5c470((RefCount*)a));
                 return 1;
             }
         }

@@ -401,6 +401,7 @@ struct JobMap {
     bool mbFlag;                // +0x14
     char pad2[3];
     unsigned erase(const unsigned& key);            // 0x8fdca0
+    void clear() { ((ParticleSelectVector*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
     JobPair* find(const unsigned& key)
     {
         JobPair* e = mpEnd;
@@ -842,17 +843,20 @@ bool HttpHandler2::NotificationTargetTest(const char* name)
     return false;
 }
 
+struct HandlerFirst_008fdb70 { char pad[0xc]; };
+struct IHandlerBase_008fdb70 { int x; };
+struct HandlerDerived_008fdb70 : HandlerFirst_008fdb70, IHandlerBase_008fdb70 {};
 // @ 0x008fdb70
 bool HttpHandler2::CheckInit()
 {
     if (!inited) {
-        ((ParticleSelectVector*)&jobs)->erase((ParticleSelectEntry*)jobs.mpBegin, (ParticleSelectEntry*)jobs.mpEnd);
+        jobs.clear();
         client.v()->c4();
         client.hc()->SetNotificationTarget(HandlerMsgCb, 0);
         client.hc()->SetUserAgent(ua.b);
         MsgServer2* srv = GetServer2();
         if (srv) {
-            srv->Register(&vt1, 0x338cd0e);
+            srv->Register(static_cast<IHandlerBase_008fdb70*>((HandlerDerived_008fdb70*)this), 0x338cd0e);
             inited = true;
         } else
             client.v()->c5();

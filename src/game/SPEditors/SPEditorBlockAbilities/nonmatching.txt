@@ -4,4 +4,3 @@
 0059f510 324 UILayoutVector::insert: complete; grow + no-grow paths present; register allocation and 4-byte frame size differ (474 vs 489); equiv WEAK flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 005a0510 4091 SP::cSPEditorBlockAbilities::LayoutAbilities: complete (same 58 direct + 82 virtual calls in order, frame 0x1a10 matches); register/stack-slot allocation differs; flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 005a1920 872 SP::cSPEditorBlockAbilities::LayoutAbilitiesCompact: complete (same 50 calls and vtable-slot sequence); stack-slot/spill layout (frame 0x6cc vs 0x6d0), esi/ebp roles and block order differ; (int)level is cvttss2si in mine vs the original's inlined fnstcw/fistp flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-0059f7c0  263  cSPEditorBlockAbilities::SortAbilities: complete; byte-offset bubble sort; register allocation differs (base ptr folded vs reloaded); equiv WEAK; flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

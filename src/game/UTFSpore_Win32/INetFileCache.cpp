@@ -71,6 +71,7 @@ struct wstr16 {
     wchar_t* mpCapacity;
     int      mAlloc;
     wstr16() {}
+    const wchar_t* c_str() const { return mpBegin; }
     wstr16(const wstr16& o);
     ~wstr16() {
         if (mpCapacity - mpBegin > 1 && mpBegin)
@@ -862,10 +863,13 @@ bool INetFileCache_s0094_7d50::SetCacheDirectory(const wchar_t* dir)
         }
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&msCacheDirectory)->assign(dir, dir + (e - dir));
         EnsureTrailingBackslash((WString*)&msCacheDirectory);
-        if (EA::IO::Directory::Exists(msCacheDirectory.mpBegin))
+        const wchar_t* path = msCacheDirectory.mpBegin;
+        if (EA::IO::Directory::Exists(path))
             r = true;
-        else
-            r = CreateDirectoryPath(msCacheDirectory.mpBegin);
+        else {
+            path = msCacheDirectory.mpBegin;
+            r = CreateDirectoryPath(path);
+        }
     }
     return r;
 }
@@ -932,7 +936,7 @@ bool INetFileCache_s0094_7d50::GetNewCacheFileName(int a, int b, wstr16* out)
     wchar_t outPath[260];
     MIMETypesToFileExtension(a, b, ext, 0x104);
     wcscat(ext, kCacheExt);
-    bool ok = EA::IO::CreateTempFile(outPath, msCacheDirectory.mpBegin, 0, ext);
+    bool ok = EA::IO::CreateTempFile(outPath, msCacheDirectory.c_str(), 0, ext);
     if (ok) {
         unsigned dl = msCacheDirectory.mpEnd - msCacheDirectory.mpBegin;
         const wchar_t* p = outPath + dl;

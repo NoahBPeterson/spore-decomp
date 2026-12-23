@@ -72,9 +72,9 @@ extern "C" void FUN_0087cef0(ImgInfo* img) throw(...);                 // 0x87ce
 // retail calls this C thunk with the __thiscall register/stack shape (ECX = image reader, img on stack)
 typedef void (__thiscall *FreeImgFn)(ImgReader* self, ImgInfo* img);
 struct ImgWriter {
-    unsigned s[6];
+    unsigned s[5];
     void   __thiscall ctor();                              // 0x87cf40
-    char   __thiscall Write(void* hdr, void* buf, int n);  // 0x87d030
+    bool   __thiscall Write(void* hdr, void* buf, int n);  // 0x87d030
 };
 struct RWTexResource {
     char pad0[4];
@@ -104,7 +104,7 @@ struct WriteHdr {
     unsigned fmtFlag;  // +0x438
     char pad2[0x2a70 - 0x43c];
 };
-struct TexDesc { int fmt; int pad; unsigned short w; unsigned short h; unsigned char bpp; };
+struct TexDesc { int fmt; int pad[2]; unsigned short w; unsigned short h; unsigned char bpp; };
 struct SpriteTex { void __thiscall Fill(void* buf, unsigned size, int a); };   // 0x11f0440
 // ---- items of slice s00997f50 end
 
@@ -340,18 +340,14 @@ bool EA::UTFWinTools::RWTextureFactory::ReadResource(EA::ResourceMan::Record * r
 // @ 0x00998530
 bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource * container, EA::ResourceMan::Record * stream, void * a3, unsigned int base)
 {
-    int a3_v = (int)a3;
-    (void)a3_v;
-    if (container == 0)
-        return false;
-    int* c = (int*)VF(container, 0xc, void*(__thiscall*)(void*, unsigned))(container, 0xef7d16e1);
+    int* c = container ? (int*)VF(container, 0xc, void*(__thiscall*)(void*, unsigned))(container, 0xef7d16e1) : 0;
     if (c == 0)
         return false;
     unsigned b = base + 0xd0830000;
-    char closeIt = 0;
+    bool closeIt = false;
     if (c[1] == 0) {
         VF(c, 0x10, void(__thiscall*)(void*))(c);
-        closeIt = 1;
+        closeIt = true;
     }
     TexDesc* d = (TexDesc*)c[1];
     ImgWriter wr;
@@ -366,18 +362,18 @@ bool EA::UTFWinTools::RWTextureFactory::WriteResource(EA::ResourceMan::Resource 
     ((Stream*)&wr)->AttachB(VF(stream, 0x18, void*(__thiscall*)(void*))(stream));
     if (((Stream*)&wr)->OpenByIdB(b, 1)) {
         int bits = hdr.bpp * hdr.h * hdr.w;
-        unsigned size = (unsigned)(bits + ((bits >> 31) & 7)) >> 3;
+        unsigned size = bits / 8;
         void* buf = operator new[](size, "UTFWin/RWTextureFactory", 0, 0, 0, 0);
         FUN_011e073e(buf, 0, size);
         ((SpriteTex*)d)->Fill(buf, size, 0);
         int rb = hdr.bpp * hdr.w;
-        char r = wr.Write(&hdr, buf, (rb + ((rb >> 31) & 7)) >> 3);
+        bool r = wr.Write(&hdr, buf, rb / 8);
         operator delete[](buf);
         ((Stream*)&wr)->CloseB();
         if (closeIt)
             VF(c, 0x14, void(__thiscall*)(void*))(c);
         ((Stream*)&wr)->DestroyB();
-        return r != 0;
+        return r;
     }
     if (closeIt)
         VF(c, 0x14, void(__thiscall*)(void*))(c);

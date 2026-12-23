@@ -205,34 +205,33 @@ extern "C" int __cdecl FUN_0113ef00(void)
     return (int)(t1046);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct Sys_0113ef90 { void* Alloc(unsigned size, const char* name, unsigned align, void* allocator); };  // 0x0112c820
+struct ChanPub_0113ef90 {
+    char     pad00[0x64];
+    float*   mpVolumes;
+    char     pad68[0x84 - 0x68];
+};
+extern "C" ChanPub_0113ef90* g_16e7c78;
+extern "C" int g_15bfe38;
+extern "C" short g_016e7c20;
+extern "C" Sys_0113ef90* g_16e61a8;
 // @ 0x0113ef90
 namespace  {
 int SNDSYSI_chanpubinit()
 {
-    int nch = (short)A16(0x16e7c20);
-    int chan = A32(0x15bfe38) + 0x21;
-    int size = chan * nch * 4;
-    void* sys = Ap(0x16e61a8);
-    void* base = Sys16_Alloc(sys, 0, (unsigned)size, "Common Voice State", 0x10, 0);
-    A32(0x16e7c78) = (unsigned)base;
-    SNDMEMI_alloc((char *)base, size);
-    int stride = A32(0x15bfe38);
-    int off = nch * 0x84 + (int)base;
-    int i = 0;
-    if (nch > 0) {
-        do {
-            *(int*)(A32(0x16e7c78) + i * 0x84 + 0x64) = off;
-            int n = A32(0x15bfe38);
-            int j = 0;
-            if (n > 0) {
-                do {
-                    *(float*)(*(int*)(A32(0x16e7c78) + i * 0x84 + 0x64) + j * 4) = 1.0f;
-                    j++;
-                } while (j < (int)A32(0x15bfe38));
-            }
-            i++;
-            off += A32(0x15bfe38) * 4;
-        } while (i < nch);
+    int size = (g_15bfe38 + 0x21) * g_016e7c20 * 4;
+    g_16e7c78 = (ChanPub_0113ef90*)g_16e61a8->Alloc(size, "Common Voice State", 0x10, 0);
+    SNDMEMI_alloc(g_16e7c78, size);
+    float* p = (float*)(g_16e7c78 + g_016e7c20);
+    for (int i = 0; i < g_016e7c20; i++) {
+        g_16e7c78[i].mpVolumes = p;
+        for (int j = 0; j < g_15bfe38; j++) {
+            g_16e7c78[i].mpVolumes[j] = 1.0f;
+            _ReadWriteBarrier();
+        }
+        p += g_15bfe38;
     }
     return 0;
 }

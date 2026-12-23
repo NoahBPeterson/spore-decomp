@@ -1,5 +1,4 @@
 00df5ac0 407 flags /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (no mismatch, low coverage); float clamp compiled to x87 fcompi instead of maxss/minss
 00df64c0 250 flags /O2 /MD /Gy /TP /arch:SSE; difftest FAIL (fault: read at 007c4513, FUN_007c4510 thiscall ecx not set); local `best` pointer aliases the App() result register
-00df5940 67 flags /O2 /MD /Gy /TP /arch:SSE; difftest PASS
 00df6040 183 flags /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (no mismatch, low coverage)
 00df6140 414 flags /O2 /MD /Gy /TP /arch:SSE; difftest WEAK (no mismatch, low coverage)

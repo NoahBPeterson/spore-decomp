@@ -1032,6 +1032,7 @@ struct ImageRef {
 struct TexVec {
     ImageRef* mpBegin; ImageRef* mpEnd;
     void resize(uint32_t n);
+    ImageRef* begin() { return mpBegin; }
 };
 struct MaterialEntry;
 struct EntryRef {
@@ -1054,9 +1055,12 @@ inline EntryRef::EntryRef(MaterialEntry* p) {
     if (p) p->mnRefCount++;
 }
 inline EntryRef::~EntryRef() {
-    if (mp && mp->mnRefCount > 1) mp->mnRefCount--;
+    if (mp) {
+        const int nCount = mp->mnRefCount;
+        if (nCount > 1) mp->mnRefCount = nCount - 1;
+    }
 }
-struct MaterialMap : HashTable { MaterialEntry* operator_index(const uint32_t* key); };
+struct MaterialMap : HashTable { __declspec(noalias) MaterialEntry* operator_index(const uint32_t* key); };
 struct HashIter { uint32_t* mpNode; void** mpBucket; };
 struct StateIdMap : HashTable {
     void find(HashIter* out, const uint32_t* key);
@@ -1070,9 +1074,9 @@ struct EntryVec {
         MaterialEntry** pos = mpEnd;
         if (pos < mpCapacity) {
             mpEnd = pos + 1;
-            if (pos) { *pos = v.mp; v.mp->mnRefCount++; }
+            if (pos) { MaterialEntry* p = v.mp; *pos = p; p->mnRefCount++; }
         } else {
-            DoAssignFromIterator(pos, &v);
+            ((VecFixed*)this)->DoInsertValue((AutoRef14Copy*)pos, (const AutoRef14Copy&)v);
         }
     }
 };
@@ -3447,21 +3451,21 @@ uint32_t MaterialManagerImpl::GetIDFromCompiledState(uint32_t state, uint32_t id
 
 void MaterialManagerImpl::RegisterMaterial(uint32_t key, int nFlags, const uint32_t* flags, uint32_t nTex, void** texRes)
 {
-    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(gMutexParams)));
+    MutexGuard guard(&mMutex);
     MaterialEntry* e = mMaterialsMap.operator_index(&key);
     e->Unregister();
     e->mnFlags = (uint8_t)nFlags;
     for (int i = 0; i < nFlags; i++)
         e->mFlags[i] = flags[i];
     e->mnId = key;
-    e->mTextures.resize(nTex);
+    TexVec& textures = e->mTextures;
+    textures.resize(nTex);
     // eastl::copy of the texture resources into the (just resized) texture vector
-    CopyRefPtrRange((void**)texRes, (void**)(texRes + nTex), (void**)e->mTextures.mpBegin);
+    CopyRefPtrRange((void**)texRes, (void**)(texRes + nTex), (void**)textures.begin());
     {
         EntryRef ref(e);
         mRegistered.push_back(ref);
     }
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
 }
 
 // @ 0x00713070

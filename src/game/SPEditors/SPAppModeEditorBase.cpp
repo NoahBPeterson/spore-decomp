@@ -2280,7 +2280,27 @@ struct EditorMaskState { char pad00[0x24]; Bits128For579720 mPartMask; };
 namespace SP {
 class cAppModeEditorBase_s0057_94b0 {
 public:
-    char pad00[0x1cc];
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual void v11();
+    virtual void v12();
+    virtual void v13();
+    virtual void v14();
+    virtual void v15();
+    virtual void v16();
+    virtual uint32_t GetModeID();   // +0x44
+    char pad04[0x20];
+    EA::AutoRefCount<IRC> mPropList;                 // +0x24
+    char pad28[0x1cc - 0x28];
     EditorMaskState* mpMaskState;
     char pad1d0[0x458 - 0x1d0];
     void UpdateRenderSettings();                             // 0x5794b0
@@ -2364,25 +2384,11 @@ typedef void (__thiscall *VFnSet_s005798f0)(void*, void*);
 typedef void* (__thiscall *VFnLoad_s005798f0)(void*, int, void**);
 void cAppModeEditorBase_s0057_94b0::SwitchToEditorCamera()
 {
-    IRefCounted_s005798f0** slot = (IRefCounted_s005798f0**)((char*)this + 0x24);
-    if (*slot) {
-        IRefCounted_s005798f0* old = *slot;
-        *slot = 0;
-        old->Release();
-    }
-    IPropManager_s005798f0* pm = PropertyManager_s005798f0();
-    if (*slot) {
-        IRefCounted_s005798f0* old = *slot;
-        *slot = 0;
-        old->Release();
-    }
-    void* r = ((VFnLoad_s005798f0)(*(void***)this)[0x44 / 4])(this, g_cameraPropGroup_s005798f0, (void**)slot);
-    void** pvt = *(void***)pm;
-    ((VFnSet_s005798f0)pvt[0x2c / 4])(pm, r);
-    IRefCounted_s005798f0* list = *slot;
-    if (list) {
+    mPropList = NULL;
+    PropertyManager_s0057_7130()->GetPropertyList(GetModeID(), g_cameraPropGroup_s005798f0, mPropList.AsPPTypeParam());
+    if (mPropList.mpObject) {
         uint32_t key;
-        if (GetPropertyAsKeyInstance_s005798f0(list, 0x300db745, &key)) {
+        if (GetPropertyAsKeyInstance((IRC*)mPropList.mpObject, 0x300db745, &key)) {
             if (AppCam_s005798f0()) {
                 if (AppCam_s005798f0()->GetCameraMgr())
                     AppCam_s005798f0()->GetCameraMgr()->SetKey(key);
@@ -10594,23 +10600,22 @@ bool cAppModeEditorBase_s0057_3520::IsMousedOverModel(float x, float y)
     Vector3 nearPt, farPt;
     ((SP::cViewer*)App()->GetViewer())->GetWorldLineFromScreenCoords(x, y, (cSPVector3*)&nearPt, (cSPVector3*)&farPt);
     cUndo* undo = mpUndo;
+    bool hit = false;
     if (undo) {
         Vector3 dir = farPt - nearPt;
-        const float len = sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + 1e-8f);
-        const float inv = 1.0f / len;
         Vector3 hitPos, hitNormal;
-        if (undo->Raycast(1, nearPt, inv * dir, &hitPos, &hitNormal, 0, 1))
-            return true;
+        hit = undo->Raycast(1, nearPt, dir / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z + 1e-8f), &hitPos, &hitNormal, 0, 1);
     }
-    {
+    if (!hit) {
+        IModelManager* models = ModelManager();
         CollisionFilter filter;
         filter.mMode = 4;
         filter.mbFlag = true;
-        filter.SetType(ModelManager()->GetTypeIndex(0x9138fd8d, 0));
-        if (mpCollider->Raycast(&nearPt, &farPt, 0, 0, 0, &filter, 0, 0))
-            return true;
-        return false;
+        filter.SetType(models->GetTypeIndex(0x9138fd8d, 0));
+        if (!mpCollider->Raycast(&nearPt, &farPt, 0, 0, 0, &filter, 0, 0))
+            return false;
     }
+    return true;
 }
 }  // namespace SP
 

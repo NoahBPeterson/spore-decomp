@@ -3079,19 +3079,11 @@ bool cParser_s008456e0::Init()
 void cParser::RegisterCommand(const char* name, cICommand* cmd)
 {
     MakeCaseInsensitive(name, &mLCName);
-    cICommand*& slot = mCommands[mLCName];
-    cICommand* old = slot;
-    if (cmd != old) {
-        if (cmd)
-            cmd->AddRef();
-        slot = cmd;
-        if (old)
-            old->Release();
-    }
-    cState* st = mState;
-    if (!st)
-        st = this;
-    cmd->OnRegister(reinterpret_cast<cIParser*>(this), st);
+    reinterpret_cast<EA::AutoRefCount<cICommand>&>(mCommands[mLCName]) = cmd;
+    if (mState)
+        cmd->OnRegister(reinterpret_cast<cIParser*>(this), mState);
+    else
+        cmd->OnRegister(reinterpret_cast<cIParser*>(this), this);
 }
 
 // @ 0x00846070

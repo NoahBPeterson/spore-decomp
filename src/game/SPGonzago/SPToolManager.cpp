@@ -33,6 +33,9 @@
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/cSPGameDataUFO.h"
 #include <intrin.h>
+#include "EA/AutoRefCount.h"
+#include "SP/cGonzagoSubsystem.h"
+#include "EA/Messaging/AutoHandler.h"
 #include "EA/COM/IUnknown32.h"
 #include "SP/cPlayer.h"
 #include "SP/cCivData.h"
@@ -1938,41 +1941,29 @@ SP::cSPSpaceToolData_s0104_bcc0::~cSPSpaceToolData_s0104_bcc0()
     baseDtorRaw();
 }
 
+inline cToolRef* CastEffect(cToolRef* p, void* id) { if (p != 0) return (cToolRef*)p->ActivateVfx(id); return 0; }
+inline bool operator==(const cItemID& a, const cItemID& b) { return a.instanceID == b.instanceID && a.typeID == b.typeID && a.groupID == b.groupID; }
 // @ 0x0104ca20
 bool SP::cSPSpaceToolData_s0104_bcc0::func48h()
 {
     bool result = false;
-    if (gShieldItemID.instanceID == mItemID.instanceID &&
-        gShieldItemID.typeID == mItemID.typeID &&
-        gShieldItemID.groupID == mItemID.groupID) {
-        if (mEffect114 != 0)
-            return FUN_00bfc480(mEffect114->ActivateVfx(&DAT_013f94d4));
-        return FUN_00bfc480(0);
+    if (gShieldItemID == mItemID) {
+        return FUN_00bfc480(CastEffect(mEffect114, &DAT_013f94d4));
     }
-    if (gCloakItemID.instanceID == mItemID.instanceID &&
-        gCloakItemID.typeID == mItemID.typeID &&
-        gCloakItemID.groupID == mItemID.groupID) {
-        if (mEffect114 != 0)
-            return ((cToolRef*)mEffect114->ActivateVfx((void*)0xb033b403))->OnActivate(1);
-        return ((cToolRef*)0)->OnActivate(1);
+    else if (gCloakItemID == mItemID) {
+        return CastEffect(mEffect114, (void*)0xb033b403)->OnActivate(1);
     }
-    if (gRallyCallItemID.instanceID == mItemID.instanceID &&
-        gRallyCallItemID.typeID == mItemID.typeID &&
-        gRallyCallItemID.groupID == mItemID.groupID) {
+    else if (gRallyCallItemID == mItemID) {
         if (mIsInUse.IsRunning()) {
             i32 t = (i32)(mField1c0 * 1000.0f);
             if (t < 0) t = -1;
-            u64 e = mIsInUse.GetElapsedTime();
-            if (e < (u64)(long long)t) return true;
+            if (mIsInUse.GetElapsedTime() < (u64)(long long)t) return true;
         }
-        result = false;
-        return result;
+        return false;
     }
-    if (gSoothingSongItemID.instanceID == mItemID.instanceID &&
-        gSoothingSongItemID.typeID == mItemID.typeID &&
-        gSoothingSongItemID.groupID == mItemID.groupID) {
+    else if (gSoothingSongItemID == mItemID) {
         cTerrainEditor* te = (cTerrainEditor*)SP::NounManager();
-        return ((::cPlayer*)te->GetCurrentTerrainSphere())->IsSoothingSongActive();
+        result = ((::cPlayer*)te->GetCurrentTerrainSphere())->IsSoothingSongActive();
     }
     return result;
 }
@@ -3074,42 +3065,68 @@ void __fastcall FUN_0104f2a0(CToolManager* pThis)
     }
 }
 
-// @ 0x0104f740
-void __fastcall FUN_0104f740(CToolManager* pThis)
+inline EA::Messaging::AutoHandler::~AutoHandler()
 {
-    pThis->mvfn00 = (void*)0x149ade0;
-    pThis->mvfn04 = (void*)0x149add8;
-    pThis->mvfn1c = (void*)0x149add0;
-
-    if (pThis->mpHandlerServer != 0)
+    if (mpServer != 0)
     {
-        EA::Messaging::Server* pServer = pThis->mpHandlerServer;
-        EA::Messaging::IHandler* pHandler = pThis->mpHandler;
-        const unsigned int* pIds = pThis->mpHandlerIds;
-        unsigned int count = pThis->mHandlerIdCount;
-        int priority = pThis->mHandlerPriority;
-        pThis->mpHandlerServer = 0;
-        EA::Messaging::RemoveHandler(pServer, pHandler, pIds, count, priority);
+        EA::Messaging::Server* pServer = mpServer;
+        mpServer = 0;
+        EA::Messaging::RemoveHandler(pServer, mpHandler, mpIdArray, mnIdArrayCount, mnPriority);
     }
+}
 
-    SP::cString* pStr = pThis->mStrings + 26;
-    for (int i = 0; i < 26; ++i)
+struct cIToolManagerListener
+{
+    virtual ~cIToolManagerListener() {}
+};
+
+struct cToolPropertyMap
+{
+    char     mAllocator;
+    void**   mpBucketArray;
+    unsigned int mnBucketCount;
+    unsigned int mnElementCount;
+
+    void DoFreeNodes(void** pBucketArray, unsigned int nBucketCount);   // 0x00961d60
+
+    ~cToolPropertyMap()
     {
-        --pStr;
-        pStr->~cString();
+        DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+        if (mnBucketCount > 1)
+            operator delete[](mpBucketArray);
     }
+};
 
-    ((void(__thiscall*)(void*, void*))FUN_0104ef30)(
-        (char*)pThis + 0x58, pThis->mEffectAnchor.mpNodeParent);
+struct cToolEffectMap
+{
+    char mCompare;
+    eastl::rbtree_node_base mAnchor;
+    unsigned int mnSize;
 
-    ((void(__thiscall*)(void*, void*, uint32_t))(void (__cdecl*)())&FUN_00961d60)(
-        &pThis->mu38, pThis->mpBuckets, pThis->mBucketCount);
-    pThis->mu44 = 0;
-    if (pThis->mBucketCount > 1)
-        operator delete[](pThis->mpBuckets);
+    void DoNukeSubtree(eastl::rbtree_node_base* pNode);                  // 0x0104ef30
 
-    pThis->mvfn1c = (void*)0x13eb394;
-    ((void(__thiscall*)(void*))FUN_00b5b9a0)(pThis);
+    ~cToolEffectMap() { DoNukeSubtree(mAnchor.mpNodeParent); }
+};
+
+class cSPToolManagerImpl : public SP::cGonzagoSubsystem, public cIToolManagerListener
+{
+public:
+    virtual ~cSPToolManagerImpl();
+
+    void*            mTools[3];          // +0x20
+    float            mPosition[3];       // +0x2c
+    cToolPropertyMap mPropertyMap;       // +0x38
+    float            mTimes[4];          // +0x48
+    cToolEffectMap   mEffects;           // +0x58
+    char             mPad_070[4];
+    SP::cString      mStrings[26];       // +0x74
+    EA::Messaging::AutoHandler mHandler; // +0x27c
+};
+
+// @ 0x0104f740
+cSPToolManagerImpl::~cSPToolManagerImpl()
+{
 }
 
 // @ 0x0104f850
@@ -3685,22 +3702,26 @@ char cSPToolManager_s0105_0070::UseToolStart(cSPToolManager_s0105_0070* self, in
   return bStarted;
 }
 
+class cIToolStrategyRef
+{
+public:
+    virtual int  AddRef();
+    virtual int  Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void OnToolUpdate(void* pTool, int a2);
+};
 // @ 0x010504a0
 char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, int a2, int a3, int a4)
 {
-  void* pStrategy;
-  if (self->m178) {
-    pStrategy = ((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
-    if (!pStrategy)
-      pStrategy = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
-  } else {
-    pStrategy = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
-  }
-  if (pStrategy)
-    ((void(__thiscall*)(void*))VT(pStrategy, 0))(pStrategy);
-
-  void* p30 = self->m30;
+  cIToolStrategyRef* pRaw = 0;
+  if (self->m178)
+    pRaw = (cIToolStrategyRef*)((CStrategyMap*)SP::ToolManager())->Find((uint)self->m178);
+  if (!pRaw)
+    pRaw = (cIToolStrategyRef*)((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9);
+  EA::AutoRefCount<cIToolStrategyRef> pStrategy(pRaw);
   char flag = 0;
+  void* p30 = self->m30;
   if (p30) {
     void* prop;
     if (((bool(__thiscall*)(void*, uint, void**))VT(p30, 0x24))(p30, 0x341eb76, &prop)
@@ -3708,12 +3729,10 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
         && *((cProperty*)prop)->GetBool() != 0
         && self->m13c != 0) {
       UseToolStop(self);
-      if (pStrategy)
-        ((void(__thiscall*)(void*))VT(pStrategy, 4))(pStrategy);
       return 0;
     }
   }
-  ((void(__thiscall*)(void*, void*, void*))VT(pStrategy, 0x28))(pStrategy, self, (void*)a2);
+  pStrategy->OnToolUpdate(self, a2);
   DoChargeEffects(self);
   int f = (int)(self->m1d4 * 1000.0f);
   uint64 el = ((SP::cSPTimer*)&self->mTimerC8)->GetElapsedTime();
@@ -3723,13 +3742,13 @@ char cSPToolManager_s0105_0070::UseToolUpdate(cSPToolManager_s0105_0070* self, i
       g = -1;
     cSPTimer_s0105_0070& t = self->mTimerA8;
     if (!((SP::cSPTimer*)&t)->IsRunning() || (g >= 0 && ((SP::cSPTimer*)&t)->GetElapsedTime() >= (uint64)(int64)g)) {
-      flag = UseToolStart(self, (int)self->m114, a2, a3, a4, (int)self->m118, 1);
+      int x118 = (int)self->m118;
+      int x114 = (int)self->m114;
+      flag = UseToolStart(self, x114, a2, a3, a4, x118, 1);
       if (!flag)
         UseToolStop(self);
     }
   }
-  if (pStrategy)
-    ((void(__thiscall*)(void*))VT(pStrategy, 4))(pStrategy);
   return flag;
 }
 

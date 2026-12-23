@@ -7,4 +7,3 @@
                 [esp+4]/[esp+8] by the original whereas ours keeps one in a register and lays the
                 16-byte GetMainWindowArea local at [esp+8] (frame 0x18 vs 0x14).
 00b6a420  26  FAIL-KEPT: eax/ecx/edx (FUN_00b69cf0 uses object in eax and args in ecx/edx, not C++ thiscall).  Full drawing-dispatch switch is otherwise byte-identical; 263 vs 264 bytes.  difftest UNSUPPORTED 0/400 valid (fake-arity 398).
-00b6a720  23  other: static noinline now, because 0x00b6a9d0 and its siblings need its register convention; the body still lacks retail's creature branch (+0x128/+0x190 flag passed to FUN_00b67530) and takes a byte flag; flags: /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast

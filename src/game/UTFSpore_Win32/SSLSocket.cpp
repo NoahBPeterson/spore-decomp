@@ -442,29 +442,60 @@ void __fastcall Fn00950740(void* self)
     Fn0094e770(self);
 }
 
+#include "EA/Sockets/StreamSocket.h"
+#include "EA/SSL/IStreamSSLSocket.h"
+inline EA::SSL::IStreamSSLSocket::IStreamSSLSocket() {}
+struct PeerNameAlloc_950870 {
+  PeerNameAlloc_950870(void* p) : mpPoolBegin(p) {}
+  char mOverflow;
+  void* mpPoolBegin;
+};
+struct PeerName_950870 {
+  char* mpBegin;
+  char* mpEnd;
+  char* mpCapacity;
+  PeerNameAlloc_950870 mAllocator;
+  char mBuffer[0x20];
+  PeerName_950870() : mAllocator(mBuffer) {
+    mpBegin = mpEnd = mBuffer;
+    mpCapacity = mpBegin + 0x20;
+    *mpBegin = 0;
+  }
+};
+
+namespace EA { namespace SSL {
+class StreamSSLSocket : public EA::Sockets::StreamSocket, public IStreamSSLSocket {
+public:
+  virtual EA::Sockets::ISocket* AsISocket();
+  virtual EA::Sockets::IStreamSocket* AsIStreamSocket();
+  virtual void* AsInterface(EA::COM::InterfaceId);
+  virtual int AddRef();
+  virtual int Release();
+  virtual bool GetSSLEnabled() const;
+  virtual void SetSSLEnabled(bool);
+  virtual void* GetContext() const;
+  virtual bool SetContext(void*);
+  virtual char const* GetPeerDNSName() const;
+  virtual void SetPeerDNSName(char const*);
+  virtual SSLManager* GetSSLManager() const;
+  virtual bool SetSSLManager(SSLManager*);
+  bool mbSSLEnabled;
+  bool mbConnected;
+  int mpSSL;
+  int mpContext;
+  int mpSession;
+  int mpSSLManager;
+  PeerName_950870 mPeerName;
+  int mnLastError;
+  StreamSSLSocket();
+};
+} }
+
 // @ 0x00950870
-void* __fastcall StreamSSLSocket_ctor(void* self)
+EA::SSL::StreamSSLSocket::StreamSSLSocket()
+    : mbSSLEnabled(true), mbConnected(false), mpSSL(0), mpContext(0), mpSession(0), mpSSLManager(0),
+      mnLastError(-1)
 {
-    Fn0094e9a0(self);
-    PTR(self, 0x88) = (void*)0x0143FF5C;
-    char* buf = B(self) + 0xb4;
-    PTR(self, 0) = (void*)0x014400F0;
-    PTR(self, 8) = (void*)0x01440018;
-    PTR(self, 0x80) = (void*)0x0143FFC8;
-    PTR(self, 0x88) = (void*)0x0143FF90;
-    I8(self, 0x8c) = 1;
-    I8(self, 0x8d) = 0;
-    I32(self, 0x90) = 0;
-    I32(self, 0x94) = 0;
-    I32(self, 0x98) = 0;
-    I32(self, 0x9c) = 0;
-    PTR(self, 0xb0) = buf;
-    PTR(self, 0xa4) = buf;
-    PTR(self, 0xa0) = buf;
-    PTR(self, 0xa8) = buf + 0x20;
-    *buf = 0;
-    I32(self, 0xd4) = -1;
-    return self;
 }
 
 // @ 0x00950920

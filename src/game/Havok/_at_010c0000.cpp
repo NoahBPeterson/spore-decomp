@@ -3661,7 +3661,14 @@ struct hkBroadPhaseCastRayInput_s010cbaa0                  // built on the stack
     int m_toStriding;                             // +0x18
     const void* m_aabbCacheInfo;                  // +0x1c
 };
-struct hkAabbCastInput_s010cbaa0 { hkVector4_s010cbaa0 m_from; hkVector4_s010cbaa0 m_to; hkVector4_s010cbaa0 m_halfExtents; };   // three vectors built by linearCast
+struct hkAabbCastInput_s010cbaa0                          // built on the stack by hkWorldLinearCaster::linearCast (0x40 bytes)
+{
+    hkVector4_s010cbaa0 m_from;                             // +0
+    hkVector4_s010cbaa0 m_to;                               // +0x10
+    hkVector4_s010cbaa0 m_halfExtents;                      // +0x20
+    const void* m_aabbCacheInfo;                  // +0x30
+    hkAabbCastInput_s010cbaa0() : m_aabbCacheInfo(0) {}
+};
 
 #define HK_BP_PAD_s010cbaa0(n) virtual void bpSlot##n();
 class hkBroadPhase_s010cbaa0
@@ -3800,12 +3807,60 @@ struct hkCollisionInput_s010cbaa0
     hkBool_s010cbaa0 m_createPredictiveAgents;          // +0xc
     hkCollisionInput_s010cbaa0() : m_createPredictiveAgents(false) {}
 };
+static __forceinline void SetAdd4_s010cc860(hkVector4_s010cbaa0& out, const hkVector4_s010cbaa0& a, const hkVector4_s010cbaa0& b)
+{
+    out.x = a.x + b.x;
+    out.y = a.y + b.y;
+    out.z = a.z + b.z;
+    out.w = a.w + b.w;
+}
+static __forceinline void SetSub4_s010cc860(hkVector4_s010cbaa0& out, const hkVector4_s010cbaa0& a, const hkVector4_s010cbaa0& b)
+{
+    out.x = a.x - b.x;
+    out.y = a.y - b.y;
+    out.z = a.z - b.z;
+    out.w = a.w - b.w;
+}
+static __forceinline void Mul4_s010cc860(hkVector4_s010cbaa0& v, float scale)
+{
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+    v.w *= scale;
+}
+static __forceinline float Length3_s010cc860(const hkVector4_s010cbaa0& v)
+{
+    const float xx = v.x * v.x;
+    const float yy = v.y * v.y;
+    const float zz = v.z * v.z;
+    return (float)sqrt(xx + yy + zz);
+}
+// (1 - t) * a + t * b
+static __forceinline void SetInterpolate4_s010cc860(hkVector4_s010cbaa0& out, const hkVector4_s010cbaa0& a, const hkVector4_s010cbaa0& b, float t)
+{
+    const float s = 1.0f - t;
+    out.x = t * b.x + s * a.x;
+    out.y = t * b.y + s * a.y;
+    out.z = t * b.z + s * a.z;
+    out.w = t * b.w + s * a.w;
+}
+
 struct hkLinearCastCollisionInput_s010cbaa0 : hkCollisionInput_s010cbaa0
 {
     hkVector4_s010cbaa0 m_path;                         // +0x10
     float m_maxExtraPenetration;              // +0x20
     float m_cachedPathLength;                 // +0x24
     hkCollisionAgentConfig_s010cbaa0* m_config;         // +0x28
+
+    __forceinline void setPathAndTolerance(const hkVector4_s010cbaa0& path, float tolerance)
+    {
+        m_path.x = path.x;
+        m_path.y = path.y;
+        m_path.z = path.z;
+        m_path.w = path.w;
+        m_cachedPathLength = Length3_s010cc860(path);
+        m_tolerance = tolerance;
+    }
 };
 struct hkLinearCastInput_s010cbaa0
 {
@@ -3885,44 +3940,19 @@ void hkWorldLinearCaster_s010cbaa0::linearCast(const hkBroadPhase_s010cbaa0& bro
     static_cast<hkCollisionInput_s010cbaa0&>(m_shapeInput) = collInput;
     m_shapeInput.m_config = config;
 
-    const hkTransform_s010cbaa0* motion = (const hkTransform_s010cbaa0*)collA->m_motion;
+    hkAabbCastInput_s010cbaa0 cast;
     hkVector4_s010cbaa0 path;
-    path.x = input.m_to.x - motion->m_trans.x;
-    path.y = input.m_to.y - motion->m_trans.y;
-    path.z = input.m_to.z - motion->m_trans.z;
-    path.w = input.m_to.w - motion->m_trans.w;
-    m_shapeInput.m_path = path;
-    // X87-PRECISION: the sum of squares stays on the x87 stack until fsqrt (inline fsqrt, correctly rounded in 24-bit mode)
-    hkX87Real_s010cbaa0 lengthSq = ((hkX87Real_s010cbaa0)path.z * path.z + (hkX87Real_s010cbaa0)path.y * path.y) + (hkX87Real_s010cbaa0)path.x * path.x;
-    m_shapeInput.m_cachedPathLength = (float)sqrt(lengthSq);
-    m_shapeInput.m_tolerance = input.m_startPointTolerance;
+    SetSub4_s010cc860(path, input.m_to, ((const hkTransform_s010cbaa0*)collA->m_motion)->m_trans);
+    m_shapeInput.setPathAndTolerance(path, input.m_startPointTolerance);
 
     hkAabb_s010cbaa0 aabb;
-    collA->m_shape->getAabb(*motion, input.m_startPointTolerance, aabb);
+    collA->m_shape->getAabb(*(const hkTransform_s010cbaa0*)collA->m_motion, input.m_startPointTolerance, aabb);
     m_shapeInput.m_maxExtraPenetration = input.m_maxExtraPenetration;
 
-    hkAabbCastInput_s010cbaa0 cast;
-    // X87-PRECISION: each (a + b) feeds fmul 0.5 on the stack before the store
-    cast.m_from.x = (float)(((hkX87Real_s010cbaa0)aabb.m_min.x + aabb.m_max.x) * 0.5f);
-    cast.m_from.y = (float)(((hkX87Real_s010cbaa0)aabb.m_max.y + aabb.m_min.y) * 0.5f);
-    cast.m_from.z = (float)(((hkX87Real_s010cbaa0)aabb.m_max.z + aabb.m_min.z) * 0.5f);
-    cast.m_from.w = (float)(((hkX87Real_s010cbaa0)aabb.m_max.w + aabb.m_min.w) * 0.5f);
-    cast.m_to.x = cast.m_from.x + path.x;
-    cast.m_to.y = cast.m_from.y + path.y;
-    cast.m_to.z = cast.m_from.z + path.z;
-    cast.m_to.w = cast.m_from.w + path.w;
-    float extentX = 0.0f, extentY = 0.0f;
-    // X87-PRECISION: x and y differences are kept on the stack, z and w are stored and reloaded
-    cast.m_halfExtents.x = (float)(((hkX87Real_s010cbaa0)aabb.m_max.x - aabb.m_min.x) * 0.5f);
-    cast.m_halfExtents.y = (float)(((hkX87Real_s010cbaa0)aabb.m_max.y - aabb.m_min.y) * 0.5f);
-    extentX = cast.m_halfExtents.x; extentY = cast.m_halfExtents.y;   // (silence unused warnings)
-    (void)extentX; (void)extentY;
-    {
-        float dz = aabb.m_max.z - aabb.m_min.z;
-        float dw = aabb.m_max.w - aabb.m_min.w;
-        cast.m_halfExtents.z = dz * 0.5f;
-        cast.m_halfExtents.w = dw * 0.5f;
-    }
+    SetInterpolate4_s010cc860(cast.m_from, aabb.m_min, aabb.m_max, 0.5f);
+    SetAdd4_s010cc860(cast.m_to, cast.m_from, path);
+    SetSub4_s010cc860(cast.m_halfExtents, aabb.m_max, aabb.m_min);
+    Mul4_s010cc860(cast.m_halfExtents, 0.5f);
     broadphase.castAabb(cast, *this);
 }
 

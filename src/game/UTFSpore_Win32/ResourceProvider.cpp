@@ -856,10 +856,12 @@ SNode* SMap::DoFindNode(SNode* node, const uint16_t* const* key, uint32_t hash)
 ResourceCache::ResourceCache(EA::Allocator::ICoreAllocator* a, unsigned maxSize, uint16_t frac)
     : mpAllocator(a), mSize(0), mMaxSize(maxSize), mMaxEntryFraction(frac)
 {
-    if (mMaxEntryFraction == 0)
-        mMaxEntrySize = 0;
+    unsigned maxEntrySize;
+    if (0 == mMaxEntryFraction)
+        maxEntrySize = 0;
     else
-        mMaxEntrySize = mMaxSize / mMaxEntryFraction;
+        maxEntrySize = mMaxSize / mMaxEntryFraction;
+    mMaxEntrySize = maxEntrySize;
 }
 
 // @ 0x008fe8b0

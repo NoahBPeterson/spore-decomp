@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast)
-008e7f90 16 SP::EA::XHTML::Layout::Block::Block: complete (same calls, same 24 member stores in the same values; 183 bytes); only the position of two stores inside the /O2 schedule differs - retail keeps `mpElement`(+0x20) and the vfptr store directly after the child-list anchor and before the `xor eax,eax` zero-fill, our cl defers both past the zero-fill (identical bytes, different order); moving mpElement between the ContainerItem ctor body and the member-init list did not change it

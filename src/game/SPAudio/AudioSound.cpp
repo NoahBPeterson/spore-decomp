@@ -1585,14 +1585,13 @@ bool RetailAudioSound::ShutdownImpl()
             AudioSoundVCall<void(__thiscall*)(void*, void*)>((void*)parent, 0xbc)((void*)parent, this);
     }
 
-    IRetailAudioEmitter* em = mpEmitter;
-    if (em != 0) {
-        AudioSoundVCall<void(__thiscall*)(void*)>((void*)em, 0x18)((void*)em);
-        AudioSoundVCall<void(__thiscall*)(void*, int)>((void*)em, 0x38)((void*)em, 0);
-        void* e = em;
-        if (e != 0) {
+    if (mpEmitter != 0) {
+        mpEmitter->Slot06();
+        mpEmitter->SetConfiguration(0);
+        if (mpEmitter != 0) {
+            IRetailAudioEmitter* e = mpEmitter;
             mpEmitter = 0;
-            ((IRetailAudioEmitter*)e)->Release();
+            e->Release();
         }
         mFlags &= ~0x20u;
     }
@@ -1619,6 +1618,7 @@ bool RetailAudioSound::ShutdownImpl()
     if (mFlags & 0x10) {
         _ReadWriteBarrier();
         mFlags &= ~0x10u;
+        _ReadWriteBarrier();
         Release();
     }
     return true;

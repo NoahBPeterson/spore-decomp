@@ -4018,8 +4018,10 @@ struct ISpaceModeManager_s00e3_6fa0 { char pad[0x370]; bool field; bool IsReady(
 bool ISpaceModeManager_s00e3_6fa0::IsReady() { return field; }
 
 // @ 0x00e4cc40
-extern "C" void FUN_00e823a0_00e823a0() throw(...);
-extern "C" void FUN_00e4cc40() throw(...) { FUN_00e823a0_00e823a0(); }
+extern "C" void* FUN_00e823a0_00e823a0(void* handle, void* retainedHandle) throw(...);
+extern "C" void* FUN_00e4cc40(void* handle, void* retainedHandle) throw(...) {
+    return FUN_00e823a0_00e823a0(handle, retainedHandle);
+}
 
 // @ 0x00eab830
 struct Noun_s00ea_b830 { char pad[264]; V3_ m; void FUN_00eab830(const V3_& v); };

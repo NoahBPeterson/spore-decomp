@@ -7478,6 +7478,7 @@ struct IWindow_s00f0cad0 {
     virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56();
     virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60();
     virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65();
     virtual void SetIcon(void* p);
 };
 
@@ -7678,67 +7679,70 @@ bool PaletteItemUIOneClickPaint::DoMessage(void* window, void* message)
     return handled;
 }
 
+extern "C" char g_13f6b3c[];                 // 0x013f6b3c allocation name
+struct LayoutKey_s00f0cad0 {
+    unsigned mInstanceID;
+    unsigned mTypeID;
+    unsigned mGroupID;
+    LayoutKey_s00f0cad0(unsigned instanceID, unsigned typeID, unsigned groupID)
+        : mInstanceID(instanceID), mTypeID(typeID), mGroupID(groupID) {}
+};
+struct PaletteItem_s00f0cad0 {
+    unsigned mHeader[3];
+    unsigned mInstanceID;
+    unsigned mGroupID;
+    unsigned mTypeID;
+};
 // @ 0x00f0cad0
 void PaletteItemUIOneClickPaint::Init(void* item, void* parent, void* a, void* info)
 {
-    char* s = (char*)this;
-    ((PaletteItemUIBase*)s)->BaseInit(item, parent, a, info);
+    ((PaletteItemUIBase*)this)->BaseInit(item, parent, a, info);
 
-    unsigned local0 = 0xb74c6b64;
-    unsigned local1 = 0x510a95b;
-    unsigned local2 = 0x40464100;
-
-    void* obj = f_EAAllocate(0x18, (const char*)0x013f6b3c, 0, 0, 0, 0);
-    void* pcVar4;
-    if (obj)
-        pcVar4 = ((ConnDialogCtor*)obj)->ctor();
-    else
-        pcVar4 = 0;
-
-    void* pcVar1 = *(void**)(s + 0x24);
-    if (pcVar4 != pcVar1) {
-        if (pcVar4)
-            ((IRefObj*)pcVar4)->AddRef();
-        *(void**)(s + 0x24) = pcVar4;
-        if (pcVar1)
-            ((IRefObj*)pcVar1)->Release();
+    LayoutKey_s00f0cad0 layoutKey(0xb74c6b64, 0x510a95b, 0x40464100);
+    void* memory = f_EAAllocate(0x18, g_13f6b3c, 0, 0, 0, 0);
+    cSPUILayout_s00f0cad0* newLayout = memory ? (cSPUILayout_s00f0cad0*)((ConnDialogCtor*)memory)->ctor() : 0;
+    cSPUILayout_s00f0cad0* oldLayout = mpLayout_24;
+    if (newLayout != oldLayout) {
+        if (newLayout)
+            ((IRefObj*)newLayout)->AddRef();
+        mpLayout_24 = newLayout;
+        if (oldLayout)
+            ((IRefObj*)oldLayout)->Release();
     }
 
-    char ok = (*(cSPUILayout_s00f0cad0**)(s + 0x24))->Init(&local0, 0, 0x5b598fa);
-    if (ok == 0) {
-        (*(cSPUILayout_s00f0cad0**)(s + 0x24))->Shutdown(1);
-        void* q = *(void**)(s + 0x24);
-        if (q) {
-            *(void**)(s + 0x24) = 0;
-            ((IRefObj*)q)->Release();
+    if (!mpLayout_24->Init(&layoutKey, 0, 0x5b598fa)) {
+        mpLayout_24->Shutdown(1);
+        cSPUILayout_s00f0cad0* failedLayout = mpLayout_24;
+        if (failedLayout) {
+            mpLayout_24 = 0;
+            ((IRefObj*)failedLayout)->Release();
         }
         return;
     }
 
-    (*(cSPUILayout_s00f0cad0**)(s + 0x24))->SetParentWin(parent, 1, 0x5b598fa);
-    *(unsigned*)(s + 0x28) = *(unsigned*)((char*)item + 0x0c);
-    *(void**)(s + 0x2c) = *(void**)((char*)item + 0x10);
-    *(void**)(s + 0x30) = *(void**)((char*)item + 0x14);
+    mpLayout_24->SetParentWin(parent, 1, 0x5b598fa);
+    const PaletteItem_s00f0cad0* paletteItem = (const PaletteItem_s00f0cad0*)item;
+    mItemInstanceID_28 = paletteItem->mInstanceID;
+    mItemGroupID_2c = paletteItem->mGroupID;
+    mItemTypeID_30 = paletteItem->mTypeID;
 
-    void* w = (*(cSPUILayout_s00f0cad0**)(s + 0x24))->FindWindowByID(0x743c2e8, 1);
-    if (w) {
-        unsigned img[3];
-        img[0] = *(unsigned*)(s + 0x28);
-        img[1] = 0x2f7d0004;
-        img[2] = 0x86c40741;
-        f_00f0cc_SetImg(w, img, -1);
-        ((IWindow_s00f0cad0*)w)->SetIcon((void*)(s + 0x0c));
+    IWindow_s00f0cad0* iconWindow = (IWindow_s00f0cad0*)mpLayout_24->FindWindowByID(0x743c2e8, 1);
+    if (iconWindow) {
+        LayoutKey_s00f0cad0 imageKey(mItemInstanceID_28, 0x2f7d0004, 0x86c40741);
+        f_00f0cc_SetImg(iconWindow, &imageKey, -1);
+        void* winProc = this ? &mpWinProcVtable : 0;
+        iconWindow->SetIcon(winProc);
     }
 
-    void* w1 = (*(cSPUILayout_s00f0cad0**)(s + 0x24))->FindWindowByID(0x743bba8, 1);
-    if (w1)
-        ((IWindow_s00f0cad0*)w1)->SetFlag(1, 0);
-    void* w2 = (*(cSPUILayout_s00f0cad0**)(s + 0x24))->FindWindowByID(0x743bb80, 1);
-    if (w2)
-        ((IWindow_s00f0cad0*)w2)->SetFlag(1, 0);
+    IWindow_s00f0cad0* activeWindow = (IWindow_s00f0cad0*)mpLayout_24->FindWindowByID(0x743bba8, 1);
+    if (activeWindow)
+        activeWindow->SetFlag(1, 0);
+    IWindow_s00f0cad0* hoverWindow = (IWindow_s00f0cad0*)mpLayout_24->FindWindowByID(0x743bb80, 1);
+    if (hoverWindow)
+        hoverWindow->SetFlag(1, 0);
 
-    IMessageServer* ms = (IMessageServer*)f_MessageServer();
-    ms->AddHandler(s + 0x20, 0x743b6fa);
+    void* handler = this ? &mpHandlerVtable : 0;
+    ((IMessageServer*)f_MessageServer())->AddHandler(handler, 0x743b6fa);
 }
 
 // @ 0x00f0ce60

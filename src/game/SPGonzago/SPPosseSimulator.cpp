@@ -22,6 +22,7 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "SP/GonzagoSystems.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "EA/Variant.h"
+#include "EA/Random/RandomLinearCongruential.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 struct RefObj4;
 struct cTurret_s00bc_e480 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -30,7 +31,6 @@ struct cTurret_s00bc_e480 {  // defined in SPGonzago/SmallFunctions.cpp
 struct V_00d01790 {  // defined in SPGonzago/SPLinkMissingB.cpp
     void f(unsigned int);  // 0x00d01790
 };
-void RemovePosseMember(void*, int, char, char);  // 0x00d53490
 void ProjectToSurface(rw::math::fpu::Vector3Template<float, 0> const*, rw::math::fpu::Vector3Template<float, 0>*);  // 0x00d99e20
 namespace SP { class cSPCreatureAnimal; }
 void operator delete[](void*);  // 0x00f47380
@@ -155,7 +155,8 @@ public:
     int      pad_00[4];                // +0x00..0x0f
     uint32_t mField10;                 // +0x10
     float    mField14;                 // +0x14
-    int      pad_18[2];                // +0x18..0x1f
+    int      mnMaxPosseSize;           // +0x18
+    int      mnUncountedMembers;       // +0x1c, members that take no posse slot
     Slot**   mpBegin;                  // +0x20
     Slot**   mpEnd;                    // +0x24
     Slot**   mpCapacity;               // +0x28
@@ -167,6 +168,7 @@ public:
     void Shutdown();
     PosseSim* Init();
     void OnTick(int arg1, int arg2);
+    void RemovePosseMember(SP::cSPCreatureAnimal* pMember, bool bKilled, bool bKeepCargo);
 };
 typedef char PosseSimSizeCheck[sizeof(PosseSim) == 0x58 ? 1 : -1];
 void* operator new(unsigned int, const char*, int = 0, int = 0, int = 0, int = 0);
@@ -473,11 +475,114 @@ void PosseSim::ReloadTuning()
     propList.reset();
 }
 
+// ---- items for PosseSim::RemovePosseMember (0x00d53490)
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+struct PosseHerdView {
+    char mPad000[0x192];
+    bool mbTakesNoSlot;                                   // +0x192
+};
+struct PosseCreature : SP::cSPCreatureAnimal {            // retail methods the dev header has no address for
+    PosseHerdView* GetHerd();                             // 0x00c04590
+    void UpdatePosition();                                // 0x00c02e80
+    void UpdateBehavior();                                // 0x00c042e0
+    void Tick();                                          // 0x00c06f70
+    bool IsPosseGuest() const { return mUnknown_0xe40_0x3c[0x28] != 0; }   // +0xe68
+};
+void __cdecl FUN_00c0d3a0(SP::cSPCreatureAnimal* pCreature);   // 0x00c0d3a0, one behavior tree update
+struct PosseDisplayStrategy { void RemoveUIForPosseMember(SP::cSPCreatureAnimal* pMember); };   // 0x00d2b8f0
+struct PosseKillInfo {                                    // cKillInfo of SPCreatureModeStrategy.cpp
+    SP::cSPCreatureAnimal* mpVictim;                      // +0x00
+    SP::cSPCreatureAnimal* mpAttacker;                    // +0x04
+    int mField08;                                         // +0x08
+    int mUnused0c[3];                                     // +0x0c, retail reserves 0x18 bytes
+};
+struct PosseModeStrategy {
+    char mPad00[0x68];
+    PosseDisplayStrategy* mpDisplay;                      // +0x68
+    void AddStat(unsigned int kind, unsigned int sub);    // 0x00d39670
+    void OnCreatureEvent(unsigned int id, PosseKillInfo* pInfo);   // 0x00d39360
+};
+extern "C" PosseModeStrategy* CreatureModeStrategy() throw(...);   // 0x00d38840
+extern "C" PosseModeStrategy* g_169e294;                  // the creature mode strategy instance
+static inline PosseDisplayStrategy*& CreatureDisplayStrategy() { return CreatureModeStrategy()->mpDisplay; }
+struct PosseScenarioPlayMode {
+    unsigned int ByIndex(unsigned int id);                // 0x00f19840, political id of a scenario class
+    void RemoveByType(SP::cSPCreatureAnimal* pMember);    // 0x00f1b590
+};
+struct PosseUISpace { void RemovePosseUIForUFO(SP::cSPCreatureAnimal* pMember); };   // 0x00f0ef40
+struct PosseSpaceGame {
+    char mPad00[0x6c];
+    PosseUISpace* mpUISpace;                              // +0x6c
+    char mPad70[0x78 - 0x70];
+    PosseScenarioPlayMode* mpScenarioPlayMode;            // +0x78
+    char mPad7c[0xcc - 0x7c];
+    int mMode;                                            // +0xcc
+};
+extern "C" PosseSpaceGame* g_16c7aa4;
+typedef eastl::vector<EA::AutoRefCount<SP::cSPCreatureAnimal>, eastl::sp_vector_allocator> PosseMemberVector;
+enum { kPosseScenarioMode = 0x1654c10 };
+
 // @ 0x00d53490
-void RemovePosseMember(void* self, int member, char arg3, char arg4)
+void PosseSim::RemovePosseMember(SP::cSPCreatureAnimal* pMember, bool bKilled, bool bKeepCargo)
 {
-    (void)self; (void)member; (void)arg3; (void)arg4;
-    SP::NounManager();
+    const PosseMemberVector& members = SP::NounManager()->GetPosseMembers();
+    if (!pMember) {
+        if (members.empty())
+            return;
+        pMember = members[SP::sMathRandom.RandomUint32Uniform(members.size() - 1)];
+        if (!pMember)
+            return;
+    }
+    const EA::AutoRefCount<SP::cSPCreatureAnimal>* const end = members.mpEnd;
+    const EA::AutoRefCount<SP::cSPCreatureAnimal>* it = members.mpBegin;
+    while (it != end && *it != pMember)
+        ++it;
+    if (it == members.mpEnd)
+        return;
+
+    PosseCreature* pCreature = static_cast<PosseCreature*>(pMember);
+    bool bTakesNoSlot = (pCreature->GetHerd() && pCreature->GetHerd()->mbTakesNoSlot) || pCreature->IsPosseGuest();
+    if (bTakesNoSlot)
+        --mnUncountedMembers;
+    removeSlot((RefObj*)pMember);
+    if (!bTakesNoSlot) {
+        if (CreatureDisplayStrategy())
+            CreatureDisplayStrategy()->RemoveUIForPosseMember(pMember);
+    }
+    SP::NounManager()->ErasePosseMember(pMember);
+    SP::NounManager()->GetAvatar();
+    if (!pMember->mbDead) {
+        FUN_00c0d3a0(pMember);
+        pCreature->UpdateBehavior();
+    }
+    pCreature->UpdatePosition();
+
+    if (SP::GetCurrentGameMode() == kPosseScenarioMode) {
+        if (g_16c7aa4->mMode != 2)
+            return;
+        if (!bKeepCargo) {
+            PosseScenarioPlayMode* pPlayMode = g_16c7aa4->mpScenarioPlayMode;
+            if (pPlayMode) {
+                if (pMember->mRetailId1c != -1) {
+                    pCreature->Tick();
+                    pMember->SetPoliticalID(pPlayMode->ByIndex(pMember->mRetailId1c));
+                }
+                if (!bTakesNoSlot)
+                    pPlayMode->RemoveByType(pMember);
+            }
+        }
+        PosseUISpace* pUISpace = g_16c7aa4->mpUISpace;
+        if (pUISpace)
+            pUISpace->RemovePosseUIForUFO(pMember);
+    } else if (bKilled && !bTakesNoSlot && pMember->mbDead) {
+        CreatureModeStrategy()->AddStat(0x472d927, 0);
+        PosseKillInfo info;
+        info.mpVictim = SP::NounManager()->GetAvatar();
+        info.mpAttacker = pMember;
+        info.mField08 = 0;
+        PosseModeStrategy* pStrategy = g_169e294;
+        pStrategy->OnCreatureEvent(0x60b4124, &info);
+    }
 }
 
 // @ 0x00d536d0

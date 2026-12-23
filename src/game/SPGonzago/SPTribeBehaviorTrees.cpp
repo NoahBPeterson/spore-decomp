@@ -6571,11 +6571,9 @@ void S::FUN_00d9d100(void* creature, int target)
   if (slot == -1) return;
   void* slotObj = ((void* (__thiscall*)(void*, int))FUN_00af9ff0)((void*)(t + 0x178), slot);
   ((void (__thiscall*)(void*, void*))FUN_00afa030)(slotObj, creature);
-  float nf[3];
-  nf[0] = -*(float*)(t + 0x1c);
-  nf[1] = -*(float*)(t + 0x20);
-  nf[2] = -*(float*)(t + 0x24);
-  ((void (__thiscall*)(void*, int, void*, void*, float, float))FUN_00c1c5c0)(creature, 2, (void*)((char*)slotObj + 0xc), nf, 2.0f, 1.0f);
+  cSPVector3 facing(*(float*)(t + 0x1c), *(float*)(t + 0x20), *(float*)(t + 0x24));
+  cSPVector3 away(-facing.x, -facing.y, -facing.z);
+  ((void (__thiscall*)(void*, int, void*, void*, float, float))FUN_00c1c5c0)(creature, 2, (void*)((char*)slotObj + 0xc), &away, 1.0f, 2.0f);
   void* r = ((void* (__thiscall*)(void*))FUN_00c41ec0)((char*)creature + 0xc0);
   *(unsigned*)((char*)r + 0x70) |= 2;
 }
@@ -12177,6 +12175,7 @@ bool EatState_s00db_0e30::FUN_00db0e30(char probe)
     return mHolder14.mp != 0;
 }
 
+static inline void ResetRef(IRef_s00db_0e30*& ref) { IRef_s00db_0e30* old = ref; if (old) { ref = 0; old->Release(); } }
 // @ 0x00db1030
 char EatState_s00db_0e30::FUN_00db1030()
 {
@@ -12184,23 +12183,13 @@ char EatState_s00db_0e30::FUN_00db1030()
     if (st->mSpot != -1) {
         ((SpotOwner_s00db_0e30*)st->mHolder18.mp)->FindSpot(0xd, st->mSpot);
         st->mSpot = -1;
-        _ReadWriteBarrier();
-        IRef_s00db_0e30* h = st->mHolder18.mp;
-        if (h != 0) {
-            st->mHolder18.mp = 0;
-            h->Release();
-        }
+        ResetRef(st->mHolder18.mp);
     }
 
     Target_s00db_0e30* tgt = (Target_s00db_0e30*)st->mHolder14.mp;
-    if (tgt != 0) {
-        IRef_s00db_0e30* o = tgt->mpOwner;
-        if (o == st->mOwner && o != 0) {
-            tgt->mpOwner = 0;
-            o->Release();
-        }
-    }
-    ReleaseSlot_s00db_0e30(&st->mHolder14);
+    if (tgt && tgt->mpOwner == st->mOwner)
+        ResetRef(tgt->mpOwner);
+    ResetRef(st->mHolder14.mp);
 
     if (st->FUN_00db0e30(1)) {
         st->mPhase = 1;

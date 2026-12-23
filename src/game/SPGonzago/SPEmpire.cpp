@@ -864,6 +864,7 @@ struct cEmpire_s00c3_2980 {
     ListAnchor  mAdventureList;         // +0x148
 
     void RebindPropertyKey();                    // 0x00c32980
+    bool HasCaptainKeyAncestor(const Key& key);  // 0x00c328c0
     cSPColorRGB_s00c3_2980 GetColor();                      // 0x00c32cd0
     void  Destroy_33410();                       // 0x00c33410
     void  RefreshName_33580();                   // 0x00c33580
@@ -2113,29 +2114,30 @@ void __fastcall FUN_00c32830(void* self, void* dummy, s32 id)
   }
 }
 
+struct PropList_00c328c0 { virtual int AddRef(); virtual int Release(); };
+struct PropListPtr_00c328c0 {
+    PropList_00c328c0* mpObject;
+    PropListPtr_00c328c0() : mpObject(0) {}
+    ~PropListPtr_00c328c0() { if (mpObject) mpObject->Release(); }
+    void** AsPPVoidParam() {
+        if (mpObject) {
+            PropList_00c328c0* p = mpObject;
+            mpObject = 0;
+            p->Release();
+        }
+        return (void**)&mpObject;
+    }
+};
+inline bool KeyNe_00c328c0(const Key& a, const Key& b) { return a.instanceID != b.instanceID || a.typeID != b.typeID || a.groupID != b.groupID; }
 // @ 0x00c328c0
-u8 __fastcall FUN_00c328c0(void* self, void* dummy, u32* key)
+bool SP::cEmpire_s00c3_2980::HasCaptainKeyAncestor(const Key& key)
 {
-  (void)dummy;
-  u32 a = *(u32*)((char*)self + 0xc4);
-  u32 b = *(u32*)((char*)self + 0xc8);
-  u32 c = *(u32*)((char*)self + 0xcc);
-  u32* held = 0;
-  for (;;) {
-    if (a == key[0] && b == key[1] && c == key[2]) {
-      if (held != 0) (*(void(__thiscall**)(void*))VT(held, 4))(held);
-      return 1;
+    Key current = mCaptainKey;
+    PropListPtr_00c328c0 list;
+    for (; KeyNe_00c328c0(current, key); ) {
+        if (!FUN_005bf0e0(&current, list.AsPPVoidParam()) || !SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)list.mpObject, 0xd8a4bc9, (EA::ResourceMan::Key*)&current)) return false;
     }
-    if (held != 0) {
-      u32* tmp = held;
-      held = 0;
-      (*(void(__thiscall**)(void*))VT(tmp, 4))(tmp);
-    }
-    if (FUN_005bf0e0(&a, &held) == 0) break;
-    if (FUN_006a1250(held, 0xd8a4bc9, &a) == 0) break;
-  }
-  if (held != 0) (*(void(__thiscall**)(void*))VT(held, 4))(held);
-  return 0;
+    return true;
 }
 
 // @ 0x00c32980
@@ -3462,21 +3464,24 @@ void cEmpire::PopulateFeed_010655a0()
         ((FeedList*)mpFeedList)->FUN_00662c10(mpSelected);
 }
 
+static inline wchar_t* UCopy16(const wchar_t* first, const wchar_t* last, wchar_t* dest)
+{
+    memcpy_11e0744(dest, first, (unsigned)(last - first) * 2);
+    return dest + (last - first);
+}
 // @ 0x01065860
 void cString12::Resize_01065860(uint32_t n)
 {
     if (n != 0xffffffffu)
     {
-        char* src = (char*)mpBegin;
-        unsigned have = (unsigned)(((int)mpEnd - (int)src) >> 1);
-        if (n > have)
+        if (n > (unsigned)((wchar_t*)mpEnd - (wchar_t*)mpBegin))
         {
-            char* dst = (char*)(have * 2);
-            memcpy_11e0744(0, src, (unsigned)(int)dst);
-            *(uint16_t*)dst = 0;
-            mpEnd = dst;
-            mpBegin = 0;
-            mpCap = (void*)(n * 2);
+            wchar_t* pNew = 0;
+            wchar_t* pEnd = UCopy16((wchar_t*)mpBegin, (wchar_t*)mpEnd, pNew);
+            *pEnd = 0;
+            mpEnd = pEnd;
+            mpBegin = pNew;
+            mpCap = pNew + n;
             return;
         }
     }

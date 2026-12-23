@@ -174,3 +174,9 @@
 ../src/game/Havok/_at_01080000.cpp  ?changeBasis@hkMatrix3_s0108_13d0@@QAEXABVhkRotation_s0108_13d0@@@Z  01082130  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?isValid@hkLimitedHingeConstraintData@@UBE?AVhkBool_s0108_a3f0@@XZ  0108b150  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?updateBroadPhase@hkPhantom_d0b0@@QAEXABVhkAabb_d0b0@@@Z  0108e680  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setConeLimitW@hkGenericConstraintData_s0108_98f0@@IBEXAAPAHAAPAVhkVector4_s0108_98f0@@ABVhkGenericConstraintDataScheme_s0108_98f0@@AAVhkGenericConstraintDataParameters@@ABVhkConstraintQueryIn@@AAVhkConstraintQueryOut_s0108_98f0@@@Z  01089d70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  _hkMatrix3_setMulMat3Mat3  01081c30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setMul@hkMatrix3_s0108_13d0@@QAEXABV1@0@Z  01081db0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setMulInverse@hkRotation_s0108_13d0@@QAEXABVhkMatrix3_s0108_13d0@@ABV1@@Z  01081f20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?hkGenericConstraint_calcAngle@@YIMHPBVhkVector4_s0108_8960@@@Z  01089870  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setInBodySpace@hkLimitedHingeConstraintData@@QAEXABVhkVector4_s0108_a3f0@@00000@Z  0108aec0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

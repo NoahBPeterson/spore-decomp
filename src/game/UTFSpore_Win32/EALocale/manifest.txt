@@ -22,3 +22,6 @@
 ../src/game/UTFSpore_Win32/EALocale.cpp  _EA_Locale_GetLanguageDataString  00880830  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?EA_Locale_Init_s00883730@@YA_NXZ  00883730  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EALocale.cpp  ?EA_Locale_InstallFallback_s00883780@@YADXZ  00883780  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?GetCanonicalLocaleId@Locale@EA@@YAPAXPAU?$FixedWString@$0BA@@@PB_W@Z  0087f210  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?CRTSetLocale@Locale@EA@@YA_NPAPB_W@Z  0087f900  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EALocale.cpp  ?FUN_0087fe90@@YAPAU?$Loc@$0BA@@@PAU1@00@Z  0087fe90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

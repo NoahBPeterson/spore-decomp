@@ -1327,16 +1327,18 @@ static NOINLINE float f8260(const Brush* p, float p1, float p2, float p3)
 
     float t1 = sqrtf((1.0f - p->f3c) /
                      (1.0f - (p->f3c * cb) * cb)) * p->f24;
-    float x1 = t1 * sb;
     float t2 = sqrtf((1.0f - p->f3c) /
                      (1.0f - (p->f3c * ca) * ca)) * p->f24;
+    float x1 = t1 * sb;
     float x2 = t2 * sa;
+    float y1 = t1 * cb;
+    float y2 = t2 * ca;
 
-    float d = (t2 * ca) * x1 - (t1 * cb) * x2;
+    float d = y2 * x1 - y1 * x2;
 
     float a = ((p->f28 - p->f30) * (ca * sa - cb * sb) +
                (p->f28 + p->f30) * (p1 - p2)) * DAT_013eb8a0;
-    float b = (x2 - x1) * p->f34 + d;
+    float b = y2 * x1 - y1 * x2 + (x2 - x1) * p->f34;
 
     return (fabsf(a) - fabsf(d) * DAT_01471064) + fabsf(b) * DAT_01471064 -
            (p->f40 / p->f20) * fabsf(p3);
@@ -1509,14 +1511,12 @@ void Brush_f88d0(Brush_s00fe_8630* self, SpVectorV3* out, int count)
     }
 }
 
+inline bool IsGrowthMode(int mode) { if (mode == 1) return true; if (mode == 2) return true; return false; }
 // @ 0x00fe8990
 bool GrowthState::ShouldGrow()
 {
     TriggerMgr* mgr = (TriggerMgr*)GetTriggerMgr();
-    int mode = mgr->mode;
-    if (mode == 1)
-        return true;
-    if (mode == 2)
+    if (IsGrowthMode(mgr->mode))
         return true;
     bool result;
     if (b48 != 0 || b49 != 0) {

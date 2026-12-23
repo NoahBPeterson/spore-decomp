@@ -1270,18 +1270,9 @@ void cSPEditorTactilityManager_s005d_ae60::LerpBlockTransform(EA::AutoRefCount_s
 namespace SP {
 void cSPEditorTactilityManager_s005d_ae60::LerpFloat(float* pValue, float finalValue, float time, eEditorTactileLerp_s005d_ae60 lerp)
 {
-    cSPEditorTactileComponent_s005d_ae60* c = (cSPEditorTactileComponent_s005d_ae60*)operator new(0x28, kEditorAllocName, 0, 0, 0, 0);
-    c->mHistoryValue = *pValue;
-    c->mFinalValue = finalValue;
-    c->mTimeRemaining = time;
-    c->mTimeTotal = time;
-    c->mVelocity = 0.0f;
-    c->mType = kTactileTypeFloat;
-    c->mLerp = lerp;
-    c->mOverShootScale = 1.1f;
-    c->mOverShootX = 3.1415927f - asinf_(0.9090908893868948f);
-    c->mAnimationID = 0;
-    mFloatComponentList[pValue].push_back(c);
+    cSPEditorTactileComponent_s005d_ae60* pComponent = (cSPEditorTactileComponent_s005d_ae60*)operator new(sizeof(cSPEditorTactileComponent_s005d_ae60), kEditorAllocName, 0, 0, 0, 0);
+    InitComponent(pComponent, kTactileTypeFloat, lerp, *pValue, finalValue, time, 0);
+    mFloatComponentList[pValue].push_back(pComponent);
 }
 }  // namespace SP
 

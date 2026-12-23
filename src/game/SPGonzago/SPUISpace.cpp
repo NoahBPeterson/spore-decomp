@@ -7262,8 +7262,10 @@ float FUN_01066390(float* p, float s)
 // @ 0x01066480
 bool CmdDeleteCargo::OnState1()
 {
+    uint id = windowID;
+    SPUISpace* space = (SPUISpace*)pSpace;
     void* pc = 0;
-    void* w = ((GlobalUI_s0106_5c30*)((SPUISpace*)pSpace)->mGlobalUI)->FindWindowByID(windowID);
+    void* w = ((GlobalUI_s0106_5c30*)space->mGlobalUI)->FindWindowByID(id);
     if (w) pc = FUN_01077b40_s0106_5c30(w);
     void* old = pItem;
     if (pc != old) {
