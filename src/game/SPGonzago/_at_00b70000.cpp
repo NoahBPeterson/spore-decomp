@@ -2925,18 +2925,37 @@ FeedbackNode* __cdecl Fn_00b71e40(FeedbackTree* pTree, uint32_t* pKey)
     return (FeedbackNode*)&it.mpNode->mpEvent;
 }
 
-// @ 0x00b71ee0
-void __cdecl Fn_00b71ee0(int nMilliseconds)
-{
-    float fSeconds = (float)nMilliseconds * 0.001f;
-    // (the original scale constants are read from globals)
+extern const float g_013f9428;
+struct GameTimeSource {
+    unsigned __int64 GetTime_00b316c0();
+};
+GameTimeSource* GetClock_00b3d380();
+struct TimeStepObject {
+    void Fn_00c696a0(float, double);
+};
 
-    double dElapsed = 0.0;           // filled from the game-time clock below
+typedef SP::cGameNounManager::tGameDataVector TimeStepVector;
+TimeStepVector* __cdecl CreateVector_00cd7d10();
+void __cdecl DestroyVector_00d3d420(TimeStepVector*);
+void __cdecl AppendObject_00b71d40(TimeStepVector*, SP::cGameData*);
+bool __cdecl FilterObject_00b1e500(SP::cGameData*, unsigned int);
+
+// @ 0x00b71ee0
+void __stdcall Fn_00b71ee0(unsigned nMilliseconds, unsigned /*unused*/)
+{
+    volatile float fSeconds = (float)nMilliseconds * g_013f9428;
+    double dElapsed = (double)GetClock_00b3d380()->GetTime_00b316c0() * g_013f9428;
+    SP::cGameNounManager* manager = SP_NounManager();
     SP::cGameNounManager::tGameDataVector* pVec =
-        SP_NounManager()->GetGameDataVector((SP::cGameNounManager::tGameDataVector* (__cdecl*)())0x00cd7d10, (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*))0x00d3d420,
-                                            (void (__cdecl*)(SP::cGameNounManager::tGameDataVector*, SP::cGameData*))0x00b71d40, (bool (__cdecl*)(SP::cGameData*, unsigned int))0x00b1e500, 0x6ef0f11);
-    for (SP::cGameData** it = pVec->mObjects.begin(); it != pVec->mObjects.end(); ++it)
-        Fn_00c696a0(*it, fSeconds, dElapsed);
+        manager->GetGameDataVector(CreateVector_00cd7d10, DestroyVector_00d3d420,
+                                   AppendObject_00b71d40, FilterObject_00b1e500, 0x6ef0f11);
+    SP::cGameData*** objects = (SP::cGameData***)&pVec->mObjects;
+    SP::cGameData** it = objects[0];
+    SP::cGameData** end = objects[1];
+    for (; it != end; ++it) {
+        TimeStepObject* current = (TimeStepObject*)*it;
+        current->Fn_00c696a0(fSeconds, dElapsed);
+    }
 }
 
 // @ 0x00b71fb0
