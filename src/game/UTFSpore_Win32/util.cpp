@@ -78,21 +78,23 @@ int util_FixMul(int lhs, int rhs)
     if (lhs < 0) {
         lhs = -lhs;
         sign = -1;
-        if (rhs < 0)
+        if (rhs < 0) {
             sign = 1;
+            rhs = -rhs;
+        }
     } else {
         sign = 1;
-        if (rhs < 0)
+        if (rhs < 0) {
             sign = -1;
+            rhs = -rhs;
+        }
     }
-    if (rhs < 0)
-        rhs = -rhs;
     {
-        unsigned hi1 = (lhs >> 0x10) & 0xffff;
-        unsigned hi2 = (rhs >> 0x10) & 0xffff;
-        unsigned lo1 = lhs & 0xffff;
-        unsigned lo2 = rhs & 0xffff;
-        return (int)(((lo1 * lo2) >> 0x10) + lo2 * hi1 + lo1 * hi2 + hi1 * hi2 * 0x10000) * sign;
+        unsigned short hi1 = (unsigned short)(lhs >> 0x10);
+        unsigned short hi2 = (unsigned short)(rhs >> 0x10);
+        unsigned short lo1 = (unsigned short)lhs;
+        unsigned short lo2 = (unsigned short)rhs;
+        return (int)((((unsigned)hi1 * hi2) << 16) + (unsigned)lo1 * hi2 + (unsigned)lo2 * hi1 + (((unsigned)lo1 * lo2) >> 16)) * sign;
     }
 }
 
@@ -241,19 +243,21 @@ int util_EuclidianDistance(int param_1, int param_2)
 void util_ComputeIntersection(short p1, short p2, short p3, short p4, short p5, short p6, short p7, short p8, short* o1, short* o2)
 {
     int dx = p3 - p1;
-    int dy = p4 - p2;
-    int den = (p7 - p5) * dy - (p8 - p6) * dx;
+    int y2 = p4;
+    int dy = y2 - p2;
+    int x3 = p5;
+    int w = p7 - x3;
+    int y3 = p6;
+    int h = p8 - y3;
+    int den = w * dy - h * dx;
     if (den != 0) {
-        int num = (p6 - p2) * dx - (p5 - p1) * dy;
-        int u = util_FixDiv((unsigned)num, (unsigned)den);
-        *o1 = (short)(util_FixMul(p7 - p5, u) + p5);
-        *o2 = (short)(util_FixMul(p8 - p6, u) + p6);
-        return;
+        int u = util_FixDiv((y3 - p2) * dx - (x3 - p1) * dy, den);
+        *o1 = (short)(x3 + util_FixMul(w, u));
+        *o2 = (short)(y3 + util_FixMul(h, u));
+    } else {
+        *o1 = (short)((p3 + x3) / 2);
+        *o2 = (short)((y2 + y3) / 2);
     }
-    int a = p3 + p5;
-    *o1 = (short)((a - (a >> 31)) >> 1);
-    a = p4 + p6;
-    *o2 = (short)((a - (a >> 31)) >> 1);
 }
 
 // @ 0x008d1960

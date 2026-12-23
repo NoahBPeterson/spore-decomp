@@ -42,6 +42,7 @@ struct UIRectangleF {
     UIRectangleF(float a, float b_, float c, float d) : l(a), t(b_), r(c), b(d) {}
     UIRectangleF(const UIRectangleF& o) : l(o.l), t(o.t), r(o.r), b(o.b) {}
     UIRectangleF& operator=(const UIRectangleF& o) { l = o.l; t = o.t; r = o.r; b = o.b; return *this; }
+    void Offset(float dx, float dy) { l += dx; t += dy; r += dx; b += dy; }
     UIPoint TopLeft() const { return UIPoint(l, t); }
     UIPoint BottomRight() const { return UIPoint(r, b); }
 };
@@ -310,10 +311,11 @@ class cPropLayout : public cLayoutBase {
 
 struct ICanvas2D;
 struct TextureInfo;
-namespace EA { namespace UTFWin { class IWindow; } }
+namespace EA { namespace UTFWin { class IModalWindowCallback; class IWindow; } }
 
 namespace SPUIHelpers {
 float GetElapsedSeconds();                                                          // 0x00805080
+bool  BeginModal(EA::UTFWin::IWindow* pWin, EA::UTFWin::IModalWindowCallback* pUserCallback, bool bAutoCenter); // 0x008099a0
 bool  EndModal(EA::UTFWin::IWindow* w, int result, bool flag);                      // 0x00809c50
 }
 
@@ -354,4 +356,3 @@ void   PositionPopupWindow(UIWindowInterface* anchor, UIWindowInterface* w, char
 void   set894(uint8_t v);                                                           // 0x008098b0
 void   set896(uint8_t v);                                                           // 0x00809930
 void   set8a0(uint32_t v);                                                          // 0x00809950
-void   SPUIHelpers_BeginModal();                                                    // 0x008099a0

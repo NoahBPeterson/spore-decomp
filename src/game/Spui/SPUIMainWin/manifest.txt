@@ -38,3 +38,6 @@
 ../src/game/Spui/SPUIMainWin.cpp  ?Init@cSPUITooltipManager@@SAXXZ  00813b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?DoMessage@MainWin_s81@@QAEXPAUUIMsg_s81@@@Z  00813e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?KeyHandler@MainWin_s81@@SG_NHHH@Z  00814090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?sOnEnterEscKeys@@YA_NHII@Z  0080a1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?OnKeyDown@SPUIMainWin@@QAEXXZ  008143a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?HandleMessage@MainWinMessageHandler@@QAE_NIPAX@Z  00814e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

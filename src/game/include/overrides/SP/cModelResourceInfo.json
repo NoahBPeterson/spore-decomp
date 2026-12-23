@@ -1,0 +1,8 @@
+{
+  "SP::cModelResourceInfo": {
+    "remove": [
+      "mAnimations"
+    ],
+    "evidence": "retail cModelResourceInfo is 0x68: as the base of cModelInstance at +8 it ends where mTransform starts (+0x70; see cModelInstance), so the last dev member, mAnimations, is gone; retail keeps the animations in the cModelAnimData object"
+  }
+}
