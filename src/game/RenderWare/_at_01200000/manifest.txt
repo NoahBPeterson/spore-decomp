@@ -82,3 +82,4 @@
 ../src/game/RenderWare/_at_01200000.cpp  @FUN_0120b960@20  0120b960  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  @FUN_0120b9c0@8  0120b9c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  @FUN_0120ac30@16  0120ac30  /vc71 /O2 /MD /Gy /TP /fp:fast /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?assignGroups@hkUnionFind@@QAEXAAV?$hkArray@H@@@Z  012096c0  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
